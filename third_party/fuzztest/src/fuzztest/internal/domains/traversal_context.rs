@@ -19,13 +19,12 @@ use crate::imports::ctor_i8_ptr_i32_i8_ptr;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{
-    __Cr_vector_Value_e452e, __Cr_vector_a38e9, vector_BigO, vector_FuzzBinopOp, vector_FuzzExtMulPairwiseTree,
-    vector_JsType, vector_Nullability, vector_ValueType, vector_i32, vector_i8, vector_string, vector_u16,
-    vector_vector_u16, vector_vector_u8,
+    __Cr_vector_a38e9, vector_BigO, vector_FuzzBinopOp, vector_JsType, vector_string, vector_u16,
 };
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::json::value::Value;
-use crate::lib::string::string;
+use crate::lib::map::map_string_Value;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::check_op::Check_GTImpl;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
@@ -33,6 +32,7 @@ use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::str_format_internal_FormatSpecTemplate_19611;
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::{SourceLocation, SourceLocation_PrivateTag};
 use crate::lib::variant::variant_i8_ElementOfImplCorpusType;
+use crate::src::base::flags::Flags;
 use crate::src::common::simd128::Simd128;
 use crate::src::utils::boxed_float::Float32;
 use crate::src::wasm::value_type::{Nullability, ValueType};
@@ -68,8 +68,8 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_im
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::bit_flag_combination_of_impl::BitFlagCombinationOfImpl_Flag;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    AssociativeContainerOfImpl_map_string_Value_0029, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32,
-    SequenceContainerOfImpl, SequenceContainerOfImpl_0fef, SequenceContainerOfImpl_4edc, SequenceContainerOfImpl_6df2,
+    AssociativeContainerOfImpl, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32, SequenceContainerOfImpl,
+    SequenceContainerOfImpl_0fef, SequenceContainerOfImpl_4edc, SequenceContainerOfImpl_6df2,
     SequenceContainerOfImpl_a678, SequenceContainerOfImpl_cccd, SequenceContainerOfImpl_string_ArbitraryImpl_i8,
     SequenceContainerOfImpl_string_InRangeImpl_i8, SequenceContainerOfImpl_vector_EdgeSpec_0b25,
     SequenceContainerOfImpl_vector_FieldType_ad7d, SequenceContainerOfImpl_vector_Module_Domain_Module,
@@ -80,12 +80,12 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of
     SequenceContainerOfImpl_vector_u8_7bbb, SequenceContainerOfImpl_vector_u8_8317,
     SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{Domain, Domain_Flags};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::UntypedDomainConcept;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
     ElementOfImpl, ElementOfImpl_SharedFlag,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl::{FilterImpl, FilterImpl_Flags};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl::FilterImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::InGrammarImpl_PatternNode;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_regexp_impl::InRegexpImpl;
@@ -161,28 +161,18 @@ pub struct TraversalContext<DomainType> {
     pub _of: std::marker::PhantomData<DomainType>,
 }
 
-pub type TraversalContext_ElementOfImpl_Value = TraversalContext<ElementOfImpl<Value, __Cr_vector_Value_e452e>>;
+pub type TraversalContext_Domain_Flags = TraversalContext<Domain<Flags<i32>>>;
+
+pub type TraversalContext_377a = TraversalContext<AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>;
 
 pub type TraversalContext_ElementOfImpl_bool = TraversalContext<ElementOfImpl<bool, vector_bool>>;
-
-pub type TraversalContext_ElementOfImpl_i8 = TraversalContext<ElementOfImpl<i8, vector_i8>>;
-
-pub type TraversalContext_ElementOfImpl_i32 = TraversalContext<ElementOfImpl<i32, vector_i32>>;
-
-pub type TraversalContext_ElementOfImpl_vector_u8 = TraversalContext<ElementOfImpl<vector_JsType, vector_vector_u8>>;
-
-pub type TraversalContext_ElementOfImpl_vector_u16 = TraversalContext<ElementOfImpl<vector_u16, vector_vector_u16>>;
 
 pub type TraversalContext_ElementOfImpl_u32 = TraversalContext<ElementOfImpl<u32, vector_BigO>>;
 
 pub type TraversalContext_ElementOfImpl_DefaultExportKind =
     TraversalContext<ElementOfImpl<DefaultExportKind, vector_JsType>>;
 
-pub type TraversalContext_e545 = TraversalContext<ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>>;
-
-pub type TraversalContext_ElementOfImpl_Nullability = TraversalContext<ElementOfImpl<Nullability, vector_Nullability>>;
-
-pub type TraversalContext_ElementOfImpl_ValueType = TraversalContext<ElementOfImpl<ValueType, vector_ValueType>>;
+pub type TraversalContext_FilterImpl_Flags = TraversalContext<FilterImpl<Flags<i32>>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -191,23 +181,11 @@ pub struct TraversalContext_PassthroughTag<DomainType> {
     pub _of: std::marker::PhantomData<DomainType>,
 }
 
-pub type TraversalContext_ElementOfImpl_Value_PassthroughTag =
-    TraversalContext_PassthroughTag<ElementOfImpl<Value, __Cr_vector_Value_e452e>>;
+pub type TraversalContext_377a_PassthroughTag =
+    TraversalContext_PassthroughTag<AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>;
 
 pub type TraversalContext_ElementOfImpl_bool_PassthroughTag =
     TraversalContext_PassthroughTag<ElementOfImpl<bool, vector_bool>>;
-
-pub type TraversalContext_ElementOfImpl_i8_PassthroughTag =
-    TraversalContext_PassthroughTag<ElementOfImpl<i8, vector_i8>>;
-
-pub type TraversalContext_ElementOfImpl_i32_PassthroughTag =
-    TraversalContext_PassthroughTag<ElementOfImpl<i32, vector_i32>>;
-
-pub type TraversalContext_ElementOfImpl_vector_u8_PassthroughTag =
-    TraversalContext_PassthroughTag<ElementOfImpl<vector_JsType, vector_vector_u8>>;
-
-pub type TraversalContext_ElementOfImpl_vector_u16_PassthroughTag =
-    TraversalContext_PassthroughTag<ElementOfImpl<vector_u16, vector_vector_u16>>;
 
 pub type TraversalContext_ElementOfImpl_u32_PassthroughTag =
     TraversalContext_PassthroughTag<ElementOfImpl<u32, vector_BigO>>;
@@ -215,14 +193,7 @@ pub type TraversalContext_ElementOfImpl_u32_PassthroughTag =
 pub type TraversalContext_ElementOfImpl_DefaultExportKind_PassthroughTag =
     TraversalContext_PassthroughTag<ElementOfImpl<DefaultExportKind, vector_JsType>>;
 
-pub type TraversalContext_e545_PassthroughTag =
-    TraversalContext_PassthroughTag<ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>>;
-
-pub type TraversalContext_ElementOfImpl_Nullability_PassthroughTag =
-    TraversalContext_PassthroughTag<ElementOfImpl<Nullability, vector_Nullability>>;
-
-pub type TraversalContext_ElementOfImpl_ValueType_PassthroughTag =
-    TraversalContext_PassthroughTag<ElementOfImpl<ValueType, vector_ValueType>>;
+pub type TraversalContext_FilterImpl_Flags_PassthroughTag = TraversalContext_PassthroughTag<FilterImpl<Flags<i32>>>;
 
 impl<DomainType: Copy> TraversalContext<DomainType> {
     #[inline]
@@ -292,9 +263,13 @@ impl TraversalContext<Domain<Value>> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_Value(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_Domain_Value(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -313,9 +288,13 @@ impl TraversalContext<Domain<vector_JsType>> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_vector_u8(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_Domain_vector_u8(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -334,9 +313,13 @@ impl TraversalContext<Domain<vector_u16>> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_vector_u16(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_Domain_vector_u16(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -355,9 +338,9 @@ impl TraversalContext<Domain<vector_FuzzBinopOp>> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_1.p(),
                         GetTypeName_Domain_vector_FuzzBinopOp(),
                         rt::zeroed!(allocator<i8>),
@@ -369,7 +352,7 @@ impl TraversalContext<Domain<vector_FuzzBinopOp>> {
     }
 }
 
-impl TraversalContext<Domain_Flags> {
+impl TraversalContext_Domain_Flags {
     #[inline]
     pub unsafe fn domain_implementor_dtor_d57e2(this: *mut Self) { Self::domain_implementor_Exit_4c40a(this); }
 
@@ -380,9 +363,13 @@ impl TraversalContext<Domain_Flags> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_Flags(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_Domain_Flags(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -401,9 +388,13 @@ impl TraversalContext<Domain<Float32>> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_Float32(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_Domain_Float32(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -422,9 +413,13 @@ impl TraversalContext<Domain<Simd128>> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_Simd128(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_Domain_Simd128(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -443,9 +438,13 @@ impl TraversalContext<Domain<FuzzBinopOp>> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_FuzzBinopOp(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_Domain_FuzzBinopOp(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -464,9 +463,9 @@ impl TraversalContext<Domain<FuzzExtMulPairwiseTree>> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_1.p(),
                         GetTypeName_Domain_FuzzExtMulPairwiseTree(),
                         rt::zeroed!(allocator<i8>),
@@ -489,9 +488,13 @@ impl TraversalContext<Domain<Module>> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_Domain_Module(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_Domain_Module(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -510,9 +513,13 @@ impl TraversalContext<DomainBuilder_IndirectDomain_Value> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_IndirectDomain_Value(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_IndirectDomain_Value(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -531,9 +538,13 @@ impl TraversalContext<DomainBuilder_OwningDomain_Value> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_OwningDomain_Value(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_OwningDomain_Value(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -552,9 +563,9 @@ impl TraversalContext<AggregateOfImpl_array_i32_4_0_8b08> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_b217(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_b217(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -573,9 +584,9 @@ impl TraversalContext<AggregateOfImpl_array_u8_16_0_89f1> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_9a74(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_9a74(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -594,9 +605,9 @@ impl TraversalContext<AggregateOfImpl_array_Simd128_2_fa4c> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_f9cb(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_f9cb(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -615,9 +626,9 @@ impl TraversalContext<AggregateOfImpl_array_Simd128_3_fe02> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_2a2e(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_2a2e(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -636,9 +647,9 @@ impl TraversalContext<AggregateOfImpl_array_Simd128_4_f915> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_7c70(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_7c70(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -657,9 +668,9 @@ impl TraversalContext<AggregateOfImpl_22b7> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_dee8(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_dee8(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -678,9 +689,9 @@ impl TraversalContext<AggregateOfImpl_a415> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_f8e1(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_f8e1(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -699,9 +710,9 @@ impl TraversalContext<AggregateOfImpl_daa3> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_3828(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_3828(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -720,9 +731,9 @@ impl TraversalContext<AggregateOfImpl_tuple_i32_0_InRangeImpl_i32> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_947d(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_947d(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -741,9 +752,9 @@ impl TraversalContext<AggregateOfImpl_0eec> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_a8c4(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_a8c4(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -762,9 +773,9 @@ impl TraversalContext<AggregateOfImpl_0700> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_d6c6(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_d6c6(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -783,9 +794,9 @@ impl TraversalContext<AggregateOfImpl_ef16> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_a144(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_a144(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -804,9 +815,9 @@ impl TraversalContext<AggregateOfImpl_fd18> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_b710(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_b710(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -825,9 +836,9 @@ impl TraversalContext<AggregateOfImpl_6a30> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_6f6c(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_6f6c(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -846,9 +857,9 @@ impl TraversalContext<AggregateOfImpl_tuple_string_0_cf4a> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_3b7b(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_3b7b(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -867,9 +878,9 @@ impl TraversalContext<AggregateOfImpl_tuple_string_0_4be0> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_8f71(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_8f71(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -888,9 +899,9 @@ impl TraversalContext<AggregateOfImpl_85b5> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_599d(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_599d(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -909,9 +920,9 @@ impl TraversalContext<AggregateOfImpl_0512> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_f9e3(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_f9e3(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -930,9 +941,9 @@ impl TraversalContext<AggregateOfImpl_c116> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ddab(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_ddab(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -951,9 +962,9 @@ impl TraversalContext<AggregateOfImpl_a0e1> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_40f7(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_40f7(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -972,9 +983,9 @@ impl TraversalContext<AggregateOfImpl_fdc7> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_9b97(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_9b97(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -993,9 +1004,9 @@ impl TraversalContext<AggregateOfImpl_501d> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_3711(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_3711(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -1014,9 +1025,9 @@ impl TraversalContext<AggregateOfImpl_860a> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_a618(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_a618(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -1035,9 +1046,9 @@ impl TraversalContext<AggregateOfImpl_aa58> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_bc18(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_bc18(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -1056,9 +1067,9 @@ impl TraversalContext<AggregateOfImpl_0be6> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_6606(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_6606(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -1077,9 +1088,9 @@ impl TraversalContext<AggregateOfImpl_DriverActionSpec_3f17> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_b1a4(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_b1a4(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -1098,9 +1109,9 @@ impl TraversalContext<AggregateOfImpl_EdgeSpec_1_4dbe> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_554c(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_554c(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -1119,9 +1130,9 @@ impl TraversalContext<AggregateOfImpl_ModuleGraphSpec_b23a> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_0b2a(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_0b2a(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -1140,9 +1151,9 @@ impl TraversalContext<AggregateOfImpl_SourceModuleSpec_d111> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_e534(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_e534(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -1161,9 +1172,9 @@ impl TraversalContext<AggregateOfImpl_StmtSpec_1_041e> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_2f93(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_2f93(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -1182,9 +1193,9 @@ impl TraversalContext<AggregateOfImpl_ThenExportSpec_1_e32b> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_22df(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_22df(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -1203,9 +1214,9 @@ impl TraversalContext<AggregateOfImpl_ArrayType_1_e6c3> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_5c0a(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_5c0a(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -1224,9 +1235,9 @@ impl TraversalContext<AggregateOfImpl_FieldType_1_661c> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_9b9d(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_9b9d(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -1245,9 +1256,9 @@ impl TraversalContext<AggregateOfImpl_FunctionType_1_8b68> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_e2c7(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_e2c7(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -1266,9 +1277,9 @@ impl TraversalContext<AggregateOfImpl_Module_1_7774> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_4889(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_4889(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -1287,9 +1298,9 @@ impl TraversalContext<AggregateOfImpl_NumType_1_7ad2> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_6411(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_6411(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -1308,9 +1319,9 @@ impl TraversalContext<AggregateOfImpl_RecursionGroup_1_5817> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_74f9(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_74f9(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -1329,9 +1340,9 @@ impl TraversalContext<AggregateOfImpl_StructType_1_323a> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_fc50(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_fc50(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -1350,9 +1361,13 @@ impl TraversalContext<ArbitraryImpl_bool> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ArbitraryImpl_bool(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ArbitraryImpl_bool(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -1371,9 +1386,13 @@ impl TraversalContext<ArbitraryImpl<i8>> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ArbitraryImpl_i8(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ArbitraryImpl_i8(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -1392,9 +1411,13 @@ impl TraversalContext<ArbitraryImpl_f64> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ArbitraryImpl_f64(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ArbitraryImpl_f64(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -1413,9 +1436,13 @@ impl TraversalContext<ArbitraryImpl<i32>> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ArbitraryImpl_i32(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ArbitraryImpl_i32(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -1434,9 +1461,13 @@ impl TraversalContext<ArbitraryImpl<u8>> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ArbitraryImpl_u8(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ArbitraryImpl_u8(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -1455,9 +1486,13 @@ impl TraversalContext<ArbitraryImpl<u32>> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ArbitraryImpl_u32(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ArbitraryImpl_u32(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -1476,9 +1511,13 @@ impl TraversalContext<ArbitraryImpl<u16>> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ArbitraryImpl_u16(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ArbitraryImpl_u16(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -1486,7 +1525,7 @@ impl TraversalContext<ArbitraryImpl<u16>> {
     }
 }
 
-impl TraversalContext<AssociativeContainerOfImpl_map_string_Value_0029> {
+impl TraversalContext_377a {
     #[inline]
     pub unsafe fn domain_implementor_dtor_1aaf6(this: *mut Self) { Self::domain_implementor_Exit_395a9(this); }
 
@@ -1497,9 +1536,9 @@ impl TraversalContext<AssociativeContainerOfImpl_map_string_Value_0029> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_c9f3(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_c9f3(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -1518,9 +1557,9 @@ impl TraversalContext<AssociativeContainerOfImpl_set_i32_InRangeImpl_i32> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_4ee3(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_4ee3(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -1539,9 +1578,9 @@ impl TraversalContext<BitFlagCombinationOfImpl_Flag> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_1.p(),
                         GetTypeName_BitFlagCombinationOfImpl_Flag(),
                         rt::zeroed!(allocator<i8>),
@@ -1553,7 +1592,7 @@ impl TraversalContext<BitFlagCombinationOfImpl_Flag> {
     }
 }
 
-impl TraversalContext_ElementOfImpl_Value {
+impl TraversalContext<ElementOfImpl<Value>> {
     #[inline]
     pub unsafe fn domain_implementor_dtor_99efb(this: *mut Self) { Self::domain_implementor_Exit_fbf46(this); }
 
@@ -1564,9 +1603,13 @@ impl TraversalContext_ElementOfImpl_Value {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ElementOfImpl_Value(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ElementOfImpl_Value(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -1585,9 +1628,13 @@ impl TraversalContext_ElementOfImpl_bool {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ElementOfImpl_bool(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ElementOfImpl_bool(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -1595,7 +1642,7 @@ impl TraversalContext_ElementOfImpl_bool {
     }
 }
 
-impl TraversalContext_ElementOfImpl_i8 {
+impl TraversalContext<ElementOfImpl<i8>> {
     #[inline]
     pub unsafe fn domain_implementor_dtor_711dc(this: *mut Self) { Self::domain_implementor_Exit_b03fa(this); }
 
@@ -1606,9 +1653,13 @@ impl TraversalContext_ElementOfImpl_i8 {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ElementOfImpl_i8(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ElementOfImpl_i8(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -1616,7 +1667,7 @@ impl TraversalContext_ElementOfImpl_i8 {
     }
 }
 
-impl TraversalContext_ElementOfImpl_i32 {
+impl TraversalContext<ElementOfImpl<i32>> {
     #[inline]
     pub unsafe fn domain_implementor_dtor_6fa25(this: *mut Self) { Self::domain_implementor_Exit_c7c11(this); }
 
@@ -1627,9 +1678,13 @@ impl TraversalContext_ElementOfImpl_i32 {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ElementOfImpl_i32(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ElementOfImpl_i32(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -1637,7 +1692,7 @@ impl TraversalContext_ElementOfImpl_i32 {
     }
 }
 
-impl TraversalContext_ElementOfImpl_vector_u8 {
+impl TraversalContext<ElementOfImpl<vector_JsType>> {
     #[inline]
     pub unsafe fn domain_implementor_dtor_80ee4(this: *mut Self) { Self::domain_implementor_Exit_fc3b6(this); }
 
@@ -1648,9 +1703,9 @@ impl TraversalContext_ElementOfImpl_vector_u8 {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_1.p(),
                         GetTypeName_ElementOfImpl_vector_u8(),
                         rt::zeroed!(allocator<i8>),
@@ -1662,7 +1717,7 @@ impl TraversalContext_ElementOfImpl_vector_u8 {
     }
 }
 
-impl TraversalContext_ElementOfImpl_vector_u16 {
+impl TraversalContext<ElementOfImpl<vector_u16>> {
     #[inline]
     pub unsafe fn domain_implementor_dtor_8129e(this: *mut Self) { Self::domain_implementor_Exit_6211c(this); }
 
@@ -1673,9 +1728,9 @@ impl TraversalContext_ElementOfImpl_vector_u16 {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_1.p(),
                         GetTypeName_ElementOfImpl_vector_u16(),
                         rt::zeroed!(allocator<i8>),
@@ -1698,9 +1753,13 @@ impl TraversalContext_ElementOfImpl_u32 {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ElementOfImpl_u32(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ElementOfImpl_u32(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -1719,9 +1778,9 @@ impl TraversalContext_ElementOfImpl_DefaultExportKind {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_1.p(),
                         GetTypeName_ElementOfImpl_DefaultExportKind(),
                         rt::zeroed!(allocator<i8>),
@@ -1744,9 +1803,9 @@ impl TraversalContext<ElementOfImpl_DriverActionKind> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_1.p(),
                         GetTypeName_ElementOfImpl_DriverActionKind(),
                         rt::zeroed!(allocator<i8>),
@@ -1769,9 +1828,9 @@ impl TraversalContext<ElementOfImpl_EdgeKind> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_1.p(),
                         GetTypeName_ElementOfImpl_EdgeKind(),
                         rt::zeroed!(allocator<i8>),
@@ -1794,9 +1853,13 @@ impl TraversalContext<ElementOfImpl_OpKind> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ElementOfImpl_OpKind(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_ElementOfImpl_OpKind(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -1815,9 +1878,9 @@ impl TraversalContext<ElementOfImpl_SyntheticModuleKind> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_bf56(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_bf56(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -1836,9 +1899,9 @@ impl TraversalContext<ElementOfImpl_ThenSettleKind> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_1.p(),
                         GetTypeName_ElementOfImpl_ThenSettleKind(),
                         rt::zeroed!(allocator<i8>),
@@ -1861,9 +1924,9 @@ impl TraversalContext<ElementOfImpl_WrapperKind> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_1.p(),
                         GetTypeName_ElementOfImpl_WrapperKind(),
                         rt::zeroed!(allocator<i8>),
@@ -1886,9 +1949,9 @@ impl TraversalContext<ElementOfImpl_SharedFlag> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_1.p(),
                         GetTypeName_ElementOfImpl_SharedFlag(),
                         rt::zeroed!(allocator<i8>),
@@ -1900,7 +1963,7 @@ impl TraversalContext<ElementOfImpl_SharedFlag> {
     }
 }
 
-impl TraversalContext_e545 {
+impl TraversalContext<ElementOfImpl<FuzzExtMulPairwiseTree>> {
     #[inline]
     pub unsafe fn domain_implementor_dtor_10ae4(this: *mut Self) { Self::domain_implementor_Exit_8e90a(this); }
 
@@ -1911,9 +1974,9 @@ impl TraversalContext_e545 {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_a996(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_a996(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -1932,9 +1995,9 @@ impl TraversalContext<ElementOfImpl_GenericKind> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_1.p(),
                         GetTypeName_ElementOfImpl_GenericKind(),
                         rt::zeroed!(allocator<i8>),
@@ -1946,7 +2009,7 @@ impl TraversalContext<ElementOfImpl_GenericKind> {
     }
 }
 
-impl TraversalContext_ElementOfImpl_Nullability {
+impl TraversalContext<ElementOfImpl<Nullability>> {
     #[inline]
     pub unsafe fn domain_implementor_dtor_ff0c6(this: *mut Self) { Self::domain_implementor_Exit_a5826(this); }
 
@@ -1957,9 +2020,9 @@ impl TraversalContext_ElementOfImpl_Nullability {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_1.p(),
                         GetTypeName_ElementOfImpl_Nullability(),
                         rt::zeroed!(allocator<i8>),
@@ -1971,7 +2034,7 @@ impl TraversalContext_ElementOfImpl_Nullability {
     }
 }
 
-impl TraversalContext_ElementOfImpl_ValueType {
+impl TraversalContext<ElementOfImpl<ValueType>> {
     #[inline]
     pub unsafe fn domain_implementor_dtor_f7444(this: *mut Self) { Self::domain_implementor_Exit_91f59(this); }
 
@@ -1982,9 +2045,9 @@ impl TraversalContext_ElementOfImpl_ValueType {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_1.p(),
                         GetTypeName_ElementOfImpl_ValueType(),
                         rt::zeroed!(allocator<i8>),
@@ -2007,9 +2070,9 @@ impl TraversalContext<ElementOfImpl_WasmOpcode> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_1.p(),
                         GetTypeName_ElementOfImpl_WasmOpcode(),
                         rt::zeroed!(allocator<i8>),
@@ -2032,9 +2095,9 @@ impl TraversalContext<FilterImpl<vector_FuzzBinopOp>> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_1.p(),
                         GetTypeName_FilterImpl_vector_FuzzBinopOp(),
                         rt::zeroed!(allocator<i8>),
@@ -2046,7 +2109,7 @@ impl TraversalContext<FilterImpl<vector_FuzzBinopOp>> {
     }
 }
 
-impl TraversalContext<FilterImpl_Flags> {
+impl TraversalContext_FilterImpl_Flags {
     #[inline]
     pub unsafe fn domain_implementor_dtor_4f835(this: *mut Self) { Self::domain_implementor_Exit_9b262(this); }
 
@@ -2057,9 +2120,13 @@ impl TraversalContext<FilterImpl_Flags> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_FilterImpl_Flags(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_FilterImpl_Flags(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -2078,9 +2145,13 @@ impl TraversalContext<InRangeImpl<i8>> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_InRangeImpl_i8(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_InRangeImpl_i8(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -2099,9 +2170,13 @@ impl TraversalContext<InRangeImpl<i32>> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_InRangeImpl_i32(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_InRangeImpl_i32(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -2120,9 +2195,13 @@ impl TraversalContext<InRangeImpl<u8>> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_InRangeImpl_u8(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_InRangeImpl_u8(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -2141,9 +2220,13 @@ impl TraversalContext<InRangeImpl<u32>> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_InRangeImpl_u32(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_InRangeImpl_u32(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -2162,9 +2245,13 @@ impl TraversalContext<InRegexpImpl> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_InRegexpImpl(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_InRegexpImpl(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -2183,9 +2270,9 @@ impl TraversalContext<MapImpl_Lambda_ArbitraryImpl_bool> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_d407(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_d407(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2204,9 +2291,9 @@ impl TraversalContext<MapImpl_Lambda_ArbitraryImpl_f64> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_1.p(),
                         GetTypeName_MapImpl_Lambda_ArbitraryImpl_f64(),
                         rt::zeroed!(allocator<i8>),
@@ -2229,9 +2316,9 @@ impl TraversalContext<MapImpl_Lambda_ArbitraryImpl_string> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_baf9(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_baf9(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2250,9 +2337,9 @@ impl TraversalContext<MapImpl_Lambda_1679> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_6abe(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_6abe(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2275,9 +2362,9 @@ impl<T: Copy>
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_1.p(),
                         type_support_internal_GetTypeName_111_57439(),
                         rt::zeroed!(allocator<i8>),
@@ -2310,9 +2397,9 @@ impl<T: Copy>
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_1.p(),
                         type_support_internal_GetTypeName_111_79c3f(),
                         rt::zeroed!(allocator<i8>),
@@ -2335,9 +2422,9 @@ impl TraversalContext<MapImpl_Lambda_InRangeImpl_i32> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_1.p(),
                         GetTypeName_MapImpl_Lambda_InRangeImpl_i32(),
                         rt::zeroed!(allocator<i8>),
@@ -2360,9 +2447,9 @@ impl TraversalContext<MapImpl_Lambda_e246> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_9d98(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_9d98(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2381,9 +2468,9 @@ impl TraversalContext<MapImpl_Lambda_e38c> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_6b0e(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_6b0e(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2402,9 +2489,9 @@ impl TraversalContext<MapImpl_Lambda_8872> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_5e56(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_5e56(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2423,9 +2510,9 @@ impl TraversalContext<MapImpl_Lambda_3383> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_f5dc(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_f5dc(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2444,9 +2531,9 @@ impl TraversalContext<MapImpl_Lambda_4042> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_e239(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_e239(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2465,9 +2552,9 @@ impl TraversalContext<MapImpl_Lambda_5faa> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_c29a(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_c29a(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2486,9 +2573,9 @@ impl TraversalContext<MapImpl_fn_9d1d> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_1f41(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_1f41(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2507,9 +2594,9 @@ impl TraversalContext<MapImpl_fn_fb3d> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_978e(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_978e(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2528,9 +2615,9 @@ impl TraversalContext<MapImpl_fn_Domain_Value> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_1.p(),
                         GetTypeName_MapImpl_fn_Domain_Value(),
                         rt::zeroed!(allocator<i8>),
@@ -2553,9 +2640,9 @@ impl TraversalContext<OneOfImpl_Domain_Value_566e> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_8517(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_8517(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2574,9 +2661,9 @@ impl TraversalContext<OneOfImpl_Domain_Value_48b3> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_1b0d(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_1b0d(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2595,9 +2682,9 @@ impl TraversalContext<OneOfImpl_8399> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_22b2(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_22b2(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2616,9 +2703,9 @@ impl TraversalContext<OneOfImpl_9ab7> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_aca0(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_aca0(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2637,9 +2724,9 @@ impl TraversalContext<OneOfImpl_2538> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_f495(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_f495(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2658,9 +2745,9 @@ impl TraversalContext<OneOfImpl_9a48> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_9aad(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_9aad(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2679,9 +2766,9 @@ impl TraversalContext<OneOfImpl_2674> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_13e2(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_13e2(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2700,9 +2787,9 @@ impl TraversalContext<OneOfImpl_bebd> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_840c(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_840c(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2721,9 +2808,9 @@ impl TraversalContext<OneOfImpl_9f26> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_bd72(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_bd72(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2742,9 +2829,9 @@ impl TraversalContext<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_572e(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_572e(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2763,9 +2850,9 @@ impl TraversalContext<OneOfImpl_a0e3> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_c117(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_c117(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2784,9 +2871,9 @@ impl TraversalContext<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_00ee(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_00ee(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2805,9 +2892,9 @@ impl TraversalContext<ReversibleMapImpl_Lambda_Lambda_6b8c> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_4c19(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_4c19(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2825,7 +2912,7 @@ impl TraversalContext<SequenceContainerOfImpl_string_ArbitraryImpl_i8> {
             {
                 let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
                 let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
                     ResourceExhaustedError_string_void(
@@ -2865,9 +2952,9 @@ impl TraversalContext<SequenceContainerOfImpl_string_ArbitraryImpl_i8> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ce2d(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_ce2d(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2885,7 +2972,7 @@ impl TraversalContext<SequenceContainerOfImpl_string_InRangeImpl_i8> {
             {
                 let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
                 let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
                     ResourceExhaustedError_string_void(
@@ -2925,9 +3012,9 @@ impl TraversalContext<SequenceContainerOfImpl_string_InRangeImpl_i8> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_cf9c(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_cf9c(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -2945,7 +3032,7 @@ impl TraversalContext<SequenceContainerOfImpl_vector_Value_Domain_Value> {
             {
                 let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
                 let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
                     ResourceExhaustedError_string_void(
@@ -2985,9 +3072,9 @@ impl TraversalContext<SequenceContainerOfImpl_vector_Value_Domain_Value> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_dc59(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_dc59(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -3005,7 +3092,7 @@ impl TraversalContext<SequenceContainerOfImpl_vector_i32_InRangeImpl_i32> {
             {
                 let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
                 let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
                     ResourceExhaustedError_string_void(
@@ -3045,9 +3132,9 @@ impl TraversalContext<SequenceContainerOfImpl_vector_i32_InRangeImpl_i32> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_0a8a(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_0a8a(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -3065,7 +3152,7 @@ impl TraversalContext<SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8> {
             {
                 let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
                 let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
                     ResourceExhaustedError_string_void(
@@ -3105,9 +3192,9 @@ impl TraversalContext<SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_a4a2(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_a4a2(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -3125,7 +3212,7 @@ impl TraversalContext<SequenceContainerOfImpl_vector_u8_7bbb> {
             {
                 let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
                 let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
                     ResourceExhaustedError_string_void(
@@ -3165,9 +3252,9 @@ impl TraversalContext<SequenceContainerOfImpl_vector_u8_7bbb> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_13ad(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_13ad(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -3185,7 +3272,7 @@ impl TraversalContext<SequenceContainerOfImpl_vector_u8_8317> {
             {
                 let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
                 let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
                     ResourceExhaustedError_string_void(
@@ -3225,9 +3312,9 @@ impl TraversalContext<SequenceContainerOfImpl_vector_u8_8317> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_e473(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_e473(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -3245,7 +3332,7 @@ impl TraversalContext<SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16> {
             {
                 let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
                 let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
                     ResourceExhaustedError_string_void(
@@ -3285,9 +3372,9 @@ impl TraversalContext<SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_414c(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_414c(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -3305,7 +3392,7 @@ impl TraversalContext<SequenceContainerOfImpl_vector_u16_fd77> {
             {
                 let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
                 let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
                     ResourceExhaustedError_string_void(
@@ -3345,9 +3432,9 @@ impl TraversalContext<SequenceContainerOfImpl_vector_u16_fd77> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_673f(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_673f(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -3365,7 +3452,7 @@ impl TraversalContext<SequenceContainerOfImpl_vector_u16_fa3a> {
             {
                 let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
                 let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
                     ResourceExhaustedError_string_void(
@@ -3405,9 +3492,9 @@ impl TraversalContext<SequenceContainerOfImpl_vector_u16_fa3a> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_e681(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_e681(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -3425,7 +3512,7 @@ impl TraversalContext<SequenceContainerOfImpl_cccd> {
             {
                 let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
                 let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
                     ResourceExhaustedError_string_void(
@@ -3465,9 +3552,9 @@ impl TraversalContext<SequenceContainerOfImpl_cccd> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_74c9(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_74c9(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -3485,7 +3572,7 @@ impl TraversalContext<SequenceContainerOfImpl_vector_EdgeSpec_0b25> {
             {
                 let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
                 let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
                     ResourceExhaustedError_string_void(
@@ -3525,9 +3612,9 @@ impl TraversalContext<SequenceContainerOfImpl_vector_EdgeSpec_0b25> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ed42(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_ed42(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -3545,7 +3632,7 @@ impl TraversalContext<SequenceContainerOfImpl_4edc> {
             {
                 let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
                 let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
                     ResourceExhaustedError_string_void(
@@ -3585,9 +3672,9 @@ impl TraversalContext<SequenceContainerOfImpl_4edc> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_8081(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_8081(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -3605,7 +3692,7 @@ impl TraversalContext<SequenceContainerOfImpl_vector_StmtSpec_3667> {
             {
                 let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
                 let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
                     ResourceExhaustedError_string_void(
@@ -3645,9 +3732,9 @@ impl TraversalContext<SequenceContainerOfImpl_vector_StmtSpec_3667> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_4d7a(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_4d7a(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -3665,7 +3752,7 @@ impl TraversalContext<SequenceContainerOfImpl_0fef> {
             {
                 let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
                 let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
                     ResourceExhaustedError_string_void(
@@ -3705,9 +3792,9 @@ impl TraversalContext<SequenceContainerOfImpl_0fef> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_2b1b(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_2b1b(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -3725,7 +3812,7 @@ impl TraversalContext<SequenceContainerOfImpl_a678> {
             {
                 let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
                 let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
                     ResourceExhaustedError_string_void(
@@ -3765,9 +3852,9 @@ impl TraversalContext<SequenceContainerOfImpl_a678> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_ad32(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_ad32(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -3785,7 +3872,7 @@ impl TraversalContext<SequenceContainerOfImpl_vector_FieldType_ad7d> {
             {
                 let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
                 let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
                     ResourceExhaustedError_string_void(
@@ -3825,9 +3912,9 @@ impl TraversalContext<SequenceContainerOfImpl_vector_FieldType_ad7d> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_b0e5(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_b0e5(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -3845,7 +3932,7 @@ impl TraversalContext<SequenceContainerOfImpl_vector_Module_Domain_Module> {
             {
                 let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
                 let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
                     ResourceExhaustedError_string_void(
@@ -3885,9 +3972,9 @@ impl TraversalContext<SequenceContainerOfImpl_vector_Module_Domain_Module> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_d476(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_d476(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -3905,7 +3992,7 @@ impl TraversalContext<SequenceContainerOfImpl_6df2> {
             {
                 let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
                 let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
                     ResourceExhaustedError_string_void(
@@ -3945,9 +4032,9 @@ impl TraversalContext<SequenceContainerOfImpl_6df2> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_3766(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_3766(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -3965,7 +4052,7 @@ impl TraversalContext<SequenceContainerOfImpl_vector_SubType_db79> {
             {
                 let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
                 let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
                     ResourceExhaustedError_string_void(
@@ -4005,9 +4092,9 @@ impl TraversalContext<SequenceContainerOfImpl_vector_SubType_db79> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_50cb(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_50cb(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -4025,7 +4112,7 @@ impl TraversalContext<SequenceContainerOfImpl_vector_ValType_dc8a> {
             {
                 let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<524292>);
                 let mut t_4 = rt::room!(basic_string_view<i8, char_traits_i8>);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, Status);
                 Status::absl_op_assign_Status_ref_664f4(&raw mut (*(*this).state_).status, {
                     ResourceExhaustedError_string_void(
@@ -4065,9 +4152,9 @@ impl TraversalContext<SequenceContainerOfImpl_vector_ValType_dc8a> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_9311(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_9311(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -4086,9 +4173,13 @@ impl TraversalContext<UntypedDomainConcept> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_UntypedDomainConcept(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(
+                        t_1.p(),
+                        GetTypeName_UntypedDomainConcept(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 });
             }
@@ -4107,9 +4198,9 @@ impl TraversalContext<VariantOfImpl_53a7> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_0ff6(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_0ff6(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -4128,9 +4219,9 @@ impl TraversalContext<VariantOfImpl_fd79> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_7d29(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_7d29(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -4149,9 +4240,9 @@ impl TraversalContext<VariantOfImpl_8c94> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(t_1.p(), GetTypeName_590a(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_1.p(), GetTypeName_590a(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 });
             }
@@ -4170,9 +4261,9 @@ impl TraversalContext<InGrammarImpl_PatternNode> {
         }
         if (*this).enter_ok_ && !Status::ok(&raw const (*(*this).state_).status) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*(*this).state_).error_trace, {
-                    string::ctor_string_view_0(
+                    <basic_string<i8>>::ctor_string_view_0(
                         t_1.p(),
                         GetTypeName_InGrammarImpl_PatternNode(),
                         rt::zeroed!(allocator<i8>),
@@ -4295,17 +4386,19 @@ impl InitTraversalContext<Domain<vector_FuzzBinopOp>> {
     }
 }
 
-impl rt::Destroy for InitTraversalContext<Domain_Flags> {
+pub type InitTraversalContext_Domain_Flags = InitTraversalContext<Domain<Flags<i32>>>;
+
+impl rt::Destroy for InitTraversalContext_Domain_Flags {
     #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext<Domain_Flags>) {
-        InitTraversalContext::<Domain_Flags>::domain_implementor_dtor_5d424(this)
+    unsafe fn destroy(this: *mut InitTraversalContext_Domain_Flags) {
+        InitTraversalContext_Domain_Flags::domain_implementor_dtor_5d424(this)
     }
 }
 
-impl InitTraversalContext<Domain_Flags> {
+impl InitTraversalContext_Domain_Flags {
     #[inline]
     pub unsafe fn domain_implementor_dtor_5d424(this: *mut Self) {
-        TraversalContext::<Domain_Flags>::domain_implementor_dtor_d57e2(this as *mut TraversalContext<Domain_Flags>);
+        TraversalContext_Domain_Flags::domain_implementor_dtor_d57e2(this as *mut TraversalContext_Domain_Flags);
     }
 }
 
@@ -5141,19 +5234,20 @@ impl InitTraversalContext<ArbitraryImpl<u16>> {
     }
 }
 
-impl rt::Destroy for InitTraversalContext<AssociativeContainerOfImpl_map_string_Value_0029> {
+pub type InitTraversalContext_c7b9 =
+    InitTraversalContext<AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>;
+
+impl rt::Destroy for InitTraversalContext_c7b9 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext<AssociativeContainerOfImpl_map_string_Value_0029>) {
-        InitTraversalContext::<AssociativeContainerOfImpl_map_string_Value_0029>::domain_implementor_dtor_c2b20(this)
+    unsafe fn destroy(this: *mut InitTraversalContext_c7b9) {
+        InitTraversalContext_c7b9::domain_implementor_dtor_c2b20(this)
     }
 }
 
-impl InitTraversalContext<AssociativeContainerOfImpl_map_string_Value_0029> {
+impl InitTraversalContext_c7b9 {
     #[inline]
     pub unsafe fn domain_implementor_dtor_c2b20(this: *mut Self) {
-        TraversalContext::<AssociativeContainerOfImpl_map_string_Value_0029>::domain_implementor_dtor_1aaf6(
-            this as *mut TraversalContext<AssociativeContainerOfImpl_map_string_Value_0029>,
-        );
+        TraversalContext_377a::domain_implementor_dtor_1aaf6(this as *mut TraversalContext_377a);
     }
 }
 
@@ -5189,20 +5283,18 @@ impl InitTraversalContext<BitFlagCombinationOfImpl_Flag> {
     }
 }
 
-pub type InitTraversalContext_ElementOfImpl_Value = InitTraversalContext<ElementOfImpl<Value, __Cr_vector_Value_e452e>>;
-
-impl rt::Destroy for InitTraversalContext_ElementOfImpl_Value {
+impl rt::Destroy for InitTraversalContext<ElementOfImpl<Value>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_ElementOfImpl_Value) {
-        InitTraversalContext_ElementOfImpl_Value::domain_implementor_dtor_472d4(this)
+    unsafe fn destroy(this: *mut InitTraversalContext<ElementOfImpl<Value>>) {
+        InitTraversalContext::<ElementOfImpl<Value>>::domain_implementor_dtor_472d4(this)
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_Value {
+impl InitTraversalContext<ElementOfImpl<Value>> {
     #[inline]
     pub unsafe fn domain_implementor_dtor_472d4(this: *mut Self) {
-        TraversalContext_ElementOfImpl_Value::domain_implementor_dtor_99efb(
-            this as *mut TraversalContext_ElementOfImpl_Value,
+        TraversalContext::<ElementOfImpl<Value>>::domain_implementor_dtor_99efb(
+            this as *mut TraversalContext<ElementOfImpl<Value>>,
         );
     }
 }
@@ -5225,76 +5317,66 @@ impl InitTraversalContext_ElementOfImpl_bool {
     }
 }
 
-pub type InitTraversalContext_ElementOfImpl_i8 = InitTraversalContext<ElementOfImpl<i8, vector_i8>>;
-
-impl rt::Destroy for InitTraversalContext_ElementOfImpl_i8 {
+impl rt::Destroy for InitTraversalContext<ElementOfImpl<i8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_ElementOfImpl_i8) {
-        InitTraversalContext_ElementOfImpl_i8::domain_implementor_dtor_6e401(this)
+    unsafe fn destroy(this: *mut InitTraversalContext<ElementOfImpl<i8>>) {
+        InitTraversalContext::<ElementOfImpl<i8>>::domain_implementor_dtor_6e401(this)
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_i8 {
+impl InitTraversalContext<ElementOfImpl<i8>> {
     #[inline]
     pub unsafe fn domain_implementor_dtor_6e401(this: *mut Self) {
-        TraversalContext_ElementOfImpl_i8::domain_implementor_dtor_711dc(
-            this as *mut TraversalContext_ElementOfImpl_i8,
+        TraversalContext::<ElementOfImpl<i8>>::domain_implementor_dtor_711dc(
+            this as *mut TraversalContext<ElementOfImpl<i8>>,
         );
     }
 }
 
-pub type InitTraversalContext_ElementOfImpl_i32 = InitTraversalContext<ElementOfImpl<i32, vector_i32>>;
-
-impl rt::Destroy for InitTraversalContext_ElementOfImpl_i32 {
+impl rt::Destroy for InitTraversalContext<ElementOfImpl<i32>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_ElementOfImpl_i32) {
-        InitTraversalContext_ElementOfImpl_i32::domain_implementor_dtor_c5658(this)
+    unsafe fn destroy(this: *mut InitTraversalContext<ElementOfImpl<i32>>) {
+        InitTraversalContext::<ElementOfImpl<i32>>::domain_implementor_dtor_c5658(this)
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_i32 {
+impl InitTraversalContext<ElementOfImpl<i32>> {
     #[inline]
     pub unsafe fn domain_implementor_dtor_c5658(this: *mut Self) {
-        TraversalContext_ElementOfImpl_i32::domain_implementor_dtor_6fa25(
-            this as *mut TraversalContext_ElementOfImpl_i32,
+        TraversalContext::<ElementOfImpl<i32>>::domain_implementor_dtor_6fa25(
+            this as *mut TraversalContext<ElementOfImpl<i32>>,
         );
     }
 }
 
-pub type InitTraversalContext_ElementOfImpl_vector_u8 =
-    InitTraversalContext<ElementOfImpl<vector_JsType, vector_vector_u8>>;
-
-impl rt::Destroy for InitTraversalContext_ElementOfImpl_vector_u8 {
+impl rt::Destroy for InitTraversalContext<ElementOfImpl<vector_JsType>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_ElementOfImpl_vector_u8) {
-        InitTraversalContext_ElementOfImpl_vector_u8::domain_implementor_dtor_ebc94(this)
+    unsafe fn destroy(this: *mut InitTraversalContext<ElementOfImpl<vector_JsType>>) {
+        InitTraversalContext::<ElementOfImpl<vector_JsType>>::domain_implementor_dtor_ebc94(this)
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_vector_u8 {
+impl InitTraversalContext<ElementOfImpl<vector_JsType>> {
     #[inline]
     pub unsafe fn domain_implementor_dtor_ebc94(this: *mut Self) {
-        TraversalContext_ElementOfImpl_vector_u8::domain_implementor_dtor_80ee4(
-            this as *mut TraversalContext_ElementOfImpl_vector_u8,
+        TraversalContext::<ElementOfImpl<vector_JsType>>::domain_implementor_dtor_80ee4(
+            this as *mut TraversalContext<ElementOfImpl<vector_JsType>>,
         );
     }
 }
 
-pub type InitTraversalContext_ElementOfImpl_vector_u16 =
-    InitTraversalContext<ElementOfImpl<vector_u16, vector_vector_u16>>;
-
-impl rt::Destroy for InitTraversalContext_ElementOfImpl_vector_u16 {
+impl rt::Destroy for InitTraversalContext<ElementOfImpl<vector_u16>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_ElementOfImpl_vector_u16) {
-        InitTraversalContext_ElementOfImpl_vector_u16::domain_implementor_dtor_5a409(this)
+    unsafe fn destroy(this: *mut InitTraversalContext<ElementOfImpl<vector_u16>>) {
+        InitTraversalContext::<ElementOfImpl<vector_u16>>::domain_implementor_dtor_5a409(this)
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_vector_u16 {
+impl InitTraversalContext<ElementOfImpl<vector_u16>> {
     #[inline]
     pub unsafe fn domain_implementor_dtor_5a409(this: *mut Self) {
-        TraversalContext_ElementOfImpl_vector_u16::domain_implementor_dtor_8129e(
-            this as *mut TraversalContext_ElementOfImpl_vector_u16,
+        TraversalContext::<ElementOfImpl<vector_u16>>::domain_implementor_dtor_8129e(
+            this as *mut TraversalContext<ElementOfImpl<vector_u16>>,
         );
     }
 }
@@ -5707,20 +5789,19 @@ impl InitTraversalContext<ElementOfImpl_SharedFlag> {
     }
 }
 
-pub type InitTraversalContext_45de =
-    InitTraversalContext<ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>>;
-
-impl rt::Destroy for InitTraversalContext_45de {
+impl rt::Destroy for InitTraversalContext<ElementOfImpl<FuzzExtMulPairwiseTree>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_45de) {
-        InitTraversalContext_45de::domain_implementor_dtor_cb7cf(this)
+    unsafe fn destroy(this: *mut InitTraversalContext<ElementOfImpl<FuzzExtMulPairwiseTree>>) {
+        InitTraversalContext::<ElementOfImpl<FuzzExtMulPairwiseTree>>::domain_implementor_dtor_cb7cf(this)
     }
 }
 
-impl InitTraversalContext_45de {
+impl InitTraversalContext<ElementOfImpl<FuzzExtMulPairwiseTree>> {
     #[inline]
     pub unsafe fn domain_implementor_dtor_cb7cf(this: *mut Self) {
-        TraversalContext_e545::domain_implementor_dtor_10ae4(this as *mut TraversalContext_e545);
+        TraversalContext::<ElementOfImpl<FuzzExtMulPairwiseTree>>::domain_implementor_dtor_10ae4(
+            this as *mut TraversalContext<ElementOfImpl<FuzzExtMulPairwiseTree>>,
+        );
     }
 }
 
@@ -5762,40 +5843,34 @@ impl InitTraversalContext_ElementOfImpl_GenericKind {
     }
 }
 
-pub type InitTraversalContext_ElementOfImpl_Nullability =
-    InitTraversalContext<ElementOfImpl<Nullability, vector_Nullability>>;
-
-impl rt::Destroy for InitTraversalContext_ElementOfImpl_Nullability {
+impl rt::Destroy for InitTraversalContext<ElementOfImpl<Nullability>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_ElementOfImpl_Nullability) {
-        InitTraversalContext_ElementOfImpl_Nullability::domain_implementor_dtor_5bf76(this)
+    unsafe fn destroy(this: *mut InitTraversalContext<ElementOfImpl<Nullability>>) {
+        InitTraversalContext::<ElementOfImpl<Nullability>>::domain_implementor_dtor_5bf76(this)
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_Nullability {
+impl InitTraversalContext<ElementOfImpl<Nullability>> {
     #[inline]
     pub unsafe fn domain_implementor_dtor_5bf76(this: *mut Self) {
-        TraversalContext_ElementOfImpl_Nullability::domain_implementor_dtor_ff0c6(
-            this as *mut TraversalContext_ElementOfImpl_Nullability,
+        TraversalContext::<ElementOfImpl<Nullability>>::domain_implementor_dtor_ff0c6(
+            this as *mut TraversalContext<ElementOfImpl<Nullability>>,
         );
     }
 }
 
-pub type InitTraversalContext_ElementOfImpl_ValueType =
-    InitTraversalContext<ElementOfImpl<ValueType, vector_ValueType>>;
-
-impl rt::Destroy for InitTraversalContext_ElementOfImpl_ValueType {
+impl rt::Destroy for InitTraversalContext<ElementOfImpl<ValueType>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext_ElementOfImpl_ValueType) {
-        InitTraversalContext_ElementOfImpl_ValueType::domain_implementor_dtor_f222e(this)
+    unsafe fn destroy(this: *mut InitTraversalContext<ElementOfImpl<ValueType>>) {
+        InitTraversalContext::<ElementOfImpl<ValueType>>::domain_implementor_dtor_f222e(this)
     }
 }
 
-impl InitTraversalContext_ElementOfImpl_ValueType {
+impl InitTraversalContext<ElementOfImpl<ValueType>> {
     #[inline]
     pub unsafe fn domain_implementor_dtor_f222e(this: *mut Self) {
-        TraversalContext_ElementOfImpl_ValueType::domain_implementor_dtor_f7444(
-            this as *mut TraversalContext_ElementOfImpl_ValueType,
+        TraversalContext::<ElementOfImpl<ValueType>>::domain_implementor_dtor_f7444(
+            this as *mut TraversalContext<ElementOfImpl<ValueType>>,
         );
     }
 }
@@ -5875,18 +5950,20 @@ impl InitTraversalContext<FilterImpl<vector_FuzzBinopOp>> {
     }
 }
 
-impl rt::Destroy for InitTraversalContext<FilterImpl_Flags> {
+pub type InitTraversalContext_FilterImpl_Flags = InitTraversalContext<FilterImpl<Flags<i32>>>;
+
+impl rt::Destroy for InitTraversalContext_FilterImpl_Flags {
     #[inline(always)]
-    unsafe fn destroy(this: *mut InitTraversalContext<FilterImpl_Flags>) {
-        InitTraversalContext::<FilterImpl_Flags>::domain_implementor_dtor_13304(this)
+    unsafe fn destroy(this: *mut InitTraversalContext_FilterImpl_Flags) {
+        InitTraversalContext_FilterImpl_Flags::domain_implementor_dtor_13304(this)
     }
 }
 
-impl InitTraversalContext<FilterImpl_Flags> {
+impl InitTraversalContext_FilterImpl_Flags {
     #[inline]
     pub unsafe fn domain_implementor_dtor_13304(this: *mut Self) {
-        TraversalContext::<FilterImpl_Flags>::domain_implementor_dtor_4f835(
-            this as *mut TraversalContext<FilterImpl_Flags>,
+        TraversalContext_FilterImpl_Flags::domain_implementor_dtor_4f835(
+            this as *mut TraversalContext_FilterImpl_Flags,
         );
     }
 }

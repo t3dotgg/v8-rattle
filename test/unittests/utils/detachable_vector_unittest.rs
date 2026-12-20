@@ -10,7 +10,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_c693, unique_ptr_da19,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::utils::detachable_vector::{DetachableVector, DetachableVectorBase, DetachableVectorBase_kMinimumCapacity};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -110,7 +110,7 @@ impl DetachableVector_ConstructIsEmpty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -123,7 +123,7 @@ impl DetachableVector_ConstructIsEmpty_Test {
                             _of: std::marker::PhantomData,
                         },
                         17,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -146,11 +146,11 @@ pub static DetachableVector_ConstructIsEmpty_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_DetachableVector_ConstructIsEmpty_Test_test_info_() {
     *DetachableVector_ConstructIsEmpty_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_09d8);
-            string::ctor_0(t_1.p(), c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ConstructIsEmpty".as_ptr(),
@@ -160,7 +160,7 @@ pub unsafe fn start_DetachableVector_ConstructIsEmpty_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -359,7 +359,7 @@ impl DetachableVector_PushAddsElement_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -372,7 +372,7 @@ impl DetachableVector_PushAddsElement_Test {
                             _of: std::marker::PhantomData,
                         },
                         30,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -394,11 +394,11 @@ pub static DetachableVector_PushAddsElement_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_DetachableVector_PushAddsElement_Test_test_info_() {
     *DetachableVector_PushAddsElement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_da19);
-        string::ctor_0(t_1.p(), c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PushAddsElement".as_ptr(),
@@ -408,7 +408,7 @@ pub unsafe fn start_DetachableVector_PushAddsElement_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -529,7 +529,7 @@ impl DetachableVector_AfterFreeIsEmpty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -542,7 +542,7 @@ impl DetachableVector_AfterFreeIsEmpty_Test {
                             _of: std::marker::PhantomData,
                         },
                         41,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -564,11 +564,11 @@ pub static DetachableVector_AfterFreeIsEmpty_Test_test_info_: rt::Late<*mut Test
 
 pub unsafe fn start_DetachableVector_AfterFreeIsEmpty_Test_test_info_() {
     *DetachableVector_AfterFreeIsEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_7c19_77c19);
-        string::ctor_0(t_1.p(), c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AfterFreeIsEmpty".as_ptr(),
@@ -578,7 +578,7 @@ pub unsafe fn start_DetachableVector_AfterFreeIsEmpty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -673,7 +673,7 @@ impl DetachableVector_DetachLeaksBackingStore_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -686,7 +686,7 @@ impl DetachableVector_DetachLeaksBackingStore_Test {
                             _of: std::marker::PhantomData,
                         },
                         50,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -748,7 +748,7 @@ impl DetachableVector_DetachLeaksBackingStore_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -761,7 +761,7 @@ impl DetachableVector_DetachLeaksBackingStore_Test {
                             _of: std::marker::PhantomData,
                         },
                         61,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -784,11 +784,11 @@ pub static DetachableVector_DetachLeaksBackingStore_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_DetachableVector_DetachLeaksBackingStore_Test_test_info_() {
     *DetachableVector_DetachLeaksBackingStore_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c693);
-        string::ctor_0(t_1.p(), c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DetachLeaksBackingStore".as_ptr(),
@@ -798,7 +798,7 @@ pub unsafe fn start_DetachableVector_DetachLeaksBackingStore_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1141,11 +1141,11 @@ pub static DetachableVector_PushAndPopWithReallocation_Test_test_info_: rt::Late
 
 pub unsafe fn start_DetachableVector_PushAndPopWithReallocation_Test_test_info_() {
     *DetachableVector_PushAndPopWithReallocation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_255c_4255c);
-        string::ctor_0(t_1.p(), c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PushAndPopWithReallocation".as_ptr(),
@@ -1155,7 +1155,7 @@ pub unsafe fn start_DetachableVector_PushAndPopWithReallocation_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1529,11 +1529,11 @@ pub static DetachableVector_ShrinkToFit_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_DetachableVector_ShrinkToFit_Test_test_info_() {
     *DetachableVector_ShrinkToFit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5f22);
-        string::ctor_0(t_1.p(), c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DetachableVector".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ShrinkToFit".as_ptr(),
@@ -1543,7 +1543,7 @@ pub unsafe fn start_DetachableVector_ShrinkToFit_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/detachable-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

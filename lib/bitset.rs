@@ -21,7 +21,7 @@ use crate::lib::__bit_reference::{
 };
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::stdexcept::{__Cr___throw_out_of_range_i8_ptr_e8486, __throw_overflow_error};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::copies::lib::__algorithm::copy::copy_845c;
 
 #[repr(C)]
@@ -127,18 +127,18 @@ impl __Cr___bitset_675f5<8> {
 
     #[inline]
     pub unsafe fn __to_string_0_i8_char_traits_i8_allocator_i8(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         this: *const Self,
         __zero: i8,
         __one: i8,
     ) {
-        string::ctor_0_usize_i8_allocator_i8_ref_1051(ret, 8, __one, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(ret, 8, __one, rt::zeroed!(allocator<i8>));
         let _r = rt::guard(ret);
         let mut word = __invert_if_1_usize((*this).__first_);
         word &= (1 << 8) - 1;
         while word != 0 {
             let pos = __countr_zero_usize(word) as usize;
-            *string::__Cr_op_index_usize_7901d(ret, (8usize - 1).wrapping_sub(pos)) = __zero;
+            *<basic_string<i8>>::__Cr_op_index_usize_7901d(ret, (8usize - 1).wrapping_sub(pos)) = __zero;
             word &= word.wrapping_sub(1);
         }
         core::mem::forget(_r);
@@ -146,18 +146,18 @@ impl __Cr___bitset_675f5<8> {
 
     #[inline]
     pub unsafe fn __to_string_1_i8_char_traits_i8_allocator_i8(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         this: *const Self,
         __zero: i8,
         __one: i8,
     ) {
-        string::ctor_0_usize_i8_allocator_i8_ref_1051(ret, 8, __zero, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(ret, 8, __zero, rt::zeroed!(allocator<i8>));
         let _r = rt::guard(ret);
         let mut word = __invert_if_0_usize((*this).__first_);
         word &= (1 << 8) - 1;
         while word != 0 {
             let pos = __countr_zero_usize(word) as usize;
-            *string::__Cr_op_index_usize_7901d(ret, (8usize - 1).wrapping_sub(pos)) = __one;
+            *<basic_string<i8>>::__Cr_op_index_usize_7901d(ret, (8usize - 1).wrapping_sub(pos)) = __one;
             word &= word.wrapping_sub(1);
         }
         core::mem::forget(_r);
@@ -331,7 +331,12 @@ impl bitset_8 {
         }
     }
 
-    pub unsafe fn to_string_i8_char_traits_i8_allocator_i8(ret: *mut string, this: *const Self, __zero: i8, __one: i8) {
+    pub unsafe fn to_string_i8_char_traits_i8_allocator_i8(
+        ret: *mut basic_string<i8>,
+        this: *const Self,
+        __zero: i8,
+        __one: i8,
+    ) {
         let sparse = (count_ba9f(
             __Cr___bitset_675f5::<8>::__make_iter(this as *const __Cr___bitset_675f5<8>, 0),
             __Cr___bitset_675f5::<8>::__make_iter(this as *const __Cr___bitset_675f5<8>, 8),
@@ -356,7 +361,7 @@ impl bitset_8 {
     }
 
     #[inline]
-    pub unsafe fn to_string_i8_char_traits_i8(ret: *mut string, this: *const Self, __zero: i8, __one: i8) {
+    pub unsafe fn to_string_i8_char_traits_i8(ret: *mut basic_string<i8>, this: *const Self, __zero: i8, __one: i8) {
         Self::to_string_i8_char_traits_i8_allocator_i8(ret, this, __zero, __one);
     }
 }

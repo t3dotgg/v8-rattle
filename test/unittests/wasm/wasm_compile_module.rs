@@ -6,12 +6,12 @@
 
 use crate::include::libplatform::libplatform::message_loop_behavior;
 use crate::include::v8_wasm::WasmStreaming_ModuleCachingInterface;
-use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__functional::function::{__Cr_function_703b7, __policy_storage};
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
@@ -81,7 +81,7 @@ impl WasmCompileHelper {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_3, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_3.p());
                     let a_5 = Message::op_shl_const_i8(t_3.live(), ErrorThrower::error_msg(thrower)) as *const Message;
@@ -94,7 +94,7 @@ impl WasmCompileHelper {
                             _of: std::marker::PhantomData,
                         },
                         29,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -127,9 +127,9 @@ impl WasmCompileHelper {
                     CompileTimeImports::ctor(t_1.p());
                     t_1.live()
                 },
-                shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::__Cr_new_T_407_d4e4d::<
-                    WasmCompileHelper_TestResolver,
-                >(resolver),
+                <shared_ptr<CompilationResultResolver>>::__Cr_new_T_407_d4e4d::<WasmCompileHelper_TestResolver>(
+                    resolver,
+                ),
                 {
                     UniqueArray::<u8, *const u8>::base_ctor_T_79_54fb1(t_2.p(), bytes);
                     t_2.live()
@@ -150,7 +150,7 @@ impl WasmCompileHelper {
     pub unsafe fn StreamingCompile(isolate: *mut Isolate, bytes: base_Vector_d161b<u8>) {
         let mut resolver = make_shared_TestResolver_0();
         let _resolver = rt::guard(&raw mut resolver);
-        let mut streaming_decoder: shared_ptr<StreamingDecoder, *mut StreamingDecoder> = {
+        let mut streaming_decoder: shared_ptr<StreamingDecoder> = {
             rt::temp!(t_1, CompileTimeImports);
             WasmEngine::StartStreamingCompilation(
                 GetWasmEngine(),
@@ -160,9 +160,9 @@ impl WasmCompileHelper {
                     t_1.live()
                 },
                 c"StreamingCompile".as_ptr(),
-                shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::__Cr_new_T_407_d4e4d::<
-                    WasmCompileHelper_TestResolver,
-                >(resolver),
+                <shared_ptr<CompilationResultResolver>>::__Cr_new_T_407_d4e4d::<WasmCompileHelper_TestResolver>(
+                    resolver,
+                ),
             )
         };
         let _streaming_decoder = rt::guard(&raw mut streaming_decoder);
@@ -235,7 +235,7 @@ pub struct WasmCompileHelper_TestResolver_vtable {
 #[derive(Clone, Copy)]
 pub struct WasmCompileHelper_TestResolver {
     pub base: CompilationResultResolver,
-    pub pending_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub pending_: __Cr_atomic_d82f7<bool>,
 }
 
 pub static WasmCompileHelper_TestResolver_VTABLE: rt::Const<(rt::VTable<WasmCompileHelper_TestResolver_vtable>,)> =
@@ -262,7 +262,7 @@ impl WasmCompileHelper_TestResolver {
     pub unsafe fn new() -> Self {
         let mut this = Self {
             base: CompilationResultResolver::new(),
-            pending_: __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(true),
+            pending_: <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(true),
         };
         this.base.vptr = &raw const WasmCompileHelper_TestResolver_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -282,7 +282,7 @@ impl WasmCompileHelper_TestResolver {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -295,7 +295,7 @@ impl WasmCompileHelper_TestResolver {
                             _of: std::marker::PhantomData,
                         },
                         78,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -318,7 +318,11 @@ impl WasmCompileHelper_TestResolver {
                 c"true".as_ptr(),
                 c"pending_.exchange(false, std::memory_order_relaxed)".as_ptr(),
                 &true,
-                &__atomic_base_bool_0::exchange(&raw mut (*this).pending_.base, false, memory_order_relaxed),
+                &<__Cr___atomic_base_65f19<bool>>::exchange(
+                    &raw mut (*this).pending_.base,
+                    false,
+                    memory_order_relaxed,
+                ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -362,6 +366,9 @@ impl WasmCompileHelper_TestResolver {
 
     #[inline]
     pub unsafe fn pending(this: *const Self) -> bool {
-        __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).pending_.base, memory_order_relaxed)
+        <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).pending_.base,
+            memory_order_relaxed,
+        )
     }
 }

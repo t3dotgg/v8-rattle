@@ -15,7 +15,7 @@
 // From third_party/google_benchmark_chrome/src/include/benchmark/statistics.h
 
 use crate::lib::__vector::vector::vector_f64;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 pub type BigO = u32;
 pub const oNone: BigO = 0;
@@ -35,7 +35,7 @@ pub const kPercentage: StatisticUnit = 1;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Statistics {
-    pub name_: string,
+    pub name_: basic_string<i8>,
     pub compute_: Option<unsafe fn(*const vector_f64) -> f64>,
     pub unit_: StatisticUnit,
 }
@@ -43,22 +43,22 @@ pub struct Statistics {
 impl Statistics {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name_, &raw mut (*p1).name_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name_, &raw mut (*p1).name_);
         (*this).compute_ = (*p1).compute_;
         (*this).unit_ = (*p1).unit_;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).name_); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name_); }
 
     #[inline]
     pub unsafe fn ctor_string_ref(
         this: *mut Self,
-        name: *const string,
+        name: *const basic_string<i8>,
         compute: Option<unsafe fn(*const vector_f64) -> f64>,
         unit: StatisticUnit,
     ) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).name_, name);
         (*this).compute_ = compute;
         (*this).unit_ = unit;
     }

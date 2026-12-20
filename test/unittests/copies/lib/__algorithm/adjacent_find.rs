@@ -14,7 +14,7 @@ use crate::lib::__algorithm::comp::__equal_to;
 use crate::lib::__functional::identity::__identity;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
 use crate::lib::__type_traits::invoke::{__invoke___equal_to_ref_i8_ref_i8_ref_88, __invoke___identity_ref};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::test_::unittests::copies::lib::__type_traits::invoke::__invoke___equal_to_ref_f4e7;
 
 #[inline]
@@ -43,20 +43,23 @@ pub unsafe fn __adjacent_find_52a8(
 
 #[inline]
 pub unsafe fn __adjacent_find_5070(
-    mut __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
+    mut __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
     __pred: __equal_to,
     __proj: __identity,
-) -> __wrap_iter<*mut string> {
-    if __Cr_op_eq_T_T_bc68b::<string>(__first, __last) {
+) -> __wrap_iter<*mut basic_string<i8>> {
+    if __Cr_op_eq_T_T_bc68b::<basic_string<i8>>(__first, __last) {
         return __first;
     }
     let mut i = __first;
-    while !__Cr_op_eq_T_T_bc68b::<string>(*__wrap_iter::<*mut string>::__Cr_op_inc_0be8d(&raw mut i), __last) {
+    while !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
+        *__wrap_iter::<*mut basic_string<i8>>::__Cr_op_inc_0be8d(&raw mut i),
+        __last,
+    ) {
         if __invoke___equal_to_ref_f4e7(
             __pred,
-            __invoke___identity_ref::<*mut string>(__proj, __first.op_deref()),
-            __invoke___identity_ref::<*mut string>(__proj, i.op_deref()),
+            __invoke___identity_ref::<*mut basic_string<i8>>(__proj, __first.op_deref()),
+            __invoke___identity_ref::<*mut basic_string<i8>>(__proj, i.op_deref()),
         ) {
             return __first;
         }

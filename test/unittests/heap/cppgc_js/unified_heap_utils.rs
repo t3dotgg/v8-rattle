@@ -34,8 +34,8 @@ use crate::src::sandbox::cppheap_pointer_tag::kTagForTesting;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
 use crate::test_::unittests::heap::heap_utils::{TestWithHeapInternals, WithHeapInternals};
 use crate::test_::unittests::test_utils::{
-    WithContextMixin, WithContextMixin_0480, WithContextMixin_1866, WithContextMixin_5831, WithInternalIsolateMixin,
-    WithIsolateMixin, WithIsolateScopeMixin,
+    WithContextMixin, WithInternalIsolateMixin, WithInternalIsolateMixin_4ce3, WithInternalIsolateMixin_9c7e,
+    WithInternalIsolateMixin_b23e, WithIsolateMixin, WithIsolateScopeMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, Test_Setup_should_be_spelled_SetUp};
 
@@ -149,6 +149,8 @@ pub struct WithUnifiedHeap<TMixin> {
     pub base: TMixin,
 }
 
+pub type WithUnifiedHeap_2329 = WithUnifiedHeap<WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_9c7e>>>;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WithUnifiedHeap_vtable<TMixin> {
@@ -160,14 +162,17 @@ pub struct WithUnifiedHeap_vtable<TMixin> {
     pub Setup: unsafe fn(*mut WithUnifiedHeap<TMixin>) -> *mut Test_Setup_should_be_spelled_SetUp,
 }
 
-pub static WithUnifiedHeap_2329_VTABLE: rt::Const<(rt::VTable<WithUnifiedHeap_vtable<WithContextMixin_1866>>,)> =
+pub type WithUnifiedHeap_2329_vtable =
+    WithUnifiedHeap_vtable<WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_9c7e>>>;
+
+pub static WithUnifiedHeap_2329_VTABLE: rt::Const<(rt::VTable<WithUnifiedHeap_2329_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithUnifiedHeap_vtable::<WithContextMixin_1866> {
-            destroy: WithUnifiedHeap::<WithContextMixin_1866>::internal_dtor_8bba3,
+        slots: WithUnifiedHeap_2329_vtable {
+            destroy: WithUnifiedHeap_2329::internal_dtor_8bba3,
             delete: |p0| unsafe {
-                WithUnifiedHeap::<WithContextMixin_1866>::internal_dtor_8bba3(p0);
+                WithUnifiedHeap_2329::internal_dtor_8bba3(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -195,14 +200,19 @@ pub static UnifiedHeapTest_VTABLE: rt::Const<(
     },
 },));
 
-pub static WithUnifiedHeap_8bcf_VTABLE: rt::Const<(rt::VTable<WithUnifiedHeap_vtable<WithContextMixin_5831>>,)> =
+pub type WithUnifiedHeap_8bcf = WithUnifiedHeap<WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_4ce3>>>;
+
+pub type WithUnifiedHeap_8bcf_vtable =
+    WithUnifiedHeap_vtable<WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_4ce3>>>;
+
+pub static WithUnifiedHeap_8bcf_VTABLE: rt::Const<(rt::VTable<WithUnifiedHeap_8bcf_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithUnifiedHeap_vtable::<WithContextMixin_5831> {
-            destroy: WithUnifiedHeap::<WithContextMixin_5831>::internal_dtor_c6a4d,
+        slots: WithUnifiedHeap_8bcf_vtable {
+            destroy: WithUnifiedHeap_8bcf::internal_dtor_c6a4d,
             delete: |p0| unsafe {
-                WithUnifiedHeap::<WithContextMixin_5831>::internal_dtor_c6a4d(p0);
+                WithUnifiedHeap_8bcf::internal_dtor_c6a4d(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -212,14 +222,19 @@ pub static WithUnifiedHeap_8bcf_VTABLE: rt::Const<(rt::VTable<WithUnifiedHeap_vt
         },
     },));
 
-pub static WithUnifiedHeap_89ff_VTABLE: rt::Const<(rt::VTable<WithUnifiedHeap_vtable<WithContextMixin_0480>>,)> =
+pub type WithUnifiedHeap_89ff = WithUnifiedHeap<WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_b23e>>>;
+
+pub type WithUnifiedHeap_89ff_vtable =
+    WithUnifiedHeap_vtable<WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_b23e>>>;
+
+pub static WithUnifiedHeap_89ff_VTABLE: rt::Const<(rt::VTable<WithUnifiedHeap_89ff_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithUnifiedHeap_vtable::<WithContextMixin_0480> {
-            destroy: WithUnifiedHeap::<WithContextMixin_0480>::internal_dtor_3b2fa,
+        slots: WithUnifiedHeap_89ff_vtable {
+            destroy: WithUnifiedHeap_89ff::internal_dtor_3b2fa,
             delete: |p0| unsafe {
-                WithUnifiedHeap::<WithContextMixin_0480>::internal_dtor_3b2fa(p0);
+                WithUnifiedHeap_89ff::internal_dtor_3b2fa(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -229,16 +244,20 @@ pub static WithUnifiedHeap_89ff_VTABLE: rt::Const<(rt::VTable<WithUnifiedHeap_vt
         },
     },));
 
-impl WithUnifiedHeap<WithContextMixin_1866> {
+impl WithUnifiedHeap_2329 {
     #[inline]
     pub unsafe fn internal_ctor_bb43b(this: *mut Self) {
-        WithContextMixin_1866::v8_ctor_33ae9(this as *mut WithContextMixin_1866);
+        WithContextMixin::<WithHeapInternals<WithInternalIsolateMixin_9c7e>>::v8_ctor_33ae9(
+            this as *mut WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_9c7e>>,
+        );
         *(this as *mut *const rt::Table) = &raw const WithUnifiedHeap_2329_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn internal_dtor_8bba3(this: *mut Self) {
-        WithContextMixin_1866::v8_dtor_45ab2(this as *mut WithContextMixin_1866);
+        WithContextMixin::<WithHeapInternals<WithInternalIsolateMixin_9c7e>>::v8_dtor_45ab2(
+            this as *mut WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_9c7e>>,
+        );
     }
 }
 
@@ -303,35 +322,43 @@ impl WithUnifiedHeap<WithContextMixin<TestWithHeapInternals>> {
     }
 }
 
-impl WithUnifiedHeap<WithContextMixin_5831> {
+impl WithUnifiedHeap_8bcf {
     #[inline]
     pub unsafe fn internal_ctor_28f31(this: *mut Self) {
-        WithContextMixin_5831::v8_ctor_4c953(this as *mut WithContextMixin_5831);
+        WithContextMixin::<WithHeapInternals<WithInternalIsolateMixin_4ce3>>::v8_ctor_4c953(
+            this as *mut WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_4ce3>>,
+        );
         *(this as *mut *const rt::Table) = &raw const WithUnifiedHeap_8bcf_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn internal_dtor_c6a4d(this: *mut Self) {
-        WithContextMixin_5831::v8_dtor_5e00b(this as *mut WithContextMixin_5831);
+        WithContextMixin::<WithHeapInternals<WithInternalIsolateMixin_4ce3>>::v8_dtor_5e00b(
+            this as *mut WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_4ce3>>,
+        );
     }
 }
 
-impl WithUnifiedHeap<WithContextMixin_0480> {
+impl WithUnifiedHeap_89ff {
     #[inline]
     pub unsafe fn internal_ctor_080dc(this: *mut Self) {
-        WithContextMixin_0480::v8_ctor_78271(this as *mut WithContextMixin_0480);
+        WithContextMixin::<WithHeapInternals<WithInternalIsolateMixin_b23e>>::v8_ctor_78271(
+            this as *mut WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_b23e>>,
+        );
         *(this as *mut *const rt::Table) = &raw const WithUnifiedHeap_89ff_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn internal_dtor_3b2fa(this: *mut Self) {
-        WithContextMixin_0480::v8_dtor_61b0f(this as *mut WithContextMixin_0480);
+        WithContextMixin::<WithHeapInternals<WithInternalIsolateMixin_b23e>>::v8_dtor_61b0f(
+            this as *mut WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_b23e>>,
+        );
     }
 }
 
 impl<T: Copy>
     WithUnifiedHeap<
-        WithContextMixin<WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T, 0>>>>>,
+        WithContextMixin<WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T>>>>>,
     >
 {
     #[inline]
@@ -339,17 +366,15 @@ impl<T: Copy>
         rt::local!(stack_scope, EmbedderStackStateScope);
         EmbedderStackStateScope::ctor(
             stack_scope,
-            WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T, 0>>>>::heap(
-                this as *const WithHeapInternals<
-                    WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T, 0>>>,
-                >,
+            WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T>>>>::heap(
+                this as *const WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T>>>>,
             ),
             embedder_stack_state_origin::kExplicitInvocation,
             embedder_stack_state::kNoHeapPointers,
         );
         let _stack_scope = rt::guard(stack_scope);
-        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T, 0>>>>::InvokeMajorGC(
-            this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T, 0>>>>,
+        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T>>>>::InvokeMajorGC(
+            this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T>>>>,
         );
         if sweeping_type == heap_sweeping_type::kAtomic {
             Sweeper::FinishIfRunning(HeapBase::sweeper(CppHeap::AsBase(Self::cpp_heap(this))));
@@ -359,9 +384,9 @@ impl<T: Copy>
     #[inline]
     pub unsafe fn cpp_heap(this: *const Self) -> *mut CppHeap {
         CppHeap::From(Heap::cpp_heap(crate::src::execution::isolate::Isolate::heap(WithInternalIsolateMixin::<
-            WithIsolateScopeMixin<WithIsolateMixin<T, 0>>,
+            WithIsolateScopeMixin<WithIsolateMixin<T>>,
         >::isolate::<T, 0>(
-            this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T, 0>>>,
+            this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T>>>,
         ))))
     }
 

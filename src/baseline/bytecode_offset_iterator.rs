@@ -17,7 +17,7 @@ use crate::src::interpreter::bytecode_array_iterator::BytecodeArrayIterator;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
 use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray};
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 
 impl BytecodeOffsetIterator {
     pub unsafe fn ctor(this: *mut Self, mapping_table: Handle<TrustedByteArray>, bytecodes: Handle<BytecodeArray>) {
@@ -31,7 +31,7 @@ impl BytecodeOffsetIterator {
                 (*this).mapping_table_.internal_op_arrow_const_e867b().op_arrow() as *const TrustedFixedArrayBase,
             ));
         (*this).current_index_ = 0;
-        (*this).bytecode_handle_storage_ = internal_Tagged_c3d49::<BytecodeArray, Tagged_HeapObject>::new();
+        (*this).bytecode_handle_storage_ = <internal_Tagged_c3d49<BytecodeArray>>::new();
         BytecodeArrayIterator::ctor(&raw mut (*this).bytecode_iterator_, bytecodes, 0);
         (*this).local_heap_ = LocalHeap::Current();
         (*this).no_gc_ = __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_new_0c043();
@@ -47,8 +47,8 @@ impl BytecodeOffsetIterator {
     /// Non-handlified version for use when no GC can happen.
     pub unsafe fn ctor_Tagged_TrustedByteArray(
         this: *mut Self,
-        mapping_table: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
-        bytecodes: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        mapping_table: internal_Tagged_c3d49<TrustedByteArray>,
+        bytecodes: internal_Tagged_c3d49<BytecodeArray>,
     ) {
         (*this).mapping_table_ = Handle::<TrustedByteArray>::new();
         (*this).data_start_address_ = PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
@@ -109,7 +109,7 @@ pub struct BytecodeOffsetIterator {
     pub current_pc_start_offset_: usize,
     pub current_pc_end_offset_: usize,
     pub current_bytecode_offset_: i32,
-    pub bytecode_handle_storage_: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+    pub bytecode_handle_storage_: internal_Tagged_c3d49<BytecodeArray>,
     pub bytecode_iterator_: BytecodeArrayIterator,
     pub local_heap_: *mut LocalHeap,
     pub no_gc_: __Cr_optional_15d95<internal_PerThreadAssertScopeEmpty_a2f5d<false>>,

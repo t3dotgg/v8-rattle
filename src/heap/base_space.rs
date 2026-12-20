@@ -4,7 +4,7 @@
 //
 // From src/heap/base-space.h
 
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_usize};
 use crate::src::common::globals::AllocationSpace;
 use crate::src::heap::heap::Heap;
 use crate::src::utils::allocation::Malloced;
@@ -28,7 +28,7 @@ pub struct BaseSpace {
     pub heap_: *mut Heap,
     pub id_: AllocationSpace,
     /// Keeps track of committed memory in a space.
-    pub committed_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub committed_: atomic_usize,
 }
 
 pub static BaseSpace_VTABLE: rt::Const<(rt::VTable<BaseSpace_vtable>,)> = rt::Const::new((rt::VTable {
@@ -57,7 +57,7 @@ impl BaseSpace {
     /// memory and page headers.
     #[inline]
     pub unsafe fn CommittedMemory(this: *const Self) -> usize {
-        __atomic_base_usize_0::to_usize(&raw const (*this).committed_.base.base)
+        <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).committed_.base.base)
     }
 
     #[inline]
@@ -66,7 +66,7 @@ impl BaseSpace {
             vptr: &raw const BaseSpace_VTABLE.0.0.slots as *const rt::Table,
             heap_: heap,
             id_: id,
-            committed_: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
+            committed_: atomic_usize::__Cr_new_T_c444d(0),
         }
     }
 

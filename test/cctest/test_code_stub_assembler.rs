@@ -79,9 +79,8 @@ use crate::src::common::globals::{
 };
 use crate::src::common::operation::operation;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable,
-    CodeAssembler_CheckedNode_FixedArrayBase_1, CodeAssembler_CheckedNode_Object_1, TypedCodeAssemblerVariable,
-    check_bounds,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable, CodeAssembler_CheckedNode,
+    TypedCodeAssemblerVariable, check_bounds,
 };
 use crate::src::copies::base::logging::{
     CmpEQImpl_5af9, CmpEQImpl_i32_isize, CmpEQImpl_isize_isize, CmpEQImpl_usize_i32, CmpLEImpl_u32_i32,
@@ -124,9 +123,9 @@ use crate::src::objects::elements_kind::{
 };
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::field_type::FieldType;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{ByteArray, FixedDoubleArray, PrimitiveArrayBase_ByteArray_u8};
+use crate::src::objects::fixed_primitive_array::{ByteArray, FixedDoubleArray, PrimitiveArrayBase};
 use crate::src::objects::hash_table::{HashTable, internal_kMaxCapacity_4b0f4, internal_kMaxCapacity_f9eeb, kEntryKeyIndex};
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{
@@ -164,9 +163,7 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, SeqOneByteString, SeqTwoByteString, String_};
 use crate::src::objects::struct_::AccessorPair;
-use crate::src::objects::tagged::{
-    ReadOnly, Tagged_HeapObject, Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49,
-};
+use crate::src::objects::tagged::{ReadOnly, Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49};
 use crate::src::objects::tagged_index::TaggedIndex;
 use crate::src::objects::transitions::{TransitionArray, TransitionsAccessor};
 use crate::src::objects::union::{JSAny, JSAnyNotSmi, MaybeObject, Union_Smi_Object_aab6, internal_Union_e13b5};
@@ -499,6 +496,8 @@ pub unsafe fn TestStoreRawArgument() {
         let _done = rt::guard(done);
         let mut labels: [*mut CodeAssemblerLabel; 4] = [if_clear, if_float64, if_intptr, if_int32];
         let mut modes: [i32; 4] = [kClear as i32, kInputAsFloat64 as i32, kInputAsIntPtr as i32, kInputAsInt32 as i32];
+        const { assert!(kModesCount as usize == size_of::<[i8; 4]>()) };
+        const { assert!(kModesCount as usize == size_of::<[i8; 4]>()) };
         CodeAssembler::Switch(
             m as *mut CodeAssembler,
             mode.to_Node_ptr(),
@@ -1400,8 +1399,8 @@ pub unsafe fn TestFixedArrayAccessSmiIndex() {
         allocation_type::kYoung,
         AllocationHint::new(),
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-        array.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        array.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         4,
         Smi::FromInt(733),
     );
@@ -1825,8 +1824,8 @@ pub unsafe fn TestToString() {
             AllocationHint::new(),
         ),
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-        smi_test.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        smi_test.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         0,
         Smi::FromInt(42),
     );
@@ -1834,14 +1833,14 @@ pub unsafe fn TestToString() {
         Isolate::factory(isolate),
         basic_string_view::<i8, char_traits_i8> { __data_: c"42".as_ptr(), __size_: 2, _of: std::marker::PhantomData },
     ));
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        smi_test.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        smi_test.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         1,
         Tagged_Object::new_TaggedImpl_1_usize(str_.internal_op_deref_const_6bcd5().base.base),
         kDefaultMode,
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        test_cases.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        test_cases.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         0,
         Tagged_Object::new_TaggedImpl_1_usize(smi_test.internal_op_deref_const_6bcd5().base.base),
         kDefaultMode,
@@ -1858,8 +1857,8 @@ pub unsafe fn TestToString() {
         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
         3.14,
     ));
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        number_test.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        number_test.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         0,
         Tagged_Object::new_TaggedImpl_1_usize(num.internal_op_deref_const_6bcd5().base.base),
         kDefaultMode,
@@ -1872,14 +1871,14 @@ pub unsafe fn TestToString() {
             _of: std::marker::PhantomData,
         },
     ));
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        number_test.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        number_test.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         1,
         Tagged_Object::new_TaggedImpl_1_usize(str_.internal_op_deref_const_6bcd5().base.base),
         kDefaultMode,
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        test_cases.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        test_cases.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         1,
         Tagged_Object::new_TaggedImpl_1_usize(number_test.internal_op_deref_const_6bcd5().base.base),
         kDefaultMode,
@@ -1900,20 +1899,20 @@ pub unsafe fn TestToString() {
             _of: std::marker::PhantomData,
         },
     ));
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        string_test.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        string_test.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         0,
         Tagged_Object::new_TaggedImpl_1_usize(str_.internal_op_deref_const_6bcd5().base.base),
         kDefaultMode,
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        string_test.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        string_test.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         1,
         Tagged_Object::new_TaggedImpl_1_usize(str_.internal_op_deref_const_6bcd5().base.base),
         kDefaultMode,
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        test_cases.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        test_cases.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         2,
         Tagged_Object::new_TaggedImpl_1_usize(string_test.internal_op_deref_const_6bcd5().base.base),
         kDefaultMode,
@@ -1926,8 +1925,8 @@ pub unsafe fn TestToString() {
             AllocationHint::new(),
         ),
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        oddball_test.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        oddball_test.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         0,
         Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base),
         kDefaultMode,
@@ -1940,14 +1939,14 @@ pub unsafe fn TestToString() {
             _of: std::marker::PhantomData,
         },
     ));
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        oddball_test.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        oddball_test.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         1,
         Tagged_Object::new_TaggedImpl_1_usize(str_.internal_op_deref_const_6bcd5().base.base),
         kDefaultMode,
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        test_cases.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        test_cases.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         3,
         Tagged_Object::new_TaggedImpl_1_usize(oddball_test.internal_op_deref_const_6bcd5().base.base),
         kDefaultMode,
@@ -1968,15 +1967,15 @@ pub unsafe fn TestToString() {
             AllocationHint::new(),
         ),
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
         js_array_storage.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-            as *mut TaggedArrayBase_FixedArray_Object,
+            as *mut TaggedArrayBase<FixedArray, Object>,
         0,
         Smi::FromInt(1),
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
         js_array_storage.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-            as *mut TaggedArrayBase_FixedArray_Object,
+            as *mut TaggedArrayBase<FixedArray, Object>,
         1,
         Smi::FromInt(2),
     );
@@ -1987,8 +1986,8 @@ pub unsafe fn TestToString() {
         allocation_type::kYoung,
     ));
     JSArray::SetContent(isolate, js_array, DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(js_array_storage));
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        tostring_test.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        tostring_test.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         0,
         Tagged_Object::new_TaggedImpl_1_usize(js_array.internal_op_deref_const_6bcd5().base.base),
         kDefaultMode,
@@ -1997,14 +1996,14 @@ pub unsafe fn TestToString() {
         Isolate::factory(isolate),
         basic_string_view::<i8, char_traits_i8> { __data_: c"1,2".as_ptr(), __size_: 3, _of: std::marker::PhantomData },
     ));
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        tostring_test.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        tostring_test.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         1,
         Tagged_Object::new_TaggedImpl_1_usize(str_.internal_op_deref_const_6bcd5().base.base),
         kDefaultMode,
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        test_cases.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        test_cases.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         4,
         Tagged_Object::new_TaggedImpl_1_usize(tostring_test.internal_op_deref_const_6bcd5().base.base),
         kDefaultMode,
@@ -2012,9 +2011,9 @@ pub unsafe fn TestToString() {
     for i in 0..5i32 {
         let test = DirectHandle::<FixedArray>::internal_new_T_Isolate_ptr_439a9(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     test_cases.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     i as u32,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -2022,17 +2021,18 @@ pub unsafe fn TestToString() {
             isolate,
         );
         let obj = Handle::<Object>::new_Tagged_Object_Isolate_ptr(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                test.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                test.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 0,
             ),
             isolate,
         );
         let expected = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     test.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     1,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -2179,7 +2179,7 @@ pub unsafe fn TestTryToName() {
                 var_expected,
                 CodeStubAssembler::SmiUntag(
                     m,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                         m as *mut CodeAssembler,
                         expected_arg,
                         rt::EMPTY.as_ptr(),
@@ -2188,14 +2188,13 @@ pub unsafe fn TestTryToName() {
             );
             CodeAssembler::Goto(m as *mut CodeAssembler, check_result);
             CodeStubAssembler::Bind(m, if_expectedisheapnumber);
-            let value = CodeStubAssembler::LoadHeapNumberValue(
-                m,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                    m as *mut CodeAssembler,
-                    expected_arg,
-                    rt::EMPTY.as_ptr(),
-                )),
-            );
+            let value =
+                CodeStubAssembler::LoadHeapNumberValue(
+                    m,
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(m as *mut CodeAssembler, expected_arg, rt::EMPTY.as_ptr()),
+                    ),
+                );
             // We know this to be safe as all expected values are in intptr
             // range.
             TypedCodeAssemblerVariable::<IntPtrT>::op_assign(
@@ -2754,7 +2753,7 @@ pub unsafe fn TestNameDictionaryLookup_GlobalDictionary() {
                 m as *mut CodeAssembler,
                 TNode::<WordT>::new_T::<IntPtrT>(CodeStubAssembler::SmiUntag(
                     m,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                         m as *mut CodeAssembler,
                         expected_arg,
                         rt::EMPTY.as_ptr(),
@@ -3075,7 +3074,7 @@ pub unsafe fn TestNameDictionaryLookup_NameDictionary() {
                 m as *mut CodeAssembler,
                 TNode::<WordT>::new_T::<IntPtrT>(CodeStubAssembler::SmiUntag(
                     m,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                         m as *mut CodeAssembler,
                         expected_arg,
                         rt::EMPTY.as_ptr(),
@@ -3440,7 +3439,7 @@ pub unsafe fn TestNumberDictionaryLookup() {
                 m as *mut CodeAssembler,
                 TNode::<WordT>::new_T::<IntPtrT>(CodeStubAssembler::SmiUntag(
                     m,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                         m as *mut CodeAssembler,
                         expected_arg,
                         rt::EMPTY.as_ptr(),
@@ -6432,7 +6431,7 @@ pub unsafe fn TestAllocateJSObjectFromMap() {
             map,
             __Cr_optional_15d95::<TNode<HeapObject>>::__Cr_new_T_389_124fd(properties),
             __Cr_optional_15d95::<TNode<FixedArray>>::__Cr_new_T_389_124fd(elements),
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
             CodeStubAssembler::kNoSlackTracking,
         );
         rt::local!(done, CodeAssemblerLabel);
@@ -6615,7 +6614,7 @@ pub unsafe fn TestAllocationFoldingCSA() {
             m,
             PACKED_ELEMENTS,
             length,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
             __Cr_optional_15d95::<TNode<Map>>::__Cr_new_nullopt_t_7c9c5(nullopt),
         ),
     );
@@ -6625,7 +6624,7 @@ pub unsafe fn TestAllocationFoldingCSA() {
         let array = CodeStubAssembler::AllocateByteArray(
             m,
             CodeAssembler::UintPtrConstant(m as *mut CodeAssembler, array_length as usize),
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         CodeStubAssembler::StoreFixedArrayElement_TNode_Object(
             m,
@@ -6668,13 +6667,13 @@ pub unsafe fn TestAllocationFoldingCSA() {
         V8_Fatal,
         c"IsAligned(result->address(), kTaggedSize)"
     );
-    let mut prev_array = internal_Tagged_c3d49::<ByteArray, Tagged_HeapObject>::new();
+    let mut prev_array = <internal_Tagged_c3d49<ByteArray>>::new();
     let mut i: u32 = 1;
     while i <= kNumArrays {
         let current_array = internal_Cast_Tagged_Object_SourceLocation_520_19179::<ByteArray>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 result.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 i.wrapping_sub(1),
             ),
             SourceLocation::CurrentIfDebug(),
@@ -6696,8 +6695,8 @@ pub unsafe fn TestAllocationFoldingCSA() {
             // size.
             let _cmp = CmpEQImpl_usize_usize(
                 prev_array.base.address().wrapping_add(
-                    PrimitiveArrayBase_ByteArray_u8::internal_AllocatedSize_const_5c2e7(
-                        prev_array.op_arrow() as *const PrimitiveArrayBase_ByteArray_u8
+                    <PrimitiveArrayBase<ByteArray, u8>>::internal_AllocatedSize_const_5c2e7(
+                        prev_array.op_arrow() as *const PrimitiveArrayBase<ByteArray, u8>
                     ) as usize,
                 ),
                 current_array.base.address(),
@@ -7020,7 +7019,7 @@ impl TestAllocateNameDictionary_Lambda_2159 {
         CodeStubAssembler::AllocateNameDictionary_TNode_IntPtrT(
             m,
             cap,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         )
     }
 }
@@ -8748,7 +8747,7 @@ impl TestArgumentsForEach_Lambda {
             CodeStubAssembler::SmiAdd(
                 (*this).m,
                 TypedCodeAssemblerVariable::<Smi>::value((*this).sum),
-                CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                     (*this).m as *mut CodeAssembler,
                     arg,
                     rt::EMPTY.as_ptr(),
@@ -10076,18 +10075,19 @@ pub unsafe fn TestCreatePromiseResolvingFunctions() {
     let resolve = funcs.resolve;
     let reject = funcs.reject;
     let kSize = CodeAssembler::IntPtrConstant(&raw mut (*m).base.base_CodeAssembler, 2);
-    let arr =
-        CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<FixedArrayBase>(
-            &raw mut (*m).base.base_CodeAssembler,
-            CodeStubAssembler::AllocateFixedArray_IntPtrT(
-                m as *mut CodeStubAssembler,
-                PACKED_ELEMENTS,
-                kSize,
-                Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
-                __Cr_optional_15d95::<TNode<Map>>::__Cr_new_nullopt_t_7c9c5(nullopt),
-            ),
-            rt::EMPTY.as_ptr(),
-        ));
+    let arr = <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
+        FixedArrayBase,
+    >(
+        &raw mut (*m).base.base_CodeAssembler,
+        CodeStubAssembler::AllocateFixedArray_IntPtrT(
+            m as *mut CodeStubAssembler,
+            PACKED_ELEMENTS,
+            kSize,
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            __Cr_optional_15d95::<TNode<Map>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+        ),
+        rt::EMPTY.as_ptr(),
+    ));
     CodeStubAssembler::StoreFixedArrayElement_TNode_Object(
         m as *mut CodeStubAssembler,
         arr,
@@ -10128,18 +10128,18 @@ pub unsafe fn TestCreatePromiseResolvingFunctions() {
     let result_arr =
         internal_Cast_T_SourceLocation_520_cef79::<Object, FixedArray>(result_obj, SourceLocation::CurrentIfDebug());
     rt::check!(
-        IsJSFunction(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        IsJSFunction(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             result_arr.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *const TaggedArrayBase_FixedArray_Object,
+                as *const TaggedArrayBase<FixedArray, Object>,
             0
         )),
         V8_Fatal,
         c"IsJSFunction(result_arr->get(0))"
     );
     rt::check!(
-        IsJSFunction(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        IsJSFunction(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             result_arr.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *const TaggedArrayBase_FixedArray_Object,
+                as *const TaggedArrayBase<FixedArray, Object>,
             1
         )),
         V8_Fatal,
@@ -12241,7 +12241,7 @@ pub unsafe fn TestCloneEmptyFixedArray() {
                     1,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_c1c07.p() }),
                 ),
-                Flags::<i32, i32>::base_new_T_a7beb(
+                <Flags<i32>>::base_new_T_a7beb(
                     code_stub_assembler_extract_fixed_array_flag::kAllFixedArraysDontCopyCOW,
                 ),
             )),
@@ -12317,7 +12317,7 @@ pub unsafe fn TestCloneFixedArray() {
                     1,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5d609.p() }),
                 ),
-                Flags::<i32, i32>::base_new_T_a7beb(
+                <Flags<i32>>::base_new_T_a7beb(
                     code_stub_assembler_extract_fixed_array_flag::kAllFixedArraysDontCopyCOW,
                 ),
             )),
@@ -12335,8 +12335,8 @@ pub unsafe fn TestCloneFixedArray() {
         5,
         allocation_type::kYoung,
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-        source.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        source.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         1,
         Smi::FromInt(1234),
     );
@@ -12355,8 +12355,8 @@ pub unsafe fn TestCloneFixedArray() {
     );
     rt::check!(_cmp, V8_Fatal, c"5u == result->length().value()");
     rt::check!(
-        IsTheHole(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            result.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        IsTheHole(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            result.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             0
         )),
         V8_Fatal,
@@ -12364,8 +12364,8 @@ pub unsafe fn TestCloneFixedArray() {
     );
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         Cast_Smi_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                result.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                result.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 1,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -12375,24 +12375,24 @@ pub unsafe fn TestCloneFixedArray() {
     );
     rt::check!(_cmp, V8_Fatal, c"Cast<Smi>(result->get(1)).value() == 1234");
     rt::check!(
-        IsTheHole(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            result.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        IsTheHole(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            result.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             2
         )),
         V8_Fatal,
         c"IsTheHole(result->get(2))"
     );
     rt::check!(
-        IsTheHole(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            result.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        IsTheHole(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            result.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             3
         )),
         V8_Fatal,
         c"IsTheHole(result->get(3))"
     );
     rt::check!(
-        IsTheHole(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            result.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        IsTheHole(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            result.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             4
         )),
         V8_Fatal,
@@ -12435,7 +12435,7 @@ pub unsafe fn TestCloneFixedArrayCOW() {
                     1,
                     SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_34d3e.p() }),
                 ),
-                Flags::<i32, i32>::base_new_T_a7beb(
+                <Flags<i32>>::base_new_T_a7beb(
                     code_stub_assembler_extract_fixed_array_flag::kAllFixedArraysDontCopyCOW,
                 ),
             )),
@@ -12453,15 +12453,15 @@ pub unsafe fn TestCloneFixedArrayCOW() {
         5,
         allocation_type::kYoung,
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-        source.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        source.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         1,
         Smi::FromInt(1234),
     );
     HeapObject::set_map(
         source.internal_op_arrow_const_e867b().op_arrow() as *mut HeapObject,
         isolate,
-        internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).fixed_cow_array_map(),
         ),
     );
@@ -12502,8 +12502,8 @@ pub unsafe fn TestExtractFixedArrayCOWForceCopy() {
         rt::local!(m, CodeStubAssembler);
         CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
         let _m = rt::guard(m);
-        let mut flags = Flags::<i32, i32>::base_new_c6769();
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(
+        let mut flags = <Flags<i32>>::base_new_c6769();
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(
             &raw mut flags,
             code_stub_assembler_extract_fixed_array_flag::kAllFixedArrays,
         );
@@ -12541,15 +12541,15 @@ pub unsafe fn TestExtractFixedArrayCOWForceCopy() {
         5,
         allocation_type::kYoung,
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-        source.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        source.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         1,
         Smi::FromInt(1234),
     );
     HeapObject::set_map(
         source.internal_op_arrow_const_e867b().op_arrow() as *mut HeapObject,
         isolate,
-        internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).fixed_cow_array_map(),
         ),
     );
@@ -12570,8 +12570,8 @@ pub unsafe fn TestExtractFixedArrayCOWForceCopy() {
     );
     rt::check!(_cmp, V8_Fatal, c"5u == result->length().value()");
     rt::check!(
-        IsTheHole(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            result.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        IsTheHole(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            result.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             0
         )),
         V8_Fatal,
@@ -12579,8 +12579,8 @@ pub unsafe fn TestExtractFixedArrayCOWForceCopy() {
     );
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         Cast_Smi_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                result.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                result.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 1,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -12590,24 +12590,24 @@ pub unsafe fn TestExtractFixedArrayCOWForceCopy() {
     );
     rt::check!(_cmp, V8_Fatal, c"Cast<Smi>(result->get(1)).value() == 1234");
     rt::check!(
-        IsTheHole(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            result.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        IsTheHole(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            result.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             2
         )),
         V8_Fatal,
         c"IsTheHole(result->get(2))"
     );
     rt::check!(
-        IsTheHole(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            result.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        IsTheHole(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            result.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             3
         )),
         V8_Fatal,
         c"IsTheHole(result->get(3))"
     );
     rt::check!(
-        IsTheHole(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            result.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        IsTheHole(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            result.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             4
         )),
         V8_Fatal,
@@ -12641,12 +12641,12 @@ pub unsafe fn TestExtractFixedArraySimple() {
         rt::local!(m, CodeStubAssembler);
         CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
         let _m = rt::guard(m);
-        let mut flags = Flags::<i32, i32>::base_new_c6769();
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(
+        let mut flags = <Flags<i32>>::base_new_c6769();
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(
             &raw mut flags,
             code_stub_assembler_extract_fixed_array_flag::kAllFixedArrays,
         );
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(
             &raw mut flags,
             code_stub_assembler_extract_fixed_array_flag::kDontCopyCOW,
         );
@@ -12696,8 +12696,8 @@ pub unsafe fn TestExtractFixedArraySimple() {
         5,
         allocation_type::kYoung,
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-        source.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        source.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         1,
         Smi::FromInt(1234),
     );
@@ -12723,8 +12723,8 @@ pub unsafe fn TestExtractFixedArraySimple() {
     rt::check!(_cmp, V8_Fatal, c"2u == result->length().value()");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         Cast_Smi_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                result.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                result.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 0,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -12734,8 +12734,8 @@ pub unsafe fn TestExtractFixedArraySimple() {
     );
     rt::check!(_cmp, V8_Fatal, c"Cast<Smi>(result->get(0)).value() == 1234");
     rt::check!(
-        IsTheHole(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            result.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        IsTheHole(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            result.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             1
         )),
         V8_Fatal,
@@ -12769,12 +12769,12 @@ pub unsafe fn TestExtractFixedArraySimpleSmiConstant() {
         rt::local!(m, CodeStubAssembler);
         CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
         let _m = rt::guard(m);
-        let mut flags = Flags::<i32, i32>::base_new_c6769();
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(
+        let mut flags = <Flags<i32>>::base_new_c6769();
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(
             &raw mut flags,
             code_stub_assembler_extract_fixed_array_flag::kAllFixedArrays,
         );
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(
             &raw mut flags,
             code_stub_assembler_extract_fixed_array_flag::kDontCopyCOW,
         );
@@ -12816,8 +12816,8 @@ pub unsafe fn TestExtractFixedArraySimpleSmiConstant() {
         5,
         allocation_type::kYoung,
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-        source.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        source.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         1,
         Smi::FromInt(1234),
     );
@@ -12837,8 +12837,8 @@ pub unsafe fn TestExtractFixedArraySimpleSmiConstant() {
     rt::check!(_cmp, V8_Fatal, c"2u == result->length().value()");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         Cast_Smi_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                result.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                result.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 0,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -12848,8 +12848,8 @@ pub unsafe fn TestExtractFixedArraySimpleSmiConstant() {
     );
     rt::check!(_cmp, V8_Fatal, c"Cast<Smi>(result->get(0)).value() == 1234");
     rt::check!(
-        IsTheHole(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            result.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        IsTheHole(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            result.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             1
         )),
         V8_Fatal,
@@ -12883,12 +12883,12 @@ pub unsafe fn TestExtractFixedArraySimpleIntPtrConstant() {
         rt::local!(m, CodeStubAssembler);
         CodeStubAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
         let _m = rt::guard(m);
-        let mut flags = Flags::<i32, i32>::base_new_c6769();
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(
+        let mut flags = <Flags<i32>>::base_new_c6769();
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(
             &raw mut flags,
             code_stub_assembler_extract_fixed_array_flag::kAllFixedArrays,
         );
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(
             &raw mut flags,
             code_stub_assembler_extract_fixed_array_flag::kDontCopyCOW,
         );
@@ -12930,8 +12930,8 @@ pub unsafe fn TestExtractFixedArraySimpleIntPtrConstant() {
         5,
         allocation_type::kYoung,
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-        source.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        source.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         1,
         Smi::FromInt(1234),
     );
@@ -12951,8 +12951,8 @@ pub unsafe fn TestExtractFixedArraySimpleIntPtrConstant() {
     rt::check!(_cmp, V8_Fatal, c"2u == result->length().value()");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         Cast_Smi_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                result.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                result.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 0,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -12962,8 +12962,8 @@ pub unsafe fn TestExtractFixedArraySimpleIntPtrConstant() {
     );
     rt::check!(_cmp, V8_Fatal, c"Cast<Smi>(result->get(0)).value() == 1234");
     rt::check!(
-        IsTheHole(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            result.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        IsTheHole(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            result.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             1
         )),
         V8_Fatal,
@@ -13017,7 +13017,7 @@ pub unsafe fn TestExtractFixedArraySimpleIntPtrConstantNoDoubles() {
                 constant_1,
                 constant_2,
                 __Cr_optional_15d95::<TNode<IntPtrT>>::__Cr_new_nullopt_t_7c9c5(nullopt),
-                Flags::<i32, i32>::base_new_T_a7beb(code_stub_assembler_extract_fixed_array_flag::kFixedArrays),
+                <Flags<i32>>::base_new_T_a7beb(code_stub_assembler_extract_fixed_array_flag::kFixedArrays),
                 std::ptr::null_mut::<TypedCodeAssemblerVariable<BoolT>>(),
                 __Cr_optional_15d95::<TNode<Int32T>>::__Cr_new_nullopt_t_7c9c5(nullopt),
             )),
@@ -13035,8 +13035,8 @@ pub unsafe fn TestExtractFixedArraySimpleIntPtrConstantNoDoubles() {
         5,
         allocation_type::kYoung,
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-        source.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        source.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         1,
         Smi::FromInt(1234),
     );
@@ -13056,8 +13056,8 @@ pub unsafe fn TestExtractFixedArraySimpleIntPtrConstantNoDoubles() {
     rt::check!(_cmp, V8_Fatal, c"2u == result->length().value()");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         Cast_Smi_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                result.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                result.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 0,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -13067,8 +13067,8 @@ pub unsafe fn TestExtractFixedArraySimpleIntPtrConstantNoDoubles() {
     );
     rt::check!(_cmp, V8_Fatal, c"Cast<Smi>(result->get(0)).value() == 1234");
     rt::check!(
-        IsTheHole(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            result.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        IsTheHole(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            result.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             1
         )),
         V8_Fatal,
@@ -13130,7 +13130,7 @@ pub unsafe fn TestExtractFixedArraySimpleIntPtrParameters() {
                 p1_untagged,
                 p2_untagged,
                 __Cr_optional_15d95::<TNode<IntPtrT>>::__Cr_new_nullopt_t_7c9c5(nullopt),
-                Flags::<i32, i32>::base_new_T_a7beb(code_stub_assembler_extract_fixed_array_flag::kAllFixedArrays),
+                <Flags<i32>>::base_new_T_a7beb(code_stub_assembler_extract_fixed_array_flag::kAllFixedArrays),
                 std::ptr::null_mut::<TypedCodeAssemblerVariable<BoolT>>(),
                 __Cr_optional_15d95::<TNode<Int32T>>::__Cr_new_nullopt_t_7c9c5(nullopt),
             )),
@@ -13148,8 +13148,8 @@ pub unsafe fn TestExtractFixedArraySimpleIntPtrParameters() {
         5,
         allocation_type::kYoung,
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-        source.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        source.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         1,
         Smi::FromInt(1234),
     );
@@ -13175,8 +13175,8 @@ pub unsafe fn TestExtractFixedArraySimpleIntPtrParameters() {
     rt::check!(_cmp, V8_Fatal, c"2u == result->length().value()");
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         Cast_Smi_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                result.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                result.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 0,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -13186,8 +13186,8 @@ pub unsafe fn TestExtractFixedArraySimpleIntPtrParameters() {
     );
     rt::check!(_cmp, V8_Fatal, c"Cast<Smi>(result->get(0)).value() == 1234");
     rt::check!(
-        IsTheHole(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            result.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        IsTheHole(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            result.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             1
         )),
         V8_Fatal,

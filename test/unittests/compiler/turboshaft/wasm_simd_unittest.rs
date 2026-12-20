@@ -12,7 +12,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_e57b, unique_ptr_fe85,
 };
 use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::common::globals::{kSimd128Size, kSimd256Size};
 use crate::src::compiler::turboshaft::assembler::{AssemblerOpInterface, GraphEmitter_c6a5, ReducerBase};
 use crate::src::compiler::turboshaft::index::{Any, ConstOrV_Word32_u32, FloatWithBits, V, WordWithBits};
@@ -171,11 +171,11 @@ pub static WasmSimdTest_UpperToLowerF32x4AddReduce_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_WasmSimdTest_UpperToLowerF32x4AddReduce_Test_test_info_() {
     *WasmSimdTest_UpperToLowerF32x4AddReduce_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e57b);
-        string::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UpperToLowerF32x4AddReduce".as_ptr(),
@@ -185,7 +185,7 @@ pub unsafe fn start_WasmSimdTest_UpperToLowerF32x4AddReduce_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -350,11 +350,11 @@ pub static WasmSimdTest_AlmostUpperToLowerI16x8AddReduce_Test_test_info_: rt::La
 
 pub unsafe fn start_WasmSimdTest_AlmostUpperToLowerI16x8AddReduce_Test_test_info_() {
     *WasmSimdTest_AlmostUpperToLowerI16x8AddReduce_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8f66);
-        string::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AlmostUpperToLowerI16x8AddReduce".as_ptr(),
@@ -364,7 +364,7 @@ pub unsafe fn start_WasmSimdTest_AlmostUpperToLowerI16x8AddReduce_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -524,11 +524,11 @@ pub static WasmSimdTest_UpperToLowerI32x4AddReduce_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_WasmSimdTest_UpperToLowerI32x4AddReduce_Test_test_info_() {
     *WasmSimdTest_UpperToLowerI32x4AddReduce_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_330e);
-        string::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UpperToLowerI32x4AddReduce".as_ptr(),
@@ -538,7 +538,7 @@ pub unsafe fn start_WasmSimdTest_UpperToLowerI32x4AddReduce_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -697,11 +697,11 @@ pub static WasmSimdTest_PairwiseF32x4AddReduce_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_WasmSimdTest_PairwiseF32x4AddReduce_Test_test_info_() {
     *WasmSimdTest_PairwiseF32x4AddReduce_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_64cf);
-            string::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"PairwiseF32x4AddReduce".as_ptr(),
@@ -711,7 +711,7 @@ pub unsafe fn start_WasmSimdTest_PairwiseF32x4AddReduce_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -876,11 +876,11 @@ pub static WasmSimdTest_AlmostPairwiseF32x4AddReduce_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_WasmSimdTest_AlmostPairwiseF32x4AddReduce_Test_test_info_() {
     *WasmSimdTest_AlmostPairwiseF32x4AddReduce_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_68cd);
-        string::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AlmostPairwiseF32x4AddReduce".as_ptr(),
@@ -890,7 +890,7 @@ pub unsafe fn start_WasmSimdTest_AlmostPairwiseF32x4AddReduce_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1093,11 +1093,11 @@ pub static WasmSimdTest_SingleExtMulI8Dot_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_WasmSimdTest_SingleExtMulI8Dot_Test_test_info_() {
     *WasmSimdTest_SingleExtMulI8Dot_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c29a_3c29a);
-        string::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleExtMulI8Dot".as_ptr(),
@@ -1107,7 +1107,7 @@ pub unsafe fn start_WasmSimdTest_SingleExtMulI8Dot_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1296,11 +1296,11 @@ pub static WasmSimdTest_AddPairwiseMulI8Dot_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_WasmSimdTest_AddPairwiseMulI8Dot_Test_test_info_() {
     *WasmSimdTest_AddPairwiseMulI8Dot_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2753);
-        string::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AddPairwiseMulI8Dot".as_ptr(),
@@ -1310,7 +1310,7 @@ pub unsafe fn start_WasmSimdTest_AddPairwiseMulI8Dot_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1492,8 +1492,8 @@ impl WasmSimdTest_Simd256Extract128Lane_ConstantFolding_Test {
         }
         // Testing that `low` and `high` have the right value.
         let actual_low: *const u8 = {
-            rt::temp!(t_7, string);
-            string::ctor_0(t_7.p(), c"low".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_7, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_7.p(), c"low".as_ptr(), rt::zeroed!(allocator<i8>));
             __Cr_array_b7f31::<u8, 16>::data_const(
                 &raw const (*TestInstance_CapturedOperation::GetAs::<
                     Simd128ConstantOp,
@@ -1503,8 +1503,8 @@ impl WasmSimdTest_Simd256Extract128Lane_ConstantFolding_Test {
             )
         };
         let actual_high: *const u8 = {
-            rt::temp!(t_8, string);
-            string::ctor_0(t_8.p(), c"high".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_8, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_8.p(), c"high".as_ptr(), rt::zeroed!(allocator<i8>));
             __Cr_array_b7f31::<u8, 16>::data_const(
                 &raw const (*TestInstance_CapturedOperation::GetAs::<
                     Simd128ConstantOp,
@@ -1588,11 +1588,11 @@ pub static WasmSimdTest_Simd256Extract128Lane_ConstantFolding_Test_test_info_: r
 
 pub unsafe fn start_WasmSimdTest_Simd256Extract128Lane_ConstantFolding_Test_test_info_() {
     *WasmSimdTest_Simd256Extract128Lane_ConstantFolding_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a216);
-        string::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Simd256Extract128Lane_ConstantFolding".as_ptr(),
@@ -1602,7 +1602,7 @@ pub unsafe fn start_WasmSimdTest_Simd256Extract128Lane_ConstantFolding_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1660,8 +1660,8 @@ impl WasmSimdTest_Simd256Extract128Lane_ConstantFolding_Test_TestBody_Lambda {
             ),
         );
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"low".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"low".as_ptr(), rt::zeroed!(allocator<i8>));
             TestInstance::Capture_T::<WordWithBits<128>>(Asm, low, t_1.live());
         }
         let high = V::<WordWithBits<128>>::new_OpIndex(
@@ -1672,8 +1672,8 @@ impl WasmSimdTest_Simd256Extract128Lane_ConstantFolding_Test_TestBody_Lambda {
             ),
         );
         {
-            rt::temp!(t_2, string);
-            string::ctor_0(t_2.p(), c"high".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_2.p(), c"high".as_ptr(), rt::zeroed!(allocator<i8>));
             TestInstance::Capture_T::<WordWithBits<128>>(Asm, high, t_2.live());
         }
         AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Return_OpIndex_16d62(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_c6a5>>::turboshaft_Simd128Binop_V_Simd128_V_Simd128_Kind_09da8(&raw mut (*TestInstance::call(Asm)).base_VariableReducer_c677.base.base.base.base, high, low, simd128_binop_op_kind::kF16x8Add).base);
@@ -1790,11 +1790,11 @@ pub static WasmSimdTest_OptimizationCaseAsymmetricalI32x4AddReduce_Test_test_inf
 
 pub unsafe fn start_WasmSimdTest_OptimizationCaseAsymmetricalI32x4AddReduce_Test_test_info_() {
     *WasmSimdTest_OptimizationCaseAsymmetricalI32x4AddReduce_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c2b8);
-        string::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OptimizationCaseAsymmetricalI32x4AddReduce".as_ptr(),
@@ -1804,7 +1804,7 @@ pub unsafe fn start_WasmSimdTest_OptimizationCaseAsymmetricalI32x4AddReduce_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1970,11 +1970,11 @@ pub static WasmSimdTest_OptimizationCaseSymmetricalI32x4AddReduce_Test_test_info
 
 pub unsafe fn start_WasmSimdTest_OptimizationCaseSymmetricalI32x4AddReduce_Test_test_info_() {
     *WasmSimdTest_OptimizationCaseSymmetricalI32x4AddReduce_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fe85);
-        string::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OptimizationCaseSymmetricalI32x4AddReduce".as_ptr(),
@@ -1984,7 +1984,7 @@ pub unsafe fn start_WasmSimdTest_OptimizationCaseSymmetricalI32x4AddReduce_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2150,11 +2150,11 @@ pub static WasmSimdTest_FailureCaseDuplicateInputsI32x4AddReduce_Test_test_info_
 
 pub unsafe fn start_WasmSimdTest_FailureCaseDuplicateInputsI32x4AddReduce_Test_test_info_() {
     *WasmSimdTest_FailureCaseDuplicateInputsI32x4AddReduce_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_0956_00956);
-        string::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FailureCaseDuplicateInputsI32x4AddReduce".as_ptr(),
@@ -2164,7 +2164,7 @@ pub unsafe fn start_WasmSimdTest_FailureCaseDuplicateInputsI32x4AddReduce_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2330,11 +2330,11 @@ pub static WasmSimdTest_FailureCaseDuplicateInputs2I32x4AddReduce_Test_test_info
 
 pub unsafe fn start_WasmSimdTest_FailureCaseDuplicateInputs2I32x4AddReduce_Test_test_info_() {
     *WasmSimdTest_FailureCaseDuplicateInputs2I32x4AddReduce_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_864d);
-        string::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FailureCaseDuplicateInputs2I32x4AddReduce".as_ptr(),
@@ -2344,7 +2344,7 @@ pub unsafe fn start_WasmSimdTest_FailureCaseDuplicateInputs2I32x4AddReduce_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2511,11 +2511,11 @@ pub static WasmSimdTest_FailureCaseMixedInputsI32x4AddReduce_Test_test_info_: rt
 
 pub unsafe fn start_WasmSimdTest_FailureCaseMixedInputsI32x4AddReduce_Test_test_info_() {
     *WasmSimdTest_FailureCaseMixedInputsI32x4AddReduce_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9318_e9318);
-        string::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FailureCaseMixedInputsI32x4AddReduce".as_ptr(),
@@ -2525,7 +2525,7 @@ pub unsafe fn start_WasmSimdTest_FailureCaseMixedInputsI32x4AddReduce_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2728,11 +2728,11 @@ pub static WasmSimdTest_Simd128ConstantValueNumbering_Test_test_info_: rt::Late<
 
 pub unsafe fn start_WasmSimdTest_Simd128ConstantValueNumbering_Test_test_info_() {
     *WasmSimdTest_Simd128ConstantValueNumbering_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3640);
-        string::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Simd128ConstantValueNumbering".as_ptr(),
@@ -2742,7 +2742,7 @@ pub unsafe fn start_WasmSimdTest_Simd128ConstantValueNumbering_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2896,11 +2896,11 @@ pub static WasmSimdTest_Simd128ConstantValueNumberingDistinctValues_Test_test_in
 
 pub unsafe fn start_WasmSimdTest_Simd128ConstantValueNumberingDistinctValues_Test_test_info_() {
     *WasmSimdTest_Simd128ConstantValueNumberingDistinctValues_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4138_54138);
-        string::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Simd128ConstantValueNumberingDistinctValues".as_ptr(),
@@ -2910,7 +2910,7 @@ pub unsafe fn start_WasmSimdTest_Simd128ConstantValueNumberingDistinctValues_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3096,11 +3096,11 @@ pub static WasmSimdTest_Simd128ShuffleValueNumbering_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_WasmSimdTest_Simd128ShuffleValueNumbering_Test_test_info_() {
     *WasmSimdTest_Simd128ShuffleValueNumbering_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_af87);
-        string::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Simd128ShuffleValueNumbering".as_ptr(),
@@ -3110,7 +3110,7 @@ pub unsafe fn start_WasmSimdTest_Simd128ShuffleValueNumbering_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3300,11 +3300,11 @@ pub static WasmSimdTest_Simd256ConstantValueNumbering_Test_test_info_: rt::Late<
 
 pub unsafe fn start_WasmSimdTest_Simd256ConstantValueNumbering_Test_test_info_() {
     *WasmSimdTest_Simd256ConstantValueNumbering_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3bd3);
-        string::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSimdTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Simd256ConstantValueNumbering".as_ptr(),
@@ -3314,7 +3314,7 @@ pub unsafe fn start_WasmSimdTest_Simd256ConstantValueNumbering_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/wasm-simd-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

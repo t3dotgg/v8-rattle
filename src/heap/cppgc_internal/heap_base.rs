@@ -184,7 +184,7 @@ impl CheckedAllocationSampler {
 impl HeapBase {
     pub unsafe fn ctor(
         this: *mut Self,
-        mut platform: shared_ptr<Platform, *mut Platform>,
+        mut platform: shared_ptr<Platform>,
         custom_spaces: *const vector_unique_ptr_CustomSpaceBase,
         stack_support: Heap_StackSupport,
         marking_support: Heap_MarkingType,
@@ -199,7 +199,7 @@ impl HeapBase {
         (*this).base_MoveListener.vptr = &raw const HeapBase_VTABLE.0.0.slots as *const rt::Table;
         (*this).heap_thread_id_ = OS::GetCurrentThreadId();
         RawHeap::ctor(&raw mut (*this).raw_heap_, this, custom_spaces);
-        (*this).platform_ = shared_ptr::<Platform, *mut Platform>::__Cr_new_T_8c1f9(&raw mut platform);
+        (*this).platform_ = <shared_ptr<Platform>>::__Cr_new_T_8c1f9(&raw mut platform);
         (*this).oom_handler_ =
             make_unique_T_712::<FatalOutOfMemoryHandler>(FatalOutOfMemoryHandler::new_HeapBase_ptr(this));
         (*this).page_backend_ = Self::InitializePageBackend(Self::page_allocator(this));
@@ -293,7 +293,7 @@ impl HeapBase {
         HeapRegistry_Subscription::dtor(&raw mut (*this).heap_registry_subscription_);
         unique_ptr_PageBackend::__Cr_dtor_34a63(&raw mut (*this).page_backend_);
         unique_ptr_FatalOutOfMemoryHandler::__Cr_dtor_e449d(&raw mut (*this).oom_handler_);
-        shared_ptr::<Platform, *mut Platform>::dtor(&raw mut (*this).platform_);
+        <shared_ptr<Platform>>::dtor(&raw mut (*this).platform_);
         RawHeap::dtor(&raw mut (*this).raw_heap_);
     }
 
@@ -729,7 +729,7 @@ pub struct HeapBase {
     /// and is available upon initialization of other fields.
     pub heap_thread_id_: i32,
     pub raw_heap_: RawHeap,
-    pub platform_: shared_ptr<Platform, *mut Platform>,
+    pub platform_: shared_ptr<Platform>,
     pub oom_handler_: unique_ptr_FatalOutOfMemoryHandler,
     pub page_backend_: unique_ptr_PageBackend,
     /// HeapRegistry requires access to page_backend_.

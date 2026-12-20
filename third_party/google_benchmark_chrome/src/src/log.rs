@@ -6,7 +6,7 @@ use crate::copies::lib::__ostream::basic_ostream::{
 };
 use crate::imports::clog;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 #[repr(C)]
@@ -63,7 +63,7 @@ pub unsafe fn op_shl_isize(log: *mut LogType, value: *const isize) -> *mut LogTy
     log
 }
 
-pub unsafe fn op_shl_string(log: *mut LogType, value: *const string) -> *mut LogType {
+pub unsafe fn op_shl_string(log: *mut LogType, value: *const basic_string<i8>) -> *mut LogType {
     if !(*log).out_.is_null() {
         op_shl_i8_char_traits_i8_allocator_i8((*log).out_, value);
     }

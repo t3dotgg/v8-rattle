@@ -25,7 +25,7 @@ use crate::experimental::redline::generators::api_generators::HideEnclosingFunct
 use crate::experimental::redline::generators::members::GenClassMember_Lambda_1125;
 use crate::experimental::redline::minimizer::minimizer::RemoveEmptyStatements_Lambda;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 #[inline]
 pub unsafe fn remove_if_3d8e(
@@ -136,17 +136,20 @@ pub unsafe fn remove_if_24bf(
 
 #[inline]
 pub unsafe fn __Cr_remove_if___wrap_iter_string_ptr_Lambda___wrap_iter_string_ptr___wrap_iter_string_ptr_L_bfb2f(
-    mut __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
+    mut __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
     mut __pred: SanitizeD8Flags_Lambda_call_Lambda_495,
-) -> __wrap_iter<*mut string> {
+) -> __wrap_iter<*mut basic_string<i8>> {
     __first = find_if_bad4(__first, __last, &raw mut __pred);
-    if !__Cr_op_eq_T_T_bc68b::<string>(__first, __last) {
+    if !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(__first, __last) {
         let mut i = __first;
-        while !__Cr_op_eq_T_T_bc68b::<string>(*__wrap_iter::<*mut string>::__Cr_op_inc_0be8d(&raw mut i), __last) {
+        while !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
+            *__wrap_iter::<*mut basic_string<i8>>::__Cr_op_inc_0be8d(&raw mut i),
+            __last,
+        ) {
             if !SanitizeD8Flags_Lambda_call_Lambda_495::call(&raw const __pred, i.op_deref()) {
-                string::__Cr_op_assign_string_ref_7549b(__first.op_deref(), i.op_deref());
-                __wrap_iter::<*mut string>::__Cr_op_inc_0be8d(&raw mut __first);
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(__first.op_deref(), i.op_deref());
+                __wrap_iter::<*mut basic_string<i8>>::__Cr_op_inc_0be8d(&raw mut __first);
             }
         }
     }
@@ -155,17 +158,20 @@ pub unsafe fn __Cr_remove_if___wrap_iter_string_ptr_Lambda___wrap_iter_string_pt
 
 #[inline]
 pub unsafe fn __Cr_remove_if___wrap_iter_string_ptr_Lambda___wrap_iter_string_ptr___wrap_iter_string_ptr_L_d5cbc(
-    mut __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
+    mut __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
     mut __pred: SanitizeD8Flags_Lambda_call_Lambda_500,
-) -> __wrap_iter<*mut string> {
+) -> __wrap_iter<*mut basic_string<i8>> {
     __first = find_if_9435(__first, __last, &raw mut __pred);
-    if !__Cr_op_eq_T_T_bc68b::<string>(__first, __last) {
+    if !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(__first, __last) {
         let mut i = __first;
-        while !__Cr_op_eq_T_T_bc68b::<string>(*__wrap_iter::<*mut string>::__Cr_op_inc_0be8d(&raw mut i), __last) {
+        while !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
+            *__wrap_iter::<*mut basic_string<i8>>::__Cr_op_inc_0be8d(&raw mut i),
+            __last,
+        ) {
             if !SanitizeD8Flags_Lambda_call_Lambda_500::call(&raw const __pred, i.op_deref()) {
-                string::__Cr_op_assign_string_ref_7549b(__first.op_deref(), i.op_deref());
-                __wrap_iter::<*mut string>::__Cr_op_inc_0be8d(&raw mut __first);
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(__first.op_deref(), i.op_deref());
+                __wrap_iter::<*mut basic_string<i8>>::__Cr_op_inc_0be8d(&raw mut __first);
             }
         }
     }

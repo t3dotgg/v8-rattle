@@ -10,7 +10,7 @@ use crate::src::base::vector::{base_VectorOf_T_usize_249_a1b3f, base_Vector_0247
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::microtask_queue::MicrotaskQueue;
 use crate::src::objects::code::Code;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::utils::utils::GetCurrentStackPosition;
 
 // Running without a simulator on a native platform.
@@ -49,14 +49,13 @@ impl SimulatorStack {
 /// {GeneratedCode<ret(arg1, arg2)>} (see specialization below).
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_GeneratedCode_a7f35<Return, Args0, Args1, T> {
+pub struct internal_GeneratedCode_a7f35<Return, Args0, Args1, T = unsafe fn(Args0, Args0) -> Return> {
     pub isolate_: *mut Isolate,
     pub fn_ptr_: Option<T>,
     pub _of: std::marker::PhantomData<(Return, Args0, Args1)>,
 }
 
-pub type GeneratedCode_bool_i32_ptr_i32_ptr =
-    internal_GeneratedCode_a7f35<bool, *mut i32, *mut i32, unsafe fn(*mut i32, *mut i32) -> bool>;
+pub type GeneratedCode_bool_i32_ptr_i32_ptr = internal_GeneratedCode_a7f35<bool, *mut i32, *mut i32>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -71,7 +70,7 @@ pub type GeneratedCode_f64_f64_f64 = internal_GeneratedCode_a7f35<f64, f64, f64,
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_GeneratedCode_5aa81<Return, Args0, T> {
+pub struct internal_GeneratedCode_5aa81<Return, Args0, T = unsafe fn(Args0) -> Return> {
     pub isolate_: *mut Isolate,
     pub fn_ptr_: Option<T>,
     pub _of: std::marker::PhantomData<(Return, Args0)>,
@@ -83,7 +82,7 @@ pub type GeneratedCode_f64_isize_isize_8731 = internal_GeneratedCode_9ab7b<f64, 
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_GeneratedCode_f6563<Return, T> {
+pub struct internal_GeneratedCode_f6563<Return, T = unsafe fn() -> Return> {
     pub isolate_: *mut Isolate,
     pub fn_ptr_: Option<T>,
     pub _of: std::marker::PhantomData<Return>,
@@ -93,41 +92,42 @@ pub type GeneratedCode_f32_f32_f32 = internal_GeneratedCode_a7f35<f32, f32, f32,
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_GeneratedCode_613ef<Return, Args0, Args1, Args2, T> {
+pub struct internal_GeneratedCode_613ef<Return, Args0, Args1, Args2, T = unsafe fn(Args0, Args0, Args0) -> Return> {
     pub isolate_: *mut Isolate,
     pub fn_ptr_: Option<T>,
     pub _of: std::marker::PhantomData<(Return, Args0, Args1, Args2)>,
 }
 
-pub type GeneratedCode_i32_f64_ptr_f64_ptr_f64_ptr =
-    internal_GeneratedCode_613ef<i32, *mut f64, *mut f64, *mut f64, unsafe fn(*mut f64, *mut f64, *mut f64) -> i32>;
+pub type GeneratedCode_i32_f64_ptr_f64_ptr_f64_ptr = internal_GeneratedCode_613ef<i32, *mut f64, *mut f64, *mut f64>;
 
-pub type GeneratedCode_i32_f64_ptr_f64_ptr =
-    internal_GeneratedCode_a7f35<i32, *mut f64, *mut f64, unsafe fn(*mut f64, *mut f64) -> i32>;
+pub type GeneratedCode_i32_f64_ptr_f64_ptr = internal_GeneratedCode_a7f35<i32, *mut f64, *mut f64>;
 
 pub type GeneratedCode_i32_f64_ptr_u16_ptr =
     internal_GeneratedCode_a7f35<i32, *mut f64, *mut u16, unsafe fn(*mut f64, *mut u16) -> i32>;
 
-pub type GeneratedCode_i32_f64_f64_f64 =
-    internal_GeneratedCode_613ef<i32, f64, f64, f64, unsafe fn(f64, f64, f64) -> i32>;
+pub type GeneratedCode_i32_f64_f64_f64 = internal_GeneratedCode_613ef<i32, f64, f64, f64>;
 
-pub type GeneratedCode_i32_f32_ptr_f32_ptr_f32_ptr =
-    internal_GeneratedCode_613ef<i32, *mut f32, *mut f32, *mut f32, unsafe fn(*mut f32, *mut f32, *mut f32) -> i32>;
+pub type GeneratedCode_i32_f32_ptr_f32_ptr_f32_ptr = internal_GeneratedCode_613ef<i32, *mut f32, *mut f32, *mut f32>;
 
-pub type GeneratedCode_i32_f32_ptr_f32_ptr =
-    internal_GeneratedCode_a7f35<i32, *mut f32, *mut f32, unsafe fn(*mut f32, *mut f32) -> i32>;
+pub type GeneratedCode_i32_f32_ptr_f32_ptr = internal_GeneratedCode_a7f35<i32, *mut f32, *mut f32>;
 
 pub type GeneratedCode_i32_f32_ptr_i32_ptr =
     internal_GeneratedCode_a7f35<i32, *mut f32, *mut i32, unsafe fn(*mut f32, *mut i32) -> i32>;
 
-pub type GeneratedCode_i32_f32_f32_f32 =
-    internal_GeneratedCode_613ef<i32, f32, f32, f32, unsafe fn(f32, f32, f32) -> i32>;
+pub type GeneratedCode_i32_f32_f32_f32 = internal_GeneratedCode_613ef<i32, f32, f32, f32>;
 
-pub type GeneratedCode_i32_f32_f32 = internal_GeneratedCode_a7f35<i32, f32, f32, unsafe fn(f32, f32) -> i32>;
+pub type GeneratedCode_i32_f32_f32 = internal_GeneratedCode_a7f35<i32, f32, f32>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_GeneratedCode_15f93<Return, Args0, Args1, Args2, Args3, T> {
+pub struct internal_GeneratedCode_15f93<
+    Return,
+    Args0,
+    Args1,
+    Args2,
+    Args3,
+    T = unsafe fn(Args0, Args0, Args0, Args0) -> Return,
+> {
     pub isolate_: *mut Isolate,
     pub fn_ptr_: Option<T>,
     pub _of: std::marker::PhantomData<(Return, Args0, Args1, Args2, Args3)>,
@@ -158,8 +158,7 @@ pub type GeneratedCode_i32_i32_u32_u32 =
 
 pub type GeneratedCode_i32_i32 = internal_GeneratedCode_5aa81<i32, i32, unsafe fn(i32) -> i32>;
 
-pub type GeneratedCode_i32_isize_ptr_isize_ptr =
-    internal_GeneratedCode_a7f35<i32, *mut isize, *mut isize, unsafe fn(*mut isize, *mut isize) -> i32>;
+pub type GeneratedCode_i32_isize_ptr_isize_ptr = internal_GeneratedCode_a7f35<i32, *mut isize, *mut isize>;
 
 pub type GeneratedCode_i32_isize_4703 = internal_GeneratedCode_15f93<
     i32,
@@ -170,10 +169,7 @@ pub type GeneratedCode_i32_isize_4703 = internal_GeneratedCode_15f93<
     unsafe fn(isize, *mut isize, *mut isize, *mut isize) -> i32,
 >;
 
-pub type GeneratedCode_i32_isize_isize =
-    internal_GeneratedCode_a7f35<i32, isize, isize, unsafe fn(isize, isize) -> i32>;
-
-pub type GeneratedCode_i32_isize = internal_GeneratedCode_5aa81<i32, isize, unsafe fn(isize) -> i32>;
+pub type GeneratedCode_i32_isize_isize = internal_GeneratedCode_a7f35<i32, isize, isize>;
 
 pub type GeneratedCode_i32_i16_ptr_i32_ptr =
     internal_GeneratedCode_a7f35<i32, *mut i16, *mut i32, unsafe fn(*mut i16, *mut i32) -> i32>;
@@ -193,8 +189,7 @@ pub type GeneratedCode_i32_i8_ptr_i16_ptr =
 pub type GeneratedCode_i32_i8_ptr_i8_ptr_i16_ptr =
     internal_GeneratedCode_613ef<i32, *mut i8, *mut i8, *mut i16, unsafe fn(*mut i8, *mut i8, *mut i16) -> i32>;
 
-pub type GeneratedCode_i32_i8_ptr_i8_ptr =
-    internal_GeneratedCode_a7f35<i32, *mut i8, *mut i8, unsafe fn(*mut i8, *mut i8) -> i32>;
+pub type GeneratedCode_i32_i8_ptr_i8_ptr = internal_GeneratedCode_a7f35<i32, *mut i8, *mut i8>;
 
 pub type GeneratedCode_i32_i8_i8_ptr_i8_ptr_i8_ptr =
     internal_GeneratedCode_15f93<i32, i8, *mut i8, *mut i8, *mut i8, unsafe fn(i8, *mut i8, *mut i8, *mut i8) -> i32>;
@@ -205,29 +200,14 @@ pub type GeneratedCode_i32_u8_ptr_u16_ptr =
 pub type GeneratedCode_i32_u32_i32_u32 =
     internal_GeneratedCode_613ef<i32, u32, i32, u32, unsafe fn(u32, i32, u32) -> i32>;
 
-pub type GeneratedCode_i32_u32_u32_u32 =
-    internal_GeneratedCode_613ef<i32, u32, u32, u32, unsafe fn(u32, u32, u32) -> i32>;
+pub type GeneratedCode_i32_u32_u32_u32 = internal_GeneratedCode_613ef<i32, u32, u32, u32>;
 
-pub type GeneratedCode_i32_u32_u32 = internal_GeneratedCode_a7f35<i32, u32, u32, unsafe fn(u32, u32) -> i32>;
+pub type GeneratedCode_i32_u32_u32 = internal_GeneratedCode_a7f35<i32, u32, u32>;
 
-pub type GeneratedCode_i32_u32 = internal_GeneratedCode_5aa81<i32, u32, unsafe fn(u32) -> i32>;
+pub type GeneratedCode_i32_usize_ptr_d7e2 =
+    internal_GeneratedCode_15f93<i32, *mut usize, *mut usize, *mut usize, *mut usize>;
 
-pub type GeneratedCode_i32_usize_ptr_d7e2 = internal_GeneratedCode_15f93<
-    i32,
-    *mut usize,
-    *mut usize,
-    *mut usize,
-    *mut usize,
-    unsafe fn(*mut usize, *mut usize, *mut usize, *mut usize) -> i32,
->;
-
-pub type GeneratedCode_i32_usize_ptr_37c0 = internal_GeneratedCode_613ef<
-    i32,
-    *mut usize,
-    *mut usize,
-    *mut usize,
-    unsafe fn(*mut usize, *mut usize, *mut usize) -> i32,
->;
+pub type GeneratedCode_i32_usize_ptr_37c0 = internal_GeneratedCode_613ef<i32, *mut usize, *mut usize, *mut usize>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -236,16 +216,13 @@ pub struct GeneratedCode_i32_usize_i32_e601 {
     pub fn_ptr_: Option<unsafe fn(usize, i32, *const u8, *const u8, *mut i32, i32, i32, *mut Isolate, usize) -> i32>,
 }
 
-pub type GeneratedCode_i32_usize = internal_GeneratedCode_5aa81<i32, usize, unsafe fn(usize) -> i32>;
-
 pub type GeneratedCode_i32_u16_ptr_i16_ptr =
     internal_GeneratedCode_a7f35<i32, *mut u16, *mut i16, unsafe fn(*mut u16, *mut i16) -> i32>;
 
 pub type GeneratedCode_i32_u16_ptr_u32_ptr =
     internal_GeneratedCode_a7f35<i32, *mut u16, *mut u32, unsafe fn(*mut u16, *mut u32) -> i32>;
 
-pub type GeneratedCode_i32_u16_ptr_u16_ptr =
-    internal_GeneratedCode_a7f35<i32, *mut u16, *mut u16, unsafe fn(*mut u16, *mut u16) -> i32>;
+pub type GeneratedCode_i32_u16_ptr_u16_ptr = internal_GeneratedCode_a7f35<i32, *mut u16, *mut u16>;
 
 pub type GeneratedCode_i32_void_ptr_void_ptr_i32 = internal_GeneratedCode_613ef<
     i32,
@@ -255,32 +232,13 @@ pub type GeneratedCode_i32_void_ptr_void_ptr_i32 = internal_GeneratedCode_613ef<
     unsafe fn(*mut rt::c_void, *mut rt::c_void, i32) -> i32,
 >;
 
-pub type GeneratedCode_i32_void_ptr_3196 = internal_GeneratedCode_15f93<
-    i32,
-    *mut rt::c_void,
-    *mut rt::c_void,
-    *mut rt::c_void,
-    *mut rt::c_void,
-    unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void, *mut rt::c_void) -> i32,
->;
+pub type GeneratedCode_i32_void_ptr_3196 =
+    internal_GeneratedCode_15f93<i32, *mut rt::c_void, *mut rt::c_void, *mut rt::c_void, *mut rt::c_void>;
 
-pub type GeneratedCode_i32_void_ptr_void_ptr_void_ptr = internal_GeneratedCode_613ef<
-    i32,
-    *mut rt::c_void,
-    *mut rt::c_void,
-    *mut rt::c_void,
-    unsafe fn(*mut rt::c_void, *mut rt::c_void, *mut rt::c_void) -> i32,
->;
+pub type GeneratedCode_i32_void_ptr_void_ptr_void_ptr =
+    internal_GeneratedCode_613ef<i32, *mut rt::c_void, *mut rt::c_void, *mut rt::c_void>;
 
-pub type GeneratedCode_i32_void_ptr_void_ptr = internal_GeneratedCode_a7f35<
-    i32,
-    *mut rt::c_void,
-    *mut rt::c_void,
-    unsafe fn(*mut rt::c_void, *mut rt::c_void) -> i32,
->;
-
-pub type GeneratedCode_i32_void_ptr =
-    internal_GeneratedCode_5aa81<i32, *mut rt::c_void, unsafe fn(*mut rt::c_void) -> i32>;
+pub type GeneratedCode_i32_void_ptr_void_ptr = internal_GeneratedCode_a7f35<i32, *mut rt::c_void, *mut rt::c_void>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -336,13 +294,9 @@ pub type GeneratedCode_isize_isize_isize =
 
 pub type GeneratedCode_isize_isize = internal_GeneratedCode_5aa81<isize, isize, unsafe fn(isize) -> isize>;
 
-pub type GeneratedCode_u32_f64_f64_f64_f64 =
-    internal_GeneratedCode_15f93<u32, f64, f64, f64, f64, unsafe fn(f64, f64, f64, f64) -> u32>;
+pub type GeneratedCode_u32_f64_f64_f64_f64 = internal_GeneratedCode_15f93<u32, f64, f64, f64, f64>;
 
-pub type GeneratedCode_u32_f64 = internal_GeneratedCode_5aa81<u32, f64, unsafe fn(f64) -> u32>;
-
-pub type GeneratedCode_u32_f32_f32_f32_f32 =
-    internal_GeneratedCode_15f93<u32, f32, f32, f32, f32, unsafe fn(f32, f32, f32, f32) -> u32>;
+pub type GeneratedCode_u32_f32_f32_f32_f32 = internal_GeneratedCode_15f93<u32, f32, f32, f32, f32>;
 
 pub type GeneratedCode_u32_u32_u32_f32_f64 =
     internal_GeneratedCode_15f93<u32, u32, u32, f32, f64, unsafe fn(u32, u32, f32, f64) -> u32>;
@@ -355,16 +309,12 @@ pub type GeneratedCode_u32_u32_u32_u32 =
 
 pub type GeneratedCode_u32_u32 = internal_GeneratedCode_5aa81<u32, u32, unsafe fn(u32) -> u32>;
 
-pub type GeneratedCode_u32_usize_usize_usize_usize =
-    internal_GeneratedCode_15f93<u32, usize, usize, usize, usize, unsafe fn(usize, usize, usize, usize) -> u32>;
-
-pub type GeneratedCode_usize_i32 = internal_GeneratedCode_5aa81<usize, i32, unsafe fn(i32) -> usize>;
+pub type GeneratedCode_u32_usize_usize_usize_usize = internal_GeneratedCode_15f93<u32, usize, usize, usize, usize>;
 
 pub type GeneratedCode_usize_u32_usize_usize_usize =
     internal_GeneratedCode_15f93<usize, u32, usize, usize, usize, unsafe fn(u32, usize, usize, usize) -> usize>;
 
-pub type GeneratedCode_usize_usize_ptr_usize_ptr =
-    internal_GeneratedCode_a7f35<usize, *mut usize, *mut usize, unsafe fn(*mut usize, *mut usize) -> usize>;
+pub type GeneratedCode_usize_usize_ptr_usize_ptr = internal_GeneratedCode_a7f35<usize, *mut usize, *mut usize>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -377,8 +327,6 @@ pub type GeneratedCode_usize_usize_MicrotaskQueue_ptr =
     internal_GeneratedCode_a7f35<usize, usize, *mut MicrotaskQueue, unsafe fn(usize, *mut MicrotaskQueue) -> usize>;
 
 pub type GeneratedCode_usize_usize = internal_GeneratedCode_5aa81<usize, usize, unsafe fn(usize) -> usize>;
-
-pub type GeneratedCode_u16_u16_ptr = internal_GeneratedCode_5aa81<u16, *mut u16, unsafe fn(*mut u16) -> u16>;
 
 pub type GeneratedCode_void_const_u32_ptr_u32_ptr =
     internal_GeneratedCode_a7f35<(), *const u32, *mut u32, unsafe fn(*const u32, *mut u32)>;
@@ -414,7 +362,7 @@ impl GeneratedCode_i32_usize_i32_e601 {
     }
 
     #[inline]
-    pub unsafe fn FromCode(isolate: *mut Isolate, code: internal_Tagged_c3d49<Code, Tagged_HeapObject>) -> Self {
+    pub unsafe fn FromCode(isolate: *mut Isolate, code: internal_Tagged_c3d49<Code>) -> Self {
         Self::FromAddress(isolate, Code::instruction_start(code.op_arrow()))
     }
 

@@ -16,7 +16,7 @@ use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d8969, 
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_string;
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::x86_64_linux_gnu::bits::sigaction::{sigaction, sigaction_Union};
 use crate::lib::x86_64_linux_gnu::bits::types::__sigset_t::__sigset_t;
@@ -65,9 +65,9 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
         false,
     ) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             FuzzConfig::JsonHelp(t_1.p());
-            fputs(string::__Cr_c_str_const_e0295(t_1.live()), *stdout.p());
+            fputs(<basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()), *stdout.p());
         }
         return kExitOk;
     }
@@ -85,17 +85,17 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
             rt::va!(),
         );
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             TunableRegistry::Help(t_2.p(), TunableRegistry::Instance());
-            fputs(string::__Cr_c_str_const_e0295(t_2.live()), *stdout.p());
+            fputs(<basic_string<i8>>::__Cr_c_str_const_e0295(t_2.live()), *stdout.p());
         }
         return kExitOk;
     }
     rt::local!(config, FuzzConfig);
     FuzzConfig::ctor(config);
     let _config = rt::guard(config);
-    rt::local!(error, string);
-    string::ctor(error);
+    rt::local!(error, basic_string<i8>);
+    <basic_string<i8>>::ctor(error);
     let _error = rt::guard(error);
     let dump = Flags::GetBool(
         flags,
@@ -107,19 +107,24 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
         false,
     );
     if !FuzzConfig::Load(flags, config, error, /* for_run= */ !dump) {
-        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
+        Log(
+            log_level::kError,
+            kLog.p() as *const i8,
+            c"%s".as_ptr(),
+            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(error)),
+        );
         return kExitUsage;
     }
     if dump {
         {
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::printf(
                 c"%s\n".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     JsonPretty(
                         t_3.p(),
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             FuzzConfig::ToJson(t_4.p(), config, fuzz_config_detail::kFull);
                             t_4.live()
                         }),
@@ -144,7 +149,7 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
             log_level::kWarning,
             kLog.p() as *const i8,
             c"unknown flag --%s (ignored)".as_ptr(),
-            rt::va!(string::__Cr_c_str_const_e0295(flag)),
+            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(flag)),
         );
     }
     rt::local!(fuzzer, Fuzzer);
@@ -155,7 +160,12 @@ pub unsafe fn Run(flags: *const Flags) -> i32 {
     }
     let _fuzzer = rt::guard(fuzzer);
     if !Fuzzer::Initialize(fuzzer, error) {
-        Log(log_level::kError, kLog.p() as *const i8, c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
+        Log(
+            log_level::kError,
+            kLog.p() as *const i8,
+            c"%s".as_ptr(),
+            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(error)),
+        );
         return kExitFailure;
     }
     __atomic_base_Fuzzer_ptr_0::store(g_fuzzer.p() as *mut __atomic_base_Fuzzer_ptr_0, fuzzer, memory_order_seq_cst);

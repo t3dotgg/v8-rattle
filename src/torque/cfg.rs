@@ -19,7 +19,7 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::list::list_Block;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::torque::copies::lib::__algorithm::remove_if::remove_if___wrap_iter_Block_ptr_ptr_Lambda;
 use crate::src::torque::copies::lib::__utility::swap::swap_Stack_const_Type_ptr;
 use crate::src::torque::copies::lib::__vector::comparison::op_eq_const_Type_ptr_2185;
@@ -139,7 +139,7 @@ impl Block {
             i = i.wrapping_sub(1);
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             {
                 ReportError_string({
                     stringstream::str__const(t_1.p(), error);
@@ -307,15 +307,15 @@ impl CfgAssembler {
         }
     }
 
-    pub unsafe fn Print(this: *mut Self, s: *mut string) {
+    pub unsafe fn Print(this: *mut Self, s: *mut basic_string<i8>) {
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, PrintErrorInstruction);
             rt::temp!(t_3, Instruction);
             Self::Emit(this, {
                 *t_3.p() = Instruction::new_PrintErrorInstruction({
                     PrintErrorInstruction::ctor(t_1.p(), {
-                        string::__Cr_ctor_string_ref_c350e(t_2.p(), s);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), s);
                         t_2.live()
                     });
                     t_1.live()
@@ -325,15 +325,15 @@ impl CfgAssembler {
         }
     }
 
-    pub unsafe fn AssertionFailure(this: *mut Self, message: *mut string) {
+    pub unsafe fn AssertionFailure(this: *mut Self, message: *mut basic_string<i8>) {
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, AbortInstruction);
             rt::temp!(t_3, Instruction);
             Self::Emit(this, {
                 *t_3.p() = Instruction::new_AbortInstruction({
                     AbortInstruction::ctor_Kind(t_1.p(), abort_instruction_kind::kAssertionFailure, {
-                        string::__Cr_ctor_string_ref_c350e(t_2.p(), message);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), message);
                         t_2.live()
                     });
                     t_1.live()
@@ -345,13 +345,13 @@ impl CfgAssembler {
 
     pub unsafe fn Unreachable(this: *mut Self) {
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, AbortInstruction);
             rt::temp!(t_3, Instruction);
             Self::Emit(this, {
                 *t_3.p() = Instruction::new_AbortInstruction({
                     AbortInstruction::ctor_Kind(t_1.p(), abort_instruction_kind::kUnreachable, {
-                        string::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     });
                     t_1.live()
@@ -363,13 +363,13 @@ impl CfgAssembler {
 
     pub unsafe fn DebugBreak(this: *mut Self) {
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, AbortInstruction);
             rt::temp!(t_3, Instruction);
             Self::Emit(this, {
                 *t_3.p() = Instruction::new_AbortInstruction({
                     AbortInstruction::ctor_Kind(t_1.p(), abort_instruction_kind::kDebugBreak, {
-                        string::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     });
                     t_1.live()
@@ -813,7 +813,7 @@ impl ControlFlowGraph {
             op_shl_char_traits_i8_i8_ptr((message as *mut u8).add(16) as *mut ostream, c" instead of ".as_ptr());
             rt::ok!(PrintCommaSeparatedList_vector_const_Type_ptr((message as *mut u8).add(16) as *mut ostream, t));
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 { ReportError_string({
                     stringstream::str__const(t_1.p(), message);
                     t_1.live()

@@ -8,7 +8,7 @@ use crate::include::cppgc::garbage_collected::GarbageCollectedMixin;
 use crate::include::cppgc::visitor::Visitor;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_9da3, unique_ptr_fcb7};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::test_::unittests::copies::include::cppgc::allocation::{
     cppgc_MakeGarbageCollected_GCedWithMixin_AllocationHandle_ref_336_6e35a,
     cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_30a96,
@@ -260,11 +260,11 @@ pub static ObjectSizeTraitTest_GarbageCollected_Test_test_info_: rt::Late<*mut T
 
 pub unsafe fn start_ObjectSizeTraitTest_GarbageCollected_Test_test_info_() {
     *ObjectSizeTraitTest_GarbageCollected_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fcb7);
-        string::ctor_0(t_1.p(), c"ObjectSizeTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectSizeTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GarbageCollected".as_ptr(),
@@ -274,7 +274,7 @@ pub unsafe fn start_ObjectSizeTraitTest_GarbageCollected_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-size-trait-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -419,11 +419,11 @@ pub static ObjectSizeTraitTest_GarbageCollectedMixin_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_ObjectSizeTraitTest_GarbageCollectedMixin_Test_test_info_() {
     *ObjectSizeTraitTest_GarbageCollectedMixin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9da3);
-        string::ctor_0(t_1.p(), c"ObjectSizeTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectSizeTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GarbageCollectedMixin".as_ptr(),
@@ -433,7 +433,7 @@ pub unsafe fn start_ObjectSizeTraitTest_GarbageCollectedMixin_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-size-trait-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

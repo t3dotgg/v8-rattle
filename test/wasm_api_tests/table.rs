@@ -7,7 +7,7 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_3dab3, make_unique_T_712, unique_ptr_63e2};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::codegen::signature::Signature;
 use crate::src::wasm::value_type::{ValueType, kNoSuperType, kWasmFuncRef, kWasmI32};
@@ -298,7 +298,7 @@ impl WasmCapiTest_Table_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -311,7 +311,7 @@ impl WasmCapiTest_Table_Test {
                             _of: std::marker::PhantomData,
                         },
                         67,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -421,7 +421,7 @@ impl WasmCapiTest_Table_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -434,7 +434,7 @@ impl WasmCapiTest_Table_Test {
                             _of: std::marker::PhantomData,
                         },
                         78,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -458,7 +458,7 @@ impl WasmCapiTest_Table_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_21, basic_string<i8>);
                     rt::temp!(t_20, AssertHelper);
                     Message::ctor(t_18.p());
                     let a_19 = t_18.live() as *const Message;
@@ -471,7 +471,7 @@ impl WasmCapiTest_Table_Test {
                             _of: std::marker::PhantomData,
                         },
                         79,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -495,7 +495,7 @@ impl WasmCapiTest_Table_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -508,7 +508,7 @@ impl WasmCapiTest_Table_Test {
                             _of: std::marker::PhantomData,
                         },
                         80,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -590,7 +590,7 @@ impl WasmCapiTest_Table_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_32, Message);
-                    rt::temp!(t_35, string);
+                    rt::temp!(t_35, basic_string<i8>);
                     rt::temp!(t_34, AssertHelper);
                     Message::ctor(t_32.p());
                     let a_33 = t_32.live() as *const Message;
@@ -603,7 +603,7 @@ impl WasmCapiTest_Table_Test {
                             _of: std::marker::PhantomData,
                         },
                         88,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_35.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -654,7 +654,7 @@ impl WasmCapiTest_Table_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_39, Message);
-                    rt::temp!(t_42, string);
+                    rt::temp!(t_42, basic_string<i8>);
                     rt::temp!(t_41, AssertHelper);
                     Message::ctor(t_39.p());
                     let a_40 = t_39.live() as *const Message;
@@ -667,7 +667,7 @@ impl WasmCapiTest_Table_Test {
                             _of: std::marker::PhantomData,
                         },
                         90,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_42.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -691,7 +691,7 @@ impl WasmCapiTest_Table_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_43, Message);
-                    rt::temp!(t_46, string);
+                    rt::temp!(t_46, basic_string<i8>);
                     rt::temp!(t_45, AssertHelper);
                     Message::ctor(t_43.p());
                     let a_44 = t_43.live() as *const Message;
@@ -704,7 +704,7 @@ impl WasmCapiTest_Table_Test {
                             _of: std::marker::PhantomData,
                         },
                         91,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_46.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -728,7 +728,7 @@ impl WasmCapiTest_Table_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_47, Message);
-                    rt::temp!(t_50, string);
+                    rt::temp!(t_50, basic_string<i8>);
                     rt::temp!(t_49, AssertHelper);
                     Message::ctor(t_47.p());
                     let a_48 = t_47.live() as *const Message;
@@ -741,7 +741,7 @@ impl WasmCapiTest_Table_Test {
                             _of: std::marker::PhantomData,
                         },
                         92,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_50.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -850,7 +850,7 @@ impl WasmCapiTest_Table_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_60, Message);
-                    rt::temp!(t_63, string);
+                    rt::temp!(t_63, basic_string<i8>);
                     rt::temp!(t_62, AssertHelper);
                     Message::ctor(t_60.p());
                     let a_61 = t_60.live() as *const Message;
@@ -863,7 +863,7 @@ impl WasmCapiTest_Table_Test {
                             _of: std::marker::PhantomData,
                         },
                         100,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_63.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -968,7 +968,7 @@ impl WasmCapiTest_Table_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_73, Message);
-                    rt::temp!(t_76, string);
+                    rt::temp!(t_76, basic_string<i8>);
                     rt::temp!(t_75, AssertHelper);
                     Message::ctor(t_73.p());
                     let a_74 = t_73.live() as *const Message;
@@ -981,7 +981,7 @@ impl WasmCapiTest_Table_Test {
                             _of: std::marker::PhantomData,
                         },
                         104,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_76.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1005,7 +1005,7 @@ impl WasmCapiTest_Table_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_77, Message);
-                    rt::temp!(t_80, string);
+                    rt::temp!(t_80, basic_string<i8>);
                     rt::temp!(t_79, AssertHelper);
                     Message::ctor(t_77.p());
                     let a_78 = t_77.live() as *const Message;
@@ -1018,7 +1018,7 @@ impl WasmCapiTest_Table_Test {
                             _of: std::marker::PhantomData,
                         },
                         105,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_80.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1042,7 +1042,7 @@ impl WasmCapiTest_Table_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_81, Message);
-                    rt::temp!(t_84, string);
+                    rt::temp!(t_84, basic_string<i8>);
                     rt::temp!(t_83, AssertHelper);
                     Message::ctor(t_81.p());
                     let a_82 = t_81.live() as *const Message;
@@ -1055,7 +1055,7 @@ impl WasmCapiTest_Table_Test {
                             _of: std::marker::PhantomData,
                         },
                         106,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_84.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1144,7 +1144,7 @@ impl WasmCapiTest_Table_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_91, Message);
-                    rt::temp!(t_94, string);
+                    rt::temp!(t_94, basic_string<i8>);
                     rt::temp!(t_93, AssertHelper);
                     Message::ctor(t_91.p());
                     let a_92 = t_91.live() as *const Message;
@@ -1157,7 +1157,7 @@ impl WasmCapiTest_Table_Test {
                             _of: std::marker::PhantomData,
                         },
                         115,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_94.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1185,7 +1185,7 @@ impl WasmCapiTest_Table_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_95, Message);
-                    rt::temp!(t_98, string);
+                    rt::temp!(t_98, basic_string<i8>);
                     rt::temp!(t_97, AssertHelper);
                     Message::ctor(t_95.p());
                     let a_96 = t_95.live() as *const Message;
@@ -1198,7 +1198,7 @@ impl WasmCapiTest_Table_Test {
                             _of: std::marker::PhantomData,
                         },
                         116,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_98.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1255,7 +1255,7 @@ impl WasmCapiTest_Table_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_102, Message);
-                    rt::temp!(t_105, string);
+                    rt::temp!(t_105, basic_string<i8>);
                     rt::temp!(t_104, AssertHelper);
                     Message::ctor(t_102.p());
                     let a_103 = t_102.live() as *const Message;
@@ -1268,7 +1268,7 @@ impl WasmCapiTest_Table_Test {
                             _of: std::marker::PhantomData,
                         },
                         120,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_105.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1296,11 +1296,11 @@ pub static WasmCapiTest_Table_Test_test_info_: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_WasmCapiTest_Table_Test_test_info_() {
     *WasmCapiTest_Table_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_63e2);
-        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Table".as_ptr(),
@@ -1310,7 +1310,7 @@ pub unsafe fn start_WasmCapiTest_Table_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/wasm-api-tests/table.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

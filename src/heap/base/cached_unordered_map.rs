@@ -24,7 +24,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
 /// A cached map that speeds up `operator[]` if used in LRU fashion.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CachedUnorderedMap<_Key, _Value, _Hash> {
+pub struct CachedUnorderedMap<_Key, _Value, _Hash = hash<_Key>> {
     pub last_key_: _Key,
     pub last_mapped_: *mut _Value,
     pub map_: flat_hash_map<
@@ -37,8 +37,6 @@ pub struct CachedUnorderedMap<_Key, _Value, _Hash> {
     >,
     pub _of: std::marker::PhantomData<_Hash>,
 }
-
-pub type CachedUnorderedMap_BasePage_ptr_isize = CachedUnorderedMap<*mut BasePage, isize, hash<*mut BasePage>>;
 
 impl<T: Copy, _Value: Copy, _Hash: Copy> CachedUnorderedMap<*mut T, _Value, _Hash> {
     #[inline]
@@ -59,7 +57,7 @@ impl<T: Copy, _Value: Copy, _Hash: Copy> CachedUnorderedMap<*mut T, _Value, _Has
     }
 }
 
-impl CachedUnorderedMap_BasePage_ptr_isize {
+impl CachedUnorderedMap<*mut BasePage, isize> {
     #[inline]
     pub unsafe fn base_dtor_7684f(this: *mut Self) {
         flat_hash_map_BasePage_ptr_6c47::absl_dtor_d13ec(&raw mut (*this).map_);

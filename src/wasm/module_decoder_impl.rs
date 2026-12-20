@@ -27,7 +27,7 @@ use crate::lib::__vector::vector::{
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::map::{CompilationPriorities, map_u32_8547, map_u32_vector_pair_u32_u8};
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::lib::tuple::tuple_u32_u32_u32;
 use crate::lib::unordered_map::BranchHintInfo;
@@ -43,7 +43,7 @@ use crate::src::codegen::signature::{
     FixedSizeSignature_ValueType_1, Signature, SignatureBuilder_FunctionSig_ValueType,
     internal_FixedSizeSignature_bf14f,
 };
-use crate::src::common::globals::{BranchHint, branch_hint, kMaxUInt64};
+use crate::src::common::globals::{BranchHint, branch_hint, kBitsPerByte, kMaxUInt32, kMaxUInt64};
 use crate::src::copies::lib::__memory::shared_ptr::make_shared_WasmModule_0;
 use crate::src::copies::lib::tuple::{get_0_u32_u32_u32, get_1_u32_u32_u32, get_2_u32_u32_u32};
 use crate::src::flags::flags::{FlagValues, v8_flags};
@@ -97,7 +97,7 @@ use crate::src::wasm::wasm_module::{
     address_type,
 };
 use crate::src::wasm::wasm_opcodes::{WasmOpcode, kExprEnd, kExprI32Const, kExprRefFunc, kExprRefNull};
-use crate::src::wasm::wasm_result::{Result_, Result__shared_ptr_WasmModule, WasmError};
+use crate::src::wasm::wasm_result::{Result_, WasmError};
 use crate::src::wasm::wasm_subtyping::{IsSubtypeOf_ValueType_ValueType_WasmModule_ptr, ValidSubtypeDefinition};
 use crate::src::wasm::well_known_imports::WellKnownImportsList;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
@@ -490,18 +490,18 @@ impl WasmSectionIterator {
 
 #[inline]
 pub unsafe fn DumpModule(module_bytes: base_Vector_d161b<u8>, ok: bool) {
-    rt::local!(path, string);
-    string::ctor(path);
+    rt::local!(path, basic_string<i8>);
+    <basic_string<i8>>::ctor(path);
     let _path = rt::guard(path);
     if !(*v8_flags.p()).dump_wasm_module_path.to_i8_ptr().is_null() {
-        string::op_assign_i8_ptr(path, (*v8_flags.p()).dump_wasm_module_path.to_i8_ptr());
-        if string::__Cr_size_const_a6eef(path) != 0
-            && !OS::isDirectorySeparator(*string::__Cr_op_index_usize_7901d(
+        <basic_string<i8>>::op_assign_i8_ptr(path, (*v8_flags.p()).dump_wasm_module_path.to_i8_ptr());
+        if <basic_string<i8>>::__Cr_size_const_a6eef(path) != 0
+            && !OS::isDirectorySeparator(*<basic_string<i8>>::__Cr_op_index_usize_7901d(
                 path,
-                string::__Cr_size_const_a6eef(path).wrapping_sub(1),
+                <basic_string<i8>>::__Cr_size_const_a6eef(path).wrapping_sub(1),
             ))
         {
-            string::op_add_assign(path, OS::DirectorySeparator());
+            <basic_string<i8>>::op_add_assign(path, OS::DirectorySeparator());
         }
     }
     // File are named `<hash>.{ok,failed}.wasm`.
@@ -509,13 +509,13 @@ pub unsafe fn DumpModule(module_bytes: base_Vector_d161b<u8>, ok: bool) {
     let hash = GetWireBytesHash(module_bytes) as u32;
     rt::local!(buf, __Cr_array_b7f31<i8, 32>);
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<32>(buf),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<32>(buf),
         c"%08x.%s.wasm".as_ptr(),
         rt::va!(hash, if ok { c"ok".as_ptr() } else { c"failed".as_ptr() }),
     );
-    string::op_add_assign_i8_ptr(path, __Cr_array_b7f31::<i8, 32>::data(buf));
+    <basic_string<i8>>::op_add_assign_i8_ptr(path, __Cr_array_b7f31::<i8, 32>::data(buf));
     let mut rv: usize = 0;
-    let file = OS::FOpen(string::__Cr_c_str_const_e0295(path), c"wb".as_ptr());
+    let file = OS::FOpen(<basic_string<i8>>::__Cr_c_str_const_e0295(path), c"wb".as_ptr());
     if !file.is_null() {
         rv = fwrite(module_bytes.begin() as *const rt::c_void, module_bytes.size(), 1, file);
         Fclose(file);
@@ -541,7 +541,7 @@ pub struct ModuleDecoderImpl {
     pub base: Decoder,
     pub enabled_features_: WasmEnabledFeatures,
     pub detected_features_: *mut WasmDetectedFeatures,
-    pub module_: shared_ptr<WasmModule, *mut WasmModule>,
+    pub module_: shared_ptr<WasmModule>,
     pub module_start_: *const u8,
     pub module_end_: *const u8,
     pub tracer_: *mut ITracer,
@@ -560,6 +560,11 @@ pub struct ModuleDecoderImpl {
     /// offsets and mark ids.
     pub inst_traces_: vector_tuple_u32_u32_u32,
 }
+// We store next_ordered_section_ as uint8_t instead of SectionCode so that
+// we can increment it. This static_assert should make sure that SectionCode
+// does not get bigger than uint8_t accidentally.
+const _: () = assert!(size_of::<u8>() == size_of::<SectionCode>(), "type mismatch");
+const _: () = assert!(kBitsPerByte as usize * size_of::<u32>() > kLastKnownModuleSection as usize, "not enough bits");
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -595,7 +600,7 @@ impl ModuleDecoderImpl {
         vector_tuple_u32_u32_u32::__Cr_dtor_6810b(&raw mut (*this).inst_traces_);
         Zone::dtor(&raw mut (*this).init_expr_zone_);
         AccountingAllocator::dtor(&raw mut (*this).allocator_);
-        shared_ptr::<WasmModule, *mut WasmModule>::dtor(&raw mut (*this).module_);
+        <shared_ptr<WasmModule>>::dtor(&raw mut (*this).module_);
         Decoder::dtor(this as *mut Decoder);
     }
 
@@ -1357,7 +1362,7 @@ impl ModuleDecoderImpl {
                             // {pc_} isn't very accurate, it's pointing at the end of the
                             // recgroup. So to ease debugging, we print the type's index.
                             {
-                                rt::temp!(t_1, string);
+                                rt::temp!(t_1, basic_string<i8>);
                                 Decoder::errorf_u32_const_i8_ptr_604b(
                                     this as *mut Decoder,
                                     (*this).base.pc_,
@@ -1367,7 +1372,7 @@ impl ModuleDecoderImpl {
                                     param_or_return,
                                     param_or_return,
                                     index,
-                                    string::__Cr_c_str_const_e0295({
+                                    <basic_string<i8>>::__Cr_c_str_const_e0295({
                                         ValueTypeBase::name(t_1.p(), &raw const type_.base);
                                         t_1.live()
                                     }),
@@ -1391,8 +1396,8 @@ impl ModuleDecoderImpl {
                             && !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&type_.base.is_shared())
                         {
                             {
-                                rt::temp!(t_2, string);
-                                Decoder::errorf_u32_u32_const_i8_ptr_u8_ptr(this as *mut Decoder, (*this).base.pc_, c"Type %u: shared struct must have shared field types, actual type for field %d is %s".as_ptr(), i, j, string::__Cr_c_str_const_e0295({
+                                rt::temp!(t_2, basic_string<i8>);
+                                Decoder::errorf_u32_u32_const_i8_ptr_u8_ptr(this as *mut Decoder, (*this).base.pc_, c"Type %u: shared struct must have shared field types, actual type for field %d is %s".as_ptr(), i, j, <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     ValueTypeBase::name(t_2.p(), &raw const type_.base);
                                     t_2.live()
                                 }));
@@ -1463,14 +1468,14 @@ impl ModuleDecoderImpl {
                         && !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&type_.base.is_shared())
                     {
                         {
-                            rt::temp!(t_3, string);
+                            rt::temp!(t_3, basic_string<i8>);
                             Decoder::errorf_u32_const_i8_ptr_u8_ptr(
                                 this as *mut Decoder,
                                 (*this).base.pc_,
                                 c"Type %u: shared array must have shared element type, actual element type is %s"
                                     .as_ptr(),
                                 i,
-                                string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     ValueTypeBase::name(t_3.p(), &raw const type_.base);
                                     t_3.live()
                                 }),
@@ -1488,13 +1493,13 @@ impl ModuleDecoderImpl {
                     if contfun_type.kind != TypeDefinition::kFunction {
                         {
                             let mut t_5 = rt::room!(HeapType);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             Decoder::errorf_u32_const_i8_ptr_u8_ptr(
                                 this as *mut Decoder,
                                 (*this).base.pc_,
                                 c"Type %u: cont type must refer to a signature index, actual type is %s".as_ptr(),
                                 i,
-                                string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     HeapType::name(t_4.p(), {
                                         t_5 = WasmModule::heap_type((*this).module_.op_arrow(), contfun_typeid);
                                         &raw const t_5
@@ -1510,13 +1515,13 @@ impl ModuleDecoderImpl {
                     {
                         {
                             let mut t_7 = rt::room!(HeapType);
-                            rt::temp!(t_6, string);
+                            rt::temp!(t_6, basic_string<i8>);
                             Decoder::errorf_const_i8_ptr_u8_ptr(
                                 this as *mut Decoder,
                                 (*this).base.pc_,
                                 c"Type %u: shared cont type must refer to a shared signature, actual type is %s"
                                     .as_ptr(),
-                                string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     HeapType::name(t_6.p(), {
                                         t_7 = WasmModule::heap_type((*this).module_.op_arrow(), contfun_typeid);
                                         &raw const t_7
@@ -1703,12 +1708,12 @@ impl ModuleDecoderImpl {
                 let type_ = Self::consume_value_type(this, (*this).module_.get());
                 if !type_.base.is_ref() {
                     {
-                        rt::temp!(t_2, string);
+                        rt::temp!(t_2, basic_string<i8>);
                         Decoder::errorf_const_i8_ptr_u8_ptr(
                             this as *mut Decoder,
                             type_position,
                             c"Invalid table type %s".as_ptr(),
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 ValueTypeBase::name(t_2.p(), &raw const type_.base);
                                 t_2.live()
                             }),
@@ -1736,13 +1741,13 @@ impl ModuleDecoderImpl {
                     (*(*this).module_.op_arrow()).has_shared_part = true;
                     if !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&type_.base.is_shared()) {
                         {
-                            rt::temp!(t_3, string);
+                            rt::temp!(t_3, basic_string<i8>);
                             Decoder::errorf_u32_const_i8_ptr_u8_ptr(
                                 this as *mut Decoder,
                                 type_position,
                                 c"Shared table %i must have shared element type, actual type %s".as_ptr(),
                                 start_table_import_index,
-                                string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     ValueTypeBase::name(t_3.p(), &raw const type_.base);
                                     t_3.live()
                                 }),
@@ -1806,6 +1811,7 @@ impl ModuleDecoderImpl {
                     },
                 );
                 let count = Self::GetImportGroupCount(this, is_compact_encoding_by_type);
+                const { assert!(kV8MaxWasmMemories <= kMaxUInt32 as usize) };
                 if vector_WasmMemory::size(&raw const (*(*this).module_.op_arrow()).memories)
                     .wrapping_add(count as usize)
                     > kV8MaxWasmMemories
@@ -2033,6 +2039,7 @@ impl ModuleDecoderImpl {
 
     #[inline]
     pub unsafe fn DecodeTableSection(this: *mut Self) {
+        const { assert!(kV8MaxWasmTables <= kMaxUInt32 as usize) };
         let table_count = Self::consume_count(this, c"table count".as_ptr(), kV8MaxWasmTables);
         let mut i: u32 = 0;
         while Decoder::ok(this as *const Decoder) && i < table_count {
@@ -2079,12 +2086,12 @@ impl ModuleDecoderImpl {
             }
             if !has_initializer && !table_type.base.is_defaultable() {
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     Decoder::errorf_const_i8_ptr_u8_ptr(
                         this as *mut Decoder,
                         type_position,
                         c"Table of non-defaultable table %s needs initial value".as_ptr(),
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             ValueTypeBase::name(t_1.p(), &raw const table_type.base);
                             t_1.live()
                         }),
@@ -2100,13 +2107,13 @@ impl ModuleDecoderImpl {
                 (*(*this).module_.op_arrow()).has_shared_part = true;
                 if !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&table_type.base.is_shared()) {
                     {
-                        rt::temp!(t_2, string);
+                        rt::temp!(t_2, basic_string<i8>);
                         Decoder::errorf_u32_const_i8_ptr_u8_ptr(
                             this as *mut Decoder,
                             type_position,
                             c"Shared table %i must have shared element type, actual type %s".as_ptr(),
                             i.wrapping_add((*(*this).module_.op_arrow()).num_imported_tables),
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 ValueTypeBase::name(t_2.p(), &raw const table_type.base);
                                 t_2.live()
                             }),
@@ -2140,6 +2147,7 @@ impl ModuleDecoderImpl {
     #[inline]
     pub unsafe fn DecodeMemorySection(this: *mut Self) {
         let mem_count_pc = Decoder::pc(this as *const Decoder);
+        const { assert!(kV8MaxWasmMemories <= kMaxUInt32 as usize) };
         // Use {kV8MaxWasmMemories} here, but only allow for >1 memory if
         // multi-memory is enabled (checked below). This allows for better error
         // messages.
@@ -2238,13 +2246,13 @@ impl ModuleDecoderImpl {
             {
                 rt::check!((*this).enabled_features_.has_shared(), V8_Fatal, c"enabled_features_.has_shared()");
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     Decoder::errorf_u32_const_i8_ptr_u8_ptr(
                         this as *mut Decoder,
                         pos,
                         c"Shared global %i must have shared type, actual type %s".as_ptr(),
                         i.wrapping_add(imported_globals),
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             ValueTypeBase::name(t_1.p(), &raw const type_.base);
                             t_1.live()
                         }),
@@ -3089,7 +3097,7 @@ impl ModuleDecoderImpl {
             } else if FlagValues::trace_wasm_decoder.to_bool() {
                 PrintF(
                     c"DecodeBranchHints error: %s".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295(WasmError::message(Decoder::error(inner)))),
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(Decoder::error(inner)))),
                 );
             }
         }
@@ -3201,7 +3209,7 @@ impl ModuleDecoderImpl {
                     c"DecodeCompilationPriority error, offset %d: %s\n".as_ptr(),
                     rt::va!(
                         WasmError::offset(Decoder::error(inner)),
-                        string::__Cr_c_str_const_e0295(WasmError::message(Decoder::error(inner)))
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(Decoder::error(inner)))
                     ),
                 );
             }
@@ -3302,7 +3310,7 @@ impl ModuleDecoderImpl {
                     c"DecodeInstructionFrequencies error, offset %d: %s\n".as_ptr(),
                     rt::va!(
                         WasmError::offset(Decoder::error(inner)),
-                        string::__Cr_c_str_const_e0295(WasmError::message(Decoder::error(inner)))
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(Decoder::error(inner)))
                     ),
                 );
             }
@@ -3446,7 +3454,7 @@ impl ModuleDecoderImpl {
                     c"DecodeCallTargets error, offset %d: %s\n".as_ptr(),
                     rt::va!(
                         WasmError::offset(Decoder::error(inner)),
-                        string::__Cr_c_str_const_e0295(WasmError::message(Decoder::error(inner)))
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(Decoder::error(inner)))
                     ),
                 );
             }
@@ -3578,7 +3586,7 @@ impl ModuleDecoderImpl {
     }
 
     #[inline]
-    pub unsafe fn FinishDecoding(ret: *mut Result__shared_ptr_WasmModule, this: *mut Self) {
+    pub unsafe fn FinishDecoding(ret: *mut Result_<shared_ptr<WasmModule>>, this: *mut Self) {
         if Decoder::ok(this as *const Decoder) && Self::CheckMismatchedCounts(this) {
             // We calculate the global offsets here, because there may not be a
             // global section and code section that would have triggered the
@@ -3594,7 +3602,7 @@ impl ModuleDecoderImpl {
 
     /// Decodes an entire module.
     #[inline]
-    pub unsafe fn DecodeModule(ret: *mut Result__shared_ptr_WasmModule, this: *mut Self, validate_functions: bool) {
+    pub unsafe fn DecodeModule(ret: *mut Result_<shared_ptr<WasmModule>>, this: *mut Self, validate_functions: bool) {
         // Keep a reference to the wire bytes, in case this decoder gets reset on
         // error.
         let wire_bytes = base_Vector_d161b::<u8>::new_T_usize(
@@ -3611,7 +3619,7 @@ impl ModuleDecoderImpl {
                     c"size > maximum module size (%zu): %zu".as_ptr(),
                     rt::va!(max_size, wire_bytes.size()),
                 );
-                Result__shared_ptr_WasmModule::wasm_ctor_WasmError_9a80f(ret, t_1.live());
+                Result_::<shared_ptr<WasmModule>>::wasm_ctor_WasmError_9a80f(ret, t_1.live());
             }
             return;
         }
@@ -3668,7 +3676,7 @@ impl ModuleDecoderImpl {
         }
         Self::FinishDecoding(ret, this);
         let _result = rt::guard(ret);
-        if !Result__shared_ptr_WasmModule::failed(ret) && validate_functions {
+        if !Result_::<shared_ptr<WasmModule>>::failed(ret) && validate_functions {
             {
                 rt::local!(validation_error, WasmError);
                 ValidateFunctions(
@@ -3682,18 +3690,18 @@ impl ModuleDecoderImpl {
                 if WasmError::to_bool(validation_error) {
                     {
                         rt::temp!(t_7, WasmError);
-                        rt::temp!(t_6, Result__shared_ptr_WasmModule);
-                        Result__shared_ptr_WasmModule::wasm_ctor_WasmError_9a80f(t_6.p(), {
+                        rt::temp!(t_6, Result_<shared_ptr<WasmModule>>);
+                        Result_::<shared_ptr<WasmModule>>::wasm_ctor_WasmError_9a80f(t_6.p(), {
                             WasmError::wasm_ctor_WasmError_ref_ad0c7(t_7.p(), validation_error);
                             t_7.live()
                         });
-                        Result__shared_ptr_WasmModule::op_assign(ret, t_6.live());
+                        Result_::<shared_ptr<WasmModule>>::op_assign(ret, t_6.live());
                     }
                 }
             }
         }
         if FlagValues::dump_wasm_module.to_bool() {
-            DumpModule(wire_bytes, Result__shared_ptr_WasmModule::ok(ret));
+            DumpModule(wire_bytes, Result_::<shared_ptr<WasmModule>>::ok(ret));
         }
         core::mem::forget(_result);
     }
@@ -3729,9 +3737,7 @@ impl ModuleDecoderImpl {
     }
 
     #[inline]
-    pub unsafe fn shared_module(this: *const Self) -> *const shared_ptr<WasmModule, *mut WasmModule> {
-        &raw const (*this).module_
-    }
+    pub unsafe fn shared_module(this: *const Self) -> *const shared_ptr<WasmModule> { &raw const (*this).module_ }
 
     #[inline]
     pub unsafe fn has_seen_unordered_section(this: *mut Self, section_code: SectionCode) -> bool {
@@ -4297,17 +4303,17 @@ impl ModuleDecoderImpl {
                 if Decoder::lookahead(this as *mut Decoder, 1u32.wrapping_add(*length) as i32, kExprEnd as u8) {
                     if !IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(kWasmI32.to_ValueType(), expected, module) {
                         {
-                            rt::temp!(t_1, string);
-                            rt::temp!(t_2, string);
+                            rt::temp!(t_1, basic_string<i8>);
+                            rt::temp!(t_2, basic_string<i8>);
                             Decoder::errorf_const_i8_ptr_const_i8_ptr_u8_ptr(
                                 this as *mut Decoder,
                                 Decoder::pc(this as *const Decoder).add(1),
                                 c"type error in constant expression[0] (expected %s, got %s)".as_ptr(),
-                                string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     ValueTypeBase::name(t_1.p(), &raw const expected.base);
                                     t_1.live()
                                 }),
-                                string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     ValueTypeBase::name(t_2.p(), kWasmI32_.p() as *const ValueTypeBase);
                                     t_2.live()
                                 }),
@@ -4361,17 +4367,17 @@ impl ModuleDecoderImpl {
                     }
                     if !IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(type_, expected, module) {
                         {
-                            rt::temp!(t_3, string);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_3, basic_string<i8>);
+                            rt::temp!(t_4, basic_string<i8>);
                             Decoder::errorf_const_i8_ptr_const_i8_ptr_u8_ptr(
                                 this as *mut Decoder,
                                 Decoder::pc(this as *const Decoder).add(1),
                                 c"type error in constant expression[0] (expected %s, got %s)".as_ptr(),
-                                string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     ValueTypeBase::name(t_3.p(), &raw const expected.base);
                                     t_3.live()
                                 }),
-                                string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     ValueTypeBase::name(t_4.p(), &raw const type_.base);
                                     t_4.live()
                                 }),
@@ -4414,18 +4420,18 @@ impl ModuleDecoderImpl {
                 if Decoder::lookahead(this as *mut Decoder, 1u32.wrapping_add(*length) as i32, kExprEnd as u8) {
                     if !IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(ValueType::RefNull(*type_), expected, module) {
                         {
-                            rt::temp!(t_5, string);
+                            rt::temp!(t_5, basic_string<i8>);
                             let mut t_7 = rt::room!(ValueType);
-                            rt::temp!(t_6, string);
+                            rt::temp!(t_6, basic_string<i8>);
                             Decoder::errorf_const_i8_ptr_const_i8_ptr_u8_ptr(
                                 this as *mut Decoder,
                                 Decoder::pc(this as *const Decoder).add(1),
                                 c"type error in constant expression[0] (expected %s, got %s)".as_ptr(),
-                                string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     ValueTypeBase::name(t_5.p(), &raw const expected.base);
                                     t_5.live()
                                 }),
-                                string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     ValueTypeBase::name(t_6.p(), {
                                         t_7 = ValueType::RefNull(*type_);
                                         &raw const t_7.base
@@ -4503,7 +4509,9 @@ impl ModuleDecoderImpl {
                 Decoder::error_u32(
                     this as *mut Decoder,
                     WasmError::offset(Decoder::error(decoder as *const Decoder)),
-                    string::__Cr_c_str_const_e0295(WasmError::message(Decoder::error(decoder as *const Decoder))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(Decoder::error(
+                        decoder as *const Decoder,
+                    ))),
                 );
                 return ConstantExpression::new();
             }
@@ -4958,18 +4966,18 @@ impl ModuleDecoderImpl {
         }
         if is_active && !IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(type_, table_type, (*this).module_.get()) {
             {
-                rt::temp!(t_1, string);
-                rt::temp!(t_2, string);
+                rt::temp!(t_1, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
                 Decoder::errorf_const_i8_ptr_u32_const_i8_ptr_u8_ptr(
                     this as *mut Decoder,
                     pos,
                     c"Element segment of type %s is not a subtype of referenced table %u (of type %s)".as_ptr(),
-                    string::__Cr_c_str_const_e0295({
+                    <basic_string<i8>>::__Cr_c_str_const_e0295({
                         ValueTypeBase::name(t_1.p(), &raw const type_.base);
                         t_1.live()
                     }),
                     table_index,
-                    string::__Cr_c_str_const_e0295({
+                    <basic_string<i8>>::__Cr_c_str_const_e0295({
                         ValueTypeBase::name(t_2.p(), &raw const table_type.base);
                         t_2.live()
                     }),
@@ -5148,17 +5156,17 @@ impl ModuleDecoderImpl {
         if !(kWasmFuncRef.base.op_eq(expected) && !(*this).enabled_features_.has_shared()) {
             if !IsSubtypeOf_ValueType_ValueType_WasmModule_ptr(entry_type, expected, module) {
                 {
-                    rt::temp!(t_1, string);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_1, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
                     Decoder::errorf_const_i8_ptr_const_i8_ptr_u8_ptr(
                         this as *mut Decoder,
                         initial_pc,
                         c"Invalid type in element entry: expected %s, got %s instead.".as_ptr(),
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             ValueTypeBase::name(t_1.p(), &raw const expected.base);
                             t_1.live()
                         }),
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             ValueTypeBase::name(t_2.p(), &raw const entry_type.base);
                             t_2.live()
                         }),

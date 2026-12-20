@@ -9,7 +9,7 @@ use crate::include::cppgc::internal::caged_heap_local_data::{AgeTable, CagedHeap
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_DeathTest, unique_ptr_aa3b, unique_ptr_d124};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::heap::cppgc_internal::caged_heap::CagedHeap;
 use crate::src::heap::cppgc_internal::heap::Heap;
@@ -146,7 +146,7 @@ impl CagedHeapDeathTest_AgeTableUncommittedBeforeGenerationalGCEnabled_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -159,7 +159,7 @@ impl CagedHeapDeathTest_AgeTableUncommittedBeforeGenerationalGCEnabled_Test {
                             _of: std::marker::PhantomData,
                         },
                         20,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -247,11 +247,11 @@ pub static CagedHeapDeathTest_AgeTableUncommittedBeforeGenerationalGCEnabled_Tes
 
 pub unsafe fn start_CagedHeapDeathTest_AgeTableUncommittedBeforeGenerationalGCEnabled_Test_test_info_() {
     *CagedHeapDeathTest_AgeTableUncommittedBeforeGenerationalGCEnabled_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d124);
-        string::ctor_0(t_1.p(), c"CagedHeapDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CagedHeapDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AgeTableUncommittedBeforeGenerationalGCEnabled".as_ptr(),
@@ -261,7 +261,7 @@ pub unsafe fn start_CagedHeapDeathTest_AgeTableUncommittedBeforeGenerationalGCEn
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/caged-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -402,7 +402,7 @@ impl CagedHeapTest_AgeTableCommittedAfterGenerationalGCEnabled_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -415,7 +415,7 @@ impl CagedHeapTest_AgeTableCommittedAfterGenerationalGCEnabled_Test {
                             _of: std::marker::PhantomData,
                         },
                         30,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -468,11 +468,11 @@ pub static CagedHeapTest_AgeTableCommittedAfterGenerationalGCEnabled_Test_test_i
 
 pub unsafe fn start_CagedHeapTest_AgeTableCommittedAfterGenerationalGCEnabled_Test_test_info_() {
     *CagedHeapTest_AgeTableCommittedAfterGenerationalGCEnabled_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aa3b);
-        string::ctor_0(t_1.p(), c"CagedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CagedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AgeTableCommittedAfterGenerationalGCEnabled".as_ptr(),
@@ -482,7 +482,7 @@ pub unsafe fn start_CagedHeapTest_AgeTableCommittedAfterGenerationalGCEnabled_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/caged-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

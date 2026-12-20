@@ -86,7 +86,7 @@ use crate::lib::__functional::function::{
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__type_traits::invoke::__invoke_r_Lambda_ref_T_355;
 use crate::lib::__vector::vector::{__Cr_vector_Expression_ptr_1a37f, __Cr_vector_Statement_ptr_35b77, vector_string};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::typeinfo::type_info;
 
 impl __policy {
@@ -337,21 +337,19 @@ impl __policy {
     pub unsafe extern "C" fn __function___large_clone_Lambda_c_void_ptr_411_c19f5(
         p0: *const rt::c_void,
     ) -> *mut rt::c_void {
-        Self::__function___large_clone_void_ptr_411_3ddb3::<Selector_PickRelated_Lambda<Generator, *mut Generator>>(p0)
+        Self::__function___large_clone_void_ptr_411_3ddb3::<Selector_PickRelated_Lambda<Generator>>(p0)
     }
 
     pub unsafe extern "C" fn __function___large_clone_Lambda_c_void_ptr_411_6c26d(
         p0: *const rt::c_void,
     ) -> *mut rt::c_void {
-        Self::__function___large_clone_void_ptr_411_3ddb3::<
-            Selector_PickRelated_Lambda<FakeComponent, *mut FakeComponent>,
-        >(p0)
+        Self::__function___large_clone_void_ptr_411_3ddb3::<Selector_PickRelated_Lambda<FakeComponent>>(p0)
     }
 
     pub unsafe extern "C" fn __function___large_clone_Lambda_c_void_ptr_411_f262a(
         p0: *const rt::c_void,
     ) -> *mut rt::c_void {
-        Self::__function___large_clone_void_ptr_411_3ddb3::<Selector_PickRelated_Lambda<Mutator, *mut Mutator>>(p0)
+        Self::__function___large_clone_void_ptr_411_3ddb3::<Selector_PickRelated_Lambda<Mutator>>(p0)
     }
 
     pub unsafe extern "C" fn __function___large_clone_Lambda_c_void_ptr_411_81ff2(
@@ -439,19 +437,15 @@ impl __policy {
     }
 
     pub unsafe extern "C" fn __function___large_destroy_Lambda_c_void_ptr_417_43e19(p0: *mut rt::c_void) {
-        Self::__function___large_destroy_void_ptr_417_d559d::<Selector_PickRelated_Lambda<Mutator, *mut Mutator>>(p0)
+        Self::__function___large_destroy_void_ptr_417_d559d::<Selector_PickRelated_Lambda<Mutator>>(p0)
     }
 
     pub unsafe extern "C" fn __function___large_destroy_Lambda_c_void_ptr_417_efb3b(p0: *mut rt::c_void) {
-        Self::__function___large_destroy_void_ptr_417_d559d::<
-            Selector_PickRelated_Lambda<FakeComponent, *mut FakeComponent>,
-        >(p0)
+        Self::__function___large_destroy_void_ptr_417_d559d::<Selector_PickRelated_Lambda<FakeComponent>>(p0)
     }
 
     pub unsafe extern "C" fn __function___large_destroy_Lambda_c_void_ptr_417_181cc(p0: *mut rt::c_void) {
-        Self::__function___large_destroy_void_ptr_417_d559d::<Selector_PickRelated_Lambda<Generator, *mut Generator>>(
-            p0,
-        )
+        Self::__function___large_destroy_void_ptr_417_d559d::<Selector_PickRelated_Lambda<Generator>>(p0)
     }
 
     pub unsafe extern "C" fn __function___large_destroy_Lambda_c_void_ptr_417_c1163(p0: *mut rt::c_void) {
@@ -524,14 +518,14 @@ impl __policy_func<unsafe fn(*const __policy_storage) -> bool> {
 
 impl __function___policy_func_fn_371f9 {
     #[inline]
-    pub unsafe fn __empty_func_string_ref(p1: *const __policy_storage, p2: *const string) -> bool {
+    pub unsafe fn __empty_func_string_ref(p1: *const __policy_storage, p2: *const basic_string<i8>) -> bool {
         __Cr___throw_bad_function_call_d0da3()
     }
 
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_string_ref_450_d1934(
         __buf: *const __policy_storage,
-        __args: *const string,
+        __args: *const basic_string<i8>,
     ) -> bool {
         let func = *(*__buf).__large() as *mut Run_Lambda_254;
         __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_355_4a074(func, __args)
@@ -540,7 +534,7 @@ impl __function___policy_func_fn_371f9 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_string_ref_450_92ee3(
         __buf: *const __policy_storage,
-        __args: *const string,
+        __args: *const basic_string<i8>,
     ) -> bool {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut Run_Lambda_265;
         __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_355_b9ad9(func, __args)
@@ -549,7 +543,7 @@ impl __function___policy_func_fn_371f9 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_string_ref_450_75f93(
         __buf: *const __policy_storage,
-        __args: *const string,
+        __args: *const basic_string<i8>,
     ) -> bool {
         let func = *(*__buf).__large() as *mut Run_Lambda_282;
         __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_355_21f6f(func, __args)
@@ -558,7 +552,7 @@ impl __function___policy_func_fn_371f9 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_string_ref_450_3092c(
         __buf: *const __policy_storage,
-        __args: *const string,
+        __args: *const basic_string<i8>,
     ) -> bool {
         let func = *(*__buf).__large() as *mut Run_Lambda_290;
         __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_355_e17df(func, __args)
@@ -567,7 +561,7 @@ impl __function___policy_func_fn_371f9 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_string_ref_450_cae00(
         __buf: *const __policy_storage,
-        __args: *const string,
+        __args: *const basic_string<i8>,
     ) -> bool {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut RunCoverageCounterChecks_Lambda_897;
         __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_355_a4cc4(func, __args)
@@ -576,7 +570,7 @@ impl __function___policy_func_fn_371f9 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_string_ref_450_b7c50(
         __buf: *const __policy_storage,
-        __args: *const string,
+        __args: *const basic_string<i8>,
     ) -> bool {
         let func = *(*__buf).__large() as *mut Shell_Reduce_Lambda_1002;
         __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_355_a78a9(func, __args)
@@ -585,7 +579,7 @@ impl __function___policy_func_fn_371f9 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_string_ref_450_0d9a8(
         __buf: *const __policy_storage,
-        __args: *const string,
+        __args: *const basic_string<i8>,
     ) -> bool {
         let func = *(*__buf).__large() as *mut Shell_Reduce_Lambda_1016;
         __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_355_1e7c1(func, __args)
@@ -594,7 +588,7 @@ impl __function___policy_func_fn_371f9 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_string_ref_450_95acc(
         __buf: *const __policy_storage,
-        __args: *const string,
+        __args: *const basic_string<i8>,
     ) -> bool {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut Shell_Reduce_Lambda_1027;
         __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_355_9c9c2(func, __args)
@@ -603,7 +597,7 @@ impl __function___policy_func_fn_371f9 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_string_ref_450_2681b(
         __buf: *const __policy_storage,
-        __args: *const string,
+        __args: *const basic_string<i8>,
     ) -> bool {
         let func = *(*__buf).__large() as *mut Shell_Reduce_Lambda_992;
         __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_355_70a33(func, __args)
@@ -612,7 +606,7 @@ impl __function___policy_func_fn_371f9 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_string_ref_450_716ca(
         __buf: *const __policy_storage,
-        __args: *const string,
+        __args: *const basic_string<i8>,
     ) -> bool {
         let func = *(*__buf).__large() as *mut Worker_Commit_Lambda_1073;
         __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_355_161ff(func, __args)
@@ -621,7 +615,7 @@ impl __function___policy_func_fn_371f9 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_string_ref_450_d2e05(
         __buf: *const __policy_storage,
-        __args: *const string,
+        __args: *const basic_string<i8>,
     ) -> bool {
         let func = *(*__buf).__large() as *mut Worker_ProcessCrash_Lambda_1625;
         __Cr___invoke_r_bool_Lambda_ref_string_ref_Lambda_ref_string_ref_355_a2261(func, __args)
@@ -869,7 +863,7 @@ impl __function___policy_func_fn_c2008 {
         __buf: *const __policy_storage,
         __args: *const FakeComponent,
     ) -> bool {
-        let func = *(*__buf).__large() as *mut Selector_PickRelated_Lambda<FakeComponent, *mut FakeComponent>;
+        let func = *(*__buf).__large() as *mut Selector_PickRelated_Lambda<FakeComponent>;
         __invoke_r_Lambda_ref_T_355::<FakeComponent>(func, __args)
     }
 
@@ -912,23 +906,20 @@ impl __function___policy_func_fn_c2008 {
     #[inline]
     pub unsafe fn __function_ctor_Lambda_0_Lambda_ref_460_25c5b(
         this: *mut Self,
-        __f: *mut Selector_PickRelated_Lambda<FakeComponent, *mut FakeComponent>,
+        __f: *mut Selector_PickRelated_Lambda<FakeComponent>,
     ) {
         (*this).__policy_ = __policy::__function___create_empty_0c0a7();
-        if __is_null::<*const Selector_PickRelated_Lambda<FakeComponent, *mut FakeComponent>>(__f) {
+        if __is_null::<*const Selector_PickRelated_Lambda<FakeComponent>>(__f) {
             return;
         }
         (*this).__func_ = Some(Self::__function___call_func_Lambda___policy_storage_ptr_FakeComponent_ref_450_95a3b);
         (*this).__policy_ = __policy::__function___create_Lambda_367_9a628();
         if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
-            rt::new_at(
-                &raw mut (*this).__buf_.__small as *mut Selector_PickRelated_Lambda<FakeComponent, *mut FakeComponent>,
-                *__f,
-            );
+            rt::new_at(&raw mut (*this).__buf_.__small as *mut Selector_PickRelated_Lambda<FakeComponent>, *__f);
         } else {
             *(*this).__buf_.__large() = rt::new_at(
-                rt::operator_new(size_of::<Selector_PickRelated_Lambda<FakeComponent, *mut FakeComponent>>())
-                    as *mut Selector_PickRelated_Lambda<FakeComponent, *mut FakeComponent>,
+                rt::operator_new(size_of::<Selector_PickRelated_Lambda<FakeComponent>>())
+                    as *mut Selector_PickRelated_Lambda<FakeComponent>,
                 *__f,
             ) as *mut rt::c_void;
         }
@@ -948,7 +939,7 @@ impl __function___policy_func_fn_9497b {
         __buf: *const __policy_storage,
         __args: *const Generator,
     ) -> bool {
-        let func = *(*__buf).__large() as *mut Selector_PickRelated_Lambda<Generator, *mut Generator>;
+        let func = *(*__buf).__large() as *mut Selector_PickRelated_Lambda<Generator>;
         __invoke_r_Lambda_ref_T_355::<Generator>(func, __args)
     }
 
@@ -973,23 +964,20 @@ impl __function___policy_func_fn_9497b {
     #[inline]
     pub unsafe fn __function_ctor_Lambda_0_Lambda_ref_460_7ee12(
         this: *mut Self,
-        __f: *mut Selector_PickRelated_Lambda<Generator, *mut Generator>,
+        __f: *mut Selector_PickRelated_Lambda<Generator>,
     ) {
         (*this).__policy_ = __policy::__function___create_empty_0c0a7();
-        if __is_null::<*const Selector_PickRelated_Lambda<Generator, *mut Generator>>(__f) {
+        if __is_null::<*const Selector_PickRelated_Lambda<Generator>>(__f) {
             return;
         }
         (*this).__func_ = Some(Self::__function___call_func_Lambda___policy_storage_ptr_Generator_ref_450_8f549);
         (*this).__policy_ = __policy::__function___create_Lambda_367_0a5b8();
         if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
-            rt::new_at(
-                &raw mut (*this).__buf_.__small as *mut Selector_PickRelated_Lambda<Generator, *mut Generator>,
-                *__f,
-            );
+            rt::new_at(&raw mut (*this).__buf_.__small as *mut Selector_PickRelated_Lambda<Generator>, *__f);
         } else {
             *(*this).__buf_.__large() = rt::new_at(
-                rt::operator_new(size_of::<Selector_PickRelated_Lambda<Generator, *mut Generator>>())
-                    as *mut Selector_PickRelated_Lambda<Generator, *mut Generator>,
+                rt::operator_new(size_of::<Selector_PickRelated_Lambda<Generator>>())
+                    as *mut Selector_PickRelated_Lambda<Generator>,
                 *__f,
             ) as *mut rt::c_void;
         }
@@ -1049,7 +1037,7 @@ impl __function___policy_func_fn_384ba {
         __buf: *const __policy_storage,
         __args: *const Mutator,
     ) -> bool {
-        let func = *(*__buf).__large() as *mut Selector_PickRelated_Lambda<Mutator, *mut Mutator>;
+        let func = *(*__buf).__large() as *mut Selector_PickRelated_Lambda<Mutator>;
         __invoke_r_Lambda_ref_T_355::<Mutator>(func, __args)
     }
 
@@ -1065,23 +1053,20 @@ impl __function___policy_func_fn_384ba {
     #[inline]
     pub unsafe fn __function_ctor_Lambda_0_Lambda_ref_460_7318e(
         this: *mut Self,
-        __f: *mut Selector_PickRelated_Lambda<Mutator, *mut Mutator>,
+        __f: *mut Selector_PickRelated_Lambda<Mutator>,
     ) {
         (*this).__policy_ = __policy::__function___create_empty_0c0a7();
-        if __is_null::<*const Selector_PickRelated_Lambda<Mutator, *mut Mutator>>(__f) {
+        if __is_null::<*const Selector_PickRelated_Lambda<Mutator>>(__f) {
             return;
         }
         (*this).__func_ = Some(Self::__function___call_func_Lambda___policy_storage_ptr_Mutator_ref_450_baf5f);
         (*this).__policy_ = __policy::__function___create_Lambda_367_fab13();
         if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
-            rt::new_at(
-                &raw mut (*this).__buf_.__small as *mut Selector_PickRelated_Lambda<Mutator, *mut Mutator>,
-                *__f,
-            );
+            rt::new_at(&raw mut (*this).__buf_.__small as *mut Selector_PickRelated_Lambda<Mutator>, *__f);
         } else {
             *(*this).__buf_.__large() = rt::new_at(
-                rt::operator_new(size_of::<Selector_PickRelated_Lambda<Mutator, *mut Mutator>>())
-                    as *mut Selector_PickRelated_Lambda<Mutator, *mut Mutator>,
+                rt::operator_new(size_of::<Selector_PickRelated_Lambda<Mutator>>())
+                    as *mut Selector_PickRelated_Lambda<Mutator>,
                 *__f,
             ) as *mut rt::c_void;
         }
@@ -1749,59 +1734,59 @@ impl __function___policy_func_fn_07e39 {
     }
 }
 
-impl rt::Destroy for __Cr_function_8eaa9<*const FakeComponent, bool> {
+impl rt::Destroy for __Cr_function_8eaa9<*const FakeComponent> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*const FakeComponent, bool>) {
-        __Cr_function_8eaa9::<*const FakeComponent, bool>::__Cr_dtor_ef526(this)
+    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*const FakeComponent>) {
+        <__Cr_function_8eaa9<*const FakeComponent>>::__Cr_dtor_ef526(this)
     }
 }
 
-impl rt::Destroy for __Cr_function_8eaa9<*const Generator, bool> {
+impl rt::Destroy for __Cr_function_8eaa9<*const Generator> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*const Generator, bool>) {
-        __Cr_function_8eaa9::<*const Generator, bool>::__Cr_dtor_f40d1(this)
+    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*const Generator>) {
+        <__Cr_function_8eaa9<*const Generator>>::__Cr_dtor_f40d1(this)
     }
 }
 
-impl rt::Destroy for __Cr_function_8eaa9<*const Mutator, bool> {
+impl rt::Destroy for __Cr_function_8eaa9<*const Mutator> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*const Mutator, bool>) {
-        __Cr_function_8eaa9::<*const Mutator, bool>::__Cr_dtor_a3964(this)
+    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*const Mutator>) {
+        <__Cr_function_8eaa9<*const Mutator>>::__Cr_dtor_a3964(this)
     }
 }
 
-impl rt::Destroy for __Cr_function_8eaa9<*const Program, bool> {
+impl rt::Destroy for __Cr_function_8eaa9<*const Program> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*const Program, bool>) {
-        __Cr_function_8eaa9::<*const Program, bool>::__Cr_dtor_8356a(this)
+    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*const Program>) {
+        <__Cr_function_8eaa9<*const Program>>::__Cr_dtor_8356a(this)
     }
 }
 
-impl rt::Destroy for __Cr_function_8eaa9<*const string, bool> {
+impl rt::Destroy for __Cr_function_8eaa9<*const basic_string<i8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*const string, bool>) {
-        __Cr_function_8eaa9::<*const string, bool>::__Cr_dtor_fbf03(this)
+    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*const basic_string<i8>>) {
+        <__Cr_function_8eaa9<*const basic_string<i8>>>::__Cr_dtor_fbf03(this)
     }
 }
 
-impl rt::Destroy for __Cr_function_8eaa9<*mut Node, bool> {
+impl rt::Destroy for __Cr_function_8eaa9<*mut Node> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*mut Node, bool>) {
-        __Cr_function_8eaa9::<*mut Node, bool>::__Cr_dtor_9c963(this)
+    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*mut Node>) {
+        <__Cr_function_8eaa9<*mut Node>>::__Cr_dtor_9c963(this)
     }
 }
 
-impl rt::Destroy for __Cr_function_703b7<*mut __Cr_vector_Expression_ptr_1a37f, *const __policy_storage> {
+impl rt::Destroy for __Cr_function_703b7<*mut __Cr_vector_Expression_ptr_1a37f> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_function_703b7<*mut __Cr_vector_Expression_ptr_1a37f, *const __policy_storage>) {
-        __Cr_function_703b7::<*mut __Cr_vector_Expression_ptr_1a37f, *const __policy_storage>::__Cr_dtor_b4cd3(this)
+    unsafe fn destroy(this: *mut __Cr_function_703b7<*mut __Cr_vector_Expression_ptr_1a37f>) {
+        <__Cr_function_703b7<*mut __Cr_vector_Expression_ptr_1a37f>>::__Cr_dtor_b4cd3(this)
     }
 }
 
-impl rt::Destroy for __Cr_function_703b7<*mut vector_string, *const __policy_storage> {
+impl rt::Destroy for __Cr_function_703b7<*mut vector_string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_function_703b7<*mut vector_string, *const __policy_storage>) {
-        __Cr_function_703b7::<*mut vector_string, *const __policy_storage>::__Cr_dtor_a99a7(this)
+    unsafe fn destroy(this: *mut __Cr_function_703b7<*mut vector_string>) {
+        <__Cr_function_703b7<*mut vector_string>>::__Cr_dtor_a99a7(this)
     }
 }
 
@@ -1850,7 +1835,7 @@ impl __Cr_function_7c2b3<bool> {
     }
 }
 
-impl __Cr_function_8eaa9<*const string, bool> {
+impl __Cr_function_8eaa9<*const basic_string<i8>> {
     #[inline]
     pub unsafe fn __Cr_new_5d296() -> Self { Self { __f_: __function___policy_func_fn_371f9::__function_new_0a483() } }
 
@@ -2058,7 +2043,7 @@ impl __Cr_function_8eaa9<*const string, bool> {
     }
 }
 
-impl __Cr_function_703b7<*mut __Cr_vector_Expression_ptr_1a37f, *const __policy_storage> {
+impl __Cr_function_703b7<*mut __Cr_vector_Expression_ptr_1a37f> {
     #[inline]
     pub unsafe fn __Cr_new_function_fn_ref_9fa4c(p1: *mut Self) -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut __Cr_vector_Expression_ptr_1a37f, *const __policy_storage)>::__function_new___policy_func_fn_ref_91873(&raw mut (*p1).__f_) }
@@ -2080,7 +2065,7 @@ impl __Cr_function_703b7<*mut __Cr_vector_Expression_ptr_1a37f, *const __policy_
     }
 }
 
-impl __Cr_function_8eaa9<*const FakeComponent, bool> {
+impl __Cr_function_8eaa9<*const FakeComponent> {
     #[inline]
     pub unsafe fn __Cr_ctor_Lambda_void_Lambda_647_8d3d5(this: *mut Self, mut __f: CheckAdaptiveWindow_Lambda_556) {
         __function___policy_func_fn_c2008::__function_ctor_Lambda_0_Lambda_ref_460_d616d(
@@ -2100,7 +2085,7 @@ impl __Cr_function_8eaa9<*const FakeComponent, bool> {
     #[inline]
     pub unsafe fn __Cr_ctor_Lambda_void_Lambda_647_d503e(
         this: *mut Self,
-        mut __f: Selector_PickRelated_Lambda<FakeComponent, *mut FakeComponent>,
+        mut __f: Selector_PickRelated_Lambda<FakeComponent>,
     ) {
         __function___policy_func_fn_c2008::__function_ctor_Lambda_0_Lambda_ref_460_25c5b(
             &raw mut (*this).__f_,
@@ -2114,11 +2099,11 @@ impl __Cr_function_8eaa9<*const FakeComponent, bool> {
     }
 }
 
-impl __Cr_function_8eaa9<*const Generator, bool> {
+impl __Cr_function_8eaa9<*const Generator> {
     #[inline]
     pub unsafe fn __Cr_ctor_Lambda_void_Lambda_647_d69d4(
         this: *mut Self,
-        mut __f: Selector_PickRelated_Lambda<Generator, *mut Generator>,
+        mut __f: Selector_PickRelated_Lambda<Generator>,
     ) {
         __function___policy_func_fn_9497b::__function_ctor_Lambda_0_Lambda_ref_460_7ee12(
             &raw mut (*this).__f_,
@@ -2148,11 +2133,11 @@ impl __Cr_function_8eaa9<*const Generator, bool> {
     }
 }
 
-impl __Cr_function_8eaa9<*const Mutator, bool> {
+impl __Cr_function_8eaa9<*const Mutator> {
     #[inline]
     pub unsafe fn __Cr_ctor_Lambda_void_Lambda_647_2f857(
         this: *mut Self,
-        mut __f: Selector_PickRelated_Lambda<Mutator, *mut Mutator>,
+        mut __f: Selector_PickRelated_Lambda<Mutator>,
     ) {
         __function___policy_func_fn_384ba::__function_ctor_Lambda_0_Lambda_ref_460_7318e(
             &raw mut (*this).__f_,
@@ -2174,7 +2159,7 @@ impl __Cr_function_8eaa9<*const Mutator, bool> {
     }
 }
 
-impl __Cr_function_8eaa9<*const Program, bool> {
+impl __Cr_function_8eaa9<*const Program> {
     #[inline]
     pub unsafe fn __Cr_ctor_Lambda_void_Lambda_647_10501(
         this: *mut Self,
@@ -2208,7 +2193,7 @@ impl __Cr_function_8eaa9<*const Program, bool> {
     }
 }
 
-impl __Cr_function_8eaa9<*mut Node, bool> {
+impl __Cr_function_8eaa9<*mut Node> {
     #[inline]
     pub unsafe fn __Cr_ctor_Lambda_void_Lambda_647_09347(
         this: *mut Self,
@@ -2285,7 +2270,7 @@ impl __Cr_function_8eaa9<*mut Node, bool> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_string, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_string> {
     #[inline]
     pub unsafe fn __Cr_ctor_Lambda_void_Lambda_647_2d86b(this: *mut Self, mut __f: RunSelftest_Lambda_1274) {
         __policy_func::<unsafe fn(*mut vector_string, *const __policy_storage)>::__function_ctor_Lambda_0_Lambda_ref_460_5e3de(&raw mut (*this).__f_, &raw mut __f);

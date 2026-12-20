@@ -21,7 +21,7 @@ use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::name::Name;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::wasm::wasm_code_manager::WasmCode;
 
 // Note that 'Native' cases for functions and scripts are mapped onto
@@ -404,7 +404,7 @@ impl Logger {
         this: *mut Self,
         code: DirectHandle<AbstractCode>,
         escaped_source: DirectHandle<String_>,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
     ) {
         let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
         for listener in rt::values(
@@ -423,8 +423,8 @@ impl Logger {
     #[inline]
     pub unsafe fn CodeMoveEvent(
         this: *mut Self,
-        from: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<InstructionStream>,
+        to: internal_Tagged_c3d49<InstructionStream>,
     ) {
         let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
         for listener in rt::values(
@@ -442,8 +442,8 @@ impl Logger {
     #[inline]
     pub unsafe fn BytecodeMoveEvent(
         this: *mut Self,
-        from: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<BytecodeArray>,
+        to: internal_Tagged_c3d49<BytecodeArray>,
     ) {
         let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));
         for listener in rt::values(
@@ -525,8 +525,8 @@ impl Logger {
     #[inline]
     pub unsafe fn CodeDependencyChangeEvent(
         this: *mut Self,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo>,
         reason: *const i8,
     ) {
         let _guard = rt::scoped(LockGuard::<RecursiveMutex>::new_RecursiveMutex_ptr(&raw mut (*this).mutex_));

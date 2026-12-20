@@ -14,19 +14,19 @@ use crate::include::v8_persistent_handle::Global;
 use crate::include::v8_wasm::WasmModuleObject;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::allocator_traits::allocator_traits;
+use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::unique_ptr_SerializationData;
 use crate::lib::__split_buffer::{
     __Cr___split_buffer_03b59, __Cr___split_buffer_1b0b7, __split_buffer_AsyncContext_ptr_ba26__ConstructTransaction,
-    __split_buffer_bb6f, __split_buffer_size_layout_03ac, __split_buffer_size_layout_5f7f,
-    __split_buffer_size_layout_7a5a, __split_buffer_size_layout_89b6, __split_buffer_size_layout_a3cf,
-    __split_buffer_size_layout_d764,
+    __split_buffer_size_layout_03ac, __split_buffer_size_layout_5f7f, __split_buffer_size_layout_7a5a,
+    __split_buffer_size_layout_89b6, __split_buffer_size_layout_a3cf, __split_buffer_size_layout_d764,
 };
 use crate::lib::__tree::__tree_iterator_c53f;
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::pair::pair_Global_String__Global_Module;
 use crate::lib::map::__map_iterator;
 use crate::lib::tuple::tuple_Global_Promise_67ea;
-use crate::src::d8::async_hooks_wrapper::AsyncContext;
+use crate::src::d8::async_hooks_wrapper::{AsyncContext, AsyncHooksWrap};
 use crate::src::d8::copies::lib::__memory::uninitialized_algorithms::{
     __uninitialized_allocator_relocate_3945, __uninitialized_allocator_relocate_5264,
     __uninitialized_allocator_relocate_7cd9, __uninitialized_allocator_relocate_allocator_Realm_Realm_ptr,
@@ -254,9 +254,11 @@ impl rt::Destroy for __Cr___split_buffer_03b59<pair_Global_String__Global_Module
     }
 }
 
-impl rt::Destroy for __split_buffer_bb6f {
+impl rt::Destroy for __Cr___split_buffer_03b59<shared_ptr<AsyncHooksWrap>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_bb6f) { __split_buffer_bb6f::__Cr_dtor_f1385(this) }
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<shared_ptr<AsyncHooksWrap>>) {
+        __Cr___split_buffer_03b59::<shared_ptr<AsyncHooksWrap>>::__Cr_dtor_f1385(this)
+    }
 }
 
 impl rt::Destroy for __Cr___split_buffer_03b59<tuple_Global_Promise_67ea> {

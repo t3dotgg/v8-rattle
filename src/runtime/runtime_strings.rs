@@ -33,7 +33,7 @@ use crate::src::objects::casting::{
 use crate::src::objects::dictionary::{Dictionary, SimpleNameDictionary, SimpleNameDictionaryShape};
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
 use crate::src::objects::feedback_vector::{FeedbackNexus, FeedbackVector};
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::hash_table::HashTable;
 use crate::src::objects::heap_object::{HeapObject, IsConsString, IsInternalizedString_Tagged_HeapObject, IsString};
@@ -46,7 +46,7 @@ use crate::src::objects::string::{
     ConsString, InternalizedString, SeqOneByteString, SeqTwoByteString, String_, String__FlatContent, String__Match,
     String__Match_CaptureState,
 };
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::union::MaybeObject;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::strings::string_builder::{
@@ -78,12 +78,11 @@ pub unsafe fn __RT_impl_Runtime_GetSubstitution(args: Arguments<0>, isolate: *mu
     );
     let mut match_ = __RT_impl_Runtime_GetSubstitution_SimpleMatch::new(matched, prefix, suffix);
     let mut result = DirectHandle::<String_>::new();
-    let isolate_2 = isolate;
     if !String_::GetSubstitution(isolate, &raw mut match_ as *mut String__Match, replacement, start_index as u32)
         .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
@@ -351,9 +350,8 @@ pub unsafe fn __RT_impl_Runtime_StringAdd(args: Arguments<0>, isolate: *mut Isol
     let str1 = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
     let str2 = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(1));
     let mut result = DirectHandle::<String_>::new();
-    let isolate_2 = isolate;
     if !FactoryBase::<Factory>::internal_NewConsString_DirectHandle_DirectHandle_String__DirectHandle_String__Alloc_b479e(Isolate::factory(isolate) as *mut FactoryBase<Factory>, str1, str2, allocation_type::kYoung).internal_To_T_const_289_0bbc7(&raw mut result) {
-        return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base);
+        return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base);
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
 }
@@ -379,20 +377,18 @@ pub unsafe fn StringAdd_StringConstant_Internalize(
         // According to spec we first have to do ToPrimitive and only then
         // ToString.
         // https://tc39.es/ecma262/#sec-applystringornumericbinaryoperator
-        let isolate_2 = isolate;
         if !Object::ToPrimitive_Object_DirectHandle(isolate, other_operand, to_primitive_hint::kDefault)
             .internal_To_T_const_289_0bbc7(&raw mut other_operand)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
-        let isolate_3 = isolate;
         if !Object::ToString_Object_DirectHandle(isolate, other_operand)
             .internal_To_T_const_289_0bbc7(&raw mut other_operand_string)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
     }
@@ -427,9 +423,8 @@ pub unsafe fn StringAdd_StringConstant_Internalize(
     };
     if IsUndefined_Tagged_HeapObject(maybe_feedback_vector.internal_op_deref_const_34859()) {
         let mut cons = DirectHandle::<String_>::new();
-        let isolate_4 = isolate;
         if !FactoryBase::<Factory>::internal_NewConsString_DirectHandle_DirectHandle_String__DirectHandle_String__Alloc_b479e(f as *mut FactoryBase<Factory>, lhs_internalize, rhs_internalize, allocation_type::kYoung).internal_To_T_const_289_0bbc7(&raw mut cons) {
-            return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base);
+            return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base);
         }
         return Tagged_Object::new_TaggedImpl_1_usize(
             Factory::InternalizeString_String__DirectHandle_String_(f, cons).internal_op_deref_const_6bcd5().base.base,
@@ -487,9 +482,8 @@ pub unsafe fn StringAdd_StringConstant_Internalize(
         return result;
     }
     let mut cons = DirectHandle::<String_>::new();
-    let isolate_5 = isolate;
     if !FactoryBase::<Factory>::internal_NewConsString_DirectHandle_DirectHandle_String__DirectHandle_String__Alloc_b479e(f as *mut FactoryBase<Factory>, lhs_internalize, rhs_internalize, allocation_type::kYoung).internal_To_T_const_289_0bbc7(&raw mut cons) {
-        return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base);
+        return Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base);
     }
     let internalized = Factory::InternalizeString_String__DirectHandle_String_(f, cons);
     let new_cache = SimpleNameDictionary::Set(
@@ -660,8 +654,8 @@ pub unsafe fn __RT_impl_Runtime_StringBuilderConcat(args: Arguments<0>, isolate:
             ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string().base.base.base,
         );
     } else if array_length == 1 {
-        let first = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            fixed_array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let first = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            fixed_array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             0,
         );
         if IsString(first) {
@@ -686,7 +680,6 @@ pub unsafe fn __RT_impl_Runtime_StringBuilderConcat(args: Arguments<0>, isolate:
     }
     if one_byte {
         let mut answer = DirectHandle::<SeqOneByteString>::new();
-        let isolate_2 = isolate;
         if !FactoryBase::<Factory>::internal_NewRawOneByteString_u32_AllocationType_AllocationHint_1e98a(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             length as u32,
@@ -696,7 +689,7 @@ pub unsafe fn __RT_impl_Runtime_StringBuilderConcat(args: Arguments<0>, isolate:
         .internal_To_T_const_85_50569(&raw mut answer)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
@@ -709,7 +702,6 @@ pub unsafe fn __RT_impl_Runtime_StringBuilderConcat(args: Arguments<0>, isolate:
         Tagged_Object::new_TaggedImpl_1_usize(answer.internal_op_deref_const_6bcd5().base.base)
     } else {
         let mut answer = DirectHandle::<SeqTwoByteString>::new();
-        let isolate_3 = isolate;
         if !FactoryBase::<Factory>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_2cbcf(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             length as u32,
@@ -719,7 +711,7 @@ pub unsafe fn __RT_impl_Runtime_StringBuilderConcat(args: Arguments<0>, isolate:
         .internal_To_T_const_85_50569(&raw mut answer)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
@@ -776,14 +768,14 @@ pub unsafe fn __RT_impl_Runtime_StringToArray(args: Arguments<0>, isolate: *mut 
             let chars = String__FlatContent::ToOneByteVector(&raw const content);
             let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
             for i in 0..length {
-                let value = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<String_>(
+                let value = <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<String_>(
                     roots.single_character_string(*chars.op_index(i as usize) as i32),
                 );
                 // The single-character strings are in RO space so it should
                 // be safe to skip the write barriers.
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     i as u32,
                     Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
                     SKIP_WRITE_BARRIER,
@@ -800,9 +792,9 @@ pub unsafe fn __RT_impl_Runtime_StringToArray(args: Arguments<0>, isolate: *mut 
                     String_::Get(s.op_arrow().internal_op_arrow_const_e867b().op_arrow(), i as u32),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 str_.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -1101,7 +1093,6 @@ pub unsafe fn __RT_impl_Runtime_StringEscapeQuotes(args: Arguments<0>, isolate: 
     let is_one_byte = String_::IsOneByteRepresentationUnderneath(string.internal_op_deref_const_6bcd5());
     let mut result = DirectHandle::<String_>::new();
     if is_one_byte {
-        let isolate_2 = isolate;
         if !FactoryBase::<Factory>::internal_NewRawOneByteString_u32_AllocationType_AllocationHint_1e98a(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             result_length,
@@ -1111,23 +1102,20 @@ pub unsafe fn __RT_impl_Runtime_StringEscapeQuotes(args: Arguments<0>, isolate: 
         .internal_To_T_const_85_94851::<String_>(&raw mut result)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
-    } else {
-        let isolate_3 = isolate;
-        if !FactoryBase::<Factory>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_2cbcf(
-            Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            result_length,
-            allocation_type::kYoung,
-            AllocationHint::new(),
-        )
-        .internal_To_T_const_85_94851::<String_>(&raw mut result)
-        {
-            return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
-            );
-        }
+    } else if !FactoryBase::<Factory>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_2cbcf(
+        Isolate::factory(isolate) as *mut FactoryBase<Factory>,
+        result_length,
+        allocation_type::kYoung,
+        AllocationHint::new(),
+    )
+    .internal_To_T_const_85_94851::<String_>(&raw mut result)
+    {
+        return Tagged_Object::new_TaggedImpl_1_usize(
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
+        );
     }
     let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
     let mut flat_string = rt::room!(String__FlatContent);

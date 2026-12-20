@@ -17,7 +17,7 @@ use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
 use crate::src::flags::flags::FlagValues;
 use crate::src::objects::instance_type_checker::{kStringMapLowerBound, kStringMapUpperBound};
 use crate::src::objects::map::Map;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::roots::roots::{RootIndex, root_index};
 
 impl Map {
@@ -5175,16 +5175,13 @@ pub unsafe fn UniqueMapRangeOfInstanceTypeRange(first: InstanceType, last: Insta
 }
 
 #[inline]
-pub unsafe fn CheckInstanceMap(expected: RootIndex, map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn CheckInstanceMap(expected: RootIndex, map: internal_Tagged_c3d49<Map>) -> bool {
     V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(map.base.base.ptr())
         == crate::static_roots::AddressOf(expected)
 }
 
 #[inline]
-pub unsafe fn CheckInstanceMapRange(
-    expected: pair<u32, u32>,
-    map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn CheckInstanceMapRange(expected: pair<u32, u32>, map: internal_Tagged_c3d49<Map>) -> bool {
     let ptr = V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(map.base.base.ptr());
     // Make the upper limit be the end of the map object, rather than the start;
     // this helps the C++ optimizer realize there are no "holes" between
@@ -6543,857 +6540,853 @@ pub unsafe fn IsWithContext_InstanceType(instance_type: InstanceType) -> bool {
 }
 
 #[inline(always)]
-pub unsafe fn IsAccessCheckInfo(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsAccessCheckInfo(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsAccessCheckInfo_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsAccessorInfo(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsAccessorInfo(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kAccessorInfoMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsAccessorPair(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsAccessorPair(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kAccessorPairMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsAliasedArgumentsEntry(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsAliasedArgumentsEntry(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsAliasedArgumentsEntry_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsAllocationSite(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsAllocationSite(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kAllocationSiteMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsArrayBoilerplateDescription(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsArrayBoilerplateDescription(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kArrayBoilerplateDescriptionMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsArrayList(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsArrayList(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsArrayList_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsAsyncGeneratorRequest(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsAsyncGeneratorRequest(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsAsyncGeneratorRequest_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsAsyncResumeTask(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsAsyncResumeTask(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsAsyncResumeTask_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsAtomRegExpData(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsAtomRegExpData(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsAtomRegExpData_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsAwaitContext(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsAwaitContext(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsAwaitContext_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsBigInt(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsBigInt(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsBigInt_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsBigIntBase(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsBigIntBase(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsBigIntBase_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsBigint64TypedArrayConstructor(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsBigint64TypedArrayConstructor(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsBigint64TypedArrayConstructor_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsBiguint64TypedArrayConstructor(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsBiguint64TypedArrayConstructor(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsBiguint64TypedArrayConstructor_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsBlockContext(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsBlockContext(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsBlockContext_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsBreakPoint(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsBreakPoint(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kBreakPointMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsBreakPointInfo(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsBreakPointInfo(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kBreakPointInfoMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsByteArray(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsByteArray(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kByteArrayMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsBytecodeArray(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
-    CheckInstanceMap(120, map_object)
-}
+pub unsafe fn IsBytecodeArray(map_object: internal_Tagged_c3d49<Map>) -> bool { CheckInstanceMap(120, map_object) }
 
 #[inline(always)]
-pub unsafe fn IsBytecodeWrapper(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsBytecodeWrapper(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsBytecodeWrapper_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsCallSiteInfo(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsCallSiteInfo(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsCallSiteInfo_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsCallableTask(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsCallableTask(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsCallableTask_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsCallbackTask(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsCallbackTask(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsCallbackTask_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsCatchContext(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsCatchContext(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsCatchContext_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsCell(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsCell(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kCellMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsClassBoilerplate(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsClassBoilerplate(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsClassBoilerplate_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsClassPositions(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsClassPositions(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsClassPositions_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsClosureFeedbackCellArray(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsClosureFeedbackCellArray(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsClosureFeedbackCellArray_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsCode(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsCode(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kCodeMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsCodeWrapper(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsCodeWrapper(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsCodeWrapper_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsContextCell(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsContextCell(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kContextCellMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsCoverageInfo(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsCoverageInfo(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kCoverageInfoMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsCppGCManagedBase(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsCppGCManagedBase(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsCppGCManagedBase_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsCppHeapExternalObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsCppHeapExternalObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsCppHeapExternalObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsDebugEvaluateContext(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsDebugEvaluateContext(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsDebugEvaluateContext_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsDebugInfo(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsDebugInfo(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kDebugInfoMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsDebugScriptScopeInfo(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsDebugScriptScopeInfo(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsDebugScriptScopeInfo_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsDescriptorArray(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsDescriptorArray(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kDescriptorArrayMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsDictionaryTemplateInfo(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsDictionaryTemplateInfo(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kDictionaryTemplateInfoMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsDoubleStringCache(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsDoubleStringCache(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsDoubleStringCache_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsEmbedderDataArray(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsEmbedderDataArray(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsEmbedderDataArray_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsEnumCache(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsEnumCache(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsEnumCache_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsEphemeronHashTable(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsEphemeronHashTable(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsEphemeronHashTable_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsErrorStackData(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsErrorStackData(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsErrorStackData_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsEvalContext(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsEvalContext(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsEvalContext_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsFeedbackCell(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsFeedbackCell(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsFeedbackCell_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsFeedbackMetadata(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsFeedbackMetadata(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsFeedbackMetadata_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsFeedbackVector(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsFeedbackVector(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kFeedbackVectorMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsFiller(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsFiller(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsFiller_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsFixedArrayExact(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsFixedArrayExact(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsFixedArrayExact_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsFixedDoubleArray(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
-    CheckInstanceMap(12, map_object)
-}
+pub unsafe fn IsFixedDoubleArray(map_object: internal_Tagged_c3d49<Map>) -> bool { CheckInstanceMap(12, map_object) }
 
 #[inline(always)]
-pub unsafe fn IsFloat16TypedArrayConstructor(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsFloat16TypedArrayConstructor(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsFloat16TypedArrayConstructor_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsFloat32TypedArrayConstructor(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsFloat32TypedArrayConstructor(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsFloat32TypedArrayConstructor_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsFloat64TypedArrayConstructor(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsFloat64TypedArrayConstructor(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsFloat64TypedArrayConstructor_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsForInEnumeratorHolder(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsForInEnumeratorHolder(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsForInEnumeratorHolder_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsForeign(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsForeign(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsForeign_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsFreeSpace(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsFreeSpace(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kFreeSpaceMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsFunctionContext(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsFunctionContext(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsFunctionContext_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsFunctionTemplateInfo(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsFunctionTemplateInfo(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kFunctionTemplateInfoMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsFunctionTemplateRareData(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsFunctionTemplateRareData(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsFunctionTemplateRareData_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsGlobalDictionary(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsGlobalDictionary(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kGlobalDictionaryMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsHashSeedWrapper(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsHashSeedWrapper(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsHashSeedWrapper_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsHeapNumber(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsHeapNumber(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kHeapNumberMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsHole(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsHole(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsHole_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsInstructionStream(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsInstructionStream(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kInstructionStreamMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsInt16TypedArrayConstructor(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsInt16TypedArrayConstructor(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsInt16TypedArrayConstructor_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsInt32TypedArrayConstructor(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsInt32TypedArrayConstructor(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsInt32TypedArrayConstructor_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsInt8TypedArrayConstructor(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsInt8TypedArrayConstructor(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsInt8TypedArrayConstructor_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsInterceptorInfo(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsInterceptorInfo(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsInterceptorInfo_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsInterpreterData(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsInterpreterData(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kInterpreterDataMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsIrRegExpData(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsIrRegExpData(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsIrRegExpData_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSArgumentsObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSArgumentsObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSArgumentsObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSArray(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSArray(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSArray_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSArrayBuffer(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSArrayBuffer(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSArrayBuffer_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSArrayConstructor(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSArrayConstructor(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSArrayConstructor_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSArrayIterator(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSArrayIterator(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSArrayIterator_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSArrayIteratorPrototype(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSArrayIteratorPrototype(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSArrayIteratorPrototype_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSAsyncDisposableStack(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSAsyncDisposableStack(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSAsyncDisposableStack_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSAsyncFromSyncIterator(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSAsyncFromSyncIterator(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSAsyncFromSyncIterator_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSAsyncFunctionObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSAsyncFunctionObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSAsyncFunctionObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSAsyncGeneratorObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSAsyncGeneratorObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSAsyncGeneratorObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSBoundFunction(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSBoundFunction(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSBoundFunction_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSClassConstructor(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSClassConstructor(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSClassConstructor_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSCollator(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSCollator(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSCollator_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSContextExtensionObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSContextExtensionObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSContextExtensionObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSDataView(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSDataView(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSDataView_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSDate(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSDate(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSDate_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSDateTimeFormat(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSDateTimeFormat(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSDateTimeFormat_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSDeferredModuleNamespace(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSDeferredModuleNamespace(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSDeferredModuleNamespace_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSDetachedTypedArray(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSDetachedTypedArray(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSDetachedTypedArray_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSDisplayNames(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSDisplayNames(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSDisplayNames_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSDurationFormat(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSDurationFormat(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSDurationFormat_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSError(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSError(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSError_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSExternalObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSExternalObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSExternalObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSFinalizationRegistry(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSFinalizationRegistry(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSFinalizationRegistry_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSFunctionWithoutPrototype(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSFunctionWithoutPrototype(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSFunctionWithoutPrototype_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSGlobalObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSGlobalObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSGlobalObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSGlobalProxy(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSGlobalProxy(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSGlobalProxy_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSIteratorConcatHelper(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSIteratorConcatHelper(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSIteratorConcatHelper_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSIteratorDropHelper(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSIteratorDropHelper(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSIteratorDropHelper_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSIteratorFilterHelper(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSIteratorFilterHelper(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSIteratorFilterHelper_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSIteratorFlatMapHelper(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSIteratorFlatMapHelper(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSIteratorFlatMapHelper_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSIteratorMapHelper(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSIteratorMapHelper(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSIteratorMapHelper_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSIteratorPrototype(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSIteratorPrototype(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSIteratorPrototype_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSIteratorTakeHelper(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSIteratorTakeHelper(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSIteratorTakeHelper_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSIteratorZipKeyedHelper(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSIteratorZipKeyedHelper(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSIteratorZipKeyedHelper_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSLastDummyApiObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSLastDummyApiObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSLastDummyApiObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSListFormat(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSListFormat(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSListFormat_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSLocale(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSLocale(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSLocale_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSMap(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSMap(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSMap_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSMapIteratorPrototype(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSMapIteratorPrototype(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSMapIteratorPrototype_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSMapKeyIterator(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSMapKeyIterator(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSMapKeyIterator_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSMapKeyValueIterator(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSMapKeyValueIterator(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSMapKeyValueIterator_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSMapValueIterator(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSMapValueIterator(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSMapValueIterator_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSMessageObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSMessageObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSMessageObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSNumberFormat(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSNumberFormat(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSNumberFormat_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSObjectExact(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSObjectExact(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSObjectExact_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSObjectPrototype(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSObjectPrototype(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSObjectPrototype_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSPluralRules(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSPluralRules(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSPluralRules_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSPrimitiveWrapper(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSPrimitiveWrapper(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSPrimitiveWrapper_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSPromise(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSPromise(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSPromise_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSPromiseConstructor(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSPromiseConstructor(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSPromiseConstructor_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSPromisePrototype(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSPromisePrototype(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSPromisePrototype_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSProxy(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSProxy(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSProxy_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSRabGsabDataView(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSRabGsabDataView(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSRabGsabDataView_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSRawJson(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSRawJson(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSRawJson_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSRegExp(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSRegExp(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSRegExp_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSRegExpConstructor(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSRegExpConstructor(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSRegExpConstructor_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSRegExpPrototype(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSRegExpPrototype(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSRegExpPrototype_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSRegExpStringIterator(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSRegExpStringIterator(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSRegExpStringIterator_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSRelativeTimeFormat(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSRelativeTimeFormat(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSRelativeTimeFormat_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSSegmentIterator(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSSegmentIterator(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSSegmentIterator_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSSegmenter(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSSegmenter(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSSegmenter_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSSegments(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSSegments(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSSegments_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSSet(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSSet(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSSet_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSSetIteratorPrototype(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSSetIteratorPrototype(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSSetIteratorPrototype_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSSetKeyValueIterator(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSSetKeyValueIterator(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSSetKeyValueIterator_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSSetPrototype(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSSetPrototype(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSSetPrototype_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSSetValueIterator(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSSetValueIterator(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSSetValueIterator_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSShadowRealm(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSShadowRealm(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSShadowRealm_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSSpecialApiObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSSpecialApiObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSSpecialApiObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSStringIterator(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSStringIterator(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSStringIterator_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSStringIteratorPrototype(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSStringIteratorPrototype(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSStringIteratorPrototype_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSSyncDisposableStack(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSSyncDisposableStack(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSSyncDisposableStack_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSTemporalDuration(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSTemporalDuration(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSTemporalDuration_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSTemporalInstant(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSTemporalInstant(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSTemporalInstant_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSTemporalPlainDate(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSTemporalPlainDate(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSTemporalPlainDate_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSTemporalPlainDateTime(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSTemporalPlainDateTime(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSTemporalPlainDateTime_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSTemporalPlainMonthDay(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSTemporalPlainMonthDay(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSTemporalPlainMonthDay_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSTemporalPlainTime(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSTemporalPlainTime(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSTemporalPlainTime_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSTemporalPlainYearMonth(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSTemporalPlainYearMonth(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSTemporalPlainYearMonth_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSTemporalZonedDateTime(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSTemporalZonedDateTime(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSTemporalZonedDateTime_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSTypedArrayPrototype(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSTypedArrayPrototype(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSTypedArrayPrototype_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSV8BreakIterator(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSV8BreakIterator(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSV8BreakIterator_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSValidIteratorWrapper(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSValidIteratorWrapper(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSValidIteratorWrapper_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSWeakMap(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSWeakMap(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSWeakMap_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSWeakRef(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSWeakRef(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSWeakRef_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSWeakSet(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSWeakSet(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSWeakSet_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSWrappedFunction(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSWrappedFunction(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSWrappedFunction_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsLoadHandler(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsLoadHandler(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsLoadHandler_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsMegaDomHandler(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsMegaDomHandler(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kMegaDomHandlerMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsModuleContext(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsModuleContext(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsModuleContext_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsModuleRequest(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsModuleRequest(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsModuleRequest_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsNameDictionary(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsNameDictionary(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kNameDictionaryMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsNameToIndexHashTable(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsNameToIndexHashTable(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsNameToIndexHashTable_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsNativeContext(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsNativeContext(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsNativeContext_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsNumberDictionary(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsNumberDictionary(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsNumberDictionary_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsObjectBoilerplateDescription(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsObjectBoilerplateDescription(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsObjectBoilerplateDescription_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsObjectTemplateInfo(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsObjectTemplateInfo(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kObjectTemplateInfoMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsOddball(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsOddball(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMapRange(
         pair::<u32, u32> { first: crate::static_roots::UndefinedMap, second: crate::static_roots::BooleanMap },
         map_object,
@@ -7401,511 +7394,507 @@ pub unsafe fn IsOddball(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject
 }
 
 #[inline(always)]
-pub unsafe fn IsOnHeapBasicBlockProfilerData(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsOnHeapBasicBlockProfilerData(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kOnHeapBasicBlockProfilerDataMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsOrderedHashMap(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsOrderedHashMap(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsOrderedHashMap_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsOrderedHashSet(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsOrderedHashSet(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsOrderedHashSet_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsOrderedNameDictionary(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsOrderedNameDictionary(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kOrderedNameDictionaryMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsPreparseData(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsPreparseData(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kPreparseDataMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsPromiseCapability(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsPromiseCapability(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsPromiseCapability_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsPromiseFulfillReactionJobTask(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsPromiseFulfillReactionJobTask(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsPromiseFulfillReactionJobTask_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsPromiseReaction(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsPromiseReaction(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsPromiseReaction_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsPromiseRejectReactionJobTask(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsPromiseRejectReactionJobTask(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsPromiseRejectReactionJobTask_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsPromiseResolveThenableJobTask(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsPromiseResolveThenableJobTask(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsPromiseResolveThenableJobTask_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsPropertyArray(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsPropertyArray(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kPropertyArrayMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsPropertyCell(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsPropertyCell(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kGlobalPropertyCellMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsPropertyDescriptorObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsPropertyDescriptorObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsPropertyDescriptorObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsProtectedFixedArray(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsProtectedFixedArray(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsProtectedFixedArray_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsProtectedWeakFixedArray(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsProtectedWeakFixedArray(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsProtectedWeakFixedArray_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsPrototypeInfo(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsPrototypeInfo(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kPrototypeInfoMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsPrototypeSharedClosureInfo(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsPrototypeSharedClosureInfo(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsPrototypeSharedClosureInfo_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsRegExpBoilerplateDescription(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsRegExpBoilerplateDescription(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsRegExpBoilerplateDescription_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsRegExpDataWrapper(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsRegExpDataWrapper(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsRegExpDataWrapper_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsRegExpMatchInfo(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsRegExpMatchInfo(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsRegExpMatchInfo_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsRegisteredSymbolTable(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsRegisteredSymbolTable(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsRegisteredSymbolTable_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsScopeInfo(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsScopeInfo(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kScopeInfoMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsScript(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsScript(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsScript_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsScriptContext(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsScriptContext(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsScriptContext_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsScriptContextTable(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsScriptContextTable(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsScriptContextTable_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsScriptOrModule(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsScriptOrModule(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsScriptOrModule_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsSharedFunctionInfo(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsSharedFunctionInfo(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kSharedFunctionInfoMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsSharedFunctionInfoWrapper(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsSharedFunctionInfoWrapper(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsSharedFunctionInfoWrapper_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsSimpleNameDictionary(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsSimpleNameDictionary(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsSimpleNameDictionary_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsSimpleNumberDictionary(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsSimpleNumberDictionary(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsSimpleNumberDictionary_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsSloppyArgumentsElements(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsSloppyArgumentsElements(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kSloppyArgumentsElementsMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsSmallOrderedHashMap(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsSmallOrderedHashMap(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kSmallOrderedHashMapMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsSmallOrderedHashSet(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsSmallOrderedHashSet(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kSmallOrderedHashSetMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsSmallOrderedNameDictionary(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsSmallOrderedNameDictionary(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kSmallOrderedNameDictionaryMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsSortState(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsSortState(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kSortStateMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsSourceTextModule(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsSourceTextModule(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsSourceTextModule_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsSourceTextModuleInfoEntry(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsSourceTextModuleInfoEntry(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsSourceTextModuleInfoEntry_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsStackFrameInfo(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsStackFrameInfo(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsStackFrameInfo_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsStackTraceInfo(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsStackTraceInfo(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsStackTraceInfo_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsStoreHandler(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsStoreHandler(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsStoreHandler_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsSwissNameDictionary(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsSwissNameDictionary(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kSwissNameDictionaryMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsSymbol(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsSymbol(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kSymbolMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsSyntheticModule(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsSyntheticModule(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsSyntheticModule_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsTemplateObjectDescription(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTemplateObjectDescription(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsTemplateObjectDescription_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsTransitionArray(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTransitionArray(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kTransitionArrayMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsTrustedByteArray(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTrustedByteArray(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsTrustedByteArray_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsTrustedFixedArray(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTrustedFixedArray(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsTrustedFixedArray_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsTrustedForeign(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTrustedForeign(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsTrustedForeign_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsTrustedWeakFixedArray(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTrustedWeakFixedArray(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsTrustedWeakFixedArray_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsTuple2(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTuple2(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kTuple2Map, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsTurbofanBitsetType(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTurbofanBitsetType(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kTurbofanBitsetTypeMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsTurbofanHeapConstantType(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTurbofanHeapConstantType(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kTurbofanHeapConstantTypeMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsTurbofanOtherNumberConstantType(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTurbofanOtherNumberConstantType(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kTurbofanOtherNumberConstantTypeMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsTurbofanRangeType(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTurbofanRangeType(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kTurbofanRangeTypeMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsTurbofanUnionType(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTurbofanUnionType(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kTurbofanUnionTypeMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsTurboshaftFloat64RangeType(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTurboshaftFloat64RangeType(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kTurboshaftFloat64RangeTypeMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsTurboshaftFloat64SetType(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTurboshaftFloat64SetType(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kTurboshaftFloat64SetTypeMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsTurboshaftWord32RangeType(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTurboshaftWord32RangeType(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kTurboshaftWord32RangeTypeMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsTurboshaftWord32SetType(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTurboshaftWord32SetType(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kTurboshaftWord32SetTypeMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsTurboshaftWord64RangeType(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTurboshaftWord64RangeType(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kTurboshaftWord64RangeTypeMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsTurboshaftWord64SetType(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTurboshaftWord64SetType(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kTurboshaftWord64SetTypeMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsUint16TypedArrayConstructor(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsUint16TypedArrayConstructor(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsUint16TypedArrayConstructor_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsUint32TypedArrayConstructor(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsUint32TypedArrayConstructor(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsUint32TypedArrayConstructor_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsUint8ClampedTypedArrayConstructor(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsUint8ClampedTypedArrayConstructor(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsUint8ClampedTypedArrayConstructor_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsUint8TypedArrayConstructor(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsUint8TypedArrayConstructor(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsUint8TypedArrayConstructor_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsUncompiledDataWithPreparseDataAndJob(
-    map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn IsUncompiledDataWithPreparseDataAndJob(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsUncompiledDataWithPreparseDataAndJob_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsUncompiledDataWithoutPreparseDataWithJob(
-    map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn IsUncompiledDataWithoutPreparseDataWithJob(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsUncompiledDataWithoutPreparseDataWithJob_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsUninitializedHeapNumber(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsUninitializedHeapNumber(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kUninitializedHeapNumberMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmArray(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmArray(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmArray_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmCapiFunctionData(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmCapiFunctionData(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmCapiFunctionData_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmContinuationObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmContinuationObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmContinuationObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmCustomMap(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmCustomMap(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmCustomMap_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmCustomMapWrapper(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmCustomMapWrapper(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmCustomMapWrapper_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmDispatchTable(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmDispatchTable(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmDispatchTable_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmDispatchTableForImports(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmDispatchTableForImports(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmDispatchTableForImports_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmExceptionPackage(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmExceptionPackage(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmExceptionPackage_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmExceptionTag(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmExceptionTag(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmExceptionTag_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmExportedFunctionData(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmExportedFunctionData(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmExportedFunctionData_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmFastApiCallData(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmFastApiCallData(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kWasmFastApiCallDataMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmFuncRef(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmFuncRef(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmFuncRef_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmGlobalObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmGlobalObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmGlobalObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmImportData(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmImportData(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmImportData_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmInstanceObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmInstanceObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmInstanceObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmInternalFunction(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmInternalFunction(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmInternalFunction_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmMemoryObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmMemoryObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmMemoryObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmModuleObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmModuleObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmModuleObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmResumeData(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmResumeData(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmResumeData_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmStackObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmStackObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmStackObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmStringViewIter(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmStringViewIter(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kWasmStringViewIterMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmStruct(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmStruct(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmStruct_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmSuspenderObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmSuspenderObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmSuspenderObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmSuspendingObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmSuspendingObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmSuspendingObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmTableObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmTableObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmTableObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmTagObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmTagObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmTagObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmTrustedInstanceData(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmTrustedInstanceData(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmTrustedInstanceData_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmTypeInfo(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmTypeInfo(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmTypeInfo_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmValueObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmValueObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmValueObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWeakArrayList(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWeakArrayList(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kWeakArrayListMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsWeakCell(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWeakCell(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kWeakCellMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsWeakHomomorphicFixedArray(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWeakHomomorphicFixedArray(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMap(root_index::kWeakHomomorphicFixedArrayMap, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsWithContext(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWithContext(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWithContext_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
@@ -8393,184 +8382,182 @@ pub unsafe fn IsWeakFixedArray_InstanceType(instance_type: InstanceType) -> bool
 }
 
 #[inline(always)]
-pub unsafe fn IsCallableJSFunction(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsCallableJSFunction(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsCallableJSFunction_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsContext(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsContext(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsContext_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsDataHandler(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsDataHandler(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsDataHandler_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsExposedTrustedObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsExposedTrustedObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsExposedTrustedObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsFixedArray(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsFixedArray(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsFixedArray_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsFixedArrayBase(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsFixedArrayBase(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsFixedArrayBase_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsHashTable(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsHashTable(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsHashTable_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSAPIObjectWithEmbedderSlots(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSAPIObjectWithEmbedderSlots(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSAPIObjectWithEmbedderSlots_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSApiObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSApiObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSApiObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSArrayBufferView(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSArrayBufferView(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSArrayBufferView_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSCollection(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSCollection(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSCollection_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSCollectionIterator(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSCollectionIterator(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSCollectionIterator_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSCustomElementsObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSCustomElementsObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSCustomElementsObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSDataViewOrRabGsabDataView(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSDataViewOrRabGsabDataView(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSDataViewOrRabGsabDataView_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSDisposableStackBase(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSDisposableStackBase(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSDisposableStackBase_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSFunction(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSFunction(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSFunction_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSFunctionOrBoundFunctionOrWrappedFunction(
-    map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn IsJSFunctionOrBoundFunctionOrWrappedFunction(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSFunctionOrBoundFunctionOrWrappedFunction_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSFunctionWithPrototype(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSFunctionWithPrototype(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSFunctionWithPrototype_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSGeneratorObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSGeneratorObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSGeneratorObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSInternalPrototypeBase(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSInternalPrototypeBase(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSInternalPrototypeBase_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSIteratorHelper(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSIteratorHelper(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSIteratorHelper_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSIteratorHelperSimple(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSIteratorHelperSimple(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSIteratorHelperSimple_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSIteratorZipHelper(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSIteratorZipHelper(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSIteratorZipHelper_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSMapIterator(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSMapIterator(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSMapIterator_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSModuleNamespace(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSModuleNamespace(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSModuleNamespace_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSObjectWithEmbedderSlots(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSObjectWithEmbedderSlots(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSObjectWithEmbedderSlots_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSReceiver(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSReceiver(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSReceiver_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSSetIterator(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSSetIterator(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSSetIterator_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSSpecialObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSSpecialObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSSpecialObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSTypedArray(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSTypedArray(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSTypedArray_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsJSWeakCollection(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSWeakCollection(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSWeakCollection_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsMap(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsMap(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsMap_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsMicrotask(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsMicrotask(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsMicrotask_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsModule(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsModule(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsModule_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsName(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsName(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMapRange(
         pair::<u32, u32> { first: kStringMapLowerBound, second: crate::static_roots::SymbolMap },
         map_object,
@@ -8578,22 +8565,22 @@ pub unsafe fn IsName(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) 
 }
 
 #[inline(always)]
-pub unsafe fn IsPrimitiveHeapObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsPrimitiveHeapObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsPrimitiveHeapObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsPromiseReactionJobTask(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsPromiseReactionJobTask(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsPromiseReactionJobTask_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsRegExpData(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsRegExpData(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsRegExpData_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsSmallOrderedHashTable(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsSmallOrderedHashTable(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMapRange(
         pair::<u32, u32> {
             first: crate::static_roots::SmallOrderedHashMapMap,
@@ -8604,37 +8591,37 @@ pub unsafe fn IsSmallOrderedHashTable(map_object: internal_Tagged_c3d49<Map, Tag
 }
 
 #[inline(always)]
-pub unsafe fn IsString(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsString(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMapRange(pair::<u32, u32> { first: kStringMapLowerBound, second: kStringMapUpperBound }, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsStruct(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsStruct(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsStruct_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsTemplateInfo(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTemplateInfo(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsTemplateInfo_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsTemplateInfoWithProperties(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTemplateInfoWithProperties(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsTemplateInfoWithProperties_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsTrustedFixedArrayBase(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTrustedFixedArrayBase(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsTrustedFixedArrayBase_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsTrustedObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTrustedObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsTrustedObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsTurbofanType(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTurbofanType(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMapRange(
         pair::<u32, u32> {
             first: crate::static_roots::TurbofanBitsetTypeMap,
@@ -8645,57 +8632,57 @@ pub unsafe fn IsTurbofanType(map_object: internal_Tagged_c3d49<Map, Tagged_HeapO
 }
 
 #[inline(always)]
-pub unsafe fn IsTurboshaftFloat64Type(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTurboshaftFloat64Type(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsTurboshaftFloat64Type_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsTurboshaftType(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTurboshaftType(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsTurboshaftType_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsTurboshaftWord32Type(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTurboshaftWord32Type(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsTurboshaftWord32Type_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsTurboshaftWord64Type(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTurboshaftWord64Type(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsTurboshaftWord64Type_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsTypedArrayConstructor(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTypedArrayConstructor(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsTypedArrayConstructor_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsUncompiledData(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsUncompiledData(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsUncompiledData_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsUncompiledDataWithPreparseData(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsUncompiledDataWithPreparseData(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsUncompiledDataWithPreparseData_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsUncompiledDataWithoutPreparseData(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsUncompiledDataWithoutPreparseData(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsUncompiledDataWithoutPreparseData_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmFunctionData(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmFunctionData(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmFunctionData_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWasmObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWasmObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWasmObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsWeakFixedArray(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsWeakFixedArray(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsWeakFixedArray_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
@@ -8704,11 +8691,12 @@ pub unsafe fn IsHeapObject(instance_type: InstanceType) -> bool { true }
 
 #[inline(always)]
 pub unsafe fn IsInternalizedString_InstanceType(instance_type: InstanceType) -> bool {
+    const { assert!(kNotInternalizedTag != 0) };
     (instance_type as u32 & (kIsNotStringMask | kIsNotInternalizedMask)) == (kStringTag | kInternalizedTag)
 }
 
 #[inline(always)]
-pub unsafe fn IsInternalizedString(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsInternalizedString(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMapRange(kUniqueMapRangeOfStringType::kInternalizedString, map_object)
 }
 
@@ -8718,17 +8706,17 @@ pub unsafe fn IsSeqString_InstanceType(instance_type: InstanceType) -> bool {
 }
 
 #[inline(always)]
-pub unsafe fn IsSeqString(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsSeqString(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMapRange(kUniqueMapRangeOfStringType::kSeqString, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsSeqOneByteString(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsSeqOneByteString(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsSeqString(map_object) && IsOneByteString(map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsSeqTwoByteString(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsSeqTwoByteString(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsSeqString(map_object) && IsTwoByteString(map_object)
 }
 
@@ -8738,17 +8726,17 @@ pub unsafe fn IsExternalString_InstanceType(instance_type: InstanceType) -> bool
 }
 
 #[inline(always)]
-pub unsafe fn IsExternalString(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsExternalString(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMapRange(kUniqueMapRangeOfStringType::kExternalString, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsExternalOneByteString(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsExternalOneByteString(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsExternalString(map_object) && IsOneByteString(map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsExternalTwoByteString(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsExternalTwoByteString(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsExternalString(map_object) && IsTwoByteString(map_object)
 }
 
@@ -8759,7 +8747,7 @@ pub unsafe fn IsUncachedExternalString_InstanceType(instance_type: InstanceType)
 }
 
 #[inline(always)]
-pub unsafe fn IsUncachedExternalString(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsUncachedExternalString(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMapRange(kUniqueMapRangeOfStringType::kUncachedExternalString, map_object)
 }
 
@@ -8769,7 +8757,7 @@ pub unsafe fn IsConsString_InstanceType(instance_type: InstanceType) -> bool {
 }
 
 #[inline(always)]
-pub unsafe fn IsConsString(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsConsString(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMapRange(kUniqueMapRangeOfStringType::kConsString, map_object)
 }
 
@@ -8779,7 +8767,7 @@ pub unsafe fn IsSlicedString_InstanceType(instance_type: InstanceType) -> bool {
 }
 
 #[inline(always)]
-pub unsafe fn IsSlicedString(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsSlicedString(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMapRange(kUniqueMapRangeOfStringType::kSlicedString, map_object)
 }
 
@@ -8789,7 +8777,7 @@ pub unsafe fn IsThinString_InstanceType(instance_type: InstanceType) -> bool {
 }
 
 #[inline(always)]
-pub unsafe fn IsThinString(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsThinString(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMapRange(kUniqueMapRangeOfStringType::kThinString, map_object)
 }
 
@@ -8799,7 +8787,7 @@ pub unsafe fn IsOneByteString_InstanceType(instance_type: InstanceType) -> bool 
 }
 
 #[inline(always)]
-pub unsafe fn IsOneByteString(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsOneByteString(map_object: internal_Tagged_c3d49<Map>) -> bool {
     let ptr = V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(map_object.base.base.ptr());
     (ptr & kStringMapEncodingMask) == kOneByteStringMapBit
 }
@@ -8810,7 +8798,7 @@ pub unsafe fn IsTwoByteString_InstanceType(instance_type: InstanceType) -> bool 
 }
 
 #[inline(always)]
-pub unsafe fn IsTwoByteString(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTwoByteString(map_object: internal_Tagged_c3d49<Map>) -> bool {
     let ptr = V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(map_object.base.base.ptr());
     (ptr & kStringMapEncodingMask) == kTwoByteStringMapBit
 }
@@ -8824,7 +8812,7 @@ pub unsafe fn IsSharedString_InstanceType(instance_type: InstanceType) -> bool {
 }
 
 #[inline(always)]
-pub unsafe fn IsSharedString(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsSharedString(map_object: internal_Tagged_c3d49<Map>) -> bool {
     // TODO(v8:12007): Set is_shared to true on internalized string when
     // v8_flags.shared_string_table is removed.
     CheckInstanceMapRange(kUniqueMapRangeOfStringType::kSharedSeqString, map_object)
@@ -8833,12 +8821,12 @@ pub unsafe fn IsSharedString(map_object: internal_Tagged_c3d49<Map, Tagged_HeapO
 }
 
 #[inline(always)]
-pub unsafe fn IsIndirectString(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsIndirectString(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMapRange(kUniqueMapRangeOfStringType::kIndirectString, map_object)
 }
 
 #[inline(always)]
-pub unsafe fn IsDirectString(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsDirectString(map_object: internal_Tagged_c3d49<Map>) -> bool {
     CheckInstanceMapRange(kUniqueMapRangeOfStringType::kDirectString, map_object)
 }
 
@@ -8850,7 +8838,7 @@ pub unsafe fn IsReferenceComparable(instance_type: InstanceType) -> bool {
 }
 
 #[inline(always)]
-pub unsafe fn IsGcSafeCode(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool { IsCode(map_object) }
+pub unsafe fn IsGcSafeCode(map_object: internal_Tagged_c3d49<Map>) -> bool { IsCode(map_object) }
 
 #[inline(always)]
 pub unsafe fn IsAbstractCode_InstanceType(instance_type: InstanceType) -> bool {
@@ -8858,12 +8846,18 @@ pub unsafe fn IsAbstractCode_InstanceType(instance_type: InstanceType) -> bool {
 }
 
 #[inline(always)]
-pub unsafe fn IsAbstractCode(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsAbstractCode(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsAbstractCode_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline(always)]
-pub unsafe fn IsFreeSpaceOrFiller(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsFreeSpaceOrFiller(map: internal_Tagged_c3d49<Map>) -> bool {
+    const { assert!(crate::static_roots::FreeSpaceMap + Map::kSize as u32 == crate::static_roots::OnePointerFillerMap) };
+    const {
+        assert!(
+            crate::static_roots::OnePointerFillerMap + Map::kSize as u32 == crate::static_roots::TwoPointerFillerMap
+        )
+    };
     // Make sure that we can use fast immediate constants on arm64.
     CheckInstanceMapRange(
         pair::<u32, u32>::__Cr_new_T_T_141_d5787(
@@ -8884,7 +8878,7 @@ pub unsafe fn IsMaybeReadOnlyJSObject_InstanceType(instance_type: InstanceType) 
 }
 
 #[inline(always)]
-pub unsafe fn IsMaybeReadOnlyJSObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsMaybeReadOnlyJSObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsMaybeReadOnlyJSObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
@@ -8894,7 +8888,7 @@ pub unsafe fn IsPropertyDictionary_InstanceType(instance_type: InstanceType) -> 
 }
 
 #[inline(always)]
-pub unsafe fn IsPropertyDictionary(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsPropertyDictionary(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsPropertyDictionary_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
@@ -8904,7 +8898,7 @@ pub unsafe fn IsJSApiWrapperObject_InstanceType(instance_type: InstanceType) -> 
 }
 
 #[inline(always)]
-pub unsafe fn IsJSApiWrapperObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSApiWrapperObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsJSApiWrapperObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
@@ -8918,81 +8912,71 @@ pub unsafe fn IsCppHeapPointerWrapperObject_InstanceType(instance_type: Instance
 }
 
 #[inline(always)]
-pub unsafe fn IsCppHeapPointerWrapperObject(map_object: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsCppHeapPointerWrapperObject(map_object: internal_Tagged_c3d49<Map>) -> bool {
     IsCppHeapPointerWrapperObject_InstanceType(Map::instance_type(map_object.op_arrow()))
 }
 
 #[inline]
-pub unsafe fn IsContextMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool { IsContext(map) }
+pub unsafe fn IsContextMap(map: internal_Tagged_c3d49<Map>) -> bool { IsContext(map) }
 
 #[inline]
-pub unsafe fn IsFreeSpaceOrFillerMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
-    IsFreeSpaceOrFiller(map)
-}
+pub unsafe fn IsFreeSpaceOrFillerMap(map: internal_Tagged_c3d49<Map>) -> bool { IsFreeSpaceOrFiller(map) }
 
 #[inline]
-pub unsafe fn IsHeapNumberMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool { IsHeapNumber(map) }
+pub unsafe fn IsHeapNumberMap(map: internal_Tagged_c3d49<Map>) -> bool { IsHeapNumber(map) }
 
 #[inline]
-pub unsafe fn IsJSApiWrapperObjectMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
-    IsJSApiWrapperObject(map)
-}
+pub unsafe fn IsJSApiWrapperObjectMap(map: internal_Tagged_c3d49<Map>) -> bool { IsJSApiWrapperObject(map) }
 
 #[inline]
-pub unsafe fn IsJSArgumentsObjectMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
-    IsJSArgumentsObject(map)
-}
+pub unsafe fn IsJSArgumentsObjectMap(map: internal_Tagged_c3d49<Map>) -> bool { IsJSArgumentsObject(map) }
 
 #[inline]
-pub unsafe fn IsJSArrayMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool { IsJSArray(map) }
+pub unsafe fn IsJSArrayMap(map: internal_Tagged_c3d49<Map>) -> bool { IsJSArray(map) }
 
 #[inline]
-pub unsafe fn IsJSErrorMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool { IsJSError(map) }
+pub unsafe fn IsJSErrorMap(map: internal_Tagged_c3d49<Map>) -> bool { IsJSError(map) }
 
 #[inline]
-pub unsafe fn IsJSFunctionWithoutPrototypeMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsJSFunctionWithoutPrototypeMap(map: internal_Tagged_c3d49<Map>) -> bool {
     IsJSFunctionWithoutPrototype(map)
 }
 
 #[inline]
-pub unsafe fn IsJSGlobalObjectMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool { IsJSGlobalObject(map) }
+pub unsafe fn IsJSGlobalObjectMap(map: internal_Tagged_c3d49<Map>) -> bool { IsJSGlobalObject(map) }
 
 #[inline]
-pub unsafe fn IsJSGlobalProxyMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool { IsJSGlobalProxy(map) }
+pub unsafe fn IsJSGlobalProxyMap(map: internal_Tagged_c3d49<Map>) -> bool { IsJSGlobalProxy(map) }
 
 #[inline]
-pub unsafe fn IsJSModuleNamespaceMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
-    IsJSModuleNamespace(map)
-}
+pub unsafe fn IsJSModuleNamespaceMap(map: internal_Tagged_c3d49<Map>) -> bool { IsJSModuleNamespace(map) }
 
 #[inline]
-pub unsafe fn IsJSObjectMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool { IsJSObject(map) }
+pub unsafe fn IsJSObjectMap(map: internal_Tagged_c3d49<Map>) -> bool { IsJSObject(map) }
 
 #[inline]
-pub unsafe fn IsJSProxyMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool { IsJSProxy(map) }
+pub unsafe fn IsJSProxyMap(map: internal_Tagged_c3d49<Map>) -> bool { IsJSProxy(map) }
 
 #[inline]
-pub unsafe fn IsJSReceiverMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool { IsJSReceiver(map) }
+pub unsafe fn IsJSReceiverMap(map: internal_Tagged_c3d49<Map>) -> bool { IsJSReceiver(map) }
 
 #[inline]
-pub unsafe fn IsJSTypedArrayMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool { IsJSTypedArray(map) }
+pub unsafe fn IsJSTypedArrayMap(map: internal_Tagged_c3d49<Map>) -> bool { IsJSTypedArray(map) }
 
 #[inline]
-pub unsafe fn IsMaybeReadOnlyJSObjectMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
-    IsMaybeReadOnlyJSObject(map)
-}
+pub unsafe fn IsMaybeReadOnlyJSObjectMap(map: internal_Tagged_c3d49<Map>) -> bool { IsMaybeReadOnlyJSObject(map) }
 
 #[inline]
-pub unsafe fn IsStringMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool { IsString(map) }
+pub unsafe fn IsStringMap(map: internal_Tagged_c3d49<Map>) -> bool { IsString(map) }
 
 #[inline]
-pub unsafe fn IsWasmCustomMapMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool { IsWasmCustomMap(map) }
+pub unsafe fn IsWasmCustomMapMap(map: internal_Tagged_c3d49<Map>) -> bool { IsWasmCustomMap(map) }
 
 #[inline]
-pub unsafe fn IsWasmObjectMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool { IsWasmObject(map) }
+pub unsafe fn IsWasmObjectMap(map: internal_Tagged_c3d49<Map>) -> bool { IsWasmObject(map) }
 
 #[inline]
-pub unsafe fn IsAnyWasmObjectMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsAnyWasmObjectMap(map: internal_Tagged_c3d49<Map>) -> bool {
     // Most Wasm object types form a contiguous range and can be covered by a
     // single generated range-based check, but WASM_CUSTOM_MAP_TYPE is separate.
     IsWasmObjectMap(map) || IsWasmCustomMapMap(map)

@@ -230,54 +230,54 @@ pub unsafe fn cbrt(mut x: f64) -> f64 {
     // Apply another Newton iteration with ~126-bit accuracy.
     let x2_f128 = quick_add_128(
         {
-            rt::local!(v_1, DyadicFloat<128, 2>);
-            DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(v_1, x2.hi);
+            rt::local!(v_1, DyadicFloat<128>);
+            <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(v_1, x2.hi);
             *v_1
         },
         {
-            rt::local!(v_2, DyadicFloat<128, 2>);
-            DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(v_2, x2.lo);
+            rt::local!(v_2, DyadicFloat<128>);
+            <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(v_2, x2.lo);
             *v_2
         },
     );
     // x2^3
     let x2_3 = quick_mul_128(&quick_mul_128(&raw const x2_f128, &raw const x2_f128), &raw const x2_f128);
     // a^2
-    let a_sq_f128: DyadicFloat<128, 2> = {
-        let mut t_3 = rt::room!(DyadicFloat<128, 2>);
-        let mut t_4 = rt::room!(DyadicFloat<128, 2>);
-        DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(&raw mut t_3, a);
-        DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(&raw mut t_4, a);
+    let a_sq_f128: DyadicFloat<128> = {
+        let mut t_3 = rt::room!(DyadicFloat<128>);
+        let mut t_4 = rt::room!(DyadicFloat<128>);
+        <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(&raw mut t_3, a);
+        <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(&raw mut t_4, a);
         quick_mul_128(&raw mut t_3, &raw mut t_4)
     };
     // x2^3 * a^2
     let x2_3_a_sq = quick_mul_128(&raw const x2_3, &raw const a_sq_f128);
     // h2 = x2^3 * a^2 - 1
     let h2_f128 = quick_add_128(x2_3_a_sq, {
-        rt::local!(v_5, DyadicFloat<128, 2>);
-        DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(v_5, -1.0);
+        rt::local!(v_5, DyadicFloat<128>);
+        <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(v_5, -1.0);
         *v_5
     });
-    let h2 = DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const h2_f128);
+    let h2 = <DyadicFloat<128>>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const h2_f128);
     // t2 = 1 - h2 / 3
     let t2 = quick_add_128(
         {
-            rt::local!(v_6, DyadicFloat<128, 2>);
-            DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(v_6, 1.0);
+            rt::local!(v_6, DyadicFloat<128>);
+            <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(v_6, 1.0);
             *v_6
         },
         {
-            rt::local!(v_7, DyadicFloat<128, 2>);
-            DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(v_7, h2 * -0.3333333333333333);
+            rt::local!(v_7, DyadicFloat<128>);
+            <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(v_7, h2 * -0.3333333333333333);
             *v_7
         },
     );
     // x3 = x2 * (1 - h2 / 3) ~ a^(-2/3)
     let x3 = quick_mul_128(&raw const x2_f128, &raw const t2);
     // r3 = a * x3 ~ a * a^(-2/3) = a^(1/3)
-    let mut r3: DyadicFloat<128, 2> = {
-        let mut t_8 = rt::room!(DyadicFloat<128, 2>);
-        DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(&raw mut t_8, a);
+    let mut r3: DyadicFloat<128> = {
+        let mut t_8 = rt::room!(DyadicFloat<128>);
+        <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(&raw mut t_8, a);
         quick_mul_128(&raw mut t_8, &raw const x3)
     };
     // Check for exact cases:
@@ -286,7 +286,7 @@ pub unsafe fn cbrt(mut x: f64) -> f64 {
         BigInt::<128, 2>::ctor_u128_void(t_9, lit_u128(c"0x0000'0000'0000'03FF'FFFF'FFFF'FFFF'FFFF".as_ptr()));
         op_and::<128, 2, { BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(&raw const r3.mantissa, t_9)
     };
-    let mut result = DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r3);
+    let mut result = <DyadicFloat<128>>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r3);
     if {
         rt::local!(t_10, BigInt<128, 2>);
         rt::local!(t_11, BigInt<128, 2>);
@@ -308,10 +308,10 @@ pub unsafe fn cbrt(mut x: f64) -> f64 {
             BigInt::<128, 2>::ctor_u128_void(t_13, lit_u128(c"0x0000'0000'0000'03FF'FFFF'FFFF'FFFF'FFF0".as_ptr()));
             op_ge::<128, 2, { BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(&raw const rounding_bits, t_13)
         } {
-            rt::local!(tmp, DyadicFloat<128, 2>);
+            rt::local!(tmp, DyadicFloat<128>);
             {
                 rt::local!(t_14, BigInt<128, 2>);
-                DyadicFloat::<128, 2>::ctor_Sign_i32_BigInt_128_0_ref(tmp, r3.sign, r3.exponent.wrapping_sub(123), *{
+                <DyadicFloat<128>>::ctor_Sign_i32_BigInt_128_0_ref(tmp, r3.sign, r3.exponent.wrapping_sub(123), *{
                     BigInt::<128, 2>::ctor_u128_void(
                         t_14,
                         lit_u128(c"0x8000'0000'0000'0000'0000'0000'0000'0000".as_ptr()),
@@ -320,9 +320,9 @@ pub unsafe fn cbrt(mut x: f64) -> f64 {
                 });
             }
             let r4 = quick_add_128(r3, *tmp);
-            result = DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r4);
+            result = <DyadicFloat<128>>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r4);
         } else {
-            result = DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r3);
+            result = <DyadicFloat<128>>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r3);
         }
     }
     cbrt_Lambda::call(&raw const update_exponent, result)

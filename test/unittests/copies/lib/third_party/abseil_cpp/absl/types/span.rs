@@ -76,7 +76,7 @@ impl Span<u8, *mut u8> {
     }
 }
 
-impl Span<IRObject, *const IRObject> {
+impl Span<IRObject> {
     /// Span::front()
     ///
     /// Returns a reference to the first element of this span. The span must not
@@ -88,7 +88,7 @@ impl Span<IRObject, *const IRObject> {
     }
 }
 
-impl Span<u8, *const u8> {
+impl Span<u8> {
     // Span mutations
 
     /// Span::remove_prefix()
@@ -104,7 +104,7 @@ impl Span<u8, *const u8> {
 
 /// Support for absl::Hash.
 #[inline]
-pub unsafe fn AbslHashValue_MixingHashState(h: MixingHashState, v: Span<i32, *const i32>) -> MixingHashState {
+pub unsafe fn AbslHashValue_MixingHashState(h: MixingHashState, v: Span<i32>) -> MixingHashState {
     HashStateBase_MixingHashState::combine_contiguous::<i32>(h, v.data(), v.size())
 }
 
@@ -124,11 +124,9 @@ pub unsafe fn AbslHashValue_MixingHashState(h: MixingHashState, v: Span<i32, *co
 
 /// operator==
 #[inline]
-pub unsafe fn op_eq_const_i32(a: Span<i32, *const i32>, b: Span<i32, *const i32>) -> bool {
-    EqualImpl_Span_const_i32(a, b)
-}
+pub unsafe fn op_eq_const_i32(a: Span<i32>, b: Span<i32>) -> bool { EqualImpl_Span_const_i32(a, b) }
 
-pub unsafe fn MakeSpan_const_Flag(begin: *const Flag, end: *const Flag) -> Span<i32, *const i32> {
+pub unsafe fn MakeSpan_const_Flag(begin: *const Flag, end: *const Flag) -> Span<i32> {
     HardeningAssertLE::<Flag>(begin, end);
-    Span::<i32, *const i32>::new_T_usize(begin, rt::ptr_diff(end, begin) as usize)
+    <Span<i32>>::new_T_usize(begin, rt::ptr_diff(end, begin) as usize)
 }

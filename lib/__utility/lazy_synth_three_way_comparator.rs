@@ -8,19 +8,17 @@
 //
 // From third_party/libc++/src/include/__utility/lazy_synth_three_way_comparator.h
 
-use crate::lib::__functional::operations::{
-    __Cr_less_755af, __Cr_less_8c751, less_pair_string_ModuleType, less_string_view,
-};
+use crate::lib::__functional::operations::{__Cr_less_755af, __Cr_less_8c751, less_string_view};
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::default_three_way_comparator::{
     __Cr___default_three_way_comparator_51a15, __Cr___default_three_way_comparator_958c5,
-    __default_three_way_comparator_dbb8, __default_three_way_comparator_string_view_const_string,
+    __default_three_way_comparator_const_string_const_string, __default_three_way_comparator_string_view_const_string,
     __default_three_way_comparator_string_view_string_view,
 };
-use crate::lib::__utility::pair::pair;
+use crate::lib::__utility::pair::{pair, pair_const_string_i32};
 use crate::lib::__vector::vector::vector_u16;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::region_allocator::{
     RegionAllocator_AddressEndOrder, RegionAllocator_Region, RegionAllocator_SizeAddressOrder,
@@ -31,6 +29,8 @@ use crate::src::d8::d8::Worker;
 use crate::src::torque::declarable::TorqueMacro;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::source_positions::SourceId;
+#[cfg(feature = "unittests")]
+use crate::third_party::re2::src::re2::prefilter::Prefilter_LengthThenLex;
 #[cfg(feature = "v8")]
 use crate::lib::tuple::{tuple_SlotKind_i32_const_void_ptr, tuple_ValueNode_ptr_i32};
 #[cfg(feature = "v8")]
@@ -62,7 +62,7 @@ use crate::src::objects::source_text_module::{SourceTextModule, SourceTextModule
 #[cfg(feature = "v8")]
 use crate::src::objects::struct_::AccessorPair;
 #[cfg(feature = "v8")]
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 #[cfg(feature = "v8")]
 use crate::src::regexp::regexp_ast::{Capture, CharacterClassStringLess};
 #[cfg(feature = "v8")]
@@ -89,6 +89,10 @@ pub struct __lazy_compare_result<_Comparator, _LHS> {
     pub __lhs_: *const _LHS,
     pub __rhs_: *const _LHS,
 }
+
+#[cfg(feature = "unittests")]
+pub type __lazy_compare_result_LengthThenLex_string_string =
+    __lazy_compare_result<Prefilter_LengthThenLex, basic_string<i8>>;
 
 pub type __lazy_compare_result_d5bd = __lazy_compare_result<__Cr_less_755af<*const u8>, *const u8>;
 
@@ -151,8 +155,7 @@ pub type __Cr___lazy_compare_result_less_Segment_Segment_e7dbf =
     __lazy_compare_result<__Cr_less_8c751, SegmentedTable_Segment<TrustedPointerTableEntry, 67108864>>;
 
 #[cfg(feature = "v8")]
-pub type __lazy_compare_result_less_e85a =
-    __lazy_compare_result<__Cr_less_8c751, internal_Tagged_c3d49<AccessorPair, Tagged_HeapObject>>;
+pub type __lazy_compare_result_less_e85a = __lazy_compare_result<__Cr_less_8c751, internal_Tagged_c3d49<AccessorPair>>;
 
 #[cfg(feature = "v8")]
 pub type __lazy_compare_result_515e =
@@ -167,7 +170,7 @@ pub type __lazy_compare_result_StoreInfoCompare_604e = __lazy_compare_result<Sto
 
 #[cfg(feature = "v8")]
 pub type __lazy_compare_result_CaptureNameLess_b747 =
-    __lazy_compare_result<ParserImpl_CaptureNameLess<u8, 0>, *mut Capture>;
+    __lazy_compare_result<ParserImpl_CaptureNameLess<u8>, *mut Capture>;
 
 #[cfg(feature = "v8")]
 pub type __lazy_compare_result_CaptureNameLess_2381 =
@@ -175,7 +178,7 @@ pub type __lazy_compare_result_CaptureNameLess_2381 =
 
 #[cfg(feature = "v8")]
 pub type __lazy_compare_result_CaptureNameLess_f774 =
-    __lazy_compare_result<ParserImpl_CaptureNameLess<u16, 0>, *mut Capture>;
+    __lazy_compare_result<ParserImpl_CaptureNameLess<u16>, *mut Capture>;
 
 #[cfg(feature = "v8")]
 pub type __lazy_compare_result_CaptureNameLess_b279 =
@@ -355,6 +358,10 @@ pub struct __Cr___lazy_synth_three_way_comparator_e8545<_Comparator, _LHS> {
     pub _of: std::marker::PhantomData<_LHS>,
 }
 
+#[cfg(feature = "unittests")]
+pub type __lazy_synth_three_way_comparator_LengthThenLex_string_string =
+    __Cr___lazy_synth_three_way_comparator_e8545<Prefilter_LengthThenLex, basic_string<i8>>;
+
 pub type __lazy_synth_three_way_comparator_afde =
     __Cr___lazy_synth_three_way_comparator_e8545<__Cr_less_755af<*const u8>, *const u8>;
 
@@ -431,10 +438,8 @@ pub type __Cr___lazy_synth_three_way_comparator_less_Segment_Segment_66ae2 =
     >;
 
 #[cfg(feature = "v8")]
-pub type __lazy_synth_three_way_comparator_less_3206 = __Cr___lazy_synth_three_way_comparator_e8545<
-    __Cr_less_8c751,
-    internal_Tagged_c3d49<AccessorPair, Tagged_HeapObject>,
->;
+pub type __lazy_synth_three_way_comparator_less_3206 =
+    __Cr___lazy_synth_three_way_comparator_e8545<__Cr_less_8c751, internal_Tagged_c3d49<AccessorPair>>;
 
 #[cfg(feature = "v8")]
 pub type __lazy_synth_three_way_comparator_5f01 = __Cr___lazy_synth_three_way_comparator_e8545<
@@ -454,7 +459,7 @@ pub type __lazy_synth_three_way_comparator_StoreInfoCompare_dfb1 =
 
 #[cfg(feature = "v8")]
 pub type __lazy_synth_three_way_comparator_CaptureNameLess_21b2 =
-    __Cr___lazy_synth_three_way_comparator_e8545<ParserImpl_CaptureNameLess<u8, 0>, *mut Capture>;
+    __Cr___lazy_synth_three_way_comparator_e8545<ParserImpl_CaptureNameLess<u8>, *mut Capture>;
 
 #[cfg(feature = "v8")]
 pub type __lazy_synth_three_way_comparator_CaptureNameLess_3c6d =
@@ -462,7 +467,7 @@ pub type __lazy_synth_three_way_comparator_CaptureNameLess_3c6d =
 
 #[cfg(feature = "v8")]
 pub type __lazy_synth_three_way_comparator_CaptureNameLess_23a6 =
-    __Cr___lazy_synth_three_way_comparator_e8545<ParserImpl_CaptureNameLess<u16, 0>, *mut Capture>;
+    __Cr___lazy_synth_three_way_comparator_e8545<ParserImpl_CaptureNameLess<u16>, *mut Capture>;
 
 #[cfg(feature = "v8")]
 pub type __lazy_synth_three_way_comparator_CaptureNameLess_a668 =
@@ -525,11 +530,14 @@ pub type __lazy_synth_three_way_comparator_less_u16_u16_u16 =
 pub type __lazy_synth_three_way_comparator_less_i32_i32_i32 =
     __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_755af<i32>, i32, i32>;
 
-pub type __lazy_synth_three_way_comparator_c1d4 =
-    __Cr___lazy_synth_three_way_comparator_5b513<less_pair_string_ModuleType, pair<string, i32>, pair<string, i32>>;
+pub type __lazy_synth_three_way_comparator_c1d4 = __Cr___lazy_synth_three_way_comparator_5b513<
+    __Cr_less_755af<pair_const_string_i32>,
+    pair_const_string_i32,
+    pair_const_string_i32,
+>;
 
 pub type __lazy_synth_three_way_comparator_less_string_string_string =
-    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_755af<string>, string, string>;
+    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_755af<basic_string<i8>>, basic_string<i8>, basic_string<i8>>;
 
 pub type __lazy_synth_three_way_comparator_less_string_view_d620 = __Cr___lazy_synth_three_way_comparator_5b513<
     less_string_view,
@@ -547,43 +555,43 @@ pub type __lazy_synth_three_way_comparator_less_u16_u16 =
     __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, u16, u16>;
 
 pub type __Cr___lazy_synth_three_way_comparator_less_i8_array_string_84591 =
-    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; 10], string>;
+    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; 10], basic_string<i8>>;
 
 pub type __Cr___lazy_synth_three_way_comparator_less_i8_array_string_e2b33 =
-    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; 17], string>;
+    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; 17], basic_string<i8>>;
 
 pub type __Cr___lazy_synth_three_way_comparator_less_i8_array_string_0cc35 =
-    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; 19], string>;
+    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; 19], basic_string<i8>>;
 
 pub type __Cr___lazy_synth_three_way_comparator_less_i8_array_string_3a472 =
-    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; 23], string>;
+    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; 23], basic_string<i8>>;
 
 pub type __Cr___lazy_synth_three_way_comparator_less_i8_array_string_e247c =
-    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; 3], string>;
+    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; 3], basic_string<i8>>;
 
 pub type __Cr___lazy_synth_three_way_comparator_less_i8_array_string_2e46a =
-    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; 4], string>;
+    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; 4], basic_string<i8>>;
 
 pub type __Cr___lazy_synth_three_way_comparator_less_i8_array_string_19ba8 =
-    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; 5], string>;
+    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; 5], basic_string<i8>>;
 
 pub type __Cr___lazy_synth_three_way_comparator_less_i8_array_string_b1d17 =
-    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; 6], string>;
+    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; 6], basic_string<i8>>;
 
 pub type __Cr___lazy_synth_three_way_comparator_less_i8_array_string_0ba60 =
-    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; 7], string>;
+    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; 7], basic_string<i8>>;
 
 pub type __Cr___lazy_synth_three_way_comparator_less_i8_array_string_d6911 =
-    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; 8], string>;
+    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; 8], basic_string<i8>>;
 
 pub type __Cr___lazy_synth_three_way_comparator_less_i8_array_string_27497 =
-    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; 9], string>;
+    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; 9], basic_string<i8>>;
 
 pub type __lazy_synth_three_way_comparator_less_const_i8_ptr_string =
-    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, *const i8, string>;
+    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, *const i8, basic_string<i8>>;
 
 pub type __lazy_synth_three_way_comparator_less_const_string_const_string =
-    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, string, string>;
+    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, basic_string<i8>, basic_string<i8>>;
 
 pub type __lazy_synth_three_way_comparator_less_f64_f64 =
     __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, f64, f64>;
@@ -614,7 +622,7 @@ pub type __lazy_synth_three_way_comparator_less_3ab3 =
     __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, pair<isize, isize>, pair<isize, isize>>;
 
 pub type __lazy_synth_three_way_comparator_less_bf62 =
-    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, pair<string, i32>, pair<string, i32>>;
+    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, pair_const_string_i32, pair_const_string_i32>;
 
 pub type __lazy_synth_three_way_comparator_less_e3ed =
     __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, pair<usize, usize>, pair<usize, usize>>;
@@ -631,21 +639,18 @@ pub type __lazy_synth_three_way_comparator_less_251b = __Cr___lazy_synth_three_w
 >;
 
 #[cfg(feature = "shell")]
-pub type __lazy_synth_three_way_comparator_less_9a70 = __Cr___lazy_synth_three_way_comparator_5b513<
-    __Cr_less_8c751,
-    shared_ptr<Worker, *mut Worker>,
-    shared_ptr<Worker, *mut Worker>,
->;
+pub type __lazy_synth_three_way_comparator_less_9a70 =
+    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, shared_ptr<Worker>, shared_ptr<Worker>>;
 
 #[cfg(feature = "v8")]
-pub type __lazy_synth_three_way_comparator_less_40fe = __Cr___lazy_synth_three_way_comparator_5b513<
-    __Cr_less_8c751,
-    shared_ptr<NativeModule, *mut NativeModule>,
-    shared_ptr<NativeModule, *mut NativeModule>,
->;
+pub type __lazy_synth_three_way_comparator_less_40fe =
+    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, shared_ptr<NativeModule>, shared_ptr<NativeModule>>;
 
-pub type __lazy_synth_three_way_comparator_less_string_view_const_string =
-    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, basic_string_view<i8, char_traits_i8>, string>;
+pub type __lazy_synth_three_way_comparator_less_string_view_const_string = __Cr___lazy_synth_three_way_comparator_5b513<
+    __Cr_less_8c751,
+    basic_string_view<i8, char_traits_i8>,
+    basic_string<i8>,
+>;
 
 pub type __lazy_synth_three_way_comparator_less_string_view_string_view = __Cr___lazy_synth_three_way_comparator_5b513<
     __Cr_less_8c751,
@@ -707,29 +712,30 @@ impl<_Comparator: Copy> __Cr___lazy_synth_three_way_comparator_5b513<_Comparator
 }
 
 impl<_Comparator: Copy>
-    __Cr___lazy_synth_three_way_comparator_5b513<_Comparator, pair<string, i32>, pair<string, i32>>
+    __Cr___lazy_synth_three_way_comparator_5b513<_Comparator, pair_const_string_i32, pair_const_string_i32>
 {
     #[cfg(feature = "shell")]
     #[inline]
     pub unsafe fn __Cr_call_T_T_2dbbf(
-        __lhs: *const pair<string, i32>,
-        __rhs: *const pair<string, i32>,
+        __lhs: *const pair_const_string_i32,
+        __rhs: *const pair_const_string_i32,
     ) -> __eager_compare_result {
-        __eager_compare_result::__Cr_new_i32_0cfb6(__default_three_way_comparator_dbb8::__Cr_call_T_T_8290f(
-            __lhs, __rhs,
-        ))
+        __eager_compare_result::__Cr_new_i32_0cfb6(__Cr___default_three_way_comparator_958c5::<
+            pair_const_string_i32,
+            pair_const_string_i32,
+        >::__Cr_call_T_T_8290f(__lhs, __rhs))
     }
 }
 
-impl<_Comparator: Copy> __Cr___lazy_synth_three_way_comparator_5b513<_Comparator, string, string> {
+impl<_Comparator: Copy> __Cr___lazy_synth_three_way_comparator_5b513<_Comparator, basic_string<i8>, basic_string<i8>> {
     #[cfg(feature = "torque_base")]
     #[inline]
     pub unsafe fn __Cr_call_string_ref_string_ref_2c73d(
-        __lhs: *const string,
-        __rhs: *const string,
+        __lhs: *const basic_string<i8>,
+        __rhs: *const basic_string<i8>,
     ) -> __eager_compare_result {
         __eager_compare_result::__Cr_new_i32_ea652(
-            __Cr___default_three_way_comparator_958c5::<string, string>::__Cr_call_string_ref_string_ref_ee37c(
+            __default_three_way_comparator_const_string_const_string::__Cr_call_string_ref_string_ref_ee37c(
                 __lhs, __rhs,
             ),
         )
@@ -737,11 +743,11 @@ impl<_Comparator: Copy> __Cr___lazy_synth_three_way_comparator_5b513<_Comparator
 
     #[inline]
     pub unsafe fn __Cr_call_string_ref_string_ref_6ab6d(
-        __lhs: *const string,
-        __rhs: *const string,
+        __lhs: *const basic_string<i8>,
+        __rhs: *const basic_string<i8>,
     ) -> __eager_compare_result {
         __eager_compare_result::__Cr_new_i32_0cfb6(
-            __Cr___default_three_way_comparator_958c5::<string, string>::__Cr_call_string_ref_string_ref_47ff1(
+            __default_three_way_comparator_const_string_const_string::__Cr_call_string_ref_string_ref_47ff1(
                 __lhs, __rhs,
             ),
         )
@@ -787,44 +793,31 @@ impl<_Comparator: Copy> __Cr___lazy_synth_three_way_comparator_5b513<_Comparator
     }
 }
 
-impl<const N: usize> __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; N], string> {
+impl<const N: usize> __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; N], basic_string<i8>> {
     #[inline]
     pub unsafe fn __Cr_call_i8_array_ref_string_ref_bcfbb(
         __lhs: *const [i8; N],
-        __rhs: *const string,
+        __rhs: *const basic_string<i8>,
     ) -> __eager_compare_result {
-        __eager_compare_result::__Cr_new_i32_ea652(
-            __Cr___default_three_way_comparator_958c5::<[i8; N], string>::__Cr_call_i8_array_ref_string_ref_52afd(
-                __lhs, __rhs,
-            ),
-        )
+        __eager_compare_result::__Cr_new_i32_ea652(__Cr___default_three_way_comparator_958c5::<[i8; N], basic_string<i8>>::__Cr_call_i8_array_ref_string_ref_52afd(__lhs, __rhs))
     }
 
     #[inline]
     pub unsafe fn __Cr_call_i8_array_ref_string_ref_e79f9(
         __lhs: *const [i8; N],
-        __rhs: *const string,
+        __rhs: *const basic_string<i8>,
     ) -> __eager_compare_result {
-        __eager_compare_result::__Cr_new_i32_0cfb6(
-            __Cr___default_three_way_comparator_958c5::<[i8; N], string>::__Cr_call_i8_array_ref_string_ref_53377(
-                __lhs, __rhs,
-            ),
-        )
+        __eager_compare_result::__Cr_new_i32_0cfb6(__Cr___default_three_way_comparator_958c5::<[i8; N], basic_string<i8>>::__Cr_call_i8_array_ref_string_ref_53377(__lhs, __rhs))
     }
 }
 
-impl<T: Copy>
-    __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>
-{
+impl<T: Copy> __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, shared_ptr<T>, shared_ptr<T>> {
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn __Cr_call_T_T_0154b(
-        __lhs: shared_ptr<T, *mut T>,
-        __rhs: shared_ptr<T, *mut T>,
-    ) -> __eager_compare_result {
+    pub unsafe fn __Cr_call_T_T_0154b(__lhs: shared_ptr<T>, __rhs: shared_ptr<T>) -> __eager_compare_result {
         __eager_compare_result::__Cr_new_i32_0cfb6(__Cr___default_three_way_comparator_958c5::<
-            shared_ptr<T, *mut T>,
-            shared_ptr<T, *mut T>,
+            shared_ptr<T>,
+            shared_ptr<T>,
         >::__Cr_call_T_T_1e5b7(__lhs, __rhs))
     }
 }
@@ -833,7 +826,7 @@ impl __lazy_synth_three_way_comparator_less_string_view_const_string {
     #[inline]
     pub unsafe fn call_string_view_ref_string_ref(
         __lhs: basic_string_view<i8, char_traits_i8>,
-        __rhs: *const string,
+        __rhs: *const basic_string<i8>,
     ) -> __eager_compare_result {
         __eager_compare_result::__Cr_new_i32_0cfb6(
             __default_three_way_comparator_string_view_const_string::call_string_view_ref_string_ref(__lhs, __rhs),

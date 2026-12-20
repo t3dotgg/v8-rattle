@@ -9,7 +9,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_Data_acd81, make_unique_T_712, unique_ptr_3bc1, unique_ptr_PersistentHandles,
 };
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_PersistentHandlesScope_0};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
@@ -37,7 +37,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::{False, Null, True, Undefined};
 use crate::src::objects::oddball_predicates::IsAnyHole_Tagged_HeapObject;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::utils::utils::BytecodeOffset;
 use crate::src::zone::zone::Zone;
 use crate::test_::unittests::compiler::node_test_utils::IsHeapConstant;
@@ -46,7 +46,9 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
     CmpHelperLT_u32_u32, internal_CmpHelperNE_u32_u32_i8_ptr_i8_ptr_u32_ref_u32_ref_1477_54916,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_GraphTest;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin, WithZoneMixin};
+use crate::test_::unittests::test_utils::{
+    TestWithIsolate, TestWithNativeContextAndZone, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
     internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_3c793,
@@ -62,11 +64,13 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 
 impl GraphTest {
     pub unsafe fn ctor(this: *mut Self, num_parameters: i32) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) = &raw const GraphTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).data_ = make_unique_Data_0(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             num_parameters,
         );
     }
@@ -77,14 +81,15 @@ impl GraphTest {
             &raw mut (*this).data_,
             std::ptr::null_mut::<rt::c_void>(),
         );
-        Zone::Reset(WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>));
+        Zone::Reset(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
         __Cr_unique_ptr_Data_acd81::__Cr_op_assign_unique_ptr_Data_ref_5dc91(
             &raw mut (*this).data_,
             &mut rt::scoped(make_unique_Data_0(
-                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext,
-                ),
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 num_parameters,
             ))
             .0,
@@ -188,7 +193,7 @@ impl GraphTest {
         let type_ = Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(
             Self::broker(this),
             Handle::<Object>::new_T_172::<HeapObject>(*value),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         NodeProperties::SetType(node, type_);
         node
@@ -204,7 +209,7 @@ impl GraphTest {
         let type_ = Type::Constant_JSHeapBroker_ptr_Handle_Object_Zone_ptr(
             Self::broker(this),
             Handle::<Object>::new_T_172::<HeapObject>(*value),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         NodeProperties::SetType(node, type_);
         node
@@ -214,8 +219,9 @@ impl GraphTest {
         Self::HeapConstantNoHole(
             this,
             &Handle::<HeapObject>::new_T_172::<False>(FactoryBase::<Factory>::internal_false_value_4ebcb(
-                TestWithNativeContext::factory::<WithDefaultPlatformMixin<Test>>(this as *const TestWithNativeContext)
-                    as *mut FactoryBase<Factory>,
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::factory::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                ) as *mut FactoryBase<Factory>,
             )),
         )
     }
@@ -224,8 +230,9 @@ impl GraphTest {
         Self::HeapConstantNoHole(
             this,
             &Handle::<HeapObject>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(
-                TestWithNativeContext::factory::<WithDefaultPlatformMixin<Test>>(this as *const TestWithNativeContext)
-                    as *mut FactoryBase<Factory>,
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::factory::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                ) as *mut FactoryBase<Factory>,
             )),
         )
     }
@@ -234,8 +241,9 @@ impl GraphTest {
         Self::HeapConstantNoHole(
             this,
             &Handle::<HeapObject>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(
-                TestWithNativeContext::factory::<WithDefaultPlatformMixin<Test>>(this as *const TestWithNativeContext)
-                    as *mut FactoryBase<Factory>,
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::factory::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                ) as *mut FactoryBase<Factory>,
             )),
         )
     }
@@ -271,42 +279,46 @@ impl GraphTest {
         )
     }
 
-    pub unsafe fn IsFalseConstant(ret: *mut Matcher<*mut Node, *mut Node>, this: *mut Self) {
+    pub unsafe fn IsFalseConstant(ret: *mut Matcher<*mut Node>, this: *mut Self) {
         IsHeapConstant(
             ret,
             Handle::<HeapObject>::new_T_172::<False>(FactoryBase::<Factory>::internal_false_value_4ebcb(
-                TestWithNativeContext::factory::<WithDefaultPlatformMixin<Test>>(this as *const TestWithNativeContext)
-                    as *mut FactoryBase<Factory>,
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::factory::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                ) as *mut FactoryBase<Factory>,
             )),
         );
     }
 
-    pub unsafe fn IsTrueConstant(ret: *mut Matcher<*mut Node, *mut Node>, this: *mut Self) {
+    pub unsafe fn IsTrueConstant(ret: *mut Matcher<*mut Node>, this: *mut Self) {
         IsHeapConstant(
             ret,
             Handle::<HeapObject>::new_T_172::<True>(FactoryBase::<Factory>::internal_true_value_175bd(
-                TestWithNativeContext::factory::<WithDefaultPlatformMixin<Test>>(this as *const TestWithNativeContext)
-                    as *mut FactoryBase<Factory>,
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::factory::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                ) as *mut FactoryBase<Factory>,
             )),
         );
     }
 
-    pub unsafe fn IsNullConstant(ret: *mut Matcher<*mut Node, *mut Node>, this: *mut Self) {
+    pub unsafe fn IsNullConstant(ret: *mut Matcher<*mut Node>, this: *mut Self) {
         IsHeapConstant(
             ret,
             Handle::<HeapObject>::new_T_172::<Null>(FactoryBase::<Factory>::internal_null_value_df4cf(
-                TestWithNativeContext::factory::<WithDefaultPlatformMixin<Test>>(this as *const TestWithNativeContext)
-                    as *mut FactoryBase<Factory>,
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::factory::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                ) as *mut FactoryBase<Factory>,
             )),
         );
     }
 
-    pub unsafe fn IsUndefinedConstant(ret: *mut Matcher<*mut Node, *mut Node>, this: *mut Self) {
+    pub unsafe fn IsUndefinedConstant(ret: *mut Matcher<*mut Node>, this: *mut Self) {
         IsHeapConstant(
             ret,
             Handle::<HeapObject>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(
-                TestWithNativeContext::factory::<WithDefaultPlatformMixin<Test>>(this as *const TestWithNativeContext)
-                    as *mut FactoryBase<Factory>,
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::factory::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                ) as *mut FactoryBase<Factory>,
             )),
         );
     }
@@ -319,7 +331,7 @@ impl TypedGraphTest {
         Typer::ctor(
             &raw mut (*this).typer_,
             GraphTest::broker(this as *mut GraphTest),
-            Flags::<u8, u8>::base_new_T_a7beb(Typer::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Typer::kNoFlags),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
         );
@@ -338,7 +350,7 @@ pub unsafe fn start_kDummyOperator() {
     Operator::ctor(
         kDummyOperator.start(),
         0,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         c"Dummy".as_ptr(),
         0,
         0,
@@ -550,11 +562,11 @@ pub static GraphTest_NewNode_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late
 
 pub unsafe fn start_GraphTest_NewNode_Test_test_info_() {
     *GraphTest_NewNode_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3bc1);
-        string::ctor_0(t_1.p(), c"GraphTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NewNode".as_ptr(),
@@ -564,7 +576,7 @@ pub unsafe fn start_GraphTest_NewNode_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -603,7 +615,7 @@ impl GraphTest_NewNode_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GraphTest {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
     pub data_: __Cr_unique_ptr_Data_acd81,
 }
 
@@ -639,7 +651,7 @@ impl GraphTest {
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const GraphTest_VTABLE.0.0.slots as *const rt::Table;
         __Cr_unique_ptr_Data_acd81::__Cr_dtor_445f9(&raw mut (*this).data_);
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 
     #[inline]
@@ -656,7 +668,7 @@ impl GraphTest {
     }
 
     #[inline]
-    pub unsafe fn IsBooleanConstant(ret: *mut Matcher<*mut Node, *mut Node>, this: *mut Self, value: bool) {
+    pub unsafe fn IsBooleanConstant(ret: *mut Matcher<*mut Node>, this: *mut Self, value: bool) {
         if value {
             Self::IsTrueConstant(ret, this);
         } else {
@@ -684,10 +696,7 @@ impl GraphTest {
     pub unsafe fn broker(this: *mut Self) -> *mut JSHeapBroker { &raw mut (*(*this).data_.op_arrow()).broker_ }
 
     #[inline]
-    pub unsafe fn CanonicalHandle<T: Copy>(
-        this: *mut Self,
-        object: internal_Tagged_c3d49<T, Tagged_HeapObject>,
-    ) -> Handle<T> {
+    pub unsafe fn CanonicalHandle<T: Copy>(this: *mut Self, object: internal_Tagged_c3d49<T>) -> Handle<T> {
         JSHeapBroker::compiler_CanonicalPersistentHandle_T_293_084a3::<T>(Self::broker(this), object)
     }
 

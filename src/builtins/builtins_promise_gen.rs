@@ -36,7 +36,7 @@ impl PromiseBuiltinsAssembler {
         CodeStubAssembler::Allocate(
             this as *mut CodeStubAssembler,
             (size_of::<JSPromise>() + (Promise::kEmbedderFieldCount * kEmbedderDataSlotSize) as usize) as i32,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         )
     }
 }

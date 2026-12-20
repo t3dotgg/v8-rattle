@@ -9,9 +9,9 @@ use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::Local;
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::__vector::vector::{vector_JsType, vector_i8, vector_u16, vector_vector_u16, vector_vector_u8};
+use crate::lib::__vector::vector::{vector_JsType, vector_u16};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::Use;
@@ -29,9 +29,7 @@ use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::regexp::regexp::RegExp;
 use crate::src::regexp::regexp_flags::{Flag, flag};
 use crate::test_::unittests::regexp::regexp_grammar::InPatternGrammar;
-use crate::test_::unittests::test_utils::{
-    WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin};
 use crate::third_party::fuzztest::src::fuzztest::domain_core::{
     Arbitrary_u16, Arbitrary_u8, BitFlagCombinationOf_Flag, ContainerOf_vector_u16_0b78, ContainerOf_vector_u16_5646,
     ContainerOf_vector_u16_ArbitraryImpl_u16, ContainerOf_vector_u8_9783, ContainerOf_vector_u8_ArbitraryImpl_u8,
@@ -52,12 +50,12 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of
     SequenceContainerOfImpl_vector_u8_7bbb, SequenceContainerOfImpl_vector_u8_8317,
     SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{Domain, Domain_Flags};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
     DomainBase_35d0, DomainBase_FilterImpl_Flags_f0f9, DomainBase_e16f,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImpl;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl::FilterImpl_Flags;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl::FilterImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::InGrammarImpl_PatternNode;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{
@@ -78,7 +76,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Tes
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTest<T> {
-    pub base_TestWithContext: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base_TestWithContext: WithContextMixin<TestWithIsolate>,
     pub context_: Local<Context>,
     pub isolate_: *mut Isolate,
     pub i_isolate_: *mut crate::src::execution::isolate::Isolate,
@@ -340,13 +338,10 @@ impl<T: Copy> RegExpTest<T> {
         );
         *(this as *mut *const rt::Table) = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
-        (*this).context_ =
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>);
-        (*this).isolate_ = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        (*this).context_ = WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+            this as *const WithContextMixin<TestWithIsolate>,
         );
+        (*this).isolate_ = TestWithIsolate::isolate(this as *const TestWithIsolate);
         (*this).i_isolate_ = (*this).isolate_ as *mut crate::src::execution::isolate::Isolate;
         (*this).factory_ = crate::src::execution::isolate::Isolate::factory((*this).i_isolate_);
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).expose_gc, true);
@@ -385,8 +380,8 @@ impl RegExpTest<u8> {
 
     pub unsafe fn RunRegExp(
         this: *mut Self,
-        regexp_input: *const string,
-        flags: *const Flags<i32, i32>,
+        regexp_input: *const basic_string<i8>,
+        flags: *const Flags<i32>,
         test_input: *const vector_JsType,
     ) {
         rt::check!(
@@ -394,13 +389,13 @@ impl RegExpTest<u8> {
             V8_Fatal,
             c"!i_isolate_->has_exception()"
         );
-        if string::__Cr_size_const_a6eef(regexp_input) > 2147483647 {
+        if <basic_string<i8>>::__Cr_size_const_a6eef(regexp_input) > 2147483647 {
             return;
         }
         // Convert input string.
         let maybe_source = MaybeDirectHandle::<String_>::internal_new_T_271_1b3f5(Factory::NewStringFromUtf8(
             (*this).factory_,
-            string::to_string_view(regexp_input),
+            <basic_string<i8>>::to_string_view(regexp_input),
             allocation_type::kYoung,
         ));
         let mut source = DirectHandle::<String_>::new();
@@ -466,8 +461,8 @@ impl RegExpTest<u16> {
 
     pub unsafe fn RunRegExp_vector_u16_ref(
         this: *mut Self,
-        regexp_input: *const string,
-        flags: *const Flags<i32, i32>,
+        regexp_input: *const basic_string<i8>,
+        flags: *const Flags<i32>,
         test_input: *const vector_u16,
     ) {
         rt::check!(
@@ -475,13 +470,13 @@ impl RegExpTest<u16> {
             V8_Fatal,
             c"!i_isolate_->has_exception()"
         );
-        if string::__Cr_size_const_a6eef(regexp_input) > 2147483647 {
+        if <basic_string<i8>>::__Cr_size_const_a6eef(regexp_input) > 2147483647 {
             return;
         }
         // Convert input string.
         let maybe_source = MaybeDirectHandle::<String_>::internal_new_T_271_1b3f5(Factory::NewStringFromUtf8(
             (*this).factory_,
-            string::to_string_view(regexp_input),
+            <basic_string<i8>>::to_string_view(regexp_input),
             allocation_type::kYoung,
         ));
         let mut source = DirectHandle::<String_>::new();
@@ -536,7 +531,7 @@ impl RegExpTest<u16> {
 }
 
 /// Domain over all combinations of regexp flags.
-pub unsafe fn ArbitraryFlags(ret: *mut Domain_Flags) {
+pub unsafe fn ArbitraryFlags(ret: *mut Domain<Flags<i32>>) {
     // The unicode and unicode_sets bits are incompatible.
     rt::local!(bits_supporting_unicode, BitFlagCombinationOfImpl_Flag);
     BitFlagCombinationOf_Flag(
@@ -598,12 +593,12 @@ pub unsafe fn ArbitraryFlags(ret: *mut Domain_Flags) {
     // Filter out any other incompatibilities.
     *ret = {
         rt::temp!(t_5, MapImpl_Lambda_1679);
-        rt::temp!(t_4, FilterImpl_Flags);
+        rt::temp!(t_4, FilterImpl<Flags<i32>>);
         Filter_30de(t_4.p(), ArbitraryFlags_Lambda_58 { _empty: 0 }, {
             MapImpl_Lambda_1679::internal_ctor_MapImpl_Lambda_1679_ref_fb030(t_5.p(), flags);
             t_5.live()
         });
-        Domain_Flags::new_FilterImpl_Flags_CopyableAny(t_4.live() as *mut DomainBase_FilterImpl_Flags_f0f9)
+        Domain::<Flags<i32>>::new_FilterImpl_Flags_CopyableAny(t_4.live() as *mut DomainBase_FilterImpl_Flags_f0f9)
     };
 }
 
@@ -615,9 +610,7 @@ pub struct ArbitraryFlags_Lambda_54 {
 
 impl ArbitraryFlags_Lambda_54 {
     #[inline]
-    pub unsafe fn call_Flag(this: *const Self, bits: Flag) -> Flags<i32, i32> {
-        Flags::<i32, i32>::base_new_T_a7beb(bits)
-    }
+    pub unsafe fn call_Flag(this: *const Self, bits: Flag) -> Flags<i32> { <Flags<i32>>::base_new_T_a7beb(bits) }
 }
 
 #[repr(C)]
@@ -628,7 +621,7 @@ pub struct ArbitraryFlags_Lambda_58 {
 
 impl ArbitraryFlags_Lambda_58 {
     #[inline]
-    pub unsafe fn call(this: *const Self, f: Flags<i32, i32>) -> bool { RegExp::VerifyFlags(f) }
+    pub unsafe fn call(this: *const Self, f: Flags<i32>) -> bool { RegExp::VerifyFlags(f) }
 }
 
 /// Domain over bytes for a test string to test regular expressions on.
@@ -637,7 +630,7 @@ impl ArbitraryFlags_Lambda_58 {
 /// strings with arbitrary characters.
 pub unsafe fn ArbitraryBytes_u8(ret: *mut Domain<vector_JsType>, example: *const vector_JsType) {
     let signed_to_unsigned = ArbitraryBytes_Lambda::<u8> { _empty: 0, _of: std::marker::PhantomData };
-    rt::local!(just_example, ElementOfImpl<vector_JsType, vector_vector_u8>);
+    rt::local!(just_example, ElementOfImpl<vector_JsType>);
     {
         rt::temp!(t_1, vector_JsType);
         vector_JsType::__Cr_ctor_T_b7b0f(t_1.p(), example);
@@ -647,7 +640,7 @@ pub unsafe fn ArbitraryBytes_u8(ret: *mut Domain<vector_JsType>, example: *const
     rt::local!(simple_char, MapImpl_Lambda_06ff);
     {
         rt::temp!(t_3, InRangeImpl<i8>);
-        rt::temp!(t_4, ElementOfImpl<i8, vector_i8>);
+        rt::temp!(t_4, ElementOfImpl<i8>);
         rt::temp!(t_2, OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8);
         OneOf_InRangeImpl_i8_ElementOfImpl_i8(
             t_2.p(),
@@ -717,7 +710,7 @@ pub unsafe fn ArbitraryBytes_u8(ret: *mut Domain<vector_JsType>, example: *const
     }
     let _arbitrary_chars = rt::guard(arbitrary_chars);
     *ret = {
-        rt::temp!(t_13, ElementOfImpl<vector_JsType, vector_vector_u8>);
+        rt::temp!(t_13, ElementOfImpl<vector_JsType>);
         rt::temp!(t_14, SequenceContainerOfImpl_vector_u8_8317);
         rt::temp!(t_15, SequenceContainerOfImpl_vector_u8_7bbb);
         rt::temp!(t_16, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8);
@@ -725,10 +718,7 @@ pub unsafe fn ArbitraryBytes_u8(ret: *mut Domain<vector_JsType>, example: *const
         OneOf_8c3d(
             t_12.p(),
             {
-                ElementOfImpl::<vector_JsType, vector_vector_u8>::ctor_ElementOfImpl_vector_u8_ref(
-                    t_13.p(),
-                    just_example,
-                );
+                <ElementOfImpl<vector_JsType>>::ctor_ElementOfImpl_vector_u8_ref(t_13.p(), just_example);
                 t_13.live()
             },
             {
@@ -756,7 +746,7 @@ pub unsafe fn ArbitraryBytes_u8(ret: *mut Domain<vector_JsType>, example: *const
 
 pub unsafe fn ArbitraryBytes_u16(ret: *mut Domain<vector_u16>, example: *const vector_u16) {
     let signed_to_unsigned = ArbitraryBytes_Lambda::<u16> { _empty: 0, _of: std::marker::PhantomData };
-    rt::local!(just_example, ElementOfImpl<vector_u16, vector_vector_u16>);
+    rt::local!(just_example, ElementOfImpl<vector_u16>);
     {
         rt::temp!(t_1, vector_u16);
         vector_u16::__Cr_ctor_T_b7b0f(t_1.p(), example);
@@ -766,7 +756,7 @@ pub unsafe fn ArbitraryBytes_u16(ret: *mut Domain<vector_u16>, example: *const v
     rt::local!(simple_char, MapImpl_Lambda_3ac6);
     {
         rt::temp!(t_3, InRangeImpl<i8>);
-        rt::temp!(t_4, ElementOfImpl<i8, vector_i8>);
+        rt::temp!(t_4, ElementOfImpl<i8>);
         rt::temp!(t_2, OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8);
         OneOf_InRangeImpl_i8_ElementOfImpl_i8(
             t_2.p(),
@@ -836,7 +826,7 @@ pub unsafe fn ArbitraryBytes_u16(ret: *mut Domain<vector_u16>, example: *const v
     }
     let _arbitrary_chars = rt::guard(arbitrary_chars);
     *ret = {
-        rt::temp!(t_13, ElementOfImpl<vector_u16, vector_vector_u16>);
+        rt::temp!(t_13, ElementOfImpl<vector_u16>);
         rt::temp!(t_14, SequenceContainerOfImpl_vector_u16_fa3a);
         rt::temp!(t_15, SequenceContainerOfImpl_vector_u16_fd77);
         rt::temp!(t_16, SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16);
@@ -844,10 +834,7 @@ pub unsafe fn ArbitraryBytes_u16(ret: *mut Domain<vector_u16>, example: *const v
         OneOf_097b(
             t_12.p(),
             {
-                ElementOfImpl::<vector_u16, vector_vector_u16>::ctor_ElementOfImpl_vector_u16_ref(
-                    t_13.p(),
-                    just_example,
-                );
+                <ElementOfImpl<vector_u16>>::ctor_ElementOfImpl_vector_u16_ref(t_13.p(), just_example);
                 t_13.live()
             },
             {
@@ -923,7 +910,7 @@ pub unsafe fn ArbitraryTwoBytes(ret: *mut Domain<vector_u16>) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpOneByteTest {
-    pub base_TestWithContext: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base_TestWithContext: WithContextMixin<TestWithIsolate>,
     pub context_: Local<Context>,
     pub isolate_: *mut Isolate,
     pub i_isolate_: *mut crate::src::execution::isolate::Isolate,
@@ -1154,12 +1141,12 @@ pub static fuzztest_reg___RegExpOneByteTest___RunRegExp: rt::Global<Registration
 
 pub unsafe fn start_fuzztest_reg___RegExpOneByteTest___RunRegExp() {
     _ = {
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
         rt::temp!(t_2, Registration_8b3c);
         rt::temp!(t_6, InGrammarImpl_PatternNode);
-        rt::temp!(t_7, Domain_Flags);
+        rt::temp!(t_7, Domain<Flags<i32>>);
         rt::temp!(t_8, Domain<vector_JsType>);
         rt::temp!(t_1, Registration_181a);
         *RegistrationToken::op_assign_f337(&mut RegistrationToken { _empty: 0 }, {
@@ -1169,15 +1156,19 @@ pub unsafe fn start_fuzztest_reg___RegExpOneByteTest___RunRegExp() {
                     GetRegistrationWithFixture::<RegExpOneByteTest, DefaultRegistrationBase_string_Flags_vector_u8>(
                         t_2.p(),
                         {
-                            string::ctor_0(t_3.p(), c"RegExpOneByteTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"RegExpOneByteTest".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_3.live()
                         },
                         {
-                            string::ctor_0(t_4.p(), c"RunRegExp".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_4.p(), c"RunRegExp".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_4.live()
                         },
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_5.p(),
                                 c"../../test/unittests/regexp/regexp-fuzzer.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1189,8 +1180,8 @@ pub unsafe fn start_fuzztest_reg___RegExpOneByteTest___RunRegExp() {
                             RegExpTest::<u8>::RunRegExp
                                 as unsafe fn(
                                     *mut RegExpTest<u8>,
-                                    *const string,
-                                    *const Flags<i32, i32>,
+                                    *const basic_string<i8>,
+                                    *const Flags<i32>,
                                     *const vector_JsType,
                                 ),
                         ),
@@ -1218,7 +1209,7 @@ pub unsafe fn start_fuzztest_reg___RegExpOneByteTest___RunRegExp() {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpTwoByteTest {
-    pub base_TestWithContext: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base_TestWithContext: WithContextMixin<TestWithIsolate>,
     pub context_: Local<Context>,
     pub isolate_: *mut Isolate,
     pub i_isolate_: *mut crate::src::execution::isolate::Isolate,
@@ -1444,12 +1435,12 @@ pub static fuzztest_reg___RegExpTwoByteTest___RunRegExp: rt::Global<Registration
 
 pub unsafe fn start_fuzztest_reg___RegExpTwoByteTest___RunRegExp() {
     _ = {
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
         rt::temp!(t_2, Registration_e905);
         rt::temp!(t_6, InGrammarImpl_PatternNode);
-        rt::temp!(t_7, Domain_Flags);
+        rt::temp!(t_7, Domain<Flags<i32>>);
         rt::temp!(t_8, Domain<vector_u16>);
         rt::temp!(t_1, Registration_a721);
         *RegistrationToken::op_assign_7315(&mut RegistrationToken { _empty: 0 }, {
@@ -1459,15 +1450,19 @@ pub unsafe fn start_fuzztest_reg___RegExpTwoByteTest___RunRegExp() {
                     GetRegistrationWithFixture::<RegExpTwoByteTest, DefaultRegistrationBase_string_Flags_vector_u16>(
                         t_2.p(),
                         {
-                            string::ctor_0(t_3.p(), c"RegExpTwoByteTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"RegExpTwoByteTest".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_3.live()
                         },
                         {
-                            string::ctor_0(t_4.p(), c"RunRegExp".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_4.p(), c"RunRegExp".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_4.live()
                         },
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_5.p(),
                                 c"../../test/unittests/regexp/regexp-fuzzer.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1479,8 +1474,8 @@ pub unsafe fn start_fuzztest_reg___RegExpTwoByteTest___RunRegExp() {
                             RegExpTest::<u16>::RunRegExp_vector_u16_ref
                                 as unsafe fn(
                                     *mut RegExpTest<u16>,
-                                    *const string,
-                                    *const Flags<i32, i32>,
+                                    *const basic_string<i8>,
+                                    *const Flags<i32>,
                                     *const vector_u16,
                                 ),
                         ),

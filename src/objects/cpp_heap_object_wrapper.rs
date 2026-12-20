@@ -14,10 +14,10 @@ use crate::src::objects::heap_object::{
     HeapObject, IsCppGCManagedBase_Tagged_HeapObject, IsCppHeapExternalObject_Tagged_HeapObject,
     IsExternalString_Tagged_HeapObject,
 };
-use crate::src::objects::js_objects::{JSAPIObjectWithEmbedderSlots, JSObject};
+use crate::src::objects::js_objects::{JSAPIObjectWithEmbedderSlots, JSObject, JSSpecialObject};
 use crate::src::objects::managed::CppGCManagedBase;
 use crate::src::objects::string::ExternalString;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_351e1, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{internal_Tagged_351e1, internal_Tagged_c3d49};
 use crate::src::objects::union::Union_JSObject_bc8a;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
 use rt::offset_of;
@@ -26,7 +26,7 @@ impl CppHeapObjectWrapper {
     // Include the non-inl header before the rest of the headers.
 
     #[inline(always)]
-    pub unsafe fn From(object: internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>) -> Self {
+    pub unsafe fn From(object: internal_Tagged_351e1<Union_JSObject_bc8a>) -> Self {
         if IsCppHeapExternalObject_Tagged_HeapObject(object.base) {
             return Self::new_Tagged_CppHeapExternalObject(internal_Cast_T_SourceLocation_520_31341::<
                 Union_JSObject_bc8a,
@@ -52,45 +52,35 @@ impl CppHeapObjectWrapper {
     }
 
     #[inline(always)]
-    pub unsafe fn new_Tagged_CppHeapExternalObject(
-        object: internal_Tagged_c3d49<CppHeapExternalObject, Tagged_HeapObject>,
-    ) -> Self {
+    pub unsafe fn new_Tagged_CppHeapExternalObject(object: internal_Tagged_c3d49<CppHeapExternalObject>) -> Self {
         Self {
-            object_: internal_Tagged_351e1::<Union_JSObject_bc8a, Tagged_HeapObject>::internal_new_T_674_418ab::<
-                CppHeapExternalObject,
-            >(object),
+            object_: <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<CppHeapExternalObject>(
+                object,
+            ),
             offset_: offset_of!(CppHeapExternalObject, cpp_heap_wrappable_) as i32,
         }
     }
 
     #[inline(always)]
-    pub unsafe fn new_Tagged_CppGCManagedBase(
-        object: internal_Tagged_c3d49<CppGCManagedBase, Tagged_HeapObject>,
-    ) -> Self {
+    pub unsafe fn new_Tagged_CppGCManagedBase(object: internal_Tagged_c3d49<CppGCManagedBase>) -> Self {
         Self {
-            object_: internal_Tagged_351e1::<Union_JSObject_bc8a, Tagged_HeapObject>::internal_new_T_674_418ab::<
-                CppGCManagedBase,
-            >(object),
+            object_: <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<CppGCManagedBase>(object),
             offset_: offset_of!(CppGCManagedBase, cpp_gc_wrapper_) as i32,
         }
     }
 
     #[inline(always)]
-    pub unsafe fn new_Tagged_ExternalString(object: internal_Tagged_c3d49<ExternalString, Tagged_HeapObject>) -> Self {
+    pub unsafe fn new_Tagged_ExternalString(object: internal_Tagged_c3d49<ExternalString>) -> Self {
         Self {
-            object_: internal_Tagged_351e1::<Union_JSObject_bc8a, Tagged_HeapObject>::internal_new_T_674_418ab::<
-                ExternalString,
-            >(object),
+            object_: <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<ExternalString>(object),
             offset_: offset_of!(ExternalString, base.resource_) as i32,
         }
     }
 
     #[inline(always)]
-    pub unsafe fn new(object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>) -> Self {
+    pub unsafe fn new(object: internal_Tagged_c3d49<JSObject>) -> Self {
         Self {
-            object_: internal_Tagged_351e1::<Union_JSObject_bc8a, Tagged_HeapObject>::internal_new_T_674_418ab::<
-                JSObject,
-            >(object),
+            object_: <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<JSObject>(object),
             offset_: offset_of!(JSAPIObjectWithEmbedderSlots, cpp_heap_wrappable_) as i32,
         }
     }
@@ -140,6 +130,9 @@ impl CppHeapObjectWrapper {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CppHeapObjectWrapper {
-    pub object_: internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
+    pub object_: internal_Tagged_351e1<Union_JSObject_bc8a>,
     pub offset_: i32,
 }
+const _: () = assert!(
+    offset_of!(JSAPIObjectWithEmbedderSlots, cpp_heap_wrappable_) == offset_of!(JSSpecialObject, cpp_heap_wrappable_)
+);

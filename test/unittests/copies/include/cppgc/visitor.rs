@@ -36,10 +36,10 @@ use crate::include::cppgc::persistent::{
     BasicPersistent_Small_StrongPersistentPolicy, BasicPersistent_aa38, BasicPersistent_b189, BasicPersistent_f07d,
 };
 use crate::include::cppgc::trace_trait::{
-    TraceTraitBase, TraceTraitBase_CompactableHolder_1, TraceTraitBase_CompactableHolder_10,
-    TraceTraitBase_CompactableHolder_3, TraceTraitBase_GCedWithInlinedArray_Large,
-    TraceTraitBase_GCedWithInlinedArray_Small, TraceTraitBase_InlinedObject_Large, TraceTraitBase_InlinedObject_Small,
-    internal_TraceTraitBase_Inner_a0f52, internal_TraceTraitBase_Inner_c3c83,
+    TraceTraitBase, TraceTraitBase_CompactableHolder_10, TraceTraitBase_CompactableHolder_3,
+    TraceTraitBase_GCedWithInlinedArray_Large, TraceTraitBase_GCedWithInlinedArray_Small,
+    TraceTraitBase_InlinedObject_Large, TraceTraitBase_InlinedObject_Small, internal_TraceTraitBase_Inner_a0f52,
+    internal_TraceTraitBase_Inner_c3c83,
 };
 use crate::include::cppgc::visitor::{EphemeronPair, RootVisitor, RootVisitor_vtable, Visitor, Visitor_vtable};
 use crate::test_::unittests::heap::cppgc::allocation_unittest::{
@@ -1931,15 +1931,15 @@ impl RootVisitor {
 
     #[inline]
     pub unsafe fn Trace_e7ae(this: *mut Self, p: *const BasicPersistent_7c3f) {
-        let object = Self::internal_Extract_T_515_30285::<CompactableHolder<1, 1>, StrongPersistentPolicy>(p);
+        let object = Self::internal_Extract_T_515_30285::<CompactableHolder<1>, StrongPersistentPolicy>(p);
         if object.is_null() {
             return;
         }
         ((**(this as *const *const RootVisitor_vtable)).VisitRoot)(
             this,
             object,
-            TraceTraitBase_CompactableHolder_1::internal_GetTraceDescriptor_void_ptr_506af(object),
-            rt::same_bytes(Self::ExtractLocation::<CompactableHolder<1, 1>, StrongPersistentPolicy>(p)),
+            TraceTraitBase::<CompactableHolder<1>>::internal_GetTraceDescriptor_void_ptr_506af(object),
+            rt::same_bytes(Self::ExtractLocation::<CompactableHolder<1>, StrongPersistentPolicy>(p)),
         );
     }
 

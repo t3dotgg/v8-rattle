@@ -37,7 +37,7 @@ use crate::src::codegen::x64::assembler_x64::{
 };
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
 use crate::src::codegen::x64::register_x64::{Register, kReturnRegister0, kWasmImplicitArgRegister, no_reg};
-use crate::src::common::globals::{kInt32Size, kSystemPointerSize, kTaggedSize};
+use crate::src::common::globals::{WasmCodePointer, kInt32Size, kSystemPointerSize, kTaggedSize, kUInt32Size};
 use crate::src::compiler::linkage::CallDescriptor;
 use crate::src::copies::base::iterator::Reversed_970c;
 use crate::src::copies::base::macros::RoundUp_i32;
@@ -1287,6 +1287,7 @@ impl LiftoffAssembler {
             // than param regs, this will always succeed.
             let free_regs = kGpCacheRegList.MaskOut(param_regs);
             let new_target = free_regs.GetFirstRegSet();
+            const { assert!(size_of::<WasmCodePointer>() == kUInt32Size as usize) };
             ParallelMove::MoveRegister(parallel_move, new_target, LiftoffRegister::new_Register(*target), kI32);
             *target = new_target.gp();
         }
@@ -1776,6 +1777,8 @@ impl LiftoffAssembler {
         (&raw const *self as *mut u8).add(392) as *mut *mut ValueKind
     }
 }
+const _: () = assert!(!kNeedI64RegPair);
+const _: () = assert!(size_of::<ValueKind>() == 1, "Reconsider this inlining if ValueKind gets bigger");
 
 #[repr(C)]
 #[derive(Clone, Copy)]

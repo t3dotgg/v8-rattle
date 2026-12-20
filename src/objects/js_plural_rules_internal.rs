@@ -44,7 +44,7 @@ use crate::src::handles::maybe_handles::MaybeDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::intl_objects::{
     Intl, Intl_CompactDisplay, Intl_Notation, Intl_NumberFormatDigitOptions, Intl_ResolvedLocale, intl_notation,
@@ -57,7 +57,7 @@ use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 
 pub unsafe fn CreateICUPluralRules(
     isolate: *mut Isolate,
@@ -337,7 +337,7 @@ impl ICU4CPluralRulesBackend {
     pub unsafe fn SelectRange(
         this: *const Self,
         isolate: *mut Isolate,
-        locale_str: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        locale_str: internal_Tagged_c3d49<String_>,
         x: f64,
         y: f64,
     ) -> MaybeDirectHandle<String_> {
@@ -469,9 +469,9 @@ impl ICU4CPluralRulesBackend_PopulateResolvedOptions_Lambda {
                         allocation_type::kYoung,
                     ),
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     (*(*this).plural_categories).op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     {
                         let v_3 = *(*this).index;
                         *(*this).index = v_3.wrapping_add(1);

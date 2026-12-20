@@ -22,12 +22,13 @@ use crate::include::v8_value::Value;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::unique_ptr_DiscardedSamplesDelegate;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_string_0, __optional_storage_base_string};
-use crate::lib::__tree::{__tree_iterator_a414, __tree_node_60e9};
+use crate::lib::__optional::optional::{__optional_storage_base_string, optional_string};
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_iterator_a414};
+use crate::lib::__utility::pair::pair_const_string_TimeTicks;
 use crate::lib::map::{__Cr_op_eq_T_T_414b9, __map_iterator, map_string_TimeTicks};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
-use crate::opaque::AllowAllocationTag;
+use crate::opaque::{AllowAllocationTag, __value_type_string_TimeTicks};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::Use;
 use crate::src::base::platform::platform::OS;
@@ -99,33 +100,27 @@ pub unsafe fn WriteToFile(
 
 pub static kCpuProfileOutputFilename: rt::Const<*const i8> = rt::Const::new(c"v8.prof".as_ptr());
 
-pub unsafe fn GetTimerLabel(
-    ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-    args: *const ConsoleCallArguments,
-) {
+pub unsafe fn GetTimerLabel(ret: *mut optional_string, args: *const ConsoleCallArguments) {
     if ConsoleCallArguments::Length(args) == 0 {
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<8>(
-            ret,
-            c"default".as_ptr() as *const [i8; 8],
-        );
+        optional_string::ctor_i8_array_ref::<8>(ret, c"default".as_ptr() as *const [i8; 8]);
         return;
     }
     rt::local!(label, SafeUtf8Value);
     SafeUtf8Value::ctor(label, ConsoleCallArguments::GetIsolate(args), ConsoleCallArguments::op_index(args, 0));
     let _label = rt::guard(label);
     if !SafeUtf8Value::to_bool(label) {
-        *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+        *ret = optional_string::__Cr_new_nullopt_t_77985(nullopt);
         return;
     }
     {
-        rt::temp!(t_1, string);
-        string::ctor_i8_ptr(
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_i8_ptr(
             t_1.p(),
             SafeUtf8Value::op_deref(label),
             SafeUtf8Value::length(label),
             rt::zeroed!(allocator<i8>),
         );
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(ret, t_1.live());
+        optional_string::__Cr_ctor_string_ref_389_f6363(ret, t_1.live());
     }
 }
 
@@ -245,7 +240,7 @@ impl D8Console {
             StringOutputStream::ctor(out);
             let _out = rt::guard(out);
             CpuProfile::Serialize(profile, out as *mut OutputStream, CpuProfile::kJSON);
-            rt::local!(profile_str, string);
+            rt::local!(profile_str, basic_string<i8>);
             StringOutputStream::str_(profile_str, out);
             let _profile_str = rt::guard(profile_str);
             // Triggering the listener may cause recursion into `ProfileEnd`. To avoid
@@ -255,9 +250,9 @@ impl D8Console {
             CpuProfile::Delete(profile);
             Self::DisposeProfiler(this);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 Shell::TriggerOnProfileEndListener((*this).isolate_, {
-                    string::__Cr_ctor_string_ref_c350e(t_1.p(), profile_str);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), profile_str);
                     t_1.live()
                 });
             }
@@ -281,7 +276,7 @@ impl D8Console {
         if (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
             return;
         }
-        rt::local!(label, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+        rt::local!(label, optional_string);
         GetTimerLabel(label, args);
         let _label = rt::guard(label);
         if !__optional_storage_base_string::__Cr_has_value_const_c7ad7(&raw const (*label).base.base.base.base.base) {
@@ -289,16 +284,14 @@ impl D8Console {
         }
         if !map_string_TimeTicks::try_emplace_TimeTicks(
             &raw mut (*this).timers_,
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_value_cdb01(label),
+            optional_string::__Cr_value_cdb01(label),
             &mut TimeTicks::Now(),
         )
         .second
         {
             rt::printf(
                 c"console.time: Timer '%s' already exists\n".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295(
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_value_cdb01(label)
-                )),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(optional_string::__Cr_value_cdb01(label))),
             );
         }
     }
@@ -307,7 +300,7 @@ impl D8Console {
         if (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
             return;
         }
-        rt::local!(label, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+        rt::local!(label, optional_string);
         GetTimerLabel(label, args);
         let _label = rt::guard(label);
         if !__optional_storage_base_string::__Cr_has_value_const_c7ad7(&raw const (*label).base.base.base.base.base) {
@@ -315,17 +308,21 @@ impl D8Console {
         }
         let it = map_string_TimeTicks::__Cr_find_string_ref_ad113(
             &raw mut (*this).timers_,
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_value_cdb01(label),
+            optional_string::__Cr_value_cdb01(label),
         );
-        if __Cr_op_eq_T_T_414b9::<string, TimeTicks, __tree_node_60e9>(
+        if __Cr_op_eq_T_T_414b9::<
+            basic_string<i8>,
+            TimeTicks,
+            __Cr___tree_node_c55ed<__value_type_string_TimeTicks, pair_const_string_TimeTicks>,
+        >(
             it,
-            map_string_TimeTicks::end::<__tree_node_60e9>(&raw mut (*this).timers_),
+            map_string_TimeTicks::end::<
+                __Cr___tree_node_c55ed<__value_type_string_TimeTicks, pair_const_string_TimeTicks>,
+            >(&raw mut (*this).timers_),
         ) {
             rt::printf(
                 c"console.timeLog: Timer '%s' does not exist\n".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295(
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_value_cdb01(label)
-                )),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(optional_string::__Cr_value_cdb01(label))),
             );
             return;
         }
@@ -335,9 +332,7 @@ impl D8Console {
         rt::printf(
             c"console.timeLog: %s, %f\n".as_ptr(),
             rt::va!(
-                string::__Cr_c_str_const_e0295(
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_value_cdb01(label)
-                ),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(optional_string::__Cr_value_cdb01(label)),
                 TimeDelta::InMillisecondsF(&raw const delta)
             ),
         );
@@ -347,7 +342,7 @@ impl D8Console {
         if (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
             return;
         }
-        rt::local!(label, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+        rt::local!(label, optional_string);
         GetTimerLabel(label, args);
         let _label = rt::guard(label);
         if !__optional_storage_base_string::__Cr_has_value_const_c7ad7(&raw const (*label).base.base.base.base.base) {
@@ -355,17 +350,21 @@ impl D8Console {
         }
         let it = map_string_TimeTicks::__Cr_find_string_ref_ad113(
             &raw mut (*this).timers_,
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_value_cdb01(label),
+            optional_string::__Cr_value_cdb01(label),
         );
-        if __Cr_op_eq_T_T_414b9::<string, TimeTicks, __tree_node_60e9>(
+        if __Cr_op_eq_T_T_414b9::<
+            basic_string<i8>,
+            TimeTicks,
+            __Cr___tree_node_c55ed<__value_type_string_TimeTicks, pair_const_string_TimeTicks>,
+        >(
             it,
-            map_string_TimeTicks::end::<__tree_node_60e9>(&raw mut (*this).timers_),
+            map_string_TimeTicks::end::<
+                __Cr___tree_node_c55ed<__value_type_string_TimeTicks, pair_const_string_TimeTicks>,
+            >(&raw mut (*this).timers_),
         ) {
             rt::printf(
                 c"console.timeEnd: Timer '%s' does not exist\n".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295(
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_value_cdb01(label)
-                )),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(optional_string::__Cr_value_cdb01(label))),
             );
             return;
         }
@@ -375,9 +374,7 @@ impl D8Console {
         rt::printf(
             c"console.timeEnd: %s, %f\n".as_ptr(),
             rt::va!(
-                string::__Cr_c_str_const_e0295(
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_value_cdb01(label)
-                ),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(optional_string::__Cr_value_cdb01(label)),
                 TimeDelta::InMillisecondsF(&raw const delta)
             ),
         );
@@ -388,7 +385,7 @@ impl D8Console {
         if (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
             return;
         }
-        rt::local!(label, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+        rt::local!(label, optional_string);
         GetTimerLabel(label, args);
         let _label = rt::guard(label);
         if !__optional_storage_base_string::__Cr_has_value_const_c7ad7(&raw const (*label).base.base.base.base.base) {
@@ -398,9 +395,7 @@ impl D8Console {
         rt::printf(
             c"console.timeStamp: %s, %f\n".as_ptr(),
             rt::va!(
-                string::__Cr_c_str_const_e0295(
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_value_cdb01(label)
-                ),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(optional_string::__Cr_value_cdb01(label)),
                 TimeDelta::InMillisecondsF(&raw const delta)
             ),
         );

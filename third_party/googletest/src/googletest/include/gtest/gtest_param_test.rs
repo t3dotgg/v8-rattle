@@ -29,16 +29,12 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/gtest-param-test.h
 
-use crate::lib::__bit_reference::__bit_iterator_vector_bool_1;
+use crate::lib::__bit_reference::__bit_iterator;
 use crate::lib::__filesystem::path::path;
 use crate::lib::__iterator::wrap_iter::{__wrap_iter, __wrap_iter_const_SharedFlag_ptr};
 use crate::lib::__vector::vector::{
-    __Cr_vector_SharedOperator_8ccd9, __Cr_vector_SharedOperator_f8759, vector_AddOrSub128, vector_ArchShuffle,
-    vector_BigO, vector_BinaryOperation, vector_BoundedLoop, vector_BoundedPartialLoop, vector_ElementAccess,
-    vector_FlagAndName, vector_JsType, vector_LoadWithToInt64Extension, vector_MachInst2, vector_MachineType,
-    vector_MemoryAccess, vector_MicrotaskQueueTestConfig, vector_OverflowBinopOp, vector_PureOperator,
-    vector_SharedFlag, vector_ShuffleWithZeroInput, vector_SwizzleConstants, vector_TestCaseData, vector_ValueType,
-    vector_i32, vector_path,
+    vector_BigO, vector_FlagAndName, vector_JsType, vector_MachineType, vector_MicrotaskQueueTestConfig,
+    vector_SharedFlag, vector_ValueType, vector_i32, vector_path,
 };
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::opaque::SharedFlagTag;
@@ -57,10 +53,9 @@ use crate::test_::unittests::compiler::x64::turboshaft_instruction_selector_x64_
     AddOrSub128, ArchShuffle, BinaryOperation, LoadWithToInt64Extension, MachInst2, MemoryAccess, OverflowBinopOp,
     ShuffleWithZeroInput, SwizzleConstants,
 };
-use crate::test_::unittests::copies::lib::tuple::{__tuple_impl_1de0, __tuple_impl_fff3};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    FlatTupleBase_15f7, FlatTupleBase_563e, FlatTupleBase_64b5, FlatTupleBase_7021, FlatTupleBase_888a,
-    FlatTupleBase_a171, FlatTupleBase_ac4b, FlatTupleBase_f06c, FlatTupleBase_f6db,
+    FlatTupleBase_15f7, FlatTupleBase_64b5, FlatTupleBase_7021, FlatTupleBase_888a, FlatTupleBase_a171,
+    FlatTupleBase_ac4b, FlatTupleBase_f6db,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{RangeGenerator_i32_i32,
 ValueArray_fb8a};
@@ -70,12 +65,12 @@ use crate::test_::unittests::interpreter::source_positions_unittest::TestCaseDat
 use crate::test_::unittests::wasm::trap_handler_native_unittest::TrapHandlerStyle;
 use crate::test_::unittests::wasm::wasm_usecounters::CompileType;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
-    CartesianProductHolder_18ad, CartesianProductHolder_4bcd, CartesianProductHolder_66c7, CartesianProductHolder_7e77,
-    CartesianProductHolder_be97, CartesianProductHolder_bf7d, CartesianProductHolder_c81c, ParamGenerator,
-    ParamGeneratorInterface, ParamGeneratorInterface_SharedFlag, ParamGenerator_SharedFlag, ValueArray_0687,
-    ValueArray_1235, ValueArray_MachineType_7d2b, ValueArray_SharedFlag_SharedFlag, ValueArray_i32_i32_i32_i32_ed0c,
-    ValuesInIteratorRangeGenerator, ValuesInIteratorRangeGenerator_SharedFlag, internal_CartesianProductHolder_9a64f,
-    internal_ValueArray_a8cdf, internal_ValueArray_b7f49, internal_ValueArray_cb361,
+    CartesianProductHolder_0963, CartesianProductHolder_18ad, CartesianProductHolder_4bcd, CartesianProductHolder_66c7,
+    CartesianProductHolder_7e77, CartesianProductHolder_be97, CartesianProductHolder_bf7d, CartesianProductHolder_c81c,
+    ParamGenerator, ParamGeneratorInterface, ParamGeneratorInterface_SharedFlag, ParamGenerator_SharedFlag,
+    ValueArray_0687, ValueArray_SharedFlag_SharedFlag, ValueArray_i32_i32_i32_i32_ed0c, ValuesInIteratorRangeGenerator,
+    ValuesInIteratorRangeGenerator_SharedFlag, internal_CartesianProductHolder_9a64f, internal_ValueArray_34225,
+    internal_ValueArray_8966d, internal_ValueArray_a8cdf, internal_ValueArray_b7f49, internal_ValueArray_cb361,
 };
 
 // Functions producing parameter generators.
@@ -202,9 +197,9 @@ pub unsafe fn ValuesIn_const_MachineType_ptr(
     begin: *const MachineType,
     end: *const MachineType,
 ) {
-    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<MachineType, vector_MachineType>>())
-        as *mut ValuesInIteratorRangeGenerator<MachineType, vector_MachineType>;
-    ValuesInIteratorRangeGenerator::<MachineType, vector_MachineType>::ctor_const_MachineType_ptr(p_1, begin, end);
+    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<MachineType>>())
+        as *mut ValuesInIteratorRangeGenerator<MachineType>;
+    <ValuesInIteratorRangeGenerator<MachineType>>::ctor_const_MachineType_ptr(p_1, begin, end);
     *ret = ParamGenerator::<MachineType>::new_ParamGeneratorInterface_MachineType_ptr(
         p_1 as *mut ParamGeneratorInterface<MachineType>,
     );
@@ -215,9 +210,9 @@ pub unsafe fn ValuesIn_const_ParameterType_ptr(
     begin: *const ParameterType,
     end: *const ParameterType,
 ) {
-    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<i32, vector_i32>>())
-        as *mut ValuesInIteratorRangeGenerator<i32, vector_i32>;
-    ValuesInIteratorRangeGenerator::<i32, vector_i32>::ctor_const_ParameterType_ptr(p_1, begin, end);
+    let p_1 =
+        rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<i32>>()) as *mut ValuesInIteratorRangeGenerator<i32>;
+    <ValuesInIteratorRangeGenerator<i32>>::ctor_const_ParameterType_ptr(p_1, begin, end);
     *ret =
         ParamGenerator::<i32>::new_ParamGeneratorInterface_ParameterType_ptr(p_1 as *mut ParamGeneratorInterface<i32>);
 }
@@ -227,11 +222,9 @@ pub unsafe fn ValuesIn_const_ElementAccess_ptr(
     begin: *const ElementAccess,
     end: *const ElementAccess,
 ) {
-    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<ElementAccess, vector_ElementAccess>>())
-        as *mut ValuesInIteratorRangeGenerator<ElementAccess, vector_ElementAccess>;
-    ValuesInIteratorRangeGenerator::<ElementAccess, vector_ElementAccess>::ctor_const_ElementAccess_ptr(
-        p_1, begin, end,
-    );
+    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<ElementAccess>>())
+        as *mut ValuesInIteratorRangeGenerator<ElementAccess>;
+    <ValuesInIteratorRangeGenerator<ElementAccess>>::ctor_const_ElementAccess_ptr(p_1, begin, end);
     *ret = ParamGenerator::<ElementAccess>::new_ParamGeneratorInterface_ElementAccess_ptr(
         p_1 as *mut ParamGeneratorInterface<ElementAccess>,
     );
@@ -242,10 +235,9 @@ pub unsafe fn testing_ValuesIn_const_SharedOperator_ptr_SharedOperator_ptr_Share
     begin: *const SharedOperator,
     end: *const SharedOperator,
 ) {
-    let p_1 = rt::operator_new(size_of::<
-        ValuesInIteratorRangeGenerator<SharedOperator, __Cr_vector_SharedOperator_8ccd9>,
-    >()) as *mut ValuesInIteratorRangeGenerator<SharedOperator, __Cr_vector_SharedOperator_8ccd9>;
-    ValuesInIteratorRangeGenerator::<SharedOperator, __Cr_vector_SharedOperator_8ccd9>::internal_ctor_const_SharedOperator_ptr_SharedOperator_ptr_SharedOperator_ptr_303_3348e(p_1, begin, end);
+    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<SharedOperator>>())
+        as *mut ValuesInIteratorRangeGenerator<SharedOperator>;
+    <ValuesInIteratorRangeGenerator<SharedOperator>>::internal_ctor_const_SharedOperator_ptr_SharedOperator_ptr_SharedOperator_ptr_303_3348e(p_1, begin, end);
     *ret = ParamGenerator::<SharedOperator>::internal_new_ParamGeneratorInterface_SharedOperator_ptr_c46f1(
         p_1 as *mut ParamGeneratorInterface<SharedOperator>,
     );
@@ -257,19 +249,10 @@ pub unsafe fn testing_ValuesIn_const_SharedOperator_ptr_SharedOperator_ptr_Share
     end: *const crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
 ) {
     let p_1 = rt::operator_new(size_of::<
-        ValuesInIteratorRangeGenerator<
-            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-            __Cr_vector_SharedOperator_f8759,
-        >,
+        ValuesInIteratorRangeGenerator<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>,
     >())
-        as *mut ValuesInIteratorRangeGenerator<
-            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-            __Cr_vector_SharedOperator_f8759,
-        >;
-    ValuesInIteratorRangeGenerator::<
-        crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-        __Cr_vector_SharedOperator_f8759,
-    >::internal_ctor_const_SharedOperator_ptr_SharedOperator_ptr_SharedOperator_ptr_303_e6ec5(p_1, begin, end);
+        as *mut ValuesInIteratorRangeGenerator<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>;
+    <ValuesInIteratorRangeGenerator<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>>::internal_ctor_const_SharedOperator_ptr_SharedOperator_ptr_SharedOperator_ptr_303_e6ec5(p_1, begin, end);
     *ret = ParamGenerator::<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>::internal_new_ParamGeneratorInterface_SharedOperator_ptr_ea10c(p_1 as *mut ParamGeneratorInterface<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>);
 }
 
@@ -278,9 +261,9 @@ pub unsafe fn ValuesIn_const_PureOperator_ptr(
     begin: *const PureOperator,
     end: *const PureOperator,
 ) {
-    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<PureOperator, vector_PureOperator>>())
-        as *mut ValuesInIteratorRangeGenerator<PureOperator, vector_PureOperator>;
-    ValuesInIteratorRangeGenerator::<PureOperator, vector_PureOperator>::ctor_const_PureOperator_ptr(p_1, begin, end);
+    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<PureOperator>>())
+        as *mut ValuesInIteratorRangeGenerator<PureOperator>;
+    <ValuesInIteratorRangeGenerator<PureOperator>>::ctor_const_PureOperator_ptr(p_1, begin, end);
     *ret = ParamGenerator::<PureOperator>::new_ParamGeneratorInterface_PureOperator_ptr(
         p_1 as *mut ParamGeneratorInterface<PureOperator>,
     );
@@ -291,11 +274,9 @@ pub unsafe fn ValuesIn_const_BinaryOperation_ptr(
     begin: *const BinaryOperation,
     end: *const BinaryOperation,
 ) {
-    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<BinaryOperation, vector_BinaryOperation>>())
-        as *mut ValuesInIteratorRangeGenerator<BinaryOperation, vector_BinaryOperation>;
-    ValuesInIteratorRangeGenerator::<BinaryOperation, vector_BinaryOperation>::ctor_const_BinaryOperation_ptr(
-        p_1, begin, end,
-    );
+    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<BinaryOperation>>())
+        as *mut ValuesInIteratorRangeGenerator<BinaryOperation>;
+    <ValuesInIteratorRangeGenerator<BinaryOperation>>::ctor_const_BinaryOperation_ptr(p_1, begin, end);
     *ret = ParamGenerator::<BinaryOperation>::new_ParamGeneratorInterface_BinaryOperation_ptr(
         p_1 as *mut ParamGeneratorInterface<BinaryOperation>,
     );
@@ -306,13 +287,9 @@ pub unsafe fn ValuesIn_18bc(
     begin: *const LoadWithToInt64Extension,
     end: *const LoadWithToInt64Extension,
 ) {
-    let p_1 = rt::operator_new(size_of::<
-        ValuesInIteratorRangeGenerator<LoadWithToInt64Extension, vector_LoadWithToInt64Extension>,
-    >())
-        as *mut ValuesInIteratorRangeGenerator<LoadWithToInt64Extension, vector_LoadWithToInt64Extension>;
-    ValuesInIteratorRangeGenerator::<LoadWithToInt64Extension, vector_LoadWithToInt64Extension>::ctor_f609(
-        p_1, begin, end,
-    );
+    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<LoadWithToInt64Extension>>())
+        as *mut ValuesInIteratorRangeGenerator<LoadWithToInt64Extension>;
+    <ValuesInIteratorRangeGenerator<LoadWithToInt64Extension>>::ctor_f609(p_1, begin, end);
     *ret = ParamGenerator::<LoadWithToInt64Extension>::new_ParamGeneratorInterface_LoadWithToInt64Extension_ptr(
         p_1 as *mut ParamGeneratorInterface<LoadWithToInt64Extension>,
     );
@@ -323,9 +300,9 @@ pub unsafe fn ValuesIn_const_MachInst2_ptr(
     begin: *const MachInst2,
     end: *const MachInst2,
 ) {
-    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<MachInst2, vector_MachInst2>>())
-        as *mut ValuesInIteratorRangeGenerator<MachInst2, vector_MachInst2>;
-    ValuesInIteratorRangeGenerator::<MachInst2, vector_MachInst2>::ctor_const_MachInst2_ptr(p_1, begin, end);
+    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<MachInst2>>())
+        as *mut ValuesInIteratorRangeGenerator<MachInst2>;
+    <ValuesInIteratorRangeGenerator<MachInst2>>::ctor_const_MachInst2_ptr(p_1, begin, end);
     *ret = ParamGenerator::<MachInst2>::new_ParamGeneratorInterface_MachInst2_ptr(
         p_1 as *mut ParamGeneratorInterface<MachInst2>,
     );
@@ -336,9 +313,9 @@ pub unsafe fn ValuesIn_const_MemoryAccess_ptr(
     begin: *const MemoryAccess,
     end: *const MemoryAccess,
 ) {
-    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<MemoryAccess, vector_MemoryAccess>>())
-        as *mut ValuesInIteratorRangeGenerator<MemoryAccess, vector_MemoryAccess>;
-    ValuesInIteratorRangeGenerator::<MemoryAccess, vector_MemoryAccess>::ctor_const_MemoryAccess_ptr(p_1, begin, end);
+    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<MemoryAccess>>())
+        as *mut ValuesInIteratorRangeGenerator<MemoryAccess>;
+    <ValuesInIteratorRangeGenerator<MemoryAccess>>::ctor_const_MemoryAccess_ptr(p_1, begin, end);
     *ret = ParamGenerator::<MemoryAccess>::new_ParamGeneratorInterface_MemoryAccess_ptr(
         p_1 as *mut ParamGeneratorInterface<MemoryAccess>,
     );
@@ -349,9 +326,9 @@ pub unsafe fn ValuesIn_const_AddOrSub128_ptr(
     begin: *const AddOrSub128,
     end: *const AddOrSub128,
 ) {
-    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<AddOrSub128, vector_AddOrSub128>>())
-        as *mut ValuesInIteratorRangeGenerator<AddOrSub128, vector_AddOrSub128>;
-    ValuesInIteratorRangeGenerator::<AddOrSub128, vector_AddOrSub128>::ctor_const_AddOrSub128_ptr(p_1, begin, end);
+    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<AddOrSub128>>())
+        as *mut ValuesInIteratorRangeGenerator<AddOrSub128>;
+    <ValuesInIteratorRangeGenerator<AddOrSub128>>::ctor_const_AddOrSub128_ptr(p_1, begin, end);
     *ret = ParamGenerator::<AddOrSub128>::new_ParamGeneratorInterface_AddOrSub128_ptr(
         p_1 as *mut ParamGeneratorInterface<AddOrSub128>,
     );
@@ -362,9 +339,9 @@ pub unsafe fn ValuesIn_const_ArchShuffle_ptr(
     begin: *const ArchShuffle,
     end: *const ArchShuffle,
 ) {
-    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<ArchShuffle, vector_ArchShuffle>>())
-        as *mut ValuesInIteratorRangeGenerator<ArchShuffle, vector_ArchShuffle>;
-    ValuesInIteratorRangeGenerator::<ArchShuffle, vector_ArchShuffle>::ctor_const_ArchShuffle_ptr(p_1, begin, end);
+    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<ArchShuffle>>())
+        as *mut ValuesInIteratorRangeGenerator<ArchShuffle>;
+    <ValuesInIteratorRangeGenerator<ArchShuffle>>::ctor_const_ArchShuffle_ptr(p_1, begin, end);
     *ret = ParamGenerator::<ArchShuffle>::new_ParamGeneratorInterface_ArchShuffle_ptr(
         p_1 as *mut ParamGeneratorInterface<ArchShuffle>,
     );
@@ -375,9 +352,9 @@ pub unsafe fn ValuesIn_const_BoundedLoop_ptr(
     begin: *const BoundedLoop,
     end: *const BoundedLoop,
 ) {
-    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<BoundedLoop, vector_BoundedLoop>>())
-        as *mut ValuesInIteratorRangeGenerator<BoundedLoop, vector_BoundedLoop>;
-    ValuesInIteratorRangeGenerator::<BoundedLoop, vector_BoundedLoop>::ctor_const_BoundedLoop_ptr(p_1, begin, end);
+    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<BoundedLoop>>())
+        as *mut ValuesInIteratorRangeGenerator<BoundedLoop>;
+    <ValuesInIteratorRangeGenerator<BoundedLoop>>::ctor_const_BoundedLoop_ptr(p_1, begin, end);
     *ret = ParamGenerator::<BoundedLoop>::new_ParamGeneratorInterface_BoundedLoop_ptr(
         p_1 as *mut ParamGeneratorInterface<BoundedLoop>,
     );
@@ -388,12 +365,9 @@ pub unsafe fn ValuesIn_const_BoundedPartialLoop_ptr(
     begin: *const BoundedPartialLoop,
     end: *const BoundedPartialLoop,
 ) {
-    let p_1 =
-        rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<BoundedPartialLoop, vector_BoundedPartialLoop>>())
-            as *mut ValuesInIteratorRangeGenerator<BoundedPartialLoop, vector_BoundedPartialLoop>;
-    ValuesInIteratorRangeGenerator::<BoundedPartialLoop, vector_BoundedPartialLoop>::ctor_const_BoundedPartialLoop_ptr(
-        p_1, begin, end,
-    );
+    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<BoundedPartialLoop>>())
+        as *mut ValuesInIteratorRangeGenerator<BoundedPartialLoop>;
+    <ValuesInIteratorRangeGenerator<BoundedPartialLoop>>::ctor_const_BoundedPartialLoop_ptr(p_1, begin, end);
     *ret = ParamGenerator::<BoundedPartialLoop>::new_ParamGeneratorInterface_BoundedPartialLoop_ptr(
         p_1 as *mut ParamGeneratorInterface<BoundedPartialLoop>,
     );
@@ -404,11 +378,9 @@ pub unsafe fn ValuesIn_const_OverflowBinopOp_ptr(
     begin: *const OverflowBinopOp,
     end: *const OverflowBinopOp,
 ) {
-    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<OverflowBinopOp, vector_OverflowBinopOp>>())
-        as *mut ValuesInIteratorRangeGenerator<OverflowBinopOp, vector_OverflowBinopOp>;
-    ValuesInIteratorRangeGenerator::<OverflowBinopOp, vector_OverflowBinopOp>::ctor_const_OverflowBinopOp_ptr(
-        p_1, begin, end,
-    );
+    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<OverflowBinopOp>>())
+        as *mut ValuesInIteratorRangeGenerator<OverflowBinopOp>;
+    <ValuesInIteratorRangeGenerator<OverflowBinopOp>>::ctor_const_OverflowBinopOp_ptr(p_1, begin, end);
     *ret = ParamGenerator::<OverflowBinopOp>::new_ParamGeneratorInterface_OverflowBinopOp_ptr(
         p_1 as *mut ParamGeneratorInterface<OverflowBinopOp>,
     );
@@ -419,10 +391,9 @@ pub unsafe fn ValuesIn_const_ShuffleWithZeroInput_ptr(
     begin: *const ShuffleWithZeroInput,
     end: *const ShuffleWithZeroInput,
 ) {
-    let p_1 = rt::operator_new(size_of::<
-        ValuesInIteratorRangeGenerator<ShuffleWithZeroInput, vector_ShuffleWithZeroInput>,
-    >()) as *mut ValuesInIteratorRangeGenerator<ShuffleWithZeroInput, vector_ShuffleWithZeroInput>;
-    ValuesInIteratorRangeGenerator::<ShuffleWithZeroInput, vector_ShuffleWithZeroInput>::ctor_const_ShuffleWithZeroInput_ptr(p_1, begin, end);
+    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<ShuffleWithZeroInput>>())
+        as *mut ValuesInIteratorRangeGenerator<ShuffleWithZeroInput>;
+    <ValuesInIteratorRangeGenerator<ShuffleWithZeroInput>>::ctor_const_ShuffleWithZeroInput_ptr(p_1, begin, end);
     *ret = ParamGenerator::<ShuffleWithZeroInput>::new_ParamGeneratorInterface_ShuffleWithZeroInput_ptr(
         p_1 as *mut ParamGeneratorInterface<ShuffleWithZeroInput>,
     );
@@ -433,11 +404,9 @@ pub unsafe fn ValuesIn_const_SwizzleConstants_ptr(
     begin: *const SwizzleConstants,
     end: *const SwizzleConstants,
 ) {
-    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<SwizzleConstants, vector_SwizzleConstants>>())
-        as *mut ValuesInIteratorRangeGenerator<SwizzleConstants, vector_SwizzleConstants>;
-    ValuesInIteratorRangeGenerator::<SwizzleConstants, vector_SwizzleConstants>::ctor_const_SwizzleConstants_ptr(
-        p_1, begin, end,
-    );
+    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<SwizzleConstants>>())
+        as *mut ValuesInIteratorRangeGenerator<SwizzleConstants>;
+    <ValuesInIteratorRangeGenerator<SwizzleConstants>>::ctor_const_SwizzleConstants_ptr(p_1, begin, end);
     *ret = ParamGenerator::<SwizzleConstants>::new_ParamGeneratorInterface_SwizzleConstants_ptr(
         p_1 as *mut ParamGeneratorInterface<SwizzleConstants>,
     );
@@ -448,9 +417,9 @@ pub unsafe fn ValuesIn_const_TestCaseData_ptr(
     begin: *const TestCaseData,
     end: *const TestCaseData,
 ) {
-    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<TestCaseData, vector_TestCaseData>>())
-        as *mut ValuesInIteratorRangeGenerator<TestCaseData, vector_TestCaseData>;
-    ValuesInIteratorRangeGenerator::<TestCaseData, vector_TestCaseData>::ctor_const_TestCaseData_ptr(p_1, begin, end);
+    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<TestCaseData>>())
+        as *mut ValuesInIteratorRangeGenerator<TestCaseData>;
+    <ValuesInIteratorRangeGenerator<TestCaseData>>::ctor_const_TestCaseData_ptr(p_1, begin, end);
     *ret = ParamGenerator::<TestCaseData>::new_ParamGeneratorInterface_TestCaseData_ptr(
         p_1 as *mut ParamGeneratorInterface<TestCaseData>,
     );
@@ -458,8 +427,8 @@ pub unsafe fn ValuesIn_const_TestCaseData_ptr(
 
 pub unsafe fn ValuesIn___bit_iterator_vector_bool_1(
     ret: *mut ParamGenerator<bool>,
-    begin: __bit_iterator_vector_bool_1,
-    end: __bit_iterator_vector_bool_1,
+    begin: __bit_iterator<vector_bool, true>,
+    end: __bit_iterator<vector_bool, true>,
 ) {
     let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<bool, vector_bool>>())
         as *mut ValuesInIteratorRangeGenerator<bool, vector_bool>;
@@ -472,9 +441,9 @@ pub unsafe fn ValuesIn___wrap_iter_const_i32_ptr(
     begin: __wrap_iter<*const i32>,
     end: __wrap_iter<*const i32>,
 ) {
-    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<i32, vector_i32>>())
-        as *mut ValuesInIteratorRangeGenerator<i32, vector_i32>;
-    ValuesInIteratorRangeGenerator::<i32, vector_i32>::ctor___wrap_iter_const_i32_ptr(p_1, begin, end);
+    let p_1 =
+        rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<i32>>()) as *mut ValuesInIteratorRangeGenerator<i32>;
+    <ValuesInIteratorRangeGenerator<i32>>::ctor___wrap_iter_const_i32_ptr(p_1, begin, end);
     *ret = ParamGenerator::<i32>::new_ParamGeneratorInterface_i32_ptr(p_1 as *mut ParamGeneratorInterface<i32>);
 }
 
@@ -483,9 +452,9 @@ pub unsafe fn ValuesIn___wrap_iter_const_path_ptr(
     begin: __wrap_iter<*const path>,
     end: __wrap_iter<*const path>,
 ) {
-    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<path, vector_path>>())
-        as *mut ValuesInIteratorRangeGenerator<path, vector_path>;
-    ValuesInIteratorRangeGenerator::<path, vector_path>::ctor___wrap_iter_const_path_ptr(p_1, begin, end);
+    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<path>>())
+        as *mut ValuesInIteratorRangeGenerator<path>;
+    <ValuesInIteratorRangeGenerator<path>>::ctor___wrap_iter_const_path_ptr(p_1, begin, end);
     *ret = ParamGenerator::<path>::new_ParamGeneratorInterface_path_ptr(p_1 as *mut ParamGeneratorInterface<path>);
 }
 
@@ -507,9 +476,9 @@ pub unsafe fn ValuesIn_b87b(
     begin: __wrap_iter<*const FlagAndName>,
     end: __wrap_iter<*const FlagAndName>,
 ) {
-    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<FlagAndName, vector_FlagAndName>>())
-        as *mut ValuesInIteratorRangeGenerator<FlagAndName, vector_FlagAndName>;
-    ValuesInIteratorRangeGenerator::<FlagAndName, vector_FlagAndName>::ctor_1e1e(p_1, begin, end);
+    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<FlagAndName>>())
+        as *mut ValuesInIteratorRangeGenerator<FlagAndName>;
+    <ValuesInIteratorRangeGenerator<FlagAndName>>::ctor_1e1e(p_1, begin, end);
     *ret = ParamGenerator::<FlagAndName>::new_ParamGeneratorInterface_FlagAndName_ptr(
         p_1 as *mut ParamGeneratorInterface<FlagAndName>,
     );
@@ -520,9 +489,9 @@ pub unsafe fn ValuesIn_ace2(
     begin: __wrap_iter<*const MachineType>,
     end: __wrap_iter<*const MachineType>,
 ) {
-    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<MachineType, vector_MachineType>>())
-        as *mut ValuesInIteratorRangeGenerator<MachineType, vector_MachineType>;
-    ValuesInIteratorRangeGenerator::<MachineType, vector_MachineType>::ctor_cae3(p_1, begin, end);
+    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<MachineType>>())
+        as *mut ValuesInIteratorRangeGenerator<MachineType>;
+    <ValuesInIteratorRangeGenerator<MachineType>>::ctor_cae3(p_1, begin, end);
     *ret = ParamGenerator::<MachineType>::new_ParamGeneratorInterface_MachineType_ptr(
         p_1 as *mut ParamGeneratorInterface<MachineType>,
     );
@@ -533,13 +502,9 @@ pub unsafe fn ValuesIn_b8f5(
     begin: __wrap_iter<*const MicrotaskQueueTestConfig>,
     end: __wrap_iter<*const MicrotaskQueueTestConfig>,
 ) {
-    let p_1 = rt::operator_new(size_of::<
-        ValuesInIteratorRangeGenerator<MicrotaskQueueTestConfig, vector_MicrotaskQueueTestConfig>,
-    >())
-        as *mut ValuesInIteratorRangeGenerator<MicrotaskQueueTestConfig, vector_MicrotaskQueueTestConfig>;
-    ValuesInIteratorRangeGenerator::<MicrotaskQueueTestConfig, vector_MicrotaskQueueTestConfig>::ctor_5c09(
-        p_1, begin, end,
-    );
+    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<MicrotaskQueueTestConfig>>())
+        as *mut ValuesInIteratorRangeGenerator<MicrotaskQueueTestConfig>;
+    <ValuesInIteratorRangeGenerator<MicrotaskQueueTestConfig>>::ctor_5c09(p_1, begin, end);
     *ret = ParamGenerator::<MicrotaskQueueTestConfig>::new_ParamGeneratorInterface_MicrotaskQueueTestConfig_ptr(
         p_1 as *mut ParamGeneratorInterface<MicrotaskQueueTestConfig>,
     );
@@ -550,9 +515,9 @@ pub unsafe fn ValuesIn___wrap_iter_const_FunctionId_ptr(
     begin: __wrap_iter<*const i32>,
     end: __wrap_iter<*const i32>,
 ) {
-    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<i32, vector_i32>>())
-        as *mut ValuesInIteratorRangeGenerator<i32, vector_i32>;
-    ValuesInIteratorRangeGenerator::<i32, vector_i32>::ctor___wrap_iter_const_FunctionId_ptr(p_1, begin, end);
+    let p_1 =
+        rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<i32>>()) as *mut ValuesInIteratorRangeGenerator<i32>;
+    <ValuesInIteratorRangeGenerator<i32>>::ctor___wrap_iter_const_FunctionId_ptr(p_1, begin, end);
     *ret = ParamGenerator::<i32>::new_ParamGeneratorInterface_FunctionId_ptr(p_1 as *mut ParamGeneratorInterface<i32>);
 }
 
@@ -589,9 +554,9 @@ pub unsafe fn ValuesIn_f06f(
     begin: __wrap_iter<*const i32>,
     end: __wrap_iter<*const i32>,
 ) {
-    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<i32, vector_i32>>())
-        as *mut ValuesInIteratorRangeGenerator<i32, vector_i32>;
-    ValuesInIteratorRangeGenerator::<i32, vector_i32>::ctor_2a94(p_1, begin, end);
+    let p_1 =
+        rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<i32>>()) as *mut ValuesInIteratorRangeGenerator<i32>;
+    <ValuesInIteratorRangeGenerator<i32>>::ctor_2a94(p_1, begin, end);
     *ret = ParamGenerator::<i32>::new_ParamGeneratorInterface_TrapHandlerStyle_ptr(
         p_1 as *mut ParamGeneratorInterface<i32>,
     );
@@ -602,11 +567,9 @@ pub unsafe fn ValuesIn___wrap_iter_const_ValueType_ptr(
     begin: __wrap_iter<*const ValueType>,
     end: __wrap_iter<*const ValueType>,
 ) {
-    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<ValueType, vector_ValueType>>())
-        as *mut ValuesInIteratorRangeGenerator<ValueType, vector_ValueType>;
-    ValuesInIteratorRangeGenerator::<ValueType, vector_ValueType>::ctor___wrap_iter_const_ValueType_ptr(
-        p_1, begin, end,
-    );
+    let p_1 = rt::operator_new(size_of::<ValuesInIteratorRangeGenerator<ValueType>>())
+        as *mut ValuesInIteratorRangeGenerator<ValueType>;
+    <ValuesInIteratorRangeGenerator<ValueType>>::ctor___wrap_iter_const_ValueType_ptr(p_1, begin, end);
     *ret = ParamGenerator::<ValueType>::new_ParamGeneratorInterface_ValueType_ptr(
         p_1 as *mut ParamGeneratorInterface<ValueType>,
     );
@@ -863,8 +826,8 @@ pub unsafe fn Values_FlagAndName_81f8(
     v_2: FlagAndName,
     v_3: FlagAndName,
     v_4: FlagAndName,
-) -> internal_ValueArray_b7f49<FlagAndName, FlatTupleBase_f06c> {
-    internal_ValueArray_b7f49::<FlagAndName, FlatTupleBase_f06c>::new(v, v_2, v_3, v_4)
+) -> internal_ValueArray_b7f49<FlagAndName> {
+    <internal_ValueArray_b7f49<FlagAndName>>::new(v, v_2, v_3, v_4)
 }
 
 pub unsafe fn Values_MachineType_57f7(
@@ -879,8 +842,8 @@ pub unsafe fn Values_MachineType_57f7(
     v_9: MachineType,
     v_10: MachineType,
     v_11: MachineType,
-) -> ValueArray_MachineType_7d2b {
-    ValueArray_MachineType_7d2b::new(v, v_2, v_3, v_4, v_5, v_6, v_7, v_8, v_9, v_10, v_11)
+) -> internal_ValueArray_8966d<MachineType, MachineType> {
+    <internal_ValueArray_8966d<MachineType, MachineType>>::new(v, v_2, v_3, v_4, v_5, v_6, v_7, v_8, v_9, v_10, v_11)
 }
 
 pub unsafe fn Values_e1a6(
@@ -898,8 +861,8 @@ pub unsafe fn Values_FunctionId_FunctionId_FunctionId(
     v: Runtime_FunctionId,
     v_2: Runtime_FunctionId,
     v_3: Runtime_FunctionId,
-) -> internal_ValueArray_cb361<Runtime_FunctionId, FlatTupleBase_563e> {
-    internal_ValueArray_cb361::<Runtime_FunctionId, FlatTupleBase_563e>::new_FunctionId(v, v_2, v_3)
+) -> internal_ValueArray_cb361<Runtime_FunctionId> {
+    <internal_ValueArray_cb361<Runtime_FunctionId>>::new_FunctionId(v, v_2, v_3)
 }
 
 pub unsafe fn Values_WriteBarrierKind_0c2f(
@@ -967,8 +930,10 @@ pub unsafe fn Values_bc6a(
     v_7: IndependentHeapType,
     v_8: IndependentHeapType,
     v_9: IndependentHeapType,
-) -> ValueArray_1235 {
-    ValueArray_1235::new_IndependentValueType(v, v_2, v_3, v_4, v_5, v_6, v_7, v_8, v_9)
+) -> internal_ValueArray_34225<IndependentValueType, IndependentHeapType> {
+    <internal_ValueArray_34225<IndependentValueType, IndependentHeapType>>::new_IndependentValueType(
+        v, v_2, v_3, v_4, v_5, v_6, v_7, v_8, v_9,
+    )
 }
 
 pub unsafe fn Values_TrapHandlerStyle_6bf4(
@@ -1102,8 +1067,8 @@ pub unsafe fn Combine_a77a(
     g: *const ValueArray_fb8a,
     g_2: internal_ValueArray_a8cdf<bool, FlatTupleBase_64b5>,
     g_3: internal_ValueArray_a8cdf<bool, FlatTupleBase_64b5>,
-) -> internal_CartesianProductHolder_9a64f<ValueArray_fb8a, __tuple_impl_fff3> {
-    internal_CartesianProductHolder_9a64f::<ValueArray_fb8a, __tuple_impl_fff3>::new_ValueArray_fb8a_ref(g, g_2, g_3)
+) -> internal_CartesianProductHolder_9a64f<ValueArray_fb8a> {
+    <internal_CartesianProductHolder_9a64f<ValueArray_fb8a>>::new_ValueArray_fb8a_ref(g, g_2, g_3)
 }
 
 pub unsafe fn Combine_6e2b(
@@ -1114,9 +1079,9 @@ pub unsafe fn Combine_6e2b(
 }
 
 pub unsafe fn Combine_301a(
-    g: *const ValueArray_1235,
+    g: *const internal_ValueArray_34225<IndependentValueType, IndependentHeapType>,
     g_2: internal_ValueArray_a8cdf<bool, FlatTupleBase_64b5>,
     g_3: internal_ValueArray_a8cdf<bool, FlatTupleBase_64b5>,
-) -> internal_CartesianProductHolder_9a64f<ValueArray_1235, __tuple_impl_1de0> {
-    internal_CartesianProductHolder_9a64f::<ValueArray_1235, __tuple_impl_1de0>::new(g, g_2, g_3)
+) -> CartesianProductHolder_0963 {
+    CartesianProductHolder_0963::new(g, g_2, g_3)
 }

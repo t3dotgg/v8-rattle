@@ -31,8 +31,8 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8,
 };
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
@@ -333,11 +333,15 @@ pub unsafe fn ComputeLineColumn(
 }
 
 impl ParseError {
-    pub unsafe fn ToString(ret: *mut string, this: *const Self) {
+    pub unsafe fn ToString(ret: *mut basic_string<i8>, this: *const Self) {
         StringPrintf(
             ret,
             c"%d:%d: %s".as_ptr(),
-            rt::va!((*this).line, (*this).column, string::__Cr_c_str_const_e0295(&raw const (*this).message)),
+            rt::va!(
+                (*this).line,
+                (*this).column,
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).message)
+            ),
         );
     }
 }
@@ -493,10 +497,10 @@ impl Parser {
     }
 
     /// Errors.
-    pub unsafe fn Fail(this: *mut Self, message: *const string, position: i32) -> bool {
+    pub unsafe fn Fail(this: *mut Self, message: *const basic_string<i8>, position: i32) -> bool {
         if !(*this).failed_ {
             (*this).failed_ = true;
-            string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).error_.message, message);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).error_.message, message);
             (*this).error_.position = position;
             ComputeLineColumn((*this).source_, position, &raw mut (*this).error_.line, &raw mut (*this).error_.column);
         }
@@ -508,27 +512,31 @@ impl Parser {
             return false;
         }
         let token = Self::cur(this);
-        rt::local!(message, string);
-        string::ctor(message);
+        rt::local!(message, basic_string<i8>);
+        <basic_string<i8>>::ctor(message);
         let _message = rt::guard(message);
         match (*token).type_ {
             tok::kEOF => {
-                string::op_assign_i8_ptr(message, c"Unexpected end of input".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(message, c"Unexpected end of input".as_ptr());
             }
             tok::kNumber | tok::kBigInt => {
-                string::op_assign_i8_ptr(message, c"Unexpected number".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(message, c"Unexpected number".as_ptr());
             }
             tok::kString => {
-                string::op_assign_i8_ptr(message, c"Unexpected string".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(message, c"Unexpected string".as_ptr());
             }
             tok::kTemplateHead | tok::kNoSubstitutionTemplate | tok::kTemplateMiddle | tok::kTemplateTail => {
-                string::op_assign_i8_ptr(message, c"Unexpected template string".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(message, c"Unexpected template string".as_ptr());
             }
             tok::kName => {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
-                if Self::IsReservedWordInContext(this, string::to_string_view(&raw const (*token).value)) {
-                    string::ctor_0(t_1.p(), c"Unexpected reserved word".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
+                if Self::IsReservedWordInContext(this, <basic_string<i8>>::to_string_view(&raw const (*token).value)) {
+                    <basic_string<i8>>::ctor_0(
+                        t_1.p(),
+                        c"Unexpected reserved word".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                 } else {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_1.p(),
@@ -543,27 +551,31 @@ impl Parser {
                         c"'".as_ptr(),
                     );
                 }
-                string::__Cr_op_assign_string_ref_7549b(message, t_1.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(message, t_1.live());
             }
             tok::kIllegal => {
-                string::op_assign_i8_ptr(message, c"Invalid or unexpected token".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(message, c"Invalid or unexpected token".as_ptr());
             }
             _ => {
-                rt::temp!(t_5, string);
-                rt::temp!(t_6, string);
-                rt::temp!(t_4, string);
-                rt::temp!(t_3, string);
+                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t_6, basic_string<i8>);
+                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_3.p(),
                     {
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                             t_4.p(),
                             {
-                                string::ctor_0(t_5.p(), c"Unexpected token '".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    t_5.p(),
+                                    c"Unexpected token '".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_5.live()
                             },
                             {
-                                string::ctor_string_view_0(
+                                <basic_string<i8>>::ctor_string_view_0(
                                     t_6.p(),
                                     Lexer::TokenText(&raw const (*this).lexer_, token),
                                     rt::zeroed!(allocator<i8>),
@@ -575,7 +587,7 @@ impl Parser {
                     },
                     c"'".as_ptr(),
                 );
-                string::__Cr_op_assign_string_ref_7549b(message, t_3.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(message, t_3.live());
             }
         }
         Self::Fail(this, message, (*token).start)
@@ -621,7 +633,7 @@ impl Parser {
             // lenient
             return true;
         }
-        !Self::IsReservedWordInContext(this, string::to_string_view(&raw const (*Self::cur(this)).value))
+        !Self::IsReservedWordInContext(this, <basic_string<i8>>::to_string_view(&raw const (*Self::cur(this)).value))
     }
 
     pub unsafe fn TokenCanStartPropertyName(type_: Tok) -> bool {
@@ -803,8 +815,12 @@ impl Parser {
         let _guard = rt::scoped(DepthGuard::new(&raw mut (*this).depth_));
         if (*this).depth_ > kMaxDepth {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"Maximum nesting depth exceeded".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 Self::Fail(this, t_1.live(), Self::start_pos(this));
             }
             return std::ptr::null_mut::<Statement>();
@@ -823,8 +839,8 @@ impl Parser {
             tok::kConst => {
                 if single_statement {
                     {
-                        rt::temp!(t_2, string);
-                        string::ctor_0(
+                        rt::temp!(t_2, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
                             t_2.p(),
                             c"Lexical declaration cannot appear in a single-statement context".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -866,8 +882,8 @@ impl Parser {
                                 == tok::kMul)
                 } {
                     {
-                        rt::temp!(t_4, string);
-                        string::ctor_0(
+                        rt::temp!(t_4, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
                             t_4.p(),
                             c"Function declarations are not allowed in a single-statement context".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -881,8 +897,8 @@ impl Parser {
             tok::kClass => {
                 if single_statement {
                     {
-                        rt::temp!(t_5, string);
-                        string::ctor_0(
+                        rt::temp!(t_5, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
                             t_5.p(),
                             c"Class declaration cannot appear in a single-statement context".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -901,8 +917,8 @@ impl Parser {
                     return Self::ParseExpressionOrLabeledStatement(this);
                 }
                 {
-                    rt::temp!(t_6, string);
-                    string::ctor_0(
+                    rt::temp!(t_6, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
                         t_6.p(),
                         c"Cannot use import statement outside a module".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -913,8 +929,12 @@ impl Parser {
             }
             tok::kExport => {
                 {
-                    rt::temp!(t_7, string);
-                    string::ctor_0(t_7.p(), c"Unexpected token 'export'".as_ptr(), rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_7, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
+                        t_7.p(),
+                        c"Unexpected token 'export'".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     Self::Fail(this, t_7.live(), start);
                 }
                 std::ptr::null_mut::<Statement>()
@@ -935,8 +955,8 @@ impl Parser {
                             (*t_8.live()).type_ == tok::kLeftBracket
                         } {
                             {
-                                rt::temp!(t_9, string);
-                                string::ctor_0(
+                                rt::temp!(t_9, basic_string<i8>);
+                                <basic_string<i8>>::ctor_0(
                                     t_9.p(),
                                     c"Lexical declaration cannot appear in a single-statement context".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
@@ -956,8 +976,8 @@ impl Parser {
                     if (*next).type_ == tok::kFunction && !(*next).newline_before {
                         if single_statement {
                             {
-                                rt::temp!(t_10, string);
-                                string::ctor_0(
+                                rt::temp!(t_10, basic_string<i8>);
+                                <basic_string<i8>>::ctor_0(
                                     t_10.p(),
                                     c"Async functions can only be declared at the top level or inside a block".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
@@ -1061,8 +1081,12 @@ impl Parser {
                 // `const x;` and `let {a};` are errors; the target rejects them too,
                 // but a missing initializer makes the tree lie about the semantics.
                 {
-                    rt::temp!(t_1, string);
-                    string::ctor_0(t_1.p(), c"Missing initializer in declaration".as_ptr(), rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_1, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
+                        t_1.p(),
+                        c"Missing initializer in declaration".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     Self::Fail(this, t_1.live(), Self::prev_end(this));
                 }
                 return std::ptr::null_mut::<VariableDeclaration>();
@@ -1226,8 +1250,8 @@ impl Parser {
                     }
                 } else if !Self::IsValidSimpleAssignmentTarget(this, expression) {
                     {
-                        rt::temp!(t_1, string);
-                        string::ctor_0(
+                        rt::temp!(t_1, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
                             t_1.p(),
                             c"Invalid left-hand side in for-loop".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1273,8 +1297,8 @@ impl Parser {
             }
             if is_await {
                 {
-                    rt::temp!(t_2, string);
-                    string::ctor_0(t_2.p(), c"Unexpected token 'in'".as_ptr(), rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_2, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"Unexpected token 'in'".as_ptr(), rt::zeroed!(allocator<i8>));
                     Self::Fail(this, t_2.live(), start);
                 }
                 return std::ptr::null_mut::<Statement>();
@@ -1482,8 +1506,12 @@ impl Parser {
         Self::Advance(this);
         if (*Self::cur(this)).newline_before {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Illegal newline after throw".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"Illegal newline after throw".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 Self::Fail(this, t_1.live(), Self::start_pos(this));
             }
             return std::ptr::null_mut::<Statement>();
@@ -1531,8 +1559,12 @@ impl Parser {
         }
         if (*statement).handler.is_null() && (*statement).finalizer.is_null() {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Missing catch or finally after try".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"Missing catch or finally after try".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 Self::Fail(this, t_1.live(), Self::start_pos(this));
             }
             return std::ptr::null_mut::<Statement>();
@@ -1606,8 +1638,12 @@ impl Parser {
         }
         if (*cls).base_ClassData.name.is_null() {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Class declarations require a name".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"Class declarations require a name".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 Self::Fail(this, t_1.live(), (*cls).base_Statement.base.start);
             }
             return std::ptr::null_mut::<Statement>();
@@ -1734,8 +1770,8 @@ impl Parser {
             if !spread.is_null() {
                 if i.wrapping_add(1) != __Cr_vector_Expression_ptr_1a37f::size(params) {
                     {
-                        rt::temp!(t_1, string);
-                        string::ctor_0(
+                        rt::temp!(t_1, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
                             t_1.p(),
                             c"Rest parameter must be last formal parameter".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1784,8 +1820,12 @@ impl Parser {
         let _guard = rt::scoped(DepthGuard::new(&raw mut (*this).depth_));
         if (*this).depth_ > kMaxDepth {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"Maximum nesting depth exceeded".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 Self::Fail(this, t_1.live(), Self::start_pos(this));
             }
             return false;
@@ -2064,7 +2104,10 @@ impl Parser {
         match Self::peek_type(this) {
             tok::kString => {
                 let literal = Self::New_StringLiteral(this, start);
-                string::__Cr_op_assign_string_ref_d0e05(&raw mut (*literal).value, &raw const (*Self::cur(this)).value);
+                <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
+                    &raw mut (*literal).value,
+                    &raw const (*Self::cur(this)).value,
+                );
                 (*literal).raw = Self::Slice(this, (*Self::cur(this)).start, (*Self::cur(this)).end);
                 Self::Advance(this);
                 Self::Finish_StringLiteral(this, literal) as *mut Expression
@@ -2143,8 +2186,12 @@ impl Parser {
         let _guard = rt::scoped(DepthGuard::new(&raw mut (*this).depth_));
         if (*this).depth_ > kMaxDepth {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"Maximum nesting depth exceeded".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 Self::Fail(this, t_1.live(), Self::start_pos(this));
             }
             return std::ptr::null_mut::<Expression>();
@@ -2300,8 +2347,12 @@ impl Parser {
             }
         } else if !Self::IsValidSimpleAssignmentTarget(this, left) {
             {
-                rt::temp!(t_8, string);
-                string::ctor_0(t_8.p(), c"Invalid left-hand side in assignment".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_8, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_8.p(),
+                    c"Invalid left-hand side in assignment".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 Self::Fail(this, t_8.live(), (*left).base.start);
             }
             return std::ptr::null_mut::<Expression>();
@@ -2375,8 +2426,12 @@ impl Parser {
         let _guard = rt::scoped(DepthGuard::new(&raw mut (*this).depth_));
         if (*this).depth_ > kMaxDepth {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"Maximum nesting depth exceeded".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 Self::Fail(this, t_1.live(), Self::start_pos(this));
             }
             return std::ptr::null_mut::<Expression>();
@@ -2423,8 +2478,12 @@ impl Parser {
             chain_depth = chain_depth.wrapping_add(1);
             if (*this).depth_.wrapping_add(chain_depth) > kMaxDepth {
                 {
-                    rt::temp!(t_2, string);
-                    string::ctor_0(t_2.p(), c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_2, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
+                        t_2.p(),
+                        c"Maximum nesting depth exceeded".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     Self::Fail(this, t_2.live(), Self::start_pos(this));
                 }
                 return std::ptr::null_mut::<Expression>();
@@ -2458,8 +2517,12 @@ impl Parser {
         let _guard = rt::scoped(DepthGuard::new(&raw mut (*this).depth_));
         if (*this).depth_ > kMaxDepth {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"Maximum nesting depth exceeded".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 Self::Fail(this, t_1.live(), Self::start_pos(this));
             }
             return std::ptr::null_mut::<Expression>();
@@ -2500,8 +2563,8 @@ impl Parser {
             }
             if !Self::IsValidSimpleAssignmentTarget(this, (*update).argument) {
                 {
-                    rt::temp!(t_2, string);
-                    string::ctor_0(
+                    rt::temp!(t_2, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
                         t_2.p(),
                         c"Invalid left-hand side expression in prefix operation".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -2541,8 +2604,8 @@ impl Parser {
         if (Self::Check(this, tok::kInc) || Self::Check(this, tok::kDec)) && !(*Self::cur(this)).newline_before {
             if !Self::IsValidSimpleAssignmentTarget(this, expression) {
                 {
-                    rt::temp!(t_1, string);
-                    string::ctor_0(
+                    rt::temp!(t_1, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
                         t_1.p(),
                         c"Invalid left-hand side expression in postfix operation".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -2700,8 +2763,8 @@ impl Parser {
             } else if Self::Check(this, tok::kTemplateHead) || Self::Check(this, tok::kNoSubstitutionTemplate) {
                 if optional_chained {
                     {
-                        rt::temp!(t_1, string);
-                        string::ctor_0(
+                        rt::temp!(t_1, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
                             t_1.p(),
                             c"Invalid tagged template on optional chain".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2724,8 +2787,12 @@ impl Parser {
             chain_depth = chain_depth.wrapping_add(1);
             if (*this).depth_.wrapping_add(chain_depth) > kMaxDepth {
                 {
-                    rt::temp!(t_2, string);
-                    string::ctor_0(t_2.p(), c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_2, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
+                        t_2.p(),
+                        c"Maximum nesting depth exceeded".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     Self::Fail(this, t_2.live(), Self::start_pos(this));
                 }
                 return std::ptr::null_mut::<Expression>();
@@ -2777,8 +2844,12 @@ impl Parser {
         let _guard = rt::scoped(DepthGuard::new(&raw mut (*this).depth_));
         if (*this).depth_ > kMaxDepth {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"Maximum nesting depth exceeded".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 Self::Fail(this, t_1.live(), Self::start_pos(this));
             }
             return std::ptr::null_mut::<Expression>();
@@ -2808,8 +2879,8 @@ impl Parser {
             Self::ParseNewExpression(this)
         } else if Self::Check(this, tok::kImport) {
             {
-                rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), c"Cannot use new with import".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_2.p(), c"Cannot use new with import".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::Fail(this, t_2.live(), Self::start_pos(this));
             }
             return std::ptr::null_mut::<Expression>();
@@ -2825,8 +2896,8 @@ impl Parser {
         }
         if (*callee).base.Is::<{ ChainExpression::kKind }>() {
             {
-                rt::temp!(t_3, string);
-                string::ctor_0(
+                rt::temp!(t_3, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_3.p(),
                     c"Invalid optional chain from new expression".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -2850,8 +2921,12 @@ impl Parser {
             && !Self::Check(this, tok::kLeftBracket)
         {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"'super' keyword unexpected here".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"'super' keyword unexpected here".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 Self::Fail(this, t_1.live(), (*super_).base.base.start);
             }
             return std::ptr::null_mut::<Expression>();
@@ -2959,7 +3034,10 @@ impl Parser {
             }
             tok::kString => {
                 let literal = Self::New_StringLiteral(this, start);
-                string::__Cr_op_assign_string_ref_d0e05(&raw mut (*literal).value, &raw const (*Self::cur(this)).value);
+                <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
+                    &raw mut (*literal).value,
+                    &raw const (*Self::cur(this)).value,
+                );
                 (*literal).raw = Self::Slice(this, (*Self::cur(this)).start, (*Self::cur(this)).end);
                 Self::Advance(this);
                 Self::Finish_StringLiteral(this, literal) as *mut Expression
@@ -2967,11 +3045,18 @@ impl Parser {
             tok::kDiv | tok::kAssignDiv => {
                 if !Lexer::RescanAsRegExp(&raw mut (*this).lexer_) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         if Lexer::has_error(&raw const (*this).lexer_) {
-                            string::__Cr_ctor_string_ref_366d5(t_1.p(), Lexer::error(&raw const (*this).lexer_));
+                            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+                                t_1.p(),
+                                Lexer::error(&raw const (*this).lexer_),
+                            );
                         } else {
-                            string::ctor_0(t_1.p(), c"Invalid regular expression".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                t_1.p(),
+                                c"Invalid regular expression".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                         }
                         Self::Fail(this, t_1.live(), start);
                     }
@@ -3075,8 +3160,12 @@ impl Parser {
         let _guard = rt::scoped(DepthGuard::new(&raw mut (*this).depth_));
         if (*this).depth_ > kMaxDepth {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"Maximum nesting depth exceeded".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 Self::Fail(this, t_1.live(), Self::start_pos(this));
             }
             return std::ptr::null_mut::<Expression>();
@@ -3173,8 +3262,12 @@ impl Parser {
                     let key = Node::Cast::<Identifier>((*property).key as *mut Node);
                     if Self::IsReservedWordInContext(this, (*key).name) {
                         {
-                            rt::temp!(t_2, string);
-                            string::ctor_0(t_2.p(), c"Unexpected reserved word".as_ptr(), rt::zeroed!(allocator<i8>));
+                            rt::temp!(t_2, basic_string<i8>);
+                            <basic_string<i8>>::ctor_0(
+                                t_2.p(),
+                                c"Unexpected reserved word".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             Self::Fail(this, t_2.live(), (*key).base.base.start);
                         }
                         return std::ptr::null_mut::<Expression>();
@@ -3290,8 +3383,8 @@ impl Parser {
         }
         if __Cr_vector_Expression_ptr_1a37f::empty(&raw const items) || has_rest || trailing_comma {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Unexpected token".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), c"Unexpected token".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::Fail(
                     this,
                     t_1.live(),
@@ -3469,8 +3562,8 @@ impl Parser {
         let key = Node::Cast::<Identifier>((*property).key as *mut Node);
         if Self::IsReservedWordInContext(this, (*key).name) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Unexpected reserved word".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), c"Unexpected reserved word".as_ptr(), rt::zeroed!(allocator<i8>));
                 Self::Fail(this, t_1.live(), (*key).base.base.start);
             }
             return std::ptr::null_mut::<Node>();
@@ -3524,11 +3617,18 @@ impl Parser {
             }
             if !Lexer::RescanAsTemplateContinuation(&raw mut (*this).lexer_) {
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     if Lexer::has_error(&raw const (*this).lexer_) {
-                        string::__Cr_ctor_string_ref_366d5(t_1.p(), Lexer::error(&raw const (*this).lexer_));
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+                            t_1.p(),
+                            Lexer::error(&raw const (*this).lexer_),
+                        );
                     } else {
-                        string::ctor_0(t_1.p(), c"Unterminated template".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_1.p(),
+                            c"Unterminated template".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                     }
                     Self::Fail(this, t_1.live(), Self::start_pos(this));
                 }
@@ -3564,16 +3664,16 @@ impl Parser_ParseTemplateLiteral_Lambda {
         let raw_start = (*token).start.wrapping_add(1);
         let raw_end = (*token).end.wrapping_sub(if is_tail { 1 } else { 2 });
         (*element).raw = Parser::Slice((*this).this_, raw_start, raw_end);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*element).cooked, &raw const (*token).value);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*element).cooked, &raw const (*token).value);
         (*element).cooked_valid = (*token).cooked_valid;
         (*element).tail = is_tail;
         if !*(*this).tagged && !(*token).cooked_valid {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 Parser::Fail(
                     (*this).this_,
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_1.p(),
                             c"Invalid escape sequence in template".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3643,8 +3743,12 @@ impl Parser {
         let _guard = rt::scoped(DepthGuard::new(&raw mut (*this).depth_));
         if (*this).depth_ > kMaxDepth {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Maximum nesting depth exceeded".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"Maximum nesting depth exceeded".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 Self::Fail(this, t_1.live(), (*expression).base.start);
             }
             return std::ptr::null_mut::<Expression>();
@@ -3673,8 +3777,8 @@ impl Parser {
                         if !spread.is_null() {
                             if i.wrapping_add(1) != __Cr_vector_Node_ptr_bfb49::size(&raw const (*object).properties) {
                                 {
-                                    rt::temp!(t_2, string);
-                                    string::ctor_0(
+                                    rt::temp!(t_2, basic_string<i8>);
+                                    <basic_string<i8>>::ctor_0(
                                         t_2.p(),
                                         c"Rest element must be last element".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
@@ -3698,8 +3802,8 @@ impl Parser {
                         let property = Node::Cast::<Property>(entry);
                         if (*property).method || (*property).property_kind != property_kind::kInit {
                             {
-                                rt::temp!(t_3, string);
-                                string::ctor_0(
+                                rt::temp!(t_3, basic_string<i8>);
+                                <basic_string<i8>>::ctor_0(
                                     t_3.p(),
                                     c"Invalid destructuring assignment target".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
@@ -3741,8 +3845,8 @@ impl Parser {
                             if i.wrapping_add(1) != __Cr_vector_Expression_ptr_1a37f::size(&raw const (*array).elements)
                             {
                                 {
-                                    rt::temp!(t_4, string);
-                                    string::ctor_0(
+                                    rt::temp!(t_4, basic_string<i8>);
+                                    <basic_string<i8>>::ctor_0(
                                         t_4.p(),
                                         c"Rest element must be last element".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
@@ -3793,8 +3897,8 @@ impl Parser {
             _ => {}
         }
         {
-            rt::temp!(t_5, string);
-            string::ctor_0(
+            rt::temp!(t_5, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 t_5.p(),
                 if binding {
                     c"Invalid destructuring assignment target".as_ptr()
@@ -3826,7 +3930,7 @@ impl ParseOptions {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParseError {
-    pub message: string,
+    pub message: basic_string<i8>,
     /// byte offset
     pub position: i32,
     /// 1-based
@@ -3843,7 +3947,7 @@ impl rt::Destroy for ParseError {
 impl ParseError {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        string::ctor(&raw mut (*this).message);
+        <basic_string<i8>>::ctor(&raw mut (*this).message);
         (*this).position = -1;
         (*this).line = 0;
         (*this).column = 0;
@@ -3851,7 +3955,7 @@ impl ParseError {
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).message, &raw const (*p1).message);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).message, &raw const (*p1).message);
         (*this).position = (*p1).position;
         (*this).line = (*p1).line;
         (*this).column = (*p1).column;
@@ -3859,7 +3963,7 @@ impl ParseError {
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).message); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).message); }
 }
 
 /// A recursive-descent parser for ECMAScript scripts (ES2024 plus the V8
@@ -3941,7 +4045,7 @@ impl Parser {
     pub unsafe fn CheckName(this: *const Self, name: basic_string_view<i8, char_traits_i8>) -> bool {
         Self::peek_type(this) == tok::kName
             && !(*Self::cur(this)).has_escape
-            && op_eq_i8_char_traits_i8_1(name, string::to_string_view(&raw const (*Self::cur(this)).value))
+            && op_eq_i8_char_traits_i8_1(name, <basic_string<i8>>::to_string_view(&raw const (*Self::cur(this)).value))
     }
 
     #[inline]
@@ -4731,8 +4835,8 @@ impl Parser {
     }
 
     #[inline]
-    pub unsafe fn Intern(this: *mut Self, text: *const string) -> basic_string_view<i8, char_traits_i8> {
-        Tree::Intern((*this).tree_, string::to_string_view(text))
+    pub unsafe fn Intern(this: *mut Self, text: *const basic_string<i8>) -> basic_string_view<i8, char_traits_i8> {
+        Tree::Intern((*this).tree_, <basic_string<i8>>::to_string_view(text))
     }
 
     #[inline]

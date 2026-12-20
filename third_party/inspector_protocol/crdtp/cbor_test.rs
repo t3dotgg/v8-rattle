@@ -25,18 +25,18 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_fd69, unique_ptr_fe11,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::pair;
+use crate::lib::__utility::pair::pair_const_string_const_string;
 use crate::lib::__vector::vector::{
     __Cr_vector_TestCase_9bb8e, __Cr_vector_TestCase_a292e, __Cr_vector_TestCase_af2b2, __Cr_vector_TestCase_dd348,
     vector_EnvelopeEncoder, vector_JsType, vector_f64, vector_i32, vector_pair_string_string, vector_string,
     vector_u16,
 };
 use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::initializer_list::{initializer_list, initializer_list_pair_const_string_string};
+use crate::lib::initializer_list::initializer_list;
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734,
 };
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
@@ -46,7 +46,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googlemock::i
     MakePredicateFormatterFromMatcher_Matcher_Status,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    DoubleEq, ElementsAreArrayMatcher, PredicateFormatterFromMatcher, PredicateFormatterFromMatcher_Matcher_Status,
+    DoubleEq, ElementsAreArrayMatcher, PredicateFormatterFromMatcher, PredicateFormatterFromMatcher_EqMatcher_string,
     internal_MakePredicateFormatterFromMatcher_T_1737_827cb, internal_MakePredicateFormatterFromMatcher_T_1737_f3c7d,
     testing_ElementsAreArray_T_4636_857bd, testing_ElementsAreArray_T_4636_9e01b,
 };
@@ -60,8 +60,10 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_match
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, GenerateNames, SuiteApiResolver, TestFactoryBase, TestFactoryImpl, TypeParameterizedTest_2698,
+    CodeLocation, GenerateNames, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    internal_TypeParameterizedTest_97c4b,
 };
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_type_util::Types_vector_u8_string;
 use crate::third_party::googletest::src::googletest::src::gtest::{
     GetBoolAssertionFailureMessage, GetTestTypeId, MakeAndRegisterTestInfo,
 };
@@ -141,7 +143,7 @@ impl IsCBORMessage_SomeSmokeTests_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -154,7 +156,7 @@ impl IsCBORMessage_SomeSmokeTests_Test {
                             _of: std::marker::PhantomData,
                         },
                         34,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -188,7 +190,7 @@ impl IsCBORMessage_SomeSmokeTests_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -201,7 +203,7 @@ impl IsCBORMessage_SomeSmokeTests_Test {
                             _of: std::marker::PhantomData,
                         },
                         37,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -231,7 +233,7 @@ impl IsCBORMessage_SomeSmokeTests_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -244,7 +246,7 @@ impl IsCBORMessage_SomeSmokeTests_Test {
                             _of: std::marker::PhantomData,
                         },
                         39,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -277,7 +279,7 @@ impl IsCBORMessage_SomeSmokeTests_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -290,7 +292,7 @@ impl IsCBORMessage_SomeSmokeTests_Test {
                             _of: std::marker::PhantomData,
                         },
                         41,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -312,11 +314,11 @@ pub static IsCBORMessage_SomeSmokeTests_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_IsCBORMessage_SomeSmokeTests_Test_test_info_() {
     *IsCBORMessage_SomeSmokeTests_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c48d);
-        string::ctor_0(t_1.p(), c"IsCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IsCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SomeSmokeTests".as_ptr(),
@@ -326,7 +328,7 @@ pub unsafe fn start_IsCBORMessage_SomeSmokeTests_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -421,13 +423,13 @@ impl CheckCBORMessage_SmallestValidExample_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher<Status, Status>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_2, Matcher<Status>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIsOk(t_2.p());
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"status".as_ptr(),
@@ -459,11 +461,11 @@ pub static CheckCBORMessage_SmallestValidExample_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_CheckCBORMessage_SmallestValidExample_Test_test_info_() {
     *CheckCBORMessage_SmallestValidExample_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3a1b);
-        string::ctor_0(t_1.p(), c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallestValidExample".as_ptr(),
@@ -473,7 +475,7 @@ pub unsafe fn start_CheckCBORMessage_SmallestValidExample_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -563,8 +565,8 @@ impl CheckCBORMessage_ValidCBORButNotValidMessage_Test {
         );
         let _not_a_message = rt::guard(not_a_message);
         // Show that the parser (happily) decodes it into JSON
-        rt::local!(json, string);
-        string::ctor(json);
+        rt::local!(json, basic_string<i8>);
+        <basic_string<i8>>::ctor(json);
         let _json = rt::guard(json);
         let mut status = Status::new();
         let mut json_writer = NewJSONEncoder(json, &raw mut status);
@@ -573,13 +575,13 @@ impl CheckCBORMessage_ValidCBORButNotValidMessage_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher<Status, Status>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_2, Matcher<Status>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIsOk(t_2.p());
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"status".as_ptr(),
@@ -635,13 +637,13 @@ impl CheckCBORMessage_ValidCBORButNotValidMessage_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_10, Matcher<Status, Status>);
-                rt::temp!(t_9, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_10, Matcher<Status>);
+                rt::temp!(t_9, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_9.p(), {
                     StatusIs(t_10.p(), error::CBOR_INVALID_START_BYTE, 0);
                     t_10.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_9.live(),
                     c"CheckCBORMessage(SpanFrom(not_a_message))".as_ptr(),
@@ -673,11 +675,11 @@ pub static CheckCBORMessage_ValidCBORButNotValidMessage_Test_test_info_: rt::Lat
 
 pub unsafe fn start_CheckCBORMessage_ValidCBORButNotValidMessage_Test_test_info_() {
     *CheckCBORMessage_ValidCBORButNotValidMessage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4f39);
-        string::ctor_0(t_1.p(), c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ValidCBORButNotValidMessage".as_ptr(),
@@ -687,7 +689,7 @@ pub unsafe fn start_CheckCBORMessage_ValidCBORButNotValidMessage_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -771,13 +773,13 @@ impl CheckCBORMessage_EmptyMessage_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher<Status, Status>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_2, Matcher<Status>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIs(t_2.p(), error::CBOR_UNEXPECTED_EOF_IN_ENVELOPE, 0);
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"status".as_ptr(),
@@ -809,11 +811,11 @@ pub static CheckCBORMessage_EmptyMessage_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_CheckCBORMessage_EmptyMessage_Test_test_info_() {
     *CheckCBORMessage_EmptyMessage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_77f7);
-        string::ctor_0(t_1.p(), c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptyMessage".as_ptr(),
@@ -823,7 +825,7 @@ pub unsafe fn start_CheckCBORMessage_EmptyMessage_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -909,13 +911,13 @@ impl CheckCBORMessage_InvalidStartByte_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher<Status, Status>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_2, Matcher<Status>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIs(t_2.p(), error::CBOR_INVALID_START_BYTE, 0);
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"status".as_ptr(),
@@ -948,11 +950,11 @@ pub static CheckCBORMessage_InvalidStartByte_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_CheckCBORMessage_InvalidStartByte_Test_test_info_() {
     *CheckCBORMessage_InvalidStartByte_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_22e4_022e4);
-            string::ctor_0(t_1.p(), c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InvalidStartByte".as_ptr(),
@@ -962,7 +964,7 @@ pub unsafe fn start_CheckCBORMessage_InvalidStartByte_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1049,13 +1051,13 @@ impl CheckCBORMessage_InvalidEnvelopes_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher<Status, Status>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_2, Matcher<Status>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIs(t_2.p(), error::CBOR_UNEXPECTED_EOF_IN_ENVELOPE, 2);
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"CheckCBORMessage(SpanFrom(bytes))".as_ptr(),
@@ -1087,13 +1089,13 @@ impl CheckCBORMessage_InvalidEnvelopes_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher<Status, Status>);
-                rt::temp!(t_6, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_7, Matcher<Status>);
+                rt::temp!(t_6, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_6.p(), {
                     StatusIs(t_7.p(), error::CBOR_UNEXPECTED_EOF_IN_ENVELOPE, 3);
                     t_7.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_6.live(),
                     c"CheckCBORMessage(SpanFrom(bytes))".as_ptr(),
@@ -1125,13 +1127,13 @@ impl CheckCBORMessage_InvalidEnvelopes_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_12, Matcher<Status, Status>);
-                rt::temp!(t_11, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_12, Matcher<Status>);
+                rt::temp!(t_11, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_11.p(), {
                     StatusIs(t_12.p(), error::CBOR_UNEXPECTED_EOF_IN_ENVELOPE, 4);
                     t_12.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_11.live(),
                     c"CheckCBORMessage(SpanFrom(bytes))".as_ptr(),
@@ -1163,13 +1165,13 @@ impl CheckCBORMessage_InvalidEnvelopes_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_17, Matcher<Status, Status>);
-                rt::temp!(t_16, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_17, Matcher<Status>);
+                rt::temp!(t_16, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_16.p(), {
                     StatusIs(t_17.p(), error::CBOR_UNEXPECTED_EOF_IN_ENVELOPE, 5);
                     t_17.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_16.live(),
                     c"CheckCBORMessage(SpanFrom(bytes))".as_ptr(),
@@ -1201,13 +1203,13 @@ impl CheckCBORMessage_InvalidEnvelopes_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_22, Matcher<Status, Status>);
-                rt::temp!(t_21, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_22, Matcher<Status>);
+                rt::temp!(t_21, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_21.p(), {
                     StatusIs(t_22.p(), error::CBOR_MAP_OR_ARRAY_EXPECTED_IN_ENVELOPE, 6);
                     t_22.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_21.live(),
                     c"CheckCBORMessage(SpanFrom(bytes))".as_ptr(),
@@ -1240,11 +1242,11 @@ pub static CheckCBORMessage_InvalidEnvelopes_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_CheckCBORMessage_InvalidEnvelopes_Test_test_info_() {
     *CheckCBORMessage_InvalidEnvelopes_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_19fe);
-            string::ctor_0(t_1.p(), c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InvalidEnvelopes".as_ptr(),
@@ -1254,7 +1256,7 @@ pub unsafe fn start_CheckCBORMessage_InvalidEnvelopes_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1341,13 +1343,13 @@ impl CheckCBORMessage_MapStartExpected_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher<Status, Status>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_2, Matcher<Status>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIs(t_2.p(), error::CBOR_ENVELOPE_CONTENTS_LENGTH_MISMATCH, 6);
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"CheckCBORMessage(SpanFrom(bytes))".as_ptr(),
@@ -1380,11 +1382,11 @@ pub static CheckCBORMessage_MapStartExpected_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_CheckCBORMessage_MapStartExpected_Test_test_info_() {
     *CheckCBORMessage_MapStartExpected_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_e778);
-            string::ctor_0(t_1.p(), c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CheckCBORMessage".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MapStartExpected".as_ptr(),
@@ -1394,7 +1396,7 @@ pub unsafe fn start_CheckCBORMessage_MapStartExpected_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1622,11 +1624,11 @@ pub static EncodeDecodeInt32Test_Roundtrips23_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_EncodeDecodeInt32Test_Roundtrips23_Test_test_info_() {
     *EncodeDecodeInt32Test_Roundtrips23_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_06f9);
-            string::ctor_0(t_1.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Roundtrips23".as_ptr(),
@@ -1636,7 +1638,7 @@ pub unsafe fn start_EncodeDecodeInt32Test_Roundtrips23_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1848,11 +1850,11 @@ pub static EncodeDecodeInt32Test_RoundtripsUint8_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_EncodeDecodeInt32Test_RoundtripsUint8_Test_test_info_() {
     *EncodeDecodeInt32Test_RoundtripsUint8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5e26);
-        string::ctor_0(t_1.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundtripsUint8".as_ptr(),
@@ -1862,7 +1864,7 @@ pub unsafe fn start_EncodeDecodeInt32Test_RoundtripsUint8_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2148,11 +2150,11 @@ pub static EncodeDecodeInt32Test_RoundtripsUint16_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_EncodeDecodeInt32Test_RoundtripsUint16_Test_test_info_() {
     *EncodeDecodeInt32Test_RoundtripsUint16_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eb7d);
-        string::ctor_0(t_1.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundtripsUint16".as_ptr(),
@@ -2162,7 +2164,7 @@ pub unsafe fn start_EncodeDecodeInt32Test_RoundtripsUint16_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2374,11 +2376,11 @@ pub static EncodeDecodeInt32Test_RoundtripsInt32Max_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_EncodeDecodeInt32Test_RoundtripsInt32Max_Test_test_info_() {
     *EncodeDecodeInt32Test_RoundtripsInt32Max_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fd69);
-        string::ctor_0(t_1.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundtripsInt32Max".as_ptr(),
@@ -2388,7 +2390,7 @@ pub unsafe fn start_EncodeDecodeInt32Test_RoundtripsInt32Max_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2632,11 +2634,11 @@ pub static EncodeDecodeInt32Test_RoundtripsInt32Min_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_EncodeDecodeInt32Test_RoundtripsInt32Min_Test_test_info_() {
     *EncodeDecodeInt32Test_RoundtripsInt32Min_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f0db);
-        string::ctor_0(t_1.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundtripsInt32Min".as_ptr(),
@@ -2646,7 +2648,7 @@ pub unsafe fn start_EncodeDecodeInt32Test_RoundtripsInt32Min_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2805,13 +2807,13 @@ impl EncodeDecodeInt32Test_CantRoundtripUint32_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_11, Matcher<Status, Status>);
-                rt::temp!(t_10, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_11, Matcher<Status>);
+                rt::temp!(t_10, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_10.p(), {
                     StatusIs(t_11.p(), error::CBOR_INVALID_INT32, 0);
                     t_11.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_10.live(),
                     c"tokenizer.Status()".as_ptr(),
@@ -2843,11 +2845,11 @@ pub static EncodeDecodeInt32Test_CantRoundtripUint32_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_EncodeDecodeInt32Test_CantRoundtripUint32_Test_test_info_() {
     *EncodeDecodeInt32Test_CantRoundtripUint32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2597);
-        string::ctor_0(t_1.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CantRoundtripUint32".as_ptr(),
@@ -2857,7 +2859,7 @@ pub unsafe fn start_EncodeDecodeInt32Test_CantRoundtripUint32_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2944,7 +2946,7 @@ impl EncodeDecodeInt32Test_DecodeErrorCases_Test {
                 &raw mut (*a_2).data,
                 initializer_list::<u8> { __begin_: &raw const t_8 as *const u8, __size_: 1 },
             );
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*a_2).msg,
                 c"additional info = 24 would require 1 byte of payload (but it's 0)".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -2955,7 +2957,7 @@ impl EncodeDecodeInt32Test_DecodeErrorCases_Test {
                 &raw mut (*v_3).data,
                 initializer_list::<u8> { __begin_: &raw const t_9 as *const u8, __size_: 4 },
             );
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_3).msg,
                 c"additional info = 27 would require 8 bytes of payload (but it's 3)".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -2966,7 +2968,7 @@ impl EncodeDecodeInt32Test_DecodeErrorCases_Test {
                 &raw mut (*v_4).data,
                 initializer_list::<u8> { __begin_: &raw const t_10 as *const u8, __size_: 1 },
             );
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_4).msg,
                 c"additional info = 29 isn't recognized".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -2977,7 +2979,7 @@ impl EncodeDecodeInt32Test_DecodeErrorCases_Test {
                 &raw mut (*v_5).data,
                 initializer_list::<u8> { __begin_: &raw const t_11 as *const u8, __size_: 9 },
             );
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_5).msg,
                 c"Max UINT64 payload is outside the allowed range".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -2988,7 +2990,7 @@ impl EncodeDecodeInt32Test_DecodeErrorCases_Test {
                 &raw mut (*v_6).data,
                 initializer_list::<u8> { __begin_: &raw const t_12 as *const u8, __size_: 5 },
             );
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_6).msg,
                 c"Max UINT32 payload is outside the allowed range".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -2999,7 +3001,7 @@ impl EncodeDecodeInt32Test_DecodeErrorCases_Test {
                 &raw mut (*v_7).data,
                 initializer_list::<u8> { __begin_: &raw const t_13 as *const u8, __size_: 5 },
             );
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_7).msg,
                 c"UINT32 payload w/ high bit set is outside the allowed range".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -3056,13 +3058,13 @@ impl EncodeDecodeInt32Test_DecodeErrorCases_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_18, Matcher<Status, Status>);
-                    rt::temp!(t_17, PredicateFormatterFromMatcher_Matcher_Status);
+                    rt::temp!(t_18, Matcher<Status>);
+                    rt::temp!(t_17, PredicateFormatterFromMatcher<Matcher<Status>>);
                     MakePredicateFormatterFromMatcher_Matcher_Status(t_17.p(), {
                         StatusIs(t_18.p(), error::CBOR_INVALID_INT32, 0);
                         t_18.live()
                     });
-                    PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                    PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                         &raw mut gtest_ar,
                         t_17.live(),
                         c"tokenizer.Status()".as_ptr(),
@@ -3095,11 +3097,11 @@ pub static EncodeDecodeInt32Test_DecodeErrorCases_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_EncodeDecodeInt32Test_DecodeErrorCases_Test_test_info_() {
     *EncodeDecodeInt32Test_DecodeErrorCases_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f541_bf541);
-        string::ctor_0(t_1.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeErrorCases".as_ptr(),
@@ -3109,7 +3111,7 @@ pub unsafe fn start_EncodeDecodeInt32Test_DecodeErrorCases_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3148,7 +3150,7 @@ impl EncodeDecodeInt32Test_DecodeErrorCases_Test {
 #[derive(Clone, Copy)]
 pub struct EncodeDecodeInt32Test_DecodeErrorCases_Test_TestBody_TestCase {
     pub data: vector_JsType,
-    pub msg: string,
+    pub msg: basic_string<i8>,
 }
 
 impl rt::Destroy for EncodeDecodeInt32Test_DecodeErrorCases_Test_TestBody_TestCase {
@@ -3162,12 +3164,12 @@ impl EncodeDecodeInt32Test_DecodeErrorCases_Test_TestBody_TestCase {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
         vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).data, &raw const (*p1).data);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).msg, &raw const (*p1).msg);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).msg, &raw const (*p1).msg);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).msg);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).msg);
         vector_JsType::__Cr_dtor_6810b(&raw mut (*this).data);
     }
 }
@@ -3352,11 +3354,11 @@ pub static EncodeDecodeInt32Test_RoundtripsMinus24_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_EncodeDecodeInt32Test_RoundtripsMinus24_Test_test_info_() {
     *EncodeDecodeInt32Test_RoundtripsMinus24_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b8dd);
-        string::ctor_0(t_1.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundtripsMinus24".as_ptr(),
@@ -3366,7 +3368,7 @@ pub unsafe fn start_EncodeDecodeInt32Test_RoundtripsMinus24_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3470,9 +3472,9 @@ impl EncodeDecodeInt32Test_RoundtripsAdditionalNegativeExamples_Test {
         for example in rt::values(vector_i32::begin(examples).__i_, vector_i32::end(examples).__i_) {
             rt::local!(gtest_trace_299, ScopedTrace);
             {
-                rt::temp!(t_2, string);
-                rt::temp!(t_3, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 ScopedTrace::ctor_string_ref(
                     gtest_trace_299,
                     c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
@@ -3481,7 +3483,7 @@ impl EncodeDecodeInt32Test_RoundtripsAdditionalNegativeExamples_Test {
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                             t_1.p(),
                             {
-                                string::ctor_0(t_2.p(), c"example ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_2.p(), c"example ".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_2.live()
                             },
                             {
@@ -3591,11 +3593,11 @@ pub static EncodeDecodeInt32Test_RoundtripsAdditionalNegativeExamples_Test_test_
 
 pub unsafe fn start_EncodeDecodeInt32Test_RoundtripsAdditionalNegativeExamples_Test_test_info_() {
     *EncodeDecodeInt32Test_RoundtripsAdditionalNegativeExamples_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d9b7);
-        string::ctor_0(t_1.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EncodeDecodeInt32Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundtripsAdditionalNegativeExamples".as_ptr(),
@@ -3605,7 +3607,7 @@ pub unsafe fn start_EncodeDecodeInt32Test_RoundtripsAdditionalNegativeExamples_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3794,7 +3796,7 @@ impl EncodeDecodeString16Test_RoundtripsEmpty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -3807,7 +3809,7 @@ impl EncodeDecodeString16Test_RoundtripsEmpty_Test {
                             _of: std::marker::PhantomData,
                         },
                         327,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3857,11 +3859,11 @@ pub static EncodeDecodeString16Test_RoundtripsEmpty_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_EncodeDecodeString16Test_RoundtripsEmpty_Test_test_info_() {
     *EncodeDecodeString16Test_RoundtripsEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e323);
-        string::ctor_0(t_1.p(), c"EncodeDecodeString16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EncodeDecodeString16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundtripsEmpty".as_ptr(),
@@ -3871,7 +3873,7 @@ pub unsafe fn start_EncodeDecodeString16Test_RoundtripsEmpty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4151,7 +4153,7 @@ impl EncodeDecodeString16Test_RoundtripsHelloWorld_Test {
         }
         // For bonus points, we look at the decoded message in UTF8 as well so we can
         // easily see it on the terminal screen.
-        rt::local!(utf8_decoded, string);
+        rt::local!(utf8_decoded, basic_string<i8>);
         UTF16ToUTF8(utf8_decoded, SpanFrom_T::<u16>(decoded));
         let _utf8_decoded = rt::guard(utf8_decoded);
         {
@@ -4188,11 +4190,11 @@ pub static EncodeDecodeString16Test_RoundtripsHelloWorld_Test_test_info_: rt::La
 
 pub unsafe fn start_EncodeDecodeString16Test_RoundtripsHelloWorld_Test_test_info_() {
     *EncodeDecodeString16Test_RoundtripsHelloWorld_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1860);
-        string::ctor_0(t_1.p(), c"EncodeDecodeString16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EncodeDecodeString16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundtripsHelloWorld".as_ptr(),
@@ -4202,7 +4204,7 @@ pub unsafe fn start_EncodeDecodeString16Test_RoundtripsHelloWorld_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4510,11 +4512,11 @@ pub static EncodeDecodeString16Test_Roundtrips500_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_EncodeDecodeString16Test_Roundtrips500_Test_test_info_() {
     *EncodeDecodeString16Test_Roundtrips500_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c3ec_5c3ec);
-        string::ctor_0(t_1.p(), c"EncodeDecodeString16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EncodeDecodeString16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Roundtrips500".as_ptr(),
@@ -4524,7 +4526,7 @@ pub unsafe fn start_EncodeDecodeString16Test_Roundtrips500_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4611,7 +4613,7 @@ impl EncodeDecodeString16Test_ErrorCases_Test {
                 &raw mut (*a_2).data,
                 initializer_list::<u8> { __begin_: &raw const t_6 as *const u8, __size_: 2 },
             );
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*a_2).msg,
                 c"length must be divisible by 2 (but it's 1)".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -4622,7 +4624,7 @@ impl EncodeDecodeString16Test_ErrorCases_Test {
                 &raw mut (*v_3).data,
                 initializer_list::<u8> { __begin_: &raw const t_7 as *const u8, __size_: 1 },
             );
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_3).msg,
                 c"additional info = 29 isn't recognized".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -4633,7 +4635,7 @@ impl EncodeDecodeString16Test_ErrorCases_Test {
                 &raw mut (*v_4).data,
                 initializer_list::<u8> { __begin_: &raw const t_8 as *const u8, __size_: 9 },
             );
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_4).msg,
                 c"length (9) points just past the end of the test case".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -4644,7 +4646,7 @@ impl EncodeDecodeString16Test_ErrorCases_Test {
                 &raw mut (*v_5).data,
                 initializer_list::<u8> { __begin_: &raw const t_9 as *const u8, __size_: 12 },
             );
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_5).msg,
                 c"large length pointing past the end of the test case".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -4701,13 +4703,13 @@ impl EncodeDecodeString16Test_ErrorCases_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_14, Matcher<Status, Status>);
-                    rt::temp!(t_13, PredicateFormatterFromMatcher_Matcher_Status);
+                    rt::temp!(t_14, Matcher<Status>);
+                    rt::temp!(t_13, PredicateFormatterFromMatcher<Matcher<Status>>);
                     MakePredicateFormatterFromMatcher_Matcher_Status(t_13.p(), {
                         StatusIs(t_14.p(), error::CBOR_INVALID_STRING16, 0);
                         t_14.live()
                     });
-                    PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                    PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                         &raw mut gtest_ar,
                         t_13.live(),
                         c"tokenizer.Status()".as_ptr(),
@@ -4741,11 +4743,11 @@ pub static EncodeDecodeString16Test_ErrorCases_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_EncodeDecodeString16Test_ErrorCases_Test_test_info_() {
     *EncodeDecodeString16Test_ErrorCases_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_dd49);
-            string::ctor_0(t_1.p(), c"EncodeDecodeString16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"EncodeDecodeString16Test".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ErrorCases".as_ptr(),
@@ -4755,7 +4757,7 @@ pub unsafe fn start_EncodeDecodeString16Test_ErrorCases_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4794,7 +4796,7 @@ impl EncodeDecodeString16Test_ErrorCases_Test {
 #[derive(Clone, Copy)]
 pub struct EncodeDecodeString16Test_ErrorCases_Test_TestBody_TestCase {
     pub data: vector_JsType,
-    pub msg: string,
+    pub msg: basic_string<i8>,
 }
 
 impl rt::Destroy for EncodeDecodeString16Test_ErrorCases_Test_TestBody_TestCase {
@@ -4808,12 +4810,12 @@ impl EncodeDecodeString16Test_ErrorCases_Test_TestBody_TestCase {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
         vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).data, &raw const (*p1).data);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).msg, &raw const (*p1).msg);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).msg, &raw const (*p1).msg);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).msg);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).msg);
         vector_JsType::__Cr_dtor_6810b(&raw mut (*this).data);
     }
 }
@@ -4871,11 +4873,15 @@ impl EncodeDecodeString8Test_RoundtripsHelloWorld_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // This roundtrips the hello world message which is given here in utf8
         // characters. 🌎 is a four byte utf8 character.
-        rt::local!(utf8_msg, string);
-        string::ctor_0(utf8_msg, c"Hello, 🌎.".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(utf8_msg, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(utf8_msg, c"Hello, 🌎.".as_ptr(), rt::zeroed!(allocator<i8>));
         let _utf8_msg = rt::guard(utf8_msg);
         rt::local!(msg, vector_JsType);
-        vector_JsType::ctor___wrap_iter_i8_ptr_0(msg, string::__Cr_begin_97e26(utf8_msg), string::end(utf8_msg));
+        vector_JsType::ctor___wrap_iter_i8_ptr_0(
+            msg,
+            <basic_string<i8>>::__Cr_begin_97e26(utf8_msg),
+            <basic_string<i8>>::end(utf8_msg),
+        );
         let _msg = rt::guard(msg);
         let mut encoded = vector_JsType::new();
         let _encoded = rt::guard(&raw mut encoded);
@@ -5020,11 +5026,11 @@ pub static EncodeDecodeString8Test_RoundtripsHelloWorld_Test_test_info_: rt::Lat
 
 pub unsafe fn start_EncodeDecodeString8Test_RoundtripsHelloWorld_Test_test_info_() {
     *EncodeDecodeString8Test_RoundtripsHelloWorld_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_05b9);
-        string::ctor_0(t_1.p(), c"EncodeDecodeString8Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EncodeDecodeString8Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundtripsHelloWorld".as_ptr(),
@@ -5034,7 +5040,7 @@ pub unsafe fn start_EncodeDecodeString8Test_RoundtripsHelloWorld_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5121,7 +5127,7 @@ impl EncodeDecodeString8Test_ErrorCases_Test {
                 &raw mut (*a_2).data,
                 initializer_list::<u8> { __begin_: &raw const t_5 as *const u8, __size_: 1 },
             );
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*a_2).msg,
                 c"additional info = 29 isn't recognized".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -5132,7 +5138,7 @@ impl EncodeDecodeString8Test_ErrorCases_Test {
                 &raw mut (*v_3).data,
                 initializer_list::<u8> { __begin_: &raw const t_6 as *const u8, __size_: 9 },
             );
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_3).msg,
                 c"length (9) points just past the end of the test case".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -5143,7 +5149,7 @@ impl EncodeDecodeString8Test_ErrorCases_Test {
                 &raw mut (*v_4).data,
                 initializer_list::<u8> { __begin_: &raw const t_7 as *const u8, __size_: 12 },
             );
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*v_4).msg,
                 c"large length pointing past the end of the test case".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -5200,13 +5206,13 @@ impl EncodeDecodeString8Test_ErrorCases_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_12, Matcher<Status, Status>);
-                    rt::temp!(t_11, PredicateFormatterFromMatcher_Matcher_Status);
+                    rt::temp!(t_12, Matcher<Status>);
+                    rt::temp!(t_11, PredicateFormatterFromMatcher<Matcher<Status>>);
                     MakePredicateFormatterFromMatcher_Matcher_Status(t_11.p(), {
                         StatusIs(t_12.p(), error::CBOR_INVALID_STRING8, 0);
                         t_12.live()
                     });
-                    PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                    PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                         &raw mut gtest_ar,
                         t_11.live(),
                         c"tokenizer.Status()".as_ptr(),
@@ -5240,11 +5246,11 @@ pub static EncodeDecodeString8Test_ErrorCases_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_EncodeDecodeString8Test_ErrorCases_Test_test_info_() {
     *EncodeDecodeString8Test_ErrorCases_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_636a);
-            string::ctor_0(t_1.p(), c"EncodeDecodeString8Test".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"EncodeDecodeString8Test".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ErrorCases".as_ptr(),
@@ -5254,7 +5260,7 @@ pub unsafe fn start_EncodeDecodeString8Test_ErrorCases_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -5293,7 +5299,7 @@ impl EncodeDecodeString8Test_ErrorCases_Test {
 #[derive(Clone, Copy)]
 pub struct EncodeDecodeString8Test_ErrorCases_Test_TestBody_TestCase {
     pub data: vector_JsType,
-    pub msg: string,
+    pub msg: basic_string<i8>,
 }
 
 impl rt::Destroy for EncodeDecodeString8Test_ErrorCases_Test_TestBody_TestCase {
@@ -5307,12 +5313,12 @@ impl EncodeDecodeString8Test_ErrorCases_Test_TestBody_TestCase {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
         vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).data, &raw const (*p1).data);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).msg, &raw const (*p1).msg);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).msg, &raw const (*p1).msg);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).msg);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).msg);
         vector_JsType::__Cr_dtor_6810b(&raw mut (*this).data);
     }
 }
@@ -5364,27 +5370,27 @@ impl EncodeFromLatin1Test_ConvertsToUTF8IfNeeded_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(examples, vector_pair_string_string);
         {
-            rt::temp!(t_1, [pair<string, string>; 3]);
-            let a_2 = t_1.p() as *mut pair<string, string>;
-            pair::<string, string>::__Cr_ctor_i8_array_ref_i8_array_ref_155_d9dfb::<14, 14>(
+            rt::temp!(t_1, [pair_const_string_const_string; 3]);
+            let a_2 = t_1.p() as *mut pair_const_string_const_string;
+            pair_const_string_const_string::__Cr_ctor_i8_array_ref_i8_array_ref_155_d9dfb::<14, 14>(
                 a_2,
                 c"Hello, world.".as_ptr() as *const [i8; 14],
                 c"Hello, world.".as_ptr() as *const [i8; 14],
             );
-            pair::<string, string>::__Cr_ctor_i8_array_ref_i8_array_ref_155_d9dfb::<12, 13>(
+            pair_const_string_const_string::__Cr_ctor_i8_array_ref_i8_array_ref_155_d9dfb::<12, 13>(
                 a_2.add(1),
                 c"Above: \xdcber".as_ptr() as *const [i8; 12],
                 c"Above: Über".as_ptr() as *const [i8; 13],
             );
-            pair::<string, string>::__Cr_ctor_i8_array_ref_i8_array_ref_155_d9dfb::<45, 48>(
+            pair_const_string_const_string::__Cr_ctor_i8_array_ref_i8_array_ref_155_d9dfb::<45, 48>(
                 a_2.add(2),
                 c"\xa5 500 are about \xa3 3.50; a y with umlaut is \xff".as_ptr() as *const [i8; 45],
                 c"¥ 500 are about £ 3.50; a y with umlaut is ÿ".as_ptr() as *const [i8; 48],
             );
             vector_pair_string_string::__Cr_ctor_initializer_list_pair_string_string_8eb35(
                 examples,
-                initializer_list_pair_const_string_string {
-                    __begin_: t_1.live() as *const pair<string, string>,
+                initializer_list::<pair_const_string_const_string> {
+                    __begin_: t_1.live() as *const pair_const_string_const_string,
                     __size_: 3,
                 },
             );
@@ -5435,8 +5441,8 @@ impl EncodeFromLatin1Test_ConvertsToUTF8IfNeeded_Test {
                 CBORTokenizer::GetString8(tokenizer).__Cr_end_const_2c54d(),
             );
             let _decoded = rt::guard(decoded);
-            rt::local!(decoded_str, string);
-            string::ctor___wrap_iter_u8_ptr_0(
+            rt::local!(decoded_str, basic_string<i8>);
+            <basic_string<i8>>::ctor___wrap_iter_u8_ptr_0(
                 decoded_str,
                 vector_JsType::begin(decoded),
                 vector_JsType::end(decoded),
@@ -5446,17 +5452,17 @@ impl EncodeFromLatin1Test_ConvertsToUTF8IfNeeded_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_8, string);
-                    rt::temp!(t_7, EqMatcher<string>);
-                    rt::temp!(t_6, PredicateFormatterFromMatcher<EqMatcher<string>>);
+                    rt::temp!(t_8, basic_string<i8>);
+                    rt::temp!(t_7, EqMatcher<basic_string<i8>>);
+                    rt::temp!(t_6, PredicateFormatterFromMatcher_EqMatcher_string);
                     MakePredicateFormatterFromMatcher_EqMatcher_string(t_6.p(), {
                         Eq_string(t_7.p(), {
-                            string::__Cr_ctor_string_ref_366d5(t_8.p(), expected_utf8);
+                            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_8.p(), expected_utf8);
                             t_8.live()
                         });
                         t_7.live()
                     });
-                    PredicateFormatterFromMatcher::<EqMatcher<string>>::internal_call_string_i8_ptr_string_ref_const_1693_a070d(&raw mut gtest_ar, t_6.live(), c"decoded_str".as_ptr(), decoded_str);
+                    PredicateFormatterFromMatcher_EqMatcher_string::internal_call_string_i8_ptr_string_ref_const_1693_a070d(&raw mut gtest_ar, t_6.live(), c"decoded_str".as_ptr(), decoded_str);
                 }
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -5484,11 +5490,11 @@ pub static EncodeFromLatin1Test_ConvertsToUTF8IfNeeded_Test_test_info_: rt::Late
 
 pub unsafe fn start_EncodeFromLatin1Test_ConvertsToUTF8IfNeeded_Test_test_info_() {
     *EncodeFromLatin1Test_ConvertsToUTF8IfNeeded_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f604);
-        string::ctor_0(t_1.p(), c"EncodeFromLatin1Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EncodeFromLatin1Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConvertsToUTF8IfNeeded".as_ptr(),
@@ -5498,7 +5504,7 @@ pub unsafe fn start_EncodeFromLatin1Test_ConvertsToUTF8IfNeeded_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5626,8 +5632,8 @@ impl EncodeFromUTF16Test_ConvertsToUTF8IfEasy_Test {
             CBORTokenizer::GetString8(tokenizer).__Cr_end_const_2c54d(),
         );
         let _decoded = rt::guard(decoded);
-        rt::local!(decoded_str, string);
-        string::ctor___wrap_iter_u8_ptr_0(
+        rt::local!(decoded_str, basic_string<i8>);
+        <basic_string<i8>>::ctor___wrap_iter_u8_ptr_0(
             decoded_str,
             vector_JsType::begin(decoded),
             vector_JsType::end(decoded),
@@ -5662,11 +5668,11 @@ pub static EncodeFromUTF16Test_ConvertsToUTF8IfEasy_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_EncodeFromUTF16Test_ConvertsToUTF8IfEasy_Test_test_info_() {
     *EncodeFromUTF16Test_ConvertsToUTF8IfEasy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d1ff);
-        string::ctor_0(t_1.p(), c"EncodeFromUTF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EncodeFromUTF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConvertsToUTF8IfEasy".as_ptr(),
@@ -5676,7 +5682,7 @@ pub unsafe fn start_EncodeFromUTF16Test_ConvertsToUTF8IfEasy_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5815,7 +5821,7 @@ impl EncodeFromUTF16Test_EncodesAsString16IfNeeded_Test {
         rt::local!(decoded, vector_u16);
         String16WireRepToHost(decoded, CBORTokenizer::GetString16WireRep(tokenizer));
         let _decoded = rt::guard(decoded);
-        rt::local!(utf8_decoded, string);
+        rt::local!(utf8_decoded, basic_string<i8>);
         UTF16ToUTF8(utf8_decoded, SpanFrom_T::<u16>(decoded));
         let _utf8_decoded = rt::guard(utf8_decoded);
         {
@@ -5852,11 +5858,11 @@ pub static EncodeFromUTF16Test_EncodesAsString16IfNeeded_Test_test_info_: rt::La
 
 pub unsafe fn start_EncodeFromUTF16Test_EncodesAsString16IfNeeded_Test_test_info_() {
     *EncodeFromUTF16Test_EncodesAsString16IfNeeded_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d59d);
-        string::ctor_0(t_1.p(), c"EncodeFromUTF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EncodeFromUTF16Test".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EncodesAsString16IfNeeded".as_ptr(),
@@ -5866,7 +5872,7 @@ pub unsafe fn start_EncodeFromUTF16Test_EncodesAsString16IfNeeded_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6052,13 +6058,13 @@ impl EncodeDecodeBinaryTest_RoundtripsHelloWorld_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_11, Matcher<Status, Status>);
-                rt::temp!(t_10, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_11, Matcher<Status>);
+                rt::temp!(t_10, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_10.p(), {
                     StatusIsOk(t_11.p());
                     t_11.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_10.live(),
                     c"tokenizer.Status()".as_ptr(),
@@ -6156,11 +6162,11 @@ pub static EncodeDecodeBinaryTest_RoundtripsHelloWorld_Test_test_info_: rt::Late
 
 pub unsafe fn start_EncodeDecodeBinaryTest_RoundtripsHelloWorld_Test_test_info_() {
     *EncodeDecodeBinaryTest_RoundtripsHelloWorld_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cde5);
-        string::ctor_0(t_1.p(), c"EncodeDecodeBinaryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EncodeDecodeBinaryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundtripsHelloWorld".as_ptr(),
@@ -6170,7 +6176,7 @@ pub unsafe fn start_EncodeDecodeBinaryTest_RoundtripsHelloWorld_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6268,7 +6274,7 @@ impl EncodeDecodeBinaryTest_ErrorCases_Test {
                 &raw mut (*a_2).data,
                 initializer_list::<u8> { __begin_: &raw const t_3 as *const u8, __size_: 10 },
             );
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*a_2).msg,
                 c"large length pointing past the end of the test case".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -6325,13 +6331,13 @@ impl EncodeDecodeBinaryTest_ErrorCases_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_8, Matcher<Status, Status>);
-                    rt::temp!(t_7, PredicateFormatterFromMatcher_Matcher_Status);
+                    rt::temp!(t_8, Matcher<Status>);
+                    rt::temp!(t_7, PredicateFormatterFromMatcher<Matcher<Status>>);
                     MakePredicateFormatterFromMatcher_Matcher_Status(t_7.p(), {
                         StatusIs(t_8.p(), error::CBOR_INVALID_BINARY, 0);
                         t_8.live()
                     });
-                    PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                    PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                         &raw mut gtest_ar,
                         t_7.live(),
                         c"tokenizer.Status()".as_ptr(),
@@ -6365,11 +6371,11 @@ pub static EncodeDecodeBinaryTest_ErrorCases_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_EncodeDecodeBinaryTest_ErrorCases_Test_test_info_() {
     *EncodeDecodeBinaryTest_ErrorCases_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_47b9);
-            string::ctor_0(t_1.p(), c"EncodeDecodeBinaryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"EncodeDecodeBinaryTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ErrorCases".as_ptr(),
@@ -6379,7 +6385,7 @@ pub unsafe fn start_EncodeDecodeBinaryTest_ErrorCases_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -6418,7 +6424,7 @@ impl EncodeDecodeBinaryTest_ErrorCases_Test {
 #[derive(Clone, Copy)]
 pub struct EncodeDecodeBinaryTest_ErrorCases_Test_TestBody_TestCase {
     pub data: vector_JsType,
-    pub msg: string,
+    pub msg: basic_string<i8>,
 }
 
 impl rt::Destroy for EncodeDecodeBinaryTest_ErrorCases_Test_TestBody_TestCase {
@@ -6432,12 +6438,12 @@ impl EncodeDecodeBinaryTest_ErrorCases_Test_TestBody_TestCase {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
         vector_JsType::__Cr_ctor_T_b7b0f(&raw mut (*this).data, &raw const (*p1).data);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).msg, &raw const (*p1).msg);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).msg, &raw const (*p1).msg);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).msg);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).msg);
         vector_JsType::__Cr_dtor_6810b(&raw mut (*this).data);
     }
 }
@@ -6634,11 +6640,11 @@ pub static EncodeDecodeDoubleTest_RoundtripsWikipediaExample_Test_test_info_: rt
 
 pub unsafe fn start_EncodeDecodeDoubleTest_RoundtripsWikipediaExample_Test_test_info_() {
     *EncodeDecodeDoubleTest_RoundtripsWikipediaExample_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2a1e);
-        string::ctor_0(t_1.p(), c"EncodeDecodeDoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EncodeDecodeDoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundtripsWikipediaExample".as_ptr(),
@@ -6648,7 +6654,7 @@ pub unsafe fn start_EncodeDecodeDoubleTest_RoundtripsWikipediaExample_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6742,9 +6748,9 @@ impl EncodeDecodeDoubleTest_RoundtripsAdditionalExamples_Test {
         for example in rt::values(vector_f64::begin(examples).__i_, vector_f64::end(examples).__i_) {
             rt::local!(gtest_trace_611, ScopedTrace);
             {
-                rt::temp!(t_2, string);
-                rt::temp!(t_3, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 ScopedTrace::ctor_string_ref(
                     gtest_trace_611,
                     c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
@@ -6753,7 +6759,7 @@ impl EncodeDecodeDoubleTest_RoundtripsAdditionalExamples_Test {
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                             t_1.p(),
                             {
-                                string::ctor_0(t_2.p(), c"example ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_2.p(), c"example ".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_2.live()
                             },
                             {
@@ -6809,7 +6815,7 @@ impl EncodeDecodeDoubleTest_RoundtripsAdditionalExamples_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_7, Message);
-                            rt::temp!(t_10, string);
+                            rt::temp!(t_10, basic_string<i8>);
                             rt::temp!(t_9, AssertHelper);
                             Message::ctor(t_7.p());
                             let a_8 = t_7.live() as *const Message;
@@ -6822,7 +6828,7 @@ impl EncodeDecodeDoubleTest_RoundtripsAdditionalExamples_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 617,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_10.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -6897,11 +6903,11 @@ pub static EncodeDecodeDoubleTest_RoundtripsAdditionalExamples_Test_test_info_: 
 
 pub unsafe fn start_EncodeDecodeDoubleTest_RoundtripsAdditionalExamples_Test_test_info_() {
     *EncodeDecodeDoubleTest_RoundtripsAdditionalExamples_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4a3c);
-        string::ctor_0(t_1.p(), c"EncodeDecodeDoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EncodeDecodeDoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundtripsAdditionalExamples".as_ptr(),
@@ -6911,7 +6917,7 @@ pub unsafe fn start_EncodeDecodeDoubleTest_RoundtripsAdditionalExamples_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7217,14 +7223,14 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_22, string);
+                rt::temp!(t_22, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<6>(
                     &raw mut gtest_ar,
                     c"\"inner\"".as_ptr(),
                     c"std::string(tokenizer.GetString8().begin(), tokenizer.GetString8().end())".as_ptr(),
                     c"inner".as_ptr() as *const [i8; 6],
                     {
-                        string::ctor___wrap_iter_const_u8_ptr_0(
+                        <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_22.p(),
                             CBORTokenizer::GetString8(tokenizer).begin(),
                             CBORTokenizer::GetString8(tokenizer).__Cr_end_const_2c54d(),
@@ -7450,14 +7456,14 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_47, string);
+                rt::temp!(t_47, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<4>(
                     &raw mut gtest_ar,
                     c"\"foo\"".as_ptr(),
                     c"std::string(tokenizer.GetString8().begin(), tokenizer.GetString8().end())".as_ptr(),
                     c"foo".as_ptr() as *const [i8; 4],
                     {
-                        string::ctor___wrap_iter_const_u8_ptr_0(
+                        <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_47.p(),
                             CBORTokenizer::GetString8(tokenizer).begin(),
                             CBORTokenizer::GetString8(tokenizer).__Cr_end_const_2c54d(),
@@ -7517,14 +7523,14 @@ impl EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test 
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_54, string);
+                rt::temp!(t_54, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<4>(
                     &raw mut gtest_ar,
                     c"\"bar\"".as_ptr(),
                     c"std::string(tokenizer.GetString8().begin(), tokenizer.GetString8().end())".as_ptr(),
                     c"bar".as_ptr() as *const [i8; 4],
                     {
-                        string::ctor___wrap_iter_const_u8_ptr_0(
+                        <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_54.p(),
                             CBORTokenizer::GetString8(tokenizer).begin(),
                             CBORTokenizer::GetString8(tokenizer).__Cr_end_const_2c54d(),
@@ -7648,11 +7654,11 @@ pub static EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess
 
 pub unsafe fn start_EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test_test_info_() {
     *EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeContentsAccess_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_111e);
-        string::ctor_0(t_1.p(), c"EncodeDecodeEnvelopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EncodeDecodeEnvelopesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MessageWithNestingAndEnvelopeContentsAccess".as_ptr(),
@@ -7662,7 +7668,7 @@ pub unsafe fn start_EncodeDecodeEnvelopesTest_MessageWithNestingAndEnvelopeConte
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7774,13 +7780,13 @@ impl JSONToCBOREncoderTest_SevenBitStrings_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_3, Matcher<Status, Status>);
-                rt::temp!(t_2, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_3, Matcher<Status>);
+                rt::temp!(t_2, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_2.p(), {
                     StatusIsOk(t_3.p());
                     t_3.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"status".as_ptr(),
@@ -7849,11 +7855,11 @@ pub static JSONToCBOREncoderTest_SevenBitStrings_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_JSONToCBOREncoderTest_SevenBitStrings_Test_test_info_() {
     *JSONToCBOREncoderTest_SevenBitStrings_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9c2e);
-        string::ctor_0(t_1.p(), c"JSONToCBOREncoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSONToCBOREncoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SevenBitStrings".as_ptr(),
@@ -7863,7 +7869,7 @@ pub unsafe fn start_JSONToCBOREncoderTest_SevenBitStrings_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7943,8 +7949,8 @@ impl JsonCborRoundtrip_EncodingDecoding_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Hits all the cases except binary and error in ParserHandler, first
         // parsing a JSON message into CBOR, then parsing it back from CBOR into JSON.
-        rt::local!(json, string);
-        string::ctor_0(json, c"{\"string\":\"Hello, \\ud83c\\udf0e.\",\"double\":3.1415,\"int\":1,\"negative int\":-1,\"bool\":true,\"null\":null,\"array\":[1,2,3]}".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(json, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(json, c"{\"string\":\"Hello, \\ud83c\\udf0e.\",\"double\":3.1415,\"int\":1,\"negative int\":-1,\"bool\":true,\"null\":null,\"array\":[1,2,3]}".as_ptr(), rt::zeroed!(allocator<i8>));
         let _json = rt::guard(json);
         let mut encoded = vector_JsType::new();
         let _encoded = rt::guard(&raw mut encoded);
@@ -8018,7 +8024,7 @@ impl JsonCborRoundtrip_EncodingDecoding_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -8031,7 +8037,7 @@ impl JsonCborRoundtrip_EncodingDecoding_Test {
                             _of: std::marker::PhantomData,
                         },
                         767,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8076,8 +8082,8 @@ impl JsonCborRoundtrip_EncodingDecoding_Test {
             }
         }
         // And now we roundtrip, decoding the message we just encoded.
-        rt::local!(decoded, string);
-        string::ctor(decoded);
+        rt::local!(decoded, basic_string<i8>);
+        <basic_string<i8>>::ctor(decoded);
         let _decoded = rt::guard(decoded);
         let mut json_encoder = NewJSONEncoder(decoded, &raw mut status);
         let _json_encoder = rt::guard(&raw mut json_encoder);
@@ -8085,13 +8091,13 @@ impl JsonCborRoundtrip_EncodingDecoding_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_11, Matcher<Status, Status>);
-                rt::temp!(t_10, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_11, Matcher<Status>);
+                rt::temp!(t_10, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_10.p(), {
                     StatusIsOk(t_11.p());
                     t_11.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_10.live(),
                     c"status".as_ptr(),
@@ -8145,11 +8151,11 @@ pub static JsonCborRoundtrip_EncodingDecoding_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_JsonCborRoundtrip_EncodingDecoding_Test_test_info_() {
     *JsonCborRoundtrip_EncodingDecoding_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_1aa8);
-            string::ctor_0(t_1.p(), c"JsonCborRoundtrip".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"JsonCborRoundtrip".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"EncodingDecoding".as_ptr(),
@@ -8159,7 +8165,7 @@ pub unsafe fn start_JsonCborRoundtrip_EncodingDecoding_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -8242,21 +8248,21 @@ impl JsonCborRoundtrip_MoreRoundtripExamples_Test {
         // are considered.
         rt::local!(examples, vector_string);
         {
-            rt::temp!(t_1, [string; 2]);
-            let a_2 = t_1.p() as *mut string;
-            string::ctor_0(a_2, c"{\"foo\":{\"bar\":1},\"baz\":2}".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(1), c"{\"foo\":[1,2,3],\"baz\":2}".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, [basic_string<i8>; 2]);
+            let a_2 = t_1.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_2, c"{\"foo\":{\"bar\":1},\"baz\":2}".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(1), c"{\"foo\":[1,2,3],\"baz\":2}".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 examples,
-                initializer_list::<string> { __begin_: t_1.live() as *const string, __size_: 2 },
+                initializer_list::<basic_string<i8>> { __begin_: t_1.live() as *const basic_string<i8>, __size_: 2 },
             );
         }
         let _examples = rt::guard(examples);
         for json in rt::each(vector_string::begin(examples).__i_, vector_string::end(examples).__i_) {
             rt::local!(gtest_trace_785, ScopedTrace);
             {
-                rt::temp!(t_4, string);
-                rt::temp!(t_3, string);
+                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
                 ScopedTrace::ctor_string_ref(
                     gtest_trace_785,
                     c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
@@ -8265,7 +8271,7 @@ impl JsonCborRoundtrip_MoreRoundtripExamples_Test {
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                             t_3.p(),
                             {
-                                string::ctor_0(t_4.p(), c"example: ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_4.p(), c"example: ".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_4.live()
                             },
                             json,
@@ -8282,8 +8288,8 @@ impl JsonCborRoundtrip_MoreRoundtripExamples_Test {
             let _encoder = rt::guard(&raw mut encoder);
             let ascii_in = SpanFrom_string_ref(json);
             ParseJSON(ascii_in, encoder.get());
-            rt::local!(decoded, string);
-            string::ctor(decoded);
+            rt::local!(decoded, basic_string<i8>);
+            <basic_string<i8>>::ctor(decoded);
             let _decoded = rt::guard(decoded);
             let mut json_writer = NewJSONEncoder(decoded, &raw mut status);
             let _json_writer = rt::guard(&raw mut json_writer);
@@ -8291,13 +8297,13 @@ impl JsonCborRoundtrip_MoreRoundtripExamples_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_6, Matcher<Status, Status>);
-                    rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Status);
+                    rt::temp!(t_6, Matcher<Status>);
+                    rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<Status>>);
                     MakePredicateFormatterFromMatcher_Matcher_Status(t_5.p(), {
                         StatusIsOk(t_6.p());
                         t_6.live()
                     });
-                    PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                    PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                         &raw mut gtest_ar,
                         t_5.live(),
                         c"status".as_ptr(),
@@ -8357,11 +8363,11 @@ pub static JsonCborRoundtrip_MoreRoundtripExamples_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_JsonCborRoundtrip_MoreRoundtripExamples_Test_test_info_() {
     *JsonCborRoundtrip_MoreRoundtripExamples_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e170);
-        string::ctor_0(t_1.p(), c"JsonCborRoundtrip".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JsonCborRoundtrip".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MoreRoundtripExamples".as_ptr(),
@@ -8371,7 +8377,7 @@ pub unsafe fn start_JsonCborRoundtrip_MoreRoundtripExamples_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8506,13 +8512,13 @@ impl JSONToCBOREncoderTest_HelloWorldBinary_WithTripToJson_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, Matcher<Status, Status>);
-                rt::temp!(t_7, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_8, Matcher<Status>);
+                rt::temp!(t_7, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_7.p(), {
                     StatusIsOk(t_8.p());
                     t_8.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_7.live(),
                     c"status".as_ptr(),
@@ -8538,8 +8544,8 @@ impl JSONToCBOREncoderTest_HelloWorldBinary_WithTripToJson_Test {
             }
         }
         // Now drive the json writer via the CBOR decoder.
-        rt::local!(decoded, string);
-        string::ctor(decoded);
+        rt::local!(decoded, basic_string<i8>);
+        <basic_string<i8>>::ctor(decoded);
         let _decoded = rt::guard(decoded);
         let mut json_writer = NewJSONEncoder(decoded, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
@@ -8547,13 +8553,13 @@ impl JSONToCBOREncoderTest_HelloWorldBinary_WithTripToJson_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_13, Matcher<Status, Status>);
-                rt::temp!(t_12, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_13, Matcher<Status>);
+                rt::temp!(t_12, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_12.p(), {
                     StatusIsOk(t_13.p());
                     t_13.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_12.live(),
                     c"status".as_ptr(),
@@ -8614,11 +8620,11 @@ pub static JSONToCBOREncoderTest_HelloWorldBinary_WithTripToJson_Test_test_info_
 
 pub unsafe fn start_JSONToCBOREncoderTest_HelloWorldBinary_WithTripToJson_Test_test_info_() {
     *JSONToCBOREncoderTest_HelloWorldBinary_WithTripToJson_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_52bd_73f1425ec8b452bd);
-        string::ctor_0(t_1.p(), c"JSONToCBOREncoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSONToCBOREncoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HelloWorldBinary_WithTripToJson".as_ptr(),
@@ -8628,7 +8634,7 @@ pub unsafe fn start_JSONToCBOREncoderTest_HelloWorldBinary_WithTripToJson_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8727,8 +8733,8 @@ impl ParseCBORTest_ParseEmptyCBORMessage_Test {
             },
         );
         let _in = rt::guard(in_);
-        rt::local!(out, string);
-        string::ctor(out);
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
         let mut status = Status::new();
         let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -8737,13 +8743,13 @@ impl ParseCBORTest_ParseEmptyCBORMessage_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher<Status, Status>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_2, Matcher<Status>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIsOk(t_2.p());
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"status".as_ptr(),
@@ -8803,11 +8809,11 @@ pub static ParseCBORTest_ParseEmptyCBORMessage_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_ParseCBORTest_ParseEmptyCBORMessage_Test_test_info_() {
     *ParseCBORTest_ParseEmptyCBORMessage_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2325);
-            string::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ParseEmptyCBORMessage".as_ptr(),
@@ -8817,7 +8823,7 @@ pub unsafe fn start_ParseCBORTest_ParseEmptyCBORMessage_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -8948,8 +8954,8 @@ impl ParseCBORTest_ParseCBORHelloWorld_Test {
                 }
             }
         }
-        rt::local!(out, string);
-        string::ctor(out);
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
         let mut status = Status::new();
         let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -8958,13 +8964,13 @@ impl ParseCBORTest_ParseCBORHelloWorld_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, Matcher<Status, Status>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_5, Matcher<Status>);
+                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_4.p(), {
                     StatusIsOk(t_5.p());
                     t_5.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_4.live(),
                     c"status".as_ptr(),
@@ -9024,11 +9030,11 @@ pub static ParseCBORTest_ParseCBORHelloWorld_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_ParseCBORTest_ParseCBORHelloWorld_Test_test_info_() {
     *ParseCBORTest_ParseCBORHelloWorld_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_078f);
-            string::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ParseCBORHelloWorld".as_ptr(),
@@ -9038,7 +9044,7 @@ pub unsafe fn start_ParseCBORTest_ParseCBORHelloWorld_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -9159,8 +9165,8 @@ impl ParseCBORTest_UTF8IsSupportedInKeys_Test {
                 }
             }
         }
-        rt::local!(out, string);
-        string::ctor(out);
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
         let mut status = Status::new();
         let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -9169,13 +9175,13 @@ impl ParseCBORTest_UTF8IsSupportedInKeys_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, Matcher<Status, Status>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_5, Matcher<Status>);
+                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_4.p(), {
                     StatusIsOk(t_5.p());
                     t_5.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_4.live(),
                     c"status".as_ptr(),
@@ -9235,11 +9241,11 @@ pub static ParseCBORTest_UTF8IsSupportedInKeys_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_ParseCBORTest_UTF8IsSupportedInKeys_Test_test_info_() {
     *ParseCBORTest_UTF8IsSupportedInKeys_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_9ed2);
-            string::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"UTF8IsSupportedInKeys".as_ptr(),
@@ -9249,7 +9255,7 @@ pub unsafe fn start_ParseCBORTest_UTF8IsSupportedInKeys_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -9328,8 +9334,8 @@ impl ParseCBORTest_NoInputError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut in_ = vector_JsType::new();
         let _in = rt::guard(&raw mut in_);
-        rt::local!(out, string);
-        string::ctor(out);
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
         let mut status = Status::new();
         let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -9338,13 +9344,13 @@ impl ParseCBORTest_NoInputError_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher<Status, Status>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_2, Matcher<Status>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIs(t_2.p(), error::CBOR_UNEXPECTED_EOF_IN_ENVELOPE, 0);
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"status".as_ptr(),
@@ -9403,11 +9409,11 @@ pub static ParseCBORTest_NoInputError_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_ParseCBORTest_NoInputError_Test_test_info_() {
     *ParseCBORTest_NoInputError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ea9);
-        string::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoInputError".as_ptr(),
@@ -9417,7 +9423,7 @@ pub unsafe fn start_ParseCBORTest_NoInputError_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9537,8 +9543,8 @@ impl ParseCBORTest_UnexpectedEofExpectedValueError_Test {
                 }
             }
         }
-        rt::local!(out, string);
-        string::ctor(out);
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
         let mut status = Status::new();
         let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -9547,13 +9553,13 @@ impl ParseCBORTest_UnexpectedEofExpectedValueError_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, Matcher<Status, Status>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_5, Matcher<Status>);
+                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_4.p(), {
                     StatusIs(t_5.p(), error::CBOR_UNEXPECTED_EOF_EXPECTED_VALUE, vector_JsType::size(bytes));
                     t_5.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_4.live(),
                     c"status".as_ptr(),
@@ -9612,11 +9618,11 @@ pub static ParseCBORTest_UnexpectedEofExpectedValueError_Test_test_info_: rt::La
 
 pub unsafe fn start_ParseCBORTest_UnexpectedEofExpectedValueError_Test_test_info_() {
     *ParseCBORTest_UnexpectedEofExpectedValueError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5b9b_e5b9b);
-        string::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnexpectedEofExpectedValueError".as_ptr(),
@@ -9626,7 +9632,7 @@ pub unsafe fn start_ParseCBORTest_UnexpectedEofExpectedValueError_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9745,8 +9751,8 @@ impl ParseCBORTest_UnexpectedEofInArrayError_Test {
                 }
             }
         }
-        rt::local!(out, string);
-        string::ctor(out);
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
         let mut status = Status::new();
         let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -9755,13 +9761,13 @@ impl ParseCBORTest_UnexpectedEofInArrayError_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, Matcher<Status, Status>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_5, Matcher<Status>);
+                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_4.p(), {
                     StatusIs(t_5.p(), error::CBOR_UNEXPECTED_EOF_IN_ARRAY, vector_JsType::size(bytes));
                     t_5.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_4.live(),
                     c"status".as_ptr(),
@@ -9820,11 +9826,11 @@ pub static ParseCBORTest_UnexpectedEofInArrayError_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_ParseCBORTest_UnexpectedEofInArrayError_Test_test_info_() {
     *ParseCBORTest_UnexpectedEofInArrayError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e43b);
-        string::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnexpectedEofInArrayError".as_ptr(),
@@ -9834,7 +9840,7 @@ pub unsafe fn start_ParseCBORTest_UnexpectedEofInArrayError_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9949,8 +9955,8 @@ impl ParseCBORTest_UnexpectedEofInMapError_Test {
                 }
             }
         }
-        rt::local!(out, string);
-        string::ctor(out);
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
         let mut status = Status::new();
         let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -9959,13 +9965,13 @@ impl ParseCBORTest_UnexpectedEofInMapError_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, Matcher<Status, Status>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_5, Matcher<Status>);
+                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_4.p(), {
                     StatusIs(t_5.p(), error::CBOR_UNEXPECTED_EOF_IN_MAP, 7);
                     t_5.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_4.live(),
                     c"status".as_ptr(),
@@ -10024,11 +10030,11 @@ pub static ParseCBORTest_UnexpectedEofInMapError_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_ParseCBORTest_UnexpectedEofInMapError_Test_test_info_() {
     *ParseCBORTest_UnexpectedEofInMapError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6c63);
-        string::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnexpectedEofInMapError".as_ptr(),
@@ -10038,7 +10044,7 @@ pub unsafe fn start_ParseCBORTest_UnexpectedEofInMapError_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10130,8 +10136,8 @@ impl ParseCBORTest_EnvelopeEncodingLegacy_Test {
         EncodeString8(SpanFrom(c"foo".as_ptr()), bytes);
         EncodeInt32(42, bytes);
         vector_JsType::__Cr_emplace_back_T_1091_2584d(bytes, EncodeStop());
-        rt::local!(out, string);
-        string::ctor(out);
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
         let mut status = Status::new();
         let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -10140,13 +10146,13 @@ impl ParseCBORTest_EnvelopeEncodingLegacy_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher<Status, Status>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_2, Matcher<Status>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIsOk(t_2.p());
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"status".as_ptr(),
@@ -10206,11 +10212,11 @@ pub static ParseCBORTest_EnvelopeEncodingLegacy_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_ParseCBORTest_EnvelopeEncodingLegacy_Test_test_info_() {
     *ParseCBORTest_EnvelopeEncodingLegacy_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_7977);
-            string::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"EnvelopeEncodingLegacy".as_ptr(),
@@ -10220,7 +10226,7 @@ pub unsafe fn start_ParseCBORTest_EnvelopeEncodingLegacy_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -10312,8 +10318,8 @@ impl ParseCBORTest_EnvelopeEncodingBySpec_Test {
         EncodeString8(SpanFrom(c"foo".as_ptr()), bytes);
         EncodeInt32(42, bytes);
         vector_JsType::__Cr_emplace_back_T_1091_2584d(bytes, EncodeStop());
-        rt::local!(out, string);
-        string::ctor(out);
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
         let mut status = Status::new();
         let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -10322,13 +10328,13 @@ impl ParseCBORTest_EnvelopeEncodingBySpec_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher<Status, Status>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_2, Matcher<Status>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIsOk(t_2.p());
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"status".as_ptr(),
@@ -10388,11 +10394,11 @@ pub static ParseCBORTest_EnvelopeEncodingBySpec_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_ParseCBORTest_EnvelopeEncodingBySpec_Test_test_info_() {
     *ParseCBORTest_EnvelopeEncodingBySpec_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_5d9a);
-            string::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"EnvelopeEncodingBySpec".as_ptr(),
@@ -10402,7 +10408,7 @@ pub unsafe fn start_ParseCBORTest_EnvelopeEncodingBySpec_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -10486,8 +10492,8 @@ impl ParseCBORTest_NoEmptyEnvelopesAllowed_Test {
             initializer_list::<u8> { __begin_: &[0xd8u8, 0x5a, 0, 0, 0, 0] as *const [u8; 6] as *const u8, __size_: 6 },
         );
         let _bytes = rt::guard(bytes); // envelope
-        rt::local!(out, string);
-        string::ctor(out);
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
         let mut status = Status::new();
         let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -10496,13 +10502,13 @@ impl ParseCBORTest_NoEmptyEnvelopesAllowed_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher<Status, Status>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_2, Matcher<Status>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIs(t_2.p(), error::CBOR_MAP_OR_ARRAY_EXPECTED_IN_ENVELOPE, vector_JsType::size(bytes));
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"status".as_ptr(),
@@ -10561,11 +10567,11 @@ pub static ParseCBORTest_NoEmptyEnvelopesAllowed_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_ParseCBORTest_NoEmptyEnvelopesAllowed_Test_test_info_() {
     *ParseCBORTest_NoEmptyEnvelopesAllowed_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bb5c);
-        string::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoEmptyEnvelopesAllowed".as_ptr(),
@@ -10575,7 +10581,7 @@ pub unsafe fn start_ParseCBORTest_NoEmptyEnvelopesAllowed_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10690,8 +10696,8 @@ impl ParseCBORTest_OnlyMapsAndArraysSupportedInsideEnvelopes_Test {
         let error_pos = vector_JsType::size(bytes);
         vector_JsType::__Cr_push_back_T_780bf(bytes, 1); // Envelope contents / payload = number 1.
         vector_JsType::__Cr_emplace_back_T_1091_2584d(bytes, EncodeStop());
-        rt::local!(out, string);
-        string::ctor(out);
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
         let mut status = Status::new();
         let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -10700,13 +10706,13 @@ impl ParseCBORTest_OnlyMapsAndArraysSupportedInsideEnvelopes_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_3, Matcher<Status, Status>);
-                rt::temp!(t_2, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_3, Matcher<Status>);
+                rt::temp!(t_2, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_2.p(), {
                     StatusIs(t_3.p(), error::CBOR_MAP_OR_ARRAY_EXPECTED_IN_ENVELOPE, error_pos);
                     t_3.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_2.live(),
                     c"status".as_ptr(),
@@ -10766,11 +10772,11 @@ pub static ParseCBORTest_OnlyMapsAndArraysSupportedInsideEnvelopes_Test_test_inf
 
 pub unsafe fn start_ParseCBORTest_OnlyMapsAndArraysSupportedInsideEnvelopes_Test_test_info_() {
     *ParseCBORTest_OnlyMapsAndArraysSupportedInsideEnvelopes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8508_48508);
-        string::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OnlyMapsAndArraysSupportedInsideEnvelopes".as_ptr(),
@@ -10780,7 +10786,7 @@ pub unsafe fn start_ParseCBORTest_OnlyMapsAndArraysSupportedInsideEnvelopes_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10906,8 +10912,8 @@ impl ParseCBORTest_InvalidMapKeyError_Test {
                 }
             }
         }
-        rt::local!(out, string);
-        string::ctor(out);
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
         let mut status = Status::new();
         let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -10916,13 +10922,13 @@ impl ParseCBORTest_InvalidMapKeyError_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, Matcher<Status, Status>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_5, Matcher<Status>);
+                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_4.p(), {
                     StatusIs(t_5.p(), error::CBOR_INVALID_MAP_KEY, 7);
                     t_5.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_4.live(),
                     c"status".as_ptr(),
@@ -10981,11 +10987,11 @@ pub static ParseCBORTest_InvalidMapKeyError_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ParseCBORTest_InvalidMapKeyError_Test_test_info_() {
     *ParseCBORTest_InvalidMapKeyError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fe11);
-        string::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidMapKeyError".as_ptr(),
@@ -10995,7 +11001,7 @@ pub unsafe fn start_ParseCBORTest_InvalidMapKeyError_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11100,8 +11106,8 @@ impl ParseCBORTest_StackLimitExceededError_Test {
             rt::local!(bytes, vector_JsType);
             MakeNestedCBOR(bytes, 3);
             let _bytes = rt::guard(bytes);
-            rt::local!(out, string);
-            string::ctor(out);
+            rt::local!(out, basic_string<i8>);
+            <basic_string<i8>>::ctor(out);
             let _out = rt::guard(out);
             let mut status = Status::new();
             let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -11110,13 +11116,13 @@ impl ParseCBORTest_StackLimitExceededError_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_2, Matcher<Status, Status>);
-                    rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                    rt::temp!(t_2, Matcher<Status>);
+                    rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                     MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                         StatusIsOk(t_2.p());
                         t_2.live()
                     });
-                    PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                    PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                         &raw mut gtest_ar,
                         t_1.live(),
                         c"status".as_ptr(),
@@ -11174,8 +11180,8 @@ impl ParseCBORTest_StackLimitExceededError_Test {
             rt::local!(bytes, vector_JsType);
             MakeNestedCBOR(bytes, 300);
             let _bytes_2 = rt::guard(bytes);
-            rt::local!(out, string);
-            string::ctor(out);
+            rt::local!(out, basic_string<i8>);
+            <basic_string<i8>>::ctor(out);
             let _out_2 = rt::guard(out);
             let mut status = Status::new();
             let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -11184,13 +11190,13 @@ impl ParseCBORTest_StackLimitExceededError_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_10, Matcher<Status, Status>);
-                    rt::temp!(t_9, PredicateFormatterFromMatcher_Matcher_Status);
+                    rt::temp!(t_10, Matcher<Status>);
+                    rt::temp!(t_9, PredicateFormatterFromMatcher<Matcher<Status>>);
                     MakePredicateFormatterFromMatcher_Matcher_Status(t_9.p(), {
                         StatusIsOk(t_10.p());
                         t_10.live()
                     });
-                    PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                    PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                         &raw mut gtest_ar,
                         t_9.live(),
                         c"status".as_ptr(),
@@ -11233,8 +11239,8 @@ impl ParseCBORTest_StackLimitExceededError_Test {
             rt::local!(bytes, vector_JsType);
             MakeNestedCBOR(bytes, 301);
             let _bytes_3 = rt::guard(bytes);
-            rt::local!(out, string);
-            string::ctor(out);
+            rt::local!(out, basic_string<i8>);
+            <basic_string<i8>>::ctor(out);
             let _out_3 = rt::guard(out);
             let mut status = Status::new();
             let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -11243,13 +11249,13 @@ impl ParseCBORTest_StackLimitExceededError_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_15, Matcher<Status, Status>);
-                    rt::temp!(t_14, PredicateFormatterFromMatcher_Matcher_Status);
+                    rt::temp!(t_15, Matcher<Status>);
+                    rt::temp!(t_14, PredicateFormatterFromMatcher<Matcher<Status>>);
                     MakePredicateFormatterFromMatcher_Matcher_Status(t_14.p(), {
                         StatusIs(t_15.p(), error::CBOR_STACK_LIMIT_EXCEEDED, opening_segment_size.wrapping_mul(301));
                         t_15.live()
                     });
-                    PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                    PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                         &raw mut gtest_ar,
                         t_14.live(),
                         c"status".as_ptr(),
@@ -11280,8 +11286,8 @@ impl ParseCBORTest_StackLimitExceededError_Test {
             rt::local!(bytes, vector_JsType);
             MakeNestedCBOR(bytes, 320);
             let _bytes_4 = rt::guard(bytes);
-            rt::local!(out, string);
-            string::ctor(out);
+            rt::local!(out, basic_string<i8>);
+            <basic_string<i8>>::ctor(out);
             let _out_4 = rt::guard(out);
             let mut status = Status::new();
             let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -11290,13 +11296,13 @@ impl ParseCBORTest_StackLimitExceededError_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_20, Matcher<Status, Status>);
-                    rt::temp!(t_19, PredicateFormatterFromMatcher_Matcher_Status);
+                    rt::temp!(t_20, Matcher<Status>);
+                    rt::temp!(t_19, PredicateFormatterFromMatcher<Matcher<Status>>);
                     MakePredicateFormatterFromMatcher_Matcher_Status(t_19.p(), {
                         StatusIs(t_20.p(), error::CBOR_STACK_LIMIT_EXCEEDED, opening_segment_size.wrapping_mul(301));
                         t_20.live()
                     });
-                    PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                    PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                         &raw mut gtest_ar,
                         t_19.live(),
                         c"status".as_ptr(),
@@ -11329,11 +11335,11 @@ pub static ParseCBORTest_StackLimitExceededError_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_ParseCBORTest_StackLimitExceededError_Test_test_info_() {
     *ParseCBORTest_StackLimitExceededError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_372e_e372e);
-        string::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StackLimitExceededError".as_ptr(),
@@ -11343,7 +11349,7 @@ pub unsafe fn start_ParseCBORTest_StackLimitExceededError_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11461,8 +11467,8 @@ impl ParseCBORTest_UnsupportedValueError_Test {
                 }
             }
         }
-        rt::local!(out, string);
-        string::ctor(out);
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
         let mut status = Status::new();
         let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -11471,13 +11477,13 @@ impl ParseCBORTest_UnsupportedValueError_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, Matcher<Status, Status>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_5, Matcher<Status>);
+                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_4.p(), {
                     StatusIs(t_5.p(), error::CBOR_UNSUPPORTED_VALUE, error_pos);
                     t_5.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_4.live(),
                     c"status".as_ptr(),
@@ -11537,11 +11543,11 @@ pub static ParseCBORTest_UnsupportedValueError_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_ParseCBORTest_UnsupportedValueError_Test_test_info_() {
     *ParseCBORTest_UnsupportedValueError_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_0df6);
-            string::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"UnsupportedValueError".as_ptr(),
@@ -11551,7 +11557,7 @@ pub unsafe fn start_ParseCBORTest_UnsupportedValueError_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -11675,8 +11681,8 @@ impl ParseCBORTest_InvalidString16Error_Test {
                 }
             }
         }
-        rt::local!(out, string);
-        string::ctor(out);
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
         let mut status = Status::new();
         let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -11685,13 +11691,13 @@ impl ParseCBORTest_InvalidString16Error_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, Matcher<Status, Status>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_5, Matcher<Status>);
+                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_4.p(), {
                     StatusIs(t_5.p(), error::CBOR_INVALID_STRING16, error_pos);
                     t_5.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_4.live(),
                     c"status".as_ptr(),
@@ -11751,11 +11757,11 @@ pub static ParseCBORTest_InvalidString16Error_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ParseCBORTest_InvalidString16Error_Test_test_info_() {
     *ParseCBORTest_InvalidString16Error_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_49bc);
-            string::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InvalidString16Error".as_ptr(),
@@ -11765,7 +11771,7 @@ pub unsafe fn start_ParseCBORTest_InvalidString16Error_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -11885,8 +11891,8 @@ impl ParseCBORTest_InvalidString8Error_Test {
                 }
             }
         }
-        rt::local!(out, string);
-        string::ctor(out);
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
         let mut status = Status::new();
         let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -11895,13 +11901,13 @@ impl ParseCBORTest_InvalidString8Error_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, Matcher<Status, Status>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_5, Matcher<Status>);
+                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_4.p(), {
                     StatusIs(t_5.p(), error::CBOR_INVALID_STRING8, error_pos);
                     t_5.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_4.live(),
                     c"status".as_ptr(),
@@ -11961,11 +11967,11 @@ pub static ParseCBORTest_InvalidString8Error_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_ParseCBORTest_InvalidString8Error_Test_test_info_() {
     *ParseCBORTest_InvalidString8Error_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_936c);
-            string::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InvalidString8Error".as_ptr(),
@@ -11975,7 +11981,7 @@ pub unsafe fn start_ParseCBORTest_InvalidString8Error_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -12097,8 +12103,8 @@ impl ParseCBORTest_InvalidBinaryError_Test {
                 }
             }
         }
-        rt::local!(out, string);
-        string::ctor(out);
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
         let mut status = Status::new();
         let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -12107,13 +12113,13 @@ impl ParseCBORTest_InvalidBinaryError_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, Matcher<Status, Status>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_5, Matcher<Status>);
+                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_4.p(), {
                     StatusIs(t_5.p(), error::CBOR_INVALID_BINARY, error_pos);
                     t_5.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_4.live(),
                     c"status".as_ptr(),
@@ -12172,11 +12178,11 @@ pub static ParseCBORTest_InvalidBinaryError_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ParseCBORTest_InvalidBinaryError_Test_test_info_() {
     *ParseCBORTest_InvalidBinaryError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8a62_98a62);
-        string::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidBinaryError".as_ptr(),
@@ -12186,7 +12192,7 @@ pub unsafe fn start_ParseCBORTest_InvalidBinaryError_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12309,8 +12315,8 @@ impl ParseCBORTest_InvalidDoubleError_Test {
                 }
             }
         }
-        rt::local!(out, string);
-        string::ctor(out);
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
         let mut status = Status::new();
         let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -12319,13 +12325,13 @@ impl ParseCBORTest_InvalidDoubleError_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, Matcher<Status, Status>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_5, Matcher<Status>);
+                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_4.p(), {
                     StatusIs(t_5.p(), error::CBOR_INVALID_DOUBLE, error_pos);
                     t_5.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_4.live(),
                     c"status".as_ptr(),
@@ -12384,11 +12390,11 @@ pub static ParseCBORTest_InvalidDoubleError_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ParseCBORTest_InvalidDoubleError_Test_test_info_() {
     *ParseCBORTest_InvalidDoubleError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_843b);
-        string::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidDoubleError".as_ptr(),
@@ -12398,7 +12404,7 @@ pub unsafe fn start_ParseCBORTest_InvalidDoubleError_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12520,8 +12526,8 @@ impl ParseCBORTest_InvalidSignedError_Test {
                 }
             }
         }
-        rt::local!(out, string);
-        string::ctor(out);
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
         let mut status = Status::new();
         let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -12530,13 +12536,13 @@ impl ParseCBORTest_InvalidSignedError_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, Matcher<Status, Status>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_5, Matcher<Status>);
+                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_4.p(), {
                     StatusIs(t_5.p(), error::CBOR_INVALID_INT32, error_pos);
                     t_5.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_4.live(),
                     c"status".as_ptr(),
@@ -12595,11 +12601,11 @@ pub static ParseCBORTest_InvalidSignedError_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ParseCBORTest_InvalidSignedError_Test_test_info_() {
     *ParseCBORTest_InvalidSignedError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_053a);
-        string::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidSignedError".as_ptr(),
@@ -12609,7 +12615,7 @@ pub unsafe fn start_ParseCBORTest_InvalidSignedError_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12733,8 +12739,8 @@ impl ParseCBORTest_TrailingJunk_Test {
         // Now write some trailing junk after the message.
         EncodeString8(SpanFrom(c"trailing junk".as_ptr()), bytes);
         WriteTokenStart(major_type::UNSIGNED, usize::MAX, bytes);
-        rt::local!(out, string);
-        string::ctor(out);
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
         let mut status = Status::new();
         let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -12743,13 +12749,13 @@ impl ParseCBORTest_TrailingJunk_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, Matcher<Status, Status>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_5, Matcher<Status>);
+                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_4.p(), {
                     StatusIs(t_5.p(), error::CBOR_TRAILING_JUNK, error_pos);
                     t_5.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_4.live(),
                     c"status".as_ptr(),
@@ -12808,11 +12814,11 @@ pub static ParseCBORTest_TrailingJunk_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_ParseCBORTest_TrailingJunk_Test_test_info_() {
     *ParseCBORTest_TrailingJunk_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_990d);
-        string::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TrailingJunk".as_ptr(),
@@ -12822,7 +12828,7 @@ pub unsafe fn start_ParseCBORTest_TrailingJunk_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12947,8 +12953,8 @@ impl ParseCBORTest_EnvelopeContentsLengthMismatch_Test {
         }
         EncodeString8(SpanFrom(c"value".as_ptr()), bytes);
         vector_JsType::__Cr_push_back_T_780bf(bytes, 0xff); // map stop
-        rt::local!(out, string);
-        string::ctor(out);
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
         let mut status = Status::new();
         let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -12957,13 +12963,13 @@ impl ParseCBORTest_EnvelopeContentsLengthMismatch_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, Matcher<Status, Status>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_5, Matcher<Status>);
+                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_4.p(), {
                     StatusIs(t_5.p(), error::CBOR_ENVELOPE_CONTENTS_LENGTH_MISMATCH, vector_JsType::size(bytes));
                     t_5.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_4.live(),
                     c"status".as_ptr(),
@@ -13022,11 +13028,11 @@ pub static ParseCBORTest_EnvelopeContentsLengthMismatch_Test_test_info_: rt::Lat
 
 pub unsafe fn start_ParseCBORTest_EnvelopeContentsLengthMismatch_Test_test_info_() {
     *ParseCBORTest_EnvelopeContentsLengthMismatch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_69ab);
-        string::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ParseCBORTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EnvelopeContentsLengthMismatch".as_ptr(),
@@ -13036,7 +13042,7 @@ pub unsafe fn start_ParseCBORTest_EnvelopeContentsLengthMismatch_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13130,13 +13136,13 @@ impl EnvelopeHeaderTest_EnvelopeStartLegacy_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher<Status, Status>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_2, Matcher<Status>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIsOk(t_2.p());
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"result.status()".as_ptr(),
@@ -13247,11 +13253,11 @@ pub static EnvelopeHeaderTest_EnvelopeStartLegacy_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_EnvelopeHeaderTest_EnvelopeStartLegacy_Test_test_info_() {
     *EnvelopeHeaderTest_EnvelopeStartLegacy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_04c1);
-        string::ctor_0(t_1.p(), c"EnvelopeHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EnvelopeHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EnvelopeStartLegacy".as_ptr(),
@@ -13261,7 +13267,7 @@ pub unsafe fn start_EnvelopeHeaderTest_EnvelopeStartLegacy_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13357,13 +13363,13 @@ impl EnvelopeHeaderTest_EnvelopeStartSpecCompliant_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher<Status, Status>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_2, Matcher<Status>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIsOk(t_2.p());
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"result.status()".as_ptr(),
@@ -13474,11 +13480,11 @@ pub static EnvelopeHeaderTest_EnvelopeStartSpecCompliant_Test_test_info_: rt::La
 
 pub unsafe fn start_EnvelopeHeaderTest_EnvelopeStartSpecCompliant_Test_test_info_() {
     *EnvelopeHeaderTest_EnvelopeStartSpecCompliant_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_695f);
-        string::ctor_0(t_1.p(), c"EnvelopeHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EnvelopeHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EnvelopeStartSpecCompliant".as_ptr(),
@@ -13488,7 +13494,7 @@ pub unsafe fn start_EnvelopeHeaderTest_EnvelopeStartSpecCompliant_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13583,13 +13589,13 @@ impl EnvelopeHeaderTest_EnvelopeStartShortLen_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher<Status, Status>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_2, Matcher<Status>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIsOk(t_2.p());
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"result.status()".as_ptr(),
@@ -13700,11 +13706,11 @@ pub static EnvelopeHeaderTest_EnvelopeStartShortLen_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_EnvelopeHeaderTest_EnvelopeStartShortLen_Test_test_info_() {
     *EnvelopeHeaderTest_EnvelopeStartShortLen_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_36a5_236a5);
-        string::ctor_0(t_1.p(), c"EnvelopeHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EnvelopeHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EnvelopeStartShortLen".as_ptr(),
@@ -13714,7 +13720,7 @@ pub unsafe fn start_EnvelopeHeaderTest_EnvelopeStartShortLen_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13808,13 +13814,13 @@ impl EnvelopeHeaderTest_ParseFragment_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher<Status, Status>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_2, Matcher<Status>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIsOk(t_2.p());
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"result.status()".as_ptr(),
@@ -13922,13 +13928,13 @@ impl EnvelopeHeaderTest_ParseFragment_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_16, Matcher<Status, Status>);
-                rt::temp!(t_15, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_16, Matcher<Status>);
+                rt::temp!(t_15, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_15.p(), {
                     StatusIs(t_16.p(), error::CBOR_ENVELOPE_CONTENTS_LENGTH_MISMATCH, 8);
                     t_16.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_15.live(),
                     c"result.status()".as_ptr(),
@@ -13961,11 +13967,11 @@ pub static EnvelopeHeaderTest_ParseFragment_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_EnvelopeHeaderTest_ParseFragment_Test_test_info_() {
     *EnvelopeHeaderTest_ParseFragment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e916_2e916);
-        string::ctor_0(t_1.p(), c"EnvelopeHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EnvelopeHeaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ParseFragment".as_ptr(),
@@ -13975,7 +13981,7 @@ pub unsafe fn start_EnvelopeHeaderTest_ParseFragment_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14036,14 +14042,14 @@ pub struct AppendString8EntryToMapTest_vtable<T> {
 }
 
 pub static AppendString8EntryToMapTest_string_VTABLE: rt::Const<(
-    rt::VTable<AppendString8EntryToMapTest_vtable<string>>,
+    rt::VTable<AppendString8EntryToMapTest_vtable<basic_string<i8>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: AppendString8EntryToMapTest_vtable::<string> {
-        destroy: AppendString8EntryToMapTest::<string>::cbor_dtor_bf183,
+    slots: AppendString8EntryToMapTest_vtable::<basic_string<i8>> {
+        destroy: AppendString8EntryToMapTest::<basic_string<i8>>::cbor_dtor_bf183,
         delete: |p0| unsafe {
-            AppendString8EntryToMapTest::<string>::cbor_dtor_bf183(p0);
+            AppendString8EntryToMapTest::<basic_string<i8>>::cbor_dtor_bf183(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -14054,7 +14060,7 @@ pub static AppendString8EntryToMapTest_string_VTABLE: rt::Const<(
     },
 },));
 
-impl AppendString8EntryToMapTest<string> {
+impl AppendString8EntryToMapTest<basic_string<i8>> {
     #[inline]
     pub unsafe fn cbor_ctor_9b075(this: *mut Self) {
         Test::ctor(this as *mut Test);
@@ -14189,13 +14195,13 @@ impl AppendString8EntryToMapTest_AppendsEntrySuccessfully_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, Matcher<Status, Status>);
-                rt::temp!(t_4, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_5, Matcher<Status>);
+                rt::temp!(t_4, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_4.p(), {
                     StatusIsOk(t_5.p());
                     t_5.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_4.live(),
                     c"status".as_ptr(),
@@ -14220,8 +14226,8 @@ impl AppendString8EntryToMapTest_AppendsEntrySuccessfully_Test {
                 }
             }
         }
-        rt::local!(out, string);
-        string::ctor(out);
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
         let mut json_writer = NewJSONEncoder(out, &raw mut status);
         let _json_writer = rt::guard(&raw mut json_writer);
@@ -14256,13 +14262,13 @@ impl AppendString8EntryToMapTest_AppendsEntrySuccessfully_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_13, Matcher<Status, Status>);
-                rt::temp!(t_12, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_13, Matcher<Status>);
+                rt::temp!(t_12, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_12.p(), {
                     StatusIsOk(t_13.p());
                     t_13.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_12.live(),
                     c"status".as_ptr(),
@@ -14295,11 +14301,11 @@ pub static AppendString8EntryToMapTest_AppendsEntrySuccessfully_Test_test_info_:
 
 pub unsafe fn start_AppendString8EntryToMapTest_AppendsEntrySuccessfully_Test_test_info_() {
     *AppendString8EntryToMapTest_AppendsEntrySuccessfully_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6e91);
-        string::ctor_0(t_1.p(), c"AppendString8EntryToMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AppendString8EntryToMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AppendsEntrySuccessfully".as_ptr(),
@@ -14309,7 +14315,7 @@ pub unsafe fn start_AppendString8EntryToMapTest_AppendsEntrySuccessfully_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14368,28 +14374,30 @@ pub struct AppendString8EntryToMapTest_AppendThreeEntries_Test_vtable<gtest_Type
 }
 
 pub static AppendString8EntryToMapTest_AppendThreeEntries_Test_string_VTABLE: rt::Const<(
-    rt::VTable<AppendString8EntryToMapTest_AppendThreeEntries_Test_vtable<string>>,
+    rt::VTable<AppendString8EntryToMapTest_AppendThreeEntries_Test_vtable<basic_string<i8>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: AppendString8EntryToMapTest_AppendThreeEntries_Test_vtable::<string> {
-        destroy: AppendString8EntryToMapTest_AppendThreeEntries_Test::<string>::cbor_dtor_4cb9b,
+    slots: AppendString8EntryToMapTest_AppendThreeEntries_Test_vtable::<basic_string<i8>> {
+        destroy: AppendString8EntryToMapTest_AppendThreeEntries_Test::<basic_string<i8>>::cbor_dtor_4cb9b,
         delete: |p0| unsafe {
-            AppendString8EntryToMapTest_AppendThreeEntries_Test::<string>::cbor_dtor_4cb9b(p0);
+            AppendString8EntryToMapTest_AppendThreeEntries_Test::<basic_string<i8>>::cbor_dtor_4cb9b(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
         TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: AppendString8EntryToMapTest_AppendThreeEntries_Test::<string>::cbor_TestBody_def38,
+        TestBody: AppendString8EntryToMapTest_AppendThreeEntries_Test::<basic_string<i8>>::cbor_TestBody_def38,
         Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl AppendString8EntryToMapTest_AppendThreeEntries_Test<string> {
+impl AppendString8EntryToMapTest_AppendThreeEntries_Test<basic_string<i8>> {
     #[inline]
     pub unsafe fn cbor_ctor_34b28(this: *mut Self) {
-        AppendString8EntryToMapTest::<string>::cbor_ctor_9b075(this as *mut AppendString8EntryToMapTest<string>);
+        AppendString8EntryToMapTest::<basic_string<i8>>::cbor_ctor_9b075(
+            this as *mut AppendString8EntryToMapTest<basic_string<i8>>,
+        );
         (*this).base.base.vptr =
             &raw const AppendString8EntryToMapTest_AppendThreeEntries_Test_string_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -14408,13 +14416,13 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test<string> {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher<Status, Status>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_2, Matcher<Status>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIsOk(t_2.p());
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"AppendString8EntryToCBORMap(SpanFrom(\"key\"), SpanFrom(\"value\"), &encoded)".as_ptr(),
@@ -14442,13 +14450,13 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test<string> {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher<Status, Status>);
-                rt::temp!(t_6, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_7, Matcher<Status>);
+                rt::temp!(t_6, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_6.p(), {
                     StatusIsOk(t_7.p());
                     t_7.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_6.live(),
                     c"AppendString8EntryToCBORMap(SpanFrom(\"key1\"), SpanFrom(\"value1\"), &encoded)".as_ptr(),
@@ -14476,13 +14484,13 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test<string> {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_12, Matcher<Status, Status>);
-                rt::temp!(t_11, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_12, Matcher<Status>);
+                rt::temp!(t_11, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_11.p(), {
                     StatusIsOk(t_12.p());
                     t_12.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_11.live(),
                     c"AppendString8EntryToCBORMap(SpanFrom(\"key2\"), SpanFrom(\"value2\"), &encoded)".as_ptr(),
@@ -14507,16 +14515,16 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test<string> {
                 }
             }
         }
-        rt::local!(msg, string);
-        string::ctor___wrap_iter_u8_ptr_0(
+        rt::local!(msg, basic_string<i8>);
+        <basic_string<i8>>::ctor___wrap_iter_u8_ptr_0(
             msg,
             vector_JsType::begin(encoded),
             vector_JsType::end(encoded),
             rt::zeroed!(allocator<i8>),
         );
         let _msg = rt::guard(msg);
-        rt::local!(out, string);
-        string::ctor(out);
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
         let mut status = Status::new();
         let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -14552,13 +14560,13 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test<string> {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_20, Matcher<Status, Status>);
-                rt::temp!(t_19, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_20, Matcher<Status>);
+                rt::temp!(t_19, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_19.p(), {
                     StatusIsOk(t_20.p());
                     t_20.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_19.live(),
                     c"status".as_ptr(),
@@ -14587,7 +14595,9 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test<string> {
 
     #[inline]
     pub unsafe fn cbor_dtor_4cb9b(this: *mut Self) {
-        AppendString8EntryToMapTest::<string>::cbor_dtor_bf183(this as *mut AppendString8EntryToMapTest<string>);
+        AppendString8EntryToMapTest::<basic_string<i8>>::cbor_dtor_bf183(
+            this as *mut AppendString8EntryToMapTest<basic_string<i8>>,
+        );
     }
 }
 
@@ -14635,13 +14645,13 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test<vector_JsType> {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher<Status, Status>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_2, Matcher<Status>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIsOk(t_2.p());
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"AppendString8EntryToCBORMap(SpanFrom(\"key\"), SpanFrom(\"value\"), &encoded)".as_ptr(),
@@ -14669,13 +14679,13 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test<vector_JsType> {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher<Status, Status>);
-                rt::temp!(t_6, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_7, Matcher<Status>);
+                rt::temp!(t_6, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_6.p(), {
                     StatusIsOk(t_7.p());
                     t_7.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_6.live(),
                     c"AppendString8EntryToCBORMap(SpanFrom(\"key1\"), SpanFrom(\"value1\"), &encoded)".as_ptr(),
@@ -14703,13 +14713,13 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test<vector_JsType> {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_12, Matcher<Status, Status>);
-                rt::temp!(t_11, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_12, Matcher<Status>);
+                rt::temp!(t_11, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_11.p(), {
                     StatusIsOk(t_12.p());
                     t_12.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_11.live(),
                     c"AppendString8EntryToCBORMap(SpanFrom(\"key2\"), SpanFrom(\"value2\"), &encoded)".as_ptr(),
@@ -14737,8 +14747,8 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test<vector_JsType> {
         rt::local!(msg, vector_JsType);
         vector_JsType::__Cr_ctor_T_T_211_53e97(msg, vector_JsType::begin(encoded), vector_JsType::end(encoded));
         let _msg = rt::guard(msg);
-        rt::local!(out, string);
-        string::ctor(out);
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor(out);
         let _out = rt::guard(out);
         let mut status = Status::new();
         let mut json_writer = NewJSONEncoder(out, &raw mut status);
@@ -14774,13 +14784,13 @@ impl AppendString8EntryToMapTest_AppendThreeEntries_Test<vector_JsType> {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_20, Matcher<Status, Status>);
-                rt::temp!(t_19, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_20, Matcher<Status>);
+                rt::temp!(t_19, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_19.p(), {
                     StatusIsOk(t_20.p());
                     t_20.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_19.live(),
                     c"status".as_ptr(),
@@ -14819,34 +14829,19 @@ pub static gtest_AppendString8EntryToMapTest_AppendThreeEntries_registered_: rt:
 
 pub unsafe fn start_gtest_AppendString8EntryToMapTest_AppendThreeEntries_registered_() {
     *gtest_AppendString8EntryToMapTest_AppendThreeEntries_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
-        TypeParameterizedTest_2698::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_e1813(
-            rt::EMPTY.as_ptr(),
-            {
-                CodeLocation::ctor_string(
-                    t_1.p(),
-                    {
-                        string::ctor_0(
-                            t_2.p(),
-                            c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_2.live()
-                    },
-                    1377,
-                );
-                t_1.live()
-            },
-            c"AppendString8EntryToMapTest".as_ptr(),
-            c"AppendThreeEntries".as_ptr(),
-            0,
-            {
-                GenerateNames::<vector_JsType, string>(t_3.p());
-                t_3.live()
-            },
-        )
+        internal_TypeParameterizedTest_97c4b::<Types_vector_u8_string>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_e1813(rt::EMPTY.as_ptr(), {
+            CodeLocation::ctor_string(t_1.p(), {
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_2.live()
+            }, 1377);
+            t_1.live()
+        }, c"AppendString8EntryToMapTest".as_ptr(), c"AppendThreeEntries".as_ptr(), 0, {
+            GenerateNames::<vector_JsType, basic_string<i8>>(t_3.p());
+            t_3.live()
+        })
     };
 }
 
@@ -14910,13 +14905,13 @@ impl AppendString8EntryToMapTest_MapStartExpected_Error_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher<Status, Status>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_2, Matcher<Status>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIs(t_2.p(), error::CBOR_MAP_START_EXPECTED, 6);
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"status".as_ptr(),
@@ -14949,11 +14944,11 @@ pub static AppendString8EntryToMapTest_MapStartExpected_Error_Test_test_info_: r
 
 pub unsafe fn start_AppendString8EntryToMapTest_MapStartExpected_Error_Test_test_info_() {
     *AppendString8EntryToMapTest_MapStartExpected_Error_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_923c_f923c);
-        string::ctor_0(t_1.p(), c"AppendString8EntryToMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AppendString8EntryToMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MapStartExpected_Error".as_ptr(),
@@ -14963,7 +14958,7 @@ pub unsafe fn start_AppendString8EntryToMapTest_MapStartExpected_Error_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15058,13 +15053,13 @@ impl AppendString8EntryToMapTest_MapStopExpected_Error_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher<Status, Status>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_2, Matcher<Status>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIs(t_2.p(), error::CBOR_MAP_STOP_EXPECTED, 7);
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"status".as_ptr(),
@@ -15097,11 +15092,11 @@ pub static AppendString8EntryToMapTest_MapStopExpected_Error_Test_test_info_: rt
 
 pub unsafe fn start_AppendString8EntryToMapTest_MapStopExpected_Error_Test_test_info_() {
     *AppendString8EntryToMapTest_MapStopExpected_Error_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ec75);
-        string::ctor_0(t_1.p(), c"AppendString8EntryToMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AppendString8EntryToMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MapStopExpected_Error".as_ptr(),
@@ -15111,7 +15106,7 @@ pub unsafe fn start_AppendString8EntryToMapTest_MapStopExpected_Error_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15208,13 +15203,13 @@ impl AppendString8EntryToMapTest_InvalidEnvelope_Error_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_2, Matcher<Status, Status>);
-                    rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                    rt::temp!(t_2, Matcher<Status>);
+                    rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                     MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                         StatusIs(t_2.p(), error::CBOR_INVALID_ENVELOPE, 0);
                         t_2.live()
                     });
-                    PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                    PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                         &raw mut gtest_ar,
                         t_1.live(),
                         c"status".as_ptr(),
@@ -15256,13 +15251,13 @@ impl AppendString8EntryToMapTest_InvalidEnvelope_Error_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_7, Matcher<Status, Status>);
-                    rt::temp!(t_6, PredicateFormatterFromMatcher_Matcher_Status);
+                    rt::temp!(t_7, Matcher<Status>);
+                    rt::temp!(t_6, PredicateFormatterFromMatcher<Matcher<Status>>);
                     MakePredicateFormatterFromMatcher_Matcher_Status(t_6.p(), {
                         StatusIs(t_7.p(), error::CBOR_INVALID_ENVELOPE, 1);
                         t_7.live()
                     });
-                    PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                    PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                         &raw mut gtest_ar,
                         t_6.live(),
                         c"status".as_ptr(),
@@ -15304,13 +15299,13 @@ impl AppendString8EntryToMapTest_InvalidEnvelope_Error_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_12, Matcher<Status, Status>);
-                    rt::temp!(t_11, PredicateFormatterFromMatcher_Matcher_Status);
+                    rt::temp!(t_12, Matcher<Status>);
+                    rt::temp!(t_11, PredicateFormatterFromMatcher<Matcher<Status>>);
                     MakePredicateFormatterFromMatcher_Matcher_Status(t_11.p(), {
                         StatusIs(t_12.p(), error::CBOR_ENVELOPE_CONTENTS_LENGTH_MISMATCH, 8);
                         t_12.live()
                     });
-                    PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                    PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                         &raw mut gtest_ar,
                         t_11.live(),
                         c"status".as_ptr(),
@@ -15352,13 +15347,13 @@ impl AppendString8EntryToMapTest_InvalidEnvelope_Error_Test {
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
                 {
-                    rt::temp!(t_17, Matcher<Status, Status>);
-                    rt::temp!(t_16, PredicateFormatterFromMatcher_Matcher_Status);
+                    rt::temp!(t_17, Matcher<Status>);
+                    rt::temp!(t_16, PredicateFormatterFromMatcher<Matcher<Status>>);
                     MakePredicateFormatterFromMatcher_Matcher_Status(t_16.p(), {
                         StatusIs(t_17.p(), error::CBOR_INVALID_ENVELOPE, 0);
                         t_17.live()
                     });
-                    PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                    PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                         &raw mut gtest_ar,
                         t_16.live(),
                         c"status".as_ptr(),
@@ -15392,11 +15387,11 @@ pub static AppendString8EntryToMapTest_InvalidEnvelope_Error_Test_test_info_: rt
 
 pub unsafe fn start_AppendString8EntryToMapTest_InvalidEnvelope_Error_Test_test_info_() {
     *AppendString8EntryToMapTest_InvalidEnvelope_Error_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_12a5_812a5);
-        string::ctor_0(t_1.p(), c"AppendString8EntryToMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AppendString8EntryToMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidEnvelope_Error".as_ptr(),
@@ -15406,7 +15401,7 @@ pub unsafe fn start_AppendString8EntryToMapTest_InvalidEnvelope_Error_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15507,13 +15502,13 @@ impl GetString8ValueFromMapTest_HandlesEmptyStringKey_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher<Status, Status>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_2, Matcher<Status>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIsOk(t_2.p());
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"AppendString8EntryToCBORMap(SpanFrom(\"\"), SpanFrom(\"value1\"), &encoded)".as_ptr(),
@@ -15541,13 +15536,13 @@ impl GetString8ValueFromMapTest_HandlesEmptyStringKey_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher<Status, Status>);
-                rt::temp!(t_6, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_7, Matcher<Status>);
+                rt::temp!(t_6, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_6.p(), {
                     StatusIsOk(t_7.p());
                     t_7.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_6.live(),
                     c"AppendString8EntryToCBORMap(SpanFrom(\"key2\"), SpanFrom(\"value2\"), &encoded)".as_ptr(),
@@ -15576,14 +15571,14 @@ impl GetString8ValueFromMapTest_HandlesEmptyStringKey_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_11, string);
+                rt::temp!(t_11, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<7>(
                     &raw mut gtest_ar,
                     c"\"value1\"".as_ptr(),
                     c"std::string(result1.begin(), result1.end())".as_ptr(),
                     c"value1".as_ptr() as *const [i8; 7],
                     {
-                        string::ctor___wrap_iter_const_u8_ptr_0(
+                        <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_11.p(),
                             result1.begin(),
                             result1.__Cr_end_const_2c54d(),
@@ -15615,14 +15610,14 @@ impl GetString8ValueFromMapTest_HandlesEmptyStringKey_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_15, string);
+                rt::temp!(t_15, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<7>(
                     &raw mut gtest_ar,
                     c"\"value2\"".as_ptr(),
                     c"std::string(result2.begin(), result2.end())".as_ptr(),
                     c"value2".as_ptr() as *const [i8; 7],
                     {
-                        string::ctor___wrap_iter_const_u8_ptr_0(
+                        <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_15.p(),
                             result2.begin(),
                             result2.__Cr_end_const_2c54d(),
@@ -15658,11 +15653,11 @@ pub static GetString8ValueFromMapTest_HandlesEmptyStringKey_Test_test_info_: rt:
 
 pub unsafe fn start_GetString8ValueFromMapTest_HandlesEmptyStringKey_Test_test_info_() {
     *GetString8ValueFromMapTest_HandlesEmptyStringKey_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4cc4);
-        string::ctor_0(t_1.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HandlesEmptyStringKey".as_ptr(),
@@ -15672,7 +15667,7 @@ pub unsafe fn start_GetString8ValueFromMapTest_HandlesEmptyStringKey_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15766,13 +15761,13 @@ impl GetString8ValueFromMapTest_ExtractsValueSuccessfully_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher<Status, Status>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_2, Matcher<Status>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIsOk(t_2.p());
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"AppendString8EntryToCBORMap(SpanFrom(\"key1\"), SpanFrom(\"value1\"), &encoded)".as_ptr(),
@@ -15800,13 +15795,13 @@ impl GetString8ValueFromMapTest_ExtractsValueSuccessfully_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher<Status, Status>);
-                rt::temp!(t_6, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_7, Matcher<Status>);
+                rt::temp!(t_6, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_6.p(), {
                     StatusIsOk(t_7.p());
                     t_7.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_6.live(),
                     c"AppendString8EntryToCBORMap(SpanFrom(\"key2\"), SpanFrom(\"value2\"), &encoded)".as_ptr(),
@@ -15835,14 +15830,14 @@ impl GetString8ValueFromMapTest_ExtractsValueSuccessfully_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_11, string);
+                rt::temp!(t_11, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<7>(
                     &raw mut gtest_ar,
                     c"\"value1\"".as_ptr(),
                     c"std::string(result1.begin(), result1.end())".as_ptr(),
                     c"value1".as_ptr() as *const [i8; 7],
                     {
-                        string::ctor___wrap_iter_const_u8_ptr_0(
+                        <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_11.p(),
                             result1.begin(),
                             result1.__Cr_end_const_2c54d(),
@@ -15874,14 +15869,14 @@ impl GetString8ValueFromMapTest_ExtractsValueSuccessfully_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_15, string);
+                rt::temp!(t_15, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<7>(
                     &raw mut gtest_ar,
                     c"\"value2\"".as_ptr(),
                     c"std::string(result2.begin(), result2.end())".as_ptr(),
                     c"value2".as_ptr() as *const [i8; 7],
                     {
-                        string::ctor___wrap_iter_const_u8_ptr_0(
+                        <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_15.p(),
                             result2.begin(),
                             result2.__Cr_end_const_2c54d(),
@@ -15917,11 +15912,11 @@ pub static GetString8ValueFromMapTest_ExtractsValueSuccessfully_Test_test_info_:
 
 pub unsafe fn start_GetString8ValueFromMapTest_ExtractsValueSuccessfully_Test_test_info_() {
     *GetString8ValueFromMapTest_ExtractsValueSuccessfully_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4398);
-        string::ctor_0(t_1.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExtractsValueSuccessfully".as_ptr(),
@@ -15931,7 +15926,7 @@ pub unsafe fn start_GetString8ValueFromMapTest_ExtractsValueSuccessfully_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16026,13 +16021,13 @@ impl GetString8ValueFromMapTest_HandlesMissingKey_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher<Status, Status>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_2, Matcher<Status>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIsOk(t_2.p());
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"AppendString8EntryToCBORMap(SpanFrom(\"key1\"), SpanFrom(\"value1\"), &encoded)".as_ptr(),
@@ -16067,7 +16062,7 @@ impl GetString8ValueFromMapTest_HandlesMissingKey_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     Message::ctor(t_6.p());
                     let a_7 = t_6.live() as *const Message;
@@ -16080,7 +16075,7 @@ impl GetString8ValueFromMapTest_HandlesMissingKey_Test {
                             _of: std::marker::PhantomData,
                         },
                         1500,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16102,11 +16097,11 @@ pub static GetString8ValueFromMapTest_HandlesMissingKey_Test_test_info_: rt::Lat
 
 pub unsafe fn start_GetString8ValueFromMapTest_HandlesMissingKey_Test_test_info_() {
     *GetString8ValueFromMapTest_HandlesMissingKey_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2749);
-        string::ctor_0(t_1.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HandlesMissingKey".as_ptr(),
@@ -16116,7 +16111,7 @@ pub unsafe fn start_GetString8ValueFromMapTest_HandlesMissingKey_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16218,7 +16213,7 @@ impl GetString8ValueFromMapTest_HandlesNonStringValuesGracefully_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -16231,7 +16226,7 @@ impl GetString8ValueFromMapTest_HandlesNonStringValuesGracefully_Test {
                             _of: std::marker::PhantomData,
                         },
                         1520,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16250,14 +16245,14 @@ impl GetString8ValueFromMapTest_HandlesNonStringValuesGracefully_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, string);
+                rt::temp!(t_5, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<13>(
                     &raw mut gtest_ar,
                     c"\"string_value\"".as_ptr(),
                     c"std::string(result2.begin(), result2.end())".as_ptr(),
                     c"string_value".as_ptr() as *const [i8; 13],
                     {
-                        string::ctor___wrap_iter_const_u8_ptr_0(
+                        <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_5.p(),
                             result2.begin(),
                             result2.__Cr_end_const_2c54d(),
@@ -16293,11 +16288,11 @@ pub static GetString8ValueFromMapTest_HandlesNonStringValuesGracefully_Test_test
 
 pub unsafe fn start_GetString8ValueFromMapTest_HandlesNonStringValuesGracefully_Test_test_info_() {
     *GetString8ValueFromMapTest_HandlesNonStringValuesGracefully_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2490);
-        string::ctor_0(t_1.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HandlesNonStringValuesGracefully".as_ptr(),
@@ -16307,7 +16302,7 @@ pub unsafe fn start_GetString8ValueFromMapTest_HandlesNonStringValuesGracefully_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16422,7 +16417,7 @@ impl GetString8ValueFromMapTest_HandlesErrorValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -16435,7 +16430,7 @@ impl GetString8ValueFromMapTest_HandlesErrorValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         1541,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16457,11 +16452,11 @@ pub static GetString8ValueFromMapTest_HandlesErrorValue_Test_test_info_: rt::Lat
 
 pub unsafe fn start_GetString8ValueFromMapTest_HandlesErrorValue_Test_test_info_() {
     *GetString8ValueFromMapTest_HandlesErrorValue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a94d);
-        string::ctor_0(t_1.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HandlesErrorValue".as_ptr(),
@@ -16471,7 +16466,7 @@ pub unsafe fn start_GetString8ValueFromMapTest_HandlesErrorValue_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16572,7 +16567,7 @@ impl GetString8ValueFromMapTest_RejectsDuplicateKeys_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -16585,7 +16580,7 @@ impl GetString8ValueFromMapTest_RejectsDuplicateKeys_Test {
                             _of: std::marker::PhantomData,
                         },
                         1561,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16608,11 +16603,11 @@ pub static GetString8ValueFromMapTest_RejectsDuplicateKeys_Test_test_info_: rt::
 
 pub unsafe fn start_GetString8ValueFromMapTest_RejectsDuplicateKeys_Test_test_info_() {
     *GetString8ValueFromMapTest_RejectsDuplicateKeys_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_caa5);
-        string::ctor_0(t_1.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsDuplicateKeys".as_ptr(),
@@ -16622,7 +16617,7 @@ pub unsafe fn start_GetString8ValueFromMapTest_RejectsDuplicateKeys_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16726,7 +16721,7 @@ impl GetString8ValueFromMapTest_RejectsNestedStructures_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -16739,7 +16734,7 @@ impl GetString8ValueFromMapTest_RejectsNestedStructures_Test {
                             _of: std::marker::PhantomData,
                         },
                         1582,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16762,11 +16757,11 @@ pub static GetString8ValueFromMapTest_RejectsNestedStructures_Test_test_info_: r
 
 pub unsafe fn start_GetString8ValueFromMapTest_RejectsNestedStructures_Test_test_info_() {
     *GetString8ValueFromMapTest_RejectsNestedStructures_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_13de_813de);
-        string::ctor_0(t_1.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsNestedStructures".as_ptr(),
@@ -16776,7 +16771,7 @@ pub unsafe fn start_GetString8ValueFromMapTest_RejectsNestedStructures_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16887,7 +16882,7 @@ impl GetString8ValueFromMapTest_RejectsString16Values_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -16900,7 +16895,7 @@ impl GetString8ValueFromMapTest_RejectsString16Values_Test {
                             _of: std::marker::PhantomData,
                         },
                         1601,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16923,11 +16918,11 @@ pub static GetString8ValueFromMapTest_RejectsString16Values_Test_test_info_: rt:
 
 pub unsafe fn start_GetString8ValueFromMapTest_RejectsString16Values_Test_test_info_() {
     *GetString8ValueFromMapTest_RejectsString16Values_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fbac);
-        string::ctor_0(t_1.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsString16Values".as_ptr(),
@@ -16937,7 +16932,7 @@ pub unsafe fn start_GetString8ValueFromMapTest_RejectsString16Values_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17039,7 +17034,7 @@ impl GetString8ValueFromMapTest_HandlesEmptyValuesWithDuplicates_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -17052,7 +17047,7 @@ impl GetString8ValueFromMapTest_HandlesEmptyValuesWithDuplicates_Test {
                             _of: std::marker::PhantomData,
                         },
                         1621,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17075,11 +17070,11 @@ pub static GetString8ValueFromMapTest_HandlesEmptyValuesWithDuplicates_Test_test
 
 pub unsafe fn start_GetString8ValueFromMapTest_HandlesEmptyValuesWithDuplicates_Test_test_info_() {
     *GetString8ValueFromMapTest_HandlesEmptyValuesWithDuplicates_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3051);
-        string::ctor_0(t_1.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HandlesEmptyValuesWithDuplicates".as_ptr(),
@@ -17089,7 +17084,7 @@ pub unsafe fn start_GetString8ValueFromMapTest_HandlesEmptyValuesWithDuplicates_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17191,7 +17186,7 @@ impl GetString8ValueFromMapTest_RejectsTruncatedMap_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -17204,7 +17199,7 @@ impl GetString8ValueFromMapTest_RejectsTruncatedMap_Test {
                             _of: std::marker::PhantomData,
                         },
                         1638,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17226,11 +17221,11 @@ pub static GetString8ValueFromMapTest_RejectsTruncatedMap_Test_test_info_: rt::L
 
 pub unsafe fn start_GetString8ValueFromMapTest_RejectsTruncatedMap_Test_test_info_() {
     *GetString8ValueFromMapTest_RejectsTruncatedMap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_590a);
-        string::ctor_0(t_1.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsTruncatedMap".as_ptr(),
@@ -17240,7 +17235,7 @@ pub unsafe fn start_GetString8ValueFromMapTest_RejectsTruncatedMap_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17340,7 +17335,7 @@ impl GetString8ValueFromMapTest_InvalidMessage_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -17353,7 +17348,7 @@ impl GetString8ValueFromMapTest_InvalidMessage_Test {
                             _of: std::marker::PhantomData,
                         },
                         1645,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17375,11 +17370,11 @@ pub static GetString8ValueFromMapTest_InvalidMessage_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_GetString8ValueFromMapTest_InvalidMessage_Test_test_info_() {
     *GetString8ValueFromMapTest_InvalidMessage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4694);
-        string::ctor_0(t_1.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GetString8ValueFromMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidMessage".as_ptr(),
@@ -17389,7 +17384,7 @@ pub unsafe fn start_GetString8ValueFromMapTest_InvalidMessage_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17490,7 +17485,7 @@ impl HasKeyInMapTest_FindsKeySuccessfully_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -17503,7 +17498,7 @@ impl HasKeyInMapTest_FindsKeySuccessfully_Test {
                             _of: std::marker::PhantomData,
                         },
                         1663,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17530,7 +17525,7 @@ impl HasKeyInMapTest_FindsKeySuccessfully_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -17543,7 +17538,7 @@ impl HasKeyInMapTest_FindsKeySuccessfully_Test {
                             _of: std::marker::PhantomData,
                         },
                         1664,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17566,11 +17561,11 @@ pub static HasKeyInMapTest_FindsKeySuccessfully_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_HasKeyInMapTest_FindsKeySuccessfully_Test_test_info_() {
     *HasKeyInMapTest_FindsKeySuccessfully_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_6cd9);
-            string::ctor_0(t_1.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"FindsKeySuccessfully".as_ptr(),
@@ -17580,7 +17575,7 @@ pub unsafe fn start_HasKeyInMapTest_FindsKeySuccessfully_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -17679,7 +17674,7 @@ impl HasKeyInMapTest_HandlesMissingKey_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -17692,7 +17687,7 @@ impl HasKeyInMapTest_HandlesMissingKey_Test {
                             _of: std::marker::PhantomData,
                         },
                         1679,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17715,11 +17710,11 @@ pub static HasKeyInMapTest_HandlesMissingKey_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_HasKeyInMapTest_HandlesMissingKey_Test_test_info_() {
     *HasKeyInMapTest_HandlesMissingKey_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_9940);
-            string::ctor_0(t_1.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"HandlesMissingKey".as_ptr(),
@@ -17729,7 +17724,7 @@ pub unsafe fn start_HasKeyInMapTest_HandlesMissingKey_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -17840,7 +17835,7 @@ impl HasKeyInMapTest_WorksWithVariousValueTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -17853,7 +17848,7 @@ impl HasKeyInMapTest_WorksWithVariousValueTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         1709,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17880,7 +17875,7 @@ impl HasKeyInMapTest_WorksWithVariousValueTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -17893,7 +17888,7 @@ impl HasKeyInMapTest_WorksWithVariousValueTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         1710,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17920,7 +17915,7 @@ impl HasKeyInMapTest_WorksWithVariousValueTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -17933,7 +17928,7 @@ impl HasKeyInMapTest_WorksWithVariousValueTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         1711,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17960,7 +17955,7 @@ impl HasKeyInMapTest_WorksWithVariousValueTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -17973,7 +17968,7 @@ impl HasKeyInMapTest_WorksWithVariousValueTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         1712,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18000,7 +17995,7 @@ impl HasKeyInMapTest_WorksWithVariousValueTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -18013,7 +18008,7 @@ impl HasKeyInMapTest_WorksWithVariousValueTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         1713,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18040,7 +18035,7 @@ impl HasKeyInMapTest_WorksWithVariousValueTypes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -18053,7 +18048,7 @@ impl HasKeyInMapTest_WorksWithVariousValueTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         1714,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18075,11 +18070,11 @@ pub static HasKeyInMapTest_WorksWithVariousValueTypes_Test_test_info_: rt::Late<
 
 pub unsafe fn start_HasKeyInMapTest_WorksWithVariousValueTypes_Test_test_info_() {
     *HasKeyInMapTest_WorksWithVariousValueTypes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dcfc);
-        string::ctor_0(t_1.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WorksWithVariousValueTypes".as_ptr(),
@@ -18089,7 +18084,7 @@ pub unsafe fn start_HasKeyInMapTest_WorksWithVariousValueTypes_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18201,7 +18196,7 @@ impl HasKeyInMapTest_HandlesErrorValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -18214,7 +18209,7 @@ impl HasKeyInMapTest_HandlesErrorValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         1727,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18237,11 +18232,11 @@ pub static HasKeyInMapTest_HandlesErrorValue_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_HasKeyInMapTest_HandlesErrorValue_Test_test_info_() {
     *HasKeyInMapTest_HandlesErrorValue_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_4b8d);
-            string::ctor_0(t_1.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"HandlesErrorValue".as_ptr(),
@@ -18251,7 +18246,7 @@ pub unsafe fn start_HasKeyInMapTest_HandlesErrorValue_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -18352,7 +18347,7 @@ impl HasKeyInMapTest_AllowsDuplicateKeys_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -18365,7 +18360,7 @@ impl HasKeyInMapTest_AllowsDuplicateKeys_Test {
                             _of: std::marker::PhantomData,
                         },
                         1745,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18388,11 +18383,11 @@ pub static HasKeyInMapTest_AllowsDuplicateKeys_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_HasKeyInMapTest_AllowsDuplicateKeys_Test_test_info_() {
     *HasKeyInMapTest_AllowsDuplicateKeys_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_eeb5);
-            string::ctor_0(t_1.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"AllowsDuplicateKeys".as_ptr(),
@@ -18402,7 +18397,7 @@ pub unsafe fn start_HasKeyInMapTest_AllowsDuplicateKeys_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -18508,7 +18503,7 @@ impl HasKeyInMapTest_AllowsNestedStructures_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -18521,7 +18516,7 @@ impl HasKeyInMapTest_AllowsNestedStructures_Test {
                             _of: std::marker::PhantomData,
                         },
                         1768,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18548,7 +18543,7 @@ impl HasKeyInMapTest_AllowsNestedStructures_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -18561,7 +18556,7 @@ impl HasKeyInMapTest_AllowsNestedStructures_Test {
                             _of: std::marker::PhantomData,
                         },
                         1769,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18590,7 +18585,7 @@ impl HasKeyInMapTest_AllowsNestedStructures_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -18603,7 +18598,7 @@ impl HasKeyInMapTest_AllowsNestedStructures_Test {
                             _of: std::marker::PhantomData,
                         },
                         1773,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18625,11 +18620,11 @@ pub static HasKeyInMapTest_AllowsNestedStructures_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_HasKeyInMapTest_AllowsNestedStructures_Test_test_info_() {
     *HasKeyInMapTest_AllowsNestedStructures_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_83b9_a83b9);
-        string::ctor_0(t_1.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllowsNestedStructures".as_ptr(),
@@ -18639,7 +18634,7 @@ pub unsafe fn start_HasKeyInMapTest_AllowsNestedStructures_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18741,7 +18736,7 @@ impl HasKeyInMapTest_HandlesTruncation_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -18754,7 +18749,7 @@ impl HasKeyInMapTest_HandlesTruncation_Test {
                             _of: std::marker::PhantomData,
                         },
                         1790,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18782,7 +18777,7 @@ impl HasKeyInMapTest_HandlesTruncation_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -18795,7 +18790,7 @@ impl HasKeyInMapTest_HandlesTruncation_Test {
                             _of: std::marker::PhantomData,
                         },
                         1793,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18818,11 +18813,11 @@ pub static HasKeyInMapTest_HandlesTruncation_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_HasKeyInMapTest_HandlesTruncation_Test_test_info_() {
     *HasKeyInMapTest_HandlesTruncation_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_bc50);
-            string::ctor_0(t_1.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"HandlesTruncation".as_ptr(),
@@ -18832,7 +18827,7 @@ pub unsafe fn start_HasKeyInMapTest_HandlesTruncation_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -18932,7 +18927,7 @@ impl HasKeyInMapTest_InvalidMessage_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -18945,7 +18940,7 @@ impl HasKeyInMapTest_InvalidMessage_Test {
                             _of: std::marker::PhantomData,
                         },
                         1799,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18967,11 +18962,11 @@ pub static HasKeyInMapTest_InvalidMessage_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_HasKeyInMapTest_InvalidMessage_Test_test_info_() {
     *HasKeyInMapTest_InvalidMessage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b589);
-        string::ctor_0(t_1.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HasKeyInMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidMessage".as_ptr(),
@@ -18981,7 +18976,7 @@ pub unsafe fn start_HasKeyInMapTest_InvalidMessage_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/cbor_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

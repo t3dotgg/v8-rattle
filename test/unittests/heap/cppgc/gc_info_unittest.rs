@@ -13,7 +13,7 @@ use crate::lib::__memory::unique_ptr::{
     make_unique_T_712, unique_ptr_2b95, unique_ptr_6222, unique_ptr_660b, unique_ptr_682e, unique_ptr_704a,
     unique_ptr_Dummy,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     CmpHelperGT_u16_u16, CmpHelperGT_u16_u32, CmpHelperGT_usize_u32, CmpHelperLE_u16_u16, CmpHelperLE_u16_usize,
     CmpHelperLT_GCInfo_array_GCInfo_array, CmpHelperNE_u16_u16,
@@ -195,11 +195,11 @@ pub static GCInfoTraitTest_IndexInBounds_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_GCInfoTraitTest_IndexInBounds_Test_test_info_() {
     *GCInfoTraitTest_IndexInBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_660b);
-        string::ctor_0(t_1.p(), c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IndexInBounds".as_ptr(),
@@ -209,7 +209,7 @@ pub unsafe fn start_GCInfoTraitTest_IndexInBounds_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -328,11 +328,11 @@ pub static GCInfoTraitTest_TraitReturnsSameIndexForSameType_Test_test_info_: rt:
 
 pub unsafe fn start_GCInfoTraitTest_TraitReturnsSameIndexForSameType_Test_test_info_() {
     *GCInfoTraitTest_TraitReturnsSameIndexForSameType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6222);
-        string::ctor_0(t_1.p(), c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TraitReturnsSameIndexForSameType".as_ptr(),
@@ -342,7 +342,7 @@ pub unsafe fn start_GCInfoTraitTest_TraitReturnsSameIndexForSameType_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -461,11 +461,11 @@ pub static GCInfoTraitTest_TraitReturnsDifferentIndexForDifferentTypes_Test_test
 
 pub unsafe fn start_GCInfoTraitTest_TraitReturnsDifferentIndexForDifferentTypes_Test_test_info_() {
     *GCInfoTraitTest_TraitReturnsDifferentIndexForDifferentTypes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_704a);
-        string::ctor_0(t_1.p(), c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TraitReturnsDifferentIndexForDifferentTypes".as_ptr(),
@@ -475,7 +475,7 @@ pub unsafe fn start_GCInfoTraitTest_TraitReturnsDifferentIndexForDifferentTypes_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -693,11 +693,11 @@ pub static GCInfoTraitTest_SectionBoundaries_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_GCInfoTraitTest_SectionBoundaries_Test_test_info_() {
     *GCInfoTraitTest_SectionBoundaries_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2b95);
-            string::ctor_0(t_1.p(), c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SectionBoundaries".as_ptr(),
@@ -707,7 +707,7 @@ pub unsafe fn start_GCInfoTraitTest_SectionBoundaries_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -853,11 +853,11 @@ pub static GCInfoTraitTest_FoldingMatches_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_GCInfoTraitTest_FoldingMatches_Test_test_info_() {
     *GCInfoTraitTest_FoldingMatches_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_682e);
-        string::ctor_0(t_1.p(), c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCInfoTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FoldingMatches".as_ptr(),
@@ -867,7 +867,7 @@ pub unsafe fn start_GCInfoTraitTest_FoldingMatches_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/gc-info-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

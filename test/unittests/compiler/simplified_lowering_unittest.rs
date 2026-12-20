@@ -6,7 +6,7 @@
 
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_b01c};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::flags::Flags;
 use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::codegen::machine_type::MachineType;
@@ -31,7 +31,9 @@ use crate::test_::unittests::compiler::graph_unittest::GraphTest;
 use crate::test_::unittests::compiler::node_test_utils::{IsIntPtrConstant, IsReturn};
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::MakePredicateFormatterFromMatcher_Matcher_Node_ptr;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_SimplifiedLoweringTest;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin, WithZoneMixin};
+use crate::test_::unittests::test_utils::{
+    TestWithIsolate, TestWithNativeContextAndZone, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+};
 use crate::third_party::fuzztest::src::fuzztest::domain_core::InRange_i32;
 use crate::third_party::fuzztest::src::fuzztest::googletest_fixture_adapter::{
     GoogleTestFixtureAdapter_4459, GoogleTestFixtureAdapter_vtable,
@@ -42,7 +44,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::registration::{
     GetRegistrationWithFixture, Registration_ec22, Registration_f95d, internal_DefaultRegistrationBase_47789,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::registry::RegistrationToken;
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::PredicateFormatterFromMatcher_Matcher_Node_ptr;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::PredicateFormatterFromMatcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, ScopedTrace, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -102,22 +104,24 @@ impl SimplifiedLoweringTest {
         (*this).num_parameters_ = num_parameters;
         MachineOperatorBuilder::ctor(
             &raw mut (*this).machine_,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
         );
         JSOperatorBuilder::ctor(
             &raw mut (*this).javascript_,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         SimplifiedOperatorBuilder::ctor(
             &raw mut (*this).simplified_,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         JSGraph::ctor(
             &raw mut (*this).jsgraph_,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
             &raw mut (*this).javascript_,
@@ -177,7 +181,7 @@ impl SimplifiedLoweringTest {
             Typer::ctor(
                 typer,
                 GraphTest::broker(this as *mut GraphTest),
-                Flags::<u8, u8>::base_new_T_a7beb(Typer::kNoFlags),
+                <Flags<u8>>::base_new_T_a7beb(Typer::kNoFlags),
                 GraphTest::graph(this as *mut GraphTest),
                 GraphTest::tick_counter(this as *mut GraphTest),
             );
@@ -185,13 +189,13 @@ impl SimplifiedLoweringTest {
             Typer::Run(typer);
         }
         let linkage = Zone::internal_New_T_102_41a51::<Linkage>(
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             Linkage::new(Linkage::GetJSCallDescriptor(
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 false,
                 (*this).num_parameters_.wrapping_add(1),
-                Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+                <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             )),
         );
         rt::local!(lowering, SimplifiedLowering);
@@ -199,7 +203,7 @@ impl SimplifiedLoweringTest {
             lowering,
             Self::jsgraph(this),
             GraphTest::broker(this as *mut GraphTest),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             GraphTest::source_positions(this as *mut GraphTest),
             GraphTest::node_origins(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
@@ -375,11 +379,11 @@ impl SimplifiedLoweringTest {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_4, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_3, Matcher<*mut Node>);
+                rt::temp!(t_4, Matcher<*mut Node>);
+                rt::temp!(t_5, Matcher<*mut Node>);
+                rt::temp!(t_2, Matcher<*mut Node>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_1.p(), {
                     IsReturn(
                         t_2.p(),
@@ -388,23 +392,17 @@ impl SimplifiedLoweringTest {
                             t_3.live()
                         },
                         {
-                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
-                                t_4.p(),
-                                GraphTest::start(this as *mut GraphTest),
-                            );
+                            <Matcher<*mut Node>>::ctor_Node_ptr(t_4.p(), GraphTest::start(this as *mut GraphTest));
                             t_4.live()
                         },
                         {
-                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(
-                                t_5.p(),
-                                GraphTest::start(this as *mut GraphTest),
-                            );
+                            <Matcher<*mut Node>>::ctor_Node_ptr(t_5.p(), GraphTest::start(this as *mut GraphTest));
                             t_5.live()
                         },
                     );
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_1.live(), c"graph()->end()->InputAt(1)".as_ptr(), &Node::InputAt(TFGraph::end(GraphTest::graph(this as *mut GraphTest)), 1));
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_1.live(), c"graph()->end()->InputAt(1)".as_ptr(), &Node::InputAt(TFGraph::end(GraphTest::graph(this as *mut GraphTest)), 1));
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -515,11 +513,11 @@ pub static SimplifiedLoweringTest_SmiConstantToIntPtrConstant_Test_test_info_: r
 
 pub unsafe fn start_SimplifiedLoweringTest_SmiConstantToIntPtrConstant_Test_test_info_() {
     *SimplifiedLoweringTest_SmiConstantToIntPtrConstant_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b01c);
-        string::ctor_0(t_1.p(), c"SimplifiedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SimplifiedLoweringTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmiConstantToIntPtrConstant".as_ptr(),
@@ -529,7 +527,7 @@ pub unsafe fn start_SimplifiedLoweringTest_SmiConstantToIntPtrConstant_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/simplified-lowering-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -569,9 +567,9 @@ pub static fuzztest_reg___SimplifiedLoweringFuzzTest___SmiConstantToIntPtrConsta
 
 pub unsafe fn start_fuzztest_reg___SimplifiedLoweringFuzzTest___SmiConstantToIntPtrConstantP() {
     _ = {
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
         rt::temp!(t_2, Registration_ec22);
         rt::temp!(t_6, InRangeImpl<i32>);
         rt::temp!(t_1, Registration_f95d);
@@ -582,11 +580,15 @@ pub unsafe fn start_fuzztest_reg___SimplifiedLoweringFuzzTest___SmiConstantToInt
                     GetRegistrationWithFixture::<SimplifiedLoweringFuzzTest, internal_DefaultRegistrationBase_47789<i32>>(
                         t_2.p(),
                         {
-                            string::ctor_0(t_3.p(), c"SimplifiedLoweringFuzzTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"SimplifiedLoweringFuzzTest".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_3.live()
                         },
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_4.p(),
                                 c"SmiConstantToIntPtrConstantP".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -594,7 +596,7 @@ pub unsafe fn start_fuzztest_reg___SimplifiedLoweringFuzzTest___SmiConstantToInt
                             t_4.live()
                         },
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_5.p(),
                                 c"../../test/unittests/compiler/simplified-lowering-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

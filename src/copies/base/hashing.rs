@@ -13,9 +13,8 @@ use crate::lib::__utility::pair::pair;
 use crate::lib::tuple::tuple_ValueNode_ptr_i32;
 use crate::src::base::flags::Flags;
 use crate::src::base::hashing::{
-    Hasher, hash, hash_Flags_Flag_u32, hash_V_Word32, hash_pair_Node_ptr_usize, hash_pair_i32_i32, hash_pair_i32_i8,
-    hash_pair_isize_i8, hash_value_bool, hash_value_f64, hash_value_i32, hash_value_isize, hash_value_u16,
-    hash_value_u32, hash_value_u8,
+    Hasher, hash, hash_V_Word32, hash_pair_Node_ptr_usize, hash_pair_i32_i32, hash_pair_i32_i8, hash_pair_isize_i8,
+    hash_value_bool, hash_value_f64, hash_value_i32, hash_value_isize, hash_value_u16, hash_value_u32, hash_value_u8,
 };
 use crate::src::base::iterator::iterator_range;
 use crate::src::base::vector::base_Vector_d161b;
@@ -1012,7 +1011,7 @@ impl Hasher {
     }
 
     #[inline]
-    pub unsafe fn Combine_usize_CheckBoundsFlags(ts: usize, ts_2: *const Flags<u8, u8>) -> usize {
+    pub unsafe fn Combine_usize_CheckBoundsFlags(ts: usize, ts_2: *const Flags<u8>) -> usize {
         let mut hasher = Self::new();
         Self::Add_usize(&raw mut hasher, ts);
         Self::base_Add_T_128_b4525(&raw mut hasher, *ts_2);
@@ -1095,7 +1094,7 @@ impl Hasher {
     }
 
     #[inline]
-    pub unsafe fn Combine_CheckMapsFlags_e1c7(ts: Flags<u8, u8>, ts_2: ZoneCompactSet<MapRef>, ts_3: usize) -> usize {
+    pub unsafe fn Combine_CheckMapsFlags_e1c7(ts: Flags<u8>, ts_2: ZoneCompactSet<MapRef>, ts_3: usize) -> usize {
         let mut hasher = Self::new();
         Self::base_Add_T_128_b4525(&raw mut hasher, ts);
         Self::Add_ZoneCompactSet_MapRef(&raw mut hasher, ts_2);
@@ -1720,9 +1719,9 @@ impl hash<u16> {
     pub unsafe fn call_u16_ref(self, v: u16) -> usize { hash_value_u16(v) }
 }
 
-impl hash_Flags_Flag_u32 {
+impl hash<Flags<u32>> {
     #[inline(always)]
-    pub unsafe fn call_Flags_Flag_u32_ref(self, v: Flags<u32, u32>) -> usize {
+    pub unsafe fn call_Flags_Flag_u32_ref(self, v: Flags<u32>) -> usize {
         crate::src::copies::base::flags::hash_value(v)
     }
 }
@@ -2739,7 +2738,7 @@ pub unsafe fn hash_combine_usize_usize_CallDescriptor_ptr(
 }
 
 #[inline(always)]
-pub unsafe fn hash_combine_usize_CheckBoundsFlags(vs: usize, vs_2: *const Flags<u8, u8>) -> usize {
+pub unsafe fn hash_combine_usize_CheckBoundsFlags(vs: usize, vs_2: *const Flags<u8>) -> usize {
     Hasher::Combine_usize_CheckBoundsFlags(vs, vs_2)
 }
 
@@ -2789,7 +2788,7 @@ pub unsafe fn hash_combine_usize(vs: usize) -> usize { Hasher::Combine_usize(vs)
 pub unsafe fn hash_combine_u16_usize(vs: u16, vs_2: usize) -> usize { Hasher::Combine_u16_usize(vs, vs_2) }
 
 #[inline(always)]
-pub unsafe fn hash_combine_CheckMapsFlags_7005(vs: Flags<u8, u8>, vs_2: ZoneCompactSet<MapRef>, vs_3: usize) -> usize {
+pub unsafe fn hash_combine_CheckMapsFlags_7005(vs: Flags<u8>, vs_2: ZoneCompactSet<MapRef>, vs_3: usize) -> usize {
     Hasher::Combine_CheckMapsFlags_e1c7(vs, vs_2, vs_3)
 }
 

@@ -9,7 +9,7 @@ use crate::include::v8_exception::TryCatch;
 use crate::include::v8_isolate::{Isolate, Isolate_Scope};
 use crate::include::v8_local_handle::HandleScope;
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::string::{__string_hash_i8_allocator_i8, string};
+use crate::lib::string::{__string_hash_i8_allocator_i8, basic_string};
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::Use;
@@ -114,10 +114,10 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
         TryCatch::ctor(try_catch_inner, isolate);
         let _try_catch_inner = rt::guard(try_catch_inner);
         // Create a string so that we can calculate a hash from the input data.
-        rt::local!(str_, string);
-        string::ctor_i8_ptr(str_, data as *const i8, size, rt::zeroed!(allocator<i8>));
+        rt::local!(str_, basic_string<i8>);
+        <basic_string<i8>>::ctor_i8_ptr(str_, data as *const i8, size, rt::zeroed!(allocator<i8>));
         let _str = rt::guard(str_);
-        let flag = Flags::<u32, u32>::base_new_T_8f479(
+        let flag = <Flags<u32>>::base_new_T_8f479(
             (__string_hash_i8_allocator_i8 { _empty: 0 }.call(str_) % (LLVMFuzzerTestOneInput_kAllFlags + 1) as usize)
                 as u32,
         );

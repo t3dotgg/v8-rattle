@@ -17,7 +17,6 @@ use crate::lib::__tree::{__Cr___tree_16ad7, __Cr___tree_node_51565, __tree_const
 use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_i32};
 use crate::lib::map::__map_iterator;
 use crate::lib::set::set;
-use crate::lib::string::string;
 use crate::lib::tuple::__Cr_tuple_273e7;
 #[cfg(feature = "torque_base")]
 use crate::lib::__tree::__tree_iterator_a6cf;
@@ -48,7 +47,9 @@ use crate::src::compiler::heap_refs::{MapRef, ObjectRef, OptionalRef};
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::graph::{Graph, Graph_OperationIterator};
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::snapshot_table::SnapshotTable_LogEntry;
+use crate::src::compiler::turboshaft::late_load_elimination_reducer::MapMaskAndOr;
+#[cfg(feature = "v8")]
+use crate::src::compiler::turboshaft::snapshot_table::{SnapshotTable_LogEntry, SnapshotTable_SnapshotData};
 #[cfg(feature = "v8")]
 use crate::src::copies::lib::tuple::{__tuple_impl_0cb7, __tuple_impl_1d8b};
 #[cfg(feature = "v8")]
@@ -56,6 +57,7 @@ use crate::src::debug::debug_evaluate::DebugEvaluate_ContextBuilder_ContextChain
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_ir::{
     CallBuiltin_stack_args_Lambda, CallWithSpread_args_no_spread_Lambda, ConstructWithSpread_args_no_spread_Lambda,
+    ValueNode,
 };
 #[cfg(feature = "v8")]
 use crate::src::profiler::profile_generator::{CodeEntry, CodeEntryAndPosition};
@@ -63,6 +65,8 @@ use crate::src::profiler::profile_generator::{CodeEntry, CodeEntryAndPosition};
 use crate::src::sandbox::segmented_table::SegmentedTable_Segment;
 #[cfg(feature = "v8")]
 use crate::src::utils::allocation::VirtualMemory;
+#[cfg(feature = "v8")]
+use crate::src::wasm::value_type::ValueType;
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_containers::ZoneVector;
 
@@ -80,8 +84,6 @@ pub struct iterator_range<ForwardIterator> {
 #[cfg(feature = "torque_base")]
 pub type iterator_range_150e = iterator_range<reverse_iterator<__map_iterator<__tree_iterator_a6cf>>>;
 
-pub type iterator_range_51f0 = iterator_range<reverse_iterator<__wrap_iter<*const string>>>;
-
 #[cfg(feature = "v8")]
 pub type iterator_range_c957 = iterator_range<reverse_iterator<__wrap_iter<*const CodeEntryAndPosition>>>;
 
@@ -93,8 +95,6 @@ pub type iterator_range_6e64 = iterator_range<reverse_iterator<__wrap_iter<*cons
 
 #[cfg(feature = "unittests")]
 pub type iterator_range_74a1 = iterator_range<reverse_iterator<__wrap_iter<*mut Block>>>;
-
-pub type iterator_range_4f5c = iterator_range<reverse_iterator<__wrap_iter<*mut string>>>;
 
 pub type iterator_range_eabe = iterator_range<reverse_iterator<__wrap_iter<*mut vector_i32>>>;
 
@@ -134,6 +134,58 @@ pub type iterator_range_91e4 = iterator_range<reverse_iterator<Graph_OperationIt
 
 #[cfg(feature = "v8")]
 pub type iterator_range_94fc = iterator_range<reverse_iterator<Graph_OperationIterator<*mut Graph>>>;
+
+#[cfg(feature = "v8")]
+pub type base_iterator_range_reverse_iterator_LogEntry_ptr_3ba04 =
+    iterator_range<reverse_iterator<*mut SnapshotTable_LogEntry<bool>>>;
+
+#[cfg(feature = "v8")]
+pub type iterator_range_3a20 = iterator_range<reverse_iterator<*mut *mut SnapshotTable_SnapshotData<bool>>>;
+
+#[cfg(feature = "v8")]
+pub type base_iterator_range_reverse_iterator_LogEntry_ptr_d5fb4 =
+    iterator_range<reverse_iterator<*mut SnapshotTable_LogEntry<*const ValueNode>>>;
+
+#[cfg(feature = "v8")]
+pub type iterator_range_a982 = iterator_range<reverse_iterator<*mut *mut SnapshotTable_SnapshotData<*const ValueNode>>>;
+
+#[cfg(feature = "unittests")]
+pub type iterator_range_9fe2 = iterator_range<reverse_iterator<*mut *mut SnapshotTable_SnapshotData<i32>>>;
+
+#[cfg(feature = "v8")]
+pub type base_iterator_range_reverse_iterator_LogEntry_ptr_989eb =
+    iterator_range<reverse_iterator<*mut SnapshotTable_LogEntry<MapMaskAndOr>>>;
+
+#[cfg(feature = "v8")]
+pub type iterator_range_d6e6 = iterator_range<reverse_iterator<*mut *mut SnapshotTable_SnapshotData<MapMaskAndOr>>>;
+
+#[cfg(feature = "v8")]
+pub type base_iterator_range_reverse_iterator_LogEntry_ptr_c27f8 =
+    iterator_range<reverse_iterator<*mut SnapshotTable_LogEntry<crate::src::compiler::turboshaft::types::Type>>>;
+
+#[cfg(feature = "v8")]
+pub type iterator_range_7bd9 = iterator_range<
+    reverse_iterator<*mut *mut SnapshotTable_SnapshotData<crate::src::compiler::turboshaft::types::Type>>,
+>;
+
+#[cfg(feature = "v8")]
+pub type base_iterator_range_reverse_iterator_LogEntry_ptr_4318e =
+    iterator_range<reverse_iterator<*mut SnapshotTable_LogEntry<*mut ValueNode>>>;
+
+#[cfg(feature = "v8")]
+pub type iterator_range_6b99 = iterator_range<reverse_iterator<*mut *mut SnapshotTable_SnapshotData<*mut ValueNode>>>;
+
+#[cfg(feature = "v8")]
+pub type base_iterator_range_reverse_iterator_LogEntry_ptr_c3e88 =
+    iterator_range<reverse_iterator<*mut SnapshotTable_LogEntry<ValueType>>>;
+
+#[cfg(feature = "v8")]
+pub type iterator_range_27a2 = iterator_range<reverse_iterator<*mut *mut SnapshotTable_SnapshotData<ValueType>>>;
+
+#[cfg(feature = "v8")]
+pub type iterator_range_4f37 = iterator_range<
+    TupleIterator<__tree_const_iterator_const_Block_ptr_9e07, *mut *mut crate::src::compiler::turboshaft::graph::Block>,
+>;
 
 impl<ForwardIterator: Copy> iterator_range<ForwardIterator> {
     #[inline]
@@ -270,17 +322,14 @@ pub unsafe fn Reversed_set_Segment_ref<T: Copy, const N: usize>(
     >,
 ) -> iterator_range<
     reverse_iterator<
-        __tree_const_iterator<
-            SegmentedTable_Segment<T, N>,
-            *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>, SegmentedTable_Segment<T, N>>,
-        >,
+        __tree_const_iterator<SegmentedTable_Segment<T, N>, *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>,
     >,
 > {
     make_iterator_range::<
         reverse_iterator<
             __tree_const_iterator<
                 SegmentedTable_Segment<T, N>,
-                *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>, SegmentedTable_Segment<T, N>>,
+                *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>,
             >,
         >,
     >(rbegin_set_Segment_ref::<T, N>(t), rend_set_Segment_ref::<T, N>(t))
@@ -349,9 +398,10 @@ pub unsafe fn base_Reversed_T_112_9e7f9<T: Copy>(t: *const iterator_range<T>) ->
 
 /// TupleIterator is an iterator wrapping around multiple iterators. It is use by
 /// the `zip` function below to iterate over multiple containers at once.
+#[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TupleIterator<Iterators0, Iterators1, T> {
+pub struct TupleIterator<Iterators0, Iterators1, T = __tuple_impl_1d8b> {
     pub its_: __Cr_tuple_273e7<Iterators0, Iterators1, T>,
     pub _of: std::marker::PhantomData<(Iterators0, Iterators1)>,
 }
@@ -359,13 +409,6 @@ pub struct TupleIterator<Iterators0, Iterators1, T> {
 #[cfg(feature = "v8")]
 pub type TupleIterator_const_MapRef_ptr_33e1 =
     TupleIterator<*const MapRef, *const OptionalRef<ObjectRef>, __tuple_impl_0cb7>;
-
-#[cfg(feature = "v8")]
-pub type TupleIterator_1605 = TupleIterator<
-    __tree_const_iterator_const_Block_ptr_9e07,
-    *mut *mut crate::src::compiler::turboshaft::graph::Block,
-    __tuple_impl_1d8b,
->;
 
 #[repr(C)]
 #[derive(Clone, Copy)]

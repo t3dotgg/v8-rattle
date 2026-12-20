@@ -19,30 +19,34 @@ use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_vector_i32_0};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::rune::{Runeerror, chartorune, runetochar};
 
 /// Encode a sequence of code points as UTF-8 string.
-pub unsafe fn EncodeAsUTF8(ret: *mut string, code_points: *const vector_i32) {
-    string::ctor(ret);
+pub unsafe fn EncodeAsUTF8(ret: *mut basic_string<i8>, code_points: *const vector_i32) {
+    <basic_string<i8>>::ctor(ret);
     let _out = rt::guard(ret);
-    string::__Cr_reserve_usize_7eeac(ret, vector_i32::size(code_points));
+    <basic_string<i8>>::__Cr_reserve_usize_7eeac(ret, vector_i32::size(code_points));
     for c in rt::values(vector_i32::begin_const(code_points).__i_, vector_i32::end_const(code_points).__i_) {
         if (c as u32) < 0xD800 || (c >= 0xE000 && c <= 0x10FFFF) {
             let mut buf = rt::room!([i8; 4]);
             {
-                rt::temp!(t_1, string);
-                string::ctor_i8_ptr(
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_i8_ptr(
                     t_1.p(),
                     &raw mut buf as *const i8,
                     runetochar(&raw mut buf as *mut i8, &raw const c) as usize,
                     rt::zeroed!(allocator<i8>),
                 );
-                string::append_string_ref(ret, t_1.live());
+                <basic_string<i8>>::append_string_ref(ret, t_1.live());
             }
         } else {
-            string::append_i8_ptr_usize(ret, EncodeAsUTF8_ReplacementChars.p() as *const i8, size_of::<[i8; 3]>());
+            <basic_string<i8>>::append_i8_ptr_usize(
+                ret,
+                EncodeAsUTF8_ReplacementChars.p() as *const i8,
+                size_of::<[i8; 3]>(),
+            );
         }
     }
     core::mem::forget(_out);
@@ -54,11 +58,11 @@ pub static EncodeAsUTF8_ReplacementChars: rt::Const<[i8; 3]> = rt::Const::new([-
 /// string is not valid UTF-8.
 pub unsafe fn DecodeFromUTF8(
     ret: *mut __Cr_optional_695cf<vector_i32, __optional_move_base_vector_i32_0>,
-    utf8: *const string,
+    utf8: *const basic_string<i8>,
 ) {
     let mut out = vector_i32::new();
     let _out = rt::guard(&raw mut out);
-    let mut in_ = string::to_string_view(utf8);
+    let mut in_ = <basic_string<i8>>::to_string_view(utf8);
     vector_i32::__Cr_reserve_usize_4df19(&raw mut out, in_.size());
     while !in_.empty() {
         let mut r: i32 = 0;

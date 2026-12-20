@@ -8,7 +8,7 @@ use crate::lib::__compare::ordering::{
     _CmpUnspecifiedParam, __Cr_op_eq_strong_ordering__CmpUnspecifiedParam_5e696, strong_ordering,
 };
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::{op_cmp_i8_char_traits_i8_allocator_i8_string_ref, string};
+use crate::lib::string::{basic_string, op_cmp_i8_char_traits_i8_allocator_i8_string_ref};
 use crate::src::base::enum_set::EnumSet;
 use crate::src::copies::lib::__algorithm::equal::equal_ec43;
 use crate::src::execution::isolate::Isolate;
@@ -22,46 +22,46 @@ impl WasmEnabledFeatures {
     pub unsafe fn FromFlags() -> Self {
         let mut features = Self::None_();
         if !FlagValues::wasm_jitless.to_bool() && (*v8_flags.p()).wasm_instruction_tracing.to_bool() {
-            EnumSet::<i32, i32>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::instruction_tracing);
+            <EnumSet<i32>>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::instruction_tracing);
         }
         if !FlagValues::wasm_jitless.to_bool() && (*v8_flags.p()).wasm_shared.to_bool() {
-            EnumSet::<i32, i32>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::shared);
+            <EnumSet<i32>>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::shared);
         }
         if !FlagValues::wasm_jitless.to_bool() && (*v8_flags.p()).wasm_fp16.to_bool() {
-            EnumSet::<i32, i32>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::fp16);
+            <EnumSet<i32>>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::fp16);
         }
         if !FlagValues::wasm_jitless.to_bool() && (*v8_flags.p()).wasm_memory_control.to_bool() {
-            EnumSet::<i32, i32>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::memory_control);
+            <EnumSet<i32>>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::memory_control);
         }
         if !FlagValues::wasm_jitless.to_bool() && (*v8_flags.p()).wasm_wasmfx.to_bool() {
-            EnumSet::<i32, i32>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::wasmfx);
+            <EnumSet<i32>>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::wasmfx);
         }
         if !FlagValues::wasm_jitless.to_bool() && (*v8_flags.p()).wasm_compilation_hints.to_bool() {
-            EnumSet::<i32, i32>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::compilation_hints);
+            <EnumSet<i32>>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::compilation_hints);
         }
         if !FlagValues::wasm_jitless.to_bool() && (*v8_flags.p()).wasm_growable_stacks.to_bool() {
-            EnumSet::<i32, i32>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::growable_stacks);
+            <EnumSet<i32>>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::growable_stacks);
         }
         if !FlagValues::wasm_jitless.to_bool() && (*v8_flags.p()).wasm_stringref.to_bool() {
-            EnumSet::<i32, i32>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::stringref);
+            <EnumSet<i32>>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::stringref);
         }
         if !FlagValues::wasm_jitless.to_bool() && (*v8_flags.p()).wasm_imported_strings_utf8.to_bool() {
-            EnumSet::<i32, i32>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::imported_strings_utf8);
+            <EnumSet<i32>>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::imported_strings_utf8);
         }
         if !FlagValues::wasm_jitless.to_bool() && (*v8_flags.p()).wasm_acquire_release.to_bool() {
-            EnumSet::<i32, i32>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::acquire_release);
+            <EnumSet<i32>>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::acquire_release);
         }
         if !FlagValues::wasm_jitless.to_bool() && (*v8_flags.p()).wasm_compact_imports.to_bool() {
-            EnumSet::<i32, i32>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::compact_imports);
+            <EnumSet<i32>>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::compact_imports);
         }
         if !FlagValues::wasm_jitless.to_bool() && (*v8_flags.p()).wasm_custom_descriptors.to_bool() {
-            EnumSet::<i32, i32>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::custom_descriptors);
+            <EnumSet<i32>>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::custom_descriptors);
         }
         if !FlagValues::wasm_jitless.to_bool() && (*v8_flags.p()).wasm_wide_arithmetic.to_bool() {
-            EnumSet::<i32, i32>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::wide_arithmetic);
+            <EnumSet<i32>>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::wide_arithmetic);
         }
         if !FlagValues::wasm_jitless.to_bool() && (*v8_flags.p()).wasm_legacy_eh.to_bool() {
-            EnumSet::<i32, i32>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::legacy_eh);
+            <EnumSet<i32>>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::legacy_eh);
         }
         features
     }
@@ -76,7 +76,7 @@ impl WasmEnabledFeatures {
     pub unsafe fn FromContext(isolate: *mut Isolate, context: DirectHandle<NativeContext>) -> Self {
         let mut features = Self::FromFlags();
         if !FlagValues::wasm_jitless.to_bool() && Isolate::IsWasmCustomDescriptorsEnabled(isolate, context) {
-            EnumSet::<i32, i32>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::custom_descriptors);
+            <EnumSet<i32>>::base_Add_T_6b3dd(&raw mut features.base, wasm_enabled_feature::custom_descriptors);
         }
         // This space intentionally left blank for future Wasm origin trials.
         features
@@ -144,12 +144,12 @@ pub mod wasm_detected_feature {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmEnabledFeatures {
-    pub base: EnumSet<i32, i32>,
+    pub base: EnumSet<i32>,
 }
 
 impl WasmEnabledFeatures {
     #[inline]
-    pub unsafe fn new() -> Self { Self { base: EnumSet::<i32, i32>::base_new_a428f() } }
+    pub unsafe fn new() -> Self { Self { base: <EnumSet<i32>>::base_new_a428f() } }
 
     #[inline]
     pub unsafe fn has_acquire_release(self) -> bool {
@@ -519,8 +519,8 @@ pub mod compile_time_import {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompileTimeImports {
-    pub bits_: EnumSet<i32, i32>,
-    pub constants_module_: string,
+    pub bits_: EnumSet<i32>,
+    pub constants_module_: basic_string<i8>,
 }
 
 impl rt::Destroy for CompileTimeImports {
@@ -530,31 +530,34 @@ impl rt::Destroy for CompileTimeImports {
 
 impl CompileTimeImports {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).constants_module_); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).constants_module_); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        (*this).bits_ = EnumSet::<i32, i32>::base_new_a428f();
-        string::ctor(&raw mut (*this).constants_module_);
+        (*this).bits_ = <EnumSet<i32>>::base_new_a428f();
+        <basic_string<i8>>::ctor(&raw mut (*this).constants_module_);
     }
 
     #[inline]
     pub unsafe fn wasm_ctor_CompileTimeImports_ref_a7bfb(this: *mut Self, other: *const Self) {
         (*this).bits_ = (*other).bits_;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).constants_module_, &raw const (*other).constants_module_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+            &raw mut (*this).constants_module_,
+            &raw const (*other).constants_module_,
+        );
     }
 
     #[inline]
     pub unsafe fn wasm_ctor_CompileTimeImports_ref_30145(this: *mut Self, other: *mut Self) {
-        (*this).bits_ = EnumSet::<i32, i32>::base_new_a428f();
-        string::ctor(&raw mut (*this).constants_module_);
+        (*this).bits_ = <EnumSet<i32>>::base_new_a428f();
+        <basic_string<i8>>::ctor(&raw mut (*this).constants_module_);
         Self::op_assign(this, other);
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, other: *mut Self) -> *mut Self {
         (*this).bits_ = (*other).bits_;
-        string::__Cr_op_assign_string_ref_7549b(
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
             &raw mut (*this).constants_module_,
             &raw mut (*other).constants_module_,
         );
@@ -567,11 +570,11 @@ impl CompileTimeImports {
     #[inline]
     pub unsafe fn has_string_constants(this: *const Self, name: __Cr_span_af3c9<u8, *const u8>) -> bool {
         (*this).bits_.base_contains_T_const_d2321(compile_time_import::kStringConstants)
-            && string::__Cr_size_const_a6eef(&raw const (*this).constants_module_) == name.size()
+            && <basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*this).constants_module_) == name.size()
             && equal_ec43(
                 name.begin(),
                 name.__Cr_end_const_2c54d(),
-                string::__Cr_begin_const_a7072(&raw const (*this).constants_module_),
+                <basic_string<i8>>::__Cr_begin_const_a7072(&raw const (*this).constants_module_),
             )
     }
 
@@ -598,15 +601,17 @@ impl CompileTimeImports {
 
     #[inline]
     pub unsafe fn Add(this: *mut Self, imp: CompileTimeImport) {
-        EnumSet::<i32, i32>::base_Add_T_6b3dd(&raw mut (*this).bits_, imp);
+        <EnumSet<i32>>::base_Add_T_6b3dd(&raw mut (*this).bits_, imp);
     }
 
     #[inline]
-    pub unsafe fn constants_module(this: *mut Self) -> *mut string { &raw mut (*this).constants_module_ }
+    pub unsafe fn constants_module(this: *mut Self) -> *mut basic_string<i8> { &raw mut (*this).constants_module_ }
 
     #[inline]
-    pub unsafe fn constants_module_const(this: *const Self) -> *const string { &raw const (*this).constants_module_ }
+    pub unsafe fn constants_module_const(this: *const Self) -> *const basic_string<i8> {
+        &raw const (*this).constants_module_
+    }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> EnumSet<i32, i32> { (*this).bits_ }
+    pub unsafe fn flags(this: *const Self) -> EnumSet<i32> { (*this).bits_ }
 }

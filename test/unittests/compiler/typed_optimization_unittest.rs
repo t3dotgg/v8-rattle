@@ -10,7 +10,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_c1d4, unique_ptr_ca40, unique_ptr_e8ae, unique_ptr_f5ab,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::compiler::compilation_dependencies::CompilationDependencies;
@@ -36,10 +36,11 @@ use crate::test_::unittests::compiler::node_test_utils::{
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::MakePredicateFormatterFromMatcher_Matcher_Node_ptr;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TypedOptimizationTest;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin, WithZoneMixin};
+use crate::test_::unittests::test_utils::{
+    TestWithIsolate, TestWithNativeContextAndZone, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    PredicateFormatterFromMatcher, PredicateFormatterFromMatcher_Matcher_Node_ptr,
-    internal_MakePredicateFormatterFromMatcher_T_1737_827cb,
+    PredicateFormatterFromMatcher, internal_MakePredicateFormatterFromMatcher_T_1737_827cb,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -98,12 +99,12 @@ impl TypedOptimizationTest {
         *(this as *mut *const rt::Table) = &raw const TypedOptimizationTest_VTABLE.0.0.slots as *const rt::Table;
         SimplifiedOperatorBuilder::ctor(
             &raw mut (*this).simplified_,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         CompilationDependencies::ctor(
             &raw mut (*this).deps_,
             GraphTest::broker(this as *mut GraphTest),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
     }
 
@@ -119,7 +120,7 @@ impl TypedOptimizationTest {
         rt::local!(machine, MachineOperatorBuilder);
         MachineOperatorBuilder::ctor(
             machine,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
@@ -127,12 +128,14 @@ impl TypedOptimizationTest {
         rt::local!(javascript, JSOperatorBuilder);
         JSOperatorBuilder::ctor(
             javascript,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         rt::local!(jsgraph, JSGraph);
         JSGraph::ctor(
             jsgraph,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::common(this as *mut GraphTest),
             javascript,
@@ -143,7 +146,7 @@ impl TypedOptimizationTest {
         rt::local!(graph_reducer, GraphReducer);
         GraphReducer::ctor(
             graph_reducer,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             GraphTest::graph(this as *mut GraphTest),
             GraphTest::tick_counter(this as *mut GraphTest),
             GraphTest::broker(this as *mut GraphTest),
@@ -228,7 +231,7 @@ impl TypedOptimizationTest_ToBooleanWithBoolean_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -241,7 +244,7 @@ impl TypedOptimizationTest_ToBooleanWithBoolean_Test {
                             _of: std::marker::PhantomData,
                         },
                         53,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -300,11 +303,11 @@ pub static TypedOptimizationTest_ToBooleanWithBoolean_Test_test_info_: rt::Late<
 
 pub unsafe fn start_TypedOptimizationTest_ToBooleanWithBoolean_Test_test_info_() {
     *TypedOptimizationTest_ToBooleanWithBoolean_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d02);
-        string::ctor_0(t_1.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToBooleanWithBoolean".as_ptr(),
@@ -314,7 +317,7 @@ pub unsafe fn start_TypedOptimizationTest_ToBooleanWithBoolean_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -408,7 +411,7 @@ impl TypedOptimizationTest_ToBooleanWithOrderedNumber_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -421,7 +424,7 @@ impl TypedOptimizationTest_ToBooleanWithOrderedNumber_Test {
                             _of: std::marker::PhantomData,
                         },
                         60,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -440,23 +443,23 @@ impl TypedOptimizationTest_ToBooleanWithOrderedNumber_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_10, Matcher<f64, f64>);
-                rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_8, Matcher<*mut Node>);
+                rt::temp!(t_10, Matcher<f64>);
+                rt::temp!(t_9, Matcher<*mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsBooleanNot(t_6.p(), {
                         IsNumberEqual(
                             t_7.p(),
                             {
-                                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_8.p(), input);
+                                <Matcher<*mut Node>>::ctor_Node_ptr(t_8.p(), input);
                                 t_8.live()
                             },
                             {
                                 IsNumberConstant(t_9.p(), {
-                                    Matcher::<f64, f64>::ctor_f64(t_10.p(), 0.0);
+                                    <Matcher<f64>>::ctor_f64(t_10.p(), 0.0);
                                     t_10.live()
                                 });
                                 t_9.live()
@@ -466,7 +469,7 @@ impl TypedOptimizationTest_ToBooleanWithOrderedNumber_Test {
                     });
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -501,11 +504,11 @@ pub static TypedOptimizationTest_ToBooleanWithOrderedNumber_Test_test_info_: rt:
 
 pub unsafe fn start_TypedOptimizationTest_ToBooleanWithOrderedNumber_Test_test_info_() {
     *TypedOptimizationTest_ToBooleanWithOrderedNumber_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1dfa);
-        string::ctor_0(t_1.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToBooleanWithOrderedNumber".as_ptr(),
@@ -515,7 +518,7 @@ pub unsafe fn start_TypedOptimizationTest_ToBooleanWithOrderedNumber_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -608,7 +611,7 @@ impl TypedOptimizationTest_ToBooleanWithNumber_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -621,7 +624,7 @@ impl TypedOptimizationTest_ToBooleanWithNumber_Test {
                             _of: std::marker::PhantomData,
                         },
                         68,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -640,17 +643,17 @@ impl TypedOptimizationTest_ToBooleanWithNumber_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsNumberToBoolean(t_6.p(), {
-                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_7.p(), input);
+                        <Matcher<*mut Node>>::ctor_Node_ptr(t_7.p(), input);
                         t_7.live()
                     });
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -684,11 +687,11 @@ pub static TypedOptimizationTest_ToBooleanWithNumber_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_TypedOptimizationTest_ToBooleanWithNumber_Test_test_info_() {
     *TypedOptimizationTest_ToBooleanWithNumber_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4238);
-        string::ctor_0(t_1.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToBooleanWithNumber".as_ptr(),
@@ -698,7 +701,7 @@ pub unsafe fn start_TypedOptimizationTest_ToBooleanWithNumber_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -792,7 +795,7 @@ impl TypedOptimizationTest_ToBooleanWithDetectableReceiverOrNull_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -805,7 +808,7 @@ impl TypedOptimizationTest_ToBooleanWithDetectableReceiverOrNull_Test {
                             _of: std::marker::PhantomData,
                         },
                         75,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -824,17 +827,17 @@ impl TypedOptimizationTest_ToBooleanWithDetectableReceiverOrNull_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_8, Matcher<*mut Node>);
+                rt::temp!(t_9, Matcher<*mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsBooleanNot(t_6.p(), {
                         IsReferenceEqual(
                             t_7.p(),
                             {
-                                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_8.p(), input);
+                                <Matcher<*mut Node>>::ctor_Node_ptr(t_8.p(), input);
                                 t_8.live()
                             },
                             {
@@ -846,7 +849,7 @@ impl TypedOptimizationTest_ToBooleanWithDetectableReceiverOrNull_Test {
                     });
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -882,11 +885,11 @@ pub static TypedOptimizationTest_ToBooleanWithDetectableReceiverOrNull_Test_test
 
 pub unsafe fn start_TypedOptimizationTest_ToBooleanWithDetectableReceiverOrNull_Test_test_info_() {
     *TypedOptimizationTest_ToBooleanWithDetectableReceiverOrNull_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c1d4);
-        string::ctor_0(t_1.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToBooleanWithDetectableReceiverOrNull".as_ptr(),
@@ -896,7 +899,7 @@ pub unsafe fn start_TypedOptimizationTest_ToBooleanWithDetectableReceiverOrNull_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -992,7 +995,7 @@ impl TypedOptimizationTest_ToBooleanWithReceiverOrNullOrUndefined_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1005,7 +1008,7 @@ impl TypedOptimizationTest_ToBooleanWithReceiverOrNullOrUndefined_Test {
                             _of: std::marker::PhantomData,
                         },
                         83,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1024,21 +1027,21 @@ impl TypedOptimizationTest_ToBooleanWithReceiverOrNullOrUndefined_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_8, Matcher<*mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsBooleanNot(t_6.p(), {
                         IsObjectIsUndetectable(t_7.p(), {
-                            Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_8.p(), input);
+                            <Matcher<*mut Node>>::ctor_Node_ptr(t_8.p(), input);
                             t_8.live()
                         });
                         t_7.live()
                     });
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1074,11 +1077,11 @@ pub static TypedOptimizationTest_ToBooleanWithReceiverOrNullOrUndefined_Test_tes
 
 pub unsafe fn start_TypedOptimizationTest_ToBooleanWithReceiverOrNullOrUndefined_Test_test_info_() {
     *TypedOptimizationTest_ToBooleanWithReceiverOrNullOrUndefined_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ca40);
-        string::ctor_0(t_1.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToBooleanWithReceiverOrNullOrUndefined".as_ptr(),
@@ -1088,7 +1091,7 @@ pub unsafe fn start_TypedOptimizationTest_ToBooleanWithReceiverOrNullOrUndefined
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1183,7 +1186,7 @@ impl TypedOptimizationTest_ToBooleanWithString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1196,7 +1199,7 @@ impl TypedOptimizationTest_ToBooleanWithString_Test {
                             _of: std::marker::PhantomData,
                         },
                         90,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1215,17 +1218,17 @@ impl TypedOptimizationTest_ToBooleanWithString_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_9, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_8, Matcher<*mut Node>);
+                rt::temp!(t_9, Matcher<*mut Node>);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsBooleanNot(t_6.p(), {
                         IsReferenceEqual(
                             t_7.p(),
                             {
-                                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_8.p(), input);
+                                <Matcher<*mut Node>>::ctor_Node_ptr(t_8.p(), input);
                                 t_8.live()
                             },
                             {
@@ -1233,8 +1236,12 @@ impl TypedOptimizationTest_ToBooleanWithString_Test {
                                     t_9.p(),
                                     Handle::<HeapObject>::new_T_172::<InternalizedString>(
                                         FactoryBase::<Factory>::internal_empty_string_2ea47(
-                                            TestWithNativeContext::factory::<WithDefaultPlatformMixin<Test>>(
-                                                this as *const TestWithNativeContext,
+                                            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::factory::<
+                                                WithDefaultPlatformMixin<Test>,
+                                            >(
+                                                this as *const WithInternalIsolateMixin<
+                                                    WithContextMixin<TestWithIsolate>,
+                                                >,
                                             ) as *mut FactoryBase<Factory>,
                                         ),
                                     ),
@@ -1246,7 +1253,7 @@ impl TypedOptimizationTest_ToBooleanWithString_Test {
                     });
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1280,11 +1287,11 @@ pub static TypedOptimizationTest_ToBooleanWithString_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_TypedOptimizationTest_ToBooleanWithString_Test_test_info_() {
     *TypedOptimizationTest_ToBooleanWithString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4c7c);
-        string::ctor_0(t_1.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToBooleanWithString".as_ptr(),
@@ -1294,7 +1301,7 @@ pub unsafe fn start_TypedOptimizationTest_ToBooleanWithString_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1386,7 +1393,7 @@ impl TypedOptimizationTest_ToBooleanWithAny_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1399,7 +1406,7 @@ impl TypedOptimizationTest_ToBooleanWithAny_Test {
                             _of: std::marker::PhantomData,
                         },
                         99,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1429,11 +1436,11 @@ pub static TypedOptimizationTest_ToBooleanWithAny_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_TypedOptimizationTest_ToBooleanWithAny_Test_test_info_() {
     *TypedOptimizationTest_ToBooleanWithAny_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7478);
-        string::ctor_0(t_1.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToBooleanWithAny".as_ptr(),
@@ -1443,7 +1450,7 @@ pub unsafe fn start_TypedOptimizationTest_ToBooleanWithAny_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1541,7 +1548,7 @@ impl TypedOptimizationTest_ReferenceEqualWithBooleanTrueConstant_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1554,7 +1561,7 @@ impl TypedOptimizationTest_ReferenceEqualWithBooleanTrueConstant_Test {
                             _of: std::marker::PhantomData,
                         },
                         109,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1614,11 +1621,11 @@ pub static TypedOptimizationTest_ReferenceEqualWithBooleanTrueConstant_Test_test
 
 pub unsafe fn start_TypedOptimizationTest_ReferenceEqualWithBooleanTrueConstant_Test_test_info_() {
     *TypedOptimizationTest_ReferenceEqualWithBooleanTrueConstant_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f5ab);
-        string::ctor_0(t_1.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReferenceEqualWithBooleanTrueConstant".as_ptr(),
@@ -1628,7 +1635,7 @@ pub unsafe fn start_TypedOptimizationTest_ReferenceEqualWithBooleanTrueConstant_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1726,7 +1733,7 @@ impl TypedOptimizationTest_ReferenceEqualWithBooleanFalseConstant_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1739,7 +1746,7 @@ impl TypedOptimizationTest_ReferenceEqualWithBooleanFalseConstant_Test {
                             _of: std::marker::PhantomData,
                         },
                         118,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1758,17 +1765,17 @@ impl TypedOptimizationTest_ReferenceEqualWithBooleanFalseConstant_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-                rt::temp!(t_5, PredicateFormatterFromMatcher_Matcher_Node_ptr);
+                rt::temp!(t_7, Matcher<*mut Node>);
+                rt::temp!(t_6, Matcher<*mut Node>);
+                rt::temp!(t_5, PredicateFormatterFromMatcher<Matcher<*mut Node>>);
                 MakePredicateFormatterFromMatcher_Matcher_Node_ptr(t_5.p(), {
                     IsBooleanNot(t_6.p(), {
-                        Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_7.p(), left);
+                        <Matcher<*mut Node>>::ctor_Node_ptr(t_7.p(), left);
                         t_7.live()
                     });
                     t_6.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
+                PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_call_Node_ptr_i8_ptr_Node_ptr_ref_const_1693_55604(&raw mut gtest_ar, t_5.live(), c"r.replacement()".as_ptr(), &r.replacement());
             }
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1804,11 +1811,11 @@ pub static TypedOptimizationTest_ReferenceEqualWithBooleanFalseConstant_Test_tes
 
 pub unsafe fn start_TypedOptimizationTest_ReferenceEqualWithBooleanFalseConstant_Test_test_info_() {
     *TypedOptimizationTest_ReferenceEqualWithBooleanFalseConstant_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e8ae);
-        string::ctor_0(t_1.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypedOptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReferenceEqualWithBooleanFalseConstant".as_ptr(),
@@ -1818,7 +1825,7 @@ pub unsafe fn start_TypedOptimizationTest_ReferenceEqualWithBooleanFalseConstant
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typed-optimization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

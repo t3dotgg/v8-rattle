@@ -7,7 +7,7 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_01da, unique_ptr_e8cb};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::codegen::machine_type::{MachineRepresentation, machine_representation};
 use crate::src::codegen::register_configuration::RegisterConfiguration;
@@ -610,11 +610,11 @@ pub static RegisterConfigurationUnitTest_BasicProperties_Test_test_info_: rt::La
 
 pub unsafe fn start_RegisterConfigurationUnitTest_BasicProperties_Test_test_info_() {
     *RegisterConfigurationUnitTest_BasicProperties_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_01da);
-        string::ctor_0(t_1.p(), c"RegisterConfigurationUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegisterConfigurationUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BasicProperties".as_ptr(),
@@ -624,7 +624,7 @@ pub unsafe fn start_RegisterConfigurationUnitTest_BasicProperties_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -933,7 +933,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -946,7 +946,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         90,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -972,7 +972,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_26, Message);
-                    rt::temp!(t_29, string);
+                    rt::temp!(t_29, basic_string<i8>);
                     rt::temp!(t_28, AssertHelper);
                     Message::ctor(t_26.p());
                     let a_27 = t_26.live() as *const Message;
@@ -985,7 +985,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         91,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_29.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1011,7 +1011,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_30, Message);
-                    rt::temp!(t_33, string);
+                    rt::temp!(t_33, basic_string<i8>);
                     rt::temp!(t_32, AssertHelper);
                     Message::ctor(t_30.p());
                     let a_31 = t_30.live() as *const Message;
@@ -1024,7 +1024,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         92,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_33.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1051,7 +1051,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_34, Message);
-                    rt::temp!(t_37, string);
+                    rt::temp!(t_37, basic_string<i8>);
                     rt::temp!(t_36, AssertHelper);
                     Message::ctor(t_34.p());
                     let a_35 = t_34.live() as *const Message;
@@ -1064,7 +1064,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         94,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_37.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1090,7 +1090,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_38, Message);
-                    rt::temp!(t_41, string);
+                    rt::temp!(t_41, basic_string<i8>);
                     rt::temp!(t_40, AssertHelper);
                     Message::ctor(t_38.p());
                     let a_39 = t_38.live() as *const Message;
@@ -1103,7 +1103,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         95,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_41.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1129,7 +1129,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_42, Message);
-                    rt::temp!(t_45, string);
+                    rt::temp!(t_45, basic_string<i8>);
                     rt::temp!(t_44, AssertHelper);
                     Message::ctor(t_42.p());
                     let a_43 = t_42.live() as *const Message;
@@ -1142,7 +1142,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         96,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_45.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1170,7 +1170,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_46, Message);
-                    rt::temp!(t_49, string);
+                    rt::temp!(t_49, basic_string<i8>);
                     rt::temp!(t_48, AssertHelper);
                     Message::ctor(t_46.p());
                     let a_47 = t_46.live() as *const Message;
@@ -1183,7 +1183,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         99,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_49.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1209,7 +1209,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_50, Message);
-                    rt::temp!(t_53, string);
+                    rt::temp!(t_53, basic_string<i8>);
                     rt::temp!(t_52, AssertHelper);
                     Message::ctor(t_50.p());
                     let a_51 = t_50.live() as *const Message;
@@ -1222,7 +1222,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         100,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_53.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1248,7 +1248,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_54, Message);
-                    rt::temp!(t_57, string);
+                    rt::temp!(t_57, basic_string<i8>);
                     rt::temp!(t_56, AssertHelper);
                     Message::ctor(t_54.p());
                     let a_55 = t_54.live() as *const Message;
@@ -1261,7 +1261,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         101,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_57.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1287,7 +1287,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_58, Message);
-                    rt::temp!(t_61, string);
+                    rt::temp!(t_61, basic_string<i8>);
                     rt::temp!(t_60, AssertHelper);
                     Message::ctor(t_58.p());
                     let a_59 = t_58.live() as *const Message;
@@ -1300,7 +1300,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         102,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_61.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1326,7 +1326,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_62, Message);
-                    rt::temp!(t_65, string);
+                    rt::temp!(t_65, basic_string<i8>);
                     rt::temp!(t_64, AssertHelper);
                     Message::ctor(t_62.p());
                     let a_63 = t_62.live() as *const Message;
@@ -1339,7 +1339,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         103,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_65.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1365,7 +1365,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_66, Message);
-                    rt::temp!(t_69, string);
+                    rt::temp!(t_69, basic_string<i8>);
                     rt::temp!(t_68, AssertHelper);
                     Message::ctor(t_66.p());
                     let a_67 = t_66.live() as *const Message;
@@ -1378,7 +1378,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         104,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_69.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1404,7 +1404,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_70, Message);
-                    rt::temp!(t_73, string);
+                    rt::temp!(t_73, basic_string<i8>);
                     rt::temp!(t_72, AssertHelper);
                     Message::ctor(t_70.p());
                     let a_71 = t_70.live() as *const Message;
@@ -1417,7 +1417,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         105,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_73.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1443,7 +1443,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_74, Message);
-                    rt::temp!(t_77, string);
+                    rt::temp!(t_77, basic_string<i8>);
                     rt::temp!(t_76, AssertHelper);
                     Message::ctor(t_74.p());
                     let a_75 = t_74.live() as *const Message;
@@ -1456,7 +1456,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         106,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_77.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1482,7 +1482,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_78, Message);
-                    rt::temp!(t_81, string);
+                    rt::temp!(t_81, basic_string<i8>);
                     rt::temp!(t_80, AssertHelper);
                     Message::ctor(t_78.p());
                     let a_79 = t_78.live() as *const Message;
@@ -1495,7 +1495,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         107,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_81.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1521,7 +1521,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_82, Message);
-                    rt::temp!(t_85, string);
+                    rt::temp!(t_85, basic_string<i8>);
                     rt::temp!(t_84, AssertHelper);
                     Message::ctor(t_82.p());
                     let a_83 = t_82.live() as *const Message;
@@ -1534,7 +1534,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         108,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_85.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1560,7 +1560,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_86, Message);
-                    rt::temp!(t_89, string);
+                    rt::temp!(t_89, basic_string<i8>);
                     rt::temp!(t_88, AssertHelper);
                     Message::ctor(t_86.p());
                     let a_87 = t_86.live() as *const Message;
@@ -1573,7 +1573,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         109,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_89.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1599,7 +1599,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_90, Message);
-                    rt::temp!(t_93, string);
+                    rt::temp!(t_93, basic_string<i8>);
                     rt::temp!(t_92, AssertHelper);
                     Message::ctor(t_90.p());
                     let a_91 = t_90.live() as *const Message;
@@ -1612,7 +1612,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         110,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_93.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1638,7 +1638,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_94, Message);
-                    rt::temp!(t_97, string);
+                    rt::temp!(t_97, basic_string<i8>);
                     rt::temp!(t_96, AssertHelper);
                     Message::ctor(t_94.p());
                     let a_95 = t_94.live() as *const Message;
@@ -1651,7 +1651,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         112,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_97.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1677,7 +1677,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_98, Message);
-                    rt::temp!(t_101, string);
+                    rt::temp!(t_101, basic_string<i8>);
                     rt::temp!(t_100, AssertHelper);
                     Message::ctor(t_98.p());
                     let a_99 = t_98.live() as *const Message;
@@ -1690,7 +1690,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         113,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_101.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1716,7 +1716,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_102, Message);
-                    rt::temp!(t_105, string);
+                    rt::temp!(t_105, basic_string<i8>);
                     rt::temp!(t_104, AssertHelper);
                     Message::ctor(t_102.p());
                     let a_103 = t_102.live() as *const Message;
@@ -1729,7 +1729,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         114,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_105.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1755,7 +1755,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_106, Message);
-                    rt::temp!(t_109, string);
+                    rt::temp!(t_109, basic_string<i8>);
                     rt::temp!(t_108, AssertHelper);
                     Message::ctor(t_106.p());
                     let a_107 = t_106.live() as *const Message;
@@ -1768,7 +1768,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         115,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_109.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1794,7 +1794,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_110, Message);
-                    rt::temp!(t_113, string);
+                    rt::temp!(t_113, basic_string<i8>);
                     rt::temp!(t_112, AssertHelper);
                     Message::ctor(t_110.p());
                     let a_111 = t_110.live() as *const Message;
@@ -1807,7 +1807,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         116,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_113.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1833,7 +1833,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_114, Message);
-                    rt::temp!(t_117, string);
+                    rt::temp!(t_117, basic_string<i8>);
                     rt::temp!(t_116, AssertHelper);
                     Message::ctor(t_114.p());
                     let a_115 = t_114.live() as *const Message;
@@ -1846,7 +1846,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         117,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_117.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1872,7 +1872,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_118, Message);
-                    rt::temp!(t_121, string);
+                    rt::temp!(t_121, basic_string<i8>);
                     rt::temp!(t_120, AssertHelper);
                     Message::ctor(t_118.p());
                     let a_119 = t_118.live() as *const Message;
@@ -1885,7 +1885,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         119,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_121.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1911,7 +1911,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_122, Message);
-                    rt::temp!(t_125, string);
+                    rt::temp!(t_125, basic_string<i8>);
                     rt::temp!(t_124, AssertHelper);
                     Message::ctor(t_122.p());
                     let a_123 = t_122.live() as *const Message;
@@ -1924,7 +1924,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         120,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_125.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1950,7 +1950,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_126, Message);
-                    rt::temp!(t_129, string);
+                    rt::temp!(t_129, basic_string<i8>);
                     rt::temp!(t_128, AssertHelper);
                     Message::ctor(t_126.p());
                     let a_127 = t_126.live() as *const Message;
@@ -1963,7 +1963,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         121,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_129.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1989,7 +1989,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_130, Message);
-                    rt::temp!(t_133, string);
+                    rt::temp!(t_133, basic_string<i8>);
                     rt::temp!(t_132, AssertHelper);
                     Message::ctor(t_130.p());
                     let a_131 = t_130.live() as *const Message;
@@ -2002,7 +2002,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         122,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_133.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2028,7 +2028,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_134, Message);
-                    rt::temp!(t_137, string);
+                    rt::temp!(t_137, basic_string<i8>);
                     rt::temp!(t_136, AssertHelper);
                     Message::ctor(t_134.p());
                     let a_135 = t_134.live() as *const Message;
@@ -2041,7 +2041,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         123,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_137.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2067,7 +2067,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_138, Message);
-                    rt::temp!(t_141, string);
+                    rt::temp!(t_141, basic_string<i8>);
                     rt::temp!(t_140, AssertHelper);
                     Message::ctor(t_138.p());
                     let a_139 = t_138.live() as *const Message;
@@ -2080,7 +2080,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         125,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_141.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2106,7 +2106,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_142, Message);
-                    rt::temp!(t_145, string);
+                    rt::temp!(t_145, basic_string<i8>);
                     rt::temp!(t_144, AssertHelper);
                     Message::ctor(t_142.p());
                     let a_143 = t_142.live() as *const Message;
@@ -2119,7 +2119,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         126,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_145.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2145,7 +2145,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_146, Message);
-                    rt::temp!(t_149, string);
+                    rt::temp!(t_149, basic_string<i8>);
                     rt::temp!(t_148, AssertHelper);
                     Message::ctor(t_146.p());
                     let a_147 = t_146.live() as *const Message;
@@ -2158,7 +2158,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         127,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_149.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2184,7 +2184,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_150, Message);
-                    rt::temp!(t_153, string);
+                    rt::temp!(t_153, basic_string<i8>);
                     rt::temp!(t_152, AssertHelper);
                     Message::ctor(t_150.p());
                     let a_151 = t_150.live() as *const Message;
@@ -2197,7 +2197,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         128,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_153.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2223,7 +2223,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_154, Message);
-                    rt::temp!(t_157, string);
+                    rt::temp!(t_157, basic_string<i8>);
                     rt::temp!(t_156, AssertHelper);
                     Message::ctor(t_154.p());
                     let a_155 = t_154.live() as *const Message;
@@ -2236,7 +2236,7 @@ impl RegisterConfigurationUnitTest_CombineAliasing_Test {
                             _of: std::marker::PhantomData,
                         },
                         129,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_157.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2809,11 +2809,11 @@ pub static RegisterConfigurationUnitTest_CombineAliasing_Test_test_info_: rt::La
 
 pub unsafe fn start_RegisterConfigurationUnitTest_CombineAliasing_Test_test_info_() {
     *RegisterConfigurationUnitTest_CombineAliasing_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e8cb);
-        string::ctor_0(t_1.p(), c"RegisterConfigurationUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RegisterConfigurationUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombineAliasing".as_ptr(),
@@ -2823,7 +2823,7 @@ pub unsafe fn start_RegisterConfigurationUnitTest_CombineAliasing_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/register-configuration-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

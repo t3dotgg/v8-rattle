@@ -34,7 +34,7 @@ use crate::copies::lib::__ostream::basic_ostream::{
 };
 use crate::lib::__memory::unique_ptr::unique_ptr_stringstream;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 
 /// The Message class works like an ostream repeater.
@@ -87,7 +87,7 @@ impl Message {
         let this = Self { ss_: unique_ptr_stringstream::new_165(p_1) };
         // NOLINT
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8((this.ss_.op_deref() as *mut u8).add(16) as *mut ostream, {
                 Self::GetString(t_2.p(), msg);
                 t_2.live()
@@ -200,7 +200,7 @@ impl Message {
     }
 
     #[inline]
-    pub unsafe fn op_shl_string(this: *mut Self, val: *const string) -> *mut Self {
+    pub unsafe fn op_shl_string(this: *mut Self, val: *const basic_string<i8>) -> *mut Self {
         // Some libraries overload << for STL containers.  These
         // overloads are defined in the global namespace instead of ::std.
         //
@@ -345,7 +345,7 @@ impl Message {
 /// Streams a Message to an ostream.
 #[inline]
 pub unsafe fn op_shl(os: *mut ostream, sb: *const Message) -> *mut ostream {
-    rt::temp!(t_1, string);
+    rt::temp!(t_1, basic_string<i8>);
     Message::GetString(t_1.p(), sb);
     op_shl_i8_char_traits_i8_allocator_i8(os, t_1.live())
 }
@@ -354,7 +354,7 @@ pub unsafe fn op_shl(os: *mut ostream, sb: *const Message) -> *mut ostream {
 /// converted to "(null)".  When the input value is a ::string,
 /// ::std::string, ::wstring, or ::std::wstring object, each NUL
 /// character in it is replaced with "\\0".
-pub unsafe fn StreamableToString_i8_ptr(ret: *mut string, streamable: *const *mut i8) {
+pub unsafe fn StreamableToString_i8_ptr(ret: *mut basic_string<i8>, streamable: *const *mut i8) {
     {
         rt::temp!(t_1, Message);
         Message::ctor(t_1.p());
@@ -362,7 +362,7 @@ pub unsafe fn StreamableToString_i8_ptr(ret: *mut string, streamable: *const *mu
     }
 }
 
-pub unsafe fn StreamableToString_i32(ret: *mut string, streamable: *const i32) {
+pub unsafe fn StreamableToString_i32(ret: *mut basic_string<i8>, streamable: *const i32) {
     {
         rt::temp!(t_1, Message);
         Message::ctor(t_1.p());
@@ -370,7 +370,7 @@ pub unsafe fn StreamableToString_i32(ret: *mut string, streamable: *const i32) {
     }
 }
 
-pub unsafe fn StreamableToString_isize(ret: *mut string, streamable: *const isize) {
+pub unsafe fn StreamableToString_isize(ret: *mut basic_string<i8>, streamable: *const isize) {
     {
         rt::temp!(t_1, Message);
         Message::ctor(t_1.p());
@@ -378,7 +378,7 @@ pub unsafe fn StreamableToString_isize(ret: *mut string, streamable: *const isiz
     }
 }
 
-pub unsafe fn StreamableToString_i32_ptr(ret: *mut string, streamable: *const *mut i32) {
+pub unsafe fn StreamableToString_i32_ptr(ret: *mut basic_string<i8>, streamable: *const *mut i32) {
     {
         rt::temp!(t_1, Message);
         Message::ctor(t_1.p());

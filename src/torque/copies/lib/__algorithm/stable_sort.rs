@@ -12,7 +12,7 @@ use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __Cr_op_sub_T_T_218_cf9af, __wrap_iter};
 use crate::lib::__memory::construct_at::__Cr___construct_at_T_T_43_39fcf;
 use crate::lib::__memory::destruct_n::__destruct_n;
-use crate::lib::__memory::unique_ptr::{unique_ptr_40bb, unique_ptr_b6ac};
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_b539b, unique_ptr_40bb};
 use crate::lib::__utility::pair::pair;
 use crate::src::torque::copies::lib::__algorithm::inplace_merge::__inplace_merge_ff36;
 use crate::src::torque::copies::lib::__algorithm::sort::__insertion_sort_8fef;
@@ -28,7 +28,10 @@ pub unsafe fn __insertion_sort_move_49f1(
 ) {
     if !__Cr_op_eq_T_T_bc68b::<*const ExternMacro>(__first1, __last1) {
         let mut d: __destruct_n = __destruct_n::__Cr_new_usize_2d51b(0);
-        let mut h: unique_ptr_b6ac = unique_ptr_b6ac::new_T___destruct_n_ref_170(__first2, &raw mut d);
+        let mut h: __Cr_unique_ptr_b539b<*const ExternMacro, *mut __destruct_n> =
+            <__Cr_unique_ptr_b539b<*const ExternMacro, *mut __destruct_n>>::new_T___destruct_n_ref_170(
+                __first2, &raw mut d,
+            );
         let _h = rt::guard(&raw mut h);
         let mut last2 = __first2;
         __Cr___construct_at_T_T_43_39fcf::<*const ExternMacro>(
@@ -65,7 +68,7 @@ pub unsafe fn __insertion_sort_move_49f1(
             }
             last2 = last2.add(1);
         }
-        unique_ptr_b6ac::release(&raw mut h);
+        <__Cr_unique_ptr_b539b<*const ExternMacro, *mut __destruct_n>>::release(&raw mut h);
     }
 }
 
@@ -78,7 +81,10 @@ pub unsafe fn __merge_move_construct_eb71(
     __comp: *mut NameOverloads_Lambda_1474,
 ) {
     let mut d: __destruct_n = __destruct_n::__Cr_new_usize_2d51b(0);
-    let mut h: unique_ptr_b6ac = unique_ptr_b6ac::new_T___destruct_n_ref_170(__result, &raw mut d);
+    let mut h: __Cr_unique_ptr_b539b<*const ExternMacro, *mut __destruct_n> =
+        <__Cr_unique_ptr_b539b<*const ExternMacro, *mut __destruct_n>>::new_T___destruct_n_ref_170(
+            __result, &raw mut d,
+        );
     let _h = rt::guard(&raw mut h);
     loop {
         if __Cr_op_eq_T_T_bc68b::<*const ExternMacro>(__first1, __last1) {
@@ -90,7 +96,7 @@ pub unsafe fn __merge_move_construct_eb71(
                 __wrap_iter::<*mut *const ExternMacro>::__Cr_op_inc_0be8d(&raw mut __first2);
                 __result = __result.add(1);
             }
-            unique_ptr_b6ac::release(&raw mut h);
+            <__Cr_unique_ptr_b539b<*const ExternMacro, *mut __destruct_n>>::release(&raw mut h);
             return;
         }
         if __Cr_op_eq_T_T_bc68b::<*const ExternMacro>(__first2, __last2) {
@@ -102,7 +108,7 @@ pub unsafe fn __merge_move_construct_eb71(
                 __wrap_iter::<*mut *const ExternMacro>::__Cr_op_inc_0be8d(&raw mut __first1);
                 __result = __result.add(1);
             }
-            unique_ptr_b6ac::release(&raw mut h);
+            <__Cr_unique_ptr_b539b<*const ExternMacro, *mut __destruct_n>>::release(&raw mut h);
             return;
         }
         if NameOverloads_Lambda_1474::call(__comp, *__first2.op_deref(), *__first1.op_deref()) {
@@ -177,7 +183,10 @@ pub unsafe fn __stable_sort_move_661d(
         }
         2 => {
             let mut d: __destruct_n = __destruct_n::__Cr_new_usize_2d51b(0);
-            let mut h2: unique_ptr_b6ac = unique_ptr_b6ac::new_T___destruct_n_ref_170(__first2, &raw mut d);
+            let mut h2: __Cr_unique_ptr_b539b<*const ExternMacro, *mut __destruct_n> =
+                <__Cr_unique_ptr_b539b<*const ExternMacro, *mut __destruct_n>>::new_T___destruct_n_ref_170(
+                    __first2, &raw mut d,
+                );
             let _h2 = rt::guard(&raw mut h2);
             if NameOverloads_Lambda_1474::call(
                 __comp,
@@ -204,7 +213,7 @@ pub unsafe fn __stable_sort_move_661d(
                     *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<*const ExternMacro>(__last1),
                 );
             }
-            unique_ptr_b6ac::release(&raw mut h2);
+            <__Cr_unique_ptr_b539b<*const ExternMacro, *mut __destruct_n>>::release(&raw mut h2);
             return;
         }
         _ => {}
@@ -250,7 +259,10 @@ pub unsafe fn __stable_sort_e412(
     let m: __wrap_iter<*mut *const ExternMacro> = __first.__Cr_op_add_isize_const_972f5(l2);
     if __len <= __buff_size {
         let mut d: __destruct_n = __destruct_n::__Cr_new_usize_2d51b(0);
-        let _h2 = rt::scoped(unique_ptr_b6ac::new_T___destruct_n_ref_170(__buff, &raw mut d));
+        let _h2 =
+            rt::scoped(<__Cr_unique_ptr_b539b<*const ExternMacro, *mut __destruct_n>>::new_T___destruct_n_ref_170(
+                __buff, &raw mut d,
+            ));
         __stable_sort_move_661d(__first, m, __comp, l2, __buff);
         __stable_sort_move_661d(m, __last, __comp, __len.wrapping_sub(l2), __buff.offset(l2));
         __merge_move_assign_0477(__buff, __buff.offset(l2), __buff.offset(l2), __buff.offset(__len), __first, __comp);

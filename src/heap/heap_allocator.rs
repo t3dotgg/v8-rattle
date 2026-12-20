@@ -6,11 +6,9 @@
 
 use crate::include::v8_callbacks::kNoGCCallbackFlags;
 use crate::include::v8_internal::{kNullAddress, kNullAddress_};
-use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_i32_0, __atomic_base_usize_0, atomic_i32,
-};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_i32, atomic_usize};
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed, memory_order_release};
-use crate::lib::__atomic::support::__cxx_atomic_impl_i32;
+use crate::lib::__atomic::support::__cxx_atomic_impl;
 use crate::lib::__atomic::support::c11::__Cr___cxx_atomic_base_impl_4cd1b;
 use crate::lib::__optional::optional::{
     __Cr___optional_destruct_base_48189, __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_MainAllocator_0,
@@ -103,7 +101,7 @@ impl HeapAllocator {
 
     #[inline(always)]
     pub unsafe fn pending_large_object(this: *const Self) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).pending_large_object_.base.base,
             memory_order_acquire,
         )
@@ -314,8 +312,7 @@ impl HeapAllocator {
     }
 
     pub unsafe fn ctor(this: *mut Self, local_heap: *mut LocalHeap) {
-        (*this).pending_large_object_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(kNullAddress);
+        (*this).pending_large_object_ = atomic_usize::__Cr_new_T_c444d(kNullAddress);
         (*this).local_heap_ = local_heap;
         (*this).heap_ = LocalHeap::heap(local_heap);
         (*this).young_pending_allocations_ = std::ptr::null_mut::<YoungPendingAllocations>();
@@ -479,14 +476,18 @@ impl HeapAllocator {
 
     pub unsafe fn UpdatePendingLargeObject(this: *mut Self, object: Tagged_HeapObject, allocation: AllocationType) {
         let addr = object.address();
-        __atomic_base_usize_0::store(&raw mut (*this).pending_large_object_.base.base, addr, memory_order_release);
+        <__Cr___atomic_base_65f19<usize>>::store(
+            &raw mut (*this).pending_large_object_.base.base,
+            addr,
+            memory_order_release,
+        );
         if allocation == allocation_type::kYoung && !(*this).young_pending_allocations_.is_null() {
             YoungPendingAllocations::UpdateLargeObject((*this).young_pending_allocations_, addr);
         }
     }
 
     pub unsafe fn ResetPendingLargeObject(this: *mut Self) {
-        __atomic_base_usize_0::store(
+        <__Cr___atomic_base_65f19<usize>>::store(
             &raw mut (*this).pending_large_object_.base.base,
             kNullAddress,
             memory_order_release,
@@ -1086,7 +1087,7 @@ impl HeapAllocator {
     pub unsafe fn InitializeOncePerProcess() { Self::SetAllocationGcInterval((*v8_flags.p()).gc_interval.to_i32()); }
 
     pub unsafe fn SetAllocationGcInterval(allocation_gc_interval: i32) {
-        __atomic_base_i32_0::store(
+        <__Cr___atomic_base_65f19<i32>>::store(
             &raw mut (*HeapAllocator_allocation_gc_interval_.p()).base.base,
             allocation_gc_interval,
             memory_order_relaxed,
@@ -1096,8 +1097,8 @@ impl HeapAllocator {
 
 pub static HeapAllocator_allocation_gc_interval_: rt::Global<atomic_i32> = rt::Global::new(atomic_i32 {
     base: __Cr___atomic_base_b8bb1::<i32> {
-        base: __atomic_base_i32_0 {
-            __a_: __cxx_atomic_impl_i32 {
+        base: __Cr___atomic_base_65f19::<i32, __Cr___cxx_atomic_base_impl_4cd1b<i32>> {
+            __a_: __cxx_atomic_impl::<i32, __Cr___cxx_atomic_base_impl_4cd1b<i32>> {
                 base: __Cr___cxx_atomic_base_impl_4cd1b::<i32> { __a_value: -1 },
                 _of: std::marker::PhantomData,
             },
@@ -1135,7 +1136,7 @@ impl HeapAllocator {
             Self::SetAllocationTimeout(this, timeout);
             return;
         }
-        let timeout = __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+        let timeout = <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*HeapAllocator_allocation_gc_interval_.p()).base.base,
             memory_order_relaxed,
         );
@@ -1248,7 +1249,7 @@ impl HeapAllocator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapAllocator {
-    pub pending_large_object_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub pending_large_object_: atomic_usize,
     pub local_heap_: *mut LocalHeap,
     pub heap_: *mut Heap,
     pub young_pending_allocations_: *mut YoungPendingAllocations,

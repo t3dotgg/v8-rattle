@@ -4,12 +4,12 @@
 //
 // From src/torque/earley-parser.h
 
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::torque::earley_parser::{ParseResult, ParseResultHolderBase};
 
 impl ParseResult {
     #[inline]
-    pub unsafe fn Cast_string(this: *mut Self) -> *mut string {
+    pub unsafe fn Cast_string(this: *mut Self) -> *mut basic_string<i8> {
         ParseResultHolderBase::Cast_string((*this).value_.op_arrow())
     }
 }

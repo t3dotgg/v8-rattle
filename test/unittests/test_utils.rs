@@ -40,7 +40,7 @@ use crate::include::v8_snapshot::{
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Signature, constructor_behavior};
 use crate::include::v8_value::Value;
-use crate::lib::__hash_table::{__hash_const_iterator, __hash_iterator, __hash_node_e83b};
+use crate::lib::__hash_table::{__hash_const_iterator_84fe, __hash_iterator_17f6};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
     __Cr_default_delete_b7b17, __Cr_unique_ptr_CppHeap_ec652, __Cr_unique_ptr_Platform_41566,
@@ -48,13 +48,14 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::{char_traits_i8, char_traits_u16};
 use crate::lib::__utility::pair::{
-    __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair,
+    __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b,
+    pair_const_string_unique_ptr_Entry,
 };
 use crate::lib::__vector::vector::vector_FeedbackSlot;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::map::map_string_i32;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{tuple_ValueType_SharedFlag, tuple_ValueType_bool_SharedFlag};
 use crate::lib::unordered_map::{
@@ -95,7 +96,7 @@ use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
 use crate::src::objects::transitions::{TransitionArray, TransitionsAccessor};
 use crate::src::objects::union::JSAny;
 use crate::src::utils::allocation::NewArray;
@@ -115,9 +116,7 @@ use crate::test_::unittests::heap::cppgc_js::unified_heap_unittest::{
     WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform, WithCppHeapWithCustomSpace_TestWithPlatform,
 };
 use crate::test_::unittests::heap::heap_unittest::WithStressCompaction_TestWithPlatform;
-use crate::test_::unittests::heap::heap_utils::{
-    TestWithHeapInternals, WithCppHeap, WithHeapInternals, WithHeapInternals_c6dd, WithHeapInternals_f0e5,
-};
+use crate::test_::unittests::heap::heap_utils::{TestWithHeapInternals, WithCppHeap, WithHeapInternals};
 use crate::test_::unittests::heap::memory_measurement_unittest::WithMockPlatformMixin_TestWithPlatform;
 use crate::test_::unittests::heap::memory_reducer_unittest::WithMemoryReducerMockPlatformMixin_TestWithPlatform;
 use crate::test_::unittests::heap::shared_heap_unittest::WithEmptySharedHeapFlagsMixin_Test;
@@ -192,9 +191,9 @@ impl IsolateWrapper_ctor_Lambda_46 {
         // If the name doesn't exist in the counter map, operator[] will default
         // initialize it to zero.
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             map_string_i32::__Cr_op_index_string_ref_21aa9(*kCurrentCounterMap.p(), {
-                string::ctor_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
                 t_1.live()
             })
         }
@@ -280,11 +279,11 @@ impl CrashKeyStore {
         unordered_set_string::reserve(ret, unordered_map_string_unique_ptr_Entry::size(&raw const (*this).entries_));
         let mut begin_1 = unordered_map_string_unique_ptr_Entry::begin_const(&raw const (*this).entries_);
         let end_1 = unordered_map_string_unique_ptr_Entry::end_const(&raw const (*this).entries_);
-        while !__Cr_op_eq_T_T_7a4cb::<string, unique_ptr_Entry>(begin_1, end_1) {
+        while !__Cr_op_eq_T_T_7a4cb::<basic_string<i8>, unique_ptr_Entry>(begin_1, end_1) {
             let parts = begin_1.op_deref();
-            let name = __Cr_get_T_604_b0417::<string, unique_ptr_Entry>(parts);
+            let name = __Cr_get_T_604_b0417::<basic_string<i8>, unique_ptr_Entry>(parts);
             unordered_set_string::__Cr_insert_string_ref_26f79(ret, name);
-            __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node_e83b>>::op_inc(&raw mut begin_1);
+            __hash_map_const_iterator::<__hash_const_iterator_84fe>::op_inc(&raw mut begin_1);
         }
         core::mem::forget(_names);
     }
@@ -296,10 +295,8 @@ impl CrashKeyStore {
             &raw mut key,
             &mut std::ptr::null_mut::<rt::c_void>(),
         );
-        let it =
-            __Cr_get_T_610_8d36b::<__hash_map_iterator<__hash_iterator<*mut __hash_node_e83b>>, bool>(&raw mut parts);
-        let inserted =
-            __Cr_get_T_610_04e97::<__hash_map_iterator<__hash_iterator<*mut __hash_node_e83b>>, bool>(&raw mut parts);
+        let it = __Cr_get_T_610_8d36b::<__hash_map_iterator<__hash_iterator_17f6>, bool>(&raw mut parts);
+        let inserted = __Cr_get_T_610_04e97::<__hash_map_iterator<__hash_iterator_17f6>, bool>(&raw mut parts);
         if *inserted
             || op_eq::<CrashKeyStore_Entry, __Cr_default_delete_b7b17<CrashKeyStore_Entry>>(
                 (*(*it).op_arrow()).second,
@@ -313,7 +310,7 @@ impl CrashKeyStore {
         }
         let entry_ptr = (*(*it).op_arrow()).second.get();
         (*entry_ptr).size = size;
-        string::clear(&raw mut (*entry_ptr).value);
+        <basic_string<i8>>::clear(&raw mut (*entry_ptr).value);
         entry_ptr as *mut rt::c_void
     }
 
@@ -323,17 +320,17 @@ impl CrashKeyStore {
         let mut found = false;
         let mut begin_1 = unordered_map_string_unique_ptr_Entry::begin(&raw mut (*this).entries_);
         let end_1 = unordered_map_string_unique_ptr_Entry::end(&raw mut (*this).entries_);
-        while !__Cr_op_eq_T_T_95895::<string, unique_ptr_Entry>(begin_1, end_1) {
-            let parts = begin_1.op_deref() as *const pair<string, unique_ptr_Entry>;
-            let entry_holder = __Cr_get_T_604_94f2d::<string, unique_ptr_Entry>(parts);
+        while !__Cr_op_eq_T_T_95895::<basic_string<i8>, unique_ptr_Entry>(begin_1, end_1) {
+            let parts = begin_1.op_deref() as *const pair_const_string_unique_ptr_Entry;
+            let entry_holder = __Cr_get_T_604_94f2d::<basic_string<i8>, unique_ptr_Entry>(parts);
             if (*entry_holder).get() == entry {
                 found = true;
                 break;
             }
-            __hash_map_iterator::<__hash_iterator<*mut __hash_node_e83b>>::op_inc(&raw mut begin_1);
+            __hash_map_iterator::<__hash_iterator_17f6>::op_inc(&raw mut begin_1);
         }
         rt::check!(found, V8_Fatal, c"found");
-        string::assign___wrap_iter_const_i8_ptr_0(&raw mut (*entry).value, value.begin(), value.end());
+        <basic_string<i8>>::assign___wrap_iter_const_i8_ptr_0(&raw mut (*entry).value, value.begin(), value.end());
     }
 }
 
@@ -1234,7 +1231,7 @@ impl IsolateWithContextWrapper {
 ///
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WithIsolateMixin<TMixin, const kCountersMode: u32> {
+pub struct WithIsolateMixin<TMixin, const kCountersMode: u32 = 0> {
     pub base: TMixin,
     pub isolate_wrapper_: IsolateWrapper,
 }
@@ -1243,7 +1240,7 @@ pub type WithIsolateMixin_TestWithPlatform_1 = WithIsolateMixin<WithDefaultPlatf
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct WithIsolateMixin_vtable<TMixin, const kCountersMode: u32> {
+pub struct WithIsolateMixin_vtable<TMixin, const kCountersMode: u32 = 0> {
     pub destroy: unsafe fn(*mut WithIsolateMixin<TMixin, kCountersMode>),
     pub delete: unsafe fn(*mut WithIsolateMixin<TMixin, kCountersMode>),
     pub SetUp: unsafe fn(*mut WithIsolateMixin<TMixin, kCountersMode>),
@@ -1288,19 +1285,15 @@ impl WithIsolateMixin_TestWithPlatform_1 {
     }
 }
 
-pub type WithIsolateMixin_TestWithPlatform = WithIsolateMixin<WithDefaultPlatformMixin<Test>, 0>;
-
-pub type WithIsolateMixin_TestWithPlatform_vtable = WithIsolateMixin_vtable<WithDefaultPlatformMixin<Test>, 0>;
-
-pub static WithIsolateMixin_TestWithPlatform_VTABLE: rt::Const<
-    (rt::VTable<WithIsolateMixin_TestWithPlatform_vtable>,),
-> = rt::Const::new((rt::VTable {
+pub static WithIsolateMixin_TestWithPlatform_VTABLE: rt::Const<(
+    rt::VTable<WithIsolateMixin_vtable<WithDefaultPlatformMixin<Test>>>,
+)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithIsolateMixin_TestWithPlatform_vtable {
-        destroy: WithIsolateMixin_TestWithPlatform::v8_dtor_d5d87,
+    slots: WithIsolateMixin_vtable::<WithDefaultPlatformMixin<Test>, 0> {
+        destroy: <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_dtor_d5d87,
         delete: |p0| unsafe {
-            WithIsolateMixin_TestWithPlatform::v8_dtor_d5d87(p0);
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_dtor_d5d87(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -1310,7 +1303,7 @@ pub static WithIsolateMixin_TestWithPlatform_VTABLE: rt::Const<
     },
 },));
 
-impl WithIsolateMixin_TestWithPlatform {
+impl WithIsolateMixin<WithDefaultPlatformMixin<Test>> {
     #[inline]
     pub unsafe fn v8_dtor_d5d87(this: *mut Self) {
         (*this).base.base.vptr = &raw const WithIsolateMixin_TestWithPlatform_VTABLE.0.0.slots as *const rt::Table;
@@ -1326,21 +1319,17 @@ impl WithIsolateMixin_TestWithPlatform {
     }
 }
 
-pub type WithIsolateMixin_8a43 = WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>, 0>;
-
-pub type WithIsolateMixin_8a43_vtable = WithIsolateMixin_vtable<WithDefaultPlatformMixin<TestWithParam_CompileType>, 0>;
-
 pub static WithIsolateMixin_8a43_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateMixin_8a43_vtable>,
+    rt::VTable<WithIsolateMixin_vtable<WithDefaultPlatformMixin<TestWithParam_CompileType>>>,
     rt::VTable<WithParamInterface_vtable<CompileType>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithIsolateMixin_8a43_vtable {
-            destroy: WithIsolateMixin_8a43::v8_dtor_61f34,
+        slots: WithIsolateMixin_vtable::<WithDefaultPlatformMixin<TestWithParam_CompileType>, 0> {
+            destroy: <WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>>::v8_dtor_61f34,
             delete: |p0| unsafe {
-                WithIsolateMixin_8a43::v8_dtor_61f34(p0);
+                <WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>>::v8_dtor_61f34(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -1354,10 +1343,16 @@ pub static WithIsolateMixin_8a43_VTABLE: rt::Const<(
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<CompileType> {
             destroy: |p0| unsafe {
-                WithIsolateMixin_8a43::v8_dtor_61f34((p0 as *mut u8).sub(16) as *mut WithIsolateMixin_8a43)
+                <WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>>::v8_dtor_61f34(
+                    (p0 as *mut u8).sub(16)
+                        as *mut WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>,
+                )
             },
             delete: |p0| unsafe {
-                WithIsolateMixin_8a43::v8_dtor_61f34((p0 as *mut u8).sub(16) as *mut WithIsolateMixin_8a43);
+                <WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>>::v8_dtor_61f34(
+                    (p0 as *mut u8).sub(16)
+                        as *mut WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>,
+                );
                 rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
@@ -1365,7 +1360,7 @@ pub static WithIsolateMixin_8a43_VTABLE: rt::Const<(
     },
 ));
 
-impl WithIsolateMixin_8a43 {
+impl WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>> {
     #[inline]
     pub unsafe fn v8_dtor_61f34(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithIsolateMixin_8a43_VTABLE.0.0.slots as *const rt::Table;
@@ -1389,29 +1384,25 @@ impl WithIsolateMixin_8a43 {
     }
 }
 
-pub type WithIsolateMixin_34c0 = WithIsolateMixin<WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin_Test>, 0>;
-
-pub type WithIsolateMixin_34c0_vtable =
-    WithIsolateMixin_vtable<WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin_Test>, 0>;
-
-pub static WithIsolateMixin_34c0_VTABLE: rt::Const<(rt::VTable<WithIsolateMixin_34c0_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithIsolateMixin_34c0_vtable {
-            destroy: WithIsolateMixin_34c0::v8_dtor_6cb1d,
-            delete: |p0| unsafe {
-                WithIsolateMixin_34c0::v8_dtor_6cb1d(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+pub static WithIsolateMixin_34c0_VTABLE: rt::Const<(
+    rt::VTable<WithIsolateMixin_vtable<WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin_Test>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithIsolateMixin_vtable::<WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin_Test>, 0> {
+        destroy: <WithIsolateMixin<WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin_Test>>>::v8_dtor_6cb1d,
+        delete: |p0| unsafe {
+            <WithIsolateMixin<WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin_Test>>>::v8_dtor_6cb1d(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
 
-impl WithIsolateMixin_34c0 {
+impl WithIsolateMixin<WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin_Test>> {
     #[inline]
     pub unsafe fn v8_dtor_6cb1d(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithIsolateMixin_34c0_VTABLE.0.0.slots as *const rt::Table;
@@ -1431,21 +1422,15 @@ impl WithIsolateMixin_34c0 {
     }
 }
 
-pub type WithIsolateMixin_TestJSSharedMemoryWithPlatform =
-    WithIsolateMixin<WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>, 0>;
-
-pub type WithIsolateMixin_TestJSSharedMemoryWithPlatform_vtable =
-    WithIsolateMixin_vtable<WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>, 0>;
-
 pub static WithIsolateMixin_TestJSSharedMemoryWithPlatform_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateMixin_TestJSSharedMemoryWithPlatform_vtable>,
+    rt::VTable<WithIsolateMixin_vtable<WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithIsolateMixin_TestJSSharedMemoryWithPlatform_vtable {
-        destroy: WithIsolateMixin_TestJSSharedMemoryWithPlatform::v8_dtor_32c27,
+    slots: WithIsolateMixin_vtable::<WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>, 0> {
+        destroy: <WithIsolateMixin<WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>>>::v8_dtor_32c27,
         delete: |p0| unsafe {
-            WithIsolateMixin_TestJSSharedMemoryWithPlatform::v8_dtor_32c27(p0);
+            <WithIsolateMixin<WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>>>::v8_dtor_32c27(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -1455,7 +1440,7 @@ pub static WithIsolateMixin_TestJSSharedMemoryWithPlatform_VTABLE: rt::Const<(
     },
 },));
 
-impl WithIsolateMixin_TestJSSharedMemoryWithPlatform {
+impl WithIsolateMixin<WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>> {
     #[inline]
     pub unsafe fn v8_dtor_32c27(this: *mut Self) {
         *(this as *mut *const rt::Table) =
@@ -1477,29 +1462,25 @@ impl WithIsolateMixin_TestJSSharedMemoryWithPlatform {
     }
 }
 
-pub type WithIsolateMixin_dc3d = WithIsolateMixin<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin_Test>, 0>;
-
-pub type WithIsolateMixin_dc3d_vtable =
-    WithIsolateMixin_vtable<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin_Test>, 0>;
-
-pub static WithIsolateMixin_dc3d_VTABLE: rt::Const<(rt::VTable<WithIsolateMixin_dc3d_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithIsolateMixin_dc3d_vtable {
-            destroy: WithIsolateMixin_dc3d::v8_dtor_5d5ac,
-            delete: |p0| unsafe {
-                WithIsolateMixin_dc3d::v8_dtor_5d5ac(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+pub static WithIsolateMixin_dc3d_VTABLE: rt::Const<(
+    rt::VTable<WithIsolateMixin_vtable<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin_Test>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithIsolateMixin_vtable::<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin_Test>, 0> {
+        destroy: <WithIsolateMixin<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin_Test>>>::v8_dtor_5d5ac,
+        delete: |p0| unsafe {
+            <WithIsolateMixin<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin_Test>>>::v8_dtor_5d5ac(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
 
-impl WithIsolateMixin_dc3d {
+impl WithIsolateMixin<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin_Test>> {
     #[inline]
     pub unsafe fn v8_dtor_5d5ac(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithIsolateMixin_dc3d_VTABLE.0.0.slots as *const rt::Table;
@@ -1519,21 +1500,15 @@ impl WithIsolateMixin_dc3d {
     }
 }
 
-pub type WithIsolateMixin_SharedHeapEmptyTestPlatform =
-    WithIsolateMixin<WithDefaultPlatformMixin<WithEmptySharedHeapFlagsMixin_Test>, 0>;
-
-pub type WithIsolateMixin_SharedHeapEmptyTestPlatform_vtable =
-    WithIsolateMixin_vtable<WithDefaultPlatformMixin<WithEmptySharedHeapFlagsMixin_Test>, 0>;
-
 pub static WithIsolateMixin_SharedHeapEmptyTestPlatform_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateMixin_SharedHeapEmptyTestPlatform_vtable>,
+    rt::VTable<WithIsolateMixin_vtable<WithDefaultPlatformMixin<WithEmptySharedHeapFlagsMixin_Test>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithIsolateMixin_SharedHeapEmptyTestPlatform_vtable {
-        destroy: WithIsolateMixin_SharedHeapEmptyTestPlatform::v8_dtor_2598b,
+    slots: WithIsolateMixin_vtable::<WithDefaultPlatformMixin<WithEmptySharedHeapFlagsMixin_Test>, 0> {
+        destroy: <WithIsolateMixin<WithDefaultPlatformMixin<WithEmptySharedHeapFlagsMixin_Test>>>::v8_dtor_2598b,
         delete: |p0| unsafe {
-            WithIsolateMixin_SharedHeapEmptyTestPlatform::v8_dtor_2598b(p0);
+            <WithIsolateMixin<WithDefaultPlatformMixin<WithEmptySharedHeapFlagsMixin_Test>>>::v8_dtor_2598b(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -1543,7 +1518,7 @@ pub static WithIsolateMixin_SharedHeapEmptyTestPlatform_VTABLE: rt::Const<(
     },
 },));
 
-impl WithIsolateMixin_SharedHeapEmptyTestPlatform {
+impl WithIsolateMixin<WithDefaultPlatformMixin<WithEmptySharedHeapFlagsMixin_Test>> {
     #[inline]
     pub unsafe fn v8_dtor_2598b(this: *mut Self) {
         *(this as *mut *const rt::Table) =
@@ -1566,14 +1541,14 @@ impl WithIsolateMixin_SharedHeapEmptyTestPlatform {
 }
 
 pub static WithIsolateMixin_0c93_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateMixin_vtable<WithSingleThreadedDefaultPlatformMixin_Test, 0>>,
+    rt::VTable<WithIsolateMixin_vtable<WithSingleThreadedDefaultPlatformMixin_Test>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: WithIsolateMixin_vtable::<WithSingleThreadedDefaultPlatformMixin_Test, 0> {
-        destroy: WithIsolateMixin::<WithSingleThreadedDefaultPlatformMixin_Test, 0>::v8_dtor_568ce,
+        destroy: <WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>::v8_dtor_568ce,
         delete: |p0| unsafe {
-            WithIsolateMixin::<WithSingleThreadedDefaultPlatformMixin_Test, 0>::v8_dtor_568ce(p0);
+            <WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>::v8_dtor_568ce(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -1583,7 +1558,7 @@ pub static WithIsolateMixin_0c93_VTABLE: rt::Const<(
     },
 },));
 
-impl WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test, 0> {
+impl WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test> {
     #[inline]
     pub unsafe fn v8_dtor_568ce(this: *mut Self) {
         (*this).base.base.vptr = &raw const WithIsolateMixin_0c93_VTABLE.0.0.slots as *const rt::Table;
@@ -1600,14 +1575,14 @@ impl WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test, 0> {
 }
 
 pub static WithIsolateMixin_b231_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateMixin_vtable<WithCppHeapWithCustomSpace_TestWithPlatform, 0>>,
+    rt::VTable<WithIsolateMixin_vtable<WithCppHeapWithCustomSpace_TestWithPlatform>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: WithIsolateMixin_vtable::<WithCppHeapWithCustomSpace_TestWithPlatform, 0> {
-        destroy: WithIsolateMixin::<WithCppHeapWithCustomSpace_TestWithPlatform, 0>::v8_dtor_addfe,
+        destroy: <WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_dtor_addfe,
         delete: |p0| unsafe {
-            WithIsolateMixin::<WithCppHeapWithCustomSpace_TestWithPlatform, 0>::v8_dtor_addfe(p0);
+            <WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_dtor_addfe(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -1617,7 +1592,7 @@ pub static WithIsolateMixin_b231_VTABLE: rt::Const<(
     },
 },));
 
-impl WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform, 0> {
+impl WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform> {
     #[inline]
     pub unsafe fn v8_dtor_addfe(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithIsolateMixin_b231_VTABLE.0.0.slots as *const rt::Table;
@@ -1634,14 +1609,14 @@ impl WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform, 0> {
 }
 
 pub static WithIsolateMixin_f343_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateMixin_vtable<WithMockPlatformMixin_TestWithPlatform, 0>>,
+    rt::VTable<WithIsolateMixin_vtable<WithMockPlatformMixin_TestWithPlatform>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: WithIsolateMixin_vtable::<WithMockPlatformMixin_TestWithPlatform, 0> {
-        destroy: WithIsolateMixin::<WithMockPlatformMixin_TestWithPlatform, 0>::v8_dtor_af590,
+        destroy: <WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>>::v8_dtor_af590,
         delete: |p0| unsafe {
-            WithIsolateMixin::<WithMockPlatformMixin_TestWithPlatform, 0>::v8_dtor_af590(p0);
+            <WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>>::v8_dtor_af590(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -1651,7 +1626,7 @@ pub static WithIsolateMixin_f343_VTABLE: rt::Const<(
     },
 },));
 
-impl WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform, 0> {
+impl WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform> {
     #[inline]
     pub unsafe fn v8_dtor_af590(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithIsolateMixin_f343_VTABLE.0.0.slots as *const rt::Table;
@@ -1667,11 +1642,10 @@ impl WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform, 0> {
     }
 }
 
-pub type WithIsolateMixin_WithCppHeap_TestWithPlatform =
-    WithIsolateMixin<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>;
+pub type WithIsolateMixin_WithCppHeap_TestWithPlatform = WithIsolateMixin<WithCppHeap<WithDefaultPlatformMixin<Test>>>;
 
 pub type WithIsolateMixin_WithCppHeap_TestWithPlatform_vtable =
-    WithIsolateMixin_vtable<WithCppHeap<WithDefaultPlatformMixin<Test>>, 0>;
+    WithIsolateMixin_vtable<WithCppHeap<WithDefaultPlatformMixin<Test>>>;
 
 pub static WithIsolateMixin_WithCppHeap_TestWithPlatform_VTABLE: rt::Const<(
     rt::VTable<WithIsolateMixin_WithCppHeap_TestWithPlatform_vtable>,
@@ -1713,11 +1687,10 @@ impl WithIsolateMixin_WithCppHeap_TestWithPlatform {
     }
 }
 
-pub type WithIsolateMixin_42f9 =
-    WithIsolateMixin<WithCppHeap<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin_Test>>, 0>;
+pub type WithIsolateMixin_42f9 = WithIsolateMixin<WithCppHeap<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin_Test>>>;
 
 pub type WithIsolateMixin_42f9_vtable =
-    WithIsolateMixin_vtable<WithCppHeap<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin_Test>>, 0>;
+    WithIsolateMixin_vtable<WithCppHeap<WithDefaultPlatformMixin<WithSmallHeapFlagsMixin_Test>>>;
 
 pub static WithIsolateMixin_42f9_VTABLE: rt::Const<(rt::VTable<WithIsolateMixin_42f9_vtable>,)> =
     rt::Const::new((rt::VTable {
@@ -1756,28 +1729,25 @@ impl WithIsolateMixin_42f9 {
     }
 }
 
-pub type WithIsolateMixin_d51d = WithIsolateMixin<WithCppHeap<WithStressCompaction_TestWithPlatform>, 0>;
-
-pub type WithIsolateMixin_d51d_vtable = WithIsolateMixin_vtable<WithCppHeap<WithStressCompaction_TestWithPlatform>, 0>;
-
-pub static WithIsolateMixin_d51d_VTABLE: rt::Const<(rt::VTable<WithIsolateMixin_d51d_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithIsolateMixin_d51d_vtable {
-            destroy: WithIsolateMixin_d51d::v8_dtor_c44b2,
-            delete: |p0| unsafe {
-                WithIsolateMixin_d51d::v8_dtor_c44b2(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+pub static WithIsolateMixin_d51d_VTABLE: rt::Const<(
+    rt::VTable<WithIsolateMixin_vtable<WithCppHeap<WithStressCompaction_TestWithPlatform>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithIsolateMixin_vtable::<WithCppHeap<WithStressCompaction_TestWithPlatform>, 0> {
+        destroy: <WithIsolateMixin<WithCppHeap<WithStressCompaction_TestWithPlatform>>>::v8_dtor_c44b2,
+        delete: |p0| unsafe {
+            <WithIsolateMixin<WithCppHeap<WithStressCompaction_TestWithPlatform>>>::v8_dtor_c44b2(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
 
-impl WithIsolateMixin_d51d {
+impl WithIsolateMixin<WithCppHeap<WithStressCompaction_TestWithPlatform>> {
     #[inline]
     pub unsafe fn v8_dtor_c44b2(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithIsolateMixin_d51d_VTABLE.0.0.slots as *const rt::Table;
@@ -1797,29 +1767,25 @@ impl WithIsolateMixin_d51d {
     }
 }
 
-pub type WithIsolateMixin_9c72 = WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform>, 0>;
-
-pub type WithIsolateMixin_9c72_vtable =
-    WithIsolateMixin_vtable<WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform>, 0>;
-
-pub static WithIsolateMixin_9c72_VTABLE: rt::Const<(rt::VTable<WithIsolateMixin_9c72_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithIsolateMixin_9c72_vtable {
-            destroy: WithIsolateMixin_9c72::v8_dtor_c4141,
-            delete: |p0| unsafe {
-                WithIsolateMixin_9c72::v8_dtor_c4141(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+pub static WithIsolateMixin_9c72_VTABLE: rt::Const<(
+    rt::VTable<WithIsolateMixin_vtable<WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithIsolateMixin_vtable::<WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform>, 0> {
+        destroy: <WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform>>>::v8_dtor_c4141,
+        delete: |p0| unsafe {
+            <WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform>>>::v8_dtor_c4141(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
 
-impl WithIsolateMixin_9c72 {
+impl WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform>> {
     #[inline]
     pub unsafe fn v8_dtor_c4141(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithIsolateMixin_9c72_VTABLE.0.0.slots as *const rt::Table;
@@ -1840,14 +1806,14 @@ impl WithIsolateMixin_9c72 {
 }
 
 pub static WithIsolateMixin_2910_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateMixin_vtable<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform, 0>>,
+    rt::VTable<WithIsolateMixin_vtable<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: WithIsolateMixin_vtable::<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform, 0> {
-        destroy: WithIsolateMixin::<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform, 0>::v8_dtor_7f319,
+        destroy: <WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>>::v8_dtor_7f319,
         delete: |p0| unsafe {
-            WithIsolateMixin::<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform, 0>::v8_dtor_7f319(p0);
+            <WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>>::v8_dtor_7f319(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -1857,7 +1823,7 @@ pub static WithIsolateMixin_2910_VTABLE: rt::Const<(
     },
 },));
 
-impl WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform, 0> {
+impl WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform> {
     #[inline]
     pub unsafe fn v8_dtor_7f319(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithIsolateMixin_2910_VTABLE.0.0.slots as *const rt::Table;
@@ -1877,14 +1843,14 @@ impl WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatf
     }
 }
 
-pub static WithIsolateMixin_3287_VTABLE: rt::Const<(rt::VTable<WithIsolateMixin_vtable<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform, 0>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithIsolateMixin_vtable::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform, 0> { destroy: WithIsolateMixin::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform, 0>::v8_dtor_ff573, delete: |p0| unsafe {
-        WithIsolateMixin::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform, 0>::v8_dtor_ff573(p0);
+pub static WithIsolateMixin_3287_VTABLE: rt::Const<(rt::VTable<WithIsolateMixin_vtable<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithIsolateMixin_vtable::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform, 0> { destroy: <WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_dtor_ff573, delete: |p0| unsafe {
+        <WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_dtor_ff573(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) }, TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) }, TestBody: |p0| rt::pure_virtual(), Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) } } },
 ));
 
-impl WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform, 0> {
+impl WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform> {
     #[inline]
     pub unsafe fn v8_dtor_ff573(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithIsolateMixin_3287_VTABLE.0.0.slots as *const rt::Table;
@@ -1901,14 +1867,14 @@ impl WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snap
 }
 
 pub static WithIsolateMixin_f8f6_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateMixin_vtable<WithMockPlatformMixin_WasmUninitializedTestBase, 0>>,
+    rt::VTable<WithIsolateMixin_vtable<WithMockPlatformMixin_WasmUninitializedTestBase>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: WithIsolateMixin_vtable::<WithMockPlatformMixin_WasmUninitializedTestBase, 0> {
-        destroy: WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_dtor_6270c,
+        destroy: <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_6270c,
         delete: |p0| unsafe {
-            WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_dtor_6270c(p0);
+            <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_6270c(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -1926,7 +1892,6 @@ pub static WithIsolateMixin_e1f4_VTABLE: rt::Const<(
     rt::VTable<
         WithIsolateMixin_vtable<
             crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase,
-            0,
         >,
     >,
 )> = rt::Const::new((rt::VTable {
@@ -1936,15 +1901,13 @@ pub static WithIsolateMixin_e1f4_VTABLE: rt::Const<(
         crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase,
         0,
     > {
-        destroy: WithIsolateMixin::<
+        destroy: <WithIsolateMixin<
             crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase,
-            0,
-        >::v8_dtor_050cb,
+        >>::v8_dtor_050cb,
         delete: |p0| unsafe {
-            WithIsolateMixin::<
+            <WithIsolateMixin<
                 crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase,
-                0,
-            >::v8_dtor_050cb(p0);
+            >>::v8_dtor_050cb(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -1959,7 +1922,6 @@ pub static WithIsolateMixin_e1f4_VTABLE: rt::Const<(
 impl
     WithIsolateMixin<
         crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase,
-        0,
     >
 {
     #[inline]
@@ -1977,7 +1939,7 @@ impl
     }
 }
 
-impl WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0> {
+impl WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase> {
     #[inline]
     pub unsafe fn v8_dtor_6270c(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithIsolateMixin_f8f6_VTABLE.0.0.slots as *const rt::Table;
@@ -1998,10 +1960,10 @@ impl WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0> {
 }
 
 pub type WithIsolateMixin_WasmUninitializedTestBase =
-    WithIsolateMixin<WithWasmTrapHandlerMixin<WithDefaultPlatformMixin<Test>>, 0>;
+    WithIsolateMixin<WithWasmTrapHandlerMixin<WithDefaultPlatformMixin<Test>>>;
 
 pub type WithIsolateMixin_WasmUninitializedTestBase_vtable =
-    WithIsolateMixin_vtable<WithWasmTrapHandlerMixin<WithDefaultPlatformMixin<Test>>, 0>;
+    WithIsolateMixin_vtable<WithWasmTrapHandlerMixin<WithDefaultPlatformMixin<Test>>>;
 
 pub static WithIsolateMixin_WasmUninitializedTestBase_VTABLE: rt::Const<(
     rt::VTable<WithIsolateMixin_WasmUninitializedTestBase_vtable>,
@@ -2109,15 +2071,17 @@ impl WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform_1> {
     }
 }
 
-pub static v8_TestWithIsolate_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateScopeMixin_vtable<WithIsolateMixin_TestWithPlatform>>,
-)> = rt::Const::new((rt::VTable {
+pub type TestWithIsolate = WithIsolateScopeMixin<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>;
+
+pub type TestWithIsolate_vtable = WithIsolateScopeMixin_vtable<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>;
+
+pub static v8_TestWithIsolate_VTABLE: rt::Const<(rt::VTable<TestWithIsolate_vtable>,)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithIsolateScopeMixin_vtable::<WithIsolateMixin_TestWithPlatform> {
-        destroy: WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d,
+    slots: TestWithIsolate_vtable {
+        destroy: TestWithIsolate::v8_dtor_a815d,
         delete: |p0| unsafe {
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(p0);
+            TestWithIsolate::v8_dtor_a815d(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -2127,24 +2091,28 @@ pub static v8_TestWithIsolate_VTABLE: rt::Const<(
     },
 },));
 
-impl WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform> {
+impl TestWithIsolate {
     #[inline]
     pub unsafe fn v8_dtor_a815d(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const v8_TestWithIsolate_VTABLE.0.0.slots as *const rt::Table;
         HandleScope::dtor(&raw mut (*this).handle_scope_);
         Isolate_Scope::dtor(&raw mut (*this).isolate_scope_);
-        WithIsolateMixin_TestWithPlatform::v8_dtor_d5d87(this as *mut WithIsolateMixin_TestWithPlatform);
+        <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_dtor_d5d87(
+            this as *mut WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        );
     }
 
     #[inline]
     pub unsafe fn v8_ctor_2cb12(this: *mut Self) {
-        WithIsolateMixin_TestWithPlatform::v8_ctor_cdf14(this as *mut WithIsolateMixin_TestWithPlatform);
+        <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_ctor_cdf14(
+            this as *mut WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        );
         *(this as *mut *const rt::Table) = &raw const v8_TestWithIsolate_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_scope_ = Isolate_Scope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        (*this).isolate_scope_ = Isolate_Scope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         ));
-        (*this).handle_scope_ = HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        (*this).handle_scope_ = HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         ));
     }
 
@@ -2155,11 +2123,7 @@ impl WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform> {
         suffix: i32,
     ) -> DirectHandle<String_> {
         rt::local!(buffer, __Cr_array_b7f31<i8, 128>);
-        SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<128>(buffer),
-            c"%s%d".as_ptr(),
-            rt::va!(str_, suffix),
-        );
+        SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<128>(buffer), c"%s%d".as_ptr(), rt::va!(str_, suffix));
         DirectHandle::<String_>::internal_new_T_674_f08ef(Self::MakeString_Isolate_ptr(
             isolate,
             __Cr_array_b7f31::<i8, 128>::data(buffer),
@@ -2235,7 +2199,9 @@ impl WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform> {
             this,
             MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
                 &mut crate::include::v8_primitive::String_::NewExternalOneByte(
-                    WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                    ),
                     source,
                 ),
             ),
@@ -2282,7 +2248,9 @@ impl WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform> {
     #[inline]
     pub unsafe fn NewNumber(this: *mut Self, value: f64) -> Local<Number> {
         Number::New(
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             value,
         )
     }
@@ -2299,17 +2267,23 @@ impl WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform> {
     }
 }
 
+pub type WithIsolateScopeMixin_b68d =
+    WithIsolateScopeMixin<WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>>;
+
+pub type WithIsolateScopeMixin_b68d_vtable =
+    WithIsolateScopeMixin_vtable<WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>>;
+
 pub static WithIsolateScopeMixin_b68d_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateScopeMixin_vtable<WithIsolateMixin_8a43>>,
+    rt::VTable<WithIsolateScopeMixin_b68d_vtable>,
     rt::VTable<WithParamInterface_vtable<CompileType>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithIsolateScopeMixin_vtable::<WithIsolateMixin_8a43> {
-            destroy: WithIsolateScopeMixin::<WithIsolateMixin_8a43>::v8_dtor_9334d,
+        slots: WithIsolateScopeMixin_b68d_vtable {
+            destroy: WithIsolateScopeMixin_b68d::v8_dtor_9334d,
             delete: |p0| unsafe {
-                WithIsolateScopeMixin::<WithIsolateMixin_8a43>::v8_dtor_9334d(p0);
+                WithIsolateScopeMixin_b68d::v8_dtor_9334d(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -2323,14 +2297,10 @@ pub static WithIsolateScopeMixin_b68d_VTABLE: rt::Const<(
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<CompileType> {
             destroy: |p0| unsafe {
-                WithIsolateScopeMixin::<WithIsolateMixin_8a43>::v8_dtor_9334d(
-                    (p0 as *mut u8).sub(16) as *mut WithIsolateScopeMixin<WithIsolateMixin_8a43>
-                )
+                WithIsolateScopeMixin_b68d::v8_dtor_9334d((p0 as *mut u8).sub(16) as *mut WithIsolateScopeMixin_b68d)
             },
             delete: |p0| unsafe {
-                WithIsolateScopeMixin::<WithIsolateMixin_8a43>::v8_dtor_9334d(
-                    (p0 as *mut u8).sub(16) as *mut WithIsolateScopeMixin<WithIsolateMixin_8a43>
-                );
+                WithIsolateScopeMixin_b68d::v8_dtor_9334d((p0 as *mut u8).sub(16) as *mut WithIsolateScopeMixin_b68d);
                 rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
@@ -2338,7 +2308,7 @@ pub static WithIsolateScopeMixin_b68d_VTABLE: rt::Const<(
     },
 ));
 
-impl WithIsolateScopeMixin<WithIsolateMixin_8a43> {
+impl WithIsolateScopeMixin_b68d {
     #[inline]
     pub unsafe fn v8_dtor_9334d(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_b68d_VTABLE.0.0.slots as *const rt::Table;
@@ -2346,151 +2316,251 @@ impl WithIsolateScopeMixin<WithIsolateMixin_8a43> {
             &raw const WithIsolateScopeMixin_b68d_VTABLE.0.1.slots as *const rt::Table;
         HandleScope::dtor(&raw mut (*this).handle_scope_);
         Isolate_Scope::dtor(&raw mut (*this).isolate_scope_);
-        WithIsolateMixin_8a43::v8_dtor_61f34(this as *mut WithIsolateMixin_8a43);
+        <WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>>::v8_dtor_61f34(
+            this as *mut WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>,
+        );
     }
 
     #[inline]
     pub unsafe fn v8_ctor_0d5b7(this: *mut Self) {
-        WithIsolateMixin_8a43::v8_ctor_88304(this as *mut WithIsolateMixin_8a43);
+        <WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>>::v8_ctor_88304(
+            this as *mut WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>,
+        );
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_b68d_VTABLE.0.0.slots as *const rt::Table;
         (*this).base.base.base.base_WithParamInterface_CompileType.vptr =
             &raw const WithIsolateScopeMixin_b68d_VTABLE.0.1.slots as *const rt::Table;
         (*this).isolate_scope_ =
-            Isolate_Scope::new(WithIsolateMixin_8a43::v8_isolate(this as *const WithIsolateMixin_8a43));
+            Isolate_Scope::new(<WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>,
+            ));
         (*this).handle_scope_ =
-            HandleScope::new(WithIsolateMixin_8a43::v8_isolate(this as *const WithIsolateMixin_8a43));
+            HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>,
+            ));
     }
 }
 
-pub static WithIsolateScopeMixin_7a61_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateScopeMixin_vtable<WithIsolateMixin_34c0>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithIsolateScopeMixin_vtable::<WithIsolateMixin_34c0> {
-        destroy: WithIsolateScopeMixin::<WithIsolateMixin_34c0>::v8_dtor_7f76a,
-        delete: |p0| unsafe {
-            WithIsolateScopeMixin::<WithIsolateMixin_34c0>::v8_dtor_7f76a(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
+pub type WithIsolateScopeMixin_7a61 =
+    WithIsolateScopeMixin<WithIsolateMixin<WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin_Test>>>;
 
-impl WithIsolateScopeMixin<WithIsolateMixin_34c0> {
+pub type WithIsolateScopeMixin_7a61_vtable =
+    WithIsolateScopeMixin_vtable<WithIsolateMixin<WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin_Test>>>;
+
+pub static WithIsolateScopeMixin_7a61_VTABLE: rt::Const<(rt::VTable<WithIsolateScopeMixin_7a61_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithIsolateScopeMixin_7a61_vtable {
+            destroy: WithIsolateScopeMixin_7a61::v8_dtor_7f76a,
+            delete: |p0| unsafe {
+                WithIsolateScopeMixin_7a61::v8_dtor_7f76a(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: |p0| rt::pure_virtual(),
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        },
+    },));
+
+impl WithIsolateScopeMixin_7a61 {
     #[inline]
     pub unsafe fn v8_dtor_7f76a(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_7a61_VTABLE.0.0.slots as *const rt::Table;
         HandleScope::dtor(&raw mut (*this).handle_scope_);
         Isolate_Scope::dtor(&raw mut (*this).isolate_scope_);
-        WithIsolateMixin_34c0::v8_dtor_6cb1d(this as *mut WithIsolateMixin_34c0);
+        <WithIsolateMixin<WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin_Test>>>::v8_dtor_6cb1d(
+            this as *mut WithIsolateMixin<WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin_Test>>,
+        );
     }
 
     #[inline]
     pub unsafe fn v8_ctor_2b48c(this: *mut Self) {
-        WithIsolateMixin_34c0::v8_ctor_c7ceb(this as *mut WithIsolateMixin_34c0);
+        <WithIsolateMixin<WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin_Test>>>::v8_ctor_c7ceb(
+            this as *mut WithIsolateMixin<WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin_Test>>,
+        );
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_7a61_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_scope_ =
-            Isolate_Scope::new(WithIsolateMixin_34c0::v8_isolate(this as *const WithIsolateMixin_34c0));
-        (*this).handle_scope_ =
-            HandleScope::new(WithIsolateMixin_34c0::v8_isolate(this as *const WithIsolateMixin_34c0));
+        (*this).isolate_scope_ = Isolate_Scope::new(<WithIsolateMixin<
+            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin_Test>,
+        >>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin_Test>>,
+        ));
+        (*this).handle_scope_ = HandleScope::new(<WithIsolateMixin<
+            WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin_Test>,
+        >>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<WithModuleFeatureFlagsMixin_Test>>,
+        ));
     }
 }
 
-pub static WithIsolateScopeMixin_d3d0_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateScopeMixin_vtable<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithIsolateScopeMixin_vtable::<WithIsolateMixin_TestJSSharedMemoryWithPlatform> {
-        destroy: WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::v8_dtor_283b2,
-        delete: |p0| unsafe {
-            WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::v8_dtor_283b2(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
+pub type WithIsolateScopeMixin_d3d0 =
+    WithIsolateScopeMixin<WithIsolateMixin<WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>>>;
 
-impl WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform> {
+pub type WithIsolateScopeMixin_d3d0_vtable =
+    WithIsolateScopeMixin_vtable<WithIsolateMixin<WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>>>;
+
+pub static WithIsolateScopeMixin_d3d0_VTABLE: rt::Const<(rt::VTable<WithIsolateScopeMixin_d3d0_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithIsolateScopeMixin_d3d0_vtable {
+            destroy: WithIsolateScopeMixin_d3d0::v8_dtor_283b2,
+            delete: |p0| unsafe {
+                WithIsolateScopeMixin_d3d0::v8_dtor_283b2(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: |p0| rt::pure_virtual(),
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        },
+    },));
+
+impl WithIsolateScopeMixin_d3d0 {
     #[inline]
     pub unsafe fn v8_dtor_283b2(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_d3d0_VTABLE.0.0.slots as *const rt::Table;
         HandleScope::dtor(&raw mut (*this).handle_scope_);
         Isolate_Scope::dtor(&raw mut (*this).isolate_scope_);
-        WithIsolateMixin_TestJSSharedMemoryWithPlatform::v8_dtor_32c27(
-            this as *mut WithIsolateMixin_TestJSSharedMemoryWithPlatform,
+        <WithIsolateMixin<WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>>>::v8_dtor_32c27(
+            this as *mut WithIsolateMixin<WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>>,
         );
     }
 
     #[inline]
     pub unsafe fn v8_ctor_c660e(this: *mut Self) {
-        WithIsolateMixin_TestJSSharedMemoryWithPlatform::v8_ctor_1cffb(
-            this as *mut WithIsolateMixin_TestJSSharedMemoryWithPlatform,
+        <WithIsolateMixin<WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>>>::v8_ctor_1cffb(
+            this as *mut WithIsolateMixin<WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>>,
         );
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_d3d0_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_scope_ = Isolate_Scope::new(WithIsolateMixin_TestJSSharedMemoryWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestJSSharedMemoryWithPlatform,
+        (*this).isolate_scope_ = Isolate_Scope::new(<WithIsolateMixin<
+            WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>,
+        >>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>>,
         ));
-        (*this).handle_scope_ = HandleScope::new(WithIsolateMixin_TestJSSharedMemoryWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestJSSharedMemoryWithPlatform,
+        (*this).handle_scope_ = HandleScope::new(<WithIsolateMixin<
+            WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>,
+        >>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>>,
         ));
     }
 }
 
-pub static WithIsolateScopeMixin_fde5_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateScopeMixin_vtable<WithIsolateMixin_dc3d>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithIsolateScopeMixin_vtable::<WithIsolateMixin_dc3d> {
-        destroy: WithIsolateScopeMixin::<WithIsolateMixin_dc3d>::v8_dtor_c19f7,
-        delete: |p0| unsafe {
-            WithIsolateScopeMixin::<WithIsolateMixin_dc3d>::v8_dtor_c19f7(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
+pub type WithIsolateScopeMixin_fde5 =
+    WithIsolateScopeMixin<WithIsolateMixin<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin_Test>>>;
 
-impl WithIsolateScopeMixin<WithIsolateMixin_dc3d> {
+pub type WithIsolateScopeMixin_fde5_vtable =
+    WithIsolateScopeMixin_vtable<WithIsolateMixin<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin_Test>>>;
+
+pub static WithIsolateScopeMixin_fde5_VTABLE: rt::Const<(rt::VTable<WithIsolateScopeMixin_fde5_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithIsolateScopeMixin_fde5_vtable {
+            destroy: WithIsolateScopeMixin_fde5::v8_dtor_c19f7,
+            delete: |p0| unsafe {
+                WithIsolateScopeMixin_fde5::v8_dtor_c19f7(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: |p0| rt::pure_virtual(),
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        },
+    },));
+
+impl WithIsolateScopeMixin_fde5 {
     #[inline]
     pub unsafe fn v8_dtor_c19f7(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_fde5_VTABLE.0.0.slots as *const rt::Table;
         HandleScope::dtor(&raw mut (*this).handle_scope_);
         Isolate_Scope::dtor(&raw mut (*this).isolate_scope_);
-        WithIsolateMixin_dc3d::v8_dtor_5d5ac(this as *mut WithIsolateMixin_dc3d);
+        <WithIsolateMixin<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin_Test>>>::v8_dtor_5d5ac(
+            this as *mut WithIsolateMixin<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin_Test>>,
+        );
     }
 
     #[inline]
     pub unsafe fn v8_ctor_a556f(this: *mut Self) {
-        WithIsolateMixin_dc3d::v8_ctor_0418d(this as *mut WithIsolateMixin_dc3d);
+        <WithIsolateMixin<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin_Test>>>::v8_ctor_0418d(
+            this as *mut WithIsolateMixin<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin_Test>>,
+        );
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_fde5_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_scope_ =
-            Isolate_Scope::new(WithIsolateMixin_dc3d::v8_isolate(this as *const WithIsolateMixin_dc3d));
-        (*this).handle_scope_ =
-            HandleScope::new(WithIsolateMixin_dc3d::v8_isolate(this as *const WithIsolateMixin_dc3d));
+        (*this).isolate_scope_ = Isolate_Scope::new(<WithIsolateMixin<
+            WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin_Test>,
+        >>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin_Test>>,
+        ));
+        (*this).handle_scope_ = HandleScope::new(<WithIsolateMixin<
+            WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin_Test>,
+        >>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin_Test>>,
+        ));
     }
 }
 
-pub static WithIsolateScopeMixin_3d84_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateScopeMixin_vtable<WithIsolateMixin_SharedHeapEmptyTestPlatform>>,
+pub type WithIsolateScopeMixin_3d84 =
+    WithIsolateScopeMixin<WithIsolateMixin<WithDefaultPlatformMixin<WithEmptySharedHeapFlagsMixin_Test>>>;
+
+pub type WithIsolateScopeMixin_3d84_vtable =
+    WithIsolateScopeMixin_vtable<WithIsolateMixin<WithDefaultPlatformMixin<WithEmptySharedHeapFlagsMixin_Test>>>;
+
+pub static WithIsolateScopeMixin_3d84_VTABLE: rt::Const<(rt::VTable<WithIsolateScopeMixin_3d84_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithIsolateScopeMixin_3d84_vtable {
+            destroy: WithIsolateScopeMixin_3d84::v8_dtor_8c347,
+            delete: |p0| unsafe {
+                WithIsolateScopeMixin_3d84::v8_dtor_8c347(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: |p0| rt::pure_virtual(),
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        },
+    },));
+
+impl WithIsolateScopeMixin_3d84 {
+    #[inline]
+    pub unsafe fn v8_dtor_8c347(this: *mut Self) {
+        *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_3d84_VTABLE.0.0.slots as *const rt::Table;
+        HandleScope::dtor(&raw mut (*this).handle_scope_);
+        Isolate_Scope::dtor(&raw mut (*this).isolate_scope_);
+        <WithIsolateMixin<WithDefaultPlatformMixin<WithEmptySharedHeapFlagsMixin_Test>>>::v8_dtor_2598b(
+            this as *mut WithIsolateMixin<WithDefaultPlatformMixin<WithEmptySharedHeapFlagsMixin_Test>>,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn v8_ctor_c3eb0(this: *mut Self) {
+        <WithIsolateMixin<WithDefaultPlatformMixin<WithEmptySharedHeapFlagsMixin_Test>>>::v8_ctor_1563b(
+            this as *mut WithIsolateMixin<WithDefaultPlatformMixin<WithEmptySharedHeapFlagsMixin_Test>>,
+        );
+        *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_3d84_VTABLE.0.0.slots as *const rt::Table;
+        (*this).isolate_scope_ = Isolate_Scope::new(<WithIsolateMixin<
+            WithDefaultPlatformMixin<WithEmptySharedHeapFlagsMixin_Test>,
+        >>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<WithEmptySharedHeapFlagsMixin_Test>>,
+        ));
+        (*this).handle_scope_ = HandleScope::new(<WithIsolateMixin<
+            WithDefaultPlatformMixin<WithEmptySharedHeapFlagsMixin_Test>,
+        >>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<WithEmptySharedHeapFlagsMixin_Test>>,
+        ));
+    }
+}
+
+pub static WithIsolateScopeMixin_af6f_VTABLE: rt::Const<(
+    rt::VTable<WithIsolateScopeMixin_vtable<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithIsolateScopeMixin_vtable::<WithIsolateMixin_SharedHeapEmptyTestPlatform> {
-        destroy: WithIsolateScopeMixin::<WithIsolateMixin_SharedHeapEmptyTestPlatform>::v8_dtor_8c347,
+    slots: WithIsolateScopeMixin_vtable::<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>> {
+        destroy: WithIsolateScopeMixin::<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>::v8_dtor_1ab9e,
         delete: |p0| unsafe {
-            WithIsolateScopeMixin::<WithIsolateMixin_SharedHeapEmptyTestPlatform>::v8_dtor_8c347(p0);
+            WithIsolateScopeMixin::<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>::v8_dtor_1ab9e(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -2500,181 +2570,122 @@ pub static WithIsolateScopeMixin_3d84_VTABLE: rt::Const<(
     },
 },));
 
-impl WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform> {
-    #[inline]
-    pub unsafe fn v8_dtor_8c347(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_3d84_VTABLE.0.0.slots as *const rt::Table;
-        HandleScope::dtor(&raw mut (*this).handle_scope_);
-        Isolate_Scope::dtor(&raw mut (*this).isolate_scope_);
-        WithIsolateMixin_SharedHeapEmptyTestPlatform::v8_dtor_2598b(
-            this as *mut WithIsolateMixin_SharedHeapEmptyTestPlatform,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn v8_ctor_c3eb0(this: *mut Self) {
-        WithIsolateMixin_SharedHeapEmptyTestPlatform::v8_ctor_1563b(
-            this as *mut WithIsolateMixin_SharedHeapEmptyTestPlatform,
-        );
-        *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_3d84_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_scope_ = Isolate_Scope::new(WithIsolateMixin_SharedHeapEmptyTestPlatform::v8_isolate(
-            this as *const WithIsolateMixin_SharedHeapEmptyTestPlatform,
-        ));
-        (*this).handle_scope_ = HandleScope::new(WithIsolateMixin_SharedHeapEmptyTestPlatform::v8_isolate(
-            this as *const WithIsolateMixin_SharedHeapEmptyTestPlatform,
-        ));
-    }
-}
-
-pub type WithIsolateScopeMixin_af6f =
-    WithIsolateScopeMixin<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test, 0>>;
-
-pub type WithIsolateScopeMixin_af6f_vtable =
-    WithIsolateScopeMixin_vtable<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test, 0>>;
-
-pub static WithIsolateScopeMixin_af6f_VTABLE: rt::Const<(rt::VTable<WithIsolateScopeMixin_af6f_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithIsolateScopeMixin_af6f_vtable {
-            destroy: WithIsolateScopeMixin_af6f::v8_dtor_1ab9e,
-            delete: |p0| unsafe {
-                WithIsolateScopeMixin_af6f::v8_dtor_1ab9e(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl WithIsolateScopeMixin_af6f {
+impl WithIsolateScopeMixin<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>> {
     #[inline]
     pub unsafe fn v8_dtor_1ab9e(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_af6f_VTABLE.0.0.slots as *const rt::Table;
         HandleScope::dtor(&raw mut (*this).handle_scope_);
         Isolate_Scope::dtor(&raw mut (*this).isolate_scope_);
-        WithIsolateMixin::<WithSingleThreadedDefaultPlatformMixin_Test, 0>::v8_dtor_568ce(
-            this as *mut WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test, 0>,
+        <WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>::v8_dtor_568ce(
+            this as *mut WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>,
         );
     }
 
     #[inline]
     pub unsafe fn v8_ctor_970e1(this: *mut Self) {
-        WithIsolateMixin::<WithSingleThreadedDefaultPlatformMixin_Test, 0>::v8_ctor_25dad(
-            this as *mut WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test, 0>,
+        <WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>::v8_ctor_25dad(
+            this as *mut WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>,
         );
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_af6f_VTABLE.0.0.slots as *const rt::Table;
         (*this).isolate_scope_ =
-            Isolate_Scope::new(WithIsolateMixin::<WithSingleThreadedDefaultPlatformMixin_Test, 0>::v8_isolate(
-                this as *const WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test, 0>,
+            Isolate_Scope::new(<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>::v8_isolate(
+                this as *const WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>,
             ));
         (*this).handle_scope_ =
-            HandleScope::new(WithIsolateMixin::<WithSingleThreadedDefaultPlatformMixin_Test, 0>::v8_isolate(
-                this as *const WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test, 0>,
+            HandleScope::new(<WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>>::v8_isolate(
+                this as *const WithIsolateMixin<WithSingleThreadedDefaultPlatformMixin_Test>,
             ));
     }
 }
 
-pub type WithIsolateScopeMixin_fc78 =
-    WithIsolateScopeMixin<WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform, 0>>;
-
-pub type WithIsolateScopeMixin_fc78_vtable =
-    WithIsolateScopeMixin_vtable<WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform, 0>>;
-
-pub static WithIsolateScopeMixin_fc78_VTABLE: rt::Const<(rt::VTable<WithIsolateScopeMixin_fc78_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithIsolateScopeMixin_fc78_vtable {
-            destroy: WithIsolateScopeMixin_fc78::v8_dtor_1dd11,
-            delete: |p0| unsafe {
-                WithIsolateScopeMixin_fc78::v8_dtor_1dd11(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+pub static WithIsolateScopeMixin_fc78_VTABLE: rt::Const<(
+    rt::VTable<WithIsolateScopeMixin_vtable<WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithIsolateScopeMixin_vtable::<WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>> {
+        destroy: WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_dtor_1dd11,
+        delete: |p0| unsafe {
+            WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_dtor_1dd11(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
 
-impl WithIsolateScopeMixin_fc78 {
+impl WithIsolateScopeMixin<WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>> {
     #[inline]
     pub unsafe fn v8_dtor_1dd11(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_fc78_VTABLE.0.0.slots as *const rt::Table;
         HandleScope::dtor(&raw mut (*this).handle_scope_);
         Isolate_Scope::dtor(&raw mut (*this).isolate_scope_);
-        WithIsolateMixin::<WithCppHeapWithCustomSpace_TestWithPlatform, 0>::v8_dtor_addfe(
-            this as *mut WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform, 0>,
+        <WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_dtor_addfe(
+            this as *mut WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>,
         );
     }
 
     #[inline]
     pub unsafe fn v8_ctor_85cb9(this: *mut Self) {
-        WithIsolateMixin::<WithCppHeapWithCustomSpace_TestWithPlatform, 0>::v8_ctor_d0d42(
-            this as *mut WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform, 0>,
+        <WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_ctor_d0d42(
+            this as *mut WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>,
         );
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_fc78_VTABLE.0.0.slots as *const rt::Table;
         (*this).isolate_scope_ =
-            Isolate_Scope::new(WithIsolateMixin::<WithCppHeapWithCustomSpace_TestWithPlatform, 0>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform, 0>,
+            Isolate_Scope::new(<WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>,
             ));
         (*this).handle_scope_ =
-            HandleScope::new(WithIsolateMixin::<WithCppHeapWithCustomSpace_TestWithPlatform, 0>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform, 0>,
+            HandleScope::new(<WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>,
             ));
     }
 }
 
-pub type WithIsolateScopeMixin_daf8 =
-    WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform, 0>>;
-
-pub type WithIsolateScopeMixin_daf8_vtable =
-    WithIsolateScopeMixin_vtable<WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform, 0>>;
-
-pub static WithIsolateScopeMixin_daf8_VTABLE: rt::Const<(rt::VTable<WithIsolateScopeMixin_daf8_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithIsolateScopeMixin_daf8_vtable {
-            destroy: WithIsolateScopeMixin_daf8::v8_dtor_918f5,
-            delete: |p0| unsafe {
-                WithIsolateScopeMixin_daf8::v8_dtor_918f5(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+pub static WithIsolateScopeMixin_daf8_VTABLE: rt::Const<(
+    rt::VTable<WithIsolateScopeMixin_vtable<WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithIsolateScopeMixin_vtable::<WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>> {
+        destroy: WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>>::v8_dtor_918f5,
+        delete: |p0| unsafe {
+            WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>>::v8_dtor_918f5(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
 
-impl WithIsolateScopeMixin_daf8 {
+impl WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>> {
     #[inline]
     pub unsafe fn v8_dtor_918f5(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_daf8_VTABLE.0.0.slots as *const rt::Table;
         HandleScope::dtor(&raw mut (*this).handle_scope_);
         Isolate_Scope::dtor(&raw mut (*this).isolate_scope_);
-        WithIsolateMixin::<WithMockPlatformMixin_TestWithPlatform, 0>::v8_dtor_af590(
-            this as *mut WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform, 0>,
+        <WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>>::v8_dtor_af590(
+            this as *mut WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>,
         );
     }
 
     #[inline]
     pub unsafe fn v8_ctor_61267(this: *mut Self) {
-        WithIsolateMixin::<WithMockPlatformMixin_TestWithPlatform, 0>::v8_ctor_72f9d(
-            this as *mut WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform, 0>,
+        <WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>>::v8_ctor_72f9d(
+            this as *mut WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>,
         );
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_daf8_VTABLE.0.0.slots as *const rt::Table;
         (*this).isolate_scope_ =
-            Isolate_Scope::new(WithIsolateMixin::<WithMockPlatformMixin_TestWithPlatform, 0>::v8_isolate(
-                this as *const WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform, 0>,
+            Isolate_Scope::new(<WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>>::v8_isolate(
+                this as *const WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>,
             ));
         (*this).handle_scope_ =
-            HandleScope::new(WithIsolateMixin::<WithMockPlatformMixin_TestWithPlatform, 0>::v8_isolate(
-                this as *const WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform, 0>,
+            HandleScope::new(<WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>>::v8_isolate(
+                this as *const WithIsolateMixin<WithMockPlatformMixin_TestWithPlatform>,
             ));
     }
 }
@@ -2761,96 +2772,124 @@ impl WithIsolateScopeMixin<WithIsolateMixin_42f9> {
     }
 }
 
-pub static WithIsolateScopeMixin_f9b2_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateScopeMixin_vtable<WithIsolateMixin_d51d>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithIsolateScopeMixin_vtable::<WithIsolateMixin_d51d> {
-        destroy: WithIsolateScopeMixin::<WithIsolateMixin_d51d>::v8_dtor_01e18,
-        delete: |p0| unsafe {
-            WithIsolateScopeMixin::<WithIsolateMixin_d51d>::v8_dtor_01e18(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
+pub type WithIsolateScopeMixin_f9b2 =
+    WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<WithStressCompaction_TestWithPlatform>>>;
 
-impl WithIsolateScopeMixin<WithIsolateMixin_d51d> {
+pub type WithIsolateScopeMixin_f9b2_vtable =
+    WithIsolateScopeMixin_vtable<WithIsolateMixin<WithCppHeap<WithStressCompaction_TestWithPlatform>>>;
+
+pub static WithIsolateScopeMixin_f9b2_VTABLE: rt::Const<(rt::VTable<WithIsolateScopeMixin_f9b2_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithIsolateScopeMixin_f9b2_vtable {
+            destroy: WithIsolateScopeMixin_f9b2::v8_dtor_01e18,
+            delete: |p0| unsafe {
+                WithIsolateScopeMixin_f9b2::v8_dtor_01e18(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: |p0| rt::pure_virtual(),
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        },
+    },));
+
+impl WithIsolateScopeMixin_f9b2 {
     #[inline]
     pub unsafe fn v8_dtor_01e18(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_f9b2_VTABLE.0.0.slots as *const rt::Table;
         HandleScope::dtor(&raw mut (*this).handle_scope_);
         Isolate_Scope::dtor(&raw mut (*this).isolate_scope_);
-        WithIsolateMixin_d51d::v8_dtor_c44b2(this as *mut WithIsolateMixin_d51d);
+        <WithIsolateMixin<WithCppHeap<WithStressCompaction_TestWithPlatform>>>::v8_dtor_c44b2(
+            this as *mut WithIsolateMixin<WithCppHeap<WithStressCompaction_TestWithPlatform>>,
+        );
     }
 
     #[inline]
     pub unsafe fn v8_ctor_ab396(this: *mut Self) {
-        WithIsolateMixin_d51d::v8_ctor_a1bfe(this as *mut WithIsolateMixin_d51d);
+        <WithIsolateMixin<WithCppHeap<WithStressCompaction_TestWithPlatform>>>::v8_ctor_a1bfe(
+            this as *mut WithIsolateMixin<WithCppHeap<WithStressCompaction_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_f9b2_VTABLE.0.0.slots as *const rt::Table;
         (*this).isolate_scope_ =
-            Isolate_Scope::new(WithIsolateMixin_d51d::v8_isolate(this as *const WithIsolateMixin_d51d));
+            Isolate_Scope::new(<WithIsolateMixin<WithCppHeap<WithStressCompaction_TestWithPlatform>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<WithStressCompaction_TestWithPlatform>>,
+            ));
         (*this).handle_scope_ =
-            HandleScope::new(WithIsolateMixin_d51d::v8_isolate(this as *const WithIsolateMixin_d51d));
+            HandleScope::new(<WithIsolateMixin<WithCppHeap<WithStressCompaction_TestWithPlatform>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<WithStressCompaction_TestWithPlatform>>,
+            ));
     }
 }
 
-pub static WithIsolateScopeMixin_7b75_VTABLE: rt::Const<(
-    rt::VTable<WithIsolateScopeMixin_vtable<WithIsolateMixin_9c72>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithIsolateScopeMixin_vtable::<WithIsolateMixin_9c72> {
-        destroy: WithIsolateScopeMixin::<WithIsolateMixin_9c72>::v8_dtor_aa248,
-        delete: |p0| unsafe {
-            WithIsolateScopeMixin::<WithIsolateMixin_9c72>::v8_dtor_aa248(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
+pub type WithIsolateScopeMixin_7b75 =
+    WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform>>>;
 
-impl WithIsolateScopeMixin<WithIsolateMixin_9c72> {
+pub type WithIsolateScopeMixin_7b75_vtable =
+    WithIsolateScopeMixin_vtable<WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform>>>;
+
+pub static WithIsolateScopeMixin_7b75_VTABLE: rt::Const<(rt::VTable<WithIsolateScopeMixin_7b75_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithIsolateScopeMixin_7b75_vtable {
+            destroy: WithIsolateScopeMixin_7b75::v8_dtor_aa248,
+            delete: |p0| unsafe {
+                WithIsolateScopeMixin_7b75::v8_dtor_aa248(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: |p0| rt::pure_virtual(),
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        },
+    },));
+
+impl WithIsolateScopeMixin_7b75 {
     #[inline]
     pub unsafe fn v8_dtor_aa248(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_7b75_VTABLE.0.0.slots as *const rt::Table;
         HandleScope::dtor(&raw mut (*this).handle_scope_);
         Isolate_Scope::dtor(&raw mut (*this).isolate_scope_);
-        WithIsolateMixin_9c72::v8_dtor_c4141(this as *mut WithIsolateMixin_9c72);
+        <WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform>>>::v8_dtor_c4141(
+            this as *mut WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform>>,
+        );
     }
 
     #[inline]
     pub unsafe fn v8_ctor_55519(this: *mut Self) {
-        WithIsolateMixin_9c72::v8_ctor_912db(this as *mut WithIsolateMixin_9c72);
+        <WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform>>>::v8_ctor_912db(
+            this as *mut WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_7b75_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_scope_ =
-            Isolate_Scope::new(WithIsolateMixin_9c72::v8_isolate(this as *const WithIsolateMixin_9c72));
-        (*this).handle_scope_ =
-            HandleScope::new(WithIsolateMixin_9c72::v8_isolate(this as *const WithIsolateMixin_9c72));
+        (*this).isolate_scope_ = Isolate_Scope::new(<WithIsolateMixin<
+            WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform>,
+        >>::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform>>,
+        ));
+        (*this).handle_scope_ = HandleScope::new(<WithIsolateMixin<
+            WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform>,
+        >>::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform>>,
+        ));
     }
 }
 
-pub type WithIsolateScopeMixin_2fbc =
-    WithIsolateScopeMixin<WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform, 0>>;
-
-pub type WithIsolateScopeMixin_2fbc_vtable =
-    WithIsolateScopeMixin_vtable<WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform, 0>>;
-
-pub static WithIsolateScopeMixin_2fbc_VTABLE: rt::Const<(rt::VTable<WithIsolateScopeMixin_2fbc_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithIsolateScopeMixin_2fbc_vtable {
-            destroy: WithIsolateScopeMixin_2fbc::v8_dtor_ef10f,
+pub static WithIsolateScopeMixin_2fbc_VTABLE: rt::Const<(
+    rt::VTable<
+        WithIsolateScopeMixin_vtable<WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>>,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots:
+        WithIsolateScopeMixin_vtable::<WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>> {
+            destroy: WithIsolateScopeMixin::<
+                WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>,
+            >::v8_dtor_ef10f,
             delete: |p0| unsafe {
-                WithIsolateScopeMixin_2fbc::v8_dtor_ef10f(p0);
+                WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>>::v8_dtor_ef10f(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -2858,212 +2897,193 @@ pub static WithIsolateScopeMixin_2fbc_VTABLE: rt::Const<(rt::VTable<WithIsolateS
             TestBody: |p0| rt::pure_virtual(),
             Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
         },
-    },));
+},));
 
-impl WithIsolateScopeMixin_2fbc {
+impl WithIsolateScopeMixin<WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>> {
     #[inline]
     pub unsafe fn v8_dtor_ef10f(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_2fbc_VTABLE.0.0.slots as *const rt::Table;
         HandleScope::dtor(&raw mut (*this).handle_scope_);
         Isolate_Scope::dtor(&raw mut (*this).isolate_scope_);
-        WithIsolateMixin::<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform, 0>::v8_dtor_7f319(
-            this as *mut WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform, 0>,
+        <WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>>::v8_dtor_7f319(
+            this as *mut WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>,
         );
     }
 
     #[inline]
     pub unsafe fn v8_ctor_9327e(this: *mut Self) {
-        WithIsolateMixin::<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform, 0>::v8_ctor_546dc(
-            this as *mut WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform, 0>,
+        <WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>>::v8_ctor_546dc(
+            this as *mut WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>,
         );
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_2fbc_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_scope_ = Isolate_Scope::new(WithIsolateMixin::<
+        (*this).isolate_scope_ = Isolate_Scope::new(<WithIsolateMixin<
             WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform,
-            0,
-        >::v8_isolate(
-            this as *const WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform, 0>,
+        >>::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>,
         ));
-        (*this).handle_scope_ = HandleScope::new(WithIsolateMixin::<
+        (*this).handle_scope_ = HandleScope::new(<WithIsolateMixin<
             WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform,
-            0,
-        >::v8_isolate(
-            this as *const WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform, 0>,
+        >>::v8_isolate(
+            this as *const WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>,
         ));
     }
 }
 
-pub type WithIsolateScopeMixin_2df2 = WithIsolateScopeMixin<WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform, 0>>;
+pub static WithIsolateScopeMixin_2df2_VTABLE: rt::Const<(rt::VTable<WithIsolateScopeMixin_vtable<WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: WithIsolateScopeMixin_vtable::<WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>> { destroy: WithIsolateScopeMixin::<WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_dtor_26bb9, delete: |p0| unsafe {
+        WithIsolateScopeMixin::<WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_dtor_26bb9(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) }, TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) }, TestBody: |p0| rt::pure_virtual(), Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) } } },
+));
 
-pub type WithIsolateScopeMixin_2df2_vtable = WithIsolateScopeMixin_vtable<WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform, 0>>;
-
-pub static WithIsolateScopeMixin_2df2_VTABLE: rt::Const<(rt::VTable<WithIsolateScopeMixin_2df2_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithIsolateScopeMixin_2df2_vtable {
-            destroy: WithIsolateScopeMixin_2df2::v8_dtor_26bb9,
-            delete: |p0| unsafe {
-                WithIsolateScopeMixin_2df2::v8_dtor_26bb9(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-impl WithIsolateScopeMixin_2df2 {
+impl WithIsolateScopeMixin<WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>> {
     #[inline]
     pub unsafe fn v8_dtor_26bb9(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_2df2_VTABLE.0.0.slots as *const rt::Table;
         HandleScope::dtor(&raw mut (*this).handle_scope_);
         Isolate_Scope::dtor(&raw mut (*this).isolate_scope_);
-        WithIsolateMixin::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform, 0>::v8_dtor_ff573(this as *mut WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform, 0>);
+        <WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_dtor_ff573(this as *mut WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>);
     }
 
     #[inline]
     pub unsafe fn v8_ctor_602fa(this: *mut Self) {
-        WithIsolateMixin::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform, 0>::v8_ctor_2bd1d(this as *mut WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform, 0>);
+        <WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_ctor_2bd1d(this as *mut WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>);
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_2df2_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_scope_ = Isolate_Scope::new(WithIsolateMixin::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform, 0>::v8_isolate(this as *const WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform, 0>));
-        (*this).handle_scope_ = HandleScope::new(WithIsolateMixin::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform, 0>::v8_isolate(this as *const WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform, 0>));
+        (*this).isolate_scope_ = Isolate_Scope::new(<WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_isolate(this as *const WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>));
+        (*this).handle_scope_ = HandleScope::new(<WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_isolate(this as *const WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>));
     }
 }
 
-pub type WithIsolateScopeMixin_1900 = WithIsolateScopeMixin<
-    WithIsolateMixin<
-        crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase,
-        0,
+pub static WithIsolateScopeMixin_1900_VTABLE: rt::Const<(
+    rt::VTable<
+        WithIsolateScopeMixin_vtable<
+            WithIsolateMixin<
+                crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase,
+            >,
+        >,
     >,
->;
-
-pub type WithIsolateScopeMixin_2776 =
-    WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>>;
-
-pub type WithIsolateScopeMixin_2776_vtable =
-    WithIsolateScopeMixin_vtable<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>>;
-
-pub type WithIsolateScopeMixin_1900_vtable = WithIsolateScopeMixin_vtable<
-    WithIsolateMixin<
-        crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase,
-        0,
-    >,
->;
-
-pub static WithIsolateScopeMixin_1900_VTABLE: rt::Const<(rt::VTable<WithIsolateScopeMixin_1900_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithIsolateScopeMixin_1900_vtable {
-            destroy: WithIsolateScopeMixin_1900::v8_dtor_5165d,
-            delete: |p0| unsafe {
-                WithIsolateScopeMixin_1900::v8_dtor_5165d(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe {
-                crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase::TearDown(p0 as *mut crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase)
-            },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithIsolateScopeMixin_vtable::<
+        WithIsolateMixin<
+            crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase,
+        >,
+    > {
+        destroy: WithIsolateScopeMixin::<
+            WithIsolateMixin<
+                crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase,
+            >,
+        >::v8_dtor_5165d,
+        delete: |p0| unsafe {
+            WithIsolateScopeMixin::<WithIsolateMixin<crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_5165d(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
-
-pub static WithIsolateScopeMixin_2776_VTABLE: rt::Const<(rt::VTable<WithIsolateScopeMixin_2776_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithIsolateScopeMixin_2776_vtable {
-            destroy: WithIsolateScopeMixin_2776::v8_dtor_1079a,
-            delete: |p0| unsafe {
-                WithIsolateScopeMixin_2776::v8_dtor_1079a(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe {
-                WithMockPlatformMixin_WasmUninitializedTestBase::TearDown(
-                    p0 as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
-                )
-            },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe {
+            crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase::TearDown(p0 as *mut crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase)
         },
-    },));
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
 
-impl WithIsolateScopeMixin_2776 {
+pub static WithIsolateScopeMixin_2776_VTABLE: rt::Const<(
+    rt::VTable<WithIsolateScopeMixin_vtable<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithIsolateScopeMixin_vtable::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>> {
+        destroy:
+            WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a,
+        delete: |p0| unsafe {
+            WithIsolateScopeMixin::<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_1079a(
+                p0,
+            );
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe {
+            WithMockPlatformMixin_WasmUninitializedTestBase::TearDown(
+                p0 as *mut WithMockPlatformMixin_WasmUninitializedTestBase,
+            )
+        },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+impl WithIsolateScopeMixin<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>> {
     #[inline]
     pub unsafe fn v8_dtor_1079a(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_2776_VTABLE.0.0.slots as *const rt::Table;
         HandleScope::dtor(&raw mut (*this).handle_scope_);
         Isolate_Scope::dtor(&raw mut (*this).isolate_scope_);
-        WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_dtor_6270c(
-            this as *mut WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_dtor_6270c(
+            this as *mut WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
     }
 
     #[inline]
     pub unsafe fn v8_ctor_b4956(this: *mut Self) {
-        WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_ctor_5204f(
-            this as *mut WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+        <WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_ctor_5204f(
+            this as *mut WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
         );
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_2776_VTABLE.0.0.slots as *const rt::Table;
         (*this).isolate_scope_ =
-            Isolate_Scope::new(WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-                this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+            Isolate_Scope::new(<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+                this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
             ));
         (*this).handle_scope_ =
-            HandleScope::new(WithIsolateMixin::<WithMockPlatformMixin_WasmUninitializedTestBase, 0>::v8_isolate(
-                this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase, 0>,
+            HandleScope::new(<WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>>::v8_isolate(
+                this as *const WithIsolateMixin<WithMockPlatformMixin_WasmUninitializedTestBase>,
             ));
     }
 }
 
-impl WithIsolateScopeMixin_1900 {
+impl
+    WithIsolateScopeMixin<
+        WithIsolateMixin<
+            crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase,
+        >,
+    >
+{
     #[inline]
     pub unsafe fn v8_dtor_5165d(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_1900_VTABLE.0.0.slots as *const rt::Table;
         HandleScope::dtor(&raw mut (*this).handle_scope_);
         Isolate_Scope::dtor(&raw mut (*this).isolate_scope_);
-        WithIsolateMixin::<
+        <WithIsolateMixin<
             crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase,
-            0,
-        >::v8_dtor_050cb(
+        >>::v8_dtor_050cb(
             this as *mut WithIsolateMixin<
                 crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase,
-                0,
             >,
         );
     }
 
     #[inline]
     pub unsafe fn v8_ctor_003ee(this: *mut Self) {
-        WithIsolateMixin::<
+        <WithIsolateMixin<
             crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase,
-            0,
-        >::v8_ctor_a2ff1(
+        >>::v8_ctor_a2ff1(
             this as *mut WithIsolateMixin<
                 crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase,
-                0,
             >,
         );
         *(this as *mut *const rt::Table) = &raw const WithIsolateScopeMixin_1900_VTABLE.0.0.slots as *const rt::Table;
-        (*this).isolate_scope_ = Isolate_Scope::new(WithIsolateMixin::<
+        (*this).isolate_scope_ = Isolate_Scope::new(<WithIsolateMixin<
             crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase,
-            0,
-        >::v8_isolate(
+        >>::v8_isolate(
             this as *const WithIsolateMixin<
                 crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase,
-                0,
             >,
         ));
-        (*this).handle_scope_ = HandleScope::new(WithIsolateMixin::<
+        (*this).handle_scope_ = HandleScope::new(<WithIsolateMixin<
             crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase,
-            0,
-        >::v8_isolate(
+        >>::v8_isolate(
             this as *const WithIsolateMixin<
                 crate::test_::unittests::wasm::wasm_metrics_unittest::WithMockPlatformMixin_WasmUninitializedTestBase,
-                0,
             >,
         ));
     }
@@ -3113,10 +3133,10 @@ impl WithIsolateScopeMixin<WithIsolateMixin_WasmUninitializedTestBase> {
     }
 }
 
-impl<T: Copy> WithIsolateScopeMixin<WithIsolateMixin<T, 0>> {
+impl<T: Copy> WithIsolateScopeMixin<WithIsolateMixin<T>> {
     #[inline]
     pub unsafe fn isolate(this: *const Self) -> *mut Isolate {
-        WithIsolateMixin::<T, 0>::v8_isolate(this as *const WithIsolateMixin<T, 0>)
+        <WithIsolateMixin<T>>::v8_isolate(this as *const WithIsolateMixin<T>)
     }
 
     #[inline]
@@ -3130,7 +3150,7 @@ impl<T: Copy> WithIsolateScopeMixin<WithIsolateMixin<T, 0>> {
             context,
             MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
                 &mut crate::include::v8_primitive::String_::NewFromUtf8(
-                    WithIsolateMixin::<T, 0>::v8_isolate(this as *const WithIsolateMixin<T, 0>),
+                    <WithIsolateMixin<T>>::v8_isolate(this as *const WithIsolateMixin<T>),
                     source,
                     new_string_type::kNormal,
                     -1,
@@ -3145,7 +3165,7 @@ impl<T: Copy> WithIsolateScopeMixin<WithIsolateMixin<T, 0>> {
             this,
             MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
                 &mut crate::include::v8_primitive::String_::NewFromUtf8(
-                    WithIsolateMixin::<T, 0>::v8_isolate(this as *const WithIsolateMixin<T, 0>),
+                    <WithIsolateMixin<T>>::v8_isolate(this as *const WithIsolateMixin<T>),
                     source,
                     new_string_type::kNormal,
                     -1,
@@ -3172,7 +3192,7 @@ impl<T: Copy> WithIsolateScopeMixin<WithIsolateMixin<T, 0>> {
     pub unsafe fn NewString(this: *mut Self, string: *const i8) -> Local<crate::include::v8_primitive::String_> {
         MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
             &mut crate::include::v8_primitive::String_::NewFromUtf8(
-                WithIsolateMixin::<T, 0>::v8_isolate(this as *const WithIsolateMixin<T, 0>),
+                <WithIsolateMixin<T>>::v8_isolate(this as *const WithIsolateMixin<T>),
                 string,
                 new_string_type::kNormal,
                 -1,
@@ -3184,7 +3204,7 @@ impl<T: Copy> WithIsolateScopeMixin<WithIsolateMixin<T, 0>> {
     pub unsafe fn EmptyMessageQueues(this: *mut Self) {
         while PumpMessageLoop(
             V8::GetCurrentPlatform(),
-            WithIsolateMixin::<T, 0>::v8_isolate(this as *const WithIsolateMixin<T, 0>),
+            <WithIsolateMixin<T>>::v8_isolate(this as *const WithIsolateMixin<T>),
             message_loop_behavior::kDoNotWait,
         ) {}
     }
@@ -3263,7 +3283,7 @@ impl<T: Copy, const N: u32> WithIsolateScopeMixin<WithIsolateMixin<T, N>> {
     }
 }
 
-impl<T: Copy> WithIsolateScopeMixin<WithIsolateMixin<WithDefaultPlatformMixin<T>, 0>> {
+impl<T: Copy> WithIsolateScopeMixin<WithIsolateMixin<WithDefaultPlatformMixin<T>>> {
     #[inline]
     pub unsafe fn InvokeMajorGC(this: *mut Self, isolate: *mut crate::src::execution::isolate::Isolate) {
         let iso: *mut crate::src::execution::isolate::Isolate =
@@ -3315,35 +3335,34 @@ pub static WithContextMixin_5d46_VTABLE: rt::Const<(
     },
 },));
 
-pub static TestWithContext_VTABLE: rt::Const<(
-    rt::VTable<WithContextMixin_vtable<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithContextMixin_vtable::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>> {
-        destroy: WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f,
-        delete: |p0| unsafe {
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static TestWithContext_VTABLE: rt::Const<(rt::VTable<WithContextMixin_vtable<TestWithIsolate>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithContextMixin_vtable::<TestWithIsolate> {
+            destroy: WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f,
+            delete: |p0| unsafe {
+                WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: |p0| rt::pure_virtual(),
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
         },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
+    },));
 
 pub static WithContextMixin_0b43_VTABLE: rt::Const<(
-    rt::VTable<WithContextMixin_vtable<WithIsolateScopeMixin<WithIsolateMixin_8a43>>>,
+    rt::VTable<WithContextMixin_vtable<WithIsolateScopeMixin_b68d>>,
     rt::VTable<WithParamInterface_vtable<CompileType>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithContextMixin_vtable::<WithIsolateScopeMixin<WithIsolateMixin_8a43>> {
-            destroy: WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_8a43>>::v8_dtor_15380,
+        slots: WithContextMixin_vtable::<WithIsolateScopeMixin_b68d> {
+            destroy: WithContextMixin::<WithIsolateScopeMixin_b68d>::v8_dtor_15380,
             delete: |p0| unsafe {
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_8a43>>::v8_dtor_15380(p0);
+                WithContextMixin::<WithIsolateScopeMixin_b68d>::v8_dtor_15380(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -3357,13 +3376,13 @@ pub static WithContextMixin_0b43_VTABLE: rt::Const<(
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<CompileType> {
             destroy: |p0| unsafe {
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_8a43>>::v8_dtor_15380(
-                    (p0 as *mut u8).sub(16) as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_8a43>>
+                WithContextMixin::<WithIsolateScopeMixin_b68d>::v8_dtor_15380(
+                    (p0 as *mut u8).sub(16) as *mut WithContextMixin<WithIsolateScopeMixin_b68d>
                 )
             },
             delete: |p0| unsafe {
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_8a43>>::v8_dtor_15380(
-                    (p0 as *mut u8).sub(16) as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_8a43>>,
+                WithContextMixin::<WithIsolateScopeMixin_b68d>::v8_dtor_15380(
+                    (p0 as *mut u8).sub(16) as *mut WithContextMixin<WithIsolateScopeMixin_b68d>
                 );
                 rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
             },
@@ -3373,17 +3392,14 @@ pub static WithContextMixin_0b43_VTABLE: rt::Const<(
 ));
 
 pub static TestJSSharedMemoryWithContext_VTABLE: rt::Const<(
-    rt::VTable<WithContextMixin_vtable<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>>,
+    rt::VTable<WithContextMixin_vtable<WithIsolateScopeMixin_d3d0>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithContextMixin_vtable::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>> {
-        destroy:
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::v8_dtor_df7dc,
+    slots: WithContextMixin_vtable::<WithIsolateScopeMixin_d3d0> {
+        destroy: WithContextMixin::<WithIsolateScopeMixin_d3d0>::v8_dtor_df7dc,
         delete: |p0| unsafe {
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::v8_dtor_df7dc(
-                p0,
-            );
+            WithContextMixin::<WithIsolateScopeMixin_d3d0>::v8_dtor_df7dc(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -3394,14 +3410,14 @@ pub static TestJSSharedMemoryWithContext_VTABLE: rt::Const<(
 },));
 
 pub static TestShadowRealmWithContext_VTABLE: rt::Const<(
-    rt::VTable<WithContextMixin_vtable<WithIsolateScopeMixin<WithIsolateMixin_dc3d>>>,
+    rt::VTable<WithContextMixin_vtable<WithIsolateScopeMixin_fde5>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithContextMixin_vtable::<WithIsolateScopeMixin<WithIsolateMixin_dc3d>> {
-        destroy: WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_dc3d>>::v8_dtor_edfee,
+    slots: WithContextMixin_vtable::<WithIsolateScopeMixin_fde5> {
+        destroy: WithContextMixin::<WithIsolateScopeMixin_fde5>::v8_dtor_edfee,
         delete: |p0| unsafe {
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_dc3d>>::v8_dtor_edfee(p0);
+            WithContextMixin::<WithIsolateScopeMixin_fde5>::v8_dtor_edfee(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -3429,28 +3445,23 @@ pub static WithContextMixin_45ed_VTABLE: rt::Const<(
     },
 },));
 
-pub type WithContextMixin_1866 =
-    WithContextMixin<WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_fc78>>>;
-
-pub type WithContextMixin_1866_vtable =
-    WithContextMixin_vtable<WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_fc78>>>;
-
-pub static WithContextMixin_1866_VTABLE: rt::Const<(rt::VTable<WithContextMixin_1866_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithContextMixin_1866_vtable {
-            destroy: WithContextMixin_1866::v8_dtor_45ab2,
-            delete: |p0| unsafe {
-                WithContextMixin_1866::v8_dtor_45ab2(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+pub static WithContextMixin_1866_VTABLE: rt::Const<(
+    rt::VTable<WithContextMixin_vtable<WithHeapInternals<WithInternalIsolateMixin_9c7e>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithContextMixin_vtable::<WithHeapInternals<WithInternalIsolateMixin_9c7e>> {
+        destroy: WithContextMixin::<WithHeapInternals<WithInternalIsolateMixin_9c7e>>::v8_dtor_45ab2,
+        delete: |p0| unsafe {
+            WithContextMixin::<WithHeapInternals<WithInternalIsolateMixin_9c7e>>::v8_dtor_45ab2(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
 
 pub static TestWithHeapInternalsAndContext_VTABLE: rt::Const<(
     rt::VTable<WithContextMixin_vtable<TestWithHeapInternals>>,
@@ -3470,14 +3481,20 @@ pub static TestWithHeapInternalsAndContext_VTABLE: rt::Const<(
     },
 },));
 
-pub static WithContextMixin_785a_VTABLE: rt::Const<(rt::VTable<WithContextMixin_vtable<WithHeapInternals_c6dd>>,)> =
+pub type WithContextMixin_785a =
+    WithContextMixin<WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_f9b2>>>;
+
+pub type WithContextMixin_785a_vtable =
+    WithContextMixin_vtable<WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_f9b2>>>;
+
+pub static WithContextMixin_785a_VTABLE: rt::Const<(rt::VTable<WithContextMixin_785a_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithContextMixin_vtable::<WithHeapInternals_c6dd> {
-            destroy: WithContextMixin::<WithHeapInternals_c6dd>::v8_dtor_da90b,
+        slots: WithContextMixin_785a_vtable {
+            destroy: WithContextMixin_785a::v8_dtor_da90b,
             delete: |p0| unsafe {
-                WithContextMixin::<WithHeapInternals_c6dd>::v8_dtor_da90b(p0);
+                WithContextMixin_785a::v8_dtor_da90b(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -3487,14 +3504,20 @@ pub static WithContextMixin_785a_VTABLE: rt::Const<(rt::VTable<WithContextMixin_
         },
     },));
 
-pub static WithContextMixin_bafd_VTABLE: rt::Const<(rt::VTable<WithContextMixin_vtable<WithHeapInternals_f0e5>>,)> =
+pub type WithContextMixin_bafd =
+    WithContextMixin<WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_7b75>>>;
+
+pub type WithContextMixin_bafd_vtable =
+    WithContextMixin_vtable<WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_7b75>>>;
+
+pub static WithContextMixin_bafd_VTABLE: rt::Const<(rt::VTable<WithContextMixin_bafd_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithContextMixin_vtable::<WithHeapInternals_f0e5> {
-            destroy: WithContextMixin::<WithHeapInternals_f0e5>::v8_dtor_e6cd2,
+        slots: WithContextMixin_bafd_vtable {
+            destroy: WithContextMixin_bafd::v8_dtor_e6cd2,
             delete: |p0| unsafe {
-                WithContextMixin::<WithHeapInternals_f0e5>::v8_dtor_e6cd2(p0);
+                WithContextMixin_bafd::v8_dtor_e6cd2(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -3504,61 +3527,57 @@ pub static WithContextMixin_bafd_VTABLE: rt::Const<(rt::VTable<WithContextMixin_
         },
     },));
 
-pub type WithContextMixin_5831 =
-    WithContextMixin<WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>>>;
-
-pub type WithContextMixin_5831_vtable =
-    WithContextMixin_vtable<WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>>>;
-
-pub static WithContextMixin_5831_VTABLE: rt::Const<(rt::VTable<WithContextMixin_5831_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithContextMixin_5831_vtable {
-            destroy: WithContextMixin_5831::v8_dtor_5e00b,
-            delete: |p0| unsafe {
-                WithContextMixin_5831::v8_dtor_5e00b(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-pub type WithContextMixin_0480 =
-    WithContextMixin<WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_2df2>>>;
-
-pub type WithContextMixin_0480_vtable =
-    WithContextMixin_vtable<WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_2df2>>>;
-
-pub static WithContextMixin_0480_VTABLE: rt::Const<(rt::VTable<WithContextMixin_0480_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithContextMixin_0480_vtable {
-            destroy: WithContextMixin_0480::v8_dtor_61b0f,
-            delete: |p0| unsafe {
-                WithContextMixin_0480::v8_dtor_61b0f(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-        },
-    },));
-
-pub static WithContextMixin_TestWithIsolateAndZone_VTABLE: rt::Const<(
-    rt::VTable<WithContextMixin_vtable<TestWithIsolateAndZone>>,
+pub static WithContextMixin_5831_VTABLE: rt::Const<(
+    rt::VTable<WithContextMixin_vtable<WithHeapInternals<WithInternalIsolateMixin_4ce3>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithContextMixin_vtable::<TestWithIsolateAndZone> {
-        destroy: WithContextMixin::<TestWithIsolateAndZone>::v8_dtor_2c367,
+    slots: WithContextMixin_vtable::<WithHeapInternals<WithInternalIsolateMixin_4ce3>> {
+        destroy: WithContextMixin::<WithHeapInternals<WithInternalIsolateMixin_4ce3>>::v8_dtor_5e00b,
         delete: |p0| unsafe {
-            WithContextMixin::<TestWithIsolateAndZone>::v8_dtor_2c367(p0);
+            WithContextMixin::<WithHeapInternals<WithInternalIsolateMixin_4ce3>>::v8_dtor_5e00b(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+pub static WithContextMixin_0480_VTABLE: rt::Const<(
+    rt::VTable<WithContextMixin_vtable<WithHeapInternals<WithInternalIsolateMixin_b23e>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithContextMixin_vtable::<WithHeapInternals<WithInternalIsolateMixin_b23e>> {
+        destroy: WithContextMixin::<WithHeapInternals<WithInternalIsolateMixin_b23e>>::v8_dtor_61b0f,
+        delete: |p0| unsafe {
+            WithContextMixin::<WithHeapInternals<WithInternalIsolateMixin_b23e>>::v8_dtor_61b0f(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
+
+pub type WithContextMixin_TestWithIsolateAndZone =
+    WithContextMixin<WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>>;
+
+pub type WithContextMixin_TestWithIsolateAndZone_vtable =
+    WithContextMixin_vtable<WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>>;
+
+pub static WithContextMixin_TestWithIsolateAndZone_VTABLE: rt::Const<(
+    rt::VTable<WithContextMixin_TestWithIsolateAndZone_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithContextMixin_TestWithIsolateAndZone_vtable {
+        destroy: WithContextMixin_TestWithIsolateAndZone::v8_dtor_2c367,
+        delete: |p0| unsafe {
+            WithContextMixin_TestWithIsolateAndZone::v8_dtor_2c367(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -3609,16 +3628,16 @@ impl WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform_1>
     }
 }
 
-impl WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>> {
+impl WithContextMixin<TestWithIsolate> {
     #[inline]
     pub unsafe fn v8_ctor_6507f(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const TestWithContext_VTABLE.0.0.slots as *const rt::Table;
         (*this).context_ = Global::<Context>::new();
         let context = Context::New(
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -3630,7 +3649,9 @@ impl WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>> 
         Context::Enter(Local::<Context>::op_arrow(&raw const context));
         PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(
             &raw mut (*this).context_.base,
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             &raw const context,
         );
     }
@@ -3640,28 +3661,28 @@ impl WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>> 
         *(this as *mut *const rt::Table) = &raw const TestWithContext_VTABLE.0.0.slots as *const rt::Table;
         Context::Exit(Local::<Context>::op_arrow(&PersistentBase::<Context>::Get(
             &raw const (*this).context_.base,
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         )));
         PersistentBase::<Context>::Reset(&raw mut (*this).context_.base);
         Global::<Context>::dtor(&raw mut (*this).context_);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate);
     }
 }
 
-impl WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_8a43>> {
+impl WithContextMixin<WithIsolateScopeMixin_b68d> {
     #[inline]
     pub unsafe fn v8_ctor_c4252(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_8a43>::v8_ctor_0d5b7(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_8a43>,
-        );
+        WithIsolateScopeMixin_b68d::v8_ctor_0d5b7(this as *mut WithIsolateScopeMixin_b68d);
         *(this as *mut *const rt::Table) = &raw const WithContextMixin_0b43_VTABLE.0.0.slots as *const rt::Table;
         (*this).base.base.base.base.base_WithParamInterface_CompileType.vptr =
             &raw const WithContextMixin_0b43_VTABLE.0.1.slots as *const rt::Table;
         (*this).context_ = Global::<Context>::new();
         let context = Context::New(
-            WithIsolateMixin_8a43::v8_isolate(this as *const WithIsolateMixin_8a43),
+            <WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -3673,7 +3694,9 @@ impl WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_8a43>> {
         Context::Enter(Local::<Context>::op_arrow(&raw const context));
         PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(
             &raw mut (*this).context_.base,
-            WithIsolateMixin_8a43::v8_isolate(this as *const WithIsolateMixin_8a43),
+            <WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>,
+            ),
             &raw const context,
         );
     }
@@ -3685,28 +3708,26 @@ impl WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_8a43>> {
             &raw const WithContextMixin_0b43_VTABLE.0.1.slots as *const rt::Table;
         Context::Exit(Local::<Context>::op_arrow(&PersistentBase::<Context>::Get(
             &raw const (*this).context_.base,
-            WithIsolateMixin_8a43::v8_isolate(this as *const WithIsolateMixin_8a43),
+            <WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<TestWithParam_CompileType>>,
+            ),
         )));
         PersistentBase::<Context>::Reset(&raw mut (*this).context_.base);
         Global::<Context>::dtor(&raw mut (*this).context_);
-        WithIsolateScopeMixin::<WithIsolateMixin_8a43>::v8_dtor_9334d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_8a43>,
-        );
+        WithIsolateScopeMixin_b68d::v8_dtor_9334d(this as *mut WithIsolateScopeMixin_b68d);
     }
 }
 
-impl WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>> {
+impl WithContextMixin<WithIsolateScopeMixin_d3d0> {
     #[inline]
     pub unsafe fn v8_ctor_e2171(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::v8_ctor_c660e(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-        );
+        WithIsolateScopeMixin_d3d0::v8_ctor_c660e(this as *mut WithIsolateScopeMixin_d3d0);
         *(this as *mut *const rt::Table) =
             &raw const TestJSSharedMemoryWithContext_VTABLE.0.0.slots as *const rt::Table;
         (*this).context_ = Global::<Context>::new();
         let context = Context::New(
-            WithIsolateMixin_TestJSSharedMemoryWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_TestJSSharedMemoryWithPlatform,
+            <WithIsolateMixin<WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>>,
             ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -3719,8 +3740,8 @@ impl WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryW
         Context::Enter(Local::<Context>::op_arrow(&raw const context));
         PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(
             &raw mut (*this).context_.base,
-            WithIsolateMixin_TestJSSharedMemoryWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_TestJSSharedMemoryWithPlatform,
+            <WithIsolateMixin<WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>>,
             ),
             &raw const context,
         );
@@ -3732,28 +3753,26 @@ impl WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryW
             &raw const TestJSSharedMemoryWithContext_VTABLE.0.0.slots as *const rt::Table;
         Context::Exit(Local::<Context>::op_arrow(&PersistentBase::<Context>::Get(
             &raw const (*this).context_.base,
-            WithIsolateMixin_TestJSSharedMemoryWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_TestJSSharedMemoryWithPlatform,
+            <WithIsolateMixin<WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>>,
             ),
         )));
         PersistentBase::<Context>::Reset(&raw mut (*this).context_.base);
         Global::<Context>::dtor(&raw mut (*this).context_);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::v8_dtor_283b2(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-        );
+        WithIsolateScopeMixin_d3d0::v8_dtor_283b2(this as *mut WithIsolateScopeMixin_d3d0);
     }
 }
 
-impl WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_dc3d>> {
+impl WithContextMixin<WithIsolateScopeMixin_fde5> {
     #[inline]
     pub unsafe fn v8_ctor_4fd15(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_dc3d>::v8_ctor_a556f(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_dc3d>,
-        );
+        WithIsolateScopeMixin_fde5::v8_ctor_a556f(this as *mut WithIsolateScopeMixin_fde5);
         *(this as *mut *const rt::Table) = &raw const TestShadowRealmWithContext_VTABLE.0.0.slots as *const rt::Table;
         (*this).context_ = Global::<Context>::new();
         let context = Context::New(
-            WithIsolateMixin_dc3d::v8_isolate(this as *const WithIsolateMixin_dc3d),
+            <WithIsolateMixin<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin_Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin_Test>>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -3765,7 +3784,9 @@ impl WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_dc3d>> {
         Context::Enter(Local::<Context>::op_arrow(&raw const context));
         PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(
             &raw mut (*this).context_.base,
-            WithIsolateMixin_dc3d::v8_isolate(this as *const WithIsolateMixin_dc3d),
+            <WithIsolateMixin<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin_Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin_Test>>,
+            ),
             &raw const context,
         );
     }
@@ -3775,13 +3796,13 @@ impl WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_dc3d>> {
         *(this as *mut *const rt::Table) = &raw const TestShadowRealmWithContext_VTABLE.0.0.slots as *const rt::Table;
         Context::Exit(Local::<Context>::op_arrow(&PersistentBase::<Context>::Get(
             &raw const (*this).context_.base,
-            WithIsolateMixin_dc3d::v8_isolate(this as *const WithIsolateMixin_dc3d),
+            <WithIsolateMixin<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin_Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<WithShadowRealmFeatureFlagsMixin_Test>>,
+            ),
         )));
         PersistentBase::<Context>::Reset(&raw mut (*this).context_.base);
         Global::<Context>::dtor(&raw mut (*this).context_);
-        WithIsolateScopeMixin::<WithIsolateMixin_dc3d>::v8_dtor_c19f7(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_dc3d>,
-        );
+        WithIsolateScopeMixin_fde5::v8_dtor_c19f7(this as *mut WithIsolateScopeMixin_fde5);
     }
 }
 
@@ -3792,47 +3813,8 @@ impl WithContextMixin<WithFinalizationRegistryMixin_TestWithIsolate> {
         *(this as *mut *const rt::Table) = &raw const WithContextMixin_45ed_VTABLE.0.0.slots as *const rt::Table;
         (*this).context_ = Global::<Context>::new();
         let context = Context::New(
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-        );
-        Context::Enter(Local::<Context>::op_arrow(&raw const context));
-        PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(
-            &raw mut (*this).context_.base,
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
-            &raw const context,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn v8_dtor_27772(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const WithContextMixin_45ed_VTABLE.0.0.slots as *const rt::Table;
-        Context::Exit(Local::<Context>::op_arrow(&PersistentBase::<Context>::Get(
-            &raw const (*this).context_.base,
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
-        )));
-        PersistentBase::<Context>::Reset(&raw mut (*this).context_.base);
-        Global::<Context>::dtor(&raw mut (*this).context_);
-        WithFinalizationRegistryMixin_TestWithIsolate::dtor(this as *mut WithFinalizationRegistryMixin_TestWithIsolate);
-    }
-}
-
-impl WithContextMixin_1866 {
-    #[inline]
-    pub unsafe fn v8_ctor_33ae9(this: *mut Self) {
-        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_fc78>>::internal_ctor_7895f(
-            this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_fc78>>,
-        );
-        *(this as *mut *const rt::Table) = &raw const WithContextMixin_1866_VTABLE.0.0.slots as *const rt::Table;
-        (*this).context_ = Global::<Context>::new();
-        let context = Context::New(
-            WithIsolateMixin::<WithCppHeapWithCustomSpace_TestWithPlatform, 0>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform, 0>,
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
             ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -3845,8 +3827,53 @@ impl WithContextMixin_1866 {
         Context::Enter(Local::<Context>::op_arrow(&raw const context));
         PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(
             &raw mut (*this).context_.base,
-            WithIsolateMixin::<WithCppHeapWithCustomSpace_TestWithPlatform, 0>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform, 0>,
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+            &raw const context,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn v8_dtor_27772(this: *mut Self) {
+        *(this as *mut *const rt::Table) = &raw const WithContextMixin_45ed_VTABLE.0.0.slots as *const rt::Table;
+        Context::Exit(Local::<Context>::op_arrow(&PersistentBase::<Context>::Get(
+            &raw const (*this).context_.base,
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
+        )));
+        PersistentBase::<Context>::Reset(&raw mut (*this).context_.base);
+        Global::<Context>::dtor(&raw mut (*this).context_);
+        WithFinalizationRegistryMixin_TestWithIsolate::dtor(this as *mut WithFinalizationRegistryMixin_TestWithIsolate);
+    }
+}
+
+impl WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_9c7e>> {
+    #[inline]
+    pub unsafe fn v8_ctor_33ae9(this: *mut Self) {
+        WithHeapInternals::<WithInternalIsolateMixin_9c7e>::internal_ctor_7895f(
+            this as *mut WithHeapInternals<WithInternalIsolateMixin_9c7e>,
+        );
+        *(this as *mut *const rt::Table) = &raw const WithContextMixin_1866_VTABLE.0.0.slots as *const rt::Table;
+        (*this).context_ = Global::<Context>::new();
+        let context = Context::New(
+            <WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>,
+            ),
+            std::ptr::null_mut::<ExtensionConfiguration>(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
+            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            std::ptr::null_mut::<MicrotaskQueue>(),
+            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+        );
+        Context::Enter(Local::<Context>::op_arrow(&raw const context));
+        PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(
+            &raw mut (*this).context_.base,
+            <WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>,
             ),
             &raw const context,
         );
@@ -3857,14 +3884,14 @@ impl WithContextMixin_1866 {
         *(this as *mut *const rt::Table) = &raw const WithContextMixin_1866_VTABLE.0.0.slots as *const rt::Table;
         Context::Exit(Local::<Context>::op_arrow(&PersistentBase::<Context>::Get(
             &raw const (*this).context_.base,
-            WithIsolateMixin::<WithCppHeapWithCustomSpace_TestWithPlatform, 0>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform, 0>,
+            <WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>,
             ),
         )));
         PersistentBase::<Context>::Reset(&raw mut (*this).context_.base);
         Global::<Context>::dtor(&raw mut (*this).context_);
-        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_fc78>>::internal_dtor_5a7c3(
-            this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_fc78>>,
+        WithHeapInternals::<WithInternalIsolateMixin_9c7e>::internal_dtor_5a7c3(
+            this as *mut WithHeapInternals<WithInternalIsolateMixin_9c7e>,
         );
     }
 }
@@ -3914,91 +3941,17 @@ impl WithContextMixin<TestWithHeapInternals> {
     }
 }
 
-impl WithContextMixin<WithHeapInternals_c6dd> {
+impl WithContextMixin_785a {
     #[inline]
     pub unsafe fn v8_ctor_c4d7e(this: *mut Self) {
-        WithHeapInternals_c6dd::internal_ctor_90930(this as *mut WithHeapInternals_c6dd);
+        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_f9b2>>::internal_ctor_90930(
+            this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_f9b2>>,
+        );
         *(this as *mut *const rt::Table) = &raw const WithContextMixin_785a_VTABLE.0.0.slots as *const rt::Table;
         (*this).context_ = Global::<Context>::new();
         let context = Context::New(
-            WithIsolateMixin_d51d::v8_isolate(this as *const WithIsolateMixin_d51d),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-        );
-        Context::Enter(Local::<Context>::op_arrow(&raw const context));
-        PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(
-            &raw mut (*this).context_.base,
-            WithIsolateMixin_d51d::v8_isolate(this as *const WithIsolateMixin_d51d),
-            &raw const context,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn v8_dtor_da90b(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const WithContextMixin_785a_VTABLE.0.0.slots as *const rt::Table;
-        Context::Exit(Local::<Context>::op_arrow(&PersistentBase::<Context>::Get(
-            &raw const (*this).context_.base,
-            WithIsolateMixin_d51d::v8_isolate(this as *const WithIsolateMixin_d51d),
-        )));
-        PersistentBase::<Context>::Reset(&raw mut (*this).context_.base);
-        Global::<Context>::dtor(&raw mut (*this).context_);
-        WithHeapInternals_c6dd::internal_dtor_bdd07(this as *mut WithHeapInternals_c6dd);
-    }
-}
-
-impl WithContextMixin<WithHeapInternals_f0e5> {
-    #[inline]
-    pub unsafe fn v8_ctor_23f5d(this: *mut Self) {
-        WithHeapInternals_f0e5::internal_ctor_f8174(this as *mut WithHeapInternals_f0e5);
-        *(this as *mut *const rt::Table) = &raw const WithContextMixin_bafd_VTABLE.0.0.slots as *const rt::Table;
-        (*this).context_ = Global::<Context>::new();
-        let context = Context::New(
-            WithIsolateMixin_9c72::v8_isolate(this as *const WithIsolateMixin_9c72),
-            std::ptr::null_mut::<ExtensionConfiguration>(),
-            MaybeLocal::<ObjectTemplate>::new(),
-            MaybeLocal::<Value>::new(),
-            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            std::ptr::null_mut::<MicrotaskQueue>(),
-            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
-        );
-        Context::Enter(Local::<Context>::op_arrow(&raw const context));
-        PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(
-            &raw mut (*this).context_.base,
-            WithIsolateMixin_9c72::v8_isolate(this as *const WithIsolateMixin_9c72),
-            &raw const context,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn v8_dtor_e6cd2(this: *mut Self) {
-        *(this as *mut *const rt::Table) = &raw const WithContextMixin_bafd_VTABLE.0.0.slots as *const rt::Table;
-        Context::Exit(Local::<Context>::op_arrow(&PersistentBase::<Context>::Get(
-            &raw const (*this).context_.base,
-            WithIsolateMixin_9c72::v8_isolate(this as *const WithIsolateMixin_9c72),
-        )));
-        PersistentBase::<Context>::Reset(&raw mut (*this).context_.base);
-        Global::<Context>::dtor(&raw mut (*this).context_);
-        WithHeapInternals_f0e5::internal_dtor_0ad82(this as *mut WithHeapInternals_f0e5);
-    }
-}
-
-impl WithContextMixin_5831 {
-    #[inline]
-    pub unsafe fn v8_ctor_4c953(this: *mut Self) {
-        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>>::internal_ctor_4644a(
-            this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>>,
-        );
-        *(this as *mut *const rt::Table) = &raw const WithContextMixin_5831_VTABLE.0.0.slots as *const rt::Table;
-        (*this).context_ = Global::<Context>::new();
-        let context = Context::New(
-            WithIsolateMixin::<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform, 0>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform, 0>,
+            <WithIsolateMixin<WithCppHeap<WithStressCompaction_TestWithPlatform>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<WithStressCompaction_TestWithPlatform>>,
             ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -4011,8 +3964,102 @@ impl WithContextMixin_5831 {
         Context::Enter(Local::<Context>::op_arrow(&raw const context));
         PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(
             &raw mut (*this).context_.base,
-            WithIsolateMixin::<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform, 0>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform, 0>,
+            <WithIsolateMixin<WithCppHeap<WithStressCompaction_TestWithPlatform>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<WithStressCompaction_TestWithPlatform>>,
+            ),
+            &raw const context,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn v8_dtor_da90b(this: *mut Self) {
+        *(this as *mut *const rt::Table) = &raw const WithContextMixin_785a_VTABLE.0.0.slots as *const rt::Table;
+        Context::Exit(Local::<Context>::op_arrow(&PersistentBase::<Context>::Get(
+            &raw const (*this).context_.base,
+            <WithIsolateMixin<WithCppHeap<WithStressCompaction_TestWithPlatform>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<WithStressCompaction_TestWithPlatform>>,
+            ),
+        )));
+        PersistentBase::<Context>::Reset(&raw mut (*this).context_.base);
+        Global::<Context>::dtor(&raw mut (*this).context_);
+        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_f9b2>>::internal_dtor_bdd07(
+            this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_f9b2>>,
+        );
+    }
+}
+
+impl WithContextMixin_bafd {
+    #[inline]
+    pub unsafe fn v8_ctor_23f5d(this: *mut Self) {
+        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_7b75>>::internal_ctor_f8174(
+            this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_7b75>>,
+        );
+        *(this as *mut *const rt::Table) = &raw const WithContextMixin_bafd_VTABLE.0.0.slots as *const rt::Table;
+        (*this).context_ = Global::<Context>::new();
+        let context = Context::New(
+            <WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform>>,
+            ),
+            std::ptr::null_mut::<ExtensionConfiguration>(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
+            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            std::ptr::null_mut::<MicrotaskQueue>(),
+            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+        );
+        Context::Enter(Local::<Context>::op_arrow(&raw const context));
+        PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(
+            &raw mut (*this).context_.base,
+            <WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform>>,
+            ),
+            &raw const context,
+        );
+    }
+
+    #[inline]
+    pub unsafe fn v8_dtor_e6cd2(this: *mut Self) {
+        *(this as *mut *const rt::Table) = &raw const WithContextMixin_bafd_VTABLE.0.0.slots as *const rt::Table;
+        Context::Exit(Local::<Context>::op_arrow(&PersistentBase::<Context>::Get(
+            &raw const (*this).context_.base,
+            <WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform>>,
+            ),
+        )));
+        PersistentBase::<Context>::Reset(&raw mut (*this).context_.base);
+        Global::<Context>::dtor(&raw mut (*this).context_);
+        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_7b75>>::internal_dtor_0ad82(
+            this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_7b75>>,
+        );
+    }
+}
+
+impl WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_4ce3>> {
+    #[inline]
+    pub unsafe fn v8_ctor_4c953(this: *mut Self) {
+        WithHeapInternals::<WithInternalIsolateMixin_4ce3>::internal_ctor_4644a(
+            this as *mut WithHeapInternals<WithInternalIsolateMixin_4ce3>,
+        );
+        *(this as *mut *const rt::Table) = &raw const WithContextMixin_5831_VTABLE.0.0.slots as *const rt::Table;
+        (*this).context_ = Global::<Context>::new();
+        let context = Context::New(
+            <WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>,
+            ),
+            std::ptr::null_mut::<ExtensionConfiguration>(),
+            MaybeLocal::<ObjectTemplate>::new(),
+            MaybeLocal::<Value>::new(),
+            DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            std::ptr::null_mut::<MicrotaskQueue>(),
+            DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+            DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
+        );
+        Context::Enter(Local::<Context>::op_arrow(&raw const context));
+        PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(
+            &raw mut (*this).context_.base,
+            <WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>,
             ),
             &raw const context,
         );
@@ -4023,52 +4070,56 @@ impl WithContextMixin_5831 {
         *(this as *mut *const rt::Table) = &raw const WithContextMixin_5831_VTABLE.0.0.slots as *const rt::Table;
         Context::Exit(Local::<Context>::op_arrow(&PersistentBase::<Context>::Get(
             &raw const (*this).context_.base,
-            WithIsolateMixin::<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform, 0>::v8_isolate(
-                this as *const WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform, 0>,
+            <WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>>::v8_isolate(
+                this as *const WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>,
             ),
         )));
         PersistentBase::<Context>::Reset(&raw mut (*this).context_.base);
         Global::<Context>::dtor(&raw mut (*this).context_);
-        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>>::internal_dtor_a1d9e(
-            this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>>,
+        WithHeapInternals::<WithInternalIsolateMixin_4ce3>::internal_dtor_a1d9e(
+            this as *mut WithHeapInternals<WithInternalIsolateMixin_4ce3>,
         );
     }
 }
 
-impl WithContextMixin_0480 {
+impl WithContextMixin<WithHeapInternals<WithInternalIsolateMixin_b23e>> {
     #[inline]
     pub unsafe fn v8_ctor_78271(this: *mut Self) {
-        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_2df2>>::internal_ctor_72107(
-            this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_2df2>>,
+        WithHeapInternals::<WithInternalIsolateMixin_b23e>::internal_ctor_72107(
+            this as *mut WithHeapInternals<WithInternalIsolateMixin_b23e>,
         );
         *(this as *mut *const rt::Table) = &raw const WithContextMixin_0480_VTABLE.0.0.slots as *const rt::Table;
         (*this).context_ = Global::<Context>::new();
-        let context = Context::New(WithIsolateMixin::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform, 0>::v8_isolate(this as *const WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform, 0>), std::ptr::null_mut::<ExtensionConfiguration>(), MaybeLocal::<ObjectTemplate>::new(), MaybeLocal::<Value>::new(), DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()), std::ptr::null_mut::<MicrotaskQueue>(), DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()), DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()));
+        let context = Context::New(<WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_isolate(this as *const WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>), std::ptr::null_mut::<ExtensionConfiguration>(), MaybeLocal::<ObjectTemplate>::new(), MaybeLocal::<Value>::new(), DeserializeInternalFieldsCallback::new(None, std::ptr::null_mut::<rt::c_void>()), std::ptr::null_mut::<MicrotaskQueue>(), DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()), DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()));
         Context::Enter(Local::<Context>::op_arrow(&raw const context));
-        PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(&raw mut (*this).context_.base, WithIsolateMixin::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform, 0>::v8_isolate(this as *const WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform, 0>), &raw const context);
+        PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(&raw mut (*this).context_.base, <WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_isolate(this as *const WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>), &raw const context);
     }
 
     #[inline]
     pub unsafe fn v8_dtor_61b0f(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithContextMixin_0480_VTABLE.0.0.slots as *const rt::Table;
-        Context::Exit(Local::<Context>::op_arrow(&PersistentBase::<Context>::Get(&raw const (*this).context_.base, WithIsolateMixin::<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform, 0>::v8_isolate(this as *const WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform, 0>))));
+        Context::Exit(Local::<Context>::op_arrow(&PersistentBase::<Context>::Get(&raw const (*this).context_.base, <WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_isolate(this as *const WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>))));
         PersistentBase::<Context>::Reset(&raw mut (*this).context_.base);
         Global::<Context>::dtor(&raw mut (*this).context_);
-        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_2df2>>::internal_dtor_d6668(
-            this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_2df2>>,
+        WithHeapInternals::<WithInternalIsolateMixin_b23e>::internal_dtor_d6668(
+            this as *mut WithHeapInternals<WithInternalIsolateMixin_b23e>,
         );
     }
 }
 
-impl WithContextMixin<TestWithIsolateAndZone> {
+impl WithContextMixin_TestWithIsolateAndZone {
     #[inline]
     pub unsafe fn v8_ctor_20f5d(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const WithContextMixin_TestWithIsolateAndZone_VTABLE.0.0.slots as *const rt::Table;
         (*this).context_ = Global::<Context>::new();
         let context = Context::New(
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -4080,7 +4131,9 @@ impl WithContextMixin<TestWithIsolateAndZone> {
         Context::Enter(Local::<Context>::op_arrow(&raw const context));
         PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(
             &raw mut (*this).context_.base,
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             &raw const context,
         );
     }
@@ -4091,11 +4144,15 @@ impl WithContextMixin<TestWithIsolateAndZone> {
             &raw const WithContextMixin_TestWithIsolateAndZone_VTABLE.0.0.slots as *const rt::Table;
         Context::Exit(Local::<Context>::op_arrow(&PersistentBase::<Context>::Get(
             &raw const (*this).context_.base,
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         )));
         PersistentBase::<Context>::Reset(&raw mut (*this).context_.base);
         Global::<Context>::dtor(&raw mut (*this).context_);
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -4107,7 +4164,7 @@ impl<TMixin: Copy> WithContextMixin<TMixin> {
     pub unsafe fn v8_context<T: Copy>(this: *const Self) -> Local<Context> {
         PersistentBase::<Context>::Get(
             &raw const (*this).context_.base,
-            WithIsolateMixin::<T, 0>::v8_isolate(this as *const WithIsolateMixin<T, 0>),
+            <WithIsolateMixin<T>>::v8_isolate(this as *const WithIsolateMixin<T>),
         )
     }
 
@@ -4121,9 +4178,9 @@ impl<TMixin: Copy> WithContextMixin<TMixin> {
                     ))),
                     Self::v8_context::<T>(this),
                     Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                        WithIsolateMixin<T, 0>,
+                        WithIsolateMixin<T>,
                     >::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin<T, 0>>,
+                        this as *mut WithIsolateScopeMixin<WithIsolateMixin<T>>,
                         name
                     )),
                     value
@@ -4305,9 +4362,7 @@ impl StreamerThread {
 
 #[inline]
 pub unsafe fn TryRunJS(isolate: *mut Isolate, context: Local<Context>, source: *const i8) -> MaybeLocal<Value> {
-    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS_Isolate_ptr_Local_Context_i8_ptr(
-        isolate, context, source,
-    )
+    TestWithIsolate::TryRunJS_Isolate_ptr_Local_Context_i8_ptr(isolate, context, source)
 }
 
 #[repr(C)]
@@ -4451,42 +4506,33 @@ impl TestWithNativeContextAndCounters {
     }
 }
 
-pub type TestWithNativeContext =
-    WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>>;
-
-pub type TestWithNativeContext_vtable =
-    WithInternalIsolateMixin_vtable<WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>>;
-
-pub static TestWithNativeContext_VTABLE: rt::Const<(rt::VTable<TestWithNativeContext_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestWithNativeContext_vtable {
-            destroy: TestWithNativeContext::internal_dtor_fe459,
-            delete: |p0| unsafe {
-                TestWithNativeContext::internal_dtor_fe459(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+pub static TestWithNativeContext_VTABLE: rt::Const<(
+    rt::VTable<WithInternalIsolateMixin_vtable<WithContextMixin<TestWithIsolate>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithInternalIsolateMixin_vtable::<WithContextMixin<TestWithIsolate>> {
+        destroy: WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459,
+        delete: |p0| unsafe {
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
 
-impl TestWithNativeContext {
+impl WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>> {
     #[inline]
     pub unsafe fn internal_dtor_fe459(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_9bc85(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const TestWithNativeContext_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -4510,34 +4556,26 @@ impl TestWithNativeContext {
         source: *mut String__ExternalOneByteStringResource,
     ) -> Handle<Object> {
         Utils::OpenHandle_Data_ptr(
-            Local::<Value>::op_deref(
-                &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_ExternalOneByteStringResource_ptr(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    source,
-                ),
-            ) as *const Data,
+            Local::<Value>::op_deref(&TestWithIsolate::RunJS_ExternalOneByteStringResource_ptr(
+                this as *mut TestWithIsolate,
+                source,
+            )) as *const Data,
             false,
         )
     }
 }
 
-pub type WithInternalIsolateMixin_3017 =
-    WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_8a43>>>;
-
-pub type WithInternalIsolateMixin_3017_vtable =
-    WithInternalIsolateMixin_vtable<WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_8a43>>>;
-
 pub static WithInternalIsolateMixin_3017_VTABLE: rt::Const<(
-    rt::VTable<WithInternalIsolateMixin_3017_vtable>,
+    rt::VTable<WithInternalIsolateMixin_vtable<WithContextMixin<WithIsolateScopeMixin_b68d>>>,
     rt::VTable<WithParamInterface_vtable<CompileType>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithInternalIsolateMixin_3017_vtable {
-            destroy: WithInternalIsolateMixin_3017::internal_dtor_9d43a,
+        slots: WithInternalIsolateMixin_vtable::<WithContextMixin<WithIsolateScopeMixin_b68d>> {
+            destroy: WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_b68d>>::internal_dtor_9d43a,
             delete: |p0| unsafe {
-                WithInternalIsolateMixin_3017::internal_dtor_9d43a(p0);
+                WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_b68d>>::internal_dtor_9d43a(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -4551,13 +4589,15 @@ pub static WithInternalIsolateMixin_3017_VTABLE: rt::Const<(
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<CompileType> {
             destroy: |p0| unsafe {
-                WithInternalIsolateMixin_3017::internal_dtor_9d43a(
-                    (p0 as *mut u8).sub(16) as *mut WithInternalIsolateMixin_3017
+                WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_b68d>>::internal_dtor_9d43a(
+                    (p0 as *mut u8).sub(16)
+                        as *mut WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_b68d>>,
                 )
             },
             delete: |p0| unsafe {
-                WithInternalIsolateMixin_3017::internal_dtor_9d43a(
-                    (p0 as *mut u8).sub(16) as *mut WithInternalIsolateMixin_3017
+                WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_b68d>>::internal_dtor_9d43a(
+                    (p0 as *mut u8).sub(16)
+                        as *mut WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_b68d>>,
                 );
                 rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
             },
@@ -4566,18 +4606,18 @@ pub static WithInternalIsolateMixin_3017_VTABLE: rt::Const<(
     },
 ));
 
-impl WithInternalIsolateMixin_3017 {
+impl WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_b68d>> {
     #[inline]
     pub unsafe fn internal_dtor_9d43a(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_8a43>>::v8_dtor_15380(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_8a43>>,
+        WithContextMixin::<WithIsolateScopeMixin_b68d>::v8_dtor_15380(
+            this as *mut WithContextMixin<WithIsolateScopeMixin_b68d>,
         );
     }
 
     #[inline]
     pub unsafe fn internal_ctor_63d76(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_8a43>>::v8_ctor_c4252(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_8a43>>,
+        WithContextMixin::<WithIsolateScopeMixin_b68d>::v8_ctor_c4252(
+            this as *mut WithContextMixin<WithIsolateScopeMixin_b68d>,
         );
         *(this as *mut *const rt::Table) =
             &raw const WithInternalIsolateMixin_3017_VTABLE.0.0.slots as *const rt::Table;
@@ -4586,22 +4626,15 @@ impl WithInternalIsolateMixin_3017 {
     }
 }
 
-pub type TestJSSharedMemoryWithNativeContext =
-    WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>>;
-
-pub type TestJSSharedMemoryWithNativeContext_vtable = WithInternalIsolateMixin_vtable<
-    WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
->;
-
 pub static TestJSSharedMemoryWithNativeContext_VTABLE: rt::Const<(
-    rt::VTable<TestJSSharedMemoryWithNativeContext_vtable>,
+    rt::VTable<WithInternalIsolateMixin_vtable<WithContextMixin<WithIsolateScopeMixin_d3d0>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: TestJSSharedMemoryWithNativeContext_vtable {
-        destroy: TestJSSharedMemoryWithNativeContext::internal_dtor_4ca7a,
+    slots: WithInternalIsolateMixin_vtable::<WithContextMixin<WithIsolateScopeMixin_d3d0>> {
+        destroy: WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_d3d0>>::internal_dtor_4ca7a,
         delete: |p0| unsafe {
-            TestJSSharedMemoryWithNativeContext::internal_dtor_4ca7a(p0);
+            WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_d3d0>>::internal_dtor_4ca7a(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -4611,18 +4644,18 @@ pub static TestJSSharedMemoryWithNativeContext_VTABLE: rt::Const<(
     },
 },));
 
-impl TestJSSharedMemoryWithNativeContext {
+impl WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_d3d0>> {
     #[inline]
     pub unsafe fn internal_dtor_4ca7a(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::v8_dtor_df7dc(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
+        WithContextMixin::<WithIsolateScopeMixin_d3d0>::v8_dtor_df7dc(
+            this as *mut WithContextMixin<WithIsolateScopeMixin_d3d0>,
         );
     }
 
     #[inline]
     pub unsafe fn internal_ctor_0fb5c(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::v8_ctor_e2171(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
+        WithContextMixin::<WithIsolateScopeMixin_d3d0>::v8_ctor_e2171(
+            this as *mut WithContextMixin<WithIsolateScopeMixin_d3d0>,
         );
         *(this as *mut *const rt::Table) =
             &raw const TestJSSharedMemoryWithNativeContext_VTABLE.0.0.slots as *const rt::Table;
@@ -4673,18 +4706,43 @@ impl WithInternalIsolateMixin<WithContextMixin<WithFinalizationRegistryMixin_Tes
     }
 }
 
-pub static internal_TestWithIsolate_VTABLE: rt::Const<(
-    rt::VTable<WithInternalIsolateMixin_vtable<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>>,
+pub static internal_TestWithIsolate_VTABLE: rt::Const<(rt::VTable<WithInternalIsolateMixin_vtable<TestWithIsolate>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithInternalIsolateMixin_vtable::<TestWithIsolate> {
+            destroy: WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb,
+            delete: |p0| unsafe {
+                WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: |p0| rt::pure_virtual(),
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        },
+    },));
+
+impl WithInternalIsolateMixin<TestWithIsolate> {
+    #[inline]
+    pub unsafe fn internal_dtor_c5dbb(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
+
+    #[inline]
+    pub unsafe fn internal_ctor_2ab5f(this: *mut Self) {
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
+        *(this as *mut *const rt::Table) = &raw const internal_TestWithIsolate_VTABLE.0.0.slots as *const rt::Table;
+    }
+}
+
+pub static TestJSSharedMemoryWithIsolate_VTABLE: rt::Const<(
+    rt::VTable<WithInternalIsolateMixin_vtable<WithIsolateScopeMixin_d3d0>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithInternalIsolateMixin_vtable::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>> {
-        destroy:
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb,
+    slots: WithInternalIsolateMixin_vtable::<WithIsolateScopeMixin_d3d0> {
+        destroy: WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_dtor_526f5,
         delete: |p0| unsafe {
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-                p0,
-            );
+            WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_dtor_526f5(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -4694,116 +4752,29 @@ pub static internal_TestWithIsolate_VTABLE: rt::Const<(
     },
 },));
 
-impl WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>> {
-    #[inline]
-    pub unsafe fn internal_dtor_c5dbb(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_ctor_2ab5f(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-        *(this as *mut *const rt::Table) = &raw const internal_TestWithIsolate_VTABLE.0.0.slots as *const rt::Table;
-    }
-}
-
-pub static TestJSSharedMemoryWithIsolate_VTABLE: rt::Const<(
-    rt::VTable<WithInternalIsolateMixin_vtable<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>>,
-)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots:
-            WithInternalIsolateMixin_vtable::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>> {
-                destroy: WithInternalIsolateMixin::<
-                    WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-                >::internal_dtor_526f5,
-                delete: |p0| unsafe {
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(p0);
-                    rt::operator_delete(p0 as *mut rt::c_void);
-                },
-                SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-                TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-                TestBody: |p0| rt::pure_virtual(),
-                Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-            },
-    },
-));
-
-impl WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>> {
+impl WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0> {
     #[inline]
     pub unsafe fn internal_dtor_526f5(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::v8_dtor_283b2(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-        );
+        WithIsolateScopeMixin_d3d0::v8_dtor_283b2(this as *mut WithIsolateScopeMixin_d3d0);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_10ddf(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::v8_ctor_c660e(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-        );
+        WithIsolateScopeMixin_d3d0::v8_ctor_c660e(this as *mut WithIsolateScopeMixin_d3d0);
         *(this as *mut *const rt::Table) =
             &raw const TestJSSharedMemoryWithIsolate_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
 pub static WithInternalIsolateMixin_38e2_VTABLE: rt::Const<(
-    rt::VTable<WithInternalIsolateMixin_vtable<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>>,
-)> = rt::Const::new(
-    (
-        rt::VTable {
-            offset_to_top: 0,
-            type_info: std::ptr::null(),
-            slots:
-                WithInternalIsolateMixin_vtable::<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>> {
-                    destroy: WithInternalIsolateMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>,
-                    >::internal_dtor_57407,
-                    delete: |p0| unsafe {
-                        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>::internal_dtor_57407(p0);
-                        rt::operator_delete(p0 as *mut rt::c_void);
-                    },
-                    SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-                    TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-                    TestBody: |p0| rt::pure_virtual(),
-                    Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-                },
-        },
-    ),
-);
-
-impl WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>> {
-    #[inline]
-    pub unsafe fn internal_dtor_57407(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_SharedHeapEmptyTestPlatform>::v8_dtor_8c347(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>,
-        );
-    }
-
-    #[inline]
-    pub unsafe fn internal_ctor_b6621(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_SharedHeapEmptyTestPlatform>::v8_ctor_c3eb0(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>,
-        );
-        *(this as *mut *const rt::Table) =
-            &raw const WithInternalIsolateMixin_38e2_VTABLE.0.0.slots as *const rt::Table;
-    }
-}
-
-pub static WithInternalIsolateMixin_9c7e_VTABLE: rt::Const<(
-    rt::VTable<WithInternalIsolateMixin_vtable<WithIsolateScopeMixin_fc78>>,
+    rt::VTable<WithInternalIsolateMixin_vtable<WithIsolateScopeMixin_3d84>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithInternalIsolateMixin_vtable::<WithIsolateScopeMixin_fc78> {
-        destroy: WithInternalIsolateMixin::<WithIsolateScopeMixin_fc78>::internal_dtor_89a99,
+    slots: WithInternalIsolateMixin_vtable::<WithIsolateScopeMixin_3d84> {
+        destroy: WithInternalIsolateMixin::<WithIsolateScopeMixin_3d84>::internal_dtor_57407,
         delete: |p0| unsafe {
-            WithInternalIsolateMixin::<WithIsolateScopeMixin_fc78>::internal_dtor_89a99(p0);
+            WithInternalIsolateMixin::<WithIsolateScopeMixin_3d84>::internal_dtor_57407(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -4813,15 +4784,57 @@ pub static WithInternalIsolateMixin_9c7e_VTABLE: rt::Const<(
     },
 },));
 
-impl WithInternalIsolateMixin<WithIsolateScopeMixin_fc78> {
+impl WithInternalIsolateMixin<WithIsolateScopeMixin_3d84> {
+    #[inline]
+    pub unsafe fn internal_dtor_57407(this: *mut Self) {
+        WithIsolateScopeMixin_3d84::v8_dtor_8c347(this as *mut WithIsolateScopeMixin_3d84);
+    }
+
+    #[inline]
+    pub unsafe fn internal_ctor_b6621(this: *mut Self) {
+        WithIsolateScopeMixin_3d84::v8_ctor_c3eb0(this as *mut WithIsolateScopeMixin_3d84);
+        *(this as *mut *const rt::Table) =
+            &raw const WithInternalIsolateMixin_38e2_VTABLE.0.0.slots as *const rt::Table;
+    }
+}
+
+pub type WithInternalIsolateMixin_9c7e =
+    WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>>>;
+
+pub type WithInternalIsolateMixin_9c7e_vtable = WithInternalIsolateMixin_vtable<
+    WithIsolateScopeMixin<WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>>,
+>;
+
+pub static WithInternalIsolateMixin_9c7e_VTABLE: rt::Const<(rt::VTable<WithInternalIsolateMixin_9c7e_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithInternalIsolateMixin_9c7e_vtable {
+            destroy: WithInternalIsolateMixin_9c7e::internal_dtor_89a99,
+            delete: |p0| unsafe {
+                WithInternalIsolateMixin_9c7e::internal_dtor_89a99(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: |p0| rt::pure_virtual(),
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        },
+    },));
+
+impl WithInternalIsolateMixin_9c7e {
     #[inline]
     pub unsafe fn internal_dtor_89a99(this: *mut Self) {
-        WithIsolateScopeMixin_fc78::v8_dtor_1dd11(this as *mut WithIsolateScopeMixin_fc78);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_dtor_1dd11(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>>,
+        );
     }
 
     #[inline]
     pub unsafe fn internal_ctor_c66c3(this: *mut Self) {
-        WithIsolateScopeMixin_fc78::v8_ctor_85cb9(this as *mut WithIsolateScopeMixin_fc78);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_ctor_85cb9(
+            this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithCppHeapWithCustomSpace_TestWithPlatform>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const WithInternalIsolateMixin_9c7e_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4925,14 +4938,14 @@ impl WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_42f9>> {
 }
 
 pub static WithInternalIsolateMixin_aac1_VTABLE: rt::Const<(
-    rt::VTable<WithInternalIsolateMixin_vtable<WithIsolateScopeMixin<WithIsolateMixin_d51d>>>,
+    rt::VTable<WithInternalIsolateMixin_vtable<WithIsolateScopeMixin_f9b2>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithInternalIsolateMixin_vtable::<WithIsolateScopeMixin<WithIsolateMixin_d51d>> {
-        destroy: WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_d51d>>::internal_dtor_77d02,
+    slots: WithInternalIsolateMixin_vtable::<WithIsolateScopeMixin_f9b2> {
+        destroy: WithInternalIsolateMixin::<WithIsolateScopeMixin_f9b2>::internal_dtor_77d02,
         delete: |p0| unsafe {
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_d51d>>::internal_dtor_77d02(p0);
+            WithInternalIsolateMixin::<WithIsolateScopeMixin_f9b2>::internal_dtor_77d02(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -4942,33 +4955,29 @@ pub static WithInternalIsolateMixin_aac1_VTABLE: rt::Const<(
     },
 },));
 
-impl WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_d51d>> {
+impl WithInternalIsolateMixin<WithIsolateScopeMixin_f9b2> {
     #[inline]
     pub unsafe fn internal_dtor_77d02(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_d51d>::v8_dtor_01e18(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_d51d>,
-        );
+        WithIsolateScopeMixin_f9b2::v8_dtor_01e18(this as *mut WithIsolateScopeMixin_f9b2);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_c44e9(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_d51d>::v8_ctor_ab396(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_d51d>,
-        );
+        WithIsolateScopeMixin_f9b2::v8_ctor_ab396(this as *mut WithIsolateScopeMixin_f9b2);
         *(this as *mut *const rt::Table) =
             &raw const WithInternalIsolateMixin_aac1_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
 pub static WithInternalIsolateMixin_bc1f_VTABLE: rt::Const<(
-    rt::VTable<WithInternalIsolateMixin_vtable<WithIsolateScopeMixin<WithIsolateMixin_9c72>>>,
+    rt::VTable<WithInternalIsolateMixin_vtable<WithIsolateScopeMixin_7b75>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithInternalIsolateMixin_vtable::<WithIsolateScopeMixin<WithIsolateMixin_9c72>> {
-        destroy: WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_9c72>>::internal_dtor_1643d,
+    slots: WithInternalIsolateMixin_vtable::<WithIsolateScopeMixin_7b75> {
+        destroy: WithInternalIsolateMixin::<WithIsolateScopeMixin_7b75>::internal_dtor_1643d,
         delete: |p0| unsafe {
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_9c72>>::internal_dtor_1643d(p0);
+            WithInternalIsolateMixin::<WithIsolateScopeMixin_7b75>::internal_dtor_1643d(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -4978,83 +4987,89 @@ pub static WithInternalIsolateMixin_bc1f_VTABLE: rt::Const<(
     },
 },));
 
-impl WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_9c72>> {
+impl WithInternalIsolateMixin<WithIsolateScopeMixin_7b75> {
     #[inline]
     pub unsafe fn internal_dtor_1643d(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_9c72>::v8_dtor_aa248(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_9c72>,
-        );
+        WithIsolateScopeMixin_7b75::v8_dtor_aa248(this as *mut WithIsolateScopeMixin_7b75);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_ac255(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_9c72>::v8_ctor_55519(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_9c72>,
-        );
+        WithIsolateScopeMixin_7b75::v8_ctor_55519(this as *mut WithIsolateScopeMixin_7b75);
         *(this as *mut *const rt::Table) =
             &raw const WithInternalIsolateMixin_bc1f_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
-pub static WithInternalIsolateMixin_4ce3_VTABLE: rt::Const<(
-    rt::VTable<WithInternalIsolateMixin_vtable<WithIsolateScopeMixin_2fbc>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithInternalIsolateMixin_vtable::<WithIsolateScopeMixin_2fbc> {
-        destroy: WithInternalIsolateMixin::<WithIsolateScopeMixin_2fbc>::internal_dtor_ef304,
-        delete: |p0| unsafe {
-            WithInternalIsolateMixin::<WithIsolateScopeMixin_2fbc>::internal_dtor_ef304(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
+pub type WithInternalIsolateMixin_4ce3 = WithInternalIsolateMixin<
+    WithIsolateScopeMixin<WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>>,
+>;
 
-impl WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc> {
+pub type WithInternalIsolateMixin_4ce3_vtable = WithInternalIsolateMixin_vtable<
+    WithIsolateScopeMixin<WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>>,
+>;
+
+pub static WithInternalIsolateMixin_4ce3_VTABLE: rt::Const<(rt::VTable<WithInternalIsolateMixin_4ce3_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithInternalIsolateMixin_4ce3_vtable {
+            destroy: WithInternalIsolateMixin_4ce3::internal_dtor_ef304,
+            delete: |p0| unsafe {
+                WithInternalIsolateMixin_4ce3::internal_dtor_ef304(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: |p0| rt::pure_virtual(),
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        },
+    },));
+
+impl WithInternalIsolateMixin_4ce3 {
     #[inline]
     pub unsafe fn internal_dtor_ef304(this: *mut Self) {
-        WithIsolateScopeMixin_2fbc::v8_dtor_ef10f(this as *mut WithIsolateScopeMixin_2fbc);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>>::v8_dtor_ef10f(this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>>);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_33caa(this: *mut Self) {
-        WithIsolateScopeMixin_2fbc::v8_ctor_9327e(this as *mut WithIsolateScopeMixin_2fbc);
+        WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>>::v8_ctor_9327e(this as *mut WithIsolateScopeMixin<WithIsolateMixin<WithCppHeapWithAllocationBeforeConfigureHeap_TestWithPlatform>>);
         *(this as *mut *const rt::Table) =
             &raw const WithInternalIsolateMixin_4ce3_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
-pub static WithInternalIsolateMixin_b23e_VTABLE: rt::Const<(
-    rt::VTable<WithInternalIsolateMixin_vtable<WithIsolateScopeMixin_2df2>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: WithInternalIsolateMixin_vtable::<WithIsolateScopeMixin_2df2> {
-        destroy: WithInternalIsolateMixin::<WithIsolateScopeMixin_2df2>::internal_dtor_7ee10,
-        delete: |p0| unsafe {
-            WithInternalIsolateMixin::<WithIsolateScopeMixin_2df2>::internal_dtor_7ee10(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-        TestBody: |p0| rt::pure_virtual(),
-        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
-    },
-},));
+pub type WithInternalIsolateMixin_b23e = WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>>>;
 
-impl WithInternalIsolateMixin<WithIsolateScopeMixin_2df2> {
+pub type WithInternalIsolateMixin_b23e_vtable = WithInternalIsolateMixin_vtable<WithIsolateScopeMixin<WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>>>;
+
+pub static WithInternalIsolateMixin_b23e_VTABLE: rt::Const<(rt::VTable<WithInternalIsolateMixin_b23e_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: WithInternalIsolateMixin_b23e_vtable {
+            destroy: WithInternalIsolateMixin_b23e::internal_dtor_7ee10,
+            delete: |p0| unsafe {
+                WithInternalIsolateMixin_b23e::internal_dtor_7ee10(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+            TestBody: |p0| rt::pure_virtual(),
+            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+        },
+    },));
+
+impl WithInternalIsolateMixin_b23e {
     #[inline]
     pub unsafe fn internal_dtor_7ee10(this: *mut Self) {
-        WithIsolateScopeMixin_2df2::v8_dtor_26bb9(this as *mut WithIsolateScopeMixin_2df2);
+        WithIsolateScopeMixin::<WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_dtor_26bb9(this as *mut WithIsolateScopeMixin<WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>>);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_917dc(this: *mut Self) {
-        WithIsolateScopeMixin_2df2::v8_ctor_602fa(this as *mut WithIsolateScopeMixin_2df2);
+        WithIsolateScopeMixin::<WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>>::v8_ctor_602fa(this as *mut WithIsolateScopeMixin<WithIsolateMixin<crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::WithCppHeapWithCustomSpace_TestWithPlatform>>);
         *(this as *mut *const rt::Table) =
             &raw const WithInternalIsolateMixin_b23e_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -5127,9 +5142,6 @@ pub struct WithZoneMixin<TMixin> {
     pub zone_: Zone,
 }
 
-pub type TestWithContextAndZone =
-    WithZoneMixin<WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>>;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WithZoneMixin_vtable<TMixin> {
@@ -5141,42 +5153,36 @@ pub struct WithZoneMixin_vtable<TMixin> {
     pub Setup: unsafe fn(*mut WithZoneMixin<TMixin>) -> *mut Test_Setup_should_be_spelled_SetUp,
 }
 
-pub type TestWithContextAndZone_vtable =
-    WithZoneMixin_vtable<WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>>;
-
-pub static TestWithContextAndZone_VTABLE: rt::Const<(rt::VTable<TestWithContextAndZone_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestWithContextAndZone_vtable {
-            destroy: TestWithContextAndZone::internal_dtor_1aaf9,
-            delete: |p0| unsafe {
-                TestWithContextAndZone::internal_dtor_1aaf9(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+pub static TestWithContextAndZone_VTABLE: rt::Const<(
+    rt::VTable<WithZoneMixin_vtable<WithContextMixin<TestWithIsolate>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithZoneMixin_vtable::<WithContextMixin<TestWithIsolate>> {
+        destroy: WithZoneMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_1aaf9,
+        delete: |p0| unsafe {
+            WithZoneMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_1aaf9(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
 
-impl TestWithContextAndZone {
+impl WithZoneMixin<WithContextMixin<TestWithIsolate>> {
     #[inline]
     pub unsafe fn internal_dtor_1aaf9(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const TestWithContextAndZone_VTABLE.0.0.slots as *const rt::Table;
         Zone::dtor(&raw mut (*this).zone_);
         AccountingAllocator::dtor(&raw mut (*this).allocator_);
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_b9332(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const TestWithContextAndZone_VTABLE.0.0.slots as *const rt::Table;
         AccountingAllocator::ctor(&raw mut (*this).allocator_);
         Zone::ctor(&raw mut (*this).zone_, &raw mut (*this).allocator_, c"WithZoneMixin".as_ptr());
@@ -5385,14 +5391,19 @@ impl WithZoneMixin<WithDefaultPlatformMixin<TestWithParam_AddressType>> {
     }
 }
 
-pub static TestWithNativeContextAndZone_VTABLE: rt::Const<(rt::VTable<WithZoneMixin_vtable<TestWithNativeContext>>,)> =
+pub type TestWithNativeContextAndZone = WithZoneMixin<WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>>;
+
+pub type TestWithNativeContextAndZone_vtable =
+    WithZoneMixin_vtable<WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>>;
+
+pub static TestWithNativeContextAndZone_VTABLE: rt::Const<(rt::VTable<TestWithNativeContextAndZone_vtable>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithZoneMixin_vtable::<TestWithNativeContext> {
-            destroy: WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead,
+        slots: TestWithNativeContextAndZone_vtable {
+            destroy: TestWithNativeContextAndZone::internal_dtor_28ead,
             delete: |p0| unsafe {
-                WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(p0);
+                TestWithNativeContextAndZone::internal_dtor_28ead(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -5402,35 +5413,44 @@ pub static TestWithNativeContextAndZone_VTABLE: rt::Const<(rt::VTable<WithZoneMi
         },
     },));
 
-impl WithZoneMixin<TestWithNativeContext> {
+impl TestWithNativeContextAndZone {
     #[inline]
     pub unsafe fn internal_dtor_28ead(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const TestWithNativeContextAndZone_VTABLE.0.0.slots as *const rt::Table;
         Zone::dtor(&raw mut (*this).zone_);
         AccountingAllocator::dtor(&raw mut (*this).allocator_);
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
     pub unsafe fn internal_ctor_68185(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const TestWithNativeContextAndZone_VTABLE.0.0.slots as *const rt::Table;
         AccountingAllocator::ctor(&raw mut (*this).allocator_);
         Zone::ctor(&raw mut (*this).zone_, &raw mut (*this).allocator_, c"WithZoneMixin".as_ptr());
     }
 }
 
+pub type WithZoneMixin_fcdb = WithZoneMixin<WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_b68d>>>;
+
+pub type WithZoneMixin_fcdb_vtable =
+    WithZoneMixin_vtable<WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_b68d>>>;
+
 pub static WithZoneMixin_fcdb_VTABLE: rt::Const<(
-    rt::VTable<WithZoneMixin_vtable<WithInternalIsolateMixin_3017>>,
+    rt::VTable<WithZoneMixin_fcdb_vtable>,
     rt::VTable<WithParamInterface_vtable<CompileType>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: WithZoneMixin_vtable::<WithInternalIsolateMixin_3017> {
-            destroy: WithZoneMixin::<WithInternalIsolateMixin_3017>::internal_dtor_f7245,
+        slots: WithZoneMixin_fcdb_vtable {
+            destroy: WithZoneMixin_fcdb::internal_dtor_f7245,
             delete: |p0| unsafe {
-                WithZoneMixin::<WithInternalIsolateMixin_3017>::internal_dtor_f7245(p0);
+                WithZoneMixin_fcdb::internal_dtor_f7245(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -5444,14 +5464,10 @@ pub static WithZoneMixin_fcdb_VTABLE: rt::Const<(
         type_info: std::ptr::null(),
         slots: WithParamInterface_vtable::<CompileType> {
             destroy: |p0| unsafe {
-                WithZoneMixin::<WithInternalIsolateMixin_3017>::internal_dtor_f7245(
-                    (p0 as *mut u8).sub(16) as *mut WithZoneMixin<WithInternalIsolateMixin_3017>
-                )
+                WithZoneMixin_fcdb::internal_dtor_f7245((p0 as *mut u8).sub(16) as *mut WithZoneMixin_fcdb)
             },
             delete: |p0| unsafe {
-                WithZoneMixin::<WithInternalIsolateMixin_3017>::internal_dtor_f7245(
-                    (p0 as *mut u8).sub(16) as *mut WithZoneMixin<WithInternalIsolateMixin_3017>
-                );
+                WithZoneMixin_fcdb::internal_dtor_f7245((p0 as *mut u8).sub(16) as *mut WithZoneMixin_fcdb);
                 rt::operator_delete((p0 as *mut u8).sub(16) as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
@@ -5459,7 +5475,7 @@ pub static WithZoneMixin_fcdb_VTABLE: rt::Const<(
     },
 ));
 
-impl WithZoneMixin<WithInternalIsolateMixin_3017> {
+impl WithZoneMixin_fcdb {
     #[inline]
     pub unsafe fn internal_dtor_f7245(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const WithZoneMixin_fcdb_VTABLE.0.0.slots as *const rt::Table;
@@ -5467,12 +5483,16 @@ impl WithZoneMixin<WithInternalIsolateMixin_3017> {
             &raw const WithZoneMixin_fcdb_VTABLE.0.1.slots as *const rt::Table;
         Zone::dtor(&raw mut (*this).zone_);
         AccountingAllocator::dtor(&raw mut (*this).allocator_);
-        WithInternalIsolateMixin_3017::internal_dtor_9d43a(this as *mut WithInternalIsolateMixin_3017);
+        WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_b68d>>::internal_dtor_9d43a(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_b68d>>,
+        );
     }
 
     #[inline]
     pub unsafe fn internal_ctor_6a75e(this: *mut Self) {
-        WithInternalIsolateMixin_3017::internal_ctor_63d76(this as *mut WithInternalIsolateMixin_3017);
+        WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_b68d>>::internal_ctor_63d76(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_b68d>>,
+        );
         *(this as *mut *const rt::Table) = &raw const WithZoneMixin_fcdb_VTABLE.0.0.slots as *const rt::Table;
         (*this).base.base.base.base.base.base.base_WithParamInterface_CompileType.vptr =
             &raw const WithZoneMixin_fcdb_VTABLE.0.1.slots as *const rt::Table;
@@ -5481,44 +5501,39 @@ impl WithZoneMixin<WithInternalIsolateMixin_3017> {
     }
 }
 
-pub type TestWithIsolateAndZone =
-    WithZoneMixin<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>>;
-
-pub type TestWithIsolateAndZone_vtable =
-    WithZoneMixin_vtable<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>>;
-
-pub static TestWithIsolateAndZone_VTABLE: rt::Const<(rt::VTable<TestWithIsolateAndZone_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestWithIsolateAndZone_vtable {
-            destroy: TestWithIsolateAndZone::internal_dtor_8de5d,
-            delete: |p0| unsafe {
-                TestWithIsolateAndZone::internal_dtor_8de5d(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+pub static TestWithIsolateAndZone_VTABLE: rt::Const<(
+    rt::VTable<WithZoneMixin_vtable<WithInternalIsolateMixin<TestWithIsolate>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
+        destroy: WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d,
+        delete: |p0| unsafe {
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
 
-impl TestWithIsolateAndZone {
+impl WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>> {
     #[inline]
     pub unsafe fn internal_dtor_8de5d(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const TestWithIsolateAndZone_VTABLE.0.0.slots as *const rt::Table;
         Zone::dtor(&raw mut (*this).zone_);
         AccountingAllocator::dtor(&raw mut (*this).allocator_);
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 
     #[inline]
     pub unsafe fn internal_ctor_19131(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) = &raw const TestWithIsolateAndZone_VTABLE.0.0.slots as *const rt::Table;
         AccountingAllocator::ctor(&raw mut (*this).allocator_);
@@ -5571,7 +5586,7 @@ pub unsafe fn MakeName(
     str_: *const i8,
     suffix: i32,
 ) -> DirectHandle<String_> {
-    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::MakeName_Isolate_ptr(isolate, str_, suffix)
+    TestWithIsolate::MakeName_Isolate_ptr(isolate, str_, suffix)
 }
 
 #[repr(C)]
@@ -5606,7 +5621,7 @@ impl TestTransitionsAccessor {
     pub unsafe fn Capacity(this: *mut Self) -> i32 { TransitionsAccessor::Capacity(this as *mut TransitionsAccessor) }
 
     #[inline]
-    pub unsafe fn transitions(this: *mut Self) -> internal_Tagged_c3d49<TransitionArray, Tagged_HeapObject> {
+    pub unsafe fn transitions(this: *mut Self) -> internal_Tagged_c3d49<TransitionArray> {
         TransitionsAccessor::transitions(this as *mut TransitionsAccessor)
     }
 }
@@ -5840,16 +5855,16 @@ impl FakeCodeEventLogger {
     #[inline]
     pub unsafe fn CodeMoveEvent(
         this: *mut Self,
-        from: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<InstructionStream>,
+        to: internal_Tagged_c3d49<InstructionStream>,
     ) {
     }
 
     #[inline]
     pub unsafe fn BytecodeMoveEvent(
         this: *mut Self,
-        from: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<BytecodeArray>,
+        to: internal_Tagged_c3d49<BytecodeArray>,
     ) {
     }
 
@@ -5864,7 +5879,7 @@ impl FakeCodeEventLogger {
     #[inline]
     pub unsafe fn LogRecordedBuffer_Tagged_AbstractCode(
         this: *mut Self,
-        code: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<AbstractCode>,
         maybe_shared: MaybeDirectHandle<SharedFunctionInfo>,
         name: *const i8,
         length: usize,
@@ -5889,12 +5904,12 @@ impl rt::Destroy for CrashKeyStore {
 
 impl CrashKeyStore {
     #[inline]
-    pub unsafe fn ValueForKey(ret: *mut string, this: *const Self, name: *const string) {
+    pub unsafe fn ValueForKey(ret: *mut basic_string<i8>, this: *const Self, name: *const basic_string<i8>) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex_));
         let it =
             unordered_map_string_unique_ptr_Entry::__Cr_find_string_ref_const_50d79(&raw const (*this).entries_, name);
         rt::check!(
-            !__Cr_op_eq_T_T_7a4cb::<string, unique_ptr_Entry>(
+            !__Cr_op_eq_T_T_7a4cb::<basic_string<i8>, unique_ptr_Entry>(
                 it,
                 unordered_map_string_unique_ptr_Entry::end_const(&raw const (*this).entries_)
             ),
@@ -5902,13 +5917,13 @@ impl CrashKeyStore {
             c"it != entries_.end()"
         );
         rt::check!(!(*it.op_arrow()).second.get().is_null(), V8_Fatal, c"(it->second.get()) != nullptr");
-        string::__Cr_ctor_string_ref_366d5(ret, &raw const (*(*it.op_arrow()).second.op_arrow()).value);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, &raw const (*(*it.op_arrow()).second.op_arrow()).value);
     }
 
     #[inline]
-    pub unsafe fn HasKey(this: *const Self, name: *const string) -> bool {
+    pub unsafe fn HasKey(this: *const Self, name: *const basic_string<i8>) -> bool {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex_));
-        !__Cr_op_eq_T_T_7a4cb::<string, unique_ptr_Entry>(
+        !__Cr_op_eq_T_T_7a4cb::<basic_string<i8>, unique_ptr_Entry>(
             unordered_map_string_unique_ptr_Entry::__Cr_find_string_ref_const_50d79(&raw const (*this).entries_, name),
             unordered_map_string_unique_ptr_Entry::end_const(&raw const (*this).entries_),
         )
@@ -5925,13 +5940,13 @@ impl CrashKeyStore {
 #[derive(Clone, Copy)]
 pub struct CrashKeyStore_Entry {
     pub size: CrashKeySize,
-    pub value: string,
+    pub value: basic_string<i8>,
 }
 
 impl CrashKeyStore_Entry {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) { string::ctor(&raw mut (*this).value); }
+    pub unsafe fn ctor(this: *mut Self) { <basic_string<i8>>::ctor(&raw mut (*this).value); }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).value); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).value); }
 }

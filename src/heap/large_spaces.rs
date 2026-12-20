@@ -6,7 +6,7 @@
 
 use crate::include::v8_callbacks::kGCCallbackScheduleIdleGarbageCollection;
 use crate::lib::__algorithm::max::max_usize;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
 use crate::lib::__functional::function::__Cr_function_8eaa9;
 use crate::lib::__memory::unique_ptr::{unique_ptr_FreeList, unique_ptr_ObjectIterator};
@@ -71,9 +71,9 @@ impl LargeObjectSpace {
         *(this as *mut Space) =
             Space::new(heap, id, unique_ptr_FreeList::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>()));
         (*this).base.base.vptr = &raw const LargeObjectSpace_VTABLE.0.0.slots as *const rt::Table;
-        (*this).size_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).size_ = atomic_usize::__Cr_new_T_c444d(0);
         (*this).page_count_ = 0;
-        (*this).objects_size_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).objects_size_ = atomic_usize::__Cr_new_T_c444d(0);
         RecursiveMutex::ctor(&raw mut (*this).allocation_mutex_);
         (*this).allocation_counter_ = AllocationCounter::new();
     }
@@ -365,11 +365,11 @@ impl LargeObjectSpace {
         let mut begin_1 = Self::begin_const(this);
         let end_1 = Self::end_const(this);
         while begin_1.internal_op_ne_T_const_fff1b(end_1) {
-            let page = PageIteratorImpl::<LargePage, *const LargePage>::op_deref(&raw mut begin_1);
+            let page = <PageIteratorImpl<LargePage>>::op_deref(&raw mut begin_1);
             if BasePage::Chunk_const(page as *const BasePage) == chunk as *const MemoryChunk {
                 return true;
             }
-            PageIteratorImpl::<LargePage, *const LargePage>::internal_op_inc_3275c(&raw mut begin_1);
+            <PageIteratorImpl<LargePage>>::internal_op_inc_3275c(&raw mut begin_1);
         }
         false
     }
@@ -466,7 +466,7 @@ impl NewLargeObjectSpace {
         }
     }
 
-    pub unsafe fn FreeDeadObjects(this: *mut Self, is_dead: *const __Cr_function_8eaa9<*mut Tagged_HeapObject, bool>) {
+    pub unsafe fn FreeDeadObjects(this: *mut Self, is_dead: *const __Cr_function_8eaa9<*mut Tagged_HeapObject>) {
         let mut surviving_object_size: usize = 0;
         let free_mode: MemoryAllocator_FreeMode = if (*v8_flags.p()).large_page_pool.to_bool() {
             memory_allocator_free_mode::kDelayThenPool
@@ -478,7 +478,7 @@ impl NewLargeObjectSpace {
             let page = PageIteratorImpl::<LargePage, *mut LargePage>::op_deref(&raw mut it);
             PageIteratorImpl::<LargePage, *mut LargePage>::internal_op_post_inc_i32_b3744(&raw mut it, 0);
             let object = LargePage::GetObject(page);
-            if __Cr_function_8eaa9::<*mut Tagged_HeapObject, bool>::__Cr_call_T_const_bc355(is_dead, object) {
+            if <__Cr_function_8eaa9<*mut Tagged_HeapObject>>::__Cr_call_T_const_bc355(is_dead, object) {
                 LargeObjectSpace::RemovePage(this as *mut LargeObjectSpace, page);
                 MemoryAllocator::Free(
                     Heap::memory_allocator(BaseSpace::heap(this as *const BaseSpace)),
@@ -492,10 +492,7 @@ impl NewLargeObjectSpace {
         }
         // Right-trimming does not update the objects_size_ counter. We are lazily
         // updating it after every GC.
-        __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(
-            &raw mut (*this).base.objects_size_,
-            surviving_object_size,
-        );
+        atomic_usize::op_assign(&raw mut (*this).base.objects_size_, surviving_object_size);
         MemoryAllocator::ReleaseDelayedPages(Heap::memory_allocator(BaseSpace::heap(this as *const BaseSpace)));
     }
 
@@ -592,11 +589,11 @@ pub struct LargeObjectSpace_vtable {
 pub struct LargeObjectSpace {
     pub base: Space,
     /// allocated bytes
-    pub size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub size_: atomic_usize,
     /// number of chunks
     pub page_count_: i32,
     /// size of objects
-    pub objects_size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub objects_size_: atomic_usize,
     /// The mutex has to be recursive because profiler tick might happen while
     /// holding this lock, then the profiler will try to iterate the call stack
     /// which might end up calling CodeLargeObjectSpace::FindPage() and thus
@@ -645,12 +642,12 @@ impl LargeObjectSpace {
 
     #[inline]
     pub unsafe fn Size(this: *const Self) -> usize {
-        __atomic_base_usize_0::to_usize(&raw const (*this).size_.base.base)
+        <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).size_.base.base)
     }
 
     #[inline]
     pub unsafe fn SizeOfObjects(this: *const Self) -> usize {
-        __atomic_base_usize_0::to_usize(&raw const (*this).objects_size_.base.base)
+        <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).objects_size_.base.base)
     }
 
     #[inline]
@@ -681,21 +678,18 @@ impl LargeObjectSpace {
     }
 
     #[inline]
-    pub unsafe fn begin_const(this: *const Self) -> PageIteratorImpl<LargePage, *const LargePage> {
-        PageIteratorImpl::<LargePage, *const LargePage>::new(Self::first_page_const(this))
+    pub unsafe fn begin_const(this: *const Self) -> PageIteratorImpl<LargePage> {
+        <PageIteratorImpl<LargePage>>::new(Self::first_page_const(this))
     }
 
     #[inline]
-    pub unsafe fn end_const(this: *const Self) -> PageIteratorImpl<LargePage, *const LargePage> {
-        PageIteratorImpl::<LargePage, *const LargePage>::new(std::ptr::null::<LargePage>())
+    pub unsafe fn end_const(this: *const Self) -> PageIteratorImpl<LargePage> {
+        <PageIteratorImpl<LargePage>>::new(std::ptr::null::<LargePage>())
     }
 
     #[inline]
     pub unsafe fn set_objects_size(this: *mut Self, objects_size: usize) {
-        __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(
-            &raw mut (*this).objects_size_,
-            objects_size,
-        );
+        atomic_usize::op_assign(&raw mut (*this).objects_size_, objects_size);
     }
 }
 

@@ -8,7 +8,7 @@
 //
 // From third_party/libc++/src/include/__algorithm/fill_n.h
 
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
+use crate::lib::__atomic::atomic::atomic_u32;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::regex::sub_match;
 use crate::src::flags::flags::FlagValue;
@@ -47,12 +47,12 @@ pub unsafe fn __fill_n___wrap_iter_u8_ptr_isize_i32_0(
 
 #[inline]
 pub unsafe fn __fill_n_atomic_u32_ptr_f387(
-    mut __first: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
+    mut __first: *mut atomic_u32,
     mut __n: u32,
     __value: *const FlagValue<i32>,
-) -> *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>> {
+) -> *mut atomic_u32 {
     while __n > 0 {
-        __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::op_assign(__first, (*__value).to_i32() as u32);
+        atomic_u32::op_assign(__first, (*__value).to_i32() as u32);
         __first = __first.add(1);
         __n = __n.wrapping_sub(1);
     }
@@ -163,10 +163,10 @@ pub unsafe fn __fill_n_ValueType_ptr_u32_ValueType_0(
 
 #[inline]
 pub unsafe fn fill_n_atomic_u32_ptr_u32_FlagValue_i32(
-    __first: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
+    __first: *mut atomic_u32,
     __n: u32,
     __value: *const FlagValue<i32>,
-) -> *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>> {
+) -> *mut atomic_u32 {
     __fill_n_atomic_u32_ptr_f387(__first, __n, __value)
 }
 

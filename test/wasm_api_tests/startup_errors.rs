@@ -8,7 +8,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_3dab3, __Cr_unique_ptr_4681_addf9cb1d1a74681, make_unique_T_712};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::codegen::signature::Signature;
 use crate::src::wasm::value_type::ValueType;
@@ -452,11 +452,11 @@ pub static WasmCapiTest_StartupErrors_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_WasmCapiTest_StartupErrors_Test_test_info_() {
     *WasmCapiTest_StartupErrors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4681_addf9cb1d1a74681);
-        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StartupErrors".as_ptr(),
@@ -466,7 +466,7 @@ pub unsafe fn start_WasmCapiTest_StartupErrors_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/wasm-api-tests/startup-errors.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

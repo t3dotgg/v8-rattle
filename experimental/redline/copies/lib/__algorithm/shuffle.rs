@@ -13,22 +13,23 @@ use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, __Cr_op_lt_strong_or
 use crate::lib::__iterator::wrap_iter::{__Cr_op_cmp_T_T_200_76589, __Cr_op_sub_T_T_218_cf9af, __wrap_iter};
 use crate::lib::__random::mersenne_twister_engine::mt19937_64;
 use crate::lib::__random::uniform_int_distribution::{uniform_int_distribution, uniform_int_distribution_param_type};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 pub unsafe fn __shuffle_8ab6(
-    mut __first: __wrap_iter<*mut string>,
-    __last_sentinel: __wrap_iter<*mut string>,
+    mut __first: __wrap_iter<*mut basic_string<i8>>,
+    __last_sentinel: __wrap_iter<*mut basic_string<i8>>,
     __g: *mut mt19937_64,
-) -> __wrap_iter<*mut string> {
-    let original_last = _IterOps__ClassicAlgPolicy::next::<__wrap_iter<*mut string>>(__first, __last_sentinel);
+) -> __wrap_iter<*mut basic_string<i8>> {
+    let original_last =
+        _IterOps__ClassicAlgPolicy::next::<__wrap_iter<*mut basic_string<i8>>>(__first, __last_sentinel);
     let mut last = original_last;
-    let mut d = __Cr_op_sub_T_T_218_cf9af::<string>(last, __first);
+    let mut d = __Cr_op_sub_T_T_218_cf9af::<basic_string<i8>>(last, __first);
     if d > 1 {
         let mut uid = uniform_int_distribution::<isize>::new();
-        __wrap_iter::<*mut string>::__Cr_op_dec_62b7f(&raw mut last);
+        __wrap_iter::<*mut basic_string<i8>>::__Cr_op_dec_62b7f(&raw mut last);
         d = d.wrapping_sub(1);
         while __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
-            __Cr_op_cmp_T_T_200_76589::<string>(__first, last),
+            __Cr_op_cmp_T_T_200_76589::<basic_string<i8>>(__first, last),
             _CmpUnspecifiedParam { _empty: 0 },
         ) {
             let i = uniform_int_distribution::<isize>::call_mt19937_64(
@@ -42,13 +43,17 @@ pub unsafe fn __shuffle_8ab6(
                     __first.__Cr_op_add_isize_const_972f5(i),
                 );
             }
-            __wrap_iter::<*mut string>::__Cr_op_inc_0be8d(&raw mut __first);
+            __wrap_iter::<*mut basic_string<i8>>::__Cr_op_inc_0be8d(&raw mut __first);
             d = d.wrapping_sub(1);
         }
     }
     original_last
 }
 
-pub unsafe fn shuffle_82f6(__first: __wrap_iter<*mut string>, __last: __wrap_iter<*mut string>, __g: *mut mt19937_64) {
+pub unsafe fn shuffle_82f6(
+    __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
+    __g: *mut mt19937_64,
+) {
     __shuffle_8ab6(__first, __last, __g);
 }

@@ -11,9 +11,9 @@
 
 use crate::lib::__iterator::reverse_iterator::reverse_iterator;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
-impl string {
+impl basic_string<i8> {
     #[inline]
     pub unsafe fn rbegin(this: *mut Self) -> reverse_iterator<__wrap_iter<*mut i8>> {
         reverse_iterator::<__wrap_iter<*mut i8>>::new(Self::end(this))

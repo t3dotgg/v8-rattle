@@ -11,13 +11,12 @@
 
 use crate::include::v8_internal::StrongRootAllocator;
 use crate::lib::__memory::allocator::{
-    allocator, allocator_3f30, allocator_44fc, allocator_50cb, allocator___list_node_tuple_i8_void_ptr, allocator_db56,
+    allocator, allocator_3f30, allocator_50cb, allocator___list_node_tuple_i8_void_ptr, allocator_db56,
 };
 use crate::lib::__memory::allocator_traits::allocator_traits;
-use crate::lib::__memory::shared_ptr::__shared_ptr_emplace;
+use crate::lib::__memory::shared_ptr::{__shared_ptr_emplace, __shared_ptr_emplace_string_allocator_string, shared_ptr};
 use crate::lib::__vector::vector::{vector_JsType, vector_u16};
 use crate::lib::list::{__list_node, __list_node_261e, __list_node_pair_i8_const_i8_ptr_void_ptr};
-use crate::lib::string::string;
 use crate::lib::tuple::__Cr_tuple_39ed7;
 #[cfg(feature = "cctest")]
 use crate::lib::__memory::allocator::{allocator_3a3d, allocator_62a5, allocator_7ea1, allocator_b803, allocator_cd3f};
@@ -65,27 +64,25 @@ use crate::src::torque::cfg::Block;
 use crate::src::torque::implementation_visitor::LocationReference;
 #[cfg(feature = "unittests")]
 use crate::lib::__memory::allocator::{
-    allocator_046f, allocator_0b87, allocator_0c7a, allocator_17cc, allocator_1844, allocator_1d39, allocator_208e,
-    allocator_2191, allocator_2245, allocator_2638, allocator_2d86, allocator_3b40, allocator_3cba, allocator_45a4,
-    allocator_4abd, allocator_5460, allocator_5bcc, allocator_6712, allocator_6aba, allocator_767c, allocator_822b,
-    allocator_8335, allocator_9669, allocator_9aa3, allocator_9c8f, allocator_a283, allocator_af17, allocator_b431,
-    allocator_b53f, allocator_b5bf, allocator_baf7, allocator_be62, allocator_c329, allocator_c6eb, allocator_d2f0,
-    allocator_d865, allocator_df2f, allocator_f0f8, allocator_f212, allocator_f5e3, allocator_fdb8,
+    allocator_0b87, allocator_0c7a, allocator_17cc, allocator_1844, allocator_1d39, allocator_208e, allocator_2191,
+    allocator_2245, allocator_2638, allocator_2d86, allocator_3b40, allocator_3cba, allocator_45a4, allocator_4abd,
+    allocator_5460, allocator_5bcc, allocator_6712, allocator_6aba, allocator_767c, allocator_822b, allocator_8335,
+    allocator_9669, allocator_9aa3, allocator_9c8f, allocator_a283, allocator_af17, allocator_b431, allocator_b53f,
+    allocator_b5bf, allocator_baf7, allocator_be62, allocator_c329, allocator_c6eb, allocator_d2f0, allocator_d865,
+    allocator_df2f, allocator_f0f8, allocator_f212, allocator_f5e3, allocator_fdb8,
 };
 #[cfg(feature = "unittests")]
 use crate::lib::__memory::shared_ptr::{
     __shared_ptr_emplace_88de, __shared_ptr_emplace_OnceAction_fn_1cdc, __shared_ptr_emplace_OnceAction_fn_1e17,
-    __shared_ptr_emplace_OnceAction_fn_3e31, __shared_ptr_emplace_OnceAction_fn_6654,
-    __shared_ptr_emplace_OnceAction_fn_c866, __shared_ptr_emplace_OnceAction_fn_e0c9,
-    __shared_ptr_emplace_OnceImpl_usize_97bf,
+    __shared_ptr_emplace_OnceAction_fn_3e31, __shared_ptr_emplace_OnceAction_fn_61c0,
+    __shared_ptr_emplace_OnceAction_fn_6654, __shared_ptr_emplace_OnceAction_fn_c866,
+    __shared_ptr_emplace_OnceAction_fn_e0c9, __shared_ptr_emplace_OnceImpl_usize_97bf,
 };
-#[cfg(feature = "unittests")]
-use crate::lib::list::__list_node_a585;
 #[cfg(feature = "unittests")]
 use crate::lib::tuple::{
     tuple_016c, tuple_59c5, tuple_5bd2, tuple_ElementOfImplCorpusType_u8, tuple_ParameterType_i32,
     tuple_ValueType_SharedFlag, tuple_ValueType_bool_SharedFlag, tuple_bool_bool, tuple_ce01, tuple_d5eb, tuple_d73d,
-    tuple_f893, tuple_i32_TestCaseData, tuple_string_CopyableAny,
+    tuple_f893, tuple_i32_TestCaseData, tuple_string_CopyableAny, tuple_u8_ElementOfImplCorpusType,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler_dispatcher::compiler_dispatcher_unittest::MockPlatform_MockForegroundTaskRunner;
@@ -131,7 +128,7 @@ use crate::test_::unittests::wasm::wasm_shared_engine_unittest::ThreadWithNewIso
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 #[cfg(feature = "unittests")]
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actions::{
-    OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction, testing_OnceAction_fn_a9deb, testing_OnceAction_fn_b5201,
+    OnceAction_fn, OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction,
 };
 #[cfg(feature = "v8")]
 use crate::include::cppgc::default_platform::DefaultPlatform;
@@ -139,11 +136,11 @@ use crate::include::cppgc::default_platform::DefaultPlatform;
 use crate::include::v8_wasm::WasmStreaming;
 #[cfg(feature = "v8")]
 use crate::lib::__memory::allocator::{
-    allocator_02c1, allocator_2c5c, allocator_2e0e, allocator_3911, allocator_511a, allocator_511b, allocator_5b0f,
-    allocator_5f48, allocator_6724, allocator_6eef, allocator_76a3, allocator_7e11, allocator_813b, allocator_843f,
-    allocator_877d, allocator_997b, allocator_9dd9, allocator_a7c2, allocator_a978, allocator_b354, allocator_c25c,
-    allocator_c614, allocator_c63d, allocator_c998, allocator_cfcd, allocator_d242, allocator_d93c, allocator_e2d2,
-    allocator_ec29, allocator_f154, allocator_f236, allocator_f76d,
+    allocator_02c1, allocator_0473, allocator_2c5c, allocator_2e0e, allocator_3911, allocator_511a, allocator_511b,
+    allocator_5b0f, allocator_5f48, allocator_6724, allocator_6eef, allocator_76a3, allocator_7e11, allocator_813b,
+    allocator_843f, allocator_877d, allocator_997b, allocator_9dd9, allocator_a7c2, allocator_a978, allocator_b354,
+    allocator_c25c, allocator_c614, allocator_c63d, allocator_c998, allocator_cfcd, allocator_d242, allocator_d93c,
+    allocator_e2d2, allocator_ec29, allocator_f154, allocator_f236, allocator_f76d,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__memory::shared_ptr::{__shared_ptr_emplace_19cc, __shared_ptr_emplace_Global_Value_b758};
@@ -155,8 +152,6 @@ use crate::lib::__vector::vector::{
 };
 #[cfg(feature = "v8")]
 use crate::lib::forward_list::__forward_list_node;
-#[cfg(feature = "v8")]
-use crate::lib::list::__list_node_d1f4;
 #[cfg(feature = "v8")]
 use crate::lib::third_party::icu::source::i18n::unicode::numberformatter::LocalizedNumberFormatter;
 #[cfg(feature = "v8")]
@@ -188,7 +183,7 @@ use crate::src::inspector::v8_debugger_barrier::V8DebuggerBarrier;
 #[cfg(feature = "v8")]
 use crate::src::inspector::v8_heap_profiler_agent_impl::V8HeapProfilerAgentImpl_AsyncCallbacks;
 #[cfg(feature = "v8")]
-use crate::src::inspector::v8_stack_trace_impl::StackFrame;
+use crate::src::inspector::v8_stack_trace_impl::{AsyncStackTrace, StackFrame};
 #[cfg(feature = "v8")]
 use crate::src::interpreter::bytecode_label::BytecodeLabel;
 #[cfg(feature = "v8")]
@@ -292,7 +287,7 @@ pub type __allocation_guard_fb3b =
 pub type __allocation_guard_165c = __allocation_guard<allocator<__list_node_261e>, __list_node_261e>;
 
 #[cfg(feature = "v8")]
-pub type __allocation_guard_1be3 = __allocation_guard<allocator<__list_node_d1f4>, __list_node_d1f4>;
+pub type __allocation_guard_1be3 = __allocation_guard<allocator_0473, __list_node<shared_ptr<AsyncStackTrace>>>;
 
 pub type __allocation_guard_1142 =
     __allocation_guard<allocator___list_node_tuple_i8_void_ptr, __list_node<__Cr_tuple_39ed7<i8>>>;
@@ -327,7 +322,10 @@ pub type __allocation_guard_dd9d = __allocation_guard<allocator<__list_node<tupl
 pub type __allocation_guard_ef5a = __allocation_guard<allocator<__list_node<tuple_f893>>, __list_node<tuple_f893>>;
 
 #[cfg(feature = "unittests")]
-pub type __allocation_guard_ea28 = __allocation_guard<allocator<__list_node_a585>, __list_node_a585>;
+pub type __allocation_guard_ea28 = __allocation_guard<
+    allocator<__list_node<tuple_u8_ElementOfImplCorpusType>>,
+    __list_node<tuple_u8_ElementOfImplCorpusType>,
+>;
 
 #[cfg(feature = "v8")]
 pub type __allocation_guard_1d64 = __allocation_guard<
@@ -495,7 +493,10 @@ pub type __allocation_guard_f5f4 =
 #[cfg(feature = "redline")]
 pub type __allocation_guard_cfb1 = __allocation_guard<allocator_44b7, __shared_ptr_emplace<RarityState, 288>>;
 
-pub type __allocation_guard_c650 = __allocation_guard<allocator_44fc, __shared_ptr_emplace<string, 24>>;
+pub type __allocation_guard_c650 = __allocation_guard<
+    allocator<__shared_ptr_emplace_string_allocator_string>,
+    __shared_ptr_emplace_string_allocator_string,
+>;
 
 #[cfg(feature = "unittests")]
 pub type __allocation_guard_dc65 = __allocation_guard<allocator_17cc, __shared_ptr_emplace<tuple_bool_bool, 2>>;
@@ -543,7 +544,7 @@ pub type __allocation_guard_acf8 =
 
 #[cfg(feature = "unittests")]
 pub type __allocation_guard_3fd7 =
-    __allocation_guard<allocator_046f, __shared_ptr_emplace<testing_OnceAction_fn_b5201, 32>>;
+    __allocation_guard<allocator<__shared_ptr_emplace_OnceAction_fn_61c0>, __shared_ptr_emplace_OnceAction_fn_61c0>;
 
 #[cfg(feature = "unittests")]
 pub type __allocation_guard_5775 =
@@ -569,8 +570,7 @@ pub type __allocation_guard_8683 =
     __allocation_guard<allocator<__shared_ptr_emplace_OnceAction_fn_c866>, __shared_ptr_emplace_OnceAction_fn_c866>;
 
 #[cfg(feature = "unittests")]
-pub type __allocation_guard_1e33 =
-    __allocation_guard<allocator_b5bf, __shared_ptr_emplace<testing_OnceAction_fn_a9deb, 32>>;
+pub type __allocation_guard_1e33 = __allocation_guard<allocator_b5bf, __shared_ptr_emplace<OnceAction_fn, 32>>;
 
 #[cfg(feature = "unittests")]
 pub type __allocation_guard_5102 = __allocation_guard<

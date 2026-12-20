@@ -4,27 +4,32 @@
 //
 // From src/compiler/bytecode-liveness-map.cc, src/compiler/bytecode-liveness-map.h
 
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::utils::bit_vector::{BitVector, BitVector_IteratorBase, BitVector_Iterator_};
 use crate::src::zone::zone::Zone;
 
-pub unsafe fn ToString(ret: *mut string, liveness: *const BytecodeLivenessState) {
-    string::ctor(ret);
+pub unsafe fn ToString(ret: *mut basic_string<i8>, liveness: *const BytecodeLivenessState) {
+    <basic_string<i8>>::ctor(ret);
     let _out = rt::guard(ret);
-    string::__Cr_resize_usize_e5ae4(ret, BytecodeLivenessState::register_count(liveness).wrapping_add(1) as usize);
+    <basic_string<i8>>::__Cr_resize_usize_e5ae4(
+        ret,
+        BytecodeLivenessState::register_count(liveness).wrapping_add(1) as usize,
+    );
     let mut i: i32 = 0;
     while i < BytecodeLivenessState::register_count(liveness) {
         if BytecodeLivenessState::RegisterIsLive(liveness, i) {
-            *string::__Cr_op_index_usize_7901d(ret, i as usize) = b'L' as i8;
+            *<basic_string<i8>>::__Cr_op_index_usize_7901d(ret, i as usize) = b'L' as i8;
         } else {
-            *string::__Cr_op_index_usize_7901d(ret, i as usize) = b'.' as i8;
+            *<basic_string<i8>>::__Cr_op_index_usize_7901d(ret, i as usize) = b'.' as i8;
         }
         i = i.wrapping_add(1);
     }
     if BytecodeLivenessState::AccumulatorIsLive(liveness) {
-        *string::__Cr_op_index_usize_7901d(ret, BytecodeLivenessState::register_count(liveness) as usize) = b'L' as i8;
+        *<basic_string<i8>>::__Cr_op_index_usize_7901d(ret, BytecodeLivenessState::register_count(liveness) as usize) =
+            b'L' as i8;
     } else {
-        *string::__Cr_op_index_usize_7901d(ret, BytecodeLivenessState::register_count(liveness) as usize) = b'.' as i8;
+        *<basic_string<i8>>::__Cr_op_index_usize_7901d(ret, BytecodeLivenessState::register_count(liveness) as usize) =
+            b'.' as i8;
     }
     core::mem::forget(_out);
 }

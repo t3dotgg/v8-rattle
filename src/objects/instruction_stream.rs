@@ -67,11 +67,11 @@ impl InstructionStream {
     #[inline(always)]
     pub unsafe fn Initialize(
         self_: Tagged_HeapObject,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         body_size: u32,
         constant_pool_offset: i32,
-        reloc_info: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
+        reloc_info: internal_Tagged_c3d49<TrustedByteArray>,
+    ) -> internal_Tagged_c3d49<Self> {
         {
             rt::local!(writable_allocation, WritableJitAllocation);
             ThreadIsolation::RegisterInstructionStreamAllocation(
@@ -110,14 +110,12 @@ impl InstructionStream {
         }
         let istream = TrustedCast_Tagged_HeapObject::<Self>(self_, SourceLocation::CurrentIfDebug());
         WriteBarrier::ForProtectedPointer(
-            internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::internal_new_T_768_2b277::<Self>(istream),
+            <internal_Tagged_c3d49<TrustedObject>>::internal_new_T_768_2b277::<Self>(istream),
             TrustedObject::RawProtectedPointerField(
                 istream.op_arrow() as *const TrustedObject,
                 Self::kRelocationInfoOffset as i32,
             ),
-            internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::internal_new_T_768_2b277::<TrustedByteArray>(
-                reloc_info,
-            ),
+            <internal_Tagged_c3d49<TrustedObject>>::internal_new_T_768_2b277::<TrustedByteArray>(reloc_info),
             UPDATE_WRITE_BARRIER,
         );
         istream
@@ -156,8 +154,8 @@ impl InstructionStream {
     #[inline(always)]
     pub unsafe fn Finalize(
         this: *mut Self,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
-        reloc_info: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
+        reloc_info: internal_Tagged_c3d49<TrustedByteArray>,
         desc: CodeDesc,
         heap: *mut Heap,
     ) {
@@ -220,9 +218,9 @@ impl InstructionStream {
             &raw const no_gc,
         );
         WriteBarrier::ForProtectedPointer(
-            internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::new_T(this as *const TrustedObject),
+            <internal_Tagged_c3d49<TrustedObject>>::new_T(this as *const TrustedObject),
             TrustedObject::RawProtectedPointerField(this as *const TrustedObject, Self::kCodeOffset as i32),
-            internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::internal_new_T_768_2b277::<Code>(code),
+            <internal_Tagged_c3d49<TrustedObject>>::internal_new_T_768_2b277::<Code>(code),
             UPDATE_WRITE_BARRIER,
         );
         // Publishes the Code object by linking the instruction stream and
@@ -232,7 +230,7 @@ impl InstructionStream {
         Code::SetInstructionStreamAndInstructionStart(
             code.op_arrow(),
             IsolateForSandbox::new_Isolate(Heap::isolate(heap)),
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             UPDATE_WRITE_BARRIER,
         );
         ExposedTrustedObject::Publish(code.op_arrow() as *mut ExposedTrustedObject, Heap::isolate(heap));
@@ -258,7 +256,7 @@ impl InstructionStream {
     /// Set to Smi::zero() during initialization. Heap iterators may see
     /// InstructionStream objects in this state.
     #[inline]
-    pub unsafe fn code(this: *const Self, tag: AcquireLoadTag) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+    pub unsafe fn code(this: *const Self, tag: AcquireLoadTag) -> internal_Tagged_c3d49<Code> {
         internal_TrustedCast_T_SourceLocation_390_44d53::<Code, Code>(
             Self::raw_code(this, tag),
             SourceLocation::CurrentIfDebug(),
@@ -269,7 +267,7 @@ impl InstructionStream {
     #[inline]
     pub unsafe fn TryGetCode(
         this: *const Self,
-        code_out: *mut internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code_out: *mut internal_Tagged_c3d49<Code>,
         tag: AcquireLoadTag,
     ) -> bool {
         let maybe_code = Self::raw_code(this, tag);
@@ -282,7 +280,7 @@ impl InstructionStream {
     #[inline]
     pub unsafe fn TryGetCodeUnchecked(
         this: *const Self,
-        code_out: *mut internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code_out: *mut internal_Tagged_c3d49<Code>,
         tag: AcquireLoadTag,
     ) -> bool {
         let maybe_code = Self::raw_code(this, tag).base;
@@ -295,7 +293,7 @@ impl InstructionStream {
 
     /// [relocation_info]: InstructionStream relocation information.
     #[inline]
-    pub unsafe fn relocation_info(this: *const Self) -> internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject> {
+    pub unsafe fn relocation_info(this: *const Self) -> internal_Tagged_c3d49<TrustedByteArray> {
         TrustedObject::ReadProtectedPointerField::<TrustedByteArray>(
             this as *const TrustedObject,
             Self::kRelocationInfoOffset as i32,
@@ -309,9 +307,7 @@ impl InstructionStream {
 
     /// Unchecked accessor to be used during GC.
     #[inline]
-    pub unsafe fn unchecked_relocation_info(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject> {
+    pub unsafe fn unchecked_relocation_info(this: *const Self) -> internal_Tagged_c3d49<TrustedByteArray> {
         let value =
             TrustedObject::RawProtectedPointerField(this as *const TrustedObject, Self::kRelocationInfoOffset as i32)
                 .base
@@ -345,7 +341,7 @@ impl InstructionStream {
     pub unsafe fn Size(this: *const Self) -> i32 { Self::SizeFor(Self::body_size(this) as i32) }
 
     #[inline]
-    pub unsafe fn FromTargetAddress(address: usize) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
+    pub unsafe fn FromTargetAddress(address: usize) -> internal_Tagged_c3d49<Self> {
         // TODO(jgruber,v8:6666): Support embedded builtins here. We'd need to pass
         // in the current isolate.
         let start = Isolate::CurrentEmbeddedBlobCode() as usize;
@@ -358,7 +354,7 @@ impl InstructionStream {
     }
 
     #[inline]
-    pub unsafe fn FromEntryAddress(location_of_address: usize) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
+    pub unsafe fn FromEntryAddress(location_of_address: usize) -> internal_Tagged_c3d49<Self> {
         let code_entry = *Memory::<usize>(location_of_address);
         let code = HeapObject::FromAddress(code_entry.wrapping_sub(Self::kHeaderSize as usize));
         // Unchecked cast because we can't rely on the map currently not being a
@@ -368,7 +364,7 @@ impl InstructionStream {
 
     /// Relocate the code by delta bytes.
     pub unsafe fn Relocate(this: *mut Self, jit_allocation: *mut WritableJitAllocation, delta: isize) {
-        let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+        let mut code = <internal_Tagged_c3d49<Code>>::new();
         if !Self::TryGetCodeUnchecked(this, &raw mut code, kAcquireLoad) {
             return;
         }
@@ -379,7 +375,7 @@ impl InstructionStream {
             WritableRelocIterator::ctor(
                 it,
                 jit_allocation,
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+                <internal_Tagged_c3d49<Self>>::new_T(this),
                 Self::constant_pool(this),
                 *RelocInfo_kApplyMask.p(),
             );
@@ -414,7 +410,7 @@ impl InstructionStream {
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> InstructionStream_WriteBarrierPromise {
         let write_barrier_promise =
-            InstructionStream_WriteBarrierPromise::new(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this));
+            InstructionStream_WriteBarrierPromise::new(<internal_Tagged_c3d49<Self>>::new_T(this));
         let origin = (*desc).origin;
         let mode_mask = RelocInfo::PostCodegenRelocationMask();
         {
@@ -422,7 +418,7 @@ impl InstructionStream {
             WritableRelocIterator::ctor(
                 it,
                 jit_allocation,
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+                <internal_Tagged_c3d49<Self>>::new_T(this),
                 constant_pool,
                 mode_mask,
             );
@@ -441,7 +437,7 @@ impl InstructionStream {
                     );
                     WritableRelocInfo::set_target_object_Tagged_InstructionStream(
                         RelocIteratorBase::<WritableRelocInfo>::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>),
-                        internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+                        <internal_Tagged_c3d49<Self>>::new_T(this),
                         p.internal_op_deref_const_e170f(),
                         SKIP_WRITE_BARRIER_SCOPE,
                         SKIP_ICACHE_FLUSH,
@@ -463,7 +459,7 @@ impl InstructionStream {
                     );
                     WritableRelocInfo::set_target_address_Tagged_InstructionStream(
                         RelocIteratorBase::<WritableRelocInfo>::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>),
-                        internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+                        <internal_Tagged_c3d49<Self>>::new_T(this),
                         Self::instruction_start(target_istream.op_arrow()),
                         SKIP_WRITE_BARRIER_SCOPE,
                         SKIP_ICACHE_FLUSH,
@@ -481,7 +477,7 @@ impl InstructionStream {
                     // below.
                     WritableRelocInfo::set_target_address_Tagged_InstructionStream(
                         RelocIteratorBase::<WritableRelocInfo>::rinfo(it as *mut RelocIteratorBase<WritableRelocInfo>),
-                        internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+                        <internal_Tagged_c3d49<Self>>::new_T(this),
                         p,
                         UPDATE_WRITE_BARRIER,
                         SKIP_ICACHE_FLUSH,
@@ -536,7 +532,7 @@ impl InstructionStream {
                         it as *mut RelocIteratorBase<RelocInfo>,
                     ));
                     WriteBarrier::ForRelocInfo(
-                        internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+                        <internal_Tagged_c3d49<Self>>::new_T(this),
                         RelocIteratorBase::<RelocInfo>::rinfo(it as *mut RelocIteratorBase<RelocInfo>),
                         p,
                         UPDATE_WRITE_BARRIER,
@@ -547,7 +543,7 @@ impl InstructionStream {
                             it as *mut RelocIteratorBase<RelocInfo>,
                         )));
                     WriteBarrier::ForRelocInfo(
-                        internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+                        <internal_Tagged_c3d49<Self>>::new_T(this),
                         RelocIteratorBase::<RelocInfo>::rinfo(it as *mut RelocIteratorBase<RelocInfo>),
                         target_istream.base,
                         UPDATE_WRITE_BARRIER,
@@ -586,6 +582,7 @@ impl InstructionStream {
 pub struct InstructionStream {
     pub base: TrustedObject,
 }
+const _: () = assert!(kCodeAlignment >= InstructionStream::kHeaderSize as isize);
 
 impl InstructionStream {
     /// The metadata section is aligned to this value.
@@ -607,28 +604,27 @@ impl InstructionStream {
 pub type InstructionStream_Enum = u32;
 impl InstructionStream {
     pub const ISTREAM_FIELDS_StartOffset: InstructionStream_Enum = (size_of::<TrustedObject>() - 1) as u32;
-    pub const kCodeOffset: InstructionStream_Enum = 4;
+    pub const kCodeOffset: InstructionStream_Enum = Self::ISTREAM_FIELDS_StartOffset + 1;
     pub const kCodeOffsetEnd: InstructionStream_Enum =
-        (InstructionStream::kCodeOffset as usize + kProtectedPointerSize as usize - 1) as u32;
-    pub const kRelocationInfoOffset: InstructionStream_Enum = 8;
+        (Self::kCodeOffset as usize + kProtectedPointerSize as usize - 1) as u32;
+    pub const kRelocationInfoOffset: InstructionStream_Enum = Self::kCodeOffsetEnd + 1;
     pub const kRelocationInfoOffsetEnd: InstructionStream_Enum =
-        (InstructionStream::kRelocationInfoOffset as usize + kProtectedPointerSize as usize - 1) as u32;
-    pub const kDataStart: InstructionStream_Enum = 12;
-    pub const kDataStartEnd: InstructionStream_Enum = (InstructionStream::kDataStart as usize + 0 - 1) as u32;
-    pub const kBodySizeOffset: InstructionStream_Enum = 12;
+        (Self::kRelocationInfoOffset as usize + kProtectedPointerSize as usize - 1) as u32;
+    pub const kDataStart: InstructionStream_Enum = Self::kRelocationInfoOffsetEnd + 1;
+    pub const kDataStartEnd: InstructionStream_Enum = (Self::kDataStart as usize + 0 - 1) as u32;
+    pub const kBodySizeOffset: InstructionStream_Enum = Self::kDataStartEnd + 1;
     pub const kBodySizeOffsetEnd: InstructionStream_Enum =
-        (InstructionStream::kBodySizeOffset as usize + kUInt32Size as usize - 1) as u32;
-    pub const kConstantPoolOffsetOffset: InstructionStream_Enum = 16;
+        (Self::kBodySizeOffset as usize + kUInt32Size as usize - 1) as u32;
+    pub const kConstantPoolOffsetOffset: InstructionStream_Enum = Self::kBodySizeOffsetEnd + 1;
     pub const kConstantPoolOffsetOffsetEnd: InstructionStream_Enum =
-        (InstructionStream::kConstantPoolOffsetOffset as usize + 0 - 1) as u32;
-    pub const kUnalignedSize: InstructionStream_Enum = 16;
-    pub const kUnalignedSizeEnd: InstructionStream_Enum = (InstructionStream::kUnalignedSize as usize
-        + (((InstructionStream::kUnalignedSize as usize + kObjectAlignmentMask as usize)
-            & !kObjectAlignmentMask as usize)
-            - InstructionStream::kUnalignedSize as usize)
+        (Self::kConstantPoolOffsetOffset as usize + 0 - 1) as u32;
+    pub const kUnalignedSize: InstructionStream_Enum = Self::kConstantPoolOffsetOffsetEnd + 1;
+    pub const kUnalignedSizeEnd: InstructionStream_Enum = (Self::kUnalignedSize as usize
+        + (((Self::kUnalignedSize as usize + kObjectAlignmentMask as usize) & !kObjectAlignmentMask as usize)
+            - Self::kUnalignedSize as usize)
         - 1) as u32;
-    pub const kHeaderSize: InstructionStream_Enum = 16;
-    pub const kHeaderSizeEnd: InstructionStream_Enum = (InstructionStream::kHeaderSize as usize + 0 - 1) as u32;
+    pub const kHeaderSize: InstructionStream_Enum = Self::kUnalignedSizeEnd + 1;
+    pub const kHeaderSizeEnd: InstructionStream_Enum = (Self::kHeaderSize as usize + 0 - 1) as u32;
 
     /// We do two things to ensure kCodeAlignment of the entry address:
     /// 1) Add kCodeAlignmentMinusCodeHeader padding once in the beginning of every
@@ -648,5 +644,5 @@ pub struct InstructionStream_WriteBarrierPromise {
 
 impl InstructionStream_WriteBarrierPromise {
     #[inline]
-    pub unsafe fn new(host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>) -> Self { Self { _empty: 0 } }
+    pub unsafe fn new(host: internal_Tagged_c3d49<InstructionStream>) -> Self { Self { _empty: 0 } }
 }

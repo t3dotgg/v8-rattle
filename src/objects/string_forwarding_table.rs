@@ -4,12 +4,12 @@
 //
 // From src/objects/string-forwarding-table-inl.h, src/objects/string-forwarding-table.cc, src/objects/string-forwarding-table.h
 
-use crate::include::v8_internal::{kNullAddress, kNullExternalPointer};
+use crate::include::v8_internal::{kHeapObjectTag, kNullAddress, kNullExternalPointer};
 use crate::include::v8_primitive::{String__ExternalStringResourceBase, String__ExternalStringResourceBase_vtable};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __Cr_atomic_d8969, __atomic_base_BlockVector_ptr_0,
-    __atomic_base_i32_0, __atomic_base_usize_0, atomic_i32,
+    __Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_d8969, __atomic_base_BlockVector_ptr_0, atomic_i32,
+    atomic_usize,
 };
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed, memory_order_release};
 use crate::lib::__memory::allocator::allocator;
@@ -20,7 +20,7 @@ use crate::src::base::atomic_utils::AsAtomicImpl;
 use crate::src::base::logging::{CmpLTImpl_i32_i32, V8_Fatal};
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::common::globals::{
-    AcquireLoadTag, PtrComprCageBase, kAcquireLoad, kBitsPerInt, kRelaxedLoad, kSystemPointerSize,
+    AcquireLoadTag, PtrComprCageBase, kAcquireLoad, kBitsPerInt, kRelaxedLoad, kSystemPointerSize, kTaggedSize,
 };
 use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
 use crate::src::copies::base::bits::CountLeadingZeros_u32_32;
@@ -37,6 +37,7 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
 use crate::src::utils::allocation::{AlignedAllocWithRetry, AlignedFree};
+use rt::offset_of;
 
 // Include the non-inl header before the rest of the headers.
 
@@ -70,7 +71,7 @@ impl StringForwardingTable_Record {
     pub unsafe fn forward_string(
         this: *const Self,
         cage_base: PtrComprCageBase,
-    ) -> internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<InternalizedString> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<InternalizedString>(
             Self::ForwardStringObjectOrHash(this, cage_base),
             SourceLocation::CurrentIfDebug(),
@@ -98,10 +99,7 @@ impl StringForwardingTable_Record {
     }
 
     #[inline]
-    pub unsafe fn set_forward_string(
-        this: *mut Self,
-        object: internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_forward_string(this: *mut Self, object: internal_Tagged_c3d49<InternalizedString>) {
         Self::ForwardStringOrHashSlot(this).base.Release_Store(Tagged_Object::new_TaggedImpl_1_usize(object.base.base));
     }
 
@@ -166,6 +164,7 @@ impl StringForwardingTable_Record {
     #[inline]
     pub unsafe fn set_raw_hash_if_empty(this: *mut Self, raw_hash: u32) {
         // Assert that computed hash values don't overlap with heap object tag.
+        const { assert!((kHeapObjectTag & Name::kHashNotComputedMask) != 0) };
         AsAtomicImpl::<i32>::Release_CompareAndSwap_u32(
             &raw mut (*this).forward_string_or_hash_,
             StringForwardingTable::unused_element().value() as u32,
@@ -189,8 +188,8 @@ impl StringForwardingTable_Record {
     #[inline]
     pub unsafe fn SetInternalized(
         this: *mut Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        forward_to: internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
+        forward_to: internal_Tagged_c3d49<InternalizedString>,
     ) {
         Self::set_original_string(this, Tagged_Object::new_TaggedImpl_1_usize(string.base.base));
         Self::set_forward_string(this, forward_to);
@@ -200,7 +199,7 @@ impl StringForwardingTable_Record {
     #[inline]
     pub unsafe fn SetExternal(
         this: *mut Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         resource: *mut String__ExternalStringResourceBase,
         is_one_byte: bool,
         raw_hash: u32,
@@ -225,6 +224,7 @@ impl StringForwardingTable_Record {
 
     #[inline]
     pub unsafe fn TryUpdateExternalResource(this: *mut Self, address: usize) -> bool {
+        const { assert!(kNullAddress == kNullExternalPointer as usize) };
         // Don't set the external resource if another one is already stored. If we
         // would simply overwrite the resource, the previously stored one would be
         // leaked.
@@ -264,7 +264,7 @@ impl StringForwardingTable_Block {
 #[derive(Clone, Copy)]
 pub struct StringForwardingTable_BlockVector {
     pub capacity_: usize,
-    pub size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub size_: atomic_usize,
     pub begin_: *mut *mut StringForwardingTable_Block,
 }
 
@@ -290,7 +290,7 @@ impl StringForwardingTable_BlockVector {
     pub unsafe fn AddBlock(this: *mut Self, mut block: __Cr_unique_ptr_Block_7c98d) {
         let _block = rt::guard(&raw mut block);
         AsAtomicImpl::<isize>::Release_Store::<StringForwardingTable_Block>(
-            (*this).begin_.add(__atomic_base_usize_0::to_usize(&raw const (*this).size_.base.base)),
+            (*this).begin_.add(<__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).size_.base.base)),
             __Cr_unique_ptr_Block_7c98d::release(&raw mut block),
         );
         __Cr___atomic_base_b8bb1::<usize>::__Cr_op_post_inc_i32_120d6(&raw mut (*this).size_.base, 0);
@@ -298,14 +298,14 @@ impl StringForwardingTable_BlockVector {
 
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize {
-        __atomic_base_usize_0::to_usize(&raw const (*this).size_.base.base)
+        <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).size_.base.base)
     }
 }
 
 impl StringForwardingTable {
     #[inline]
     pub unsafe fn size(this: *const Self) -> i32 {
-        __atomic_base_i32_0::to_i32(&raw const (*this).next_free_index_.base.base)
+        <__Cr___atomic_base_65f19<i32>>::to_i32(&raw const (*this).next_free_index_.base.base)
     }
 
     #[inline]
@@ -370,6 +370,9 @@ impl StringForwardingTable {
 impl StringForwardingTable_Block {
     pub unsafe fn ctor(this: *mut Self, capacity: i32) {
         (*this).capacity_ = capacity;
+        const { assert!(kNullAddress == 0) };
+        const { assert!(size_of::<StringForwardingTable_Record>() % size_of::<usize>() == 0) };
+        const { assert!(offset_of!(StringForwardingTable_Record, original_string_) == 0) };
         let kRecordPointerSize = (size_of::<StringForwardingTable_Record>() / size_of::<usize>()) as i32;
         fill_n_usize_ptr_i32_i32(
             &raw mut (*this).elements_[0] as *mut usize,
@@ -383,7 +386,9 @@ impl StringForwardingTable_Block {
         // Make sure the Record class is trivial and has standard layout.
         // Make sure that the elements_ array is at the end of Block, with no padding,
         // so that subsequent elements can be accessed as offsets from elements_.
+        const { assert!(offset_of!(Self, elements_) == size_of::<Self>() - size_of::<StringForwardingTable_Record>()) };
         // Make sure that elements_ is aligned when StringTable::Block is aligned.
+        const { assert!((align_of::<Self>() + offset_of!(Self, elements_)) % kTaggedSize as usize == 0) };
         let elements_size = (capacity as usize).wrapping_mul(size_of::<StringForwardingTable_Record>());
         // Storage for the first element is already supplied by elements_, so subtract
         // sizeof(Record).
@@ -475,7 +480,7 @@ impl StringForwardingTable_Block {
 impl StringForwardingTable_BlockVector {
     pub unsafe fn ctor(this: *mut Self, capacity: usize) {
         (*this).capacity_ = capacity;
-        (*this).size_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).size_ = atomic_usize::__Cr_new_T_c444d(0);
         (*this).begin_ = allocator::<*mut StringForwardingTable_Block>::__Cr_allocate_usize_4c8a3(
             this as *mut allocator<*mut StringForwardingTable_Block>,
             capacity,
@@ -500,10 +505,7 @@ impl StringForwardingTable_BlockVector {
             i = i.wrapping_add(1);
         }
         let a_1 = Self::size(data);
-        __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(
-            &raw mut (*new_data.op_arrow()).size_,
-            a_1,
-        );
+        atomic_usize::op_assign(&raw mut (*new_data.op_arrow()).size_, a_1);
         core::mem::forget(_new_data);
         new_data
     }
@@ -595,8 +597,8 @@ impl StringForwardingTable {
     /// Returns the index of the added record.
     pub unsafe fn AddForwardString(
         this: *mut Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        forward_to: internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
+        forward_to: internal_Tagged_c3d49<InternalizedString>,
     ) -> i32 {
         let index =
             __Cr___atomic_base_b8bb1::<i32>::__Cr_op_post_inc_i32_e96f3(&raw mut (*this).next_free_index_.base, 0);
@@ -616,7 +618,7 @@ impl StringForwardingTable {
     pub unsafe fn UpdateForwardString(
         this: *mut Self,
         index: i32,
-        forward_to: internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject>,
+        forward_to: internal_Tagged_c3d49<InternalizedString>,
     ) {
         let _cmp = CmpLTImpl_i32_i32(index, Self::size(this));
         rt::check!(_cmp, V8_Fatal, c"index < size()");
@@ -638,7 +640,7 @@ impl StringForwardingTable {
 
     pub unsafe fn AddExternalResourceAndHash<T: Copy, const N: bool>(
         this: *mut Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         resource: *mut T,
         raw_hash: u32,
     ) -> i32 {
@@ -692,7 +694,7 @@ impl StringForwardingTable {
         this: *const Self,
         cage_base: PtrComprCageBase,
         index: i32,
-    ) -> internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<InternalizedString> {
         let _cmp = CmpLTImpl_i32_i32(index, Self::size(this));
         rt::check!(_cmp, V8_Fatal, c"index < size()");
         let mut index_in_block: u32 = 0;

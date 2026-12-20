@@ -26,7 +26,7 @@ use crate::lib::__type_traits::is_same::{
     is_same_v_void_kD0_,
 };
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::compiler::turboshaft::operations::{
     FixedArityOperationT, Operation, kA1, kA11F8, kB0100, kB11F8, kC1, kD0, kD0100, opcode_, turboshaft_mask_4d841,
@@ -2771,11 +2771,11 @@ pub static OpmaskTest_FullMask_Test_test_info_: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_OpmaskTest_FullMask_Test_test_info_() {
     *OpmaskTest_FullMask_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7c43);
-        string::ctor_0(t_1.p(), c"OpmaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OpmaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FullMask".as_ptr(),
@@ -2785,7 +2785,7 @@ pub unsafe fn start_OpmaskTest_FullMask_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2890,7 +2890,7 @@ impl OpmaskTest_PartialMask_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_2, Message);
-                            rt::temp!(t_5, string);
+                            rt::temp!(t_5, basic_string<i8>);
                             rt::temp!(t_4, AssertHelper);
                             Message::ctor(t_2.p());
                             let a_3 = t_2.live() as *const Message;
@@ -2903,7 +2903,7 @@ impl OpmaskTest_PartialMask_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 115,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_5.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2933,7 +2933,7 @@ impl OpmaskTest_PartialMask_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_6, Message);
-                            rt::temp!(t_9, string);
+                            rt::temp!(t_9, basic_string<i8>);
                             rt::temp!(t_8, AssertHelper);
                             Message::ctor(t_6.p());
                             let a_7 = t_6.live() as *const Message;
@@ -2946,7 +2946,7 @@ impl OpmaskTest_PartialMask_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 116,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_9.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2991,7 +2991,7 @@ impl OpmaskTest_PartialMask_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_11, Message);
-                            rt::temp!(t_14, string);
+                            rt::temp!(t_14, basic_string<i8>);
                             rt::temp!(t_13, AssertHelper);
                             Message::ctor(t_11.p());
                             let a_12 = t_11.live() as *const Message;
@@ -3004,7 +3004,7 @@ impl OpmaskTest_PartialMask_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 121,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_14.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -3034,7 +3034,7 @@ impl OpmaskTest_PartialMask_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_15, Message);
-                            rt::temp!(t_18, string);
+                            rt::temp!(t_18, basic_string<i8>);
                             rt::temp!(t_17, AssertHelper);
                             Message::ctor(t_15.p());
                             let a_16 = t_15.live() as *const Message;
@@ -3047,7 +3047,7 @@ impl OpmaskTest_PartialMask_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 122,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_18.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -3072,11 +3072,11 @@ pub static OpmaskTest_PartialMask_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_OpmaskTest_PartialMask_Test_test_info_() {
     *OpmaskTest_PartialMask_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5f42);
-        string::ctor_0(t_1.p(), c"OpmaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OpmaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PartialMask".as_ptr(),
@@ -3086,7 +3086,7 @@ pub unsafe fn start_OpmaskTest_PartialMask_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/opmask-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

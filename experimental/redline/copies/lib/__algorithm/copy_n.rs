@@ -14,11 +14,11 @@ use crate::experimental::redline::copies::lib::__algorithm::copy::{
 };
 use crate::experimental::redline::core_::environment::{BuiltinGlobal, BuiltinType};
 use crate::lib::__algorithm::in_out_result::{
-    __in_out_result, __in_out_result_1cd5, __in_out_result_2bee, __in_out_result_8004, __in_out_result_95f1,
+    __in_out_result, __in_out_result_8004, __in_out_result_95f1, __in_out_result_eda2,
 };
 use crate::lib::__iterator::wrap_iter::{__wrap_iter, __wrap_iter_const_string_view_ptr};
-use crate::lib::__utility::pair::pair;
-use crate::lib::string::string;
+use crate::lib::__utility::pair::{pair_const_string_const_string, pair_string_JsonValue};
+use crate::lib::string::basic_string;
 
 #[inline]
 pub unsafe fn __copy_n_cc4d(
@@ -58,33 +58,39 @@ pub unsafe fn __copy_n_03b5(
 
 #[inline]
 pub unsafe fn __copy_n_ac96(
-    __first: *const pair<string, JsonValue>,
+    __first: *const pair_string_JsonValue,
     __n: isize,
-    __result: *mut pair<string, JsonValue>,
-) -> __in_out_result_2bee {
+    __result: *mut pair_string_JsonValue,
+) -> __in_out_result<*const pair_string_JsonValue, *mut pair_string_JsonValue> {
     if __n <= 0 {
-        return __in_out_result_2bee { __in_: __first, __out_: __result };
+        return __in_out_result::<*const pair_string_JsonValue, *mut pair_string_JsonValue> {
+            __in_: __first,
+            __out_: __result,
+        };
     }
     __copy_aaaa(__first, __first.offset(__n), __result)
 }
 
 #[inline]
 pub unsafe fn __copy_n_1da7(
-    __first: *const pair<string, string>,
+    __first: *const pair_const_string_const_string,
     __n: isize,
-    __result: *mut pair<string, string>,
-) -> __in_out_result_1cd5 {
+    __result: *mut pair_const_string_const_string,
+) -> __in_out_result<*const pair_const_string_const_string, *mut pair_const_string_const_string> {
     if __n <= 0 {
-        return __in_out_result_1cd5 { __in_: __first, __out_: __result };
+        return __in_out_result::<*const pair_const_string_const_string, *mut pair_const_string_const_string> {
+            __in_: __first,
+            __out_: __result,
+        };
     }
     __copy_018e(__first, __first.offset(__n), __result)
 }
 
 #[inline]
 pub unsafe fn __copy_n_7731(
-    __first: __wrap_iter<*const string>,
+    __first: __wrap_iter<*const basic_string<i8>>,
     __n: isize,
-    __result: *mut string,
+    __result: *mut basic_string<i8>,
 ) -> __in_out_result_8004 {
     if __n <= 0 {
         return __in_out_result_8004 { __in_: __first, __out_: __result };
@@ -96,19 +102,19 @@ pub unsafe fn __copy_n_7731(
 pub unsafe fn __copy_n_88a3(
     __first: __wrap_iter_const_string_view_ptr,
     __n: isize,
-    __result: *mut string,
-) -> __in_out_result<__wrap_iter_const_string_view_ptr, *mut string> {
+    __result: *mut basic_string<i8>,
+) -> __in_out_result_eda2 {
     if __n <= 0 {
-        return __in_out_result::<__wrap_iter_const_string_view_ptr, *mut string> { __in_: __first, __out_: __result };
+        return __in_out_result_eda2 { __in_: __first, __out_: __result };
     }
     __copy_41ee(__first, __first.__Cr_op_add_isize_const_3e81d(__n), __result)
 }
 
 #[inline]
 pub unsafe fn __copy_n_3d0b(
-    __first: __wrap_iter<*mut string>,
+    __first: __wrap_iter<*mut basic_string<i8>>,
     __n: isize,
-    __result: *mut string,
+    __result: *mut basic_string<i8>,
 ) -> __in_out_result_95f1 {
     if __n <= 0 {
         return __in_out_result_95f1 { __in_: __first, __out_: __result };

@@ -31,8 +31,6 @@
 
 use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::include::cppgc::cross_thread_persistent::BasicCrossThreadPersistent;
-use crate::include::cppgc::internal::member_storage::CompressedPointer;
-use crate::include::cppgc::internal::pointer_policies::DisabledCheckingPolicy;
 use crate::include::cppgc::member::BasicMember;
 use crate::include::cppgc::persistent::BasicPersistent;
 use crate::include::cppgc::sentinel_pointer::SentinelPointer;
@@ -51,14 +49,14 @@ use crate::lib::__vector::vector::{vector_TestInfo_ptr, vector_TestPartResult, v
 use crate::lib::array::{__Cr_array_b7f31, op_eq};
 use crate::lib::ios::ios_base;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8};
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::src::base::flags::Flags;
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::base::strong_alias::{StrongAlias, base_op_eq_T_T_53011};
 use crate::src::compiler::turboshaft::types::{FloatType, Type, WordType};
 use crate::src::maglev::maglev_kna_map::KnaMap_const_iterator;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::utils::bit_vector::BitVector_IteratorBase;
 use crate::test_::common::copies::lib::__memory::unique_ptr::op_eq_const_string_6f57;
 use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_FailureTest;
@@ -257,9 +255,9 @@ impl Test {
 #[derive(Clone, Copy)]
 pub struct TestProperty {
     /// The key supplied by the user.
-    pub key_: string,
+    pub key_: basic_string<i8>,
     /// The value supplied by the user.
-    pub value_: string,
+    pub value_: basic_string<i8>,
 }
 
 impl rt::Destroy for TestProperty {
@@ -270,20 +268,20 @@ impl rt::Destroy for TestProperty {
 impl TestProperty {
     #[inline]
     pub unsafe fn testing_ctor_TestProperty_ref_7912d(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).key_, &raw const (*p1).key_);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).value_, &raw const (*p1).value_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).key_, &raw const (*p1).key_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).value_, &raw const (*p1).value_);
     }
 
     #[inline]
     pub unsafe fn testing_ctor_TestProperty_ref_c1088(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).key_, &raw mut (*p1).key_);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).value_, &raw mut (*p1).value_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).key_, &raw mut (*p1).key_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).value_, &raw mut (*p1).value_);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).value_);
-        string::__Cr_dtor_8796b(&raw mut (*this).key_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).value_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).key_);
     }
 
     /// C'tor.  TestProperty does NOT have a default constructor.
@@ -295,22 +293,26 @@ impl TestProperty {
         a_key: basic_string_view<i8, char_traits_i8>,
         a_value: basic_string_view<i8, char_traits_i8>,
     ) {
-        string::ctor_string_view_0(&raw mut (*this).key_, a_key, rt::zeroed!(allocator<i8>));
-        string::ctor_string_view_0(&raw mut (*this).value_, a_value, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_string_view_0(&raw mut (*this).key_, a_key, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_string_view_0(&raw mut (*this).value_, a_value, rt::zeroed!(allocator<i8>));
     }
 
     /// Gets the user supplied key.
     #[inline]
-    pub unsafe fn key(this: *const Self) -> *const i8 { string::__Cr_c_str_const_e0295(&raw const (*this).key_) }
+    pub unsafe fn key(this: *const Self) -> *const i8 {
+        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).key_)
+    }
 
     /// Gets the user supplied value.
     #[inline]
-    pub unsafe fn value(this: *const Self) -> *const i8 { string::__Cr_c_str_const_e0295(&raw const (*this).value_) }
+    pub unsafe fn value(this: *const Self) -> *const i8 {
+        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).value_)
+    }
 
     /// Sets a new value, overriding the one supplied in the constructor.
     #[inline]
     pub unsafe fn SetValue(this: *mut Self, new_value: basic_string_view<i8, char_traits_i8>) {
-        string::op_assign_string_view_0(&raw mut (*this).value_, new_value);
+        <basic_string<i8>>::op_assign_string_view_0(&raw mut (*this).value_, new_value);
     }
 }
 
@@ -389,15 +391,15 @@ impl TestResult {
 pub struct TestInfo {
     /// These fields are immutable properties of the test.
     /// test suite name
-    pub test_suite_name_: string,
+    pub test_suite_name_: basic_string<i8>,
     /// Test name
-    pub name_: string,
+    pub name_: basic_string<i8>,
     /// Name of the parameter type, or NULL if this is not a typed or a
     /// type-parameterized test.
-    pub type_param_: __Cr_unique_ptr_b9cf3<string>,
+    pub type_param_: __Cr_unique_ptr_b9cf3<basic_string<i8>>,
     /// Text representation of the value parameter, or NULL if this is not a
     /// value-parameterized test.
-    pub value_param_: __Cr_unique_ptr_b9cf3<string>,
+    pub value_param_: __Cr_unique_ptr_b9cf3<basic_string<i8>>,
     pub location_: CodeLocation,
     /// ID of the test fixture class
     pub fixture_class_id_: *const rt::c_void,
@@ -422,19 +424,21 @@ impl TestInfo {
     /// Returns the test suite name.
     #[inline]
     pub unsafe fn test_suite_name(this: *const Self) -> *const i8 {
-        string::__Cr_c_str_const_e0295(&raw const (*this).test_suite_name_)
+        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).test_suite_name_)
     }
 
     /// Returns the test name.
     #[inline]
-    pub unsafe fn name(this: *const Self) -> *const i8 { string::__Cr_c_str_const_e0295(&raw const (*this).name_) }
+    pub unsafe fn name(this: *const Self) -> *const i8 {
+        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).name_)
+    }
 
     /// Returns the name of the parameter type, or NULL if this is not a typed
     /// or a type-parameterized test.
     #[inline]
     pub unsafe fn type_param(this: *const Self) -> *const i8 {
         if !op_eq_const_string_6f57((*this).type_param_, std::ptr::null_mut::<rt::c_void>()) {
-            return string::__Cr_c_str_const_e0295((*this).type_param_.op_arrow());
+            return <basic_string<i8>>::__Cr_c_str_const_e0295((*this).type_param_.op_arrow());
         }
         std::ptr::null::<i8>()
     }
@@ -444,7 +448,7 @@ impl TestInfo {
     #[inline]
     pub unsafe fn value_param(this: *const Self) -> *const i8 {
         if !op_eq_const_string_6f57((*this).value_param_, std::ptr::null_mut::<rt::c_void>()) {
-            return string::__Cr_c_str_const_e0295((*this).value_param_.op_arrow());
+            return <basic_string<i8>>::__Cr_c_str_const_e0295((*this).value_param_.op_arrow());
         }
         std::ptr::null::<i8>()
     }
@@ -452,7 +456,7 @@ impl TestInfo {
     /// Returns the file name where this test is defined.
     #[inline]
     pub unsafe fn file(this: *const Self) -> *const i8 {
-        string::__Cr_c_str_const_e0295(&raw const (*this).location_.file)
+        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).location_.file)
     }
 
     /// Returns the line where this test is defined.
@@ -520,10 +524,10 @@ pub struct TestSuite_vtable {
 pub struct TestSuite {
     pub vptr: *const rt::Table,
     /// Name of the test suite.
-    pub name_: string,
+    pub name_: basic_string<i8>,
     /// Name of the parameter type, or NULL if this is not a typed or a
     /// type-parameterized test.
-    pub type_param_: __Cr_unique_ptr_b9cf3<string>,
+    pub type_param_: __Cr_unique_ptr_b9cf3<basic_string<i8>>,
     /// The vector of TestInfos in their original order.  It owns the
     /// elements in the vector.
     pub test_info_list_: vector_TestInfo_ptr,
@@ -561,14 +565,16 @@ pub static TestSuite_VTABLE: rt::Const<(rt::VTable<TestSuite_vtable>,)> = rt::Co
 impl TestSuite {
     /// Gets the name of the TestSuite.
     #[inline]
-    pub unsafe fn name(this: *const Self) -> *const i8 { string::__Cr_c_str_const_e0295(&raw const (*this).name_) }
+    pub unsafe fn name(this: *const Self) -> *const i8 {
+        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).name_)
+    }
 
     /// Returns the name of the parameter type, or NULL if this is not a
     /// type-parameterized test suite.
     #[inline]
     pub unsafe fn type_param(this: *const Self) -> *const i8 {
         if !op_eq_const_string_6f57((*this).type_param_, std::ptr::null_mut::<rt::c_void>()) {
-            return string::__Cr_c_str_const_e0295((*this).type_param_.op_arrow());
+            return <basic_string<i8>>::__Cr_c_str_const_e0295((*this).type_param_.op_arrow());
         }
         std::ptr::null::<i8>()
     }
@@ -1070,8 +1076,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_72939<T: Copy, 
     rhs: *const *mut U,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_403c5::<T, *const *mut U>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1095,8 +1101,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1379_d9
     rhs: *const *mut rt::c_void,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_403c5::<T, *const *mut rt::c_void>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1120,8 +1126,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_e1967<T1: Copy,
     rhs: *const T2,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_2a659::<T1, T2>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1145,8 +1151,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_void_ptr_ref_1379_1d4c
     rhs: *const *mut rt::c_void,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_403c5::<T, *const *mut rt::c_void>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1170,8 +1176,8 @@ pub unsafe fn CmpHelperEQFailure_bool_bool(
     rhs: *const bool,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         FormatForComparisonFailureMessage_bool_ref::<bool>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1193,11 +1199,11 @@ pub unsafe fn CmpHelperEQFailure_i8_ptr_i8_ptr_i8_array_ref_string_ref_1379<cons
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const [i8; N],
-    rhs: *const string,
+    rhs: *const basic_string<i8>,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         FormatForComparisonFailureMessage_i8_array_ref_string_ref_465::<N>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1222,8 +1228,8 @@ pub unsafe fn CmpHelperEQFailure_i8_ptr_i8_ptr_i8_array_ref_string_view_ref_1379
     rhs: *const basic_string_view<i8, char_traits_i8>,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         FormatForComparisonFailureMessage_i8_array_ref_T_465::<N, basic_string_view<i8, char_traits_i8>>(
             t_1.p(),
             lhs,
@@ -1251,8 +1257,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_7c5ed<T: Copy>(
     rhs: *const *const T,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_1868b::<T, *const T>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1276,8 +1282,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_16eff<T: Copy, 
     rhs: *const *mut U,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_1868b::<T, *mut U>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1301,8 +1307,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1379_2e
     rhs: *const *mut rt::c_void,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_1868b::<T, *mut rt::c_void>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1326,8 +1332,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_21941(
     rhs: *const u8,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_e151d::<u8>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1351,8 +1357,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_f29ab<T: Copy, 
     rhs: *const *const U,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_403c5::<T, *const *const U>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1377,8 +1383,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_void_ptr_ref_1379_5d37
     rhs: *const *const rt::c_void,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_403c5::<T, *const *const rt::c_void>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1403,8 +1409,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_759f3<T: Copy>(
     rhs: *const BasicCrossThreadPersistent<GCed, T>,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_96d0f::<T>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1432,8 +1438,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_137a3<T: Copy>(
     rhs: *const BasicCrossThreadPersistent<GCed, T>,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_66ecf::<T, *const BasicCrossThreadPersistent<GCed, T>>(
             t_1.p(),
             lhs,
@@ -1462,12 +1468,12 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_644bb<T: Copy, 
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const BasicMember<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>,
+    lhs: *const BasicMember<GCed, T, U>,
     rhs: *const BasicCrossThreadPersistent<GCed, V>,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_7fbcb::<
             GCed,
             T,
@@ -1480,10 +1486,11 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_644bb<T: Copy, 
             rhs_expression,
             t_1.live(),
             {
-                internal_FormatForComparisonFailureMessage_T_T_465_66ecf::<
-                    V,
-                    *const BasicMember<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>,
-                >(t_2.p(), rhs, lhs);
+                internal_FormatForComparisonFailureMessage_T_T_465_66ecf::<V, *const BasicMember<GCed, T, U>>(
+                    t_2.p(),
+                    rhs,
+                    lhs,
+                );
                 t_2.live()
             },
             false,
@@ -1496,12 +1503,12 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_d0249<T: Copy, 
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const BasicMember<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>,
+    lhs: *const BasicMember<GCed, T, U>,
     rhs: *const BasicPersistent<GCed, V>,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_7fbcb::<GCed, T, U, *const BasicPersistent<GCed, V>>(
             t_1.p(),
             lhs,
@@ -1513,10 +1520,11 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_d0249<T: Copy, 
             rhs_expression,
             t_1.live(),
             {
-                internal_FormatForComparisonFailureMessage_T_T_465_dee53::<
-                    V,
-                    *const BasicMember<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>,
-                >(t_2.p(), rhs, lhs);
+                internal_FormatForComparisonFailureMessage_T_T_465_dee53::<V, *const BasicMember<GCed, T, U>>(
+                    t_2.p(),
+                    rhs,
+                    lhs,
+                );
                 t_2.live()
             },
             false,
@@ -1533,8 +1541,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_449e3<T: Copy>(
     rhs: *const BasicPersistent<GCed, T>,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_5e549::<T>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1563,8 +1571,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_4616d<T: Copy>(
     rhs: *const BasicPersistent<GCed, T>,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_dee53::<T, *const BasicPersistent<GCed, T>>(
             t_1.p(),
             lhs,
@@ -1596,8 +1604,8 @@ pub unsafe fn CmpHelperEQFailure_i8_ptr_i8_ptr_SentinelPointer_ref_GCed_ptr_ref_
     rhs: *const *mut T,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_2a659::<SentinelPointer, *mut T>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1622,8 +1630,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_SentinelPointer_ref_T_13
     rhs: *const BasicCrossThreadPersistent<GCed, T>,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_2a659::<SentinelPointer, BasicCrossThreadPersistent<GCed, T>>(
             t_1.p(),
             lhs,
@@ -1652,8 +1660,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_SentinelPointer_ref_T_13
     rhs: *const BasicPersistent<GCed, T>,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_2a659::<SentinelPointer, BasicPersistent<GCed, T>>(
             t_1.p(),
             lhs,
@@ -1681,8 +1689,8 @@ pub unsafe fn CmpHelperEQFailure_f64_f64(
     rhs: *const f64,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         FormatForComparisonFailureMessage_f64_ref::<f64>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1706,8 +1714,8 @@ pub unsafe fn CmpHelperEQFailure_f64_i32(
     rhs: *const i32,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         FormatForComparisonFailureMessage_f64_ref::<i32>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1731,8 +1739,8 @@ pub unsafe fn CmpHelperEQFailure_f64_usize(
     rhs: *const usize,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         FormatForComparisonFailureMessage_f64_ref::<usize>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1756,8 +1764,8 @@ pub unsafe fn CmpHelperEQFailure_f32_f32(
     rhs: *const f32,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         FormatForComparisonFailureMessage_f32_f32(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1781,8 +1789,8 @@ pub unsafe fn CmpHelperEQFailure_i32_i8(
     rhs: *const i8,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         FormatForComparisonFailureMessage_i32_ref::<i8>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1806,8 +1814,8 @@ pub unsafe fn CmpHelperEQFailure_i32_i32(
     rhs: *const i32,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         FormatForComparisonFailureMessage_i32_ref::<i32>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1831,8 +1839,8 @@ pub unsafe fn CmpHelperEQFailure_i32_isize(
     rhs: *const isize,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         FormatForComparisonFailureMessage_i32_ref::<isize>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1856,8 +1864,8 @@ pub unsafe fn CmpHelperEQFailure_i8_ptr_i8_ptr_i32_ref_T_1379(
     rhs: *const u32,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         FormatForComparisonFailureMessage_i32_ref::<u32>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1881,8 +1889,8 @@ pub unsafe fn CmpHelperEQFailure_isize_i32(
     rhs: *const i32,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_3bfab::<i32>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1906,8 +1914,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_6d179(
     rhs: *const isize,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_3bfab::<isize>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1932,8 +1940,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_4f3f5<const N: 
     rhs: *const __Cr_array_b7f31<u8, N>,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_44de3::<N>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1957,8 +1965,8 @@ pub unsafe fn CmpHelperEQFailure_nullopt_t_optional_f64(
     rhs: *const __Cr_optional_15d95<f64>,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         FormatForComparisonFailureMessage_nullopt_t_ref::<__Cr_optional_15d95<f64>>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -1983,8 +1991,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1379_62
     rhs: *const BasicPersistent<GCed, T>,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         FormatForComparisonFailureMessage_mutrtcvoid_ref_T_465::<BasicPersistent<GCed, T>>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -2012,8 +2020,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1379_09
     rhs: *const __Cr_unique_ptr_3dab3<T, destroyer>,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         FormatForComparisonFailureMessage_mutrtcvoid_ref_T_465::<__Cr_unique_ptr_3dab3<T, destroyer>>(
             t_1.p(),
             lhs,
@@ -2041,8 +2049,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_46ce9<T2: Copy>
     rhs: *const T2,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_d78c5::<T2, *const T2>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -2067,12 +2075,12 @@ pub unsafe fn CmpHelperEQFailure_string_ref<const N: usize>(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const string,
+    lhs: *const basic_string<i8>,
     rhs: *const [i8; N],
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         FormatForComparisonFailureMessage_string_ref::<[i8; N]>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -2096,8 +2104,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_mutrtcvoid_ref_1379_9c
     rhs: *const *mut rt::c_void,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         FormatForComparisonFailureMessage_T_mutrtcvoid_ref_465::<T, U>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -2126,8 +2134,8 @@ pub unsafe fn CmpHelperEQFailure_u8_array_ref<const N: usize>(
     rhs: *const *const u8,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         FormatForComparisonFailureMessage_u8_array_ref::<N, *const u8>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -2151,8 +2159,8 @@ pub unsafe fn CmpHelperEQFailure_u32_u32(
     rhs: *const u32,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         FormatForComparisonFailureMessage_u32_ref::<u32>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -2176,8 +2184,8 @@ pub unsafe fn CmpHelperEQFailure_u32_usize(
     rhs: *const usize,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         FormatForComparisonFailureMessage_u32_ref::<usize>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -2201,8 +2209,8 @@ pub unsafe fn CmpHelperEQFailure_usize_f64(
     rhs: *const f64,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         FormatForComparisonFailureMessage_usize_ref::<f64>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -2226,8 +2234,8 @@ pub unsafe fn CmpHelperEQFailure_usize_u32(
     rhs: *const u32,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         FormatForComparisonFailureMessage_usize_ref::<u32>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -2251,8 +2259,8 @@ pub unsafe fn CmpHelperEQFailure_usize_usize(
     rhs: *const usize,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         FormatForComparisonFailureMessage_usize_ref::<usize>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -2276,8 +2284,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_c699b(
     rhs: *const u32,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_d99df::<u32>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -2301,8 +2309,8 @@ pub unsafe fn CmpHelperEQFailure_i8_ptr_i8_ptr_T_i32_ref_1379(
     rhs: *const i32,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_d99df::<i32>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -2322,12 +2330,12 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_7d8c7(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const Flags<u32, u32>,
-    rhs: *const Flags<u32, u32>,
+    lhs: *const Flags<u32>,
+    rhs: *const Flags<u32>,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_1f887(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -2351,8 +2359,8 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_31bff<T: Copy>(
     rhs: *const StrongAlias<T, u32>,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_T_T_465_fae6f::<T>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -2372,27 +2380,24 @@ pub unsafe fn internal_CmpHelperEQFailure_i8_ptr_i8_ptr_T_T_1379_ad11f<T: Copy, 
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const internal_Tagged_c3d49<T, Tagged_HeapObject>,
-    rhs: *const internal_Tagged_c3d49<U, Tagged_HeapObject>,
+    lhs: *const internal_Tagged_c3d49<T>,
+    rhs: *const internal_Tagged_c3d49<U>,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        internal_FormatForComparisonFailureMessage_T_T_465_22d15::<T, internal_Tagged_c3d49<U, Tagged_HeapObject>>(
-            t_1.p(),
-            lhs,
-            rhs,
-        );
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        internal_FormatForComparisonFailureMessage_T_T_465_22d15::<T, internal_Tagged_c3d49<U>>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
             lhs_expression,
             rhs_expression,
             t_1.live(),
             {
-                internal_FormatForComparisonFailureMessage_T_T_465_22d15::<
-                    U,
-                    internal_Tagged_c3d49<T, Tagged_HeapObject>,
-                >(t_2.p(), rhs, lhs);
+                internal_FormatForComparisonFailureMessage_T_T_465_22d15::<U, internal_Tagged_c3d49<T>>(
+                    t_2.p(),
+                    rhs,
+                    lhs,
+                );
                 t_2.live()
             },
             false,
@@ -2406,16 +2411,12 @@ pub unsafe fn CmpHelperEQFailure_Tagged_Object_ref<T: Copy>(
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const Tagged_Object,
-    rhs: *const internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    rhs: *const internal_Tagged_c3d49<T>,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        FormatForComparisonFailureMessage_Tagged_Object_ref::<internal_Tagged_c3d49<T, Tagged_HeapObject>>(
-            t_1.p(),
-            lhs,
-            rhs,
-        );
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        FormatForComparisonFailureMessage_Tagged_Object_ref::<internal_Tagged_c3d49<T>>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
             lhs_expression,
@@ -2438,8 +2439,8 @@ pub unsafe fn CmpHelperEQFailure_i8_ptr_i8_ptr_void_ptr_ref_T_1379<T: Copy>(
     rhs: *const *mut T,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_void_ptr_ref_T_465_6328f::<*mut T>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -2467,8 +2468,8 @@ pub unsafe fn CmpHelperEQFailure_void_ptr_void_ptr(
     rhs: *const *mut rt::c_void,
 ) {
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         internal_FormatForComparisonFailureMessage_void_ptr_ref_T_465_6328f::<*mut rt::c_void>(t_1.p(), lhs, rhs);
         EqFailure(
             ret,
@@ -2563,7 +2564,7 @@ pub unsafe fn CmpHelperEQ_i8_ptr_i8_ptr_i8_array_ref_string_ref_1396<const N: us
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const [i8; N],
-    rhs: *const string,
+    rhs: *const basic_string<i8>,
 ) {
     if op_eq_i8_char_traits_i8_allocator_i8(rhs, lhs as *const i8) {
         AssertionSuccess(ret);
@@ -2758,12 +2759,10 @@ pub unsafe fn internal_CmpHelperEQ_i8_ptr_i8_ptr_T_T_1396_797a9<T: Copy, U: Copy
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const BasicMember<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>,
+    lhs: *const BasicMember<GCed, T, U>,
     rhs: *const BasicCrossThreadPersistent<GCed, V>,
 ) {
-    if BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::to_GCed_ptr(lhs)
-        == BasicCrossThreadPersistent::<GCed, V>::to_GCed_ptr(rhs)
-    {
+    if <BasicMember<GCed, T, U>>::to_GCed_ptr(lhs) == BasicCrossThreadPersistent::<GCed, V>::to_GCed_ptr(rhs) {
         AssertionSuccess(ret);
         return;
     }
@@ -2775,7 +2774,7 @@ pub unsafe fn internal_CmpHelperEQ_i8_ptr_i8_ptr_T_T_1396_8ee61<T: Copy, U: Copy
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const BasicMember<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>,
+    lhs: *const BasicMember<GCed, T, U>,
     rhs: *const BasicPersistent<GCed, V>,
 ) {
     if op_eq_325::<T, U, V>(lhs, rhs) {
@@ -3152,7 +3151,7 @@ pub unsafe fn CmpHelperEQ_string_ref<const N: usize>(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const string,
+    lhs: *const basic_string<i8>,
     rhs: *const [i8; N],
 ) {
     if op_eq_i8_char_traits_i8_allocator_i8(lhs, rhs as *const i8) {
@@ -3375,8 +3374,8 @@ pub unsafe fn internal_CmpHelperEQ_i8_ptr_i8_ptr_T_T_1396_c4ad9(
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const Flags<u32, u32>,
-    rhs: *const Flags<u32, u32>,
+    lhs: *const Flags<u32>,
+    rhs: *const Flags<u32>,
 ) {
     if (*lhs).base_op_eq_T_const_3938b(*rhs) {
         AssertionSuccess(ret);
@@ -3437,8 +3436,8 @@ pub unsafe fn internal_CmpHelperEQ_i8_ptr_i8_ptr_T_T_1396_5dccd<T: Copy, U: Copy
     ret: *mut AssertionResult,
     lhs_expression: *const i8,
     rhs_expression: *const i8,
-    lhs: *const internal_Tagged_c3d49<T, Tagged_HeapObject>,
-    rhs: *const internal_Tagged_c3d49<U, Tagged_HeapObject>,
+    lhs: *const internal_Tagged_c3d49<T>,
+    rhs: *const internal_Tagged_c3d49<U>,
 ) {
     if (*lhs).base.base.op_eq::<1>((*rhs).base.base) {
         AssertionSuccess(ret);
@@ -3453,7 +3452,7 @@ pub unsafe fn CmpHelperEQ_Tagged_Object_ref<T: Copy>(
     lhs_expression: *const i8,
     rhs_expression: *const i8,
     lhs: *const Tagged_Object,
-    rhs: *const internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    rhs: *const internal_Tagged_c3d49<T>,
 ) {
     if (*lhs).base.op_eq::<1>((*rhs).base.base) {
         AssertionSuccess(ret);
@@ -3567,7 +3566,7 @@ impl EqHelper {
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const [i8; N],
-        rhs: *const string,
+        rhs: *const basic_string<i8>,
     ) {
         CmpHelperEQ_i8_ptr_i8_ptr_i8_array_ref_string_ref_1396::<N>(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
@@ -3715,7 +3714,7 @@ impl EqHelper {
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
-        lhs: *const BasicMember<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>,
+        lhs: *const BasicMember<GCed, T, U>,
         rhs: *const BasicCrossThreadPersistent<GCed, V>,
     ) {
         internal_CmpHelperEQ_i8_ptr_i8_ptr_T_T_1396_797a9::<T, U, V>(ret, lhs_expression, rhs_expression, lhs, rhs);
@@ -3727,7 +3726,7 @@ impl EqHelper {
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
-        lhs: *const BasicMember<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>,
+        lhs: *const BasicMember<GCed, T, U>,
         rhs: *const BasicPersistent<GCed, V>,
     ) {
         internal_CmpHelperEQ_i8_ptr_i8_ptr_T_T_1396_8ee61::<T, U, V>(ret, lhs_expression, rhs_expression, lhs, rhs);
@@ -3901,7 +3900,7 @@ impl EqHelper {
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
-        lhs: *const string,
+        lhs: *const basic_string<i8>,
         rhs: *const [i8; N],
     ) {
         CmpHelperEQ_string_ref::<N>(ret, lhs_expression, rhs_expression, lhs, rhs);
@@ -4009,8 +4008,8 @@ impl EqHelper {
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
-        lhs: *const Flags<u32, u32>,
-        rhs: *const Flags<u32, u32>,
+        lhs: *const Flags<u32>,
+        rhs: *const Flags<u32>,
     ) {
         internal_CmpHelperEQ_i8_ptr_i8_ptr_T_T_1396_c4ad9(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
@@ -4042,8 +4041,8 @@ impl EqHelper {
         ret: *mut AssertionResult,
         lhs_expression: *const i8,
         rhs_expression: *const i8,
-        lhs: *const internal_Tagged_c3d49<T, Tagged_HeapObject>,
-        rhs: *const internal_Tagged_c3d49<U, Tagged_HeapObject>,
+        lhs: *const internal_Tagged_c3d49<T>,
+        rhs: *const internal_Tagged_c3d49<U>,
     ) {
         internal_CmpHelperEQ_i8_ptr_i8_ptr_T_T_1396_5dccd::<T, U>(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
@@ -4055,7 +4054,7 @@ impl EqHelper {
         lhs_expression: *const i8,
         rhs_expression: *const i8,
         lhs: *const Tagged_Object,
-        rhs: *const internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        rhs: *const internal_Tagged_c3d49<T>,
     ) {
         CmpHelperEQ_Tagged_Object_ref::<T>(ret, lhs_expression, rhs_expression, lhs, rhs);
     }
@@ -4342,8 +4341,8 @@ pub unsafe fn internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_mutrtcvoid_ref_i8_ptr_
 ) {
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -4402,8 +4401,8 @@ pub unsafe fn internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_24f9b<T:
 ) {
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -4462,8 +4461,8 @@ pub unsafe fn internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_8d851<T1
 ) {
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -4518,8 +4517,8 @@ pub unsafe fn CmpHelperOpFailure_isize_i32(
 ) {
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -4574,8 +4573,8 @@ pub unsafe fn internal_CmpHelperOpFailure_i8_ptr_i8_ptr_mutrtcvoid_ref_T_i8_ptr_
 ) {
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -4634,8 +4633,8 @@ pub unsafe fn internal_CmpHelperOpFailure_i8_ptr_i8_ptr_mutrtcvoid_ref_T_i8_ptr_
 ) {
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -4690,8 +4689,8 @@ pub unsafe fn internal_CmpHelperOpFailure_i8_ptr_i8_ptr_mutrtcvoid_ref_T_i8_ptr_
 ) {
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -4750,8 +4749,8 @@ pub unsafe fn internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_mutrtcvoid_ref_i8_ptr_
 ) {
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -4804,14 +4803,14 @@ pub unsafe fn internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_288a3<T:
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
-    val1: *const internal_Tagged_c3d49<T, Tagged_HeapObject>,
-    val2: *const internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    val1: *const internal_Tagged_c3d49<T>,
+    val2: *const internal_Tagged_c3d49<T>,
     op: *const i8,
 ) {
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -4841,20 +4840,22 @@ pub unsafe fn internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_288a3<T:
                             c"), actual: ".as_ptr() as *const [i8; 12],
                         ),
                         {
-                            internal_FormatForComparisonFailureMessage_T_T_465_22d15::<
-                                T,
-                                internal_Tagged_c3d49<T, Tagged_HeapObject>,
-                            >(t_2.p(), val1, val2);
+                            internal_FormatForComparisonFailureMessage_T_T_465_22d15::<T, internal_Tagged_c3d49<T>>(
+                                t_2.p(),
+                                val1,
+                                val2,
+                            );
                             t_2.live()
                         },
                     ),
                     c" vs ".as_ptr() as *const [i8; 5],
                 ),
                 {
-                    internal_FormatForComparisonFailureMessage_T_T_465_22d15::<
-                        T,
-                        internal_Tagged_c3d49<T, Tagged_HeapObject>,
-                    >(t_3.p(), val2, val1);
+                    internal_FormatForComparisonFailureMessage_T_T_465_22d15::<T, internal_Tagged_c3d49<T>>(
+                        t_3.p(),
+                        val2,
+                        val1,
+                    );
                     t_3.live()
                 },
             ),
@@ -4872,8 +4873,8 @@ pub unsafe fn internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_mutrtcvoid_ref_i8_ptr_
 ) {
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -4933,8 +4934,8 @@ pub unsafe fn CmpHelperOpFailure_Type_ref<const N: usize>(
 ) {
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -4994,8 +4995,8 @@ pub unsafe fn internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_1df3b<co
 ) {
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -5054,8 +5055,8 @@ pub unsafe fn internal_CmpHelperOpFailure_i8_ptr_i8_ptr_T_T_i8_ptr_1448_c9643<co
 ) {
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -5118,8 +5119,8 @@ pub unsafe fn CmpHelperOpFailure_void_ptr_ref<T: Copy>(
 ) {
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -5485,8 +5486,8 @@ pub unsafe fn internal_CmpHelperNE_i8_ptr_i8_ptr_T_T_1477_25aff<T: Copy>(
     ret: *mut AssertionResult,
     expr1: *const i8,
     expr2: *const i8,
-    val1: *const internal_Tagged_c3d49<T, Tagged_HeapObject>,
-    val2: *const internal_Tagged_c3d49<T, Tagged_HeapObject>,
+    val1: *const internal_Tagged_c3d49<T>,
+    val2: *const internal_Tagged_c3d49<T>,
 ) {
     // INTERNAL IMPLEMENTATION - DO NOT USE IN A USER PROGRAM.
 
@@ -5637,8 +5638,8 @@ pub unsafe fn CmpHelperFloatingPointEQ_f64(
     ios_base::precision_isize(rt::virtual_base::<stringstream, ios_base>(rhs_ss, -3), (15i32 + 2) as isize);
     ostream::op_shl_f64((rhs_ss as *mut u8).add(16) as *mut ostream, rhs_value);
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         StringStreamToString(t_1.p(), lhs_ss);
         EqFailure(
             ret,
@@ -5677,12 +5678,12 @@ pub struct AssertHelper_AssertHelperData {
     pub type_: TestPartResult_Type,
     pub file: basic_string_view<i8, char_traits_i8>,
     pub line: i32,
-    pub message: string,
+    pub message: basic_string<i8>,
 }
 
 impl AssertHelper_AssertHelperData {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).message); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).message); }
 
     #[inline]
     pub unsafe fn ctor(
@@ -5695,7 +5696,7 @@ impl AssertHelper_AssertHelperData {
         (*this).type_ = t;
         (*this).file = srcfile;
         (*this).line = line_num;
-        string::ctor_string_view_0(&raw mut (*this).message, msg, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_string_view_0(&raw mut (*this).message, msg, rt::zeroed!(allocator<i8>));
     }
 }
 
@@ -5789,8 +5790,8 @@ impl ScopedTrace {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, file: *const i8, line: i32, message: *const i8) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 if !message.is_null() { message } else { c"(null)".as_ptr() },
                 rt::zeroed!(allocator<i8>),
@@ -5800,10 +5801,10 @@ impl ScopedTrace {
     }
 
     #[inline]
-    pub unsafe fn ctor_string_ref(this: *mut Self, file: *const i8, line: i32, message: *const string) {
+    pub unsafe fn ctor_string_ref(this: *mut Self, file: *const i8, line: i32, message: *const basic_string<i8>) {
         {
-            rt::temp!(t_1, string);
-            string::__Cr_ctor_string_ref_366d5(t_1.p(), message);
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), message);
             Self::PushTrace(this, file, line, t_1.live());
         }
     }
@@ -5876,11 +5877,11 @@ pub unsafe fn testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32
     line: i32,
     factory: *mut InsertSyntheticTestCase_Lambda,
 ) -> *mut TestInfo {
-    rt::temp!(t_1, string);
-    rt::temp!(t_3, string);
+    rt::temp!(t_1, basic_string<i8>);
+    rt::temp!(t_3, basic_string<i8>);
     rt::temp!(t_2, CodeLocation);
     rt::temp!(t_5, InsertSyntheticTestCase_Lambda);
-    string::ctor_0(t_1.p(), test_suite_name, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_1.p(), test_suite_name, rt::zeroed!(allocator<i8>));
     MakeAndRegisterTestInfo(
         t_1.live(),
         test_name,
@@ -5890,7 +5891,7 @@ pub unsafe fn testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32
             CodeLocation::ctor_string(
                 t_2.p(),
                 {
-                    string::ctor_0(t_3.p(), file, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), file, rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 line,
@@ -5919,11 +5920,11 @@ pub unsafe fn testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32
     line: i32,
     factory: *mut TypeParameterizedTestSuiteRegistry_CheckForInstantiations_Lambda,
 ) -> *mut TestInfo {
-    rt::temp!(t_1, string);
-    rt::temp!(t_3, string);
+    rt::temp!(t_1, basic_string<i8>);
+    rt::temp!(t_3, basic_string<i8>);
     rt::temp!(t_2, CodeLocation);
     rt::temp!(t_5, TypeParameterizedTestSuiteRegistry_CheckForInstantiations_Lambda);
-    string::ctor_0(t_1.p(), test_suite_name, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_1.p(), test_suite_name, rt::zeroed!(allocator<i8>));
     MakeAndRegisterTestInfo(
         t_1.live(),
         test_name,
@@ -5933,7 +5934,7 @@ pub unsafe fn testing_RegisterTest_Lambda_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i8_ptr_i32
             CodeLocation::ctor_string(
                 t_2.p(),
                 {
-                    string::ctor_0(t_3.p(), file, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), file, rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 line,

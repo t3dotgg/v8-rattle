@@ -12,7 +12,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_c46c,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::numbers::bignum::Bignum;
 use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_Test;
@@ -96,7 +96,7 @@ impl BignumTest_Assign_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -109,7 +109,7 @@ impl BignumTest_Assign_Test {
                             _of: std::marker::PhantomData,
                         },
                         29,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -165,7 +165,7 @@ impl BignumTest_Assign_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -178,7 +178,7 @@ impl BignumTest_Assign_Test {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -234,7 +234,7 @@ impl BignumTest_Assign_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -247,7 +247,7 @@ impl BignumTest_Assign_Test {
                             _of: std::marker::PhantomData,
                         },
                         35,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -303,7 +303,7 @@ impl BignumTest_Assign_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -316,7 +316,7 @@ impl BignumTest_Assign_Test {
                             _of: std::marker::PhantomData,
                         },
                         39,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -372,7 +372,7 @@ impl BignumTest_Assign_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -385,7 +385,7 @@ impl BignumTest_Assign_Test {
                             _of: std::marker::PhantomData,
                         },
                         42,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -441,7 +441,7 @@ impl BignumTest_Assign_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_36, Message);
-                    rt::temp!(t_39, string);
+                    rt::temp!(t_39, basic_string<i8>);
                     rt::temp!(t_38, AssertHelper);
                     Message::ctor(t_36.p());
                     let a_37 = t_36.live() as *const Message;
@@ -454,7 +454,7 @@ impl BignumTest_Assign_Test {
                             _of: std::marker::PhantomData,
                         },
                         45,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_39.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -510,7 +510,7 @@ impl BignumTest_Assign_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_43, Message);
-                    rt::temp!(t_46, string);
+                    rt::temp!(t_46, basic_string<i8>);
                     rt::temp!(t_45, AssertHelper);
                     Message::ctor(t_43.p());
                     let a_44 = t_43.live() as *const Message;
@@ -523,7 +523,7 @@ impl BignumTest_Assign_Test {
                             _of: std::marker::PhantomData,
                         },
                         48,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_46.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -580,7 +580,7 @@ impl BignumTest_Assign_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_50, Message);
-                    rt::temp!(t_53, string);
+                    rt::temp!(t_53, basic_string<i8>);
                     rt::temp!(t_52, AssertHelper);
                     Message::ctor(t_50.p());
                     let a_51 = t_50.live() as *const Message;
@@ -593,7 +593,7 @@ impl BignumTest_Assign_Test {
                             _of: std::marker::PhantomData,
                         },
                         53,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_53.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -650,7 +650,7 @@ impl BignumTest_Assign_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -663,7 +663,7 @@ impl BignumTest_Assign_Test {
                             _of: std::marker::PhantomData,
                         },
                         58,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -720,7 +720,7 @@ impl BignumTest_Assign_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_64, Message);
-                    rt::temp!(t_67, string);
+                    rt::temp!(t_67, basic_string<i8>);
                     rt::temp!(t_66, AssertHelper);
                     Message::ctor(t_64.p());
                     let a_65 = t_64.live() as *const Message;
@@ -733,7 +733,7 @@ impl BignumTest_Assign_Test {
                             _of: std::marker::PhantomData,
                         },
                         63,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_67.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -789,7 +789,7 @@ impl BignumTest_Assign_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_71, Message);
-                    rt::temp!(t_74, string);
+                    rt::temp!(t_74, basic_string<i8>);
                     rt::temp!(t_73, AssertHelper);
                     Message::ctor(t_71.p());
                     let a_72 = t_71.live() as *const Message;
@@ -802,7 +802,7 @@ impl BignumTest_Assign_Test {
                             _of: std::marker::PhantomData,
                         },
                         67,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_74.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -858,7 +858,7 @@ impl BignumTest_Assign_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_78, Message);
-                    rt::temp!(t_81, string);
+                    rt::temp!(t_81, basic_string<i8>);
                     rt::temp!(t_80, AssertHelper);
                     Message::ctor(t_78.p());
                     let a_79 = t_78.live() as *const Message;
@@ -871,7 +871,7 @@ impl BignumTest_Assign_Test {
                             _of: std::marker::PhantomData,
                         },
                         71,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_81.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -927,7 +927,7 @@ impl BignumTest_Assign_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_85, Message);
-                    rt::temp!(t_88, string);
+                    rt::temp!(t_88, basic_string<i8>);
                     rt::temp!(t_87, AssertHelper);
                     Message::ctor(t_85.p());
                     let a_86 = t_85.live() as *const Message;
@@ -940,7 +940,7 @@ impl BignumTest_Assign_Test {
                             _of: std::marker::PhantomData,
                         },
                         75,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_88.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -989,11 +989,11 @@ pub static BignumTest_Assign_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late
 
 pub unsafe fn start_BignumTest_Assign_Test_test_info_() {
     *BignumTest_Assign_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4c51_d4c51);
-        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Assign".as_ptr(),
@@ -1003,7 +1003,7 @@ pub unsafe fn start_BignumTest_Assign_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1099,7 +1099,7 @@ impl BignumTest_ShiftLeft_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1112,7 +1112,7 @@ impl BignumTest_ShiftLeft_Test {
                             _of: std::marker::PhantomData,
                         },
                         84,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1169,7 +1169,7 @@ impl BignumTest_ShiftLeft_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -1182,7 +1182,7 @@ impl BignumTest_ShiftLeft_Test {
                             _of: std::marker::PhantomData,
                         },
                         89,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1239,7 +1239,7 @@ impl BignumTest_ShiftLeft_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -1252,7 +1252,7 @@ impl BignumTest_ShiftLeft_Test {
                             _of: std::marker::PhantomData,
                         },
                         94,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1309,7 +1309,7 @@ impl BignumTest_ShiftLeft_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -1322,7 +1322,7 @@ impl BignumTest_ShiftLeft_Test {
                             _of: std::marker::PhantomData,
                         },
                         99,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1379,7 +1379,7 @@ impl BignumTest_ShiftLeft_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -1392,7 +1392,7 @@ impl BignumTest_ShiftLeft_Test {
                             _of: std::marker::PhantomData,
                         },
                         104,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1449,7 +1449,7 @@ impl BignumTest_ShiftLeft_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_36, Message);
-                    rt::temp!(t_39, string);
+                    rt::temp!(t_39, basic_string<i8>);
                     rt::temp!(t_38, AssertHelper);
                     Message::ctor(t_36.p());
                     let a_37 = t_36.live() as *const Message;
@@ -1462,7 +1462,7 @@ impl BignumTest_ShiftLeft_Test {
                             _of: std::marker::PhantomData,
                         },
                         109,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_39.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1518,7 +1518,7 @@ impl BignumTest_ShiftLeft_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_43, Message);
-                    rt::temp!(t_46, string);
+                    rt::temp!(t_46, basic_string<i8>);
                     rt::temp!(t_45, AssertHelper);
                     Message::ctor(t_43.p());
                     let a_44 = t_43.live() as *const Message;
@@ -1531,7 +1531,7 @@ impl BignumTest_ShiftLeft_Test {
                             _of: std::marker::PhantomData,
                         },
                         112,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_46.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1580,11 +1580,11 @@ pub static BignumTest_ShiftLeft_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_BignumTest_ShiftLeft_Test_test_info_() {
     *BignumTest_ShiftLeft_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_311d);
-        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ShiftLeft".as_ptr(),
@@ -1594,7 +1594,7 @@ pub unsafe fn start_BignumTest_ShiftLeft_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1693,7 +1693,7 @@ impl BignumTest_AddBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1706,7 +1706,7 @@ impl BignumTest_AddBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         124,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1763,7 +1763,7 @@ impl BignumTest_AddBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -1776,7 +1776,7 @@ impl BignumTest_AddBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         129,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1833,7 +1833,7 @@ impl BignumTest_AddBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -1846,7 +1846,7 @@ impl BignumTest_AddBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         134,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1903,7 +1903,7 @@ impl BignumTest_AddBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -1916,7 +1916,7 @@ impl BignumTest_AddBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         139,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1973,7 +1973,7 @@ impl BignumTest_AddBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -1986,7 +1986,7 @@ impl BignumTest_AddBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         144,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2044,7 +2044,7 @@ impl BignumTest_AddBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_36, Message);
-                    rt::temp!(t_39, string);
+                    rt::temp!(t_39, basic_string<i8>);
                     rt::temp!(t_38, AssertHelper);
                     Message::ctor(t_36.p());
                     let a_37 = t_36.live() as *const Message;
@@ -2057,7 +2057,7 @@ impl BignumTest_AddBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         151,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_39.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2114,7 +2114,7 @@ impl BignumTest_AddBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_43, Message);
-                    rt::temp!(t_46, string);
+                    rt::temp!(t_46, basic_string<i8>);
                     rt::temp!(t_45, AssertHelper);
                     Message::ctor(t_43.p());
                     let a_44 = t_43.live() as *const Message;
@@ -2127,7 +2127,7 @@ impl BignumTest_AddBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         156,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_46.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2184,7 +2184,7 @@ impl BignumTest_AddBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_50, Message);
-                    rt::temp!(t_53, string);
+                    rt::temp!(t_53, basic_string<i8>);
                     rt::temp!(t_52, AssertHelper);
                     Message::ctor(t_50.p());
                     let a_51 = t_50.live() as *const Message;
@@ -2197,7 +2197,7 @@ impl BignumTest_AddBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         161,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_53.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2254,7 +2254,7 @@ impl BignumTest_AddBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -2267,7 +2267,7 @@ impl BignumTest_AddBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         166,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2325,7 +2325,7 @@ impl BignumTest_AddBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_64, Message);
-                    rt::temp!(t_67, string);
+                    rt::temp!(t_67, basic_string<i8>);
                     rt::temp!(t_66, AssertHelper);
                     Message::ctor(t_64.p());
                     let a_65 = t_64.live() as *const Message;
@@ -2338,7 +2338,7 @@ impl BignumTest_AddBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         172,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_67.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2398,7 +2398,7 @@ impl BignumTest_AddBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_71, Message);
-                    rt::temp!(t_74, string);
+                    rt::temp!(t_74, basic_string<i8>);
                     rt::temp!(t_73, AssertHelper);
                     Message::ctor(t_71.p());
                     let a_72 = t_71.live() as *const Message;
@@ -2411,7 +2411,7 @@ impl BignumTest_AddBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         180,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_74.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2468,7 +2468,7 @@ impl BignumTest_AddBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_78, Message);
-                    rt::temp!(t_81, string);
+                    rt::temp!(t_81, basic_string<i8>);
                     rt::temp!(t_80, AssertHelper);
                     Message::ctor(t_78.p());
                     let a_79 = t_78.live() as *const Message;
@@ -2481,7 +2481,7 @@ impl BignumTest_AddBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         185,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_81.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2538,7 +2538,7 @@ impl BignumTest_AddBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_85, Message);
-                    rt::temp!(t_88, string);
+                    rt::temp!(t_88, basic_string<i8>);
                     rt::temp!(t_87, AssertHelper);
                     Message::ctor(t_85.p());
                     let a_86 = t_85.live() as *const Message;
@@ -2551,7 +2551,7 @@ impl BignumTest_AddBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         190,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_88.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2608,7 +2608,7 @@ impl BignumTest_AddBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_92, Message);
-                    rt::temp!(t_95, string);
+                    rt::temp!(t_95, basic_string<i8>);
                     rt::temp!(t_94, AssertHelper);
                     Message::ctor(t_92.p());
                     let a_93 = t_92.live() as *const Message;
@@ -2621,7 +2621,7 @@ impl BignumTest_AddBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         195,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_95.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2679,7 +2679,7 @@ impl BignumTest_AddBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_99, Message);
-                    rt::temp!(t_102, string);
+                    rt::temp!(t_102, basic_string<i8>);
                     rt::temp!(t_101, AssertHelper);
                     Message::ctor(t_99.p());
                     let a_100 = t_99.live() as *const Message;
@@ -2692,7 +2692,7 @@ impl BignumTest_AddBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         201,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_102.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2741,11 +2741,11 @@ pub static BignumTest_AddBignum_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_BignumTest_AddBignum_Test_test_info_() {
     *BignumTest_AddBignum_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b610);
-        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AddBignum".as_ptr(),
@@ -2755,7 +2755,7 @@ pub unsafe fn start_BignumTest_AddBignum_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2854,7 +2854,7 @@ impl BignumTest_SubtractBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2867,7 +2867,7 @@ impl BignumTest_SubtractBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         213,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2925,7 +2925,7 @@ impl BignumTest_SubtractBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -2938,7 +2938,7 @@ impl BignumTest_SubtractBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         219,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2996,7 +2996,7 @@ impl BignumTest_SubtractBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -3009,7 +3009,7 @@ impl BignumTest_SubtractBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         225,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3067,7 +3067,7 @@ impl BignumTest_SubtractBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -3080,7 +3080,7 @@ impl BignumTest_SubtractBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         231,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3138,7 +3138,7 @@ impl BignumTest_SubtractBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -3151,7 +3151,7 @@ impl BignumTest_SubtractBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         237,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3209,7 +3209,7 @@ impl BignumTest_SubtractBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_36, Message);
-                    rt::temp!(t_39, string);
+                    rt::temp!(t_39, basic_string<i8>);
                     rt::temp!(t_38, AssertHelper);
                     Message::ctor(t_36.p());
                     let a_37 = t_36.live() as *const Message;
@@ -3222,7 +3222,7 @@ impl BignumTest_SubtractBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         243,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_39.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3280,7 +3280,7 @@ impl BignumTest_SubtractBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_43, Message);
-                    rt::temp!(t_46, string);
+                    rt::temp!(t_46, basic_string<i8>);
                     rt::temp!(t_45, AssertHelper);
                     Message::ctor(t_43.p());
                     let a_44 = t_43.live() as *const Message;
@@ -3293,7 +3293,7 @@ impl BignumTest_SubtractBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         249,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_46.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3351,7 +3351,7 @@ impl BignumTest_SubtractBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_50, Message);
-                    rt::temp!(t_53, string);
+                    rt::temp!(t_53, basic_string<i8>);
                     rt::temp!(t_52, AssertHelper);
                     Message::ctor(t_50.p());
                     let a_51 = t_50.live() as *const Message;
@@ -3364,7 +3364,7 @@ impl BignumTest_SubtractBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         255,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_53.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3422,7 +3422,7 @@ impl BignumTest_SubtractBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -3435,7 +3435,7 @@ impl BignumTest_SubtractBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         261,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3495,7 +3495,7 @@ impl BignumTest_SubtractBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_64, Message);
-                    rt::temp!(t_67, string);
+                    rt::temp!(t_67, basic_string<i8>);
                     rt::temp!(t_66, AssertHelper);
                     Message::ctor(t_64.p());
                     let a_65 = t_64.live() as *const Message;
@@ -3508,7 +3508,7 @@ impl BignumTest_SubtractBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         269,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_67.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3571,7 +3571,7 @@ impl BignumTest_SubtractBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_71, Message);
-                    rt::temp!(t_74, string);
+                    rt::temp!(t_74, basic_string<i8>);
                     rt::temp!(t_73, AssertHelper);
                     Message::ctor(t_71.p());
                     let a_72 = t_71.live() as *const Message;
@@ -3584,7 +3584,7 @@ impl BignumTest_SubtractBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         280,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_74.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3646,7 +3646,7 @@ impl BignumTest_SubtractBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_78, Message);
-                    rt::temp!(t_81, string);
+                    rt::temp!(t_81, basic_string<i8>);
                     rt::temp!(t_80, AssertHelper);
                     Message::ctor(t_78.p());
                     let a_79 = t_78.live() as *const Message;
@@ -3659,7 +3659,7 @@ impl BignumTest_SubtractBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         290,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_81.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3716,7 +3716,7 @@ impl BignumTest_SubtractBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_85, Message);
-                    rt::temp!(t_88, string);
+                    rt::temp!(t_88, basic_string<i8>);
                     rt::temp!(t_87, AssertHelper);
                     Message::ctor(t_85.p());
                     let a_86 = t_85.live() as *const Message;
@@ -3729,7 +3729,7 @@ impl BignumTest_SubtractBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         295,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_88.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3786,7 +3786,7 @@ impl BignumTest_SubtractBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_92, Message);
-                    rt::temp!(t_95, string);
+                    rt::temp!(t_95, basic_string<i8>);
                     rt::temp!(t_94, AssertHelper);
                     Message::ctor(t_92.p());
                     let a_93 = t_92.live() as *const Message;
@@ -3799,7 +3799,7 @@ impl BignumTest_SubtractBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         300,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_95.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3848,11 +3848,11 @@ pub static BignumTest_SubtractBignum_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_BignumTest_SubtractBignum_Test_test_info_() {
     *BignumTest_SubtractBignum_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_69f8);
-        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SubtractBignum".as_ptr(),
@@ -3862,7 +3862,7 @@ pub unsafe fn start_BignumTest_SubtractBignum_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3958,7 +3958,7 @@ impl BignumTest_MultiplyUInt32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3971,7 +3971,7 @@ impl BignumTest_MultiplyUInt32_Test {
                             _of: std::marker::PhantomData,
                         },
                         310,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4028,7 +4028,7 @@ impl BignumTest_MultiplyUInt32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -4041,7 +4041,7 @@ impl BignumTest_MultiplyUInt32_Test {
                             _of: std::marker::PhantomData,
                         },
                         315,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4098,7 +4098,7 @@ impl BignumTest_MultiplyUInt32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -4111,7 +4111,7 @@ impl BignumTest_MultiplyUInt32_Test {
                             _of: std::marker::PhantomData,
                         },
                         320,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4168,7 +4168,7 @@ impl BignumTest_MultiplyUInt32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -4181,7 +4181,7 @@ impl BignumTest_MultiplyUInt32_Test {
                             _of: std::marker::PhantomData,
                         },
                         325,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4238,7 +4238,7 @@ impl BignumTest_MultiplyUInt32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -4251,7 +4251,7 @@ impl BignumTest_MultiplyUInt32_Test {
                             _of: std::marker::PhantomData,
                         },
                         330,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4308,7 +4308,7 @@ impl BignumTest_MultiplyUInt32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_36, Message);
-                    rt::temp!(t_39, string);
+                    rt::temp!(t_39, basic_string<i8>);
                     rt::temp!(t_38, AssertHelper);
                     Message::ctor(t_36.p());
                     let a_37 = t_36.live() as *const Message;
@@ -4321,7 +4321,7 @@ impl BignumTest_MultiplyUInt32_Test {
                             _of: std::marker::PhantomData,
                         },
                         335,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_39.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4378,7 +4378,7 @@ impl BignumTest_MultiplyUInt32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_43, Message);
-                    rt::temp!(t_46, string);
+                    rt::temp!(t_46, basic_string<i8>);
                     rt::temp!(t_45, AssertHelper);
                     Message::ctor(t_43.p());
                     let a_44 = t_43.live() as *const Message;
@@ -4391,7 +4391,7 @@ impl BignumTest_MultiplyUInt32_Test {
                             _of: std::marker::PhantomData,
                         },
                         340,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_46.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4448,7 +4448,7 @@ impl BignumTest_MultiplyUInt32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_50, Message);
-                    rt::temp!(t_53, string);
+                    rt::temp!(t_53, basic_string<i8>);
                     rt::temp!(t_52, AssertHelper);
                     Message::ctor(t_50.p());
                     let a_51 = t_50.live() as *const Message;
@@ -4461,7 +4461,7 @@ impl BignumTest_MultiplyUInt32_Test {
                             _of: std::marker::PhantomData,
                         },
                         345,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_53.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4518,7 +4518,7 @@ impl BignumTest_MultiplyUInt32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -4531,7 +4531,7 @@ impl BignumTest_MultiplyUInt32_Test {
                             _of: std::marker::PhantomData,
                         },
                         350,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4588,7 +4588,7 @@ impl BignumTest_MultiplyUInt32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_64, Message);
-                    rt::temp!(t_67, string);
+                    rt::temp!(t_67, basic_string<i8>);
                     rt::temp!(t_66, AssertHelper);
                     Message::ctor(t_64.p());
                     let a_65 = t_64.live() as *const Message;
@@ -4601,7 +4601,7 @@ impl BignumTest_MultiplyUInt32_Test {
                             _of: std::marker::PhantomData,
                         },
                         355,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_67.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4658,7 +4658,7 @@ impl BignumTest_MultiplyUInt32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_71, Message);
-                    rt::temp!(t_74, string);
+                    rt::temp!(t_74, basic_string<i8>);
                     rt::temp!(t_73, AssertHelper);
                     Message::ctor(t_71.p());
                     let a_72 = t_71.live() as *const Message;
@@ -4671,7 +4671,7 @@ impl BignumTest_MultiplyUInt32_Test {
                             _of: std::marker::PhantomData,
                         },
                         360,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_74.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4730,7 +4730,7 @@ impl BignumTest_MultiplyUInt32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_78, Message);
-                    rt::temp!(t_81, string);
+                    rt::temp!(t_81, basic_string<i8>);
                     rt::temp!(t_80, AssertHelper);
                     Message::ctor(t_78.p());
                     let a_79 = t_78.live() as *const Message;
@@ -4743,7 +4743,7 @@ impl BignumTest_MultiplyUInt32_Test {
                             _of: std::marker::PhantomData,
                         },
                         367,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_81.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4802,7 +4802,7 @@ impl BignumTest_MultiplyUInt32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_85, Message);
-                    rt::temp!(t_88, string);
+                    rt::temp!(t_88, basic_string<i8>);
                     rt::temp!(t_87, AssertHelper);
                     Message::ctor(t_85.p());
                     let a_86 = t_85.live() as *const Message;
@@ -4815,7 +4815,7 @@ impl BignumTest_MultiplyUInt32_Test {
                             _of: std::marker::PhantomData,
                         },
                         374,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_88.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4874,7 +4874,7 @@ impl BignumTest_MultiplyUInt32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_92, Message);
-                    rt::temp!(t_95, string);
+                    rt::temp!(t_95, basic_string<i8>);
                     rt::temp!(t_94, AssertHelper);
                     Message::ctor(t_92.p());
                     let a_93 = t_92.live() as *const Message;
@@ -4887,7 +4887,7 @@ impl BignumTest_MultiplyUInt32_Test {
                             _of: std::marker::PhantomData,
                         },
                         381,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_95.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4946,7 +4946,7 @@ impl BignumTest_MultiplyUInt32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_99, Message);
-                    rt::temp!(t_102, string);
+                    rt::temp!(t_102, basic_string<i8>);
                     rt::temp!(t_101, AssertHelper);
                     Message::ctor(t_99.p());
                     let a_100 = t_99.live() as *const Message;
@@ -4959,7 +4959,7 @@ impl BignumTest_MultiplyUInt32_Test {
                             _of: std::marker::PhantomData,
                         },
                         388,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_102.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5018,7 +5018,7 @@ impl BignumTest_MultiplyUInt32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_106, Message);
-                    rt::temp!(t_109, string);
+                    rt::temp!(t_109, basic_string<i8>);
                     rt::temp!(t_108, AssertHelper);
                     Message::ctor(t_106.p());
                     let a_107 = t_106.live() as *const Message;
@@ -5031,7 +5031,7 @@ impl BignumTest_MultiplyUInt32_Test {
                             _of: std::marker::PhantomData,
                         },
                         395,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_109.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5088,7 +5088,7 @@ impl BignumTest_MultiplyUInt32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_113, Message);
-                    rt::temp!(t_116, string);
+                    rt::temp!(t_116, basic_string<i8>);
                     rt::temp!(t_115, AssertHelper);
                     Message::ctor(t_113.p());
                     let a_114 = t_113.live() as *const Message;
@@ -5101,7 +5101,7 @@ impl BignumTest_MultiplyUInt32_Test {
                             _of: std::marker::PhantomData,
                         },
                         400,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_116.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5150,11 +5150,11 @@ pub static BignumTest_MultiplyUInt32_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_BignumTest_MultiplyUInt32_Test_test_info_() {
     *BignumTest_MultiplyUInt32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6059_86059);
-        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultiplyUInt32".as_ptr(),
@@ -5164,7 +5164,7 @@ pub unsafe fn start_BignumTest_MultiplyUInt32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5260,7 +5260,7 @@ impl BignumTest_MultiplyUInt64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -5273,7 +5273,7 @@ impl BignumTest_MultiplyUInt64_Test {
                             _of: std::marker::PhantomData,
                         },
                         410,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5330,7 +5330,7 @@ impl BignumTest_MultiplyUInt64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -5343,7 +5343,7 @@ impl BignumTest_MultiplyUInt64_Test {
                             _of: std::marker::PhantomData,
                         },
                         415,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5400,7 +5400,7 @@ impl BignumTest_MultiplyUInt64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -5413,7 +5413,7 @@ impl BignumTest_MultiplyUInt64_Test {
                             _of: std::marker::PhantomData,
                         },
                         420,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5470,7 +5470,7 @@ impl BignumTest_MultiplyUInt64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -5483,7 +5483,7 @@ impl BignumTest_MultiplyUInt64_Test {
                             _of: std::marker::PhantomData,
                         },
                         425,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5540,7 +5540,7 @@ impl BignumTest_MultiplyUInt64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -5553,7 +5553,7 @@ impl BignumTest_MultiplyUInt64_Test {
                             _of: std::marker::PhantomData,
                         },
                         430,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5610,7 +5610,7 @@ impl BignumTest_MultiplyUInt64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_36, Message);
-                    rt::temp!(t_39, string);
+                    rt::temp!(t_39, basic_string<i8>);
                     rt::temp!(t_38, AssertHelper);
                     Message::ctor(t_36.p());
                     let a_37 = t_36.live() as *const Message;
@@ -5623,7 +5623,7 @@ impl BignumTest_MultiplyUInt64_Test {
                             _of: std::marker::PhantomData,
                         },
                         435,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_39.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5680,7 +5680,7 @@ impl BignumTest_MultiplyUInt64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_43, Message);
-                    rt::temp!(t_46, string);
+                    rt::temp!(t_46, basic_string<i8>);
                     rt::temp!(t_45, AssertHelper);
                     Message::ctor(t_43.p());
                     let a_44 = t_43.live() as *const Message;
@@ -5693,7 +5693,7 @@ impl BignumTest_MultiplyUInt64_Test {
                             _of: std::marker::PhantomData,
                         },
                         440,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_46.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5750,7 +5750,7 @@ impl BignumTest_MultiplyUInt64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_50, Message);
-                    rt::temp!(t_53, string);
+                    rt::temp!(t_53, basic_string<i8>);
                     rt::temp!(t_52, AssertHelper);
                     Message::ctor(t_50.p());
                     let a_51 = t_50.live() as *const Message;
@@ -5763,7 +5763,7 @@ impl BignumTest_MultiplyUInt64_Test {
                             _of: std::marker::PhantomData,
                         },
                         445,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_53.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5820,7 +5820,7 @@ impl BignumTest_MultiplyUInt64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -5833,7 +5833,7 @@ impl BignumTest_MultiplyUInt64_Test {
                             _of: std::marker::PhantomData,
                         },
                         450,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5890,7 +5890,7 @@ impl BignumTest_MultiplyUInt64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_64, Message);
-                    rt::temp!(t_67, string);
+                    rt::temp!(t_67, basic_string<i8>);
                     rt::temp!(t_66, AssertHelper);
                     Message::ctor(t_64.p());
                     let a_65 = t_64.live() as *const Message;
@@ -5903,7 +5903,7 @@ impl BignumTest_MultiplyUInt64_Test {
                             _of: std::marker::PhantomData,
                         },
                         455,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_67.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5960,7 +5960,7 @@ impl BignumTest_MultiplyUInt64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_71, Message);
-                    rt::temp!(t_74, string);
+                    rt::temp!(t_74, basic_string<i8>);
                     rt::temp!(t_73, AssertHelper);
                     Message::ctor(t_71.p());
                     let a_72 = t_71.live() as *const Message;
@@ -5973,7 +5973,7 @@ impl BignumTest_MultiplyUInt64_Test {
                             _of: std::marker::PhantomData,
                         },
                         460,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_74.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6032,7 +6032,7 @@ impl BignumTest_MultiplyUInt64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_78, Message);
-                    rt::temp!(t_81, string);
+                    rt::temp!(t_81, basic_string<i8>);
                     rt::temp!(t_80, AssertHelper);
                     Message::ctor(t_78.p());
                     let a_79 = t_78.live() as *const Message;
@@ -6045,7 +6045,7 @@ impl BignumTest_MultiplyUInt64_Test {
                             _of: std::marker::PhantomData,
                         },
                         467,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_81.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6104,7 +6104,7 @@ impl BignumTest_MultiplyUInt64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_85, Message);
-                    rt::temp!(t_88, string);
+                    rt::temp!(t_88, basic_string<i8>);
                     rt::temp!(t_87, AssertHelper);
                     Message::ctor(t_85.p());
                     let a_86 = t_85.live() as *const Message;
@@ -6117,7 +6117,7 @@ impl BignumTest_MultiplyUInt64_Test {
                             _of: std::marker::PhantomData,
                         },
                         474,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_88.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6176,7 +6176,7 @@ impl BignumTest_MultiplyUInt64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_92, Message);
-                    rt::temp!(t_95, string);
+                    rt::temp!(t_95, basic_string<i8>);
                     rt::temp!(t_94, AssertHelper);
                     Message::ctor(t_92.p());
                     let a_93 = t_92.live() as *const Message;
@@ -6189,7 +6189,7 @@ impl BignumTest_MultiplyUInt64_Test {
                             _of: std::marker::PhantomData,
                         },
                         481,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_95.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6248,7 +6248,7 @@ impl BignumTest_MultiplyUInt64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_99, Message);
-                    rt::temp!(t_102, string);
+                    rt::temp!(t_102, basic_string<i8>);
                     rt::temp!(t_101, AssertHelper);
                     Message::ctor(t_99.p());
                     let a_100 = t_99.live() as *const Message;
@@ -6261,7 +6261,7 @@ impl BignumTest_MultiplyUInt64_Test {
                             _of: std::marker::PhantomData,
                         },
                         488,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_102.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6320,7 +6320,7 @@ impl BignumTest_MultiplyUInt64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_106, Message);
-                    rt::temp!(t_109, string);
+                    rt::temp!(t_109, basic_string<i8>);
                     rt::temp!(t_108, AssertHelper);
                     Message::ctor(t_106.p());
                     let a_107 = t_106.live() as *const Message;
@@ -6333,7 +6333,7 @@ impl BignumTest_MultiplyUInt64_Test {
                             _of: std::marker::PhantomData,
                         },
                         495,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_109.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6390,7 +6390,7 @@ impl BignumTest_MultiplyUInt64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_113, Message);
-                    rt::temp!(t_116, string);
+                    rt::temp!(t_116, basic_string<i8>);
                     rt::temp!(t_115, AssertHelper);
                     Message::ctor(t_113.p());
                     let a_114 = t_113.live() as *const Message;
@@ -6403,7 +6403,7 @@ impl BignumTest_MultiplyUInt64_Test {
                             _of: std::marker::PhantomData,
                         },
                         500,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_116.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6452,11 +6452,11 @@ pub static BignumTest_MultiplyUInt64_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_BignumTest_MultiplyUInt64_Test_test_info_() {
     *BignumTest_MultiplyUInt64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_75be);
-        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultiplyUInt64".as_ptr(),
@@ -6466,7 +6466,7 @@ pub unsafe fn start_BignumTest_MultiplyUInt64_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6594,7 +6594,7 @@ impl BignumTest_DivideModuloIntBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -6607,7 +6607,7 @@ impl BignumTest_DivideModuloIntBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         513,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6749,7 +6749,7 @@ impl BignumTest_DivideModuloIntBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_20, Message);
-                    rt::temp!(t_23, string);
+                    rt::temp!(t_23, basic_string<i8>);
                     rt::temp!(t_22, AssertHelper);
                     Message::ctor(t_20.p());
                     let a_21 = t_20.live() as *const Message;
@@ -6762,7 +6762,7 @@ impl BignumTest_DivideModuloIntBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         526,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_23.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6850,7 +6850,7 @@ impl BignumTest_DivideModuloIntBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_30, Message);
-                    rt::temp!(t_33, string);
+                    rt::temp!(t_33, basic_string<i8>);
                     rt::temp!(t_32, AssertHelper);
                     Message::ctor(t_30.p());
                     let a_31 = t_30.live() as *const Message;
@@ -6863,7 +6863,7 @@ impl BignumTest_DivideModuloIntBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         536,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_33.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6951,7 +6951,7 @@ impl BignumTest_DivideModuloIntBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_40, Message);
-                    rt::temp!(t_43, string);
+                    rt::temp!(t_43, basic_string<i8>);
                     rt::temp!(t_42, AssertHelper);
                     Message::ctor(t_40.p());
                     let a_41 = t_40.live() as *const Message;
@@ -6964,7 +6964,7 @@ impl BignumTest_DivideModuloIntBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         546,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_43.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7048,7 +7048,7 @@ impl BignumTest_DivideModuloIntBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_50, Message);
-                    rt::temp!(t_53, string);
+                    rt::temp!(t_53, basic_string<i8>);
                     rt::temp!(t_52, AssertHelper);
                     Message::ctor(t_50.p());
                     let a_51 = t_50.live() as *const Message;
@@ -7061,7 +7061,7 @@ impl BignumTest_DivideModuloIntBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         552,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_53.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7145,7 +7145,7 @@ impl BignumTest_DivideModuloIntBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_60, Message);
-                    rt::temp!(t_63, string);
+                    rt::temp!(t_63, basic_string<i8>);
                     rt::temp!(t_62, AssertHelper);
                     Message::ctor(t_60.p());
                     let a_61 = t_60.live() as *const Message;
@@ -7158,7 +7158,7 @@ impl BignumTest_DivideModuloIntBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         558,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_63.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7242,7 +7242,7 @@ impl BignumTest_DivideModuloIntBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_70, Message);
-                    rt::temp!(t_73, string);
+                    rt::temp!(t_73, basic_string<i8>);
                     rt::temp!(t_72, AssertHelper);
                     Message::ctor(t_70.p());
                     let a_71 = t_70.live() as *const Message;
@@ -7255,7 +7255,7 @@ impl BignumTest_DivideModuloIntBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         564,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_73.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7339,7 +7339,7 @@ impl BignumTest_DivideModuloIntBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_80, Message);
-                    rt::temp!(t_83, string);
+                    rt::temp!(t_83, basic_string<i8>);
                     rt::temp!(t_82, AssertHelper);
                     Message::ctor(t_80.p());
                     let a_81 = t_80.live() as *const Message;
@@ -7352,7 +7352,7 @@ impl BignumTest_DivideModuloIntBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         570,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_83.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7440,7 +7440,7 @@ impl BignumTest_DivideModuloIntBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_90, Message);
-                    rt::temp!(t_93, string);
+                    rt::temp!(t_93, basic_string<i8>);
                     rt::temp!(t_92, AssertHelper);
                     Message::ctor(t_90.p());
                     let a_91 = t_90.live() as *const Message;
@@ -7453,7 +7453,7 @@ impl BignumTest_DivideModuloIntBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         580,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_93.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7535,7 +7535,7 @@ impl BignumTest_DivideModuloIntBignum_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_100, Message);
-                    rt::temp!(t_103, string);
+                    rt::temp!(t_103, basic_string<i8>);
                     rt::temp!(t_102, AssertHelper);
                     Message::ctor(t_100.p());
                     let a_101 = t_100.live() as *const Message;
@@ -7548,7 +7548,7 @@ impl BignumTest_DivideModuloIntBignum_Test {
                             _of: std::marker::PhantomData,
                         },
                         583,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_103.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7597,11 +7597,11 @@ pub static BignumTest_DivideModuloIntBignum_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_BignumTest_DivideModuloIntBignum_Test_test_info_() {
     *BignumTest_DivideModuloIntBignum_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8156);
-        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DivideModuloIntBignum".as_ptr(),
@@ -7611,7 +7611,7 @@ pub unsafe fn start_BignumTest_DivideModuloIntBignum_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7732,7 +7732,7 @@ impl BignumTest_Compare_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -7745,7 +7745,7 @@ impl BignumTest_Compare_Test {
                             _of: std::marker::PhantomData,
                         },
                         593,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7769,7 +7769,7 @@ impl BignumTest_Compare_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -7782,7 +7782,7 @@ impl BignumTest_Compare_Test {
                             _of: std::marker::PhantomData,
                         },
                         594,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7806,7 +7806,7 @@ impl BignumTest_Compare_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -7819,7 +7819,7 @@ impl BignumTest_Compare_Test {
                             _of: std::marker::PhantomData,
                         },
                         595,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7899,7 +7899,7 @@ impl BignumTest_Compare_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -7912,7 +7912,7 @@ impl BignumTest_Compare_Test {
                             _of: std::marker::PhantomData,
                         },
                         601,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7936,7 +7936,7 @@ impl BignumTest_Compare_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_26, Message);
-                    rt::temp!(t_29, string);
+                    rt::temp!(t_29, basic_string<i8>);
                     rt::temp!(t_28, AssertHelper);
                     Message::ctor(t_26.p());
                     let a_27 = t_26.live() as *const Message;
@@ -7949,7 +7949,7 @@ impl BignumTest_Compare_Test {
                             _of: std::marker::PhantomData,
                         },
                         602,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_29.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7973,7 +7973,7 @@ impl BignumTest_Compare_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_30, Message);
-                    rt::temp!(t_33, string);
+                    rt::temp!(t_33, basic_string<i8>);
                     rt::temp!(t_32, AssertHelper);
                     Message::ctor(t_30.p());
                     let a_31 = t_30.live() as *const Message;
@@ -7986,7 +7986,7 @@ impl BignumTest_Compare_Test {
                             _of: std::marker::PhantomData,
                         },
                         603,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_33.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8010,7 +8010,7 @@ impl BignumTest_Compare_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_34, Message);
-                    rt::temp!(t_37, string);
+                    rt::temp!(t_37, basic_string<i8>);
                     rt::temp!(t_36, AssertHelper);
                     Message::ctor(t_34.p());
                     let a_35 = t_34.live() as *const Message;
@@ -8023,7 +8023,7 @@ impl BignumTest_Compare_Test {
                             _of: std::marker::PhantomData,
                         },
                         604,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_37.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8047,7 +8047,7 @@ impl BignumTest_Compare_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_38, Message);
-                    rt::temp!(t_41, string);
+                    rt::temp!(t_41, basic_string<i8>);
                     rt::temp!(t_40, AssertHelper);
                     Message::ctor(t_38.p());
                     let a_39 = t_38.live() as *const Message;
@@ -8060,7 +8060,7 @@ impl BignumTest_Compare_Test {
                             _of: std::marker::PhantomData,
                         },
                         605,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_41.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8084,7 +8084,7 @@ impl BignumTest_Compare_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_42, Message);
-                    rt::temp!(t_45, string);
+                    rt::temp!(t_45, basic_string<i8>);
                     rt::temp!(t_44, AssertHelper);
                     Message::ctor(t_42.p());
                     let a_43 = t_42.live() as *const Message;
@@ -8097,7 +8097,7 @@ impl BignumTest_Compare_Test {
                             _of: std::marker::PhantomData,
                         },
                         606,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_45.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8867,11 +8867,11 @@ pub static BignumTest_Compare_Test_test_info_: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_BignumTest_Compare_Test_test_info_() {
     *BignumTest_Compare_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b233);
-        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Compare".as_ptr(),
@@ -8881,7 +8881,7 @@ pub unsafe fn start_BignumTest_Compare_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9004,7 +9004,7 @@ impl BignumTest_PlusCompare_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -9017,7 +9017,7 @@ impl BignumTest_PlusCompare_Test {
                             _of: std::marker::PhantomData,
                         },
                         703,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9041,7 +9041,7 @@ impl BignumTest_PlusCompare_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -9054,7 +9054,7 @@ impl BignumTest_PlusCompare_Test {
                             _of: std::marker::PhantomData,
                         },
                         704,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9078,7 +9078,7 @@ impl BignumTest_PlusCompare_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -9091,7 +9091,7 @@ impl BignumTest_PlusCompare_Test {
                             _of: std::marker::PhantomData,
                         },
                         705,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9172,7 +9172,7 @@ impl BignumTest_PlusCompare_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -9185,7 +9185,7 @@ impl BignumTest_PlusCompare_Test {
                             _of: std::marker::PhantomData,
                         },
                         712,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9209,7 +9209,7 @@ impl BignumTest_PlusCompare_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_26, Message);
-                    rt::temp!(t_29, string);
+                    rt::temp!(t_29, basic_string<i8>);
                     rt::temp!(t_28, AssertHelper);
                     Message::ctor(t_26.p());
                     let a_27 = t_26.live() as *const Message;
@@ -9222,7 +9222,7 @@ impl BignumTest_PlusCompare_Test {
                             _of: std::marker::PhantomData,
                         },
                         713,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_29.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9246,7 +9246,7 @@ impl BignumTest_PlusCompare_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_30, Message);
-                    rt::temp!(t_33, string);
+                    rt::temp!(t_33, basic_string<i8>);
                     rt::temp!(t_32, AssertHelper);
                     Message::ctor(t_30.p());
                     let a_31 = t_30.live() as *const Message;
@@ -9259,7 +9259,7 @@ impl BignumTest_PlusCompare_Test {
                             _of: std::marker::PhantomData,
                         },
                         714,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_33.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9283,7 +9283,7 @@ impl BignumTest_PlusCompare_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_34, Message);
-                    rt::temp!(t_37, string);
+                    rt::temp!(t_37, basic_string<i8>);
                     rt::temp!(t_36, AssertHelper);
                     Message::ctor(t_34.p());
                     let a_35 = t_34.live() as *const Message;
@@ -9296,7 +9296,7 @@ impl BignumTest_PlusCompare_Test {
                             _of: std::marker::PhantomData,
                         },
                         715,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_37.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9320,7 +9320,7 @@ impl BignumTest_PlusCompare_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_38, Message);
-                    rt::temp!(t_41, string);
+                    rt::temp!(t_41, basic_string<i8>);
                     rt::temp!(t_40, AssertHelper);
                     Message::ctor(t_38.p());
                     let a_39 = t_38.live() as *const Message;
@@ -9333,7 +9333,7 @@ impl BignumTest_PlusCompare_Test {
                             _of: std::marker::PhantomData,
                         },
                         716,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_41.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9357,7 +9357,7 @@ impl BignumTest_PlusCompare_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_42, Message);
-                    rt::temp!(t_45, string);
+                    rt::temp!(t_45, basic_string<i8>);
                     rt::temp!(t_44, AssertHelper);
                     Message::ctor(t_42.p());
                     let a_43 = t_42.live() as *const Message;
@@ -9370,7 +9370,7 @@ impl BignumTest_PlusCompare_Test {
                             _of: std::marker::PhantomData,
                         },
                         717,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_45.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10153,11 +10153,11 @@ pub static BignumTest_PlusCompare_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_BignumTest_PlusCompare_Test_test_info_() {
     *BignumTest_PlusCompare_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c46c);
-        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PlusCompare".as_ptr(),
@@ -10167,7 +10167,7 @@ pub unsafe fn start_BignumTest_PlusCompare_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10263,7 +10263,7 @@ impl BignumTest_Square_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -10276,7 +10276,7 @@ impl BignumTest_Square_Test {
                             _of: std::marker::PhantomData,
                         },
                         887,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10333,7 +10333,7 @@ impl BignumTest_Square_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -10346,7 +10346,7 @@ impl BignumTest_Square_Test {
                             _of: std::marker::PhantomData,
                         },
                         892,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10403,7 +10403,7 @@ impl BignumTest_Square_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -10416,7 +10416,7 @@ impl BignumTest_Square_Test {
                             _of: std::marker::PhantomData,
                         },
                         897,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10473,7 +10473,7 @@ impl BignumTest_Square_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -10486,7 +10486,7 @@ impl BignumTest_Square_Test {
                             _of: std::marker::PhantomData,
                         },
                         902,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10543,7 +10543,7 @@ impl BignumTest_Square_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -10556,7 +10556,7 @@ impl BignumTest_Square_Test {
                             _of: std::marker::PhantomData,
                         },
                         907,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10605,11 +10605,11 @@ pub static BignumTest_Square_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late
 
 pub unsafe fn start_BignumTest_Square_Test_test_info_() {
     *BignumTest_Square_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1d2d);
-        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Square".as_ptr(),
@@ -10619,7 +10619,7 @@ pub unsafe fn start_BignumTest_Square_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10715,7 +10715,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -10728,7 +10728,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         916,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10784,7 +10784,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -10797,7 +10797,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         920,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10853,7 +10853,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -10866,7 +10866,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         924,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10922,7 +10922,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -10935,7 +10935,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         928,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10991,7 +10991,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -11004,7 +11004,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         932,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11060,7 +11060,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_36, Message);
-                    rt::temp!(t_39, string);
+                    rt::temp!(t_39, basic_string<i8>);
                     rt::temp!(t_38, AssertHelper);
                     Message::ctor(t_36.p());
                     let a_37 = t_36.live() as *const Message;
@@ -11073,7 +11073,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         936,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_39.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11129,7 +11129,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_43, Message);
-                    rt::temp!(t_46, string);
+                    rt::temp!(t_46, basic_string<i8>);
                     rt::temp!(t_45, AssertHelper);
                     Message::ctor(t_43.p());
                     let a_44 = t_43.live() as *const Message;
@@ -11142,7 +11142,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         940,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_46.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11198,7 +11198,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_50, Message);
-                    rt::temp!(t_53, string);
+                    rt::temp!(t_53, basic_string<i8>);
                     rt::temp!(t_52, AssertHelper);
                     Message::ctor(t_50.p());
                     let a_51 = t_50.live() as *const Message;
@@ -11211,7 +11211,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         944,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_53.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11267,7 +11267,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -11280,7 +11280,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         948,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11336,7 +11336,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_64, Message);
-                    rt::temp!(t_67, string);
+                    rt::temp!(t_67, basic_string<i8>);
                     rt::temp!(t_66, AssertHelper);
                     Message::ctor(t_64.p());
                     let a_65 = t_64.live() as *const Message;
@@ -11349,7 +11349,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         952,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_67.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11405,7 +11405,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_71, Message);
-                    rt::temp!(t_74, string);
+                    rt::temp!(t_74, basic_string<i8>);
                     rt::temp!(t_73, AssertHelper);
                     Message::ctor(t_71.p());
                     let a_72 = t_71.live() as *const Message;
@@ -11418,7 +11418,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         956,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_74.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11474,7 +11474,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_78, Message);
-                    rt::temp!(t_81, string);
+                    rt::temp!(t_81, basic_string<i8>);
                     rt::temp!(t_80, AssertHelper);
                     Message::ctor(t_78.p());
                     let a_79 = t_78.live() as *const Message;
@@ -11487,7 +11487,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         960,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_81.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11543,7 +11543,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_85, Message);
-                    rt::temp!(t_88, string);
+                    rt::temp!(t_88, basic_string<i8>);
                     rt::temp!(t_87, AssertHelper);
                     Message::ctor(t_85.p());
                     let a_86 = t_85.live() as *const Message;
@@ -11556,7 +11556,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         964,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_88.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11612,7 +11612,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_92, Message);
-                    rt::temp!(t_95, string);
+                    rt::temp!(t_95, basic_string<i8>);
                     rt::temp!(t_94, AssertHelper);
                     Message::ctor(t_92.p());
                     let a_93 = t_92.live() as *const Message;
@@ -11625,7 +11625,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         968,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_95.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11681,7 +11681,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_99, Message);
-                    rt::temp!(t_102, string);
+                    rt::temp!(t_102, basic_string<i8>);
                     rt::temp!(t_101, AssertHelper);
                     Message::ctor(t_99.p());
                     let a_100 = t_99.live() as *const Message;
@@ -11694,7 +11694,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         972,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_102.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11750,7 +11750,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_106, Message);
-                    rt::temp!(t_109, string);
+                    rt::temp!(t_109, basic_string<i8>);
                     rt::temp!(t_108, AssertHelper);
                     Message::ctor(t_106.p());
                     let a_107 = t_106.live() as *const Message;
@@ -11763,7 +11763,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         976,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_109.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11819,7 +11819,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_113, Message);
-                    rt::temp!(t_116, string);
+                    rt::temp!(t_116, basic_string<i8>);
                     rt::temp!(t_115, AssertHelper);
                     Message::ctor(t_113.p());
                     let a_114 = t_113.live() as *const Message;
@@ -11832,7 +11832,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         980,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_116.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11888,7 +11888,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_120, Message);
-                    rt::temp!(t_123, string);
+                    rt::temp!(t_123, basic_string<i8>);
                     rt::temp!(t_122, AssertHelper);
                     Message::ctor(t_120.p());
                     let a_121 = t_120.live() as *const Message;
@@ -11901,7 +11901,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         984,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_123.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11957,7 +11957,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_127, Message);
-                    rt::temp!(t_130, string);
+                    rt::temp!(t_130, basic_string<i8>);
                     rt::temp!(t_129, AssertHelper);
                     Message::ctor(t_127.p());
                     let a_128 = t_127.live() as *const Message;
@@ -11970,7 +11970,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         988,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_130.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12026,7 +12026,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_134, Message);
-                    rt::temp!(t_137, string);
+                    rt::temp!(t_137, basic_string<i8>);
                     rt::temp!(t_136, AssertHelper);
                     Message::ctor(t_134.p());
                     let a_135 = t_134.live() as *const Message;
@@ -12039,7 +12039,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         992,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_137.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12095,7 +12095,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_141, Message);
-                    rt::temp!(t_144, string);
+                    rt::temp!(t_144, basic_string<i8>);
                     rt::temp!(t_143, AssertHelper);
                     Message::ctor(t_141.p());
                     let a_142 = t_141.live() as *const Message;
@@ -12108,7 +12108,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         996,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_144.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12164,7 +12164,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_148, Message);
-                    rt::temp!(t_151, string);
+                    rt::temp!(t_151, basic_string<i8>);
                     rt::temp!(t_150, AssertHelper);
                     Message::ctor(t_148.p());
                     let a_149 = t_148.live() as *const Message;
@@ -12177,7 +12177,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         1000,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_151.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12233,7 +12233,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_155, Message);
-                    rt::temp!(t_158, string);
+                    rt::temp!(t_158, basic_string<i8>);
                     rt::temp!(t_157, AssertHelper);
                     Message::ctor(t_155.p());
                     let a_156 = t_155.live() as *const Message;
@@ -12246,7 +12246,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         1004,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_158.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12302,7 +12302,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_162, Message);
-                    rt::temp!(t_165, string);
+                    rt::temp!(t_165, basic_string<i8>);
                     rt::temp!(t_164, AssertHelper);
                     Message::ctor(t_162.p());
                     let a_163 = t_162.live() as *const Message;
@@ -12315,7 +12315,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         1008,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_165.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12365,7 +12365,7 @@ impl BignumTest_AssignPowerUInt16_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_169, Message);
-                    rt::temp!(t_172, string);
+                    rt::temp!(t_172, basic_string<i8>);
                     rt::temp!(t_171, AssertHelper);
                     Message::ctor(t_169.p());
                     let a_170 = t_169.live() as *const Message;
@@ -12378,7 +12378,7 @@ impl BignumTest_AssignPowerUInt16_Test {
                             _of: std::marker::PhantomData,
                         },
                         1014,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_172.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12421,11 +12421,11 @@ pub static BignumTest_AssignPowerUInt16_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_BignumTest_AssignPowerUInt16_Test_test_info_() {
     *BignumTest_AssignPowerUInt16_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2aaf);
-        string::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BignumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssignPowerUInt16".as_ptr(),
@@ -12435,7 +12435,7 @@ pub unsafe fn start_BignumTest_AssignPowerUInt16_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bignum-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

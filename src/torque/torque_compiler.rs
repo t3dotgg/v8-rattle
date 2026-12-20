@@ -7,14 +7,12 @@
 use crate::lib::__iterator::istreambuf_iterator::istreambuf_iterator_i8;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{
-    __Cr_optional_695cf, __optional_move_base_SourceFileMap_0, __optional_move_base_string_0,
-};
+use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_SourceFileMap_0, optional_string};
 use crate::lib::__vector::vector::{vector_TorqueCompilationUnit, vector_TorqueMessage, vector_string};
 use crate::lib::fstream::ifstream;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::istream::istream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::contextual::{ContextualVariable, ContextualVariable_Scope};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::torque::ast::{Ast, CurrentAst};
@@ -34,18 +32,18 @@ use crate::src::torque::utils::{
     torque_Error_i8_array_ref_string_ref_80_9533b,
 };
 
-pub unsafe fn ReadFile(ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>, path: *const string) {
+pub unsafe fn ReadFile(ret: *mut optional_string, path: *const basic_string<i8>) {
     rt::local!(file_stream, ifstream);
     ifstream::ctor_string_ref(file_stream, path, ios_base::in_);
     let _file_stream = rt::guard(file_stream);
     if !ios::good(rt::virtual_base_const::<ifstream, ios>(file_stream, -3)) {
-        *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+        *ret = optional_string::__Cr_new_nullopt_t_77985(nullopt);
         return;
     }
     {
-        rt::temp!(t_1, string);
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(ret, {
-            string::ctor_istreambuf_iterator_i8_0(
+        rt::temp!(t_1, basic_string<i8>);
+        optional_string::__Cr_ctor_string_ref_389_f6363(ret, {
+            <basic_string<i8>>::ctor_istreambuf_iterator_i8_0(
                 t_1.p(),
                 istreambuf_iterator_i8::new_istream_ref(file_stream as *mut istream),
                 istreambuf_iterator_i8::new(),
@@ -56,11 +54,11 @@ pub unsafe fn ReadFile(ret: *mut __Cr_optional_695cf<string, __optional_move_bas
     }
 }
 
-pub unsafe fn ReadAndParseTorqueFile(path: *const string) {
+pub unsafe fn ReadAndParseTorqueFile(path: *const basic_string<i8>) {
     let source_id: SourceId = {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         SourceFileMap::AddSource({
-            string::__Cr_ctor_string_ref_366d5(t_1.p(), path);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), path);
             t_1.live()
         })
     };
@@ -68,32 +66,32 @@ pub unsafe fn ReadAndParseTorqueFile(path: *const string) {
     ContextualVariable_Scope::<CurrentSourceFile, SourceId>::ctor_SourceId_ref(source_id_scope, source_id);
     let _source_id_scope = rt::guard(source_id_scope);
     // path might be either a normal file path or an encoded URI.
-    rt::local!(maybe_content, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+    rt::local!(maybe_content, optional_string);
     {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         ReadFile(maybe_content, {
             SourceFileMap::AbsolutePath(t_2.p(), source_id);
             t_2.live()
         });
     }
     let _maybe_content = rt::guard(maybe_content);
-    if !__Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(maybe_content) {
+    if !optional_string::__Cr_to_bool_const_a5a8d(maybe_content) {
         {
-            rt::local!(maybe_path, __Cr_optional_695cf<string, __optional_move_base_string_0>);
-            FileUriDecode(maybe_path, string::to_string_view(path));
+            rt::local!(maybe_path, optional_string);
+            FileUriDecode(maybe_path, <basic_string<i8>>::to_string_view(path));
             let _maybe_path = rt::guard(maybe_path);
-            if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(maybe_path) {
+            if optional_string::__Cr_to_bool_const_a5a8d(maybe_path) {
                 {
-                    rt::temp!(t_3, __Cr_optional_695cf<string, __optional_move_base_string_0>);
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_assign_optional_string_ref_dc68f(maybe_content, {
-                        ReadFile(t_3.p(), __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(maybe_path));
+                    rt::temp!(t_3, optional_string);
+                    optional_string::__Cr_op_assign_optional_string_ref_dc68f(maybe_content, {
+                        ReadFile(t_3.p(), optional_string::__Cr_op_deref_6c06b(maybe_path));
                         t_3.live()
                     });
                 }
             }
         }
     }
-    if !__Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(maybe_content) {
+    if !optional_string::__Cr_to_bool_const_a5a8d(maybe_content) {
         {
             rt::temp!(t_4, MessageBuilder);
             {
@@ -109,14 +107,12 @@ pub unsafe fn ReadAndParseTorqueFile(path: *const string) {
             }
         }
     }
-    rt::ok!(ParseTorque(__Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(
-        maybe_content
-    )));
+    rt::ok!(ParseTorque(optional_string::__Cr_op_deref_6c06b(maybe_content)));
 }
 
 pub unsafe fn CompileCurrentAst(options: *mut TorqueCompilerOptions) {
-    rt::local!(output_directory, string);
-    string::__Cr_ctor_string_ref_366d5(output_directory, &raw const (*options).output_directory);
+    rt::local!(output_directory, basic_string<i8>);
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(output_directory, &raw const (*options).output_directory);
     let _output_directory = rt::guard(output_directory);
     rt::local!(global_context, ContextualVariable_Scope<GlobalContext, GlobalContext>);
     ContextualVariable_Scope::<GlobalContext, GlobalContext>::ctor_Ast(
@@ -145,11 +141,11 @@ pub unsafe fn CompileCurrentAst(options: *mut TorqueCompilerOptions) {
     if (*options).kythe_inline_metadata {
         GlobalContext::SetKytheInlineMetadata();
     }
-    if !string::__Cr_empty_const_672c8(&raw const (*options).kythe_default_corpus) {
+    if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*options).kythe_default_corpus) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             GlobalContext::SetKytheDefaultCorpus({
-                string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*options).kythe_default_corpus);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*options).kythe_default_corpus);
                 t_1.live()
             });
         }
@@ -174,7 +170,7 @@ pub unsafe fn CompileCurrentAst(options: *mut TorqueCompilerOptions) {
     rt::ok!(TypeOracle::FinalizeAggregateTypes());
     // With all class layouts finalized, cross-check them against the C++
     // layouts in the metagen layout JSON.
-    if !string::__Cr_empty_const_672c8(&raw const (*options).layout_json_path) {
+    if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*options).layout_json_path) {
         rt::ok!(VerifyCppLayouts(&raw const (*options).layout_json_path));
     }
     if (*options).output_tsa {
@@ -183,7 +179,10 @@ pub unsafe fn CompileCurrentAst(options: *mut TorqueCompilerOptions) {
     rt::local!(implementation_visitor, ImplementationVisitor);
     ImplementationVisitor::ctor(implementation_visitor);
     let _implementation_visitor = rt::guard(implementation_visitor);
-    ImplementationVisitor::SetDryRun(implementation_visitor, string::__Cr_empty_const_672c8(output_directory));
+    ImplementationVisitor::SetDryRun(
+        implementation_visitor,
+        <basic_string<i8>>::__Cr_empty_const_672c8(output_directory),
+    );
     rt::ok!(ImplementationVisitor::GenerateInstanceTypes(implementation_visitor, output_directory));
     if (*options).output_rust {
         rt::local!(rust_border, ContextualVariable_Scope<RustBorder, RustBorder>);
@@ -237,7 +236,7 @@ pub unsafe fn CompileCurrentAst(options: *mut TorqueCompilerOptions) {
 
 pub unsafe fn CompileTorque(
     ret: *mut TorqueCompilerResult,
-    source: *const string,
+    source: *const basic_string<i8>,
     options: *mut TorqueCompilerOptions,
 ) {
     rt::local!(compiler_options_scope, ContextualVariable_Scope<CurrentCompilerOptions, TorqueCompilerOptions>);
@@ -260,11 +259,11 @@ pub unsafe fn CompileTorque(
     let _source_map_scope = rt::guard(source_map_scope);
     rt::local!(no_file_scope, ContextualVariable_Scope<CurrentSourceFile, SourceId>);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         ContextualVariable_Scope::<CurrentSourceFile, SourceId>::ctor_SourceId_ref(
             no_file_scope,
             SourceFileMap::AddSource({
-                string::ctor_0(t_1.p(), c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"dummy-filename.tq".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }),
         );
@@ -285,7 +284,9 @@ pub unsafe fn CompileTorque(
         'caught: {
             rt::tried!(c"N2v88internal6torque22TorqueAbortCompilationE");
             rt::ok!(ParseTorque(source), break 'caught);
-            if !string::__Cr_empty_const_672c8(&raw const (*options).layout_json_path) && (*options).use_cpp_layouts {
+            if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*options).layout_json_path)
+                && (*options).use_cpp_layouts
+            {
                 rt::ok!(
                     ImportCppLayouts(
                         &raw const (*options).layout_json_path,
@@ -371,7 +372,9 @@ pub unsafe fn CompileTorque_vector_string_ref(
             for path in rt::each(vector_string::begin_const(files).__i_, vector_string::end_const(files).__i_) {
                 rt::ok!(ReadAndParseTorqueFile(path), break 'caught);
             }
-            if !string::__Cr_empty_const_672c8(&raw const (*options).layout_json_path) && (*options).use_cpp_layouts {
+            if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*options).layout_json_path)
+                && (*options).use_cpp_layouts
+            {
                 rt::ok!(
                     ImportCppLayouts(
                         &raw const (*options).layout_json_path,
@@ -463,9 +466,9 @@ pub unsafe fn CompileTorqueForKythe(
                 rt::each(vector_TorqueCompilationUnit::begin(units).__i_, vector_TorqueCompilationUnit::end(units).__i_)
             {
                 let source_id: SourceId = {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     SourceFileMap::AddSource({
-                        string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*unit).source_file_path);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*unit).source_file_path);
                         t_1.live()
                     })
                 };
@@ -508,8 +511,8 @@ pub unsafe fn CompileTorqueForKythe(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueCompilerOptions {
-    pub output_directory: string,
-    pub v8_root: string,
+    pub output_directory: basic_string<i8>,
+    pub v8_root: basic_string<i8>,
     pub collect_language_server_data: bool,
     pub collect_kythe_data: bool,
     pub output_tsa: bool,
@@ -534,7 +537,7 @@ pub struct TorqueCompilerOptions {
     /// layouts it describes are verified against the Torque class layouts
     /// after type finalization; any difference is a compile error. Empty
     /// disables the check.
-    pub layout_json_path: string,
+    pub layout_json_path: basic_string<i8>,
     /// Takes the layouts of @cppObjectLayoutDefinition classes from the
     /// layout JSON: their .tq field blocks are replaced by fields built from
     /// the JSON records, after a strict comparison shows both describe the
@@ -547,10 +550,10 @@ pub struct TorqueCompilerOptions {
     /// per-member C++ source positions for diagnostics. The layout JSON has
     /// no positions so it only changes when a layout changes; this file
     /// changes when declaration positions change.
-    pub layout_positions_path: string,
+    pub layout_positions_path: basic_string<i8>,
     /// Emits #pragma kythe_inline_metadata annotations in generated C++ files.
     pub kythe_inline_metadata: bool,
-    pub kythe_default_corpus: string,
+    pub kythe_default_corpus: basic_string<i8>,
 }
 
 impl rt::Destroy for TorqueCompilerOptions {
@@ -561,9 +564,9 @@ impl rt::Destroy for TorqueCompilerOptions {
 impl TorqueCompilerOptions {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        string::ctor_0(&raw mut (*this).output_directory, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut (*this).output_directory, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
 
-        string::ctor_0(&raw mut (*this).v8_root, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut (*this).v8_root, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
 
         (*this).collect_language_server_data = false;
         (*this).collect_kythe_data = false;
@@ -574,20 +577,31 @@ impl TorqueCompilerOptions {
         (*this).annotate_ir = false;
         (*this).strip_v8_root = false;
         (*this).torque_dwarf = false;
-        string::ctor_0(&raw mut (*this).layout_json_path, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut (*this).layout_json_path, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
 
         (*this).use_cpp_layouts = false;
-        string::ctor_0(&raw mut (*this).layout_positions_path, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            &raw mut (*this).layout_positions_path,
+            rt::EMPTY.as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
 
         (*this).kythe_inline_metadata = false;
-        string::ctor_0(&raw mut (*this).kythe_default_corpus, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            &raw mut (*this).kythe_default_corpus,
+            rt::EMPTY.as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
     }
 
     #[inline]
     pub unsafe fn ctor_TorqueCompilerOptions_ref(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).output_directory, &raw const (*p1).output_directory);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+            &raw mut (*this).output_directory,
+            &raw const (*p1).output_directory,
+        );
 
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).v8_root, &raw const (*p1).v8_root);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).v8_root, &raw const (*p1).v8_root);
 
         (*this).collect_language_server_data = (*p1).collect_language_server_data;
         (*this).collect_kythe_data = (*p1).collect_kythe_data;
@@ -598,16 +612,19 @@ impl TorqueCompilerOptions {
         (*this).annotate_ir = (*p1).annotate_ir;
         (*this).strip_v8_root = (*p1).strip_v8_root;
         (*this).torque_dwarf = (*p1).torque_dwarf;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).layout_json_path, &raw const (*p1).layout_json_path);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+            &raw mut (*this).layout_json_path,
+            &raw const (*p1).layout_json_path,
+        );
 
         (*this).use_cpp_layouts = (*p1).use_cpp_layouts;
-        string::__Cr_ctor_string_ref_366d5(
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
             &raw mut (*this).layout_positions_path,
             &raw const (*p1).layout_positions_path,
         );
 
         (*this).kythe_inline_metadata = (*p1).kythe_inline_metadata;
-        string::__Cr_ctor_string_ref_366d5(
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
             &raw mut (*this).kythe_default_corpus,
             &raw const (*p1).kythe_default_corpus,
         );
@@ -615,11 +632,11 @@ impl TorqueCompilerOptions {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).kythe_default_corpus);
-        string::__Cr_dtor_8796b(&raw mut (*this).layout_positions_path);
-        string::__Cr_dtor_8796b(&raw mut (*this).layout_json_path);
-        string::__Cr_dtor_8796b(&raw mut (*this).v8_root);
-        string::__Cr_dtor_8796b(&raw mut (*this).output_directory);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).kythe_default_corpus);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).layout_positions_path);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).layout_json_path);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).v8_root);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).output_directory);
     }
 }
 
@@ -683,6 +700,6 @@ impl TorqueCompilerResult {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueCompilationUnit {
-    pub source_file_path: string,
-    pub file_content: string,
+    pub source_file_path: basic_string<i8>,
+    pub file_content: basic_string<i8>,
 }

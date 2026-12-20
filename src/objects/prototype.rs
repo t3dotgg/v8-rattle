@@ -28,7 +28,7 @@ use crate::src::objects::map::Map;
 use crate::src::objects::objects::IsAccessCheckNeeded_Tagged_HeapObject;
 use crate::src::objects::oddball::Null;
 use crate::src::objects::oddball_predicates::IsNull_Tagged_HeapObject;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_JSPrototype, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_JSPrototype, internal_Tagged_c3d49};
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::roots::roots::ReadOnlyRoots;
 
@@ -60,7 +60,7 @@ impl PrototypeIterator {
     pub unsafe fn ctor(
         this: *mut Self,
         isolate: *mut Isolate,
-        receiver: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSReceiver>,
         where_to_start: WhereToStart,
         where_to_end: PrototypeIterator_WhereToEnd,
     ) {
@@ -78,7 +78,7 @@ impl PrototypeIterator {
     #[inline]
     pub unsafe fn new(
         isolate: *mut Isolate,
-        receiver_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        receiver_map: internal_Tagged_c3d49<Map>,
         where_to_end: PrototypeIterator_WhereToEnd,
     ) -> Self {
         let mut this = Self {
@@ -288,7 +288,7 @@ impl PrototypeIterator {
     pub const END_AT_NON_HIDDEN: PrototypeIterator_WhereToEnd = 1;
 
     #[inline]
-    pub unsafe fn GetCurrent<T: Copy>(this: *const Self) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+    pub unsafe fn GetCurrent<T: Copy>(this: *const Self) -> internal_Tagged_c3d49<T> {
         internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<JSReceiver, Null>, T>(
             (*this).object_,
             SourceLocation::CurrentIfDebug(),

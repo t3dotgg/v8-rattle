@@ -32,13 +32,13 @@
 // From third_party/abseil-cpp/absl/container/flat_hash_set.h
 
 use crate::lib::__functional::operations::__Cr_equal_to_7c429;
-use crate::lib::__memory::allocator::{allocator, allocator_9bdd, allocator_string_view};
-use crate::lib::__memory::allocator_traits::allocator_traits;
+use crate::lib::__memory::allocator::{allocator, allocator_string_view};
+use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_728c};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_JsType, vector__ConstructTransaction, vector_i32, vector_u16};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::compiler::turboshaft::index::{None_, V};
@@ -69,7 +69,7 @@ use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::managed::CppGCManagedBase;
 use crate::src::objects::objects::{Object_Hasher, Object_KeyEqualSafe};
 use crate::src::objects::string::{ExternalString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_351e1, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{internal_Tagged_351e1, internal_Tagged_c3d49};
 use crate::src::objects::union::Union_JSObject_bc8a;
 use crate::src::zone::zone_allocator::ZoneAllocator;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
@@ -104,13 +104,20 @@ use crate::experimental::redline::fast::ast::Node;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::fast::scope::Binding;
 #[cfg(feature = "unittests")]
+use crate::lib::__functional::operations::equal_to_DictionaryEntry_string;
+#[cfg(feature = "unittests")]
+use crate::lib::__memory::allocator::allocator_DictionaryEntry_string;
+#[cfg(feature = "unittests")]
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
     container_internal_DecomposeValue_T_T_314_7c405, container_internal_DecomposeValue_T_T_314_e38c7,
 };
 #[cfg(feature = "unittests")]
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    raw_hash_set_2a54, raw_hash_set_3b56, raw_hash_set_939e, raw_hash_set_9456, raw_hash_set_dc7d, raw_hash_set_ea0c,
+    raw_hash_set_3b56, raw_hash_set_939e, raw_hash_set_9456, raw_hash_set_FlatHashSetPolicy_string, raw_hash_set_dc7d,
+    raw_hash_set_ea0c,
 };
+#[cfg(feature = "unittests")]
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash_DictionaryEntry_string;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 #[cfg(feature = "unittests")]
@@ -374,11 +381,11 @@ impl flat_hash_set_c5c4 {
 
 #[cfg(feature = "unittests")]
 pub type flat_hash_set_1d07 = flat_hash_set<
-    DictionaryEntry<string>,
-    Hash<DictionaryEntry<string>>,
-    __Cr_equal_to_7c429<DictionaryEntry<string>>,
-    allocator<DictionaryEntry<string>>,
-    raw_hash_set_2a54,
+    DictionaryEntry<basic_string<i8>>,
+    Hash_DictionaryEntry_string,
+    equal_to_DictionaryEntry_string,
+    allocator_DictionaryEntry_string,
+    container_internal_raw_hash_set_60269<FlatHashSetPolicy_DictionaryEntry_string>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -492,12 +499,13 @@ pub type flat_hash_set_Binding_ptr_Hash_6e52 = flat_hash_set<
     container_internal_raw_hash_set_60269<FlatHashSetPolicy<*mut Binding>>,
 >;
 
+#[cfg(feature = "unittests")]
 pub type flat_hash_set_string_46e1 = flat_hash_set<
-    string,
+    basic_string<i8>,
     StringHash,
     StringEq,
-    allocator<string>,
-    container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>>,
+    allocator<basic_string<i8>>,
+    raw_hash_set_FlatHashSetPolicy_string,
 >;
 
 pub type flat_hash_set_string_view_8258 = flat_hash_set<
@@ -571,18 +579,18 @@ pub type flat_hash_set_NormalPage_ptr_31cc = flat_hash_set<
 >;
 
 pub type flat_hash_set_Tagged_String__fe0a = flat_hash_set<
-    internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    internal_Tagged_c3d49<String_>,
     Object_Hasher,
     Object_KeyEqualSafe,
-    allocator<internal_Tagged_c3d49<String_, Tagged_HeapObject>>,
+    allocator<internal_Tagged_c3d49<String_>>,
     raw_hash_set_2ab8,
 >;
 
 pub type flat_hash_set_3723 = flat_hash_set<
-    internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
+    internal_Tagged_351e1<Union_JSObject_bc8a>,
     Object_Hasher,
     Object_KeyEqualSafe,
-    allocator_9bdd,
+    allocator<internal_Tagged_351e1<Union_JSObject_bc8a>>,
     raw_hash_set_9600,
 >;
 
@@ -812,9 +820,10 @@ pub struct FlatHashSetPolicy<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type FlatHashSetPolicy_string_view = FlatHashSetPolicy<basic_string_view<i8, char_traits_i8>>;
+#[cfg(feature = "unittests")]
+pub type FlatHashSetPolicy_DictionaryEntry_string = FlatHashSetPolicy<DictionaryEntry<basic_string<i8>>>;
 
-pub type FlatHashSetPolicy_f50e = FlatHashSetPolicy<internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>>;
+pub type FlatHashSetPolicy_string_view = FlatHashSetPolicy<basic_string_view<i8, char_traits_i8>>;
 
 impl<T: Copy> FlatHashSetPolicy<T> {
     #[inline]
@@ -845,7 +854,7 @@ impl<T: Copy> FlatHashSetPolicy<*const T> {
 
     #[inline]
     pub unsafe fn container_internal_apply_T_T_585_f772f(
-        f: *mut EqualElement<*const T, HashEq_Eq<*const T>, *const T>,
+        f: *mut EqualElement<*const T, HashEq_Eq<*const T>>,
         args: *mut *const T,
     ) -> bool {
         container_internal_DecomposeValue_T_T_314_a3915::<T>(f, args)
@@ -853,7 +862,7 @@ impl<T: Copy> FlatHashSetPolicy<*const T> {
 
     #[inline]
     pub unsafe fn container_internal_apply_T_T_585_b734d(
-        f: *mut EqualElement<*mut T, HashEq_Eq<*const T>, *mut T>,
+        f: *mut EqualElement<*mut T, HashEq_Eq<*const T>>,
         args: *mut *const T,
     ) -> bool {
         container_internal_DecomposeValue_T_T_314_15d1d::<T>(f, args)
@@ -923,24 +932,20 @@ impl<T: Copy> FlatHashSetPolicy<DictionaryEntry<__Cr_vector_a38e9<T, allocator<T
     }
 }
 
-impl FlatHashSetPolicy_f50e {
+impl FlatHashSetPolicy<internal_Tagged_351e1<Union_JSObject_bc8a>> {
     #[inline]
     pub unsafe fn construct_allocator_9bdd_ptr<T: Copy>(
-        alloc_: *mut allocator_9bdd,
-        slot: *mut internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
-        args: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        alloc_: *mut allocator<internal_Tagged_351e1<Union_JSObject_bc8a>>,
+        slot: *mut internal_Tagged_351e1<Union_JSObject_bc8a>,
+        args: internal_Tagged_c3d49<T>,
     ) {
-        allocator_traits::<allocator_9bdd>::construct_allocator_9bdd_ref::<T>(*alloc_, slot, args);
+        allocator_traits_728c::construct_allocator_9bdd_ref::<T>(*alloc_, slot, args);
     }
 
     #[inline]
     pub unsafe fn apply_Tagged_ea67_ref<T: Copy>(
-        f: EqualElement<
-            internal_Tagged_c3d49<T, Tagged_HeapObject>,
-            Object_KeyEqualSafe,
-            internal_Tagged_c3d49<T, Tagged_HeapObject>,
-        >,
-        args: *mut internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
+        f: EqualElement<internal_Tagged_c3d49<T>, Object_KeyEqualSafe>,
+        args: *mut internal_Tagged_351e1<Union_JSObject_bc8a>,
     ) -> bool {
         DecomposeValue_Tagged_ea67_ref::<T>(f, args)
     }
@@ -1028,7 +1033,7 @@ impl FlatHashSetPolicy<*const PackNode> {
 impl<T: Copy> FlatHashSetPolicy<*mut T> {
     #[inline]
     pub unsafe fn container_internal_apply_T_T_585_5697b<U: Copy>(
-        f: *mut EqualElement<*mut U, HashEq_Eq<*mut T>, *mut U>,
+        f: *mut EqualElement<*mut U, HashEq_Eq<*mut T>>,
         args: *mut *mut T,
     ) -> bool {
         container_internal_DecomposeValue_T_T_314_67127::<U, T>(f, args)
@@ -1121,37 +1126,34 @@ impl FlatHashSetPolicy<*mut NormalPage> {
     }
 }
 
-impl FlatHashSetPolicy<internal_Tagged_c3d49<String_, Tagged_HeapObject>> {
+impl FlatHashSetPolicy<internal_Tagged_c3d49<String_>> {
     #[inline]
     pub unsafe fn apply_d95d(
         f: EqualElement_Tagged_String__KeyEqualSafe,
-        args: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        args: *mut internal_Tagged_c3d49<String_>,
     ) -> bool {
         DecomposeValue_6c5e(f, args)
     }
 
     #[inline]
-    pub unsafe fn apply_2529(
-        f: HashElement_Hasher_0_8,
-        args: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-    ) -> usize {
+    pub unsafe fn apply_2529(f: HashElement_Hasher_0_8, args: *mut internal_Tagged_c3d49<String_>) -> usize {
         DecomposeValue_d2bc(f, args)
     }
 
     #[inline]
     pub unsafe fn apply_eecf(
         f: *mut raw_hash_set_2ab8_EmplaceDecomposable,
-        args: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        args: *mut internal_Tagged_c3d49<String_>,
     ) -> pair<raw_hash_set_2ab8_iterator, bool> {
         DecomposeValue_16e2(f, args)
     }
 }
 
-impl FlatHashSetPolicy_f50e {
+impl FlatHashSetPolicy<internal_Tagged_351e1<Union_JSObject_bc8a>> {
     #[inline]
     pub unsafe fn apply_7cf8(
         f: HashElement_Hasher_0_8,
-        args: *mut internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
+        args: *mut internal_Tagged_351e1<Union_JSObject_bc8a>,
     ) -> usize {
         DecomposeValue_6b10(f, args)
     }
@@ -1159,7 +1161,7 @@ impl FlatHashSetPolicy_f50e {
     #[inline]
     pub unsafe fn apply_f451(
         f: *mut raw_hash_set_9600_EmplaceDecomposable,
-        args: *const internal_Tagged_c3d49<CppGCManagedBase, Tagged_HeapObject>,
+        args: *const internal_Tagged_c3d49<CppGCManagedBase>,
     ) -> pair<raw_hash_set_9600_iterator, bool> {
         DecomposeValue_c0cc(f, args)
     }
@@ -1167,7 +1169,7 @@ impl FlatHashSetPolicy_f50e {
     #[inline]
     pub unsafe fn apply_687c(
         f: *mut raw_hash_set_9600_EmplaceDecomposable,
-        args: *const internal_Tagged_c3d49<CppHeapExternalObject, Tagged_HeapObject>,
+        args: *const internal_Tagged_c3d49<CppHeapExternalObject>,
     ) -> pair<raw_hash_set_9600_iterator, bool> {
         DecomposeValue_b31e(f, args)
     }
@@ -1175,7 +1177,7 @@ impl FlatHashSetPolicy_f50e {
     #[inline]
     pub unsafe fn apply_cc66(
         f: *mut raw_hash_set_9600_EmplaceDecomposable,
-        args: *const internal_Tagged_c3d49<ExternalString, Tagged_HeapObject>,
+        args: *const internal_Tagged_c3d49<ExternalString>,
     ) -> pair<raw_hash_set_9600_iterator, bool> {
         DecomposeValue_43c6(f, args)
     }
@@ -1183,7 +1185,7 @@ impl FlatHashSetPolicy_f50e {
     #[inline]
     pub unsafe fn apply_5ec2(
         f: *mut raw_hash_set_9600_EmplaceDecomposable,
-        args: *const internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        args: *const internal_Tagged_c3d49<JSObject>,
     ) -> pair<raw_hash_set_9600_iterator, bool> {
         DecomposeValue_2322(f, args)
     }

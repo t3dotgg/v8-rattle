@@ -29,34 +29,33 @@ use crate::lib::__optional::optional::{
     __Cr___optional_copy_assign_base_bbc01, __Cr___optional_copy_assign_base_function_fn_0_ea88f,
     __Cr___optional_copy_base_PendingSplice_0_f4889, __Cr___optional_copy_base_def05,
     __Cr___optional_copy_base_function_fn_0_3e189, __Cr___optional_copy_base_function_fn_0_50e22,
-    __Cr___optional_destruct_base_48189, __Cr___optional_destruct_base_85709,
-    __Cr___optional_destruct_base_Variable_1_07508, __Cr___optional_destruct_base_function_fn_0_8a027,
-    __Cr___optional_move_assign_base_0df29, __Cr___optional_move_assign_base_PendingSplice_0_255c0,
-    __Cr___optional_move_assign_base_a32dd, __Cr___optional_move_assign_base_function_fn_0_5090a,
-    __Cr___optional_move_base_2a4f5, __Cr___optional_move_base_FunctionRef_fn_1_d0d90,
-    __Cr___optional_move_base_FunctionRef_fn_1_ff5f8, __Cr___optional_move_base_PendingSplice_0_1318e,
-    __Cr___optional_move_base_Type_1_0381d, __Cr___optional_move_base_Type_1_cb762,
-    __Cr___optional_move_base_function_fn_0_1039c, __Cr___optional_move_base_function_fn_0_8ffec,
-    __Cr___optional_storage_base_FunctionRef_fn_38946, __Cr___optional_storage_base_FunctionRef_fn_6a5e4,
-    __Cr___optional_storage_base_PendingSplice_a3966, __Cr___optional_storage_base_Type_34614,
-    __Cr___optional_storage_base_Type_ba89e, __Cr___optional_storage_base_Variable_cf16b,
-    __Cr___optional_storage_base_function_fn_02044, __Cr___optional_storage_base_function_fn_aa79f,
-    __Cr_optional_15d95, __Cr_optional_695cf, __Cr_optional_BlockState_32e4b, __Cr_optional_BlockState_871df,
-    __Cr_optional_PendingSplice_15152, __Cr_optional_Variable_0b236, __Cr_optional_function_fn_e5b47,
-    __optional_copy_assign_base_0902, __optional_copy_assign_base_18b4, __optional_copy_assign_base_31e3,
-    __optional_copy_assign_base_368c, __optional_copy_assign_base_3c78, __optional_copy_assign_base_3f5a,
-    __optional_copy_assign_base_3f60, __optional_copy_assign_base_5d77, __optional_copy_assign_base_6700,
-    __optional_copy_assign_base_673a, __optional_copy_assign_base_6a71, __optional_copy_assign_base_7650,
-    __optional_copy_assign_base_7bdd, __optional_copy_assign_base_7d9c, __optional_copy_assign_base_7f76,
-    __optional_copy_assign_base_829c, __optional_copy_assign_base_8362, __optional_copy_assign_base_9f22,
-    __optional_copy_assign_base_FastJsonStringifier_u16_0, __optional_copy_assign_base_InternalScope_0_0_0,
-    __optional_copy_assign_base_Label_0, __optional_copy_assign_base_MutexGuard_0,
-    __optional_copy_assign_base_RecursiveMutexGuard_0, __optional_copy_assign_base_WriteBarrierPromise_0,
-    __optional_copy_assign_base_ZoneMap_i32_i32_0, __optional_copy_assign_base_b780, __optional_copy_assign_base_c3c9,
-    __optional_copy_assign_base_c9cd, __optional_copy_assign_base_d2be, __optional_copy_assign_base_da4a,
-    __optional_copy_assign_base_ed80, __optional_copy_assign_base_ee70, __optional_copy_assign_base_f2e3,
-    __optional_copy_assign_base_f4d9, __optional_copy_assign_base_fb7c, __optional_copy_assign_base_fd6b,
-    __optional_copy_assign_base_ff29, __optional_copy_assign_base_shared_ptr_WasmWrapperHandle_0,
+    __Cr___optional_destruct_base_48189, __Cr___optional_destruct_base_85709, __Cr___optional_move_assign_base_0df29,
+    __Cr___optional_move_assign_base_PendingSplice_0_255c0, __Cr___optional_move_assign_base_a32dd,
+    __Cr___optional_move_assign_base_function_fn_0_5090a, __Cr___optional_move_base_2a4f5,
+    __Cr___optional_move_base_FunctionRef_fn_1_d0d90, __Cr___optional_move_base_FunctionRef_fn_1_ff5f8,
+    __Cr___optional_move_base_PendingSplice_0_1318e, __Cr___optional_move_base_Type_1_0381d,
+    __Cr___optional_move_base_Type_1_cb762, __Cr___optional_move_base_function_fn_0_1039c,
+    __Cr___optional_move_base_function_fn_0_8ffec, __Cr___optional_storage_base_FunctionRef_fn_38946,
+    __Cr___optional_storage_base_FunctionRef_fn_6a5e4, __Cr___optional_storage_base_PendingSplice_a3966,
+    __Cr___optional_storage_base_Type_34614, __Cr___optional_storage_base_Type_ba89e,
+    __Cr___optional_storage_base_Variable_cf16b, __Cr___optional_storage_base_function_fn_02044,
+    __Cr___optional_storage_base_function_fn_aa79f, __Cr_optional_15d95, __Cr_optional_695cf,
+    __Cr_optional_BlockState_32e4b, __Cr_optional_BlockState_871df, __Cr_optional_PendingSplice_15152,
+    __Cr_optional_function_fn_e5b47, __optional_copy_assign_base_0902, __optional_copy_assign_base_18b4,
+    __optional_copy_assign_base_31e3, __optional_copy_assign_base_368c, __optional_copy_assign_base_3c78,
+    __optional_copy_assign_base_3f5a, __optional_copy_assign_base_3f60, __optional_copy_assign_base_5d77,
+    __optional_copy_assign_base_6700, __optional_copy_assign_base_673a, __optional_copy_assign_base_6a71,
+    __optional_copy_assign_base_7650, __optional_copy_assign_base_7bdd, __optional_copy_assign_base_7d9c,
+    __optional_copy_assign_base_7f76, __optional_copy_assign_base_829c, __optional_copy_assign_base_8362,
+    __optional_copy_assign_base_9f22, __optional_copy_assign_base_FastJsonStringifier_u16_0,
+    __optional_copy_assign_base_InternalScope_0_0_0, __optional_copy_assign_base_Label_0,
+    __optional_copy_assign_base_MutexGuard_0, __optional_copy_assign_base_RecursiveMutexGuard_0,
+    __optional_copy_assign_base_WriteBarrierPromise_0, __optional_copy_assign_base_ZoneMap_i32_i32_0,
+    __optional_copy_assign_base_c3c9, __optional_copy_assign_base_c9cd, __optional_copy_assign_base_d2be,
+    __optional_copy_assign_base_da4a, __optional_copy_assign_base_ed80, __optional_copy_assign_base_ee70,
+    __optional_copy_assign_base_f2e3, __optional_copy_assign_base_f4d9, __optional_copy_assign_base_fb7c,
+    __optional_copy_assign_base_fd6b, __optional_copy_assign_base_ff29,
+    __optional_copy_assign_base_shared_ptr_WasmWrapperHandle_0, __optional_copy_assign_base_string_0,
     __optional_copy_assign_base_weak_ptr_NativeModule_0, __optional_copy_base_0279, __optional_copy_base_09bc,
     __optional_copy_base_114e, __optional_copy_base_11af, __optional_copy_base_1fd9, __optional_copy_base_2ab9,
     __optional_copy_base_3805, __optional_copy_base_471e, __optional_copy_base_55e2, __optional_copy_base_5e9f,
@@ -106,31 +105,30 @@ use crate::lib::__optional::optional::{
     __optional_copy_base_unique_ptr_Provider_0, __optional_copy_base_unique_ptr_ZonedDateTime_0,
     __optional_copy_base_weak_ptr_NativeModule_0, __optional_destruct_base_64d8,
     __optional_destruct_base_AllowHandleDereference_1, __optional_destruct_base_InternalScope_0_0_0,
-    __optional_destruct_base_Label_0, __optional_destruct_base_ZoneMap_i32_i32_0,
+    __optional_destruct_base_Label_0, __optional_destruct_base_Variable_1, __optional_destruct_base_ZoneMap_i32_i32_0,
     __optional_destruct_base_ZoneVector_ZoneVector_bool_0, __optional_destruct_base_f98b,
-    __optional_destruct_base_shared_ptr_WasmWrapperHandle_0, __optional_move_assign_base_0bb8,
-    __optional_move_assign_base_0c33, __optional_move_assign_base_36e7, __optional_move_assign_base_385e,
-    __optional_move_assign_base_41a5, __optional_move_assign_base_44bd, __optional_move_assign_base_4ad8,
-    __optional_move_assign_base_58b8, __optional_move_assign_base_5a20, __optional_move_assign_base_5abe,
-    __optional_move_assign_base_5b5e, __optional_move_assign_base_6594, __optional_move_assign_base_688e,
-    __optional_move_assign_base_6b0c, __optional_move_assign_base_6f36, __optional_move_assign_base_71b1,
-    __optional_move_assign_base_8185, __optional_move_assign_base_90cb, __optional_move_assign_base_97ad,
-    __optional_move_assign_base_FastJsonStringifier_u16_0, __optional_move_assign_base_InternalScope_0_0_0,
-    __optional_move_assign_base_Label_0, __optional_move_assign_base_MutexGuard_0,
-    __optional_move_assign_base_RecursiveMutexGuard_0, __optional_move_assign_base_WriteBarrierPromise_0,
-    __optional_move_assign_base_ZoneList_bool_0, __optional_move_assign_base_ZoneMap_i32_i32_0,
-    __optional_move_assign_base_a11d, __optional_move_assign_base_a287, __optional_move_assign_base_ae87,
-    __optional_move_assign_base_b595, __optional_move_assign_base_cff1, __optional_move_assign_base_cff2,
-    __optional_move_assign_base_d0f6, __optional_move_assign_base_dffe, __optional_move_assign_base_e7c2,
-    __optional_move_assign_base_f786, __optional_move_assign_base_fc4e,
-    __optional_move_assign_base_shared_ptr_WasmWrapperHandle_0, __optional_move_assign_base_weak_ptr_NativeModule_0,
-    __optional_move_base_029f, __optional_move_base_1201, __optional_move_base_149f, __optional_move_base_14d8,
-    __optional_move_base_18f8, __optional_move_base_1efc, __optional_move_base_22f9, __optional_move_base_3427,
-    __optional_move_base_38bf, __optional_move_base_4a47, __optional_move_base_4c2e, __optional_move_base_4e1f,
-    __optional_move_base_5175, __optional_move_base_5fd5, __optional_move_base_6013, __optional_move_base_6103,
-    __optional_move_base_651b, __optional_move_base_6cae, __optional_move_base_7688, __optional_move_base_84da,
-    __optional_move_base_8d79, __optional_move_base_97a3, __optional_move_base_9bb3,
-    __optional_move_base_AllocationCounter_0, __optional_move_base_AllowReindexScope_0,
+    __optional_destruct_base_function_fn_0, __optional_move_assign_base_0bb8, __optional_move_assign_base_0c33,
+    __optional_move_assign_base_36e7, __optional_move_assign_base_385e, __optional_move_assign_base_41a5,
+    __optional_move_assign_base_44bd, __optional_move_assign_base_4ad8, __optional_move_assign_base_58b8,
+    __optional_move_assign_base_5a20, __optional_move_assign_base_5abe, __optional_move_assign_base_5b5e,
+    __optional_move_assign_base_6594, __optional_move_assign_base_688e, __optional_move_assign_base_6f36,
+    __optional_move_assign_base_71b1, __optional_move_assign_base_8185, __optional_move_assign_base_90cb,
+    __optional_move_assign_base_97ad, __optional_move_assign_base_FastJsonStringifier_u16_0,
+    __optional_move_assign_base_InternalScope_0_0_0, __optional_move_assign_base_Label_0,
+    __optional_move_assign_base_MutexGuard_0, __optional_move_assign_base_RecursiveMutexGuard_0,
+    __optional_move_assign_base_WriteBarrierPromise_0, __optional_move_assign_base_ZoneList_bool_0,
+    __optional_move_assign_base_ZoneMap_i32_i32_0, __optional_move_assign_base_a11d, __optional_move_assign_base_a287,
+    __optional_move_assign_base_ae87, __optional_move_assign_base_b595, __optional_move_assign_base_cff1,
+    __optional_move_assign_base_cff2, __optional_move_assign_base_d0f6, __optional_move_assign_base_dffe,
+    __optional_move_assign_base_e7c2, __optional_move_assign_base_f786, __optional_move_assign_base_fc4e,
+    __optional_move_assign_base_shared_ptr_WasmWrapperHandle_0, __optional_move_assign_base_string_0,
+    __optional_move_assign_base_weak_ptr_NativeModule_0, __optional_move_base_029f, __optional_move_base_1201,
+    __optional_move_base_149f, __optional_move_base_14d8, __optional_move_base_18f8, __optional_move_base_1efc,
+    __optional_move_base_22f9, __optional_move_base_3427, __optional_move_base_38bf, __optional_move_base_4a47,
+    __optional_move_base_4c2e, __optional_move_base_4e1f, __optional_move_base_5175, __optional_move_base_5fd5,
+    __optional_move_base_6013, __optional_move_base_6103, __optional_move_base_651b, __optional_move_base_6cae,
+    __optional_move_base_7688, __optional_move_base_84da, __optional_move_base_8d79, __optional_move_base_97a3,
+    __optional_move_base_9bb3, __optional_move_base_AllocationCounter_0, __optional_move_base_AllowReindexScope_0,
     __optional_move_base_BasicBlockRef_0, __optional_move_base_Binary_0, __optional_move_base_BitVector_0,
     __optional_move_base_BytecodeOffsetIterator_0, __optional_move_base_CheckedAllocationSampler_0,
     __optional_move_base_CodegenComponent_0, __optional_move_base_CompactionSpace_0,
@@ -143,40 +141,39 @@ use crate::lib::__optional::optional::{
     __optional_move_base_ElementAccessInfo_0, __optional_move_base_ElementOfImplCorpusType_1,
     __optional_move_base_EmbedderStackStateScope_0, __optional_move_base_ExceptionScope_0,
     __optional_move_base_FastJsonStringifier_u16_0, __optional_move_base_FeedbackNexus_1,
-    __optional_move_base_FixedOpIndexSidetable_Liveness_0, __optional_move_base_FlatContent_0,
-    __optional_move_base_GeneratorRecursionScope_0, __optional_move_base_GlobalSafepointScope_0,
-    __optional_move_base_GraphComponent_0, __optional_move_base_HandlerTable_1,
-    __optional_move_base_HeritageParsingScope_0, __optional_move_base_HoleCheckElisionScope_0,
-    __optional_move_base_IgnoreLocalGCRequests_0, __optional_move_base_InstructionComponent_0,
-    __optional_move_base_InternalScope_0_0_0, __optional_move_base_IsolateSafepointScope_0,
-    __optional_move_base_JitPageReference_0, __optional_move_base_Label_0,
-    __optional_move_base_LinearAreaOriginalData_0, __optional_move_base_Local_0, __optional_move_base_LoopInfo_0,
-    __optional_move_base_LoopInvariantPropertyFilter_1, __optional_move_base_MaglevGraphLabellerScope_0,
-    __optional_move_base_MainAllocator_0, __optional_move_base_MaybeDirectHandle_JSArray_1,
-    __optional_move_base_MaybeDirectHandle_String__1, __optional_move_base_MemoryAnalyzer_0,
-    __optional_move_base_MemoryChunkAllocationResult_0, __optional_move_base_MicrotasksScope_0,
-    __optional_move_base_ModuleWireBytes_1, __optional_move_base_MutexGuard_0, __optional_move_base_NodeOriginTable_0,
-    __optional_move_base_OFStream_0, __optional_move_base_OffsetDisambiguation_1,
-    __optional_move_base_OptionalTimedHistogramScope_0, __optional_move_base_OwnedRelativeTo_0,
-    __optional_move_base_ParkedMutexGuard_0, __optional_move_base_PipelineData_0, __optional_move_base_PipelineState_0,
-    __optional_move_base_PooledPage_0, __optional_move_base_PooledVirtualMemory_0,
-    __optional_move_base_ProfilingMigrationObserver_0, __optional_move_base_RecursiveMutexGuard_0,
-    __optional_move_base_RegisterComponent_0, __optional_move_base_RwxMemoryWriteScope_0,
-    __optional_move_base_SafepointScope_0, __optional_move_base_SetCurrentIsolateScope_0,
-    __optional_move_base_SideEffectCheckScope_0, __optional_move_base_SmallVector_ValueNode_ptr_8_0,
-    __optional_move_base_StackStartScope_0, __optional_move_base_StdoutStream_0, __optional_move_base_String16_0,
-    __optional_move_base_SuppressDebug_0, __optional_move_base_SweptPageState_0,
-    __optional_move_base_TFDataAndPipeline_0, __optional_move_base_TimedHistogramScope_0,
-    __optional_move_base_TraceFunctionExit_0, __optional_move_base_UnicodeString_0, __optional_move_base_Unit_1,
-    __optional_move_base_UnparkedScope_0, __optional_move_base_UseMap_0, __optional_move_base_ValueNode_ptr_1,
-    __optional_move_base_ValueType_1, __optional_move_base_Value_1, __optional_move_base_VariableProxy_ptr_1,
-    __optional_move_base_VirtualMemory_0, __optional_move_base_ZoneList_bool_0, __optional_move_base_ZoneMap_i32_i32_0,
-    __optional_move_base_Zone_0, __optional_move_base_a5e4, __optional_move_base_ac87, __optional_move_base_ae27,
-    __optional_move_base_aeba, __optional_move_base_bool_1, __optional_move_base_cfdb,
-    __optional_move_base_const_Operator_ptr_1, __optional_move_base_d24b, __optional_move_base_d46b,
-    __optional_move_base_e5b8, __optional_move_base_f124, __optional_move_base_f210, __optional_move_base_f32_1,
-    __optional_move_base_f360, __optional_move_base_f64_1, __optional_move_base_f744, __optional_move_base_fe24,
-    __optional_move_base_isize_1, __optional_move_base_optional_usize_1,
+    __optional_move_base_FlatContent_0, __optional_move_base_GeneratorRecursionScope_0,
+    __optional_move_base_GlobalSafepointScope_0, __optional_move_base_GraphComponent_0,
+    __optional_move_base_HandlerTable_1, __optional_move_base_HeritageParsingScope_0,
+    __optional_move_base_HoleCheckElisionScope_0, __optional_move_base_IgnoreLocalGCRequests_0,
+    __optional_move_base_InstructionComponent_0, __optional_move_base_InternalScope_0_0_0,
+    __optional_move_base_IsolateSafepointScope_0, __optional_move_base_JitPageReference_0,
+    __optional_move_base_Label_0, __optional_move_base_LinearAreaOriginalData_0, __optional_move_base_Local_0,
+    __optional_move_base_LoopInfo_0, __optional_move_base_LoopInvariantPropertyFilter_1,
+    __optional_move_base_MaglevGraphLabellerScope_0, __optional_move_base_MainAllocator_0,
+    __optional_move_base_MaybeDirectHandle_JSArray_1, __optional_move_base_MaybeDirectHandle_String__1,
+    __optional_move_base_MemoryAnalyzer_0, __optional_move_base_MemoryChunkAllocationResult_0,
+    __optional_move_base_MicrotasksScope_0, __optional_move_base_ModuleWireBytes_1, __optional_move_base_MutexGuard_0,
+    __optional_move_base_NodeOriginTable_0, __optional_move_base_OFStream_0,
+    __optional_move_base_OffsetDisambiguation_1, __optional_move_base_OptionalTimedHistogramScope_0,
+    __optional_move_base_OwnedRelativeTo_0, __optional_move_base_ParkedMutexGuard_0,
+    __optional_move_base_PipelineData_0, __optional_move_base_PipelineState_0, __optional_move_base_PooledPage_0,
+    __optional_move_base_PooledVirtualMemory_0, __optional_move_base_ProfilingMigrationObserver_0,
+    __optional_move_base_RecursiveMutexGuard_0, __optional_move_base_RegisterComponent_0,
+    __optional_move_base_RwxMemoryWriteScope_0, __optional_move_base_SafepointScope_0,
+    __optional_move_base_SetCurrentIsolateScope_0, __optional_move_base_SideEffectCheckScope_0,
+    __optional_move_base_SmallVector_ValueNode_ptr_8_0, __optional_move_base_StackStartScope_0,
+    __optional_move_base_StdoutStream_0, __optional_move_base_String16_0, __optional_move_base_SuppressDebug_0,
+    __optional_move_base_SweptPageState_0, __optional_move_base_TFDataAndPipeline_0,
+    __optional_move_base_TimedHistogramScope_0, __optional_move_base_TraceFunctionExit_0,
+    __optional_move_base_UnicodeString_0, __optional_move_base_Unit_1, __optional_move_base_UnparkedScope_0,
+    __optional_move_base_UseMap_0, __optional_move_base_ValueNode_ptr_1, __optional_move_base_ValueType_1,
+    __optional_move_base_Value_1, __optional_move_base_VariableProxy_ptr_1, __optional_move_base_VirtualMemory_0,
+    __optional_move_base_ZoneMap_i32_i32_0, __optional_move_base_Zone_0, __optional_move_base_a5e4,
+    __optional_move_base_ac87, __optional_move_base_ae27, __optional_move_base_aeba, __optional_move_base_bool_1,
+    __optional_move_base_cfdb, __optional_move_base_const_Operator_ptr_1, __optional_move_base_d24b,
+    __optional_move_base_d46b, __optional_move_base_e5b8, __optional_move_base_f124, __optional_move_base_f210,
+    __optional_move_base_f32_1, __optional_move_base_f360, __optional_move_base_f64_1, __optional_move_base_f744,
+    __optional_move_base_fe24, __optional_move_base_isize_1, __optional_move_base_optional_usize_1,
     __optional_move_base_pair_Segment_CompactionResult_1, __optional_move_base_shared_ptr_WasmWrapperHandle_0,
     __optional_move_base_string_0, __optional_move_base_unique_ptr_Duration_0,
     __optional_move_base_unique_ptr_Instant_0, __optional_move_base_unique_ptr_ParsedDateTime_0,
@@ -267,21 +264,21 @@ use crate::lib::__optional::optional::{
     optional_209d, optional_2183, optional_24a9, optional_252e, optional_2af2, optional_381f, optional_4202,
     optional_43c3, optional_4703, optional_54ef, optional_5b5c, optional_77dc, optional_7ba1, optional_7c18,
     optional_7f49, optional_88a9, optional_8909, optional_8ffe, optional_985c, optional_AllowHandleDereference,
-    optional_FastJsonStringifier_u16, optional_InternalScope_0_0, optional_Label,
-    optional_MapInference_MaglevGraphBuilder, optional_MutexGuard, optional_RecursiveMutexGuard, optional_VMState_1,
-    optional_V_Word32, optional_WriteBarrierPromise, optional_ZoneMap_i32_i32, optional_ZoneVector_ZoneVector_bool,
-    optional_ZoneVector_u8, optional_b1c9, optional_bbc4, optional_c414, optional_cd02, optional_d4e0, optional_d5d3,
-    optional_d7a1, optional_e447, optional_shared_ptr_WasmWrapperHandle, optional_string_view,
-    optional_weak_ptr_NativeModule,
+    optional_FastJsonStringifier_u16, optional_FixedOpIndexSidetable_Liveness, optional_InternalScope_0_0,
+    optional_Label, optional_MapInference_MaglevGraphBuilder, optional_MutexGuard, optional_RecursiveMutexGuard,
+    optional_VMState_1, optional_V_Word32, optional_Variable, optional_WriteBarrierPromise, optional_ZoneList_bool,
+    optional_ZoneMap_i32_i32, optional_ZoneVector_ZoneVector_bool, optional_ZoneVector_u8, optional_b1c9,
+    optional_bbc4, optional_c414, optional_cd02, optional_d4e0, optional_d5d3, optional_d7a1, optional_e447,
+    optional_shared_ptr_WasmWrapperHandle, optional_string, optional_string_view, optional_weak_ptr_NativeModule,
 };
 use crate::lib::__utility::in_place::{in_place, in_place_t};
-use crate::lib::__utility::pair::{pair, pair_Segment_CompactionResult, pair_Variable_OpIndex};
+use crate::lib::__utility::pair::{pair, pair_Segment_CompactionResult};
 use crate::lib::__vector::vector::{
     __Cr_vector_pair_fn_void_ptr_13e9a, vector_BigO, vector_ElementOfImplCorpusType, vector_f32, vector_f64,
 };
 use crate::lib::initializer_list::std__initializer_list_Variable_ptr_efc17;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Disambiguation::{Disambiguation_Value,
 temporal_rs_Disambiguation};
@@ -511,7 +508,7 @@ use crate::src::objects::map::Map;
 use crate::src::objects::objects::SharedObjectConditionalSafePublishGuard;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::{String_, String__FlatContent};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49};
 use crate::src::objects::union::Union_Smi_b316;
 use crate::src::sandbox::compactible_external_entity_table::CompactibleExternalEntityTable_d881_CompactionResult;
 use crate::src::sandbox::external_pointer_table::ExternalPointerTableEntry;
@@ -534,10 +531,7 @@ use crate::src::wasm::wasm_module::ModuleWireBytes;
 use crate::src::wasm::wasm_wrapper_cache::WasmWrapperHandle;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{
-    ZoneSet_ValueNode_ptr, ZoneSet_tuple_ValueNode_ptr_i32, ZoneVector, internal_ZoneMap_10317,
-};
-use crate::src::zone::zone_list::ZoneList;
+use crate::src::zone::zone_containers::{ZoneSet, ZoneVector, ZoneVector_pair_Variable_OpIndex, internal_ZoneMap_10317};
 
 impl __Cr___optional_destruct_base_85709<StackStartScope> {
     #[inline]
@@ -640,7 +634,7 @@ impl __Cr___optional_destruct_base_85709<__Cr_function_fn_667c0> {
     }
 }
 
-impl __Cr___optional_destruct_base_function_fn_0_8a027 {
+impl __optional_destruct_base_function_fn_0 {
     #[inline]
     pub unsafe fn __Cr_dtor_a19e8(this: *mut Self) {
         if (*this).__engaged_ {
@@ -733,23 +727,17 @@ impl __optional_destruct_base_64d8 {
     }
 }
 
-impl __optional_destruct_base_shared_ptr_WasmWrapperHandle_0 {
+impl __Cr___optional_destruct_base_85709<shared_ptr<WasmWrapperHandle>> {
     #[inline]
     pub unsafe fn __Cr_dtor_7d541(this: *mut Self) {
         if (*this).__engaged_ {
-            shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::dtor(&raw mut (*this).__val_);
+            <shared_ptr<WasmWrapperHandle>>::dtor(&raw mut (*this).__val_);
         }
     }
 
     #[inline]
-    pub unsafe fn new_shared_ptr_WasmWrapperHandle_ref(
-        p1: in_place_t,
-        __args: shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>,
-    ) -> Self {
-        Self {
-            __val_: shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_new_T_d58d3(__args),
-            __engaged_: true,
-        }
+    pub unsafe fn new_shared_ptr_WasmWrapperHandle_ref(p1: in_place_t, __args: shared_ptr<WasmWrapperHandle>) -> Self {
+        Self { __val_: <shared_ptr<WasmWrapperHandle>>::__Cr_new_T_d58d3(__args), __engaged_: true }
     }
 }
 
@@ -870,10 +858,7 @@ impl __Cr___optional_destruct_base_85709<weak_ptr<NativeModule>> {
     }
 
     #[inline]
-    pub unsafe fn new_shared_ptr_NativeModule_ref(
-        p1: in_place_t,
-        __args: shared_ptr<NativeModule, *mut NativeModule>,
-    ) -> Self {
+    pub unsafe fn new_shared_ptr_NativeModule_ref(p1: in_place_t, __args: shared_ptr<NativeModule>) -> Self {
         Self { __val_: weak_ptr::<NativeModule>::new_T_1172(__args), __engaged_: true }
     }
 }
@@ -2960,10 +2945,7 @@ impl __Cr___optional_destruct_base_48189<internal_PerThreadAssertScopeEmpty_a2f5
 
 impl __optional_destruct_base_f98b {
     #[inline]
-    pub unsafe fn new_Tagged_GlobalDictionary(
-        p1: in_place_t,
-        __args: internal_Tagged_c3d49<GlobalDictionary, Tagged_HeapObject>,
-    ) -> Self {
+    pub unsafe fn new_Tagged_GlobalDictionary(p1: in_place_t, __args: internal_Tagged_c3d49<GlobalDictionary>) -> Self {
         Self {
             __val_: internal_Tagged_351e1::<Union_Smi_b316, Tagged_Object>::internal_new_T_674_97d97::<GlobalDictionary>(
                 __args,
@@ -3680,8 +3662,8 @@ impl __Cr___optional_storage_base_function_fn_aa79f {
         p1: in_place_t,
         p2: *mut JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4063,
     ) {
-        __Cr___optional_destruct_base_function_fn_0_8a027::__Cr_ctor_Lambda_in_place_t_Lambda_ref_96_591c0(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_8a027,
+        __optional_destruct_base_function_fn_0::__Cr_ctor_Lambda_in_place_t_Lambda_ref_96_591c0(
+            this as *mut __optional_destruct_base_function_fn_0,
             p1,
             p2,
         );
@@ -3693,8 +3675,8 @@ impl __Cr___optional_storage_base_function_fn_aa79f {
         p1: in_place_t,
         p2: *mut JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4085,
     ) {
-        __Cr___optional_destruct_base_function_fn_0_8a027::__Cr_ctor_Lambda_in_place_t_Lambda_ref_96_a2a79(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_8a027,
+        __optional_destruct_base_function_fn_0::__Cr_ctor_Lambda_in_place_t_Lambda_ref_96_a2a79(
+            this as *mut __optional_destruct_base_function_fn_0,
             p1,
             p2,
         );
@@ -3706,8 +3688,8 @@ impl __Cr___optional_storage_base_function_fn_aa79f {
         p1: in_place_t,
         p2: *mut JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4169,
     ) {
-        __Cr___optional_destruct_base_function_fn_0_8a027::__Cr_ctor_Lambda_in_place_t_Lambda_ref_96_0427f(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_8a027,
+        __optional_destruct_base_function_fn_0::__Cr_ctor_Lambda_in_place_t_Lambda_ref_96_0427f(
+            this as *mut __optional_destruct_base_function_fn_0,
             p1,
             p2,
         );
@@ -3719,8 +3701,8 @@ impl __Cr___optional_storage_base_function_fn_aa79f {
         p1: in_place_t,
         p2: *mut JSCallReducerAssembler_ctor_Lambda,
     ) {
-        __Cr___optional_destruct_base_function_fn_0_8a027::__Cr_ctor_Lambda_in_place_t_Lambda_ref_96_6dcbf(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_8a027,
+        __optional_destruct_base_function_fn_0::__Cr_ctor_Lambda_in_place_t_Lambda_ref_96_6dcbf(
+            this as *mut __optional_destruct_base_function_fn_0,
             p1,
             p2,
         );
@@ -3732,8 +3714,8 @@ impl __Cr___optional_storage_base_function_fn_aa79f {
         p1: in_place_t,
         p2: *mut JSNativeContextSpecialization_BuildElementAccessForTypedArrayOrRabGsabTypedArray_Lambda_4336,
     ) {
-        __Cr___optional_destruct_base_function_fn_0_8a027::__Cr_ctor_Lambda_in_place_t_Lambda_ref_96_0209a(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_8a027,
+        __optional_destruct_base_function_fn_0::__Cr_ctor_Lambda_in_place_t_Lambda_ref_96_0209a(
+            this as *mut __optional_destruct_base_function_fn_0,
             p1,
             p2,
         );
@@ -3741,9 +3723,7 @@ impl __Cr___optional_storage_base_function_fn_aa79f {
 
     #[inline]
     pub unsafe fn __Cr_dtor_df036(this: *mut Self) {
-        __Cr___optional_destruct_base_function_fn_0_8a027::__Cr_dtor_a19e8(
-            this as *mut __Cr___optional_destruct_base_function_fn_0_8a027,
-        );
+        __optional_destruct_base_function_fn_0::__Cr_dtor_a19e8(this as *mut __optional_destruct_base_function_fn_0);
     }
 
     #[inline]
@@ -3795,18 +3775,15 @@ impl __optional_storage_base_shared_ptr_WasmWrapperHandle {
     #[inline]
     pub unsafe fn new_in_place_t_shared_ptr_WasmWrapperHandle_ref(
         p1: in_place_t,
-        p2: shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>,
+        p2: shared_ptr<WasmWrapperHandle>,
     ) -> Self {
-        Self {
-            base: __optional_destruct_base_shared_ptr_WasmWrapperHandle_0::new_shared_ptr_WasmWrapperHandle_ref(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: __Cr___optional_destruct_base_85709::<shared_ptr<WasmWrapperHandle>>::new_shared_ptr_WasmWrapperHandle_ref(p1, p2), _of: std::marker::PhantomData }
     }
 
     #[inline]
     pub unsafe fn __Cr_dtor_2ba9f(this: *mut Self) {
-        __optional_destruct_base_shared_ptr_WasmWrapperHandle_0::__Cr_dtor_7d541(
-            this as *mut __optional_destruct_base_shared_ptr_WasmWrapperHandle_0,
+        __Cr___optional_destruct_base_85709::<shared_ptr<WasmWrapperHandle>>::__Cr_dtor_7d541(
+            this as *mut __Cr___optional_destruct_base_85709<shared_ptr<WasmWrapperHandle>>,
         );
     }
 }
@@ -3921,10 +3898,7 @@ impl __optional_storage_base_unique_ptr_ZonedDateTime {
 
 impl __optional_storage_base_weak_ptr_NativeModule {
     #[inline]
-    pub unsafe fn new_in_place_t_shared_ptr_NativeModule_ref(
-        p1: in_place_t,
-        p2: shared_ptr<NativeModule, *mut NativeModule>,
-    ) -> Self {
+    pub unsafe fn new_in_place_t_shared_ptr_NativeModule_ref(p1: in_place_t, p2: shared_ptr<NativeModule>) -> Self {
         Self {
             base: __Cr___optional_destruct_base_85709::<weak_ptr<NativeModule>>::new_shared_ptr_NativeModule_ref(
                 p1, p2,
@@ -4849,7 +4823,7 @@ impl __optional_storage_base_20db {
     #[inline]
     pub unsafe fn new_in_place_t_Tagged_GlobalDictionary_ref(
         p1: in_place_t,
-        p2: internal_Tagged_c3d49<GlobalDictionary, Tagged_HeapObject>,
+        p2: internal_Tagged_c3d49<GlobalDictionary>,
     ) -> Self {
         Self { base: __optional_destruct_base_f98b::new_Tagged_GlobalDictionary(p1, p2), _of: std::marker::PhantomData }
     }
@@ -5964,7 +5938,7 @@ impl __optional_storage_base_pair_Segment_CompactionResult {
 
 impl __optional_storage_base_string_view {
     #[inline]
-    pub unsafe fn __Cr___construct_string_ref_string_ref_163_be238(this: *mut Self, __args: *mut string) {
+    pub unsafe fn __Cr___construct_string_ref_string_ref_163_be238(this: *mut Self, __args: *mut basic_string<i8>) {
         __construct_at_string_view_62ca(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
     }
@@ -6042,10 +6016,7 @@ impl __optional_storage_base_FeedbackNexus {
 
 impl __optional_storage_base_HandlerTable {
     #[inline]
-    pub unsafe fn __construct_Tagged_BytecodeArray(
-        this: *mut Self,
-        __args: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn __construct_Tagged_BytecodeArray(this: *mut Self, __args: internal_Tagged_c3d49<BytecodeArray>) {
         __construct_at_HandlerTable_2f6b(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
     }
@@ -6077,7 +6048,7 @@ impl __optional_storage_base_ProfilingMigrationObserver {
 
 impl __optional_storage_base_ZoneVector_pair_Variable_OpIndex {
     #[inline]
-    pub unsafe fn __construct_4cf6(this: *mut Self, __args: *mut ZoneVector<pair_Variable_OpIndex>) {
+    pub unsafe fn __construct_4cf6(this: *mut Self, __args: *mut ZoneVector_pair_Variable_OpIndex) {
         __construct_at_b065(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
     }
@@ -6085,7 +6056,7 @@ impl __optional_storage_base_ZoneVector_pair_Variable_OpIndex {
     #[inline]
     pub unsafe fn __construct_ZoneVector_pair_Variable_OpIndex(
         this: *mut Self,
-        __args: *mut ZoneVector<pair_Variable_OpIndex>,
+        __args: *mut ZoneVector_pair_Variable_OpIndex,
     ) {
         __construct_at_250f(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
@@ -6184,7 +6155,7 @@ impl __optional_storage_base_BuiltinComponent {
 
 impl __optional_storage_base_b722 {
     #[inline]
-    pub unsafe fn __construct_e7cd(this: *mut Self, __args: *const ZoneSet_tuple_ValueNode_ptr_i32) {
+    pub unsafe fn __construct_e7cd(this: *mut Self, __args: *const ZoneSet<tuple_ValueNode_ptr_i32>) {
         __construct_at_7b78(&raw mut (*this).base.__val_, __args);
         (*this).base.__engaged_ = true;
     }
@@ -6195,7 +6166,7 @@ impl __optional_storage_base_LoopInvariantPropertyFilter {
     pub unsafe fn __construct_b66a(
         this: *mut Self,
         __args: *const LoopEffects,
-        __args_2: *mut ZoneSet_ValueNode_ptr,
+        __args_2: *mut ZoneSet<*mut ValueNode>,
         __args_3: *mut KnownNodeAspects,
     ) {
         __construct_at_e4e6(&raw mut (*this).base.__val_, __args, __args_2, __args_3);
@@ -6910,7 +6881,7 @@ impl __optional_copy_base_1fd9 {
     #[inline]
     pub unsafe fn new_in_place_t_Tagged_GlobalDictionary_ref(
         p1: in_place_t,
-        p2: internal_Tagged_c3d49<GlobalDictionary, Tagged_HeapObject>,
+        p2: internal_Tagged_c3d49<GlobalDictionary>,
     ) -> Self {
         Self { base: __optional_storage_base_20db::new_in_place_t_Tagged_GlobalDictionary_ref(p1, p2) }
     }
@@ -7169,7 +7140,7 @@ impl __optional_copy_base_shared_ptr_WasmWrapperHandle_0 {
     #[inline]
     pub unsafe fn new_in_place_t_shared_ptr_WasmWrapperHandle_ref(
         p1: in_place_t,
-        p2: shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>,
+        p2: shared_ptr<WasmWrapperHandle>,
     ) -> Self {
         Self {
             base: __optional_storage_base_shared_ptr_WasmWrapperHandle::new_in_place_t_shared_ptr_WasmWrapperHandle_ref(
@@ -7297,10 +7268,7 @@ impl __optional_copy_base_unique_ptr_ZonedDateTime_0 {
 
 impl __optional_copy_base_weak_ptr_NativeModule_0 {
     #[inline]
-    pub unsafe fn new_in_place_t_shared_ptr_NativeModule_ref(
-        p1: in_place_t,
-        p2: shared_ptr<NativeModule, *mut NativeModule>,
-    ) -> Self {
+    pub unsafe fn new_in_place_t_shared_ptr_NativeModule_ref(p1: in_place_t, p2: shared_ptr<NativeModule>) -> Self {
         Self {
             base: __optional_storage_base_weak_ptr_NativeModule::new_in_place_t_shared_ptr_NativeModule_ref(p1, p2),
             _of: std::marker::PhantomData,
@@ -9016,7 +8984,7 @@ impl __optional_move_base_7688 {
     #[inline]
     pub unsafe fn new_in_place_t_Tagged_GlobalDictionary_ref(
         p1: in_place_t,
-        p2: internal_Tagged_c3d49<GlobalDictionary, Tagged_HeapObject>,
+        p2: internal_Tagged_c3d49<GlobalDictionary>,
     ) -> Self {
         Self {
             base: __optional_copy_base_1fd9::new_in_place_t_Tagged_GlobalDictionary_ref(p1, p2),
@@ -9292,7 +9260,7 @@ impl __optional_move_base_shared_ptr_WasmWrapperHandle_0 {
     #[inline]
     pub unsafe fn new_in_place_t_shared_ptr_WasmWrapperHandle_ref(
         p1: in_place_t,
-        p2: shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>,
+        p2: shared_ptr<WasmWrapperHandle>,
     ) -> Self {
         Self {
             base: __optional_copy_base_shared_ptr_WasmWrapperHandle_0::new_in_place_t_shared_ptr_WasmWrapperHandle_ref(
@@ -9420,10 +9388,7 @@ impl __optional_move_base_unique_ptr_ZonedDateTime_0 {
 
 impl __optional_move_base_weak_ptr_NativeModule_0 {
     #[inline]
-    pub unsafe fn new_in_place_t_shared_ptr_NativeModule_ref(
-        p1: in_place_t,
-        p2: shared_ptr<NativeModule, *mut NativeModule>,
-    ) -> Self {
+    pub unsafe fn new_in_place_t_shared_ptr_NativeModule_ref(p1: in_place_t, p2: shared_ptr<NativeModule>) -> Self {
         Self {
             base: __optional_copy_base_weak_ptr_NativeModule_0::new_in_place_t_shared_ptr_NativeModule_ref(p1, p2),
             _of: std::marker::PhantomData,
@@ -10992,7 +10957,7 @@ impl __optional_copy_assign_base_ed80 {
     #[inline]
     pub unsafe fn new_in_place_t_Tagged_GlobalDictionary_ref(
         p1: in_place_t,
-        p2: internal_Tagged_c3d49<GlobalDictionary, Tagged_HeapObject>,
+        p2: internal_Tagged_c3d49<GlobalDictionary>,
     ) -> Self {
         Self { base: __optional_move_base_7688::new_in_place_t_Tagged_GlobalDictionary_ref(p1, p2) }
     }
@@ -11247,7 +11212,7 @@ impl __optional_copy_assign_base_shared_ptr_WasmWrapperHandle_0 {
     #[inline]
     pub unsafe fn new_in_place_t_shared_ptr_WasmWrapperHandle_ref(
         p1: in_place_t,
-        p2: shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>,
+        p2: shared_ptr<WasmWrapperHandle>,
     ) -> Self {
         Self {
             base: __optional_move_base_shared_ptr_WasmWrapperHandle_0::new_in_place_t_shared_ptr_WasmWrapperHandle_ref(
@@ -11384,10 +11349,7 @@ impl __Cr___optional_copy_assign_base_bbc01<unique_ptr_ZonedDateTime, __optional
 
 impl __optional_copy_assign_base_weak_ptr_NativeModule_0 {
     #[inline]
-    pub unsafe fn new_in_place_t_shared_ptr_NativeModule_ref(
-        p1: in_place_t,
-        p2: shared_ptr<NativeModule, *mut NativeModule>,
-    ) -> Self {
+    pub unsafe fn new_in_place_t_shared_ptr_NativeModule_ref(p1: in_place_t, p2: shared_ptr<NativeModule>) -> Self {
         Self {
             base: __optional_move_base_weak_ptr_NativeModule_0::new_in_place_t_shared_ptr_NativeModule_ref(p1, p2),
             _of: std::marker::PhantomData,
@@ -12413,7 +12375,7 @@ impl __optional_copy_assign_base_WriteBarrierPromise_0 {
     }
 }
 
-impl __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0> {
+impl __optional_copy_assign_base_string_0 {
     #[inline]
     pub unsafe fn __Cr_ctor___optional_copy_assign_base_string_0_ref_bc97b(this: *mut Self, p1: *mut Self) {
         __optional_move_base_string_0::__Cr_ctor___optional_move_base_string_0_ref_57400(
@@ -12423,7 +12385,7 @@ impl __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_
     }
 }
 
-impl __optional_copy_assign_base_b780 {
+impl __Cr___optional_copy_assign_base_bbc01<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e> {
     #[inline]
     pub unsafe fn ctor___optional_copy_assign_base_b780_ref(this: *mut Self, p1: *mut Self) {
         __optional_move_base_4c2e::ctor___optional_move_base_4c2e_ref(
@@ -12932,7 +12894,7 @@ impl __optional_move_assign_base_5a20 {
     #[inline]
     pub unsafe fn new_in_place_t_Tagged_GlobalDictionary_ref(
         p1: in_place_t,
-        p2: internal_Tagged_c3d49<GlobalDictionary, Tagged_HeapObject>,
+        p2: internal_Tagged_c3d49<GlobalDictionary>,
     ) -> Self {
         Self { base: __optional_copy_assign_base_ed80::new_in_place_t_Tagged_GlobalDictionary_ref(p1, p2) }
     }
@@ -13188,7 +13150,7 @@ impl __optional_move_assign_base_shared_ptr_WasmWrapperHandle_0 {
     #[inline]
     pub unsafe fn new_in_place_t_shared_ptr_WasmWrapperHandle_ref(
         p1: in_place_t,
-        p2: shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>,
+        p2: shared_ptr<WasmWrapperHandle>,
     ) -> Self {
         Self { base: __optional_copy_assign_base_shared_ptr_WasmWrapperHandle_0::new_in_place_t_shared_ptr_WasmWrapperHandle_ref(p1, p2), _of: std::marker::PhantomData }
     }
@@ -13344,10 +13306,7 @@ impl __Cr___optional_move_assign_base_a32dd<unique_ptr_ZonedDateTime, __optional
 
 impl __optional_move_assign_base_weak_ptr_NativeModule_0 {
     #[inline]
-    pub unsafe fn new_in_place_t_shared_ptr_NativeModule_ref(
-        p1: in_place_t,
-        p2: shared_ptr<NativeModule, *mut NativeModule>,
-    ) -> Self {
+    pub unsafe fn new_in_place_t_shared_ptr_NativeModule_ref(p1: in_place_t, p2: shared_ptr<NativeModule>) -> Self {
         Self {
             base: __optional_copy_assign_base_weak_ptr_NativeModule_0::new_in_place_t_shared_ptr_NativeModule_ref(
                 p1, p2,
@@ -14473,20 +14432,20 @@ impl __optional_move_assign_base_WriteBarrierPromise_0 {
     }
 }
 
-impl __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0> {
+impl __optional_move_assign_base_string_0 {
     #[inline]
     pub unsafe fn __Cr_ctor___optional_move_assign_base_string_0_ref_606a6(this: *mut Self, p1: *mut Self) {
-        __Cr___optional_copy_assign_base_bbc01::<string, __optional_move_base_string_0>::__Cr_ctor___optional_copy_assign_base_string_0_ref_bc97b(this as *mut __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0>, p1 as *mut __Cr___optional_copy_assign_base_bbc01<string, __optional_move_base_string_0>);
+        __optional_copy_assign_base_string_0::__Cr_ctor___optional_copy_assign_base_string_0_ref_bc97b(
+            this as *mut __optional_copy_assign_base_string_0,
+            p1 as *mut __optional_copy_assign_base_string_0,
+        );
     }
 }
 
-impl __optional_move_assign_base_6b0c {
+impl __Cr___optional_move_assign_base_a32dd<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e> {
     #[inline]
     pub unsafe fn ctor___optional_move_assign_base_6b0c_ref(this: *mut Self, p1: *mut Self) {
-        __optional_copy_assign_base_b780::ctor___optional_copy_assign_base_b780_ref(
-            this as *mut __optional_copy_assign_base_b780,
-            p1 as *mut __optional_copy_assign_base_b780,
-        );
+        __Cr___optional_copy_assign_base_bbc01::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::ctor___optional_copy_assign_base_b780_ref(this as *mut __Cr___optional_copy_assign_base_bbc01<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>, p1 as *mut __Cr___optional_copy_assign_base_bbc01<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>);
     }
 }
 
@@ -14780,7 +14739,7 @@ impl optional_shared_ptr_WasmWrapperHandle {
     }
 
     #[inline]
-    pub unsafe fn new_798f(__v: shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>) -> Self {
+    pub unsafe fn new_798f(__v: shared_ptr<WasmWrapperHandle>) -> Self {
         Self { base: __optional_move_assign_base_shared_ptr_WasmWrapperHandle_0::new_in_place_t_shared_ptr_WasmWrapperHandle_ref(in_place, __v), _of: std::marker::PhantomData }
     }
 }
@@ -15079,7 +15038,7 @@ impl optional_weak_ptr_NativeModule {
     }
 
     #[inline]
-    pub unsafe fn new_shared_ptr_NativeModule_ref_0(__v: shared_ptr<NativeModule, *mut NativeModule>) -> Self {
+    pub unsafe fn new_shared_ptr_NativeModule_ref_0(__v: shared_ptr<NativeModule>) -> Self {
         Self {
             base: __optional_move_assign_base_weak_ptr_NativeModule_0::new_in_place_t_shared_ptr_NativeModule_ref(
                 in_place, __v,
@@ -18206,16 +18165,22 @@ impl optional_WriteBarrierPromise {
     }
 }
 
-impl __Cr_optional_695cf<string, __optional_move_base_string_0> {
+impl optional_string {
     #[inline]
     pub unsafe fn __Cr_ctor_optional_string_ref_861b4(this: *mut Self, p1: *mut Self) {
-        __Cr___optional_move_assign_base_a32dd::<string, __optional_move_base_string_0>::__Cr_ctor___optional_move_assign_base_string_0_ref_606a6(this as *mut __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>, p1 as *mut __Cr___optional_move_assign_base_a32dd<string, __optional_move_base_string_0>);
+        __optional_move_assign_base_string_0::__Cr_ctor___optional_move_assign_base_string_0_ref_606a6(
+            this as *mut __optional_move_assign_base_string_0,
+            p1 as *mut __optional_move_assign_base_string_0,
+        );
     }
 
     #[inline]
-    pub unsafe fn __Cr_op_assign_string_0_string_ref_444_a15a3(this: *mut Self, __v: *mut string) -> *mut Self {
+    pub unsafe fn __Cr_op_assign_string_0_string_ref_444_a15a3(
+        this: *mut Self,
+        __v: *mut basic_string<i8>,
+    ) -> *mut Self {
         if __optional_storage_base_string::__Cr_has_value_const_c7ad7(&raw const (*this).base.base.base.base.base) {
-            string::__Cr_op_assign_string_ref_7549b(
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
                 __optional_storage_base_string::__Cr___get_724cd(&raw mut (*this).base.base.base.base.base),
                 __v,
             );
@@ -18229,21 +18194,18 @@ impl __Cr_optional_695cf<string, __optional_move_base_string_0> {
     }
 }
 
-impl __Cr_optional_695cf<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e> {
+impl __Cr_optional_695cf<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e> {
     #[inline]
     pub unsafe fn ctor_optional_ZoneVector_pair_Variable_OpIndex_ref(this: *mut Self, p1: *mut Self) {
-        __optional_move_assign_base_6b0c::ctor___optional_move_assign_base_6b0c_ref(
-            this as *mut __optional_move_assign_base_6b0c,
-            p1 as *mut __optional_move_assign_base_6b0c,
-        );
+        __Cr___optional_move_assign_base_a32dd::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::ctor___optional_move_assign_base_6b0c_ref(this as *mut __Cr___optional_move_assign_base_a32dd<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>, p1 as *mut __Cr___optional_move_assign_base_a32dd<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>);
     }
 
     #[inline]
     pub unsafe fn emplace_efc5(
         this: *mut Self,
-        __args: *mut ZoneVector<pair_Variable_OpIndex>,
-    ) -> *mut ZoneVector<pair_Variable_OpIndex> {
-        __Cr___optional_destruct_base_85709::<ZoneVector<pair_Variable_OpIndex>>::__Cr_reset_b960d(
+        __args: *mut ZoneVector_pair_Variable_OpIndex,
+    ) -> *mut ZoneVector_pair_Variable_OpIndex {
+        __Cr___optional_destruct_base_85709::<ZoneVector_pair_Variable_OpIndex>::__Cr_reset_b960d(
             &raw mut (*this).base.base.base.base.base.base,
         );
         __optional_storage_base_ZoneVector_pair_Variable_OpIndex::__construct_4cf6(
@@ -18295,7 +18257,7 @@ impl __Cr_optional_PendingSplice_15152 {
     }
 }
 
-impl __Cr_optional_695cf<ZoneList<bool>, __optional_move_base_ZoneList_bool_0> {
+impl optional_ZoneList_bool {
     #[inline]
     pub unsafe fn __Cr_new_nullopt_t_9c70a(p1: nullopt_t) -> Self {
         Self { base: __optional_move_assign_base_ZoneList_bool_0::__Cr_new_7325d(), _of: std::marker::PhantomData }
@@ -18847,9 +18809,7 @@ impl __Cr_optional_695cf<String__FlatContent, __optional_move_base_FlatContent_0
 
 impl optional_cd02 {
     #[inline]
-    pub unsafe fn new_Tagged_GlobalDictionary_0(
-        __v: internal_Tagged_c3d49<GlobalDictionary, Tagged_HeapObject>,
-    ) -> Self {
+    pub unsafe fn new_Tagged_GlobalDictionary_0(__v: internal_Tagged_c3d49<GlobalDictionary>) -> Self {
         Self { base: __optional_move_assign_base_5a20::new_in_place_t_Tagged_GlobalDictionary_ref(in_place, __v) }
     }
 }
@@ -18982,11 +18942,14 @@ impl optional_209d {
 
 impl optional_string_view {
     #[inline]
-    pub unsafe fn __Cr_op_assign_string_ref_0_string_ref_444_5effc(this: *mut Self, __v: *mut string) -> *mut Self {
+    pub unsafe fn __Cr_op_assign_string_ref_0_string_ref_444_5effc(
+        this: *mut Self,
+        __v: *mut basic_string<i8>,
+    ) -> *mut Self {
         if __optional_storage_base_string_view::__Cr_has_value_const_8f61d(&raw const (*this).base.base.base.base.base)
         {
             *__optional_storage_base_string_view::__Cr___get_96e0b(&raw mut (*this).base.base.base.base.base) =
-                string::to_string_view(__v);
+                <basic_string<i8>>::to_string_view(__v);
         } else {
             __optional_storage_base_string_view::__Cr___construct_string_ref_string_ref_163_be238(
                 &raw mut (*this).base.base.base.base.base,
@@ -19063,7 +19026,7 @@ impl __Cr_optional_15d95<FeedbackSource> {
     }
 }
 
-impl __Cr_optional_695cf<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0> {
+impl optional_FixedOpIndexSidetable_Liveness {
     #[inline]
     pub unsafe fn op_assign_FixedOpIndexSidetable_Liveness_0(
         this: *mut Self,
@@ -19256,7 +19219,7 @@ impl __Cr_optional_695cf<HandlerTable, __optional_move_base_HandlerTable_1> {
     #[inline]
     pub unsafe fn emplace_Tagged_BytecodeArray_0(
         this: *mut Self,
-        __args: *mut internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        __args: *mut internal_Tagged_c3d49<BytecodeArray>,
     ) -> *mut HandlerTable {
         __Cr___optional_destruct_base_48189::<HandlerTable>::reset(&raw mut (*this).base.base.base.base.base.base);
         __optional_storage_base_HandlerTable::__construct_Tagged_BytecodeArray(
@@ -19416,7 +19379,7 @@ impl optional_c414 {
     #[inline]
     pub unsafe fn emplace_f74f(
         this: *mut Self,
-        __args: *const ZoneSet_tuple_ValueNode_ptr_i32,
+        __args: *const ZoneSet<tuple_ValueNode_ptr_i32>,
     ) -> *mut IgnoreListCursor<tuple_ValueNode_ptr_i32> {
         __Cr___optional_destruct_base_48189::<IgnoreListCursor<tuple_ValueNode_ptr_i32>>::reset(
             &raw mut (*this).base.base.base.base.base.base,
@@ -19431,7 +19394,7 @@ impl __Cr_optional_695cf<LoopInvariantPropertyFilter, __optional_move_base_LoopI
     pub unsafe fn emplace_daf2(
         this: *mut Self,
         __args: *mut *const LoopEffects,
-        __args_2: *mut ZoneSet_ValueNode_ptr,
+        __args_2: *mut ZoneSet<*mut ValueNode>,
         __args_3: *mut *mut KnownNodeAspects,
     ) -> *mut LoopInvariantPropertyFilter {
         __Cr___optional_destruct_base_48189::<LoopInvariantPropertyFilter>::reset(
@@ -19468,13 +19431,13 @@ impl optional_MapInference_MaglevGraphBuilder {
     }
 }
 
-impl __Cr_optional_Variable_0b236 {
+impl optional_Variable {
     #[inline]
     pub unsafe fn emplace_i32_0(
         this: *mut Self,
         __args: *mut i32,
     ) -> *mut SubgraphBase_Variable<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder> {
-        __Cr___optional_destruct_base_Variable_1_07508::reset(&raw mut (*this).base.base.base.base.base.base);
+        __optional_destruct_base_Variable_1::reset(&raw mut (*this).base.base.base.base.base.base);
         __Cr___optional_storage_base_Variable_cf16b::__Cr___construct_i32_i32_ref_163_8d31f(
             &raw mut (*this).base.base.base.base.base,
             *__args,

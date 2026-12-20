@@ -61,9 +61,8 @@ use crate::src::sandbox::js_dispatch_table::{
 };
 use crate::src::sandbox::sandbox::IsTaggingMaskCompatible;
 use crate::src::sandbox::segmented_table::{
-    SegmentedTable, SegmentedTableBase, SegmentedTableBase_UnsealReadOnlySegmentScope,
-    SegmentedTable_6649_WritableRange, SegmentedTable_FreelistHead,
-    SegmentedTable_JSDispatchEntry_536870912_WritableRange, SegmentedTable_Segment,
+    SegmentedTable, SegmentedTableBase, SegmentedTableBase_UnsealReadOnlySegmentScope, SegmentedTable_FreelistHead,
+    SegmentedTable_JSDispatchEntry_536870912_WritableRange, SegmentedTable_Segment, SegmentedTable_WritableRange,
 };
 use crate::src::sandbox::trusted_pointer_table::{
     TrustedPointerTableEntry, TrustedPointerTable_IterateActiveEntriesIn_Lambda_Lambda,
@@ -213,9 +212,9 @@ impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
                 __Cr_less_755af<SegmentedTable_Segment<Entry, SIZE>>,
                 allocator<SegmentedTable_Segment<Entry, SIZE>>,
             >,
-        >::__Cr_begin_23251::<
-            __Cr___tree_node_51565<SegmentedTable_Segment<Entry, SIZE>, SegmentedTable_Segment<Entry, SIZE>>,
-        >(&raw mut (*space).segments_);
+        >::__Cr_begin_23251::<__Cr___tree_node_51565<SegmentedTable_Segment<Entry, SIZE>>>(
+            &raw mut (*space).segments_
+        );
         let end_1 = set::<
             SegmentedTable_Segment<Entry, SIZE>,
             __Cr_less_755af<SegmentedTable_Segment<Entry, SIZE>>,
@@ -225,22 +224,22 @@ impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
                 __Cr_less_755af<SegmentedTable_Segment<Entry, SIZE>>,
                 allocator<SegmentedTable_Segment<Entry, SIZE>>,
             >,
-        >::__Cr_end_f4c17::<
-            __Cr___tree_node_51565<SegmentedTable_Segment<Entry, SIZE>, SegmentedTable_Segment<Entry, SIZE>>,
-        >(&raw mut (*space).segments_);
+        >::__Cr_end_f4c17::<__Cr___tree_node_51565<SegmentedTable_Segment<Entry, SIZE>>>(
+            &raw mut (*space).segments_
+        );
         while __Cr_op_ne_T_T_76893::<
             SegmentedTable_Segment<Entry, SIZE>,
-            __Cr___tree_node_51565<SegmentedTable_Segment<Entry, SIZE>, SegmentedTable_Segment<Entry, SIZE>>,
+            __Cr___tree_node_51565<SegmentedTable_Segment<Entry, SIZE>>,
         >(begin_1, end_1)
         {
             let segment = *__tree_const_iterator::<
                 SegmentedTable_Segment<Entry, SIZE>,
-                *mut __Cr___tree_node_51565<SegmentedTable_Segment<Entry, SIZE>, SegmentedTable_Segment<Entry, SIZE>>,
+                *mut __Cr___tree_node_51565<SegmentedTable_Segment<Entry, SIZE>>,
             >::__Cr_op_deref_const_d92db(&raw const begin_1);
             SegmentedTableBase::FreeTableSegment(&raw mut (*this).base.base, segment.base);
             __tree_const_iterator::<
                 SegmentedTable_Segment<Entry, SIZE>,
-                *mut __Cr___tree_node_51565<SegmentedTable_Segment<Entry, SIZE>, SegmentedTable_Segment<Entry, SIZE>>,
+                *mut __Cr___tree_node_51565<SegmentedTable_Segment<Entry, SIZE>>,
             >::op_inc(&raw mut begin_1);
         }
         set::<
@@ -289,13 +288,8 @@ impl<Entry: Copy, const SIZE: usize> ExternalEntityTable<Entry, SIZE> {
         freelist: SegmentedTable_FreelistHead<Entry, SIZE>,
     ) where
         __Cr_unique_ptr_b539b<
-            __Cr___tree_node_51565<SegmentedTable_Segment<Entry, SIZE>, SegmentedTable_Segment<Entry, SIZE>>,
-            __tree_node_destructor<
-                allocator<
-                    __Cr___tree_node_51565<SegmentedTable_Segment<Entry, SIZE>, SegmentedTable_Segment<Entry, SIZE>>,
-                >,
-            >,
-            __Cr___tree_node_51565<SegmentedTable_Segment<Entry, SIZE>, SegmentedTable_Segment<Entry, SIZE>>,
+            __Cr___tree_node_51565<SegmentedTable_Segment<Entry, SIZE>>,
+            __tree_node_destructor<allocator<__Cr___tree_node_51565<SegmentedTable_Segment<Entry, SIZE>>>>,
         >: rt::Destroy,
     {
         // Freelist should be empty when calling this method.
@@ -1242,18 +1236,18 @@ impl ExternalEntityTable<TrustedPointerTableEntry, 67108864> {
                 let previous_freelist_head = current_freelist_head;
                 let previous_freelist_length = current_freelist_length;
                 // Process every entry in this segment, again going top to bottom.
-                let mut write_range = rt::room!(SegmentedTable_6649_WritableRange);
+                let mut write_range = rt::room!(SegmentedTable_WritableRange<TrustedPointerTableEntry, 67108864>);
                 SegmentedTable::<TrustedPointerTableEntry, 67108864>::internal_GetWritableRange_Segment_86985(
                     &raw mut write_range,
                     this as *mut SegmentedTable<TrustedPointerTableEntry, 67108864>,
                     segment,
                 );
-                let mut it = SegmentedTable_6649_WritableRange::rbegin::<
+                let mut it = <SegmentedTable_WritableRange<TrustedPointerTableEntry, 67108864>>::rbegin::<
                     { SegmentedTable::<TrustedPointerTableEntry, 67108864>::internal_kEntriesPerSegment_9e1fe },
                 >(&raw const write_range);
                 while op_ne_reverse_iterator_WriteIterator_ref::<TrustedPointerTableEntry, 67108864>(
                     it.base,
-                    SegmentedTable_6649_WritableRange::rend::<
+                    <SegmentedTable_WritableRange<TrustedPointerTableEntry, 67108864>>::rend::<
                         { SegmentedTable::<TrustedPointerTableEntry, 67108864>::internal_kEntriesPerSegment_9e1fe },
                     >(&raw const write_range)
                     .base,

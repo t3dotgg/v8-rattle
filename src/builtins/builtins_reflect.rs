@@ -45,12 +45,11 @@ pub unsafe fn Builtin_Impl_ReflectDefineProperty(args: BuiltinArguments, isolate
     let key = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
     let attributes = args.at::<JSAny>(3);
     if !IsJSReceiver(target.internal_op_deref_const_1a7e3()) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kCalledOnNonObject,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -67,10 +66,9 @@ pub unsafe fn Builtin_Impl_ReflectDefineProperty(args: BuiltinArguments, isolate
         );
     }
     let mut name = DirectHandle::<Name>::new();
-    let isolate_3 = isolate;
     if !Object::ToName_DirectHandle(isolate, key).internal_To_T_const_289_0bbc7(&raw mut name) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     let mut desc = PropertyDescriptor::new();
@@ -118,12 +116,11 @@ pub unsafe fn Builtin_Impl_ReflectOwnKeys(args: BuiltinArguments, isolate: *mut 
     let _scope = rt::scoped(HandleScope::new(isolate));
     let target = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
     if !IsJSReceiver(target.internal_op_deref_const_1a7e3()) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kCalledOnNonObject,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -140,7 +137,6 @@ pub unsafe fn Builtin_Impl_ReflectOwnKeys(args: BuiltinArguments, isolate: *mut 
         );
     }
     let mut keys = DirectHandle::<FixedArray>::new();
-    let isolate_3 = isolate;
     if !KeyAccumulator::GetKeys_Isolate_ptr(
         isolate,
         internal_Cast_T_SourceLocation_520_cef79::<Object, JSReceiver>(target, SourceLocation::CurrentIfDebug()),
@@ -153,7 +149,7 @@ pub unsafe fn Builtin_Impl_ReflectOwnKeys(args: BuiltinArguments, isolate: *mut 
     .internal_To_T_const_85_50569(&raw mut keys)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(
@@ -185,12 +181,11 @@ pub unsafe fn Builtin_Impl_ReflectSet(args: BuiltinArguments, isolate: *mut Isol
     let value = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 3));
     let mut target_recv = DirectHandle::<JSReceiver>::new();
     if !TryCast_JSReceiver_Object_DirectHandle(target, &raw mut target_recv) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kCalledOnNonObject,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -212,10 +207,9 @@ pub unsafe fn Builtin_Impl_ReflectSet(args: BuiltinArguments, isolate: *mut Isol
         DirectHandle::<JSAny>::new_T_669::<JSReceiver>(target_recv)
     };
     let mut name = DirectHandle::<Name>::new();
-    let isolate_3 = isolate;
     if !Object::ToName_DirectHandle(isolate, key).internal_To_T_const_289_0bbc7(&raw mut name) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     rt::local!(lookup_key, PropertyKey);

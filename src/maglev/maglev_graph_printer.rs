@@ -23,10 +23,10 @@ use crate::lib::iomanip::{op_shl_char_traits_i8, op_shl_i8_char_traits_i8, setfi
 use crate::lib::ios::{ios, ios_base, ios_base_seekdir, ios_vtable};
 use crate::lib::set::{set_3e82, set_BasicBlock_ptr, set_PropertyKey_060a, set_ValueNode_ptr_02b1, set_usize};
 use crate::lib::streambuf::{streambuf, streambuf_vtable};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::pointer_with_payload::RegisterState;
-use crate::src::base::threaded_list::{ThreadedListBase_Phi_EmptyBase, ThreadedListBase_Phi_EmptyBase_Iterator_};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::register_base::{op_shl_Register_const_i8_ptr, op_shl_XMMRegister_const_i8_ptr};
 use crate::src::codegen::source_position::op_ne;
@@ -87,7 +87,7 @@ use crate::src::objects::casting::internal_Cast_Tagged_HeapObject_SourceLocation
 use crate::src::objects::objects::op_shl_Tagged_Object;
 use crate::src::objects::script::{Script, Script_PositionInfo, script_offset_flag};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::utils::utils::op_shl_BytecodeOffset;
 use crate::src::zone::zone_containers::ZoneVector;
 
@@ -111,7 +111,7 @@ pub unsafe fn PrintPaddedId(
     max_node_id: u32,
     has_regalloc_data: bool,
     node: *mut NodeBase,
-    padding: *mut string,
+    padding: *mut basic_string<i8>,
     padding_adjustement: i32,
 ) {
     let id = MaglevGraphLabeller::NodeId(GetCurrentGraphLabeller(), node);
@@ -1188,7 +1188,7 @@ impl PrintSingleDeoptFrame_Lambda_471 {
     #[inline]
     pub unsafe fn call(this: *const Self, node: *mut ValueNode, reg: Register) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr((*this).os, c", ".as_ptr()), {
                     Register::ToString(t_1.p(), &raw const reg);
@@ -1540,7 +1540,7 @@ pub unsafe fn PrintExceptionHandlerPoint<NodeT: Copy>(
         );
         return;
     }
-    let first_phi = ThreadedListBase_Phi_EmptyBase::first(BasicBlock::phis(block));
+    let first_phi = <ThreadedListBase<Phi>>::first(BasicBlock::phis(block));
     rt::check!(!first_phi.is_null(), V8_Fatal, c"(first_phi) != nullptr");
     let handler_offset = MergePointInterpreterFrameState::merge_offset(Phi::merge_state(first_phi));
     // The exception handler liveness should be a subset of lazy_deopt_info one.
@@ -1609,7 +1609,7 @@ impl<NodeT: Copy> PrintExceptionHandlerPoint_Lambda<NodeT> {
             op_shl_char_traits_i8_i8_ptr((*this).os, c", ".as_ptr());
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_PrintNodeLabel_ref(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8((*this).os, {
@@ -3458,7 +3458,7 @@ pub unsafe fn MaybePrintProvenance(
     let mut no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
     // Print function every time the compilation unit changes.
     let mut needs_function_print = provenance.unit != existing_provenance.unit;
-    let mut script = internal_Tagged_c3d49::<Script, Tagged_HeapObject>::new();
+    let mut script = <internal_Tagged_c3d49<Script>>::new();
     let mut position_info = Script_PositionInfo::new();
     let mut has_position_info = false;
     // Print position inside function every time either the position or the
@@ -3625,14 +3625,14 @@ impl MaglevPrintingVisitor {
             );
         }
         {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             PrintPaddedId(
                 (*this).os_,
                 (*this).max_node_id_,
                 Self::has_regalloc_data(this),
                 &raw mut (*phi).base.base,
                 {
-                    string::ctor_0(t_3.p(), c" ".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c" ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 0,
@@ -3663,7 +3663,7 @@ impl MaglevPrintingVisitor {
         if NodeBase::input_count(&raw const (*phi).base.base) == 0 {
             {
                 let mut t_5 = rt::room!(Register);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr((*this).os_, c"ₑ ".as_ptr()), {
                     if Phi::owner(phi).is_valid() {
                         Register::ToString(t_4.p(), {
@@ -3671,7 +3671,7 @@ impl MaglevPrintingVisitor {
                             &raw const t_5
                         });
                     } else {
-                        string::ctor_0(t_4.p(), c"VO".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_4.p(), c"VO".as_ptr(), rt::zeroed!(allocator<i8>));
                     }
                     t_4.live()
                 });
@@ -3679,7 +3679,7 @@ impl MaglevPrintingVisitor {
         } else {
             {
                 let mut t_7 = rt::room!(Register);
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr((*this).os_, c" ".as_ptr()), {
                         if Phi::owner(phi).is_valid() {
@@ -3688,7 +3688,7 @@ impl MaglevPrintingVisitor {
                                 &raw const t_7
                             });
                         } else {
-                            string::ctor_0(t_6.p(), c"VO".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_6.p(), c"VO".as_ptr(), rt::zeroed!(allocator<i8>));
                         }
                         t_6.live()
                     }),
@@ -3840,14 +3840,14 @@ impl MaglevPrintingVisitor {
             );
         }
         {
-            rt::temp!(t_5, string);
+            rt::temp!(t_5, basic_string<i8>);
             PrintPaddedId(
                 (*this).os_,
                 (*this).max_node_id_,
                 Self::has_regalloc_data(this),
                 node as *mut NodeBase,
                 {
-                    string::ctor_0(t_5.p(), c" ".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_5.p(), c" ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
                 },
                 0,
@@ -3959,14 +3959,14 @@ impl MaglevPrintingVisitor {
             }
             op_shl_char_traits_i8_i8_ptr((*this).os_, c"◄─".as_ptr());
             {
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 PrintPaddedId(
                     (*this).os_,
                     (*this).max_node_id_,
                     Self::has_regalloc_data(this),
                     control_node as *mut NodeBase,
                     {
-                        string::ctor_0(t_6.p(), c"─".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_6.p(), c"─".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_6.live()
                     },
                     -2,
@@ -4009,14 +4009,14 @@ impl MaglevPrintingVisitor {
                 );
             }
             {
-                rt::temp!(t_9, string);
+                rt::temp!(t_9, basic_string<i8>);
                 PrintPaddedId(
                     (*this).os_,
                     (*this).max_node_id_,
                     Self::has_regalloc_data(this),
                     control_node as *mut NodeBase,
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_9.p(),
                             if has_fallthrough { c" ".as_ptr() } else { c"─".as_ptr() },
                             rt::zeroed!(allocator<i8>),
@@ -4064,14 +4064,14 @@ impl MaglevPrintingVisitor {
                 );
             }
             {
-                rt::temp!(t_12, string);
+                rt::temp!(t_12, basic_string<i8>);
                 PrintPaddedId(
                     (*this).os_,
                     (*this).max_node_id_,
                     Self::has_regalloc_data(this),
                     control_node as *mut NodeBase,
                     {
-                        string::ctor_0(t_12.p(), c"─".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_12.p(), c"─".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_12.live()
                     },
                     0,
@@ -4120,14 +4120,14 @@ impl MaglevPrintingVisitor {
                 );
             }
             {
-                rt::temp!(t_15, string);
+                rt::temp!(t_15, basic_string<i8>);
                 PrintPaddedId(
                     (*this).os_,
                     (*this).max_node_id_,
                     Self::has_regalloc_data(this),
                     control_node as *mut NodeBase,
                     {
-                        string::ctor_0(t_15.p(), c"─".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_15.p(), c"─".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_15.live()
                     },
                     0,
@@ -4152,14 +4152,14 @@ impl MaglevPrintingVisitor {
                 );
             }
             {
-                rt::temp!(t_18, string);
+                rt::temp!(t_18, basic_string<i8>);
                 PrintPaddedId(
                     (*this).os_,
                     (*this).max_node_id_,
                     Self::has_regalloc_data(this),
                     control_node as *mut NodeBase,
                     {
-                        string::ctor_0(t_18.p(), c" ".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_18.p(), c" ".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_18.live()
                     },
                     0,
@@ -4210,11 +4210,11 @@ impl MaglevPrintingVisitor {
                 op_shl_char_traits_i8_i8_ptr((*this).os_, c"  with gap moves:\n".as_ptr());
                 let mut pid = BasicBlock::predecessor_id(ProcessingState::block(state));
                 let range_1 = BasicBlock::phis(target);
-                let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
-                let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
+                let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
+                let end_1 = <ThreadedListBase<Phi>>::end(range_1);
                 while !begin_1.op_eq(end_1) {
                     'next: {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
                         if !Self::print_sweepable_dead_phis(this) && maglev_IsDead_T_12105_365db::<Phi>(phi) {
                             break 'next;
                         }
@@ -4279,7 +4279,7 @@ impl MaglevPrintingVisitor {
                         }
                         {
                             let mut t_24 = rt::room!(Register);
-                            rt::temp!(t_23, string);
+                            rt::temp!(t_23, basic_string<i8>);
                             op_shl_i8_char_traits_i8_allocator_i8(
                                 op_shl_char_traits_i8_i8_ptr((*this).os_, c" ".as_ptr()),
                                 {
@@ -4289,7 +4289,11 @@ impl MaglevPrintingVisitor {
                                             &raw const t_24
                                         });
                                     } else {
-                                        string::ctor_0(t_23.p(), c"VO".as_ptr(), rt::zeroed!(allocator<i8>));
+                                        <basic_string<i8>>::ctor_0(
+                                            t_23.p(),
+                                            c"VO".as_ptr(),
+                                            rt::zeroed!(allocator<i8>),
+                                        );
                                     }
                                     t_23.live()
                                 },
@@ -4303,7 +4307,7 @@ impl MaglevPrintingVisitor {
                         }
                         op_shl_char_traits_i8_i8_ptr((*this).os_, c"\n".as_ptr());
                     }
-                    ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+                    <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
                 }
                 if MergePointInterpreterFrameState::has_register_state(BasicBlock::state(target)) {
                     {
@@ -4506,10 +4510,13 @@ pub unsafe fn PrintGraph(os: *mut ostream, graph: *mut Graph, phase: MaglevPhase
 }
 
 pub unsafe fn PrintGraphToFile(graph: *mut Graph, phase: MaglevPhase) {
-    rt::local!(func_name, string);
-    string::__Cr_ctor_string_ref_366d5(func_name, MaglevCompilationInfo::function_name(Graph::compilation_info(graph)));
+    rt::local!(func_name, basic_string<i8>);
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+        func_name,
+        MaglevCompilationInfo::function_name(Graph::compilation_info(graph)),
+    );
     let _func_name = rt::guard(func_name);
-    let mut filename = rt::room!(string);
+    let mut filename = rt::room!(basic_string<i8>);
     GetMaglevGraphFilename(
         &raw mut filename,
         func_name,

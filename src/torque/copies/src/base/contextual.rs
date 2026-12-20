@@ -7,7 +7,7 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_VisitResult_0};
 use crate::lib::__vector::vector::{vector_SourceId, vector_TorqueMessage, vector_string};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::contextual::{
     ContextualVariable, ContextualVariable_6175, ContextualVariable_6175_Scope, ContextualVariable_6d75,
     ContextualVariable_6d75_Scope, ContextualVariable_Scope, ContextualVariable_b6f4, ContextualVariable_b6f4_Scope,
@@ -478,9 +478,9 @@ impl ContextualVariable_Scope<SourceFileMap, SourceFileMap> {
     #[inline]
     pub unsafe fn ctor_i8_array_ref(this: *mut Self, args: *const [i8; 1]) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             SourceFileMap::ctor(&raw mut (*this).value_, {
-                string::ctor_0(t_1.p(), args as *const i8, rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), args as *const i8, rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -490,11 +490,11 @@ impl ContextualVariable_Scope<SourceFileMap, SourceFileMap> {
     }
 
     #[inline]
-    pub unsafe fn ctor_string_ref(this: *mut Self, args: *mut string) {
+    pub unsafe fn ctor_string_ref(this: *mut Self, args: *mut basic_string<i8>) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             SourceFileMap::ctor(&raw mut (*this).value_, {
-                string::__Cr_ctor_string_ref_366d5(t_1.p(), args);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), args);
                 t_1.live()
             });
         }

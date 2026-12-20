@@ -1477,9 +1477,9 @@ impl Character for u16 {
     fn code(self) -> u32 { self as u32 }
 }
 
-/// Whether the 32 bytes from here on are on one page.
+/// Whether the 32 bytes from here on are on one page. A sanitizer would tell that some of them aren't the text's.
 #[inline(always)]
-fn is_on_one_page<T>(text: *const T) -> bool { text as usize & 4095 <= 4096 - 32 }
+fn is_on_one_page<T>(text: *const T) -> bool { !cfg!(sanitizer) && text as usize & 4095 <= 4096 - 32 }
 
 /// Where the first `wanted` of the `count` characters from `text` on is.
 #[inline(always)]

@@ -8,7 +8,7 @@
 //
 // From third_party/libc++/src/include/__algorithm/inplace_merge.h
 
-use crate::lib::__algorithm::inplace_merge::{__invert, __invert_FirstLessThan_span_const_u8_ref};
+use crate::lib::__algorithm::inplace_merge::__invert;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
 use crate::lib::__algorithm::lower_bound::{
     __Cr_lower_bound_Tree_ptr_ptr_Tree_ptr_Lambda_Tree_ptr_ptr_Tree_ptr_ptr_Tree_ptr_ref_Lambda_9_45f79,
@@ -35,9 +35,7 @@ use crate::lib::__memory::construct_at::{
 };
 use crate::lib::__memory::destruct_n::__destruct_n;
 use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_6111_66111, unique_ptr_3e17, unique_ptr_7d83, unique_ptr_CaseInfo___destruct_n_ref,
-    unique_ptr_Case___destruct_n_ref, unique_ptr_DomainDispatcher, unique_ptr_Tree_ptr___destruct_n_ref,
-    unique_ptr_WasmExport___destruct_n_ref, unique_ptr_ccbe,
+    __Cr_unique_ptr_b539b, unique_ptr_7d83, unique_ptr_DomainDispatcher, unique_ptr_ccbe,
 };
 use crate::lib::__memory::unique_temporary_buffer::__allocate_unique_temporary_buffer;
 use crate::lib::__utility::pair::{pair_span_const_u8_f2cd, pair_span_const_u8_span_const_u8};
@@ -51,7 +49,9 @@ use crate::src::regexp::regexp_compiler_tonode::Disjunction_SortConsecutiveAtoms
 use crate::src::wasm::module_decoder_impl::ModuleDecoderImpl_DecodeExportSection_Lambda;
 use crate::src::wasm::wasm_module::WasmExport;
 use crate::src::zone::zone_list::{ZoneList_StableSort_Lambda, ZoneList_Tree_ptr_StableSort_fn_Lambda};
-use crate::third_party::inspector_protocol::crdtp::dispatch::{DomainDispatcher, FirstLessThan};
+use crate::third_party::inspector_protocol::crdtp::dispatch::{
+    DomainDispatcher, FirstLessThan, FirstLessThan_span_const_u8,
+};
 
 impl __invert<*mut SwitchInfo_CasesSortedByValue_Lambda> {
     #[inline]
@@ -376,7 +376,7 @@ pub unsafe fn __half_inplace_merge_2279(
     mut __first2: reverse_iterator<__wrap_iter<*mut pair_span_const_u8_span_const_u8>>,
     __last2: reverse_iterator<__wrap_iter<*mut pair_span_const_u8_span_const_u8>>,
     mut __result: reverse_iterator<__wrap_iter<*mut pair_span_const_u8_span_const_u8>>,
-    __comp: *mut __invert_FirstLessThan_span_const_u8_ref,
+    __comp: *mut __invert<*mut FirstLessThan_span_const_u8>,
 ) {
     while __Cr_op_ne_T_T_222_178e3::<pair_span_const_u8_span_const_u8>(__first1, __last1) {
         if __Cr_op_eq_T_T_198_c4199::<pair_span_const_u8_span_const_u8>(__first2, __last2) {
@@ -385,7 +385,7 @@ pub unsafe fn __half_inplace_merge_2279(
             );
             return;
         }
-        if __invert_FirstLessThan_span_const_u8_ref::call(
+        if __invert::<*mut FirstLessThan_span_const_u8>::call(
             __comp,
             __first2.__Cr_op_deref_const_390b9(),
             __first1.__Cr_op_deref_const_71233(),
@@ -450,7 +450,7 @@ pub unsafe fn __half_inplace_merge_c146(
     mut __first2: __wrap_iter<*mut pair_span_const_u8_span_const_u8>,
     __last2: __wrap_iter<*mut pair_span_const_u8_span_const_u8>,
     mut __result: __wrap_iter<*mut pair_span_const_u8_span_const_u8>,
-    __comp: *mut FirstLessThan<__Cr_span_af3c9<u8, *const u8>>,
+    __comp: *mut FirstLessThan_span_const_u8,
 ) {
     while __first1 != __last1 {
         if __Cr_op_eq_T_T_bc68b::<pair_span_const_u8_span_const_u8>(__first2, __last2) {
@@ -459,7 +459,7 @@ pub unsafe fn __half_inplace_merge_c146(
             );
             return;
         }
-        if FirstLessThan::<__Cr_span_af3c9<u8, *const u8>>::call(__comp, __first2.op_deref(), __first1) {
+        if FirstLessThan_span_const_u8::call(__comp, __first2.op_deref(), __first1) {
             pair_span_const_u8_span_const_u8::__Cr_op_assign_T_a1b69(
                 __result.op_deref(),
                 _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<pair_span_const_u8_span_const_u8>(__first2),
@@ -518,7 +518,9 @@ pub unsafe fn __buffered_inplace_merge_eb66(
     __buff: *mut CaseInfo,
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-    let _h2 = rt::scoped(unique_ptr_CaseInfo___destruct_n_ref::new_T___destruct_n_ref_170(__buff, &raw mut d));
+    let _h2 = rt::scoped(<__Cr_unique_ptr_b539b<CaseInfo, *mut __destruct_n>>::new_T___destruct_n_ref_170(
+        __buff, &raw mut d,
+    ));
     if __len1 <= __len2 {
         let mut p = __buff;
         let mut i = __first;
@@ -563,7 +565,9 @@ pub unsafe fn __buffered_inplace_merge_9669(
     __buff: *mut SwitchOp_Case,
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-    let _h2 = rt::scoped(unique_ptr_Case___destruct_n_ref::new_T___destruct_n_ref_170(__buff, &raw mut d));
+    let _h2 = rt::scoped(<__Cr_unique_ptr_b539b<SwitchOp_Case, *mut __destruct_n>>::new_T___destruct_n_ref_170(
+        __buff, &raw mut d,
+    ));
     if __len1 <= __len2 {
         let mut p = __buff;
         let mut i = __first;
@@ -608,7 +612,9 @@ pub unsafe fn __buffered_inplace_merge_5793(
     __buff: *mut WasmExport,
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-    let _h2 = rt::scoped(unique_ptr_WasmExport___destruct_n_ref::new_T___destruct_n_ref_170(__buff, &raw mut d));
+    let _h2 = rt::scoped(<__Cr_unique_ptr_b539b<WasmExport, *mut __destruct_n>>::new_T___destruct_n_ref_170(
+        __buff, &raw mut d,
+    ));
     if __len1 <= __len2 {
         let mut p = __buff;
         let mut i = __first;
@@ -653,7 +659,9 @@ pub unsafe fn __buffered_inplace_merge_f954(
     __buff: *mut *mut Tree,
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-    let _h2 = rt::scoped(unique_ptr_Tree_ptr___destruct_n_ref::new_T___destruct_n_ref_170(__buff, &raw mut d));
+    let _h2 = rt::scoped(<__Cr_unique_ptr_b539b<*mut Tree, *mut __destruct_n>>::new_T___destruct_n_ref_170(
+        __buff, &raw mut d,
+    ));
     if __len1 <= __len2 {
         let mut p = __buff;
         let mut i = __first;
@@ -698,7 +706,9 @@ pub unsafe fn __buffered_inplace_merge_4e76(
     __buff: *mut *mut Tree,
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-    let _h2 = rt::scoped(unique_ptr_Tree_ptr___destruct_n_ref::new_T___destruct_n_ref_170(__buff, &raw mut d));
+    let _h2 = rt::scoped(<__Cr_unique_ptr_b539b<*mut Tree, *mut __destruct_n>>::new_T___destruct_n_ref_170(
+        __buff, &raw mut d,
+    ));
     if __len1 <= __len2 {
         let mut p = __buff;
         let mut i = __first;
@@ -737,13 +747,17 @@ pub unsafe fn __buffered_inplace_merge_3d0e(
     __first: __wrap_iter<*mut pair_span_const_u8_span_const_u8>,
     __middle: __wrap_iter<*mut pair_span_const_u8_span_const_u8>,
     __last: __wrap_iter<*mut pair_span_const_u8_span_const_u8>,
-    __comp: *mut FirstLessThan<__Cr_span_af3c9<u8, *const u8>>,
+    __comp: *mut FirstLessThan_span_const_u8,
     __len1: isize,
     __len2: isize,
     __buff: *mut pair_span_const_u8_span_const_u8,
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-    let _h2 = rt::scoped(__Cr_unique_ptr_6111_66111::new_T___destruct_n_ref_170(__buff, &raw mut d));
+    let _h2 = rt::scoped(
+        <__Cr_unique_ptr_b539b<pair_span_const_u8_span_const_u8, *mut __destruct_n>>::new_T___destruct_n_ref_170(
+            __buff, &raw mut d,
+        ),
+    );
     if __len1 <= __len2 {
         let mut p = __buff;
         let mut i = __first;
@@ -773,7 +787,7 @@ pub unsafe fn __buffered_inplace_merge_3d0e(
             reverse_iterator::<__wrap_iter<*mut pair_span_const_u8_span_const_u8>>::new(__middle),
             reverse_iterator::<__wrap_iter<*mut pair_span_const_u8_span_const_u8>>::new(__first),
             reverse_iterator::<__wrap_iter<*mut pair_span_const_u8_span_const_u8>>::new(__last),
-            &mut __invert_FirstLessThan_span_const_u8_ref::new(__comp),
+            &mut __invert::<*mut FirstLessThan_span_const_u8>::new(__comp),
         );
     }
 }
@@ -788,7 +802,10 @@ pub unsafe fn __buffered_inplace_merge_15f1(
     __buff: *mut pair_span_const_u8_f2cd,
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-    let _h2 = rt::scoped(unique_ptr_3e17::new_T___destruct_n_ref_170(__buff, &raw mut d));
+    let _h2 =
+        rt::scoped(<__Cr_unique_ptr_b539b<pair_span_const_u8_f2cd, *mut __destruct_n>>::new_T___destruct_n_ref_170(
+            __buff, &raw mut d,
+        ));
     if __len1 <= __len2 {
         let mut p = __buff;
         let mut i = __first;
@@ -1270,7 +1287,7 @@ pub unsafe fn __inplace_merge_39eb(
     mut __first: __wrap_iter<*mut pair_span_const_u8_span_const_u8>,
     mut __middle: __wrap_iter<*mut pair_span_const_u8_span_const_u8>,
     mut __last: __wrap_iter<*mut pair_span_const_u8_span_const_u8>,
-    __comp: *mut FirstLessThan<__Cr_span_af3c9<u8, *const u8>>,
+    __comp: *mut FirstLessThan_span_const_u8,
     mut __len1: isize,
     mut __len2: isize,
     __buff: *mut pair_span_const_u8_span_const_u8,
@@ -1290,7 +1307,7 @@ pub unsafe fn __inplace_merge_39eb(
             if __len1 == 0 {
                 return;
             }
-            if FirstLessThan::<__Cr_span_af3c9<u8, *const u8>>::call(__comp, __middle.op_deref(), __first.op_deref()) {
+            if FirstLessThan_span_const_u8::call(__comp, __middle.op_deref(), __first.op_deref()) {
                 break;
             }
             __wrap_iter::<*mut pair_span_const_u8_span_const_u8>::__Cr_op_inc_0be8d(&raw mut __first);
@@ -1471,7 +1488,7 @@ pub unsafe fn __inplace_merge_f6f0(
     __first: __wrap_iter<*mut pair_span_const_u8_span_const_u8>,
     __middle: __wrap_iter<*mut pair_span_const_u8_span_const_u8>,
     __last: __wrap_iter<*mut pair_span_const_u8_span_const_u8>,
-    __comp: *mut FirstLessThan<__Cr_span_af3c9<u8, *const u8>>,
+    __comp: *mut FirstLessThan_span_const_u8,
 ) {
     let len1 =
         _IterOps__ClassicAlgPolicy::__Cr_distance_T_T_92_d3af5::<pair_span_const_u8_span_const_u8>(__first, __middle);
@@ -1520,7 +1537,7 @@ pub unsafe fn inplace_merge_a3f6(
     __first: __wrap_iter<*mut pair_span_const_u8_span_const_u8>,
     __middle: __wrap_iter<*mut pair_span_const_u8_span_const_u8>,
     __last: __wrap_iter<*mut pair_span_const_u8_span_const_u8>,
-    mut __comp: FirstLessThan<__Cr_span_af3c9<u8, *const u8>>,
+    mut __comp: FirstLessThan_span_const_u8,
 ) {
     __inplace_merge_f6f0(__first, __middle, __last, &raw mut __comp);
 }

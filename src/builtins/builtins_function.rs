@@ -44,7 +44,7 @@ use crate::src::objects::oddball_predicates::IsUndefined;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::strings::string_builder::IncrementalStringBuilder;
@@ -74,12 +74,11 @@ pub unsafe fn GetDynamicFunctionArgumentString(
                 JSFunction::native_context(target.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
                     as *mut crate::src::objects::contexts::Context,
             );
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewEvalError_Handle_Object(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kCodeGenFromStrings,
                         error_message,
                     )
@@ -116,9 +115,9 @@ pub unsafe fn CreateDynamicFunction(
     let argc = args.length().wrapping_sub(1);
     let target = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.target());
     let target_global_proxy = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-        internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalProxy>(
-            JSFunction::global_proxy(target.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-        ),
+        <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalProxy>(JSFunction::global_proxy(
+            target.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+        )),
         isolate,
     );
     if !Builtins::AllowDynamicFunction(isolate, target, target_global_proxy) {
@@ -127,13 +126,23 @@ pub unsafe fn CreateDynamicFunction(
         // of the entered context but we don't currently have access to that.
         let impl_ = Isolate::handle_scope_implementer(isolate);
         rt::local!(save, SaveAndSwitchContext);
-        SaveAndSwitchContext::ctor(save, isolate, internal_Tagged_c3d49::<crate::src::objects::contexts::Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(crate::src::objects::contexts::Context::native_context(HandleScopeImplementer::LastEnteredContext(impl_).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const crate::src::objects::contexts::Context)));
+        SaveAndSwitchContext::ctor(
+            save,
+            isolate,
+            <internal_Tagged_c3d49<crate::src::objects::contexts::Context>>::internal_new_T_768_2b277::<NativeContext>(
+                crate::src::objects::contexts::Context::native_context(
+                    HandleScopeImplementer::LastEnteredContext(impl_)
+                        .op_arrow()
+                        .internal_op_arrow_const_e867b()
+                        .op_arrow() as *const crate::src::objects::contexts::Context,
+                ),
+            ),
+        );
         let _save = rt::guard(save);
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kNoAccess)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kNoAccess)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -296,10 +305,9 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_FunctionConstructor(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut result = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !CreateDynamicFunction(isolate, args, c"function".as_ptr()).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_1a7e3()
@@ -324,10 +332,9 @@ pub unsafe fn Builtin_Impl_GeneratorFunctionConstructor(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut result = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !CreateDynamicFunction(isolate, args, c"function*".as_ptr()).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_1a7e3()
@@ -343,12 +350,11 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_AsyncFunctionConstructor(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut maybe_func = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !CreateDynamicFunction(isolate, args, c"async function".as_ptr())
         .internal_To_T_const_289_0bbc7(&raw mut maybe_func)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     if !IsJSFunction(maybe_func.internal_op_deref_const_1a7e3()) {
@@ -390,12 +396,11 @@ pub unsafe fn Builtin_Impl_AsyncGeneratorFunctionConstructor(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut maybe_func = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !CreateDynamicFunction(isolate, args, c"async function*".as_ptr())
         .internal_To_T_const_289_0bbc7(&raw mut maybe_func)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     if !IsJSFunction(maybe_func.internal_op_deref_const_1a7e3()) {
@@ -431,11 +436,10 @@ pub unsafe fn DoFunctionBind(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsCallable(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kFunctionBind)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kFunctionBind)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -462,10 +466,9 @@ pub unsafe fn DoFunctionBind(
     let mut proto = DirectHandle_JSPrototype::new();
     if proto_source == proto_source::kUseTargetPrototype {
         // Determine the prototype of the {target_function}.
-        let isolate_3 = isolate;
         if !JSReceiver::GetPrototype(isolate, target).internal_To_T_const_289_0bbc7(&raw mut proto) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
     } else if proto_source == proto_source::kNormalFunction {
@@ -484,7 +487,6 @@ pub unsafe fn DoFunctionBind(
         rt::fatal!(V8_Fatal, c"unreachable code");
     }
     let mut function = DirectHandle::<JSBoundFunction>::new();
-    let isolate_4 = isolate;
     if !Factory::NewJSBoundFunction(
         Isolate::factory(isolate),
         target,
@@ -498,7 +500,7 @@ pub unsafe fn DoFunctionBind(
     .internal_To_T_const_289_0bbc7(&raw mut function)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     let result = JSFunctionOrBoundFunctionOrWrappedFunction::CopyNameAndLength(
@@ -559,7 +561,6 @@ pub unsafe fn Builtin_Impl_FunctionPrototypeToString(args: BuiltinArguments, iso
     }
     if IsJSFunction(receiver.internal_op_deref_const_1a7e3()) {
         let mut result = DirectHandle::<String_>::new();
-        let isolate_2 = isolate;
         if !JSFunction::ToString(
             isolate,
             internal_Cast_T_SourceLocation_520_cef79::<Object, JSFunction>(receiver, SourceLocation::CurrentIfDebug()),
@@ -568,7 +569,7 @@ pub unsafe fn Builtin_Impl_FunctionPrototypeToString(args: BuiltinArguments, iso
         .internal_To_T_const_289_0bbc7(&raw mut result)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         return Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base);
@@ -591,12 +592,11 @@ pub unsafe fn Builtin_Impl_FunctionPrototypeToString(args: BuiltinArguments, iso
             ReadOnlyRoots::new_Isolate_ptr(isolate).function_native_code_string().base.base.base,
         );
     }
-    let isolate_3 = isolate;
     Isolate::Throw(
-        isolate_3,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, InternalizedString>(
-                Isolate::factory(isolate_3),
+                Isolate::factory(isolate),
                 message_template::kNotGeneric,
                 FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -643,11 +643,10 @@ pub unsafe fn Builtin_Impl_FunctionPrototypeLegacyArgumentsGetter(
     let _scope = rt::scoped(HandleScope::new(isolate));
     let receiver = DirectHandle::<Object>::internal_new_T_674_84c5b::<JSAny>(args.receiver());
     if !IsSloppyNormalJSFunction(receiver.internal_op_deref_const_1a7e3()) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kStrictPoisonPill)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kStrictPoisonPill)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -682,11 +681,10 @@ pub unsafe fn Builtin_Impl_FunctionPrototypeLegacyArgumentsSetter(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsSloppyNormalJSFunction(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kStrictPoisonPill)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kStrictPoisonPill)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -718,11 +716,10 @@ pub unsafe fn Builtin_Impl_FunctionPrototypeLegacyCallerGetter(
     let _scope = rt::scoped(HandleScope::new(isolate));
     let receiver = DirectHandle::<Object>::internal_new_T_674_84c5b::<JSAny>(args.receiver());
     if !IsSloppyNormalJSFunction(receiver.internal_op_deref_const_1a7e3()) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kStrictPoisonPill)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kStrictPoisonPill)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -757,11 +754,10 @@ pub unsafe fn Builtin_Impl_FunctionPrototypeLegacyCallerSetter(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if !IsSloppyNormalJSFunction(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kStrictPoisonPill)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kStrictPoisonPill)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,

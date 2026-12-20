@@ -13,26 +13,26 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_a314, unique_ptr_b422, unique_ptr_b49e, unique_ptr_d5c2, unique_ptr_d8ff, unique_ptr_eaf8,
     unique_ptr_f688,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::handles::handles::DirectHandle;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::objects::Object;
 use crate::src::objects::string::String_;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
-use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_Conditional_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -67,9 +67,7 @@ pub static RunJSBranchesTest_Conditional_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_Conditional_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_Conditional_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -78,9 +76,7 @@ impl RunJSBranchesTest_Conditional_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a) { return a ? 23 : 42; })".as_ptr(),
             0,
         );
@@ -127,11 +123,11 @@ pub static RunJSBranchesTest_Conditional_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunJSBranchesTest_Conditional_Test_test_info_() {
     *RunJSBranchesTest_Conditional_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eaf8);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Conditional".as_ptr(),
@@ -141,7 +137,7 @@ pub unsafe fn start_RunJSBranchesTest_Conditional_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -153,11 +149,11 @@ pub unsafe fn start_RunJSBranchesTest_Conditional_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 15,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 15,
             ),
@@ -175,16 +171,14 @@ pub unsafe fn start_RunJSBranchesTest_Conditional_Test_test_info_() {
 impl RunJSBranchesTest_Conditional_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_LogicalAnd_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -219,9 +213,7 @@ pub static RunJSBranchesTest_LogicalAnd_Test_VTABLE: rt::Const<
 impl RunJSBranchesTest_LogicalAnd_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_LogicalAnd_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -230,9 +222,7 @@ impl RunJSBranchesTest_LogicalAnd_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { return a && b; })".as_ptr(),
             0,
         );
@@ -285,11 +275,11 @@ pub static RunJSBranchesTest_LogicalAnd_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunJSBranchesTest_LogicalAnd_Test_test_info_() {
     *RunJSBranchesTest_LogicalAnd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5c99);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LogicalAnd".as_ptr(),
@@ -299,7 +289,7 @@ pub unsafe fn start_RunJSBranchesTest_LogicalAnd_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -311,11 +301,11 @@ pub unsafe fn start_RunJSBranchesTest_LogicalAnd_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 26,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 26,
             ),
@@ -333,16 +323,14 @@ pub unsafe fn start_RunJSBranchesTest_LogicalAnd_Test_test_info_() {
 impl RunJSBranchesTest_LogicalAnd_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_LogicalOr_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -376,9 +364,7 @@ pub static RunJSBranchesTest_LogicalOr_Test_VTABLE: rt::Const<(rt::VTable<RunJSB
 impl RunJSBranchesTest_LogicalOr_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_LogicalOr_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -387,9 +373,7 @@ impl RunJSBranchesTest_LogicalOr_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { return a || b; })".as_ptr(),
             0,
         );
@@ -442,11 +426,11 @@ pub static RunJSBranchesTest_LogicalOr_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_RunJSBranchesTest_LogicalOr_Test_test_info_() {
     *RunJSBranchesTest_LogicalOr_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6b22_46b22);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LogicalOr".as_ptr(),
@@ -456,7 +440,7 @@ pub unsafe fn start_RunJSBranchesTest_LogicalOr_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -468,11 +452,11 @@ pub unsafe fn start_RunJSBranchesTest_LogicalOr_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 39,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 39,
             ),
@@ -490,16 +474,14 @@ pub unsafe fn start_RunJSBranchesTest_LogicalOr_Test_test_info_() {
 impl RunJSBranchesTest_LogicalOr_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_LogicalEffect_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -534,9 +516,7 @@ pub static RunJSBranchesTest_LogicalEffect_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_LogicalEffect_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_LogicalEffect_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -545,9 +525,7 @@ impl RunJSBranchesTest_LogicalEffect_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { a && (b = a); return b; })".as_ptr(),
             0,
         );
@@ -600,11 +578,11 @@ pub static RunJSBranchesTest_LogicalEffect_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_RunJSBranchesTest_LogicalEffect_Test_test_info_() {
     *RunJSBranchesTest_LogicalEffect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b49e);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LogicalEffect".as_ptr(),
@@ -614,7 +592,7 @@ pub unsafe fn start_RunJSBranchesTest_LogicalEffect_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -626,11 +604,11 @@ pub unsafe fn start_RunJSBranchesTest_LogicalEffect_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 52,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 52,
             ),
@@ -649,16 +627,14 @@ pub unsafe fn start_RunJSBranchesTest_LogicalEffect_Test_test_info_() {
 impl RunJSBranchesTest_LogicalEffect_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_IfStatement_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -693,9 +669,7 @@ pub static RunJSBranchesTest_IfStatement_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_IfStatement_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_IfStatement_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -704,9 +678,7 @@ impl RunJSBranchesTest_IfStatement_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a) { if (a) { return 1; } else { return 2; } })".as_ptr(),
             0,
         );
@@ -753,11 +725,11 @@ pub static RunJSBranchesTest_IfStatement_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunJSBranchesTest_IfStatement_Test_test_info_() {
     *RunJSBranchesTest_IfStatement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ac74_eac74);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IfStatement".as_ptr(),
@@ -767,7 +739,7 @@ pub unsafe fn start_RunJSBranchesTest_IfStatement_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -779,11 +751,11 @@ pub unsafe fn start_RunJSBranchesTest_IfStatement_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 65,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 65,
             ),
@@ -801,16 +773,14 @@ pub unsafe fn start_RunJSBranchesTest_IfStatement_Test_test_info_() {
 impl RunJSBranchesTest_IfStatement_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_DoWhileStatement_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -845,9 +815,7 @@ pub static RunJSBranchesTest_DoWhileStatement_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_DoWhileStatement_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_DoWhileStatement_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -856,9 +824,7 @@ impl RunJSBranchesTest_DoWhileStatement_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { do { a+=23; } while(a < b) return a; })".as_ptr(),
             0,
         );
@@ -897,11 +863,11 @@ pub static RunJSBranchesTest_DoWhileStatement_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_RunJSBranchesTest_DoWhileStatement_Test_test_info_() {
     *RunJSBranchesTest_DoWhileStatement_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_655d);
-            string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"DoWhileStatement".as_ptr(),
@@ -911,7 +877,7 @@ pub unsafe fn start_RunJSBranchesTest_DoWhileStatement_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -923,11 +889,11 @@ pub unsafe fn start_RunJSBranchesTest_DoWhileStatement_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                     77,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                     77,
                 ),
@@ -944,16 +910,14 @@ pub unsafe fn start_RunJSBranchesTest_DoWhileStatement_Test_test_info_() {
 impl RunJSBranchesTest_DoWhileStatement_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_WhileStatement_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -988,9 +952,7 @@ pub static RunJSBranchesTest_WhileStatement_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_WhileStatement_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_WhileStatement_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -999,9 +961,7 @@ impl RunJSBranchesTest_WhileStatement_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { while(a < b) { a+=23; } return a; })".as_ptr(),
             0,
         );
@@ -1036,11 +996,11 @@ pub static RunJSBranchesTest_WhileStatement_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunJSBranchesTest_WhileStatement_Test_test_info_() {
     *RunJSBranchesTest_WhileStatement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_135f);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WhileStatement".as_ptr(),
@@ -1050,7 +1010,7 @@ pub unsafe fn start_RunJSBranchesTest_WhileStatement_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1062,11 +1022,11 @@ pub unsafe fn start_RunJSBranchesTest_WhileStatement_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 87,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 87,
             ),
@@ -1085,16 +1045,14 @@ pub unsafe fn start_RunJSBranchesTest_WhileStatement_Test_test_info_() {
 impl RunJSBranchesTest_WhileStatement_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_ForStatement_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1129,9 +1087,7 @@ pub static RunJSBranchesTest_ForStatement_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_ForStatement_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_ForStatement_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1140,9 +1096,7 @@ impl RunJSBranchesTest_ForStatement_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { for (; a < b; a+=23) {} return a; })".as_ptr(),
             0,
         );
@@ -1177,11 +1131,11 @@ pub static RunJSBranchesTest_ForStatement_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunJSBranchesTest_ForStatement_Test_test_info_() {
     *RunJSBranchesTest_ForStatement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9a78);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForStatement".as_ptr(),
@@ -1191,7 +1145,7 @@ pub unsafe fn start_RunJSBranchesTest_ForStatement_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1203,11 +1157,11 @@ pub unsafe fn start_RunJSBranchesTest_ForStatement_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 97,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 97,
             ),
@@ -1226,16 +1180,14 @@ pub unsafe fn start_RunJSBranchesTest_ForStatement_Test_test_info_() {
 impl RunJSBranchesTest_ForStatement_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_ForOfContinueStatement_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1270,9 +1222,7 @@ pub static RunJSBranchesTest_ForOfContinueStatement_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_ForOfContinueStatement_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_ForOfContinueStatement_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1280,15 +1230,8 @@ impl RunJSBranchesTest_ForOfContinueStatement_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let src: *const i8 = c"(function(a,b) {  var r = '-';  for (var x of a) {    r += x + '-';    if (b) continue;    r += 'X-';  }  return r;})".as_ptr();
         rt::local!(T, FunctionTester);
-        FunctionTester::ctor(
-            T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            src,
-            0,
-        );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function wrap(v) {  var iterable = {};  function next() { return { done:!v.length, value:v.shift() }; };  iterable[Symbol.iterator] = function() { return { next:next }; };  return iterable;}".as_ptr());
+        FunctionTester::ctor(T, TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0);
+        TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"function wrap(v) {  var iterable = {};  function next() { return { done:!v.length, value:v.shift() }; };  iterable[Symbol.iterator] = function() { return { next:next }; };  return iterable;}".as_ptr());
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
             DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"-".as_ptr())),
@@ -1329,11 +1272,11 @@ pub static RunJSBranchesTest_ForOfContinueStatement_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RunJSBranchesTest_ForOfContinueStatement_Test_test_info_() {
     *RunJSBranchesTest_ForOfContinueStatement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f688);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForOfContinueStatement".as_ptr(),
@@ -1343,7 +1286,7 @@ pub unsafe fn start_RunJSBranchesTest_ForOfContinueStatement_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1355,11 +1298,11 @@ pub unsafe fn start_RunJSBranchesTest_ForOfContinueStatement_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 107,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 107,
             ),
@@ -1376,16 +1319,14 @@ pub unsafe fn start_RunJSBranchesTest_ForOfContinueStatement_Test_test_info_() {
 impl RunJSBranchesTest_ForOfContinueStatement_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_SwitchStatement_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1420,9 +1361,7 @@ pub static RunJSBranchesTest_SwitchStatement_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_SwitchStatement_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_SwitchStatement_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1430,14 +1369,7 @@ impl RunJSBranchesTest_SwitchStatement_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let src: *const i8 = c"(function(a,b) {  var r = '-';  switch (a) {    case 'x'    : r += 'X-';    case b + 'b': r += 'B-';    default     : r += 'D-';    case 'y'    : r += 'Y-';  }  return r;})".as_ptr();
         rt::local!(T, FunctionTester);
-        FunctionTester::ctor(
-            T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            src,
-            0,
-        );
+        FunctionTester::ctor(T, TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0);
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
             DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(
@@ -1471,8 +1403,8 @@ impl RunJSBranchesTest_SwitchStatement_Test {
             DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"y".as_ptr())),
             DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"B".as_ptr())),
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::TryRunJS(
+            this as *mut TestWithIsolate,
             c"var c = 0; var o = { toString:function(){return c++} };".as_ptr(),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
@@ -1510,11 +1442,11 @@ pub static RunJSBranchesTest_SwitchStatement_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_RunJSBranchesTest_SwitchStatement_Test_test_info_() {
     *RunJSBranchesTest_SwitchStatement_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_1cc0);
-            string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SwitchStatement".as_ptr(),
@@ -1524,7 +1456,7 @@ pub unsafe fn start_RunJSBranchesTest_SwitchStatement_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1536,11 +1468,11 @@ pub unsafe fn start_RunJSBranchesTest_SwitchStatement_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                     134,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                     134,
                 ),
@@ -1557,16 +1489,14 @@ pub unsafe fn start_RunJSBranchesTest_SwitchStatement_Test_test_info_() {
 impl RunJSBranchesTest_SwitchStatement_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_BlockBreakStatement_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1601,9 +1531,7 @@ pub static RunJSBranchesTest_BlockBreakStatement_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_BlockBreakStatement_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_BlockBreakStatement_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1612,9 +1540,7 @@ impl RunJSBranchesTest_BlockBreakStatement_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { L:{ if (a) break L; b=1; } return b; })".as_ptr(),
             0,
         );
@@ -1637,11 +1563,11 @@ pub static RunJSBranchesTest_BlockBreakStatement_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_RunJSBranchesTest_BlockBreakStatement_Test_test_info_() {
     *RunJSBranchesTest_BlockBreakStatement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c8a);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BlockBreakStatement".as_ptr(),
@@ -1651,7 +1577,7 @@ pub unsafe fn start_RunJSBranchesTest_BlockBreakStatement_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1663,11 +1589,11 @@ pub unsafe fn start_RunJSBranchesTest_BlockBreakStatement_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 159,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 159,
             ),
@@ -1684,16 +1610,14 @@ pub unsafe fn start_RunJSBranchesTest_BlockBreakStatement_Test_test_info_() {
 impl RunJSBranchesTest_BlockBreakStatement_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_BlockReturnStatement_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1728,9 +1652,7 @@ pub static RunJSBranchesTest_BlockReturnStatement_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_BlockReturnStatement_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_BlockReturnStatement_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1739,9 +1661,7 @@ impl RunJSBranchesTest_BlockReturnStatement_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { L:{ if (a) b=1; return b; } })".as_ptr(),
             0,
         );
@@ -1764,11 +1684,11 @@ pub static RunJSBranchesTest_BlockReturnStatement_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunJSBranchesTest_BlockReturnStatement_Test_test_info_() {
     *RunJSBranchesTest_BlockReturnStatement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ea6d_9ea6d);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BlockReturnStatement".as_ptr(),
@@ -1778,7 +1698,7 @@ pub unsafe fn start_RunJSBranchesTest_BlockReturnStatement_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1790,11 +1710,11 @@ pub unsafe fn start_RunJSBranchesTest_BlockReturnStatement_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 167,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 167,
             ),
@@ -1811,16 +1731,14 @@ pub unsafe fn start_RunJSBranchesTest_BlockReturnStatement_Test_test_info_() {
 impl RunJSBranchesTest_BlockReturnStatement_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_NestedIfConditional_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1855,9 +1773,7 @@ pub static RunJSBranchesTest_NestedIfConditional_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_NestedIfConditional_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_NestedIfConditional_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1866,9 +1782,7 @@ impl RunJSBranchesTest_NestedIfConditional_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { if (a) { b = (b?b:7) + 1; } return b; })".as_ptr(),
             0,
         );
@@ -1897,11 +1811,11 @@ pub static RunJSBranchesTest_NestedIfConditional_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_RunJSBranchesTest_NestedIfConditional_Test_test_info_() {
     *RunJSBranchesTest_NestedIfConditional_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_71d9);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NestedIfConditional".as_ptr(),
@@ -1911,7 +1825,7 @@ pub unsafe fn start_RunJSBranchesTest_NestedIfConditional_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1923,11 +1837,11 @@ pub unsafe fn start_RunJSBranchesTest_NestedIfConditional_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 175,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 175,
             ),
@@ -1944,16 +1858,14 @@ pub unsafe fn start_RunJSBranchesTest_NestedIfConditional_Test_test_info_() {
 impl RunJSBranchesTest_NestedIfConditional_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_NestedIfLogical_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1988,9 +1900,7 @@ pub static RunJSBranchesTest_NestedIfLogical_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_NestedIfLogical_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_NestedIfLogical_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1998,14 +1908,7 @@ impl RunJSBranchesTest_NestedIfLogical_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let src: *const i8 = c"(function(a,b) {  if (a || b) { return 1; } else { return 2; }})".as_ptr();
         rt::local!(T, FunctionTester);
-        FunctionTester::ctor(
-            T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            src,
-            0,
-        );
+        FunctionTester::ctor(T, TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0);
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
             DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
@@ -2062,11 +1965,11 @@ pub static RunJSBranchesTest_NestedIfLogical_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_RunJSBranchesTest_NestedIfLogical_Test_test_info_() {
     *RunJSBranchesTest_NestedIfLogical_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_37bb);
-            string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"NestedIfLogical".as_ptr(),
@@ -2076,7 +1979,7 @@ pub unsafe fn start_RunJSBranchesTest_NestedIfLogical_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2088,11 +1991,11 @@ pub unsafe fn start_RunJSBranchesTest_NestedIfLogical_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                     184,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                     184,
                 ),
@@ -2109,16 +2012,14 @@ pub unsafe fn start_RunJSBranchesTest_NestedIfLogical_Test_test_info_() {
 impl RunJSBranchesTest_NestedIfLogical_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_NestedIfElseFor_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2153,9 +2054,7 @@ pub static RunJSBranchesTest_NestedIfElseFor_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_NestedIfElseFor_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_NestedIfElseFor_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2164,14 +2063,7 @@ impl RunJSBranchesTest_NestedIfElseFor_Test {
         let src: *const i8 =
             c"(function(a,b) {  if (!a) { return b - 3; } else { for (; a < b; a++); }  return a;})".as_ptr();
         rt::local!(T, FunctionTester);
-        FunctionTester::ctor(
-            T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            src,
-            0,
-        );
+        FunctionTester::ctor(T, TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0);
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
             DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 1.0)),
@@ -2198,11 +2090,11 @@ pub static RunJSBranchesTest_NestedIfElseFor_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_RunJSBranchesTest_NestedIfElseFor_Test_test_info_() {
     *RunJSBranchesTest_NestedIfElseFor_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_a314);
-            string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"NestedIfElseFor".as_ptr(),
@@ -2212,7 +2104,7 @@ pub unsafe fn start_RunJSBranchesTest_NestedIfElseFor_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2224,11 +2116,11 @@ pub unsafe fn start_RunJSBranchesTest_NestedIfElseFor_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                     201,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                     201,
                 ),
@@ -2245,16 +2137,14 @@ pub unsafe fn start_RunJSBranchesTest_NestedIfElseFor_Test_test_info_() {
 impl RunJSBranchesTest_NestedIfElseFor_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_NestedWhileWhile_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2289,9 +2179,7 @@ pub static RunJSBranchesTest_NestedWhileWhile_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_NestedWhileWhile_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_NestedWhileWhile_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2299,14 +2187,7 @@ impl RunJSBranchesTest_NestedWhileWhile_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let src: *const i8 = c"(function(a) {  var i = a; while (false) while(false) return i;  return i;})".as_ptr();
         rt::local!(T, FunctionTester);
-        FunctionTester::ctor(
-            T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            src,
-            0,
-        );
+        FunctionTester::ctor(T, TestWithIsolate::i_isolate(this as *const TestWithIsolate), src, 0);
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
             DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 2.0)),
@@ -2327,11 +2208,11 @@ pub static RunJSBranchesTest_NestedWhileWhile_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_RunJSBranchesTest_NestedWhileWhile_Test_test_info_() {
     *RunJSBranchesTest_NestedWhileWhile_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_7772_77772);
-            string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"NestedWhileWhile".as_ptr(),
@@ -2341,7 +2222,7 @@ pub unsafe fn start_RunJSBranchesTest_NestedWhileWhile_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2353,11 +2234,11 @@ pub unsafe fn start_RunJSBranchesTest_NestedWhileWhile_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                     214,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                     214,
                 ),
@@ -2374,16 +2255,14 @@ pub unsafe fn start_RunJSBranchesTest_NestedWhileWhile_Test_test_info_() {
 impl RunJSBranchesTest_NestedWhileWhile_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_NestedForIf_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2418,9 +2297,7 @@ pub static RunJSBranchesTest_NestedForIf_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_NestedForIf_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_NestedForIf_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2429,9 +2306,7 @@ impl RunJSBranchesTest_NestedForIf_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { for (; a > 1; a--) if (b) return 1; })".as_ptr(),
             0,
         );
@@ -2460,11 +2335,11 @@ pub static RunJSBranchesTest_NestedForIf_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunJSBranchesTest_NestedForIf_Test_test_info_() {
     *RunJSBranchesTest_NestedForIf_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_04e7);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NestedForIf".as_ptr(),
@@ -2474,7 +2349,7 @@ pub unsafe fn start_RunJSBranchesTest_NestedForIf_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2486,11 +2361,11 @@ pub unsafe fn start_RunJSBranchesTest_NestedForIf_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 226,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 226,
             ),
@@ -2508,16 +2383,14 @@ pub unsafe fn start_RunJSBranchesTest_NestedForIf_Test_test_info_() {
 impl RunJSBranchesTest_NestedForIf_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_NestedForConditional_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2552,9 +2425,7 @@ pub static RunJSBranchesTest_NestedForConditional_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_NestedForConditional_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_NestedForConditional_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2563,9 +2434,7 @@ impl RunJSBranchesTest_NestedForConditional_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { for (; a > 1; a--) return b ? 1 : 2; })".as_ptr(),
             0,
         );
@@ -2594,11 +2463,11 @@ pub static RunJSBranchesTest_NestedForConditional_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunJSBranchesTest_NestedForConditional_Test_test_info_() {
     *RunJSBranchesTest_NestedForConditional_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b422);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NestedForConditional".as_ptr(),
@@ -2608,7 +2477,7 @@ pub unsafe fn start_RunJSBranchesTest_NestedForConditional_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2620,11 +2489,11 @@ pub unsafe fn start_RunJSBranchesTest_NestedForConditional_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 235,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 235,
             ),
@@ -2641,16 +2510,14 @@ pub unsafe fn start_RunJSBranchesTest_NestedForConditional_Test_test_info_() {
 impl RunJSBranchesTest_NestedForConditional_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_IfTrue_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2684,9 +2551,7 @@ pub static RunJSBranchesTest_IfTrue_Test_VTABLE: rt::Const<(rt::VTable<RunJSBran
 impl RunJSBranchesTest_IfTrue_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_IfTrue_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2695,9 +2560,7 @@ impl RunJSBranchesTest_IfTrue_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { if (true) return a; return b; })".as_ptr(),
             0,
         );
@@ -2720,11 +2583,11 @@ pub static RunJSBranchesTest_IfTrue_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_RunJSBranchesTest_IfTrue_Test_test_info_() {
     *RunJSBranchesTest_IfTrue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_33e7_633e7);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IfTrue".as_ptr(),
@@ -2734,7 +2597,7 @@ pub unsafe fn start_RunJSBranchesTest_IfTrue_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2746,11 +2609,11 @@ pub unsafe fn start_RunJSBranchesTest_IfTrue_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 244,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 244,
             ),
@@ -2768,16 +2631,14 @@ pub unsafe fn start_RunJSBranchesTest_IfTrue_Test_test_info_() {
 impl RunJSBranchesTest_IfTrue_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_TernaryTrue_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2812,9 +2673,7 @@ pub static RunJSBranchesTest_TernaryTrue_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_TernaryTrue_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_TernaryTrue_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2823,9 +2682,7 @@ impl RunJSBranchesTest_TernaryTrue_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { return true ? a : b; })".as_ptr(),
             0,
         );
@@ -2848,11 +2705,11 @@ pub static RunJSBranchesTest_TernaryTrue_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunJSBranchesTest_TernaryTrue_Test_test_info_() {
     *RunJSBranchesTest_TernaryTrue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_dedc_3dedc);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TernaryTrue".as_ptr(),
@@ -2862,7 +2719,7 @@ pub unsafe fn start_RunJSBranchesTest_TernaryTrue_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2874,11 +2731,11 @@ pub unsafe fn start_RunJSBranchesTest_TernaryTrue_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 252,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 252,
             ),
@@ -2896,16 +2753,14 @@ pub unsafe fn start_RunJSBranchesTest_TernaryTrue_Test_test_info_() {
 impl RunJSBranchesTest_TernaryTrue_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_IfFalse_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2939,9 +2794,7 @@ pub static RunJSBranchesTest_IfFalse_Test_VTABLE: rt::Const<(rt::VTable<RunJSBra
 impl RunJSBranchesTest_IfFalse_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_IfFalse_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2950,9 +2803,7 @@ impl RunJSBranchesTest_IfFalse_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { if (false) return a; return b; })".as_ptr(),
             0,
         );
@@ -2975,11 +2826,11 @@ pub static RunJSBranchesTest_IfFalse_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_RunJSBranchesTest_IfFalse_Test_test_info_() {
     *RunJSBranchesTest_IfFalse_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7207);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IfFalse".as_ptr(),
@@ -2989,7 +2840,7 @@ pub unsafe fn start_RunJSBranchesTest_IfFalse_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3001,11 +2852,11 @@ pub unsafe fn start_RunJSBranchesTest_IfFalse_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 259,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 259,
             ),
@@ -3023,16 +2874,14 @@ pub unsafe fn start_RunJSBranchesTest_IfFalse_Test_test_info_() {
 impl RunJSBranchesTest_IfFalse_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_TernaryFalse_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3067,9 +2916,7 @@ pub static RunJSBranchesTest_TernaryFalse_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_TernaryFalse_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_TernaryFalse_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3078,9 +2925,7 @@ impl RunJSBranchesTest_TernaryFalse_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { return false ? a : b; })".as_ptr(),
             0,
         );
@@ -3103,11 +2948,11 @@ pub static RunJSBranchesTest_TernaryFalse_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunJSBranchesTest_TernaryFalse_Test_test_info_() {
     *RunJSBranchesTest_TernaryFalse_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8039);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TernaryFalse".as_ptr(),
@@ -3117,7 +2962,7 @@ pub unsafe fn start_RunJSBranchesTest_TernaryFalse_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3129,11 +2974,11 @@ pub unsafe fn start_RunJSBranchesTest_TernaryFalse_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 267,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 267,
             ),
@@ -3152,16 +2997,14 @@ pub unsafe fn start_RunJSBranchesTest_TernaryFalse_Test_test_info_() {
 impl RunJSBranchesTest_TernaryFalse_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_WhileTrue_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3195,9 +3038,7 @@ pub static RunJSBranchesTest_WhileTrue_Test_VTABLE: rt::Const<(rt::VTable<RunJSB
 impl RunJSBranchesTest_WhileTrue_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_WhileTrue_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3206,9 +3047,7 @@ impl RunJSBranchesTest_WhileTrue_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { while (true) return a; return b; })".as_ptr(),
             0,
         );
@@ -3231,11 +3070,11 @@ pub static RunJSBranchesTest_WhileTrue_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_RunJSBranchesTest_WhileTrue_Test_test_info_() {
     *RunJSBranchesTest_WhileTrue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2ede);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WhileTrue".as_ptr(),
@@ -3245,7 +3084,7 @@ pub unsafe fn start_RunJSBranchesTest_WhileTrue_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3257,11 +3096,11 @@ pub unsafe fn start_RunJSBranchesTest_WhileTrue_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 274,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 274,
             ),
@@ -3279,16 +3118,14 @@ pub unsafe fn start_RunJSBranchesTest_WhileTrue_Test_test_info_() {
 impl RunJSBranchesTest_WhileTrue_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_WhileFalse_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3323,9 +3160,7 @@ pub static RunJSBranchesTest_WhileFalse_Test_VTABLE: rt::Const<
 impl RunJSBranchesTest_WhileFalse_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_WhileFalse_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3334,9 +3169,7 @@ impl RunJSBranchesTest_WhileFalse_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { while (false) return a; return b; })".as_ptr(),
             0,
         );
@@ -3359,11 +3192,11 @@ pub static RunJSBranchesTest_WhileFalse_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunJSBranchesTest_WhileFalse_Test_test_info_() {
     *RunJSBranchesTest_WhileFalse_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7007);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WhileFalse".as_ptr(),
@@ -3373,7 +3206,7 @@ pub unsafe fn start_RunJSBranchesTest_WhileFalse_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3385,11 +3218,11 @@ pub unsafe fn start_RunJSBranchesTest_WhileFalse_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 282,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 282,
             ),
@@ -3407,16 +3240,14 @@ pub unsafe fn start_RunJSBranchesTest_WhileFalse_Test_test_info_() {
 impl RunJSBranchesTest_WhileFalse_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_DoWhileTrue_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3451,9 +3282,7 @@ pub static RunJSBranchesTest_DoWhileTrue_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_DoWhileTrue_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_DoWhileTrue_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3462,9 +3291,7 @@ impl RunJSBranchesTest_DoWhileTrue_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { do { return a; } while (true); return b; })".as_ptr(),
             0,
         );
@@ -3487,11 +3314,11 @@ pub static RunJSBranchesTest_DoWhileTrue_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunJSBranchesTest_DoWhileTrue_Test_test_info_() {
     *RunJSBranchesTest_DoWhileTrue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d8ff);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoWhileTrue".as_ptr(),
@@ -3501,7 +3328,7 @@ pub unsafe fn start_RunJSBranchesTest_DoWhileTrue_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3513,11 +3340,11 @@ pub unsafe fn start_RunJSBranchesTest_DoWhileTrue_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 290,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 290,
             ),
@@ -3535,16 +3362,14 @@ pub unsafe fn start_RunJSBranchesTest_DoWhileTrue_Test_test_info_() {
 impl RunJSBranchesTest_DoWhileTrue_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_DoWhileFalse_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3579,9 +3404,7 @@ pub static RunJSBranchesTest_DoWhileFalse_Test_VTABLE: rt::Const<(
 impl RunJSBranchesTest_DoWhileFalse_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_DoWhileFalse_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3590,9 +3413,7 @@ impl RunJSBranchesTest_DoWhileFalse_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { do { ; } while (false); return b; })".as_ptr(),
             0,
         );
@@ -3615,11 +3436,11 @@ pub static RunJSBranchesTest_DoWhileFalse_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunJSBranchesTest_DoWhileFalse_Test_test_info_() {
     *RunJSBranchesTest_DoWhileFalse_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_275e);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoWhileFalse".as_ptr(),
@@ -3629,7 +3450,7 @@ pub unsafe fn start_RunJSBranchesTest_DoWhileFalse_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3641,11 +3462,11 @@ pub unsafe fn start_RunJSBranchesTest_DoWhileFalse_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 299,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 299,
             ),
@@ -3664,16 +3485,14 @@ pub unsafe fn start_RunJSBranchesTest_DoWhileFalse_Test_test_info_() {
 impl RunJSBranchesTest_DoWhileFalse_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSBranchesTest_EmptyFor_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3707,9 +3526,7 @@ pub static RunJSBranchesTest_EmptyFor_Test_VTABLE: rt::Const<(rt::VTable<RunJSBr
 impl RunJSBranchesTest_EmptyFor_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSBranchesTest_EmptyFor_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3718,9 +3535,7 @@ impl RunJSBranchesTest_EmptyFor_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { if (a) for(;;) ; return b; })".as_ptr(),
             0,
         );
@@ -3743,11 +3558,11 @@ pub static RunJSBranchesTest_EmptyFor_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_RunJSBranchesTest_EmptyFor_Test_test_info_() {
     *RunJSBranchesTest_EmptyFor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d5c2);
-        string::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSBranchesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptyFor".as_ptr(),
@@ -3757,7 +3572,7 @@ pub unsafe fn start_RunJSBranchesTest_EmptyFor_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3769,11 +3584,11 @@ pub unsafe fn start_RunJSBranchesTest_EmptyFor_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 308,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jsbranches-unittest.cc".as_ptr(),
                 308,
             ),
@@ -3791,8 +3606,6 @@ pub unsafe fn start_RunJSBranchesTest_EmptyFor_Test_test_info_() {
 impl RunJSBranchesTest_EmptyFor_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }

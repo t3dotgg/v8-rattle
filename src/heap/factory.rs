@@ -23,7 +23,7 @@ use crate::lib::__bit::bit_ceil::bit_ceil_u32;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_BackingStore_43bf7, unique_ptr_u16_array, unique_ptr_u8_array};
-use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_Tagged_NativeContext, optional_cd02};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_cd02};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
@@ -63,9 +63,9 @@ use crate::src::common::globals::{
     kContiguousReadOnlySpaceMask, kDontAdapt, kDontThrow, kDoubleAligned, kDoubleUnaligned, kExternalBigInt64Array,
     kExternalBigUint64Array, kExternalFloat16Array, kExternalFloat32Array, kExternalFloat64Array, kExternalInt16Array,
     kExternalInt32Array, kExternalInt8Array, kExternalUint16Array, kExternalUint32Array, kExternalUint8Array,
-    kExternalUint8ClampedArray, kMaxInt, kMaxSafeInteger, kRelaxedStore, kReleaseStore, kTaggedAligned, kTaggedSize,
-    kThrowOnError, language_mode, new_js_object_type, script_event_type, store_origin, string_transition_strategy,
-    to_primitive_hint,
+    kExternalUint8ClampedArray, kMaxInt, kMaxRegularHeapObjectSize, kMaxSafeInteger, kRelaxedStore, kReleaseStore,
+    kTaggedAligned, kTaggedSize, kThrowOnError, language_mode, new_js_object_type, script_event_type, store_origin,
+    string_transition_strategy, to_primitive_hint,
 };
 use crate::src::common::message_template::{MessageTemplate, message_template};
 use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
@@ -156,14 +156,13 @@ use crate::src::objects::feedback_cell::{FeedbackCell, FeedbackCell_ClosureCount
 use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackMetadata, FeedbackVector};
 use crate::src::objects::field_index::FieldIndex;
 use crate::src::objects::fixed_array::{
-    ArrayList, FixedArray, ProtectedFixedArray, ProtectedWeakFixedArray, TaggedArrayBase_FixedArray_Object,
-    TaggedArrayBase_WeakArrayList_c721, TaggedArrayBase_WeakFixedArray_MaybeObject, TaggedArrayBase_bb52,
-    TrustedFixedArray, TrustedWeakFixedArray, WeakArrayList, WeakFixedArray, kDefaultMode,
+    ArrayList, FixedArray, ProtectedFixedArray, ProtectedWeakFixedArray, TaggedArrayBase,
+    TaggedArrayBase_WeakArrayList_c721, TaggedArrayBase_bb52, TrustedFixedArray, TrustedWeakFixedArray, WeakArrayList,
+    WeakFixedArray, kDefaultMode,
 };
 use crate::src::objects::fixed_array_base::{FixedArrayBase, TrustedFixedArrayBase};
 use crate::src::objects::fixed_primitive_array::{
-    ByteArray, FixedDoubleArray, FixedIntegerArrayBase, PrimitiveArrayBase_ByteArray_u8,
-    PrimitiveArrayBase_FixedDoubleArray_f64, TrustedByteArray,
+    ByteArray, FixedDoubleArray, FixedIntegerArrayBase, PrimitiveArrayBase, TrustedByteArray, kMaxLength,
 };
 use crate::src::objects::foreign::{Foreign, TrustedForeign};
 use crate::src::objects::function_kind::{
@@ -195,7 +194,8 @@ use crate::src::objects::js_disposable_stack::{
     JSAsyncDisposableStack, JSDisposableStackBase, JSDisposableStackBase_Status, JSSyncDisposableStack,
 };
 use crate::src::objects::js_function::{
-    JSBoundFunction, JSFunction, JSFunctionWithPrototype, JSFunctionWithoutPrototype, JSWrappedFunction,
+    JSBoundFunction, JSFunction, JSFunctionOrBoundFunctionOrWrappedFunction, JSFunctionWithPrototype,
+    JSFunctionWithoutPrototype, JSWrappedFunction,
 };
 use crate::src::objects::js_generator::JSGeneratorObject;
 use crate::src::objects::js_objects::{
@@ -261,7 +261,7 @@ use crate::src::objects::tagged::{
     Tagged_Union_String__Undefined, Tagged_Union_TheHole_JSObject, Tagged_Union_WasmCustomMapWrapper_Null,
     internal_Tagged_351e1, internal_Tagged_c3d49,
 };
-use crate::src::objects::tagged_field::{TaggedField_Object, TaggedMember_Union_String__Undefined};
+use crate::src::objects::tagged_field::{TaggedField, TaggedMember_Union_String__Undefined};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::templates::{
     DictionaryTemplateInfo, FunctionTemplateInfo, FunctionTemplateInfo_Flags, ObjectTemplateInfo,
@@ -278,8 +278,9 @@ use crate::src::objects::turboshaft_types::{
     TurboshaftWord32RangeType, TurboshaftWord32SetType, TurboshaftWord64RangeType, TurboshaftWord64SetType,
 };
 use crate::src::objects::union::{
-    JSAny, JSCallable, Union_1fd9, Union_Code_BytecodeArray_Undefined, Union_JSReceiver_Map_Tuple2_TheHole,
-    Union_Smi_79d6, Union_Smi_HeapNumber_391e, Union_Smi_HeapNumber_66d4, Union_Smi_b316, internal_Union_e13b5,
+    JSAny, JSCallable, MaybeObject, Union_1fd9, Union_Code_BytecodeArray_Undefined,
+    Union_JSReceiver_Map_Tuple2_TheHole, Union_Smi_79d6, Union_Smi_HeapNumber_391e, Union_Smi_HeapNumber_66d4,
+    Union_Smi_b316, internal_Union_e13b5,
 };
 use crate::src::roots::roots::{ReadOnlyRoots, RootsTable, root_index};
 use crate::src::sandbox::external_entity_table::ExternalEntityTable_Space;
@@ -1364,9 +1365,7 @@ impl Factory {
         );
         Heap::RegisterExternalString(
             Isolate::heap(Self::isolate(this)),
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<StringClass>(
-                external_string,
-            ),
+            <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<StringClass>(external_string),
         );
         internal_direct_handle_T_Isolate_ptr_140_6c2a3::<InternalizedString>(
             internal_Cast_T_SourceLocation_520_d1ea1::<StringClass, InternalizedString>(
@@ -1931,7 +1930,7 @@ impl Factory_CodeBuilder {
         // rely on the fact that no allocation will happen from this point on.
         let raw_istream = InstructionStream::Initialize(
             istream_allocation,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                 ReadOnlyRoots::new_LocalIsolate_ptr((*this).local_isolate_).instruction_stream_map(),
             ),
             CodeDesc::body_size((*this).code_desc_) as u32,
@@ -2267,7 +2266,7 @@ impl Factory {
                 FactoryBase::<Self>::internal_empty_fixed_array_fccb0(this as *mut FactoryBase<Self>),
             );
         }
-        let size = TaggedArrayBase_FixedArray_Object::internal_SizeFor_i32_c090c(length as i32);
+        let size = <TaggedArrayBase<FixedArray, Object>>::internal_SizeFor_i32_c090c(length as i32);
         let heap = Isolate::heap(Self::isolate(this));
         let allocation = Heap::AllocateRaw(heap, size, allocation_type, allocation_origin::kRuntime, kTaggedAligned);
         let mut result = Tagged_HeapObject::new();
@@ -2297,8 +2296,8 @@ impl Factory {
         );
         FixedArrayBase::set_length(array.op_arrow() as *mut FixedArrayBase, length);
         MemsetTagged_T::<CompressedObjectSlot>(
-            TaggedArrayBase_FixedArray_Object::internal_RawFieldOfFirstElement_const_04709(
-                array.op_arrow() as *const TaggedArrayBase_FixedArray_Object
+            <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
+                array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>
             )
             .base,
             Tagged_MaybeObject::internal_new_T_674_e6ea9::<Undefined>(
@@ -2540,21 +2539,21 @@ impl Factory {
             if allocation == allocation_type::kYoung { SKIP_WRITE_BARRIER } else { UPDATE_WRITE_BARRIER };
         OnHeapBasicBlockProfilerData::set_block_ids(
             result.internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_c3d49::<ByteArray, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                FixedIntegerArrayBase<i32, ByteArray>,
-            >(block_ids.internal_op_deref_const_6bcd5()),
+            <internal_Tagged_c3d49<ByteArray>>::internal_new_T_768_2b277::<FixedIntegerArrayBase<i32, ByteArray>>(
+                block_ids.internal_op_deref_const_6bcd5(),
+            ),
             mode,
         );
         OnHeapBasicBlockProfilerData::set_counts(
             result.internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_c3d49::<ByteArray, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                FixedIntegerArrayBase<u32, ByteArray>,
-            >(counts.internal_op_deref_const_6bcd5()),
+            <internal_Tagged_c3d49<ByteArray>>::internal_new_T_768_2b277::<FixedIntegerArrayBase<u32, ByteArray>>(
+                counts.internal_op_deref_const_6bcd5(),
+            ),
             mode,
         );
         OnHeapBasicBlockProfilerData::set_branches(
             result.internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_c3d49::<ByteArray, Tagged_HeapObject>::internal_new_T_768_2b277::<PodArray_pair_i32_i32>(
+            <internal_Tagged_c3d49<ByteArray>>::internal_new_T_768_2b277::<PodArray_pair_i32_i32>(
                 branches.internal_op_deref_const_6bcd5(),
             ),
             mode,
@@ -2791,9 +2790,7 @@ impl Factory {
                 kTaggedAligned,
             ),
         );
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-            roots.swiss_name_dictionary_map(),
-        );
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.swiss_name_dictionary_map());
         let size = SwissNameDictionary::SizeFor(0) as i32;
         let obj = FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, size, allocation_type::kReadOnly, map, kTaggedAligned, AllocationHint::new());
         let result = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SwissNameDictionary>(
@@ -4911,19 +4908,19 @@ pub unsafe fn local_NewStringFromUtf8Variant_Lambda_StringBuilder_Isolate_ptr_La
 }
 
 #[inline]
-pub unsafe fn CopyBytes(ret: *mut UniqueArray<u8, *mut u8>, src: *const i8, length: usize) {
-    UniqueArray::<u8, *mut u8>::base_NewForOverwrite_usize_e4919(ret, length);
+pub unsafe fn CopyBytes(ret: *mut UniqueArray<u8>, src: *const i8, length: usize) {
+    <UniqueArray<u8>>::base_NewForOverwrite_usize_e4919(ret, length);
     let _copy = rt::guard(ret);
-    Relaxed_Memcpy(UniqueArray::<u8, *mut u8>::data(ret) as *mut i8, src, length);
+    Relaxed_Memcpy(<UniqueArray<u8>>::data(ret) as *mut i8, src, length);
     core::mem::forget(_copy);
 }
 
 #[inline]
-pub unsafe fn CopyCodeUnits(ret: *mut UniqueArray<u16, *mut u16>, src: *const i16, length: usize) {
-    UniqueArray::<u16, *mut u16>::base_NewForOverwrite_usize_e4919(ret, length);
+pub unsafe fn CopyCodeUnits(ret: *mut UniqueArray<u16>, src: *const i16, length: usize) {
+    <UniqueArray<u16>>::base_NewForOverwrite_usize_e4919(ret, length);
     let _copy = rt::guard(ret);
     for i in 0..length {
-        let dest = UniqueArray::<u16, *mut u16>::data(ret).add(i) as *mut i16;
+        let dest = <UniqueArray<u16>>::data(ret).add(i) as *mut i16;
         Relaxed_Store_i16(dest, Relaxed_Load_i16(src.add(i)));
     }
     core::mem::forget(_copy);
@@ -4948,13 +4945,13 @@ impl Factory {
             );
             return MaybeHandle::<String_>::new_NullMaybeType(kNullMaybe);
         }
-        let mut private_copy = UniqueArray::<u8, *mut u8>::base_new_491a7();
+        let mut private_copy = <UniqueArray<u8>>::base_new_491a7();
         let _private_copy = rt::guard(&raw mut private_copy);
         if config.source_shared() {
             {
-                rt::temp!(t_1, UniqueArray<u8, *mut u8>);
+                rt::temp!(t_1, UniqueArray<u8>);
                 CopyBytes(t_1.p(), string.data() as *const i8, string.size());
-                UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut private_copy, t_1.live());
+                <UniqueArray<u8>>::base_op_assign_T_85_a9415(&raw mut private_copy, t_1.live());
             }
         }
         let peek_bytes = Factory_NewStringFromUtf8_Lambda_932 {
@@ -4979,7 +4976,7 @@ impl Factory {
 #[derive(Clone, Copy)]
 pub struct Factory_NewStringFromUtf8_Lambda_932 {
     pub config: *mut UnicodeConfig,
-    pub private_copy: *mut UniqueArray<u8, *mut u8>,
+    pub private_copy: *mut UniqueArray<u8>,
     pub string: *mut base_Vector_d161b<u8>,
 }
 
@@ -4987,7 +4984,7 @@ impl Factory_NewStringFromUtf8_Lambda_932 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> base_Vector_d161b<u8> {
         if (*(*this).config).source_shared() {
-            return base_Vector_d161b::<u8>::base_new_T_59_166bb(UniqueArray::<u8, *mut u8>::base_as_span_const_05b4d(
+            return base_Vector_d161b::<u8>::base_new_T_59_166bb(<UniqueArray<u8>>::base_as_span_const_05b4d(
                 (*this).private_copy,
             ));
         }
@@ -5020,18 +5017,18 @@ impl Factory {
     ) -> MaybeDirectHandle<String_> {
         // {end - start} can never be more than what the Utf8Decoder can handle.
         let mut length = end.wrapping_sub(start);
-        let mut private_copy = UniqueArray::<u8, *mut u8>::base_new_491a7();
+        let mut private_copy = <UniqueArray<u8>>::base_new_491a7();
         let _private_copy = rt::guard(&raw mut private_copy);
         if config.source_shared() {
             {
-                rt::temp!(t_1, UniqueArray<u8, *mut u8>);
+                rt::temp!(t_1, UniqueArray<u8>);
                 CopyBytes(
                     t_1.p(),
                     WasmArray::ElementAddress(array.op_arrow().internal_op_arrow_const_e867b().op_arrow(), start)
                         as *const i8,
                     length as usize,
                 );
-                UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut private_copy, t_1.live());
+                <UniqueArray<u8>>::base_op_assign_T_85_a9415(&raw mut private_copy, t_1.live());
             }
         }
         let peek_bytes = Factory_NewStringFromUtf8_Lambda_968 {
@@ -5060,7 +5057,7 @@ impl Factory {
 #[derive(Clone, Copy)]
 pub struct Factory_NewStringFromUtf8_Lambda_968 {
     pub config: *mut UnicodeConfig,
-    pub private_copy: *mut UniqueArray<u8, *mut u8>,
+    pub private_copy: *mut UniqueArray<u8>,
     pub array: *mut DirectHandle<WasmArray>,
     pub start: *mut u32,
     pub length: *mut u32,
@@ -5070,7 +5067,7 @@ impl Factory_NewStringFromUtf8_Lambda_968 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> base_Vector_d161b<u8> {
         if (*(*this).config).source_shared() {
-            return base_Vector_d161b::<u8>::base_new_T_59_166bb(UniqueArray::<u8, *mut u8>::base_as_span_const_05b4d(
+            return base_Vector_d161b::<u8>::base_new_T_59_166bb(<UniqueArray<u8>>::base_as_span_const_05b4d(
                 (*this).private_copy,
             ));
         }
@@ -5091,6 +5088,7 @@ impl Factory {
         allocation: AllocationType,
     ) -> MaybeHandle<String_> {
         // {end - start} can never be more than what the Utf8Decoder can handle.
+        const { assert!(kMaxLength <= kMaxInt as u32) };
         let peek_bytes =
             Factory_NewStringFromUtf8_Lambda_992 { array: &raw mut array, start: &raw mut start, end: &raw mut end };
         local_NewStringFromUtf8Variant_Lambda_StringBuilder_Isolate_ptr_Lambda_Utf8Variant_StringBuilder_Al_8344d(
@@ -5114,9 +5112,9 @@ pub struct Factory_NewStringFromUtf8_Lambda_992 {
 impl Factory_NewStringFromUtf8_Lambda_992 {
     #[inline]
     pub unsafe fn call(this: *const Self) -> base_Vector_d161b<u8> {
-        let contents = PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
+        let contents = <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
             (*(*this).array).op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut PrimitiveArrayBase_ByteArray_u8,
+                as *mut PrimitiveArrayBase<ByteArray, u8>,
         ) as *const u8;
         base_Vector_d161b::<u8>::new_T_usize(
             contents.offset(*(*this).start as isize),
@@ -5180,18 +5178,18 @@ impl Factory {
             );
             return MaybeDirectHandle::<String_>::new_NullMaybeType(kNullMaybe);
         }
-        let mut private_copy = UniqueArray::<u16, *mut u16>::base_new_491a7();
+        let mut private_copy = <UniqueArray<u16>>::base_new_491a7();
         let _private_copy = rt::guard(&raw mut private_copy);
         if config.source_shared() {
             {
-                rt::temp!(t_1, UniqueArray<u16, *mut u16>);
+                rt::temp!(t_1, UniqueArray<u16>);
                 CopyCodeUnits(
                     t_1.p(),
                     WasmArray::ElementAddress(array.op_arrow().internal_op_arrow_const_e867b().op_arrow(), start)
                         as *const i16,
                     length as usize,
                 );
-                UniqueArray::<u16, *mut u16>::base_op_assign_T_85_a9415(&raw mut private_copy, t_1.live());
+                <UniqueArray<u16>>::base_op_assign_T_85_a9415(&raw mut private_copy, t_1.live());
             }
         }
         let peek_bytes = Factory_NewStringFromUtf16_Lambda {
@@ -5222,7 +5220,7 @@ impl Factory {
 #[derive(Clone, Copy)]
 pub struct Factory_NewStringFromUtf16_Lambda {
     pub config: *mut UnicodeConfig,
-    pub private_copy: *mut UniqueArray<u16, *mut u16>,
+    pub private_copy: *mut UniqueArray<u16>,
     pub array: *mut DirectHandle<WasmArray>,
     pub start: *mut u32,
     pub length: *mut u32,
@@ -5232,9 +5230,9 @@ impl Factory_NewStringFromUtf16_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) -> base_Vector_d161b<u16> {
         if (*(*this).config).source_shared() {
-            return base_Vector_d161b::<u16>::base_new_T_59_166bb(
-                UniqueArray::<u16, *mut u16>::base_as_span_const_05b4d((*this).private_copy),
-            );
+            return base_Vector_d161b::<u16>::base_new_T_59_166bb(<UniqueArray<u16>>::base_as_span_const_05b4d(
+                (*this).private_copy,
+            ));
         }
         let contents =
             WasmArray::ElementAddress((*(*this).array).op_arrow().internal_op_arrow_const_e867b().op_arrow(), 0)
@@ -5456,13 +5454,13 @@ impl Factory {
             );
             return MaybeDirectHandle::<String_>::new_NullMaybeType(kNullMaybe);
         }
-        let mut private_copy = UniqueArray::<u16, *mut u16>::base_new_491a7();
+        let mut private_copy = <UniqueArray<u16>>::base_new_491a7();
         let _private_copy = rt::guard(&raw mut private_copy);
         if config.source_shared() {
             {
-                rt::temp!(t_1, UniqueArray<u16, *mut u16>);
+                rt::temp!(t_1, UniqueArray<u16>);
                 CopyCodeUnits(t_1.p(), str_.data() as *const i16, str_.size());
-                UniqueArray::<u16, *mut u16>::base_op_assign_T_85_a9415(&raw mut private_copy, t_1.live());
+                <UniqueArray<u16>>::base_op_assign_T_85_a9415(&raw mut private_copy, t_1.live());
             }
         }
         let peek_bytes = Factory_NewStringFromTwoByteLittleEndian_Lambda {
@@ -5491,7 +5489,7 @@ impl Factory {
 #[derive(Clone, Copy)]
 pub struct Factory_NewStringFromTwoByteLittleEndian_Lambda {
     pub config: *mut UnicodeConfig,
-    pub private_copy: *mut UniqueArray<u16, *mut u16>,
+    pub private_copy: *mut UniqueArray<u16>,
     pub str_: *mut base_Vector_d161b<u16>,
 }
 
@@ -5499,9 +5497,9 @@ impl Factory_NewStringFromTwoByteLittleEndian_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self) -> base_Vector_d161b<u16> {
         if (*(*this).config).source_shared() {
-            return base_Vector_d161b::<u16>::base_new_T_59_166bb(
-                UniqueArray::<u16, *mut u16>::base_as_span_const_05b4d((*this).private_copy),
-            );
+            return base_Vector_d161b::<u16>::base_new_T_59_166bb(<UniqueArray<u16>>::base_as_span_const_05b4d(
+                (*this).private_copy,
+            ));
         }
         *(*this).str_
     }
@@ -5962,14 +5960,10 @@ impl Factory {
         );
         Heap::RegisterExternalString(
             Isolate::heap(Self::isolate(this)),
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<ExternalOneByteString>(
-                external_string,
-            ),
+            <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<ExternalOneByteString>(external_string),
         );
         MaybeHandle::<String_>::new_T_39::<String_>(Handle::<String_>::internal_new_T_Isolate_ptr_8d6f3(
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<ExternalOneByteString>(
-                external_string,
-            ),
+            <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<ExternalOneByteString>(external_string),
             Self::isolate(this),
         ))
     }
@@ -6017,9 +6011,7 @@ impl Factory {
         ExternalString::SetResourceWrapper(string.op_arrow() as *mut ExternalString, Self::isolate(this), wrapper);
         Heap::RegisterExternalString(
             Isolate::heap(Self::isolate(this)),
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<ExternalTwoByteString>(
-                string,
-            ),
+            <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<ExternalTwoByteString>(string),
         );
         MaybeHandle::<String_>::new_T_39::<ExternalTwoByteString>(
             Handle::<ExternalTwoByteString>::internal_new_T_Isolate_ptr_8d6f3(string, Self::isolate(this)),
@@ -6063,9 +6055,10 @@ impl Factory {
         this: *mut Self,
         kind: PrivateSymbolKind,
         allocation: AllocationType,
-    ) -> internal_Tagged_c3d49<Symbol, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Symbol> {
         // Statically ensure that it is safe to allocate symbols in paged spaces.
-        let symbol = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Symbol>(FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, size_of::<Symbol>() as i32, allocation, internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(Self::read_only_roots(this).symbol_map()), kTaggedAligned, AllocationHint::new()), SourceLocation::CurrentIfDebug());
+        const { assert!(size_of::<Symbol>() <= kMaxRegularHeapObjectSize as usize) };
+        let symbol = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Symbol>(FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, size_of::<Symbol>() as i32, allocation, <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(Self::read_only_roots(this).symbol_map()), kTaggedAligned, AllocationHint::new()), SourceLocation::CurrentIfDebug());
         // Generate a random hash value.
         let hash = Isolate::GenerateIdentityHash(Self::isolate(this), BitField_u32_2_30::base_kMax_dfe65);
         Name::set_raw_hash_field(
@@ -6139,7 +6132,7 @@ impl Factory {
         size: i32,
         variadic_part_length: i32,
         allocation: AllocationType,
-    ) -> internal_Tagged_c3d49<Context, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Context> {
         let result = HeapAllocator::AllocateRawWith::<1>(
             Self::allocator(this),
             size,
@@ -6273,7 +6266,7 @@ impl Factory {
         );
         Context::set_previous(
             context.op_arrow() as *mut Context,
-            internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new(),
+            <internal_Tagged_c3d49<Context>>::new(),
             UPDATE_WRITE_BARRIER,
         );
         Context::set_extension(
@@ -6333,7 +6326,7 @@ impl Factory {
         Context::set_scope_info(context.op_arrow(), scope_info.internal_op_deref_const_6bcd5(), UPDATE_WRITE_BARRIER);
         Context::set_previous(
             context.op_arrow(),
-            internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
+            <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(
                 outer.internal_op_deref_const_6bcd5(),
             ),
             UPDATE_WRITE_BARRIER,
@@ -6374,7 +6367,7 @@ impl Factory {
         Context::set_scope_info(context.op_arrow(), scope_info.internal_op_deref_const_6bcd5(), UPDATE_WRITE_BARRIER);
         Context::set_previous(
             context.op_arrow(),
-            internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
+            <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(
                 outer.internal_op_deref_const_6bcd5(),
             ),
             UPDATE_WRITE_BARRIER,
@@ -6420,6 +6413,7 @@ impl Factory {
         scope_info: DirectHandle<ScopeInfo>,
         thrown_object: DirectHandle<Object>,
     ) -> DirectHandle<Context> {
+        const { assert!(Context::MIN_CONTEXT_SLOTS as i32 == Context::THROWN_OBJECT_INDEX as i32) };
         // TODO(ishell): Take the details from CatchContext class.
         let variadic_part_length = Context::MIN_CONTEXT_SLOTS as i32 + 1;
         let context = Self::NewContextInternal(
@@ -6545,14 +6539,14 @@ impl Factory {
         );
         Context::set_scope_info(
             context.op_arrow(),
-            internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::internal_new_T_768_ad19d::<ScopeInfo>(
+            <internal_Tagged_c3d49<ScopeInfo>>::internal_new_T_768_ad19d::<ScopeInfo>(
                 Self::read_only_roots(this).empty_scope_info(),
             ),
             SKIP_WRITE_BARRIER,
         );
         Context::set_previous(
             context.op_arrow(),
-            internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
+            <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(
                 native_context.internal_op_deref_const_6bcd5(),
             ),
             SKIP_WRITE_BARRIER,
@@ -6620,7 +6614,7 @@ impl Factory {
         );
         AccessorInfo::set_name(
             info.op_arrow(),
-            internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
+            <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<InternalizedString>(
                 FactoryBase::<Self>::internal_empty_string_2ea47(this as *mut FactoryBase<Self>)
                     .internal_op_deref_const_a21ff(),
             ),
@@ -6787,7 +6781,7 @@ impl Factory {
     }
 
     pub unsafe fn NewWasmTrustedInstanceData(this: *mut Self) -> DirectHandle<WasmTrustedInstanceData> {
-        let result = TrustedCast_Tagged_HeapObject::<WasmTrustedInstanceData>(FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, WasmTrustedInstanceData::kSize as i32, allocation_type::kTrusted, internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(Self::read_only_roots(this).wasm_trusted_instance_data_map()), kTaggedAligned, AllocationHint::new()), SourceLocation::CurrentIfDebug());
+        let result = TrustedCast_Tagged_HeapObject::<WasmTrustedInstanceData>(FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, WasmTrustedInstanceData::kSize as i32, allocation_type::kTrusted, <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(Self::read_only_roots(this).wasm_trusted_instance_data_map()), kTaggedAligned, AllocationHint::new()), SourceLocation::CurrentIfDebug());
         // Published after fields are initialized on the caller side.
         ExposedTrustedObject::InitDontPublish(result.op_arrow() as *mut ExposedTrustedObject, Self::isolate(this));
         let mut begin_1 = __Cr_array_b7f31::<u16, 13>::begin_const(WasmTrustedInstanceData_kTaggedFieldOffsets.p());
@@ -6827,7 +6821,7 @@ impl Factory {
             );
         }
         let bytes = WasmDispatchTable::SizeFor(length);
-        let result = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<WasmDispatchTable>(FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, bytes, allocation_type::kTrusted, internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(Self::read_only_roots(this).wasm_dispatch_table_map()), kTaggedAligned, AllocationHint::new()));
+        let result = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<WasmDispatchTable>(FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, bytes, allocation_type::kTrusted, <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(Self::read_only_roots(this).wasm_dispatch_table_map()), kTaggedAligned, AllocationHint::new()));
         HeapObject::WriteField::<i32>(result.op_arrow() as *const HeapObject, WasmDispatchTable::kLengthOffset, length);
         HeapObject::WriteField::<i32>(
             result.op_arrow() as *const HeapObject,
@@ -6865,9 +6859,8 @@ impl Factory {
         // Very rough estimate: half the imports need wrappers, each wrapper needs
         // an entry in a std::unordered_map<int, std::shared_ptr<...>>, the map
         // is probably about half full.
-        let kPerEntrySize: usize = size_of::<i32>()
-            + size_of::<shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>>()
-            + 2 * size_of::<*mut rt::c_void>();
+        let kPerEntrySize: usize =
+            size_of::<i32>() + size_of::<shared_ptr<WasmWrapperHandle>>() + 2 * size_of::<*mut rt::c_void>();
         let estimated_offheap_size = (length as usize).wrapping_mul(kPerEntrySize);
         let offheap_data = TrustedManaged::<WasmDispatchTableData>::From_shared_ptr_WasmDispatchTableData(
             Self::isolate(this),
@@ -6875,7 +6868,7 @@ impl Factory {
             make_shared_WasmDispatchTableData_0(),
         );
         let bytes = WasmDispatchTableForImports::SizeFor(length);
-        let result = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<WasmDispatchTableForImports>(FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, bytes, allocation_type::kTrusted, internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(Self::read_only_roots(this).wasm_dispatch_table_for_imports_map()), kTaggedAligned, AllocationHint::new()));
+        let result = internal_UncheckedCast_Tagged_HeapObject_244_eea31::<WasmDispatchTableForImports>(FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, bytes, allocation_type::kTrusted, <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(Self::read_only_roots(this).wasm_dispatch_table_for_imports_map()), kTaggedAligned, AllocationHint::new()));
         HeapObject::WriteField::<i32>(
             result.op_arrow() as *const HeapObject,
             WasmDispatchTableForImports::kLengthOffset,
@@ -7309,7 +7302,7 @@ impl Factory {
         length: u32,
         map: DirectHandle<Map>,
         allocation: AllocationType,
-    ) -> internal_Tagged_c3d49<WasmArray, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<WasmArray> {
         let element_size = WasmArray::DecodeElementSizeFromMap(map.internal_op_deref_const_6bcd5());
         let is_shared = allocation == allocation_type::kSharedOld;
         let raw = Self::AllocateRaw(
@@ -7461,11 +7454,11 @@ impl Factory {
         }
         let elements = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<FixedArray>(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     WasmTrustedInstanceData::element_segments(
                         trusted_instance_data.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     )
-                    .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     segment_index,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -7484,9 +7477,9 @@ impl Factory {
                 Isolate::heap(Self::isolate(this)),
                 result.base,
                 WasmArray::ElementSlot(result.op_arrow(), 0),
-                TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
+                <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
                     elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     start_offset,
                 ),
                 length,
@@ -7582,7 +7575,7 @@ impl Factory {
         let roots = ReadOnlyRoots::new_Isolate_ptr(Self::isolate(this));
         Self::InitializeMap(
             this,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_2b277::<WasmCustomMap>(result),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_2b277::<WasmCustomMap>(result),
             described_instance_type,
             kVariableSizeSentinel,
             elements_kind,
@@ -7616,7 +7609,7 @@ impl Factory {
         );
         WasmStruct::EncodeInstanceSizeInMap(
             described_size,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_2b277::<WasmCustomMap>(result),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_2b277::<WasmCustomMap>(result),
         );
         StatsCounter::Increment(Counters::maps_created(Isolate::counters(Self::isolate(this))), 1);
         internal_handle_T_Isolate_ptr_72_3c72b::<WasmCustomMap>(result, Self::isolate(this))
@@ -7683,7 +7676,7 @@ impl Factory {
                 );
             } else {
                 offset = offset.wrapping_add(WasmStruct::kHeaderSize);
-                TaggedField_Object::store_Tagged_HeapObject_i32_Tagged_Object(
+                <TaggedField<Object>>::store_Tagged_HeapObject_i32_Tagged_Object(
                     result.base,
                     offset,
                     WasmValue::to_ref(args.offset(i as isize)).internal_op_deref_const_1a7e3(),
@@ -7795,6 +7788,7 @@ impl Factory {
         value: DirectHandle<Object>,
         allocation: AllocationType,
     ) -> Handle<PropertyCell> {
+        const { assert!(size_of::<PropertyCell>() <= kMaxRegularHeapObjectSize as usize) };
         let cell = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<PropertyCell>(FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, size_of::<PropertyCell>() as i32, allocation, FactoryBase::<Self>::internal_global_property_cell_map_feb44(this as *mut FactoryBase<Self>).internal_op_deref_const_a21ff(), kTaggedAligned, AllocationHint::new()), SourceLocation::CurrentIfDebug());
         PropertyCell::set_dependent_code(
             cell.op_arrow(),
@@ -7837,7 +7831,7 @@ impl Factory {
             >(
                 FactoryBase::<Self>::internal_NewWeakFixedArrayWithMap_Tagged_Map_u32_AllocationType_4fa69(
                     this as *mut FactoryBase<Self>,
-                    internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+                    <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                         Self::read_only_roots(this).transition_array_map(),
                     ),
                     capacity,
@@ -7855,21 +7849,21 @@ impl Factory {
                 array.internal_op_deref_const_6bcd5(),
             );
         }
-        TaggedArrayBase_WeakFixedArray_MaybeObject::set_MaybeObject_enable_if_0(
+        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_MaybeObject_enable_if_0(
             array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+                as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
             TransitionArray::kPrototypeTransitionsIndex as u32,
             Smi::zero(),
         );
-        TaggedArrayBase_WeakFixedArray_MaybeObject::set_MaybeObject_enable_if_0(
+        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_MaybeObject_enable_if_0(
             array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+                as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
             TransitionArray::kSideStepTransitionsIndex as u32,
             Smi::zero(),
         );
-        TaggedArrayBase_WeakFixedArray_MaybeObject::set_MaybeObject_enable_if_0(
+        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::set_MaybeObject_enable_if_0(
             array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+                as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
             TransitionArray::kTransitionLengthIndex as u32,
             Smi::FromUInt(number_of_transitions),
         );
@@ -8198,9 +8192,9 @@ impl Factory {
         HeapObject::set_map_after_allocation::<Isolate>(
             result.op_arrow(),
             Self::isolate(this),
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-                Factory_NewContextlessMap_Lambda::call(meta_map_provider),
-            ),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(Factory_NewContextlessMap_Lambda::call(
+                meta_map_provider,
+            )),
             UPDATE_WRITE_BARRIER,
         );
         rt::check!(!IsJSReceiver_InstanceType(type_) || V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(result.base.ptr()) > crate::static_roots::NonJsReceiverMapLimit, V8_Fatal, c"InstanceTypeChecker::IsJSReceiver(type) implies V8HeapCompressionScheme::CompressObject(result.ptr()) > InstanceTypeChecker::kNonJsReceiverMapLimit");
@@ -8228,14 +8222,14 @@ impl Factory {
     /// call NewMap which takes care of it.
     pub unsafe fn InitializeMap(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         type_: InstanceType,
         instance_size: i32,
         elements_kind: ElementsKind,
         inobject_properties: i32,
         roots: ReadOnlyRoots,
         during_bootstrap: bool,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Map> {
         Map::set_bit_field(map.op_arrow(), Map_Bits1::new(0));
         Map::set_bit_field2(
             map.op_arrow(),
@@ -8293,7 +8287,7 @@ impl Factory {
         Map::SetInObjectUnusedPropertyFields(map.op_arrow(), inobject_properties);
         Map::SetInstanceDescriptors(
             map.op_arrow(),
-            internal_Tagged_c3d49::<DescriptorArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<DescriptorArray>(
+            <internal_Tagged_c3d49<DescriptorArray>>::internal_new_T_768_ad19d::<DescriptorArray>(
                 roots.empty_descriptor_array(),
             ),
             0,
@@ -8344,7 +8338,7 @@ pub struct Factory_NewMap_Lambda {
 
 impl Factory_NewMap_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn call(this: *const Self) -> internal_Tagged_c3d49<Map> {
         // Tie new map to the same native context as given |meta_map_holder| object.
         let meta_map = HeapObject::map((*this).meta_map_holder.op_arrow().internal_op_arrow_const_3ce6b().op_arrow());
         meta_map
@@ -8387,7 +8381,7 @@ pub struct Factory_NewMapWithMetaMap_Lambda {
 
 impl Factory_NewMapWithMetaMap_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn call(this: *const Self) -> internal_Tagged_c3d49<Map> {
         // Use given meta map.
         (*this).meta_map.internal_op_deref_const_6bcd5()
     }
@@ -8451,7 +8445,7 @@ pub struct Factory_NewExtendedMapWithMetaMap_Lambda {
 
 impl Factory_NewExtendedMapWithMetaMap_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn call(this: *const Self) -> internal_Tagged_c3d49<Map> {
         // Use given meta map.
         (*this).meta_map.internal_op_deref_const_6bcd5()
     }
@@ -8493,7 +8487,7 @@ pub struct Factory_NewContextfulMap_Lambda_2758 {
 
 impl Factory_NewContextfulMap_Lambda_2758 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn call(this: *const Self) -> internal_Tagged_c3d49<Map> {
         // Tie new map to the creation context of given |creation_context_holder|
         // object.
         let meta_map = HeapObject::map(
@@ -8540,7 +8534,7 @@ pub struct Factory_NewContextfulMap_Lambda_2781 {
 
 impl Factory_NewContextfulMap_Lambda_2781 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn call(this: *const Self) -> internal_Tagged_c3d49<Map> {
         // Tie new map to given native context.
         Context::meta_map((*this).native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Context)
     }
@@ -8604,7 +8598,7 @@ pub struct Factory_NewContextfulMapForCurrentContext_Lambda {
 
 impl Factory_NewContextfulMapForCurrentContext_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn call(this: *const Self) -> internal_Tagged_c3d49<Map> {
         // Tie new map to current native context.
         Context::meta_map(Isolate::raw_native_context(Factory::isolate((*this).this_)).op_arrow() as *const Context)
     }
@@ -8716,7 +8710,7 @@ impl Factory {
         if *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(elements.op_arrow()))
             > 0
         {
-            let mut elem = internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::new();
+            let mut elem = <internal_Tagged_c3d49<FixedArrayBase>>::new();
             if HeapObject::map(elements.op_arrow() as *const HeapObject).base.base.op_eq::<1>(
                 FactoryBase::<Self>::internal_fixed_cow_array_map_90923(this as *mut FactoryBase<Self>)
                     .internal_op_deref_const_a21ff()
@@ -8725,9 +8719,7 @@ impl Factory {
             ) {
                 elem = elements;
             } else if JSObject::HasDoubleElements(source.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-                internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_op_assign_T_758_80109::<
-                    FixedDoubleArray,
-                >(
+                <internal_Tagged_c3d49<FixedArrayBase>>::internal_op_assign_T_758_80109::<FixedDoubleArray>(
                     &raw mut elem,
                     Self::CopyFixedDoubleArray(
                         this,
@@ -8742,7 +8734,7 @@ impl Factory {
                     .internal_op_deref_const_a21ff(),
                 );
             } else {
-                internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_op_assign_T_758_80109::<FixedArray>(
+                <internal_Tagged_c3d49<FixedArrayBase>>::internal_op_assign_T_758_80109::<FixedArray>(
                     &raw mut elem,
                     Self::CopyFixedArray(
                         this,
@@ -8829,29 +8821,20 @@ impl Factory {
     }
 }
 
-pub unsafe fn initialize_length<T: Copy>(array: internal_Tagged_c3d49<T, Tagged_HeapObject>, length: u32) {
+pub unsafe fn initialize_length<T: Copy>(array: internal_Tagged_c3d49<T>, length: u32) {
     FixedArrayBase::set_length(array.op_arrow() as *mut FixedArrayBase, length);
 }
 
-pub unsafe fn initialize_length_TrustedFixedArray(
-    array: internal_Tagged_c3d49<TrustedFixedArray, Tagged_HeapObject>,
-    length: u32,
-) {
+pub unsafe fn initialize_length_TrustedFixedArray(array: internal_Tagged_c3d49<TrustedFixedArray>, length: u32) {
     TrustedFixedArrayBase::set_length(array.op_arrow() as *mut TrustedFixedArrayBase, length);
 }
 
-pub unsafe fn initialize_length_PropertyArray(
-    array: internal_Tagged_c3d49<PropertyArray, Tagged_HeapObject>,
-    length: u32,
-) {
+pub unsafe fn initialize_length_PropertyArray(array: internal_Tagged_c3d49<PropertyArray>, length: u32) {
     PropertyArray::initialize_length(array.op_arrow(), length);
 }
 
 #[inline]
-pub unsafe fn InitEmbedderFields(
-    obj: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    initial_value: Tagged_Object,
-) {
+pub unsafe fn InitEmbedderFields(obj: internal_Tagged_c3d49<JSObject>, initial_value: Tagged_Object) {
     let mut i: i32 = 0;
     while i < JSObject::GetEmbedderFieldCount(obj.op_arrow()) {
         EmbedderDataSlot::Initialize(&mut EmbedderDataSlot::new(obj, i), initial_value);
@@ -8890,7 +8873,7 @@ impl Factory {
         let mut mode = rt::room!(WriteBarrierModeScope);
         HeapObject::GetWriteBarrierMode(&raw mut mode, result.op_arrow() as *mut HeapObject, no_gc);
         let _mode = rt::guard(&raw mut mode);
-        TaggedArrayBase_FixedArray_Object::CopyElements_Tagged_FixedArray(
+        <TaggedArrayBase<FixedArray, Object>>::CopyElements_Tagged_FixedArray(
             Self::isolate(this),
             result,
             0,
@@ -8974,7 +8957,7 @@ impl Factory {
         let mut mode = rt::room!(WriteBarrierModeScope);
         HeapObject::GetWriteBarrierMode(&raw mut mode, result.op_arrow() as *mut HeapObject, no_gc);
         let _mode = rt::guard(&raw mut mode);
-        TaggedArrayBase_WeakFixedArray_MaybeObject::CopyElements_Tagged_WeakFixedArray(
+        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::CopyElements_Tagged_WeakFixedArray(
             Self::isolate(this),
             result,
             0,
@@ -9018,7 +9001,7 @@ impl Factory {
         let mut mode = rt::room!(WriteBarrierModeScope);
         HeapObject::GetWriteBarrierMode(&raw mut mode, result.op_arrow() as *mut HeapObject, no_gc);
         let _mode = rt::guard(&raw mut mode);
-        TaggedArrayBase_FixedArray_Object::CopyElements_Tagged_FixedArray(
+        <TaggedArrayBase<FixedArray, Object>>::CopyElements_Tagged_FixedArray(
             Self::isolate(this),
             result,
             0,
@@ -9030,8 +9013,8 @@ impl Factory {
         // TODO(jgruber,v8:14345): Enable the static assert once all T's support it:
         // static_assert(T::kElementSize == kTaggedSize);
         MemsetTagged_T::<CompressedObjectSlot>(
-            TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
-                result.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
+                result.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 old_len,
             )
             .base,
@@ -9176,7 +9159,7 @@ impl Factory {
         let mut mode = rt::room!(WriteBarrierModeScope);
         HeapObject::GetWriteBarrierMode(&raw mut mode, result.op_arrow() as *mut HeapObject, no_gc);
         let _mode = rt::guard(&raw mut mode);
-        TaggedArrayBase_WeakFixedArray_MaybeObject::CopyElements_Tagged_WeakFixedArray(
+        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::CopyElements_Tagged_WeakFixedArray(
             Self::isolate(this),
             result,
             0,
@@ -9189,8 +9172,8 @@ impl Factory {
         // static_assert(T::kElementSize == kTaggedSize);
         MemsetTagged_T::<CompressedObjectSlot>(
             CompressedObjectSlot::new_T::<CompressedMaybeObjectSlot>(
-                TaggedArrayBase_WeakFixedArray_MaybeObject::internal_RawFieldOfElementAt_u32_const_8fc37(
-                    result.op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_RawFieldOfElementAt_u32_const_8fc37(
+                    result.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                     old_len,
                 )
                 .base,
@@ -9492,7 +9475,7 @@ impl Factory {
             HeapObject::address(array.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
                 .wrapping_add(offset_of!(FixedDoubleArray, base.base.length_)),
             StrongAlias::<HeapObjectSizeTag, u32>::base_new_T_68e01(
-                (PrimitiveArrayBase_FixedDoubleArray_f64::internal_SizeFor_i32_1c1a1(len as i32) as usize)
+                (<PrimitiveArrayBase<FixedDoubleArray, f64>>::internal_SizeFor_i32_1c1a1(len as i32) as usize)
                     .wrapping_sub(offset_of!(FixedDoubleArray, base.base.length_)) as u32,
             ),
         );
@@ -10289,7 +10272,7 @@ impl Factory {
         Self::InitializeJSObjectFromMap(
             this,
             map.internal_op_deref_const_6bcd5(),
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(
                 global.internal_op_deref_const_a21ff(),
             ),
             optional_cd02::new_Tagged_GlobalDictionary_0(dictionary.internal_op_deref_const_a21ff()),
@@ -10323,8 +10306,8 @@ impl Factory {
     /// Initializes a JSObject based on its map.
     pub unsafe fn InitializeJSObjectFromMap(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        obj: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        obj: internal_Tagged_c3d49<JSObject>,
         mut maybe_properties: optional_cd02,
         new_js_object_type: NewJSObjectType,
     ) {
@@ -10374,8 +10357,8 @@ impl Factory {
     /// Initializes JSObject body starting at given offset.
     pub unsafe fn InitializeJSObjectBody(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<JSObject>,
+        map: internal_Tagged_c3d49<Map>,
         start_offset: i32,
         new_js_object_type: NewJSObjectType,
     ) {
@@ -10694,7 +10677,7 @@ impl Factory {
             JSArray::set_length(raw.op_arrow(), Smi::zero());
             JSObject::set_elements(
                 raw.op_arrow() as *mut JSObject,
-                internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+                <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                     FactoryBase::<Self>::internal_empty_fixed_array_fccb0(this as *mut FactoryBase<Self>)
                         .internal_op_deref_const_a21ff(),
                 ),
@@ -11079,7 +11062,7 @@ impl Factory {
         );
         SourceTextModule::set_code(
             module.op_arrow(),
-            internal_Tagged_351e1::<Union_1fd9, Tagged_HeapObject>::internal_new_T_674_418ab::<SharedFunctionInfo>(
+            <internal_Tagged_351e1<Union_1fd9>>::internal_new_T_674_418ab::<SharedFunctionInfo>(
                 sfi.internal_op_deref_const_6bcd5(),
             ),
             UPDATE_WRITE_BARRIER,
@@ -11152,9 +11135,7 @@ impl Factory {
         );
         SourceTextModule::set_async_parent_modules(
             module.op_arrow(),
-            internal_Tagged_c3d49::<ArrayList, Tagged_HeapObject>::internal_new_T_768_ad19d::<ArrayList>(
-                roots.empty_array_list(),
-            ),
+            <internal_Tagged_c3d49<ArrayList>>::internal_new_T_768_ad19d::<ArrayList>(roots.empty_array_list()),
             UPDATE_WRITE_BARRIER,
         );
         SourceTextModule::set_pending_async_dependencies(module.op_arrow(), 0);
@@ -11248,7 +11229,7 @@ impl Factory {
 
     pub unsafe fn NewJSArrayBuffer(
         this: *mut Self,
-        mut backing_store: shared_ptr<BackingStore, *mut BackingStore>,
+        mut backing_store: shared_ptr<BackingStore>,
         allocation: AllocationType,
     ) -> Handle<JSArrayBuffer> {
         let _backing_store = rt::guard(&raw mut backing_store);
@@ -11282,7 +11263,7 @@ impl Factory {
             result.internal_op_arrow_const_e867b().op_arrow(),
             StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
             resizable_by_js,
-            shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_8c1f9(&raw mut backing_store),
+            <shared_ptr<BackingStore>>::__Cr_new_T_8c1f9(&raw mut backing_store),
             Self::isolate(this),
             Tagged_MaybeObject::internal_new_Tagged_Smi_674_269b3(JSArrayBuffer::kNoView),
         );
@@ -11389,7 +11370,7 @@ impl Factory {
             array_buffer.internal_op_arrow_const_e867b().op_arrow(),
             StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
             resizable,
-            shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_f7ca(&raw mut backing_store),
+            <shared_ptr<BackingStore>>::new_BackingStore_f7ca(&raw mut backing_store),
             Self::isolate(this),
             Tagged_MaybeObject::internal_new_Tagged_Smi_674_269b3(JSArrayBuffer::kNoView),
         );
@@ -11398,7 +11379,7 @@ impl Factory {
 
     pub unsafe fn NewJSSharedArrayBuffer(
         this: *mut Self,
-        mut backing_store: shared_ptr<BackingStore, *mut BackingStore>,
+        mut backing_store: shared_ptr<BackingStore>,
     ) -> Handle<JSArrayBuffer> {
         let _backing_store = rt::guard(&raw mut backing_store);
         let map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
@@ -11432,7 +11413,7 @@ impl Factory {
             result.internal_op_arrow_const_e867b().op_arrow(),
             StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true),
             resizable,
-            shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_8c1f9(&raw mut backing_store),
+            <shared_ptr<BackingStore>>::__Cr_new_T_8c1f9(&raw mut backing_store),
             Self::isolate(this),
             Tagged_MaybeObject::internal_new_Tagged_Smi_674_269b3(JSArrayBuffer::kNoView),
         );
@@ -11725,7 +11706,7 @@ impl Factory {
         );
         // TODO(v8) remove once embedder data slots are always zero-initialized.
         InitEmbedderFields(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArrayBufferView>(raw),
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSArrayBufferView>(raw),
             Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base),
         );
         array_buffer_view
@@ -11916,6 +11897,7 @@ impl Factory {
         bound_args: base_Vector_02473<DirectHandle<Object>>,
         prototype: DirectHandle_JSPrototype,
     ) -> MaybeDirectHandle<JSBoundFunction> {
+        const { assert!(Code::kMaxArguments as u32 <= FixedArray::kMaxLength) };
         if bound_args.length() >= Code::kMaxArguments {
             let isolate = Self::isolate(this);
             Isolate::Throw(
@@ -11935,11 +11917,13 @@ impl Factory {
         SaveAndSwitchContext::ctor(
             save,
             Self::isolate(this),
-            internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
-                *optional_Tagged_NativeContext::__Cr_value_35947(&mut JSReceiver::GetCreationContext(
+            <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(*__Cr_optional_15d95::<
+                internal_Tagged_c3d49<NativeContext>,
+            >::__Cr_value_35947(
+                &mut JSReceiver::GetCreationContext(
                     target_function.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                )),
-            ),
+                ),
+            )),
         );
         let _save = rt::guard(save);
         // Create the [[BoundArguments]] for the result.
@@ -11959,9 +11943,9 @@ impl Factory {
             );
             let mut i: i32 = 0;
             while i < bound_args.length() {
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     bound_arguments.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     i as u32,
                     (*bound_args.op_index(i as usize)).internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -12161,7 +12145,7 @@ impl Factory {
         Self::InitializeJSObjectFromMap(
             this,
             map.internal_op_deref_const_6bcd5(),
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalProxy>(raw),
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalProxy>(raw),
             optional_cd02::__Cr_new_T_389_124fd(internal_UncheckedCast_Tagged_Object_244_822fb::<Union_Smi_b316>(
                 raw_properties_or_hash.internal_op_deref_const_1a7e3(),
             )),
@@ -12200,7 +12184,7 @@ impl Factory {
         JSObject::initialize_elements(message_obj.op_arrow() as *mut JSObject);
         JSObject::set_elements(
             message_obj.op_arrow() as *mut JSObject,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                 FactoryBase::<Self>::internal_empty_fixed_array_fccb0(this as *mut FactoryBase<Self>)
                     .internal_op_deref_const_a21ff(),
             ),
@@ -12612,9 +12596,9 @@ impl Factory {
             Self::isolate(this),
         );
         // Check to see whether there is a matching element in the cache.
-        let result = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+        let result = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
             cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             number_of_properties as u32,
         );
         let mut heap_object = Tagged_HeapObject::new();
@@ -12630,9 +12614,9 @@ impl Factory {
         }
         // Create a new map and add it to the cache.
         let map = Map::Create(Self::isolate(this), number_of_properties);
-        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
             cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+                as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
             number_of_properties as u32,
             Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(map.internal_op_deref_const_a21ff())),
             kDefaultMode,
@@ -12717,7 +12701,7 @@ impl Factory {
         regexp: DirectHandle<JSRegExp>,
         original_source: DirectHandle<String_>,
         escaped_source: DirectHandle<String_>,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
         pattern: DirectHandle<String_>,
     ) {
         let regexp_data = Self::NewAtomRegExpData(this, original_source, escaped_source, flags, pattern);
@@ -12735,7 +12719,7 @@ impl Factory {
         regexp: DirectHandle<JSRegExp>,
         original_source: DirectHandle<String_>,
         escaped_source: DirectHandle<String_>,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
         capture_count: i32,
         backtrack_limit: u32,
         bit_field: u32,
@@ -12765,7 +12749,7 @@ impl Factory {
         regexp: DirectHandle<JSRegExp>,
         original_source: DirectHandle<String_>,
         escaped_source: DirectHandle<String_>,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
         capture_count: i32,
         capture_name_map: DirectHandle<TrustedFixedArray>,
     ) {
@@ -12788,12 +12772,12 @@ impl Factory {
         this: *mut Self,
         original_source: DirectHandle<String_>,
         escaped_source: DirectHandle<String_>,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
         pattern: DirectHandle<String_>,
     ) -> DirectHandle<RegExpData> {
         let wrapper = FactoryBase::<Self>::internal_NewRegExpDataWrapper_04e95(this as *mut FactoryBase<Self>);
         let size = size_of::<AtomRegExpData>() as i32;
-        let result = FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, size, allocation_type::kTrusted, internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(Self::read_only_roots(this).atom_regexp_data_map()), kTaggedAligned, AllocationHint::new());
+        let result = FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, size, allocation_type::kTrusted, <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(Self::read_only_roots(this).atom_regexp_data_map()), kTaggedAligned, AllocationHint::new());
         let instance = TrustedCast_Tagged_HeapObject::<AtomRegExpData>(result, SourceLocation::CurrentIfDebug());
         RegExpData::set_type_tag(instance.op_arrow() as *mut RegExpData, reg_exp_data_type::ATOM);
         RegExpData::set_original_source(
@@ -12814,9 +12798,7 @@ impl Factory {
         ExposedTrustedObject::InitAndPublish(instance.op_arrow() as *mut ExposedTrustedObject, Self::isolate(this));
         RegExpDataWrapper::set_data(
             raw_wrapper.op_arrow(),
-            internal_Tagged_c3d49::<RegExpData, Tagged_HeapObject>::internal_new_T_768_2b277::<AtomRegExpData>(
-                instance,
-            ),
+            <internal_Tagged_c3d49<RegExpData>>::internal_new_T_768_2b277::<AtomRegExpData>(instance),
             UPDATE_WRITE_BARRIER,
         );
         DirectHandle::<RegExpData>::new_T_669::<AtomRegExpData>(internal_direct_handle_T_Isolate_ptr_140_6c2a3::<
@@ -12828,7 +12810,7 @@ impl Factory {
         this: *mut Self,
         original_source: DirectHandle<String_>,
         escaped_source: DirectHandle<String_>,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
         capture_count: i32,
         backtrack_limit: u32,
         bit_field: u32,
@@ -12836,7 +12818,7 @@ impl Factory {
     ) -> DirectHandle<RegExpData> {
         let wrapper = FactoryBase::<Self>::internal_NewRegExpDataWrapper_04e95(this as *mut FactoryBase<Self>);
         let size = size_of::<IrRegExpData>() as i32;
-        let result = FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, size, allocation_type::kTrusted, internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(Self::read_only_roots(this).ir_regexp_data_map()), kTaggedAligned, AllocationHint::new());
+        let result = FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, size, allocation_type::kTrusted, <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(Self::read_only_roots(this).ir_regexp_data_map()), kTaggedAligned, AllocationHint::new());
         let instance = TrustedCast_Tagged_HeapObject::<IrRegExpData>(result, SourceLocation::CurrentIfDebug());
         RegExpData::set_type_tag(instance.op_arrow() as *mut RegExpData, reg_exp_data_type::IRREGEXP);
         RegExpData::set_original_source(
@@ -12871,7 +12853,7 @@ impl Factory {
         ExposedTrustedObject::InitAndPublish(instance.op_arrow() as *mut ExposedTrustedObject, Self::isolate(this));
         RegExpDataWrapper::set_data(
             raw_wrapper.op_arrow(),
-            internal_Tagged_c3d49::<RegExpData, Tagged_HeapObject>::internal_new_T_768_2b277::<IrRegExpData>(instance),
+            <internal_Tagged_c3d49<RegExpData>>::internal_new_T_768_2b277::<IrRegExpData>(instance),
             UPDATE_WRITE_BARRIER,
         );
         DirectHandle::<RegExpData>::new_T_669::<IrRegExpData>(internal_direct_handle_T_Isolate_ptr_140_6c2a3::<
@@ -12883,13 +12865,13 @@ impl Factory {
         this: *mut Self,
         original_source: DirectHandle<String_>,
         escaped_source: DirectHandle<String_>,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
         capture_count: i32,
         capture_name_map: DirectHandle<TrustedFixedArray>,
     ) -> DirectHandle<RegExpData> {
         let wrapper = FactoryBase::<Self>::internal_NewRegExpDataWrapper_04e95(this as *mut FactoryBase<Self>);
         let size = size_of::<IrRegExpData>() as i32;
-        let result = FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, size, allocation_type::kTrusted, internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(Self::read_only_roots(this).ir_regexp_data_map()), kTaggedAligned, AllocationHint::new());
+        let result = FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, size, allocation_type::kTrusted, <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(Self::read_only_roots(this).ir_regexp_data_map()), kTaggedAligned, AllocationHint::new());
         let instance = TrustedCast_Tagged_HeapObject::<IrRegExpData>(result, SourceLocation::CurrentIfDebug());
         // TODO(mbid,v8:10765): At the moment the ExperimentalRegExpData is just an
         // alias of IrRegExpData, with most fields set to some default/uninitialized
@@ -12926,7 +12908,7 @@ impl Factory {
         ExposedTrustedObject::InitAndPublish(instance.op_arrow() as *mut ExposedTrustedObject, Self::isolate(this));
         RegExpDataWrapper::set_data(
             raw_wrapper.op_arrow(),
-            internal_Tagged_c3d49::<RegExpData, Tagged_HeapObject>::internal_new_T_768_2b277::<IrRegExpData>(instance),
+            <internal_Tagged_c3d49<RegExpData>>::internal_new_T_768_2b277::<IrRegExpData>(instance),
             UPDATE_WRITE_BARRIER,
         );
         DirectHandle::<RegExpData>::new_T_669::<IrRegExpData>(internal_direct_handle_T_Isolate_ptr_140_6c2a3::<
@@ -13054,6 +13036,7 @@ impl Factory {
         let rw_attribs = DONT_ENUM | DONT_DELETE;
         let roc_attribs = DONT_ENUM | READ_ONLY;
         let mut field_index: i32 = 0;
+        const { assert!(JSFunctionOrBoundFunctionOrWrappedFunction::kLengthDescriptorIndex == 0) };
         // Add length accessor.
         let mut d = Descriptor::AccessorConstant(
             DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
@@ -13067,6 +13050,7 @@ impl Factory {
             Self::isolate(this),
             &raw mut d,
         );
+        const { assert!(JSFunctionOrBoundFunctionOrWrappedFunction::kNameDescriptorIndex == 1) };
         if IsFunctionModeWithName(function_mode) {
             // Add name field.
             let name = DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
@@ -13213,7 +13197,7 @@ impl Factory {
         JSPromise::set_flags(raw.op_arrow(), JSPromise_Flags::new());
         // TODO(v8) remove once embedder data slots are always zero-initialized.
         InitEmbedderFields(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSPromise>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSPromise>(
                 promise.internal_op_deref_const_a21ff(),
             ),
             Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base),
@@ -13386,7 +13370,7 @@ impl Factory {
 }
 
 #[inline]
-pub unsafe fn InitializeTemplate(that: internal_Tagged_c3d49<TemplateInfo, Tagged_HeapObject>, is_cacheable: bool) {
+pub unsafe fn InitializeTemplate(that: internal_Tagged_c3d49<TemplateInfo>, is_cacheable: bool) {
     TemplateInfo::set_template_info_flags(that.op_arrow(), TemplateInfo_Flags::new(0));
     TemplateInfo::set_serial_number(that.op_arrow(), TemplateInfo::kUninitializedSerialNumber as u32);
     TemplateInfo::set_is_cacheable(that.op_arrow(), is_cacheable);
@@ -13394,14 +13378,12 @@ pub unsafe fn InitializeTemplate(that: internal_Tagged_c3d49<TemplateInfo, Tagge
 
 #[inline]
 pub unsafe fn InitializeTemplateWithProperties(
-    that: internal_Tagged_c3d49<TemplateInfoWithProperties, Tagged_HeapObject>,
+    that: internal_Tagged_c3d49<TemplateInfoWithProperties>,
     roots: ReadOnlyRoots,
     is_cacheable: bool,
 ) {
     InitializeTemplate(
-        internal_Tagged_c3d49::<TemplateInfo, Tagged_HeapObject>::internal_new_T_768_2b277::<TemplateInfoWithProperties>(
-            that,
-        ),
+        <internal_Tagged_c3d49<TemplateInfo>>::internal_new_T_768_2b277::<TemplateInfoWithProperties>(that),
         is_cacheable,
     );
     TemplateInfoWithProperties::set_number_of_properties(that.op_arrow(), 0);
@@ -13423,14 +13405,12 @@ impl Factory {
         length: i32,
         do_not_cache: bool,
     ) -> DirectHandle<FunctionTemplateInfo> {
-        let obj = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<FunctionTemplateInfo>(FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, size_of::<FunctionTemplateInfo>() as i32, allocation_type::kOld, internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(Self::read_only_roots(this).function_template_info_map()), kTaggedAligned, AllocationHint::new()), SourceLocation::CurrentIfDebug());
+        let obj = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<FunctionTemplateInfo>(FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, size_of::<FunctionTemplateInfo>() as i32, allocation_type::kOld, <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(Self::read_only_roots(this).function_template_info_map()), kTaggedAligned, AllocationHint::new()), SourceLocation::CurrentIfDebug());
         // Disallow GC until all fields of obj have acceptable types.
         let raw = obj;
         let roots = ReadOnlyRoots::new_Isolate_ptr(Self::isolate(this));
         InitializeTemplateWithProperties(
-            internal_Tagged_c3d49::<TemplateInfoWithProperties, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                FunctionTemplateInfo,
-            >(raw),
+            <internal_Tagged_c3d49<TemplateInfoWithProperties>>::internal_new_T_768_2b277::<FunctionTemplateInfo>(raw),
             roots,
             !do_not_cache,
         );
@@ -13491,14 +13471,12 @@ impl Factory {
         constructor: DirectHandle<FunctionTemplateInfo>,
         do_not_cache: bool,
     ) -> DirectHandle<ObjectTemplateInfo> {
-        let obj = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<ObjectTemplateInfo>(FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, size_of::<ObjectTemplateInfo>() as i32, allocation_type::kOld, internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(Self::read_only_roots(this).object_template_info_map()), kTaggedAligned, AllocationHint::new()), SourceLocation::CurrentIfDebug());
+        let obj = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<ObjectTemplateInfo>(FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, size_of::<ObjectTemplateInfo>() as i32, allocation_type::kOld, <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(Self::read_only_roots(this).object_template_info_map()), kTaggedAligned, AllocationHint::new()), SourceLocation::CurrentIfDebug());
         // Disallow GC until all fields of obj have acceptable types.
         let raw = obj;
         let roots = ReadOnlyRoots::new_Isolate_ptr(Self::isolate(this));
         InitializeTemplateWithProperties(
-            internal_Tagged_c3d49::<TemplateInfoWithProperties, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                ObjectTemplateInfo,
-            >(raw),
+            <internal_Tagged_c3d49<TemplateInfoWithProperties>>::internal_new_T_768_2b277::<ObjectTemplateInfo>(raw),
             roots,
             !do_not_cache,
         );
@@ -13530,9 +13508,7 @@ impl Factory {
         );
         let obj = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<DictionaryTemplateInfo>(FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, size_of::<DictionaryTemplateInfo>() as i32, allocation_type::kOld, map.internal_op_deref_const_6bcd5(), kTaggedAligned, AllocationHint::new()), SourceLocation::CurrentIfDebug());
         InitializeTemplate(
-            internal_Tagged_c3d49::<TemplateInfo, Tagged_HeapObject>::internal_new_T_768_2b277::<DictionaryTemplateInfo>(
-                obj,
-            ),
+            <internal_Tagged_c3d49<TemplateInfo>>::internal_new_T_768_2b277::<DictionaryTemplateInfo>(obj),
             true,
         );
         DictionaryTemplateInfo::set_property_names(
@@ -13545,6 +13521,7 @@ impl Factory {
 
     pub unsafe fn NewTrustedForeign(this: *mut Self, addr: usize) -> Handle<TrustedForeign> {
         // Statically ensure that it is safe to allocate foreigns in paged spaces.
+        const { assert!(size_of::<TrustedForeign>() <= kMaxRegularHeapObjectSize as usize) };
         let map = FactoryBase::<Self>::internal_trusted_foreign_map_318df(this as *mut FactoryBase<Self>)
             .internal_op_deref_const_a21ff();
         let foreign = TrustedCast_Tagged_HeapObject::<TrustedForeign>(FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, Map::instance_size(map.op_arrow()), allocation_type::kTrusted, map, kTaggedAligned, AllocationHint::new()), SourceLocation::CurrentIfDebug());
@@ -13719,14 +13696,21 @@ impl Factory_JSFunctionBuilder {
         let header_size: i32;
         if JSFunction::has_prototype_slot(function.op_arrow()) {
             header_size = JSFunctionWithPrototype::kHeaderSize;
-            JSFunction::set_prototype_or_initial_map(function.op_arrow(), internal_Tagged_351e1::<Union_JSReceiver_Map_Tuple2_TheHole, Tagged_HeapObject>::internal_new_T_674_75701::<TheHole>(ReadOnlyRoots::new_Isolate_ptr(isolate).the_hole_value()), kReleaseStore, SKIP_WRITE_BARRIER);
+            JSFunction::set_prototype_or_initial_map(
+                function.op_arrow(),
+                <internal_Tagged_351e1<Union_JSReceiver_Map_Tuple2_TheHole>>::internal_new_T_674_75701::<TheHole>(
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).the_hole_value(),
+                ),
+                kReleaseStore,
+                SKIP_WRITE_BARRIER,
+            );
         } else {
             header_size = JSFunctionWithoutPrototype::kHeaderSize;
         }
         // Potentially body initialization.
         Factory::InitializeJSObjectBody(
             factory,
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSFunction>(function),
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSFunction>(function),
             map.internal_op_deref_const_6bcd5(),
             header_size,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
@@ -13760,10 +13744,12 @@ impl Factory_JSFunctionBuilder {
 
 impl Factory {
     pub unsafe fn NewHashSeedWrapper(this: *mut Self) -> Handle<HashSeedWrapper> {
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        const { assert!(size_of::<HashSeedWrapper>() <= kMaxRegularHeapObjectSize as usize) };
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             Self::read_only_roots(this).hash_seed_wrapper_map(),
         );
         let data_offset: usize = offset_of!(HashSeedWrapper, data_);
+        const { assert!(offset_of!(HashSeedWrapper, data_) == 4 || offset_of!(HashSeedWrapper, data_) == 8) };
         let alignment: AllocationAlignment = if data_offset == 4 { kDoubleUnaligned } else { kDoubleAligned };
         let result = FactoryBase::<Self>::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(this as *mut FactoryBase<Self>, size_of::<HashSeedWrapper>() as i32, allocation_type::kReadOnly, map, alignment, AllocationHint::new());
         internal_handle_T_Isolate_ptr_72_3c72b::<HashSeedWrapper>(
@@ -13787,7 +13773,7 @@ impl Factory {
             {
                 Heap::CollectAllGarbage(
                     Isolate::heap(Self::isolate(this)),
-                    Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
+                    <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
                     garbage_collection_reason::kTesting,
                     kNoGCCallbackFlags,
                     StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),

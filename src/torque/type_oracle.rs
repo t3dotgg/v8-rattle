@@ -18,7 +18,7 @@ use crate::lib::__vector::vector::{
     vector_unique_ptr_Namespace, vector_unique_ptr_Type,
 };
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::contextual::{ContextualVariable, ContextualVariable_Scope};
 use crate::src::base::flags::Flags;
 use crate::src::torque::ast::{
@@ -264,9 +264,9 @@ impl TypeOracle {
     #[inline]
     pub unsafe fn GetAbstractType(
         parent: *const Type,
-        name: *mut string,
-        flags: Flags<i32, i32>,
-        generated: *mut string,
+        name: *mut basic_string<i8>,
+        flags: Flags<i32>,
+        generated: *mut basic_string<i8>,
         non_constexpr_version: *const Type,
         specialized_from: *mut MaybeSpecializationKey,
     ) -> *const AbstractType {
@@ -346,9 +346,9 @@ impl TypeOracle {
     #[inline]
     pub unsafe fn GetClassType(
         parent: *const Type,
-        name: *const string,
-        flags: Flags<i32, i32>,
-        generates: *const string,
+        name: *const basic_string<i8>,
+        flags: Flags<i32>,
+        generates: *const basic_string<i8>,
         decl: *mut ClassDeclaration,
         alias: *const TypeAlias,
     ) -> *mut ClassType {
@@ -374,9 +374,9 @@ impl TypeOracle {
     ) -> *const BuiltinPointerType {
         let self_: *mut Self = ContextualVariable::<Self, Self>::base_Get_236ad();
         let builtin_type: *const Type = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             rt::ok!(Self::GetBuiltinType(self_, {
-                string::ctor_0(t_1.p(), *BUILTIN_POINTER_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), *BUILTIN_POINTER_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }))
         };
@@ -410,9 +410,9 @@ impl TypeOracle {
 
     #[inline]
     pub unsafe fn GetReferenceGeneric(is_const: bool) -> *mut GenericType {
-        rt::temp!(t_3, [string; 1]);
+        rt::temp!(t_3, [basic_string<i8>; 1]);
         rt::temp!(t_2, vector_string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_5, basic_string<i8>);
         rt::temp!(t_1, QualifiedName);
         rt::ok!(Declarations::LookupUniqueGenericType({
             QualifiedName::ctor_vector_string(
@@ -420,19 +420,23 @@ impl TypeOracle {
                 {
                     vector_string::__Cr_ctor_initializer_list_string_bb016(
                         t_2.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                let a_4 = t_3.p() as *mut string;
-                                string::ctor_0(a_4, *TORQUE_INTERNAL_NAMESPACE_STRING.p(), rt::zeroed!(allocator<i8>));
+                                let a_4 = t_3.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(
+                                    a_4,
+                                    *TORQUE_INTERNAL_NAMESPACE_STRING.p(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_3.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 1,
                         },
                     );
                     t_2.live()
                 },
                 {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_5.p(),
                         if is_const { *CONST_REFERENCE_TYPE_STRING.p() } else { *MUTABLE_REFERENCE_TYPE_STRING.p() },
                         rt::zeroed!(allocator<i8>),
@@ -452,11 +456,11 @@ impl TypeOracle {
 
     #[inline]
     pub unsafe fn GetMutableSliceGeneric() -> *mut GenericType {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, QualifiedName);
         rt::ok!(Declarations::LookupUniqueGenericType({
             QualifiedName::ctor(t_1.p(), {
-                string::ctor_0(t_2.p(), *MUTABLE_SLICE_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), *MUTABLE_SLICE_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             t_1.live()
@@ -465,11 +469,11 @@ impl TypeOracle {
 
     #[inline]
     pub unsafe fn GetConstSliceGeneric() -> *mut GenericType {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, QualifiedName);
         rt::ok!(Declarations::LookupUniqueGenericType({
             QualifiedName::ctor(t_1.p(), {
-                string::ctor_0(t_2.p(), *CONST_SLICE_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), *CONST_SLICE_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             t_1.live()
@@ -478,27 +482,27 @@ impl TypeOracle {
 
     #[inline]
     pub unsafe fn GetWeakGeneric() -> *mut GenericType {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         Declarations::LookupGlobalUniqueGenericType({
-            string::ctor_0(t_1.p(), *WEAK_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *WEAK_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         })
     }
 
     #[inline]
     pub unsafe fn GetSmiTaggedGeneric() -> *mut GenericType {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Declarations::LookupGlobalUniqueGenericType({
-            string::ctor_0(t_1.p(), *SMI_TAGGED_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *SMI_TAGGED_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetLazyGeneric() -> *mut GenericType {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Declarations::LookupGlobalUniqueGenericType({
-            string::ctor_0(t_1.p(), *LAZY_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *LAZY_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
@@ -610,16 +614,16 @@ impl TypeOracle {
     }
 
     #[inline]
-    pub unsafe fn GetTopType(reason: *mut string, source_type: *const Type) -> *const TopType {
+    pub unsafe fn GetTopType(reason: *mut basic_string<i8>, source_type: *const Type) -> *const TopType {
         let mut type_: unique_ptr_TopType = {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             unique_ptr_TopType::new_165({
                 let p_1 = rt::operator_new(size_of::<TopType>()) as *mut TopType;
 
                 TopType::ctor(
                     p_1,
                     {
-                        string::__Cr_ctor_string_ref_c350e(t_2.p(), reason);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), reason);
                         t_2.live()
                     },
                     source_type,
@@ -638,171 +642,171 @@ impl TypeOracle {
 
     #[inline]
     pub unsafe fn GetArgumentsType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *ARGUMENTS_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *ARGUMENTS_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetBoolType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *BOOL_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *BOOL_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetConstexprBoolType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *CONSTEXPR_BOOL_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *CONSTEXPR_BOOL_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetConstexprStringType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *CONSTEXPR_STRING_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *CONSTEXPR_STRING_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetConstexprInstanceTypeType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *CONSTEXPR_INSTANCE_TYPE_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *CONSTEXPR_INSTANCE_TYPE_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetVoidType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *VOID_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *VOID_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetRawPtrType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *RAWPTR_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *RAWPTR_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetExternalPointerType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *EXTERNALPTR_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *EXTERNALPTR_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetCppHeapPointerType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *CPPHEAPPTR_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *CPPHEAPPTR_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetTrustedPointerType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *TRUSTEDPTR_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *TRUSTEDPTR_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetProtectedPointerType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *PROTECTEDPTR_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *PROTECTEDPTR_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetObjectType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *OBJECT_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *OBJECT_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetHeapObjectType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *HEAP_OBJECT_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *HEAP_OBJECT_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetTaggedZeroPatternType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *TAGGED_ZERO_PATTERN_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *TAGGED_ZERO_PATTERN_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetJSAnyType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *JSANY_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *JSANY_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetJSObjectType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *JSOBJECT_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *JSOBJECT_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetTaggedType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *TAGGED_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *TAGGED_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetStrongTaggedType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *STRONG_TAGGED_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *STRONG_TAGGED_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetUninitializedHeapObjectType() -> *const Type {
-        rt::temp!(t_3, [string; 1]);
+        rt::temp!(t_3, [basic_string<i8>; 1]);
         rt::temp!(t_2, vector_string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_5, basic_string<i8>);
         rt::temp!(t_1, QualifiedName);
         rt::ok!(Self::GetBuiltinType_QualifiedName_ref(ContextualVariable::<Self, Self>::base_Get_236ad(), {
             QualifiedName::ctor_vector_string(
@@ -810,19 +814,27 @@ impl TypeOracle {
                 {
                     vector_string::__Cr_ctor_initializer_list_string_bb016(
                         t_2.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                let a_4 = t_3.p() as *mut string;
-                                string::ctor_0(a_4, *TORQUE_INTERNAL_NAMESPACE_STRING.p(), rt::zeroed!(allocator<i8>));
+                                let a_4 = t_3.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(
+                                    a_4,
+                                    *TORQUE_INTERNAL_NAMESPACE_STRING.p(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_3.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 1,
                         },
                     );
                     t_2.live()
                 },
                 {
-                    string::ctor_0(t_5.p(), *UNINITIALIZED_HEAP_OBJECT_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_5.p(),
+                        *UNINITIALIZED_HEAP_OBJECT_TYPE_STRING.p(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_5.live()
                 },
             );
@@ -832,234 +844,238 @@ impl TypeOracle {
 
     #[inline]
     pub unsafe fn GetSmiType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *SMI_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *SMI_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetConstStringType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *CONST_STRING_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *CONST_STRING_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetStringType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *STRING_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *STRING_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetNumberType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *NUMBER_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *NUMBER_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetIntPtrType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *INTPTR_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *INTPTR_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetUIntPtrType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *UINTPTR_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *UINTPTR_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetInt64Type() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *INT64_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *INT64_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetUint64Type() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *UINT64_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *UINT64_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetInt32Type() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *INT32_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *INT32_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetUint32Type() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *UINT32_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *UINT32_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetUint31Type() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *UINT31_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *UINT31_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetInt16Type() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *INT16_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *INT16_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetUint16Type() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *UINT16_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *UINT16_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetInt8Type() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *INT8_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *INT8_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetUint8Type() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *UINT8_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *UINT8_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetFloat64Type() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *FLOAT64_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *FLOAT64_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetFloat64OrUndefinedOrHoleType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *FLOAT64_OR_UNDEFINED_OR_HOLE_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                t_1.p(),
+                *FLOAT64_OR_UNDEFINED_OR_HOLE_TYPE_STRING.p(),
+                rt::zeroed!(allocator<i8>),
+            );
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetConstFloat64Type() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *CONST_FLOAT64_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *CONST_FLOAT64_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetIntegerLiteralType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *INTEGER_LITERAL_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *INTEGER_LITERAL_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetNeverType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *NEVER_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *NEVER_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetConstInt31Type() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *CONST_INT31_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *CONST_INT31_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetConstInt32Type() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *CONST_INT32_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *CONST_INT32_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetContextType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *CONTEXT_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *CONTEXT_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetNoContextType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *NO_CONTEXT_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *NO_CONTEXT_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetNativeContextType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *NATIVE_CONTEXT_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *NATIVE_CONTEXT_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
 
     #[inline]
     pub unsafe fn GetJSFunctionType() -> *const Type {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(Self::GetBuiltinType(ContextualVariable::<Self, Self>::base_Get_236ad(), {
-            string::ctor_0(t_1.p(), *JS_FUNCTION_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), *JS_FUNCTION_TYPE_STRING.p(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
@@ -1073,9 +1089,9 @@ impl TypeOracle {
             {
                 rt::local!(range_1, vector_GenericCallable_ptr);
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     rt::ok!(Declarations::LookupGeneric(range_1, {
-                        string::ctor_0(t_1.p(), *kFromConstexprMacroName.p(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_1.p(), *kFromConstexprMacroName.p(), rt::zeroed!(allocator<i8>));
                         t_1.live()
                     }));
                 }
@@ -1155,12 +1171,12 @@ impl TypeOracle {
     }
 
     #[inline]
-    pub unsafe fn GetBuiltinType(this: *mut Self, name: *const string) -> *const Type {
-        rt::temp!(t_2, string);
+    pub unsafe fn GetBuiltinType(this: *mut Self, name: *const basic_string<i8>) -> *const Type {
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, QualifiedName);
         rt::ok!(Self::GetBuiltinType_QualifiedName_ref(this, {
             QualifiedName::ctor(t_1.p(), {
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), name);
                 t_2.live()
             });
             t_1.live()

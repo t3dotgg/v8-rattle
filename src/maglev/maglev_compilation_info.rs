@@ -13,10 +13,10 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{
     __Cr___optional_destruct_base_85709, __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_Zone_0,
-    __optional_move_base_string_0, __optional_storage_base_string,
+    __optional_storage_base_string, optional_string,
 };
 use crate::lib::__utility::in_place::in_place;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::common::globals::kRelaxedLoad;
 use crate::src::compiler::heap_refs::SharedFunctionInfoRef;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
@@ -36,7 +36,7 @@ use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::utils::identity_map::internal_IdentityMap_77165;
 use crate::src::utils::utils::BytecodeOffset;
@@ -112,7 +112,7 @@ impl MaglevCompilationInfo {
         mut js_broker: __Cr_optional_15d95<*mut JSHeapBroker>,
         specialize_to_function_context: __Cr_optional_15d95<bool>,
         is_turbolev: bool,
-        function_name: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        function_name: *mut optional_string,
         shared: MaybeHandle<SharedFunctionInfo>,
         bytecode: MaybeHandle<BytecodeArray>,
     ) {
@@ -142,12 +142,12 @@ impl MaglevCompilationInfo {
         if __optional_storage_base_string::__Cr_has_value_const_c7ad7(
             &raw const (*function_name).base.base.base.base.base,
         ) {
-            string::__Cr_ctor_string_ref_c350e(
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
                 &raw mut (*this).function_name_,
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(function_name),
+                optional_string::__Cr_op_deref_6c06b(function_name),
             );
         } else {
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 &raw mut (*this).function_name_,
                 rt::scoped(SharedFunctionInfo::DebugNameCStr(
                     JSFunction::shared(function.internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
@@ -275,7 +275,7 @@ impl MaglevCompilationInfo {
         unique_ptr_PersistentHandles::__Cr_dtor_6d1e6(&raw mut (*this).ph_);
         unique_ptr_MaglevCodeGenerator::__Cr_dtor_b9191(&raw mut (*this).code_generator_);
         unique_ptr_MaglevGraphLabeller::__Cr_dtor_ff467(&raw mut (*this).graph_labeller_);
-        string::__Cr_dtor_8796b(&raw mut (*this).function_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).function_name_);
         __Cr_optional_695cf::<Zone, __optional_move_base_Zone_0>::__Cr_dtor_7b62e(&raw mut (*this).zone_);
     }
 
@@ -320,7 +320,7 @@ impl MaglevCompilationInfo {
 
 pub unsafe fn CanonicalHandle_JSFunction(
     canonical_handles: *mut internal_IdentityMap_77165<*mut usize>,
-    object: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<JSFunction>,
     isolate: *mut Isolate,
 ) -> Handle<JSFunction> {
     let find_result = internal_IdentityMap_77165::<*mut usize>::FindOrInsert(
@@ -503,7 +503,7 @@ pub struct MaglevCompilationInfo {
     /// Must be initialized late since it requires an initialized heap broker.
     pub toplevel_compilation_unit_: *mut MaglevCompilationUnit,
     pub toplevel_function_: Handle<JSFunction>,
-    pub function_name_: string,
+    pub function_name_: basic_string<i8>,
     pub code_: Handle<Code>,
     pub osr_offset_: BytecodeOffset,
     pub trace_id_: u16,
@@ -558,10 +558,10 @@ impl MaglevCompilationInfo {
         bytecode: Handle<BytecodeArray>,
         osr_offset: BytecodeOffset,
         specialize_to_function_context: bool,
-        function_name: *mut string,
+        function_name: *mut basic_string<i8>,
     ) -> unique_ptr_MaglevCompilationInfo {
         // Doesn't use make_unique due to the private ctor.
-        rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+        rt::temp!(t_2, optional_string);
         let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(
             p_1,
@@ -572,10 +572,7 @@ impl MaglevCompilationInfo {
             __Cr_optional_15d95::<bool>::__Cr_new_T_389_124fd(specialize_to_function_context),
             /* is_turbolev= */ true,
             {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(
-                    t_2.p(),
-                    function_name,
-                );
+                optional_string::__Cr_ctor_string_ref_389_f6363(t_2.p(), function_name);
                 t_2.live()
             },
             MaybeHandle::<SharedFunctionInfo>::new_T_39::<SharedFunctionInfo>(shared),
@@ -591,7 +588,7 @@ impl MaglevCompilationInfo {
         osr_offset: BytecodeOffset,
     ) -> unique_ptr_MaglevCompilationInfo {
         // Doesn't use make_unique due to the private ctor.
-        rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+        rt::temp!(t_2, optional_string);
         let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(
             p_1,
@@ -602,8 +599,7 @@ impl MaglevCompilationInfo {
             __Cr_optional_15d95::<bool>::__Cr_new_nullopt_t_a7b26(nullopt),
             false,
             {
-                *t_2.p() =
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+                *t_2.p() = optional_string::__Cr_new_nullopt_t_77985(nullopt);
                 t_2.live()
             },
             MaybeHandle::<SharedFunctionInfo>::new(),
@@ -627,7 +623,7 @@ impl MaglevCompilationInfo {
     pub unsafe fn toplevel_function(this: *const Self) -> Handle<JSFunction> { (*this).toplevel_function_ }
 
     #[inline]
-    pub unsafe fn function_name(this: *const Self) -> *const string { &raw const (*this).function_name_ }
+    pub unsafe fn function_name(this: *const Self) -> *const basic_string<i8> { &raw const (*this).function_name_ }
 
     #[inline]
     pub unsafe fn toplevel_osr_offset(this: *const Self) -> BytecodeOffset { (*this).osr_offset_ }

@@ -29,7 +29,7 @@ use crate::lib::map::{
     map_const_void_ptr_MockObjectState, map_i32_51f1, map_i32_u32, map_i32_vector_Global_Context, map_string_1d64,
     map_u32_u32, map_vector_u16_Global_Module,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_forward_as_tuple_T_1154_3845f, __Cr_forward_as_tuple_T_1154_70407, forward_as_tuple};
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
 use crate::test_::inspector::devtools_session::DevToolsSession;
@@ -162,7 +162,7 @@ impl map_string_1d64 {
     #[inline]
     pub unsafe fn emplace_string_1702(
         this: *mut Self,
-        __args: *mut string,
+        __args: *mut basic_string<i8>,
         __args_2: *mut TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo,
     ) -> pair_de10 {
         pair_de10::__Cr_new_T_185_7f1c3(__tree_9e4a::__emplace_unique_string_1af0(

@@ -54,7 +54,6 @@ pub unsafe fn __RT_impl_Runtime_DynamicImportCall(args: Arguments<0>, isolate: *
         isolate,
     );
     let mut result = DirectHandle::<JSPromise>::new();
-    let isolate_2 = isolate;
     if !Isolate::RunHostImportModuleDynamicallyCallback(
         isolate,
         MaybeDirectHandle::<Script>::new_T_259::<Script>(referrer_script),
@@ -65,7 +64,7 @@ pub unsafe fn __RT_impl_Runtime_DynamicImportCall(args: Arguments<0>, isolate: *
     .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
@@ -102,10 +101,9 @@ pub unsafe fn __RT_impl_Runtime_GetImportMetaObject(args: Arguments<0>, isolate:
         isolate,
     );
     let mut result = Handle::<JSObject>::new();
-    let isolate_2 = isolate;
     if !SourceTextModule::GetImportMeta(isolate, module).internal_To_T_const_80_722a3(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_a21ff().base.base)
@@ -130,12 +128,11 @@ pub unsafe fn __RT_impl_Runtime_GetModuleNamespaceExport(args: Arguments<0>, iso
         isolate,
         DirectHandle::<String_>::internal_new_T_674_f08ef(name),
     ) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewReferenceError_MessageTemplate_T_1091_dac85::<String_>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kNotDefined,
                     name,
                 )
@@ -148,7 +145,6 @@ pub unsafe fn __RT_impl_Runtime_GetModuleNamespaceExport(args: Arguments<0>, iso
         );
     }
     let mut result = DirectHandle::<Object>::new();
-    let isolate_3 = isolate;
     if !JSModuleNamespace::GetExport(
         module_namespace.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
         isolate,
@@ -157,7 +153,7 @@ pub unsafe fn __RT_impl_Runtime_GetModuleNamespaceExport(args: Arguments<0>, iso
     .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_1a7e3()

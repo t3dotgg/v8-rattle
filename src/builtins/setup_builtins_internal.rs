@@ -52,7 +52,7 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::wasm::wasm_builtin_list::BuiltinLookup;
 
 pub unsafe fn GetProfileForBuiltin(id: Builtin, name: *const i8) -> *const ProfileDataFromFile {
@@ -148,7 +148,7 @@ pub unsafe fn BuildWithMacroAssembler(
     builtin: Builtin,
     generator: Option<unsafe fn(*mut MacroAssembler)>,
     s_name: *const i8,
-) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<Code> {
     let _scope = rt::scoped(HandleScope::new(isolate));
     rt::local!(buffer, [u8; kBufferSize as usize]);
     rt::local!(masm, MacroAssembler);
@@ -219,7 +219,7 @@ pub unsafe fn BuildAdaptor(
     builtin: Builtin,
     builtin_address: usize,
     name: *const i8,
-) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<Code> {
     let _scope = rt::scoped(HandleScope::new(isolate));
     rt::local!(buffer, [u8; kBufferSize as usize]);
     rt::local!(masm, MacroAssembler);
@@ -386,11 +386,7 @@ impl CompileBytecodeHandler_Lambda {
 }
 
 impl SetupIsolateDelegate {
-    pub unsafe fn AddBuiltin(
-        builtins: *mut Builtins,
-        builtin: Builtin,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn AddBuiltin(builtins: *mut Builtins, builtin: Builtin, code: internal_Tagged_c3d49<Code>) {
         Builtins::set_code(builtins, builtin, code);
     }
 
@@ -535,7 +531,7 @@ impl SetupIsolateDelegate {
         let mut job_creation_order: i32 = 0;
         let mut scheduler = CodeAssembler_BuiltinCompilationScheduler::new();
         let _scheduler = rt::guard(&raw mut scheduler);
-        let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+        let mut code = <internal_Tagged_c3d49<Code>>::new();
         // Build all builtins without jobs first. When concurrent builtin generation
         // is enabled, allocations needs to be deterministic. Having main-thread
         // generated builtins in the middle of the list breaks determinism.

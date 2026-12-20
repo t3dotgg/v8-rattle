@@ -11,9 +11,11 @@
 
 use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::lib::__algorithm::comp::__equal_to;
-use crate::lib::__algorithm::find::{__find_generic_Lambda, __find_generic_const_i8_ptr_ptr_62c5_Lambda};
+use crate::lib::__algorithm::find::{
+    __find_generic_const_i8_ptr_ptr_09ec_Lambda, __find_generic_const_i8_ptr_ptr_62c5_Lambda,
+};
 use crate::lib::__type_traits::invoke::{__invoke_void_return_wrapper, __invoke_void_return_wrapper_void_1};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::torque::ast::ClassFieldExpression;
 use crate::src::torque::cfg::{Block, CfgAssembler_OptimizeCfg_Lambda};
 use crate::src::torque::declarable::{ExternMacro, Macro, Method};
@@ -115,7 +117,10 @@ pub unsafe fn __Cr___invoke_Lambda_ref_ostream_ref_Lambda_ref_ostream_ref_88_f32
 }
 
 #[inline]
-pub unsafe fn __invoke_Lambda_ref_string_ref(__args: *mut ReportAllUnusedMacros_Lambda, __args_2: *mut string) -> bool {
+pub unsafe fn __invoke_Lambda_ref_string_ref(
+    __args: *mut ReportAllUnusedMacros_Lambda,
+    __args_2: *mut basic_string<i8>,
+) -> bool {
     ReportAllUnusedMacros_Lambda::call(__args, __args_2)
 }
 
@@ -169,10 +174,10 @@ pub unsafe fn __Cr___invoke_Lambda_ref_i8_ref_Lambda_ref_i8_ref_88_4467d(
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_i8_ptr_ref_Lambda_ref_i8_ptr_ref_88_7e239(
-    __args: *mut __find_generic_Lambda<*const *const i8, string>,
+    __args: *mut __find_generic_const_i8_ptr_ptr_09ec_Lambda,
     __args_2: *const i8,
 ) -> bool {
-    __find_generic_Lambda::<*const *const i8, string>::__Cr_call_i8_ptr_ref_i8_ptr_ref_const_55_29f4c(__args, __args_2)
+    __find_generic_const_i8_ptr_ptr_09ec_Lambda::__Cr_call_i8_ptr_ref_i8_ptr_ref_const_55_29f4c(__args, __args_2)
 }
 
 #[inline]

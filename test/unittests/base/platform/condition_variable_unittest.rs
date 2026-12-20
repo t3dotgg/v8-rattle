@@ -9,7 +9,7 @@ use crate::lib::__memory::unique_ptr::{
     make_unique_T_712, unique_ptr_5555, unique_ptr_b8db, unique_ptr_ce16, unique_ptr_e3cc,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::condition_variable::ConditionVariable;
@@ -100,7 +100,7 @@ impl ConditionVariable_WaitForAfterNofityOnSameThread_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -113,7 +113,7 @@ impl ConditionVariable_WaitForAfterNofityOnSameThread_Test {
                                 _of: std::marker::PhantomData,
                             },
                             22,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -142,7 +142,7 @@ impl ConditionVariable_WaitForAfterNofityOnSameThread_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -155,7 +155,7 @@ impl ConditionVariable_WaitForAfterNofityOnSameThread_Test {
                                 _of: std::marker::PhantomData,
                             },
                             25,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -179,11 +179,11 @@ pub static ConditionVariable_WaitForAfterNofityOnSameThread_Test_test_info_: rt:
 
 pub unsafe fn start_ConditionVariable_WaitForAfterNofityOnSameThread_Test_test_info_() {
     *ConditionVariable_WaitForAfterNofityOnSameThread_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e3cc);
-        string::ctor_0(t_1.p(), c"ConditionVariable".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConditionVariable".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WaitForAfterNofityOnSameThread".as_ptr(),
@@ -193,7 +193,7 @@ pub unsafe fn start_ConditionVariable_WaitForAfterNofityOnSameThread_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -377,7 +377,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_2, Message);
-                        rt::temp!(t_5, string);
+                        rt::temp!(t_5, basic_string<i8>);
                         rt::temp!(t_4, AssertHelper);
                         Message::ctor(t_2.p());
                         let a_3 = t_2.live() as *const Message;
@@ -390,7 +390,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
                                 _of: std::marker::PhantomData,
                             },
                             65,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_5.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -416,7 +416,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_6, Message);
-                        rt::temp!(t_9, string);
+                        rt::temp!(t_9, basic_string<i8>);
                         rt::temp!(t_8, AssertHelper);
                         Message::ctor(t_6.p());
                         let a_7 = t_6.live() as *const Message;
@@ -429,7 +429,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
                                 _of: std::marker::PhantomData,
                             },
                             66,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_9.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -474,7 +474,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_10, Message);
-                            rt::temp!(t_13, string);
+                            rt::temp!(t_13, basic_string<i8>);
                             rt::temp!(t_12, AssertHelper);
                             Message::ctor(t_10.p());
                             let a_11 = t_10.live() as *const Message;
@@ -488,7 +488,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 76,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_13.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -514,7 +514,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_14, Message);
-                            rt::temp!(t_17, string);
+                            rt::temp!(t_17, basic_string<i8>);
                             rt::temp!(t_16, AssertHelper);
                             Message::ctor(t_14.p());
                             let a_15 = t_14.live() as *const Message;
@@ -528,7 +528,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 77,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_17.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -561,7 +561,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_18, Message);
-                        rt::temp!(t_21, string);
+                        rt::temp!(t_21, basic_string<i8>);
                         rt::temp!(t_20, AssertHelper);
                         Message::ctor(t_18.p());
                         let a_19 = t_18.live() as *const Message;
@@ -574,7 +574,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
                                 _of: std::marker::PhantomData,
                             },
                             82,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_21.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -600,7 +600,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_22, Message);
-                        rt::temp!(t_25, string);
+                        rt::temp!(t_25, basic_string<i8>);
                         rt::temp!(t_24, AssertHelper);
                         Message::ctor(t_22.p());
                         let a_23 = t_22.live() as *const Message;
@@ -613,7 +613,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
                                 _of: std::marker::PhantomData,
                             },
                             83,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_25.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -658,7 +658,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_26, Message);
-                            rt::temp!(t_29, string);
+                            rt::temp!(t_29, basic_string<i8>);
                             rt::temp!(t_28, AssertHelper);
                             Message::ctor(t_26.p());
                             let a_27 = t_26.live() as *const Message;
@@ -672,7 +672,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 95,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_29.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -698,7 +698,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_30, Message);
-                            rt::temp!(t_33, string);
+                            rt::temp!(t_33, basic_string<i8>);
                             rt::temp!(t_32, AssertHelper);
                             Message::ctor(t_30.p());
                             let a_31 = t_30.live() as *const Message;
@@ -712,7 +712,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 96,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_33.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -746,7 +746,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_34, Message);
-                        rt::temp!(t_37, string);
+                        rt::temp!(t_37, basic_string<i8>);
                         rt::temp!(t_36, AssertHelper);
                         Message::ctor(t_34.p());
                         let a_35 = t_34.live() as *const Message;
@@ -759,7 +759,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
                                 _of: std::marker::PhantomData,
                             },
                             102,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_37.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -785,7 +785,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_38, Message);
-                        rt::temp!(t_41, string);
+                        rt::temp!(t_41, basic_string<i8>);
                         rt::temp!(t_40, AssertHelper);
                         Message::ctor(t_38.p());
                         let a_39 = t_38.live() as *const Message;
@@ -798,7 +798,7 @@ impl ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test {
                                 _of: std::marker::PhantomData,
                             },
                             103,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_41.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -822,11 +822,11 @@ pub static ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test_
 
 pub unsafe fn start_ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test_test_info_() {
     *ConditionVariable_MultipleThreadsWithSeparateConditionVariables_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ce16);
-        string::ctor_0(t_1.p(), c"ConditionVariable".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConditionVariable".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultipleThreadsWithSeparateConditionVariables".as_ptr(),
@@ -836,7 +836,7 @@ pub unsafe fn start_ConditionVariable_MultipleThreadsWithSeparateConditionVariab
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1032,7 +1032,7 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_2, Message);
-                            rt::temp!(t_5, string);
+                            rt::temp!(t_5, basic_string<i8>);
                             rt::temp!(t_4, AssertHelper);
                             Message::ctor(t_2.p());
                             let a_3 = t_2.live() as *const Message;
@@ -1046,7 +1046,7 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
                                     _of: std::marker::PhantomData,
                                 },
                                 154,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_5.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1072,7 +1072,7 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_6, Message);
-                            rt::temp!(t_9, string);
+                            rt::temp!(t_9, basic_string<i8>);
                             rt::temp!(t_8, AssertHelper);
                             Message::ctor(t_6.p());
                             let a_7 = t_6.live() as *const Message;
@@ -1086,7 +1086,7 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
                                     _of: std::marker::PhantomData,
                                 },
                                 155,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_9.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1138,7 +1138,7 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_10, Message);
-                            rt::temp!(t_13, string);
+                            rt::temp!(t_13, basic_string<i8>);
                             rt::temp!(t_12, AssertHelper);
                             Message::ctor(t_10.p());
                             let a_11 = t_10.live() as *const Message;
@@ -1152,7 +1152,7 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
                                     _of: std::marker::PhantomData,
                                 },
                                 174,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_13.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1178,7 +1178,7 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_14, Message);
-                            rt::temp!(t_17, string);
+                            rt::temp!(t_17, basic_string<i8>);
                             rt::temp!(t_16, AssertHelper);
                             Message::ctor(t_14.p());
                             let a_15 = t_14.live() as *const Message;
@@ -1192,7 +1192,7 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
                                     _of: std::marker::PhantomData,
                                 },
                                 175,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_17.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1226,7 +1226,7 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_18, Message);
-                            rt::temp!(t_21, string);
+                            rt::temp!(t_21, basic_string<i8>);
                             rt::temp!(t_20, AssertHelper);
                             Message::ctor(t_18.p());
                             let a_19 = t_18.live() as *const Message;
@@ -1240,7 +1240,7 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
                                     _of: std::marker::PhantomData,
                                 },
                                 183,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_21.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1266,7 +1266,7 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_22, Message);
-                            rt::temp!(t_25, string);
+                            rt::temp!(t_25, basic_string<i8>);
                             rt::temp!(t_24, AssertHelper);
                             Message::ctor(t_22.p());
                             let a_23 = t_22.live() as *const Message;
@@ -1280,7 +1280,7 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
                                     _of: std::marker::PhantomData,
                                 },
                                 184,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_25.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1328,7 +1328,7 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_26, Message);
-                            rt::temp!(t_29, string);
+                            rt::temp!(t_29, basic_string<i8>);
                             rt::temp!(t_28, AssertHelper);
                             Message::ctor(t_26.p());
                             let a_27 = t_26.live() as *const Message;
@@ -1342,7 +1342,7 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
                                     _of: std::marker::PhantomData,
                                 },
                                 205,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_29.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1368,7 +1368,7 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_30, Message);
-                            rt::temp!(t_33, string);
+                            rt::temp!(t_33, basic_string<i8>);
                             rt::temp!(t_32, AssertHelper);
                             Message::ctor(t_30.p());
                             let a_31 = t_30.live() as *const Message;
@@ -1382,7 +1382,7 @@ impl ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test 
                                     _of: std::marker::PhantomData,
                                 },
                                 206,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_33.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1413,11 +1413,11 @@ pub static ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables
 
 pub unsafe fn start_ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test_test_info_() {
     *ConditionVariable_MultipleThreadsWithSharedSeparateConditionVariables_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b8db);
-        string::ctor_0(t_1.p(), c"ConditionVariable".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConditionVariable".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultipleThreadsWithSharedSeparateConditionVariables".as_ptr(),
@@ -1427,7 +1427,7 @@ pub unsafe fn start_ConditionVariable_MultipleThreadsWithSharedSeparateCondition
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1770,11 +1770,11 @@ pub static ConditionVariable_LoopIncrement_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ConditionVariable_LoopIncrement_Test_test_info_() {
     *ConditionVariable_LoopIncrement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5555);
-        string::ctor_0(t_1.p(), c"ConditionVariable".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConditionVariable".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopIncrement".as_ptr(),
@@ -1784,7 +1784,7 @@ pub unsafe fn start_ConditionVariable_LoopIncrement_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/condition-variable-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

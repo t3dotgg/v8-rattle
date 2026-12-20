@@ -41,10 +41,9 @@ pub unsafe fn __RT_impl_Runtime_ShadowRealmWrappedFunctionCreate(
     let native_context = DirectHandle::<NativeContext>::internal_new_T_674_f08ef(args.at::<NativeContext>(0));
     let value = DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(args.at::<JSReceiver>(1));
     let mut result = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !JSWrappedFunction::Create(isolate, native_context, value).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_1a7e3()
@@ -68,7 +67,6 @@ pub unsafe fn __RT_impl_Runtime_ShadowRealmImportValue(args: Arguments<0>, isola
     let mut inner_capability = DirectHandle::<JSPromise>::new();
     let import_options = MaybeDirectHandle::<Object>::new();
     let referrer = MaybeDirectHandle::<Script>::new();
-    let isolate_2 = isolate;
     if !Isolate::RunHostImportModuleDynamicallyCallback(
         isolate,
         referrer,
@@ -79,7 +77,7 @@ pub unsafe fn __RT_impl_Runtime_ShadowRealmImportValue(args: Arguments<0>, isola
     .internal_To_T_const_289_0bbc7(&raw mut inner_capability)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     // Check that the promise is created in the eval_context.
@@ -106,12 +104,11 @@ pub unsafe fn __RT_impl_Runtime_ShadowRealmThrow(args: Arguments<0>, isolate: *m
     }
     let message_id = MessageTemplateFromInt(message_id_smi);
     let string = Object::NoSideEffectsToString(isolate, value);
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::ShadowRealmNewTypeErrorCopy_DirectHandle_String_(
-                Isolate::factory(isolate_2),
+                Isolate::factory(isolate),
                 value,
                 message_id,
                 string,

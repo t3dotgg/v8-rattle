@@ -18,7 +18,7 @@ use crate::imports::StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_string;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_cat::AlphaNum;
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::str_cat::StrCat;
@@ -41,7 +41,7 @@ pub unsafe fn GetInputs(
         let mut t_4 = rt::room!(AlphaNum);
         let mut t_5 = rt::room!(AlphaNum);
         let mut t_6 = rt::room!(AlphaNum);
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StrCat(
             t_1.p(),
             {
@@ -65,7 +65,7 @@ pub unsafe fn GetInputs(
                 &raw const t_6
             },
         );
-        ListDirectory(ret, string::to_string_view(t_1.live()));
+        ListDirectory(ret, <basic_string<i8>>::to_string_view(t_1.live()));
     }
 }
 
@@ -100,9 +100,9 @@ pub struct CorpusDatabase_ctor_Lambda {
 
 impl CorpusDatabase_ctor_Lambda {
     #[inline]
-    pub unsafe fn call(ret: *mut string, this: *const Self) {
+    pub unsafe fn call(ret: *mut basic_string<i8>, this: *const Self) {
         if (*this).database_path.empty() {
-            string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref(
@@ -119,8 +119,8 @@ impl CorpusDatabase {
     pub unsafe fn ctor(this: *mut Self, configuration: *const Configuration) {
         Self::ctor_string_view(
             this,
-            string::to_string_view(&raw const (*configuration).corpus_database),
-            string::to_string_view(&raw const (*configuration).binary_identifier),
+            <basic_string<i8>>::to_string_view(&raw const (*configuration).corpus_database),
+            <basic_string<i8>>::to_string_view(&raw const (*configuration).binary_identifier),
             (*configuration).reproduce_findings_as_separate_tests,
         );
     }
@@ -134,7 +134,7 @@ impl CorpusDatabase {
     ) {
         GetInputs(
             ret,
-            string::to_string_view(&raw const (*this).corpus_path_for_test_binary_),
+            <basic_string<i8>>::to_string_view(&raw const (*this).corpus_path_for_test_binary_),
             test_name,
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"regression".as_ptr(),
@@ -157,7 +157,7 @@ impl CorpusDatabase {
         }
         GetInputs(
             ret,
-            string::to_string_view(&raw const (*this).corpus_path_for_test_binary_),
+            <basic_string<i8>>::to_string_view(&raw const (*this).corpus_path_for_test_binary_),
             test_name,
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"crashing".as_ptr(),
@@ -175,7 +175,7 @@ impl CorpusDatabase {
     ) {
         GetInputs(
             ret,
-            string::to_string_view(&raw const (*this).corpus_path_for_test_binary_),
+            <basic_string<i8>>::to_string_view(&raw const (*this).corpus_path_for_test_binary_),
             test_name,
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"coverage".as_ptr(),
@@ -191,7 +191,7 @@ impl CorpusDatabase {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CorpusDatabase {
-    pub corpus_path_for_test_binary_: string,
+    pub corpus_path_for_test_binary_: basic_string<i8>,
     pub use_crashing_inputs_: bool,
 }
 
@@ -202,7 +202,9 @@ impl rt::Destroy for CorpusDatabase {
 
 impl CorpusDatabase {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).corpus_path_for_test_binary_); }
+    pub unsafe fn dtor(this: *mut Self) {
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).corpus_path_for_test_binary_);
+    }
 
     #[inline]
     pub unsafe fn use_crashing_inputs(this: *const Self) -> bool { (*this).use_crashing_inputs_ }

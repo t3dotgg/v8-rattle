@@ -21,7 +21,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_02e2, unique_ptr_1279, unique_ptr_1b53, unique_ptr_28f0, unique_ptr_3beb, unique_ptr_7c06,
     unique_ptr_831a, unique_ptr_9362, unique_ptr_b0d8, unique_ptr_bcb9, unique_ptr_cb30, unique_ptr_ec17,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::StrongMemberTag;
 use crate::src::heap::cppgc_internal::liveness_broker::LivenessBrokerFactory;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
@@ -379,11 +379,11 @@ pub static TraceTraitTest_GetObjectStartGCed_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_TraceTraitTest_GetObjectStartGCed_Test_test_info_() {
     *TraceTraitTest_GetObjectStartGCed_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_28f0);
-            string::ctor_0(t_1.p(), c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"GetObjectStartGCed".as_ptr(),
@@ -393,7 +393,7 @@ pub unsafe fn start_TraceTraitTest_GetObjectStartGCed_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -517,11 +517,11 @@ pub static TraceTraitTest_GetObjectStartGCedMixin_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_TraceTraitTest_GetObjectStartGCedMixin_Test_test_info_() {
     *TraceTraitTest_GetObjectStartGCedMixin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_015c);
-        string::ctor_0(t_1.p(), c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetObjectStartGCedMixin".as_ptr(),
@@ -531,7 +531,7 @@ pub unsafe fn start_TraceTraitTest_GetObjectStartGCedMixin_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -677,11 +677,11 @@ pub static TraceTraitTest_TraceGCed_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_TraceTraitTest_TraceGCed_Test_test_info_() {
     *TraceTraitTest_TraceGCed_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b0d8);
-        string::ctor_0(t_1.p(), c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TraceGCed".as_ptr(),
@@ -691,7 +691,7 @@ pub unsafe fn start_TraceTraitTest_TraceGCed_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -844,11 +844,11 @@ pub static TraceTraitTest_TraceGCedMixin_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_TraceTraitTest_TraceGCedMixin_Test_test_info_() {
     *TraceTraitTest_TraceGCedMixin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1b53);
-        string::ctor_0(t_1.p(), c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TraceGCedMixin".as_ptr(),
@@ -858,7 +858,7 @@ pub unsafe fn start_TraceTraitTest_TraceGCedMixin_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1005,11 +1005,11 @@ pub static TraceTraitTest_TraceGCedThroughTraceDescriptor_Test_test_info_: rt::L
 
 pub unsafe fn start_TraceTraitTest_TraceGCedThroughTraceDescriptor_Test_test_info_() {
     *TraceTraitTest_TraceGCedThroughTraceDescriptor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bcb9);
-        string::ctor_0(t_1.p(), c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TraceGCedThroughTraceDescriptor".as_ptr(),
@@ -1019,7 +1019,7 @@ pub unsafe fn start_TraceTraitTest_TraceGCedThroughTraceDescriptor_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1173,11 +1173,11 @@ pub static TraceTraitTest_TraceGCedMixinThroughTraceDescriptor_Test_test_info_: 
 
 pub unsafe fn start_TraceTraitTest_TraceGCedMixinThroughTraceDescriptor_Test_test_info_() {
     *TraceTraitTest_TraceGCedMixinThroughTraceDescriptor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3beb);
-        string::ctor_0(t_1.p(), c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TraceGCedMixinThroughTraceDescriptor".as_ptr(),
@@ -1187,7 +1187,7 @@ pub unsafe fn start_TraceTraitTest_TraceGCedMixinThroughTraceDescriptor_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1427,11 +1427,11 @@ pub static TraceTraitTest_MixinInstanceWithoutTrace_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_TraceTraitTest_MixinInstanceWithoutTrace_Test_test_info_() {
     *TraceTraitTest_MixinInstanceWithoutTrace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fa69_1fa69);
-        string::ctor_0(t_1.p(), c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TraceTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MixinInstanceWithoutTrace".as_ptr(),
@@ -1441,7 +1441,7 @@ pub unsafe fn start_TraceTraitTest_MixinInstanceWithoutTrace_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1957,11 +1957,11 @@ pub static VisitorTest_DispatchTraceGCed_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_VisitorTest_DispatchTraceGCed_Test_test_info_() {
     *VisitorTest_DispatchTraceGCed_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2343_22343);
-        string::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DispatchTraceGCed".as_ptr(),
@@ -1971,7 +1971,7 @@ pub unsafe fn start_VisitorTest_DispatchTraceGCed_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2152,11 +2152,11 @@ pub static VisitorTest_DispatchTraceGCedMixin_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_VisitorTest_DispatchTraceGCedMixin_Test_test_info_() {
     *VisitorTest_DispatchTraceGCedMixin_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_71d2_a71d2);
-            string::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"DispatchTraceGCedMixin".as_ptr(),
@@ -2166,7 +2166,7 @@ pub unsafe fn start_VisitorTest_DispatchTraceGCedMixin_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2292,11 +2292,11 @@ pub static VisitorTest_DispatchTraceWeakGCed_Test_test_info_: rt::Late<*mut Test
 
 pub unsafe fn start_VisitorTest_DispatchTraceWeakGCed_Test_test_info_() {
     *VisitorTest_DispatchTraceWeakGCed_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1279);
-        string::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DispatchTraceWeakGCed".as_ptr(),
@@ -2306,7 +2306,7 @@ pub unsafe fn start_VisitorTest_DispatchTraceWeakGCed_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2461,11 +2461,11 @@ pub static VisitorTest_DispatchTraceWeakGCedMixin_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_VisitorTest_DispatchTraceWeakGCedMixin_Test_test_info_() {
     *VisitorTest_DispatchTraceWeakGCedMixin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7c06);
-        string::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DispatchTraceWeakGCedMixin".as_ptr(),
@@ -2475,7 +2475,7 @@ pub unsafe fn start_VisitorTest_DispatchTraceWeakGCedMixin_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2801,11 +2801,11 @@ pub static VisitorTest_DispatchRegisterWeakCallback_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_VisitorTest_DispatchRegisterWeakCallback_Test_test_info_() {
     *VisitorTest_DispatchRegisterWeakCallback_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9362);
-        string::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DispatchRegisterWeakCallback".as_ptr(),
@@ -2815,7 +2815,7 @@ pub unsafe fn start_VisitorTest_DispatchRegisterWeakCallback_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2962,11 +2962,11 @@ pub static VisitorTest_DispatchRegisterWeakCallbackMethod_Test_test_info_: rt::L
 
 pub unsafe fn start_VisitorTest_DispatchRegisterWeakCallbackMethod_Test_test_info_() {
     *VisitorTest_DispatchRegisterWeakCallbackMethod_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_02e2);
-        string::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DispatchRegisterWeakCallbackMethod".as_ptr(),
@@ -2976,7 +2976,7 @@ pub unsafe fn start_VisitorTest_DispatchRegisterWeakCallbackMethod_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3291,11 +3291,11 @@ pub static VisitorTest_DispatchToCompositeObject_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_VisitorTest_DispatchToCompositeObject_Test_test_info_() {
     *VisitorTest_DispatchToCompositeObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5538_d5538);
-        string::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DispatchToCompositeObject".as_ptr(),
@@ -3305,7 +3305,7 @@ pub unsafe fn start_VisitorTest_DispatchToCompositeObject_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3452,11 +3452,11 @@ pub static VisitorTest_DispatchToCompositeObjectWithVtable_Test_test_info_: rt::
 
 pub unsafe fn start_VisitorTest_DispatchToCompositeObjectWithVtable_Test_test_info_() {
     *VisitorTest_DispatchToCompositeObjectWithVtable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cb30);
-        string::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DispatchToCompositeObjectWithVtable".as_ptr(),
@@ -3466,7 +3466,7 @@ pub unsafe fn start_VisitorTest_DispatchToCompositeObjectWithVtable_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3975,11 +3975,11 @@ pub static VisitorTest_DispatchToMultipleMember_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_VisitorTest_DispatchToMultipleMember_Test_test_info_() {
     *VisitorTest_DispatchToMultipleMember_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_7713_17713);
-            string::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"DispatchToMultipleMember".as_ptr(),
@@ -3989,7 +3989,7 @@ pub unsafe fn start_VisitorTest_DispatchToMultipleMember_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4079,11 +4079,11 @@ pub static VisitorTest_DispatchToMultipleUncompressedMember_Test_test_info_: rt:
 
 pub unsafe fn start_VisitorTest_DispatchToMultipleUncompressedMember_Test_test_info_() {
     *VisitorTest_DispatchToMultipleUncompressedMember_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a8a7_1a4a6f632a3ea8a7);
-        string::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DispatchToMultipleUncompressedMember".as_ptr(),
@@ -4093,7 +4093,7 @@ pub unsafe fn start_VisitorTest_DispatchToMultipleUncompressedMember_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4314,11 +4314,11 @@ pub static VisitorTest_DispatchToMultipleCompositeObjects_Test_test_info_: rt::L
 
 pub unsafe fn start_VisitorTest_DispatchToMultipleCompositeObjects_Test_test_info_() {
     *VisitorTest_DispatchToMultipleCompositeObjects_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ec17);
-        string::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DispatchToMultipleCompositeObjects".as_ptr(),
@@ -4328,7 +4328,7 @@ pub unsafe fn start_VisitorTest_DispatchToMultipleCompositeObjects_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4478,11 +4478,11 @@ pub static VisitorTest_DispatchMultipleInlinedObjectsWithClearedVtable_Test_test
 
 pub unsafe fn start_VisitorTest_DispatchMultipleInlinedObjectsWithClearedVtable_Test_test_info_() {
     *VisitorTest_DispatchMultipleInlinedObjectsWithClearedVtable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_831a);
-        string::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DispatchMultipleInlinedObjectsWithClearedVtable".as_ptr(),
@@ -4492,7 +4492,7 @@ pub unsafe fn start_VisitorTest_DispatchMultipleInlinedObjectsWithClearedVtable_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

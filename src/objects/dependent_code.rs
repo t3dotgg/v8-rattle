@@ -38,7 +38,7 @@ use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
 use crate::src::objects::property_cell::PropertyCell;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{MakeWeak, Tagged_HeapObject, internal_Tagged_351e1, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{MakeWeak, internal_Tagged_351e1, internal_Tagged_c3d49};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::union::{MaybeObject, Union_Map_PropertyCell_1f90};
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, root_index};
@@ -48,8 +48,8 @@ use crate::src::utils::ostreams::StdoutStream;
 impl DependentCode {
     pub unsafe fn DeoptimizeDependencyGroups_AllocationSite(
         isolate: *mut Isolate,
-        object: internal_Tagged_c3d49<AllocationSite, Tagged_HeapObject>,
-        groups: Flags<u32, u32>,
+        object: internal_Tagged_c3d49<AllocationSite>,
+        groups: Flags<u32>,
     ) {
         // Shared objects are designed to never invalidate code.
         Self::DeoptimizeDependencyGroups(AllocationSite::dependent_code(object.op_arrow()).op_arrow(), isolate, groups);
@@ -57,8 +57,8 @@ impl DependentCode {
 
     pub unsafe fn DeoptimizeDependencyGroups_ContextCell(
         isolate: *mut Isolate,
-        object: internal_Tagged_c3d49<ContextCell, Tagged_HeapObject>,
-        groups: Flags<u32, u32>,
+        object: internal_Tagged_c3d49<ContextCell>,
+        groups: Flags<u32>,
     ) {
         // Shared objects are designed to never invalidate code.
         Self::DeoptimizeDependencyGroups(ContextCell::dependent_code(object.op_arrow()).op_arrow(), isolate, groups);
@@ -66,8 +66,8 @@ impl DependentCode {
 
     pub unsafe fn DeoptimizeDependencyGroups_Map(
         isolate: *mut Isolate,
-        object: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        groups: Flags<u32, u32>,
+        object: internal_Tagged_c3d49<Map>,
+        groups: Flags<u32>,
     ) {
         // Shared objects are designed to never invalidate code.
         Self::DeoptimizeDependencyGroups(Map::dependent_code(object.op_arrow()).op_arrow(), isolate, groups);
@@ -75,8 +75,8 @@ impl DependentCode {
 
     pub unsafe fn DeoptimizeDependencyGroups_PropertyCell(
         isolate: *mut Isolate,
-        object: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
-        groups: Flags<u32, u32>,
+        object: internal_Tagged_c3d49<PropertyCell>,
+        groups: Flags<u32>,
     ) {
         // Shared objects are designed to never invalidate code.
         Self::DeoptimizeDependencyGroups(PropertyCell::dependent_code(object.op_arrow()).op_arrow(), isolate, groups);
@@ -84,8 +84,8 @@ impl DependentCode {
 
     pub unsafe fn DeoptimizeDependencyGroups_ScopeInfo(
         isolate: *mut Isolate,
-        object: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
-        groups: Flags<u32, u32>,
+        object: internal_Tagged_c3d49<ScopeInfo>,
+        groups: Flags<u32>,
     ) {
         // Shared objects are designed to never invalidate code.
         Self::DeoptimizeDependencyGroups(ScopeInfo::dependent_code(object.op_arrow()).op_arrow(), isolate, groups);
@@ -93,8 +93,8 @@ impl DependentCode {
 
     /// Get/Set {object}'s {DependentCode}.
     pub unsafe fn GetDependentCode(
-        object: internal_Tagged_351e1<Union_Map_PropertyCell_1f90, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
+        object: internal_Tagged_351e1<Union_Map_PropertyCell_1f90>,
+    ) -> internal_Tagged_c3d49<Self> {
         if IsMap_Tagged_HeapObject(object.base) {
             return Map::dependent_code(
                 internal_Cast_T_SourceLocation_520_31341::<Union_Map_PropertyCell_1f90, Map>(
@@ -206,7 +206,7 @@ impl DependentCode {
     }
 }
 
-pub unsafe fn PrintDependencyGroups(mut groups: Flags<u32, u32>) {
+pub unsafe fn PrintDependencyGroups(mut groups: Flags<u32>) {
     while groups.to_u32() != 0 {
         let group = 1i32.wrapping_shl(CountTrailingZeros_u32_32(groups.to_u32())) as DependentCode_DependencyGroup;
         {
@@ -214,7 +214,7 @@ pub unsafe fn PrintDependencyGroups(mut groups: Flags<u32, u32>) {
             StdoutStream::ctor(t_1.p());
             op_shl_i8_ptr_ref::<StdoutStream>(t_1.live(), DependentCode::DependencyGroupName(group));
         }
-        Flags::<u32, u32>::base_op_and_assign_T_6de1b(&raw mut groups, op_not(group));
+        <Flags<u32>>::base_op_and_assign_T_6de1b(&raw mut groups, op_not(group));
         if groups.to_u32() != 0 {
             {
                 rt::temp!(t_2, StdoutStream);
@@ -230,7 +230,7 @@ impl DependentCode {
         isolate: *mut Isolate,
         code: Handle<Code>,
         object: Handle<Union_Map_PropertyCell_1f90>,
-        groups: Flags<u32, u32>,
+        groups: Flags<u32>,
     ) {
         if (*v8_flags.p()).trace_compilation_dependencies.to_bool() {
             {
@@ -278,7 +278,7 @@ impl DependentCode {
     pub unsafe fn InsertWeakCode(
         isolate: *mut Isolate,
         mut entries: Handle<Self>,
-        groups: Flags<u32, u32>,
+        groups: Flags<u32>,
         code: DirectHandle<Code>,
     ) -> DirectHandle<Self> {
         if base_op_eq_T_T_53011::<HeapObjectSizeTag>(
@@ -319,13 +319,7 @@ pub struct DependentCode_InsertWeakCode_Lambda {
 
 impl DependentCode_InsertWeakCode_Lambda {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        p1: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
-        p2: Flags<u32, u32>,
-    ) -> bool {
-        false
-    }
+    pub unsafe fn call(this: *const Self, p1: internal_Tagged_c3d49<Code>, p2: Flags<u32>) -> bool { false }
 }
 
 impl DependentCode {
@@ -367,7 +361,7 @@ impl DependentCode {
                     .op_arrow(),
                     isolate,
                 ),
-                Flags::<u32, u32>::base_new_T_8f479(
+                <Flags<u32>>::base_new_T_8f479(
                     WeakArrayList::Get(this as *const WeakArrayList, i.wrapping_add(Self::kGroupsSlotOffset) as u32)
                         .base
                         .ToSmi()
@@ -416,7 +410,7 @@ impl DependentCode {
                     .op_arrow(),
                     isolate,
                 ),
-                Flags::<u32, u32>::base_new_T_8f479(
+                <Flags<u32>>::base_new_T_8f479(
                     WeakArrayList::Get(this as *const WeakArrayList, i.wrapping_add(Self::kGroupsSlotOffset) as u32)
                         .base
                         .ToSmi()
@@ -433,7 +427,7 @@ impl DependentCode {
     pub unsafe fn MarkCodeForDeoptimization(
         this: *mut Self,
         mut isolate: *mut Isolate,
-        mut deopt_groups: Flags<u32, u32>,
+        mut deopt_groups: Flags<u32>,
     ) -> bool {
         let mut marked_something = false;
         Self::internal_IterateAndCompact_Lambda_IsolateForSandbox_Lambda_ref_103_db0d9(
@@ -452,18 +446,14 @@ impl DependentCode {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DependentCode_MarkCodeForDeoptimization_Lambda {
-    pub deopt_groups: *mut Flags<u32, u32>,
+    pub deopt_groups: *mut Flags<u32>,
     pub isolate: *mut *mut Isolate,
     pub marked_something: *mut bool,
 }
 
 impl DependentCode_MarkCodeForDeoptimization_Lambda {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
-        groups: Flags<u32, u32>,
-    ) -> bool {
+    pub unsafe fn call(this: *const Self, code: internal_Tagged_c3d49<Code>, groups: Flags<u32>) -> bool {
         if base_op_and_T_T_4be21(groups, *(*this).deopt_groups).to_u32() == 0 {
             return false;
         }
@@ -521,14 +511,14 @@ impl DependentCode {
         index
     }
 
-    pub unsafe fn DeoptimizeDependencyGroups(this: *mut Self, isolate: *mut Isolate, groups: Flags<u32, u32>) {
+    pub unsafe fn DeoptimizeDependencyGroups(this: *mut Self, isolate: *mut Isolate, groups: Flags<u32>) {
         let marked_something = Self::MarkCodeForDeoptimization(this, isolate, groups);
         if marked_something {
             Deoptimizer::DeoptimizeMarkedCode(isolate);
         }
     }
 
-    pub unsafe fn empty_dependent_code(roots: *const ReadOnlyRoots) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
+    pub unsafe fn empty_dependent_code(roots: *const ReadOnlyRoots) -> internal_Tagged_c3d49<Self> {
         internal_Cast_T_SourceLocation_520_ccf65::<WeakArrayList, Self>(
             (*roots).empty_weak_array_list(),
             SourceLocation::CurrentIfDebug(),
@@ -637,6 +627,6 @@ impl DependentCode {
 }
 
 #[inline]
-pub unsafe fn op_not(val: DependentCode_DependencyGroup) -> Flags<u32, u32> {
-    Flags::<u32, u32>::base_new_T_a7beb(val).base_op_not_const_0d4b9()
+pub unsafe fn op_not(val: DependentCode_DependencyGroup) -> Flags<u32> {
+    <Flags<u32>>::base_new_T_a7beb(val).base_op_not_const_0d4b9()
 }

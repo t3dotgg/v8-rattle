@@ -11,7 +11,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_DeathTest,
 };
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::heap::cppgc_internal::logging::FatalImpl;
 use crate::test_::unittests::copies::lib::source_location::__Cr_source_location___impl_value_76df5;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -79,11 +79,11 @@ pub static LoggingTest_Pass_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_LoggingTest_Pass_Test_test_info_() {
     *LoggingTest_Pass_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_79dd);
-        string::ctor_0(t_1.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Pass".as_ptr(),
@@ -93,7 +93,7 @@ pub unsafe fn start_LoggingTest_Pass_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -238,11 +238,11 @@ pub static LoggingTest_Fail_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_LoggingTest_Fail_Test_test_info_() {
     *LoggingTest_Fail_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9a89);
-        string::ctor_0(t_1.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Fail".as_ptr(),
@@ -252,7 +252,7 @@ pub unsafe fn start_LoggingTest_Fail_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -337,11 +337,11 @@ pub static LoggingTest_DontReportUnused_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_LoggingTest_DontReportUnused_Test_test_info_() {
     *LoggingTest_DontReportUnused_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_36d5_d36d5);
-        string::ctor_0(t_1.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DontReportUnused".as_ptr(),
@@ -351,7 +351,7 @@ pub unsafe fn start_LoggingTest_DontReportUnused_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -436,11 +436,11 @@ pub static LoggingTest_ConstexprContext_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_LoggingTest_ConstexprContext_Test_test_info_() {
     *LoggingTest_ConstexprContext_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a684_9a684);
-        string::ctor_0(t_1.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstexprContext".as_ptr(),
@@ -450,7 +450,7 @@ pub unsafe fn start_LoggingTest_ConstexprContext_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/logging-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

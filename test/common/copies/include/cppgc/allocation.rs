@@ -51,19 +51,14 @@ impl MakeGarbageCollectedTrait<DevToolsSession> {
         handle: *mut AllocationHandle,
         args: *mut i32,
         args_3: *mut i32,
-        args_4: *mut shared_ptr<V8Inspector_Channel, *mut V8Inspector_Channel>,
+        args_4: *mut shared_ptr<V8Inspector_Channel>,
     ) -> *mut DevToolsSession {
         let memory = MakeGarbageCollectedTraitBase::<DevToolsSession>::cppgc_Allocate_AllocationHandle_ref_usize_7cb1a(
             handle,
             size_of::<DevToolsSession>(),
         );
         let object = memory as *mut DevToolsSession;
-        DevToolsSession::ctor(
-            object,
-            *args,
-            *args_3,
-            shared_ptr::<V8Inspector_Channel, *mut V8Inspector_Channel>::__Cr_new_T_8c1f9(args_4),
-        );
+        DevToolsSession::ctor(object, *args, *args_3, <shared_ptr<V8Inspector_Channel>>::__Cr_new_T_8c1f9(args_4));
         MakeGarbageCollectedTraitBase::<DevToolsSession>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
     }
@@ -81,7 +76,7 @@ pub unsafe fn MakeGarbageCollected_DevToolsSession_41b3(
     handle: *mut AllocationHandle,
     args: *mut i32,
     args_3: *mut i32,
-    args_4: *mut shared_ptr<V8Inspector_Channel, *mut V8Inspector_Channel>,
+    args_4: *mut shared_ptr<V8Inspector_Channel>,
 ) -> *mut DevToolsSession {
     let object = MakeGarbageCollectedTrait::<DevToolsSession>::Call_i32_ref_i32_ref_b2cb(handle, args, args_3, args_4);
     object

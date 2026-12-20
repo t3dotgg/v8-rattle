@@ -8,7 +8,7 @@ use crate::include::v8_platform::{PagePermissions, SharedMemoryHandle, VirtualAd
 use crate::lib::__memory::unique_ptr::unique_ptr_VirtualAddressSpace;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::logging::{CmpEQImpl_usize_usize, FatalNoSecurityImpact, V8_Fatal, kUnimplementedCodeMessage};
 use crate::src::base::macros::RoundDown_usize;
@@ -390,7 +390,7 @@ pub struct EmulatedVirtualAddressSubspace_vtable {
     pub RecommitPages: unsafe fn(*mut EmulatedVirtualAddressSubspace, usize, usize, PagePermissions) -> bool,
     pub DiscardSystemPages: unsafe fn(*mut EmulatedVirtualAddressSubspace, usize, usize) -> bool,
     pub DecommitPages: unsafe fn(*mut EmulatedVirtualAddressSubspace, usize, usize) -> bool,
-    pub SetName: unsafe fn(*mut EmulatedVirtualAddressSubspace, *const string) -> bool,
+    pub SetName: unsafe fn(*mut EmulatedVirtualAddressSubspace, *const basic_string<i8>) -> bool,
 }
 
 impl rt::Destroy for EmulatedVirtualAddressSubspace {

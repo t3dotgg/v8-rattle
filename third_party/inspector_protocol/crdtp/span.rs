@@ -8,7 +8,7 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__vector::vector::__Cr_vector_a38e9;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 /// Less than / equality comparison functions for sorting / searching for byte
 /// spans.
@@ -69,10 +69,10 @@ pub unsafe fn SpanFrom(str_: *const i8) -> __Cr_span_af3c9<u8, *const u8> {
 }
 
 #[inline]
-pub unsafe fn SpanFrom_string_ref(v: *const string) -> __Cr_span_af3c9<u8, *const u8> {
+pub unsafe fn SpanFrom_string_ref(v: *const basic_string<i8>) -> __Cr_span_af3c9<u8, *const u8> {
     __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
-        string::__Cr_data_const_40dc9(v) as *const u8,
-        string::__Cr_size_const_a6eef(v),
+        <basic_string<i8>>::__Cr_data_const_40dc9(v) as *const u8,
+        <basic_string<i8>>::__Cr_size_const_a6eef(v),
     )
 }
 

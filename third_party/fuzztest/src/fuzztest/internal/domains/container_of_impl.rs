@@ -37,24 +37,24 @@ use crate::lib::__optional::optional::{
     __optional_move_base_0bb5, __optional_move_base_0cf0, __optional_move_base_193f, __optional_move_base_19ee,
     __optional_move_base_6a5a, __optional_move_base_7014, __optional_move_base_8618, __optional_move_base_8706,
     __optional_move_base_CopyableAny_0, __optional_move_base_a115, __optional_move_base_a606,
-    __optional_move_base_a676, __optional_move_base_c725, __optional_move_base_e6bd, __optional_move_base_ea11,
-    __optional_move_base_list_CopyableAny_0, __optional_move_base_list_ElementOfImplCorpusType_0,
-    __optional_move_base_list_i32_0, __optional_move_base_list_tuple_i8_0,
-    __optional_move_base_list_tuple_string_CopyableAny_0, __optional_move_base_string_0,
+    __optional_move_base_a676, __optional_move_base_a7a2, __optional_move_base_c725, __optional_move_base_e6bd,
+    __optional_move_base_ea11, __optional_move_base_list_CopyableAny_0,
+    __optional_move_base_list_ElementOfImplCorpusType_0, __optional_move_base_list_i32_0,
+    __optional_move_base_list_tuple_i8_0, __optional_move_base_list_tuple_string_CopyableAny_0,
     __optional_move_base_tuple_string_CopyableAny_0, __optional_move_base_vector_i32_0,
     __optional_move_base_vector_u16_0, __optional_move_base_vector_u8_0,
     __optional_storage_base_DictionaryEntry_string, __optional_storage_base_DictionaryEntry_vector_i32,
     __optional_storage_base_DictionaryEntry_vector_u16, __optional_storage_base_DictionaryEntry_vector_u8,
     optional_DictionaryEntry_string, optional_DictionaryEntry_vector_i32, optional_DictionaryEntry_vector_u16,
-    optional_DictionaryEntry_vector_u8, optional_a48c, optional_f4fa, optional_tuple_i8,
-    optional_tuple_u8_ElementOfImplCorpusType,
+    optional_DictionaryEntry_vector_u8, optional_a48c, optional_f4fa, optional_string, optional_tuple_i8,
 };
 use crate::lib::__split_buffer::__Cr___split_buffer_03b59;
+use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::{
-    __Cr___tree_node_51565, __Cr_op_ne_T_T_76893, __tree_const_iterator_6732, __tree_const_iterator_i32_50d3,
-    __tree_node_40e4,
+    __Cr___tree_node_51565, __Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_6732,
+    __tree_const_iterator_i32_50d3,
 };
-use crate::lib::__utility::pair::pair;
+use crate::lib::__utility::pair::pair_const_string_Value;
 use crate::lib::__vector::vector::{
     __Cr_vector_Value_e452e, __Cr_vector_a38e9, vector_DriverActionSpec, vector_EdgeSpec, vector_FieldType,
     vector_FuzzBinopOp, vector_IRObject, vector_JsType, vector_Module, vector_RecursionGroup, vector_SourceModuleSpec,
@@ -63,14 +63,14 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::json::value::Value;
 use crate::lib::list::{
-    __Cr_list_f801f, __Cr_op_ne_T_T_62e59, __Cr_op_ne_T_T_7f2bb, __list_const_iterator, __list_const_iterator_d148,
-    __list_iterator, __list_iterator_c9d6, list_6dd3, list_98dd, list_CopyableAny, list_ElementOfImplCorpusType,
-    list_c7b7, list_c801, list_db77, list_ff33, list_i32, list_tuple_ElementOfImplCorpusType_u8, list_tuple_i8,
-    list_tuple_string_CopyableAny, list_tuple_u8_ElementOfImplCorpusType,
+    __Cr_list_f801f, __Cr_op_ne_T_T_62e59, __Cr_op_ne_T_T_7f2bb, __list_const_iterator, __list_iterator, list_6dd3,
+    list_98dd, list_CopyableAny, list_ElementOfImplCorpusType, list_c7b7, list_c801, list_db77, list_ff33, list_i32,
+    list_tuple_ElementOfImplCorpusType_u8, list_tuple_i8, list_tuple_string_CopyableAny,
+    list_tuple_u8_ElementOfImplCorpusType,
 };
 use crate::lib::map::{__Cr_op_ne_T_T_02a41, __map_const_iterator, map_string_Value};
 use crate::lib::set::set_i32;
-use crate::lib::string::string;
+use crate::lib::string::{basic_string, string___short};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
@@ -83,13 +83,14 @@ use crate::lib::third_party::abseil_cpp::absl::types::source_location::{SourceLo
 use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 use crate::lib::tuple::{
     __Cr_tuple_273e7, __Cr_tuple_39ed7, tuple_59c5, tuple_5bd2, tuple_ElementOfImplCorpusType_u8, tuple_d73d,
-    tuple_f893, tuple_string_CopyableAny,
+    tuple_f893, tuple_string_CopyableAny, tuple_u8_ElementOfImplCorpusType,
 };
 use crate::lib::variant::{variant_37e9, variant_i8_ElementOfImplCorpusType};
+use crate::opaque::__value_type_string_Value;
 use crate::test_::unittests::copies::lib::__optional::optional::__optional_move_base_b664;
 use crate::test_::unittests::copies::lib::list::list_24c3;
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::str_format::StrFormat_usize_usize;
-use crate::test_::unittests::copies::lib::tuple::__tuple_impl_2842;
+use crate::test_::unittests::copies::lib::tuple::__tuple_impl_2773;
 use crate::test_::unittests::copies::lib::variant::variant_09ab;
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::internal::statusor_internal::StatusOrData_u8;
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::status::InvalidArgumentError_string_void;
@@ -98,18 +99,9 @@ use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::inter
 use crate::test_::unittests::regexp::regexp_fuzzer::ArbitraryBytes_Lambda;
 use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::FuzzBinopOp;
 use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{FieldType, Module, RecursionGroup, SubType, ValType};
-use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::{
-    OperatorBase, OperatorBase_tuple_u8_ElementOfImplCorpusType,
-};
+use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::OperatorBase;
 use crate::third_party::abseil_cpp::absl::status::status::{OkStatus, Status};
-use crate::third_party::abseil_cpp::absl::status::statusor::{
-    StatusOr, StatusOr_00e4, StatusOr_02d2, StatusOr_3c9e, StatusOr_47b1, StatusOr_4c5d, StatusOr_66a2, StatusOr_81aa,
-    StatusOr_CopyableAny, StatusOr_ElementOfImplCorpusType, StatusOr_TimeBudgetType, StatusOr_abb4, StatusOr_bae4,
-    StatusOr_bba2, StatusOr_bd8f, StatusOr_bec1, StatusOr_cd92, StatusOr_e301, StatusOr_feb7, StatusOr_i8,
-    StatusOr_list_CopyableAny, StatusOr_list_ElementOfImplCorpusType, StatusOr_list_tuple_i8, StatusOr_string,
-    StatusOr_tuple_ElementOfImplCorpusType_u8, StatusOr_tuple_i8, StatusOr_tuple_u8_ElementOfImplCorpusType,
-    StatusOr_u16, StatusOr_vector_i32, StatusOr_vector_u16, StatusOr_vector_u8,
-};
+use crate::third_party::abseil_cpp::absl::status::statusor::{StatusOr, StatusOr_i8, StatusOr_tuple_i8};
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
     AggregateOfImpl_22b7, AggregateOfImpl_DriverActionSpec_3f17, AggregateOfImpl_EdgeSpec_1_4dbe,
@@ -200,7 +192,7 @@ pub unsafe fn ChoosePosition_aa1b(
 }
 
 pub unsafe fn ChoosePosition_string(
-    val: *mut string,
+    val: *mut basic_string<i8>,
     include_end: IncludeEnd,
     mut prng: BitGenRef,
 ) -> __wrap_iter<*mut i8> {
@@ -208,12 +200,12 @@ pub unsafe fn ChoosePosition_string(
         &raw mut prng,
         0,
         if include_end == include_end::kYes {
-            string::__Cr_size_const_a6eef(val).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(val).wrapping_add(1)
         } else {
-            string::__Cr_size_const_a6eef(val)
+            <basic_string<i8>>::__Cr_size_const_a6eef(val)
         },
     );
-    __Cr_next_T_isize_28_989f9::<i8>(string::__Cr_begin_97e26(val), i as isize)
+    __Cr_next_T_isize_28_989f9::<i8>(<basic_string<i8>>::__Cr_begin_97e26(val), i as isize)
 }
 
 pub unsafe fn internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d<T: Copy>(
@@ -236,7 +228,7 @@ pub unsafe fn internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_3456d<T: Copy>(
 /// Common base for container domains. Provides common APIs.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ContainerOfImplBase<Derived, T, InnerDomainT, U, V, W> {
+pub struct ContainerOfImplBase<Derived, T, InnerDomainT, U, V = bool, W = __Cr_optional_15d95<V>> {
     pub base: DomainBase<Derived, T, U, __Cr_vector_a38e9<U, allocator<U>>, __Cr_vector_a38e9<T, allocator<T>>>,
     pub inner_: InnerDomainT,
     /// DO NOT use directly. Use min_size() and max_size() instead.
@@ -252,12 +244,10 @@ pub struct ContainerOfImplBase<Derived, T, InnerDomainT, U, V, W> {
     /// TODO(JunyangShao): make it more general.
     pub manual_dict_: V,
     pub manual_dict_provider_: __Cr_optional_695cf<
-        __Cr_function_703b7<*mut __Cr_vector_a38e9<T, allocator<T>>, *const __policy_storage>,
+        __Cr_function_703b7<*mut __Cr_vector_a38e9<T, allocator<T>>>,
         __Cr___optional_move_base_b371d<
-            __Cr_function_703b7<*mut __Cr_vector_a38e9<T, allocator<T>>, *const __policy_storage>,
-            __Cr___optional_destruct_base_85709<
-                __Cr_function_703b7<*mut __Cr_vector_a38e9<T, allocator<T>>, *const __policy_storage>,
-            >,
+            __Cr_function_703b7<*mut __Cr_vector_a38e9<T, allocator<T>>>,
+            __Cr___optional_destruct_base_85709<__Cr_function_703b7<*mut __Cr_vector_a38e9<T, allocator<T>>>>,
         >,
     >,
     /// Permanent memory dictionary. Contains entries upgraded from
@@ -272,12 +262,10 @@ pub struct ContainerOfImplBase<Derived, T, InnerDomainT, U, V, W> {
 }
 
 pub type ContainerOfImplBase_7ef9 = ContainerOfImplBase<
-    AssociativeContainerOfImpl_map_string_Value_0029,
+    AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>,
     map_string_Value,
     AggregateOfImpl_22b7,
     list_tuple_string_CopyableAny,
-    bool,
-    __Cr_optional_15d95<bool>,
 >;
 
 impl ContainerOfImplBase_7ef9 {
@@ -444,11 +432,7 @@ impl ContainerOfImplBase_7ef9 {
             let is_4 = action == 0;
             action = action.wrapping_sub(1);
             if is_4 {
-                AssociativeContainerOfImpl_map_string_Value_0029::GrowOne_list_tuple_string_CopyableAny_ref(
-                    Self::Self_(this),
-                    val,
-                    prng,
-                );
+                <AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>::GrowOne_list_tuple_string_CopyableAny_ref(Self::Self_(this), val, prng);
                 return;
             }
         }
@@ -457,18 +441,7 @@ impl ContainerOfImplBase_7ef9 {
             action = action.wrapping_sub(1);
             if is_5 {
                 // If possible, mutate a consecutive chunk.
-                AssociativeContainerOfImpl_map_string_Value_0029::MutateElement_list_tuple_string_CopyableAny_ref(
-                    Self::Self_(this),
-                    val,
-                    prng,
-                    metadata,
-                    only_shrink,
-                    internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_d98bf::<tuple_string_CopyableAny>(
-                        val,
-                        include_end::kNo,
-                        prng,
-                    ),
-                );
+                <AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>::MutateElement_list_tuple_string_CopyableAny_ref(Self::Self_(this), val, prng, metadata, only_shrink, internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_d98bf::<tuple_string_CopyableAny>(val, include_end::kNo, prng));
             }
         }
     }
@@ -486,11 +459,11 @@ impl ContainerOfImplBase_7ef9 {
         while __Cr_op_ne_T_T_7f2bb::<tuple_string_CopyableAny>(begin_1, end_1) {
             let v = begin_1.op_deref();
             {
-                rt::temp!(t_1, pair<string, Value>);
+                rt::temp!(t_1, pair_const_string_Value);
                 map_string_Value::insert_pair_string_Value_0___map_const_iterator_7e62(
                     ret,
                     __map_const_iterator::<__tree_const_iterator_6732>::__Cr_new_T_d1179(map_string_Value::end::<
-                        __tree_node_40e4,
+                        __Cr___tree_node_c55ed<__value_type_string_Value, pair_const_string_Value>,
                     >(ret)),
                     {
                         AggregateOfImpl_22b7::GetValue_tuple_string_CopyableAny_ref(
@@ -519,16 +492,25 @@ impl ContainerOfImplBase_7ef9 {
         rt::local!(copus_value, list_tuple_string_CopyableAny);
         list_tuple_string_CopyableAny::ctor(copus_value);
         let _copus_value = rt::guard(copus_value);
-        let mut begin_1 = map_string_Value::begin_const::<__tree_node_40e4>(value);
-        let end_1 = map_string_Value::end_const::<__tree_node_40e4>(value);
-        while __Cr_op_ne_T_T_02a41::<string, Value, __tree_node_40e4>(begin_1, end_1) {
+        let mut begin_1 = map_string_Value::begin_const::<
+            __Cr___tree_node_c55ed<__value_type_string_Value, pair_const_string_Value>,
+        >(value);
+        let end_1 = map_string_Value::end_const::<
+            __Cr___tree_node_c55ed<__value_type_string_Value, pair_const_string_Value>,
+        >(value);
+        while __Cr_op_ne_T_T_02a41::<
+            basic_string<i8>,
+            Value,
+            __Cr___tree_node_c55ed<__value_type_string_Value, pair_const_string_Value>,
+        >(begin_1, end_1)
+        {
             {
                 let elem =
                     __map_const_iterator::<__tree_const_iterator_6732>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
                 let mut inner_value = rt::room!(__Cr_optional_695cf<tuple_string_CopyableAny, __optional_move_base_tuple_string_CopyableAny_0>);
                 {
-                    rt::temp!(t_1, pair<string, Value>);
-                    pair::<string, Value>::ctor_const_string_Value_0(t_1.p(), elem);
+                    rt::temp!(t_1, pair_const_string_Value);
+                    pair_const_string_Value::ctor_const_string_Value_0(t_1.p(), elem);
                     AggregateOfImpl_22b7::FromValue_pair_string_Value_ref(
                         &raw mut inner_value,
                         &raw const (*this).inner_,
@@ -560,7 +542,7 @@ impl ContainerOfImplBase_7ef9 {
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
         let mut subs = IRObject::Subs(obj);
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
             *ret = __Cr_optional_695cf::<
                 list_tuple_string_CopyableAny,
                 __optional_move_base_list_tuple_string_CopyableAny_0,
@@ -570,7 +552,7 @@ impl ContainerOfImplBase_7ef9 {
         rt::local!(res, list_tuple_string_CopyableAny);
         list_tuple_string_CopyableAny::ctor(res);
         let _res = rt::guard(res);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
         for elem in rt::each((*range_1).begin(), (*range_1).end()) {
             {
                 let mut parsed_elem = rt::room!(__Cr_optional_695cf<tuple_string_CopyableAny, __optional_move_base_tuple_string_CopyableAny_0>);
@@ -631,7 +613,7 @@ impl ContainerOfImplBase_7ef9 {
                 rt::local!(t_3, AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_1.p(),
                     {
@@ -669,7 +651,7 @@ impl ContainerOfImplBase_7ef9 {
                 rt::local!(t_8, AlphaNum);
                 let mut t_9 = rt::room!(AlphaNum);
                 let mut t_10 = rt::room!(AlphaNum);
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_6.p(),
                     {
@@ -719,7 +701,7 @@ impl ContainerOfImplBase_7ef9 {
                     {
                         rt::local!(t_12, AlphaNum);
                         let mut t_13 = rt::room!(AlphaNum);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         StrCat(
                             t_11.p(),
                             {
@@ -731,7 +713,7 @@ impl ContainerOfImplBase_7ef9 {
                                 t_12
                             },
                         );
-                        Prefix(ret, &raw const s, string::to_string_view(t_11.live()));
+                        Prefix(ret, &raw const s, <basic_string<i8>>::to_string_view(t_11.live()));
                     }
                     return;
                 }
@@ -743,14 +725,8 @@ impl ContainerOfImplBase_7ef9 {
     }
 }
 
-pub type ContainerOfImplBase_9389 = ContainerOfImplBase<
-    AssociativeContainerOfImpl_set_i32_InRangeImpl_i32,
-    set_i32,
-    InRangeImpl<i32>,
-    list_i32,
-    bool,
-    __Cr_optional_15d95<bool>,
->;
+pub type ContainerOfImplBase_9389 =
+    ContainerOfImplBase<AssociativeContainerOfImpl_set_i32_InRangeImpl_i32, set_i32, InRangeImpl<i32>, list_i32>;
 
 impl ContainerOfImplBase_9389 {
     #[inline]
@@ -947,7 +923,7 @@ impl ContainerOfImplBase_9389 {
             let v = begin_1.op_deref();
             set_i32::insert___tree_const_iterator_i32_50d3(
                 ret,
-                set_i32::__Cr_end_f4c17::<__Cr___tree_node_51565<i32, i32>>(ret),
+                set_i32::__Cr_end_f4c17::<__Cr___tree_node_51565<i32>>(ret),
                 &mut DomainBase_InRangeImpl_i32_i32::GetValue(
                     &raw const (*this).inner_ as *const DomainBase_InRangeImpl_i32_i32,
                     *v,
@@ -967,9 +943,9 @@ impl ContainerOfImplBase_9389 {
         rt::local!(copus_value, list_i32);
         list_i32::ctor(copus_value);
         let _copus_value = rt::guard(copus_value);
-        let mut begin_1 = set_i32::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<i32, i32>>(value);
-        let end_1 = set_i32::__Cr_end_const_3a711::<__Cr___tree_node_51565<i32, i32>>(value);
-        while __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32, i32>>(begin_1, end_1) {
+        let mut begin_1 = set_i32::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<i32>>(value);
+        let end_1 = set_i32::__Cr_end_const_3a711::<__Cr___tree_node_51565<i32>>(value);
+        while __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32>>(begin_1, end_1) {
             let elem = __tree_const_iterator_i32_50d3::__Cr_op_deref_const_d92db(&raw const begin_1);
             let mut inner_value = DomainBase_InRangeImpl_i32_i32::FromValue(
                 &raw const (*this).inner_ as *const DomainBase_InRangeImpl_i32_i32,
@@ -999,14 +975,14 @@ impl ContainerOfImplBase_9389 {
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
         let mut subs = IRObject::Subs(obj);
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
             *ret = __Cr_optional_695cf::<list_i32, __optional_move_base_list_i32_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         rt::local!(res, list_i32);
         list_i32::ctor(res);
         let _res = rt::guard(res);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
         for elem in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut parsed_elem =
                 DomainBase_InRangeImpl_i32_i32::domain_implementor_ParseCorpus_IRObject_ref_const_7e5bb(
@@ -1060,7 +1036,7 @@ impl ContainerOfImplBase_9389 {
                 rt::local!(t_3, AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_1.p(),
                     {
@@ -1098,7 +1074,7 @@ impl ContainerOfImplBase_9389 {
                 rt::local!(t_8, AlphaNum);
                 let mut t_9 = rt::room!(AlphaNum);
                 let mut t_10 = rt::room!(AlphaNum);
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_6.p(),
                     {
@@ -1144,7 +1120,7 @@ impl ContainerOfImplBase_9389 {
                     {
                         rt::local!(t_12, AlphaNum);
                         let mut t_13 = rt::room!(AlphaNum);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         StrCat(
                             t_11.p(),
                             {
@@ -1156,7 +1132,7 @@ impl ContainerOfImplBase_9389 {
                                 t_12
                             },
                         );
-                        Prefix(ret, &raw const s, string::to_string_view(t_11.live()));
+                        Prefix(ret, &raw const s, <basic_string<i8>>::to_string_view(t_11.live()));
                     }
                     return;
                 }
@@ -1170,10 +1146,10 @@ impl ContainerOfImplBase_9389 {
 
 pub type ContainerOfImplBase_80f1 = ContainerOfImplBase<
     SequenceContainerOfImpl_string_ArbitraryImpl_i8,
-    string,
+    basic_string<i8>,
     ArbitraryImpl<i8>,
-    string,
-    ContainerDictionary<string>,
+    basic_string<i8>,
+    ContainerDictionary<basic_string<i8>>,
     optional_DictionaryEntry_string,
 >;
 
@@ -1185,11 +1161,11 @@ impl ContainerOfImplBase_80f1 {
         (*this).min_size_ = (*p1).min_size_;
         (*this).max_size_ = (*p1).max_size_;
         (*this).validate_max_size_ = (*p1).validate_max_size_;
-        ContainerDictionary::<string>::ctor_ContainerDictionary_string_ref(
+        ContainerDictionary::<basic_string<i8>>::ctor_ContainerDictionary_string_ref(
             &raw mut (*this).temporary_dict_,
             &raw const (*p1).temporary_dict_,
         );
-        ContainerDictionary::<string>::ctor_ContainerDictionary_string_ref(
+        ContainerDictionary::<basic_string<i8>>::ctor_ContainerDictionary_string_ref(
             &raw mut (*this).manual_dict_,
             &raw const (*p1).manual_dict_,
         );
@@ -1197,7 +1173,7 @@ impl ContainerOfImplBase_80f1 {
             &raw mut (*this).manual_dict_provider_,
             &raw const (*p1).manual_dict_provider_,
         );
-        ContainerDictionary::<string>::ctor_ContainerDictionary_string_ref(
+        ContainerDictionary::<basic_string<i8>>::ctor_ContainerDictionary_string_ref(
             &raw mut (*this).permanent_dict_,
             &raw const (*p1).permanent_dict_,
         );
@@ -1214,13 +1190,13 @@ impl ContainerOfImplBase_80f1 {
         (*this).min_size_ = (*p1).min_size_;
         (*this).max_size_ = (*p1).max_size_;
         (*this).validate_max_size_ = (*p1).validate_max_size_;
-        (*this).temporary_dict_ = ContainerDictionary::<string>::new_T(&raw mut (*p1).temporary_dict_);
-        (*this).manual_dict_ = ContainerDictionary::<string>::new_T(&raw mut (*p1).manual_dict_);
+        (*this).temporary_dict_ = ContainerDictionary::<basic_string<i8>>::new_T(&raw mut (*p1).temporary_dict_);
+        (*this).manual_dict_ = ContainerDictionary::<basic_string<i8>>::new_T(&raw mut (*p1).manual_dict_);
         __Cr_optional_function_fn_77e64::__Cr_ctor_optional_function_fn_ref_85b79(
             &raw mut (*this).manual_dict_provider_,
             &raw mut (*p1).manual_dict_provider_,
         );
-        (*this).permanent_dict_ = ContainerDictionary::<string>::new_T(&raw mut (*p1).permanent_dict_);
+        (*this).permanent_dict_ = ContainerDictionary::<basic_string<i8>>::new_T(&raw mut (*p1).permanent_dict_);
         optional_DictionaryEntry_string::__Cr_ctor_optional_DictionaryEntry_string_ref_aed1f(
             &raw mut (*this).permanent_dict_candidate_,
             &raw mut (*p1).permanent_dict_candidate_,
@@ -1230,10 +1206,10 @@ impl ContainerOfImplBase_80f1 {
     #[inline]
     pub unsafe fn internal_dtor_a4a6f(this: *mut Self) {
         optional_DictionaryEntry_string::__Cr_dtor_03a7d(&raw mut (*this).permanent_dict_candidate_);
-        ContainerDictionary::<string>::internal_dtor_f2847(&raw mut (*this).permanent_dict_);
+        ContainerDictionary::<basic_string<i8>>::internal_dtor_f2847(&raw mut (*this).permanent_dict_);
         __Cr_optional_function_fn_77e64::__Cr_dtor_4cf03(&raw mut (*this).manual_dict_provider_);
-        ContainerDictionary::<string>::internal_dtor_f2847(&raw mut (*this).manual_dict_);
-        ContainerDictionary::<string>::internal_dtor_f2847(&raw mut (*this).temporary_dict_);
+        ContainerDictionary::<basic_string<i8>>::internal_dtor_f2847(&raw mut (*this).manual_dict_);
+        ContainerDictionary::<basic_string<i8>>::internal_dtor_f2847(&raw mut (*this).temporary_dict_);
         ArbitraryImpl::<i8>::internal_dtor_2c1b3(&raw mut (*this).inner_);
         DomainBase_9fdc::domain_implementor_dtor_2c481(this as *mut DomainBase_9fdc);
     }
@@ -1249,17 +1225,17 @@ impl ContainerOfImplBase_80f1 {
         (*this).min_size_ = 0;
         (*this).max_size_ = __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt);
         (*this).validate_max_size_ = true;
-        (*this).temporary_dict_ = ContainerDictionary::<string>::new();
-        (*this).manual_dict_ = ContainerDictionary::<string>::new();
+        (*this).temporary_dict_ = ContainerDictionary::<basic_string<i8>>::new();
+        (*this).manual_dict_ = ContainerDictionary::<basic_string<i8>>::new();
         (*this).manual_dict_provider_ = __Cr_optional_function_fn_77e64::__Cr_new_5e35f();
-        (*this).permanent_dict_ = ContainerDictionary::<string>::new();
+        (*this).permanent_dict_ = ContainerDictionary::<basic_string<i8>>::new();
         (*this).permanent_dict_candidate_ = optional_DictionaryEntry_string::__Cr_new_nullopt_t_77985(nullopt);
     }
 
     #[inline]
     pub unsafe fn internal_Mutate_string_ref_BitGenRef_MutationMetadata_ref_bool_2522b(
         this: *mut Self,
-        val: *mut string,
+        val: *mut basic_string<i8>,
         mut prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
@@ -1271,7 +1247,7 @@ impl ContainerOfImplBase_80f1 {
         if !Self::validate_max_size(this) {
             {
                 rt::temp!(t_1, LogMessageFatal);
-                if Self::min_size(this) > string::__Cr_size_const_a6eef(val) {
+                if Self::min_size(this) > <basic_string<i8>>::__Cr_size_const_a6eef(val) {
                     ctor_i8_ptr_i32_i8_ptr(
                         t_1.p(),
                         c"../../third_party/fuzztest/src/fuzztest/internal/domains/container_of_impl.h".as_ptr(),
@@ -1285,7 +1261,7 @@ impl ContainerOfImplBase_80f1 {
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
                                     c"Size ".as_ptr() as *const [i8; 6],
                                 ),
-                                string::__Cr_size_const_a6eef(val),
+                                <basic_string<i8>>::__Cr_size_const_a6eef(val),
                             ),
                             c" is smaller than min size ".as_ptr() as *const [i8; 27],
                         ),
@@ -1296,8 +1272,8 @@ impl ContainerOfImplBase_80f1 {
         } else {
             {
                 rt::temp!(t_2, LogMessageFatal);
-                if !(Self::min_size(this) <= string::__Cr_size_const_a6eef(val)
-                    && string::__Cr_size_const_a6eef(val) <= Self::max_size(this))
+                if !(Self::min_size(this) <= <basic_string<i8>>::__Cr_size_const_a6eef(val)
+                    && <basic_string<i8>>::__Cr_size_const_a6eef(val) <= Self::max_size(this))
                 {
                     ctor_i8_ptr_i32_i8_ptr(
                         t_2.p(),
@@ -1314,7 +1290,7 @@ impl ContainerOfImplBase_80f1 {
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
                                             c"Size ".as_ptr() as *const [i8; 6],
                                         ),
-                                        string::__Cr_size_const_a6eef(val),
+                                        <basic_string<i8>>::__Cr_size_const_a6eef(val),
                                     ),
                                     c" is not between ".as_ptr() as *const [i8; 17],
                                 ),
@@ -1327,9 +1303,9 @@ impl ContainerOfImplBase_80f1 {
                 }
             }
         }
-        let can_shrink = string::__Cr_size_const_a6eef(val) > Self::min_size(this);
-        let can_grow = !only_shrink && string::__Cr_size_const_a6eef(val) < Self::max_size(this);
-        let can_change = string::__Cr_size_const_a6eef(val) != 0;
+        let can_shrink = <basic_string<i8>>::__Cr_size_const_a6eef(val) > Self::min_size(this);
+        let can_grow = !only_shrink && <basic_string<i8>>::__Cr_size_const_a6eef(val) < Self::max_size(this);
+        let can_change = <basic_string<i8>>::__Cr_size_const_a6eef(val) != 0;
         let can_use_memory_dict = !only_shrink
             && Self::internal_container_has_memory_dict_6515f
             && can_change
@@ -1364,20 +1340,22 @@ impl ContainerOfImplBase_80f1 {
             action = action.wrapping_sub(1);
             if is_5 {
                 // If possible, mutate a consecutive chunk.
-                let changes: usize = if string::__Cr_size_const_a6eef(val) == 1 {
+                let changes: usize = if <basic_string<i8>>::__Cr_size_const_a6eef(val) == 1 {
                     1
                 } else {
                     1usize.wrapping_add(Zipf_usize_BitGenRef_ref(
                         &raw mut prng,
-                        string::__Cr_size_const_a6eef(val).wrapping_sub(1),
+                        <basic_string<i8>>::__Cr_size_const_a6eef(val).wrapping_sub(1),
                         2.0,
                         1.0,
                     ))
                 };
-                let change_offset =
-                    ChooseOffset(string::__Cr_size_const_a6eef(val).wrapping_sub(changes).wrapping_add(1), prng);
+                let change_offset = ChooseOffset(
+                    <basic_string<i8>>::__Cr_size_const_a6eef(val).wrapping_sub(changes).wrapping_add(1),
+                    prng,
+                );
                 let mut it_start =
-                    __Cr_next_T_isize_28_989f9::<i8>(string::__Cr_begin_97e26(val), change_offset as isize);
+                    __Cr_next_T_isize_28_989f9::<i8>(<basic_string<i8>>::__Cr_begin_97e26(val), change_offset as isize);
                 let it_end = __Cr_next_T_isize_28_989f9::<i8>(it_start, changes as isize);
                 while !__Cr_op_eq_T_T_bc68b::<i8>(it_start, it_end) {
                     SequenceContainerOfImplBase_727b::internal_MutateElement_string_ref_BitGenRef_MutationMetadata_ref_bool__6b8ab(Self::Self_(this) as *mut SequenceContainerOfImplBase_727b, val, prng, metadata, only_shrink, it_start);
@@ -1390,8 +1368,8 @@ impl ContainerOfImplBase_80f1 {
             let is_6 = action == 0;
             action = action.wrapping_sub(1);
             if is_6 {
-                rt::local!(old_val, string);
-                string::__Cr_ctor_string_ref_366d5(old_val, val);
+                rt::local!(old_val, basic_string<i8>);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(old_val, val);
                 let _old_val = rt::guard(old_val);
                 let mut mutated = MemoryDictionaryMutation_string(
                     val,
@@ -1413,7 +1391,7 @@ impl ContainerOfImplBase_80f1 {
                             t_7.live()
                         })
                 } {
-                    string::__Cr_op_assign_string_ref_7549b(val, old_val);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(val, old_val);
                     mutated = false;
                 }
                 // If dict failed, fall back to changing an element.
@@ -1428,16 +1406,16 @@ impl ContainerOfImplBase_80f1 {
     pub unsafe fn internal_ValidateCorpusValue_string_ref_const_1121f(
         ret: *mut Status,
         this: *const Self,
-        corpus_value: *const string,
+        corpus_value: *const basic_string<i8>,
     ) {
         // Check size.
-        if string::__Cr_size_const_a6eef(corpus_value) < Self::min_size(this) {
+        if <basic_string<i8>>::__Cr_size_const_a6eef(corpus_value) < Self::min_size(this) {
             {
                 rt::local!(t_2, AlphaNum);
                 rt::local!(t_3, AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_1.p(),
                     {
@@ -1445,7 +1423,7 @@ impl ContainerOfImplBase_80f1 {
                         &raw const t_4
                     },
                     {
-                        AlphaNum::ctor_usize(t_2, string::__Cr_size_const_a6eef(corpus_value));
+                        AlphaNum::ctor_usize(t_2, <basic_string<i8>>::__Cr_size_const_a6eef(corpus_value));
                         t_2
                     },
                     {
@@ -1469,13 +1447,15 @@ impl ContainerOfImplBase_80f1 {
             }
             return;
         }
-        if Self::validate_max_size(this) && string::__Cr_size_const_a6eef(corpus_value) > Self::max_size(this) {
+        if Self::validate_max_size(this)
+            && <basic_string<i8>>::__Cr_size_const_a6eef(corpus_value) > Self::max_size(this)
+        {
             {
                 rt::local!(t_7, AlphaNum);
                 rt::local!(t_8, AlphaNum);
                 let mut t_9 = rt::room!(AlphaNum);
                 let mut t_10 = rt::room!(AlphaNum);
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_6.p(),
                     {
@@ -1483,7 +1463,7 @@ impl ContainerOfImplBase_80f1 {
                         &raw const t_9
                     },
                     {
-                        AlphaNum::ctor_usize(t_7, string::__Cr_size_const_a6eef(corpus_value));
+                        AlphaNum::ctor_usize(t_7, <basic_string<i8>>::__Cr_size_const_a6eef(corpus_value));
                         t_7
                     },
                     {
@@ -1509,9 +1489,10 @@ impl ContainerOfImplBase_80f1 {
         }
         // Check elements.
         let mut i: i32 = 0;
-        for elem in
-            rt::each(string::__Cr_begin_const_a7072(corpus_value).__i_, string::__Cr_end_const_83253(corpus_value).__i_)
-        {
+        for elem in rt::each(
+            <basic_string<i8>>::__Cr_begin_const_a7072(corpus_value).__i_,
+            <basic_string<i8>>::__Cr_end_const_83253(corpus_value).__i_,
+        ) {
             let mut s = rt::room!(Status);
             ArbitraryImpl::<i8>::ValidateCorpusValue(&raw mut s, &raw const (*this).inner_, elem);
             let _s = rt::guard(&raw mut s);
@@ -1519,7 +1500,7 @@ impl ContainerOfImplBase_80f1 {
                 {
                     rt::local!(t_12, AlphaNum);
                     let mut t_13 = rt::room!(AlphaNum);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     StrCat(
                         t_11.p(),
                         {
@@ -1531,7 +1512,7 @@ impl ContainerOfImplBase_80f1 {
                             t_12
                         },
                     );
-                    Prefix(ret, &raw const s, string::to_string_view(t_11.live()));
+                    Prefix(ret, &raw const s, <basic_string<i8>>::to_string_view(t_11.live()));
                 }
                 return;
             }
@@ -1543,10 +1524,10 @@ impl ContainerOfImplBase_80f1 {
 
 pub type ContainerOfImplBase_1892 = ContainerOfImplBase<
     SequenceContainerOfImpl_string_InRangeImpl_i8,
-    string,
+    basic_string<i8>,
     InRangeImpl<i8>,
-    string,
-    ContainerDictionary<string>,
+    basic_string<i8>,
+    ContainerDictionary<basic_string<i8>>,
     optional_DictionaryEntry_string,
 >;
 
@@ -1558,11 +1539,11 @@ impl ContainerOfImplBase_1892 {
         (*this).min_size_ = (*p1).min_size_;
         (*this).max_size_ = (*p1).max_size_;
         (*this).validate_max_size_ = (*p1).validate_max_size_;
-        ContainerDictionary::<string>::ctor_ContainerDictionary_string_ref(
+        ContainerDictionary::<basic_string<i8>>::ctor_ContainerDictionary_string_ref(
             &raw mut (*this).temporary_dict_,
             &raw const (*p1).temporary_dict_,
         );
-        ContainerDictionary::<string>::ctor_ContainerDictionary_string_ref(
+        ContainerDictionary::<basic_string<i8>>::ctor_ContainerDictionary_string_ref(
             &raw mut (*this).manual_dict_,
             &raw const (*p1).manual_dict_,
         );
@@ -1570,7 +1551,7 @@ impl ContainerOfImplBase_1892 {
             &raw mut (*this).manual_dict_provider_,
             &raw const (*p1).manual_dict_provider_,
         );
-        ContainerDictionary::<string>::ctor_ContainerDictionary_string_ref(
+        ContainerDictionary::<basic_string<i8>>::ctor_ContainerDictionary_string_ref(
             &raw mut (*this).permanent_dict_,
             &raw const (*p1).permanent_dict_,
         );
@@ -1587,13 +1568,13 @@ impl ContainerOfImplBase_1892 {
         (*this).min_size_ = (*p1).min_size_;
         (*this).max_size_ = (*p1).max_size_;
         (*this).validate_max_size_ = (*p1).validate_max_size_;
-        (*this).temporary_dict_ = ContainerDictionary::<string>::new_T(&raw mut (*p1).temporary_dict_);
-        (*this).manual_dict_ = ContainerDictionary::<string>::new_T(&raw mut (*p1).manual_dict_);
+        (*this).temporary_dict_ = ContainerDictionary::<basic_string<i8>>::new_T(&raw mut (*p1).temporary_dict_);
+        (*this).manual_dict_ = ContainerDictionary::<basic_string<i8>>::new_T(&raw mut (*p1).manual_dict_);
         __Cr_optional_function_fn_77e64::__Cr_ctor_optional_function_fn_ref_85b79(
             &raw mut (*this).manual_dict_provider_,
             &raw mut (*p1).manual_dict_provider_,
         );
-        (*this).permanent_dict_ = ContainerDictionary::<string>::new_T(&raw mut (*p1).permanent_dict_);
+        (*this).permanent_dict_ = ContainerDictionary::<basic_string<i8>>::new_T(&raw mut (*p1).permanent_dict_);
         optional_DictionaryEntry_string::__Cr_ctor_optional_DictionaryEntry_string_ref_aed1f(
             &raw mut (*this).permanent_dict_candidate_,
             &raw mut (*p1).permanent_dict_candidate_,
@@ -1603,10 +1584,10 @@ impl ContainerOfImplBase_1892 {
     #[inline]
     pub unsafe fn internal_dtor_89c6b(this: *mut Self) {
         optional_DictionaryEntry_string::__Cr_dtor_03a7d(&raw mut (*this).permanent_dict_candidate_);
-        ContainerDictionary::<string>::internal_dtor_f2847(&raw mut (*this).permanent_dict_);
+        ContainerDictionary::<basic_string<i8>>::internal_dtor_f2847(&raw mut (*this).permanent_dict_);
         __Cr_optional_function_fn_77e64::__Cr_dtor_4cf03(&raw mut (*this).manual_dict_provider_);
-        ContainerDictionary::<string>::internal_dtor_f2847(&raw mut (*this).manual_dict_);
-        ContainerDictionary::<string>::internal_dtor_f2847(&raw mut (*this).temporary_dict_);
+        ContainerDictionary::<basic_string<i8>>::internal_dtor_f2847(&raw mut (*this).manual_dict_);
+        ContainerDictionary::<basic_string<i8>>::internal_dtor_f2847(&raw mut (*this).temporary_dict_);
         InRangeImpl::<i8>::internal_dtor_8e6f1(&raw mut (*this).inner_);
         DomainBase_1034::domain_implementor_dtor_2c481(this as *mut DomainBase_1034);
     }
@@ -1622,17 +1603,17 @@ impl ContainerOfImplBase_1892 {
         (*this).min_size_ = 0;
         (*this).max_size_ = __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt);
         (*this).validate_max_size_ = true;
-        (*this).temporary_dict_ = ContainerDictionary::<string>::new();
-        (*this).manual_dict_ = ContainerDictionary::<string>::new();
+        (*this).temporary_dict_ = ContainerDictionary::<basic_string<i8>>::new();
+        (*this).manual_dict_ = ContainerDictionary::<basic_string<i8>>::new();
         (*this).manual_dict_provider_ = __Cr_optional_function_fn_77e64::__Cr_new_5e35f();
-        (*this).permanent_dict_ = ContainerDictionary::<string>::new();
+        (*this).permanent_dict_ = ContainerDictionary::<basic_string<i8>>::new();
         (*this).permanent_dict_candidate_ = optional_DictionaryEntry_string::__Cr_new_nullopt_t_77985(nullopt);
     }
 
     #[inline]
     pub unsafe fn internal_Mutate_string_ref_BitGenRef_MutationMetadata_ref_bool_e7e76(
         this: *mut Self,
-        val: *mut string,
+        val: *mut basic_string<i8>,
         mut prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
@@ -1644,7 +1625,7 @@ impl ContainerOfImplBase_1892 {
         if !Self::validate_max_size(this) {
             {
                 rt::temp!(t_1, LogMessageFatal);
-                if Self::min_size(this) > string::__Cr_size_const_a6eef(val) {
+                if Self::min_size(this) > <basic_string<i8>>::__Cr_size_const_a6eef(val) {
                     ctor_i8_ptr_i32_i8_ptr(
                         t_1.p(),
                         c"../../third_party/fuzztest/src/fuzztest/internal/domains/container_of_impl.h".as_ptr(),
@@ -1658,7 +1639,7 @@ impl ContainerOfImplBase_1892 {
                                     LogMessage::InternalStream(t_1.live() as *mut LogMessage),
                                     c"Size ".as_ptr() as *const [i8; 6],
                                 ),
-                                string::__Cr_size_const_a6eef(val),
+                                <basic_string<i8>>::__Cr_size_const_a6eef(val),
                             ),
                             c" is smaller than min size ".as_ptr() as *const [i8; 27],
                         ),
@@ -1669,8 +1650,8 @@ impl ContainerOfImplBase_1892 {
         } else {
             {
                 rt::temp!(t_2, LogMessageFatal);
-                if !(Self::min_size(this) <= string::__Cr_size_const_a6eef(val)
-                    && string::__Cr_size_const_a6eef(val) <= Self::max_size(this))
+                if !(Self::min_size(this) <= <basic_string<i8>>::__Cr_size_const_a6eef(val)
+                    && <basic_string<i8>>::__Cr_size_const_a6eef(val) <= Self::max_size(this))
                 {
                     ctor_i8_ptr_i32_i8_ptr(
                         t_2.p(),
@@ -1687,7 +1668,7 @@ impl ContainerOfImplBase_1892 {
                                             LogMessage::InternalStream(t_2.live() as *mut LogMessage),
                                             c"Size ".as_ptr() as *const [i8; 6],
                                         ),
-                                        string::__Cr_size_const_a6eef(val),
+                                        <basic_string<i8>>::__Cr_size_const_a6eef(val),
                                     ),
                                     c" is not between ".as_ptr() as *const [i8; 17],
                                 ),
@@ -1700,9 +1681,9 @@ impl ContainerOfImplBase_1892 {
                 }
             }
         }
-        let can_shrink = string::__Cr_size_const_a6eef(val) > Self::min_size(this);
-        let can_grow = !only_shrink && string::__Cr_size_const_a6eef(val) < Self::max_size(this);
-        let can_change = string::__Cr_size_const_a6eef(val) != 0;
+        let can_shrink = <basic_string<i8>>::__Cr_size_const_a6eef(val) > Self::min_size(this);
+        let can_grow = !only_shrink && <basic_string<i8>>::__Cr_size_const_a6eef(val) < Self::max_size(this);
+        let can_change = <basic_string<i8>>::__Cr_size_const_a6eef(val) != 0;
         let can_use_memory_dict = !only_shrink
             && Self::internal_container_has_memory_dict_752b7
             && can_change
@@ -1737,20 +1718,22 @@ impl ContainerOfImplBase_1892 {
             action = action.wrapping_sub(1);
             if is_5 {
                 // If possible, mutate a consecutive chunk.
-                let changes: usize = if string::__Cr_size_const_a6eef(val) == 1 {
+                let changes: usize = if <basic_string<i8>>::__Cr_size_const_a6eef(val) == 1 {
                     1
                 } else {
                     1usize.wrapping_add(Zipf_usize_BitGenRef_ref(
                         &raw mut prng,
-                        string::__Cr_size_const_a6eef(val).wrapping_sub(1),
+                        <basic_string<i8>>::__Cr_size_const_a6eef(val).wrapping_sub(1),
                         2.0,
                         1.0,
                     ))
                 };
-                let change_offset =
-                    ChooseOffset(string::__Cr_size_const_a6eef(val).wrapping_sub(changes).wrapping_add(1), prng);
+                let change_offset = ChooseOffset(
+                    <basic_string<i8>>::__Cr_size_const_a6eef(val).wrapping_sub(changes).wrapping_add(1),
+                    prng,
+                );
                 let mut it_start =
-                    __Cr_next_T_isize_28_989f9::<i8>(string::__Cr_begin_97e26(val), change_offset as isize);
+                    __Cr_next_T_isize_28_989f9::<i8>(<basic_string<i8>>::__Cr_begin_97e26(val), change_offset as isize);
                 let it_end = __Cr_next_T_isize_28_989f9::<i8>(it_start, changes as isize);
                 while !__Cr_op_eq_T_T_bc68b::<i8>(it_start, it_end) {
                     SequenceContainerOfImplBase_3606::internal_MutateElement_string_ref_BitGenRef_MutationMetadata_ref_bool__66e7f(Self::Self_(this) as *mut SequenceContainerOfImplBase_3606, val, prng, metadata, only_shrink, it_start);
@@ -1763,8 +1746,8 @@ impl ContainerOfImplBase_1892 {
             let is_6 = action == 0;
             action = action.wrapping_sub(1);
             if is_6 {
-                rt::local!(old_val, string);
-                string::__Cr_ctor_string_ref_366d5(old_val, val);
+                rt::local!(old_val, basic_string<i8>);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(old_val, val);
                 let _old_val = rt::guard(old_val);
                 let mut mutated = MemoryDictionaryMutation_string(
                     val,
@@ -1786,7 +1769,7 @@ impl ContainerOfImplBase_1892 {
                             t_7.live()
                         })
                 } {
-                    string::__Cr_op_assign_string_ref_7549b(val, old_val);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(val, old_val);
                     mutated = false;
                 }
                 // If dict failed, fall back to changing an element.
@@ -1801,16 +1784,16 @@ impl ContainerOfImplBase_1892 {
     pub unsafe fn internal_ValidateCorpusValue_string_ref_const_4af4c(
         ret: *mut Status,
         this: *const Self,
-        corpus_value: *const string,
+        corpus_value: *const basic_string<i8>,
     ) {
         // Check size.
-        if string::__Cr_size_const_a6eef(corpus_value) < Self::min_size(this) {
+        if <basic_string<i8>>::__Cr_size_const_a6eef(corpus_value) < Self::min_size(this) {
             {
                 rt::local!(t_2, AlphaNum);
                 rt::local!(t_3, AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_1.p(),
                     {
@@ -1818,7 +1801,7 @@ impl ContainerOfImplBase_1892 {
                         &raw const t_4
                     },
                     {
-                        AlphaNum::ctor_usize(t_2, string::__Cr_size_const_a6eef(corpus_value));
+                        AlphaNum::ctor_usize(t_2, <basic_string<i8>>::__Cr_size_const_a6eef(corpus_value));
                         t_2
                     },
                     {
@@ -1842,13 +1825,15 @@ impl ContainerOfImplBase_1892 {
             }
             return;
         }
-        if Self::validate_max_size(this) && string::__Cr_size_const_a6eef(corpus_value) > Self::max_size(this) {
+        if Self::validate_max_size(this)
+            && <basic_string<i8>>::__Cr_size_const_a6eef(corpus_value) > Self::max_size(this)
+        {
             {
                 rt::local!(t_7, AlphaNum);
                 rt::local!(t_8, AlphaNum);
                 let mut t_9 = rt::room!(AlphaNum);
                 let mut t_10 = rt::room!(AlphaNum);
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_6.p(),
                     {
@@ -1856,7 +1841,7 @@ impl ContainerOfImplBase_1892 {
                         &raw const t_9
                     },
                     {
-                        AlphaNum::ctor_usize(t_7, string::__Cr_size_const_a6eef(corpus_value));
+                        AlphaNum::ctor_usize(t_7, <basic_string<i8>>::__Cr_size_const_a6eef(corpus_value));
                         t_7
                     },
                     {
@@ -1882,9 +1867,10 @@ impl ContainerOfImplBase_1892 {
         }
         // Check elements.
         let mut i: i32 = 0;
-        for elem in
-            rt::each(string::__Cr_begin_const_a7072(corpus_value).__i_, string::__Cr_end_const_83253(corpus_value).__i_)
-        {
+        for elem in rt::each(
+            <basic_string<i8>>::__Cr_begin_const_a7072(corpus_value).__i_,
+            <basic_string<i8>>::__Cr_end_const_83253(corpus_value).__i_,
+        ) {
             let mut s = rt::room!(Status);
             InRangeImpl::<i8>::ValidateCorpusValue(&raw mut s, &raw const (*this).inner_, elem);
             let _s = rt::guard(&raw mut s);
@@ -1892,7 +1878,7 @@ impl ContainerOfImplBase_1892 {
                 {
                     rt::local!(t_12, AlphaNum);
                     let mut t_13 = rt::room!(AlphaNum);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     StrCat(
                         t_11.p(),
                         {
@@ -1904,7 +1890,7 @@ impl ContainerOfImplBase_1892 {
                             t_12
                         },
                     );
-                    Prefix(ret, &raw const s, string::to_string_view(t_11.live()));
+                    Prefix(ret, &raw const s, <basic_string<i8>>::to_string_view(t_11.live()));
                 }
                 return;
             }
@@ -1919,8 +1905,6 @@ pub type ContainerOfImplBase_69ee = ContainerOfImplBase<
     __Cr_vector_Value_e452e,
     Domain<Value>,
     list_CopyableAny,
-    bool,
-    __Cr_optional_15d95<bool>,
 >;
 
 impl ContainerOfImplBase_69ee {
@@ -2190,14 +2174,14 @@ impl ContainerOfImplBase_69ee {
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
         let mut subs = IRObject::Subs(obj);
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
             *ret = __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         rt::local!(res, list_CopyableAny);
         list_CopyableAny::ctor(res);
         let _res = rt::guard(res);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
         for elem in rt::each((*range_1).begin(), (*range_1).end()) {
             {
                 let mut parsed_elem = rt::room!(__Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>);
@@ -2268,7 +2252,7 @@ impl ContainerOfImplBase_69ee {
                 rt::local!(t_3, AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_1.p(),
                     {
@@ -2306,7 +2290,7 @@ impl ContainerOfImplBase_69ee {
                 rt::local!(t_8, AlphaNum);
                 let mut t_9 = rt::room!(AlphaNum);
                 let mut t_10 = rt::room!(AlphaNum);
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_6.p(),
                     {
@@ -2356,7 +2340,7 @@ impl ContainerOfImplBase_69ee {
                     {
                         rt::local!(t_12, AlphaNum);
                         let mut t_13 = rt::room!(AlphaNum);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         StrCat(
                             t_11.p(),
                             {
@@ -2368,7 +2352,7 @@ impl ContainerOfImplBase_69ee {
                                 t_12
                             },
                         );
-                        Prefix(ret, &raw const s, string::to_string_view(t_11.live()));
+                        Prefix(ret, &raw const s, <basic_string<i8>>::to_string_view(t_11.live()));
                     }
                     return;
                 }
@@ -2702,7 +2686,7 @@ impl ContainerOfImplBase_1da4 {
                 rt::local!(t_3, AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_1.p(),
                     {
@@ -2740,7 +2724,7 @@ impl ContainerOfImplBase_1da4 {
                 rt::local!(t_8, AlphaNum);
                 let mut t_9 = rt::room!(AlphaNum);
                 let mut t_10 = rt::room!(AlphaNum);
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_6.p(),
                     {
@@ -2782,7 +2766,7 @@ impl ContainerOfImplBase_1da4 {
                 {
                     rt::local!(t_12, AlphaNum);
                     let mut t_13 = rt::room!(AlphaNum);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     StrCat(
                         t_11.p(),
                         {
@@ -2794,7 +2778,7 @@ impl ContainerOfImplBase_1da4 {
                             t_12
                         },
                     );
-                    Prefix(ret, &raw const s, string::to_string_view(t_11.live()));
+                    Prefix(ret, &raw const s, <basic_string<i8>>::to_string_view(t_11.live()));
                 }
                 return;
             }
@@ -2812,14 +2796,14 @@ impl ContainerOfImplBase_1da4 {
             std::ptr::null_mut::<rt::c_void>(),
         ) {
             let mut manual_dict = rt::room!(vector_vector_i32);
-            __Cr_function_703b7::<*mut vector_vector_i32, *const __policy_storage>::__Cr_call_const_05d61(
+            <__Cr_function_703b7<*mut vector_vector_i32>>::__Cr_call_const_05d61(
                 &raw mut manual_dict,
                 __Cr_optional_function_fn_ecb0b::__Cr_op_deref_6c06b(&raw mut (*this).manual_dict_provider_),
             );
             let _manual_dict = rt::guard(&raw mut manual_dict);
             Self::WithDictionary(
                 this,
-                Span::<vector_i32, *const vector_i32>::new_T_usize(
+                <Span<vector_i32>>::new_T_usize(
                     vector_vector_i32::data(&raw mut manual_dict),
                     vector_vector_i32::size(&raw const manual_dict),
                 ),
@@ -3152,14 +3136,14 @@ impl ContainerOfImplBase_911b {
             std::ptr::null_mut::<rt::c_void>(),
         ) {
             let mut manual_dict = rt::room!(vector_vector_u8);
-            __Cr_function_703b7::<*mut vector_vector_u8, *const __policy_storage>::__Cr_call_const_05d61(
+            <__Cr_function_703b7<*mut vector_vector_u8>>::__Cr_call_const_05d61(
                 &raw mut manual_dict,
                 __Cr_optional_function_fn_ec40c::__Cr_op_deref_6c06b(&raw mut (*this).manual_dict_provider_),
             );
             let _manual_dict = rt::guard(&raw mut manual_dict);
             Self::WithDictionary(
                 this,
-                Span::<vector_JsType, *const vector_JsType>::new_T_usize(
+                <Span<vector_JsType>>::new_T_usize(
                     vector_vector_u8::data(&raw mut manual_dict),
                     vector_vector_u8::size(&raw const manual_dict),
                 ),
@@ -3178,8 +3162,6 @@ pub type ContainerOfImplBase_d4a7 = ContainerOfImplBase<
     vector_JsType,
     internal_MapImpl_Lambda_InRangeImpl_i8_69b67,
     list_tuple_i8,
-    bool,
-    __Cr_optional_15d95<bool>,
 >;
 
 impl ContainerOfImplBase_d4a7 {
@@ -3407,14 +3389,8 @@ impl ContainerOfImplBase_d4a7 {
     }
 }
 
-pub type ContainerOfImplBase_128c = ContainerOfImplBase<
-    SequenceContainerOfImpl_vector_u8_8317,
-    vector_JsType,
-    MapImpl_Lambda_06ff,
-    list_ff33,
-    bool,
-    __Cr_optional_15d95<bool>,
->;
+pub type ContainerOfImplBase_128c =
+    ContainerOfImplBase<SequenceContainerOfImpl_vector_u8_8317, vector_JsType, MapImpl_Lambda_06ff, list_ff33>;
 
 impl ContainerOfImplBase_128c {
     #[inline]
@@ -3944,14 +3920,14 @@ impl ContainerOfImplBase_c3e7 {
             std::ptr::null_mut::<rt::c_void>(),
         ) {
             let mut manual_dict = rt::room!(vector_vector_u16);
-            __Cr_function_703b7::<*mut vector_vector_u16, *const __policy_storage>::__Cr_call_const_05d61(
+            <__Cr_function_703b7<*mut vector_vector_u16>>::__Cr_call_const_05d61(
                 &raw mut manual_dict,
                 __Cr_optional_function_fn_75944::__Cr_op_deref_6c06b(&raw mut (*this).manual_dict_provider_),
             );
             let _manual_dict = rt::guard(&raw mut manual_dict);
             Self::WithDictionary(
                 this,
-                Span::<vector_u16, *const vector_u16>::new_T_usize(
+                <Span<vector_u16>>::new_T_usize(
                     vector_vector_u16::data(&raw mut manual_dict),
                     vector_vector_u16::size(&raw const manual_dict),
                 ),
@@ -3970,8 +3946,6 @@ pub type ContainerOfImplBase_4c38 = ContainerOfImplBase<
     vector_u16,
     internal_MapImpl_Lambda_InRangeImpl_i8_ff510,
     list_tuple_i8,
-    bool,
-    __Cr_optional_15d95<bool>,
 >;
 
 impl ContainerOfImplBase_4c38 {
@@ -4199,14 +4173,8 @@ impl ContainerOfImplBase_4c38 {
     }
 }
 
-pub type ContainerOfImplBase_0466 = ContainerOfImplBase<
-    SequenceContainerOfImpl_vector_u16_fa3a,
-    vector_u16,
-    MapImpl_Lambda_3ac6,
-    list_ff33,
-    bool,
-    __Cr_optional_15d95<bool>,
->;
+pub type ContainerOfImplBase_0466 =
+    ContainerOfImplBase<SequenceContainerOfImpl_vector_u16_fa3a, vector_u16, MapImpl_Lambda_3ac6, list_ff33>;
 
 impl ContainerOfImplBase_0466 {
     #[inline]
@@ -4423,8 +4391,6 @@ pub type ContainerOfImplBase_2a4c = ContainerOfImplBase<
     vector_DriverActionSpec,
     AggregateOfImpl_DriverActionSpec_3f17,
     list_tuple_ElementOfImplCorpusType_u8,
-    bool,
-    __Cr_optional_15d95<bool>,
 >;
 
 impl ContainerOfImplBase_2a4c {
@@ -4692,14 +4658,14 @@ impl ContainerOfImplBase_2a4c {
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
         let mut subs = IRObject::Subs(obj);
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
             *ret = __Cr_optional_695cf::<list_tuple_ElementOfImplCorpusType_u8, __optional_move_base_a115>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         rt::local!(res, list_tuple_ElementOfImplCorpusType_u8);
         list_tuple_ElementOfImplCorpusType_u8::ctor(res);
         let _res = rt::guard(res);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
         for elem in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut parsed_elem = AggregateOfImpl_DriverActionSpec_3f17::internal_ParseCorpus_IRObject_ref_const_60dbb(
                 &raw const (*this).inner_,
@@ -4757,7 +4723,7 @@ impl ContainerOfImplBase_2a4c {
                 rt::local!(t_3, AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_1.p(),
                     {
@@ -4797,7 +4763,7 @@ impl ContainerOfImplBase_2a4c {
                 rt::local!(t_8, AlphaNum);
                 let mut t_9 = rt::room!(AlphaNum);
                 let mut t_10 = rt::room!(AlphaNum);
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_6.p(),
                     {
@@ -4847,7 +4813,7 @@ impl ContainerOfImplBase_2a4c {
                     {
                         rt::local!(t_12, AlphaNum);
                         let mut t_13 = rt::room!(AlphaNum);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         StrCat(
                             t_11.p(),
                             {
@@ -4859,7 +4825,7 @@ impl ContainerOfImplBase_2a4c {
                                 t_12
                             },
                         );
-                        Prefix(ret, &raw const s, string::to_string_view(t_11.live()));
+                        Prefix(ret, &raw const s, <basic_string<i8>>::to_string_view(t_11.live()));
                     }
                     return;
                 }
@@ -4876,8 +4842,6 @@ pub type ContainerOfImplBase_89a0 = ContainerOfImplBase<
     vector_EdgeSpec,
     AggregateOfImpl_EdgeSpec_1_4dbe,
     list_tuple_u8_ElementOfImplCorpusType,
-    bool,
-    __Cr_optional_15d95<bool>,
 >;
 
 impl ContainerOfImplBase_89a0 {
@@ -5032,10 +4996,12 @@ impl ContainerOfImplBase_89a0 {
             if is_3 {
                 list_tuple_u8_ElementOfImplCorpusType::erase(
                     val,
-                    __list_const_iterator_d148::__Cr_new_T_0113b(
-                        internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_d98bf::<
-                            __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
-                        >(val, include_end::kNo, prng),
+                    __list_const_iterator::<tuple_u8_ElementOfImplCorpusType>::__Cr_new_T_0113b(
+                        internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_d98bf::<tuple_u8_ElementOfImplCorpusType>(
+                            val,
+                            include_end::kNo,
+                            prng,
+                        ),
                     ),
                 );
                 return;
@@ -5064,9 +5030,11 @@ impl ContainerOfImplBase_89a0 {
                     prng,
                     metadata,
                     only_shrink,
-                    internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_d98bf::<
-                        __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
-                    >(val, include_end::kNo, prng),
+                    internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_d98bf::<tuple_u8_ElementOfImplCorpusType>(
+                        val,
+                        include_end::kNo,
+                        prng,
+                    ),
                 );
             }
         }
@@ -5082,7 +5050,7 @@ impl ContainerOfImplBase_89a0 {
         let _result = rt::guard(ret);
         let mut begin_1 = list_tuple_u8_ElementOfImplCorpusType::begin_const(value);
         let end_1 = list_tuple_u8_ElementOfImplCorpusType::end_const(value);
-        while __Cr_op_ne_T_T_7f2bb::<__Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>>(begin_1, end_1) {
+        while __Cr_op_ne_T_T_7f2bb::<tuple_u8_ElementOfImplCorpusType>(begin_1, end_1) {
             let v = begin_1.op_deref();
             vector_EdgeSpec::__Cr_insert_T_T_500a3(
                 ret,
@@ -5092,7 +5060,7 @@ impl ContainerOfImplBase_89a0 {
                     v,
                 ),
             );
-            __list_const_iterator_d148::op_inc(&raw mut begin_1);
+            __list_const_iterator::<tuple_u8_ElementOfImplCorpusType>::op_inc(&raw mut begin_1);
         }
         core::mem::forget(_result);
     }
@@ -5108,13 +5076,15 @@ impl ContainerOfImplBase_89a0 {
         let _copus_value = rt::guard(copus_value);
         for elem in rt::each(vector_EdgeSpec::begin_const(value).__i_, vector_EdgeSpec::end_const(value).__i_) {
             let mut inner_value = AggregateOfImpl_EdgeSpec_1_4dbe::FromValue(&raw const (*this).inner_, elem);
-            if !optional_tuple_u8_ElementOfImplCorpusType::__Cr_to_bool_const_f2ef7(&raw const inner_value) {
+            if !__Cr_optional_695cf::<tuple_u8_ElementOfImplCorpusType, __optional_move_base_a7a2>::__Cr_to_bool_const_f2ef7(&raw const inner_value) {
                 *ret = __Cr_optional_695cf::<list_tuple_u8_ElementOfImplCorpusType, __optional_move_base_ea11>::__Cr_new_nullopt_t_77985(nullopt);
                 return;
             }
             list_tuple_u8_ElementOfImplCorpusType::__Cr_push_back_T_f90a5(
                 copus_value,
-                optional_tuple_u8_ElementOfImplCorpusType::__Cr_op_deref_b3fa7(&raw mut inner_value),
+                __Cr_optional_695cf::<tuple_u8_ElementOfImplCorpusType, __optional_move_base_a7a2>::__Cr_op_deref_b3fa7(
+                    &raw mut inner_value,
+                ),
             );
         }
         __Cr_optional_695cf::<list_tuple_u8_ElementOfImplCorpusType, __optional_move_base_ea11>::__Cr_ctor_T_389_48c77(
@@ -5133,25 +5103,21 @@ impl ContainerOfImplBase_89a0 {
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
         let mut subs = IRObject::Subs(obj);
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
             *ret = __Cr_optional_695cf::<list_tuple_u8_ElementOfImplCorpusType, __optional_move_base_ea11>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         rt::local!(res, list_tuple_u8_ElementOfImplCorpusType);
         list_tuple_u8_ElementOfImplCorpusType::ctor(res);
         let _res = rt::guard(res);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
         for elem in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut parsed_elem = AggregateOfImpl_EdgeSpec_1_4dbe::internal_ParseCorpus_IRObject_ref_const_d0ab0(
                 &raw const (*this).inner_,
                 elem,
             );
-            if optional_tuple_u8_ElementOfImplCorpusType::__Cr_to_bool_const_f2ef7(&raw const parsed_elem) {
-                list_tuple_u8_ElementOfImplCorpusType::__Cr_insert_T_T_13995(
-                    res,
-                    __list_const_iterator_d148::__Cr_new_T_0113b(list_tuple_u8_ElementOfImplCorpusType::end(res)),
-                    optional_tuple_u8_ElementOfImplCorpusType::__Cr_op_deref_6b635(&raw mut parsed_elem),
-                );
+            if __Cr_optional_695cf::<tuple_u8_ElementOfImplCorpusType, __optional_move_base_a7a2>::__Cr_to_bool_const_f2ef7(&raw const parsed_elem) {
+                list_tuple_u8_ElementOfImplCorpusType::__Cr_insert_T_T_13995(res, __list_const_iterator::<tuple_u8_ElementOfImplCorpusType>::__Cr_new_T_0113b(list_tuple_u8_ElementOfImplCorpusType::end(res)), __Cr_optional_695cf::<tuple_u8_ElementOfImplCorpusType, __optional_move_base_a7a2>::__Cr_op_deref_6b635(&raw mut parsed_elem));
             } else {
                 *ret = __Cr_optional_695cf::<list_tuple_u8_ElementOfImplCorpusType, __optional_move_base_ea11>::__Cr_new_nullopt_t_77985(nullopt);
                 return;
@@ -5173,7 +5139,7 @@ impl ContainerOfImplBase_89a0 {
         let subs = IRObject::MutableSubs(ret);
         let mut begin_1 = list_tuple_u8_ElementOfImplCorpusType::begin_const(v);
         let end_1 = list_tuple_u8_ElementOfImplCorpusType::end_const(v);
-        while __Cr_op_ne_T_T_7f2bb::<__Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>>(begin_1, end_1) {
+        while __Cr_op_ne_T_T_7f2bb::<tuple_u8_ElementOfImplCorpusType>(begin_1, end_1) {
             let elem = begin_1.op_deref();
             {
                 rt::temp!(t_1, IRObject);
@@ -5184,7 +5150,7 @@ impl ContainerOfImplBase_89a0 {
                 );
                 vector_IRObject::push_back_IRObject_ref(subs, t_1.live());
             }
-            __list_const_iterator_d148::op_inc(&raw mut begin_1);
+            __list_const_iterator::<tuple_u8_ElementOfImplCorpusType>::op_inc(&raw mut begin_1);
         }
         core::mem::forget(_obj);
     }
@@ -5202,7 +5168,7 @@ impl ContainerOfImplBase_89a0 {
                 rt::local!(t_3, AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_1.p(),
                     {
@@ -5242,7 +5208,7 @@ impl ContainerOfImplBase_89a0 {
                 rt::local!(t_8, AlphaNum);
                 let mut t_9 = rt::room!(AlphaNum);
                 let mut t_10 = rt::room!(AlphaNum);
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_6.p(),
                     {
@@ -5278,7 +5244,7 @@ impl ContainerOfImplBase_89a0 {
         let mut i: i32 = 0;
         let mut begin_1 = list_tuple_u8_ElementOfImplCorpusType::begin_const(corpus_value);
         let end_1 = list_tuple_u8_ElementOfImplCorpusType::end_const(corpus_value);
-        while __Cr_op_ne_T_T_7f2bb::<__Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>>(begin_1, end_1) {
+        while __Cr_op_ne_T_T_7f2bb::<tuple_u8_ElementOfImplCorpusType>(begin_1, end_1) {
             {
                 let elem = begin_1.op_deref();
                 let mut s = rt::room!(Status);
@@ -5292,7 +5258,7 @@ impl ContainerOfImplBase_89a0 {
                     {
                         rt::local!(t_12, AlphaNum);
                         let mut t_13 = rt::room!(AlphaNum);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         StrCat(
                             t_11.p(),
                             {
@@ -5304,13 +5270,13 @@ impl ContainerOfImplBase_89a0 {
                                 t_12
                             },
                         );
-                        Prefix(ret, &raw const s, string::to_string_view(t_11.live()));
+                        Prefix(ret, &raw const s, <basic_string<i8>>::to_string_view(t_11.live()));
                     }
                     return;
                 }
                 i = i.wrapping_add(1);
             }
-            __list_const_iterator_d148::op_inc(&raw mut begin_1);
+            __list_const_iterator::<tuple_u8_ElementOfImplCorpusType>::op_inc(&raw mut begin_1);
         }
         OkStatus(ret);
     }
@@ -5321,8 +5287,6 @@ pub type ContainerOfImplBase_db18 = ContainerOfImplBase<
     vector_SourceModuleSpec,
     AggregateOfImpl_SourceModuleSpec_d111,
     list_6dd3,
-    bool,
-    __Cr_optional_15d95<bool>,
 >;
 
 impl ContainerOfImplBase_db18 {
@@ -5585,14 +5549,14 @@ impl ContainerOfImplBase_db18 {
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
         let mut subs = IRObject::Subs(obj);
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
             *ret = __Cr_optional_695cf::<list_6dd3, __optional_move_base_193f>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         rt::local!(res, list_6dd3);
         list_6dd3::ctor(res);
         let _res = rt::guard(res);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
         for elem in rt::each((*range_1).begin(), (*range_1).end()) {
             {
                 let mut parsed_elem = rt::room!(__Cr_optional_695cf<tuple_5bd2, __optional_move_base_c725>);
@@ -5654,7 +5618,7 @@ impl ContainerOfImplBase_db18 {
                 rt::local!(t_3, AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_1.p(),
                     {
@@ -5692,7 +5656,7 @@ impl ContainerOfImplBase_db18 {
                 rt::local!(t_8, AlphaNum);
                 let mut t_9 = rt::room!(AlphaNum);
                 let mut t_10 = rt::room!(AlphaNum);
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_6.p(),
                     {
@@ -5738,7 +5702,7 @@ impl ContainerOfImplBase_db18 {
                     {
                         rt::local!(t_12, AlphaNum);
                         let mut t_13 = rt::room!(AlphaNum);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         StrCat(
                             t_11.p(),
                             {
@@ -5750,7 +5714,7 @@ impl ContainerOfImplBase_db18 {
                                 t_12
                             },
                         );
-                        Prefix(ret, &raw const s, string::to_string_view(t_11.live()));
+                        Prefix(ret, &raw const s, <basic_string<i8>>::to_string_view(t_11.live()));
                     }
                     return;
                 }
@@ -5767,8 +5731,6 @@ pub type ContainerOfImplBase_72c1 = ContainerOfImplBase<
     vector_StmtSpec,
     AggregateOfImpl_StmtSpec_1_041e,
     list_db77,
-    bool,
-    __Cr_optional_15d95<bool>,
 >;
 
 impl ContainerOfImplBase_72c1 {
@@ -6014,14 +5976,14 @@ impl ContainerOfImplBase_72c1 {
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
         let mut subs = IRObject::Subs(obj);
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
             *ret = __Cr_optional_695cf::<list_db77, __optional_move_base_a606>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         rt::local!(res, list_db77);
         list_db77::ctor(res);
         let _res = rt::guard(res);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
         for elem in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut parsed_elem = AggregateOfImpl_StmtSpec_1_041e::internal_ParseCorpus_IRObject_ref_const_23c49(
                 &raw const (*this).inner_,
@@ -6081,7 +6043,7 @@ impl ContainerOfImplBase_72c1 {
                 rt::local!(t_3, AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_1.p(),
                     {
@@ -6119,7 +6081,7 @@ impl ContainerOfImplBase_72c1 {
                 rt::local!(t_8, AlphaNum);
                 let mut t_9 = rt::room!(AlphaNum);
                 let mut t_10 = rt::room!(AlphaNum);
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_6.p(),
                     {
@@ -6169,7 +6131,7 @@ impl ContainerOfImplBase_72c1 {
                     {
                         rt::local!(t_12, AlphaNum);
                         let mut t_13 = rt::room!(AlphaNum);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         StrCat(
                             t_11.p(),
                             {
@@ -6181,7 +6143,7 @@ impl ContainerOfImplBase_72c1 {
                                 t_12
                             },
                         );
-                        Prefix(ret, &raw const s, string::to_string_view(t_11.live()));
+                        Prefix(ret, &raw const s, <basic_string<i8>>::to_string_view(t_11.live()));
                     }
                     return;
                 }
@@ -6198,8 +6160,6 @@ pub type ContainerOfImplBase_eb73 = ContainerOfImplBase<
     vector_JsType,
     ElementOfImpl_SyntheticModuleKind,
     list_ElementOfImplCorpusType,
-    bool,
-    __Cr_optional_15d95<bool>,
 >;
 
 impl ContainerOfImplBase_eb73 {
@@ -6459,7 +6419,7 @@ impl ContainerOfImplBase_eb73 {
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
         let mut subs = IRObject::Subs(obj);
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
             *ret = __Cr_optional_695cf::<
                 list_ElementOfImplCorpusType,
                 __optional_move_base_list_ElementOfImplCorpusType_0,
@@ -6469,7 +6429,7 @@ impl ContainerOfImplBase_eb73 {
         rt::local!(res, list_ElementOfImplCorpusType);
         list_ElementOfImplCorpusType::ctor(res);
         let _res = rt::guard(res);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
         for elem in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut parsed_elem = ElementOfImpl_SyntheticModuleKind::ParseCorpus(&raw const (*this).inner_, elem);
             if parsed_elem.__Cr_to_bool_const_b2e93() {
@@ -6527,7 +6487,7 @@ impl ContainerOfImplBase_eb73 {
                 rt::local!(t_3, AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_1.p(),
                     {
@@ -6565,7 +6525,7 @@ impl ContainerOfImplBase_eb73 {
                 rt::local!(t_8, AlphaNum);
                 let mut t_9 = rt::room!(AlphaNum);
                 let mut t_10 = rt::room!(AlphaNum);
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_6.p(),
                     {
@@ -6611,7 +6571,7 @@ impl ContainerOfImplBase_eb73 {
                     {
                         rt::local!(t_12, AlphaNum);
                         let mut t_13 = rt::room!(AlphaNum);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         StrCat(
                             t_11.p(),
                             {
@@ -6623,7 +6583,7 @@ impl ContainerOfImplBase_eb73 {
                                 t_12
                             },
                         );
-                        Prefix(ret, &raw const s, string::to_string_view(t_11.live()));
+                        Prefix(ret, &raw const s, <basic_string<i8>>::to_string_view(t_11.live()));
                     }
                     return;
                 }
@@ -6635,14 +6595,8 @@ impl ContainerOfImplBase_eb73 {
     }
 }
 
-pub type ContainerOfImplBase_d0f4 = ContainerOfImplBase<
-    SequenceContainerOfImpl_a678,
-    vector_FuzzBinopOp,
-    Domain<FuzzBinopOp>,
-    list_CopyableAny,
-    bool,
-    __Cr_optional_15d95<bool>,
->;
+pub type ContainerOfImplBase_d0f4 =
+    ContainerOfImplBase<SequenceContainerOfImpl_a678, vector_FuzzBinopOp, Domain<FuzzBinopOp>, list_CopyableAny>;
 
 impl ContainerOfImplBase_d0f4 {
     #[inline]
@@ -6896,14 +6850,14 @@ impl ContainerOfImplBase_d0f4 {
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
         let mut subs = IRObject::Subs(obj);
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
             *ret = __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         rt::local!(res, list_CopyableAny);
         list_CopyableAny::ctor(res);
         let _res = rt::guard(res);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
         for elem in rt::each((*range_1).begin(), (*range_1).end()) {
             {
                 let mut parsed_elem = rt::room!(__Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>);
@@ -6974,7 +6928,7 @@ impl ContainerOfImplBase_d0f4 {
                 rt::local!(t_3, AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_1.p(),
                     {
@@ -7012,7 +6966,7 @@ impl ContainerOfImplBase_d0f4 {
                 rt::local!(t_8, AlphaNum);
                 let mut t_9 = rt::room!(AlphaNum);
                 let mut t_10 = rt::room!(AlphaNum);
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_6.p(),
                     {
@@ -7062,7 +7016,7 @@ impl ContainerOfImplBase_d0f4 {
                     {
                         rt::local!(t_12, AlphaNum);
                         let mut t_13 = rt::room!(AlphaNum);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         StrCat(
                             t_11.p(),
                             {
@@ -7074,7 +7028,7 @@ impl ContainerOfImplBase_d0f4 {
                                 t_12
                             },
                         );
-                        Prefix(ret, &raw const s, string::to_string_view(t_11.live()));
+                        Prefix(ret, &raw const s, <basic_string<i8>>::to_string_view(t_11.live()));
                     }
                     return;
                 }
@@ -7091,8 +7045,6 @@ pub type ContainerOfImplBase_806d = ContainerOfImplBase<
     vector_FieldType,
     AggregateOfImpl_FieldType_1_661c,
     list_c801,
-    bool,
-    __Cr_optional_15d95<bool>,
 >;
 
 impl ContainerOfImplBase_806d {
@@ -7339,14 +7291,14 @@ impl ContainerOfImplBase_806d {
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
         let mut subs = IRObject::Subs(obj);
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
             *ret = __Cr_optional_695cf::<list_c801, __optional_move_base_6a5a>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         rt::local!(res, list_c801);
         list_c801::ctor(res);
         let _res = rt::guard(res);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
         for elem in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut parsed_elem = AggregateOfImpl_FieldType_1_661c::internal_ParseCorpus_IRObject_ref_const_e0dbb(
                 &raw const (*this).inner_,
@@ -7406,7 +7358,7 @@ impl ContainerOfImplBase_806d {
                 rt::local!(t_3, AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_1.p(),
                     {
@@ -7444,7 +7396,7 @@ impl ContainerOfImplBase_806d {
                 rt::local!(t_8, AlphaNum);
                 let mut t_9 = rt::room!(AlphaNum);
                 let mut t_10 = rt::room!(AlphaNum);
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_6.p(),
                     {
@@ -7494,7 +7446,7 @@ impl ContainerOfImplBase_806d {
                     {
                         rt::local!(t_12, AlphaNum);
                         let mut t_13 = rt::room!(AlphaNum);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         StrCat(
                             t_11.p(),
                             {
@@ -7506,7 +7458,7 @@ impl ContainerOfImplBase_806d {
                                 t_12
                             },
                         );
-                        Prefix(ret, &raw const s, string::to_string_view(t_11.live()));
+                        Prefix(ret, &raw const s, <basic_string<i8>>::to_string_view(t_11.live()));
                     }
                     return;
                 }
@@ -7523,8 +7475,6 @@ pub type ContainerOfImplBase_4c63 = ContainerOfImplBase<
     vector_Module,
     Domain<Module>,
     list_CopyableAny,
-    bool,
-    __Cr_optional_15d95<bool>,
 >;
 
 impl ContainerOfImplBase_4c63 {
@@ -7780,14 +7730,14 @@ impl ContainerOfImplBase_4c63 {
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
         let mut subs = IRObject::Subs(obj);
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
             *ret = __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         rt::local!(res, list_CopyableAny);
         list_CopyableAny::ctor(res);
         let _res = rt::guard(res);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
         for elem in rt::each((*range_1).begin(), (*range_1).end()) {
             {
                 let mut parsed_elem = rt::room!(__Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>);
@@ -7858,7 +7808,7 @@ impl ContainerOfImplBase_4c63 {
                 rt::local!(t_3, AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_1.p(),
                     {
@@ -7896,7 +7846,7 @@ impl ContainerOfImplBase_4c63 {
                 rt::local!(t_8, AlphaNum);
                 let mut t_9 = rt::room!(AlphaNum);
                 let mut t_10 = rt::room!(AlphaNum);
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_6.p(),
                     {
@@ -7946,7 +7896,7 @@ impl ContainerOfImplBase_4c63 {
                     {
                         rt::local!(t_12, AlphaNum);
                         let mut t_13 = rt::room!(AlphaNum);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         StrCat(
                             t_11.p(),
                             {
@@ -7958,7 +7908,7 @@ impl ContainerOfImplBase_4c63 {
                                 t_12
                             },
                         );
-                        Prefix(ret, &raw const s, string::to_string_view(t_11.live()));
+                        Prefix(ret, &raw const s, <basic_string<i8>>::to_string_view(t_11.live()));
                     }
                     return;
                 }
@@ -7970,14 +7920,8 @@ impl ContainerOfImplBase_4c63 {
     }
 }
 
-pub type ContainerOfImplBase_7eda = ContainerOfImplBase<
-    SequenceContainerOfImpl_6df2,
-    vector_RecursionGroup,
-    OneOfImpl_8399,
-    list_24c3,
-    bool,
-    __Cr_optional_15d95<bool>,
->;
+pub type ContainerOfImplBase_7eda =
+    ContainerOfImplBase<SequenceContainerOfImpl_6df2, vector_RecursionGroup, OneOfImpl_8399, list_24c3>;
 
 impl ContainerOfImplBase_7eda {
     #[inline]
@@ -8223,14 +8167,14 @@ impl ContainerOfImplBase_7eda {
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
         let mut subs = IRObject::Subs(obj);
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
             *ret = __Cr_optional_695cf::<list_24c3, __optional_move_base_7014>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         rt::local!(res, list_24c3);
         list_24c3::ctor(res);
         let _res = rt::guard(res);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
         for elem in rt::each((*range_1).begin(), (*range_1).end()) {
             {
                 let mut parsed_elem = rt::room!(__Cr_optional_695cf<variant_37e9, __optional_move_base_b664>);
@@ -8288,7 +8232,7 @@ impl ContainerOfImplBase_7eda {
                 rt::local!(t_3, AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_1.p(),
                     {
@@ -8326,7 +8270,7 @@ impl ContainerOfImplBase_7eda {
                 rt::local!(t_8, AlphaNum);
                 let mut t_9 = rt::room!(AlphaNum);
                 let mut t_10 = rt::room!(AlphaNum);
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_6.p(),
                     {
@@ -8372,7 +8316,7 @@ impl ContainerOfImplBase_7eda {
                     {
                         rt::local!(t_12, AlphaNum);
                         let mut t_13 = rt::room!(AlphaNum);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         StrCat(
                             t_11.p(),
                             {
@@ -8384,7 +8328,7 @@ impl ContainerOfImplBase_7eda {
                                 t_12
                             },
                         );
-                        Prefix(ret, &raw const s, string::to_string_view(t_11.live()));
+                        Prefix(ret, &raw const s, <basic_string<i8>>::to_string_view(t_11.live()));
                     }
                     return;
                 }
@@ -8396,14 +8340,8 @@ impl ContainerOfImplBase_7eda {
     }
 }
 
-pub type ContainerOfImplBase_3ae1 = ContainerOfImplBase<
-    SequenceContainerOfImpl_vector_SubType_db79,
-    vector_SubType,
-    MapImpl_Lambda_4042,
-    list_c7b7,
-    bool,
-    __Cr_optional_15d95<bool>,
->;
+pub type ContainerOfImplBase_3ae1 =
+    ContainerOfImplBase<SequenceContainerOfImpl_vector_SubType_db79, vector_SubType, MapImpl_Lambda_4042, list_c7b7>;
 
 impl ContainerOfImplBase_3ae1 {
     #[inline]
@@ -8660,14 +8598,14 @@ impl ContainerOfImplBase_3ae1 {
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
         let mut subs = IRObject::Subs(obj);
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
             *ret = __Cr_optional_695cf::<list_c7b7, __optional_move_base_a676>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         rt::local!(res, list_c7b7);
         list_c7b7::ctor(res);
         let _res = rt::guard(res);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
         for elem in rt::each((*range_1).begin(), (*range_1).end()) {
             {
                 rt::local!(parsed_elem, __Cr_optional_695cf<tuple_d73d, __optional_move_base_0cf0>);
@@ -8725,7 +8663,7 @@ impl ContainerOfImplBase_3ae1 {
                 rt::local!(t_3, AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_1.p(),
                     {
@@ -8763,7 +8701,7 @@ impl ContainerOfImplBase_3ae1 {
                 rt::local!(t_8, AlphaNum);
                 let mut t_9 = rt::room!(AlphaNum);
                 let mut t_10 = rt::room!(AlphaNum);
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_6.p(),
                     {
@@ -8809,7 +8747,7 @@ impl ContainerOfImplBase_3ae1 {
                     {
                         rt::local!(t_12, AlphaNum);
                         let mut t_13 = rt::room!(AlphaNum);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         StrCat(
                             t_11.p(),
                             {
@@ -8821,7 +8759,7 @@ impl ContainerOfImplBase_3ae1 {
                                 t_12
                             },
                         );
-                        Prefix(ret, &raw const s, string::to_string_view(t_11.live()));
+                        Prefix(ret, &raw const s, <basic_string<i8>>::to_string_view(t_11.live()));
                     }
                     return;
                 }
@@ -8833,14 +8771,8 @@ impl ContainerOfImplBase_3ae1 {
     }
 }
 
-pub type ContainerOfImplBase_3040 = ContainerOfImplBase<
-    SequenceContainerOfImpl_vector_ValType_dc8a,
-    vector_ValType,
-    MapImpl_Lambda_5faa,
-    list_98dd,
-    bool,
-    __Cr_optional_15d95<bool>,
->;
+pub type ContainerOfImplBase_3040 =
+    ContainerOfImplBase<SequenceContainerOfImpl_vector_ValType_dc8a, vector_ValType, MapImpl_Lambda_5faa, list_98dd>;
 
 impl ContainerOfImplBase_3040 {
     #[inline]
@@ -9082,14 +9014,14 @@ impl ContainerOfImplBase_3040 {
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
         let mut subs = IRObject::Subs(obj);
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
             *ret = __Cr_optional_695cf::<list_98dd, __optional_move_base_e6bd>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         rt::local!(res, list_98dd);
         list_98dd::ctor(res);
         let _res = rt::guard(res);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
         for elem in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut parsed_elem =
                 MapImpl_Lambda_5faa::internal_ParseCorpus_IRObject_ref_const_4a038(&raw const (*this).inner_, elem);
@@ -9139,7 +9071,7 @@ impl ContainerOfImplBase_3040 {
                 rt::local!(t_3, AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_1.p(),
                     {
@@ -9177,7 +9109,7 @@ impl ContainerOfImplBase_3040 {
                 rt::local!(t_8, AlphaNum);
                 let mut t_9 = rt::room!(AlphaNum);
                 let mut t_10 = rt::room!(AlphaNum);
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_6.p(),
                     {
@@ -9223,7 +9155,7 @@ impl ContainerOfImplBase_3040 {
                     {
                         rt::local!(t_12, AlphaNum);
                         let mut t_13 = rt::room!(AlphaNum);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         StrCat(
                             t_11.p(),
                             {
@@ -9235,7 +9167,7 @@ impl ContainerOfImplBase_3040 {
                                 t_12
                             },
                         );
-                        Prefix(ret, &raw const s, string::to_string_view(t_11.live()));
+                        Prefix(ret, &raw const s, <basic_string<i8>>::to_string_view(t_11.live()));
                     }
                     return;
                 }
@@ -9249,9 +9181,7 @@ impl ContainerOfImplBase_3040 {
 
 pub const container_has_memory_dict: bool = false;
 
-impl<Derived: Copy, T: Copy, InnerDomainT: Copy, U: Copy>
-    ContainerOfImplBase<Derived, T, InnerDomainT, U, bool, __Cr_optional_15d95<bool>>
-{
+impl<Derived: Copy, T: Copy, InnerDomainT: Copy, U: Copy> ContainerOfImplBase<Derived, T, InnerDomainT, U> {
     #[inline]
     pub unsafe fn UpdateMemoryDictionary(this: *mut Self, val: *const U, cmp_tables: *const TablesOfRecentCompares) {
         // TODO(JunyangShao): Implement dictionary propagation to container
@@ -9265,23 +9195,23 @@ impl<Derived: Copy, T: Copy, InnerDomainT: Copy, U: Copy>
 impl<InnerDomainT: Copy>
     ContainerOfImplBase<
         SequenceContainerOfImpl<
-            string,
+            basic_string<i8>,
             InnerDomainT,
-            string,
-            ContainerDictionary<string>,
+            basic_string<i8>,
+            ContainerDictionary<basic_string<i8>>,
             optional_DictionaryEntry_string,
         >,
-        string,
+        basic_string<i8>,
         InnerDomainT,
-        string,
-        ContainerDictionary<string>,
+        basic_string<i8>,
+        ContainerDictionary<basic_string<i8>>,
         optional_DictionaryEntry_string,
     >
 {
     #[inline]
     pub unsafe fn UpdateMemoryDictionary_string_ref(
         this: *mut Self,
-        val: *const string,
+        val: *const basic_string<i8>,
         cmp_tables: *const TablesOfRecentCompares,
     ) {
         // TODO(JunyangShao): Implement dictionary propagation to container
@@ -9290,16 +9220,17 @@ impl<InnerDomainT: Copy>
         // a dictionary if we propagate it, which makes the dictionary
         // not efficient.
         if !cmp_tables.is_null() {
-            ContainerDictionary::<string>::MatchEntriesFromTableOfRecentCompares(
+            ContainerDictionary::<basic_string<i8>>::MatchEntriesFromTableOfRecentCompares(
                 &raw mut (*this).temporary_dict_,
                 val,
                 cmp_tables,
             );
             if __optional_storage_base_DictionaryEntry_string::__Cr_has_value_const_c7ad7(
                 &raw const (*this).permanent_dict_candidate_.base.base.base.base.base,
-            ) && ContainerDictionary::<string>::Size(&raw const (*this).permanent_dict_) < kPermanentDictMaxSize
+            ) && ContainerDictionary::<basic_string<i8>>::Size(&raw const (*this).permanent_dict_)
+                < kPermanentDictMaxSize
             {
-                ContainerDictionary::<string>::AddEntry_DictionaryEntry_string_ref(
+                ContainerDictionary::<basic_string<i8>>::AddEntry_DictionaryEntry_string_ref(
                     &raw mut (*this).permanent_dict_,
                     optional_DictionaryEntry_string::__Cr_op_deref_6c06b(&raw mut (*this).permanent_dict_candidate_),
                 );
@@ -9314,18 +9245,18 @@ impl<InnerDomainT: Copy>
     #[inline]
     pub unsafe fn WithDictionary_Span_const_string(
         this: *mut Self,
-        manual_dict: Span<string, *const string>,
+        manual_dict: Span<basic_string<i8>>,
     ) -> *mut SequenceContainerOfImpl<
-        string,
+        basic_string<i8>,
         InnerDomainT,
-        string,
-        ContainerDictionary<string>,
+        basic_string<i8>,
+        ContainerDictionary<basic_string<i8>>,
         optional_DictionaryEntry_string,
     > {
         for entry in rt::each(manual_dict.begin(), manual_dict.end()) {
             {
                 rt::temp!(t_1, LogMessageFatal);
-                if string::__Cr_size_const_a6eef(entry) > Self::max_size(this) {
+                if <basic_string<i8>>::__Cr_size_const_a6eef(entry) > Self::max_size(this) {
                     ctor_i8_ptr_i32_i8_ptr(
                         t_1.p(),
                         c"../../third_party/fuzztest/src/fuzztest/internal/domains/container_of_impl.h".as_ptr(),
@@ -9339,11 +9270,11 @@ impl<InnerDomainT: Copy>
                 }
             }
             {
-                rt::temp!(t_2, DictionaryEntry<string>);
+                rt::temp!(t_2, DictionaryEntry<basic_string<i8>>);
                 let v_3 = t_2.p();
                 (*v_3).position_hint = __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt);
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_3).value, entry);
-                ContainerDictionary::<string>::AddEntry_DictionaryEntry_string_ref(
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_3).value, entry);
+                ContainerDictionary::<basic_string<i8>>::AddEntry_DictionaryEntry_string_ref(
                     &raw mut (*this).manual_dict_,
                     t_2.live(),
                 );
@@ -9353,22 +9284,18 @@ impl<InnerDomainT: Copy>
     }
 
     #[inline]
-    pub unsafe fn GetValue_string_ref(ret: *mut string, this: *const Self, value: *const string) {
-        string::__Cr_ctor_string_ref_366d5(ret, value);
+    pub unsafe fn GetValue_string_ref(ret: *mut basic_string<i8>, this: *const Self, value: *const basic_string<i8>) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, value);
     }
 
     #[inline]
-    pub unsafe fn FromValue_string_ref(
-        ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-        this: *const Self,
-        value: *const string,
-    ) {
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_bcf1b(ret, value);
+    pub unsafe fn FromValue_string_ref(ret: *mut optional_string, this: *const Self, value: *const basic_string<i8>) {
+        optional_string::__Cr_ctor_string_ref_389_bcf1b(ret, value);
     }
 
     #[inline]
     pub unsafe fn internal_ParseCorpus_IRObject_ref_const_ba2f3(
-        ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        ret: *mut optional_string,
         this: *const Self,
         obj: *const IRObject,
     ) {
@@ -9379,12 +9306,12 @@ impl<InnerDomainT: Copy>
     }
 
     #[inline]
-    pub unsafe fn SerializeCorpus(ret: *mut IRObject, this: *const Self, v: *const string) {
+    pub unsafe fn SerializeCorpus(ret: *mut IRObject, this: *const Self, v: *const basic_string<i8>) {
         IRObject::FromCorpus_string(ret, v);
     }
 
     #[inline]
-    pub unsafe fn internal_GetManualDict_7dbcd(this: *mut Self) -> *mut ContainerDictionary<string> {
+    pub unsafe fn internal_GetManualDict_7dbcd(this: *mut Self) -> *mut ContainerDictionary<basic_string<i8>> {
         if __Cr___optional_storage_base_function_fn_3a3a3::__Cr_has_value_const_c7ad7(
             &raw const (*this).manual_dict_provider_.base.base.base.base.base,
         ) && !__Cr_op_eq_function_fn_ref_mutrtcvoid_734_063f9::<*mut vector_string, *const __policy_storage>(
@@ -9392,14 +9319,14 @@ impl<InnerDomainT: Copy>
             std::ptr::null_mut::<rt::c_void>(),
         ) {
             let mut manual_dict = rt::room!(vector_string);
-            __Cr_function_703b7::<*mut vector_string, *const __policy_storage>::__Cr_call_const_05d61(
+            <__Cr_function_703b7<*mut vector_string>>::__Cr_call_const_05d61(
                 &raw mut manual_dict,
                 __Cr_optional_function_fn_77e64::__Cr_op_deref_6c06b(&raw mut (*this).manual_dict_provider_),
             );
             let _manual_dict = rt::guard(&raw mut manual_dict);
             Self::WithDictionary_Span_const_string(
                 this,
-                Span::<string, *const string>::new_T_usize(
+                <Span<basic_string<i8>>>::new_T_usize(
                     vector_string::data(&raw mut manual_dict),
                     vector_string::size(&raw const manual_dict),
                 ),
@@ -9530,7 +9457,7 @@ impl<T: Copy, InnerDomainT: Copy>
     #[inline]
     pub unsafe fn WithDictionary(
         this: *mut Self,
-        manual_dict: Span<__Cr_vector_a38e9<T, allocator<T>>, *const __Cr_vector_a38e9<T, allocator<T>>>,
+        manual_dict: Span<__Cr_vector_a38e9<T, allocator<T>>>,
     ) -> *mut SequenceContainerOfImpl<
         __Cr_vector_a38e9<T, allocator<T>>,
         InnerDomainT,
@@ -9684,14 +9611,10 @@ impl<T: Copy>
                 __Cr_vector_a38e9<T, allocator<T>>,
             >,
             list_tuple_i8,
-            bool,
-            __Cr_optional_15d95<bool>,
         >,
         __Cr_vector_a38e9<T, allocator<T>>,
         internal_MapImpl_1f82f<ArbitraryBytes_Lambda<T>, InRangeImpl<i8>, T, i8, __Cr_vector_a38e9<T, allocator<T>>>,
         list_tuple_i8,
-        bool,
-        __Cr_optional_15d95<bool>,
     >
 {
     #[inline]
@@ -9739,7 +9662,7 @@ impl<T: Copy>
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
         let mut subs = IRObject::Subs(obj);
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
             *ret = __Cr_optional_695cf::<list_tuple_i8, __optional_move_base_list_tuple_i8_0>::__Cr_new_nullopt_t_77985(
                 nullopt,
             );
@@ -9748,7 +9671,7 @@ impl<T: Copy>
         rt::local!(res, list_tuple_i8);
         list_tuple_i8::ctor(res);
         let _res = rt::guard(res);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
         for elem in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut parsed_elem =
                 internal_MapImpl_1f82f::<
@@ -9810,7 +9733,7 @@ impl<T: Copy>
                 rt::local!(t_3, AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_1.p(),
                     {
@@ -9848,7 +9771,7 @@ impl<T: Copy>
                 rt::local!(t_8, AlphaNum);
                 let mut t_9 = rt::room!(AlphaNum);
                 let mut t_10 = rt::room!(AlphaNum);
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_6.p(),
                     {
@@ -9900,7 +9823,7 @@ impl<T: Copy>
                     {
                         rt::local!(t_12, AlphaNum);
                         let mut t_13 = rt::room!(AlphaNum);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         StrCat(
                             t_11.p(),
                             {
@@ -9912,7 +9835,7 @@ impl<T: Copy>
                                 t_12
                             },
                         );
-                        Prefix(ret, &raw const s, string::to_string_view(t_11.live()));
+                        Prefix(ret, &raw const s, <basic_string<i8>>::to_string_view(t_11.live()));
                     }
                     return;
                 }
@@ -9936,8 +9859,6 @@ impl<T: Copy>
                 __Cr_vector_a38e9<T, allocator<T>>,
             >,
             list_ff33,
-            bool,
-            __Cr_optional_15d95<bool>,
         >,
         __Cr_vector_a38e9<T, allocator<T>>,
         internal_MapImpl_1f82f<
@@ -9948,8 +9869,6 @@ impl<T: Copy>
             __Cr_vector_a38e9<T, allocator<T>>,
         >,
         list_ff33,
-        bool,
-        __Cr_optional_15d95<bool>,
     >
 {
     #[inline]
@@ -9991,14 +9910,14 @@ impl<T: Copy>
         // is more efficient. Eg a string value can be serialized as a string
         // instead of as a sequence of char values.
         let mut subs = IRObject::Subs(obj);
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs) {
             *ret = __Cr_optional_695cf::<list_ff33, __optional_move_base_8618>::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         rt::local!(res, list_ff33);
         list_ff33::ctor(res);
         let _res = rt::guard(res);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs);
         for elem in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut parsed_elem =
                 internal_MapImpl_1f82f::<
@@ -10062,7 +9981,7 @@ impl<T: Copy>
                 rt::local!(t_3, AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_1.p(),
                     {
@@ -10100,7 +10019,7 @@ impl<T: Copy>
                 rt::local!(t_8, AlphaNum);
                 let mut t_9 = rt::room!(AlphaNum);
                 let mut t_10 = rt::room!(AlphaNum);
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_6.p(),
                     {
@@ -10152,7 +10071,7 @@ impl<T: Copy>
                     {
                         rt::local!(t_12, AlphaNum);
                         let mut t_13 = rt::room!(AlphaNum);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         StrCat(
                             t_11.p(),
                             {
@@ -10164,7 +10083,7 @@ impl<T: Copy>
                                 t_12
                             },
                         );
-                        Prefix(ret, &raw const s, string::to_string_view(t_11.live()));
+                        Prefix(ret, &raw const s, <basic_string<i8>>::to_string_view(t_11.live()));
                     }
                     return;
                 }
@@ -10217,7 +10136,7 @@ impl<T: Copy>
                 rt::local!(t_3, AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_1.p(),
                     {
@@ -10257,7 +10176,7 @@ impl<T: Copy>
                 rt::local!(t_8, AlphaNum);
                 let mut t_9 = rt::room!(AlphaNum);
                 let mut t_10 = rt::room!(AlphaNum);
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_6.p(),
                     {
@@ -10302,7 +10221,7 @@ impl<T: Copy>
                 {
                     rt::local!(t_12, AlphaNum);
                     let mut t_13 = rt::room!(AlphaNum);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     StrCat(
                         t_11.p(),
                         {
@@ -10314,7 +10233,7 @@ impl<T: Copy>
                             t_12
                         },
                     );
-                    Prefix(ret, &raw const s, string::to_string_view(t_11.live()));
+                    Prefix(ret, &raw const s, <basic_string<i8>>::to_string_view(t_11.live()));
                 }
                 return;
             }
@@ -10331,29 +10250,28 @@ pub const kPermanentDictMaxSize: usize = 512;
 /// element access by key.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AssociativeContainerOfImpl<T, InnerDomain, U> {
+pub struct AssociativeContainerOfImpl<
+    T,
+    InnerDomain,
+    U = __Cr_tuple_273e7<basic_string<i8, char_traits_i8, string___short>, CopyableAny, __tuple_impl_2773>,
+> {
     pub base: ContainerOfImplBase<
         AssociativeContainerOfImpl<T, InnerDomain, U>,
         T,
         InnerDomain,
         __Cr_list_f801f<U, allocator<U>>,
-        bool,
-        __Cr_optional_15d95<bool>,
     >,
     pub _of: std::marker::PhantomData<U>,
 }
 
-pub type AssociativeContainerOfImpl_map_string_Value_0029 =
-    AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7, tuple_string_CopyableAny>;
-
-impl rt::Destroy for AssociativeContainerOfImpl_map_string_Value_0029 {
+impl rt::Destroy for AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut AssociativeContainerOfImpl_map_string_Value_0029) {
-        AssociativeContainerOfImpl_map_string_Value_0029::internal_dtor_b419c(this)
+    unsafe fn destroy(this: *mut AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>) {
+        <AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>::internal_dtor_b419c(this)
     }
 }
 
-impl AssociativeContainerOfImpl_map_string_Value_0029 {
+impl AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7> {
     #[inline]
     pub unsafe fn internal_ctor_AssociativeContainerOfImpl_map_string_Value_002_27ecd(
         this: *mut Self,
@@ -10427,7 +10345,7 @@ impl AssociativeContainerOfImpl_map_string_Value_0029 {
                 let mut t_2 = rt::room!(str_format_internal_FormatSpecTemplate_9b98b<655355, 655355>);
                 let mut t_3 = rt::room!(usize);
                 let mut t_4 = rt::room!(usize);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrFormat_usize_usize(
                     t_1.p(),
                     {
@@ -10492,7 +10410,7 @@ impl AssociativeContainerOfImpl_map_string_Value_0029 {
             );
             let _new_element = rt::guard(&raw mut new_element);
             if {
-                rt::temp!(t_1, pair<string, Value>);
+                rt::temp!(t_1, pair_const_string_Value);
                 AggregateOfImpl_22b7::GetValue_tuple_string_CopyableAny_ref(
                     t_1.p(),
                     &raw const (*this).base.inner_,
@@ -10568,7 +10486,7 @@ impl AssociativeContainerOfImpl_map_string_Value_0029 {
                 only_shrink,
             );
             if {
-                rt::temp!(t_1, pair<string, Value>);
+                rt::temp!(t_1, pair_const_string_Value);
                 AggregateOfImpl_22b7::GetValue_tuple_string_CopyableAny_ref(
                     t_1.p(),
                     &raw const (*this).base.inner_,
@@ -10681,7 +10599,7 @@ impl AssociativeContainerOfImpl_set_i32_InRangeImpl_i32 {
                 let mut t_2 = rt::room!(str_format_internal_FormatSpecTemplate_9b98b<655355, 655355>);
                 let mut t_3 = rt::room!(usize);
                 let mut t_4 = rt::room!(usize);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrFormat_usize_usize(
                     t_1.p(),
                     {
@@ -10819,15 +10737,15 @@ impl AssociativeContainerOfImpl_set_i32_InRangeImpl_i32 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SequenceContainerOfImplBase<T, InnerDomain, U, V, W> {
+pub struct SequenceContainerOfImplBase<T, InnerDomain, U, V = bool, W = __Cr_optional_15d95<V>> {
     pub base: ContainerOfImplBase<SequenceContainerOfImpl<T, InnerDomain, U, V, W>, T, InnerDomain, U, V, W>,
 }
 
 pub type SequenceContainerOfImplBase_727b = SequenceContainerOfImplBase<
-    string,
+    basic_string<i8>,
     ArbitraryImpl<i8>,
-    string,
-    ContainerDictionary<string>,
+    basic_string<i8>,
+    ContainerDictionary<basic_string<i8>>,
     optional_DictionaryEntry_string,
 >;
 
@@ -10857,30 +10775,30 @@ impl SequenceContainerOfImplBase_727b {
     pub unsafe fn ctor(this: *mut Self) { ContainerOfImplBase_80f1::ctor(this as *mut ContainerOfImplBase_80f1); }
 
     #[inline]
-    pub unsafe fn internal_Init_BitGenRef_1d092(ret: *mut string, this: *mut Self, prng: BitGenRef) {
+    pub unsafe fn internal_Init_BitGenRef_1d092(ret: *mut basic_string<i8>, this: *mut Self, prng: BitGenRef) {
         {
-            let mut seed = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+            let mut seed = rt::room!(optional_string);
             DomainBase_9fdc::domain_implementor_MaybeGetRandomSeed_BitGenRef_24d6b(
                 &raw mut seed,
                 this as *mut DomainBase_9fdc,
                 prng,
             );
             let _seed = rt::guard(&raw mut seed);
-            if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(&raw const seed) {
-                string::__Cr_ctor_string_ref_366d5(
+            if optional_string::__Cr_to_bool_const_a5a8d(&raw const seed) {
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
                     ret,
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(&raw mut seed),
+                    optional_string::__Cr_op_deref_6c06b(&raw mut seed),
                 );
                 return;
             }
         }
         let size = ContainerOfImplBase_80f1::ChooseRandomInitialSize(this as *mut ContainerOfImplBase_80f1, prng);
-        string::ctor(ret);
+        <basic_string<i8>>::ctor(ret);
         let _val = rt::guard(ret);
-        while string::__Cr_size_const_a6eef(ret) < size {
-            string::insert___wrap_iter_const_i8_ptr(
+        while <basic_string<i8>>::__Cr_size_const_a6eef(ret) < size {
+            <basic_string<i8>>::insert___wrap_iter_const_i8_ptr(
                 ret,
-                __wrap_iter::<*const i8>::new_T_56(string::end(ret)),
+                __wrap_iter::<*const i8>::new_T_56(<basic_string<i8>>::end(ret)),
                 ArbitraryImpl::<i8>::internal_Init_BitGenRef_7a202(&raw mut (*this).base.inner_, prng),
             );
         }
@@ -10889,7 +10807,7 @@ impl SequenceContainerOfImplBase_727b {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_4785(
-        ret: *mut StatusOr_string,
+        ret: *mut StatusOr<basic_string<i8>>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<SequenceContainerOfImpl_string_ArbitraryImpl_i8>,
@@ -10902,7 +10820,7 @@ impl SequenceContainerOfImplBase_727b {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr_string::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                <StatusOr<basic_string<i8>>>::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
                 return;
             }
         }
@@ -10917,38 +10835,35 @@ impl SequenceContainerOfImplBase_727b {
                         t_1.p(),
                         ctx as *const TraversalContext<SequenceContainerOfImpl_string_ArbitraryImpl_i8>,
                     );
-                    StatusOr_string::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<basic_string<i8>>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
             {
-                rt::temp!(t_2, string);
-                string::ctor(t_2.p());
-                StatusOr_string::ctor_string_0(ret, t_2.live());
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor(t_2.p());
+                <StatusOr<basic_string<i8>>>::ctor_string_0(ret, t_2.live());
             }
             return;
         }
         {
-            let mut seed = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+            let mut seed = rt::room!(optional_string);
             DomainBase_9fdc::domain_implementor_MaybeGetRandomSeed_BitGenRef_24d6b(
                 &raw mut seed,
                 this as *mut DomainBase_9fdc,
                 prng,
             );
             let _seed = rt::guard(&raw mut seed);
-            if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(&raw const seed) {
-                StatusOr_string::ctor_string_0(
-                    ret,
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_a3bed(&raw mut seed),
-                );
+            if optional_string::__Cr_to_bool_const_a5a8d(&raw const seed) {
+                <StatusOr<basic_string<i8>>>::ctor_string_0(ret, optional_string::__Cr_op_deref_a3bed(&raw mut seed));
                 return;
             }
         }
         let size = ContainerOfImplBase_80f1::ChooseRandomInitialSize(this as *mut ContainerOfImplBase_80f1, prng);
-        rt::local!(val, string);
-        string::ctor(val);
+        rt::local!(val, basic_string<i8>);
+        <basic_string<i8>>::ctor(val);
         let _val = rt::guard(val);
-        while string::__Cr_size_const_a6eef(val) < size {
+        while <basic_string<i8>>::__Cr_size_const_a6eef(val) < size {
             let mut elem = rt::room!(StatusOr_i8);
             DomainBase_ArbitraryImpl_i8_i8::InitWithTraversalCtx_InitTraversalContext_ArbitraryImpl_i8(
                 &raw mut elem,
@@ -10961,32 +10876,32 @@ impl SequenceContainerOfImplBase_727b {
             );
             let _elem = rt::guard(&raw mut elem);
             if !StatusOr_i8::absl_ok_const_85209(&raw const elem) {
-                if string::__Cr_size_const_a6eef(val)
+                if <basic_string<i8>>::__Cr_size_const_a6eef(val)
                     >= ContainerOfImplBase_80f1::min_size(this as *const ContainerOfImplBase_80f1)
                 {
-                    StatusOr_string::ctor_string_0(ret, val);
+                    <StatusOr<basic_string<i8>>>::ctor_string_0(ret, val);
                     return;
                 }
                 {
                     rt::temp!(t_3, Status);
                     StatusOr_i8::absl_status_667df(t_3.p(), &raw mut elem);
-                    StatusOr_string::absl_ctor_Status_ref_374_99855(ret, t_3.live());
+                    <StatusOr<basic_string<i8>>>::absl_ctor_Status_ref_374_99855(ret, t_3.live());
                 }
                 return;
             }
-            string::insert___wrap_iter_const_i8_ptr(
+            <basic_string<i8>>::insert___wrap_iter_const_i8_ptr(
                 val,
-                __wrap_iter::<*const i8>::new_T_56(string::end(val)),
+                __wrap_iter::<*const i8>::new_T_56(<basic_string<i8>>::end(val)),
                 *OperatorBase::<i8>::internal_statusor_op_deref_c126d(&raw mut elem as *mut OperatorBase<i8>),
             );
         }
-        StatusOr_string::ctor_string_0(ret, val);
+        <StatusOr<basic_string<i8>>>::ctor_string_0(ret, val);
     }
 
     #[inline]
     pub unsafe fn internal_MutateElement_string_ref_BitGenRef_MutationMetadata_ref_bool__6b8ab(
         this: *mut Self,
-        p1: *mut string,
+        p1: *mut basic_string<i8>,
         prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
@@ -10997,10 +10912,10 @@ impl SequenceContainerOfImplBase_727b {
 }
 
 pub type SequenceContainerOfImplBase_3606 = SequenceContainerOfImplBase<
-    string,
+    basic_string<i8>,
     InRangeImpl<i8>,
-    string,
-    ContainerDictionary<string>,
+    basic_string<i8>,
+    ContainerDictionary<basic_string<i8>>,
     optional_DictionaryEntry_string,
 >;
 
@@ -11036,30 +10951,30 @@ impl SequenceContainerOfImplBase_3606 {
     }
 
     #[inline]
-    pub unsafe fn internal_Init_BitGenRef_ebaa0(ret: *mut string, this: *mut Self, prng: BitGenRef) {
+    pub unsafe fn internal_Init_BitGenRef_ebaa0(ret: *mut basic_string<i8>, this: *mut Self, prng: BitGenRef) {
         {
-            let mut seed = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+            let mut seed = rt::room!(optional_string);
             DomainBase_1034::domain_implementor_MaybeGetRandomSeed_BitGenRef_786f1(
                 &raw mut seed,
                 this as *mut DomainBase_1034,
                 prng,
             );
             let _seed = rt::guard(&raw mut seed);
-            if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(&raw const seed) {
-                string::__Cr_ctor_string_ref_366d5(
+            if optional_string::__Cr_to_bool_const_a5a8d(&raw const seed) {
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
                     ret,
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(&raw mut seed),
+                    optional_string::__Cr_op_deref_6c06b(&raw mut seed),
                 );
                 return;
             }
         }
         let size = ContainerOfImplBase_1892::ChooseRandomInitialSize(this as *mut ContainerOfImplBase_1892, prng);
-        string::ctor(ret);
+        <basic_string<i8>>::ctor(ret);
         let _val = rt::guard(ret);
-        while string::__Cr_size_const_a6eef(ret) < size {
-            string::insert___wrap_iter_const_i8_ptr(
+        while <basic_string<i8>>::__Cr_size_const_a6eef(ret) < size {
+            <basic_string<i8>>::insert___wrap_iter_const_i8_ptr(
                 ret,
-                __wrap_iter::<*const i8>::new_T_56(string::end(ret)),
+                __wrap_iter::<*const i8>::new_T_56(<basic_string<i8>>::end(ret)),
                 InRangeImpl::<i8>::internal_Init_BitGenRef_7a4ff(&raw mut (*this).base.inner_, prng),
             );
         }
@@ -11068,7 +10983,7 @@ impl SequenceContainerOfImplBase_3606 {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_1a8f(
-        ret: *mut StatusOr_string,
+        ret: *mut StatusOr<basic_string<i8>>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<SequenceContainerOfImpl_string_InRangeImpl_i8>,
@@ -11081,7 +10996,7 @@ impl SequenceContainerOfImplBase_3606 {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr_string::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                <StatusOr<basic_string<i8>>>::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
                 return;
             }
         }
@@ -11096,38 +11011,35 @@ impl SequenceContainerOfImplBase_3606 {
                         t_1.p(),
                         ctx as *const TraversalContext<SequenceContainerOfImpl_string_InRangeImpl_i8>,
                     );
-                    StatusOr_string::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<basic_string<i8>>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
             {
-                rt::temp!(t_2, string);
-                string::ctor(t_2.p());
-                StatusOr_string::ctor_string_0(ret, t_2.live());
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor(t_2.p());
+                <StatusOr<basic_string<i8>>>::ctor_string_0(ret, t_2.live());
             }
             return;
         }
         {
-            let mut seed = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+            let mut seed = rt::room!(optional_string);
             DomainBase_1034::domain_implementor_MaybeGetRandomSeed_BitGenRef_786f1(
                 &raw mut seed,
                 this as *mut DomainBase_1034,
                 prng,
             );
             let _seed = rt::guard(&raw mut seed);
-            if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(&raw const seed) {
-                StatusOr_string::ctor_string_0(
-                    ret,
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_a3bed(&raw mut seed),
-                );
+            if optional_string::__Cr_to_bool_const_a5a8d(&raw const seed) {
+                <StatusOr<basic_string<i8>>>::ctor_string_0(ret, optional_string::__Cr_op_deref_a3bed(&raw mut seed));
                 return;
             }
         }
         let size = ContainerOfImplBase_1892::ChooseRandomInitialSize(this as *mut ContainerOfImplBase_1892, prng);
-        rt::local!(val, string);
-        string::ctor(val);
+        rt::local!(val, basic_string<i8>);
+        <basic_string<i8>>::ctor(val);
         let _val = rt::guard(val);
-        while string::__Cr_size_const_a6eef(val) < size {
+        while <basic_string<i8>>::__Cr_size_const_a6eef(val) < size {
             let mut elem = rt::room!(StatusOr_i8);
             DomainBase_InRangeImpl_i8_i8::InitWithTraversalCtx_InitTraversalContext_InRangeImpl_i8(
                 &raw mut elem,
@@ -11140,32 +11052,32 @@ impl SequenceContainerOfImplBase_3606 {
             );
             let _elem = rt::guard(&raw mut elem);
             if !StatusOr_i8::absl_ok_const_85209(&raw const elem) {
-                if string::__Cr_size_const_a6eef(val)
+                if <basic_string<i8>>::__Cr_size_const_a6eef(val)
                     >= ContainerOfImplBase_1892::min_size(this as *const ContainerOfImplBase_1892)
                 {
-                    StatusOr_string::ctor_string_0(ret, val);
+                    <StatusOr<basic_string<i8>>>::ctor_string_0(ret, val);
                     return;
                 }
                 {
                     rt::temp!(t_3, Status);
                     StatusOr_i8::absl_status_667df(t_3.p(), &raw mut elem);
-                    StatusOr_string::absl_ctor_Status_ref_374_99855(ret, t_3.live());
+                    <StatusOr<basic_string<i8>>>::absl_ctor_Status_ref_374_99855(ret, t_3.live());
                 }
                 return;
             }
-            string::insert___wrap_iter_const_i8_ptr(
+            <basic_string<i8>>::insert___wrap_iter_const_i8_ptr(
                 val,
-                __wrap_iter::<*const i8>::new_T_56(string::end(val)),
+                __wrap_iter::<*const i8>::new_T_56(<basic_string<i8>>::end(val)),
                 *OperatorBase::<i8>::internal_statusor_op_deref_c126d(&raw mut elem as *mut OperatorBase<i8>),
             );
         }
-        StatusOr_string::ctor_string_0(ret, val);
+        <StatusOr<basic_string<i8>>>::ctor_string_0(ret, val);
     }
 
     #[inline]
     pub unsafe fn internal_MutateElement_string_ref_BitGenRef_MutationMetadata_ref_bool__66e7f(
         this: *mut Self,
-        p1: *mut string,
+        p1: *mut basic_string<i8>,
         prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
@@ -11175,13 +11087,8 @@ impl SequenceContainerOfImplBase_3606 {
     }
 }
 
-pub type SequenceContainerOfImplBase_b9c3 = SequenceContainerOfImplBase<
-    __Cr_vector_Value_e452e,
-    Domain<Value>,
-    list_CopyableAny,
-    bool,
-    __Cr_optional_15d95<bool>,
->;
+pub type SequenceContainerOfImplBase_b9c3 =
+    SequenceContainerOfImplBase<__Cr_vector_Value_e452e, Domain<Value>, list_CopyableAny>;
 
 impl SequenceContainerOfImplBase_b9c3 {
     #[inline]
@@ -11253,7 +11160,7 @@ impl SequenceContainerOfImplBase_b9c3 {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_3e62(
-        ret: *mut StatusOr_list_CopyableAny,
+        ret: *mut StatusOr<list_CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<SequenceContainerOfImpl_vector_Value_Domain_Value>,
@@ -11266,7 +11173,7 @@ impl SequenceContainerOfImplBase_b9c3 {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr_list_CopyableAny::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                <StatusOr<list_CopyableAny>>::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
                 return;
             }
         }
@@ -11281,14 +11188,14 @@ impl SequenceContainerOfImplBase_b9c3 {
                         t_1.p(),
                         ctx as *const TraversalContext<SequenceContainerOfImpl_vector_Value_Domain_Value>,
                     );
-                    StatusOr_list_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<list_CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
             {
                 rt::temp!(t_2, list_CopyableAny);
                 list_CopyableAny::ctor(t_2.p());
-                StatusOr_list_CopyableAny::absl_ctor_T_442_9ae1f(ret, t_2.live());
+                <StatusOr<list_CopyableAny>>::absl_ctor_T_442_9ae1f(ret, t_2.live());
             }
             return;
         }
@@ -11301,7 +11208,7 @@ impl SequenceContainerOfImplBase_b9c3 {
             );
             let _seed = rt::guard(&raw mut seed);
             if __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_to_bool_const_a5a8d(&raw const seed) {
-                StatusOr_list_CopyableAny::absl_ctor_T_442_9ae1f(ret, __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_op_deref_a3bed(&raw mut seed));
+                <StatusOr<list_CopyableAny>>::absl_ctor_T_442_9ae1f(ret, __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_op_deref_a3bed(&raw mut seed));
                 return;
             }
         }
@@ -11310,7 +11217,7 @@ impl SequenceContainerOfImplBase_b9c3 {
         list_CopyableAny::ctor(val);
         let _val = rt::guard(val);
         while list_CopyableAny::size(val) < size {
-            let mut elem = rt::room!(StatusOr_CopyableAny);
+            let mut elem = rt::room!(StatusOr<CopyableAny>);
             Domain::<Value>::InitWithTraversalCtx(
                 &raw mut elem,
                 &raw mut (*this).base.inner_,
@@ -11321,17 +11228,17 @@ impl SequenceContainerOfImplBase_b9c3 {
                 .0,
             );
             let _elem = rt::guard(&raw mut elem);
-            if !StatusOr_CopyableAny::absl_ok_const_2a577(&raw const elem) {
+            if !<StatusOr<CopyableAny>>::absl_ok_const_2a577(&raw const elem) {
                 if list_CopyableAny::size(val)
                     >= ContainerOfImplBase_69ee::min_size(this as *const ContainerOfImplBase_69ee)
                 {
-                    StatusOr_list_CopyableAny::absl_ctor_T_442_9ae1f(ret, val);
+                    <StatusOr<list_CopyableAny>>::absl_ctor_T_442_9ae1f(ret, val);
                     return;
                 }
                 {
                     rt::temp!(t_3, Status);
-                    StatusOr_CopyableAny::absl_status_97f4b(t_3.p(), &raw mut elem);
-                    StatusOr_list_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_3.live());
+                    <StatusOr<CopyableAny>>::absl_status_97f4b(t_3.p(), &raw mut elem);
+                    <StatusOr<list_CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_3.live());
                 }
                 return;
             }
@@ -11343,7 +11250,7 @@ impl SequenceContainerOfImplBase_b9c3 {
                 ),
             );
         }
-        StatusOr_list_CopyableAny::absl_ctor_T_442_9ae1f(ret, val);
+        <StatusOr<list_CopyableAny>>::absl_ctor_T_442_9ae1f(ret, val);
     }
 
     #[inline]
@@ -11519,7 +11426,7 @@ impl SequenceContainerOfImplBase_4cf3 {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_cb86(
-        ret: *mut StatusOr_vector_i32,
+        ret: *mut StatusOr<vector_i32>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<SequenceContainerOfImpl_vector_i32_InRangeImpl_i32>,
@@ -11532,7 +11439,7 @@ impl SequenceContainerOfImplBase_4cf3 {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr_vector_i32::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                <StatusOr<vector_i32>>::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
                 return;
             }
         }
@@ -11547,11 +11454,11 @@ impl SequenceContainerOfImplBase_4cf3 {
                         t_1.p(),
                         ctx as *const TraversalContext<SequenceContainerOfImpl_vector_i32_InRangeImpl_i32>,
                     );
-                    StatusOr_vector_i32::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<vector_i32>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
-            StatusOr_vector_i32::absl_ctor_T_442_8166d(ret, &mut rt::scoped(vector_i32::new()).0);
+            <StatusOr<vector_i32>>::absl_ctor_T_442_8166d(ret, &mut rt::scoped(vector_i32::new()).0);
             return;
         }
         {
@@ -11565,7 +11472,7 @@ impl SequenceContainerOfImplBase_4cf3 {
             if __Cr_optional_695cf::<vector_i32, __optional_move_base_vector_i32_0>::__Cr_to_bool_const_a5a8d(
                 &raw const seed,
             ) {
-                StatusOr_vector_i32::absl_ctor_T_442_8166d(
+                <StatusOr<vector_i32>>::absl_ctor_T_442_8166d(
                     ret,
                     __Cr_optional_695cf::<vector_i32, __optional_move_base_vector_i32_0>::__Cr_op_deref_a3bed(
                         &raw mut seed,
@@ -11578,7 +11485,7 @@ impl SequenceContainerOfImplBase_4cf3 {
         let mut val = vector_i32::new();
         let _val = rt::guard(&raw mut val);
         while vector_i32::size(&raw const val) < size {
-            let mut elem = rt::room!(StatusOr_TimeBudgetType);
+            let mut elem = rt::room!(StatusOr<i32>);
             DomainBase_InRangeImpl_i32_i32::InitWithTraversalCtx_InitTraversalContext_InRangeImpl_i32(
                 &raw mut elem,
                 &raw mut (*this).base.inner_ as *mut DomainBase_InRangeImpl_i32_i32,
@@ -11589,17 +11496,17 @@ impl SequenceContainerOfImplBase_4cf3 {
                 .0,
             );
             let _elem = rt::guard(&raw mut elem);
-            if !StatusOr_TimeBudgetType::absl_ok_const_2a577(&raw const elem) {
+            if !<StatusOr<i32>>::absl_ok_const_2a577(&raw const elem) {
                 if vector_i32::size(&raw const val)
                     >= ContainerOfImplBase_1da4::min_size(this as *const ContainerOfImplBase_1da4)
                 {
-                    StatusOr_vector_i32::absl_ctor_T_442_8166d(ret, &raw mut val);
+                    <StatusOr<vector_i32>>::absl_ctor_T_442_8166d(ret, &raw mut val);
                     return;
                 }
                 {
                     rt::temp!(t_2, Status);
-                    StatusOr_TimeBudgetType::absl_status_97f4b(t_2.p(), &raw mut elem);
-                    StatusOr_vector_i32::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                    <StatusOr<i32>>::absl_status_97f4b(t_2.p(), &raw mut elem);
+                    <StatusOr<vector_i32>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
                 }
                 return;
             }
@@ -11609,7 +11516,7 @@ impl SequenceContainerOfImplBase_4cf3 {
                 OperatorBase::<i32>::internal_statusor_op_deref_8e5cd(&raw mut elem as *mut OperatorBase<i32>),
             );
         }
-        StatusOr_vector_i32::absl_ctor_T_442_8166d(ret, &raw mut val);
+        <StatusOr<vector_i32>>::absl_ctor_T_442_8166d(ret, &raw mut val);
     }
 
     #[inline]
@@ -11700,7 +11607,7 @@ impl SequenceContainerOfImplBase_d233 {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_4243(
-        ret: *mut StatusOr_vector_u8,
+        ret: *mut StatusOr<vector_JsType>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8>,
@@ -11713,7 +11620,7 @@ impl SequenceContainerOfImplBase_d233 {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr_vector_u8::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                <StatusOr<vector_JsType>>::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
                 return;
             }
         }
@@ -11728,11 +11635,11 @@ impl SequenceContainerOfImplBase_d233 {
                         t_1.p(),
                         ctx as *const TraversalContext<SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8>,
                     );
-                    StatusOr_vector_u8::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<vector_JsType>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
-            StatusOr_vector_u8::absl_ctor_T_442_8166d(ret, &mut rt::scoped(vector_JsType::new()).0);
+            <StatusOr<vector_JsType>>::absl_ctor_T_442_8166d(ret, &mut rt::scoped(vector_JsType::new()).0);
             return;
         }
         {
@@ -11746,7 +11653,7 @@ impl SequenceContainerOfImplBase_d233 {
             if __Cr_optional_695cf::<vector_JsType, __optional_move_base_vector_u8_0>::__Cr_to_bool_const_a5a8d(
                 &raw const seed,
             ) {
-                StatusOr_vector_u8::absl_ctor_T_442_8166d(
+                <StatusOr<vector_JsType>>::absl_ctor_T_442_8166d(
                     ret,
                     __Cr_optional_695cf::<vector_JsType, __optional_move_base_vector_u8_0>::__Cr_op_deref_a3bed(
                         &raw mut seed,
@@ -11774,13 +11681,13 @@ impl SequenceContainerOfImplBase_d233 {
                 if vector_JsType::size(&raw const val)
                     >= ContainerOfImplBase_911b::min_size(this as *const ContainerOfImplBase_911b)
                 {
-                    StatusOr_vector_u8::absl_ctor_T_442_8166d(ret, &raw mut val);
+                    <StatusOr<vector_JsType>>::absl_ctor_T_442_8166d(ret, &raw mut val);
                     return;
                 }
                 {
                     rt::temp!(t_2, Status);
                     StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_2.p(), &raw mut elem);
-                    StatusOr_vector_u8::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                    <StatusOr<vector_JsType>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
                 }
                 return;
             }
@@ -11790,7 +11697,7 @@ impl SequenceContainerOfImplBase_d233 {
                 OperatorBase::<u8>::internal_statusor_op_deref_22855(&raw mut elem as *mut OperatorBase<u8>),
             );
         }
-        StatusOr_vector_u8::absl_ctor_T_442_8166d(ret, &raw mut val);
+        <StatusOr<vector_JsType>>::absl_ctor_T_442_8166d(ret, &raw mut val);
     }
 
     #[inline]
@@ -11806,13 +11713,8 @@ impl SequenceContainerOfImplBase_d233 {
     }
 }
 
-pub type SequenceContainerOfImplBase_03ff = SequenceContainerOfImplBase<
-    vector_JsType,
-    internal_MapImpl_Lambda_InRangeImpl_i8_69b67,
-    list_tuple_i8,
-    bool,
-    __Cr_optional_15d95<bool>,
->;
+pub type SequenceContainerOfImplBase_03ff =
+    SequenceContainerOfImplBase<vector_JsType, internal_MapImpl_Lambda_InRangeImpl_i8_69b67, list_tuple_i8>;
 
 impl SequenceContainerOfImplBase_03ff {
     #[inline]
@@ -11894,7 +11796,7 @@ impl SequenceContainerOfImplBase_03ff {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_2094(
-        ret: *mut StatusOr_list_tuple_i8,
+        ret: *mut StatusOr<list_tuple_i8>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<SequenceContainerOfImpl_vector_u8_7bbb>,
@@ -11907,7 +11809,7 @@ impl SequenceContainerOfImplBase_03ff {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr_list_tuple_i8::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                <StatusOr<list_tuple_i8>>::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
                 return;
             }
         }
@@ -11922,14 +11824,14 @@ impl SequenceContainerOfImplBase_03ff {
                         t_1.p(),
                         ctx as *const TraversalContext<SequenceContainerOfImpl_vector_u8_7bbb>,
                     );
-                    StatusOr_list_tuple_i8::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<list_tuple_i8>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
             {
                 rt::temp!(t_2, list_tuple_i8);
                 list_tuple_i8::ctor(t_2.p());
-                StatusOr_list_tuple_i8::absl_ctor_T_442_9ae1f(ret, t_2.live());
+                <StatusOr<list_tuple_i8>>::absl_ctor_T_442_9ae1f(ret, t_2.live());
             }
             return;
         }
@@ -11944,7 +11846,7 @@ impl SequenceContainerOfImplBase_03ff {
             if __Cr_optional_695cf::<list_tuple_i8, __optional_move_base_list_tuple_i8_0>::__Cr_to_bool_const_a5a8d(
                 &raw const seed,
             ) {
-                StatusOr_list_tuple_i8::absl_ctor_T_442_9ae1f(
+                <StatusOr<list_tuple_i8>>::absl_ctor_T_442_9ae1f(
                     ret,
                     __Cr_optional_695cf::<list_tuple_i8, __optional_move_base_list_tuple_i8_0>::__Cr_op_deref_a3bed(
                         &raw mut seed,
@@ -11965,13 +11867,13 @@ impl SequenceContainerOfImplBase_03ff {
                 if list_tuple_i8::size(val)
                     >= ContainerOfImplBase_d4a7::min_size(this as *const ContainerOfImplBase_d4a7)
                 {
-                    StatusOr_list_tuple_i8::absl_ctor_T_442_9ae1f(ret, val);
+                    <StatusOr<list_tuple_i8>>::absl_ctor_T_442_9ae1f(ret, val);
                     return;
                 }
                 {
                     rt::temp!(t_3, Status);
                     StatusOr_tuple_i8::absl_status_667df(t_3.p(), &raw mut elem);
-                    StatusOr_list_tuple_i8::absl_ctor_Status_ref_374_99855(ret, t_3.live());
+                    <StatusOr<list_tuple_i8>>::absl_ctor_Status_ref_374_99855(ret, t_3.live());
                 }
                 return;
             }
@@ -11983,7 +11885,7 @@ impl SequenceContainerOfImplBase_03ff {
                 ),
             );
         }
-        StatusOr_list_tuple_i8::absl_ctor_T_442_9ae1f(ret, val);
+        <StatusOr<list_tuple_i8>>::absl_ctor_T_442_9ae1f(ret, val);
     }
 
     #[inline]
@@ -12009,8 +11911,7 @@ impl SequenceContainerOfImplBase_03ff {
     }
 }
 
-pub type SequenceContainerOfImplBase_83d6 =
-    SequenceContainerOfImplBase<vector_JsType, MapImpl_Lambda_06ff, list_ff33, bool, __Cr_optional_15d95<bool>>;
+pub type SequenceContainerOfImplBase_83d6 = SequenceContainerOfImplBase<vector_JsType, MapImpl_Lambda_06ff, list_ff33>;
 
 impl SequenceContainerOfImplBase_83d6 {
     #[inline]
@@ -12078,7 +11979,7 @@ impl SequenceContainerOfImplBase_83d6 {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_788b(
-        ret: *mut StatusOr_abb4,
+        ret: *mut StatusOr<list_ff33>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<SequenceContainerOfImpl_vector_u8_8317>,
@@ -12091,7 +11992,7 @@ impl SequenceContainerOfImplBase_83d6 {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr_abb4::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                <StatusOr<list_ff33>>::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
                 return;
             }
         }
@@ -12106,14 +12007,14 @@ impl SequenceContainerOfImplBase_83d6 {
                         t_1.p(),
                         ctx as *const TraversalContext<SequenceContainerOfImpl_vector_u8_8317>,
                     );
-                    StatusOr_abb4::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<list_ff33>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
             {
                 rt::temp!(t_2, list_ff33);
                 list_ff33::ctor(t_2.p());
-                StatusOr_abb4::absl_ctor_T_442_9ae1f(ret, t_2.live());
+                <StatusOr<list_ff33>>::absl_ctor_T_442_9ae1f(ret, t_2.live());
             }
             return;
         }
@@ -12126,7 +12027,7 @@ impl SequenceContainerOfImplBase_83d6 {
             );
             let _seed = rt::guard(&raw mut seed);
             if __Cr_optional_695cf::<list_ff33, __optional_move_base_8618>::__Cr_to_bool_const_a5a8d(&raw const seed) {
-                StatusOr_abb4::absl_ctor_T_442_9ae1f(
+                <StatusOr<list_ff33>>::absl_ctor_T_442_9ae1f(
                     ret,
                     __Cr_optional_695cf::<list_ff33, __optional_move_base_8618>::__Cr_op_deref_a3bed(&raw mut seed),
                 );
@@ -12138,7 +12039,7 @@ impl SequenceContainerOfImplBase_83d6 {
         list_ff33::ctor(val);
         let _val = rt::guard(val);
         while list_ff33::size(val) < size {
-            let mut elem = rt::room!(StatusOr_feb7);
+            let mut elem = rt::room!(StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>);
             DomainBase_8c62::InitWithTraversalCtx_InitTraversalContext_0965(
                 &raw mut elem,
                 &raw mut (*this).base.inner_ as *mut DomainBase_8c62,
@@ -12149,15 +12050,18 @@ impl SequenceContainerOfImplBase_83d6 {
                 .0,
             );
             let _elem = rt::guard(&raw mut elem);
-            if !StatusOr_feb7::absl_ok_const_2a577(&raw const elem) {
+            if !<StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>>::absl_ok_const_2a577(&raw const elem) {
                 if list_ff33::size(val) >= ContainerOfImplBase_128c::min_size(this as *const ContainerOfImplBase_128c) {
-                    StatusOr_abb4::absl_ctor_T_442_9ae1f(ret, val);
+                    <StatusOr<list_ff33>>::absl_ctor_T_442_9ae1f(ret, val);
                     return;
                 }
                 {
                     rt::temp!(t_3, Status);
-                    StatusOr_feb7::absl_status_97f4b(t_3.p(), &raw mut elem);
-                    StatusOr_abb4::absl_ctor_Status_ref_374_99855(ret, t_3.live());
+                    <StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>>::absl_status_97f4b(
+                        t_3.p(),
+                        &raw mut elem,
+                    );
+                    <StatusOr<list_ff33>>::absl_ctor_Status_ref_374_99855(ret, t_3.live());
                 }
                 return;
             }
@@ -12171,7 +12075,7 @@ impl SequenceContainerOfImplBase_83d6 {
                 ),
             );
         }
-        StatusOr_abb4::absl_ctor_T_442_9ae1f(ret, val);
+        <StatusOr<list_ff33>>::absl_ctor_T_442_9ae1f(ret, val);
     }
 
     #[inline]
@@ -12267,7 +12171,7 @@ impl SequenceContainerOfImplBase_311b {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_b5e0(
-        ret: *mut StatusOr_vector_u16,
+        ret: *mut StatusOr<vector_u16>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16>,
@@ -12280,7 +12184,7 @@ impl SequenceContainerOfImplBase_311b {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr_vector_u16::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                <StatusOr<vector_u16>>::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
                 return;
             }
         }
@@ -12295,11 +12199,11 @@ impl SequenceContainerOfImplBase_311b {
                         t_1.p(),
                         ctx as *const TraversalContext<SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16>,
                     );
-                    StatusOr_vector_u16::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<vector_u16>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
-            StatusOr_vector_u16::absl_ctor_T_442_8166d(ret, &mut rt::scoped(vector_u16::new()).0);
+            <StatusOr<vector_u16>>::absl_ctor_T_442_8166d(ret, &mut rt::scoped(vector_u16::new()).0);
             return;
         }
         {
@@ -12313,7 +12217,7 @@ impl SequenceContainerOfImplBase_311b {
             if __Cr_optional_695cf::<vector_u16, __optional_move_base_vector_u16_0>::__Cr_to_bool_const_a5a8d(
                 &raw const seed,
             ) {
-                StatusOr_vector_u16::absl_ctor_T_442_8166d(
+                <StatusOr<vector_u16>>::absl_ctor_T_442_8166d(
                     ret,
                     __Cr_optional_695cf::<vector_u16, __optional_move_base_vector_u16_0>::__Cr_op_deref_a3bed(
                         &raw mut seed,
@@ -12326,7 +12230,7 @@ impl SequenceContainerOfImplBase_311b {
         let mut val = vector_u16::new();
         let _val = rt::guard(&raw mut val);
         while vector_u16::size(&raw const val) < size {
-            let mut elem = rt::room!(StatusOr_u16);
+            let mut elem = rt::room!(StatusOr<u16>);
             DomainBase_ArbitraryImpl_u16_u16::InitWithTraversalCtx_InitTraversalContext_ArbitraryImpl_u16(
                 &raw mut elem,
                 &raw mut (*this).base.inner_ as *mut DomainBase_ArbitraryImpl_u16_u16,
@@ -12337,17 +12241,17 @@ impl SequenceContainerOfImplBase_311b {
                 .0,
             );
             let _elem = rt::guard(&raw mut elem);
-            if !StatusOr_u16::absl_ok_const_2a577(&raw const elem) {
+            if !<StatusOr<u16>>::absl_ok_const_2a577(&raw const elem) {
                 if vector_u16::size(&raw const val)
                     >= ContainerOfImplBase_c3e7::min_size(this as *const ContainerOfImplBase_c3e7)
                 {
-                    StatusOr_vector_u16::absl_ctor_T_442_8166d(ret, &raw mut val);
+                    <StatusOr<vector_u16>>::absl_ctor_T_442_8166d(ret, &raw mut val);
                     return;
                 }
                 {
                     rt::temp!(t_2, Status);
-                    StatusOr_u16::absl_status_97f4b(t_2.p(), &raw mut elem);
-                    StatusOr_vector_u16::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                    <StatusOr<u16>>::absl_status_97f4b(t_2.p(), &raw mut elem);
+                    <StatusOr<vector_u16>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
                 }
                 return;
             }
@@ -12357,7 +12261,7 @@ impl SequenceContainerOfImplBase_311b {
                 OperatorBase::<u16>::internal_statusor_op_deref_8e5cd(&raw mut elem as *mut OperatorBase<u16>),
             );
         }
-        StatusOr_vector_u16::absl_ctor_T_442_8166d(ret, &raw mut val);
+        <StatusOr<vector_u16>>::absl_ctor_T_442_8166d(ret, &raw mut val);
     }
 
     #[inline]
@@ -12373,13 +12277,8 @@ impl SequenceContainerOfImplBase_311b {
     }
 }
 
-pub type SequenceContainerOfImplBase_5552 = SequenceContainerOfImplBase<
-    vector_u16,
-    internal_MapImpl_Lambda_InRangeImpl_i8_ff510,
-    list_tuple_i8,
-    bool,
-    __Cr_optional_15d95<bool>,
->;
+pub type SequenceContainerOfImplBase_5552 =
+    SequenceContainerOfImplBase<vector_u16, internal_MapImpl_Lambda_InRangeImpl_i8_ff510, list_tuple_i8>;
 
 impl SequenceContainerOfImplBase_5552 {
     #[inline]
@@ -12461,7 +12360,7 @@ impl SequenceContainerOfImplBase_5552 {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_5df7(
-        ret: *mut StatusOr_list_tuple_i8,
+        ret: *mut StatusOr<list_tuple_i8>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<SequenceContainerOfImpl_vector_u16_fd77>,
@@ -12474,7 +12373,7 @@ impl SequenceContainerOfImplBase_5552 {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr_list_tuple_i8::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                <StatusOr<list_tuple_i8>>::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
                 return;
             }
         }
@@ -12489,14 +12388,14 @@ impl SequenceContainerOfImplBase_5552 {
                         t_1.p(),
                         ctx as *const TraversalContext<SequenceContainerOfImpl_vector_u16_fd77>,
                     );
-                    StatusOr_list_tuple_i8::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<list_tuple_i8>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
             {
                 rt::temp!(t_2, list_tuple_i8);
                 list_tuple_i8::ctor(t_2.p());
-                StatusOr_list_tuple_i8::absl_ctor_T_442_9ae1f(ret, t_2.live());
+                <StatusOr<list_tuple_i8>>::absl_ctor_T_442_9ae1f(ret, t_2.live());
             }
             return;
         }
@@ -12511,7 +12410,7 @@ impl SequenceContainerOfImplBase_5552 {
             if __Cr_optional_695cf::<list_tuple_i8, __optional_move_base_list_tuple_i8_0>::__Cr_to_bool_const_a5a8d(
                 &raw const seed,
             ) {
-                StatusOr_list_tuple_i8::absl_ctor_T_442_9ae1f(
+                <StatusOr<list_tuple_i8>>::absl_ctor_T_442_9ae1f(
                     ret,
                     __Cr_optional_695cf::<list_tuple_i8, __optional_move_base_list_tuple_i8_0>::__Cr_op_deref_a3bed(
                         &raw mut seed,
@@ -12532,13 +12431,13 @@ impl SequenceContainerOfImplBase_5552 {
                 if list_tuple_i8::size(val)
                     >= ContainerOfImplBase_4c38::min_size(this as *const ContainerOfImplBase_4c38)
                 {
-                    StatusOr_list_tuple_i8::absl_ctor_T_442_9ae1f(ret, val);
+                    <StatusOr<list_tuple_i8>>::absl_ctor_T_442_9ae1f(ret, val);
                     return;
                 }
                 {
                     rt::temp!(t_3, Status);
                     StatusOr_tuple_i8::absl_status_667df(t_3.p(), &raw mut elem);
-                    StatusOr_list_tuple_i8::absl_ctor_Status_ref_374_99855(ret, t_3.live());
+                    <StatusOr<list_tuple_i8>>::absl_ctor_Status_ref_374_99855(ret, t_3.live());
                 }
                 return;
             }
@@ -12550,7 +12449,7 @@ impl SequenceContainerOfImplBase_5552 {
                 ),
             );
         }
-        StatusOr_list_tuple_i8::absl_ctor_T_442_9ae1f(ret, val);
+        <StatusOr<list_tuple_i8>>::absl_ctor_T_442_9ae1f(ret, val);
     }
 
     #[inline]
@@ -12576,8 +12475,7 @@ impl SequenceContainerOfImplBase_5552 {
     }
 }
 
-pub type SequenceContainerOfImplBase_4f32 =
-    SequenceContainerOfImplBase<vector_u16, MapImpl_Lambda_3ac6, list_ff33, bool, __Cr_optional_15d95<bool>>;
+pub type SequenceContainerOfImplBase_4f32 = SequenceContainerOfImplBase<vector_u16, MapImpl_Lambda_3ac6, list_ff33>;
 
 impl SequenceContainerOfImplBase_4f32 {
     #[inline]
@@ -12645,7 +12543,7 @@ impl SequenceContainerOfImplBase_4f32 {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_bb23(
-        ret: *mut StatusOr_abb4,
+        ret: *mut StatusOr<list_ff33>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<SequenceContainerOfImpl_vector_u16_fa3a>,
@@ -12658,7 +12556,7 @@ impl SequenceContainerOfImplBase_4f32 {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr_abb4::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                <StatusOr<list_ff33>>::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
                 return;
             }
         }
@@ -12673,14 +12571,14 @@ impl SequenceContainerOfImplBase_4f32 {
                         t_1.p(),
                         ctx as *const TraversalContext<SequenceContainerOfImpl_vector_u16_fa3a>,
                     );
-                    StatusOr_abb4::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<list_ff33>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
             {
                 rt::temp!(t_2, list_ff33);
                 list_ff33::ctor(t_2.p());
-                StatusOr_abb4::absl_ctor_T_442_9ae1f(ret, t_2.live());
+                <StatusOr<list_ff33>>::absl_ctor_T_442_9ae1f(ret, t_2.live());
             }
             return;
         }
@@ -12693,7 +12591,7 @@ impl SequenceContainerOfImplBase_4f32 {
             );
             let _seed = rt::guard(&raw mut seed);
             if __Cr_optional_695cf::<list_ff33, __optional_move_base_8618>::__Cr_to_bool_const_a5a8d(&raw const seed) {
-                StatusOr_abb4::absl_ctor_T_442_9ae1f(
+                <StatusOr<list_ff33>>::absl_ctor_T_442_9ae1f(
                     ret,
                     __Cr_optional_695cf::<list_ff33, __optional_move_base_8618>::__Cr_op_deref_a3bed(&raw mut seed),
                 );
@@ -12705,7 +12603,7 @@ impl SequenceContainerOfImplBase_4f32 {
         list_ff33::ctor(val);
         let _val = rt::guard(val);
         while list_ff33::size(val) < size {
-            let mut elem = rt::room!(StatusOr_feb7);
+            let mut elem = rt::room!(StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>);
             DomainBase_7676::InitWithTraversalCtx_InitTraversalContext_687d(
                 &raw mut elem,
                 &raw mut (*this).base.inner_ as *mut DomainBase_7676,
@@ -12716,15 +12614,18 @@ impl SequenceContainerOfImplBase_4f32 {
                 .0,
             );
             let _elem = rt::guard(&raw mut elem);
-            if !StatusOr_feb7::absl_ok_const_2a577(&raw const elem) {
+            if !<StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>>::absl_ok_const_2a577(&raw const elem) {
                 if list_ff33::size(val) >= ContainerOfImplBase_0466::min_size(this as *const ContainerOfImplBase_0466) {
-                    StatusOr_abb4::absl_ctor_T_442_9ae1f(ret, val);
+                    <StatusOr<list_ff33>>::absl_ctor_T_442_9ae1f(ret, val);
                     return;
                 }
                 {
                     rt::temp!(t_3, Status);
-                    StatusOr_feb7::absl_status_97f4b(t_3.p(), &raw mut elem);
-                    StatusOr_abb4::absl_ctor_Status_ref_374_99855(ret, t_3.live());
+                    <StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>>::absl_status_97f4b(
+                        t_3.p(),
+                        &raw mut elem,
+                    );
+                    <StatusOr<list_ff33>>::absl_ctor_Status_ref_374_99855(ret, t_3.live());
                 }
                 return;
             }
@@ -12738,7 +12639,7 @@ impl SequenceContainerOfImplBase_4f32 {
                 ),
             );
         }
-        StatusOr_abb4::absl_ctor_T_442_9ae1f(ret, val);
+        <StatusOr<list_ff33>>::absl_ctor_T_442_9ae1f(ret, val);
     }
 
     #[inline]
@@ -12763,8 +12664,6 @@ pub type SequenceContainerOfImplBase_9174 = SequenceContainerOfImplBase<
     vector_DriverActionSpec,
     AggregateOfImpl_DriverActionSpec_3f17,
     list_tuple_ElementOfImplCorpusType_u8,
-    bool,
-    __Cr_optional_15d95<bool>,
 >;
 
 impl SequenceContainerOfImplBase_9174 {
@@ -12847,7 +12746,7 @@ impl SequenceContainerOfImplBase_9174 {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_67f1(
-        ret: *mut StatusOr_4c5d,
+        ret: *mut StatusOr<list_tuple_ElementOfImplCorpusType_u8>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<SequenceContainerOfImpl_cccd>,
@@ -12860,7 +12759,10 @@ impl SequenceContainerOfImplBase_9174 {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr_4c5d::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                <StatusOr<list_tuple_ElementOfImplCorpusType_u8>>::absl_ctor_Status_ref_374_736bf(
+                    ret,
+                    &raw const status_value,
+                );
                 return;
             }
         }
@@ -12877,14 +12779,14 @@ impl SequenceContainerOfImplBase_9174 {
                         t_1.p(),
                         ctx as *const TraversalContext<SequenceContainerOfImpl_cccd>,
                     );
-                    StatusOr_4c5d::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<list_tuple_ElementOfImplCorpusType_u8>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
             {
                 rt::temp!(t_2, list_tuple_ElementOfImplCorpusType_u8);
                 list_tuple_ElementOfImplCorpusType_u8::ctor(t_2.p());
-                StatusOr_4c5d::absl_ctor_T_442_9ae1f(ret, t_2.live());
+                <StatusOr<list_tuple_ElementOfImplCorpusType_u8>>::absl_ctor_T_442_9ae1f(ret, t_2.live());
             }
             return;
         }
@@ -12898,7 +12800,7 @@ impl SequenceContainerOfImplBase_9174 {
             );
             let _seed = rt::guard(&raw mut seed);
             if __Cr_optional_695cf::<list_tuple_ElementOfImplCorpusType_u8, __optional_move_base_a115>::__Cr_to_bool_const_a5a8d(&raw const seed) {
-                StatusOr_4c5d::absl_ctor_T_442_9ae1f(ret, __Cr_optional_695cf::<list_tuple_ElementOfImplCorpusType_u8, __optional_move_base_a115>::__Cr_op_deref_a3bed(&raw mut seed));
+                <StatusOr<list_tuple_ElementOfImplCorpusType_u8>>::absl_ctor_T_442_9ae1f(ret, __Cr_optional_695cf::<list_tuple_ElementOfImplCorpusType_u8, __optional_move_base_a115>::__Cr_op_deref_a3bed(&raw mut seed));
                 return;
             }
         }
@@ -12907,7 +12809,7 @@ impl SequenceContainerOfImplBase_9174 {
         list_tuple_ElementOfImplCorpusType_u8::ctor(val);
         let _val = rt::guard(val);
         while list_tuple_ElementOfImplCorpusType_u8::size(val) < size {
-            let mut elem = rt::room!(StatusOr_tuple_ElementOfImplCorpusType_u8);
+            let mut elem = rt::room!(StatusOr<tuple_ElementOfImplCorpusType_u8>);
             AggregateOfImpl_DriverActionSpec_3f17::InitWithTraversalCtx_InitTraversalContext_9755(
                 &raw mut elem,
                 &raw mut (*this).base.inner_,
@@ -12918,17 +12820,17 @@ impl SequenceContainerOfImplBase_9174 {
                 .0,
             );
             let _elem = rt::guard(&raw mut elem);
-            if !StatusOr_tuple_ElementOfImplCorpusType_u8::absl_ok_const_2a577(&raw const elem) {
+            if !<StatusOr<tuple_ElementOfImplCorpusType_u8>>::absl_ok_const_2a577(&raw const elem) {
                 if list_tuple_ElementOfImplCorpusType_u8::size(val)
                     >= ContainerOfImplBase_2a4c::min_size(this as *const ContainerOfImplBase_2a4c)
                 {
-                    StatusOr_4c5d::absl_ctor_T_442_9ae1f(ret, val);
+                    <StatusOr<list_tuple_ElementOfImplCorpusType_u8>>::absl_ctor_T_442_9ae1f(ret, val);
                     return;
                 }
                 {
                     rt::temp!(t_3, Status);
-                    StatusOr_tuple_ElementOfImplCorpusType_u8::absl_status_97f4b(t_3.p(), &raw mut elem);
-                    StatusOr_4c5d::absl_ctor_Status_ref_374_99855(ret, t_3.live());
+                    <StatusOr<tuple_ElementOfImplCorpusType_u8>>::absl_status_97f4b(t_3.p(), &raw mut elem);
+                    <StatusOr<list_tuple_ElementOfImplCorpusType_u8>>::absl_ctor_Status_ref_374_99855(ret, t_3.live());
                 }
                 return;
             }
@@ -12942,7 +12844,7 @@ impl SequenceContainerOfImplBase_9174 {
                 ),
             );
         }
-        StatusOr_4c5d::absl_ctor_T_442_9ae1f(ret, val);
+        <StatusOr<list_tuple_ElementOfImplCorpusType_u8>>::absl_ctor_T_442_9ae1f(ret, val);
     }
 
     #[inline]
@@ -12990,8 +12892,6 @@ pub type SequenceContainerOfImplBase_4045 = SequenceContainerOfImplBase<
     vector_EdgeSpec,
     AggregateOfImpl_EdgeSpec_1_4dbe,
     list_tuple_u8_ElementOfImplCorpusType,
-    bool,
-    __Cr_optional_15d95<bool>,
 >;
 
 impl SequenceContainerOfImplBase_4045 {
@@ -13054,7 +12954,9 @@ impl SequenceContainerOfImplBase_4045 {
         while list_tuple_u8_ElementOfImplCorpusType::size(ret) < size {
             list_tuple_u8_ElementOfImplCorpusType::__Cr_insert_T_T_13995(
                 ret,
-                __list_const_iterator_d148::__Cr_new_T_0113b(list_tuple_u8_ElementOfImplCorpusType::end(ret)),
+                __list_const_iterator::<tuple_u8_ElementOfImplCorpusType>::__Cr_new_T_0113b(
+                    list_tuple_u8_ElementOfImplCorpusType::end(ret),
+                ),
                 &mut AggregateOfImpl_EdgeSpec_1_4dbe::internal_Init_BitGenRef_3af3e(&raw mut (*this).base.inner_, prng),
             );
         }
@@ -13063,7 +12965,7 @@ impl SequenceContainerOfImplBase_4045 {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_d64b(
-        ret: *mut StatusOr_bec1,
+        ret: *mut StatusOr<list_tuple_u8_ElementOfImplCorpusType>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<SequenceContainerOfImpl_vector_EdgeSpec_0b25>,
@@ -13076,7 +12978,10 @@ impl SequenceContainerOfImplBase_4045 {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr_bec1::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                <StatusOr<list_tuple_u8_ElementOfImplCorpusType>>::absl_ctor_Status_ref_374_736bf(
+                    ret,
+                    &raw const status_value,
+                );
                 return;
             }
         }
@@ -13091,14 +12996,14 @@ impl SequenceContainerOfImplBase_4045 {
                         t_1.p(),
                         ctx as *const TraversalContext<SequenceContainerOfImpl_vector_EdgeSpec_0b25>,
                     );
-                    StatusOr_bec1::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<list_tuple_u8_ElementOfImplCorpusType>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
             {
                 rt::temp!(t_2, list_tuple_u8_ElementOfImplCorpusType);
                 list_tuple_u8_ElementOfImplCorpusType::ctor(t_2.p());
-                StatusOr_bec1::absl_ctor_T_442_9ae1f(ret, t_2.live());
+                <StatusOr<list_tuple_u8_ElementOfImplCorpusType>>::absl_ctor_T_442_9ae1f(ret, t_2.live());
             }
             return;
         }
@@ -13112,7 +13017,7 @@ impl SequenceContainerOfImplBase_4045 {
             );
             let _seed = rt::guard(&raw mut seed);
             if __Cr_optional_695cf::<list_tuple_u8_ElementOfImplCorpusType, __optional_move_base_ea11>::__Cr_to_bool_const_a5a8d(&raw const seed) {
-                StatusOr_bec1::absl_ctor_T_442_9ae1f(ret, __Cr_optional_695cf::<list_tuple_u8_ElementOfImplCorpusType, __optional_move_base_ea11>::__Cr_op_deref_a3bed(&raw mut seed));
+                <StatusOr<list_tuple_u8_ElementOfImplCorpusType>>::absl_ctor_T_442_9ae1f(ret, __Cr_optional_695cf::<list_tuple_u8_ElementOfImplCorpusType, __optional_move_base_ea11>::__Cr_op_deref_a3bed(&raw mut seed));
                 return;
             }
         }
@@ -13121,7 +13026,7 @@ impl SequenceContainerOfImplBase_4045 {
         list_tuple_u8_ElementOfImplCorpusType::ctor(val);
         let _val = rt::guard(val);
         while list_tuple_u8_ElementOfImplCorpusType::size(val) < size {
-            let mut elem = rt::room!(StatusOr_tuple_u8_ElementOfImplCorpusType);
+            let mut elem = rt::room!(StatusOr<tuple_u8_ElementOfImplCorpusType>);
             AggregateOfImpl_EdgeSpec_1_4dbe::InitWithTraversalCtx_InitTraversalContext_e67d(
                 &raw mut elem,
                 &raw mut (*this).base.inner_,
@@ -13132,29 +13037,31 @@ impl SequenceContainerOfImplBase_4045 {
                 .0,
             );
             let _elem = rt::guard(&raw mut elem);
-            if !StatusOr_tuple_u8_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const elem) {
+            if !<StatusOr<tuple_u8_ElementOfImplCorpusType>>::absl_ok_const_2a577(&raw const elem) {
                 if list_tuple_u8_ElementOfImplCorpusType::size(val)
                     >= ContainerOfImplBase_89a0::min_size(this as *const ContainerOfImplBase_89a0)
                 {
-                    StatusOr_bec1::absl_ctor_T_442_9ae1f(ret, val);
+                    <StatusOr<list_tuple_u8_ElementOfImplCorpusType>>::absl_ctor_T_442_9ae1f(ret, val);
                     return;
                 }
                 {
                     rt::temp!(t_3, Status);
-                    StatusOr_tuple_u8_ElementOfImplCorpusType::absl_status_97f4b(t_3.p(), &raw mut elem);
-                    StatusOr_bec1::absl_ctor_Status_ref_374_99855(ret, t_3.live());
+                    <StatusOr<tuple_u8_ElementOfImplCorpusType>>::absl_status_97f4b(t_3.p(), &raw mut elem);
+                    <StatusOr<list_tuple_u8_ElementOfImplCorpusType>>::absl_ctor_Status_ref_374_99855(ret, t_3.live());
                 }
                 return;
             }
             list_tuple_u8_ElementOfImplCorpusType::__Cr_insert_T_T_13995(
                 val,
-                __list_const_iterator_d148::__Cr_new_T_0113b(list_tuple_u8_ElementOfImplCorpusType::end(val)),
-                OperatorBase_tuple_u8_ElementOfImplCorpusType::internal_statusor_op_deref_8e5cd(
-                    &raw mut elem as *mut OperatorBase_tuple_u8_ElementOfImplCorpusType,
+                __list_const_iterator::<tuple_u8_ElementOfImplCorpusType>::__Cr_new_T_0113b(
+                    list_tuple_u8_ElementOfImplCorpusType::end(val),
+                ),
+                OperatorBase::<tuple_u8_ElementOfImplCorpusType>::internal_statusor_op_deref_8e5cd(
+                    &raw mut elem as *mut OperatorBase<tuple_u8_ElementOfImplCorpusType>,
                 ),
             );
         }
-        StatusOr_bec1::absl_ctor_T_442_9ae1f(ret, val);
+        <StatusOr<list_tuple_u8_ElementOfImplCorpusType>>::absl_ctor_T_442_9ae1f(ret, val);
     }
 
     #[inline]
@@ -13165,9 +13072,13 @@ impl SequenceContainerOfImplBase_4045 {
     ) {
         list_tuple_u8_ElementOfImplCorpusType::__Cr_insert_T_T_13995(
             val,
-            __list_const_iterator_d148::__Cr_new_T_0113b(internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_d98bf::<
-                __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
-            >(val, include_end::kYes, prng)),
+            __list_const_iterator::<tuple_u8_ElementOfImplCorpusType>::__Cr_new_T_0113b(
+                internal_ChoosePosition_T_IncludeEnd_BitGenRef_57_d98bf::<tuple_u8_ElementOfImplCorpusType>(
+                    val,
+                    include_end::kYes,
+                    prng,
+                ),
+            ),
             &mut AggregateOfImpl_EdgeSpec_1_4dbe::internal_Init_BitGenRef_3af3e(&raw mut (*this).base.inner_, prng),
         );
     }
@@ -13179,7 +13090,7 @@ impl SequenceContainerOfImplBase_4045 {
         prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
-        it: __list_iterator_c9d6,
+        it: __list_iterator<tuple_u8_ElementOfImplCorpusType>,
     ) {
         AggregateOfImpl_EdgeSpec_1_4dbe::Mutate_tuple_u8_ElementOfImplCorpusType_ref(
             &raw mut (*this).base.inner_,
@@ -13191,13 +13102,8 @@ impl SequenceContainerOfImplBase_4045 {
     }
 }
 
-pub type SequenceContainerOfImplBase_8cc0 = SequenceContainerOfImplBase<
-    vector_SourceModuleSpec,
-    AggregateOfImpl_SourceModuleSpec_d111,
-    list_6dd3,
-    bool,
-    __Cr_optional_15d95<bool>,
->;
+pub type SequenceContainerOfImplBase_8cc0 =
+    SequenceContainerOfImplBase<vector_SourceModuleSpec, AggregateOfImpl_SourceModuleSpec_d111, list_6dd3>;
 
 impl SequenceContainerOfImplBase_8cc0 {
     #[inline]
@@ -13278,7 +13184,7 @@ impl SequenceContainerOfImplBase_8cc0 {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_3c3e(
-        ret: *mut StatusOr_3c9e,
+        ret: *mut StatusOr<list_6dd3>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<SequenceContainerOfImpl_4edc>,
@@ -13291,7 +13197,7 @@ impl SequenceContainerOfImplBase_8cc0 {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr_3c9e::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                <StatusOr<list_6dd3>>::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
                 return;
             }
         }
@@ -13308,14 +13214,14 @@ impl SequenceContainerOfImplBase_8cc0 {
                         t_1.p(),
                         ctx as *const TraversalContext<SequenceContainerOfImpl_4edc>,
                     );
-                    StatusOr_3c9e::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<list_6dd3>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
             {
                 rt::temp!(t_2, list_6dd3);
                 list_6dd3::ctor(t_2.p());
-                StatusOr_3c9e::absl_ctor_T_442_9ae1f(ret, t_2.live());
+                <StatusOr<list_6dd3>>::absl_ctor_T_442_9ae1f(ret, t_2.live());
             }
             return;
         }
@@ -13328,7 +13234,7 @@ impl SequenceContainerOfImplBase_8cc0 {
             );
             let _seed = rt::guard(&raw mut seed);
             if __Cr_optional_695cf::<list_6dd3, __optional_move_base_193f>::__Cr_to_bool_const_a5a8d(&raw const seed) {
-                StatusOr_3c9e::absl_ctor_T_442_9ae1f(
+                <StatusOr<list_6dd3>>::absl_ctor_T_442_9ae1f(
                     ret,
                     __Cr_optional_695cf::<list_6dd3, __optional_move_base_193f>::__Cr_op_deref_a3bed(&raw mut seed),
                 );
@@ -13340,7 +13246,7 @@ impl SequenceContainerOfImplBase_8cc0 {
         list_6dd3::ctor(val);
         let _val = rt::guard(val);
         while list_6dd3::size(val) < size {
-            let mut elem = rt::room!(StatusOr_bae4);
+            let mut elem = rt::room!(StatusOr<tuple_5bd2>);
             AggregateOfImpl_SourceModuleSpec_d111::InitWithTraversalCtx(
                 &raw mut elem,
                 &raw mut (*this).base.inner_,
@@ -13351,15 +13257,15 @@ impl SequenceContainerOfImplBase_8cc0 {
                 .0,
             );
             let _elem = rt::guard(&raw mut elem);
-            if !StatusOr_bae4::absl_ok_const_2a577(&raw const elem) {
+            if !<StatusOr<tuple_5bd2>>::absl_ok_const_2a577(&raw const elem) {
                 if list_6dd3::size(val) >= ContainerOfImplBase_db18::min_size(this as *const ContainerOfImplBase_db18) {
-                    StatusOr_3c9e::absl_ctor_T_442_9ae1f(ret, val);
+                    <StatusOr<list_6dd3>>::absl_ctor_T_442_9ae1f(ret, val);
                     return;
                 }
                 {
                     rt::temp!(t_3, Status);
-                    StatusOr_bae4::absl_status_97f4b(t_3.p(), &raw mut elem);
-                    StatusOr_3c9e::absl_ctor_Status_ref_374_99855(ret, t_3.live());
+                    <StatusOr<tuple_5bd2>>::absl_status_97f4b(t_3.p(), &raw mut elem);
+                    <StatusOr<list_6dd3>>::absl_ctor_Status_ref_374_99855(ret, t_3.live());
                 }
                 return;
             }
@@ -13371,7 +13277,7 @@ impl SequenceContainerOfImplBase_8cc0 {
                 ),
             );
         }
-        StatusOr_3c9e::absl_ctor_T_442_9ae1f(ret, val);
+        <StatusOr<list_6dd3>>::absl_ctor_T_442_9ae1f(ret, val);
     }
 
     #[inline]
@@ -13410,13 +13316,8 @@ impl SequenceContainerOfImplBase_8cc0 {
     }
 }
 
-pub type SequenceContainerOfImplBase_3e66 = SequenceContainerOfImplBase<
-    vector_StmtSpec,
-    AggregateOfImpl_StmtSpec_1_041e,
-    list_db77,
-    bool,
-    __Cr_optional_15d95<bool>,
->;
+pub type SequenceContainerOfImplBase_3e66 =
+    SequenceContainerOfImplBase<vector_StmtSpec, AggregateOfImpl_StmtSpec_1_041e, list_db77>;
 
 impl SequenceContainerOfImplBase_3e66 {
     #[inline]
@@ -13485,7 +13386,7 @@ impl SequenceContainerOfImplBase_3e66 {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_dd4c(
-        ret: *mut StatusOr_47b1,
+        ret: *mut StatusOr<list_db77>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<SequenceContainerOfImpl_vector_StmtSpec_3667>,
@@ -13498,7 +13399,7 @@ impl SequenceContainerOfImplBase_3e66 {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr_47b1::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                <StatusOr<list_db77>>::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
                 return;
             }
         }
@@ -13513,14 +13414,14 @@ impl SequenceContainerOfImplBase_3e66 {
                         t_1.p(),
                         ctx as *const TraversalContext<SequenceContainerOfImpl_vector_StmtSpec_3667>,
                     );
-                    StatusOr_47b1::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<list_db77>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
             {
                 rt::temp!(t_2, list_db77);
                 list_db77::ctor(t_2.p());
-                StatusOr_47b1::absl_ctor_T_442_9ae1f(ret, t_2.live());
+                <StatusOr<list_db77>>::absl_ctor_T_442_9ae1f(ret, t_2.live());
             }
             return;
         }
@@ -13533,7 +13434,7 @@ impl SequenceContainerOfImplBase_3e66 {
             );
             let _seed = rt::guard(&raw mut seed);
             if __Cr_optional_695cf::<list_db77, __optional_move_base_a606>::__Cr_to_bool_const_a5a8d(&raw const seed) {
-                StatusOr_47b1::absl_ctor_T_442_9ae1f(
+                <StatusOr<list_db77>>::absl_ctor_T_442_9ae1f(
                     ret,
                     __Cr_optional_695cf::<list_db77, __optional_move_base_a606>::__Cr_op_deref_a3bed(&raw mut seed),
                 );
@@ -13545,7 +13446,7 @@ impl SequenceContainerOfImplBase_3e66 {
         list_db77::ctor(val);
         let _val = rt::guard(val);
         while list_db77::size(val) < size {
-            let mut elem = rt::room!(StatusOr_cd92);
+            let mut elem = rt::room!(StatusOr<tuple_59c5>);
             AggregateOfImpl_StmtSpec_1_041e::InitWithTraversalCtx_InitTraversalContext_4274(
                 &raw mut elem,
                 &raw mut (*this).base.inner_,
@@ -13556,15 +13457,15 @@ impl SequenceContainerOfImplBase_3e66 {
                 .0,
             );
             let _elem = rt::guard(&raw mut elem);
-            if !StatusOr_cd92::absl_ok_const_2a577(&raw const elem) {
+            if !<StatusOr<tuple_59c5>>::absl_ok_const_2a577(&raw const elem) {
                 if list_db77::size(val) >= ContainerOfImplBase_72c1::min_size(this as *const ContainerOfImplBase_72c1) {
-                    StatusOr_47b1::absl_ctor_T_442_9ae1f(ret, val);
+                    <StatusOr<list_db77>>::absl_ctor_T_442_9ae1f(ret, val);
                     return;
                 }
                 {
                     rt::temp!(t_3, Status);
-                    StatusOr_cd92::absl_status_97f4b(t_3.p(), &raw mut elem);
-                    StatusOr_47b1::absl_ctor_Status_ref_374_99855(ret, t_3.live());
+                    <StatusOr<tuple_59c5>>::absl_status_97f4b(t_3.p(), &raw mut elem);
+                    <StatusOr<list_db77>>::absl_ctor_Status_ref_374_99855(ret, t_3.live());
                 }
                 return;
             }
@@ -13576,7 +13477,7 @@ impl SequenceContainerOfImplBase_3e66 {
                 ),
             );
         }
-        StatusOr_47b1::absl_ctor_T_442_9ae1f(ret, val);
+        <StatusOr<list_db77>>::absl_ctor_T_442_9ae1f(ret, val);
     }
 
     #[inline]
@@ -13609,13 +13510,8 @@ impl SequenceContainerOfImplBase_3e66 {
     }
 }
 
-pub type SequenceContainerOfImplBase_af01 = SequenceContainerOfImplBase<
-    vector_JsType,
-    ElementOfImpl_SyntheticModuleKind,
-    list_ElementOfImplCorpusType,
-    bool,
-    __Cr_optional_15d95<bool>,
->;
+pub type SequenceContainerOfImplBase_af01 =
+    SequenceContainerOfImplBase<vector_JsType, ElementOfImpl_SyntheticModuleKind, list_ElementOfImplCorpusType>;
 
 impl SequenceContainerOfImplBase_af01 {
     #[inline]
@@ -13686,7 +13582,7 @@ impl SequenceContainerOfImplBase_af01 {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_d169(
-        ret: *mut StatusOr_list_ElementOfImplCorpusType,
+        ret: *mut StatusOr<list_ElementOfImplCorpusType>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<SequenceContainerOfImpl_0fef>,
@@ -13699,7 +13595,7 @@ impl SequenceContainerOfImplBase_af01 {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr_list_ElementOfImplCorpusType::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                <StatusOr<list_ElementOfImplCorpusType>>::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
                 return;
             }
         }
@@ -13716,14 +13612,14 @@ impl SequenceContainerOfImplBase_af01 {
                         t_1.p(),
                         ctx as *const TraversalContext<SequenceContainerOfImpl_0fef>,
                     );
-                    StatusOr_list_ElementOfImplCorpusType::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<list_ElementOfImplCorpusType>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
             {
                 rt::temp!(t_2, list_ElementOfImplCorpusType);
                 list_ElementOfImplCorpusType::ctor(t_2.p());
-                StatusOr_list_ElementOfImplCorpusType::absl_ctor_T_442_9ae1f(ret, t_2.live());
+                <StatusOr<list_ElementOfImplCorpusType>>::absl_ctor_T_442_9ae1f(ret, t_2.live());
             }
             return;
         }
@@ -13736,7 +13632,7 @@ impl SequenceContainerOfImplBase_af01 {
             );
             let _seed = rt::guard(&raw mut seed);
             if __Cr_optional_695cf::<list_ElementOfImplCorpusType, __optional_move_base_list_ElementOfImplCorpusType_0>::__Cr_to_bool_const_a5a8d(&raw const seed) {
-                StatusOr_list_ElementOfImplCorpusType::absl_ctor_T_442_9ae1f(ret, __Cr_optional_695cf::<list_ElementOfImplCorpusType, __optional_move_base_list_ElementOfImplCorpusType_0>::__Cr_op_deref_a3bed(&raw mut seed));
+                <StatusOr<list_ElementOfImplCorpusType>>::absl_ctor_T_442_9ae1f(ret, __Cr_optional_695cf::<list_ElementOfImplCorpusType, __optional_move_base_list_ElementOfImplCorpusType_0>::__Cr_op_deref_a3bed(&raw mut seed));
                 return;
             }
         }
@@ -13745,7 +13641,7 @@ impl SequenceContainerOfImplBase_af01 {
         list_ElementOfImplCorpusType::ctor(val);
         let _val = rt::guard(val);
         while list_ElementOfImplCorpusType::size(val) < size {
-            let mut elem = rt::room!(StatusOr_ElementOfImplCorpusType);
+            let mut elem = rt::room!(StatusOr<usize>);
             DomainBase_9756::InitWithTraversalCtx_InitTraversalContext_5a64(
                 &raw mut elem,
                 &raw mut (*this).base.inner_ as *mut DomainBase_9756,
@@ -13753,17 +13649,17 @@ impl SequenceContainerOfImplBase_af01 {
                 &mut rt::scoped(InitTraversalContext_5a64::new_2951(ctx)).0,
             );
             let _elem = rt::guard(&raw mut elem);
-            if !StatusOr_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const elem) {
+            if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const elem) {
                 if list_ElementOfImplCorpusType::size(val)
                     >= ContainerOfImplBase_eb73::min_size(this as *const ContainerOfImplBase_eb73)
                 {
-                    StatusOr_list_ElementOfImplCorpusType::absl_ctor_T_442_9ae1f(ret, val);
+                    <StatusOr<list_ElementOfImplCorpusType>>::absl_ctor_T_442_9ae1f(ret, val);
                     return;
                 }
                 {
                     rt::temp!(t_3, Status);
-                    StatusOr_ElementOfImplCorpusType::absl_status_97f4b(t_3.p(), &raw mut elem);
-                    StatusOr_list_ElementOfImplCorpusType::absl_ctor_Status_ref_374_99855(ret, t_3.live());
+                    <StatusOr<usize>>::absl_status_97f4b(t_3.p(), &raw mut elem);
+                    <StatusOr<list_ElementOfImplCorpusType>>::absl_ctor_Status_ref_374_99855(ret, t_3.live());
                 }
                 return;
             }
@@ -13775,7 +13671,7 @@ impl SequenceContainerOfImplBase_af01 {
                 OperatorBase::<usize>::internal_statusor_op_deref_8e5cd(&raw mut elem as *mut OperatorBase<usize>),
             );
         }
-        StatusOr_list_ElementOfImplCorpusType::absl_ctor_T_442_9ae1f(ret, val);
+        <StatusOr<list_ElementOfImplCorpusType>>::absl_ctor_T_442_9ae1f(ret, val);
     }
 
     #[inline]
@@ -13816,13 +13712,8 @@ impl SequenceContainerOfImplBase_af01 {
     }
 }
 
-pub type SequenceContainerOfImplBase_9b5e = SequenceContainerOfImplBase<
-    vector_FuzzBinopOp,
-    Domain<FuzzBinopOp>,
-    list_CopyableAny,
-    bool,
-    __Cr_optional_15d95<bool>,
->;
+pub type SequenceContainerOfImplBase_9b5e =
+    SequenceContainerOfImplBase<vector_FuzzBinopOp, Domain<FuzzBinopOp>, list_CopyableAny>;
 
 impl SequenceContainerOfImplBase_9b5e {
     #[inline]
@@ -13895,7 +13786,7 @@ impl SequenceContainerOfImplBase_9b5e {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_252e(
-        ret: *mut StatusOr_list_CopyableAny,
+        ret: *mut StatusOr<list_CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<SequenceContainerOfImpl_a678>,
@@ -13908,7 +13799,7 @@ impl SequenceContainerOfImplBase_9b5e {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr_list_CopyableAny::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                <StatusOr<list_CopyableAny>>::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
                 return;
             }
         }
@@ -13925,14 +13816,14 @@ impl SequenceContainerOfImplBase_9b5e {
                         t_1.p(),
                         ctx as *const TraversalContext<SequenceContainerOfImpl_a678>,
                     );
-                    StatusOr_list_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<list_CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
             {
                 rt::temp!(t_2, list_CopyableAny);
                 list_CopyableAny::ctor(t_2.p());
-                StatusOr_list_CopyableAny::absl_ctor_T_442_9ae1f(ret, t_2.live());
+                <StatusOr<list_CopyableAny>>::absl_ctor_T_442_9ae1f(ret, t_2.live());
             }
             return;
         }
@@ -13945,7 +13836,7 @@ impl SequenceContainerOfImplBase_9b5e {
             );
             let _seed = rt::guard(&raw mut seed);
             if __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_to_bool_const_a5a8d(&raw const seed) {
-                StatusOr_list_CopyableAny::absl_ctor_T_442_9ae1f(ret, __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_op_deref_a3bed(&raw mut seed));
+                <StatusOr<list_CopyableAny>>::absl_ctor_T_442_9ae1f(ret, __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_op_deref_a3bed(&raw mut seed));
                 return;
             }
         }
@@ -13954,7 +13845,7 @@ impl SequenceContainerOfImplBase_9b5e {
         list_CopyableAny::ctor(val);
         let _val = rt::guard(val);
         while list_CopyableAny::size(val) < size {
-            let mut elem = rt::room!(StatusOr_CopyableAny);
+            let mut elem = rt::room!(StatusOr<CopyableAny>);
             Domain::<FuzzBinopOp>::InitWithTraversalCtx_InitTraversalContext_Domain_FuzzBinopOp(
                 &raw mut elem,
                 &raw mut (*this).base.inner_,
@@ -13963,17 +13854,17 @@ impl SequenceContainerOfImplBase_9b5e {
                     .0,
             );
             let _elem = rt::guard(&raw mut elem);
-            if !StatusOr_CopyableAny::absl_ok_const_2a577(&raw const elem) {
+            if !<StatusOr<CopyableAny>>::absl_ok_const_2a577(&raw const elem) {
                 if list_CopyableAny::size(val)
                     >= ContainerOfImplBase_d0f4::min_size(this as *const ContainerOfImplBase_d0f4)
                 {
-                    StatusOr_list_CopyableAny::absl_ctor_T_442_9ae1f(ret, val);
+                    <StatusOr<list_CopyableAny>>::absl_ctor_T_442_9ae1f(ret, val);
                     return;
                 }
                 {
                     rt::temp!(t_3, Status);
-                    StatusOr_CopyableAny::absl_status_97f4b(t_3.p(), &raw mut elem);
-                    StatusOr_list_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_3.live());
+                    <StatusOr<CopyableAny>>::absl_status_97f4b(t_3.p(), &raw mut elem);
+                    <StatusOr<list_CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_3.live());
                 }
                 return;
             }
@@ -13985,7 +13876,7 @@ impl SequenceContainerOfImplBase_9b5e {
                 ),
             );
         }
-        StatusOr_list_CopyableAny::absl_ctor_T_442_9ae1f(ret, val);
+        <StatusOr<list_CopyableAny>>::absl_ctor_T_442_9ae1f(ret, val);
     }
 
     #[inline]
@@ -14075,13 +13966,8 @@ impl SequenceContainerOfImplBase_9b5e {
     }
 }
 
-pub type SequenceContainerOfImplBase_b436 = SequenceContainerOfImplBase<
-    vector_FieldType,
-    AggregateOfImpl_FieldType_1_661c,
-    list_c801,
-    bool,
-    __Cr_optional_15d95<bool>,
->;
+pub type SequenceContainerOfImplBase_b436 =
+    SequenceContainerOfImplBase<vector_FieldType, AggregateOfImpl_FieldType_1_661c, list_c801>;
 
 impl SequenceContainerOfImplBase_b436 {
     #[inline]
@@ -14153,7 +14039,7 @@ impl SequenceContainerOfImplBase_b436 {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_842d(
-        ret: *mut StatusOr_bd8f,
+        ret: *mut StatusOr<list_c801>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<SequenceContainerOfImpl_vector_FieldType_ad7d>,
@@ -14166,7 +14052,7 @@ impl SequenceContainerOfImplBase_b436 {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr_bd8f::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                <StatusOr<list_c801>>::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
                 return;
             }
         }
@@ -14181,14 +14067,14 @@ impl SequenceContainerOfImplBase_b436 {
                         t_1.p(),
                         ctx as *const TraversalContext<SequenceContainerOfImpl_vector_FieldType_ad7d>,
                     );
-                    StatusOr_bd8f::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<list_c801>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
             {
                 rt::temp!(t_2, list_c801);
                 list_c801::ctor(t_2.p());
-                StatusOr_bd8f::absl_ctor_T_442_9ae1f(ret, t_2.live());
+                <StatusOr<list_c801>>::absl_ctor_T_442_9ae1f(ret, t_2.live());
             }
             return;
         }
@@ -14201,7 +14087,7 @@ impl SequenceContainerOfImplBase_b436 {
             );
             let _seed = rt::guard(&raw mut seed);
             if __Cr_optional_695cf::<list_c801, __optional_move_base_6a5a>::__Cr_to_bool_const_a5a8d(&raw const seed) {
-                StatusOr_bd8f::absl_ctor_T_442_9ae1f(
+                <StatusOr<list_c801>>::absl_ctor_T_442_9ae1f(
                     ret,
                     __Cr_optional_695cf::<list_c801, __optional_move_base_6a5a>::__Cr_op_deref_a3bed(&raw mut seed),
                 );
@@ -14213,7 +14099,7 @@ impl SequenceContainerOfImplBase_b436 {
         list_c801::ctor(val);
         let _val = rt::guard(val);
         while list_c801::size(val) < size {
-            let mut elem = rt::room!(StatusOr_02d2);
+            let mut elem = rt::room!(StatusOr<tuple_f893>);
             AggregateOfImpl_FieldType_1_661c::InitWithTraversalCtx_InitTraversalContext_234f(
                 &raw mut elem,
                 &raw mut (*this).base.inner_,
@@ -14224,15 +14110,15 @@ impl SequenceContainerOfImplBase_b436 {
                 .0,
             );
             let _elem = rt::guard(&raw mut elem);
-            if !StatusOr_02d2::absl_ok_const_2a577(&raw const elem) {
+            if !<StatusOr<tuple_f893>>::absl_ok_const_2a577(&raw const elem) {
                 if list_c801::size(val) >= ContainerOfImplBase_806d::min_size(this as *const ContainerOfImplBase_806d) {
-                    StatusOr_bd8f::absl_ctor_T_442_9ae1f(ret, val);
+                    <StatusOr<list_c801>>::absl_ctor_T_442_9ae1f(ret, val);
                     return;
                 }
                 {
                     rt::temp!(t_3, Status);
-                    StatusOr_02d2::absl_status_97f4b(t_3.p(), &raw mut elem);
-                    StatusOr_bd8f::absl_ctor_Status_ref_374_99855(ret, t_3.live());
+                    <StatusOr<tuple_f893>>::absl_status_97f4b(t_3.p(), &raw mut elem);
+                    <StatusOr<list_c801>>::absl_ctor_Status_ref_374_99855(ret, t_3.live());
                 }
                 return;
             }
@@ -14244,7 +14130,7 @@ impl SequenceContainerOfImplBase_b436 {
                 ),
             );
         }
-        StatusOr_bd8f::absl_ctor_T_442_9ae1f(ret, val);
+        <StatusOr<list_c801>>::absl_ctor_T_442_9ae1f(ret, val);
     }
 
     #[inline]
@@ -14278,7 +14164,7 @@ impl SequenceContainerOfImplBase_b436 {
 }
 
 pub type SequenceContainerOfImplBase_a286 =
-    SequenceContainerOfImplBase<vector_Module, Domain<Module>, list_CopyableAny, bool, __Cr_optional_15d95<bool>>;
+    SequenceContainerOfImplBase<vector_Module, Domain<Module>, list_CopyableAny>;
 
 impl SequenceContainerOfImplBase_a286 {
     #[inline]
@@ -14347,7 +14233,7 @@ impl SequenceContainerOfImplBase_a286 {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_e249(
-        ret: *mut StatusOr_list_CopyableAny,
+        ret: *mut StatusOr<list_CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<SequenceContainerOfImpl_vector_Module_Domain_Module>,
@@ -14360,7 +14246,7 @@ impl SequenceContainerOfImplBase_a286 {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr_list_CopyableAny::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                <StatusOr<list_CopyableAny>>::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
                 return;
             }
         }
@@ -14375,14 +14261,14 @@ impl SequenceContainerOfImplBase_a286 {
                         t_1.p(),
                         ctx as *const TraversalContext<SequenceContainerOfImpl_vector_Module_Domain_Module>,
                     );
-                    StatusOr_list_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<list_CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
             {
                 rt::temp!(t_2, list_CopyableAny);
                 list_CopyableAny::ctor(t_2.p());
-                StatusOr_list_CopyableAny::absl_ctor_T_442_9ae1f(ret, t_2.live());
+                <StatusOr<list_CopyableAny>>::absl_ctor_T_442_9ae1f(ret, t_2.live());
             }
             return;
         }
@@ -14395,7 +14281,7 @@ impl SequenceContainerOfImplBase_a286 {
             );
             let _seed = rt::guard(&raw mut seed);
             if __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_to_bool_const_a5a8d(&raw const seed) {
-                StatusOr_list_CopyableAny::absl_ctor_T_442_9ae1f(ret, __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_op_deref_a3bed(&raw mut seed));
+                <StatusOr<list_CopyableAny>>::absl_ctor_T_442_9ae1f(ret, __Cr_optional_695cf::<list_CopyableAny, __optional_move_base_list_CopyableAny_0>::__Cr_op_deref_a3bed(&raw mut seed));
                 return;
             }
         }
@@ -14404,7 +14290,7 @@ impl SequenceContainerOfImplBase_a286 {
         list_CopyableAny::ctor(val);
         let _val = rt::guard(val);
         while list_CopyableAny::size(val) < size {
-            let mut elem = rt::room!(StatusOr_CopyableAny);
+            let mut elem = rt::room!(StatusOr<CopyableAny>);
             Domain::<Module>::InitWithTraversalCtx_InitTraversalContext_Domain_Module(
                 &raw mut elem,
                 &raw mut (*this).base.inner_,
@@ -14415,17 +14301,17 @@ impl SequenceContainerOfImplBase_a286 {
                 .0,
             );
             let _elem = rt::guard(&raw mut elem);
-            if !StatusOr_CopyableAny::absl_ok_const_2a577(&raw const elem) {
+            if !<StatusOr<CopyableAny>>::absl_ok_const_2a577(&raw const elem) {
                 if list_CopyableAny::size(val)
                     >= ContainerOfImplBase_4c63::min_size(this as *const ContainerOfImplBase_4c63)
                 {
-                    StatusOr_list_CopyableAny::absl_ctor_T_442_9ae1f(ret, val);
+                    <StatusOr<list_CopyableAny>>::absl_ctor_T_442_9ae1f(ret, val);
                     return;
                 }
                 {
                     rt::temp!(t_3, Status);
-                    StatusOr_CopyableAny::absl_status_97f4b(t_3.p(), &raw mut elem);
-                    StatusOr_list_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_3.live());
+                    <StatusOr<CopyableAny>>::absl_status_97f4b(t_3.p(), &raw mut elem);
+                    <StatusOr<list_CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_3.live());
                 }
                 return;
             }
@@ -14437,7 +14323,7 @@ impl SequenceContainerOfImplBase_a286 {
                 ),
             );
         }
-        StatusOr_list_CopyableAny::absl_ctor_T_442_9ae1f(ret, val);
+        <StatusOr<list_CopyableAny>>::absl_ctor_T_442_9ae1f(ret, val);
     }
 
     #[inline]
@@ -14535,7 +14421,7 @@ impl SequenceContainerOfImplBase_a286 {
 }
 
 pub type SequenceContainerOfImplBase_8242 =
-    SequenceContainerOfImplBase<vector_RecursionGroup, OneOfImpl_8399, list_24c3, bool, __Cr_optional_15d95<bool>>;
+    SequenceContainerOfImplBase<vector_RecursionGroup, OneOfImpl_8399, list_24c3>;
 
 impl SequenceContainerOfImplBase_8242 {
     #[inline]
@@ -14603,7 +14489,7 @@ impl SequenceContainerOfImplBase_8242 {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_ce8f(
-        ret: *mut StatusOr_81aa,
+        ret: *mut StatusOr<list_24c3>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<SequenceContainerOfImpl_6df2>,
@@ -14616,7 +14502,7 @@ impl SequenceContainerOfImplBase_8242 {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr_81aa::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                <StatusOr<list_24c3>>::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
                 return;
             }
         }
@@ -14633,14 +14519,14 @@ impl SequenceContainerOfImplBase_8242 {
                         t_1.p(),
                         ctx as *const TraversalContext<SequenceContainerOfImpl_6df2>,
                     );
-                    StatusOr_81aa::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<list_24c3>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
             {
                 rt::temp!(t_2, list_24c3);
                 list_24c3::ctor(t_2.p());
-                StatusOr_81aa::ctor_86da(ret, t_2.live());
+                <StatusOr<list_24c3>>::ctor_86da(ret, t_2.live());
             }
             return;
         }
@@ -14653,7 +14539,7 @@ impl SequenceContainerOfImplBase_8242 {
             );
             let _seed = rt::guard(&raw mut seed);
             if __Cr_optional_695cf::<list_24c3, __optional_move_base_7014>::__Cr_to_bool_const_a5a8d(&raw const seed) {
-                StatusOr_81aa::ctor_86da(
+                <StatusOr<list_24c3>>::ctor_86da(
                     ret,
                     __Cr_optional_695cf::<list_24c3, __optional_move_base_7014>::__Cr_op_deref_a3bed(&raw mut seed),
                 );
@@ -14675,13 +14561,13 @@ impl SequenceContainerOfImplBase_8242 {
             let _elem = rt::guard(&raw mut elem);
             if !StatusOr_068a::ok(&raw const elem) {
                 if list_24c3::size(val) >= ContainerOfImplBase_7eda::min_size(this as *const ContainerOfImplBase_7eda) {
-                    StatusOr_81aa::ctor_86da(ret, val);
+                    <StatusOr<list_24c3>>::ctor_86da(ret, val);
                     return;
                 }
                 {
                     rt::temp!(t_3, Status);
                     StatusOr_068a::status(t_3.p(), &raw mut elem);
-                    StatusOr_81aa::absl_ctor_Status_ref_374_99855(ret, t_3.live());
+                    <StatusOr<list_24c3>>::absl_ctor_Status_ref_374_99855(ret, t_3.live());
                 }
                 return;
             }
@@ -14693,7 +14579,7 @@ impl SequenceContainerOfImplBase_8242 {
                 ),
             );
         }
-        StatusOr_81aa::ctor_86da(ret, val);
+        <StatusOr<list_24c3>>::ctor_86da(ret, val);
     }
 
     #[inline]
@@ -14774,8 +14660,7 @@ impl SequenceContainerOfImplBase_8242 {
     }
 }
 
-pub type SequenceContainerOfImplBase_a70e =
-    SequenceContainerOfImplBase<vector_SubType, MapImpl_Lambda_4042, list_c7b7, bool, __Cr_optional_15d95<bool>>;
+pub type SequenceContainerOfImplBase_a70e = SequenceContainerOfImplBase<vector_SubType, MapImpl_Lambda_4042, list_c7b7>;
 
 impl SequenceContainerOfImplBase_a70e {
     #[inline]
@@ -14847,7 +14732,7 @@ impl SequenceContainerOfImplBase_a70e {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_5681(
-        ret: *mut StatusOr_66a2,
+        ret: *mut StatusOr<list_c7b7>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<SequenceContainerOfImpl_vector_SubType_db79>,
@@ -14860,7 +14745,7 @@ impl SequenceContainerOfImplBase_a70e {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr_66a2::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                <StatusOr<list_c7b7>>::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
                 return;
             }
         }
@@ -14875,14 +14760,14 @@ impl SequenceContainerOfImplBase_a70e {
                         t_1.p(),
                         ctx as *const TraversalContext<SequenceContainerOfImpl_vector_SubType_db79>,
                     );
-                    StatusOr_66a2::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<list_c7b7>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
             {
                 rt::temp!(t_2, list_c7b7);
                 list_c7b7::ctor(t_2.p());
-                StatusOr_66a2::absl_ctor_T_442_9ae1f(ret, t_2.live());
+                <StatusOr<list_c7b7>>::absl_ctor_T_442_9ae1f(ret, t_2.live());
             }
             return;
         }
@@ -14895,7 +14780,7 @@ impl SequenceContainerOfImplBase_a70e {
             );
             let _seed = rt::guard(&raw mut seed);
             if __Cr_optional_695cf::<list_c7b7, __optional_move_base_a676>::__Cr_to_bool_const_a5a8d(&raw const seed) {
-                StatusOr_66a2::absl_ctor_T_442_9ae1f(
+                <StatusOr<list_c7b7>>::absl_ctor_T_442_9ae1f(
                     ret,
                     __Cr_optional_695cf::<list_c7b7, __optional_move_base_a676>::__Cr_op_deref_a3bed(&raw mut seed),
                 );
@@ -14907,7 +14792,7 @@ impl SequenceContainerOfImplBase_a70e {
         list_c7b7::ctor(val);
         let _val = rt::guard(val);
         while list_c7b7::size(val) < size {
-            rt::local!(elem, StatusOr_e301);
+            rt::local!(elem, StatusOr<tuple_d73d>);
             DomainBase_0266::InitWithTraversalCtx_InitTraversalContext_e1fe(
                 elem,
                 &raw mut (*this).base.inner_ as *mut DomainBase_0266,
@@ -14918,15 +14803,15 @@ impl SequenceContainerOfImplBase_a70e {
                 .0,
             );
             let _elem = rt::guard(elem);
-            if !StatusOr_e301::absl_ok_const_2a577(elem) {
+            if !<StatusOr<tuple_d73d>>::absl_ok_const_2a577(elem) {
                 if list_c7b7::size(val) >= ContainerOfImplBase_3ae1::min_size(this as *const ContainerOfImplBase_3ae1) {
-                    StatusOr_66a2::absl_ctor_T_442_9ae1f(ret, val);
+                    <StatusOr<list_c7b7>>::absl_ctor_T_442_9ae1f(ret, val);
                     return;
                 }
                 {
                     rt::temp!(t_3, Status);
-                    StatusOr_e301::absl_status_97f4b(t_3.p(), elem);
-                    StatusOr_66a2::absl_ctor_Status_ref_374_99855(ret, t_3.live());
+                    <StatusOr<tuple_d73d>>::absl_status_97f4b(t_3.p(), elem);
+                    <StatusOr<list_c7b7>>::absl_ctor_Status_ref_374_99855(ret, t_3.live());
                 }
                 return;
             }
@@ -14936,7 +14821,7 @@ impl SequenceContainerOfImplBase_a70e {
                 OperatorBase::<tuple_d73d>::internal_statusor_op_deref_8e5cd(elem as *mut OperatorBase<tuple_d73d>),
             );
         }
-        StatusOr_66a2::absl_ctor_T_442_9ae1f(ret, val);
+        <StatusOr<list_c7b7>>::absl_ctor_T_442_9ae1f(ret, val);
     }
 
     #[inline]
@@ -14975,8 +14860,7 @@ impl SequenceContainerOfImplBase_a70e {
     }
 }
 
-pub type SequenceContainerOfImplBase_f4b8 =
-    SequenceContainerOfImplBase<vector_ValType, MapImpl_Lambda_5faa, list_98dd, bool, __Cr_optional_15d95<bool>>;
+pub type SequenceContainerOfImplBase_f4b8 = SequenceContainerOfImplBase<vector_ValType, MapImpl_Lambda_5faa, list_98dd>;
 
 impl SequenceContainerOfImplBase_f4b8 {
     #[inline]
@@ -15042,7 +14926,7 @@ impl SequenceContainerOfImplBase_f4b8 {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx(
-        ret: *mut StatusOr_bba2,
+        ret: *mut StatusOr<list_98dd>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<SequenceContainerOfImpl_vector_ValType_dc8a>,
@@ -15055,7 +14939,7 @@ impl SequenceContainerOfImplBase_f4b8 {
             );
             let _status_value = rt::guard(&raw mut status_value);
             if !Status::ok(&raw const status_value) {
-                StatusOr_bba2::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
+                <StatusOr<list_98dd>>::absl_ctor_Status_ref_374_736bf(ret, &raw const status_value);
                 return;
             }
         }
@@ -15070,14 +14954,14 @@ impl SequenceContainerOfImplBase_f4b8 {
                         t_1.p(),
                         ctx as *const TraversalContext<SequenceContainerOfImpl_vector_ValType_dc8a>,
                     );
-                    StatusOr_bba2::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<list_98dd>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
             {
                 rt::temp!(t_2, list_98dd);
                 list_98dd::ctor(t_2.p());
-                StatusOr_bba2::absl_ctor_T_442_9ae1f(ret, t_2.live());
+                <StatusOr<list_98dd>>::absl_ctor_T_442_9ae1f(ret, t_2.live());
             }
             return;
         }
@@ -15090,7 +14974,7 @@ impl SequenceContainerOfImplBase_f4b8 {
             );
             let _seed = rt::guard(&raw mut seed);
             if __Cr_optional_695cf::<list_98dd, __optional_move_base_e6bd>::__Cr_to_bool_const_a5a8d(&raw const seed) {
-                StatusOr_bba2::absl_ctor_T_442_9ae1f(
+                <StatusOr<list_98dd>>::absl_ctor_T_442_9ae1f(
                     ret,
                     __Cr_optional_695cf::<list_98dd, __optional_move_base_e6bd>::__Cr_op_deref_a3bed(&raw mut seed),
                 );
@@ -15102,7 +14986,7 @@ impl SequenceContainerOfImplBase_f4b8 {
         list_98dd::ctor(val);
         let _val = rt::guard(val);
         while list_98dd::size(val) < size {
-            let mut elem = rt::room!(StatusOr_00e4);
+            let mut elem = rt::room!(StatusOr<__Cr_tuple_39ed7<variant_09ab>>);
             DomainBase_1a5a::InitWithTraversalCtx_InitTraversalContext_2682(
                 &raw mut elem,
                 &raw mut (*this).base.inner_ as *mut DomainBase_1a5a,
@@ -15113,15 +14997,15 @@ impl SequenceContainerOfImplBase_f4b8 {
                 .0,
             );
             let _elem = rt::guard(&raw mut elem);
-            if !StatusOr_00e4::absl_ok_const_2a577(&raw const elem) {
+            if !<StatusOr<__Cr_tuple_39ed7<variant_09ab>>>::absl_ok_const_2a577(&raw const elem) {
                 if list_98dd::size(val) >= ContainerOfImplBase_3040::min_size(this as *const ContainerOfImplBase_3040) {
-                    StatusOr_bba2::absl_ctor_T_442_9ae1f(ret, val);
+                    <StatusOr<list_98dd>>::absl_ctor_T_442_9ae1f(ret, val);
                     return;
                 }
                 {
                     rt::temp!(t_3, Status);
-                    StatusOr_00e4::absl_status_97f4b(t_3.p(), &raw mut elem);
-                    StatusOr_bba2::absl_ctor_Status_ref_374_99855(ret, t_3.live());
+                    <StatusOr<__Cr_tuple_39ed7<variant_09ab>>>::absl_status_97f4b(t_3.p(), &raw mut elem);
+                    <StatusOr<list_98dd>>::absl_ctor_Status_ref_374_99855(ret, t_3.live());
                 }
                 return;
             }
@@ -15133,7 +15017,7 @@ impl SequenceContainerOfImplBase_f4b8 {
                 ),
             );
         }
-        StatusOr_bba2::absl_ctor_T_442_9ae1f(ret, val);
+        <StatusOr<list_98dd>>::absl_ctor_T_442_9ae1f(ret, val);
     }
 
     #[inline]
@@ -15172,17 +15056,17 @@ impl SequenceContainerOfImplBase_f4b8 {
 
 impl<InnerDomain: Copy>
     SequenceContainerOfImplBase<
-        string,
+        basic_string<i8>,
         InnerDomain,
-        string,
-        ContainerDictionary<string>,
+        basic_string<i8>,
+        ContainerDictionary<basic_string<i8>>,
         optional_DictionaryEntry_string,
     >
 {
     #[inline]
-    pub unsafe fn CountNumberOfFields_string_ref(this: *mut Self, val: *mut string) -> usize {
+    pub unsafe fn CountNumberOfFields_string_ref(this: *mut Self, val: *mut basic_string<i8>) -> usize {
         let mut total_weight: usize = 0;
-        for i in rt::each(string::__Cr_begin_97e26(val).__i_, string::end(val).__i_) {
+        for i in rt::each(<basic_string<i8>>::__Cr_begin_97e26(val).__i_, <basic_string<i8>>::end(val).__i_) {
             total_weight = total_weight.wrapping_add(
                 DomainBase::<InnerDomain, i8, i8, vector_i8, vector_i8>::CountNumberOfFields(
                     &raw mut (*this).base.inner_ as *mut DomainBase<InnerDomain, i8, i8, vector_i8, vector_i8>,
@@ -15196,14 +15080,14 @@ impl<InnerDomain: Copy>
     #[inline]
     pub unsafe fn MutateSelectedField_string_ref(
         this: *mut Self,
-        val: *mut string,
+        val: *mut basic_string<i8>,
         prng: BitGenRef,
         metadata: *const MutationMetadata,
         only_shrink: bool,
         selected_field_index: usize,
     ) -> usize {
         let mut field_counter: usize = 0;
-        for i in rt::each(string::__Cr_begin_97e26(val).__i_, string::end(val).__i_) {
+        for i in rt::each(<basic_string<i8>>::__Cr_begin_97e26(val).__i_, <basic_string<i8>>::end(val).__i_) {
             field_counter = field_counter.wrapping_add(
                 DomainBase::<InnerDomain, i8, i8, vector_i8, vector_i8>::MutateSelectedField(
                     &raw mut (*this).base.inner_ as *mut DomainBase<InnerDomain, i8, i8, vector_i8, vector_i8>,
@@ -15312,13 +15196,7 @@ impl<T: Copy, InnerDomain: Copy>
 }
 
 impl<T: Copy, InnerDomain: Copy, U: Copy>
-    SequenceContainerOfImplBase<
-        __Cr_vector_a38e9<T, allocator<T>>,
-        InnerDomain,
-        __Cr_list_f801f<U, allocator<U>>,
-        bool,
-        __Cr_optional_15d95<bool>,
-    >
+    SequenceContainerOfImplBase<__Cr_vector_a38e9<T, allocator<T>>, InnerDomain, __Cr_list_f801f<U, allocator<U>>>
 {
     #[inline]
     pub unsafe fn internal_CountNumberOfFields_T_2e325(
@@ -15401,8 +15279,6 @@ impl<T: Copy>
         __Cr_vector_a38e9<T, allocator<T>>,
         internal_MapImpl_1f82f<ArbitraryBytes_Lambda<T>, InRangeImpl<i8>, T, i8, __Cr_vector_a38e9<T, allocator<T>>>,
         list_tuple_i8,
-        bool,
-        __Cr_optional_15d95<bool>,
     >
 {
     #[inline]
@@ -15429,8 +15305,6 @@ impl<T: Copy>
             __Cr_vector_a38e9<T, allocator<T>>,
         >,
         list_ff33,
-        bool,
-        __Cr_optional_15d95<bool>,
     >
 {
     #[inline]
@@ -15454,15 +15328,15 @@ impl<T: Copy>
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SequenceContainerOfImpl<T, InnerDomain, U, V, W> {
+pub struct SequenceContainerOfImpl<T, InnerDomain, U, V = bool, W = __Cr_optional_15d95<V>> {
     pub base: SequenceContainerOfImplBase<T, InnerDomain, U, V, W>,
 }
 
 pub type SequenceContainerOfImpl_string_ArbitraryImpl_i8 = SequenceContainerOfImpl<
-    string,
+    basic_string<i8>,
     ArbitraryImpl<i8>,
-    string,
-    ContainerDictionary<string>,
+    basic_string<i8>,
+    ContainerDictionary<basic_string<i8>>,
     optional_DictionaryEntry_string,
 >;
 
@@ -15498,10 +15372,10 @@ impl SequenceContainerOfImpl_string_ArbitraryImpl_i8 {
 }
 
 pub type SequenceContainerOfImpl_string_InRangeImpl_i8 = SequenceContainerOfImpl<
-    string,
+    basic_string<i8>,
     InRangeImpl<i8>,
-    string,
-    ContainerDictionary<string>,
+    basic_string<i8>,
+    ContainerDictionary<basic_string<i8>>,
     optional_DictionaryEntry_string,
 >;
 
@@ -15544,7 +15418,7 @@ impl SequenceContainerOfImpl_string_InRangeImpl_i8 {
 }
 
 pub type SequenceContainerOfImpl_vector_Value_Domain_Value =
-    SequenceContainerOfImpl<__Cr_vector_Value_e452e, Domain<Value>, list_CopyableAny, bool, __Cr_optional_15d95<bool>>;
+    SequenceContainerOfImpl<__Cr_vector_Value_e452e, Domain<Value>, list_CopyableAny>;
 
 impl rt::Destroy for SequenceContainerOfImpl_vector_Value_Domain_Value {
     #[inline(always)]
@@ -15676,13 +15550,8 @@ impl SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8 {
     }
 }
 
-pub type SequenceContainerOfImpl_vector_u8_7bbb = SequenceContainerOfImpl<
-    vector_JsType,
-    internal_MapImpl_Lambda_InRangeImpl_i8_69b67,
-    list_tuple_i8,
-    bool,
-    __Cr_optional_15d95<bool>,
->;
+pub type SequenceContainerOfImpl_vector_u8_7bbb =
+    SequenceContainerOfImpl<vector_JsType, internal_MapImpl_Lambda_InRangeImpl_i8_69b67, list_tuple_i8>;
 
 impl rt::Destroy for SequenceContainerOfImpl_vector_u8_7bbb {
     #[inline(always)]
@@ -15726,7 +15595,7 @@ impl SequenceContainerOfImpl_vector_u8_7bbb {
 }
 
 pub type SequenceContainerOfImpl_vector_u8_8317 =
-    SequenceContainerOfImpl<vector_JsType, MapImpl_Lambda_06ff, list_ff33, bool, __Cr_optional_15d95<bool>>;
+    SequenceContainerOfImpl<vector_JsType, MapImpl_Lambda_06ff, list_ff33>;
 
 impl rt::Destroy for SequenceContainerOfImpl_vector_u8_8317 {
     #[inline(always)]
@@ -15809,13 +15678,8 @@ impl SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16 {
     }
 }
 
-pub type SequenceContainerOfImpl_vector_u16_fd77 = SequenceContainerOfImpl<
-    vector_u16,
-    internal_MapImpl_Lambda_InRangeImpl_i8_ff510,
-    list_tuple_i8,
-    bool,
-    __Cr_optional_15d95<bool>,
->;
+pub type SequenceContainerOfImpl_vector_u16_fd77 =
+    SequenceContainerOfImpl<vector_u16, internal_MapImpl_Lambda_InRangeImpl_i8_ff510, list_tuple_i8>;
 
 impl rt::Destroy for SequenceContainerOfImpl_vector_u16_fd77 {
     #[inline(always)]
@@ -15858,8 +15722,7 @@ impl SequenceContainerOfImpl_vector_u16_fd77 {
     }
 }
 
-pub type SequenceContainerOfImpl_vector_u16_fa3a =
-    SequenceContainerOfImpl<vector_u16, MapImpl_Lambda_3ac6, list_ff33, bool, __Cr_optional_15d95<bool>>;
+pub type SequenceContainerOfImpl_vector_u16_fa3a = SequenceContainerOfImpl<vector_u16, MapImpl_Lambda_3ac6, list_ff33>;
 
 impl rt::Destroy for SequenceContainerOfImpl_vector_u16_fa3a {
     #[inline(always)]
@@ -15900,8 +15763,6 @@ pub type SequenceContainerOfImpl_cccd = SequenceContainerOfImpl<
     vector_DriverActionSpec,
     AggregateOfImpl_DriverActionSpec_3f17,
     list_tuple_ElementOfImplCorpusType_u8,
-    bool,
-    __Cr_optional_15d95<bool>,
 >;
 
 impl rt::Destroy for SequenceContainerOfImpl_cccd {
@@ -15945,13 +15806,8 @@ impl SequenceContainerOfImpl_cccd {
     }
 }
 
-pub type SequenceContainerOfImpl_vector_EdgeSpec_0b25 = SequenceContainerOfImpl<
-    vector_EdgeSpec,
-    AggregateOfImpl_EdgeSpec_1_4dbe,
-    list_tuple_u8_ElementOfImplCorpusType,
-    bool,
-    __Cr_optional_15d95<bool>,
->;
+pub type SequenceContainerOfImpl_vector_EdgeSpec_0b25 =
+    SequenceContainerOfImpl<vector_EdgeSpec, AggregateOfImpl_EdgeSpec_1_4dbe, list_tuple_u8_ElementOfImplCorpusType>;
 
 impl rt::Destroy for SequenceContainerOfImpl_vector_EdgeSpec_0b25 {
     #[inline(always)]
@@ -15994,13 +15850,8 @@ impl SequenceContainerOfImpl_vector_EdgeSpec_0b25 {
     }
 }
 
-pub type SequenceContainerOfImpl_4edc = SequenceContainerOfImpl<
-    vector_SourceModuleSpec,
-    AggregateOfImpl_SourceModuleSpec_d111,
-    list_6dd3,
-    bool,
-    __Cr_optional_15d95<bool>,
->;
+pub type SequenceContainerOfImpl_4edc =
+    SequenceContainerOfImpl<vector_SourceModuleSpec, AggregateOfImpl_SourceModuleSpec_d111, list_6dd3>;
 
 impl rt::Destroy for SequenceContainerOfImpl_4edc {
     #[inline(always)]
@@ -16043,13 +15894,8 @@ impl SequenceContainerOfImpl_4edc {
     }
 }
 
-pub type SequenceContainerOfImpl_vector_StmtSpec_3667 = SequenceContainerOfImpl<
-    vector_StmtSpec,
-    AggregateOfImpl_StmtSpec_1_041e,
-    list_db77,
-    bool,
-    __Cr_optional_15d95<bool>,
->;
+pub type SequenceContainerOfImpl_vector_StmtSpec_3667 =
+    SequenceContainerOfImpl<vector_StmtSpec, AggregateOfImpl_StmtSpec_1_041e, list_db77>;
 
 impl rt::Destroy for SequenceContainerOfImpl_vector_StmtSpec_3667 {
     #[inline(always)]
@@ -16092,13 +15938,8 @@ impl SequenceContainerOfImpl_vector_StmtSpec_3667 {
     }
 }
 
-pub type SequenceContainerOfImpl_0fef = SequenceContainerOfImpl<
-    vector_JsType,
-    ElementOfImpl_SyntheticModuleKind,
-    list_ElementOfImplCorpusType,
-    bool,
-    __Cr_optional_15d95<bool>,
->;
+pub type SequenceContainerOfImpl_0fef =
+    SequenceContainerOfImpl<vector_JsType, ElementOfImpl_SyntheticModuleKind, list_ElementOfImplCorpusType>;
 
 impl rt::Destroy for SequenceContainerOfImpl_0fef {
     #[inline(always)]
@@ -16139,7 +15980,7 @@ impl SequenceContainerOfImpl_0fef {
 }
 
 pub type SequenceContainerOfImpl_a678 =
-    SequenceContainerOfImpl<vector_FuzzBinopOp, Domain<FuzzBinopOp>, list_CopyableAny, bool, __Cr_optional_15d95<bool>>;
+    SequenceContainerOfImpl<vector_FuzzBinopOp, Domain<FuzzBinopOp>, list_CopyableAny>;
 
 impl rt::Destroy for SequenceContainerOfImpl_a678 {
     #[inline(always)]
@@ -16176,13 +16017,8 @@ impl SequenceContainerOfImpl_a678 {
     }
 }
 
-pub type SequenceContainerOfImpl_vector_FieldType_ad7d = SequenceContainerOfImpl<
-    vector_FieldType,
-    AggregateOfImpl_FieldType_1_661c,
-    list_c801,
-    bool,
-    __Cr_optional_15d95<bool>,
->;
+pub type SequenceContainerOfImpl_vector_FieldType_ad7d =
+    SequenceContainerOfImpl<vector_FieldType, AggregateOfImpl_FieldType_1_661c, list_c801>;
 
 impl rt::Destroy for SequenceContainerOfImpl_vector_FieldType_ad7d {
     #[inline(always)]
@@ -16226,7 +16062,7 @@ impl SequenceContainerOfImpl_vector_FieldType_ad7d {
 }
 
 pub type SequenceContainerOfImpl_vector_Module_Domain_Module =
-    SequenceContainerOfImpl<vector_Module, Domain<Module>, list_CopyableAny, bool, __Cr_optional_15d95<bool>>;
+    SequenceContainerOfImpl<vector_Module, Domain<Module>, list_CopyableAny>;
 
 impl rt::Destroy for SequenceContainerOfImpl_vector_Module_Domain_Module {
     #[inline(always)]
@@ -16266,8 +16102,7 @@ impl SequenceContainerOfImpl_vector_Module_Domain_Module {
     }
 }
 
-pub type SequenceContainerOfImpl_6df2 =
-    SequenceContainerOfImpl<vector_RecursionGroup, OneOfImpl_8399, list_24c3, bool, __Cr_optional_15d95<bool>>;
+pub type SequenceContainerOfImpl_6df2 = SequenceContainerOfImpl<vector_RecursionGroup, OneOfImpl_8399, list_24c3>;
 
 impl rt::Destroy for SequenceContainerOfImpl_6df2 {
     #[inline(always)]
@@ -16305,7 +16140,7 @@ impl SequenceContainerOfImpl_6df2 {
 }
 
 pub type SequenceContainerOfImpl_vector_SubType_db79 =
-    SequenceContainerOfImpl<vector_SubType, MapImpl_Lambda_4042, list_c7b7, bool, __Cr_optional_15d95<bool>>;
+    SequenceContainerOfImpl<vector_SubType, MapImpl_Lambda_4042, list_c7b7>;
 
 impl rt::Destroy for SequenceContainerOfImpl_vector_SubType_db79 {
     #[inline(always)]
@@ -16346,7 +16181,7 @@ impl SequenceContainerOfImpl_vector_SubType_db79 {
 }
 
 pub type SequenceContainerOfImpl_vector_ValType_dc8a =
-    SequenceContainerOfImpl<vector_ValType, MapImpl_Lambda_5faa, list_98dd, bool, __Cr_optional_15d95<bool>>;
+    SequenceContainerOfImpl<vector_ValType, MapImpl_Lambda_5faa, list_98dd>;
 
 impl rt::Destroy for SequenceContainerOfImpl_vector_ValType_dc8a {
     #[inline(always)]

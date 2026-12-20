@@ -9,6 +9,7 @@ use crate::src::bigint::bigint::{
     CountLeadingZeros_usize, Digits, Platform, Platform_Deleter, Platform_vtable, RWDigits,
     RWDigits_WritableDigitReference, kDigitBits, kNewtonInversionThreshold,
 };
+use crate::src::bigint::bigint_internal::kMaxNumDigits;
 
 /// These constants are primarily needed for Barrett division in div-barrett.cc,
 /// and they're also needed by fast to-string conversion in tostring.cc.
@@ -21,7 +22,10 @@ pub unsafe fn DivideBarrettScratchSpace(n: u32) -> u32 { n.wrapping_add(2) }
 pub const kInvertNewtonExtraSpace: u32 = 5;
 
 #[inline]
-pub unsafe fn InvertNewtonScratchSpace(n: u32) -> u32 { 3u32.wrapping_mul(n).wrapping_add(2 * kInvertNewtonExtraSpace) }
+pub unsafe fn InvertNewtonScratchSpace(n: u32) -> u32 {
+    const { assert!(3 * kMaxNumDigits as usize + (2 * kInvertNewtonExtraSpace) as usize <= 4294967295) };
+    3u32.wrapping_mul(n).wrapping_add(2 * kInvertNewtonExtraSpace)
+}
 
 #[inline]
 pub unsafe fn InvertScratchSpace(n: u32) -> u32 {

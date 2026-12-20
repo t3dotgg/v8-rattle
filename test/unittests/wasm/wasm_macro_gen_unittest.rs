@@ -10,7 +10,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_3dc2, unique_ptr_406e, unique_ptr_488a, unique_ptr_737d, unique_ptr_73a2, unique_ptr_7de6,
     unique_ptr_a24d, unique_ptr_bacf, unique_ptr_e6b3, unique_ptr_edc1,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
 use crate::src::codegen::machine_type::{MachineType, machine_representation, machine_semantic};
 use crate::src::wasm::wasm_opcodes::{kExprCallIndirect, kExprF32Const, kExprF64Const, kExprI32Const, kExprLocalGet};
@@ -759,11 +759,11 @@ pub static WasmMacroGenTest_Constants_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_WasmMacroGenTest_Constants_Test_test_info_() {
     *WasmMacroGenTest_Constants_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_edc1);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Constants".as_ptr(),
@@ -773,7 +773,7 @@ pub unsafe fn start_WasmMacroGenTest_Constants_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1464,11 +1464,11 @@ pub static WasmMacroGenTest_Statements_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_WasmMacroGenTest_Statements_Test_test_info_() {
     *WasmMacroGenTest_Statements_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_406e);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Statements".as_ptr(),
@@ -1478,7 +1478,7 @@ pub unsafe fn start_WasmMacroGenTest_Statements_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1673,11 +1673,11 @@ pub static WasmMacroGenTest_MacroStatements_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_WasmMacroGenTest_MacroStatements_Test_test_info_() {
     *WasmMacroGenTest_MacroStatements_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_488a);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MacroStatements".as_ptr(),
@@ -1687,7 +1687,7 @@ pub unsafe fn start_WasmMacroGenTest_MacroStatements_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1826,11 +1826,11 @@ pub static WasmMacroGenTest_BrTable_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_WasmMacroGenTest_BrTable_Test_test_info_() {
     *WasmMacroGenTest_BrTable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e6b3);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrTable".as_ptr(),
@@ -1840,7 +1840,7 @@ pub unsafe fn start_WasmMacroGenTest_BrTable_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2440,11 +2440,11 @@ pub static WasmMacroGenTest_Expressions_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_WasmMacroGenTest_Expressions_Test_test_info_() {
     *WasmMacroGenTest_Expressions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_74e1_774e1);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Expressions".as_ptr(),
@@ -2454,7 +2454,7 @@ pub unsafe fn start_WasmMacroGenTest_Expressions_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2676,11 +2676,11 @@ pub static WasmMacroGenTest_CallFunction_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_WasmMacroGenTest_CallFunction_Test_test_info_() {
     *WasmMacroGenTest_CallFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_73a2);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CallFunction".as_ptr(),
@@ -2690,7 +2690,7 @@ pub unsafe fn start_WasmMacroGenTest_CallFunction_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2946,11 +2946,11 @@ pub static WasmMacroGenTest_CallIndirect_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_WasmMacroGenTest_CallIndirect_Test_test_info_() {
     *WasmMacroGenTest_CallIndirect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1a01);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CallIndirect".as_ptr(),
@@ -2960,7 +2960,7 @@ pub unsafe fn start_WasmMacroGenTest_CallIndirect_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3802,11 +3802,11 @@ pub static WasmMacroGenTest_Int32Ops_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_WasmMacroGenTest_Int32Ops_Test_test_info_() {
     *WasmMacroGenTest_Int32Ops_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2861);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32Ops".as_ptr(),
@@ -3816,7 +3816,7 @@ pub unsafe fn start_WasmMacroGenTest_Int32Ops_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4658,11 +4658,11 @@ pub static WasmMacroGenTest_Int64Ops_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_WasmMacroGenTest_Int64Ops_Test_test_info_() {
     *WasmMacroGenTest_Int64Ops_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5c63_55c63);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int64Ops".as_ptr(),
@@ -4672,7 +4672,7 @@ pub unsafe fn start_WasmMacroGenTest_Int64Ops_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5271,11 +5271,11 @@ pub static WasmMacroGenTest_Float32Ops_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_WasmMacroGenTest_Float32Ops_Test_test_info_() {
     *WasmMacroGenTest_Float32Ops_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_737d);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float32Ops".as_ptr(),
@@ -5285,7 +5285,7 @@ pub unsafe fn start_WasmMacroGenTest_Float32Ops_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5884,11 +5884,11 @@ pub static WasmMacroGenTest_Float64Ops_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_WasmMacroGenTest_Float64Ops_Test_test_info_() {
     *WasmMacroGenTest_Float64Ops_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bacf);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float64Ops".as_ptr(),
@@ -5898,7 +5898,7 @@ pub unsafe fn start_WasmMacroGenTest_Float64Ops_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6606,11 +6606,11 @@ pub static WasmMacroGenTest_Conversions_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_WasmMacroGenTest_Conversions_Test_test_info_() {
     *WasmMacroGenTest_Conversions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7de6);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Conversions".as_ptr(),
@@ -6620,7 +6620,7 @@ pub unsafe fn start_WasmMacroGenTest_Conversions_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6802,11 +6802,11 @@ pub static WasmMacroGenTest_LoadsAndStores_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_WasmMacroGenTest_LoadsAndStores_Test_test_info_() {
     *WasmMacroGenTest_LoadsAndStores_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3dc2);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadsAndStores".as_ptr(),
@@ -6816,7 +6816,7 @@ pub unsafe fn start_WasmMacroGenTest_LoadsAndStores_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6987,11 +6987,11 @@ pub static WasmMacroGenTest_LoadsAndStoresWithOffset_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_WasmMacroGenTest_LoadsAndStoresWithOffset_Test_test_info_() {
     *WasmMacroGenTest_LoadsAndStoresWithOffset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a24d);
-        string::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmMacroGenTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadsAndStoresWithOffset".as_ptr(),
@@ -7001,7 +7001,7 @@ pub unsafe fn start_WasmMacroGenTest_LoadsAndStoresWithOffset_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-macro-gen-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

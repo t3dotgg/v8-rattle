@@ -4,19 +4,21 @@
 //
 // From src/wasm/names-provider.cc, src/wasm/names-provider.h
 
-use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::unique_ptr_DecodedNameSection;
 use crate::lib::__tree::{
-    __tree_const_iterator_14ea, __tree_const_iterator_61d0, __tree_iterator_2329, __tree_iterator_8dfa,
-    __tree_node_0f1e, __tree_node___value_type_u32_string_void_ptr,
+    __Cr___tree_node_c55ed, __tree_const_iterator_14ea, __tree_const_iterator_61d0, __tree_iterator_2329,
+    __tree_iterator_8dfa, __tree_node_0f1e,
 };
+use crate::lib::__utility::pair::pair_const_u32_string;
 use crate::lib::__vector::vector::{vector_UniqueArray_i8, vector_WasmExport, vector_WasmImport, vector_u16};
 use crate::lib::map::{
     __Cr_op_ne_T_T_02a41, __Cr_op_ne_T_T_c0603, __map_const_iterator, __map_iterator, map_u32_string,
     map_u32_vector_UniqueArray_i8,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
+use crate::opaque::__value_type_u32_string;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::base_Vector_d161b;
@@ -271,15 +273,15 @@ impl NamesProvider {
         op_shl(buffer, b'.' as i8);
         SanitizeUnicodeName(buffer, field_start, field_length);
         {
-            rt::temp!(t_1, string);
-            string::ctor_i8_ptr(
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_i8_ptr(
                 t_1.p(),
                 StringBuilder::start(buffer),
                 StringBuilder::length(buffer),
                 rt::zeroed!(allocator<i8>),
             );
             let a_2 = t_1.live();
-            string::__Cr_op_assign_string_ref_7549b(
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
                 map_u32_string::__Cr_op_index_u32_ref_5dbd2(target, &raw const (*import).index),
                 a_2,
             );
@@ -287,9 +289,13 @@ impl NamesProvider {
     }
 
     pub unsafe fn ComputeExportName(this: *mut Self, ex: *const WasmExport, target: *mut map_u32_string) {
-        if __Cr_op_ne_T_T_c0603::<u32, string, __tree_node___value_type_u32_string_void_ptr>(
+        if __Cr_op_ne_T_T_c0603::<
+            u32,
+            basic_string<i8>,
+            __Cr___tree_node_c55ed<__value_type_u32_string, pair_const_u32_string>,
+        >(
             map_u32_string::__Cr_find_u32_ref_e78ad(target, &raw const (*ex).index),
-            map_u32_string::end::<__tree_node___value_type_u32_string_void_ptr>(target),
+            map_u32_string::end::<__Cr___tree_node_c55ed<__value_type_u32_string, pair_const_u32_string>>(target),
         ) {
             return;
         }
@@ -303,15 +309,15 @@ impl NamesProvider {
         op_shl(buffer, b'$' as i8);
         SanitizeUnicodeName(buffer, (*this).wire_bytes_.begin().offset((*ex).name.offset() as isize), length);
         {
-            rt::temp!(t_1, string);
-            string::ctor_i8_ptr(
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_i8_ptr(
                 t_1.p(),
                 StringBuilder::start(buffer),
                 StringBuilder::length(buffer),
                 rt::zeroed!(allocator<i8>),
             );
             let a_2 = t_1.live();
-            string::__Cr_op_assign_string_ref_7549b(
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
                 map_u32_string::__Cr_op_index_u32_ref_5dbd2(target, &raw const (*ex).index),
                 a_2,
             );
@@ -373,9 +379,13 @@ impl NamesProvider {
             &raw mut (*this).import_export_function_names_,
             &raw const function_index,
         );
-        if __Cr_op_ne_T_T_c0603::<u32, string, __tree_node___value_type_u32_string_void_ptr>(
+        if __Cr_op_ne_T_T_c0603::<
+            u32,
+            basic_string<i8>,
+            __Cr___tree_node_c55ed<__value_type_u32_string, pair_const_u32_string>,
+        >(
             it,
-            map_u32_string::end::<__tree_node___value_type_u32_string_void_ptr>(
+            map_u32_string::end::<__Cr___tree_node_c55ed<__value_type_u32_string, pair_const_u32_string>>(
                 &raw mut (*this).import_export_function_names_,
             ),
         ) {
@@ -489,9 +499,13 @@ impl NamesProvider {
             &raw mut (*this).import_export_table_names_,
             &raw const table_index,
         );
-        if __Cr_op_ne_T_T_c0603::<u32, string, __tree_node___value_type_u32_string_void_ptr>(
+        if __Cr_op_ne_T_T_c0603::<
+            u32,
+            basic_string<i8>,
+            __Cr___tree_node_c55ed<__value_type_u32_string, pair_const_u32_string>,
+        >(
             it,
-            map_u32_string::end::<__tree_node___value_type_u32_string_void_ptr>(
+            map_u32_string::end::<__Cr___tree_node_c55ed<__value_type_u32_string, pair_const_u32_string>>(
                 &raw mut (*this).import_export_table_names_,
             ),
         ) {
@@ -523,9 +537,13 @@ impl NamesProvider {
             &raw mut (*this).import_export_memory_names_,
             &raw const memory_index,
         );
-        if __Cr_op_ne_T_T_c0603::<u32, string, __tree_node___value_type_u32_string_void_ptr>(
+        if __Cr_op_ne_T_T_c0603::<
+            u32,
+            basic_string<i8>,
+            __Cr___tree_node_c55ed<__value_type_u32_string, pair_const_u32_string>,
+        >(
             it,
-            map_u32_string::end::<__tree_node___value_type_u32_string_void_ptr>(
+            map_u32_string::end::<__Cr___tree_node_c55ed<__value_type_u32_string, pair_const_u32_string>>(
                 &raw mut (*this).import_export_memory_names_,
             ),
         ) {
@@ -557,9 +575,13 @@ impl NamesProvider {
             &raw mut (*this).import_export_global_names_,
             &raw const global_index,
         );
-        if __Cr_op_ne_T_T_c0603::<u32, string, __tree_node___value_type_u32_string_void_ptr>(
+        if __Cr_op_ne_T_T_c0603::<
+            u32,
+            basic_string<i8>,
+            __Cr___tree_node_c55ed<__value_type_u32_string, pair_const_u32_string>,
+        >(
             it,
-            map_u32_string::end::<__tree_node___value_type_u32_string_void_ptr>(
+            map_u32_string::end::<__Cr___tree_node_c55ed<__value_type_u32_string, pair_const_u32_string>>(
                 &raw mut (*this).import_export_global_names_,
             ),
         ) {
@@ -646,9 +668,13 @@ impl NamesProvider {
         }
         let it =
             map_u32_string::__Cr_find_u32_ref_e78ad(&raw mut (*this).import_export_tag_names_, &raw const tag_index);
-        if __Cr_op_ne_T_T_c0603::<u32, string, __tree_node___value_type_u32_string_void_ptr>(
+        if __Cr_op_ne_T_T_c0603::<
+            u32,
+            basic_string<i8>,
+            __Cr___tree_node_c55ed<__value_type_u32_string, pair_const_u32_string>,
+        >(
             it,
-            map_u32_string::end::<__tree_node___value_type_u32_string_void_ptr>(
+            map_u32_string::end::<__Cr___tree_node_c55ed<__value_type_u32_string, pair_const_u32_string>>(
                 &raw mut (*this).import_export_tag_names_,
             ),
         ) {
@@ -670,7 +696,7 @@ impl NamesProvider {
             Self::PrintTypeName_ModuleTypeIndex(this, out, type_.ref_index(), Self::kDontPrintIndex);
         } else {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 HeapType::name(t_1.p(), &raw const type_);
                 op_shl_string_ref(out, t_1.live());
             }
@@ -687,7 +713,7 @@ impl NamesProvider {
             op_shl(out, b')' as i8);
         } else {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 ValueTypeBase::name(t_1.p(), &raw const type_.base);
                 op_shl_string_ref(out, t_1.live());
             }
@@ -696,12 +722,19 @@ impl NamesProvider {
 }
 
 pub unsafe fn StringMapSize(map: *const map_u32_string) -> usize {
-    let mut result = ContentSize_40::<u32, string>(map);
-    let mut begin_1 = map_u32_string::begin_const::<__tree_node___value_type_u32_string_void_ptr>(map);
-    let end_1 = map_u32_string::end_const::<__tree_node___value_type_u32_string_void_ptr>(map);
-    while __Cr_op_ne_T_T_02a41::<u32, string, __tree_node___value_type_u32_string_void_ptr>(begin_1, end_1) {
+    let mut result = ContentSize_40::<u32, basic_string<i8>>(map);
+    let mut begin_1 =
+        map_u32_string::begin_const::<__Cr___tree_node_c55ed<__value_type_u32_string, pair_const_u32_string>>(map);
+    let end_1 =
+        map_u32_string::end_const::<__Cr___tree_node_c55ed<__value_type_u32_string, pair_const_u32_string>>(map);
+    while __Cr_op_ne_T_T_02a41::<
+        u32,
+        basic_string<i8>,
+        __Cr___tree_node_c55ed<__value_type_u32_string, pair_const_u32_string>,
+    >(begin_1, end_1)
+    {
         let entry = __map_const_iterator::<__tree_const_iterator_14ea>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
-        result = result.wrapping_add(string::__Cr_size_const_a6eef(&raw const (*entry).second));
+        result = result.wrapping_add(<basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*entry).second));
         __map_const_iterator::<__tree_const_iterator_14ea>::op_inc(&raw mut begin_1);
     }
     result
@@ -783,8 +816,7 @@ impl CanonicalTypeNamesProvider {
         let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*(this as *mut Self)).mutex_));
         let mut result: usize = size_of::<*const Self>().wrapping_add((*this).payload_size_estimate_);
         result = result.wrapping_add(
-            vector_UniqueArray_i8::capacity(&raw const (*this).type_names_)
-                .wrapping_mul(size_of::<UniqueArray<i8, *mut i8>>()),
+            vector_UniqueArray_i8::capacity(&raw const (*this).type_names_).wrapping_mul(size_of::<UniqueArray<i8>>()),
         );
         result = result.wrapping_add(ContentSize_40::<u32, vector_UniqueArray_i8>(&raw const (*this).field_names_));
         let mut begin_1 =
@@ -794,8 +826,8 @@ impl CanonicalTypeNamesProvider {
             let entry =
                 __map_const_iterator::<__tree_const_iterator_61d0>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
             let vec = &raw const (*entry).second;
-            result = result
-                .wrapping_add(vector_UniqueArray_i8::capacity(vec).wrapping_mul(size_of::<UniqueArray<i8, *mut i8>>()));
+            result =
+                result.wrapping_add(vector_UniqueArray_i8::capacity(vec).wrapping_mul(size_of::<UniqueArray<i8>>()));
             __map_const_iterator::<__tree_const_iterator_61d0>::op_inc(&raw mut begin_1);
         }
         if (*v8_flags.p()).trace_wasm_offheap_memory.to_bool() {
@@ -812,13 +844,12 @@ impl CanonicalTypeNamesProvider {
             return;
         }
         let module = NativeModule::module(native_module);
-        if __atomic_base_bool_0::to_bool(&raw const (*(module as *mut WasmModule)).canonical_typenames_decoded.base) {
+        if <__Cr___atomic_base_65f19<bool>>::to_bool(
+            &raw const (*(module as *mut WasmModule)).canonical_typenames_decoded.base,
+        ) {
             return;
         }
-        __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(
-            &raw mut (*(module as *mut WasmModule)).canonical_typenames_decoded,
-            true,
-        );
+        <__Cr_atomic_d82f7<bool>>::op_assign(&raw mut (*(module as *mut WasmModule)).canonical_typenames_decoded, true);
         let wire_bytes = NativeModule::wire_bytes(native_module);
         let name_section = (*module).name_section;
         if name_section.is_empty() {
@@ -851,27 +882,21 @@ impl CanonicalTypeNamesProvider {
         let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let index = type_index.base.index;
         if index as usize >= vector_UniqueArray_i8::size(&raw const (*this).type_names_)
-            || UniqueArray::<i8, *mut i8>::empty(vector_UniqueArray_i8::op_index(
-                &raw mut (*this).type_names_,
-                index as usize,
-            ))
+            || <UniqueArray<i8>>::empty(vector_UniqueArray_i8::op_index(&raw mut (*this).type_names_, index as usize))
         {
             Self::DecodeNameSections(this);
         }
         // {index} should now always be in range, but let's be robust towards
         // invalid parameter values.
         if index as usize >= vector_UniqueArray_i8::size(&raw const (*this).type_names_)
-            || UniqueArray::<i8, *mut i8>::empty(vector_UniqueArray_i8::op_index(
-                &raw mut (*this).type_names_,
-                index as usize,
-            ))
+            || <UniqueArray<i8>>::empty(vector_UniqueArray_i8::op_index(&raw mut (*this).type_names_, index as usize))
         {
             op_shl_u32(op_shl_i8_ptr(out, c"$canon".as_ptr()), index);
             return;
         }
         let name = vector_UniqueArray_i8::op_index(&raw mut (*this).type_names_, index as usize);
         op_shl(out, b'$' as i8);
-        StringBuilder::write(out, UniqueArray::<i8, *mut i8>::data(name), UniqueArray::<i8, *mut i8>::size(name));
+        StringBuilder::write(out, <UniqueArray<i8>>::data(name), <UniqueArray<i8>>::size(name));
         MaybeAddComment(out, index, index_as_comment);
     }
 
@@ -885,7 +910,7 @@ impl CanonicalTypeNamesProvider {
             op_shl(out, b')' as i8);
         } else {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 ValueTypeBase::name(t_1.p(), &raw const type_.base);
                 op_shl_string_ref(out, t_1.live());
             }
@@ -913,19 +938,11 @@ impl CanonicalTypeNamesProvider {
                 &raw mut (*__map_iterator::<__tree_iterator_8dfa>::__Cr_op_arrow_const_f7497(&raw const per_type))
                     .second;
             if (field_index as usize) < vector_UniqueArray_i8::size(field_names)
-                && !UniqueArray::<i8, *mut i8>::empty(vector_UniqueArray_i8::op_index(
-                    field_names,
-                    field_index as usize,
-                ))
+                && !<UniqueArray<i8>>::empty(vector_UniqueArray_i8::op_index(field_names, field_index as usize))
             {
-                let name = vector_UniqueArray_i8::op_index(field_names, field_index as usize)
-                    as *const UniqueArray<i8, *mut i8>;
+                let name = vector_UniqueArray_i8::op_index(field_names, field_index as usize) as *const UniqueArray<i8>;
                 op_shl(out, b'$' as i8);
-                StringBuilder::write(
-                    out,
-                    UniqueArray::<i8, *mut i8>::data(name),
-                    UniqueArray::<i8, *mut i8>::size(name),
-                );
+                StringBuilder::write(out, <UniqueArray<i8>>::data(name), <UniqueArray<i8>>::size(name));
                 return;
             }
         }

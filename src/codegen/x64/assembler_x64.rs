@@ -104,6 +104,7 @@ use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Smi};
 use crate::src::utils::allocation::Malloced;
 use crate::src::utils::memcopy::MemMove;
 use crate::src::utils::utils::{is_int8, is_uint16_i32, is_uint8_i32};
+use rt::offset_of;
 
 impl CpuFeatures {
     // Include the non-inl header before the rest of the headers.
@@ -897,24 +898,24 @@ impl CpuFeatures {
 }
 
 #[inline]
-pub unsafe fn CpuFeaturesFromCompiler() -> EnumSet<u32, u32> {
+pub unsafe fn CpuFeaturesFromCompiler() -> EnumSet<u32> {
     // Use compiler-defined macros to detect CPU features enabled by -march flags.
     // These macros are set by Clang/GCC based on the target architecture.
     // Note: SSE2 and CMOV are baseline x64 requirements and not in the enum.
-    let mut features = EnumSet::<u32, u32>::base_new_8ecf6();
-    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, SAHF);
-    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, SSE3);
-    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, SSSE3);
-    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, SSE4_1);
-    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, SSE4_2);
-    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, AVX);
-    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, AVX2);
-    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, FMA3);
-    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, F16C);
-    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, BMI1);
-    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, BMI2);
-    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, LZCNT);
-    EnumSet::<u32, u32>::Add_CpuFeature(&raw mut features, POPCNT);
+    let mut features = <EnumSet<u32>>::base_new_8ecf6();
+    <EnumSet<u32>>::Add_CpuFeature(&raw mut features, SAHF);
+    <EnumSet<u32>>::Add_CpuFeature(&raw mut features, SSE3);
+    <EnumSet<u32>>::Add_CpuFeature(&raw mut features, SSSE3);
+    <EnumSet<u32>>::Add_CpuFeature(&raw mut features, SSE4_1);
+    <EnumSet<u32>>::Add_CpuFeature(&raw mut features, SSE4_2);
+    <EnumSet<u32>>::Add_CpuFeature(&raw mut features, AVX);
+    <EnumSet<u32>>::Add_CpuFeature(&raw mut features, AVX2);
+    <EnumSet<u32>>::Add_CpuFeature(&raw mut features, FMA3);
+    <EnumSet<u32>>::Add_CpuFeature(&raw mut features, F16C);
+    <EnumSet<u32>>::Add_CpuFeature(&raw mut features, BMI1);
+    <EnumSet<u32>>::Add_CpuFeature(&raw mut features, BMI2);
+    <EnumSet<u32>>::Add_CpuFeature(&raw mut features, LZCNT);
+    <EnumSet<u32>>::Add_CpuFeature(&raw mut features, POPCNT);
     features
 }
 
@@ -923,7 +924,7 @@ impl CpuFeatures {
     pub unsafe fn ProbeImpl(cross_compile: bool) {
         // Only use statically determined features for cross compile (snapshot).
         if cross_compile {
-            EnumSet::<u32, u32>::op_or_assign_CpuFeatureSet(CpuFeatures_supported_.p(), CpuFeaturesFromCompiler());
+            <EnumSet<u32>>::op_or_assign_CpuFeatureSet(CpuFeatures_supported_.p(), CpuFeaturesFromCompiler());
             return;
         }
         rt::local!(cpu, CPU);
@@ -6639,7 +6640,7 @@ impl Assembler {
         op: u8,
         dst: Register,
         rm: Register,
-        dcc: EnumSet<u8, u8>,
+        dcc: EnumSet<u8>,
         scc: Condition,
         size: i32,
     ) {
@@ -6651,7 +6652,7 @@ impl Assembler {
         op: u8,
         dst: Register,
         rm: Operand,
-        dcc: EnumSet<u8, u8>,
+        dcc: EnumSet<u8>,
         scc: Condition,
         size: i32,
     ) {
@@ -6663,7 +6664,7 @@ impl Assembler {
         subcode: u8,
         dst: Operand,
         src: Immediate,
-        dcc: EnumSet<u8, u8>,
+        dcc: EnumSet<u8>,
         scc: Condition,
         size: i32,
     ) {
@@ -6675,7 +6676,7 @@ impl Assembler {
         subcode: u8,
         dst: Register,
         src: Immediate,
-        dcc: EnumSet<u8, u8>,
+        dcc: EnumSet<u8>,
         scc: Condition,
         size: i32,
     ) {
@@ -6687,7 +6688,7 @@ impl Assembler {
         subcode: u8,
         dst: Operand,
         src: Immediate,
-        dcc: EnumSet<u8, u8>,
+        dcc: EnumSet<u8>,
         scc: Condition,
         size: i32,
     ) {
@@ -6699,7 +6700,7 @@ impl Assembler {
         subcode: u8,
         dst: Register,
         src: Immediate,
-        dcc: EnumSet<u8, u8>,
+        dcc: EnumSet<u8>,
         scc: Condition,
         size: i32,
     ) {
@@ -7027,6 +7028,17 @@ impl Operand {
     #[inline(always)]
     pub unsafe fn label_(&self) -> *mut Operand_LabelOperand { &raw const *self as *mut Operand_LabelOperand }
 }
+const _: () =
+    assert!(offset_of!(Operand_LabelOperand, is_label_operand) == offset_of!(Operand_MemoryOperand, is_label_operand));
+const _: () = assert!(offset_of!(Operand_LabelOperand, rex) == offset_of!(Operand_MemoryOperand, rex));
+const _: () = assert!(
+    size_of::<usize>() == kSystemPointerSize as usize,
+    "Length must have native word size to avoid spurious reloads after writing it."
+);
+const _: () = assert!(
+    offset_of!(Operand_MemoryOperand, len) % kSystemPointerSize as usize == 0,
+    "Length must be aligned for fast access."
+);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7361,6 +7373,7 @@ pub struct Assembler {
     pub constpool_: ConstPool,
     pub builtin_jump_table_info_writer_: JumpTableInfoWriter,
 }
+const _: () = assert!(AssemblerBase::kMinimalBufferSize >= 2 * Assembler::kGap);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -7471,15 +7484,15 @@ pub type Assembler_VectorLength = u32;
 impl Assembler {
     pub const kL128: Assembler_VectorLength = 0;
     pub const kL256: Assembler_VectorLength = 4;
-    pub const kLIG: Assembler_VectorLength = Assembler::kL128;
-    pub const kLZ: Assembler_VectorLength = Assembler::kL128;
+    pub const kLIG: Assembler_VectorLength = Self::kL128;
+    pub const kLZ: Assembler_VectorLength = Self::kL128;
 }
 
 pub type Assembler_VexW = u32;
 impl Assembler {
     pub const kW0: Assembler_VexW = 0;
     pub const kW1: Assembler_VexW = 0x80;
-    pub const kWIG: Assembler_VexW = Assembler::kW0;
+    pub const kWIG: Assembler_VexW = Self::kW0;
 }
 
 pub type Assembler_LeadingOpcode = u32;

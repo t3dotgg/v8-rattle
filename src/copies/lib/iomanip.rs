@@ -13,7 +13,7 @@ use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::lib::__ostream::put_character_sequence::__Cr___put_character_sequence_i8_char_traits_i8_ostream_ref_i8_ptr_usize_30_d3f99;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::iomanip::__quoted_output_proxy;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 pub unsafe fn __quoted_output_i8_char_traits_i8(
     __os: *mut ostream,
@@ -22,24 +22,24 @@ pub unsafe fn __quoted_output_i8_char_traits_i8(
     __delim: i8,
     __escape: i8,
 ) -> *mut ostream {
-    rt::local!(str_, string);
-    string::ctor(str_);
+    rt::local!(str_, basic_string<i8>);
+    <basic_string<i8>>::ctor(str_);
     let _str = rt::guard(str_);
-    string::push_back(str_, __delim);
+    <basic_string<i8>>::push_back(str_, __delim);
     while __first != __last {
         if char_traits_i8::__Cr_eq_i8_i8_c43fb(*__first, __escape)
             || char_traits_i8::__Cr_eq_i8_i8_c43fb(*__first, __delim)
         {
-            string::push_back(str_, __escape);
+            <basic_string<i8>>::push_back(str_, __escape);
         }
-        string::push_back(str_, *__first);
+        <basic_string<i8>>::push_back(str_, *__first);
         __first = __first.add(1);
     }
-    string::push_back(str_, __delim);
+    <basic_string<i8>>::push_back(str_, __delim);
     __Cr___put_character_sequence_i8_char_traits_i8_ostream_ref_i8_ptr_usize_30_d3f99(
         __os,
-        string::__Cr_data_2ff9e(str_),
-        string::__Cr_size_const_a6eef(str_),
+        <basic_string<i8>>::__Cr_data_2ff9e(str_),
+        <basic_string<i8>>::__Cr_size_const_a6eef(str_),
     )
 }
 

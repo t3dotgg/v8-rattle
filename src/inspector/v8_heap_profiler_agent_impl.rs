@@ -49,7 +49,7 @@ use crate::lib::__vector::vector::{
 use crate::lib::source_location::{
     __Cr_source_location___impl_value_11aa1, __Cr_source_location___impl_value_32ff1, source_location,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
 use crate::src::copies::lib::__memory::shared_ptr::make_shared_AsyncCallbacks_0;
@@ -488,10 +488,7 @@ impl V8HeapProfilerAgentImpl_GCTask {
     #[inline]
     pub unsafe fn new(
         isolate: *mut Isolate,
-        mut asyncCallbacks: shared_ptr<
-            V8HeapProfilerAgentImpl_AsyncCallbacks,
-            *mut V8HeapProfilerAgentImpl_AsyncCallbacks,
-        >,
+        mut asyncCallbacks: shared_ptr<V8HeapProfilerAgentImpl_AsyncCallbacks>,
     ) -> Self {
         let _asyncCallbacks = rt::guard(&raw mut asyncCallbacks);
         let mut this = Self {
@@ -602,10 +599,7 @@ impl V8HeapProfilerAgentImpl_HeapSnapshotTask {
     #[inline]
     pub unsafe fn new(
         agent: *mut V8HeapProfilerAgentImpl,
-        mut asyncCallbacks: shared_ptr<
-            V8HeapProfilerAgentImpl_AsyncCallbacks,
-            *mut V8HeapProfilerAgentImpl_AsyncCallbacks,
-        >,
+        mut asyncCallbacks: shared_ptr<V8HeapProfilerAgentImpl_AsyncCallbacks>,
         protocolOptions: V8HeapProfilerAgentImpl_HeapSnapshotProtocolOptions,
         mut callback: unique_ptr_TakeHeapSnapshotCallback,
     ) -> Self {
@@ -714,9 +708,7 @@ impl V8HeapProfilerAgentImpl {
                 &raw mut (*(*this).m_asyncCallbacks.op_arrow()).m_heapSnapshotTasks,
             );
         }
-        shared_ptr::<V8HeapProfilerAgentImpl_AsyncCallbacks, *mut V8HeapProfilerAgentImpl_AsyncCallbacks>::dtor(
-            &raw mut (*this).m_asyncCallbacks,
-        );
+        <shared_ptr<V8HeapProfilerAgentImpl_AsyncCallbacks>>::dtor(&raw mut (*this).m_asyncCallbacks);
         Backend::dtor(this as *mut Backend);
     }
 
@@ -1054,8 +1046,12 @@ impl V8HeapProfilerAgentImpl {
         let snapshot = HeapProfiler::TakeHeapSnapshot(profiler, &raw const options);
         if snapshot.is_null() {
             {
-                rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), c"Failed to take heap snapshot".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_2.p(),
+                    c"Failed to take heap snapshot".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_2.live());
             }
             return;
@@ -1077,8 +1073,12 @@ impl V8HeapProfilerAgentImpl {
         let id = String16::toInteger(heapSnapshotObjectId, &raw mut ok);
         if !ok {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Invalid heap snapshot object id".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"Invalid heap snapshot object id".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -1087,8 +1087,8 @@ impl V8HeapProfilerAgentImpl {
         let heapObject = objectByHeapObjectId((*this).m_isolate, id);
         if heapObject.base.base.IsEmpty() {
             {
-                rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_2.p(), c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_2.live());
             }
             return;
@@ -1099,8 +1099,8 @@ impl V8HeapProfilerAgentImpl {
             rt::same_bytes(heapObject),
         ) {
             {
-                rt::temp!(t_4, string);
-                string::ctor_0(t_4.p(), c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_4, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_4.p(), c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_4.live());
             }
             return;
@@ -1114,8 +1114,8 @@ impl V8HeapProfilerAgentImpl {
             &raw mut creationContext,
         ) {
             {
-                rt::temp!(t_5, string);
-                string::ctor_0(t_5.p(), c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_5, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_5.p(), c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_5.live());
             }
             return;
@@ -1137,8 +1137,8 @@ impl V8HeapProfilerAgentImpl {
         }
         if !(*result).to_bool() {
             {
-                rt::temp!(t_8, string);
-                string::ctor_0(t_8.p(), c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_8, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_8.p(), c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_8.live());
             }
             return;
@@ -1170,8 +1170,12 @@ impl V8HeapProfilerAgentImpl {
         let id = String16::toInteger(inspectedHeapObjectId, &raw mut ok);
         if !ok {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Invalid heap snapshot object id".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"Invalid heap snapshot object id".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -1180,8 +1184,8 @@ impl V8HeapProfilerAgentImpl {
         let heapObject = objectByHeapObjectId((*this).m_isolate, id);
         if heapObject.base.base.IsEmpty() {
             {
-                rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_2.p(), c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_2.live());
             }
             return;
@@ -1192,8 +1196,8 @@ impl V8HeapProfilerAgentImpl {
             rt::same_bytes(heapObject),
         ) {
             {
-                rt::temp!(t_4, string);
-                string::ctor_0(t_4.p(), c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_4, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_4.p(), c"Object is not available".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_4.live());
             }
             return;
@@ -1362,8 +1366,8 @@ impl V8HeapProfilerAgentImpl {
         );
         if samplingIntervalValue < 1.0 {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Invalid sampling interval".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), c"Invalid sampling interval".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -1384,8 +1388,8 @@ impl V8HeapProfilerAgentImpl {
             __Cr_optional_15d95::<f64>::value_or_u32_ref_const(&raw const stackDepth, &raw const defaultStackDepth);
         if stackDepthValue < 1.0 {
             {
-                rt::temp!(t_3, string);
-                string::ctor_0(t_3.p(), c"Invalid stack depth".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_3, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_3.p(), c"Invalid stack depth".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_3.live());
             }
             return;
@@ -1551,8 +1555,8 @@ impl V8HeapProfilerAgentImpl {
         let _v8Profile = rt::guard(&raw mut v8Profile);
         if !v8Profile.to_bool() {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_1.p(),
                     c"V8 sampling heap profiler was not started.".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -1612,8 +1616,7 @@ pub struct V8HeapProfilerAgentImpl {
     pub m_state: *mut DictionaryValue,
     pub m_hasTimer: bool,
     pub m_timerDelayInSeconds: f64,
-    pub m_asyncCallbacks:
-        shared_ptr<V8HeapProfilerAgentImpl_AsyncCallbacks, *mut V8HeapProfilerAgentImpl_AsyncCallbacks>,
+    pub m_asyncCallbacks: shared_ptr<V8HeapProfilerAgentImpl_AsyncCallbacks>,
 }
 
 #[repr(C)]

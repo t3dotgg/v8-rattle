@@ -5,7 +5,7 @@
 // From src/base/platform/mutex.cc, src/base/platform/mutex.h
 
 use crate::imports::{absl_lock, absl_unlock, try_lock};
-use crate::lib::__atomic::atomic::{__atomic_base_i32_0, atomic_i32};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_i32};
 use crate::lib::__optional::optional::optional_MutexGuard;
 use crate::src::base::platform::platform::OS;
 
@@ -20,7 +20,7 @@ impl RecursiveMutex {
     /// destroyed, i.e. some thread still owns it.
     pub unsafe fn Lock(this: *mut Self) {
         let own_id = OS::GetCurrentThreadId();
-        if __atomic_base_i32_0::to_i32(&raw const (*this).thread_id_.base.base) == own_id {
+        if <__Cr___atomic_base_65f19<i32>>::to_i32(&raw const (*this).thread_id_.base.base) == own_id {
             (*this).level_ = (*this).level_.wrapping_add(1);
             return;
         }
@@ -47,7 +47,7 @@ impl RecursiveMutex {
     /// Note: Instead of `DCHECK(!mutex.TryLock())` use `mutex.AssertHeld()`.
     pub unsafe fn TryLock(this: *mut Self) -> bool {
         let own_id = OS::GetCurrentThreadId();
-        if __atomic_base_i32_0::to_i32(&raw const (*this).thread_id_.base.base) == own_id {
+        if <__Cr___atomic_base_65f19<i32>>::to_i32(&raw const (*this).thread_id_.base.base) == own_id {
             (*this).level_ = (*this).level_.wrapping_add(1);
             return true;
         }

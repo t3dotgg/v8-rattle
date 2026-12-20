@@ -15,7 +15,7 @@ use crate::lib::__ostream::basic_ostream::{
     op_shl_StdoutStream_i32_0, op_shl_StdoutStream_string_0, op_shl_i8_array_ref,
 };
 use crate::lib::__vector::vector::{vector_1de1, vector_const_CompilationDependency_ptr};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_set::unordered_set_d5ea;
 use crate::src::base::flags::Flags;
 use crate::src::base::hashing::{hash_combine, hash_value_usize};
@@ -31,7 +31,7 @@ use crate::src::common::globals::{
 use crate::src::compiler::heap_refs::{
     AllocationSiteRef, ContextCellRef, ContextRef, HeapObjectRef, JSFunctionRef, JSObjectRef, MapRef, NameRef,
     NativeContextRef, ObjectRef, ObjectRef_Hash, OptionalRef, OptionalRef_ArrowOperatorHelper, PropertyCellRef,
-    ScopeInfoRef, oddball_type,
+    ScopeInfoRef, oddball_type, ref_serialization_kind, ref_traits_JSObject,
 };
 use crate::src::compiler::js_heap_broker::{JSHeapBroker, MakeRef_PropertyCell};
 use crate::src::copies::base::hashing::{
@@ -79,8 +79,8 @@ use crate::src::objects::property_details::{
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::struct_::AccessorPair;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
-use crate::src::objects::tagged_field::TaggedField_Object;
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::TaggedField;
 use crate::src::objects::union::Union_Map_PropertyCell_1f90;
 use crate::src::utils::boxed_float::Float64;
 use crate::src::utils::ostreams::StdoutStream;
@@ -248,7 +248,7 @@ impl PendingDependencies {
         {
             return;
         }
-        Flags::<u32, u32>::base_op_or_assign_T_1775b(
+        <Flags<u32>>::base_op_or_assign_T_1775b(
             &raw mut (*TemplateHashMapImpl_c966::LookupOrInsert_Handle_7125_ref(
                 &raw mut (*this).deps_,
                 &raw const object,
@@ -752,7 +752,7 @@ impl ConstantInDictionaryPrototypeChainDependency_GetHolderIfValid_Lambda {
     #[inline]
     pub unsafe fn call_Tagged_NameDictionary(
         this: *const Self,
-        dictionary: internal_Tagged_c3d49<NameDictionary, Tagged_HeapObject>,
+        dictionary: internal_Tagged_c3d49<NameDictionary>,
     ) -> ConstantInDictionaryPrototypeChainDependency_GetHolderIfValid_ValidationResult {
         let entry = HashTable::<NameDictionary, NameDictionaryShape>::FindEntry_DirectHandle_Name::<
             { NameDictionaryShape::kMatchNeedsHoleCheck },
@@ -909,7 +909,7 @@ impl OwnConstantDataPropertyDependency {
             if JSHeapBroker::tracing_enabled((*this).broker_) {
                 {
                     rt::temp!(t_1, StdoutStream);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -956,7 +956,7 @@ impl OwnConstantDataPropertyDependency {
             if JSHeapBroker::tracing_enabled((*this).broker_) {
                 {
                     rt::temp!(t_3, StdoutStream);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     StdoutStream::ctor(t_3.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -1096,7 +1096,7 @@ impl OwnConstantDoublePropertyDependency {
             if JSHeapBroker::tracing_enabled((*this).broker_) {
                 {
                     rt::temp!(t_1, StdoutStream);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -1152,7 +1152,7 @@ impl OwnConstantDoublePropertyDependency {
             if JSHeapBroker::tracing_enabled((*this).broker_) {
                 {
                     rt::temp!(t_3, StdoutStream);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     StdoutStream::ctor(t_3.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -1271,6 +1271,7 @@ impl OwnConstantDictionaryPropertyDependency {
         };
         this.base.vptr = &raw const OwnConstantDictionaryPropertyDependency_VTABLE.0.0.slots as *const rt::Table;
         // We depend on map() being cached.
+        const { assert!(ref_traits_JSObject::ref_serialization_kind != ref_serialization_kind::kNeverSerialized) };
         this
     }
 
@@ -1285,7 +1286,7 @@ impl OwnConstantDictionaryPropertyDependency {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
                     rt::temp!(t_1, StdoutStream);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -1331,7 +1332,7 @@ impl OwnConstantDictionaryPropertyDependency {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
                     rt::temp!(t_3, StdoutStream);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     StdoutStream::ctor(t_3.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -1378,7 +1379,7 @@ impl OwnConstantDictionaryPropertyDependency {
             if JSHeapBroker::tracing_enabled(broker) {
                 {
                     rt::temp!(t_7, StdoutStream);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     StdoutStream::ctor(t_7.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -2005,7 +2006,7 @@ impl GlobalPropertyDependency {
                 if JSHeapBroker::tracing_enabled(broker) {
                     {
                         rt::temp!(t_1, StdoutStream);
-                        rt::temp!(t_2, string);
+                        rt::temp!(t_2, basic_string<i8>);
                         StdoutStream::ctor(t_1.p());
                         ostream::__Cr_op_shl_fn_54236(
                             op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -2362,7 +2363,7 @@ impl ObjectSlotValueDependency {
                 HeapObject::map((*this).object_.internal_op_arrow_const_3ce6b().op_arrow()).base.base,
             )
         } else {
-            TaggedField_Object::internal_Relaxed_Load_Tagged_HeapObject_i32_971e8(
+            <TaggedField<Object>>::internal_Relaxed_Load_Tagged_HeapObject_i32_971e8(
                 (*this).object_.internal_op_deref_const_34859(),
                 (*this).offset_,
             )
@@ -3258,7 +3259,7 @@ impl CompilationDependencies {
         if (*v8_flags.p()).stress_gc_during_compilation.to_bool() {
             Heap::PreciseCollectAllGarbage(
                 Isolate::heap(JSHeapBroker::isolate((*this).broker_)),
-                Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kForced),
+                <Flags<u8>>::base_new_T_a7beb(gc_flag::kForced),
                 garbage_collection_reason::kTesting,
                 kNoGCCallbackFlags,
             );

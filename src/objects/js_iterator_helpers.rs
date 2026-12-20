@@ -4,11 +4,11 @@
 //
 // From src/objects/js-iterator-helpers.h
 
-use crate::src::objects::js_objects::JSObject;
-use crate::src::objects::tagged_field::{
-    TaggedMember_FixedArray, TaggedMember_JSAny, TaggedMember_JSCallable, TaggedMember_JSReceiver, TaggedMember_Number,
-    TaggedMember_Smi,
-};
+use crate::src::objects::fixed_array::FixedArray;
+use crate::src::objects::js_objects::{JSObject, JSReceiver};
+use crate::src::objects::smi::Smi;
+use crate::src::objects::tagged_field::{TaggedMember, TaggedMember_Number};
+use crate::src::objects::union::{JSAny, JSCallable};
 
 pub type JSIteratorHelperState = i32;
 pub mod js_iterator_helper_state {
@@ -30,7 +30,7 @@ pub mod js_iterator_zip_helper_mode {
 pub struct JSIteratorHelper {
     pub base: JSObject,
     /// SmiTagged<JSIteratorHelperState>.
-    pub state_: TaggedMember_Smi,
+    pub state_: TaggedMember<Smi>,
 }
 
 #[repr(C)]
@@ -45,15 +45,15 @@ pub struct JSIteratorHelperSimple {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSIteratorHelperSimple_IteratorRecord {
-    pub object_: TaggedMember_JSReceiver,
-    pub next_: TaggedMember_JSAny,
+    pub object_: TaggedMember<JSReceiver>,
+    pub next_: TaggedMember<JSAny>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSIteratorMapHelper {
     pub base: JSIteratorHelperSimple,
-    pub mapper_: TaggedMember_JSCallable,
+    pub mapper_: TaggedMember<JSCallable>,
     pub counter_: TaggedMember_Number,
 }
 
@@ -61,7 +61,7 @@ pub struct JSIteratorMapHelper {
 #[derive(Clone, Copy)]
 pub struct JSIteratorFilterHelper {
     pub base: JSIteratorHelperSimple,
-    pub predicate_: TaggedMember_JSCallable,
+    pub predicate_: TaggedMember<JSCallable>,
     pub counter_: TaggedMember_Number,
 }
 
@@ -83,7 +83,7 @@ pub struct JSIteratorDropHelper {
 #[derive(Clone, Copy)]
 pub struct JSIteratorFlatMapHelper {
     pub base: JSIteratorHelperSimple,
-    pub mapper_: TaggedMember_JSCallable,
+    pub mapper_: TaggedMember<JSCallable>,
     pub counter_: TaggedMember_Number,
     pub inner_iterator_: JSIteratorHelperSimple_IteratorRecord,
 }
@@ -92,24 +92,24 @@ pub struct JSIteratorFlatMapHelper {
 #[derive(Clone, Copy)]
 pub struct JSIteratorConcatHelper {
     pub base: JSIteratorHelperSimple,
-    pub iterables_: TaggedMember_FixedArray,
-    pub current_: TaggedMember_Smi,
+    pub iterables_: TaggedMember<FixedArray>,
+    pub current_: TaggedMember<Smi>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSIteratorZipHelper {
     pub base: JSIteratorHelper,
-    pub underlying_iterators_: TaggedMember_FixedArray,
+    pub underlying_iterators_: TaggedMember<FixedArray>,
     /// SmiTagged<JSIteratorZipHelperMode>.
-    pub mode_: TaggedMember_Smi,
-    pub active_count_: TaggedMember_Smi,
-    pub padding_: TaggedMember_FixedArray,
+    pub mode_: TaggedMember<Smi>,
+    pub active_count_: TaggedMember<Smi>,
+    pub padding_: TaggedMember<FixedArray>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSIteratorZipKeyedHelper {
     pub base: JSIteratorZipHelper,
-    pub keys_: TaggedMember_FixedArray,
+    pub keys_: TaggedMember<FixedArray>,
 }

@@ -56,7 +56,7 @@ use crate::src::objects::casting::{
 use crate::src::objects::code::Code;
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::debug_objects::{DebugInfo, DebugInfo_SideEffectState};
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::IsNativeContext_Tagged_HeapObject;
 use crate::src::objects::js_function::JSFunction;
@@ -72,7 +72,7 @@ use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::objects::string_set::StringSet;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::objects::tagged_impl::Print_1_usize;
 use crate::src::objects::union::JSAny;
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
@@ -149,7 +149,7 @@ impl DebugEvaluate {
             isolate,
             function,
             DirectHandle::<Object>::new_T_669::<JSObject>(DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-                internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalProxy>(
+                <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalProxy>(
                     NativeContext::global_proxy(context.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 ),
                 isolate,
@@ -233,9 +233,9 @@ impl DebugEvaluate {
             return MaybeDirectHandle::<Object>::new();
         }
         let receiver = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalProxy>(
-                Context::global_proxy(context.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            ),
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalProxy>(Context::global_proxy(
+                context.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            )),
             isolate,
         );
         let maybe_result = Self::Evaluate(
@@ -267,15 +267,13 @@ impl DebugEvaluate {
         // Get context and receiver.
         let this_1 = JavaScriptStackFrameIterator::frame(it) as *const JavaScriptFrame;
         let native_context = DirectHandle::<Context>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
-                Context::native_context(
-                    internal_Cast_Tagged_Object_SourceLocation_520_19179::<Context>(
-                        JavaScriptFrame::context(this_1),
-                        SourceLocation::CurrentIfDebug(),
-                    )
-                    .op_arrow(),
-                ),
-            ),
+            <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(Context::native_context(
+                internal_Cast_Tagged_Object_SourceLocation_520_19179::<Context>(
+                    JavaScriptFrame::context(this_1),
+                    SourceLocation::CurrentIfDebug(),
+                )
+                .op_arrow(),
+            )),
             isolate,
         );
         // Materialize arguments as property on an extension object.
@@ -331,9 +329,9 @@ impl DebugEvaluate {
             isolate,
         );
         let receiver = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalProxy>(
-                Context::global_proxy(native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            ),
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalProxy>(Context::global_proxy(
+                native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            )),
             isolate,
         );
         let throw_on_side_effect = false;
@@ -497,9 +495,9 @@ impl DebugEvaluate_ContextBuilder {
                     for i in 0..keys_len {
                         let key = Handle::<String_>::internal_new_T_Isolate_ptr_8d6f3(
                             internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                     keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                        as *const TaggedArrayBase_FixedArray_Object,
+                                        as *const TaggedArrayBase<FixedArray, Object>,
                                     i,
                                 ),
                                 SourceLocation::CurrentIfDebug(),

@@ -795,7 +795,7 @@ pub unsafe fn MultiplySchoolbook(Z: RWDigits, X: Digits, Y: Digits) -> usize {
     } else if yn >= 2 {
         multiply_blocks(z, x, xn, y, yn)
     } else if yn == 1 {
-        multiply_by_1::<false>(z, x, xn, *y)
+        multiply_by_1::<false>(z, x, xn, get(y, 0))
     } else {
         0
     };
@@ -1047,6 +1047,7 @@ impl Processor {
         // and on that scratch space being big enough for our needs:
         // Since A.len() <= 2*n and inv.len == n+1, scratch_space == 3n + 1,
         // and {n} is capped by the max cached divisor size.
+        const { assert!(Self::kSmallScratchSize >= Self::kMaxCachedModDivisorSize * 3 + 1) };
         let mut scratch = Self::GetSmallScratch_NoCheck(this);
         RWDigits::set_len(&raw mut scratch, scratch_space);
         // Perform multiplication with inverse to get an estimated quotient.
@@ -1726,7 +1727,7 @@ unsafe fn row_of_4(
     y: *const usize,
 ) -> (usize, usize, usize, usize) {
     let (low, carry) = times(digit, get(y, 0), a.0);
-    *z = low;
+    set(z, 0, low);
     let (s0, carry) = times_2(digit, get(y, 1), a.1, carry);
     let (s1, carry) = times_2(digit, get(y, 2), a.2, carry);
     let (s2, carry) = times_2(digit, get(y, 3), a.3, carry);
@@ -2341,6 +2342,7 @@ pub struct Processor {
     pub divisor_count_: i32,
     pub cached_mod_fold_factor_: usize,
 }
+const _: () = assert!(Processor::kSmallScratchSize >= Processor::kMaxCachedModDivisorSize * 3 + 1);
 
 impl Processor {
     /// Takes ownership of {platform}.

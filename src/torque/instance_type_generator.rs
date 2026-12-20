@@ -17,9 +17,9 @@ use crate::lib::__vector::vector::{vector_unique_ptr_Declarable, vector_unique_p
 use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_3afa, multimap_i32_unique_ptr_InstanceTypeTree};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722, string,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
 };
 use crate::lib::unordered_map::unordered_map_1b46;
 use crate::src::torque::ast::InstanceTypeConstraints;
@@ -250,7 +250,7 @@ impl CompareUnconstrainedTypes {
         } else if (*a).num_values < (*b).num_values {
             false
         } else {
-            rt::zeroed!(__Cr_less_755af<string>).__Cr_call_string_ref_string_ref_const_50c87(
+            rt::zeroed!(__Cr_less_755af<basic_string<i8>>).__Cr_call_string_ref_string_ref_const_50c87(
                 AggregateType::name((*a).type_ as *const AggregateType),
                 AggregateType::name((*b).type_ as *const AggregateType),
             )
@@ -584,11 +584,11 @@ pub unsafe fn PrintInstanceTypes(
     it_list_single: *mut ostream,
     it_list_multiple: *mut ostream,
     it_list_range: *mut ostream,
-    indent: *const string,
+    indent: *const basic_string<i8>,
 ) {
-    let mut type_name = rt::room!(string);
+    let mut type_name = rt::room!(basic_string<i8>);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
             &raw mut type_name,
             {
@@ -599,8 +599,8 @@ pub unsafe fn PrintInstanceTypes(
         );
     }
     let _type_name = rt::guard(&raw mut type_name);
-    rt::local!(inner_indent, string);
-    string::__Cr_ctor_string_ref_366d5(inner_indent, indent);
+    rt::local!(inner_indent, basic_string<i8>);
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(inner_indent, indent);
     let _inner_indent = rt::guard(inner_indent);
     // Every type gets FIRST_/LAST_ range markers, aliasing the sole value for
     // single-instance-type classes. Generated CSA references the range markers
@@ -626,7 +626,7 @@ pub unsafe fn PrintInstanceTypes(
         c") \\\n".as_ptr(),
     );
     if (*root).num_values > 1 {
-        string::op_add_assign_i8_ptr(inner_indent, c"  ".as_ptr());
+        <basic_string<i8>>::op_add_assign_i8_ptr(inner_indent, c"  ".as_ptr());
     }
     if (*root).num_own_values == 1 {
         op_shl_char_traits_i8_i8_ptr(
@@ -799,7 +799,7 @@ pub unsafe fn PrintInstanceTypes(
 }
 
 impl ImplementationVisitor {
-    pub unsafe fn GenerateInstanceTypes(this: *mut Self, output_directory: *const string) {
+    pub unsafe fn GenerateInstanceTypes(this: *mut Self, output_directory: *const basic_string<i8>) {
         let mut instance_types: unique_ptr_InstanceTypeTree = rt::ok!(AssignInstanceTypes());
         let _instance_types = rt::guard(&raw mut instance_types);
         rt::local!(assigned_instance_types, stringstream);
@@ -831,7 +831,7 @@ impl ImplementationVisitor {
             std::ptr::null_mut::<rt::c_void>(),
         ) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 PrintInstanceTypes(
                     instance_types.get(),
                     (assigned_instance_types as *mut u8).add(16) as *mut ostream,
@@ -843,7 +843,7 @@ impl ImplementationVisitor {
                     (it_list_multiple as *mut u8).add(16) as *mut ostream,
                     (it_list_range as *mut u8).add(16) as *mut ostream,
                     {
-                        string::ctor_0(t_1.p(), c"  ".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_1.p(), c"  ".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_1.live()
                     },
                 );
@@ -855,15 +855,15 @@ impl ImplementationVisitor {
         rt::local!(header, stringstream);
         stringstream::ctor(header);
         let _header = rt::guard(header);
-        rt::local!(file_name, string);
-        string::ctor_0(file_name, c"instance-types.h".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(file_name, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(file_name, c"instance-types.h".as_ptr(), rt::zeroed!(allocator<i8>));
         let _file_name = rt::guard(file_name);
         {
             rt::local!(guard, IncludeGuardScope);
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 IncludeGuardScope::ctor(guard, (header as *mut u8).add(16) as *mut ostream, {
-                    string::__Cr_ctor_string_ref_366d5(t_2.p(), file_name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), file_name);
                     t_2.live()
                 });
             }
@@ -877,7 +877,7 @@ impl ImplementationVisitor {
                 c"#define TORQUE_ASSIGNED_INSTANCE_TYPES(V) \\\n".as_ptr(),
             );
             {
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8((header as *mut u8).add(16) as *mut ostream, {
                     stringstream::str__const(t_3.p(), assigned_instance_types);
                     t_3.live()
@@ -897,7 +897,7 @@ impl ImplementationVisitor {
                 c"#define TORQUE_ASSIGNED_INSTANCE_TYPE_LIST(V) \\\n".as_ptr(),
             );
             {
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8((header as *mut u8).add(16) as *mut ostream, {
                     stringstream::str__const(t_4.p(), values_list);
                     t_4.live()
@@ -906,9 +906,9 @@ impl ImplementationVisitor {
             op_shl_char_traits_i8_i8_ptr((header as *mut u8).add(16) as *mut ostream, c"\n".as_ptr());
         }
         {
-            rt::temp!(t_6, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_7, string);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
             Self::WriteFile(
                 this,
                 {
@@ -941,18 +941,22 @@ impl ImplementationVisitor {
         rt::local!(debug_classes_header, stringstream);
         stringstream::ctor(debug_classes_header);
         let _debug_classes_header = rt::guard(debug_classes_header);
-        rt::local!(debug_classes_file, string);
-        string::ctor_0(debug_classes_file, c"debug-reader-classes-list.h".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(debug_classes_file, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
+            debug_classes_file,
+            c"debug-reader-classes-list.h".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         let _debug_classes_file = rt::guard(debug_classes_file);
         {
             rt::local!(debug_classes_guard, IncludeGuardScope);
             {
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 IncludeGuardScope::ctor(
                     debug_classes_guard,
                     (debug_classes_header as *mut u8).add(16) as *mut ostream,
                     {
-                        string::__Cr_ctor_string_ref_366d5(t_8.p(), debug_classes_file);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_8.p(), debug_classes_file);
                         t_8.live()
                     },
                 );
@@ -964,7 +968,7 @@ impl ImplementationVisitor {
                 c"#define TORQUE_DEBUG_READER_CLASSES_SINGLE(V) \\\n".as_ptr(),
             );
             {
-                rt::temp!(t_9, string);
+                rt::temp!(t_9, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8((debug_classes_header as *mut u8).add(16) as *mut ostream, {
                     stringstream::str__const(t_9.p(), debug_reader_classes_single);
                     t_9.live()
@@ -980,7 +984,7 @@ impl ImplementationVisitor {
                 c"#define TORQUE_DEBUG_READER_CLASSES_MULTIPLE(V) \\\n".as_ptr(),
             );
             {
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8((debug_classes_header as *mut u8).add(16) as *mut ostream, {
                     stringstream::str__const(t_10.p(), debug_reader_classes_multiple);
                     t_10.live()
@@ -993,7 +997,7 @@ impl ImplementationVisitor {
                 c"#define TORQUE_DEBUG_READER_CLASSES_RANGE(V) \\\n".as_ptr(),
             );
             {
-                rt::temp!(t_11, string);
+                rt::temp!(t_11, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8((debug_classes_header as *mut u8).add(16) as *mut ostream, {
                     stringstream::str__const(t_11.p(), debug_reader_classes_range);
                     t_11.live()
@@ -1002,9 +1006,9 @@ impl ImplementationVisitor {
             op_shl_char_traits_i8_i8_ptr((debug_classes_header as *mut u8).add(16) as *mut ostream, c"\n".as_ptr());
         }
         {
-            rt::temp!(t_13, string);
-            rt::temp!(t_12, string);
-            rt::temp!(t_14, string);
+            rt::temp!(t_13, basic_string<i8>);
+            rt::temp!(t_12, basic_string<i8>);
+            rt::temp!(t_14, basic_string<i8>);
             Self::WriteFile(
                 this,
                 {
@@ -1039,15 +1043,19 @@ impl ImplementationVisitor {
         rt::local!(it_lists_header, stringstream);
         stringstream::ctor(it_lists_header);
         let _it_lists_header = rt::guard(it_lists_header);
-        rt::local!(it_lists_file, string);
-        string::ctor_0(it_lists_file, c"instance-type-checker-lists.h".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(it_lists_file, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
+            it_lists_file,
+            c"instance-type-checker-lists.h".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         let _it_lists_file = rt::guard(it_lists_file);
         {
             rt::local!(it_lists_guard, IncludeGuardScope);
             {
-                rt::temp!(t_15, string);
+                rt::temp!(t_15, basic_string<i8>);
                 IncludeGuardScope::ctor(it_lists_guard, (it_lists_header as *mut u8).add(16) as *mut ostream, {
-                    string::__Cr_ctor_string_ref_366d5(t_15.p(), it_lists_file);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_15.p(), it_lists_file);
                     t_15.live()
                 });
             }
@@ -1062,7 +1070,7 @@ impl ImplementationVisitor {
                 c"#define INSTANCE_TYPE_LIST_SINGLE(V) \\\n".as_ptr(),
             );
             {
-                rt::temp!(t_16, string);
+                rt::temp!(t_16, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8((it_lists_header as *mut u8).add(16) as *mut ostream, {
                     stringstream::str__const(t_16.p(), it_list_single);
                     t_16.live()
@@ -1075,7 +1083,7 @@ impl ImplementationVisitor {
                 c"#define INSTANCE_TYPE_LIST_MULTIPLE(V) \\\n".as_ptr(),
             );
             {
-                rt::temp!(t_17, string);
+                rt::temp!(t_17, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8((it_lists_header as *mut u8).add(16) as *mut ostream, {
                     stringstream::str__const(t_17.p(), it_list_multiple);
                     t_17.live()
@@ -1088,7 +1096,7 @@ impl ImplementationVisitor {
                 c"#define INSTANCE_TYPE_LIST_RANGE(V) \\\n".as_ptr(),
             );
             {
-                rt::temp!(t_18, string);
+                rt::temp!(t_18, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8((it_lists_header as *mut u8).add(16) as *mut ostream, {
                     stringstream::str__const(t_18.p(), it_list_range);
                     t_18.live()
@@ -1101,9 +1109,9 @@ impl ImplementationVisitor {
             );
         }
         {
-            rt::temp!(t_20, string);
-            rt::temp!(t_19, string);
-            rt::temp!(t_21, string);
+            rt::temp!(t_20, basic_string<i8>);
+            rt::temp!(t_19, basic_string<i8>);
+            rt::temp!(t_21, basic_string<i8>);
             Self::WriteFile(
                 this,
                 {

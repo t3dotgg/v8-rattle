@@ -48,10 +48,7 @@ impl<T: Copy> MaybeHandle<T> {
     // Include the non-inl header before the rest of the headers.
 
     #[inline(always)]
-    pub unsafe fn new_T_Isolate_ptr(
-        object: internal_Tagged_c3d49<T, Tagged_HeapObject>,
-        isolate: *mut Isolate,
-    ) -> Self {
+    pub unsafe fn new_T_Isolate_ptr(object: internal_Tagged_c3d49<T>, isolate: *mut Isolate) -> Self {
         Self::new_T_39::<T>(internal_handle_T_Isolate_ptr_72_3c72b::<T>(object, isolate))
     }
 
@@ -572,10 +569,7 @@ impl<T: Copy> MaybeDirectHandle<T> {
 
 impl MaybeDirectHandle<FixedArray> {
     #[inline(always)]
-    pub unsafe fn new_Tagged_FixedArray(
-        object: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-        isolate: *mut Isolate,
-    ) -> Self {
+    pub unsafe fn new_Tagged_FixedArray(object: internal_Tagged_c3d49<FixedArray>, isolate: *mut Isolate) -> Self {
         Self { handle_: MaybeHandle::<FixedArray>::new_T_Isolate_ptr(object, isolate), _of: std::marker::PhantomData }
     }
 }

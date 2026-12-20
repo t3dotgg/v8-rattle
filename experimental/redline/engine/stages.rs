@@ -8,17 +8,17 @@ use crate::experimental::redline::base::json::JsonObject;
 use crate::experimental::redline::base::json_parser::JsonValue;
 use crate::experimental::redline::base::log::StringPrintf;
 use crate::imports::strtol;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
-use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter_const_pair_string_JsonValue_ptr};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair};
+use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_string_JsonValue};
 use crate::lib::__vector::vector::{__Cr_vector_pair_string_JsonValue_da383, vector_JsonValue, vector_i32, vector_string};
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8, string,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8,
 };
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
@@ -148,14 +148,14 @@ pub unsafe fn SplitList(ret: *mut vector_string, text: basic_string_view<i8, cha
     core::mem::forget(_out);
 }
 
-pub unsafe fn TriggerList(ret: *mut string) {
-    string::ctor(ret);
+pub unsafe fn TriggerList(ret: *mut basic_string<i8>) {
+    <basic_string<i8>>::ctor(ret);
     let _out = rt::guard(ret);
     for t in rt::each_in(kTriggers.p()) {
-        if !string::__Cr_empty_const_672c8(ret) {
-            string::op_add_assign_i8_ptr(ret, c", ".as_ptr());
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(ret) {
+            <basic_string<i8>>::op_add_assign_i8_ptr(ret, c", ".as_ptr());
         }
-        string::op_add_assign_string_view_0(ret, (*t).name);
+        <basic_string<i8>>::op_add_assign_string_view_0(ret, (*t).name);
     }
     core::mem::forget(_out);
 }
@@ -225,7 +225,7 @@ impl CaptureRule {
             vector_string::begin_const(&raw const (*this).mutators).__i_,
             vector_string::end_const(&raw const (*this).mutators).__i_,
         ) {
-            if op_eq_i8_char_traits_i8_1(mutator, string::to_string_view(m)) {
+            if op_eq_i8_char_traits_i8_1(mutator, <basic_string<i8>>::to_string_view(m)) {
                 return true;
             }
         }
@@ -237,17 +237,17 @@ pub unsafe fn AddTriggers(
     stage: Stage,
     names: *const vector_string,
     out: *mut CaptureRule,
-    error: *mut string,
+    error: *mut basic_string<i8>,
 ) -> bool {
     for name in rt::each(vector_string::begin_const(names).__i_, vector_string::end_const(names).__i_) {
         let mut trigger: CaptureTrigger = 0;
-        if !ParseCaptureTrigger(string::to_string_view(name), &raw mut trigger) {
+        if !ParseCaptureTrigger(<basic_string<i8>>::to_string_view(name), &raw mut trigger) {
             {
-                rt::temp!(t_4, string);
-                rt::temp!(t_3, string);
-                rt::temp!(t_5, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_1.p(),
                     {
@@ -277,17 +277,17 @@ pub unsafe fn AddTriggers(
                     },
                     c")".as_ptr(),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_1.live());
             }
             return false;
         }
         if !CaptureTriggerApplies(stage, trigger) {
             {
-                rt::temp!(t_9, string);
-                rt::temp!(t_8, string);
-                rt::temp!(t_10, string);
-                rt::temp!(t_7, string);
-                rt::temp!(t_6, string);
+                rt::temp!(t_9, basic_string<i8>);
+                rt::temp!(t_8, basic_string<i8>);
+                rt::temp!(t_10, basic_string<i8>);
+                rt::temp!(t_7, basic_string<i8>);
+                rt::temp!(t_6, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_6.p(),
                     {
@@ -309,7 +309,11 @@ pub unsafe fn AddTriggers(
                                 t_8.live()
                             },
                             {
-                                string::ctor_string_view_0(t_10.p(), StageName(stage), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_string_view_0(
+                                    t_10.p(),
+                                    StageName(stage),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_10.live()
                             },
                         );
@@ -317,7 +321,7 @@ pub unsafe fn AddTriggers(
                     },
                     c" stage".as_ptr(),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_6.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_6.live());
             }
             return false;
         }
@@ -330,13 +334,18 @@ impl CaptureRule {
     /// {"on": [...], "mutators": [...], "max": N}; `stage` is used to check
     /// that the triggers apply. Flag form:
     /// "STAGE:TRIGGER[,TRIGGER..][:MUTATOR[,MUTATOR..]][:MAX]".
-    pub unsafe fn FromJson(stage: Stage, value: *const JsonValue, out: *mut Self, error: *mut string) -> bool {
+    pub unsafe fn FromJson(
+        stage: Stage,
+        value: *const JsonValue,
+        out: *mut Self,
+        error: *mut basic_string<i8>,
+    ) -> bool {
         Self::redline_op_assign_CaptureRule_ref_df57e(out, &mut rt::scoped(Self::new()).0);
         if JsonValue::is_null(value) {
             return true;
         }
         if !JsonValue::is_object(value) {
-            string::op_assign_i8_ptr(
+            <basic_string<i8>>::op_assign_i8_ptr(
                 error,
                 c"\"capture\" must be {\"on\": [trigger, ...], \"mutators\": [name, ...], \"max\": N}".as_ptr(),
             );
@@ -345,17 +354,17 @@ impl CaptureRule {
         let range_1 = JsonValue::as_object(value);
         let mut begin_1 = __Cr_vector_pair_string_JsonValue_da383::begin_const(range_1);
         let end_1 = __Cr_vector_pair_string_JsonValue_da383::end_const(range_1);
-        while !__Cr_op_eq_T_T_1f82b::<pair<string, JsonValue>>(begin_1, end_1) {
+        while !__Cr_op_eq_T_T_1f82b::<pair_string_JsonValue>(begin_1, end_1) {
             let parts = begin_1.op_deref();
-            let key = __Cr_get_T_604_b0417::<string, JsonValue>(parts);
-            let member = __Cr_get_T_604_94f2d::<string, JsonValue>(parts);
+            let key = __Cr_get_T_604_b0417::<basic_string<i8>, JsonValue>(parts);
+            let member = __Cr_get_T_604_94f2d::<basic_string<i8>, JsonValue>(parts);
             if op_eq_i8_char_traits_i8_allocator_i8(key, c"on".as_ptr()) {
                 let mut names = vector_string::new();
                 let _names = rt::guard(&raw mut names);
                 if JsonValue::is_string(member) {
                     {
                         rt::temp!(t_1, vector_string);
-                        SplitList(t_1.p(), string::to_string_view(JsonValue::as_string(member)));
+                        SplitList(t_1.p(), <basic_string<i8>>::to_string_view(JsonValue::as_string(member)));
                         vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut names, t_1.live());
                     }
                 } else if JsonValue::is_array(member) {
@@ -364,13 +373,19 @@ impl CaptureRule {
                         rt::each(vector_JsonValue::begin_const(range_2).__i_, vector_JsonValue::end_const(range_2).__i_)
                     {
                         if !JsonValue::is_string(v) {
-                            string::op_assign_i8_ptr(error, c"\"capture.on\" must be a list of trigger names".as_ptr());
+                            <basic_string<i8>>::op_assign_i8_ptr(
+                                error,
+                                c"\"capture.on\" must be a list of trigger names".as_ptr(),
+                            );
                             return false;
                         }
                         vector_string::__Cr_push_back_string_ref_ccded(&raw mut names, JsonValue::as_string(v));
                     }
                 } else {
-                    string::op_assign_i8_ptr(error, c"\"capture.on\" must be a list of trigger names".as_ptr());
+                    <basic_string<i8>>::op_assign_i8_ptr(
+                        error,
+                        c"\"capture.on\" must be a list of trigger names".as_ptr(),
+                    );
                     return false;
                 }
                 if !AddTriggers(stage, &raw const names, out, error) {
@@ -378,7 +393,10 @@ impl CaptureRule {
                 }
             } else if op_eq_i8_char_traits_i8_allocator_i8(key, c"mutators".as_ptr()) {
                 if !JsonValue::is_array(member) {
-                    string::op_assign_i8_ptr(error, c"\"capture.mutators\" must be a list of mutator names".as_ptr());
+                    <basic_string<i8>>::op_assign_i8_ptr(
+                        error,
+                        c"\"capture.mutators\" must be a list of mutator names".as_ptr(),
+                    );
                     return false;
                 }
                 let range_3 = JsonValue::as_array(member);
@@ -386,7 +404,7 @@ impl CaptureRule {
                     rt::each(vector_JsonValue::begin_const(range_3).__i_, vector_JsonValue::end_const(range_3).__i_)
                 {
                     if !JsonValue::is_string(v) {
-                        string::op_assign_i8_ptr(
+                        <basic_string<i8>>::op_assign_i8_ptr(
                             error,
                             c"\"capture.mutators\" must be a list of mutator names".as_ptr(),
                         );
@@ -397,19 +415,25 @@ impl CaptureRule {
                 // An empty list (no filter) is what the recorded configuration says
                 // for every stage; a real filter only makes sense where mutators run.
                 if stage != stage::kMutate && !vector_string::empty(&raw const (*out).mutators) {
-                    string::op_assign_i8_ptr(error, c"\"capture.mutators\" only applies to the mutate stage".as_ptr());
+                    <basic_string<i8>>::op_assign_i8_ptr(
+                        error,
+                        c"\"capture.mutators\" only applies to the mutate stage".as_ptr(),
+                    );
                     return false;
                 }
             } else if op_eq_i8_char_traits_i8_allocator_i8(key, c"max".as_ptr()) {
                 if !JsonValue::is_number(member) || JsonValue::as_number(member) < 0.0 {
-                    string::op_assign_i8_ptr(error, c"\"capture.max\" must be a non-negative number".as_ptr());
+                    <basic_string<i8>>::op_assign_i8_ptr(
+                        error,
+                        c"\"capture.max\" must be a non-negative number".as_ptr(),
+                    );
                     return false;
                 }
                 (*out).max = JsonValue::as_int(member) as i32;
             } else {
                 {
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_2.p(),
                         {
@@ -418,11 +442,11 @@ impl CaptureRule {
                         },
                         c"\" in \"capture\" (known: on, mutators, max)".as_ptr(),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_2.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_2.live());
                 }
                 return false;
             }
-            __wrap_iter_const_pair_string_JsonValue_ptr::__Cr_op_inc_9f5ff(&raw mut begin_1);
+            __wrap_iter::<*const pair_string_JsonValue>::__Cr_op_inc_9f5ff(&raw mut begin_1);
         }
         true
     }
@@ -431,7 +455,7 @@ impl CaptureRule {
         text: basic_string_view<i8, char_traits_i8>,
         stage: *mut Stage,
         out: *mut Self,
-        error: *mut string,
+        error: *mut basic_string<i8>,
     ) -> bool {
         // STAGE:TRIGGERS[:MUTATORS][:MAX]
         let mut parts = vector_string::new();
@@ -453,9 +477,9 @@ impl CaptureRule {
         }
         if vector_string::size(&raw const parts) < 2 || vector_string::size(&raw const parts) > 4 {
             {
-                rt::temp!(t_3, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_1.p(),
                     {
@@ -463,7 +487,7 @@ impl CaptureRule {
                             t_2.p(),
                             c"--capture expects STAGE:TRIGGER[,TRIGGER..][:MUTATOR[,MUTATOR..]][:MAX], got '".as_ptr(),
                             {
-                                string::ctor_string_view_0(t_3.p(), text, rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_string_view_0(t_3.p(), text, rt::zeroed!(allocator<i8>));
                                 t_3.live()
                             },
                         );
@@ -471,14 +495,14 @@ impl CaptureRule {
                     },
                     c"'".as_ptr(),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_1.live());
             }
             return false;
         }
-        if !ParseStage(string::to_string_view(vector_string::op_index(&raw mut parts, 0)), stage) {
+        if !ParseStage(<basic_string<i8>>::to_string_view(vector_string::op_index(&raw mut parts, 0)), stage) {
             {
-                rt::temp!(t_5, string);
-                rt::temp!(t_4, string);
+                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t_4, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_4.p(),
                     {
@@ -491,7 +515,7 @@ impl CaptureRule {
                     },
                     c"' (known: pick, prefix, mutate, check, minimize, publish)".as_ptr(),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_4.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_4.live());
             }
             return false;
         }
@@ -501,7 +525,7 @@ impl CaptureRule {
             !AddTriggers(
                 *stage,
                 {
-                    SplitList(t_6.p(), string::to_string_view(vector_string::op_index(&raw mut parts, 1)));
+                    SplitList(t_6.p(), <basic_string<i8>>::to_string_view(vector_string::op_index(&raw mut parts, 1)));
                     t_6.live()
                 },
                 out,
@@ -514,21 +538,23 @@ impl CaptureRule {
         // part that is all digits is the number.
         let mut i: usize = 2;
         while i < vector_string::size(&raw const parts) {
-            let part = vector_string::op_index(&raw mut parts, i) as *const string;
-            let number = !string::__Cr_empty_const_672c8(part)
-                && string::find_first_not_of(part, c"0123456789".as_ptr(), 0) == usize::MAX;
+            let part = vector_string::op_index(&raw mut parts, i) as *const basic_string<i8>;
+            let number = !<basic_string<i8>>::__Cr_empty_const_672c8(part)
+                && <basic_string<i8>>::find_first_not_of(part, c"0123456789".as_ptr(), 0) == usize::MAX;
             if number {
-                (*out).max = strtol(string::__Cr_c_str_const_e0295(part), std::ptr::null_mut::<*mut i8>(), 10) as i32;
+                (*out).max =
+                    strtol(<basic_string<i8>>::__Cr_c_str_const_e0295(part), std::ptr::null_mut::<*mut i8>(), 10)
+                        as i32;
             } else if *stage == stage::kMutate {
                 {
                     rt::temp!(t_7, vector_string);
-                    SplitList(t_7.p(), string::to_string_view(part));
+                    SplitList(t_7.p(), <basic_string<i8>>::to_string_view(part));
                     vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*out).mutators, t_7.live());
                 }
             } else {
                 {
-                    rt::temp!(t_9, string);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_9, basic_string<i8>);
+                    rt::temp!(t_8, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_8.p(),
                         {
@@ -541,7 +567,7 @@ impl CaptureRule {
                         },
                         c"')".as_ptr(),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_8.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_8.live());
                 }
                 return false;
             }
@@ -550,7 +576,7 @@ impl CaptureRule {
         true
     }
 
-    pub unsafe fn ToJson(ret: *mut string, this: *const Self) {
+    pub unsafe fn ToJson(ret: *mut basic_string<i8>, this: *const Self) {
         rt::local!(o, JsonObject);
         JsonObject::ctor(o);
         let _o = rt::guard(o);
@@ -599,7 +625,7 @@ impl StageTable {
     // ---------------------------------------------------------------
 
     /// {"pick": {"invocations": ..., ...}, ...} for the stats event.
-    pub unsafe fn ToJson(ret: *mut string, this: *const Self) {
+    pub unsafe fn ToJson(ret: *mut basic_string<i8>, this: *const Self) {
         rt::local!(o, JsonObject);
         JsonObject::ctor(o);
         let _o = rt::guard(o);
@@ -658,11 +684,11 @@ impl StageTable {
                 s.successes,
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 JsonObject::AddRaw(
                     o,
                     *(kStageNames.p() as *const basic_string_view<i8, char_traits_i8>).offset(i as isize),
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         JsonObject::ToString(t_1.p(), row);
                         t_1.live()
                     }),
@@ -674,7 +700,7 @@ impl StageTable {
 
     /// A table with shares: % of executions, % of time, % of timeouts,
     /// success rate. `enabled` selects the rows (StageOptions::stats).
-    pub unsafe fn Format(ret: *mut string, this: *const Self, enabled: *const bool) {
+    pub unsafe fn Format(ret: *mut basic_string<i8>, this: *const Self, enabled: *const bool) {
         rt::local!(rows, [StageStats_Snapshot; kNumStages as usize]);
         let mut total_execs: usize = 0;
         let mut total_time: usize = 0;
@@ -688,10 +714,10 @@ impl StageTable {
                 total_timeouts.wrapping_add((*(rows as *mut StageStats_Snapshot).offset(i as isize)).timeouts);
         }
         let share = StageTable_Format_Lambda { _empty: 0 };
-        string::ctor_0(ret, c"stages\n".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, c"stages\n".as_ptr(), rt::zeroed!(allocator<i8>));
         let _out = rt::guard(ret);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StringPrintf(
                 t_1.p(),
                 c"  %-9s %12s %12s %7s %10s %7s %9s %7s %9s\n".as_ptr(),
@@ -707,7 +733,7 @@ impl StageTable {
                     c"success%".as_ptr()
                 ),
             );
-            string::op_add_assign_string_ref(ret, t_1.live());
+            <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
         }
         for i in 0..kNumStages {
             if !*enabled.offset(i as isize) {
@@ -715,7 +741,7 @@ impl StageTable {
             }
             let s = (rows as *mut StageStats_Snapshot).offset(i as isize) as *const StageStats_Snapshot;
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StringPrintf(
                     t_2.p(),
                     c"  %-9.*s %12llu %12llu %6.1f%% %10.1f %6.1f%% %9llu %6.1f%% %8.1f%%\n".as_ptr(),
@@ -733,7 +759,7 @@ impl StageTable {
                         StageTable_Format_Lambda::call(&raw const share, (*s).successes, (*s).invocations)
                     ),
                 );
-                string::op_add_assign_string_ref(ret, t_2.live());
+                <basic_string<i8>>::op_add_assign_string_ref(ret, t_2.live());
             }
         }
         core::mem::forget(_out);
@@ -916,28 +942,28 @@ impl StageOptions {
 #[derive(Clone, Copy)]
 pub struct StageStats {
     /// times the stage ran
-    pub invocations: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub invocations: atomic_usize,
     /// target executions it caused
-    pub executions: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub executions: atomic_usize,
     /// wall time inside the stage (all workers)
-    pub time_us: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub time_us: atomic_usize,
     /// ... of which target execution time
-    pub exec_time_us: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub exec_time_us: atomic_usize,
     /// executions that timed out
-    pub timeouts: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub successes: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub timeouts: atomic_usize,
+    pub successes: atomic_usize,
 }
 
 impl StageStats {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            invocations: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
-            executions: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
-            time_us: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
-            exec_time_us: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
-            timeouts: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
-            successes: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
+            invocations: atomic_usize::__Cr_new_T_c444d(0),
+            executions: atomic_usize::__Cr_new_T_c444d(0),
+            time_us: atomic_usize::__Cr_new_T_c444d(0),
+            exec_time_us: atomic_usize::__Cr_new_T_c444d(0),
+            timeouts: atomic_usize::__Cr_new_T_c444d(0),
+            successes: atomic_usize::__Cr_new_T_c444d(0),
         }
     }
 }
@@ -957,27 +983,27 @@ impl StageStats {
     #[inline]
     pub unsafe fn snapshot(this: *const Self) -> StageStats_Snapshot {
         StageStats_Snapshot {
-            invocations: __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            invocations: <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).invocations.base.base,
                 memory_order_seq_cst,
             ),
-            executions: __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            executions: <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).executions.base.base,
                 memory_order_seq_cst,
             ),
-            time_us: __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            time_us: <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).time_us.base.base,
                 memory_order_seq_cst,
             ),
-            exec_time_us: __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            exec_time_us: <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).exec_time_us.base.base,
                 memory_order_seq_cst,
             ),
-            timeouts: __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            timeouts: <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).timeouts.base.base,
                 memory_order_seq_cst,
             ),
-            successes: __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            successes: <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).successes.base.base,
                 memory_order_seq_cst,
             ),

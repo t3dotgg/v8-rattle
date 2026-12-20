@@ -215,7 +215,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_TqWeakHomomorphicFixedArray, unique_ptr_b927, unique_ptr_cfa2,
 };
 use crate::lib::__vector::vector::{vector_string, vector_unique_ptr_ObjectProperty, vector_unique_ptr_StructProperty};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::tools::debug_helper::debug_helper::{PropertyKind, TypeCheckResult};
 use crate::tools::debug_helper::debug_helper_internal::{
     ObjectPropertiesResult, ObjectProperty, StackFrameResult, StructProperty, TqObject, TqObject_vtable,
@@ -11357,13 +11357,13 @@ impl unique_ptr_TqWeakHomomorphicFixedArray {
 #[inline]
 pub unsafe fn make_unique_53ed(
     __args: TypeCheckResult,
-    __args_2: *mut string,
+    __args_2: *mut basic_string<i8>,
     __args_3: *mut *const i8,
     __args_4: *mut vector_unique_ptr_ObjectProperty,
     __args_5: *mut vector_string,
 ) -> unique_ptr_ObjectPropertiesResult {
-    rt::temp!(t_2, string);
-    rt::temp!(t_3, string);
+    rt::temp!(t_2, basic_string<i8>);
+    rt::temp!(t_3, basic_string<i8>);
     rt::temp!(t_4, vector_unique_ptr_ObjectProperty);
     rt::temp!(t_5, vector_string);
     let p_1 = rt::operator_new(size_of::<ObjectPropertiesResult>()) as *mut ObjectPropertiesResult;
@@ -11371,11 +11371,11 @@ pub unsafe fn make_unique_53ed(
         p_1,
         __args,
         {
-            string::__Cr_ctor_string_ref_366d5(t_2.p(), __args_2);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), __args_2);
             t_2.live()
         },
         {
-            string::ctor_0(t_3.p(), *__args_3, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_3.p(), *__args_3, rt::zeroed!(allocator<i8>));
             t_3.live()
         },
         {
@@ -11396,18 +11396,18 @@ pub unsafe fn make_unique_a6cb(
     __args_2: *const [i8; 17],
     __args_3: *const [i8; 25],
 ) -> unique_ptr_ObjectPropertiesResult {
-    rt::temp!(t_2, string);
-    rt::temp!(t_3, string);
+    rt::temp!(t_2, basic_string<i8>);
+    rt::temp!(t_3, basic_string<i8>);
     let p_1 = rt::operator_new(size_of::<ObjectPropertiesResult>()) as *mut ObjectPropertiesResult;
     ObjectPropertiesResult::ctor(
         p_1,
         __args,
         {
-            string::ctor_0(t_2.p(), __args_2 as *const i8, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), __args_2 as *const i8, rt::zeroed!(allocator<i8>));
             t_2.live()
         },
         {
-            string::ctor_0(t_3.p(), __args_3 as *const i8, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_3.p(), __args_3 as *const i8, rt::zeroed!(allocator<i8>));
             t_3.live()
         },
     );
@@ -11417,21 +11417,21 @@ pub unsafe fn make_unique_a6cb(
 #[inline]
 pub unsafe fn make_unique_d8d8(
     __args: TypeCheckResult,
-    __args_2: *mut string,
+    __args_2: *mut basic_string<i8>,
     __args_3: *const [i8; 26],
 ) -> unique_ptr_ObjectPropertiesResult {
-    rt::temp!(t_2, string);
-    rt::temp!(t_3, string);
+    rt::temp!(t_2, basic_string<i8>);
+    rt::temp!(t_3, basic_string<i8>);
     let p_1 = rt::operator_new(size_of::<ObjectPropertiesResult>()) as *mut ObjectPropertiesResult;
     ObjectPropertiesResult::ctor(
         p_1,
         __args,
         {
-            string::__Cr_ctor_string_ref_366d5(t_2.p(), __args_2);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), __args_2);
             t_2.live()
         },
         {
-            string::ctor_0(t_3.p(), __args_3 as *const i8, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_3.p(), __args_3 as *const i8, rt::zeroed!(allocator<i8>));
             t_3.live()
         },
     );
@@ -11441,21 +11441,21 @@ pub unsafe fn make_unique_d8d8(
 #[inline]
 pub unsafe fn make_unique_7e32(
     __args: TypeCheckResult,
-    __args_2: *mut string,
+    __args_2: *mut basic_string<i8>,
     __args_3: *const [i8; 18],
 ) -> unique_ptr_ObjectPropertiesResult {
-    rt::temp!(t_2, string);
-    rt::temp!(t_3, string);
+    rt::temp!(t_2, basic_string<i8>);
+    rt::temp!(t_3, basic_string<i8>);
     let p_1 = rt::operator_new(size_of::<ObjectPropertiesResult>()) as *mut ObjectPropertiesResult;
     ObjectPropertiesResult::ctor(
         p_1,
         __args,
         {
-            string::__Cr_ctor_string_ref_c350e(t_2.p(), __args_2);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), __args_2);
             t_2.live()
         },
         {
-            string::ctor_0(t_3.p(), __args_3 as *const i8, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_3.p(), __args_3 as *const i8, rt::zeroed!(allocator<i8>));
             t_3.live()
         },
     );
@@ -11472,16 +11472,16 @@ pub unsafe fn make_unique_ObjectProperty_ceb9(
     __args_6: *mut vector_unique_ptr_StructProperty,
     __args_7: *mut PropertyKind,
 ) -> unique_ptr_ObjectProperty {
-    rt::temp!(t_2, string);
-    rt::temp!(t_3, string);
+    rt::temp!(t_2, basic_string<i8>);
+    rt::temp!(t_3, basic_string<i8>);
     rt::temp!(t_4, vector_unique_ptr_StructProperty);
     let p_1 = rt::operator_new(size_of::<ObjectProperty>()) as *mut ObjectProperty;
-    string::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
     ObjectProperty::ctor(
         p_1,
         t_2.live(),
         {
-            string::ctor_0(t_3.p(), *__args_2, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_3.p(), *__args_2, rt::zeroed!(allocator<i8>));
             t_3.live()
         },
         *__args_3,
@@ -11506,16 +11506,16 @@ pub unsafe fn make_unique_ObjectProperty_b0f5(
     __args_6: *mut vector_unique_ptr_StructProperty,
     __args_7: *mut PropertyKind,
 ) -> unique_ptr_ObjectProperty {
-    rt::temp!(t_2, string);
-    rt::temp!(t_3, string);
+    rt::temp!(t_2, basic_string<i8>);
+    rt::temp!(t_3, basic_string<i8>);
     rt::temp!(t_4, vector_unique_ptr_StructProperty);
     let p_1 = rt::operator_new(size_of::<ObjectProperty>()) as *mut ObjectProperty;
-    string::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
     ObjectProperty::ctor(
         p_1,
         t_2.live(),
         {
-            string::ctor_0(t_3.p(), __args_2 as *const i8, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_3.p(), __args_2 as *const i8, rt::zeroed!(allocator<i8>));
             t_3.live()
         },
         *__args_3,
@@ -11540,16 +11540,16 @@ pub unsafe fn make_unique_ObjectProperty_9ade(
     __args_6: *mut vector_unique_ptr_StructProperty,
     __args_7: *mut PropertyKind,
 ) -> unique_ptr_ObjectProperty {
-    rt::temp!(t_2, string);
-    rt::temp!(t_3, string);
+    rt::temp!(t_2, basic_string<i8>);
+    rt::temp!(t_3, basic_string<i8>);
     rt::temp!(t_4, vector_unique_ptr_StructProperty);
     let p_1 = rt::operator_new(size_of::<ObjectProperty>()) as *mut ObjectProperty;
-    string::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
     ObjectProperty::ctor(
         p_1,
         t_2.live(),
         {
-            string::ctor_0(t_3.p(), *__args_2, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_3.p(), *__args_2, rt::zeroed!(allocator<i8>));
             t_3.live()
         },
         *__args_3,
@@ -11583,15 +11583,15 @@ pub unsafe fn make_unique_StructProperty_4d63(
     __args_4: *const i32,
     __args_5: *mut i32,
 ) -> unique_ptr_StructProperty {
-    rt::temp!(t_2, string);
-    rt::temp!(t_3, string);
+    rt::temp!(t_2, basic_string<i8>);
+    rt::temp!(t_3, basic_string<i8>);
     let p_1 = rt::operator_new(size_of::<StructProperty>()) as *mut StructProperty;
-    string::ctor_0(t_2.p(), __args, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_2.p(), __args, rt::zeroed!(allocator<i8>));
     StructProperty::ctor(
         p_1,
         t_2.live(),
         {
-            string::ctor_0(t_3.p(), *__args_2, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_3.p(), *__args_2, rt::zeroed!(allocator<i8>));
             t_3.live()
         },
         *__args_3 as usize,

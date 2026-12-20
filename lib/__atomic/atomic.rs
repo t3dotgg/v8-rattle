@@ -9,27 +9,22 @@
 // From third_party/libc++/src/include/__atomic/atomic.h
 
 use crate::lib::__atomic::memory_order::{memory_order, memory_order_seq_cst};
-use crate::lib::__atomic::support::{
-    __cxx_atomic_impl, __cxx_atomic_impl_WaitState, __cxx_atomic_impl_i32, __cxx_atomic_impl_usize,
-};
+use crate::lib::__atomic::support::__cxx_atomic_impl;
 use crate::lib::__atomic::support::c11::{
-    __Cr___cxx_atomic_base_impl_4cd1b, __Cr___cxx_atomic_base_impl_a07a1, __Cr___cxx_atomic_base_impl_fn_5cd89,
-    __Cr___cxx_atomic_base_impl_fn_809fc, __cxx_atomic_compare_exchange_strong, __cxx_atomic_compare_exchange_weak,
-    __cxx_atomic_exchange, __cxx_atomic_fetch_add_i32, __cxx_atomic_fetch_add_usize, __cxx_atomic_fetch_and_usize,
-    __cxx_atomic_fetch_or_usize, __cxx_atomic_fetch_sub_i32, __cxx_atomic_fetch_sub_usize, __cxx_atomic_load,
-    __cxx_atomic_store,
+    __Cr___cxx_atomic_base_impl_4cd1b, __Cr___cxx_atomic_base_impl_a07a1, __cxx_atomic_compare_exchange_strong,
+    __cxx_atomic_compare_exchange_weak, __cxx_atomic_exchange, __cxx_atomic_fetch_add_i32,
+    __cxx_atomic_fetch_add_usize, __cxx_atomic_fetch_and_usize, __cxx_atomic_fetch_or_usize,
+    __cxx_atomic_fetch_sub_i32, __cxx_atomic_fetch_sub_usize, __cxx_atomic_load, __cxx_atomic_store,
 };
-use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_string_0};
+use crate::lib::__optional::optional::optional_string;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::LogSeverity;
 use crate::lib::third_party::abseil_cpp::absl::strings::cord::Cord;
-use crate::lib::third_party::abseil_cpp::absl::strings::internal::cordz_info::CordzInfo;
 use crate::opaque::NumberRangeFormatterImpl;
 use crate::src::base::platform::time::TimeTicks;
 use crate::src::base::thread_id::ThreadId;
-use crate::third_party::abseil_cpp::absl::container::internal::hashtablez_sampler::HashtablezInfo;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::corpus::feature_weights::FeatureWeights;
 #[cfg(feature = "redline")]
@@ -118,26 +113,14 @@ use crate::src::wasm::wasm_features::WasmDetectedFeatures;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __Cr___atomic_base_65f19<_Tp, T> {
+pub struct __Cr___atomic_base_65f19<_Tp, T = __Cr___cxx_atomic_base_impl_4cd1b<_Tp>> {
     pub __a_: __cxx_atomic_impl<_Tp, T>,
     pub _of: std::marker::PhantomData<_Tp>,
 }
 
-pub type __atomic_base_ForceState_0 = __Cr___atomic_base_65f19<u32, __Cr___cxx_atomic_base_impl_4cd1b<u32>>;
-
-pub type __atomic_base_WaitState_0 = __Cr___atomic_base_65f19<u8, __Cr___cxx_atomic_base_impl_4cd1b<u8>>;
-
-pub type __atomic_base_HashtablezInfo_ptr_0 =
-    __Cr___atomic_base_65f19<*mut HashtablezInfo, __Cr___cxx_atomic_base_impl_4cd1b<*mut HashtablezInfo>>;
-
-pub type __atomic_base_CordzInfo_ptr_0 =
-    __Cr___atomic_base_65f19<*mut CordzInfo, __Cr___cxx_atomic_base_impl_4cd1b<*mut CordzInfo>>;
-
 #[cfg(feature = "unittests")]
 pub type __atomic_base_MaskedPointer_0 =
     __Cr___atomic_base_65f19<MaskedPointer, __Cr___cxx_atomic_base_impl_4cd1b<MaskedPointer>>;
-
-pub type __atomic_base_bool_0 = __Cr___atomic_base_65f19<bool, __Cr___cxx_atomic_base_impl_4cd1b<bool>>;
 
 #[cfg(feature = "redline")]
 pub type __atomic_base_const_FeatureWeights_ptr_0 =
@@ -182,10 +165,6 @@ pub type __atomic_base_NumberRangeFormatterImpl_ptr_0 = __Cr___atomic_base_65f19
     __Cr___cxx_atomic_base_impl_4cd1b<*mut NumberRangeFormatterImpl>,
 >;
 
-pub type __atomic_base_i32_0 = __Cr___atomic_base_65f19<i32, __Cr___cxx_atomic_base_impl_4cd1b<i32>>;
-
-pub type __atomic_base_isize_0 = __Cr___atomic_base_65f19<isize, __Cr___cxx_atomic_base_impl_4cd1b<isize>>;
-
 #[cfg(feature = "unittests")]
 pub type __atomic_base_State_ptr_0 =
     __Cr___atomic_base_65f19<*mut DFA_State, __Cr___cxx_atomic_base_impl_4cd1b<*mut DFA_State>>;
@@ -202,14 +181,7 @@ pub type __atomic_base_atomic_i32_ptr_0 =
     __Cr___atomic_base_65f19<*mut atomic_i32, __Cr___cxx_atomic_base_impl_4cd1b<*mut atomic_i32>>;
 
 pub type __Cr___atomic_base_fn_0_cc2b2 = __Cr___atomic_base_65f19<
-    Option<
-        unsafe fn(
-            *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-            basic_string_view<i8, char_traits_i8>,
-            *const Cord,
-        ),
-    >,
-    __Cr___cxx_atomic_base_impl_fn_5cd89,
+    Option<unsafe fn(*mut optional_string, basic_string_view<i8, char_traits_i8>, *const Cord)>,
 >;
 
 #[cfg(feature = "v8")]
@@ -220,8 +192,6 @@ pub type __atomic_base_u8_ptr_0 = __Cr___atomic_base_65f19<*mut u8, __Cr___cxx_a
 
 pub type __atomic_base_usize_ptr_0 =
     __Cr___atomic_base_65f19<*mut usize, __Cr___cxx_atomic_base_impl_4cd1b<*mut usize>>;
-
-pub type __atomic_base_usize_0 = __Cr___atomic_base_65f19<usize, __Cr___cxx_atomic_base_impl_4cd1b<usize>>;
 
 pub type __atomic_base_u16_0 = __Cr___atomic_base_65f19<u16, __Cr___cxx_atomic_base_impl_4cd1b<u16>>;
 
@@ -368,18 +338,8 @@ pub type __atomic_base_WasmCode_ptr_0 =
 pub type __atomic_base_WasmDetectedFeatures_0 =
     __Cr___atomic_base_65f19<WasmDetectedFeatures, __Cr___cxx_atomic_base_impl_4cd1b<WasmDetectedFeatures>>;
 
-pub type __Cr___atomic_base_fn_0_d1535 =
-    __Cr___atomic_base_65f19<Option<unsafe fn()>, __Cr___cxx_atomic_base_impl_4cd1b<Option<unsafe fn()>>>;
-
-pub type __Cr___atomic_base_fn_0_44251 = __Cr___atomic_base_65f19<
-    Option<unsafe fn(LogSeverity, *const i8, i32, *const string)>,
-    __Cr___cxx_atomic_base_impl_fn_809fc,
->;
-
-pub type __Cr___atomic_base_fn_0_6aba9 = __Cr___atomic_base_65f19<
-    Option<unsafe fn(*const HashtablezInfo)>,
-    __Cr___cxx_atomic_base_impl_4cd1b<Option<unsafe fn(*const HashtablezInfo)>>,
->;
+pub type __Cr___atomic_base_fn_0_44251 =
+    __Cr___atomic_base_65f19<Option<unsafe fn(LogSeverity, *const i8, i32, *const basic_string<i8>)>>;
 
 pub type __Cr___atomic_base_fn_0_84556 = __Cr___atomic_base_65f19<
     Option<unsafe fn(*const i8, usize)>,
@@ -398,9 +358,6 @@ pub type __Cr___atomic_base_fn_0_25283 = __Cr___atomic_base_65f19<
     __Cr___cxx_atomic_base_impl_4cd1b<Option<unsafe fn(*const DFAStateCacheReset)>>,
 >;
 
-pub type __atomic_base_void_ptr_0 =
-    __Cr___atomic_base_65f19<*mut rt::c_void, __Cr___cxx_atomic_base_impl_4cd1b<*mut rt::c_void>>;
-
 impl<_Tp: Copy> __Cr___atomic_base_65f19<_Tp, __Cr___cxx_atomic_base_impl_4cd1b<_Tp>> {
     #[inline]
     pub unsafe fn store(this: *mut Self, __d: _Tp, __m: memory_order) {
@@ -416,11 +373,6 @@ impl<_Tp: Copy> __Cr___atomic_base_65f19<_Tp, __Cr___cxx_atomic_base_impl_4cd1b<
     }
 
     #[inline]
-    pub unsafe fn exchange(this: *mut Self, __d: _Tp, __m: memory_order) -> _Tp {
-        __cxx_atomic_exchange::<_Tp>(&raw mut (*this).__a_ as *mut __Cr___cxx_atomic_base_impl_4cd1b<_Tp>, __d, __m)
-    }
-
-    #[inline]
     pub unsafe fn compare_exchange_weak_memory_order(
         this: *mut Self,
         __e: *mut _Tp,
@@ -429,23 +381,6 @@ impl<_Tp: Copy> __Cr___atomic_base_65f19<_Tp, __Cr___cxx_atomic_base_impl_4cd1b<
         __f: memory_order,
     ) -> bool {
         __cxx_atomic_compare_exchange_weak::<_Tp>(
-            &raw mut (*this).__a_ as *mut __Cr___cxx_atomic_base_impl_4cd1b<_Tp>,
-            __e,
-            __d,
-            __s,
-            __f,
-        )
-    }
-
-    #[inline]
-    pub unsafe fn compare_exchange_strong_memory_order(
-        this: *mut Self,
-        __e: *mut _Tp,
-        __d: _Tp,
-        __s: memory_order,
-        __f: memory_order,
-    ) -> bool {
-        __cxx_atomic_compare_exchange_strong::<_Tp>(
             &raw mut (*this).__a_ as *mut __Cr___cxx_atomic_base_impl_4cd1b<_Tp>,
             __e,
             __d,
@@ -541,10 +476,34 @@ impl<T: Copy, const N: usize>
     }
 }
 
-impl __atomic_base_i32_0 {
+impl __Cr___atomic_base_65f19<i32> {
     #[inline]
     pub unsafe fn to_i32(this: *const Self) -> i32 {
         Self::__Cr_load_memory_order_const_a0a8f(this, memory_order_seq_cst)
+    }
+}
+
+impl<_Tp: Copy> __Cr___atomic_base_65f19<_Tp> {
+    #[inline]
+    pub unsafe fn exchange(this: *mut Self, __d: _Tp, __m: memory_order) -> _Tp {
+        __cxx_atomic_exchange::<_Tp>(&raw mut (*this).__a_ as *mut __Cr___cxx_atomic_base_impl_4cd1b<_Tp>, __d, __m)
+    }
+
+    #[inline]
+    pub unsafe fn compare_exchange_strong_memory_order(
+        this: *mut Self,
+        __e: *mut _Tp,
+        __d: _Tp,
+        __s: memory_order,
+        __f: memory_order,
+    ) -> bool {
+        __cxx_atomic_compare_exchange_strong::<_Tp>(
+            &raw mut (*this).__a_ as *mut __Cr___cxx_atomic_base_impl_4cd1b<_Tp>,
+            __e,
+            __d,
+            __s,
+            __f,
+        )
     }
 }
 
@@ -568,24 +527,24 @@ impl<T: Copy> __Cr___atomic_base_65f19<*mut T, __Cr___cxx_atomic_base_impl_4cd1b
     }
 }
 
-impl __atomic_base_i32_0 {
+impl __Cr___atomic_base_65f19<i32> {
     #[inline]
     pub unsafe fn __Cr_new_3206b() -> Self {
-        Self { __a_: __cxx_atomic_impl_i32::new(0), _of: std::marker::PhantomData }
+        Self { __a_: <__cxx_atomic_impl<i32>>::new(0), _of: std::marker::PhantomData }
     }
 }
 
-impl __atomic_base_WaitState_0 {
+impl __Cr___atomic_base_65f19<u8> {
     #[inline]
     pub unsafe fn __Cr_new_7cacf() -> Self {
-        Self { __a_: __cxx_atomic_impl_WaitState::new(0), _of: std::marker::PhantomData }
+        Self { __a_: <__cxx_atomic_impl<u8>>::new(0), _of: std::marker::PhantomData }
     }
 }
 
-impl __atomic_base_usize_0 {
+impl __Cr___atomic_base_65f19<usize> {
     #[inline]
     pub unsafe fn __Cr_new_be090() -> Self {
-        Self { __a_: __cxx_atomic_impl_usize::new(0), _of: std::marker::PhantomData }
+        Self { __a_: <__cxx_atomic_impl<usize>>::new(0), _of: std::marker::PhantomData }
     }
 }
 
@@ -599,7 +558,7 @@ pub struct __Cr___atomic_base_b8bb1<_Tp> {
 
 impl __Cr___atomic_base_b8bb1<usize> {
     #[inline]
-    pub unsafe fn __Cr_new_ea801() -> Self { Self { base: __atomic_base_usize_0::__Cr_new_be090() } }
+    pub unsafe fn __Cr_new_ea801() -> Self { Self { base: <__Cr___atomic_base_65f19<usize>>::__Cr_new_be090() } }
 
     #[inline]
     pub unsafe fn fetch_add_usize(this: *mut Self, __op: usize, __m: memory_order) -> usize {
@@ -659,7 +618,7 @@ impl __Cr___atomic_base_b8bb1<i32> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __Cr_atomic_d82f7<_Tp, T> {
+pub struct __Cr_atomic_d82f7<_Tp, T = __Cr___atomic_base_65f19<_Tp, __Cr___cxx_atomic_base_impl_4cd1b<_Tp>>> {
     pub base: T,
     pub _of: std::marker::PhantomData<_Tp>,
 }
@@ -671,6 +630,12 @@ pub type atomic_isize = __Cr_atomic_d82f7<isize, __Cr___atomic_base_b8bb1<isize>
 pub type atomic_i16 = __Cr_atomic_d82f7<i16, __Cr___atomic_base_b8bb1<i16>>;
 
 pub type atomic_i8 = __Cr_atomic_d82f7<i8, __Cr___atomic_base_b8bb1<i8>>;
+
+pub type atomic_u8 = __Cr_atomic_d82f7<u8, __Cr___atomic_base_b8bb1<u8>>;
+
+pub type atomic_u32 = __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>;
+
+pub type atomic_usize = __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>;
 
 pub type atomic_u16 = __Cr_atomic_d82f7<u16, __Cr___atomic_base_b8bb1<u16>>;
 
@@ -721,7 +686,7 @@ pub type atomic_26d2 = __Cr_atomic_d82f7<
 pub type atomic_c8a1 =
     __Cr_atomic_d82f7<TaggedPayload<TrustedPointerTableEntry_TrustedPointerTaggingScheme>, __atomic_base_0b20>;
 
-impl __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>> {
+impl atomic_usize {
     #[inline]
     pub unsafe fn __Cr_new_7b0b1() -> Self {
         Self { base: __Cr___atomic_base_b8bb1::<usize>::__Cr_new_ea801(), _of: std::marker::PhantomData }
@@ -787,17 +752,11 @@ pub struct __Cr_atomic_d8969<_Tp> {
     pub base: __Cr___atomic_base_65f19<_Tp, __Cr___cxx_atomic_base_impl_4cd1b<_Tp>>,
 }
 
-pub type __Cr_atomic_fn_1879e = __Cr_atomic_d8969<
-    Option<
-        unsafe fn(
-            *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-            basic_string_view<i8, char_traits_i8>,
-            *const Cord,
-        ),
-    >,
->;
+pub type __Cr_atomic_fn_1879e =
+    __Cr_atomic_d8969<Option<unsafe fn(*mut optional_string, basic_string_view<i8, char_traits_i8>, *const Cord)>>;
 
-pub type __Cr_atomic_fn_b6e7c = __Cr_atomic_d8969<Option<unsafe fn(LogSeverity, *const i8, i32, *const string)>>;
+pub type __Cr_atomic_fn_b6e7c =
+    __Cr_atomic_d8969<Option<unsafe fn(LogSeverity, *const i8, i32, *const basic_string<i8>)>>;
 
 impl<T: Copy> __Cr_atomic_d8969<*const T> {
     #[inline]

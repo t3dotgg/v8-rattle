@@ -14,7 +14,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__vector::vector::{__Cr_vector_Value_ee7f6, vector_DebugSideTableEntry, vector_WasmFunction, vector_i32};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::base::vector::{
     VectorOf_265, base_VectorOf_T_256_c0fd9, base_VectorOf_T_usize_249_a1b3f, base_Vector_d161b,
@@ -520,11 +520,11 @@ pub static LiftoffInspectionTest_Liftoff_deterministic_simple_Test_test_info_: r
 
 pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_simple_Test_test_info_() {
     *LiftoffInspectionTest_Liftoff_deterministic_simple_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d9ee);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_deterministic_simple".as_ptr(),
@@ -534,7 +534,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_simple_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -649,11 +649,11 @@ pub static LiftoffInspectionTest_Liftoff_deterministic_call_Test_test_info_: rt:
 
 pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_call_Test_test_info_() {
     *LiftoffInspectionTest_Liftoff_deterministic_call_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2bc9_12bc9);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_deterministic_call".as_ptr(),
@@ -663,7 +663,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_call_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -782,11 +782,11 @@ pub static LiftoffInspectionTest_Liftoff_deterministic_indirect_call_Test_test_i
 
 pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_indirect_call_Test_test_info_() {
     *LiftoffInspectionTest_Liftoff_deterministic_indirect_call_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_afac);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_deterministic_indirect_call".as_ptr(),
@@ -796,7 +796,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_indirect_call_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -915,11 +915,11 @@ pub static LiftoffInspectionTest_Liftoff_deterministic_loop_Test_test_info_: rt:
 
 pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_loop_Test_test_info_() {
     *LiftoffInspectionTest_Liftoff_deterministic_loop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a417_ca417);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_deterministic_loop".as_ptr(),
@@ -929,7 +929,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_loop_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1038,11 +1038,11 @@ pub static LiftoffInspectionTest_Liftoff_deterministic_trap_Test_test_info_: rt:
 
 pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_trap_Test_test_info_() {
     *LiftoffInspectionTest_Liftoff_deterministic_trap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_25c2);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_deterministic_trap".as_ptr(),
@@ -1052,7 +1052,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_deterministic_trap_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1202,11 +1202,11 @@ pub static LiftoffInspectionTest_Liftoff_debug_side_table_simple_Test_test_info_
 
 pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_simple_Test_test_info_() {
     *LiftoffInspectionTest_Liftoff_debug_side_table_simple_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9c89);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_debug_side_table_simple".as_ptr(),
@@ -1216,7 +1216,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_simple_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1380,11 +1380,11 @@ pub static LiftoffInspectionTest_Liftoff_debug_side_table_call_Test_test_info_: 
 
 pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_call_Test_test_info_() {
     *LiftoffInspectionTest_Liftoff_debug_side_table_call_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_18a4);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_debug_side_table_call".as_ptr(),
@@ -1394,7 +1394,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_call_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1569,11 +1569,11 @@ pub static LiftoffInspectionTest_Liftoff_debug_side_table_call_const_Test_test_i
 
 pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_call_const_Test_test_info_() {
     *LiftoffInspectionTest_Liftoff_debug_side_table_call_const_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b325);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_debug_side_table_call_const".as_ptr(),
@@ -1583,7 +1583,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_call_const_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1782,11 +1782,11 @@ pub static LiftoffInspectionTest_Liftoff_debug_side_table_indirect_call_Test_tes
 
 pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_indirect_call_Test_test_info_() {
     *LiftoffInspectionTest_Liftoff_debug_side_table_indirect_call_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8696);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_debug_side_table_indirect_call".as_ptr(),
@@ -1796,7 +1796,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_indirect_call
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1970,11 +1970,11 @@ pub static LiftoffInspectionTest_Liftoff_debug_side_table_loop_Test_test_info_: 
 
 pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_loop_Test_test_info_() {
     *LiftoffInspectionTest_Liftoff_debug_side_table_loop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3269);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_debug_side_table_loop".as_ptr(),
@@ -1984,7 +1984,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_loop_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2148,11 +2148,11 @@ pub static LiftoffInspectionTest_Liftoff_debug_side_table_trap_Test_test_info_: 
 
 pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_trap_Test_test_info_() {
     *LiftoffInspectionTest_Liftoff_debug_side_table_trap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bb3b);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_debug_side_table_trap".as_ptr(),
@@ -2162,7 +2162,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_trap_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2344,11 +2344,11 @@ pub static LiftoffInspectionTest_Liftoff_breakpoint_simple_Test_test_info_: rt::
 
 pub unsafe fn start_LiftoffInspectionTest_Liftoff_breakpoint_simple_Test_test_info_() {
     *LiftoffInspectionTest_Liftoff_breakpoint_simple_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_98fc);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_breakpoint_simple".as_ptr(),
@@ -2358,7 +2358,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_breakpoint_simple_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2562,11 +2562,11 @@ pub static LiftoffInspectionTest_Liftoff_debug_side_table_catch_all_Test_test_in
 
 pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_catch_all_Test_test_info_() {
     *LiftoffInspectionTest_Liftoff_debug_side_table_catch_all_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4d37);
-        string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Liftoff_debug_side_table_catch_all".as_ptr(),
@@ -2576,7 +2576,7 @@ pub unsafe fn start_LiftoffInspectionTest_Liftoff_debug_side_table_catch_all_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2732,11 +2732,11 @@ pub static LiftoffInspectionTest_Regress1199526_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_LiftoffInspectionTest_Regress1199526_Test_test_info_() {
     *LiftoffInspectionTest_Regress1199526_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_21d3);
-            string::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LiftoffInspectionTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Regress1199526".as_ptr(),
@@ -2746,7 +2746,7 @@ pub unsafe fn start_LiftoffInspectionTest_Regress1199526_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/liftoff-inspection-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

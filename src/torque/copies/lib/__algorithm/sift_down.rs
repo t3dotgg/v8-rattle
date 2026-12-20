@@ -10,11 +10,16 @@
 
 use crate::lib::__algorithm::comp::__Cr___less_9257e;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::torque::types::ObjectSlotKind;
 
 #[inline]
-pub unsafe fn __sift_down_9c0a(__first: *mut string, __comp: *mut __Cr___less_9257e, __len: isize, mut __start: isize) {
+pub unsafe fn __sift_down_9c0a(
+    __first: *mut basic_string<i8>,
+    __comp: *mut __Cr___less_9257e,
+    __len: isize,
+    mut __start: isize,
+) {
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
@@ -38,17 +43,17 @@ pub unsafe fn __sift_down_9c0a(__first: *mut string, __comp: *mut __Cr___less_92
         // we are, __start is larger than its largest child
         return;
     }
-    rt::local!(top, string);
-    string::__Cr_ctor_string_ref_c350e(
+    rt::local!(top, basic_string<i8>);
+    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
         top,
-        _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__first.offset(__start)),
+        _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(__first.offset(__start)),
     );
     let _top = rt::guard(top);
     loop {
         // we are not in heap-order, swap the parent with its largest child
-        string::__Cr_op_assign_string_ref_7549b(
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
             __first.offset(__start),
-            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__first.offset(child)),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(__first.offset(child)),
         );
         __start = child;
         if __len.wrapping_sub(2) / 2 < child {
@@ -70,7 +75,7 @@ pub unsafe fn __sift_down_9c0a(__first: *mut string, __comp: *mut __Cr___less_92
             break;
         }
     }
-    string::__Cr_op_assign_string_ref_7549b(__first.offset(__start), top);
+    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(__first.offset(__start), top);
 }
 
 #[inline]
@@ -125,10 +130,10 @@ pub unsafe fn __sift_down_c1be(
 
 #[inline]
 pub unsafe fn __floyd_sift_down_7922(
-    __first: *mut string,
+    __first: *mut basic_string<i8>,
     __comp: *mut __Cr___less_9257e,
     __len: isize,
-) -> *mut string {
+) -> *mut basic_string<i8> {
     let mut hole = __first;
     let mut child_i = __first;
     let mut child: isize = 0;
@@ -143,9 +148,9 @@ pub unsafe fn __floyd_sift_down_7922(
             child = child.wrapping_add(1);
         }
         // swap __hole with its largest child
-        string::__Cr_op_assign_string_ref_7549b(
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
             hole,
-            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(child_i),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(child_i),
         );
         hole = child_i;
         // if __hole is now a leaf, we're done

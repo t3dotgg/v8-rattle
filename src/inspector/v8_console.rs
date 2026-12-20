@@ -50,7 +50,7 @@ use crate::lib::initializer_list::initializer_list_string_view;
 use crate::lib::set::set_string_view;
 use crate::lib::source_location::{__Cr_source_location___impl_value_f4547, source_location};
 use crate::lib::span::span_const_Local_Value;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::base::logging::V8_Fatal;
@@ -116,7 +116,7 @@ pub struct ConsoleHelper {
     pub m_info: *const ConsoleCallArguments,
     pub m_consoleContext: *const ConsoleContext,
     pub m_inspector: *mut V8InspectorImpl,
-    pub m_inspectedContext: shared_ptr<InspectedContext, *mut InspectedContext>,
+    pub m_inspectedContext: shared_ptr<InspectedContext>,
 }
 
 impl rt::Destroy for ConsoleHelper {
@@ -126,9 +126,7 @@ impl rt::Destroy for ConsoleHelper {
 
 impl ConsoleHelper {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<InspectedContext, *mut InspectedContext>::dtor(&raw mut (*this).m_inspectedContext);
-    }
+    pub unsafe fn dtor(this: *mut Self) { <shared_ptr<InspectedContext>>::dtor(&raw mut (*this).m_inspectedContext); }
 
     #[inline]
     pub unsafe fn new(
@@ -140,7 +138,7 @@ impl ConsoleHelper {
             m_info: info,
             m_consoleContext: consoleContext,
             m_inspector: inspector,
-            m_inspectedContext: shared_ptr::<InspectedContext, *mut InspectedContext>::__Cr_new_2f63b(),
+            m_inspectedContext: <shared_ptr<InspectedContext>>::__Cr_new_2f63b(),
         }
     }
 
@@ -159,8 +157,8 @@ impl ConsoleHelper {
     }
 
     #[inline]
-    pub unsafe fn injectedScript(this: *mut Self, sessionId: i32) -> shared_ptr<InjectedScript, *mut InjectedScript> {
-        shared_ptr::<InspectedContext, *mut InspectedContext>::__Cr_op_assign_T_9eac1(
+    pub unsafe fn injectedScript(this: *mut Self, sessionId: i32) -> shared_ptr<InjectedScript> {
+        <shared_ptr<InspectedContext>>::__Cr_op_assign_T_9eac1(
             &raw mut (*this).m_inspectedContext,
             &mut rt::scoped(V8InspectorImpl::getContext_i32(
                 (*this).m_inspector,
@@ -170,9 +168,7 @@ impl ConsoleHelper {
             .0,
         );
         if !(*this).m_inspectedContext.__Cr_to_bool_const_8afed() {
-            return shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<
-                rt::c_void,
-            >());
+            return <shared_ptr<InjectedScript>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>());
         }
         InspectedContext::getInjectedScript((*this).m_inspectedContext.op_arrow(), sessionId)
     }
@@ -2300,14 +2296,16 @@ pub unsafe fn IsUnsafeCommandLineAPIFn(
     name: Local<Name>,
     isolate: *mut Isolate,
 ) -> bool {
-    rt::local!(nameStr, string);
+    rt::local!(nameStr, basic_string<i8>);
     {
         rt::temp!(t_1, String16);
         toProtocolStringWithTypeCheck(t_1.p(), isolate, Local::<Value>::new_T_373::<Name>(name));
         String16::utf8(nameStr, t_1.live());
     }
     let _nameStr = rt::guard(nameStr);
-    if set_string_view::count_string_view_ref(UnsafeCommandLineAPIFns(), &string::to_string_view(nameStr)) > 0 {
+    if set_string_view::count_string_view_ref(UnsafeCommandLineAPIFns(), &<basic_string<i8>>::to_string_view(nameStr))
+        > 0
+    {
         return true;
     }
     let mut descriptor_val = Local::<Value>::new();

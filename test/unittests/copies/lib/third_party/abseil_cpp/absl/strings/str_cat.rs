@@ -96,7 +96,7 @@
 use crate::imports::{AppendPieces, CatPieces};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::initializer_list::initializer_list_string_view;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::stringify_sink::{
     ExtractStringification_Duration, StringifySink,
@@ -120,7 +120,7 @@ impl AlphaNum {
 /// Support 5 or more arguments
 #[inline]
 pub unsafe fn StrCat(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     a: *const AlphaNum,
     b: *const AlphaNum,
     c: *const AlphaNum,
@@ -145,13 +145,13 @@ pub unsafe fn StrCat(
 
 #[inline]
 pub unsafe fn StrCat_string(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     a: *const AlphaNum,
     b: *const AlphaNum,
     c: *const AlphaNum,
     d: *const AlphaNum,
     e: *const AlphaNum,
-    args: *const string,
+    args: *const basic_string<i8>,
 ) {
     CatPieces(
         ret,
@@ -173,7 +173,7 @@ pub unsafe fn StrCat_string(
 /// Support 5 or more arguments
 #[inline]
 pub unsafe fn StrAppend_i8_array(
-    dest: *mut string,
+    dest: *mut basic_string<i8>,
     a: *const AlphaNum,
     b: *const AlphaNum,
     c: *const AlphaNum,

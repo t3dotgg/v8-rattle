@@ -16,7 +16,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_unique_ptr_CustomSpaceBase;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
 use crate::src::heap::cppgc_internal::heap_space::BaseSpace;
@@ -202,7 +202,7 @@ impl TestWithHeapWithCustomSpaces {
         __Cr_unique_ptr_Heap_f7447::op_assign_unique_ptr_Heap_ref(
             &raw mut (*this).heap_,
             &mut rt::scoped(Heap::Create(
-                shared_ptr::<Platform, *mut Platform>::new_TestPlatform_0(*TestWithPlatform_platform_.p()),
+                <shared_ptr<Platform>>::new_TestPlatform_0(*TestWithPlatform_platform_.p()),
                 &mut rt::scoped(Heap_HeapOptions::new_HeapOptions_ref(&raw mut options)).0,
             ))
             .0,
@@ -432,11 +432,11 @@ pub static TestWithHeapWithCustomSpaces_AllocateOnCustomSpaces_Test_test_info_: 
 
 pub unsafe fn start_TestWithHeapWithCustomSpaces_AllocateOnCustomSpaces_Test_test_info_() {
     *TestWithHeapWithCustomSpaces_AllocateOnCustomSpaces_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_30bd);
-        string::ctor_0(t_1.p(), c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateOnCustomSpaces".as_ptr(),
@@ -446,7 +446,7 @@ pub unsafe fn start_TestWithHeapWithCustomSpaces_AllocateOnCustomSpaces_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -570,11 +570,11 @@ pub static TestWithHeapWithCustomSpaces_AllocateDoubleWordAlignedOnCustomSpace_T
 
 pub unsafe fn start_TestWithHeapWithCustomSpaces_AllocateDoubleWordAlignedOnCustomSpace_Test_test_info_() {
     *TestWithHeapWithCustomSpaces_AllocateDoubleWordAlignedOnCustomSpace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6509);
-        string::ctor_0(t_1.p(), c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateDoubleWordAlignedOnCustomSpace".as_ptr(),
@@ -584,7 +584,7 @@ pub unsafe fn start_TestWithHeapWithCustomSpaces_AllocateDoubleWordAlignedOnCust
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -771,11 +771,11 @@ pub static TestWithHeapWithCustomSpaces_DifferentSpacesUsesDifferentPages_Test_t
 
 pub unsafe fn start_TestWithHeapWithCustomSpaces_DifferentSpacesUsesDifferentPages_Test_test_info_() {
     *TestWithHeapWithCustomSpaces_DifferentSpacesUsesDifferentPages_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e870);
-        string::ctor_0(t_1.p(), c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DifferentSpacesUsesDifferentPages".as_ptr(),
@@ -785,7 +785,7 @@ pub unsafe fn start_TestWithHeapWithCustomSpaces_DifferentSpacesUsesDifferentPag
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -976,11 +976,11 @@ pub static TestWithHeapWithCustomSpaces_AllocateOnCustomSpacesSpecifiedThroughBa
 
 pub unsafe fn start_TestWithHeapWithCustomSpaces_AllocateOnCustomSpacesSpecifiedThroughBase_Test_test_info_() {
     *TestWithHeapWithCustomSpaces_AllocateOnCustomSpacesSpecifiedThroughBase_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d129);
-        string::ctor_0(t_1.p(), c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateOnCustomSpacesSpecifiedThroughBase".as_ptr(),
@@ -990,7 +990,7 @@ pub unsafe fn start_TestWithHeapWithCustomSpaces_AllocateOnCustomSpacesSpecified
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1148,11 +1148,11 @@ pub static TestWithHeapWithCustomSpaces_SweepCustomSpace_Test_test_info_: rt::La
 
 pub unsafe fn start_TestWithHeapWithCustomSpaces_SweepCustomSpace_Test_test_info_() {
     *TestWithHeapWithCustomSpaces_SweepCustomSpace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_64c0);
-        string::ctor_0(t_1.p(), c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TestWithHeapWithCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SweepCustomSpace".as_ptr(),
@@ -1162,7 +1162,7 @@ pub unsafe fn start_TestWithHeapWithCustomSpaces_SweepCustomSpace_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1429,7 +1429,7 @@ impl TestWithHeapWithCompactableCustomSpaces {
         __Cr_unique_ptr_Heap_f7447::op_assign_unique_ptr_Heap_ref(
             &raw mut (*this).heap_,
             &mut rt::scoped(Heap::Create(
-                shared_ptr::<Platform, *mut Platform>::new_TestPlatform_0(*TestWithPlatform_platform_.p()),
+                <shared_ptr<Platform>>::new_TestPlatform_0(*TestWithPlatform_platform_.p()),
                 &mut rt::scoped(Heap_HeapOptions::new_HeapOptions_ref(&raw mut options)).0,
             ))
             .0,
@@ -1520,7 +1520,7 @@ impl TestWithHeapWithCompactableCustomSpaces_AllocateOnCompactableCustomSpaces_T
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1533,7 +1533,7 @@ impl TestWithHeapWithCompactableCustomSpaces_AllocateOnCompactableCustomSpaces_T
                             _of: std::marker::PhantomData,
                         },
                         270,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1559,7 +1559,7 @@ impl TestWithHeapWithCompactableCustomSpaces_AllocateOnCompactableCustomSpaces_T
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1572,7 +1572,7 @@ impl TestWithHeapWithCompactableCustomSpaces_AllocateOnCompactableCustomSpaces_T
                             _of: std::marker::PhantomData,
                         },
                         272,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1598,7 +1598,7 @@ impl TestWithHeapWithCompactableCustomSpaces_AllocateOnCompactableCustomSpaces_T
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -1611,7 +1611,7 @@ impl TestWithHeapWithCompactableCustomSpaces_AllocateOnCompactableCustomSpaces_T
                             _of: std::marker::PhantomData,
                         },
                         274,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1643,14 +1643,18 @@ pub static TestWithHeapWithCompactableCustomSpaces_AllocateOnCompactableCustomSp
 
 pub unsafe fn start_TestWithHeapWithCompactableCustomSpaces_AllocateOnCompactableCustomSpaces_Test_test_info_() {
     *TestWithHeapWithCompactableCustomSpaces_AllocateOnCompactableCustomSpaces_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6450);
-        string::ctor_0(t_1.p(), c"TestWithHeapWithCompactableCustomSpaces".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"TestWithHeapWithCompactableCustomSpaces".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(t_1.live(), c"AllocateOnCompactableCustomSpaces".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/cppgc/custom-spaces-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 263);
             t_2.live()

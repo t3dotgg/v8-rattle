@@ -6,19 +6,16 @@
 
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use rt::offset_of;
 
 impl DescriptorLookupCache {
     /// Every unique name knows its hash, so nothing has to be called here. The caller, a loop without calls, needs that.
     #[inline(always)]
-    pub unsafe fn Hash(
-        source: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
-    ) -> i32 {
+    pub unsafe fn Hash(source: internal_Tagged_c3d49<Map>, name: internal_Tagged_c3d49<Name>) -> i32 {
         let (source, name) = (
-            rt::bit_cast::<internal_Tagged_c3d49<Map, Tagged_HeapObject>, usize>(source) as u32,
-            rt::bit_cast::<internal_Tagged_c3d49<Name, Tagged_HeapObject>, usize>(name),
+            rt::bit_cast::<internal_Tagged_c3d49<Map>, usize>(source) as u32,
+            rt::bit_cast::<internal_Tagged_c3d49<Name>, usize>(name),
         );
         let field = *(name.wrapping_add(const { core::mem::offset_of!(Name, raw_hash_field_) } - TAG) as *const u32);
         ((source >> 2 ^ field >> 2) & (Self::kLength as u32).wrapping_sub(1)) as i32
@@ -29,8 +26,8 @@ impl DescriptorLookupCache {
     #[inline]
     pub unsafe fn Lookup(
         this: *mut Self,
-        source: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<Map>,
+        name: internal_Tagged_c3d49<Name>,
     ) -> i32 {
         let index = Self::Hash(source, name);
         let key = (&raw mut (*this).keys_ as *mut DescriptorLookupCache_Key).offset(index as isize);
@@ -46,8 +43,8 @@ impl DescriptorLookupCache {
     #[inline]
     pub unsafe fn Update(
         this: *mut Self,
-        source: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<Map>,
+        name: internal_Tagged_c3d49<Name>,
         result: i32,
     ) {
         let index = Self::Hash(source, name);
@@ -60,7 +57,7 @@ impl DescriptorLookupCache {
     pub unsafe fn Clear(this: *mut Self) {
         for index in 0..Self::kLength {
             (*(&raw mut (*this).keys_ as *mut DescriptorLookupCache_Key).offset(index as isize)).source =
-                internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+                <internal_Tagged_c3d49<Map>>::new();
         }
     }
 }
@@ -88,9 +85,9 @@ impl DescriptorLookupCache {
         );
         for i in 0..Self::kLength {
             (*(&raw mut (*this).keys_ as *mut DescriptorLookupCache_Key).offset(i as isize)).source =
-                internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+                <internal_Tagged_c3d49<Map>>::new();
             (*(&raw mut (*this).keys_ as *mut DescriptorLookupCache_Key).offset(i as isize)).name =
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::new();
+                <internal_Tagged_c3d49<Name>>::new();
             *(&raw mut (*this).results_ as *mut i32).offset(i as isize) = Self::kAbsent;
         }
     }
@@ -101,17 +98,14 @@ impl DescriptorLookupCache {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DescriptorLookupCache_Key {
-    pub source: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    pub name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
+    pub source: internal_Tagged_c3d49<Map>,
+    pub name: internal_Tagged_c3d49<Name>,
 }
 
 impl DescriptorLookupCache_Key {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            source: internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new(),
-            name: internal_Tagged_c3d49::<Name, Tagged_HeapObject>::new(),
-        }
+        Self { source: <internal_Tagged_c3d49<Map>>::new(), name: <internal_Tagged_c3d49<Name>>::new() }
     }
 }
 

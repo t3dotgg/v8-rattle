@@ -211,8 +211,8 @@ impl StackCheckLoweringReducer<GrowableStacksReducer_5e3e> {
                 Assembler_GraphVisitor_81c9::graph_zone(Self::Asm::<Assembler_GraphVisitor_81c9>(this)),
                 /* descriptor */ &WasmStackGuardDescriptor::new().base.base,
                 /* stack parameter count */ 0,
-                Flags::<u32, u32>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
-                Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+                <Flags<u32>>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
+                <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
                 stub_call_mode::kCallWasmRuntimeStub,
             ) as *const CallDescriptor; // stub call mode
             let entry_ts_call_descriptor = TSCallDescriptor::Create(
@@ -257,8 +257,8 @@ impl StackCheckLoweringReducer<GrowableStacksReducer_5e3e> {
             /* zone */ Assembler_GraphVisitor_81c9::graph_zone(Self::Asm::<Assembler_GraphVisitor_81c9>(this)),
             /* descriptor */ &NoContextDescriptor::new().base.base,
             /* stack parameter count */ 0,
-            Flags::<u32, u32>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             stub_call_mode::kCallWasmRuntimeStub,
         ) as *const CallDescriptor; // stub call mode
         let loop_ts_call_descriptor = TSCallDescriptor::Create(
@@ -466,8 +466,8 @@ impl StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReduce
                 Assembler_GraphVisitor_46d9::graph_zone(Self::Asm::<Assembler_GraphVisitor_46d9>(this)),
                 /* descriptor */ &WasmStackGuardDescriptor::new().base.base,
                 /* stack parameter count */ 0,
-                Flags::<u32, u32>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
-                Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+                <Flags<u32>>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
+                <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
                 stub_call_mode::kCallWasmRuntimeStub,
             ) as *const CallDescriptor; // stub call mode
             let entry_ts_call_descriptor = TSCallDescriptor::Create(
@@ -512,8 +512,8 @@ impl StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReduce
             /* zone */ Assembler_GraphVisitor_46d9::graph_zone(Self::Asm::<Assembler_GraphVisitor_46d9>(this)),
             /* descriptor */ &NoContextDescriptor::new().base.base,
             /* stack parameter count */ 0,
-            Flags::<u32, u32>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             stub_call_mode::kCallWasmRuntimeStub,
         ) as *const CallDescriptor; // stub call mode
         let loop_ts_call_descriptor = TSCallDescriptor::Create(

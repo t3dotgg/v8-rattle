@@ -5,6 +5,7 @@
 // From src/objects/hole.h
 
 use crate::include::v8_internal::KB;
+use crate::src::base::build_config::kMinimumOSPageSize;
 use crate::src::objects::heap_object::HeapObject;
 
 #[repr(C)]
@@ -13,6 +14,8 @@ pub struct Hole {
     pub base: HeapObject,
     pub payload_: [i8; Hole::kPayloadSize as usize],
 }
+// Payload should be a multiple of page size.
+const _: () = assert!(Hole::kPayloadSize % kMinimumOSPageSize == 0);
 
 impl Hole {
     /// TODO(leszeks): Make it smaller if able and needed.

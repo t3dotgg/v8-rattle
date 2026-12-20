@@ -13,13 +13,16 @@ use crate::include::v8_isolate::{Isolate, Isolate_CreateParams, ResourceConstrai
 use crate::include::v8_snapshot::{SnapshotCreator, StartupData, snapshot_creator_function_code_handling};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_TracingController_f7ec3, unique_ptr_Allocator, unique_ptr_i8_array};
-use crate::lib::__tree::__tree_node___value_type_string_i32_void_ptr;
+use crate::lib::__tree::__Cr___tree_node_c55ed;
+use crate::lib::__utility::pair::pair_const_string_i32;
 use crate::lib::map::{__Cr_op_eq_T_T_414b9, map_string_i32};
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
 };
 use crate::lib::x86_64_linux_gnu::bits::stdio2::fread;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
+use crate::opaque::__value_type_string_i32;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::platform::OS;
@@ -269,9 +272,15 @@ impl MaybeSetCounterFunction_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, mut name: *const i8) -> *mut i32 {
         let map_entry = map_string_i32::find_i8_ptr_ref(*counter_map_.p(), &raw const name);
-        if __Cr_op_eq_T_T_414b9::<string, i32, __tree_node___value_type_string_i32_void_ptr>(
+        if __Cr_op_eq_T_T_414b9::<
+            basic_string<i8>,
+            i32,
+            __Cr___tree_node_c55ed<__value_type_string_i32, pair_const_string_i32>,
+        >(
             map_entry,
-            map_string_i32::end::<__tree_node___value_type_string_i32_void_ptr>(*counter_map_.p()),
+            map_string_i32::end::<__Cr___tree_node_c55ed<__value_type_string_i32, pair_const_string_i32>>(
+                *counter_map_.p(),
+            ),
         ) {
             map_string_i32::emplace_i8_ptr_ref_i32(*counter_map_.p(), &raw mut name, &mut 0);
         }
@@ -294,16 +303,16 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
     FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).use_ic, false);
     // Print the usage if an error occurs when parsing the command line
     // flags or if the help flag is set.
-    let mut usage = rt::room!(string);
+    let mut usage = rt::room!(basic_string<i8>);
     {
-        rt::temp!(t_8, string);
-        rt::temp!(t_7, string);
-        rt::temp!(t_6, string);
-        rt::temp!(t_5, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_8, basic_string<i8>);
+        rt::temp!(t_7, basic_string<i8>);
+        rt::temp!(t_6, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
             t_1.p(),
             {
@@ -326,7 +335,7 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
                                                             t_7.p(),
                                                             c"Usage: ".as_ptr(),
                                                             {
-                                                                string::ctor_0(
+                                                                <basic_string<i8>>::ctor_0(
                                                                     t_8.p(),
                                                                     *argv.add(0),
                                                                     rt::zeroed!(allocator<i8>),
@@ -369,10 +378,17 @@ pub unsafe fn main_(mut argc: i32, argv: *mut *mut i8) -> i32 {
         &raw mut argc,
         argv,
         true,
-        FlagList_HelpOptions::new(FlagList_HelpOptions::kExit, string::__Cr_c_str_const_e0295(&raw const usage)),
+        FlagList_HelpOptions::new(
+            FlagList_HelpOptions::kExit,
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const usage),
+        ),
     );
     if result > 0 || argc > 3 {
-        PrintF__IO_FILE_ptr(*stdout.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(&raw const usage)));
+        PrintF__IO_FILE_ptr(
+            *stdout.p(),
+            c"%s".as_ptr(),
+            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const usage)),
+        );
         return result;
     }
     CpuFeatures::Probe(true);

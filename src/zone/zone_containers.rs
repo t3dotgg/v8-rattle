@@ -8,8 +8,8 @@ use crate::include::v8_fast_api_calls::CFunctionInfo;
 use crate::lib::__algorithm::equal::__Cr_equal_T_T_T_T_315_943d9;
 use crate::lib::__algorithm::lexicographical_compare::lexicographical_compare_const_u16_ptr_const_u16_ptr;
 use crate::lib::__functional::operations::{
-    __Cr_equal_to_7c429, __Cr_less_755af, equal_to_Tagged_SourceTextModule, equal_to_pair_OpIndex_i32,
-    equal_to_pair_i32_i8, equal_to_pair_isize_i8, less_pair_Node_ptr_usize,
+    __Cr_equal_to_7c429, __Cr_less_755af, equal_to_pair_OpIndex_i32, equal_to_pair_i32_i8, equal_to_pair_isize_i8,
+    less_pair_Node_ptr_usize,
 };
 use crate::lib::__hash_table::__Cr___hash_table_51e7d;
 use crate::lib::__iterator::reverse_iterator::{make_reverse_iterator, reverse_iterator};
@@ -21,8 +21,9 @@ use crate::lib::__tree::{
 };
 use crate::lib::__utility::pair::{
     pair, pair_1028, pair_BasicBlock_ptr_MaybeSnapshot, pair_DeoptFrame_ptr_pair_Register_i32,
-    pair_NodeBase_ptr_Snapshot, pair_Variable_OpIndex, pair_const_BlockIndex_035c,
-    pair_const_OpIndex_ZoneVector_OpIndex, pair_const_V_String__c781, pair_const_i32_9ae8,
+    pair_NodeBase_ptr_Snapshot, pair_Phi_ptr_13cd, pair_const_BlockIndex_035c, pair_const_OpIndex_0ba2,
+    pair_const_OpIndex_22af, pair_const_OpIndex_54da, pair_const_OpIndex_ZoneVector_OpIndex, pair_const_V_String__c781,
+    pair_const_i32_9ae8,
 };
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::array::__Cr_array_b7f31;
@@ -46,7 +47,7 @@ use crate::src::ast::ast::{
     FunctionLiteral, GetTemplateObject, NaryOperation_NaryOperationEntry, NativeFunctionLiteral,
     ObjectLiteralBoilerplateBuilder,
 };
-use crate::src::ast::ast_source_ranges::{AstNodeSourceRanges, SourceRange};
+use crate::src::ast::ast_source_ranges::SourceRange;
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::ast::modules::{
     SourceTextModuleDescriptor_AstModuleRequest, SourceTextModuleDescriptor_AstRawStringComparer,
@@ -58,12 +59,9 @@ use crate::src::base::hashing::{hash, hash_pair_i32_i8, hash_pair_isize_i8};
 use crate::src::base::intrusive_set::IntrusiveSet;
 use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, kUnimplementedCodeMessage};
 use crate::src::base::memcopy::{MemCopy, MemMove};
-use crate::src::base::small_map::{
-    SmallMap_4241, SmallMap_aef9, SmallMap_b8ea, SmallMap_c691, SmallMap_efe5, base_SmallMap_8e927, base_SmallMap_c3a61,
-};
+use crate::src::base::small_map::{SmallMap_4241, SmallMap_aef9, SmallMap_c691, base_SmallMap_8e927, base_SmallMap_c3a61};
 use crate::src::base::small_vector::{
-    SmallVector_8e18, SmallVector_Block_ptr_4, SmallVector_LiftoffVarState_be21,
-    SmallVector_OpIndex_16_ZoneAllocator_OpIndex, SmallVector_ShuffleWindow_8_c37c,
+    SmallVector_8e18, SmallVector_Block_ptr_4, SmallVector_LiftoffVarState_be21, SmallVector_ShuffleWindow_8_c37c,
     SmallVector_bool_32_ZoneBoolAllocator, base_SmallVector_cb3a9, base_kInlineSize_b0ac7,
 };
 use crate::src::base::strong_alias::StrongAlias;
@@ -91,7 +89,7 @@ use crate::src::compiler::backend::register_allocator::{
     LinearScanAllocator_ChooseOneOfTwoPredecessorStates_RangeUseCount,
     LinearScanAllocator_ComputeStateFromManyPredecessors_TopLevelLiveRangeComparator,
     LinearScanAllocator_ComputeStateFromManyPredecessors_Vote, LinearScanAllocator_UnhandledLiveRangeOrdering,
-    LiveRange, RegisterAllocationData_PhiMapValue, TopLevelLiveRange, UsePosition,
+    LiveRange, TopLevelLiveRange, UsePosition,
 };
 use crate::src::compiler::backend::register_allocator_verifier::{
     Assessment, BlockAssessments, OperandAsKeyLess, PendingAssessment, RegisterAllocatorVerifier_DelayedAssessments,
@@ -99,8 +97,7 @@ use crate::src::compiler::backend::register_allocator_verifier::{
 use crate::src::compiler::branch_elimination::BranchCondition;
 use crate::src::compiler::bytecode_analysis::{BytecodeAnalysis_BytecodeAnalysisImpl_LoopStackEntry, LoopInfo};
 use crate::src::compiler::bytecode_graph_builder::{
-    BytecodeGraphBuilder_Environment, BytecodeGraphBuilder_ExceptionHandler,
-    BytecodeGraphBuilder_OsrIteratorState_IteratorsStates,
+    BytecodeGraphBuilder_ExceptionHandler, BytecodeGraphBuilder_OsrIteratorState_IteratorsStates,
 };
 use crate::src::compiler::code_assembler::{CodeAssemblerVariable_Impl, CodeAssemblerVariable_ImplComparator};
 use crate::src::compiler::compilation_dependencies::{
@@ -110,18 +107,16 @@ use crate::src::compiler::compilation_dependencies::{
 use crate::src::compiler::control_equivalence::ControlEquivalence_DFSStackEntry;
 use crate::src::compiler::control_path_state::ControlPathState;
 use crate::src::compiler::csa_load_elimination::CsaLoadElimination_FieldInfo;
-use crate::src::compiler::escape_analysis::{EffectGraphReducer_NodeState, Variable, VariableTracker_State, VirtualObject};
+use crate::src::compiler::escape_analysis::{EffectGraphReducer_NodeState, VariableTracker_State, VirtualObject};
 use crate::src::compiler::escape_analysis_reducer::{NodeHashCache_NodeEquals, NodeHashCache_NodeHashCode};
 use crate::src::compiler::feedback_source::{FeedbackSource, FeedbackSource_Equal, FeedbackSource_Hash};
 use crate::src::compiler::graph_reducer::GraphReducer_NodeState;
-use crate::src::compiler::heap_refs::{HeapObjectRef, MapRef};
+use crate::src::compiler::heap_refs::MapRef;
 use crate::src::compiler::js_heap_broker::{PropertyAccessTarget, PropertyAccessTarget_Equal, PropertyAccessTarget_Hash};
 use crate::src::compiler::js_inlining_heuristic::{JSInliningHeuristic_Candidate, JSInliningHeuristic_CandidateCompare};
 use crate::src::compiler::load_elimination::LoadElimination_FieldInfo;
 use crate::src::compiler::loop_analysis::LoopTree_Loop;
-use crate::src::compiler::loop_variable_optimizer::InductionVariable;
 use crate::src::compiler::node::{Node, Node_Uses_const_iterator};
-use crate::src::compiler::node_observer::NodeObservation;
 use crate::src::compiler::persistent_map::compiler_PersistentMap_7e2e3;
 use crate::src::compiler::processed_feedback::ProcessedFeedback;
 use crate::src::compiler::schedule::BasicBlock;
@@ -173,11 +168,9 @@ use crate::src::compiler::turboshaft::operations::{
 use crate::src::compiler::turboshaft::representations::MaybeRegisterRepresentation;
 use crate::src::compiler::turboshaft::select_lowering_reducer::{SelectLoweringReducer, SelectLoweringReducer_4c77};
 use crate::src::compiler::turboshaft::snapshot_table::{
-    Key, NoKeyData, SnapshotTableKey, SnapshotTableKey_0019, SnapshotTableKey_MapMaskAndOr_NoKeyData,
-    SnapshotTableKey_ValueNode_ptr_NoKeyData, SnapshotTableKey_ValueType_NoKeyData, SnapshotTableKey_bool_NoKeyData,
-    SnapshotTableKey_const_ValueNode_ptr_NoKeyData, SnapshotTable_MaybeSnapshot, SnapshotTable_Snapshot,
-    SnapshotTable_SnapshotData, turboshaft_SnapshotTableEntry_13633, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
-    turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
+    Key, NoKeyData, SnapshotTableKey, SnapshotTableKey_0019, SnapshotTable_MaybeSnapshot, SnapshotTable_Snapshot,
+    SnapshotTable_SnapshotData, Variable, turboshaft_SnapshotTableEntry_13633,
+    turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
 };
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::{
     MaybeRedundantStoresKeyData, StoreObservability, StoreStoreEliminationReducer,
@@ -190,12 +183,7 @@ use crate::src::compiler::turboshaft::typed_optimizations_reducer::TypedOptimiza
 use crate::src::compiler::turboshaft::types::Type;
 use crate::src::compiler::turboshaft::use_map::UseMap_PerOperationUses;
 use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer_ed69;
-use crate::src::compiler::turboshaft::variable_reducer::{
-    VariableReducer_17bd_GetActiveLoopVariablesIndex, VariableReducer_2da5_GetActiveLoopVariablesIndex,
-    VariableReducer_44b5_GetActiveLoopVariablesIndex, VariableReducer_60fb_GetActiveLoopVariablesIndex,
-    VariableReducer_6376_GetActiveLoopVariablesIndex, VariableReducer_71aa_GetActiveLoopVariablesIndex,
-    VariableReducer_GetActiveLoopVariablesIndex, VariableReducer_e806_GetActiveLoopVariablesIndex,
-};
+use crate::src::compiler::turboshaft::variable_reducer::VariableReducer_GetActiveLoopVariablesIndex;
 use crate::src::compiler::turboshaft::wasm_gc_typed_optimization_reducer::WasmGCTypedOptimizationReducer_50fe;
 use crate::src::compiler::turboshaft::wasm_in_js_inlining_reducer::WasmInJSInliningReducer_25a5;
 use crate::src::compiler::turboshaft::wasm_load_elimination_reducer::{
@@ -219,20 +207,15 @@ use crate::src::handles::handles::{Handle, Handle_FixedUInt16Array, Handle_equal
 use crate::src::interpreter::bytecode_label::BytecodeLabel;
 use crate::src::interpreter::bytecode_register::Register;
 use crate::src::interpreter::prototype_assignment_sequence_builder::ProtoAssignmentSeqBuilder;
-use crate::src::maglev::maglev_compilation_unit::ContextScopeInfo;
 use crate::src::maglev::maglev_graph::MaglevCallSiteInfoCompare;
 use crate::src::maglev::maglev_graph_builder::{
     MaglevCallSiteInfo, MaglevGraphBuilder_HandlerTableEntry, MaglevGraphBuilder_MergeStatePtr,
-    MaglevGraphBuilder_OsrPrewalk_OsrScopeState,
 };
 use crate::src::maglev::maglev_ir::{
-    DeoptFrame, Field, Float64Constant, HeapConstant, HoleyFloat64Constant, InlinedAllocation, Int32Constant,
-    IntPtrConstant, LoadTaggedField, NodeBase, Phi, PropertyKey, RootConstant, SmiConstant, TaggedIndexConstant,
-    TrustedConstant, Uint32Constant, ValueNode,
+    DeoptFrame, Field, InlinedAllocation, LoadTaggedField, NodeBase, Phi, RootConstant, ValueNode,
 };
 use crate::src::maglev::maglev_loop_peeler::MaglevLoopPeeler_ExitEdgeSplits;
 use crate::src::maglev::maglev_post_hoc_optimizations_processors::BoundsCheckEliminationProcessor_BoundsCheckInfo;
-use crate::src::maglev::maglev_range::Range;
 use crate::src::maglev::maglev_regalloc::StraightForwardRegisterAllocator_BlockPatch;
 use crate::src::maglev::turbolev_escape_analysis::{CandidateStatus, ObjectField};
 use crate::src::objects::module::{Module_Hash, Module_InState_SourceTextModule_5_6, internal_Module_InState_25c13};
@@ -240,12 +223,12 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::property_details::Representation;
 use crate::src::objects::source_text_module::{SourceTextModule, SourceTextModule_AsyncEvaluationOrdinalCompare};
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Smi, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Smi, internal_Tagged_c3d49};
 use crate::src::parsing::import_attributes::ImportAttributesKeyComparer;
 use crate::src::parsing::parser::Parser_ExportClauseData;
 use crate::src::parsing::scanner::Scanner_Location;
 use crate::src::regexp::experimental::experimental_compiler::FilterGroupsCompileVisitor_BFEntry;
-use crate::src::regexp::regexp_ast::{Capture, CharacterClassStringLess, CharacterRange, Tree};
+use crate::src::regexp::regexp_ast::{Capture, CharacterClassStringLess, CharacterRange, Interval, Tree};
 use crate::src::regexp::regexp_parser::ParserImpl_CaptureNameLess;
 use crate::src::roots::roots::RootIndex;
 use crate::src::wasm::baseline::liftoff_compiler::MovableLabel;
@@ -261,12 +244,11 @@ use crate::src::wasm::wasm_module_builder::{
     WasmModuleBuilder_RecGroup, WasmModuleBuilder_WasmDataSegment, WasmModuleBuilder_WasmElemSegment,
     WasmModuleBuilder_WasmElemSegment_Entry, WasmModuleBuilder_WasmElemSegment_Entry_Kind,
 };
-use crate::src::zone::zone::{Zone, ZoneObject};
+use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_allocator::{
     RecyclingZoneAllocator, ZoneAllocator, ZoneAllocator_1b93, ZoneAllocator_2516, ZoneAllocator_3338,
     ZoneAllocator_3628, ZoneAllocator_3672, ZoneAllocator_40c4, ZoneAllocator_4cc7, ZoneAllocator_523c,
-    ZoneAllocator_5449, ZoneAllocator_5e4d, ZoneAllocator_6244, ZoneAllocator_6e76, ZoneAllocator_7189,
-    ZoneAllocator_93c7, ZoneAllocator_9cbb, ZoneAllocator_eebc, ZoneAllocator_f68d,
+    ZoneAllocator_5449, ZoneAllocator_6e76, ZoneAllocator_7189, ZoneAllocator_93c7, ZoneAllocator_eebc,
     ZoneAllocator_pair_const_AllocateOp_ptr_u32, ZoneAllocator_pair_const_AstRawString_ptr_i32,
     ZoneAllocator_pair_const_Block_ptr_BlockPhis, ZoneAllocator_pair_const_ObjectField_Key,
     ZoneAllocator_pair_const_OpIndex_BlockIndex, ZoneAllocator_pair_const_Phi_ptr_Phi_ptr,
@@ -307,8 +289,6 @@ use crate::src::compiler::turboshaft::assembler::{
 #[cfg(feature = "unittests")]
 use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer_c194;
 #[cfg(feature = "unittests")]
-use crate::src::compiler::turboshaft::variable_reducer::VariableReducer_2c3b_GetActiveLoopVariablesIndex;
-#[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::turboshaft::snapshot_table_unittest::{
     SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData, SnapshotTableTest_KeyData_Test_TestBody_Data,
 };
@@ -345,6 +325,8 @@ pub struct ZoneVector<T> {
 }
 
 pub type ZoneVector_array_Node_ptr_8 = ZoneVector<__Cr_array_b7f31<*mut Node, 8>>;
+
+pub type ZoneVector_optional_Snapshot = ZoneVector<__Cr_optional_15d95<SnapshotTable_Snapshot<Type>>>;
 
 pub type ZoneVector_379b = ZoneVector<pair<*const AstRawString, *mut Expression>>;
 
@@ -390,11 +372,11 @@ pub type ZoneVector_pair_OpIndex_InstructionOperand = ZoneVector<pair<OpIndex, I
 
 pub type ZoneVector_pair_OpIndex_OpIndex = ZoneVector<pair<OpIndex, OpIndex>>;
 
+pub type ZoneVector_pair_Variable_OpIndex = ZoneVector<pair<Variable, OpIndex>>;
+
 pub type ZoneVector_pair_Phi_ptr_Key = ZoneVector<pair<*mut Phi, Key>>;
 
 pub type ZoneVector_pair_ModuleTypeIndex_u32 = ZoneVector<pair<ModuleTypeIndex, u32>>;
-
-pub type ZoneVector_Tagged_SourceTextModule = ZoneVector<internal_Tagged_c3d49<SourceTextModule, Tagged_HeapObject>>;
 
 pub type ZoneVector_e0e6 = ZoneVector<ControlPathState<BranchCondition, 0>>;
 
@@ -469,27 +451,9 @@ pub type internal_ZoneVector_SnapshotData_ptr_23e63 = ZoneVector<
     *mut SnapshotTable_SnapshotData<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
 >;
 
-pub type internal_ZoneVector_Snapshot_1d13f = ZoneVector<SnapshotTable_Snapshot<bool, NoKeyData>>;
-
-pub type internal_ZoneVector_SnapshotData_ptr_e5b56 = ZoneVector<*mut SnapshotTable_SnapshotData<bool, NoKeyData>>;
-
-pub type internal_ZoneVector_MaybeSnapshot_60161 = ZoneVector<SnapshotTable_MaybeSnapshot<*const ValueNode, NoKeyData>>;
-
-pub type internal_ZoneVector_Snapshot_a3397 = ZoneVector<SnapshotTable_Snapshot<*const ValueNode, NoKeyData>>;
-
-pub type internal_ZoneVector_SnapshotData_ptr_a275e =
-    ZoneVector<*mut SnapshotTable_SnapshotData<*const ValueNode, NoKeyData>>;
-
 #[cfg(feature = "unittests")]
 pub type internal_ZoneVector_SnapshotData_ptr_545ac =
     ZoneVector<*mut SnapshotTable_SnapshotData<i32, SnapshotTableTest_KeyData_Test_TestBody_Data>>;
-
-pub type internal_ZoneVector_SnapshotData_ptr_7f860 = ZoneVector<*mut SnapshotTable_SnapshotData<i32, NoKeyData>>;
-
-pub type internal_ZoneVector_Snapshot_e0308 = ZoneVector<SnapshotTable_Snapshot<MapMaskAndOr, NoKeyData>>;
-
-pub type internal_ZoneVector_SnapshotData_ptr_64c37 =
-    ZoneVector<*mut SnapshotTable_SnapshotData<MapMaskAndOr, NoKeyData>>;
 
 pub type internal_ZoneVector_Snapshot_c8fb9 = ZoneVector<SnapshotTable_Snapshot<OpIndex, KeyData>>;
 
@@ -514,21 +478,8 @@ pub type internal_ZoneVector_Snapshot_5999f =
 pub type internal_ZoneVector_SnapshotData_ptr_43f88 =
     ZoneVector<*mut SnapshotTable_SnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>;
 
-pub type internal_ZoneVector_Snapshot_59d5b = ZoneVector<SnapshotTable_Snapshot<Type, NoKeyData>>;
-
-pub type internal_ZoneVector_SnapshotData_ptr_9144b = ZoneVector<*mut SnapshotTable_SnapshotData<Type, NoKeyData>>;
-
-pub type internal_ZoneVector_Snapshot_cde86 = ZoneVector<SnapshotTable_Snapshot<*mut ValueNode, NoKeyData>>;
-
-pub type internal_ZoneVector_SnapshotData_ptr_bbcaf =
-    ZoneVector<*mut SnapshotTable_SnapshotData<*mut ValueNode, NoKeyData>>;
-
 pub type internal_ZoneVector_SnapshotData_ptr_1bd21 =
     ZoneVector<*mut SnapshotTable_SnapshotData<*mut ValueNode, ObjectField>>;
-
-pub type internal_ZoneVector_MaybeSnapshot_7831c = ZoneVector<SnapshotTable_MaybeSnapshot<ValueType, NoKeyData>>;
-
-pub type internal_ZoneVector_SnapshotData_ptr_de3f9 = ZoneVector<*mut SnapshotTable_SnapshotData<ValueType, NoKeyData>>;
 
 #[cfg(feature = "unittests")]
 pub type ZoneVector_2cf1 = ZoneVector<
@@ -554,9 +505,6 @@ pub type ZoneVector_d6ac =
     ZoneVector<*mut turboshaft_SnapshotTableEntry_13633<StoreObservability, MaybeRedundantStoresKeyData>>;
 
 pub type ZoneVector_5c76 = ZoneVector<*mut turboshaft_SnapshotTableEntry_13633<*mut ValueNode, ObjectField>>;
-
-pub type ZoneVector_Variable =
-    ZoneVector<SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>>;
 
 impl rt::Destroy for ZoneVector<TurboshaftSpecialRPONumberer_SpecialRPOStackFrame> {
     #[inline(always)]
@@ -1512,28 +1460,24 @@ impl ZoneVector<SaturatedUint8> {
     }
 }
 
-impl internal_ZoneVector_MaybeSnapshot_7831c {
+impl ZoneVector<SnapshotTable_MaybeSnapshot<ValueType>> {
     #[inline]
     pub unsafe fn internal_new_usize_Zone_ptr_2ebf7(size: usize, zone: *mut Zone) -> Self {
         let mut this = Self {
             zone_: zone,
             data_: if size > 0 {
-                Zone::AllocateArray::<SnapshotTable_MaybeSnapshot<ValueType, NoKeyData>>(zone, size)
+                Zone::AllocateArray::<SnapshotTable_MaybeSnapshot<ValueType>>(zone, size)
             } else {
-                std::ptr::null_mut::<SnapshotTable_MaybeSnapshot<ValueType, NoKeyData>>()
+                std::ptr::null_mut::<SnapshotTable_MaybeSnapshot<ValueType>>()
             },
-            end_: std::ptr::null_mut::<SnapshotTable_MaybeSnapshot<ValueType, NoKeyData>>(),
-            capacity_: std::ptr::null_mut::<SnapshotTable_MaybeSnapshot<ValueType, NoKeyData>>(),
+            end_: std::ptr::null_mut::<SnapshotTable_MaybeSnapshot<ValueType>>(),
+            capacity_: std::ptr::null_mut::<SnapshotTable_MaybeSnapshot<ValueType>>(),
         };
         this.capacity_ = this.data_.add(size);
         this.end_ = this.capacity_;
         let mut p = this.data_;
         while p < this.end_ {
-            Self::internal_emplace_at_T_T_594_72c1d(
-                &raw mut this,
-                p,
-                SnapshotTable_MaybeSnapshot::<ValueType, NoKeyData>::new(),
-            );
+            Self::internal_emplace_at_T_T_594_72c1d(&raw mut this, p, <SnapshotTable_MaybeSnapshot<ValueType>>::new());
             p = p.add(1);
         }
         this
@@ -1895,13 +1839,13 @@ impl<A0: Copy> ZoneVector<A0> {
     }
 }
 
-impl ZoneVector<pair_Variable_OpIndex> {
+impl ZoneVector_pair_Variable_OpIndex {
     #[inline]
     pub unsafe fn ctor_ZoneVector_pair_Variable_OpIndex_ref(this: *mut Self, other: *const Self) {
         (*this).zone_ = (*other).zone_;
-        (*this).data_ = std::ptr::null_mut::<pair_Variable_OpIndex>();
-        (*this).end_ = std::ptr::null_mut::<pair_Variable_OpIndex>();
-        (*this).capacity_ = std::ptr::null_mut::<pair_Variable_OpIndex>();
+        (*this).data_ = std::ptr::null_mut::<pair<Variable, OpIndex>>();
+        (*this).end_ = std::ptr::null_mut::<pair<Variable, OpIndex>>();
+        (*this).capacity_ = std::ptr::null_mut::<pair<Variable, OpIndex>>();
         Self::op_assign_ZoneVector_pair_Variable_OpIndex_ref(this, other);
     }
 
@@ -1913,8 +1857,8 @@ impl ZoneVector<pair_Variable_OpIndex> {
         if Self::capacity(this) >= Self::size(other) && (*this).zone_ == (*other).zone_ {
             let mut dst = (*this).data_;
             while dst < (*this).end_ && src < (*other).end_ {
-                let a_1 = src as *const pair_Variable_OpIndex;
-                pair_Variable_OpIndex::__Cr_op_assign_T_137b1(dst, a_1);
+                let a_1 = src as *const pair<Variable, OpIndex>;
+                pair::<Variable, OpIndex>::__Cr_op_assign_T_137b1(dst, a_1);
                 src = src.add(1);
                 dst = dst.add(1);
             }
@@ -1928,10 +1872,10 @@ impl ZoneVector<pair_Variable_OpIndex> {
             if !(*this).data_.is_null() {}
             let new_cap = Self::capacity(other);
             if new_cap > 0 {
-                (*this).data_ = Zone::AllocateArray::<pair_Variable_OpIndex>((*this).zone_, new_cap);
+                (*this).data_ = Zone::AllocateArray::<pair<Variable, OpIndex>>((*this).zone_, new_cap);
                 Self::internal_CopyToNewStorage_T_T_T_5ef1f(this, (*this).data_, (*other).data_, (*other).end_);
             } else {
-                (*this).data_ = std::ptr::null_mut::<pair_Variable_OpIndex>();
+                (*this).data_ = std::ptr::null_mut::<pair<Variable, OpIndex>>();
             }
             (*this).capacity_ = (*this).data_.add(new_cap);
             (*this).end_ = (*this).data_.add(Self::size(other));
@@ -2622,18 +2566,14 @@ impl ZoneVector<MaybeRegisterRepresentation> {
     }
 }
 
-impl internal_ZoneVector_MaybeSnapshot_60161 {
+impl ZoneVector<SnapshotTable_MaybeSnapshot<*const ValueNode>> {
     #[inline]
     pub unsafe fn internal_resize_usize_7c709(this: *mut Self, new_size: usize) {
         Self::internal_EnsureCapacity_usize_0c955(this, new_size);
         let new_end = (*this).data_.add(new_size);
         let mut p = (*this).end_;
         while p < new_end {
-            Self::internal_emplace_at_T_T_594_72c1d(
-                this,
-                p,
-                SnapshotTable_MaybeSnapshot::<*const ValueNode, NoKeyData>::new(),
-            );
+            Self::internal_emplace_at_T_T_594_72c1d(this, p, <SnapshotTable_MaybeSnapshot<*const ValueNode>>::new());
             p = p.add(1);
         }
         (*this).end_ = new_end;
@@ -3757,253 +3697,170 @@ pub struct ZoneIntrusiveSet<T, GetIntrusiveSetIndex> {
     pub base: IntrusiveSet<T, GetIntrusiveSetIndex>,
 }
 
-pub type ZoneIntrusiveSet_Variable_ba28 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_GetActiveLoopVariablesIndex<AssertTypesReducer_be4f>,
->;
+pub type ZoneIntrusiveSet_Variable_ba28 =
+    ZoneIntrusiveSet<Variable, VariableReducer_GetActiveLoopVariablesIndex<AssertTypesReducer_be4f>>;
 
-pub type ZoneIntrusiveSet_Variable_d884 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_GetActiveLoopVariablesIndex<BlockInstrumentationReducer_813f>,
->;
+pub type ZoneIntrusiveSet_Variable_d884 =
+    ZoneIntrusiveSet<Variable, VariableReducer_GetActiveLoopVariablesIndex<BlockInstrumentationReducer_813f>>;
 
 #[cfg(feature = "unittests")]
 pub type ZoneIntrusiveSet_Variable_818f = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    Variable,
     VariableReducer_GetActiveLoopVariablesIndex<BranchEliminationReducer<EmitProjectionReducer_a72d>>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type ZoneIntrusiveSet_Variable_594a = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_2c3b_GetActiveLoopVariablesIndex,
->;
-
-#[cfg(feature = "unittests")]
 pub type ZoneIntrusiveSet_Variable_1e59 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    Variable,
     VariableReducer_GetActiveLoopVariablesIndex<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>,
->;
-
-pub type ZoneIntrusiveSet_Variable_2c93 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_17bd_GetActiveLoopVariablesIndex,
 >;
 
 #[cfg(feature = "unittests")]
 pub type ZoneIntrusiveSet_Variable_47ef = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    Variable,
     VariableReducer_GetActiveLoopVariablesIndex<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>,
 >;
 
 #[cfg(feature = "builtins")]
-pub type ZoneIntrusiveSet_Variable_3d75 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_5904>,
->;
+pub type ZoneIntrusiveSet_Variable_3d75 =
+    ZoneIntrusiveSet<Variable, VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_5904>>;
 
-pub type ZoneIntrusiveSet_Variable_8b2a = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_cfa1>,
->;
+pub type ZoneIntrusiveSet_Variable_8b2a =
+    ZoneIntrusiveSet<Variable, VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_cfa1>>;
 
-pub type ZoneIntrusiveSet_Variable_617a = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_e842>,
->;
+pub type ZoneIntrusiveSet_Variable_617a =
+    ZoneIntrusiveSet<Variable, VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_e842>>;
 
-pub type ZoneIntrusiveSet_Variable_f438 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_06b8>,
->;
+pub type ZoneIntrusiveSet_Variable_f438 =
+    ZoneIntrusiveSet<Variable, VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_06b8>>;
 
-pub type ZoneIntrusiveSet_Variable_ed6b = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_a479>,
->;
+pub type ZoneIntrusiveSet_Variable_ed6b =
+    ZoneIntrusiveSet<Variable, VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_a479>>;
 
 #[cfg(feature = "unittests")]
-pub type ZoneIntrusiveSet_Variable_55ac = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_dbf2>,
->;
+pub type ZoneIntrusiveSet_Variable_55ac =
+    ZoneIntrusiveSet<Variable, VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer_dbf2>>;
 
 pub type ZoneIntrusiveSet_Variable_a480 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    Variable,
     VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer<ValueNumberingReducer_ed69>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type ZoneIntrusiveSet_Variable_cea4 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    Variable,
     VariableReducer_GetActiveLoopVariablesIndex<EmitProjectionReducer<ValueNumberingReducer_c194>>,
 >;
 
-pub type ZoneIntrusiveSet_Variable_15b0 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_GetActiveLoopVariablesIndex<IfElseCascadeToSwitchReducer_84c6>,
->;
+pub type ZoneIntrusiveSet_Variable_15b0 =
+    ZoneIntrusiveSet<Variable, VariableReducer_GetActiveLoopVariablesIndex<IfElseCascadeToSwitchReducer_84c6>>;
 
 #[cfg(feature = "unittests")]
 pub type ZoneIntrusiveSet_Variable_13a7 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    Variable,
     VariableReducer_GetActiveLoopVariablesIndex<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>>,
 >;
 
-pub type ZoneIntrusiveSet_Variable_dd35 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_GetActiveLoopVariablesIndex<LateEscapeAnalysisReducer_fa49>,
->;
-
-pub type ZoneIntrusiveSet_Variable_268f = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_60fb_GetActiveLoopVariablesIndex,
->;
+pub type ZoneIntrusiveSet_Variable_dd35 =
+    ZoneIntrusiveSet<Variable, VariableReducer_GetActiveLoopVariablesIndex<LateEscapeAnalysisReducer_fa49>>;
 
 #[cfg(feature = "unittests")]
 pub type ZoneIntrusiveSet_Variable_50a4 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    Variable,
     VariableReducer_GetActiveLoopVariablesIndex<
         turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>,
     >,
 >;
 
-pub type ZoneIntrusiveSet_Variable_140f = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_2da5_GetActiveLoopVariablesIndex,
->;
-
 #[cfg(feature = "unittests")]
 pub type ZoneIntrusiveSet_Variable_65b9 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    Variable,
     VariableReducer_GetActiveLoopVariablesIndex<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>,
 >;
 
-pub type ZoneIntrusiveSet_Variable_fe6f = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_6376_GetActiveLoopVariablesIndex,
->;
-
-pub type ZoneIntrusiveSet_Variable_703c = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_GetActiveLoopVariablesIndex<LoopOptimizationReducer_e641>,
->;
+pub type ZoneIntrusiveSet_Variable_703c =
+    ZoneIntrusiveSet<Variable, VariableReducer_GetActiveLoopVariablesIndex<LoopOptimizationReducer_e641>>;
 
 #[cfg(feature = "unittests")]
-pub type ZoneIntrusiveSet_Variable_69ab = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_GetActiveLoopVariablesIndex<LoopPeelingReducer_ec23>,
->;
+pub type ZoneIntrusiveSet_Variable_69ab =
+    ZoneIntrusiveSet<Variable, VariableReducer_GetActiveLoopVariablesIndex<LoopPeelingReducer_ec23>>;
 
-pub type ZoneIntrusiveSet_Variable_3373 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_GetActiveLoopVariablesIndex<LoopPeelingReducer_c5ed>,
->;
+pub type ZoneIntrusiveSet_Variable_3373 =
+    ZoneIntrusiveSet<Variable, VariableReducer_GetActiveLoopVariablesIndex<LoopPeelingReducer_c5ed>>;
 
 pub type ZoneIntrusiveSet_Variable_7752 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    Variable,
     VariableReducer_GetActiveLoopVariablesIndex<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>,
 >;
 
 pub type ZoneIntrusiveSet_Variable_53ed = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    Variable,
     VariableReducer_GetActiveLoopVariablesIndex<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type ZoneIntrusiveSet_Variable_3a4a = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    Variable,
     VariableReducer_GetActiveLoopVariablesIndex<MachineLoweringReducer<EmitProjectionReducer_4497>>,
 >;
 
-pub type ZoneIntrusiveSet_Variable_b641 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_GetActiveLoopVariablesIndex<MachineOptimizationReducer_4207>,
->;
+pub type ZoneIntrusiveSet_Variable_b641 =
+    ZoneIntrusiveSet<Variable, VariableReducer_GetActiveLoopVariablesIndex<MachineOptimizationReducer_4207>>;
 
 #[cfg(feature = "unittests")]
 pub type ZoneIntrusiveSet_Variable_579b = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    Variable,
     VariableReducer_GetActiveLoopVariablesIndex<MachineOptimizationReducer<EmitProjectionReducer_c39a>>,
 >;
 
-pub type ZoneIntrusiveSet_Variable_ac33 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_e806_GetActiveLoopVariablesIndex,
->;
+pub type ZoneIntrusiveSet_Variable_73b2 =
+    ZoneIntrusiveSet<Variable, VariableReducer_GetActiveLoopVariablesIndex<MachineOptimizationReducer_de0b>>;
 
-pub type ZoneIntrusiveSet_Variable_73b2 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_GetActiveLoopVariablesIndex<MachineOptimizationReducer_de0b>,
->;
-
-pub type ZoneIntrusiveSet_Variable_9603 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_GetActiveLoopVariablesIndex<MaglevAssertTypesReducer_48ed>,
->;
-
-pub type ZoneIntrusiveSet_Variable_79ce = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_44b5_GetActiveLoopVariablesIndex,
->;
+pub type ZoneIntrusiveSet_Variable_9603 =
+    ZoneIntrusiveSet<Variable, VariableReducer_GetActiveLoopVariablesIndex<MaglevAssertTypesReducer_48ed>>;
 
 #[cfg(feature = "unittests")]
 pub type ZoneIntrusiveSet_Variable_fc5a = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    Variable,
     VariableReducer_GetActiveLoopVariablesIndex<SelectLoweringReducer<EmitProjectionReducer_31bb>>,
 >;
 
-pub type ZoneIntrusiveSet_Variable_31b0 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_GetActiveLoopVariablesIndex<SelectLoweringReducer_4c77>,
->;
+pub type ZoneIntrusiveSet_Variable_31b0 =
+    ZoneIntrusiveSet<Variable, VariableReducer_GetActiveLoopVariablesIndex<SelectLoweringReducer_4c77>>;
 
 #[cfg(feature = "unittests")]
 pub type ZoneIntrusiveSet_Variable_7829 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    Variable,
     VariableReducer_GetActiveLoopVariablesIndex<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>>,
 >;
 
-pub type ZoneIntrusiveSet_Variable_f86f = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_GetActiveLoopVariablesIndex<TypedOptimizationsReducer_5b99>,
->;
+pub type ZoneIntrusiveSet_Variable_f86f =
+    ZoneIntrusiveSet<Variable, VariableReducer_GetActiveLoopVariablesIndex<TypedOptimizationsReducer_5b99>>;
 
-pub type ZoneIntrusiveSet_Variable_9da9 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_GetActiveLoopVariablesIndex<WasmInJSInliningReducer_25a5>,
->;
+pub type ZoneIntrusiveSet_Variable_9da9 =
+    ZoneIntrusiveSet<Variable, VariableReducer_GetActiveLoopVariablesIndex<WasmInJSInliningReducer_25a5>>;
 
 #[cfg(feature = "unittests")]
 pub type ZoneIntrusiveSet_Variable_4944 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    Variable,
     VariableReducer_GetActiveLoopVariablesIndex<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>,
 >;
 
 pub type ZoneIntrusiveSet_Variable_6bcf = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    Variable,
     VariableReducer_GetActiveLoopVariablesIndex<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe>>,
 >;
 
-pub type ZoneIntrusiveSet_Variable_808e = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_71aa_GetActiveLoopVariablesIndex,
->;
-
 pub type ZoneIntrusiveSet_Variable_7b82 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    Variable,
     VariableReducer_GetActiveLoopVariablesIndex<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>>,
 >;
 
-pub type ZoneIntrusiveSet_Variable_5660 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_GetActiveLoopVariablesIndex<WasmRevecReducer_77c2>,
->;
+pub type ZoneIntrusiveSet_Variable_5660 =
+    ZoneIntrusiveSet<Variable, VariableReducer_GetActiveLoopVariablesIndex<WasmRevecReducer_77c2>>;
 
-pub type ZoneIntrusiveSet_Variable_82f2 = ZoneIntrusiveSet<
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    VariableReducer_GetActiveLoopVariablesIndex<WasmShuffleReducer_c6d1>,
->;
+pub type ZoneIntrusiveSet_Variable_82f2 =
+    ZoneIntrusiveSet<Variable, VariableReducer_GetActiveLoopVariablesIndex<WasmShuffleReducer_c6d1>>;
 
 impl<T: Copy, U: Copy, GetIntrusiveSetIndex: Copy>
     ZoneIntrusiveSet<SnapshotTableKey<T, U, turboshaft_SnapshotTableEntry_13633<T, U>>, GetIntrusiveSetIndex>
@@ -4149,17 +4006,9 @@ impl rt::Destroy for ZoneDeque<RpoNumber> {
 pub type internal_ZoneDeque_SnapshotData_651fe =
     ZoneDeque<SnapshotTable_SnapshotData<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>>;
 
-pub type internal_ZoneDeque_SnapshotData_8367f = ZoneDeque<SnapshotTable_SnapshotData<bool, NoKeyData>>;
-
-pub type internal_ZoneDeque_SnapshotData_3185c = ZoneDeque<SnapshotTable_SnapshotData<*const ValueNode, NoKeyData>>;
-
 #[cfg(feature = "unittests")]
 pub type internal_ZoneDeque_SnapshotData_c81f6 =
     ZoneDeque<SnapshotTable_SnapshotData<i32, SnapshotTableTest_KeyData_Test_TestBody_Data>>;
-
-pub type internal_ZoneDeque_SnapshotData_35bbf = ZoneDeque<SnapshotTable_SnapshotData<i32, NoKeyData>>;
-
-pub type internal_ZoneDeque_SnapshotData_e4855 = ZoneDeque<SnapshotTable_SnapshotData<MapMaskAndOr, NoKeyData>>;
 
 pub type internal_ZoneDeque_SnapshotData_1a2bc = ZoneDeque<SnapshotTable_SnapshotData<OpIndex, KeyData>>;
 
@@ -4172,13 +4021,7 @@ pub type internal_ZoneDeque_SnapshotData_b5596 = ZoneDeque<
 pub type internal_ZoneDeque_SnapshotData_eb041 =
     ZoneDeque<SnapshotTable_SnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>;
 
-pub type internal_ZoneDeque_SnapshotData_4eb4e = ZoneDeque<SnapshotTable_SnapshotData<Type, NoKeyData>>;
-
-pub type internal_ZoneDeque_SnapshotData_fc52f = ZoneDeque<SnapshotTable_SnapshotData<*mut ValueNode, NoKeyData>>;
-
 pub type internal_ZoneDeque_SnapshotData_050a7 = ZoneDeque<SnapshotTable_SnapshotData<*mut ValueNode, ObjectField>>;
-
-pub type internal_ZoneDeque_SnapshotData_cbfbb = ZoneDeque<SnapshotTable_SnapshotData<ValueType, NoKeyData>>;
 
 #[cfg(feature = "unittests")]
 pub type ZoneDeque_SnapshotTableEntry_bool_KeyData = ZoneDeque<
@@ -4419,7 +4262,7 @@ impl rt::Destroy for ZoneStack<RpoNumber> {
 /// a zone allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ZoneSet<K, Compare, T> {
+pub struct ZoneSet<K, Compare = __Cr_less_755af<K>, T = __Cr___tree_node_c55ed<K, K>> {
     pub base: set<K, Compare, ZoneAllocator<K>, __Cr___tree_07227<K, Compare, ZoneAllocator<K>, ZoneAllocator<T>>>,
     pub _of: std::marker::PhantomData<(K, Compare, T)>,
 }
@@ -4472,30 +4315,24 @@ impl<K: Copy, Compare: Copy> ZoneSet<K, Compare, __Cr___tree_node_c55ed<K, K>> {
     }
 }
 
-pub type ZoneSet_i32 = ZoneSet<i32, __Cr_less_755af<i32>, __Cr___tree_node_51565<i32, i32>>;
+pub type ZoneSet_i32 = ZoneSet<i32, __Cr_less_755af<i32>, __Cr___tree_node_51565<i32>>;
 
-pub type ZoneSet_tuple_ValueNode_ptr_i32 = ZoneSet<
-    tuple_ValueNode_ptr_i32,
-    __Cr_less_755af<tuple_ValueNode_ptr_i32>,
-    __Cr___tree_node_c55ed<tuple_ValueNode_ptr_i32, tuple_ValueNode_ptr_i32>,
->;
+pub type ZoneSet_u32 = ZoneSet<u32, __Cr_less_755af<u32>, __Cr___tree_node_51565<u32>>;
 
-pub type ZoneSet_u32 = ZoneSet<u32, __Cr_less_755af<u32>, __Cr___tree_node_51565<u32, u32>>;
-
-impl<K: Copy> ZoneSet<K, __Cr_less_755af<K>, __Cr___tree_node_51565<K, K>> {
+impl<K: Copy> ZoneSet<K, __Cr_less_755af<K>, __Cr___tree_node_51565<K>> {
     #[inline]
     pub unsafe fn internal_dtor_76297(this: *mut Self) {
         set::<
             K,
             __Cr_less_755af<K>,
             ZoneAllocator<K>,
-            __Cr___tree_07227<K, __Cr_less_755af<K>, ZoneAllocator<K>, ZoneAllocator<__Cr___tree_node_51565<K, K>>>,
+            __Cr___tree_07227<K, __Cr_less_755af<K>, ZoneAllocator<K>, ZoneAllocator<__Cr___tree_node_51565<K>>>,
         >::__Cr_dtor_8fd71(
             this as *mut set<
                 K,
                 __Cr_less_755af<K>,
                 ZoneAllocator<K>,
-                __Cr___tree_07227<K, __Cr_less_755af<K>, ZoneAllocator<K>, ZoneAllocator<__Cr___tree_node_51565<K, K>>>,
+                __Cr___tree_07227<K, __Cr_less_755af<K>, ZoneAllocator<K>, ZoneAllocator<__Cr___tree_node_51565<K>>>,
             >,
         );
     }
@@ -4535,15 +4372,14 @@ impl rt::Destroy for ZoneSet_Node_ptr {
     unsafe fn destroy(this: *mut ZoneSet_Node_ptr) { ZoneSet_Node_ptr::internal_dtor_bd1c5(this) }
 }
 
-pub type ZoneSet_RpoNumber =
-    ZoneSet<RpoNumber, __Cr_less_755af<RpoNumber>, __Cr___tree_node_51565<RpoNumber, RpoNumber>>;
+pub type ZoneSet_RpoNumber = ZoneSet<RpoNumber, __Cr_less_755af<RpoNumber>, __Cr___tree_node_51565<RpoNumber>>;
 
 impl rt::Destroy for ZoneSet_RpoNumber {
     #[inline(always)]
     unsafe fn destroy(this: *mut ZoneSet_RpoNumber) { ZoneSet_RpoNumber::internal_dtor_76297(this) }
 }
 
-pub type ZoneSet_OpIndex = ZoneSet<OpIndex, __Cr_less_755af<OpIndex>, __Cr___tree_node_51565<OpIndex, OpIndex>>;
+pub type ZoneSet_OpIndex = ZoneSet<OpIndex, __Cr_less_755af<OpIndex>, __Cr___tree_node_51565<OpIndex>>;
 
 pub type StoreInfoSet = ZoneSet<StoreLoadInfo<StoreOp>, StoreInfoCompare, __tree_node_StoreLoadInfo_StoreOp_void_ptr>;
 
@@ -4552,21 +4388,9 @@ impl rt::Destroy for StoreInfoSet {
     unsafe fn destroy(this: *mut StoreInfoSet) { StoreInfoSet::internal_dtor_bd1c5(this) }
 }
 
-pub type ZoneSet_InlinedAllocation_ptr = ZoneSet<
-    *mut InlinedAllocation,
-    __Cr_less_755af<*mut InlinedAllocation>,
-    __Cr___tree_node_c55ed<*mut InlinedAllocation, *mut InlinedAllocation>,
->;
-
-pub type ZoneSet_PropertyKey =
-    ZoneSet<PropertyKey, __Cr_less_755af<PropertyKey>, __Cr___tree_node_c55ed<PropertyKey, PropertyKey>>;
-
-pub type ZoneSet_ValueNode_ptr =
-    ZoneSet<*mut ValueNode, __Cr_less_755af<*mut ValueNode>, __Cr___tree_node_c55ed<*mut ValueNode, *mut ValueNode>>;
-
-impl rt::Destroy for ZoneSet_ValueNode_ptr {
+impl rt::Destroy for ZoneSet<*mut ValueNode> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ZoneSet_ValueNode_ptr) { ZoneSet_ValueNode_ptr::internal_dtor_bd1c5(this) }
+    unsafe fn destroy(this: *mut ZoneSet<*mut ValueNode>) { <ZoneSet<*mut ValueNode>>::internal_dtor_bd1c5(this) }
 }
 
 impl<K: Copy, Compare: Copy, T: Copy> ZoneSet<K, Compare, T> {
@@ -4606,7 +4430,7 @@ impl ZoneMultiset_LiveRange_ptr_0067 {
 /// a zone allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_ZoneMap_b5bd3<K, V, Compare> {
+pub struct internal_ZoneMap_b5bd3<K, V, Compare = __Cr_less_755af<K>> {
     pub base: __Cr_map_70abd<K, V, Compare, __Cr___tree_node_c55ed<__value_type<K, V>, pair<K, V>>>,
     pub _of: std::marker::PhantomData<(K, V, Compare)>,
 }
@@ -4663,9 +4487,6 @@ pub type ZoneMap_ccce = internal_ZoneMap_b5bd3<
 
 pub type ZoneMap_f64_u32 = internal_ZoneMap_b5bd3<f64, u32, __Cr_less_755af<f64>>;
 
-pub type ZoneMap_i32_OsrScopeState =
-    internal_ZoneMap_b5bd3<i32, MaglevGraphBuilder_OsrPrewalk_OsrScopeState, __Cr_less_755af<i32>>;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_ZoneMap_10317<K, V> {
@@ -4688,7 +4509,6 @@ impl<V: Copy> internal_ZoneMap_10317<i32, V> {
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_51565<__value_type<i32, V>, pair<i32, V>>,
             __tree_node_destructor<ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, V>, pair<i32, V>>>>,
-            __Cr___tree_node_51565<__value_type<i32, V>, pair<i32, V>>,
         >: rt::Destroy,
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_51565<__value_type<i32, V>, pair<i32, V>>,
@@ -4698,7 +4518,6 @@ impl<V: Copy> internal_ZoneMap_10317<i32, V> {
                 ZoneAllocator<pair<i32, V>>,
                 ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, V>, pair<i32, V>>>,
             >,
-            __Cr___tree_node_51565<__value_type<i32, V>, pair<i32, V>>,
         >: rt::Destroy,
     {
         __Cr_map_70abd::<i32, V, __Cr_less_755af<i32>, __Cr___tree_node_51565<__value_type<i32, V>, pair<i32, V>>>::__Cr_op_assign_T_66527(this as *mut __Cr_map_70abd<i32, V, __Cr_less_755af<i32>, __Cr___tree_node_51565<__value_type<i32, V>, pair<i32, V>>>, p1 as *const __Cr_map_70abd<i32, V, __Cr_less_755af<i32>, __Cr___tree_node_51565<__value_type<i32, V>, pair<i32, V>>>);
@@ -4727,20 +4546,10 @@ impl<K: Copy, V: Copy> internal_ZoneMap_10317<K, V> {
     }
 }
 
-pub type ZoneMap_i32_e2e8 = internal_ZoneMap_b5bd3<i32, *mut ZoneMap_i32_BasicBlock_ptr, __Cr_less_755af<i32>>;
+pub type ZoneMap_i32_e2e8 = internal_ZoneMap_b5bd3<i32, *mut internal_ZoneMap_b5bd3<i32, *mut BasicBlock>>;
 
-pub type ZoneMap_i32_BasicBlock_ptr = internal_ZoneMap_b5bd3<i32, *mut BasicBlock, __Cr_less_755af<i32>>;
-
-pub type ZoneMap_i32_Environment_ptr =
-    internal_ZoneMap_b5bd3<i32, *mut BytecodeGraphBuilder_Environment, __Cr_less_755af<i32>>;
-
-pub type ZoneMap_i32_InductionVariable_ptr = internal_ZoneMap_b5bd3<i32, *mut InductionVariable, __Cr_less_755af<i32>>;
-
-pub type ZoneMap_i32_9ed1 = internal_ZoneMap_b5bd3<
-    i32,
-    compiler_PersistentMap_7e2e3<*mut Node, WasmLoadElimination_FieldOrElementValue>,
-    __Cr_less_755af<i32>,
->;
+pub type ZoneMap_i32_9ed1 =
+    internal_ZoneMap_b5bd3<i32, compiler_PersistentMap_7e2e3<*mut Node, WasmLoadElimination_FieldOrElementValue>>;
 
 impl<K: Copy, V: Copy> internal_ZoneMap_b5bd3<K, V, __Cr_less_755af<K>> {
     #[inline]
@@ -4749,7 +4558,6 @@ impl<K: Copy, V: Copy> internal_ZoneMap_b5bd3<K, V, __Cr_less_755af<K>> {
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_c55ed<__value_type<K, V>, pair<K, V>>,
             __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<K, V>, pair<K, V>>>>,
-            __Cr___tree_node_c55ed<__value_type<K, V>, pair<K, V>>,
         >: rt::Destroy,
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_c55ed<__value_type<K, V>, pair<K, V>>,
@@ -4759,7 +4567,6 @@ impl<K: Copy, V: Copy> internal_ZoneMap_b5bd3<K, V, __Cr_less_755af<K>> {
                 ZoneAllocator<pair<K, V>>,
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<K, V>, pair<K, V>>>,
             >,
-            __Cr___tree_node_c55ed<__value_type<K, V>, pair<K, V>>,
         >: rt::Destroy,
     {
         __Cr_map_70abd::<K, V, __Cr_less_755af<K>, __Cr___tree_node_c55ed<__value_type<K, V>, pair<K, V>>>::__Cr_op_assign_T_e9ce7(this as *mut __Cr_map_70abd<K, V, __Cr_less_755af<K>, __Cr___tree_node_c55ed<__value_type<K, V>, pair<K, V>>>, p1 as *const __Cr_map_70abd<K, V, __Cr_less_755af<K>, __Cr___tree_node_c55ed<__value_type<K, V>, pair<K, V>>>);
@@ -4772,7 +4579,6 @@ impl<K: Copy, V: Copy> internal_ZoneMap_b5bd3<K, V, __Cr_less_755af<K>> {
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_c55ed<__value_type<K, V>, pair<K, V>>,
             __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<K, V>, pair<K, V>>>>,
-            __Cr___tree_node_c55ed<__value_type<K, V>, pair<K, V>>,
         >: rt::Destroy,
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_c55ed<__value_type<K, V>, pair<K, V>>,
@@ -4782,27 +4588,12 @@ impl<K: Copy, V: Copy> internal_ZoneMap_b5bd3<K, V, __Cr_less_755af<K>> {
                 ZoneAllocator<pair<K, V>>,
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<K, V>, pair<K, V>>>,
             >,
-            __Cr___tree_node_c55ed<__value_type<K, V>, pair<K, V>>,
         >: rt::Destroy,
     {
         __Cr_map_70abd::<K, V, __Cr_less_755af<K>, __Cr___tree_node_c55ed<__value_type<K, V>, pair<K, V>>>::__Cr_op_assign_T_f13d7(this as *mut __Cr_map_70abd<K, V, __Cr_less_755af<K>, __Cr___tree_node_c55ed<__value_type<K, V>, pair<K, V>>>, p1 as *const __Cr_map_70abd<K, V, __Cr_less_755af<K>, __Cr___tree_node_c55ed<__value_type<K, V>, pair<K, V>>>);
         this
     }
 }
-
-pub type ZoneMap_i32_PhiMapValue_ptr =
-    internal_ZoneMap_b5bd3<i32, *mut RegisterAllocationData_PhiMapValue, __Cr_less_755af<i32>>;
-
-pub type ZoneMap_i32_ContextScopeInfo = internal_ZoneMap_b5bd3<i32, ContextScopeInfo, __Cr_less_755af<i32>>;
-
-pub type ZoneMap_i32_Int32Constant_ptr = internal_ZoneMap_b5bd3<i32, *mut Int32Constant, __Cr_less_755af<i32>>;
-
-pub type ZoneMap_i32_SmiConstant_ptr = internal_ZoneMap_b5bd3<i32, *mut SmiConstant, __Cr_less_755af<i32>>;
-
-pub type ZoneMap_i32_TaggedIndexConstant_ptr =
-    internal_ZoneMap_b5bd3<i32, *mut TaggedIndexConstant, __Cr_less_755af<i32>>;
-
-pub type ZoneMap_isize_IntPtrConstant_ptr = internal_ZoneMap_b5bd3<isize, *mut IntPtrConstant, __Cr_less_755af<isize>>;
 
 pub type ZoneMap_cee4 = internal_ZoneMap_b5bd3<pair<*mut Node, usize>, BranchCondition, less_pair_Node_ptr_usize>;
 
@@ -4817,7 +4608,6 @@ impl<V: Copy> internal_ZoneMap_b5bd3<pair<*mut Node, usize>, V, less_pair_Node_p
                     __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, V>, pair<pair<*mut Node, usize>, V>>,
                 >,
             >,
-            __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, V>, pair<pair<*mut Node, usize>, V>>,
         >: rt::Destroy,
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, V>, pair<pair<*mut Node, usize>, V>>,
@@ -4829,7 +4619,6 @@ impl<V: Copy> internal_ZoneMap_b5bd3<pair<*mut Node, usize>, V, less_pair_Node_p
                     __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, V>, pair<pair<*mut Node, usize>, V>>,
                 >,
             >,
-            __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, V>, pair<pair<*mut Node, usize>, V>>,
         >: rt::Destroy,
     {
         __Cr_map_70abd::<
@@ -4864,18 +4653,10 @@ pub type DelayedInsertionMap =
 pub type ZoneMap_0ae1 =
     internal_ZoneMap_b5bd3<tuple_SlotKind_i32_const_void_ptr, i32, __Cr_less_755af<tuple_SlotKind_i32_const_void_ptr>>;
 
-pub type ZoneMap_u32_Vector_InliningTree_ptr =
-    internal_ZoneMap_b5bd3<u32, base_Vector_02473<*mut InliningTree>, __Cr_less_755af<u32>>;
+pub type ZoneMap_u32_Vector_InliningTree_ptr = internal_ZoneMap_b5bd3<u32, base_Vector_02473<*mut InliningTree>>;
 
-pub type ZoneMap_u32_NodeObservation_ptr = internal_ZoneMap_b5bd3<u32, *mut NodeObservation, __Cr_less_755af<u32>>;
-
-pub type ZoneMap_u32_00e1 = internal_ZoneMap_b5bd3<
-    u32,
-    compiler_PersistentMap_7e2e3<*mut Node, CsaLoadElimination_FieldInfo>,
-    __Cr_less_755af<u32>,
->;
-
-pub type ZoneMap_u32_Uint32Constant_ptr = internal_ZoneMap_b5bd3<u32, *mut Uint32Constant, __Cr_less_755af<u32>>;
+pub type ZoneMap_u32_00e1 =
+    internal_ZoneMap_b5bd3<u32, compiler_PersistentMap_7e2e3<*mut Node, CsaLoadElimination_FieldInfo>>;
 
 impl rt::Destroy for internal_ZoneMap_10317<u32, MovableLabel> {
     #[inline(always)]
@@ -4884,23 +4665,12 @@ impl rt::Destroy for internal_ZoneMap_10317<u32, MovableLabel> {
     }
 }
 
-pub type ZoneMap_usize_Float64Constant_ptr =
-    internal_ZoneMap_b5bd3<usize, *mut Float64Constant, __Cr_less_755af<usize>>;
-
-pub type ZoneMap_usize_HeapConstant_ptr = internal_ZoneMap_b5bd3<usize, *mut HeapConstant, __Cr_less_755af<usize>>;
-
-pub type ZoneMap_usize_HoleyFloat64Constant_ptr =
-    internal_ZoneMap_b5bd3<usize, *mut HoleyFloat64Constant, __Cr_less_755af<usize>>;
-
 pub type CharacterClassStrings = internal_ZoneMap_b5bd3<base_Vector_d161b<u32>, *mut Tree, CharacterClassStringLess>;
 
 pub type ZoneMap_RootIndex_RootConstant_ptr =
     internal_ZoneMap_b5bd3<RootIndex, *mut RootConstant, __Cr_less_755af<u16>>;
 
 pub type ZoneMap_Tagged_Smi_u32 = internal_ZoneMap_b5bd3<Tagged_Smi, u32, __Cr_less_755af<Tagged_Smi>>;
-
-pub type ZoneMap_ZoneObject_ptr_f517 =
-    internal_ZoneMap_b5bd3<*mut ZoneObject, *mut AstNodeSourceRanges, __Cr_less_755af<*mut ZoneObject>>;
 
 pub type ZoneMap_MoveKey_Dummy =
     internal_ZoneMap_b5bd3<MoveKey, MoveOptimizer_MigrateMoves_Dummy, __Cr_less_755af<MoveKey>>;
@@ -4909,12 +4679,6 @@ pub type ZoneMap_MoveKey_usize = internal_ZoneMap_b5bd3<MoveKey, usize, __Cr_les
 
 pub type ZoneMap_BasicBlock_ptr_Node_ptr =
     internal_ZoneMap_b5bd3<*mut BasicBlock, *mut Node, __Cr_less_755af<*mut BasicBlock>>;
-
-pub type ZoneMap_HeapObjectRef_HeapConstant_ptr =
-    internal_ZoneMap_b5bd3<HeapObjectRef, *mut HeapConstant, __Cr_less_755af<HeapObjectRef>>;
-
-pub type ZoneMap_HeapObjectRef_9652 =
-    internal_ZoneMap_b5bd3<HeapObjectRef, *mut TrustedConstant, __Cr_less_755af<HeapObjectRef>>;
 
 pub type ZoneMap_2d6a =
     internal_ZoneMap_b5bd3<*mut InstructionOperand, *mut UsePosition, __Cr_less_755af<*mut InstructionOperand>>;
@@ -4990,39 +4754,29 @@ pub type ZoneMap_TopLevelLiveRange_ptr_i32 =
 pub type ZoneMap_33f4 =
     internal_ZoneMap_b5bd3<*mut TopLevelLiveRange, *mut AllocatedOperand, __Cr_less_755af<*mut TopLevelLiveRange>>;
 
-pub type ZoneMap_Variable_Node_ptr = internal_ZoneMap_b5bd3<Variable, *mut Node, __Cr_less_755af<Variable>>;
+pub type ZoneMap_Variable_Node_ptr = internal_ZoneMap_b5bd3<
+    crate::src::compiler::escape_analysis::Variable,
+    *mut Node,
+    __Cr_less_755af<crate::src::compiler::escape_analysis::Variable>,
+>;
 
 pub type ZoneMap_OpIndex_usize = internal_ZoneMap_b5bd3<OpIndex, usize, __Cr_less_755af<OpIndex>>;
 
-pub type ZoneMap_c792 = internal_ZoneMap_b5bd3<
-    *mut InlinedAllocation,
-    SmallZoneVector_InlinedAllocation_ptr_2,
-    __Cr_less_755af<*mut InlinedAllocation>,
->;
-
-pub type ZoneMap_ValueNode_ptr_BoundsCheckInfo = internal_ZoneMap_b5bd3<
-    *mut ValueNode,
-    BoundsCheckEliminationProcessor_BoundsCheckInfo,
-    __Cr_less_755af<*mut ValueNode>,
->;
-
-impl ZoneMap_ValueNode_ptr_BoundsCheckInfo {
+impl internal_ZoneMap_b5bd3<*mut ValueNode, BoundsCheckEliminationProcessor_BoundsCheckInfo> {
     #[inline]
     pub unsafe fn ctor_ZoneMap_ValueNode_ptr_BoundsCheckInfo_ref(this: *mut Self, p1: *mut Self) {
         map_ValueNode_ptr_6f3b::ctor(this as *mut map_ValueNode_ptr_6f3b, p1 as *mut map_ValueNode_ptr_6f3b);
     }
 }
 
-pub type ZoneMap_ValueNode_ptr_Range = internal_ZoneMap_b5bd3<*mut ValueNode, Range, __Cr_less_755af<*mut ValueNode>>;
-
 pub type ZoneMap_Capture_ptr_3e9d =
-    internal_ZoneMap_b5bd3<*mut Capture, *mut ZoneList<i32>, ParserImpl_CaptureNameLess<u8, 0>>;
+    internal_ZoneMap_b5bd3<*mut Capture, *mut ZoneList<i32>, ParserImpl_CaptureNameLess<u8>>;
 
 pub type ZoneMap_Capture_ptr_3aa5 =
     internal_ZoneMap_b5bd3<*mut Capture, *mut ZoneList<i32>, ParserImpl_CaptureNameLess<u8, 1>>;
 
 pub type ZoneMap_Capture_ptr_8bf2 =
-    internal_ZoneMap_b5bd3<*mut Capture, *mut ZoneList<i32>, ParserImpl_CaptureNameLess<u16, 0>>;
+    internal_ZoneMap_b5bd3<*mut Capture, *mut ZoneList<i32>, ParserImpl_CaptureNameLess<u16>>;
 
 pub type ZoneMap_Capture_ptr_4bbf =
     internal_ZoneMap_b5bd3<*mut Capture, *mut ZoneList<i32>, ParserImpl_CaptureNameLess<u16, 1>>;
@@ -5031,13 +4785,13 @@ pub type ZoneMap_Capture_ptr_4bbf =
 /// that uses a zone allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ZoneUnorderedMap<K, V, Hash, KeyEqual> {
+pub struct ZoneUnorderedMap<K, V, Hash, KeyEqual = __Cr_equal_to_7c429<K>> {
     pub base: __Cr_unordered_map_7b685<K, V, Hash, KeyEqual>,
     pub _of: std::marker::PhantomData<(K, V, Hash, KeyEqual)>,
 }
 
 pub type ZoneUnorderedMap_const_Block_ptr_IterationCount =
-    ZoneUnorderedMap<*const Block, IterationCount, hash<*const Block>, __Cr_equal_to_7c429<*const Block>>;
+    ZoneUnorderedMap<*const Block, IterationCount, hash<*const Block>>;
 
 impl<K: Copy, V: Copy, Hash: Copy, KeyEqual: Copy> ZoneUnorderedMap<K, V, Hash, KeyEqual> {
     #[inline]
@@ -5068,7 +4822,7 @@ impl<K: Copy, V: Copy, Hash: Copy, KeyEqual: Copy> ZoneUnorderedMap<K, V, Hash, 
 }
 
 pub type ZoneUnorderedMap_const_Block_ptr_LoopInfo =
-    ZoneUnorderedMap<*const Block, LoopFinder_LoopInfo, hash<*const Block>, __Cr_equal_to_7c429<*const Block>>;
+    ZoneUnorderedMap<*const Block, LoopFinder_LoopInfo, hash<*const Block>>;
 
 pub type ZoneUnorderedMap_const_LoadOp_ptr_f9fd = ZoneUnorderedMap<
     *const LoadOp,
@@ -5098,25 +4852,18 @@ pub type ZoneUnorderedMap_i32_a6c2 = ZoneUnorderedMap<
     i32,
     DoublyThreadedList<turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6, OffsetListTraits>,
     hash<i32>,
-    __Cr_equal_to_7c429<i32>,
 >;
 
-pub type ConstantMap = ZoneUnorderedMap<i32, Constant, hash<i32>, __Cr_equal_to_7c429<i32>>;
+pub type ConstantMap = ZoneUnorderedMap<i32, Constant, hash<i32>>;
 
 pub type ZoneUnorderedMap_i32_ScheduleGraphNode_ptr =
-    ZoneUnorderedMap<i32, *mut InstructionScheduler_ScheduleGraphNode, hash<i32>, __Cr_equal_to_7c429<i32>>;
+    ZoneUnorderedMap<i32, *mut InstructionScheduler_ScheduleGraphNode, hash<i32>>;
 
-pub type ZoneUnorderedMap_i32_Node_ptr = ZoneUnorderedMap<i32, *mut Node, hash<i32>, __Cr_equal_to_7c429<i32>>;
+pub type ZoneUnorderedMap_i32_Node_ptr = ZoneUnorderedMap<i32, *mut Node, hash<i32>>;
 
-pub type ZoneUnorderedMap_i32_b2e1 =
-    ZoneUnorderedMap<i32, SnapshotTableKey_const_ValueNode_ptr_NoKeyData, hash<i32>, __Cr_equal_to_7c429<i32>>;
+pub type ZoneUnorderedMap_i32_b2e1 = ZoneUnorderedMap<i32, SnapshotTableKey<*const ValueNode, NoKeyData>, hash<i32>>;
 
-pub type ZoneUnorderedMap_i32_Variable = ZoneUnorderedMap<
-    i32,
-    SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-    hash<i32>,
-    __Cr_equal_to_7c429<i32>,
->;
+pub type ZoneUnorderedMap_i32_Variable = ZoneUnorderedMap<i32, Variable, hash<i32>>;
 
 pub type ZoneUnorderedMap_isize_Node_ptr = ZoneUnorderedMap<isize, *mut Node, hash<isize>, __Cr_equal_to_7c429<isize>>;
 
@@ -5126,12 +4873,8 @@ pub type ZoneUnorderedMap_pair_i32_i8_Node_ptr =
 pub type ZoneUnorderedMap_pair_isize_i8_Node_ptr =
     ZoneUnorderedMap<pair<isize, i8>, *mut Node, hash_pair_isize_i8, equal_to_pair_isize_i8>;
 
-pub type ZoneUnorderedMap_tuple_ValueNode_ptr_i32_Node_ptr = ZoneUnorderedMap<
-    tuple_ValueNode_ptr_i32,
-    *mut crate::src::maglev::maglev_ir::Node,
-    hash<tuple_ValueNode_ptr_i32>,
-    __Cr_equal_to_7c429<tuple_ValueNode_ptr_i32>,
->;
+pub type ZoneUnorderedMap_tuple_ValueNode_ptr_i32_Node_ptr =
+    ZoneUnorderedMap<tuple_ValueNode_ptr_i32, *mut crate::src::maglev::maglev_ir::Node, hash<tuple_ValueNode_ptr_i32>>;
 
 impl ZoneUnorderedMap_tuple_ValueNode_ptr_i32_Node_ptr {
     #[inline]
@@ -5160,13 +4903,12 @@ impl ZoneUnorderedMap_tuple_ValueNode_ptr_i32_Node_ptr {
     }
 }
 
-pub type ZoneUnorderedMap_u32_i32 = ZoneUnorderedMap<u32, i32, hash<u32>, __Cr_equal_to_7c429<u32>>;
+pub type ZoneUnorderedMap_u32_i32 = ZoneUnorderedMap<u32, i32, hash<u32>>;
 
-pub type ZoneUnorderedMap_u32_Handle_FixedUInt16Array =
-    ZoneUnorderedMap<u32, Handle_FixedUInt16Array, hash<u32>, __Cr_equal_to_7c429<u32>>;
+pub type ZoneUnorderedMap_u32_Handle_FixedUInt16Array = ZoneUnorderedMap<u32, Handle_FixedUInt16Array, hash<u32>>;
 
 pub type ZoneUnorderedMap_u32_ZoneList_CharacterRange_ptr =
-    ZoneUnorderedMap<u32, *mut ZoneList<CharacterRange>, hash<u32>, __Cr_equal_to_7c429<u32>>;
+    ZoneUnorderedMap<u32, *mut ZoneList<CharacterRange>, hash<u32>>;
 
 impl rt::Destroy for ZoneUnorderedMap_u32_ZoneList_CharacterRange_ptr {
     #[inline(always)]
@@ -5175,10 +4917,9 @@ impl rt::Destroy for ZoneUnorderedMap_u32_ZoneList_CharacterRange_ptr {
     }
 }
 
-pub type ZoneUnorderedMap_u32_State = ZoneUnorderedMap<u32, VariableTracker_State, hash<u32>, __Cr_equal_to_7c429<u32>>;
+pub type ZoneUnorderedMap_u32_State = ZoneUnorderedMap<u32, VariableTracker_State, hash<u32>>;
 
-pub type ZoneUnorderedMap_u32_VirtualObject_ptr =
-    ZoneUnorderedMap<u32, *mut VirtualObject, hash<u32>, __Cr_equal_to_7c429<u32>>;
+pub type ZoneUnorderedMap_u32_VirtualObject_ptr = ZoneUnorderedMap<u32, *mut VirtualObject, hash<u32>>;
 
 pub type ZoneUnorderedMap_FunctionSig_ModuleTypeIndex = ZoneUnorderedMap<
     Signature<ValueType>,
@@ -5280,9 +5021,9 @@ pub type ZoneUnorderedSet_Handle_String__hash_equal_to =
     ZoneUnorderedSet<Handle<String_>, Handle_hash<String_>, Handle_equal_to<String_>>;
 
 pub type ZoneUnorderedSet_Tagged_SourceTextModule_Hash = ZoneUnorderedSet<
-    internal_Tagged_c3d49<SourceTextModule, Tagged_HeapObject>,
+    internal_Tagged_c3d49<SourceTextModule>,
     Module_Hash,
-    equal_to_Tagged_SourceTextModule,
+    __Cr_equal_to_7c429<internal_Tagged_c3d49<SourceTextModule>>,
 >;
 
 impl<K: Copy, Hash: Copy> rt::Destroy for ZoneUnorderedSet<K, Hash, __Cr_equal_to_7c429<K>> {
@@ -5326,7 +5067,7 @@ impl ZoneMultimap_eec4 {
 /// that uses a zone allocator.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SmallZoneVector<T, const kSize: usize, const N: usize> {
+pub struct SmallZoneVector<T, const kSize: usize, const N: usize = 64> {
     pub base: base_SmallVector_cb3a9<T, kSize, N>,
 }
 
@@ -5334,8 +5075,6 @@ pub type SmallZoneVector_RangeUseCount_16 =
     SmallZoneVector<LinearScanAllocator_ChooseOneOfTwoPredecessorStates_RangeUseCount, 16, 256>;
 
 pub type SmallZoneVector_bool_32 = SmallZoneVector<bool, 32, 32>;
-
-pub type SmallZoneVector_const_Simd128ShuffleOp_ptr_8 = SmallZoneVector<*const Simd128ShuffleOp, 8, 64>;
 
 pub type SmallZoneVector_pair_ValueNode_ptr_Field_8 = SmallZoneVector<pair<*mut ValueNode, Field>, 8, 192>;
 
@@ -5350,17 +5089,14 @@ impl SmallZoneVector_tuple_ValueNode_ptr_i32_8 {
 
 pub type SmallZoneVector_ExportClauseData_8 = SmallZoneVector<Parser_ExportClauseData, 8, 192>;
 
-pub type SmallZoneVector_Instruction_ptr_8 = SmallZoneVector<*mut Instruction, 8, 64>;
+pub type SmallZoneVector_ScheduleGraphNode_ptr_16 =
+    SmallZoneVector<*mut InstructionScheduler_ScheduleGraphNode, 16, 128>;
 
 pub type SmallZoneVector_MapRef_2 = SmallZoneVector<MapRef, 2, 16>;
 
 pub type SmallZoneVector_MapRef_4 = SmallZoneVector<MapRef, 4, 32>;
 
-pub type SmallZoneVector_MapRef_8 = SmallZoneVector<MapRef, 8, 64>;
-
 pub type SmallZoneVector_Block_ptr_16 = SmallZoneVector<*mut Block, 16, 128>;
-
-pub type SmallZoneVector_OpIndex_16 = SmallZoneVector<OpIndex, 16, 64>;
 
 pub type SmallZoneVector_OpIndex_4 = SmallZoneVector<OpIndex, 4, 16>;
 
@@ -5381,7 +5117,7 @@ pub type SmallZoneVector_BasicBlock_ptr_32 =
 
 pub type SmallZoneVector_InlinedAllocation_ptr_2 = SmallZoneVector<*mut InlinedAllocation, 2, 16>;
 
-pub type SmallZoneVector_Tree_ptr_8 = SmallZoneVector<*mut Tree, 8, 64>;
+pub type SmallZoneVector_Interval_1 = SmallZoneVector<Interval, 1, 8>;
 
 pub type SmallZoneVector_Value_16 = SmallZoneVector<Value, 16, 128>;
 
@@ -5445,11 +5181,11 @@ impl SmallZoneVector_bool_32 {
     }
 }
 
-impl SmallZoneVector_OpIndex_16 {
+impl SmallZoneVector<OpIndex, 16> {
     #[inline]
     pub unsafe fn internal_ctor_usize_Zone_ptr_634a8(this: *mut Self, size: usize, zone: *mut Zone) {
-        SmallVector_OpIndex_16_ZoneAllocator_OpIndex::ctor_usize_ZoneAllocator_OpIndex_ref(
-            this as *mut SmallVector_OpIndex_16_ZoneAllocator_OpIndex,
+        <base_SmallVector_cb3a9<OpIndex, 16>>::ctor_usize_ZoneAllocator_OpIndex_ref(
+            this as *mut base_SmallVector_cb3a9<OpIndex, 16>,
             size,
             ZoneAllocator::<OpIndex>::new(zone),
         );
@@ -5480,7 +5216,19 @@ impl<T: Copy, U: Copy, V: Copy> ZoneMapInit<internal_ZoneMap_b5bd3<T, U, V>> {
 /// its inline storage.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SmallZoneMap<K, V, Compare, T> {
+pub struct SmallZoneMap<
+    K,
+    V,
+    Compare = __Cr_less_755af<K>,
+    T = base_SmallMap_8e927<
+        internal_ZoneMap_b5bd3<K, V, Compare>,
+        16,
+        __Cr_equal_to_7c429<K>,
+        ZoneMapInit<internal_ZoneMap_b5bd3<K, V, Compare>>,
+        K,
+        V,
+    >,
+> {
     pub base: T,
     pub _of: std::marker::PhantomData<(K, V, Compare)>,
 }
@@ -5559,30 +5307,14 @@ impl<K: Copy, V: Copy, const N: usize>
     }
 }
 
-pub type SmallZoneMap_MoveKey_usize_16 = SmallZoneMap<MoveKey, usize, __Cr_less_755af<MoveKey>, SmallMap_efe5>;
-
-impl rt::Destroy for SmallZoneMap_MoveKey_usize_16 {
+impl rt::Destroy for SmallZoneMap<MoveKey, usize> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut SmallZoneMap_MoveKey_usize_16) {
-        SmallZoneMap_MoveKey_usize_16::internal_dtor_79aff(this)
+    unsafe fn destroy(this: *mut SmallZoneMap<MoveKey, usize>) {
+        <SmallZoneMap<MoveKey, usize>>::internal_dtor_79aff(this)
     }
 }
 
-impl<K: Copy, V: Copy, Compare: Copy>
-    SmallZoneMap<
-        K,
-        V,
-        Compare,
-        base_SmallMap_8e927<
-            internal_ZoneMap_b5bd3<K, V, Compare>,
-            16,
-            __Cr_equal_to_7c429<K>,
-            ZoneMapInit<internal_ZoneMap_b5bd3<K, V, Compare>>,
-            K,
-            V,
-        >,
-    >
-{
+impl<K: Copy, V: Copy, Compare: Copy> SmallZoneMap<K, V, Compare> {
     #[inline]
     pub unsafe fn internal_dtor_79aff(this: *mut Self) {
         base_SmallMap_8e927::<
@@ -5645,7 +5377,6 @@ pub type SmallZoneMap_5481 = SmallZoneMap<
     *mut TopLevelLiveRange,
     LinearScanAllocator_ComputeStateFromManyPredecessors_Vote,
     LinearScanAllocator_ComputeStateFromManyPredecessors_TopLevelLiveRangeComparator,
-    SmallMap_b8ea,
 >;
 
 impl rt::Destroy for SmallZoneMap_5481 {
@@ -5883,7 +5614,7 @@ impl ZoneAbslFlatHashMap_Block_ptr_BlockPhis_Hash_Eq {
 
 pub type ZoneAbslFlatHashMap_BlockIndex_780c = ZoneAbslFlatHashMap<
     BlockIndex,
-    __Cr_optional_695cf<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>,
+    __Cr_optional_695cf<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>,
     Hash<BlockIndex>,
     __Cr_equal_to_7c429<BlockIndex>,
 >;
@@ -6016,7 +5747,7 @@ impl ZoneAbslFlatHashMap_OpIndex_5bef {
 }
 
 pub type ZoneAbslFlatHashMap_OpIndex_5749 =
-    ZoneAbslFlatHashMap<OpIndex, SnapshotTableKey_bool_NoKeyData, Hash<OpIndex>, __Cr_equal_to_7c429<OpIndex>>;
+    ZoneAbslFlatHashMap<OpIndex, SnapshotTableKey<bool, NoKeyData>, Hash<OpIndex>, __Cr_equal_to_7c429<OpIndex>>;
 
 impl ZoneAbslFlatHashMap_OpIndex_5749 {
     #[inline]
@@ -6031,13 +5762,17 @@ impl ZoneAbslFlatHashMap_OpIndex_5749 {
             bucket_count,
             rt::zeroed!(Hash<OpIndex>),
             rt::zeroed!(__Cr_equal_to_7c429<OpIndex>),
-            ZoneAllocator_5e4d::new(zone),
+            ZoneAllocator::<pair_const_OpIndex_22af>::new(zone),
         );
     }
 }
 
-pub type ZoneAbslFlatHashMap_OpIndex_d640 =
-    ZoneAbslFlatHashMap<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData, Hash<OpIndex>, __Cr_equal_to_7c429<OpIndex>>;
+pub type ZoneAbslFlatHashMap_OpIndex_d640 = ZoneAbslFlatHashMap<
+    OpIndex,
+    SnapshotTableKey<MapMaskAndOr, NoKeyData>,
+    Hash<OpIndex>,
+    __Cr_equal_to_7c429<OpIndex>,
+>;
 
 impl ZoneAbslFlatHashMap_OpIndex_d640 {
     #[inline]
@@ -6052,13 +5787,13 @@ impl ZoneAbslFlatHashMap_OpIndex_d640 {
             bucket_count,
             rt::zeroed!(Hash<OpIndex>),
             rt::zeroed!(__Cr_equal_to_7c429<OpIndex>),
-            ZoneAllocator_9cbb::new(zone),
+            ZoneAllocator::<pair_const_OpIndex_0ba2>::new(zone),
         );
     }
 }
 
 pub type ZoneAbslFlatHashMap_OpIndex_7e54 =
-    ZoneAbslFlatHashMap<OpIndex, SnapshotTableKey_ValueType_NoKeyData, Hash<OpIndex>, __Cr_equal_to_7c429<OpIndex>>;
+    ZoneAbslFlatHashMap<OpIndex, SnapshotTableKey<ValueType, NoKeyData>, Hash<OpIndex>, __Cr_equal_to_7c429<OpIndex>>;
 
 impl ZoneAbslFlatHashMap_OpIndex_7e54 {
     #[inline]
@@ -6073,7 +5808,7 @@ impl ZoneAbslFlatHashMap_OpIndex_7e54 {
             bucket_count,
             rt::zeroed!(Hash<OpIndex>),
             rt::zeroed!(__Cr_equal_to_7c429<OpIndex>),
-            ZoneAllocator_6244::new(zone),
+            ZoneAllocator::<pair_const_OpIndex_54da>::new(zone),
         );
     }
 }
@@ -6327,8 +6062,12 @@ impl ZoneAbslFlatHashMap_ObjectField_Key_0bf9 {
     }
 }
 
-pub type ZoneAbslFlatHashMap_Phi_ptr_34c3 =
-    ZoneAbslFlatHashMap<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData, HashEq_Hash<*mut Phi>, HashEq_Eq<*mut Phi>>;
+pub type ZoneAbslFlatHashMap_Phi_ptr_34c3 = ZoneAbslFlatHashMap<
+    *mut Phi,
+    SnapshotTableKey<*mut ValueNode, NoKeyData>,
+    HashEq_Hash<*mut Phi>,
+    HashEq_Eq<*mut Phi>,
+>;
 
 impl ZoneAbslFlatHashMap_Phi_ptr_34c3 {
     #[inline]
@@ -6343,7 +6082,7 @@ impl ZoneAbslFlatHashMap_Phi_ptr_34c3 {
             bucket_count,
             rt::zeroed!(HashEq_Hash<*mut Phi>),
             rt::zeroed!(HashEq_Eq<*mut Phi>),
-            ZoneAllocator_f68d::new(zone),
+            ZoneAllocator::<pair_Phi_ptr_13cd>::new(zone),
         );
     }
 }

@@ -9,9 +9,11 @@
 // From third_party/libc++/src/include/__algorithm/max_element.h
 
 use crate::experimental::redline::commands::mutate_command::Evaluator_PrintAudit_Lambda;
-use crate::lib::__tree::{__tree_const_iterator_663f, __tree_node_2ade};
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_const_iterator_663f};
+use crate::lib::__utility::pair::pair_const_string_usize;
 use crate::lib::map::{__Cr_op_ne_T_T_02a41, __map_const_iterator};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
+use crate::opaque::__value_type_string_usize;
 
 #[inline]
 pub unsafe fn __max_element_Lambda_ref_b519(
@@ -19,12 +21,19 @@ pub unsafe fn __max_element_Lambda_ref_b519(
     __last: __map_const_iterator<__tree_const_iterator_663f>,
     __comp: *mut Evaluator_PrintAudit_Lambda,
 ) -> __map_const_iterator<__tree_const_iterator_663f> {
-    if __Cr_op_ne_T_T_02a41::<string, usize, __tree_node_2ade>(__first, __last) {
+    if __Cr_op_ne_T_T_02a41::<
+        basic_string<i8>,
+        usize,
+        __Cr___tree_node_c55ed<__value_type_string_usize, pair_const_string_usize>,
+    >(__first, __last)
+    {
         let mut i = __first;
-        while __Cr_op_ne_T_T_02a41::<string, usize, __tree_node_2ade>(
-            *__map_const_iterator::<__tree_const_iterator_663f>::op_inc(&raw mut i),
-            __last,
-        ) {
+        while __Cr_op_ne_T_T_02a41::<
+            basic_string<i8>,
+            usize,
+            __Cr___tree_node_c55ed<__value_type_string_usize, pair_const_string_usize>,
+        >(*__map_const_iterator::<__tree_const_iterator_663f>::op_inc(&raw mut i), __last)
+        {
             if Evaluator_PrintAudit_Lambda::call_2156(
                 __comp,
                 __map_const_iterator::<__tree_const_iterator_663f>::__Cr_op_deref_const_ff0ab(&raw const __first),

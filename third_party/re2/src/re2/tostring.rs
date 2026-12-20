@@ -5,7 +5,7 @@
 // From third_party/re2/src/re2/tostring.cc
 
 use crate::imports::ctor_i8_ptr_i32_LogSeverity;
-use crate::lib::string::{strchr_i8_ptr_i32_83a14, string};
+use crate::lib::string::{basic_string, strchr_i8_ptr_i32_83a14};
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::kLogDebugFatal;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::LogMessage;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
@@ -44,7 +44,7 @@ pub const PrecToplevel: Enum = 6;
 pub struct ToStringWalker {
     pub base: Regexp_Walker<i32>,
     /// The string the walker appends to.
-    pub t_: *mut string,
+    pub t_: *mut basic_string<i8>,
 }
 
 #[repr(C)]
@@ -84,8 +84,8 @@ impl ToStringWalker {
     pub unsafe fn dtor(this: *mut Self) { Regexp_Walker::<i32>::re2_dtor_bd4dd(this as *mut Regexp_Walker<i32>); }
 
     #[inline]
-    pub unsafe fn new(t: *mut string) -> Self {
-        let mut this = Self { base: rt::room!(Regexp_Walker<i32>), t_: std::ptr::null_mut::<string>() };
+    pub unsafe fn new(t: *mut basic_string<i8>) -> Self {
+        let mut this = Self { base: rt::room!(Regexp_Walker<i32>), t_: std::ptr::null_mut::<basic_string<i8>>() };
         Regexp_Walker::<i32>::re2_ctor_af455(&raw mut this as *mut Regexp_Walker<i32>);
         this.base.vptr = &raw const ToStringWalker_VTABLE.0.0.slots as *const rt::Table;
         this.t_ = t;
@@ -99,14 +99,14 @@ impl ToStringWalker {
 impl Regexp {
     /// Returns a string representation of the current regexp,
     /// using as few parentheses as possible.
-    pub unsafe fn ToString(ret: *mut string, this: *mut Self) {
-        string::ctor(ret);
+    pub unsafe fn ToString(ret: *mut basic_string<i8>, this: *mut Self) {
+        <basic_string<i8>>::ctor(ret);
         let _t = rt::guard(ret);
         let mut w = ToStringWalker::new(ret);
         let _w = rt::guard(&raw mut w);
         Regexp_Walker::<i32>::WalkExponential(&raw mut w.base, this, PrecToplevel as i32, 100000);
         if Regexp_Walker::<i32>::stopped_early(&raw mut w.base) {
-            string::op_add_assign_i8_ptr(ret, c" [truncated]".as_ptr());
+            <basic_string<i8>>::op_add_assign_i8_ptr(ret, c" [truncated]".as_ptr());
         }
         core::mem::forget(_t);
     }
@@ -136,18 +136,18 @@ impl ToStringWalker {
             }
             kRegexpConcat | kRegexpLiteralString => {
                 if prec < PrecConcat as i32 {
-                    string::append((*this).t_, c"(?:".as_ptr());
+                    <basic_string<i8>>::append((*this).t_, c"(?:".as_ptr());
                 }
                 nprec = PrecConcat as i32;
             }
             kRegexpAlternate => {
                 if prec < PrecAlternate as i32 {
-                    string::append((*this).t_, c"(?:".as_ptr());
+                    <basic_string<i8>>::append((*this).t_, c"(?:".as_ptr());
                 }
                 nprec = PrecAlternate as i32;
             }
             kRegexpCapture => {
-                string::append((*this).t_, c"(".as_ptr());
+                <basic_string<i8>>::append((*this).t_, c"(".as_ptr());
                 if Regexp::cap(re) == 0 {
                     {
                         rt::temp!(t_1, LogMessage);
@@ -164,15 +164,15 @@ impl ToStringWalker {
                     }
                 }
                 if !Regexp::name(re).is_null() {
-                    string::append((*this).t_, c"?P<".as_ptr());
-                    string::append_string_ref((*this).t_, Regexp::name(re));
-                    string::append((*this).t_, c">".as_ptr());
+                    <basic_string<i8>>::append((*this).t_, c"?P<".as_ptr());
+                    <basic_string<i8>>::append_string_ref((*this).t_, Regexp::name(re));
+                    <basic_string<i8>>::append((*this).t_, c">".as_ptr());
                 }
                 nprec = PrecParen as i32;
             }
             kRegexpStar | kRegexpPlus | kRegexpQuest | kRegexpRepeat => {
                 if prec < PrecUnary as i32 {
-                    string::append((*this).t_, c"(?:".as_ptr());
+                    <basic_string<i8>>::append((*this).t_, c"(?:".as_ptr());
                 }
                 // The subprecedence here is PrecAtom instead of PrecUnary
                 // because PCRE treats two unary ops in a row as a parse error.
@@ -184,16 +184,16 @@ impl ToStringWalker {
     }
 }
 
-pub unsafe fn AppendLiteral(t: *mut string, mut r: i32, foldcase: bool) {
+pub unsafe fn AppendLiteral(t: *mut basic_string<i8>, mut r: i32, foldcase: bool) {
     if r != 0 && r < 0x80 && !strchr_i8_ptr_i32_83a14(c"(){}[]*+?|.^$\\".as_ptr(), r).is_null() {
-        string::append_usize_i8(t, 1, 92);
-        string::append_usize_i8(t, 1, r as i8);
+        <basic_string<i8>>::append_usize_i8(t, 1, 92);
+        <basic_string<i8>>::append_usize_i8(t, 1, r as i8);
     } else if foldcase && b'a' as i32 <= r && r <= b'z' as i32 {
         r = r.wrapping_sub(b'a' as i32 - b'A' as i32);
-        string::append_usize_i8(t, 1, b'[' as i8);
-        string::append_usize_i8(t, 1, r as i8);
-        string::append_usize_i8(t, 1, (r as i8).wrapping_add(b'a' as i8).wrapping_sub(b'A' as i8));
-        string::append_usize_i8(t, 1, b']' as i8);
+        <basic_string<i8>>::append_usize_i8(t, 1, b'[' as i8);
+        <basic_string<i8>>::append_usize_i8(t, 1, r as i8);
+        <basic_string<i8>>::append_usize_i8(t, 1, (r as i8).wrapping_add(b'a' as i8).wrapping_sub(b'A' as i8));
+        <basic_string<i8>>::append_usize_i8(t, 1, b']' as i8);
     } else {
         AppendCCRange(t, r, r);
     }
@@ -216,13 +216,13 @@ impl ToStringWalker {
             kRegexpNoMatch => {
                 // There's no simple symbol for "no match", but
                 // [^0-Runemax] excludes everything.
-                string::append((*this).t_, c"[^\\x00-\\x{10ffff}]".as_ptr());
+                <basic_string<i8>>::append((*this).t_, c"[^\\x00-\\x{10ffff}]".as_ptr());
             }
             kRegexpEmptyMatch => {
                 // Append (?:) to make empty string visible,
                 // unless this is already being parenthesized.
                 if prec < PrecEmpty as i32 {
-                    string::append((*this).t_, c"(?:)".as_ptr());
+                    <basic_string<i8>>::append((*this).t_, c"(?:)".as_ptr());
                 }
             }
             kRegexpLiteral => {
@@ -239,26 +239,26 @@ impl ToStringWalker {
                     i = i.wrapping_add(1);
                 }
                 if prec < PrecConcat as i32 {
-                    string::append((*this).t_, c")".as_ptr());
+                    <basic_string<i8>>::append((*this).t_, c")".as_ptr());
                 }
             }
             kRegexpConcat => {
                 if prec < PrecConcat as i32 {
-                    string::append((*this).t_, c")".as_ptr());
+                    <basic_string<i8>>::append((*this).t_, c")".as_ptr());
                 }
             }
             kRegexpAlternate => {
                 // Clumsy but workable: the children all appended |
                 // at the end of their strings, so just remove the last one.
-                if *string::__Cr_op_index_usize_7901d(
+                if *<basic_string<i8>>::__Cr_op_index_usize_7901d(
                     (*this).t_,
-                    string::__Cr_size_const_a6eef((*this).t_).wrapping_sub(1),
+                    <basic_string<i8>>::__Cr_size_const_a6eef((*this).t_).wrapping_sub(1),
                 ) as u8
                     == b'|'
                 {
-                    string::erase_usize(
+                    <basic_string<i8>>::erase_usize(
                         (*this).t_,
-                        string::__Cr_size_const_a6eef((*this).t_).wrapping_sub(1),
+                        <basic_string<i8>>::__Cr_size_const_a6eef((*this).t_).wrapping_sub(1),
                         usize::MAX,
                     );
                 } else {
@@ -280,34 +280,34 @@ impl ToStringWalker {
                     }
                 }
                 if prec < PrecAlternate as i32 {
-                    string::append((*this).t_, c")".as_ptr());
+                    <basic_string<i8>>::append((*this).t_, c")".as_ptr());
                 }
             }
             kRegexpStar => {
-                string::append((*this).t_, c"*".as_ptr());
+                <basic_string<i8>>::append((*this).t_, c"*".as_ptr());
                 if op_and(Regexp::parse_flags(re), Regexp::NonGreedy) != 0 {
-                    string::append((*this).t_, c"?".as_ptr());
+                    <basic_string<i8>>::append((*this).t_, c"?".as_ptr());
                 }
                 if prec < PrecUnary as i32 {
-                    string::append((*this).t_, c")".as_ptr());
+                    <basic_string<i8>>::append((*this).t_, c")".as_ptr());
                 }
             }
             kRegexpPlus => {
-                string::append((*this).t_, c"+".as_ptr());
+                <basic_string<i8>>::append((*this).t_, c"+".as_ptr());
                 if op_and(Regexp::parse_flags(re), Regexp::NonGreedy) != 0 {
-                    string::append((*this).t_, c"?".as_ptr());
+                    <basic_string<i8>>::append((*this).t_, c"?".as_ptr());
                 }
                 if prec < PrecUnary as i32 {
-                    string::append((*this).t_, c")".as_ptr());
+                    <basic_string<i8>>::append((*this).t_, c")".as_ptr());
                 }
             }
             kRegexpQuest => {
-                string::append((*this).t_, c"?".as_ptr());
+                <basic_string<i8>>::append((*this).t_, c"?".as_ptr());
                 if op_and(Regexp::parse_flags(re), Regexp::NonGreedy) != 0 {
-                    string::append((*this).t_, c"?".as_ptr());
+                    <basic_string<i8>>::append((*this).t_, c"?".as_ptr());
                 }
                 if prec < PrecUnary as i32 {
-                    string::append((*this).t_, c")".as_ptr());
+                    <basic_string<i8>>::append((*this).t_, c")".as_ptr());
                 }
             }
             kRegexpRepeat => {
@@ -315,8 +315,8 @@ impl ToStringWalker {
                     {
                         let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_19611<655355>);
                         let mut t_4 = rt::room!(i32);
-                        rt::temp!(t_2, string);
-                        string::append_string_ref((*this).t_, {
+                        rt::temp!(t_2, basic_string<i8>);
+                        <basic_string<i8>>::append_string_ref((*this).t_, {
                             StrFormat_i32(
                                 t_2.p(),
                                 {
@@ -336,8 +336,8 @@ impl ToStringWalker {
                     {
                         let mut t_6 = rt::room!(str_format_internal_FormatSpecTemplate_19611<655355>);
                         let mut t_7 = rt::room!(i32);
-                        rt::temp!(t_5, string);
-                        string::append_string_ref((*this).t_, {
+                        rt::temp!(t_5, basic_string<i8>);
+                        <basic_string<i8>>::append_string_ref((*this).t_, {
                             StrFormat_i32(
                                 t_5.p(),
                                 {
@@ -357,8 +357,8 @@ impl ToStringWalker {
                         let mut t_9 = rt::room!(str_format_internal_FormatSpecTemplate_9b98b<655355, 655355>);
                         let mut t_10 = rt::room!(i32);
                         let mut t_11 = rt::room!(i32);
-                        rt::temp!(t_8, string);
-                        string::append_string_ref((*this).t_, {
+                        rt::temp!(t_8, basic_string<i8>);
+                        <basic_string<i8>>::append_string_ref((*this).t_, {
                             StrFormat_i32_i32(
                                 t_8.p(),
                                 {
@@ -381,52 +381,52 @@ impl ToStringWalker {
                     }
                 }
                 if op_and(Regexp::parse_flags(re), Regexp::NonGreedy) != 0 {
-                    string::append((*this).t_, c"?".as_ptr());
+                    <basic_string<i8>>::append((*this).t_, c"?".as_ptr());
                 }
                 if prec < PrecUnary as i32 {
-                    string::append((*this).t_, c")".as_ptr());
+                    <basic_string<i8>>::append((*this).t_, c")".as_ptr());
                 }
             }
             kRegexpAnyChar => {
-                string::append((*this).t_, c".".as_ptr());
+                <basic_string<i8>>::append((*this).t_, c".".as_ptr());
             }
             kRegexpAnyByte => {
-                string::append((*this).t_, c"\\C".as_ptr());
+                <basic_string<i8>>::append((*this).t_, c"\\C".as_ptr());
             }
             kRegexpBeginLine => {
-                string::append((*this).t_, c"^".as_ptr());
+                <basic_string<i8>>::append((*this).t_, c"^".as_ptr());
             }
             kRegexpEndLine => {
-                string::append((*this).t_, c"$".as_ptr());
+                <basic_string<i8>>::append((*this).t_, c"$".as_ptr());
             }
             kRegexpBeginText => {
-                string::append((*this).t_, c"(?-m:^)".as_ptr());
+                <basic_string<i8>>::append((*this).t_, c"(?-m:^)".as_ptr());
             }
             kRegexpEndText => {
                 if op_and(Regexp::parse_flags(re), Regexp::WasDollar) != 0 {
-                    string::append((*this).t_, c"(?-m:$)".as_ptr());
+                    <basic_string<i8>>::append((*this).t_, c"(?-m:$)".as_ptr());
                 } else {
-                    string::append((*this).t_, c"\\z".as_ptr());
+                    <basic_string<i8>>::append((*this).t_, c"\\z".as_ptr());
                 }
             }
             kRegexpWordBoundary => {
-                string::append((*this).t_, c"\\b".as_ptr());
+                <basic_string<i8>>::append((*this).t_, c"\\b".as_ptr());
             }
             kRegexpNoWordBoundary => {
-                string::append((*this).t_, c"\\B".as_ptr());
+                <basic_string<i8>>::append((*this).t_, c"\\B".as_ptr());
             }
             kRegexpCharClass => 'switch: {
                 if CharClass::size(Regexp::cc(re)) == 0 {
-                    string::append((*this).t_, c"[^\\x00-\\x{10ffff}]".as_ptr());
+                    <basic_string<i8>>::append((*this).t_, c"[^\\x00-\\x{10ffff}]".as_ptr());
                     break 'switch;
                 }
-                string::append((*this).t_, c"[".as_ptr());
+                <basic_string<i8>>::append((*this).t_, c"[".as_ptr());
                 // Heuristic: show class as negated if it contains the
                 // non-character 0xFFFE and yet somehow isn't full.
                 let mut cc = Regexp::cc(re);
                 if CharClass::Contains(cc, 0xFFFE) && !CharClass::full(cc) {
                     cc = CharClass::Negate(cc);
-                    string::append((*this).t_, c"^".as_ptr());
+                    <basic_string<i8>>::append((*this).t_, c"^".as_ptr());
                 }
                 let mut i = CharClass::begin(cc);
                 while i != CharClass::end(cc) {
@@ -436,10 +436,10 @@ impl ToStringWalker {
                 if cc != Regexp::cc(re) {
                     CharClass::Delete(cc);
                 }
-                string::append((*this).t_, c"]".as_ptr());
+                <basic_string<i8>>::append((*this).t_, c"]".as_ptr());
             }
             kRegexpCapture => {
-                string::append((*this).t_, c")".as_ptr());
+                <basic_string<i8>>::append((*this).t_, c")".as_ptr());
             }
             kRegexpHaveMatch => {
                 // There's no syntax accepted by the parser to generate
@@ -448,8 +448,8 @@ impl ToStringWalker {
                 {
                     let mut t_13 = rt::room!(str_format_internal_FormatSpecTemplate_19611<655355>);
                     let mut t_14 = rt::room!(i32);
-                    rt::temp!(t_12, string);
-                    string::append_string_ref((*this).t_, {
+                    rt::temp!(t_12, basic_string<i8>);
+                    <basic_string<i8>>::append_string_ref((*this).t_, {
                         StrFormat_i32(
                             t_12.p(),
                             {
@@ -471,36 +471,36 @@ impl ToStringWalker {
         }
         // If the parent is an alternation, append the | for it.
         if prec == PrecAlternate as i32 {
-            string::append((*this).t_, c"|".as_ptr());
+            <basic_string<i8>>::append((*this).t_, c"|".as_ptr());
         }
         0
     }
 }
 
 /// Appends a rune for use in a character class to the string t.
-pub unsafe fn AppendCCChar(t: *mut string, r: i32) {
+pub unsafe fn AppendCCChar(t: *mut basic_string<i8>, r: i32) {
     if 0x20 <= r && r <= 0x7E {
         if !strchr_i8_ptr_i32_83a14(c"[]^-\\".as_ptr(), r).is_null() {
-            string::append(t, c"\\".as_ptr());
+            <basic_string<i8>>::append(t, c"\\".as_ptr());
         }
-        string::append_usize_i8(t, 1, r as i8);
+        <basic_string<i8>>::append_usize_i8(t, 1, r as i8);
         return;
     }
     match r {
         13 /* '\r' */ => {
-            string::append(t, c"\\r".as_ptr());
+            <basic_string<i8>>::append(t, c"\\r".as_ptr());
             return;
         }
         9 /* '\t' */ => {
-            string::append(t, c"\\t".as_ptr());
+            <basic_string<i8>>::append(t, c"\\t".as_ptr());
             return;
         }
         10 /* '\n' */ => {
-            string::append(t, c"\\n".as_ptr());
+            <basic_string<i8>>::append(t, c"\\n".as_ptr());
             return;
         }
         12 => {
-            string::append(t, c"\\f".as_ptr());
+            <basic_string<i8>>::append(t, c"\\f".as_ptr());
             return;
         }
         _ => {}
@@ -509,7 +509,7 @@ pub unsafe fn AppendCCChar(t: *mut string, r: i32) {
         {
             let mut t_2 = rt::room!(str_format_internal_FormatSpecTemplate_19611<655355>);
             let mut t_3 = rt::room!(i32);
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StrFormat_i32(
                 t_1.p(),
                 {
@@ -521,14 +521,14 @@ pub unsafe fn AppendCCChar(t: *mut string, r: i32) {
                     &raw const t_3
                 },
             );
-            string::op_add_assign_string_ref(t, t_1.live());
+            <basic_string<i8>>::op_add_assign_string_ref(t, t_1.live());
         }
         return;
     }
     {
         let mut t_5 = rt::room!(str_format_internal_FormatSpecTemplate_19611<655355>);
         let mut t_6 = rt::room!(i32);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         StrFormat_i32(
             t_4.p(),
             {
@@ -540,18 +540,18 @@ pub unsafe fn AppendCCChar(t: *mut string, r: i32) {
                 &raw const t_6
             },
         );
-        string::op_add_assign_string_ref(t, t_4.live());
+        <basic_string<i8>>::op_add_assign_string_ref(t, t_4.live());
     }
 }
 
 /// Helper function.  See description below.
-pub unsafe fn AppendCCRange(t: *mut string, lo: i32, hi: i32) {
+pub unsafe fn AppendCCRange(t: *mut basic_string<i8>, lo: i32, hi: i32) {
     if lo > hi {
         return;
     }
     AppendCCChar(t, lo);
     if lo < hi {
-        string::append(t, c"-".as_ptr());
+        <basic_string<i8>>::append(t, c"-".as_ptr());
         AppendCCChar(t, hi);
     }
 }

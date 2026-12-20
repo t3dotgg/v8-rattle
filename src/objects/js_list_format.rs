@@ -19,7 +19,7 @@ use crate::lib::__vector::vector::{vector_UnicodeString, vector_string};
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::set::set_string;
 use crate::lib::span::{__Cr_span_af3c9, span_const_string_view};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
@@ -51,7 +51,7 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::bit_field_group::BitFieldGroup;
 use crate::src::objects::casting::{internal_Cast_T_SourceLocation_520_d1ea1, internal_Cast_T_SourceLocation_520_d4b93};
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::foreign::Foreign;
 use crate::src::objects::intl_objects::{Intl, Intl_AvailableLocales, Intl_ResolvedLocale};
@@ -65,8 +65,8 @@ use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER, WriteBarrierMod
 use crate::src::objects::option_utils::{GetOptionsObject, GetStringOption_span_const_string_view};
 use crate::src::objects::property_details::NONE;
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Managed_ListFormatter, Tagged_Object, internal_Tagged_c3d49};
-use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember_Foreign, TaggedMember_String_};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember};
 
 impl JSListFormat {
     // Include the non-inl header before the rest of the headers.
@@ -75,17 +75,13 @@ impl JSListFormat {
 
     /// ListFormat accessors.
     #[inline]
-    pub unsafe fn locale(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn locale(this: *const Self) -> internal_Tagged_c3d49<String_> {
         (*this).locale_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_locale(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_locale(this: *mut Self, value: internal_Tagged_c3d49<String_>, mode: WriteBarrierMode) {
+        <TaggedMember<String_>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).locale_,
             &raw mut (*this).base.base.base,
             value,
@@ -94,7 +90,7 @@ impl JSListFormat {
     }
 
     #[inline]
-    pub unsafe fn icu_formatter(this: *const Self) -> Tagged_Managed_ListFormatter {
+    pub unsafe fn icu_formatter(this: *const Self) -> internal_Tagged_c3d49<Managed<ListFormatter>> {
         internal_Cast_T_SourceLocation_520_d1ea1::<Foreign, Managed<ListFormatter>>(
             (*this).icu_formatter_.internal_load_const_2c95f(),
             SourceLocation::CurrentIfDebug(),
@@ -102,13 +98,15 @@ impl JSListFormat {
     }
 
     #[inline]
-    pub unsafe fn set_icu_formatter(this: *mut Self, value: Tagged_Managed_ListFormatter, mode: WriteBarrierMode) {
-        TaggedMember_Foreign::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_icu_formatter(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Managed<ListFormatter>>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<Foreign>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).icu_formatter_,
             &raw mut (*this).base.base.base,
-            internal_Tagged_c3d49::<Foreign, Tagged_HeapObject>::internal_new_T_768_2b277::<Managed<ListFormatter>>(
-                value,
-            ),
+            <internal_Tagged_c3d49<Foreign>>::internal_new_T_768_2b277::<Managed<ListFormatter>>(value),
             mode,
         );
     }
@@ -215,11 +213,10 @@ impl JSListFormat {
             );
             !Maybe::<Intl_ResolvedLocale>::To_ResolvedLocale_ptr(t_1.live(), r)
         } {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -232,7 +229,7 @@ impl JSListFormat {
         let locale_str = DirectHandle::<String_>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                string::__Cr_c_str_const_e0295(&raw const (*r).locale),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*r).locale),
                 allocation_type::kYoung,
             ),
         );
@@ -318,22 +315,20 @@ impl JSListFormat {
         icu_78_ctor_Locale_ref_4c688(icu_locale, &raw const (*r).icu_locale);
         let _icu_locale = rt::guard(icu_locale);
         let mut status = U_ZERO_ERROR;
-        let mut formatter =
-            shared_ptr::<ListFormatter, *mut ListFormatter>::new_ListFormatter_0(createInstance_UListFormatterType(
-                icu_locale,
-                GetIcuType(type_enum),
-                GetIcuWidth(style_enum),
-                &raw mut status,
-            ));
+        let mut formatter = <shared_ptr<ListFormatter>>::new_ListFormatter_0(createInstance_UListFormatterType(
+            icu_locale,
+            GetIcuType(type_enum),
+            GetIcuWidth(style_enum),
+            &raw mut status,
+        ));
         let _formatter = rt::guard(&raw mut formatter);
         if U_FAILURE(status) != 0
             || __Cr_op_eq_T_mutrtcvoid_1005_5d793::<ListFormatter>(formatter, std::ptr::null_mut::<rt::c_void>())
         {
-            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate_3,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -346,7 +341,7 @@ impl JSListFormat {
         let managed_formatter = Managed::<ListFormatter>::From_shared_ptr_ListFormatter(
             isolate,
             0,
-            shared_ptr::<ListFormatter, *mut ListFormatter>::__Cr_new_T_8c1f9(&raw mut formatter),
+            <shared_ptr<ListFormatter>>::__Cr_new_T_8c1f9(&raw mut formatter),
             allocation_type::kYoung,
         );
         // Now all properties are ready, so we can allocate the result object.
@@ -501,8 +496,9 @@ pub unsafe fn ToUnicodeStringArray(
     let _result = rt::guard(&raw mut result);
     for i in 0..length {
         let item = Handle::<Object>::new_Tagged_Object_Isolate_ptr(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             ),
             isolate,
@@ -551,11 +547,10 @@ pub unsafe fn FormatListCommon<T: Copy>(
     );
     let _formatted = rt::guard(formatted);
     if U_FAILURE(status) != 0 {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -633,11 +628,10 @@ pub unsafe fn FormattedListToJSArray(
         index = index.wrapping_add(1);
     }
     if U_FAILURE(status) != 0 {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -649,9 +643,7 @@ pub unsafe fn FormattedListToJSArray(
     }
     JSObject::ValidateElements(
         isolate,
-        internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArray>(
-            array.internal_op_deref_const_6bcd5(),
-        ),
+        <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSArray>(array.internal_op_deref_const_6bcd5()),
     );
     MaybeDirectHandle::<JSArray>::new_T_259::<JSArray>(array)
 }
@@ -708,8 +700,8 @@ pub static JSListFormat_GetAvailableLocales_available_locales: rt::Global<LazyIn
 #[derive(Clone, Copy)]
 pub struct JSListFormat {
     pub base: JSObject,
-    pub locale_: TaggedMember_String_,
-    pub icu_formatter_: TaggedMember_Foreign,
+    pub locale_: TaggedMember<String_>,
+    pub icu_formatter_: TaggedMember<Foreign>,
     pub flags_: SmiBitFieldMember<JSListFormat_Flags>,
 }
 

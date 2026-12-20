@@ -19,21 +19,21 @@ use crate::include::v8_primitive::String_;
 use crate::include::v8_promise::Promise;
 use crate::include::v8_script::Module;
 use crate::include::v8_value::Value;
-use crate::lib::__hash_table::{__hash_node_53bb, __hash_node_590e};
 use crate::lib::__memory::allocator::{
-    allocator, allocator_1706, allocator_6ad8, allocator_c5a5, allocator_dd20, allocator_pair_string_Counter_ptr,
+    allocator, allocator_0548, allocator_1706, allocator_8adb, allocator_c5a5, allocator_dcd4, allocator_dd20,
 };
 use crate::lib::__memory::allocator_traits::allocator_traits;
 use crate::lib::__memory::shared_ptr::shared_ptr;
-use crate::lib::__memory::unique_ptr::unique_ptr_SerializationData;
-use crate::lib::__tree::{__tree_node_60e9, __tree_node_c5ae};
+use crate::lib::__memory::unique_ptr::{unique_ptr_CachedData, unique_ptr_SerializationData};
+use crate::lib::__tree::{__tree_node_6a53, __tree_node_c5ae};
 use crate::lib::__utility::pair::{
     pair, pair_Global_Context_Global_Function, pair_Global_Function_Global_Context, pair_Global_String__Global_Module,
-    pair_b085, pair_const_Global_Module_string, pair_ef31, pair_f574,
+    pair_b085, pair_const_Global_Module_string, pair_const_string_Counter_ptr, pair_const_string_TimeTicks,
+    pair_const_string_f64, pair_const_string_i32, pair_ef31,
 };
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
-use crate::lib::string::string;
-use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173, tuple_Global_Promise_67ea, tuple_pair_string_ScriptType_ref};
+use crate::lib::string::basic_string;
+use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173, tuple_Global_Promise_67ea};
 use crate::src::base::platform::time::TimeTicks;
 use crate::src::d8::async_hooks_wrapper::AsyncHooksWrap;
 use crate::src::d8::copies::lib::__memory::construct_at::{
@@ -49,7 +49,7 @@ use crate::src::d8::copies::lib::__memory::construct_at::{
     __destroy_at_unique_ptr_SerializationData,
 };
 use crate::src::d8::d8::{
-    BundlePart, Counter, ModuleEmbedderData, PAInSandboxAllocator, Realm, TryExecuteBundle_ExecutionItem, Worker,
+    BundlePart, ModuleEmbedderData, PAInSandboxAllocator, Realm, TryExecuteBundle_ExecutionItem, Worker,
 };
 use crate::src::d8::d8_platforms::{DelayedTasksPlatform, DelayedTasksPlatform_DelayedTaskRunner};
 use crate::src::sandbox::sandbox::Sandbox;
@@ -73,26 +73,26 @@ impl allocator_traits<allocator<TryExecuteBundle_ExecutionItem>> {
     }
 }
 
-impl allocator_traits<allocator<__hash_node_590e>> {
+impl allocator_traits<allocator_dcd4> {
     #[inline]
     pub unsafe fn construct_e9c0(
-        p1: allocator<__hash_node_590e>,
-        __p: *mut pair<string, f64>,
+        p1: allocator_dcd4,
+        __p: *mut pair_const_string_f64,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_39ed7<*mut string>,
+        __args_4: __Cr_tuple_39ed7<*mut basic_string<i8>>,
         __args_5: __Cr_tuple_ae173,
     ) {
         __construct_at_1d70(__p, __args, __args_4, __args_5);
     }
 }
 
-impl allocator_traits<allocator<__hash_node_53bb>> {
+impl allocator_traits<allocator_8adb> {
     #[inline]
     pub unsafe fn construct_579b(
-        p1: allocator<__hash_node_53bb>,
-        __p: *mut pair<string, *mut Counter>,
+        p1: allocator_8adb,
+        __p: *mut pair_const_string_Counter_ptr,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_39ed7<*mut string>,
+        __args_4: __Cr_tuple_39ed7<*mut basic_string<i8>>,
         __args_5: __Cr_tuple_ae173,
     ) {
         __construct_at_50c9(__p, __args, __args_4, __args_5);
@@ -128,20 +128,25 @@ impl allocator_traits<allocator_dd20> {
     }
 }
 
-impl allocator_traits<allocator_6ad8> {
+impl allocator_traits<allocator<__tree_node_6a53>> {
     #[inline]
     pub unsafe fn construct_27e4(
-        p1: allocator_6ad8,
-        __p: *mut pair_f574,
+        p1: allocator<__tree_node_6a53>,
+        __p: *mut pair<pair_const_string_i32, unique_ptr_CachedData>,
         __args: piecewise_construct_t,
-        __args_4: tuple_pair_string_ScriptType_ref,
+        __args_4: __Cr_tuple_39ed7<*const pair_const_string_i32>,
         __args_5: __Cr_tuple_ae173,
     ) {
         __construct_at_a23e(__p, __args, __args_4, __args_5);
     }
 
     #[inline]
-    pub unsafe fn destroy_7b94(p1: allocator_6ad8, __p: *mut pair_f574) { __destroy_at_1985(__p); }
+    pub unsafe fn destroy_7b94(
+        p1: allocator<__tree_node_6a53>,
+        __p: *mut pair<pair_const_string_i32, unique_ptr_CachedData>,
+    ) {
+        __destroy_at_1985(__p);
+    }
 }
 
 impl allocator_traits<allocator_1706> {
@@ -149,7 +154,7 @@ impl allocator_traits<allocator_1706> {
     pub unsafe fn construct_2303(
         p1: allocator_1706,
         __p: *mut pair_ef31,
-        __args: shared_ptr<Worker, *mut Worker>,
+        __args: shared_ptr<Worker>,
         __args_4: *mut pair_Global_Context_Global_Function,
     ) {
         __construct_at_242a(__p, __args, __args_4);
@@ -159,13 +164,13 @@ impl allocator_traits<allocator_1706> {
     pub unsafe fn destroy_11eb(p1: allocator_1706, __p: *mut pair_ef31) { __destroy_at_3ad6(__p); }
 }
 
-impl allocator_traits<allocator<__tree_node_60e9>> {
+impl allocator_traits<allocator_0548> {
     #[inline]
     pub unsafe fn construct_52ee(
-        p1: allocator<__tree_node_60e9>,
-        __p: *mut pair<string, TimeTicks>,
+        p1: allocator_0548,
+        __p: *mut pair_const_string_TimeTicks,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_39ed7<*const string>,
+        __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
         __args_5: __Cr_tuple_39ed7<*mut TimeTicks>,
     ) {
         __construct_at_4bbd(__p, __args, __args_4, __args_5);
@@ -193,12 +198,12 @@ impl allocator_traits<allocator<__tree_node_c5ae>> {
     }
 }
 
-impl allocator_traits<allocator_pair_string_Counter_ptr> {
+impl allocator_traits<allocator<pair_const_string_Counter_ptr>> {
     #[inline]
     pub unsafe fn construct_1b25(
-        p1: allocator_pair_string_Counter_ptr,
-        __p: *mut pair<string, *mut Counter>,
-        __args: *mut pair<string, *mut Counter>,
+        p1: allocator<pair_const_string_Counter_ptr>,
+        __p: *mut pair_const_string_Counter_ptr,
+        __args: *mut pair_const_string_Counter_ptr,
     ) {
         __construct_at_8df5(__p, __args);
     }
@@ -313,7 +318,7 @@ impl allocator_traits<allocator<DelayedTasksPlatform_DelayedTaskRunner>> {
     pub unsafe fn construct_424a(
         p1: allocator<DelayedTasksPlatform_DelayedTaskRunner>,
         __p: *mut DelayedTasksPlatform_DelayedTaskRunner,
-        __args: shared_ptr<TaskRunner, *mut TaskRunner>,
+        __args: shared_ptr<TaskRunner>,
         __args_4: *mut *mut DelayedTasksPlatform,
     ) {
         __construct_at_c7fd(__p, __args, __args_4);

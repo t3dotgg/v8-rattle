@@ -7,7 +7,7 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::{unique_ptr_StatsScope, unique_ptr_i8_array};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::codegen::optimized_compilation_info::OptimizedCompilationInfo;
 use crate::src::compiler::zone_stats::{ZoneStats, ZoneStats_StatsScope};
@@ -43,7 +43,7 @@ impl PipelineStatisticsBase_CommonStats {
         pipeline_stats: *mut PipelineStatisticsBase,
         diff: *mut CompilationStatistics_BasicStats,
     ) {
-        string::__Cr_op_assign_string_ref_d0e05(
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
             &raw mut (*diff).function_name_,
             &raw const (*pipeline_stats).function_name_,
         );
@@ -78,16 +78,15 @@ impl PipelineStatisticsBase {
         this: *mut Self,
         outer_zone: *mut Zone,
         zone_stats: *mut ZoneStats,
-        mut compilation_stats: shared_ptr<CompilationStatistics, *mut CompilationStatistics>,
+        mut compilation_stats: shared_ptr<CompilationStatistics>,
         code_kind: CodeKind,
     ) {
         let _compilation_stats = rt::guard(&raw mut compilation_stats);
         (*this).outer_zone_ = outer_zone;
         (*this).zone_stats_ = zone_stats;
-        (*this).compilation_stats_ =
-            shared_ptr::<CompilationStatistics, *mut CompilationStatistics>::__Cr_new_T_d58d3(compilation_stats);
+        (*this).compilation_stats_ = <shared_ptr<CompilationStatistics>>::__Cr_new_T_d58d3(compilation_stats);
         (*this).code_kind_ = code_kind;
-        string::ctor(&raw mut (*this).function_name_);
+        <basic_string<i8>>::ctor(&raw mut (*this).function_name_);
         (*this).total_stats_ = PipelineStatisticsBase_CommonStats::new();
         (*this).phase_kind_name_ = std::ptr::null::<i8>();
         (*this).phase_kind_stats_ = PipelineStatisticsBase_CommonStats::new();
@@ -107,8 +106,8 @@ impl PipelineStatisticsBase {
         PipelineStatisticsBase_CommonStats::dtor(&raw mut (*this).phase_stats_);
         PipelineStatisticsBase_CommonStats::dtor(&raw mut (*this).phase_kind_stats_);
         PipelineStatisticsBase_CommonStats::dtor(&raw mut (*this).total_stats_);
-        string::__Cr_dtor_8796b(&raw mut (*this).function_name_);
-        shared_ptr::<CompilationStatistics, *mut CompilationStatistics>::dtor(&raw mut (*this).compilation_stats_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).function_name_);
+        <shared_ptr<CompilationStatistics>>::dtor(&raw mut (*this).compilation_stats_);
     }
 
     pub unsafe fn BeginPhaseKind(this: *mut Self, phase_kind_name: *const i8) {
@@ -145,7 +144,7 @@ impl TurbofanPipelineStatistics {
     pub unsafe fn ctor(
         this: *mut Self,
         info: *mut OptimizedCompilationInfo,
-        mut compilation_stats: shared_ptr<CompilationStatistics, *mut CompilationStatistics>,
+        mut compilation_stats: shared_ptr<CompilationStatistics>,
         zone_stats: *mut ZoneStats,
     ) {
         let _compilation_stats = rt::guard(&raw mut compilation_stats);
@@ -153,14 +152,14 @@ impl TurbofanPipelineStatistics {
             this as *mut PipelineStatisticsBase,
             OptimizedCompilationInfo::zone(info),
             zone_stats,
-            shared_ptr::<CompilationStatistics, *mut CompilationStatistics>::__Cr_new_T_d58d3(compilation_stats),
+            <shared_ptr<CompilationStatistics>>::__Cr_new_T_d58d3(compilation_stats),
             OptimizedCompilationInfo::code_kind(info),
         );
         if OptimizedCompilationInfo::has_shared_info(info) {
             {
                 rt::temp!(t_2, unique_ptr_i8_array);
-                rt::temp!(t_1, string);
-                string::ctor_0(
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_1.p(),
                     (*{
                         *t_2.p() = SharedFunctionInfo::DebugNameCStr(
@@ -214,9 +213,9 @@ impl TurbofanPipelineStatistics {
 pub struct PipelineStatisticsBase {
     pub outer_zone_: *mut Zone,
     pub zone_stats_: *mut ZoneStats,
-    pub compilation_stats_: shared_ptr<CompilationStatistics, *mut CompilationStatistics>,
+    pub compilation_stats_: shared_ptr<CompilationStatistics>,
     pub code_kind_: CodeKind,
-    pub function_name_: string,
+    pub function_name_: basic_string<i8>,
     /// Stats for the entire compilation.
     pub total_stats_: PipelineStatisticsBase_CommonStats,
     /// Stats for phase kind.
@@ -263,8 +262,8 @@ impl PipelineStatisticsBase {
     pub unsafe fn InPhaseKind(this: *mut Self) -> bool { (*this).phase_kind_stats_.scope_.to_bool() }
 
     #[inline]
-    pub unsafe fn set_function_name(this: *mut Self, function_name: *mut string) {
-        string::assign_string_ref(&raw mut (*this).function_name_, function_name);
+    pub unsafe fn set_function_name(this: *mut Self, function_name: *mut basic_string<i8>) {
+        <basic_string<i8>>::assign_string_ref(&raw mut (*this).function_name_, function_name);
     }
 }
 

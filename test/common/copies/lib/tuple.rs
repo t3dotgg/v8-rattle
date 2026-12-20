@@ -11,14 +11,14 @@
 
 use crate::lib::__memory::unique_ptr::unique_ptr___thread_struct;
 use crate::lib::__mutex::mutex::mutex;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{
     __Cr___tuple_leaf_1_fn_0_f154c, __Cr___tuple_leaf_ee905, __Cr_tuple_91ea_091ea, __forward_args,
-    __tuple_leaf_0_7eaf, __tuple_leaf_0_const_MatcherBase_string_ptr_0, __tuple_leaf_1_const_EqMatcher_string_ptr_0,
-    tuple_b790, tuple_c185, tuple_cdeb, tuple_df19,
+    __tuple_leaf_0_const_MatcherBase_string_ptr_0, __tuple_leaf_1_const_EqMatcher_string_ptr_0, tuple_b790, tuple_c185,
+    tuple_cdeb, tuple_df19,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    EqMatcher, MatcherBase, MatcherBase_string_view, MatcherBase_string_view_ref,
+    EqMatcher, MatcherBase, MatcherBase_string_ref, MatcherBase_string_view, MatcherBase_string_view_ref,
 };
 use crate::third_party::wasm_api::wasm::{Engine, Shared_Module};
 
@@ -69,7 +69,7 @@ impl __tuple_impl_b25c {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_1510 {
-    pub base___tuple_leaf_0_7eaf: __tuple_leaf_0_7eaf,
+    pub base___tuple_leaf_0_7eaf: __Cr___tuple_leaf_ee905<0, *const MatcherBase_string_ref>,
     pub base___tuple_leaf_1_const_EqMatcher_string_ptr_0: __tuple_leaf_1_const_EqMatcher_string_ptr_0,
 }
 
@@ -98,11 +98,13 @@ impl __tuple_impl_1510 {
     #[inline]
     pub unsafe fn new_ed4d(
         p1: __forward_args,
-        __args: *const MatcherBase<*const string, string>,
-        __args_3: *const EqMatcher<string>,
+        __args: *const MatcherBase_string_ref,
+        __args_3: *const EqMatcher<basic_string<i8>>,
     ) -> Self {
         Self {
-            base___tuple_leaf_0_7eaf: __tuple_leaf_0_7eaf::__Cr_new_T_373_ff57d(__args),
+            base___tuple_leaf_0_7eaf: __Cr___tuple_leaf_ee905::<0, *const MatcherBase_string_ref>::__Cr_new_T_373_ff57d(
+                __args,
+            ),
             base___tuple_leaf_1_const_EqMatcher_string_ptr_0:
                 __tuple_leaf_1_const_EqMatcher_string_ptr_0::__Cr_new_T_373_ff57d(__args_3),
         }
@@ -114,7 +116,7 @@ impl __tuple_impl_4509 {
     pub unsafe fn new_2903(
         p1: __forward_args,
         __args: *const MatcherBase_string_view_ref,
-        __args_3: *const EqMatcher<string>,
+        __args_3: *const EqMatcher<basic_string<i8>>,
     ) -> Self {
         Self {
             base___tuple_leaf_0_d8d8:
@@ -129,8 +131,8 @@ impl __tuple_impl_5a94 {
     #[inline]
     pub unsafe fn new_dc3f(
         p1: __forward_args,
-        __args: *const MatcherBase<string, string>,
-        __args_3: *const EqMatcher<string>,
+        __args: *const MatcherBase<basic_string<i8>>,
+        __args_3: *const EqMatcher<basic_string<i8>>,
     ) -> Self {
         Self {
             base___tuple_leaf_0_const_MatcherBase_string_ptr_0:
@@ -146,7 +148,7 @@ impl __tuple_impl_05a4 {
     pub unsafe fn new_a5e2(
         p1: __forward_args,
         __args: *const MatcherBase_string_view,
-        __args_3: *const EqMatcher<string>,
+        __args_3: *const EqMatcher<basic_string<i8>>,
     ) -> Self {
         Self {
             base___tuple_leaf_0_de3f:
@@ -179,7 +181,7 @@ impl tuple_b790 {
 
 impl tuple_c185 {
     #[inline]
-    pub unsafe fn new_9678(__u: *const MatcherBase<*const string, string>, __u_2: *const EqMatcher<string>) -> Self {
+    pub unsafe fn new_9678(__u: *const MatcherBase_string_ref, __u_2: *const EqMatcher<basic_string<i8>>) -> Self {
         Self {
             __base_: __tuple_impl_1510::new_ed4d(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -189,7 +191,7 @@ impl tuple_c185 {
 
 impl __Cr_tuple_91ea_091ea {
     #[inline]
-    pub unsafe fn new_f464(__u: *const MatcherBase_string_view_ref, __u_2: *const EqMatcher<string>) -> Self {
+    pub unsafe fn new_f464(__u: *const MatcherBase_string_view_ref, __u_2: *const EqMatcher<basic_string<i8>>) -> Self {
         Self {
             __base_: __tuple_impl_4509::new_2903(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -199,7 +201,10 @@ impl __Cr_tuple_91ea_091ea {
 
 impl tuple_cdeb {
     #[inline]
-    pub unsafe fn new_55f4(__u: *const MatcherBase<string, string>, __u_2: *const EqMatcher<string>) -> Self {
+    pub unsafe fn new_55f4(
+        __u: *const MatcherBase<basic_string<i8>>,
+        __u_2: *const EqMatcher<basic_string<i8>>,
+    ) -> Self {
         Self {
             __base_: __tuple_impl_5a94::new_dc3f(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -209,7 +214,7 @@ impl tuple_cdeb {
 
 impl tuple_df19 {
     #[inline]
-    pub unsafe fn new_2b59(__u: *const MatcherBase_string_view, __u_2: *const EqMatcher<string>) -> Self {
+    pub unsafe fn new_2b59(__u: *const MatcherBase_string_view, __u_2: *const EqMatcher<basic_string<i8>>) -> Self {
         Self {
             __base_: __tuple_impl_05a4::new_a5e2(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -256,8 +261,10 @@ pub unsafe fn get_5_509e(__t: *mut tuple_b790) -> *mut i32 {
 }
 
 #[inline]
-pub unsafe fn get_0_7900(__t: *mut tuple_c185) -> *mut *const MatcherBase<*const string, string> {
-    __tuple_leaf_0_7eaf::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_0_7eaf)
+pub unsafe fn get_0_7900(__t: *mut tuple_c185) -> *mut *const MatcherBase_string_ref {
+    __Cr___tuple_leaf_ee905::<0, *const MatcherBase_string_ref>::__Cr_get_de6a9(
+        &raw mut (*__t).__base_.base___tuple_leaf_0_7eaf,
+    )
 }
 
 #[inline]
@@ -268,7 +275,7 @@ pub unsafe fn get_0_f89d(__t: *mut __Cr_tuple_91ea_091ea) -> *mut *const Matcher
 }
 
 #[inline]
-pub unsafe fn get_0_5466(__t: *mut tuple_cdeb) -> *mut *const MatcherBase<string, string> {
+pub unsafe fn get_0_5466(__t: *mut tuple_cdeb) -> *mut *const MatcherBase<basic_string<i8>> {
     __tuple_leaf_0_const_MatcherBase_string_ptr_0::__Cr_get_de6a9(
         &raw mut (*__t).__base_.base___tuple_leaf_0_const_MatcherBase_string_ptr_0,
     )
@@ -283,8 +290,8 @@ pub unsafe fn get_0_5d6f(__t: *mut tuple_df19) -> *mut *const MatcherBase_string
 
 #[inline]
 pub unsafe fn make_tuple_4bc2(
-    __t: *const MatcherBase<*const string, string>,
-    __t_2: *const EqMatcher<string>,
+    __t: *const MatcherBase_string_ref,
+    __t_2: *const EqMatcher<basic_string<i8>>,
 ) -> tuple_c185 {
     tuple_c185::new_9678(__t, __t_2)
 }
@@ -292,17 +299,23 @@ pub unsafe fn make_tuple_4bc2(
 #[inline]
 pub unsafe fn make_tuple_fecf(
     __t: *const MatcherBase_string_view_ref,
-    __t_2: *const EqMatcher<string>,
+    __t_2: *const EqMatcher<basic_string<i8>>,
 ) -> __Cr_tuple_91ea_091ea {
     __Cr_tuple_91ea_091ea::new_f464(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn make_tuple_c96f(__t: *const MatcherBase<string, string>, __t_2: *const EqMatcher<string>) -> tuple_cdeb {
+pub unsafe fn make_tuple_c96f(
+    __t: *const MatcherBase<basic_string<i8>>,
+    __t_2: *const EqMatcher<basic_string<i8>>,
+) -> tuple_cdeb {
     tuple_cdeb::new_55f4(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn make_tuple_36b8(__t: *const MatcherBase_string_view, __t_2: *const EqMatcher<string>) -> tuple_df19 {
+pub unsafe fn make_tuple_36b8(
+    __t: *const MatcherBase_string_view,
+    __t_2: *const EqMatcher<basic_string<i8>>,
+) -> tuple_df19 {
     tuple_df19::new_2b59(__t, __t_2)
 }

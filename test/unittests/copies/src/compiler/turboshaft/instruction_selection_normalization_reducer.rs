@@ -5,7 +5,6 @@
 // From src/compiler/turboshaft/instruction-selection-normalization-reducer.h
 
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
-use crate::lib::tuple::__Cr___tuple_impl_babb9;
 use crate::src::compiler::turboshaft::assembler::{
     AssemblerOpInterface, EmitProjectionReducer_3397, EmitProjectionReducer_ca48, GraphEmitter_aafa, GraphEmitter_d273,
     ReducerBase,
@@ -50,10 +49,7 @@ impl InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397> {
         }
         if op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
-                &word_binop_op_kind::kAdd,
-                &word_binop_op_kind::kSub,
-            ),
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(&word_binop_op_kind::kAdd, &word_binop_op_kind::kSub),
         ) && (*AssemblerOpInterface::<ReducerBase<GraphEmitter_d273>>::matcher(
             &raw const (*Self::Asm::<Assembler_GraphVisitor_f472>(this))
                 .base_GraphVisitor_2a23
@@ -206,10 +202,7 @@ impl InstructionSelectionNormalizationReducer<EmitProjectionReducer_ca48> {
         }
         if op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
-                &word_binop_op_kind::kAdd,
-                &word_binop_op_kind::kSub,
-            ),
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(&word_binop_op_kind::kAdd, &word_binop_op_kind::kSub),
         ) && (*AssemblerOpInterface::<ReducerBase<GraphEmitter_aafa>>::matcher(
             &raw const (*Self::Asm::<Assembler_bf97>(this))
                 .base_LoadStoreSimplificationReducer_e645

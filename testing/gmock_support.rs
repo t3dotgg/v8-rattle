@@ -18,8 +18,8 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__vector::vector::{vector_const_i8_ptr, vector_string};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734,
 };
 use crate::lib::tuple::__Cr_tuple_39ed7;
 use crate::src::compiler::node::Node;
@@ -197,7 +197,7 @@ impl BitEqMatcherP_gmock_Impl<f64, *const f64> {
         // Creates a polymorphic matcher that matches anything whose bit representation
         // is equal to that of {x}.
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::testing_FormatDescription_bool_const_64415(t_1.p(), this, true);
             op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
         }
@@ -208,7 +208,7 @@ impl BitEqMatcherP_gmock_Impl<f64, *const f64> {
         // Creates a polymorphic matcher that matches anything whose bit representation
         // is equal to that of {x}.
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::testing_FormatDescription_bool_const_64415(t_1.p(), this, false);
             op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
         }
@@ -241,24 +241,28 @@ impl BitEqMatcherP_gmock_Impl<f64, *const f64> {
 
 impl<arg_type: Copy> BitEqMatcherP_gmock_Impl<f64, arg_type> {
     #[inline]
-    pub unsafe fn testing_FormatDescription_bool_const_64415(ret: *mut string, this: *const Self, negation: bool) {
+    pub unsafe fn testing_FormatDescription_bool_const_64415(
+        ret: *mut basic_string<i8>,
+        this: *const Self,
+        negation: bool,
+    ) {
         // Creates a polymorphic matcher that matches anything whose bit representation
         // is equal to that of {x}.
-        rt::local!(gmock_description, string);
-        string::ctor(gmock_description);
+        rt::local!(gmock_description, basic_string<i8>);
+        <basic_string<i8>>::ctor(gmock_description);
         let _gmock_description = rt::guard(gmock_description);
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_1.p(),
                 {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 if negation { c"isn't".as_ptr() } else { c"is".as_ptr() },
                                 rt::zeroed!(allocator<i8>),
@@ -274,10 +278,10 @@ impl<arg_type: Copy> BitEqMatcherP_gmock_Impl<f64, arg_type> {
                     t_4.live()
                 },
             );
-            string::__Cr_op_assign_string_ref_7549b(gmock_description, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(gmock_description, t_1.live());
         }
-        if !string::__Cr_empty_const_672c8(gmock_description) {
-            string::__Cr_ctor_string_ref_c350e(ret, gmock_description);
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(gmock_description) {
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, gmock_description);
             return;
         }
         {
@@ -339,7 +343,7 @@ impl BitEqMatcherP_gmock_Impl<f64, f64> {
         // Creates a polymorphic matcher that matches anything whose bit representation
         // is equal to that of {x}.
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::testing_FormatDescription_bool_const_64415(t_1.p(), this, true);
             op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
         }
@@ -350,7 +354,7 @@ impl BitEqMatcherP_gmock_Impl<f64, f64> {
         // Creates a polymorphic matcher that matches anything whose bit representation
         // is equal to that of {x}.
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::testing_FormatDescription_bool_const_64415(t_1.p(), this, false);
             op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
         }
@@ -405,7 +409,7 @@ impl BitEqMatcherP_gmock_Impl<f32, f32> {
         // Creates a polymorphic matcher that matches anything whose bit representation
         // is equal to that of {x}.
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::testing_FormatDescription_bool_const_ba636(t_1.p(), this, true);
             op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
         }
@@ -416,31 +420,35 @@ impl BitEqMatcherP_gmock_Impl<f32, f32> {
         // Creates a polymorphic matcher that matches anything whose bit representation
         // is equal to that of {x}.
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::testing_FormatDescription_bool_const_ba636(t_1.p(), this, false);
             op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
         }
     }
 
     #[inline]
-    pub unsafe fn testing_FormatDescription_bool_const_ba636(ret: *mut string, this: *const Self, negation: bool) {
+    pub unsafe fn testing_FormatDescription_bool_const_ba636(
+        ret: *mut basic_string<i8>,
+        this: *const Self,
+        negation: bool,
+    ) {
         // Creates a polymorphic matcher that matches anything whose bit representation
         // is equal to that of {x}.
-        rt::local!(gmock_description, string);
-        string::ctor(gmock_description);
+        rt::local!(gmock_description, basic_string<i8>);
+        <basic_string<i8>>::ctor(gmock_description);
         let _gmock_description = rt::guard(gmock_description);
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_1.p(),
                 {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 if negation { c"isn't".as_ptr() } else { c"is".as_ptr() },
                                 rt::zeroed!(allocator<i8>),
@@ -456,10 +464,10 @@ impl BitEqMatcherP_gmock_Impl<f32, f32> {
                     t_4.live()
                 },
             );
-            string::__Cr_op_assign_string_ref_7549b(gmock_description, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(gmock_description, t_1.live());
         }
-        if !string::__Cr_empty_const_672c8(gmock_description) {
-            string::__Cr_ctor_string_ref_c350e(ret, gmock_description);
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(gmock_description) {
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, gmock_description);
             return;
         }
         {
@@ -582,7 +590,7 @@ impl IsInt32MatcherP_i32_gmock_Impl_Local_Value_ref {
     pub unsafe fn DescribeNegationTo(this: *const Self, gmock_os: *mut ostream) {
         // Creates a polymorphic matcher that matches JSValue to Int32.
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::FormatDescription(t_1.p(), this, true);
             op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
         }
@@ -592,30 +600,30 @@ impl IsInt32MatcherP_i32_gmock_Impl_Local_Value_ref {
     pub unsafe fn DescribeTo(this: *const Self, gmock_os: *mut ostream) {
         // Creates a polymorphic matcher that matches JSValue to Int32.
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::FormatDescription(t_1.p(), this, false);
             op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
         }
     }
 
     #[inline]
-    pub unsafe fn FormatDescription(ret: *mut string, this: *const Self, negation: bool) {
+    pub unsafe fn FormatDescription(ret: *mut basic_string<i8>, this: *const Self, negation: bool) {
         // Creates a polymorphic matcher that matches JSValue to Int32.
-        rt::local!(gmock_description, string);
-        string::ctor(gmock_description);
+        rt::local!(gmock_description, basic_string<i8>);
+        <basic_string<i8>>::ctor(gmock_description);
         let _gmock_description = rt::guard(gmock_description);
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_1.p(),
                 {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 if negation { c"isn't".as_ptr() } else { c"is".as_ptr() },
                                 rt::zeroed!(allocator<i8>),
@@ -631,10 +639,10 @@ impl IsInt32MatcherP_i32_gmock_Impl_Local_Value_ref {
                     t_4.live()
                 },
             );
-            string::__Cr_op_assign_string_ref_7549b(gmock_description, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(gmock_description, t_1.live());
         }
-        if !string::__Cr_empty_const_672c8(gmock_description) {
-            string::__Cr_ctor_string_ref_c350e(ret, gmock_description);
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(gmock_description) {
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, gmock_description);
             return;
         }
         {
@@ -706,14 +714,12 @@ pub unsafe fn IsString_const_i8_ptr(gmock_p0: *const i8) -> IsStringMatcherP_con
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsStringMatcherP_const_i8_ptr {
-    pub base: internal_MatcherBaseImpl_30369<IsStringMatcherP_const_i8_ptr, *const i8>,
+    pub base: internal_MatcherBaseImpl_30369<IsStringMatcherP_const_i8_ptr>,
 }
 
 impl IsStringMatcherP_const_i8_ptr {
     #[inline]
-    pub unsafe fn new(p1: *const i8) -> Self {
-        Self { base: internal_MatcherBaseImpl_30369::<Self, *const i8>::new(p1) }
-    }
+    pub unsafe fn new(p1: *const i8) -> Self { Self { base: <internal_MatcherBaseImpl_30369<Self>>::new(p1) } }
 }
 
 #[repr(C)]
@@ -760,7 +766,7 @@ impl IsStringMatcherP_const_i8_ptr_gmock_Impl_Local_Value_ref {
     pub unsafe fn DescribeNegationTo(this: *const Self, gmock_os: *mut ostream) {
         // Creates a polymorphic matcher that matches JSValue to String.
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::FormatDescription(t_1.p(), this, true);
             op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
         }
@@ -770,30 +776,30 @@ impl IsStringMatcherP_const_i8_ptr_gmock_Impl_Local_Value_ref {
     pub unsafe fn DescribeTo(this: *const Self, gmock_os: *mut ostream) {
         // Creates a polymorphic matcher that matches JSValue to String.
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::FormatDescription(t_1.p(), this, false);
             op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
         }
     }
 
     #[inline]
-    pub unsafe fn FormatDescription(ret: *mut string, this: *const Self, negation: bool) {
+    pub unsafe fn FormatDescription(ret: *mut basic_string<i8>, this: *const Self, negation: bool) {
         // Creates a polymorphic matcher that matches JSValue to String.
-        rt::local!(gmock_description, string);
-        string::ctor(gmock_description);
+        rt::local!(gmock_description, basic_string<i8>);
+        <basic_string<i8>>::ctor(gmock_description);
         let _gmock_description = rt::guard(gmock_description);
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_1.p(),
                 {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 if negation { c"isn't".as_ptr() } else { c"is".as_ptr() },
                                 rt::zeroed!(allocator<i8>),
@@ -809,10 +815,10 @@ impl IsStringMatcherP_const_i8_ptr_gmock_Impl_Local_Value_ref {
                     t_4.live()
                 },
             );
-            string::__Cr_op_assign_string_ref_7549b(gmock_description, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(gmock_description, t_1.live());
         }
-        if !string::__Cr_empty_const_672c8(gmock_description) {
-            string::__Cr_ctor_string_ref_c350e(ret, gmock_description);
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(gmock_description) {
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, gmock_description);
             return;
         }
         {
@@ -931,7 +937,7 @@ impl IsUndefinedMatcher_gmock_Impl_Local_Value_ref {
     pub unsafe fn DescribeNegationTo(this: *const Self, gmock_os: *mut ostream) {
         // Creates a polymorphic matcher that matches JSValue to Undefined.
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::FormatDescription(t_1.p(), this, true);
             op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
         }
@@ -941,19 +947,19 @@ impl IsUndefinedMatcher_gmock_Impl_Local_Value_ref {
     pub unsafe fn DescribeTo(this: *const Self, gmock_os: *mut ostream) {
         // Creates a polymorphic matcher that matches JSValue to Undefined.
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::FormatDescription(t_1.p(), this, false);
             op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
         }
     }
 
     #[inline]
-    pub unsafe fn FormatDescription(ret: *mut string, this: *const Self, negation: bool) {
+    pub unsafe fn FormatDescription(ret: *mut basic_string<i8>, this: *const Self, negation: bool) {
         // Creates a polymorphic matcher that matches JSValue to Undefined.
-        let mut gmock_description = rt::room!(string);
+        let mut gmock_description = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 if negation { c"isn't".as_ptr() } else { c"is".as_ptr() },
                 rt::zeroed!(allocator<i8>),
@@ -965,8 +971,8 @@ impl IsUndefinedMatcher_gmock_Impl_Local_Value_ref {
             );
         }
         let _gmock_description = rt::guard(&raw mut gmock_description);
-        if !string::__Cr_empty_const_672c8(&raw const gmock_description) {
-            string::__Cr_ctor_string_ref_c350e(ret, &raw mut gmock_description);
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const gmock_description) {
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, &raw mut gmock_description);
             return;
         }
         FormatMatcherDescription(
@@ -1003,7 +1009,7 @@ impl IsUndefinedMatcher_gmock_Impl_Local_Value_ref {
 /// CaptureEq(capture) captures the value passed in during matching as long as it
 /// is unset, and once set, compares the value for equality with the argument.
 #[inline]
-pub unsafe fn CaptureEq_Node_ptr(ret: *mut Matcher<*mut Node, *mut Node>, capture: *mut Capture_Node_ptr) {
+pub unsafe fn CaptureEq_Node_ptr(ret: *mut Matcher<*mut Node>, capture: *mut Capture_Node_ptr) {
     MakeMatcher_Node_ptr(
         ret,
         rt::new_at(
@@ -1069,7 +1075,7 @@ impl IsNaNMatcher_gmock_Impl<*const f64> {
     pub unsafe fn testing_DescribeNegationTo_ostream_ptr_const_1fdf3(this: *const Self, gmock_os: *mut ostream) {
         // Creates a polymorphic matcher that matches any floating point NaN value.
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::FormatDescription(t_1.p(), this, true);
             op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
         }
@@ -1079,7 +1085,7 @@ impl IsNaNMatcher_gmock_Impl<*const f64> {
     pub unsafe fn testing_DescribeTo_ostream_ptr_const_cf616(this: *const Self, gmock_os: *mut ostream) {
         // Creates a polymorphic matcher that matches any floating point NaN value.
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::FormatDescription(t_1.p(), this, false);
             op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
         }
@@ -1109,12 +1115,12 @@ impl IsNaNMatcher_gmock_Impl<*const f64> {
 
 impl<arg_type: Copy> IsNaNMatcher_gmock_Impl<arg_type> {
     #[inline]
-    pub unsafe fn FormatDescription(ret: *mut string, this: *const Self, negation: bool) {
+    pub unsafe fn FormatDescription(ret: *mut basic_string<i8>, this: *const Self, negation: bool) {
         // Creates a polymorphic matcher that matches any floating point NaN value.
-        let mut gmock_description = rt::room!(string);
+        let mut gmock_description = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 if negation { c"isn't".as_ptr() } else { c"is".as_ptr() },
                 rt::zeroed!(allocator<i8>),
@@ -1126,8 +1132,8 @@ impl<arg_type: Copy> IsNaNMatcher_gmock_Impl<arg_type> {
             );
         }
         let _gmock_description = rt::guard(&raw mut gmock_description);
-        if !string::__Cr_empty_const_672c8(&raw const gmock_description) {
-            string::__Cr_ctor_string_ref_c350e(ret, &raw mut gmock_description);
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const gmock_description) {
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, &raw mut gmock_description);
             return;
         }
         FormatMatcherDescription(
@@ -1163,7 +1169,7 @@ impl IsNaNMatcher_gmock_Impl<f64> {
     pub unsafe fn testing_DescribeNegationTo_ostream_ptr_const_e467e(this: *const Self, gmock_os: *mut ostream) {
         // Creates a polymorphic matcher that matches any floating point NaN value.
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::FormatDescription(t_1.p(), this, true);
             op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
         }
@@ -1173,7 +1179,7 @@ impl IsNaNMatcher_gmock_Impl<f64> {
     pub unsafe fn testing_DescribeTo_ostream_ptr_const_6b537(this: *const Self, gmock_os: *mut ostream) {
         // Creates a polymorphic matcher that matches any floating point NaN value.
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::FormatDescription(t_1.p(), this, false);
             op_shl_i8_char_traits_i8_allocator_i8(gmock_os, t_1.live());
         }

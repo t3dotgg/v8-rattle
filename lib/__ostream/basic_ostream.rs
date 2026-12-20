@@ -21,7 +21,7 @@ use crate::lib::bitset::bitset_8;
 use crate::lib::iomanip::{__iom_t5, op_shl___iom_t5_ref};
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::streambuf::streambuf;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::enum_set::{EnumSet, op_shl_UseRepresentation_i8, op_shl_ValueRepresentation_i8};
 use crate::src::compiler::backend::instruction::{
     Instruction, InstructionOperand, InstructionSequence, PrintableInstructionBlock, op_shl_InstructionOperand_ref,
@@ -224,7 +224,7 @@ pub unsafe fn op_shl_StdoutStream_fn_0(
     __os
 }
 
-pub unsafe fn op_shl_StdoutStream_string_0(__os: *mut StdoutStream, __x: *const string) -> *mut StdoutStream {
+pub unsafe fn op_shl_StdoutStream_string_0(__os: *mut StdoutStream, __x: *const basic_string<i8>) -> *mut StdoutStream {
     op_shl_i8_char_traits_i8_allocator_i8(__os as *mut ostream, __x);
     __os
 }
@@ -299,7 +299,7 @@ pub unsafe fn op_shl_StdoutStream_Tagged_HeapObject_0(
 
 pub unsafe fn op_shl_StdoutStream_Tagged_String__0(
     __os: *mut StdoutStream,
-    __x: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    __x: internal_Tagged_c3d49<String_>,
 ) -> *mut StdoutStream {
     op_shl_Tagged_Object(__os as *mut ostream, Tagged_Object::new_TaggedImpl_1_usize(__x.base.base));
     __os
@@ -480,7 +480,7 @@ pub unsafe fn op_shl_i8_af5f(__os: *mut ostream, __p: unique_ptr_i8_array) -> *m
 pub unsafe fn op_shl_i8_char_traits_i8_8(__os: *mut ostream, __x: *const bitset_8) -> *mut ostream {
     rt::temp!(t_2, locale);
     rt::temp!(t_3, locale);
-    rt::temp!(t_1, string);
+    rt::temp!(t_1, basic_string<i8>);
     bitset_8::to_string_i8_char_traits_i8(
         t_1.p(),
         __x,

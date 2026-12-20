@@ -16,7 +16,7 @@ use crate::include::v8_object::{Object, ReadOnly};
 use crate::include::v8_primitive::{Integer, Name, String_};
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_value::Value;
-use crate::lib::__functional::function::__Cr_function_fn_bbd2c;
+use crate::lib::__functional::function::__Cr_function_c4f7d;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_6787_56787, make_unique_T_712, unique_ptr_3366, unique_ptr_4e27, unique_ptr_933f,
@@ -24,7 +24,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_Handle_FixedArray;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{
@@ -360,11 +360,11 @@ pub static GCCallbacksTest_GCCallbacks_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_GCCallbacksTest_GCCallbacks_Test_test_info_() {
     *GCCallbacksTest_GCCallbacks_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6787_56787);
-        string::ctor_0(t_1.p(), c"GCCallbacksTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCCallbacksTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GCCallbacks".as_ptr(),
@@ -374,7 +374,7 @@ pub unsafe fn start_GCCallbacksTest_GCCallbacks_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -531,8 +531,8 @@ impl GCCallbacksTest_DisallowJSObjectModification_Test {
         );
         let mut prologue_count: usize = 0;
         let mut epilogue_count: usize = 0;
-        rt::local!(on_prologue, __Cr_function_fn_bbd2c);
-        __Cr_function_fn_bbd2c::__Cr_ctor_Lambda_void_Lambda_647_7b3ce(
+        rt::local!(on_prologue, __Cr_function_c4f7d<*mut Isolate, GCType>);
+        <__Cr_function_c4f7d<*mut Isolate, GCType>>::__Cr_ctor_Lambda_void_Lambda_647_7b3ce(
             on_prologue,
             GCCallbacksTest_DisallowJSObjectModification_Test_TestBody_Lambda_204 {
                 fast_obj: &raw mut fast_obj,
@@ -545,8 +545,8 @@ impl GCCallbacksTest_DisallowJSObjectModification_Test {
             },
         );
         let _on_prologue = rt::guard(on_prologue);
-        rt::local!(on_epilogue, __Cr_function_fn_bbd2c);
-        __Cr_function_fn_bbd2c::__Cr_ctor_Lambda_void_Lambda_647_a8ded(
+        rt::local!(on_epilogue, __Cr_function_c4f7d<*mut Isolate, GCType>);
+        <__Cr_function_c4f7d<*mut Isolate, GCType>>::__Cr_ctor_Lambda_void_Lambda_647_a8ded(
             on_epilogue,
             GCCallbacksTest_DisallowJSObjectModification_Test_TestBody_Lambda_230 {
                 fast_obj: &raw mut fast_obj,
@@ -642,11 +642,11 @@ pub static GCCallbacksTest_DisallowJSObjectModification_Test_test_info_: rt::Lat
 
 pub unsafe fn start_GCCallbacksTest_DisallowJSObjectModification_Test_test_info_() {
     *GCCallbacksTest_DisallowJSObjectModification_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_933f);
-        string::ctor_0(t_1.p(), c"GCCallbacksTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCCallbacksTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DisallowJSObjectModification".as_ptr(),
@@ -656,7 +656,7 @@ pub unsafe fn start_GCCallbacksTest_DisallowJSObjectModification_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1246,8 +1246,8 @@ impl GCCallbacksTest_DisallowJSObjectModification_Test_TestBody_Lambda_239 {
         flags: GCCallbackFlags,
         data: *mut rt::c_void,
     ) {
-        let fn_ = data as *mut __Cr_function_fn_bbd2c;
-        __Cr_function_fn_bbd2c::__Cr_call_T_T_T_const_53249(fn_, isolate, type_, flags);
+        let fn_ = data as *mut __Cr_function_c4f7d<*mut Isolate, GCType>;
+        <__Cr_function_c4f7d<*mut Isolate, GCType>>::__Cr_call_T_T_T_const_53249(fn_, isolate, type_, flags);
     }
 }
 
@@ -1255,8 +1255,8 @@ impl GCCallbacksTest_DisallowJSObjectModification_Test_TestBody_Lambda_239 {
 #[derive(Clone, Copy)]
 pub struct CallbackScope {
     pub isolate_: *mut Isolate,
-    pub prologue_: __Cr_function_fn_bbd2c,
-    pub epilogue_: __Cr_function_fn_bbd2c,
+    pub prologue_: __Cr_function_c4f7d<*mut Isolate, GCType>,
+    pub epilogue_: __Cr_function_c4f7d<*mut Isolate, GCType>,
 }
 
 impl rt::Destroy for CallbackScope {
@@ -1269,12 +1269,12 @@ impl CallbackScope {
     pub unsafe fn ctor(
         this: *mut Self,
         isolate: *mut Isolate,
-        prologue: *mut __Cr_function_fn_bbd2c,
-        epilogue: *mut __Cr_function_fn_bbd2c,
+        prologue: *mut __Cr_function_c4f7d<*mut Isolate, GCType>,
+        epilogue: *mut __Cr_function_c4f7d<*mut Isolate, GCType>,
     ) {
         (*this).isolate_ = isolate;
-        (*this).prologue_ = __Cr_function_fn_bbd2c::__Cr_new_function_fn_ref_6581a(prologue);
-        (*this).epilogue_ = __Cr_function_fn_bbd2c::__Cr_new_function_fn_ref_6581a(epilogue);
+        (*this).prologue_ = <__Cr_function_c4f7d<*mut Isolate, GCType>>::__Cr_new_function_fn_ref_6581a(prologue);
+        (*this).epilogue_ = <__Cr_function_c4f7d<*mut Isolate, GCType>>::__Cr_new_function_fn_ref_6581a(epilogue);
         Isolate::AddGCPrologueCallback_void_ptr(
             (*this).isolate_,
             Some(Self::PrologueCallback),
@@ -1301,8 +1301,8 @@ impl CallbackScope {
             Some(Self::EpilogueCallback),
             this as *mut rt::c_void,
         );
-        __Cr_function_fn_bbd2c::__Cr_dtor_d60d2(&raw mut (*this).epilogue_);
-        __Cr_function_fn_bbd2c::__Cr_dtor_d60d2(&raw mut (*this).prologue_);
+        <__Cr_function_c4f7d<*mut Isolate, GCType>>::__Cr_dtor_d60d2(&raw mut (*this).epilogue_);
+        <__Cr_function_c4f7d<*mut Isolate, GCType>>::__Cr_dtor_d60d2(&raw mut (*this).prologue_);
     }
 
     #[inline]
@@ -1312,7 +1312,7 @@ impl CallbackScope {
         flags: GCCallbackFlags,
         data: *mut rt::c_void,
     ) {
-        __Cr_function_fn_bbd2c::__Cr_call_T_T_T_const_53249(
+        <__Cr_function_c4f7d<*mut Isolate, GCType>>::__Cr_call_T_T_T_const_53249(
             &raw const (*(data as *mut Self)).prologue_,
             isolate,
             gc_type,
@@ -1327,7 +1327,7 @@ impl CallbackScope {
         flags: GCCallbackFlags,
         data: *mut rt::c_void,
     ) {
-        __Cr_function_fn_bbd2c::__Cr_call_T_T_T_const_53249(
+        <__Cr_function_c4f7d<*mut Isolate, GCType>>::__Cr_call_T_T_T_const_53249(
             &raw const (*(data as *mut Self)).epilogue_,
             isolate,
             gc_type,
@@ -1393,15 +1393,15 @@ impl GCCallbackFlagsTest_CollectAllAvailableGarbage_Test {
         let mut epilogue_count: usize = 0;
         rt::local!(callback_scope, CallbackScope);
         {
-            rt::temp!(t_1, __Cr_function_fn_bbd2c);
-            rt::temp!(t_2, __Cr_function_fn_bbd2c);
+            rt::temp!(t_1, __Cr_function_c4f7d<*mut Isolate, GCType>);
+            rt::temp!(t_2, __Cr_function_c4f7d<*mut Isolate, GCType>);
             CallbackScope::ctor(
                 callback_scope,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
                 {
-                    __Cr_function_fn_bbd2c::__Cr_ctor_Lambda_void_Lambda_647_f00ee(
+                    <__Cr_function_c4f7d<*mut Isolate, GCType>>::__Cr_ctor_Lambda_void_Lambda_647_f00ee(
                         t_1.p(),
                         GCCallbackFlagsTest_CollectAllAvailableGarbage_Test_TestBody_Lambda_302 {
                             prologue_count: &raw mut prologue_count,
@@ -1410,7 +1410,7 @@ impl GCCallbackFlagsTest_CollectAllAvailableGarbage_Test {
                     t_1.live()
                 },
                 {
-                    __Cr_function_fn_bbd2c::__Cr_ctor_Lambda_void_Lambda_647_2dcd6(
+                    <__Cr_function_c4f7d<*mut Isolate, GCType>>::__Cr_ctor_Lambda_void_Lambda_647_2dcd6(
                         t_2.p(),
                         GCCallbackFlagsTest_CollectAllAvailableGarbage_Test_TestBody_Lambda_308 {
                             epilogue_count: &raw mut epilogue_count,
@@ -1490,14 +1490,14 @@ pub static GCCallbackFlagsTest_CollectAllAvailableGarbage_Test_test_info_: rt::L
 
 pub unsafe fn start_GCCallbackFlagsTest_CollectAllAvailableGarbage_Test_test_info_() {
     *GCCallbackFlagsTest_CollectAllAvailableGarbage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3366);
-        string::ctor_0(t_1.p(), c"GCCallbackFlagsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCCallbackFlagsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CollectAllAvailableGarbage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 294);
             t_2.live()
@@ -1535,7 +1535,7 @@ impl GCCallbackFlagsTest_CollectAllAvailableGarbage_Test_TestBody_Lambda_302 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1548,7 +1548,7 @@ impl GCCallbackFlagsTest_CollectAllAvailableGarbage_Test_TestBody_Lambda_302 {
                             _of: std::marker::PhantomData,
                         },
                         304,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1573,7 +1573,7 @@ impl GCCallbackFlagsTest_CollectAllAvailableGarbage_Test_TestBody_Lambda_302 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1586,7 +1586,7 @@ impl GCCallbackFlagsTest_CollectAllAvailableGarbage_Test_TestBody_Lambda_302 {
                             _of: std::marker::PhantomData,
                         },
                         305,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1626,7 +1626,7 @@ impl GCCallbackFlagsTest_CollectAllAvailableGarbage_Test_TestBody_Lambda_308 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1639,7 +1639,7 @@ impl GCCallbackFlagsTest_CollectAllAvailableGarbage_Test_TestBody_Lambda_308 {
                             _of: std::marker::PhantomData,
                         },
                         310,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1664,7 +1664,7 @@ impl GCCallbackFlagsTest_CollectAllAvailableGarbage_Test_TestBody_Lambda_308 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1677,7 +1677,7 @@ impl GCCallbackFlagsTest_CollectAllAvailableGarbage_Test_TestBody_Lambda_308 {
                             _of: std::marker::PhantomData,
                         },
                         311,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1756,15 +1756,15 @@ impl GCCallbackFlagsTest_CollectAllAvailableGarbageAndLastResort_Test {
         let mut epilogue_count: usize = 0;
         rt::local!(callback_scope, CallbackScope);
         {
-            rt::temp!(t_1, __Cr_function_fn_bbd2c);
-            rt::temp!(t_2, __Cr_function_fn_bbd2c);
+            rt::temp!(t_1, __Cr_function_c4f7d<*mut Isolate, GCType>);
+            rt::temp!(t_2, __Cr_function_c4f7d<*mut Isolate, GCType>);
             CallbackScope::ctor(
                 callback_scope,
                 WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
                     this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
                 ),
                 {
-                    __Cr_function_fn_bbd2c::__Cr_ctor_Lambda_void_Lambda_647_3784a(
+                    <__Cr_function_c4f7d<*mut Isolate, GCType>>::__Cr_ctor_Lambda_void_Lambda_647_3784a(
                         t_1.p(),
                         GCCallbackFlagsTest_CollectAllAvailableGarbageAndLastResort_Test_TestBody_Lambda_329 {
                             prologue_count: &raw mut prologue_count,
@@ -1773,7 +1773,7 @@ impl GCCallbackFlagsTest_CollectAllAvailableGarbageAndLastResort_Test {
                     t_1.live()
                 },
                 {
-                    __Cr_function_fn_bbd2c::__Cr_ctor_Lambda_void_Lambda_647_f7f5a(
+                    <__Cr_function_c4f7d<*mut Isolate, GCType>>::__Cr_ctor_Lambda_void_Lambda_647_f7f5a(
                         t_2.p(),
                         GCCallbackFlagsTest_CollectAllAvailableGarbageAndLastResort_Test_TestBody_Lambda_335 {
                             epilogue_count: &raw mut epilogue_count,
@@ -1854,14 +1854,14 @@ pub static GCCallbackFlagsTest_CollectAllAvailableGarbageAndLastResort_Test_test
 
 pub unsafe fn start_GCCallbackFlagsTest_CollectAllAvailableGarbageAndLastResort_Test_test_info_() {
     *GCCallbackFlagsTest_CollectAllAvailableGarbageAndLastResort_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4e27);
-        string::ctor_0(t_1.p(), c"GCCallbackFlagsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCCallbackFlagsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CollectAllAvailableGarbageAndLastResort".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/api/gc-callbacks-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 321);
             t_2.live()
@@ -1899,7 +1899,7 @@ impl GCCallbackFlagsTest_CollectAllAvailableGarbageAndLastResort_Test_TestBody_L
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1912,7 +1912,7 @@ impl GCCallbackFlagsTest_CollectAllAvailableGarbageAndLastResort_Test_TestBody_L
                             _of: std::marker::PhantomData,
                         },
                         331,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1937,7 +1937,7 @@ impl GCCallbackFlagsTest_CollectAllAvailableGarbageAndLastResort_Test_TestBody_L
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1950,7 +1950,7 @@ impl GCCallbackFlagsTest_CollectAllAvailableGarbageAndLastResort_Test_TestBody_L
                             _of: std::marker::PhantomData,
                         },
                         332,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1990,7 +1990,7 @@ impl GCCallbackFlagsTest_CollectAllAvailableGarbageAndLastResort_Test_TestBody_L
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2003,7 +2003,7 @@ impl GCCallbackFlagsTest_CollectAllAvailableGarbageAndLastResort_Test_TestBody_L
                             _of: std::marker::PhantomData,
                         },
                         337,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2028,7 +2028,7 @@ impl GCCallbackFlagsTest_CollectAllAvailableGarbageAndLastResort_Test_TestBody_L
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2041,7 +2041,7 @@ impl GCCallbackFlagsTest_CollectAllAvailableGarbageAndLastResort_Test_TestBody_L
                             _of: std::marker::PhantomData,
                         },
                         338,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,

@@ -21,7 +21,7 @@ use crate::lib::__utility::integer_sequence::{
 use crate::lib::__utility::pair::pair;
 use crate::lib::map::{__Cr_op_eq_T_T_70eaf, __map_const_iterator, map_i32_i32_less_i32_9142};
 use crate::lib::stack::stack_LoopStackEntry_3fab;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{CmpLEImpl_i32_i32, V8_Fatal};
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::codegen::handler_table::HandlerTable;
@@ -8994,8 +8994,8 @@ impl BytecodeAnalysis_BytecodeAnalysisImpl {
             let in_liveness = BytecodeAnalysis::GetInLivenessFor((*this).res_, current_offset);
             let out_liveness = BytecodeAnalysis::GetOutLivenessFor((*this).res_, current_offset);
             {
-                rt::temp!(t_1, string);
-                rt::temp!(t_2, string);
+                rt::temp!(t_1, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
                 ToString(t_1.p(), in_liveness);
                 op_shl_char_traits_i8_i8_ptr(
                     ostream::op_shl_i32(

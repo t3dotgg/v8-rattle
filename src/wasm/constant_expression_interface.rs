@@ -33,7 +33,7 @@ use crate::src::objects::casting::{
     Cast_Smi_Object_Tagged, internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d4b93,
     internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_primitive_array::TrustedByteArray;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::managed::Managed;
@@ -48,7 +48,7 @@ use crate::src::objects::pod_array::PodArrayBase;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String_;
 use crate::src::objects::tagged::{Tagged_Object, Tagged_Smi};
-use crate::src::objects::tagged_field::TaggedField_Object;
+use crate::src::objects::tagged_field::TaggedField;
 use crate::src::strings::unicode::utf8_variant;
 use crate::src::wasm::decoder::Decoder;
 use crate::src::wasm::function_body_decoder_impl::{
@@ -403,11 +403,11 @@ impl ConstantExpressionInterface {
         if !TypeDefinition::has_descriptor(type_) {
             return internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Map>(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         WasmTrustedInstanceData::managed_object_maps(
                             (*this).trusted_instance_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                         )
-                        .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                        .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         index.base.index,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -537,7 +537,7 @@ impl ConstantExpressionInterface {
             } else {
                 let value = WasmValue::to_ref(&raw const (*args.offset(i as isize)).runtime_value)
                     .internal_op_deref_const_1a7e3();
-                TaggedField_Object::store_Tagged_HeapObject_i32_Tagged_Object(
+                <TaggedField<Object>>::store_Tagged_HeapObject_i32_Tagged_Object(
                     obj.internal_op_deref_const_e170f(),
                     offset,
                     value,
@@ -766,7 +766,7 @@ impl ConstantExpressionInterface {
                 );
             } else {
                 // No write barrier needed, as read-only-space objects never move.
-                TaggedField_Object::store_Tagged_HeapObject_i32_Tagged_Object(
+                <TaggedField<Object>>::store_Tagged_HeapObject_i32_Tagged_Object(
                     obj.internal_op_deref_const_e170f(),
                     offset,
                     WasmValue::to_ref(&DefaultValueForType(ftype, (*this).isolate_, (*this).module_))
@@ -835,11 +835,11 @@ impl ConstantExpressionInterface {
     ) {
         let rtt = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     WasmTrustedInstanceData::managed_object_maps(
                         (*this).trusted_instance_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     )
-                    .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     (*imm).base.index.base.index,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -894,11 +894,11 @@ impl ConstantExpressionInterface {
         }
         let rtt = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     WasmTrustedInstanceData::managed_object_maps(
                         (*this).trusted_instance_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     )
-                    .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     (*array_imm).base.index.base.index,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -960,11 +960,11 @@ impl ConstantExpressionInterface {
         }
         let rtt = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     WasmTrustedInstanceData::managed_object_maps(
                         (*this).trusted_instance_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     )
-                    .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     (*array_imm).base.index.base.index,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -1127,7 +1127,7 @@ impl ConstantExpressionInterface {
         let managed = Managed::<FutexManagedObjectWaitList>::From_shared_ptr_FutexManagedObjectWaitList(
             (*this).isolate_,
             size_of::<FutexManagedObjectWaitList>(),
-            shared_ptr::<FutexManagedObjectWaitList, *mut FutexManagedObjectWaitList>::__Cr_new_T_d58d3(ptr),
+            <shared_ptr<FutexManagedObjectWaitList>>::__Cr_new_T_d58d3(ptr),
             allocation_type::kSharedOld,
         );
         {

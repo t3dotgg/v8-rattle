@@ -13,7 +13,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::fstream::ofstream;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::ios_base;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::{CmpGTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::interpreter::bytecode_operands::{BytecodeOperands, OperandScale, op_shl_OperandScale_ref, operand_scale};
@@ -33,13 +33,13 @@ pub unsafe fn WriteBytecode(
     has_tsa_version: bool,
 ) {
     if Bytecodes::BytecodeHasHandler(bytecode, operand_scale) {
-        rt::local!(name, string);
+        rt::local!(name, basic_string<i8>);
         Bytecodes::ToString_OperandScale(name, bytecode, operand_scale, rt::EMPTY.as_ptr());
         let _name = rt::guard(name);
         // The handler for Star0 is used for all short star codes. Rename it to
         // something more generic.
         if bytecode == bytecode::kStar0 {
-            string::op_assign_i8_ptr(name, c"ShortStar".as_ptr());
+            <basic_string<i8>>::op_assign_i8_ptr(name, c"ShortStar".as_ptr());
         }
         if has_tsa_version {
             op_shl_char_traits_i8_i8_ptr(out as *mut ostream, c" \\\n  IF_TSA(V_TSA, V, ".as_ptr());
@@ -4073,9 +4073,9 @@ pub unsafe fn WriteRust(filename: *const i8) {
                     continue;
                 }
                 // The handler for Star0 is used for all short star codes.
-                let mut name = rt::room!(string);
+                let mut name = rt::room!(basic_string<i8>);
                 if bytecode == bytecode::kStar0 {
-                    string::ctor_0(&raw mut name, c"ShortStar".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(&raw mut name, c"ShortStar".as_ptr(), rt::zeroed!(allocator<i8>));
                 } else {
                     Bytecodes::ToString_OperandScale(&raw mut name, bytecode, scale, rt::EMPTY.as_ptr());
                 }

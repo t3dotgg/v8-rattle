@@ -9,38 +9,29 @@ use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::js_promise::JSPromise;
-use crate::src::objects::objects::{UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER, WriteBarrierMode};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::struct_::Struct;
-use crate::src::objects::tagged::{
-    Tagged_531d, Tagged_HeapObject, Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49,
-};
-use crate::src::objects::tagged_field::{
-    TaggedMember_28cd, TaggedMember_Context, TaggedMember_FixedArray, TaggedMember_JSAny, TaggedMember_JSFunction,
-    TaggedMember_JSPromise, TaggedMember_Object, TaggedMember_Smi, TaggedMember_Union_JSFunction_Undefined,
-};
+use crate::src::objects::tagged::{Tagged_531d, Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::{TaggedMember, TaggedMember_28cd, TaggedMember_Union_JSFunction_Undefined};
 use crate::src::objects::union::JSAny;
 
 impl AsyncGeneratorRequest {
     #[inline]
-    pub unsafe fn promise(this: *const Self) -> internal_Tagged_c3d49<JSPromise, Tagged_HeapObject> {
+    pub unsafe fn promise(this: *const Self) -> internal_Tagged_c3d49<JSPromise> {
         (*this).promise_.internal_load_const_2c95f()
     }
 }
 
 impl JSGeneratorObject {
     #[inline]
-    pub unsafe fn function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         (*this).function_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_function(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_JSFunction::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_function(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>, mode: WriteBarrierMode) {
+        <TaggedMember<JSFunction>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).function_,
             &raw mut (*this).base.base.base,
             value,
@@ -49,17 +40,13 @@ impl JSGeneratorObject {
     }
 
     #[inline]
-    pub unsafe fn context(this: *const Self) -> internal_Tagged_c3d49<Context, Tagged_HeapObject> {
+    pub unsafe fn context(this: *const Self) -> internal_Tagged_c3d49<Context> {
         (*this).context_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_context(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_Context::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_context(this: *mut Self, value: internal_Tagged_c3d49<Context>, mode: WriteBarrierMode) {
+        <TaggedMember<Context>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).context_,
             &raw mut (*this).base.base.base,
             value,
@@ -78,7 +65,7 @@ impl JSGeneratorObject {
         value: internal_Tagged_351e1<JSAny, Tagged_Object>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_JSAny::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
+        <TaggedMember<JSAny>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
             &raw mut (*this).receiver_,
             &raw mut (*this).base.base.base,
             value,
@@ -93,7 +80,7 @@ impl JSGeneratorObject {
 
     #[inline]
     pub unsafe fn set_resume_mode(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).resume_mode_,
             &raw mut (*this).base.base.base,
             Smi::FromInt(value),
@@ -106,7 +93,7 @@ impl JSGeneratorObject {
 
     #[inline]
     pub unsafe fn set_continuation(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).continuation_,
             &raw mut (*this).base.base.base,
             Smi::FromInt(value),
@@ -115,17 +102,17 @@ impl JSGeneratorObject {
     }
 
     #[inline]
-    pub unsafe fn parameters_and_registers(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn parameters_and_registers(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         (*this).parameters_and_registers_.internal_load_const_2c95f()
     }
 
     #[inline]
     pub unsafe fn set_parameters_and_registers(
         this: *mut Self,
-        value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<FixedArray>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_FixedArray::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<FixedArray>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).parameters_and_registers_,
             &raw mut (*this).base.base.base,
             value,
@@ -136,17 +123,13 @@ impl JSGeneratorObject {
 
 impl JSAsyncFunctionObject {
     #[inline]
-    pub unsafe fn promise(this: *const Self) -> internal_Tagged_c3d49<JSPromise, Tagged_HeapObject> {
+    pub unsafe fn promise(this: *const Self) -> internal_Tagged_c3d49<JSPromise> {
         (*this).promise_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_promise(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSPromise, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_JSPromise::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_promise(this: *mut Self, value: internal_Tagged_c3d49<JSPromise>, mode: WriteBarrierMode) {
+        <TaggedMember<JSPromise>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).promise_,
             &raw mut (*this).base.base.base.base,
             value,
@@ -161,7 +144,7 @@ impl JSAsyncGeneratorObject {
 
     #[inline]
     pub unsafe fn set_is_awaiting(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).is_awaiting_,
             &raw mut (*this).base.base.base.base,
             Smi::FromInt(value),
@@ -185,13 +168,13 @@ impl JSGeneratorObject {
 #[derive(Clone, Copy)]
 pub struct JSGeneratorObject {
     pub base: JSObject,
-    pub function_: TaggedMember_JSFunction,
-    pub context_: TaggedMember_Context,
-    pub receiver_: TaggedMember_JSAny,
-    pub input_or_debug_pos_: TaggedMember_Object,
-    pub resume_mode_: TaggedMember_Smi,
-    pub continuation_: TaggedMember_Smi,
-    pub parameters_and_registers_: TaggedMember_FixedArray,
+    pub function_: TaggedMember<JSFunction>,
+    pub context_: TaggedMember<Context>,
+    pub receiver_: TaggedMember<JSAny>,
+    pub input_or_debug_pos_: TaggedMember<Object>,
+    pub resume_mode_: TaggedMember<Smi>,
+    pub continuation_: TaggedMember<Smi>,
+    pub parameters_and_registers_: TaggedMember<FixedArray>,
 }
 
 pub type JSGeneratorObject_ResumeMode = u32;
@@ -213,7 +196,7 @@ impl JSGeneratorObject {
 #[derive(Clone, Copy)]
 pub struct JSAsyncFunctionObject {
     pub base: JSGeneratorObject,
-    pub promise_: TaggedMember_JSPromise,
+    pub promise_: TaggedMember<JSPromise>,
     pub await_resolve_closure_: TaggedMember_Union_JSFunction_Undefined,
     pub await_reject_closure_: TaggedMember_Union_JSFunction_Undefined,
 }
@@ -223,7 +206,7 @@ pub struct JSAsyncFunctionObject {
 pub struct JSAsyncGeneratorObject {
     pub base: JSGeneratorObject,
     pub queue_: TaggedMember_28cd,
-    pub is_awaiting_: TaggedMember_Smi,
+    pub is_awaiting_: TaggedMember<Smi>,
 }
 
 #[repr(C)]
@@ -231,7 +214,7 @@ pub struct JSAsyncGeneratorObject {
 pub struct AsyncGeneratorRequest {
     pub base: Struct,
     pub next_: TaggedMember_28cd,
-    pub resume_mode_: TaggedMember_Smi,
-    pub value_: TaggedMember_Object,
-    pub promise_: TaggedMember_JSPromise,
+    pub resume_mode_: TaggedMember<Smi>,
+    pub value_: TaggedMember<Object>,
+    pub promise_: TaggedMember<JSPromise>,
 }

@@ -34,7 +34,7 @@ use crate::copies::lib::__ostream::basic_ostream::{
 };
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_cardinalities::{
     Cardinality, CardinalityInterface,
 };
@@ -110,7 +110,7 @@ impl BetweenCardinalityImpl {
                 c".".as_ptr(),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 Expect(
                     false,
                     c"../../third_party/googletest/src/googlemock/src/gmock-cardinalities.cc".as_ptr(),
@@ -136,7 +136,7 @@ impl BetweenCardinalityImpl {
                 c".".as_ptr(),
             );
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 Expect(
                     false,
                     c"../../third_party/googletest/src/googlemock/src/gmock-cardinalities.cc".as_ptr(),
@@ -165,7 +165,7 @@ impl BetweenCardinalityImpl {
                 c").".as_ptr(),
             );
             {
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 Expect(
                     false,
                     c"../../third_party/googletest/src/googlemock/src/gmock-cardinalities.cc".as_ptr(),
@@ -199,11 +199,11 @@ impl BetweenCardinalityImpl {
 
 /// Formats "n times" in a human-friendly way.
 #[inline]
-pub unsafe fn FormatTimes(ret: *mut string, n: i32) {
+pub unsafe fn FormatTimes(ret: *mut basic_string<i8>, n: i32) {
     if n == 1 {
-        string::ctor_0(ret, c"once".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, c"once".as_ptr(), rt::zeroed!(allocator<i8>));
     } else if n == 2 {
-        string::ctor_0(ret, c"twice".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, c"twice".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     } else {
         rt::local!(ss, stringstream);
@@ -228,7 +228,7 @@ impl BetweenCardinalityImpl {
                 op_shl_char_traits_i8_i8_ptr(os, c"called any number of times".as_ptr());
             } else {
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_shl_i8_char_traits_i8_allocator_i8(
                         op_shl_char_traits_i8_i8_ptr(os, c"called at most ".as_ptr()),
                         {
@@ -240,7 +240,7 @@ impl BetweenCardinalityImpl {
             }
         } else if (*this).min_ == (*this).max_ {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c"called ".as_ptr()), {
                     FormatTimes(t_2.p(), (*this).min_);
                     t_2.live()
@@ -248,7 +248,7 @@ impl BetweenCardinalityImpl {
             }
         } else if (*this).max_ == i32::MAX {
             {
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(os, c"called at least ".as_ptr()),
                     {
@@ -282,7 +282,7 @@ impl Cardinality {
     pub unsafe fn DescribeActualCallCountTo(actual_call_count: i32, os: *mut ostream) {
         if actual_call_count > 0 {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c"called ".as_ptr()), {
                     FormatTimes(t_1.p(), actual_call_count);
                     t_1.live()

@@ -26,7 +26,7 @@ use crate::lib::iomanip::{op_shl_i8_char_traits_i8, setw};
 use crate::lib::ios::{dec, hex, ios, ios_base};
 use crate::lib::istream::{getline_i8_char_traits_i8_allocator_i8, istream};
 use crate::lib::sstream::{ostringstream, stringstream};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::V8_Fatal;
@@ -59,7 +59,7 @@ use crate::src::objects::objects::op_shl_InstanceType;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::source_text_module::SourceTextModule;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::runtime::runtime::Runtime;
 use crate::src::utils::ostreams::{AsEscapedUC16ForJSON, op_shl_AsEscapedUC16ForJSON_ref};
 use crate::test_::common::copies::src::objects::casting::TryCast_String__Object_Handle;
@@ -86,10 +86,10 @@ impl BytecodeExpectationsPrinter {
     }
 
     pub unsafe fn WrapCodeInFunction(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         this: *const Self,
         function_name: *const i8,
-        function_body: *const string,
+        function_body: *const basic_string<i8>,
     ) {
         rt::local!(program_stream, ostringstream);
         ostringstream::ctor(program_stream);
@@ -258,8 +258,11 @@ impl BytecodeExpectationsPrinter {
         )
     }
 
-    pub unsafe fn PrintEscapedString(this: *const Self, stream: *mut ostream, string: *const string) {
-        for c in rt::values(string::__Cr_begin_const_a7072(string).__i_, string::__Cr_end_const_83253(string).__i_) {
+    pub unsafe fn PrintEscapedString(this: *const Self, stream: *mut ostream, string: *const basic_string<i8>) {
+        for c in rt::values(
+            <basic_string<i8>>::__Cr_begin_const_a7072(string).__i_,
+            <basic_string<i8>>::__Cr_end_const_83253(string).__i_,
+        ) {
             match c as u8 {
                 b'"' => {
                     op_shl_char_traits_i8_i8_ptr(stream, c"\\\"".as_ptr());
@@ -605,7 +608,7 @@ impl BytecodeExpectationsPrinter {
     pub unsafe fn PrintV8String(
         this: *const Self,
         stream: *mut ostream,
-        string: internal_Tagged_c3d49<crate::src::objects::string::String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<crate::src::objects::string::String_>,
     ) {
         op_shl_char_traits_i8(stream, b'"' as i8);
         let mut i: i32 = 0;
@@ -735,7 +738,7 @@ impl BytecodeExpectationsPrinter {
     pub unsafe fn PrintConstantPool(
         this: *const Self,
         stream: *mut ostream,
-        constant_pool: internal_Tagged_c3d49<TrustedFixedArray, Tagged_HeapObject>,
+        constant_pool: internal_Tagged_c3d49<TrustedFixedArray>,
     ) {
         op_shl_char_traits_i8_i8_ptr(stream, c"constant pool: [\n".as_ptr());
         let num_constants = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
@@ -761,13 +764,13 @@ impl BytecodeExpectationsPrinter {
         op_shl_char_traits_i8_i8_ptr(stream, c"]\n".as_ptr());
     }
 
-    pub unsafe fn PrintCodeSnippet(this: *const Self, stream: *mut ostream, body: *const string) {
+    pub unsafe fn PrintCodeSnippet(this: *const Self, stream: *mut ostream, body: *const basic_string<i8>) {
         op_shl_char_traits_i8_i8_ptr(stream, c"snippet: \"\n".as_ptr());
         rt::local!(body_stream, stringstream);
         stringstream::__Cr_ctor_string_ref_u32_e9045(body_stream, body, ios_base::in_ | ios_base::out);
         let _body_stream = rt::guard(body_stream);
-        rt::local!(body_line, string);
-        string::ctor(body_line);
+        rt::local!(body_line, basic_string<i8>);
+        <basic_string<i8>>::ctor(body_line);
         let _body_line = rt::guard(body_line);
         while ios::to_bool(rt::virtual_base_const::<istream, ios>(
             getline_i8_char_traits_i8_allocator_i8(body_stream as *mut istream, body_line),
@@ -826,25 +829,25 @@ impl BytecodeExpectationsPrinter {
 pub static kDefaultTopFunctionName: rt::Const<*const i8> = rt::Const::new(c"__genbckexp_wrapper__".as_ptr());
 
 impl BytecodeExpectationsPrinter {
-    pub unsafe fn PrintExpectation(this: *const Self, stream: *mut ostream, snippet: *const string) {
+    pub unsafe fn PrintExpectation(this: *const Self, stream: *mut ostream, snippet: *const basic_string<i8>) {
         let test_function_name: *const i8 =
-            if string::__Cr_empty_const_672c8(&raw const (*this).options_.test_function_name) {
+            if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).options_.test_function_name) {
                 *kDefaultTopFunctionName.p()
             } else {
-                string::__Cr_c_str_const_e0295(&raw const (*this).options_.test_function_name)
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).options_.test_function_name)
             };
-        let mut source_code = rt::room!(string);
+        let mut source_code = rt::room!(basic_string<i8>);
         if (*this).options_.wrap {
             Self::WrapCodeInFunction(&raw mut source_code, this, test_function_name, snippet);
         } else {
-            string::__Cr_ctor_string_ref_366d5(&raw mut source_code, snippet);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut source_code, snippet);
         }
         let _source_code = rt::guard(&raw mut source_code);
         rt::local!(save_flags, SaveFlags);
         SaveFlags::ctor(save_flags);
         let _save_flags = rt::guard(save_flags);
-        if !string::__Cr_empty_const_672c8(&raw const (*this).options_.extra_flags) {
-            V8::SetFlagsFromString(string::__Cr_c_str_const_e0295(&raw const (*this).options_.extra_flags));
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).options_.extra_flags) {
+            V8::SetFlagsFromString(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).options_.extra_flags));
         }
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).compilation_cache, false);
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).lazy, false);
@@ -855,12 +858,12 @@ impl BytecodeExpectationsPrinter {
                 V8_Fatal,
                 c"options_.top_level && !options_.wrap"
             );
-            let module = Self::CompileModule(this, string::__Cr_c_str_const_e0295(&raw const source_code));
+            let module = Self::CompileModule(this, <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source_code));
             Self::GetBytecodeArrayForModule(this, module)
         } else if (*this).options_.print_callee {
-            Self::GetBytecodeArrayOfCallee(this, string::__Cr_c_str_const_e0295(&raw const source_code))
+            Self::GetBytecodeArrayOfCallee(this, <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source_code))
         } else {
-            let script = Self::CompileScript(this, string::__Cr_c_str_const_e0295(&raw const source_code));
+            let script = Self::CompileScript(this, <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const source_code));
             if (*this).options_.top_level {
                 Self::GetBytecodeArrayForScript(this, script)
             } else {

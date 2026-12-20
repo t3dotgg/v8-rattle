@@ -221,7 +221,7 @@ impl ObjectVisitorForwarder {
     #[inline]
     pub unsafe fn VisitInstructionStreamPointer(
         this: *mut Self,
-        host: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<Code>,
         slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
     ) {
         ((**((*this).visitor_ as *const *const ObjectVisitor_vtable)).VisitInstructionStreamPointer)(
@@ -282,7 +282,7 @@ impl ObjectVisitorForwarder {
     #[inline]
     pub unsafe fn VisitCodeTarget(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
         ((**((*this).visitor_ as *const *const ObjectVisitor_vtable)).VisitCodeTarget)(
@@ -295,7 +295,7 @@ impl ObjectVisitorForwarder {
     #[inline]
     pub unsafe fn VisitEmbeddedPointer(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
         ((**((*this).visitor_ as *const *const ObjectVisitor_vtable)).VisitEmbeddedPointer)(
@@ -308,7 +308,7 @@ impl ObjectVisitorForwarder {
     #[inline]
     pub unsafe fn VisitExternalReference(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
         ((**((*this).visitor_ as *const *const ObjectVisitor_vtable)).VisitExternalReference)(
@@ -321,7 +321,7 @@ impl ObjectVisitorForwarder {
     #[inline]
     pub unsafe fn VisitInternalReference(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
         ((**((*this).visitor_ as *const *const ObjectVisitor_vtable)).VisitInternalReference)(
@@ -334,7 +334,7 @@ impl ObjectVisitorForwarder {
     #[inline]
     pub unsafe fn VisitOffHeapTarget(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
         ((**((*this).visitor_ as *const *const ObjectVisitor_vtable)).VisitOffHeapTarget)(
@@ -397,7 +397,7 @@ impl ObjectVisitorForwarder {
     #[inline]
     pub unsafe fn VisitProtectedPointer(
         this: *mut Self,
-        host: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<TrustedObject>,
         slot: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
     ) {
         ((**((*this).visitor_ as *const *const ObjectVisitor_vtable)).VisitProtectedPointer)(
@@ -410,7 +410,7 @@ impl ObjectVisitorForwarder {
     #[inline]
     pub unsafe fn VisitProtectedPointer_ProtectedMaybeObjectSlot(
         this: *mut Self,
-        host: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<TrustedObject>,
         slot: ProtectedMaybeObjectSlot,
     ) {
         ((**((*this).visitor_ as *const *const ObjectVisitor_vtable)).VisitProtectedPointer_2)(
@@ -480,7 +480,7 @@ pub unsafe fn VisitObjectBody(isolate: *mut Isolate, object: Tagged_HeapObject, 
 
 pub unsafe fn VisitObjectBody_Tagged_Map(
     isolate: *mut Isolate,
-    map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    map: internal_Tagged_c3d49<Map>,
     object: Tagged_HeapObject,
     visitor: *mut ObjectVisitor,
 ) {

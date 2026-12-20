@@ -42,8 +42,8 @@ use crate::src::codegen::tnode::{
 use crate::src::common::globals::{branch_hint, goto_hint, int31_t};
 use crate::src::common::message_template::message_template;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerLabel_Type, CodeAssemblerState, CodeAssembler_CheckedNode_JSAny_1,
-    CodeAssembler_CheckedNode_Object_1, ScopedExceptionHandler, TypedCodeAssemblerVariable,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerLabel_Type, CodeAssemblerState, CodeAssembler_CheckedNode,
+    ScopedExceptionHandler, TypedCodeAssemblerVariable,
 };
 use crate::src::handles::handles::Handle;
 use crate::src::heap::factory::Factory;
@@ -160,7 +160,8 @@ pub type AsyncFromSyncBuiltinsAssembler_AsyncFromSyncIteratorCloseSyncAndRethrow
 impl AsyncFromSyncBuiltinsAssembler_AsyncFromSyncIteratorCloseSyncAndRethrowContext {
     pub const kSyncIterator: AsyncFromSyncBuiltinsAssembler_AsyncFromSyncIteratorCloseSyncAndRethrowContext_Fields =
         Context::MIN_CONTEXT_SLOTS;
-    pub const kLength: AsyncFromSyncBuiltinsAssembler_AsyncFromSyncIteratorCloseSyncAndRethrowContext_Fields = 3;
+    pub const kLength: AsyncFromSyncBuiltinsAssembler_AsyncFromSyncIteratorCloseSyncAndRethrowContext_Fields =
+        Self::kSyncIterator + 1;
 }
 
 impl AsyncFromSyncBuiltinsAssembler {
@@ -221,7 +222,7 @@ impl AsyncFromSyncBuiltinsAssembler {
             &raw mut (*this).base.base.base,
             CodeStubAssembler::HasInstanceType(
                 &raw mut (*this).base.base.base,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base.base.base_CodeAssembler,
                     iterator,
                     rt::EMPTY.as_ptr(),
@@ -230,7 +231,7 @@ impl AsyncFromSyncBuiltinsAssembler {
             ),
         );
         let async_iterator =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAsyncFromSyncIterator_JSAsyncFromSyncIterator(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAsyncFromSyncIterator_JSAsyncFromSyncIterator(
                 &mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base.base.base_CodeAssembler,
                     iterator,
@@ -359,7 +360,7 @@ impl AsyncFromSyncBuiltinsAssembler {
             &raw mut t_2,
         );
         let promise_fun =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base.base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -601,7 +602,7 @@ impl AsyncFromSyncBuiltinsAssembler {
         );
         let iter_result_map = CodeStubAssembler::LoadMap(
             &raw mut (*this).base.base.base,
-            CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
+            <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 iter_result,
                 rt::EMPTY.as_ptr(),
@@ -647,7 +648,7 @@ impl AsyncFromSyncBuiltinsAssembler {
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base.base, if_fastpath);
         let fast_iter_result =
-            CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<JSAny>(
+            <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<JSAny>(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 iter_result,
                 rt::EMPTY.as_ptr(),
@@ -731,7 +732,7 @@ impl AsyncFromSyncBuiltinsAssembler {
             &raw mut (*this).base.base.base.base_CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsBoolean(
                 &raw mut (*this).base.base.base,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base.base.base_CodeAssembler,
                     TypedCodeAssemblerVariable::<Object>::value(var_done),
                     rt::EMPTY.as_ptr(),
@@ -753,7 +754,7 @@ impl AsyncFromSyncBuiltinsAssembler {
         CodeStubAssembler::Bind(&raw mut (*this).base.base.base, done);
         pair_TNode_Object_TNode_Boolean::new_TNode_Object_af3d(&mut __Cr_make_pair_T_T_525_9be21::<
             TNode<Object>,
-            CodeAssembler_CheckedNode_Object_1,
+            CodeAssembler_CheckedNode<Object, true>,
         >(
             TypedCodeAssemblerVariable::<Object>::value(var_value),
             CodeAssembler::Cast_T::<Object>(
@@ -927,7 +928,7 @@ impl AsyncFromSyncIteratorPrototypeNextAssembler_GenerateAsyncFromSyncIteratorPr
     pub unsafe fn call(this: *const Self, unused: TNode<JSReceiver>) -> TNode<Object> {
         CodeStubAssembler::LoadObjectField(
             &raw mut (*(*this).this_).base.base.base.base,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*(*this).this_).base.base.base.base.base_CodeAssembler,
                 (*this).iterator,
                 rt::EMPTY.as_ptr(),
@@ -1339,7 +1340,7 @@ impl AsyncFromSyncIteratorCloseSyncAndRethrowAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_af545.p() }),
         );
         let sync_iterator =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base.base.base_CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base.base.base.base_TorqueGeneratedExportedMacrosAssembler,

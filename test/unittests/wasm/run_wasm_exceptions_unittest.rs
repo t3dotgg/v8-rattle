@@ -22,7 +22,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::SharedFlagTag;
 use crate::src::api::api::Utils;
 use crate::src::base::strong_alias::StrongAlias;
@@ -116,11 +116,11 @@ pub static RunWasmExceptionsTest_RunWasmLiftoff_TryCatchThrow_Test_test_info_: r
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchThrow_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmLiftoff_TryCatchThrow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a767);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TryCatchThrow".as_ptr(),
@@ -130,7 +130,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchThrow_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -218,11 +218,11 @@ pub static RunWasmExceptionsTest_RunWasmTurbofan_TryCatchThrow_Test_test_info_: 
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchThrow_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmTurbofan_TryCatchThrow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9780);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TryCatchThrow".as_ptr(),
@@ -232,7 +232,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchThrow_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -378,11 +378,11 @@ pub static RunWasmExceptionsTest_RunWasmLiftoff_TryCatchThrowWithValue_Test_test
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchThrowWithValue_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmLiftoff_TryCatchThrowWithValue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2450);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TryCatchThrowWithValue".as_ptr(),
@@ -392,7 +392,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchThrowWithValue_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -483,11 +483,11 @@ pub static RunWasmExceptionsTest_RunWasmTurbofan_TryCatchThrowWithValue_Test_tes
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchThrowWithValue_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmTurbofan_TryCatchThrowWithValue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ec8);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TryCatchThrowWithValue".as_ptr(),
@@ -497,7 +497,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchThrowWithValue
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -646,11 +646,11 @@ pub static RunWasmExceptionsTest_RunWasmLiftoff_TryMultiCatchThrow_Test_test_inf
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryMultiCatchThrow_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmLiftoff_TryMultiCatchThrow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_40fe);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TryMultiCatchThrow".as_ptr(),
@@ -660,7 +660,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryMultiCatchThrow_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -751,11 +751,11 @@ pub static RunWasmExceptionsTest_RunWasmTurbofan_TryMultiCatchThrow_Test_test_in
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryMultiCatchThrow_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmTurbofan_TryMultiCatchThrow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_178e);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TryMultiCatchThrow".as_ptr(),
@@ -765,7 +765,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryMultiCatchThrow_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -943,11 +943,11 @@ pub static RunWasmExceptionsTest_RunWasmLiftoff_TryCatchAllThrow_Test_test_info_
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchAllThrow_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmLiftoff_TryCatchAllThrow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9980);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TryCatchAllThrow".as_ptr(),
@@ -957,7 +957,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchAllThrow_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1047,11 +1047,11 @@ pub static RunWasmExceptionsTest_RunWasmTurbofan_TryCatchAllThrow_Test_test_info
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchAllThrow_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmTurbofan_TryCatchAllThrow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_399d);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TryCatchAllThrow".as_ptr(),
@@ -1061,7 +1061,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchAllThrow_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1208,11 +1208,11 @@ pub static RunWasmExceptionsTest_RunWasmLiftoff_TryCatchCatchAllThrow_Test_test_
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchCatchAllThrow_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmLiftoff_TryCatchCatchAllThrow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2d5b_c2d5b);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TryCatchCatchAllThrow".as_ptr(),
@@ -1222,7 +1222,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchCatchAllThrow_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1313,11 +1313,11 @@ pub static RunWasmExceptionsTest_RunWasmTurbofan_TryCatchCatchAllThrow_Test_test
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchCatchAllThrow_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmTurbofan_TryCatchCatchAllThrow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bcc5);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TryCatchCatchAllThrow".as_ptr(),
@@ -1327,7 +1327,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchCatchAllThrow_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1505,11 +1505,11 @@ pub static RunWasmExceptionsTest_RunWasmLiftoff_TryImplicitRethrow_Test_test_inf
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryImplicitRethrow_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmLiftoff_TryImplicitRethrow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fe7f);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TryImplicitRethrow".as_ptr(),
@@ -1519,7 +1519,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryImplicitRethrow_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1610,11 +1610,11 @@ pub static RunWasmExceptionsTest_RunWasmTurbofan_TryImplicitRethrow_Test_test_in
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryImplicitRethrow_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmTurbofan_TryImplicitRethrow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5e30_95e30);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TryImplicitRethrow".as_ptr(),
@@ -1624,7 +1624,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryImplicitRethrow_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1785,11 +1785,11 @@ pub static RunWasmExceptionsTest_RunWasmLiftoff_TryDelegate_Test_test_info_: rt:
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryDelegate_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmLiftoff_TryDelegate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f016);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TryDelegate".as_ptr(),
@@ -1799,7 +1799,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryDelegate_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1887,11 +1887,11 @@ pub static RunWasmExceptionsTest_RunWasmTurbofan_TryDelegate_Test_test_info_: rt
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryDelegate_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmTurbofan_TryDelegate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6531);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TryDelegate".as_ptr(),
@@ -1901,7 +1901,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryDelegate_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2050,11 +2050,11 @@ pub static RunWasmExceptionsTest_RunWasmLiftoff_TestCatchlessTry_Test_test_info_
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TestCatchlessTry_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmLiftoff_TestCatchlessTry_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_939a);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TestCatchlessTry".as_ptr(),
@@ -2064,7 +2064,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TestCatchlessTry_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2154,11 +2154,11 @@ pub static RunWasmExceptionsTest_RunWasmTurbofan_TestCatchlessTry_Test_test_info
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TestCatchlessTry_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmTurbofan_TestCatchlessTry_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ce2e);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TestCatchlessTry".as_ptr(),
@@ -2168,7 +2168,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TestCatchlessTry_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2294,11 +2294,11 @@ pub static RunWasmExceptionsTest_RunWasmLiftoff_TryCatchRethrow_Test_test_info_:
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchRethrow_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmLiftoff_TryCatchRethrow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2b01_42b01);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TryCatchRethrow".as_ptr(),
@@ -2308,7 +2308,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchRethrow_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2398,11 +2398,11 @@ pub static RunWasmExceptionsTest_RunWasmTurbofan_TryCatchRethrow_Test_test_info_
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchRethrow_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmTurbofan_TryCatchRethrow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0e12);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TryCatchRethrow".as_ptr(),
@@ -2412,7 +2412,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchRethrow_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2588,11 +2588,11 @@ pub static RunWasmExceptionsTest_RunWasmLiftoff_TryDelegateToCaller_Test_test_in
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryDelegateToCaller_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmLiftoff_TryDelegateToCaller_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8897);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TryDelegateToCaller".as_ptr(),
@@ -2602,7 +2602,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryDelegateToCaller_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2693,11 +2693,11 @@ pub static RunWasmExceptionsTest_RunWasmTurbofan_TryDelegateToCaller_Test_test_i
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryDelegateToCaller_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmTurbofan_TryDelegateToCaller_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8508_e8508);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TryDelegateToCaller".as_ptr(),
@@ -2707,7 +2707,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryDelegateToCaller_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2859,11 +2859,11 @@ pub static RunWasmExceptionsTest_RunWasmLiftoff_TryCatchCallDirect_Test_test_inf
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchCallDirect_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmLiftoff_TryCatchCallDirect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5cad);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TryCatchCallDirect".as_ptr(),
@@ -2873,7 +2873,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchCallDirect_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2964,11 +2964,11 @@ pub static RunWasmExceptionsTest_RunWasmTurbofan_TryCatchCallDirect_Test_test_in
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchCallDirect_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmTurbofan_TryCatchCallDirect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f02d);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TryCatchCallDirect".as_ptr(),
@@ -2978,7 +2978,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchCallDirect_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3146,11 +3146,11 @@ pub static RunWasmExceptionsTest_RunWasmLiftoff_TryCatchAllCallDirect_Test_test_
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchAllCallDirect_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmLiftoff_TryCatchAllCallDirect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6277);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TryCatchAllCallDirect".as_ptr(),
@@ -3160,7 +3160,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchAllCallDirect_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3251,11 +3251,11 @@ pub static RunWasmExceptionsTest_RunWasmTurbofan_TryCatchAllCallDirect_Test_test
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchAllCallDirect_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmTurbofan_TryCatchAllCallDirect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7656);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TryCatchAllCallDirect".as_ptr(),
@@ -3265,7 +3265,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchAllCallDirect_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3432,11 +3432,11 @@ pub static RunWasmExceptionsTest_RunWasmLiftoff_TryCatchCallIndirect_Test_test_i
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchCallIndirect_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmLiftoff_TryCatchCallIndirect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bc57);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TryCatchCallIndirect".as_ptr(),
@@ -3446,7 +3446,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchCallIndirect_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3537,11 +3537,11 @@ pub static RunWasmExceptionsTest_RunWasmTurbofan_TryCatchCallIndirect_Test_test_
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchCallIndirect_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmTurbofan_TryCatchCallIndirect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c4be_9c4be);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TryCatchCallIndirect".as_ptr(),
@@ -3551,7 +3551,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchCallIndirect_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3730,11 +3730,11 @@ pub static RunWasmExceptionsTest_RunWasmLiftoff_TryCatchAllCallIndirect_Test_tes
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchAllCallIndirect_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmLiftoff_TryCatchAllCallIndirect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_87fe);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TryCatchAllCallIndirect".as_ptr(),
@@ -3744,7 +3744,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchAllCallIndirect
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3835,11 +3835,11 @@ pub static RunWasmExceptionsTest_RunWasmTurbofan_TryCatchAllCallIndirect_Test_te
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchAllCallIndirect_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmTurbofan_TryCatchAllCallIndirect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9b74);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TryCatchAllCallIndirect".as_ptr(),
@@ -3849,7 +3849,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchAllCallIndirec
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4027,11 +4027,11 @@ pub static RunWasmExceptionsTest_RunWasmLiftoff_TryCatchCallExternal_Test_test_i
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchCallExternal_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmLiftoff_TryCatchCallExternal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e01e_ae01e);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TryCatchCallExternal".as_ptr(),
@@ -4041,7 +4041,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchCallExternal_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4132,11 +4132,11 @@ pub static RunWasmExceptionsTest_RunWasmTurbofan_TryCatchCallExternal_Test_test_
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchCallExternal_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmTurbofan_TryCatchCallExternal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4d26);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TryCatchCallExternal".as_ptr(),
@@ -4146,7 +4146,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchCallExternal_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4314,11 +4314,11 @@ pub static RunWasmExceptionsTest_RunWasmLiftoff_TryCatchAllCallExternal_Test_tes
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchAllCallExternal_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmLiftoff_TryCatchAllCallExternal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c17e);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TryCatchAllCallExternal".as_ptr(),
@@ -4328,7 +4328,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchAllCallExternal
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4419,11 +4419,11 @@ pub static RunWasmExceptionsTest_RunWasmTurbofan_TryCatchAllCallExternal_Test_te
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchAllCallExternal_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmTurbofan_TryCatchAllCallExternal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cbe4);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TryCatchAllCallExternal".as_ptr(),
@@ -4433,7 +4433,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchAllCallExterna
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4672,11 +4672,11 @@ pub static RunWasmExceptionsTest_RunWasmLiftoff_TryCatchTrapUnreachable_Test_tes
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchTrapUnreachable_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmLiftoff_TryCatchTrapUnreachable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5ed0);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TryCatchTrapUnreachable".as_ptr(),
@@ -4686,7 +4686,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchTrapUnreachable
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4777,11 +4777,11 @@ pub static RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapUnreachable_Test_te
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapUnreachable_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapUnreachable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d1c4);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TryCatchTrapUnreachable".as_ptr(),
@@ -4791,7 +4791,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapUnreachabl
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4887,11 +4887,11 @@ pub static RunWasmExceptionsTest_RunWasmLiftoff_TryCatchTrapMemOutOfBounds_Test_
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchTrapMemOutOfBounds_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmLiftoff_TryCatchTrapMemOutOfBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f10a_ef10a);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TryCatchTrapMemOutOfBounds".as_ptr(),
@@ -4901,7 +4901,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchTrapMemOutOfBou
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4992,11 +4992,11 @@ pub static RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapMemOutOfBounds_Test
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapMemOutOfBounds_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapMemOutOfBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_33c9_b33c9);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TryCatchTrapMemOutOfBounds".as_ptr(),
@@ -5006,7 +5006,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapMemOutOfBo
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5108,11 +5108,11 @@ pub static RunWasmExceptionsTest_RunWasmLiftoff_TryCatchTrapDivByZero_Test_test_
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchTrapDivByZero_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmLiftoff_TryCatchTrapDivByZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0373);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TryCatchTrapDivByZero".as_ptr(),
@@ -5122,7 +5122,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchTrapDivByZero_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5213,11 +5213,11 @@ pub static RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapDivByZero_Test_test
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapDivByZero_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapDivByZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d4b9_0d4b9);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TryCatchTrapDivByZero".as_ptr(),
@@ -5227,7 +5227,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapDivByZero_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5324,11 +5324,11 @@ pub static RunWasmExceptionsTest_RunWasmLiftoff_TryCatchTrapRemByZero_Test_test_
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchTrapRemByZero_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmLiftoff_TryCatchTrapRemByZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0959);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TryCatchTrapRemByZero".as_ptr(),
@@ -5338,7 +5338,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchTrapRemByZero_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5429,11 +5429,11 @@ pub static RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapRemByZero_Test_test
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapRemByZero_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapRemByZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c6b5);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TryCatchTrapRemByZero".as_ptr(),
@@ -5443,7 +5443,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapRemByZero_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5540,11 +5540,11 @@ pub static RunWasmExceptionsTest_RunWasmLiftoff_TryCatchTrapTableFill_Test_test_
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchTrapTableFill_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmLiftoff_TryCatchTrapTableFill_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_005e);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TryCatchTrapTableFill".as_ptr(),
@@ -5554,7 +5554,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmLiftoff_TryCatchTrapTableFill_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5645,11 +5645,11 @@ pub static RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapTableFill_Test_test
 
 pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapTableFill_Test_test_info_() {
     *RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapTableFill_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3c7b);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TryCatchTrapTableFill".as_ptr(),
@@ -5659,7 +5659,7 @@ pub unsafe fn start_RunWasmExceptionsTest_RunWasmTurbofan_TryCatchTrapTableFill_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5783,11 +5783,11 @@ pub static RunWasmExceptionsUninitializedTest_RunWasmLiftoff_TestStackOverflowNo
 
 pub unsafe fn start_RunWasmExceptionsUninitializedTest_RunWasmLiftoff_TestStackOverflowNotCaught_Test_test_info_() {
     *RunWasmExceptionsUninitializedTest_RunWasmLiftoff_TestStackOverflowNotCaught_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2e8b);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TestStackOverflowNotCaught".as_ptr(),
@@ -5797,7 +5797,7 @@ pub unsafe fn start_RunWasmExceptionsUninitializedTest_RunWasmLiftoff_TestStackO
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5897,11 +5897,11 @@ pub static RunWasmExceptionsUninitializedTest_RunWasmTurbofan_TestStackOverflowN
 
 pub unsafe fn start_RunWasmExceptionsUninitializedTest_RunWasmTurbofan_TestStackOverflowNotCaught_Test_test_info_() {
     *RunWasmExceptionsUninitializedTest_RunWasmTurbofan_TestStackOverflowNotCaught_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_182c);
-        string::ctor_0(t_1.p(), c"RunWasmExceptionsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmExceptionsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TestStackOverflowNotCaught".as_ptr(),
@@ -5911,7 +5911,7 @@ pub unsafe fn start_RunWasmExceptionsUninitializedTest_RunWasmTurbofan_TestStack
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-exceptions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

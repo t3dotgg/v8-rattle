@@ -11,7 +11,7 @@
 
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::deque::{__Cr_op_sub_T_T_f510f, __deque_iterator_string_8526};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy_string_view;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
@@ -21,7 +21,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
 
 #[inline]
 pub unsafe fn __distance_d187(__first: __deque_iterator_string_8526, __last: __deque_iterator_string_8526) -> isize {
-    __Cr_op_sub_T_T_f510f::<string, 21>(__last, __first)
+    __Cr_op_sub_T_T_f510f::<basic_string<i8>, 21>(__last, __first)
 }
 
 #[inline]

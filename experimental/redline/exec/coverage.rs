@@ -17,7 +17,7 @@ use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::unique_ptr_CoverageMap;
 use crate::lib::__vector::vector::{vector_BigO, vector_JsType, vector_Region, vector_WatchRun};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::x86_64_linux_gnu::bits::string_fortified::{memcpy, memset};
 
 #[inline]
@@ -48,66 +48,67 @@ pub unsafe fn NonZeroBytes(word: usize) -> u8 {
 impl CoverageMap {
     /// Creates the shared memory object; `id` must be unique within this
     /// process (one per target child).
-    pub unsafe fn Create(id: i32, error: *mut string) -> unique_ptr_CoverageMap {
-        rt::local!(name, string);
+    pub unsafe fn Create(id: i32, error: *mut basic_string<i8>) -> unique_ptr_CoverageMap {
+        rt::local!(name, basic_string<i8>);
         StringPrintf(name, c"/shm_id_%d_%d".as_ptr(), rt::va!(getpid(), id));
         let _name = rt::guard(name);
-        shm_unlink(string::__Cr_c_str_const_e0295(name));
-        let fd = shm_open(string::__Cr_c_str_const_e0295(name), 2 | 0o100 | 0o200 | 0o2000000, 0o400 | 0o200);
+        shm_unlink(<basic_string<i8>>::__Cr_c_str_const_e0295(name));
+        let fd =
+            shm_open(<basic_string<i8>>::__Cr_c_str_const_e0295(name), 2 | 0o100 | 0o200 | 0o2000000, 0o400 | 0o200);
         if fd < 0 {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringPrintf(
                     t_1.p(),
                     c"shm_open(%s) failed: %s".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295(name), strerror(*__errno_location())),
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(name), strerror(*__errno_location())),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_1.live());
             }
             return unique_ptr_CoverageMap::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         if ftruncate(fd, Self::kShmSize as isize) != 0 {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StringPrintf(
                     t_2.p(),
                     c"ftruncate(%s) failed: %s".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295(name), strerror(*__errno_location())),
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(name), strerror(*__errno_location())),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_2.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_2.live());
             }
             close(fd);
-            shm_unlink(string::__Cr_c_str_const_e0295(name));
+            shm_unlink(<basic_string<i8>>::__Cr_c_str_const_e0295(name));
             return unique_ptr_CoverageMap::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         let mapping = mmap(std::ptr::null_mut::<rt::c_void>(), Self::kShmSize, 1 | 2, 1, fd, 0);
         close(fd);
         if mapping == usize::MAX as *mut rt::c_void {
             {
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 StringPrintf(
                     t_3.p(),
                     c"mmap(%s) failed: %s".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295(name), strerror(*__errno_location())),
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(name), strerror(*__errno_location())),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_3.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_3.live());
             }
-            shm_unlink(string::__Cr_c_str_const_e0295(name));
+            shm_unlink(<basic_string<i8>>::__Cr_c_str_const_e0295(name));
             return unique_ptr_CoverageMap::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
         memset(mapping, 0, Self::kShmSize);
         {
-            rt::temp!(t_5, string);
+            rt::temp!(t_5, basic_string<i8>);
             let p_4 = rt::operator_new(size_of::<Self>()) as *mut Self;
-            string::__Cr_ctor_string_ref_366d5(t_5.p(), name);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_5.p(), name);
             Self::ctor(p_4, id, t_5.live(), mapping);
             unique_ptr_CoverageMap::new_165(p_4)
         }
     }
 
-    pub unsafe fn ctor(this: *mut Self, id: i32, shm_name: *mut string, mapping: *mut rt::c_void) {
+    pub unsafe fn ctor(this: *mut Self, id: i32, shm_name: *mut basic_string<i8>, mapping: *mut rt::c_void) {
         (*this).id_ = id;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).shm_name_, shm_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).shm_name_, shm_name);
         (*this).shmem_ = mapping as *mut u8;
         (*this).header_ = Header {
             magic: 0,
@@ -143,7 +144,7 @@ impl CoverageMap {
 
     pub unsafe fn dtor(this: *mut Self) {
         munmap((*this).shmem_ as *mut rt::c_void, Self::kShmSize);
-        shm_unlink(string::__Cr_c_str_const_e0295(&raw const (*this).shm_name_));
+        shm_unlink(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).shm_name_));
         vector_JsType::__Cr_dtor_6810b(&raw mut (*this).crash_bits_);
         vector_JsType::__Cr_dtor_6810b(&raw mut (*this).virgin_bits_);
         vector_JsType::__Cr_dtor_6810b(&raw mut (*this).derived_);
@@ -151,7 +152,7 @@ impl CoverageMap {
         vector_BigO::__Cr_dtor_6810b(&raw mut (*this).watched_);
         vector_Region::__Cr_dtor_6810b(&raw mut (*this).regions_);
         CoverageMap_Watch::dtor(&raw mut (*this).watch_);
-        string::__Cr_dtor_8796b(&raw mut (*this).shm_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).shm_name_);
     }
 
     /// AFL's bucket of a non-zero hit count: 1, 2, 3, 4-7, 8-15, 16-31, 32-127,
@@ -175,9 +176,9 @@ impl CoverageMap {
 
 /// Checks the header that the target wrote. Returns an empty string if it is
 /// valid, else the reason.
-pub unsafe fn CheckHeader(ret: *mut string, header: *const Header) {
+pub unsafe fn CheckHeader(ret: *mut basic_string<i8>, header: *const Header) {
     if (*header).magic != kMagic {
-        string::ctor_0(ret, c"The target did not write the coverage header of Redline; is it built with v8_redline=true and coverage instrumentation (sanitizer_coverage_flags)?".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, c"The target did not write the coverage header of Redline; is it built with v8_redline=true and coverage instrumentation (sanitizer_coverage_flags)?".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     if (*header).version != kVersion {
@@ -186,7 +187,7 @@ pub unsafe fn CheckHeader(ret: *mut string, header: *const Header) {
     }
     let mode = (*header).mode;
     if mode != mode::kTracePcGuard && mode != mode::kInlineBoolFlag && mode != mode::kInline8bitCounters {
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             ret,
             c"The target has no coverage instrumentation (sanitizer_coverage_flags)".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -202,7 +203,11 @@ pub unsafe fn CheckHeader(ret: *mut string, header: *const Header) {
         || (*header).num_regions > kMaxRegions
         || (*header).build_id_size > kMaxBuildIdSize
     {
-        string::ctor_0(ret, c"The target wrote an invalid coverage header".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            ret,
+            c"The target wrote an invalid coverage header".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         return;
     }
     // The regions follow each other, from edge 1 to the last edge.
@@ -215,21 +220,25 @@ pub unsafe fn CheckHeader(ret: *mut string, header: *const Header) {
             || (*region).first != next
             || (*region).count > (*header).num_edges.wrapping_sub(next).wrapping_add(1)
         {
-            string::ctor_0(ret, c"The target wrote an invalid coverage region".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"The target wrote an invalid coverage region".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         next = next.wrapping_add((*region).count);
         i = i.wrapping_add(1);
     }
     if next != (*header).num_edges.wrapping_add(1) {
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             ret,
             c"The coverage regions of the target do not hold all edges".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
         return;
     }
-    string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
 }
 
 impl CoverageMap {
@@ -237,14 +246,14 @@ impl CoverageMap {
     /// has started (i.e. after the REPRL handshake) and before any evaluation.
     /// Returns false if the header is missing or invalid, for example because
     /// the target is not instrumented.
-    pub unsafe fn FinishInitialization(this: *mut Self, error: *mut string) -> bool {
+    pub unsafe fn FinishInitialization(this: *mut Self, error: *mut basic_string<i8>) -> bool {
         rt::local!(header, Header);
         memcpy(header as *mut rt::c_void, (*this).shmem_ as *const rt::c_void, size_of::<Header>());
-        rt::local!(problem, string);
+        rt::local!(problem, basic_string<i8>);
         CheckHeader(problem, header);
         let _problem = rt::guard(problem);
-        if !string::__Cr_empty_const_672c8(problem) {
-            string::__Cr_op_assign_string_ref_d0e05(error, problem);
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(problem) {
+            <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(error, problem);
             return false;
         }
         if (*this).real_edges_ != 0 {
@@ -256,13 +265,13 @@ impl CoverageMap {
             ) != 0
             {
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     StringPrintf(
                         t_1.p(),
                         c"The target changed its coverage header (%u -> %u edges); mixing binaries?".as_ptr(),
                         rt::va!((*this).real_edges_, (*header).num_edges),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_1.live());
                 }
                 return false;
             }
@@ -361,13 +370,13 @@ impl CoverageMap {
                 j = j.wrapping_add(1);
             }
         } else if !vector_BigO::empty(&raw const (*this).watch_.edges) {
-            string::op_assign_i8_ptr(error, c"Watched edges need a d8 with coverage counters (sanitizer_coverage_flags=\"inline-8bit-counters,pc-table\")".as_ptr());
+            <basic_string<i8>>::op_assign_i8_ptr(error, c"Watched edges need a d8 with coverage counters (sanitizer_coverage_flags=\"inline-8bit-counters,pc-table\")".as_ptr());
             return false;
         }
         let features = (real_edges as usize)
             .wrapping_add((Self::kBuckets as usize).wrapping_mul(vector_BigO::size(&raw const (*this).watched_)));
         if features >= 1 << 31 {
-            string::op_assign_i8_ptr(error, c"Too many watched edges".as_ptr());
+            <basic_string<i8>>::op_assign_i8_ptr(error, c"Too many watched edges".as_ptr());
             return false;
         }
         (*this).num_edges_ = features as u32;
@@ -418,19 +427,19 @@ impl CoverageMap {
     }
 
     /// The GNU build ID of the target in hex, or an empty string.
-    pub unsafe fn build_id(ret: *mut string, this: *const Self) {
-        string::ctor(ret);
+    pub unsafe fn build_id(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::ctor(ret);
         let _hex = rt::guard(ret);
         let mut i: u32 = 0;
         while i < (*this).header_.build_id_size {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringPrintf(
                     t_1.p(),
                     c"%02x".as_ptr(),
                     rt::va!(*(&raw const (*this).header_.build_id as *const u8).offset(i as isize) as i32),
                 );
-                string::op_add_assign_string_ref(ret, t_1.live());
+                <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
             }
             i = i.wrapping_add(1);
         }
@@ -788,7 +797,7 @@ impl CoverageMap {
 #[derive(Clone, Copy)]
 pub struct CoverageMap {
     pub id_: i32,
-    pub shm_name_: string,
+    pub shm_name_: basic_string<i8>,
     pub shmem_: *mut u8,
     pub header_: Header,
     pub watch_: CoverageMap_Watch,
@@ -880,7 +889,7 @@ impl CoverageMap_Watch {
 impl CoverageMap {
     /// Value for the SHM_ID environment variable of the target.
     #[inline]
-    pub unsafe fn shm_name(this: *const Self) -> *const string { &raw const (*this).shm_name_ }
+    pub unsafe fn shm_name(this: *const Self) -> *const basic_string<i8> { &raw const (*this).shm_name_ }
 
     /// Sets the edges to watch. Call before FinishInitialization().
     #[inline]

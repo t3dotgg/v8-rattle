@@ -9,7 +9,7 @@ use crate::include::libplatform::v8_tracing::{
     TraceBuffer, TraceConfig, TraceObject, TracingController, TracingController_VTABLE,
 };
 use crate::include::v8_platform::{TracingController_TraceStateObserver, TracingController_TraceStateObserver_vtable};
-use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7};
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_release, memory_order_seq_cst};
 use crate::lib::__hash_table::{__Cr_op_ne_T_T_abc4b, __hash_const_iterator_d6f4};
 use crate::lib::__memory::unique_ptr::{
@@ -55,7 +55,7 @@ impl TracingController {
         (*this).base.vptr = &raw const TracingController_VTABLE.0.0.slots as *const rt::Table;
         (*this).mutex_ = unique_ptr_Mutex::new_157();
         (*this).trace_config_ = unique_ptr_TraceConfig::new_157();
-        (*this).recording_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).recording_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         (*this).observers_ = unordered_set_TraceStateObserver_ptr::new();
         (*this).trace_buffer_ = unique_ptr_TraceBuffer::new_157();
         let p_1 = rt::operator_new(size_of::<Mutex>()) as *mut Mutex;
@@ -150,7 +150,7 @@ impl TracingController {
     ) -> usize {
         let cpu_now_us: isize = Self::CurrentCpuTimestampMicroseconds(this);
         let mut handle: usize = 0;
-        if __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        if <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).recording_.base,
             memory_order_acquire,
         ) {
@@ -212,7 +212,7 @@ impl TracingController {
 
     pub unsafe fn StartTracing(this: *mut Self, trace_config: *mut TraceConfig) {
         unique_ptr_TraceConfig::reset_TraceConfig_ptr(&raw mut (*this).trace_config_, trace_config);
-        __atomic_base_bool_0::store(&raw mut (*this).recording_.base, true, memory_order_release);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).recording_.base, true, memory_order_release);
         let mut observers_copy = unordered_set_TraceStateObserver_ptr::new();
         let _observers_copy = rt::guard(&raw mut observers_copy);
         {
@@ -236,7 +236,7 @@ impl TracingController {
 
     pub unsafe fn StopTracing(this: *mut Self) {
         let mut expected = true;
-        if !__atomic_base_bool_0::compare_exchange_strong(
+        if !<__Cr___atomic_base_65f19<bool>>::compare_exchange_strong(
             &raw mut (*this).recording_.base,
             &raw mut expected,
             false,
@@ -273,7 +273,7 @@ impl TracingController {
     pub unsafe fn UpdateCategoryGroupEnabledFlag(this: *mut Self, category_index: usize) {
         let mut enabled_flag: u8 = 0;
         let category_group = *(g_category_groups.p() as *mut *const i8).add(category_index);
-        if __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        if <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).recording_.base,
             memory_order_acquire,
         ) && TraceConfig::IsCategoryGroupEnabled((*this).trace_config_.op_arrow(), category_group)
@@ -284,7 +284,7 @@ impl TracingController {
         // TODO(primiano): this is a temporary workaround for catapult:#2341,
         // to guarantee that metadata events are always added even if the category
         // filter is "-*". See crbug.com/618054 for more details and long-term fix.
-        if __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        if <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).recording_.base,
             memory_order_acquire,
         ) && strcmp(category_group, c"__metadata".as_ptr()) == 0
@@ -347,7 +347,7 @@ impl TracingController {
         {
             let _lock = rt::scoped(LockGuard::<Mutex>::new((*this).mutex_.get()));
             unordered_set_TraceStateObserver_ptr::__Cr_insert_T_f4005(&raw mut (*this).observers_, &raw const observer);
-            if !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+            if !<__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).recording_.base,
                 memory_order_acquire,
             ) {

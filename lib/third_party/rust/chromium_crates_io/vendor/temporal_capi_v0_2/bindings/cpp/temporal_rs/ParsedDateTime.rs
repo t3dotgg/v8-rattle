@@ -9,7 +9,7 @@ use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TemporalError::{capi_TemporalError,
 temporal_rs_TemporalError};
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{DiplomatString16View,
-DiplomatStringView, Err_, Ok_, result_a482};
+DiplomatStringView, Err_, Ok_, result};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -53,39 +53,41 @@ impl temporal_rs_ParsedDateTime_from_utf16_result {
 
 impl ParsedDateTime {
     #[inline]
-    pub unsafe fn from_utf8(ret: *mut result_a482, s: basic_string_view<i8, char_traits_i8>) {
+    pub unsafe fn from_utf8(
+        ret: *mut result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError>,
+        s: basic_string_view<i8, char_traits_i8>,
+    ) {
         let mut result = temporal_rs_ParsedDateTime_from_utf8(DiplomatStringView { data: s.data(), len: s.size() });
         *ret = {
             if result.is_ok {
-                result_a482::diplomat_new_T_640c7(
+                <result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError>>::diplomat_new_T_640c7(
                     &mut rt::scoped(Ok_::<unique_ptr_ParsedDateTime>::diplomat_new_T_45ef5(
                         &mut rt::scoped(unique_ptr_ParsedDateTime::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_a482::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
-                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
-                ))
+                <result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError>>::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
             }
         };
     }
 
     #[inline]
-    pub unsafe fn from_utf16(ret: *mut result_a482, s: basic_string_view<u16, char_traits_u16>) {
+    pub unsafe fn from_utf16(
+        ret: *mut result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError>,
+        s: basic_string_view<u16, char_traits_u16>,
+    ) {
         let mut result = temporal_rs_ParsedDateTime_from_utf16(DiplomatString16View { data: s.data(), len: s.size() });
         *ret = {
             if result.is_ok {
-                result_a482::diplomat_new_T_640c7(
+                <result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError>>::diplomat_new_T_640c7(
                     &mut rt::scoped(Ok_::<unique_ptr_ParsedDateTime>::diplomat_new_T_45ef5(
                         &mut rt::scoped(unique_ptr_ParsedDateTime::new_165(Self::FromFFI(*result.ok()))).0,
                     ))
                     .0,
                 )
             } else {
-                result_a482::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(
-                    &mut temporal_rs_TemporalError::FromFFI(*result.err()),
-                ))
+                <result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError>>::diplomat_new_Err__TemporalError_ref_3c7b1(&mut Err_::<temporal_rs_TemporalError>::new(&mut temporal_rs_TemporalError::FromFFI(*result.err())))
             }
         };
     }

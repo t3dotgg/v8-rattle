@@ -457,8 +457,8 @@ impl ImplLogUniform<u8> {
             }
             _ => {}
         }
-        log_uniform_int_distribution::<u8, u8>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_134_82f58(
-            &mut log_uniform_int_distribution::<u8, u8>::new_u8(a, b, base),
+        <log_uniform_int_distribution<u8>>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_134_82f58(
+            &mut <log_uniform_int_distribution<u8>>::new_u8(a, b, base),
             &raw mut (*this).urbg,
         )
     }
@@ -482,8 +482,8 @@ impl ImplLogUniform<u32> {
             }
             _ => {}
         }
-        log_uniform_int_distribution::<u32, u32>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_134_b7a0a(
-            &mut log_uniform_int_distribution::<u32, u32>::new_u32(a, b, base),
+        <log_uniform_int_distribution<u32>>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_134_b7a0a(
+            &mut <log_uniform_int_distribution<u32>>::new_u32(a, b, base),
             &raw mut (*this).urbg,
         )
     }
@@ -532,8 +532,8 @@ impl ImplLogUniform<usize> {
             }
             _ => {}
         }
-        log_uniform_int_distribution::<usize, usize>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_134_db1da(
-            &mut log_uniform_int_distribution::<usize, usize>::new_usize(a, b, base),
+        <log_uniform_int_distribution<usize>>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_134_db1da(
+            &mut <log_uniform_int_distribution<usize>>::new_usize(a, b, base),
             &raw mut (*this).urbg,
         )
     }
@@ -560,8 +560,8 @@ impl ImplLogUniform<u16> {
             }
             _ => {}
         }
-        log_uniform_int_distribution::<u16, u16>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_134_c151e(
-            &mut log_uniform_int_distribution::<u16, u16>::new_u16(a, b, base),
+        <log_uniform_int_distribution<u16>>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_134_c151e(
+            &mut <log_uniform_int_distribution<u16>>::new_u16(a, b, base),
             &raw mut (*this).urbg,
         )
     }
@@ -1445,8 +1445,8 @@ impl ImplUniform<u8> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        uniform_int_distribution::<u8, u8>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_72d35(
-            &mut uniform_int_distribution::<u8, u8>::new_u8(min, max),
+        <uniform_int_distribution<u8>>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_72d35(
+            &mut <uniform_int_distribution<u8>>::new_u8(min, max),
             &raw mut (*this).urbg,
         )
     }
@@ -1500,8 +1500,8 @@ impl ImplUniform<u32> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        uniform_int_distribution::<u32, u32>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_e84ea(
-            &mut uniform_int_distribution::<u32, u32>::new_u32(min, max),
+        <uniform_int_distribution<u32>>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_e84ea(
+            &mut <uniform_int_distribution<u32>>::new_u32(min, max),
             &raw mut (*this).urbg,
         )
     }
@@ -1640,8 +1640,8 @@ impl ImplUniform<usize> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        uniform_int_distribution::<usize, usize>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_5e44d(
-            &mut uniform_int_distribution::<usize, usize>::new_usize(min, max),
+        <uniform_int_distribution<usize>>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_5e44d(
+            &mut <uniform_int_distribution<usize>>::new_usize(min, max),
             &raw mut (*this).urbg,
         )
     }
@@ -1712,8 +1712,8 @@ impl ImplUniform<u16> {
             _ => {}
         }
         // Fallback to absl::uniform_int_distribution.
-        uniform_int_distribution::<u16, u16>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_acbf9(
-            &mut uniform_int_distribution::<u16, u16>::new_u16(min, max),
+        <uniform_int_distribution<u16>>::absl_call_FuzzingMockStream_FuzzingMockStream_ref_122_acbf9(
+            &mut <uniform_int_distribution<u16>>::new_u16(min, max),
             &raw mut (*this).urbg,
         )
     }

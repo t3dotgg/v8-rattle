@@ -49,7 +49,7 @@ use crate::src::objects::dictionary::{
 };
 use crate::src::objects::elements::{ElementsAccessor, ElementsAccessor_vtable};
 use crate::src::objects::field_index::FieldIndex;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::hash_table::{
     HashTable, HashTableBase, ObjectHashSet, ObjectHashSetShape, internal_kMaxCapacity_f9eeb,
@@ -84,7 +84,7 @@ use crate::src::objects::prototype_info::PrototypeInfo;
 use crate::src::objects::slots_atomic::AtomicSlot;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49};
 use crate::src::objects::union::{
     Union_Smi_4234, Union_Smi_FixedArray_Undefined, Union_Smi_InterceptorInfo_Undefined, internal_Union_e13b5,
 };
@@ -113,8 +113,8 @@ pub unsafe fn AddKey(
         }
         InternalIndex::op_inc(&raw mut begin_1);
     }
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        combined_keys.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        combined_keys.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         target as u32,
         key,
         kDefaultMode,
@@ -159,7 +159,7 @@ pub unsafe fn CombineKeys(
         AllocationHint::new(),
     );
     if own_keys_length != 0 {
-        TaggedArrayBase_FixedArray_Object::CopyElements_Tagged_FixedArray(
+        <TaggedArrayBase<FixedArray, Object>>::CopyElements_Tagged_FixedArray(
             isolate,
             combined_keys.internal_op_deref_const_a21ff(),
             0,
@@ -172,9 +172,9 @@ pub unsafe fn CombineKeys(
     let mut target_keys_length = own_keys_length;
     for i in 0..prototype_chain_keys_length {
         target_keys_length = target_keys_length.wrapping_add(AddKey(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 prototype_chain_keys.internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             ),
             DirectHandle::<FixedArray>::internal_new_T_674_f08ef(combined_keys),
@@ -333,8 +333,8 @@ impl KeyAccumulator {
             // The keys_ Set is converted directly to a FixedArray in GetKeys which can
             // be left-trimmer. Hence the previous Set should not keep a pointer to the
             // new one.
-            TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                (*this).keys_.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                (*this).keys_.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 OrderedHashTable::<OrderedHashSet, 1>::NextTableIndex::<{ OrderedHashSet::kPrefixSize }>() as u32,
                 Smi::zero(),
             );
@@ -353,9 +353,9 @@ impl KeyAccumulator {
         ));
         for i in 0..add_length {
             let current = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 (*this).isolate_,
@@ -400,9 +400,9 @@ pub unsafe fn FilterProxyKeys(
     for i in 0..keys_len {
         let key = DirectHandle::<Name>::internal_new_T_Isolate_ptr_439a9(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -439,8 +439,8 @@ pub unsafe fn FilterProxyKeys(
         }
         // Keep this key.
         if store_position != i {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                keys.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                keys.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 store_position,
                 Tagged_Object::new_TaggedImpl_1_usize(key.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
@@ -609,7 +609,7 @@ impl KeyAccumulator {
     }
 }
 
-pub unsafe fn TrySettingEmptyEnumCache(object: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>) {
+pub unsafe fn TrySettingEmptyEnumCache(object: internal_Tagged_c3d49<JSReceiver>) {
     let map = HeapObject::map(object.op_arrow() as *const HeapObject);
     if !Map::OnlyHasSimpleProperties(map.op_arrow()) {
         return;
@@ -620,7 +620,7 @@ pub unsafe fn TrySettingEmptyEnumCache(object: internal_Tagged_c3d49<JSReceiver,
     Map::SetEnumLength(map.op_arrow(), 0);
 }
 
-pub unsafe fn CheckAndInitializeEmptyEnumCache(object: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>) -> bool {
+pub unsafe fn CheckAndInitializeEmptyEnumCache(object: internal_Tagged_c3d49<JSReceiver>) -> bool {
     if Map::EnumLength(HeapObject::map(object.op_arrow() as *const HeapObject).op_arrow()) == kInvalidEnumCacheSentinel
     {
         TrySettingEmptyEnumCache(object);
@@ -646,7 +646,7 @@ impl FastKeyAccumulator {
         (*this).only_own_has_simple_elements_ = !IsCustomElementsReceiverMap(HeapObject::map(
             (*this).receiver_.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject,
         ));
-        let mut last_prototype = internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::new();
+        let mut last_prototype = <internal_Tagged_c3d49<JSReceiver>>::new();
         (*this).may_have_elements_ = Self::MayHaveElements(this, (*this).receiver_.internal_op_deref_const_6bcd5());
         {
             rt::local!(iter, PrototypeIterator);
@@ -1044,8 +1044,8 @@ impl FastKeyAccumulator {
                 if IsSymbol(key) {
                     break 'next;
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                    keys.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    keys.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     index,
                     key,
                     kDefaultMode,
@@ -1093,8 +1093,8 @@ impl FastKeyAccumulator {
                         break 'next;
                     }
                     let field_index = FieldIndex::ForDetails(raw_map, details);
-                    TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                        raw_indices.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                        raw_indices.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         index,
                         Smi::FromInt(field_index.GetLoadByFieldIndex()),
                     );
@@ -1267,10 +1267,7 @@ impl FastKeyAccumulator {
         MaybeHandle::<FixedArray>::new_T_39::<FixedArray>(result)
     }
 
-    pub unsafe fn MayHaveElements(
-        this: *mut Self,
-        receiver: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn MayHaveElements(this: *mut Self, receiver: internal_Tagged_c3d49<JSReceiver>) -> bool {
         if !IsJSObject_Tagged_HeapObject(receiver.base) {
             if IsWasmObject_Tagged_HeapObject(receiver.base) {
                 return false;
@@ -1330,7 +1327,7 @@ impl FastKeyAccumulator {
         if !Map::is_prototype_map(maybe_proto_map.op_arrow()) {
             return false;
         }
-        let mut prototype_info = internal_Tagged_c3d49::<PrototypeInfo, Tagged_HeapObject>::new();
+        let mut prototype_info = <internal_Tagged_c3d49<PrototypeInfo>>::new();
         if !Map::TryGetPrototypeInfo(maybe_proto_map.op_arrow(), &raw mut prototype_info) {
             return false;
         }
@@ -1362,7 +1359,7 @@ impl KeyAccumulator {
         );
         let length: usize = ((**(accessor as *const *const ElementsAccessor_vtable)).GetCapacity)(
             accessor,
-            rt::same_bytes(internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArray>(
+            rt::same_bytes(<internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSArray>(
                 result.internal_op_deref_const_6bcd5(),
             )),
             rt::same_bytes(JSObject::elements(
@@ -1378,9 +1375,9 @@ impl KeyAccumulator {
                 if !((**(accessor as *const *const ElementsAccessor_vtable)).HasEntry)(
                     accessor,
                     (*this).isolate_,
-                    rt::same_bytes(internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                        JSArray,
-                    >(result.internal_op_deref_const_6bcd5())),
+                    rt::same_bytes(<internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSArray>(
+                        result.internal_op_deref_const_6bcd5(),
+                    )),
                     rt::same_bytes(entry),
                 ) {
                     break 'next;
@@ -1633,9 +1630,9 @@ pub unsafe fn CommonCopyEnumKeysTo_GlobalDictionary(
                 KeyAccumulator::AddShadowingKey_Tagged_Object(accumulator, key, &raw mut allow_gc);
                 break 'next;
             } else if kIsOrderedDictionaryType {
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     storage.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     properties,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
@@ -1652,9 +1649,9 @@ pub unsafe fn CommonCopyEnumKeysTo_GlobalDictionary(
                 // we need to sort it afterwards in CopyEnumKeysTo. To enable this we
                 // need to store indices at this point, rather than the values at the
                 // given indices.
-                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                     storage.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     properties,
                     Smi::FromInt(i.as_int()),
                 );
@@ -1721,9 +1718,9 @@ pub unsafe fn CommonCopyEnumKeysTo_NameDictionary(
                 KeyAccumulator::AddShadowingKey_Tagged_Object(accumulator, key, &raw mut allow_gc);
                 break 'next;
             } else if kIsOrderedDictionaryType {
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     storage.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     properties,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
@@ -1740,9 +1737,9 @@ pub unsafe fn CommonCopyEnumKeysTo_NameDictionary(
                 // we need to sort it afterwards in CopyEnumKeysTo. To enable this we
                 // need to store indices at this point, rather than the values at the
                 // given indices.
-                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                     storage.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     properties,
                     Smi::FromInt(i.as_int()),
                 );
@@ -1778,18 +1775,18 @@ pub unsafe fn CopyEnumKeysTo_GlobalDictionary(
     // Use AtomicSlot wrapper to ensure that std::sort uses atomic load and
     // store operations that are safe for concurrent marking.
     let start = AtomicSlot::new_CompressedObjectSlot(
-        TaggedArrayBase_FixedArray_Object::internal_RawFieldOfFirstElement_const_04709(
-            storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
+            storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
         ),
     );
     sort_AtomicSlot_9ce9(start, start.base.internal_op_add_u32_const_32ef9(length), cmp);
     for i in 0..length {
-        let index = InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            raw_storage.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let index = InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            raw_storage.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             i,
         )) as usize);
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            raw_storage.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            raw_storage.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             i,
             Tagged_Object::new_TaggedImpl_1_usize(GlobalDictionary::NameAt(raw_dictionary.op_arrow(), index).base.base),
             kDefaultMode,
@@ -1814,18 +1811,18 @@ pub unsafe fn CopyEnumKeysTo_NameDictionary(
     // Use AtomicSlot wrapper to ensure that std::sort uses atomic load and
     // store operations that are safe for concurrent marking.
     let start = AtomicSlot::new_CompressedObjectSlot(
-        TaggedArrayBase_FixedArray_Object::internal_RawFieldOfFirstElement_const_04709(
-            storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
+            storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
         ),
     );
     sort_AtomicSlot_bd54(start, start.base.internal_op_add_u32_const_32ef9(length), cmp);
     for i in 0..length {
-        let index = InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            raw_storage.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let index = InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            raw_storage.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             i,
         )) as usize);
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            raw_storage.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            raw_storage.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             i,
             Tagged_Object::new_TaggedImpl_1_usize(NameDictionary::NameAt(raw_dictionary.op_arrow(), index).base.base),
             kDefaultMode,
@@ -1838,7 +1835,7 @@ pub unsafe fn GetOwnEnumPropertyDictionaryKeys_GlobalDictionary(
     mode: KeyCollectionMode,
     accumulator: *mut KeyAccumulator,
     object: DirectHandle<JSObject>,
-    raw_dictionary: internal_Tagged_c3d49<GlobalDictionary, Tagged_HeapObject>,
+    raw_dictionary: internal_Tagged_c3d49<GlobalDictionary>,
 ) -> Handle<FixedArray> {
     let dictionary = DirectHandle::<GlobalDictionary>::internal_new_T_Isolate_ptr_439a9(raw_dictionary, isolate);
     if HashTableBase::NumberOfElements(
@@ -1874,7 +1871,7 @@ pub unsafe fn GetOwnEnumPropertyDictionaryKeys_NameDictionary(
     mode: KeyCollectionMode,
     accumulator: *mut KeyAccumulator,
     object: DirectHandle<JSObject>,
-    raw_dictionary: internal_Tagged_c3d49<NameDictionary, Tagged_HeapObject>,
+    raw_dictionary: internal_Tagged_c3d49<NameDictionary>,
 ) -> Handle<FixedArray> {
     let dictionary = DirectHandle::<NameDictionary>::internal_new_T_Isolate_ptr_439a9(raw_dictionary, isolate);
     if HashTableBase::NumberOfElements(
@@ -1958,8 +1955,8 @@ pub unsafe fn CollectKeysFromDictionary_GlobalDictionary(
             }
             // TODO(emrich): consider storing keys instead of indices into the array
             // in case of ordered dictionary type.
-            TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 array_size as u32,
                 Smi::FromInt(i.as_int()),
             );
@@ -1975,16 +1972,17 @@ pub unsafe fn CollectKeysFromDictionary_GlobalDictionary(
         // Use AtomicSlot wrapper to ensure that std::sort uses atomic load and
         // store operations that are safe for concurrent marking.
         let start = AtomicSlot::new_CompressedObjectSlot(
-            TaggedArrayBase_FixedArray_Object::internal_RawFieldOfFirstElement_const_04709(
-                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
+                array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *const TaggedArrayBase<FixedArray, Object>,
             ),
         );
         sort_AtomicSlot_9ce9(start, start.base.internal_op_add_u32_const_32ef9(array_size as u32), cmp);
     }
     let mut has_seen_symbol = false;
     for i in 0..array_size {
-        let index = InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let index = InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             i as u32,
         )) as usize);
         let mut key = Tagged_Object::new_TaggedImpl_1_usize(
@@ -2001,10 +1999,12 @@ pub unsafe fn CollectKeysFromDictionary_GlobalDictionary(
     }
     if has_seen_symbol {
         for i in 0..array_size {
-            let index = InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
-                i as u32,
-            )) as usize);
+            let index =
+                InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase<FixedArray, Object>,
+                    i as u32,
+                )) as usize);
             let mut key = Tagged_Object::new_TaggedImpl_1_usize(
                 GlobalDictionary::NameAt(dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow(), index)
                     .base
@@ -2073,8 +2073,8 @@ pub unsafe fn CollectKeysFromDictionary_NameDictionary(
             }
             // TODO(emrich): consider storing keys instead of indices into the array
             // in case of ordered dictionary type.
-            TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 array_size as u32,
                 Smi::FromInt(i.as_int()),
             );
@@ -2090,16 +2090,17 @@ pub unsafe fn CollectKeysFromDictionary_NameDictionary(
         // Use AtomicSlot wrapper to ensure that std::sort uses atomic load and
         // store operations that are safe for concurrent marking.
         let start = AtomicSlot::new_CompressedObjectSlot(
-            TaggedArrayBase_FixedArray_Object::internal_RawFieldOfFirstElement_const_04709(
-                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
+                array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *const TaggedArrayBase<FixedArray, Object>,
             ),
         );
         sort_AtomicSlot_bd54(start, start.base.internal_op_add_u32_const_32ef9(array_size as u32), cmp);
     }
     let mut has_seen_symbol = false;
     for i in 0..array_size {
-        let index = InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let index = InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             i as u32,
         )) as usize);
         let mut key = Tagged_Object::new_TaggedImpl_1_usize(
@@ -2116,10 +2117,12 @@ pub unsafe fn CollectKeysFromDictionary_NameDictionary(
     }
     if has_seen_symbol {
         for i in 0..array_size {
-            let index = InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
-                i as u32,
-            )) as usize);
+            let index =
+                InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase<FixedArray, Object>,
+                    i as u32,
+                )) as usize);
             let mut key = Tagged_Object::new_TaggedImpl_1_usize(
                 NameDictionary::NameAt(dictionary.op_arrow().internal_op_arrow_const_e867b().op_arrow(), index)
                     .base
@@ -2239,9 +2242,9 @@ impl KeyAccumulator {
                 for i in 0..enum_keys_len {
                     let key = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
                         internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                 enum_keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                    as *const TaggedArrayBase_FixedArray_Object,
+                                    as *const TaggedArrayBase<FixedArray, Object>,
                                 i,
                             ),
                             SourceLocation::CurrentIfDebug(),
@@ -2693,9 +2696,9 @@ impl KeyAccumulator {
         for i in 0..trap_result_len {
             let key = Handle::<Name>::internal_new_T_Isolate_ptr_8d6f3(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         trap_result.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -2765,9 +2768,9 @@ impl KeyAccumulator {
                 (*this).isolate_,
                 target,
                 direct_handle_Object(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         target_keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     (*this).isolate_,
@@ -2782,22 +2785,22 @@ impl KeyAccumulator {
                 && !PropertyDescriptor::configurable(&raw const desc)
             {
                 // 16b i. Append key as an element of targetNonconfigurableKeys.
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     target_nonconfigurable_keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     nonconfigurable_keys_length,
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         target_keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     kDefaultMode,
                 );
                 nonconfigurable_keys_length = nonconfigurable_keys_length.wrapping_add(1);
                 // The key was moved, null it out in the original list.
-                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                     target_keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     i,
                     Smi::zero(),
                 );
@@ -2816,9 +2819,9 @@ impl KeyAccumulator {
         // 18. (Done in step 9)
         // 19. Repeat, for each key that is an element of targetNonconfigurableKeys:
         for i in 0..nonconfigurable_keys_length {
-            let raw_key = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            let raw_key = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 target_nonconfigurable_keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             );
             let key = Handle::<Name>::internal_new_T_Isolate_ptr_8d6f3(
@@ -2864,9 +2867,9 @@ impl KeyAccumulator {
                 target_configurable_keys.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
             ));
         for i in 0..target_configurable_keys_len {
-            let raw_key = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            let raw_key = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 target_configurable_keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             );
             if IsSmi_Tagged_Object(raw_key) {

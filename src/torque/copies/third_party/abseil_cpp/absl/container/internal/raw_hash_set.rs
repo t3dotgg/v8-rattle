@@ -163,7 +163,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::hash_policy_traits;
 use crate::third_party::abseil_cpp::absl::container::internal::hashtable_control_bytes::{
-    BitMask_u32_16, GroupSse2Impl, NonIterableBitMask_u32_16, ctrl_t, ctrl_t_, op_ne,
+    BitMask, GroupSse2Impl, NonIterableBitMask, ctrl_t, ctrl_t_, op_ne,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     AllocPolicy, AllocPolicy_P_8_8_16_40, AllocPolicy_P_8_8_48_48, CommonFields, CommonFieldsGenerationInfoDisabled,
@@ -446,7 +446,7 @@ impl container_internal_raw_hash_set_5da91<NodeHashMapPolicy_5927, hash_pair_usi
             let g: GroupSse2Impl = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
             PrefetchToLocalCache(slot_array.add(probe_seq_16::offset(&raw const seq)) as *const rt::c_void);
             // Predict one iteration (common case for insert-hit).
-            let mut match_: BitMask_u32_16 = g.Match(h2);
+            let mut match_: BitMask<u32, 16> = g.Match(h2);
             if match_.base.to_bool() {
                 loop {
                     let slot = slot_array.add(probe_seq_16::offset_usize(
@@ -456,12 +456,12 @@ impl container_internal_raw_hash_set_5da91<NodeHashMapPolicy_5927, hash_pair_usi
                     if Self::equal_to_pair_usize_Symbol_ptr(this, key, slot) {
                         return pair::<*mut *mut pair_61bd, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
             }
-            let mask_empty: NonIterableBitMask_u32_16 = g.MaskEmpty();
+            let mask_empty: NonIterableBitMask<u32, 16> = g.MaskEmpty();
             if mask_empty.to_bool() {
                 let target_group_offset: usize = probe_seq_16::offset(&raw const seq);
                 let slot: *mut rt::c_void = if SwisstableGenerationsEnabled() {
@@ -580,9 +580,9 @@ impl container_internal_raw_hash_set_5da91<NodeHashMapPolicy_5927, hash_pair_usi
             );
             // TODO(b/382423690): try to type erase everything outside of the loop.
             // We will share a lot of code in expense of one function call per group.
-            let range_1: BitMask_u32_16 = old_g.MaskFull();
-            let mut begin_1: BitMask_u32_16 = range_1.begin();
-            let end_1: BitMask_u32_16 = range_1.container_internal_end_const_ddf3a();
+            let range_1: BitMask<u32, 16> = old_g.MaskFull();
+            let mut begin_1: BitMask<u32, 16> = range_1.begin();
+            let end_1: BitMask<u32, 16> = range_1.container_internal_end_const_ddf3a();
             while op_ne(begin_1, end_1) {
                 'next: {
                     let in_fixed_group_index: u32 = begin_1.container_internal_op_deref_const_a6164();
@@ -603,7 +603,7 @@ impl container_internal_raw_hash_set_5da91<NodeHashMapPolicy_5927, hash_pair_usi
                     let new_slot = new_slots.add(new_index);
                     Self::transfer::<pair_61bd>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -722,7 +722,7 @@ impl raw_hash_set_NodeHashSetPolicy_Item_hash_Item {
             let g: GroupSse2Impl = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
             PrefetchToLocalCache(slot_array.add(probe_seq_16::offset(&raw const seq)) as *const rt::c_void);
             // Predict one iteration (common case for find-hit).
-            let mut match_: BitMask_u32_16 = g.Match(h2);
+            let mut match_: BitMask<u32, 16> = g.Match(h2);
             if match_.base.to_bool() {
                 loop {
                     let offset: usize = probe_seq_16::offset_usize(
@@ -736,7 +736,7 @@ impl raw_hash_set_NodeHashSetPolicy_Item_hash_Item {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -849,7 +849,7 @@ impl raw_hash_set_NodeHashSetPolicy_Item_hash_Item {
             let g: GroupSse2Impl = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
             PrefetchToLocalCache(slot_array.add(probe_seq_16::offset(&raw const seq)) as *const rt::c_void);
             // Predict one iteration (common case for insert-hit).
-            let mut match_: BitMask_u32_16 = g.Match(h2);
+            let mut match_: BitMask<u32, 16> = g.Match(h2);
             if match_.base.to_bool() {
                 loop {
                     let slot = slot_array.add(probe_seq_16::offset_usize(
@@ -859,12 +859,12 @@ impl raw_hash_set_NodeHashSetPolicy_Item_hash_Item {
                     if Self::equal_to_Item(this, key, slot) {
                         return pair::<*mut *mut Item, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
             }
-            let mask_empty: NonIterableBitMask_u32_16 = g.MaskEmpty();
+            let mask_empty: NonIterableBitMask<u32, 16> = g.MaskEmpty();
             if mask_empty.to_bool() {
                 let target_group_offset: usize = probe_seq_16::offset(&raw const seq);
                 let slot: *mut rt::c_void = if SwisstableGenerationsEnabled() {
@@ -962,9 +962,9 @@ impl raw_hash_set_NodeHashSetPolicy_Item_hash_Item {
             );
             // TODO(b/382423690): try to type erase everything outside of the loop.
             // We will share a lot of code in expense of one function call per group.
-            let range_1: BitMask_u32_16 = old_g.MaskFull();
-            let mut begin_1: BitMask_u32_16 = range_1.begin();
-            let end_1: BitMask_u32_16 = range_1.container_internal_end_const_ddf3a();
+            let range_1: BitMask<u32, 16> = old_g.MaskFull();
+            let mut begin_1: BitMask<u32, 16> = range_1.begin();
+            let end_1: BitMask<u32, 16> = range_1.container_internal_end_const_ddf3a();
             while op_ne(begin_1, end_1) {
                 'next: {
                     let in_fixed_group_index: u32 = begin_1.container_internal_op_deref_const_a6164();
@@ -985,7 +985,7 @@ impl raw_hash_set_NodeHashSetPolicy_Item_hash_Item {
                     let new_slot = new_slots.add(new_index);
                     Self::transfer::<Item>(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }

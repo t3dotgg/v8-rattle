@@ -295,11 +295,7 @@ impl Streamable {
     pub unsafe fn dtor(this: *mut Self) { InlinedVector_FormatArgImpl_4::absl_dtor_9d215(&raw mut (*this).args_); }
 
     #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        format: *const UntypedFormatSpecImpl,
-        args: Span<FormatArgImpl, *const FormatArgImpl>,
-    ) {
+    pub unsafe fn ctor(this: *mut Self, format: *const UntypedFormatSpecImpl, args: Span<FormatArgImpl>) {
         (*this).format_ = format;
         InlinedVector_FormatArgImpl_4::ctor_const_FormatArgImpl_ptr_0(
             &raw mut (*this).args_,

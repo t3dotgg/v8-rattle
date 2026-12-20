@@ -144,22 +144,23 @@
 //
 // From third_party/abseil-cpp/absl/container/internal/raw_hash_set.h
 
-use crate::lib::__functional::operations::__Cr_equal_to_7c429;
+use crate::lib::__functional::operations::{__Cr_equal_to_7c429, equal_to_DictionaryEntry_string};
 use crate::lib::__iterator::distance::__Cr_distance_T_T_73_d2a2d;
-use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __wrap_iter};
-use crate::lib::__memory::allocator::{allocator, allocator_8405, allocator_84fc};
+use crate::lib::__iterator::wrap_iter::{
+    __Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __wrap_iter, __wrap_iter_const_DictionaryEntry_string_ptr,
+};
+use crate::lib::__memory::allocator::{allocator, allocator_84fc, allocator_DictionaryEntry_string};
 use crate::lib::__memory::allocator_traits::allocator_traits;
-use crate::lib::__memory::unique_ptr::unique_ptr_MoveOnlyAny;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::pair::{
-    pair, pair_1434, pair_1e18, pair_1fdf, pair_601e, pair_6328, pair_DictionaryEntry_string_ptr_bool,
+    pair, pair_1434, pair_1e18, pair_1fdf, pair_601e, pair_DictionaryEntry_string_ptr_bool, pair_const_string_f1fd,
     pair_const_string_pair_fn_fn, pair_f535, pair_f942, pair_fec9, pair_map_slot_type_i32_i32_ptr_bool,
-    pair_map_slot_type_usize_i32_ptr_bool,
+    pair_map_slot_type_usize_i32_ptr_bool, pair_string_ptr_bool,
 };
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__vector::vector::{vector_ASTNode_ptr, vector_JsType, vector_i32, vector_u16};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::fast_type_id::FastTypeIdType;
 use crate::lib::third_party::abseil_cpp::absl::base::prefetch::PrefetchToLocalCache;
@@ -187,35 +188,39 @@ use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::i
 use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::{SnapshotScopeId, SnapshotSourceScopeData};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
     FlatHashMapPolicy_FastTypeIdType_fn, FlatHashMapPolicy_string_pair_fn_fn,
+    FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny,
 };
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
+    FlatHashSetPolicy, FlatHashSetPolicy_DictionaryEntry_string,
+};
 use crate::third_party::abseil_cpp::absl::container::internal::common_policy_traits::{
-    common_policy_traits, common_policy_traits_2cc3, common_policy_traits_45f0, common_policy_traits_602a,
-    common_policy_traits_9307, common_policy_traits_FlatHashMapPolicy_State_ptr_i32,
-    common_policy_traits_FlatHashMapPolicy_usize_i32, common_policy_traits_d02b,
+    common_policy_traits, common_policy_traits_2cc3, common_policy_traits_602a, common_policy_traits_9307,
+    common_policy_traits_FlatHashMapPolicy_State_ptr_i32, common_policy_traits_FlatHashMapPolicy_usize_i32,
+    common_policy_traits_FlatHashSetPolicy_string,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    Allocate, Deallocate, EqualElement_5e64, EqualElement_FastTypeIdType_9acc,
-    EqualElement_Prefilter_ptr_PrefilterEqual, EqualElement_SnapshotScopeId_b327, EqualElement_State_ptr_StateEqual,
-    EqualElement_i32_equal_to_u32, EqualElement_i8_equal_to_u8, EqualElement_string_StringEq,
-    EqualElement_string_view_StringEq, EqualElement_u16_equal_to_u16, EqualElement_u32_equal_to_u32,
-    EqualElement_u8_equal_to_u8, HashElement_583b, HashElement_Hash_DictionaryEntry_string_1_0,
-    HashElement_Hash_FastTypeIdType_1_0, HashElement_Hash_SnapshotScopeId_1_0, HashElement_Hash_u16_1_0,
-    HashElement_Hash_u32_1_0, HashElement_Hash_u8_1_0, HashElement_PrefilterHash_0_8, HashElement_StateHash_0_8,
-    HashElement_StringHash_1_0, HashKey_20ff, HashKey_7208, HashKey_864a, HashKey_Hash_Regexp_ptr_1_0,
-    HashKey_Hash_State_ptr_1_0, HashKey_Hash_i32_i32_1_0, HashKey_Hash_u16_u16_1_0, HashKey_Hash_u32_i32_1_0,
-    HashKey_Hash_u32_u32_1_0, HashKey_Hash_u8_i8_1_0, HashKey_Hash_u8_u8_1_0, HashKey_Hash_usize_usize_1_0,
-    HashKey_PrefilterHash_Prefilter_ptr_0_8, HashKey_StateHash_State_ptr_0_8, HashKey_StringHash_string_1_0,
-    HashKey_StringHash_string_view_1_0, HashKey_d8e6, HashKey_e643, HashKey_ef0b, HashtableTypeInfo, map_slot_type,
-    map_slot_type_FastTypeIdType_fn, map_slot_type_string_pair_fn_fn,
+    Allocate, Deallocate, EqualElement, EqualElement_5e64, EqualElement_FastTypeIdType_9acc,
+    EqualElement_SnapshotScopeId_b327, EqualElement_i32_equal_to_u32, EqualElement_i8_equal_to_u8,
+    EqualElement_string_StringEq, EqualElement_string_view_StringEq, EqualElement_u16_equal_to_u16,
+    EqualElement_u32_equal_to_u32, EqualElement_u8_equal_to_u8, HashElement_583b,
+    HashElement_Hash_DictionaryEntry_string_1_0, HashElement_Hash_FastTypeIdType_1_0,
+    HashElement_Hash_SnapshotScopeId_1_0, HashElement_Hash_u16_1_0, HashElement_Hash_u32_1_0, HashElement_Hash_u8_1_0,
+    HashElement_PrefilterHash_0_8, HashElement_StateHash_0_8, HashElement_StringHash_1_0, HashKey_20ff, HashKey_7208,
+    HashKey_864a, HashKey_Hash_Regexp_ptr_1_0, HashKey_Hash_State_ptr_1_0, HashKey_Hash_i32_i32_1_0,
+    HashKey_Hash_u16_u16_1_0, HashKey_Hash_u32_i32_1_0, HashKey_Hash_u32_u32_1_0, HashKey_Hash_u8_i8_1_0,
+    HashKey_Hash_u8_u8_1_0, HashKey_Hash_usize_usize_1_0, HashKey_PrefilterHash_Prefilter_ptr_0_8,
+    HashKey_StateHash_State_ptr_0_8, HashKey_StringHash_string_1_0, HashKey_StringHash_string_view_1_0, HashKey_d8e6,
+    HashKey_e643, HashKey_ef0b, HashtableTypeInfo, map_slot_type, map_slot_type_FastTypeIdType_fn,
+    map_slot_type_string_pair_fn_fn, map_slot_type_string_unique_ptr_MoveOnlyAny,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{HashEq_Hash, StringEq, StringHash};
 use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::{
     hash_policy_traits, hash_policy_traits_0297, hash_policy_traits_0bb6, hash_policy_traits_357f,
-    hash_policy_traits_5e0d, hash_policy_traits_9e87, hash_policy_traits_FlatHashMapPolicy_State_ptr_i32,
+    hash_policy_traits_9e87, hash_policy_traits_FlatHashMapPolicy_State_ptr_i32,
+    hash_policy_traits_FlatHashSetPolicy_string,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hashtable_control_bytes::{
-    BitMask_u32_16, GroupSse2Impl, ctrl_t, ctrl_t_,
+    BitMask, GroupSse2Impl, ctrl_t, ctrl_t_,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     AllocPolicy, AllocPolicy_P_24_8_24_24, AllocPolicy_P_32_8_4_32, AllocPolicy_P_40_8_24_40, AllocPolicy_P_40_8_40_40,
@@ -228,36 +233,37 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     container_internal_op_eq_iterator_ref_iterator_ref_f7ae9, container_internal_raw_hash_set_60269,
     container_internal_raw_hash_set_EmplaceDecomposable_fa565, container_internal_raw_hash_set_const_iterator_3b3d9,
     container_internal_raw_hash_set_iterator_4711d, kProbedElementIndexSentinel, probe, probe_seq_16,
-    raw_hash_set_026a, raw_hash_set_1128, raw_hash_set_2a54, raw_hash_set_2a54_EmplaceDecomposable,
-    raw_hash_set_2a54_iterator, raw_hash_set_3b56, raw_hash_set_3b56_EmplaceDecomposable, raw_hash_set_3b56_iterator,
-    raw_hash_set_4579, raw_hash_set_5a1e, raw_hash_set_5a1e_iterator, raw_hash_set_79d1, raw_hash_set_939e,
-    raw_hash_set_939e_EmplaceDecomposable, raw_hash_set_939e_iterator, raw_hash_set_9456,
-    raw_hash_set_9456_EmplaceDecomposable, raw_hash_set_9456_iterator, raw_hash_set_FlatHashMapPolicy_Regexp_ptr_i32,
-    raw_hash_set_FlatHashMapPolicy_State_ptr_i32, raw_hash_set_FlatHashMapPolicy_State_ptr_i32_EmplaceDecomposable,
+    raw_hash_set_026a, raw_hash_set_1128, raw_hash_set_2a54_iterator, raw_hash_set_3b56,
+    raw_hash_set_3b56_EmplaceDecomposable, raw_hash_set_3b56_iterator, raw_hash_set_4579, raw_hash_set_5a1e,
+    raw_hash_set_5a1e_iterator, raw_hash_set_939e, raw_hash_set_939e_EmplaceDecomposable, raw_hash_set_939e_iterator,
+    raw_hash_set_9456, raw_hash_set_9456_EmplaceDecomposable, raw_hash_set_9456_iterator,
+    raw_hash_set_FlatHashMapPolicy_Regexp_ptr_i32, raw_hash_set_FlatHashMapPolicy_State_ptr_i32,
+    raw_hash_set_FlatHashMapPolicy_State_ptr_i32_EmplaceDecomposable,
     raw_hash_set_FlatHashMapPolicy_State_ptr_i32_iterator, raw_hash_set_FlatHashMapPolicy_i32_i32,
-    raw_hash_set_FlatHashMapPolicy_usize_i32, raw_hash_set_FlatHashSetPolicy_string_const_iterator,
+    raw_hash_set_FlatHashMapPolicy_usize_i32, raw_hash_set_FlatHashSetPolicy_string,
+    raw_hash_set_FlatHashSetPolicy_string_EmplaceDecomposable, raw_hash_set_FlatHashSetPolicy_string_const_iterator,
     raw_hash_set_FlatHashSetPolicy_string_iterator, raw_hash_set_FlatHashSetPolicy_u16_iterator,
     raw_hash_set_FlatHashSetPolicy_u32_iterator, raw_hash_set_FlatHashSetPolicy_u8_iterator, raw_hash_set_dc7d,
     raw_hash_set_dc7d_EmplaceDecomposable, raw_hash_set_dc7d_const_iterator, raw_hash_set_dc7d_iterator,
     raw_hash_set_ea0c, raw_hash_set_ea0c_EmplaceDecomposable, raw_hash_set_ea0c_iterator,
 };
-use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
+use crate::third_party::abseil_cpp::absl::hash::internal::hash::{Hash, Hash_DictionaryEntry_string};
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
-use crate::third_party::re2::src::re2::dfa::DFA_State;
+use crate::third_party::re2::src::re2::dfa::{DFA_State, DFA_StateEqual};
 use crate::third_party::re2::src::re2::prefilter::Prefilter;
 use crate::third_party::re2::src::re2::prefilter_tree::{PrefilterTree_PrefilterEqual, PrefilterTree_PrefilterHash};
 use crate::third_party::re2::src::re2::regexp::Regexp;
 
 pub unsafe fn SelectReservationSizeForIterRange___wrap_iter_string_ptr(
-    first: __wrap_iter<*mut string>,
-    last: __wrap_iter<*mut string>,
+    first: __wrap_iter<*mut basic_string<i8>>,
+    last: __wrap_iter<*mut basic_string<i8>>,
     reservation_size: usize,
 ) -> usize {
     if reservation_size != 0 {
         return reservation_size;
     }
     if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<true>() {
-        return __Cr_distance_T_T_73_d2a2d::<string>(first, last) as usize;
+        return __Cr_distance_T_T_73_d2a2d::<basic_string<i8>>(first, last) as usize;
     }
     0
 }
@@ -478,7 +484,13 @@ pub static DtorPolicy_R_0304_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolic
     destroy_slot: Some(raw_hash_set_9456::container_internal_destroy_slot_fn_impl_void_ptr_void_ptr_9d2be),
 });
 
-pub static DtorPolicy_R_169d_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy { slot_size: size_of::<string>() as u32, slot_align_mask: (align_of::<string>() - 1) as u16, destroy_slot: Some(container_internal_raw_hash_set_60269::<FlatHashSetPolicy<string>>::container_internal_destroy_slot_fn_impl_void_ptr_void_ptr_e2410) });
+pub static DtorPolicy_R_169d_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy {
+    slot_size: size_of::<basic_string<i8>>() as u32,
+    slot_align_mask: (align_of::<basic_string<i8>>() - 1) as u16,
+    destroy_slot: Some(
+        raw_hash_set_FlatHashSetPolicy_string::container_internal_destroy_slot_fn_impl_void_ptr_void_ptr_e2410,
+    ),
+});
 
 pub static DtorPolicy_R_1146_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy {
     slot_size: size_of::<DictionaryEntry<vector_u16>>() as u32,
@@ -486,17 +498,9 @@ pub static DtorPolicy_R_1146_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolic
     destroy_slot: Some(raw_hash_set_ea0c::container_internal_destroy_slot_fn_impl_void_ptr_void_ptr_8635e),
 });
 
-pub static DtorPolicy_R_9835_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy {
-    slot_size: size_of::<DictionaryEntry<string>>() as u32,
-    slot_align_mask: (align_of::<DictionaryEntry<string>>() - 1) as u16,
-    destroy_slot: Some(raw_hash_set_2a54::container_internal_destroy_slot_fn_impl_void_ptr_void_ptr_21498),
-});
+pub static DtorPolicy_R_9835_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy { slot_size: size_of::<DictionaryEntry<basic_string<i8>>>() as u32, slot_align_mask: (align_of::<DictionaryEntry<basic_string<i8>>>() - 1) as u16, destroy_slot: Some(container_internal_raw_hash_set_60269::<FlatHashSetPolicy_DictionaryEntry_string>::container_internal_destroy_slot_fn_impl_void_ptr_void_ptr_21498) });
 
-pub static DtorPolicy_R_ab29_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy {
-    slot_size: size_of::<map_slot_type<string, unique_ptr_MoveOnlyAny>>() as u32,
-    slot_align_mask: (align_of::<map_slot_type<string, unique_ptr_MoveOnlyAny>>() - 1) as u16,
-    destroy_slot: Some(raw_hash_set_79d1::container_internal_destroy_slot_fn_impl_void_ptr_void_ptr_e03aa),
-});
+pub static DtorPolicy_R_ab29_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy { slot_size: size_of::<map_slot_type_string_unique_ptr_MoveOnlyAny>() as u32, slot_align_mask: (align_of::<map_slot_type_string_unique_ptr_MoveOnlyAny>() - 1) as u16, destroy_slot: Some(container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny>::container_internal_destroy_slot_fn_impl_void_ptr_void_ptr_e03aa) });
 
 pub static DtorPolicy_R_a5a2_p: rt::Const<DtorPolicy> = rt::Const::new(DtorPolicy {
     slot_size: size_of::<u32>() as u32,
@@ -550,18 +554,18 @@ pub unsafe fn op_ne(a: *const raw_hash_set_dc7d_const_iterator, b: *const raw_ha
     !op_eq(a, b)
 }
 
-impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
+impl raw_hash_set_FlatHashSetPolicy_string {
     #[inline]
     pub unsafe fn container_internal_ctor_usize_StringHash_ref_StringEq_ref_allocator_str_1c0a9(
         this: *mut Self,
         reservation_size: usize,
         hash: StringHash,
         eq: StringEq,
-        alloc_: allocator<string>,
+        alloc_: allocator<basic_string<i8>>,
     ) {
         (*this).common_ = CommonFields::CreateDefault_0();
-        _ = allocator::<i8>::new::<string>(alloc_);
-        if reservation_size > Self::DefaultCapacity::<string>() {
+        _ = allocator::<i8>::new::<basic_string<i8>>(alloc_);
+        if reservation_size > Self::DefaultCapacity::<basic_string<i8>>() {
             ReserveTableToFitNewSize(
                 Self::common(this),
                 Self::container_internal_GetPolicyFunctions_1f66e(),
@@ -573,12 +577,12 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
     #[inline]
     pub unsafe fn ctor___wrap_iter_string_ptr(
         this: *mut Self,
-        first: __wrap_iter<*mut string>,
-        last: __wrap_iter<*mut string>,
+        first: __wrap_iter<*mut basic_string<i8>>,
+        last: __wrap_iter<*mut basic_string<i8>>,
         reservation_size: usize,
         hash: StringHash,
         eq: StringEq,
-        alloc_: allocator<string>,
+        alloc_: allocator<basic_string<i8>>,
     ) {
         Self::container_internal_ctor_usize_StringHash_ref_StringEq_ref_allocator_str_1c0a9(
             this,
@@ -598,8 +602,8 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
     #[inline]
     pub unsafe fn insert___wrap_iter_string_ptr(
         this: *mut Self,
-        first: __wrap_iter<*mut string>,
-        last: __wrap_iter<*mut string>,
+        first: __wrap_iter<*mut basic_string<i8>>,
+        last: __wrap_iter<*mut basic_string<i8>>,
     ) {
         Self::insert_range___wrap_iter_string_ptr(this, first, last);
     }
@@ -616,13 +620,10 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
     #[inline]
     pub unsafe fn emplace_string_ref_0(
         this: *mut Self,
-        args: *mut string,
+        args: *mut basic_string<i8>,
     ) -> pair<raw_hash_set_FlatHashSetPolicy_string_iterator, bool> {
-        hash_policy_traits::<FlatHashSetPolicy<string>>::apply_f361(
-            &mut container_internal_raw_hash_set_EmplaceDecomposable_fa565::<FlatHashSetPolicy<string>> {
-                s: this,
-                _of: std::marker::PhantomData,
-            },
+        hash_policy_traits_FlatHashSetPolicy_string::apply_f361(
+            &mut raw_hash_set_FlatHashSetPolicy_string_EmplaceDecomposable { s: this, _of: std::marker::PhantomData },
             args,
         )
     }
@@ -632,18 +633,21 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
     #[inline]
     pub unsafe fn container_internal_find_string_string_ref_3509_76a0f(
         this: *mut Self,
-        key: *const string,
+        key: *const basic_string<i8>,
     ) -> raw_hash_set_FlatHashSetPolicy_string_iterator {
         if Self::is_small(this) {
             return Self::container_internal_find_small_string_string_ref_3669_69c02(this, key);
         }
-        Self::container_internal_find_large_string_view_string_view_3676_4d234(this, string::to_string_view(key))
+        Self::container_internal_find_large_string_view_string_view_3676_4d234(
+            this,
+            <basic_string<i8>>::to_string_view(key),
+        )
     }
 
     #[inline]
     pub unsafe fn container_internal_find_string_string_ref_const_3522_6049d(
         this: *const Self,
-        key: *const string,
+        key: *const basic_string<i8>,
     ) -> raw_hash_set_FlatHashSetPolicy_string_const_iterator {
         raw_hash_set_FlatHashSetPolicy_string_const_iterator::new(
             Self::container_internal_find_string_string_ref_3509_76a0f(this as *mut Self, key),
@@ -653,20 +657,20 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
     #[inline]
     pub unsafe fn container_internal_contains_string_string_ref_const_3528_b987e(
         this: *const Self,
-        key: *const string,
+        key: *const basic_string<i8>,
     ) -> bool {
         // Here neither the iterator returned by `find()` nor `end()` can be invalid
         // outside of potential thread-safety issues.
         // `find()`'s return value is constructed, used, and then destructed
         // all in this context.
         !Self::container_internal_find_string_string_ref_const_3522_6049d(this, key)
-            .unchecked_equals(Self::end_const::<string>(this))
+            .unchecked_equals(Self::end_const::<basic_string<i8>>(this))
     }
 
     #[inline]
-    pub unsafe fn construct_string_ref(this: *mut Self, slot: *mut string, args: *mut string) {
-        let mut alloc_ = allocator::<string>::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits::<FlatHashSetPolicy<string>>::construct_allocator_string_string_ref(
+    pub unsafe fn construct_string_ref(this: *mut Self, slot: *mut basic_string<i8>, args: *mut basic_string<i8>) {
+        let mut alloc_ = allocator::<basic_string<i8>>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits_FlatHashSetPolicy_string::construct_allocator_string_string_ref(
             &raw mut alloc_,
             slot,
             args,
@@ -674,15 +678,15 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
     }
 
     #[inline]
-    pub unsafe fn destroy_string_ptr(this: *mut Self, slot: *mut string) {
-        let mut alloc_ = allocator::<string>::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits::<FlatHashSetPolicy<string>>::destroy_allocator_string(&raw mut alloc_, slot);
+    pub unsafe fn destroy_string_ptr(this: *mut Self, slot: *mut basic_string<i8>) {
+        let mut alloc_ = allocator::<basic_string<i8>>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits_FlatHashSetPolicy_string::destroy_allocator_string(&raw mut alloc_, slot);
     }
 
     #[inline]
-    pub unsafe fn transfer_string_ptr(this: *mut Self, to: *mut string, from: *mut string) {
-        let mut alloc_ = allocator::<string>::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits::<FlatHashSetPolicy<string>>::transfer_allocator_string(&raw mut alloc_, to, from);
+    pub unsafe fn transfer_string_ptr(this: *mut Self, to: *mut basic_string<i8>, from: *mut basic_string<i8>) {
+        let mut alloc_ = allocator::<basic_string<i8>>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits_FlatHashSetPolicy_string::transfer_allocator_string(&raw mut alloc_, to, from);
     }
 
     /// TODO(b/289225379): consider having a helper class that has the impls for
@@ -690,12 +694,14 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
     #[inline(always)]
     pub unsafe fn container_internal_find_small_string_string_ref_3669_69c02(
         this: *mut Self,
-        key: *const string,
+        key: *const basic_string<i8>,
     ) -> raw_hash_set_FlatHashSetPolicy_string_iterator {
-        if Self::empty_when_small(this) || !Self::equal_to_string(this, key, Self::single_slot::<string>(this)) {
-            Self::end::<string>(this)
+        if Self::empty_when_small(this)
+            || !Self::equal_to_string(this, key, Self::single_slot::<basic_string<i8>>(this))
+        {
+            Self::end::<basic_string<i8>>(this)
         } else {
-            Self::single_iterator::<string>(this)
+            Self::single_iterator::<basic_string<i8>>(this)
         }
     }
 
@@ -710,7 +716,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = H2(hash);
         let ctrl = Self::control(this);
-        let slot_array = Self::slot_array::<string>(this, cap);
+        let slot_array = Self::slot_array::<basic_string<i8>>(this, cap);
         loop {
             // Loading the group before slot prefetch decreases critical path latency.
             let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
@@ -724,19 +730,19 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
                         match_.container_internal_op_deref_const_a6164() as usize,
                     );
                     if Self::equal_to_string_view(this, key, slot_array.add(offset)) {
-                        return Self::iterator_at_ptr::<string>(
+                        return Self::iterator_at_ptr::<basic_string<i8>>(
                             this,
                             ctrl.add(offset),
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
             }
             if g.MaskEmpty().to_bool() {
-                return Self::end::<string>(this);
+                return Self::end::<basic_string<i8>>(this);
             }
             probe_seq_16::next(&raw mut seq);
         }
@@ -754,15 +760,19 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
     }
 
     #[inline(always)]
-    pub unsafe fn equal_to_string(this: *const Self, key: *const string, slot: *mut string) -> bool {
-        hash_policy_traits::<FlatHashSetPolicy<string>>::apply_bbaf(
+    pub unsafe fn equal_to_string(
+        this: *const Self,
+        key: *const basic_string<i8>,
+        slot: *mut basic_string<i8>,
+    ) -> bool {
+        hash_policy_traits_FlatHashSetPolicy_string::apply_bbaf(
             &mut {
                 let mut v_1 = rt::room!(EqualElement_string_StringEq);
                 v_1.rhs = key;
                 _ = *Self::eq_ref_const::<StringEq>(this);
                 v_1
             },
-            common_policy_traits::<FlatHashSetPolicy<string>>::container_internal_element_T_85_c9d7d(slot),
+            common_policy_traits_FlatHashSetPolicy_string::container_internal_element_T_85_c9d7d(slot),
         )
     }
 
@@ -770,38 +780,41 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
     pub unsafe fn equal_to_string_view(
         this: *const Self,
         key: basic_string_view<i8, char_traits_i8>,
-        slot: *mut string,
+        slot: *mut basic_string<i8>,
     ) -> bool {
-        hash_policy_traits::<FlatHashSetPolicy<string>>::apply_f64c(
+        hash_policy_traits_FlatHashSetPolicy_string::apply_f64c(
             {
                 let mut v_1 = rt::room!(EqualElement_string_view_StringEq);
                 v_1.rhs = key;
                 _ = *Self::eq_ref_const::<StringEq>(this);
                 v_1
             },
-            common_policy_traits::<FlatHashSetPolicy<string>>::container_internal_element_T_85_c9d7d(slot),
+            common_policy_traits_FlatHashSetPolicy_string::container_internal_element_T_85_c9d7d(slot),
         )
     }
 
     #[inline(always)]
-    pub unsafe fn hash_of_string_ptr(this: *const Self, slot: *mut string) -> usize {
-        hash_policy_traits::<FlatHashSetPolicy<string>>::apply_bcd7(
+    pub unsafe fn hash_of_string_ptr(this: *const Self, slot: *mut basic_string<i8>) -> usize {
+        hash_policy_traits_FlatHashSetPolicy_string::apply_bcd7(
             &mut HashElement_StringHash_1_0::container_internal_new_T_usize_0268f(
                 *Self::hash_ref_const::<StringHash>(this),
                 (*Self::common_const(this)).seed().seed(),
             ),
-            common_policy_traits::<FlatHashSetPolicy<string>>::container_internal_element_T_85_c9d7d(slot),
+            common_policy_traits_FlatHashSetPolicy_string::container_internal_element_T_85_c9d7d(slot),
         )
     }
 
     #[inline(always)]
     pub unsafe fn container_internal_find_or_prepare_insert_small_string_string_ref_3943_7b7cb(
         this: *mut Self,
-        key: *const string,
-    ) -> pair<*mut string, bool> {
+        key: *const basic_string<i8>,
+    ) -> pair_string_ptr_bool {
         if !Self::empty_when_small(this) {
-            if Self::equal_to_string(this, key, Self::single_slot::<string>(this)) {
-                return pair::<*mut string, bool>::__Cr_new_T_T_155_a811d(Self::single_slot::<string>(this), false);
+            if Self::equal_to_string(this, key, Self::single_slot::<basic_string<i8>>(this)) {
+                return pair_string_ptr_bool::__Cr_new_T_T_155_a811d(
+                    Self::single_slot::<basic_string<i8>>(this),
+                    false,
+                );
             }
         }
         let mut hash_key: HashKey_StringHash_string_1_0 = {
@@ -810,8 +823,8 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
             v_1.key = key;
             v_1
         };
-        pair::<*mut string, bool>::__Cr_new_T_T_155_a811d(
-            Self::to_slot::<string>(PrepareInsertSmallNonSoo(
+        pair_string_ptr_bool::__Cr_new_T_T_155_a811d(
+            Self::to_slot::<basic_string<i8>>(PrepareInsertSmallNonSoo(
                 Self::common(this),
                 Self::container_internal_GetPolicyFunctions_1f66e(),
                 &raw mut hash_key as *mut rt::c_void,
@@ -825,14 +838,14 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
     pub unsafe fn container_internal_find_or_prepare_insert_large_string_view_string_view_3960_e9d25(
         this: *mut Self,
         key: basic_string_view<i8, char_traits_i8>,
-    ) -> pair<*mut string, bool> {
+    ) -> pair_string_ptr_bool {
         Self::prefetch_heap_block(this);
         let hash = Self::hash_of_string_view_ref(this, key);
         let cap = Self::capacity(this);
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = H2(hash);
         let ctrl = Self::control(this) as *const ctrl_t;
-        let slot_array = Self::slot_array::<string>(this, cap);
+        let slot_array = Self::slot_array::<basic_string<i8>>(this, cap);
         loop {
             // Loading the group before slot prefetch decreases critical path latency.
             let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
@@ -846,9 +859,9 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
                         match_.container_internal_op_deref_const_a6164() as usize,
                     ));
                     if Self::equal_to_string_view(this, key, slot) {
-                        return pair::<*mut string, bool>::__Cr_new_T_T_155_a811d(slot, false);
+                        return pair_string_ptr_bool::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -879,7 +892,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
                         target_group_offset,
                     )
                 };
-                return pair::<*mut string, bool>::__Cr_new_T_T_155_a811d(Self::to_slot::<string>(slot), true);
+                return pair_string_ptr_bool::__Cr_new_T_T_155_a811d(Self::to_slot::<basic_string<i8>>(slot), true);
             }
             probe_seq_16::next(&raw mut seq);
         }
@@ -888,12 +901,12 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
     #[inline]
     pub unsafe fn insert_range___wrap_iter_string_ptr(
         this: *mut Self,
-        mut first: __wrap_iter<*mut string>,
-        last: __wrap_iter<*mut string>,
+        mut first: __wrap_iter<*mut basic_string<i8>>,
+        last: __wrap_iter<*mut basic_string<i8>>,
     ) {
-        while !__Cr_op_eq_T_T_bc68b::<string>(first, last) {
+        while !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(first, last) {
             Self::emplace_string_ref_0(this, first.op_deref());
-            __wrap_iter::<*mut string>::__Cr_op_inc_0be8d(&raw mut first);
+            __wrap_iter::<*mut basic_string<i8>>::__Cr_op_inc_0be8d(&raw mut first);
         }
     }
 
@@ -903,14 +916,14 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
     #[inline]
     pub unsafe fn container_internal_find_or_prepare_insert_string_string_ref_4048_b4d64(
         this: *mut Self,
-        key: *const string,
-    ) -> pair<*mut string, bool> {
+        key: *const basic_string<i8>,
+    ) -> pair_string_ptr_bool {
         if Self::is_small(this) {
             Self::container_internal_find_or_prepare_insert_small_string_string_ref_3943_7b7cb(this, key)
         } else {
             Self::container_internal_find_or_prepare_insert_large_string_view_string_view_3960_e9d25(
                 this,
-                string::to_string_view(key),
+                <basic_string<i8>>::to_string_view(key),
             )
         }
     }
@@ -924,7 +937,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
     /// find_or_prepare_insert(k) was true.
     /// POSTCONDITION: *m.iterator_at(i) == value_type(forward<Args>(args)...).
     #[inline]
-    pub unsafe fn emplace_at_string_ref(this: *mut Self, slot: *mut string, args: *mut string) {
+    pub unsafe fn emplace_at_string_ref(this: *mut Self, slot: *mut basic_string<i8>, args: *mut basic_string<i8>) {
         Self::construct_string_ref(this, slot, args);
         // When is_small, find calls find_small and if size is 0, then it will
         // return an end iterator. This can happen in the raw_hash_set copy ctor.
@@ -937,8 +950,8 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
         src: *mut rt::c_void,
         mut count: usize,
     ) {
-        let mut src_slot = Self::to_slot::<string>(src);
-        let mut dst_slot = Self::to_slot::<string>(dst);
+        let mut src_slot = Self::to_slot::<basic_string<i8>>(src);
+        let mut dst_slot = Self::to_slot::<basic_string<i8>>(dst);
         let h = set as *mut Self;
         while count > 0 {
             Self::transfer_string_ptr(h, dst_slot, src_slot);
@@ -954,7 +967,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
         slot: *mut rt::c_void,
     ) {
         let h = set as *mut Self;
-        Self::destroy_string_ptr(h, Self::to_slot::<string>(slot));
+        Self::destroy_string_ptr(h, Self::to_slot::<basic_string<i8>>(slot));
     }
 
     /// TODO(b/382423690): Try to type erase entire function or at least type erase
@@ -971,9 +984,9 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
     ) {
         let new_capacity = NextCapacity(old_capacity);
         let set = common as *mut Self;
-        let old_slots_ptr = Self::to_slot::<string>(old_slots);
+        let old_slots_ptr = Self::to_slot::<basic_string<i8>>(old_slots);
         let new_ctrl = (*common).control();
-        let new_slots = Self::slot_array::<string>(set, new_capacity);
+        let new_slots = Self::slot_array::<basic_string<i8>>(set, new_capacity);
         let mut group_index: usize = 0;
         while group_index < old_capacity {
             let old_g = GroupSse2Impl::new(old_ctrl.add(group_index));
@@ -1013,7 +1026,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>> {
                     let new_slot = new_slots.add(new_index);
                     Self::transfer_string_ptr(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -1226,7 +1239,7 @@ impl raw_hash_set_4579 {
                     if Self::equal_to_i32_ref(this, key, slot) {
                         return pair_fec9::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -1361,7 +1374,7 @@ impl raw_hash_set_4579 {
                     let new_slot = new_slots.add(new_index);
                     Self::transfer_map_slot_type_i32_vector_ASTNode_ptr_ptr(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -1376,7 +1389,7 @@ impl raw_hash_set_4579 {
     }
 }
 
-impl raw_hash_set_79d1 {
+impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny> {
     #[inline]
     pub unsafe fn container_internal_dtor_62138(this: *mut Self) {
         Self::container_internal_destructor_impl_0a8ed(this);
@@ -1385,32 +1398,42 @@ impl raw_hash_set_79d1 {
     #[inline]
     pub unsafe fn construct_84f5(
         this: *mut Self,
-        slot: *mut map_slot_type<string, unique_ptr_MoveOnlyAny>,
+        slot: *mut map_slot_type_string_unique_ptr_MoveOnlyAny,
         args: *const piecewise_construct_t,
         args_3: *mut __Cr_tuple_string_view_ref_c4d50,
         args_4: *mut __Cr_tuple_ae173,
     ) {
-        let mut alloc_ = allocator_8405::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits_45f0::construct_6a0a(&raw mut alloc_, slot, args, args_3, args_4);
+        let mut alloc_ = allocator::<pair_const_string_f1fd>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny>::construct_6a0a(
+            &raw mut alloc_,
+            slot,
+            args,
+            args_3,
+            args_4,
+        );
     }
 
     #[inline]
     pub unsafe fn destroy_map_slot_type_string_unique_ptr_MoveOnlyAny_ptr(
         this: *mut Self,
-        slot: *mut map_slot_type<string, unique_ptr_MoveOnlyAny>,
+        slot: *mut map_slot_type_string_unique_ptr_MoveOnlyAny,
     ) {
-        let mut alloc_ = allocator_8405::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits_45f0::destroy_c579(&raw mut alloc_, slot);
+        let mut alloc_ = allocator::<pair_const_string_f1fd>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny>::destroy_c579(&raw mut alloc_, slot);
     }
 
     #[inline]
     pub unsafe fn transfer_map_slot_type_string_unique_ptr_MoveOnlyAny_ptr(
         this: *mut Self,
-        to: *mut map_slot_type<string, unique_ptr_MoveOnlyAny>,
-        from: *mut map_slot_type<string, unique_ptr_MoveOnlyAny>,
+        to: *mut map_slot_type_string_unique_ptr_MoveOnlyAny,
+        from: *mut map_slot_type_string_unique_ptr_MoveOnlyAny,
     ) {
-        let mut alloc_ = allocator_8405::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits_45f0::transfer_ba49(&raw mut alloc_, to, from);
+        let mut alloc_ = allocator::<pair_const_string_f1fd>::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny>::transfer_ba49(
+            &raw mut alloc_,
+            to,
+            from,
+        );
     }
 
     #[inline]
@@ -1428,12 +1451,12 @@ impl raw_hash_set_79d1 {
     pub unsafe fn container_internal_find_or_prepare_insert_small_string_view_string_view_ref_3943_2fe48(
         this: *mut Self,
         key: *const basic_string_view<i8, char_traits_i8>,
-    ) -> pair_6328 {
+    ) -> pair<*mut map_slot_type_string_unique_ptr_MoveOnlyAny, bool> {
         if !Self::empty_when_small(this) {
-            let a_2 = Self::single_slot::<map_slot_type<string, unique_ptr_MoveOnlyAny>>(this);
+            let a_2 = Self::single_slot::<map_slot_type_string_unique_ptr_MoveOnlyAny>(this);
             if Self::equal_to_string_view_ref(this, *key, a_2) {
-                return pair_6328::__Cr_new_T_T_155_a811d(
-                    Self::single_slot::<map_slot_type<string, unique_ptr_MoveOnlyAny>>(this),
+                return pair::<*mut map_slot_type_string_unique_ptr_MoveOnlyAny, bool>::__Cr_new_T_T_155_a811d(
+                    Self::single_slot::<map_slot_type_string_unique_ptr_MoveOnlyAny>(this),
                     false,
                 );
             }
@@ -1444,8 +1467,8 @@ impl raw_hash_set_79d1 {
             v_3.key = *key;
             v_3
         };
-        pair_6328::__Cr_new_T_T_155_a811d(
-            Self::to_slot::<map_slot_type<string, unique_ptr_MoveOnlyAny>>(PrepareInsertSmallNonSoo(
+        pair::<*mut map_slot_type_string_unique_ptr_MoveOnlyAny, bool>::__Cr_new_T_T_155_a811d(
+            Self::to_slot::<map_slot_type_string_unique_ptr_MoveOnlyAny>(PrepareInsertSmallNonSoo(
                 Self::common(this),
                 Self::container_internal_GetPolicyFunctions_82cad(),
                 &raw mut hash_key as *mut rt::c_void,
@@ -1459,14 +1482,14 @@ impl raw_hash_set_79d1 {
     pub unsafe fn container_internal_find_or_prepare_insert_large_string_view_string_view_3960_fe8b2(
         this: *mut Self,
         key: basic_string_view<i8, char_traits_i8>,
-    ) -> pair_6328 {
+    ) -> pair<*mut map_slot_type_string_unique_ptr_MoveOnlyAny, bool> {
         Self::prefetch_heap_block(this);
         let hash = Self::hash_of_string_view_ref(this, key);
         let cap = Self::capacity(this);
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = H2(hash);
         let ctrl = Self::control(this) as *const ctrl_t;
-        let slot_array = Self::slot_array::<map_slot_type<string, unique_ptr_MoveOnlyAny>>(this, cap);
+        let slot_array = Self::slot_array::<map_slot_type_string_unique_ptr_MoveOnlyAny>(this, cap);
         loop {
             // Loading the group before slot prefetch decreases critical path latency.
             let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
@@ -1480,9 +1503,11 @@ impl raw_hash_set_79d1 {
                         match_.container_internal_op_deref_const_a6164() as usize,
                     ));
                     if Self::equal_to_string_view_ref(this, key, slot) {
-                        return pair_6328::__Cr_new_T_T_155_a811d(slot, false);
+                        return pair::<*mut map_slot_type_string_unique_ptr_MoveOnlyAny, bool>::__Cr_new_T_T_155_a811d(
+                            slot, false,
+                        );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -1513,8 +1538,8 @@ impl raw_hash_set_79d1 {
                         target_group_offset,
                     )
                 };
-                return pair_6328::__Cr_new_T_T_155_a811d(
-                    Self::to_slot::<map_slot_type<string, unique_ptr_MoveOnlyAny>>(slot),
+                return pair::<*mut map_slot_type_string_unique_ptr_MoveOnlyAny, bool>::__Cr_new_T_T_155_a811d(
+                    Self::to_slot::<map_slot_type_string_unique_ptr_MoveOnlyAny>(slot),
                     true,
                 );
             }
@@ -1526,7 +1551,7 @@ impl raw_hash_set_79d1 {
     pub unsafe fn container_internal_find_or_prepare_insert_string_view_string_view_ref_4048_f85bd(
         this: *mut Self,
         key: *const basic_string_view<i8, char_traits_i8>,
-    ) -> pair_6328 {
+    ) -> pair<*mut map_slot_type_string_unique_ptr_MoveOnlyAny, bool> {
         if Self::is_small(this) {
             Self::container_internal_find_or_prepare_insert_small_string_view_string_view_ref_3943_2fe48(this, key)
         } else {
@@ -1537,7 +1562,7 @@ impl raw_hash_set_79d1 {
     #[inline]
     pub unsafe fn emplace_at_2132(
         this: *mut Self,
-        slot: *mut map_slot_type<string, unique_ptr_MoveOnlyAny>,
+        slot: *mut map_slot_type_string_unique_ptr_MoveOnlyAny,
         args: *const piecewise_construct_t,
         args_3: *mut __Cr_tuple_string_view_ref_c4d50,
         args_4: *mut __Cr_tuple_ae173,
@@ -1554,8 +1579,8 @@ impl raw_hash_set_79d1 {
         src: *mut rt::c_void,
         mut count: usize,
     ) {
-        let mut src_slot = Self::to_slot::<map_slot_type<string, unique_ptr_MoveOnlyAny>>(src);
-        let mut dst_slot = Self::to_slot::<map_slot_type<string, unique_ptr_MoveOnlyAny>>(dst);
+        let mut src_slot = Self::to_slot::<map_slot_type_string_unique_ptr_MoveOnlyAny>(src);
+        let mut dst_slot = Self::to_slot::<map_slot_type_string_unique_ptr_MoveOnlyAny>(dst);
         let h = set as *mut Self;
         while count > 0 {
             Self::transfer_map_slot_type_string_unique_ptr_MoveOnlyAny_ptr(h, dst_slot, src_slot);
@@ -1573,7 +1598,7 @@ impl raw_hash_set_79d1 {
         let h = set as *mut Self;
         Self::destroy_map_slot_type_string_unique_ptr_MoveOnlyAny_ptr(
             h,
-            Self::to_slot::<map_slot_type<string, unique_ptr_MoveOnlyAny>>(slot),
+            Self::to_slot::<map_slot_type_string_unique_ptr_MoveOnlyAny>(slot),
         );
     }
 
@@ -1588,9 +1613,9 @@ impl raw_hash_set_79d1 {
     ) {
         let new_capacity = NextCapacity(old_capacity);
         let set = common as *mut Self;
-        let old_slots_ptr = Self::to_slot::<map_slot_type<string, unique_ptr_MoveOnlyAny>>(old_slots);
+        let old_slots_ptr = Self::to_slot::<map_slot_type_string_unique_ptr_MoveOnlyAny>(old_slots);
         let new_ctrl = (*common).control();
-        let new_slots = Self::slot_array::<map_slot_type<string, unique_ptr_MoveOnlyAny>>(set, new_capacity);
+        let new_slots = Self::slot_array::<map_slot_type_string_unique_ptr_MoveOnlyAny>(set, new_capacity);
         let mut group_index: usize = 0;
         while group_index < old_capacity {
             let old_g = GroupSse2Impl::new(old_ctrl.add(group_index));
@@ -1630,7 +1655,7 @@ impl raw_hash_set_79d1 {
                     let new_slot = new_slots.add(new_index);
                     Self::transfer_map_slot_type_string_unique_ptr_MoveOnlyAny_ptr(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -1645,7 +1670,7 @@ impl raw_hash_set_79d1 {
     }
 }
 
-impl raw_hash_set_2a54 {
+impl container_internal_raw_hash_set_60269<FlatHashSetPolicy_DictionaryEntry_string> {
     #[inline]
     pub unsafe fn container_internal_dtor_a40c3(this: *mut Self) {
         Self::container_internal_destructor_impl_3d6f5(this);
@@ -1654,8 +1679,8 @@ impl raw_hash_set_2a54 {
     #[inline]
     pub unsafe fn insert_3749(
         this: *mut Self,
-        first: __wrap_iter<*const DictionaryEntry<string>>,
-        last: __wrap_iter<*const DictionaryEntry<string>>,
+        first: __wrap_iter_const_DictionaryEntry_string_ptr,
+        last: __wrap_iter_const_DictionaryEntry_string_ptr,
     ) {
         Self::insert_range_2618(this, first, last);
     }
@@ -1663,10 +1688,13 @@ impl raw_hash_set_2a54 {
     #[inline]
     pub unsafe fn emplace_DictionaryEntry_string_ref_0(
         this: *mut Self,
-        args: *const DictionaryEntry<string>,
+        args: *const DictionaryEntry<basic_string<i8>>,
     ) -> pair<raw_hash_set_2a54_iterator, bool> {
-        hash_policy_traits_5e0d::apply_a19b(
-            &mut raw_hash_set_2a54_EmplaceDecomposable { s: this, _of: std::marker::PhantomData },
+        hash_policy_traits::<FlatHashSetPolicy_DictionaryEntry_string>::apply_a19b(
+            &mut container_internal_raw_hash_set_EmplaceDecomposable_fa565::<FlatHashSetPolicy_DictionaryEntry_string> {
+                s: this,
+                _of: std::marker::PhantomData,
+            },
             args,
         )
     }
@@ -1674,27 +1702,34 @@ impl raw_hash_set_2a54 {
     #[inline]
     pub unsafe fn construct_DictionaryEntry_string_ref(
         this: *mut Self,
-        slot: *mut DictionaryEntry<string>,
-        args: *const DictionaryEntry<string>,
+        slot: *mut DictionaryEntry<basic_string<i8>>,
+        args: *const DictionaryEntry<basic_string<i8>>,
     ) {
-        let mut alloc_ = allocator::<DictionaryEntry<string>>::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits_d02b::construct_9018(&raw mut alloc_, slot, args);
+        let mut alloc_ = allocator_DictionaryEntry_string::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashSetPolicy_DictionaryEntry_string>::construct_9018(&raw mut alloc_, slot, args);
     }
 
     #[inline]
-    pub unsafe fn destroy_DictionaryEntry_string_ptr(this: *mut Self, slot: *mut DictionaryEntry<string>) {
-        let mut alloc_ = allocator::<DictionaryEntry<string>>::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits_d02b::destroy_allocator_DictionaryEntry_string(&raw mut alloc_, slot);
+    pub unsafe fn destroy_DictionaryEntry_string_ptr(this: *mut Self, slot: *mut DictionaryEntry<basic_string<i8>>) {
+        let mut alloc_ = allocator_DictionaryEntry_string::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashSetPolicy_DictionaryEntry_string>::destroy_allocator_DictionaryEntry_string(
+            &raw mut alloc_,
+            slot,
+        );
     }
 
     #[inline]
     pub unsafe fn transfer_DictionaryEntry_string_ptr(
         this: *mut Self,
-        to: *mut DictionaryEntry<string>,
-        from: *mut DictionaryEntry<string>,
+        to: *mut DictionaryEntry<basic_string<i8>>,
+        from: *mut DictionaryEntry<basic_string<i8>>,
     ) {
-        let mut alloc_ = allocator::<DictionaryEntry<string>>::new::<i8>(*Self::char_alloc_ref(this));
-        common_policy_traits_d02b::transfer_allocator_DictionaryEntry_string(&raw mut alloc_, to, from);
+        let mut alloc_ = allocator_DictionaryEntry_string::new::<i8>(*Self::char_alloc_ref(this));
+        common_policy_traits::<FlatHashSetPolicy_DictionaryEntry_string>::transfer_allocator_DictionaryEntry_string(
+            &raw mut alloc_,
+            to,
+            from,
+        );
     }
 
     #[inline]
@@ -1711,25 +1746,30 @@ impl raw_hash_set_2a54 {
     #[inline(always)]
     pub unsafe fn equal_to_DictionaryEntry_string(
         this: *const Self,
-        key: *const DictionaryEntry<string>,
-        slot: *mut DictionaryEntry<string>,
+        key: *const DictionaryEntry<basic_string<i8>>,
+        slot: *mut DictionaryEntry<basic_string<i8>>,
     ) -> bool {
-        hash_policy_traits_5e0d::apply_aa01(
+        hash_policy_traits::<FlatHashSetPolicy_DictionaryEntry_string>::apply_aa01(
             &mut {
                 let mut v_1 = rt::room!(EqualElement_5e64);
                 v_1.rhs = key;
-                _ = *Self::eq_ref_const::<__Cr_equal_to_7c429<DictionaryEntry<string>>>(this);
+                _ = *Self::eq_ref_const::<equal_to_DictionaryEntry_string>(this);
                 v_1
             },
-            common_policy_traits_d02b::container_internal_element_T_85_c9d7d(slot),
+            common_policy_traits::<FlatHashSetPolicy_DictionaryEntry_string>::container_internal_element_T_85_c9d7d(
+                slot,
+            ),
         )
     }
 
     #[inline(always)]
-    pub unsafe fn hash_of_DictionaryEntry_string(this: *const Self, key: *const DictionaryEntry<string>) -> usize {
+    pub unsafe fn hash_of_DictionaryEntry_string(
+        this: *const Self,
+        key: *const DictionaryEntry<basic_string<i8>>,
+    ) -> usize {
         HashElement_Hash_DictionaryEntry_string_1_0::call_DictionaryEntry_string(
             &HashElement_Hash_DictionaryEntry_string_1_0::container_internal_new_T_usize_0268f(
-                *Self::hash_ref_const::<Hash<DictionaryEntry<string>>>(this),
+                *Self::hash_ref_const::<Hash_DictionaryEntry_string>(this),
                 (*Self::common_const(this)).seed().seed(),
             ),
             key,
@@ -1737,37 +1777,46 @@ impl raw_hash_set_2a54 {
     }
 
     #[inline(always)]
-    pub unsafe fn hash_of_DictionaryEntry_string_ptr(this: *const Self, slot: *mut DictionaryEntry<string>) -> usize {
-        hash_policy_traits_5e0d::apply_979e(
+    pub unsafe fn hash_of_DictionaryEntry_string_ptr(
+        this: *const Self,
+        slot: *mut DictionaryEntry<basic_string<i8>>,
+    ) -> usize {
+        hash_policy_traits::<FlatHashSetPolicy_DictionaryEntry_string>::apply_979e(
             &mut HashElement_Hash_DictionaryEntry_string_1_0::container_internal_new_T_usize_0268f(
-                *Self::hash_ref_const::<Hash<DictionaryEntry<string>>>(this),
+                *Self::hash_ref_const::<Hash_DictionaryEntry_string>(this),
                 (*Self::common_const(this)).seed().seed(),
             ),
-            common_policy_traits_d02b::container_internal_element_T_85_c9d7d(slot),
+            common_policy_traits::<FlatHashSetPolicy_DictionaryEntry_string>::container_internal_element_T_85_c9d7d(
+                slot,
+            ),
         )
     }
 
     #[inline(always)]
     pub unsafe fn find_or_prepare_insert_small_DictionaryEntry_string(
         this: *mut Self,
-        key: *const DictionaryEntry<string>,
+        key: *const DictionaryEntry<basic_string<i8>>,
     ) -> pair_DictionaryEntry_string_ptr_bool {
         if !Self::empty_when_small(this) {
-            if Self::equal_to_DictionaryEntry_string(this, key, Self::single_slot::<DictionaryEntry<string>>(this)) {
+            if Self::equal_to_DictionaryEntry_string(
+                this,
+                key,
+                Self::single_slot::<DictionaryEntry<basic_string<i8>>>(this),
+            ) {
                 return pair_DictionaryEntry_string_ptr_bool::__Cr_new_T_T_155_a811d(
-                    Self::single_slot::<DictionaryEntry<string>>(this),
+                    Self::single_slot::<DictionaryEntry<basic_string<i8>>>(this),
                     false,
                 );
             }
         }
         let mut hash_key: HashKey_864a = {
             let mut v_1 = rt::room!(HashKey_864a);
-            _ = *Self::hash_ref::<Hash<DictionaryEntry<string>>>(this);
+            _ = *Self::hash_ref::<Hash_DictionaryEntry_string>(this);
             v_1.key = key;
             v_1
         };
         pair_DictionaryEntry_string_ptr_bool::__Cr_new_T_T_155_a811d(
-            Self::to_slot::<DictionaryEntry<string>>(PrepareInsertSmallNonSoo(
+            Self::to_slot::<DictionaryEntry<basic_string<i8>>>(PrepareInsertSmallNonSoo(
                 Self::common(this),
                 Self::container_internal_GetPolicyFunctions_66f9c(),
                 &raw mut hash_key as *mut rt::c_void,
@@ -1780,7 +1829,7 @@ impl raw_hash_set_2a54 {
     #[inline]
     pub unsafe fn find_or_prepare_insert_large_DictionaryEntry_string_ref(
         this: *mut Self,
-        key: *const DictionaryEntry<string>,
+        key: *const DictionaryEntry<basic_string<i8>>,
     ) -> pair_DictionaryEntry_string_ptr_bool {
         Self::prefetch_heap_block(this);
         let hash = Self::hash_of_DictionaryEntry_string(this, key);
@@ -1788,7 +1837,7 @@ impl raw_hash_set_2a54 {
         let mut seq = probe(ProbeCapacity { capacity: cap }, hash);
         let h2 = H2(hash);
         let ctrl = Self::control(this) as *const ctrl_t;
-        let slot_array = Self::slot_array::<DictionaryEntry<string>>(this, cap);
+        let slot_array = Self::slot_array::<DictionaryEntry<basic_string<i8>>>(this, cap);
         loop {
             // Loading the group before slot prefetch decreases critical path latency.
             let g = GroupSse2Impl::new(ctrl.add(probe_seq_16::offset(&raw const seq)));
@@ -1804,7 +1853,7 @@ impl raw_hash_set_2a54 {
                     if Self::equal_to_DictionaryEntry_string(this, key, slot) {
                         return pair_DictionaryEntry_string_ptr_bool::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -1821,7 +1870,7 @@ impl raw_hash_set_2a54 {
                         target_group_offset,
                         absl_FunctionRef_fn_280ac::new_dd69(&mut {
                             let mut v_1 = rt::room!(HashKey_864a);
-                            _ = *Self::hash_ref::<Hash<DictionaryEntry<string>>>(this);
+                            _ = *Self::hash_ref::<Hash_DictionaryEntry_string>(this);
                             v_1.key = key;
                             v_1
                         }),
@@ -1836,7 +1885,7 @@ impl raw_hash_set_2a54 {
                     )
                 };
                 return pair_DictionaryEntry_string_ptr_bool::__Cr_new_T_T_155_a811d(
-                    Self::to_slot::<DictionaryEntry<string>>(slot),
+                    Self::to_slot::<DictionaryEntry<basic_string<i8>>>(slot),
                     true,
                 );
             }
@@ -1847,19 +1896,19 @@ impl raw_hash_set_2a54 {
     #[inline]
     pub unsafe fn insert_range_2618(
         this: *mut Self,
-        mut first: __wrap_iter<*const DictionaryEntry<string>>,
-        last: __wrap_iter<*const DictionaryEntry<string>>,
+        mut first: __wrap_iter_const_DictionaryEntry_string_ptr,
+        last: __wrap_iter_const_DictionaryEntry_string_ptr,
     ) {
-        while !__Cr_op_eq_T_T_1f82b::<DictionaryEntry<string>>(first, last) {
+        while !__Cr_op_eq_T_T_1f82b::<DictionaryEntry<basic_string<i8>>>(first, last) {
             Self::emplace_DictionaryEntry_string_ref_0(this, first.op_deref());
-            __wrap_iter::<*const DictionaryEntry<string>>::__Cr_op_inc_9f5ff(&raw mut first);
+            __wrap_iter_const_DictionaryEntry_string_ptr::__Cr_op_inc_9f5ff(&raw mut first);
         }
     }
 
     #[inline]
     pub unsafe fn find_or_prepare_insert_DictionaryEntry_string(
         this: *mut Self,
-        key: *const DictionaryEntry<string>,
+        key: *const DictionaryEntry<basic_string<i8>>,
     ) -> pair_DictionaryEntry_string_ptr_bool {
         if Self::is_small(this) {
             Self::find_or_prepare_insert_small_DictionaryEntry_string(this, key)
@@ -1871,8 +1920,8 @@ impl raw_hash_set_2a54 {
     #[inline]
     pub unsafe fn emplace_at_DictionaryEntry_string_ref(
         this: *mut Self,
-        slot: *mut DictionaryEntry<string>,
-        args: *const DictionaryEntry<string>,
+        slot: *mut DictionaryEntry<basic_string<i8>>,
+        args: *const DictionaryEntry<basic_string<i8>>,
     ) {
         Self::construct_DictionaryEntry_string_ref(this, slot, args);
         // When is_small, find calls find_small and if size is 0, then it will
@@ -1886,8 +1935,8 @@ impl raw_hash_set_2a54 {
         src: *mut rt::c_void,
         mut count: usize,
     ) {
-        let mut src_slot = Self::to_slot::<DictionaryEntry<string>>(src);
-        let mut dst_slot = Self::to_slot::<DictionaryEntry<string>>(dst);
+        let mut src_slot = Self::to_slot::<DictionaryEntry<basic_string<i8>>>(src);
+        let mut dst_slot = Self::to_slot::<DictionaryEntry<basic_string<i8>>>(dst);
         let h = set as *mut Self;
         while count > 0 {
             Self::transfer_DictionaryEntry_string_ptr(h, dst_slot, src_slot);
@@ -1903,7 +1952,7 @@ impl raw_hash_set_2a54 {
         slot: *mut rt::c_void,
     ) {
         let h = set as *mut Self;
-        Self::destroy_DictionaryEntry_string_ptr(h, Self::to_slot::<DictionaryEntry<string>>(slot));
+        Self::destroy_DictionaryEntry_string_ptr(h, Self::to_slot::<DictionaryEntry<basic_string<i8>>>(slot));
     }
 
     #[inline]
@@ -1917,9 +1966,9 @@ impl raw_hash_set_2a54 {
     ) {
         let new_capacity = NextCapacity(old_capacity);
         let set = common as *mut Self;
-        let old_slots_ptr = Self::to_slot::<DictionaryEntry<string>>(old_slots);
+        let old_slots_ptr = Self::to_slot::<DictionaryEntry<basic_string<i8>>>(old_slots);
         let new_ctrl = (*common).control();
-        let new_slots = Self::slot_array::<DictionaryEntry<string>>(set, new_capacity);
+        let new_slots = Self::slot_array::<DictionaryEntry<basic_string<i8>>>(set, new_capacity);
         let mut group_index: usize = 0;
         while group_index < old_capacity {
             let old_g = GroupSse2Impl::new(old_ctrl.add(group_index));
@@ -1959,7 +2008,7 @@ impl raw_hash_set_2a54 {
                     let new_slot = new_slots.add(new_index);
                     Self::transfer_DictionaryEntry_string_ptr(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -2072,7 +2121,7 @@ impl raw_hash_set_9456 {
                     if Self::container_internal_equal_to_T_T_const_3790_7bca9(this, key, slot) {
                         return pair_1e18::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -2213,7 +2262,7 @@ impl raw_hash_set_9456 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_2667b(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -2354,7 +2403,7 @@ impl raw_hash_set_939e {
                     if Self::container_internal_equal_to_T_T_const_3790_7bca9(this, key, slot) {
                         return pair_1fdf::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -2495,7 +2544,7 @@ impl raw_hash_set_939e {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_2667b(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -2608,7 +2657,7 @@ impl raw_hash_set_ea0c {
                     if Self::container_internal_equal_to_T_T_const_3790_7bca9(this, key, slot) {
                         return pair_601e::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -2749,7 +2798,7 @@ impl raw_hash_set_ea0c {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_2667b(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -3004,7 +3053,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<u8>> {
                     if Self::equal_to_i8(this, key, slot) {
                         return pair::<*mut u8, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -3065,7 +3114,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<u8>> {
                     if Self::equal_to_u8(this, key, slot) {
                         return pair::<*mut u8, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -3180,7 +3229,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<u8>> {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_5d301(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -3343,7 +3392,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<u16>> {
                     if Self::equal_to_u16(this, key, slot) {
                         return pair::<*mut u16, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -3442,7 +3491,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<u16>> {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_5d301(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -3543,7 +3592,7 @@ impl raw_hash_set_FlatHashMapPolicy_State_ptr_i32 {
                     if Self::container_internal_equal_to_T_T_const_3790_5bf5b(this, key, slot) {
                         return pair_1434::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -3662,7 +3711,7 @@ impl raw_hash_set_FlatHashMapPolicy_State_ptr_i32 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_8fc0f(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -3742,7 +3791,7 @@ impl raw_hash_set_FlatHashMapPolicy_usize_i32 {
                     if Self::equal_to_usize_ref(this, key, slot) {
                         return pair_map_slot_type_usize_i32_ptr_bool::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -3864,7 +3913,7 @@ impl raw_hash_set_FlatHashMapPolicy_usize_i32 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_8fc0f(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -3952,7 +4001,7 @@ impl raw_hash_set_3b56 {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -3968,7 +4017,7 @@ impl raw_hash_set_3b56 {
     pub unsafe fn equal_to_State_ptr(this: *const Self, key: *mut DFA_State, slot: *mut *mut DFA_State) -> bool {
         hash_policy_traits::<FlatHashSetPolicy<*mut DFA_State>>::apply_251c(
             {
-                let mut v_1 = rt::room!(EqualElement_State_ptr_StateEqual);
+                let mut v_1 = rt::room!(EqualElement<*mut DFA_State, DFA_StateEqual>);
                 v_1.rhs = key;
                 _ = *Self::eq_ref_const(this);
                 v_1
@@ -4067,7 +4116,7 @@ impl raw_hash_set_3b56 {
                     if Self::equal_to_State_ptr(this, key, slot) {
                         return pair::<*mut *mut DFA_State, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -4189,7 +4238,7 @@ impl raw_hash_set_3b56 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_f3779(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -4411,7 +4460,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<u32>> {
                     if Self::equal_to_i32_u32_ptr(this, key, slot) {
                         return pair::<*mut u32, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -4475,7 +4524,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<u32>> {
                     if Self::equal_to_u32(this, key, slot) {
                         return pair::<*mut u32, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -4596,7 +4645,7 @@ impl container_internal_raw_hash_set_60269<FlatHashSetPolicy<u32>> {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_5d301(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -4670,7 +4719,7 @@ impl raw_hash_set_dc7d {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -4686,7 +4735,7 @@ impl raw_hash_set_dc7d {
     pub unsafe fn equal_to_Prefilter_ptr(this: *const Self, key: *mut Prefilter, slot: *mut *mut Prefilter) -> bool {
         hash_policy_traits::<FlatHashSetPolicy<*mut Prefilter>>::apply_e9f2(
             {
-                let mut v_1 = rt::room!(EqualElement_Prefilter_ptr_PrefilterEqual);
+                let mut v_1 = rt::room!(EqualElement<*mut Prefilter, PrefilterTree_PrefilterEqual>);
                 v_1.rhs = key;
                 _ = *Self::eq_ref_const(this);
                 v_1
@@ -4785,7 +4834,7 @@ impl raw_hash_set_dc7d {
                     if Self::equal_to_Prefilter_ptr(this, key, slot) {
                         return pair::<*mut *mut Prefilter, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -4890,7 +4939,7 @@ impl raw_hash_set_dc7d {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_f3779(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -4974,7 +5023,7 @@ impl raw_hash_set_FlatHashMapPolicy_Regexp_ptr_i32 {
                     if Self::container_internal_equal_to_T_T_const_3790_5bf5b(this, key, slot) {
                         return pair_f535::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -5073,7 +5122,7 @@ impl raw_hash_set_FlatHashMapPolicy_Regexp_ptr_i32 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_8fc0f(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -5168,7 +5217,7 @@ impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_FastTypeIdType_fn> 
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -5280,7 +5329,7 @@ impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_FastTypeIdType_fn> 
                     if Self::equal_to_FastTypeIdType(this, key, slot) {
                         return pair::<*mut map_slot_type_FastTypeIdType_fn, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -5385,7 +5434,7 @@ impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_FastTypeIdType_fn> 
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_8fc0f(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -5401,7 +5450,7 @@ impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_pair_fn_fn> 
     #[inline]
     pub unsafe fn container_internal_find_string_string_ref_3509_4db2b(
         this: *mut Self,
-        key: *const string,
+        key: *const basic_string<i8>,
     ) -> container_internal_raw_hash_set_iterator_4711d<
         FlatHashMapPolicy_string_pair_fn_fn,
         map_slot_type_string_pair_fn_fn,
@@ -5409,7 +5458,10 @@ impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_pair_fn_fn> 
         if Self::is_small(this) {
             return Self::container_internal_find_small_string_string_ref_3669_7fa68(this, key);
         }
-        Self::container_internal_find_large_string_view_string_view_3676_5c0a7(this, string::to_string_view(key))
+        Self::container_internal_find_large_string_view_string_view_3676_5c0a7(
+            this,
+            <basic_string<i8>>::to_string_view(key),
+        )
     }
 
     #[inline]
@@ -5417,7 +5469,7 @@ impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_pair_fn_fn> 
         this: *mut Self,
         slot: *mut map_slot_type_string_pair_fn_fn,
         args: *const piecewise_construct_t,
-        args_3: *mut __Cr_tuple_39ed7<*mut string>,
+        args_3: *mut __Cr_tuple_39ed7<*mut basic_string<i8>>,
         args_4: *mut tuple_fn_ref_fn_ref,
     ) {
         let mut alloc_ = allocator::<pair_const_string_pair_fn_fn>::new::<i8>(*Self::char_alloc_ref(this));
@@ -5433,7 +5485,7 @@ impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_pair_fn_fn> 
     #[inline(always)]
     pub unsafe fn container_internal_find_small_string_string_ref_3669_7fa68(
         this: *mut Self,
-        key: *const string,
+        key: *const basic_string<i8>,
     ) -> container_internal_raw_hash_set_iterator_4711d<
         FlatHashMapPolicy_string_pair_fn_fn,
         map_slot_type_string_pair_fn_fn,
@@ -5485,7 +5537,7 @@ impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_pair_fn_fn> 
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -5500,7 +5552,7 @@ impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_pair_fn_fn> 
     #[inline(always)]
     pub unsafe fn equal_to_string_map_slot_type_string_pair_fn_fn_ptr(
         this: *const Self,
-        key: *const string,
+        key: *const basic_string<i8>,
         slot: *mut map_slot_type_string_pair_fn_fn,
     ) -> bool {
         hash_policy_traits::<FlatHashMapPolicy_string_pair_fn_fn>::apply_abb3(
@@ -5517,7 +5569,7 @@ impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_pair_fn_fn> 
     #[inline(always)]
     pub unsafe fn container_internal_find_or_prepare_insert_small_string_string_ref_3943_fa8ef(
         this: *mut Self,
-        key: *const string,
+        key: *const basic_string<i8>,
     ) -> pair<*mut map_slot_type_string_pair_fn_fn, bool> {
         if !Self::empty_when_small(this) {
             if Self::equal_to_string_map_slot_type_string_pair_fn_fn_ptr(
@@ -5575,7 +5627,7 @@ impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_pair_fn_fn> 
                     if Self::equal_to_string_view_ref(this, key, slot) {
                         return pair::<*mut map_slot_type_string_pair_fn_fn, bool>::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -5618,14 +5670,14 @@ impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_pair_fn_fn> 
     #[inline]
     pub unsafe fn container_internal_find_or_prepare_insert_string_string_ref_4048_053ba(
         this: *mut Self,
-        key: *const string,
+        key: *const basic_string<i8>,
     ) -> pair<*mut map_slot_type_string_pair_fn_fn, bool> {
         if Self::is_small(this) {
             Self::container_internal_find_or_prepare_insert_small_string_string_ref_3943_fa8ef(this, key)
         } else {
             Self::container_internal_find_or_prepare_insert_large_string_view_string_view_3960_03328(
                 this,
-                string::to_string_view(key),
+                <basic_string<i8>>::to_string_view(key),
             )
         }
     }
@@ -5635,7 +5687,7 @@ impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_pair_fn_fn> 
         this: *mut Self,
         slot: *mut map_slot_type_string_pair_fn_fn,
         args: *const piecewise_construct_t,
-        args_3: *mut __Cr_tuple_39ed7<*mut string>,
+        args_3: *mut __Cr_tuple_39ed7<*mut basic_string<i8>>,
         args_4: *mut tuple_fn_ref_fn_ref,
     ) {
         Self::construct_91e6(this, slot, args, args_3, args_4);
@@ -5714,7 +5766,7 @@ impl container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_pair_fn_fn> 
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_318a5(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -5780,7 +5832,7 @@ impl raw_hash_set_5a1e {
                             slot_array.add(offset) as *mut rt::c_void,
                         );
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -5889,7 +5941,7 @@ impl raw_hash_set_5a1e {
                     if Self::equal_to_SnapshotScopeId(this, key, slot) {
                         return pair_f942::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -5992,7 +6044,7 @@ impl raw_hash_set_5a1e {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_8fc0f(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -6030,21 +6082,18 @@ impl raw_hash_set_FlatHashMapPolicy_State_ptr_i32_EmplaceDecomposable {
     }
 }
 
-impl raw_hash_set_2a54_EmplaceDecomposable {
+impl container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashSetPolicy_DictionaryEntry_string> {
     #[inline]
     pub unsafe fn call_8eac(
         this: *const Self,
-        key: *const DictionaryEntry<string>,
-        args: *const DictionaryEntry<string>,
+        key: *const DictionaryEntry<basic_string<i8>>,
+        args: *const DictionaryEntry<basic_string<i8>>,
     ) -> pair<raw_hash_set_2a54_iterator, bool> {
-        let res = raw_hash_set_2a54::find_or_prepare_insert_DictionaryEntry_string((*this).s, key);
+        let res = container_internal_raw_hash_set_60269::<FlatHashSetPolicy_DictionaryEntry_string>::find_or_prepare_insert_DictionaryEntry_string((*this).s, key);
         if res.second {
-            raw_hash_set_2a54::emplace_at_DictionaryEntry_string_ref((*this).s, res.first, args);
+            container_internal_raw_hash_set_60269::<FlatHashSetPolicy_DictionaryEntry_string>::emplace_at_DictionaryEntry_string_ref((*this).s, res.first, args);
         }
-        pair::<raw_hash_set_2a54_iterator, bool>::__Cr_new_T_T_155_a811d(
-            raw_hash_set_2a54::non_iterable_iterator_at_slot::<DictionaryEntry<string>>((*this).s, res.first),
-            res.second,
-        )
+        pair::<raw_hash_set_2a54_iterator, bool>::__Cr_new_T_T_155_a811d(container_internal_raw_hash_set_60269::<FlatHashSetPolicy_DictionaryEntry_string>::non_iterable_iterator_at_slot::<DictionaryEntry<basic_string<i8>>>((*this).s, res.first), res.second)
     }
 }
 
@@ -6138,23 +6187,19 @@ impl raw_hash_set_dc7d_EmplaceDecomposable {
     }
 }
 
-impl container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashSetPolicy<string>> {
+impl raw_hash_set_FlatHashSetPolicy_string_EmplaceDecomposable {
     #[inline]
     pub unsafe fn call_string_string_ref(
         this: *const Self,
-        key: *const string,
-        args: *mut string,
+        key: *const basic_string<i8>,
+        args: *mut basic_string<i8>,
     ) -> pair<raw_hash_set_FlatHashSetPolicy_string_iterator, bool> {
-        let res = container_internal_raw_hash_set_60269::<FlatHashSetPolicy<string>>::container_internal_find_or_prepare_insert_string_string_ref_4048_b4d64((*this).s, key);
+        let res = raw_hash_set_FlatHashSetPolicy_string::container_internal_find_or_prepare_insert_string_string_ref_4048_b4d64((*this).s, key);
         if res.second {
-            container_internal_raw_hash_set_60269::<FlatHashSetPolicy<string>>::emplace_at_string_ref(
-                (*this).s,
-                res.first,
-                args,
-            );
+            raw_hash_set_FlatHashSetPolicy_string::emplace_at_string_ref((*this).s, res.first, args);
         }
         pair::<raw_hash_set_FlatHashSetPolicy_string_iterator, bool>::__Cr_new_T_T_155_a811d(
-            container_internal_raw_hash_set_60269::<FlatHashSetPolicy<string>>::non_iterable_iterator_at_slot::<string>(
+            raw_hash_set_FlatHashSetPolicy_string::non_iterable_iterator_at_slot::<basic_string<i8>>(
                 (*this).s,
                 res.first,
             ),
@@ -6344,7 +6389,7 @@ impl raw_hash_set_FlatHashMapPolicy_i32_i32 {
                     if Self::equal_to_i32_ref(this, key, slot) {
                         return pair_map_slot_type_i32_i32_ptr_bool::__Cr_new_T_T_155_a811d(slot, false);
                     }
-                    if !(*BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
+                    if !(*<BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut match_)).base.to_bool() {
                         break;
                     }
                 }
@@ -6449,7 +6494,7 @@ impl raw_hash_set_FlatHashMapPolicy_i32_i32 {
                     let new_slot = new_slots.add(new_index);
                     Self::container_internal_transfer_T_T_8fc0f(set, new_slot, old_slot);
                 }
-                BitMask_u32_16::container_internal_op_inc_2d63d(&raw mut begin_1);
+                <BitMask<u32, 16>>::container_internal_op_inc_2d63d(&raw mut begin_1);
             }
             group_index = group_index.wrapping_add(GroupSse2Impl::kWidth);
         }
@@ -6475,7 +6520,7 @@ pub static raw_hash_set_FlatHashMapPolicy_Regexp_ptr_i32_GetPolicyFunctions_valu
 
 pub static raw_hash_set_9456_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<DictionaryEntry<vector_i32>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_16c0), transfer_n: Some(raw_hash_set_9456::container_internal_transfer_n_slots_fn_void_ptr_void_ptr_void_ptr_usize_444bc), alloc_policy: AllocPolicy_P_40_8_40_40_kP_.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_9456::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_c27ab) });
 
-pub static raw_hash_set_FlatHashSetPolicy_string_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<string>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_StringHash_string_1_0), transfer_n: Some(container_internal_raw_hash_set_60269::<FlatHashSetPolicy<string>>::container_internal_transfer_n_slots_fn_void_ptr_void_ptr_void_ptr_usize_58db7), alloc_policy: AllocPolicy_P_24_8_24_24_kP_.p(), transfer_unprobed_elements_to_next_capacity: Some(container_internal_raw_hash_set_60269::<FlatHashSetPolicy<string>>::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_52fd4) });
+pub static raw_hash_set_FlatHashSetPolicy_string_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<basic_string<i8>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_StringHash_string_1_0), transfer_n: Some(raw_hash_set_FlatHashSetPolicy_string::container_internal_transfer_n_slots_fn_void_ptr_void_ptr_void_ptr_usize_58db7), alloc_policy: AllocPolicy_P_24_8_24_24_kP_.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_FlatHashSetPolicy_string::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_52fd4) });
 
 pub static raw_hash_set_e872_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type_string_pair_fn_fn>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_StringHash_string_1_0), transfer_n: Some(container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_pair_fn_fn>::container_internal_transfer_n_slots_fn_void_ptr_void_ptr_void_ptr_usize_284ff), alloc_policy: AllocPolicy_P_40_8_24_40_kP_.p(), transfer_unprobed_elements_to_next_capacity: Some(container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_pair_fn_fn>::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_0e563) });
 
@@ -6483,9 +6528,9 @@ pub static raw_hash_set_5a1e_GetPolicyFunctions_value: rt::Const<PolicyFunctions
 
 pub static raw_hash_set_ea0c_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<DictionaryEntry<vector_u16>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_2213), transfer_n: Some(raw_hash_set_ea0c::container_internal_transfer_n_slots_fn_void_ptr_void_ptr_void_ptr_usize_f3f9b), alloc_policy: AllocPolicy_P_40_8_40_40_kP_.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_ea0c::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_e128f) });
 
-pub static raw_hash_set_2a54_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<DictionaryEntry<string>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_f815), transfer_n: Some(raw_hash_set_2a54::container_internal_transfer_n_slots_fn_void_ptr_void_ptr_void_ptr_usize_9d156), alloc_policy: AllocPolicy_P_40_8_40_40_kP_.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_2a54::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_3e733) });
+pub static raw_hash_set_2a54_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<DictionaryEntry<basic_string<i8>>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_f815), transfer_n: Some(container_internal_raw_hash_set_60269::<FlatHashSetPolicy_DictionaryEntry_string>::container_internal_transfer_n_slots_fn_void_ptr_void_ptr_void_ptr_usize_9d156), alloc_policy: AllocPolicy_P_40_8_40_40_kP_.p(), transfer_unprobed_elements_to_next_capacity: Some(container_internal_raw_hash_set_60269::<FlatHashSetPolicy_DictionaryEntry_string>::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_3e733) });
 
-pub static raw_hash_set_79d1_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type<string, unique_ptr_MoveOnlyAny>>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_StringHash_string_1_0), transfer_n: Some(raw_hash_set_79d1::container_internal_transfer_n_slots_fn_void_ptr_void_ptr_void_ptr_usize_b7bc8), alloc_policy: AllocPolicy_P_32_8_24_32_kP_.p(), transfer_unprobed_elements_to_next_capacity: Some(raw_hash_set_79d1::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_29105) });
+pub static raw_hash_set_79d1_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type_string_unique_ptr_MoveOnlyAny>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_StringHash_string_1_0), transfer_n: Some(container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny>::container_internal_transfer_n_slots_fn_void_ptr_void_ptr_void_ptr_usize_b7bc8), alloc_policy: AllocPolicy_P_32_8_24_32_kP_.p(), transfer_unprobed_elements_to_next_capacity: Some(container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny>::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_29105) });
 
 pub static raw_hash_set_2414_GetPolicyFunctions_value: rt::Const<PolicyFunctions> = rt::Const::new(PolicyFunctions { slot_size: size_of::<map_slot_type_FastTypeIdType_fn>() as u32, hasher_offset: 0, hash_slot: Some(TypeErasedApplyToSlotFn_a497), transfer_n: Some(TransferNRelocatable_16), alloc_policy: AllocPolicy_P_16_8_8_16_kP_.p(), transfer_unprobed_elements_to_next_capacity: Some(container_internal_raw_hash_set_60269::<FlatHashMapPolicy_FastTypeIdType_fn>::container_internal_transfer_unprobed_elements_to_next_capacity_fn_CommonFields_ref_ctrl_t_ptr_void_ptr_void_ptr_u_1f08b) });
 

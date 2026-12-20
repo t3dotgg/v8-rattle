@@ -70,7 +70,7 @@ impl BitFlagCombinationOfImpl_Flag {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, flags: Span<i32, *const i32>) {
+    pub unsafe fn ctor(this: *mut Self, flags: Span<i32>) {
         *(this as *mut DomainBase_1128) = DomainBase_1128::domain_implementor_new_4635a();
         vector_i32::__Cr_ctor_T_T_211_ffbdf(&raw mut (*this).flags_, flags.begin(), flags.end());
         (*this).all_flags_combo_ = 0;

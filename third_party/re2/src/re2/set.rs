@@ -9,9 +9,9 @@ use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, __Cr_op_lt_strong_or
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, op_eq, unique_ptr_Prog, unique_ptr_SparseSet};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::pair;
+use crate::lib::__utility::pair::pair_string_Regexp_ptr;
 use crate::lib::__vector::vector::{vector_i32, vector_pair_string_Regexp_ptr};
-use crate::lib::string::{op_cmp_i8_char_traits_i8_allocator_i8_string_ref, string};
+use crate::lib::string::{basic_string, op_cmp_i8_char_traits_i8_allocator_i8_string_ref};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::kLogDebugFatal;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::LogMessage;
@@ -80,7 +80,11 @@ impl RE2_Set {
     /// Indices are assigned in sequential order starting from 0.
     /// Errors do not increment the index; if error is not NULL, *error will hold
     /// the error message from the parser.
-    pub unsafe fn Add(this: *mut Self, pattern: basic_string_view<i8, char_traits_i8>, error: *mut string) -> i32 {
+    pub unsafe fn Add(
+        this: *mut Self,
+        pattern: basic_string_view<i8, char_traits_i8>,
+        error: *mut basic_string<i8>,
+    ) -> i32 {
         if (*this).compiled_ {
             {
                 rt::temp!(t_1, LogMessage);
@@ -104,15 +108,15 @@ impl RE2_Set {
         if re.is_null() {
             if !error.is_null() {
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     RegexpStatus::Text(t_2.p(), &raw const status);
-                    string::__Cr_op_assign_string_ref_7549b(error, t_2.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_2.live());
                 }
             }
             if RE2_Options::log_errors(&raw const (*this).options_) {
                 {
                     rt::temp!(t_3, LogMessage);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     ctor_i8_ptr_i32_ErrorTag(t_3.p(), c"../../third_party/re2/src/re2/set.cc".as_ptr(), 78);
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
                         LogMessage::op_shl_i8_array_ref::<4>(
@@ -154,8 +158,8 @@ impl RE2_Set {
             re = Regexp::Concat(&raw mut sub as *mut *mut Regexp, 2, pf);
         }
         {
-            rt::temp!(t_5, string);
-            string::ctor_string_view_0(t_5.p(), pattern, rt::zeroed!(allocator<i8>));
+            rt::temp!(t_5, basic_string<i8>);
+            <basic_string<i8>>::ctor_string_view_0(t_5.p(), pattern, rt::zeroed!(allocator<i8>));
             vector_pair_string_Regexp_ptr::emplace_back_string_ref_T_1091(
                 &raw mut (*this).elem_,
                 t_5.live(),
@@ -223,11 +227,7 @@ pub struct RE2_Set_Compile_Lambda {
 
 impl RE2_Set_Compile_Lambda {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        a: *const pair<string, *mut Regexp>,
-        b: *const pair<string, *mut Regexp>,
-    ) -> bool {
+    pub unsafe fn call(this: *const Self, a: *const pair_string_Regexp_ptr, b: *const pair_string_Regexp_ptr) -> bool {
         __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
             op_cmp_i8_char_traits_i8_allocator_i8_string_ref(&raw const (*a).first, &raw const (*b).first),
             _CmpUnspecifiedParam { _empty: 0 },

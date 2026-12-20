@@ -65,14 +65,14 @@ pub unsafe fn swap_hash_NativeModule_ptr(
 
 #[inline]
 pub unsafe fn swap_UniqueArray_CallSiteFeedback(
-    __x: *mut UniqueArray<CallSiteFeedback, *mut CallSiteFeedback>,
-    __y: *mut UniqueArray<CallSiteFeedback, *mut CallSiteFeedback>,
+    __x: *mut UniqueArray<CallSiteFeedback>,
+    __y: *mut UniqueArray<CallSiteFeedback>,
 ) {
-    rt::local!(t, UniqueArray<CallSiteFeedback, *mut CallSiteFeedback>);
-    UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::ctor_CallSiteFeedback(t, __x);
+    rt::local!(t, UniqueArray<CallSiteFeedback>);
+    <UniqueArray<CallSiteFeedback>>::ctor_CallSiteFeedback(t, __x);
     let _t = rt::guard(t);
-    UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::base_op_assign_T_85_e5aff(__x, __y);
-    UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::base_op_assign_T_85_e5aff(__y, t);
+    <UniqueArray<CallSiteFeedback>>::base_op_assign_T_85_e5aff(__x, __y);
+    <UniqueArray<CallSiteFeedback>>::base_op_assign_T_85_e5aff(__y, t);
 }
 
 #[inline]

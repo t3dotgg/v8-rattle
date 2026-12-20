@@ -62,11 +62,8 @@ impl MapInference {
     /// These queries don't require a guard.
     ///
     pub unsafe fn AllOfInstanceTypesAreJSReceiver(this: *const Self) -> bool {
-        rt::temp!(t_1, __Cr_function_8eaa9<InstanceType, bool>);
-        __Cr_function_8eaa9::<InstanceType, bool>::__Cr_ctor_fn_void_fn_647_62ca2(
-            t_1.p(),
-            Some(IsJSReceiver_InstanceType),
-        );
+        rt::temp!(t_1, __Cr_function_8eaa9<InstanceType>);
+        <__Cr_function_8eaa9<InstanceType>>::__Cr_ctor_fn_void_fn_647_62ca2(t_1.p(), Some(IsJSReceiver_InstanceType));
         Self::AllOfInstanceTypesUnsafe(this, t_1.live())
     }
 
@@ -74,8 +71,8 @@ impl MapInference {
     pub unsafe fn AllOfInstanceTypesAre(this: *const Self, type_: InstanceType) -> bool {
         rt::check!(!IsString_InstanceType(type_), V8_Fatal, c"!InstanceTypeChecker::IsString(type)");
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<InstanceType, bool>);
-            __Cr_function_8eaa9::<InstanceType, bool>::__Cr_ctor_Lambda_void_Lambda_647_6e3d1(
+            rt::temp!(t_1, __Cr_function_8eaa9<InstanceType>);
+            <__Cr_function_8eaa9<InstanceType>>::__Cr_ctor_Lambda_void_Lambda_647_6e3d1(
                 t_1.p(),
                 MapInference_AllOfInstanceTypesAre_Lambda { type_ },
             );
@@ -99,8 +96,8 @@ impl MapInference {
     pub unsafe fn AnyOfInstanceTypesAre(this: *const Self, type_: InstanceType) -> bool {
         rt::check!(!IsString_InstanceType(type_), V8_Fatal, c"!InstanceTypeChecker::IsString(type)");
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<InstanceType, bool>);
-            __Cr_function_8eaa9::<InstanceType, bool>::__Cr_ctor_Lambda_void_Lambda_647_05d12(
+            rt::temp!(t_1, __Cr_function_8eaa9<InstanceType>);
+            <__Cr_function_8eaa9<InstanceType>>::__Cr_ctor_Lambda_void_Lambda_647_05d12(
                 t_1.p(),
                 MapInference_AnyOfInstanceTypesAre_Lambda { type_ },
             );
@@ -121,18 +118,18 @@ impl MapInference_AnyOfInstanceTypesAre_Lambda {
 }
 
 impl MapInference {
-    pub unsafe fn AllOfInstanceTypes(this: *mut Self, f: *mut __Cr_function_8eaa9<InstanceType, bool>) -> bool {
+    pub unsafe fn AllOfInstanceTypes(this: *mut Self, f: *mut __Cr_function_8eaa9<InstanceType>) -> bool {
         Self::SetNeedGuardIfUnreliable(this);
         Self::AllOfInstanceTypesUnsafe(
             this,
-            &mut rt::scoped(__Cr_function_8eaa9::<InstanceType, bool>::__Cr_new_function_fn_ref_7d95f(f)).0,
+            &mut rt::scoped(<__Cr_function_8eaa9<InstanceType>>::__Cr_new_function_fn_ref_7d95f(f)).0,
         )
     }
 
-    pub unsafe fn AllOfInstanceTypesUnsafe(this: *const Self, f: *mut __Cr_function_8eaa9<InstanceType, bool>) -> bool {
+    pub unsafe fn AllOfInstanceTypesUnsafe(this: *const Self, f: *mut __Cr_function_8eaa9<InstanceType>) -> bool {
         rt::check!(Self::HaveMaps(this), V8_Fatal, c"HaveMaps()");
         let mut instance_type = MapInference_AllOfInstanceTypesUnsafe_Lambda {
-            f: __Cr_function_8eaa9::<InstanceType, bool>::__Cr_new_function_fn_ref_7d95f(f),
+            f: <__Cr_function_8eaa9<InstanceType>>::__Cr_new_function_fn_ref_7d95f(f),
         };
         let _instance_type = rt::guard(&raw mut instance_type);
         __Cr_all_of_const_iterator_Lambda_const_iterator_const_iterator_Lambda_39_f6a61(
@@ -146,7 +143,7 @@ impl MapInference {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MapInference_AllOfInstanceTypesUnsafe_Lambda {
-    pub f: __Cr_function_8eaa9<InstanceType, bool>,
+    pub f: __Cr_function_8eaa9<InstanceType>,
 }
 
 impl rt::Destroy for MapInference_AllOfInstanceTypesUnsafe_Lambda {
@@ -159,28 +156,26 @@ impl rt::Destroy for MapInference_AllOfInstanceTypesUnsafe_Lambda {
 impl MapInference_AllOfInstanceTypesUnsafe_Lambda {
     #[inline]
     pub unsafe fn new(p1: *const Self) -> Self {
-        Self { f: __Cr_function_8eaa9::<InstanceType, bool>::__Cr_new_function_fn_ref_7d95f(&raw const (*p1).f) }
+        Self { f: <__Cr_function_8eaa9<InstanceType>>::__Cr_new_function_fn_ref_7d95f(&raw const (*p1).f) }
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, map: MapRef) -> bool {
-        __Cr_function_8eaa9::<InstanceType, bool>::__Cr_call_T_const_a7ced(
+        <__Cr_function_8eaa9<InstanceType>>::__Cr_call_T_const_a7ced(
             &raw const (*this).f,
             MapRef::instance_type(&raw const map),
         )
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_function_8eaa9::<InstanceType, bool>::__Cr_dtor_30049(&raw mut (*this).f);
-    }
+    pub unsafe fn dtor(this: *mut Self) { <__Cr_function_8eaa9<InstanceType>>::__Cr_dtor_30049(&raw mut (*this).f); }
 }
 
 impl MapInference {
-    pub unsafe fn AnyOfInstanceTypesUnsafe(this: *const Self, f: *mut __Cr_function_8eaa9<InstanceType, bool>) -> bool {
+    pub unsafe fn AnyOfInstanceTypesUnsafe(this: *const Self, f: *mut __Cr_function_8eaa9<InstanceType>) -> bool {
         rt::check!(Self::HaveMaps(this), V8_Fatal, c"HaveMaps()");
         let mut instance_type = MapInference_AnyOfInstanceTypesUnsafe_Lambda {
-            f: __Cr_function_8eaa9::<InstanceType, bool>::__Cr_new_function_fn_ref_7d95f(f),
+            f: <__Cr_function_8eaa9<InstanceType>>::__Cr_new_function_fn_ref_7d95f(f),
         };
         let _instance_type = rt::guard(&raw mut instance_type);
         __Cr_any_of_const_iterator_Lambda_const_iterator_const_iterator_Lambda_35_80bc1(
@@ -194,7 +189,7 @@ impl MapInference {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MapInference_AnyOfInstanceTypesUnsafe_Lambda {
-    pub f: __Cr_function_8eaa9<InstanceType, bool>,
+    pub f: __Cr_function_8eaa9<InstanceType>,
 }
 
 impl rt::Destroy for MapInference_AnyOfInstanceTypesUnsafe_Lambda {
@@ -207,21 +202,19 @@ impl rt::Destroy for MapInference_AnyOfInstanceTypesUnsafe_Lambda {
 impl MapInference_AnyOfInstanceTypesUnsafe_Lambda {
     #[inline]
     pub unsafe fn new(p1: *const Self) -> Self {
-        Self { f: __Cr_function_8eaa9::<InstanceType, bool>::__Cr_new_function_fn_ref_7d95f(&raw const (*p1).f) }
+        Self { f: <__Cr_function_8eaa9<InstanceType>>::__Cr_new_function_fn_ref_7d95f(&raw const (*p1).f) }
     }
 
     #[inline]
     pub unsafe fn call(this: *const Self, map: MapRef) -> bool {
-        __Cr_function_8eaa9::<InstanceType, bool>::__Cr_call_T_const_a7ced(
+        <__Cr_function_8eaa9<InstanceType>>::__Cr_call_T_const_a7ced(
             &raw const (*this).f,
             MapRef::instance_type(&raw const map),
         )
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_function_8eaa9::<InstanceType, bool>::__Cr_dtor_30049(&raw mut (*this).f);
-    }
+    pub unsafe fn dtor(this: *mut Self) { <__Cr_function_8eaa9<InstanceType>>::__Cr_dtor_30049(&raw mut (*this).f); }
 }
 
 impl MapInference {
@@ -261,7 +254,7 @@ impl MapInference {
                 MachineGraph::graph(jsgraph as *const MachineGraph),
                 SimplifiedOperatorBuilder::CheckMaps(
                     JSGraph::simplified(jsgraph),
-                    Flags::<u8, u8>::base_new_T_a7beb(check_maps_flag::kNone),
+                    <Flags<u8>>::base_new_T_a7beb(check_maps_flag::kNone),
                     (*this).maps_,
                     feedback,
                 ),

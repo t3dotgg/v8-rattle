@@ -114,7 +114,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::{Null, Undefined};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::trusted_object::ExposedTrustedObject;
 use crate::src::objects::union::{JSCallable, JSPrimitive, MaybeObject, internal_Union_e13b5};
@@ -257,7 +257,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                         V_Number::new_OpIndex(Self::CallBuiltin_87bd(
                             this,
                             builtin::WasmInt32ToHeapNumber,
-                            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                             value,
                         )),
                     );
@@ -309,7 +309,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                         V::<Object>::new_OpIndex(Self::CallBuiltin_1886(
                             this,
                             builtin::WasmInternalFunctionCreateExternal,
-                            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                             internal,
                             context,
                         )),
@@ -364,7 +364,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                     return V::<Object>::new_OpIndex(Self::CallBuiltin_3c16(
                         this,
                         builtin::WasmFloat32ToNumber,
-                        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                         ret_,
                     ));
                 }
@@ -372,7 +372,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                     return V::<Object>::new_OpIndex(Self::CallBuiltin_2a86(
                         this,
                         builtin::WasmFloat64ToNumber,
-                        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                         ret_,
                     ));
                 }
@@ -1179,8 +1179,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                     false,
                     pushed_count.wrapping_add(1),
                     JSParameterCount(expected_arity) as u16,
-                    Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-                    Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                    <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+                    <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                 );
                 let ts_call_descriptor = TSCallDescriptor::Create(
                     call_descriptor,
@@ -1264,8 +1264,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                     )),
                     &CallTrampolineDescriptor::new().base.base,
                     wasm_count.wrapping_add(1),
-                    Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-                    Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                    <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+                    <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                     stub_call_mode::kCallBuiltinPointer,
                 );
                 let ts_call_descriptor = TSCallDescriptor::Create(
@@ -1478,7 +1478,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         Self::CallBuiltin_WasmFXReturnDescriptor_OpIndex(
             this,
             builtin::WasmFXReturn,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             result_buffer,
         );
         AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_Unreachable_1a77a(
@@ -1687,7 +1687,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                     } != 0
                 {
                     let interface_descriptor = WasmRethrowExplicitContextDescriptor::new();
-                    let call_descriptor = Linkage::GetStubCallDescriptor(Assembler_3cdf::graph_zone(WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)), &raw const interface_descriptor.base.base, StaticCallInterfaceDescriptor::<WasmRethrowExplicitContextDescriptor>::internal_GetStackParameterCount_aa171::<{ WasmRethrowExplicitContextDescriptor::kParameterCount }, { WasmRethrowExplicitContextDescriptor::kMaxRegisterParams }>(), Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags), Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties), stub_call_mode::kCallBuiltinPointer);
+                    let call_descriptor = Linkage::GetStubCallDescriptor(Assembler_3cdf::graph_zone(WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)), &raw const interface_descriptor.base.base, StaticCallInterfaceDescriptor::<WasmRethrowExplicitContextDescriptor>::internal_GetStackParameterCount_aa171::<{ WasmRethrowExplicitContextDescriptor::kParameterCount }, { WasmRethrowExplicitContextDescriptor::kMaxRegisterParams }>(), <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags), <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties), stub_call_mode::kCallBuiltinPointer);
                     let ts_call_descriptor = TSCallDescriptor::Create(
                         call_descriptor,
                         StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true),
@@ -1998,7 +1998,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                 V::<Object>::new_T::<WasmImportData>(import_data),
                 offset_of!(WasmImportData, callable_) as i32,
             );
-        let target: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>;
+        let target: internal_Tagged_c3d49<JSFunction>;
         let target_node: V<JSFunction>;
         let receiver_node: V<Object>;
         if IsJSBoundFunction_Tagged_HeapObject(callable.internal_op_deref_const_6bcd5().base) {
@@ -2228,7 +2228,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
     pub unsafe fn CallBuiltin_ec62(
         this: *mut Self,
         name: Builtin,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         args: OpIndex,
         args_4: V<Smi>,
         args_5: V<Context>,
@@ -2240,7 +2240,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             &IterableToFixedArrayForWasmDescriptor::new() as *const IterableToFixedArrayForWasmDescriptor
                 as *const CallInterfaceDescriptor,
             0,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             properties,
             stub_call_mode::kCallBuiltinPointer,
         );
@@ -2267,7 +2267,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
     pub unsafe fn CallBuiltin_8f04(
         this: *mut Self,
         name: Builtin,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         args: V_Number,
         args_4: V<Object>,
     ) -> OpIndex {
@@ -2278,7 +2278,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             &WasmAllocateJSArrayDescriptor::new() as *const WasmAllocateJSArrayDescriptor
                 as *const CallInterfaceDescriptor,
             0,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             properties,
             stub_call_mode::kCallBuiltinPointer,
         );
@@ -2305,7 +2305,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
     pub unsafe fn CallBuiltin_WasmFXReturnDescriptor_OpIndex(
         this: *mut Self,
         name: Builtin,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         args: OpIndex,
     ) -> OpIndex {
         let call_descriptor = Linkage::GetStubCallDescriptor(
@@ -2314,7 +2314,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             )),
             &WasmFXReturnDescriptor::new() as *const WasmFXReturnDescriptor as *const CallInterfaceDescriptor,
             0,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             properties,
             stub_call_mode::kCallBuiltinPointer,
         );
@@ -2338,12 +2338,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
     }
 
     #[inline]
-    pub unsafe fn CallBuiltin_3c16(
-        this: *mut Self,
-        name: Builtin,
-        properties: Flags<u8, u8>,
-        args: OpIndex,
-    ) -> OpIndex {
+    pub unsafe fn CallBuiltin_3c16(this: *mut Self, name: Builtin, properties: Flags<u8>, args: OpIndex) -> OpIndex {
         let call_descriptor = Linkage::GetStubCallDescriptor(
             Assembler_3cdf::graph_zone(WasmGraphBuilderBase::<Assembler_3cdf>::Asm(
                 this as *mut WasmGraphBuilderBase<Assembler_3cdf>,
@@ -2351,7 +2346,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             &WasmFloat32ToNumberDescriptor::new() as *const WasmFloat32ToNumberDescriptor
                 as *const CallInterfaceDescriptor,
             0,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             properties,
             stub_call_mode::kCallBuiltinPointer,
         );
@@ -2375,12 +2370,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
     }
 
     #[inline]
-    pub unsafe fn CallBuiltin_2a86(
-        this: *mut Self,
-        name: Builtin,
-        properties: Flags<u8, u8>,
-        args: OpIndex,
-    ) -> OpIndex {
+    pub unsafe fn CallBuiltin_2a86(this: *mut Self, name: Builtin, properties: Flags<u8>, args: OpIndex) -> OpIndex {
         let call_descriptor = Linkage::GetStubCallDescriptor(
             Assembler_3cdf::graph_zone(WasmGraphBuilderBase::<Assembler_3cdf>::Asm(
                 this as *mut WasmGraphBuilderBase<Assembler_3cdf>,
@@ -2388,7 +2378,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             &WasmFloat64ToTaggedDescriptor::new() as *const WasmFloat64ToTaggedDescriptor
                 as *const CallInterfaceDescriptor,
             0,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             properties,
             stub_call_mode::kCallBuiltinPointer,
         );
@@ -2415,7 +2405,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
     pub unsafe fn CallBuiltin_87bd(
         this: *mut Self,
         name: Builtin,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         args: V<WordWithBits<32>>,
     ) -> OpIndex {
         let call_descriptor = Linkage::GetStubCallDescriptor(
@@ -2425,7 +2415,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             &WasmInt32ToHeapNumberDescriptor::new() as *const WasmInt32ToHeapNumberDescriptor
                 as *const CallInterfaceDescriptor,
             0,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             properties,
             stub_call_mode::kCallBuiltinPointer,
         );
@@ -2452,7 +2442,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
     pub unsafe fn CallBuiltin_1886(
         this: *mut Self,
         name: Builtin,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         args: V<WasmInternalFunction>,
         args_4: V<Context>,
     ) -> OpIndex {
@@ -2463,7 +2453,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             &WasmInternalFunctionCreateExternalDescriptor::new() as *const WasmInternalFunctionCreateExternalDescriptor
                 as *const CallInterfaceDescriptor,
             0,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             properties,
             stub_call_mode::kCallBuiltinPointer,
         );
@@ -2490,7 +2480,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
     pub unsafe fn CallBuiltin_c720(
         this: *mut Self,
         name: Builtin,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         args: V<Object>,
         args_4: V<Context>,
     ) -> OpIndex {
@@ -2501,7 +2491,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             &WasmTaggedNonSmiToInt32Descriptor::new() as *const WasmTaggedNonSmiToInt32Descriptor
                 as *const CallInterfaceDescriptor,
             0,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             properties,
             stub_call_mode::kCallBuiltinPointer,
         );
@@ -2528,7 +2518,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
     pub unsafe fn CallBuiltin_41ac(
         this: *mut Self,
         name: Builtin,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         args: V<Object>,
         args_4: V<Context>,
     ) -> OpIndex {
@@ -2539,7 +2529,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
             &WasmTaggedToFloat64Descriptor::new() as *const WasmTaggedToFloat64Descriptor
                 as *const CallInterfaceDescriptor,
             0,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             properties,
             stub_call_mode::kCallBuiltinPointer,
         );
@@ -2574,7 +2564,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         V::<JSArray>::new_OpIndex(Self::CallBuiltin_8f04(
             this,
             builtin::WasmAllocateJSArray,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
             array_length,
             context,
         ))
@@ -2962,7 +2952,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                                         bound
                                     } != 0
                                 {
-                                    Var_Float32_c488::turboshaft_op_assign_ConstOrV_Float32_f32_ff52f(result as *mut Var_Float32_c488, ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_TruncateFloat64ToFloat32_ConstOrV_Float64_f64_408a9(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(Self::CallBuiltin_41ac(this, builtin::WasmTaggedToFloat64, Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties), value, context)))));
+                                    Var_Float32_c488::turboshaft_op_assign_ConstOrV_Float32_f32_ff52f(result as *mut Var_Float32_c488, ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_TruncateFloat64ToFloat32_ConstOrV_Float64_f64_408a9(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(Self::CallBuiltin_41ac(this, builtin::WasmTaggedToFloat64, <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties), value, context)))));
                                 }
                                 if bound != 0 {
                                     AssemblerOpInterface::<ReducerBase<GraphEmitter_79b1>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_cd3db(&raw mut (*WasmGraphBuilderBase::<Assembler_3cdf>::Asm(this as *mut WasmGraphBuilderBase<Assembler_3cdf>)).base_SelectLoweringReducer_a2e4.base.base.base.base.base.base.base, &raw mut state);
@@ -3074,7 +3064,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                                             Self::CallBuiltin_41ac(
                                                 this,
                                                 builtin::WasmTaggedToFloat64,
-                                                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                                                <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                                                 value,
                                                 context,
                                             ),
@@ -3170,7 +3160,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
                         ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(Self::CallBuiltin_c720(
                             this,
                             builtin::WasmTaggedNonSmiToInt32,
-                            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                             value,
                             context,
                         )),
@@ -4010,7 +4000,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_3cdf> {
         V::<FixedArray>::new_OpIndex(Self::CallBuiltin_ec62(
             this,
             builtin::IterableToFixedArrayForWasm,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             iterable,
             length,
             context,
@@ -4139,7 +4129,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                         V_Number::new_OpIndex(Self::CallBuiltin_aaae(
                             this,
                             builtin::WasmInt32ToHeapNumber,
-                            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                             value,
                         )),
                     );
@@ -4186,7 +4176,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                         V::<Object>::new_OpIndex(Self::CallBuiltin_1864(
                             this,
                             builtin::WasmInternalFunctionCreateExternal,
-                            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                             internal,
                             context,
                         )),
@@ -4224,8 +4214,8 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
             match type_.base.numeric_kind() {
                 numeric_kind::kI32 => return V::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(Self::turboshaft_BuildChangeInt32ToNumber_V_Word32_6b032(this, V::<WordWithBits<32>>::new_OpIndex(ret_))),
                 numeric_kind::kI64 => return V::<Object>::new_T::<BigInt>(WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::wasm_BuildChangeInt64ToBigInt_V_Word64_StubCallMode_9d3ec(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>, V::<WordWithBits<64>>::new_OpIndex(ret_), stub_call_mode::kCallBuiltinPointer)),
-                numeric_kind::kF32 => return V::<Object>::new_OpIndex(Self::CallBuiltin_0da5(this, builtin::WasmFloat32ToNumber, Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties), ret_)),
-                numeric_kind::kF64 => return V::<Object>::new_OpIndex(Self::CallBuiltin_19e2(this, builtin::WasmFloat64ToNumber, Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties), ret_)),
+                numeric_kind::kF32 => return V::<Object>::new_OpIndex(Self::CallBuiltin_0da5(this, builtin::WasmFloat32ToNumber, <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties), ret_)),
+                numeric_kind::kF64 => return V::<Object>::new_OpIndex(Self::CallBuiltin_19e2(this, builtin::WasmFloat64ToNumber, <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties), ret_)),
                 numeric_kind::kS128 | numeric_kind::kI8 | numeric_kind::kI16 | numeric_kind::kF16 => {
                     rt::fatal!(V8_Fatal, c"unreachable code");
                 }
@@ -4780,7 +4770,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
     pub unsafe fn CallBuiltin_d1fa(
         this: *mut Self,
         name: Builtin,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         args: V_Number,
         args_4: V<Object>,
     ) -> OpIndex {
@@ -4791,7 +4781,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
             &WasmAllocateJSArrayDescriptor::new() as *const WasmAllocateJSArrayDescriptor
                 as *const CallInterfaceDescriptor,
             0,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             properties,
             stub_call_mode::kCallBuiltinPointer,
         );
@@ -4815,12 +4805,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
     }
 
     #[inline]
-    pub unsafe fn CallBuiltin_0da5(
-        this: *mut Self,
-        name: Builtin,
-        properties: Flags<u8, u8>,
-        args: OpIndex,
-    ) -> OpIndex {
+    pub unsafe fn CallBuiltin_0da5(this: *mut Self, name: Builtin, properties: Flags<u8>, args: OpIndex) -> OpIndex {
         let call_descriptor = Linkage::GetStubCallDescriptor(
             Assembler_GraphVisitor_242c::graph_zone(WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(
                 this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>,
@@ -4828,7 +4813,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
             &WasmFloat32ToNumberDescriptor::new() as *const WasmFloat32ToNumberDescriptor
                 as *const CallInterfaceDescriptor,
             0,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             properties,
             stub_call_mode::kCallBuiltinPointer,
         );
@@ -4852,12 +4837,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
     }
 
     #[inline]
-    pub unsafe fn CallBuiltin_19e2(
-        this: *mut Self,
-        name: Builtin,
-        properties: Flags<u8, u8>,
-        args: OpIndex,
-    ) -> OpIndex {
+    pub unsafe fn CallBuiltin_19e2(this: *mut Self, name: Builtin, properties: Flags<u8>, args: OpIndex) -> OpIndex {
         let call_descriptor = Linkage::GetStubCallDescriptor(
             Assembler_GraphVisitor_242c::graph_zone(WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(
                 this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>,
@@ -4865,7 +4845,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
             &WasmFloat64ToTaggedDescriptor::new() as *const WasmFloat64ToTaggedDescriptor
                 as *const CallInterfaceDescriptor,
             0,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             properties,
             stub_call_mode::kCallBuiltinPointer,
         );
@@ -4892,7 +4872,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
     pub unsafe fn CallBuiltin_aaae(
         this: *mut Self,
         name: Builtin,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         args: V<WordWithBits<32>>,
     ) -> OpIndex {
         let call_descriptor = Linkage::GetStubCallDescriptor(
@@ -4902,7 +4882,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
             &WasmInt32ToHeapNumberDescriptor::new() as *const WasmInt32ToHeapNumberDescriptor
                 as *const CallInterfaceDescriptor,
             0,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             properties,
             stub_call_mode::kCallBuiltinPointer,
         );
@@ -4929,7 +4909,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
     pub unsafe fn CallBuiltin_1864(
         this: *mut Self,
         name: Builtin,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         args: V<WasmInternalFunction>,
         args_4: V<Context>,
     ) -> OpIndex {
@@ -4940,7 +4920,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
             &WasmInternalFunctionCreateExternalDescriptor::new() as *const WasmInternalFunctionCreateExternalDescriptor
                 as *const CallInterfaceDescriptor,
             0,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             properties,
             stub_call_mode::kCallBuiltinPointer,
         );
@@ -4967,7 +4947,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
     pub unsafe fn CallBuiltin_07ed(
         this: *mut Self,
         name: Builtin,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         args: V<Object>,
         args_4: V<Context>,
     ) -> OpIndex {
@@ -4978,7 +4958,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
             &WasmTaggedNonSmiToInt32Descriptor::new() as *const WasmTaggedNonSmiToInt32Descriptor
                 as *const CallInterfaceDescriptor,
             0,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             properties,
             stub_call_mode::kCallBuiltinPointer,
         );
@@ -5005,7 +4985,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
     pub unsafe fn CallBuiltin_950d(
         this: *mut Self,
         name: Builtin,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         args: V<Object>,
         args_4: V<Context>,
     ) -> OpIndex {
@@ -5016,7 +4996,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
             &WasmTaggedToFloat64Descriptor::new() as *const WasmTaggedToFloat64Descriptor
                 as *const CallInterfaceDescriptor,
             0,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             properties,
             stub_call_mode::kCallBuiltinPointer,
         );
@@ -5050,7 +5030,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
         V::<JSArray>::new_OpIndex(Self::CallBuiltin_d1fa(
             this,
             builtin::WasmAllocateJSArray,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
             array_length,
             context,
         ))
@@ -5467,7 +5447,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                                         bound
                                     } != 0
                                 {
-                                    Var_Float32_76c0::turboshaft_op_assign_ConstOrV_Float32_f32_4030c(result as *mut Var_Float32_76c0, ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_TruncateFloat64ToFloat32_ConstOrV_Float64_f64_36629(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(Self::CallBuiltin_950d(this, builtin::WasmTaggedToFloat64, Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties), value, context)))));
+                                    Var_Float32_76c0::turboshaft_op_assign_ConstOrV_Float32_f32_4030c(result as *mut Var_Float32_76c0, ConstOrV_Float32_f32::new_Float32(AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_TruncateFloat64ToFloat32_ConstOrV_Float64_f64_36629(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, ConstOrV_Float64_f64::turboshaft_new_OpIndex_OpIndex_887_97efc(Self::CallBuiltin_950d(this, builtin::WasmTaggedToFloat64, <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties), value, context)))));
                                 }
                                 if bound != 0 {
                                     AssemblerOpInterface::<ReducerBase<GraphEmitter_2384>>::turboshaft_ControlFlowHelper_FinishIfBlock_ControlFlowHelper_IfState_ptr_06275(&raw mut (*WasmGraphBuilderBase::<Assembler_GraphVisitor_242c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_GraphVisitor_242c>)).base_GraphVisitor_6ba4.base.base.base.base.base.base.base.base.base, &raw mut state);
@@ -5579,7 +5559,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                                             Self::CallBuiltin_950d(
                                                 this,
                                                 builtin::WasmTaggedToFloat64,
-                                                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                                                <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                                                 value,
                                                 context,
                                             ),
@@ -5677,7 +5657,7 @@ impl WasmWrapperTSGraphBuilder<Assembler_GraphVisitor_242c> {
                         ConstOrV_Word32_u32::turboshaft_new_OpIndex_OpIndex_887_38752(Self::CallBuiltin_07ed(
                             this,
                             builtin::WasmTaggedNonSmiToInt32,
-                            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                             value,
                             context,
                         )),
@@ -6294,8 +6274,8 @@ pub unsafe fn GetBuiltinCallDescriptor(name: Builtin, zone: *mut Zone) -> *const
         /* zone */ zone,
         /* descriptor */ &raw const interface_descriptor,
         /* stack parameter count */ interface_descriptor.GetStackParameterCount(),
-        Flags::<u32, u32>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
-        Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+        <Flags<u32>>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
+        <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
         stub_call_mode::kCallBuiltinPointer,
     ); // stub call mode
     TSCallDescriptor::Create(

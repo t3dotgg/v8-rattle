@@ -9,7 +9,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_c651_ec651, make_unique_T_712, unique_ptr_62fd, unique_ptr_9f3b, unique_ptr_e877,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::division_by_constant::{
     MagicNumbersForDivision, SignedDivisionByConstant_u32, SignedDivisionByConstant_usize,
     UnsignedDivisionByConstant_u32, UnsignedDivisionByConstant_usize,
@@ -543,11 +543,11 @@ pub static DivisionByConstant_Signed32_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_DivisionByConstant_Signed32_Test_test_info_() {
     *DivisionByConstant_Signed32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c651_ec651);
-        string::ctor_0(t_1.p(), c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Signed32".as_ptr(),
@@ -557,7 +557,7 @@ pub unsafe fn start_DivisionByConstant_Signed32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -998,11 +998,11 @@ pub static DivisionByConstant_Unsigned32_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_DivisionByConstant_Unsigned32_Test_test_info_() {
     *DivisionByConstant_Unsigned32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e877);
-        string::ctor_0(t_1.p(), c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Unsigned32".as_ptr(),
@@ -1012,7 +1012,7 @@ pub unsafe fn start_DivisionByConstant_Unsigned32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1512,11 +1512,11 @@ pub static DivisionByConstant_Signed64_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_DivisionByConstant_Signed64_Test_test_info_() {
     *DivisionByConstant_Signed64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9f3b);
-        string::ctor_0(t_1.p(), c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Signed64".as_ptr(),
@@ -1526,7 +1526,7 @@ pub unsafe fn start_DivisionByConstant_Signed64_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1967,11 +1967,11 @@ pub static DivisionByConstant_Unsigned64_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_DivisionByConstant_Unsigned64_Test_test_info_() {
     *DivisionByConstant_Unsigned64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_62fd);
-        string::ctor_0(t_1.p(), c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DivisionByConstant".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Unsigned64".as_ptr(),
@@ -1981,7 +1981,7 @@ pub unsafe fn start_DivisionByConstant_Unsigned64_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/division-by-constant-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

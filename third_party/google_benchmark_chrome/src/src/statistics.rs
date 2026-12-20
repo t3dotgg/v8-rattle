@@ -17,15 +17,16 @@
 
 use crate::lib::__algorithm::nth_element::nth_element___wrap_iter_f64_ptr;
 use crate::lib::__numeric::inner_product::inner_product_22e3;
-use crate::lib::__tree::{__tree_const_iterator_f38d, __tree_iterator_c21f, __tree_node_3459, __tree_node_8d61};
-use crate::lib::__utility::pair::pair;
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_const_iterator_f38d, __tree_iterator_c21f};
+use crate::lib::__utility::pair::{pair_const_string_Counter, pair_const_string_CounterStat};
 use crate::lib::__vector::vector::{vector_Run, vector_Statistics, vector_f64};
 use crate::lib::map::{
     UserCounters, __Cr_op_eq_T_T_414b9, __Cr_op_ne_T_T_02a41, __Cr_op_ne_T_T_c0603, __map_const_iterator,
     __map_iterator, map_string_CounterStat,
 };
 use crate::lib::math::fpclassify;
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8_string_ref};
+use crate::opaque::{__value_type_string_Counter, __value_type_string_CounterStat};
 use crate::test_::benchmarks::cpp::copies::lib::__algorithm::count_if::count_if___wrap_iter_const_Run_ptr_Lambda;
 use crate::test_::benchmarks::cpp::copies::lib::__algorithm::find_if::find_if___wrap_iter_const_Run_ptr_Lambda;
 use crate::test_::benchmarks::cpp::copies::lib::__algorithm::max_element::max_element___wrap_iter_f64_ptr;
@@ -200,14 +201,29 @@ pub unsafe fn ComputeStats(ret: *mut vector_Run, reports: *const vector_Run) {
         if !ComputeStats_Lambda::call(&raw const is_successful, r) {
             continue;
         }
-        let mut begin_2 = UserCounters::begin_const::<__tree_node_8d61>(&raw const (*r).counters);
-        let end_2 = UserCounters::end_const::<__tree_node_8d61>(&raw const (*r).counters);
-        while __Cr_op_ne_T_T_02a41::<string, Counter, __tree_node_8d61>(begin_2, end_2) {
+        let mut begin_2 = UserCounters::begin_const::<
+            __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
+        >(&raw const (*r).counters);
+        let end_2 = UserCounters::end_const::<
+            __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
+        >(&raw const (*r).counters);
+        while __Cr_op_ne_T_T_02a41::<
+            basic_string<i8>,
+            Counter,
+            __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
+        >(begin_2, end_2)
+        {
             let cnt = __map_const_iterator::<__tree_const_iterator_f38d>::__Cr_op_deref_const_ff0ab(&raw const begin_2);
             let mut it = map_string_CounterStat::__Cr_find_string_ref_ad113(counter_stats, &raw const (*cnt).first);
-            if __Cr_op_eq_T_T_414b9::<string, ComputeStats_CounterStat, __tree_node_3459>(
+            if __Cr_op_eq_T_T_414b9::<
+                basic_string<i8>,
+                ComputeStats_CounterStat,
+                __Cr___tree_node_c55ed<__value_type_string_CounterStat, pair_const_string_CounterStat>,
+            >(
                 it,
-                map_string_CounterStat::end::<__tree_node_3459>(counter_stats),
+                map_string_CounterStat::end::<
+                    __Cr___tree_node_c55ed<__value_type_string_CounterStat, pair_const_string_CounterStat>,
+                >(counter_stats),
             ) {
                 it = map_string_CounterStat::emplace_string_ref_CounterStat(
                     counter_stats,
@@ -237,9 +253,18 @@ pub unsafe fn ComputeStats(ret: *mut vector_Run, reports: *const vector_Run) {
         vector_f64::__Cr_emplace_back_T_1091_2584d(&raw mut real_accumulated_time_stat, (*run).real_accumulated_time);
         vector_f64::__Cr_emplace_back_T_1091_2584d(&raw mut cpu_accumulated_time_stat, (*run).cpu_accumulated_time);
         // user counters
-        let mut begin_4 = UserCounters::begin_const::<__tree_node_8d61>(&raw const (*run).counters);
-        let end_4 = UserCounters::end_const::<__tree_node_8d61>(&raw const (*run).counters);
-        while __Cr_op_ne_T_T_02a41::<string, Counter, __tree_node_8d61>(begin_4, end_4) {
+        let mut begin_4 = UserCounters::begin_const::<
+            __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
+        >(&raw const (*run).counters);
+        let end_4 = UserCounters::end_const::<
+            __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
+        >(&raw const (*run).counters);
+        while __Cr_op_ne_T_T_02a41::<
+            basic_string<i8>,
+            Counter,
+            __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
+        >(begin_4, end_4)
+        {
             let cnt = __map_const_iterator::<__tree_const_iterator_f38d>::__Cr_op_deref_const_ff0ab(&raw const begin_4);
             let mut it = map_string_CounterStat::__Cr_find_string_ref_ad113(counter_stats, &raw const (*cnt).first);
             GetNullLogInstance();
@@ -251,15 +276,15 @@ pub unsafe fn ComputeStats(ret: *mut vector_Run, reports: *const vector_Run) {
         }
     }
     // Only add label if it is same for all runs
-    rt::local!(report_label, string);
-    string::__Cr_ctor_string_ref_366d5(report_label, &raw const (*successful_run.op_arrow()).report_label);
+    rt::local!(report_label, basic_string<i8>);
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(report_label, &raw const (*successful_run.op_arrow()).report_label);
     let _report_label = rt::guard(report_label);
     for run in rt::each(vector_Run::begin_const(reports).__i_, vector_Run::end_const(reports).__i_) {
         if !ComputeStats_Lambda::call(&raw const is_successful, run) {
             continue;
         }
         if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(&raw const (*run).report_label, report_label) {
-            string::op_assign_i8_ptr(report_label, rt::EMPTY.as_ptr());
+            <basic_string<i8>>::op_assign_i8_ptr(report_label, rt::EMPTY.as_ptr());
             break;
         }
     }
@@ -280,9 +305,9 @@ pub unsafe fn ComputeStats(ret: *mut vector_Run, reports: *const vector_Run) {
         (*data).threads = (*successful_run.op_arrow()).threads;
         (*data).repetitions = (*successful_run.op_arrow()).repetitions;
         (*data).repetition_index = BenchmarkReporter_Run::no_repetition_index;
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*data).aggregate_name, &raw const (*Stat).name_);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*data).aggregate_name, &raw const (*Stat).name_);
         (*data).aggregate_unit = (*Stat).unit_;
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*data).report_label, report_label);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*data).report_label, report_label);
         // It is incorrect to say that an aggregate is computed over
         // run's iterations, because those iterations already got averaged.
         // Similarly, if there are N repetitions with 1 iterations each,
@@ -302,11 +327,20 @@ pub unsafe fn ComputeStats(ret: *mut vector_Run, reports: *const vector_Run) {
         }
         (*data).time_unit = (*successful_run.op_arrow()).time_unit;
         // user counters
-        let mut begin_7 = map_string_CounterStat::begin::<__tree_node_3459>(counter_stats);
-        let end_7 = map_string_CounterStat::end::<__tree_node_3459>(counter_stats);
-        while __Cr_op_ne_T_T_c0603::<string, ComputeStats_CounterStat, __tree_node_3459>(begin_7, end_7) {
+        let mut begin_7 = map_string_CounterStat::begin::<
+            __Cr___tree_node_c55ed<__value_type_string_CounterStat, pair_const_string_CounterStat>,
+        >(counter_stats);
+        let end_7 = map_string_CounterStat::end::<
+            __Cr___tree_node_c55ed<__value_type_string_CounterStat, pair_const_string_CounterStat>,
+        >(counter_stats);
+        while __Cr_op_ne_T_T_c0603::<
+            basic_string<i8>,
+            ComputeStats_CounterStat,
+            __Cr___tree_node_c55ed<__value_type_string_CounterStat, pair_const_string_CounterStat>,
+        >(begin_7, end_7)
+        {
             let kv = __map_iterator::<__tree_iterator_c21f>::__Cr_op_deref_const_c8ca7(&raw const begin_7)
-                as *const pair<string, ComputeStats_CounterStat>;
+                as *const pair_const_string_CounterStat;
             // Do *NOT* rescale the custom counters. They are already properly scaled.
             let uc_stat: f64 = rt::known((*Stat).compute_)(&raw const (*kv).second.s);
             let c = Counter::new(

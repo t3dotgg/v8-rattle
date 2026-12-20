@@ -9,7 +9,7 @@ use crate::lib::__memory::unique_ptr::{
     make_unique_T_712, unique_ptr_07d7, unique_ptr_11d9, unique_ptr_26b3, unique_ptr_33d6, unique_ptr_3e26,
     unique_ptr_5d2c, unique_ptr_6fe5, unique_ptr_a800, unique_ptr_b7c2, unique_ptr_da00, unique_ptr_e52d,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::codegen::aligned_slot_allocator::AlignedSlotAllocator;
 use crate::src::compiler::frame::Frame;
 use crate::src::zone::zone::Zone;
@@ -238,11 +238,11 @@ pub static FrameTest_Constructor_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_FrameTest_Constructor_Test_test_info_() {
     *FrameTest_Constructor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a800);
-        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Constructor".as_ptr(),
@@ -252,7 +252,7 @@ pub unsafe fn start_FrameTest_Constructor_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -449,11 +449,11 @@ pub static FrameTest_ReserveSpillSlots_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_FrameTest_ReserveSpillSlots_Test_test_info_() {
     *FrameTest_ReserveSpillSlots_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_07d7);
-        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReserveSpillSlots".as_ptr(),
@@ -463,7 +463,7 @@ pub unsafe fn start_FrameTest_ReserveSpillSlots_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -882,11 +882,11 @@ pub static FrameTest_EnsureReturnSlots_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_FrameTest_EnsureReturnSlots_Test_test_info_() {
     *FrameTest_EnsureReturnSlots_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_11d9);
-        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EnsureReturnSlots".as_ptr(),
@@ -896,7 +896,7 @@ pub unsafe fn start_FrameTest_EnsureReturnSlots_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1206,11 +1206,11 @@ pub static FrameTest_AllocateSavedCalleeRegisterSlots_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FrameTest_AllocateSavedCalleeRegisterSlots_Test_test_info_() {
     *FrameTest_AllocateSavedCalleeRegisterSlots_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6fe5);
-        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateSavedCalleeRegisterSlots".as_ptr(),
@@ -1220,7 +1220,7 @@ pub unsafe fn start_FrameTest_AllocateSavedCalleeRegisterSlots_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1530,11 +1530,11 @@ pub static FrameTest_AlignSavedCalleeRegisterSlots_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FrameTest_AlignSavedCalleeRegisterSlots_Test_test_info_() {
     *FrameTest_AlignSavedCalleeRegisterSlots_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b7c2);
-        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AlignSavedCalleeRegisterSlots".as_ptr(),
@@ -1544,7 +1544,7 @@ pub unsafe fn start_FrameTest_AlignSavedCalleeRegisterSlots_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2047,11 +2047,11 @@ pub static FrameTest_AllocateSpillSlotAligned_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_FrameTest_AllocateSpillSlotAligned_Test_test_info_() {
     *FrameTest_AllocateSpillSlotAligned_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_3e26);
-            string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"AllocateSpillSlotAligned".as_ptr(),
@@ -2061,7 +2061,7 @@ pub unsafe fn start_FrameTest_AllocateSpillSlotAligned_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2427,11 +2427,11 @@ pub static FrameTest_AllocateSpillSlotAlignedWithReturns_Test_test_info_: rt::La
 
 pub unsafe fn start_FrameTest_AllocateSpillSlotAlignedWithReturns_Test_test_info_() {
     *FrameTest_AllocateSpillSlotAlignedWithReturns_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_33d6);
-        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateSpillSlotAlignedWithReturns".as_ptr(),
@@ -2441,7 +2441,7 @@ pub unsafe fn start_FrameTest_AllocateSpillSlotAlignedWithReturns_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2831,11 +2831,11 @@ pub static FrameTest_AllocateSpillSlotAndEndSpillArea_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FrameTest_AllocateSpillSlotAndEndSpillArea_Test_test_info_() {
     *FrameTest_AllocateSpillSlotAndEndSpillArea_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_da00);
-        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateSpillSlotAndEndSpillArea".as_ptr(),
@@ -2845,7 +2845,7 @@ pub unsafe fn start_FrameTest_AllocateSpillSlotAndEndSpillArea_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3206,11 +3206,11 @@ pub static FrameTest_AllocateSpillSlotOverAligned_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FrameTest_AllocateSpillSlotOverAligned_Test_test_info_() {
     *FrameTest_AllocateSpillSlotOverAligned_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e52d);
-        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateSpillSlotOverAligned".as_ptr(),
@@ -3220,7 +3220,7 @@ pub unsafe fn start_FrameTest_AllocateSpillSlotOverAligned_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3444,11 +3444,11 @@ pub static FrameTest_AllocateSpillSlotUnderAligned_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FrameTest_AllocateSpillSlotUnderAligned_Test_test_info_() {
     *FrameTest_AllocateSpillSlotUnderAligned_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_26b3);
-        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateSpillSlotUnderAligned".as_ptr(),
@@ -3458,7 +3458,7 @@ pub unsafe fn start_FrameTest_AllocateSpillSlotUnderAligned_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3711,11 +3711,11 @@ pub static FrameTest_AlignFrame_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_FrameTest_AlignFrame_Test_test_info_() {
     *FrameTest_AlignFrame_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5d2c);
-        string::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FrameTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AlignFrame".as_ptr(),
@@ -3725,7 +3725,7 @@ pub unsafe fn start_FrameTest_AlignFrame_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/frame-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

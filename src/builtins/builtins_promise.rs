@@ -20,8 +20,9 @@ impl PromiseBuiltins {
         Context::MIN_CONTEXT_SLOTS;
     /// Whether to trigger a debug event or not. Used in catch
     /// prediction.
-    pub const kDebugEventSlot: PromiseBuiltins_PromiseResolvingFunctionContextSlot = 3;
-    pub const kPromiseContextLength: PromiseBuiltins_PromiseResolvingFunctionContextSlot = 4;
+    pub const kDebugEventSlot: PromiseBuiltins_PromiseResolvingFunctionContextSlot =
+        Self::kPromiseIfNotResolvedSlot + 1;
+    pub const kPromiseContextLength: PromiseBuiltins_PromiseResolvingFunctionContextSlot = Self::kDebugEventSlot + 1;
 }
 
 /// TODO(bmeurer): Move this to a proper context map in contexts.h?
@@ -32,10 +33,13 @@ impl PromiseBuiltins {
     pub const kPromiseAllResolveElementRemainingSlot: PromiseBuiltins_PromiseAllResolveElementContextSlots =
         Context::MIN_CONTEXT_SLOTS;
     /// Promise capability from Promise.all
-    pub const kPromiseAllResolveElementCapabilitySlot: PromiseBuiltins_PromiseAllResolveElementContextSlots = 3;
+    pub const kPromiseAllResolveElementCapabilitySlot: PromiseBuiltins_PromiseAllResolveElementContextSlots =
+        Self::kPromiseAllResolveElementRemainingSlot + 1;
     /// Values array from Promise.all
-    pub const kPromiseAllResolveElementValuesSlot: PromiseBuiltins_PromiseAllResolveElementContextSlots = 4;
-    pub const kPromiseAllResolveElementLength: PromiseBuiltins_PromiseAllResolveElementContextSlots = 5;
+    pub const kPromiseAllResolveElementValuesSlot: PromiseBuiltins_PromiseAllResolveElementContextSlots =
+        Self::kPromiseAllResolveElementCapabilitySlot + 1;
+    pub const kPromiseAllResolveElementLength: PromiseBuiltins_PromiseAllResolveElementContextSlots =
+        Self::kPromiseAllResolveElementValuesSlot + 1;
 }
 
 pub type PromiseBuiltins_PromiseAnyRejectElementContextSlots = u32;
@@ -44,16 +48,19 @@ impl PromiseBuiltins {
     pub const kPromiseAnyRejectElementRemainingSlot: PromiseBuiltins_PromiseAnyRejectElementContextSlots =
         Context::MIN_CONTEXT_SLOTS;
     /// Promise capability from Promise.any
-    pub const kPromiseAnyRejectElementCapabilitySlot: PromiseBuiltins_PromiseAnyRejectElementContextSlots = 3;
+    pub const kPromiseAnyRejectElementCapabilitySlot: PromiseBuiltins_PromiseAnyRejectElementContextSlots =
+        Self::kPromiseAnyRejectElementRemainingSlot + 1;
     /// errors array from Promise.any
-    pub const kPromiseAnyRejectElementErrorsSlot: PromiseBuiltins_PromiseAnyRejectElementContextSlots = 4;
-    pub const kPromiseAnyRejectElementLength: PromiseBuiltins_PromiseAnyRejectElementContextSlots = 5;
+    pub const kPromiseAnyRejectElementErrorsSlot: PromiseBuiltins_PromiseAnyRejectElementContextSlots =
+        Self::kPromiseAnyRejectElementCapabilitySlot + 1;
+    pub const kPromiseAnyRejectElementLength: PromiseBuiltins_PromiseAnyRejectElementContextSlots =
+        Self::kPromiseAnyRejectElementErrorsSlot + 1;
 }
 
 pub type PromiseBuiltins_FunctionContextSlot = u32;
 impl PromiseBuiltins {
     pub const kCapabilitySlot: PromiseBuiltins_FunctionContextSlot = Context::MIN_CONTEXT_SLOTS;
-    pub const kCapabilitiesContextLength: PromiseBuiltins_FunctionContextSlot = 3;
+    pub const kCapabilitiesContextLength: PromiseBuiltins_FunctionContextSlot = Self::kCapabilitySlot + 1;
 }
 
 /// This is used by the Promise.prototype.finally builtin to store
@@ -63,8 +70,8 @@ impl PromiseBuiltins {
 pub type PromiseBuiltins_PromiseFinallyContextSlot = u32;
 impl PromiseBuiltins {
     pub const kOnFinallySlot: PromiseBuiltins_PromiseFinallyContextSlot = Context::MIN_CONTEXT_SLOTS;
-    pub const kConstructorSlot: PromiseBuiltins_PromiseFinallyContextSlot = 3;
-    pub const kPromiseFinallyContextLength: PromiseBuiltins_PromiseFinallyContextSlot = 4;
+    pub const kConstructorSlot: PromiseBuiltins_PromiseFinallyContextSlot = Self::kOnFinallySlot + 1;
+    pub const kPromiseFinallyContextLength: PromiseBuiltins_PromiseFinallyContextSlot = Self::kConstructorSlot + 1;
 }
 
 /// This is used by the ThenFinally and CatchFinally builtins to
@@ -72,5 +79,6 @@ impl PromiseBuiltins {
 pub type PromiseBuiltins_PromiseValueThunkOrReasonContextSlot = u32;
 impl PromiseBuiltins {
     pub const kValueSlot: PromiseBuiltins_PromiseValueThunkOrReasonContextSlot = Context::MIN_CONTEXT_SLOTS;
-    pub const kPromiseValueThunkOrReasonContextLength: PromiseBuiltins_PromiseValueThunkOrReasonContextSlot = 3;
+    pub const kPromiseValueThunkOrReasonContextLength: PromiseBuiltins_PromiseValueThunkOrReasonContextSlot =
+        Self::kValueSlot + 1;
 }

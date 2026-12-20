@@ -18,10 +18,9 @@ use crate::lib::__memory::allocate_at_least::{
     __Cr___allocate_at_least_T_usize_45_a23df, __Cr___allocate_at_least_T_usize_45_d375d, __allocation_result,
 };
 use crate::lib::__memory::allocator::{
-    allocator, allocator_pair_string_string, allocator_pair_usize_const_i8_ptr, allocator_pair_usize_usize_ptr,
-    allocator_string_view,
+    allocator, allocator_pair_usize_const_i8_ptr, allocator_pair_usize_usize_ptr, allocator_string_view,
 };
-use crate::lib::__memory::allocator_traits::allocator_traits;
+use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_allocator_string};
 use crate::lib::__memory::shared_ptr::{shared_ptr, weak_ptr};
 use crate::lib::__memory::uninitialized_algorithms::{
     __Cr___uninitialized_allocator_relocate_T_T_T_T_402_9d3c7,
@@ -35,8 +34,8 @@ use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf}
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::pair::{
-    __Cr_pair_fn_void_ptr_0232b, pair, pair_const_string_view_i32, pair_span_const_u8_span_const_u8,
-    pair_string_view_bool,
+    __Cr_pair_fn_void_ptr_0232b, pair, pair_const_string_const_string, pair_const_string_f64,
+    pair_const_string_view_i32, pair_const_u32_string, pair_span_const_u8_span_const_u8, pair_string_view_bool,
 };
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::__vector::vector::{
@@ -47,11 +46,11 @@ use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::list::{__Cr_list_f801f, list_ElementOfImplCorpusType, list_i32, list_tuple_i8};
 use crate::lib::map::{__map_iterator, map_i32_i32};
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
-use crate::lib::tuple::{__Cr_tuple_273e7, __Cr_tuple_39ed7, tuple_array_i32_4};
+use crate::lib::tuple::{__Cr_tuple_39ed7, tuple_array_i32_4};
 use crate::opaque::JSDispatchHandleAliasTag;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::platform::platform::OS_SharedLibraryAddress;
@@ -148,7 +147,7 @@ use crate::experimental::redline::mutators::probing::Hit;
 #[cfg(feature = "redline")]
 use crate::lib::__memory::unique_ptr::{unique_ptr_Generator, unique_ptr_Mutator, unique_ptr_Reducer, unique_ptr_Worker};
 #[cfg(feature = "redline")]
-use crate::lib::__utility::pair::pair_string_view_Expression_ptr;
+use crate::lib::__utility::pair::{pair_string_JsonValue, pair_string_view_Expression_ptr};
 #[cfg(feature = "redline")]
 use crate::lib::__vector::vector::{__Cr_vector_Expression_ptr_1a37f, __Cr_vector_Statement_ptr_35b77, vector_ArgSpec};
 #[cfg(feature = "shell")]
@@ -198,6 +197,8 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_Rule, unique_ptr_Symbol, unique_ptr_Type,
 };
 #[cfg(feature = "torque_base")]
+use crate::lib::__utility::pair::{pair_GenericCallable_ptr_string, pair_const_string_JsonValue};
+#[cfg(feature = "torque_base")]
 use crate::lib::__vector::vector::vector_Declaration_ptr;
 #[cfg(feature = "torque_base")]
 use crate::lib::map::JsonObject;
@@ -228,7 +229,7 @@ use crate::src::torque::source_positions::{SourceId, SourcePosition};
 use crate::src::torque::torque_parser::EnumEntry;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::types::{
-    AggregateType, BitField, BuiltinPointerType, ClassType, Field, LabelDeclaration, Signature, TypeChecker,
+    AggregateType, BitField, BuiltinPointerType, ClassType, Field, LabelDeclaration, Signature, Type, TypeChecker,
     VisitResult,
 };
 #[cfg(feature = "torque_base")]
@@ -239,6 +240,8 @@ use crate::experimental::fuzztests::modules_fuzztest::{DriverActionSpec, EdgeSpe
 use crate::include::cppgc::member::BasicMember_const_GCed_a77d;
 #[cfg(feature = "unittests")]
 use crate::include::cppgc::persistent::BasicPersistent_GCed_240_StrongPersistentPolicy;
+#[cfg(feature = "unittests")]
+use crate::lib::__memory::allocator::allocator_DictionaryEntry_string;
 #[cfg(feature = "unittests")]
 use crate::lib::__memory::shared_ptr::{
     __Cr_shared_ptr_TestInfo_012c5, __Cr_shared_ptr_TestInfo_01db1, __Cr_shared_ptr_TestInfo_03b8b,
@@ -269,7 +272,7 @@ use crate::lib::__memory::unique_ptr::{
 #[cfg(feature = "unittests")]
 use crate::lib::__optional::optional::__optional_move_base_ASTNode_0;
 #[cfg(feature = "unittests")]
-use crate::lib::__utility::pair::{pair_fn_const_void_ptr, pair_span_const_u8_9d38};
+use crate::lib::__utility::pair::{pair_fn_const_void_ptr, pair_span_const_u8_9d38, pair_string_Regexp_ptr};
 #[cfg(feature = "unittests")]
 use crate::lib::__vector::vector::__Cr_vector_Edge_d92ad;
 #[cfg(feature = "unittests")]
@@ -286,12 +289,12 @@ use crate::lib::third_party::abseil_cpp::absl::functional::internal::any_invocab
 #[cfg(feature = "unittests")]
 use crate::lib::tuple::{
     tuple_1705, tuple_225c, tuple_292b, tuple_4b37, tuple_59c5, tuple_5abf, tuple_5bd2, tuple_7018, tuple_7caf,
-    tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda, tuple_CopyableAny_aefe,
-    tuple_ElementOfImplCorpusType_u8, tuple_ParameterType_i32, tuple_ValueType_SharedFlag,
-    tuple_ValueType_bool_SharedFlag, tuple_b38f, tuple_bool_bool, tuple_c20e, tuple_ce01, tuple_cefd, tuple_d5eb,
-    tuple_d73d, tuple_f893, tuple_fff1, tuple_i32_TestCaseData, tuple_i32_i32_tuple_i32, tuple_i32_i32_vector_u8,
-    tuple_i32_i32_vector_u8_bool, tuple_list_i32_list_i32, tuple_string_CopyableAny, tuple_string_string,
-    tuple_vector_i32_i32,
+    tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda,
+    tuple_CopyableAny_CopyableAny, tuple_CopyableAny_aefe, tuple_ElementOfImplCorpusType_u8, tuple_ParameterType_i32,
+    tuple_ValueType_SharedFlag, tuple_ValueType_bool_SharedFlag, tuple_b38f, tuple_bool_bool, tuple_c20e, tuple_ce01,
+    tuple_cefd, tuple_d5eb, tuple_d73d, tuple_f893, tuple_fff1, tuple_i32_TestCaseData, tuple_i32_i32_tuple_i32,
+    tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool, tuple_list_i32_list_i32, tuple_string_CopyableAny,
+    tuple_string_string, tuple_u8_ElementOfImplCorpusType, tuple_vector_i32_i32,
 };
 #[cfg(feature = "unittests")]
 use crate::lib::variant::{
@@ -344,8 +347,6 @@ use crate::test_::unittests::compiler::x64::turboshaft_instruction_selector_x64_
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::list::list_24c3;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::lib::tuple::{__tuple_impl_2842, __tuple_impl_d752};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::variant::{variant_09ab, variant_1f78};
 #[cfg(feature = "unittests")]
@@ -503,11 +504,9 @@ use crate::include::v8_wasm::{CompiledWasmModule, WasmModuleObject};
 use crate::lib::__memory::allocate_at_least::__Cr___allocate_at_least_T_usize_45_a6fd3;
 #[cfg(feature = "v8")]
 use crate::lib::__memory::allocator::{
-    allocator_JSDispatchHandle, allocator_TaggedImpl_1_usize, allocator_UniqueArray_i8, allocator_de5c,
-    allocator_pair_VariableProxy_ptr_i32, allocator_pair_i32_V8StackTraceId_ptr, allocator_ssub_match,
+    allocator_JSDispatchHandle, allocator_TaggedImpl_1_usize, allocator_de5c, allocator_pair_VariableProxy_ptr_i32,
+    allocator_pair_i32_V8StackTraceId_ptr, allocator_ssub_match,
 };
-#[cfg(feature = "v8")]
-use crate::lib::__memory::shared_ptr::shared_ptr_Global_Value;
 #[cfg(feature = "v8")]
 use crate::lib::__memory::uninitialized_algorithms::{
     __Cr___uninitialized_allocator_relocate_T_T_T_T_402_90275,
@@ -552,8 +551,8 @@ use crate::lib::tuple::{tuple_Flag_ptr_Flag_ptr, tuple_Tagged_HeapObject_SlotTyp
 use crate::lib::unordered_map::unordered_map_9342;
 #[cfg(feature = "v8")]
 use crate::lib::variant::{
-    __Cr_variant_38731, __union_0_0_ElementOfImplCorpusType_i32, variant_ElementOfImplCorpusType_u32,
-    variant_ExitCodeT_SignalT, variant_HistogramUpdate_4b84, variant_WasmValue_PrintSymbol, variant_i32_string,
+    variant_ElementOfImplCorpusType_i32, variant_ElementOfImplCorpusType_u32, variant_ExitCodeT_SignalT,
+    variant_HistogramUpdate_4b84, variant_WasmValue_PrintSymbol, variant_i32_string,
     variant_i8_ElementOfImplCorpusType,
 };
 #[cfg(feature = "v8")]
@@ -632,7 +631,7 @@ use crate::src::compiler::node::Edge;
 #[cfg(feature = "v8")]
 use crate::src::compiler::operator::Operator;
 #[cfg(feature = "v8")]
-use crate::src::compiler::persistent_map::PersistentMap_i32_i32;
+use crate::src::compiler::persistent_map::compiler_PersistentMap_7814f;
 #[cfg(feature = "v8")]
 use crate::src::compiler::raw_machine_assembler::RawMachineAssembler_MakeReschedulable_LoopHeader;
 #[cfg(feature = "v8")]
@@ -649,14 +648,12 @@ use crate::src::compiler::turboshaft::late_load_elimination_reducer::{KeyData, M
 use crate::src::compiler::turboshaft::operations::VariableData;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::snapshot_table::{
-    NoKeyData, SnapshotTable_SnapshotData, turboshaft_SnapshotTableEntry_0c7b9, turboshaft_SnapshotTableEntry_13633,
+    SnapshotTable_SnapshotData, turboshaft_SnapshotTableEntry_0c7b9, turboshaft_SnapshotTableEntry_13633,
 };
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::{MaybeRedundantStoresKeyData, StoreObservability};
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::turbolev_graph_builder::GraphBuildingNodeProcessor_GeneratorSplitEdge;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::types::Type;
 #[cfg(feature = "v8")]
 use crate::src::compiler::zone_stats::ZoneStats_StatsScope;
 #[cfg(feature = "v8")]
@@ -864,7 +861,7 @@ use crate::src::parsing::parser::Parser;
 #[cfg(feature = "v8")]
 use crate::src::parsing::parser_base::ParserBase_DeclarationParsingResult_Declaration;
 #[cfg(feature = "v8")]
-use crate::src::parsing::preparser::{PreParser, PreParserExpression};
+use crate::src::parsing::preparser::PreParser;
 #[cfg(feature = "v8")]
 use crate::src::parsing::scanner_character_streams::{ChunkedStream_Chunk, Utf8ExternalStreamingStream_Chunk};
 #[cfg(feature = "v8")]
@@ -962,12 +959,9 @@ use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_allocator::{
     RecyclingZoneAllocator, RecyclingZoneAllocator_016b, RecyclingZoneAllocator_5840, RecyclingZoneAllocator_7aae,
     RecyclingZoneAllocator_9cb8, RecyclingZoneAllocator_c265, RecyclingZoneAllocator_e18e, ZoneAllocator,
-    internal_RecyclingZoneAllocator_SnapshotData_ptr_0ad03, internal_RecyclingZoneAllocator_SnapshotData_ptr_1a5d7,
-    internal_RecyclingZoneAllocator_SnapshotData_ptr_2454d, internal_RecyclingZoneAllocator_SnapshotData_ptr_24568,
-    internal_RecyclingZoneAllocator_SnapshotData_ptr_26d2d, internal_RecyclingZoneAllocator_SnapshotData_ptr_2f5c0,
-    internal_RecyclingZoneAllocator_SnapshotData_ptr_35bbb, internal_RecyclingZoneAllocator_SnapshotData_ptr_6a9c1,
-    internal_RecyclingZoneAllocator_SnapshotData_ptr_83678, internal_RecyclingZoneAllocator_SnapshotData_ptr_9183e,
-    internal_RecyclingZoneAllocator_SnapshotData_ptr_94731, internal_RecyclingZoneAllocator_SnapshotData_ptr_d7830,
+    internal_RecyclingZoneAllocator_SnapshotData_ptr_24568, internal_RecyclingZoneAllocator_SnapshotData_ptr_26d2d,
+    internal_RecyclingZoneAllocator_SnapshotData_ptr_2f5c0, internal_RecyclingZoneAllocator_SnapshotData_ptr_6a9c1,
+    internal_RecyclingZoneAllocator_SnapshotData_ptr_9183e,
 };
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_segment::Segment;
@@ -1019,26 +1013,10 @@ pub type __split_buffer_pointer_layout_b24e = __Cr___split_buffer_pointer_layout
     *mut SnapshotTable_SnapshotData<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
 >;
 
-#[cfg(feature = "v8")]
-pub type __split_buffer_pointer_layout_eed4 =
-    __Cr___split_buffer_pointer_layout_422cf<*mut SnapshotTable_SnapshotData<bool, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type __split_buffer_pointer_layout_0e2c =
-    __Cr___split_buffer_pointer_layout_422cf<*mut SnapshotTable_SnapshotData<*const ValueNode, NoKeyData>>;
-
 #[cfg(feature = "unittests")]
 pub type __split_buffer_pointer_layout_daee = __Cr___split_buffer_pointer_layout_422cf<
     *mut SnapshotTable_SnapshotData<i32, SnapshotTableTest_KeyData_Test_TestBody_Data>,
 >;
-
-#[cfg(feature = "unittests")]
-pub type __split_buffer_pointer_layout_a6c0 =
-    __Cr___split_buffer_pointer_layout_422cf<*mut SnapshotTable_SnapshotData<i32, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type __split_buffer_pointer_layout_04ae =
-    __Cr___split_buffer_pointer_layout_422cf<*mut SnapshotTable_SnapshotData<MapMaskAndOr, NoKeyData>>;
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_pointer_layout_456d =
@@ -1059,20 +1037,8 @@ pub type __split_buffer_pointer_layout_51dd = __Cr___split_buffer_pointer_layout
 >;
 
 #[cfg(feature = "v8")]
-pub type __split_buffer_pointer_layout_f4aa =
-    __Cr___split_buffer_pointer_layout_422cf<*mut SnapshotTable_SnapshotData<Type, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type __split_buffer_pointer_layout_7f18 =
-    __Cr___split_buffer_pointer_layout_422cf<*mut SnapshotTable_SnapshotData<*mut ValueNode, NoKeyData>>;
-
-#[cfg(feature = "v8")]
 pub type __split_buffer_pointer_layout_84dc =
     __Cr___split_buffer_pointer_layout_422cf<*mut SnapshotTable_SnapshotData<*mut ValueNode, ObjectField>>;
-
-#[cfg(feature = "v8")]
-pub type __split_buffer_pointer_layout_71f5 =
-    __Cr___split_buffer_pointer_layout_422cf<*mut SnapshotTable_SnapshotData<ValueType, NoKeyData>>;
 
 #[cfg(feature = "unittests")]
 pub type __split_buffer_pointer_layout_0d72 = __Cr___split_buffer_pointer_layout_422cf<
@@ -1447,7 +1413,7 @@ pub type __split_buffer_size_layout_465a =
     __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<*const JsonObject>, *const JsonObject>;
 
 pub type __split_buffer_size_layout_f0f5 =
-    __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<*const string>, *const string>;
+    __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<*const basic_string<i8>>, *const basic_string<i8>>;
 
 #[cfg(feature = "unittests")]
 pub type __split_buffer_size_layout_d9a9 = __Cr___split_buffer_size_layout_1fc79<
@@ -1522,10 +1488,8 @@ pub type __split_buffer_size_layout_84e5 =
     __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<*const Item>, *const Item>;
 
 #[cfg(feature = "torque_base")]
-pub type __split_buffer_size_layout_1c0f = __Cr___split_buffer_size_layout_1fc79<
-    __Cr___split_buffer_03b59<*const crate::src::torque::types::Type>,
-    *const crate::src::torque::types::Type,
->;
+pub type __split_buffer_size_layout_1c0f =
+    __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<*const Type>, *const Type>;
 
 #[cfg(feature = "unittests")]
 pub type __split_buffer_size_layout_1eee =
@@ -1666,7 +1630,7 @@ pub type __split_buffer_size_layout_833f =
 
 #[cfg(feature = "unittests")]
 pub type __split_buffer_size_layout_150c =
-    __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<DictionaryEntry<string>>, DictionaryEntry<string>>;
+    __Cr___split_buffer_size_layout_1fc79<__split_buffer_e7e6, DictionaryEntry<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type __split_buffer_size_layout_400d = __Cr___split_buffer_size_layout_1fc79<
@@ -2083,13 +2047,13 @@ pub type __split_buffer_size_layout_b6c5 =
 
 #[cfg(feature = "torque_base")]
 pub type __split_buffer_size_layout_3066 = __Cr___split_buffer_size_layout_1fc79<
-    __Cr___split_buffer_03b59<__Cr_optional_15d95<*const crate::src::torque::types::Type>>,
-    __Cr_optional_15d95<*const crate::src::torque::types::Type>,
+    __Cr___split_buffer_03b59<__Cr_optional_15d95<*const Type>>,
+    __Cr_optional_15d95<*const Type>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __split_buffer_size_layout_aec3 = __Cr___split_buffer_size_layout_1fc79<
-    __Cr___split_buffer_03b59<__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>>,
+    __split_buffer_optional_ASTNode_dbb1,
     __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>,
 >;
 
@@ -2159,22 +2123,26 @@ pub type __split_buffer_size_layout_c8dc =
     __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<pair_span_const_u8_f2cd>, pair_span_const_u8_f2cd>;
 
 pub type __split_buffer_size_layout_3bb9 =
-    __Cr___split_buffer_size_layout_1fc79<__split_buffer_pair_string_f64_6436, pair<string, f64>>;
+    __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<pair_const_string_f64>, pair_const_string_f64>;
 
 #[cfg(feature = "unittests")]
 pub type __split_buffer_size_layout_f339 =
-    __Cr___split_buffer_size_layout_1fc79<__split_buffer_7cd5, pair<string, *mut Regexp>>;
+    __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<pair_string_Regexp_ptr>, pair_string_Regexp_ptr>;
 
 #[cfg(feature = "redline")]
 pub type __split_buffer_size_layout_b612 =
-    __Cr___split_buffer_size_layout_1fc79<__split_buffer_c3e2, pair<string, JsonValue>>;
+    __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<pair_string_JsonValue>, pair_string_JsonValue>;
 
-pub type __split_buffer_size_layout_a64d =
-    __Cr___split_buffer_size_layout_1fc79<__split_buffer_511f, pair<string, string>>;
+pub type __split_buffer_size_layout_a64d = __Cr___split_buffer_size_layout_1fc79<
+    __Cr___split_buffer_03b59<pair_const_string_const_string>,
+    pair_const_string_const_string,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type __split_buffer_size_layout_2232 =
-    __Cr___split_buffer_size_layout_1fc79<__split_buffer_c98e, pair<string, crate::src::torque::ls::json::JsonValue>>;
+pub type __split_buffer_size_layout_2232 = __Cr___split_buffer_size_layout_1fc79<
+    __Cr___split_buffer_03b59<pair_const_string_JsonValue>,
+    pair_const_string_JsonValue,
+>;
 
 pub type __split_buffer_size_layout_982e =
     __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<pair_string_view_bool>, pair_string_view_bool>;
@@ -2194,7 +2162,7 @@ pub type __split_buffer_size_layout_0165 =
     __Cr___split_buffer_size_layout_1fc79<__split_buffer_pair_u32_f64_9e20, pair<u32, f64>>;
 
 pub type __split_buffer_size_layout_89d5 =
-    __Cr___split_buffer_size_layout_1fc79<__split_buffer_pair_u32_string_1b66, pair<u32, string>>;
+    __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<pair_const_u32_string>, pair_const_u32_string>;
 
 pub type __split_buffer_size_layout_f156 =
     __Cr___split_buffer_size_layout_1fc79<__split_buffer_pair_u32_u8_cbd1, pair<u32, u8>>;
@@ -2310,8 +2278,10 @@ pub type __split_buffer_size_layout_0962 =
     __Cr___split_buffer_size_layout_1fc79<__split_buffer_48de, pair<LocationOperand, LocationOperand>>;
 
 #[cfg(feature = "torque_base")]
-pub type __split_buffer_size_layout_5661 =
-    __Cr___split_buffer_size_layout_1fc79<__split_buffer_50fb, pair<*mut GenericCallable, string>>;
+pub type __split_buffer_size_layout_5661 = __Cr___split_buffer_size_layout_1fc79<
+    __Cr___split_buffer_03b59<pair_GenericCallable_ptr_string>,
+    pair_GenericCallable_ptr_string,
+>;
 
 #[cfg(feature = "torque_base")]
 pub type __split_buffer_size_layout_47fb =
@@ -2350,8 +2320,10 @@ pub type __split_buffer_size_layout_8845 =
     __Cr___split_buffer_size_layout_1fc79<__split_buffer_ProgramPtr_bd7f, shared_ptr<Program, *const Program>>;
 
 #[cfg(feature = "unittests")]
-pub type __split_buffer_size_layout_5d44 =
-    __Cr___split_buffer_size_layout_1fc79<__split_buffer_0f7b, shared_ptr<ExpectationBase, *mut ExpectationBase>>;
+pub type __split_buffer_size_layout_5d44 = __Cr___split_buffer_size_layout_1fc79<
+    __Cr___split_buffer_03b59<shared_ptr<ExpectationBase>>,
+    shared_ptr<ExpectationBase>,
+>;
 
 #[cfg(feature = "unittests")]
 pub type __split_buffer_size_layout_3f42 = __Cr___split_buffer_size_layout_1fc79<
@@ -2552,45 +2524,50 @@ pub type __split_buffer_size_layout_cc04 = __Cr___split_buffer_size_layout_1fc79
 >;
 
 #[cfg(feature = "shell")]
-pub type __split_buffer_size_layout_86a2 =
-    __Cr___split_buffer_size_layout_1fc79<__split_buffer_bb6f, shared_ptr<AsyncHooksWrap, *mut AsyncHooksWrap>>;
+pub type __split_buffer_size_layout_86a2 = __Cr___split_buffer_size_layout_1fc79<
+    __Cr___split_buffer_03b59<shared_ptr<AsyncHooksWrap>>,
+    shared_ptr<AsyncHooksWrap>,
+>;
 
 #[cfg(feature = "v8")]
-pub type __split_buffer_size_layout_a6e4 =
-    __Cr___split_buffer_size_layout_1fc79<__split_buffer_310a, shared_ptr<BackingStore, *mut BackingStore>>;
+pub type __split_buffer_size_layout_a6e4 = __Cr___split_buffer_size_layout_1fc79<
+    __Cr___split_buffer_03b59<shared_ptr<BackingStore>>,
+    shared_ptr<BackingStore>,
+>;
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_size_layout_df5e =
-    __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<shared_ptr_Global_Value>, shared_ptr_Global_Value>;
+    __Cr___split_buffer_size_layout_1fc79<__split_buffer_be6a, shared_ptr<Global<crate::include::v8_value::Value>>>;
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_size_layout_51e0 = __Cr___split_buffer_size_layout_1fc79<
-    __Cr___split_buffer_03b59<
-        shared_ptr<
-            crate::src::objects::backing_store::BackingStore,
-            *mut crate::src::objects::backing_store::BackingStore,
-        >,
-    >,
-    shared_ptr<crate::src::objects::backing_store::BackingStore, *mut crate::src::objects::backing_store::BackingStore>,
+    __Cr___split_buffer_03b59<shared_ptr<crate::src::objects::backing_store::BackingStore>>,
+    shared_ptr<crate::src::objects::backing_store::BackingStore>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __split_buffer_size_layout_58ea =
-    __Cr___split_buffer_size_layout_1fc79<__split_buffer_be9f, shared_ptr<NativeModule, *mut NativeModule>>;
+pub type __split_buffer_size_layout_58ea = __Cr___split_buffer_size_layout_1fc79<
+    __Cr___split_buffer_03b59<shared_ptr<NativeModule>>,
+    shared_ptr<NativeModule>,
+>;
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_size_layout_dc66 = __Cr___split_buffer_size_layout_1fc79<
-    __split_buffer_877c,
-    shared_ptr<StreamingDecoder_SectionBuffer, *mut StreamingDecoder_SectionBuffer>,
+    __Cr___split_buffer_03b59<shared_ptr<StreamingDecoder_SectionBuffer>>,
+    shared_ptr<StreamingDecoder_SectionBuffer>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __split_buffer_size_layout_a9b6 =
-    __Cr___split_buffer_size_layout_1fc79<__split_buffer_24bb, shared_ptr<AsyncStackTrace, *mut AsyncStackTrace>>;
+pub type __split_buffer_size_layout_a9b6 = __Cr___split_buffer_size_layout_1fc79<
+    __Cr___split_buffer_03b59<shared_ptr<AsyncStackTrace>>,
+    shared_ptr<AsyncStackTrace>,
+>;
 
 #[cfg(feature = "v8")]
-pub type __split_buffer_size_layout_a23c =
-    __Cr___split_buffer_size_layout_1fc79<__split_buffer_7da7, shared_ptr<V8DebuggerScript, *mut V8DebuggerScript>>;
+pub type __split_buffer_size_layout_a23c = __Cr___split_buffer_size_layout_1fc79<
+    __Cr___split_buffer_03b59<shared_ptr<V8DebuggerScript>>,
+    shared_ptr<V8DebuggerScript>,
+>;
 
 pub type __split_buffer_size_layout_dbfc =
     __Cr___split_buffer_size_layout_1fc79<__split_buffer_span_const_i8_c8cd, __Cr_span_af3c9<i8, *const i8>>;
@@ -2600,7 +2577,7 @@ pub type __split_buffer_size_layout_8244 =
     __Cr___split_buffer_size_layout_1fc79<__split_buffer_ssub_match_35cc, sub_match<__wrap_iter<*const i8>>>;
 
 pub type __split_buffer_size_layout_fe78 =
-    __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<string>, string>;
+    __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<basic_string<i8>>, basic_string<i8>>;
 
 pub type __Cr___split_buffer_size_layout_e771_0e771 =
     __Cr___split_buffer_size_layout_1fc79<__split_buffer_string_view_d355, basic_string_view<i8, char_traits_i8>>;
@@ -2628,8 +2605,8 @@ pub type __Cr___split_buffer_size_layout_4213_34213 =
 
 #[cfg(feature = "unittests")]
 pub type __split_buffer_size_layout_35f7 = __Cr___split_buffer_size_layout_1fc79<
-    __split_buffer_2e03,
-    __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+    __Cr___split_buffer_03b59<tuple_CopyableAny_CopyableAny>,
+    tuple_CopyableAny_CopyableAny,
 >;
 
 #[cfg(feature = "unittests")]
@@ -2763,10 +2740,8 @@ pub type __split_buffer_size_layout_e911 = __Cr___split_buffer_size_layout_1fc79
 pub type __split_buffer_size_layout_52c6 =
     __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<tuple_string_string>, tuple_string_string>;
 
-pub type __split_buffer_size_layout_4a94 = __Cr___split_buffer_size_layout_1fc79<
-    __Cr___split_buffer_03b59<__Cr_tuple_39ed7<string>>,
-    __Cr_tuple_39ed7<string>,
->;
+pub type __split_buffer_size_layout_4a94 =
+    __Cr___split_buffer_size_layout_1fc79<__split_buffer_tuple_string_6d62, __Cr_tuple_39ed7<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type __split_buffer_size_layout_43cb =
@@ -2827,8 +2802,8 @@ pub type __split_buffer_size_layout_c5dc =
 
 #[cfg(feature = "unittests")]
 pub type __split_buffer_size_layout_605d = __Cr___split_buffer_size_layout_1fc79<
-    __split_buffer_6ea4,
-    __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
+    __Cr___split_buffer_03b59<tuple_u8_ElementOfImplCorpusType>,
+    tuple_u8_ElementOfImplCorpusType,
 >;
 
 #[cfg(feature = "v8")]
@@ -3374,8 +3349,8 @@ pub type __split_buffer_size_layout_c4d7 =
 
 #[cfg(feature = "unittests")]
 pub type __split_buffer_size_layout_7caa = __Cr___split_buffer_size_layout_1fc79<
-    __split_buffer_3bcf,
-    __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+    __Cr___split_buffer_03b59<variant_ElementOfImplCorpusType_i32>,
+    variant_ElementOfImplCorpusType_i32,
 >;
 
 #[cfg(feature = "unittests")]
@@ -3528,15 +3503,13 @@ pub type __split_buffer_size_layout_ae08 =
 
 #[cfg(feature = "unittests")]
 pub type __split_buffer_size_layout_39e2 = __Cr___split_buffer_size_layout_1fc79<
-    __split_buffer_Matcher_Node_ptr_22a5,
-    Matcher<*mut crate::src::compiler::node::Node, *mut crate::src::compiler::node::Node>,
+    __Cr___split_buffer_03b59<Matcher<*mut crate::src::compiler::node::Node>>,
+    Matcher<*mut crate::src::compiler::node::Node>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __split_buffer_size_layout_64df = __Cr___split_buffer_size_layout_1fc79<
-    __Cr___split_buffer_03b59<
-        Matcher<*const *mut crate::src::compiler::node::Node, *mut crate::src::compiler::node::Node>,
-    >,
+    __split_buffer_b19e,
     Matcher<*const *mut crate::src::compiler::node::Node, *mut crate::src::compiler::node::Node>,
 >;
 
@@ -3954,7 +3927,7 @@ pub type __split_buffer_size_layout_088a = __Cr___split_buffer_size_layout_1fc79
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_size_layout_9a64 =
-    __Cr___split_buffer_size_layout_1fc79<__split_buffer_UniqueArray_i8_63a7, UniqueArray<i8, *mut i8>>;
+    __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<UniqueArray<i8>>, UniqueArray<i8>>;
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_size_layout_c381 =
@@ -4596,8 +4569,8 @@ pub type __split_buffer_size_layout_9e2a = __Cr___split_buffer_size_layout_1fc79
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_size_layout_f5d4 = __Cr___split_buffer_size_layout_1fc79<
-    __split_buffer_Declaration_cee4,
-    ParserBase_DeclarationParsingResult_Declaration<PreParser, PreParserExpression>,
+    __Cr___split_buffer_03b59<ParserBase_DeclarationParsingResult_Declaration<PreParser>>,
+    ParserBase_DeclarationParsingResult_Declaration<PreParser>,
 >;
 
 #[cfg(feature = "v8")]
@@ -4762,13 +4735,15 @@ pub type __split_buffer_size_layout_4648 = __Cr___split_buffer_size_layout_1fc79
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_size_layout_73c2 = __Cr___split_buffer_size_layout_1fc79<
-    __split_buffer_Tagged_Context_70d3,
-    internal_Tagged_c3d49<crate::src::objects::contexts::Context, Tagged_HeapObject>,
+    __Cr___split_buffer_03b59<internal_Tagged_c3d49<crate::src::objects::contexts::Context>>,
+    internal_Tagged_c3d49<crate::src::objects::contexts::Context>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type __split_buffer_size_layout_aa94 =
-    __Cr___split_buffer_size_layout_1fc79<__split_buffer_775d, internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>>;
+pub type __split_buffer_size_layout_aa94 = __Cr___split_buffer_size_layout_1fc79<
+    __Cr___split_buffer_03b59<internal_Tagged_c3d49<FixedArray>>,
+    internal_Tagged_c3d49<FixedArray>,
+>;
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_size_layout_6c4e =
@@ -4780,13 +4755,15 @@ pub type __split_buffer_size_layout_edf0 =
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_size_layout_90aa = __Cr___split_buffer_size_layout_1fc79<
-    __split_buffer_9db0,
-    internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    __Cr___split_buffer_03b59<internal_Tagged_c3d49<SharedFunctionInfo>>,
+    internal_Tagged_c3d49<SharedFunctionInfo>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __split_buffer_size_layout_c280 =
-    __Cr___split_buffer_size_layout_1fc79<__split_buffer_27ad, internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>>;
+pub type __split_buffer_size_layout_c280 = __Cr___split_buffer_size_layout_1fc79<
+    __Cr___split_buffer_03b59<internal_Tagged_c3d49<WeakArrayList>>,
+    internal_Tagged_c3d49<WeakArrayList>,
+>;
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_size_layout_bc26 =
@@ -4911,8 +4888,10 @@ pub type __split_buffer_size_layout_322b = __Cr___split_buffer_size_layout_1fc79
 >;
 
 #[cfg(feature = "unittests")]
-pub type __split_buffer_size_layout_e74d =
-    __Cr___split_buffer_size_layout_1fc79<__Cr___split_buffer_03b59<PersistentMap_i32_i32>, PersistentMap_i32_i32>;
+pub type __split_buffer_size_layout_e74d = __Cr___split_buffer_size_layout_1fc79<
+    __Cr___split_buffer_03b59<compiler_PersistentMap_7814f<i32>>,
+    compiler_PersistentMap_7814f<i32>,
+>;
 
 #[cfg(feature = "unittests")]
 pub type __split_buffer_size_layout_dacd = __Cr___split_buffer_size_layout_1fc79<
@@ -6189,6 +6168,9 @@ pub type __split_buffer_5b4d = __Cr___split_buffer_03b59<BasicPersistent<Ephemer
 #[cfg(feature = "v8")]
 pub type __split_buffer_4cba = __Cr___split_buffer_03b59<BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>>;
 
+#[cfg(feature = "unittests")]
+pub type __split_buffer_e7e6 = __Cr___split_buffer_03b59<DictionaryEntry<basic_string<i8>>>;
+
 #[cfg(feature = "v8")]
 pub type __split_buffer_Local_fcd1 = __Cr___split_buffer_03b59<Worklist_Local<Tagged_HeapObject, 64>>;
 
@@ -6220,6 +6202,10 @@ pub type __split_buffer_i32_9647 = __Cr___split_buffer_70ae5<i32, ZoneAllocator<
 pub type __split_buffer_array_i32_4_bb3b = __Cr___split_buffer_03b59<__Cr_array_b7f31<i32, 4>>;
 
 pub type __split_buffer_array_u8_16_a329 = __Cr___split_buffer_03b59<__Cr_array_b7f31<u8, 16>>;
+
+#[cfg(feature = "unittests")]
+pub type __split_buffer_optional_ASTNode_dbb1 =
+    __Cr___split_buffer_03b59<__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>>;
 
 pub type __split_buffer_pair_i8_i8_2acf = __Cr___split_buffer_03b59<pair<i8, i8>>;
 
@@ -6257,27 +6243,14 @@ pub type __split_buffer_46fe = __Cr___split_buffer_1b0b7<*mut pair<i32, V8StackT
 #[cfg(feature = "redline")]
 pub type __split_buffer_51ae = __Cr___split_buffer_03b59<pair<Builder_Slot, *mut Statement>>;
 
-pub type __split_buffer_pair_string_f64_6436 = __Cr___split_buffer_03b59<pair<string, f64>>;
-
-#[cfg(feature = "unittests")]
-pub type __split_buffer_7cd5 = __Cr___split_buffer_03b59<pair<string, *mut Regexp>>;
-
-#[cfg(feature = "redline")]
-pub type __split_buffer_c3e2 = __Cr___split_buffer_03b59<pair<string, JsonValue>>;
-
-pub type __split_buffer_511f = __Cr___split_buffer_03b59<pair<string, string>>;
-
-impl rt::Destroy for __split_buffer_511f {
+impl rt::Destroy for __Cr___split_buffer_03b59<pair_const_string_const_string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_511f) { __split_buffer_511f::__Cr_dtor_9e5c4(this) }
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<pair_const_string_const_string>) {
+        __Cr___split_buffer_03b59::<pair_const_string_const_string>::__Cr_dtor_9e5c4(this)
+    }
 }
 
-#[cfg(feature = "torque_base")]
-pub type __split_buffer_c98e = __Cr___split_buffer_03b59<pair<string, crate::src::torque::ls::json::JsonValue>>;
-
 pub type __split_buffer_pair_u32_f64_9e20 = __Cr___split_buffer_03b59<pair<u32, f64>>;
-
-pub type __split_buffer_pair_u32_string_1b66 = __Cr___split_buffer_03b59<pair<u32, string>>;
 
 pub type __split_buffer_pair_u32_u8_cbd1 = __Cr___split_buffer_03b59<pair<u32, u8>>;
 
@@ -6318,9 +6291,6 @@ pub type __split_buffer_6c13 = __Cr___split_buffer_03b59<pair<*mut VariableProxy
 pub type __split_buffer_48de = __Cr___split_buffer_03b59<pair<LocationOperand, LocationOperand>>;
 
 #[cfg(feature = "torque_base")]
-pub type __split_buffer_50fb = __Cr___split_buffer_03b59<pair<*mut GenericCallable, string>>;
-
-#[cfg(feature = "torque_base")]
 pub type __split_buffer_c685 = __Cr___split_buffer_03b59<pair<SourcePosition, SourcePosition>>;
 
 #[cfg(feature = "torque_base")]
@@ -6339,65 +6309,36 @@ pub type __split_buffer_42a7 = __Cr___split_buffer_03b59<pair<String16, unique_p
 #[cfg(feature = "redline")]
 pub type __split_buffer_ProgramPtr_bd7f = __Cr___split_buffer_03b59<shared_ptr<Program, *const Program>>;
 
-#[cfg(feature = "unittests")]
-pub type __split_buffer_0f7b = __Cr___split_buffer_03b59<shared_ptr<ExpectationBase, *mut ExpectationBase>>;
-
-#[cfg(feature = "shell")]
-pub type __split_buffer_bb6f = __Cr___split_buffer_03b59<shared_ptr<AsyncHooksWrap, *mut AsyncHooksWrap>>;
-
 #[cfg(feature = "v8")]
-pub type __split_buffer_310a = __Cr___split_buffer_03b59<shared_ptr<BackingStore, *mut BackingStore>>;
-
-#[cfg(feature = "v8")]
-pub type __split_buffer_be9f = __Cr___split_buffer_03b59<shared_ptr<NativeModule, *mut NativeModule>>;
-
-#[cfg(feature = "v8")]
-pub type __split_buffer_877c =
-    __Cr___split_buffer_03b59<shared_ptr<StreamingDecoder_SectionBuffer, *mut StreamingDecoder_SectionBuffer>>;
-
-#[cfg(feature = "v8")]
-pub type __split_buffer_24bb = __Cr___split_buffer_03b59<shared_ptr<AsyncStackTrace, *mut AsyncStackTrace>>;
-
-#[cfg(feature = "v8")]
-pub type __split_buffer_7da7 = __Cr___split_buffer_03b59<shared_ptr<V8DebuggerScript, *mut V8DebuggerScript>>;
+pub type __split_buffer_be6a = __Cr___split_buffer_03b59<shared_ptr<Global<crate::include::v8_value::Value>>>;
 
 pub type __split_buffer_span_const_i8_c8cd = __Cr___split_buffer_03b59<__Cr_span_af3c9<i8, *const i8>>;
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_ssub_match_35cc = __Cr___split_buffer_03b59<sub_match<__wrap_iter<*const i8>>>;
 
-impl rt::Destroy for __Cr___split_buffer_1b0b7<*mut string> {
+impl rt::Destroy for __Cr___split_buffer_1b0b7<*mut basic_string<i8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr___split_buffer_1b0b7<*mut string>) {
-        __Cr___split_buffer_1b0b7::<*mut string>::__Cr_dtor_483f1(this)
+    unsafe fn destroy(this: *mut __Cr___split_buffer_1b0b7<*mut basic_string<i8>>) {
+        __Cr___split_buffer_1b0b7::<*mut basic_string<i8>>::__Cr_dtor_483f1(this)
     }
 }
 
-impl rt::Destroy for __Cr___split_buffer_03b59<string> {
+impl rt::Destroy for __Cr___split_buffer_03b59<basic_string<i8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<string>) {
-        __Cr___split_buffer_03b59::<string>::__Cr_dtor_bee85(this)
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<basic_string<i8>>) {
+        __Cr___split_buffer_03b59::<basic_string<i8>>::__Cr_dtor_bee85(this)
     }
 }
 
 pub type __split_buffer_string_view_d355 = __Cr___split_buffer_03b59<basic_string_view<i8, char_traits_i8>>;
 
-#[cfg(feature = "unittests")]
-pub type __split_buffer_2e03 = __Cr___split_buffer_03b59<__Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>>;
+pub type __split_buffer_tuple_string_6d62 = __Cr___split_buffer_03b59<__Cr_tuple_39ed7<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type __split_buffer_21ff = __Cr___split_buffer_03b59<__Cr_tuple_39ed7<__Cr_tuple_39ed7<CopyableAny>>>;
 
 pub type __split_buffer_9206 = __Cr___split_buffer_03b59<__Cr_tuple_39ed7<__Cr_tuple_39ed7<usize>>>;
-
-#[cfg(feature = "unittests")]
-pub type __split_buffer_6ea4 =
-    __Cr___split_buffer_03b59<__Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>>;
-
-#[cfg(feature = "unittests")]
-pub type __split_buffer_3bcf = __Cr___split_buffer_03b59<
-    __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
->;
 
 #[cfg(feature = "unittests")]
 pub type __split_buffer_Matcher_u8_ref_4f84 = __Cr___split_buffer_03b59<Matcher<*const u8, u8>>;
@@ -6412,8 +6353,9 @@ pub type __split_buffer_Matcher_u16_ref_0fb9 = __Cr___split_buffer_03b59<Matcher
 pub type __split_buffer_fe6c = __Cr___split_buffer_03b59<Matcher<*const *mut BasicBlock, *mut BasicBlock>>;
 
 #[cfg(feature = "unittests")]
-pub type __split_buffer_Matcher_Node_ptr_22a5 =
-    __Cr___split_buffer_03b59<Matcher<*mut crate::src::compiler::node::Node, *mut crate::src::compiler::node::Node>>;
+pub type __split_buffer_b19e = __Cr___split_buffer_03b59<
+    Matcher<*const *mut crate::src::compiler::node::Node, *mut crate::src::compiler::node::Node>,
+>;
 
 #[cfg(feature = "unittests")]
 pub type __split_buffer_2248 =
@@ -6624,16 +6566,9 @@ impl rt::Destroy for __Cr___split_buffer_03b59<OS_SharedLibraryAddress> {
 pub type __split_buffer_JSDispatchHandle_885b = __Cr___split_buffer_03b59<StrongAlias<JSDispatchHandleAliasTag, u32>>;
 
 #[cfg(feature = "v8")]
-pub type __split_buffer_UniqueArray_i8_63a7 = __Cr___split_buffer_03b59<UniqueArray<i8, *mut i8>>;
-
-#[cfg(feature = "v8")]
 pub type __split_buffer_Declaration_0ba8 = __Cr___split_buffer_03b59<
     ParserBase_DeclarationParsingResult_Declaration<Parser, *mut crate::src::ast::ast::Expression>,
 >;
-
-#[cfg(feature = "v8")]
-pub type __split_buffer_Declaration_cee4 =
-    __Cr___split_buffer_03b59<ParserBase_DeclarationParsingResult_Declaration<PreParser, PreParserExpression>>;
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_Segment_9d24 =
@@ -6651,19 +6586,6 @@ pub type __split_buffer_Segment_9092 =
     __Cr___split_buffer_03b59<SegmentedTable_Segment<TrustedPointerTableEntry, 67108864>>;
 
 #[cfg(feature = "v8")]
-pub type __split_buffer_Tagged_Context_70d3 =
-    __Cr___split_buffer_03b59<internal_Tagged_c3d49<crate::src::objects::contexts::Context, Tagged_HeapObject>>;
-
-#[cfg(feature = "unittests")]
-pub type __split_buffer_775d = __Cr___split_buffer_03b59<internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __split_buffer_9db0 = __Cr___split_buffer_03b59<internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __split_buffer_27ad = __Cr___split_buffer_03b59<internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
 pub type __split_buffer_c23f = __Cr___split_buffer_03b59<TaggedImpl<1, usize>>;
 
 #[cfg(feature = "unittests")]
@@ -6671,25 +6593,9 @@ pub type __split_buffer_SnapshotData_ptr_2d31 = __Cr___split_buffer_f8d29<
     *mut SnapshotTable_SnapshotData<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
 >;
 
-#[cfg(feature = "v8")]
-pub type __split_buffer_SnapshotData_ptr_b84f =
-    __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<bool, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type __split_buffer_SnapshotData_ptr_a8cb =
-    __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<*const ValueNode, NoKeyData>>;
-
 #[cfg(feature = "unittests")]
 pub type __split_buffer_SnapshotData_ptr_a65f =
     __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<i32, SnapshotTableTest_KeyData_Test_TestBody_Data>>;
-
-#[cfg(feature = "unittests")]
-pub type __split_buffer_SnapshotData_ptr_c39b =
-    __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<i32, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type __split_buffer_SnapshotData_ptr_0346 =
-    __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<MapMaskAndOr, NoKeyData>>;
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_SnapshotData_ptr_2f62 =
@@ -6709,20 +6615,8 @@ pub type __split_buffer_SnapshotData_ptr_5413 =
     __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>;
 
 #[cfg(feature = "v8")]
-pub type __split_buffer_SnapshotData_ptr_b219 =
-    __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<Type, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type __split_buffer_SnapshotData_ptr_0cc3 =
-    __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<*mut ValueNode, NoKeyData>>;
-
-#[cfg(feature = "v8")]
 pub type __split_buffer_SnapshotData_ptr_601f =
     __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<*mut ValueNode, ObjectField>>;
-
-#[cfg(feature = "v8")]
-pub type __split_buffer_SnapshotData_ptr_4044 =
-    __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<ValueType, NoKeyData>>;
 
 #[cfg(feature = "unittests")]
 pub type __split_buffer_0eb8 = __Cr___split_buffer_f8d29<
@@ -9149,50 +9043,89 @@ impl<T: Copy> __Cr___split_buffer_03b59<__Cr_list_f801f<T, allocator<T>>> {
     }
 }
 
-impl<T: Copy> __Cr___split_buffer_03b59<pair<string, T>> {
+impl<T: Copy> __Cr___split_buffer_03b59<pair<basic_string<i8>, T>> {
     #[inline]
     pub unsafe fn __Cr_clear_f365d(this: *mut Self) {
         Self::__Cr___destruct_at_end_T_e22ad(
             this,
-            __Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<pair<string, T>>, pair<string, T>>::begin(
-                this as *mut __Cr___split_buffer_size_layout_1fc79<Self, pair<string, T>>,
-            ),
+            __Cr___split_buffer_size_layout_1fc79::<
+                __Cr___split_buffer_03b59<pair<basic_string<i8>, T>>,
+                pair<basic_string<i8>, T>,
+            >::begin(this as *mut __Cr___split_buffer_size_layout_1fc79<Self, pair<basic_string<i8>, T>>),
         );
     }
 
     #[inline]
-    pub unsafe fn __Cr___destruct_at_end_T_e22ad(this: *mut Self, __new_last: *mut pair<string, T>) {
+    pub unsafe fn __Cr___destruct_at_end_T_e22ad(this: *mut Self, __new_last: *mut pair<basic_string<i8>, T>) {
         Self::__Cr___destruct_at_end_T_false_type_57473(this, __new_last, rt::zeroed!(integral_constant<bool>));
     }
 
     #[inline]
     pub unsafe fn __Cr___destruct_at_end_T_false_type_57473(
         this: *mut Self,
-        __new_last: *mut pair<string, T>,
+        __new_last: *mut pair<basic_string<i8>, T>,
         p2: integral_constant<bool>,
     ) {
-        let mut end = __Cr___split_buffer_size_layout_1fc79::<
-            __Cr___split_buffer_03b59<pair<string, T>>,
-            pair<string, T>,
-        >::end(this as *mut __Cr___split_buffer_size_layout_1fc79<Self, pair<string, T>>);
+        let mut end =
+            __Cr___split_buffer_size_layout_1fc79::<
+                __Cr___split_buffer_03b59<pair<basic_string<i8>, T>>,
+                pair<basic_string<i8>, T>,
+            >::end(this as *mut __Cr___split_buffer_size_layout_1fc79<Self, pair<basic_string<i8>, T>>);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
-            allocator_traits::<allocator<pair<string, T>>>::__Cr_destroy_T_T_372_52f8b::<T>(*__Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<pair<string, T>>, pair<string, T>>::__get_allocator(this as *mut __Cr___split_buffer_size_layout_1fc79<Self, pair<string, T>>), end);
+            allocator_traits::<allocator<pair<basic_string<i8>, T>>>::__Cr_destroy_T_T_372_52f8b::<T>(
+                *__Cr___split_buffer_size_layout_1fc79::<
+                    __Cr___split_buffer_03b59<pair<basic_string<i8>, T>>,
+                    pair<basic_string<i8>, T>,
+                >::__get_allocator(
+                    this as *mut __Cr___split_buffer_size_layout_1fc79<Self, pair<basic_string<i8>, T>>
+                ),
+                end,
+            );
         }
-        __Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<pair<string, T>>, pair<string, T>>::__set_sentinel(this as *mut __Cr___split_buffer_size_layout_1fc79<Self, pair<string, T>>, end);
+        __Cr___split_buffer_size_layout_1fc79::<
+            __Cr___split_buffer_03b59<pair<basic_string<i8>, T>>,
+            pair<basic_string<i8>, T>,
+        >::__set_sentinel(
+            this as *mut __Cr___split_buffer_size_layout_1fc79<Self, pair<basic_string<i8>, T>>, end
+        );
     }
 
     #[inline]
     pub unsafe fn __Cr_dtor_63f4f(this: *mut Self) {
         Self::__Cr_clear_f365d(this);
-        if !__Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<pair<string, T>>, pair<string, T>>::__front_cap(this as *mut __Cr___split_buffer_size_layout_1fc79<Self, pair<string, T>>).is_null() {
-            allocator_traits::<allocator<pair<string, T>>>::__Cr_deallocate_T_T_usize_3a201(__Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<pair<string, T>>, pair<string, T>>::__get_allocator(this as *mut __Cr___split_buffer_size_layout_1fc79<Self, pair<string, T>>), __Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<pair<string, T>>, pair<string, T>>::__front_cap(this as *mut __Cr___split_buffer_size_layout_1fc79<Self, pair<string, T>>), __Cr___split_buffer_size_layout_1fc79::<__Cr___split_buffer_03b59<pair<string, T>>, pair<string, T>>::capacity(this as *const __Cr___split_buffer_size_layout_1fc79<Self, pair<string, T>>));
+        if !__Cr___split_buffer_size_layout_1fc79::<
+            __Cr___split_buffer_03b59<pair<basic_string<i8>, T>>,
+            pair<basic_string<i8>, T>,
+        >::__front_cap(this as *mut __Cr___split_buffer_size_layout_1fc79<Self, pair<basic_string<i8>, T>>)
+        .is_null()
+        {
+            allocator_traits::<allocator<pair<basic_string<i8>, T>>>::__Cr_deallocate_T_T_usize_3a201(
+                __Cr___split_buffer_size_layout_1fc79::<
+                    __Cr___split_buffer_03b59<pair<basic_string<i8>, T>>,
+                    pair<basic_string<i8>, T>,
+                >::__get_allocator(
+                    this as *mut __Cr___split_buffer_size_layout_1fc79<Self, pair<basic_string<i8>, T>>
+                ),
+                __Cr___split_buffer_size_layout_1fc79::<
+                    __Cr___split_buffer_03b59<pair<basic_string<i8>, T>>,
+                    pair<basic_string<i8>, T>,
+                >::__front_cap(
+                    this as *mut __Cr___split_buffer_size_layout_1fc79<Self, pair<basic_string<i8>, T>>
+                ),
+                __Cr___split_buffer_size_layout_1fc79::<
+                    __Cr___split_buffer_03b59<pair<basic_string<i8>, T>>,
+                    pair<basic_string<i8>, T>,
+                >::capacity(
+                    this as *const __Cr___split_buffer_size_layout_1fc79<Self, pair<basic_string<i8>, T>>
+                ),
+            );
         }
     }
 }
 
-impl __split_buffer_511f {
+impl __Cr___split_buffer_03b59<pair_const_string_const_string> {
     #[inline]
     pub unsafe fn __Cr_clear_2bb72(this: *mut Self) {
         Self::__destruct_at_end_pair_string_string_ptr(
@@ -9202,7 +9135,10 @@ impl __split_buffer_511f {
     }
 
     #[inline]
-    pub unsafe fn __destruct_at_end_pair_string_string_ptr(this: *mut Self, __new_last: *mut pair<string, string>) {
+    pub unsafe fn __destruct_at_end_pair_string_string_ptr(
+        this: *mut Self,
+        __new_last: *mut pair_const_string_const_string,
+    ) {
         Self::__destruct_at_end_pair_string_string_ptr_false_type(
             this,
             __new_last,
@@ -9213,15 +9149,15 @@ impl __split_buffer_511f {
     #[inline]
     pub unsafe fn __destruct_at_end_pair_string_string_ptr_false_type(
         this: *mut Self,
-        __new_last: *mut pair<string, string>,
+        __new_last: *mut pair_const_string_const_string,
         p2: integral_constant<bool>,
     ) {
-        let mut end: *mut pair<string, string> =
+        let mut end: *mut pair_const_string_const_string =
             __split_buffer_size_layout_a64d::end(this as *mut __split_buffer_size_layout_a64d);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
-            allocator_traits::<allocator_pair_string_string>::__Cr_destroy_T_T_372_41fd7(
+            allocator_traits::<allocator<pair_const_string_const_string>>::__Cr_destroy_T_T_372_41fd7(
                 *__split_buffer_size_layout_a64d::__get_allocator(this as *mut __split_buffer_size_layout_a64d),
                 end,
             );
@@ -9233,7 +9169,7 @@ impl __split_buffer_511f {
     pub unsafe fn __Cr_dtor_9e5c4(this: *mut Self) {
         Self::__Cr_clear_2bb72(this);
         if !__split_buffer_size_layout_a64d::__front_cap(this as *mut __split_buffer_size_layout_a64d).is_null() {
-            allocator_traits::<allocator_pair_string_string>::__Cr_deallocate_T_T_usize_80f13(
+            allocator_traits::<allocator<pair_const_string_const_string>>::__Cr_deallocate_T_T_usize_80f13(
                 __split_buffer_size_layout_a64d::__get_allocator(this as *mut __split_buffer_size_layout_a64d),
                 __split_buffer_size_layout_a64d::__front_cap(this as *mut __split_buffer_size_layout_a64d),
                 __split_buffer_size_layout_a64d::capacity(this as *const __split_buffer_size_layout_a64d),
@@ -9280,7 +9216,7 @@ impl<T: Copy, U: Copy> __Cr___split_buffer_03b59<shared_ptr<T, U>> {
     }
 }
 
-impl __Cr___split_buffer_03b59<string> {
+impl __Cr___split_buffer_03b59<basic_string<i8>> {
     #[inline]
     pub unsafe fn __Cr_clear_e068b(this: *mut Self) {
         Self::__destruct_at_end_string_ptr(
@@ -9290,21 +9226,22 @@ impl __Cr___split_buffer_03b59<string> {
     }
 
     #[inline]
-    pub unsafe fn __destruct_at_end_string_ptr(this: *mut Self, __new_last: *mut string) {
+    pub unsafe fn __destruct_at_end_string_ptr(this: *mut Self, __new_last: *mut basic_string<i8>) {
         Self::__destruct_at_end_string_ptr_false_type(this, __new_last, rt::zeroed!(integral_constant<bool>));
     }
 
     #[inline]
     pub unsafe fn __destruct_at_end_string_ptr_false_type(
         this: *mut Self,
-        __new_last: *mut string,
+        __new_last: *mut basic_string<i8>,
         p2: integral_constant<bool>,
     ) {
-        let mut end: *mut string = __split_buffer_size_layout_fe78::end(this as *mut __split_buffer_size_layout_fe78);
+        let mut end: *mut basic_string<i8> =
+            __split_buffer_size_layout_fe78::end(this as *mut __split_buffer_size_layout_fe78);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
-            allocator_traits::<allocator<string>>::destroy_string_ptr(
+            allocator_traits_allocator_string::destroy_string_ptr(
                 *__split_buffer_size_layout_fe78::__get_allocator(this as *mut __split_buffer_size_layout_fe78),
                 end,
             );
@@ -9316,7 +9253,7 @@ impl __Cr___split_buffer_03b59<string> {
     pub unsafe fn __Cr_dtor_bee85(this: *mut Self) {
         Self::__Cr_clear_e068b(this);
         if !__split_buffer_size_layout_fe78::__front_cap(this as *mut __split_buffer_size_layout_fe78).is_null() {
-            allocator_traits::<allocator<string>>::__Cr_deallocate_T_T_usize_80f13(
+            allocator_traits_allocator_string::__Cr_deallocate_T_T_usize_80f13(
                 __split_buffer_size_layout_fe78::__get_allocator(this as *mut __split_buffer_size_layout_fe78),
                 __split_buffer_size_layout_fe78::__front_cap(this as *mut __split_buffer_size_layout_fe78),
                 __split_buffer_size_layout_fe78::capacity(this as *const __split_buffer_size_layout_fe78),
@@ -10146,11 +10083,8 @@ pub type __split_buffer_d41d__ConstructTransaction = __split_buffer__ConstructTr
 >;
 
 #[cfg(feature = "torque_base")]
-pub type __split_buffer_const_Type_ptr_ef15__ConstructTransaction = __split_buffer__ConstructTransaction<
-    *const crate::src::torque::types::Type,
-    allocator<*const crate::src::torque::types::Type>,
-    __Cr___split_buffer_03b59<*const crate::src::torque::types::Type>,
->;
+pub type __split_buffer_const_Type_ptr_ef15__ConstructTransaction =
+    __split_buffer__ConstructTransaction<*const Type, allocator<*const Type>, __Cr___split_buffer_03b59<*const Type>>;
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_ObjectStatsEntry_210a__ConstructTransaction = __split_buffer__ConstructTransaction<
@@ -10175,9 +10109,9 @@ pub type __split_buffer_CopyableAny_08cf__ConstructTransaction =
 
 #[cfg(feature = "unittests")]
 pub type __split_buffer_e7e6__ConstructTransaction = __split_buffer__ConstructTransaction<
-    DictionaryEntry<string>,
-    allocator<DictionaryEntry<string>>,
-    __Cr___split_buffer_03b59<DictionaryEntry<string>>,
+    DictionaryEntry<basic_string<i8>>,
+    allocator_DictionaryEntry_string,
+    __split_buffer_e7e6,
 >;
 
 #[cfg(feature = "unittests")]
@@ -10458,8 +10392,11 @@ pub type __split_buffer_ssub_match_35cc__ConstructTransaction = __split_buffer__
     __split_buffer_ssub_match_35cc,
 >;
 
-pub type __split_buffer_string_ptr_3201__ConstructTransaction =
-    __split_buffer__ConstructTransaction<*mut string, allocator<*mut string>, __Cr___split_buffer_1b0b7<*mut string>>;
+pub type __split_buffer_string_ptr_3201__ConstructTransaction = __split_buffer__ConstructTransaction<
+    *mut basic_string<i8>,
+    allocator<*mut basic_string<i8>>,
+    __Cr___split_buffer_1b0b7<*mut basic_string<i8>>,
+>;
 
 impl rt::Destroy for __split_buffer_string_ptr_3201__ConstructTransaction {
     #[inline(always)]
@@ -10468,8 +10405,11 @@ impl rt::Destroy for __split_buffer_string_ptr_3201__ConstructTransaction {
     }
 }
 
-pub type __split_buffer_string_a8b6__ConstructTransaction =
-    __split_buffer__ConstructTransaction<string, allocator<string>, __Cr___split_buffer_03b59<string>>;
+pub type __split_buffer_string_a8b6__ConstructTransaction = __split_buffer__ConstructTransaction<
+    basic_string<i8>,
+    allocator<basic_string<i8>>,
+    __Cr___split_buffer_03b59<basic_string<i8>>,
+>;
 
 impl rt::Destroy for __split_buffer_string_a8b6__ConstructTransaction {
     #[inline(always)]
@@ -10636,9 +10576,9 @@ pub type __split_buffer_JSDispatchHandle_885b__ConstructTransaction = __split_bu
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_UniqueArray_i8_63a7__ConstructTransaction = __split_buffer__ConstructTransaction<
-    UniqueArray<i8, *mut i8>,
-    allocator_UniqueArray_i8,
-    __split_buffer_UniqueArray_i8_63a7,
+    UniqueArray<i8>,
+    allocator<UniqueArray<i8>>,
+    __Cr___split_buffer_03b59<UniqueArray<i8>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -10924,16 +10864,16 @@ pub type __split_buffer_SnapshotData_ptr_2d31__ConstructTransaction = __split_bu
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_SnapshotData_ptr_b84f__ConstructTransaction = __split_buffer__ConstructTransaction<
-    *mut SnapshotTable_SnapshotData<bool, NoKeyData>,
-    internal_RecyclingZoneAllocator_SnapshotData_ptr_0ad03,
-    __split_buffer_SnapshotData_ptr_b84f,
+    *mut SnapshotTable_SnapshotData<bool>,
+    RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<bool>>,
+    __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<bool>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_SnapshotData_ptr_a8cb__ConstructTransaction = __split_buffer__ConstructTransaction<
-    *mut SnapshotTable_SnapshotData<*const ValueNode, NoKeyData>,
-    internal_RecyclingZoneAllocator_SnapshotData_ptr_94731,
-    __split_buffer_SnapshotData_ptr_a8cb,
+    *mut SnapshotTable_SnapshotData<*const ValueNode>,
+    RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<*const ValueNode>>,
+    __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<*const ValueNode>>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -10945,16 +10885,16 @@ pub type __split_buffer_SnapshotData_ptr_a65f__ConstructTransaction = __split_bu
 
 #[cfg(feature = "unittests")]
 pub type __split_buffer_SnapshotData_ptr_c39b__ConstructTransaction = __split_buffer__ConstructTransaction<
-    *mut SnapshotTable_SnapshotData<i32, NoKeyData>,
-    internal_RecyclingZoneAllocator_SnapshotData_ptr_2454d,
-    __split_buffer_SnapshotData_ptr_c39b,
+    *mut SnapshotTable_SnapshotData<i32>,
+    RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<i32>>,
+    __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<i32>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_SnapshotData_ptr_0346__ConstructTransaction = __split_buffer__ConstructTransaction<
-    *mut SnapshotTable_SnapshotData<MapMaskAndOr, NoKeyData>,
-    internal_RecyclingZoneAllocator_SnapshotData_ptr_35bbb,
-    __split_buffer_SnapshotData_ptr_0346,
+    *mut SnapshotTable_SnapshotData<MapMaskAndOr>,
+    RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<MapMaskAndOr>>,
+    __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<MapMaskAndOr>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -10987,16 +10927,16 @@ pub type __split_buffer_SnapshotData_ptr_5413__ConstructTransaction = __split_bu
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_SnapshotData_ptr_b219__ConstructTransaction = __split_buffer__ConstructTransaction<
-    *mut SnapshotTable_SnapshotData<Type, NoKeyData>,
-    internal_RecyclingZoneAllocator_SnapshotData_ptr_d7830,
-    __split_buffer_SnapshotData_ptr_b219,
+    *mut SnapshotTable_SnapshotData<crate::src::compiler::turboshaft::types::Type>,
+    RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<crate::src::compiler::turboshaft::types::Type>>,
+    __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<crate::src::compiler::turboshaft::types::Type>>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_SnapshotData_ptr_0cc3__ConstructTransaction = __split_buffer__ConstructTransaction<
-    *mut SnapshotTable_SnapshotData<*mut ValueNode, NoKeyData>,
-    internal_RecyclingZoneAllocator_SnapshotData_ptr_83678,
-    __split_buffer_SnapshotData_ptr_0cc3,
+    *mut SnapshotTable_SnapshotData<*mut ValueNode>,
+    RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<*mut ValueNode>>,
+    __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<*mut ValueNode>>,
 >;
 
 #[cfg(feature = "v8")]
@@ -11008,9 +10948,9 @@ pub type __split_buffer_SnapshotData_ptr_601f__ConstructTransaction = __split_bu
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_SnapshotData_ptr_4044__ConstructTransaction = __split_buffer__ConstructTransaction<
-    *mut SnapshotTable_SnapshotData<ValueType, NoKeyData>,
-    internal_RecyclingZoneAllocator_SnapshotData_ptr_1a5d7,
-    __split_buffer_SnapshotData_ptr_4044,
+    *mut SnapshotTable_SnapshotData<ValueType>,
+    RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<ValueType>>,
+    __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<ValueType>>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -11088,9 +11028,9 @@ pub type __split_buffer_bb1b__ConstructTransaction = __split_buffer__ConstructTr
 
 #[cfg(feature = "v8")]
 pub type __split_buffer_db35__ConstructTransaction = __split_buffer__ConstructTransaction<
-    *mut turboshaft_SnapshotTableEntry_0c7b9<Type>,
-    RecyclingZoneAllocator<*mut turboshaft_SnapshotTableEntry_0c7b9<Type>>,
-    __Cr___split_buffer_f8d29<*mut turboshaft_SnapshotTableEntry_0c7b9<Type>>,
+    *mut turboshaft_SnapshotTableEntry_0c7b9<crate::src::compiler::turboshaft::types::Type>,
+    RecyclingZoneAllocator<*mut turboshaft_SnapshotTableEntry_0c7b9<crate::src::compiler::turboshaft::types::Type>>,
+    __Cr___split_buffer_f8d29<*mut turboshaft_SnapshotTableEntry_0c7b9<crate::src::compiler::turboshaft::types::Type>>,
 >;
 
 #[cfg(feature = "v8")]

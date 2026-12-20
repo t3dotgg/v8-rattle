@@ -44,7 +44,7 @@ use crate::src::codegen::label::Label;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::codegen::tnode::TNode;
 use crate::src::common::globals::BranchHint;
-use crate::src::compiler::backend::instruction::{Instruction, InstructionOperand};
+use crate::src::compiler::backend::instruction::InstructionOperand;
 use crate::src::compiler::backend::instruction_scheduler::InstructionScheduler_ScheduleGraphNode;
 use crate::src::compiler::backend::register_allocator::LinearScanAllocator_ChooseOneOfTwoPredecessorStates_RangeUseCount;
 use crate::src::compiler::heap_refs::MapRef;
@@ -57,7 +57,7 @@ use crate::src::compiler::turboshaft::operations::{
     FrameStateOp, LoadOp, Operation, PhiOp, Simd128LoadPairDeinterleaveOp_Kind, Simd128ShuffleOp, SwitchOp_Case,
 };
 use crate::src::compiler::turboshaft::representations::{MemoryRepresentation, RegisterRepresentation};
-use crate::src::compiler::turboshaft::snapshot_table::{NoKeyData, SnapshotTable_Snapshot};
+use crate::src::compiler::turboshaft::snapshot_table::SnapshotTable_Snapshot;
 use crate::src::compiler::turboshaft::types::Type;
 use crate::src::compiler::turboshaft::wasm_shuffle_reducer::{
     WasmShuffleAnalyzer_DeinterleaveLoadCandidate, WasmShuffleAnalyzer_DotCandidate,
@@ -86,14 +86,13 @@ use crate::src::maglev::maglev_basic_block::BasicBlock;
 use crate::src::maglev::maglev_code_generator::ExceptionHandlerTrampolineBuilder_Move;
 use crate::src::maglev::maglev_ir::{ControlNode, Field, InlinedAllocation, ValueNode};
 use crate::src::maglev::maglev_kna_map::{
-    KnaMap_0f6e_LeafNode, KnaMap_0f6e_TreeNodeBase, KnaMap_58f6_LeafNode, KnaMap_58f6_TreeNodeBase,
-    KnaMap_PropertyKey_959f_LeafNode, KnaMap_PropertyKey_959f_TreeNodeBase, KnaMap_ValueNode_ptr_NodeInfo_LeafNode,
-    KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase, KnaMap_ValueNode_ptr_ValueNode_ptr_LeafNode,
-    KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase, KnaMap_i32_KnaMap_i32_i32_4_4_LeafNode,
+    KnaMap_58f6_LeafNode, KnaMap_58f6_TreeNodeBase, KnaMap_LeafNode, KnaMap_PropertyKey_959f_LeafNode,
+    KnaMap_PropertyKey_959f_TreeNodeBase, KnaMap_TreeNodeBase, KnaMap_ValueNode_ptr_NodeInfo_LeafNode,
+    KnaMap_ValueNode_ptr_ValueNode_ptr_LeafNode, KnaMap_i32_KnaMap_i32_i32_4_4_LeafNode,
     KnaMap_i32_KnaMap_i32_i32_4_4_TreeNodeBase, KnaMap_i32_i32_4_LeafNode, KnaMap_i32_i32_4_TreeNodeBase,
-    KnaMap_i32_i32_LeafNode, KnaMap_i32_i32_TreeNodeBase, KnaMap_u32_AvailableExpression_LeafNode,
-    KnaMap_u32_AvailableExpression_TreeNodeBase,
+    KnaMap_i32_i32_LeafNode,
 };
+use crate::src::maglev::maglev_known_node_aspects::{KnownNodeAspects_AvailableExpression, NodeInfo};
 use crate::src::maglev::maglev_regalloc_node_info::ValueLocation;
 use crate::src::maglev::turbolev_escape_analysis::ObjectField;
 use crate::src::objects::bigint::BigInt;
@@ -125,7 +124,7 @@ use crate::src::wasm::wasm_engine::WasmEngine_LogOutstandingCodesForIsolate_Scri
 use crate::src::wasm::wasm_module::CallTarget;
 use crate::src::wasm::wasm_objects::WasmFuncRef;
 use crate::src::zone::zone_allocator::ZoneAllocator;
-use crate::src::zone::zone_containers::SmallZoneVector;
+use crate::src::zone::zone_containers::SmallZoneVector_Interval_1;
 #[cfg(feature = "testing")]
 use crate::test_::inspector::task_runner::TaskRunner;
 #[cfg(feature = "unittests")]
@@ -196,7 +195,7 @@ impl rt::Destroy for base_SmallVector_DecodedLocalEntry_8_1336a {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct base_SmallVector_cb3a9<T, const kSize: usize, const N: usize> {
+pub struct base_SmallVector_cb3a9<T, const kSize: usize, const N: usize = 64> {
     pub allocator_: ZoneAllocator<T>,
     // Invariants:
     // 1. The elements in the range between `begin_` (included) and `end_` (not
@@ -272,8 +271,6 @@ impl rt::Destroy for SmallVector_const_Operation_ptr_16 {
         SmallVector_const_Operation_ptr_16::base_dtor_3888b(this)
     }
 }
-
-pub type SmallVector_ab9d = base_SmallVector_cb3a9<*const Simd128ShuffleOp, 8, 64>;
 
 pub type SmallVector_const_BasicBlock_ptr_16 = base_SmallVector_fb147<*const BasicBlock, 16, 128>;
 
@@ -553,22 +550,21 @@ pub type SmallVector_ExportClauseData_d8f1 = base_SmallVector_cb3a9<Parser_Expor
 
 pub type SmallVector_Tagged_HeapObject_1 = base_SmallVector_fb147<Tagged_HeapObject, 1, 8>;
 
-pub type SmallVector_Tagged_Map_16 = base_SmallVector_fb147<internal_Tagged_c3d49<Map, Tagged_HeapObject>, 16, 128>;
+pub type SmallVector_Tagged_Map_16 = base_SmallVector_fb147<internal_Tagged_c3d49<Map>, 16, 128>;
 
 impl rt::Destroy for SmallVector_Tagged_Map_16 {
     #[inline(always)]
     unsafe fn destroy(this: *mut SmallVector_Tagged_Map_16) { SmallVector_Tagged_Map_16::base_dtor_3888b(this) }
 }
 
-pub type SmallVector_Tagged_Map_64 = base_SmallVector_fb147<internal_Tagged_c3d49<Map, Tagged_HeapObject>, 64, 512>;
+pub type SmallVector_Tagged_Map_64 = base_SmallVector_fb147<internal_Tagged_c3d49<Map>, 64, 512>;
 
 impl rt::Destroy for SmallVector_Tagged_Map_64 {
     #[inline(always)]
     unsafe fn destroy(this: *mut SmallVector_Tagged_Map_64) { SmallVector_Tagged_Map_64::base_dtor_3888b(this) }
 }
 
-pub type SmallVector_Tagged_String__32 =
-    base_SmallVector_fb147<internal_Tagged_c3d49<String_, Tagged_HeapObject>, 32, 256>;
+pub type SmallVector_Tagged_String__32 = base_SmallVector_fb147<internal_Tagged_c3d49<String_>, 32, 256>;
 
 impl rt::Destroy for SmallVector_Tagged_String__32 {
     #[inline(always)]
@@ -596,8 +592,6 @@ impl rt::Destroy for SmallVector_Edge_4 {
     unsafe fn destroy(this: *mut SmallVector_Edge_4) { SmallVector_Edge_4::base_dtor_3888b(this) }
 }
 
-pub type SmallVector_Instruction_ptr_1df9 = base_SmallVector_cb3a9<*mut Instruction, 8, 64>;
-
 pub type SmallVector_InstructionOperand_3 = base_SmallVector_fb147<InstructionOperand, 3, 24>;
 
 impl rt::Destroy for SmallVector_InstructionOperand_3 {
@@ -618,8 +612,6 @@ impl rt::Destroy for SmallVector_ScheduleGraphNode_ptr_8 {
         SmallVector_ScheduleGraphNode_ptr_8::base_dtor_3888b(this)
     }
 }
-
-pub type SmallVector_d51e = base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8, 64>;
 
 pub type SmallVector_MapRef_1 = base_SmallVector_fb147<MapRef, 1, 8>;
 
@@ -645,8 +637,6 @@ impl rt::Destroy for SmallVector_MapRef_8 {
     #[inline(always)]
     unsafe fn destroy(this: *mut SmallVector_MapRef_8) { SmallVector_MapRef_8::base_dtor_3888b(this) }
 }
-
-pub type SmallVector_MapRef_8_ZoneAllocator_MapRef = base_SmallVector_cb3a9<MapRef, 8, 64>;
 
 pub type SmallVector_Node_ptr_1 = base_SmallVector_fb147<*mut Node, 1, 8>;
 
@@ -759,8 +749,6 @@ impl rt::Destroy for SmallVector_OpIndex_16 {
     unsafe fn destroy(this: *mut SmallVector_OpIndex_16) { SmallVector_OpIndex_16::base_dtor_3888b(this) }
 }
 
-pub type SmallVector_OpIndex_16_ZoneAllocator_OpIndex = base_SmallVector_cb3a9<OpIndex, 16, 64>;
-
 pub type SmallVector_OpIndex_2 = base_SmallVector_fb147<OpIndex, 2, 8>;
 
 pub type SmallVector_OpIndex_32 = base_SmallVector_fb147<OpIndex, 32, 128>;
@@ -822,7 +810,7 @@ impl rt::Destroy for SmallVector_Snapshot_4 {
     unsafe fn destroy(this: *mut SmallVector_Snapshot_4) { SmallVector_Snapshot_4::base_dtor_3888b(this) }
 }
 
-pub type SmallVector_Snapshot_8 = base_SmallVector_fb147<SnapshotTable_Snapshot<ValueType, NoKeyData>, 8, 64>;
+pub type SmallVector_Snapshot_8 = base_SmallVector_fb147<SnapshotTable_Snapshot<ValueType>, 8, 64>;
 
 impl rt::Destroy for SmallVector_Snapshot_8 {
     #[inline(always)]
@@ -940,7 +928,8 @@ pub type base_SmallVector_TreeNodeBase_ptr_64_d8f32 =
 
 pub type base_SmallVector_LeafNode_ptr_64_24642 = base_SmallVector_fb147<*mut KnaMap_i32_i32_LeafNode, 64, 512>;
 
-pub type base_SmallVector_TreeNodeBase_ptr_64_eb64c = base_SmallVector_fb147<*mut KnaMap_i32_i32_TreeNodeBase, 64, 512>;
+pub type base_SmallVector_TreeNodeBase_ptr_64_eb64c =
+    base_SmallVector_fb147<*mut KnaMap_TreeNodeBase<i32, i32>, 64, 512>;
 
 #[cfg(feature = "unittests")]
 pub type base_SmallVector_LeafNode_ptr_64_3618c =
@@ -974,7 +963,8 @@ impl rt::Destroy for base_SmallVector_TreeNodeBase_ptr_64_fd2e3 {
     }
 }
 
-pub type base_SmallVector_LeafNode_ptr_64_b908c = base_SmallVector_fb147<*mut KnaMap_0f6e_LeafNode, 64, 512>;
+pub type base_SmallVector_LeafNode_ptr_64_b908c =
+    base_SmallVector_fb147<*mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>, 64, 512>;
 
 impl rt::Destroy for base_SmallVector_LeafNode_ptr_64_b908c {
     #[inline(always)]
@@ -983,7 +973,8 @@ impl rt::Destroy for base_SmallVector_LeafNode_ptr_64_b908c {
     }
 }
 
-pub type base_SmallVector_TreeNodeBase_ptr_64_24358 = base_SmallVector_fb147<*mut KnaMap_0f6e_TreeNodeBase, 64, 512>;
+pub type base_SmallVector_TreeNodeBase_ptr_64_24358 =
+    base_SmallVector_fb147<*mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>, 64, 512>;
 
 impl rt::Destroy for base_SmallVector_TreeNodeBase_ptr_64_24358 {
     #[inline(always)]
@@ -1001,7 +992,7 @@ pub type base_SmallVector_TreeNodeBase_ptr_64_f4281 =
     base_SmallVector_fb147<*mut KnaMap_u32_MockAvailableExpression_4_TreeNodeBase, 64, 512>;
 
 pub type base_SmallVector_LeafNode_ptr_64_007d7 =
-    base_SmallVector_fb147<*mut KnaMap_u32_AvailableExpression_LeafNode, 64, 512>;
+    base_SmallVector_fb147<*mut KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>, 64, 512>;
 
 impl rt::Destroy for base_SmallVector_LeafNode_ptr_64_007d7 {
     #[inline(always)]
@@ -1011,7 +1002,7 @@ impl rt::Destroy for base_SmallVector_LeafNode_ptr_64_007d7 {
 }
 
 pub type base_SmallVector_TreeNodeBase_ptr_64_02e35 =
-    base_SmallVector_fb147<*mut KnaMap_u32_AvailableExpression_TreeNodeBase, 64, 512>;
+    base_SmallVector_fb147<*mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>, 64, 512>;
 
 impl rt::Destroy for base_SmallVector_TreeNodeBase_ptr_64_02e35 {
     #[inline(always)]
@@ -1051,7 +1042,7 @@ impl rt::Destroy for base_SmallVector_LeafNode_ptr_64_f7774 {
 }
 
 pub type base_SmallVector_TreeNodeBase_ptr_64_d5c1a =
-    base_SmallVector_fb147<*mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase, 64, 512>;
+    base_SmallVector_fb147<*mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>, 64, 512>;
 
 impl rt::Destroy for base_SmallVector_TreeNodeBase_ptr_64_d5c1a {
     #[inline(always)]
@@ -1071,7 +1062,7 @@ impl rt::Destroy for base_SmallVector_LeafNode_ptr_64_c9620 {
 }
 
 pub type base_SmallVector_TreeNodeBase_ptr_64_f7c3b =
-    base_SmallVector_fb147<*mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase, 64, 512>;
+    base_SmallVector_fb147<*mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>, 64, 512>;
 
 impl rt::Destroy for base_SmallVector_TreeNodeBase_ptr_64_f7c3b {
     #[inline(always)]
@@ -1102,8 +1093,6 @@ impl rt::Destroy for SmallVector_ValueNode_ptr_8 {
 pub type SmallVector_CharacterRange_8 = base_SmallVector_fb147<CharacterRange, 8, 64>;
 
 pub type SmallVector_Interval_1_bd67 = base_SmallVector_cb3a9<Interval, 1, 8>;
-
-pub type SmallVector_Tree_ptr_8_76db = base_SmallVector_cb3a9<*mut Tree, 8, 64>;
 
 pub type SmallVector_Value_16_ZoneAllocator_Value = base_SmallVector_cb3a9<Value, 16, 128>;
 
@@ -1848,7 +1837,7 @@ impl<const kSize: usize, const N: usize> base_SmallVector_fb147<OpIndex, kSize, 
     }
 }
 
-impl SmallVector_OpIndex_16_ZoneAllocator_OpIndex {
+impl base_SmallVector_cb3a9<OpIndex, 16> {
     #[inline(always)]
     pub unsafe fn ctor_usize_ZoneAllocator_OpIndex_ref(
         this: *mut Self,
@@ -3178,7 +3167,7 @@ impl SmallVector_DotCandidate_2 {
     }
 }
 
-impl SmallVector_Tree_ptr_8_76db {
+impl base_SmallVector_cb3a9<*mut Tree, 8> {
     #[inline]
     pub unsafe fn base_emplace_back_T_219_3beb1<T: Copy>(this: *mut Self, args: *mut *mut T) {
         if (*this).end_ == (*this).end_of_storage_ {
@@ -3455,7 +3444,7 @@ impl<const kSize: usize> base_SmallVector_fb147<u8, kSize, kSize> {
     pub unsafe fn insert_u8_ptr_array_u8_0_ref_277(
         this: *mut Self,
         pos: *mut u8,
-        values: __Cr_array_8103f<u8, 1>,
+        values: __Cr_array_8103f<u8>,
     ) -> *mut u8 {
         Self::insert_u8_ptr___wrap_iter_const_u8_ptr___wrap_iter_con(
             this,
@@ -3480,7 +3469,7 @@ impl<const kSize: usize> base_SmallVector_fb147<u8, kSize, kSize> {
     }
 }
 
-impl SmallVector_d51e {
+impl base_SmallVector_cb3a9<*mut InstructionScheduler_ScheduleGraphNode, 8> {
     #[inline]
     pub unsafe fn insert_ScheduleGraphNode_ptr_ptr(
         this: *mut Self,
@@ -3531,7 +3520,7 @@ impl SmallVector_Interval_1_bd67 {
     pub unsafe fn insert_SmallZoneVector_Interval_1(
         this: *mut Self,
         pos: *mut Interval,
-        values: *const SmallZoneVector<Interval, 1, 8>,
+        values: *const SmallZoneVector_Interval_1,
     ) -> *mut Interval {
         Self::insert_const_Interval_ptr(
             this,
@@ -3664,7 +3653,7 @@ impl<const kSize: usize, const N: usize> base_SmallVector_fb147<ValueType, kSize
     }
 }
 
-impl SmallVector_MapRef_8_ZoneAllocator_MapRef {
+impl base_SmallVector_cb3a9<MapRef, 8> {
     #[inline]
     pub unsafe fn reserve(this: *mut Self, new_capacity: usize) {
         if new_capacity > Self::capacity(this) {
@@ -3673,7 +3662,7 @@ impl SmallVector_MapRef_8_ZoneAllocator_MapRef {
     }
 }
 
-impl<T: Copy> base_SmallVector_cb3a9<*mut T, 8, 64> {
+impl<T: Copy> base_SmallVector_cb3a9<*mut T, 8> {
     #[inline]
     pub unsafe fn clear(this: *mut Self) { (*this).end_ = (*this).begin_; }
 }

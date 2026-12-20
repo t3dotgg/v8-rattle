@@ -33,7 +33,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_8f3c;
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::macros::{RoundDown_usize, RoundUp_usize};
 use crate::src::heap::cppgc_internal::free_list::{FreeList, FreeList_Block};
@@ -535,11 +535,11 @@ pub static SweeperTest_SweepUnmarkedNormalObject_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_SweeperTest_SweepUnmarkedNormalObject_Test_test_info_() {
     *SweeperTest_SweepUnmarkedNormalObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6c20);
-        string::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SweepUnmarkedNormalObject".as_ptr(),
@@ -549,7 +549,7 @@ pub unsafe fn start_SweeperTest_SweepUnmarkedNormalObject_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -751,11 +751,11 @@ pub static SweeperTest_DontSweepMarkedNormalObject_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_SweeperTest_DontSweepMarkedNormalObject_Test_test_info_() {
     *SweeperTest_DontSweepMarkedNormalObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e689);
-        string::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DontSweepMarkedNormalObject".as_ptr(),
@@ -765,7 +765,7 @@ pub unsafe fn start_SweeperTest_DontSweepMarkedNormalObject_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -967,11 +967,11 @@ pub static SweeperTest_SweepUnmarkedLargeObject_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_SweeperTest_SweepUnmarkedLargeObject_Test_test_info_() {
     *SweeperTest_SweepUnmarkedLargeObject_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_be45);
-            string::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SweepUnmarkedLargeObject".as_ptr(),
@@ -981,7 +981,7 @@ pub unsafe fn start_SweeperTest_SweepUnmarkedLargeObject_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1183,11 +1183,11 @@ pub static SweeperTest_DontSweepMarkedLargeObject_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_SweeperTest_DontSweepMarkedLargeObject_Test_test_info_() {
     *SweeperTest_DontSweepMarkedLargeObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_09a8);
-        string::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DontSweepMarkedLargeObject".as_ptr(),
@@ -1197,7 +1197,7 @@ pub unsafe fn start_SweeperTest_DontSweepMarkedLargeObject_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1344,11 +1344,11 @@ pub static SweeperTest_SweepMultipleObjectsOnPage_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_SweeperTest_SweepMultipleObjectsOnPage_Test_test_info_() {
     *SweeperTest_SweepMultipleObjectsOnPage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b812);
-        string::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SweepMultipleObjectsOnPage".as_ptr(),
@@ -1358,7 +1358,7 @@ pub unsafe fn start_SweeperTest_SweepMultipleObjectsOnPage_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1515,11 +1515,11 @@ pub static SweeperTest_SweepObjectsOnAllArenas_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_SweeperTest_SweepObjectsOnAllArenas_Test_test_info_() {
     *SweeperTest_SweepObjectsOnAllArenas_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_4c15);
-            string::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SweepObjectsOnAllArenas".as_ptr(),
@@ -1529,7 +1529,7 @@ pub unsafe fn start_SweeperTest_SweepObjectsOnAllArenas_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1680,11 +1680,11 @@ pub static SweeperTest_SweepMultiplePagesInSingleSpace_Test_test_info_: rt::Late
 
 pub unsafe fn start_SweeperTest_SweepMultiplePagesInSingleSpace_Test_test_info_() {
     *SweeperTest_SweepMultiplePagesInSingleSpace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4dc7);
-        string::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SweepMultiplePagesInSingleSpace".as_ptr(),
@@ -1694,7 +1694,7 @@ pub unsafe fn start_SweeperTest_SweepMultiplePagesInSingleSpace_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1836,7 +1836,7 @@ impl SweeperTest_CoalesceFreeListEntries_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -1849,7 +1849,7 @@ impl SweeperTest_CoalesceFreeListEntries_Test {
                             _of: std::marker::PhantomData,
                         },
                         217,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1901,7 +1901,7 @@ impl SweeperTest_CoalesceFreeListEntries_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
+                    rt::temp!(t_14, basic_string<i8>);
                     rt::temp!(t_13, AssertHelper);
                     Message::ctor(t_11.p());
                     let a_12 = t_11.live() as *const Message;
@@ -1914,7 +1914,7 @@ impl SweeperTest_CoalesceFreeListEntries_Test {
                             _of: std::marker::PhantomData,
                         },
                         222,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1937,11 +1937,11 @@ pub static SweeperTest_CoalesceFreeListEntries_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_SweeperTest_CoalesceFreeListEntries_Test_test_info_() {
     *SweeperTest_CoalesceFreeListEntries_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b747);
-            string::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"CoalesceFreeListEntries".as_ptr(),
@@ -1951,7 +1951,7 @@ pub unsafe fn start_SweeperTest_CoalesceFreeListEntries_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2090,11 +2090,11 @@ pub static SweeperTest_SweepDoesNotTriggerRecursiveGC_Test_test_info_: rt::Late<
 
 pub unsafe fn start_SweeperTest_SweepDoesNotTriggerRecursiveGC_Test_test_info_() {
     *SweeperTest_SweepDoesNotTriggerRecursiveGC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_be1f);
-        string::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SweepDoesNotTriggerRecursiveGC".as_ptr(),
@@ -2104,7 +2104,7 @@ pub unsafe fn start_SweeperTest_SweepDoesNotTriggerRecursiveGC_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2202,7 +2202,7 @@ impl SweeperTest_UnmarkObjects_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2215,7 +2215,7 @@ impl SweeperTest_UnmarkObjects_Test {
                             _of: std::marker::PhantomData,
                         },
                         263,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2239,7 +2239,7 @@ impl SweeperTest_UnmarkObjects_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2252,7 +2252,7 @@ impl SweeperTest_UnmarkObjects_Test {
                             _of: std::marker::PhantomData,
                         },
                         264,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2281,7 +2281,7 @@ impl SweeperTest_UnmarkObjects_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_9, Message);
-                        rt::temp!(t_12, string);
+                        rt::temp!(t_12, basic_string<i8>);
                         rt::temp!(t_11, AssertHelper);
                         Message::ctor(t_9.p());
                         let a_10 = t_9.live() as *const Message;
@@ -2294,7 +2294,7 @@ impl SweeperTest_UnmarkObjects_Test {
                                 _of: std::marker::PhantomData,
                             },
                             269,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_12.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2318,7 +2318,7 @@ impl SweeperTest_UnmarkObjects_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_13, Message);
-                        rt::temp!(t_16, string);
+                        rt::temp!(t_16, basic_string<i8>);
                         rt::temp!(t_15, AssertHelper);
                         Message::ctor(t_13.p());
                         let a_14 = t_13.live() as *const Message;
@@ -2331,7 +2331,7 @@ impl SweeperTest_UnmarkObjects_Test {
                                 _of: std::marker::PhantomData,
                             },
                             270,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_16.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2356,7 +2356,7 @@ impl SweeperTest_UnmarkObjects_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_17, Message);
-                        rt::temp!(t_20, string);
+                        rt::temp!(t_20, basic_string<i8>);
                         rt::temp!(t_19, AssertHelper);
                         Message::ctor(t_17.p());
                         let a_18 = t_17.live() as *const Message;
@@ -2369,7 +2369,7 @@ impl SweeperTest_UnmarkObjects_Test {
                                 _of: std::marker::PhantomData,
                             },
                             272,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_20.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2393,7 +2393,7 @@ impl SweeperTest_UnmarkObjects_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_21, Message);
-                        rt::temp!(t_24, string);
+                        rt::temp!(t_24, basic_string<i8>);
                         rt::temp!(t_23, AssertHelper);
                         Message::ctor(t_21.p());
                         let a_22 = t_21.live() as *const Message;
@@ -2406,7 +2406,7 @@ impl SweeperTest_UnmarkObjects_Test {
                                 _of: std::marker::PhantomData,
                             },
                             273,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_24.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2429,11 +2429,11 @@ pub static SweeperTest_UnmarkObjects_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_SweeperTest_UnmarkObjects_Test_test_info_() {
     *SweeperTest_UnmarkObjects_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_467f);
-        string::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnmarkObjects".as_ptr(),
@@ -2443,7 +2443,7 @@ pub unsafe fn start_SweeperTest_UnmarkObjects_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2644,7 +2644,7 @@ impl SweeperTest_LazySweepingDuringAllocation_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -2657,7 +2657,7 @@ impl SweeperTest_LazySweepingDuringAllocation_Test {
                             _of: std::marker::PhantomData,
                         },
                         330,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_11.p(), &raw const gtest_are_.assertion_result, c"(new_object1 == expected_address_on_first_page) || (new_object1 == expected_address_on_second_page)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_11.live()
                         }),
@@ -2709,7 +2709,7 @@ impl SweeperTest_LazySweepingDuringAllocation_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -2722,7 +2722,7 @@ impl SweeperTest_LazySweepingDuringAllocation_Test {
                             _of: std::marker::PhantomData,
                         },
                         338,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_18.p(), &raw const gtest_are_.assertion_result, c"(new_object2 == expected_address_on_first_page) || (new_object2 == expected_address_on_second_page)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_18.live()
                         }),
@@ -2765,11 +2765,11 @@ pub static SweeperTest_LazySweepingDuringAllocation_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_SweeperTest_LazySweepingDuringAllocation_Test_test_info_() {
     *SweeperTest_LazySweepingDuringAllocation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a035);
-        string::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LazySweepingDuringAllocation".as_ptr(),
@@ -2779,7 +2779,7 @@ pub unsafe fn start_SweeperTest_LazySweepingDuringAllocation_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3024,11 +3024,11 @@ pub static SweeperTest_LazySweepingNormalPages_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_SweeperTest_LazySweepingNormalPages_Test_test_info_() {
     *SweeperTest_LazySweepingNormalPages_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_51f7_851f7);
-            string::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LazySweepingNormalPages".as_ptr(),
@@ -3038,7 +3038,7 @@ pub unsafe fn start_SweeperTest_LazySweepingNormalPages_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3219,11 +3219,11 @@ pub static SweeperTest_AllocationDuringFinalizationIsNotSwept_Test_test_info_: r
 
 pub unsafe fn start_SweeperTest_AllocationDuringFinalizationIsNotSwept_Test_test_info_() {
     *SweeperTest_AllocationDuringFinalizationIsNotSwept_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6b14);
-        string::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocationDuringFinalizationIsNotSwept".as_ptr(),
@@ -3233,7 +3233,7 @@ pub unsafe fn start_SweeperTest_AllocationDuringFinalizationIsNotSwept_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3430,11 +3430,11 @@ pub static SweeperTest_DiscardingNormalPageMemory_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_SweeperTest_DiscardingNormalPageMemory_Test_test_info_() {
     *SweeperTest_DiscardingNormalPageMemory_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d6c7);
-        string::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DiscardingNormalPageMemory".as_ptr(),
@@ -3444,7 +3444,7 @@ pub unsafe fn start_SweeperTest_DiscardingNormalPageMemory_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3512,7 +3512,7 @@ impl Holder {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3525,7 +3525,7 @@ impl Holder {
                             _of: std::marker::PhantomData,
                         },
                         427,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3551,7 +3551,7 @@ impl Holder {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -3564,7 +3564,7 @@ impl Holder {
                             _of: std::marker::PhantomData,
                         },
                         428,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3639,16 +3639,13 @@ impl SweeperTest_CrossThreadPersistentCanBeClearedFromOtherThread_Test {
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
         );
         let mut remote_heap: __Cr_unique_ptr_Heap_f7447 = {
-            rt::temp!(t_2, shared_ptr<TestPlatform, *mut TestPlatform>);
+            rt::temp!(t_2, shared_ptr<TestPlatform>);
             rt::temp!(t_1, Heap_HeapOptions);
             *t_2.p() = TestWithPlatform::GetPlatformHandle(&raw const (*this).base.base.base);
-            crate::include::cppgc::heap::Heap::Create(
-                shared_ptr::<Platform, *mut Platform>::new_TestPlatform_0_418(t_2.live()),
-                {
-                    Heap_HeapOptions::Default_(t_1.p());
-                    t_1.live()
-                },
-            )
+            crate::include::cppgc::heap::Heap::Create(<shared_ptr<Platform>>::new_TestPlatform_0_418(t_2.live()), {
+                Heap_HeapOptions::Default_(t_1.p());
+                t_1.live()
+            })
         };
         let _remote_heap = rt::guard(&raw mut remote_heap);
         // The case below must be able to clear both, the CTP and WCTP.
@@ -3728,11 +3725,11 @@ pub static SweeperTest_CrossThreadPersistentCanBeClearedFromOtherThread_Test_tes
 
 pub unsafe fn start_SweeperTest_CrossThreadPersistentCanBeClearedFromOtherThread_Test_test_info_() {
     *SweeperTest_CrossThreadPersistentCanBeClearedFromOtherThread_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e6f8);
-        string::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CrossThreadPersistentCanBeClearedFromOtherThread".as_ptr(),
@@ -3742,7 +3739,7 @@ pub unsafe fn start_SweeperTest_CrossThreadPersistentCanBeClearedFromOtherThread
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3831,16 +3828,13 @@ impl SweeperTest_WeakCrossThreadPersistentCanBeClearedFromOtherThread_Test {
             TestWithHeap::GetAllocationHandle(&raw const (*this).base.base),
         );
         let mut remote_heap: __Cr_unique_ptr_Heap_f7447 = {
-            rt::temp!(t_2, shared_ptr<TestPlatform, *mut TestPlatform>);
+            rt::temp!(t_2, shared_ptr<TestPlatform>);
             rt::temp!(t_1, Heap_HeapOptions);
             *t_2.p() = TestWithPlatform::GetPlatformHandle(&raw const (*this).base.base.base);
-            crate::include::cppgc::heap::Heap::Create(
-                shared_ptr::<Platform, *mut Platform>::new_TestPlatform_0_418(t_2.live()),
-                {
-                    Heap_HeapOptions::Default_(t_1.p());
-                    t_1.live()
-                },
-            )
+            crate::include::cppgc::heap::Heap::Create(<shared_ptr<Platform>>::new_TestPlatform_0_418(t_2.live()), {
+                Heap_HeapOptions::Default_(t_1.p());
+                t_1.live()
+            })
         };
         let _remote_heap = rt::guard(&raw mut remote_heap);
         BasicCrossThreadPersistent_GCed_1_1c30::internal_op_assign_GCed_1_ptr_1e19f(
@@ -3916,11 +3910,11 @@ pub static SweeperTest_WeakCrossThreadPersistentCanBeClearedFromOtherThread_Test
 
 pub unsafe fn start_SweeperTest_WeakCrossThreadPersistentCanBeClearedFromOtherThread_Test_test_info_() {
     *SweeperTest_WeakCrossThreadPersistentCanBeClearedFromOtherThread_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6fa6);
-        string::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WeakCrossThreadPersistentCanBeClearedFromOtherThread".as_ptr(),
@@ -3930,7 +3924,7 @@ pub unsafe fn start_SweeperTest_WeakCrossThreadPersistentCanBeClearedFromOtherTh
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4106,11 +4100,11 @@ pub static SweeperTest_SweepOnAllocationTakeLastFreeListEntry_Test_test_info_: r
 
 pub unsafe fn start_SweeperTest_SweepOnAllocationTakeLastFreeListEntry_Test_test_info_() {
     *SweeperTest_SweepOnAllocationTakeLastFreeListEntry_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9267);
-        string::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SweepOnAllocationTakeLastFreeListEntry".as_ptr(),
@@ -4120,7 +4114,7 @@ pub unsafe fn start_SweeperTest_SweepOnAllocationTakeLastFreeListEntry_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/sweeper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

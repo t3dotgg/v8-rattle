@@ -26,16 +26,16 @@ use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::remembered_set::RememberedSet;
 use crate::src::objects::casting::SbxCast_MutablePage_BasePage;
 use crate::src::objects::compressed_slots::{CompressedMaybeObjectSlot, CompressedObjectSlot};
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::hash_table::{EphemeronHashTable, EphemeronHashTableShape, HashTableBase, ObjectHashTableBase};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::js_array_buffer::ArrayBufferExtension;
 use crate::src::objects::map::Map;
+use crate::src::objects::objects::Object;
 use crate::src::objects::objects_body_descriptors::EphemeronHashTable_BodyDescriptor;
 use crate::src::objects::slots::{
-    CppHeapPointerSlot, ExternalPointerSlot, FullMaybeObjectSlot, FullObjectSlot,
-    SlotBase_CompressedMaybeObjectSlot_u32_4, SlotBase_CompressedObjectSlot_u32_4, TrustedPointerSlot,
+    CppHeapPointerSlot, ExternalPointerSlot, FullMaybeObjectSlot, FullObjectSlot, SlotBase, TrustedPointerSlot,
     internal_kSlotDataSize_4d82c,
 };
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49};
@@ -326,8 +326,8 @@ impl<const MARKING_MODE: i32> YoungGenerationMarkingVisitor<MARKING_MODE> {
     #[inline(always)]
     pub unsafe fn VisitEphemeronHashTable(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        table: internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        table: internal_Tagged_c3d49<EphemeronHashTable>,
         p3: MaybeObjectSize,
     ) -> usize {
         // Register table with Minor MC, so it can take care of the weak keys later.
@@ -339,8 +339,8 @@ impl<const MARKING_MODE: i32> YoungGenerationMarkingVisitor<MARKING_MODE> {
         let end_1 = InternalIndex_Range::end(&raw mut range_1);
         while begin_1.op_ne(end_1) {
             let i = InternalIndex::op_deref(&raw mut begin_1);
-            let value_slot = TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
-                table.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            let value_slot = <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
+                table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::EntryToValueIndex(i) as u32,
             );
             Self::VisitPointer(this, table.base, value_slot);
@@ -387,8 +387,8 @@ impl<const MARKING_MODE: i32> YoungGenerationMarkingVisitor<MARKING_MODE> {
         let mut slot = start;
         while slot.base.op_lt(end.base) {
             Self::VisitObjectViaSlot_CompressedMaybeObjectSlot(this, slot);
-            SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase_CompressedMaybeObjectSlot_u32_4,
+            <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase<CompressedMaybeObjectSlot, u32>,
             );
         }
     }
@@ -403,8 +403,8 @@ impl<const MARKING_MODE: i32> YoungGenerationMarkingVisitor<MARKING_MODE> {
         let mut slot = start;
         while slot.base.op_lt(end.base) {
             Self::VisitObjectViaSlot_CompressedObjectSlot(this, slot);
-            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase_CompressedObjectSlot_u32_4,
+            <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase<CompressedObjectSlot, u32>,
             );
         }
     }

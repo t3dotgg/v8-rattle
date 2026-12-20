@@ -15,7 +15,7 @@ use crate::lib::__algorithm::find_if::{
     __Cr_find_if_const_u16_ptr_Lambda_u16_ptr_u16_ptr_Lambda_37_d24c3,
 };
 use crate::lib::__memory::unique_ptr::unique_ptr_Utf16CharacterStream;
-use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_Flags};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__vector::vector::vector_i32;
 use crate::src::ast::ast_value_factory::{AstRawString, AstValueFactory};
 use crate::src::base::bounds::{base_IsInRange_T_T_T_20_3e54d, base_IsInRange_T_T_T_20_971a3};
@@ -243,9 +243,11 @@ impl Scanner {
     pub unsafe fn ScanIdentifierOrKeywordInner(this: *mut Self) -> Token_Value {
         let mut escaped = false;
         let mut can_be_keyword = true;
+        const { assert!(rt::len(character_scan_flags.p()) == (Self::kMaxAscii + 1) as usize) };
         if (*this).c0_ <= Self::kMaxAscii as u32 {
             if (*this).c0_ != 92 {
                 let mut scan_flags = *(character_scan_flags.p() as *const u8).offset((*this).c0_ as isize);
+                const { assert!(scan_flags::kCannotBeKeywordStart as i32 == (scan_flags::kCannotBeKeyword as i32) << 1) };
                 scan_flags >>= 1;
                 // Make sure the shifting above doesn't set IdentifierNeedsSlowPath.
                 // Otherwise we'll fall into the slow path after scanning the identifier.
@@ -1949,6 +1951,8 @@ impl Scanner {
             if base_IsInRange_T_T_T_20_971a3(token, Token::kAwait, Token::kYield) {
                 return token;
             }
+            const { assert!(Token::kLet as i32 + 1 == Token::kStatic as i32) };
+            const { assert!(Token::kStatic as i32 + 1 == Token::kFutureStrictReservedWord as i32) };
             if base_IsInRange_T_T_T_20_971a3(token, Token::kLet, Token::kFutureStrictReservedWord) {
                 return Token::kEscapedStrictReservedWord;
             }
@@ -2004,23 +2008,23 @@ impl Scanner {
     }
 
     /// Scans the input as regular expression flags. Returns the flags on success.
-    pub unsafe fn ScanRegExpFlags(this: *mut Self) -> optional_Flags {
-        let mut flags = Flags::<i32, i32>::base_new_c6769();
+    pub unsafe fn ScanRegExpFlags(this: *mut Self) -> __Cr_optional_15d95<Flags<i32>> {
+        let mut flags = <Flags<i32>>::base_new_c6769();
         LiteralBuffer::Start(&raw mut (*Self::next(this)).literal_chars);
         while IsIdentifierPart((*this).c0_) {
             let mut maybe_flag = JSRegExp::FlagFromChar((*this).c0_ as i8);
             if !maybe_flag.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                return optional_Flags::__Cr_new_0c043();
+                return __Cr_optional_15d95::<Flags<i32>>::__Cr_new_0c043();
             }
             let flag = *__Cr_optional_15d95::<i32>::__Cr_value_f7c19(&raw mut maybe_flag);
             if base_op_and_T_T_10d27(flags, flag).to_i32() != 0 {
-                return optional_Flags::__Cr_new_0c043();
+                return __Cr_optional_15d95::<Flags<i32>>::__Cr_new_0c043();
             }
             Self::AddLiteralCharAdvance(this);
-            Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, flag);
+            <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, flag);
         }
         (*Self::next(this)).location.end_pos = Self::source_pos(this);
-        optional_Flags::__Cr_new_T_389_124fd(flags)
+        __Cr_optional_15d95::<Flags<i32>>::__Cr_new_T_389_124fd(flags)
     }
 
     pub unsafe fn CurrentSymbol(this: *const Self, ast_value_factory: *mut AstValueFactory) -> *const AstRawString {
@@ -2923,6 +2927,7 @@ impl Scanner {
     #[inline]
     pub unsafe fn Init(this: *mut Self) {
         // Set c0_ (one character ahead)
+        const { assert!(Self::kCharacterLookaheadBufferSize == 1) };
         Self::Advance_0(this);
         (*this).current_ = &raw mut (*this).token_storage_[0];
         (*this).next_ = &raw mut (*this).token_storage_[1];

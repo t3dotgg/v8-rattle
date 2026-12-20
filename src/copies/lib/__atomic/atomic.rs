@@ -10,17 +10,16 @@
 
 use crate::include::v8_isolate::Isolate_Priority;
 use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_93441, __Cr_atomic_d82f7, __atomic_base_BaseSpace_ptr_0,
-    __atomic_base_Data_ptr_0, __atomic_base_EntryStackItem_ptr_0, __atomic_base_EnumSet_Flag_u16_0,
-    __atomic_base_ForceState_0, __atomic_base_TimeTicks_0, __atomic_base_WaitState_0,
-    __atomic_base_WasmDetectedFeatures_0, __atomic_base_bool_0, __atomic_base_const_MachineSignature_ptr_0,
-    __atomic_base_f64_0, __atomic_base_i32_0, __atomic_base_isize_0, __atomic_base_usize_0, __atomic_base_void_ptr_0,
-    atomic_EnumSet_Flag_u16, atomic_i32, atomic_isize,
+    __Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_93441, __Cr_atomic_d82f7,
+    __atomic_base_BaseSpace_ptr_0, __atomic_base_Data_ptr_0, __atomic_base_EntryStackItem_ptr_0,
+    __atomic_base_EnumSet_Flag_u16_0, __atomic_base_TimeTicks_0, __atomic_base_WasmDetectedFeatures_0,
+    __atomic_base_const_MachineSignature_ptr_0, __atomic_base_f64_0, atomic_EnumSet_Flag_u16, atomic_i32, atomic_isize,
+    atomic_u32, atomic_u8, atomic_usize,
 };
 use crate::lib::__atomic::memory_order::{memory_order, memory_order_seq_cst};
 use crate::lib::__atomic::support::{
-    __cxx_atomic_impl_EnumSet_Flag_u16, __cxx_atomic_impl_ForceState, __cxx_atomic_impl_TimeTicks,
-    __cxx_atomic_impl_WasmDetectedFeatures, __cxx_atomic_impl_bool,
+    __cxx_atomic_impl, __cxx_atomic_impl_EnumSet_Flag_u16, __cxx_atomic_impl_TimeTicks,
+    __cxx_atomic_impl_WasmDetectedFeatures,
 };
 use crate::lib::__atomic::support::c11::__Cr___cxx_atomic_base_impl_4cd1b;
 use crate::src::base::enum_set::EnumSet;
@@ -41,7 +40,7 @@ use crate::src::objects::backing_store::BackingStore_Flag;
 use crate::src::objects::string_table::StringTable_Data;
 use crate::src::wasm::wasm_features::WasmDetectedFeatures;
 
-impl __atomic_base_bool_0 {
+impl __Cr___atomic_base_65f19<bool> {
     #[inline]
     pub unsafe fn to_bool(this: *const Self) -> bool {
         Self::__Cr_load_memory_order_const_a0a8f(this, memory_order_seq_cst)
@@ -49,7 +48,7 @@ impl __atomic_base_bool_0 {
 
     #[inline]
     pub unsafe fn __Cr_new_e995e() -> Self {
-        Self { __a_: __cxx_atomic_impl_bool::new(false), _of: std::marker::PhantomData }
+        Self { __a_: <__cxx_atomic_impl<bool>>::new(false), _of: std::marker::PhantomData }
     }
 }
 
@@ -60,7 +59,7 @@ impl __atomic_base_const_MachineSignature_ptr_0 {
     }
 }
 
-impl __atomic_base_isize_0 {
+impl __Cr___atomic_base_65f19<isize> {
     #[inline]
     pub unsafe fn to_isize(this: *const Self) -> isize {
         Self::__Cr_load_memory_order_const_a0a8f(this, memory_order_seq_cst)
@@ -72,14 +71,14 @@ impl __atomic_base_isize_0 {
     }
 }
 
-impl __atomic_base_WaitState_0 {
+impl __Cr___atomic_base_65f19<u8> {
     #[inline]
     pub unsafe fn to_u8(this: *const Self) -> u8 {
         Self::__Cr_load_memory_order_const_a0a8f(this, memory_order_seq_cst)
     }
 }
 
-impl __atomic_base_ForceState_0 {
+impl __Cr___atomic_base_65f19<u32> {
     #[inline]
     pub unsafe fn to_u32(this: *const Self) -> u32 {
         Self::__Cr_load_memory_order_const_a0a8f(this, memory_order_seq_cst)
@@ -87,18 +86,18 @@ impl __atomic_base_ForceState_0 {
 
     #[inline]
     pub unsafe fn __Cr_new_68e30() -> Self {
-        Self { __a_: __cxx_atomic_impl_ForceState::new(0), _of: std::marker::PhantomData }
+        Self { __a_: <__cxx_atomic_impl<u32>>::new(0), _of: std::marker::PhantomData }
     }
 }
 
-impl __atomic_base_usize_0 {
+impl __Cr___atomic_base_65f19<usize> {
     #[inline]
     pub unsafe fn to_usize(this: *const Self) -> usize {
         Self::__Cr_load_memory_order_const_a0a8f(this, memory_order_seq_cst)
     }
 }
 
-impl __atomic_base_i32_0 {
+impl __Cr___atomic_base_65f19<i32> {
     #[inline]
     pub unsafe fn to_Priority(this: *const Self) -> Isolate_Priority {
         Self::__Cr_load_memory_order_const_a0a8f(this, memory_order_seq_cst)
@@ -136,7 +135,7 @@ impl __atomic_base_Data_ptr_0 {
     }
 }
 
-impl __atomic_base_void_ptr_0 {
+impl __Cr___atomic_base_65f19<*mut rt::c_void> {
     #[inline]
     pub unsafe fn to_void_ptr(this: *const Self) -> *mut rt::c_void {
         Self::__Cr_load_memory_order_const_a0a8f(this, memory_order_seq_cst)
@@ -172,7 +171,7 @@ impl __atomic_base_WasmDetectedFeatures_0 {
 
 impl __Cr___atomic_base_b8bb1<i32> {
     #[inline]
-    pub unsafe fn __Cr_new_cafbf() -> Self { Self { base: __atomic_base_i32_0::__Cr_new_3206b() } }
+    pub unsafe fn __Cr_new_cafbf() -> Self { Self { base: <__Cr___atomic_base_65f19<i32>>::__Cr_new_3206b() } }
 
     #[inline]
     pub unsafe fn __Cr_op_post_inc_i32_e96f3(this: *mut Self, p1: i32) -> i32 {
@@ -192,7 +191,7 @@ impl __Cr___atomic_base_b8bb1<i32> {
 
 impl __Cr___atomic_base_b8bb1<u8> {
     #[inline]
-    pub unsafe fn __Cr_new_3719b() -> Self { Self { base: __atomic_base_WaitState_0::__Cr_new_7cacf() } }
+    pub unsafe fn __Cr_new_3719b() -> Self { Self { base: <__Cr___atomic_base_65f19<u8>>::__Cr_new_7cacf() } }
 
     #[inline]
     pub unsafe fn fetch_and(this: *mut Self, __op: u8, __m: memory_order) -> u8 {
@@ -217,7 +216,7 @@ impl __Cr___atomic_base_b8bb1<u8> {
 
 impl __Cr___atomic_base_b8bb1<u32> {
     #[inline]
-    pub unsafe fn __Cr_new_b6edc() -> Self { Self { base: __atomic_base_ForceState_0::__Cr_new_68e30() } }
+    pub unsafe fn __Cr_new_b6edc() -> Self { Self { base: <__Cr___atomic_base_65f19<u32>>::__Cr_new_68e30() } }
 
     #[inline]
     pub unsafe fn fetch_add_u32(this: *mut Self, __op: u32, __m: memory_order) -> u32 {
@@ -329,10 +328,10 @@ impl __Cr___atomic_base_b8bb1<usize> {
     }
 }
 
-impl __Cr_atomic_d82f7<bool, __atomic_base_bool_0> {
+impl __Cr_atomic_d82f7<bool> {
     #[inline]
     pub unsafe fn __Cr_new_19f88() -> Self {
-        Self { base: __atomic_base_bool_0::__Cr_new_e995e(), _of: std::marker::PhantomData }
+        Self { base: <__Cr___atomic_base_65f19<bool>>::__Cr_new_e995e(), _of: std::marker::PhantomData }
     }
 }
 
@@ -343,14 +342,14 @@ impl atomic_i32 {
     }
 }
 
-impl __Cr_atomic_d82f7<u8, __Cr___atomic_base_b8bb1<u8>> {
+impl atomic_u8 {
     #[inline]
     pub unsafe fn __Cr_new_81875() -> Self {
         Self { base: __Cr___atomic_base_b8bb1::<u8>::__Cr_new_3719b(), _of: std::marker::PhantomData }
     }
 }
 
-impl __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>> {
+impl atomic_u32 {
     #[inline]
     pub unsafe fn __Cr_new_4bc4e() -> Self {
         Self { base: __Cr___atomic_base_b8bb1::<u32>::__Cr_new_b6edc(), _of: std::marker::PhantomData }
@@ -378,10 +377,10 @@ impl __Cr_atomic_d82f7<WasmDetectedFeatures, __atomic_base_WasmDetectedFeatures_
     }
 }
 
-impl __Cr_atomic_d82f7<u8, __atomic_base_WaitState_0> {
+impl __Cr_atomic_d82f7<u8> {
     #[inline]
     pub unsafe fn __Cr_new_dc3fc() -> Self {
-        Self { base: __atomic_base_WaitState_0::__Cr_new_7cacf(), _of: std::marker::PhantomData }
+        Self { base: <__Cr___atomic_base_65f19<u8>>::__Cr_new_7cacf(), _of: std::marker::PhantomData }
     }
 }
 
@@ -391,30 +390,31 @@ impl __Cr_atomic_93441<f64> {
 }
 
 pub unsafe fn atomic_store_isize(__o: *mut atomic_isize, __d: isize) {
-    __atomic_base_isize_0::store(&raw mut (*__o).base.base, __d, memory_order_seq_cst);
+    <__Cr___atomic_base_65f19<isize>>::store(&raw mut (*__o).base.base, __d, memory_order_seq_cst);
 }
 
 pub unsafe fn atomic_load_isize(__o: *const atomic_isize) -> isize {
-    __atomic_base_isize_0::__Cr_load_memory_order_const_a0a8f(&raw const (*__o).base.base, memory_order_seq_cst)
+    <__Cr___atomic_base_65f19<isize>>::__Cr_load_memory_order_const_a0a8f(
+        &raw const (*__o).base.base,
+        memory_order_seq_cst,
+    )
 }
 
-pub unsafe fn atomic_load_explicit_usize(
-    __o: *const __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    __m: memory_order,
-) -> usize {
-    __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(&raw const (*__o).base.base, __m)
+pub unsafe fn atomic_load_explicit_usize(__o: *const atomic_usize, __m: memory_order) -> usize {
+    <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(&raw const (*__o).base.base, __m)
 }
 
 pub unsafe fn atomic_exchange_isize(__o: *mut atomic_isize, __d: isize) -> isize {
-    __atomic_base_isize_0::exchange(&raw mut (*__o).base.base, __d, memory_order_seq_cst)
+    <__Cr___atomic_base_65f19<isize>>::exchange(&raw mut (*__o).base.base, __d, memory_order_seq_cst)
 }
 
-pub unsafe fn atomic_compare_exchange_strong_usize(
-    __o: *mut __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    __e: *mut usize,
-    __d: usize,
-) -> bool {
-    __atomic_base_usize_0::compare_exchange_strong(&raw mut (*__o).base.base, __e, __d, memory_order_seq_cst)
+pub unsafe fn atomic_compare_exchange_strong_usize(__o: *mut atomic_usize, __e: *mut usize, __d: usize) -> bool {
+    <__Cr___atomic_base_65f19<usize>>::compare_exchange_strong(
+        &raw mut (*__o).base.base,
+        __e,
+        __d,
+        memory_order_seq_cst,
+    )
 }
 
 pub unsafe fn atomic_fetch_add_isize(__o: *mut atomic_isize, __op: isize) -> isize {

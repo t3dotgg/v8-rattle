@@ -9,7 +9,7 @@
 // From third_party/libc++/src/include/__vector/vector_bool.h
 
 use crate::lib::__algorithm::copy_n::__Cr_copy_n_T_usize_T_85_60261;
-use crate::lib::__bit_reference::__bit_iterator_vector_bool_1;
+use crate::lib::__bit_reference::__bit_iterator;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::allocator_traits::allocator_traits;
 use crate::lib::__utility::exception_guard::{__Cr___make_exception_guard_T_135_366b1, __exception_guard_noexceptions};
@@ -22,18 +22,18 @@ use crate::test_::unittests::copies::lib::__iterator::distance::distance___bit_i
 
 impl vector_bool {
     #[inline]
-    pub unsafe fn begin_const(this: *const Self) -> __bit_iterator_vector_bool_1 { Self::__make_iter_const(this, 0) }
+    pub unsafe fn begin_const(this: *const Self) -> __bit_iterator<Self, true> { Self::__make_iter_const(this, 0) }
 
     #[inline]
-    pub unsafe fn end_const(this: *const Self) -> __bit_iterator_vector_bool_1 {
+    pub unsafe fn end_const(this: *const Self) -> __bit_iterator<Self, true> {
         Self::__make_iter_const(this, (*this).__size_)
     }
 
     #[inline]
     pub unsafe fn __init_with_size_bc76(
         this: *mut Self,
-        __first: __bit_iterator_vector_bool_1,
-        __last: __bit_iterator_vector_bool_1,
+        __first: __bit_iterator<Self, true>,
+        __last: __bit_iterator<Self, true>,
         __n: usize,
     ) {
         let mut guard = rt::room!(__exception_guard_noexceptions<vector_bool___destroy_vector>);
@@ -49,8 +49,8 @@ impl vector_bool {
     }
 
     #[inline]
-    pub unsafe fn __make_iter_const(this: *const Self, __pos: usize) -> __bit_iterator_vector_bool_1 {
-        __bit_iterator_vector_bool_1::new((*this).__begin_.add(__pos / 64), (__pos % 64) as u32)
+    pub unsafe fn __make_iter_const(this: *const Self, __pos: usize) -> __bit_iterator<Self, true> {
+        <__bit_iterator<Self, true>>::new((*this).__begin_.add(__pos / 64), (__pos % 64) as u32)
     }
 
     #[inline]
@@ -71,8 +71,8 @@ impl vector_bool {
     #[inline]
     pub unsafe fn __construct_at_end_606c(
         this: *mut Self,
-        __first: __bit_iterator_vector_bool_1,
-        __last: __bit_iterator_vector_bool_1,
+        __first: __bit_iterator<Self, true>,
+        __last: __bit_iterator<Self, true>,
         __n: usize,
     ) {
         __copy_d4a6(__first, __last, Self::end(this));
@@ -86,8 +86,8 @@ impl vector_bool {
     #[inline]
     pub unsafe fn ctor___bit_iterator_vector_bool_1_0(
         this: *mut Self,
-        __first: __bit_iterator_vector_bool_1,
-        __last: __bit_iterator_vector_bool_1,
+        __first: __bit_iterator<Self, true>,
+        __last: __bit_iterator<Self, true>,
     ) {
         (*this).__begin_ = std::ptr::null_mut::<usize>();
         (*this).__size_ = 0;

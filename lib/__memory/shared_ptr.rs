@@ -13,17 +13,17 @@ use crate::imports::{__Cr_dtor_ae4bc, __libcpp_verbose_abort_ade8d, __release_we
 use crate::include::v8_internal::BackingStoreBase;
 use crate::include::v8_platform::{TaskPriority, TaskRunner};
 use crate::lib::__compare::ordering::strong_ordering;
-use crate::lib::__functional::function::{__Cr_function_7c2b3, __Cr_function_fn_d0930};
+use crate::lib::__functional::function::{__Cr_function_7c2b3, __Cr_function_8eaa9, __Cr_function_fn_d0930};
 use crate::lib::__functional::hash::__Cr_hash_1c9ed;
 use crate::lib::__memory::allocation_guard::__allocation_guard_c650;
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::allocator_traits::allocator_traits;
+use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_allocator_string};
 use crate::lib::__memory::pointer_traits::pointer_traits;
 use crate::lib::__memory::shared_count::__shared_weak_count;
 use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, __Cr_default_delete_c09b7, __Cr_unique_ptr_3dab3};
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_JsType};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::uobject::UMemory;
 use crate::lib::typeinfo::type_info;
@@ -185,10 +185,10 @@ use crate::test_::unittests::wasm::wasm_usecounters::{CompileType, WasmUseCounte
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_string_f9bb;
 #[cfg(feature = "unittests")]
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actions::{
-    Action, OnceAction, OnceAction_IgnoreIncomingArguments, OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction,
-    ReturnAction_Impl_State, ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer_State,
+    Action, OnceAction, OnceAction_IgnoreIncomingArguments, OnceAction_fn,
+    OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction, ReturnAction_Impl_State,
+    ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer_State,
     ReturnAction_Maybe_u32_Impl_Maybe_u32_State, ReturnAction_Maybe_u32_OnceImpl_Maybe_u32, ReturnAction_OnceImpl,
-    testing_OnceAction_fn_a9deb, testing_OnceAction_fn_b5201,
 };
 #[cfg(feature = "unittests")]
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{
@@ -208,6 +208,8 @@ use crate::imports::__Cr_lock_ee4ed;
 use crate::include::cppgc::default_platform::DefaultPlatform;
 #[cfg(feature = "v8")]
 use crate::include::v8_array_buffer::{ArrayBuffer_Allocator, BackingStore};
+#[cfg(feature = "v8")]
+use crate::include::v8_isolate::Isolate;
 #[cfg(feature = "v8")]
 use crate::include::v8_maybe::Maybe;
 #[cfg(feature = "v8")]
@@ -2522,8 +2524,10 @@ pub type __shared_ptr_emplace_d581_vtable =
 pub type __shared_ptr_emplace_RarityState_a663_vtable =
     __shared_ptr_emplace_vtable<RarityState, __shared_ptr_emplace<RarityState, 288>>;
 
+pub type __shared_ptr_emplace_string_allocator_string = __shared_ptr_emplace<basic_string<i8>, 24>;
+
 pub type __shared_ptr_emplace_string_allocator_string_vtable =
-    __shared_ptr_emplace_vtable<string, __shared_ptr_emplace<string, 24>>;
+    __shared_ptr_emplace_vtable<basic_string<i8>, __shared_ptr_emplace_string_allocator_string>;
 
 #[cfg(feature = "unittests")]
 pub type __shared_ptr_emplace_tuple_bool_bool_299d_vtable =
@@ -2579,8 +2583,12 @@ pub type __shared_ptr_emplace_vector_Chunk_bdc7_vtable =
     __shared_ptr_emplace_vtable<__Cr_vector_Chunk_c13ac, __shared_ptr_emplace<__Cr_vector_Chunk_c13ac, 24>>;
 
 #[cfg(feature = "unittests")]
+pub type __shared_ptr_emplace_OnceAction_fn_61c0 =
+    __shared_ptr_emplace<OnceAction<__Cr_function_8eaa9<*mut Isolate>>, 32>;
+
+#[cfg(feature = "unittests")]
 pub type __shared_ptr_emplace_OnceAction_fn_61c0_vtable =
-    __shared_ptr_emplace_vtable<testing_OnceAction_fn_b5201, __shared_ptr_emplace<testing_OnceAction_fn_b5201, 32>>;
+    __shared_ptr_emplace_vtable<OnceAction<__Cr_function_8eaa9<*mut Isolate>>, __shared_ptr_emplace_OnceAction_fn_61c0>;
 
 #[cfg(feature = "unittests")]
 pub type __shared_ptr_emplace_OnceAction_fn_3e31 = __shared_ptr_emplace<OnceAction<__Cr_function_7c2b3<usize>>, 32>;
@@ -2629,7 +2637,7 @@ pub type __shared_ptr_emplace_OnceAction_fn_c866_vtable =
 
 #[cfg(feature = "unittests")]
 pub type __shared_ptr_emplace_OnceAction_fn_d780_vtable =
-    __shared_ptr_emplace_vtable<testing_OnceAction_fn_a9deb, __shared_ptr_emplace<testing_OnceAction_fn_a9deb, 32>>;
+    __shared_ptr_emplace_vtable<OnceAction_fn, __shared_ptr_emplace<OnceAction_fn, 32>>;
 
 #[cfg(feature = "unittests")]
 pub type __shared_ptr_emplace_5a6a_vtable = __shared_ptr_emplace_vtable<
@@ -2901,19 +2909,19 @@ pub type __shared_ptr_emplace_FuncData_allocator_FuncData_vtable =
 pub type __shared_ptr_emplace_ManagedData_b81a_vtable =
     __shared_ptr_emplace_vtable<ManagedData, __shared_ptr_emplace<ManagedData, 16>>;
 
-impl __shared_ptr_emplace<string, 24> {
+impl __shared_ptr_emplace_string_allocator_string {
     #[cfg(feature = "cctest")]
     #[inline]
     pub unsafe fn ctor_allocator_string_i8_array_ref_136<const N: usize>(
         this: *mut Self,
-        __a: allocator<string>,
+        __a: allocator<basic_string<i8>>,
         __args: *const [i8; N],
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr =
             &raw const __shared_ptr_emplace_string_allocator_string_VTABLE.0.0.slots as *const rt::Table;
-        allocator_traits::<allocator<string>>::construct_allocator_string_ref_string_ptr_i8_array_ref_36::<N>(
-            allocator::<string> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits_allocator_string::construct_allocator_string_ref_string_ptr_i8_array_ref_36::<N>(
+            allocator::<basic_string<i8>> { _empty: 0, _of: std::marker::PhantomData },
             Self::__get_elem(this),
             __args,
         );
@@ -3003,7 +3011,7 @@ impl<T: Copy> __shared_ptr_emplace<OnceAction_IgnoreIncomingArguments<ReturnActi
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct shared_ptr<_Tp, T> {
+pub struct shared_ptr<_Tp, T = *mut _Tp> {
     pub __ptr_: T,
     pub __cntrl_: *mut __shared_weak_count,
     pub _of: std::marker::PhantomData<_Tp>,
@@ -3015,6 +3023,8 @@ impl<_Tp: Copy, T: Copy> rt::Destroy for shared_ptr<_Tp, T> {
 }
 
 pub type shared_ptr_const_i8_array = shared_ptr<[i8; 0], *const i8>;
+
+pub type shared_ptr_const_string = shared_ptr<basic_string<i8>, *const basic_string<i8>>;
 
 #[cfg(feature = "unittests")]
 pub type shared_ptr_de95 = shared_ptr<ParamGeneratorInterface<bool>, *const ParamGeneratorInterface<bool>>;
@@ -3152,70 +3162,34 @@ pub type shared_ptr_07b1 =
 pub type shared_ptr_d886 = shared_ptr<ParamGeneratorInterface<ValueType>, *const ParamGeneratorInterface<ValueType>>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_OnceAction_fn_f22f2 =
-    shared_ptr<OnceAction<__Cr_function_7c2b3<usize>>, *mut OnceAction<__Cr_function_7c2b3<usize>>>;
+pub type __Cr_shared_ptr_OnceAction_fn_b79a1 = shared_ptr<OnceAction<__Cr_function_8eaa9<*mut Isolate>>>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_OnceAction_fn_89df8 =
-    shared_ptr<OnceAction<__Cr_function_fn_ccfbc>, *mut OnceAction<__Cr_function_fn_ccfbc>>;
+pub type __Cr_shared_ptr_OnceAction_fn_f22f2 = shared_ptr<OnceAction<__Cr_function_7c2b3<usize>>>;
 
 #[cfg(feature = "unittests")]
-pub type shared_ptr_027c = shared_ptr<
-    OnceAction_IgnoreIncomingArguments<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32>,
-    *mut OnceAction_IgnoreIncomingArguments<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32>,
->;
+pub type __Cr_shared_ptr_TestInfo_32115 =
+    shared_ptr<ParameterizedTestSuiteInfo_TestInfo<RandomNumberGeneratorTest, i32>>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_OnceAction_fn_fc157 =
-    shared_ptr<OnceAction<__Cr_function_fn_1027a>, *mut OnceAction<__Cr_function_fn_1027a>>;
+pub type __Cr_shared_ptr_TestInfo_48e9b =
+    shared_ptr<ParameterizedTestSuiteInfo_TestInfo<BytecodeVerifierForbiddenRuntimeFunctionTest, Runtime_FunctionId>>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_OnceAction_fn_a7ddf =
-    shared_ptr<OnceAction<__Cr_function_fn_96194>, *mut OnceAction<__Cr_function_fn_96194>>;
+pub type __Cr_shared_ptr_TestInfo_a4087 =
+    shared_ptr<ParameterizedTestSuiteInfo_TestInfo<ExperimentalFlagImplicationTest, FlagAndName>>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_OnceAction_fn_02670 =
-    shared_ptr<OnceAction<__Cr_function_fn_3eedd>, *mut OnceAction<__Cr_function_fn_3eedd>>;
+pub type __Cr_shared_ptr_TestInfo_ace03 =
+    shared_ptr<ParameterizedTestSuiteInfo_TestInfo<MicrotaskQueueTest, MicrotaskQueueTestConfig>>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_OnceAction_fn_5608c =
-    shared_ptr<OnceAction<__Cr_function_fn_d0930>, *mut OnceAction<__Cr_function_fn_d0930>>;
+pub type __Cr_shared_ptr_TestInfo_e1c50 =
+    shared_ptr<ParameterizedTestSuiteInfo_TestInfo<SlotConstraintTest, tuple_ParameterType_i32>>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_TestInfo_32115 = shared_ptr<
-    ParameterizedTestSuiteInfo_TestInfo<RandomNumberGeneratorTest, i32>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<RandomNumberGeneratorTest, i32>,
->;
-
-#[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_TestInfo_48e9b = shared_ptr<
-    ParameterizedTestSuiteInfo_TestInfo<BytecodeVerifierForbiddenRuntimeFunctionTest, Runtime_FunctionId>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<BytecodeVerifierForbiddenRuntimeFunctionTest, Runtime_FunctionId>,
->;
-
-#[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_TestInfo_a4087 = shared_ptr<
-    ParameterizedTestSuiteInfo_TestInfo<ExperimentalFlagImplicationTest, FlagAndName>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<ExperimentalFlagImplicationTest, FlagAndName>,
->;
-
-#[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_TestInfo_ace03 = shared_ptr<
-    ParameterizedTestSuiteInfo_TestInfo<MicrotaskQueueTest, MicrotaskQueueTestConfig>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<MicrotaskQueueTest, MicrotaskQueueTestConfig>,
->;
-
-#[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_TestInfo_e1c50 = shared_ptr<
-    ParameterizedTestSuiteInfo_TestInfo<SlotConstraintTest, tuple_ParameterType_i32>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<SlotConstraintTest, tuple_ParameterType_i32>,
->;
-
-#[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_TestInfo_e090a = shared_ptr<
-    ParameterizedTestSuiteInfo_TestInfo<CommonSharedOperatorTest, SharedOperator>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<CommonSharedOperatorTest, SharedOperator>,
->;
+pub type __Cr_shared_ptr_TestInfo_e090a =
+    shared_ptr<ParameterizedTestSuiteInfo_TestInfo<CommonSharedOperatorTest, SharedOperator>>;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_shared_ptr_TestInfo_70141 = shared_ptr<
@@ -3223,106 +3197,71 @@ pub type __Cr_shared_ptr_TestInfo_70141 = shared_ptr<
         JSSharedOperatorTest,
         crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
     >,
-    *mut ParameterizedTestSuiteInfo_TestInfo<
-        JSSharedOperatorTest,
-        crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-    >,
 >;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_TestInfo_d1edd = shared_ptr<
-    ParameterizedTestSuiteInfo_TestInfo<MachineLoadOperatorTest, tuple_ce01>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<MachineLoadOperatorTest, tuple_ce01>,
->;
+pub type __Cr_shared_ptr_TestInfo_d1edd =
+    shared_ptr<ParameterizedTestSuiteInfo_TestInfo<MachineLoadOperatorTest, tuple_ce01>>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_TestInfo_dd7a5 = shared_ptr<
-    ParameterizedTestSuiteInfo_TestInfo<MachineStoreOperatorTest, tuple_d5eb>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<MachineStoreOperatorTest, tuple_d5eb>,
->;
+pub type __Cr_shared_ptr_TestInfo_dd7a5 =
+    shared_ptr<ParameterizedTestSuiteInfo_TestInfo<MachineStoreOperatorTest, tuple_d5eb>>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_TestInfo_292c7 = shared_ptr<
-    ParameterizedTestSuiteInfo_TestInfo<SimplifiedElementAccessOperatorTest, ElementAccess>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<SimplifiedElementAccessOperatorTest, ElementAccess>,
->;
+pub type __Cr_shared_ptr_TestInfo_292c7 =
+    shared_ptr<ParameterizedTestSuiteInfo_TestInfo<SimplifiedElementAccessOperatorTest, ElementAccess>>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_TestInfo_b1149 = shared_ptr<
-    ParameterizedTestSuiteInfo_TestInfo<SimplifiedPureOperatorTest, PureOperator>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<SimplifiedPureOperatorTest, PureOperator>,
->;
+pub type __Cr_shared_ptr_TestInfo_b1149 =
+    shared_ptr<ParameterizedTestSuiteInfo_TestInfo<SimplifiedPureOperatorTest, PureOperator>>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_TestInfo_58c94 = shared_ptr<
-    ParameterizedTestSuiteInfo_TestInfo<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>,
->;
+pub type __Cr_shared_ptr_TestInfo_58c94 =
+    shared_ptr<ParameterizedTestSuiteInfo_TestInfo<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_TestInfo_47978 = shared_ptr<
-    ParameterizedTestSuiteInfo_TestInfo<LoopUnrollingAnalyzerPartialUnrollTest, BoundedPartialLoop>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<LoopUnrollingAnalyzerPartialUnrollTest, BoundedPartialLoop>,
->;
+pub type __Cr_shared_ptr_TestInfo_47978 =
+    shared_ptr<ParameterizedTestSuiteInfo_TestInfo<LoopUnrollingAnalyzerPartialUnrollTest, BoundedPartialLoop>>;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_shared_ptr_TestInfo_a4fb9 = shared_ptr<
     ParameterizedTestSuiteInfo_TestInfo<TurboshaftInstructionSelectorTestWithParam_MachineType, MachineType>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<TurboshaftInstructionSelectorTestWithParam_MachineType, MachineType>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_shared_ptr_TestInfo_8fbc1 = shared_ptr<
     ParameterizedTestSuiteInfo_TestInfo<TurboshaftInstructionSelectorChangeUint32ToUint64Test, BinaryOperation>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<TurboshaftInstructionSelectorChangeUint32ToUint64Test, BinaryOperation>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_shared_ptr_TestInfo_acf37 = shared_ptr<
     ParameterizedTestSuiteInfo_TestInfo<TurboshaftInstructionSelectorChangeInt32ToInt64Test, LoadWithToInt64Extension>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<
-        TurboshaftInstructionSelectorChangeInt32ToInt64Test,
-        LoadWithToInt64Extension,
-    >,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_shared_ptr_TestInfo_e733f = shared_ptr<
     ParameterizedTestSuiteInfo_TestInfo<TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test, MachInst2>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test, MachInst2>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_TestInfo_906d9 = shared_ptr<
-    ParameterizedTestSuiteInfo_TestInfo<TurboshaftInstructionSelectorMemoryAccessTest, MemoryAccess>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<TurboshaftInstructionSelectorMemoryAccessTest, MemoryAccess>,
->;
+pub type __Cr_shared_ptr_TestInfo_906d9 =
+    shared_ptr<ParameterizedTestSuiteInfo_TestInfo<TurboshaftInstructionSelectorMemoryAccessTest, MemoryAccess>>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_TestInfo_36875 = shared_ptr<
-    ParameterizedTestSuiteInfo_TestInfo<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128>,
->;
+pub type __Cr_shared_ptr_TestInfo_36875 =
+    shared_ptr<ParameterizedTestSuiteInfo_TestInfo<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128>>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_TestInfo_ac99e = shared_ptr<
-    ParameterizedTestSuiteInfo_TestInfo<TurboshaftInstructionSelectorSIMDArchShuffleTest, ArchShuffle>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<TurboshaftInstructionSelectorSIMDArchShuffleTest, ArchShuffle>,
->;
+pub type __Cr_shared_ptr_TestInfo_ac99e =
+    shared_ptr<ParameterizedTestSuiteInfo_TestInfo<TurboshaftInstructionSelectorSIMDArchShuffleTest, ArchShuffle>>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_TestInfo_d00de = shared_ptr<
-    ParameterizedTestSuiteInfo_TestInfo<TurboshaftInstructionSelectorBranchIfOverflowTest, OverflowBinopOp>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<TurboshaftInstructionSelectorBranchIfOverflowTest, OverflowBinopOp>,
->;
+pub type __Cr_shared_ptr_TestInfo_d00de =
+    shared_ptr<ParameterizedTestSuiteInfo_TestInfo<TurboshaftInstructionSelectorBranchIfOverflowTest, OverflowBinopOp>>;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_shared_ptr_TestInfo_03b8b = shared_ptr<
     ParameterizedTestSuiteInfo_TestInfo<
-        TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest,
-        ShuffleWithZeroInput,
-    >,
-    *mut ParameterizedTestSuiteInfo_TestInfo<
         TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest,
         ShuffleWithZeroInput,
     >,
@@ -3331,89 +3270,64 @@ pub type __Cr_shared_ptr_TestInfo_03b8b = shared_ptr<
 #[cfg(feature = "unittests")]
 pub type __Cr_shared_ptr_TestInfo_f29e3 = shared_ptr<
     ParameterizedTestSuiteInfo_TestInfo<TurboshaftInstructionSelectorSIMDSwizzleConstantTest, SwizzleConstants>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<TurboshaftInstructionSelectorSIMDSwizzleConstantTest, SwizzleConstants>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_TestInfo_01db1 = shared_ptr<
-    ParameterizedTestSuiteInfo_TestInfo<BytecodeGeneratorTest, path>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<BytecodeGeneratorTest, path>,
->;
+pub type __Cr_shared_ptr_TestInfo_01db1 = shared_ptr<ParameterizedTestSuiteInfo_TestInfo<BytecodeGeneratorTest, path>>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_TestInfo_26190 = shared_ptr<
-    ParameterizedTestSuiteInfo_TestInfo<SourcePositionTest, tuple_i32_TestCaseData>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<SourcePositionTest, tuple_i32_TestCaseData>,
->;
+pub type __Cr_shared_ptr_TestInfo_26190 =
+    shared_ptr<ParameterizedTestSuiteInfo_TestInfo<SourcePositionTest, tuple_i32_TestCaseData>>;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_shared_ptr_TestInfo_99cfa = shared_ptr<
     ParameterizedTestSuiteInfo_TestInfo<FunctionBodyDecoderTestAtomicInvalid, tuple_ValueType_bool_SharedFlag>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<FunctionBodyDecoderTestAtomicInvalid, tuple_ValueType_bool_SharedFlag>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_shared_ptr_TestInfo_9a36f = shared_ptr<
     ParameterizedTestSuiteInfo_TestInfo<FunctionBodyDecoderTestAtomicInvalidPacked, tuple_ValueType_SharedFlag>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<FunctionBodyDecoderTestAtomicInvalidPacked, tuple_ValueType_SharedFlag>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_shared_ptr_TestInfo_89a4d = shared_ptr<
     ParameterizedTestSuiteInfo_TestInfo<FunctionBodyDecoderTestAtomicRMWInvalid, tuple_ValueType_bool_SharedFlag>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<FunctionBodyDecoderTestAtomicRMWInvalid, tuple_ValueType_bool_SharedFlag>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_TestInfo_22a01 = shared_ptr<
-    ParameterizedTestSuiteInfo_TestInfo<FunctionBodyDecoderTestOnBothMemoryTypes, AddressType>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<FunctionBodyDecoderTestOnBothMemoryTypes, AddressType>,
->;
+pub type __Cr_shared_ptr_TestInfo_22a01 =
+    shared_ptr<ParameterizedTestSuiteInfo_TestInfo<FunctionBodyDecoderTestOnBothMemoryTypes, AddressType>>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_TestInfo_b693c = shared_ptr<
-    ParameterizedTestSuiteInfo_TestInfo<FunctionBodyDecoderTestTable64, AddressType>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<FunctionBodyDecoderTestTable64, AddressType>,
->;
+pub type __Cr_shared_ptr_TestInfo_b693c =
+    shared_ptr<ParameterizedTestSuiteInfo_TestInfo<FunctionBodyDecoderTestTable64, AddressType>>;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_shared_ptr_TestInfo_42626 = shared_ptr<
     ParameterizedTestSuiteInfo_TestInfo<ParameterizedMemoryProtectionTestWithSignalHandling, tuple_bool_bool>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<ParameterizedMemoryProtectionTestWithSignalHandling, tuple_bool_bool>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_TestInfo_4a05c = shared_ptr<
-    ParameterizedTestSuiteInfo_TestInfo<TrapHandlerTest, TrapHandlerStyle>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<TrapHandlerTest, TrapHandlerStyle>,
->;
+pub type __Cr_shared_ptr_TestInfo_4a05c =
+    shared_ptr<ParameterizedTestSuiteInfo_TestInfo<TrapHandlerTest, TrapHandlerStyle>>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_shared_ptr_TestInfo_012c5 = shared_ptr<
-    ParameterizedTestSuiteInfo_TestInfo<WasmUseCounterTest, CompileType>,
-    *mut ParameterizedTestSuiteInfo_TestInfo<WasmUseCounterTest, CompileType>,
->;
+pub type __Cr_shared_ptr_TestInfo_012c5 =
+    shared_ptr<ParameterizedTestSuiteInfo_TestInfo<WasmUseCounterTest, CompileType>>;
 
 #[cfg(feature = "unittests")]
-pub type shared_ptr_State = shared_ptr<ReturnAction_Impl_State<i32, usize>, *mut ReturnAction_Impl_State<i32, usize>>;
+pub type shared_ptr_State = shared_ptr<ReturnAction_Impl_State<i32, usize>>;
 
 #[cfg(feature = "unittests")]
-pub type shared_ptr_OnceImpl_usize =
-    shared_ptr<ReturnAction_OnceImpl<i32, usize>, *mut ReturnAction_OnceImpl<i32, usize>>;
+pub type shared_ptr_OnceImpl_usize = shared_ptr<ReturnAction_OnceImpl<i32, usize>>;
 
 #[cfg(feature = "v8")]
-pub type shared_ptr_Global_Value = shared_ptr<Global<Value>, *mut Global<Value>>;
-
-#[cfg(feature = "unittests")]
-pub type shared_ptr_Maybe_u32 = shared_ptr<Maybe<u32>, *mut Maybe<u32>>;
-
-#[cfg(feature = "v8")]
-pub type shared_ptr_UniqueArray_const_u8 = shared_ptr<UniqueArray<u8, *const u8>, *mut UniqueArray<u8, *const u8>>;
+pub type shared_ptr_UniqueArray_const_u8 = shared_ptr<UniqueArray<u8, *const u8>>;
 
 #[cfg(feature = "v8")]
 pub type shared_ptr_FastApiData_array = shared_ptr<[FastApiData; 0], *mut FastApiData>;
 
-impl<_Tp: Copy> shared_ptr<_Tp, *mut _Tp> {
+impl<_Tp: Copy> shared_ptr<_Tp> {
     #[inline]
     pub unsafe fn __Cr_new_2f63b() -> Self {
         Self {
@@ -3433,7 +3347,7 @@ impl<_Tp: Copy> shared_ptr<_Tp, *mut _Tp> {
     }
 
     #[inline]
-    pub unsafe fn new_T_T_383<_Yp: Copy>(__r: shared_ptr<_Yp, *mut _Yp>, __p: *mut _Tp) -> Self {
+    pub unsafe fn new_T_T_383<_Yp: Copy>(__r: shared_ptr<_Yp>, __p: *mut _Tp) -> Self {
         let this = Self { __ptr_: __p, __cntrl_: __r.__cntrl_, _of: std::marker::PhantomData };
         if !this.__cntrl_.is_null() {
             __shared_weak_count::__add_shared(this.__cntrl_);
@@ -3445,7 +3359,7 @@ impl<_Tp: Copy> shared_ptr<_Tp, *mut _Tp> {
     // We don't backport because it is an evolutionary change.
 
     #[inline]
-    pub unsafe fn new_shared_ptr_UMemory_ref(__r: *mut shared_ptr<UMemory, *mut UMemory>, __p: *mut _Tp) -> Self {
+    pub unsafe fn new_shared_ptr_UMemory_ref(__r: *mut shared_ptr<UMemory>, __p: *mut _Tp) -> Self {
         let this = Self { __ptr_: __p, __cntrl_: (*__r).__cntrl_, _of: std::marker::PhantomData };
         (*__r).__ptr_ = std::ptr::null_mut::<UMemory>();
         (*__r).__cntrl_ = std::ptr::null_mut::<__shared_weak_count>();
@@ -3453,7 +3367,7 @@ impl<_Tp: Copy> shared_ptr<_Tp, *mut _Tp> {
     }
 
     #[inline]
-    pub unsafe fn __Cr_new_T_407_d4e4d<_Yp: Copy>(__r: shared_ptr<_Yp, *mut _Yp>) -> Self {
+    pub unsafe fn __Cr_new_T_407_d4e4d<_Yp: Copy>(__r: shared_ptr<_Yp>) -> Self {
         let this = Self { __ptr_: __r.__ptr_ as *mut _Tp, __cntrl_: __r.__cntrl_, _of: std::marker::PhantomData };
         if !this.__cntrl_.is_null() {
             __shared_weak_count::__add_shared(this.__cntrl_);
@@ -3462,7 +3376,7 @@ impl<_Tp: Copy> shared_ptr<_Tp, *mut _Tp> {
     }
 
     #[inline]
-    pub unsafe fn __Cr_new_T_418_2498b<_Yp: Copy>(__r: *mut shared_ptr<_Yp, *mut _Yp>) -> Self {
+    pub unsafe fn __Cr_new_T_418_2498b<_Yp: Copy>(__r: *mut shared_ptr<_Yp>) -> Self {
         let this = Self { __ptr_: (*__r).__ptr_ as *mut _Tp, __cntrl_: (*__r).__cntrl_, _of: std::marker::PhantomData };
         (*__r).__ptr_ = std::ptr::null_mut::<_Yp>();
         (*__r).__cntrl_ = std::ptr::null_mut::<__shared_weak_count>();
@@ -3579,7 +3493,7 @@ impl<_Tp: Copy> shared_ptr<_Tp, *const _Tp> {
     }
 
     #[inline]
-    pub unsafe fn __Cr_new_T_407_63fd7(__r: shared_ptr<_Tp, *mut _Tp>) -> Self {
+    pub unsafe fn __Cr_new_T_407_63fd7(__r: shared_ptr<_Tp>) -> Self {
         let this = Self { __ptr_: __r.__ptr_, __cntrl_: __r.__cntrl_, _of: std::marker::PhantomData };
         if !this.__cntrl_.is_null() {
             __shared_weak_count::__add_shared(this.__cntrl_);
@@ -3588,7 +3502,7 @@ impl<_Tp: Copy> shared_ptr<_Tp, *const _Tp> {
     }
 
     #[inline]
-    pub unsafe fn __Cr_new_T_418_96f2b(__r: *mut shared_ptr<_Tp, *mut _Tp>) -> Self {
+    pub unsafe fn __Cr_new_T_418_96f2b(__r: *mut shared_ptr<_Tp>) -> Self {
         let this = Self { __ptr_: (*__r).__ptr_, __cntrl_: (*__r).__cntrl_, _of: std::marker::PhantomData };
         (*__r).__ptr_ = std::ptr::null_mut::<_Tp>();
         (*__r).__cntrl_ = std::ptr::null_mut::<__shared_weak_count>();
@@ -3596,7 +3510,7 @@ impl<_Tp: Copy> shared_ptr<_Tp, *const _Tp> {
     }
 
     #[inline]
-    pub unsafe fn op_assign_477(this: *mut Self, __r: *mut shared_ptr<_Tp, *mut _Tp>) -> *mut Self {
+    pub unsafe fn op_assign_477(this: *mut Self, __r: *mut shared_ptr<_Tp>) -> *mut Self {
         Self::swap(&mut rt::scoped(Self::__Cr_new_T_418_96f2b(__r)).0, this);
         this
     }
@@ -3656,10 +3570,10 @@ impl<_Tp: Copy, T: Copy> shared_ptr<_Tp, *mut T> {
 }
 
 #[cfg(feature = "v8")]
-impl shared_ptr<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator> {
+impl shared_ptr<ArrayBuffer_Allocator> {
     #[cfg(feature = "cctest")]
     #[inline]
-    pub unsafe fn op_assign_466<_Yp: Copy>(this: *mut Self, __r: shared_ptr<_Yp, *mut _Yp>) -> *mut Self {
+    pub unsafe fn op_assign_466<_Yp: Copy>(this: *mut Self, __r: shared_ptr<_Yp>) -> *mut Self {
         Self::swap(&mut rt::scoped(Self::__Cr_new_T_407_d4e4d::<_Yp>(__r)).0, this);
         this
     }
@@ -4119,22 +4033,21 @@ pub type shared_ptr_EvaluateCallback___shared_ptr_default_delete_EvaluateCallbac
 
 #[cfg(feature = "cctest")]
 pub unsafe fn __allocate_shared_impl<const N: usize>(
-    __alloc: allocator<string>,
+    __alloc: allocator<basic_string<i8>>,
     __args: *const [i8; N],
-) -> shared_ptr<string, *mut string> {
+) -> shared_ptr<basic_string<i8>> {
     rt::local!(guard, __allocation_guard_c650);
-    __allocation_guard_c650::__Cr_ctor_T_usize_52_dbd29::<string>(guard, __alloc, 1);
+    __allocation_guard_c650::__Cr_ctor_T_usize_52_dbd29::<basic_string<i8>>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<string, 24>::ctor_allocator_string_i8_array_ref_136::<N>(
+    __shared_ptr_emplace_string_allocator_string::ctor_allocator_string_i8_array_ref_136::<N>(
         __allocation_guard_c650::__get(guard),
         __alloc,
         __args,
     );
     let control_block = __allocation_guard_c650::__release_ptr(guard);
-    shared_ptr::<string, *mut string>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<string, 24>>(
-        __shared_ptr_emplace::<string, 24>::__get_elem(control_block),
-        control_block,
-    )
+    <shared_ptr<basic_string<i8>>>::__Cr___create_with_control_block_T_T_590_d1c05::<
+        __shared_ptr_emplace_string_allocator_string,
+    >(__shared_ptr_emplace_string_allocator_string::__get_elem(control_block), control_block)
 }
 
 #[cfg(feature = "v8")]
@@ -4142,7 +4055,7 @@ pub unsafe fn __allocate_shared_impl_allocator_WasmWrapperHandle_ref(
     __alloc: allocator<WasmWrapperHandle>,
     __args: usize,
     __args_3: usize,
-) -> shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle> {
+) -> shared_ptr<WasmWrapperHandle> {
     rt::local!(guard, __allocation_guard_bd16);
     __allocation_guard_bd16::__Cr_ctor_T_usize_52_dbd29::<WasmWrapperHandle>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -4153,7 +4066,7 @@ pub unsafe fn __allocate_shared_impl_allocator_WasmWrapperHandle_ref(
         __args_3,
     );
     let control_block = __allocation_guard_bd16::__release_ptr(guard);
-    shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<WasmWrapperHandle>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<WasmWrapperHandle, 16>,
     >(__shared_ptr_emplace::<WasmWrapperHandle, 16>::__get_elem(control_block), control_block)
 }
@@ -4165,7 +4078,7 @@ pub unsafe fn __Cr___allocate_shared_impl_allocator_DefaultJobState_ref_DefaultP
     __args_3: *mut __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
     __args_4: *mut TaskPriority,
     __args_5: *const usize,
-) -> shared_ptr<DefaultJobState, *mut DefaultJobState> {
+) -> shared_ptr<DefaultJobState> {
     rt::local!(guard, __allocation_guard_fa51);
     __allocation_guard_fa51::__Cr_ctor_T_usize_52_dbd29::<DefaultJobState>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -4178,7 +4091,7 @@ pub unsafe fn __Cr___allocate_shared_impl_allocator_DefaultJobState_ref_DefaultP
         __args_5,
     );
     let control_block = __allocation_guard_fa51::__release_ptr(guard);
-    shared_ptr::<DefaultJobState, *mut DefaultJobState>::__create_with_control_block_DefaultJobState_99a1(
+    <shared_ptr<DefaultJobState>>::__create_with_control_block_DefaultJobState_99a1(
         __shared_ptr_emplace::<DefaultJobState, 104>::__get_elem(control_block),
         control_block,
     )
@@ -4191,7 +4104,7 @@ pub unsafe fn __Cr___allocate_shared_impl_allocator_DefaultJobState_ref_DefaultP
     __args_3: *mut __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
     __args_4: *mut TaskPriority,
     __args_5: *mut i32,
-) -> shared_ptr<DefaultJobState, *mut DefaultJobState> {
+) -> shared_ptr<DefaultJobState> {
     rt::local!(guard, __allocation_guard_fa51);
     __allocation_guard_fa51::__Cr_ctor_T_usize_52_dbd29::<DefaultJobState>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -4204,7 +4117,7 @@ pub unsafe fn __Cr___allocate_shared_impl_allocator_DefaultJobState_ref_DefaultP
         __args_5,
     );
     let control_block = __allocation_guard_fa51::__release_ptr(guard);
-    shared_ptr::<DefaultJobState, *mut DefaultJobState>::__create_with_control_block_DefaultJobState_99a1(
+    <shared_ptr<DefaultJobState>>::__create_with_control_block_DefaultJobState_99a1(
         __shared_ptr_emplace::<DefaultJobState, 104>::__get_elem(control_block),
         control_block,
     )
@@ -4212,9 +4125,9 @@ pub unsafe fn __Cr___allocate_shared_impl_allocator_DefaultJobState_ref_DefaultP
 
 #[cfg(feature = "cctest")]
 pub unsafe fn allocate_shared<const N: usize>(
-    __a: allocator<string>,
+    __a: allocator<basic_string<i8>>,
     __args: *const [i8; N],
-) -> shared_ptr<string, *mut string> {
+) -> shared_ptr<basic_string<i8>> {
     __allocate_shared_impl::<N>(__a, __args)
 }
 
@@ -4223,7 +4136,7 @@ pub unsafe fn allocate_shared_allocator_WasmWrapperHandle_ref(
     __a: allocator<WasmWrapperHandle>,
     __args: usize,
     __args_3: usize,
-) -> shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle> {
+) -> shared_ptr<WasmWrapperHandle> {
     __allocate_shared_impl_allocator_WasmWrapperHandle_ref(__a, __args, __args_3)
 }
 
@@ -4234,7 +4147,7 @@ pub unsafe fn __Cr_allocate_shared_allocator_DefaultJobState_ref_DefaultPlatform
     __args_3: *mut __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
     __args_4: *mut TaskPriority,
     __args_5: *const usize,
-) -> shared_ptr<DefaultJobState, *mut DefaultJobState> {
+) -> shared_ptr<DefaultJobState> {
     __Cr___allocate_shared_impl_allocator_DefaultJobState_ref_DefaultPlatform_p_dbaa3::<T>(
         __a, __args, __args_3, __args_4, __args_5,
     )
@@ -4247,22 +4160,19 @@ pub unsafe fn __Cr_allocate_shared_allocator_DefaultJobState_ref_DefaultPlatform
     __args_3: *mut __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
     __args_4: *mut TaskPriority,
     __args_5: *mut i32,
-) -> shared_ptr<DefaultJobState, *mut DefaultJobState> {
+) -> shared_ptr<DefaultJobState> {
     __Cr___allocate_shared_impl_allocator_DefaultJobState_ref_DefaultPlatform_p_81447::<T>(
         __a, __args, __args_3, __args_4, __args_5,
     )
 }
 
 #[cfg(feature = "cctest")]
-pub unsafe fn make_shared<const N: usize>(__args: *const [i8; N]) -> shared_ptr<string, *mut string> {
-    allocate_shared::<N>(rt::zeroed!(allocator<string>), __args)
+pub unsafe fn make_shared<const N: usize>(__args: *const [i8; N]) -> shared_ptr<basic_string<i8>> {
+    allocate_shared::<N>(rt::zeroed!(allocator<basic_string<i8>>), __args)
 }
 
 #[cfg(feature = "v8")]
-pub unsafe fn make_shared_usize_ref(
-    __args: usize,
-    __args_2: usize,
-) -> shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle> {
+pub unsafe fn make_shared_usize_ref(__args: usize, __args_2: usize) -> shared_ptr<WasmWrapperHandle> {
     allocate_shared_allocator_WasmWrapperHandle_ref(rt::zeroed!(allocator<WasmWrapperHandle>), __args, __args_2)
 }
 
@@ -4272,7 +4182,7 @@ pub unsafe fn __Cr_make_shared_DefaultPlatform_ptr_ref_unique_ptr_JobTest_ref__f
     __args_2: *mut __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
     __args_3: *mut TaskPriority,
     __args_4: *const usize,
-) -> shared_ptr<DefaultJobState, *mut DefaultJobState> {
+) -> shared_ptr<DefaultJobState> {
     __Cr_allocate_shared_allocator_DefaultJobState_ref_DefaultPlatform_p_19219::<T>(
         rt::zeroed!(allocator<DefaultJobState>),
         __args,
@@ -4288,7 +4198,7 @@ pub unsafe fn __Cr_make_shared_DefaultPlatform_ptr_ref_unique_ptr_JobTest_ref__5
     __args_2: *mut __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
     __args_3: *mut TaskPriority,
     __args_4: *mut i32,
-) -> shared_ptr<DefaultJobState, *mut DefaultJobState> {
+) -> shared_ptr<DefaultJobState> {
     __Cr_allocate_shared_allocator_DefaultJobState_ref_DefaultPlatform_p_514a1::<T>(
         rt::zeroed!(allocator<DefaultJobState>),
         __args,
@@ -4299,12 +4209,10 @@ pub unsafe fn __Cr_make_shared_DefaultPlatform_ptr_ref_unique_ptr_JobTest_ref__5
 }
 
 #[inline]
-pub unsafe fn op_eq<_Tp: Copy>(__x: shared_ptr<_Tp, *mut _Tp>, __y: shared_ptr<_Tp, *mut _Tp>) -> bool {
-    __x.get() == __y.get()
-}
+pub unsafe fn op_eq<_Tp: Copy>(__x: shared_ptr<_Tp>, __y: shared_ptr<_Tp>) -> bool { __x.get() == __y.get() }
 
 #[cfg(feature = "v8")]
-pub unsafe fn op_cmp<_Tp: Copy>(__x: shared_ptr<_Tp, *mut _Tp>, __y: shared_ptr<_Tp, *mut _Tp>) -> strong_ordering {
+pub unsafe fn op_cmp<_Tp: Copy>(__x: shared_ptr<_Tp>, __y: shared_ptr<_Tp>) -> strong_ordering {
     rt::zeroed!(compare_three_way).call::<_Tp>(__x.get(), __y.get())
 }
 
@@ -4317,25 +4225,22 @@ pub unsafe fn __Cr_op_eq_T_mutrtcvoid_1005_9a7e5<_Tp: Copy>(
 }
 
 #[inline]
-pub unsafe fn __Cr_op_eq_T_mutrtcvoid_1005_5d793<_Tp: Copy>(
-    __x: shared_ptr<_Tp, *mut _Tp>,
-    p2: *mut rt::c_void,
-) -> bool {
+pub unsafe fn __Cr_op_eq_T_mutrtcvoid_1005_5d793<_Tp: Copy>(__x: shared_ptr<_Tp>, p2: *mut rt::c_void) -> bool {
     !__x.__Cr_to_bool_const_8afed()
 }
 
 #[inline]
 pub unsafe fn static_pointer_cast_shared_ptr_BackingStoreBase_ref<_Tp: Copy>(
-    __r: shared_ptr<BackingStoreBase, *mut BackingStoreBase>,
-) -> shared_ptr<_Tp, *mut _Tp> {
-    shared_ptr::<_Tp, *mut _Tp>::new_T_T_383::<BackingStoreBase>(__r, __r.get() as *mut _Tp)
+    __r: shared_ptr<BackingStoreBase>,
+) -> shared_ptr<_Tp> {
+    <shared_ptr<_Tp>>::new_T_T_383::<BackingStoreBase>(__r, __r.get() as *mut _Tp)
 }
 
 // LWG-2996
 // We don't backport because it is an evolutionary change.
 
-pub unsafe fn static_pointer_cast<_Tp: Copy>(__r: *mut shared_ptr<UMemory, *mut UMemory>) -> shared_ptr<_Tp, *mut _Tp> {
-    shared_ptr::<_Tp, *mut _Tp>::new_shared_ptr_UMemory_ref(__r, (*__r).get() as *mut _Tp)
+pub unsafe fn static_pointer_cast<_Tp: Copy>(__r: *mut shared_ptr<UMemory>) -> shared_ptr<_Tp> {
+    <shared_ptr<_Tp>>::new_shared_ptr_UMemory_ref(__r, (*__r).get() as *mut _Tp)
 }
 
 #[repr(C)]
@@ -4357,7 +4262,7 @@ impl<_Tp: Copy> weak_ptr<_Tp> {
     }
 
     #[inline]
-    pub unsafe fn new_T_1172(__r: shared_ptr<_Tp, *mut _Tp>) -> Self {
+    pub unsafe fn new_T_1172(__r: shared_ptr<_Tp>) -> Self {
         let this = Self { __ptr_: __r.__ptr_, __cntrl_: __r.__cntrl_ };
         if !this.__cntrl_.is_null() {
             __shared_weak_count::__add_weak(this.__cntrl_);
@@ -4398,7 +4303,7 @@ impl<_Tp: Copy> weak_ptr<_Tp> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn op_assign_1228(this: *mut Self, __r: shared_ptr<_Tp, *mut _Tp>) -> *mut Self {
+    pub unsafe fn op_assign_1228(this: *mut Self, __r: shared_ptr<_Tp>) -> *mut Self {
         Self::swap(&mut rt::scoped(Self::new_T_1172(__r)).0, this);
         this
     }
@@ -4416,8 +4321,8 @@ impl<_Tp: Copy> weak_ptr<_Tp> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn lock(this: *const Self) -> shared_ptr<_Tp, *mut _Tp> {
-        let mut r = shared_ptr::<_Tp, *mut _Tp>::__Cr_new_2f63b();
+    pub unsafe fn lock(this: *const Self) -> shared_ptr<_Tp> {
+        let mut r = <shared_ptr<_Tp>>::__Cr_new_2f63b();
         let _r = rt::guard(&raw mut r);
         r.__cntrl_ = if !(*this).__cntrl_.is_null() { __Cr_lock_ee4ed((*this).__cntrl_) } else { (*this).__cntrl_ };
         if !r.__cntrl_.is_null() {
@@ -4443,8 +4348,8 @@ impl<_Tp: Copy> enable_shared_from_this<_Tp> {
 
     #[cfg(feature = "v8")]
     #[inline]
-    pub unsafe fn shared_from_this(this: *mut Self) -> shared_ptr<_Tp, *mut _Tp> {
-        shared_ptr::<_Tp, *mut _Tp>::new_T_424((*this).__weak_this_)
+    pub unsafe fn shared_from_this(this: *mut Self) -> shared_ptr<_Tp> {
+        <shared_ptr<_Tp>>::new_T_424((*this).__weak_this_)
     }
 }
 
@@ -4455,18 +4360,9 @@ pub struct hash<_Tp> {
     pub _of: std::marker::PhantomData<_Tp>,
 }
 
-#[cfg(feature = "shell")]
-pub type hash_shared_ptr_Worker = hash<shared_ptr<Worker, *mut Worker>>;
-
-#[cfg(feature = "v8")]
-pub type hash_shared_ptr_WasmWrapperHandle = hash<shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>>;
-
-#[cfg(feature = "v8")]
-pub type hash_shared_ptr_EvaluateCallback = hash<shared_ptr<EvaluateCallback, *mut EvaluateCallback>>;
-
-impl<T: Copy> hash<shared_ptr<T, *mut T>> {
+impl<T: Copy> hash<shared_ptr<T>> {
     #[inline]
-    pub unsafe fn call(self, __ptr: shared_ptr<T, *mut T>) -> usize {
+    pub unsafe fn call(self, __ptr: shared_ptr<T>) -> usize {
         rt::zeroed::<__Cr_hash_1c9ed<*mut T>>().call(__ptr.get())
     }
 }

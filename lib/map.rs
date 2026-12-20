@@ -10,18 +10,15 @@
 // From third_party/libc++/src/include/map
 
 use crate::lib::__functional::operations::{
-    __Cr_less_755af, __Cr_less_8c751, less_pair_isize_isize, less_pair_string_ModuleType, less_pair_usize_usize,
-    less_string_view,
+    __Cr_less_755af, __Cr_less_8c751, less_pair_isize_isize, less_pair_usize_usize, less_string_view,
 };
 use crate::lib::__iterator::reverse_iterator::reverse_iterator;
 use crate::lib::__memory::allocator::{
-    allocator, allocator_575c, allocator_5b04, allocator_9481, allocator_a894, allocator_c24d,
-    allocator_pair_const_UseCounterFeature_i32, allocator_pair_const_f64_unique_ptr_Task, allocator_pair_const_i32_i32,
-    allocator_pair_const_i32_string, allocator_pair_const_i32_u32, allocator_pair_const_i32_unordered_set_i32,
-    allocator_pair_const_string_TimeTicks, allocator_pair_const_string_i32, allocator_pair_const_u8_u8,
-    allocator_pair_const_usize_WasmCodePointer, allocator_pair_const_usize_bool, allocator_pair_const_usize_i32,
-    allocator_pair_const_usize_vector_usize, allocator_pair_const_void_ptr_ptr_u8_ptr, allocator_pair_i32_usize,
-    allocator_pair_string_string, allocator_pair_string_usize, allocator_pair_u32_string, allocator_pair_u32_u32,
+    allocator, allocator_5b04, allocator_c24d, allocator_pair_const_UseCounterFeature_i32,
+    allocator_pair_const_f64_unique_ptr_Task, allocator_pair_const_i32_i32, allocator_pair_const_i32_u32,
+    allocator_pair_const_i32_unordered_set_i32, allocator_pair_const_u8_u8, allocator_pair_const_usize_WasmCodePointer,
+    allocator_pair_const_usize_bool, allocator_pair_const_usize_i32, allocator_pair_const_usize_vector_usize,
+    allocator_pair_const_void_ptr_ptr_u8_ptr, allocator_pair_i32_usize, allocator_pair_u32_u32,
     allocator_pair_usize_u32, allocator_pair_usize_usize,
 };
 use crate::lib::__memory::pointer_traits::{__Cr___static_fancy_pointer_cast_T_245_164bf, pointer_traits};
@@ -68,8 +65,11 @@ use crate::lib::__utility::lazy_synth_three_way_comparator::{
     __lazy_synth_three_way_comparator_less_vector_u16_vector_u16,
 };
 use crate::lib::__utility::pair::{
-    __Cr_get_T_610_df36d, pair, pair_const_pair_isize_isize_i32, pair_const_pair_usize_usize_bool,
-    pair_const_pair_usize_usize_u32, pair_const_string_pair_usize_usize, pair_const_string_view_i32,
+    __Cr_get_T_610_df36d, pair, pair_const_i32_string, pair_const_pair_isize_isize_i32,
+    pair_const_pair_usize_usize_bool, pair_const_pair_usize_usize_u32, pair_const_string_4bbf, pair_const_string_9b1d,
+    pair_const_string_TimeTicks, pair_const_string_const_string, pair_const_string_i32,
+    pair_const_string_map_string_usize, pair_const_string_pair_usize_usize, pair_const_string_usize,
+    pair_const_string_view_i32, pair_const_u32_string,
 };
 use crate::lib::__utility::piecewise_construct::{piecewise_construct, piecewise_construct_};
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_33367;
@@ -78,19 +78,17 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::stdexcept::{__Cr___throw_out_of_range_i8_ptr_10fbe, __Cr___throw_out_of_range_i8_ptr_e8486};
-use crate::lib::string::string;
+use crate::lib::string::{basic_string, string___short};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{__Cr_forward_as_tuple_T_1154_3845f, __Cr_forward_as_tuple_T_1154_70407, forward_as_tuple};
 use crate::lib::unordered_set::unordered_set_i32;
-use crate::opaque::__value_type;
+use crate::opaque::{__value_type, __value_type_const_string_const_string};
 use crate::src::base::platform::time::TimeTicks;
 use crate::src::common::globals::WasmCodePointer;
 #[cfg(feature = "benchmarks")]
-use crate::lib::__memory::allocator::{
-    allocator_c381, allocator_pair_const_string_Counter, allocator_pair_const_string_CounterStat,
-};
+use crate::lib::__memory::allocator::allocator_c381;
 #[cfg(feature = "benchmarks")]
-use crate::lib::__utility::pair::pair_6126;
+use crate::lib::__utility::pair::{pair_6126, pair_const_string_Counter, pair_const_string_CounterStat};
 #[cfg(feature = "benchmarks")]
 use crate::test_::benchmarks::cpp::bindings::WrapperTypeInfo;
 #[cfg(feature = "benchmarks")]
@@ -100,9 +98,9 @@ use crate::third_party::google_benchmark_chrome::src::include::benchmark::report
 #[cfg(feature = "benchmarks")]
 use crate::third_party::google_benchmark_chrome::src::src::statistics::ComputeStats_CounterStat;
 #[cfg(feature = "cctest")]
-use crate::lib::__memory::allocator::{
-    allocator_98af, allocator_pair_const_string_CcTest_ptr, allocator_pair_const_string_SymbolInfo,
-};
+use crate::lib::__memory::allocator::allocator_98af;
+#[cfg(feature = "cctest")]
+use crate::lib::__utility::pair::{pair_const_string_CcTest_ptr, pair_const_string_SymbolInfo};
 #[cfg(feature = "cctest")]
 use crate::test_::cctest::cctest::CcTest;
 #[cfg(feature = "cctest")]
@@ -124,30 +122,28 @@ use crate::experimental::redline::generators::generator::Generator;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::mutators::mutator::Mutator;
 #[cfg(feature = "redline")]
-use crate::lib::__memory::allocator::{allocator_pair_const_string_vector_Hit, allocator_pair_const_usize_SignatureInfo};
+use crate::lib::__memory::allocator::allocator_pair_const_usize_SignatureInfo;
 #[cfg(feature = "redline")]
 use crate::lib::__utility::pair::{
     __Cr_pair_const_string_Entry_2a43b, __Cr_pair_const_string_Entry_90ce0, __Cr_pair_const_string_Entry_cdd78,
+    pair_const_string_vector_Hit,
 };
 #[cfg(feature = "redline")]
 use crate::lib::__vector::vector::vector_Hit;
 #[cfg(feature = "shell")]
-use crate::lib::__functional::operations::less_shared_ptr_Worker;
-#[cfg(feature = "shell")]
-use crate::lib::__memory::allocator::allocator_df80;
+use crate::lib::__memory::allocator::{allocator_8409, allocator_df80};
 #[cfg(feature = "shell")]
 use crate::lib::__utility::lazy_synth_three_way_comparator::__lazy_synth_three_way_comparator_less_9a70;
 #[cfg(feature = "shell")]
 use crate::lib::__utility::pair::{
     pair_4c43, pair_9589, pair_Global_Context_Global_Function, pair_Global_Function_Global_Context, pair_ef31,
-    pair_f574,
 };
 #[cfg(feature = "shell")]
 use crate::src::d8::d8::Worker;
 #[cfg(feature = "testing")]
-use crate::lib::__memory::allocator::{allocator_2eb9, allocator_4919, allocator_652d, allocator_c7ce};
+use crate::lib::__memory::allocator::{allocator_2eb9, allocator_4919, allocator_c7ce};
 #[cfg(feature = "testing")]
-use crate::lib::__utility::pair::{pair_const_i32_deb7, pair_const_vector_u16_Global_Module};
+use crate::lib::__utility::pair::{pair_const_i32_deb7, pair_const_string_fc4f, pair_const_vector_u16_Global_Module};
 #[cfg(feature = "testing")]
 use crate::lib::__vector::vector::vector_Global_Context;
 #[cfg(feature = "testing")]
@@ -158,22 +154,27 @@ use crate::third_party::googletest::src::googlemock::src::gmock_spec_builders::M
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo;
 #[cfg(feature = "torque_base")]
 use crate::lib::__memory::allocator::{
-    __Cr_allocator_pair_string_JsonValue_033b7, allocator_1ce7, allocator_22d6, allocator_3871, allocator_4b6e,
-    allocator_6246, allocator_6805, allocator_6b78, allocator_7973, allocator_9663, allocator_a583, allocator_b523,
-    allocator_def4, allocator_f5fd, allocator_pair_const_SourceId_set_SourceId, allocator_pair_const_string_LocalValue,
-    allocator_pair_const_string_SourceId, allocator_pair_const_string_SourcePosition,
-    allocator_pair_const_string_Symbol, allocator_pair_const_string_VisitResult,
+    allocator_1ce7, allocator_22d6, allocator_6246, allocator_a583, allocator_f5fd,
+    allocator_pair_const_SourceId_set_SourceId,
 };
 #[cfg(feature = "torque_base")]
 use crate::lib::__memory::unique_ptr::unique_ptr_InstanceTypeTree;
 #[cfg(feature = "torque_base")]
-use crate::lib::__tree::{__tree_5310, __tree_ef20, __tree_node_c7d7};
+use crate::lib::__tree::{__tree_5310, __tree_ef20};
 #[cfg(feature = "torque_base")]
-use crate::lib::__utility::pair::{pair_const_SourceId_4ea1, pair_const_fn_Symbol, pair_const_string_ab2a};
+use crate::lib::__utility::pair::{
+    pair_const_DefinitionLocation_string, pair_const_ExternMacro_ptr_string, pair_const_SourceId_4ea1,
+    pair_const_fn_Symbol, pair_const_string_2a2a, pair_const_string_3e97, pair_const_string_61c3,
+    pair_const_string_7ce9, pair_const_string_8989, pair_const_string_JsonValue, pair_const_string_LocalValue,
+    pair_const_string_SourceId, pair_const_string_SourcePosition, pair_const_string_Symbol,
+    pair_const_string_VisitResult, pair_const_string_ab2a, pair_const_string_const_ClassType_ptr,
+};
 #[cfg(feature = "torque_base")]
 use crate::lib::__vector::vector::{vector_Declarable_ptr, vector_c912, vector_const_ExternMacro_ptr};
 #[cfg(feature = "torque_base")]
 use crate::lib::set::set_SourceId;
+#[cfg(feature = "torque_base")]
+use crate::opaque::__value_type_string_JsonValue;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::ast::{AnnotationParameter, BitFieldStructDeclaration};
 #[cfg(feature = "torque_base")]
@@ -202,16 +203,16 @@ use crate::experimental::fuzztests::modules_fuzztest::ModuleGraphTest_ExportSnap
 use crate::lib::__iterator::erase_if_container::__libcpp_erase_if_container;
 #[cfg(feature = "unittests")]
 use crate::lib::__memory::allocator::{
-    allocator_1d6e, allocator_4f5d, allocator_8265, allocator_9f65, allocator_a0c4, allocator_b913, allocator_e6f1,
-    allocator_pair_const_Key_Key, allocator_pair_const_i32_Block_ptr, allocator_pair_const_i32_Constant,
-    allocator_pair_const_i32_MutablePage_ptr, allocator_pair_const_string_ExportSnapshot, allocator_pair_string_Value,
+    allocator_1d6e, allocator_4f5d, allocator_8265, allocator_9f65, allocator_pair_const_Key_Key,
+    allocator_pair_const_i32_Block_ptr, allocator_pair_const_i32_Constant, allocator_pair_const_i32_MutablePage_ptr,
 };
 #[cfg(feature = "unittests")]
 use crate::lib::__memory::unique_ptr::unique_ptr_GcHistogram;
 #[cfg(feature = "unittests")]
 use crate::lib::__utility::pair::{
-    pair_const_ShuffleKey_6bb4, pair_const_i32_MoveOnlyType_i32, pair_const_string_Global_Module,
-    pair_const_usize_MoveOnlyType_usize,
+    pair_const_ShuffleKey_6bb4, pair_const_i32_MoveOnlyType_i32, pair_const_string_5cdf,
+    pair_const_string_CanonicalTypeIndex, pair_const_string_CapturedOperation, pair_const_string_ExportSnapshot,
+    pair_const_string_Global_Module, pair_const_string_Value, pair_const_usize_MoveOnlyType_usize,
 };
 #[cfg(feature = "unittests")]
 use crate::lib::__vector::vector::{vector_AllocatedOperand, vector_ConstantOperand};
@@ -247,16 +248,15 @@ use crate::include::v8_template::ObjectTemplate;
 use crate::lib::__functional::operations::{less_pair_Node_ptr_usize, less_pair_i32_String16};
 #[cfg(feature = "v8")]
 use crate::lib::__memory::allocator::{
-    allocator_0447, allocator_135b, allocator_141b, allocator_1505, allocator_2a22, allocator_2a41, allocator_34ab,
-    allocator_34ca, allocator_43e5, allocator_455b, allocator_462d, allocator_4b68, allocator_7eba, allocator_83dc,
-    allocator_afdc, allocator_b09b, allocator_b69c, allocator_bbba, allocator_d8a7, allocator_e661,
-    allocator_pair_const_Impl_ptr_Node_ptr, allocator_pair_const_Label_ptr_vector_i32,
-    allocator_pair_const_OpIndex_OpIndex, allocator_pair_const_ValueNode_ptr_NodeUse,
-    allocator_pair_const_Zone_ptr_usize, allocator_pair_const_i32_CaseClause_ptr, allocator_pair_const_i32_JumpInfo,
-    allocator_pair_const_i32_PerContextData, allocator_pair_const_i32_Segment, allocator_pair_const_string_MeasureUnit,
-    allocator_pair_const_string_OrderedStats, allocator_pair_const_string_PhaseStats,
-    allocator_pair_const_u32_WireBytesRef, allocator_pair_const_usize_RangeStack,
-    allocator_pair_const_usize_WasmCode_ptr, allocator_pair_const_void_ptr_HeadAndTail,
+    allocator_0447, allocator_141b, allocator_1505, allocator_2a22, allocator_2a41, allocator_34ab, allocator_34ca,
+    allocator_43e5, allocator_455b, allocator_462d, allocator_4b68, allocator_7eba, allocator_83dc, allocator_b09b,
+    allocator_b69c, allocator_bbba, allocator_d8a7, allocator_pair_const_Impl_ptr_Node_ptr,
+    allocator_pair_const_Label_ptr_vector_i32, allocator_pair_const_OpIndex_OpIndex,
+    allocator_pair_const_ValueNode_ptr_NodeUse, allocator_pair_const_Zone_ptr_usize,
+    allocator_pair_const_i32_CaseClause_ptr, allocator_pair_const_i32_JumpInfo,
+    allocator_pair_const_i32_PerContextData, allocator_pair_const_i32_Segment, allocator_pair_const_u32_WireBytesRef,
+    allocator_pair_const_usize_RangeStack, allocator_pair_const_usize_WasmCode_ptr,
+    allocator_pair_const_void_ptr_HeadAndTail,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__memory::unique_ptr::{
@@ -272,11 +272,11 @@ use crate::lib::__tree::{
     __tree_iterator_8a06, __tree_node_00c2, __tree_node_084e, __tree_node_117c, __tree_node_1af7, __tree_node_24fd,
     __tree_node_2807, __tree_node_2cbb, __tree_node_3004, __tree_node_36ca, __tree_node_3baf, __tree_node_3bdf,
     __tree_node_44d3, __tree_node_47d6, __tree_node_47e4, __tree_node_48d6, __tree_node_4a0d, __tree_node_4ae9,
-    __tree_node_53ab, __tree_node_5666, __tree_node_59ea, __tree_node_5e68, __tree_node_6270, __tree_node_732c,
-    __tree_node_73e4, __tree_node_817c, __tree_node_8291, __tree_node_8293, __tree_node_8be6, __tree_node_954c,
-    __tree_node_97ae, __tree_node_a021, __tree_node_a2d9, __tree_node_a337, __tree_node_b09d, __tree_node_b798,
-    __tree_node_ba8e, __tree_node_bafa, __tree_node_bb96, __tree_node_c9a1, __tree_node_d1cc, __tree_node_d317,
-    __tree_node_d506, __tree_node_daaa, __tree_node_ebeb, __tree_node_f711,
+    __tree_node_53ab, __tree_node_5666, __tree_node_5e68, __tree_node_6270, __tree_node_732c, __tree_node_73e4,
+    __tree_node_817c, __tree_node_8291, __tree_node_8293, __tree_node_8be6, __tree_node_954c, __tree_node_97ae,
+    __tree_node_a021, __tree_node_a2d9, __tree_node_a337, __tree_node_b09d, __tree_node_b798, __tree_node_ba8e,
+    __tree_node_bafa, __tree_node_bb96, __tree_node_c9a1, __tree_node_d1cc, __tree_node_d317, __tree_node_d506,
+    __tree_node_daaa, __tree_node_ebeb, __tree_node_f711,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__utility::lazy_synth_three_way_comparator::{
@@ -291,9 +291,11 @@ use crate::lib::__utility::lazy_synth_three_way_comparator::{
 use crate::lib::__utility::pair::{
     pair_1f5e, pair_265f, pair_5e38, pair_6a94, pair_84d4, pair_Isolate_ptr_3e0a, pair_Node_ptr_ZoneCompactSet_MapRef,
     pair_Node_ptr_b17a, pair_Node_ptr_d203, pair_a2f2, pair_const_MapRef_ZoneVector_MapRef, pair_const_Node_ptr_e8ba,
-    pair_const_Vector_const_u32_Tree_ptr, pair_const_i32_Handle_Script, pair_const_i32_cecd,
-    pair_const_pair_i32_String16_f64, pair_const_pair_i32_String16_i32, pair_const_u32_4915, pair_const_u32_NameMap,
-    pair_const_u32_e47d, pair_const_usize_0dee, pair_dea0, pair_e2bc, pair_fa6c, pair_ffea,
+    pair_const_Vector_const_u32_Tree_ptr, pair_const_i32_5ad5, pair_const_i32_Handle_Script, pair_const_i32_cecd,
+    pair_const_pair_i32_String16_f64, pair_const_pair_i32_String16_i32, pair_const_string_MeasureUnit,
+    pair_const_string_OrderedStats, pair_const_string_PhaseStats, pair_const_string_d470, pair_const_string_efc8,
+    pair_const_string_unique_ptr_Calendar, pair_const_u32_4915, pair_const_u32_NameMap, pair_const_u32_e47d,
+    pair_const_usize_0dee, pair_dea0, pair_e2bc, pair_fa6c, pair_ffea,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__vector::vector::{__Cr_vector_Node_ptr_6063a, vector_UniqueArray_i8, vector_pair_u32_CallTargetVector};
@@ -306,7 +308,7 @@ use crate::opaque::{
     __value_type_5775, __value_type_9c3c, __value_type_Capture_ptr_ZoneList_i32_ptr,
     __value_type_MapRef_ZoneVector_MapRef, __value_type_Node_ptr_1ca8, __value_type_Node_ptr_ZoneCompactSet_MapRef,
     __value_type_Node_ptr_ZoneVector_Node_ptr, __value_type_Node_ptr_ebf7, __value_type_Vector_const_u32_Tree_ptr,
-    __value_type_a3a9, __value_type_i32_216e, __value_type_pair_Node_ptr_usize_NodeWithType,
+    __value_type_a3a9, __value_type_i32_216e, __value_type_i32_47e8, __value_type_pair_Node_ptr_usize_NodeWithType,
     __value_type_u32_Vector_InliningTree_ptr, __value_type_u32_f1ab,
 };
 #[cfg(feature = "v8")]
@@ -462,7 +464,7 @@ use crate::src::zone::zone_allocator::{ZoneAllocator, ZoneAllocator_2b9a, ZoneAl
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
 #[cfg(feature = "v8")]
-use crate::src::zone::zone_containers::{SmallZoneVector_InlinedAllocation_ptr_2, ZoneMap_i32_BasicBlock_ptr, ZoneVector};
+use crate::src::zone::zone_containers::{SmallZoneVector_InlinedAllocation_ptr_2, ZoneVector, internal_ZoneMap_b5bd3};
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_list::ZoneList;
 
@@ -495,11 +497,12 @@ pub type __map_value_compare_fn_pair_const_fn_Symbol_less_fn = __map_value_compa
 pub type __map_value_compare_fn_pair_const_fn_Symbol_less =
     __map_value_compare<Option<unsafe fn(*mut *const i8) -> bool>, pair_const_fn_Symbol, __Cr_less_8c751>;
 
-pub type __map_value_compare_const_string_3438 = __map_value_compare<string, pair<string, string>, __Cr_less_8c751>;
+pub type __map_value_compare_const_string_3438 =
+    __map_value_compare<basic_string<i8>, pair_const_string_const_string, __Cr_less_8c751>;
 
 #[cfg(feature = "v8")]
 pub type __map_value_compare_const_string_f21e =
-    __map_value_compare<string, pair<string, MeasureUnit>, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, pair_const_string_MeasureUnit, __Cr_less_8c751>;
 
 #[cfg(feature = "v8")]
 pub type __map_value_compare_const_u8_ptr_d6f8 =
@@ -542,11 +545,11 @@ pub type __map_value_compare_c6e9 = __map_value_compare<
 
 #[cfg(feature = "torque_base")]
 pub type __map_value_compare_060f =
-    __map_value_compare<*const ExternMacro, pair<*const ExternMacro, string>, __Cr_less_755af<*const ExternMacro>>;
+    __map_value_compare<*const ExternMacro, pair_const_ExternMacro_ptr_string, __Cr_less_755af<*const ExternMacro>>;
 
 #[cfg(feature = "torque_base")]
 pub type __map_value_compare_9c07 =
-    __map_value_compare<*const ExternMacro, pair<*const ExternMacro, string>, __Cr_less_8c751>;
+    __map_value_compare<*const ExternMacro, pair_const_ExternMacro_ptr_string, __Cr_less_8c751>;
 
 pub type __map_value_compare_void_ptr_ptr_2ec4 = __map_value_compare<
     *mut *const rt::c_void,
@@ -649,10 +652,10 @@ impl<_Key: Copy, T: Copy> __map_value_compare<_Key, pair<_Key, T>, __Cr_less_755
 
 pub type __map_value_compare_i32_pair_const_i32_i32_less = __map_value_compare<i32, pair<i32, i32>, __Cr_less_8c751>;
 
-pub type __map_value_compare_i32_ae81 = __map_value_compare<i32, pair<i32, string>, __Cr_less_755af<i32>>;
+pub type __map_value_compare_i32_ae81 = __map_value_compare<i32, pair_const_i32_string, __Cr_less_755af<i32>>;
 
 pub type __map_value_compare_i32_pair_const_i32_string_less =
-    __map_value_compare<i32, pair<i32, string>, __Cr_less_8c751>;
+    __map_value_compare<i32, pair_const_i32_string, __Cr_less_8c751>;
 
 #[cfg(feature = "torque_base")]
 pub type __map_value_compare_i32_a760 =
@@ -712,12 +715,10 @@ pub type __map_value_compare_i32_6246 = __map_value_compare<i32, pair<i32, *mut 
 pub type __map_value_compare_i32_34e6 = __map_value_compare<i32, pair<i32, *mut MutablePage>, __Cr_less_8c751>;
 
 #[cfg(feature = "v8")]
-pub type __map_value_compare_i32_658e =
-    __map_value_compare<i32, pair<i32, *mut ZoneMap_i32_BasicBlock_ptr>, __Cr_less_755af<i32>>;
+pub type __map_value_compare_i32_658e = __map_value_compare<i32, pair_const_i32_5ad5, __Cr_less_755af<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __map_value_compare_i32_2bbf =
-    __map_value_compare<i32, pair<i32, *mut ZoneMap_i32_BasicBlock_ptr>, __Cr_less_8c751>;
+pub type __map_value_compare_i32_2bbf = __map_value_compare<i32, pair_const_i32_5ad5, __Cr_less_8c751>;
 
 #[cfg(feature = "v8")]
 pub type __map_value_compare_i32_de4e = __map_value_compare<i32, pair<i32, *mut BasicBlock>, __Cr_less_755af<i32>>;
@@ -846,22 +847,29 @@ pub type __map_value_compare_pair_isize_isize_db8e =
     __map_value_compare<pair<isize, isize>, pair_const_pair_isize_isize_i32, __Cr_less_8c751>;
 
 #[cfg(feature = "shell")]
-pub type __map_value_compare_9f9d = __map_value_compare<pair<string, i32>, pair_9589, less_pair_string_ModuleType>;
+pub type __map_value_compare_9f9d =
+    __map_value_compare<pair_const_string_i32, pair_9589, __Cr_less_755af<pair_const_string_i32>>;
 
 #[cfg(feature = "shell")]
-pub type __map_value_compare_af3b = __map_value_compare<pair<string, i32>, pair_9589, __Cr_less_8c751>;
+pub type __map_value_compare_af3b = __map_value_compare<pair_const_string_i32, pair_9589, __Cr_less_8c751>;
 
 #[cfg(feature = "shell")]
-pub type __map_value_compare_b414 = __map_value_compare<pair<string, i32>, pair_4c43, less_pair_string_ModuleType>;
+pub type __map_value_compare_b414 =
+    __map_value_compare<pair_const_string_i32, pair_4c43, __Cr_less_755af<pair_const_string_i32>>;
 
 #[cfg(feature = "shell")]
-pub type __map_value_compare_ed91 = __map_value_compare<pair<string, i32>, pair_4c43, __Cr_less_8c751>;
+pub type __map_value_compare_ed91 = __map_value_compare<pair_const_string_i32, pair_4c43, __Cr_less_8c751>;
 
 #[cfg(feature = "shell")]
-pub type __map_value_compare_f7b6 = __map_value_compare<pair<string, i32>, pair_f574, less_pair_string_ModuleType>;
+pub type __map_value_compare_f7b6 = __map_value_compare<
+    pair_const_string_i32,
+    pair<pair_const_string_i32, unique_ptr_CachedData>,
+    __Cr_less_755af<pair_const_string_i32>,
+>;
 
 #[cfg(feature = "shell")]
-pub type __map_value_compare_7fdd = __map_value_compare<pair<string, i32>, pair_f574, __Cr_less_8c751>;
+pub type __map_value_compare_7fdd =
+    __map_value_compare<pair_const_string_i32, pair<pair_const_string_i32, unique_ptr_CachedData>, __Cr_less_8c751>;
 
 pub type __map_value_compare_pair_usize_usize_4e11 =
     __map_value_compare<pair<usize, usize>, pair_const_pair_usize_usize_bool, less_pair_usize_usize>;
@@ -893,298 +901,316 @@ pub type __map_value_compare_7bdf =
 
 #[cfg(feature = "shell")]
 pub type __map_value_compare_dab2 =
-    __map_value_compare<shared_ptr<Worker, *mut Worker>, pair_ef31, less_shared_ptr_Worker>;
+    __map_value_compare<shared_ptr<Worker>, pair_ef31, __Cr_less_755af<shared_ptr<Worker>>>;
 
 #[cfg(feature = "shell")]
-pub type __map_value_compare_ce66 = __map_value_compare<shared_ptr<Worker, *mut Worker>, pair_ef31, __Cr_less_8c751>;
+pub type __map_value_compare_ce66 = __map_value_compare<shared_ptr<Worker>, pair_ef31, __Cr_less_8c751>;
 
 #[cfg(feature = "cctest")]
 pub type __map_value_compare_string_ed35 =
-    __map_value_compare<string, pair<string, *mut CcTest>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_CcTest_ptr, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "cctest")]
-pub type __map_value_compare_string_733e = __map_value_compare<string, pair<string, *mut CcTest>, __Cr_less_8c751>;
+pub type __map_value_compare_string_733e =
+    __map_value_compare<basic_string<i8>, pair_const_string_CcTest_ptr, __Cr_less_8c751>;
 
 #[cfg(feature = "benchmarks")]
 pub type __map_value_compare_string_cf6a =
-    __map_value_compare<string, pair<string, ComputeStats_CounterStat>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_CounterStat, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "benchmarks")]
 pub type __map_value_compare_string_8b5f =
-    __map_value_compare<string, pair<string, ComputeStats_CounterStat>, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, pair_const_string_CounterStat, __Cr_less_8c751>;
 
 #[cfg(feature = "unittests")]
-pub type __map_value_compare_string_f113 = __map_value_compare<string, pair<string, Value>, __Cr_less_755af<string>>;
+pub type __map_value_compare_string_f113 =
+    __map_value_compare<basic_string<i8>, pair_const_string_Value, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
-pub type __map_value_compare_string_9c54 = __map_value_compare<string, pair<string, Value>, __Cr_less_8c751>;
+pub type __map_value_compare_string_9c54 =
+    __map_value_compare<basic_string<i8>, pair_const_string_Value, __Cr_less_8c751>;
 
 #[cfg(feature = "benchmarks")]
-pub type __map_value_compare_string_7a42 = __map_value_compare<string, pair<string, Counter>, __Cr_less_755af<string>>;
+pub type __map_value_compare_string_7a42 =
+    __map_value_compare<basic_string<i8>, pair_const_string_Counter, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "benchmarks")]
-pub type __map_value_compare_string_f50e = __map_value_compare<string, pair<string, Counter>, __Cr_less_8c751>;
+pub type __map_value_compare_string_f50e =
+    __map_value_compare<basic_string<i8>, pair_const_string_Counter, __Cr_less_8c751>;
 
 #[cfg(feature = "torque_base")]
 pub type __map_value_compare_string_b5f7 =
-    __map_value_compare<string, pair<string, *const JsonObject>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_8989, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "torque_base")]
 pub type __map_value_compare_string_cc81 =
-    __map_value_compare<string, pair<string, *const JsonObject>, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, pair_const_string_8989, __Cr_less_8c751>;
 
 #[cfg(feature = "torque_base")]
 pub type __map_value_compare_string_538b =
-    __map_value_compare<string, pair<string, *const AggregateType>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_61c3, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "torque_base")]
 pub type __map_value_compare_string_6aaa =
-    __map_value_compare<string, pair<string, *const AggregateType>, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, pair_const_string_61c3, __Cr_less_8c751>;
 
 #[cfg(feature = "torque_base")]
 pub type __map_value_compare_string_29c7 =
-    __map_value_compare<string, pair<string, *const ClassType>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_const_ClassType_ptr, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "torque_base")]
-pub type __map_value_compare_string_761a = __map_value_compare<string, pair<string, *const ClassType>, __Cr_less_8c751>;
+pub type __map_value_compare_string_761a =
+    __map_value_compare<basic_string<i8>, pair_const_string_const_ClassType_ptr, __Cr_less_8c751>;
 
-pub type __map_value_compare_string_9b2f = __map_value_compare<string, pair<string, i32>, __Cr_less_755af<string>>;
+pub type __map_value_compare_string_9b2f =
+    __map_value_compare<basic_string<i8>, pair_const_string_i32, __Cr_less_755af<basic_string<i8>>>;
 
-pub type __map_value_compare_string_e15c = __map_value_compare<string, pair<string, i32>, __Cr_less_8c751>;
+pub type __map_value_compare_string_e15c =
+    __map_value_compare<basic_string<i8>, pair_const_string_i32, __Cr_less_8c751>;
 
 #[cfg(feature = "redline")]
 pub type __map_value_compare_string_3c3c =
-    __map_value_compare<string, __Cr_pair_const_string_Entry_2a43b, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, __Cr_pair_const_string_Entry_2a43b, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "redline")]
 pub type __map_value_compare_string_514d =
-    __map_value_compare<string, __Cr_pair_const_string_Entry_2a43b, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, __Cr_pair_const_string_Entry_2a43b, __Cr_less_8c751>;
 
 #[cfg(feature = "redline")]
 pub type __map_value_compare_string_3eb0 =
-    __map_value_compare<string, __Cr_pair_const_string_Entry_cdd78, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, __Cr_pair_const_string_Entry_cdd78, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "redline")]
 pub type __map_value_compare_string_acd6 =
-    __map_value_compare<string, __Cr_pair_const_string_Entry_cdd78, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, __Cr_pair_const_string_Entry_cdd78, __Cr_less_8c751>;
 
 #[cfg(feature = "redline")]
 pub type __map_value_compare_string_f310 =
-    __map_value_compare<string, __Cr_pair_const_string_Entry_90ce0, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, __Cr_pair_const_string_Entry_90ce0, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "redline")]
 pub type __map_value_compare_string_43ab =
-    __map_value_compare<string, __Cr_pair_const_string_Entry_90ce0, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, __Cr_pair_const_string_Entry_90ce0, __Cr_less_8c751>;
 
 pub type __map_value_compare_string_eea0 =
-    __map_value_compare<string, pair<string, map_string_usize>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_map_string_usize, __Cr_less_755af<basic_string<i8>>>;
 
-pub type __map_value_compare_string_5ac0 = __map_value_compare<string, pair<string, map_string_usize>, __Cr_less_8c751>;
+pub type __map_value_compare_string_5ac0 =
+    __map_value_compare<basic_string<i8>, pair_const_string_map_string_usize, __Cr_less_8c751>;
 
 #[cfg(feature = "torque_base")]
 pub type __map_value_compare_string_8eef =
-    __map_value_compare<string, pair<string, map_string_SourcePosition>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_2a2a, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "torque_base")]
 pub type __map_value_compare_string_23c1 =
-    __map_value_compare<string, pair<string, map_string_SourcePosition>, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, pair_const_string_2a2a, __Cr_less_8c751>;
 
 pub type __map_value_compare_string_986c =
-    __map_value_compare<string, pair_const_string_pair_usize_usize, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_pair_usize_usize, __Cr_less_755af<basic_string<i8>>>;
 
 pub type __map_value_compare_string_b18e =
-    __map_value_compare<string, pair_const_string_pair_usize_usize, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, pair_const_string_pair_usize_usize, __Cr_less_8c751>;
 
 #[cfg(feature = "torque_base")]
-pub type __map_value_compare_string_fdd5 = __map_value_compare<string, pair_const_string_ab2a, __Cr_less_755af<string>>;
+pub type __map_value_compare_string_fdd5 =
+    __map_value_compare<basic_string<i8>, pair_const_string_ab2a, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "torque_base")]
-pub type __map_value_compare_string_2995 = __map_value_compare<string, pair_const_string_ab2a, __Cr_less_8c751>;
+pub type __map_value_compare_string_2995 =
+    __map_value_compare<basic_string<i8>, pair_const_string_ab2a, __Cr_less_8c751>;
 
-pub type __map_value_compare_string_a718 = __map_value_compare<string, pair<string, string>, __Cr_less_755af<string>>;
+pub type __map_value_compare_string_a718 =
+    __map_value_compare<basic_string<i8>, pair_const_string_const_string, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "v8")]
 pub type __map_value_compare_string_c961 =
-    __map_value_compare<string, pair<string, unique_ptr_Calendar>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_unique_ptr_Calendar, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "v8")]
 pub type __map_value_compare_string_1227 =
-    __map_value_compare<string, pair<string, unique_ptr_Calendar>, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, pair_const_string_unique_ptr_Calendar, __Cr_less_8c751>;
 
 #[cfg(feature = "v8")]
 pub type __map_value_compare_string_d562 =
-    __map_value_compare<string, pair<string, unique_ptr_DateTimePatternGenerator>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_d470, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "v8")]
 pub type __map_value_compare_string_627b =
-    __map_value_compare<string, pair<string, unique_ptr_DateTimePatternGenerator>, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, pair_const_string_d470, __Cr_less_8c751>;
 
 #[cfg(feature = "v8")]
 pub type __map_value_compare_string_7a73 =
-    __map_value_compare<string, pair<string, unique_ptr_SimpleDateFormat>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_efc8, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "v8")]
 pub type __map_value_compare_string_19b6 =
-    __map_value_compare<string, pair<string, unique_ptr_SimpleDateFormat>, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, pair_const_string_efc8, __Cr_less_8c751>;
 
 pub type __map_value_compare_string_fd27 =
-    __map_value_compare<string, pair<string, unique_ptr_vector_i32>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_9b1d, __Cr_less_755af<basic_string<i8>>>;
 
 pub type __map_value_compare_string_f072 =
-    __map_value_compare<string, pair<string, unique_ptr_vector_i32>, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, pair_const_string_9b1d, __Cr_less_8c751>;
 
 pub type __map_value_compare_string_e632 =
-    __map_value_compare<string, pair<string, unique_ptr_SyncPointState>, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, pair_const_string_4bbf, __Cr_less_8c751>;
 
 #[cfg(feature = "unittests")]
 pub type __map_value_compare_string_f17d =
-    __map_value_compare<string, pair<string, unique_ptr_GcHistogram>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_5cdf, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type __map_value_compare_string_0b4d =
-    __map_value_compare<string, pair<string, unique_ptr_GcHistogram>, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, pair_const_string_5cdf, __Cr_less_8c751>;
 
 #[cfg(feature = "torque_base")]
 pub type __map_value_compare_string_00d1 =
-    __map_value_compare<string, pair<string, vector_const_ExternMacro_ptr>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_7ce9, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "torque_base")]
 pub type __map_value_compare_string_5588 =
-    __map_value_compare<string, pair<string, vector_const_ExternMacro_ptr>, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, pair_const_string_7ce9, __Cr_less_8c751>;
 
 #[cfg(feature = "redline")]
 pub type __map_value_compare_string_fbc7 =
-    __map_value_compare<string, pair<string, vector_Hit>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_vector_Hit, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "redline")]
-pub type __map_value_compare_string_c344 = __map_value_compare<string, pair<string, vector_Hit>, __Cr_less_8c751>;
+pub type __map_value_compare_string_c344 =
+    __map_value_compare<basic_string<i8>, pair_const_string_vector_Hit, __Cr_less_8c751>;
 
 #[cfg(feature = "testing")]
-pub type __map_value_compare_string_f468 = __map_value_compare<
-    string,
-    pair<string, TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo>,
-    __Cr_less_755af<string>,
->;
+pub type __map_value_compare_string_f468 =
+    __map_value_compare<basic_string<i8>, pair_const_string_fc4f, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "testing")]
-pub type __map_value_compare_string_acc3 = __map_value_compare<
-    string,
-    pair<string, TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo>,
-    __Cr_less_8c751,
->;
+pub type __map_value_compare_string_acc3 =
+    __map_value_compare<basic_string<i8>, pair_const_string_fc4f, __Cr_less_8c751>;
 
-pub type __map_value_compare_string_5332 = __map_value_compare<string, pair<string, usize>, __Cr_less_755af<string>>;
+pub type __map_value_compare_string_5332 =
+    __map_value_compare<basic_string<i8>, pair_const_string_usize, __Cr_less_755af<basic_string<i8>>>;
 
-pub type __map_value_compare_string_2888 = __map_value_compare<string, pair<string, usize>, __Cr_less_8c751>;
+pub type __map_value_compare_string_2888 =
+    __map_value_compare<basic_string<i8>, pair_const_string_usize, __Cr_less_8c751>;
 
 #[cfg(feature = "unittests")]
 pub type __map_value_compare_string_6397 =
-    __map_value_compare<string, pair<string, ModuleGraphTest_ExportSnapshot>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_ExportSnapshot, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type __map_value_compare_string_0e1e =
-    __map_value_compare<string, pair<string, ModuleGraphTest_ExportSnapshot>, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, pair_const_string_ExportSnapshot, __Cr_less_8c751>;
 
 #[cfg(feature = "unittests")]
 pub type __map_value_compare_string_3fd5 =
-    __map_value_compare<string, pair_const_string_Global_Module, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_Global_Module, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type __map_value_compare_string_a5b3 =
-    __map_value_compare<string, pair_const_string_Global_Module, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, pair_const_string_Global_Module, __Cr_less_8c751>;
 
 pub type __map_value_compare_string_b7af =
-    __map_value_compare<string, pair<string, TimeTicks>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_TimeTicks, __Cr_less_755af<basic_string<i8>>>;
 
-pub type __map_value_compare_string_f743 = __map_value_compare<string, pair<string, TimeTicks>, __Cr_less_8c751>;
+pub type __map_value_compare_string_f743 =
+    __map_value_compare<basic_string<i8>, pair_const_string_TimeTicks, __Cr_less_8c751>;
 
 #[cfg(feature = "v8")]
 pub type __map_value_compare_string_8e92 =
-    __map_value_compare<string, pair<string, CompilationStatistics_OrderedStats>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_OrderedStats, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "v8")]
 pub type __map_value_compare_string_9385 =
-    __map_value_compare<string, pair<string, CompilationStatistics_OrderedStats>, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, pair_const_string_OrderedStats, __Cr_less_8c751>;
 
 #[cfg(feature = "v8")]
 pub type __map_value_compare_string_58b3 =
-    __map_value_compare<string, pair<string, CompilationStatistics_PhaseStats>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_PhaseStats, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "v8")]
 pub type __map_value_compare_string_dfac =
-    __map_value_compare<string, pair<string, CompilationStatistics_PhaseStats>, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, pair_const_string_PhaseStats, __Cr_less_8c751>;
 
 #[cfg(feature = "cctest")]
 pub type __map_value_compare_string_407b =
-    __map_value_compare<string, pair<string, RegexParser_SymbolInfo>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_SymbolInfo, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "cctest")]
 pub type __map_value_compare_string_7444 =
-    __map_value_compare<string, pair<string, RegexParser_SymbolInfo>, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, pair_const_string_SymbolInfo, __Cr_less_8c751>;
 
 #[cfg(feature = "unittests")]
 pub type __map_value_compare_string_515c =
-    __map_value_compare<string, pair<string, TestInstance_CapturedOperation>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_CapturedOperation, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type __map_value_compare_string_91a7 =
-    __map_value_compare<string, pair<string, TestInstance_CapturedOperation>, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, pair_const_string_CapturedOperation, __Cr_less_8c751>;
 
 #[cfg(feature = "torque_base")]
 pub type __map_value_compare_string_344c =
-    __map_value_compare<string, pair<string, *mut BitFieldStructDeclaration>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_3e97, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "torque_base")]
 pub type __map_value_compare_string_498f =
-    __map_value_compare<string, pair<string, *mut BitFieldStructDeclaration>, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, pair_const_string_3e97, __Cr_less_8c751>;
 
 #[cfg(feature = "torque_base")]
 pub type __map_value_compare_string_8ea6 =
-    __map_value_compare<string, pair<string, LocalValue>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_LocalValue, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "torque_base")]
-pub type __map_value_compare_string_9c77 = __map_value_compare<string, pair<string, LocalValue>, __Cr_less_8c751>;
+pub type __map_value_compare_string_9c77 =
+    __map_value_compare<basic_string<i8>, pair_const_string_LocalValue, __Cr_less_8c751>;
 
 #[cfg(feature = "torque_base")]
-pub type __map_value_compare_string_8353 = __map_value_compare<string, pair<string, SourceId>, __Cr_less_755af<string>>;
+pub type __map_value_compare_string_8353 =
+    __map_value_compare<basic_string<i8>, pair_const_string_SourceId, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "torque_base")]
-pub type __map_value_compare_string_b321 = __map_value_compare<string, pair<string, SourceId>, __Cr_less_8c751>;
+pub type __map_value_compare_string_b321 =
+    __map_value_compare<basic_string<i8>, pair_const_string_SourceId, __Cr_less_8c751>;
 
 #[cfg(feature = "torque_base")]
 pub type __map_value_compare_string_e320 =
-    __map_value_compare<string, pair<string, SourcePosition>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_SourcePosition, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "torque_base")]
-pub type __map_value_compare_string_05f4 = __map_value_compare<string, pair<string, SourcePosition>, __Cr_less_8c751>;
+pub type __map_value_compare_string_05f4 =
+    __map_value_compare<basic_string<i8>, pair_const_string_SourcePosition, __Cr_less_8c751>;
 
 #[cfg(feature = "torque_base")]
-pub type __map_value_compare_string_8db9 = __map_value_compare<string, pair<string, Symbol>, __Cr_less_755af<string>>;
+pub type __map_value_compare_string_8db9 =
+    __map_value_compare<basic_string<i8>, pair_const_string_Symbol, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "torque_base")]
-pub type __map_value_compare_string_1cdc = __map_value_compare<string, pair<string, Symbol>, __Cr_less_8c751>;
+pub type __map_value_compare_string_1cdc =
+    __map_value_compare<basic_string<i8>, pair_const_string_Symbol, __Cr_less_8c751>;
 
 #[cfg(feature = "torque_base")]
 pub type __map_value_compare_string_2702 =
-    __map_value_compare<string, pair<string, VisitResult>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_VisitResult, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "torque_base")]
-pub type __map_value_compare_string_b011 = __map_value_compare<string, pair<string, VisitResult>, __Cr_less_8c751>;
+pub type __map_value_compare_string_b011 =
+    __map_value_compare<basic_string<i8>, pair_const_string_VisitResult, __Cr_less_8c751>;
 
 #[cfg(feature = "torque_base")]
 pub type __map_value_compare_string_ece2 =
-    __map_value_compare<string, pair<string, JsonValue>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_JsonValue, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "torque_base")]
-pub type __map_value_compare_string_5280 = __map_value_compare<string, pair<string, JsonValue>, __Cr_less_8c751>;
+pub type __map_value_compare_string_5280 =
+    __map_value_compare<basic_string<i8>, pair_const_string_JsonValue, __Cr_less_8c751>;
 
 #[cfg(feature = "unittests")]
 pub type __map_value_compare_string_54a2 =
-    __map_value_compare<string, pair<string, CanonicalTypeIndex>, __Cr_less_755af<string>>;
+    __map_value_compare<basic_string<i8>, pair_const_string_CanonicalTypeIndex, __Cr_less_755af<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type __map_value_compare_string_e9a3 =
-    __map_value_compare<string, pair<string, CanonicalTypeIndex>, __Cr_less_8c751>;
+    __map_value_compare<basic_string<i8>, pair_const_string_CanonicalTypeIndex, __Cr_less_8c751>;
 
 pub type __map_value_compare_string_view_a81d =
     __map_value_compare<basic_string_view<i8, char_traits_i8>, pair_const_string_view_i32, less_string_view>;
@@ -1234,10 +1260,10 @@ pub type __map_value_compare_u32_477f = __map_value_compare<u32, pair<u32, list_
 #[cfg(feature = "mksnapshot")]
 pub type __map_value_compare_u32_99f2 = __map_value_compare<u32, pair<u32, list_RootIndex>, __Cr_less_8c751>;
 
-pub type __map_value_compare_u32_2521 = __map_value_compare<u32, pair<u32, string>, __Cr_less_755af<u32>>;
+pub type __map_value_compare_u32_2521 = __map_value_compare<u32, pair_const_u32_string, __Cr_less_755af<u32>>;
 
 pub type __map_value_compare_u32_pair_const_u32_string_less =
-    __map_value_compare<u32, pair<u32, string>, __Cr_less_8c751>;
+    __map_value_compare<u32, pair_const_u32_string, __Cr_less_8c751>;
 
 pub type __map_value_compare_u32_731c = __map_value_compare<u32, pair<u32, vector_pair_u32_u8>, __Cr_less_755af<u32>>;
 
@@ -1839,7 +1865,7 @@ pub type __map_value_compare_ValueNode_ptr_83e5 =
 
 #[cfg(feature = "v8")]
 pub type __map_value_compare_Capture_ptr_ab2b =
-    __map_value_compare<*mut Capture, pair_6a94, ParserImpl_CaptureNameLess<u8, 0>>;
+    __map_value_compare<*mut Capture, pair_6a94, ParserImpl_CaptureNameLess<u8>>;
 
 #[cfg(feature = "v8")]
 pub type __map_value_compare_Capture_ptr_c936 =
@@ -1847,7 +1873,7 @@ pub type __map_value_compare_Capture_ptr_c936 =
 
 #[cfg(feature = "v8")]
 pub type __map_value_compare_Capture_ptr_b678 =
-    __map_value_compare<*mut Capture, pair_6a94, ParserImpl_CaptureNameLess<u16, 0>>;
+    __map_value_compare<*mut Capture, pair_6a94, ParserImpl_CaptureNameLess<u16>>;
 
 #[cfg(feature = "v8")]
 pub type __map_value_compare_Capture_ptr_1b9d =
@@ -1862,11 +1888,11 @@ pub type __map_value_compare_4726 = __map_value_compare<
 
 #[cfg(feature = "torque_base")]
 pub type __map_value_compare_73dc =
-    __map_value_compare<DefinitionLocation, pair<DefinitionLocation, string>, __Cr_less_755af<DefinitionLocation>>;
+    __map_value_compare<DefinitionLocation, pair_const_DefinitionLocation_string, __Cr_less_755af<DefinitionLocation>>;
 
 #[cfg(feature = "torque_base")]
 pub type __map_value_compare_9683 =
-    __map_value_compare<DefinitionLocation, pair<DefinitionLocation, string>, __Cr_less_8c751>;
+    __map_value_compare<DefinitionLocation, pair_const_DefinitionLocation_string, __Cr_less_8c751>;
 
 #[cfg(feature = "torque_base")]
 pub type __map_value_compare_SourceId_c94c =
@@ -2013,23 +2039,18 @@ impl<T: Copy> __map_value_compare<usize, pair<usize, T>, __Cr_less_755af<usize>>
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __Cr___lazy_synth_three_way_comparator_32153<_Comparator, _LHS, T> {
+pub struct __Cr___lazy_synth_three_way_comparator_32153<
+    _Comparator,
+    _LHS,
+    T = __Cr___lazy_synth_three_way_comparator_5b513<
+        __Cr_less_8c751,
+        basic_string<i8, char_traits_i8, string___short>,
+        basic_string<i8, char_traits_i8, string___short>,
+    >,
+> {
     pub __comp_: T,
     pub _of: std::marker::PhantomData<(_Comparator, _LHS)>,
 }
-
-pub type __lazy_synth_three_way_comparator_c340 = __Cr___lazy_synth_three_way_comparator_32153<
-    __map_value_compare_const_string_3438,
-    pair<string, string>,
-    __lazy_synth_three_way_comparator_less_const_string_const_string,
->;
-
-#[cfg(feature = "v8")]
-pub type __lazy_synth_three_way_comparator_3d75 = __Cr___lazy_synth_three_way_comparator_32153<
-    __map_value_compare_const_string_f21e,
-    pair<string, MeasureUnit>,
-    __lazy_synth_three_way_comparator_less_const_string_const_string,
->;
 
 #[cfg(feature = "v8")]
 pub type __lazy_synth_three_way_comparator_972b = __Cr___lazy_synth_three_way_comparator_32153<
@@ -2042,12 +2063,6 @@ pub type __lazy_synth_three_way_comparator_4840 = __Cr___lazy_synth_three_way_co
     __map_value_compare_i32_pair_const_i32_i32_less,
     pair<i32, i32>,
     __lazy_synth_three_way_comparator_less_i32_i32,
->;
-
-pub type __lazy_synth_three_way_comparator_1d11 = __Cr___lazy_synth_three_way_comparator_32153<
-    __map_value_compare_string_e15c,
-    pair<string, i32>,
-    __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "v8")]
@@ -2124,16 +2139,15 @@ impl<T: Copy, U: Copy, V: Copy>
 
 impl<T: Copy>
     __Cr___lazy_synth_three_way_comparator_32153<
-        __map_value_compare<string, pair<string, T>, __Cr_less_8c751>,
-        pair<string, T>,
-        __lazy_synth_three_way_comparator_less_const_string_const_string,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_8c751>,
+        pair<basic_string<i8>, T>,
     >
 {
     #[inline]
     pub unsafe fn __Cr_call_T_T_const_b6819(
         this: *const Self,
-        __lhs: *const pair<string, T>,
-        __rhs: *const pair<string, T>,
+        __lhs: *const pair<basic_string<i8>, T>,
+        __rhs: *const pair<basic_string<i8>, T>,
     ) -> __eager_compare_result {
         __lazy_synth_three_way_comparator_less_const_string_const_string::__Cr_call_string_ref_string_ref_6ab6d(
             &raw const (*__lhs).first,
@@ -2168,7 +2182,7 @@ pub type __lazy_synth_three_way_comparator_2660 = __Cr___lazy_synth_three_way_co
 pub type __lazy_synth_three_way_comparator_e799 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_const_string_3438,
     basic_string_view<i8, char_traits_i8>,
-    pair<string, string>,
+    pair_const_string_const_string,
     __lazy_synth_three_way_comparator_less_string_view_const_string,
 >;
 
@@ -2176,7 +2190,7 @@ pub type __lazy_synth_three_way_comparator_e799 = __Cr___lazy_synth_three_way_co
 pub type __lazy_synth_three_way_comparator_3617 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_const_string_f21e,
     basic_string_view<i8, char_traits_i8>,
-    pair<string, MeasureUnit>,
+    pair_const_string_MeasureUnit,
     __lazy_synth_three_way_comparator_less_string_view_const_string,
 >;
 
@@ -2232,7 +2246,7 @@ pub type __lazy_synth_three_way_comparator_79e4 = __Cr___lazy_synth_three_way_co
 pub type __lazy_synth_three_way_comparator_7831 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_9c07,
     *const ExternMacro,
-    pair<*const ExternMacro, string>,
+    pair_const_ExternMacro_ptr_string,
     __Cr___lazy_synth_three_way_comparator_e8545<__Cr_less_8c751, *const ExternMacro>,
 >;
 
@@ -2338,7 +2352,7 @@ pub type __lazy_synth_three_way_comparator_24a5 = __Cr___lazy_synth_three_way_co
 pub type __lazy_synth_three_way_comparator_17ed = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_i32_pair_const_i32_string_less,
     i32,
-    pair<i32, string>,
+    pair_const_i32_string,
     __lazy_synth_three_way_comparator_less_i32_i32,
 >;
 
@@ -2415,7 +2429,7 @@ pub type __lazy_synth_three_way_comparator_a161 = __Cr___lazy_synth_three_way_co
 pub type __lazy_synth_three_way_comparator_6961 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_i32_2bbf,
     i32,
-    pair<i32, *mut ZoneMap_i32_BasicBlock_ptr>,
+    pair_const_i32_5ad5,
     __lazy_synth_three_way_comparator_less_i32_i32,
 >;
 
@@ -2565,7 +2579,7 @@ pub type __lazy_synth_three_way_comparator_44c5 = __Cr___lazy_synth_three_way_co
 #[cfg(feature = "shell")]
 pub type __lazy_synth_three_way_comparator_f2ac = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_9f9d,
-    pair<string, i32>,
+    pair_const_string_i32,
     pair_9589,
     __lazy_synth_three_way_comparator_c1d4,
 >;
@@ -2573,7 +2587,7 @@ pub type __lazy_synth_three_way_comparator_f2ac = __Cr___lazy_synth_three_way_co
 #[cfg(feature = "shell")]
 pub type __lazy_synth_three_way_comparator_9534 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_af3b,
-    pair<string, i32>,
+    pair_const_string_i32,
     pair_9589,
     __lazy_synth_three_way_comparator_less_bf62,
 >;
@@ -2581,7 +2595,7 @@ pub type __lazy_synth_three_way_comparator_9534 = __Cr___lazy_synth_three_way_co
 #[cfg(feature = "shell")]
 pub type __lazy_synth_three_way_comparator_1a85 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_b414,
-    pair<string, i32>,
+    pair_const_string_i32,
     pair_4c43,
     __lazy_synth_three_way_comparator_c1d4,
 >;
@@ -2589,7 +2603,7 @@ pub type __lazy_synth_three_way_comparator_1a85 = __Cr___lazy_synth_three_way_co
 #[cfg(feature = "shell")]
 pub type __lazy_synth_three_way_comparator_ac30 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_ed91,
-    pair<string, i32>,
+    pair_const_string_i32,
     pair_4c43,
     __lazy_synth_three_way_comparator_less_bf62,
 >;
@@ -2597,8 +2611,8 @@ pub type __lazy_synth_three_way_comparator_ac30 = __Cr___lazy_synth_three_way_co
 #[cfg(feature = "shell")]
 pub type __lazy_synth_three_way_comparator_3f1d = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_7fdd,
-    pair<string, i32>,
-    pair_f574,
+    pair_const_string_i32,
+    pair<pair_const_string_i32, unique_ptr_CachedData>,
     __lazy_synth_three_way_comparator_less_bf62,
 >;
 
@@ -2643,7 +2657,7 @@ pub type __lazy_synth_three_way_comparator_7e64 = __Cr___lazy_synth_three_way_co
 #[cfg(feature = "shell")]
 pub type __lazy_synth_three_way_comparator_a463 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_ce66,
-    shared_ptr<Worker, *mut Worker>,
+    shared_ptr<Worker>,
     pair_ef31,
     __lazy_synth_three_way_comparator_less_9a70,
 >;
@@ -2652,31 +2666,31 @@ pub type __lazy_synth_three_way_comparator_a463 = __Cr___lazy_synth_three_way_co
 pub type __lazy_synth_three_way_comparator_82aa = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_733e,
     *const i8,
-    pair<string, *mut CcTest>,
+    pair_const_string_CcTest_ptr,
     __lazy_synth_three_way_comparator_less_const_i8_ptr_string,
 >;
 
 #[cfg(feature = "cctest")]
 pub type __lazy_synth_three_way_comparator_aea8 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_733e,
-    string,
-    pair<string, *mut CcTest>,
+    basic_string<i8>,
+    pair_const_string_CcTest_ptr,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "benchmarks")]
 pub type __lazy_synth_three_way_comparator_70d7 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_8b5f,
-    string,
-    pair<string, ComputeStats_CounterStat>,
+    basic_string<i8>,
+    pair_const_string_CounterStat,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __lazy_synth_three_way_comparator_d5cd = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_9c54,
-    string,
-    pair<string, Value>,
+    basic_string<i8>,
+    pair_const_string_Value,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
@@ -2684,68 +2698,68 @@ pub type __lazy_synth_three_way_comparator_d5cd = __Cr___lazy_synth_three_way_co
 pub type __lazy_synth_three_way_comparator_cbef = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_f50e,
     [i8; 17],
-    pair<string, Counter>,
+    pair_const_string_Counter,
     __Cr___lazy_synth_three_way_comparator_less_i8_array_string_e2b33,
 >;
 
 #[cfg(feature = "benchmarks")]
 pub type __lazy_synth_three_way_comparator_9861 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_f50e,
-    string,
-    pair<string, Counter>,
+    basic_string<i8>,
+    pair_const_string_Counter,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type __lazy_synth_three_way_comparator_7947 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_cc81,
-    string,
-    pair<string, *const JsonObject>,
+    basic_string<i8>,
+    pair_const_string_8989,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type __lazy_synth_three_way_comparator_4d90 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_6aaa,
-    string,
-    pair<string, *const AggregateType>,
+    basic_string<i8>,
+    pair_const_string_61c3,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type __lazy_synth_three_way_comparator_37fe = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_29c7,
-    string,
-    pair<string, *const ClassType>,
+    basic_string<i8>,
+    pair_const_string_const_ClassType_ptr,
     __lazy_synth_three_way_comparator_less_string_string_string,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type __lazy_synth_three_way_comparator_9ddc = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_761a,
-    string,
-    pair<string, *const ClassType>,
+    basic_string<i8>,
+    pair_const_string_const_ClassType_ptr,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 pub type __lazy_synth_three_way_comparator_b798 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_e15c,
     *const i8,
-    pair<string, i32>,
+    pair_const_string_i32,
     __lazy_synth_three_way_comparator_less_const_i8_ptr_string,
 >;
 
 pub type __lazy_synth_three_way_comparator_dd60 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_e15c,
-    string,
-    pair<string, i32>,
+    basic_string<i8>,
+    pair_const_string_i32,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "redline")]
 pub type __lazy_synth_three_way_comparator_e9bd = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_514d,
-    string,
+    basic_string<i8>,
     __Cr_pair_const_string_Entry_2a43b,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
@@ -2753,7 +2767,7 @@ pub type __lazy_synth_three_way_comparator_e9bd = __Cr___lazy_synth_three_way_co
 #[cfg(feature = "redline")]
 pub type __lazy_synth_three_way_comparator_38a0 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_acd6,
-    string,
+    basic_string<i8>,
     __Cr_pair_const_string_Entry_cdd78,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
@@ -2761,29 +2775,29 @@ pub type __lazy_synth_three_way_comparator_38a0 = __Cr___lazy_synth_three_way_co
 #[cfg(feature = "redline")]
 pub type __lazy_synth_three_way_comparator_a0d3 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_43ab,
-    string,
+    basic_string<i8>,
     __Cr_pair_const_string_Entry_90ce0,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 pub type __lazy_synth_three_way_comparator_29f2 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_5ac0,
-    string,
-    pair<string, map_string_usize>,
+    basic_string<i8>,
+    pair_const_string_map_string_usize,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type __lazy_synth_three_way_comparator_8ffb = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_23c1,
-    string,
-    pair<string, map_string_SourcePosition>,
+    basic_string<i8>,
+    pair_const_string_2a2a,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 pub type __lazy_synth_three_way_comparator_e137 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_b18e,
-    string,
+    basic_string<i8>,
     pair_const_string_pair_usize_usize,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
@@ -2791,7 +2805,7 @@ pub type __lazy_synth_three_way_comparator_e137 = __Cr___lazy_synth_three_way_co
 #[cfg(feature = "torque_base")]
 pub type __lazy_synth_three_way_comparator_239b = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_2995,
-    string,
+    basic_string<i8>,
     pair_const_string_ab2a,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
@@ -2799,113 +2813,113 @@ pub type __lazy_synth_three_way_comparator_239b = __Cr___lazy_synth_three_way_co
 pub type __lazy_synth_three_way_comparator_4436 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_const_string_3438,
     [i8; 3],
-    pair<string, string>,
+    pair_const_string_const_string,
     __Cr___lazy_synth_three_way_comparator_less_i8_array_string_e247c,
 >;
 
 pub type __lazy_synth_three_way_comparator_91ce = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_const_string_3438,
-    string,
-    pair<string, string>,
+    basic_string<i8>,
+    pair_const_string_const_string,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "v8")]
 pub type __lazy_synth_three_way_comparator_34f3 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_1227,
-    string,
-    pair<string, unique_ptr_Calendar>,
+    basic_string<i8>,
+    pair_const_string_unique_ptr_Calendar,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "v8")]
 pub type __lazy_synth_three_way_comparator_2012 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_627b,
-    string,
-    pair<string, unique_ptr_DateTimePatternGenerator>,
+    basic_string<i8>,
+    pair_const_string_d470,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "v8")]
 pub type __lazy_synth_three_way_comparator_3b48 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_19b6,
-    string,
-    pair<string, unique_ptr_SimpleDateFormat>,
+    basic_string<i8>,
+    pair_const_string_efc8,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 pub type __lazy_synth_three_way_comparator_09de = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_f072,
     *const i8,
-    pair<string, unique_ptr_vector_i32>,
+    pair_const_string_9b1d,
     __lazy_synth_three_way_comparator_less_const_i8_ptr_string,
 >;
 
 pub type __lazy_synth_three_way_comparator_30fb = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_f072,
-    string,
-    pair<string, unique_ptr_vector_i32>,
+    basic_string<i8>,
+    pair_const_string_9b1d,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 pub type __lazy_synth_three_way_comparator_eba7 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_e632,
-    string,
-    pair<string, unique_ptr_SyncPointState>,
+    basic_string<i8>,
+    pair_const_string_4bbf,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 pub type __lazy_synth_three_way_comparator_5aa3 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_e632,
     basic_string_view<i8, char_traits_i8>,
-    pair<string, unique_ptr_SyncPointState>,
+    pair_const_string_4bbf,
     __lazy_synth_three_way_comparator_less_string_view_const_string,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __lazy_synth_three_way_comparator_7f9b = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_0b4d,
-    string,
-    pair<string, unique_ptr_GcHistogram>,
+    basic_string<i8>,
+    pair_const_string_5cdf,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type __lazy_synth_three_way_comparator_9ca1 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_5588,
-    string,
-    pair<string, vector_const_ExternMacro_ptr>,
+    basic_string<i8>,
+    pair_const_string_7ce9,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "redline")]
 pub type __lazy_synth_three_way_comparator_8996 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_c344,
-    string,
-    pair<string, vector_Hit>,
+    basic_string<i8>,
+    pair_const_string_vector_Hit,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "testing")]
 pub type __lazy_synth_three_way_comparator_f1a0 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_acc3,
-    string,
-    pair<string, TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo>,
+    basic_string<i8>,
+    pair_const_string_fc4f,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 pub type __lazy_synth_three_way_comparator_8279 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_2888,
-    string,
-    pair<string, usize>,
+    basic_string<i8>,
+    pair_const_string_usize,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __lazy_synth_three_way_comparator_520e = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_0e1e,
-    string,
-    pair<string, ModuleGraphTest_ExportSnapshot>,
+    basic_string<i8>,
+    pair_const_string_ExportSnapshot,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
@@ -2920,103 +2934,103 @@ pub type __lazy_synth_three_way_comparator_5531 = __Cr___lazy_synth_three_way_co
 #[cfg(feature = "unittests")]
 pub type __lazy_synth_three_way_comparator_d5f9 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_a5b3,
-    string,
+    basic_string<i8>,
     pair_const_string_Global_Module,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 pub type __lazy_synth_three_way_comparator_71c2 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_f743,
-    string,
-    pair<string, TimeTicks>,
+    basic_string<i8>,
+    pair_const_string_TimeTicks,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "v8")]
 pub type __lazy_synth_three_way_comparator_f9e6 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_9385,
-    string,
-    pair<string, CompilationStatistics_OrderedStats>,
+    basic_string<i8>,
+    pair_const_string_OrderedStats,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "v8")]
 pub type __lazy_synth_three_way_comparator_c4f4 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_dfac,
-    string,
-    pair<string, CompilationStatistics_PhaseStats>,
+    basic_string<i8>,
+    pair_const_string_PhaseStats,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "cctest")]
 pub type __lazy_synth_three_way_comparator_7573 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_7444,
-    string,
-    pair<string, RegexParser_SymbolInfo>,
+    basic_string<i8>,
+    pair_const_string_SymbolInfo,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __lazy_synth_three_way_comparator_1639 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_91a7,
-    string,
-    pair<string, TestInstance_CapturedOperation>,
+    basic_string<i8>,
+    pair_const_string_CapturedOperation,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type __lazy_synth_three_way_comparator_849f = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_498f,
-    string,
-    pair<string, *mut BitFieldStructDeclaration>,
+    basic_string<i8>,
+    pair_const_string_3e97,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type __lazy_synth_three_way_comparator_3f1e = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_9c77,
-    string,
-    pair<string, LocalValue>,
+    basic_string<i8>,
+    pair_const_string_LocalValue,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type __lazy_synth_three_way_comparator_f320 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_b321,
-    string,
-    pair<string, SourceId>,
+    basic_string<i8>,
+    pair_const_string_SourceId,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type __lazy_synth_three_way_comparator_c1ee = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_05f4,
-    string,
-    pair<string, SourcePosition>,
+    basic_string<i8>,
+    pair_const_string_SourcePosition,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type __lazy_synth_three_way_comparator_641a = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_1cdc,
-    string,
-    pair<string, Symbol>,
+    basic_string<i8>,
+    pair_const_string_Symbol,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type __lazy_synth_three_way_comparator_5bc1 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_b011,
-    string,
-    pair<string, VisitResult>,
+    basic_string<i8>,
+    pair_const_string_VisitResult,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __lazy_synth_three_way_comparator_6095 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_ece2,
-    string,
-    pair<string, JsonValue>,
+    basic_string<i8>,
+    pair_const_string_JsonValue,
     __lazy_synth_three_way_comparator_less_string_string_string,
 >;
 
@@ -3024,7 +3038,7 @@ pub type __lazy_synth_three_way_comparator_6095 = __Cr___lazy_synth_three_way_co
 pub type __lazy_synth_three_way_comparator_3fa1 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_5280,
     [i8; 10],
-    pair<string, JsonValue>,
+    pair_const_string_JsonValue,
     __Cr___lazy_synth_three_way_comparator_less_i8_array_string_84591,
 >;
 
@@ -3032,7 +3046,7 @@ pub type __lazy_synth_three_way_comparator_3fa1 = __Cr___lazy_synth_three_way_co
 pub type __lazy_synth_three_way_comparator_6f09 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_5280,
     [i8; 19],
-    pair<string, JsonValue>,
+    pair_const_string_JsonValue,
     __Cr___lazy_synth_three_way_comparator_less_i8_array_string_0cc35,
 >;
 
@@ -3040,7 +3054,7 @@ pub type __lazy_synth_three_way_comparator_6f09 = __Cr___lazy_synth_three_way_co
 pub type __lazy_synth_three_way_comparator_f4ef = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_5280,
     [i8; 23],
-    pair<string, JsonValue>,
+    pair_const_string_JsonValue,
     __Cr___lazy_synth_three_way_comparator_less_i8_array_string_3a472,
 >;
 
@@ -3048,7 +3062,7 @@ pub type __lazy_synth_three_way_comparator_f4ef = __Cr___lazy_synth_three_way_co
 pub type __lazy_synth_three_way_comparator_6551 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_5280,
     [i8; 3],
-    pair<string, JsonValue>,
+    pair_const_string_JsonValue,
     __Cr___lazy_synth_three_way_comparator_less_i8_array_string_e247c,
 >;
 
@@ -3056,7 +3070,7 @@ pub type __lazy_synth_three_way_comparator_6551 = __Cr___lazy_synth_three_way_co
 pub type __lazy_synth_three_way_comparator_a800 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_5280,
     [i8; 4],
-    pair<string, JsonValue>,
+    pair_const_string_JsonValue,
     __Cr___lazy_synth_three_way_comparator_less_i8_array_string_2e46a,
 >;
 
@@ -3064,7 +3078,7 @@ pub type __lazy_synth_three_way_comparator_a800 = __Cr___lazy_synth_three_way_co
 pub type __lazy_synth_three_way_comparator_225d = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_5280,
     [i8; 5],
-    pair<string, JsonValue>,
+    pair_const_string_JsonValue,
     __Cr___lazy_synth_three_way_comparator_less_i8_array_string_19ba8,
 >;
 
@@ -3072,7 +3086,7 @@ pub type __lazy_synth_three_way_comparator_225d = __Cr___lazy_synth_three_way_co
 pub type __lazy_synth_three_way_comparator_4701 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_5280,
     [i8; 6],
-    pair<string, JsonValue>,
+    pair_const_string_JsonValue,
     __Cr___lazy_synth_three_way_comparator_less_i8_array_string_b1d17,
 >;
 
@@ -3080,7 +3094,7 @@ pub type __lazy_synth_three_way_comparator_4701 = __Cr___lazy_synth_three_way_co
 pub type __lazy_synth_three_way_comparator_17bf = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_5280,
     [i8; 7],
-    pair<string, JsonValue>,
+    pair_const_string_JsonValue,
     __Cr___lazy_synth_three_way_comparator_less_i8_array_string_0ba60,
 >;
 
@@ -3088,7 +3102,7 @@ pub type __lazy_synth_three_way_comparator_17bf = __Cr___lazy_synth_three_way_co
 pub type __lazy_synth_three_way_comparator_78b1 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_5280,
     [i8; 8],
-    pair<string, JsonValue>,
+    pair_const_string_JsonValue,
     __Cr___lazy_synth_three_way_comparator_less_i8_array_string_d6911,
 >;
 
@@ -3096,23 +3110,23 @@ pub type __lazy_synth_three_way_comparator_78b1 = __Cr___lazy_synth_three_way_co
 pub type __lazy_synth_three_way_comparator_ee97 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_5280,
     [i8; 9],
-    pair<string, JsonValue>,
+    pair_const_string_JsonValue,
     __Cr___lazy_synth_three_way_comparator_less_i8_array_string_27497,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type __lazy_synth_three_way_comparator_6ea1 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_5280,
-    string,
-    pair<string, JsonValue>,
+    basic_string<i8>,
+    pair_const_string_JsonValue,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
 #[cfg(feature = "unittests")]
 pub type __lazy_synth_three_way_comparator_01d1 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_string_e9a3,
-    string,
-    pair<string, CanonicalTypeIndex>,
+    basic_string<i8>,
+    pair_const_string_CanonicalTypeIndex,
     __lazy_synth_three_way_comparator_less_const_string_const_string,
 >;
 
@@ -3171,7 +3185,7 @@ pub type __lazy_synth_three_way_comparator_7deb = __Cr___lazy_synth_three_way_co
 pub type __lazy_synth_three_way_comparator_8144 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_u32_pair_const_u32_string_less,
     u32,
-    pair<u32, string>,
+    pair_const_u32_string,
     __lazy_synth_three_way_comparator_less_u32_u32,
 >;
 
@@ -3908,7 +3922,7 @@ pub type __lazy_synth_three_way_comparator_d486 = __Cr___lazy_synth_three_way_co
 pub type __lazy_synth_three_way_comparator_1f98 = __Cr___lazy_synth_three_way_comparator_c37e7<
     __map_value_compare_9683,
     DefinitionLocation,
-    pair<DefinitionLocation, string>,
+    pair_const_DefinitionLocation_string,
     __Cr___lazy_synth_three_way_comparator_e8545<__Cr_less_8c751, DefinitionLocation>,
 >;
 
@@ -4073,9 +4087,9 @@ impl<T: Copy, U: Copy, V: Copy, _LHS: Copy>
 
 impl<T: Copy>
     __Cr___lazy_synth_three_way_comparator_c37e7<
-        __map_value_compare<string, pair<string, T>, __Cr_less_8c751>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_8c751>,
         basic_string_view<i8, char_traits_i8>,
-        pair<string, T>,
+        pair<basic_string<i8>, T>,
         __lazy_synth_three_way_comparator_less_string_view_const_string,
     >
 {
@@ -4083,7 +4097,7 @@ impl<T: Copy>
     pub unsafe fn call_string_view_ref_T_const(
         this: *const Self,
         __lhs: basic_string_view<i8, char_traits_i8>,
-        __rhs: *const pair<string, T>,
+        __rhs: *const pair<basic_string<i8>, T>,
     ) -> __eager_compare_result {
         __lazy_synth_three_way_comparator_less_string_view_const_string::call_string_view_ref_string_ref(
             __lhs,
@@ -4166,23 +4180,20 @@ impl<T: Copy>
 
 impl<T: Copy, U: Copy>
     __Cr___lazy_synth_three_way_comparator_c37e7<
-        __map_value_compare<pair<string, i32>, pair<pair<string, i32>, T>, U>,
-        pair<string, i32>,
-        pair<pair<string, i32>, T>,
-        __Cr___lazy_synth_three_way_comparator_5b513<U, pair<string, i32>, pair<string, i32>>,
+        __map_value_compare<pair_const_string_i32, pair<pair_const_string_i32, T>, U>,
+        pair_const_string_i32,
+        pair<pair_const_string_i32, T>,
+        __Cr___lazy_synth_three_way_comparator_5b513<U, pair_const_string_i32, pair_const_string_i32>,
     >
 {
     #[cfg(feature = "shell")]
     #[inline]
     pub unsafe fn __Cr_call_T_T_const_d4621(
         this: *const Self,
-        __lhs: *const pair<string, i32>,
-        __rhs: *const pair<pair<string, i32>, T>,
+        __lhs: *const pair_const_string_i32,
+        __rhs: *const pair<pair_const_string_i32, T>,
     ) -> __eager_compare_result {
-        __Cr___lazy_synth_three_way_comparator_5b513::<U, pair<string, i32>, pair<string, i32>>::__Cr_call_T_T_2dbbf(
-            __lhs,
-            &raw const (*__rhs).first,
-        )
+        __Cr___lazy_synth_three_way_comparator_5b513::<U, pair_const_string_i32, pair_const_string_i32>::__Cr_call_T_T_2dbbf(__lhs, &raw const (*__rhs).first)
     }
 }
 
@@ -4226,9 +4237,9 @@ impl<T: Copy>
 
 impl<T: Copy>
     __Cr___lazy_synth_three_way_comparator_c37e7<
-        __map_value_compare<string, pair<string, T>, __Cr_less_8c751>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_8c751>,
         *const i8,
-        pair<string, T>,
+        pair<basic_string<i8>, T>,
         __lazy_synth_three_way_comparator_less_const_i8_ptr_string,
     >
 {
@@ -4237,7 +4248,7 @@ impl<T: Copy>
     pub unsafe fn call_i8_ptr_ref(
         this: *const Self,
         __lhs: *const i8,
-        __rhs: *const pair<string, T>,
+        __rhs: *const pair<basic_string<i8>, T>,
     ) -> __eager_compare_result {
         __lazy_synth_three_way_comparator_less_const_i8_ptr_string::call_i8_ptr_ref(__lhs, &raw const (*__rhs).first)
     }
@@ -4245,53 +4256,47 @@ impl<T: Copy>
 
 impl<T: Copy, U: Copy>
     __Cr___lazy_synth_three_way_comparator_c37e7<
-        __map_value_compare<string, pair<string, T>, U>,
-        string,
-        pair<string, T>,
-        __Cr___lazy_synth_three_way_comparator_5b513<U, string, string>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, U>,
+        basic_string<i8>,
+        pair<basic_string<i8>, T>,
+        __Cr___lazy_synth_three_way_comparator_5b513<U, basic_string<i8>, basic_string<i8>>,
     >
 {
     #[inline]
     pub unsafe fn __Cr_call_string_ref_T_const_45755(
         this: *const Self,
-        __lhs: *const string,
-        __rhs: *const pair<string, T>,
+        __lhs: *const basic_string<i8>,
+        __rhs: *const pair<basic_string<i8>, T>,
     ) -> __eager_compare_result {
-        __Cr___lazy_synth_three_way_comparator_5b513::<U, string, string>::__Cr_call_string_ref_string_ref_6ab6d(
-            __lhs,
-            &raw const (*__rhs).first,
-        )
+        __Cr___lazy_synth_three_way_comparator_5b513::<U, basic_string<i8>, basic_string<i8>>::__Cr_call_string_ref_string_ref_6ab6d(__lhs, &raw const (*__rhs).first)
     }
 
     #[cfg(feature = "torque_base")]
     #[inline]
     pub unsafe fn __Cr_call_string_ref_T_const_1b853(
         this: *const Self,
-        __lhs: *const string,
-        __rhs: *const pair<string, T>,
+        __lhs: *const basic_string<i8>,
+        __rhs: *const pair<basic_string<i8>, T>,
     ) -> __eager_compare_result {
-        __Cr___lazy_synth_three_way_comparator_5b513::<U, string, string>::__Cr_call_string_ref_string_ref_2c73d(
-            __lhs,
-            &raw const (*__rhs).first,
-        )
+        __Cr___lazy_synth_three_way_comparator_5b513::<U, basic_string<i8>, basic_string<i8>>::__Cr_call_string_ref_string_ref_2c73d(__lhs, &raw const (*__rhs).first)
     }
 }
 
 impl<T: Copy, const N: usize>
     __Cr___lazy_synth_three_way_comparator_c37e7<
-        __map_value_compare<string, pair<string, T>, __Cr_less_8c751>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_8c751>,
         [i8; N],
-        pair<string, T>,
-        __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; N], string>,
+        pair<basic_string<i8>, T>,
+        __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; N], basic_string<i8>>,
     >
 {
     #[inline]
     pub unsafe fn call_i8_array_ref_T_const(
         this: *const Self,
         __lhs: *const [i8; N],
-        __rhs: *const pair<string, T>,
+        __rhs: *const pair<basic_string<i8>, T>,
     ) -> __eager_compare_result {
-        __Cr___lazy_synth_three_way_comparator_5b513::<__Cr_less_8c751, [i8; N], string>::__Cr_call_i8_array_ref_string_ref_e79f9(__lhs, &raw const (*__rhs).first)
+        __Cr___lazy_synth_three_way_comparator_5b513::<__Cr_less_8c751, [i8; N], basic_string<i8>>::__Cr_call_i8_array_ref_string_ref_e79f9(__lhs, &raw const (*__rhs).first)
     }
 }
 
@@ -4300,17 +4305,17 @@ impl<const N: usize>
     __Cr___lazy_synth_three_way_comparator_c37e7<
         __map_value_compare_string_5280,
         [i8; N],
-        pair<string, JsonValue>,
-        __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; N], string>,
+        pair_const_string_JsonValue,
+        __Cr___lazy_synth_three_way_comparator_5b513<__Cr_less_8c751, [i8; N], basic_string<i8>>,
     >
 {
     #[inline]
     pub unsafe fn call_i8_array_ref_pair_const_string_JsonValue_ref_co(
         this: *const Self,
         __lhs: *const [i8; N],
-        __rhs: *const pair<string, JsonValue>,
+        __rhs: *const pair_const_string_JsonValue,
     ) -> __eager_compare_result {
-        __Cr___lazy_synth_three_way_comparator_5b513::<__Cr_less_8c751, [i8; N], string>::__Cr_call_i8_array_ref_string_ref_bcfbb(__lhs, &raw const (*__rhs).first)
+        __Cr___lazy_synth_three_way_comparator_5b513::<__Cr_less_8c751, [i8; N], basic_string<i8>>::__Cr_call_i8_array_ref_string_ref_bcfbb(__lhs, &raw const (*__rhs).first)
     }
 }
 
@@ -4611,11 +4616,11 @@ pub type map_fn_Symbol = __Cr_map_a2b55<
 >;
 
 pub type map_const_string_const_string_less =
-    __Cr_map_a2b55<string, string, __Cr_less_8c751, allocator_pair_string_string>;
+    __Cr_map_a2b55<basic_string<i8>, basic_string<i8>, __Cr_less_8c751, allocator<pair_const_string_const_string>>;
 
 #[cfg(feature = "v8")]
 pub type map_const_string_MeasureUnit_less =
-    __Cr_map_a2b55<string, MeasureUnit, __Cr_less_8c751, allocator_pair_const_string_MeasureUnit>;
+    __Cr_map_a2b55<basic_string<i8>, MeasureUnit, __Cr_less_8c751, allocator<pair_const_string_MeasureUnit>>;
 
 #[cfg(feature = "v8")]
 pub type map_const_u8_ptr_15b2 =
@@ -4667,8 +4672,12 @@ pub type map_7e33 = __Cr_map_70abd<
 >;
 
 #[cfg(feature = "torque_base")]
-pub type map_const_ExternMacro_ptr_string =
-    __Cr_map_a2b55<*const ExternMacro, string, __Cr_less_755af<*const ExternMacro>, allocator_3871>;
+pub type map_const_ExternMacro_ptr_string = __Cr_map_a2b55<
+    *const ExternMacro,
+    basic_string<i8>,
+    __Cr_less_755af<*const ExternMacro>,
+    allocator<pair_const_ExternMacro_ptr_string>,
+>;
 
 pub type map_void_ptr_ptr_u8_ptr = __Cr_map_a2b55<
     *mut *const rt::c_void,
@@ -4721,7 +4730,7 @@ pub type map_i32_i32 = __Cr_map_a2b55<i32, i32, __Cr_less_755af<i32>, allocator_
 pub type map_i32_i32_less_i32_9142 =
     __Cr_map_70abd<i32, i32, __Cr_less_755af<i32>, __tree_node___value_type_i32_i32_void_ptr>;
 
-pub type map_i32_string = __Cr_map_a2b55<i32, string, __Cr_less_755af<i32>, allocator_pair_const_i32_string>;
+pub type map_i32_string = __Cr_map_a2b55<i32, basic_string<i8>, __Cr_less_755af<i32>, allocator<pair_const_i32_string>>;
 
 pub type map_i32_unordered_set_i32 =
     __Cr_map_a2b55<i32, unordered_set_i32, __Cr_less_755af<i32>, allocator_pair_const_i32_unordered_set_i32>;
@@ -4759,7 +4768,12 @@ pub type map_i32_MutablePage_ptr =
     __Cr_map_a2b55<i32, *mut MutablePage, __Cr_less_755af<i32>, allocator_pair_const_i32_MutablePage_ptr>;
 
 #[cfg(feature = "v8")]
-pub type map_i32_324c = __Cr_map_70abd<i32, *mut ZoneMap_i32_BasicBlock_ptr, __Cr_less_755af<i32>, __tree_node_59ea>;
+pub type map_i32_324c = __Cr_map_70abd<
+    i32,
+    *mut internal_ZoneMap_b5bd3<i32, *mut BasicBlock>,
+    __Cr_less_755af<i32>,
+    __Cr___tree_node_c55ed<__value_type_i32_47e8, pair_const_i32_5ad5>,
+>;
 
 #[cfg(feature = "v8")]
 pub type map_i32_7ec7 = __Cr_map_70abd<i32, *mut BasicBlock, __Cr_less_755af<i32>, __tree_node_ebeb>;
@@ -4833,15 +4847,19 @@ pub type map_pair_isize_isize_i32 =
 
 #[cfg(feature = "shell")]
 pub type map_16a7 =
-    __Cr_map_a2b55<pair<string, i32>, Global<Module>, less_pair_string_ModuleType, allocator<pair_9589>>;
+    __Cr_map_a2b55<pair_const_string_i32, Global<Module>, __Cr_less_755af<pair_const_string_i32>, allocator<pair_9589>>;
 
 #[cfg(feature = "shell")]
 pub type map_c187 =
-    __Cr_map_a2b55<pair<string, i32>, Global<Object>, less_pair_string_ModuleType, allocator<pair_4c43>>;
+    __Cr_map_a2b55<pair_const_string_i32, Global<Object>, __Cr_less_755af<pair_const_string_i32>, allocator<pair_4c43>>;
 
 #[cfg(feature = "shell")]
-pub type map_6c33 =
-    __Cr_map_a2b55<pair<string, i32>, unique_ptr_CachedData, less_pair_string_ModuleType, allocator<pair_f574>>;
+pub type map_6c33 = __Cr_map_a2b55<
+    pair_const_string_i32,
+    unique_ptr_CachedData,
+    __Cr_less_755af<pair_const_string_i32>,
+    allocator_8409,
+>;
 
 pub type map_pair_usize_usize_bool =
     __Cr_map_a2b55<pair<usize, usize>, bool, less_pair_usize_usize, allocator<pair_const_pair_usize_usize_bool>>;
@@ -4875,83 +4893,123 @@ pub type map_310c = __Cr_map_70abd<
 
 #[cfg(feature = "shell")]
 pub type map_fd8b = __Cr_map_a2b55<
-    shared_ptr<Worker, *mut Worker>,
+    shared_ptr<Worker>,
     pair_Global_Context_Global_Function,
-    less_shared_ptr_Worker,
+    __Cr_less_755af<shared_ptr<Worker>>,
     allocator<pair_ef31>,
 >;
 
 #[cfg(feature = "cctest")]
-pub type map_string_CcTest_ptr =
-    __Cr_map_a2b55<string, *mut CcTest, __Cr_less_755af<string>, allocator_pair_const_string_CcTest_ptr>;
+pub type map_string_CcTest_ptr = __Cr_map_a2b55<
+    basic_string<i8>,
+    *mut CcTest,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_CcTest_ptr>,
+>;
 
 #[cfg(feature = "benchmarks")]
-pub type map_string_CounterStat =
-    __Cr_map_a2b55<string, ComputeStats_CounterStat, __Cr_less_755af<string>, allocator_pair_const_string_CounterStat>;
+pub type map_string_CounterStat = __Cr_map_a2b55<
+    basic_string<i8>,
+    ComputeStats_CounterStat,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_CounterStat>,
+>;
 
 #[cfg(feature = "unittests")]
-pub type map_string_Value = __Cr_map_a2b55<string, Value, __Cr_less_755af<string>, allocator_pair_string_Value>;
+pub type map_string_Value =
+    __Cr_map_a2b55<basic_string<i8>, Value, __Cr_less_755af<basic_string<i8>>, allocator<pair_const_string_Value>>;
 
 #[cfg(feature = "benchmarks")]
-pub type UserCounters = __Cr_map_a2b55<string, Counter, __Cr_less_755af<string>, allocator_pair_const_string_Counter>;
+pub type UserCounters =
+    __Cr_map_a2b55<basic_string<i8>, Counter, __Cr_less_755af<basic_string<i8>>, allocator<pair_const_string_Counter>>;
 
 #[cfg(feature = "torque_base")]
-pub type map_string_const_JsonObject_ptr =
-    __Cr_map_a2b55<string, *const JsonObject, __Cr_less_755af<string>, allocator_b523>;
+pub type map_string_const_JsonObject_ptr = __Cr_map_a2b55<
+    basic_string<i8>,
+    *const JsonObject,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_8989>,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type map_string_const_AggregateType_ptr =
-    __Cr_map_a2b55<string, *const AggregateType, __Cr_less_755af<string>, allocator_def4>;
+pub type map_string_const_AggregateType_ptr = __Cr_map_a2b55<
+    basic_string<i8>,
+    *const AggregateType,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_61c3>,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type map_string_const_ClassType_ptr =
-    __Cr_map_a2b55<string, *const ClassType, __Cr_less_755af<string>, allocator_6b78>;
+pub type map_string_const_ClassType_ptr = __Cr_map_a2b55<
+    basic_string<i8>,
+    *const ClassType,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_const_ClassType_ptr>,
+>;
 
-pub type map_string_i32 = __Cr_map_a2b55<string, i32, __Cr_less_755af<string>, allocator_pair_const_string_i32>;
+pub type map_string_i32 =
+    __Cr_map_a2b55<basic_string<i8>, i32, __Cr_less_755af<basic_string<i8>>, allocator<pair_const_string_i32>>;
 
 #[cfg(feature = "redline")]
 pub type __Cr_map_string_Entry_a6503 = __Cr_map_a2b55<
-    string,
+    basic_string<i8>,
     SelectorRegistry_Entry<Program>,
-    __Cr_less_755af<string>,
+    __Cr_less_755af<basic_string<i8>>,
     allocator<__Cr_pair_const_string_Entry_2a43b>,
 >;
 
 #[cfg(feature = "redline")]
 pub type __Cr_map_string_Entry_97a73 = __Cr_map_a2b55<
-    string,
+    basic_string<i8>,
     SelectorRegistry_Entry<Generator>,
-    __Cr_less_755af<string>,
+    __Cr_less_755af<basic_string<i8>>,
     allocator<__Cr_pair_const_string_Entry_cdd78>,
 >;
 
 #[cfg(feature = "redline")]
 pub type __Cr_map_string_Entry_6911d = __Cr_map_a2b55<
-    string,
+    basic_string<i8>,
     SelectorRegistry_Entry<Mutator>,
-    __Cr_less_755af<string>,
+    __Cr_less_755af<basic_string<i8>>,
     allocator<__Cr_pair_const_string_Entry_90ce0>,
 >;
 
-pub type map_string_map_string_usize =
-    __Cr_map_a2b55<string, map_string_usize, __Cr_less_755af<string>, allocator_9481>;
+pub type map_string_map_string_usize = __Cr_map_a2b55<
+    basic_string<i8>,
+    map_string_usize,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_map_string_usize>,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type map_string_map_string_SourcePosition =
-    __Cr_map_a2b55<string, map_string_SourcePosition, __Cr_less_755af<string>, allocator_6805>;
+pub type map_string_map_string_SourcePosition = __Cr_map_a2b55<
+    basic_string<i8>,
+    map_string_SourcePosition,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_2a2a>,
+>;
 
-pub type map_string_pair_usize_usize =
-    __Cr_map_a2b55<string, pair<usize, usize>, __Cr_less_755af<string>, allocator<pair_const_string_pair_usize_usize>>;
+pub type map_string_pair_usize_usize = __Cr_map_a2b55<
+    basic_string<i8>,
+    pair<usize, usize>,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_pair_usize_usize>,
+>;
 
 #[cfg(feature = "torque_base")]
 pub type map_string_adf1 = __Cr_map_a2b55<
-    string,
+    basic_string<i8>,
     pair<AnnotationParameter, SourcePosition>,
-    __Cr_less_755af<string>,
+    __Cr_less_755af<basic_string<i8>>,
     allocator<pair_const_string_ab2a>,
 >;
 
-pub type map_string_string = __Cr_map_a2b55<string, string, __Cr_less_755af<string>, allocator_pair_string_string>;
+pub type map_string_string = __Cr_map_a2b55<
+    basic_string<i8>,
+    basic_string<i8>,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_const_string>,
+>;
 
 impl rt::Destroy for map_string_string {
     #[inline(always)]
@@ -4959,42 +5017,73 @@ impl rt::Destroy for map_string_string {
 }
 
 #[cfg(feature = "v8")]
-pub type map_string_unique_ptr_Calendar =
-    __Cr_map_a2b55<string, unique_ptr_Calendar, __Cr_less_755af<string>, allocator_e661>;
+pub type map_string_unique_ptr_Calendar = __Cr_map_a2b55<
+    basic_string<i8>,
+    unique_ptr_Calendar,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_unique_ptr_Calendar>,
+>;
 
 #[cfg(feature = "v8")]
-pub type map_string_41f4 =
-    __Cr_map_a2b55<string, unique_ptr_DateTimePatternGenerator, __Cr_less_755af<string>, allocator_afdc>;
+pub type map_string_41f4 = __Cr_map_a2b55<
+    basic_string<i8>,
+    unique_ptr_DateTimePatternGenerator,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_d470>,
+>;
 
 #[cfg(feature = "v8")]
-pub type map_string_7210 = __Cr_map_a2b55<string, unique_ptr_SimpleDateFormat, __Cr_less_755af<string>, allocator_135b>;
+pub type map_string_7210 = __Cr_map_a2b55<
+    basic_string<i8>,
+    unique_ptr_SimpleDateFormat,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_efc8>,
+>;
 
-pub type map_string_unique_ptr_vector_i32 =
-    __Cr_map_a2b55<string, unique_ptr_vector_i32, __Cr_less_755af<string>, allocator_575c>;
+pub type map_string_unique_ptr_vector_i32 = __Cr_map_a2b55<
+    basic_string<i8>,
+    unique_ptr_vector_i32,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_9b1d>,
+>;
 
-pub type map_string_222b = __Cr_map_a2b55<string, unique_ptr_SyncPointState, __Cr_less_8c751, allocator_a894>;
+pub type map_string_222b =
+    __Cr_map_a2b55<basic_string<i8>, unique_ptr_SyncPointState, __Cr_less_8c751, allocator<pair_const_string_4bbf>>;
 
 #[cfg(feature = "unittests")]
-pub type map_string_unique_ptr_GcHistogram =
-    __Cr_map_a2b55<string, unique_ptr_GcHistogram, __Cr_less_755af<string>, allocator_b913>;
+pub type map_string_unique_ptr_GcHistogram = __Cr_map_a2b55<
+    basic_string<i8>,
+    unique_ptr_GcHistogram,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_5cdf>,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type map_string_a747 =
-    __Cr_map_a2b55<string, vector_const_ExternMacro_ptr, __Cr_less_755af<string>, allocator_7973>;
+pub type map_string_a747 = __Cr_map_a2b55<
+    basic_string<i8>,
+    vector_const_ExternMacro_ptr,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_7ce9>,
+>;
 
 #[cfg(feature = "redline")]
-pub type map_string_vector_Hit =
-    __Cr_map_a2b55<string, vector_Hit, __Cr_less_755af<string>, allocator_pair_const_string_vector_Hit>;
+pub type map_string_vector_Hit = __Cr_map_a2b55<
+    basic_string<i8>,
+    vector_Hit,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_vector_Hit>,
+>;
 
 #[cfg(feature = "testing")]
 pub type map_string_1d64 = __Cr_map_a2b55<
-    string,
+    basic_string<i8>,
     TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo,
-    __Cr_less_755af<string>,
-    allocator_652d,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_fc4f>,
 >;
 
-pub type map_string_usize = __Cr_map_a2b55<string, usize, __Cr_less_755af<string>, allocator_pair_string_usize>;
+pub type map_string_usize =
+    __Cr_map_a2b55<basic_string<i8>, usize, __Cr_less_755af<basic_string<i8>>, allocator<pair_const_string_usize>>;
 
 impl rt::Destroy for map_string_usize {
     #[inline(always)]
@@ -5003,74 +5092,118 @@ impl rt::Destroy for map_string_usize {
 
 #[cfg(feature = "unittests")]
 pub type map_string_ExportSnapshot = __Cr_map_a2b55<
-    string,
+    basic_string<i8>,
     ModuleGraphTest_ExportSnapshot,
-    __Cr_less_755af<string>,
-    allocator_pair_const_string_ExportSnapshot,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_ExportSnapshot>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type map_string_Global_Module =
-    __Cr_map_a2b55<string, Global<Module>, __Cr_less_755af<string>, allocator<pair_const_string_Global_Module>>;
+pub type map_string_Global_Module = __Cr_map_a2b55<
+    basic_string<i8>,
+    Global<Module>,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_Global_Module>,
+>;
 
-pub type map_string_TimeTicks =
-    __Cr_map_a2b55<string, TimeTicks, __Cr_less_755af<string>, allocator_pair_const_string_TimeTicks>;
+pub type map_string_TimeTicks = __Cr_map_a2b55<
+    basic_string<i8>,
+    TimeTicks,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_TimeTicks>,
+>;
 
 #[cfg(feature = "v8")]
 pub type map_string_OrderedStats = __Cr_map_a2b55<
-    string,
+    basic_string<i8>,
     CompilationStatistics_OrderedStats,
-    __Cr_less_755af<string>,
-    allocator_pair_const_string_OrderedStats,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_OrderedStats>,
 >;
 
 #[cfg(feature = "v8")]
 pub type map_string_PhaseStats = __Cr_map_a2b55<
-    string,
+    basic_string<i8>,
     CompilationStatistics_PhaseStats,
-    __Cr_less_755af<string>,
-    allocator_pair_const_string_PhaseStats,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_PhaseStats>,
 >;
 
 #[cfg(feature = "cctest")]
-pub type map_string_SymbolInfo =
-    __Cr_map_a2b55<string, RegexParser_SymbolInfo, __Cr_less_755af<string>, allocator_pair_const_string_SymbolInfo>;
+pub type map_string_SymbolInfo = __Cr_map_a2b55<
+    basic_string<i8>,
+    RegexParser_SymbolInfo,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_SymbolInfo>,
+>;
 
 #[cfg(feature = "unittests")]
-pub type map_string_CapturedOperation =
-    __Cr_map_a2b55<string, TestInstance_CapturedOperation, __Cr_less_755af<string>, allocator_e6f1>;
+pub type map_string_CapturedOperation = __Cr_map_a2b55<
+    basic_string<i8>,
+    TestInstance_CapturedOperation,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_CapturedOperation>,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type map_string_4467 =
-    __Cr_map_a2b55<string, *mut BitFieldStructDeclaration, __Cr_less_755af<string>, allocator_4b6e>;
+pub type map_string_4467 = __Cr_map_a2b55<
+    basic_string<i8>,
+    *mut BitFieldStructDeclaration,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_3e97>,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type map_string_LocalValue =
-    __Cr_map_a2b55<string, LocalValue, __Cr_less_755af<string>, allocator_pair_const_string_LocalValue>;
+pub type map_string_LocalValue = __Cr_map_a2b55<
+    basic_string<i8>,
+    LocalValue,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_LocalValue>,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type map_string_SourceId =
-    __Cr_map_a2b55<string, SourceId, __Cr_less_755af<string>, allocator_pair_const_string_SourceId>;
+pub type map_string_SourceId = __Cr_map_a2b55<
+    basic_string<i8>,
+    SourceId,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_SourceId>,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type map_string_SourcePosition =
-    __Cr_map_a2b55<string, SourcePosition, __Cr_less_755af<string>, allocator_pair_const_string_SourcePosition>;
+pub type map_string_SourcePosition = __Cr_map_a2b55<
+    basic_string<i8>,
+    SourcePosition,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_SourcePosition>,
+>;
 
 #[cfg(feature = "torque_base")]
 pub type map_string_Symbol =
-    __Cr_map_a2b55<string, Symbol, __Cr_less_755af<string>, allocator_pair_const_string_Symbol>;
+    __Cr_map_a2b55<basic_string<i8>, Symbol, __Cr_less_755af<basic_string<i8>>, allocator<pair_const_string_Symbol>>;
 
 #[cfg(feature = "torque_base")]
-pub type map_string_VisitResult =
-    __Cr_map_a2b55<string, VisitResult, __Cr_less_755af<string>, allocator_pair_const_string_VisitResult>;
+pub type map_string_VisitResult = __Cr_map_a2b55<
+    basic_string<i8>,
+    VisitResult,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_VisitResult>,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type JsonObject =
-    __Cr_map_a2b55<string, JsonValue, __Cr_less_755af<string>, __Cr_allocator_pair_string_JsonValue_033b7>;
+pub type JsonObject = __Cr_map_a2b55<
+    basic_string<i8>,
+    JsonValue,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_JsonValue>,
+>;
 
 #[cfg(feature = "unittests")]
-pub type map_string_CanonicalTypeIndex =
-    __Cr_map_a2b55<string, CanonicalTypeIndex, __Cr_less_755af<string>, allocator_a0c4>;
+pub type map_string_CanonicalTypeIndex = __Cr_map_a2b55<
+    basic_string<i8>,
+    CanonicalTypeIndex,
+    __Cr_less_755af<basic_string<i8>>,
+    allocator<pair_const_string_CanonicalTypeIndex>,
+>;
 
 pub type map_string_view_i32 =
     __Cr_map_a2b55<basic_string_view<i8, char_traits_i8>, i32, less_string_view, allocator<pair_const_string_view_i32>>;
@@ -5103,7 +5236,7 @@ pub type map_u32_i32 = __Cr_map_a2b55<u32, i32, __Cr_less_755af<u32>, allocator_
 pub type map_u32_list_RootIndex =
     __Cr_map_a2b55<u32, list_RootIndex, __Cr_less_755af<u32>, allocator_pair_const_u32_list_RootIndex>;
 
-pub type map_u32_string = __Cr_map_a2b55<u32, string, __Cr_less_755af<u32>, allocator_pair_u32_string>;
+pub type map_u32_string = __Cr_map_a2b55<u32, basic_string<i8>, __Cr_less_755af<u32>, allocator<pair_const_u32_string>>;
 
 pub type map_u32_vector_pair_u32_u8 = __Cr_map_a2b55<u32, vector_pair_u32_u8, __Cr_less_755af<u32>, allocator_c24d>;
 
@@ -5228,7 +5361,7 @@ pub type map_Isolate_ptr_32c4 =
 #[cfg(feature = "v8")]
 pub type map_Isolate_ptr_b792 = __Cr_map_a2b55<
     *mut Isolate,
-    shared_ptr<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner>,
+    shared_ptr<DefaultForegroundTaskRunner>,
     __Cr_less_755af<*mut Isolate>,
     allocator<pair_Isolate_ptr_3e0a>,
 >;
@@ -5479,7 +5612,7 @@ pub type map_ValueNode_ptr_2be6 =
 pub type map_Capture_ptr_77e5 = __Cr_map_70abd<
     *mut Capture,
     *mut ZoneList<i32>,
-    ParserImpl_CaptureNameLess<u8, 0>,
+    ParserImpl_CaptureNameLess<u8>,
     __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
 >;
 
@@ -5495,7 +5628,7 @@ pub type map_Capture_ptr_3de9 = __Cr_map_70abd<
 pub type map_Capture_ptr_8f80 = __Cr_map_70abd<
     *mut Capture,
     *mut ZoneList<i32>,
-    ParserImpl_CaptureNameLess<u16, 0>,
+    ParserImpl_CaptureNameLess<u16>,
     __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
 >;
 
@@ -5512,8 +5645,12 @@ pub type map_3afa =
     __Cr_map_a2b55<*mut InstanceTypeTree, unique_ptr_InstanceTypeTree, CompareUnconstrainedTypes, allocator_22d6>;
 
 #[cfg(feature = "torque_base")]
-pub type map_DefinitionLocation_string =
-    __Cr_map_a2b55<DefinitionLocation, string, __Cr_less_755af<DefinitionLocation>, allocator_9663>;
+pub type map_DefinitionLocation_string = __Cr_map_a2b55<
+    DefinitionLocation,
+    basic_string<i8>,
+    __Cr_less_755af<DefinitionLocation>,
+    allocator<pair_const_DefinitionLocation_string>,
+>;
 
 #[cfg(feature = "torque_base")]
 pub type map_SourceId_set_SourceId =
@@ -5715,7 +5852,6 @@ impl<_Key: Copy> __Cr_map_a2b55<_Key, i32, __Cr_less_755af<_Key>, allocator<pair
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_51565<__value_type<_Key, i32>, pair<_Key, i32>>,
             __tree_node_destructor<allocator<__Cr___tree_node_51565<__value_type<_Key, i32>, pair<_Key, i32>>>>,
-            __Cr___tree_node_51565<__value_type<_Key, i32>, pair<_Key, i32>>,
         >: rt::Destroy,
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_51565<__value_type<_Key, i32>, pair<_Key, i32>>,
@@ -5725,7 +5861,6 @@ impl<_Key: Copy> __Cr_map_a2b55<_Key, i32, __Cr_less_755af<_Key>, allocator<pair
                 allocator<pair<_Key, i32>>,
                 allocator<__Cr___tree_node_51565<__value_type<_Key, i32>, pair<_Key, i32>>>,
             >,
-            __Cr___tree_node_51565<__value_type<_Key, i32>, pair<_Key, i32>>,
         >: rt::Destroy,
     {
         __Cr___tree_16ad7::<
@@ -5748,7 +5883,6 @@ impl<_Tp: Copy>
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_51565<__value_type<i32, _Tp>, pair<i32, _Tp>>,
             __tree_node_destructor<ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, _Tp>, pair<i32, _Tp>>>>,
-            __Cr___tree_node_51565<__value_type<i32, _Tp>, pair<i32, _Tp>>,
         >: rt::Destroy,
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_51565<__value_type<i32, _Tp>, pair<i32, _Tp>>,
@@ -5758,7 +5892,6 @@ impl<_Tp: Copy>
                 ZoneAllocator<pair<i32, _Tp>>,
                 ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, _Tp>, pair<i32, _Tp>>>,
             >,
-            __Cr___tree_node_51565<__value_type<i32, _Tp>, pair<i32, _Tp>>,
         >: rt::Destroy,
     {
         __Cr___tree_07227::<
@@ -5789,7 +5922,6 @@ impl<_Tp: Copy>
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_51565<__value_type<i32, _Tp>, pair<i32, _Tp>>,
             __tree_node_destructor<ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, _Tp>, pair<i32, _Tp>>>>,
-            __Cr___tree_node_51565<__value_type<i32, _Tp>, pair<i32, _Tp>>,
         >: rt::Destroy,
     {
         pair::<
@@ -5828,7 +5960,6 @@ impl<_Tp: Copy>
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_51565<__value_type<i32, _Tp>, pair<i32, _Tp>>,
             __tree_node_destructor<ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, _Tp>, pair<i32, _Tp>>>>,
-            __Cr___tree_node_51565<__value_type<i32, _Tp>, pair<i32, _Tp>>,
         >: rt::Destroy,
     {
         pair::<
@@ -5895,7 +6026,6 @@ impl<_Key: Copy, _Tp: Copy>
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_c55ed<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
             __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
-            __Cr___tree_node_c55ed<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
         >: rt::Destroy,
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_c55ed<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
@@ -5905,7 +6035,6 @@ impl<_Key: Copy, _Tp: Copy>
                 ZoneAllocator<pair<_Key, _Tp>>,
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
             >,
-            __Cr___tree_node_c55ed<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
         >: rt::Destroy,
     {
         __Cr___tree_07227::<
@@ -5923,7 +6052,6 @@ impl<_Key: Copy, _Tp: Copy>
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_c55ed<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
             __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>>,
-            __Cr___tree_node_c55ed<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
         >: rt::Destroy,
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_c55ed<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
@@ -5933,7 +6061,6 @@ impl<_Key: Copy, _Tp: Copy>
                 ZoneAllocator<pair<_Key, _Tp>>,
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<_Key, _Tp>, pair<_Key, _Tp>>>,
             >,
-            __Cr___tree_node_c55ed<__value_type<_Key, _Tp>, pair<_Key, _Tp>>,
         >: rt::Destroy,
     {
         __Cr___tree_07227::<
@@ -5968,7 +6095,6 @@ impl<_Tp: Copy>
                     >,
                 >,
             >,
-            __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, _Tp>, pair<pair<*mut Node, usize>, _Tp>>,
         >: rt::Destroy,
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, _Tp>, pair<pair<*mut Node, usize>, _Tp>>,
@@ -5987,7 +6113,6 @@ impl<_Tp: Copy>
                     >,
                 >,
             >,
-            __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, _Tp>, pair<pair<*mut Node, usize>, _Tp>>,
         >: rt::Destroy,
     {
         __Cr___tree_07227::<
@@ -6029,7 +6154,6 @@ impl<_Tp: Copy>
                     >,
                 >,
             >,
-            __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, _Tp>, pair<pair<*mut Node, usize>, _Tp>>,
         >: rt::Destroy,
     {
         pair::<
@@ -6083,7 +6207,6 @@ impl<_Tp: Copy>
                     >,
                 >,
             >,
-            __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, _Tp>, pair<pair<*mut Node, usize>, _Tp>>,
         >: rt::Destroy,
     {
         pair::<
@@ -6294,10 +6417,6 @@ impl<T: Copy>
                     >,
                 >,
             >,
-            __Cr___tree_node_c55ed<
-                __value_type<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
-                pair<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
-            >,
         >: rt::Destroy,
     {
         &raw mut (*__tree_iterator::<
@@ -6327,13 +6446,15 @@ impl<T: Copy>
     }
 }
 
-impl<_Compare: Copy> __Cr_map_a2b55<string, string, _Compare, allocator_pair_string_string> {
+impl<_Compare: Copy>
+    __Cr_map_a2b55<basic_string<i8>, basic_string<i8>, _Compare, allocator<pair_const_string_const_string>>
+{
     #[inline]
     pub unsafe fn __Cr_dtor_66949(this: *mut Self) {
         __Cr___tree_16ad7::<
-            __value_type<string, string>,
-            __map_value_compare<string, pair<string, string>, _Compare>,
-            allocator_pair_string_string,
+            __value_type_const_string_const_string,
+            __map_value_compare<basic_string<i8>, pair_const_string_const_string, _Compare>,
+            allocator<pair_const_string_const_string>,
         >::__Cr_dtor_3c72f(&raw mut (*this).__tree_);
     }
 }
@@ -6416,22 +6537,24 @@ impl<_Key: Copy, _Tp: Copy, _Compare: Copy>
     }
 }
 
-impl<_Key: Copy> __Cr_map_a2b55<_Key, string, __Cr_less_755af<_Key>, allocator<pair<_Key, string>>> {
+impl<_Key: Copy>
+    __Cr_map_a2b55<_Key, basic_string<i8>, __Cr_less_755af<_Key>, allocator<pair<_Key, basic_string<i8>>>>
+{
     #[inline]
     pub unsafe fn __Cr_dtor_069d7(this: *mut Self) {
         __Cr___tree_16ad7::<
-            __value_type<_Key, string>,
-            __map_value_compare<_Key, pair<_Key, string>, __Cr_less_755af<_Key>>,
-            allocator<pair<_Key, string>>,
+            __value_type<_Key, basic_string<i8>>,
+            __map_value_compare<_Key, pair<_Key, basic_string<i8>>, __Cr_less_755af<_Key>>,
+            allocator<pair<_Key, basic_string<i8>>>,
         >::__Cr_dtor_df2a7(&raw mut (*this).__tree_);
     }
 
     #[inline]
     pub unsafe fn __Cr_dtor_36a41(this: *mut Self) {
         __Cr___tree_16ad7::<
-            __value_type<_Key, string>,
-            __map_value_compare<_Key, pair<_Key, string>, __Cr_less_755af<_Key>>,
-            allocator<pair<_Key, string>>,
+            __value_type<_Key, basic_string<i8>>,
+            __map_value_compare<_Key, pair<_Key, basic_string<i8>>, __Cr_less_755af<_Key>>,
+            allocator<pair<_Key, basic_string<i8>>>,
         >::__Cr_dtor_f1c91(&raw mut (*this).__tree_);
     }
 }
@@ -6523,19 +6646,23 @@ impl<_Tp: Copy>
 #[cfg(feature = "v8")]
 impl<T: Copy>
     __Cr_map_a2b55<
-        pair<string, i32>,
+        pair_const_string_i32,
         Global<T>,
-        less_pair_string_ModuleType,
-        allocator<pair<pair<string, i32>, Global<T>>>,
+        __Cr_less_755af<pair_const_string_i32>,
+        allocator<pair<pair_const_string_i32, Global<T>>>,
     >
 {
     #[cfg(feature = "shell")]
     #[inline]
     pub unsafe fn __Cr_dtor_67fe9(this: *mut Self) {
         __Cr___tree_16ad7::<
-            __value_type<pair<string, i32>, Global<T>>,
-            __map_value_compare<pair<string, i32>, pair<pair<string, i32>, Global<T>>, less_pair_string_ModuleType>,
-            allocator<pair<pair<string, i32>, Global<T>>>,
+            __value_type<pair_const_string_i32, Global<T>>,
+            __map_value_compare<
+                pair_const_string_i32,
+                pair<pair_const_string_i32, Global<T>>,
+                __Cr_less_755af<pair_const_string_i32>,
+            >,
+            allocator<pair<pair_const_string_i32, Global<T>>>,
         >::__Cr_dtor_99f29(&raw mut (*this).__tree_);
     }
 
@@ -6543,14 +6670,14 @@ impl<T: Copy>
     #[inline]
     pub unsafe fn __Cr_insert_T_1195_41597(
         this: *mut Self,
-        __p: *mut pair<pair<string, i32>, Global<T>>,
+        __p: *mut pair<pair_const_string_i32, Global<T>>,
     ) -> pair<
         __map_iterator<
             __tree_iterator<
-                __value_type<pair<string, i32>, Global<T>>,
+                __value_type<pair_const_string_i32, Global<T>>,
                 *mut __Cr___tree_node_c55ed<
-                    __value_type<pair<string, i32>, Global<T>>,
-                    pair<pair<string, i32>, Global<T>>,
+                    __value_type<pair_const_string_i32, Global<T>>,
+                    pair<pair_const_string_i32, Global<T>>,
                 >,
             >,
         >,
@@ -6558,63 +6685,75 @@ impl<T: Copy>
     >
     where
         __Cr_unique_ptr_b539b<
-            __Cr___tree_node_c55ed<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>>,
+            __Cr___tree_node_c55ed<
+                __value_type<pair_const_string_i32, Global<T>>,
+                pair<pair_const_string_i32, Global<T>>,
+            >,
             __tree_node_destructor<
                 allocator<
                     __Cr___tree_node_c55ed<
-                        __value_type<pair<string, i32>, Global<T>>,
-                        pair<pair<string, i32>, Global<T>>,
+                        __value_type<pair_const_string_i32, Global<T>>,
+                        pair<pair_const_string_i32, Global<T>>,
                     >,
                 >,
             >,
-            __Cr___tree_node_c55ed<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>>,
         >: rt::Destroy,
     {
         pair::<
             __map_iterator<
                 __tree_iterator<
-                    __value_type<pair<string, i32>, Global<T>>,
+                    __value_type<pair_const_string_i32, Global<T>>,
                     *mut __Cr___tree_node_c55ed<
-                        __value_type<pair<string, i32>, Global<T>>,
-                        pair<pair<string, i32>, Global<T>>,
+                        __value_type<pair_const_string_i32, Global<T>>,
+                        pair<pair_const_string_i32, Global<T>>,
                     >,
                 >,
             >,
             bool,
         >::__Cr_new_T_185_7f1c3(__Cr___tree_16ad7::<
-            __value_type<pair<string, i32>, Global<T>>,
-            __map_value_compare<pair<string, i32>, pair<pair<string, i32>, Global<T>>, less_pair_string_ModuleType>,
-            allocator<pair<pair<string, i32>, Global<T>>>,
+            __value_type<pair_const_string_i32, Global<T>>,
+            __map_value_compare<
+                pair_const_string_i32,
+                pair<pair_const_string_i32, Global<T>>,
+                __Cr_less_755af<pair_const_string_i32>,
+            >,
+            allocator<pair<pair_const_string_i32, Global<T>>>,
         >::__Cr___emplace_unique_T_1076_735bf(&raw mut (*this).__tree_, __p))
     }
 
     #[cfg(feature = "shell")]
     #[inline]
-    pub unsafe fn count_pair_string_ModuleType_ref(this: *const Self, __k: *const pair<string, i32>) -> usize {
+    pub unsafe fn count_pair_string_ModuleType_ref(this: *const Self, __k: *const pair_const_string_i32) -> usize {
         __Cr___tree_16ad7::<
-            __value_type<pair<string, i32>, Global<T>>,
-            __map_value_compare<pair<string, i32>, pair<pair<string, i32>, Global<T>>, less_pair_string_ModuleType>,
-            allocator<pair<pair<string, i32>, Global<T>>>,
+            __value_type<pair_const_string_i32, Global<T>>,
+            __map_value_compare<
+                pair_const_string_i32,
+                pair<pair_const_string_i32, Global<T>>,
+                __Cr_less_755af<pair_const_string_i32>,
+            >,
+            allocator<pair<pair_const_string_i32, Global<T>>>,
         >::__count_unique_pair_string_ModuleType_ref(&raw const (*this).__tree_, __k)
     }
 }
 
-impl<_Tp: Copy> __Cr_map_a2b55<string, _Tp, __Cr_less_755af<string>, allocator<pair<string, _Tp>>> {
+impl<_Tp: Copy>
+    __Cr_map_a2b55<basic_string<i8>, _Tp, __Cr_less_755af<basic_string<i8>>, allocator<pair<basic_string<i8>, _Tp>>>
+{
     #[inline]
     pub unsafe fn __Cr_dtor_10063(this: *mut Self) {
         __Cr___tree_16ad7::<
-            __value_type<string, _Tp>,
-            __map_value_compare<string, pair<string, _Tp>, __Cr_less_755af<string>>,
-            allocator<pair<string, _Tp>>,
+            __value_type<basic_string<i8>, _Tp>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, _Tp>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, _Tp>>,
         >::__Cr_dtor_4774d(&raw mut (*this).__tree_);
     }
 
     #[inline]
     pub unsafe fn __Cr_dtor_80209(this: *mut Self) {
         __Cr___tree_16ad7::<
-            __value_type<string, _Tp>,
-            __map_value_compare<string, pair<string, _Tp>, __Cr_less_755af<string>>,
-            allocator<pair<string, _Tp>>,
+            __value_type<basic_string<i8>, _Tp>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, _Tp>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, _Tp>>,
         >::__Cr_dtor_0b579(&raw mut (*this).__tree_);
     }
 
@@ -6625,9 +6764,9 @@ impl<_Tp: Copy> __Cr_map_a2b55<string, _Tp, __Cr_less_755af<string>, allocator<p
     ) -> *const _Tp {
         let mut parts =
             __Cr___tree_16ad7::<
-                __value_type<string, _Tp>,
-                __map_value_compare<string, pair<string, _Tp>, __Cr_less_755af<string>>,
-                allocator<pair<string, _Tp>>,
+                __value_type<basic_string<i8>, _Tp>,
+                __map_value_compare<basic_string<i8>, pair<basic_string<i8>, _Tp>, __Cr_less_755af<basic_string<i8>>>,
+                allocator<pair<basic_string<i8>, _Tp>>,
             >::__Cr___find_equal_i8_array_ref_const_1437_29711::<N>(&raw const (*this).__tree_, __arg);
         let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
             &raw mut parts,
@@ -6635,49 +6774,44 @@ impl<_Tp: Copy> __Cr_map_a2b55<string, _Tp, __Cr_less_755af<string>, allocator<p
         if (*child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());
         }
-        &raw const (*__Cr___tree_node_c55ed::<__value_type<string, _Tp>, pair<string, _Tp>>::__get_value(
-            __Cr___static_fancy_pointer_cast_T_245_164bf::<
-                __tree_node_base_void_ptr,
-                __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
-            >(*child),
-        ))
-        .second
+        &raw const (*__Cr___tree_node_c55ed::<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>::__get_value(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>>(*child))).second
     }
 
     #[cfg(feature = "torque_base")]
     #[inline]
     pub unsafe fn __Cr_emplace_string_ref_T_1185_72907<_Args1: Copy>(
         this: *mut Self,
-        __args: *const string,
+        __args: *const basic_string<i8>,
         __args_2: *mut _Tp,
     ) -> pair<
         __map_iterator<
             __tree_iterator<
-                __value_type<string, _Tp>,
-                *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+                __value_type<basic_string<i8>, _Tp>,
+                *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
             >,
         >,
         bool,
     >
     where
         __Cr_unique_ptr_b539b<
-            __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
-            __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>>>,
-            __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+            __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
+            __tree_node_destructor<
+                allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>>,
+            >,
         >: rt::Destroy,
     {
         pair::<
             __map_iterator<
                 __tree_iterator<
-                    __value_type<string, _Tp>,
-                    *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+                    __value_type<basic_string<i8>, _Tp>,
+                    *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
                 >,
             >,
             bool,
         >::__Cr_new_T_185_7f1c3(__Cr___tree_16ad7::<
-            __value_type<string, _Tp>,
-            __map_value_compare<string, pair<string, _Tp>, __Cr_less_755af<string>>,
-            allocator<pair<string, _Tp>>,
+            __value_type<basic_string<i8>, _Tp>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, _Tp>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, _Tp>>,
         >::__Cr___emplace_unique_string_ref_T_1076_e9401::<_Args1>(
             &raw mut (*this).__tree_, __args, __args_2
         ))
@@ -6687,36 +6821,37 @@ impl<_Tp: Copy> __Cr_map_a2b55<string, _Tp, __Cr_less_755af<string>, allocator<p
     #[inline]
     pub unsafe fn __Cr_emplace_string_ref_T_1185_3e6b1<_Args1: Copy>(
         this: *mut Self,
-        __args: *mut string,
+        __args: *mut basic_string<i8>,
         __args_2: *mut _Tp,
     ) -> pair<
         __map_iterator<
             __tree_iterator<
-                __value_type<string, _Tp>,
-                *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+                __value_type<basic_string<i8>, _Tp>,
+                *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
             >,
         >,
         bool,
     >
     where
         __Cr_unique_ptr_b539b<
-            __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
-            __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>>>,
-            __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+            __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
+            __tree_node_destructor<
+                allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>>,
+            >,
         >: rt::Destroy,
     {
         pair::<
             __map_iterator<
                 __tree_iterator<
-                    __value_type<string, _Tp>,
-                    *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+                    __value_type<basic_string<i8>, _Tp>,
+                    *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
                 >,
             >,
             bool,
         >::__Cr_new_T_185_7f1c3(__Cr___tree_16ad7::<
-            __value_type<string, _Tp>,
-            __map_value_compare<string, pair<string, _Tp>, __Cr_less_755af<string>>,
-            allocator<pair<string, _Tp>>,
+            __value_type<basic_string<i8>, _Tp>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, _Tp>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, _Tp>>,
         >::__Cr___emplace_unique_string_ref_T_1076_94543::<_Args1>(
             &raw mut (*this).__tree_, __args, __args_2
         ))
@@ -6725,35 +6860,36 @@ impl<_Tp: Copy> __Cr_map_a2b55<string, _Tp, __Cr_less_755af<string>, allocator<p
     #[inline]
     pub unsafe fn __Cr_insert_T_1195_a394b(
         this: *mut Self,
-        __p: *mut pair<string, _Tp>,
+        __p: *mut pair<basic_string<i8>, _Tp>,
     ) -> pair<
         __map_iterator<
             __tree_iterator<
-                __value_type<string, _Tp>,
-                *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+                __value_type<basic_string<i8>, _Tp>,
+                *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
             >,
         >,
         bool,
     >
     where
         __Cr_unique_ptr_b539b<
-            __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
-            __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>>>,
-            __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+            __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
+            __tree_node_destructor<
+                allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>>,
+            >,
         >: rt::Destroy,
     {
         pair::<
             __map_iterator<
                 __tree_iterator<
-                    __value_type<string, _Tp>,
-                    *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+                    __value_type<basic_string<i8>, _Tp>,
+                    *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
                 >,
             >,
             bool,
         >::__Cr_new_T_185_7f1c3(__Cr___tree_16ad7::<
-            __value_type<string, _Tp>,
-            __map_value_compare<string, pair<string, _Tp>, __Cr_less_755af<string>>,
-            allocator<pair<string, _Tp>>,
+            __value_type<basic_string<i8>, _Tp>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, _Tp>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, _Tp>>,
         >::__Cr___emplace_unique_T_1076_c0d63(&raw mut (*this).__tree_, __p))
     }
 
@@ -6762,30 +6898,30 @@ impl<_Tp: Copy> __Cr_map_a2b55<string, _Tp, __Cr_less_755af<string>, allocator<p
         this: *mut Self,
         __p: __map_iterator<
             __tree_iterator<
-                __value_type<string, _Tp>,
-                *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+                __value_type<basic_string<i8>, _Tp>,
+                *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
             >,
         >,
     ) -> __map_iterator<
         __tree_iterator<
-            __value_type<string, _Tp>,
-            *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+            __value_type<basic_string<i8>, _Tp>,
+            *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
         >,
     > {
         __map_iterator::<
             __tree_iterator<
-                __value_type<string, _Tp>,
-                *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+                __value_type<basic_string<i8>, _Tp>,
+                *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
             >,
         >::new_T(__Cr___tree_16ad7::<
-            __value_type<string, _Tp>,
-            __map_value_compare<string, pair<string, _Tp>, __Cr_less_755af<string>>,
-            allocator<pair<string, _Tp>>,
+            __value_type<basic_string<i8>, _Tp>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, _Tp>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, _Tp>>,
         >::__Cr_erase_T_1e73b(
             &raw mut (*this).__tree_,
             __tree_const_iterator::<
-                __value_type<string, _Tp>,
-                *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+                __value_type<basic_string<i8>, _Tp>,
+                *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
             >::__Cr_new_T_f762f(__p.__i_),
         ))
     }
@@ -6793,31 +6929,31 @@ impl<_Tp: Copy> __Cr_map_a2b55<string, _Tp, __Cr_less_755af<string>, allocator<p
     #[inline]
     pub unsafe fn __Cr_clear_91e8d(this: *mut Self) {
         __Cr___tree_16ad7::<
-            __value_type<string, _Tp>,
-            __map_value_compare<string, pair<string, _Tp>, __Cr_less_755af<string>>,
-            allocator<pair<string, _Tp>>,
+            __value_type<basic_string<i8>, _Tp>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, _Tp>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, _Tp>>,
         >::__Cr_clear_575df(&raw mut (*this).__tree_);
     }
 
     #[inline]
     pub unsafe fn __Cr_find_string_ref_ad113(
         this: *mut Self,
-        __k: *const string,
+        __k: *const basic_string<i8>,
     ) -> __map_iterator<
         __tree_iterator<
-            __value_type<string, _Tp>,
-            *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+            __value_type<basic_string<i8>, _Tp>,
+            *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
         >,
     > {
         __map_iterator::<
             __tree_iterator<
-                __value_type<string, _Tp>,
-                *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+                __value_type<basic_string<i8>, _Tp>,
+                *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
             >,
         >::new_T(__Cr___tree_16ad7::<
-            __value_type<string, _Tp>,
-            __map_value_compare<string, pair<string, _Tp>, __Cr_less_755af<string>>,
-            allocator<pair<string, _Tp>>,
+            __value_type<basic_string<i8>, _Tp>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, _Tp>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, _Tp>>,
         >::__Cr_find_string_ref_1259_de605(&raw mut (*this).__tree_, __k))
     }
 
@@ -6825,44 +6961,44 @@ impl<_Tp: Copy> __Cr_map_a2b55<string, _Tp, __Cr_less_755af<string>, allocator<p
     #[inline]
     pub unsafe fn __Cr_find_string_ref_4eedd(
         this: *mut Self,
-        __k: *const string,
+        __k: *const basic_string<i8>,
     ) -> __map_iterator<
         __tree_iterator<
-            __value_type<string, _Tp>,
-            *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+            __value_type<basic_string<i8>, _Tp>,
+            *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
         >,
     > {
         __map_iterator::<
             __tree_iterator<
-                __value_type<string, _Tp>,
-                *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+                __value_type<basic_string<i8>, _Tp>,
+                *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
             >,
         >::new_T(__Cr___tree_16ad7::<
-            __value_type<string, _Tp>,
-            __map_value_compare<string, pair<string, _Tp>, __Cr_less_755af<string>>,
-            allocator<pair<string, _Tp>>,
+            __value_type<basic_string<i8>, _Tp>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, _Tp>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, _Tp>>,
         >::__Cr_find_string_ref_1259_797b9(&raw mut (*this).__tree_, __k))
     }
 
     #[inline]
     pub unsafe fn __Cr_find_string_ref_const_053df(
         this: *const Self,
-        __k: *const string,
+        __k: *const basic_string<i8>,
     ) -> __map_const_iterator<
         __tree_const_iterator<
-            __value_type<string, _Tp>,
-            *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+            __value_type<basic_string<i8>, _Tp>,
+            *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
         >,
     > {
         __map_const_iterator::<
             __tree_const_iterator<
-                __value_type<string, _Tp>,
-                *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+                __value_type<basic_string<i8>, _Tp>,
+                *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
             >,
         >::__Cr_new_T_dfe2f(__Cr___tree_16ad7::<
-            __value_type<string, _Tp>,
-            __map_value_compare<string, pair<string, _Tp>, __Cr_less_755af<string>>,
-            allocator<pair<string, _Tp>>,
+            __value_type<basic_string<i8>, _Tp>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, _Tp>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, _Tp>>,
         >::__Cr_find_string_ref_const_1267_9534d(&raw const (*this).__tree_, __k))
     }
 
@@ -6870,22 +7006,22 @@ impl<_Tp: Copy> __Cr_map_a2b55<string, _Tp, __Cr_less_755af<string>, allocator<p
     #[inline]
     pub unsafe fn __Cr_find_string_ref_const_e7039(
         this: *const Self,
-        __k: *const string,
+        __k: *const basic_string<i8>,
     ) -> __map_const_iterator<
         __tree_const_iterator<
-            __value_type<string, _Tp>,
-            *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+            __value_type<basic_string<i8>, _Tp>,
+            *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
         >,
     > {
         __map_const_iterator::<
             __tree_const_iterator<
-                __value_type<string, _Tp>,
-                *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+                __value_type<basic_string<i8>, _Tp>,
+                *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
             >,
         >::__Cr_new_T_dfe2f(__Cr___tree_16ad7::<
-            __value_type<string, _Tp>,
-            __map_value_compare<string, pair<string, _Tp>, __Cr_less_755af<string>>,
-            allocator<pair<string, _Tp>>,
+            __value_type<basic_string<i8>, _Tp>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, _Tp>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, _Tp>>,
         >::__Cr_find_string_ref_const_1267_dca1d(&raw const (*this).__tree_, __k))
     }
 
@@ -6896,19 +7032,19 @@ impl<_Tp: Copy> __Cr_map_a2b55<string, _Tp, __Cr_less_755af<string>, allocator<p
         __k: *const *const i8,
     ) -> __map_iterator<
         __tree_iterator<
-            __value_type<string, _Tp>,
-            *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+            __value_type<basic_string<i8>, _Tp>,
+            *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
         >,
     > {
         __map_iterator::<
             __tree_iterator<
-                __value_type<string, _Tp>,
-                *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+                __value_type<basic_string<i8>, _Tp>,
+                *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
             >,
         >::new_T(__Cr___tree_16ad7::<
-            __value_type<string, _Tp>,
-            __map_value_compare<string, pair<string, _Tp>, __Cr_less_755af<string>>,
-            allocator<pair<string, _Tp>>,
+            __value_type<basic_string<i8>, _Tp>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, _Tp>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, _Tp>>,
         >::find_i8_ptr_ref(&raw mut (*this).__tree_, __k))
     }
 
@@ -6918,27 +7054,27 @@ impl<_Tp: Copy> __Cr_map_a2b55<string, _Tp, __Cr_less_755af<string>, allocator<p
         __k: *const [i8; N],
     ) -> __map_iterator<
         __tree_iterator<
-            __value_type<string, _Tp>,
-            *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+            __value_type<basic_string<i8>, _Tp>,
+            *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
         >,
     > {
         __map_iterator::<
             __tree_iterator<
-                __value_type<string, _Tp>,
-                *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+                __value_type<basic_string<i8>, _Tp>,
+                *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
             >,
         >::new_T(__Cr___tree_16ad7::<
-            __value_type<string, _Tp>,
-            __map_value_compare<string, pair<string, _Tp>, __Cr_less_755af<string>>,
-            allocator<pair<string, _Tp>>,
+            __value_type<basic_string<i8>, _Tp>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, _Tp>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, _Tp>>,
         >::find_i8_array_ref::<N>(&raw mut (*this).__tree_, __k))
     }
 
-    pub unsafe fn __Cr_at_string_ref_const_b64b7(this: *const Self, __k: *const string) -> *const _Tp {
+    pub unsafe fn __Cr_at_string_ref_const_b64b7(this: *const Self, __k: *const basic_string<i8>) -> *const _Tp {
         let mut parts = __Cr___tree_16ad7::<
-            __value_type<string, _Tp>,
-            __map_value_compare<string, pair<string, _Tp>, __Cr_less_755af<string>>,
-            allocator<pair<string, _Tp>>,
+            __value_type<basic_string<i8>, _Tp>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, _Tp>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, _Tp>>,
         >::__Cr___find_equal_string_ref_const_1437_7ce4f(&raw const (*this).__tree_, __k);
         let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
             &raw mut parts,
@@ -6946,13 +7082,7 @@ impl<_Tp: Copy> __Cr_map_a2b55<string, _Tp, __Cr_less_755af<string>, allocator<p
         if (*child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());
         }
-        &raw const (*__Cr___tree_node_c55ed::<__value_type<string, _Tp>, pair<string, _Tp>>::__get_value(
-            __Cr___static_fancy_pointer_cast_T_245_164bf::<
-                __tree_node_base_void_ptr,
-                __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
-            >(*child),
-        ))
-        .second
+        &raw const (*__Cr___tree_node_c55ed::<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>::__get_value(__Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>>(*child))).second
     }
 }
 
@@ -7085,10 +7215,12 @@ impl JsonObject {
                 return rt::nothing();
             };
         }
-        &raw const (*__tree_node_c7d7::__get_value(__Cr___static_fancy_pointer_cast_T_245_164bf::<
-            __tree_node_base_void_ptr,
-            __tree_node_c7d7,
-        >(*child)))
+        &raw const (*__Cr___tree_node_c55ed::<__value_type_string_JsonValue, pair_const_string_JsonValue>::__get_value(
+            __Cr___static_fancy_pointer_cast_T_245_164bf::<
+                __tree_node_base_void_ptr,
+                __Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue>,
+            >(*child),
+        ))
         .second
     }
 }
@@ -7120,7 +7252,6 @@ impl<T: Copy>
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
             __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>>,
-            __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
         >: rt::Destroy,
     {
         pair::<
@@ -7169,7 +7300,6 @@ impl<T: Copy>
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
             __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>>,
-            __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
         >: rt::Destroy,
     {
         &raw mut (*__tree_iterator::<
@@ -7196,24 +7326,24 @@ impl<T: Copy>
 #[cfg(feature = "redline")]
 impl<T: Copy>
     __Cr_map_a2b55<
-        string,
+        basic_string<i8>,
         SelectorRegistry_Entry<T>,
-        __Cr_less_755af<string>,
-        allocator<pair<string, SelectorRegistry_Entry<T>>>,
+        __Cr_less_755af<basic_string<i8>>,
+        allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
     >
 {
     #[inline]
     pub unsafe fn emplace_string_ref_Entry_ref_1185(
         this: *mut Self,
-        __args: *mut string,
+        __args: *mut basic_string<i8>,
         __args_2: *mut SelectorRegistry_Entry<T>,
     ) -> pair<
         __map_iterator<
             __tree_iterator<
-                __value_type<string, SelectorRegistry_Entry<T>>,
+                __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
                 *mut __Cr___tree_node_c55ed<
-                    __value_type<string, SelectorRegistry_Entry<T>>,
-                    pair<string, SelectorRegistry_Entry<T>>,
+                    __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                    pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
                 >,
             >,
         >,
@@ -7222,38 +7352,38 @@ impl<T: Copy>
     where
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_c55ed<
-                __value_type<string, SelectorRegistry_Entry<T>>,
-                pair<string, SelectorRegistry_Entry<T>>,
+                __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
             >,
             __tree_node_destructor<
                 allocator<
                     __Cr___tree_node_c55ed<
-                        __value_type<string, SelectorRegistry_Entry<T>>,
-                        pair<string, SelectorRegistry_Entry<T>>,
+                        __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                        pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
                     >,
                 >,
-            >,
-            __Cr___tree_node_c55ed<
-                __value_type<string, SelectorRegistry_Entry<T>>,
-                pair<string, SelectorRegistry_Entry<T>>,
             >,
         >: rt::Destroy,
     {
         pair::<
             __map_iterator<
                 __tree_iterator<
-                    __value_type<string, SelectorRegistry_Entry<T>>,
+                    __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
                     *mut __Cr___tree_node_c55ed<
-                        __value_type<string, SelectorRegistry_Entry<T>>,
-                        pair<string, SelectorRegistry_Entry<T>>,
+                        __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                        pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
                     >,
                 >,
             >,
             bool,
         >::__Cr_new_T_185_7f1c3(__Cr___tree_16ad7::<
-            __value_type<string, SelectorRegistry_Entry<T>>,
-            __map_value_compare<string, pair<string, SelectorRegistry_Entry<T>>, __Cr_less_755af<string>>,
-            allocator<pair<string, SelectorRegistry_Entry<T>>>,
+            __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+            __map_value_compare<
+                basic_string<i8>,
+                pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                __Cr_less_755af<basic_string<i8>>,
+            >,
+            allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
         >::__emplace_unique_string_ref_Entry_ref_1076(
             &raw mut (*this).__tree_, __args, __args_2
         ))
@@ -7280,7 +7410,6 @@ impl<_Tp: Copy> __Cr_map_a2b55<u32, _Tp, __Cr_less_755af<u32>, allocator<pair<u3
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_51565<__value_type<u32, _Tp>, pair<u32, _Tp>>,
             __tree_node_destructor<allocator<__Cr___tree_node_51565<__value_type<u32, _Tp>, pair<u32, _Tp>>>>,
-            __Cr___tree_node_51565<__value_type<u32, _Tp>, pair<u32, _Tp>>,
         >: rt::Destroy,
     {
         pair::<
@@ -7318,7 +7447,6 @@ impl<_Tp: Copy> __Cr_map_a2b55<u32, _Tp, __Cr_less_755af<u32>, allocator<pair<u3
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_51565<__value_type<u32, _Tp>, pair<u32, _Tp>>,
             __tree_node_destructor<allocator<__Cr___tree_node_51565<__value_type<u32, _Tp>, pair<u32, _Tp>>>>,
-            __Cr___tree_node_51565<__value_type<u32, _Tp>, pair<u32, _Tp>>,
         >: rt::Destroy,
     {
         pair::<
@@ -7425,7 +7553,6 @@ impl<T: Copy>
             __tree_node_destructor<
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<usize, *mut T>, pair<usize, *mut T>>>,
             >,
-            __Cr___tree_node_c55ed<__value_type<usize, *mut T>, pair<usize, *mut T>>,
         >: rt::Destroy,
     {
         pair::<
@@ -7527,10 +7654,6 @@ impl<T: Copy>
                     >,
                 >,
             >,
-            __Cr___tree_node_c55ed<
-                __value_type<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
-                pair<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
-            >,
         >: rt::Destroy,
     {
         pair::<
@@ -7609,10 +7732,6 @@ impl<T: Copy>
                     >,
                 >,
             >,
-            __Cr___tree_node_c55ed<
-                __value_type<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
-                pair<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
-            >,
         >: rt::Destroy,
     {
         &raw mut (*__tree_iterator::<
@@ -7686,7 +7805,6 @@ impl<_Tp: Copy>
             __tree_node_destructor<
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<MoveKey, _Tp>, pair<MoveKey, _Tp>>>,
             >,
-            __Cr___tree_node_c55ed<__value_type<MoveKey, _Tp>, pair<MoveKey, _Tp>>,
         >: rt::Destroy,
     {
         pair::<
@@ -7724,7 +7842,6 @@ impl<_Tp: Copy>
             __tree_node_destructor<
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<MoveKey, _Tp>, pair<MoveKey, _Tp>>>,
             >,
-            __Cr___tree_node_c55ed<__value_type<MoveKey, _Tp>, pair<MoveKey, _Tp>>,
         >: rt::Destroy,
     {
         pair::<
@@ -7796,7 +7913,6 @@ impl<T: Copy>
             __tree_node_destructor<
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<HeapObjectRef, *mut T>, pair<HeapObjectRef, *mut T>>>,
             >,
-            __Cr___tree_node_c55ed<__value_type<HeapObjectRef, *mut T>, pair<HeapObjectRef, *mut T>>,
         >: rt::Destroy,
     {
         pair::<
@@ -7868,7 +7984,6 @@ impl<T: Copy, _Tp: Copy>
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_c55ed<__value_type<*mut T, _Tp>, pair<*mut T, _Tp>>,
             __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>>,
-            __Cr___tree_node_c55ed<__value_type<*mut T, _Tp>, pair<*mut T, _Tp>>,
         >: rt::Destroy,
     {
         pair::<
@@ -7906,7 +8021,6 @@ impl<T: Copy, _Tp: Copy>
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_c55ed<__value_type<*mut T, _Tp>, pair<*mut T, _Tp>>,
             __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>>,
-            __Cr___tree_node_c55ed<__value_type<*mut T, _Tp>, pair<*mut T, _Tp>>,
         >: rt::Destroy,
     {
         pair::<
@@ -7942,7 +8056,6 @@ impl<T: Copy, _Tp: Copy>
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_c55ed<__value_type<*mut T, _Tp>, pair<*mut T, _Tp>>,
             __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, _Tp>, pair<*mut T, _Tp>>>>,
-            __Cr___tree_node_c55ed<__value_type<*mut T, _Tp>, pair<*mut T, _Tp>>,
         >: rt::Destroy,
     {
         pair::<
@@ -8016,7 +8129,6 @@ impl<_Tp: Copy>
             __tree_node_destructor<
                 ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut Node, _Tp>, pair<*mut Node, _Tp>>>,
             >,
-            __Cr___tree_node_c55ed<__value_type<*mut Node, _Tp>, pair<*mut Node, _Tp>>,
         >: rt::Destroy,
     {
         pair::<
@@ -8107,7 +8219,6 @@ impl<_Tp: Copy>
                     >,
                 >,
             >,
-            __Cr___tree_node_c55ed<__value_type<*mut TopLevelLiveRange, _Tp>, pair<*mut TopLevelLiveRange, _Tp>>,
         >: rt::Destroy,
     {
         pair::<
@@ -8168,7 +8279,6 @@ impl<_Tp: Copy>
                     __Cr___tree_node_c55ed<__value_type<InstructionOperand, _Tp>, pair<InstructionOperand, _Tp>>,
                 >,
             >,
-            __Cr___tree_node_c55ed<__value_type<InstructionOperand, _Tp>, pair<InstructionOperand, _Tp>>,
         >: rt::Destroy,
     {
         pair::<
@@ -8264,10 +8374,6 @@ impl<T: Copy>
                     >,
                 >,
             >,
-            __Cr___tree_node_c55ed<
-                __value_type<*mut T, FutexWaitList_HeadAndTail>,
-                pair<*mut T, FutexWaitList_HeadAndTail>,
-            >,
         >: rt::Destroy,
     {
         pair::<
@@ -8318,10 +8424,6 @@ impl<T: Copy>
                     >,
                 >,
             >,
-            __Cr___tree_node_c55ed<
-                __value_type<*mut T, FutexWaitList_HeadAndTail>,
-                pair<*mut T, FutexWaitList_HeadAndTail>,
-            >,
         >: rt::Destroy,
     {
         pair::<
@@ -8362,7 +8464,6 @@ impl<T: Copy> __Cr_map_a2b55<i32, *mut T, __Cr_less_755af<i32>, allocator<pair<i
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
             __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>>,
-            __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
         >: rt::Destroy,
     {
         pair::<
@@ -8386,7 +8487,6 @@ impl<T: Copy> __Cr_map_a2b55<i32, *mut T, __Cr_less_755af<i32>, allocator<pair<i
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
             __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>>,
-            __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
         >: rt::Destroy,
     {
         &raw mut (*__tree_iterator::<
@@ -8411,24 +8511,24 @@ impl<T: Copy> __Cr_map_a2b55<i32, *mut T, __Cr_less_755af<i32>, allocator<pair<i
 
 impl<T: Copy>
     __Cr_map_a2b55<
-        string,
+        basic_string<i8>,
         __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
-        __Cr_less_755af<string>,
-        allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+        __Cr_less_755af<basic_string<i8>>,
+        allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
     >
 {
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn __Cr_insert_T_bd097(
         this: *mut Self,
-        __v: *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __v: *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
     ) -> pair<
         __map_iterator<
             __tree_iterator<
-                __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 *mut __Cr___tree_node_c55ed<
-                    __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                    pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                    __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                    pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 >,
             >,
         >,
@@ -8437,89 +8537,81 @@ impl<T: Copy>
     where
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_c55ed<
-                __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             >,
             __tree_node_destructor<
                 allocator<
                     __Cr___tree_node_c55ed<
-                        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                        pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                        pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                     >,
                 >,
-            >,
-            __Cr___tree_node_c55ed<
-                __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             >,
         >: rt::Destroy,
     {
         pair::<
             __map_iterator<
                 __tree_iterator<
-                    __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                    __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                     *mut __Cr___tree_node_c55ed<
-                        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                        pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                        pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                     >,
                 >,
             >,
             bool,
         >::__Cr_new_T_185_7f1c3(__Cr___tree_16ad7::<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             __map_value_compare<
-                string,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                __Cr_less_755af<string>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __Cr_less_755af<basic_string<i8>>,
             >,
-            allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+            allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
         >::__Cr___emplace_unique_T_1076_b2605(&raw mut (*this).__tree_, __v))
     }
 
     #[cfg(feature = "v8")]
     pub unsafe fn __Cr_op_index_string_ref_26663(
         this: *mut Self,
-        __k: *const string,
+        __k: *const basic_string<i8>,
     ) -> *mut __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>
     where
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_c55ed<
-                __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             >,
             __tree_node_destructor<
                 allocator<
                     __Cr___tree_node_c55ed<
-                        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                        pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                        pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                     >,
                 >,
-            >,
-            __Cr___tree_node_c55ed<
-                __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             >,
         >: rt::Destroy,
     {
         &raw mut (*__tree_iterator::<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             *mut __Cr___tree_node_c55ed<
-                __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             >,
         >::__Cr_op_arrow_const_e5f95(
             &__Cr___tree_16ad7::<
-                __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 __map_value_compare<
-                    string,
-                    pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                    __Cr_less_755af<string>,
+                    basic_string<i8>,
+                    pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                    __Cr_less_755af<basic_string<i8>>,
                 >,
-                allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+                allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
             >::__Cr___emplace_unique_piecewise_construct_t_ref_tuple_string_ref_ref__0eb49(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -8530,47 +8622,43 @@ impl<T: Copy>
     #[cfg(feature = "unittests")]
     pub unsafe fn __Cr_op_index_string_ref_ac09b(
         this: *mut Self,
-        __k: *mut string,
+        __k: *mut basic_string<i8>,
     ) -> *mut __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>
     where
         __Cr_unique_ptr_b539b<
             __Cr___tree_node_c55ed<
-                __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             >,
             __tree_node_destructor<
                 allocator<
                     __Cr___tree_node_c55ed<
-                        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                        pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                        pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                     >,
                 >,
-            >,
-            __Cr___tree_node_c55ed<
-                __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             >,
         >: rt::Destroy,
     {
         &raw mut (*__tree_iterator::<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             *mut __Cr___tree_node_c55ed<
-                __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             >,
         >::__Cr_op_arrow_const_e5f95(
             &__Cr___tree_16ad7::<
-                __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 __map_value_compare<
-                    string,
-                    pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                    __Cr_less_755af<string>,
+                    basic_string<i8>,
+                    pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                    __Cr_less_755af<basic_string<i8>>,
                 >,
-                allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+                allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
             >::__Cr___emplace_unique_piecewise_construct_t_ref_tuple_string_ref_ref__dafdf(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_70407::<*mut string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_70407::<*mut basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -8795,28 +8883,37 @@ impl<_Tp: Copy> __Cr_map_a2b55<i32, _Tp, __Cr_less_755af<i32>, allocator<pair<i3
 }
 
 impl<_Tp: Copy>
-    __Cr_map_a2b55<pair<string, i32>, _Tp, less_pair_string_ModuleType, allocator<pair<pair<string, i32>, _Tp>>>
+    __Cr_map_a2b55<
+        pair_const_string_i32,
+        _Tp,
+        __Cr_less_755af<pair_const_string_i32>,
+        allocator<pair<pair_const_string_i32, _Tp>>,
+    >
 {
     #[cfg(feature = "shell")]
     #[inline]
     pub unsafe fn __Cr_find_T_6801d(
         this: *mut Self,
-        __k: *const pair<string, i32>,
+        __k: *const pair_const_string_i32,
     ) -> __map_iterator<
         __tree_iterator<
-            __value_type<pair<string, i32>, _Tp>,
-            *mut __Cr___tree_node_c55ed<__value_type<pair<string, i32>, _Tp>, pair<pair<string, i32>, _Tp>>,
+            __value_type<pair_const_string_i32, _Tp>,
+            *mut __Cr___tree_node_c55ed<__value_type<pair_const_string_i32, _Tp>, pair<pair_const_string_i32, _Tp>>,
         >,
     > {
         __map_iterator::<
             __tree_iterator<
-                __value_type<pair<string, i32>, _Tp>,
-                *mut __Cr___tree_node_c55ed<__value_type<pair<string, i32>, _Tp>, pair<pair<string, i32>, _Tp>>,
+                __value_type<pair_const_string_i32, _Tp>,
+                *mut __Cr___tree_node_c55ed<__value_type<pair_const_string_i32, _Tp>, pair<pair_const_string_i32, _Tp>>,
             >,
         >::new_T(__Cr___tree_16ad7::<
-            __value_type<pair<string, i32>, _Tp>,
-            __map_value_compare<pair<string, i32>, pair<pair<string, i32>, _Tp>, less_pair_string_ModuleType>,
-            allocator<pair<pair<string, i32>, _Tp>>,
+            __value_type<pair_const_string_i32, _Tp>,
+            __map_value_compare<
+                pair_const_string_i32,
+                pair<pair_const_string_i32, _Tp>,
+                __Cr_less_755af<pair_const_string_i32>,
+            >,
+            allocator<pair<pair_const_string_i32, _Tp>>,
         >::__Cr_find_T_1259_9b985(&raw mut (*this).__tree_, __k))
     }
 }
@@ -9185,10 +9282,6 @@ impl<T: Copy>
                     >,
                 >,
             >,
-            __Cr___tree_node_c55ed<
-                __value_type<u32, __Cr_vector_a38e9<pair<u32, T>, allocator<pair<u32, T>>>>,
-                pair<u32, __Cr_vector_a38e9<pair<u32, T>, allocator<pair<u32, T>>>>,
-            >,
         >: rt::Destroy,
     {
         &raw mut (*__tree_iterator::<
@@ -9251,26 +9344,26 @@ impl<T: Copy>
     }
 }
 
-impl<_Tp: Copy> __Cr_map_a2b55<string, _Tp, __Cr_less_8c751, allocator<pair<string, _Tp>>> {
+impl<_Tp: Copy> __Cr_map_a2b55<basic_string<i8>, _Tp, __Cr_less_8c751, allocator<pair<basic_string<i8>, _Tp>>> {
     #[inline]
     pub unsafe fn find_string_view_ref_1398(
         this: *mut Self,
         __k: *const basic_string_view<i8, char_traits_i8>,
     ) -> __map_iterator<
         __tree_iterator<
-            __value_type<string, _Tp>,
-            *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+            __value_type<basic_string<i8>, _Tp>,
+            *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
         >,
     > {
         __map_iterator::<
             __tree_iterator<
-                __value_type<string, _Tp>,
-                *mut __Cr___tree_node_c55ed<__value_type<string, _Tp>, pair<string, _Tp>>,
+                __value_type<basic_string<i8>, _Tp>,
+                *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, _Tp>, pair<basic_string<i8>, _Tp>>,
             >,
         >::new_T(__Cr___tree_16ad7::<
-            __value_type<string, _Tp>,
-            __map_value_compare<string, pair<string, _Tp>, __Cr_less_8c751>,
-            allocator<pair<string, _Tp>>,
+            __value_type<basic_string<i8>, _Tp>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, _Tp>, __Cr_less_8c751>,
+            allocator<pair<basic_string<i8>, _Tp>>,
         >::find_string_view_ref_1259(&raw mut (*this).__tree_, __k))
     }
 }
@@ -9287,30 +9380,42 @@ impl map_const_string_const_string_less {
     }
 }
 
-impl<T: Copy> __Cr_map_a2b55<string, *const T, __Cr_less_755af<string>, allocator<pair<string, *const T>>> {
+impl<T: Copy>
+    __Cr_map_a2b55<
+        basic_string<i8>,
+        *const T,
+        __Cr_less_755af<basic_string<i8>>,
+        allocator<pair<basic_string<i8>, *const T>>,
+    >
+{
     #[cfg(feature = "torque_base")]
-    pub unsafe fn __Cr_op_index_string_ref_3ed8d(this: *mut Self, __k: *const string) -> *mut *const T
+    pub unsafe fn __Cr_op_index_string_ref_3ed8d(this: *mut Self, __k: *const basic_string<i8>) -> *mut *const T
     where
         __Cr_unique_ptr_b539b<
-            __Cr___tree_node_c55ed<__value_type<string, *const T>, pair<string, *const T>>,
+            __Cr___tree_node_c55ed<__value_type<basic_string<i8>, *const T>, pair<basic_string<i8>, *const T>>,
             __tree_node_destructor<
-                allocator<__Cr___tree_node_c55ed<__value_type<string, *const T>, pair<string, *const T>>>,
+                allocator<
+                    __Cr___tree_node_c55ed<__value_type<basic_string<i8>, *const T>, pair<basic_string<i8>, *const T>>,
+                >,
             >,
-            __Cr___tree_node_c55ed<__value_type<string, *const T>, pair<string, *const T>>,
         >: rt::Destroy,
     {
         &raw mut (*__tree_iterator::<
-            __value_type<string, *const T>,
-            *mut __Cr___tree_node_c55ed<__value_type<string, *const T>, pair<string, *const T>>,
+            __value_type<basic_string<i8>, *const T>,
+            *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, *const T>, pair<basic_string<i8>, *const T>>,
         >::__Cr_op_arrow_const_e5f95(
             &__Cr___tree_16ad7::<
-                __value_type<string, *const T>,
-                __map_value_compare<string, pair<string, *const T>, __Cr_less_755af<string>>,
-                allocator<pair<string, *const T>>,
+                __value_type<basic_string<i8>, *const T>,
+                __map_value_compare<
+                    basic_string<i8>,
+                    pair<basic_string<i8>, *const T>,
+                    __Cr_less_755af<basic_string<i8>>,
+                >,
+                allocator<pair<basic_string<i8>, *const T>>,
             >::__Cr___emplace_unique_piecewise_construct_t_ref_tuple_string_ref_ref__57f67(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -9320,12 +9425,15 @@ impl<T: Copy> __Cr_map_a2b55<string, *const T, __Cr_less_755af<string>, allocato
 }
 
 impl map_string_222b {
-    pub unsafe fn __Cr_op_index_string_ref_b0bf4(this: *mut Self, __k: *mut string) -> *mut unique_ptr_SyncPointState {
+    pub unsafe fn __Cr_op_index_string_ref_b0bf4(
+        this: *mut Self,
+        __k: *mut basic_string<i8>,
+    ) -> *mut unique_ptr_SyncPointState {
         &raw mut (*__tree_iterator_f3e2::__Cr_op_arrow_const_e5f95(
             &__tree_ae29::__emplace_unique_c497(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_70407::<*mut string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_70407::<*mut basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -9387,7 +9495,7 @@ pub type multimap_usize_CodeEntryMapInfo =
 
 #[cfg(feature = "unittests")]
 pub type multimap_CrashKeyId_string =
-    multimap<CrashKeyId, string, __Cr_less_755af<i32>, allocator_pair_const_i32_string, __tree_b927>;
+    multimap<CrashKeyId, basic_string<i8>, __Cr_less_755af<i32>, allocator<pair_const_i32_string>, __tree_b927>;
 
 impl<_Key: Copy, _Tp: Copy>
     multimap<

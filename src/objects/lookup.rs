@@ -7,7 +7,7 @@
 use crate::instance_types;
 use crate::include::v8_maybe::{Maybe, kNullMaybe, v8_Just_T_140_d378b, v8_Just_T_148_b0ff5, v8_Nothing_135_9b137};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_Tagged_PropertyCell};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag};
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_88ed3};
 use crate::src::base::strong_alias::StrongAlias;
@@ -53,7 +53,7 @@ use crate::src::objects::elements_kind::{
     PACKED_DOUBLE_ELEMENTS, PACKED_FROZEN_ELEMENTS, PACKED_SEALED_ELEMENTS,
 };
 use crate::src::objects::field_index::FieldIndex;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::hash_table::{HashTable, HashTableBase};
 use crate::src::objects::heap_object::{
@@ -102,7 +102,7 @@ use crate::src::objects::string::{SharedStringAccessGuardIfNeeded, String_};
 use crate::src::objects::string_table::StringTable;
 use crate::src::objects::struct_::AccessorPair;
 use crate::src::objects::tagged::{
-    Tagged_803d, Tagged_HeapObject, Tagged_Object, Tagged_Union_Smi_Hole, internal_Tagged_351e1, internal_Tagged_c3d49,
+    Tagged_803d, Tagged_Object, Tagged_Union_Smi_Hole, internal_Tagged_351e1, internal_Tagged_c3d49,
 };
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::union::{JSAny, Union_e133, internal_Union_e13b5};
@@ -463,10 +463,7 @@ impl LookupIterator {
     /// element for the given object (up to kMaxArrayIndex for JSArrays,
     /// any integer for JSTypedArrays).
     #[inline]
-    pub unsafe fn IsElement_Tagged_JSReceiver(
-        this: *const Self,
-        object: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn IsElement_Tagged_JSReceiver(this: *const Self, object: internal_Tagged_c3d49<JSReceiver>) -> bool {
         (*this).index_ <= JSObject::kMaxElementIndex as usize
             || ((*this).index_ != Self::kInvalidIndex
                 && Map::has_any_typed_array_or_wasm_array_elements(
@@ -639,16 +636,16 @@ impl LookupIterator {
     #[inline]
     pub unsafe fn GetInterceptor_0(
         this: *const Self,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<InterceptorInfo, Tagged_HeapObject> {
+        holder: internal_Tagged_c3d49<JSObject>,
+    ) -> internal_Tagged_c3d49<InterceptorInfo> {
         JSObject::GetNamedInterceptor(holder.op_arrow())
     }
 
     #[inline]
     pub unsafe fn GetInterceptor_1(
         this: *const Self,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<InterceptorInfo, Tagged_HeapObject> {
+        holder: internal_Tagged_c3d49<JSObject>,
+    ) -> internal_Tagged_c3d49<InterceptorInfo> {
         if (*this).index_ <= JSObject::kMaxElementIndex as usize {
             JSObject::GetIndexedInterceptor(holder.op_arrow())
         } else {
@@ -662,9 +659,9 @@ impl LookupIterator {
             (*this).holder_.internal_op_deref_const_6bcd5(),
             SourceLocation::CurrentIfDebug(),
         );
-        let result: internal_Tagged_c3d49<InterceptorInfo, Tagged_HeapObject> = if Self::IsElement_Tagged_JSReceiver(
+        let result: internal_Tagged_c3d49<InterceptorInfo> = if Self::IsElement_Tagged_JSReceiver(
             this,
-            internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<JSObject>(holder),
+            <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSObject>(holder),
         ) {
             Self::GetInterceptor_1(this, holder)
         } else {
@@ -901,8 +898,8 @@ impl LookupIterator {
 
     pub unsafe fn NextInternal_0(
         this: *mut Self,
-        orig_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        mut holder: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
+        orig_map: internal_Tagged_c3d49<Map>,
+        mut holder: internal_Tagged_c3d49<JSReceiver>,
     ) {
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(Self::NOT_FOUND, (*this).state_);
         rt::check!(_cmp, V8_Fatal, c"NOT_FOUND == state_");
@@ -979,8 +976,8 @@ impl LookupIterator {
 
     pub unsafe fn NextInternal_1(
         this: *mut Self,
-        orig_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        mut holder: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
+        orig_map: internal_Tagged_c3d49<Map>,
+        mut holder: internal_Tagged_c3d49<JSReceiver>,
     ) {
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(Self::NOT_FOUND, (*this).state_);
         rt::check!(_cmp, V8_Fatal, c"NOT_FOUND == state_");
@@ -1109,7 +1106,7 @@ impl LookupIterator {
         (*this).state_ = Self::DATA;
     }
 
-    pub unsafe fn GetRootForNonJSReceiver(this: *const Self) -> internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject> {
+    pub unsafe fn GetRootForNonJSReceiver(this: *const Self) -> internal_Tagged_c3d49<JSReceiver> {
         // Own property lookup case is handled before calling this method.
         let root = Map::prototype(
             Object::GetPrototypeChainRootMap(
@@ -1952,7 +1949,7 @@ impl LookupIterator {
                 .op_arrow()
                 .internal_op_arrow_const_e867b()
                 .op_arrow(),
-                internal_Tagged_351e1::<Union_e133, Tagged_HeapObject>::internal_new_T_674_418ab::<NameDictionary>(
+                <internal_Tagged_351e1<Union_e133>>::internal_new_T_674_418ab::<NameDictionary>(
                     dictionary.internal_op_deref_const_6bcd5(),
                 ),
             );
@@ -2056,7 +2053,7 @@ impl LookupIterator {
         }
         if !Self::IsElement_Tagged_JSReceiver(
             this,
-            internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<JSObject>(
+            <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSObject>(
                 receiver.internal_op_deref_const_6bcd5(),
             ),
         ) && !Map::is_dictionary_map(
@@ -2115,7 +2112,7 @@ impl LookupIterator {
                 if Self::property_details(this).attributes() == attributes {
                     if !Self::IsElement_Tagged_JSReceiver(
                         this,
-                        internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<JSObject>(
+                        <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSObject>(
                             receiver.internal_op_deref_const_6bcd5(),
                         ),
                     ) {
@@ -2161,7 +2158,7 @@ impl LookupIterator {
         );
         if Self::IsElement_Tagged_JSReceiver(
             this,
-            internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<JSObject>(
+            <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSObject>(
                 receiver.internal_op_deref_const_6bcd5(),
             ),
         ) {
@@ -2207,9 +2204,9 @@ impl LookupIterator {
             } else {
                 JSObject::set_elements(
                     receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                        NumberDictionary,
-                    >(dictionary.internal_op_deref_const_6bcd5()),
+                    <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<NumberDictionary>(
+                        dictionary.internal_op_deref_const_6bcd5(),
+                    ),
                     UPDATE_WRITE_BARRIER,
                 );
             }
@@ -2238,7 +2235,7 @@ impl LookupIterator {
 
     /// Returns holder object suitable for Api callbacks - in case the holder is
     /// JSGlobalObject returns respective JSGlobalProxy.
-    pub unsafe fn GetHolderForApi(this: *const Self) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    pub unsafe fn GetHolderForApi(this: *const Self) -> internal_Tagged_c3d49<JSObject> {
         GetHolderForApi(internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
             (*this).holder_.internal_op_deref_const_6bcd5(),
             SourceLocation::CurrentIfDebug(),
@@ -2481,6 +2478,7 @@ impl LookupIterator {
             )
             .op_arrow(),
         );
+        const { assert!(String_::kMaxLength < Smi::kMaxValue as u32) };
         Handle::<Object>::new_T_172::<Smi>(handle_Smi(Smi::FromInt(length as i32), (*this).isolate_))
     }
 
@@ -2539,10 +2537,7 @@ impl LookupIterator {
         }
     }
 
-    pub unsafe fn SkipInterceptor_0(
-        this: *mut Self,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn SkipInterceptor_0(this: *mut Self, holder: internal_Tagged_c3d49<JSObject>) -> bool {
         let info = Self::GetInterceptor_0(this, holder);
         if IsSymbol_Tagged_HeapObject((*this).name_.internal_op_deref_const_6bcd5().base)
             && !InterceptorInfo::can_intercept_symbols(info.op_arrow())
@@ -2567,10 +2562,7 @@ impl LookupIterator {
         (*this).interceptor_state_ == lookup_iterator_interceptor_state::kProcessNonMasking
     }
 
-    pub unsafe fn SkipInterceptor_1(
-        this: *mut Self,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn SkipInterceptor_1(this: *mut Self, holder: internal_Tagged_c3d49<JSObject>) -> bool {
         let info = Self::GetInterceptor_1(this, holder);
         if InterceptorInfo::non_masking(info.op_arrow()) {
             let on_1 = (*this).interceptor_state_;
@@ -2591,21 +2583,18 @@ impl LookupIterator {
     }
 
     #[inline]
-    pub unsafe fn NextHolder(
-        this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject> {
+    pub unsafe fn NextHolder(this: *mut Self, map: internal_Tagged_c3d49<Map>) -> internal_Tagged_c3d49<JSReceiver> {
         if Map::prototype(map.op_arrow())
             .base
             .base
             .op_eq::<1>(ReadOnlyRoots::new_Isolate_ptr((*this).isolate_).null_value().base.base.base)
         {
-            return internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::new();
+            return <internal_Tagged_c3d49<JSReceiver>>::new();
         }
         let check_prototype_chain = Self::check_prototype_chain(this)
             || (*this).interceptor_state_ == lookup_iterator_interceptor_state::kSkipNonMaskingOwnProperty;
         if !check_prototype_chain && !IsJSGlobalProxyMap(map) {
-            return internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::new();
+            return <internal_Tagged_c3d49<JSReceiver>>::new();
         }
         internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<JSReceiver, Null>, JSReceiver>(
             Map::prototype(map.op_arrow()),
@@ -2615,7 +2604,7 @@ impl LookupIterator {
 
     pub unsafe fn NotFound_Tagged_JSReceiver(
         this: *const Self,
-        holder: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSReceiver>,
     ) -> LookupIterator_State {
         if !IsJSTypedArray_Tagged_HeapObject(holder.base) {
             return Self::NOT_FOUND;
@@ -2637,11 +2626,11 @@ impl LookupIterator {
     }
 }
 
-pub unsafe fn HasInterceptor_0(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, index: usize) -> bool {
+pub unsafe fn HasInterceptor_0(map: internal_Tagged_c3d49<Map>, index: usize) -> bool {
     Map::has_named_interceptor(map.op_arrow())
 }
 
-pub unsafe fn HasInterceptor_1(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, index: usize) -> bool {
+pub unsafe fn HasInterceptor_1(map: internal_Tagged_c3d49<Map>, index: usize) -> bool {
     if index > JSObject::kMaxElementIndex as usize {
         // There is currently no way to install interceptors on an object with
         // typed array elements.
@@ -2653,8 +2642,8 @@ pub unsafe fn HasInterceptor_1(map: internal_Tagged_c3d49<Map, Tagged_HeapObject
 impl LookupIterator {
     pub unsafe fn LookupInSpecialHolder_0(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        holder: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        holder: internal_Tagged_c3d49<JSReceiver>,
     ) -> LookupIterator_State {
         let on_1 = (*this).state_;
         match on_1 {
@@ -2754,8 +2743,8 @@ impl LookupIterator {
 
     pub unsafe fn LookupInSpecialHolder_1(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        holder: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        holder: internal_Tagged_c3d49<JSReceiver>,
     ) -> LookupIterator_State {
         let on_1 = (*this).state_;
         match on_1 {
@@ -2840,8 +2829,8 @@ impl LookupIterator {
 
     pub unsafe fn LookupInRegularHolder_0(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        holder: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        holder: internal_Tagged_c3d49<JSReceiver>,
     ) -> LookupIterator_State {
         if !Map::is_dictionary_map(map.op_arrow()) {
             let descriptors = Map::instance_descriptors(map.op_arrow());
@@ -2890,8 +2879,8 @@ impl LookupIterator {
 
     pub unsafe fn LookupInRegularHolder_1(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        holder: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        holder: internal_Tagged_c3d49<JSReceiver>,
     ) -> LookupIterator_State {
         if Self::IsElement_Tagged_JSReceiver(this, holder) {
             let js_object = internal_Cast_T_SourceLocation_520_d1ea1::<JSReceiver, JSObject>(
@@ -2976,7 +2965,7 @@ impl LookupIterator {
     /// static
     pub unsafe fn HasInternalMarkerProperty(
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSReceiver>,
         marker: DirectHandle<Symbol>,
     ) -> bool {
         let map = HeapObject::map(holder.op_arrow() as *const HeapObject);
@@ -2997,7 +2986,7 @@ impl LookupIterator {
             let entry = DescriptorArray::SearchWithCache(
                 descriptors.op_arrow(),
                 isolate,
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<Symbol>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<Symbol>(
                     marker.internal_op_deref_const_6bcd5(),
                 ),
                 map,
@@ -3088,9 +3077,7 @@ impl LookupIterator {
                 (*this).isolate_,
                 DirectHandle::<JSAny>::new_T_669::<JSReceiver>((*this).holder_),
                 internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Name>(
-                    *__Cr_optional_15d95::<internal_Tagged_c3d49<Name, Tagged_HeapObject>>::__Cr_value_f7c19(
-                        &raw mut maybe_name,
-                    ),
+                    *__Cr_optional_15d95::<internal_Tagged_c3d49<Name>>::__Cr_value_f7c19(&raw mut maybe_name),
                     (*this).isolate_,
                 ),
                 Self::DEFAULT,
@@ -3101,9 +3088,7 @@ impl LookupIterator {
             (*this).name_ = Self::name(it);
         } else {
             (*this).name_ = internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Name>(
-                *__Cr_optional_15d95::<internal_Tagged_c3d49<Name, Tagged_HeapObject>>::__Cr_value_f7c19(
-                    &raw mut maybe_name,
-                ),
+                *__Cr_optional_15d95::<internal_Tagged_c3d49<Name>>::__Cr_value_f7c19(&raw mut maybe_name),
                 (*this).isolate_,
             );
         }
@@ -3118,7 +3103,7 @@ impl LookupIterator {
 impl ConcurrentLookupIterator {
     pub unsafe fn TryGetOwnCowElement(
         isolate: *mut Isolate,
-        array_elements: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        array_elements: internal_Tagged_c3d49<FixedArray>,
         elements_kind: ElementsKind,
         array_length: i32,
         index: usize,
@@ -3149,8 +3134,8 @@ impl ConcurrentLookupIterator {
         {
             return __Cr_optional_15d95::<Tagged_Object>::__Cr_new_0c043();
         }
-        let result = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            array_elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let result = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            array_elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             index as u32,
         );
         //  ______________________________________
@@ -3174,8 +3159,8 @@ impl ConcurrentLookupIterator {
         result_out: *mut Tagged_Object,
         isolate: *mut Isolate,
         local_isolate: *mut LocalIsolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         elements_kind: ElementsKind,
         index: usize,
     ) -> ConcurrentLookupIterator_Result_ {
@@ -3209,8 +3194,8 @@ impl ConcurrentLookupIterator {
             {
                 return Self::kGaveUp;
             }
-            let result = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                elements_fixed_array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            let result = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                elements_fixed_array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 index as u32,
             );
             if IsHoleyElementsKindForRead(elements_kind)
@@ -3243,7 +3228,7 @@ impl ConcurrentLookupIterator {
                 SourceLocation::CurrentIfDebug(),
             );
             Self::TryGetOwnChar(
-                result_out as *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+                result_out as *mut internal_Tagged_c3d49<String_>,
                 isolate,
                 local_isolate,
                 wrapped_string,
@@ -3255,10 +3240,10 @@ impl ConcurrentLookupIterator {
     }
 
     pub unsafe fn TryGetOwnChar(
-        result_out: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        result_out: *mut internal_Tagged_c3d49<String_>,
         isolate: *mut Isolate,
         local_isolate: *mut LocalIsolate,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         index: usize,
     ) -> ConcurrentLookupIterator_Result_ {
         // The access guard below protects string accesses related to internalized
@@ -3283,7 +3268,7 @@ impl ConcurrentLookupIterator {
             return Self::kGaveUp;
         }
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-        let value = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<String_>(
+        let value = <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<String_>(
             roots.single_character_string(charcode as i32),
         );
         *result_out = value;
@@ -3296,14 +3281,14 @@ impl ConcurrentLookupIterator {
         holder: DirectHandle<JSGlobalObject>,
         name: DirectHandle<Name>,
         search_cached_property: ConcurrentLookupIterator_SearchCachedProperty,
-    ) -> optional_Tagged_PropertyCell {
+    ) -> __Cr_optional_15d95<internal_Tagged_c3d49<PropertyCell>> {
         let holder_map =
             HeapObject::map(holder.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject);
         if Map::is_access_check_needed(holder_map.op_arrow()) {
-            return optional_Tagged_PropertyCell::__Cr_new_0c043();
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<PropertyCell>>::__Cr_new_0c043();
         }
         if Map::has_named_interceptor(holder_map.op_arrow()) {
-            return optional_Tagged_PropertyCell::__Cr_new_0c043();
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<PropertyCell>>::__Cr_new_0c043();
         }
         let dict = JSGlobalObject::global_dictionary(
             holder.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -3316,18 +3301,19 @@ impl ConcurrentLookupIterator {
             kRelaxedLoad,
         );
         if !maybe_cell.base.base.base.base.base.__Cr_has_value_const_bef97() {
-            return optional_Tagged_PropertyCell::__Cr_new_0c043();
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<PropertyCell>>::__Cr_new_0c043();
         }
-        let mut cell = *optional_Tagged_PropertyCell::__Cr_value_f7c19(&raw mut maybe_cell);
+        let mut cell =
+            *__Cr_optional_15d95::<internal_Tagged_c3d49<PropertyCell>>::__Cr_value_f7c19(&raw mut maybe_cell);
         if PropertyCell::property_details_AcquireLoadTag(cell.op_arrow(), kAcquireLoad).kind()
             == property_kind::kAccessor
         {
             if search_cached_property == concurrent_lookup_iterator_search_cached_property::kNo {
-                return optional_Tagged_PropertyCell::__Cr_new_0c043();
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<PropertyCell>>::__Cr_new_0c043();
             }
             let maybe_accessor_pair = PropertyCell::value_AcquireLoadTag(cell.op_arrow(), kAcquireLoad);
             if !IsAccessorPair(maybe_accessor_pair) {
-                return optional_Tagged_PropertyCell::__Cr_new_0c043();
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<PropertyCell>>::__Cr_new_0c043();
             }
             let mut maybe_cached_property_name = FunctionTemplateInfo::TryGetCachedPropertyName(
                 isolate,
@@ -3341,13 +3327,13 @@ impl ConcurrentLookupIterator {
                 ),
             );
             if !maybe_cached_property_name.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                return optional_Tagged_PropertyCell::__Cr_new_0c043();
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<PropertyCell>>::__Cr_new_0c043();
             }
             maybe_cell = GlobalDictionary::TryFindPropertyCellForConcurrentLookupIterator(
                 dict.op_arrow(),
                 isolate,
                 direct_handle_T_LocalIsolate_ptr_145::<Name>(
-                    *__Cr_optional_15d95::<internal_Tagged_c3d49<Name, Tagged_HeapObject>>::__Cr_op_deref_67575(
+                    *__Cr_optional_15d95::<internal_Tagged_c3d49<Name>>::__Cr_op_deref_67575(
                         &raw mut maybe_cached_property_name,
                     ),
                     local_isolate,
@@ -3355,16 +3341,16 @@ impl ConcurrentLookupIterator {
                 kRelaxedLoad,
             );
             if !maybe_cell.base.base.base.base.base.__Cr_has_value_const_bef97() {
-                return optional_Tagged_PropertyCell::__Cr_new_0c043();
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<PropertyCell>>::__Cr_new_0c043();
             }
-            cell = *optional_Tagged_PropertyCell::__Cr_value_f7c19(&raw mut maybe_cell);
+            cell = *__Cr_optional_15d95::<internal_Tagged_c3d49<PropertyCell>>::__Cr_value_f7c19(&raw mut maybe_cell);
             if PropertyCell::property_details_AcquireLoadTag(cell.op_arrow(), kAcquireLoad).kind()
                 != property_kind::kData
             {
-                return optional_Tagged_PropertyCell::__Cr_new_0c043();
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<PropertyCell>>::__Cr_new_0c043();
             }
         }
-        optional_Tagged_PropertyCell::__Cr_new_T_389_124fd(cell)
+        __Cr_optional_15d95::<internal_Tagged_c3d49<PropertyCell>>::__Cr_new_T_389_124fd(cell)
     }
 }
 
@@ -3410,11 +3396,10 @@ impl LookupIterator {
     pub const kPrototypeChain: LookupIterator_Configuration = 1 << 1;
     /// Convenience combinations of bits.
     pub const OWN_SKIP_INTERCEPTOR: LookupIterator_Configuration = 0;
-    pub const OWN: LookupIterator_Configuration = LookupIterator::kInterceptor;
-    pub const PROTOTYPE_CHAIN_SKIP_INTERCEPTOR: LookupIterator_Configuration = LookupIterator::kPrototypeChain;
-    pub const PROTOTYPE_CHAIN: LookupIterator_Configuration =
-        LookupIterator::kPrototypeChain | LookupIterator::kInterceptor;
-    pub const DEFAULT: LookupIterator_Configuration = LookupIterator::PROTOTYPE_CHAIN;
+    pub const OWN: LookupIterator_Configuration = Self::kInterceptor;
+    pub const PROTOTYPE_CHAIN_SKIP_INTERCEPTOR: LookupIterator_Configuration = Self::kPrototypeChain;
+    pub const PROTOTYPE_CHAIN: LookupIterator_Configuration = Self::kPrototypeChain | Self::kInterceptor;
+    pub const DEFAULT: LookupIterator_Configuration = Self::PROTOTYPE_CHAIN;
 }
 
 pub type LookupIterator_State = u32;
@@ -3463,7 +3448,7 @@ impl LookupIterator {
     pub const TRANSITION: LookupIterator_State = 10;
     /// Set state_ to BEFORE_PROPERTY to ensure that the next lookup will be a
     /// PROPERTY lookup.
-    pub const BEFORE_PROPERTY: LookupIterator_State = LookupIterator::INTERCEPTOR;
+    pub const BEFORE_PROPERTY: LookupIterator_State = Self::INTERCEPTOR;
 
     #[inline]
     pub unsafe fn Restart(this: *mut Self) {
@@ -3561,8 +3546,8 @@ impl LookupIterator {
     #[inline]
     pub unsafe fn LookupInHolder_0(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        holder: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        holder: internal_Tagged_c3d49<JSReceiver>,
     ) -> LookupIterator_State {
         if IsSpecialReceiverMap(map) {
             Self::LookupInSpecialHolder_0(this, map, holder)
@@ -3574,8 +3559,8 @@ impl LookupIterator {
     #[inline]
     pub unsafe fn LookupInHolder_1(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        holder: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        holder: internal_Tagged_c3d49<JSReceiver>,
     ) -> LookupIterator_State {
         if IsSpecialReceiverMap(map) {
             Self::LookupInSpecialHolder_1(this, map, holder)
@@ -3711,10 +3696,10 @@ unsafe fn walk_with_name(
                     number = search(entries, count, key);
                 } else {
                     // `DescriptorArray::SearchWithCache`
-                    let cache = Isolate::descriptor_lookup_cache((*this).isolate_);
+                    let cache = Isolate::descriptor_lookup_cache(rt::Pointer::address((*this).isolate_));
                     let (source, unique) = (
-                        rt::bit_cast::<usize, internal_Tagged_c3d49<Map, Tagged_HeapObject>>(map),
-                        rt::bit_cast::<usize, internal_Tagged_c3d49<Name, Tagged_HeapObject>>(name),
+                        rt::bit_cast::<usize, internal_Tagged_c3d49<Map>>(map),
+                        rt::bit_cast::<usize, internal_Tagged_c3d49<Name>>(name),
                     );
                     let cached = DescriptorLookupCache::Lookup(cache, source, unique);
                     // kNotFound is a very large number then.
@@ -3840,7 +3825,7 @@ unsafe fn begin(
 ) {
     (*this).configuration_ = configuration;
     (*this).interceptor_state_ = lookup_iterator_interceptor_state::kUninitialized;
-    (*this).isolate_ = isolate;
+    (*this).isolate_ = isolate.into();
     (*this).name_ = name;
     (*this).transition_ = core::mem::zeroed();
     (*this).receiver_ = receiver;
@@ -3871,8 +3856,8 @@ unsafe fn finish(this: *mut LookupIterator, walk: Walk) {
     let mut holder = rt::bit_cast::<DirectHandle<JSAny>, DirectHandle<JSReceiver>>((*this).lookup_start_object_);
     if walk.holder != object_of(holder) {
         holder = DirectHandle::<JSReceiver>::internal_new_T_Isolate_ptr_439a9(
-            rt::bit_cast::<usize, internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>>(walk.holder),
-            (*this).isolate_,
+            rt::bit_cast::<usize, internal_Tagged_c3d49<JSReceiver>>(walk.holder),
+            rt::Pointer::address((*this).isolate_),
         );
     }
     end(this, walk.state, walk.details, walk.number, holder);
@@ -3900,9 +3885,8 @@ unsafe fn look_up_name(this: *mut LookupIterator, name: usize) {
         if !prototypes {
             return empty(this, NOTHING);
         }
-        holder = rt::bit_cast::<internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>, usize>(
-            LookupIterator::GetRootForNonJSReceiver(this),
-        );
+        holder =
+            rt::bit_cast::<internal_Tagged_c3d49<JSReceiver>, usize>(LookupIterator::GetRootForNonJSReceiver(this));
         map = object_at(holder, 0);
         kind = word(map, TYPE_AND_BITS) & 0xffff;
     }
@@ -4062,6 +4046,6 @@ unsafe fn fetch(
     }
     DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
         rt::bit_cast::<usize, Tagged_Object>((holder & CAGE).wrapping_add(value as usize)),
-        (*this).isolate_,
+        rt::Pointer::address((*this).isolate_),
     )
 }

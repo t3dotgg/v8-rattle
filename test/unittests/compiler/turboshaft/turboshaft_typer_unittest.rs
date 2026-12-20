@@ -12,7 +12,7 @@ use crate::lib::__vector::vector::{
     vector_string,
 };
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::macros::Use;
 use crate::src::base::small_vector::{SmallVector_u32_16, SmallVector_usize_16, base_kInlineSize_d7631};
@@ -23,7 +23,7 @@ use crate::src::compiler::turboshaft::types::{
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     CmpHelperLE_Slices_Word32Type_Word32Type, CmpHelperLE_Slices_Word64Type_Word64Type,
 };
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithZoneMixin};
+use crate::test_::unittests::test_utils::TestWithNativeContextAndZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, CmpHelperLE, CmpHelperLE_Type_ref, EqHelper, Test, Test_Setup_should_be_spelled_SetUp,
 };
@@ -43,7 +43,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::GetBoolAssertio
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WordTyperTest<T> {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
     pub _of: std::marker::PhantomData<T>,
 }
 
@@ -80,12 +80,12 @@ pub static WordTyperTest_Word32Type_VTABLE: rt::Const<(rt::VTable<WordTyperTest_
 impl WordTyperTest<WordType<32>> {
     #[inline]
     pub unsafe fn turboshaft_dtor_11caa(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 
     #[inline]
     pub unsafe fn turboshaft_ctor_210f7(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) = &raw const WordTyperTest_Word32Type_VTABLE.0.0.slots as *const rt::Table;
     }
 }
@@ -111,12 +111,12 @@ pub static WordTyperTest_Word64Type_VTABLE: rt::Const<(rt::VTable<WordTyperTest_
 impl WordTyperTest<WordType<64>> {
     #[inline]
     pub unsafe fn turboshaft_dtor_2fdcf(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 
     #[inline]
     pub unsafe fn turboshaft_ctor_cd32f(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) = &raw const WordTyperTest_Word64Type_VTABLE.0.0.slots as *const rt::Table;
     }
 }
@@ -124,7 +124,7 @@ impl WordTyperTest<WordType<64>> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FloatTyperTest<T> {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
     pub _of: std::marker::PhantomData<T>,
 }
 
@@ -161,12 +161,12 @@ pub static FloatTyperTest_Float32Type_VTABLE: rt::Const<(rt::VTable<FloatTyperTe
 impl FloatTyperTest<FloatType<32>> {
     #[inline]
     pub unsafe fn turboshaft_dtor_e2677(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 
     #[inline]
     pub unsafe fn turboshaft_ctor_93fe2(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) = &raw const FloatTyperTest_Float32Type_VTABLE.0.0.slots as *const rt::Table;
     }
 }
@@ -192,12 +192,12 @@ pub static FloatTyperTest_Float64Type_VTABLE: rt::Const<(rt::VTable<FloatTyperTe
 impl FloatTyperTest<FloatType<64>> {
     #[inline]
     pub unsafe fn turboshaft_dtor_8346a(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 
     #[inline]
     pub unsafe fn turboshaft_ctor_bdc08(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) = &raw const FloatTyperTest_Float64Type_VTABLE.0.0.slots as *const rt::Table;
     }
 }
@@ -346,7 +346,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                 &WordOperationTyper::<32>::Add(
                     &WordType::<32>::turboshaft_Any_a89b2(),
                     &WordType::<32>::turboshaft_Any_a89b2(),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -377,7 +377,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                 &WordOperationTyper::<32>::Add(
                     &WordType::<32>::turboshaft_Any_a89b2(),
                     &WordType::<32>::turboshaft_Any_a89b2(),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -412,7 +412,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         42,
                     ),
                     &WordType::<32>::turboshaft_Any_a89b2(),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -446,7 +446,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         42,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -484,7 +484,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         },
                     ),
                     &WordType::<32>::turboshaft_Any_a89b2(),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -521,7 +521,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                             __size_: 3,
                         },
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -557,7 +557,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         1020,
                     ),
                     &WordType::<32>::turboshaft_Any_a89b2(),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -592,7 +592,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         800,
                         1020,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
@@ -634,7 +634,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         10003,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
@@ -674,7 +674,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         8,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
@@ -714,7 +714,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
@@ -754,7 +754,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         max,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
@@ -794,7 +794,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         12,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
@@ -834,7 +834,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         u32::MAX - 8,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
@@ -874,7 +874,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         max,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -914,7 +914,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         max,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
@@ -953,7 +953,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
@@ -987,7 +987,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         0,
                     ),
                     &raw const set1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
@@ -1024,7 +1024,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         2005,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_19 = rt::guard(&raw mut gtest_ar);
@@ -1061,7 +1061,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         2005,
                     ),
                     &raw const set1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_20 = rt::guard(&raw mut gtest_ar);
@@ -1101,7 +1101,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         u32::MAX - 4,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_21 = rt::guard(&raw mut gtest_ar);
@@ -1141,7 +1141,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         u32::MAX - 4,
                     ),
                     &raw const set1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_22 = rt::guard(&raw mut gtest_ar);
@@ -1178,7 +1178,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         max,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_23 = rt::guard(&raw mut gtest_ar);
@@ -1215,7 +1215,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         max,
                     ),
                     &raw const set1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_24 = rt::guard(&raw mut gtest_ar);
@@ -1256,7 +1256,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_25 = rt::guard(&raw mut gtest_ar);
@@ -1290,7 +1290,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         0,
                     ),
                     &raw const set2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_26 = rt::guard(&raw mut gtest_ar);
@@ -1330,7 +1330,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         4,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_27 = rt::guard(&raw mut gtest_ar);
@@ -1370,7 +1370,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         4,
                     ),
                     &raw const set2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_28 = rt::guard(&raw mut gtest_ar);
@@ -1410,7 +1410,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         u32::MAX - 50,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_29 = rt::guard(&raw mut gtest_ar);
@@ -1450,7 +1450,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         u32::MAX - 50,
                     ),
                     &raw const set2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_30 = rt::guard(&raw mut gtest_ar);
@@ -1490,7 +1490,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         max,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_31 = rt::guard(&raw mut gtest_ar);
@@ -1530,7 +1530,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         max,
                     ),
                     &raw const set2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_32 = rt::guard(&raw mut gtest_ar);
@@ -1567,7 +1567,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_33 = rt::guard(&raw mut gtest_ar);
@@ -1601,7 +1601,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         0,
                     ),
                     &raw const range1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_34 = rt::guard(&raw mut gtest_ar);
@@ -1639,7 +1639,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         812,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_35 = rt::guard(&raw mut gtest_ar);
@@ -1677,7 +1677,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         812,
                     ),
                     &raw const range1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_36 = rt::guard(&raw mut gtest_ar);
@@ -1715,7 +1715,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         u32::MAX - 103,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_37 = rt::guard(&raw mut gtest_ar);
@@ -1753,7 +1753,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         u32::MAX - 103,
                     ),
                     &raw const range1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_38 = rt::guard(&raw mut gtest_ar);
@@ -1791,7 +1791,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         u32::MAX - 5,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_39 = rt::guard(&raw mut gtest_ar);
@@ -1829,7 +1829,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         u32::MAX - 5,
                     ),
                     &raw const range1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_40 = rt::guard(&raw mut gtest_ar);
@@ -1867,7 +1867,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         max,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_41 = rt::guard(&raw mut gtest_ar);
@@ -1905,7 +1905,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         max,
                     ),
                     &raw const range1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_42 = rt::guard(&raw mut gtest_ar);
@@ -1945,7 +1945,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_43 = rt::guard(&raw mut gtest_ar);
@@ -1979,7 +1979,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         0,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_44 = rt::guard(&raw mut gtest_ar);
@@ -2017,7 +2017,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         14,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_45 = rt::guard(&raw mut gtest_ar);
@@ -2055,7 +2055,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         14,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_46 = rt::guard(&raw mut gtest_ar);
@@ -2093,7 +2093,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         101,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_47 = rt::guard(&raw mut gtest_ar);
@@ -2131,7 +2131,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         101,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_48 = rt::guard(&raw mut gtest_ar);
@@ -2169,7 +2169,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         200,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_49 = rt::guard(&raw mut gtest_ar);
@@ -2207,7 +2207,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         200,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_50 = rt::guard(&raw mut gtest_ar);
@@ -2245,7 +2245,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Constant,
                         max,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_51 = rt::guard(&raw mut gtest_ar);
@@ -2283,7 +2283,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         max,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_52 = rt::guard(&raw mut gtest_ar);
@@ -2326,7 +2326,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                 &WordOperationTyper::<32>::Add(
                     &raw const set1,
                     &raw const set1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_53 = rt::guard(&raw mut gtest_ar);
@@ -2363,7 +2363,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                 &WordOperationTyper::<32>::Add(
                     &raw const set1,
                     &raw const set1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_54 = rt::guard(&raw mut gtest_ar);
@@ -2406,7 +2406,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                             __size_: 3,
                         },
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_55 = rt::guard(&raw mut gtest_ar);
@@ -2449,7 +2449,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         },
                     ),
                     &raw const set1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_56 = rt::guard(&raw mut gtest_ar);
@@ -2492,7 +2492,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                             __size_: 4,
                         },
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_57 = rt::guard(&raw mut gtest_ar);
@@ -2535,7 +2535,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         },
                     ),
                     &raw const set1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_58 = rt::guard(&raw mut gtest_ar);
@@ -2578,7 +2578,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                             __size_: 5,
                         },
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_59 = rt::guard(&raw mut gtest_ar);
@@ -2621,7 +2621,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         },
                     ),
                     &raw const set1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_60 = rt::guard(&raw mut gtest_ar);
@@ -2665,7 +2665,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                             __size_: 3,
                         },
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_61 = rt::guard(&raw mut gtest_ar);
@@ -2709,7 +2709,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         },
                     ),
                     &raw const set1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_62 = rt::guard(&raw mut gtest_ar);
@@ -2753,7 +2753,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const Set,
                         initializer_list::<u32> { __begin_: &[0u32, 55] as *const [u32; 2] as *const u32, __size_: 2 },
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_63 = rt::guard(&raw mut gtest_ar);
@@ -2791,7 +2791,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         initializer_list::<u32> { __begin_: &[0u32, 55] as *const [u32; 2] as *const u32, __size_: 2 },
                     ),
                     &raw const range1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_64 = rt::guard(&raw mut gtest_ar);
@@ -2832,7 +2832,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                             __size_: 3,
                         },
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_65 = rt::guard(&raw mut gtest_ar);
@@ -2873,7 +2873,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         },
                     ),
                     &raw const range1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_66 = rt::guard(&raw mut gtest_ar);
@@ -2905,7 +2905,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const t_201
                     } as *const WordType<32>, __size_: 3 });
                     t_200.live()
-                }, &WordOperationTyper::<32>::Add(&raw const range1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<32>>::call(&raw const Set, initializer_list::<u32> { __begin_: &[112u32, u32::MAX - 10094, u32::MAX - 950] as *const [u32; 3] as *const u32, __size_: 3 }), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+                }, &WordOperationTyper::<32>::Add(&raw const range1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<32>>::call(&raw const Set, initializer_list::<u32> { __begin_: &[112u32, u32::MAX - 10094, u32::MAX - 950] as *const [u32; 3] as *const u32, __size_: 3 }), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             }
             let _gtest_ar_67 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2936,7 +2936,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         &raw const t_206
                     } as *const WordType<32>, __size_: 3 });
                     t_205.live()
-                }, &WordOperationTyper::<32>::Add(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<32>>::call(&raw const Set, initializer_list::<u32> { __begin_: &[112u32, u32::MAX - 10094, u32::MAX - 950] as *const [u32; 3] as *const u32, __size_: 3 }), &raw const range1, WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+                }, &WordOperationTyper::<32>::Add(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<32>>::call(&raw const Set, initializer_list::<u32> { __begin_: &[112u32, u32::MAX - 10094, u32::MAX - 950] as *const [u32; 3] as *const u32, __size_: 3 }), &raw const range1, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             }
             let _gtest_ar_68 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -2987,7 +2987,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                                 __size_: 2,
                             },
                         ),
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                 );
             }
@@ -3040,7 +3040,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                             },
                         ),
                         &raw const range1,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                 );
             }
@@ -3083,7 +3083,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                             __size_: 3,
                         },
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_71 = rt::guard(&raw mut gtest_ar);
@@ -3125,7 +3125,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         },
                     ),
                     &raw const range1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_72 = rt::guard(&raw mut gtest_ar);
@@ -3183,7 +3183,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                                 __size_: 2,
                             },
                         ),
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                 );
             }
@@ -3236,7 +3236,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                             },
                         ),
                         &raw const range2,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                 );
             }
@@ -3290,7 +3290,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                                 __size_: 4,
                             },
                         ),
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                 );
             }
@@ -3344,7 +3344,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                             },
                         ),
                         &raw const range2,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                 );
             }
@@ -3397,7 +3397,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                                 __size_: 2,
                             },
                         ),
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                 );
             }
@@ -3450,7 +3450,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                             },
                         ),
                         &raw const range2,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                 );
             }
@@ -3504,7 +3504,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                                 __size_: 2,
                             },
                         ),
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                 );
             }
@@ -3558,7 +3558,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                             },
                         ),
                         &raw const range2,
-                        WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                        TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                     ),
                 );
             }
@@ -3602,7 +3602,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         0,
                         2,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_81 = rt::guard(&raw mut gtest_ar);
@@ -3641,7 +3641,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         2,
                     ),
                     &raw const range1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_82 = rt::guard(&raw mut gtest_ar);
@@ -3680,7 +3680,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         1000,
                         22000,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_83 = rt::guard(&raw mut gtest_ar);
@@ -3719,7 +3719,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         22000,
                     ),
                     &raw const range1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_84 = rt::guard(&raw mut gtest_ar);
@@ -3758,7 +3758,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         0,
                         u32::MAX - 1000,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_85 = rt::guard(&raw mut gtest_ar);
@@ -3797,7 +3797,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         u32::MAX - 1000,
                     ),
                     &raw const range1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_86 = rt::guard(&raw mut gtest_ar);
@@ -3837,7 +3837,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         u32::MAX - 800,
                         u32::MAX - 700,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_87 = rt::guard(&raw mut gtest_ar);
@@ -3877,7 +3877,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         u32::MAX - 700,
                     ),
                     &raw const range1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_88 = rt::guard(&raw mut gtest_ar);
@@ -3916,7 +3916,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         u32::MAX - 5,
                         max,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_89 = rt::guard(&raw mut gtest_ar);
@@ -3955,7 +3955,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         max,
                     ),
                     &raw const range1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_90 = rt::guard(&raw mut gtest_ar);
@@ -4000,7 +4000,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         0,
                         8,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_91 = rt::guard(&raw mut gtest_ar);
@@ -4039,7 +4039,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         8,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_92 = rt::guard(&raw mut gtest_ar);
@@ -4078,7 +4078,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         2000,
                         90000,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_93 = rt::guard(&raw mut gtest_ar);
@@ -4117,7 +4117,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         90000,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_94 = rt::guard(&raw mut gtest_ar);
@@ -4157,7 +4157,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         u32::MAX - 400,
                         u32::MAX - 200,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_95 = rt::guard(&raw mut gtest_ar);
@@ -4197,7 +4197,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         u32::MAX - 200,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_96 = rt::guard(&raw mut gtest_ar);
@@ -4236,7 +4236,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         0,
                         u32::MAX - 82,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_97 = rt::guard(&raw mut gtest_ar);
@@ -4275,7 +4275,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         u32::MAX - 82,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_98 = rt::guard(&raw mut gtest_ar);
@@ -4310,7 +4310,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         0,
                         u32::MAX - 81,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_99 = rt::guard(&raw mut gtest_ar);
@@ -4345,7 +4345,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         u32::MAX - 81,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_100 = rt::guard(&raw mut gtest_ar);
@@ -4380,7 +4380,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         20,
                         u32::MAX - 20,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_101 = rt::guard(&raw mut gtest_ar);
@@ -4415,7 +4415,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         u32::MAX - 20,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_102 = rt::guard(&raw mut gtest_ar);
@@ -4451,7 +4451,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                 &WordOperationTyper::<32>::Add(
                     &raw const range2,
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_103 = rt::guard(&raw mut gtest_ar);
@@ -4486,7 +4486,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                 &WordOperationTyper::<32>::Add(
                     &raw const range2,
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_104 = rt::guard(&raw mut gtest_ar);
@@ -4525,7 +4525,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         u32::MAX - 2,
                         2,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_105 = rt::guard(&raw mut gtest_ar);
@@ -4564,7 +4564,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         2,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_106 = rt::guard(&raw mut gtest_ar);
@@ -4603,7 +4603,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         1000,
                         100,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_107 = rt::guard(&raw mut gtest_ar);
@@ -4642,7 +4642,7 @@ impl WordTyperTest_Add_Test<WordType<32>> {
                         100,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_108 = rt::guard(&raw mut gtest_ar);
@@ -4734,7 +4734,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                 &WordOperationTyper::<64>::Add_Word64Type_ref(
                     &WordType::<64>::turboshaft_Any_2fdb6(),
                     &WordType::<64>::turboshaft_Any_2fdb6(),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4765,7 +4765,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                 &WordOperationTyper::<64>::Add_Word64Type_ref(
                     &WordType::<64>::turboshaft_Any_2fdb6(),
                     &WordType::<64>::turboshaft_Any_2fdb6(),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -4800,7 +4800,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         42,
                     ),
                     &WordType::<64>::turboshaft_Any_2fdb6(),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -4834,7 +4834,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const Constant,
                         42,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -4858,7 +4858,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         // {x1, ..., xn} + Any
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"T::Any()".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Set({8, 11, 922}), T::Any(), this->zone())".as_ptr(), &WordType::<64>::turboshaft_Any_2fdb6(), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[8usize, 11, 922] as *const [usize; 3] as *const usize, __size_: 3 }), &WordType::<64>::turboshaft_Any_2fdb6(), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"T::Any()".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Set({8, 11, 922}), T::Any(), this->zone())".as_ptr(), &WordType::<64>::turboshaft_Any_2fdb6(), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[8usize, 11, 922] as *const [usize; 3] as *const usize, __size_: 3 }), &WordType::<64>::turboshaft_Any_2fdb6(), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -4879,7 +4879,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"T::Any()".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(T::Any(), Set({8, 11, 922}), this->zone())".as_ptr(), &WordType::<64>::turboshaft_Any_2fdb6(), &WordOperationTyper::<64>::Add_Word64Type_ref(&WordType::<64>::turboshaft_Any_2fdb6(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[8usize, 11, 922] as *const [usize; 3] as *const usize, __size_: 3 }), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"T::Any()".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(T::Any(), Set({8, 11, 922}), this->zone())".as_ptr(), &WordType::<64>::turboshaft_Any_2fdb6(), &WordOperationTyper::<64>::Add_Word64Type_ref(&WordType::<64>::turboshaft_Any_2fdb6(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[8usize, 11, 922] as *const [usize; 3] as *const usize, __size_: 3 }), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -4913,7 +4913,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         1020,
                     ),
                     &WordType::<64>::turboshaft_Any_2fdb6(),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -4948,7 +4948,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         800,
                         1020,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
@@ -4990,7 +4990,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const Constant,
                         10003,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
@@ -5030,7 +5030,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const Constant,
                         8,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
@@ -5070,7 +5070,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const Constant,
                         0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
@@ -5110,7 +5110,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const Constant,
                         max,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
@@ -5150,7 +5150,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const Constant,
                         12,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
@@ -5190,7 +5190,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const Constant,
                         usize::MAX - 8,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
@@ -5230,7 +5230,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const Constant,
                         max,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -5270,7 +5270,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const Constant,
                         max,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
@@ -5310,7 +5310,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const Constant,
                         0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
@@ -5344,7 +5344,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         0,
                     ),
                     &raw const set1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
@@ -5367,7 +5367,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({2005, 2092})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set1, Constant(2005), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[2005usize, 2092] as *const [usize; 2] as *const usize, __size_: 2 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, 2005), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({2005, 2092})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set1, Constant(2005), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[2005usize, 2092] as *const [usize; 2] as *const usize, __size_: 2 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, 2005), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_19 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -5388,7 +5388,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({2005, 2092})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Constant(2005), set1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[2005usize, 2092] as *const [usize; 2] as *const usize, __size_: 2 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, 2005), &raw const set1, WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({2005, 2092})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Constant(2005), set1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[2005usize, 2092] as *const [usize; 2] as *const usize, __size_: 2 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, 2005), &raw const set1, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_20 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -5409,7 +5409,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({82, max - 4})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set1, Constant(max - 4), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[82usize, usize::MAX - 4] as *const [usize; 2] as *const usize, __size_: 2 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, usize::MAX - 4), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({82, max - 4})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set1, Constant(max - 4), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[82usize, usize::MAX - 4] as *const [usize; 2] as *const usize, __size_: 2 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, usize::MAX - 4), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_21 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -5430,7 +5430,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({82, max - 4})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Constant(max - 4), set1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[82usize, usize::MAX - 4] as *const [usize; 2] as *const usize, __size_: 2 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, usize::MAX - 4), &raw const set1, WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({82, max - 4})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Constant(max - 4), set1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[82usize, usize::MAX - 4] as *const [usize; 2] as *const usize, __size_: 2 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, usize::MAX - 4), &raw const set1, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_22 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -5451,7 +5451,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({86, max})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set1, Constant(max), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[86usize, max] as *const [usize; 2] as *const usize, __size_: 2 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, max), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({86, max})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set1, Constant(max), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[86usize, max] as *const [usize; 2] as *const usize, __size_: 2 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, max), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_23 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -5472,7 +5472,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({86, max})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Constant(max), set1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[86usize, max] as *const [usize; 2] as *const usize, __size_: 2 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, max), &raw const set1, WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({86, max})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Constant(max), set1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[86usize, max] as *const [usize; 2] as *const usize, __size_: 2 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, max), &raw const set1, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_24 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -5512,7 +5512,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const Constant,
                         0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_25 = rt::guard(&raw mut gtest_ar);
@@ -5546,7 +5546,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         0,
                     ),
                     &raw const set2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_26 = rt::guard(&raw mut gtest_ar);
@@ -5569,7 +5569,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({19, 25029, max - 95})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set2, Constant(4), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[19usize, 25029, usize::MAX - 95] as *const [usize; 3] as *const usize, __size_: 3 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set2, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, 4), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({19, 25029, max - 95})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set2, Constant(4), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[19usize, 25029, usize::MAX - 95] as *const [usize; 3] as *const usize, __size_: 3 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set2, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, 4), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_27 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -5590,7 +5590,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({19, 25029, max - 95})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Constant(4), set2, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[19usize, 25029, usize::MAX - 95] as *const [usize; 3] as *const usize, __size_: 3 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, 4), &raw const set2, WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({19, 25029, max - 95})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Constant(4), set2, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[19usize, 25029, usize::MAX - 95] as *const [usize; 3] as *const usize, __size_: 3 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, 4), &raw const set2, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_28 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -5611,7 +5611,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({24974, max - 150, max - 35})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set2, Constant(max - 50), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[24974usize, usize::MAX - 150, usize::MAX - 35] as *const [usize; 3] as *const usize, __size_: 3 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set2, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, usize::MAX - 50), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({24974, max - 150, max - 35})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set2, Constant(max - 50), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[24974usize, usize::MAX - 150, usize::MAX - 35] as *const [usize; 3] as *const usize, __size_: 3 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set2, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, usize::MAX - 50), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_29 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -5632,7 +5632,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({24974, max - 150, max - 35})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Constant(max - 50), set2, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[24974usize, usize::MAX - 150, usize::MAX - 35] as *const [usize; 3] as *const usize, __size_: 3 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, usize::MAX - 50), &raw const set2, WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({24974, max - 150, max - 35})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Constant(max - 50), set2, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[24974usize, usize::MAX - 150, usize::MAX - 35] as *const [usize; 3] as *const usize, __size_: 3 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, usize::MAX - 50), &raw const set2, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_30 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -5653,7 +5653,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({14, 25024, max - 100})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set2, Constant(max), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[14usize, 25024, usize::MAX - 100] as *const [usize; 3] as *const usize, __size_: 3 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set2, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, max), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({14, 25024, max - 100})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set2, Constant(max), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[14usize, 25024, usize::MAX - 100] as *const [usize; 3] as *const usize, __size_: 3 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set2, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, max), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_31 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -5674,7 +5674,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({14, 25024, max - 100})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Constant(max), set2, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[14usize, 25024, usize::MAX - 100] as *const [usize; 3] as *const usize, __size_: 3 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, max), &raw const set2, WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({14, 25024, max - 100})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Constant(max), set2, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[14usize, 25024, usize::MAX - 100] as *const [usize; 3] as *const usize, __size_: 3 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_614af::<WordType<64>>::call_usize(&raw const Constant, max), &raw const set2, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_32 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -5712,7 +5712,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const Constant,
                         0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_33 = rt::guard(&raw mut gtest_ar);
@@ -5746,7 +5746,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         0,
                     ),
                     &raw const range1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_34 = rt::guard(&raw mut gtest_ar);
@@ -5784,7 +5784,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const Constant,
                         812,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_35 = rt::guard(&raw mut gtest_ar);
@@ -5822,7 +5822,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         812,
                     ),
                     &raw const range1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_36 = rt::guard(&raw mut gtest_ar);
@@ -5860,7 +5860,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const Constant,
                         usize::MAX - 103,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_37 = rt::guard(&raw mut gtest_ar);
@@ -5898,7 +5898,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         usize::MAX - 103,
                     ),
                     &raw const range1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_38 = rt::guard(&raw mut gtest_ar);
@@ -5936,7 +5936,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const Constant,
                         usize::MAX - 5,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_39 = rt::guard(&raw mut gtest_ar);
@@ -5974,7 +5974,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         usize::MAX - 5,
                     ),
                     &raw const range1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_40 = rt::guard(&raw mut gtest_ar);
@@ -6012,7 +6012,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const Constant,
                         max,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_41 = rt::guard(&raw mut gtest_ar);
@@ -6050,7 +6050,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         max,
                     ),
                     &raw const range1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_42 = rt::guard(&raw mut gtest_ar);
@@ -6090,7 +6090,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const Constant,
                         0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_43 = rt::guard(&raw mut gtest_ar);
@@ -6124,7 +6124,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         0,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_44 = rt::guard(&raw mut gtest_ar);
@@ -6162,7 +6162,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const Constant,
                         14,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_45 = rt::guard(&raw mut gtest_ar);
@@ -6200,7 +6200,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         14,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_46 = rt::guard(&raw mut gtest_ar);
@@ -6238,7 +6238,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const Constant,
                         101,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_47 = rt::guard(&raw mut gtest_ar);
@@ -6276,7 +6276,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         101,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_48 = rt::guard(&raw mut gtest_ar);
@@ -6314,7 +6314,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const Constant,
                         200,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_49 = rt::guard(&raw mut gtest_ar);
@@ -6352,7 +6352,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         200,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_50 = rt::guard(&raw mut gtest_ar);
@@ -6390,7 +6390,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const Constant,
                         max,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_51 = rt::guard(&raw mut gtest_ar);
@@ -6428,7 +6428,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         max,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_52 = rt::guard(&raw mut gtest_ar);
@@ -6458,7 +6458,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
             );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({0, 87, (87 + 87)})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set1, set1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 87, (87i32 + 87) as usize] as *const [usize; 3] as *const usize, __size_: 3 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set1, &raw const set1, WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({0, 87, (87 + 87)})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set1, set1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 87, (87i32 + 87) as usize] as *const [usize; 3] as *const usize, __size_: 3 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set1, &raw const set1, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_53 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6479,7 +6479,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({0, 87, (87 + 87)})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set1, set1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 87, (87i32 + 87) as usize] as *const [usize; 3] as *const usize, __size_: 3 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set1, &raw const set1, WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({0, 87, (87 + 87)})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set1, set1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 87, (87i32 + 87) as usize] as *const [usize; 3] as *const usize, __size_: 3 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set1, &raw const set1, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_54 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6500,7 +6500,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({3, 4, 5, 90, 91})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set1, Set({3, 4, 5}), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[3usize, 4, 5, 90, 91] as *const [usize; 5] as *const usize, __size_: 5 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[3usize, 4, 5] as *const [usize; 3] as *const usize, __size_: 3 }), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({3, 4, 5, 90, 91})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set1, Set({3, 4, 5}), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[3usize, 4, 5, 90, 91] as *const [usize; 5] as *const usize, __size_: 5 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[3usize, 4, 5] as *const [usize; 3] as *const usize, __size_: 3 }), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_55 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6521,7 +6521,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({3, 4, 5, 90, 91})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Set({3, 4, 5}), set1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[3usize, 4, 5, 90, 91] as *const [usize; 5] as *const usize, __size_: 5 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[3usize, 4, 5] as *const [usize; 3] as *const usize, __size_: 3 }), &raw const set1, WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({3, 4, 5, 90, 91})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Set({3, 4, 5}), set1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[3usize, 4, 5, 90, 91] as *const [usize; 5] as *const usize, __size_: 5 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[3usize, 4, 5] as *const [usize; 3] as *const usize, __size_: 3 }), &raw const set1, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_56 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6542,7 +6542,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({3, 7, 11, 90, 94, 98, 114, 201})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set1, Set({3, 7, 11, 114}), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[3usize, 7, 11, 90, 94, 98, 114, 201] as *const [usize; 8] as *const usize, __size_: 8 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[3usize, 7, 11, 114] as *const [usize; 4] as *const usize, __size_: 4 }), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({3, 7, 11, 90, 94, 98, 114, 201})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set1, Set({3, 7, 11, 114}), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[3usize, 7, 11, 90, 94, 98, 114, 201] as *const [usize; 8] as *const usize, __size_: 8 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[3usize, 7, 11, 114] as *const [usize; 4] as *const usize, __size_: 4 }), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_57 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6563,7 +6563,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({3, 7, 11, 90, 94, 98, 114, 201})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Set({3, 7, 11, 114}), set1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[3usize, 7, 11, 90, 94, 98, 114, 201] as *const [usize; 8] as *const usize, __size_: 8 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[3usize, 7, 11, 114] as *const [usize; 4] as *const usize, __size_: 4 }), &raw const set1, WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({3, 7, 11, 90, 94, 98, 114, 201})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Set({3, 7, 11, 114}), set1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[3usize, 7, 11, 90, 94, 98, 114, 201] as *const [usize; 8] as *const usize, __size_: 8 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[3usize, 7, 11, 114] as *const [usize; 4] as *const usize, __size_: 4 }), &raw const set1, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_58 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6584,7 +6584,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({0, 1, 86, 87, 88, 174, 200, 287, max})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set1, Set({0, 1, 87, 200, max}), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 1, 86, 87, 88, 174, 200, 287, max] as *const [usize; 9] as *const usize, __size_: 9 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 1, 87, 200, max] as *const [usize; 5] as *const usize, __size_: 5 }), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({0, 1, 86, 87, 88, 174, 200, 287, max})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set1, Set({0, 1, 87, 200, max}), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 1, 86, 87, 88, 174, 200, 287, max] as *const [usize; 9] as *const usize, __size_: 9 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 1, 87, 200, max] as *const [usize; 5] as *const usize, __size_: 5 }), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_59 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6605,7 +6605,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({0, 1, 86, 87, 88, 174, 200, 287, max})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Set({0, 1, 87, 200, max}), set1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 1, 86, 87, 88, 174, 200, 287, max] as *const [usize; 9] as *const usize, __size_: 9 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 1, 87, 200, max] as *const [usize; 5] as *const usize, __size_: 5 }), &raw const set1, WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({0, 1, 86, 87, 88, 174, 200, 287, max})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Set({0, 1, 87, 200, max}), set1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 1, 86, 87, 88, 174, 200, 287, max] as *const [usize; 9] as *const usize, __size_: 9 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 1, 87, 200, max] as *const [usize; 5] as *const usize, __size_: 5 }), &raw const set1, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_60 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6626,7 +6626,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({0, 77, 86, max - 86, max - 9, max})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set1, Set({max - 86, max - 9, max}), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 77, 86, usize::MAX - 86, usize::MAX - 9, max] as *const [usize; 6] as *const usize, __size_: 6 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[usize::MAX - 86, usize::MAX - 9, max] as *const [usize; 3] as *const usize, __size_: 3 }), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({0, 77, 86, max - 86, max - 9, max})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(set1, Set({max - 86, max - 9, max}), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 77, 86, usize::MAX - 86, usize::MAX - 9, max] as *const [usize; 6] as *const usize, __size_: 6 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const set1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[usize::MAX - 86, usize::MAX - 9, max] as *const [usize; 3] as *const usize, __size_: 3 }), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_61 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6647,7 +6647,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({0, 77, 86, max - 86, max - 9, max})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Set({max - 86, max - 9, max}), set1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 77, 86, usize::MAX - 86, usize::MAX - 9, max] as *const [usize; 6] as *const usize, __size_: 6 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[usize::MAX - 86, usize::MAX - 9, max] as *const [usize; 3] as *const usize, __size_: 3 }), &raw const set1, WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Set({0, 77, 86, max - 86, max - 9, max})".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Set({max - 86, max - 9, max}), set1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 77, 86, usize::MAX - 86, usize::MAX - 9, max] as *const [usize; 6] as *const usize, __size_: 6 }), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[usize::MAX - 86, usize::MAX - 9, max] as *const [usize; 3] as *const usize, __size_: 3 }), &raw const set1, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_62 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6674,7 +6674,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Range(400, 1046)".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(range1, Set({0, 55}), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_682df::<WordType<64>>::call_usize(&raw const Range, 400, 1046), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const range1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 55] as *const [usize; 2] as *const usize, __size_: 2 }), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Range(400, 1046)".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(range1, Set({0, 55}), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_682df::<WordType<64>>::call_usize(&raw const Range, 400, 1046), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const range1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 55] as *const [usize; 2] as *const usize, __size_: 2 }), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_63 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6695,7 +6695,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Range(400, 1046)".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Set({0, 55}), range1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_682df::<WordType<64>>::call_usize(&raw const Range, 400, 1046), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 55] as *const [usize; 2] as *const usize, __size_: 2 }), &raw const range1, WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Range(400, 1046)".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Set({0, 55}), range1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_682df::<WordType<64>>::call_usize(&raw const Range, 400, 1046), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 55] as *const [usize; 2] as *const usize, __size_: 2 }), &raw const range1, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_64 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6716,7 +6716,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Range(449, 101000)".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(range1, Set({49, 110, 100009}), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_682df::<WordType<64>>::call_usize(&raw const Range, 449, 101000), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const range1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[49usize, 110, 100009] as *const [usize; 3] as *const usize, __size_: 3 }), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Range(449, 101000)".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(range1, Set({49, 110, 100009}), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_682df::<WordType<64>>::call_usize(&raw const Range, 449, 101000), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const range1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[49usize, 110, 100009] as *const [usize; 3] as *const usize, __size_: 3 }), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_65 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6737,7 +6737,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Range(449, 101000)".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Set({49, 110, 100009}), range1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_682df::<WordType<64>>::call_usize(&raw const Range, 449, 101000), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[49usize, 110, 100009] as *const [usize; 3] as *const usize, __size_: 3 }), &raw const range1, WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Range(449, 101000)".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Set({49, 110, 100009}), range1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_682df::<WordType<64>>::call_usize(&raw const Range, 449, 101000), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[49usize, 110, 100009] as *const [usize; 3] as *const usize, __size_: 3 }), &raw const range1, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_66 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6767,7 +6767,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const t_201
                     } as *const WordType<64>, __size_: 3 });
                     t_200.live()
-                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const range1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[112usize, usize::MAX - 10094, usize::MAX - 950] as *const [usize; 3] as *const usize, __size_: 3 }), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const range1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[112usize, usize::MAX - 10094, usize::MAX - 950] as *const [usize; 3] as *const usize, __size_: 3 }), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             }
             let _gtest_ar_67 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6798,7 +6798,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const t_206
                     } as *const WordType<64>, __size_: 3 });
                     t_205.live()
-                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[112usize, usize::MAX - 10094, usize::MAX - 950] as *const [usize; 3] as *const usize, __size_: 3 }), &raw const range1, WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[112usize, usize::MAX - 10094, usize::MAX - 950] as *const [usize; 3] as *const usize, __size_: 3 }), &raw const range1, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             }
             let _gtest_ar_68 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6829,7 +6829,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const t_211
                     } as *const WordType<64>, __size_: 2 });
                     t_210.live()
-                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const range1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[112usize, usize::MAX - 850] as *const [usize; 2] as *const usize, __size_: 2 }), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const range1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[112usize, usize::MAX - 850] as *const [usize; 2] as *const usize, __size_: 2 }), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             }
             let _gtest_ar_69 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6860,7 +6860,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const t_216
                     } as *const WordType<64>, __size_: 2 });
                     t_215.live()
-                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[112usize, usize::MAX - 850] as *const [usize; 2] as *const usize, __size_: 2 }), &raw const range1, WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[112usize, usize::MAX - 850] as *const [usize; 2] as *const usize, __size_: 2 }), &raw const range1, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             }
             let _gtest_ar_70 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6882,7 +6882,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Range(396, 990)".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(range1, Set({max - 3, max - 1, max}), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_682df::<WordType<64>>::call_usize(&raw const Range, 396, 990), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const range1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[usize::MAX - 3, usize::MAX - 1, max] as *const [usize; 3] as *const usize, __size_: 3 }), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Range(396, 990)".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(range1, Set({max - 3, max - 1, max}), this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_682df::<WordType<64>>::call_usize(&raw const Range, 396, 990), &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const range1, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[usize::MAX - 3, usize::MAX - 1, max] as *const [usize; 3] as *const usize, __size_: 3 }), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_71 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6903,7 +6903,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE::<64>(&raw mut gtest_ar, c"Range(396, 990)".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Set({max - 3, max - 1, max}), range1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_682df::<WordType<64>>::call_usize(&raw const Range, 396, 990), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[usize::MAX - 3, usize::MAX - 1, max] as *const [usize; 3] as *const usize, __size_: 3 }), &raw const range1, WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE::<64>(&raw mut gtest_ar, c"Range(396, 990)".as_ptr(), c"WordOperationTyper<TestFixture::Bits>::Add(Set({max - 3, max - 1, max}), range1, this->zone())".as_ptr(), &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_682df::<WordType<64>>::call_usize(&raw const Range, 396, 990), &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[usize::MAX - 3, usize::MAX - 1, max] as *const [usize; 3] as *const usize, __size_: 3 }), &raw const range1, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_72 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -6939,7 +6939,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const t_227
                     } as *const WordType<64>, __size_: 2 });
                     t_226.live()
-                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const range2, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 20] as *const [usize; 2] as *const usize, __size_: 2 }), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const range2, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 20] as *const [usize; 2] as *const usize, __size_: 2 }), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             }
             let _gtest_ar_73 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -6970,7 +6970,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const t_232
                     } as *const WordType<64>, __size_: 2 });
                     t_231.live()
-                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 20] as *const [usize; 2] as *const usize, __size_: 2 }), &raw const range2, WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[0usize, 20] as *const [usize; 2] as *const usize, __size_: 2 }), &raw const range2, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             }
             let _gtest_ar_74 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7001,7 +7001,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const t_237
                     } as *const WordType<64>, __size_: 4 });
                     t_236.live()
-                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const range2, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[20usize, 30, 32, max] as *const [usize; 4] as *const usize, __size_: 4 }), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const range2, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[20usize, 30, 32, max] as *const [usize; 4] as *const usize, __size_: 4 }), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             }
             let _gtest_ar_75 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7032,7 +7032,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const t_242
                     } as *const WordType<64>, __size_: 4 });
                     t_241.live()
-                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[20usize, 30, 32, max] as *const [usize; 4] as *const usize, __size_: 4 }), &raw const range2, WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[20usize, 30, 32, max] as *const [usize; 4] as *const usize, __size_: 4 }), &raw const range2, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             }
             let _gtest_ar_76 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7063,7 +7063,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const t_247
                     } as *const WordType<64>, __size_: 2 });
                     t_246.live()
-                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const range2, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[1000usize, 2000] as *const [usize; 2] as *const usize, __size_: 2 }), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const range2, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[1000usize, 2000] as *const [usize; 2] as *const usize, __size_: 2 }), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             }
             let _gtest_ar_77 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7094,7 +7094,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const t_252
                     } as *const WordType<64>, __size_: 2 });
                     t_251.live()
-                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[1000usize, 2000] as *const [usize; 2] as *const usize, __size_: 2 }), &raw const range2, WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[1000usize, 2000] as *const [usize; 2] as *const usize, __size_: 2 }), &raw const range2, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             }
             let _gtest_ar_78 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7125,7 +7125,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const t_257
                     } as *const WordType<64>, __size_: 2 });
                     t_256.live()
-                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const range2, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[usize::MAX - 8, usize::MAX - 2] as *const [usize; 2] as *const usize, __size_: 2 }), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&raw const range2, &turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[usize::MAX - 8, usize::MAX - 2] as *const [usize; 2] as *const usize, __size_: 2 }), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             }
             let _gtest_ar_79 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7156,7 +7156,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         &raw const t_262
                     } as *const WordType<64>, __size_: 2 });
                     t_261.live()
-                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[usize::MAX - 8, usize::MAX - 2] as *const [usize; 2] as *const usize, __size_: 2 }), &raw const range2, WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+                }, &WordOperationTyper::<64>::Add_Word64Type_ref(&turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171::<WordType<64>>::call_initializer_list_usize(&raw const Set, initializer_list::<usize> { __begin_: &[usize::MAX - 8, usize::MAX - 2] as *const [usize; 2] as *const usize, __size_: 2 }), &raw const range2, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             }
             let _gtest_ar_80 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -7201,7 +7201,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         0,
                         2,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_81 = rt::guard(&raw mut gtest_ar);
@@ -7240,7 +7240,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         2,
                     ),
                     &raw const range1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_82 = rt::guard(&raw mut gtest_ar);
@@ -7279,7 +7279,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         1000,
                         22000,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_83 = rt::guard(&raw mut gtest_ar);
@@ -7318,7 +7318,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         22000,
                     ),
                     &raw const range1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_84 = rt::guard(&raw mut gtest_ar);
@@ -7357,7 +7357,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         0,
                         usize::MAX - 1000,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_85 = rt::guard(&raw mut gtest_ar);
@@ -7396,7 +7396,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         usize::MAX - 1000,
                     ),
                     &raw const range1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_86 = rt::guard(&raw mut gtest_ar);
@@ -7436,7 +7436,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         usize::MAX - 800,
                         usize::MAX - 700,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_87 = rt::guard(&raw mut gtest_ar);
@@ -7476,7 +7476,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         usize::MAX - 700,
                     ),
                     &raw const range1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_88 = rt::guard(&raw mut gtest_ar);
@@ -7515,7 +7515,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         usize::MAX - 5,
                         max,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_89 = rt::guard(&raw mut gtest_ar);
@@ -7554,7 +7554,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         max,
                     ),
                     &raw const range1,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_90 = rt::guard(&raw mut gtest_ar);
@@ -7599,7 +7599,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         0,
                         8,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_91 = rt::guard(&raw mut gtest_ar);
@@ -7638,7 +7638,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         8,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_92 = rt::guard(&raw mut gtest_ar);
@@ -7677,7 +7677,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         2000,
                         90000,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_93 = rt::guard(&raw mut gtest_ar);
@@ -7716,7 +7716,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         90000,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_94 = rt::guard(&raw mut gtest_ar);
@@ -7756,7 +7756,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         usize::MAX - 400,
                         usize::MAX - 200,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_95 = rt::guard(&raw mut gtest_ar);
@@ -7796,7 +7796,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         usize::MAX - 200,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_96 = rt::guard(&raw mut gtest_ar);
@@ -7835,7 +7835,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         0,
                         usize::MAX - 82,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_97 = rt::guard(&raw mut gtest_ar);
@@ -7874,7 +7874,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         usize::MAX - 82,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_98 = rt::guard(&raw mut gtest_ar);
@@ -7909,7 +7909,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         0,
                         usize::MAX - 81,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_99 = rt::guard(&raw mut gtest_ar);
@@ -7944,7 +7944,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         usize::MAX - 81,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_100 = rt::guard(&raw mut gtest_ar);
@@ -7979,7 +7979,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         20,
                         usize::MAX - 20,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_101 = rt::guard(&raw mut gtest_ar);
@@ -8014,7 +8014,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         usize::MAX - 20,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_102 = rt::guard(&raw mut gtest_ar);
@@ -8050,7 +8050,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                 &WordOperationTyper::<64>::Add_Word64Type_ref(
                     &raw const range2,
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_103 = rt::guard(&raw mut gtest_ar);
@@ -8085,7 +8085,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                 &WordOperationTyper::<64>::Add_Word64Type_ref(
                     &raw const range2,
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_104 = rt::guard(&raw mut gtest_ar);
@@ -8124,7 +8124,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         usize::MAX - 2,
                         2,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_105 = rt::guard(&raw mut gtest_ar);
@@ -8163,7 +8163,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         2,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_106 = rt::guard(&raw mut gtest_ar);
@@ -8202,7 +8202,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         1000,
                         100,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_107 = rt::guard(&raw mut gtest_ar);
@@ -8241,7 +8241,7 @@ impl WordTyperTest_Add_Test<WordType<64>> {
                         100,
                     ),
                     &raw const range2,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_108 = rt::guard(&raw mut gtest_ar);
@@ -8281,12 +8281,12 @@ pub static gtest_WordTyperTest_Add_registered_: rt::Global<bool> = rt::Global::z
 
 pub unsafe fn start_gtest_WordTyperTest_Add_registered_() {
     *gtest_WordTyperTest_Add_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<Types_Word32Type_Word64Type>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_84615(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 76);
             t_1.live()
@@ -8329,7 +8329,7 @@ impl turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171<WordType<32>> {
         );
         WordOperationTyper::<32>::FromElements(
             t_1.live(),
-            WithZoneMixin::<TestWithNativeContext>::zone((*this).this_ as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
         )
     }
 }
@@ -8345,7 +8345,7 @@ impl turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_682df<WordType<32>> {
         WordType::<32>::Range(
             from,
             to,
-            WithZoneMixin::<TestWithNativeContext>::zone((*this).this_ as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
         )
     }
 }
@@ -8361,7 +8361,7 @@ impl turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_32171<WordType<64>> {
         );
         WordOperationTyper::<64>::FromElements_SmallVector_usize_16(
             t_1.live(),
-            WithZoneMixin::<TestWithNativeContext>::zone((*this).this_ as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
         )
     }
 }
@@ -8372,7 +8372,7 @@ impl turboshaft_WordTyperTest_Add_Test_TestBody_Lambda_77_682df<WordType<64>> {
         WordType::<64>::Range_usize(
             from,
             to,
-            WithZoneMixin::<TestWithNativeContext>::zone((*this).this_ as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
         )
     }
 }
@@ -8473,7 +8473,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -8532,7 +8532,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -8545,7 +8545,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         221,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8571,7 +8571,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -8630,7 +8630,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_21, basic_string<i8>);
                     rt::temp!(t_20, AssertHelper);
                     Message::ctor(t_18.p());
                     let a_19 = t_18.live() as *const Message;
@@ -8643,7 +8643,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         222,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8669,7 +8669,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -8728,7 +8728,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_28, Message);
-                    rt::temp!(t_31, string);
+                    rt::temp!(t_31, basic_string<i8>);
                     rt::temp!(t_30, AssertHelper);
                     Message::ctor(t_28.p());
                     let a_29 = t_28.live() as *const Message;
@@ -8741,7 +8741,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         223,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_31.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8770,7 +8770,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -8829,7 +8829,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_38, Message);
-                    rt::temp!(t_41, string);
+                    rt::temp!(t_41, basic_string<i8>);
                     rt::temp!(t_40, AssertHelper);
                     Message::ctor(t_38.p());
                     let a_39 = t_38.live() as *const Message;
@@ -8842,7 +8842,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         224,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_41.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8871,7 +8871,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -8930,7 +8930,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_48, Message);
-                    rt::temp!(t_51, string);
+                    rt::temp!(t_51, basic_string<i8>);
                     rt::temp!(t_50, AssertHelper);
                     Message::ctor(t_48.p());
                     let a_49 = t_48.live() as *const Message;
@@ -8943,7 +8943,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         225,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_51.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8971,7 +8971,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -9030,7 +9030,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_58, Message);
-                    rt::temp!(t_61, string);
+                    rt::temp!(t_61, basic_string<i8>);
                     rt::temp!(t_60, AssertHelper);
                     Message::ctor(t_58.p());
                     let a_59 = t_58.live() as *const Message;
@@ -9043,7 +9043,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         227,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_61.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9070,7 +9070,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -9129,7 +9129,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_68, Message);
-                    rt::temp!(t_71, string);
+                    rt::temp!(t_71, basic_string<i8>);
                     rt::temp!(t_70, AssertHelper);
                     Message::ctor(t_68.p());
                     let a_69 = t_68.live() as *const Message;
@@ -9142,7 +9142,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         228,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_71.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9169,7 +9169,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -9228,7 +9228,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_78, Message);
-                    rt::temp!(t_81, string);
+                    rt::temp!(t_81, basic_string<i8>);
                     rt::temp!(t_80, AssertHelper);
                     Message::ctor(t_78.p());
                     let a_79 = t_78.live() as *const Message;
@@ -9241,7 +9241,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         229,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_81.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9268,7 +9268,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -9327,7 +9327,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_88, Message);
-                    rt::temp!(t_91, string);
+                    rt::temp!(t_91, basic_string<i8>);
                     rt::temp!(t_90, AssertHelper);
                     Message::ctor(t_88.p());
                     let a_89 = t_88.live() as *const Message;
@@ -9340,7 +9340,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         230,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_91.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9367,7 +9367,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -9426,7 +9426,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_98, Message);
-                    rt::temp!(t_101, string);
+                    rt::temp!(t_101, basic_string<i8>);
                     rt::temp!(t_100, AssertHelper);
                     Message::ctor(t_98.p());
                     let a_99 = t_98.live() as *const Message;
@@ -9439,7 +9439,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         231,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_101.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9466,7 +9466,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -9525,7 +9525,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_108, Message);
-                    rt::temp!(t_111, string);
+                    rt::temp!(t_111, basic_string<i8>);
                     rt::temp!(t_110, AssertHelper);
                     Message::ctor(t_108.p());
                     let a_109 = t_108.live() as *const Message;
@@ -9538,7 +9538,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         232,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_111.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9561,7 +9561,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -9620,7 +9620,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_118, Message);
-                    rt::temp!(t_121, string);
+                    rt::temp!(t_121, basic_string<i8>);
                     rt::temp!(t_120, AssertHelper);
                     Message::ctor(t_118.p());
                     let a_119 = t_118.live() as *const Message;
@@ -9633,7 +9633,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         233,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_121.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9660,7 +9660,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -9719,7 +9719,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_128, Message);
-                    rt::temp!(t_131, string);
+                    rt::temp!(t_131, basic_string<i8>);
                     rt::temp!(t_130, AssertHelper);
                     Message::ctor(t_128.p());
                     let a_129 = t_128.live() as *const Message;
@@ -9732,7 +9732,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         235,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_131.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9758,7 +9758,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -9817,7 +9817,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_138, Message);
-                    rt::temp!(t_141, string);
+                    rt::temp!(t_141, basic_string<i8>);
                     rt::temp!(t_140, AssertHelper);
                     Message::ctor(t_138.p());
                     let a_139 = t_138.live() as *const Message;
@@ -9830,7 +9830,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         236,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_141.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9856,7 +9856,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -9915,7 +9915,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_148, Message);
-                    rt::temp!(t_151, string);
+                    rt::temp!(t_151, basic_string<i8>);
                     rt::temp!(t_150, AssertHelper);
                     Message::ctor(t_148.p());
                     let a_149 = t_148.live() as *const Message;
@@ -9928,7 +9928,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         237,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_151.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9957,7 +9957,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -10016,7 +10016,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_158, Message);
-                    rt::temp!(t_161, string);
+                    rt::temp!(t_161, basic_string<i8>);
                     rt::temp!(t_160, AssertHelper);
                     Message::ctor(t_158.p());
                     let a_159 = t_158.live() as *const Message;
@@ -10029,7 +10029,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         238,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_161.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10055,7 +10055,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -10114,7 +10114,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_168, Message);
-                    rt::temp!(t_171, string);
+                    rt::temp!(t_171, basic_string<i8>);
                     rt::temp!(t_170, AssertHelper);
                     Message::ctor(t_168.p());
                     let a_169 = t_168.live() as *const Message;
@@ -10127,7 +10127,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         239,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_171.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10155,7 +10155,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -10214,7 +10214,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_178, Message);
-                    rt::temp!(t_181, string);
+                    rt::temp!(t_181, basic_string<i8>);
                     rt::temp!(t_180, AssertHelper);
                     Message::ctor(t_178.p());
                     let a_179 = t_178.live() as *const Message;
@@ -10227,7 +10227,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         241,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_181.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10254,7 +10254,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -10313,7 +10313,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_188, Message);
-                    rt::temp!(t_191, string);
+                    rt::temp!(t_191, basic_string<i8>);
                     rt::temp!(t_190, AssertHelper);
                     Message::ctor(t_188.p());
                     let a_189 = t_188.live() as *const Message;
@@ -10326,7 +10326,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         242,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_191.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10353,7 +10353,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -10412,7 +10412,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_198, Message);
-                    rt::temp!(t_201, string);
+                    rt::temp!(t_201, basic_string<i8>);
                     rt::temp!(t_200, AssertHelper);
                     Message::ctor(t_198.p());
                     let a_199 = t_198.live() as *const Message;
@@ -10425,7 +10425,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         243,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_201.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10452,7 +10452,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -10511,7 +10511,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_208, Message);
-                    rt::temp!(t_211, string);
+                    rt::temp!(t_211, basic_string<i8>);
                     rt::temp!(t_210, AssertHelper);
                     Message::ctor(t_208.p());
                     let a_209 = t_208.live() as *const Message;
@@ -10524,7 +10524,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         244,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_211.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10551,7 +10551,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -10610,7 +10610,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_218, Message);
-                    rt::temp!(t_221, string);
+                    rt::temp!(t_221, basic_string<i8>);
                     rt::temp!(t_220, AssertHelper);
                     Message::ctor(t_218.p());
                     let a_219 = t_218.live() as *const Message;
@@ -10623,7 +10623,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         245,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_221.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10646,7 +10646,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -10705,7 +10705,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_228, Message);
-                    rt::temp!(t_231, string);
+                    rt::temp!(t_231, basic_string<i8>);
                     rt::temp!(t_230, AssertHelper);
                     Message::ctor(t_228.p());
                     let a_229 = t_228.live() as *const Message;
@@ -10718,7 +10718,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         246,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_231.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10747,7 +10747,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -10806,7 +10806,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_238, Message);
-                    rt::temp!(t_241, string);
+                    rt::temp!(t_241, basic_string<i8>);
                     rt::temp!(t_240, AssertHelper);
                     Message::ctor(t_238.p());
                     let a_239 = t_238.live() as *const Message;
@@ -10819,7 +10819,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         248,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_241.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10847,7 +10847,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -10906,7 +10906,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_248, Message);
-                    rt::temp!(t_251, string);
+                    rt::temp!(t_251, basic_string<i8>);
                     rt::temp!(t_250, AssertHelper);
                     Message::ctor(t_248.p());
                     let a_249 = t_248.live() as *const Message;
@@ -10919,7 +10919,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         249,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_251.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10947,7 +10947,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -11006,7 +11006,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_258, Message);
-                    rt::temp!(t_261, string);
+                    rt::temp!(t_261, basic_string<i8>);
                     rt::temp!(t_260, AssertHelper);
                     Message::ctor(t_258.p());
                     let a_259 = t_258.live() as *const Message;
@@ -11019,7 +11019,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         250,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_261.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11047,7 +11047,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -11106,7 +11106,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_268, Message);
-                    rt::temp!(t_271, string);
+                    rt::temp!(t_271, basic_string<i8>);
                     rt::temp!(t_270, AssertHelper);
                     Message::ctor(t_268.p());
                     let a_269 = t_268.live() as *const Message;
@@ -11119,7 +11119,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         251,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_271.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11143,7 +11143,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -11202,7 +11202,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_278, Message);
-                    rt::temp!(t_281, string);
+                    rt::temp!(t_281, basic_string<i8>);
                     rt::temp!(t_280, AssertHelper);
                     Message::ctor(t_278.p());
                     let a_279 = t_278.live() as *const Message;
@@ -11215,7 +11215,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         252,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_281.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11243,7 +11243,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -11302,7 +11302,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_288, Message);
-                    rt::temp!(t_291, string);
+                    rt::temp!(t_291, basic_string<i8>);
                     rt::temp!(t_290, AssertHelper);
                     Message::ctor(t_288.p());
                     let a_289 = t_288.live() as *const Message;
@@ -11315,7 +11315,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         253,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_291.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11343,7 +11343,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -11402,7 +11402,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_298, Message);
-                    rt::temp!(t_301, string);
+                    rt::temp!(t_301, basic_string<i8>);
                     rt::temp!(t_300, AssertHelper);
                     Message::ctor(t_298.p());
                     let a_299 = t_298.live() as *const Message;
@@ -11415,7 +11415,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         254,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_301.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11443,7 +11443,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -11502,7 +11502,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_308, Message);
-                    rt::temp!(t_311, string);
+                    rt::temp!(t_311, basic_string<i8>);
                     rt::temp!(t_310, AssertHelper);
                     Message::ctor(t_308.p());
                     let a_309 = t_308.live() as *const Message;
@@ -11515,7 +11515,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         255,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_311.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11543,7 +11543,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -11602,7 +11602,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_318, Message);
-                    rt::temp!(t_321, string);
+                    rt::temp!(t_321, basic_string<i8>);
                     rt::temp!(t_320, AssertHelper);
                     Message::ctor(t_318.p());
                     let a_319 = t_318.live() as *const Message;
@@ -11615,7 +11615,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         256,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_321.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11639,7 +11639,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -11698,7 +11698,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_328, Message);
-                    rt::temp!(t_331, string);
+                    rt::temp!(t_331, basic_string<i8>);
                     rt::temp!(t_330, AssertHelper);
                     Message::ctor(t_328.p());
                     let a_329 = t_328.live() as *const Message;
@@ -11711,7 +11711,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         257,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_331.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11739,7 +11739,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -11798,7 +11798,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_338, Message);
-                    rt::temp!(t_341, string);
+                    rt::temp!(t_341, basic_string<i8>);
                     rt::temp!(t_340, AssertHelper);
                     Message::ctor(t_338.p());
                     let a_339 = t_338.live() as *const Message;
@@ -11811,7 +11811,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         258,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_341.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11839,7 +11839,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -11898,7 +11898,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_348, Message);
-                    rt::temp!(t_351, string);
+                    rt::temp!(t_351, basic_string<i8>);
                     rt::temp!(t_350, AssertHelper);
                     Message::ctor(t_348.p());
                     let a_349 = t_348.live() as *const Message;
@@ -11911,7 +11911,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         259,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_351.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11939,7 +11939,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -11998,7 +11998,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_358, Message);
-                    rt::temp!(t_361, string);
+                    rt::temp!(t_361, basic_string<i8>);
                     rt::temp!(t_360, AssertHelper);
                     Message::ctor(t_358.p());
                     let a_359 = t_358.live() as *const Message;
@@ -12011,7 +12011,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         260,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_361.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12039,7 +12039,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -12098,7 +12098,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_368, Message);
-                    rt::temp!(t_371, string);
+                    rt::temp!(t_371, basic_string<i8>);
                     rt::temp!(t_370, AssertHelper);
                     Message::ctor(t_368.p());
                     let a_369 = t_368.live() as *const Message;
@@ -12111,7 +12111,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         261,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_371.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12139,7 +12139,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -12198,7 +12198,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_378, Message);
-                    rt::temp!(t_381, string);
+                    rt::temp!(t_381, basic_string<i8>);
                     rt::temp!(t_380, AssertHelper);
                     Message::ctor(t_378.p());
                     let a_379 = t_378.live() as *const Message;
@@ -12211,7 +12211,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         262,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_381.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12235,7 +12235,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
         let result = WordOperationTyper::<32>::WidenExponential(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -12294,7 +12294,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_388, Message);
-                    rt::temp!(t_391, string);
+                    rt::temp!(t_391, basic_string<i8>);
                     rt::temp!(t_390, AssertHelper);
                     Message::ctor(t_388.p());
                     let a_389 = t_388.live() as *const Message;
@@ -12307,7 +12307,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<32>> {
                             _of: std::marker::PhantomData,
                         },
                         263,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_391.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12404,7 +12404,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -12463,7 +12463,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -12476,7 +12476,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         221,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12499,7 +12499,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -12558,7 +12558,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_21, basic_string<i8>);
                     rt::temp!(t_20, AssertHelper);
                     Message::ctor(t_18.p());
                     let a_19 = t_18.live() as *const Message;
@@ -12571,7 +12571,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         222,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12594,7 +12594,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -12653,7 +12653,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_28, Message);
-                    rt::temp!(t_31, string);
+                    rt::temp!(t_31, basic_string<i8>);
                     rt::temp!(t_30, AssertHelper);
                     Message::ctor(t_28.p());
                     let a_29 = t_28.live() as *const Message;
@@ -12666,7 +12666,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         223,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_31.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12689,7 +12689,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -12748,7 +12748,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_38, Message);
-                    rt::temp!(t_41, string);
+                    rt::temp!(t_41, basic_string<i8>);
                     rt::temp!(t_40, AssertHelper);
                     Message::ctor(t_38.p());
                     let a_39 = t_38.live() as *const Message;
@@ -12761,7 +12761,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         224,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_41.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12784,7 +12784,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -12843,7 +12843,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_48, Message);
-                    rt::temp!(t_51, string);
+                    rt::temp!(t_51, basic_string<i8>);
                     rt::temp!(t_50, AssertHelper);
                     Message::ctor(t_48.p());
                     let a_49 = t_48.live() as *const Message;
@@ -12856,7 +12856,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         225,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_51.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12884,7 +12884,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -12943,7 +12943,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_58, Message);
-                    rt::temp!(t_61, string);
+                    rt::temp!(t_61, basic_string<i8>);
                     rt::temp!(t_60, AssertHelper);
                     Message::ctor(t_58.p());
                     let a_59 = t_58.live() as *const Message;
@@ -12956,7 +12956,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         227,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_61.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12983,7 +12983,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -13042,7 +13042,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_68, Message);
-                    rt::temp!(t_71, string);
+                    rt::temp!(t_71, basic_string<i8>);
                     rt::temp!(t_70, AssertHelper);
                     Message::ctor(t_68.p());
                     let a_69 = t_68.live() as *const Message;
@@ -13055,7 +13055,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         228,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_71.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13082,7 +13082,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -13141,7 +13141,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_78, Message);
-                    rt::temp!(t_81, string);
+                    rt::temp!(t_81, basic_string<i8>);
                     rt::temp!(t_80, AssertHelper);
                     Message::ctor(t_78.p());
                     let a_79 = t_78.live() as *const Message;
@@ -13154,7 +13154,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         229,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_81.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13181,7 +13181,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -13240,7 +13240,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_88, Message);
-                    rt::temp!(t_91, string);
+                    rt::temp!(t_91, basic_string<i8>);
                     rt::temp!(t_90, AssertHelper);
                     Message::ctor(t_88.p());
                     let a_89 = t_88.live() as *const Message;
@@ -13253,7 +13253,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         230,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_91.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13280,7 +13280,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -13339,7 +13339,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_98, Message);
-                    rt::temp!(t_101, string);
+                    rt::temp!(t_101, basic_string<i8>);
                     rt::temp!(t_100, AssertHelper);
                     Message::ctor(t_98.p());
                     let a_99 = t_98.live() as *const Message;
@@ -13352,7 +13352,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         231,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_101.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13379,7 +13379,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -13438,7 +13438,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_108, Message);
-                    rt::temp!(t_111, string);
+                    rt::temp!(t_111, basic_string<i8>);
                     rt::temp!(t_110, AssertHelper);
                     Message::ctor(t_108.p());
                     let a_109 = t_108.live() as *const Message;
@@ -13451,7 +13451,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         232,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_111.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13474,7 +13474,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -13533,7 +13533,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_118, Message);
-                    rt::temp!(t_121, string);
+                    rt::temp!(t_121, basic_string<i8>);
                     rt::temp!(t_120, AssertHelper);
                     Message::ctor(t_118.p());
                     let a_119 = t_118.live() as *const Message;
@@ -13546,7 +13546,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         233,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_121.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13567,7 +13567,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -13626,7 +13626,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_128, Message);
-                    rt::temp!(t_131, string);
+                    rt::temp!(t_131, basic_string<i8>);
                     rt::temp!(t_130, AssertHelper);
                     Message::ctor(t_128.p());
                     let a_129 = t_128.live() as *const Message;
@@ -13639,7 +13639,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         235,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_131.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13659,7 +13659,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -13718,7 +13718,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_138, Message);
-                    rt::temp!(t_141, string);
+                    rt::temp!(t_141, basic_string<i8>);
                     rt::temp!(t_140, AssertHelper);
                     Message::ctor(t_138.p());
                     let a_139 = t_138.live() as *const Message;
@@ -13731,7 +13731,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         236,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_141.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13751,7 +13751,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -13810,7 +13810,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_148, Message);
-                    rt::temp!(t_151, string);
+                    rt::temp!(t_151, basic_string<i8>);
                     rt::temp!(t_150, AssertHelper);
                     Message::ctor(t_148.p());
                     let a_149 = t_148.live() as *const Message;
@@ -13823,7 +13823,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         237,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_151.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13843,7 +13843,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -13902,7 +13902,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_158, Message);
-                    rt::temp!(t_161, string);
+                    rt::temp!(t_161, basic_string<i8>);
                     rt::temp!(t_160, AssertHelper);
                     Message::ctor(t_158.p());
                     let a_159 = t_158.live() as *const Message;
@@ -13915,7 +13915,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         238,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_161.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13935,7 +13935,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -13994,7 +13994,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_168, Message);
-                    rt::temp!(t_171, string);
+                    rt::temp!(t_171, basic_string<i8>);
                     rt::temp!(t_170, AssertHelper);
                     Message::ctor(t_168.p());
                     let a_169 = t_168.live() as *const Message;
@@ -14007,7 +14007,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         239,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_171.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14032,7 +14032,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -14091,7 +14091,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_178, Message);
-                    rt::temp!(t_181, string);
+                    rt::temp!(t_181, basic_string<i8>);
                     rt::temp!(t_180, AssertHelper);
                     Message::ctor(t_178.p());
                     let a_179 = t_178.live() as *const Message;
@@ -14104,7 +14104,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         241,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_181.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14128,7 +14128,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -14187,7 +14187,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_188, Message);
-                    rt::temp!(t_191, string);
+                    rt::temp!(t_191, basic_string<i8>);
                     rt::temp!(t_190, AssertHelper);
                     Message::ctor(t_188.p());
                     let a_189 = t_188.live() as *const Message;
@@ -14200,7 +14200,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         242,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_191.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14224,7 +14224,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -14283,7 +14283,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_198, Message);
-                    rt::temp!(t_201, string);
+                    rt::temp!(t_201, basic_string<i8>);
                     rt::temp!(t_200, AssertHelper);
                     Message::ctor(t_198.p());
                     let a_199 = t_198.live() as *const Message;
@@ -14296,7 +14296,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         243,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_201.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14320,7 +14320,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -14379,7 +14379,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_208, Message);
-                    rt::temp!(t_211, string);
+                    rt::temp!(t_211, basic_string<i8>);
                     rt::temp!(t_210, AssertHelper);
                     Message::ctor(t_208.p());
                     let a_209 = t_208.live() as *const Message;
@@ -14392,7 +14392,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         244,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_211.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14416,7 +14416,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -14475,7 +14475,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_218, Message);
-                    rt::temp!(t_221, string);
+                    rt::temp!(t_221, basic_string<i8>);
                     rt::temp!(t_220, AssertHelper);
                     Message::ctor(t_218.p());
                     let a_219 = t_218.live() as *const Message;
@@ -14488,7 +14488,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         245,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_221.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14508,7 +14508,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -14567,7 +14567,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_228, Message);
-                    rt::temp!(t_231, string);
+                    rt::temp!(t_231, basic_string<i8>);
                     rt::temp!(t_230, AssertHelper);
                     Message::ctor(t_228.p());
                     let a_229 = t_228.live() as *const Message;
@@ -14580,7 +14580,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         246,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_231.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14609,7 +14609,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -14668,7 +14668,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_238, Message);
-                    rt::temp!(t_241, string);
+                    rt::temp!(t_241, basic_string<i8>);
                     rt::temp!(t_240, AssertHelper);
                     Message::ctor(t_238.p());
                     let a_239 = t_238.live() as *const Message;
@@ -14681,7 +14681,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         248,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_241.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14709,7 +14709,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -14768,7 +14768,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_248, Message);
-                    rt::temp!(t_251, string);
+                    rt::temp!(t_251, basic_string<i8>);
                     rt::temp!(t_250, AssertHelper);
                     Message::ctor(t_248.p());
                     let a_249 = t_248.live() as *const Message;
@@ -14781,7 +14781,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         249,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_251.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14809,7 +14809,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -14868,7 +14868,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_258, Message);
-                    rt::temp!(t_261, string);
+                    rt::temp!(t_261, basic_string<i8>);
                     rt::temp!(t_260, AssertHelper);
                     Message::ctor(t_258.p());
                     let a_259 = t_258.live() as *const Message;
@@ -14881,7 +14881,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         250,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_261.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14909,7 +14909,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -14968,7 +14968,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_268, Message);
-                    rt::temp!(t_271, string);
+                    rt::temp!(t_271, basic_string<i8>);
                     rt::temp!(t_270, AssertHelper);
                     Message::ctor(t_268.p());
                     let a_269 = t_268.live() as *const Message;
@@ -14981,7 +14981,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         251,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_271.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15005,7 +15005,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -15064,7 +15064,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_278, Message);
-                    rt::temp!(t_281, string);
+                    rt::temp!(t_281, basic_string<i8>);
                     rt::temp!(t_280, AssertHelper);
                     Message::ctor(t_278.p());
                     let a_279 = t_278.live() as *const Message;
@@ -15077,7 +15077,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         252,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_281.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15105,7 +15105,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -15164,7 +15164,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_288, Message);
-                    rt::temp!(t_291, string);
+                    rt::temp!(t_291, basic_string<i8>);
                     rt::temp!(t_290, AssertHelper);
                     Message::ctor(t_288.p());
                     let a_289 = t_288.live() as *const Message;
@@ -15177,7 +15177,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         253,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_291.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15205,7 +15205,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -15264,7 +15264,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_298, Message);
-                    rt::temp!(t_301, string);
+                    rt::temp!(t_301, basic_string<i8>);
                     rt::temp!(t_300, AssertHelper);
                     Message::ctor(t_298.p());
                     let a_299 = t_298.live() as *const Message;
@@ -15277,7 +15277,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         254,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_301.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15305,7 +15305,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -15364,7 +15364,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_308, Message);
-                    rt::temp!(t_311, string);
+                    rt::temp!(t_311, basic_string<i8>);
                     rt::temp!(t_310, AssertHelper);
                     Message::ctor(t_308.p());
                     let a_309 = t_308.live() as *const Message;
@@ -15377,7 +15377,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         255,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_311.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15405,7 +15405,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -15464,7 +15464,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_318, Message);
-                    rt::temp!(t_321, string);
+                    rt::temp!(t_321, basic_string<i8>);
                     rt::temp!(t_320, AssertHelper);
                     Message::ctor(t_318.p());
                     let a_319 = t_318.live() as *const Message;
@@ -15477,7 +15477,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         256,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_321.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15501,7 +15501,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -15560,7 +15560,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_328, Message);
-                    rt::temp!(t_331, string);
+                    rt::temp!(t_331, basic_string<i8>);
                     rt::temp!(t_330, AssertHelper);
                     Message::ctor(t_328.p());
                     let a_329 = t_328.live() as *const Message;
@@ -15573,7 +15573,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         257,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_331.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15601,7 +15601,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -15660,7 +15660,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_338, Message);
-                    rt::temp!(t_341, string);
+                    rt::temp!(t_341, basic_string<i8>);
                     rt::temp!(t_340, AssertHelper);
                     Message::ctor(t_338.p());
                     let a_339 = t_338.live() as *const Message;
@@ -15673,7 +15673,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         258,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_341.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15701,7 +15701,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -15760,7 +15760,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_348, Message);
-                    rt::temp!(t_351, string);
+                    rt::temp!(t_351, basic_string<i8>);
                     rt::temp!(t_350, AssertHelper);
                     Message::ctor(t_348.p());
                     let a_349 = t_348.live() as *const Message;
@@ -15773,7 +15773,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         259,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_351.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15801,7 +15801,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -15860,7 +15860,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_358, Message);
-                    rt::temp!(t_361, string);
+                    rt::temp!(t_361, basic_string<i8>);
                     rt::temp!(t_360, AssertHelper);
                     Message::ctor(t_358.p());
                     let a_359 = t_358.live() as *const Message;
@@ -15873,7 +15873,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         260,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_361.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15901,7 +15901,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -15960,7 +15960,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_368, Message);
-                    rt::temp!(t_371, string);
+                    rt::temp!(t_371, basic_string<i8>);
                     rt::temp!(t_370, AssertHelper);
                     Message::ctor(t_368.p());
                     let a_369 = t_368.live() as *const Message;
@@ -15973,7 +15973,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         261,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_371.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16001,7 +16001,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -16060,7 +16060,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_378, Message);
-                    rt::temp!(t_381, string);
+                    rt::temp!(t_381, basic_string<i8>);
                     rt::temp!(t_380, AssertHelper);
                     Message::ctor(t_378.p());
                     let a_379 = t_378.live() as *const Message;
@@ -16073,7 +16073,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         262,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_381.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16097,7 +16097,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
         let result = WordOperationTyper::<64>::WidenExponential_Word64Type_ref(
             &raw const ot,
             nt,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -16156,7 +16156,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_388, Message);
-                    rt::temp!(t_391, string);
+                    rt::temp!(t_391, basic_string<i8>);
                     rt::temp!(t_390, AssertHelper);
                     Message::ctor(t_388.p());
                     let a_389 = t_388.live() as *const Message;
@@ -16169,7 +16169,7 @@ impl WordTyperTest_WidenExponential_Test<WordType<64>> {
                             _of: std::marker::PhantomData,
                         },
                         263,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_391.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16203,12 +16203,12 @@ pub static gtest_WordTyperTest_WidenExponential_registered_: rt::Global<bool> = 
 
 pub unsafe fn start_gtest_WordTyperTest_WidenExponential_registered_() {
     *gtest_WordTyperTest_WidenExponential_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<Types_Word32Type_Word64Type>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_c761e(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 192);
             t_1.live()
@@ -16246,7 +16246,7 @@ impl turboshaft_WordTyperTest_WidenExponential_Test_TestBody_Lambda_193_1e803<Wo
         WordType::<32>::Range(
             from,
             to,
-            WithZoneMixin::<TestWithNativeContext>::zone((*this).this_ as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
         )
     }
 }
@@ -16262,7 +16262,7 @@ impl turboshaft_WordTyperTest_WidenExponential_Test_TestBody_Lambda_193_38f2f<Wo
         );
         WordOperationTyper::<32>::FromElements(
             t_1.live(),
-            WithZoneMixin::<TestWithNativeContext>::zone((*this).this_ as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
         )
     }
 }
@@ -16283,7 +16283,7 @@ impl turboshaft_WordTyperTest_WidenExponential_Test_TestBody_Lambda_193_38f2f<Wo
         );
         WordOperationTyper::<64>::FromElements_SmallVector_usize_16(
             t_1.live(),
-            WithZoneMixin::<TestWithNativeContext>::zone((*this).this_ as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
         )
     }
 }
@@ -16294,7 +16294,7 @@ impl turboshaft_WordTyperTest_WidenExponential_Test_TestBody_Lambda_193_1e803<Wo
         WordType::<64>::Range_usize(
             from,
             to,
-            WithZoneMixin::<TestWithNativeContext>::zone((*this).this_ as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
         )
     }
 }
@@ -16486,7 +16486,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                     &FloatType::<32>::turboshaft_Any_u32_8dcbf(
                         crate::src::compiler::turboshaft::types::kNaN | kMinusZero,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -16523,7 +16523,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                     &FloatType::<32>::turboshaft_Any_u32_8dcbf(
                         crate::src::compiler::turboshaft::types::kNaN | kMinusZero,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -16566,7 +16566,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         inf,
                         0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -16603,7 +16603,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         inf,
                         0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -16643,7 +16643,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         -0.001f64 as f32,
                         0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -16683,7 +16683,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         -0.001f64 as f32,
                         0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -16728,7 +16728,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         &raw const Constant,
                         3.0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
@@ -16778,7 +16778,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         },
                         0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
@@ -16801,7 +16801,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE_Type_ref::<32>(&raw mut gtest_ar, c"Set({0.0}, kNaN | kMZ)".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({0.0}, kMZ), Set({-2.5, 0.0, 1.5}), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<32>>::call(&raw const Set, initializer_list::<f32> { __begin_: &[0.0f64 as f32] as *const [f32; 1] as *const f32, __size_: 1 }, crate::src::compiler::turboshaft::types::kNaN | kMinusZero), &FloatOperationTyper::<32>::Divide(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<32>>::call(&raw const Set, initializer_list::<f32> { __begin_: &[0.0f64 as f32] as *const [f32; 1] as *const f32, __size_: 1 }, kMZ), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<32>>::call(&raw const Set, initializer_list::<f32> { __begin_: &[-2.5f64 as f32, 0.0f64 as f32, 1.5f64 as f32] as *const [f32; 3] as *const f32, __size_: 3 }, 0), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE_Type_ref::<32>(&raw mut gtest_ar, c"Set({0.0}, kNaN | kMZ)".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({0.0}, kMZ), Set({-2.5, 0.0, 1.5}), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<32>>::call(&raw const Set, initializer_list::<f32> { __begin_: &[0.0f64 as f32] as *const [f32; 1] as *const f32, __size_: 1 }, crate::src::compiler::turboshaft::types::kNaN | kMinusZero), &FloatOperationTyper::<32>::Divide(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<32>>::call(&raw const Set, initializer_list::<f32> { __begin_: &[0.0f64 as f32] as *const [f32; 1] as *const f32, __size_: 1 }, kMZ), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<32>>::call(&raw const Set, initializer_list::<f32> { __begin_: &[-2.5f64 as f32, 0.0f64 as f32, 1.5f64 as f32] as *const [f32; 3] as *const f32, __size_: 3 }, 0), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -16848,7 +16848,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         },
                         kMZ,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
@@ -16898,7 +16898,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         },
                         kMZ,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
@@ -16939,7 +16939,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         &raw const Constant,
                         0.0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
@@ -16977,7 +16977,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         1.0f64 as f32,
                     ),
                     &FloatType::<32>::MinusZero::<{ FloatType::<32>::turboshaft_KIND_e2278 }>(),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
@@ -17017,7 +17017,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         &raw const Constant,
                         0.0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
@@ -17055,7 +17055,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         inf,
                     ),
                     &FloatType::<32>::MinusZero::<{ FloatType::<32>::turboshaft_KIND_e2278 }>(),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -17095,7 +17095,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         &raw const Constant,
                         0.0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
@@ -17133,7 +17133,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         -1.0f64 as f32,
                     ),
                     &FloatType::<32>::MinusZero::<{ FloatType::<32>::turboshaft_KIND_e2278 }>(),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
@@ -17173,7 +17173,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         &raw const Constant,
                         0.0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
@@ -17211,7 +17211,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         -inf,
                     ),
                     &FloatType::<32>::MinusZero::<{ FloatType::<32>::turboshaft_KIND_e2278 }>(),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_19 = rt::guard(&raw mut gtest_ar);
@@ -17257,7 +17257,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         },
                         kMZ,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_20 = rt::guard(&raw mut gtest_ar);
@@ -17303,7 +17303,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         },
                         kMZ,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_21 = rt::guard(&raw mut gtest_ar);
@@ -17353,7 +17353,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         },
                         kMZ,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_22 = rt::guard(&raw mut gtest_ar);
@@ -17403,7 +17403,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         },
                         kMZ,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_23 = rt::guard(&raw mut gtest_ar);
@@ -17441,7 +17441,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         &raw const Constant,
                         0.0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_24 = rt::guard(&raw mut gtest_ar);
@@ -17475,7 +17475,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         0.0,
                     ),
                     &FloatType::<32>::MinusZero::<{ FloatType::<32>::turboshaft_KIND_e2278 }>(),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_25 = rt::guard(&raw mut gtest_ar);
@@ -17509,7 +17509,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         &raw const Constant,
                         0.0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_26 = rt::guard(&raw mut gtest_ar);
@@ -17541,7 +17541,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                 &FloatOperationTyper::<32>::Divide(
                     &FloatType::<32>::MinusZero::<{ FloatType::<32>::turboshaft_KIND_e2278 }>(),
                     &FloatType::<32>::MinusZero::<{ FloatType::<32>::turboshaft_KIND_e2278 }>(),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_27 = rt::guard(&raw mut gtest_ar);
@@ -17584,7 +17584,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         initializer_list::<f32> { __begin_: &[1.0f32] as *const [f32; 1] as *const f32, __size_: 1 },
                         kMZ,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_28 = rt::guard(&raw mut gtest_ar);
@@ -17622,7 +17622,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         &raw const Constant,
                         inf,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_29 = rt::guard(&raw mut gtest_ar);
@@ -17660,7 +17660,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         &raw const Constant,
                         -inf,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_30 = rt::guard(&raw mut gtest_ar);
@@ -17698,7 +17698,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         &raw const Constant,
                         inf,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_31 = rt::guard(&raw mut gtest_ar);
@@ -17736,7 +17736,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         &raw const Constant,
                         -inf,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_32 = rt::guard(&raw mut gtest_ar);
@@ -17775,7 +17775,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         &raw const Constant,
                         inf,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_33 = rt::guard(&raw mut gtest_ar);
@@ -17814,7 +17814,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         &raw const Constant,
                         -inf,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_34 = rt::guard(&raw mut gtest_ar);
@@ -17854,7 +17854,7 @@ impl FloatTyperTest_Divide_Test<FloatType<32>> {
                         initializer_list::<f32> { __begin_: &[-inf, inf] as *const [f32; 2] as *const f32, __size_: 2 },
                         0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_35 = rt::guard(&raw mut gtest_ar);
@@ -17945,7 +17945,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
         // 0 / x
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({0}, kNaN | kMZ)".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Constant(0.0), T::Any(), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, crate::src::compiler::turboshaft::types::kNaN | kMinusZero), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_0d90b::<FloatType<64>>::call_f64(&raw const Constant, 0.0), &FloatType::<64>::turboshaft_Any_u32_09bcf(crate::src::compiler::turboshaft::types::kNaN | kMinusZero), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({0}, kNaN | kMZ)".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Constant(0.0), T::Any(), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, crate::src::compiler::turboshaft::types::kNaN | kMinusZero), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_0d90b::<FloatType<64>>::call_f64(&raw const Constant, 0.0), &FloatType::<64>::turboshaft_Any_u32_09bcf(crate::src::compiler::turboshaft::types::kNaN | kMinusZero), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -17966,7 +17966,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({0}, kNaN | kMZ)".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( T::MinusZero(), T::Any(), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, crate::src::compiler::turboshaft::types::kNaN | kMinusZero), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&FloatType::<64>::MinusZero::<{ FloatType::<64>::turboshaft_KIND_275ea }>(), &FloatType::<64>::turboshaft_Any_u32_09bcf(crate::src::compiler::turboshaft::types::kNaN | kMinusZero), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({0}, kNaN | kMZ)".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( T::MinusZero(), T::Any(), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, crate::src::compiler::turboshaft::types::kNaN | kMinusZero), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&FloatType::<64>::MinusZero::<{ FloatType::<64>::turboshaft_KIND_275ea }>(), &FloatType::<64>::turboshaft_Any_u32_09bcf(crate::src::compiler::turboshaft::types::kNaN | kMinusZero), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -18007,7 +18007,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                         inf,
                         0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -18044,7 +18044,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                         inf,
                         0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -18084,7 +18084,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                         -0.001,
                         0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
@@ -18124,7 +18124,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                         -0.001,
                         0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
@@ -18147,7 +18147,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({0}, kMZ)".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({0.0}, kMZ), Constant(3), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_0d90b::<FloatType<64>>::call_f64(&raw const Constant, 3.0), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({0}, kMZ)".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({0.0}, kMZ), Constant(3), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_0d90b::<FloatType<64>>::call_f64(&raw const Constant, 3.0), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -18168,7 +18168,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({0.0}, kNaN | kMZ)".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({0.0}), Set({-2.5, 0.0, 1.5}), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, crate::src::compiler::turboshaft::types::kNaN | kMinusZero), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, 0), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[-2.5f64, 0.0, 1.5] as *const [f64; 3] as *const f64, __size_: 3 }, 0), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({0.0}, kNaN | kMZ)".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({0.0}), Set({-2.5, 0.0, 1.5}), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, crate::src::compiler::turboshaft::types::kNaN | kMinusZero), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, 0), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[-2.5f64, 0.0, 1.5] as *const [f64; 3] as *const f64, __size_: 3 }, 0), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -18189,7 +18189,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({0.0}, kNaN | kMZ)".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({0.0}, kMZ), Set({-2.5, 0.0, 1.5}), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, crate::src::compiler::turboshaft::types::kNaN | kMinusZero), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[-2.5f64, 0.0, 1.5] as *const [f64; 3] as *const f64, __size_: 3 }, 0), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({0.0}, kNaN | kMZ)".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({0.0}, kMZ), Set({-2.5, 0.0, 1.5}), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, crate::src::compiler::turboshaft::types::kNaN | kMinusZero), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[-2.5f64, 0.0, 1.5] as *const [f64; 3] as *const f64, __size_: 3 }, 0), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -18210,7 +18210,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({0.0}, kNaN)".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({0.0}), Set({1.5}, kMZ), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, kNaN), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, 0), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[1.5f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({0.0}, kNaN)".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({0.0}), Set({1.5}, kMZ), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, kNaN), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, 0), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[1.5f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -18231,7 +18231,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({0.0}, kNaN | kMZ)".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({0.0}, kMZ), Set({1.5}, kMZ), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, crate::src::compiler::turboshaft::types::kNaN | kMinusZero), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[1.5f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({0.0}, kNaN | kMZ)".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({0.0}, kMZ), Set({1.5}, kMZ), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, crate::src::compiler::turboshaft::types::kNaN | kMinusZero), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[1.5f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -18270,7 +18270,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                         &raw const Constant,
                         0.0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
@@ -18308,7 +18308,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                         1.0,
                     ),
                     &FloatType::<64>::MinusZero::<{ FloatType::<64>::turboshaft_KIND_275ea }>(),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
@@ -18348,7 +18348,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                         &raw const Constant,
                         0.0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
@@ -18386,7 +18386,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                         inf,
                     ),
                     &FloatType::<64>::MinusZero::<{ FloatType::<64>::turboshaft_KIND_275ea }>(),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
@@ -18426,7 +18426,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                         &raw const Constant,
                         0.0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
@@ -18464,7 +18464,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                         -1.0,
                     ),
                     &FloatType::<64>::MinusZero::<{ FloatType::<64>::turboshaft_KIND_275ea }>(),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
@@ -18504,7 +18504,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                         &raw const Constant,
                         0.0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
@@ -18542,7 +18542,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                         -inf,
                     ),
                     &FloatType::<64>::MinusZero::<{ FloatType::<64>::turboshaft_KIND_275ea }>(),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_19 = rt::guard(&raw mut gtest_ar);
@@ -18565,7 +18565,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({-inf, inf})".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Constant(1.5), Set({0.0}, kMZ), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[-inf, inf] as *const [f64; 2] as *const f64, __size_: 2 }, 0), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_0d90b::<FloatType<64>>::call_f64(&raw const Constant, 1.5), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({-inf, inf})".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Constant(1.5), Set({0.0}, kMZ), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[-inf, inf] as *const [f64; 2] as *const f64, __size_: 2 }, 0), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_0d90b::<FloatType<64>>::call_f64(&raw const Constant, 1.5), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_20 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -18586,7 +18586,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({-inf, inf})".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Constant(-1.5), Set({0.0}, kMZ), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[-inf, inf] as *const [f64; 2] as *const f64, __size_: 2 }, 0), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_0d90b::<FloatType<64>>::call_f64(&raw const Constant, -1.5), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({-inf, inf})".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Constant(-1.5), Set({0.0}, kMZ), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[-inf, inf] as *const [f64; 2] as *const f64, __size_: 2 }, 0), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_0d90b::<FloatType<64>>::call_f64(&raw const Constant, -1.5), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_21 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -18607,7 +18607,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({-inf, inf}, kNaN)".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({1.5}, kMZ), Set({0.0}, kMZ), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[-inf, inf] as *const [f64; 2] as *const f64, __size_: 2 }, kNaN), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[1.5f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({-inf, inf}, kNaN)".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({1.5}, kMZ), Set({0.0}, kMZ), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[-inf, inf] as *const [f64; 2] as *const f64, __size_: 2 }, kNaN), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[1.5f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_22 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -18628,7 +18628,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({-inf, inf}, kNaN)".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({-1.5}, kMZ), Set({0.0}, kMZ), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[-inf, inf] as *const [f64; 2] as *const f64, __size_: 2 }, kNaN), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[-1.5f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({-inf, inf}, kNaN)".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({-1.5}, kMZ), Set({0.0}, kMZ), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[-inf, inf] as *const [f64; 2] as *const f64, __size_: 2 }, kNaN), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[-1.5f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_23 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -18664,7 +18664,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                         &raw const Constant,
                         0.0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_24 = rt::guard(&raw mut gtest_ar);
@@ -18698,7 +18698,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                         0.0,
                     ),
                     &FloatType::<64>::MinusZero::<{ FloatType::<64>::turboshaft_KIND_275ea }>(),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_25 = rt::guard(&raw mut gtest_ar);
@@ -18732,7 +18732,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                         &raw const Constant,
                         0.0,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_26 = rt::guard(&raw mut gtest_ar);
@@ -18764,7 +18764,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                 &FloatOperationTyper::<64>::Divide_Float64Type_ref(
                     &FloatType::<64>::MinusZero::<{ FloatType::<64>::turboshaft_KIND_275ea }>(),
                     &FloatType::<64>::MinusZero::<{ FloatType::<64>::turboshaft_KIND_275ea }>(),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_27 = rt::guard(&raw mut gtest_ar);
@@ -18787,7 +18787,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({0}, kNaN | kMZ)".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({0}, kMZ), Set({1}, kMZ), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, crate::src::compiler::turboshaft::types::kNaN | kMinusZero), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[1.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"Set({0}, kNaN | kMZ)".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({0}, kMZ), Set({1}, kMZ), this->zone())".as_ptr(), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, crate::src::compiler::turboshaft::types::kNaN | kMinusZero), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[0.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[1.0f64] as *const [f64; 1] as *const f64, __size_: 1 }, kMZ), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_28 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -18823,7 +18823,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                         &raw const Constant,
                         inf,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_29 = rt::guard(&raw mut gtest_ar);
@@ -18861,7 +18861,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                         &raw const Constant,
                         -inf,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_30 = rt::guard(&raw mut gtest_ar);
@@ -18899,7 +18899,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                         &raw const Constant,
                         inf,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_31 = rt::guard(&raw mut gtest_ar);
@@ -18937,7 +18937,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
                         &raw const Constant,
                         -inf,
                     ),
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 ),
             );
             let _gtest_ar_32 = rt::guard(&raw mut gtest_ar);
@@ -18960,7 +18960,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"T::NaN()".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({-inf, inf}), Constant(inf), this->zone())".as_ptr(), &FloatType::<64>::NaN::<{ FloatType::<64>::turboshaft_KIND_275ea }>(), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[-inf, inf] as *const [f64; 2] as *const f64, __size_: 2 }, 0), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_0d90b::<FloatType<64>>::call_f64(&raw const Constant, inf), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"T::NaN()".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({-inf, inf}), Constant(inf), this->zone())".as_ptr(), &FloatType::<64>::NaN::<{ FloatType::<64>::turboshaft_KIND_275ea }>(), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[-inf, inf] as *const [f64; 2] as *const f64, __size_: 2 }, 0), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_0d90b::<FloatType<64>>::call_f64(&raw const Constant, inf), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_33 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -18981,7 +18981,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"T::NaN()".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({-inf, inf}), Constant(-inf), this->zone())".as_ptr(), &FloatType::<64>::NaN::<{ FloatType::<64>::turboshaft_KIND_275ea }>(), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[-inf, inf] as *const [f64; 2] as *const f64, __size_: 2 }, 0), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_0d90b::<FloatType<64>>::call_f64(&raw const Constant, -inf), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"T::NaN()".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({-inf, inf}), Constant(-inf), this->zone())".as_ptr(), &FloatType::<64>::NaN::<{ FloatType::<64>::turboshaft_KIND_275ea }>(), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[-inf, inf] as *const [f64; 2] as *const f64, __size_: 2 }, 0), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_0d90b::<FloatType<64>>::call_f64(&raw const Constant, -inf), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_34 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -19002,7 +19002,7 @@ impl FloatTyperTest_Divide_Test<FloatType<64>> {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"T::NaN()".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({-inf, inf}), Set({-inf, inf}), this->zone())".as_ptr(), &FloatType::<64>::NaN::<{ FloatType::<64>::turboshaft_KIND_275ea }>(), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[-inf, inf] as *const [f64; 2] as *const f64, __size_: 2 }, 0), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[-inf, inf] as *const [f64; 2] as *const f64, __size_: 2 }, 0), WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>)));
+            CmpHelperLE_Type_ref::<64>(&raw mut gtest_ar, c"T::NaN()".as_ptr(), c"FloatOperationTyper<TestFixture::Bits>::Divide( Set({-inf, inf}), Set({-inf, inf}), this->zone())".as_ptr(), &FloatType::<64>::NaN::<{ FloatType::<64>::turboshaft_KIND_275ea }>(), &FloatOperationTyper::<64>::Divide_Float64Type_ref(&turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[-inf, inf] as *const [f64; 2] as *const f64, __size_: 2 }, 0), &turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d::<FloatType<64>>::call_initializer_list_f64(&raw const Set, initializer_list::<f64> { __begin_: &[-inf, inf] as *const [f64; 2] as *const f64, __size_: 2 }, 0), TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)));
             let _gtest_ar_35 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -19033,12 +19033,12 @@ pub static gtest_FloatTyperTest_Divide_registered_: rt::Global<bool> = rt::Globa
 
 pub unsafe fn start_gtest_FloatTyperTest_Divide_registered_() {
     *gtest_FloatTyperTest_Divide_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<Types_Float32Type_Float64Type>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_0d979(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 292);
             t_1.live()
@@ -19077,7 +19077,7 @@ impl turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_cd095<FloatType<3
             from,
             to,
             special_values,
-            WithZoneMixin::<TestWithNativeContext>::zone((*this).this_ as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
         )
     }
 }
@@ -19088,7 +19088,7 @@ impl turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d<FloatType<3
         FloatType::<32>::Set_initializer_list_f32_ref(
             elements,
             special_values,
-            WithZoneMixin::<TestWithNativeContext>::zone((*this).this_ as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
         )
     }
 }
@@ -19105,7 +19105,7 @@ impl turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_cd095<FloatType<6
             from,
             to,
             special_values,
-            WithZoneMixin::<TestWithNativeContext>::zone((*this).this_ as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
         )
     }
 }
@@ -19120,7 +19120,7 @@ impl turboshaft_FloatTyperTest_Divide_Test_TestBody_Lambda_293_6ff3d<FloatType<6
         FloatType::<64>::Set_initializer_list_f64_ref(
             elements,
             special_values,
-            WithZoneMixin::<TestWithNativeContext>::zone((*this).this_ as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone),
         )
     }
 }
@@ -19236,7 +19236,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                 FloatOperationTyper::<32>::Set(
                     t_2.live(),
                     0,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 )
             };
             {
@@ -19248,7 +19248,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_3, Message);
-                        rt::temp!(t_6, string);
+                        rt::temp!(t_6, basic_string<i8>);
                         rt::temp!(t_5, AssertHelper);
                         Message::ctor(t_3.p());
                         let a_4 = t_3.live() as *const Message;
@@ -19262,7 +19262,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                                 _of: std::marker::PhantomData,
                             },
                             356,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_6.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -19286,7 +19286,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_7, Message);
-                        rt::temp!(t_10, string);
+                        rt::temp!(t_10, basic_string<i8>);
                         rt::temp!(t_9, AssertHelper);
                         Message::ctor(t_7.p());
                         let a_8 = t_7.live() as *const Message;
@@ -19300,7 +19300,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                                 _of: std::marker::PhantomData,
                             },
                             357,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_10.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -19327,7 +19327,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_11, Message);
-                        rt::temp!(t_14, string);
+                        rt::temp!(t_14, basic_string<i8>);
                         rt::temp!(t_13, AssertHelper);
                         Message::ctor(t_11.p());
                         let a_12 = t_11.live() as *const Message;
@@ -19341,7 +19341,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                                 _of: std::marker::PhantomData,
                             },
                             358,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_14.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -19368,7 +19368,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_15, Message);
-                        rt::temp!(t_18, string);
+                        rt::temp!(t_18, basic_string<i8>);
                         rt::temp!(t_17, AssertHelper);
                         Message::ctor(t_15.p());
                         let a_16 = t_15.live() as *const Message;
@@ -19382,7 +19382,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                                 _of: std::marker::PhantomData,
                             },
                             359,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_18.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -19409,7 +19409,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_19, Message);
-                        rt::temp!(t_22, string);
+                        rt::temp!(t_22, basic_string<i8>);
                         rt::temp!(t_21, AssertHelper);
                         Message::ctor(t_19.p());
                         let a_20 = t_19.live() as *const Message;
@@ -19423,7 +19423,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                                 _of: std::marker::PhantomData,
                             },
                             360,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_22.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -19450,7 +19450,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_23, Message);
-                        rt::temp!(t_26, string);
+                        rt::temp!(t_26, basic_string<i8>);
                         rt::temp!(t_25, AssertHelper);
                         Message::ctor(t_23.p());
                         let a_24 = t_23.live() as *const Message;
@@ -19464,7 +19464,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                                 _of: std::marker::PhantomData,
                             },
                             361,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_26.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -19497,7 +19497,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                 FloatOperationTyper::<32>::Set(
                     t_27.live(),
                     0,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 )
             };
             {
@@ -19511,7 +19511,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_28, Message);
-                        rt::temp!(t_31, string);
+                        rt::temp!(t_31, basic_string<i8>);
                         rt::temp!(t_30, AssertHelper);
                         Message::ctor(t_28.p());
                         let a_29 = t_28.live() as *const Message;
@@ -19525,7 +19525,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                                 _of: std::marker::PhantomData,
                             },
                             369,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_31.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -19549,7 +19549,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_32, Message);
-                        rt::temp!(t_35, string);
+                        rt::temp!(t_35, basic_string<i8>);
                         rt::temp!(t_34, AssertHelper);
                         Message::ctor(t_32.p());
                         let a_33 = t_32.live() as *const Message;
@@ -19563,7 +19563,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                                 _of: std::marker::PhantomData,
                             },
                             370,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_35.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -19587,7 +19587,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_36, Message);
-                        rt::temp!(t_39, string);
+                        rt::temp!(t_39, basic_string<i8>);
                         rt::temp!(t_38, AssertHelper);
                         Message::ctor(t_36.p());
                         let a_37 = t_36.live() as *const Message;
@@ -19601,7 +19601,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                                 _of: std::marker::PhantomData,
                             },
                             371,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_39.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -19630,7 +19630,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                 FloatOperationTyper::<32>::Set(
                     t_40.live(),
                     0,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 )
             };
             {
@@ -19642,7 +19642,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_41, Message);
-                        rt::temp!(t_44, string);
+                        rt::temp!(t_44, basic_string<i8>);
                         rt::temp!(t_43, AssertHelper);
                         Message::ctor(t_41.p());
                         let a_42 = t_41.live() as *const Message;
@@ -19656,7 +19656,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                                 _of: std::marker::PhantomData,
                             },
                             382,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_44.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -19737,7 +19737,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_51, Message);
-                        rt::temp!(t_54, string);
+                        rt::temp!(t_54, basic_string<i8>);
                         rt::temp!(t_53, AssertHelper);
                         Message::ctor(t_51.p());
                         let a_52 = t_51.live() as *const Message;
@@ -19751,7 +19751,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                                 _of: std::marker::PhantomData,
                             },
                             386,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_54.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -19778,7 +19778,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_55, Message);
-                        rt::temp!(t_58, string);
+                        rt::temp!(t_58, basic_string<i8>);
                         rt::temp!(t_57, AssertHelper);
                         Message::ctor(t_55.p());
                         let a_56 = t_55.live() as *const Message;
@@ -19792,7 +19792,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<32>> {
                                 _of: std::marker::PhantomData,
                             },
                             387,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_58.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -19893,7 +19893,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                 FloatOperationTyper::<64>::Set_vector_f64(
                     t_2.live(),
                     0,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 )
             };
             {
@@ -19905,7 +19905,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_3, Message);
-                        rt::temp!(t_6, string);
+                        rt::temp!(t_6, basic_string<i8>);
                         rt::temp!(t_5, AssertHelper);
                         Message::ctor(t_3.p());
                         let a_4 = t_3.live() as *const Message;
@@ -19919,7 +19919,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                                 _of: std::marker::PhantomData,
                             },
                             356,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_6.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -19943,7 +19943,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_7, Message);
-                        rt::temp!(t_10, string);
+                        rt::temp!(t_10, basic_string<i8>);
                         rt::temp!(t_9, AssertHelper);
                         Message::ctor(t_7.p());
                         let a_8 = t_7.live() as *const Message;
@@ -19957,7 +19957,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                                 _of: std::marker::PhantomData,
                             },
                             357,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_10.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -19984,7 +19984,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_11, Message);
-                        rt::temp!(t_14, string);
+                        rt::temp!(t_14, basic_string<i8>);
                         rt::temp!(t_13, AssertHelper);
                         Message::ctor(t_11.p());
                         let a_12 = t_11.live() as *const Message;
@@ -19998,7 +19998,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                                 _of: std::marker::PhantomData,
                             },
                             358,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_14.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -20025,7 +20025,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_15, Message);
-                        rt::temp!(t_18, string);
+                        rt::temp!(t_18, basic_string<i8>);
                         rt::temp!(t_17, AssertHelper);
                         Message::ctor(t_15.p());
                         let a_16 = t_15.live() as *const Message;
@@ -20039,7 +20039,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                                 _of: std::marker::PhantomData,
                             },
                             359,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_18.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -20066,7 +20066,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_19, Message);
-                        rt::temp!(t_22, string);
+                        rt::temp!(t_22, basic_string<i8>);
                         rt::temp!(t_21, AssertHelper);
                         Message::ctor(t_19.p());
                         let a_20 = t_19.live() as *const Message;
@@ -20080,7 +20080,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                                 _of: std::marker::PhantomData,
                             },
                             360,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_22.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -20107,7 +20107,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_23, Message);
-                        rt::temp!(t_26, string);
+                        rt::temp!(t_26, basic_string<i8>);
                         rt::temp!(t_25, AssertHelper);
                         Message::ctor(t_23.p());
                         let a_24 = t_23.live() as *const Message;
@@ -20121,7 +20121,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                                 _of: std::marker::PhantomData,
                             },
                             361,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_26.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -20151,7 +20151,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                 FloatOperationTyper::<64>::Set_vector_f64(
                     t_27.live(),
                     0,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 )
             };
             {
@@ -20165,7 +20165,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_28, Message);
-                        rt::temp!(t_31, string);
+                        rt::temp!(t_31, basic_string<i8>);
                         rt::temp!(t_30, AssertHelper);
                         Message::ctor(t_28.p());
                         let a_29 = t_28.live() as *const Message;
@@ -20179,7 +20179,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                                 _of: std::marker::PhantomData,
                             },
                             369,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_31.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -20203,7 +20203,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_32, Message);
-                        rt::temp!(t_35, string);
+                        rt::temp!(t_35, basic_string<i8>);
                         rt::temp!(t_34, AssertHelper);
                         Message::ctor(t_32.p());
                         let a_33 = t_32.live() as *const Message;
@@ -20217,7 +20217,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                                 _of: std::marker::PhantomData,
                             },
                             370,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_35.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -20241,7 +20241,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_36, Message);
-                        rt::temp!(t_39, string);
+                        rt::temp!(t_39, basic_string<i8>);
                         rt::temp!(t_38, AssertHelper);
                         Message::ctor(t_36.p());
                         let a_37 = t_36.live() as *const Message;
@@ -20255,7 +20255,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                                 _of: std::marker::PhantomData,
                             },
                             371,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_39.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -20284,7 +20284,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                 FloatOperationTyper::<64>::Set_vector_f64(
                     t_40.live(),
                     0,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 )
             };
             {
@@ -20296,7 +20296,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_41, Message);
-                        rt::temp!(t_44, string);
+                        rt::temp!(t_44, basic_string<i8>);
                         rt::temp!(t_43, AssertHelper);
                         Message::ctor(t_41.p());
                         let a_42 = t_41.live() as *const Message;
@@ -20310,7 +20310,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                                 _of: std::marker::PhantomData,
                             },
                             382,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_44.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -20391,7 +20391,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_51, Message);
-                        rt::temp!(t_54, string);
+                        rt::temp!(t_54, basic_string<i8>);
                         rt::temp!(t_53, AssertHelper);
                         Message::ctor(t_51.p());
                         let a_52 = t_51.live() as *const Message;
@@ -20405,7 +20405,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                                 _of: std::marker::PhantomData,
                             },
                             386,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_54.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -20432,7 +20432,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_55, Message);
-                        rt::temp!(t_58, string);
+                        rt::temp!(t_58, basic_string<i8>);
                         rt::temp!(t_57, AssertHelper);
                         Message::ctor(t_55.p());
                         let a_56 = t_55.live() as *const Message;
@@ -20446,7 +20446,7 @@ impl FloatTyperTest_SetWithSpecialsAndOverflow_Test<FloatType<64>> {
                                 _of: std::marker::PhantomData,
                             },
                             387,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_58.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -20474,12 +20474,12 @@ pub static gtest_FloatTyperTest_SetWithSpecialsAndOverflow_registered_: rt::Glob
 
 pub unsafe fn start_gtest_FloatTyperTest_SetWithSpecialsAndOverflow_registered_() {
     *gtest_FloatTyperTest_SetWithSpecialsAndOverflow_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<Types_Float32Type_Float64Type>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_bbad4(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/compiler/turboshaft/turboshaft-typer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 342);
             t_1.live()

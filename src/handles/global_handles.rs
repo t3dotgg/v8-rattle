@@ -10,7 +10,7 @@ use crate::include::v8_callbacks::{
     GCCallbackFlags, kGCCallbackFlagCollectAllAvailableGarbage, kGCCallbackFlagForced,
     kGCCallbackFlagSynchronousPhantomCallbackProcessing, kGCTypeProcessWeakCallbacks, kNoGCCallbackFlags,
 };
-use crate::include::v8_internal::kNullAddress;
+use crate::include::v8_internal::{Internals, kNullAddress};
 use crate::include::v8_persistent_handle::{Persistent, PersistentHandleVisitor, PersistentHandleVisitor_vtable};
 use crate::include::v8_platform::{Platform, TaskRunner};
 use crate::include::v8_profiler::HeapProfiler;
@@ -19,7 +19,7 @@ use crate::include::v8_value::Value;
 use crate::include::v8_weak_callback_info::{
     WeakCallbackInfo, WeakCallbackType, kEmbedderFieldsInWeakCallback, weak_callback_type,
 };
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_release;
 use crate::lib::__functional::function::__Cr_function_fn_d0930;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
@@ -71,10 +71,7 @@ impl GlobalHandles {
     // Include the non-inl header before the rest of the headers.
 
     #[inline]
-    pub unsafe fn internal_Create_T_19_50ebd<T: Copy>(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
-    ) -> Handle<T> {
+    pub unsafe fn internal_Create_T_19_50ebd<T: Copy>(this: *mut Self, value: internal_Tagged_c3d49<T>) -> Handle<T> {
         // The compiler should only pick this method if T is not Object.
         internal_Cast_T_SourceLocation_520_d4b93::<Object, T>(
             Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
@@ -83,10 +80,7 @@ impl GlobalHandles {
     }
 
     #[inline]
-    pub unsafe fn internal_Create_T_19_d469b<T: Copy>(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
-    ) -> Handle<T> {
+    pub unsafe fn internal_Create_T_19_d469b<T: Copy>(this: *mut Self, value: internal_Tagged_c3d49<T>) -> Handle<T> {
         // The compiler should only pick this method if T is not Object.
         internal_TrustedCast_T_SourceLocation_390_77a4d::<Object, T>(
             Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
@@ -95,10 +89,7 @@ impl GlobalHandles {
     }
 
     #[inline]
-    pub unsafe fn internal_Create_T_19_f8bbd<T: Copy>(
-        this: *mut Self,
-        value: internal_Tagged_351e1<T, Tagged_HeapObject>,
-    ) -> Handle<T> {
+    pub unsafe fn internal_Create_T_19_f8bbd<T: Copy>(this: *mut Self, value: internal_Tagged_351e1<T>) -> Handle<T> {
         // The compiler should only pick this method if T is not Object.
         internal_Cast_T_SourceLocation_520_d4b93::<Object, T>(
             Self::Create_Tagged_Object(this, Tagged_Object::new_TaggedImpl_1_usize(value.base.base)),
@@ -165,7 +156,7 @@ impl<T: Copy> GlobalHandleVector<T> {
     }
 
     #[inline]
-    pub unsafe fn Push(this: *mut Self, val: internal_Tagged_c3d49<T, Tagged_HeapObject>) {
+    pub unsafe fn Push(this: *mut Self, val: internal_Tagged_c3d49<T>) {
         __Cr_vector_e8887::<usize, StrongRootAllocator_usize>::push_back_usize_ref(
             &raw mut (*this).locations_,
             &mut val.base.base.ptr(),
@@ -524,10 +515,8 @@ impl NodeBase_Node {
     pub unsafe fn Publish(this: *mut Self, object: Tagged_Object) -> Handle<Object> {
         *(*this).data_.parameter() = std::ptr::null_mut::<rt::c_void>();
         GlobalHandles_Node::MarkAsUsed(Self::AsChild(this));
-        __atomic_base_usize_0::store(
-            &raw mut (*(&raw mut (*this).object_ as *mut __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>))
-                .base
-                .base,
+        <__Cr___atomic_base_65f19<usize>>::store(
+            &raw mut (*(&raw mut (*this).object_ as *mut atomic_usize)).base.base,
             object.base.ptr(),
             memory_order_release,
         );
@@ -597,7 +586,7 @@ impl NodeBase_Node_Union {
 }
 
 pub unsafe fn ExtractInternalFields(
-    jsobject: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+    jsobject: internal_Tagged_c3d49<JSObject>,
     embedder_fields: *mut *mut rt::c_void,
     len: i32,
 ) {
@@ -639,6 +628,8 @@ impl GlobalHandles_Node {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self { base: NodeBase_Node::new(), weak_callback_: None };
+        const { assert!(BitField_State_0_2_u8::base_kMask_45a45 as i32 == Internals::kNodeStateMask) };
+        const { assert!(Self::WEAK as i32 == Internals::kNodeStateIsWeakValue) };
         Self::set_in_young_list(&raw mut this, false);
         this
     }
@@ -1216,7 +1207,7 @@ impl GlobalHandles {
         if !(*this).second_pass_callbacks_task_posted_ {
             (*this).second_pass_callbacks_task_posted_ = true;
             {
-                rt::temp!(t_2, shared_ptr<TaskRunner, *mut TaskRunner>);
+                rt::temp!(t_2, shared_ptr<TaskRunner>);
                 rt::temp!(t_1, __Cr_function_fn_d0930);
                 rt::temp!(t_3, unique_ptr_CancelableTask);
                 *t_2.p() = Platform::GetForegroundTaskRunner(

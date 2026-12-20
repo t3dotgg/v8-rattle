@@ -20,33 +20,33 @@ use crate::include::v8_value::Value;
 use crate::include::v8_wasm::{CompiledWasmModule, WasmStreaming_ModuleCachingInterface};
 use crate::lib::__functional::function::{
     __Cr___throw_bad_function_call_d0da3, __Cr_function_703b7, __Cr_function_7c2b3, __Cr_function_8eaa9,
-    __Cr_function_fn_00860, __Cr_function_fn_0dc22, __Cr_function_fn_101aa, __Cr_function_fn_1027a,
-    __Cr_function_fn_19022, __Cr_function_fn_1f54a, __Cr_function_fn_1fac5, __Cr_function_fn_28431,
-    __Cr_function_fn_32a6d, __Cr_function_fn_34486, __Cr_function_fn_3eedd, __Cr_function_fn_52fc4,
+    __Cr_function_c4f7d, __Cr_function_efde5, __Cr_function_fn_00860, __Cr_function_fn_0dc22, __Cr_function_fn_101aa,
+    __Cr_function_fn_1027a, __Cr_function_fn_19022, __Cr_function_fn_1f54a, __Cr_function_fn_1fac5,
+    __Cr_function_fn_28431, __Cr_function_fn_32a6d, __Cr_function_fn_3eedd, __Cr_function_fn_52fc4,
     __Cr_function_fn_5b4b3, __Cr_function_fn_60121, __Cr_function_fn_6c94f, __Cr_function_fn_7a52a,
-    __Cr_function_fn_7f912, __Cr_function_fn_83133, __Cr_function_fn_83bf0, __Cr_function_fn_8b189,
-    __Cr_function_fn_8e6af, __Cr_function_fn_90cbb, __Cr_function_fn_96194, __Cr_function_fn_ab8d8,
-    __Cr_function_fn_b280d, __Cr_function_fn_b5f4b, __Cr_function_fn_bbd2c, __Cr_function_fn_c713c,
-    __Cr_function_fn_ccfbc, __Cr_function_fn_d0930, __Cr_function_fn_d6036, __Cr_function_fn_d9fbb,
-    __Cr_function_fn_e17d7, __Cr_function_fn_e37d6, __Cr_function_fn_e82cf, __Cr_function_fn_f9fd1,
-    __function___is_null_fn_105_2f88f, __function___is_null_fn_105_9d831, __function___policy_func_fn_03cca,
-    __function___policy_func_fn_07729, __function___policy_func_fn_09693, __function___policy_func_fn_0a8ea,
-    __function___policy_func_fn_0c7d8, __function___policy_func_fn_0ce49, __function___policy_func_fn_1939c,
-    __function___policy_func_fn_1dace, __function___policy_func_fn_252ac, __function___policy_func_fn_26bef,
-    __function___policy_func_fn_26ff0, __function___policy_func_fn_28573, __function___policy_func_fn_29f0b,
-    __function___policy_func_fn_2c9df, __function___policy_func_fn_36b73, __function___policy_func_fn_40f4e,
-    __function___policy_func_fn_410b6, __function___policy_func_fn_419b8, __function___policy_func_fn_434d7,
-    __function___policy_func_fn_500a3, __function___policy_func_fn_519ec, __function___policy_func_fn_52ef5,
-    __function___policy_func_fn_6609a, __function___policy_func_fn_6e77f, __function___policy_func_fn_70e71,
-    __function___policy_func_fn_829fd, __function___policy_func_fn_86589, __function___policy_func_fn_8a1fd,
-    __function___policy_func_fn_8ea88, __function___policy_func_fn_96cda, __function___policy_func_fn_a8f65,
-    __function___policy_func_fn_a951d, __function___policy_func_fn_adad2, __function___policy_func_fn_b1ca8,
-    __function___policy_func_fn_b275c, __function___policy_func_fn_c08a7, __function___policy_func_fn_c15d0,
-    __function___policy_func_fn_c3a47, __function___policy_func_fn_c9dfa, __function___policy_func_fn_cfaa8,
-    __function___policy_func_fn_d989e, __function___policy_func_fn_d9f32, __function___policy_func_fn_dad6a,
-    __function___policy_func_fn_e53eb, __function___policy_func_fn_e58e7, __function___policy_func_fn_ea4c8,
-    __function___policy_func_fn_ea5a4, __function___policy_func_fn_f77b4, __function___policy_func_fn_f8191, __is_null,
-    __policy, __policy_func, __policy_storage,
+    __Cr_function_fn_83133, __Cr_function_fn_83bf0, __Cr_function_fn_8b189, __Cr_function_fn_8e6af,
+    __Cr_function_fn_90cbb, __Cr_function_fn_96194, __Cr_function_fn_ab8d8, __Cr_function_fn_b280d,
+    __Cr_function_fn_b5f4b, __Cr_function_fn_c713c, __Cr_function_fn_ccfbc, __Cr_function_fn_d0930,
+    __Cr_function_fn_d6036, __Cr_function_fn_d9fbb, __Cr_function_fn_e17d7, __Cr_function_fn_e37d6,
+    __Cr_function_fn_e82cf, __Cr_function_fn_f9fd1, __function___is_null_fn_105_2f88f,
+    __function___is_null_fn_105_9d831, __function___policy_func_fn_03cca, __function___policy_func_fn_07729,
+    __function___policy_func_fn_09693, __function___policy_func_fn_0a8ea, __function___policy_func_fn_0c7d8,
+    __function___policy_func_fn_0ce49, __function___policy_func_fn_1939c, __function___policy_func_fn_1dace,
+    __function___policy_func_fn_252ac, __function___policy_func_fn_26bef, __function___policy_func_fn_26ff0,
+    __function___policy_func_fn_28573, __function___policy_func_fn_29f0b, __function___policy_func_fn_2c9df,
+    __function___policy_func_fn_36b73, __function___policy_func_fn_40f4e, __function___policy_func_fn_410b6,
+    __function___policy_func_fn_419b8, __function___policy_func_fn_434d7, __function___policy_func_fn_500a3,
+    __function___policy_func_fn_519ec, __function___policy_func_fn_52ef5, __function___policy_func_fn_6609a,
+    __function___policy_func_fn_6e77f, __function___policy_func_fn_70e71, __function___policy_func_fn_829fd,
+    __function___policy_func_fn_86589, __function___policy_func_fn_8a1fd, __function___policy_func_fn_8ea88,
+    __function___policy_func_fn_96cda, __function___policy_func_fn_a8f65, __function___policy_func_fn_a951d,
+    __function___policy_func_fn_adad2, __function___policy_func_fn_b1ca8, __function___policy_func_fn_b275c,
+    __function___policy_func_fn_c08a7, __function___policy_func_fn_c15d0, __function___policy_func_fn_c3a47,
+    __function___policy_func_fn_c9dfa, __function___policy_func_fn_cfaa8, __function___policy_func_fn_d989e,
+    __function___policy_func_fn_d9f32, __function___policy_func_fn_dad6a, __function___policy_func_fn_e53eb,
+    __function___policy_func_fn_e58e7, __function___policy_func_fn_ea4c8, __function___policy_func_fn_ea5a4,
+    __function___policy_func_fn_f77b4, __function___policy_func_fn_f8191, __is_null, __policy, __policy_func,
+    __policy_storage,
 };
 use crate::lib::__functional::operations::plus;
 use crate::lib::__memory::shared_ptr::shared_ptr;
@@ -583,8 +583,7 @@ use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actio
     ReturnAction_Maybe_u32_Impl_Maybe_u32, ReturnAction_Maybe_u32_OnceImpl_Maybe_u32, ReturnAction_OnceImpl,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{
-    TypedExpectation_ActionAdaptor, internal_TypedExpectation_fn_ActionAdaptor_24706,
-    internal_TypedExpectation_fn_ActionAdaptor_4dfde,
+    TypedExpectation_ActionAdaptor, TypedExpectation_fn_ActionAdaptor,
 };
 
 impl __policy {
@@ -1711,7 +1710,7 @@ impl __policy {
     pub unsafe extern "C" fn __function___large_clone_ActionAdaptor_c_void_ptr_411_70614(
         p0: *const rt::c_void,
     ) -> *mut rt::c_void {
-        Self::__function___large_clone_void_ptr_411_a26c3::<__Cr_function_8eaa9<*mut Isolate, bool>>(p0)
+        Self::__function___large_clone_void_ptr_411_a26c3::<__Cr_function_8eaa9<*mut Isolate>>(p0)
     }
 
     pub unsafe extern "C" fn __function___large_clone_ActionAdaptor_c_void_ptr_411_7d4c8(
@@ -2129,7 +2128,7 @@ impl __policy {
     pub unsafe extern "C" fn __large_destroy_Impl_usize_c(p0: *mut rt::c_void) { Self::__large_destroy_Impl_usize(p0) }
 
     pub unsafe extern "C" fn __function___large_destroy_ActionAdaptor_c_void_ptr_417_69913(p0: *mut rt::c_void) {
-        Self::__function___large_destroy_void_ptr_417_e3bef::<__Cr_function_8eaa9<*mut Isolate, bool>>(p0)
+        Self::__function___large_destroy_void_ptr_417_e3bef::<__Cr_function_8eaa9<*mut Isolate>>(p0)
     }
 
     pub unsafe extern "C" fn __function___large_destroy_ActionAdaptor_c_void_ptr_417_b65aa(p0: *mut rt::c_void) {
@@ -2233,7 +2232,7 @@ impl __function___policy_func_fn_b1ca8 {
         __buf: *const __policy_storage,
         __args: *mut Isolate,
     ) -> bool {
-        let func = *(*__buf).__large() as *mut internal_TypedExpectation_fn_ActionAdaptor_4dfde;
+        let func = *(*__buf).__large() as *mut TypedExpectation_ActionAdaptor<__Cr_function_8eaa9<*mut Isolate>>;
         __invoke_r_ActionAdaptor_ref_T_355::<Isolate, bool>(*func, __args)
     }
 
@@ -2438,25 +2437,18 @@ impl __function___policy_func_fn_b1ca8 {
     #[inline]
     pub unsafe fn __function_ctor_ActionAdaptor_0_ActionAdaptor_ref_460_28f11(
         this: *mut Self,
-        __f: *mut internal_TypedExpectation_fn_ActionAdaptor_4dfde,
+        __f: *mut TypedExpectation_ActionAdaptor<__Cr_function_8eaa9<*mut Isolate>>,
     ) {
         (*this).__policy_ = __policy::__function___create_empty_0c0a7();
-        if __is_null::<*const internal_TypedExpectation_fn_ActionAdaptor_4dfde>(__f) {
+        if __is_null::<*const TypedExpectation_ActionAdaptor<__Cr_function_8eaa9<*mut Isolate>>>(__f) {
             return;
         }
         (*this).__func_ = Some(Self::__function___call_func_ActionAdaptor___policy_storage_ptr_Isolate_ptr_450_a70c7);
         (*this).__policy_ = __policy::__function___create_ActionAdaptor_367_762db();
         if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
-            rt::new_at(
-                &raw mut (*this).__buf_.__small as *mut internal_TypedExpectation_fn_ActionAdaptor_4dfde,
-                internal_TypedExpectation_fn_ActionAdaptor_4dfde::internal_new_ActionAdaptor_ref_19379(__f),
-            );
+            rt::new_at(&raw mut (*this).__buf_.__small as *mut TypedExpectation_ActionAdaptor<__Cr_function_8eaa9<*mut Isolate>>, TypedExpectation_ActionAdaptor::<__Cr_function_8eaa9<*mut Isolate>>::internal_new_ActionAdaptor_ref_19379(__f));
         } else {
-            *(*this).__buf_.__large() = rt::new_at(
-                rt::operator_new(size_of::<internal_TypedExpectation_fn_ActionAdaptor_4dfde>())
-                    as *mut internal_TypedExpectation_fn_ActionAdaptor_4dfde,
-                internal_TypedExpectation_fn_ActionAdaptor_4dfde::internal_new_ActionAdaptor_ref_19379(__f),
-            ) as *mut rt::c_void;
+            *(*this).__buf_.__large() = rt::new_at(rt::operator_new(size_of::<TypedExpectation_ActionAdaptor<__Cr_function_8eaa9<*mut Isolate>>>()) as *mut TypedExpectation_ActionAdaptor<__Cr_function_8eaa9<*mut Isolate>>, TypedExpectation_ActionAdaptor::<__Cr_function_8eaa9<*mut Isolate>>::internal_new_ActionAdaptor_ref_19379(__f)) as *mut rt::c_void;
         }
     }
 
@@ -8893,7 +8885,7 @@ impl __function___policy_func_fn_07729 {
 
     #[inline]
     pub unsafe fn __call_func_ActionAdaptor_Node_ptr(__buf: *const __policy_storage, __args: *mut Node) -> Reduction {
-        let func = *(*__buf).__large() as *mut internal_TypedExpectation_fn_ActionAdaptor_24706;
+        let func = *(*__buf).__large() as *mut TypedExpectation_fn_ActionAdaptor;
         __invoke_r_ActionAdaptor_ref_T_355::<Node, Reduction>(*func, __args)
     }
 
@@ -8929,24 +8921,24 @@ impl __function___policy_func_fn_07729 {
     #[inline]
     pub unsafe fn __function_ctor_ActionAdaptor_0_ActionAdaptor_ref_460_ca9b0(
         this: *mut Self,
-        __f: *mut internal_TypedExpectation_fn_ActionAdaptor_24706,
+        __f: *mut TypedExpectation_fn_ActionAdaptor,
     ) {
         (*this).__policy_ = __policy::__function___create_empty_0c0a7();
-        if __is_null::<*const internal_TypedExpectation_fn_ActionAdaptor_24706>(__f) {
+        if __is_null::<*const TypedExpectation_fn_ActionAdaptor>(__f) {
             return;
         }
         (*this).__func_ = Some(Self::__call_func_ActionAdaptor_Node_ptr);
         (*this).__policy_ = __policy::__function___create_ActionAdaptor_367_633ea();
         if (integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData }).to_bool::<false>() {
             rt::new_at(
-                &raw mut (*this).__buf_.__small as *mut internal_TypedExpectation_fn_ActionAdaptor_24706,
-                internal_TypedExpectation_fn_ActionAdaptor_24706::internal_new_ActionAdaptor_ref_19379(__f),
+                &raw mut (*this).__buf_.__small as *mut TypedExpectation_fn_ActionAdaptor,
+                TypedExpectation_fn_ActionAdaptor::internal_new_ActionAdaptor_ref_19379(__f),
             );
         } else {
             *(*this).__buf_.__large() = rt::new_at(
-                rt::operator_new(size_of::<internal_TypedExpectation_fn_ActionAdaptor_24706>())
-                    as *mut internal_TypedExpectation_fn_ActionAdaptor_24706,
-                internal_TypedExpectation_fn_ActionAdaptor_24706::internal_new_ActionAdaptor_ref_19379(__f),
+                rt::operator_new(size_of::<TypedExpectation_fn_ActionAdaptor>())
+                    as *mut TypedExpectation_fn_ActionAdaptor,
+                TypedExpectation_fn_ActionAdaptor::internal_new_ActionAdaptor_ref_19379(__f),
             ) as *mut rt::c_void;
         }
     }
@@ -9318,12 +9310,12 @@ impl __function___policy_func_fn_28573 {
 
 impl __function___policy_func_fn_e58e7 {
     #[inline]
-    pub unsafe fn __call_func_Lambda_Flags_ref(__buf: *const __policy_storage, __args: Flags<i32, i32>) -> bool {
+    pub unsafe fn __call_func_Lambda_Flags_ref(__buf: *const __policy_storage, __args: Flags<i32>) -> bool {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut ArbitraryFlags_Lambda_58;
         __invoke_r_bool_Lambda_ref_Flags_ref(func, __args)
     }
 
-    pub unsafe fn __call_func_Lambda_plain_Flags_ref(p0: *const __policy_storage, p1: *const Flags<i32, i32>) -> bool {
+    pub unsafe fn __call_func_Lambda_plain_Flags_ref(p0: *const __policy_storage, p1: *const Flags<i32>) -> bool {
         Self::__call_func_Lambda_Flags_ref(p0, *p1)
     }
 
@@ -16153,7 +16145,7 @@ impl __function___policy_func_fn_03cca {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_shared_ptr_NativeModule_re_10e55(
         __buf: *const __policy_storage,
-        __args: *const shared_ptr<NativeModule, *mut NativeModule>,
+        __args: *const shared_ptr<NativeModule>,
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut RunStream_TestIncrementalCaching_Lambda;
         __invoke_r_void_Lambda_ref_59c3(func, __args);
@@ -16162,7 +16154,7 @@ impl __function___policy_func_fn_03cca {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_shared_ptr_NativeModule_re_cf7d4(
         __buf: *const __policy_storage,
-        __args: shared_ptr<NativeModule, *mut NativeModule>,
+        __args: shared_ptr<NativeModule>,
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut RunStream_TestMoreFunctionsCanBeSerializedCallback_Lambda;
@@ -16171,7 +16163,7 @@ impl __function___policy_func_fn_03cca {
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_shared_ptr_NativeModule_re_b7471(
         p0: *const __policy_storage,
-        p1: *const shared_ptr<NativeModule, *mut NativeModule>,
+        p1: *const shared_ptr<NativeModule>,
     ) {
         Self::__function___call_func_Lambda___policy_storage_ptr_shared_ptr_NativeModule_re_cf7d4(p0, *p1)
     }
@@ -16179,7 +16171,7 @@ impl __function___policy_func_fn_03cca {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_shared_ptr_NativeModule_re_defb9(
         __buf: *const __policy_storage,
-        __args: shared_ptr<NativeModule, *mut NativeModule>,
+        __args: shared_ptr<NativeModule>,
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut RunStream_TestMoreFunctionsCanBeSerializedCallbackWithTimeout_Lambda_1625;
@@ -16188,7 +16180,7 @@ impl __function___policy_func_fn_03cca {
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_shared_ptr_NativeModule_re_c0cc6(
         p0: *const __policy_storage,
-        p1: *const shared_ptr<NativeModule, *mut NativeModule>,
+        p1: *const shared_ptr<NativeModule>,
     ) {
         Self::__function___call_func_Lambda___policy_storage_ptr_shared_ptr_NativeModule_re_defb9(p0, *p1)
     }
@@ -16196,7 +16188,7 @@ impl __function___policy_func_fn_03cca {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_shared_ptr_NativeModule_re_e0e61(
         __buf: *const __policy_storage,
-        __args: *const shared_ptr<NativeModule, *mut NativeModule>,
+        __args: *const shared_ptr<NativeModule>,
     ) {
         let func =
             &raw mut (*(__buf as *mut __policy_storage)).__small as *mut RunStream_TestHardCachingThreshold_Lambda;
@@ -16206,7 +16198,7 @@ impl __function___policy_func_fn_03cca {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_shared_ptr_NativeModule_re_68fd9(
         __buf: *const __policy_storage,
-        __args: *const shared_ptr<NativeModule, *mut NativeModule>,
+        __args: *const shared_ptr<NativeModule>,
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut RunStream_RegressCachingTimeoutStuckAfterHardThreshold_Lambda_1834;
@@ -16694,7 +16686,7 @@ impl __function___policy_func_fn_419b8 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_shared_ptr_NativeModule_re_b293c(
         __buf: *const __policy_storage,
-        __args: *mut shared_ptr<NativeModule, *mut NativeModule>,
+        __args: *mut shared_ptr<NativeModule>,
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut TestModuleSharingBetweenIsolates_Lambda;
         __invoke_r_void_Lambda_ref_b5fd(func, __args);
@@ -19812,22 +19804,24 @@ impl __function___policy_func_fn_40f4e {
     }
 }
 
-impl rt::Destroy for __Cr_function_8eaa9<*const vector_FuzzBinopOp, bool> {
+impl rt::Destroy for __Cr_function_8eaa9<*const vector_FuzzBinopOp> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*const vector_FuzzBinopOp, bool>) {
-        __Cr_function_8eaa9::<*const vector_FuzzBinopOp, bool>::__Cr_dtor_bdc4f(this)
+    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*const vector_FuzzBinopOp>) {
+        <__Cr_function_8eaa9<*const vector_FuzzBinopOp>>::__Cr_dtor_bdc4f(this)
     }
 }
 
-impl rt::Destroy for __Cr_function_fn_34486 {
+impl rt::Destroy for __Cr_function_8eaa9<*const Flags<i32>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_function_fn_34486) { __Cr_function_fn_34486::__Cr_dtor_b3c01(this) }
+    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*const Flags<i32>>) {
+        <__Cr_function_8eaa9<*const Flags<i32>>>::__Cr_dtor_b3c01(this)
+    }
 }
 
-impl rt::Destroy for __Cr_function_8eaa9<*const Graph, bool> {
+impl rt::Destroy for __Cr_function_8eaa9<*const Graph> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*const Graph, bool>) {
-        __Cr_function_8eaa9::<*const Graph, bool>::__Cr_dtor_18783(this)
+    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*const Graph>) {
+        <__Cr_function_8eaa9<*const Graph>>::__Cr_dtor_18783(this)
     }
 }
 
@@ -19836,10 +19830,10 @@ impl rt::Destroy for __Cr_function_fn_b280d {
     unsafe fn destroy(this: *mut __Cr_function_fn_b280d) { __Cr_function_fn_b280d::__Cr_dtor_5391e(this) }
 }
 
-impl rt::Destroy for __Cr_function_8eaa9<*mut Isolate, bool> {
+impl rt::Destroy for __Cr_function_8eaa9<*mut Isolate> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*mut Isolate, bool>) {
-        __Cr_function_8eaa9::<*mut Isolate, bool>::__Cr_dtor_da1a2(this)
+    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*mut Isolate>) {
+        <__Cr_function_8eaa9<*mut Isolate>>::__Cr_dtor_da1a2(this)
     }
 }
 
@@ -19850,9 +19844,9 @@ impl rt::Destroy for __Cr_function_8eaa9<f32, f64> {
     }
 }
 
-impl rt::Destroy for __Cr_function_fn_7f912 {
+impl rt::Destroy for __Cr_function_efde5<i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_function_fn_7f912) { __Cr_function_fn_7f912::__Cr_dtor_d8618(this) }
+    unsafe fn destroy(this: *mut __Cr_function_efde5<i32>) { <__Cr_function_efde5<i32>>::__Cr_dtor_d8618(this) }
 }
 
 impl rt::Destroy for __Cr_function_8eaa9<isize, f64> {
@@ -19967,9 +19961,11 @@ impl rt::Destroy for __Cr_function_703b7<*const __policy_storage, usize> {
     }
 }
 
-impl rt::Destroy for __Cr_function_fn_bbd2c {
+impl rt::Destroy for __Cr_function_c4f7d<*mut Isolate, GCType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_function_fn_bbd2c) { __Cr_function_fn_bbd2c::__Cr_dtor_d60d2(this) }
+    unsafe fn destroy(this: *mut __Cr_function_c4f7d<*mut Isolate, GCType>) {
+        <__Cr_function_c4f7d<*mut Isolate, GCType>>::__Cr_dtor_d60d2(this)
+    }
 }
 
 impl rt::Destroy for __Cr_function_fn_e37d6 {
@@ -19989,7 +19985,7 @@ impl rt::Destroy for __Cr_function_703b7<*const __policy_storage, *mut NewIsolat
     }
 }
 
-impl __Cr_function_8eaa9<*mut Isolate, bool> {
+impl __Cr_function_8eaa9<*mut Isolate> {
     /// construct/copy/destroy:
     #[inline]
     pub unsafe fn __Cr_new_59c78() -> Self { Self { __f_: __function___policy_func_fn_b1ca8::__function_new_b9cd7() } }
@@ -20064,7 +20060,7 @@ impl __Cr_function_8eaa9<*mut Isolate, bool> {
     #[inline]
     pub unsafe fn __Cr_ctor_ActionAdaptor_void_ActionAdaptor_647_4afd1(
         this: *mut Self,
-        mut __f: internal_TypedExpectation_fn_ActionAdaptor_4dfde,
+        mut __f: TypedExpectation_ActionAdaptor<__Cr_function_8eaa9<*mut Isolate>>,
     ) {
         let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_b1ca8::__function_ctor_ActionAdaptor_0_ActionAdaptor_ref_460_28f11(
@@ -20095,14 +20091,11 @@ impl __Cr_function_8eaa9<*mut Isolate, bool> {
     #[inline]
     pub unsafe fn __Cr_op_assign_ActionAdaptor_void_ActionAdaptor_ref_675_31f3e(
         this: *mut Self,
-        __f: *mut internal_TypedExpectation_fn_ActionAdaptor_4dfde,
+        __f: *mut TypedExpectation_ActionAdaptor<__Cr_function_8eaa9<*mut Isolate>>,
     ) -> *mut Self {
         {
             rt::temp!(t_1, Self);
-            Self::__Cr_ctor_ActionAdaptor_void_ActionAdaptor_647_4afd1(
-                t_1.p(),
-                internal_TypedExpectation_fn_ActionAdaptor_4dfde::internal_new_ActionAdaptor_ref_19379(__f),
-            );
+            Self::__Cr_ctor_ActionAdaptor_void_ActionAdaptor_647_4afd1(t_1.p(), TypedExpectation_ActionAdaptor::<__Cr_function_8eaa9<*mut Isolate>>::internal_new_ActionAdaptor_ref_19379(__f));
             Self::swap(t_1.live(), this);
         }
         this
@@ -20114,7 +20107,7 @@ impl __Cr_function_8eaa9<*mut Isolate, bool> {
     }
 }
 
-impl __Cr_function_703b7<*mut __Cr_vector_Value_e452e, *const __policy_storage> {
+impl __Cr_function_703b7<*mut __Cr_vector_Value_e452e> {
     #[inline]
     pub unsafe fn __Cr_new_f8b6b() -> Self {
         Self {
@@ -20148,7 +20141,7 @@ impl __Cr_function_703b7<*mut __Cr_vector_Value_e452e, *const __policy_storage> 
     }
 }
 
-impl __Cr_function_703b7<*mut vector_bool, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_bool> {
     #[inline]
     pub unsafe fn __Cr_new_e7966() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_bool, *const __policy_storage)>::__function_new_de356() }
@@ -20181,7 +20174,7 @@ impl __Cr_function_703b7<*mut vector_bool, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_i8, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_i8> {
     #[inline]
     pub unsafe fn __Cr_new_6de16() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_i8, *const __policy_storage)>::__function_new_90a99() }
@@ -20214,7 +20207,7 @@ impl __Cr_function_703b7<*mut vector_i8, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_f64, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_f64> {
     #[inline]
     pub unsafe fn __Cr_new_ea78b() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_f64, *const __policy_storage)>::__function_new_82ed6() }
@@ -20247,7 +20240,7 @@ impl __Cr_function_703b7<*mut vector_f64, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_i32, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_i32> {
     #[inline]
     pub unsafe fn __Cr_new_ff322() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_i32, *const __policy_storage)>::__function_new_6989a() }
@@ -20311,7 +20304,7 @@ impl __Cr_function_703b7<*mut vector_i32, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_array_i32_4, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_array_i32_4> {
     #[inline]
     pub unsafe fn __Cr_new_5de30() -> Self {
         Self {
@@ -20343,7 +20336,7 @@ impl __Cr_function_703b7<*mut vector_array_i32_4, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_array_u8_16, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_array_u8_16> {
     #[inline]
     pub unsafe fn __Cr_new_0836c() -> Self {
         Self {
@@ -20375,7 +20368,7 @@ impl __Cr_function_703b7<*mut vector_array_u8_16, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_array_Simd128_2, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_array_Simd128_2> {
     #[inline]
     pub unsafe fn __Cr_new_0479d() -> Self {
         Self {
@@ -20408,7 +20401,7 @@ impl __Cr_function_703b7<*mut vector_array_Simd128_2, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_array_Simd128_3, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_array_Simd128_3> {
     #[inline]
     pub unsafe fn __Cr_new_c9188() -> Self {
         Self {
@@ -20441,7 +20434,7 @@ impl __Cr_function_703b7<*mut vector_array_Simd128_3, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_array_Simd128_4, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_array_Simd128_4> {
     #[inline]
     pub unsafe fn __Cr_new_04a39() -> Self {
         Self {
@@ -20474,7 +20467,7 @@ impl __Cr_function_703b7<*mut vector_array_Simd128_4, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_map_string_Value, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_map_string_Value> {
     #[inline]
     pub unsafe fn __Cr_new_930f3() -> Self {
         Self {
@@ -20508,7 +20501,7 @@ impl __Cr_function_703b7<*mut vector_map_string_Value, *const __policy_storage> 
     }
 }
 
-impl __Cr_function_703b7<*mut vector_pair_string_Value, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_pair_string_Value> {
     #[inline]
     pub unsafe fn __Cr_new_42d8f() -> Self {
         Self {
@@ -20542,7 +20535,7 @@ impl __Cr_function_703b7<*mut vector_pair_string_Value, *const __policy_storage>
     }
 }
 
-impl __Cr_function_703b7<*mut vector_set_i32, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_set_i32> {
     #[inline]
     pub unsafe fn __Cr_new_0148e() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_set_i32, *const __policy_storage)>::__function_new_3b673() }
@@ -20575,7 +20568,7 @@ impl __Cr_function_703b7<*mut vector_set_i32, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_tuple_i32_i32_vector_u8_bool, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_tuple_i32_i32_vector_u8_bool> {
     #[inline]
     pub unsafe fn __Cr_new_b1ef6() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_tuple_i32_i32_vector_u8_bool, *const __policy_storage)>::__function_new_94714() }
@@ -20603,7 +20596,7 @@ impl __Cr_function_703b7<*mut vector_tuple_i32_i32_vector_u8_bool, *const __poli
     }
 }
 
-impl __Cr_function_703b7<*mut vector_tuple_i32_i32_vector_u8, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_tuple_i32_i32_vector_u8> {
     #[inline]
     pub unsafe fn __Cr_new_40b55() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_tuple_i32_i32_vector_u8, *const __policy_storage)>::__function_new_4a0d4() }
@@ -20633,7 +20626,7 @@ impl __Cr_function_703b7<*mut vector_tuple_i32_i32_vector_u8, *const __policy_st
     }
 }
 
-impl __Cr_function_703b7<*mut vector_tuple_i32, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_tuple_i32> {
     #[inline]
     pub unsafe fn __Cr_new_61098() -> Self {
         Self {
@@ -20665,7 +20658,7 @@ impl __Cr_function_703b7<*mut vector_tuple_i32, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_3be4, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_3be4> {
     #[inline]
     pub unsafe fn __Cr_new_2694b() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_3be4, *const __policy_storage)>::__function_new_dd4cc() }
@@ -20698,7 +20691,7 @@ impl __Cr_function_703b7<*mut vector_3be4, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_tuple_set_i32_set_i32, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_tuple_set_i32_set_i32> {
     #[inline]
     pub unsafe fn __Cr_new_21581() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_tuple_set_i32_set_i32, *const __policy_storage)>::__function_new_7cb57() }
@@ -20728,7 +20721,7 @@ impl __Cr_function_703b7<*mut vector_tuple_set_i32_set_i32, *const __policy_stor
     }
 }
 
-impl __Cr_function_703b7<*mut vector_tuple_string_string, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_tuple_string_string> {
     #[inline]
     pub unsafe fn __Cr_new_b75be() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_tuple_string_string, *const __policy_storage)>::__function_new_67929() }
@@ -20758,7 +20751,7 @@ impl __Cr_function_703b7<*mut vector_tuple_string_string, *const __policy_storag
     }
 }
 
-impl __Cr_function_703b7<*mut vector_tuple_string_Flags_vector_u8, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_tuple_string_Flags_vector_u8> {
     #[inline]
     pub unsafe fn __Cr_new_96e59() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_tuple_string_Flags_vector_u8, *const __policy_storage)>::__function_new_0e4a5() }
@@ -20786,7 +20779,7 @@ impl __Cr_function_703b7<*mut vector_tuple_string_Flags_vector_u8, *const __poli
     }
 }
 
-impl __Cr_function_703b7<*mut vector_tuple_string_Flags_vector_u16, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_tuple_string_Flags_vector_u16> {
     #[inline]
     pub unsafe fn __Cr_new_d5123() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_tuple_string_Flags_vector_u16, *const __policy_storage)>::__function_new_2cbda() }
@@ -20814,7 +20807,7 @@ impl __Cr_function_703b7<*mut vector_tuple_string_Flags_vector_u16, *const __pol
     }
 }
 
-impl __Cr_function_703b7<*mut vector_tuple_string, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_tuple_string> {
     #[inline]
     pub unsafe fn __Cr_new_41b79() -> Self {
         Self {
@@ -20846,7 +20839,7 @@ impl __Cr_function_703b7<*mut vector_tuple_string, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_tuple_vector_i32_i32, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_tuple_vector_i32_i32> {
     #[inline]
     pub unsafe fn __Cr_new_31478() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_tuple_vector_i32_i32, *const __policy_storage)>::__function_new_f9151() }
@@ -20876,7 +20869,7 @@ impl __Cr_function_703b7<*mut vector_tuple_vector_i32_i32, *const __policy_stora
     }
 }
 
-impl __Cr_function_703b7<*mut vector_tuple_vector_Module, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_tuple_vector_Module> {
     #[inline]
     pub unsafe fn __Cr_new_63324() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_tuple_vector_Module, *const __policy_storage)>::__function_new_a98b8() }
@@ -20906,7 +20899,7 @@ impl __Cr_function_703b7<*mut vector_tuple_vector_Module, *const __policy_storag
     }
 }
 
-impl __Cr_function_703b7<*mut vector_tuple_ModuleGraphSpec, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_tuple_ModuleGraphSpec> {
     #[inline]
     pub unsafe fn __Cr_new_6f9c9() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_tuple_ModuleGraphSpec, *const __policy_storage)>::__function_new_8b2c0() }
@@ -20936,7 +20929,7 @@ impl __Cr_function_703b7<*mut vector_tuple_ModuleGraphSpec, *const __policy_stor
     }
 }
 
-impl __Cr_function_703b7<*mut vector_d8ff, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_d8ff> {
     #[inline]
     pub unsafe fn __Cr_new_72697() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_d8ff, *const __policy_storage)>::__function_new_8b42b() }
@@ -20969,7 +20962,7 @@ impl __Cr_function_703b7<*mut vector_d8ff, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_tuple_WasmOpcode_Float32_Float32, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_tuple_WasmOpcode_Float32_Float32> {
     #[inline]
     pub unsafe fn __Cr_new_b3a7c() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_tuple_WasmOpcode_Float32_Float32, *const __policy_storage)>::__function_new_6c7eb() }
@@ -20997,7 +20990,7 @@ impl __Cr_function_703b7<*mut vector_tuple_WasmOpcode_Float32_Float32, *const __
     }
 }
 
-impl __Cr_function_703b7<*mut vector_tuple_WasmOpcode_Float32, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_tuple_WasmOpcode_Float32> {
     #[inline]
     pub unsafe fn __Cr_new_e04b4() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_tuple_WasmOpcode_Float32, *const __policy_storage)>::__function_new_d740c() }
@@ -21025,7 +21018,7 @@ impl __Cr_function_703b7<*mut vector_tuple_WasmOpcode_Float32, *const __policy_s
     }
 }
 
-impl __Cr_function_703b7<*mut vector_5a2f, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_5a2f> {
     #[inline]
     pub unsafe fn __Cr_new_3199e() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_5a2f, *const __policy_storage)>::__function_new_df7ed() }
@@ -21058,7 +21051,7 @@ impl __Cr_function_703b7<*mut vector_5a2f, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_71c5, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_71c5> {
     #[inline]
     pub unsafe fn __Cr_new_bd341() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_71c5, *const __policy_storage)>::__function_new_6e317() }
@@ -21091,7 +21084,7 @@ impl __Cr_function_703b7<*mut vector_71c5, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_b755, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_b755> {
     #[inline]
     pub unsafe fn __Cr_new_2b343() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_b755, *const __policy_storage)>::__function_new_da50f() }
@@ -21124,7 +21117,7 @@ impl __Cr_function_703b7<*mut vector_b755, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_variant_GenericKind_u32, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_variant_GenericKind_u32> {
     #[inline]
     pub unsafe fn __Cr_new_fb585() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_variant_GenericKind_u32, *const __policy_storage)>::__function_new_d5dc0() }
@@ -21154,7 +21147,7 @@ impl __Cr_function_703b7<*mut vector_variant_GenericKind_u32, *const __policy_st
     }
 }
 
-impl __Cr_function_703b7<*mut vector_6557, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_6557> {
     #[inline]
     pub unsafe fn __Cr_new_7b89e() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_6557, *const __policy_storage)>::__function_new_9b15d() }
@@ -21187,7 +21180,7 @@ impl __Cr_function_703b7<*mut vector_6557, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_variant_NumType_RefType, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_variant_NumType_RefType> {
     #[inline]
     pub unsafe fn __Cr_new_beb10() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_variant_NumType_RefType, *const __policy_storage)>::__function_new_eb723() }
@@ -21217,7 +21210,7 @@ impl __Cr_function_703b7<*mut vector_variant_NumType_RefType, *const __policy_st
     }
 }
 
-impl __Cr_function_703b7<*mut vector_vector_Value, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_vector_Value> {
     #[inline]
     pub unsafe fn __Cr_new_194fa() -> Self {
         Self {
@@ -21249,7 +21242,7 @@ impl __Cr_function_703b7<*mut vector_vector_Value, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_vector_i32, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_vector_i32> {
     #[inline]
     pub unsafe fn __Cr_new_da5f7() -> Self {
         Self {
@@ -21281,7 +21274,7 @@ impl __Cr_function_703b7<*mut vector_vector_i32, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_vector_u8, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_vector_u8> {
     #[inline]
     pub unsafe fn __Cr_new_62305() -> Self {
         Self {
@@ -21343,7 +21336,7 @@ impl __Cr_function_703b7<*mut vector_vector_u8, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_vector_u16, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_vector_u16> {
     #[inline]
     pub unsafe fn __Cr_new_f9b28() -> Self {
         Self {
@@ -21375,7 +21368,7 @@ impl __Cr_function_703b7<*mut vector_vector_u16, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_vector_DriverActionSpec, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_vector_DriverActionSpec> {
     #[inline]
     pub unsafe fn __Cr_new_6cd97() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_vector_DriverActionSpec, *const __policy_storage)>::__function_new_8dcef() }
@@ -21405,7 +21398,7 @@ impl __Cr_function_703b7<*mut vector_vector_DriverActionSpec, *const __policy_st
     }
 }
 
-impl __Cr_function_703b7<*mut vector_vector_EdgeSpec, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_vector_EdgeSpec> {
     #[inline]
     pub unsafe fn __Cr_new_b4bff() -> Self {
         Self {
@@ -21438,7 +21431,7 @@ impl __Cr_function_703b7<*mut vector_vector_EdgeSpec, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_vector_SourceModuleSpec, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_vector_SourceModuleSpec> {
     #[inline]
     pub unsafe fn __Cr_new_587ae() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_vector_SourceModuleSpec, *const __policy_storage)>::__function_new_d12a9() }
@@ -21468,7 +21461,7 @@ impl __Cr_function_703b7<*mut vector_vector_SourceModuleSpec, *const __policy_st
     }
 }
 
-impl __Cr_function_703b7<*mut vector_vector_StmtSpec, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_vector_StmtSpec> {
     #[inline]
     pub unsafe fn __Cr_new_eb74a() -> Self {
         Self {
@@ -21501,7 +21494,7 @@ impl __Cr_function_703b7<*mut vector_vector_StmtSpec, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_vector_FuzzBinopOp, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_vector_FuzzBinopOp> {
     #[inline]
     pub unsafe fn __Cr_new_4a1e5() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_vector_FuzzBinopOp, *const __policy_storage)>::__function_new_f753e() }
@@ -21531,7 +21524,7 @@ impl __Cr_function_703b7<*mut vector_vector_FuzzBinopOp, *const __policy_storage
     }
 }
 
-impl __Cr_function_703b7<*mut vector_vector_FieldType, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_vector_FieldType> {
     #[inline]
     pub unsafe fn __Cr_new_235f8() -> Self {
         Self {
@@ -21565,7 +21558,7 @@ impl __Cr_function_703b7<*mut vector_vector_FieldType, *const __policy_storage> 
     }
 }
 
-impl __Cr_function_703b7<*mut vector_vector_Module, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_vector_Module> {
     #[inline]
     pub unsafe fn __Cr_new_69c96() -> Self {
         Self {
@@ -21598,7 +21591,7 @@ impl __Cr_function_703b7<*mut vector_vector_Module, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_vector_RecursionGroup, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_vector_RecursionGroup> {
     #[inline]
     pub unsafe fn __Cr_new_bada6() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_vector_RecursionGroup, *const __policy_storage)>::__function_new_f1f1a() }
@@ -21628,7 +21621,7 @@ impl __Cr_function_703b7<*mut vector_vector_RecursionGroup, *const __policy_stor
     }
 }
 
-impl __Cr_function_703b7<*mut vector_vector_SubType, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_vector_SubType> {
     #[inline]
     pub unsafe fn __Cr_new_33eac() -> Self {
         Self {
@@ -21661,7 +21654,7 @@ impl __Cr_function_703b7<*mut vector_vector_SubType, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_vector_ValType, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_vector_ValType> {
     #[inline]
     pub unsafe fn __Cr_new_948f0() -> Self {
         Self {
@@ -21694,7 +21687,7 @@ impl __Cr_function_703b7<*mut vector_vector_ValType, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_JsType, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_JsType> {
     #[inline]
     pub unsafe fn __Cr_new_9a5fa() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_JsType, *const __policy_storage)>::__function_new_5ada3() }
@@ -21944,7 +21937,7 @@ impl __Cr_function_703b7<*mut vector_JsType, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_BigO, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_BigO> {
     #[inline]
     pub unsafe fn __Cr_new_1f21e() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_BigO, *const __policy_storage)>::__function_new_01ff4() }
@@ -22039,7 +22032,7 @@ impl __Cr_function_703b7<*mut vector_BigO, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_u16, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_u16> {
     #[inline]
     pub unsafe fn __Cr_new_4394e() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_u16, *const __policy_storage)>::__function_new_cb6aa() }
@@ -22072,7 +22065,7 @@ impl __Cr_function_703b7<*mut vector_u16, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_DriverActionSpec, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_DriverActionSpec> {
     #[inline]
     pub unsafe fn __Cr_new_32037() -> Self {
         Self {
@@ -22106,7 +22099,7 @@ impl __Cr_function_703b7<*mut vector_DriverActionSpec, *const __policy_storage> 
     }
 }
 
-impl __Cr_function_703b7<*mut vector_EdgeSpec, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_EdgeSpec> {
     #[inline]
     pub unsafe fn __Cr_new_40a37() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_EdgeSpec, *const __policy_storage)>::__function_new_0c8ee() }
@@ -22136,7 +22129,7 @@ impl __Cr_function_703b7<*mut vector_EdgeSpec, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_ModuleGraphSpec, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_ModuleGraphSpec> {
     #[inline]
     pub unsafe fn __Cr_new_c2a70() -> Self {
         Self {
@@ -22169,7 +22162,7 @@ impl __Cr_function_703b7<*mut vector_ModuleGraphSpec, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_SourceModuleSpec, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_SourceModuleSpec> {
     #[inline]
     pub unsafe fn __Cr_new_e56e8() -> Self {
         Self {
@@ -22203,7 +22196,7 @@ impl __Cr_function_703b7<*mut vector_SourceModuleSpec, *const __policy_storage> 
     }
 }
 
-impl __Cr_function_703b7<*mut vector_StmtSpec, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_StmtSpec> {
     #[inline]
     pub unsafe fn __Cr_new_00af1() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_StmtSpec, *const __policy_storage)>::__function_new_87887() }
@@ -22233,7 +22226,7 @@ impl __Cr_function_703b7<*mut vector_StmtSpec, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_ThenExportSpec, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_ThenExportSpec> {
     #[inline]
     pub unsafe fn __Cr_new_fb4a9() -> Self {
         Self {
@@ -22266,7 +22259,7 @@ impl __Cr_function_703b7<*mut vector_ThenExportSpec, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_Flags, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_Flags> {
     #[inline]
     pub unsafe fn __Cr_new_25e77() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_Flags, *const __policy_storage)>::__function_new_20917() }
@@ -22299,7 +22292,7 @@ impl __Cr_function_703b7<*mut vector_Flags, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_SharedFlag, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_SharedFlag> {
     #[inline]
     pub unsafe fn __Cr_new_5d56d() -> Self {
         Self {
@@ -22331,7 +22324,7 @@ impl __Cr_function_703b7<*mut vector_SharedFlag, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_Float32, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_Float32> {
     #[inline]
     pub unsafe fn __Cr_new_0be9d() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_Float32, *const __policy_storage)>::__function_new_9e8b9() }
@@ -22364,7 +22357,7 @@ impl __Cr_function_703b7<*mut vector_Float32, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_Simd128, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_Simd128> {
     #[inline]
     pub unsafe fn __Cr_new_17ed0() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_Simd128, *const __policy_storage)>::__function_new_25b57() }
@@ -22397,7 +22390,7 @@ impl __Cr_function_703b7<*mut vector_Simd128, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_FuzzBinopOp, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_FuzzBinopOp> {
     #[inline]
     pub unsafe fn __Cr_new_e9c42() -> Self {
         Self {
@@ -22429,7 +22422,7 @@ impl __Cr_function_703b7<*mut vector_FuzzBinopOp, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_FuzzExtMulPairwiseTree, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_FuzzExtMulPairwiseTree> {
     #[inline]
     pub unsafe fn __Cr_new_38d59() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_FuzzExtMulPairwiseTree, *const __policy_storage)>::__function_new_5c0dd() }
@@ -22459,7 +22452,7 @@ impl __Cr_function_703b7<*mut vector_FuzzExtMulPairwiseTree, *const __policy_sto
     }
 }
 
-impl __Cr_function_703b7<*mut vector_Nullability, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_Nullability> {
     #[inline]
     pub unsafe fn __Cr_new_1d352() -> Self {
         Self {
@@ -22491,7 +22484,7 @@ impl __Cr_function_703b7<*mut vector_Nullability, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_ValueType, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_ValueType> {
     #[inline]
     pub unsafe fn __Cr_new_2adf9() -> Self {
         Self {
@@ -22523,7 +22516,7 @@ impl __Cr_function_703b7<*mut vector_ValueType, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_ArrayType, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_ArrayType> {
     #[inline]
     pub unsafe fn __Cr_new_810a7() -> Self {
         Self {
@@ -22555,7 +22548,7 @@ impl __Cr_function_703b7<*mut vector_ArrayType, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_FieldType, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_FieldType> {
     #[inline]
     pub unsafe fn __Cr_new_8f78c() -> Self {
         Self {
@@ -22587,7 +22580,7 @@ impl __Cr_function_703b7<*mut vector_FieldType, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_FunctionType, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_FunctionType> {
     #[inline]
     pub unsafe fn __Cr_new_08137() -> Self {
         Self {
@@ -22619,7 +22612,7 @@ impl __Cr_function_703b7<*mut vector_FunctionType, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_Module, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_Module> {
     #[inline]
     pub unsafe fn __Cr_new_d2b35() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_Module, *const __policy_storage)>::__function_new_c7eee() }
@@ -22652,7 +22645,7 @@ impl __Cr_function_703b7<*mut vector_Module, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_NumType, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_NumType> {
     #[inline]
     pub unsafe fn __Cr_new_50da4() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_NumType, *const __policy_storage)>::__function_new_572f9() }
@@ -22685,7 +22678,7 @@ impl __Cr_function_703b7<*mut vector_NumType, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_RecursionGroup, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_RecursionGroup> {
     #[inline]
     pub unsafe fn __Cr_new_d8b43() -> Self {
         Self {
@@ -22718,7 +22711,7 @@ impl __Cr_function_703b7<*mut vector_RecursionGroup, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_RefType, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_RefType> {
     #[inline]
     pub unsafe fn __Cr_new_58928() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_RefType, *const __policy_storage)>::__function_new_dbe7b() }
@@ -22751,7 +22744,7 @@ impl __Cr_function_703b7<*mut vector_RefType, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_StructType, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_StructType> {
     #[inline]
     pub unsafe fn __Cr_new_a67a6() -> Self {
         Self {
@@ -22783,7 +22776,7 @@ impl __Cr_function_703b7<*mut vector_StructType, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_SubType, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_SubType> {
     #[inline]
     pub unsafe fn __Cr_new_265a7() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_SubType, *const __policy_storage)>::__function_new_a6e02() }
@@ -22816,7 +22809,7 @@ impl __Cr_function_703b7<*mut vector_SubType, *const __policy_storage> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_ValType, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_ValType> {
     #[inline]
     pub unsafe fn __Cr_new_44edf() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_ValType, *const __policy_storage)>::__function_new_ede5a() }
@@ -23592,7 +23585,7 @@ impl __Cr_function_8eaa9<*mut Node, Reduction> {
     #[inline]
     pub unsafe fn __Cr_ctor_ActionAdaptor_void_ActionAdaptor_647_8a36e(
         this: *mut Self,
-        mut __f: internal_TypedExpectation_fn_ActionAdaptor_24706,
+        mut __f: TypedExpectation_fn_ActionAdaptor,
     ) {
         let _f = rt::guard(&raw mut __f);
         __function___policy_func_fn_07729::__function_ctor_ActionAdaptor_0_ActionAdaptor_ref_460_ca9b0(
@@ -23604,13 +23597,13 @@ impl __Cr_function_8eaa9<*mut Node, Reduction> {
     #[inline]
     pub unsafe fn __Cr_op_assign_ActionAdaptor_void_ActionAdaptor_ref_675_02d06(
         this: *mut Self,
-        __f: *mut internal_TypedExpectation_fn_ActionAdaptor_24706,
+        __f: *mut TypedExpectation_fn_ActionAdaptor,
     ) -> *mut Self {
         {
             rt::temp!(t_1, Self);
             Self::__Cr_ctor_ActionAdaptor_void_ActionAdaptor_647_8a36e(
                 t_1.p(),
-                internal_TypedExpectation_fn_ActionAdaptor_24706::internal_new_ActionAdaptor_ref_19379(__f),
+                TypedExpectation_fn_ActionAdaptor::internal_new_ActionAdaptor_ref_19379(__f),
             );
             Self::swap(t_1.live(), this);
         }
@@ -24315,7 +24308,7 @@ impl __Cr_function_fn_ab8d8 {
     }
 }
 
-impl __Cr_function_8eaa9<*const vector_FuzzBinopOp, bool> {
+impl __Cr_function_8eaa9<*const vector_FuzzBinopOp> {
     #[inline]
     pub unsafe fn __Cr_new_function_fn_ref_f3864(p1: *const Self) -> Self {
         Self {
@@ -24342,7 +24335,7 @@ impl __Cr_function_8eaa9<*const vector_FuzzBinopOp, bool> {
     }
 }
 
-impl __Cr_function_fn_34486 {
+impl __Cr_function_8eaa9<*const Flags<i32>> {
     #[inline]
     pub unsafe fn __Cr_new_function_fn_ref_0f89a(p1: *const Self) -> Self {
         Self {
@@ -24369,7 +24362,7 @@ impl __Cr_function_fn_34486 {
     }
 }
 
-impl __Cr_function_8eaa9<*const Graph, bool> {
+impl __Cr_function_8eaa9<*const Graph> {
     #[inline]
     pub unsafe fn __Cr_new_function_fn_ref_68fef(p1: *const Self) -> Self {
         Self {
@@ -24486,7 +24479,7 @@ impl __Cr_function_8eaa9<f32, f64> {
     }
 }
 
-impl __Cr_function_fn_7f912 {
+impl __Cr_function_efde5<i32> {
     #[inline]
     pub unsafe fn new(p1: *const Self) -> Self {
         Self {
@@ -25505,7 +25498,7 @@ impl __Cr_function_fn_5b4b3 {
     }
 }
 
-impl __Cr_function_fn_bbd2c {
+impl __Cr_function_c4f7d<*mut Isolate, GCType> {
     #[inline]
     pub unsafe fn __Cr_new_function_fn_ref_6581a(p1: *const Self) -> Self {
         Self {
@@ -26306,10 +26299,7 @@ impl __Cr_function_fn_32a6d {
     }
 
     #[inline]
-    pub unsafe fn call_shared_ptr_NativeModule(
-        this: *const Self,
-        mut __args: shared_ptr<NativeModule, *mut NativeModule>,
-    ) {
+    pub unsafe fn call_shared_ptr_NativeModule(this: *const Self, mut __args: shared_ptr<NativeModule>) {
         let _args = rt::guard(&raw mut __args);
         __function___policy_func_fn_419b8::__function_call_T_const_1552b(&raw const (*this).__f_, &raw mut __args);
     }

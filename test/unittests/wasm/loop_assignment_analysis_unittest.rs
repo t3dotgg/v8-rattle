@@ -11,7 +11,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_a291, unique_ptr_a7ea, unique_ptr_ddce, unique_ptr_dfbd, unique_ptr_f02e, unique_ptr_faf3,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::utils::bit_vector::BitVector;
@@ -196,11 +196,11 @@ pub static WasmLoopAssignmentAnalyzerTest_Empty0_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_Empty0_Test_test_info_() {
     *WasmLoopAssignmentAnalyzerTest_Empty0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_739e);
-        string::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty0".as_ptr(),
@@ -210,7 +210,7 @@ pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_Empty0_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -303,7 +303,7 @@ impl WasmLoopAssignmentAnalyzerTest_Empty1_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -316,7 +316,7 @@ impl WasmLoopAssignmentAnalyzerTest_Empty1_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 47,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -349,11 +349,11 @@ pub static WasmLoopAssignmentAnalyzerTest_Empty1_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_Empty1_Test_test_info_() {
     *WasmLoopAssignmentAnalyzerTest_Empty1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a7ea);
-        string::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty1".as_ptr(),
@@ -363,7 +363,7 @@ pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_Empty1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -501,11 +501,11 @@ pub static WasmLoopAssignmentAnalyzerTest_One_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_One_Test_test_info_() {
     *WasmLoopAssignmentAnalyzerTest_One_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_298f);
-            string::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"One".as_ptr(),
@@ -515,7 +515,7 @@ pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_One_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -652,11 +652,11 @@ pub static WasmLoopAssignmentAnalyzerTest_TeeOne_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_TeeOne_Test_test_info_() {
     *WasmLoopAssignmentAnalyzerTest_TeeOne_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3750);
-        string::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TeeOne".as_ptr(),
@@ -666,7 +666,7 @@ pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_TeeOne_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -807,11 +807,11 @@ pub static WasmLoopAssignmentAnalyzerTest_OneBeyond_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_OneBeyond_Test_test_info_() {
     *WasmLoopAssignmentAnalyzerTest_OneBeyond_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_31b0);
-        string::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OneBeyond".as_ptr(),
@@ -821,7 +821,7 @@ pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_OneBeyond_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -966,11 +966,11 @@ pub static WasmLoopAssignmentAnalyzerTest_Two_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_Two_Test_test_info_() {
     *WasmLoopAssignmentAnalyzerTest_Two_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_5736_05736);
-            string::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Two".as_ptr(),
@@ -980,7 +980,7 @@ pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_Two_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1130,11 +1130,11 @@ pub static WasmLoopAssignmentAnalyzerTest_NestedIf_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_NestedIf_Test_test_info_() {
     *WasmLoopAssignmentAnalyzerTest_NestedIf_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a291);
-        string::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NestedIf".as_ptr(),
@@ -1144,7 +1144,7 @@ pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_NestedIf_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1288,11 +1288,11 @@ pub static WasmLoopAssignmentAnalyzerTest_BigLocal_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_BigLocal_Test_test_info_() {
     *WasmLoopAssignmentAnalyzerTest_BigLocal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4c51_e4c51);
-        string::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BigLocal".as_ptr(),
@@ -1302,7 +1302,7 @@ pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_BigLocal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1450,11 +1450,11 @@ pub static WasmLoopAssignmentAnalyzerTest_Break_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_Break_Test_test_info_() {
     *WasmLoopAssignmentAnalyzerTest_Break_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_ddce);
-            string::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Break".as_ptr(),
@@ -1464,7 +1464,7 @@ pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_Break_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1613,11 +1613,11 @@ pub static WasmLoopAssignmentAnalyzerTest_Loop1_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_Loop1_Test_test_info_() {
     *WasmLoopAssignmentAnalyzerTest_Loop1_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_96b1);
-            string::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Loop1".as_ptr(),
@@ -1627,7 +1627,7 @@ pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_Loop1_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1801,11 +1801,11 @@ pub static WasmLoopAssignmentAnalyzerTest_Loop2_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_Loop2_Test_test_info_() {
     *WasmLoopAssignmentAnalyzerTest_Loop2_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_51e9_b51e9);
-            string::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Loop2".as_ptr(),
@@ -1815,7 +1815,7 @@ pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_Loop2_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1950,7 +1950,7 @@ impl WasmLoopAssignmentAnalyzerTest_NestedLoop_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -1963,7 +1963,7 @@ impl WasmLoopAssignmentAnalyzerTest_NestedLoop_Test {
                             _of: std::marker::PhantomData,
                         },
                         191,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2026,7 +2026,7 @@ impl WasmLoopAssignmentAnalyzerTest_NestedLoop_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
+                    rt::temp!(t_14, basic_string<i8>);
                     rt::temp!(t_13, AssertHelper);
                     Message::ctor(t_11.p());
                     let a_12 = t_11.live() as *const Message;
@@ -2039,7 +2039,7 @@ impl WasmLoopAssignmentAnalyzerTest_NestedLoop_Test {
                             _of: std::marker::PhantomData,
                         },
                         200,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2068,11 +2068,11 @@ pub static WasmLoopAssignmentAnalyzerTest_NestedLoop_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_NestedLoop_Test_test_info_() {
     *WasmLoopAssignmentAnalyzerTest_NestedLoop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dfbd);
-        string::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NestedLoop".as_ptr(),
@@ -2082,7 +2082,7 @@ pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_NestedLoop_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2223,11 +2223,11 @@ pub static WasmLoopAssignmentAnalyzerTest_Malformed_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_Malformed_Test_test_info_() {
     *WasmLoopAssignmentAnalyzerTest_Malformed_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9044);
-        string::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Malformed".as_ptr(),
@@ -2237,7 +2237,7 @@ pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_Malformed_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2360,11 +2360,11 @@ pub static WasmLoopAssignmentAnalyzerTest_InvalidOpcode_Test_test_info_: rt::Lat
 
 pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_InvalidOpcode_Test_test_info_() {
     *WasmLoopAssignmentAnalyzerTest_InvalidOpcode_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f02e);
-        string::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidOpcode".as_ptr(),
@@ -2374,7 +2374,7 @@ pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_InvalidOpcode_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2487,11 +2487,11 @@ pub static WasmLoopAssignmentAnalyzerTest_regress_642867_Test_test_info_: rt::La
 
 pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_regress_642867_Test_test_info_() {
     *WasmLoopAssignmentAnalyzerTest_regress_642867_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_faf3);
-        string::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmLoopAssignmentAnalyzerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"regress_642867".as_ptr(),
@@ -2501,7 +2501,7 @@ pub unsafe fn start_WasmLoopAssignmentAnalyzerTest_regress_642867_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/loop-assignment-analysis-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

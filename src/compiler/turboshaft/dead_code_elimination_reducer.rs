@@ -4,7 +4,7 @@
 //
 // From src/compiler/turboshaft/dead-code-elimination-reducer.h
 
-use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_FixedOpIndexSidetable_Liveness_0};
+use crate::lib::__optional::optional::optional_FixedOpIndexSidetable_Liveness;
 use crate::lib::__utility::pair::pair_ddc6;
 use crate::lib::tuple::tuple_98a2;
 use crate::src::base::iterator::iterator_range;
@@ -556,6 +556,7 @@ impl OperationState {
         lhs: OperationState_Liveness,
         rhs: OperationState_Liveness,
     ) -> OperationState_Liveness {
+        const { assert!(Self::kDead as i32 == 0 && Self::kLive as i32 == 1) };
         lhs | rhs
     }
 }
@@ -759,8 +760,7 @@ impl DeadCodeAnalysis {
 #[derive(Clone, Copy)]
 pub struct DeadCodeEliminationReducer<Next> {
     pub base: UniformReducerAdapter<Next>,
-    pub liveness_:
-        __Cr_optional_695cf<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>,
+    pub liveness_: optional_FixedOpIndexSidetable_Liveness,
     pub branch_rewrite_targets_: SparseOpIndexSideTable<BlockIndex>,
     pub analyzer_: DeadCodeAnalysis,
 }
@@ -771,10 +771,7 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         UniformReducerAdapter::<StackCheckLoweringReducer<GrowableStacksReducer_5e3e>>::turboshaft_ctor_bd6d7(
             this as *mut UniformReducerAdapter<StackCheckLoweringReducer<GrowableStacksReducer_5e3e>>,
         );
-        (*this).liveness_ = __Cr_optional_695cf::<
-            FixedOpIndexSidetable<u8>,
-            __optional_move_base_FixedOpIndexSidetable_Liveness_0,
-        >::__Cr_new_5e35f();
+        (*this).liveness_ = optional_FixedOpIndexSidetable_Liveness::__Cr_new_5e35f();
         SparseOpIndexSideTable::<BlockIndex>::turboshaft_ctor_Zone_ptr_Graph_ptr_26066(
             &raw mut (*this).branch_rewrite_targets_,
             Assembler_GraphVisitor_81c9::phase_zone(Self::Asm::<Assembler_GraphVisitor_81c9>(this)),
@@ -791,7 +788,7 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
     pub unsafe fn turboshaft_dtor_06da5(this: *mut Self) {
         DeadCodeAnalysis::dtor(&raw mut (*this).analyzer_);
         SparseOpIndexSideTable::<BlockIndex>::turboshaft_dtor_8d9b7(&raw mut (*this).branch_rewrite_targets_);
-        __Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_dtor_c5995(&raw mut (*this).liveness_);
+        optional_FixedOpIndexSidetable_Liveness::__Cr_dtor_c5995(&raw mut (*this).liveness_);
         UniformReducerAdapter::<StackCheckLoweringReducer<GrowableStacksReducer_5e3e>>::turboshaft_dtor_1dbbd(
             this as *mut UniformReducerAdapter<StackCheckLoweringReducer<GrowableStacksReducer_5e3e>>,
         );
@@ -831,7 +828,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const AbortCSADcheckOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceAbortCSADcheckContinuation_f6ccf::<
@@ -851,7 +852,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const AllocateOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceAllocateContinuation_2172b::<
@@ -871,7 +876,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const AnyConvertExternOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceAnyConvertExternContinuation_94b0d::<
@@ -891,7 +900,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ArgumentsLengthOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceArgumentsLengthContinuation_a2d95::<
@@ -911,7 +924,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ArrayAtomicRMWOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceArrayAtomicRMWContinuation_adfb1::<
@@ -931,7 +948,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ArrayGetOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceArrayGetContinuation_84bb9::<
@@ -951,7 +972,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ArrayLengthOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceArrayLengthContinuation_9fd1f::<
@@ -971,7 +996,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ArraySetOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceArraySetContinuation_d0399::<
@@ -991,7 +1020,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const AssertNotNullOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceAssertNotNullContinuation_40bb1::<
@@ -1011,7 +1044,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const AssumeMapOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceAssumeMapContinuation_e91df::<
@@ -1031,7 +1068,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const AtomicRMWOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceAtomicRMWContinuation_032db::<
@@ -1051,7 +1092,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const AtomicWord32PairOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceAtomicWord32PairContinuation_973d1::<
@@ -1071,7 +1116,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const BigIntBinopOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceBigIntBinopContinuation_3c4c5::<
@@ -1091,7 +1140,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const BigIntComparisonOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceBigIntComparisonContinuation_d095f::<
@@ -1111,7 +1164,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const BigIntUnaryOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceBigIntUnaryContinuation_e4d29::<
@@ -1131,7 +1188,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const BitcastWord32PairToFloat64Op,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceBitcastWord32PairToFloat64Continuation_4b7ed::<
@@ -1151,7 +1212,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const CallOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceCallContinuation_892a3::<
@@ -1171,7 +1236,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const CatchBlockBeginOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceCatchBlockBeginContinuation_7b033::<
@@ -1191,7 +1260,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ChangeOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceChangeContinuation_8aa35::<
@@ -1211,7 +1284,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ChangeOrDeoptOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceChangeOrDeoptContinuation_f8a27::<
@@ -1231,7 +1308,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const CheckEqualsInternalizedStringOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceCheckEqualsInternalizedStringContinuation_f741f::<
@@ -1251,7 +1332,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const CheckExceptionOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceCheckExceptionContinuation_515a7::<
@@ -1271,7 +1356,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const CheckHomomorphicOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceCheckHomomorphicContinuation_b3ac3::<
@@ -1291,7 +1380,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const CheckMaglevTypeOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceCheckMaglevTypeContinuation_795af::<
@@ -1311,7 +1404,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const CheckMapsOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceCheckMapsContinuation_0f7f3::<
@@ -1331,7 +1428,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const CheckTurboshaftTypeOfOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceCheckTurboshaftTypeOfContinuation_8f82b::<
@@ -1351,7 +1452,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const CheckedClosureOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceCheckedClosureContinuation_7bdfd::<
@@ -1371,7 +1476,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const CommentOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceCommentContinuation_a6e3f::<
@@ -1391,7 +1500,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const CompareMapsOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceCompareMapsContinuation_43f13::<
@@ -1411,7 +1524,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ComparisonOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceComparisonContinuation_dc647::<
@@ -1431,7 +1548,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ConstantOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceConstantContinuation_9d3e3::<
@@ -1451,7 +1572,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ConvertJSPrimitiveToObjectOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToObjectContinuation_3fca1::<
@@ -1471,7 +1596,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ConvertJSPrimitiveToUntaggedOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToUntaggedContinuation_581e9::<
@@ -1491,7 +1620,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ConvertJSPrimitiveToUntaggedOrDeoptOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceConvertJSPrimitiveToUntaggedOrDeoptContinuation_a7b35::<
@@ -1511,7 +1644,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ConvertOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceConvertContinuation_09593::<
@@ -1531,7 +1668,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ConvertUntaggedToJSPrimitiveOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceConvertUntaggedToJSPrimitiveContinuation_462f9::<
@@ -1551,7 +1692,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ConvertWordToSmiOrDeoptOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceConvertWordToSmiOrDeoptContinuation_63aa7::<
@@ -1571,7 +1716,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const DeadOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceDeadContinuation_0b941::<
@@ -1591,7 +1740,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const DebugBreakOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceDebugBreakContinuation_02baf::<
@@ -1611,7 +1764,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const DebugPrintOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceDebugPrintContinuation_2937d::<
@@ -1631,7 +1788,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const DeoptimizeIfOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceDeoptimizeIfContinuation_f8a79::<
@@ -1651,7 +1812,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const DeoptimizeOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceDeoptimizeContinuation_54491::<
@@ -1671,7 +1836,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const DidntThrowOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceDidntThrowContinuation_d6273::<
@@ -1691,7 +1860,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const DoubleArrayMinMaxOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceDoubleArrayMinMaxContinuation_a6479::<
@@ -1711,7 +1884,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const EnsureWritableFastElementsOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceEnsureWritableFastElementsContinuation_8f37f::<
@@ -1731,7 +1908,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ExternConvertAnyOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceExternConvertAnyContinuation_5113f::<
@@ -1751,7 +1932,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const FastApiCallOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceFastApiCallContinuation_91e79::<
@@ -1771,7 +1956,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const FindOrderedHashEntryOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceFindOrderedHashEntryContinuation_41517::<
@@ -1791,7 +1980,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Float64SameValueOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceFloat64SameValueContinuation_ba8cd::<
@@ -1811,7 +2004,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const FloatBinopOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceFloatBinopContinuation_d6a41::<
@@ -1831,7 +2028,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const FloatIsOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceFloatIsContinuation_0ef5b::<
@@ -1851,7 +2052,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const FloatUnaryOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceFloatUnaryContinuation_c28c5::<
@@ -1871,7 +2076,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const FrameConstantOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceFrameConstantContinuation_888ab::<
@@ -1891,7 +2100,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const FrameStateOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceFrameStateContinuation_414e5::<
@@ -1911,7 +2124,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const GenericBinopOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceGenericBinopContinuation_c19ef::<
@@ -1931,7 +2148,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const GenericUnopOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceGenericUnopContinuation_26f99::<
@@ -1951,7 +2172,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const GetContinuationPreservedEmbedderDataOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceGetContinuationPreservedEmbedderDataContinuation_c794f::<
@@ -1971,7 +2196,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const GlobalGetOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceGlobalGetContinuation_d5d41::<
@@ -1991,7 +2220,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const GlobalSetOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceGlobalSetContinuation_9b12f::<
@@ -2011,7 +2244,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const IsNullOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceIsNullContinuation_e08ad::<
@@ -2031,7 +2268,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const IsRootConstantOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceIsRootConstantContinuation_77917::<
@@ -2051,7 +2292,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const JSStackCheckOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceJSStackCheckContinuation_350b9::<
@@ -2071,7 +2316,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const LoadDataViewElementOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceLoadDataViewElementContinuation_d9b03::<
@@ -2091,7 +2340,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const LoadDictionaryFieldOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceLoadDictionaryFieldContinuation_c8f35::<
@@ -2111,7 +2364,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const LoadExternalPointerOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceLoadExternalPointerContinuation_5a95b::<
@@ -2131,7 +2388,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const LoadFieldByIndexOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceLoadFieldByIndexContinuation_30e5d::<
@@ -2151,7 +2412,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const LoadMessageOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceLoadMessageContinuation_1b55b::<
@@ -2171,7 +2436,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const LoadOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceLoadContinuation_d54cf::<
@@ -2191,7 +2460,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const LoadRootRegisterOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceLoadRootRegisterContinuation_04fcd::<
@@ -2211,7 +2484,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const LoadStackArgumentOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceLoadStackArgumentContinuation_60343::<
@@ -2231,7 +2508,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const LoadStackPointerOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceLoadStackPointerContinuation_c4b57::<
@@ -2251,7 +2532,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const LoadTrustedPointerOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceLoadTrustedPointerContinuation_8ef8b::<
@@ -2271,7 +2556,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const LoadTypedElementOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceLoadTypedElementContinuation_67f01::<
@@ -2291,7 +2580,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const MajorGCForCompilerTestingOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceMajorGCForCompilerTestingContinuation_51aff::<
@@ -2311,7 +2604,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const MakeTupleOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceMakeTupleContinuation_29427::<
@@ -2331,7 +2628,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const MaybeGrowFastElementsOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceMaybeGrowFastElementsContinuation_57bbf::<
@@ -2351,7 +2652,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const MemoryBarrierOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceMemoryBarrierContinuation_585a7::<
@@ -2371,7 +2676,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const MemoryCopyOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceMemoryCopyContinuation_82259::<
@@ -2391,7 +2700,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const MemoryFillOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceMemoryFillContinuation_16d5b::<
@@ -2411,7 +2724,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const NewArgumentsElementsOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceNewArgumentsElementsContinuation_a4dd3::<
@@ -2431,7 +2748,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const NewArrayOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceNewArrayContinuation_8df7b::<
@@ -2451,7 +2772,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const NewConsStringOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceNewConsStringContinuation_f9a01::<
@@ -2471,7 +2796,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const NullOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceNullContinuation_e629f::<
@@ -2491,7 +2820,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ObjectIsNumericValueOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceObjectIsNumericValueContinuation_6548d::<
@@ -2511,7 +2844,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ObjectIsOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceObjectIsContinuation_6a3d7::<
@@ -2531,7 +2868,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const OsrValueOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceOsrValueContinuation_eca33::<
@@ -2551,7 +2892,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const OverflowCheckedBinopOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceOverflowCheckedBinopContinuation_c5b6d::<
@@ -2571,7 +2916,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const OverflowCheckedUnaryOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceOverflowCheckedUnaryContinuation_f71db::<
@@ -2591,7 +2940,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ParameterOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceParameterContinuation_83809::<
@@ -2611,7 +2964,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const PauseOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReducePauseContinuation_33869::<
@@ -2631,7 +2988,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const PendingLoopPhiOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReducePendingLoopPhiContinuation_7c251::<
@@ -2651,7 +3012,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const PhiOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReducePhiContinuation_62059::<
@@ -2671,7 +3036,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const PrepareForLoopOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReducePrepareForLoopContinuation_fa301::<
@@ -2691,7 +3060,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ProcessWasmArgumentOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceProcessWasmArgumentContinuation_1a469::<
@@ -2711,7 +3084,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ProjectionOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceProjectionContinuation_ffa27::<
@@ -2731,7 +3108,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const RetainOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceRetainContinuation_fb573::<
@@ -2751,7 +3132,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ReturnOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceReturnContinuation_36c61::<
@@ -2771,7 +3156,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const RootConstantOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceRootConstantContinuation_49705::<
@@ -2791,7 +3180,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const RttCanonOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceRttCanonContinuation_487b7::<
@@ -2811,7 +3204,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const RuntimeAbortOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceRuntimeAbortContinuation_7c185::<
@@ -2831,7 +3228,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const SameValueOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSameValueContinuation_338c5::<
@@ -2851,7 +3252,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const SelectOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSelectContinuation_c0f79::<
@@ -2872,7 +3277,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const SetContinuationPreservedEmbedderDataOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSetContinuationPreservedEmbedderDataContinuation_8077b::<
@@ -2892,7 +3301,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const SetStackPointerOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSetStackPointerContinuation_dcfd3::<
@@ -2912,7 +3325,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ShiftOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceShiftContinuation_bf627::<
@@ -2932,7 +3349,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd128BinopOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd128BinopContinuation_4345b::<
@@ -2952,7 +3373,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd128ConstantOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd128ConstantContinuation_83f1d::<
@@ -2972,7 +3397,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd128ExtractLaneOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd128ExtractLaneContinuation_b9fb7::<
@@ -2992,7 +3421,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd128LaneMemoryOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd128LaneMemoryContinuation_bbc5f::<
@@ -3012,7 +3445,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd128LoadPairDeinterleaveOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd128LoadPairDeinterleaveContinuation_5f475::<
@@ -3032,7 +3469,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd128LoadTransformOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd128LoadTransformContinuation_c213f::<
@@ -3052,7 +3493,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd128MoveLaneOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd128MoveLaneContinuation_3c499::<
@@ -3072,7 +3517,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd128ReduceOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd128ReduceContinuation_44f73::<
@@ -3092,7 +3541,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd128ReplaceLaneOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd128ReplaceLaneContinuation_80efb::<
@@ -3112,7 +3565,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd128ShiftOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd128ShiftContinuation_778c5::<
@@ -3132,7 +3589,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd128ShuffleOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd128ShuffleContinuation_488ef::<
@@ -3152,7 +3613,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd128SplatOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd128SplatContinuation_178eb::<
@@ -3172,7 +3637,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd128TernaryOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd128TernaryContinuation_f480d::<
@@ -3192,7 +3661,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd128TestOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd128TestContinuation_46313::<
@@ -3212,7 +3685,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd128UnaryOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd128UnaryContinuation_ceb23::<
@@ -3232,7 +3709,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd256BinopOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd256BinopContinuation_6bb95::<
@@ -3252,7 +3733,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd256ConstantOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd256ConstantContinuation_c91e3::<
@@ -3272,7 +3757,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd256Extract128LaneOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd256Extract128LaneContinuation_4bf23::<
@@ -3292,7 +3781,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd256LoadTransformOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd256LoadTransformContinuation_3f4d7::<
@@ -3312,7 +3805,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd256ShiftOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd256ShiftContinuation_66467::<
@@ -3332,7 +3829,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd256ShufdOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd256ShufdContinuation_2e769::<
@@ -3352,7 +3853,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd256ShufpsOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd256ShufpsContinuation_d5995::<
@@ -3372,7 +3877,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd256SplatOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd256SplatContinuation_7e383::<
@@ -3392,7 +3901,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd256TernaryOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd256TernaryContinuation_91263::<
@@ -3412,7 +3925,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd256UnaryOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd256UnaryContinuation_07563::<
@@ -3432,7 +3949,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Simd256UnpackOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimd256UnpackContinuation_8a04d::<
@@ -3452,7 +3973,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const SimdPack128To256Op,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSimdPack128To256Continuation_946b5::<
@@ -3472,7 +3997,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const StackPointerGreaterThanOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceStackPointerGreaterThanContinuation_c6a63::<
@@ -3492,7 +4021,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const StackSlotOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceStackSlotContinuation_4f419::<
@@ -3512,7 +4045,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const StaticAssertOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceStaticAssertContinuation_b5fc7::<
@@ -3532,7 +4069,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const StoreDataViewElementOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceStoreDataViewElementContinuation_6acb3::<
@@ -3552,7 +4093,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const StoreMessageOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceStoreMessageContinuation_c2907::<
@@ -3572,7 +4117,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const StoreOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceStoreContinuation_a11f9::<
@@ -3592,7 +4141,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const StoreTypedElementOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceStoreTypedElementContinuation_6e735::<
@@ -3612,7 +4165,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const StringAsWtf16Op,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceStringAsWtf16Continuation_2e383::<
@@ -3632,7 +4189,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const StringAtOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceStringAtContinuation_df29d::<
@@ -3652,7 +4213,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const StringComparisonOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceStringComparisonContinuation_1de39::<
@@ -3672,7 +4237,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const StringConcatOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceStringConcatContinuation_0045f::<
@@ -3692,7 +4261,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const StringFromCodePointAtOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceStringFromCodePointAtContinuation_a3261::<
@@ -3712,7 +4285,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const StringIndexOfOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceStringIndexOfContinuation_51ec5::<
@@ -3732,7 +4309,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const StringLengthOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceStringLengthContinuation_18ba9::<
@@ -3752,7 +4333,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const StringLocaleCompareIntlOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceStringLocaleCompareIntlContinuation_fb631::<
@@ -3772,7 +4357,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const StringOrOddballStrictEqualOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceStringOrOddballStrictEqualContinuation_b9347::<
@@ -3792,7 +4381,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const StringPrepareForGetCodeUnitOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceStringPrepareForGetCodeUnitContinuation_b4bf1::<
@@ -3812,7 +4405,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const StringSliceOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceStringSliceContinuation_2666d::<
@@ -3832,7 +4429,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const StringSubstringOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceStringSubstringContinuation_9ea99::<
@@ -3852,7 +4453,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const StringToCaseIntlOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceStringToCaseIntlContinuation_bdb6d::<
@@ -3872,7 +4477,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const StructAtomicRMWOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceStructAtomicRMWContinuation_d8659::<
@@ -3892,7 +4501,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const StructGetOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceStructGetContinuation_84a37::<
@@ -3912,7 +4525,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const StructSetOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceStructSetContinuation_19273::<
@@ -3932,7 +4549,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const SwitchOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceSwitchContinuation_f3b33::<
@@ -3952,7 +4573,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const TaggedBitcastOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceTaggedBitcastContinuation_d3561::<
@@ -3972,7 +4597,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const TailCallOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceTailCallContinuation_bbf0d::<
@@ -3992,7 +4621,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const ToNumberOrNumericOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceToNumberOrNumericContinuation_c4d65::<
@@ -4012,7 +4645,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const TransitionAndStoreArrayElementOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceTransitionAndStoreArrayElementContinuation_3a4bf::<
@@ -4032,7 +4669,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const TransitionElementsKindOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceTransitionElementsKindContinuation_53d65::<
@@ -4052,7 +4693,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const TransitionElementsKindOrCheckMapOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceTransitionElementsKindOrCheckMapContinuation_996cb::<
@@ -4072,7 +4717,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const TrapIfOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceTrapIfContinuation_f0b55::<
@@ -4092,7 +4741,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const TruncateJSPrimitiveToUntaggedOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceTruncateJSPrimitiveToUntaggedContinuation_1d223::<
@@ -4112,7 +4765,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const TruncateJSPrimitiveToWord32OrDeoptOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceTruncateJSPrimitiveToWord32OrDeoptContinuation_54647::<
@@ -4132,7 +4789,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const TryChangeOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceTryChangeContinuation_a746b::<
@@ -4152,7 +4813,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const TypedArrayLengthOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceTypedArrayLengthContinuation_e8d61::<
@@ -4172,7 +4837,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const UnreachableOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceUnreachableContinuation_8fa79::<
@@ -4192,7 +4861,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const WasmAllocateArrayOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceWasmAllocateArrayContinuation_ac231::<
@@ -4212,7 +4885,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const WasmAllocateStructOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceWasmAllocateStructContinuation_7942f::<
@@ -4232,7 +4909,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const WasmFXArgBufferOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceWasmFXArgBufferContinuation_cb8b3::<
@@ -4252,7 +4933,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const WasmIncCoverageCounterOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceWasmIncCoverageCounterContinuation_2af8d::<
@@ -4272,7 +4957,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const WasmRefFuncOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceWasmRefFuncContinuation_bd371::<
@@ -4292,7 +4981,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const WasmStackCheckOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceWasmStackCheckContinuation_4153d::<
@@ -4312,7 +5005,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const WasmTrapOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceWasmTrapContinuation_121e9::<
@@ -4332,7 +5029,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const WasmTypeAnnotationOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceWasmTypeAnnotationContinuation_2a3c1::<
@@ -4352,7 +5053,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const WasmTypeCastOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceWasmTypeCastContinuation_7ab19::<
@@ -4372,7 +5077,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const WasmTypeCheckOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceWasmTypeCheckContinuation_04943::<
@@ -4392,7 +5101,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const WeakCollectionGetOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceWeakCollectionGetContinuation_d5e5f::<
@@ -4412,7 +5125,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Word32PairBinopOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceWord32PairBinopContinuation_3587b::<
@@ -4432,7 +5149,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Word64Add3Op,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceWord64Add3Continuation_343cf::<
@@ -4452,7 +5173,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Word64AddSub128BinopOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceWord64AddSub128BinopContinuation_285d3::<
@@ -4472,7 +5197,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const Word64MulWideOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceWord64MulWideContinuation_3ac9d::<
@@ -4492,7 +5221,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const WordBinopDeoptOnOverflowOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceWordBinopDeoptOnOverflowContinuation_9ab05::<
@@ -4512,7 +5245,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const WordBinopOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceWordBinopContinuation_17761::<
@@ -4532,7 +5269,11 @@ impl DeadCodeEliminationReducer<StackCheckLoweringReducer<GrowableStacksReducer_
         ig_index: OpIndex,
         op: *const WordUnaryOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         turboshaft_UniformReducerAdapter_ReduceWordUnaryContinuation_284a7::<
@@ -4592,10 +5333,7 @@ impl DeadCodeEliminationReducer_ca24 {
     #[inline]
     pub unsafe fn turboshaft_ctor_00547(this: *mut Self) {
         UniformReducerAdapter_15e1::turboshaft_ctor_85a13(this as *mut UniformReducerAdapter_15e1);
-        (*this).liveness_ = __Cr_optional_695cf::<
-            FixedOpIndexSidetable<u8>,
-            __optional_move_base_FixedOpIndexSidetable_Liveness_0,
-        >::__Cr_new_5e35f();
+        (*this).liveness_ = optional_FixedOpIndexSidetable_Liveness::__Cr_new_5e35f();
         SparseOpIndexSideTable::<BlockIndex>::turboshaft_ctor_Zone_ptr_Graph_ptr_26066(
             &raw mut (*this).branch_rewrite_targets_,
             Assembler_GraphVisitor_46d9::phase_zone(Self::Asm::<Assembler_GraphVisitor_46d9>(this)),
@@ -4612,7 +5350,7 @@ impl DeadCodeEliminationReducer_ca24 {
     pub unsafe fn turboshaft_dtor_306a4(this: *mut Self) {
         DeadCodeAnalysis::dtor(&raw mut (*this).analyzer_);
         SparseOpIndexSideTable::<BlockIndex>::turboshaft_dtor_8d9b7(&raw mut (*this).branch_rewrite_targets_);
-        __Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_dtor_c5995(&raw mut (*this).liveness_);
+        optional_FixedOpIndexSidetable_Liveness::__Cr_dtor_c5995(&raw mut (*this).liveness_);
         UniformReducerAdapter_15e1::turboshaft_dtor_5e70d(this as *mut UniformReducerAdapter_15e1);
     }
 
@@ -4667,7 +5405,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const AbortCSADcheckOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceAbortCSADcheckContinuation::turboshaft_ReduceInputGraph_OpIndex_AbortCSADcheckOp_ref_b44f2(&mut UniformReducerAdapter_15e1_ReduceAbortCSADcheckContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -4679,7 +5421,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const AllocateOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceAllocateContinuation::turboshaft_ReduceInputGraph_OpIndex_AllocateOp_ref_8fdd0(
@@ -4697,7 +5443,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const AnyConvertExternOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceAnyConvertExternContinuation::turboshaft_ReduceInputGraph_OpIndex_AnyConvertExternOp_ref_4b342(&mut UniformReducerAdapter_15e1_ReduceAnyConvertExternContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -4709,7 +5459,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ArgumentsLengthOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceArgumentsLengthContinuation::turboshaft_ReduceInputGraph_OpIndex_ArgumentsLengthOp_ref_9e293(&mut UniformReducerAdapter_15e1_ReduceArgumentsLengthContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -4721,7 +5475,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ArrayAtomicRMWOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceArrayAtomicRMWContinuation::turboshaft_ReduceInputGraph_OpIndex_ArrayAtomicRMWOp_ref_b4c09(&mut UniformReducerAdapter_15e1_ReduceArrayAtomicRMWContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -4733,7 +5491,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ArrayGetOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceArrayGetContinuation::turboshaft_ReduceInputGraph_OpIndex_ArrayGetOp_ref_0abf3(
@@ -4751,7 +5513,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ArrayLengthOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceArrayLengthContinuation::turboshaft_ReduceInputGraph_OpIndex_ArrayLengthOp_ref_e6d32(&mut UniformReducerAdapter_15e1_ReduceArrayLengthContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -4763,7 +5529,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ArraySetOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceArraySetContinuation::turboshaft_ReduceInputGraph_OpIndex_ArraySetOp_ref_82f69(
@@ -4781,7 +5551,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const AssertNotNullOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceAssertNotNullContinuation::turboshaft_ReduceInputGraph_OpIndex_AssertNotNullOp_ref_9579c(&mut UniformReducerAdapter_15e1_ReduceAssertNotNullContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -4793,7 +5567,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const AssumeMapOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceAssumeMapContinuation::turboshaft_ReduceInputGraph_OpIndex_AssumeMapOp_ref_545a1(&mut UniformReducerAdapter_15e1_ReduceAssumeMapContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -4805,7 +5583,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const AtomicRMWOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceAtomicRMWContinuation::turboshaft_ReduceInputGraph_OpIndex_AtomicRMWOp_ref_8d100(&mut UniformReducerAdapter_15e1_ReduceAtomicRMWContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -4817,7 +5599,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const AtomicWord32PairOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceAtomicWord32PairContinuation::turboshaft_ReduceInputGraph_OpIndex_AtomicWord32PairOp_ref_f174d(&mut UniformReducerAdapter_15e1_ReduceAtomicWord32PairContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -4829,7 +5615,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const BigIntBinopOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceBigIntBinopContinuation::turboshaft_ReduceInputGraph_OpIndex_BigIntBinopOp_ref_b1937(&mut UniformReducerAdapter_15e1_ReduceBigIntBinopContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -4841,7 +5631,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const BigIntComparisonOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceBigIntComparisonContinuation::turboshaft_ReduceInputGraph_OpIndex_BigIntComparisonOp_ref_7847e(&mut UniformReducerAdapter_15e1_ReduceBigIntComparisonContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -4853,7 +5647,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const BigIntUnaryOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceBigIntUnaryContinuation::turboshaft_ReduceInputGraph_OpIndex_BigIntUnaryOp_ref_9182c(&mut UniformReducerAdapter_15e1_ReduceBigIntUnaryContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -4865,7 +5663,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const BitcastWord32PairToFloat64Op,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceBitcastWord32PairToFloat64Continuation::turboshaft_ReduceInputGraph_OpIndex_BitcastWord32PairToFloat64Op_ref_ce943(&mut UniformReducerAdapter_15e1_ReduceBitcastWord32PairToFloat64Continuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -4877,7 +5679,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const CallOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceCallContinuation::turboshaft_ReduceInputGraph_OpIndex_CallOp_ref_ffb8d(
@@ -4895,7 +5701,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const CatchBlockBeginOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceCatchBlockBeginContinuation::turboshaft_ReduceInputGraph_OpIndex_CatchBlockBeginOp_ref_d3452(&mut UniformReducerAdapter_15e1_ReduceCatchBlockBeginContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -4907,7 +5717,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ChangeOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceChangeContinuation::turboshaft_ReduceInputGraph_OpIndex_ChangeOp_ref_5c075(
@@ -4925,7 +5739,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ChangeOrDeoptOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceChangeOrDeoptContinuation::turboshaft_ReduceInputGraph_OpIndex_ChangeOrDeoptOp_ref_9639c(&mut UniformReducerAdapter_15e1_ReduceChangeOrDeoptContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -4937,7 +5755,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const CheckEqualsInternalizedStringOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceCheckEqualsInternalizedStringContinuation::turboshaft_ReduceInputGraph_OpIndex_CheckEqualsInternalizedStringOp_ref_ceeae(&mut UniformReducerAdapter_15e1_ReduceCheckEqualsInternalizedStringContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -4949,7 +5771,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const CheckExceptionOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceCheckExceptionContinuation::turboshaft_ReduceInputGraph_OpIndex_CheckExceptionOp_ref_f9d42(&mut UniformReducerAdapter_15e1_ReduceCheckExceptionContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -4961,7 +5787,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const CheckHomomorphicOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceCheckHomomorphicContinuation::turboshaft_ReduceInputGraph_OpIndex_CheckHomomorphicOp_ref_88ccb(&mut UniformReducerAdapter_15e1_ReduceCheckHomomorphicContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -4973,7 +5803,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const CheckMaglevTypeOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceCheckMaglevTypeContinuation::turboshaft_ReduceInputGraph_OpIndex_CheckMaglevTypeOp_ref_72337(&mut UniformReducerAdapter_15e1_ReduceCheckMaglevTypeContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -4985,7 +5819,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const CheckMapsOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceCheckMapsContinuation::turboshaft_ReduceInputGraph_OpIndex_CheckMapsOp_ref_5f14f(&mut UniformReducerAdapter_15e1_ReduceCheckMapsContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -4997,7 +5835,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const CheckTurboshaftTypeOfOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceCheckTurboshaftTypeOfContinuation::turboshaft_ReduceInputGraph_OpIndex_CheckTurboshaftTypeOfOp_ref_59bb9(&mut UniformReducerAdapter_15e1_ReduceCheckTurboshaftTypeOfContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5009,7 +5851,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const CheckedClosureOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceCheckedClosureContinuation::turboshaft_ReduceInputGraph_OpIndex_CheckedClosureOp_ref_18403(&mut UniformReducerAdapter_15e1_ReduceCheckedClosureContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5021,7 +5867,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const CommentOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceCommentContinuation::turboshaft_ReduceInputGraph_OpIndex_CommentOp_ref_e7869(
@@ -5039,7 +5889,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const CompareMapsOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceCompareMapsContinuation::turboshaft_ReduceInputGraph_OpIndex_CompareMapsOp_ref_90f20(&mut UniformReducerAdapter_15e1_ReduceCompareMapsContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5051,7 +5905,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ComparisonOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceComparisonContinuation::turboshaft_ReduceInputGraph_OpIndex_ComparisonOp_ref_b34eb(&mut UniformReducerAdapter_15e1_ReduceComparisonContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5063,7 +5921,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ConstantOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceConstantContinuation::turboshaft_ReduceInputGraph_OpIndex_ConstantOp_ref_baaa6(
@@ -5081,7 +5943,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ConvertJSPrimitiveToObjectOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceConvertJSPrimitiveToObjectContinuation::turboshaft_ReduceInputGraph_OpIndex_ConvertJSPrimitiveToObjectOp_ref_aa8e1(&mut UniformReducerAdapter_15e1_ReduceConvertJSPrimitiveToObjectContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5093,7 +5959,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ConvertJSPrimitiveToUntaggedOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceConvertJSPrimitiveToUntaggedContinuation::turboshaft_ReduceInputGraph_OpIndex_ConvertJSPrimitiveToUntaggedOp_ref_5dad8(&mut UniformReducerAdapter_15e1_ReduceConvertJSPrimitiveToUntaggedContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5105,7 +5975,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ConvertJSPrimitiveToUntaggedOrDeoptOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceConvertJSPrimitiveToUntaggedOrDeoptContinuation::turboshaft_ReduceInputGraph_OpIndex_ConvertJSPrimitiveToUntaggedOrDeoptOp_r_5e1aa(&mut UniformReducerAdapter_15e1_ReduceConvertJSPrimitiveToUntaggedOrDeoptContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5117,7 +5991,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ConvertOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceConvertContinuation::turboshaft_ReduceInputGraph_OpIndex_ConvertOp_ref_944d4(
@@ -5135,7 +6013,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ConvertUntaggedToJSPrimitiveOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceConvertUntaggedToJSPrimitiveContinuation::turboshaft_ReduceInputGraph_OpIndex_ConvertUntaggedToJSPrimitiveOp_ref_fb82b(&mut UniformReducerAdapter_15e1_ReduceConvertUntaggedToJSPrimitiveContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5147,7 +6029,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ConvertWordToSmiOrDeoptOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceConvertWordToSmiOrDeoptContinuation::turboshaft_ReduceInputGraph_OpIndex_ConvertWordToSmiOrDeoptOp_ref_11d3c(&mut UniformReducerAdapter_15e1_ReduceConvertWordToSmiOrDeoptContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5159,7 +6045,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const DeadOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceDeadContinuation::turboshaft_ReduceInputGraph_OpIndex_DeadOp_ref_9946e(
@@ -5177,7 +6067,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const DebugBreakOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceDebugBreakContinuation::turboshaft_ReduceInputGraph_OpIndex_DebugBreakOp_ref_22c2e(&mut UniformReducerAdapter_15e1_ReduceDebugBreakContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5189,7 +6083,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const DebugPrintOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceDebugPrintContinuation::turboshaft_ReduceInputGraph_OpIndex_DebugPrintOp_ref_1f766(&mut UniformReducerAdapter_15e1_ReduceDebugPrintContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5201,7 +6099,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const DeoptimizeIfOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceDeoptimizeIfContinuation::turboshaft_ReduceInputGraph_OpIndex_DeoptimizeIfOp_ref_91201(&mut UniformReducerAdapter_15e1_ReduceDeoptimizeIfContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5213,7 +6115,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const DeoptimizeOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceDeoptimizeContinuation::turboshaft_ReduceInputGraph_OpIndex_DeoptimizeOp_ref_0c001(&mut UniformReducerAdapter_15e1_ReduceDeoptimizeContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5225,7 +6131,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const DidntThrowOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceDidntThrowContinuation::turboshaft_ReduceInputGraph_OpIndex_DidntThrowOp_ref_c9304(&mut UniformReducerAdapter_15e1_ReduceDidntThrowContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5237,7 +6147,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const DoubleArrayMinMaxOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceDoubleArrayMinMaxContinuation::turboshaft_ReduceInputGraph_OpIndex_DoubleArrayMinMaxOp_ref_593f1(&mut UniformReducerAdapter_15e1_ReduceDoubleArrayMinMaxContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5249,7 +6163,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const EnsureWritableFastElementsOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceEnsureWritableFastElementsContinuation::turboshaft_ReduceInputGraph_OpIndex_EnsureWritableFastElementsOp_ref_8e3a7(&mut UniformReducerAdapter_15e1_ReduceEnsureWritableFastElementsContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5261,7 +6179,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ExternConvertAnyOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceExternConvertAnyContinuation::turboshaft_ReduceInputGraph_OpIndex_ExternConvertAnyOp_ref_d5d42(&mut UniformReducerAdapter_15e1_ReduceExternConvertAnyContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5273,7 +6195,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const FastApiCallOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceFastApiCallContinuation::turboshaft_ReduceInputGraph_OpIndex_FastApiCallOp_ref_27dcb(&mut UniformReducerAdapter_15e1_ReduceFastApiCallContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5285,7 +6211,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const FindOrderedHashEntryOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceFindOrderedHashEntryContinuation::turboshaft_ReduceInputGraph_OpIndex_FindOrderedHashEntryOp_ref_105db(&mut UniformReducerAdapter_15e1_ReduceFindOrderedHashEntryContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5297,7 +6227,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Float64SameValueOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceFloat64SameValueContinuation::turboshaft_ReduceInputGraph_OpIndex_Float64SameValueOp_ref_8371f(&mut UniformReducerAdapter_15e1_ReduceFloat64SameValueContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5309,7 +6243,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const FloatBinopOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceFloatBinopContinuation::turboshaft_ReduceInputGraph_OpIndex_FloatBinopOp_ref_33239(&mut UniformReducerAdapter_15e1_ReduceFloatBinopContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5321,7 +6259,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const FloatIsOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceFloatIsContinuation::turboshaft_ReduceInputGraph_OpIndex_FloatIsOp_ref_b6ad1(
@@ -5339,7 +6281,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const FloatUnaryOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceFloatUnaryContinuation::turboshaft_ReduceInputGraph_OpIndex_FloatUnaryOp_ref_53870(&mut UniformReducerAdapter_15e1_ReduceFloatUnaryContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5351,7 +6297,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const FrameConstantOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceFrameConstantContinuation::turboshaft_ReduceInputGraph_OpIndex_FrameConstantOp_ref_acb2f(&mut UniformReducerAdapter_15e1_ReduceFrameConstantContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5363,7 +6313,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const FrameStateOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceFrameStateContinuation::turboshaft_ReduceInputGraph_OpIndex_FrameStateOp_ref_6f665(&mut UniformReducerAdapter_15e1_ReduceFrameStateContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5375,7 +6329,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const GenericBinopOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceGenericBinopContinuation::turboshaft_ReduceInputGraph_OpIndex_GenericBinopOp_ref_d9684(&mut UniformReducerAdapter_15e1_ReduceGenericBinopContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5387,7 +6345,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const GenericUnopOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceGenericUnopContinuation::turboshaft_ReduceInputGraph_OpIndex_GenericUnopOp_ref_fa220(&mut UniformReducerAdapter_15e1_ReduceGenericUnopContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5399,7 +6361,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const GetContinuationPreservedEmbedderDataOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceGetContinuationPreservedEmbedderDataContinuation::turboshaft_ReduceInputGraph_OpIndex_GetContinuationPreservedEmbedderDataOp__ce07b(&mut UniformReducerAdapter_15e1_ReduceGetContinuationPreservedEmbedderDataContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5411,7 +6377,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const GlobalGetOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceGlobalGetContinuation::turboshaft_ReduceInputGraph_OpIndex_GlobalGetOp_ref_3dc6b(&mut UniformReducerAdapter_15e1_ReduceGlobalGetContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5423,7 +6393,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const GlobalSetOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceGlobalSetContinuation::turboshaft_ReduceInputGraph_OpIndex_GlobalSetOp_ref_01f08(&mut UniformReducerAdapter_15e1_ReduceGlobalSetContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5435,7 +6409,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const IsNullOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceIsNullContinuation::turboshaft_ReduceInputGraph_OpIndex_IsNullOp_ref_add37(
@@ -5453,7 +6431,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const IsRootConstantOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceIsRootConstantContinuation::turboshaft_ReduceInputGraph_OpIndex_IsRootConstantOp_ref_7ced6(&mut UniformReducerAdapter_15e1_ReduceIsRootConstantContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5465,7 +6447,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const JSStackCheckOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceJSStackCheckContinuation::turboshaft_ReduceInputGraph_OpIndex_JSStackCheckOp_ref_0485c(&mut UniformReducerAdapter_15e1_ReduceJSStackCheckContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5477,7 +6463,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const LoadDataViewElementOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceLoadDataViewElementContinuation::turboshaft_ReduceInputGraph_OpIndex_LoadDataViewElementOp_ref_70eb1(&mut UniformReducerAdapter_15e1_ReduceLoadDataViewElementContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5489,7 +6479,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const LoadDictionaryFieldOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceLoadDictionaryFieldContinuation::turboshaft_ReduceInputGraph_OpIndex_LoadDictionaryFieldOp_ref_fd399(&mut UniformReducerAdapter_15e1_ReduceLoadDictionaryFieldContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5501,7 +6495,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const LoadExternalPointerOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceLoadExternalPointerContinuation::turboshaft_ReduceInputGraph_OpIndex_LoadExternalPointerOp_ref_818be(&mut UniformReducerAdapter_15e1_ReduceLoadExternalPointerContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5513,7 +6511,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const LoadFieldByIndexOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceLoadFieldByIndexContinuation::turboshaft_ReduceInputGraph_OpIndex_LoadFieldByIndexOp_ref_6daba(&mut UniformReducerAdapter_15e1_ReduceLoadFieldByIndexContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5525,7 +6527,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const LoadMessageOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceLoadMessageContinuation::turboshaft_ReduceInputGraph_OpIndex_LoadMessageOp_ref_00846(&mut UniformReducerAdapter_15e1_ReduceLoadMessageContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5537,7 +6543,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const LoadOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceLoadContinuation::turboshaft_ReduceInputGraph_OpIndex_LoadOp_ref_97c6b(
@@ -5555,7 +6565,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const LoadRootRegisterOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceLoadRootRegisterContinuation::turboshaft_ReduceInputGraph_OpIndex_LoadRootRegisterOp_ref_78ac8(&mut UniformReducerAdapter_15e1_ReduceLoadRootRegisterContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5567,7 +6581,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const LoadStackArgumentOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceLoadStackArgumentContinuation::turboshaft_ReduceInputGraph_OpIndex_LoadStackArgumentOp_ref_d2427(&mut UniformReducerAdapter_15e1_ReduceLoadStackArgumentContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5579,7 +6597,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const LoadStackPointerOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceLoadStackPointerContinuation::turboshaft_ReduceInputGraph_OpIndex_LoadStackPointerOp_ref_8f4e2(&mut UniformReducerAdapter_15e1_ReduceLoadStackPointerContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5591,7 +6613,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const LoadTrustedPointerOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceLoadTrustedPointerContinuation::turboshaft_ReduceInputGraph_OpIndex_LoadTrustedPointerOp_ref_07557(&mut UniformReducerAdapter_15e1_ReduceLoadTrustedPointerContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5603,7 +6629,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const LoadTypedElementOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceLoadTypedElementContinuation::turboshaft_ReduceInputGraph_OpIndex_LoadTypedElementOp_ref_495a9(&mut UniformReducerAdapter_15e1_ReduceLoadTypedElementContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5615,7 +6645,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const MajorGCForCompilerTestingOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceMajorGCForCompilerTestingContinuation::turboshaft_ReduceInputGraph_OpIndex_MajorGCForCompilerTestingOp_ref_dc28c(&mut UniformReducerAdapter_15e1_ReduceMajorGCForCompilerTestingContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5627,7 +6661,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const MakeTupleOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceMakeTupleContinuation::turboshaft_ReduceInputGraph_OpIndex_MakeTupleOp_ref_78190(&mut UniformReducerAdapter_15e1_ReduceMakeTupleContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5639,7 +6677,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const MaybeGrowFastElementsOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceMaybeGrowFastElementsContinuation::turboshaft_ReduceInputGraph_OpIndex_MaybeGrowFastElementsOp_ref_68e70(&mut UniformReducerAdapter_15e1_ReduceMaybeGrowFastElementsContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5651,7 +6693,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const MemoryBarrierOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceMemoryBarrierContinuation::turboshaft_ReduceInputGraph_OpIndex_MemoryBarrierOp_ref_782f5(&mut UniformReducerAdapter_15e1_ReduceMemoryBarrierContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5663,7 +6709,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const MemoryCopyOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceMemoryCopyContinuation::turboshaft_ReduceInputGraph_OpIndex_MemoryCopyOp_ref_11634(&mut UniformReducerAdapter_15e1_ReduceMemoryCopyContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5675,7 +6725,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const MemoryFillOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceMemoryFillContinuation::turboshaft_ReduceInputGraph_OpIndex_MemoryFillOp_ref_f3ae9(&mut UniformReducerAdapter_15e1_ReduceMemoryFillContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5687,7 +6741,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const NewArgumentsElementsOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceNewArgumentsElementsContinuation::turboshaft_ReduceInputGraph_OpIndex_NewArgumentsElementsOp_ref_e1e78(&mut UniformReducerAdapter_15e1_ReduceNewArgumentsElementsContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5699,7 +6757,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const NewArrayOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceNewArrayContinuation::turboshaft_ReduceInputGraph_OpIndex_NewArrayOp_ref_abf15(
@@ -5717,7 +6779,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const NewConsStringOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceNewConsStringContinuation::turboshaft_ReduceInputGraph_OpIndex_NewConsStringOp_ref_ce845(&mut UniformReducerAdapter_15e1_ReduceNewConsStringContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5729,7 +6795,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const NullOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceNullContinuation::turboshaft_ReduceInputGraph_OpIndex_NullOp_ref_164d3(
@@ -5747,7 +6817,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ObjectIsNumericValueOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceObjectIsNumericValueContinuation::turboshaft_ReduceInputGraph_OpIndex_ObjectIsNumericValueOp_ref_1bcf7(&mut UniformReducerAdapter_15e1_ReduceObjectIsNumericValueContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5759,7 +6833,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ObjectIsOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceObjectIsContinuation::turboshaft_ReduceInputGraph_OpIndex_ObjectIsOp_ref_f689f(
@@ -5777,7 +6855,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const OsrValueOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceOsrValueContinuation::turboshaft_ReduceInputGraph_OpIndex_OsrValueOp_ref_2948e(
@@ -5795,7 +6877,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const OverflowCheckedBinopOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceOverflowCheckedBinopContinuation::turboshaft_ReduceInputGraph_OpIndex_OverflowCheckedBinopOp_ref_9f24d(&mut UniformReducerAdapter_15e1_ReduceOverflowCheckedBinopContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5807,7 +6893,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const OverflowCheckedUnaryOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceOverflowCheckedUnaryContinuation::turboshaft_ReduceInputGraph_OpIndex_OverflowCheckedUnaryOp_ref_d3a3c(&mut UniformReducerAdapter_15e1_ReduceOverflowCheckedUnaryContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5819,7 +6909,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ParameterOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceParameterContinuation::turboshaft_ReduceInputGraph_OpIndex_ParameterOp_ref_c5528(&mut UniformReducerAdapter_15e1_ReduceParameterContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5831,7 +6925,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const PauseOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReducePauseContinuation::turboshaft_ReduceInputGraph_OpIndex_PauseOp_ref_7f9da(
@@ -5849,7 +6947,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const PendingLoopPhiOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReducePendingLoopPhiContinuation::turboshaft_ReduceInputGraph_OpIndex_PendingLoopPhiOp_ref_bcb1a(&mut UniformReducerAdapter_15e1_ReducePendingLoopPhiContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5861,7 +6963,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const PhiOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReducePhiContinuation::turboshaft_ReduceInputGraph_OpIndex_PhiOp_ref_64f95(
@@ -5879,7 +6985,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const PrepareForLoopOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReducePrepareForLoopContinuation::turboshaft_ReduceInputGraph_OpIndex_PrepareForLoopOp_ref_02749(&mut UniformReducerAdapter_15e1_ReducePrepareForLoopContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5891,7 +7001,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ProcessWasmArgumentOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceProcessWasmArgumentContinuation::turboshaft_ReduceInputGraph_OpIndex_ProcessWasmArgumentOp_ref_768c2(&mut UniformReducerAdapter_15e1_ReduceProcessWasmArgumentContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5903,7 +7017,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ProjectionOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceProjectionContinuation::turboshaft_ReduceInputGraph_OpIndex_ProjectionOp_ref_afdb3(&mut UniformReducerAdapter_15e1_ReduceProjectionContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5915,7 +7033,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const RetainOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceRetainContinuation::turboshaft_ReduceInputGraph_OpIndex_RetainOp_ref_7d733(
@@ -5933,7 +7055,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ReturnOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceReturnContinuation::turboshaft_ReduceInputGraph_OpIndex_ReturnOp_ref_aa39b(
@@ -5951,7 +7077,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const RootConstantOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceRootConstantContinuation::turboshaft_ReduceInputGraph_OpIndex_RootConstantOp_ref_cb847(&mut UniformReducerAdapter_15e1_ReduceRootConstantContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5963,7 +7093,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const RttCanonOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceRttCanonContinuation::turboshaft_ReduceInputGraph_OpIndex_RttCanonOp_ref_1705d(
@@ -5981,7 +7115,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const RuntimeAbortOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceRuntimeAbortContinuation::turboshaft_ReduceInputGraph_OpIndex_RuntimeAbortOp_ref_06afa(&mut UniformReducerAdapter_15e1_ReduceRuntimeAbortContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -5993,7 +7131,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const SameValueOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSameValueContinuation::turboshaft_ReduceInputGraph_OpIndex_SameValueOp_ref_dfb9e(&mut UniformReducerAdapter_15e1_ReduceSameValueContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6005,7 +7147,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const SelectOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSelectContinuation::turboshaft_ReduceInputGraph_OpIndex_SelectOp_ref_d4000(
@@ -6024,7 +7170,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const SetContinuationPreservedEmbedderDataOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSetContinuationPreservedEmbedderDataContinuation::turboshaft_ReduceInputGraph_OpIndex_SetContinuationPreservedEmbedderDataOp__11b5a(&mut UniformReducerAdapter_15e1_ReduceSetContinuationPreservedEmbedderDataContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6036,7 +7186,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const SetStackPointerOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSetStackPointerContinuation::turboshaft_ReduceInputGraph_OpIndex_SetStackPointerOp_ref_a80a1(&mut UniformReducerAdapter_15e1_ReduceSetStackPointerContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6048,7 +7202,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ShiftOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceShiftContinuation::turboshaft_ReduceInputGraph_OpIndex_ShiftOp_ref_d02b6(
@@ -6066,7 +7224,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd128BinopOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd128BinopContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd128BinopOp_ref_d839f(&mut UniformReducerAdapter_15e1_ReduceSimd128BinopContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6078,7 +7240,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd128ConstantOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd128ConstantContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd128ConstantOp_ref_9471d(&mut UniformReducerAdapter_15e1_ReduceSimd128ConstantContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6090,7 +7256,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd128ExtractLaneOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd128ExtractLaneContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd128ExtractLaneOp_ref_8a0e5(&mut UniformReducerAdapter_15e1_ReduceSimd128ExtractLaneContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6102,7 +7272,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd128LaneMemoryOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd128LaneMemoryContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd128LaneMemoryOp_ref_7d7b0(&mut UniformReducerAdapter_15e1_ReduceSimd128LaneMemoryContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6114,7 +7288,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd128LoadPairDeinterleaveOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd128LoadPairDeinterleaveContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd128LoadPairDeinterleaveOp_ref_ea873(&mut UniformReducerAdapter_15e1_ReduceSimd128LoadPairDeinterleaveContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6126,7 +7304,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd128LoadTransformOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd128LoadTransformContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd128LoadTransformOp_ref_05457(&mut UniformReducerAdapter_15e1_ReduceSimd128LoadTransformContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6138,7 +7320,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd128MoveLaneOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd128MoveLaneContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd128MoveLaneOp_ref_33a7d(&mut UniformReducerAdapter_15e1_ReduceSimd128MoveLaneContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6150,7 +7336,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd128ReduceOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd128ReduceContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd128ReduceOp_ref_b71e3(&mut UniformReducerAdapter_15e1_ReduceSimd128ReduceContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6162,7 +7352,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd128ReplaceLaneOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd128ReplaceLaneContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd128ReplaceLaneOp_ref_415d6(&mut UniformReducerAdapter_15e1_ReduceSimd128ReplaceLaneContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6174,7 +7368,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd128ShiftOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd128ShiftContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd128ShiftOp_ref_06927(&mut UniformReducerAdapter_15e1_ReduceSimd128ShiftContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6186,7 +7384,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd128ShuffleOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd128ShuffleContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd128ShuffleOp_ref_ada8a(&mut UniformReducerAdapter_15e1_ReduceSimd128ShuffleContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6198,7 +7400,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd128SplatOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd128SplatContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd128SplatOp_ref_2b354(&mut UniformReducerAdapter_15e1_ReduceSimd128SplatContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6210,7 +7416,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd128TernaryOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd128TernaryContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd128TernaryOp_ref_19422(&mut UniformReducerAdapter_15e1_ReduceSimd128TernaryContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6222,7 +7432,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd128TestOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd128TestContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd128TestOp_ref_f796c(&mut UniformReducerAdapter_15e1_ReduceSimd128TestContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6234,7 +7448,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd128UnaryOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd128UnaryContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd128UnaryOp_ref_cc543(&mut UniformReducerAdapter_15e1_ReduceSimd128UnaryContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6246,7 +7464,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd256BinopOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd256BinopContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd256BinopOp_ref_eb01e(&mut UniformReducerAdapter_15e1_ReduceSimd256BinopContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6258,7 +7480,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd256ConstantOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd256ConstantContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd256ConstantOp_ref_4d916(&mut UniformReducerAdapter_15e1_ReduceSimd256ConstantContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6270,7 +7496,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd256Extract128LaneOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd256Extract128LaneContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd256Extract128LaneOp_ref_fc3b8(&mut UniformReducerAdapter_15e1_ReduceSimd256Extract128LaneContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6282,7 +7512,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd256LoadTransformOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd256LoadTransformContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd256LoadTransformOp_ref_d8fbe(&mut UniformReducerAdapter_15e1_ReduceSimd256LoadTransformContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6294,7 +7528,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd256ShiftOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd256ShiftContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd256ShiftOp_ref_f6409(&mut UniformReducerAdapter_15e1_ReduceSimd256ShiftContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6306,7 +7544,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd256ShufdOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd256ShufdContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd256ShufdOp_ref_55461(&mut UniformReducerAdapter_15e1_ReduceSimd256ShufdContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6318,7 +7560,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd256ShufpsOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd256ShufpsContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd256ShufpsOp_ref_f0398(&mut UniformReducerAdapter_15e1_ReduceSimd256ShufpsContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6330,7 +7576,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd256SplatOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd256SplatContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd256SplatOp_ref_2a7d0(&mut UniformReducerAdapter_15e1_ReduceSimd256SplatContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6342,7 +7592,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd256TernaryOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd256TernaryContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd256TernaryOp_ref_3181d(&mut UniformReducerAdapter_15e1_ReduceSimd256TernaryContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6354,7 +7608,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd256UnaryOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd256UnaryContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd256UnaryOp_ref_8d206(&mut UniformReducerAdapter_15e1_ReduceSimd256UnaryContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6366,7 +7624,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Simd256UnpackOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimd256UnpackContinuation::turboshaft_ReduceInputGraph_OpIndex_Simd256UnpackOp_ref_24b79(&mut UniformReducerAdapter_15e1_ReduceSimd256UnpackContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6378,7 +7640,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const SimdPack128To256Op,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSimdPack128To256Continuation::turboshaft_ReduceInputGraph_OpIndex_SimdPack128To256Op_ref_ecd33(&mut UniformReducerAdapter_15e1_ReduceSimdPack128To256Continuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6390,7 +7656,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const StackPointerGreaterThanOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceStackPointerGreaterThanContinuation::turboshaft_ReduceInputGraph_OpIndex_StackPointerGreaterThanOp_ref_0f0a5(&mut UniformReducerAdapter_15e1_ReduceStackPointerGreaterThanContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6402,7 +7672,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const StackSlotOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceStackSlotContinuation::turboshaft_ReduceInputGraph_OpIndex_StackSlotOp_ref_c131d(&mut UniformReducerAdapter_15e1_ReduceStackSlotContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6414,7 +7688,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const StaticAssertOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceStaticAssertContinuation::turboshaft_ReduceInputGraph_OpIndex_StaticAssertOp_ref_da464(&mut UniformReducerAdapter_15e1_ReduceStaticAssertContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6426,7 +7704,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const StoreDataViewElementOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceStoreDataViewElementContinuation::turboshaft_ReduceInputGraph_OpIndex_StoreDataViewElementOp_ref_7c796(&mut UniformReducerAdapter_15e1_ReduceStoreDataViewElementContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6438,7 +7720,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const StoreMessageOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceStoreMessageContinuation::turboshaft_ReduceInputGraph_OpIndex_StoreMessageOp_ref_ec9cf(&mut UniformReducerAdapter_15e1_ReduceStoreMessageContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6450,7 +7736,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const StoreOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceStoreContinuation::turboshaft_ReduceInputGraph_OpIndex_StoreOp_ref_7863f(
@@ -6468,7 +7758,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const StoreTypedElementOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceStoreTypedElementContinuation::turboshaft_ReduceInputGraph_OpIndex_StoreTypedElementOp_ref_165d3(&mut UniformReducerAdapter_15e1_ReduceStoreTypedElementContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6480,7 +7774,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const StringAsWtf16Op,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceStringAsWtf16Continuation::turboshaft_ReduceInputGraph_OpIndex_StringAsWtf16Op_ref_03693(&mut UniformReducerAdapter_15e1_ReduceStringAsWtf16Continuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6492,7 +7790,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const StringAtOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceStringAtContinuation::turboshaft_ReduceInputGraph_OpIndex_StringAtOp_ref_c9d5b(
@@ -6510,7 +7812,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const StringComparisonOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceStringComparisonContinuation::turboshaft_ReduceInputGraph_OpIndex_StringComparisonOp_ref_d61f6(&mut UniformReducerAdapter_15e1_ReduceStringComparisonContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6522,7 +7828,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const StringConcatOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceStringConcatContinuation::turboshaft_ReduceInputGraph_OpIndex_StringConcatOp_ref_0d344(&mut UniformReducerAdapter_15e1_ReduceStringConcatContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6534,7 +7844,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const StringFromCodePointAtOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceStringFromCodePointAtContinuation::turboshaft_ReduceInputGraph_OpIndex_StringFromCodePointAtOp_ref_3458a(&mut UniformReducerAdapter_15e1_ReduceStringFromCodePointAtContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6546,7 +7860,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const StringIndexOfOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceStringIndexOfContinuation::turboshaft_ReduceInputGraph_OpIndex_StringIndexOfOp_ref_a9db0(&mut UniformReducerAdapter_15e1_ReduceStringIndexOfContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6558,7 +7876,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const StringLengthOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceStringLengthContinuation::turboshaft_ReduceInputGraph_OpIndex_StringLengthOp_ref_15cc4(&mut UniformReducerAdapter_15e1_ReduceStringLengthContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6570,7 +7892,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const StringLocaleCompareIntlOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceStringLocaleCompareIntlContinuation::turboshaft_ReduceInputGraph_OpIndex_StringLocaleCompareIntlOp_ref_a1cc8(&mut UniformReducerAdapter_15e1_ReduceStringLocaleCompareIntlContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6582,7 +7908,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const StringOrOddballStrictEqualOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceStringOrOddballStrictEqualContinuation::turboshaft_ReduceInputGraph_OpIndex_StringOrOddballStrictEqualOp_ref_4c97e(&mut UniformReducerAdapter_15e1_ReduceStringOrOddballStrictEqualContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6594,7 +7924,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const StringPrepareForGetCodeUnitOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceStringPrepareForGetCodeUnitContinuation::turboshaft_ReduceInputGraph_OpIndex_StringPrepareForGetCodeUnitOp_ref_54b49(&mut UniformReducerAdapter_15e1_ReduceStringPrepareForGetCodeUnitContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6606,7 +7940,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const StringSliceOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceStringSliceContinuation::turboshaft_ReduceInputGraph_OpIndex_StringSliceOp_ref_77608(&mut UniformReducerAdapter_15e1_ReduceStringSliceContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6618,7 +7956,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const StringSubstringOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceStringSubstringContinuation::turboshaft_ReduceInputGraph_OpIndex_StringSubstringOp_ref_769e9(&mut UniformReducerAdapter_15e1_ReduceStringSubstringContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6630,7 +7972,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const StringToCaseIntlOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceStringToCaseIntlContinuation::turboshaft_ReduceInputGraph_OpIndex_StringToCaseIntlOp_ref_becd5(&mut UniformReducerAdapter_15e1_ReduceStringToCaseIntlContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6642,7 +7988,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const StructAtomicRMWOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceStructAtomicRMWContinuation::turboshaft_ReduceInputGraph_OpIndex_StructAtomicRMWOp_ref_70a5f(&mut UniformReducerAdapter_15e1_ReduceStructAtomicRMWContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6654,7 +8004,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const StructGetOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceStructGetContinuation::turboshaft_ReduceInputGraph_OpIndex_StructGetOp_ref_cad55(&mut UniformReducerAdapter_15e1_ReduceStructGetContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6666,7 +8020,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const StructSetOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceStructSetContinuation::turboshaft_ReduceInputGraph_OpIndex_StructSetOp_ref_f225d(&mut UniformReducerAdapter_15e1_ReduceStructSetContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6678,7 +8036,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const SwitchOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceSwitchContinuation::turboshaft_ReduceInputGraph_OpIndex_SwitchOp_ref_1e2cb(
@@ -6696,7 +8058,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const TaggedBitcastOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceTaggedBitcastContinuation::turboshaft_ReduceInputGraph_OpIndex_TaggedBitcastOp_ref_79df9(&mut UniformReducerAdapter_15e1_ReduceTaggedBitcastContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6708,7 +8074,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const TailCallOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceTailCallContinuation::turboshaft_ReduceInputGraph_OpIndex_TailCallOp_ref_db4eb(
@@ -6726,7 +8096,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const ToNumberOrNumericOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceToNumberOrNumericContinuation::turboshaft_ReduceInputGraph_OpIndex_ToNumberOrNumericOp_ref_192a6(&mut UniformReducerAdapter_15e1_ReduceToNumberOrNumericContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6738,7 +8112,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const TransitionAndStoreArrayElementOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceTransitionAndStoreArrayElementContinuation::turboshaft_ReduceInputGraph_OpIndex_TransitionAndStoreArrayElementOp_ref_032b2(&mut UniformReducerAdapter_15e1_ReduceTransitionAndStoreArrayElementContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6750,7 +8128,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const TransitionElementsKindOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceTransitionElementsKindContinuation::turboshaft_ReduceInputGraph_OpIndex_TransitionElementsKindOp_ref_b68ea(&mut UniformReducerAdapter_15e1_ReduceTransitionElementsKindContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6762,7 +8144,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const TransitionElementsKindOrCheckMapOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceTransitionElementsKindOrCheckMapContinuation::turboshaft_ReduceInputGraph_OpIndex_TransitionElementsKindOrCheckMapOp_ref_4e7bf(&mut UniformReducerAdapter_15e1_ReduceTransitionElementsKindOrCheckMapContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6774,7 +8160,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const TrapIfOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceTrapIfContinuation::turboshaft_ReduceInputGraph_OpIndex_TrapIfOp_ref_64dbd(
@@ -6792,7 +8182,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const TruncateJSPrimitiveToUntaggedOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceTruncateJSPrimitiveToUntaggedContinuation::turboshaft_ReduceInputGraph_OpIndex_TruncateJSPrimitiveToUntaggedOp_ref_c511b(&mut UniformReducerAdapter_15e1_ReduceTruncateJSPrimitiveToUntaggedContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6804,7 +8198,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const TruncateJSPrimitiveToWord32OrDeoptOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceTruncateJSPrimitiveToWord32OrDeoptContinuation::turboshaft_ReduceInputGraph_OpIndex_TruncateJSPrimitiveToWord32OrDeoptOp_re_404c9(&mut UniformReducerAdapter_15e1_ReduceTruncateJSPrimitiveToWord32OrDeoptContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6816,7 +8214,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const TryChangeOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceTryChangeContinuation::turboshaft_ReduceInputGraph_OpIndex_TryChangeOp_ref_81e91(&mut UniformReducerAdapter_15e1_ReduceTryChangeContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6828,7 +8230,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const TypedArrayLengthOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceTypedArrayLengthContinuation::turboshaft_ReduceInputGraph_OpIndex_TypedArrayLengthOp_ref_9e985(&mut UniformReducerAdapter_15e1_ReduceTypedArrayLengthContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6840,7 +8246,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const UnreachableOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceUnreachableContinuation::turboshaft_ReduceInputGraph_OpIndex_UnreachableOp_ref_7279b(&mut UniformReducerAdapter_15e1_ReduceUnreachableContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6852,7 +8262,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const WasmAllocateArrayOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceWasmAllocateArrayContinuation::turboshaft_ReduceInputGraph_OpIndex_WasmAllocateArrayOp_ref_7061d(&mut UniformReducerAdapter_15e1_ReduceWasmAllocateArrayContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6864,7 +8278,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const WasmAllocateStructOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceWasmAllocateStructContinuation::turboshaft_ReduceInputGraph_OpIndex_WasmAllocateStructOp_ref_b2429(&mut UniformReducerAdapter_15e1_ReduceWasmAllocateStructContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6876,7 +8294,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const WasmFXArgBufferOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceWasmFXArgBufferContinuation::turboshaft_ReduceInputGraph_OpIndex_WasmFXArgBufferOp_ref_e6723(&mut UniformReducerAdapter_15e1_ReduceWasmFXArgBufferContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6888,7 +8310,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const WasmIncCoverageCounterOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceWasmIncCoverageCounterContinuation::turboshaft_ReduceInputGraph_OpIndex_WasmIncCoverageCounterOp_ref_a7c89(&mut UniformReducerAdapter_15e1_ReduceWasmIncCoverageCounterContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6900,7 +8326,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const WasmRefFuncOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceWasmRefFuncContinuation::turboshaft_ReduceInputGraph_OpIndex_WasmRefFuncOp_ref_2fed5(&mut UniformReducerAdapter_15e1_ReduceWasmRefFuncContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6912,7 +8342,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const WasmStackCheckOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceWasmStackCheckContinuation::turboshaft_ReduceInputGraph_OpIndex_WasmStackCheckOp_ref_53166(&mut UniformReducerAdapter_15e1_ReduceWasmStackCheckContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6924,7 +8358,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const WasmTrapOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceWasmTrapContinuation::turboshaft_ReduceInputGraph_OpIndex_WasmTrapOp_ref_e68a9(
@@ -6942,7 +8380,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const WasmTypeAnnotationOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceWasmTypeAnnotationContinuation::turboshaft_ReduceInputGraph_OpIndex_WasmTypeAnnotationOp_ref_d88c4(&mut UniformReducerAdapter_15e1_ReduceWasmTypeAnnotationContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6954,7 +8396,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const WasmTypeCastOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceWasmTypeCastContinuation::turboshaft_ReduceInputGraph_OpIndex_WasmTypeCastOp_ref_32dd3(&mut UniformReducerAdapter_15e1_ReduceWasmTypeCastContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6966,7 +8412,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const WasmTypeCheckOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceWasmTypeCheckContinuation::turboshaft_ReduceInputGraph_OpIndex_WasmTypeCheckOp_ref_4cd8e(&mut UniformReducerAdapter_15e1_ReduceWasmTypeCheckContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6978,7 +8428,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const WeakCollectionGetOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceWeakCollectionGetContinuation::turboshaft_ReduceInputGraph_OpIndex_WeakCollectionGetOp_ref_179c2(&mut UniformReducerAdapter_15e1_ReduceWeakCollectionGetContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -6990,7 +8444,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Word32PairBinopOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceWord32PairBinopContinuation::turboshaft_ReduceInputGraph_OpIndex_Word32PairBinopOp_ref_92899(&mut UniformReducerAdapter_15e1_ReduceWord32PairBinopContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -7002,7 +8460,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Word64Add3Op,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceWord64Add3Continuation::turboshaft_ReduceInputGraph_OpIndex_Word64Add3Op_ref_479b2(&mut UniformReducerAdapter_15e1_ReduceWord64Add3Continuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -7014,7 +8476,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Word64AddSub128BinopOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceWord64AddSub128BinopContinuation::turboshaft_ReduceInputGraph_OpIndex_Word64AddSub128BinopOp_ref_94e76(&mut UniformReducerAdapter_15e1_ReduceWord64AddSub128BinopContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -7026,7 +8492,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const Word64MulWideOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceWord64MulWideContinuation::turboshaft_ReduceInputGraph_OpIndex_Word64MulWideOp_ref_732c9(&mut UniformReducerAdapter_15e1_ReduceWord64MulWideContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -7038,7 +8508,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const WordBinopDeoptOnOverflowOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceWordBinopDeoptOnOverflowContinuation::turboshaft_ReduceInputGraph_OpIndex_WordBinopDeoptOnOverflowOp_ref_d2ec5(&mut UniformReducerAdapter_15e1_ReduceWordBinopDeoptOnOverflowContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -7050,7 +8524,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const WordBinopOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceWordBinopContinuation::turboshaft_ReduceInputGraph_OpIndex_WordBinopOp_ref_cee5a(&mut UniformReducerAdapter_15e1_ReduceWordBinopContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)
@@ -7062,7 +8540,11 @@ impl DeadCodeEliminationReducer_ca24 {
         ig_index: OpIndex,
         op: *const WordUnaryOp,
     ) -> OpIndex {
-        if *FixedOpIndexSidetable::<u8>::op_index(__Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::__Cr_op_deref_6c06b(&raw mut (*this).liveness_), ig_index) == OperationState::kDead {
+        if *FixedOpIndexSidetable::<u8>::op_index(
+            optional_FixedOpIndexSidetable_Liveness::__Cr_op_deref_6c06b(&raw mut (*this).liveness_),
+            ig_index,
+        ) == OperationState::kDead
+        {
             return OpIndex::Invalid();
         }
         UniformReducerAdapter_15e1_ReduceWordUnaryContinuation::turboshaft_ReduceInputGraph_OpIndex_WordUnaryOp_ref_bcaeb(&mut UniformReducerAdapter_15e1_ReduceWordUnaryContinuation::new(this as *mut StackCheckLoweringReducer<StoreStoreEliminationReducer<WasmJSLoweringReducer_a4ab>>), ig_index, op)

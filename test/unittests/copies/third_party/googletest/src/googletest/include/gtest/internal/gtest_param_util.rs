@@ -32,7 +32,7 @@
 use crate::copies::lib::__ostream::basic_ostream::{
     op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
 };
-use crate::lib::__bit_reference::{__bit_iterator_vector_bool_1, op_eq};
+use crate::lib::__bit_reference::{__bit_iterator, op_eq};
 use crate::lib::__filesystem::path::path;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter, __wrap_iter_const_SharedFlag_ptr};
 use crate::lib::__memory::shared_ptr::{
@@ -90,7 +90,7 @@ use crate::lib::__vector::vector::{
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::initializer_list::{initializer_list, initializer_list_SharedFlag};
 use crate::lib::set::set_string;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690};
 use crate::lib::tuple::{
     tuple_016c, tuple_0367, tuple_1658, tuple_1c64, tuple_20ef, tuple_3d78, tuple_43bb, tuple_5958, tuple_5dbb,
     tuple_6a3d, tuple_83fc, tuple_989a, tuple_ParameterType_i32, tuple_ValueType_SharedFlag,
@@ -188,12 +188,12 @@ use crate::test_::unittests::copies::lib::__memory::shared_ptr::{
 };
 use crate::test_::unittests::copies::lib::__utility::integer_sequence::integer_sequence_usize_0_1_2_3_4_5_6_7_8_9_10;
 use crate::test_::unittests::copies::lib::tuple::{
-    __tuple_impl_1de0, __tuple_impl_fff3, get_0_1b62, get_0_24d9, get_0_2f09, get_0_3946, get_0_48c7, get_0_4cb6,
-    get_0_4fea, get_0_5762, get_0_57fa, get_0_5cda, get_0_5e45, get_0_76e4, get_0_81d6, get_0_888f, get_0_a381,
-    get_0_ab41, get_0_ace3, get_0_b543, get_0_c77b, get_0_c818, get_0_cec0, get_0_dfbc, get_0_e89d, get_0_ea3d,
-    get_1_03ba, get_1_04fa, get_1_06b3, get_1_0781, get_1_15ec, get_1_179e, get_1_1a99, get_1_242f, get_1_26ed,
-    get_1_2e1c, get_1_33e4, get_1_4593, get_1_5114, get_1_52e2, get_1_70a5, get_1_8e80, get_1_9007, get_1_9a70,
-    get_1_9b8b, get_1_a44b, get_1_a7bb, get_1_ab48, get_1_adab, get_1_dd66, get_2_694a, get_2_e92a, get_2_f483,
+    get_0_1b62, get_0_24d9, get_0_2f09, get_0_3946, get_0_48c7, get_0_4cb6, get_0_4fea, get_0_5762, get_0_57fa,
+    get_0_5cda, get_0_5e45, get_0_76e4, get_0_81d6, get_0_888f, get_0_a381, get_0_ab41, get_0_ace3, get_0_b543,
+    get_0_c77b, get_0_c818, get_0_cec0, get_0_dfbc, get_0_e89d, get_0_ea3d, get_1_03ba, get_1_04fa, get_1_06b3,
+    get_1_0781, get_1_15ec, get_1_179e, get_1_1a99, get_1_242f, get_1_26ed, get_1_2e1c, get_1_33e4, get_1_4593,
+    get_1_5114, get_1_52e2, get_1_70a5, get_1_8e80, get_1_9007, get_1_9a70, get_1_9b8b, get_1_a44b, get_1_a7bb,
+    get_1_ab48, get_1_adab, get_1_dd66, get_2_694a, get_2_e92a, get_2_f483,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
     PrintToString_2f96, PrintToString_AddOrSub128, PrintToString_AddressType, PrintToString_BinaryOperation,
@@ -286,9 +286,9 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_print
     testing_PrintToString_T_1230_21667, testing_PrintToString_T_1230_49503, testing_PrintToString_T_1230_8bd81,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, FlatTupleConstructTag, FlatTuple_MachineType_c497, FlatTuple_SharedFlag_SharedFlag, FlatTuple_ca1e,
-    FlatTuple_f99f, FlatTuple_i32_i32_i32_i32_1511, SuiteApiResolver, TestFactoryBase, internal_FlatTuple_66f09,
-    internal_FlatTuple_6abb3, internal_FlatTuple_9f48f,
+    CodeLocation, FlatTupleConstructTag, FlatTuple_SharedFlag_SharedFlag, FlatTuple_ca1e,
+    FlatTuple_i32_i32_i32_i32_1511, SuiteApiResolver, TestFactoryBase, internal_FlatTuple_38d85,
+    internal_FlatTuple_66f09, internal_FlatTuple_6abb3, internal_FlatTuple_9f48f, internal_FlatTuple_d9169,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
     CartesianProductGenerator_67a1, CartesianProductGenerator_67a1_IteratorImpl_integer_sequence_usize_0_1,
@@ -311,88 +311,33 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     CartesianProductGenerator_e4aa_vtable, CartesianProductGenerator_i32_TestCaseData,
     CartesianProductGenerator_i32_TestCaseData_IteratorImpl_integer_sequence_usize_0_1,
     CartesianProductGenerator_i32_TestCaseData_IteratorImpl_integer_sequence_usize_0_1_vtable,
-    CartesianProductGenerator_i32_TestCaseData_vtable, CartesianProductHolder_18ad, CartesianProductHolder_4bcd,
-    CartesianProductHolder_66c7, CartesianProductHolder_7e77, CartesianProductHolder_be97, CartesianProductHolder_bf7d,
-    CartesianProductHolder_c81c, ParamGenerator, ParamGeneratorInterface, ParamGeneratorInterface_SharedFlag,
-    ParamGeneratorInterface_SharedFlag_vtable, ParamGeneratorInterface_vtable, ParamGenerator_SharedFlag,
-    ParamIterator, ParamIteratorInterface, ParamIteratorInterface_SharedFlag, ParamIteratorInterface_SharedFlag_vtable,
-    ParamIteratorInterface_vtable, ParamIterator_SharedFlag, ParameterizedTestFactory, ParameterizedTestFactory_vtable,
-    ParameterizedTestSuiteInfo, ParameterizedTestSuiteInfoBase, ParameterizedTestSuiteInfoBase_vtable,
-    ParameterizedTestSuiteInfo_TestInfo, ParameterizedTestSuiteInfo_vtable, ParameterizedTestSuiteRegistry,
-    TestMetaFactory, TestMetaFactoryBase, TestMetaFactoryBase_vtable, TestMetaFactory_0225_vtable,
-    TestMetaFactory_065e_vtable, TestMetaFactory_0772_vtable, TestMetaFactory_082d_vtable, TestMetaFactory_108e_vtable,
-    TestMetaFactory_17fa_vtable, TestMetaFactory_1c21_vtable, TestMetaFactory_2044_vtable, TestMetaFactory_218e_vtable,
-    TestMetaFactory_224f_vtable, TestMetaFactory_2317_vtable, TestMetaFactory_23bd_vtable, TestMetaFactory_2898_vtable,
-    TestMetaFactory_29a1_vtable, TestMetaFactory_29b2_vtable, TestMetaFactory_2a06_vtable, TestMetaFactory_2a39_vtable,
-    TestMetaFactory_2bc0_vtable, TestMetaFactory_2be2_vtable, TestMetaFactory_2c8b_vtable, TestMetaFactory_2f51_vtable,
-    TestMetaFactory_30ca_vtable, TestMetaFactory_32d5_vtable, TestMetaFactory_3308_vtable, TestMetaFactory_34b5_vtable,
-    TestMetaFactory_3731_vtable, TestMetaFactory_37c8_vtable, TestMetaFactory_39f8_vtable, TestMetaFactory_4098_vtable,
-    TestMetaFactory_43c1_vtable, TestMetaFactory_46f5_vtable, TestMetaFactory_4be5_vtable, TestMetaFactory_4d20_vtable,
-    TestMetaFactory_4de5_vtable, TestMetaFactory_4f25_vtable, TestMetaFactory_5024_vtable, TestMetaFactory_5427_vtable,
-    TestMetaFactory_5434_vtable, TestMetaFactory_55c6_vtable, TestMetaFactory_55ef_vtable, TestMetaFactory_55f3_vtable,
-    TestMetaFactory_5bb7_vtable, TestMetaFactory_608e_vtable, TestMetaFactory_6466_vtable, TestMetaFactory_6601_vtable,
-    TestMetaFactory_6641_vtable, TestMetaFactory_667e_vtable, TestMetaFactory_66a8_vtable, TestMetaFactory_698b_vtable,
-    TestMetaFactory_6d65_vtable, TestMetaFactory_725e_vtable, TestMetaFactory_75b2_vtable, TestMetaFactory_75d9_vtable,
-    TestMetaFactory_76d7_vtable, TestMetaFactory_76eb_vtable, TestMetaFactory_782a_vtable, TestMetaFactory_793b_vtable,
-    TestMetaFactory_79d6_vtable, TestMetaFactory_7bef_vtable, TestMetaFactory_7c0a_vtable, TestMetaFactory_7c15_vtable,
-    TestMetaFactory_7e7e_vtable, TestMetaFactory_83c1_vtable, TestMetaFactory_8813_vtable, TestMetaFactory_8842_vtable,
-    TestMetaFactory_89b4_vtable, TestMetaFactory_8c94_vtable, TestMetaFactory_8e10_vtable, TestMetaFactory_8eb0_vtable,
-    TestMetaFactory_9ac9_vtable, TestMetaFactory_9afe_vtable, TestMetaFactory_9c3a_vtable, TestMetaFactory_9d68_vtable,
-    TestMetaFactory_9eff_vtable, TestMetaFactory_WasmUseCounterTest_Memory64_Test_vtable,
-    TestMetaFactory_WasmUseCounterTest_RefTest_Test_vtable, TestMetaFactory_a017_vtable, TestMetaFactory_a696_vtable,
-    TestMetaFactory_a70f_vtable, TestMetaFactory_aa83_vtable, TestMetaFactory_aa98_vtable, TestMetaFactory_acab_vtable,
-    TestMetaFactory_ad8d_vtable, TestMetaFactory_b1d1_vtable, TestMetaFactory_b40f_vtable, TestMetaFactory_b6e3_vtable,
-    TestMetaFactory_ba26_vtable, TestMetaFactory_ba2e_vtable, TestMetaFactory_bdf4_vtable, TestMetaFactory_be27_vtable,
-    TestMetaFactory_c129_vtable, TestMetaFactory_c12d_vtable, TestMetaFactory_c753_vtable, TestMetaFactory_c755_vtable,
-    TestMetaFactory_c8aa_vtable, TestMetaFactory_ca2f_vtable, TestMetaFactory_d2c1_vtable, TestMetaFactory_d529_vtable,
-    TestMetaFactory_d563_vtable, TestMetaFactory_d5d0_vtable, TestMetaFactory_d645_vtable, TestMetaFactory_d823_vtable,
-    TestMetaFactory_da35_vtable, TestMetaFactory_da59_vtable, TestMetaFactory_da60_vtable, TestMetaFactory_db47_vtable,
-    TestMetaFactory_defd_vtable, TestMetaFactory_e2d4_vtable, TestMetaFactory_e3a1_vtable, TestMetaFactory_e590_vtable,
-    TestMetaFactory_e6b8_vtable, TestMetaFactory_ee49_vtable, TestMetaFactory_f026_vtable, TestMetaFactory_f60b_vtable,
-    TestMetaFactory_f7bf_vtable, TestMetaFactory_f98c_vtable, TestMetaFactory_fb7b_vtable, TestMetaFactory_ff07_vtable,
-    TestParamInfo, ValueArray_0687, ValueArray_1235, ValueArray_MachineType_7d2b, ValueArray_SharedFlag_SharedFlag,
-    ValueArray_i32_i32_i32_i32_ed0c, ValuesInIteratorRangeGenerator,
-    ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_, ValuesInIteratorRangeGenerator_AddOrSub128_Iterator__vtable,
-    ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_, ValuesInIteratorRangeGenerator_ArchShuffle_Iterator__vtable,
-    ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_,
-    ValuesInIteratorRangeGenerator_BinaryOperation_Iterator__vtable,
-    ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_, ValuesInIteratorRangeGenerator_BoundedLoop_Iterator__vtable,
-    ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_,
-    ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator__vtable,
-    ValuesInIteratorRangeGenerator_CompileType_Iterator_, ValuesInIteratorRangeGenerator_CompileType_Iterator__vtable,
-    ValuesInIteratorRangeGenerator_ElementAccess_Iterator_,
-    ValuesInIteratorRangeGenerator_ElementAccess_Iterator__vtable,
-    ValuesInIteratorRangeGenerator_FlagAndName_Iterator_, ValuesInIteratorRangeGenerator_FlagAndName_Iterator__vtable,
-    ValuesInIteratorRangeGenerator_Iterator_, ValuesInIteratorRangeGenerator_Iterator__vtable,
-    ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_,
-    ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator__vtable,
-    ValuesInIteratorRangeGenerator_MachInst2_Iterator_, ValuesInIteratorRangeGenerator_MachInst2_Iterator__vtable,
-    ValuesInIteratorRangeGenerator_MachineRepresentation_Iterator_,
-    ValuesInIteratorRangeGenerator_MachineRepresentation_Iterator__vtable,
-    ValuesInIteratorRangeGenerator_MachineType_Iterator_, ValuesInIteratorRangeGenerator_MachineType_Iterator__vtable,
-    ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_,
-    ValuesInIteratorRangeGenerator_MemoryAccess_Iterator__vtable,
-    ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_,
-    ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator__vtable,
-    ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_,
-    ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator__vtable,
-    ValuesInIteratorRangeGenerator_PureOperator_Iterator_,
-    ValuesInIteratorRangeGenerator_PureOperator_Iterator__vtable, ValuesInIteratorRangeGenerator_SharedFlag,
+    CartesianProductGenerator_i32_TestCaseData_vtable, CartesianProductHolder_0963, CartesianProductHolder_18ad,
+    CartesianProductHolder_4bcd, CartesianProductHolder_66c7, CartesianProductHolder_7e77, CartesianProductHolder_be97,
+    CartesianProductHolder_bf7d, CartesianProductHolder_c81c, ParamGenerator, ParamGeneratorInterface,
+    ParamGeneratorInterface_SharedFlag, ParamGeneratorInterface_SharedFlag_vtable, ParamGeneratorInterface_vtable,
+    ParamGenerator_SharedFlag, ParamIterator, ParamIteratorInterface, ParamIteratorInterface_SharedFlag,
+    ParamIteratorInterface_SharedFlag_vtable, ParamIteratorInterface_vtable, ParamIterator_SharedFlag,
+    ParameterizedTestFactory, ParameterizedTestFactory_vtable, ParameterizedTestSuiteInfo,
+    ParameterizedTestSuiteInfoBase, ParameterizedTestSuiteInfoBase_vtable, ParameterizedTestSuiteInfo_TestInfo,
+    ParameterizedTestSuiteInfo_vtable, ParameterizedTestSuiteRegistry, TestMetaFactory, TestMetaFactoryBase,
+    TestMetaFactoryBase_vtable, TestMetaFactory_108e_vtable, TestMetaFactory_17fa_vtable, TestMetaFactory_224f_vtable,
+    TestMetaFactory_29a1_vtable, TestMetaFactory_2a06_vtable, TestMetaFactory_2bc0_vtable, TestMetaFactory_2c8b_vtable,
+    TestMetaFactory_3308_vtable, TestMetaFactory_34b5_vtable, TestMetaFactory_4098_vtable, TestMetaFactory_5427_vtable,
+    TestMetaFactory_55c6_vtable, TestMetaFactory_55ef_vtable, TestMetaFactory_6641_vtable, TestMetaFactory_6d65_vtable,
+    TestMetaFactory_782a_vtable, TestMetaFactory_7bef_vtable, TestMetaFactory_7e7e_vtable, TestMetaFactory_83c1_vtable,
+    TestMetaFactory_aa98_vtable, TestMetaFactory_ad8d_vtable, TestMetaFactory_b6e3_vtable, TestMetaFactory_ba2e_vtable,
+    TestMetaFactory_c129_vtable, TestMetaFactory_d529_vtable, TestMetaFactory_d563_vtable, TestMetaFactory_d5d0_vtable,
+    TestMetaFactory_d823_vtable, TestMetaFactory_da35_vtable, TestMetaFactory_da60_vtable, TestMetaFactory_defd_vtable,
+    TestMetaFactory_e3a1_vtable, TestMetaFactory_f98c_vtable, TestMetaFactory_fb7b_vtable, TestMetaFactory_vtable,
+    TestParamInfo, ValueArray_0687, ValueArray_SharedFlag_SharedFlag, ValueArray_i32_i32_i32_i32_ed0c,
+    ValuesInIteratorRangeGenerator, ValuesInIteratorRangeGenerator_Iterator_,
+    ValuesInIteratorRangeGenerator_Iterator__vtable, ValuesInIteratorRangeGenerator_MachineRepresentation_Iterator_,
+    ValuesInIteratorRangeGenerator_MachineRepresentation_Iterator__vtable, ValuesInIteratorRangeGenerator_SharedFlag,
     ValuesInIteratorRangeGenerator_SharedFlag_Iterator_, ValuesInIteratorRangeGenerator_SharedFlag_Iterator__vtable,
-    ValuesInIteratorRangeGenerator_SharedFlag_vtable, ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_,
-    ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator__vtable,
-    ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_,
-    ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator__vtable,
-    ValuesInIteratorRangeGenerator_TestCaseData_Iterator_,
-    ValuesInIteratorRangeGenerator_TestCaseData_Iterator__vtable, ValuesInIteratorRangeGenerator_ValueType_Iterator_,
-    ValuesInIteratorRangeGenerator_ValueType_Iterator__vtable, ValuesInIteratorRangeGenerator_i32_Iterator_,
-    ValuesInIteratorRangeGenerator_i32_Iterator__vtable, ValuesInIteratorRangeGenerator_path_Iterator_,
-    ValuesInIteratorRangeGenerator_path_Iterator__vtable, ValuesInIteratorRangeGenerator_vtable,
-    internal_CartesianProductHolder_9a64f, internal_ValueArray_a8cdf, internal_ValueArray_b7f49,
-    internal_ValueArray_cb361, internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a,
-    internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c,
-    internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__vtable_bdb3d,
-    internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__vtable_c4368,
+    ValuesInIteratorRangeGenerator_SharedFlag_vtable, ValuesInIteratorRangeGenerator_bool_Iterator_,
+    ValuesInIteratorRangeGenerator_bool_Iterator__vtable, ValuesInIteratorRangeGenerator_vtable,
+    internal_CartesianProductHolder_9a64f, internal_ValueArray_34225, internal_ValueArray_8966d,
+    internal_ValueArray_a8cdf, internal_ValueArray_b7f49, internal_ValueArray_cb361,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::{
     Abort, GTEST_FATAL, GTestLog, internal_CheckedDowncastToActualType_T_1186_54393,
@@ -1731,12 +1676,11 @@ impl ParamIterator<bool> {
     pub unsafe fn new_ParamIterator_bool_ref(other: *const Self) -> Self {
         let this_1 = (*other).impl_.op_arrow() as *const ParamIteratorInterface<bool>;
         Self {
-            impl_: unique_ptr_ParamIteratorInterface_bool::new_165(ValuesInIteratorRangeGenerator_Iterator_::<
-                bool,
-                __bit_iterator_vector_bool_1,
-            >::internal_Clone__const_4741c(
-                this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<bool, __bit_iterator_vector_bool_1>,
-            )),
+            impl_: unique_ptr_ParamIteratorInterface_bool::new_165(
+                ValuesInIteratorRangeGenerator_bool_Iterator_::internal_Clone__const_4741c(
+                    this_1 as *const ValuesInIteratorRangeGenerator_bool_Iterator_,
+                ),
+            ),
             _of: std::marker::PhantomData,
         }
     }
@@ -1745,7 +1689,12 @@ impl ParamIterator<bool> {
     pub unsafe fn op_assign_ParamIterator_bool_ref(this: *mut Self, other: *const Self) -> *mut Self {
         if this as *const Self != other {
             let this_1 = (*other).impl_.op_arrow() as *const ParamIteratorInterface<bool>;
-            unique_ptr_ParamIteratorInterface_bool::__Cr_reset_T_f1013(&raw mut (*this).impl_, ValuesInIteratorRangeGenerator_Iterator_::<bool, __bit_iterator_vector_bool_1>::internal_Clone__const_4741c(this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<bool, __bit_iterator_vector_bool_1>));
+            unique_ptr_ParamIteratorInterface_bool::__Cr_reset_T_f1013(
+                &raw mut (*this).impl_,
+                ValuesInIteratorRangeGenerator_bool_Iterator_::internal_Clone__const_4741c(
+                    this_1 as *const ValuesInIteratorRangeGenerator_bool_Iterator_,
+                ),
+            );
         }
         this
     }
@@ -1753,8 +1702,8 @@ impl ParamIterator<bool> {
     #[inline]
     pub unsafe fn internal_op_deref_const_42479(this: *const Self) -> *const bool {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<bool>;
-        ValuesInIteratorRangeGenerator_Iterator_::<bool, __bit_iterator_vector_bool_1>::internal_Current_const_6b31a(
-            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<bool, __bit_iterator_vector_bool_1>,
+        ValuesInIteratorRangeGenerator_bool_Iterator_::internal_Current_const_6b31a(
+            this_1 as *const ValuesInIteratorRangeGenerator_bool_Iterator_,
         )
     }
 
@@ -1762,19 +1711,21 @@ impl ParamIterator<bool> {
     #[inline]
     pub unsafe fn internal_op_inc_4d29e(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_Iterator_::<bool, __bit_iterator_vector_bool_1>::internal_Advance_df814(
-            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<bool, __bit_iterator_vector_bool_1>,
+        ValuesInIteratorRangeGenerator_bool_Iterator_::internal_Advance_df814(
+            this_1 as *mut ValuesInIteratorRangeGenerator_bool_Iterator_,
         );
         this
     }
 
     #[inline]
     pub unsafe fn op_eq_ParamIterator_bool_ref(this: *const Self, other: *const Self) -> bool {
-        (*this).impl_.get() == (*other).impl_.get()
-            || {
-                let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<bool>;
-                ValuesInIteratorRangeGenerator_Iterator_::<bool, __bit_iterator_vector_bool_1>::Equals_ParamIteratorInterface_bool_ref(this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<bool, __bit_iterator_vector_bool_1>, (*other).impl_.op_deref())
-            }
+        (*this).impl_.get() == (*other).impl_.get() || {
+            let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<bool>;
+            ValuesInIteratorRangeGenerator_bool_Iterator_::Equals_ParamIteratorInterface_bool_ref(
+                this_1 as *const ValuesInIteratorRangeGenerator_bool_Iterator_,
+                (*other).impl_.op_deref(),
+            )
+        }
     }
 
     #[inline]
@@ -1800,8 +1751,8 @@ impl ParamIterator<i32> {
         let this_1 = (*other).impl_.op_arrow() as *const ParamIteratorInterface<i32>;
         Self {
             impl_: unique_ptr_ParamIteratorInterface_i32::new_165(
-                ValuesInIteratorRangeGenerator_i32_Iterator_::internal_Clone__const_c3856(
-                    this_1 as *const ValuesInIteratorRangeGenerator_i32_Iterator_,
+                <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_Clone__const_c3856(
+                    this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<i32>,
                 ),
             ),
             _of: std::marker::PhantomData,
@@ -1826,8 +1777,8 @@ impl ParamIterator<i32> {
             let this_1 = (*other).impl_.op_arrow() as *const ParamIteratorInterface<i32>;
             unique_ptr_ParamIteratorInterface_i32::__Cr_reset_T_f1013(
                 &raw mut (*this).impl_,
-                ValuesInIteratorRangeGenerator_i32_Iterator_::internal_Clone__const_c3856(
-                    this_1 as *const ValuesInIteratorRangeGenerator_i32_Iterator_,
+                <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_Clone__const_c3856(
+                    this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<i32>,
                 ),
             );
         }
@@ -1843,24 +1794,24 @@ impl ParamIterator<i32> {
     #[inline]
     pub unsafe fn internal_op_deref_const_fe72e(this: *const Self) -> *const Runtime_FunctionId {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<i32>;
-        ValuesInIteratorRangeGenerator_i32_Iterator_::internal_Current_const_23bda(
-            this_1 as *const ValuesInIteratorRangeGenerator_i32_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_Current_const_23bda(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<i32>,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_deref_const_2669c(this: *const Self) -> *const ParameterType {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<i32>;
-        ValuesInIteratorRangeGenerator_i32_Iterator_::internal_Current_const_10292(
-            this_1 as *const ValuesInIteratorRangeGenerator_i32_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_Current_const_10292(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<i32>,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_deref_const_5c6da(this: *const Self) -> *const TrapHandlerStyle {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<i32>;
-        ValuesInIteratorRangeGenerator_i32_Iterator_::internal_Current_const_f9eaf(
-            this_1 as *const ValuesInIteratorRangeGenerator_i32_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_Current_const_f9eaf(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<i32>,
         )
     }
 
@@ -1874,8 +1825,8 @@ impl ParamIterator<i32> {
     #[inline]
     pub unsafe fn internal_op_inc_eabb3(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_i32_Iterator_::internal_Advance_852cf(
-            this_1 as *mut ValuesInIteratorRangeGenerator_i32_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_Advance_852cf(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<i32>,
         );
         this
     }
@@ -1883,8 +1834,8 @@ impl ParamIterator<i32> {
     #[inline]
     pub unsafe fn internal_op_inc_6583a(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_i32_Iterator_::internal_Advance_28e6b(
-            this_1 as *mut ValuesInIteratorRangeGenerator_i32_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_Advance_28e6b(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<i32>,
         );
         this
     }
@@ -1892,8 +1843,8 @@ impl ParamIterator<i32> {
     #[inline]
     pub unsafe fn internal_op_inc_4671f(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_i32_Iterator_::internal_Advance_901b4(
-            this_1 as *mut ValuesInIteratorRangeGenerator_i32_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_Advance_901b4(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<i32>,
         );
         this
     }
@@ -1910,8 +1861,8 @@ impl ParamIterator<i32> {
     pub unsafe fn op_eq_ParamIterator_FunctionId_ref(this: *const Self, other: *const Self) -> bool {
         (*this).impl_.get() == (*other).impl_.get() || {
             let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<i32>;
-            ValuesInIteratorRangeGenerator_i32_Iterator_::Equals_ParamIteratorInterface_FunctionId_ref(
-                this_1 as *const ValuesInIteratorRangeGenerator_i32_Iterator_,
+            <ValuesInIteratorRangeGenerator_Iterator_<i32>>::Equals_ParamIteratorInterface_FunctionId_ref(
+                this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<i32>,
                 (*other).impl_.op_deref(),
             )
         }
@@ -1921,8 +1872,8 @@ impl ParamIterator<i32> {
     pub unsafe fn op_eq_ParamIterator_ParameterType_ref(this: *const Self, other: *const Self) -> bool {
         (*this).impl_.get() == (*other).impl_.get() || {
             let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<i32>;
-            ValuesInIteratorRangeGenerator_i32_Iterator_::Equals_ParamIteratorInterface_ParameterType_ref(
-                this_1 as *const ValuesInIteratorRangeGenerator_i32_Iterator_,
+            <ValuesInIteratorRangeGenerator_Iterator_<i32>>::Equals_ParamIteratorInterface_ParameterType_ref(
+                this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<i32>,
                 (*other).impl_.op_deref(),
             )
         }
@@ -1932,8 +1883,8 @@ impl ParamIterator<i32> {
     pub unsafe fn op_eq_ParamIterator_TrapHandlerStyle_ref(this: *const Self, other: *const Self) -> bool {
         (*this).impl_.get() == (*other).impl_.get() || {
             let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<i32>;
-            ValuesInIteratorRangeGenerator_i32_Iterator_::Equals_ParamIteratorInterface_TrapHandlerStyle_ref(
-                this_1 as *const ValuesInIteratorRangeGenerator_i32_Iterator_,
+            <ValuesInIteratorRangeGenerator_Iterator_<i32>>::Equals_ParamIteratorInterface_TrapHandlerStyle_ref(
+                this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<i32>,
                 (*other).impl_.op_deref(),
             )
         }
@@ -2235,8 +2186,8 @@ impl ParamIterator<MachineType> {
         let this_1 = (*other).impl_.op_arrow() as *const ParamIteratorInterface<MachineType>;
         Self {
             impl_: __Cr_unique_ptr_6a2c_86a2c::new_165(
-                ValuesInIteratorRangeGenerator_MachineType_Iterator_::internal_Clone__const_a6e78(
-                    this_1 as *const ValuesInIteratorRangeGenerator_MachineType_Iterator_,
+                <ValuesInIteratorRangeGenerator_Iterator_<MachineType>>::internal_Clone__const_a6e78(
+                    this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<MachineType>,
                 ),
             ),
             _of: std::marker::PhantomData,
@@ -2249,8 +2200,8 @@ impl ParamIterator<MachineType> {
             let this_1 = (*other).impl_.op_arrow() as *const ParamIteratorInterface<MachineType>;
             __Cr_unique_ptr_6a2c_86a2c::__Cr_reset_T_f1013(
                 &raw mut (*this).impl_,
-                ValuesInIteratorRangeGenerator_MachineType_Iterator_::internal_Clone__const_a6e78(
-                    this_1 as *const ValuesInIteratorRangeGenerator_MachineType_Iterator_,
+                <ValuesInIteratorRangeGenerator_Iterator_<MachineType>>::internal_Clone__const_a6e78(
+                    this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<MachineType>,
                 ),
             );
         }
@@ -2260,16 +2211,16 @@ impl ParamIterator<MachineType> {
     #[inline]
     pub unsafe fn internal_op_deref_const_231e9(this: *const Self) -> *const MachineType {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<MachineType>;
-        ValuesInIteratorRangeGenerator_MachineType_Iterator_::internal_Current_const_3c186(
-            this_1 as *const ValuesInIteratorRangeGenerator_MachineType_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<MachineType>>::internal_Current_const_3c186(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<MachineType>,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_inc_07027(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_MachineType_Iterator_::internal_Advance_45f63(
-            this_1 as *mut ValuesInIteratorRangeGenerator_MachineType_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<MachineType>>::internal_Advance_45f63(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<MachineType>,
         );
         this
     }
@@ -2278,8 +2229,8 @@ impl ParamIterator<MachineType> {
     pub unsafe fn op_eq_ParamIterator_MachineType_ref(this: *const Self, other: *const Self) -> bool {
         (*this).impl_.get() == (*other).impl_.get() || {
             let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<MachineType>;
-            ValuesInIteratorRangeGenerator_MachineType_Iterator_::Equals_ParamIteratorInterface_MachineType_ref(
-                this_1 as *const ValuesInIteratorRangeGenerator_MachineType_Iterator_,
+            <ValuesInIteratorRangeGenerator_Iterator_<MachineType>>::Equals_ParamIteratorInterface_MachineType_ref(
+                this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<MachineType>,
                 (*other).impl_.op_deref(),
             )
         }
@@ -2297,8 +2248,8 @@ impl ParamIterator<TestCaseData> {
         let this_1 = (*other).impl_.op_arrow() as *const ParamIteratorInterface<TestCaseData>;
         Self {
             impl_: unique_ptr_3ee5::new_165(
-                ValuesInIteratorRangeGenerator_TestCaseData_Iterator_::internal_Clone__const_e9a63(
-                    this_1 as *const ValuesInIteratorRangeGenerator_TestCaseData_Iterator_,
+                <ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>>::internal_Clone__const_e9a63(
+                    this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>,
                 ),
             ),
             _of: std::marker::PhantomData,
@@ -2311,8 +2262,8 @@ impl ParamIterator<TestCaseData> {
             let this_1 = (*other).impl_.op_arrow() as *const ParamIteratorInterface<TestCaseData>;
             unique_ptr_3ee5::__Cr_reset_T_f1013(
                 &raw mut (*this).impl_,
-                ValuesInIteratorRangeGenerator_TestCaseData_Iterator_::internal_Clone__const_e9a63(
-                    this_1 as *const ValuesInIteratorRangeGenerator_TestCaseData_Iterator_,
+                <ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>>::internal_Clone__const_e9a63(
+                    this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>,
                 ),
             );
         }
@@ -2322,16 +2273,16 @@ impl ParamIterator<TestCaseData> {
     #[inline]
     pub unsafe fn internal_op_deref_const_6c26d(this: *const Self) -> *const TestCaseData {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<TestCaseData>;
-        ValuesInIteratorRangeGenerator_TestCaseData_Iterator_::internal_Current_const_406fb(
-            this_1 as *const ValuesInIteratorRangeGenerator_TestCaseData_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>>::internal_Current_const_406fb(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_inc_d6575(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_TestCaseData_Iterator_::internal_Advance_f8a12(
-            this_1 as *mut ValuesInIteratorRangeGenerator_TestCaseData_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>>::internal_Advance_f8a12(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>,
         );
         this
     }
@@ -2340,8 +2291,8 @@ impl ParamIterator<TestCaseData> {
     pub unsafe fn op_eq_ParamIterator_TestCaseData_ref(this: *const Self, other: *const Self) -> bool {
         (*this).impl_.get() == (*other).impl_.get() || {
             let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<TestCaseData>;
-            ValuesInIteratorRangeGenerator_TestCaseData_Iterator_::Equals_ParamIteratorInterface_TestCaseData_ref(
-                this_1 as *const ValuesInIteratorRangeGenerator_TestCaseData_Iterator_,
+            <ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>>::Equals_ParamIteratorInterface_TestCaseData_ref(
+                this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>,
                 (*other).impl_.op_deref(),
             )
         }
@@ -2358,11 +2309,11 @@ impl ParamIterator<ValueType> {
     pub unsafe fn new_ParamIterator_ValueType_ref(other: *const Self) -> Self {
         let this_1 = (*other).impl_.op_arrow() as *const ParamIteratorInterface<ValueType>;
         Self {
-            impl_: unique_ptr_ParamIteratorInterface_ValueType::new_165(
-                ValuesInIteratorRangeGenerator_ValueType_Iterator_::internal_Clone__const_87030(
-                    this_1 as *const ValuesInIteratorRangeGenerator_ValueType_Iterator_,
-                ),
-            ),
+            impl_: unique_ptr_ParamIteratorInterface_ValueType::new_165(<ValuesInIteratorRangeGenerator_Iterator_<
+                ValueType,
+            >>::internal_Clone__const_87030(
+                this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<ValueType>,
+            )),
             _of: std::marker::PhantomData,
         }
     }
@@ -2373,8 +2324,8 @@ impl ParamIterator<ValueType> {
             let this_1 = (*other).impl_.op_arrow() as *const ParamIteratorInterface<ValueType>;
             unique_ptr_ParamIteratorInterface_ValueType::__Cr_reset_T_f1013(
                 &raw mut (*this).impl_,
-                ValuesInIteratorRangeGenerator_ValueType_Iterator_::internal_Clone__const_87030(
-                    this_1 as *const ValuesInIteratorRangeGenerator_ValueType_Iterator_,
+                <ValuesInIteratorRangeGenerator_Iterator_<ValueType>>::internal_Clone__const_87030(
+                    this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<ValueType>,
                 ),
             );
         }
@@ -2384,16 +2335,16 @@ impl ParamIterator<ValueType> {
     #[inline]
     pub unsafe fn internal_op_deref_const_1428a(this: *const Self) -> *const ValueType {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<ValueType>;
-        ValuesInIteratorRangeGenerator_ValueType_Iterator_::internal_Current_const_12a5f(
-            this_1 as *const ValuesInIteratorRangeGenerator_ValueType_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<ValueType>>::internal_Current_const_12a5f(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<ValueType>,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_inc_bad49(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_ValueType_Iterator_::internal_Advance_3bb1b(
-            this_1 as *mut ValuesInIteratorRangeGenerator_ValueType_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<ValueType>>::internal_Advance_3bb1b(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<ValueType>,
         );
         this
     }
@@ -2402,8 +2353,8 @@ impl ParamIterator<ValueType> {
     pub unsafe fn op_eq_ParamIterator_ValueType_ref(this: *const Self, other: *const Self) -> bool {
         (*this).impl_.get() == (*other).impl_.get() || {
             let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<ValueType>;
-            ValuesInIteratorRangeGenerator_ValueType_Iterator_::Equals_ParamIteratorInterface_ValueType_ref(
-                this_1 as *const ValuesInIteratorRangeGenerator_ValueType_Iterator_,
+            <ValuesInIteratorRangeGenerator_Iterator_<ValueType>>::Equals_ParamIteratorInterface_ValueType_ref(
+                this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<ValueType>,
                 (*other).impl_.op_deref(),
             )
         }
@@ -2419,16 +2370,16 @@ impl ParamIterator<path> {
     #[inline]
     pub unsafe fn internal_op_deref_const_668cf(this: *const Self) -> *const path {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<path>;
-        ValuesInIteratorRangeGenerator_path_Iterator_::internal_Current_const_c1f54(
-            this_1 as *const ValuesInIteratorRangeGenerator_path_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<path>>::internal_Current_const_c1f54(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<path>,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_inc_8a831(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_path_Iterator_::internal_Advance_3a6fb(
-            this_1 as *mut ValuesInIteratorRangeGenerator_path_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<path>>::internal_Advance_3a6fb(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<path>,
         );
         this
     }
@@ -2437,8 +2388,8 @@ impl ParamIterator<path> {
     pub unsafe fn op_eq_ParamIterator_path_ref(this: *const Self, other: *const Self) -> bool {
         (*this).impl_.get() == (*other).impl_.get() || {
             let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<path>;
-            ValuesInIteratorRangeGenerator_path_Iterator_::Equals_ParamIteratorInterface_path_ref(
-                this_1 as *const ValuesInIteratorRangeGenerator_path_Iterator_,
+            <ValuesInIteratorRangeGenerator_Iterator_<path>>::Equals_ParamIteratorInterface_path_ref(
+                this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<path>,
                 (*other).impl_.op_deref(),
             )
         }
@@ -2691,16 +2642,16 @@ impl ParamIterator<FlagAndName> {
     #[inline]
     pub unsafe fn internal_op_deref_const_83b38(this: *const Self) -> *const FlagAndName {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<FlagAndName>;
-        ValuesInIteratorRangeGenerator_FlagAndName_Iterator_::internal_Current_const_1980c(
-            this_1 as *const ValuesInIteratorRangeGenerator_FlagAndName_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<FlagAndName>>::internal_Current_const_1980c(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<FlagAndName>,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_inc_a2370(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_FlagAndName_Iterator_::internal_Advance_1865c(
-            this_1 as *mut ValuesInIteratorRangeGenerator_FlagAndName_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<FlagAndName>>::internal_Advance_1865c(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<FlagAndName>,
         );
         this
     }
@@ -2709,8 +2660,8 @@ impl ParamIterator<FlagAndName> {
     pub unsafe fn op_eq_ParamIterator_FlagAndName_ref(this: *const Self, other: *const Self) -> bool {
         (*this).impl_.get() == (*other).impl_.get() || {
             let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<FlagAndName>;
-            ValuesInIteratorRangeGenerator_FlagAndName_Iterator_::Equals_ParamIteratorInterface_FlagAndName_ref(
-                this_1 as *const ValuesInIteratorRangeGenerator_FlagAndName_Iterator_,
+            <ValuesInIteratorRangeGenerator_Iterator_<FlagAndName>>::Equals_ParamIteratorInterface_FlagAndName_ref(
+                this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<FlagAndName>,
                 (*other).impl_.op_deref(),
             )
         }
@@ -2726,16 +2677,16 @@ impl ParamIterator<MicrotaskQueueTestConfig> {
     #[inline]
     pub unsafe fn internal_op_deref_const_27e2f(this: *const Self) -> *const MicrotaskQueueTestConfig {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<MicrotaskQueueTestConfig>;
-        ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_::internal_Current_const_f64cb(
-            this_1 as *const ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<MicrotaskQueueTestConfig>>::internal_Current_const_f64cb(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<MicrotaskQueueTestConfig>,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_inc_b4e46(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_::internal_Advance_b263e(
-            this_1 as *mut ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<MicrotaskQueueTestConfig>>::internal_Advance_b263e(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<MicrotaskQueueTestConfig>,
         );
         this
     }
@@ -2745,7 +2696,7 @@ impl ParamIterator<MicrotaskQueueTestConfig> {
         (*this).impl_.get() == (*other).impl_.get()
             || {
                 let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<MicrotaskQueueTestConfig>;
-                ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_::Equals_ParamIteratorInterface_MicrotaskQueueTestConfig_ref(this_1 as *const ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_, (*other).impl_.op_deref())
+                <ValuesInIteratorRangeGenerator_Iterator_<MicrotaskQueueTestConfig>>::Equals_ParamIteratorInterface_MicrotaskQueueTestConfig_ref(this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<MicrotaskQueueTestConfig>, (*other).impl_.op_deref())
             }
     }
 
@@ -2759,16 +2710,16 @@ impl ParamIterator<ElementAccess> {
     #[inline]
     pub unsafe fn internal_op_deref_const_b6431(this: *const Self) -> *const ElementAccess {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<ElementAccess>;
-        ValuesInIteratorRangeGenerator_ElementAccess_Iterator_::internal_Current_const_bd4c3(
-            this_1 as *const ValuesInIteratorRangeGenerator_ElementAccess_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<ElementAccess>>::internal_Current_const_bd4c3(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<ElementAccess>,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_inc_62e4a(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_ElementAccess_Iterator_::internal_Advance_2408c(
-            this_1 as *mut ValuesInIteratorRangeGenerator_ElementAccess_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<ElementAccess>>::internal_Advance_2408c(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<ElementAccess>,
         );
         this
     }
@@ -2777,8 +2728,8 @@ impl ParamIterator<ElementAccess> {
     pub unsafe fn op_eq_ParamIterator_ElementAccess_ref(this: *const Self, other: *const Self) -> bool {
         (*this).impl_.get() == (*other).impl_.get() || {
             let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<ElementAccess>;
-            ValuesInIteratorRangeGenerator_ElementAccess_Iterator_::Equals_ParamIteratorInterface_ElementAccess_ref(
-                this_1 as *const ValuesInIteratorRangeGenerator_ElementAccess_Iterator_,
+            <ValuesInIteratorRangeGenerator_Iterator_<ElementAccess>>::Equals_ParamIteratorInterface_ElementAccess_ref(
+                this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<ElementAccess>,
                 (*other).impl_.op_deref(),
             )
         }
@@ -2794,16 +2745,16 @@ impl ParamIterator<SharedOperator> {
     #[inline]
     pub unsafe fn internal_op_deref_const_b388e(this: *const Self) -> *const SharedOperator {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<SharedOperator>;
-        internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c::internal_Current_const_e1e25(
-            this_1 as *const internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c,
+        <ValuesInIteratorRangeGenerator_Iterator_<SharedOperator>>::internal_Current_const_e1e25(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<SharedOperator>,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_inc_cac84(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c::internal_Advance_b9f8d(
-            this_1 as *mut internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c,
+        <ValuesInIteratorRangeGenerator_Iterator_<SharedOperator>>::internal_Advance_b9f8d(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<SharedOperator>,
         );
         this
     }
@@ -2816,7 +2767,7 @@ impl ParamIterator<SharedOperator> {
         (*this).impl_.get() == (*other).impl_.get()
             || {
                 let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<SharedOperator>;
-                internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c::internal_Equals_ParamIteratorInterface_SharedOperator_ref_const_87806(this_1 as *const internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c, (*other).impl_.op_deref())
+                <ValuesInIteratorRangeGenerator_Iterator_<SharedOperator>>::internal_Equals_ParamIteratorInterface_SharedOperator_ref_const_87806(this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<SharedOperator>, (*other).impl_.op_deref())
             }
     }
 
@@ -2836,16 +2787,26 @@ impl ParamIterator<crate::test_::unittests::compiler::js_operator_unittest::Shar
     ) -> *const crate::test_::unittests::compiler::js_operator_unittest::SharedOperator {
         let this_1 = (*this).impl_.op_arrow()
             as *const ParamIteratorInterface<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>;
-        internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a::internal_Current_const_7b62a(
-            this_1 as *const internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a,
+        <ValuesInIteratorRangeGenerator_Iterator_<
+            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        >>::internal_Current_const_7b62a(
+            this_1
+                as *const ValuesInIteratorRangeGenerator_Iterator_<
+                    crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+                >,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_inc_d1e33(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a::internal_Advance_1795c(
-            this_1 as *mut internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a,
+        <ValuesInIteratorRangeGenerator_Iterator_<
+            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        >>::internal_Advance_1795c(
+            this_1
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<
+                    crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+                >,
         );
         this
     }
@@ -2855,14 +2816,21 @@ impl ParamIterator<crate::test_::unittests::compiler::js_operator_unittest::Shar
         this: *const Self,
         other: *const Self,
     ) -> bool {
-        (*this).impl_.get() == (*other).impl_.get()
-            || {
-                let this_1 = (*this).impl_.op_arrow()
-                    as *const ParamIteratorInterface<
+        (*this).impl_.get() == (*other).impl_.get() || {
+            let this_1 = (*this).impl_.op_arrow()
+                as *const ParamIteratorInterface<
+                    crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+                >;
+            <ValuesInIteratorRangeGenerator_Iterator_<
+                crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+            >>::internal_Equals_ParamIteratorInterface_SharedOperator_ref_const_48f3c(
+                this_1
+                    as *const ValuesInIteratorRangeGenerator_Iterator_<
                         crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-                    >;
-                internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a::internal_Equals_ParamIteratorInterface_SharedOperator_ref_const_48f3c(this_1 as *const internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a, (*other).impl_.op_deref())
-            }
+                    >,
+                (*other).impl_.op_deref(),
+            )
+        }
     }
 
     #[inline]
@@ -2878,16 +2846,16 @@ impl ParamIterator<PureOperator> {
     #[inline]
     pub unsafe fn internal_op_deref_const_cb368(this: *const Self) -> *const PureOperator {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<PureOperator>;
-        ValuesInIteratorRangeGenerator_PureOperator_Iterator_::internal_Current_const_65043(
-            this_1 as *const ValuesInIteratorRangeGenerator_PureOperator_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<PureOperator>>::internal_Current_const_65043(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<PureOperator>,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_inc_85e0f(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_PureOperator_Iterator_::internal_Advance_c6445(
-            this_1 as *mut ValuesInIteratorRangeGenerator_PureOperator_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<PureOperator>>::internal_Advance_c6445(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<PureOperator>,
         );
         this
     }
@@ -2896,8 +2864,8 @@ impl ParamIterator<PureOperator> {
     pub unsafe fn op_eq_ParamIterator_PureOperator_ref(this: *const Self, other: *const Self) -> bool {
         (*this).impl_.get() == (*other).impl_.get() || {
             let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<PureOperator>;
-            ValuesInIteratorRangeGenerator_PureOperator_Iterator_::Equals_ParamIteratorInterface_PureOperator_ref(
-                this_1 as *const ValuesInIteratorRangeGenerator_PureOperator_Iterator_,
+            <ValuesInIteratorRangeGenerator_Iterator_<PureOperator>>::Equals_ParamIteratorInterface_PureOperator_ref(
+                this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<PureOperator>,
                 (*other).impl_.op_deref(),
             )
         }
@@ -2913,29 +2881,27 @@ impl ParamIterator<BinaryOperation> {
     #[inline]
     pub unsafe fn internal_op_deref_const_9467d(this: *const Self) -> *const BinaryOperation {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<BinaryOperation>;
-        ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_::internal_Current_const_6a19b(
-            this_1 as *const ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<BinaryOperation>>::internal_Current_const_6a19b(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<BinaryOperation>,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_inc_83513(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_::internal_Advance_e4e2b(
-            this_1 as *mut ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<BinaryOperation>>::internal_Advance_e4e2b(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<BinaryOperation>,
         );
         this
     }
 
     #[inline]
     pub unsafe fn op_eq_ParamIterator_BinaryOperation_ref(this: *const Self, other: *const Self) -> bool {
-        (*this).impl_.get() == (*other).impl_.get() || {
-            let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<BinaryOperation>;
-            ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_::Equals_ParamIteratorInterface_BinaryOperation_ref(
-                this_1 as *const ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_,
-                (*other).impl_.op_deref(),
-            )
-        }
+        (*this).impl_.get() == (*other).impl_.get()
+            || {
+                let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<BinaryOperation>;
+                <ValuesInIteratorRangeGenerator_Iterator_<BinaryOperation>>::Equals_ParamIteratorInterface_BinaryOperation_ref(this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<BinaryOperation>, (*other).impl_.op_deref())
+            }
     }
 
     #[inline]
@@ -2948,16 +2914,16 @@ impl ParamIterator<LoadWithToInt64Extension> {
     #[inline]
     pub unsafe fn internal_op_deref_const_34a15(this: *const Self) -> *const LoadWithToInt64Extension {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<LoadWithToInt64Extension>;
-        ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_::internal_Current_const_ab421(
-            this_1 as *const ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<LoadWithToInt64Extension>>::internal_Current_const_ab421(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<LoadWithToInt64Extension>,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_inc_0c0f9(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_::internal_Advance_79e7d(
-            this_1 as *mut ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<LoadWithToInt64Extension>>::internal_Advance_79e7d(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<LoadWithToInt64Extension>,
         );
         this
     }
@@ -2967,7 +2933,7 @@ impl ParamIterator<LoadWithToInt64Extension> {
         (*this).impl_.get() == (*other).impl_.get()
             || {
                 let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<LoadWithToInt64Extension>;
-                ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_::Equals_ParamIteratorInterface_LoadWithToInt64Extension_ref(this_1 as *const ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_, (*other).impl_.op_deref())
+                <ValuesInIteratorRangeGenerator_Iterator_<LoadWithToInt64Extension>>::Equals_ParamIteratorInterface_LoadWithToInt64Extension_ref(this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<LoadWithToInt64Extension>, (*other).impl_.op_deref())
             }
     }
 
@@ -2981,16 +2947,16 @@ impl ParamIterator<MachInst2> {
     #[inline]
     pub unsafe fn internal_op_deref_const_138e4(this: *const Self) -> *const MachInst2 {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<MachInst2>;
-        ValuesInIteratorRangeGenerator_MachInst2_Iterator_::internal_Current_const_371b2(
-            this_1 as *const ValuesInIteratorRangeGenerator_MachInst2_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<MachInst2>>::internal_Current_const_371b2(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<MachInst2>,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_inc_88fa6(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_MachInst2_Iterator_::internal_Advance_bc1ad(
-            this_1 as *mut ValuesInIteratorRangeGenerator_MachInst2_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<MachInst2>>::internal_Advance_bc1ad(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<MachInst2>,
         );
         this
     }
@@ -2999,8 +2965,8 @@ impl ParamIterator<MachInst2> {
     pub unsafe fn op_eq_ParamIterator_MachInst2_ref(this: *const Self, other: *const Self) -> bool {
         (*this).impl_.get() == (*other).impl_.get() || {
             let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<MachInst2>;
-            ValuesInIteratorRangeGenerator_MachInst2_Iterator_::Equals_ParamIteratorInterface_MachInst2_ref(
-                this_1 as *const ValuesInIteratorRangeGenerator_MachInst2_Iterator_,
+            <ValuesInIteratorRangeGenerator_Iterator_<MachInst2>>::Equals_ParamIteratorInterface_MachInst2_ref(
+                this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<MachInst2>,
                 (*other).impl_.op_deref(),
             )
         }
@@ -3016,16 +2982,16 @@ impl ParamIterator<MemoryAccess> {
     #[inline]
     pub unsafe fn internal_op_deref_const_3f430(this: *const Self) -> *const MemoryAccess {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<MemoryAccess>;
-        ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_::internal_Current_const_24079(
-            this_1 as *const ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<MemoryAccess>>::internal_Current_const_24079(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<MemoryAccess>,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_inc_e44c0(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_::internal_Advance_07e2f(
-            this_1 as *mut ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<MemoryAccess>>::internal_Advance_07e2f(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<MemoryAccess>,
         );
         this
     }
@@ -3034,8 +3000,8 @@ impl ParamIterator<MemoryAccess> {
     pub unsafe fn op_eq_ParamIterator_MemoryAccess_ref(this: *const Self, other: *const Self) -> bool {
         (*this).impl_.get() == (*other).impl_.get() || {
             let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<MemoryAccess>;
-            ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_::Equals_ParamIteratorInterface_MemoryAccess_ref(
-                this_1 as *const ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_,
+            <ValuesInIteratorRangeGenerator_Iterator_<MemoryAccess>>::Equals_ParamIteratorInterface_MemoryAccess_ref(
+                this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<MemoryAccess>,
                 (*other).impl_.op_deref(),
             )
         }
@@ -3051,16 +3017,16 @@ impl ParamIterator<AddOrSub128> {
     #[inline]
     pub unsafe fn internal_op_deref_const_fc201(this: *const Self) -> *const AddOrSub128 {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<AddOrSub128>;
-        ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_::internal_Current_const_80db8(
-            this_1 as *const ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<AddOrSub128>>::internal_Current_const_80db8(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<AddOrSub128>,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_inc_8d18e(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_::internal_Advance_22c69(
-            this_1 as *mut ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<AddOrSub128>>::internal_Advance_22c69(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<AddOrSub128>,
         );
         this
     }
@@ -3069,8 +3035,8 @@ impl ParamIterator<AddOrSub128> {
     pub unsafe fn op_eq_ParamIterator_AddOrSub128_ref(this: *const Self, other: *const Self) -> bool {
         (*this).impl_.get() == (*other).impl_.get() || {
             let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<AddOrSub128>;
-            ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_::Equals_ParamIteratorInterface_AddOrSub128_ref(
-                this_1 as *const ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_,
+            <ValuesInIteratorRangeGenerator_Iterator_<AddOrSub128>>::Equals_ParamIteratorInterface_AddOrSub128_ref(
+                this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<AddOrSub128>,
                 (*other).impl_.op_deref(),
             )
         }
@@ -3086,16 +3052,16 @@ impl ParamIterator<ArchShuffle> {
     #[inline]
     pub unsafe fn internal_op_deref_const_6bbb9(this: *const Self) -> *const ArchShuffle {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<ArchShuffle>;
-        ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_::internal_Current_const_29099(
-            this_1 as *const ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<ArchShuffle>>::internal_Current_const_29099(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<ArchShuffle>,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_inc_cf8cb(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_::internal_Advance_89f37(
-            this_1 as *mut ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<ArchShuffle>>::internal_Advance_89f37(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<ArchShuffle>,
         );
         this
     }
@@ -3104,8 +3070,8 @@ impl ParamIterator<ArchShuffle> {
     pub unsafe fn op_eq_ParamIterator_ArchShuffle_ref(this: *const Self, other: *const Self) -> bool {
         (*this).impl_.get() == (*other).impl_.get() || {
             let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<ArchShuffle>;
-            ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_::Equals_ParamIteratorInterface_ArchShuffle_ref(
-                this_1 as *const ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_,
+            <ValuesInIteratorRangeGenerator_Iterator_<ArchShuffle>>::Equals_ParamIteratorInterface_ArchShuffle_ref(
+                this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<ArchShuffle>,
                 (*other).impl_.op_deref(),
             )
         }
@@ -3121,16 +3087,16 @@ impl ParamIterator<BoundedLoop> {
     #[inline]
     pub unsafe fn internal_op_deref_const_9951f(this: *const Self) -> *const BoundedLoop {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<BoundedLoop>;
-        ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_::internal_Current_const_36300(
-            this_1 as *const ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<BoundedLoop>>::internal_Current_const_36300(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<BoundedLoop>,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_inc_98889(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_::internal_Advance_af260(
-            this_1 as *mut ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<BoundedLoop>>::internal_Advance_af260(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<BoundedLoop>,
         );
         this
     }
@@ -3139,8 +3105,8 @@ impl ParamIterator<BoundedLoop> {
     pub unsafe fn op_eq_ParamIterator_BoundedLoop_ref(this: *const Self, other: *const Self) -> bool {
         (*this).impl_.get() == (*other).impl_.get() || {
             let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<BoundedLoop>;
-            ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_::Equals_ParamIteratorInterface_BoundedLoop_ref(
-                this_1 as *const ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_,
+            <ValuesInIteratorRangeGenerator_Iterator_<BoundedLoop>>::Equals_ParamIteratorInterface_BoundedLoop_ref(
+                this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<BoundedLoop>,
                 (*other).impl_.op_deref(),
             )
         }
@@ -3156,16 +3122,16 @@ impl ParamIterator<BoundedPartialLoop> {
     #[inline]
     pub unsafe fn internal_op_deref_const_b4fa9(this: *const Self) -> *const BoundedPartialLoop {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<BoundedPartialLoop>;
-        ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_::internal_Current_const_60ce3(
-            this_1 as *const ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<BoundedPartialLoop>>::internal_Current_const_60ce3(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<BoundedPartialLoop>,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_inc_8ab84(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_::internal_Advance_7e104(
-            this_1 as *mut ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<BoundedPartialLoop>>::internal_Advance_7e104(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<BoundedPartialLoop>,
         );
         this
     }
@@ -3175,7 +3141,7 @@ impl ParamIterator<BoundedPartialLoop> {
         (*this).impl_.get() == (*other).impl_.get()
             || {
                 let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<BoundedPartialLoop>;
-                ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_::Equals_ParamIteratorInterface_BoundedPartialLoop_ref(this_1 as *const ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_, (*other).impl_.op_deref())
+                <ValuesInIteratorRangeGenerator_Iterator_<BoundedPartialLoop>>::Equals_ParamIteratorInterface_BoundedPartialLoop_ref(this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<BoundedPartialLoop>, (*other).impl_.op_deref())
             }
     }
 
@@ -3189,29 +3155,27 @@ impl ParamIterator<OverflowBinopOp> {
     #[inline]
     pub unsafe fn internal_op_deref_const_f9dd6(this: *const Self) -> *const OverflowBinopOp {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<OverflowBinopOp>;
-        ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_::internal_Current_const_ed8ed(
-            this_1 as *const ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<OverflowBinopOp>>::internal_Current_const_ed8ed(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<OverflowBinopOp>,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_inc_656c2(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_::internal_Advance_ebb45(
-            this_1 as *mut ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<OverflowBinopOp>>::internal_Advance_ebb45(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<OverflowBinopOp>,
         );
         this
     }
 
     #[inline]
     pub unsafe fn op_eq_ParamIterator_OverflowBinopOp_ref(this: *const Self, other: *const Self) -> bool {
-        (*this).impl_.get() == (*other).impl_.get() || {
-            let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<OverflowBinopOp>;
-            ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_::Equals_ParamIteratorInterface_OverflowBinopOp_ref(
-                this_1 as *const ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_,
-                (*other).impl_.op_deref(),
-            )
-        }
+        (*this).impl_.get() == (*other).impl_.get()
+            || {
+                let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<OverflowBinopOp>;
+                <ValuesInIteratorRangeGenerator_Iterator_<OverflowBinopOp>>::Equals_ParamIteratorInterface_OverflowBinopOp_ref(this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<OverflowBinopOp>, (*other).impl_.op_deref())
+            }
     }
 
     #[inline]
@@ -3224,16 +3188,16 @@ impl ParamIterator<ShuffleWithZeroInput> {
     #[inline]
     pub unsafe fn internal_op_deref_const_accdd(this: *const Self) -> *const ShuffleWithZeroInput {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<ShuffleWithZeroInput>;
-        ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_::internal_Current_const_82cb0(
-            this_1 as *const ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<ShuffleWithZeroInput>>::internal_Current_const_82cb0(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<ShuffleWithZeroInput>,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_inc_d5c1f(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_::internal_Advance_0744e(
-            this_1 as *mut ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<ShuffleWithZeroInput>>::internal_Advance_0744e(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<ShuffleWithZeroInput>,
         );
         this
     }
@@ -3243,7 +3207,7 @@ impl ParamIterator<ShuffleWithZeroInput> {
         (*this).impl_.get() == (*other).impl_.get()
             || {
                 let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<ShuffleWithZeroInput>;
-                ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_::Equals_ParamIteratorInterface_ShuffleWithZeroInput_ref(this_1 as *const ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_, (*other).impl_.op_deref())
+                <ValuesInIteratorRangeGenerator_Iterator_<ShuffleWithZeroInput>>::Equals_ParamIteratorInterface_ShuffleWithZeroInput_ref(this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<ShuffleWithZeroInput>, (*other).impl_.op_deref())
             }
     }
 
@@ -3257,16 +3221,16 @@ impl ParamIterator<SwizzleConstants> {
     #[inline]
     pub unsafe fn internal_op_deref_const_6d2e1(this: *const Self) -> *const SwizzleConstants {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<SwizzleConstants>;
-        ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_::internal_Current_const_0fdc8(
-            this_1 as *const ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<SwizzleConstants>>::internal_Current_const_0fdc8(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<SwizzleConstants>,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_inc_9dd38(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_::internal_Advance_a6689(
-            this_1 as *mut ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<SwizzleConstants>>::internal_Advance_a6689(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<SwizzleConstants>,
         );
         this
     }
@@ -3276,7 +3240,7 @@ impl ParamIterator<SwizzleConstants> {
         (*this).impl_.get() == (*other).impl_.get()
             || {
                 let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<SwizzleConstants>;
-                ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_::Equals_ParamIteratorInterface_SwizzleConstants_ref(this_1 as *const ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_, (*other).impl_.op_deref())
+                <ValuesInIteratorRangeGenerator_Iterator_<SwizzleConstants>>::Equals_ParamIteratorInterface_SwizzleConstants_ref(this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<SwizzleConstants>, (*other).impl_.op_deref())
             }
     }
 
@@ -3290,16 +3254,16 @@ impl ParamIterator<CompileType> {
     #[inline]
     pub unsafe fn internal_op_deref_const_15511(this: *const Self) -> *const CompileType {
         let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<CompileType>;
-        ValuesInIteratorRangeGenerator_CompileType_Iterator_::internal_Current_const_4e0e7(
-            this_1 as *const ValuesInIteratorRangeGenerator_CompileType_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<CompileType>>::internal_Current_const_4e0e7(
+            this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<CompileType>,
         )
     }
 
     #[inline]
     pub unsafe fn internal_op_inc_6caf3(this: *mut Self) -> *mut Self {
         let this_1 = (*this).impl_.op_arrow();
-        ValuesInIteratorRangeGenerator_CompileType_Iterator_::internal_Advance_2ee37(
-            this_1 as *mut ValuesInIteratorRangeGenerator_CompileType_Iterator_,
+        <ValuesInIteratorRangeGenerator_Iterator_<CompileType>>::internal_Advance_2ee37(
+            this_1 as *mut ValuesInIteratorRangeGenerator_Iterator_<CompileType>,
         );
         this
     }
@@ -3308,8 +3272,8 @@ impl ParamIterator<CompileType> {
     pub unsafe fn op_eq_ParamIterator_CompileType_ref(this: *const Self, other: *const Self) -> bool {
         (*this).impl_.get() == (*other).impl_.get() || {
             let this_1 = (*this).impl_.op_arrow() as *const ParamIteratorInterface<CompileType>;
-            ValuesInIteratorRangeGenerator_CompileType_Iterator_::Equals_ParamIteratorInterface_CompileType_ref(
-                this_1 as *const ValuesInIteratorRangeGenerator_CompileType_Iterator_,
+            <ValuesInIteratorRangeGenerator_Iterator_<CompileType>>::Equals_ParamIteratorInterface_CompileType_ref(
+                this_1 as *const ValuesInIteratorRangeGenerator_Iterator_<CompileType>,
                 (*other).impl_.op_deref(),
             )
         }
@@ -4538,28 +4502,25 @@ impl ParamGenerator<i32> {
     #[inline]
     pub unsafe fn internal_begin_const_e0086(ret: *mut ParamIterator<i32>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret =
-            ParamIterator::<i32>::new(ValuesInIteratorRangeGenerator::<i32, vector_i32>::internal_Begin_const_b300e(
-                this_1 as *const ValuesInIteratorRangeGenerator<i32, vector_i32>,
-            ));
+        *ret = ParamIterator::<i32>::new(<ValuesInIteratorRangeGenerator<i32>>::internal_Begin_const_b300e(
+            this_1 as *const ValuesInIteratorRangeGenerator<i32>,
+        ));
     }
 
     #[inline]
     pub unsafe fn internal_begin_const_a6ebe(ret: *mut ParamIterator<i32>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret =
-            ParamIterator::<i32>::new(ValuesInIteratorRangeGenerator::<i32, vector_i32>::internal_Begin_const_aa586(
-                this_1 as *const ValuesInIteratorRangeGenerator<i32, vector_i32>,
-            ));
+        *ret = ParamIterator::<i32>::new(<ValuesInIteratorRangeGenerator<i32>>::internal_Begin_const_aa586(
+            this_1 as *const ValuesInIteratorRangeGenerator<i32>,
+        ));
     }
 
     #[inline]
     pub unsafe fn internal_begin_const_962b9(ret: *mut ParamIterator<i32>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret =
-            ParamIterator::<i32>::new(ValuesInIteratorRangeGenerator::<i32, vector_i32>::internal_Begin_const_89519(
-                this_1 as *const ValuesInIteratorRangeGenerator<i32, vector_i32>,
-            ));
+        *ret = ParamIterator::<i32>::new(<ValuesInIteratorRangeGenerator<i32>>::internal_Begin_const_89519(
+            this_1 as *const ValuesInIteratorRangeGenerator<i32>,
+        ));
     }
 
     #[inline]
@@ -4572,24 +4533,24 @@ impl ParamGenerator<i32> {
     #[inline]
     pub unsafe fn internal_end_const_ebd43(ret: *mut ParamIterator<i32>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<i32>::new(ValuesInIteratorRangeGenerator::<i32, vector_i32>::internal_End_const_df5d9(
-            this_1 as *const ValuesInIteratorRangeGenerator<i32, vector_i32>,
+        *ret = ParamIterator::<i32>::new(<ValuesInIteratorRangeGenerator<i32>>::internal_End_const_df5d9(
+            this_1 as *const ValuesInIteratorRangeGenerator<i32>,
         ));
     }
 
     #[inline]
     pub unsafe fn internal_end_const_86931(ret: *mut ParamIterator<i32>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<i32>::new(ValuesInIteratorRangeGenerator::<i32, vector_i32>::internal_End_const_bd184(
-            this_1 as *const ValuesInIteratorRangeGenerator<i32, vector_i32>,
+        *ret = ParamIterator::<i32>::new(<ValuesInIteratorRangeGenerator<i32>>::internal_End_const_bd184(
+            this_1 as *const ValuesInIteratorRangeGenerator<i32>,
         ));
     }
 
     #[inline]
     pub unsafe fn internal_end_const_1109c(ret: *mut ParamIterator<i32>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<i32>::new(ValuesInIteratorRangeGenerator::<i32, vector_i32>::internal_End_const_1975b(
-            this_1 as *const ValuesInIteratorRangeGenerator<i32, vector_i32>,
+        *ret = ParamIterator::<i32>::new(<ValuesInIteratorRangeGenerator<i32>>::internal_End_const_1975b(
+            this_1 as *const ValuesInIteratorRangeGenerator<i32>,
         ));
     }
 }
@@ -4603,20 +4564,17 @@ impl ParamGenerator<path> {
     #[inline]
     pub unsafe fn internal_begin_const_83cee(ret: *mut ParamIterator<path>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<path>::new(
-            ValuesInIteratorRangeGenerator::<path, vector_path>::internal_Begin_const_50329(
-                this_1 as *const ValuesInIteratorRangeGenerator<path, vector_path>,
-            ),
-        );
+        *ret = ParamIterator::<path>::new(<ValuesInIteratorRangeGenerator<path>>::internal_Begin_const_50329(
+            this_1 as *const ValuesInIteratorRangeGenerator<path>,
+        ));
     }
 
     #[inline]
     pub unsafe fn internal_end_const_0bc1b(ret: *mut ParamIterator<path>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret =
-            ParamIterator::<path>::new(ValuesInIteratorRangeGenerator::<path, vector_path>::internal_End_const_4ffe2(
-                this_1 as *const ValuesInIteratorRangeGenerator<path, vector_path>,
-            ));
+        *ret = ParamIterator::<path>::new(<ValuesInIteratorRangeGenerator<path>>::internal_End_const_4ffe2(
+            this_1 as *const ValuesInIteratorRangeGenerator<path>,
+        ));
     }
 }
 
@@ -4877,8 +4835,8 @@ impl ParamGenerator<FlagAndName> {
     pub unsafe fn internal_begin_const_5dcae(ret: *mut ParamIterator<FlagAndName>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
         *ret = ParamIterator::<FlagAndName>::new(
-            ValuesInIteratorRangeGenerator::<FlagAndName, vector_FlagAndName>::internal_Begin_const_90e18(
-                this_1 as *const ValuesInIteratorRangeGenerator<FlagAndName, vector_FlagAndName>,
+            <ValuesInIteratorRangeGenerator<FlagAndName>>::internal_Begin_const_90e18(
+                this_1 as *const ValuesInIteratorRangeGenerator<FlagAndName>,
             ),
         );
     }
@@ -4886,11 +4844,10 @@ impl ParamGenerator<FlagAndName> {
     #[inline]
     pub unsafe fn internal_end_const_6a359(ret: *mut ParamIterator<FlagAndName>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<FlagAndName>::new(
-            ValuesInIteratorRangeGenerator::<FlagAndName, vector_FlagAndName>::internal_End_const_73dfe(
-                this_1 as *const ValuesInIteratorRangeGenerator<FlagAndName, vector_FlagAndName>,
-            ),
-        );
+        *ret =
+            ParamIterator::<FlagAndName>::new(<ValuesInIteratorRangeGenerator<FlagAndName>>::internal_End_const_73dfe(
+                this_1 as *const ValuesInIteratorRangeGenerator<FlagAndName>,
+            ));
     }
 }
 
@@ -4976,8 +4933,8 @@ impl ParamGenerator<MachineType> {
     pub unsafe fn internal_begin_const_07078(ret: *mut ParamIterator<MachineType>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
         *ret = ParamIterator::<MachineType>::new(
-            ValuesInIteratorRangeGenerator::<MachineType, vector_MachineType>::internal_Begin_const_25c40(
-                this_1 as *const ValuesInIteratorRangeGenerator<MachineType, vector_MachineType>,
+            <ValuesInIteratorRangeGenerator<MachineType>>::internal_Begin_const_25c40(
+                this_1 as *const ValuesInIteratorRangeGenerator<MachineType>,
             ),
         );
     }
@@ -4985,11 +4942,10 @@ impl ParamGenerator<MachineType> {
     #[inline]
     pub unsafe fn internal_end_const_34d99(ret: *mut ParamIterator<MachineType>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<MachineType>::new(
-            ValuesInIteratorRangeGenerator::<MachineType, vector_MachineType>::internal_End_const_8f3ba(
-                this_1 as *const ValuesInIteratorRangeGenerator<MachineType, vector_MachineType>,
-            ),
-        );
+        *ret =
+            ParamIterator::<MachineType>::new(<ValuesInIteratorRangeGenerator<MachineType>>::internal_End_const_8f3ba(
+                this_1 as *const ValuesInIteratorRangeGenerator<MachineType>,
+            ));
     }
 }
 
@@ -5004,23 +4960,21 @@ impl ParamGenerator<MicrotaskQueueTestConfig> {
     #[inline]
     pub unsafe fn internal_begin_const_1a031(ret: *mut ParamIterator<MicrotaskQueueTestConfig>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<MicrotaskQueueTestConfig>::new(ValuesInIteratorRangeGenerator::<
-            MicrotaskQueueTestConfig,
-            vector_MicrotaskQueueTestConfig,
-        >::internal_Begin_const_07f1d(
-            this_1 as *const ValuesInIteratorRangeGenerator<MicrotaskQueueTestConfig, vector_MicrotaskQueueTestConfig>,
-        ));
+        *ret = ParamIterator::<MicrotaskQueueTestConfig>::new(
+            <ValuesInIteratorRangeGenerator<MicrotaskQueueTestConfig>>::internal_Begin_const_07f1d(
+                this_1 as *const ValuesInIteratorRangeGenerator<MicrotaskQueueTestConfig>,
+            ),
+        );
     }
 
     #[inline]
     pub unsafe fn internal_end_const_67cf1(ret: *mut ParamIterator<MicrotaskQueueTestConfig>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<MicrotaskQueueTestConfig>::new(ValuesInIteratorRangeGenerator::<
-            MicrotaskQueueTestConfig,
-            vector_MicrotaskQueueTestConfig,
-        >::internal_End_const_8bb0f(
-            this_1 as *const ValuesInIteratorRangeGenerator<MicrotaskQueueTestConfig, vector_MicrotaskQueueTestConfig>,
-        ));
+        *ret = ParamIterator::<MicrotaskQueueTestConfig>::new(
+            <ValuesInIteratorRangeGenerator<MicrotaskQueueTestConfig>>::internal_End_const_8bb0f(
+                this_1 as *const ValuesInIteratorRangeGenerator<MicrotaskQueueTestConfig>,
+            ),
+        );
     }
 }
 
@@ -5036,8 +4990,8 @@ impl ParamGenerator<ElementAccess> {
     pub unsafe fn internal_begin_const_bf29c(ret: *mut ParamIterator<ElementAccess>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
         *ret = ParamIterator::<ElementAccess>::new(
-            ValuesInIteratorRangeGenerator::<ElementAccess, vector_ElementAccess>::internal_Begin_const_16ee4(
-                this_1 as *const ValuesInIteratorRangeGenerator<ElementAccess, vector_ElementAccess>,
+            <ValuesInIteratorRangeGenerator<ElementAccess>>::internal_Begin_const_16ee4(
+                this_1 as *const ValuesInIteratorRangeGenerator<ElementAccess>,
             ),
         );
     }
@@ -5046,8 +5000,8 @@ impl ParamGenerator<ElementAccess> {
     pub unsafe fn internal_end_const_7bb0c(ret: *mut ParamIterator<ElementAccess>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
         *ret = ParamIterator::<ElementAccess>::new(
-            ValuesInIteratorRangeGenerator::<ElementAccess, vector_ElementAccess>::internal_End_const_78a2f(
-                this_1 as *const ValuesInIteratorRangeGenerator<ElementAccess, vector_ElementAccess>,
+            <ValuesInIteratorRangeGenerator<ElementAccess>>::internal_End_const_78a2f(
+                this_1 as *const ValuesInIteratorRangeGenerator<ElementAccess>,
             ),
         );
     }
@@ -5064,23 +5018,21 @@ impl ParamGenerator<SharedOperator> {
     #[inline]
     pub unsafe fn internal_begin_const_f71ac(ret: *mut ParamIterator<SharedOperator>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<SharedOperator>::new(ValuesInIteratorRangeGenerator::<
-            SharedOperator,
-            __Cr_vector_SharedOperator_8ccd9,
-        >::internal_Begin_const_98276(
-            this_1 as *const ValuesInIteratorRangeGenerator<SharedOperator, __Cr_vector_SharedOperator_8ccd9>,
-        ));
+        *ret = ParamIterator::<SharedOperator>::new(
+            <ValuesInIteratorRangeGenerator<SharedOperator>>::internal_Begin_const_98276(
+                this_1 as *const ValuesInIteratorRangeGenerator<SharedOperator>,
+            ),
+        );
     }
 
     #[inline]
     pub unsafe fn internal_end_const_31fd6(ret: *mut ParamIterator<SharedOperator>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<SharedOperator>::new(ValuesInIteratorRangeGenerator::<
-            SharedOperator,
-            __Cr_vector_SharedOperator_8ccd9,
-        >::internal_End_const_0cd7d(
-            this_1 as *const ValuesInIteratorRangeGenerator<SharedOperator, __Cr_vector_SharedOperator_8ccd9>,
-        ));
+        *ret = ParamIterator::<SharedOperator>::new(
+            <ValuesInIteratorRangeGenerator<SharedOperator>>::internal_End_const_0cd7d(
+                this_1 as *const ValuesInIteratorRangeGenerator<SharedOperator>,
+            ),
+        );
     }
 }
 
@@ -5098,18 +5050,7 @@ impl ParamGenerator<crate::test_::unittests::compiler::js_operator_unittest::Sha
         this: *const Self,
     ) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>::new(
-            ValuesInIteratorRangeGenerator::<
-                crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-                __Cr_vector_SharedOperator_f8759,
-            >::internal_Begin_const_d2d20(
-                this_1
-                    as *const ValuesInIteratorRangeGenerator<
-                        crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-                        __Cr_vector_SharedOperator_f8759,
-                    >,
-            ),
-        );
+        *ret = ParamIterator::<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>::new(<ValuesInIteratorRangeGenerator<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>>::internal_Begin_const_d2d20(this_1 as *const ValuesInIteratorRangeGenerator<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>));
     }
 
     #[inline]
@@ -5118,18 +5059,7 @@ impl ParamGenerator<crate::test_::unittests::compiler::js_operator_unittest::Sha
         this: *const Self,
     ) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>::new(
-            ValuesInIteratorRangeGenerator::<
-                crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-                __Cr_vector_SharedOperator_f8759,
-            >::internal_End_const_003a6(
-                this_1
-                    as *const ValuesInIteratorRangeGenerator<
-                        crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-                        __Cr_vector_SharedOperator_f8759,
-                    >,
-            ),
-        );
+        *ret = ParamIterator::<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>::new(<ValuesInIteratorRangeGenerator<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>>::internal_End_const_003a6(this_1 as *const ValuesInIteratorRangeGenerator<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>));
     }
 }
 
@@ -5145,8 +5075,8 @@ impl ParamGenerator<PureOperator> {
     pub unsafe fn internal_begin_const_c475f(ret: *mut ParamIterator<PureOperator>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
         *ret = ParamIterator::<PureOperator>::new(
-            ValuesInIteratorRangeGenerator::<PureOperator, vector_PureOperator>::internal_Begin_const_a20a4(
-                this_1 as *const ValuesInIteratorRangeGenerator<PureOperator, vector_PureOperator>,
+            <ValuesInIteratorRangeGenerator<PureOperator>>::internal_Begin_const_a20a4(
+                this_1 as *const ValuesInIteratorRangeGenerator<PureOperator>,
             ),
         );
     }
@@ -5155,8 +5085,8 @@ impl ParamGenerator<PureOperator> {
     pub unsafe fn internal_end_const_6f6ec(ret: *mut ParamIterator<PureOperator>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
         *ret = ParamIterator::<PureOperator>::new(
-            ValuesInIteratorRangeGenerator::<PureOperator, vector_PureOperator>::internal_End_const_376a9(
-                this_1 as *const ValuesInIteratorRangeGenerator<PureOperator, vector_PureOperator>,
+            <ValuesInIteratorRangeGenerator<PureOperator>>::internal_End_const_376a9(
+                this_1 as *const ValuesInIteratorRangeGenerator<PureOperator>,
             ),
         );
     }
@@ -5173,23 +5103,21 @@ impl ParamGenerator<BinaryOperation> {
     #[inline]
     pub unsafe fn internal_begin_const_2901c(ret: *mut ParamIterator<BinaryOperation>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<BinaryOperation>::new(ValuesInIteratorRangeGenerator::<
-            BinaryOperation,
-            vector_BinaryOperation,
-        >::internal_Begin_const_2563c(
-            this_1 as *const ValuesInIteratorRangeGenerator<BinaryOperation, vector_BinaryOperation>,
-        ));
+        *ret = ParamIterator::<BinaryOperation>::new(
+            <ValuesInIteratorRangeGenerator<BinaryOperation>>::internal_Begin_const_2563c(
+                this_1 as *const ValuesInIteratorRangeGenerator<BinaryOperation>,
+            ),
+        );
     }
 
     #[inline]
     pub unsafe fn internal_end_const_a503d(ret: *mut ParamIterator<BinaryOperation>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<BinaryOperation>::new(ValuesInIteratorRangeGenerator::<
-            BinaryOperation,
-            vector_BinaryOperation,
-        >::internal_End_const_83d30(
-            this_1 as *const ValuesInIteratorRangeGenerator<BinaryOperation, vector_BinaryOperation>,
-        ));
+        *ret = ParamIterator::<BinaryOperation>::new(
+            <ValuesInIteratorRangeGenerator<BinaryOperation>>::internal_End_const_83d30(
+                this_1 as *const ValuesInIteratorRangeGenerator<BinaryOperation>,
+            ),
+        );
     }
 }
 
@@ -5204,23 +5132,21 @@ impl ParamGenerator<LoadWithToInt64Extension> {
     #[inline]
     pub unsafe fn internal_begin_const_86a68(ret: *mut ParamIterator<LoadWithToInt64Extension>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<LoadWithToInt64Extension>::new(ValuesInIteratorRangeGenerator::<
-            LoadWithToInt64Extension,
-            vector_LoadWithToInt64Extension,
-        >::internal_Begin_const_919a1(
-            this_1 as *const ValuesInIteratorRangeGenerator<LoadWithToInt64Extension, vector_LoadWithToInt64Extension>,
-        ));
+        *ret = ParamIterator::<LoadWithToInt64Extension>::new(
+            <ValuesInIteratorRangeGenerator<LoadWithToInt64Extension>>::internal_Begin_const_919a1(
+                this_1 as *const ValuesInIteratorRangeGenerator<LoadWithToInt64Extension>,
+            ),
+        );
     }
 
     #[inline]
     pub unsafe fn internal_end_const_425e6(ret: *mut ParamIterator<LoadWithToInt64Extension>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<LoadWithToInt64Extension>::new(ValuesInIteratorRangeGenerator::<
-            LoadWithToInt64Extension,
-            vector_LoadWithToInt64Extension,
-        >::internal_End_const_5aae4(
-            this_1 as *const ValuesInIteratorRangeGenerator<LoadWithToInt64Extension, vector_LoadWithToInt64Extension>,
-        ));
+        *ret = ParamIterator::<LoadWithToInt64Extension>::new(
+            <ValuesInIteratorRangeGenerator<LoadWithToInt64Extension>>::internal_End_const_5aae4(
+                this_1 as *const ValuesInIteratorRangeGenerator<LoadWithToInt64Extension>,
+            ),
+        );
     }
 }
 
@@ -5233,21 +5159,18 @@ impl ParamGenerator<MachInst2> {
     #[inline]
     pub unsafe fn internal_begin_const_4f6f8(ret: *mut ParamIterator<MachInst2>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<MachInst2>::new(
-            ValuesInIteratorRangeGenerator::<MachInst2, vector_MachInst2>::internal_Begin_const_38880(
-                this_1 as *const ValuesInIteratorRangeGenerator<MachInst2, vector_MachInst2>,
-            ),
-        );
+        *ret =
+            ParamIterator::<MachInst2>::new(<ValuesInIteratorRangeGenerator<MachInst2>>::internal_Begin_const_38880(
+                this_1 as *const ValuesInIteratorRangeGenerator<MachInst2>,
+            ));
     }
 
     #[inline]
     pub unsafe fn internal_end_const_20653(ret: *mut ParamIterator<MachInst2>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<MachInst2>::new(
-            ValuesInIteratorRangeGenerator::<MachInst2, vector_MachInst2>::internal_End_const_df65e(
-                this_1 as *const ValuesInIteratorRangeGenerator<MachInst2, vector_MachInst2>,
-            ),
-        );
+        *ret = ParamIterator::<MachInst2>::new(<ValuesInIteratorRangeGenerator<MachInst2>>::internal_End_const_df65e(
+            this_1 as *const ValuesInIteratorRangeGenerator<MachInst2>,
+        ));
     }
 }
 
@@ -5263,8 +5186,8 @@ impl ParamGenerator<MemoryAccess> {
     pub unsafe fn internal_begin_const_54756(ret: *mut ParamIterator<MemoryAccess>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
         *ret = ParamIterator::<MemoryAccess>::new(
-            ValuesInIteratorRangeGenerator::<MemoryAccess, vector_MemoryAccess>::internal_Begin_const_4d4ab(
-                this_1 as *const ValuesInIteratorRangeGenerator<MemoryAccess, vector_MemoryAccess>,
+            <ValuesInIteratorRangeGenerator<MemoryAccess>>::internal_Begin_const_4d4ab(
+                this_1 as *const ValuesInIteratorRangeGenerator<MemoryAccess>,
             ),
         );
     }
@@ -5273,8 +5196,8 @@ impl ParamGenerator<MemoryAccess> {
     pub unsafe fn internal_end_const_cda04(ret: *mut ParamIterator<MemoryAccess>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
         *ret = ParamIterator::<MemoryAccess>::new(
-            ValuesInIteratorRangeGenerator::<MemoryAccess, vector_MemoryAccess>::internal_End_const_51053(
-                this_1 as *const ValuesInIteratorRangeGenerator<MemoryAccess, vector_MemoryAccess>,
+            <ValuesInIteratorRangeGenerator<MemoryAccess>>::internal_End_const_51053(
+                this_1 as *const ValuesInIteratorRangeGenerator<MemoryAccess>,
             ),
         );
     }
@@ -5292,8 +5215,8 @@ impl ParamGenerator<AddOrSub128> {
     pub unsafe fn internal_begin_const_f7a1a(ret: *mut ParamIterator<AddOrSub128>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
         *ret = ParamIterator::<AddOrSub128>::new(
-            ValuesInIteratorRangeGenerator::<AddOrSub128, vector_AddOrSub128>::internal_Begin_const_91e4f(
-                this_1 as *const ValuesInIteratorRangeGenerator<AddOrSub128, vector_AddOrSub128>,
+            <ValuesInIteratorRangeGenerator<AddOrSub128>>::internal_Begin_const_91e4f(
+                this_1 as *const ValuesInIteratorRangeGenerator<AddOrSub128>,
             ),
         );
     }
@@ -5301,11 +5224,10 @@ impl ParamGenerator<AddOrSub128> {
     #[inline]
     pub unsafe fn internal_end_const_3efb0(ret: *mut ParamIterator<AddOrSub128>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<AddOrSub128>::new(
-            ValuesInIteratorRangeGenerator::<AddOrSub128, vector_AddOrSub128>::internal_End_const_743e4(
-                this_1 as *const ValuesInIteratorRangeGenerator<AddOrSub128, vector_AddOrSub128>,
-            ),
-        );
+        *ret =
+            ParamIterator::<AddOrSub128>::new(<ValuesInIteratorRangeGenerator<AddOrSub128>>::internal_End_const_743e4(
+                this_1 as *const ValuesInIteratorRangeGenerator<AddOrSub128>,
+            ));
     }
 }
 
@@ -5321,8 +5243,8 @@ impl ParamGenerator<ArchShuffle> {
     pub unsafe fn internal_begin_const_49a36(ret: *mut ParamIterator<ArchShuffle>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
         *ret = ParamIterator::<ArchShuffle>::new(
-            ValuesInIteratorRangeGenerator::<ArchShuffle, vector_ArchShuffle>::internal_Begin_const_5dbe0(
-                this_1 as *const ValuesInIteratorRangeGenerator<ArchShuffle, vector_ArchShuffle>,
+            <ValuesInIteratorRangeGenerator<ArchShuffle>>::internal_Begin_const_5dbe0(
+                this_1 as *const ValuesInIteratorRangeGenerator<ArchShuffle>,
             ),
         );
     }
@@ -5330,11 +5252,10 @@ impl ParamGenerator<ArchShuffle> {
     #[inline]
     pub unsafe fn internal_end_const_85a79(ret: *mut ParamIterator<ArchShuffle>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<ArchShuffle>::new(
-            ValuesInIteratorRangeGenerator::<ArchShuffle, vector_ArchShuffle>::internal_End_const_01741(
-                this_1 as *const ValuesInIteratorRangeGenerator<ArchShuffle, vector_ArchShuffle>,
-            ),
-        );
+        *ret =
+            ParamIterator::<ArchShuffle>::new(<ValuesInIteratorRangeGenerator<ArchShuffle>>::internal_End_const_01741(
+                this_1 as *const ValuesInIteratorRangeGenerator<ArchShuffle>,
+            ));
     }
 }
 
@@ -5350,8 +5271,8 @@ impl ParamGenerator<BoundedLoop> {
     pub unsafe fn internal_begin_const_ba69c(ret: *mut ParamIterator<BoundedLoop>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
         *ret = ParamIterator::<BoundedLoop>::new(
-            ValuesInIteratorRangeGenerator::<BoundedLoop, vector_BoundedLoop>::internal_Begin_const_2ffd6(
-                this_1 as *const ValuesInIteratorRangeGenerator<BoundedLoop, vector_BoundedLoop>,
+            <ValuesInIteratorRangeGenerator<BoundedLoop>>::internal_Begin_const_2ffd6(
+                this_1 as *const ValuesInIteratorRangeGenerator<BoundedLoop>,
             ),
         );
     }
@@ -5359,11 +5280,10 @@ impl ParamGenerator<BoundedLoop> {
     #[inline]
     pub unsafe fn internal_end_const_db071(ret: *mut ParamIterator<BoundedLoop>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<BoundedLoop>::new(
-            ValuesInIteratorRangeGenerator::<BoundedLoop, vector_BoundedLoop>::internal_End_const_ffccc(
-                this_1 as *const ValuesInIteratorRangeGenerator<BoundedLoop, vector_BoundedLoop>,
-            ),
-        );
+        *ret =
+            ParamIterator::<BoundedLoop>::new(<ValuesInIteratorRangeGenerator<BoundedLoop>>::internal_End_const_ffccc(
+                this_1 as *const ValuesInIteratorRangeGenerator<BoundedLoop>,
+            ));
     }
 }
 
@@ -5378,23 +5298,21 @@ impl ParamGenerator<BoundedPartialLoop> {
     #[inline]
     pub unsafe fn internal_begin_const_b2b2b(ret: *mut ParamIterator<BoundedPartialLoop>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<BoundedPartialLoop>::new(ValuesInIteratorRangeGenerator::<
-            BoundedPartialLoop,
-            vector_BoundedPartialLoop,
-        >::internal_Begin_const_9023a(
-            this_1 as *const ValuesInIteratorRangeGenerator<BoundedPartialLoop, vector_BoundedPartialLoop>,
-        ));
+        *ret = ParamIterator::<BoundedPartialLoop>::new(
+            <ValuesInIteratorRangeGenerator<BoundedPartialLoop>>::internal_Begin_const_9023a(
+                this_1 as *const ValuesInIteratorRangeGenerator<BoundedPartialLoop>,
+            ),
+        );
     }
 
     #[inline]
     pub unsafe fn internal_end_const_323c1(ret: *mut ParamIterator<BoundedPartialLoop>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<BoundedPartialLoop>::new(ValuesInIteratorRangeGenerator::<
-            BoundedPartialLoop,
-            vector_BoundedPartialLoop,
-        >::internal_End_const_ff0a9(
-            this_1 as *const ValuesInIteratorRangeGenerator<BoundedPartialLoop, vector_BoundedPartialLoop>,
-        ));
+        *ret = ParamIterator::<BoundedPartialLoop>::new(
+            <ValuesInIteratorRangeGenerator<BoundedPartialLoop>>::internal_End_const_ff0a9(
+                this_1 as *const ValuesInIteratorRangeGenerator<BoundedPartialLoop>,
+            ),
+        );
     }
 }
 
@@ -5409,23 +5327,21 @@ impl ParamGenerator<OverflowBinopOp> {
     #[inline]
     pub unsafe fn internal_begin_const_530fe(ret: *mut ParamIterator<OverflowBinopOp>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<OverflowBinopOp>::new(ValuesInIteratorRangeGenerator::<
-            OverflowBinopOp,
-            vector_OverflowBinopOp,
-        >::internal_Begin_const_3580f(
-            this_1 as *const ValuesInIteratorRangeGenerator<OverflowBinopOp, vector_OverflowBinopOp>,
-        ));
+        *ret = ParamIterator::<OverflowBinopOp>::new(
+            <ValuesInIteratorRangeGenerator<OverflowBinopOp>>::internal_Begin_const_3580f(
+                this_1 as *const ValuesInIteratorRangeGenerator<OverflowBinopOp>,
+            ),
+        );
     }
 
     #[inline]
     pub unsafe fn internal_end_const_dfceb(ret: *mut ParamIterator<OverflowBinopOp>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<OverflowBinopOp>::new(ValuesInIteratorRangeGenerator::<
-            OverflowBinopOp,
-            vector_OverflowBinopOp,
-        >::internal_End_const_8bad5(
-            this_1 as *const ValuesInIteratorRangeGenerator<OverflowBinopOp, vector_OverflowBinopOp>,
-        ));
+        *ret = ParamIterator::<OverflowBinopOp>::new(
+            <ValuesInIteratorRangeGenerator<OverflowBinopOp>>::internal_End_const_8bad5(
+                this_1 as *const ValuesInIteratorRangeGenerator<OverflowBinopOp>,
+            ),
+        );
     }
 }
 
@@ -5440,23 +5356,21 @@ impl ParamGenerator<ShuffleWithZeroInput> {
     #[inline]
     pub unsafe fn internal_begin_const_7b530(ret: *mut ParamIterator<ShuffleWithZeroInput>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<ShuffleWithZeroInput>::new(ValuesInIteratorRangeGenerator::<
-            ShuffleWithZeroInput,
-            vector_ShuffleWithZeroInput,
-        >::internal_Begin_const_f547f(
-            this_1 as *const ValuesInIteratorRangeGenerator<ShuffleWithZeroInput, vector_ShuffleWithZeroInput>,
-        ));
+        *ret = ParamIterator::<ShuffleWithZeroInput>::new(
+            <ValuesInIteratorRangeGenerator<ShuffleWithZeroInput>>::internal_Begin_const_f547f(
+                this_1 as *const ValuesInIteratorRangeGenerator<ShuffleWithZeroInput>,
+            ),
+        );
     }
 
     #[inline]
     pub unsafe fn internal_end_const_e6cd4(ret: *mut ParamIterator<ShuffleWithZeroInput>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<ShuffleWithZeroInput>::new(ValuesInIteratorRangeGenerator::<
-            ShuffleWithZeroInput,
-            vector_ShuffleWithZeroInput,
-        >::internal_End_const_02b22(
-            this_1 as *const ValuesInIteratorRangeGenerator<ShuffleWithZeroInput, vector_ShuffleWithZeroInput>,
-        ));
+        *ret = ParamIterator::<ShuffleWithZeroInput>::new(
+            <ValuesInIteratorRangeGenerator<ShuffleWithZeroInput>>::internal_End_const_02b22(
+                this_1 as *const ValuesInIteratorRangeGenerator<ShuffleWithZeroInput>,
+            ),
+        );
     }
 }
 
@@ -5471,23 +5385,21 @@ impl ParamGenerator<SwizzleConstants> {
     #[inline]
     pub unsafe fn internal_begin_const_69296(ret: *mut ParamIterator<SwizzleConstants>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<SwizzleConstants>::new(ValuesInIteratorRangeGenerator::<
-            SwizzleConstants,
-            vector_SwizzleConstants,
-        >::internal_Begin_const_ecdbc(
-            this_1 as *const ValuesInIteratorRangeGenerator<SwizzleConstants, vector_SwizzleConstants>,
-        ));
+        *ret = ParamIterator::<SwizzleConstants>::new(
+            <ValuesInIteratorRangeGenerator<SwizzleConstants>>::internal_Begin_const_ecdbc(
+                this_1 as *const ValuesInIteratorRangeGenerator<SwizzleConstants>,
+            ),
+        );
     }
 
     #[inline]
     pub unsafe fn internal_end_const_ce606(ret: *mut ParamIterator<SwizzleConstants>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<SwizzleConstants>::new(ValuesInIteratorRangeGenerator::<
-            SwizzleConstants,
-            vector_SwizzleConstants,
-        >::internal_End_const_560b6(
-            this_1 as *const ValuesInIteratorRangeGenerator<SwizzleConstants, vector_SwizzleConstants>,
-        ));
+        *ret = ParamIterator::<SwizzleConstants>::new(
+            <ValuesInIteratorRangeGenerator<SwizzleConstants>>::internal_End_const_560b6(
+                this_1 as *const ValuesInIteratorRangeGenerator<SwizzleConstants>,
+            ),
+        );
     }
 }
 
@@ -5503,8 +5415,8 @@ impl ParamGenerator<TestCaseData> {
     pub unsafe fn internal_begin_const_539c6(ret: *mut ParamIterator<TestCaseData>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
         *ret = ParamIterator::<TestCaseData>::new(
-            ValuesInIteratorRangeGenerator::<TestCaseData, vector_TestCaseData>::internal_Begin_const_3714c(
-                this_1 as *const ValuesInIteratorRangeGenerator<TestCaseData, vector_TestCaseData>,
+            <ValuesInIteratorRangeGenerator<TestCaseData>>::internal_Begin_const_3714c(
+                this_1 as *const ValuesInIteratorRangeGenerator<TestCaseData>,
             ),
         );
     }
@@ -5513,8 +5425,8 @@ impl ParamGenerator<TestCaseData> {
     pub unsafe fn internal_end_const_bec97(ret: *mut ParamIterator<TestCaseData>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
         *ret = ParamIterator::<TestCaseData>::new(
-            ValuesInIteratorRangeGenerator::<TestCaseData, vector_TestCaseData>::internal_End_const_d6c2c(
-                this_1 as *const ValuesInIteratorRangeGenerator<TestCaseData, vector_TestCaseData>,
+            <ValuesInIteratorRangeGenerator<TestCaseData>>::internal_End_const_d6c2c(
+                this_1 as *const ValuesInIteratorRangeGenerator<TestCaseData>,
             ),
         );
     }
@@ -5558,21 +5470,18 @@ impl ParamGenerator<ValueType> {
     #[inline]
     pub unsafe fn internal_begin_const_3e6d2(ret: *mut ParamIterator<ValueType>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<ValueType>::new(
-            ValuesInIteratorRangeGenerator::<ValueType, vector_ValueType>::internal_Begin_const_144f4(
-                this_1 as *const ValuesInIteratorRangeGenerator<ValueType, vector_ValueType>,
-            ),
-        );
+        *ret =
+            ParamIterator::<ValueType>::new(<ValuesInIteratorRangeGenerator<ValueType>>::internal_Begin_const_144f4(
+                this_1 as *const ValuesInIteratorRangeGenerator<ValueType>,
+            ));
     }
 
     #[inline]
     pub unsafe fn internal_end_const_34b93(ret: *mut ParamIterator<ValueType>, this: *const Self) {
         let this_1 = (*this).impl_.op_arrow();
-        *ret = ParamIterator::<ValueType>::new(
-            ValuesInIteratorRangeGenerator::<ValueType, vector_ValueType>::internal_End_const_bcd7d(
-                this_1 as *const ValuesInIteratorRangeGenerator<ValueType, vector_ValueType>,
-            ),
-        );
+        *ret = ParamIterator::<ValueType>::new(<ValuesInIteratorRangeGenerator<ValueType>>::internal_End_const_bcd7d(
+            this_1 as *const ValuesInIteratorRangeGenerator<ValueType>,
+        ));
     }
 }
 
@@ -5829,35 +5738,35 @@ pub static ValuesInIteratorRangeGenerator_bool_VTABLE: rt::Const<(
 },));
 
 pub static ValuesInIteratorRangeGenerator_i32_VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_vtable<i32, vector_i32>>,
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<i32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: ValuesInIteratorRangeGenerator_vtable::<i32, vector_i32> {
-        destroy: ValuesInIteratorRangeGenerator::<i32, vector_i32>::internal_dtor_04cb5,
+        destroy: <ValuesInIteratorRangeGenerator<i32>>::internal_dtor_04cb5,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator::<i32, vector_i32>::internal_dtor_04cb5(p0);
+            <ValuesInIteratorRangeGenerator<i32>>::internal_dtor_04cb5(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Begin: ValuesInIteratorRangeGenerator::<i32, vector_i32>::internal_Begin_const_61233,
-        End: ValuesInIteratorRangeGenerator::<i32, vector_i32>::internal_End_const_16653,
+        Begin: <ValuesInIteratorRangeGenerator<i32>>::internal_Begin_const_61233,
+        End: <ValuesInIteratorRangeGenerator<i32>>::internal_End_const_16653,
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static ValuesInIteratorRangeGenerator_path_VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_vtable<path, vector_path>>,
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<path>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: ValuesInIteratorRangeGenerator_vtable::<path, vector_path> {
-        destroy: ValuesInIteratorRangeGenerator::<path, vector_path>::internal_dtor_55c4f,
+        destroy: <ValuesInIteratorRangeGenerator<path>>::internal_dtor_55c4f,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator::<path, vector_path>::internal_dtor_55c4f(p0);
+            <ValuesInIteratorRangeGenerator<path>>::internal_dtor_55c4f(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Begin: ValuesInIteratorRangeGenerator::<path, vector_path>::internal_Begin_const_50329,
-        End: ValuesInIteratorRangeGenerator::<path, vector_path>::internal_End_const_4ffe2,
+        Begin: <ValuesInIteratorRangeGenerator<path>>::internal_Begin_const_50329,
+        End: <ValuesInIteratorRangeGenerator<path>>::internal_End_const_4ffe2,
         _of: std::marker::PhantomData,
     },
 },));
@@ -5880,18 +5789,18 @@ pub static ValuesInIteratorRangeGenerator_SharedFlag_VTABLE: rt::Const<(
 },));
 
 pub static ValuesInIteratorRangeGenerator_FlagAndName_VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_vtable<FlagAndName, vector_FlagAndName>>,
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<FlagAndName>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: ValuesInIteratorRangeGenerator_vtable::<FlagAndName, vector_FlagAndName> {
-        destroy: ValuesInIteratorRangeGenerator::<FlagAndName, vector_FlagAndName>::internal_dtor_2942b,
+        destroy: <ValuesInIteratorRangeGenerator<FlagAndName>>::internal_dtor_2942b,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator::<FlagAndName, vector_FlagAndName>::internal_dtor_2942b(p0);
+            <ValuesInIteratorRangeGenerator<FlagAndName>>::internal_dtor_2942b(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Begin: ValuesInIteratorRangeGenerator::<FlagAndName, vector_FlagAndName>::internal_Begin_const_90e18,
-        End: ValuesInIteratorRangeGenerator::<FlagAndName, vector_FlagAndName>::internal_End_const_73dfe,
+        Begin: <ValuesInIteratorRangeGenerator<FlagAndName>>::internal_Begin_const_90e18,
+        End: <ValuesInIteratorRangeGenerator<FlagAndName>>::internal_End_const_73dfe,
         _of: std::marker::PhantomData,
     },
 },));
@@ -5914,76 +5823,86 @@ pub static ValuesInIteratorRangeGenerator_MachineRepresentation_VTABLE: rt::Cons
 },));
 
 pub static ValuesInIteratorRangeGenerator_MachineType_VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_vtable<MachineType, vector_MachineType>>,
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<MachineType>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: ValuesInIteratorRangeGenerator_vtable::<MachineType, vector_MachineType> {
-        destroy: ValuesInIteratorRangeGenerator::<MachineType, vector_MachineType>::internal_dtor_92aab,
+        destroy: <ValuesInIteratorRangeGenerator<MachineType>>::internal_dtor_92aab,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator::<MachineType, vector_MachineType>::internal_dtor_92aab(p0);
+            <ValuesInIteratorRangeGenerator<MachineType>>::internal_dtor_92aab(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Begin: ValuesInIteratorRangeGenerator::<MachineType, vector_MachineType>::internal_Begin_const_25c40,
-        End: ValuesInIteratorRangeGenerator::<MachineType, vector_MachineType>::internal_End_const_8f3ba,
+        Begin: <ValuesInIteratorRangeGenerator<MachineType>>::internal_Begin_const_25c40,
+        End: <ValuesInIteratorRangeGenerator<MachineType>>::internal_End_const_8f3ba,
         _of: std::marker::PhantomData,
     },
 },));
 
-pub static ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_VTABLE: rt::Const<(rt::VTable<ValuesInIteratorRangeGenerator_vtable<MicrotaskQueueTestConfig, vector_MicrotaskQueueTestConfig>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ValuesInIteratorRangeGenerator_vtable::<MicrotaskQueueTestConfig, vector_MicrotaskQueueTestConfig> { destroy: ValuesInIteratorRangeGenerator::<MicrotaskQueueTestConfig, vector_MicrotaskQueueTestConfig>::internal_dtor_7606a, delete: |p0| unsafe {
-        ValuesInIteratorRangeGenerator::<MicrotaskQueueTestConfig, vector_MicrotaskQueueTestConfig>::internal_dtor_7606a(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, Begin: ValuesInIteratorRangeGenerator::<MicrotaskQueueTestConfig, vector_MicrotaskQueueTestConfig>::internal_Begin_const_07f1d, End: ValuesInIteratorRangeGenerator::<MicrotaskQueueTestConfig, vector_MicrotaskQueueTestConfig>::internal_End_const_8bb0f, _of: std::marker::PhantomData } },
-));
+pub static ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_VTABLE: rt::Const<(
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<MicrotaskQueueTestConfig>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ValuesInIteratorRangeGenerator_vtable::<MicrotaskQueueTestConfig, vector_MicrotaskQueueTestConfig> {
+        destroy: <ValuesInIteratorRangeGenerator<MicrotaskQueueTestConfig>>::internal_dtor_7606a,
+        delete: |p0| unsafe {
+            <ValuesInIteratorRangeGenerator<MicrotaskQueueTestConfig>>::internal_dtor_7606a(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        Begin: <ValuesInIteratorRangeGenerator<MicrotaskQueueTestConfig>>::internal_Begin_const_07f1d,
+        End: <ValuesInIteratorRangeGenerator<MicrotaskQueueTestConfig>>::internal_End_const_8bb0f,
+        _of: std::marker::PhantomData,
+    },
+},));
 
 pub static ValuesInIteratorRangeGenerator_FunctionId_VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_vtable<i32, vector_i32>>,
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<i32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: ValuesInIteratorRangeGenerator_vtable::<i32, vector_i32> {
-        destroy: ValuesInIteratorRangeGenerator::<i32, vector_i32>::internal_dtor_1f1aa,
+        destroy: <ValuesInIteratorRangeGenerator<i32>>::internal_dtor_1f1aa,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator::<i32, vector_i32>::internal_dtor_1f1aa(p0);
+            <ValuesInIteratorRangeGenerator<i32>>::internal_dtor_1f1aa(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Begin: ValuesInIteratorRangeGenerator::<i32, vector_i32>::internal_Begin_const_b300e,
-        End: ValuesInIteratorRangeGenerator::<i32, vector_i32>::internal_End_const_df5d9,
+        Begin: <ValuesInIteratorRangeGenerator<i32>>::internal_Begin_const_b300e,
+        End: <ValuesInIteratorRangeGenerator<i32>>::internal_End_const_df5d9,
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static ValuesInIteratorRangeGenerator_ParameterType_VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_vtable<i32, vector_i32>>,
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<i32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: ValuesInIteratorRangeGenerator_vtable::<i32, vector_i32> {
-        destroy: ValuesInIteratorRangeGenerator::<i32, vector_i32>::internal_dtor_97e7d,
+        destroy: <ValuesInIteratorRangeGenerator<i32>>::internal_dtor_97e7d,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator::<i32, vector_i32>::internal_dtor_97e7d(p0);
+            <ValuesInIteratorRangeGenerator<i32>>::internal_dtor_97e7d(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Begin: ValuesInIteratorRangeGenerator::<i32, vector_i32>::internal_Begin_const_aa586,
-        End: ValuesInIteratorRangeGenerator::<i32, vector_i32>::internal_End_const_bd184,
+        Begin: <ValuesInIteratorRangeGenerator<i32>>::internal_Begin_const_aa586,
+        End: <ValuesInIteratorRangeGenerator<i32>>::internal_End_const_bd184,
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static ValuesInIteratorRangeGenerator_ElementAccess_VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_vtable<ElementAccess, vector_ElementAccess>>,
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<ElementAccess>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: ValuesInIteratorRangeGenerator_vtable::<ElementAccess, vector_ElementAccess> {
-        destroy: ValuesInIteratorRangeGenerator::<ElementAccess, vector_ElementAccess>::internal_dtor_8c0a4,
+        destroy: <ValuesInIteratorRangeGenerator<ElementAccess>>::internal_dtor_8c0a4,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator::<ElementAccess, vector_ElementAccess>::internal_dtor_8c0a4(p0);
+            <ValuesInIteratorRangeGenerator<ElementAccess>>::internal_dtor_8c0a4(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Begin: ValuesInIteratorRangeGenerator::<ElementAccess, vector_ElementAccess>::internal_Begin_const_16ee4,
-        End: ValuesInIteratorRangeGenerator::<ElementAccess, vector_ElementAccess>::internal_End_const_78a2f,
+        Begin: <ValuesInIteratorRangeGenerator<ElementAccess>>::internal_Begin_const_16ee4,
+        End: <ValuesInIteratorRangeGenerator<ElementAccess>>::internal_End_const_78a2f,
         _of: std::marker::PhantomData,
     },
 },));
@@ -6005,248 +5924,269 @@ pub static ValuesInIteratorRangeGenerator_WriteBarrierKind_VTABLE: rt::Const<(
     },
 },));
 
-pub static internal_ValuesInIteratorRangeGenerator_SharedOperator_VTABLE_89774: rt::Const<(rt::VTable<ValuesInIteratorRangeGenerator_vtable<SharedOperator, __Cr_vector_SharedOperator_8ccd9>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ValuesInIteratorRangeGenerator_vtable::<SharedOperator, __Cr_vector_SharedOperator_8ccd9> { destroy: ValuesInIteratorRangeGenerator::<SharedOperator, __Cr_vector_SharedOperator_8ccd9>::internal_dtor_573aa, delete: |p0| unsafe {
-        ValuesInIteratorRangeGenerator::<SharedOperator, __Cr_vector_SharedOperator_8ccd9>::internal_dtor_573aa(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, Begin: ValuesInIteratorRangeGenerator::<SharedOperator, __Cr_vector_SharedOperator_8ccd9>::internal_Begin_const_98276, End: ValuesInIteratorRangeGenerator::<SharedOperator, __Cr_vector_SharedOperator_8ccd9>::internal_End_const_0cd7d, _of: std::marker::PhantomData } },
-));
-
-pub static internal_ValuesInIteratorRangeGenerator_SharedOperator_VTABLE_0f44f: rt::Const<(
-    rt::VTable<
-        ValuesInIteratorRangeGenerator_vtable<
-            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-            __Cr_vector_SharedOperator_f8759,
-        >,
-    >,
+pub static internal_ValuesInIteratorRangeGenerator_SharedOperator_VTABLE_89774: rt::Const<(
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<SharedOperator>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ValuesInIteratorRangeGenerator_vtable::<
-        crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-        __Cr_vector_SharedOperator_f8759,
-    > {
-        destroy: ValuesInIteratorRangeGenerator::<
-            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-            __Cr_vector_SharedOperator_f8759,
-        >::internal_dtor_52112,
+    slots: ValuesInIteratorRangeGenerator_vtable::<SharedOperator, __Cr_vector_SharedOperator_8ccd9> {
+        destroy: <ValuesInIteratorRangeGenerator<SharedOperator>>::internal_dtor_573aa,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator::<
-                crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-                __Cr_vector_SharedOperator_f8759,
-            >::internal_dtor_52112(p0);
+            <ValuesInIteratorRangeGenerator<SharedOperator>>::internal_dtor_573aa(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Begin: ValuesInIteratorRangeGenerator::<
-            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-            __Cr_vector_SharedOperator_f8759,
-        >::internal_Begin_const_d2d20,
-        End: ValuesInIteratorRangeGenerator::<
-            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-            __Cr_vector_SharedOperator_f8759,
-        >::internal_End_const_003a6,
+        Begin: <ValuesInIteratorRangeGenerator<SharedOperator>>::internal_Begin_const_98276,
+        End: <ValuesInIteratorRangeGenerator<SharedOperator>>::internal_End_const_0cd7d,
         _of: std::marker::PhantomData,
     },
 },));
 
+pub static internal_ValuesInIteratorRangeGenerator_SharedOperator_VTABLE_0f44f: rt::Const<(
+    rt::VTable<
+        ValuesInIteratorRangeGenerator_vtable<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots:
+        ValuesInIteratorRangeGenerator_vtable::<
+            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+            __Cr_vector_SharedOperator_f8759,
+        > {
+            destroy: <ValuesInIteratorRangeGenerator<
+                crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+            >>::internal_dtor_52112,
+            delete: |p0| unsafe {
+                <ValuesInIteratorRangeGenerator<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>>::internal_dtor_52112(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            Begin: <ValuesInIteratorRangeGenerator<
+                crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+            >>::internal_Begin_const_d2d20,
+            End: <ValuesInIteratorRangeGenerator<
+                crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+            >>::internal_End_const_003a6,
+            _of: std::marker::PhantomData,
+        },
+},));
+
 pub static ValuesInIteratorRangeGenerator_PureOperator_VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_vtable<PureOperator, vector_PureOperator>>,
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<PureOperator>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: ValuesInIteratorRangeGenerator_vtable::<PureOperator, vector_PureOperator> {
-        destroy: ValuesInIteratorRangeGenerator::<PureOperator, vector_PureOperator>::internal_dtor_94a0d,
+        destroy: <ValuesInIteratorRangeGenerator<PureOperator>>::internal_dtor_94a0d,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator::<PureOperator, vector_PureOperator>::internal_dtor_94a0d(p0);
+            <ValuesInIteratorRangeGenerator<PureOperator>>::internal_dtor_94a0d(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Begin: ValuesInIteratorRangeGenerator::<PureOperator, vector_PureOperator>::internal_Begin_const_a20a4,
-        End: ValuesInIteratorRangeGenerator::<PureOperator, vector_PureOperator>::internal_End_const_376a9,
+        Begin: <ValuesInIteratorRangeGenerator<PureOperator>>::internal_Begin_const_a20a4,
+        End: <ValuesInIteratorRangeGenerator<PureOperator>>::internal_End_const_376a9,
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static ValuesInIteratorRangeGenerator_BinaryOperation_VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_vtable<BinaryOperation, vector_BinaryOperation>>,
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<BinaryOperation>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: ValuesInIteratorRangeGenerator_vtable::<BinaryOperation, vector_BinaryOperation> {
-        destroy: ValuesInIteratorRangeGenerator::<BinaryOperation, vector_BinaryOperation>::internal_dtor_ec2cf,
+        destroy: <ValuesInIteratorRangeGenerator<BinaryOperation>>::internal_dtor_ec2cf,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator::<BinaryOperation, vector_BinaryOperation>::internal_dtor_ec2cf(p0);
+            <ValuesInIteratorRangeGenerator<BinaryOperation>>::internal_dtor_ec2cf(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Begin: ValuesInIteratorRangeGenerator::<BinaryOperation, vector_BinaryOperation>::internal_Begin_const_2563c,
-        End: ValuesInIteratorRangeGenerator::<BinaryOperation, vector_BinaryOperation>::internal_End_const_83d30,
+        Begin: <ValuesInIteratorRangeGenerator<BinaryOperation>>::internal_Begin_const_2563c,
+        End: <ValuesInIteratorRangeGenerator<BinaryOperation>>::internal_End_const_83d30,
         _of: std::marker::PhantomData,
     },
 },));
 
-pub static ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_VTABLE: rt::Const<(rt::VTable<ValuesInIteratorRangeGenerator_vtable<LoadWithToInt64Extension, vector_LoadWithToInt64Extension>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ValuesInIteratorRangeGenerator_vtable::<LoadWithToInt64Extension, vector_LoadWithToInt64Extension> { destroy: ValuesInIteratorRangeGenerator::<LoadWithToInt64Extension, vector_LoadWithToInt64Extension>::internal_dtor_84f50, delete: |p0| unsafe {
-        ValuesInIteratorRangeGenerator::<LoadWithToInt64Extension, vector_LoadWithToInt64Extension>::internal_dtor_84f50(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, Begin: ValuesInIteratorRangeGenerator::<LoadWithToInt64Extension, vector_LoadWithToInt64Extension>::internal_Begin_const_919a1, End: ValuesInIteratorRangeGenerator::<LoadWithToInt64Extension, vector_LoadWithToInt64Extension>::internal_End_const_5aae4, _of: std::marker::PhantomData } },
-));
+pub static ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_VTABLE: rt::Const<(
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<LoadWithToInt64Extension>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ValuesInIteratorRangeGenerator_vtable::<LoadWithToInt64Extension, vector_LoadWithToInt64Extension> {
+        destroy: <ValuesInIteratorRangeGenerator<LoadWithToInt64Extension>>::internal_dtor_84f50,
+        delete: |p0| unsafe {
+            <ValuesInIteratorRangeGenerator<LoadWithToInt64Extension>>::internal_dtor_84f50(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        Begin: <ValuesInIteratorRangeGenerator<LoadWithToInt64Extension>>::internal_Begin_const_919a1,
+        End: <ValuesInIteratorRangeGenerator<LoadWithToInt64Extension>>::internal_End_const_5aae4,
+        _of: std::marker::PhantomData,
+    },
+},));
 
 pub static ValuesInIteratorRangeGenerator_MachInst2_VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_vtable<MachInst2, vector_MachInst2>>,
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<MachInst2>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: ValuesInIteratorRangeGenerator_vtable::<MachInst2, vector_MachInst2> {
-        destroy: ValuesInIteratorRangeGenerator::<MachInst2, vector_MachInst2>::internal_dtor_ff49b,
+        destroy: <ValuesInIteratorRangeGenerator<MachInst2>>::internal_dtor_ff49b,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator::<MachInst2, vector_MachInst2>::internal_dtor_ff49b(p0);
+            <ValuesInIteratorRangeGenerator<MachInst2>>::internal_dtor_ff49b(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Begin: ValuesInIteratorRangeGenerator::<MachInst2, vector_MachInst2>::internal_Begin_const_38880,
-        End: ValuesInIteratorRangeGenerator::<MachInst2, vector_MachInst2>::internal_End_const_df65e,
+        Begin: <ValuesInIteratorRangeGenerator<MachInst2>>::internal_Begin_const_38880,
+        End: <ValuesInIteratorRangeGenerator<MachInst2>>::internal_End_const_df65e,
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static ValuesInIteratorRangeGenerator_MemoryAccess_VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_vtable<MemoryAccess, vector_MemoryAccess>>,
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<MemoryAccess>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: ValuesInIteratorRangeGenerator_vtable::<MemoryAccess, vector_MemoryAccess> {
-        destroy: ValuesInIteratorRangeGenerator::<MemoryAccess, vector_MemoryAccess>::internal_dtor_671a9,
+        destroy: <ValuesInIteratorRangeGenerator<MemoryAccess>>::internal_dtor_671a9,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator::<MemoryAccess, vector_MemoryAccess>::internal_dtor_671a9(p0);
+            <ValuesInIteratorRangeGenerator<MemoryAccess>>::internal_dtor_671a9(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Begin: ValuesInIteratorRangeGenerator::<MemoryAccess, vector_MemoryAccess>::internal_Begin_const_4d4ab,
-        End: ValuesInIteratorRangeGenerator::<MemoryAccess, vector_MemoryAccess>::internal_End_const_51053,
+        Begin: <ValuesInIteratorRangeGenerator<MemoryAccess>>::internal_Begin_const_4d4ab,
+        End: <ValuesInIteratorRangeGenerator<MemoryAccess>>::internal_End_const_51053,
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static ValuesInIteratorRangeGenerator_AddOrSub128_VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_vtable<AddOrSub128, vector_AddOrSub128>>,
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<AddOrSub128>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: ValuesInIteratorRangeGenerator_vtable::<AddOrSub128, vector_AddOrSub128> {
-        destroy: ValuesInIteratorRangeGenerator::<AddOrSub128, vector_AddOrSub128>::internal_dtor_29b8b,
+        destroy: <ValuesInIteratorRangeGenerator<AddOrSub128>>::internal_dtor_29b8b,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator::<AddOrSub128, vector_AddOrSub128>::internal_dtor_29b8b(p0);
+            <ValuesInIteratorRangeGenerator<AddOrSub128>>::internal_dtor_29b8b(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Begin: ValuesInIteratorRangeGenerator::<AddOrSub128, vector_AddOrSub128>::internal_Begin_const_91e4f,
-        End: ValuesInIteratorRangeGenerator::<AddOrSub128, vector_AddOrSub128>::internal_End_const_743e4,
+        Begin: <ValuesInIteratorRangeGenerator<AddOrSub128>>::internal_Begin_const_91e4f,
+        End: <ValuesInIteratorRangeGenerator<AddOrSub128>>::internal_End_const_743e4,
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static ValuesInIteratorRangeGenerator_ArchShuffle_VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_vtable<ArchShuffle, vector_ArchShuffle>>,
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<ArchShuffle>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: ValuesInIteratorRangeGenerator_vtable::<ArchShuffle, vector_ArchShuffle> {
-        destroy: ValuesInIteratorRangeGenerator::<ArchShuffle, vector_ArchShuffle>::internal_dtor_a8ce1,
+        destroy: <ValuesInIteratorRangeGenerator<ArchShuffle>>::internal_dtor_a8ce1,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator::<ArchShuffle, vector_ArchShuffle>::internal_dtor_a8ce1(p0);
+            <ValuesInIteratorRangeGenerator<ArchShuffle>>::internal_dtor_a8ce1(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Begin: ValuesInIteratorRangeGenerator::<ArchShuffle, vector_ArchShuffle>::internal_Begin_const_5dbe0,
-        End: ValuesInIteratorRangeGenerator::<ArchShuffle, vector_ArchShuffle>::internal_End_const_01741,
+        Begin: <ValuesInIteratorRangeGenerator<ArchShuffle>>::internal_Begin_const_5dbe0,
+        End: <ValuesInIteratorRangeGenerator<ArchShuffle>>::internal_End_const_01741,
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static ValuesInIteratorRangeGenerator_BoundedLoop_VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_vtable<BoundedLoop, vector_BoundedLoop>>,
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<BoundedLoop>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: ValuesInIteratorRangeGenerator_vtable::<BoundedLoop, vector_BoundedLoop> {
-        destroy: ValuesInIteratorRangeGenerator::<BoundedLoop, vector_BoundedLoop>::internal_dtor_16c6c,
+        destroy: <ValuesInIteratorRangeGenerator<BoundedLoop>>::internal_dtor_16c6c,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator::<BoundedLoop, vector_BoundedLoop>::internal_dtor_16c6c(p0);
+            <ValuesInIteratorRangeGenerator<BoundedLoop>>::internal_dtor_16c6c(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Begin: ValuesInIteratorRangeGenerator::<BoundedLoop, vector_BoundedLoop>::internal_Begin_const_2ffd6,
-        End: ValuesInIteratorRangeGenerator::<BoundedLoop, vector_BoundedLoop>::internal_End_const_ffccc,
+        Begin: <ValuesInIteratorRangeGenerator<BoundedLoop>>::internal_Begin_const_2ffd6,
+        End: <ValuesInIteratorRangeGenerator<BoundedLoop>>::internal_End_const_ffccc,
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static ValuesInIteratorRangeGenerator_BoundedPartialLoop_VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_vtable<BoundedPartialLoop, vector_BoundedPartialLoop>>,
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<BoundedPartialLoop>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: ValuesInIteratorRangeGenerator_vtable::<BoundedPartialLoop, vector_BoundedPartialLoop> {
-        destroy: ValuesInIteratorRangeGenerator::<BoundedPartialLoop, vector_BoundedPartialLoop>::internal_dtor_c75db,
+        destroy: <ValuesInIteratorRangeGenerator<BoundedPartialLoop>>::internal_dtor_c75db,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator::<BoundedPartialLoop, vector_BoundedPartialLoop>::internal_dtor_c75db(p0);
+            <ValuesInIteratorRangeGenerator<BoundedPartialLoop>>::internal_dtor_c75db(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Begin:
-            ValuesInIteratorRangeGenerator::<BoundedPartialLoop, vector_BoundedPartialLoop>::internal_Begin_const_9023a,
-        End: ValuesInIteratorRangeGenerator::<BoundedPartialLoop, vector_BoundedPartialLoop>::internal_End_const_ff0a9,
+        Begin: <ValuesInIteratorRangeGenerator<BoundedPartialLoop>>::internal_Begin_const_9023a,
+        End: <ValuesInIteratorRangeGenerator<BoundedPartialLoop>>::internal_End_const_ff0a9,
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static ValuesInIteratorRangeGenerator_OverflowBinopOp_VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_vtable<OverflowBinopOp, vector_OverflowBinopOp>>,
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<OverflowBinopOp>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: ValuesInIteratorRangeGenerator_vtable::<OverflowBinopOp, vector_OverflowBinopOp> {
-        destroy: ValuesInIteratorRangeGenerator::<OverflowBinopOp, vector_OverflowBinopOp>::internal_dtor_1c8d5,
+        destroy: <ValuesInIteratorRangeGenerator<OverflowBinopOp>>::internal_dtor_1c8d5,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator::<OverflowBinopOp, vector_OverflowBinopOp>::internal_dtor_1c8d5(p0);
+            <ValuesInIteratorRangeGenerator<OverflowBinopOp>>::internal_dtor_1c8d5(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Begin: ValuesInIteratorRangeGenerator::<OverflowBinopOp, vector_OverflowBinopOp>::internal_Begin_const_3580f,
-        End: ValuesInIteratorRangeGenerator::<OverflowBinopOp, vector_OverflowBinopOp>::internal_End_const_8bad5,
+        Begin: <ValuesInIteratorRangeGenerator<OverflowBinopOp>>::internal_Begin_const_3580f,
+        End: <ValuesInIteratorRangeGenerator<OverflowBinopOp>>::internal_End_const_8bad5,
         _of: std::marker::PhantomData,
     },
 },));
 
-pub static ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_VTABLE: rt::Const<(rt::VTable<ValuesInIteratorRangeGenerator_vtable<ShuffleWithZeroInput, vector_ShuffleWithZeroInput>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ValuesInIteratorRangeGenerator_vtable::<ShuffleWithZeroInput, vector_ShuffleWithZeroInput> { destroy: ValuesInIteratorRangeGenerator::<ShuffleWithZeroInput, vector_ShuffleWithZeroInput>::internal_dtor_3024a, delete: |p0| unsafe {
-        ValuesInIteratorRangeGenerator::<ShuffleWithZeroInput, vector_ShuffleWithZeroInput>::internal_dtor_3024a(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, Begin: ValuesInIteratorRangeGenerator::<ShuffleWithZeroInput, vector_ShuffleWithZeroInput>::internal_Begin_const_f547f, End: ValuesInIteratorRangeGenerator::<ShuffleWithZeroInput, vector_ShuffleWithZeroInput>::internal_End_const_02b22, _of: std::marker::PhantomData } },
-));
+pub static ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_VTABLE: rt::Const<(
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<ShuffleWithZeroInput>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ValuesInIteratorRangeGenerator_vtable::<ShuffleWithZeroInput, vector_ShuffleWithZeroInput> {
+        destroy: <ValuesInIteratorRangeGenerator<ShuffleWithZeroInput>>::internal_dtor_3024a,
+        delete: |p0| unsafe {
+            <ValuesInIteratorRangeGenerator<ShuffleWithZeroInput>>::internal_dtor_3024a(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        Begin: <ValuesInIteratorRangeGenerator<ShuffleWithZeroInput>>::internal_Begin_const_f547f,
+        End: <ValuesInIteratorRangeGenerator<ShuffleWithZeroInput>>::internal_End_const_02b22,
+        _of: std::marker::PhantomData,
+    },
+},));
 
 pub static ValuesInIteratorRangeGenerator_SwizzleConstants_VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_vtable<SwizzleConstants, vector_SwizzleConstants>>,
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<SwizzleConstants>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: ValuesInIteratorRangeGenerator_vtable::<SwizzleConstants, vector_SwizzleConstants> {
-        destroy: ValuesInIteratorRangeGenerator::<SwizzleConstants, vector_SwizzleConstants>::internal_dtor_72afd,
+        destroy: <ValuesInIteratorRangeGenerator<SwizzleConstants>>::internal_dtor_72afd,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator::<SwizzleConstants, vector_SwizzleConstants>::internal_dtor_72afd(p0);
+            <ValuesInIteratorRangeGenerator<SwizzleConstants>>::internal_dtor_72afd(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Begin: ValuesInIteratorRangeGenerator::<SwizzleConstants, vector_SwizzleConstants>::internal_Begin_const_ecdbc,
-        End: ValuesInIteratorRangeGenerator::<SwizzleConstants, vector_SwizzleConstants>::internal_End_const_560b6,
+        Begin: <ValuesInIteratorRangeGenerator<SwizzleConstants>>::internal_Begin_const_ecdbc,
+        End: <ValuesInIteratorRangeGenerator<SwizzleConstants>>::internal_End_const_560b6,
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static ValuesInIteratorRangeGenerator_TestCaseData_VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_vtable<TestCaseData, vector_TestCaseData>>,
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<TestCaseData>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: ValuesInIteratorRangeGenerator_vtable::<TestCaseData, vector_TestCaseData> {
-        destroy: ValuesInIteratorRangeGenerator::<TestCaseData, vector_TestCaseData>::internal_dtor_c88a0,
+        destroy: <ValuesInIteratorRangeGenerator<TestCaseData>>::internal_dtor_c88a0,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator::<TestCaseData, vector_TestCaseData>::internal_dtor_c88a0(p0);
+            <ValuesInIteratorRangeGenerator<TestCaseData>>::internal_dtor_c88a0(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Begin: ValuesInIteratorRangeGenerator::<TestCaseData, vector_TestCaseData>::internal_Begin_const_3714c,
-        End: ValuesInIteratorRangeGenerator::<TestCaseData, vector_TestCaseData>::internal_End_const_d6c2c,
+        Begin: <ValuesInIteratorRangeGenerator<TestCaseData>>::internal_Begin_const_3714c,
+        End: <ValuesInIteratorRangeGenerator<TestCaseData>>::internal_End_const_d6c2c,
         _of: std::marker::PhantomData,
     },
 },));
@@ -6286,35 +6226,35 @@ pub static ValuesInIteratorRangeGenerator_CompileType_VTABLE: rt::Const<(
 },));
 
 pub static ValuesInIteratorRangeGenerator_TrapHandlerStyle_VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_vtable<i32, vector_i32>>,
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<i32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: ValuesInIteratorRangeGenerator_vtable::<i32, vector_i32> {
-        destroy: ValuesInIteratorRangeGenerator::<i32, vector_i32>::internal_dtor_92e52,
+        destroy: <ValuesInIteratorRangeGenerator<i32>>::internal_dtor_92e52,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator::<i32, vector_i32>::internal_dtor_92e52(p0);
+            <ValuesInIteratorRangeGenerator<i32>>::internal_dtor_92e52(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Begin: ValuesInIteratorRangeGenerator::<i32, vector_i32>::internal_Begin_const_89519,
-        End: ValuesInIteratorRangeGenerator::<i32, vector_i32>::internal_End_const_1975b,
+        Begin: <ValuesInIteratorRangeGenerator<i32>>::internal_Begin_const_89519,
+        End: <ValuesInIteratorRangeGenerator<i32>>::internal_End_const_1975b,
         _of: std::marker::PhantomData,
     },
 },));
 
 pub static ValuesInIteratorRangeGenerator_ValueType_VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_vtable<ValueType, vector_ValueType>>,
+    rt::VTable<ValuesInIteratorRangeGenerator_vtable<ValueType>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: ValuesInIteratorRangeGenerator_vtable::<ValueType, vector_ValueType> {
-        destroy: ValuesInIteratorRangeGenerator::<ValueType, vector_ValueType>::internal_dtor_18b12,
+        destroy: <ValuesInIteratorRangeGenerator<ValueType>>::internal_dtor_18b12,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator::<ValueType, vector_ValueType>::internal_dtor_18b12(p0);
+            <ValuesInIteratorRangeGenerator<ValueType>>::internal_dtor_18b12(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        Begin: ValuesInIteratorRangeGenerator::<ValueType, vector_ValueType>::internal_Begin_const_144f4,
-        End: ValuesInIteratorRangeGenerator::<ValueType, vector_ValueType>::internal_End_const_bcd7d,
+        Begin: <ValuesInIteratorRangeGenerator<ValueType>>::internal_Begin_const_144f4,
+        End: <ValuesInIteratorRangeGenerator<ValueType>>::internal_End_const_bcd7d,
         _of: std::marker::PhantomData,
     },
 },));
@@ -6323,8 +6263,8 @@ impl ValuesInIteratorRangeGenerator<bool, vector_bool> {
     #[inline]
     pub unsafe fn ctor___bit_iterator_vector_bool_1(
         this: *mut Self,
-        begin: __bit_iterator_vector_bool_1,
-        end: __bit_iterator_vector_bool_1,
+        begin: __bit_iterator<vector_bool, true>,
+        end: __bit_iterator<vector_bool, true>,
     ) {
         *(this as *mut ParamGeneratorInterface<bool>) = ParamGeneratorInterface::<bool>::internal_new_81094();
         (*this).base.vptr = &raw const ValuesInIteratorRangeGenerator_bool_VTABLE.0.0.slots as *const rt::Table;
@@ -6340,16 +6280,30 @@ impl ValuesInIteratorRangeGenerator<bool, vector_bool> {
 
     #[inline]
     pub unsafe fn internal_Begin_const_5f65e(this: *const Self) -> *mut ParamIteratorInterface<bool> {
-        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<bool, __bit_iterator_vector_bool_1>>()) as *mut ValuesInIteratorRangeGenerator_Iterator_<bool, __bit_iterator_vector_bool_1>, ValuesInIteratorRangeGenerator_Iterator_::<bool, __bit_iterator_vector_bool_1>::new_ParamGeneratorInterface_bool_ptr(this as *const ParamGeneratorInterface<bool>, vector_bool::begin_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<bool>
+        rt::new_at(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_bool_Iterator_>())
+                as *mut ValuesInIteratorRangeGenerator_bool_Iterator_,
+            ValuesInIteratorRangeGenerator_bool_Iterator_::new_ParamGeneratorInterface_bool_ptr(
+                this as *const ParamGeneratorInterface<bool>,
+                vector_bool::begin_const(&raw const (*this).container_),
+            ),
+        ) as *mut ParamIteratorInterface<bool>
     }
 
     #[inline]
     pub unsafe fn internal_End_const_31141(this: *const Self) -> *mut ParamIteratorInterface<bool> {
-        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<bool, __bit_iterator_vector_bool_1>>()) as *mut ValuesInIteratorRangeGenerator_Iterator_<bool, __bit_iterator_vector_bool_1>, ValuesInIteratorRangeGenerator_Iterator_::<bool, __bit_iterator_vector_bool_1>::new_ParamGeneratorInterface_bool_ptr(this as *const ParamGeneratorInterface<bool>, vector_bool::end_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<bool>
+        rt::new_at(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_bool_Iterator_>())
+                as *mut ValuesInIteratorRangeGenerator_bool_Iterator_,
+            ValuesInIteratorRangeGenerator_bool_Iterator_::new_ParamGeneratorInterface_bool_ptr(
+                this as *const ParamGeneratorInterface<bool>,
+                vector_bool::end_const(&raw const (*this).container_),
+            ),
+        ) as *mut ParamIteratorInterface<bool>
     }
 }
 
-impl ValuesInIteratorRangeGenerator<i32, vector_i32> {
+impl ValuesInIteratorRangeGenerator<i32> {
     #[inline]
     pub unsafe fn ctor___wrap_iter_const_i32_ptr(
         this: *mut Self,
@@ -6425,9 +6379,9 @@ impl ValuesInIteratorRangeGenerator<i32, vector_i32> {
     #[inline]
     pub unsafe fn internal_Begin_const_61233(this: *const Self) -> *mut ParamIteratorInterface<i32> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_i32_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_i32_Iterator_,
-            ValuesInIteratorRangeGenerator_i32_Iterator_::new_ParamGeneratorInterface_i32_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<i32>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<i32>,
+            <ValuesInIteratorRangeGenerator_Iterator_<i32>>::new_ParamGeneratorInterface_i32_ptr(
                 this as *const ParamGeneratorInterface<i32>,
                 vector_i32::begin_const(&raw const (*this).container_),
             ),
@@ -6437,9 +6391,9 @@ impl ValuesInIteratorRangeGenerator<i32, vector_i32> {
     #[inline]
     pub unsafe fn internal_Begin_const_b300e(this: *const Self) -> *mut ParamIteratorInterface<i32> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_i32_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_i32_Iterator_,
-            ValuesInIteratorRangeGenerator_i32_Iterator_::new_ParamGeneratorInterface_FunctionId_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<i32>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<i32>,
+            <ValuesInIteratorRangeGenerator_Iterator_<i32>>::new_ParamGeneratorInterface_FunctionId_ptr(
                 this as *const ParamGeneratorInterface<i32>,
                 vector_i32::begin_const(&raw const (*this).container_),
             ),
@@ -6449,9 +6403,9 @@ impl ValuesInIteratorRangeGenerator<i32, vector_i32> {
     #[inline]
     pub unsafe fn internal_Begin_const_aa586(this: *const Self) -> *mut ParamIteratorInterface<i32> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_i32_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_i32_Iterator_,
-            ValuesInIteratorRangeGenerator_i32_Iterator_::new_ParamGeneratorInterface_ParameterType_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<i32>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<i32>,
+            <ValuesInIteratorRangeGenerator_Iterator_<i32>>::new_ParamGeneratorInterface_ParameterType_ptr(
                 this as *const ParamGeneratorInterface<i32>,
                 vector_i32::begin_const(&raw const (*this).container_),
             ),
@@ -6461,9 +6415,9 @@ impl ValuesInIteratorRangeGenerator<i32, vector_i32> {
     #[inline]
     pub unsafe fn internal_Begin_const_89519(this: *const Self) -> *mut ParamIteratorInterface<i32> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_i32_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_i32_Iterator_,
-            ValuesInIteratorRangeGenerator_i32_Iterator_::new_ParamGeneratorInterface_TrapHandlerStyle_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<i32>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<i32>,
+            <ValuesInIteratorRangeGenerator_Iterator_<i32>>::new_ParamGeneratorInterface_TrapHandlerStyle_ptr(
                 this as *const ParamGeneratorInterface<i32>,
                 vector_i32::begin_const(&raw const (*this).container_),
             ),
@@ -6473,9 +6427,9 @@ impl ValuesInIteratorRangeGenerator<i32, vector_i32> {
     #[inline]
     pub unsafe fn internal_End_const_16653(this: *const Self) -> *mut ParamIteratorInterface<i32> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_i32_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_i32_Iterator_,
-            ValuesInIteratorRangeGenerator_i32_Iterator_::new_ParamGeneratorInterface_i32_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<i32>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<i32>,
+            <ValuesInIteratorRangeGenerator_Iterator_<i32>>::new_ParamGeneratorInterface_i32_ptr(
                 this as *const ParamGeneratorInterface<i32>,
                 vector_i32::end_const(&raw const (*this).container_),
             ),
@@ -6485,9 +6439,9 @@ impl ValuesInIteratorRangeGenerator<i32, vector_i32> {
     #[inline]
     pub unsafe fn internal_End_const_df5d9(this: *const Self) -> *mut ParamIteratorInterface<i32> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_i32_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_i32_Iterator_,
-            ValuesInIteratorRangeGenerator_i32_Iterator_::new_ParamGeneratorInterface_FunctionId_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<i32>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<i32>,
+            <ValuesInIteratorRangeGenerator_Iterator_<i32>>::new_ParamGeneratorInterface_FunctionId_ptr(
                 this as *const ParamGeneratorInterface<i32>,
                 vector_i32::end_const(&raw const (*this).container_),
             ),
@@ -6497,9 +6451,9 @@ impl ValuesInIteratorRangeGenerator<i32, vector_i32> {
     #[inline]
     pub unsafe fn internal_End_const_bd184(this: *const Self) -> *mut ParamIteratorInterface<i32> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_i32_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_i32_Iterator_,
-            ValuesInIteratorRangeGenerator_i32_Iterator_::new_ParamGeneratorInterface_ParameterType_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<i32>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<i32>,
+            <ValuesInIteratorRangeGenerator_Iterator_<i32>>::new_ParamGeneratorInterface_ParameterType_ptr(
                 this as *const ParamGeneratorInterface<i32>,
                 vector_i32::end_const(&raw const (*this).container_),
             ),
@@ -6509,9 +6463,9 @@ impl ValuesInIteratorRangeGenerator<i32, vector_i32> {
     #[inline]
     pub unsafe fn internal_End_const_1975b(this: *const Self) -> *mut ParamIteratorInterface<i32> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_i32_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_i32_Iterator_,
-            ValuesInIteratorRangeGenerator_i32_Iterator_::new_ParamGeneratorInterface_TrapHandlerStyle_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<i32>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<i32>,
+            <ValuesInIteratorRangeGenerator_Iterator_<i32>>::new_ParamGeneratorInterface_TrapHandlerStyle_ptr(
                 this as *const ParamGeneratorInterface<i32>,
                 vector_i32::end_const(&raw const (*this).container_),
             ),
@@ -6519,7 +6473,7 @@ impl ValuesInIteratorRangeGenerator<i32, vector_i32> {
     }
 }
 
-impl ValuesInIteratorRangeGenerator<path, vector_path> {
+impl ValuesInIteratorRangeGenerator<path> {
     #[inline]
     pub unsafe fn ctor___wrap_iter_const_path_ptr(
         this: *mut Self,
@@ -6541,9 +6495,9 @@ impl ValuesInIteratorRangeGenerator<path, vector_path> {
     #[inline]
     pub unsafe fn internal_Begin_const_50329(this: *const Self) -> *mut ParamIteratorInterface<path> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_path_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_path_Iterator_,
-            ValuesInIteratorRangeGenerator_path_Iterator_::new_ParamGeneratorInterface_path_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<path>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<path>,
+            <ValuesInIteratorRangeGenerator_Iterator_<path>>::new_ParamGeneratorInterface_path_ptr(
                 this as *const ParamGeneratorInterface<path>,
                 vector_path::begin_const(&raw const (*this).container_),
             ),
@@ -6553,9 +6507,9 @@ impl ValuesInIteratorRangeGenerator<path, vector_path> {
     #[inline]
     pub unsafe fn internal_End_const_4ffe2(this: *const Self) -> *mut ParamIteratorInterface<path> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_path_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_path_Iterator_,
-            ValuesInIteratorRangeGenerator_path_Iterator_::new_ParamGeneratorInterface_path_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<path>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<path>,
+            <ValuesInIteratorRangeGenerator_Iterator_<path>>::new_ParamGeneratorInterface_path_ptr(
                 this as *const ParamGeneratorInterface<path>,
                 vector_path::end_const(&raw const (*this).container_),
             ),
@@ -6607,7 +6561,7 @@ impl ValuesInIteratorRangeGenerator_SharedFlag {
     }
 }
 
-impl ValuesInIteratorRangeGenerator<FlagAndName, vector_FlagAndName> {
+impl ValuesInIteratorRangeGenerator<FlagAndName> {
     #[inline]
     pub unsafe fn ctor_1e1e(
         this: *mut Self,
@@ -6630,9 +6584,9 @@ impl ValuesInIteratorRangeGenerator<FlagAndName, vector_FlagAndName> {
     #[inline]
     pub unsafe fn internal_Begin_const_90e18(this: *const Self) -> *mut ParamIteratorInterface<FlagAndName> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_FlagAndName_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_FlagAndName_Iterator_,
-            ValuesInIteratorRangeGenerator_FlagAndName_Iterator_::new_ParamGeneratorInterface_FlagAndName_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<FlagAndName>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<FlagAndName>,
+            <ValuesInIteratorRangeGenerator_Iterator_<FlagAndName>>::new_ParamGeneratorInterface_FlagAndName_ptr(
                 this as *const ParamGeneratorInterface<FlagAndName>,
                 vector_FlagAndName::begin_const(&raw const (*this).container_),
             ),
@@ -6642,9 +6596,9 @@ impl ValuesInIteratorRangeGenerator<FlagAndName, vector_FlagAndName> {
     #[inline]
     pub unsafe fn internal_End_const_73dfe(this: *const Self) -> *mut ParamIteratorInterface<FlagAndName> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_FlagAndName_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_FlagAndName_Iterator_,
-            ValuesInIteratorRangeGenerator_FlagAndName_Iterator_::new_ParamGeneratorInterface_FlagAndName_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<FlagAndName>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<FlagAndName>,
+            <ValuesInIteratorRangeGenerator_Iterator_<FlagAndName>>::new_ParamGeneratorInterface_FlagAndName_ptr(
                 this as *const ParamGeneratorInterface<FlagAndName>,
                 vector_FlagAndName::end_const(&raw const (*this).container_),
             ),
@@ -6748,7 +6702,7 @@ impl ValuesInIteratorRangeGenerator<u8, vector_JsType> {
     }
 }
 
-impl ValuesInIteratorRangeGenerator<MachineType, vector_MachineType> {
+impl ValuesInIteratorRangeGenerator<MachineType> {
     #[inline]
     pub unsafe fn ctor_const_MachineType_ptr(this: *mut Self, begin: *const MachineType, end: *const MachineType) {
         *(this as *mut ParamGeneratorInterface<MachineType>) =
@@ -6779,9 +6733,9 @@ impl ValuesInIteratorRangeGenerator<MachineType, vector_MachineType> {
     #[inline]
     pub unsafe fn internal_Begin_const_25c40(this: *const Self) -> *mut ParamIteratorInterface<MachineType> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_MachineType_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_MachineType_Iterator_,
-            ValuesInIteratorRangeGenerator_MachineType_Iterator_::new_ParamGeneratorInterface_MachineType_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<MachineType>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<MachineType>,
+            <ValuesInIteratorRangeGenerator_Iterator_<MachineType>>::new_ParamGeneratorInterface_MachineType_ptr(
                 this as *const ParamGeneratorInterface<MachineType>,
                 vector_MachineType::begin_const(&raw const (*this).container_),
             ),
@@ -6791,9 +6745,9 @@ impl ValuesInIteratorRangeGenerator<MachineType, vector_MachineType> {
     #[inline]
     pub unsafe fn internal_End_const_8f3ba(this: *const Self) -> *mut ParamIteratorInterface<MachineType> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_MachineType_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_MachineType_Iterator_,
-            ValuesInIteratorRangeGenerator_MachineType_Iterator_::new_ParamGeneratorInterface_MachineType_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<MachineType>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<MachineType>,
+            <ValuesInIteratorRangeGenerator_Iterator_<MachineType>>::new_ParamGeneratorInterface_MachineType_ptr(
                 this as *const ParamGeneratorInterface<MachineType>,
                 vector_MachineType::end_const(&raw const (*this).container_),
             ),
@@ -6801,7 +6755,7 @@ impl ValuesInIteratorRangeGenerator<MachineType, vector_MachineType> {
     }
 }
 
-impl ValuesInIteratorRangeGenerator<MicrotaskQueueTestConfig, vector_MicrotaskQueueTestConfig> {
+impl ValuesInIteratorRangeGenerator<MicrotaskQueueTestConfig> {
     #[inline]
     pub unsafe fn ctor_5c09(
         this: *mut Self,
@@ -6829,16 +6783,16 @@ impl ValuesInIteratorRangeGenerator<MicrotaskQueueTestConfig, vector_MicrotaskQu
     pub unsafe fn internal_Begin_const_07f1d(
         this: *const Self,
     ) -> *mut ParamIteratorInterface<MicrotaskQueueTestConfig> {
-        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_>()) as *mut ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_, ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_::new_ParamGeneratorInterface_MicrotaskQueueTestConfig_ptr(this as *const ParamGeneratorInterface<MicrotaskQueueTestConfig>, vector_MicrotaskQueueTestConfig::begin_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<MicrotaskQueueTestConfig>
+        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<MicrotaskQueueTestConfig>>()) as *mut ValuesInIteratorRangeGenerator_Iterator_<MicrotaskQueueTestConfig>, <ValuesInIteratorRangeGenerator_Iterator_<MicrotaskQueueTestConfig>>::new_ParamGeneratorInterface_MicrotaskQueueTestConfig_ptr(this as *const ParamGeneratorInterface<MicrotaskQueueTestConfig>, vector_MicrotaskQueueTestConfig::begin_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<MicrotaskQueueTestConfig>
     }
 
     #[inline]
     pub unsafe fn internal_End_const_8bb0f(this: *const Self) -> *mut ParamIteratorInterface<MicrotaskQueueTestConfig> {
-        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_>()) as *mut ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_, ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_::new_ParamGeneratorInterface_MicrotaskQueueTestConfig_ptr(this as *const ParamGeneratorInterface<MicrotaskQueueTestConfig>, vector_MicrotaskQueueTestConfig::end_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<MicrotaskQueueTestConfig>
+        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<MicrotaskQueueTestConfig>>()) as *mut ValuesInIteratorRangeGenerator_Iterator_<MicrotaskQueueTestConfig>, <ValuesInIteratorRangeGenerator_Iterator_<MicrotaskQueueTestConfig>>::new_ParamGeneratorInterface_MicrotaskQueueTestConfig_ptr(this as *const ParamGeneratorInterface<MicrotaskQueueTestConfig>, vector_MicrotaskQueueTestConfig::end_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<MicrotaskQueueTestConfig>
     }
 }
 
-impl ValuesInIteratorRangeGenerator<ElementAccess, vector_ElementAccess> {
+impl ValuesInIteratorRangeGenerator<ElementAccess> {
     #[inline]
     pub unsafe fn ctor_const_ElementAccess_ptr(
         this: *mut Self,
@@ -6865,9 +6819,9 @@ impl ValuesInIteratorRangeGenerator<ElementAccess, vector_ElementAccess> {
     #[inline]
     pub unsafe fn internal_Begin_const_16ee4(this: *const Self) -> *mut ParamIteratorInterface<ElementAccess> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_ElementAccess_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_ElementAccess_Iterator_,
-            ValuesInIteratorRangeGenerator_ElementAccess_Iterator_::new_ParamGeneratorInterface_ElementAccess_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<ElementAccess>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<ElementAccess>,
+            <ValuesInIteratorRangeGenerator_Iterator_<ElementAccess>>::new_ParamGeneratorInterface_ElementAccess_ptr(
                 this as *const ParamGeneratorInterface<ElementAccess>,
                 vector_ElementAccess::begin_const(&raw const (*this).container_),
             ),
@@ -6877,9 +6831,9 @@ impl ValuesInIteratorRangeGenerator<ElementAccess, vector_ElementAccess> {
     #[inline]
     pub unsafe fn internal_End_const_78a2f(this: *const Self) -> *mut ParamIteratorInterface<ElementAccess> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_ElementAccess_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_ElementAccess_Iterator_,
-            ValuesInIteratorRangeGenerator_ElementAccess_Iterator_::new_ParamGeneratorInterface_ElementAccess_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<ElementAccess>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<ElementAccess>,
+            <ValuesInIteratorRangeGenerator_Iterator_<ElementAccess>>::new_ParamGeneratorInterface_ElementAccess_ptr(
                 this as *const ParamGeneratorInterface<ElementAccess>,
                 vector_ElementAccess::end_const(&raw const (*this).container_),
             ),
@@ -6887,7 +6841,7 @@ impl ValuesInIteratorRangeGenerator<ElementAccess, vector_ElementAccess> {
     }
 }
 
-impl ValuesInIteratorRangeGenerator<SharedOperator, __Cr_vector_SharedOperator_8ccd9> {
+impl ValuesInIteratorRangeGenerator<SharedOperator> {
     #[inline]
     pub unsafe fn internal_ctor_const_SharedOperator_ptr_SharedOperator_ptr_SharedOperator_ptr_303_3348e(
         this: *mut Self,
@@ -6913,21 +6867,16 @@ impl ValuesInIteratorRangeGenerator<SharedOperator, __Cr_vector_SharedOperator_8
 
     #[inline]
     pub unsafe fn internal_Begin_const_98276(this: *const Self) -> *mut ParamIteratorInterface<SharedOperator> {
-        rt::new_at(rt::operator_new(size_of::<internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c>()) as *mut internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c, internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c::internal_new_ParamGeneratorInterface_SharedOperator_ptr___wr_bf73e(this as *const ParamGeneratorInterface<SharedOperator>, __Cr_vector_SharedOperator_8ccd9::begin_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<SharedOperator>
+        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<SharedOperator>>()) as *mut ValuesInIteratorRangeGenerator_Iterator_<SharedOperator>, <ValuesInIteratorRangeGenerator_Iterator_<SharedOperator>>::internal_new_ParamGeneratorInterface_SharedOperator_ptr___wr_bf73e(this as *const ParamGeneratorInterface<SharedOperator>, __Cr_vector_SharedOperator_8ccd9::begin_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<SharedOperator>
     }
 
     #[inline]
     pub unsafe fn internal_End_const_0cd7d(this: *const Self) -> *mut ParamIteratorInterface<SharedOperator> {
-        rt::new_at(rt::operator_new(size_of::<internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c>()) as *mut internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c, internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c::internal_new_ParamGeneratorInterface_SharedOperator_ptr___wr_bf73e(this as *const ParamGeneratorInterface<SharedOperator>, __Cr_vector_SharedOperator_8ccd9::end_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<SharedOperator>
+        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<SharedOperator>>()) as *mut ValuesInIteratorRangeGenerator_Iterator_<SharedOperator>, <ValuesInIteratorRangeGenerator_Iterator_<SharedOperator>>::internal_new_ParamGeneratorInterface_SharedOperator_ptr___wr_bf73e(this as *const ParamGeneratorInterface<SharedOperator>, __Cr_vector_SharedOperator_8ccd9::end_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<SharedOperator>
     }
 }
 
-impl
-    ValuesInIteratorRangeGenerator<
-        crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-        __Cr_vector_SharedOperator_f8759,
-    >
-{
+impl ValuesInIteratorRangeGenerator<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator> {
     #[inline]
     pub unsafe fn internal_ctor_const_SharedOperator_ptr_SharedOperator_ptr_SharedOperator_ptr_303_e6ec5(
         this: *mut Self,
@@ -6952,18 +6901,54 @@ impl
     pub unsafe fn internal_Begin_const_d2d20(
         this: *const Self,
     ) -> *mut ParamIteratorInterface<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator> {
-        rt::new_at(rt::operator_new(size_of::<internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a>()) as *mut internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a, internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a::internal_new_ParamGeneratorInterface_SharedOperator_ptr___wr_6e654(this as *const ParamGeneratorInterface<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>, __Cr_vector_SharedOperator_f8759::begin_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>
+        rt::new_at(
+            rt::operator_new(size_of::<
+                ValuesInIteratorRangeGenerator_Iterator_<
+                    crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+                >,
+            >())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<
+                    crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+                >,
+            <ValuesInIteratorRangeGenerator_Iterator_<
+                crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+            >>::internal_new_ParamGeneratorInterface_SharedOperator_ptr___wr_6e654(
+                this as *const ParamGeneratorInterface<
+                    crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+                >,
+                __Cr_vector_SharedOperator_f8759::begin_const(&raw const (*this).container_),
+            ),
+        )
+            as *mut ParamIteratorInterface<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>
     }
 
     #[inline]
     pub unsafe fn internal_End_const_003a6(
         this: *const Self,
     ) -> *mut ParamIteratorInterface<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator> {
-        rt::new_at(rt::operator_new(size_of::<internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a>()) as *mut internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a, internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a::internal_new_ParamGeneratorInterface_SharedOperator_ptr___wr_6e654(this as *const ParamGeneratorInterface<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>, __Cr_vector_SharedOperator_f8759::end_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>
+        rt::new_at(
+            rt::operator_new(size_of::<
+                ValuesInIteratorRangeGenerator_Iterator_<
+                    crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+                >,
+            >())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<
+                    crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+                >,
+            <ValuesInIteratorRangeGenerator_Iterator_<
+                crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+            >>::internal_new_ParamGeneratorInterface_SharedOperator_ptr___wr_6e654(
+                this as *const ParamGeneratorInterface<
+                    crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+                >,
+                __Cr_vector_SharedOperator_f8759::end_const(&raw const (*this).container_),
+            ),
+        )
+            as *mut ParamIteratorInterface<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>
     }
 }
 
-impl ValuesInIteratorRangeGenerator<PureOperator, vector_PureOperator> {
+impl ValuesInIteratorRangeGenerator<PureOperator> {
     #[inline]
     pub unsafe fn ctor_const_PureOperator_ptr(this: *mut Self, begin: *const PureOperator, end: *const PureOperator) {
         *(this as *mut ParamGeneratorInterface<PureOperator>) =
@@ -6984,9 +6969,9 @@ impl ValuesInIteratorRangeGenerator<PureOperator, vector_PureOperator> {
     #[inline]
     pub unsafe fn internal_Begin_const_a20a4(this: *const Self) -> *mut ParamIteratorInterface<PureOperator> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_PureOperator_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_PureOperator_Iterator_,
-            ValuesInIteratorRangeGenerator_PureOperator_Iterator_::new_ParamGeneratorInterface_PureOperator_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<PureOperator>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<PureOperator>,
+            <ValuesInIteratorRangeGenerator_Iterator_<PureOperator>>::new_ParamGeneratorInterface_PureOperator_ptr(
                 this as *const ParamGeneratorInterface<PureOperator>,
                 vector_PureOperator::begin_const(&raw const (*this).container_),
             ),
@@ -6996,9 +6981,9 @@ impl ValuesInIteratorRangeGenerator<PureOperator, vector_PureOperator> {
     #[inline]
     pub unsafe fn internal_End_const_376a9(this: *const Self) -> *mut ParamIteratorInterface<PureOperator> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_PureOperator_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_PureOperator_Iterator_,
-            ValuesInIteratorRangeGenerator_PureOperator_Iterator_::new_ParamGeneratorInterface_PureOperator_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<PureOperator>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<PureOperator>,
+            <ValuesInIteratorRangeGenerator_Iterator_<PureOperator>>::new_ParamGeneratorInterface_PureOperator_ptr(
                 this as *const ParamGeneratorInterface<PureOperator>,
                 vector_PureOperator::end_const(&raw const (*this).container_),
             ),
@@ -7006,7 +6991,7 @@ impl ValuesInIteratorRangeGenerator<PureOperator, vector_PureOperator> {
     }
 }
 
-impl ValuesInIteratorRangeGenerator<BinaryOperation, vector_BinaryOperation> {
+impl ValuesInIteratorRangeGenerator<BinaryOperation> {
     #[inline]
     pub unsafe fn ctor_const_BinaryOperation_ptr(
         this: *mut Self,
@@ -7032,30 +7017,16 @@ impl ValuesInIteratorRangeGenerator<BinaryOperation, vector_BinaryOperation> {
 
     #[inline]
     pub unsafe fn internal_Begin_const_2563c(this: *const Self) -> *mut ParamIteratorInterface<BinaryOperation> {
-        rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_,
-            ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_::new_ParamGeneratorInterface_BinaryOperation_ptr(
-                this as *const ParamGeneratorInterface<BinaryOperation>,
-                vector_BinaryOperation::begin_const(&raw const (*this).container_),
-            ),
-        ) as *mut ParamIteratorInterface<BinaryOperation>
+        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<BinaryOperation>>()) as *mut ValuesInIteratorRangeGenerator_Iterator_<BinaryOperation>, <ValuesInIteratorRangeGenerator_Iterator_<BinaryOperation>>::new_ParamGeneratorInterface_BinaryOperation_ptr(this as *const ParamGeneratorInterface<BinaryOperation>, vector_BinaryOperation::begin_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<BinaryOperation>
     }
 
     #[inline]
     pub unsafe fn internal_End_const_83d30(this: *const Self) -> *mut ParamIteratorInterface<BinaryOperation> {
-        rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_,
-            ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_::new_ParamGeneratorInterface_BinaryOperation_ptr(
-                this as *const ParamGeneratorInterface<BinaryOperation>,
-                vector_BinaryOperation::end_const(&raw const (*this).container_),
-            ),
-        ) as *mut ParamIteratorInterface<BinaryOperation>
+        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<BinaryOperation>>()) as *mut ValuesInIteratorRangeGenerator_Iterator_<BinaryOperation>, <ValuesInIteratorRangeGenerator_Iterator_<BinaryOperation>>::new_ParamGeneratorInterface_BinaryOperation_ptr(this as *const ParamGeneratorInterface<BinaryOperation>, vector_BinaryOperation::end_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<BinaryOperation>
     }
 }
 
-impl ValuesInIteratorRangeGenerator<LoadWithToInt64Extension, vector_LoadWithToInt64Extension> {
+impl ValuesInIteratorRangeGenerator<LoadWithToInt64Extension> {
     #[inline]
     pub unsafe fn ctor_f609(
         this: *mut Self,
@@ -7083,16 +7054,16 @@ impl ValuesInIteratorRangeGenerator<LoadWithToInt64Extension, vector_LoadWithToI
     pub unsafe fn internal_Begin_const_919a1(
         this: *const Self,
     ) -> *mut ParamIteratorInterface<LoadWithToInt64Extension> {
-        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_>()) as *mut ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_, ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_::new_ParamGeneratorInterface_LoadWithToInt64Extension_ptr(this as *const ParamGeneratorInterface<LoadWithToInt64Extension>, vector_LoadWithToInt64Extension::begin_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<LoadWithToInt64Extension>
+        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<LoadWithToInt64Extension>>()) as *mut ValuesInIteratorRangeGenerator_Iterator_<LoadWithToInt64Extension>, <ValuesInIteratorRangeGenerator_Iterator_<LoadWithToInt64Extension>>::new_ParamGeneratorInterface_LoadWithToInt64Extension_ptr(this as *const ParamGeneratorInterface<LoadWithToInt64Extension>, vector_LoadWithToInt64Extension::begin_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<LoadWithToInt64Extension>
     }
 
     #[inline]
     pub unsafe fn internal_End_const_5aae4(this: *const Self) -> *mut ParamIteratorInterface<LoadWithToInt64Extension> {
-        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_>()) as *mut ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_, ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_::new_ParamGeneratorInterface_LoadWithToInt64Extension_ptr(this as *const ParamGeneratorInterface<LoadWithToInt64Extension>, vector_LoadWithToInt64Extension::end_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<LoadWithToInt64Extension>
+        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<LoadWithToInt64Extension>>()) as *mut ValuesInIteratorRangeGenerator_Iterator_<LoadWithToInt64Extension>, <ValuesInIteratorRangeGenerator_Iterator_<LoadWithToInt64Extension>>::new_ParamGeneratorInterface_LoadWithToInt64Extension_ptr(this as *const ParamGeneratorInterface<LoadWithToInt64Extension>, vector_LoadWithToInt64Extension::end_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<LoadWithToInt64Extension>
     }
 }
 
-impl ValuesInIteratorRangeGenerator<MachInst2, vector_MachInst2> {
+impl ValuesInIteratorRangeGenerator<MachInst2> {
     #[inline]
     pub unsafe fn ctor_const_MachInst2_ptr(this: *mut Self, begin: *const MachInst2, end: *const MachInst2) {
         *(this as *mut ParamGeneratorInterface<MachInst2>) = ParamGeneratorInterface::<MachInst2>::internal_new_91148();
@@ -7110,9 +7081,9 @@ impl ValuesInIteratorRangeGenerator<MachInst2, vector_MachInst2> {
     #[inline]
     pub unsafe fn internal_Begin_const_38880(this: *const Self) -> *mut ParamIteratorInterface<MachInst2> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_MachInst2_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_MachInst2_Iterator_,
-            ValuesInIteratorRangeGenerator_MachInst2_Iterator_::new_ParamGeneratorInterface_MachInst2_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<MachInst2>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<MachInst2>,
+            <ValuesInIteratorRangeGenerator_Iterator_<MachInst2>>::new_ParamGeneratorInterface_MachInst2_ptr(
                 this as *const ParamGeneratorInterface<MachInst2>,
                 vector_MachInst2::begin_const(&raw const (*this).container_),
             ),
@@ -7122,9 +7093,9 @@ impl ValuesInIteratorRangeGenerator<MachInst2, vector_MachInst2> {
     #[inline]
     pub unsafe fn internal_End_const_df65e(this: *const Self) -> *mut ParamIteratorInterface<MachInst2> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_MachInst2_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_MachInst2_Iterator_,
-            ValuesInIteratorRangeGenerator_MachInst2_Iterator_::new_ParamGeneratorInterface_MachInst2_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<MachInst2>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<MachInst2>,
+            <ValuesInIteratorRangeGenerator_Iterator_<MachInst2>>::new_ParamGeneratorInterface_MachInst2_ptr(
                 this as *const ParamGeneratorInterface<MachInst2>,
                 vector_MachInst2::end_const(&raw const (*this).container_),
             ),
@@ -7132,7 +7103,7 @@ impl ValuesInIteratorRangeGenerator<MachInst2, vector_MachInst2> {
     }
 }
 
-impl ValuesInIteratorRangeGenerator<MemoryAccess, vector_MemoryAccess> {
+impl ValuesInIteratorRangeGenerator<MemoryAccess> {
     #[inline]
     pub unsafe fn ctor_const_MemoryAccess_ptr(this: *mut Self, begin: *const MemoryAccess, end: *const MemoryAccess) {
         *(this as *mut ParamGeneratorInterface<MemoryAccess>) =
@@ -7153,9 +7124,9 @@ impl ValuesInIteratorRangeGenerator<MemoryAccess, vector_MemoryAccess> {
     #[inline]
     pub unsafe fn internal_Begin_const_4d4ab(this: *const Self) -> *mut ParamIteratorInterface<MemoryAccess> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_,
-            ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_::new_ParamGeneratorInterface_MemoryAccess_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<MemoryAccess>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<MemoryAccess>,
+            <ValuesInIteratorRangeGenerator_Iterator_<MemoryAccess>>::new_ParamGeneratorInterface_MemoryAccess_ptr(
                 this as *const ParamGeneratorInterface<MemoryAccess>,
                 vector_MemoryAccess::begin_const(&raw const (*this).container_),
             ),
@@ -7165,9 +7136,9 @@ impl ValuesInIteratorRangeGenerator<MemoryAccess, vector_MemoryAccess> {
     #[inline]
     pub unsafe fn internal_End_const_51053(this: *const Self) -> *mut ParamIteratorInterface<MemoryAccess> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_,
-            ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_::new_ParamGeneratorInterface_MemoryAccess_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<MemoryAccess>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<MemoryAccess>,
+            <ValuesInIteratorRangeGenerator_Iterator_<MemoryAccess>>::new_ParamGeneratorInterface_MemoryAccess_ptr(
                 this as *const ParamGeneratorInterface<MemoryAccess>,
                 vector_MemoryAccess::end_const(&raw const (*this).container_),
             ),
@@ -7175,7 +7146,7 @@ impl ValuesInIteratorRangeGenerator<MemoryAccess, vector_MemoryAccess> {
     }
 }
 
-impl ValuesInIteratorRangeGenerator<AddOrSub128, vector_AddOrSub128> {
+impl ValuesInIteratorRangeGenerator<AddOrSub128> {
     #[inline]
     pub unsafe fn ctor_const_AddOrSub128_ptr(this: *mut Self, begin: *const AddOrSub128, end: *const AddOrSub128) {
         *(this as *mut ParamGeneratorInterface<AddOrSub128>) =
@@ -7194,9 +7165,9 @@ impl ValuesInIteratorRangeGenerator<AddOrSub128, vector_AddOrSub128> {
     #[inline]
     pub unsafe fn internal_Begin_const_91e4f(this: *const Self) -> *mut ParamIteratorInterface<AddOrSub128> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_,
-            ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_::new_ParamGeneratorInterface_AddOrSub128_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<AddOrSub128>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<AddOrSub128>,
+            <ValuesInIteratorRangeGenerator_Iterator_<AddOrSub128>>::new_ParamGeneratorInterface_AddOrSub128_ptr(
                 this as *const ParamGeneratorInterface<AddOrSub128>,
                 vector_AddOrSub128::begin_const(&raw const (*this).container_),
             ),
@@ -7206,9 +7177,9 @@ impl ValuesInIteratorRangeGenerator<AddOrSub128, vector_AddOrSub128> {
     #[inline]
     pub unsafe fn internal_End_const_743e4(this: *const Self) -> *mut ParamIteratorInterface<AddOrSub128> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_,
-            ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_::new_ParamGeneratorInterface_AddOrSub128_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<AddOrSub128>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<AddOrSub128>,
+            <ValuesInIteratorRangeGenerator_Iterator_<AddOrSub128>>::new_ParamGeneratorInterface_AddOrSub128_ptr(
                 this as *const ParamGeneratorInterface<AddOrSub128>,
                 vector_AddOrSub128::end_const(&raw const (*this).container_),
             ),
@@ -7216,7 +7187,7 @@ impl ValuesInIteratorRangeGenerator<AddOrSub128, vector_AddOrSub128> {
     }
 }
 
-impl ValuesInIteratorRangeGenerator<ArchShuffle, vector_ArchShuffle> {
+impl ValuesInIteratorRangeGenerator<ArchShuffle> {
     #[inline]
     pub unsafe fn ctor_const_ArchShuffle_ptr(this: *mut Self, begin: *const ArchShuffle, end: *const ArchShuffle) {
         *(this as *mut ParamGeneratorInterface<ArchShuffle>) =
@@ -7235,9 +7206,9 @@ impl ValuesInIteratorRangeGenerator<ArchShuffle, vector_ArchShuffle> {
     #[inline]
     pub unsafe fn internal_Begin_const_5dbe0(this: *const Self) -> *mut ParamIteratorInterface<ArchShuffle> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_,
-            ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_::new_ParamGeneratorInterface_ArchShuffle_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<ArchShuffle>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<ArchShuffle>,
+            <ValuesInIteratorRangeGenerator_Iterator_<ArchShuffle>>::new_ParamGeneratorInterface_ArchShuffle_ptr(
                 this as *const ParamGeneratorInterface<ArchShuffle>,
                 vector_ArchShuffle::begin_const(&raw const (*this).container_),
             ),
@@ -7247,9 +7218,9 @@ impl ValuesInIteratorRangeGenerator<ArchShuffle, vector_ArchShuffle> {
     #[inline]
     pub unsafe fn internal_End_const_01741(this: *const Self) -> *mut ParamIteratorInterface<ArchShuffle> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_,
-            ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_::new_ParamGeneratorInterface_ArchShuffle_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<ArchShuffle>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<ArchShuffle>,
+            <ValuesInIteratorRangeGenerator_Iterator_<ArchShuffle>>::new_ParamGeneratorInterface_ArchShuffle_ptr(
                 this as *const ParamGeneratorInterface<ArchShuffle>,
                 vector_ArchShuffle::end_const(&raw const (*this).container_),
             ),
@@ -7257,7 +7228,7 @@ impl ValuesInIteratorRangeGenerator<ArchShuffle, vector_ArchShuffle> {
     }
 }
 
-impl ValuesInIteratorRangeGenerator<BoundedLoop, vector_BoundedLoop> {
+impl ValuesInIteratorRangeGenerator<BoundedLoop> {
     #[inline]
     pub unsafe fn ctor_const_BoundedLoop_ptr(this: *mut Self, begin: *const BoundedLoop, end: *const BoundedLoop) {
         *(this as *mut ParamGeneratorInterface<BoundedLoop>) =
@@ -7276,9 +7247,9 @@ impl ValuesInIteratorRangeGenerator<BoundedLoop, vector_BoundedLoop> {
     #[inline]
     pub unsafe fn internal_Begin_const_2ffd6(this: *const Self) -> *mut ParamIteratorInterface<BoundedLoop> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_,
-            ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_::new_ParamGeneratorInterface_BoundedLoop_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<BoundedLoop>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<BoundedLoop>,
+            <ValuesInIteratorRangeGenerator_Iterator_<BoundedLoop>>::new_ParamGeneratorInterface_BoundedLoop_ptr(
                 this as *const ParamGeneratorInterface<BoundedLoop>,
                 vector_BoundedLoop::begin_const(&raw const (*this).container_),
             ),
@@ -7288,9 +7259,9 @@ impl ValuesInIteratorRangeGenerator<BoundedLoop, vector_BoundedLoop> {
     #[inline]
     pub unsafe fn internal_End_const_ffccc(this: *const Self) -> *mut ParamIteratorInterface<BoundedLoop> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_,
-            ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_::new_ParamGeneratorInterface_BoundedLoop_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<BoundedLoop>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<BoundedLoop>,
+            <ValuesInIteratorRangeGenerator_Iterator_<BoundedLoop>>::new_ParamGeneratorInterface_BoundedLoop_ptr(
                 this as *const ParamGeneratorInterface<BoundedLoop>,
                 vector_BoundedLoop::end_const(&raw const (*this).container_),
             ),
@@ -7298,7 +7269,7 @@ impl ValuesInIteratorRangeGenerator<BoundedLoop, vector_BoundedLoop> {
     }
 }
 
-impl ValuesInIteratorRangeGenerator<BoundedPartialLoop, vector_BoundedPartialLoop> {
+impl ValuesInIteratorRangeGenerator<BoundedPartialLoop> {
     #[inline]
     pub unsafe fn ctor_const_BoundedPartialLoop_ptr(
         this: *mut Self,
@@ -7324,16 +7295,16 @@ impl ValuesInIteratorRangeGenerator<BoundedPartialLoop, vector_BoundedPartialLoo
 
     #[inline]
     pub unsafe fn internal_Begin_const_9023a(this: *const Self) -> *mut ParamIteratorInterface<BoundedPartialLoop> {
-        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_>()) as *mut ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_, ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_::new_ParamGeneratorInterface_BoundedPartialLoop_ptr(this as *const ParamGeneratorInterface<BoundedPartialLoop>, vector_BoundedPartialLoop::begin_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<BoundedPartialLoop>
+        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<BoundedPartialLoop>>()) as *mut ValuesInIteratorRangeGenerator_Iterator_<BoundedPartialLoop>, <ValuesInIteratorRangeGenerator_Iterator_<BoundedPartialLoop>>::new_ParamGeneratorInterface_BoundedPartialLoop_ptr(this as *const ParamGeneratorInterface<BoundedPartialLoop>, vector_BoundedPartialLoop::begin_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<BoundedPartialLoop>
     }
 
     #[inline]
     pub unsafe fn internal_End_const_ff0a9(this: *const Self) -> *mut ParamIteratorInterface<BoundedPartialLoop> {
-        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_>()) as *mut ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_, ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_::new_ParamGeneratorInterface_BoundedPartialLoop_ptr(this as *const ParamGeneratorInterface<BoundedPartialLoop>, vector_BoundedPartialLoop::end_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<BoundedPartialLoop>
+        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<BoundedPartialLoop>>()) as *mut ValuesInIteratorRangeGenerator_Iterator_<BoundedPartialLoop>, <ValuesInIteratorRangeGenerator_Iterator_<BoundedPartialLoop>>::new_ParamGeneratorInterface_BoundedPartialLoop_ptr(this as *const ParamGeneratorInterface<BoundedPartialLoop>, vector_BoundedPartialLoop::end_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<BoundedPartialLoop>
     }
 }
 
-impl ValuesInIteratorRangeGenerator<OverflowBinopOp, vector_OverflowBinopOp> {
+impl ValuesInIteratorRangeGenerator<OverflowBinopOp> {
     #[inline]
     pub unsafe fn ctor_const_OverflowBinopOp_ptr(
         this: *mut Self,
@@ -7359,30 +7330,16 @@ impl ValuesInIteratorRangeGenerator<OverflowBinopOp, vector_OverflowBinopOp> {
 
     #[inline]
     pub unsafe fn internal_Begin_const_3580f(this: *const Self) -> *mut ParamIteratorInterface<OverflowBinopOp> {
-        rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_,
-            ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_::new_ParamGeneratorInterface_OverflowBinopOp_ptr(
-                this as *const ParamGeneratorInterface<OverflowBinopOp>,
-                vector_OverflowBinopOp::begin_const(&raw const (*this).container_),
-            ),
-        ) as *mut ParamIteratorInterface<OverflowBinopOp>
+        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<OverflowBinopOp>>()) as *mut ValuesInIteratorRangeGenerator_Iterator_<OverflowBinopOp>, <ValuesInIteratorRangeGenerator_Iterator_<OverflowBinopOp>>::new_ParamGeneratorInterface_OverflowBinopOp_ptr(this as *const ParamGeneratorInterface<OverflowBinopOp>, vector_OverflowBinopOp::begin_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<OverflowBinopOp>
     }
 
     #[inline]
     pub unsafe fn internal_End_const_8bad5(this: *const Self) -> *mut ParamIteratorInterface<OverflowBinopOp> {
-        rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_,
-            ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_::new_ParamGeneratorInterface_OverflowBinopOp_ptr(
-                this as *const ParamGeneratorInterface<OverflowBinopOp>,
-                vector_OverflowBinopOp::end_const(&raw const (*this).container_),
-            ),
-        ) as *mut ParamIteratorInterface<OverflowBinopOp>
+        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<OverflowBinopOp>>()) as *mut ValuesInIteratorRangeGenerator_Iterator_<OverflowBinopOp>, <ValuesInIteratorRangeGenerator_Iterator_<OverflowBinopOp>>::new_ParamGeneratorInterface_OverflowBinopOp_ptr(this as *const ParamGeneratorInterface<OverflowBinopOp>, vector_OverflowBinopOp::end_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<OverflowBinopOp>
     }
 }
 
-impl ValuesInIteratorRangeGenerator<ShuffleWithZeroInput, vector_ShuffleWithZeroInput> {
+impl ValuesInIteratorRangeGenerator<ShuffleWithZeroInput> {
     #[inline]
     pub unsafe fn ctor_const_ShuffleWithZeroInput_ptr(
         this: *mut Self,
@@ -7408,16 +7365,16 @@ impl ValuesInIteratorRangeGenerator<ShuffleWithZeroInput, vector_ShuffleWithZero
 
     #[inline]
     pub unsafe fn internal_Begin_const_f547f(this: *const Self) -> *mut ParamIteratorInterface<ShuffleWithZeroInput> {
-        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_>()) as *mut ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_, ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_::new_ParamGeneratorInterface_ShuffleWithZeroInput_ptr(this as *const ParamGeneratorInterface<ShuffleWithZeroInput>, vector_ShuffleWithZeroInput::begin_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<ShuffleWithZeroInput>
+        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<ShuffleWithZeroInput>>()) as *mut ValuesInIteratorRangeGenerator_Iterator_<ShuffleWithZeroInput>, <ValuesInIteratorRangeGenerator_Iterator_<ShuffleWithZeroInput>>::new_ParamGeneratorInterface_ShuffleWithZeroInput_ptr(this as *const ParamGeneratorInterface<ShuffleWithZeroInput>, vector_ShuffleWithZeroInput::begin_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<ShuffleWithZeroInput>
     }
 
     #[inline]
     pub unsafe fn internal_End_const_02b22(this: *const Self) -> *mut ParamIteratorInterface<ShuffleWithZeroInput> {
-        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_>()) as *mut ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_, ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_::new_ParamGeneratorInterface_ShuffleWithZeroInput_ptr(this as *const ParamGeneratorInterface<ShuffleWithZeroInput>, vector_ShuffleWithZeroInput::end_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<ShuffleWithZeroInput>
+        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<ShuffleWithZeroInput>>()) as *mut ValuesInIteratorRangeGenerator_Iterator_<ShuffleWithZeroInput>, <ValuesInIteratorRangeGenerator_Iterator_<ShuffleWithZeroInput>>::new_ParamGeneratorInterface_ShuffleWithZeroInput_ptr(this as *const ParamGeneratorInterface<ShuffleWithZeroInput>, vector_ShuffleWithZeroInput::end_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<ShuffleWithZeroInput>
     }
 }
 
-impl ValuesInIteratorRangeGenerator<SwizzleConstants, vector_SwizzleConstants> {
+impl ValuesInIteratorRangeGenerator<SwizzleConstants> {
     #[inline]
     pub unsafe fn ctor_const_SwizzleConstants_ptr(
         this: *mut Self,
@@ -7443,30 +7400,16 @@ impl ValuesInIteratorRangeGenerator<SwizzleConstants, vector_SwizzleConstants> {
 
     #[inline]
     pub unsafe fn internal_Begin_const_ecdbc(this: *const Self) -> *mut ParamIteratorInterface<SwizzleConstants> {
-        rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_,
-            ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_::new_ParamGeneratorInterface_SwizzleConstants_ptr(
-                this as *const ParamGeneratorInterface<SwizzleConstants>,
-                vector_SwizzleConstants::begin_const(&raw const (*this).container_),
-            ),
-        ) as *mut ParamIteratorInterface<SwizzleConstants>
+        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<SwizzleConstants>>()) as *mut ValuesInIteratorRangeGenerator_Iterator_<SwizzleConstants>, <ValuesInIteratorRangeGenerator_Iterator_<SwizzleConstants>>::new_ParamGeneratorInterface_SwizzleConstants_ptr(this as *const ParamGeneratorInterface<SwizzleConstants>, vector_SwizzleConstants::begin_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<SwizzleConstants>
     }
 
     #[inline]
     pub unsafe fn internal_End_const_560b6(this: *const Self) -> *mut ParamIteratorInterface<SwizzleConstants> {
-        rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_,
-            ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_::new_ParamGeneratorInterface_SwizzleConstants_ptr(
-                this as *const ParamGeneratorInterface<SwizzleConstants>,
-                vector_SwizzleConstants::end_const(&raw const (*this).container_),
-            ),
-        ) as *mut ParamIteratorInterface<SwizzleConstants>
+        rt::new_at(rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<SwizzleConstants>>()) as *mut ValuesInIteratorRangeGenerator_Iterator_<SwizzleConstants>, <ValuesInIteratorRangeGenerator_Iterator_<SwizzleConstants>>::new_ParamGeneratorInterface_SwizzleConstants_ptr(this as *const ParamGeneratorInterface<SwizzleConstants>, vector_SwizzleConstants::end_const(&raw const (*this).container_))) as *mut ParamIteratorInterface<SwizzleConstants>
     }
 }
 
-impl ValuesInIteratorRangeGenerator<TestCaseData, vector_TestCaseData> {
+impl ValuesInIteratorRangeGenerator<TestCaseData> {
     #[inline]
     pub unsafe fn ctor_const_TestCaseData_ptr(this: *mut Self, begin: *const TestCaseData, end: *const TestCaseData) {
         *(this as *mut ParamGeneratorInterface<TestCaseData>) =
@@ -7487,9 +7430,9 @@ impl ValuesInIteratorRangeGenerator<TestCaseData, vector_TestCaseData> {
     #[inline]
     pub unsafe fn internal_Begin_const_3714c(this: *const Self) -> *mut ParamIteratorInterface<TestCaseData> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_TestCaseData_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_TestCaseData_Iterator_,
-            ValuesInIteratorRangeGenerator_TestCaseData_Iterator_::new_ParamGeneratorInterface_TestCaseData_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>,
+            <ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>>::new_ParamGeneratorInterface_TestCaseData_ptr(
                 this as *const ParamGeneratorInterface<TestCaseData>,
                 vector_TestCaseData::begin_const(&raw const (*this).container_),
             ),
@@ -7499,9 +7442,9 @@ impl ValuesInIteratorRangeGenerator<TestCaseData, vector_TestCaseData> {
     #[inline]
     pub unsafe fn internal_End_const_d6c2c(this: *const Self) -> *mut ParamIteratorInterface<TestCaseData> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_TestCaseData_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_TestCaseData_Iterator_,
-            ValuesInIteratorRangeGenerator_TestCaseData_Iterator_::new_ParamGeneratorInterface_TestCaseData_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>,
+            <ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>>::new_ParamGeneratorInterface_TestCaseData_ptr(
                 this as *const ParamGeneratorInterface<TestCaseData>,
                 vector_TestCaseData::end_const(&raw const (*this).container_),
             ),
@@ -7528,9 +7471,9 @@ impl ValuesInIteratorRangeGenerator<CompileType, vector_BigO> {
     #[inline]
     pub unsafe fn internal_Begin_const_f7bdc(this: *const Self) -> *mut ParamIteratorInterface<CompileType> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_CompileType_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_CompileType_Iterator_,
-            ValuesInIteratorRangeGenerator_CompileType_Iterator_::new_ParamGeneratorInterface_CompileType_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<CompileType>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<CompileType>,
+            <ValuesInIteratorRangeGenerator_Iterator_<CompileType>>::new_ParamGeneratorInterface_CompileType_ptr(
                 this as *const ParamGeneratorInterface<CompileType>,
                 vector_BigO::begin_const(&raw const (*this).container_),
             ),
@@ -7540,9 +7483,9 @@ impl ValuesInIteratorRangeGenerator<CompileType, vector_BigO> {
     #[inline]
     pub unsafe fn internal_End_const_c4347(this: *const Self) -> *mut ParamIteratorInterface<CompileType> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_CompileType_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_CompileType_Iterator_,
-            ValuesInIteratorRangeGenerator_CompileType_Iterator_::new_ParamGeneratorInterface_CompileType_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<CompileType>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<CompileType>,
+            <ValuesInIteratorRangeGenerator_Iterator_<CompileType>>::new_ParamGeneratorInterface_CompileType_ptr(
                 this as *const ParamGeneratorInterface<CompileType>,
                 vector_BigO::end_const(&raw const (*this).container_),
             ),
@@ -7550,7 +7493,7 @@ impl ValuesInIteratorRangeGenerator<CompileType, vector_BigO> {
     }
 }
 
-impl ValuesInIteratorRangeGenerator<ValueType, vector_ValueType> {
+impl ValuesInIteratorRangeGenerator<ValueType> {
     #[inline]
     pub unsafe fn ctor___wrap_iter_const_ValueType_ptr(
         this: *mut Self,
@@ -7572,9 +7515,9 @@ impl ValuesInIteratorRangeGenerator<ValueType, vector_ValueType> {
     #[inline]
     pub unsafe fn internal_Begin_const_144f4(this: *const Self) -> *mut ParamIteratorInterface<ValueType> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_ValueType_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_ValueType_Iterator_,
-            ValuesInIteratorRangeGenerator_ValueType_Iterator_::new_ParamGeneratorInterface_ValueType_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<ValueType>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<ValueType>,
+            <ValuesInIteratorRangeGenerator_Iterator_<ValueType>>::new_ParamGeneratorInterface_ValueType_ptr(
                 this as *const ParamGeneratorInterface<ValueType>,
                 vector_ValueType::begin_const(&raw const (*this).container_),
             ),
@@ -7584,9 +7527,9 @@ impl ValuesInIteratorRangeGenerator<ValueType, vector_ValueType> {
     #[inline]
     pub unsafe fn internal_End_const_bcd7d(this: *const Self) -> *mut ParamIteratorInterface<ValueType> {
         rt::new_at(
-            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_ValueType_Iterator_>())
-                as *mut ValuesInIteratorRangeGenerator_ValueType_Iterator_,
-            ValuesInIteratorRangeGenerator_ValueType_Iterator_::new_ParamGeneratorInterface_ValueType_ptr(
+            rt::operator_new(size_of::<ValuesInIteratorRangeGenerator_Iterator_<ValueType>>())
+                as *mut ValuesInIteratorRangeGenerator_Iterator_<ValueType>,
+            <ValuesInIteratorRangeGenerator_Iterator_<ValueType>>::new_ParamGeneratorInterface_ValueType_ptr(
                 this as *const ParamGeneratorInterface<ValueType>,
                 vector_ValueType::end_const(&raw const (*this).container_),
             ),
@@ -7595,48 +7538,60 @@ impl ValuesInIteratorRangeGenerator<ValueType, vector_ValueType> {
 }
 
 /// class ValuesInIteratorRangeGenerator::Iterator
-pub static ValuesInIteratorRangeGenerator_bool_Iterator__VTABLE: rt::Const<(rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<bool, __bit_iterator_vector_bool_1>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<bool, __bit_iterator_vector_bool_1> { destroy: ValuesInIteratorRangeGenerator_Iterator_::<bool, __bit_iterator_vector_bool_1>::internal_dtor_f6994, delete: |p0| unsafe {
-        ValuesInIteratorRangeGenerator_Iterator_::<bool, __bit_iterator_vector_bool_1>::internal_dtor_f6994(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, BaseGenerator: ValuesInIteratorRangeGenerator_Iterator_::<bool, __bit_iterator_vector_bool_1>::internal_BaseGenerator_const_c4359, Advance: ValuesInIteratorRangeGenerator_Iterator_::<bool, __bit_iterator_vector_bool_1>::internal_Advance_df814, Clone_: ValuesInIteratorRangeGenerator_Iterator_::<bool, __bit_iterator_vector_bool_1>::internal_Clone__const_4741c, Current: ValuesInIteratorRangeGenerator_Iterator_::<bool, __bit_iterator_vector_bool_1>::internal_Current_const_6b31a, Equals: ValuesInIteratorRangeGenerator_Iterator_::<bool, __bit_iterator_vector_bool_1>::Equals_ParamIteratorInterface_bool_ref } },
-));
-
-pub static ValuesInIteratorRangeGenerator_i32_Iterator__VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_i32_Iterator__vtable>,
+pub static ValuesInIteratorRangeGenerator_bool_Iterator__VTABLE: rt::Const<(
+    rt::VTable<ValuesInIteratorRangeGenerator_bool_Iterator__vtable>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ValuesInIteratorRangeGenerator_i32_Iterator__vtable {
-        destroy: ValuesInIteratorRangeGenerator_i32_Iterator_::internal_dtor_8fdbf,
+    slots: ValuesInIteratorRangeGenerator_bool_Iterator__vtable {
+        destroy: ValuesInIteratorRangeGenerator_bool_Iterator_::internal_dtor_f6994,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator_i32_Iterator_::internal_dtor_8fdbf(p0);
+            ValuesInIteratorRangeGenerator_bool_Iterator_::internal_dtor_f6994(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        BaseGenerator: ValuesInIteratorRangeGenerator_i32_Iterator_::internal_BaseGenerator_const_7ae4a,
-        Advance: ValuesInIteratorRangeGenerator_i32_Iterator_::internal_Advance_6871b,
-        Clone_: ValuesInIteratorRangeGenerator_i32_Iterator_::internal_Clone__const_9634a,
-        Current: ValuesInIteratorRangeGenerator_i32_Iterator_::internal_Current_const_cff63,
-        Equals: ValuesInIteratorRangeGenerator_i32_Iterator_::Equals,
+        BaseGenerator: ValuesInIteratorRangeGenerator_bool_Iterator_::internal_BaseGenerator_const_c4359,
+        Advance: ValuesInIteratorRangeGenerator_bool_Iterator_::internal_Advance_df814,
+        Clone_: ValuesInIteratorRangeGenerator_bool_Iterator_::internal_Clone__const_4741c,
+        Current: ValuesInIteratorRangeGenerator_bool_Iterator_::internal_Current_const_6b31a,
+        Equals: ValuesInIteratorRangeGenerator_bool_Iterator_::Equals_ParamIteratorInterface_bool_ref,
+    },
+},));
+
+pub static ValuesInIteratorRangeGenerator_i32_Iterator__VTABLE: rt::Const<(
+    rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<i32>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<i32, __wrap_iter<*const i32>> {
+        destroy: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_dtor_8fdbf,
+        delete: |p0| unsafe {
+            <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_dtor_8fdbf(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_BaseGenerator_const_7ae4a,
+        Advance: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_Advance_6871b,
+        Clone_: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_Clone__const_9634a,
+        Current: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_Current_const_cff63,
+        Equals: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::Equals,
     },
 },));
 
 pub static ValuesInIteratorRangeGenerator_path_Iterator__VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_path_Iterator__vtable>,
+    rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<path>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ValuesInIteratorRangeGenerator_path_Iterator__vtable {
-        destroy: ValuesInIteratorRangeGenerator_path_Iterator_::internal_dtor_1f144,
+    slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<path, __wrap_iter<*const path>> {
+        destroy: <ValuesInIteratorRangeGenerator_Iterator_<path>>::internal_dtor_1f144,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator_path_Iterator_::internal_dtor_1f144(p0);
+            <ValuesInIteratorRangeGenerator_Iterator_<path>>::internal_dtor_1f144(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        BaseGenerator: ValuesInIteratorRangeGenerator_path_Iterator_::internal_BaseGenerator_const_77b7d,
-        Advance: ValuesInIteratorRangeGenerator_path_Iterator_::internal_Advance_3a6fb,
-        Clone_: ValuesInIteratorRangeGenerator_path_Iterator_::internal_Clone__const_24610,
-        Current: ValuesInIteratorRangeGenerator_path_Iterator_::internal_Current_const_c1f54,
-        Equals: ValuesInIteratorRangeGenerator_path_Iterator_::Equals_ParamIteratorInterface_path_ref,
+        BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<path>>::internal_BaseGenerator_const_77b7d,
+        Advance: <ValuesInIteratorRangeGenerator_Iterator_<path>>::internal_Advance_3a6fb,
+        Clone_: <ValuesInIteratorRangeGenerator_Iterator_<path>>::internal_Clone__const_24610,
+        Current: <ValuesInIteratorRangeGenerator_Iterator_<path>>::internal_Current_const_c1f54,
+        Equals: <ValuesInIteratorRangeGenerator_Iterator_<path>>::Equals_ParamIteratorInterface_path_ref,
     },
 },));
 
@@ -7660,21 +7615,21 @@ pub static ValuesInIteratorRangeGenerator_SharedFlag_Iterator__VTABLE: rt::Const
 },));
 
 pub static ValuesInIteratorRangeGenerator_FlagAndName_Iterator__VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_FlagAndName_Iterator__vtable>,
+    rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<FlagAndName>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ValuesInIteratorRangeGenerator_FlagAndName_Iterator__vtable {
-        destroy: ValuesInIteratorRangeGenerator_FlagAndName_Iterator_::internal_dtor_763a3,
+    slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<FlagAndName, __wrap_iter<*const FlagAndName>> {
+        destroy: <ValuesInIteratorRangeGenerator_Iterator_<FlagAndName>>::internal_dtor_763a3,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator_FlagAndName_Iterator_::internal_dtor_763a3(p0);
+            <ValuesInIteratorRangeGenerator_Iterator_<FlagAndName>>::internal_dtor_763a3(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        BaseGenerator: ValuesInIteratorRangeGenerator_FlagAndName_Iterator_::internal_BaseGenerator_const_6b9f4,
-        Advance: ValuesInIteratorRangeGenerator_FlagAndName_Iterator_::internal_Advance_1865c,
-        Clone_: ValuesInIteratorRangeGenerator_FlagAndName_Iterator_::internal_Clone__const_ec40f,
-        Current: ValuesInIteratorRangeGenerator_FlagAndName_Iterator_::internal_Current_const_1980c,
-        Equals: ValuesInIteratorRangeGenerator_FlagAndName_Iterator_::Equals_ParamIteratorInterface_FlagAndName_ref,
+        BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<FlagAndName>>::internal_BaseGenerator_const_6b9f4,
+        Advance: <ValuesInIteratorRangeGenerator_Iterator_<FlagAndName>>::internal_Advance_1865c,
+        Clone_: <ValuesInIteratorRangeGenerator_Iterator_<FlagAndName>>::internal_Clone__const_ec40f,
+        Current: <ValuesInIteratorRangeGenerator_Iterator_<FlagAndName>>::internal_Current_const_1980c,
+        Equals: <ValuesInIteratorRangeGenerator_Iterator_<FlagAndName>>::Equals_ParamIteratorInterface_FlagAndName_ref,
     },
 },));
 
@@ -7686,85 +7641,86 @@ pub static ValuesInIteratorRangeGenerator_MachineRepresentation_Iterator__VTABLE
 ));
 
 pub static ValuesInIteratorRangeGenerator_MachineType_Iterator__VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_MachineType_Iterator__vtable>,
+    rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<MachineType>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ValuesInIteratorRangeGenerator_MachineType_Iterator__vtable {
-        destroy: ValuesInIteratorRangeGenerator_MachineType_Iterator_::internal_dtor_19ea1,
+    slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<MachineType, __wrap_iter<*const MachineType>> {
+        destroy: <ValuesInIteratorRangeGenerator_Iterator_<MachineType>>::internal_dtor_19ea1,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator_MachineType_Iterator_::internal_dtor_19ea1(p0);
+            <ValuesInIteratorRangeGenerator_Iterator_<MachineType>>::internal_dtor_19ea1(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        BaseGenerator: ValuesInIteratorRangeGenerator_MachineType_Iterator_::internal_BaseGenerator_const_45458,
-        Advance: ValuesInIteratorRangeGenerator_MachineType_Iterator_::internal_Advance_45f63,
-        Clone_: ValuesInIteratorRangeGenerator_MachineType_Iterator_::internal_Clone__const_a6e78,
-        Current: ValuesInIteratorRangeGenerator_MachineType_Iterator_::internal_Current_const_3c186,
-        Equals: ValuesInIteratorRangeGenerator_MachineType_Iterator_::Equals_ParamIteratorInterface_MachineType_ref,
+        BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<MachineType>>::internal_BaseGenerator_const_45458,
+        Advance: <ValuesInIteratorRangeGenerator_Iterator_<MachineType>>::internal_Advance_45f63,
+        Clone_: <ValuesInIteratorRangeGenerator_Iterator_<MachineType>>::internal_Clone__const_a6e78,
+        Current: <ValuesInIteratorRangeGenerator_Iterator_<MachineType>>::internal_Current_const_3c186,
+        Equals: <ValuesInIteratorRangeGenerator_Iterator_<MachineType>>::Equals_ParamIteratorInterface_MachineType_ref,
     },
 },));
 
-pub static ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator__VTABLE: rt::Const<(rt::VTable<ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator__vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator__vtable { destroy: ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_::internal_dtor_163ac, delete: |p0| unsafe {
-        ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_::internal_dtor_163ac(p0);
+pub static ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator__VTABLE: rt::Const<(rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<MicrotaskQueueTestConfig>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<MicrotaskQueueTestConfig, __wrap_iter<*const MicrotaskQueueTestConfig>> { destroy: <ValuesInIteratorRangeGenerator_Iterator_<MicrotaskQueueTestConfig>>::internal_dtor_163ac, delete: |p0| unsafe {
+        <ValuesInIteratorRangeGenerator_Iterator_<MicrotaskQueueTestConfig>>::internal_dtor_163ac(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, BaseGenerator: ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_::internal_BaseGenerator_const_ca87c, Advance: ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_::internal_Advance_b263e, Clone_: ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_::internal_Clone__const_b4a71, Current: ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_::internal_Current_const_f64cb, Equals: ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_::Equals_ParamIteratorInterface_MicrotaskQueueTestConfig_ref } },
+    }, BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<MicrotaskQueueTestConfig>>::internal_BaseGenerator_const_ca87c, Advance: <ValuesInIteratorRangeGenerator_Iterator_<MicrotaskQueueTestConfig>>::internal_Advance_b263e, Clone_: <ValuesInIteratorRangeGenerator_Iterator_<MicrotaskQueueTestConfig>>::internal_Clone__const_b4a71, Current: <ValuesInIteratorRangeGenerator_Iterator_<MicrotaskQueueTestConfig>>::internal_Current_const_f64cb, Equals: <ValuesInIteratorRangeGenerator_Iterator_<MicrotaskQueueTestConfig>>::Equals_ParamIteratorInterface_MicrotaskQueueTestConfig_ref } },
 ));
 
 pub static ValuesInIteratorRangeGenerator_FunctionId_Iterator__VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_i32_Iterator__vtable>,
+    rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<i32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ValuesInIteratorRangeGenerator_i32_Iterator__vtable {
-        destroy: ValuesInIteratorRangeGenerator_i32_Iterator_::internal_dtor_34cb5,
+    slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<i32, __wrap_iter<*const i32>> {
+        destroy: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_dtor_34cb5,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator_i32_Iterator_::internal_dtor_34cb5(p0);
+            <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_dtor_34cb5(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        BaseGenerator: ValuesInIteratorRangeGenerator_i32_Iterator_::internal_BaseGenerator_const_4f47c,
-        Advance: ValuesInIteratorRangeGenerator_i32_Iterator_::internal_Advance_852cf,
-        Clone_: ValuesInIteratorRangeGenerator_i32_Iterator_::internal_Clone__const_31d69,
-        Current: ValuesInIteratorRangeGenerator_i32_Iterator_::internal_Current_const_23bda,
-        Equals: ValuesInIteratorRangeGenerator_i32_Iterator_::Equals_ParamIteratorInterface_FunctionId_ref,
+        BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_BaseGenerator_const_4f47c,
+        Advance: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_Advance_852cf,
+        Clone_: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_Clone__const_31d69,
+        Current: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_Current_const_23bda,
+        Equals: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::Equals_ParamIteratorInterface_FunctionId_ref,
     },
 },));
 
 pub static ValuesInIteratorRangeGenerator_ParameterType_Iterator__VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_i32_Iterator__vtable>,
+    rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<i32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ValuesInIteratorRangeGenerator_i32_Iterator__vtable {
-        destroy: ValuesInIteratorRangeGenerator_i32_Iterator_::internal_dtor_d202a,
+    slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<i32, __wrap_iter<*const i32>> {
+        destroy: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_dtor_d202a,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator_i32_Iterator_::internal_dtor_d202a(p0);
+            <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_dtor_d202a(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        BaseGenerator: ValuesInIteratorRangeGenerator_i32_Iterator_::internal_BaseGenerator_const_b49f6,
-        Advance: ValuesInIteratorRangeGenerator_i32_Iterator_::internal_Advance_28e6b,
-        Clone_: ValuesInIteratorRangeGenerator_i32_Iterator_::internal_Clone__const_c3856,
-        Current: ValuesInIteratorRangeGenerator_i32_Iterator_::internal_Current_const_10292,
-        Equals: ValuesInIteratorRangeGenerator_i32_Iterator_::Equals_ParamIteratorInterface_ParameterType_ref,
+        BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_BaseGenerator_const_b49f6,
+        Advance: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_Advance_28e6b,
+        Clone_: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_Clone__const_c3856,
+        Current: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_Current_const_10292,
+        Equals: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::Equals_ParamIteratorInterface_ParameterType_ref,
     },
 },));
 
 pub static ValuesInIteratorRangeGenerator_ElementAccess_Iterator__VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_ElementAccess_Iterator__vtable>,
+    rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<ElementAccess>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ValuesInIteratorRangeGenerator_ElementAccess_Iterator__vtable {
-        destroy: ValuesInIteratorRangeGenerator_ElementAccess_Iterator_::internal_dtor_e300a,
+    slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<ElementAccess, __wrap_iter<*const ElementAccess>> {
+        destroy: <ValuesInIteratorRangeGenerator_Iterator_<ElementAccess>>::internal_dtor_e300a,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator_ElementAccess_Iterator_::internal_dtor_e300a(p0);
+            <ValuesInIteratorRangeGenerator_Iterator_<ElementAccess>>::internal_dtor_e300a(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        BaseGenerator: ValuesInIteratorRangeGenerator_ElementAccess_Iterator_::internal_BaseGenerator_const_0796a,
-        Advance: ValuesInIteratorRangeGenerator_ElementAccess_Iterator_::internal_Advance_2408c,
-        Clone_: ValuesInIteratorRangeGenerator_ElementAccess_Iterator_::internal_Clone__const_218f0,
-        Current: ValuesInIteratorRangeGenerator_ElementAccess_Iterator_::internal_Current_const_bd4c3,
-        Equals: ValuesInIteratorRangeGenerator_ElementAccess_Iterator_::Equals_ParamIteratorInterface_ElementAccess_ref,
+        BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<ElementAccess>>::internal_BaseGenerator_const_0796a,
+        Advance: <ValuesInIteratorRangeGenerator_Iterator_<ElementAccess>>::internal_Advance_2408c,
+        Clone_: <ValuesInIteratorRangeGenerator_Iterator_<ElementAccess>>::internal_Clone__const_218f0,
+        Current: <ValuesInIteratorRangeGenerator_Iterator_<ElementAccess>>::internal_Current_const_bd4c3,
+        Equals:
+            <ValuesInIteratorRangeGenerator_Iterator_<ElementAccess>>::Equals_ParamIteratorInterface_ElementAccess_ref,
     },
 },));
 
@@ -7775,218 +7731,228 @@ pub static ValuesInIteratorRangeGenerator_WriteBarrierKind_Iterator__VTABLE: rt:
     }, BaseGenerator: ValuesInIteratorRangeGenerator_MachineRepresentation_Iterator_::internal_BaseGenerator_const_c7af2, Advance: ValuesInIteratorRangeGenerator_MachineRepresentation_Iterator_::internal_Advance_6efa3, Clone_: ValuesInIteratorRangeGenerator_MachineRepresentation_Iterator_::internal_Clone__const_0ef51, Current: ValuesInIteratorRangeGenerator_MachineRepresentation_Iterator_::internal_Current_const_9f662, Equals: ValuesInIteratorRangeGenerator_MachineRepresentation_Iterator_::Equals_ParamIteratorInterface_WriteBarrierKind_ref } },
 ));
 
-pub static internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__VTABLE_86c16: rt::Const<(rt::VTable<internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__vtable_c4368>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__vtable_c4368 { destroy: internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c::internal_dtor_01f29, delete: |p0| unsafe {
-        internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c::internal_dtor_01f29(p0);
+pub static internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__VTABLE_86c16: rt::Const<(rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<SharedOperator>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<SharedOperator, __wrap_iter<*const SharedOperator>> { destroy: <ValuesInIteratorRangeGenerator_Iterator_<SharedOperator>>::internal_dtor_01f29, delete: |p0| unsafe {
+        <ValuesInIteratorRangeGenerator_Iterator_<SharedOperator>>::internal_dtor_01f29(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, BaseGenerator: internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c::internal_BaseGenerator_const_45dc3, Advance: internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c::internal_Advance_b9f8d, Clone_: internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c::internal_Clone__const_4695e, Current: internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c::internal_Current_const_e1e25, Equals: internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c::internal_Equals_ParamIteratorInterface_SharedOperator_ref_const_87806 } },
+    }, BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<SharedOperator>>::internal_BaseGenerator_const_45dc3, Advance: <ValuesInIteratorRangeGenerator_Iterator_<SharedOperator>>::internal_Advance_b9f8d, Clone_: <ValuesInIteratorRangeGenerator_Iterator_<SharedOperator>>::internal_Clone__const_4695e, Current: <ValuesInIteratorRangeGenerator_Iterator_<SharedOperator>>::internal_Current_const_e1e25, Equals: <ValuesInIteratorRangeGenerator_Iterator_<SharedOperator>>::internal_Equals_ParamIteratorInterface_SharedOperator_ref_const_87806 } },
 ));
 
-pub static internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__VTABLE_a3842: rt::Const<(rt::VTable<internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__vtable_bdb3d>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__vtable_bdb3d { destroy: internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a::internal_dtor_8f91f, delete: |p0| unsafe {
-        internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a::internal_dtor_8f91f(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, BaseGenerator: internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a::internal_BaseGenerator_const_d0a24, Advance: internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a::internal_Advance_1795c, Clone_: internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a::internal_Clone__const_6c1fd, Current: internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a::internal_Current_const_7b62a, Equals: internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a::internal_Equals_ParamIteratorInterface_SharedOperator_ref_const_48f3c } },
-));
+pub static internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__VTABLE_a3842: rt::Const<(
+    rt::VTable<
+        ValuesInIteratorRangeGenerator_Iterator__vtable<
+            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        >,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<
+        crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        __wrap_iter<*const crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>,
+    > {
+        destroy: <ValuesInIteratorRangeGenerator_Iterator_<
+            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        >>::internal_dtor_8f91f,
+        delete: |p0| unsafe {
+            <ValuesInIteratorRangeGenerator_Iterator_<
+                crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+            >>::internal_dtor_8f91f(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<
+            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        >>::internal_BaseGenerator_const_d0a24,
+        Advance: <ValuesInIteratorRangeGenerator_Iterator_<
+            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        >>::internal_Advance_1795c,
+        Clone_: <ValuesInIteratorRangeGenerator_Iterator_<
+            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        >>::internal_Clone__const_6c1fd,
+        Current: <ValuesInIteratorRangeGenerator_Iterator_<
+            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        >>::internal_Current_const_7b62a,
+        Equals: <ValuesInIteratorRangeGenerator_Iterator_<
+            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        >>::internal_Equals_ParamIteratorInterface_SharedOperator_ref_const_48f3c,
+    },
+},));
 
 pub static ValuesInIteratorRangeGenerator_PureOperator_Iterator__VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_PureOperator_Iterator__vtable>,
+    rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<PureOperator>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ValuesInIteratorRangeGenerator_PureOperator_Iterator__vtable {
-        destroy: ValuesInIteratorRangeGenerator_PureOperator_Iterator_::internal_dtor_bae27,
+    slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<PureOperator, __wrap_iter<*const PureOperator>> {
+        destroy: <ValuesInIteratorRangeGenerator_Iterator_<PureOperator>>::internal_dtor_bae27,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator_PureOperator_Iterator_::internal_dtor_bae27(p0);
+            <ValuesInIteratorRangeGenerator_Iterator_<PureOperator>>::internal_dtor_bae27(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        BaseGenerator: ValuesInIteratorRangeGenerator_PureOperator_Iterator_::internal_BaseGenerator_const_70c23,
-        Advance: ValuesInIteratorRangeGenerator_PureOperator_Iterator_::internal_Advance_c6445,
-        Clone_: ValuesInIteratorRangeGenerator_PureOperator_Iterator_::internal_Clone__const_727c7,
-        Current: ValuesInIteratorRangeGenerator_PureOperator_Iterator_::internal_Current_const_65043,
-        Equals: ValuesInIteratorRangeGenerator_PureOperator_Iterator_::Equals_ParamIteratorInterface_PureOperator_ref,
-    },
-},));
-
-pub static ValuesInIteratorRangeGenerator_BinaryOperation_Iterator__VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_BinaryOperation_Iterator__vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ValuesInIteratorRangeGenerator_BinaryOperation_Iterator__vtable {
-        destroy: ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_::internal_dtor_564de,
-        delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_::internal_dtor_564de(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        BaseGenerator: ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_::internal_BaseGenerator_const_67c53,
-        Advance: ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_::internal_Advance_e4e2b,
-        Clone_: ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_::internal_Clone__const_1812a,
-        Current: ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_::internal_Current_const_6a19b,
+        BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<PureOperator>>::internal_BaseGenerator_const_70c23,
+        Advance: <ValuesInIteratorRangeGenerator_Iterator_<PureOperator>>::internal_Advance_c6445,
+        Clone_: <ValuesInIteratorRangeGenerator_Iterator_<PureOperator>>::internal_Clone__const_727c7,
+        Current: <ValuesInIteratorRangeGenerator_Iterator_<PureOperator>>::internal_Current_const_65043,
         Equals:
-            ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_::Equals_ParamIteratorInterface_BinaryOperation_ref,
+            <ValuesInIteratorRangeGenerator_Iterator_<PureOperator>>::Equals_ParamIteratorInterface_PureOperator_ref,
     },
 },));
 
-pub static ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator__VTABLE: rt::Const<(rt::VTable<ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator__vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator__vtable { destroy: ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_::internal_dtor_ecbda, delete: |p0| unsafe {
-        ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_::internal_dtor_ecbda(p0);
+pub static ValuesInIteratorRangeGenerator_BinaryOperation_Iterator__VTABLE: rt::Const<(rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<BinaryOperation>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<BinaryOperation, __wrap_iter<*const BinaryOperation>> { destroy: <ValuesInIteratorRangeGenerator_Iterator_<BinaryOperation>>::internal_dtor_564de, delete: |p0| unsafe {
+        <ValuesInIteratorRangeGenerator_Iterator_<BinaryOperation>>::internal_dtor_564de(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, BaseGenerator: ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_::internal_BaseGenerator_const_c0158, Advance: ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_::internal_Advance_79e7d, Clone_: ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_::internal_Clone__const_b4e2a, Current: ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_::internal_Current_const_ab421, Equals: ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_::Equals_ParamIteratorInterface_LoadWithToInt64Extension_ref } },
+    }, BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<BinaryOperation>>::internal_BaseGenerator_const_67c53, Advance: <ValuesInIteratorRangeGenerator_Iterator_<BinaryOperation>>::internal_Advance_e4e2b, Clone_: <ValuesInIteratorRangeGenerator_Iterator_<BinaryOperation>>::internal_Clone__const_1812a, Current: <ValuesInIteratorRangeGenerator_Iterator_<BinaryOperation>>::internal_Current_const_6a19b, Equals: <ValuesInIteratorRangeGenerator_Iterator_<BinaryOperation>>::Equals_ParamIteratorInterface_BinaryOperation_ref } },
+));
+
+pub static ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator__VTABLE: rt::Const<(rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<LoadWithToInt64Extension>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<LoadWithToInt64Extension, __wrap_iter<*const LoadWithToInt64Extension>> { destroy: <ValuesInIteratorRangeGenerator_Iterator_<LoadWithToInt64Extension>>::internal_dtor_ecbda, delete: |p0| unsafe {
+        <ValuesInIteratorRangeGenerator_Iterator_<LoadWithToInt64Extension>>::internal_dtor_ecbda(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<LoadWithToInt64Extension>>::internal_BaseGenerator_const_c0158, Advance: <ValuesInIteratorRangeGenerator_Iterator_<LoadWithToInt64Extension>>::internal_Advance_79e7d, Clone_: <ValuesInIteratorRangeGenerator_Iterator_<LoadWithToInt64Extension>>::internal_Clone__const_b4e2a, Current: <ValuesInIteratorRangeGenerator_Iterator_<LoadWithToInt64Extension>>::internal_Current_const_ab421, Equals: <ValuesInIteratorRangeGenerator_Iterator_<LoadWithToInt64Extension>>::Equals_ParamIteratorInterface_LoadWithToInt64Extension_ref } },
 ));
 
 pub static ValuesInIteratorRangeGenerator_MachInst2_Iterator__VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_MachInst2_Iterator__vtable>,
+    rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<MachInst2>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ValuesInIteratorRangeGenerator_MachInst2_Iterator__vtable {
-        destroy: ValuesInIteratorRangeGenerator_MachInst2_Iterator_::internal_dtor_81f84,
+    slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<MachInst2, __wrap_iter<*const MachInst2>> {
+        destroy: <ValuesInIteratorRangeGenerator_Iterator_<MachInst2>>::internal_dtor_81f84,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator_MachInst2_Iterator_::internal_dtor_81f84(p0);
+            <ValuesInIteratorRangeGenerator_Iterator_<MachInst2>>::internal_dtor_81f84(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        BaseGenerator: ValuesInIteratorRangeGenerator_MachInst2_Iterator_::internal_BaseGenerator_const_03153,
-        Advance: ValuesInIteratorRangeGenerator_MachInst2_Iterator_::internal_Advance_bc1ad,
-        Clone_: ValuesInIteratorRangeGenerator_MachInst2_Iterator_::internal_Clone__const_d2b0b,
-        Current: ValuesInIteratorRangeGenerator_MachInst2_Iterator_::internal_Current_const_371b2,
-        Equals: ValuesInIteratorRangeGenerator_MachInst2_Iterator_::Equals_ParamIteratorInterface_MachInst2_ref,
+        BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<MachInst2>>::internal_BaseGenerator_const_03153,
+        Advance: <ValuesInIteratorRangeGenerator_Iterator_<MachInst2>>::internal_Advance_bc1ad,
+        Clone_: <ValuesInIteratorRangeGenerator_Iterator_<MachInst2>>::internal_Clone__const_d2b0b,
+        Current: <ValuesInIteratorRangeGenerator_Iterator_<MachInst2>>::internal_Current_const_371b2,
+        Equals: <ValuesInIteratorRangeGenerator_Iterator_<MachInst2>>::Equals_ParamIteratorInterface_MachInst2_ref,
     },
 },));
 
 pub static ValuesInIteratorRangeGenerator_MemoryAccess_Iterator__VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_MemoryAccess_Iterator__vtable>,
+    rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<MemoryAccess>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ValuesInIteratorRangeGenerator_MemoryAccess_Iterator__vtable {
-        destroy: ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_::internal_dtor_2dc47,
+    slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<MemoryAccess, __wrap_iter<*const MemoryAccess>> {
+        destroy: <ValuesInIteratorRangeGenerator_Iterator_<MemoryAccess>>::internal_dtor_2dc47,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_::internal_dtor_2dc47(p0);
+            <ValuesInIteratorRangeGenerator_Iterator_<MemoryAccess>>::internal_dtor_2dc47(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        BaseGenerator: ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_::internal_BaseGenerator_const_bd07a,
-        Advance: ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_::internal_Advance_07e2f,
-        Clone_: ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_::internal_Clone__const_21aef,
-        Current: ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_::internal_Current_const_24079,
-        Equals: ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_::Equals_ParamIteratorInterface_MemoryAccess_ref,
+        BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<MemoryAccess>>::internal_BaseGenerator_const_bd07a,
+        Advance: <ValuesInIteratorRangeGenerator_Iterator_<MemoryAccess>>::internal_Advance_07e2f,
+        Clone_: <ValuesInIteratorRangeGenerator_Iterator_<MemoryAccess>>::internal_Clone__const_21aef,
+        Current: <ValuesInIteratorRangeGenerator_Iterator_<MemoryAccess>>::internal_Current_const_24079,
+        Equals:
+            <ValuesInIteratorRangeGenerator_Iterator_<MemoryAccess>>::Equals_ParamIteratorInterface_MemoryAccess_ref,
     },
 },));
 
 pub static ValuesInIteratorRangeGenerator_AddOrSub128_Iterator__VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_AddOrSub128_Iterator__vtable>,
+    rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<AddOrSub128>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ValuesInIteratorRangeGenerator_AddOrSub128_Iterator__vtable {
-        destroy: ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_::internal_dtor_6b9fe,
+    slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<AddOrSub128, __wrap_iter<*const AddOrSub128>> {
+        destroy: <ValuesInIteratorRangeGenerator_Iterator_<AddOrSub128>>::internal_dtor_6b9fe,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_::internal_dtor_6b9fe(p0);
+            <ValuesInIteratorRangeGenerator_Iterator_<AddOrSub128>>::internal_dtor_6b9fe(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        BaseGenerator: ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_::internal_BaseGenerator_const_56aed,
-        Advance: ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_::internal_Advance_22c69,
-        Clone_: ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_::internal_Clone__const_70dea,
-        Current: ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_::internal_Current_const_80db8,
-        Equals: ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_::Equals_ParamIteratorInterface_AddOrSub128_ref,
+        BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<AddOrSub128>>::internal_BaseGenerator_const_56aed,
+        Advance: <ValuesInIteratorRangeGenerator_Iterator_<AddOrSub128>>::internal_Advance_22c69,
+        Clone_: <ValuesInIteratorRangeGenerator_Iterator_<AddOrSub128>>::internal_Clone__const_70dea,
+        Current: <ValuesInIteratorRangeGenerator_Iterator_<AddOrSub128>>::internal_Current_const_80db8,
+        Equals: <ValuesInIteratorRangeGenerator_Iterator_<AddOrSub128>>::Equals_ParamIteratorInterface_AddOrSub128_ref,
     },
 },));
 
 pub static ValuesInIteratorRangeGenerator_ArchShuffle_Iterator__VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_ArchShuffle_Iterator__vtable>,
+    rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<ArchShuffle>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ValuesInIteratorRangeGenerator_ArchShuffle_Iterator__vtable {
-        destroy: ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_::internal_dtor_ea407,
+    slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<ArchShuffle, __wrap_iter<*const ArchShuffle>> {
+        destroy: <ValuesInIteratorRangeGenerator_Iterator_<ArchShuffle>>::internal_dtor_ea407,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_::internal_dtor_ea407(p0);
+            <ValuesInIteratorRangeGenerator_Iterator_<ArchShuffle>>::internal_dtor_ea407(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        BaseGenerator: ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_::internal_BaseGenerator_const_f6c41,
-        Advance: ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_::internal_Advance_89f37,
-        Clone_: ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_::internal_Clone__const_77309,
-        Current: ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_::internal_Current_const_29099,
-        Equals: ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_::Equals_ParamIteratorInterface_ArchShuffle_ref,
+        BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<ArchShuffle>>::internal_BaseGenerator_const_f6c41,
+        Advance: <ValuesInIteratorRangeGenerator_Iterator_<ArchShuffle>>::internal_Advance_89f37,
+        Clone_: <ValuesInIteratorRangeGenerator_Iterator_<ArchShuffle>>::internal_Clone__const_77309,
+        Current: <ValuesInIteratorRangeGenerator_Iterator_<ArchShuffle>>::internal_Current_const_29099,
+        Equals: <ValuesInIteratorRangeGenerator_Iterator_<ArchShuffle>>::Equals_ParamIteratorInterface_ArchShuffle_ref,
     },
 },));
 
 pub static ValuesInIteratorRangeGenerator_BoundedLoop_Iterator__VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_BoundedLoop_Iterator__vtable>,
+    rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<BoundedLoop>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ValuesInIteratorRangeGenerator_BoundedLoop_Iterator__vtable {
-        destroy: ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_::internal_dtor_9fadb,
+    slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<BoundedLoop, __wrap_iter<*const BoundedLoop>> {
+        destroy: <ValuesInIteratorRangeGenerator_Iterator_<BoundedLoop>>::internal_dtor_9fadb,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_::internal_dtor_9fadb(p0);
+            <ValuesInIteratorRangeGenerator_Iterator_<BoundedLoop>>::internal_dtor_9fadb(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        BaseGenerator: ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_::internal_BaseGenerator_const_934fa,
-        Advance: ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_::internal_Advance_af260,
-        Clone_: ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_::internal_Clone__const_b61ec,
-        Current: ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_::internal_Current_const_36300,
-        Equals: ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_::Equals_ParamIteratorInterface_BoundedLoop_ref,
+        BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<BoundedLoop>>::internal_BaseGenerator_const_934fa,
+        Advance: <ValuesInIteratorRangeGenerator_Iterator_<BoundedLoop>>::internal_Advance_af260,
+        Clone_: <ValuesInIteratorRangeGenerator_Iterator_<BoundedLoop>>::internal_Clone__const_b61ec,
+        Current: <ValuesInIteratorRangeGenerator_Iterator_<BoundedLoop>>::internal_Current_const_36300,
+        Equals: <ValuesInIteratorRangeGenerator_Iterator_<BoundedLoop>>::Equals_ParamIteratorInterface_BoundedLoop_ref,
     },
 },));
 
-pub static ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator__VTABLE: rt::Const<(rt::VTable<ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator__vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator__vtable { destroy: ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_::internal_dtor_a9618, delete: |p0| unsafe {
-        ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_::internal_dtor_a9618(p0);
+pub static ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator__VTABLE: rt::Const<(rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<BoundedPartialLoop>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<BoundedPartialLoop, __wrap_iter<*const BoundedPartialLoop>> { destroy: <ValuesInIteratorRangeGenerator_Iterator_<BoundedPartialLoop>>::internal_dtor_a9618, delete: |p0| unsafe {
+        <ValuesInIteratorRangeGenerator_Iterator_<BoundedPartialLoop>>::internal_dtor_a9618(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, BaseGenerator: ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_::internal_BaseGenerator_const_dce69, Advance: ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_::internal_Advance_7e104, Clone_: ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_::internal_Clone__const_01fef, Current: ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_::internal_Current_const_60ce3, Equals: ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_::Equals_ParamIteratorInterface_BoundedPartialLoop_ref } },
+    }, BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<BoundedPartialLoop>>::internal_BaseGenerator_const_dce69, Advance: <ValuesInIteratorRangeGenerator_Iterator_<BoundedPartialLoop>>::internal_Advance_7e104, Clone_: <ValuesInIteratorRangeGenerator_Iterator_<BoundedPartialLoop>>::internal_Clone__const_01fef, Current: <ValuesInIteratorRangeGenerator_Iterator_<BoundedPartialLoop>>::internal_Current_const_60ce3, Equals: <ValuesInIteratorRangeGenerator_Iterator_<BoundedPartialLoop>>::Equals_ParamIteratorInterface_BoundedPartialLoop_ref } },
 ));
 
-pub static ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator__VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator__vtable>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator__vtable {
-        destroy: ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_::internal_dtor_122ad,
-        delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_::internal_dtor_122ad(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
-        },
-        BaseGenerator: ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_::internal_BaseGenerator_const_7fab5,
-        Advance: ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_::internal_Advance_ebb45,
-        Clone_: ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_::internal_Clone__const_98e72,
-        Current: ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_::internal_Current_const_ed8ed,
-        Equals:
-            ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_::Equals_ParamIteratorInterface_OverflowBinopOp_ref,
-    },
-},));
-
-pub static ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator__VTABLE: rt::Const<(rt::VTable<ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator__vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator__vtable { destroy: ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_::internal_dtor_bbf38, delete: |p0| unsafe {
-        ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_::internal_dtor_bbf38(p0);
+pub static ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator__VTABLE: rt::Const<(rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<OverflowBinopOp>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<OverflowBinopOp, __wrap_iter<*const OverflowBinopOp>> { destroy: <ValuesInIteratorRangeGenerator_Iterator_<OverflowBinopOp>>::internal_dtor_122ad, delete: |p0| unsafe {
+        <ValuesInIteratorRangeGenerator_Iterator_<OverflowBinopOp>>::internal_dtor_122ad(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, BaseGenerator: ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_::internal_BaseGenerator_const_0df8f, Advance: ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_::internal_Advance_0744e, Clone_: ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_::internal_Clone__const_82f25, Current: ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_::internal_Current_const_82cb0, Equals: ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_::Equals_ParamIteratorInterface_ShuffleWithZeroInput_ref } },
+    }, BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<OverflowBinopOp>>::internal_BaseGenerator_const_7fab5, Advance: <ValuesInIteratorRangeGenerator_Iterator_<OverflowBinopOp>>::internal_Advance_ebb45, Clone_: <ValuesInIteratorRangeGenerator_Iterator_<OverflowBinopOp>>::internal_Clone__const_98e72, Current: <ValuesInIteratorRangeGenerator_Iterator_<OverflowBinopOp>>::internal_Current_const_ed8ed, Equals: <ValuesInIteratorRangeGenerator_Iterator_<OverflowBinopOp>>::Equals_ParamIteratorInterface_OverflowBinopOp_ref } },
 ));
 
-pub static ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator__VTABLE: rt::Const<(rt::VTable<ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator__vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator__vtable { destroy: ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_::internal_dtor_ef2fa, delete: |p0| unsafe {
-        ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_::internal_dtor_ef2fa(p0);
+pub static ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator__VTABLE: rt::Const<(rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<ShuffleWithZeroInput>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<ShuffleWithZeroInput, __wrap_iter<*const ShuffleWithZeroInput>> { destroy: <ValuesInIteratorRangeGenerator_Iterator_<ShuffleWithZeroInput>>::internal_dtor_bbf38, delete: |p0| unsafe {
+        <ValuesInIteratorRangeGenerator_Iterator_<ShuffleWithZeroInput>>::internal_dtor_bbf38(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, BaseGenerator: ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_::internal_BaseGenerator_const_c08f4, Advance: ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_::internal_Advance_a6689, Clone_: ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_::internal_Clone__const_57cca, Current: ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_::internal_Current_const_0fdc8, Equals: ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_::Equals_ParamIteratorInterface_SwizzleConstants_ref } },
+    }, BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<ShuffleWithZeroInput>>::internal_BaseGenerator_const_0df8f, Advance: <ValuesInIteratorRangeGenerator_Iterator_<ShuffleWithZeroInput>>::internal_Advance_0744e, Clone_: <ValuesInIteratorRangeGenerator_Iterator_<ShuffleWithZeroInput>>::internal_Clone__const_82f25, Current: <ValuesInIteratorRangeGenerator_Iterator_<ShuffleWithZeroInput>>::internal_Current_const_82cb0, Equals: <ValuesInIteratorRangeGenerator_Iterator_<ShuffleWithZeroInput>>::Equals_ParamIteratorInterface_ShuffleWithZeroInput_ref } },
+));
+
+pub static ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator__VTABLE: rt::Const<(rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<SwizzleConstants>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<SwizzleConstants, __wrap_iter<*const SwizzleConstants>> { destroy: <ValuesInIteratorRangeGenerator_Iterator_<SwizzleConstants>>::internal_dtor_ef2fa, delete: |p0| unsafe {
+        <ValuesInIteratorRangeGenerator_Iterator_<SwizzleConstants>>::internal_dtor_ef2fa(p0);
+        rt::operator_delete(p0 as *mut rt::c_void);
+    }, BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<SwizzleConstants>>::internal_BaseGenerator_const_c08f4, Advance: <ValuesInIteratorRangeGenerator_Iterator_<SwizzleConstants>>::internal_Advance_a6689, Clone_: <ValuesInIteratorRangeGenerator_Iterator_<SwizzleConstants>>::internal_Clone__const_57cca, Current: <ValuesInIteratorRangeGenerator_Iterator_<SwizzleConstants>>::internal_Current_const_0fdc8, Equals: <ValuesInIteratorRangeGenerator_Iterator_<SwizzleConstants>>::Equals_ParamIteratorInterface_SwizzleConstants_ref } },
 ));
 
 pub static ValuesInIteratorRangeGenerator_TestCaseData_Iterator__VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_TestCaseData_Iterator__vtable>,
+    rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<TestCaseData>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ValuesInIteratorRangeGenerator_TestCaseData_Iterator__vtable {
-        destroy: ValuesInIteratorRangeGenerator_TestCaseData_Iterator_::internal_dtor_80d41,
+    slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<TestCaseData, __wrap_iter<*const TestCaseData>> {
+        destroy: <ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>>::internal_dtor_80d41,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator_TestCaseData_Iterator_::internal_dtor_80d41(p0);
+            <ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>>::internal_dtor_80d41(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        BaseGenerator: ValuesInIteratorRangeGenerator_TestCaseData_Iterator_::internal_BaseGenerator_const_e8723,
-        Advance: ValuesInIteratorRangeGenerator_TestCaseData_Iterator_::internal_Advance_f8a12,
-        Clone_: ValuesInIteratorRangeGenerator_TestCaseData_Iterator_::internal_Clone__const_e9a63,
-        Current: ValuesInIteratorRangeGenerator_TestCaseData_Iterator_::internal_Current_const_406fb,
-        Equals: ValuesInIteratorRangeGenerator_TestCaseData_Iterator_::Equals_ParamIteratorInterface_TestCaseData_ref,
+        BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>>::internal_BaseGenerator_const_e8723,
+        Advance: <ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>>::internal_Advance_f8a12,
+        Clone_: <ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>>::internal_Clone__const_e9a63,
+        Current: <ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>>::internal_Current_const_406fb,
+        Equals:
+            <ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>>::Equals_ParamIteratorInterface_TestCaseData_ref,
     },
 },));
 
@@ -7998,67 +7964,67 @@ pub static ValuesInIteratorRangeGenerator_AddressType_Iterator__VTABLE: rt::Cons
 ));
 
 pub static ValuesInIteratorRangeGenerator_CompileType_Iterator__VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_CompileType_Iterator__vtable>,
+    rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<CompileType>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ValuesInIteratorRangeGenerator_CompileType_Iterator__vtable {
-        destroy: ValuesInIteratorRangeGenerator_CompileType_Iterator_::internal_dtor_3f54b,
+    slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<CompileType, __wrap_iter<*const u32>> {
+        destroy: <ValuesInIteratorRangeGenerator_Iterator_<CompileType>>::internal_dtor_3f54b,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator_CompileType_Iterator_::internal_dtor_3f54b(p0);
+            <ValuesInIteratorRangeGenerator_Iterator_<CompileType>>::internal_dtor_3f54b(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        BaseGenerator: ValuesInIteratorRangeGenerator_CompileType_Iterator_::internal_BaseGenerator_const_9a237,
-        Advance: ValuesInIteratorRangeGenerator_CompileType_Iterator_::internal_Advance_2ee37,
-        Clone_: ValuesInIteratorRangeGenerator_CompileType_Iterator_::internal_Clone__const_2b4b1,
-        Current: ValuesInIteratorRangeGenerator_CompileType_Iterator_::internal_Current_const_4e0e7,
-        Equals: ValuesInIteratorRangeGenerator_CompileType_Iterator_::Equals_ParamIteratorInterface_CompileType_ref,
+        BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<CompileType>>::internal_BaseGenerator_const_9a237,
+        Advance: <ValuesInIteratorRangeGenerator_Iterator_<CompileType>>::internal_Advance_2ee37,
+        Clone_: <ValuesInIteratorRangeGenerator_Iterator_<CompileType>>::internal_Clone__const_2b4b1,
+        Current: <ValuesInIteratorRangeGenerator_Iterator_<CompileType>>::internal_Current_const_4e0e7,
+        Equals: <ValuesInIteratorRangeGenerator_Iterator_<CompileType>>::Equals_ParamIteratorInterface_CompileType_ref,
     },
 },));
 
 pub static ValuesInIteratorRangeGenerator_TrapHandlerStyle_Iterator__VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_i32_Iterator__vtable>,
+    rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<i32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ValuesInIteratorRangeGenerator_i32_Iterator__vtable {
-        destroy: ValuesInIteratorRangeGenerator_i32_Iterator_::internal_dtor_767db,
+    slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<i32, __wrap_iter<*const i32>> {
+        destroy: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_dtor_767db,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator_i32_Iterator_::internal_dtor_767db(p0);
+            <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_dtor_767db(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        BaseGenerator: ValuesInIteratorRangeGenerator_i32_Iterator_::internal_BaseGenerator_const_764d8,
-        Advance: ValuesInIteratorRangeGenerator_i32_Iterator_::internal_Advance_901b4,
-        Clone_: ValuesInIteratorRangeGenerator_i32_Iterator_::internal_Clone__const_bf562,
-        Current: ValuesInIteratorRangeGenerator_i32_Iterator_::internal_Current_const_f9eaf,
-        Equals: ValuesInIteratorRangeGenerator_i32_Iterator_::Equals_ParamIteratorInterface_TrapHandlerStyle_ref,
+        BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_BaseGenerator_const_764d8,
+        Advance: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_Advance_901b4,
+        Clone_: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_Clone__const_bf562,
+        Current: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::internal_Current_const_f9eaf,
+        Equals: <ValuesInIteratorRangeGenerator_Iterator_<i32>>::Equals_ParamIteratorInterface_TrapHandlerStyle_ref,
     },
 },));
 
 pub static ValuesInIteratorRangeGenerator_ValueType_Iterator__VTABLE: rt::Const<(
-    rt::VTable<ValuesInIteratorRangeGenerator_ValueType_Iterator__vtable>,
+    rt::VTable<ValuesInIteratorRangeGenerator_Iterator__vtable<ValueType>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ValuesInIteratorRangeGenerator_ValueType_Iterator__vtable {
-        destroy: ValuesInIteratorRangeGenerator_ValueType_Iterator_::internal_dtor_a4a02,
+    slots: ValuesInIteratorRangeGenerator_Iterator__vtable::<ValueType, __wrap_iter<*const ValueType>> {
+        destroy: <ValuesInIteratorRangeGenerator_Iterator_<ValueType>>::internal_dtor_a4a02,
         delete: |p0| unsafe {
-            ValuesInIteratorRangeGenerator_ValueType_Iterator_::internal_dtor_a4a02(p0);
+            <ValuesInIteratorRangeGenerator_Iterator_<ValueType>>::internal_dtor_a4a02(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        BaseGenerator: ValuesInIteratorRangeGenerator_ValueType_Iterator_::internal_BaseGenerator_const_54cda,
-        Advance: ValuesInIteratorRangeGenerator_ValueType_Iterator_::internal_Advance_3bb1b,
-        Clone_: ValuesInIteratorRangeGenerator_ValueType_Iterator_::internal_Clone__const_87030,
-        Current: ValuesInIteratorRangeGenerator_ValueType_Iterator_::internal_Current_const_12a5f,
-        Equals: ValuesInIteratorRangeGenerator_ValueType_Iterator_::Equals_ParamIteratorInterface_ValueType_ref,
+        BaseGenerator: <ValuesInIteratorRangeGenerator_Iterator_<ValueType>>::internal_BaseGenerator_const_54cda,
+        Advance: <ValuesInIteratorRangeGenerator_Iterator_<ValueType>>::internal_Advance_3bb1b,
+        Clone_: <ValuesInIteratorRangeGenerator_Iterator_<ValueType>>::internal_Clone__const_87030,
+        Current: <ValuesInIteratorRangeGenerator_Iterator_<ValueType>>::internal_Current_const_12a5f,
+        Equals: <ValuesInIteratorRangeGenerator_Iterator_<ValueType>>::Equals_ParamIteratorInterface_ValueType_ref,
     },
 },));
 
-impl ValuesInIteratorRangeGenerator_Iterator_<bool, __bit_iterator_vector_bool_1> {
+impl ValuesInIteratorRangeGenerator_bool_Iterator_ {
     #[inline]
     pub unsafe fn new_ParamGeneratorInterface_bool_ptr(
         base: *const ParamGeneratorInterface<bool>,
-        iterator: __bit_iterator_vector_bool_1,
+        iterator: __bit_iterator<vector_bool, true>,
     ) -> Self {
         let mut this = Self {
             base: ParamIteratorInterface::<bool>::internal_new_c407f(),
@@ -8085,7 +8051,7 @@ impl ValuesInIteratorRangeGenerator_Iterator_<bool, __bit_iterator_vector_bool_1
 
     #[inline]
     pub unsafe fn internal_Advance_df814(this: *mut Self) {
-        __bit_iterator_vector_bool_1::__Cr_op_inc_31ead(&raw mut (*this).iterator_);
+        <__bit_iterator<vector_bool, true>>::__Cr_op_inc_31ead(&raw mut (*this).iterator_);
         __Cr_unique_ptr_b9cf3::<bool>::__Cr_reset_T_85951(&raw mut (*this).value_, std::ptr::null::<bool>());
     }
 
@@ -8152,11 +8118,7 @@ impl ValuesInIteratorRangeGenerator_Iterator_<bool, __bit_iterator_vector_bool_1
         }
         op_eq::<vector_bool>(
             (*this).iterator_,
-            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
-                bool,
-                ValuesInIteratorRangeGenerator_Iterator_<bool, __bit_iterator_vector_bool_1>,
-            >(other))
-            .iterator_,
+            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<bool, Self>(other)).iterator_,
         )
     }
 
@@ -8173,7 +8135,7 @@ impl ValuesInIteratorRangeGenerator_Iterator_<bool, __bit_iterator_vector_bool_1
     }
 }
 
-impl ValuesInIteratorRangeGenerator_i32_Iterator_ {
+impl ValuesInIteratorRangeGenerator_Iterator_<i32> {
     #[inline]
     pub unsafe fn new_ParamGeneratorInterface_i32_ptr(
         base: *const ParamGeneratorInterface<i32>,
@@ -8426,7 +8388,10 @@ impl ValuesInIteratorRangeGenerator_i32_Iterator_ {
         }
         __Cr_op_eq_T_T_1f82b::<i32>(
             (*this).iterator_,
-            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<i32, Self>(other)).iterator_,
+            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<i32, ValuesInIteratorRangeGenerator_Iterator_<i32>>(
+                other,
+            ))
+            .iterator_,
         )
     }
 
@@ -8468,7 +8433,7 @@ impl ValuesInIteratorRangeGenerator_i32_Iterator_ {
             (*this).iterator_,
             (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
                 Runtime_FunctionId,
-                ValuesInIteratorRangeGenerator_i32_Iterator_,
+                ValuesInIteratorRangeGenerator_Iterator_<i32>,
             >(other))
             .iterator_,
         )
@@ -8512,7 +8477,7 @@ impl ValuesInIteratorRangeGenerator_i32_Iterator_ {
             (*this).iterator_,
             (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
                 ParameterType,
-                ValuesInIteratorRangeGenerator_i32_Iterator_,
+                ValuesInIteratorRangeGenerator_Iterator_<i32>,
             >(other))
             .iterator_,
         )
@@ -8556,7 +8521,7 @@ impl ValuesInIteratorRangeGenerator_i32_Iterator_ {
             (*this).iterator_,
             (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
                 TrapHandlerStyle,
-                ValuesInIteratorRangeGenerator_i32_Iterator_,
+                ValuesInIteratorRangeGenerator_Iterator_<i32>,
             >(other))
             .iterator_,
         )
@@ -8614,7 +8579,7 @@ impl ValuesInIteratorRangeGenerator_i32_Iterator_ {
     }
 }
 
-impl ValuesInIteratorRangeGenerator_path_Iterator_ {
+impl ValuesInIteratorRangeGenerator_Iterator_<path> {
     #[inline]
     pub unsafe fn new_ParamGeneratorInterface_path_ptr(
         base: *const ParamGeneratorInterface<path>,
@@ -8699,10 +8664,7 @@ impl ValuesInIteratorRangeGenerator_path_Iterator_ {
                 );
             }
         }
-        __Cr_op_eq_T_T_1f82b::<path>(
-            (*this).iterator_,
-            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<path, Self>(other)).iterator_,
-        )
+        __Cr_op_eq_T_T_1f82b::<path>((*this).iterator_, (*internal_CheckedDowncastToActualType_T_1186_9bc67::<path, ValuesInIteratorRangeGenerator_Iterator_<path>>(other)).iterator_)
     }
 
     #[inline]
@@ -8833,7 +8795,7 @@ impl ValuesInIteratorRangeGenerator_SharedFlag_Iterator_ {
     }
 }
 
-impl ValuesInIteratorRangeGenerator_FlagAndName_Iterator_ {
+impl ValuesInIteratorRangeGenerator_Iterator_<FlagAndName> {
     #[inline]
     pub unsafe fn new_ParamGeneratorInterface_FlagAndName_ptr(
         base: *const ParamGeneratorInterface<FlagAndName>,
@@ -8928,7 +8890,11 @@ impl ValuesInIteratorRangeGenerator_FlagAndName_Iterator_ {
         }
         __Cr_op_eq_T_T_1f82b::<FlagAndName>(
             (*this).iterator_,
-            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<FlagAndName, Self>(other)).iterator_,
+            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
+                FlagAndName,
+                ValuesInIteratorRangeGenerator_Iterator_<FlagAndName>,
+            >(other))
+            .iterator_,
         )
     }
 
@@ -9283,7 +9249,7 @@ impl ValuesInIteratorRangeGenerator_MachineRepresentation_Iterator_ {
     }
 }
 
-impl ValuesInIteratorRangeGenerator_MachineType_Iterator_ {
+impl ValuesInIteratorRangeGenerator_Iterator_<MachineType> {
     #[inline]
     pub unsafe fn new_ParamGeneratorInterface_MachineType_ptr(
         base: *const ParamGeneratorInterface<MachineType>,
@@ -9378,7 +9344,11 @@ impl ValuesInIteratorRangeGenerator_MachineType_Iterator_ {
         }
         __Cr_op_eq_T_T_1f82b::<MachineType>(
             (*this).iterator_,
-            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<MachineType, Self>(other)).iterator_,
+            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
+                MachineType,
+                ValuesInIteratorRangeGenerator_Iterator_<MachineType>,
+            >(other))
+            .iterator_,
         )
     }
 
@@ -9396,7 +9366,7 @@ impl ValuesInIteratorRangeGenerator_MachineType_Iterator_ {
     }
 }
 
-impl ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_ {
+impl ValuesInIteratorRangeGenerator_Iterator_<MicrotaskQueueTestConfig> {
     #[inline]
     pub unsafe fn new_ParamGeneratorInterface_MicrotaskQueueTestConfig_ptr(
         base: *const ParamGeneratorInterface<MicrotaskQueueTestConfig>,
@@ -9498,7 +9468,11 @@ impl ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_ {
         }
         __Cr_op_eq_T_T_1f82b::<MicrotaskQueueTestConfig>(
             (*this).iterator_,
-            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<MicrotaskQueueTestConfig, Self>(other)).iterator_,
+            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
+                MicrotaskQueueTestConfig,
+                ValuesInIteratorRangeGenerator_Iterator_<MicrotaskQueueTestConfig>,
+            >(other))
+            .iterator_,
         )
     }
 
@@ -9516,7 +9490,7 @@ impl ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_ {
     }
 }
 
-impl ValuesInIteratorRangeGenerator_ElementAccess_Iterator_ {
+impl ValuesInIteratorRangeGenerator_Iterator_<ElementAccess> {
     #[inline]
     pub unsafe fn new_ParamGeneratorInterface_ElementAccess_ptr(
         base: *const ParamGeneratorInterface<ElementAccess>,
@@ -9615,7 +9589,11 @@ impl ValuesInIteratorRangeGenerator_ElementAccess_Iterator_ {
         }
         __Cr_op_eq_T_T_1f82b::<ElementAccess>(
             (*this).iterator_,
-            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<ElementAccess, Self>(other)).iterator_,
+            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
+                ElementAccess,
+                ValuesInIteratorRangeGenerator_Iterator_<ElementAccess>,
+            >(other))
+            .iterator_,
         )
     }
 
@@ -9633,7 +9611,7 @@ impl ValuesInIteratorRangeGenerator_ElementAccess_Iterator_ {
     }
 }
 
-impl internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c {
+impl ValuesInIteratorRangeGenerator_Iterator_<SharedOperator> {
     #[inline]
     pub unsafe fn internal_new_ParamGeneratorInterface_SharedOperator_ptr___wr_bf73e(
         base: *const ParamGeneratorInterface<SharedOperator>,
@@ -9734,7 +9712,11 @@ impl internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c {
         }
         __Cr_op_eq_T_T_1f82b::<SharedOperator>(
             (*this).iterator_,
-            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<SharedOperator, Self>(other)).iterator_,
+            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
+                SharedOperator,
+                ValuesInIteratorRangeGenerator_Iterator_<SharedOperator>,
+            >(other))
+            .iterator_,
         )
     }
 
@@ -9753,7 +9735,7 @@ impl internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c {
     }
 }
 
-impl internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a {
+impl ValuesInIteratorRangeGenerator_Iterator_<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator> {
     #[inline]
     pub unsafe fn internal_new_ParamGeneratorInterface_SharedOperator_ptr___wr_6e654(
         base: *const ParamGeneratorInterface<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>,
@@ -9844,7 +9826,9 @@ impl internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a {
             (*this).iterator_,
             (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
                 crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-                Self,
+                ValuesInIteratorRangeGenerator_Iterator_<
+                    crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+                >,
             >(other))
             .iterator_,
         )
@@ -9860,7 +9844,7 @@ impl internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a {
     }
 }
 
-impl ValuesInIteratorRangeGenerator_PureOperator_Iterator_ {
+impl ValuesInIteratorRangeGenerator_Iterator_<PureOperator> {
     #[inline]
     pub unsafe fn new_ParamGeneratorInterface_PureOperator_ptr(
         base: *const ParamGeneratorInterface<PureOperator>,
@@ -9957,7 +9941,11 @@ impl ValuesInIteratorRangeGenerator_PureOperator_Iterator_ {
         }
         __Cr_op_eq_T_T_1f82b::<PureOperator>(
             (*this).iterator_,
-            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<PureOperator, Self>(other)).iterator_,
+            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
+                PureOperator,
+                ValuesInIteratorRangeGenerator_Iterator_<PureOperator>,
+            >(other))
+            .iterator_,
         )
     }
 
@@ -9975,7 +9963,7 @@ impl ValuesInIteratorRangeGenerator_PureOperator_Iterator_ {
     }
 }
 
-impl ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_ {
+impl ValuesInIteratorRangeGenerator_Iterator_<BinaryOperation> {
     #[inline]
     pub unsafe fn new_ParamGeneratorInterface_BinaryOperation_ptr(
         base: *const ParamGeneratorInterface<BinaryOperation>,
@@ -10074,7 +10062,11 @@ impl ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_ {
         }
         __Cr_op_eq_T_T_1f82b::<BinaryOperation>(
             (*this).iterator_,
-            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<BinaryOperation, Self>(other)).iterator_,
+            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
+                BinaryOperation,
+                ValuesInIteratorRangeGenerator_Iterator_<BinaryOperation>,
+            >(other))
+            .iterator_,
         )
     }
 
@@ -10092,7 +10084,7 @@ impl ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_ {
     }
 }
 
-impl ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_ {
+impl ValuesInIteratorRangeGenerator_Iterator_<LoadWithToInt64Extension> {
     #[inline]
     pub unsafe fn new_ParamGeneratorInterface_LoadWithToInt64Extension_ptr(
         base: *const ParamGeneratorInterface<LoadWithToInt64Extension>,
@@ -10194,7 +10186,11 @@ impl ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_ {
         }
         __Cr_op_eq_T_T_1f82b::<LoadWithToInt64Extension>(
             (*this).iterator_,
-            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<LoadWithToInt64Extension, Self>(other)).iterator_,
+            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
+                LoadWithToInt64Extension,
+                ValuesInIteratorRangeGenerator_Iterator_<LoadWithToInt64Extension>,
+            >(other))
+            .iterator_,
         )
     }
 
@@ -10212,7 +10208,7 @@ impl ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_ {
     }
 }
 
-impl ValuesInIteratorRangeGenerator_MachInst2_Iterator_ {
+impl ValuesInIteratorRangeGenerator_Iterator_<MachInst2> {
     #[inline]
     pub unsafe fn new_ParamGeneratorInterface_MachInst2_ptr(
         base: *const ParamGeneratorInterface<MachInst2>,
@@ -10301,7 +10297,11 @@ impl ValuesInIteratorRangeGenerator_MachInst2_Iterator_ {
         }
         __Cr_op_eq_T_T_1f82b::<MachInst2>(
             (*this).iterator_,
-            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<MachInst2, Self>(other)).iterator_,
+            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
+                MachInst2,
+                ValuesInIteratorRangeGenerator_Iterator_<MachInst2>,
+            >(other))
+            .iterator_,
         )
     }
 
@@ -10319,7 +10319,7 @@ impl ValuesInIteratorRangeGenerator_MachInst2_Iterator_ {
     }
 }
 
-impl ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_ {
+impl ValuesInIteratorRangeGenerator_Iterator_<MemoryAccess> {
     #[inline]
     pub unsafe fn new_ParamGeneratorInterface_MemoryAccess_ptr(
         base: *const ParamGeneratorInterface<MemoryAccess>,
@@ -10416,7 +10416,11 @@ impl ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_ {
         }
         __Cr_op_eq_T_T_1f82b::<MemoryAccess>(
             (*this).iterator_,
-            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<MemoryAccess, Self>(other)).iterator_,
+            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
+                MemoryAccess,
+                ValuesInIteratorRangeGenerator_Iterator_<MemoryAccess>,
+            >(other))
+            .iterator_,
         )
     }
 
@@ -10434,7 +10438,7 @@ impl ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_ {
     }
 }
 
-impl ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_ {
+impl ValuesInIteratorRangeGenerator_Iterator_<AddOrSub128> {
     #[inline]
     pub unsafe fn new_ParamGeneratorInterface_AddOrSub128_ptr(
         base: *const ParamGeneratorInterface<AddOrSub128>,
@@ -10529,7 +10533,11 @@ impl ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_ {
         }
         __Cr_op_eq_T_T_1f82b::<AddOrSub128>(
             (*this).iterator_,
-            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<AddOrSub128, Self>(other)).iterator_,
+            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
+                AddOrSub128,
+                ValuesInIteratorRangeGenerator_Iterator_<AddOrSub128>,
+            >(other))
+            .iterator_,
         )
     }
 
@@ -10547,7 +10555,7 @@ impl ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_ {
     }
 }
 
-impl ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_ {
+impl ValuesInIteratorRangeGenerator_Iterator_<ArchShuffle> {
     #[inline]
     pub unsafe fn new_ParamGeneratorInterface_ArchShuffle_ptr(
         base: *const ParamGeneratorInterface<ArchShuffle>,
@@ -10642,7 +10650,11 @@ impl ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_ {
         }
         __Cr_op_eq_T_T_1f82b::<ArchShuffle>(
             (*this).iterator_,
-            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<ArchShuffle, Self>(other)).iterator_,
+            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
+                ArchShuffle,
+                ValuesInIteratorRangeGenerator_Iterator_<ArchShuffle>,
+            >(other))
+            .iterator_,
         )
     }
 
@@ -10660,7 +10672,7 @@ impl ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_ {
     }
 }
 
-impl ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_ {
+impl ValuesInIteratorRangeGenerator_Iterator_<BoundedLoop> {
     #[inline]
     pub unsafe fn new_ParamGeneratorInterface_BoundedLoop_ptr(
         base: *const ParamGeneratorInterface<BoundedLoop>,
@@ -10755,7 +10767,11 @@ impl ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_ {
         }
         __Cr_op_eq_T_T_1f82b::<BoundedLoop>(
             (*this).iterator_,
-            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<BoundedLoop, Self>(other)).iterator_,
+            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
+                BoundedLoop,
+                ValuesInIteratorRangeGenerator_Iterator_<BoundedLoop>,
+            >(other))
+            .iterator_,
         )
     }
 
@@ -10773,7 +10789,7 @@ impl ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_ {
     }
 }
 
-impl ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_ {
+impl ValuesInIteratorRangeGenerator_Iterator_<BoundedPartialLoop> {
     #[inline]
     pub unsafe fn new_ParamGeneratorInterface_BoundedPartialLoop_ptr(
         base: *const ParamGeneratorInterface<BoundedPartialLoop>,
@@ -10872,7 +10888,11 @@ impl ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_ {
         }
         __Cr_op_eq_T_T_1f82b::<BoundedPartialLoop>(
             (*this).iterator_,
-            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<BoundedPartialLoop, Self>(other)).iterator_,
+            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
+                BoundedPartialLoop,
+                ValuesInIteratorRangeGenerator_Iterator_<BoundedPartialLoop>,
+            >(other))
+            .iterator_,
         )
     }
 
@@ -10890,7 +10910,7 @@ impl ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_ {
     }
 }
 
-impl ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_ {
+impl ValuesInIteratorRangeGenerator_Iterator_<OverflowBinopOp> {
     #[inline]
     pub unsafe fn new_ParamGeneratorInterface_OverflowBinopOp_ptr(
         base: *const ParamGeneratorInterface<OverflowBinopOp>,
@@ -10989,7 +11009,11 @@ impl ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_ {
         }
         __Cr_op_eq_T_T_1f82b::<OverflowBinopOp>(
             (*this).iterator_,
-            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<OverflowBinopOp, Self>(other)).iterator_,
+            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
+                OverflowBinopOp,
+                ValuesInIteratorRangeGenerator_Iterator_<OverflowBinopOp>,
+            >(other))
+            .iterator_,
         )
     }
 
@@ -11007,7 +11031,7 @@ impl ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_ {
     }
 }
 
-impl ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_ {
+impl ValuesInIteratorRangeGenerator_Iterator_<ShuffleWithZeroInput> {
     #[inline]
     pub unsafe fn new_ParamGeneratorInterface_ShuffleWithZeroInput_ptr(
         base: *const ParamGeneratorInterface<ShuffleWithZeroInput>,
@@ -11106,7 +11130,11 @@ impl ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_ {
         }
         __Cr_op_eq_T_T_1f82b::<ShuffleWithZeroInput>(
             (*this).iterator_,
-            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<ShuffleWithZeroInput, Self>(other)).iterator_,
+            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
+                ShuffleWithZeroInput,
+                ValuesInIteratorRangeGenerator_Iterator_<ShuffleWithZeroInput>,
+            >(other))
+            .iterator_,
         )
     }
 
@@ -11124,7 +11152,7 @@ impl ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_ {
     }
 }
 
-impl ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_ {
+impl ValuesInIteratorRangeGenerator_Iterator_<SwizzleConstants> {
     #[inline]
     pub unsafe fn new_ParamGeneratorInterface_SwizzleConstants_ptr(
         base: *const ParamGeneratorInterface<SwizzleConstants>,
@@ -11223,7 +11251,11 @@ impl ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_ {
         }
         __Cr_op_eq_T_T_1f82b::<SwizzleConstants>(
             (*this).iterator_,
-            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<SwizzleConstants, Self>(other)).iterator_,
+            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
+                SwizzleConstants,
+                ValuesInIteratorRangeGenerator_Iterator_<SwizzleConstants>,
+            >(other))
+            .iterator_,
         )
     }
 
@@ -11241,7 +11273,7 @@ impl ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_ {
     }
 }
 
-impl ValuesInIteratorRangeGenerator_TestCaseData_Iterator_ {
+impl ValuesInIteratorRangeGenerator_Iterator_<TestCaseData> {
     #[inline]
     pub unsafe fn new_ParamGeneratorInterface_TestCaseData_ptr(
         base: *const ParamGeneratorInterface<TestCaseData>,
@@ -11338,7 +11370,11 @@ impl ValuesInIteratorRangeGenerator_TestCaseData_Iterator_ {
         }
         __Cr_op_eq_T_T_1f82b::<TestCaseData>(
             (*this).iterator_,
-            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<TestCaseData, Self>(other)).iterator_,
+            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
+                TestCaseData,
+                ValuesInIteratorRangeGenerator_Iterator_<TestCaseData>,
+            >(other))
+            .iterator_,
         )
     }
 
@@ -11356,7 +11392,7 @@ impl ValuesInIteratorRangeGenerator_TestCaseData_Iterator_ {
     }
 }
 
-impl ValuesInIteratorRangeGenerator_CompileType_Iterator_ {
+impl ValuesInIteratorRangeGenerator_Iterator_<CompileType> {
     #[inline]
     pub unsafe fn new_ParamGeneratorInterface_CompileType_ptr(
         base: *const ParamGeneratorInterface<CompileType>,
@@ -11451,7 +11487,11 @@ impl ValuesInIteratorRangeGenerator_CompileType_Iterator_ {
         }
         __Cr_op_eq_T_T_1f82b::<CompileType>(
             (*this).iterator_,
-            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<CompileType, Self>(other)).iterator_,
+            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
+                CompileType,
+                ValuesInIteratorRangeGenerator_Iterator_<CompileType>,
+            >(other))
+            .iterator_,
         )
     }
 
@@ -11469,7 +11509,7 @@ impl ValuesInIteratorRangeGenerator_CompileType_Iterator_ {
     }
 }
 
-impl ValuesInIteratorRangeGenerator_ValueType_Iterator_ {
+impl ValuesInIteratorRangeGenerator_Iterator_<ValueType> {
     #[inline]
     pub unsafe fn new_ParamGeneratorInterface_ValueType_ptr(
         base: *const ParamGeneratorInterface<ValueType>,
@@ -11558,7 +11598,11 @@ impl ValuesInIteratorRangeGenerator_ValueType_Iterator_ {
         }
         __Cr_op_eq_T_T_1f82b::<ValueType>(
             (*this).iterator_,
-            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<ValueType, Self>(other)).iterator_,
+            (*internal_CheckedDowncastToActualType_T_1186_9bc67::<
+                ValueType,
+                ValuesInIteratorRangeGenerator_Iterator_<ValueType>,
+            >(other))
+            .iterator_,
         )
     }
 
@@ -17058,7 +17102,7 @@ impl ParameterizedTestFactory<WasmUseCounterTest_StructNew_Test, CompileType> {
 ///
 /// TestMetaFactoryBase is a base class for meta-factories that create
 /// test factories for passing into MakeAndRegisterTestInfo function.
-pub static TestMetaFactoryBase_i32_VTABLE: rt::Const<(rt::VTable<TestMetaFactoryBase_vtable<i32, i32>>,)> =
+pub static TestMetaFactoryBase_i32_VTABLE: rt::Const<(rt::VTable<TestMetaFactoryBase_vtable<i32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
@@ -17166,7 +17210,7 @@ impl TestMetaFactoryBase<tuple_bool_bool> {
 }
 
 pub static TestMetaFactoryBase_tuple_i32_TestCaseData_VTABLE: rt::Const<(
-    rt::VTable<TestMetaFactoryBase_vtable<tuple_i32_TestCaseData, tuple_i32_TestCaseData>>,
+    rt::VTable<TestMetaFactoryBase_vtable<tuple_i32_TestCaseData>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -17194,21 +17238,20 @@ impl TestMetaFactoryBase<tuple_i32_TestCaseData> {
     pub unsafe fn internal_dtor_3b6e9(this: *mut Self) {}
 }
 
-pub static TestMetaFactoryBase_2f50_VTABLE: rt::Const<(
-    rt::VTable<TestMetaFactoryBase_vtable<tuple_d5eb, tuple_d5eb>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: TestMetaFactoryBase_vtable::<tuple_d5eb, tuple_d5eb> {
-        destroy: TestMetaFactoryBase::<tuple_d5eb>::internal_dtor_b8979,
-        delete: |p0| unsafe {
-            TestMetaFactoryBase::<tuple_d5eb>::internal_dtor_b8979(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static TestMetaFactoryBase_2f50_VTABLE: rt::Const<(rt::VTable<TestMetaFactoryBase_vtable<tuple_d5eb>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestMetaFactoryBase_vtable::<tuple_d5eb, tuple_d5eb> {
+            destroy: TestMetaFactoryBase::<tuple_d5eb>::internal_dtor_b8979,
+            delete: |p0| unsafe {
+                TestMetaFactoryBase::<tuple_d5eb>::internal_dtor_b8979(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            CreateTestFactory: |p0, p1| rt::pure_virtual(),
+            _of: std::marker::PhantomData,
         },
-        CreateTestFactory: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
-    },
-},));
+    },));
 
 impl TestMetaFactoryBase<tuple_d5eb> {
     #[inline]
@@ -17223,21 +17266,20 @@ impl TestMetaFactoryBase<tuple_d5eb> {
     pub unsafe fn internal_dtor_b8979(this: *mut Self) {}
 }
 
-pub static TestMetaFactoryBase_b3f4_VTABLE: rt::Const<(
-    rt::VTable<TestMetaFactoryBase_vtable<tuple_ce01, tuple_ce01>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: TestMetaFactoryBase_vtable::<tuple_ce01, tuple_ce01> {
-        destroy: TestMetaFactoryBase::<tuple_ce01>::internal_dtor_b945e,
-        delete: |p0| unsafe {
-            TestMetaFactoryBase::<tuple_ce01>::internal_dtor_b945e(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static TestMetaFactoryBase_b3f4_VTABLE: rt::Const<(rt::VTable<TestMetaFactoryBase_vtable<tuple_ce01>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestMetaFactoryBase_vtable::<tuple_ce01, tuple_ce01> {
+            destroy: TestMetaFactoryBase::<tuple_ce01>::internal_dtor_b945e,
+            delete: |p0| unsafe {
+                TestMetaFactoryBase::<tuple_ce01>::internal_dtor_b945e(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            CreateTestFactory: |p0, p1| rt::pure_virtual(),
+            _of: std::marker::PhantomData,
         },
-        CreateTestFactory: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
-    },
-},));
+    },));
 
 impl TestMetaFactoryBase<tuple_ce01> {
     #[inline]
@@ -17339,21 +17381,20 @@ impl TestMetaFactoryBase<tuple_ValueType_SharedFlag> {
     pub unsafe fn internal_dtor_0853c(this: *mut Self) {}
 }
 
-pub static TestMetaFactoryBase_FlagAndName_VTABLE: rt::Const<(
-    rt::VTable<TestMetaFactoryBase_vtable<FlagAndName, FlagAndName>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: TestMetaFactoryBase_vtable::<FlagAndName, FlagAndName> {
-        destroy: TestMetaFactoryBase::<FlagAndName>::internal_dtor_a0557,
-        delete: |p0| unsafe {
-            TestMetaFactoryBase::<FlagAndName>::internal_dtor_a0557(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static TestMetaFactoryBase_FlagAndName_VTABLE: rt::Const<(rt::VTable<TestMetaFactoryBase_vtable<FlagAndName>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestMetaFactoryBase_vtable::<FlagAndName, FlagAndName> {
+            destroy: TestMetaFactoryBase::<FlagAndName>::internal_dtor_a0557,
+            delete: |p0| unsafe {
+                TestMetaFactoryBase::<FlagAndName>::internal_dtor_a0557(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            CreateTestFactory: |p0, p1| rt::pure_virtual(),
+            _of: std::marker::PhantomData,
         },
-        CreateTestFactory: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
-    },
-},));
+    },));
 
 impl TestMetaFactoryBase<FlagAndName> {
     #[inline]
@@ -17426,7 +17467,7 @@ impl TestMetaFactoryBase<MicrotaskQueueTestConfig> {
     pub unsafe fn internal_dtor_51ec6(this: *mut Self) {}
 }
 
-pub static TestMetaFactoryBase_FunctionId_VTABLE: rt::Const<(rt::VTable<TestMetaFactoryBase_vtable<i32, i32>>,)> =
+pub static TestMetaFactoryBase_FunctionId_VTABLE: rt::Const<(rt::VTable<TestMetaFactoryBase_vtable<i32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
@@ -17442,7 +17483,7 @@ pub static TestMetaFactoryBase_FunctionId_VTABLE: rt::Const<(rt::VTable<TestMeta
     },));
 
 pub static TestMetaFactoryBase_ElementAccess_VTABLE: rt::Const<(
-    rt::VTable<TestMetaFactoryBase_vtable<ElementAccess, ElementAccess>>,
+    rt::VTable<TestMetaFactoryBase_vtable<ElementAccess>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -17471,7 +17512,7 @@ impl TestMetaFactoryBase<ElementAccess> {
 }
 
 pub static internal_TestMetaFactoryBase_SharedOperator_VTABLE_0f9f1: rt::Const<(
-    rt::VTable<TestMetaFactoryBase_vtable<SharedOperator, SharedOperator>>,
+    rt::VTable<TestMetaFactoryBase_vtable<SharedOperator>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -17500,12 +17541,7 @@ impl TestMetaFactoryBase<SharedOperator> {
 }
 
 pub static internal_TestMetaFactoryBase_SharedOperator_VTABLE_107c2: rt::Const<(
-    rt::VTable<
-        TestMetaFactoryBase_vtable<
-            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-        >,
-    >,
+    rt::VTable<TestMetaFactoryBase_vtable<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>>,
 )> = rt::Const::new(
     (
         rt::VTable {
@@ -17543,21 +17579,20 @@ impl TestMetaFactoryBase<crate::test_::unittests::compiler::js_operator_unittest
     pub unsafe fn internal_dtor_4407f(this: *mut Self) {}
 }
 
-pub static TestMetaFactoryBase_PureOperator_VTABLE: rt::Const<(
-    rt::VTable<TestMetaFactoryBase_vtable<PureOperator, PureOperator>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: TestMetaFactoryBase_vtable::<PureOperator, PureOperator> {
-        destroy: TestMetaFactoryBase::<PureOperator>::internal_dtor_9d1b6,
-        delete: |p0| unsafe {
-            TestMetaFactoryBase::<PureOperator>::internal_dtor_9d1b6(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static TestMetaFactoryBase_PureOperator_VTABLE: rt::Const<(rt::VTable<TestMetaFactoryBase_vtable<PureOperator>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestMetaFactoryBase_vtable::<PureOperator, PureOperator> {
+            destroy: TestMetaFactoryBase::<PureOperator>::internal_dtor_9d1b6,
+            delete: |p0| unsafe {
+                TestMetaFactoryBase::<PureOperator>::internal_dtor_9d1b6(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            CreateTestFactory: |p0, p1| rt::pure_virtual(),
+            _of: std::marker::PhantomData,
         },
-        CreateTestFactory: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
-    },
-},));
+    },));
 
 impl TestMetaFactoryBase<PureOperator> {
     #[inline]
@@ -17573,7 +17608,7 @@ impl TestMetaFactoryBase<PureOperator> {
 }
 
 pub static TestMetaFactoryBase_BinaryOperation_VTABLE: rt::Const<(
-    rt::VTable<TestMetaFactoryBase_vtable<BinaryOperation, BinaryOperation>>,
+    rt::VTable<TestMetaFactoryBase_vtable<BinaryOperation>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -17630,21 +17665,20 @@ impl TestMetaFactoryBase<LoadWithToInt64Extension> {
     pub unsafe fn internal_dtor_5b160(this: *mut Self) {}
 }
 
-pub static TestMetaFactoryBase_MachInst2_VTABLE: rt::Const<(
-    rt::VTable<TestMetaFactoryBase_vtable<MachInst2, MachInst2>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: TestMetaFactoryBase_vtable::<MachInst2, MachInst2> {
-        destroy: TestMetaFactoryBase::<MachInst2>::internal_dtor_e9550,
-        delete: |p0| unsafe {
-            TestMetaFactoryBase::<MachInst2>::internal_dtor_e9550(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static TestMetaFactoryBase_MachInst2_VTABLE: rt::Const<(rt::VTable<TestMetaFactoryBase_vtable<MachInst2>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestMetaFactoryBase_vtable::<MachInst2, MachInst2> {
+            destroy: TestMetaFactoryBase::<MachInst2>::internal_dtor_e9550,
+            delete: |p0| unsafe {
+                TestMetaFactoryBase::<MachInst2>::internal_dtor_e9550(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            CreateTestFactory: |p0, p1| rt::pure_virtual(),
+            _of: std::marker::PhantomData,
         },
-        CreateTestFactory: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
-    },
-},));
+    },));
 
 impl TestMetaFactoryBase<MachInst2> {
     #[inline]
@@ -17659,21 +17693,20 @@ impl TestMetaFactoryBase<MachInst2> {
     pub unsafe fn internal_dtor_e9550(this: *mut Self) {}
 }
 
-pub static TestMetaFactoryBase_MemoryAccess_VTABLE: rt::Const<(
-    rt::VTable<TestMetaFactoryBase_vtable<MemoryAccess, MemoryAccess>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: TestMetaFactoryBase_vtable::<MemoryAccess, MemoryAccess> {
-        destroy: TestMetaFactoryBase::<MemoryAccess>::internal_dtor_de559,
-        delete: |p0| unsafe {
-            TestMetaFactoryBase::<MemoryAccess>::internal_dtor_de559(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static TestMetaFactoryBase_MemoryAccess_VTABLE: rt::Const<(rt::VTable<TestMetaFactoryBase_vtable<MemoryAccess>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestMetaFactoryBase_vtable::<MemoryAccess, MemoryAccess> {
+            destroy: TestMetaFactoryBase::<MemoryAccess>::internal_dtor_de559,
+            delete: |p0| unsafe {
+                TestMetaFactoryBase::<MemoryAccess>::internal_dtor_de559(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            CreateTestFactory: |p0, p1| rt::pure_virtual(),
+            _of: std::marker::PhantomData,
         },
-        CreateTestFactory: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
-    },
-},));
+    },));
 
 impl TestMetaFactoryBase<MemoryAccess> {
     #[inline]
@@ -17717,21 +17750,20 @@ impl TestMetaFactoryBase<AddOrSub128> {
     pub unsafe fn internal_dtor_46925(this: *mut Self) {}
 }
 
-pub static TestMetaFactoryBase_ArchShuffle_VTABLE: rt::Const<(
-    rt::VTable<TestMetaFactoryBase_vtable<ArchShuffle, ArchShuffle>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: TestMetaFactoryBase_vtable::<ArchShuffle, ArchShuffle> {
-        destroy: TestMetaFactoryBase::<ArchShuffle>::internal_dtor_a6d49,
-        delete: |p0| unsafe {
-            TestMetaFactoryBase::<ArchShuffle>::internal_dtor_a6d49(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static TestMetaFactoryBase_ArchShuffle_VTABLE: rt::Const<(rt::VTable<TestMetaFactoryBase_vtable<ArchShuffle>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestMetaFactoryBase_vtable::<ArchShuffle, ArchShuffle> {
+            destroy: TestMetaFactoryBase::<ArchShuffle>::internal_dtor_a6d49,
+            delete: |p0| unsafe {
+                TestMetaFactoryBase::<ArchShuffle>::internal_dtor_a6d49(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            CreateTestFactory: |p0, p1| rt::pure_virtual(),
+            _of: std::marker::PhantomData,
         },
-        CreateTestFactory: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
-    },
-},));
+    },));
 
 impl TestMetaFactoryBase<ArchShuffle> {
     #[inline]
@@ -17746,21 +17778,20 @@ impl TestMetaFactoryBase<ArchShuffle> {
     pub unsafe fn internal_dtor_a6d49(this: *mut Self) {}
 }
 
-pub static TestMetaFactoryBase_BoundedLoop_VTABLE: rt::Const<(
-    rt::VTable<TestMetaFactoryBase_vtable<BoundedLoop, BoundedLoop>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: TestMetaFactoryBase_vtable::<BoundedLoop, BoundedLoop> {
-        destroy: TestMetaFactoryBase::<BoundedLoop>::internal_dtor_8bed6,
-        delete: |p0| unsafe {
-            TestMetaFactoryBase::<BoundedLoop>::internal_dtor_8bed6(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static TestMetaFactoryBase_BoundedLoop_VTABLE: rt::Const<(rt::VTable<TestMetaFactoryBase_vtable<BoundedLoop>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestMetaFactoryBase_vtable::<BoundedLoop, BoundedLoop> {
+            destroy: TestMetaFactoryBase::<BoundedLoop>::internal_dtor_8bed6,
+            delete: |p0| unsafe {
+                TestMetaFactoryBase::<BoundedLoop>::internal_dtor_8bed6(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            CreateTestFactory: |p0, p1| rt::pure_virtual(),
+            _of: std::marker::PhantomData,
         },
-        CreateTestFactory: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
-    },
-},));
+    },));
 
 impl TestMetaFactoryBase<BoundedLoop> {
     #[inline]
@@ -17776,7 +17807,7 @@ impl TestMetaFactoryBase<BoundedLoop> {
 }
 
 pub static TestMetaFactoryBase_BoundedPartialLoop_VTABLE: rt::Const<(
-    rt::VTable<TestMetaFactoryBase_vtable<BoundedPartialLoop, BoundedPartialLoop>>,
+    rt::VTable<TestMetaFactoryBase_vtable<BoundedPartialLoop>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -17805,7 +17836,7 @@ impl TestMetaFactoryBase<BoundedPartialLoop> {
 }
 
 pub static TestMetaFactoryBase_OverflowBinopOp_VTABLE: rt::Const<(
-    rt::VTable<TestMetaFactoryBase_vtable<OverflowBinopOp, OverflowBinopOp>>,
+    rt::VTable<TestMetaFactoryBase_vtable<OverflowBinopOp>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -17834,7 +17865,7 @@ impl TestMetaFactoryBase<OverflowBinopOp> {
 }
 
 pub static TestMetaFactoryBase_ShuffleWithZeroInput_VTABLE: rt::Const<(
-    rt::VTable<TestMetaFactoryBase_vtable<ShuffleWithZeroInput, ShuffleWithZeroInput>>,
+    rt::VTable<TestMetaFactoryBase_vtable<ShuffleWithZeroInput>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -17863,7 +17894,7 @@ impl TestMetaFactoryBase<ShuffleWithZeroInput> {
 }
 
 pub static TestMetaFactoryBase_SwizzleConstants_VTABLE: rt::Const<(
-    rt::VTable<TestMetaFactoryBase_vtable<SwizzleConstants, SwizzleConstants>>,
+    rt::VTable<TestMetaFactoryBase_vtable<SwizzleConstants>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -17891,21 +17922,20 @@ impl TestMetaFactoryBase<SwizzleConstants> {
     pub unsafe fn internal_dtor_17151(this: *mut Self) {}
 }
 
-pub static TestMetaFactoryBase_AddressType_VTABLE: rt::Const<(
-    rt::VTable<TestMetaFactoryBase_vtable<AddressType, AddressType>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: TestMetaFactoryBase_vtable::<AddressType, AddressType> {
-        destroy: TestMetaFactoryBase::<AddressType>::internal_dtor_ddae9,
-        delete: |p0| unsafe {
-            TestMetaFactoryBase::<AddressType>::internal_dtor_ddae9(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static TestMetaFactoryBase_AddressType_VTABLE: rt::Const<(rt::VTable<TestMetaFactoryBase_vtable<AddressType>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestMetaFactoryBase_vtable::<AddressType, AddressType> {
+            destroy: TestMetaFactoryBase::<AddressType>::internal_dtor_ddae9,
+            delete: |p0| unsafe {
+                TestMetaFactoryBase::<AddressType>::internal_dtor_ddae9(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            CreateTestFactory: |p0, p1| rt::pure_virtual(),
+            _of: std::marker::PhantomData,
         },
-        CreateTestFactory: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
-    },
-},));
+    },));
 
 impl TestMetaFactoryBase<AddressType> {
     #[inline]
@@ -17920,21 +17950,20 @@ impl TestMetaFactoryBase<AddressType> {
     pub unsafe fn internal_dtor_ddae9(this: *mut Self) {}
 }
 
-pub static TestMetaFactoryBase_CompileType_VTABLE: rt::Const<(
-    rt::VTable<TestMetaFactoryBase_vtable<CompileType, CompileType>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: TestMetaFactoryBase_vtable::<CompileType, CompileType> {
-        destroy: TestMetaFactoryBase::<CompileType>::internal_dtor_70990,
-        delete: |p0| unsafe {
-            TestMetaFactoryBase::<CompileType>::internal_dtor_70990(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static TestMetaFactoryBase_CompileType_VTABLE: rt::Const<(rt::VTable<TestMetaFactoryBase_vtable<CompileType>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: TestMetaFactoryBase_vtable::<CompileType, CompileType> {
+            destroy: TestMetaFactoryBase::<CompileType>::internal_dtor_70990,
+            delete: |p0| unsafe {
+                TestMetaFactoryBase::<CompileType>::internal_dtor_70990(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            CreateTestFactory: |p0, p1| rt::pure_virtual(),
+            _of: std::marker::PhantomData,
         },
-        CreateTestFactory: |p0, p1| rt::pure_virtual(),
-        _of: std::marker::PhantomData,
-    },
-},));
+    },));
 
 impl TestMetaFactoryBase<CompileType> {
     #[inline]
@@ -17949,7 +17978,7 @@ impl TestMetaFactoryBase<CompileType> {
     pub unsafe fn internal_dtor_70990(this: *mut Self) {}
 }
 
-pub static TestMetaFactoryBase_TrapHandlerStyle_VTABLE: rt::Const<(rt::VTable<TestMetaFactoryBase_vtable<i32, i32>>,)> =
+pub static TestMetaFactoryBase_TrapHandlerStyle_VTABLE: rt::Const<(rt::VTable<TestMetaFactoryBase_vtable<i32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
@@ -17972,8 +18001,8 @@ pub static TestMetaFactoryBase_TrapHandlerStyle_VTABLE: rt::Const<(rt::VTable<Te
 /// into that method twice. But ParameterizedTestSuiteInfo is going to call
 /// it for each Test/Parameter value combination. Thus it needs meta factory
 /// creator class.
-pub static TestMetaFactory_6466_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_6466_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_6466_vtable { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test, i32>::internal_dtor_b5e10, delete: |p0| unsafe {
+pub static TestMetaFactory_6466_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test, i32>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test, i32, i32> { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test, i32>::internal_dtor_b5e10, delete: |p0| unsafe {
         TestMetaFactory::<RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test, i32>::internal_dtor_b5e10(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test, i32>::internal_CreateTestFactory_i32_56a3d, _of: std::marker::PhantomData } },
@@ -17998,14 +18027,20 @@ impl TestMetaFactory<RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Tes
     }
 }
 
-pub static TestMetaFactory_2044_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_2044_vtable>,)> =
+pub static TestMetaFactory_2044_VTABLE: rt::Const<(
+    rt::VTable<TestMetaFactory_vtable<RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test, i32>>,
+)> =
     rt::Const::new(
         (
             rt::VTable {
                 offset_to_top: 0,
                 type_info: std::ptr::null(),
                 slots:
-                    TestMetaFactory_2044_vtable {
+                    TestMetaFactory_vtable::<
+                        RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test,
+                        i32,
+                        i32,
+                    > {
                         destroy: TestMetaFactory::<
                             RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test,
                             i32,
@@ -18043,8 +18078,8 @@ impl TestMetaFactory<RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And
     }
 }
 
-pub static TestMetaFactory_f60b_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_f60b_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_f60b_vtable { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextIntWithMaxValue_Test, i32>::internal_dtor_ce1b8, delete: |p0| unsafe {
+pub static TestMetaFactory_f60b_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<RandomNumberGeneratorTest_NextIntWithMaxValue_Test, i32>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<RandomNumberGeneratorTest_NextIntWithMaxValue_Test, i32, i32> { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextIntWithMaxValue_Test, i32>::internal_dtor_ce1b8, delete: |p0| unsafe {
         TestMetaFactory::<RandomNumberGeneratorTest_NextIntWithMaxValue_Test, i32>::internal_dtor_ce1b8(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<RandomNumberGeneratorTest_NextIntWithMaxValue_Test, i32>::internal_CreateTestFactory_i32_86188, _of: std::marker::PhantomData } },
@@ -18076,22 +18111,22 @@ impl TestMetaFactory<RandomNumberGeneratorTest_NextIntWithMaxValue_Test, i32> {
     }
 }
 
-pub static TestMetaFactory_db47_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_db47_vtable>,)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestMetaFactory_db47_vtable {
-            destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSample0_Test, i32>::internal_dtor_4ce0b,
-            delete: |p0| unsafe {
-                TestMetaFactory::<RandomNumberGeneratorTest_NextSample0_Test, i32>::internal_dtor_4ce0b(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            CreateTestFactory:
-                TestMetaFactory::<RandomNumberGeneratorTest_NextSample0_Test, i32>::internal_CreateTestFactory_i32_bbd0d,
-            _of: std::marker::PhantomData,
+pub static TestMetaFactory_db47_VTABLE: rt::Const<(
+    rt::VTable<TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSample0_Test, i32>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TestMetaFactory_vtable::<RandomNumberGeneratorTest_NextSample0_Test, i32, i32> {
+        destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSample0_Test, i32>::internal_dtor_4ce0b,
+        delete: |p0| unsafe {
+            TestMetaFactory::<RandomNumberGeneratorTest_NextSample0_Test, i32>::internal_dtor_4ce0b(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
+        CreateTestFactory:
+            TestMetaFactory::<RandomNumberGeneratorTest_NextSample0_Test, i32>::internal_CreateTestFactory_i32_bbd0d,
+        _of: std::marker::PhantomData,
     },
-));
+},));
 
 impl TestMetaFactory<RandomNumberGeneratorTest_NextSample0_Test, i32> {
     #[inline]
@@ -18118,22 +18153,22 @@ impl TestMetaFactory<RandomNumberGeneratorTest_NextSample0_Test, i32> {
     }
 }
 
-pub static TestMetaFactory_ca2f_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_ca2f_vtable>,)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestMetaFactory_ca2f_vtable {
-            destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSample1_Test, i32>::internal_dtor_18d67,
-            delete: |p0| unsafe {
-                TestMetaFactory::<RandomNumberGeneratorTest_NextSample1_Test, i32>::internal_dtor_18d67(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            CreateTestFactory:
-                TestMetaFactory::<RandomNumberGeneratorTest_NextSample1_Test, i32>::internal_CreateTestFactory_i32_5caf7,
-            _of: std::marker::PhantomData,
+pub static TestMetaFactory_ca2f_VTABLE: rt::Const<(
+    rt::VTable<TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSample1_Test, i32>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TestMetaFactory_vtable::<RandomNumberGeneratorTest_NextSample1_Test, i32, i32> {
+        destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSample1_Test, i32>::internal_dtor_18d67,
+        delete: |p0| unsafe {
+            TestMetaFactory::<RandomNumberGeneratorTest_NextSample1_Test, i32>::internal_dtor_18d67(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
+        CreateTestFactory:
+            TestMetaFactory::<RandomNumberGeneratorTest_NextSample1_Test, i32>::internal_CreateTestFactory_i32_5caf7,
+        _of: std::marker::PhantomData,
     },
-));
+},));
 
 impl TestMetaFactory<RandomNumberGeneratorTest_NextSample1_Test, i32> {
     #[inline]
@@ -18160,12 +18195,22 @@ impl TestMetaFactory<RandomNumberGeneratorTest_NextSample1_Test, i32> {
     }
 }
 
-pub static TestMetaFactory_4be5_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_4be5_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_4be5_vtable { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleHalf_Test, i32>::internal_dtor_c1ebe, delete: |p0| unsafe {
-        TestMetaFactory::<RandomNumberGeneratorTest_NextSampleHalf_Test, i32>::internal_dtor_c1ebe(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, CreateTestFactory: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleHalf_Test, i32>::internal_CreateTestFactory_i32_253a0, _of: std::marker::PhantomData } },
-));
+pub static TestMetaFactory_4be5_VTABLE: rt::Const<(
+    rt::VTable<TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleHalf_Test, i32>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TestMetaFactory_vtable::<RandomNumberGeneratorTest_NextSampleHalf_Test, i32, i32> {
+        destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleHalf_Test, i32>::internal_dtor_c1ebe,
+        delete: |p0| unsafe {
+            TestMetaFactory::<RandomNumberGeneratorTest_NextSampleHalf_Test, i32>::internal_dtor_c1ebe(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        CreateTestFactory:
+            TestMetaFactory::<RandomNumberGeneratorTest_NextSampleHalf_Test, i32>::internal_CreateTestFactory_i32_253a0,
+        _of: std::marker::PhantomData,
+    },
+},));
 
 impl TestMetaFactory<RandomNumberGeneratorTest_NextSampleHalf_Test, i32> {
     #[inline]
@@ -18192,8 +18237,8 @@ impl TestMetaFactory<RandomNumberGeneratorTest_NextSampleHalf_Test, i32> {
     }
 }
 
-pub static TestMetaFactory_bdf4_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_bdf4_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_bdf4_vtable { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleLessThanHalf_Test, i32>::internal_dtor_4e37e, delete: |p0| unsafe {
+pub static TestMetaFactory_bdf4_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleLessThanHalf_Test, i32>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<RandomNumberGeneratorTest_NextSampleLessThanHalf_Test, i32, i32> { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleLessThanHalf_Test, i32>::internal_dtor_4e37e, delete: |p0| unsafe {
         TestMetaFactory::<RandomNumberGeneratorTest_NextSampleLessThanHalf_Test, i32>::internal_dtor_4e37e(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleLessThanHalf_Test, i32>::internal_CreateTestFactory_i32_6e513, _of: std::marker::PhantomData } },
@@ -18218,12 +18263,22 @@ impl TestMetaFactory<RandomNumberGeneratorTest_NextSampleLessThanHalf_Test, i32>
     }
 }
 
-pub static TestMetaFactory_667e_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_667e_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_667e_vtable { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleMax_Test, i32>::internal_dtor_1e5c2, delete: |p0| unsafe {
-        TestMetaFactory::<RandomNumberGeneratorTest_NextSampleMax_Test, i32>::internal_dtor_1e5c2(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, CreateTestFactory: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleMax_Test, i32>::internal_CreateTestFactory_i32_d9abb, _of: std::marker::PhantomData } },
-));
+pub static TestMetaFactory_667e_VTABLE: rt::Const<(
+    rt::VTable<TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleMax_Test, i32>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TestMetaFactory_vtable::<RandomNumberGeneratorTest_NextSampleMax_Test, i32, i32> {
+        destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleMax_Test, i32>::internal_dtor_1e5c2,
+        delete: |p0| unsafe {
+            TestMetaFactory::<RandomNumberGeneratorTest_NextSampleMax_Test, i32>::internal_dtor_1e5c2(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        CreateTestFactory:
+            TestMetaFactory::<RandomNumberGeneratorTest_NextSampleMax_Test, i32>::internal_CreateTestFactory_i32_d9abb,
+        _of: std::marker::PhantomData,
+    },
+},));
 
 impl TestMetaFactory<RandomNumberGeneratorTest_NextSampleMax_Test, i32> {
     #[inline]
@@ -18250,8 +18305,8 @@ impl TestMetaFactory<RandomNumberGeneratorTest_NextSampleMax_Test, i32> {
     }
 }
 
-pub static TestMetaFactory_082d_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_082d_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_082d_vtable { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test, i32>::internal_dtor_eb1d7, delete: |p0| unsafe {
+pub static TestMetaFactory_082d_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test, i32>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test, i32, i32> { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test, i32>::internal_dtor_eb1d7, delete: |p0| unsafe {
         TestMetaFactory::<RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test, i32>::internal_dtor_eb1d7(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test, i32>::internal_CreateTestFactory_i32_6a40e, _of: std::marker::PhantomData } },
@@ -18276,12 +18331,22 @@ impl TestMetaFactory<RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test, i32>
     }
 }
 
-pub static TestMetaFactory_30ca_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_30ca_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_30ca_vtable { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlow0_Test, i32>::internal_dtor_a7e66, delete: |p0| unsafe {
-        TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlow0_Test, i32>::internal_dtor_a7e66(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, CreateTestFactory: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlow0_Test, i32>::internal_CreateTestFactory_i32_49238, _of: std::marker::PhantomData } },
-));
+pub static TestMetaFactory_30ca_VTABLE: rt::Const<(
+    rt::VTable<TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleSlow0_Test, i32>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TestMetaFactory_vtable::<RandomNumberGeneratorTest_NextSampleSlow0_Test, i32, i32> {
+        destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlow0_Test, i32>::internal_dtor_a7e66,
+        delete: |p0| unsafe {
+            TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlow0_Test, i32>::internal_dtor_a7e66(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        CreateTestFactory:
+            TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlow0_Test, i32>::internal_CreateTestFactory_i32_49238,
+        _of: std::marker::PhantomData,
+    },
+},));
 
 impl TestMetaFactory<RandomNumberGeneratorTest_NextSampleSlow0_Test, i32> {
     #[inline]
@@ -18308,12 +18373,22 @@ impl TestMetaFactory<RandomNumberGeneratorTest_NextSampleSlow0_Test, i32> {
     }
 }
 
-pub static TestMetaFactory_43c1_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_43c1_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_43c1_vtable { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlow1_Test, i32>::internal_dtor_0e4f5, delete: |p0| unsafe {
-        TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlow1_Test, i32>::internal_dtor_0e4f5(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, CreateTestFactory: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlow1_Test, i32>::internal_CreateTestFactory_i32_422a2, _of: std::marker::PhantomData } },
-));
+pub static TestMetaFactory_43c1_VTABLE: rt::Const<(
+    rt::VTable<TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleSlow1_Test, i32>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TestMetaFactory_vtable::<RandomNumberGeneratorTest_NextSampleSlow1_Test, i32, i32> {
+        destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlow1_Test, i32>::internal_dtor_0e4f5,
+        delete: |p0| unsafe {
+            TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlow1_Test, i32>::internal_dtor_0e4f5(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        CreateTestFactory:
+            TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlow1_Test, i32>::internal_CreateTestFactory_i32_422a2,
+        _of: std::marker::PhantomData,
+    },
+},));
 
 impl TestMetaFactory<RandomNumberGeneratorTest_NextSampleSlow1_Test, i32> {
     #[inline]
@@ -18340,8 +18415,8 @@ impl TestMetaFactory<RandomNumberGeneratorTest_NextSampleSlow1_Test, i32> {
     }
 }
 
-pub static TestMetaFactory_aa83_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_aa83_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_aa83_vtable { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test, i32>::internal_dtor_38baf, delete: |p0| unsafe {
+pub static TestMetaFactory_aa83_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test, i32>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test, i32, i32> { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test, i32>::internal_dtor_38baf, delete: |p0| unsafe {
         TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test, i32>::internal_dtor_38baf(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test, i32>::internal_CreateTestFactory_i32_548a7, _of: std::marker::PhantomData } },
@@ -18366,8 +18441,8 @@ impl TestMetaFactory<RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test, 
     }
 }
 
-pub static TestMetaFactory_218e_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_218e_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_218e_vtable { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test, i32>::internal_dtor_6e612, delete: |p0| unsafe {
+pub static TestMetaFactory_218e_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test, i32>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test, i32, i32> { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test, i32>::internal_dtor_6e612, delete: |p0| unsafe {
         TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test, i32>::internal_dtor_6e612(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test, i32>::internal_CreateTestFactory_i32_b0a93, _of: std::marker::PhantomData } },
@@ -18392,8 +18467,8 @@ impl TestMetaFactory<RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test, 
     }
 }
 
-pub static TestMetaFactory_ba26_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_ba26_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_ba26_vtable { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowExcluded_Test, i32>::internal_dtor_f4e0b, delete: |p0| unsafe {
+pub static TestMetaFactory_ba26_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleSlowExcluded_Test, i32>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<RandomNumberGeneratorTest_NextSampleSlowExcluded_Test, i32, i32> { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowExcluded_Test, i32>::internal_dtor_f4e0b, delete: |p0| unsafe {
         TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowExcluded_Test, i32>::internal_dtor_f4e0b(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowExcluded_Test, i32>::internal_CreateTestFactory_i32_d8b50, _of: std::marker::PhantomData } },
@@ -18418,8 +18493,8 @@ impl TestMetaFactory<RandomNumberGeneratorTest_NextSampleSlowExcluded_Test, i32>
     }
 }
 
-pub static TestMetaFactory_7c15_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_7c15_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_7c15_vtable { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowHalf_Test, i32>::internal_dtor_26541, delete: |p0| unsafe {
+pub static TestMetaFactory_7c15_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleSlowHalf_Test, i32>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<RandomNumberGeneratorTest_NextSampleSlowHalf_Test, i32, i32> { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowHalf_Test, i32>::internal_dtor_26541, delete: |p0| unsafe {
         TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowHalf_Test, i32>::internal_dtor_26541(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowHalf_Test, i32>::internal_CreateTestFactory_i32_080bd, _of: std::marker::PhantomData } },
@@ -18451,8 +18526,8 @@ impl TestMetaFactory<RandomNumberGeneratorTest_NextSampleSlowHalf_Test, i32> {
     }
 }
 
-pub static TestMetaFactory_2898_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_2898_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_2898_vtable { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test, i32>::internal_dtor_ed2e4, delete: |p0| unsafe {
+pub static TestMetaFactory_2898_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test, i32>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test, i32, i32> { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test, i32>::internal_dtor_ed2e4, delete: |p0| unsafe {
         TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test, i32>::internal_dtor_ed2e4(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test, i32>::internal_CreateTestFactory_i32_a08b1, _of: std::marker::PhantomData } },
@@ -18477,8 +18552,8 @@ impl TestMetaFactory<RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test, 
     }
 }
 
-pub static TestMetaFactory_e590_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_e590_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_e590_vtable { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowMax_Test, i32>::internal_dtor_1dbfc, delete: |p0| unsafe {
+pub static TestMetaFactory_e590_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleSlowMax_Test, i32>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<RandomNumberGeneratorTest_NextSampleSlowMax_Test, i32, i32> { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowMax_Test, i32>::internal_dtor_1dbfc, delete: |p0| unsafe {
         TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowMax_Test, i32>::internal_dtor_1dbfc(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowMax_Test, i32>::internal_CreateTestFactory_i32_63432, _of: std::marker::PhantomData } },
@@ -18510,8 +18585,8 @@ impl TestMetaFactory<RandomNumberGeneratorTest_NextSampleSlowMax_Test, i32> {
     }
 }
 
-pub static TestMetaFactory_c12d_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_c12d_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_c12d_vtable { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test, i32>::internal_dtor_3cafb, delete: |p0| unsafe {
+pub static TestMetaFactory_c12d_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test, i32>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test, i32, i32> { destroy: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test, i32>::internal_dtor_3cafb, delete: |p0| unsafe {
         TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test, i32>::internal_dtor_3cafb(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test, i32>::internal_CreateTestFactory_i32_425bb, _of: std::marker::PhantomData } },
@@ -18536,13 +18611,19 @@ impl TestMetaFactory<RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test, 
     }
 }
 
-pub static TestMetaFactory_2a39_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_2a39_vtable>,)> = rt::Const::new(
+pub static TestMetaFactory_2a39_VTABLE: rt::Const<(
+    rt::VTable<TestMetaFactory_vtable<BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test, Runtime_FunctionId>>,
+)> = rt::Const::new(
     (
         rt::VTable {
             offset_to_top: 0,
             type_info: std::ptr::null(),
             slots:
-                TestMetaFactory_2a39_vtable {
+                TestMetaFactory_vtable::<
+                    BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test,
+                    Runtime_FunctionId,
+                    Runtime_FunctionId,
+                > {
                     destroy: TestMetaFactory::<
                         BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test,
                         Runtime_FunctionId,
@@ -18580,13 +18661,19 @@ impl TestMetaFactory<BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test, Ru
     }
 }
 
-pub static TestMetaFactory_4de5_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_4de5_vtable>,)> = rt::Const::new(
+pub static TestMetaFactory_4de5_VTABLE: rt::Const<(
+    rt::VTable<TestMetaFactory_vtable<ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test, FlagAndName>>,
+)> = rt::Const::new(
     (
         rt::VTable {
             offset_to_top: 0,
             type_info: std::ptr::null(),
             slots:
-                TestMetaFactory_4de5_vtable {
+                TestMetaFactory_vtable::<
+                    ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test,
+                    FlagAndName,
+                    FlagAndName,
+                > {
                     destroy: TestMetaFactory::<
                         ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test,
                         FlagAndName,
@@ -18628,14 +18715,20 @@ impl TestMetaFactory<ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_
     }
 }
 
-pub static TestMetaFactory_8842_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_8842_vtable>,)> =
+pub static TestMetaFactory_8842_VTABLE: rt::Const<(
+    rt::VTable<TestMetaFactory_vtable<ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test, FlagAndName>>,
+)> =
     rt::Const::new(
         (
             rt::VTable {
                 offset_to_top: 0,
                 type_info: std::ptr::null(),
                 slots:
-                    TestMetaFactory_8842_vtable {
+                    TestMetaFactory_vtable::<
+                        ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test,
+                        FlagAndName,
+                        FlagAndName,
+                    > {
                         destroy: TestMetaFactory::<
                             ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test,
                             FlagAndName,
@@ -19411,14 +19504,20 @@ impl TestMetaFactory<SlotConstraintTest_SlotConstraint_Test, tuple_ParameterType
     }
 }
 
-pub static TestMetaFactory_8c94_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_8c94_vtable>,)> =
+pub static TestMetaFactory_8c94_VTABLE: rt::Const<(
+    rt::VTable<TestMetaFactory_vtable<CommonSharedOperatorTest_InstancesAreGloballyShared_Test, SharedOperator>>,
+)> =
     rt::Const::new(
         (
             rt::VTable {
                 offset_to_top: 0,
                 type_info: std::ptr::null(),
                 slots:
-                    TestMetaFactory_8c94_vtable {
+                    TestMetaFactory_vtable::<
+                        CommonSharedOperatorTest_InstancesAreGloballyShared_Test,
+                        SharedOperator,
+                        SharedOperator,
+                    > {
                         destroy: TestMetaFactory::<
                             CommonSharedOperatorTest_InstancesAreGloballyShared_Test,
                             SharedOperator,
@@ -19460,14 +19559,20 @@ impl TestMetaFactory<CommonSharedOperatorTest_InstancesAreGloballyShared_Test, S
     }
 }
 
-pub static TestMetaFactory_ff07_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_ff07_vtable>,)> =
+pub static TestMetaFactory_ff07_VTABLE: rt::Const<(
+    rt::VTable<TestMetaFactory_vtable<CommonSharedOperatorTest_NumberOfInputsAndOutputs_Test, SharedOperator>>,
+)> =
     rt::Const::new(
         (
             rt::VTable {
                 offset_to_top: 0,
                 type_info: std::ptr::null(),
                 slots:
-                    TestMetaFactory_ff07_vtable {
+                    TestMetaFactory_vtable::<
+                        CommonSharedOperatorTest_NumberOfInputsAndOutputs_Test,
+                        SharedOperator,
+                        SharedOperator,
+                    > {
                         destroy: TestMetaFactory::<
                             CommonSharedOperatorTest_NumberOfInputsAndOutputs_Test,
                             SharedOperator,
@@ -19509,8 +19614,8 @@ impl TestMetaFactory<CommonSharedOperatorTest_NumberOfInputsAndOutputs_Test, Sha
     }
 }
 
-pub static TestMetaFactory_75d9_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_75d9_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_75d9_vtable { destroy: TestMetaFactory::<CommonSharedOperatorTest_OpcodeIsCorrect_Test, SharedOperator>::internal_dtor_d8bca, delete: |p0| unsafe {
+pub static TestMetaFactory_75d9_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<CommonSharedOperatorTest_OpcodeIsCorrect_Test, SharedOperator>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<CommonSharedOperatorTest_OpcodeIsCorrect_Test, SharedOperator, SharedOperator> { destroy: TestMetaFactory::<CommonSharedOperatorTest_OpcodeIsCorrect_Test, SharedOperator>::internal_dtor_d8bca, delete: |p0| unsafe {
         TestMetaFactory::<CommonSharedOperatorTest_OpcodeIsCorrect_Test, SharedOperator>::internal_dtor_d8bca(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<CommonSharedOperatorTest_OpcodeIsCorrect_Test, SharedOperator>::internal_CreateTestFactory_SharedOperator_c1eff, _of: std::marker::PhantomData } },
@@ -19539,8 +19644,8 @@ impl TestMetaFactory<CommonSharedOperatorTest_OpcodeIsCorrect_Test, SharedOperat
     }
 }
 
-pub static TestMetaFactory_0225_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_0225_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_0225_vtable { destroy: TestMetaFactory::<CommonSharedOperatorTest_Properties_Test, SharedOperator>::internal_dtor_859fe, delete: |p0| unsafe {
+pub static TestMetaFactory_0225_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<CommonSharedOperatorTest_Properties_Test, SharedOperator>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<CommonSharedOperatorTest_Properties_Test, SharedOperator, SharedOperator> { destroy: TestMetaFactory::<CommonSharedOperatorTest_Properties_Test, SharedOperator>::internal_dtor_859fe, delete: |p0| unsafe {
         TestMetaFactory::<CommonSharedOperatorTest_Properties_Test, SharedOperator>::internal_dtor_859fe(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<CommonSharedOperatorTest_Properties_Test, SharedOperator>::internal_CreateTestFactory_SharedOperator_5c071, _of: std::marker::PhantomData } },
@@ -19569,29 +19674,39 @@ impl TestMetaFactory<CommonSharedOperatorTest_Properties_Test, SharedOperator> {
     }
 }
 
-pub static TestMetaFactory_608e_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_608e_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestMetaFactory_608e_vtable {
-            destroy: TestMetaFactory::<
+pub static TestMetaFactory_608e_VTABLE: rt::Const<(
+    rt::VTable<
+        TestMetaFactory_vtable<
+            JSSharedOperatorTest_InstancesAreGloballyShared_Test,
+            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        >,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TestMetaFactory_vtable::<
+        JSSharedOperatorTest_InstancesAreGloballyShared_Test,
+        crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+    > {
+        destroy: TestMetaFactory::<
+            JSSharedOperatorTest_InstancesAreGloballyShared_Test,
+            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        >::internal_dtor_5b57c,
+        delete: |p0| unsafe {
+            TestMetaFactory::<
                 JSSharedOperatorTest_InstancesAreGloballyShared_Test,
                 crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-            >::internal_dtor_5b57c,
-            delete: |p0| unsafe {
-                TestMetaFactory::<
-                    JSSharedOperatorTest_InstancesAreGloballyShared_Test,
-                    crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-                >::internal_dtor_5b57c(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            CreateTestFactory: TestMetaFactory::<
-                JSSharedOperatorTest_InstancesAreGloballyShared_Test,
-                crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-            >::internal_CreateTestFactory_SharedOperator_a4dea,
-            _of: std::marker::PhantomData,
+            >::internal_dtor_5b57c(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        CreateTestFactory: TestMetaFactory::<
+            JSSharedOperatorTest_InstancesAreGloballyShared_Test,
+            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        >::internal_CreateTestFactory_SharedOperator_a4dea,
+        _of: std::marker::PhantomData,
+    },
+},));
 
 impl
     TestMetaFactory<
@@ -19635,29 +19750,39 @@ impl
     }
 }
 
-pub static TestMetaFactory_39f8_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_39f8_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestMetaFactory_39f8_vtable {
-            destroy: TestMetaFactory::<
+pub static TestMetaFactory_39f8_VTABLE: rt::Const<(
+    rt::VTable<
+        TestMetaFactory_vtable<
+            JSSharedOperatorTest_NumberOfInputsAndOutputs_Test,
+            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        >,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TestMetaFactory_vtable::<
+        JSSharedOperatorTest_NumberOfInputsAndOutputs_Test,
+        crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+    > {
+        destroy: TestMetaFactory::<
+            JSSharedOperatorTest_NumberOfInputsAndOutputs_Test,
+            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        >::internal_dtor_a2b95,
+        delete: |p0| unsafe {
+            TestMetaFactory::<
                 JSSharedOperatorTest_NumberOfInputsAndOutputs_Test,
                 crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-            >::internal_dtor_a2b95,
-            delete: |p0| unsafe {
-                TestMetaFactory::<
-                    JSSharedOperatorTest_NumberOfInputsAndOutputs_Test,
-                    crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-                >::internal_dtor_a2b95(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            CreateTestFactory: TestMetaFactory::<
-                JSSharedOperatorTest_NumberOfInputsAndOutputs_Test,
-                crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-            >::internal_CreateTestFactory_SharedOperator_cddb4,
-            _of: std::marker::PhantomData,
+            >::internal_dtor_a2b95(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        CreateTestFactory: TestMetaFactory::<
+            JSSharedOperatorTest_NumberOfInputsAndOutputs_Test,
+            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        >::internal_CreateTestFactory_SharedOperator_cddb4,
+        _of: std::marker::PhantomData,
+    },
+},));
 
 impl
     TestMetaFactory<
@@ -19701,29 +19826,39 @@ impl
     }
 }
 
-pub static TestMetaFactory_76d7_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_76d7_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestMetaFactory_76d7_vtable {
-            destroy: TestMetaFactory::<
+pub static TestMetaFactory_76d7_VTABLE: rt::Const<(
+    rt::VTable<
+        TestMetaFactory_vtable<
+            JSSharedOperatorTest_OpcodeIsCorrect_Test,
+            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        >,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TestMetaFactory_vtable::<
+        JSSharedOperatorTest_OpcodeIsCorrect_Test,
+        crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+    > {
+        destroy: TestMetaFactory::<
+            JSSharedOperatorTest_OpcodeIsCorrect_Test,
+            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        >::internal_dtor_5bed8,
+        delete: |p0| unsafe {
+            TestMetaFactory::<
                 JSSharedOperatorTest_OpcodeIsCorrect_Test,
                 crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-            >::internal_dtor_5bed8,
-            delete: |p0| unsafe {
-                TestMetaFactory::<
-                    JSSharedOperatorTest_OpcodeIsCorrect_Test,
-                    crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-                >::internal_dtor_5bed8(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            CreateTestFactory: TestMetaFactory::<
-                JSSharedOperatorTest_OpcodeIsCorrect_Test,
-                crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-            >::internal_CreateTestFactory_SharedOperator_dca85,
-            _of: std::marker::PhantomData,
+            >::internal_dtor_5bed8(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        CreateTestFactory: TestMetaFactory::<
+            JSSharedOperatorTest_OpcodeIsCorrect_Test,
+            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        >::internal_CreateTestFactory_SharedOperator_dca85,
+        _of: std::marker::PhantomData,
+    },
+},));
 
 impl
     TestMetaFactory<
@@ -19767,29 +19902,39 @@ impl
     }
 }
 
-pub static TestMetaFactory_065e_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_065e_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestMetaFactory_065e_vtable {
-            destroy: TestMetaFactory::<
+pub static TestMetaFactory_065e_VTABLE: rt::Const<(
+    rt::VTable<
+        TestMetaFactory_vtable<
+            JSSharedOperatorTest_Properties_Test,
+            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        >,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TestMetaFactory_vtable::<
+        JSSharedOperatorTest_Properties_Test,
+        crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+    > {
+        destroy: TestMetaFactory::<
+            JSSharedOperatorTest_Properties_Test,
+            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        >::internal_dtor_8aeaa,
+        delete: |p0| unsafe {
+            TestMetaFactory::<
                 JSSharedOperatorTest_Properties_Test,
                 crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-            >::internal_dtor_8aeaa,
-            delete: |p0| unsafe {
-                TestMetaFactory::<
-                    JSSharedOperatorTest_Properties_Test,
-                    crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-                >::internal_dtor_8aeaa(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            CreateTestFactory: TestMetaFactory::<
-                JSSharedOperatorTest_Properties_Test,
-                crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-            >::internal_CreateTestFactory_SharedOperator_69548,
-            _of: std::marker::PhantomData,
+            >::internal_dtor_8aeaa(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        CreateTestFactory: TestMetaFactory::<
+            JSSharedOperatorTest_Properties_Test,
+            crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
+        >::internal_CreateTestFactory_SharedOperator_69548,
+        _of: std::marker::PhantomData,
+    },
+},));
 
 impl
     TestMetaFactory<
@@ -19833,8 +19978,8 @@ impl
     }
 }
 
-pub static TestMetaFactory_d2c1_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_d2c1_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_d2c1_vtable { destroy: TestMetaFactory::<MachineLoadOperatorTest_InstancesAreGloballyShared_Test, tuple_ce01>::internal_dtor_45593, delete: |p0| unsafe {
+pub static TestMetaFactory_d2c1_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<MachineLoadOperatorTest_InstancesAreGloballyShared_Test, tuple_ce01>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<MachineLoadOperatorTest_InstancesAreGloballyShared_Test, tuple_ce01, tuple_ce01> { destroy: TestMetaFactory::<MachineLoadOperatorTest_InstancesAreGloballyShared_Test, tuple_ce01>::internal_dtor_45593, delete: |p0| unsafe {
         TestMetaFactory::<MachineLoadOperatorTest_InstancesAreGloballyShared_Test, tuple_ce01>::internal_dtor_45593(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<MachineLoadOperatorTest_InstancesAreGloballyShared_Test, tuple_ce01>::internal_CreateTestFactory_tuple_ce01_5c0bd, _of: std::marker::PhantomData } },
@@ -19863,8 +20008,8 @@ impl TestMetaFactory<MachineLoadOperatorTest_InstancesAreGloballyShared_Test, tu
     }
 }
 
-pub static TestMetaFactory_e2d4_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_e2d4_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_e2d4_vtable { destroy: TestMetaFactory::<MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test, tuple_ce01>::internal_dtor_1cbc5, delete: |p0| unsafe {
+pub static TestMetaFactory_e2d4_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test, tuple_ce01>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test, tuple_ce01, tuple_ce01> { destroy: TestMetaFactory::<MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test, tuple_ce01>::internal_dtor_1cbc5, delete: |p0| unsafe {
         TestMetaFactory::<MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test, tuple_ce01>::internal_dtor_1cbc5(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test, tuple_ce01>::internal_CreateTestFactory_tuple_ce01_c2a0d, _of: std::marker::PhantomData } },
@@ -19893,8 +20038,8 @@ impl TestMetaFactory<MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test, tupl
     }
 }
 
-pub static TestMetaFactory_79d6_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_79d6_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_79d6_vtable { destroy: TestMetaFactory::<MachineLoadOperatorTest_OpcodeIsCorrect_Test, tuple_ce01>::internal_dtor_ed629, delete: |p0| unsafe {
+pub static TestMetaFactory_79d6_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<MachineLoadOperatorTest_OpcodeIsCorrect_Test, tuple_ce01>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<MachineLoadOperatorTest_OpcodeIsCorrect_Test, tuple_ce01, tuple_ce01> { destroy: TestMetaFactory::<MachineLoadOperatorTest_OpcodeIsCorrect_Test, tuple_ce01>::internal_dtor_ed629, delete: |p0| unsafe {
         TestMetaFactory::<MachineLoadOperatorTest_OpcodeIsCorrect_Test, tuple_ce01>::internal_dtor_ed629(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<MachineLoadOperatorTest_OpcodeIsCorrect_Test, tuple_ce01>::internal_CreateTestFactory_tuple_ce01_7f5b2, _of: std::marker::PhantomData } },
@@ -19923,8 +20068,8 @@ impl TestMetaFactory<MachineLoadOperatorTest_OpcodeIsCorrect_Test, tuple_ce01> {
     }
 }
 
-pub static TestMetaFactory_29b2_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_29b2_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_29b2_vtable { destroy: TestMetaFactory::<MachineLoadOperatorTest_ParameterIsCorrect_Test, tuple_ce01>::internal_dtor_08b79, delete: |p0| unsafe {
+pub static TestMetaFactory_29b2_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<MachineLoadOperatorTest_ParameterIsCorrect_Test, tuple_ce01>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<MachineLoadOperatorTest_ParameterIsCorrect_Test, tuple_ce01, tuple_ce01> { destroy: TestMetaFactory::<MachineLoadOperatorTest_ParameterIsCorrect_Test, tuple_ce01>::internal_dtor_08b79, delete: |p0| unsafe {
         TestMetaFactory::<MachineLoadOperatorTest_ParameterIsCorrect_Test, tuple_ce01>::internal_dtor_08b79(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<MachineLoadOperatorTest_ParameterIsCorrect_Test, tuple_ce01>::internal_CreateTestFactory_tuple_ce01_db8dd, _of: std::marker::PhantomData } },
@@ -19953,8 +20098,8 @@ impl TestMetaFactory<MachineLoadOperatorTest_ParameterIsCorrect_Test, tuple_ce01
     }
 }
 
-pub static TestMetaFactory_a70f_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_a70f_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_a70f_vtable { destroy: TestMetaFactory::<MachineStoreOperatorTest_InstancesAreGloballyShared_Test, tuple_d5eb>::internal_dtor_d8c8e, delete: |p0| unsafe {
+pub static TestMetaFactory_a70f_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<MachineStoreOperatorTest_InstancesAreGloballyShared_Test, tuple_d5eb>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<MachineStoreOperatorTest_InstancesAreGloballyShared_Test, tuple_d5eb, tuple_d5eb> { destroy: TestMetaFactory::<MachineStoreOperatorTest_InstancesAreGloballyShared_Test, tuple_d5eb>::internal_dtor_d8c8e, delete: |p0| unsafe {
         TestMetaFactory::<MachineStoreOperatorTest_InstancesAreGloballyShared_Test, tuple_d5eb>::internal_dtor_d8c8e(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<MachineStoreOperatorTest_InstancesAreGloballyShared_Test, tuple_d5eb>::internal_CreateTestFactory_tuple_d5eb_54ff1, _of: std::marker::PhantomData } },
@@ -19983,8 +20128,8 @@ impl TestMetaFactory<MachineStoreOperatorTest_InstancesAreGloballyShared_Test, t
     }
 }
 
-pub static TestMetaFactory_b1d1_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_b1d1_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_b1d1_vtable { destroy: TestMetaFactory::<MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test, tuple_d5eb>::internal_dtor_198fa, delete: |p0| unsafe {
+pub static TestMetaFactory_b1d1_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test, tuple_d5eb>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test, tuple_d5eb, tuple_d5eb> { destroy: TestMetaFactory::<MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test, tuple_d5eb>::internal_dtor_198fa, delete: |p0| unsafe {
         TestMetaFactory::<MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test, tuple_d5eb>::internal_dtor_198fa(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test, tuple_d5eb>::internal_CreateTestFactory_tuple_d5eb_a537c, _of: std::marker::PhantomData } },
@@ -20013,8 +20158,8 @@ impl TestMetaFactory<MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test, tup
     }
 }
 
-pub static TestMetaFactory_d645_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_d645_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_d645_vtable { destroy: TestMetaFactory::<MachineStoreOperatorTest_OpcodeIsCorrect_Test, tuple_d5eb>::internal_dtor_68d65, delete: |p0| unsafe {
+pub static TestMetaFactory_d645_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<MachineStoreOperatorTest_OpcodeIsCorrect_Test, tuple_d5eb>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<MachineStoreOperatorTest_OpcodeIsCorrect_Test, tuple_d5eb, tuple_d5eb> { destroy: TestMetaFactory::<MachineStoreOperatorTest_OpcodeIsCorrect_Test, tuple_d5eb>::internal_dtor_68d65, delete: |p0| unsafe {
         TestMetaFactory::<MachineStoreOperatorTest_OpcodeIsCorrect_Test, tuple_d5eb>::internal_dtor_68d65(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<MachineStoreOperatorTest_OpcodeIsCorrect_Test, tuple_d5eb>::internal_CreateTestFactory_tuple_d5eb_b8b5c, _of: std::marker::PhantomData } },
@@ -20043,8 +20188,8 @@ impl TestMetaFactory<MachineStoreOperatorTest_OpcodeIsCorrect_Test, tuple_d5eb> 
     }
 }
 
-pub static TestMetaFactory_55f3_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_55f3_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_55f3_vtable { destroy: TestMetaFactory::<MachineStoreOperatorTest_ParameterIsCorrect_Test, tuple_d5eb>::internal_dtor_1e32e, delete: |p0| unsafe {
+pub static TestMetaFactory_55f3_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<MachineStoreOperatorTest_ParameterIsCorrect_Test, tuple_d5eb>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<MachineStoreOperatorTest_ParameterIsCorrect_Test, tuple_d5eb, tuple_d5eb> { destroy: TestMetaFactory::<MachineStoreOperatorTest_ParameterIsCorrect_Test, tuple_d5eb>::internal_dtor_1e32e, delete: |p0| unsafe {
         TestMetaFactory::<MachineStoreOperatorTest_ParameterIsCorrect_Test, tuple_d5eb>::internal_dtor_1e32e(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<MachineStoreOperatorTest_ParameterIsCorrect_Test, tuple_d5eb>::internal_CreateTestFactory_tuple_d5eb_fba71, _of: std::marker::PhantomData } },
@@ -20073,8 +20218,8 @@ impl TestMetaFactory<MachineStoreOperatorTest_ParameterIsCorrect_Test, tuple_d5e
     }
 }
 
-pub static TestMetaFactory_725e_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_725e_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_725e_vtable { destroy: TestMetaFactory::<SimplifiedElementAccessOperatorTest_LoadElement_Test, ElementAccess>::internal_dtor_78a26, delete: |p0| unsafe {
+pub static TestMetaFactory_725e_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<SimplifiedElementAccessOperatorTest_LoadElement_Test, ElementAccess>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<SimplifiedElementAccessOperatorTest_LoadElement_Test, ElementAccess, ElementAccess> { destroy: TestMetaFactory::<SimplifiedElementAccessOperatorTest_LoadElement_Test, ElementAccess>::internal_dtor_78a26, delete: |p0| unsafe {
         TestMetaFactory::<SimplifiedElementAccessOperatorTest_LoadElement_Test, ElementAccess>::internal_dtor_78a26(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<SimplifiedElementAccessOperatorTest_LoadElement_Test, ElementAccess>::internal_CreateTestFactory_ElementAccess_df643, _of: std::marker::PhantomData } },
@@ -20103,8 +20248,8 @@ impl TestMetaFactory<SimplifiedElementAccessOperatorTest_LoadElement_Test, Eleme
     }
 }
 
-pub static TestMetaFactory_8e10_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_8e10_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_8e10_vtable { destroy: TestMetaFactory::<SimplifiedElementAccessOperatorTest_StoreElement_Test, ElementAccess>::internal_dtor_44168, delete: |p0| unsafe {
+pub static TestMetaFactory_8e10_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<SimplifiedElementAccessOperatorTest_StoreElement_Test, ElementAccess>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<SimplifiedElementAccessOperatorTest_StoreElement_Test, ElementAccess, ElementAccess> { destroy: TestMetaFactory::<SimplifiedElementAccessOperatorTest_StoreElement_Test, ElementAccess>::internal_dtor_44168, delete: |p0| unsafe {
         TestMetaFactory::<SimplifiedElementAccessOperatorTest_StoreElement_Test, ElementAccess>::internal_dtor_44168(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<SimplifiedElementAccessOperatorTest_StoreElement_Test, ElementAccess>::internal_CreateTestFactory_ElementAccess_ecb2b, _of: std::marker::PhantomData } },
@@ -20133,14 +20278,20 @@ impl TestMetaFactory<SimplifiedElementAccessOperatorTest_StoreElement_Test, Elem
     }
 }
 
-pub static TestMetaFactory_f7bf_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_f7bf_vtable>,)> =
+pub static TestMetaFactory_f7bf_VTABLE: rt::Const<(
+    rt::VTable<TestMetaFactory_vtable<SimplifiedPureOperatorTest_InstancesAreGloballyShared_Test, PureOperator>>,
+)> =
     rt::Const::new(
         (
             rt::VTable {
                 offset_to_top: 0,
                 type_info: std::ptr::null(),
                 slots:
-                    TestMetaFactory_f7bf_vtable {
+                    TestMetaFactory_vtable::<
+                        SimplifiedPureOperatorTest_InstancesAreGloballyShared_Test,
+                        PureOperator,
+                        PureOperator,
+                    > {
                         destroy: TestMetaFactory::<
                             SimplifiedPureOperatorTest_InstancesAreGloballyShared_Test,
                             PureOperator,
@@ -20182,14 +20333,20 @@ impl TestMetaFactory<SimplifiedPureOperatorTest_InstancesAreGloballyShared_Test,
     }
 }
 
-pub static TestMetaFactory_76eb_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_76eb_vtable>,)> =
+pub static TestMetaFactory_76eb_VTABLE: rt::Const<(
+    rt::VTable<TestMetaFactory_vtable<SimplifiedPureOperatorTest_NumberOfInputsAndOutputs_Test, PureOperator>>,
+)> =
     rt::Const::new(
         (
             rt::VTable {
                 offset_to_top: 0,
                 type_info: std::ptr::null(),
                 slots:
-                    TestMetaFactory_76eb_vtable {
+                    TestMetaFactory_vtable::<
+                        SimplifiedPureOperatorTest_NumberOfInputsAndOutputs_Test,
+                        PureOperator,
+                        PureOperator,
+                    > {
                         destroy: TestMetaFactory::<
                             SimplifiedPureOperatorTest_NumberOfInputsAndOutputs_Test,
                             PureOperator,
@@ -20231,8 +20388,8 @@ impl TestMetaFactory<SimplifiedPureOperatorTest_NumberOfInputsAndOutputs_Test, P
     }
 }
 
-pub static TestMetaFactory_698b_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_698b_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_698b_vtable { destroy: TestMetaFactory::<SimplifiedPureOperatorTest_OpcodeIsCorrect_Test, PureOperator>::internal_dtor_ae9d2, delete: |p0| unsafe {
+pub static TestMetaFactory_698b_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<SimplifiedPureOperatorTest_OpcodeIsCorrect_Test, PureOperator>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<SimplifiedPureOperatorTest_OpcodeIsCorrect_Test, PureOperator, PureOperator> { destroy: TestMetaFactory::<SimplifiedPureOperatorTest_OpcodeIsCorrect_Test, PureOperator>::internal_dtor_ae9d2, delete: |p0| unsafe {
         TestMetaFactory::<SimplifiedPureOperatorTest_OpcodeIsCorrect_Test, PureOperator>::internal_dtor_ae9d2(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<SimplifiedPureOperatorTest_OpcodeIsCorrect_Test, PureOperator>::internal_CreateTestFactory_PureOperator_a7e68, _of: std::marker::PhantomData } },
@@ -20261,8 +20418,8 @@ impl TestMetaFactory<SimplifiedPureOperatorTest_OpcodeIsCorrect_Test, PureOperat
     }
 }
 
-pub static TestMetaFactory_c8aa_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_c8aa_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_c8aa_vtable { destroy: TestMetaFactory::<SimplifiedPureOperatorTest_Properties_Test, PureOperator>::internal_dtor_398cf, delete: |p0| unsafe {
+pub static TestMetaFactory_c8aa_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<SimplifiedPureOperatorTest_Properties_Test, PureOperator>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<SimplifiedPureOperatorTest_Properties_Test, PureOperator, PureOperator> { destroy: TestMetaFactory::<SimplifiedPureOperatorTest_Properties_Test, PureOperator>::internal_dtor_398cf, delete: |p0| unsafe {
         TestMetaFactory::<SimplifiedPureOperatorTest_Properties_Test, PureOperator>::internal_dtor_398cf(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<SimplifiedPureOperatorTest_Properties_Test, PureOperator>::internal_CreateTestFactory_PureOperator_05bfd, _of: std::marker::PhantomData } },
@@ -20364,29 +20521,39 @@ impl
     }
 }
 
-pub static TestMetaFactory_c753_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_c753_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestMetaFactory_c753_vtable {
-            destroy: TestMetaFactory::<
+pub static TestMetaFactory_c753_VTABLE: rt::Const<(
+    rt::VTable<
+        TestMetaFactory_vtable<
+            TurboshaftInstructionSelectorChangeUint32ToUint64Test_ChangeUint32ToUint64_Test,
+            BinaryOperation,
+        >,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TestMetaFactory_vtable::<
+        TurboshaftInstructionSelectorChangeUint32ToUint64Test_ChangeUint32ToUint64_Test,
+        BinaryOperation,
+        BinaryOperation,
+    > {
+        destroy: TestMetaFactory::<
+            TurboshaftInstructionSelectorChangeUint32ToUint64Test_ChangeUint32ToUint64_Test,
+            BinaryOperation,
+        >::internal_dtor_0c50b,
+        delete: |p0| unsafe {
+            TestMetaFactory::<
                 TurboshaftInstructionSelectorChangeUint32ToUint64Test_ChangeUint32ToUint64_Test,
                 BinaryOperation,
-            >::internal_dtor_0c50b,
-            delete: |p0| unsafe {
-                TestMetaFactory::<
-                    TurboshaftInstructionSelectorChangeUint32ToUint64Test_ChangeUint32ToUint64_Test,
-                    BinaryOperation,
-                >::internal_dtor_0c50b(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            CreateTestFactory: TestMetaFactory::<
-                TurboshaftInstructionSelectorChangeUint32ToUint64Test_ChangeUint32ToUint64_Test,
-                BinaryOperation,
-            >::CreateTestFactory_BinaryOperation,
-            _of: std::marker::PhantomData,
+            >::internal_dtor_0c50b(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        CreateTestFactory: TestMetaFactory::<
+            TurboshaftInstructionSelectorChangeUint32ToUint64Test_ChangeUint32ToUint64_Test,
+            BinaryOperation,
+        >::CreateTestFactory_BinaryOperation,
+        _of: std::marker::PhantomData,
+    },
+},));
 
 impl TestMetaFactory<TurboshaftInstructionSelectorChangeUint32ToUint64Test_ChangeUint32ToUint64_Test, BinaryOperation> {
     #[inline]
@@ -20426,11 +20593,19 @@ impl TestMetaFactory<TurboshaftInstructionSelectorChangeUint32ToUint64Test_Chang
     }
 }
 
-pub static TestMetaFactory_da59_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_da59_vtable>,)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestMetaFactory_da59_vtable {
+pub static TestMetaFactory_da59_VTABLE: rt::Const<(
+    rt::VTable<
+        TestMetaFactory_vtable<TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test_Parameter_Test, MachInst2>,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots:
+        TestMetaFactory_vtable::<
+            TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test_Parameter_Test,
+            MachInst2,
+            MachInst2,
+        > {
             destroy: TestMetaFactory::<
                 TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test_Parameter_Test,
                 MachInst2,
@@ -20445,8 +20620,7 @@ pub static TestMetaFactory_da59_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_da
             >::CreateTestFactory_MachInst2,
             _of: std::marker::PhantomData,
         },
-    },
-));
+},));
 
 impl TestMetaFactory<TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test_Parameter_Test, MachInst2> {
     #[inline]
@@ -20483,11 +20657,19 @@ impl TestMetaFactory<TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test
     }
 }
 
-pub static TestMetaFactory_1c21_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_1c21_vtable>,)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestMetaFactory_1c21_vtable {
+pub static TestMetaFactory_1c21_VTABLE: rt::Const<(
+    rt::VTable<
+        TestMetaFactory_vtable<TurboshaftInstructionSelectorMemoryAccessTest_LoadWithParameters_Test, MemoryAccess>,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots:
+        TestMetaFactory_vtable::<
+            TurboshaftInstructionSelectorMemoryAccessTest_LoadWithParameters_Test,
+            MemoryAccess,
+            MemoryAccess,
+        > {
             destroy: TestMetaFactory::<
                 TurboshaftInstructionSelectorMemoryAccessTest_LoadWithParameters_Test,
                 MemoryAccess,
@@ -20502,8 +20684,7 @@ pub static TestMetaFactory_1c21_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_1c
             >::internal_CreateTestFactory_MemoryAccess_9e838,
             _of: std::marker::PhantomData,
         },
-    },
-));
+},));
 
 impl TestMetaFactory<TurboshaftInstructionSelectorMemoryAccessTest_LoadWithParameters_Test, MemoryAccess> {
     #[inline]
@@ -20543,11 +20724,19 @@ impl TestMetaFactory<TurboshaftInstructionSelectorMemoryAccessTest_LoadWithParam
     }
 }
 
-pub static TestMetaFactory_c755_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_c755_vtable>,)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestMetaFactory_c755_vtable {
+pub static TestMetaFactory_c755_VTABLE: rt::Const<(
+    rt::VTable<
+        TestMetaFactory_vtable<TurboshaftInstructionSelectorMemoryAccessTest_StoreWithParameters_Test, MemoryAccess>,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots:
+        TestMetaFactory_vtable::<
+            TurboshaftInstructionSelectorMemoryAccessTest_StoreWithParameters_Test,
+            MemoryAccess,
+            MemoryAccess,
+        > {
             destroy: TestMetaFactory::<
                 TurboshaftInstructionSelectorMemoryAccessTest_StoreWithParameters_Test,
                 MemoryAccess,
@@ -20562,8 +20751,7 @@ pub static TestMetaFactory_c755_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_c7
             >::internal_CreateTestFactory_MemoryAccess_b07c3,
             _of: std::marker::PhantomData,
         },
-    },
-));
+},));
 
 impl TestMetaFactory<TurboshaftInstructionSelectorMemoryAccessTest_StoreWithParameters_Test, MemoryAccess> {
     #[inline]
@@ -20603,14 +20791,20 @@ impl TestMetaFactory<TurboshaftInstructionSelectorMemoryAccessTest_StoreWithPara
     }
 }
 
-pub static TestMetaFactory_3731_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_3731_vtable>,)> =
+pub static TestMetaFactory_3731_VTABLE: rt::Const<(
+    rt::VTable<TestMetaFactory_vtable<LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test, BoundedLoop>>,
+)> =
     rt::Const::new(
         (
             rt::VTable {
                 offset_to_top: 0,
                 type_info: std::ptr::null(),
                 slots:
-                    TestMetaFactory_3731_vtable {
+                    TestMetaFactory_vtable::<
+                        LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test,
+                        BoundedLoop,
+                        BoundedLoop,
+                    > {
                         destroy: TestMetaFactory::<
                             LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test,
                             BoundedLoop,
@@ -20652,14 +20846,20 @@ impl TestMetaFactory<LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test,
     }
 }
 
-pub static TestMetaFactory_e6b8_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_e6b8_vtable>,)> =
+pub static TestMetaFactory_e6b8_VTABLE: rt::Const<(
+    rt::VTable<TestMetaFactory_vtable<LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test, BoundedLoop>>,
+)> =
     rt::Const::new(
         (
             rt::VTable {
                 offset_to_top: 0,
                 type_info: std::ptr::null(),
                 slots:
-                    TestMetaFactory_e6b8_vtable {
+                    TestMetaFactory_vtable::<
+                        LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test,
+                        BoundedLoop,
+                        BoundedLoop,
+                    > {
                         destroy: TestMetaFactory::<
                             LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test,
                             BoundedLoop,
@@ -20701,11 +20901,19 @@ impl TestMetaFactory<LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test, 
     }
 }
 
-pub static TestMetaFactory_f026_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_f026_vtable>,)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestMetaFactory_f026_vtable {
+pub static TestMetaFactory_f026_VTABLE: rt::Const<(
+    rt::VTable<
+        TestMetaFactory_vtable<LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test, BoundedPartialLoop>,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots:
+        TestMetaFactory_vtable::<
+            LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test,
+            BoundedPartialLoop,
+            BoundedPartialLoop,
+        > {
             destroy: TestMetaFactory::<
                 LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test,
                 BoundedPartialLoop,
@@ -20720,8 +20928,7 @@ pub static TestMetaFactory_f026_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_f0
             >::CreateTestFactory_BoundedPartialLoop,
             _of: std::marker::PhantomData,
         },
-    },
-));
+},));
 
 impl TestMetaFactory<LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test, BoundedPartialLoop> {
     #[inline]
@@ -20765,14 +20972,20 @@ impl TestMetaFactory<LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_T
     }
 }
 
-pub static TestMetaFactory_a017_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_a017_vtable>,)> =
+pub static TestMetaFactory_a017_VTABLE: rt::Const<(
+    rt::VTable<TestMetaFactory_vtable<LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test, BoundedLoop>>,
+)> =
     rt::Const::new(
         (
             rt::VTable {
                 offset_to_top: 0,
                 type_info: std::ptr::null(),
                 slots:
-                    TestMetaFactory_a017_vtable {
+                    TestMetaFactory_vtable::<
+                        LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test,
+                        BoundedLoop,
+                        BoundedLoop,
+                    > {
                         destroy: TestMetaFactory::<
                             LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test,
                             BoundedLoop,
@@ -21180,29 +21393,39 @@ impl TestMetaFactory<TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128_
     }
 }
 
-pub static TestMetaFactory_8813_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_8813_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestMetaFactory_8813_vtable {
-            destroy: TestMetaFactory::<
+pub static TestMetaFactory_8813_VTABLE: rt::Const<(
+    rt::VTable<
+        TestMetaFactory_vtable<
+            TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfNotZeroWithParameters_Test,
+            OverflowBinopOp,
+        >,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TestMetaFactory_vtable::<
+        TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfNotZeroWithParameters_Test,
+        OverflowBinopOp,
+        OverflowBinopOp,
+    > {
+        destroy: TestMetaFactory::<
+            TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfNotZeroWithParameters_Test,
+            OverflowBinopOp,
+        >::internal_dtor_989b0,
+        delete: |p0| unsafe {
+            TestMetaFactory::<
                 TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfNotZeroWithParameters_Test,
                 OverflowBinopOp,
-            >::internal_dtor_989b0,
-            delete: |p0| unsafe {
-                TestMetaFactory::<
-                    TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfNotZeroWithParameters_Test,
-                    OverflowBinopOp,
-                >::internal_dtor_989b0(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            CreateTestFactory: TestMetaFactory::<
-                TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfNotZeroWithParameters_Test,
-                OverflowBinopOp,
-            >::internal_CreateTestFactory_OverflowBinopOp_b6f12,
-            _of: std::marker::PhantomData,
+            >::internal_dtor_989b0(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        CreateTestFactory: TestMetaFactory::<
+            TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfNotZeroWithParameters_Test,
+            OverflowBinopOp,
+        >::internal_CreateTestFactory_OverflowBinopOp_b6f12,
+        _of: std::marker::PhantomData,
+    },
+},));
 
 impl
     TestMetaFactory<
@@ -21247,29 +21470,39 @@ impl
     }
 }
 
-pub static TestMetaFactory_5434_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_5434_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestMetaFactory_5434_vtable {
-            destroy: TestMetaFactory::<
+pub static TestMetaFactory_5434_VTABLE: rt::Const<(
+    rt::VTable<
+        TestMetaFactory_vtable<
+            TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfOverflowWithLoop_Test,
+            OverflowBinopOp,
+        >,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TestMetaFactory_vtable::<
+        TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfOverflowWithLoop_Test,
+        OverflowBinopOp,
+        OverflowBinopOp,
+    > {
+        destroy: TestMetaFactory::<
+            TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfOverflowWithLoop_Test,
+            OverflowBinopOp,
+        >::internal_dtor_25aef,
+        delete: |p0| unsafe {
+            TestMetaFactory::<
                 TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfOverflowWithLoop_Test,
                 OverflowBinopOp,
-            >::internal_dtor_25aef,
-            delete: |p0| unsafe {
-                TestMetaFactory::<
-                    TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfOverflowWithLoop_Test,
-                    OverflowBinopOp,
-                >::internal_dtor_25aef(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            CreateTestFactory: TestMetaFactory::<
-                TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfOverflowWithLoop_Test,
-                OverflowBinopOp,
-            >::internal_CreateTestFactory_OverflowBinopOp_96068,
-            _of: std::marker::PhantomData,
+            >::internal_dtor_25aef(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        CreateTestFactory: TestMetaFactory::<
+            TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfOverflowWithLoop_Test,
+            OverflowBinopOp,
+        >::internal_CreateTestFactory_OverflowBinopOp_96068,
+        _of: std::marker::PhantomData,
+    },
+},));
 
 impl TestMetaFactory<TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfOverflowWithLoop_Test, OverflowBinopOp> {
     #[inline]
@@ -21309,29 +21542,39 @@ impl TestMetaFactory<TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfO
     }
 }
 
-pub static TestMetaFactory_be27_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_be27_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestMetaFactory_be27_vtable {
-            destroy: TestMetaFactory::<
+pub static TestMetaFactory_be27_VTABLE: rt::Const<(
+    rt::VTable<
+        TestMetaFactory_vtable<
+            TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfZeroWithParameters_Test,
+            OverflowBinopOp,
+        >,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TestMetaFactory_vtable::<
+        TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfZeroWithParameters_Test,
+        OverflowBinopOp,
+        OverflowBinopOp,
+    > {
+        destroy: TestMetaFactory::<
+            TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfZeroWithParameters_Test,
+            OverflowBinopOp,
+        >::internal_dtor_a86ab,
+        delete: |p0| unsafe {
+            TestMetaFactory::<
                 TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfZeroWithParameters_Test,
                 OverflowBinopOp,
-            >::internal_dtor_a86ab,
-            delete: |p0| unsafe {
-                TestMetaFactory::<
-                    TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfZeroWithParameters_Test,
-                    OverflowBinopOp,
-                >::internal_dtor_a86ab(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            CreateTestFactory: TestMetaFactory::<
-                TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfZeroWithParameters_Test,
-                OverflowBinopOp,
-            >::internal_CreateTestFactory_OverflowBinopOp_bbba0,
-            _of: std::marker::PhantomData,
+            >::internal_dtor_a86ab(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        CreateTestFactory: TestMetaFactory::<
+            TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfZeroWithParameters_Test,
+            OverflowBinopOp,
+        >::internal_CreateTestFactory_OverflowBinopOp_bbba0,
+        _of: std::marker::PhantomData,
+    },
+},));
 
 impl
     TestMetaFactory<TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfZeroWithParameters_Test, OverflowBinopOp>
@@ -21463,11 +21706,19 @@ impl TestMetaFactory<TurboshaftInstructionSelectorPhiTest_SingleInput_Test, Mach
     }
 }
 
-pub static TestMetaFactory_8eb0_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_8eb0_vtable>,)> = rt::Const::new((
-    rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestMetaFactory_8eb0_vtable {
+pub static TestMetaFactory_8eb0_VTABLE: rt::Const<(
+    rt::VTable<
+        TestMetaFactory_vtable<TurboshaftInstructionSelectorSIMDArchShuffleTest_SIMDArchShuffle_Test, ArchShuffle>,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots:
+        TestMetaFactory_vtable::<
+            TurboshaftInstructionSelectorSIMDArchShuffleTest_SIMDArchShuffle_Test,
+            ArchShuffle,
+            ArchShuffle,
+        > {
             destroy: TestMetaFactory::<
                 TurboshaftInstructionSelectorSIMDArchShuffleTest_SIMDArchShuffle_Test,
                 ArchShuffle,
@@ -21482,8 +21733,7 @@ pub static TestMetaFactory_8eb0_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_8e
             >::CreateTestFactory_ArchShuffle,
             _of: std::marker::PhantomData,
         },
-    },
-));
+},));
 
 impl TestMetaFactory<TurboshaftInstructionSelectorSIMDArchShuffleTest_SIMDArchShuffle_Test, ArchShuffle> {
     #[inline]
@@ -21520,29 +21770,39 @@ impl TestMetaFactory<TurboshaftInstructionSelectorSIMDArchShuffleTest_SIMDArchSh
     }
 }
 
-pub static TestMetaFactory_89b4_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_89b4_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestMetaFactory_89b4_vtable {
-            destroy: TestMetaFactory::<
+pub static TestMetaFactory_89b4_VTABLE: rt::Const<(
+    rt::VTable<
+        TestMetaFactory_vtable<
+            TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest_SIMDShuffleWithZeroInputTest_Test,
+            ShuffleWithZeroInput,
+        >,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TestMetaFactory_vtable::<
+        TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest_SIMDShuffleWithZeroInputTest_Test,
+        ShuffleWithZeroInput,
+        ShuffleWithZeroInput,
+    > {
+        destroy: TestMetaFactory::<
+            TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest_SIMDShuffleWithZeroInputTest_Test,
+            ShuffleWithZeroInput,
+        >::internal_dtor_9ffaf,
+        delete: |p0| unsafe {
+            TestMetaFactory::<
                 TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest_SIMDShuffleWithZeroInputTest_Test,
                 ShuffleWithZeroInput,
-            >::internal_dtor_9ffaf,
-            delete: |p0| unsafe {
-                TestMetaFactory::<
-                    TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest_SIMDShuffleWithZeroInputTest_Test,
-                    ShuffleWithZeroInput,
-                >::internal_dtor_9ffaf(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            CreateTestFactory: TestMetaFactory::<
-                TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest_SIMDShuffleWithZeroInputTest_Test,
-                ShuffleWithZeroInput,
-            >::CreateTestFactory_ShuffleWithZeroInput,
-            _of: std::marker::PhantomData,
+            >::internal_dtor_9ffaf(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        CreateTestFactory: TestMetaFactory::<
+            TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest_SIMDShuffleWithZeroInputTest_Test,
+            ShuffleWithZeroInput,
+        >::CreateTestFactory_ShuffleWithZeroInput,
+        _of: std::marker::PhantomData,
+    },
+},));
 
 impl
     TestMetaFactory<
@@ -21591,29 +21851,39 @@ impl
     }
 }
 
-pub static TestMetaFactory_46f5_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_46f5_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TestMetaFactory_46f5_vtable {
-            destroy: TestMetaFactory::<
+pub static TestMetaFactory_46f5_VTABLE: rt::Const<(
+    rt::VTable<
+        TestMetaFactory_vtable<
+            TurboshaftInstructionSelectorSIMDSwizzleConstantTest_SimdSwizzleConstant_Test,
+            SwizzleConstants,
+        >,
+    >,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TestMetaFactory_vtable::<
+        TurboshaftInstructionSelectorSIMDSwizzleConstantTest_SimdSwizzleConstant_Test,
+        SwizzleConstants,
+        SwizzleConstants,
+    > {
+        destroy: TestMetaFactory::<
+            TurboshaftInstructionSelectorSIMDSwizzleConstantTest_SimdSwizzleConstant_Test,
+            SwizzleConstants,
+        >::internal_dtor_d5e66,
+        delete: |p0| unsafe {
+            TestMetaFactory::<
                 TurboshaftInstructionSelectorSIMDSwizzleConstantTest_SimdSwizzleConstant_Test,
                 SwizzleConstants,
-            >::internal_dtor_d5e66,
-            delete: |p0| unsafe {
-                TestMetaFactory::<
-                    TurboshaftInstructionSelectorSIMDSwizzleConstantTest_SimdSwizzleConstant_Test,
-                    SwizzleConstants,
-                >::internal_dtor_d5e66(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            CreateTestFactory: TestMetaFactory::<
-                TurboshaftInstructionSelectorSIMDSwizzleConstantTest_SimdSwizzleConstant_Test,
-                SwizzleConstants,
-            >::CreateTestFactory_SwizzleConstants,
-            _of: std::marker::PhantomData,
+            >::internal_dtor_d5e66(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        CreateTestFactory: TestMetaFactory::<
+            TurboshaftInstructionSelectorSIMDSwizzleConstantTest_SimdSwizzleConstant_Test,
+            SwizzleConstants,
+        >::CreateTestFactory_SwizzleConstants,
+        _of: std::marker::PhantomData,
+    },
+},));
 
 impl TestMetaFactory<TurboshaftInstructionSelectorSIMDSwizzleConstantTest_SimdSwizzleConstant_Test, SwizzleConstants> {
     #[inline]
@@ -21723,14 +21993,20 @@ impl TestMetaFactory<BytecodeGeneratorTest_ExpectationNonEmpty_Test, path> {
     }
 }
 
-pub static TestMetaFactory_0772_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_0772_vtable>,)> =
+pub static TestMetaFactory_0772_VTABLE: rt::Const<(
+    rt::VTable<TestMetaFactory_vtable<SourcePositionTest_SourcePositionsEquivalent_Test, tuple_i32_TestCaseData>>,
+)> =
     rt::Const::new(
         (
             rt::VTable {
                 offset_to_top: 0,
                 type_info: std::ptr::null(),
                 slots:
-                    TestMetaFactory_0772_vtable {
+                    TestMetaFactory_vtable::<
+                        SourcePositionTest_SourcePositionsEquivalent_Test,
+                        tuple_i32_TestCaseData,
+                        tuple_i32_TestCaseData,
+                    > {
                         destroy: TestMetaFactory::<
                             SourcePositionTest_SourcePositionsEquivalent_Test,
                             tuple_i32_TestCaseData,
@@ -22112,12 +22388,20 @@ impl TestMetaFactory<FunctionBodyDecoderTestAtomicRMWInvalid_Struct_Test, tuple_
     }
 }
 
-pub static TestMetaFactory_9afe_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_9afe_vtable>,)> = rt::Const::new((
+pub static TestMetaFactory_9afe_VTABLE: rt::Const<(
+    rt::VTable<
+        TestMetaFactory_vtable<FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test, AddressType>,
+    >,
+)> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots:
-            TestMetaFactory_9afe_vtable {
+            TestMetaFactory_vtable::<
+                FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test,
+                AddressType,
+                AddressType,
+            > {
                 destroy: TestMetaFactory::<
                     FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test,
                     AddressType,
@@ -22158,12 +22442,20 @@ impl TestMetaFactory<FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemor
     }
 }
 
-pub static TestMetaFactory_6601_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_6601_vtable>,)> = rt::Const::new((
+pub static TestMetaFactory_6601_VTABLE: rt::Const<(
+    rt::VTable<
+        TestMetaFactory_vtable<FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test, AddressType>,
+    >,
+)> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots:
-            TestMetaFactory_6601_vtable {
+            TestMetaFactory_vtable::<
+                FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test,
+                AddressType,
+                AddressType,
+            > {
                 destroy: TestMetaFactory::<
                     FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test,
                     AddressType,
@@ -22204,14 +22496,20 @@ impl TestMetaFactory<FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemor
     }
 }
 
-pub static TestMetaFactory_75b2_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_75b2_vtable>,)> =
+pub static TestMetaFactory_75b2_VTABLE: rt::Const<(
+    rt::VTable<TestMetaFactory_vtable<FunctionBodyDecoderTestOnBothMemoryTypes_AddressTypes_Test, AddressType>>,
+)> =
     rt::Const::new(
         (
             rt::VTable {
                 offset_to_top: 0,
                 type_info: std::ptr::null(),
                 slots:
-                    TestMetaFactory_75b2_vtable {
+                    TestMetaFactory_vtable::<
+                        FunctionBodyDecoderTestOnBothMemoryTypes_AddressTypes_Test,
+                        AddressType,
+                        AddressType,
+                    > {
                         destroy: TestMetaFactory::<
                             FunctionBodyDecoderTestOnBothMemoryTypes_AddressTypes_Test,
                             AddressType,
@@ -22253,12 +22551,20 @@ impl TestMetaFactory<FunctionBodyDecoderTestOnBothMemoryTypes_AddressTypes_Test,
     }
 }
 
-pub static TestMetaFactory_9d68_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_9d68_vtable>,)> = rt::Const::new((
+pub static TestMetaFactory_9d68_VTABLE: rt::Const<(
+    rt::VTable<
+        TestMetaFactory_vtable<FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test, AddressType>,
+    >,
+)> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots:
-            TestMetaFactory_9d68_vtable {
+            TestMetaFactory_vtable::<
+                FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test,
+                AddressType,
+                AddressType,
+            > {
                 destroy: TestMetaFactory::<
                     FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test,
                     AddressType,
@@ -22299,8 +22605,8 @@ impl TestMetaFactory<FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTy
     }
 }
 
-pub static TestMetaFactory_9c3a_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_9c3a_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_9c3a_vtable { destroy: TestMetaFactory::<FunctionBodyDecoderTestOnBothMemoryTypes_MemoryGrow_Test, AddressType>::internal_dtor_d9b52, delete: |p0| unsafe {
+pub static TestMetaFactory_9c3a_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<FunctionBodyDecoderTestOnBothMemoryTypes_MemoryGrow_Test, AddressType>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<FunctionBodyDecoderTestOnBothMemoryTypes_MemoryGrow_Test, AddressType, AddressType> { destroy: TestMetaFactory::<FunctionBodyDecoderTestOnBothMemoryTypes_MemoryGrow_Test, AddressType>::internal_dtor_d9b52, delete: |p0| unsafe {
         TestMetaFactory::<FunctionBodyDecoderTestOnBothMemoryTypes_MemoryGrow_Test, AddressType>::internal_dtor_d9b52(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<FunctionBodyDecoderTestOnBothMemoryTypes_MemoryGrow_Test, AddressType>::internal_CreateTestFactory_AddressType_39b07, _of: std::marker::PhantomData } },
@@ -22329,8 +22635,8 @@ impl TestMetaFactory<FunctionBodyDecoderTestOnBothMemoryTypes_MemoryGrow_Test, A
     }
 }
 
-pub static TestMetaFactory_2f51_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_2f51_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_2f51_vtable { destroy: TestMetaFactory::<FunctionBodyDecoderTestOnBothMemoryTypes_MemorySize_Test, AddressType>::internal_dtor_f5be2, delete: |p0| unsafe {
+pub static TestMetaFactory_2f51_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<FunctionBodyDecoderTestOnBothMemoryTypes_MemorySize_Test, AddressType>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<FunctionBodyDecoderTestOnBothMemoryTypes_MemorySize_Test, AddressType, AddressType> { destroy: TestMetaFactory::<FunctionBodyDecoderTestOnBothMemoryTypes_MemorySize_Test, AddressType>::internal_dtor_f5be2, delete: |p0| unsafe {
         TestMetaFactory::<FunctionBodyDecoderTestOnBothMemoryTypes_MemorySize_Test, AddressType>::internal_dtor_f5be2(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<FunctionBodyDecoderTestOnBothMemoryTypes_MemorySize_Test, AddressType>::internal_CreateTestFactory_AddressType_29ba8, _of: std::marker::PhantomData } },
@@ -22359,8 +22665,8 @@ impl TestMetaFactory<FunctionBodyDecoderTestOnBothMemoryTypes_MemorySize_Test, A
     }
 }
 
-pub static TestMetaFactory_2be2_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_2be2_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_2be2_vtable { destroy: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64CallIndirect_Test, AddressType>::internal_dtor_1e6d6, delete: |p0| unsafe {
+pub static TestMetaFactory_2be2_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<FunctionBodyDecoderTestTable64_Table64CallIndirect_Test, AddressType>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<FunctionBodyDecoderTestTable64_Table64CallIndirect_Test, AddressType, AddressType> { destroy: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64CallIndirect_Test, AddressType>::internal_dtor_1e6d6, delete: |p0| unsafe {
         TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64CallIndirect_Test, AddressType>::internal_dtor_1e6d6(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64CallIndirect_Test, AddressType>::internal_CreateTestFactory_AddressType_e8fa4, _of: std::marker::PhantomData } },
@@ -22389,13 +22695,19 @@ impl TestMetaFactory<FunctionBodyDecoderTestTable64_Table64CallIndirect_Test, Ad
     }
 }
 
-pub static TestMetaFactory_b40f_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_b40f_vtable>,)> = rt::Const::new(
+pub static TestMetaFactory_b40f_VTABLE: rt::Const<(
+    rt::VTable<TestMetaFactory_vtable<FunctionBodyDecoderTestTable64_Table64CopyDifferentTypes_Test, AddressType>>,
+)> = rt::Const::new(
     (
         rt::VTable {
             offset_to_top: 0,
             type_info: std::ptr::null(),
             slots:
-                TestMetaFactory_b40f_vtable {
+                TestMetaFactory_vtable::<
+                    FunctionBodyDecoderTestTable64_Table64CopyDifferentTypes_Test,
+                    AddressType,
+                    AddressType,
+                > {
                     destroy: TestMetaFactory::<
                         FunctionBodyDecoderTestTable64_Table64CopyDifferentTypes_Test,
                         AddressType,
@@ -22437,8 +22749,8 @@ impl TestMetaFactory<FunctionBodyDecoderTestTable64_Table64CopyDifferentTypes_Te
     }
 }
 
-pub static TestMetaFactory_32d5_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_32d5_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_32d5_vtable { destroy: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Copy_Test, AddressType>::internal_dtor_38a5b, delete: |p0| unsafe {
+pub static TestMetaFactory_32d5_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<FunctionBodyDecoderTestTable64_Table64Copy_Test, AddressType>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<FunctionBodyDecoderTestTable64_Table64Copy_Test, AddressType, AddressType> { destroy: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Copy_Test, AddressType>::internal_dtor_38a5b, delete: |p0| unsafe {
         TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Copy_Test, AddressType>::internal_dtor_38a5b(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Copy_Test, AddressType>::internal_CreateTestFactory_AddressType_24bad, _of: std::marker::PhantomData } },
@@ -22467,8 +22779,8 @@ impl TestMetaFactory<FunctionBodyDecoderTestTable64_Table64Copy_Test, AddressTyp
     }
 }
 
-pub static TestMetaFactory_9eff_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_9eff_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_9eff_vtable { destroy: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Fill_Test, AddressType>::internal_dtor_f0b7a, delete: |p0| unsafe {
+pub static TestMetaFactory_9eff_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<FunctionBodyDecoderTestTable64_Table64Fill_Test, AddressType>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<FunctionBodyDecoderTestTable64_Table64Fill_Test, AddressType, AddressType> { destroy: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Fill_Test, AddressType>::internal_dtor_f0b7a, delete: |p0| unsafe {
         TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Fill_Test, AddressType>::internal_dtor_f0b7a(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Fill_Test, AddressType>::internal_CreateTestFactory_AddressType_723a3, _of: std::marker::PhantomData } },
@@ -22497,8 +22809,8 @@ impl TestMetaFactory<FunctionBodyDecoderTestTable64_Table64Fill_Test, AddressTyp
     }
 }
 
-pub static TestMetaFactory_2317_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_2317_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_2317_vtable { destroy: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Get_Test, AddressType>::internal_dtor_7225a, delete: |p0| unsafe {
+pub static TestMetaFactory_2317_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<FunctionBodyDecoderTestTable64_Table64Get_Test, AddressType>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<FunctionBodyDecoderTestTable64_Table64Get_Test, AddressType, AddressType> { destroy: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Get_Test, AddressType>::internal_dtor_7225a, delete: |p0| unsafe {
         TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Get_Test, AddressType>::internal_dtor_7225a(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Get_Test, AddressType>::internal_CreateTestFactory_AddressType_4c37f, _of: std::marker::PhantomData } },
@@ -22527,8 +22839,8 @@ impl TestMetaFactory<FunctionBodyDecoderTestTable64_Table64Get_Test, AddressType
     }
 }
 
-pub static TestMetaFactory_37c8_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_37c8_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_37c8_vtable { destroy: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Grow_Test, AddressType>::internal_dtor_4b4f9, delete: |p0| unsafe {
+pub static TestMetaFactory_37c8_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<FunctionBodyDecoderTestTable64_Table64Grow_Test, AddressType>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<FunctionBodyDecoderTestTable64_Table64Grow_Test, AddressType, AddressType> { destroy: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Grow_Test, AddressType>::internal_dtor_4b4f9, delete: |p0| unsafe {
         TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Grow_Test, AddressType>::internal_dtor_4b4f9(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Grow_Test, AddressType>::internal_CreateTestFactory_AddressType_cbfa5, _of: std::marker::PhantomData } },
@@ -22557,8 +22869,8 @@ impl TestMetaFactory<FunctionBodyDecoderTestTable64_Table64Grow_Test, AddressTyp
     }
 }
 
-pub static TestMetaFactory_a696_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_a696_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_a696_vtable { destroy: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Init_Test, AddressType>::internal_dtor_91da7, delete: |p0| unsafe {
+pub static TestMetaFactory_a696_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<FunctionBodyDecoderTestTable64_Table64Init_Test, AddressType>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<FunctionBodyDecoderTestTable64_Table64Init_Test, AddressType, AddressType> { destroy: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Init_Test, AddressType>::internal_dtor_91da7, delete: |p0| unsafe {
         TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Init_Test, AddressType>::internal_dtor_91da7(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Init_Test, AddressType>::internal_CreateTestFactory_AddressType_2977f, _of: std::marker::PhantomData } },
@@ -22587,13 +22899,19 @@ impl TestMetaFactory<FunctionBodyDecoderTestTable64_Table64Init_Test, AddressTyp
     }
 }
 
-pub static TestMetaFactory_9ac9_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_9ac9_vtable>,)> = rt::Const::new(
+pub static TestMetaFactory_9ac9_VTABLE: rt::Const<(
+    rt::VTable<TestMetaFactory_vtable<FunctionBodyDecoderTestTable64_Table64ReturnCallIndirect_Test, AddressType>>,
+)> = rt::Const::new(
     (
         rt::VTable {
             offset_to_top: 0,
             type_info: std::ptr::null(),
             slots:
-                TestMetaFactory_9ac9_vtable {
+                TestMetaFactory_vtable::<
+                    FunctionBodyDecoderTestTable64_Table64ReturnCallIndirect_Test,
+                    AddressType,
+                    AddressType,
+                > {
                     destroy: TestMetaFactory::<
                         FunctionBodyDecoderTestTable64_Table64ReturnCallIndirect_Test,
                         AddressType,
@@ -22635,8 +22953,8 @@ impl TestMetaFactory<FunctionBodyDecoderTestTable64_Table64ReturnCallIndirect_Te
     }
 }
 
-pub static TestMetaFactory_4f25_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_4f25_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_4f25_vtable { destroy: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Set_Test, AddressType>::internal_dtor_fb8c4, delete: |p0| unsafe {
+pub static TestMetaFactory_4f25_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<FunctionBodyDecoderTestTable64_Table64Set_Test, AddressType>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<FunctionBodyDecoderTestTable64_Table64Set_Test, AddressType, AddressType> { destroy: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Set_Test, AddressType>::internal_dtor_fb8c4, delete: |p0| unsafe {
         TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Set_Test, AddressType>::internal_dtor_fb8c4(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Set_Test, AddressType>::internal_CreateTestFactory_AddressType_425da, _of: std::marker::PhantomData } },
@@ -22665,8 +22983,8 @@ impl TestMetaFactory<FunctionBodyDecoderTestTable64_Table64Set_Test, AddressType
     }
 }
 
-pub static TestMetaFactory_66a8_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_66a8_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_66a8_vtable { destroy: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Size_Test, AddressType>::internal_dtor_1df23, delete: |p0| unsafe {
+pub static TestMetaFactory_66a8_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<FunctionBodyDecoderTestTable64_Table64Size_Test, AddressType>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<FunctionBodyDecoderTestTable64_Table64Size_Test, AddressType, AddressType> { destroy: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Size_Test, AddressType>::internal_dtor_1df23, delete: |p0| unsafe {
         TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Size_Test, AddressType>::internal_dtor_1df23(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<FunctionBodyDecoderTestTable64_Table64Size_Test, AddressType>::internal_CreateTestFactory_AddressType_9026f, _of: std::marker::PhantomData } },
@@ -22759,13 +23077,19 @@ impl TestMetaFactory<ParameterizedMemoryProtectionTestWithSignalHandling_TestSig
     }
 }
 
-pub static TestMetaFactory_5024_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_5024_vtable>,)> = rt::Const::new(
+pub static TestMetaFactory_5024_VTABLE: rt::Const<(
+    rt::VTable<TestMetaFactory_vtable<TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test, TrapHandlerStyle>>,
+)> = rt::Const::new(
     (
         rt::VTable {
             offset_to_top: 0,
             type_info: std::ptr::null(),
             slots:
-                TestMetaFactory_5024_vtable {
+                TestMetaFactory_vtable::<
+                    TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test,
+                    TrapHandlerStyle,
+                    TrapHandlerStyle,
+                > {
                     destroy: TestMetaFactory::<
                         TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test,
                         TrapHandlerStyle,
@@ -22806,8 +23130,8 @@ impl TestMetaFactory<TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test,
     }
 }
 
-pub static TestMetaFactory_acab_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_acab_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_acab_vtable { destroy: TestMetaFactory::<TrapHandlerTest_TestCrashInWasmWrongCrashType_Test, TrapHandlerStyle>::internal_dtor_26d85, delete: |p0| unsafe {
+pub static TestMetaFactory_acab_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<TrapHandlerTest_TestCrashInWasmWrongCrashType_Test, TrapHandlerStyle>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<TrapHandlerTest_TestCrashInWasmWrongCrashType_Test, TrapHandlerStyle, TrapHandlerStyle> { destroy: TestMetaFactory::<TrapHandlerTest_TestCrashInWasmWrongCrashType_Test, TrapHandlerStyle>::internal_dtor_26d85, delete: |p0| unsafe {
         TestMetaFactory::<TrapHandlerTest_TestCrashInWasmWrongCrashType_Test, TrapHandlerStyle>::internal_dtor_26d85(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<TrapHandlerTest_TestCrashInWasmWrongCrashType_Test, TrapHandlerStyle>::internal_CreateTestFactory_TrapHandlerStyle_5d628, _of: std::marker::PhantomData } },
@@ -22835,8 +23159,8 @@ impl TestMetaFactory<TrapHandlerTest_TestCrashInWasmWrongCrashType_Test, TrapHan
     }
 }
 
-pub static TestMetaFactory_ee49_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_ee49_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_ee49_vtable { destroy: TestMetaFactory::<TrapHandlerTest_TestReleaseHandlerData_Test, TrapHandlerStyle>::internal_dtor_3f898, delete: |p0| unsafe {
+pub static TestMetaFactory_ee49_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<TrapHandlerTest_TestReleaseHandlerData_Test, TrapHandlerStyle>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<TrapHandlerTest_TestReleaseHandlerData_Test, TrapHandlerStyle, TrapHandlerStyle> { destroy: TestMetaFactory::<TrapHandlerTest_TestReleaseHandlerData_Test, TrapHandlerStyle>::internal_dtor_3f898, delete: |p0| unsafe {
         TestMetaFactory::<TrapHandlerTest_TestReleaseHandlerData_Test, TrapHandlerStyle>::internal_dtor_3f898(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<TrapHandlerTest_TestReleaseHandlerData_Test, TrapHandlerStyle>::internal_CreateTestFactory_TrapHandlerStyle_0625e, _of: std::marker::PhantomData } },
@@ -22864,8 +23188,8 @@ impl TestMetaFactory<TrapHandlerTest_TestReleaseHandlerData_Test, TrapHandlerSty
     }
 }
 
-pub static TestMetaFactory_5bb7_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_5bb7_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_5bb7_vtable { destroy: TestMetaFactory::<TrapHandlerTest_TestTrapHandlerRecovery_Test, TrapHandlerStyle>::internal_dtor_7412d, delete: |p0| unsafe {
+pub static TestMetaFactory_5bb7_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<TrapHandlerTest_TestTrapHandlerRecovery_Test, TrapHandlerStyle>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<TrapHandlerTest_TestTrapHandlerRecovery_Test, TrapHandlerStyle, TrapHandlerStyle> { destroy: TestMetaFactory::<TrapHandlerTest_TestTrapHandlerRecovery_Test, TrapHandlerStyle>::internal_dtor_7412d, delete: |p0| unsafe {
         TestMetaFactory::<TrapHandlerTest_TestTrapHandlerRecovery_Test, TrapHandlerStyle>::internal_dtor_7412d(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<TrapHandlerTest_TestTrapHandlerRecovery_Test, TrapHandlerStyle>::internal_CreateTestFactory_TrapHandlerStyle_f377c, _of: std::marker::PhantomData } },
@@ -22893,8 +23217,8 @@ impl TestMetaFactory<TrapHandlerTest_TestTrapHandlerRecovery_Test, TrapHandlerSt
     }
 }
 
-pub static TestMetaFactory_793b_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_793b_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_793b_vtable { destroy: TestMetaFactory::<WasmUseCounterTest_Memory64AndRefTypes_Test, CompileType>::internal_dtor_2e0e1, delete: |p0| unsafe {
+pub static TestMetaFactory_793b_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<WasmUseCounterTest_Memory64AndRefTypes_Test, CompileType>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<WasmUseCounterTest_Memory64AndRefTypes_Test, CompileType, CompileType> { destroy: TestMetaFactory::<WasmUseCounterTest_Memory64AndRefTypes_Test, CompileType>::internal_dtor_2e0e1, delete: |p0| unsafe {
         TestMetaFactory::<WasmUseCounterTest_Memory64AndRefTypes_Test, CompileType>::internal_dtor_2e0e1(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<WasmUseCounterTest_Memory64AndRefTypes_Test, CompileType>::internal_CreateTestFactory_CompileType_3f614, _of: std::marker::PhantomData } },
@@ -22923,8 +23247,8 @@ impl TestMetaFactory<WasmUseCounterTest_Memory64AndRefTypes_Test, CompileType> {
     }
 }
 
-pub static TestMetaFactory_WasmUseCounterTest_Memory64_Test_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_WasmUseCounterTest_Memory64_Test_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_WasmUseCounterTest_Memory64_Test_vtable { destroy: TestMetaFactory::<WasmUseCounterTest_Memory64_Test, CompileType>::internal_dtor_929ba, delete: |p0| unsafe {
+pub static TestMetaFactory_WasmUseCounterTest_Memory64_Test_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<WasmUseCounterTest_Memory64_Test, CompileType>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<WasmUseCounterTest_Memory64_Test, CompileType, CompileType> { destroy: TestMetaFactory::<WasmUseCounterTest_Memory64_Test, CompileType>::internal_dtor_929ba, delete: |p0| unsafe {
         TestMetaFactory::<WasmUseCounterTest_Memory64_Test, CompileType>::internal_dtor_929ba(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<WasmUseCounterTest_Memory64_Test, CompileType>::internal_CreateTestFactory_CompileType_28f9e, _of: std::marker::PhantomData } },
@@ -22960,8 +23284,8 @@ impl TestMetaFactory<WasmUseCounterTest_Memory64_Test, CompileType> {
     }
 }
 
-pub static TestMetaFactory_4d20_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_4d20_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_4d20_vtable { destroy: TestMetaFactory::<WasmUseCounterTest_Memory64_Twice_Test, CompileType>::internal_dtor_f878b, delete: |p0| unsafe {
+pub static TestMetaFactory_4d20_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<WasmUseCounterTest_Memory64_Twice_Test, CompileType>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<WasmUseCounterTest_Memory64_Twice_Test, CompileType, CompileType> { destroy: TestMetaFactory::<WasmUseCounterTest_Memory64_Twice_Test, CompileType>::internal_dtor_f878b, delete: |p0| unsafe {
         TestMetaFactory::<WasmUseCounterTest_Memory64_Twice_Test, CompileType>::internal_dtor_f878b(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<WasmUseCounterTest_Memory64_Twice_Test, CompileType>::internal_CreateTestFactory_CompileType_526cf, _of: std::marker::PhantomData } },
@@ -22990,8 +23314,8 @@ impl TestMetaFactory<WasmUseCounterTest_Memory64_Twice_Test, CompileType> {
     }
 }
 
-pub static TestMetaFactory_WasmUseCounterTest_RefTest_Test_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_WasmUseCounterTest_RefTest_Test_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_WasmUseCounterTest_RefTest_Test_vtable { destroy: TestMetaFactory::<WasmUseCounterTest_RefTest_Test, CompileType>::internal_dtor_9df25, delete: |p0| unsafe {
+pub static TestMetaFactory_WasmUseCounterTest_RefTest_Test_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<WasmUseCounterTest_RefTest_Test, CompileType>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<WasmUseCounterTest_RefTest_Test, CompileType, CompileType> { destroy: TestMetaFactory::<WasmUseCounterTest_RefTest_Test, CompileType>::internal_dtor_9df25, delete: |p0| unsafe {
         TestMetaFactory::<WasmUseCounterTest_RefTest_Test, CompileType>::internal_dtor_9df25(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<WasmUseCounterTest_RefTest_Test, CompileType>::internal_CreateTestFactory_CompileType_4a649, _of: std::marker::PhantomData } },
@@ -23027,8 +23351,8 @@ impl TestMetaFactory<WasmUseCounterTest_RefTest_Test, CompileType> {
     }
 }
 
-pub static TestMetaFactory_23bd_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_23bd_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_23bd_vtable { destroy: TestMetaFactory::<WasmUseCounterTest_SimpleModule_Test, CompileType>::internal_dtor_fa715, delete: |p0| unsafe {
+pub static TestMetaFactory_23bd_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<WasmUseCounterTest_SimpleModule_Test, CompileType>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<WasmUseCounterTest_SimpleModule_Test, CompileType, CompileType> { destroy: TestMetaFactory::<WasmUseCounterTest_SimpleModule_Test, CompileType>::internal_dtor_fa715, delete: |p0| unsafe {
         TestMetaFactory::<WasmUseCounterTest_SimpleModule_Test, CompileType>::internal_dtor_fa715(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<WasmUseCounterTest_SimpleModule_Test, CompileType>::internal_CreateTestFactory_CompileType_24cf0, _of: std::marker::PhantomData } },
@@ -23057,8 +23381,8 @@ impl TestMetaFactory<WasmUseCounterTest_SimpleModule_Test, CompileType> {
     }
 }
 
-pub static TestMetaFactory_7c0a_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_7c0a_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_7c0a_vtable { destroy: TestMetaFactory::<WasmUseCounterTest_StructNew_Test, CompileType>::internal_dtor_fdece, delete: |p0| unsafe {
+pub static TestMetaFactory_7c0a_VTABLE: rt::Const<(rt::VTable<TestMetaFactory_vtable<WasmUseCounterTest_StructNew_Test, CompileType>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: TestMetaFactory_vtable::<WasmUseCounterTest_StructNew_Test, CompileType, CompileType> { destroy: TestMetaFactory::<WasmUseCounterTest_StructNew_Test, CompileType>::internal_dtor_fdece, delete: |p0| unsafe {
         TestMetaFactory::<WasmUseCounterTest_StructNew_Test, CompileType>::internal_dtor_fdece(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, CreateTestFactory: TestMetaFactory::<WasmUseCounterTest_StructNew_Test, CompileType>::internal_CreateTestFactory_CompileType_47a1c, _of: std::marker::PhantomData } },
@@ -23129,20 +23453,20 @@ impl ParameterizedTestSuiteInfo<RandomNumberGeneratorTest, i32> {
         __Cr_vector_InstantiationInfo_06767::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_eeb68::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_089e7(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr =
             &raw const ParameterizedTestSuiteInfo_RandomNumberGeneratorTest_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_eeb68::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_06767::new();
@@ -23150,7 +23474,7 @@ impl ParameterizedTestSuiteInfo<RandomNumberGeneratorTest, i32> {
 
     /// Test suite base name for display purposes.
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_4b928(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_4b928(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -23201,11 +23525,11 @@ impl ParameterizedTestSuiteInfo<RandomNumberGeneratorTest, i32> {
     #[inline]
     pub unsafe fn internal_RegisterTests_54350(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_eeb68::begin(&raw mut (*this).tests_).__i_,
@@ -23222,20 +23546,20 @@ impl ParameterizedTestSuiteInfo<RandomNumberGeneratorTest, i32> {
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -23251,8 +23575,8 @@ impl ParameterizedTestSuiteInfo<RandomNumberGeneratorTest, i32> {
                         {
                             let param = ParamIterator::<i32>::internal_op_deref_const_2bee0(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<i32>::testing_new_T_usize_592d3(*param, i),
@@ -23272,24 +23596,26 @@ impl ParameterizedTestSuiteInfo<RandomNumberGeneratorTest, i32> {
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     testing_PrintToString_T_1230_49503(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -23297,7 +23623,7 @@ impl ParameterizedTestSuiteInfo<RandomNumberGeneratorTest, i32> {
                                     t_6.live()
                                 }, Self::internal_GetTestSuiteTypeId_const_a2fd2(this), SuiteApiResolver::<RandomNumberGeneratorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(file, line), SuiteApiResolver::<RandomNumberGeneratorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(file, line), {
                                     let this_7 = (*(*test_info).op_arrow()).test_meta_factory.op_arrow();
-                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<i32, i32>)).CreateTestFactory)(this_7, *param)
+                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<i32>)).CreateTestFactory)(this_7, *param)
                                 });
                             }
                             i = i.wrapping_add(1);
@@ -23366,26 +23692,26 @@ impl ParameterizedTestSuiteInfo<BytecodeVerifierForbiddenRuntimeFunctionTest, Ru
         __Cr_vector_InstantiationInfo_2b4a6::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_871e8::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_09b21(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr = &raw const ParameterizedTestSuiteInfo_d072_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_871e8::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_2b4a6::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_20f1b(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_20f1b(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -23421,11 +23747,11 @@ impl ParameterizedTestSuiteInfo<BytecodeVerifierForbiddenRuntimeFunctionTest, Ru
     #[inline]
     pub unsafe fn internal_RegisterTests_36535(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_871e8::begin(&raw mut (*this).tests_).__i_,
@@ -23442,20 +23768,20 @@ impl ParameterizedTestSuiteInfo<BytecodeVerifierForbiddenRuntimeFunctionTest, Ru
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -23472,8 +23798,8 @@ impl ParameterizedTestSuiteInfo<BytecodeVerifierForbiddenRuntimeFunctionTest, Ru
                         {
                             let param = ParamIterator::<i32>::internal_op_deref_const_fe72e(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<i32>::testing_new_T_usize_592d3(*param, i),
@@ -23493,24 +23819,26 @@ impl ParameterizedTestSuiteInfo<BytecodeVerifierForbiddenRuntimeFunctionTest, Ru
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     PrintToString_FunctionId(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -23560,27 +23888,27 @@ impl ParameterizedTestSuiteInfo<ExperimentalFlagImplicationTest, FlagAndName> {
         __Cr_vector_InstantiationInfo_a41f9::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_fdbed::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_4a693(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr =
             &raw const ParameterizedTestSuiteInfo_ExperimentalFlagImplicationTest_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_fdbed::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_a41f9::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_9e914(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_9e914(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -23620,11 +23948,11 @@ impl ParameterizedTestSuiteInfo<ExperimentalFlagImplicationTest, FlagAndName> {
     #[inline]
     pub unsafe fn internal_RegisterTests_c1ecb(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_fdbed::begin(&raw mut (*this).tests_).__i_,
@@ -23641,20 +23969,20 @@ impl ParameterizedTestSuiteInfo<ExperimentalFlagImplicationTest, FlagAndName> {
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -23673,8 +24001,8 @@ impl ParameterizedTestSuiteInfo<ExperimentalFlagImplicationTest, FlagAndName> {
                         {
                             let param = ParamIterator::<FlagAndName>::internal_op_deref_const_83b38(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<FlagAndName>::testing_new_T_usize_cb0bb(param, i),
@@ -23694,24 +24022,26 @@ impl ParameterizedTestSuiteInfo<ExperimentalFlagImplicationTest, FlagAndName> {
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     testing_PrintToString_T_1230_8bd81::<FlagAndName>(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -23719,7 +24049,7 @@ impl ParameterizedTestSuiteInfo<ExperimentalFlagImplicationTest, FlagAndName> {
                                     t_6.live()
                                 }, Self::internal_GetTestSuiteTypeId_const_51f35(this), SuiteApiResolver::<ExperimentalFlagImplicationTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(file, line), SuiteApiResolver::<ExperimentalFlagImplicationTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(file, line), {
                                     let this_7 = (*(*test_info).op_arrow()).test_meta_factory.op_arrow();
-                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<FlagAndName, FlagAndName>)).CreateTestFactory)(this_7, *param)
+                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<FlagAndName>)).CreateTestFactory)(this_7, *param)
                                 });
                             }
                             i = i.wrapping_add(1);
@@ -23761,27 +24091,27 @@ impl ParameterizedTestSuiteInfo<MicrotaskQueueTest, MicrotaskQueueTestConfig> {
         __Cr_vector_InstantiationInfo_d67e4::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_57624::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_6a16b(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr =
             &raw const ParameterizedTestSuiteInfo_MicrotaskQueueTest_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_57624::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_d67e4::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_72687(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_72687(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -23821,11 +24151,11 @@ impl ParameterizedTestSuiteInfo<MicrotaskQueueTest, MicrotaskQueueTestConfig> {
     #[inline]
     pub unsafe fn internal_RegisterTests_72fe1(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_57624::begin(&raw mut (*this).tests_).__i_,
@@ -23842,20 +24172,20 @@ impl ParameterizedTestSuiteInfo<MicrotaskQueueTest, MicrotaskQueueTestConfig> {
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -23882,8 +24212,8 @@ impl ParameterizedTestSuiteInfo<MicrotaskQueueTest, MicrotaskQueueTestConfig> {
                                 &raw const begin_3,
                             );
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<MicrotaskQueueTestConfig>::testing_new_T_usize_592d3(*param, i),
@@ -23903,24 +24233,26 @@ impl ParameterizedTestSuiteInfo<MicrotaskQueueTest, MicrotaskQueueTestConfig> {
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     testing_PrintToString_T_1230_8bd81::<MicrotaskQueueTestConfig>(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -23970,27 +24302,27 @@ impl ParameterizedTestSuiteInfo<SlotConstraintTest, tuple_ParameterType_i32> {
         __Cr_vector_InstantiationInfo_b67d2::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_2531f::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_41c8a(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr =
             &raw const ParameterizedTestSuiteInfo_SlotConstraintTest_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_2531f::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_b67d2::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_badf1(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_badf1(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -24030,11 +24362,11 @@ impl ParameterizedTestSuiteInfo<SlotConstraintTest, tuple_ParameterType_i32> {
     #[inline]
     pub unsafe fn internal_RegisterTests_3ae46(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_2531f::begin(&raw mut (*this).tests_).__i_,
@@ -24051,20 +24383,20 @@ impl ParameterizedTestSuiteInfo<SlotConstraintTest, tuple_ParameterType_i32> {
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -24091,8 +24423,8 @@ impl ParameterizedTestSuiteInfo<SlotConstraintTest, tuple_ParameterType_i32> {
                                 &raw const begin_3,
                             );
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<tuple_ParameterType_i32>::testing_new_T_usize_592d3(*param, i),
@@ -24112,24 +24444,26 @@ impl ParameterizedTestSuiteInfo<SlotConstraintTest, tuple_ParameterType_i32> {
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     PrintToString_tuple_ParameterType_i32(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -24179,27 +24513,27 @@ impl ParameterizedTestSuiteInfo<CommonSharedOperatorTest, SharedOperator> {
         __Cr_vector_InstantiationInfo_4b573::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_f577d::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_ed3c7(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr =
             &raw const ParameterizedTestSuiteInfo_CommonSharedOperatorTest_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_f577d::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_4b573::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_563fb(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_563fb(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -24239,11 +24573,11 @@ impl ParameterizedTestSuiteInfo<CommonSharedOperatorTest, SharedOperator> {
     #[inline]
     pub unsafe fn internal_RegisterTests_b8de1(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_f577d::begin(&raw mut (*this).tests_).__i_,
@@ -24260,20 +24594,20 @@ impl ParameterizedTestSuiteInfo<CommonSharedOperatorTest, SharedOperator> {
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -24296,8 +24630,8 @@ impl ParameterizedTestSuiteInfo<CommonSharedOperatorTest, SharedOperator> {
                             let param =
                                 ParamIterator::<SharedOperator>::internal_op_deref_const_b388e(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<SharedOperator>::testing_new_T_usize_cb0bb(param, i),
@@ -24317,24 +24651,26 @@ impl ParameterizedTestSuiteInfo<CommonSharedOperatorTest, SharedOperator> {
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     testing_PrintToString_SharedOperator_SharedOperator_ref_1230_97d27(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -24342,7 +24678,7 @@ impl ParameterizedTestSuiteInfo<CommonSharedOperatorTest, SharedOperator> {
                                     t_6.live()
                                 }, Self::internal_GetTestSuiteTypeId_const_a44db(this), SuiteApiResolver::<CommonSharedOperatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(file, line), SuiteApiResolver::<CommonSharedOperatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(file, line), {
                                     let this_7 = (*(*test_info).op_arrow()).test_meta_factory.op_arrow();
-                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<SharedOperator, SharedOperator>)).CreateTestFactory)(this_7, *param)
+                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<SharedOperator>)).CreateTestFactory)(this_7, *param)
                                 });
                             }
                             i = i.wrapping_add(1);
@@ -24423,27 +24759,27 @@ impl
         __Cr_vector_InstantiationInfo_1af52::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_1a3bf::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_7e29a(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr =
             &raw const ParameterizedTestSuiteInfo_JSSharedOperatorTest_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_1a3bf::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_1af52::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_76775(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_76775(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -24487,11 +24823,11 @@ impl
     #[inline]
     pub unsafe fn internal_RegisterTests_3c9e4(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_1a3bf::begin(&raw mut (*this).tests_).__i_,
@@ -24509,20 +24845,20 @@ impl
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -24542,8 +24878,8 @@ impl
                         {
                             let param = ParamIterator::<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>::internal_op_deref_const_7499f(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo::<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>::testing_new_T_usize_cb0bb(param, i));
                             let _param_name = rt::guard(&raw mut param_name);
                             if !IsTrue(Self::IsValidParamName(&raw const param_name)) {
@@ -24560,18 +24896,18 @@ impl
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(string::append_string_ref(test_name, &raw const (*(*test_info).op_arrow()).test_base_name), c"/".as_ptr());
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
+                                <basic_string<i8>>::append(<basic_string<i8>>::append_string_ref(test_name, &raw const (*(*test_info).op_arrow()).test_base_name), c"/".as_ptr());
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     testing_PrintToString_SharedOperator_SharedOperator_ref_1230_5b2bb(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -24579,7 +24915,7 @@ impl
                                     t_6.live()
                                 }, Self::internal_GetTestSuiteTypeId_const_8d9e0(this), SuiteApiResolver::<JSSharedOperatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(file, line), SuiteApiResolver::<JSSharedOperatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(file, line), {
                                     let this_7 = (*(*test_info).op_arrow()).test_meta_factory.op_arrow();
-                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator, crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>)).CreateTestFactory)(this_7, *param)
+                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>)).CreateTestFactory)(this_7, *param)
                                 });
                             }
                             i = i.wrapping_add(1);
@@ -24634,27 +24970,27 @@ impl ParameterizedTestSuiteInfo<MachineLoadOperatorTest, tuple_ce01> {
         __Cr_vector_InstantiationInfo_e5cb6::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_d5991::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_40322(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr =
             &raw const ParameterizedTestSuiteInfo_MachineLoadOperatorTest_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_d5991::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_e5cb6::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_ea76d(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_ea76d(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -24693,11 +25029,11 @@ impl ParameterizedTestSuiteInfo<MachineLoadOperatorTest, tuple_ce01> {
     #[inline]
     pub unsafe fn internal_RegisterTests_d2e93(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_d5991::begin(&raw mut (*this).tests_).__i_,
@@ -24714,20 +25050,20 @@ impl ParameterizedTestSuiteInfo<MachineLoadOperatorTest, tuple_ce01> {
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -24746,8 +25082,8 @@ impl ParameterizedTestSuiteInfo<MachineLoadOperatorTest, tuple_ce01> {
                         {
                             let param = ParamIterator::<tuple_ce01>::internal_op_deref_const_fe393(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<tuple_ce01>::testing_new_T_usize_592d3(*param, i),
@@ -24767,24 +25103,26 @@ impl ParameterizedTestSuiteInfo<MachineLoadOperatorTest, tuple_ce01> {
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     PrintToString_f6af(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -24792,7 +25130,7 @@ impl ParameterizedTestSuiteInfo<MachineLoadOperatorTest, tuple_ce01> {
                                     t_6.live()
                                 }, Self::internal_GetTestSuiteTypeId_const_3df79(this), SuiteApiResolver::<MachineLoadOperatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(file, line), SuiteApiResolver::<MachineLoadOperatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(file, line), {
                                     let this_7 = (*(*test_info).op_arrow()).test_meta_factory.op_arrow();
-                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<tuple_ce01, tuple_ce01>)).CreateTestFactory)(this_7, *param)
+                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<tuple_ce01>)).CreateTestFactory)(this_7, *param)
                                 });
                             }
                             i = i.wrapping_add(1);
@@ -24847,27 +25185,27 @@ impl ParameterizedTestSuiteInfo<MachineStoreOperatorTest, tuple_d5eb> {
         __Cr_vector_InstantiationInfo_2b0ea::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_5d743::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_9f1eb(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr =
             &raw const ParameterizedTestSuiteInfo_MachineStoreOperatorTest_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_5d743::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_2b0ea::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_cc977(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_cc977(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -24907,11 +25245,11 @@ impl ParameterizedTestSuiteInfo<MachineStoreOperatorTest, tuple_d5eb> {
     #[inline]
     pub unsafe fn internal_RegisterTests_8862f(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_5d743::begin(&raw mut (*this).tests_).__i_,
@@ -24928,20 +25266,20 @@ impl ParameterizedTestSuiteInfo<MachineStoreOperatorTest, tuple_d5eb> {
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -24960,8 +25298,8 @@ impl ParameterizedTestSuiteInfo<MachineStoreOperatorTest, tuple_d5eb> {
                         {
                             let param = ParamIterator::<tuple_d5eb>::internal_op_deref_const_9d21c(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<tuple_d5eb>::testing_new_T_usize_592d3(*param, i),
@@ -24981,24 +25319,26 @@ impl ParameterizedTestSuiteInfo<MachineStoreOperatorTest, tuple_d5eb> {
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     PrintToString_2f96(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -25006,7 +25346,7 @@ impl ParameterizedTestSuiteInfo<MachineStoreOperatorTest, tuple_d5eb> {
                                     t_6.live()
                                 }, Self::internal_GetTestSuiteTypeId_const_1c8c1(this), SuiteApiResolver::<MachineStoreOperatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(file, line), SuiteApiResolver::<MachineStoreOperatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(file, line), {
                                     let this_7 = (*(*test_info).op_arrow()).test_meta_factory.op_arrow();
-                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<tuple_d5eb, tuple_d5eb>)).CreateTestFactory)(this_7, *param)
+                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<tuple_d5eb>)).CreateTestFactory)(this_7, *param)
                                 });
                             }
                             i = i.wrapping_add(1);
@@ -25047,26 +25387,26 @@ impl ParameterizedTestSuiteInfo<SimplifiedElementAccessOperatorTest, ElementAcce
         __Cr_vector_InstantiationInfo_acc69::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_a7ce3::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_fffca(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr = &raw const ParameterizedTestSuiteInfo_9591_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_a7ce3::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_acc69::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_3a745(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_3a745(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -25104,11 +25444,11 @@ impl ParameterizedTestSuiteInfo<SimplifiedElementAccessOperatorTest, ElementAcce
     #[inline]
     pub unsafe fn internal_RegisterTests_a64d3(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_a7ce3::begin(&raw mut (*this).tests_).__i_,
@@ -25125,20 +25465,20 @@ impl ParameterizedTestSuiteInfo<SimplifiedElementAccessOperatorTest, ElementAcce
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -25158,8 +25498,8 @@ impl ParameterizedTestSuiteInfo<SimplifiedElementAccessOperatorTest, ElementAcce
                             let param =
                                 ParamIterator::<ElementAccess>::internal_op_deref_const_b6431(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<ElementAccess>::testing_new_T_usize_cb0bb(param, i),
@@ -25179,24 +25519,26 @@ impl ParameterizedTestSuiteInfo<SimplifiedElementAccessOperatorTest, ElementAcce
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     PrintToString_ElementAccess(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -25204,7 +25546,7 @@ impl ParameterizedTestSuiteInfo<SimplifiedElementAccessOperatorTest, ElementAcce
                                     t_6.live()
                                 }, Self::internal_GetTestSuiteTypeId_const_a337f(this), SuiteApiResolver::<SimplifiedElementAccessOperatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(file, line), SuiteApiResolver::<SimplifiedElementAccessOperatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(file, line), {
                                     let this_7 = (*(*test_info).op_arrow()).test_meta_factory.op_arrow();
-                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<ElementAccess, ElementAccess>)).CreateTestFactory)(this_7, *param)
+                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<ElementAccess>)).CreateTestFactory)(this_7, *param)
                                 });
                             }
                             i = i.wrapping_add(1);
@@ -25246,27 +25588,27 @@ impl ParameterizedTestSuiteInfo<SimplifiedPureOperatorTest, PureOperator> {
         __Cr_vector_InstantiationInfo_5f785::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_2534f::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_0b0eb(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr =
             &raw const ParameterizedTestSuiteInfo_SimplifiedPureOperatorTest_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_2534f::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_5f785::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_08265(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_08265(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -25306,11 +25648,11 @@ impl ParameterizedTestSuiteInfo<SimplifiedPureOperatorTest, PureOperator> {
     #[inline]
     pub unsafe fn internal_RegisterTests_8f988(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_2534f::begin(&raw mut (*this).tests_).__i_,
@@ -25327,20 +25669,20 @@ impl ParameterizedTestSuiteInfo<SimplifiedPureOperatorTest, PureOperator> {
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -25360,8 +25702,8 @@ impl ParameterizedTestSuiteInfo<SimplifiedPureOperatorTest, PureOperator> {
                             let param =
                                 ParamIterator::<PureOperator>::internal_op_deref_const_cb368(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<PureOperator>::testing_new_T_usize_cb0bb(param, i),
@@ -25381,24 +25723,26 @@ impl ParameterizedTestSuiteInfo<SimplifiedPureOperatorTest, PureOperator> {
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     PrintToString_PureOperator(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -25406,7 +25750,7 @@ impl ParameterizedTestSuiteInfo<SimplifiedPureOperatorTest, PureOperator> {
                                     t_6.live()
                                 }, Self::internal_GetTestSuiteTypeId_const_adbde(this), SuiteApiResolver::<SimplifiedPureOperatorTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(file, line), SuiteApiResolver::<SimplifiedPureOperatorTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(file, line), {
                                     let this_7 = (*(*test_info).op_arrow()).test_meta_factory.op_arrow();
-                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<PureOperator, PureOperator>)).CreateTestFactory)(this_7, *param)
+                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<PureOperator>)).CreateTestFactory)(this_7, *param)
                                 });
                             }
                             i = i.wrapping_add(1);
@@ -25447,26 +25791,26 @@ impl ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>
         __Cr_vector_InstantiationInfo_33fba::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_f3df1::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_32e8e(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr = &raw const ParameterizedTestSuiteInfo_cc61_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_f3df1::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_33fba::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_e09e6(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_e09e6(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -25504,11 +25848,11 @@ impl ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>
     #[inline]
     pub unsafe fn internal_RegisterTests_714a7(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_f3df1::begin(&raw mut (*this).tests_).__i_,
@@ -25525,20 +25869,20 @@ impl ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -25557,8 +25901,8 @@ impl ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>
                         {
                             let param = ParamIterator::<BoundedLoop>::internal_op_deref_const_9951f(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<BoundedLoop>::testing_new_T_usize_cb0bb(param, i),
@@ -25578,24 +25922,26 @@ impl ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     PrintToString_BoundedLoop(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -25603,7 +25949,7 @@ impl ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>
                                     t_6.live()
                                 }, Self::internal_GetTestSuiteTypeId_const_96888(this), SuiteApiResolver::<LoopUnrollingAnalyzerSmallLoopTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(file, line), SuiteApiResolver::<LoopUnrollingAnalyzerSmallLoopTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(file, line), {
                                     let this_7 = (*(*test_info).op_arrow()).test_meta_factory.op_arrow();
-                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<BoundedLoop, BoundedLoop>)).CreateTestFactory)(this_7, *param)
+                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<BoundedLoop>)).CreateTestFactory)(this_7, *param)
                                 });
                             }
                             i = i.wrapping_add(1);
@@ -25644,26 +25990,26 @@ impl ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerPartialUnrollTest, BoundedP
         __Cr_vector_InstantiationInfo_3eaa0::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_70ab3::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_e976e(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr = &raw const ParameterizedTestSuiteInfo_1ec9_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_70ab3::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_3eaa0::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_fec39(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_fec39(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -25701,11 +26047,11 @@ impl ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerPartialUnrollTest, BoundedP
     #[inline]
     pub unsafe fn internal_RegisterTests_1c929(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_70ab3::begin(&raw mut (*this).tests_).__i_,
@@ -25722,20 +26068,20 @@ impl ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerPartialUnrollTest, BoundedP
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -25761,8 +26107,8 @@ impl ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerPartialUnrollTest, BoundedP
                             let param =
                                 ParamIterator::<BoundedPartialLoop>::internal_op_deref_const_b4fa9(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<BoundedPartialLoop>::testing_new_T_usize_cb0bb(param, i),
@@ -25782,24 +26128,26 @@ impl ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerPartialUnrollTest, BoundedP
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     PrintToString_BoundedPartialLoop(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -25874,26 +26222,26 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorTestWithParam_Machi
         __Cr_vector_InstantiationInfo_d3dec::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_cdd26::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_fbdea(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr = &raw const ParameterizedTestSuiteInfo_f291_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_cdd26::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_d3dec::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_96948(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_96948(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -25932,11 +26280,11 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorTestWithParam_Machi
     #[inline]
     pub unsafe fn internal_RegisterTests_7d151(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_cdd26::begin(&raw mut (*this).tests_).__i_,
@@ -25953,20 +26301,20 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorTestWithParam_Machi
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -25985,8 +26333,8 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorTestWithParam_Machi
                         {
                             let param = ParamIterator::<MachineType>::internal_op_deref_const_231e9(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<MachineType>::testing_new_T_usize_592d3(*param, i),
@@ -26006,24 +26354,26 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorTestWithParam_Machi
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     PrintToString_MachineType(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -26100,26 +26450,26 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeUint32ToUint6
         __Cr_vector_InstantiationInfo_e5cd0::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_a3541::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_ab8c5(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr = &raw const ParameterizedTestSuiteInfo_d5b8_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_a3541::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_e5cd0::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_23955(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_23955(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -26158,11 +26508,11 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeUint32ToUint6
     #[inline]
     pub unsafe fn internal_RegisterTests_8f78a(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_a3541::begin(&raw mut (*this).tests_).__i_,
@@ -26179,20 +26529,20 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeUint32ToUint6
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -26215,8 +26565,8 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeUint32ToUint6
                             let param =
                                 ParamIterator::<BinaryOperation>::internal_op_deref_const_9467d(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<BinaryOperation>::testing_new_T_usize_592d3(*param, i),
@@ -26236,24 +26586,26 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeUint32ToUint6
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     PrintToString_BinaryOperation(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -26333,26 +26685,26 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeInt32ToInt64T
         __Cr_vector_InstantiationInfo_ef03f::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_632c0::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_37cea(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr = &raw const ParameterizedTestSuiteInfo_e542_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_632c0::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_ef03f::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_da71d(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_da71d(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -26394,11 +26746,11 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeInt32ToInt64T
     #[inline]
     pub unsafe fn internal_RegisterTests_9ec8a(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_632c0::begin(&raw mut (*this).tests_).__i_,
@@ -26415,20 +26767,20 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeInt32ToInt64T
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -26455,8 +26807,8 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeInt32ToInt64T
                                 &raw const begin_3,
                             );
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<LoadWithToInt64Extension>::testing_new_T_usize_592d3(*param, i),
@@ -26476,24 +26828,26 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeInt32ToInt64T
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     PrintToString_LoadWithToInt64Extension(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -26570,26 +26924,26 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorElidedChangeUint32T
         __Cr_vector_InstantiationInfo_b108a::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_6d519::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_30bf9(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr = &raw const ParameterizedTestSuiteInfo_6b70_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_6d519::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_b108a::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_9e983(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_9e983(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -26628,11 +26982,11 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorElidedChangeUint32T
     #[inline]
     pub unsafe fn internal_RegisterTests_28f8f(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_6d519::begin(&raw mut (*this).tests_).__i_,
@@ -26649,20 +27003,20 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorElidedChangeUint32T
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -26681,8 +27035,8 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorElidedChangeUint32T
                         {
                             let param = ParamIterator::<MachInst2>::internal_op_deref_const_138e4(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<MachInst2>::testing_new_T_usize_cb0bb(param, i),
@@ -26702,24 +27056,26 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorElidedChangeUint32T
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     testing_PrintToString_T_1230_8bd81::<MachInst2>(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -26797,26 +27153,26 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorMemoryAccessTest, M
         __Cr_vector_InstantiationInfo_ebbf8::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_193a0::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_5f9f3(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr = &raw const ParameterizedTestSuiteInfo_a031_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_193a0::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_ebbf8::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_09104(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_09104(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -26857,11 +27213,11 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorMemoryAccessTest, M
     #[inline]
     pub unsafe fn internal_RegisterTests_93894(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_193a0::begin(&raw mut (*this).tests_).__i_,
@@ -26878,20 +27234,20 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorMemoryAccessTest, M
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -26911,8 +27267,8 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorMemoryAccessTest, M
                             let param =
                                 ParamIterator::<MemoryAccess>::internal_op_deref_const_3f430(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<MemoryAccess>::testing_new_T_usize_592d3(*param, i),
@@ -26932,24 +27288,26 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorMemoryAccessTest, M
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     PrintToString_MemoryAccess(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -26957,7 +27315,7 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorMemoryAccessTest, M
                                     t_6.live()
                                 }, Self::internal_GetTestSuiteTypeId_const_92339(this), SuiteApiResolver::<TurboshaftInstructionSelectorMemoryAccessTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(file, line), SuiteApiResolver::<TurboshaftInstructionSelectorMemoryAccessTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(file, line), {
                                     let this_7 = (*(*test_info).op_arrow()).test_meta_factory.op_arrow();
-                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<MemoryAccess, MemoryAccess>)).CreateTestFactory)(this_7, *param)
+                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<MemoryAccess>)).CreateTestFactory)(this_7, *param)
                                 });
                             }
                             i = i.wrapping_add(1);
@@ -26998,26 +27356,26 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorAddSub128Test, AddO
         __Cr_vector_InstantiationInfo_2cd90::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_4a03c::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_d0776(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr = &raw const ParameterizedTestSuiteInfo_35d5_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_4a03c::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_2cd90::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_0acb7(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_0acb7(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -27055,11 +27413,11 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorAddSub128Test, AddO
     #[inline]
     pub unsafe fn internal_RegisterTests_5222c(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_4a03c::begin(&raw mut (*this).tests_).__i_,
@@ -27076,20 +27434,20 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorAddSub128Test, AddO
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -27108,8 +27466,8 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorAddSub128Test, AddO
                         {
                             let param = ParamIterator::<AddOrSub128>::internal_op_deref_const_fc201(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<AddOrSub128>::testing_new_T_usize_592d3(*param, i),
@@ -27129,24 +27487,26 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorAddSub128Test, AddO
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     PrintToString_AddOrSub128(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -27224,26 +27584,26 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDArchShuffleTest
         __Cr_vector_InstantiationInfo_de23d::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_e28bd::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_10dd0(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr = &raw const ParameterizedTestSuiteInfo_86e2_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_e28bd::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_de23d::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_13659(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_13659(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -27284,11 +27644,11 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDArchShuffleTest
     #[inline]
     pub unsafe fn internal_RegisterTests_191ee(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_e28bd::begin(&raw mut (*this).tests_).__i_,
@@ -27305,20 +27665,20 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDArchShuffleTest
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -27337,8 +27697,8 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDArchShuffleTest
                         {
                             let param = ParamIterator::<ArchShuffle>::internal_op_deref_const_6bbb9(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<ArchShuffle>::testing_new_T_usize_cb0bb(param, i),
@@ -27358,24 +27718,26 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDArchShuffleTest
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     testing_PrintToString_T_1230_8bd81::<ArchShuffle>(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -27452,26 +27814,26 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorBranchIfOverflowTes
         __Cr_vector_InstantiationInfo_e0883::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_20c2f::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_8b046(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr = &raw const ParameterizedTestSuiteInfo_ab71_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_20c2f::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_e0883::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_9c597(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_9c597(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -27507,11 +27869,11 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorBranchIfOverflowTes
     #[inline]
     pub unsafe fn internal_RegisterTests_e5b03(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_20c2f::begin(&raw mut (*this).tests_).__i_,
@@ -27528,20 +27890,20 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorBranchIfOverflowTes
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -27564,8 +27926,8 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorBranchIfOverflowTes
                             let param =
                                 ParamIterator::<OverflowBinopOp>::internal_op_deref_const_f9dd6(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<OverflowBinopOp>::testing_new_T_usize_cb0bb(param, i),
@@ -27585,24 +27947,26 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorBranchIfOverflowTes
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     PrintToString_OverflowBinopOp(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -27610,7 +27974,7 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorBranchIfOverflowTes
                                     t_6.live()
                                 }, Self::internal_GetTestSuiteTypeId_const_ee836(this), SuiteApiResolver::<TurboshaftInstructionSelectorBranchIfOverflowTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(file, line), SuiteApiResolver::<TurboshaftInstructionSelectorBranchIfOverflowTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(file, line), {
                                     let this_7 = (*(*test_info).op_arrow()).test_meta_factory.op_arrow();
-                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<OverflowBinopOp, OverflowBinopOp>)).CreateTestFactory)(this_7, *param)
+                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<OverflowBinopOp>)).CreateTestFactory)(this_7, *param)
                                 });
                             }
                             i = i.wrapping_add(1);
@@ -27682,26 +28046,26 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDShuffleWithZero
         __Cr_vector_InstantiationInfo_7b186::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_fa185::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_d27fe(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr = &raw const ParameterizedTestSuiteInfo_6818_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_fa185::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_7b186::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_db75f(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_db75f(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -27743,11 +28107,11 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDShuffleWithZero
     #[inline]
     pub unsafe fn internal_RegisterTests_81a7d(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_fa185::begin(&raw mut (*this).tests_).__i_,
@@ -27764,20 +28128,20 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDShuffleWithZero
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -27804,8 +28168,8 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDShuffleWithZero
                                 &raw const begin_3,
                             );
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<ShuffleWithZeroInput>::testing_new_T_usize_cb0bb(param, i),
@@ -27825,24 +28189,26 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDShuffleWithZero
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     testing_PrintToString_T_1230_8bd81::<ShuffleWithZeroInput>(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -27919,26 +28285,26 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDSwizzleConstant
         __Cr_vector_InstantiationInfo_21249::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_b8bd5::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_be26b(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr = &raw const ParameterizedTestSuiteInfo_ee71_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_b8bd5::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_21249::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_6f660(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_6f660(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -27977,11 +28343,11 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDSwizzleConstant
     #[inline]
     pub unsafe fn internal_RegisterTests_3f57e(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_b8bd5::begin(&raw mut (*this).tests_).__i_,
@@ -27998,20 +28364,20 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDSwizzleConstant
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -28034,8 +28400,8 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDSwizzleConstant
                             let param =
                                 ParamIterator::<SwizzleConstants>::internal_op_deref_const_6d2e1(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<SwizzleConstants>::testing_new_T_usize_cb0bb(param, i),
@@ -28055,24 +28421,26 @@ impl ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDSwizzleConstant
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     testing_PrintToString_T_1230_8bd81::<SwizzleConstants>(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -28135,27 +28503,27 @@ impl ParameterizedTestSuiteInfo<BytecodeGeneratorTest, path> {
         __Cr_vector_InstantiationInfo_c3a47::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_0092b::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_ff21e(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr =
             &raw const ParameterizedTestSuiteInfo_BytecodeGeneratorTest_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_0092b::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_c3a47::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_df7ca(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_df7ca(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -28193,11 +28561,11 @@ impl ParameterizedTestSuiteInfo<BytecodeGeneratorTest, path> {
     #[inline]
     pub unsafe fn internal_RegisterTests_2d947(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_0092b::begin(&raw mut (*this).tests_).__i_,
@@ -28214,20 +28582,20 @@ impl ParameterizedTestSuiteInfo<BytecodeGeneratorTest, path> {
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -28243,8 +28611,8 @@ impl ParameterizedTestSuiteInfo<BytecodeGeneratorTest, path> {
                         {
                             let param = ParamIterator::<path>::internal_op_deref_const_668cf(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             {
                                 rt::temp!(t_2, TestParamInfo<path>);
                                 rt::known(name_func)(&raw mut param_name, {
@@ -28267,25 +28635,27 @@ impl ParameterizedTestSuiteInfo<BytecodeGeneratorTest, path> {
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_4.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_5, string);
-                                rt::temp!(t_6, string);
+                                rt::temp!(t_5, basic_string<i8>);
+                                rt::temp!(t_6, basic_string<i8>);
                                 rt::temp!(t_7, CodeLocation);
                                 rt::temp!(t_9, path);
-                                string::__Cr_ctor_string_ref_366d5(t_5.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_5.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_5.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_5.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     PrintToString_path(t_6.p(), param);
                                     t_6.live()
                                 }), {
@@ -28338,27 +28708,27 @@ impl ParameterizedTestSuiteInfo<SourcePositionTest, tuple_i32_TestCaseData> {
         __Cr_vector_InstantiationInfo_203c9::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_9e897::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_63011(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr =
             &raw const ParameterizedTestSuiteInfo_SourcePositionTest_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_9e897::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_203c9::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_b3a6d(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_b3a6d(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -28398,11 +28768,11 @@ impl ParameterizedTestSuiteInfo<SourcePositionTest, tuple_i32_TestCaseData> {
     #[inline]
     pub unsafe fn internal_RegisterTests_43981(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_9e897::begin(&raw mut (*this).tests_).__i_,
@@ -28419,20 +28789,20 @@ impl ParameterizedTestSuiteInfo<SourcePositionTest, tuple_i32_TestCaseData> {
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -28459,8 +28829,8 @@ impl ParameterizedTestSuiteInfo<SourcePositionTest, tuple_i32_TestCaseData> {
                                 &raw const begin_3,
                             );
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<tuple_i32_TestCaseData>::testing_new_T_usize_cb0bb(param, i),
@@ -28480,24 +28850,26 @@ impl ParameterizedTestSuiteInfo<SourcePositionTest, tuple_i32_TestCaseData> {
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     PrintToString_tuple_i32_TestCaseData(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -28574,26 +28946,26 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalid, tuple_Valu
         __Cr_vector_InstantiationInfo_c1ac5::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_270d1::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_a21b5(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr = &raw const ParameterizedTestSuiteInfo_9090_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_270d1::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_c1ac5::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_cbce5(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_cbce5(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -28632,11 +29004,11 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalid, tuple_Valu
     #[inline]
     pub unsafe fn internal_RegisterTests_78f8a(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_270d1::begin(&raw mut (*this).tests_).__i_,
@@ -28653,20 +29025,20 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalid, tuple_Valu
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -28688,8 +29060,8 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalid, tuple_Valu
                         {
                             let param = ParamIterator::<tuple_ValueType_bool_SharedFlag>::internal_op_deref_const_4de84(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo::<tuple_ValueType_bool_SharedFlag>::testing_new_T_usize_592d3(*param, i));
                             let _param_name = rt::guard(&raw mut param_name);
                             if !IsTrue(Self::IsValidParamName(&raw const param_name)) {
@@ -28706,18 +29078,18 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalid, tuple_Valu
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(string::append_string_ref(test_name, &raw const (*(*test_info).op_arrow()).test_base_name), c"/".as_ptr());
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
+                                <basic_string<i8>>::append(<basic_string<i8>>::append_string_ref(test_name, &raw const (*(*test_info).op_arrow()).test_base_name), c"/".as_ptr());
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     PrintToString_tuple_ValueType_bool_SharedFlag(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -28794,26 +29166,26 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalidPacked, tupl
         __Cr_vector_InstantiationInfo_37b30::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_1d077::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_1b64e(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr = &raw const ParameterizedTestSuiteInfo_e22d_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_1d077::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_37b30::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_99113(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_99113(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -28852,11 +29224,11 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalidPacked, tupl
     #[inline]
     pub unsafe fn internal_RegisterTests_5fefa(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_1d077::begin(&raw mut (*this).tests_).__i_,
@@ -28873,20 +29245,20 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalidPacked, tupl
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -28915,8 +29287,8 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalidPacked, tupl
                                 &raw const begin_3,
                             );
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<tuple_ValueType_SharedFlag>::testing_new_T_usize_592d3(*param, i),
@@ -28936,24 +29308,26 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalidPacked, tupl
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     PrintToString_tuple_ValueType_SharedFlag(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -29028,26 +29402,26 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicRMWInvalid, tuple_V
         __Cr_vector_InstantiationInfo_b30df::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_e6c2f::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_846e0(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr = &raw const ParameterizedTestSuiteInfo_8d2e_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_e6c2f::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_b30df::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_b003c(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_b003c(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -29089,11 +29463,11 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicRMWInvalid, tuple_V
     #[inline]
     pub unsafe fn internal_RegisterTests_cb35a(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_e6c2f::begin(&raw mut (*this).tests_).__i_,
@@ -29110,20 +29484,20 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicRMWInvalid, tuple_V
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -29145,8 +29519,8 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicRMWInvalid, tuple_V
                         {
                             let param = ParamIterator::<tuple_ValueType_bool_SharedFlag>::internal_op_deref_const_4de84(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(&raw mut param_name, &TestParamInfo::<tuple_ValueType_bool_SharedFlag>::testing_new_T_usize_592d3(*param, i));
                             let _param_name = rt::guard(&raw mut param_name);
                             if !IsTrue(Self::IsValidParamName(&raw const param_name)) {
@@ -29163,18 +29537,18 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicRMWInvalid, tuple_V
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(string::append_string_ref(test_name, &raw const (*(*test_info).op_arrow()).test_base_name), c"/".as_ptr());
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
+                                <basic_string<i8>>::append(<basic_string<i8>>::append_string_ref(test_name, &raw const (*(*test_info).op_arrow()).test_base_name), c"/".as_ptr());
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     PrintToString_tuple_ValueType_bool_SharedFlag(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -29223,26 +29597,26 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestOnBothMemoryTypes, Addres
         __Cr_vector_InstantiationInfo_a039b::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_434f9::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_ff1ea(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr = &raw const ParameterizedTestSuiteInfo_03b1_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_434f9::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_a039b::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_88c51(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_88c51(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -29280,11 +29654,11 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestOnBothMemoryTypes, Addres
     #[inline]
     pub unsafe fn internal_RegisterTests_4faad(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_434f9::begin(&raw mut (*this).tests_).__i_,
@@ -29301,20 +29675,20 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestOnBothMemoryTypes, Addres
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -29331,8 +29705,8 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestOnBothMemoryTypes, Addres
                         {
                             let param = ParamIterator::<u8>::internal_op_deref_const_6cfc3(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<AddressType>::testing_new_T_usize_592d3(*param, i),
@@ -29352,24 +29726,26 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestOnBothMemoryTypes, Addres
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     PrintToString_AddressType(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -29377,7 +29753,7 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestOnBothMemoryTypes, Addres
                                     t_6.live()
                                 }, Self::internal_GetTestSuiteTypeId_const_f0b58(this), SuiteApiResolver::<FunctionBodyDecoderTestOnBothMemoryTypes>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(file, line), SuiteApiResolver::<FunctionBodyDecoderTestOnBothMemoryTypes>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(file, line), {
                                     let this_7 = (*(*test_info).op_arrow()).test_meta_factory.op_arrow();
-                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<AddressType, AddressType>)).CreateTestFactory)(this_7, *param)
+                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<AddressType>)).CreateTestFactory)(this_7, *param)
                                 });
                             }
                             i = i.wrapping_add(1);
@@ -29419,27 +29795,27 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestTable64, AddressType> {
         __Cr_vector_InstantiationInfo_4b6df::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_c208e::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_638f8(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr =
             &raw const ParameterizedTestSuiteInfo_FunctionBodyDecoderTestTable64_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_c208e::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_4b6df::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_e2e87(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_e2e87(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -29479,11 +29855,11 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestTable64, AddressType> {
     #[inline]
     pub unsafe fn internal_RegisterTests_7ca7b(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_c208e::begin(&raw mut (*this).tests_).__i_,
@@ -29500,20 +29876,20 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestTable64, AddressType> {
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -29530,8 +29906,8 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestTable64, AddressType> {
                         {
                             let param = ParamIterator::<u8>::internal_op_deref_const_6cfc3(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<AddressType>::testing_new_T_usize_592d3(*param, i),
@@ -29551,24 +29927,26 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestTable64, AddressType> {
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     PrintToString_AddressType(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -29576,7 +29954,7 @@ impl ParameterizedTestSuiteInfo<FunctionBodyDecoderTestTable64, AddressType> {
                                     t_6.live()
                                 }, Self::internal_GetTestSuiteTypeId_const_8d2a8(this), SuiteApiResolver::<FunctionBodyDecoderTestTable64>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(file, line), SuiteApiResolver::<FunctionBodyDecoderTestTable64>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(file, line), {
                                     let this_7 = (*(*test_info).op_arrow()).test_meta_factory.op_arrow();
-                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<AddressType, AddressType>)).CreateTestFactory)(this_7, *param)
+                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<AddressType>)).CreateTestFactory)(this_7, *param)
                                 });
                             }
                             i = i.wrapping_add(1);
@@ -29643,26 +30021,26 @@ impl ParameterizedTestSuiteInfo<ParameterizedMemoryProtectionTestWithSignalHandl
         __Cr_vector_InstantiationInfo_ea705::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_88c5a::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_8cb36(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr = &raw const ParameterizedTestSuiteInfo_b4c7_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_88c5a::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_ea705::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_b195d(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_b195d(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -29701,11 +30079,11 @@ impl ParameterizedTestSuiteInfo<ParameterizedMemoryProtectionTestWithSignalHandl
     #[inline]
     pub unsafe fn internal_RegisterTests_64fc1(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_88c5a::begin(&raw mut (*this).tests_).__i_,
@@ -29722,20 +30100,20 @@ impl ParameterizedTestSuiteInfo<ParameterizedMemoryProtectionTestWithSignalHandl
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -29758,8 +30136,8 @@ impl ParameterizedTestSuiteInfo<ParameterizedMemoryProtectionTestWithSignalHandl
                             let param =
                                 ParamIterator::<tuple_bool_bool>::internal_op_deref_const_2b4b0(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<tuple_bool_bool>::testing_new_T_usize_592d3(*param, i),
@@ -29779,24 +30157,26 @@ impl ParameterizedTestSuiteInfo<ParameterizedMemoryProtectionTestWithSignalHandl
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     PrintToString_tuple_bool_bool(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -29858,26 +30238,26 @@ impl ParameterizedTestSuiteInfo<TrapHandlerTest, TrapHandlerStyle> {
         __Cr_vector_InstantiationInfo_c3b28::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_4264b::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_6f3c0(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr = &raw const ParameterizedTestSuiteInfo_TrapHandlerTest_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_4264b::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_c3b28::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_36086(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_36086(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -29916,11 +30296,11 @@ impl ParameterizedTestSuiteInfo<TrapHandlerTest, TrapHandlerStyle> {
     #[inline]
     pub unsafe fn internal_RegisterTests_5bf2d(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_4264b::begin(&raw mut (*this).tests_).__i_,
@@ -29937,20 +30317,20 @@ impl ParameterizedTestSuiteInfo<TrapHandlerTest, TrapHandlerStyle> {
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -29969,8 +30349,8 @@ impl ParameterizedTestSuiteInfo<TrapHandlerTest, TrapHandlerStyle> {
                         {
                             let param = ParamIterator::<i32>::internal_op_deref_const_5c6da(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<i32>::testing_new_T_usize_592d3(*param, i),
@@ -29990,24 +30370,26 @@ impl ParameterizedTestSuiteInfo<TrapHandlerTest, TrapHandlerStyle> {
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     testing_PrintToString_T_1230_49503(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -30015,7 +30397,7 @@ impl ParameterizedTestSuiteInfo<TrapHandlerTest, TrapHandlerStyle> {
                                     t_6.live()
                                 }, Self::internal_GetTestSuiteTypeId_const_6f421(this), SuiteApiResolver::<TrapHandlerTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(file, line), SuiteApiResolver::<TrapHandlerTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(file, line), {
                                     let this_7 = (*(*test_info).op_arrow()).test_meta_factory.op_arrow();
-                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<i32, i32>)).CreateTestFactory)(this_7, *param)
+                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<i32>)).CreateTestFactory)(this_7, *param)
                                 });
                             }
                             i = i.wrapping_add(1);
@@ -30070,27 +30452,27 @@ impl ParameterizedTestSuiteInfo<WasmUseCounterTest, CompileType> {
         __Cr_vector_InstantiationInfo_8e5fa::__Cr_dtor_61c4f(&raw mut (*this).instantiations_);
         __Cr_vector_shared_ptr_TestInfo_1d6b5::__Cr_dtor_9a447(&raw mut (*this).tests_);
         CodeLocation::dtor(&raw mut (*this).code_location_);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_suite_name_);
         ParameterizedTestSuiteInfoBase::dtor(this as *mut ParameterizedTestSuiteInfoBase);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_string_CodeLocation_7f1d0(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) {
         *(this as *mut ParameterizedTestSuiteInfoBase) = ParameterizedTestSuiteInfoBase::new();
         (*this).base.vptr =
             &raw const ParameterizedTestSuiteInfo_WasmUseCounterTest_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_suite_name_, name);
         CodeLocation::internal_ctor_CodeLocation_ref_1344c(&raw mut (*this).code_location_, code_location);
         (*this).tests_ = __Cr_vector_shared_ptr_TestInfo_1d6b5::new();
         (*this).instantiations_ = __Cr_vector_InstantiationInfo_8e5fa::new();
     }
 
     #[inline]
-    pub unsafe fn internal_GetTestSuiteName_const_b1638(this: *const Self) -> *const string {
+    pub unsafe fn internal_GetTestSuiteName_const_b1638(this: *const Self) -> *const basic_string<i8> {
         &raw const (*this).test_suite_name_
     }
 
@@ -30128,11 +30510,11 @@ impl ParameterizedTestSuiteInfo<WasmUseCounterTest, CompileType> {
     #[inline]
     pub unsafe fn internal_RegisterTests_9c365(this: *mut Self) {
         let mut generated_instantiations = false;
-        rt::local!(test_suite_name, string);
-        string::ctor(test_suite_name);
+        rt::local!(test_suite_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_suite_name);
         let _test_suite_name = rt::guard(test_suite_name);
-        rt::local!(test_name, string);
-        string::ctor(test_name);
+        rt::local!(test_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(test_name);
         let _test_name = rt::guard(test_name);
         for test_info in rt::each(
             __Cr_vector_shared_ptr_TestInfo_1d6b5::begin(&raw mut (*this).tests_).__i_,
@@ -30149,20 +30531,20 @@ impl ParameterizedTestSuiteInfo<WasmUseCounterTest, CompileType> {
                 let name_func = (*instantiation).name_func;
                 let file = (*instantiation).file;
                 let line = (*instantiation).line;
-                if !string::__Cr_empty_const_672c8(instantiation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(instantiation_name) {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             t_1.p(),
                             instantiation_name,
                             c"/".as_ptr(),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(test_suite_name, t_1.live());
                     }
                 } else {
-                    string::clear(test_suite_name);
+                    <basic_string<i8>>::clear(test_suite_name);
                 }
-                string::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
+                <basic_string<i8>>::op_add_assign_string_ref(test_suite_name, &raw const (*this).test_suite_name_);
                 let mut i: usize = 0;
                 rt::local!(test_param_names, set_string);
                 set_string::ctor(test_param_names);
@@ -30181,8 +30563,8 @@ impl ParameterizedTestSuiteInfo<WasmUseCounterTest, CompileType> {
                         {
                             let param = ParamIterator::<CompileType>::internal_op_deref_const_15511(&raw const begin_3);
                             generated_instantiations = true;
-                            string::clear(test_name);
-                            let mut param_name = rt::room!(string);
+                            <basic_string<i8>>::clear(test_name);
+                            let mut param_name = rt::room!(basic_string<i8>);
                             rt::known(name_func)(
                                 &raw mut param_name,
                                 &TestParamInfo::<CompileType>::testing_new_T_usize_592d3(*param, i),
@@ -30202,24 +30584,26 @@ impl ParameterizedTestSuiteInfo<WasmUseCounterTest, CompileType> {
                                     ostream::__Cr_op_shl_fn_54236(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(GTestLog::GetStream(t_3.live()), c"Condition test_param_names.count(param_name) == 0 failed. ".as_ptr()), c"Duplicate parameterized test name '".as_ptr()), &raw const param_name), c"', in ".as_ptr()), file), c" line ".as_ptr()), line), Some(endl_i8_char_traits_i8));
                                 }
                             }
-                            if !string::__Cr_empty_const_672c8(&raw const (*(*test_info).op_arrow()).test_base_name) {
-                                string::append(
-                                    string::append_string_ref(
+                            if !<basic_string<i8>>::__Cr_empty_const_672c8(
+                                &raw const (*(*test_info).op_arrow()).test_base_name,
+                            ) {
+                                <basic_string<i8>>::append(
+                                    <basic_string<i8>>::append_string_ref(
                                         test_name,
                                         &raw const (*(*test_info).op_arrow()).test_base_name,
                                     ),
                                     c"/".as_ptr(),
                                 );
                             }
-                            string::op_add_assign_string_ref(test_name, &raw const param_name);
+                            <basic_string<i8>>::op_add_assign_string_ref(test_name, &raw const param_name);
                             set_string::__Cr_insert_string_ref_2a76d(test_param_names, &raw mut param_name);
                             // No type parameter.
                             {
-                                rt::temp!(t_4, string);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_4, basic_string<i8>);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_6, CodeLocation);
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
-                                MakeAndRegisterTestInfo(t_4.live(), string::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), test_suite_name);
+                                MakeAndRegisterTestInfo(t_4.live(), <basic_string<i8>>::__Cr_c_str_const_e0295(test_name), /* type_param= */ std::ptr::null::<i8>(), <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     testing_PrintToString_T_1230_21667(t_5.p(), param);
                                     t_5.live()
                                 }), {
@@ -30227,7 +30611,7 @@ impl ParameterizedTestSuiteInfo<WasmUseCounterTest, CompileType> {
                                     t_6.live()
                                 }, Self::internal_GetTestSuiteTypeId_const_0e4fa(this), SuiteApiResolver::<WasmUseCounterTest>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(file, line), SuiteApiResolver::<WasmUseCounterTest>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(file, line), {
                                     let this_7 = (*(*test_info).op_arrow()).test_meta_factory.op_arrow();
-                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<CompileType, CompileType>)).CreateTestFactory)(this_7, *param)
+                                    ((**(this_7 as *const *const TestMetaFactoryBase_vtable<CompileType>)).CreateTestFactory)(this_7, *param)
                                 });
                             }
                             i = i.wrapping_add(1);
@@ -30260,7 +30644,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_RandomNumberGeneratorTest(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<RandomNumberGeneratorTest, i32> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<RandomNumberGeneratorTest, i32> =
@@ -30269,7 +30653,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -30282,7 +30666,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -30296,11 +30680,11 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<ParameterizedTestSuiteInfo<RandomNumberGeneratorTest, i32>>())
                     as *mut ParameterizedTestSuiteInfo<RandomNumberGeneratorTest, i32>;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::internal_ctor_string_CodeLocation_089e7(
                     p_1,
                     t_2.live(),
@@ -30327,7 +30711,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_b042(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<BytecodeVerifierForbiddenRuntimeFunctionTest, Runtime_FunctionId> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<
@@ -30340,7 +30724,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -30353,7 +30737,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -30367,7 +30751,7 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<BytecodeVerifierForbiddenRuntimeFunctionTest, Runtime_FunctionId>,
@@ -30376,7 +30760,7 @@ impl ParameterizedTestSuiteRegistry {
                         BytecodeVerifierForbiddenRuntimeFunctionTest,
                         Runtime_FunctionId,
                     >;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<BytecodeVerifierForbiddenRuntimeFunctionTest, Runtime_FunctionId>::internal_ctor_string_CodeLocation_09b21(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -30399,7 +30783,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_ExperimentalFlagImplicationTest(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<ExperimentalFlagImplicationTest, FlagAndName> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<ExperimentalFlagImplicationTest, FlagAndName> =
@@ -30408,7 +30792,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -30421,7 +30805,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -30435,13 +30819,13 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<ExperimentalFlagImplicationTest, FlagAndName>,
                 >())
                     as *mut ParameterizedTestSuiteInfo<ExperimentalFlagImplicationTest, FlagAndName>;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<ExperimentalFlagImplicationTest, FlagAndName>::internal_ctor_string_CodeLocation_4a693(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -30464,7 +30848,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_MicrotaskQueueTest(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<MicrotaskQueueTest, MicrotaskQueueTestConfig> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<MicrotaskQueueTest, MicrotaskQueueTestConfig> =
@@ -30473,7 +30857,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -30486,7 +30870,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -30500,13 +30884,13 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<MicrotaskQueueTest, MicrotaskQueueTestConfig>,
                 >())
                     as *mut ParameterizedTestSuiteInfo<MicrotaskQueueTest, MicrotaskQueueTestConfig>;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<MicrotaskQueueTest, MicrotaskQueueTestConfig>::internal_ctor_string_CodeLocation_6a16b(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -30529,7 +30913,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_SlotConstraintTest(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<SlotConstraintTest, tuple_ParameterType_i32> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<SlotConstraintTest, tuple_ParameterType_i32> =
@@ -30538,7 +30922,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -30551,7 +30935,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -30565,13 +30949,13 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<SlotConstraintTest, tuple_ParameterType_i32>,
                 >())
                     as *mut ParameterizedTestSuiteInfo<SlotConstraintTest, tuple_ParameterType_i32>;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<SlotConstraintTest, tuple_ParameterType_i32>::internal_ctor_string_CodeLocation_41c8a(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -30594,7 +30978,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_CommonSharedOperatorTest(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<CommonSharedOperatorTest, SharedOperator> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<CommonSharedOperatorTest, SharedOperator> =
@@ -30603,7 +30987,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -30616,7 +31000,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -30630,12 +31014,12 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 =
                     rt::operator_new(size_of::<ParameterizedTestSuiteInfo<CommonSharedOperatorTest, SharedOperator>>())
                         as *mut ParameterizedTestSuiteInfo<CommonSharedOperatorTest, SharedOperator>;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<CommonSharedOperatorTest, SharedOperator>::internal_ctor_string_CodeLocation_ed3c7(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -30658,7 +31042,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_JSSharedOperatorTest(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<
         JSSharedOperatorTest,
@@ -30677,7 +31061,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -30690,7 +31074,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -30707,7 +31091,7 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<
@@ -30719,7 +31103,7 @@ impl ParameterizedTestSuiteRegistry {
                         JSSharedOperatorTest,
                         crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
                     >;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<
                     JSSharedOperatorTest,
                     crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
@@ -30745,7 +31129,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_MachineLoadOperatorTest(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<MachineLoadOperatorTest, tuple_ce01> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<MachineLoadOperatorTest, tuple_ce01> =
@@ -30754,7 +31138,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -30767,7 +31151,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -30781,11 +31165,11 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<ParameterizedTestSuiteInfo<MachineLoadOperatorTest, tuple_ce01>>())
                     as *mut ParameterizedTestSuiteInfo<MachineLoadOperatorTest, tuple_ce01>;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<MachineLoadOperatorTest, tuple_ce01>::internal_ctor_string_CodeLocation_40322(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -30808,7 +31192,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_MachineStoreOperatorTest(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<MachineStoreOperatorTest, tuple_d5eb> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<MachineStoreOperatorTest, tuple_d5eb> =
@@ -30817,7 +31201,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -30830,7 +31214,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -30844,11 +31228,11 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<ParameterizedTestSuiteInfo<MachineStoreOperatorTest, tuple_d5eb>>())
                     as *mut ParameterizedTestSuiteInfo<MachineStoreOperatorTest, tuple_d5eb>;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<MachineStoreOperatorTest, tuple_d5eb>::internal_ctor_string_CodeLocation_9f1eb(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -30871,7 +31255,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_7c90(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<SimplifiedElementAccessOperatorTest, ElementAccess> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<SimplifiedElementAccessOperatorTest, ElementAccess> =
@@ -30880,7 +31264,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -30893,7 +31277,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -30907,13 +31291,13 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<SimplifiedElementAccessOperatorTest, ElementAccess>,
                 >())
                     as *mut ParameterizedTestSuiteInfo<SimplifiedElementAccessOperatorTest, ElementAccess>;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<SimplifiedElementAccessOperatorTest, ElementAccess>::internal_ctor_string_CodeLocation_fffca(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -30936,7 +31320,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_SimplifiedPureOperatorTest(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<SimplifiedPureOperatorTest, PureOperator> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<SimplifiedPureOperatorTest, PureOperator> =
@@ -30945,7 +31329,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -30958,7 +31342,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -30972,12 +31356,12 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 =
                     rt::operator_new(size_of::<ParameterizedTestSuiteInfo<SimplifiedPureOperatorTest, PureOperator>>())
                         as *mut ParameterizedTestSuiteInfo<SimplifiedPureOperatorTest, PureOperator>;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<SimplifiedPureOperatorTest, PureOperator>::internal_ctor_string_CodeLocation_0b0eb(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -31000,7 +31384,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_0c95(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop> =
@@ -31009,7 +31393,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -31022,7 +31406,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -31036,13 +31420,13 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>,
                 >())
                     as *mut ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<LoopUnrollingAnalyzerSmallLoopTest, BoundedLoop>::internal_ctor_string_CodeLocation_32e8e(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -31065,7 +31449,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_449d(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerPartialUnrollTest, BoundedPartialLoop> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<
@@ -31077,7 +31461,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -31090,7 +31474,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -31104,13 +31488,13 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerPartialUnrollTest, BoundedPartialLoop>,
                 >())
                     as *mut ParameterizedTestSuiteInfo<LoopUnrollingAnalyzerPartialUnrollTest, BoundedPartialLoop>;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<LoopUnrollingAnalyzerPartialUnrollTest, BoundedPartialLoop>::internal_ctor_string_CodeLocation_e976e(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -31133,7 +31517,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_9f82(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorTestWithParam_MachineType, MachineType> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<
@@ -31146,7 +31530,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -31159,7 +31543,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -31173,7 +31557,7 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorTestWithParam_MachineType, MachineType>,
@@ -31182,7 +31566,7 @@ impl ParameterizedTestSuiteRegistry {
                         TurboshaftInstructionSelectorTestWithParam_MachineType,
                         MachineType,
                     >;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorTestWithParam_MachineType, MachineType>::internal_ctor_string_CodeLocation_fbdea(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -31205,7 +31589,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_a6a3(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeUint32ToUint64Test, BinaryOperation> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<
@@ -31218,7 +31602,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -31231,7 +31615,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -31245,7 +31629,7 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeUint32ToUint64Test, BinaryOperation>,
@@ -31254,7 +31638,7 @@ impl ParameterizedTestSuiteRegistry {
                         TurboshaftInstructionSelectorChangeUint32ToUint64Test,
                         BinaryOperation,
                     >;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorChangeUint32ToUint64Test, BinaryOperation>::internal_ctor_string_CodeLocation_ab8c5(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -31277,7 +31661,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_24c5(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorChangeInt32ToInt64Test, LoadWithToInt64Extension>
     {
@@ -31291,7 +31675,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -31304,7 +31688,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -31321,7 +31705,7 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<
@@ -31333,7 +31717,7 @@ impl ParameterizedTestSuiteRegistry {
                         TurboshaftInstructionSelectorChangeInt32ToInt64Test,
                         LoadWithToInt64Extension,
                     >;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<
                     TurboshaftInstructionSelectorChangeInt32ToInt64Test,
                     LoadWithToInt64Extension,
@@ -31359,7 +31743,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_0c9d(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test, MachInst2> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<
@@ -31372,7 +31756,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -31385,7 +31769,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -31399,7 +31783,7 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test, MachInst2>,
@@ -31408,7 +31792,7 @@ impl ParameterizedTestSuiteRegistry {
                         TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test,
                         MachInst2,
                     >;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test, MachInst2>::internal_ctor_string_CodeLocation_30bf9(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -31431,7 +31815,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_85de(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorMemoryAccessTest, MemoryAccess> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<
@@ -31443,7 +31827,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -31456,7 +31840,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -31470,13 +31854,13 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorMemoryAccessTest, MemoryAccess>,
                 >())
                     as *mut ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorMemoryAccessTest, MemoryAccess>;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorMemoryAccessTest, MemoryAccess>::internal_ctor_string_CodeLocation_5f9f3(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -31499,7 +31883,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_82ef(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<
@@ -31510,7 +31894,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -31523,7 +31907,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -31537,13 +31921,13 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128>,
                 >())
                     as *mut ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128>;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128>::internal_ctor_string_CodeLocation_d0776(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -31566,7 +31950,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_2ec6(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDArchShuffleTest, ArchShuffle> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<
@@ -31579,7 +31963,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -31592,7 +31976,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -31606,13 +31990,13 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDArchShuffleTest, ArchShuffle>,
                 >())
                     as *mut ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDArchShuffleTest, ArchShuffle>;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorSIMDArchShuffleTest, ArchShuffle>::internal_ctor_string_CodeLocation_10dd0(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -31635,7 +32019,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_03ff(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorBranchIfOverflowTest, OverflowBinopOp> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<
@@ -31648,7 +32032,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -31661,7 +32045,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -31675,7 +32059,7 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorBranchIfOverflowTest, OverflowBinopOp>,
@@ -31684,7 +32068,7 @@ impl ParameterizedTestSuiteRegistry {
                         TurboshaftInstructionSelectorBranchIfOverflowTest,
                         OverflowBinopOp,
                     >;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorBranchIfOverflowTest, OverflowBinopOp>::internal_ctor_string_CodeLocation_8b046(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -31707,7 +32091,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_2755(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest, ShuffleWithZeroInput>
     {
@@ -31721,7 +32105,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -31734,7 +32118,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -31751,7 +32135,7 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<
@@ -31763,7 +32147,7 @@ impl ParameterizedTestSuiteRegistry {
                         TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest,
                         ShuffleWithZeroInput,
                     >;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<
                     TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest,
                     ShuffleWithZeroInput,
@@ -31789,7 +32173,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_d2cd(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDSwizzleConstantTest, SwizzleConstants> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<
@@ -31802,7 +32186,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -31815,7 +32199,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -31829,7 +32213,7 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<TurboshaftInstructionSelectorSIMDSwizzleConstantTest, SwizzleConstants>,
@@ -31838,7 +32222,7 @@ impl ParameterizedTestSuiteRegistry {
                         TurboshaftInstructionSelectorSIMDSwizzleConstantTest,
                         SwizzleConstants,
                     >;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorSIMDSwizzleConstantTest, SwizzleConstants>::internal_ctor_string_CodeLocation_be26b(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -31861,7 +32245,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_BytecodeGeneratorTest(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<BytecodeGeneratorTest, path> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<BytecodeGeneratorTest, path> =
@@ -31870,7 +32254,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -31883,7 +32267,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -31897,11 +32281,11 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<ParameterizedTestSuiteInfo<BytecodeGeneratorTest, path>>())
                     as *mut ParameterizedTestSuiteInfo<BytecodeGeneratorTest, path>;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<BytecodeGeneratorTest, path>::internal_ctor_string_CodeLocation_ff21e(
                     p_1,
                     t_2.live(),
@@ -31928,7 +32312,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_SourcePositionTest(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<SourcePositionTest, tuple_i32_TestCaseData> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<SourcePositionTest, tuple_i32_TestCaseData> =
@@ -31937,7 +32321,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -31950,7 +32334,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -31964,13 +32348,13 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<SourcePositionTest, tuple_i32_TestCaseData>,
                 >())
                     as *mut ParameterizedTestSuiteInfo<SourcePositionTest, tuple_i32_TestCaseData>;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<SourcePositionTest, tuple_i32_TestCaseData>::internal_ctor_string_CodeLocation_63011(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -31993,7 +32377,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_1ad8(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalid, tuple_ValueType_bool_SharedFlag> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<
@@ -32006,7 +32390,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -32019,7 +32403,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -32033,7 +32417,7 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalid, tuple_ValueType_bool_SharedFlag>,
@@ -32042,7 +32426,7 @@ impl ParameterizedTestSuiteRegistry {
                         FunctionBodyDecoderTestAtomicInvalid,
                         tuple_ValueType_bool_SharedFlag,
                     >;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestAtomicInvalid, tuple_ValueType_bool_SharedFlag>::internal_ctor_string_CodeLocation_a21b5(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -32065,7 +32449,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_ab9d(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalidPacked, tuple_ValueType_SharedFlag> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<
@@ -32078,7 +32462,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -32091,7 +32475,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -32105,7 +32489,7 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicInvalidPacked, tuple_ValueType_SharedFlag>,
@@ -32114,7 +32498,7 @@ impl ParameterizedTestSuiteRegistry {
                         FunctionBodyDecoderTestAtomicInvalidPacked,
                         tuple_ValueType_SharedFlag,
                     >;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestAtomicInvalidPacked, tuple_ValueType_SharedFlag>::internal_ctor_string_CodeLocation_1b64e(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -32137,7 +32521,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_4d6f(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<FunctionBodyDecoderTestAtomicRMWInvalid, tuple_ValueType_bool_SharedFlag> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<
@@ -32150,7 +32534,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -32163,7 +32547,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -32180,7 +32564,7 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<
@@ -32192,7 +32576,7 @@ impl ParameterizedTestSuiteRegistry {
                         FunctionBodyDecoderTestAtomicRMWInvalid,
                         tuple_ValueType_bool_SharedFlag,
                     >;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestAtomicRMWInvalid, tuple_ValueType_bool_SharedFlag>::internal_ctor_string_CodeLocation_846e0(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -32215,7 +32599,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_b072(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<FunctionBodyDecoderTestOnBothMemoryTypes, AddressType> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<
@@ -32226,7 +32610,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -32239,7 +32623,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -32253,13 +32637,13 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<FunctionBodyDecoderTestOnBothMemoryTypes, AddressType>,
                 >())
                     as *mut ParameterizedTestSuiteInfo<FunctionBodyDecoderTestOnBothMemoryTypes, AddressType>;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestOnBothMemoryTypes, AddressType>::internal_ctor_string_CodeLocation_ff1ea(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -32282,7 +32666,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_FunctionBodyDecoderTestTable64(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<FunctionBodyDecoderTestTable64, AddressType> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<FunctionBodyDecoderTestTable64, AddressType> =
@@ -32291,7 +32675,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -32304,7 +32688,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -32318,13 +32702,13 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<FunctionBodyDecoderTestTable64, AddressType>,
                 >())
                     as *mut ParameterizedTestSuiteInfo<FunctionBodyDecoderTestTable64, AddressType>;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestTable64, AddressType>::internal_ctor_string_CodeLocation_638f8(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -32347,7 +32731,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_bdba(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<ParameterizedMemoryProtectionTestWithSignalHandling, tuple_bool_bool> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<
@@ -32360,7 +32744,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -32373,7 +32757,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -32387,7 +32771,7 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<
                     ParameterizedTestSuiteInfo<ParameterizedMemoryProtectionTestWithSignalHandling, tuple_bool_bool>,
@@ -32396,7 +32780,7 @@ impl ParameterizedTestSuiteRegistry {
                         ParameterizedMemoryProtectionTestWithSignalHandling,
                         tuple_bool_bool,
                     >;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<ParameterizedMemoryProtectionTestWithSignalHandling, tuple_bool_bool>::internal_ctor_string_CodeLocation_8cb36(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -32419,7 +32803,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_TrapHandlerTest(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<TrapHandlerTest, TrapHandlerStyle> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<TrapHandlerTest, TrapHandlerStyle> =
@@ -32428,7 +32812,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -32441,7 +32825,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -32455,11 +32839,11 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<ParameterizedTestSuiteInfo<TrapHandlerTest, TrapHandlerStyle>>())
                     as *mut ParameterizedTestSuiteInfo<TrapHandlerTest, TrapHandlerStyle>;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<TrapHandlerTest, TrapHandlerStyle>::internal_ctor_string_CodeLocation_6f3c0(p_1, t_2.live(), {
                     CodeLocation::internal_ctor_CodeLocation_ref_1344c(t_3.p(), code_location);
                     t_3.live()
@@ -32482,7 +32866,7 @@ impl ParameterizedTestSuiteRegistry {
     #[inline]
     pub unsafe fn GetTestSuitePatternHolder_WasmUseCounterTest(
         this: *mut Self,
-        test_suite_name: *mut string,
+        test_suite_name: *mut basic_string<i8>,
         code_location: *mut CodeLocation,
     ) -> *mut ParameterizedTestSuiteInfo<WasmUseCounterTest, CompileType> {
         let mut typed_test_info: *mut ParameterizedTestSuiteInfo<WasmUseCounterTest, CompileType> =
@@ -32491,7 +32875,7 @@ impl ParameterizedTestSuiteRegistry {
             &raw mut (*this).suite_name_to_info_index_,
             test_suite_name,
         );
-        if !__Cr_op_eq_T_T_95895::<string, usize>(
+        if !__Cr_op_eq_T_T_95895::<basic_string<i8>, usize>(
             item_it,
             unordered_map_string_usize::end(&raw mut (*this).suite_name_to_info_index_),
         ) {
@@ -32504,7 +32888,7 @@ impl ParameterizedTestSuiteRegistry {
                 // Complain about incorrect usage of Google Test facilities
                 // and terminate the program since we cannot guaranty correct
                 // test suite setup and tear-down in this case.
-                ReportInvalidTestSuiteType(string::__Cr_c_str_const_e0295(test_suite_name), code_location);
+                ReportInvalidTestSuiteType(<basic_string<i8>>::__Cr_c_str_const_e0295(test_suite_name), code_location);
                 Abort();
             } else {
                 // At this point we are sure that the object we found is of the same
@@ -32518,11 +32902,11 @@ impl ParameterizedTestSuiteRegistry {
         }
         if typed_test_info.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_3, CodeLocation);
                 let p_1 = rt::operator_new(size_of::<ParameterizedTestSuiteInfo<WasmUseCounterTest, CompileType>>())
                     as *mut ParameterizedTestSuiteInfo<WasmUseCounterTest, CompileType>;
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), test_suite_name);
                 ParameterizedTestSuiteInfo::<WasmUseCounterTest, CompileType>::internal_ctor_string_CodeLocation_7f1d0(
                     p_1,
                     t_2.live(),
@@ -32781,11 +33165,11 @@ impl ValueArray_SharedFlag_SharedFlag {
     }
 }
 
-impl internal_ValueArray_b7f49<FlagAndName, FlatTupleBase_f06c> {
+impl internal_ValueArray_b7f49<FlagAndName> {
     #[inline]
     pub unsafe fn new(mut v: FlagAndName, mut v_2: FlagAndName, mut v_3: FlagAndName, mut v_4: FlagAndName) -> Self {
         Self {
-            v_: internal_FlatTuple_6abb3::<FlagAndName, FlatTupleBase_f06c>::new_FlagAndName_a1c3(
+            v_: <internal_FlatTuple_6abb3<FlagAndName>>::new_FlagAndName_a1c3(
                 FlatTupleConstructTag { _empty: 0 },
                 &raw mut v,
                 &raw mut v_2,
@@ -32827,7 +33211,7 @@ impl internal_ValueArray_b7f49<FlagAndName, FlatTupleBase_f06c> {
     }
 }
 
-impl ValueArray_MachineType_7d2b {
+impl internal_ValueArray_8966d<MachineType, MachineType> {
     #[inline]
     pub unsafe fn new(
         v: MachineType,
@@ -32843,7 +33227,7 @@ impl ValueArray_MachineType_7d2b {
         v_11: MachineType,
     ) -> Self {
         Self {
-            v_: FlatTuple_MachineType_c497::new_MachineType_45cb(
+            v_: <internal_FlatTuple_d9169<MachineType, MachineType>>::new_MachineType_45cb(
                 FlatTupleConstructTag { _empty: 0 },
                 v,
                 v_2,
@@ -32961,17 +33345,16 @@ impl internal_ValueArray_b7f49<MicrotaskQueueTestConfig, FlatTupleBase_a171> {
     }
 }
 
-impl internal_ValueArray_cb361<Runtime_FunctionId, FlatTupleBase_563e> {
+impl internal_ValueArray_cb361<Runtime_FunctionId> {
     #[inline]
     pub unsafe fn new_FunctionId(v: Runtime_FunctionId, v_2: Runtime_FunctionId, v_3: Runtime_FunctionId) -> Self {
         Self {
-            v_:
-                internal_FlatTuple_9f48f::<Runtime_FunctionId, FlatTupleBase_563e>::new_FunctionId_FunctionId_FunctionId(
-                    FlatTupleConstructTag { _empty: 0 },
-                    v,
-                    v_2,
-                    v_3,
-                ),
+            v_: <internal_FlatTuple_9f48f<Runtime_FunctionId>>::new_FunctionId_FunctionId_FunctionId(
+                FlatTupleConstructTag { _empty: 0 },
+                v,
+                v_2,
+                v_3,
+            ),
             _of: std::marker::PhantomData,
         }
     }
@@ -33288,7 +33671,7 @@ impl ValueArray_0687 {
     }
 }
 
-impl ValueArray_1235 {
+impl internal_ValueArray_34225<IndependentValueType, IndependentHeapType> {
     #[inline]
     pub unsafe fn new_IndependentValueType(
         v: IndependentValueType,
@@ -33302,7 +33685,7 @@ impl ValueArray_1235 {
         v_9: IndependentHeapType,
     ) -> Self {
         Self {
-            v_: FlatTuple_f99f::new_186e(
+            v_: <internal_FlatTuple_38d85<IndependentValueType, IndependentHeapType>>::new_186e(
                 FlatTupleConstructTag { _empty: 0 },
                 v,
                 v_2,
@@ -33937,7 +34320,7 @@ impl CartesianProductGenerator_bool_bool_IteratorImpl_integer_sequence_usize_0_1
             begin_: tuple_bc29::new_tuple_bc29_ref(&raw const (*p1).begin_),
             end_: tuple_bc29::new_tuple_bc29_ref(&raw const (*p1).end_),
             current_: tuple_bc29::new_tuple_bc29_ref(&raw const (*p1).current_),
-            current_value_: shared_ptr::<tuple_bool_bool, *mut tuple_bool_bool>::__Cr_new_T_d58d3((*p1).current_value_),
+            current_value_: <shared_ptr<tuple_bool_bool>>::__Cr_new_T_d58d3((*p1).current_value_),
             _of: std::marker::PhantomData,
         };
         this.base.vptr =
@@ -33979,7 +34362,7 @@ impl CartesianProductGenerator_bool_bool_IteratorImpl_integer_sequence_usize_0_1
         };
         (*this).current_ =
             tuple_bc29::new_tuple_bc29_ref(if is_end { &raw mut (*this).end_ } else { &raw mut (*this).begin_ });
-        (*this).current_value_ = shared_ptr::<tuple_bool_bool, *mut tuple_bool_bool>::__Cr_new_2f63b();
+        (*this).current_value_ = <shared_ptr<tuple_bool_bool>>::__Cr_new_2f63b();
         Self::internal_ComputeCurrentValue_bde35(this);
     }
 
@@ -33988,7 +34371,7 @@ impl CartesianProductGenerator_bool_bool_IteratorImpl_integer_sequence_usize_0_1
         (*this).base.vptr =
             &raw const CartesianProductGenerator_bool_bool_IteratorImpl_integer_sequence_usize_0_1_VTABLE.0.0.slots
                 as *const rt::Table;
-        shared_ptr::<tuple_bool_bool, *mut tuple_bool_bool>::dtor(&raw mut (*this).current_value_);
+        <shared_ptr<tuple_bool_bool>>::dtor(&raw mut (*this).current_value_);
         tuple_bc29::__Cr_dtor_ca6b8(&raw mut (*this).current_);
         tuple_bc29::__Cr_dtor_ca6b8(&raw mut (*this).end_);
         tuple_bc29::__Cr_dtor_ca6b8(&raw mut (*this).begin_);
@@ -34133,7 +34516,7 @@ impl CartesianProductGenerator_bool_bool_IteratorImpl_integer_sequence_usize_0_1
         if !Self::internal_AtEnd_const_257f1(this) {
             let p_1 = ParamIterator::<bool>::internal_op_deref_const_42479(get_0_cec0(&raw mut (*this).current_));
             let p_2 = ParamIterator::<bool>::internal_op_deref_const_42479(get_1_179e(&raw mut (*this).current_));
-            shared_ptr::<tuple_bool_bool, *mut tuple_bool_bool>::__Cr_op_assign_T_9eac1(
+            <shared_ptr<tuple_bool_bool>>::__Cr_op_assign_T_9eac1(
                 &raw mut (*this).current_value_,
                 &mut rt::scoped(make_shared_tuple_bool_bool_3c83(*p_1, *p_2)).0,
             );
@@ -34179,9 +34562,7 @@ impl CartesianProductGenerator_i32_TestCaseData_IteratorImpl_integer_sequence_us
             begin_: tuple_a58d::new_tuple_a58d_ref(&raw const (*p1).begin_),
             end_: tuple_a58d::new_tuple_a58d_ref(&raw const (*p1).end_),
             current_: tuple_a58d::new_tuple_a58d_ref(&raw const (*p1).current_),
-            current_value_: shared_ptr::<tuple_i32_TestCaseData, *mut tuple_i32_TestCaseData>::__Cr_new_T_d58d3(
-                (*p1).current_value_,
-            ),
+            current_value_: <shared_ptr<tuple_i32_TestCaseData>>::__Cr_new_T_d58d3((*p1).current_value_),
             _of: std::marker::PhantomData,
         };
         this.base.vptr =
@@ -34227,7 +34608,7 @@ impl CartesianProductGenerator_i32_TestCaseData_IteratorImpl_integer_sequence_us
         };
         (*this).current_ =
             tuple_a58d::new_tuple_a58d_ref(if is_end { &raw mut (*this).end_ } else { &raw mut (*this).begin_ });
-        (*this).current_value_ = shared_ptr::<tuple_i32_TestCaseData, *mut tuple_i32_TestCaseData>::__Cr_new_2f63b();
+        (*this).current_value_ = <shared_ptr<tuple_i32_TestCaseData>>::__Cr_new_2f63b();
         Self::internal_ComputeCurrentValue_29110(this);
     }
 
@@ -34238,7 +34619,7 @@ impl CartesianProductGenerator_i32_TestCaseData_IteratorImpl_integer_sequence_us
                 .0
                 .0
                 .slots as *const rt::Table;
-        shared_ptr::<tuple_i32_TestCaseData, *mut tuple_i32_TestCaseData>::dtor(&raw mut (*this).current_value_);
+        <shared_ptr<tuple_i32_TestCaseData>>::dtor(&raw mut (*this).current_value_);
         tuple_a58d::__Cr_dtor_6d3ca(&raw mut (*this).current_);
         tuple_a58d::__Cr_dtor_6d3ca(&raw mut (*this).end_);
         tuple_a58d::__Cr_dtor_6d3ca(&raw mut (*this).begin_);
@@ -34378,7 +34759,7 @@ impl CartesianProductGenerator_i32_TestCaseData_IteratorImpl_integer_sequence_us
             let p_1 = ParamIterator::<i32>::internal_op_deref_const_2bee0(get_0_5cda(&raw mut (*this).current_));
             let a_2 =
                 ParamIterator::<TestCaseData>::internal_op_deref_const_6c26d(get_1_15ec(&raw mut (*this).current_));
-            shared_ptr::<tuple_i32_TestCaseData, *mut tuple_i32_TestCaseData>::__Cr_op_assign_T_9eac1(
+            <shared_ptr<tuple_i32_TestCaseData>>::__Cr_op_assign_T_9eac1(
                 &raw mut (*this).current_value_,
                 &mut rt::scoped(make_shared_b728(*p_1, a_2)).0,
             );
@@ -34437,7 +34818,7 @@ impl CartesianProductGenerator_e4aa_IteratorImpl_integer_sequence_usize_0_1 {
             begin_: tuple_20ef::new_tuple_20ef_ref(&raw const (*p1).begin_),
             end_: tuple_20ef::new_tuple_20ef_ref(&raw const (*p1).end_),
             current_: tuple_20ef::new_tuple_20ef_ref(&raw const (*p1).current_),
-            current_value_: shared_ptr::<tuple_d5eb, *mut tuple_d5eb>::__Cr_new_T_d58d3((*p1).current_value_),
+            current_value_: <shared_ptr<tuple_d5eb>>::__Cr_new_T_d58d3((*p1).current_value_),
             _of: std::marker::PhantomData,
         };
         this.base.vptr =
@@ -34478,7 +34859,7 @@ impl CartesianProductGenerator_e4aa_IteratorImpl_integer_sequence_usize_0_1 {
         };
         (*this).current_ =
             tuple_20ef::new_tuple_20ef_ref(if is_end { &raw mut (*this).end_ } else { &raw mut (*this).begin_ });
-        (*this).current_value_ = shared_ptr::<tuple_d5eb, *mut tuple_d5eb>::__Cr_new_2f63b();
+        (*this).current_value_ = <shared_ptr<tuple_d5eb>>::__Cr_new_2f63b();
         Self::internal_ComputeCurrentValue_7749c(this);
     }
 
@@ -34487,7 +34868,7 @@ impl CartesianProductGenerator_e4aa_IteratorImpl_integer_sequence_usize_0_1 {
         (*this).base.vptr =
             &raw const CartesianProductGenerator_e4aa_IteratorImpl_integer_sequence_usize_0_1_VTABLE.0.0.slots
                 as *const rt::Table;
-        shared_ptr::<tuple_d5eb, *mut tuple_d5eb>::dtor(&raw mut (*this).current_value_);
+        <shared_ptr<tuple_d5eb>>::dtor(&raw mut (*this).current_value_);
         tuple_20ef::__Cr_dtor_8b806(&raw mut (*this).current_);
         tuple_20ef::__Cr_dtor_8b806(&raw mut (*this).end_);
         tuple_20ef::__Cr_dtor_8b806(&raw mut (*this).begin_);
@@ -34621,7 +35002,7 @@ impl CartesianProductGenerator_e4aa_IteratorImpl_integer_sequence_usize_0_1 {
         if !Self::internal_AtEnd_const_e7dcd(this) {
             let p_1 = ParamIterator::<u8>::internal_op_deref_const_852ab(get_0_888f(&raw mut (*this).current_));
             let p_2 = ParamIterator::<tuple_016c>::internal_op_deref_const_da485(get_1_70a5(&raw mut (*this).current_));
-            shared_ptr::<tuple_d5eb, *mut tuple_d5eb>::__Cr_op_assign_T_9eac1(
+            <shared_ptr<tuple_d5eb>>::__Cr_op_assign_T_9eac1(
                 &raw mut (*this).current_value_,
                 &mut rt::scoped(make_shared_e200(*p_1, *p_2)).0,
             );
@@ -34666,7 +35047,7 @@ impl CartesianProductGenerator_67a1_IteratorImpl_integer_sequence_usize_0_1 {
             begin_: tuple_989a::new_tuple_989a_ref(&raw const (*p1).begin_),
             end_: tuple_989a::new_tuple_989a_ref(&raw const (*p1).end_),
             current_: tuple_989a::new_tuple_989a_ref(&raw const (*p1).current_),
-            current_value_: shared_ptr::<tuple_ce01, *mut tuple_ce01>::__Cr_new_T_d58d3((*p1).current_value_),
+            current_value_: <shared_ptr<tuple_ce01>>::__Cr_new_T_d58d3((*p1).current_value_),
             _of: std::marker::PhantomData,
         };
         this.base.vptr =
@@ -34707,7 +35088,7 @@ impl CartesianProductGenerator_67a1_IteratorImpl_integer_sequence_usize_0_1 {
         };
         (*this).current_ =
             tuple_989a::new_tuple_989a_ref(if is_end { &raw mut (*this).end_ } else { &raw mut (*this).begin_ });
-        (*this).current_value_ = shared_ptr::<tuple_ce01, *mut tuple_ce01>::__Cr_new_2f63b();
+        (*this).current_value_ = <shared_ptr<tuple_ce01>>::__Cr_new_2f63b();
         Self::internal_ComputeCurrentValue_e66da(this);
     }
 
@@ -34716,7 +35097,7 @@ impl CartesianProductGenerator_67a1_IteratorImpl_integer_sequence_usize_0_1 {
         (*this).base.vptr =
             &raw const CartesianProductGenerator_67a1_IteratorImpl_integer_sequence_usize_0_1_VTABLE.0.0.slots
                 as *const rt::Table;
-        shared_ptr::<tuple_ce01, *mut tuple_ce01>::dtor(&raw mut (*this).current_value_);
+        <shared_ptr<tuple_ce01>>::dtor(&raw mut (*this).current_value_);
         tuple_989a::__Cr_dtor_7dce5(&raw mut (*this).current_);
         tuple_989a::__Cr_dtor_7dce5(&raw mut (*this).end_);
         tuple_989a::__Cr_dtor_7dce5(&raw mut (*this).begin_);
@@ -34854,7 +35235,7 @@ impl CartesianProductGenerator_67a1_IteratorImpl_integer_sequence_usize_0_1 {
             let p_1 = ParamIterator::<u8>::internal_op_deref_const_852ab(get_0_57fa(&raw mut (*this).current_));
             let p_2 =
                 ParamIterator::<MachineType>::internal_op_deref_const_231e9(get_1_242f(&raw mut (*this).current_));
-            shared_ptr::<tuple_ce01, *mut tuple_ce01>::__Cr_op_assign_T_9eac1(
+            <shared_ptr<tuple_ce01>>::__Cr_op_assign_T_9eac1(
                 &raw mut (*this).current_value_,
                 &mut rt::scoped(make_shared_1a42(*p_1, *p_2)).0,
             );
@@ -34899,7 +35280,7 @@ impl CartesianProductGenerator_c2f0_IteratorImpl_integer_sequence_usize_0_1 {
             begin_: tuple_1c64::new_tuple_1c64_ref(&raw const (*p1).begin_),
             end_: tuple_1c64::new_tuple_1c64_ref(&raw const (*p1).end_),
             current_: tuple_1c64::new_tuple_1c64_ref(&raw const (*p1).current_),
-            current_value_: shared_ptr::<tuple_016c, *mut tuple_016c>::__Cr_new_T_d58d3((*p1).current_value_),
+            current_value_: <shared_ptr<tuple_016c>>::__Cr_new_T_d58d3((*p1).current_value_),
             _of: std::marker::PhantomData,
         };
         this.base.vptr =
@@ -34940,7 +35321,7 @@ impl CartesianProductGenerator_c2f0_IteratorImpl_integer_sequence_usize_0_1 {
         };
         (*this).current_ =
             tuple_1c64::new_tuple_1c64_ref(if is_end { &raw mut (*this).end_ } else { &raw mut (*this).begin_ });
-        (*this).current_value_ = shared_ptr::<tuple_016c, *mut tuple_016c>::__Cr_new_2f63b();
+        (*this).current_value_ = <shared_ptr<tuple_016c>>::__Cr_new_2f63b();
         Self::internal_ComputeCurrentValue_28ab1(this);
     }
 
@@ -34949,7 +35330,7 @@ impl CartesianProductGenerator_c2f0_IteratorImpl_integer_sequence_usize_0_1 {
         (*this).base.vptr =
             &raw const CartesianProductGenerator_c2f0_IteratorImpl_integer_sequence_usize_0_1_VTABLE.0.0.slots
                 as *const rt::Table;
-        shared_ptr::<tuple_016c, *mut tuple_016c>::dtor(&raw mut (*this).current_value_);
+        <shared_ptr<tuple_016c>>::dtor(&raw mut (*this).current_value_);
         tuple_1c64::__Cr_dtor_e4bbf(&raw mut (*this).current_);
         tuple_1c64::__Cr_dtor_e4bbf(&raw mut (*this).end_);
         tuple_1c64::__Cr_dtor_e4bbf(&raw mut (*this).begin_);
@@ -35086,7 +35467,7 @@ impl CartesianProductGenerator_c2f0_IteratorImpl_integer_sequence_usize_0_1 {
         if !Self::internal_AtEnd_const_fce2f(this) {
             let p_1 = ParamIterator::<u8>::internal_op_deref_const_852ab(get_0_48c7(&raw mut (*this).current_));
             let p_2 = ParamIterator::<u8>::internal_op_deref_const_680d7(get_1_a7bb(&raw mut (*this).current_));
-            shared_ptr::<tuple_016c, *mut tuple_016c>::__Cr_op_assign_T_9eac1(
+            <shared_ptr<tuple_016c>>::__Cr_op_assign_T_9eac1(
                 &raw mut (*this).current_value_,
                 &mut rt::scoped(make_shared_1013(*p_1, *p_2)).0,
             );
@@ -35123,7 +35504,7 @@ pub static CartesianProductGenerator_ParameterType_i32_IteratorImpl_integer_sequ
 impl CartesianProductGenerator_ParameterType_i32_IteratorImpl_integer_sequence_usize_0_1 {
     #[inline]
     pub unsafe fn internal_new_IteratorImpl_integer_sequence_usize_0_1_ref_98232(p1: *const Self) -> Self {
-        let mut this = Self { base: ParamIteratorInterface::<tuple_ParameterType_i32>::new_ParamIteratorInterface_tuple_ParameterType_i32_ref(p1 as *const ParamIteratorInterface<tuple_ParameterType_i32>), base_: (*p1).base_, begin_: tuple_d12a::new_tuple_d12a_ref(&raw const (*p1).begin_), end_: tuple_d12a::new_tuple_d12a_ref(&raw const (*p1).end_), current_: tuple_d12a::new_tuple_d12a_ref(&raw const (*p1).current_), current_value_: shared_ptr::<tuple_ParameterType_i32, *mut tuple_ParameterType_i32>::__Cr_new_T_d58d3((*p1).current_value_), _of: std::marker::PhantomData };
+        let mut this = Self { base: ParamIteratorInterface::<tuple_ParameterType_i32>::new_ParamIteratorInterface_tuple_ParameterType_i32_ref(p1 as *const ParamIteratorInterface<tuple_ParameterType_i32>), base_: (*p1).base_, begin_: tuple_d12a::new_tuple_d12a_ref(&raw const (*p1).begin_), end_: tuple_d12a::new_tuple_d12a_ref(&raw const (*p1).end_), current_: tuple_d12a::new_tuple_d12a_ref(&raw const (*p1).current_), current_value_: <shared_ptr<tuple_ParameterType_i32>>::__Cr_new_T_d58d3((*p1).current_value_), _of: std::marker::PhantomData };
         this.base.vptr =
             &raw const CartesianProductGenerator_ParameterType_i32_IteratorImpl_integer_sequence_usize_0_1_VTABLE
                 .0
@@ -35167,7 +35548,7 @@ impl CartesianProductGenerator_ParameterType_i32_IteratorImpl_integer_sequence_u
         };
         (*this).current_ =
             tuple_d12a::new_tuple_d12a_ref(if is_end { &raw mut (*this).end_ } else { &raw mut (*this).begin_ });
-        (*this).current_value_ = shared_ptr::<tuple_ParameterType_i32, *mut tuple_ParameterType_i32>::__Cr_new_2f63b();
+        (*this).current_value_ = <shared_ptr<tuple_ParameterType_i32>>::__Cr_new_2f63b();
         Self::internal_ComputeCurrentValue_72bed(this);
     }
 
@@ -35178,7 +35559,7 @@ impl CartesianProductGenerator_ParameterType_i32_IteratorImpl_integer_sequence_u
                 .0
                 .0
                 .slots as *const rt::Table;
-        shared_ptr::<tuple_ParameterType_i32, *mut tuple_ParameterType_i32>::dtor(&raw mut (*this).current_value_);
+        <shared_ptr<tuple_ParameterType_i32>>::dtor(&raw mut (*this).current_value_);
         tuple_d12a::__Cr_dtor_2ce22(&raw mut (*this).current_);
         tuple_d12a::__Cr_dtor_2ce22(&raw mut (*this).end_);
         tuple_d12a::__Cr_dtor_2ce22(&raw mut (*this).begin_);
@@ -35317,7 +35698,7 @@ impl CartesianProductGenerator_ParameterType_i32_IteratorImpl_integer_sequence_u
         if !Self::internal_AtEnd_const_3b078(this) {
             let p_1 = ParamIterator::<i32>::internal_op_deref_const_2669c(get_0_c818(&raw mut (*this).current_));
             let p_2 = ParamIterator::<i32>::internal_op_deref_const_2bee0(get_1_5114(&raw mut (*this).current_));
-            shared_ptr::<tuple_ParameterType_i32, *mut tuple_ParameterType_i32>::__Cr_op_assign_T_9eac1(
+            <shared_ptr<tuple_ParameterType_i32>>::__Cr_op_assign_T_9eac1(
                 &raw mut (*this).current_value_,
                 &mut rt::scoped(make_shared_d826(*p_1, *p_2)).0,
             );
@@ -35352,7 +35733,7 @@ pub struct CartesianProductGenerator_ValueType_bool_SharedFlag_IteratorImpl_inte
     pub begin_: tuple_c047,
     pub end_: tuple_c047,
     pub current_: tuple_c047,
-    pub current_value_: shared_ptr<tuple_ValueType_bool_SharedFlag, *mut tuple_ValueType_bool_SharedFlag>,
+    pub current_value_: shared_ptr<tuple_ValueType_bool_SharedFlag>,
 }
 
 #[repr(C)]
@@ -35405,7 +35786,7 @@ pub static CartesianProductGenerator_ValueType_bool_SharedFlag_IteratorImpl_inte
 impl CartesianProductGenerator_ValueType_bool_SharedFlag_IteratorImpl_integer_sequence_usize_0_1_2 {
     #[inline]
     pub unsafe fn new(p1: *const Self) -> Self {
-        let mut this = Self { base: ParamIteratorInterface::<tuple_ValueType_bool_SharedFlag>::new_ParamIteratorInterface_tuple_ValueType_bool_SharedFlag_ref(p1 as *const ParamIteratorInterface<tuple_ValueType_bool_SharedFlag>), base_: (*p1).base_, begin_: tuple_c047::new_tuple_c047_ref(&raw const (*p1).begin_), end_: tuple_c047::new_tuple_c047_ref(&raw const (*p1).end_), current_: tuple_c047::new_tuple_c047_ref(&raw const (*p1).current_), current_value_: shared_ptr::<tuple_ValueType_bool_SharedFlag, *mut tuple_ValueType_bool_SharedFlag>::__Cr_new_T_d58d3((*p1).current_value_) };
+        let mut this = Self { base: ParamIteratorInterface::<tuple_ValueType_bool_SharedFlag>::new_ParamIteratorInterface_tuple_ValueType_bool_SharedFlag_ref(p1 as *const ParamIteratorInterface<tuple_ValueType_bool_SharedFlag>), base_: (*p1).base_, begin_: tuple_c047::new_tuple_c047_ref(&raw const (*p1).begin_), end_: tuple_c047::new_tuple_c047_ref(&raw const (*p1).end_), current_: tuple_c047::new_tuple_c047_ref(&raw const (*p1).current_), current_value_: <shared_ptr<tuple_ValueType_bool_SharedFlag>>::__Cr_new_T_d58d3((*p1).current_value_) };
         this.base.vptr = &raw const CartesianProductGenerator_ValueType_bool_SharedFlag_IteratorImpl_integer_sequence_usize_0_1_2_VTABLE.0.0.slots as *const rt::Table;
         this
     }
@@ -35457,17 +35838,14 @@ impl CartesianProductGenerator_ValueType_bool_SharedFlag_IteratorImpl_integer_se
         };
         (*this).current_ =
             tuple_c047::new_tuple_c047_ref(if is_end { &raw mut (*this).end_ } else { &raw mut (*this).begin_ });
-        (*this).current_value_ =
-            shared_ptr::<tuple_ValueType_bool_SharedFlag, *mut tuple_ValueType_bool_SharedFlag>::__Cr_new_2f63b();
+        (*this).current_value_ = <shared_ptr<tuple_ValueType_bool_SharedFlag>>::__Cr_new_2f63b();
         Self::ComputeCurrentValue(this);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const CartesianProductGenerator_ValueType_bool_SharedFlag_IteratorImpl_integer_sequence_usize_0_1_2_VTABLE.0.0.slots as *const rt::Table;
-        shared_ptr::<tuple_ValueType_bool_SharedFlag, *mut tuple_ValueType_bool_SharedFlag>::dtor(
-            &raw mut (*this).current_value_,
-        );
+        <shared_ptr<tuple_ValueType_bool_SharedFlag>>::dtor(&raw mut (*this).current_value_);
         tuple_c047::__Cr_dtor_5407c(&raw mut (*this).current_);
         tuple_c047::__Cr_dtor_5407c(&raw mut (*this).end_);
         tuple_c047::__Cr_dtor_5407c(&raw mut (*this).begin_);
@@ -35635,7 +36013,7 @@ impl CartesianProductGenerator_ValueType_bool_SharedFlag_IteratorImpl_integer_se
             let p_1 = ParamIterator::<ValueType>::internal_op_deref_const_1428a(get_0_a381(&raw mut (*this).current_));
             let p_2 = ParamIterator::<bool>::internal_op_deref_const_42479(get_1_33e4(&raw mut (*this).current_));
             let p_3 = ParamIterator_SharedFlag::internal_op_deref_const_c50ff(get_2_694a(&raw mut (*this).current_));
-            shared_ptr::<tuple_ValueType_bool_SharedFlag, *mut tuple_ValueType_bool_SharedFlag>::__Cr_op_assign_T_9eac1(
+            <shared_ptr<tuple_ValueType_bool_SharedFlag>>::__Cr_op_assign_T_9eac1(
                 &raw mut (*this).current_value_,
                 &mut rt::scoped(make_shared_4538(*p_1, *p_2, *p_3)).0,
             );
@@ -35683,7 +36061,7 @@ pub static CartesianProductGenerator_ValueType_SharedFlag_IteratorImpl_integer_s
 impl CartesianProductGenerator_ValueType_SharedFlag_IteratorImpl_integer_sequence_usize_0_1 {
     #[inline]
     pub unsafe fn internal_new_IteratorImpl_integer_sequence_usize_0_1_ref_03ea3(p1: *const Self) -> Self {
-        let mut this = Self { base: ParamIteratorInterface::<tuple_ValueType_SharedFlag>::new_ParamIteratorInterface_tuple_ValueType_SharedFlag_ref(p1 as *const ParamIteratorInterface<tuple_ValueType_SharedFlag>), base_: (*p1).base_, begin_: tuple_a824::new_tuple_a824_ref(&raw const (*p1).begin_), end_: tuple_a824::new_tuple_a824_ref(&raw const (*p1).end_), current_: tuple_a824::new_tuple_a824_ref(&raw const (*p1).current_), current_value_: shared_ptr::<tuple_ValueType_SharedFlag, *mut tuple_ValueType_SharedFlag>::__Cr_new_T_d58d3((*p1).current_value_), _of: std::marker::PhantomData };
+        let mut this = Self { base: ParamIteratorInterface::<tuple_ValueType_SharedFlag>::new_ParamIteratorInterface_tuple_ValueType_SharedFlag_ref(p1 as *const ParamIteratorInterface<tuple_ValueType_SharedFlag>), base_: (*p1).base_, begin_: tuple_a824::new_tuple_a824_ref(&raw const (*p1).begin_), end_: tuple_a824::new_tuple_a824_ref(&raw const (*p1).end_), current_: tuple_a824::new_tuple_a824_ref(&raw const (*p1).current_), current_value_: <shared_ptr<tuple_ValueType_SharedFlag>>::__Cr_new_T_d58d3((*p1).current_value_), _of: std::marker::PhantomData };
         this.base.vptr =
             &raw const CartesianProductGenerator_ValueType_SharedFlag_IteratorImpl_integer_sequence_usize_0_1_VTABLE
                 .0
@@ -35727,8 +36105,7 @@ impl CartesianProductGenerator_ValueType_SharedFlag_IteratorImpl_integer_sequenc
         };
         (*this).current_ =
             tuple_a824::new_tuple_a824_ref(if is_end { &raw mut (*this).end_ } else { &raw mut (*this).begin_ });
-        (*this).current_value_ =
-            shared_ptr::<tuple_ValueType_SharedFlag, *mut tuple_ValueType_SharedFlag>::__Cr_new_2f63b();
+        (*this).current_value_ = <shared_ptr<tuple_ValueType_SharedFlag>>::__Cr_new_2f63b();
         Self::internal_ComputeCurrentValue_d9622(this);
     }
 
@@ -35739,9 +36116,7 @@ impl CartesianProductGenerator_ValueType_SharedFlag_IteratorImpl_integer_sequenc
                 .0
                 .0
                 .slots as *const rt::Table;
-        shared_ptr::<tuple_ValueType_SharedFlag, *mut tuple_ValueType_SharedFlag>::dtor(
-            &raw mut (*this).current_value_,
-        );
+        <shared_ptr<tuple_ValueType_SharedFlag>>::dtor(&raw mut (*this).current_value_);
         tuple_a824::__Cr_dtor_1fb08(&raw mut (*this).current_);
         tuple_a824::__Cr_dtor_1fb08(&raw mut (*this).end_);
         tuple_a824::__Cr_dtor_1fb08(&raw mut (*this).begin_);
@@ -35886,7 +36261,7 @@ impl CartesianProductGenerator_ValueType_SharedFlag_IteratorImpl_integer_sequenc
         if !Self::internal_AtEnd_const_4ec50(this) {
             let p_1 = ParamIterator::<ValueType>::internal_op_deref_const_1428a(get_0_1b62(&raw mut (*this).current_));
             let p_2 = ParamIterator_SharedFlag::internal_op_deref_const_c50ff(get_1_04fa(&raw mut (*this).current_));
-            shared_ptr::<tuple_ValueType_SharedFlag, *mut tuple_ValueType_SharedFlag>::__Cr_op_assign_T_9eac1(
+            <shared_ptr<tuple_ValueType_SharedFlag>>::__Cr_op_assign_T_9eac1(
                 &raw mut (*this).current_value_,
                 &mut rt::scoped(make_shared_f24d(*p_1, *p_2)).0,
             );
@@ -36169,7 +36544,7 @@ impl CartesianProductHolder_c81c {
     }
 }
 
-impl internal_CartesianProductHolder_9a64f<ValueArray_fb8a, __tuple_impl_fff3> {
+impl internal_CartesianProductHolder_9a64f<ValueArray_fb8a> {
     #[inline]
     pub unsafe fn new_ValueArray_fb8a_ref(
         g: *const ValueArray_fb8a,
@@ -36221,10 +36596,10 @@ impl CartesianProductHolder_4bcd {
     }
 }
 
-impl internal_CartesianProductHolder_9a64f<ValueArray_1235, __tuple_impl_1de0> {
+impl CartesianProductHolder_0963 {
     #[inline]
     pub unsafe fn new(
-        g: *const ValueArray_1235,
+        g: *const internal_ValueArray_34225<IndependentValueType, IndependentHeapType>,
         g_2: internal_ValueArray_a8cdf<bool, FlatTupleBase_64b5>,
         g_3: internal_ValueArray_a8cdf<bool, FlatTupleBase_64b5>,
     ) -> Self {

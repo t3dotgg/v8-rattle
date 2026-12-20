@@ -14,7 +14,6 @@
 //
 // From third_party/fuzztest/src/fuzztest/internal/domains/variant_of_impl.h
 
-use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{
     __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_0f76, __optional_move_base_1756,
@@ -24,7 +23,6 @@ use crate::lib::__optional::optional::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::in_place::in_place_t;
-use crate::lib::__vector::vector::__Cr_vector_a38e9;
 use crate::lib::list::list_c801;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
@@ -83,16 +81,10 @@ use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VariantOfImpl<T, Inner0, Inner1, U, V> {
-    pub base: DomainBase<
-        VariantOfImpl<T, Inner0, Inner1, U, V>,
-        T,
-        U,
-        __Cr_vector_a38e9<U, allocator<U>>,
-        __Cr_vector_a38e9<T, allocator<T>>,
-    >,
+pub struct VariantOfImpl<T, Inner0, Inner1, U = variant_09ab, V = __tuple_impl_ac59> {
+    pub base: DomainBase<VariantOfImpl<T, Inner0, Inner1, U, V>, T, U>,
     pub inner_: __Cr_tuple_273e7<Inner0, Inner1, V>,
-    pub _of: std::marker::PhantomData<(Inner0, Inner1)>,
+    pub _of: std::marker::PhantomData<(T, Inner0, Inner1, U)>,
 }
 
 pub type VariantOfImpl_53a7 = VariantOfImpl<
@@ -390,13 +382,8 @@ impl VariantOfImpl_fd79 {
     }
 }
 
-pub type VariantOfImpl_8c94 = VariantOfImpl<
-    variant_NumType_RefType,
-    AggregateOfImpl_NumType_1_7ad2,
-    MapImpl_Lambda_3383,
-    variant_09ab,
-    __tuple_impl_ac59,
->;
+pub type VariantOfImpl_8c94 =
+    VariantOfImpl<variant_NumType_RefType, AggregateOfImpl_NumType_1_7ad2, MapImpl_Lambda_3383>;
 
 impl rt::Destroy for VariantOfImpl_8c94 {
     #[inline(always)]
@@ -519,19 +506,14 @@ impl VariantOfImpl_8c94 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VariantOfImpl_Init_Lambda<T, Inner0, Inner1, U, V> {
+pub struct VariantOfImpl_Init_Lambda<T, Inner0, Inner1, U = variant_09ab, V = __tuple_impl_ac59> {
     pub this_: *mut VariantOfImpl<T, Inner0, Inner1, U, V>,
     pub prng: *mut BitGenRef,
-    pub _of: std::marker::PhantomData<(Inner0, Inner1)>,
+    pub _of: std::marker::PhantomData<(T, Inner0, Inner1, U)>,
 }
 
-pub type VariantOfImpl_8c94_Init_Lambda = VariantOfImpl_Init_Lambda<
-    variant_NumType_RefType,
-    AggregateOfImpl_NumType_1_7ad2,
-    MapImpl_Lambda_3383,
-    variant_09ab,
-    __tuple_impl_ac59,
->;
+pub type VariantOfImpl_8c94_Init_Lambda =
+    VariantOfImpl_Init_Lambda<variant_NumType_RefType, AggregateOfImpl_NumType_1_7ad2, MapImpl_Lambda_3383>;
 
 pub type VariantOfImpl_53a7_Init_Lambda = VariantOfImpl_Init_Lambda<
     variant_GenericKind_u32,
@@ -658,22 +640,17 @@ impl VariantOfImpl_8c94_Init_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VariantOfImpl_Mutate_Lambda<T, Inner0, Inner1, U, V> {
+pub struct VariantOfImpl_Mutate_Lambda<T, Inner0, Inner1, U = variant_09ab, V = __tuple_impl_ac59> {
     pub this_: *mut VariantOfImpl<T, Inner0, Inner1, U, V>,
     pub val: *mut U,
     pub prng: *mut BitGenRef,
     pub metadata: *const MutationMetadata,
     pub only_shrink: *mut bool,
-    pub _of: std::marker::PhantomData<(Inner0, Inner1)>,
+    pub _of: std::marker::PhantomData<(T, Inner0, Inner1)>,
 }
 
-pub type VariantOfImpl_8c94_Mutate_Lambda = VariantOfImpl_Mutate_Lambda<
-    variant_NumType_RefType,
-    AggregateOfImpl_NumType_1_7ad2,
-    MapImpl_Lambda_3383,
-    variant_09ab,
-    __tuple_impl_ac59,
->;
+pub type VariantOfImpl_8c94_Mutate_Lambda =
+    VariantOfImpl_Mutate_Lambda<variant_NumType_RefType, AggregateOfImpl_NumType_1_7ad2, MapImpl_Lambda_3383>;
 
 pub type VariantOfImpl_53a7_Mutate_Lambda = VariantOfImpl_Mutate_Lambda<
     variant_GenericKind_u32,
@@ -800,19 +777,14 @@ impl<T: Copy, Inner0: Copy, Inner1: Copy, U: Copy, V: Copy> VariantOfImpl<T, Inn
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VariantOfImpl_GetValue_Lambda<T, Inner0, Inner1, U, V> {
+pub struct VariantOfImpl_GetValue_Lambda<T, Inner0, Inner1, U = variant_09ab, V = __tuple_impl_ac59> {
     pub this_: *const VariantOfImpl<T, Inner0, Inner1, U, V>,
     pub v: *const U,
-    pub _of: std::marker::PhantomData<(Inner0, Inner1)>,
+    pub _of: std::marker::PhantomData<(T, Inner0, Inner1)>,
 }
 
-pub type VariantOfImpl_8c94_GetValue_Lambda = VariantOfImpl_GetValue_Lambda<
-    variant_NumType_RefType,
-    AggregateOfImpl_NumType_1_7ad2,
-    MapImpl_Lambda_3383,
-    variant_09ab,
-    __tuple_impl_ac59,
->;
+pub type VariantOfImpl_8c94_GetValue_Lambda =
+    VariantOfImpl_GetValue_Lambda<variant_NumType_RefType, AggregateOfImpl_NumType_1_7ad2, MapImpl_Lambda_3383>;
 
 pub type VariantOfImpl_53a7_GetValue_Lambda = VariantOfImpl_GetValue_Lambda<
     variant_GenericKind_u32,
@@ -939,19 +911,14 @@ impl VariantOfImpl_8c94_GetValue_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VariantOfImpl_FromValue_Lambda<T, Inner0, Inner1, U, V> {
+pub struct VariantOfImpl_FromValue_Lambda<T, Inner0, Inner1, U = variant_09ab, V = __tuple_impl_ac59> {
     pub this_: *const VariantOfImpl<T, Inner0, Inner1, U, V>,
     pub v: *const T,
-    pub _of: std::marker::PhantomData<(Inner0, Inner1)>,
+    pub _of: std::marker::PhantomData<(Inner0, Inner1, U)>,
 }
 
-pub type VariantOfImpl_8c94_FromValue_Lambda = VariantOfImpl_FromValue_Lambda<
-    variant_NumType_RefType,
-    AggregateOfImpl_NumType_1_7ad2,
-    MapImpl_Lambda_3383,
-    variant_09ab,
-    __tuple_impl_ac59,
->;
+pub type VariantOfImpl_8c94_FromValue_Lambda =
+    VariantOfImpl_FromValue_Lambda<variant_NumType_RefType, AggregateOfImpl_NumType_1_7ad2, MapImpl_Lambda_3383>;
 
 pub type VariantOfImpl_53a7_FromValue_Lambda = VariantOfImpl_FromValue_Lambda<
     variant_GenericKind_u32,
@@ -1148,18 +1115,16 @@ impl VariantOfImpl_8c94_FromValue_Lambda {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VariantOfImpl_ValidateCorpusValue_Lambda<T, Inner0, Inner1, U, V> {
+pub struct VariantOfImpl_ValidateCorpusValue_Lambda<T, Inner0, Inner1, U = variant_09ab, V = __tuple_impl_ac59> {
     pub this_: *const VariantOfImpl<T, Inner0, Inner1, U, V>,
     pub corpus_value: *const U,
-    pub _of: std::marker::PhantomData<(Inner0, Inner1)>,
+    pub _of: std::marker::PhantomData<(T, Inner0, Inner1)>,
 }
 
 pub type VariantOfImpl_8c94_ValidateCorpusValue_Lambda = VariantOfImpl_ValidateCorpusValue_Lambda<
     variant_NumType_RefType,
     AggregateOfImpl_NumType_1_7ad2,
     MapImpl_Lambda_3383,
-    variant_09ab,
-    __tuple_impl_ac59,
 >;
 
 pub type VariantOfImpl_53a7_ValidateCorpusValue_Lambda = VariantOfImpl_ValidateCorpusValue_Lambda<

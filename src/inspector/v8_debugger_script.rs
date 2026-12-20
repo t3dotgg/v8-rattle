@@ -35,13 +35,12 @@
 use crate::include::v8_inspector::{StringBuffer, StringBuffer_vtable, V8InspectorClient, V8InspectorClient_vtable};
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{HandleScope, Local, MaybeLocal};
-use crate::include::v8_maybe::Maybe;
+use crate::include::v8_maybe::{Maybe, Maybe_span_const_u8};
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
 use crate::include::v8_primitive::{String_, String__WriteFlags};
 use crate::include::v8_weak_callback_info::{WeakCallbackInfo, weak_callback_type};
 use crate::lib::__memory::unique_ptr::{unique_ptr_StringBuffer, unique_ptr_u16_array};
 use crate::lib::__vector::vector::{__Cr_vector_BreakLocation_10815, vector_DebugSymbols, vector_JsType, vector_i32};
-use crate::lib::span::__Cr_span_af3c9;
 use crate::src::debug::debug_interface::{
     DisassemblyCollector, ResetBlackboxedStateCache, Script, ScriptSource, WasmScript, script_get_source_offset_mode,
 };
@@ -338,9 +337,8 @@ impl V8DebuggerScript {
         if (*this).m_language == v8_debugger_script_language::WebAssembly {
             let maybe_build_id =
                 WasmScript::GetModuleBuildId(WasmScript::Cast(Local::<Script>::op_deref(&raw const script)));
-            if Maybe::<__Cr_span_af3c9<u8, *const u8>>::v8_IsJust_const_781cf(&raw const maybe_build_id) {
-                let buildId =
-                    Maybe::<__Cr_span_af3c9<u8, *const u8>>::v8_FromJust_const_4ae7b(&raw const maybe_build_id);
+            if Maybe_span_const_u8::v8_IsJust_const_781cf(&raw const maybe_build_id) {
+                let buildId = Maybe_span_const_u8::v8_FromJust_const_4ae7b(&raw const maybe_build_id);
                 rt::local!(buildIdFormatter, String16Builder);
                 String16Builder::ctor(buildIdFormatter);
                 let _buildIdFormatter = rt::guard(buildIdFormatter);
@@ -505,20 +503,18 @@ pub struct V8DebuggerScript_MakeWeak_Lambda {
 
 impl V8DebuggerScript_MakeWeak_Lambda {
     #[inline]
-    pub unsafe fn __invoke(data: *const WeakCallbackInfo<V8DebuggerScript, V8DebuggerScript>) {
+    pub unsafe fn __invoke(data: *const WeakCallbackInfo<V8DebuggerScript>) {
         Self::call(std::ptr::null::<Self>(), data);
     }
 
     #[inline]
-    pub unsafe fn to_fn(
-        this: *const Self,
-    ) -> Option<unsafe fn(*const WeakCallbackInfo<V8DebuggerScript, V8DebuggerScript>)> {
+    pub unsafe fn to_fn(this: *const Self) -> Option<unsafe fn(*const WeakCallbackInfo<V8DebuggerScript>)> {
         Some(Self::__invoke)
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, data: *const WeakCallbackInfo<V8DebuggerScript, V8DebuggerScript>) {
-        V8DebuggerScript::WeakCallback(WeakCallbackInfo::<V8DebuggerScript, V8DebuggerScript>::GetParameter(data));
+    pub unsafe fn call(this: *const Self, data: *const WeakCallbackInfo<V8DebuggerScript>) {
+        V8DebuggerScript::WeakCallback(<WeakCallbackInfo<V8DebuggerScript>>::GetParameter(data));
     }
 }
 

@@ -67,9 +67,10 @@ use crate::src::objects::scope_info::{
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::utils::utils::GetCurrentStackPosition;
+use crate::src::wasm::wasm_constants::{kArgumentsBuffer, kCEntryFp, kCodeEntry, kObjectRef};
 
 pub unsafe fn NormalizeReceiver(isolate: *mut Isolate, receiver: DirectHandle<Object>) -> DirectHandle<Object> {
     // Convert calls on global objects to be calls on the global
@@ -656,7 +657,7 @@ pub unsafe fn Invoke(isolate: *mut Isolate, params: *const InvokeParams) -> Mayb
                 Factory::current_microtask(Isolate::factory(isolate)).internal_op_deref_const_34859().base,
             );
             if IsCallbackTask(maybe_microtask) {
-                let mut maybe_microtask_map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+                let mut maybe_microtask_map = <internal_Tagged_c3d49<Map>>::new();
                 if IsHeapObject(maybe_microtask) {
                     maybe_microtask_map = HeapObject::map(
                         Cast_HeapObject_Object_Tagged(maybe_microtask, SourceLocation::CurrentIfDebug()).op_arrow(),
@@ -919,6 +920,10 @@ impl Execution {
         stack_handler.next = (*Isolate::thread_local_top(isolate)).handler_;
         stack_handler.padding = 0;
         (*Isolate::thread_local_top(isolate)).handler_ = &raw mut stack_handler as usize;
+        const { assert!(kCodeEntry as i32 == 0) };
+        const { assert!(kObjectRef as i32 == 1) };
+        const { assert!(kArgumentsBuffer as i32 == 2) };
+        const { assert!(kCEntryFp as i32 == 3) };
         let result = GeneratedCode_usize_u32_usize_usize_usize::CallSandboxed_u32_usize_usize_usize(
             &raw mut stub_entry.base,
             wasm_call_target.value(),

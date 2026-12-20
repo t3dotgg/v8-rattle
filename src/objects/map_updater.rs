@@ -67,7 +67,7 @@ use crate::src::objects::property_details::{
     SEALED, property_constness, property_kind, property_location,
 };
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::transitions::TransitionsAccessor;
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::utils::ostreams::OFStream;
@@ -234,10 +234,7 @@ impl MapUpdater {
 
     /// Returns name of a |descriptor| property.
     #[inline]
-    pub unsafe fn GetKey(
-        this: *const Self,
-        descriptor: InternalIndex,
-    ) -> internal_Tagged_c3d49<Name, Tagged_HeapObject> {
+    pub unsafe fn GetKey(this: *const Self, descriptor: InternalIndex) -> internal_Tagged_c3d49<Name> {
         DescriptorArray::GetKey(
             (*this).old_descriptors_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             descriptor,
@@ -528,24 +525,24 @@ impl MapUpdater {
 pub struct IntegrityLevelTransitionInfo {
     pub has_integrity_level_transition: bool,
     pub integrity_level: PropertyAttributes,
-    pub integrity_level_source_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    pub integrity_level_symbol: internal_Tagged_c3d49<Symbol, Tagged_HeapObject>,
+    pub integrity_level_source_map: internal_Tagged_c3d49<Map>,
+    pub integrity_level_symbol: internal_Tagged_c3d49<Symbol>,
 }
 
 impl IntegrityLevelTransitionInfo {
     #[inline]
-    pub unsafe fn new(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> Self {
+    pub unsafe fn new(map: internal_Tagged_c3d49<Map>) -> Self {
         Self {
             has_integrity_level_transition: false,
             integrity_level: NONE,
             integrity_level_source_map: map,
-            integrity_level_symbol: internal_Tagged_c3d49::<Symbol, Tagged_HeapObject>::new(),
+            integrity_level_symbol: <internal_Tagged_c3d49<Symbol>>::new(),
         }
     }
 }
 
 pub unsafe fn DetectIntegrityLevelTransitions(
-    map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    map: internal_Tagged_c3d49<Map>,
     isolate: *mut Isolate,
     no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     cmode: ConcurrencyMode,
@@ -585,7 +582,7 @@ pub unsafe fn DetectIntegrityLevelTransitions(
         if !TransitionsAccessor::HasIntegrityLevelTransitionTo(
             &raw mut transitions,
             source_map,
-            std::ptr::null_mut::<internal_Tagged_c3d49<Symbol, Tagged_HeapObject>>(),
+            std::ptr::null_mut::<internal_Tagged_c3d49<Symbol>>(),
             std::ptr::null_mut::<PropertyAttributes>(),
         ) {
             return info;
@@ -608,9 +605,9 @@ impl MapUpdater {
     /// transitions to find an updated map. No lock is taken.
     pub unsafe fn TryUpdateNoLock(
         isolate: *mut Isolate,
-        old_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        old_map: internal_Tagged_c3d49<Map>,
         cmode: ConcurrencyMode,
-    ) -> __Cr_optional_15d95<internal_Tagged_c3d49<Map, Tagged_HeapObject>> {
+    ) -> __Cr_optional_15d95<internal_Tagged_c3d49<Map>> {
         let mut no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         // Check the state of the root map.
         let mut root_map = Map::FindRootMap(old_map.op_arrow());
@@ -622,11 +619,10 @@ impl MapUpdater {
                 Tagged_Object::new_TaggedImpl_1_usize(Map::prototype(old_map.op_arrow()).base.base),
             );
             if !maybe_transition.__Cr_to_bool_const_b2e93() {
-                return __Cr_optional_15d95::<internal_Tagged_c3d49<Map, Tagged_HeapObject>>::__Cr_new_0c043();
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<Map>>::__Cr_new_0c043();
             }
-            root_map = *__Cr_optional_15d95::<internal_Tagged_c3d49<Map, Tagged_HeapObject>>::__Cr_op_deref_67575(
-                &raw mut maybe_transition,
-            );
+            root_map =
+                *__Cr_optional_15d95::<internal_Tagged_c3d49<Map>>::__Cr_op_deref_67575(&raw mut maybe_transition);
         }
         if !Map::EquivalentToForTransition(
             old_map.op_arrow(),
@@ -635,19 +631,19 @@ impl MapUpdater {
             DirectHandle::<HeapObject>::new(),
             __Cr_optional_15d95::<u16>::__Cr_new_35b25(),
         ) {
-            return __Cr_optional_15d95::<internal_Tagged_c3d49<Map, Tagged_HeapObject>>::__Cr_new_0c043();
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<Map>>::__Cr_new_0c043();
         }
         let from_kind = Map::elements_kind(root_map.op_arrow());
         let mut to_kind = Map::elements_kind(old_map.op_arrow());
         let mut info = IntegrityLevelTransitionInfo::new(old_map);
         if !Map::is_extensible(root_map.op_arrow()) && old_map.base.base.op_ne::<1>(root_map.base.base) {
-            return __Cr_optional_15d95::<internal_Tagged_c3d49<Map, Tagged_HeapObject>>::__Cr_new_0c043();
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<Map>>::__Cr_new_0c043();
         } else if Map::is_extensible(root_map.op_arrow()) != Map::is_extensible(old_map.op_arrow()) {
             info = DetectIntegrityLevelTransitions(old_map, isolate, &raw mut no_gc, cmode);
             // Bail out if there were some private symbol transitions mixed up
             // with the integrity level transitions.
             if !info.has_integrity_level_transition {
-                return __Cr_optional_15d95::<internal_Tagged_c3d49<Map, Tagged_HeapObject>>::__Cr_new_0c043();
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<Map>>::__Cr_new_0c043();
             }
             // Make sure to replay the original elements kind transitions, before
             // the integrity level transition sets the elements to dictionary mode.
@@ -657,7 +653,7 @@ impl MapUpdater {
             // Try to follow existing elements kind transitions.
             root_map = Map::LookupElementsTransitionMap(root_map.op_arrow(), isolate, to_kind, cmode);
             if root_map.base.is_null() {
-                return __Cr_optional_15d95::<internal_Tagged_c3d49<Map, Tagged_HeapObject>>::__Cr_new_0c043();
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<Map>>::__Cr_new_0c043();
             }
             // From here on, use the map with correct elements kind as root map.
         }
@@ -665,7 +661,7 @@ impl MapUpdater {
         let mut result =
             Map::TryReplayPropertyTransitions(root_map.op_arrow(), isolate, info.integrity_level_source_map, cmode);
         if result.base.is_null() {
-            return __Cr_optional_15d95::<internal_Tagged_c3d49<Map, Tagged_HeapObject>>::__Cr_new_0c043();
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<Map>>::__Cr_new_0c043();
         }
         if info.has_integrity_level_transition {
             // Now replay the integrity level transition.
@@ -675,7 +671,7 @@ impl MapUpdater {
             );
         }
         if result.base.is_null() {
-            return __Cr_optional_15d95::<internal_Tagged_c3d49<Map, Tagged_HeapObject>>::__Cr_new_0c043();
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<Map>>::__Cr_new_0c043();
         }
         // TODO(olivf, 370536107): For investigating crashes. Should become a CHECK
         // again once resolved.
@@ -694,7 +690,7 @@ impl MapUpdater {
         let _cmp =
             base_CmpEQImpl_T_T_424_eb435(Map::instance_type(old_map.op_arrow()), Map::instance_type(result.op_arrow()));
         rt::check!(_cmp, V8_Fatal, c"old_map->instance_type() == result->instance_type()");
-        __Cr_optional_15d95::<internal_Tagged_c3d49<Map, Tagged_HeapObject>>::__Cr_new_T_389_124fd(result)
+        __Cr_optional_15d95::<internal_Tagged_c3d49<Map>>::__Cr_new_T_389_124fd(result)
     }
 
     pub unsafe fn GeneralizeField(
@@ -734,10 +730,7 @@ impl MapUpdater {
 
     /// Completes inobject slack tracking for the transition tree starting at the
     /// initial map.
-    pub unsafe fn CompleteInobjectSlackTracking(
-        isolate: *mut Isolate,
-        initial_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn CompleteInobjectSlackTracking(isolate: *mut Isolate, initial_map: internal_Tagged_c3d49<Map>) {
         // Has to be an initial map.
         rt::check!(
             IsUndefined_Tagged_HeapObject(Map::GetBackPointer(initial_map.op_arrow())),
@@ -784,7 +777,7 @@ pub struct MapUpdater_CompleteInobjectSlackTracking_Lambda_475 {
 
 impl MapUpdater_CompleteInobjectSlackTracking_Lambda_475 {
     #[inline]
-    pub unsafe fn call(this: *const Self, map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn call(this: *const Self, map: internal_Tagged_c3d49<Map>) {
         // Synchronize with the concurrent sweeper (see
         // `LiveObjectRange::iterator::ReadMapAndSize`): if the sweeper observes
         // this shrunk `instance_size` via an acquire load, a subsequent reload of
@@ -807,7 +800,7 @@ pub struct MapUpdater_CompleteInobjectSlackTracking_Lambda_493 {
 
 impl MapUpdater_CompleteInobjectSlackTracking_Lambda_493 {
     #[inline]
-    pub unsafe fn call(this: *const Self, map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn call(this: *const Self, map: internal_Tagged_c3d49<Map>) {
         Map::set_construction_counter(map.op_arrow(), Map::kNoSlackTracking);
     }
 }
@@ -892,7 +885,7 @@ impl MapUpdater {
             ),
             (*this).isolate_,
         );
-        let mut integrity_level_symbol = internal_Tagged_c3d49::<Symbol, Tagged_HeapObject>::new();
+        let mut integrity_level_symbol = <internal_Tagged_c3d49<Symbol>>::new();
         let mut last_transitions =
             TransitionsAccessor::new((*this).isolate_, previous.internal_op_deref_const_6bcd5(), false);
         if !TransitionsAccessor::HasIntegrityLevelTransitionTo(
@@ -930,7 +923,7 @@ impl MapUpdater {
             if !TransitionsAccessor::HasIntegrityLevelTransitionTo(
                 &raw mut transitions,
                 (*this).integrity_source_map_.internal_op_deref_const_6bcd5(),
-                std::ptr::null_mut::<internal_Tagged_c3d49<Symbol, Tagged_HeapObject>>(),
+                std::ptr::null_mut::<internal_Tagged_c3d49<Symbol>>(),
                 std::ptr::null_mut::<PropertyAttributes>(),
             ) {
                 return false;
@@ -1958,7 +1951,7 @@ pub struct MapUpdater_UpdateFieldType_Lambda_1297 {
 
 impl MapUpdater_UpdateFieldType_Lambda_1297 {
     #[inline]
-    pub unsafe fn call(this: *const Self, target: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn call(this: *const Self, target: internal_Tagged_c3d49<Map>) {
         SmallVector_Tagged_Map_64::push_back((*this).backlog, target);
     }
 }
@@ -2062,18 +2055,18 @@ impl MapUpdater {
             new_representation,
             new_field_type,
         );
-        let mut dep_groups = Flags::<u32, u32>::base_new_fa6b1();
+        let mut dep_groups = <Flags<u32>>::base_new_fa6b1();
         if new_constness != old_constness {
-            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut dep_groups, DependentCode::kFieldConstGroup);
+            <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut dep_groups, DependentCode::kFieldConstGroup);
         }
         if !FieldType::Equals(
             new_field_type.internal_op_deref_const_1055b(),
             old_field_type.internal_op_deref_const_1055b(),
         ) {
-            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut dep_groups, DependentCode::kFieldTypeGroup);
+            <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut dep_groups, DependentCode::kFieldTypeGroup);
         }
         if !new_representation.Equals(old_representation) {
-            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut dep_groups, DependentCode::kFieldRepresentationGroup);
+            <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut dep_groups, DependentCode::kFieldRepresentationGroup);
         }
         DependentCode::DeoptimizeDependencyGroups_Map(isolate, field_owner.internal_op_deref_const_6bcd5(), dep_groups);
         if (*v8_flags.p()).trace_generalization.to_bool() {

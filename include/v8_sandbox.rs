@@ -8,7 +8,7 @@ use crate::include::v8_internal::{
     Internals, TagRange, kCppHeapPointerPayloadShift, kCppHeapPointerTagShift, kExternalPointerIndexShift,
 };
 use crate::include::v8_isolate::Isolate;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
+use crate::lib::__atomic::atomic::atomic_usize;
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::src::copies::lib::__atomic::atomic::atomic_load_explicit_usize;
 
@@ -116,7 +116,7 @@ pub unsafe fn ReadCppHeapPointerField<T: Copy>(
     let handle = Internals::ReadRawField::<u32>(heap_object_ptr, offset);
     let index = handle.wrapping_shr(kExternalPointerIndexShift);
     let table = GetCppHeapPointerTableBase(isolate) as *const usize;
-    let ptr = table.offset(index as isize) as *const __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>;
+    let ptr = table.offset(index as isize) as *const atomic_usize;
     let entry = atomic_load_explicit_usize(ptr, memory_order_relaxed);
     // Note: the cast to uint32_t is important here. Otherwise, the uint16_t's
     // would be promoted to int in the range check below, which would result in

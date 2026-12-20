@@ -8,14 +8,10 @@
 use crate::builtin_definitions::builtin;
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_WaitState_0, __atomic_base_i32_0, atomic_i32,
-};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_i32, atomic_u8};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__functional::function::__Cr_function_fn_c0c0a;
-use crate::lib::__optional::optional::{
-    __Cr_optional_15d95, __optional_storage_base_da23, optional_209d, optional_Tagged_Code,
-};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, __optional_storage_base_da23, optional_209d};
 use crate::lib::__utility::pair::{
     __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_make_pair_T_T_525_9be21, pair, pair_DirectHandle_Map_aa6b,
 };
@@ -25,7 +21,7 @@ use crate::src::base::atomic_utils::AsAtomicImpl;
 use crate::src::base::bit_field::{
     BitField_CallFeedbackContent_2_1, BitField_Kind_0_4, BitField_bool_0_1_u16, BitField_bool_17_1, BitField_bool_18_1,
     BitField_bool_1_1_u16, BitField_bool_2_1_u16, BitField_bool_30_1, BitField_bool_3_1_u8, BitField_bool_4_1_u8,
-    BitField_i32_0_2, BitField_u32_0_12, BitField_u32_12_18, BitField_u32_3_29, BitField_u32_6_11,
+    BitField_i32_0_2, BitField_u32_0_12, BitField_u32_0_3_u8, BitField_u32_12_18, BitField_u32_3_29, BitField_u32_6_11,
     BitSetComputer_FeedbackSlotKind_5_32_u32, base_kMask_04581, base_kShift_148a0, base_kShift_185f4,
     base_kShift_1b599, base_kShift_26d4c, base_kShift_41d33, base_kShift_46c08, base_kShift_e82a8, base_kShift_ef6c2,
 };
@@ -40,11 +36,11 @@ use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::{
     AcquireLoadTag, AllocationHint, AllocationType, BinaryOperationFeedback, BinaryOperationFeedback_Type,
     CallFeedbackContent, ForInFeedback, GeneralizeKeyedAccessLoadMode, IcCheckType, InlineCacheState,
-    KeyedAccessLoadMode, KeyedAccessStoreMode, LanguageMode, RelaxedLoadTag, RelaxedStoreTag, SpeculationMode,
-    StoreModeIsInBounds, TypeOfFeedback, TypeOfFeedback_Result_, TypeofMode, allocation_type, for_in_feedback,
-    heap_object_reference_type, ic_check_type, inline_cache_state, is_strict, kAcquireLoad, kDontAdapt, kInt32Size,
-    kMaxInt, kObjectAlignmentMask, kRelaxedLoad, kRelaxedStore, kReleaseStore, kTaggedSize, kUInt16Size,
-    keyed_access_load_mode, keyed_access_store_mode, language_mode, speculation_mode, typeof_mode,
+    KeyedAccessLoadMode, KeyedAccessStoreMode, LanguageMode, LanguageModeSize, RelaxedLoadTag, RelaxedStoreTag,
+    SpeculationMode, StoreModeIsInBounds, TypeOfFeedback, TypeOfFeedback_Result_, TypeofMode, allocation_type,
+    for_in_feedback, heap_object_reference_type, ic_check_type, inline_cache_state, is_strict, kAcquireLoad,
+    kDontAdapt, kInt32Size, kMaxInt, kObjectAlignmentMask, kRelaxedLoad, kRelaxedStore, kReleaseStore, kTaggedSize,
+    kUInt16Size, keyed_access_load_mode, keyed_access_store_mode, language_mode, speculation_mode, typeof_mode,
 };
 use crate::src::compiler::js_heap_broker::JSHeapBroker_ReadFeedbackForPropertyAccess_Lambda;
 use crate::src::copies::base::bits::CountPopulation_u32;
@@ -56,8 +52,8 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::v8_flags;
 use crate::src::handles::handles::{
-    DirectHandle, DirectHandleSmallVector_Object_4, DirectHandleVector, Handle, MapHandles, direct_handle_HeapObject,
-    handle_LocalHeap_ptr, internal_handle_T_Isolate_ptr_72_3c72b,
+    DirectHandle, DirectHandleSmallVector, DirectHandleVector, Handle, direct_handle_HeapObject, handle_LocalHeap_ptr,
+    internal_handle_T_Isolate_ptr_72_3c72b,
 };
 use crate::src::handles::maybe_handles::{MaybeDirectHandle, MaybeObjectDirectHandle, MaybeObjectHandle, handle};
 use crate::src::heap::factory::Factory;
@@ -83,8 +79,7 @@ use crate::src::objects::data_handler::DataHandler;
 use crate::src::objects::dictionary::SimpleNameDictionary;
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::fixed_array::{
-    ArrayList, FixedArray, TaggedArrayBase_WeakFixedArray_MaybeObject, TaggedArrayBase_ebc1, WeakFixedArray,
-    WeakHomomorphicFixedArray, kDefaultMode,
+    ArrayList, FixedArray, TaggedArrayBase, WeakFixedArray, WeakHomomorphicFixedArray, kDefaultMode,
 };
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::function_kind::function_kind;
@@ -113,10 +108,7 @@ use crate::src::objects::tagged::{
     Tagged_MaybeObject, Tagged_Object, Tagged_Smi, Weak, internal_Tagged_351e1, internal_Tagged_91371,
     internal_Tagged_c3d49,
 };
-use crate::src::objects::tagged_field::{
-    TaggedMember_ClosureFeedbackCellArray, TaggedMember_FeedbackCell, TaggedMember_MaybeObject,
-    TaggedMember_SharedFunctionInfo,
-};
+use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::type_hints::{
     BinaryOperationHint, CompareOperationHint, ForInHint, binary_operation_hint, compare_operation_hint, for_in_hint,
@@ -234,28 +226,27 @@ impl FeedbackVector {
         this: *mut Self,
         witness: *const AllocationWitness,
         length: i32,
-        shared_function_info: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-        closure_feedback_cell_array: internal_Tagged_c3d49<ClosureFeedbackCellArray, Tagged_HeapObject>,
-        parent_feedback_cell: internal_Tagged_c3d49<FeedbackCell, Tagged_HeapObject>,
+        shared_function_info: internal_Tagged_c3d49<SharedFunctionInfo>,
+        closure_feedback_cell_array: internal_Tagged_c3d49<ClosureFeedbackCellArray>,
+        parent_feedback_cell: internal_Tagged_c3d49<FeedbackCell>,
     ) {
         HeapObject::ctor(this as *mut HeapObject, AllocationWitness::roots(witness).feedback_vector_map());
         (*this).length_ = length;
         (*this).invocation_count_ = atomic_i32::__Cr_new_T_c444d(0);
-        (*this).invocation_count_before_stable_ =
-            __Cr_atomic_d82f7::<u8, __Cr___atomic_base_b8bb1<u8>>::__Cr_new_T_c444d(0);
+        (*this).invocation_count_before_stable_ = atomic_u8::__Cr_new_T_c444d(0);
         (*this).osr_state_ = FeedbackVector_OsrState::new();
         (*this).flags_ = FeedbackVector_Flags::new();
-        TaggedMember_SharedFunctionInfo::internal_ctor_AllocationWitness_ref_T_b078b(
+        <TaggedMember<SharedFunctionInfo>>::internal_ctor_AllocationWitness_ref_T_b078b(
             &raw mut (*this).shared_function_info_,
             witness,
             shared_function_info,
         );
-        TaggedMember_ClosureFeedbackCellArray::internal_ctor_AllocationWitness_ref_T_b078b(
+        <TaggedMember<ClosureFeedbackCellArray>>::internal_ctor_AllocationWitness_ref_T_b078b(
             &raw mut (*this).closure_feedback_cell_array_,
             witness,
             closure_feedback_cell_array,
         );
-        TaggedMember_FeedbackCell::internal_ctor_AllocationWitness_ref_T_b078b(
+        <TaggedMember<FeedbackCell>>::internal_ctor_AllocationWitness_ref_T_b078b(
             &raw mut (*this).parent_feedback_cell_,
             witness,
             parent_feedback_cell,
@@ -276,7 +267,7 @@ impl FeedbackVector {
     }
 
     #[inline]
-    pub unsafe fn metadata(this: *const Self) -> internal_Tagged_c3d49<FeedbackMetadata, Tagged_HeapObject> {
+    pub unsafe fn metadata(this: *const Self) -> internal_Tagged_c3d49<FeedbackMetadata> {
         SharedFunctionInfo::feedback_metadata(Self::shared_function_info(this).op_arrow())
     }
 
@@ -284,7 +275,7 @@ impl FeedbackVector {
     pub unsafe fn metadata_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<FeedbackMetadata, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<FeedbackMetadata> {
         SharedFunctionInfo::feedback_metadata_AcquireLoadTag(Self::shared_function_info(this).op_arrow(), kAcquireLoad)
     }
 
@@ -295,7 +286,7 @@ impl FeedbackVector {
 
     #[inline]
     pub unsafe fn invocation_count(this: *const Self) -> i32 {
-        __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).invocation_count_.base.base,
             memory_order_relaxed,
         )
@@ -303,7 +294,7 @@ impl FeedbackVector {
 
     #[inline]
     pub unsafe fn invocation_count_RelaxedLoadTag(this: *const Self, p1: RelaxedLoadTag) -> i32 {
-        __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).invocation_count_.base.base,
             memory_order_relaxed,
         )
@@ -311,7 +302,11 @@ impl FeedbackVector {
 
     #[inline]
     pub unsafe fn set_invocation_count(this: *mut Self, value: i32, p2: RelaxedStoreTag) {
-        __atomic_base_i32_0::store(&raw mut (*this).invocation_count_.base.base, value, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<i32>>::store(
+            &raw mut (*this).invocation_count_.base.base,
+            value,
+            memory_order_relaxed,
+        );
     }
 
     #[inline]
@@ -321,7 +316,7 @@ impl FeedbackVector {
 
     #[inline]
     pub unsafe fn invocation_count_before_stable(this: *const Self) -> u8 {
-        __atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).invocation_count_before_stable_.base.base,
             memory_order_relaxed,
         )
@@ -329,7 +324,7 @@ impl FeedbackVector {
 
     #[inline]
     pub unsafe fn invocation_count_before_stable_RelaxedLoadTag(this: *const Self, p1: RelaxedLoadTag) -> u8 {
-        __atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).invocation_count_before_stable_.base.base,
             memory_order_relaxed,
         )
@@ -337,7 +332,7 @@ impl FeedbackVector {
 
     #[inline]
     pub unsafe fn set_invocation_count_before_stable(this: *mut Self, value: u8, p2: RelaxedStoreTag) {
-        __atomic_base_WaitState_0::store(
+        <__Cr___atomic_base_65f19<u8>>::store(
             &raw mut (*this).invocation_count_before_stable_.base.base,
             value,
             memory_order_relaxed,
@@ -357,29 +352,25 @@ impl FeedbackVector {
     pub unsafe fn set_flags(this: *mut Self, value: FeedbackVector_Flags) { (*this).flags_ = value; }
 
     #[inline]
-    pub unsafe fn shared_function_info(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    pub unsafe fn shared_function_info(this: *const Self) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         (*this).shared_function_info_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn closure_feedback_cell_array(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<ClosureFeedbackCellArray, Tagged_HeapObject> {
+    pub unsafe fn closure_feedback_cell_array(this: *const Self) -> internal_Tagged_c3d49<ClosureFeedbackCellArray> {
         (*this).closure_feedback_cell_array_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn parent_feedback_cell(this: *const Self) -> internal_Tagged_c3d49<FeedbackCell, Tagged_HeapObject> {
+    pub unsafe fn parent_feedback_cell(this: *const Self) -> internal_Tagged_c3d49<FeedbackCell> {
         (*this).parent_feedback_cell_.internal_load_const_2c95f()
     }
 
     /// Relaxed tail access, used internally by Get/SynchronizedGet/Set.
     #[inline]
     pub unsafe fn raw_feedback_slots_i32(this: *const Self, i: i32, p2: RelaxedLoadTag) -> Tagged_MaybeObject {
-        TaggedMember_MaybeObject::internal_Relaxed_Load_const_40835(
-            (Self::raw_feedback_slots_const(this) as *const TaggedMember_MaybeObject).offset(i as isize),
+        <TaggedMember<MaybeObject>>::internal_Relaxed_Load_const_40835(
+            (Self::raw_feedback_slots_const(this) as *const TaggedMember<MaybeObject>).offset(i as isize),
         )
     }
 
@@ -391,8 +382,8 @@ impl FeedbackVector {
         p3: RelaxedStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_MaybeObject::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_8192b(
-            (Self::raw_feedback_slots(this) as *mut TaggedMember_MaybeObject).offset(i as isize),
+        <TaggedMember<MaybeObject>>::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_8192b(
+            (Self::raw_feedback_slots(this) as *mut TaggedMember<MaybeObject>).offset(i as isize),
             this as *mut HeapObject,
             value,
             mode,
@@ -404,6 +395,7 @@ impl FeedbackVector {
 
     #[inline]
     pub unsafe fn set_osr_urgency(this: *mut Self, urgency: i32) {
+        const { assert!(Self::kMaxOsrUrgency <= BitField_u32_0_3_u8::base_kMax_ab125 as i32) };
         Self::set_osr_state(this, Self::osr_state(this).with_osr_urgency(urgency as u32));
     }
 
@@ -469,12 +461,12 @@ impl FeedbackVector {
         isolate: *mut Isolate,
         bytecode: Handle<BytecodeArray>,
         slot: FeedbackSlot,
-    ) -> optional_Tagged_Code {
+    ) -> __Cr_optional_15d95<internal_Tagged_c3d49<Code>> {
         // Since this is only called in the main thread, we don't need to take the
         // mutex for reading.
         let maybe_code = Self::Get(this, slot);
         if maybe_code.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
-            return optional_Tagged_Code::__Cr_new_0c043();
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<Code>>::__Cr_new_0c043();
         }
         let code = CodeWrapper::code(
             internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<CodeWrapper>(
@@ -485,7 +477,7 @@ impl FeedbackVector {
             IsolateForSandbox::new_Isolate(isolate),
         );
         if !Code::marked_for_deoptimization(code.op_arrow()) {
-            return optional_Tagged_Code::__Cr_new_T_389_124fd(code);
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<Code>>::__Cr_new_T_389_124fd(code);
         }
         {
             // Clear the cached Code object if deoptimized.
@@ -503,7 +495,7 @@ impl FeedbackVector {
         if !bytecode.base.is_null() {
             Self::RecomputeOptimizedOsrCodeFlags(this, isolate, bytecode);
         }
-        optional_Tagged_Code::__Cr_new_0c043()
+        __Cr_optional_15d95::<internal_Tagged_c3d49<Code>>::__Cr_new_0c043()
     }
 
     /// Acquires feedback_vector_access whenever it has to clear a slot, so it must
@@ -531,10 +523,14 @@ impl FeedbackVector {
                     BytecodeArrayIterator::GetSlotOperand(it, 2),
                 );
                 if code.__Cr_to_bool_const_b2e93() {
-                    turbofan |=
-                        Code::is_turbofanned((*optional_Tagged_Code::__Cr_op_deref_67575(&raw mut code)).op_arrow());
-                    maglev |=
-                        Code::is_maglevved((*optional_Tagged_Code::__Cr_op_deref_67575(&raw mut code)).op_arrow());
+                    turbofan |= Code::is_turbofanned(
+                        (*__Cr_optional_15d95::<internal_Tagged_c3d49<Code>>::__Cr_op_deref_67575(&raw mut code))
+                            .op_arrow(),
+                    );
+                    maglev |= Code::is_maglevved(
+                        (*__Cr_optional_15d95::<internal_Tagged_c3d49<Code>>::__Cr_op_deref_67575(&raw mut code))
+                            .op_arrow(),
+                    );
                 }
             }
             BytecodeArrayIterator::Advance(it);
@@ -565,12 +561,10 @@ impl FeedbackVector {
     }
 
     #[inline]
-    pub unsafe fn closure_feedback_cell(
-        this: *const Self,
-        index: i32,
-    ) -> internal_Tagged_c3d49<FeedbackCell, Tagged_HeapObject> {
-        TaggedArrayBase_ebc1::internal_get_u32_const_9340b(
-            Self::closure_feedback_cell_array(this).op_arrow() as *const TaggedArrayBase_ebc1,
+    pub unsafe fn closure_feedback_cell(this: *const Self, index: i32) -> internal_Tagged_c3d49<FeedbackCell> {
+        <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::internal_get_u32_const_9340b(
+            Self::closure_feedback_cell_array(this).op_arrow()
+                as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
             index as u32,
         )
     }
@@ -580,8 +574,8 @@ impl FeedbackVector {
     pub unsafe fn SynchronizedGet(this: *const Self, slot: FeedbackSlot) -> Tagged_MaybeObject {
         let i = slot.ToInt();
         // See comment in SynchronizedSet.
-        let value = TaggedMember_MaybeObject::internal_Acquire_Load_const_fb74b(
-            (Self::raw_feedback_slots_const(this) as *const TaggedMember_MaybeObject).offset(i as isize),
+        let value = <TaggedMember<MaybeObject>>::internal_Acquire_Load_const_fb74b(
+            (Self::raw_feedback_slots_const(this) as *const TaggedMember<MaybeObject>).offset(i as isize),
         );
         value
     }
@@ -604,8 +598,8 @@ impl FeedbackVector {
         // Note that only the first slot of a group has a kind; accessing any of the
         // following ones returns FeedbackSlotKind::kInvalid and fails the DCHECK_NE
         // below.
-        TaggedMember_MaybeObject::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_1167b(
-            (Self::raw_feedback_slots(this) as *mut TaggedMember_MaybeObject).offset(i as isize),
+        <TaggedMember<MaybeObject>>::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_1167b(
+            (Self::raw_feedback_slots(this) as *mut TaggedMember<MaybeObject>).offset(i as isize),
             this as *mut HeapObject,
             value,
             mode,
@@ -621,7 +615,7 @@ impl FeedbackVector {
     /// Gives access to raw memory which stores the array's data.
     #[inline]
     pub unsafe fn slots_start(this: *mut Self) -> CompressedMaybeObjectSlot {
-        CompressedMaybeObjectSlot::new(Self::raw_feedback_slots(this) as *mut TaggedMember_MaybeObject as usize)
+        CompressedMaybeObjectSlot::new(Self::raw_feedback_slots(this) as *mut TaggedMember<MaybeObject> as usize)
     }
 }
 
@@ -724,8 +718,8 @@ impl FeedbackVector {
     /// A raw version of the uninitialized sentinel that's safe to read during
     /// garbage collection (e.g., for patching the cache).
     #[inline]
-    pub unsafe fn RawUninitializedSentinel(isolate: *mut Isolate) -> internal_Tagged_c3d49<Symbol, Tagged_HeapObject> {
-        internal_Tagged_c3d49::<Symbol, Tagged_HeapObject>::internal_new_T_768_ad19d::<Symbol>(
+    pub unsafe fn RawUninitializedSentinel(isolate: *mut Isolate) -> internal_Tagged_c3d49<Symbol> {
+        <internal_Tagged_c3d49<Symbol>>::internal_new_T_768_ad19d::<Symbol>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).uninitialized_symbol(),
         )
     }
@@ -751,7 +745,7 @@ impl FeedbackMetadataIterator {
 }
 
 impl NexusConfig {
-    pub unsafe fn NewHandle_T<T: Copy>(self, object: internal_Tagged_c3d49<T, Tagged_HeapObject>) -> Handle<T> {
+    pub unsafe fn NewHandle_T<T: Copy>(self, object: internal_Tagged_c3d49<T>) -> Handle<T> {
         if self.mode() == Self::MainThread {
             return internal_handle_T_Isolate_ptr_72_3c72b::<T>(object, self.isolate_);
         }
@@ -761,7 +755,7 @@ impl NexusConfig {
     #[inline]
     pub unsafe fn GetFeedback(
         self,
-        vector: internal_Tagged_c3d49<FeedbackVector, Tagged_HeapObject>,
+        vector: internal_Tagged_c3d49<FeedbackVector>,
         slot: FeedbackSlot,
     ) -> Tagged_MaybeObject {
         FeedbackVector::SynchronizedGet(vector.op_arrow(), slot)
@@ -770,7 +764,7 @@ impl NexusConfig {
     #[inline]
     pub unsafe fn SetFeedback(
         self,
-        vector: internal_Tagged_c3d49<FeedbackVector, Tagged_HeapObject>,
+        vector: internal_Tagged_c3d49<FeedbackVector>,
         slot: FeedbackSlot,
         feedback: Tagged_MaybeObject,
         mode: WriteBarrierMode,
@@ -931,9 +925,9 @@ impl FeedbackNexus {
     #[inline]
     pub unsafe fn SetFeedback_Name_WeakFixedArray(
         this: *mut Self,
-        feedback: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
+        feedback: internal_Tagged_c3d49<Name>,
         mode: WriteBarrierMode,
-        feedback_extra: internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject>,
+        feedback_extra: internal_Tagged_c3d49<WeakFixedArray>,
         mode_extra: WriteBarrierMode,
     ) {
         NexusConfig::SetFeedbackPair(
@@ -1028,7 +1022,7 @@ impl FeedbackNexus {
         this: *mut Self,
         feedback: internal_Tagged_91371<Weak<Map>>,
         mode: WriteBarrierMode,
-        feedback_extra: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
+        feedback_extra: internal_Tagged_c3d49<Name>,
         mode_extra: WriteBarrierMode,
     ) {
         NexusConfig::SetFeedbackPair(
@@ -1064,7 +1058,7 @@ impl FeedbackNexus {
     #[inline]
     pub unsafe fn internal_SetFeedback_T_WriteBarrierMode_Tagged_MaybeObject_WriteBarr_a5009<FeedbackType: Copy>(
         this: *mut Self,
-        feedback: internal_Tagged_c3d49<FeedbackType, Tagged_HeapObject>,
+        feedback: internal_Tagged_c3d49<FeedbackType>,
         mode: WriteBarrierMode,
         feedback_extra: Tagged_MaybeObject,
         mode_extra: WriteBarrierMode,
@@ -1083,7 +1077,7 @@ impl FeedbackNexus {
     #[inline]
     pub unsafe fn SetFeedback_WeakFixedArray_ClearedWeakValue(
         this: *mut Self,
-        feedback: internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject>,
+        feedback: internal_Tagged_c3d49<WeakFixedArray>,
         mode: WriteBarrierMode,
         feedback_extra: Tagged_ClearedWeakValue,
         mode_extra: WriteBarrierMode,
@@ -1102,7 +1096,7 @@ impl FeedbackNexus {
     #[inline]
     pub unsafe fn SetFeedbackExtra_SimpleNameDictionary(
         this: *mut Self,
-        feedback_extra: internal_Tagged_c3d49<SimpleNameDictionary, Tagged_HeapObject>,
+        feedback_extra: internal_Tagged_c3d49<SimpleNameDictionary>,
         mode_extra: WriteBarrierMode,
     ) {
         NexusConfig::SetFeedbackExtra(
@@ -1173,6 +1167,54 @@ impl FeedbackNexus {
             if in_object_index > kMaxIndex {
                 return builtin::LoadICInObjectNonDoubleFieldBaseline;
             }
+            const {
+                assert!(
+                    builtin::LoadICInObjectNonDoubleFieldBaseline as isize + 1 + 0
+                        == builtin::LoadICInObjectNonDoubleField0Baseline as isize
+                )
+            };
+            const {
+                assert!(
+                    builtin::LoadICInObjectNonDoubleFieldBaseline as isize + 2
+                        == builtin::LoadICInObjectNonDoubleField1Baseline as isize
+                )
+            };
+            const {
+                assert!(
+                    builtin::LoadICInObjectNonDoubleFieldBaseline as isize + 1 + 2
+                        == builtin::LoadICInObjectNonDoubleField2Baseline as isize
+                )
+            };
+            const {
+                assert!(
+                    builtin::LoadICInObjectNonDoubleFieldBaseline as isize + 1 + 3
+                        == builtin::LoadICInObjectNonDoubleField3Baseline as isize
+                )
+            };
+            const {
+                assert!(
+                    builtin::LoadICInObjectNonDoubleFieldBaseline as isize + 1 + 4
+                        == builtin::LoadICInObjectNonDoubleField4Baseline as isize
+                )
+            };
+            const {
+                assert!(
+                    builtin::LoadICInObjectNonDoubleFieldBaseline as isize + 1 + 5
+                        == builtin::LoadICInObjectNonDoubleField5Baseline as isize
+                )
+            };
+            const {
+                assert!(
+                    builtin::LoadICInObjectNonDoubleFieldBaseline as isize + 1 + 6
+                        == builtin::LoadICInObjectNonDoubleField6Baseline as isize
+                )
+            };
+            const {
+                assert!(
+                    builtin::LoadICInObjectNonDoubleFieldBaseline as isize + 1 + 7
+                        == builtin::LoadICInObjectNonDoubleField7Baseline as isize
+                )
+            };
             let builtin_id =
                 builtin::LoadICInObjectNonDoubleFieldBaseline.wrapping_add(in_object_index as i32).wrapping_add(1);
             builtin_id
@@ -1185,6 +1227,30 @@ impl FeedbackNexus {
             if out_of_object_index > kMaxIndex {
                 return builtin::LoadICOutOfObjectNonDoubleFieldBaseline;
             }
+            const {
+                assert!(
+                    builtin::LoadICOutOfObjectNonDoubleFieldBaseline as isize + 1 + 0
+                        == builtin::LoadICOutOfObjectNonDoubleField0Baseline as isize
+                )
+            };
+            const {
+                assert!(
+                    builtin::LoadICOutOfObjectNonDoubleFieldBaseline as isize + 2
+                        == builtin::LoadICOutOfObjectNonDoubleField1Baseline as isize
+                )
+            };
+            const {
+                assert!(
+                    builtin::LoadICOutOfObjectNonDoubleFieldBaseline as isize + 1 + 2
+                        == builtin::LoadICOutOfObjectNonDoubleField2Baseline as isize
+                )
+            };
+            const {
+                assert!(
+                    builtin::LoadICOutOfObjectNonDoubleFieldBaseline as isize + 1 + 3
+                        == builtin::LoadICOutOfObjectNonDoubleField3Baseline as isize
+                )
+            };
             let builtin_id = builtin::LoadICOutOfObjectNonDoubleFieldBaseline
                 .wrapping_add(out_of_object_index as i32)
                 .wrapping_add(1);
@@ -1442,17 +1508,10 @@ impl ClosureFeedbackCellArray {
             DirectHandleVector::<FeedbackCell>::push_back(&raw mut cells, cell);
         }
         let mut no_gc = __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_new_0c043();
-        let result =
-            TaggedArrayBase_ebc1::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_0b593(
-                isolate,
-                length,
-                &raw mut no_gc,
-                allocation,
-                AllocationHint::new(),
-            );
+        let result = <TaggedArrayBase<Self, FeedbackCell>>::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_0b593(isolate, length, &raw mut no_gc, allocation, AllocationHint::new());
         for i in 0..length {
-            TaggedArrayBase_ebc1::set_Tagged_FeedbackCell(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_ebc1,
+            <TaggedArrayBase<Self, FeedbackCell>>::set_Tagged_FeedbackCell(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<Self, FeedbackCell>,
                 i,
                 (*DirectHandleVector::<FeedbackCell>::op_index(&raw mut cells, i as usize))
                     .internal_op_deref_const_6bcd5(),
@@ -1593,7 +1652,7 @@ impl FeedbackVector {
         }
         FeedbackCell::set_value_ReleaseStoreTag(
             parent_feedback_cell.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_351e1::<Union_Undefined_b0bf, Tagged_HeapObject>::internal_new_T_674_418ab::<Self>(
+            <internal_Tagged_351e1<Union_Undefined_b0bf>>::internal_new_T_674_418ab::<Self>(
                 vector.internal_op_deref_const_a21ff(),
             ),
             kReleaseStore,
@@ -1622,9 +1681,9 @@ impl FeedbackVector {
         // overwriting existing metadata.
         SharedFunctionInfo::set_raw_outer_scope_info_or_feedback_metadata(
             shared.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_351e1::<Union_ScopeInfo_5fcd, Tagged_HeapObject>::internal_new_T_674_418ab::<
-                FeedbackMetadata,
-            >(metadata.internal_op_deref_const_6bcd5()),
+            <internal_Tagged_351e1<Union_ScopeInfo_5fcd>>::internal_new_T_674_418ab::<FeedbackMetadata>(
+                metadata.internal_op_deref_const_6bcd5(),
+            ),
             UPDATE_WRITE_BARRIER,
         );
         let closure_feedback_cell_array = ClosureFeedbackCellArray::New(isolate, shared, allocation_type::kYoung);
@@ -1683,13 +1742,14 @@ impl FeedbackVector {
         this: *mut Self,
         isolate: *mut Isolate,
         slot: FeedbackSlot,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
     ) {
         // The synchronization mechanism to use here depends on the slot size:
         let mut current = Self::GetOptimizedOsrCode(this, isolate, Handle::<BytecodeArray>::new(), slot);
         if current.__Cr_to_bool_const_b2e93()
-            && Code::kind((*optional_Tagged_Code::__Cr_value_f7c19(&raw mut current)).op_arrow())
-                > Code::kind(code.op_arrow())
+            && Code::kind(
+                (*__Cr_optional_15d95::<internal_Tagged_c3d49<Code>>::__Cr_value_f7c19(&raw mut current)).op_arrow(),
+            ) > Code::kind(code.op_arrow())
         {
             return;
         }
@@ -1728,7 +1788,7 @@ impl FeedbackVector {
                 FeedbackNexus::ctor_Tagged_FeedbackVector(
                     nexus,
                     isolate,
-                    internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+                    <internal_Tagged_c3d49<Self>>::new_T(this),
                     slot,
                 );
                 feedback_updated |= FeedbackNexus::Clear(nexus, behavior);
@@ -1748,7 +1808,7 @@ impl NexusConfig {
 
     pub unsafe fn SetFeedbackPair(
         this: *const Self,
-        vector: internal_Tagged_c3d49<FeedbackVector, Tagged_HeapObject>,
+        vector: internal_Tagged_c3d49<FeedbackVector>,
         start_slot: FeedbackSlot,
         feedback: Tagged_MaybeObject,
         mode: WriteBarrierMode,
@@ -1773,7 +1833,7 @@ impl NexusConfig {
     /// readers of the slot group rely on.
     pub unsafe fn SetFeedbackExtra(
         this: *const Self,
-        vector: internal_Tagged_c3d49<FeedbackVector, Tagged_HeapObject>,
+        vector: internal_Tagged_c3d49<FeedbackVector>,
         start_slot: FeedbackSlot,
         feedback_extra: Tagged_MaybeObject,
         mode_extra: WriteBarrierMode,
@@ -1792,7 +1852,7 @@ impl NexusConfig {
 
     pub unsafe fn GetFeedbackPair(
         this: *const Self,
-        vector: internal_Tagged_c3d49<FeedbackVector, Tagged_HeapObject>,
+        vector: internal_Tagged_c3d49<FeedbackVector>,
         slot: FeedbackSlot,
     ) -> pair<Tagged_MaybeObject, Tagged_MaybeObject> {
         // This function (and locking the feedback_vector_access mutex) only makes
@@ -1814,7 +1874,7 @@ impl FeedbackNexus {
     /// For use on the main thread. A null {vector} is accepted as well.
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, vector: Handle<FeedbackVector>, slot: FeedbackSlot) {
         (*this).vector_handle_ = vector;
-        (*this).vector_ = internal_Tagged_c3d49::<FeedbackVector, Tagged_HeapObject>::new();
+        (*this).vector_ = <internal_Tagged_c3d49<FeedbackVector>>::new();
         (*this).slot_ = slot;
         (*this).feedback_cache_ = optional_209d::__Cr_new_9b70d();
         (*this).config_ = NexusConfig::FromMainThread(isolate);
@@ -1828,7 +1888,7 @@ impl FeedbackNexus {
     pub unsafe fn ctor_Tagged_FeedbackVector(
         this: *mut Self,
         isolate: *mut Isolate,
-        vector: internal_Tagged_c3d49<FeedbackVector, Tagged_HeapObject>,
+        vector: internal_Tagged_c3d49<FeedbackVector>,
         slot: FeedbackSlot,
     ) {
         (*this).vector_handle_ = Handle::<FeedbackVector>::new();
@@ -1852,7 +1912,7 @@ impl FeedbackNexus {
         config: *const NexusConfig,
     ) {
         (*this).vector_handle_ = vector;
-        (*this).vector_ = internal_Tagged_c3d49::<FeedbackVector, Tagged_HeapObject>::new();
+        (*this).vector_ = <internal_Tagged_c3d49<FeedbackVector>>::new();
         (*this).slot_ = slot;
         (*this).kind_ = FeedbackVector::GetKind_AcquireLoadTag(
             vector.internal_op_arrow_const_e867b().op_arrow(),
@@ -2063,13 +2123,13 @@ impl FeedbackNexus {
     }
 
     /// For map-based ICs (load, keyed-load, store, keyed-store).
-    pub unsafe fn GetFirstMap(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn GetFirstMap(this: *const Self) -> internal_Tagged_c3d49<Map> {
         rt::local!(it, FeedbackIterator);
         FeedbackIterator::ctor(it, this);
         if !FeedbackIterator::done(it) {
             return FeedbackIterator::map(it);
         }
-        internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new()
+        <internal_Tagged_c3d49<Map>>::new()
     }
 
     pub unsafe fn ic_state(this: *const Self) -> InlineCacheState {
@@ -2438,10 +2498,10 @@ impl FeedbackNexus {
                     // Transition to POLYMORPHIC.
                     let mut array = Self::CreateArrayOfSize(this, 2 * Self::kCloneObjectPolymorphicEntrySize);
                     let raw_array = array.internal_op_deref_const_6bcd5();
-                    TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(raw_array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject, 0, Tagged_MaybeObject::new_Weak_HeapObject(MakeWeak_HeapObject(feedback.internal_op_deref_const_e170f())), kDefaultMode);
-                    TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(raw_array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject, 1, Self::GetFeedbackExtra(this), kDefaultMode);
-                    TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(raw_array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject, 2, Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(source_map.internal_op_deref_const_6bcd5())), kDefaultMode);
-                    TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(raw_array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject, 3, FeedbackNexus_ConfigureCloneObject_Lambda::call(&raw const GetHandler), kDefaultMode);
+                    <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(raw_array.op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, 0, Tagged_MaybeObject::new_Weak_HeapObject(MakeWeak_HeapObject(feedback.internal_op_deref_const_e170f())), kDefaultMode);
+                    <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(raw_array.op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, 1, Self::GetFeedbackExtra(this), kDefaultMode);
+                    <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(raw_array.op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, 2, Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(source_map.internal_op_deref_const_6bcd5())), kDefaultMode);
+                    <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(raw_array.op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, 3, FeedbackNexus_ConfigureCloneObject_Lambda::call(&raw const GetHandler), kDefaultMode);
                     Self::SetFeedback_WeakFixedArray_ClearedWeakValue(
                         this,
                         raw_array,
@@ -2463,9 +2523,9 @@ impl FeedbackNexus {
                 ));
                 let mut i: u32 = 0;
                 while i < array_len {
-                    let feedback_map = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                    let feedback_map = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                         array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                            as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                         i,
                     );
                     if feedback_map.base.IsCleared::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
@@ -2502,7 +2562,7 @@ impl FeedbackNexus {
                     let new_array =
                         Self::CreateArrayOfSize(this, array_len.wrapping_add(Self::kCloneObjectPolymorphicEntrySize));
                     for j in 0..array_len {
-                        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(new_array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject, j, TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject, j), kDefaultMode);
+                        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(new_array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, j, <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>, j), kDefaultMode);
                     }
                     Self::SetFeedback_WeakFixedArray_ClearedWeakValue(
                         this,
@@ -2513,22 +2573,8 @@ impl FeedbackNexus {
                     );
                     array = new_array;
                 }
-                TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-                    array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
-                    i,
-                    Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(
-                        source_map.internal_op_deref_const_6bcd5(),
-                    )),
-                    kDefaultMode,
-                );
-                TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-                    array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
-                    i.wrapping_add(1),
-                    FeedbackNexus_ConfigureCloneObject_Lambda::call(&raw const GetHandler),
-                    kDefaultMode,
-                );
+                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, i, Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(source_map.internal_op_deref_const_6bcd5())), kDefaultMode);
+                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, i.wrapping_add(1), FeedbackNexus_ConfigureCloneObject_Lambda::call(&raw const GetHandler), kDefaultMode);
             }
             _ => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
@@ -2562,7 +2608,7 @@ impl FeedbackNexus {
     /// For StringAddAndInternalize ICs.
     pub unsafe fn ConfigureStringAddInternalizeCache(
         this: *mut Self,
-        cache: internal_Tagged_c3d49<SimpleNameDictionary, Tagged_HeapObject>,
+        cache: internal_Tagged_c3d49<SimpleNameDictionary>,
     ) {
         // The cache is stored in the extra slot; the binary operation hint in the
         // main slot is left as it is.
@@ -2614,7 +2660,10 @@ impl FeedbackNexus {
     }
 
     /// For JumpLoop.
-    pub unsafe fn GetOptimizedOsrCode(this: *const Self, isolate: IsolateForSandbox) -> optional_Tagged_Code {
+    pub unsafe fn GetOptimizedOsrCode(
+        this: *const Self,
+        isolate: IsolateForSandbox,
+    ) -> __Cr_optional_15d95<internal_Tagged_c3d49<Code>> {
         let maybe_code = Self::GetFeedback(this);
         let mut heap_object = Tagged_HeapObject::new();
         if maybe_code
@@ -2627,10 +2676,10 @@ impl FeedbackNexus {
             );
             let code = CodeWrapper::code_AcquireLoadTag(code_wrapper.op_arrow(), isolate, kAcquireLoad);
             if !Code::marked_for_deoptimization(code.op_arrow()) {
-                return optional_Tagged_Code::__Cr_new_T_389_124fd(code);
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<Code>>::__Cr_new_T_389_124fd(code);
             }
         }
-        optional_Tagged_Code::__Cr_new_0c043()
+        __Cr_optional_15d95::<internal_Tagged_c3d49<Code>>::__Cr_new_0c043()
     }
 
     pub unsafe fn GetCallFeedbackContent(this: *mut Self) -> CallFeedbackContent {
@@ -2683,18 +2732,18 @@ impl FeedbackNexus {
             );
         } else {
             let array = Self::CreateArrayOfSize(this, 2);
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
                 array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 0,
                 Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(
                     receiver_map.internal_op_deref_const_6bcd5(),
                 )),
                 kDefaultMode,
             );
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
                 array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 1,
                 (*handler).op_deref(),
                 kDefaultMode,
@@ -2724,9 +2773,9 @@ impl FeedbackNexus {
             if Map::is_deprecated((*map).op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
                 continue;
             }
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
                 array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 insert_at_idx,
                 Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(
                     (*map).internal_op_deref_const_6bcd5(),
@@ -2734,9 +2783,9 @@ impl FeedbackNexus {
                 kDefaultMode,
             );
             insert_at_idx = insert_at_idx.wrapping_add(1);
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
                 array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 insert_at_idx,
                 (*handler).op_deref(),
                 kDefaultMode,
@@ -2750,9 +2799,9 @@ impl FeedbackNexus {
             if !Map::is_deprecated((*map).op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
                 continue;
             }
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
                 array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 insert_at_idx,
                 Tagged_MaybeObject::internal_new_T_674_249b7::<Map>(MakeWeak::<Map>(
                     (*map).internal_op_deref_const_6bcd5(),
@@ -2760,9 +2809,9 @@ impl FeedbackNexus {
                 kDefaultMode,
             );
             insert_at_idx = insert_at_idx.wrapping_add(1);
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
                 array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 insert_at_idx,
                 (*handler).op_deref(),
                 kDefaultMode,
@@ -2788,13 +2837,13 @@ impl FeedbackNexus {
         }
     }
 
-    pub unsafe fn ExtractMaps(this: *const Self, maps: *mut MapHandles) -> i32 {
+    pub unsafe fn ExtractMaps(this: *const Self, maps: *mut DirectHandleSmallVector<Map, 4>) -> i32 {
         let mut found: i32 = 0;
         {
             rt::local!(it, FeedbackIterator);
             FeedbackIterator::ctor(it, this);
             while !FeedbackIterator::done(it) {
-                MapHandles::push_back(
+                <DirectHandleSmallVector<Map, 4>>::push_back(
                     maps,
                     DirectHandle::<Map>::internal_new_T_674_f08ef(
                         (*Self::config(this)).NewHandle_T::<Map>(FeedbackIterator::map(it)),
@@ -2886,7 +2935,7 @@ impl FeedbackNexus {
         MaybeObjectDirectHandle::new()
     }
 
-    pub unsafe fn GetName(this: *const Self) -> internal_Tagged_c3d49<Name, Tagged_HeapObject> {
+    pub unsafe fn GetName(this: *const Self) -> internal_Tagged_c3d49<Name> {
         if IsKeyedStoreICKind(Self::kind(this))
             || IsKeyedLoadICKind(Self::kind(this))
             || IsKeyedHasICKind(Self::kind(this))
@@ -2909,7 +2958,7 @@ impl FeedbackNexus {
                 );
             }
         }
-        internal_Tagged_c3d49::<Name, Tagged_HeapObject>::new()
+        <internal_Tagged_c3d49<Name>>::new()
     }
 
     /// For KeyedLoad ICs.
@@ -3181,7 +3230,7 @@ impl FeedbackNexus {
 impl FeedbackIterator {
     pub unsafe fn ctor(this: *mut Self, nexus: *const FeedbackNexus) {
         (*this).polymorphic_feedback_ = DirectHandle::<WeakFixedArray>::new();
-        (*this).map_ = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        (*this).map_ = <internal_Tagged_c3d49<Map>>::new();
         (*this).handler_ = Tagged_MaybeObject::internal_new_50c0a();
         (*this).done_ = false;
         (*this).index_ = -1;
@@ -3256,17 +3305,17 @@ impl FeedbackIterator {
         ));
         let mut heap_object = Tagged_HeapObject::new();
         while ((*this).index_ as u32) < length {
-            if TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+            if <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                 (*this).polymorphic_feedback_.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 (*this).index_ as u32,
             )
             .base
             .GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object)
             {
-                let handler = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                let handler = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                     (*this).polymorphic_feedback_.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                        as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                     (*this).index_.wrapping_add(Self::kHandlerOffset) as u32,
                 );
                 (*this).map_ = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Map>(
@@ -3312,28 +3361,28 @@ pub mod feedback_slot_kind {
     pub const kSetKeyedSloppy: u8 = 3;
     pub const kLastSloppyKind: u8 = kSetKeyedSloppy;
     /// Strict and language mode unaware kinds.
-    pub const kCall: u8 = 4;
-    pub const kLoadProperty: u8 = 5;
-    pub const kLoadGlobalNotInsideTypeof: u8 = 6;
-    pub const kLoadGlobalInsideTypeof: u8 = 7;
-    pub const kLoadKeyed: u8 = 8;
-    pub const kHasKeyed: u8 = 9;
-    pub const kStoreGlobalStrict: u8 = 10;
-    pub const kSetNamedStrict: u8 = 11;
-    pub const kDefineNamedOwn: u8 = 12;
-    pub const kDefineKeyedOwn: u8 = 13;
-    pub const kSetKeyedStrict: u8 = 14;
-    pub const kStoreInArrayLiteral: u8 = 15;
-    pub const kBinaryOp: u8 = 16;
-    pub const kCompareOp: u8 = 17;
-    pub const kDefineKeyedOwnPropertyInLiteral: u8 = 18;
-    pub const kLiteral: u8 = 19;
-    pub const kForIn: u8 = 20;
-    pub const kInstanceOf: u8 = 21;
-    pub const kTypeOf: u8 = 22;
-    pub const kCloneObject: u8 = 23;
-    pub const kStringAddAndInternalize: u8 = 24;
-    pub const kJumpLoop: u8 = 25;
+    pub const kCall: u8 = kLastSloppyKind + 1;
+    pub const kLoadProperty: u8 = kCall + 1;
+    pub const kLoadGlobalNotInsideTypeof: u8 = kLoadProperty + 1;
+    pub const kLoadGlobalInsideTypeof: u8 = kLoadGlobalNotInsideTypeof + 1;
+    pub const kLoadKeyed: u8 = kLoadGlobalInsideTypeof + 1;
+    pub const kHasKeyed: u8 = kLoadKeyed + 1;
+    pub const kStoreGlobalStrict: u8 = kHasKeyed + 1;
+    pub const kSetNamedStrict: u8 = kStoreGlobalStrict + 1;
+    pub const kDefineNamedOwn: u8 = kSetNamedStrict + 1;
+    pub const kDefineKeyedOwn: u8 = kDefineNamedOwn + 1;
+    pub const kSetKeyedStrict: u8 = kDefineKeyedOwn + 1;
+    pub const kStoreInArrayLiteral: u8 = kSetKeyedStrict + 1;
+    pub const kBinaryOp: u8 = kStoreInArrayLiteral + 1;
+    pub const kCompareOp: u8 = kBinaryOp + 1;
+    pub const kDefineKeyedOwnPropertyInLiteral: u8 = kCompareOp + 1;
+    pub const kLiteral: u8 = kDefineKeyedOwnPropertyInLiteral + 1;
+    pub const kForIn: u8 = kLiteral + 1;
+    pub const kInstanceOf: u8 = kForIn + 1;
+    pub const kTypeOf: u8 = kInstanceOf + 1;
+    pub const kCloneObject: u8 = kTypeOf + 1;
+    pub const kStringAddAndInternalize: u8 = kCloneObject + 1;
+    pub const kJumpLoop: u8 = kStringAddAndInternalize + 1;
     /// Always update this if the list above changes.
     pub const kLast: u8 = kJumpLoop;
 }
@@ -3341,8 +3390,8 @@ pub mod feedback_slot_kind {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct MapsAndHandlers {
-    pub maps_: MapHandles,
-    pub handlers_: DirectHandleSmallVector_Object_4,
+    pub maps_: DirectHandleSmallVector<Map, 4>,
+    pub handlers_: DirectHandleSmallVector<Object, 4>,
     pub handlers_reference_types_: SmallVector_i32_4,
 }
 
@@ -3355,14 +3404,14 @@ impl MapsAndHandlers {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         SmallVector_i32_4::base_dtor_3888b(&raw mut (*this).handlers_reference_types_);
-        DirectHandleSmallVector_Object_4::dtor(&raw mut (*this).handlers_);
-        MapHandles::dtor(&raw mut (*this).maps_);
+        <DirectHandleSmallVector<Object, 4>>::dtor(&raw mut (*this).handlers_);
+        <DirectHandleSmallVector<Map, 4>>::dtor(&raw mut (*this).maps_);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate) {
-        MapHandles::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(&raw mut (*this).maps_, isolate);
-        DirectHandleSmallVector_Object_4::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(
+        <DirectHandleSmallVector<Map, 4>>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(&raw mut (*this).maps_, isolate);
+        <DirectHandleSmallVector<Object, 4>>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(
             &raw mut (*this).handlers_,
             isolate,
         );
@@ -3370,15 +3419,17 @@ impl MapsAndHandlers {
     }
 
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { MapHandles::empty(&raw const (*this).maps_) }
+    pub unsafe fn empty(this: *const Self) -> bool {
+        <DirectHandleSmallVector<Map, 4>>::empty(&raw const (*this).maps_)
+    }
 
     #[inline]
-    pub unsafe fn size(this: *const Self) -> usize { MapHandles::size(&raw const (*this).maps_) }
+    pub unsafe fn size(this: *const Self) -> usize { <DirectHandleSmallVector<Map, 4>>::size(&raw const (*this).maps_) }
 
     #[inline]
     pub unsafe fn reserve(this: *mut Self, capacity: usize) {
-        MapHandles::reserve(&raw mut (*this).maps_, capacity);
-        DirectHandleSmallVector_Object_4::reserve(&raw mut (*this).handlers_, capacity);
+        <DirectHandleSmallVector<Map, 4>>::reserve(&raw mut (*this).maps_, capacity);
+        <DirectHandleSmallVector<Object, 4>>::reserve(&raw mut (*this).handlers_, capacity);
     }
 
     #[inline]
@@ -3387,11 +3438,11 @@ impl MapsAndHandlers {
         match *SmallVector_i32_4::op_index_const(&raw const (*this).handlers_reference_types_, i) {
             heap_object_reference_type::STRONG => {
                 handler = MaybeObjectDirectHandle::new_DirectHandle_Object(
-                    *DirectHandleSmallVector_Object_4::op_index_const(&raw const (*this).handlers_, i),
+                    *<DirectHandleSmallVector<Object, 4>>::op_index_const(&raw const (*this).handlers_, i),
                 );
             }
             heap_object_reference_type::WEAK => {
-                handler = MaybeObjectDirectHandle::Weak(*DirectHandleSmallVector_Object_4::op_index_const(
+                handler = MaybeObjectDirectHandle::Weak(*<DirectHandleSmallVector<Object, 4>>::op_index_const(
                     &raw const (*this).handlers_,
                     i,
                 ));
@@ -3399,19 +3450,19 @@ impl MapsAndHandlers {
             _ => {}
         }
         pair_DirectHandle_Map_aa6b::__Cr_new_T_T_155_a811d(
-            *MapHandles::op_index_const(&raw const (*this).maps_, i),
+            *<DirectHandleSmallVector<Map, 4>>::op_index_const(&raw const (*this).maps_, i),
             handler,
         )
     }
 
     #[inline]
     pub unsafe fn set_map(this: *mut Self, i: usize, map: DirectHandle<Map>) {
-        *MapHandles::op_index(&raw mut (*this).maps_, i) = map;
+        *<DirectHandleSmallVector<Map, 4>>::op_index(&raw mut (*this).maps_, i) = map;
     }
 
     #[inline]
     pub unsafe fn set_handler(this: *mut Self, i: usize, handler: MaybeObjectDirectHandle) {
-        *DirectHandleSmallVector_Object_4::op_index(&raw mut (*this).handlers_, i) =
+        *<DirectHandleSmallVector<Object, 4>>::op_index(&raw mut (*this).handlers_, i) =
             if handler.is_null() { DirectHandle::<Object>::new() } else { handler.object() };
         *SmallVector_i32_4::op_index(&raw mut (*this).handlers_reference_types_, i) = handler.reference_type();
     }
@@ -3446,8 +3497,8 @@ impl MapsAndHandlers_Iterator_ {
 impl MapsAndHandlers {
     #[inline]
     pub unsafe fn emplace_back(this: *mut Self, map: DirectHandle<Map>, handler: MaybeObjectDirectHandle) {
-        MapHandles::push_back(&raw mut (*this).maps_, map);
-        DirectHandleSmallVector_Object_4::push_back(
+        <DirectHandleSmallVector<Map, 4>>::push_back(&raw mut (*this).maps_, map);
+        <DirectHandleSmallVector<Object, 4>>::push_back(
             &raw mut (*this).handlers_,
             if handler.is_null() { DirectHandle::<Object>::new() } else { handler.object() },
         );
@@ -3510,14 +3561,17 @@ pub unsafe fn IsStoreInArrayLiteralICKind(kind: FeedbackSlotKind) -> bool {
 
 #[inline]
 pub unsafe fn GetLanguageModeFromSlotKind(kind: FeedbackSlotKind) -> LanguageMode {
+    const { assert!(feedback_slot_kind::kStoreGlobalSloppy <= feedback_slot_kind::kLastSloppyKind) };
+    const { assert!(feedback_slot_kind::kSetKeyedSloppy <= feedback_slot_kind::kLastSloppyKind) };
+    const { assert!(feedback_slot_kind::kSetNamedSloppy <= feedback_slot_kind::kLastSloppyKind) };
     if kind <= feedback_slot_kind::kLastSloppyKind { language_mode::kSloppy } else { language_mode::kStrict }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClosureFeedbackCellArray {
-    pub base: TaggedArrayBase_ebc1,
-    pub flexible_array_member_data_: [TaggedMember_FeedbackCell; 0],
+    pub base: TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
+    pub flexible_array_member_data_: [TaggedMember<FeedbackCell>; 0],
 }
 
 impl ClosureFeedbackCellArray {
@@ -3529,12 +3583,12 @@ impl ClosureFeedbackCellArray {
     }
 
     #[inline]
-    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember_FeedbackCell; 0] {
+    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember<FeedbackCell>; 0] {
         &raw const (*this).flexible_array_member_data_
     }
 
     #[inline]
-    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember_FeedbackCell; 0] {
+    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<FeedbackCell>; 0] {
         &raw mut (*this).flexible_array_member_data_
     }
 }
@@ -3545,13 +3599,13 @@ pub struct FeedbackVector {
     pub base: HeapObject,
     pub length_: i32,
     pub invocation_count_: atomic_i32,
-    pub invocation_count_before_stable_: __Cr_atomic_d82f7<u8, __Cr___atomic_base_b8bb1<u8>>,
+    pub invocation_count_before_stable_: atomic_u8,
     pub osr_state_: FeedbackVector_OsrState,
     pub flags_: FeedbackVector_Flags,
-    pub shared_function_info_: TaggedMember_SharedFunctionInfo,
-    pub closure_feedback_cell_array_: TaggedMember_ClosureFeedbackCellArray,
-    pub parent_feedback_cell_: TaggedMember_FeedbackCell,
-    pub flexible_array_member_data_: [TaggedMember_MaybeObject; 0],
+    pub shared_function_info_: TaggedMember<SharedFunctionInfo>,
+    pub closure_feedback_cell_array_: TaggedMember<ClosureFeedbackCellArray>,
+    pub parent_feedback_cell_: TaggedMember<FeedbackCell>,
+    pub flexible_array_member_data_: [TaggedMember<MaybeObject>; 0],
 }
 
 #[repr(C)]
@@ -3680,12 +3734,12 @@ impl FeedbackVector {
     pub unsafe fn OffsetOfDataStart_FeedbackVector() -> i32 { offset_of!(Self, flexible_array_member_data_) as i32 }
 
     #[inline]
-    pub unsafe fn raw_feedback_slots_const(this: *const Self) -> *const [TaggedMember_MaybeObject; 0] {
+    pub unsafe fn raw_feedback_slots_const(this: *const Self) -> *const [TaggedMember<MaybeObject>; 0] {
         &raw const (*this).flexible_array_member_data_
     }
 
     #[inline]
-    pub unsafe fn raw_feedback_slots(this: *mut Self) -> *mut [TaggedMember_MaybeObject; 0] {
+    pub unsafe fn raw_feedback_slots(this: *mut Self) -> *mut [TaggedMember<MaybeObject>; 0] {
         &raw mut (*this).flexible_array_member_data_
     }
 
@@ -3721,6 +3775,7 @@ pub struct FeedbackVectorSpec {
     /// A vector containing the parameter count for every create closure slot.
     pub create_closure_parameter_counts_: ZoneVector<u16>,
 }
+const _: () = assert!(size_of::<FeedbackSlotKind>() == size_of::<u8>());
 
 impl FeedbackVectorSpec {
     #[inline]
@@ -3789,6 +3844,7 @@ impl FeedbackVectorSpec {
 
     #[inline]
     pub unsafe fn GetStoreICSlot(this: *mut Self, language_mode: LanguageMode) -> FeedbackSlotKind {
+        const { assert!(LanguageModeSize == 2) };
         if is_strict(language_mode) { feedback_slot_kind::kSetNamedStrict } else { feedback_slot_kind::kSetNamedSloppy }
     }
 
@@ -3811,6 +3867,7 @@ impl FeedbackVectorSpec {
 
     #[inline]
     pub unsafe fn AddStoreGlobalICSlot(this: *mut Self, language_mode: LanguageMode) -> FeedbackSlot {
+        const { assert!(LanguageModeSize == 2) };
         Self::AddSlot(
             this,
             if is_strict(language_mode) {
@@ -3823,6 +3880,7 @@ impl FeedbackVectorSpec {
 
     #[inline]
     pub unsafe fn GetKeyedStoreICSlotKind(this: *mut Self, language_mode: LanguageMode) -> FeedbackSlotKind {
+        const { assert!(LanguageModeSize == 2) };
         if is_strict(language_mode) { feedback_slot_kind::kSetKeyedStrict } else { feedback_slot_kind::kSetKeyedSloppy }
     }
 
@@ -3959,7 +4017,7 @@ pub struct FeedbackMetadataIterator {
     /// to have a single iterator implementation for both "handlified" and raw
     /// pointer use cases.
     pub metadata_handle_: Handle<FeedbackMetadata>,
-    pub metadata_: internal_Tagged_c3d49<FeedbackMetadata, Tagged_HeapObject>,
+    pub metadata_: internal_Tagged_c3d49<FeedbackMetadata>,
     pub cur_slot_: FeedbackSlot,
     pub next_slot_: FeedbackSlot,
     pub slot_kind_: FeedbackSlotKind,
@@ -3971,7 +4029,7 @@ impl FeedbackMetadataIterator {
     pub unsafe fn new(metadata: Handle<FeedbackMetadata>) -> Self {
         Self {
             metadata_handle_: metadata,
-            metadata_: internal_Tagged_c3d49::<FeedbackMetadata, Tagged_HeapObject>::new(),
+            metadata_: <internal_Tagged_c3d49<FeedbackMetadata>>::new(),
             cur_slot_: FeedbackSlot::new(),
             next_slot_: FeedbackSlot::new_i32(0),
             slot_kind_: feedback_slot_kind::kInvalid,
@@ -3980,7 +4038,7 @@ impl FeedbackMetadataIterator {
 
     #[inline]
     pub unsafe fn new_Tagged_FeedbackMetadata(
-        metadata: internal_Tagged_c3d49<FeedbackMetadata, Tagged_HeapObject>,
+        metadata: internal_Tagged_c3d49<FeedbackMetadata>,
         no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> Self {
         Self {
@@ -3997,7 +4055,7 @@ impl FeedbackMetadataIterator {
     pub unsafe fn kind(this: *const Self) -> FeedbackSlotKind { (*this).slot_kind_ }
 
     #[inline]
-    pub unsafe fn metadata(this: *const Self) -> internal_Tagged_c3d49<FeedbackMetadata, Tagged_HeapObject> {
+    pub unsafe fn metadata(this: *const Self) -> internal_Tagged_c3d49<FeedbackMetadata> {
         if !(*this).metadata_handle_.base.is_null() {
             (*this).metadata_handle_.internal_op_deref_const_a21ff()
         } else {
@@ -4071,7 +4129,7 @@ pub struct FeedbackNexus {
     /// you have a handle to the vector that is better because more operations can
     /// be done, like allocation.
     pub vector_handle_: Handle<FeedbackVector>,
-    pub vector_: internal_Tagged_c3d49<FeedbackVector, Tagged_HeapObject>,
+    pub vector_: internal_Tagged_c3d49<FeedbackVector>,
     pub slot_: FeedbackSlot,
     pub kind_: FeedbackSlotKind,
     /// When using the background-thread configuration, a cache is used to
@@ -4085,7 +4143,7 @@ impl FeedbackNexus {
     pub unsafe fn config(this: *const Self) -> *const NexusConfig { &raw const (*this).config_ }
 
     #[inline]
-    pub unsafe fn vector(this: *const Self) -> internal_Tagged_c3d49<FeedbackVector, Tagged_HeapObject> {
+    pub unsafe fn vector(this: *const Self) -> internal_Tagged_c3d49<FeedbackVector> {
         if (*this).vector_handle_.base.is_null() {
             (*this).vector_
         } else {
@@ -4121,7 +4179,7 @@ impl FeedbackNexus {
 #[derive(Clone, Copy)]
 pub struct FeedbackIterator {
     pub polymorphic_feedback_: DirectHandle<WeakFixedArray>,
-    pub map_: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    pub map_: internal_Tagged_c3d49<Map>,
     pub handler_: Tagged_MaybeObject,
     pub done_: bool,
     pub index_: i32,
@@ -4133,7 +4191,7 @@ impl FeedbackIterator {
     pub unsafe fn done(this: *mut Self) -> bool { (*this).done_ }
 
     #[inline]
-    pub unsafe fn map(this: *mut Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> { (*this).map_ }
+    pub unsafe fn map(this: *mut Self) -> internal_Tagged_c3d49<Map> { (*this).map_ }
 
     #[inline]
     pub unsafe fn handler(this: *mut Self) -> Tagged_MaybeObject { (*this).handler_ }

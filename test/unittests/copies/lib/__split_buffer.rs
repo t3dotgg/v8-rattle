@@ -26,19 +26,18 @@ use crate::include::v8_traced_handle::TracedReference;
 use crate::lib::__algorithm::move_::__Cr_move__T_T_T_118_aa873;
 use crate::lib::__iterator::distance::__Cr_distance_T_T_73_400bf;
 use crate::lib::__iterator::move_iterator::move_iterator;
-use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__iterator::wrap_iter::{__wrap_iter, __wrap_iter_const_DictionaryEntry_string_ptr};
 use crate::lib::__memory::allocate_at_least::__Cr___allocate_at_least_T_usize_45_a6fd3;
 use crate::lib::__memory::allocator::{
     allocator, allocator_375c, allocator_3db1, allocator_75ea, allocator_77ff, allocator_AnyInvocable_fn,
-    allocator_Matcher_BasicBlock_ptr_ref, allocator_Matcher_Node_ptr, allocator_Matcher_u16_ref,
-    allocator_Matcher_u32_ref, allocator_Matcher_u8_ref, allocator_ce71, allocator_pair_u32_string,
-    allocator_string_view, allocator_tuple_CopyableAny_CopyableAny, allocator_tuple_tuple_CopyableAny,
+    allocator_DictionaryEntry_string, allocator_Matcher_BasicBlock_ptr_ref, allocator_Matcher_Node_ptr_ref,
+    allocator_Matcher_u16_ref, allocator_Matcher_u32_ref, allocator_Matcher_u8_ref, allocator_ce71,
+    allocator_optional_ASTNode, allocator_string_view, allocator_tuple_string, allocator_tuple_tuple_CopyableAny,
 };
 use crate::lib::__memory::allocator_traits::{
-    allocator_traits, allocator_traits_00ca, allocator_traits_allocator_DictionaryEntry_string,
-    allocator_traits_allocator_optional_ASTNode, allocator_traits_allocator_tuple_CopyableAny,
-    allocator_traits_allocator_tuple_list_CopyableAny, allocator_traits_allocator_tuple_string, allocator_traits_b670,
-    allocator_traits_f702, allocator_traits_ff4b,
+    allocator_traits, allocator_traits_00ca, allocator_traits_allocator_tuple_CopyableAny,
+    allocator_traits_allocator_tuple_list_CopyableAny, allocator_traits_b670, allocator_traits_f702,
+    allocator_traits_ff4b,
 };
 use crate::lib::__memory::shared_ptr::{
     __Cr_shared_ptr_TestInfo_012c5, __Cr_shared_ptr_TestInfo_01db1, __Cr_shared_ptr_TestInfo_03b8b,
@@ -51,7 +50,7 @@ use crate::lib::__memory::shared_ptr::{
     __Cr_shared_ptr_TestInfo_ac99e, __Cr_shared_ptr_TestInfo_ace03, __Cr_shared_ptr_TestInfo_acf37,
     __Cr_shared_ptr_TestInfo_b1149, __Cr_shared_ptr_TestInfo_b693c, __Cr_shared_ptr_TestInfo_d00de,
     __Cr_shared_ptr_TestInfo_d1edd, __Cr_shared_ptr_TestInfo_dd7a5, __Cr_shared_ptr_TestInfo_e090a,
-    __Cr_shared_ptr_TestInfo_e1c50, __Cr_shared_ptr_TestInfo_e733f, __Cr_shared_ptr_TestInfo_f29e3,
+    __Cr_shared_ptr_TestInfo_e1c50, __Cr_shared_ptr_TestInfo_e733f, __Cr_shared_ptr_TestInfo_f29e3, shared_ptr,
 };
 use crate::lib::__memory::unique_ptr::{
     unique_ptr_6b6d, unique_ptr_9903, unique_ptr_CachedData, unique_ptr_ConcurrentAllocationThread,
@@ -66,26 +65,25 @@ use crate::lib::__split_buffer::{
     __Cr___split_buffer_03b59, __Cr___split_buffer_1b0b7, __Cr___split_buffer_size_layout_4213_34213,
     __Cr___split_buffer_size_layout_7ae8_d7ae8, __Cr___split_buffer_size_layout_7fc1_47fc1,
     __Cr___split_buffer_size_layout_e771_0e771, __split_buffer_005b, __split_buffer_05e1, __split_buffer_079c,
-    __split_buffer_08cd, __split_buffer_09b4, __split_buffer_0eb8__ConstructTransaction, __split_buffer_0f7b,
-    __split_buffer_1124, __split_buffer_19a6, __split_buffer_1f7b__ConstructTransaction, __split_buffer_21ff,
-    __split_buffer_2248, __split_buffer_2795, __split_buffer_2a21, __split_buffer_2e03, __split_buffer_2fc5,
-    __split_buffer_30b5__ConstructTransaction, __split_buffer_320a, __split_buffer_365d__ConstructTransaction,
-    __split_buffer_3bcf, __split_buffer_3f36, __split_buffer_4126, __split_buffer_4169, __split_buffer_451a,
-    __split_buffer_45cf, __split_buffer_46fb, __split_buffer_48a6, __split_buffer_48de, __split_buffer_511d,
-    __split_buffer_5282__ConstructTransaction, __split_buffer_542d, __split_buffer_58e8, __split_buffer_5b4d,
-    __split_buffer_6496, __split_buffer_6ea4, __split_buffer_775d, __split_buffer_7ca7, __split_buffer_7cd5,
-    __split_buffer_7d6a, __split_buffer_7d83, __split_buffer_8334, __split_buffer_9206, __split_buffer_932d,
-    __split_buffer_9465, __split_buffer_9531__ConstructTransaction, __split_buffer_9666, __split_buffer_96a5,
+    __split_buffer_08cd, __split_buffer_09b4, __split_buffer_0eb8__ConstructTransaction, __split_buffer_1124,
+    __split_buffer_19a6, __split_buffer_1f7b__ConstructTransaction, __split_buffer_21ff, __split_buffer_2248,
+    __split_buffer_2795, __split_buffer_2a21, __split_buffer_2fc5, __split_buffer_30b5__ConstructTransaction,
+    __split_buffer_320a, __split_buffer_365d__ConstructTransaction, __split_buffer_3f36, __split_buffer_4126,
+    __split_buffer_4169, __split_buffer_451a, __split_buffer_45cf, __split_buffer_46fb, __split_buffer_48a6,
+    __split_buffer_48de, __split_buffer_511d, __split_buffer_5282__ConstructTransaction, __split_buffer_542d,
+    __split_buffer_58e8, __split_buffer_5b4d, __split_buffer_6496, __split_buffer_7ca7, __split_buffer_7d6a,
+    __split_buffer_7d83, __split_buffer_8334, __split_buffer_9206, __split_buffer_932d, __split_buffer_9465,
+    __split_buffer_9531__ConstructTransaction, __split_buffer_9666, __split_buffer_96a5,
     __split_buffer_9bdb__ConstructTransaction, __split_buffer_9ecf__ConstructTransaction,
     __split_buffer_AnyInvocable_fn_7b9a, __split_buffer_CopyableAny_08cf__ConstructTransaction,
     __split_buffer_DriverActionSpec_4953__ConstructTransaction, __split_buffer_EdgeSpec_a423__ConstructTransaction,
     __split_buffer_Edge_bd7a__ConstructTransaction, __split_buffer_Entry_ca08__ConstructTransaction,
     __split_buffer_FieldType_db25__ConstructTransaction, __split_buffer_FuzzBinopOp_7e6b__ConstructTransaction,
     __split_buffer_FuzzTest_ptr_7525__ConstructTransaction, __split_buffer_Input_ptr_0606__ConstructTransaction,
-    __split_buffer_Matcher_Node_ptr_22a5, __split_buffer_Matcher_u16_ref_0fb9, __split_buffer_Matcher_u32_ref_1a64,
-    __split_buffer_Matcher_u8_ref_4f84, __split_buffer_Module_6210__ConstructTransaction,
-    __split_buffer_Prefilter_ptr_8b48__ConstructTransaction, __split_buffer_RecursionGroup_aaa8__ConstructTransaction,
-    __split_buffer_Regexp_ptr_dc73__ConstructTransaction, __split_buffer_SnapshotData_ptr_2d31__ConstructTransaction,
+    __split_buffer_Matcher_u16_ref_0fb9, __split_buffer_Matcher_u32_ref_1a64, __split_buffer_Matcher_u8_ref_4f84,
+    __split_buffer_Module_6210__ConstructTransaction, __split_buffer_Prefilter_ptr_8b48__ConstructTransaction,
+    __split_buffer_RecursionGroup_aaa8__ConstructTransaction, __split_buffer_Regexp_ptr_dc73__ConstructTransaction,
+    __split_buffer_SnapshotData_ptr_2d31__ConstructTransaction,
     __split_buffer_SnapshotData_ptr_a65f__ConstructTransaction,
     __split_buffer_SnapshotData_ptr_c39b__ConstructTransaction,
     __split_buffer_SourceModuleSpec_ebf9__ConstructTransaction, __split_buffer_StackEntry_097f,
@@ -93,14 +91,15 @@ use crate::lib::__split_buffer::{
     __split_buffer_StmtSpec_df92__ConstructTransaction, __split_buffer_SubType_0904__ConstructTransaction,
     __split_buffer_Thread_ptr_c500__ConstructTransaction, __split_buffer_ValType_7f4e__ConstructTransaction,
     __split_buffer_Value_cf02__ConstructTransaction, __split_buffer_a5e9__ConstructTransaction,
-    __split_buffer_array_i32_4_bb3b, __split_buffer_array_u8_16_a329, __split_buffer_ba90, __split_buffer_bccc,
-    __split_buffer_c69c__ConstructTransaction, __split_buffer_c6b7, __split_buffer_cd79__ConstructTransaction,
-    __split_buffer_cea7, __split_buffer_dc67__ConstructTransaction, __split_buffer_e277, __split_buffer_e32f,
-    __split_buffer_e7e6__ConstructTransaction, __split_buffer_e804__ConstructTransaction,
-    __split_buffer_f6c1__ConstructTransaction, __split_buffer_f77b__ConstructTransaction, __split_buffer_fc3a,
-    __split_buffer_fe6c, __split_buffer_i16_cca8__ConstructTransaction, __split_buffer_i32_1aae,
-    __split_buffer_i32_9647, __split_buffer_i8_ptr_50b9__ConstructTransaction, __split_buffer_pair_f64_usize_4792,
-    __split_buffer_pair_u32_string_1b66, __split_buffer_pair_usize_i32_0156, __split_buffer_size_layout_00ca,
+    __split_buffer_array_i32_4_bb3b, __split_buffer_array_u8_16_a329, __split_buffer_b19e, __split_buffer_ba90,
+    __split_buffer_bccc, __split_buffer_c69c__ConstructTransaction, __split_buffer_c6b7,
+    __split_buffer_cd79__ConstructTransaction, __split_buffer_cea7, __split_buffer_dc67__ConstructTransaction,
+    __split_buffer_e277, __split_buffer_e32f, __split_buffer_e7e6, __split_buffer_e7e6__ConstructTransaction,
+    __split_buffer_e804__ConstructTransaction, __split_buffer_f6c1__ConstructTransaction,
+    __split_buffer_f77b__ConstructTransaction, __split_buffer_fc3a, __split_buffer_fe6c,
+    __split_buffer_i16_cca8__ConstructTransaction, __split_buffer_i32_1aae, __split_buffer_i32_9647,
+    __split_buffer_i8_ptr_50b9__ConstructTransaction, __split_buffer_optional_ASTNode_dbb1,
+    __split_buffer_pair_f64_usize_4792, __split_buffer_pair_usize_i32_0156, __split_buffer_size_layout_00ca,
     __split_buffer_size_layout_04d8, __split_buffer_size_layout_04e4, __split_buffer_size_layout_0956,
     __split_buffer_size_layout_09b0, __split_buffer_size_layout_0b0b, __split_buffer_size_layout_0d47,
     __split_buffer_size_layout_0d63, __split_buffer_size_layout_0e77, __split_buffer_size_layout_0fa5,
@@ -135,10 +134,12 @@ use crate::lib::__split_buffer::{
     __split_buffer_size_layout_e71c, __split_buffer_size_layout_e911, __split_buffer_size_layout_ebae,
     __split_buffer_size_layout_ee0d, __split_buffer_size_layout_ef52, __split_buffer_size_layout_f398,
     __split_buffer_size_layout_f8b9, __split_buffer_size_layout_fa19, __split_buffer_string_view_d355,
-    __split_buffer_string_view_d355__ConstructTransaction,
+    __split_buffer_string_view_d355__ConstructTransaction, __split_buffer_tuple_string_6d62,
 };
 use crate::lib::__type_traits::integral_constant::integral_constant;
-use crate::lib::__utility::pair::{pair, pair_fn_const_void_ptr, pair_span_const_u8_9d38};
+use crate::lib::__utility::pair::{
+    pair, pair_const_u32_string, pair_fn_const_void_ptr, pair_span_const_u8_9d38, pair_string_Regexp_ptr,
+};
 use crate::lib::__vector::vector::{__Cr_vector_Edge_d92ad, vector_JsType, vector_i32, vector_u16};
 use crate::lib::json::value::Value;
 use crate::lib::list::{
@@ -147,22 +148,22 @@ use crate::lib::list::{
     list_tuple_u8_ElementOfImplCorpusType,
 };
 use crate::lib::map::map_i32_i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::abseil_cpp::absl::functional::any_invocable::AnyInvocable;
 use crate::lib::third_party::abseil_cpp::absl::functional::internal::any_invocable::{CoreImpl_0_void_ce91, Impl};
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_split_internal::Splitter_ByChar_AllowEmpty_string_view_ConvertToContainer_vector_string_view_string_view_call_raw_view;
 use crate::lib::tuple::{
-    __Cr_tuple_273e7, __Cr_tuple_39ed7, tuple_1705, tuple_225c, tuple_292b, tuple_4b37, tuple_59c5, tuple_5abf,
-    tuple_5bd2, tuple_7018, tuple_7caf, tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny,
-    tuple_CopyableAny_7dda, tuple_CopyableAny_aefe, tuple_ElementOfImplCorpusType_u8, tuple_array_i32_4, tuple_b38f,
-    tuple_c20e, tuple_cefd, tuple_d73d, tuple_f893, tuple_fff1, tuple_i32_i32_tuple_i32, tuple_i32_i32_vector_u8,
-    tuple_i32_i32_vector_u8_bool, tuple_list_i32_list_i32, tuple_string_CopyableAny, tuple_string_string,
-    tuple_vector_i32_i32,
+    __Cr_tuple_39ed7, tuple_1705, tuple_225c, tuple_292b, tuple_4b37, tuple_59c5, tuple_5abf, tuple_5bd2, tuple_7018,
+    tuple_7caf, tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda,
+    tuple_CopyableAny_CopyableAny, tuple_CopyableAny_aefe, tuple_ElementOfImplCorpusType_u8, tuple_array_i32_4,
+    tuple_b38f, tuple_c20e, tuple_cefd, tuple_d73d, tuple_f893, tuple_fff1, tuple_i32_i32_tuple_i32,
+    tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool, tuple_list_i32_list_i32, tuple_string_CopyableAny,
+    tuple_string_string, tuple_u8_ElementOfImplCorpusType, tuple_vector_i32_i32,
 };
 use crate::lib::variant::{
     variant_00fe, variant_37e9, variant_CopyableAny_dc04, variant_CopyableAny_f486,
-    variant_ElementOfImplCorpusType_u32, variant_ExitCodeT_SignalT, variant_d3fa, variant_e1d0, variant_ede0,
-    variant_i8_ElementOfImplCorpusType,
+    variant_ElementOfImplCorpusType_i32, variant_ElementOfImplCorpusType_u32, variant_ExitCodeT_SignalT, variant_d3fa,
+    variant_e1d0, variant_ede0, variant_i8_ElementOfImplCorpusType,
 };
 use crate::src::codegen::source_position_table::PositionTableEntry;
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
@@ -173,7 +174,7 @@ use crate::src::compiler::backend::instruction::{
 use crate::src::compiler::feedback_source::FeedbackSource;
 use crate::src::compiler::node::Node;
 use crate::src::compiler::operator::Operator;
-use crate::src::compiler::persistent_map::PersistentMap_i32_i32;
+use crate::src::compiler::persistent_map::compiler_PersistentMap_7814f;
 use crate::src::compiler::schedule::BasicBlock;
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::debug::interface_types::Location;
@@ -185,6 +186,7 @@ use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::property_details::PropertyDetails;
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::profiler::heap_snapshot_generator::HeapGraphEdge;
 use crate::src::sandbox::segmented_table::SegmentedTableBase_SegmentBase;
 use crate::src::tasks::cancelable_task::TryAbortResult;
@@ -246,7 +248,6 @@ use crate::test_::unittests::copies::lib::__memory::uninitialized_algorithms::{
     __uninitialized_allocator_relocate_f92b, __uninitialized_allocator_relocate_fd6d,
 };
 use crate::test_::unittests::copies::lib::list::list_24c3;
-use crate::test_::unittests::copies::lib::tuple::__tuple_impl_d752;
 use crate::test_::unittests::copies::lib::variant::{variant_09ab, variant_1f78};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
     Matcher_TryAbortResult_ref, Matcher_i32_ref,
@@ -279,6 +280,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::io::FilePathAndData;
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::{FuzzTest, FuzzTestFuzzerImpl_Input};
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::IRObject;
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::ExpectationBase;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::TestInfo;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
     Matcher, MatcherDescriberInterface, Matcher_f37d, Matcher_string_ref,
@@ -535,14 +537,14 @@ impl __split_buffer_size_layout_150c {
     #[inline]
     pub unsafe fn __relocate_DictionaryEntry_string_ptr_ref(
         this: *mut Self,
-        __first: *mut *mut DictionaryEntry<string>,
+        __first: *mut *mut DictionaryEntry<basic_string<i8>>,
         __n: *mut usize,
         __capacity: *mut usize,
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_d140(
-            this as *mut allocator<DictionaryEntry<string>>,
+            this as *mut allocator_DictionaryEntry_string,
             *__first,
             last,
             new_begin,
@@ -556,17 +558,17 @@ impl __split_buffer_size_layout_150c {
     #[inline]
     pub unsafe fn __relocate_with_pivot_DictionaryEntry_string_ptr(
         this: *mut Self,
-        __pivot: *mut DictionaryEntry<string>,
-        __first: *mut *mut DictionaryEntry<string>,
+        __pivot: *mut DictionaryEntry<basic_string<i8>>,
+        __first: *mut *mut DictionaryEntry<basic_string<i8>>,
         __n: *mut usize,
         __capacity: *mut usize,
-    ) -> *mut DictionaryEntry<string> {
+    ) -> *mut DictionaryEntry<basic_string<i8>> {
         let result = (*this).__begin_;
         let last = (*__first).add(*__n);
         // We relocate elements in reverse order to ensure that a throwing relocation operation leaves the
         // buffer in a valid state.
         __uninitialized_allocator_relocate_d140(
-            this as *mut allocator<DictionaryEntry<string>>,
+            this as *mut allocator_DictionaryEntry_string,
             __pivot,
             last,
             Self::end(this),
@@ -576,7 +578,7 @@ impl __split_buffer_size_layout_150c {
         *__n = (*__n).wrapping_sub(relocated_so_far as usize); // The objects in [__pivot, __last) have been destroyed by relocating them.
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         __uninitialized_allocator_relocate_d140(
-            this as *mut allocator<DictionaryEntry<string>>,
+            this as *mut allocator_DictionaryEntry_string,
             *__first,
             __pivot,
             new_begin,
@@ -892,12 +894,7 @@ impl __split_buffer_size_layout_aec3 {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_82c8(
-            this as *mut allocator<__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>>,
-            *__first,
-            last,
-            new_begin,
-        );
+        __uninitialized_allocator_relocate_82c8(this as *mut allocator_optional_ASTNode, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -955,14 +952,14 @@ impl __split_buffer_size_layout_35f7 {
     #[inline]
     pub unsafe fn __relocate_tuple_CopyableAny_CopyableAny_ptr_ref(
         this: *mut Self,
-        __first: *mut *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        __first: *mut *mut tuple_CopyableAny_CopyableAny,
         __n: *mut usize,
         __capacity: *mut usize,
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
         __uninitialized_allocator_relocate_91fc(
-            this as *mut allocator_tuple_CopyableAny_CopyableAny,
+            this as *mut allocator<tuple_CopyableAny_CopyableAny>,
             *__first,
             last,
             new_begin,
@@ -1696,13 +1693,13 @@ impl __split_buffer_size_layout_39e2 {
     #[inline]
     pub unsafe fn __relocate_Matcher_Node_ptr_ptr_ref(
         this: *mut Self,
-        __first: *mut *mut Matcher<*mut Node, *mut Node>,
+        __first: *mut *mut Matcher<*mut Node>,
         __n: *mut usize,
         __capacity: *mut usize,
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_6c1a(this as *mut allocator_Matcher_Node_ptr, *__first, last, new_begin);
+        __uninitialized_allocator_relocate_6c1a(this as *mut allocator<Matcher<*mut Node>>, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -1720,12 +1717,7 @@ impl __split_buffer_size_layout_64df {
     ) {
         let new_begin = (*this).__begin_.offset((*__n as isize).wrapping_neg());
         let last = (*__first).add(*__n);
-        __uninitialized_allocator_relocate_3db4(
-            this as *mut allocator<Matcher<*const *mut Node, *mut Node>>,
-            *__first,
-            last,
-            new_begin,
-        );
+        __uninitialized_allocator_relocate_3db4(this as *mut allocator_Matcher_Node_ptr_ref, *__first, last, new_begin);
         Self::__set_valid_range(this, new_begin, Self::end(this));
         *__n = 0;
         Self::__swap_layouts(this, __first, __n, __capacity);
@@ -2112,10 +2104,10 @@ impl rt::Destroy for __split_buffer_AnyInvocable_fn_7b9a {
     }
 }
 
-impl rt::Destroy for __Cr___split_buffer_03b59<*const string> {
+impl rt::Destroy for __Cr___split_buffer_03b59<*const basic_string<i8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<*const string>) {
-        __Cr___split_buffer_03b59::<*const string>::__Cr_dtor_ac4b1(this)
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<*const basic_string<i8>>) {
+        __Cr___split_buffer_03b59::<*const basic_string<i8>>::__Cr_dtor_ac4b1(this)
     }
 }
 
@@ -2235,11 +2227,9 @@ impl rt::Destroy for __Cr___split_buffer_03b59<CopyableAny> {
     }
 }
 
-impl rt::Destroy for __Cr___split_buffer_03b59<DictionaryEntry<string>> {
+impl rt::Destroy for __split_buffer_e7e6 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<DictionaryEntry<string>>) {
-        __Cr___split_buffer_03b59::<DictionaryEntry<string>>::__Cr_dtor_6b120(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer_e7e6) { __split_buffer_e7e6::__Cr_dtor_6b120(this) }
 }
 
 impl rt::Destroy for __Cr___split_buffer_03b59<DictionaryEntry<vector_i32>> {
@@ -2581,12 +2571,10 @@ impl rt::Destroy for __Cr___split_buffer_03b59<map_i32_i32> {
     }
 }
 
-impl rt::Destroy for __Cr___split_buffer_03b59<__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>> {
+impl rt::Destroy for __split_buffer_optional_ASTNode_dbb1 {
     #[inline(always)]
-    unsafe fn destroy(
-        this: *mut __Cr___split_buffer_03b59<__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>>,
-    ) {
-        __Cr___split_buffer_03b59::<__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>>::__Cr_dtor_4bd6e(this)
+    unsafe fn destroy(this: *mut __split_buffer_optional_ASTNode_dbb1) {
+        __split_buffer_optional_ASTNode_dbb1::__Cr_dtor_4bd6e(this)
     }
 }
 
@@ -2609,15 +2597,17 @@ impl rt::Destroy for __Cr___split_buffer_03b59<pair_span_const_u8_9d38> {
     }
 }
 
-impl rt::Destroy for __split_buffer_7cd5 {
+impl rt::Destroy for __Cr___split_buffer_03b59<pair_string_Regexp_ptr> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_7cd5) { __split_buffer_7cd5::__Cr_dtor_63f4f(this) }
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<pair_string_Regexp_ptr>) {
+        __Cr___split_buffer_03b59::<pair_string_Regexp_ptr>::__Cr_dtor_63f4f(this)
+    }
 }
 
-impl rt::Destroy for __split_buffer_pair_u32_string_1b66 {
+impl rt::Destroy for __Cr___split_buffer_03b59<pair_const_u32_string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_pair_u32_string_1b66) {
-        __split_buffer_pair_u32_string_1b66::__Cr_dtor_51eb3(this)
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<pair_const_u32_string>) {
+        __Cr___split_buffer_03b59::<pair_const_u32_string>::__Cr_dtor_51eb3(this)
     }
 }
 
@@ -2640,9 +2630,11 @@ impl rt::Destroy for __Cr___split_buffer_03b59<pair_fn_const_void_ptr> {
     }
 }
 
-impl rt::Destroy for __split_buffer_0f7b {
+impl rt::Destroy for __Cr___split_buffer_03b59<shared_ptr<ExpectationBase>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_0f7b) { __split_buffer_0f7b::__Cr_dtor_f1385(this) }
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<shared_ptr<ExpectationBase>>) {
+        __Cr___split_buffer_03b59::<shared_ptr<ExpectationBase>>::__Cr_dtor_f1385(this)
+    }
 }
 
 impl rt::Destroy for __Cr___split_buffer_03b59<__Cr_shared_ptr_TestInfo_32115> {
@@ -2911,9 +2903,11 @@ impl rt::Destroy for __Cr___split_buffer_03b59<tuple_CopyableAny_aefe> {
     }
 }
 
-impl rt::Destroy for __split_buffer_2e03 {
+impl rt::Destroy for __Cr___split_buffer_03b59<tuple_CopyableAny_CopyableAny> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_2e03) { __split_buffer_2e03::__Cr_dtor_5a399(this) }
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<tuple_CopyableAny_CopyableAny>) {
+        __Cr___split_buffer_03b59::<tuple_CopyableAny_CopyableAny>::__Cr_dtor_5a399(this)
+    }
 }
 
 impl rt::Destroy for __Cr___split_buffer_03b59<__Cr_tuple_39ed7<CopyableAny>> {
@@ -3119,10 +3113,10 @@ impl rt::Destroy for __Cr___split_buffer_03b59<tuple_string_string> {
     }
 }
 
-impl rt::Destroy for __Cr___split_buffer_03b59<__Cr_tuple_39ed7<string>> {
+impl rt::Destroy for __split_buffer_tuple_string_6d62 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<__Cr_tuple_39ed7<string>>) {
-        __Cr___split_buffer_03b59::<__Cr_tuple_39ed7<string>>::__Cr_dtor_9bdd6(this)
+    unsafe fn destroy(this: *mut __split_buffer_tuple_string_6d62) {
+        __split_buffer_tuple_string_6d62::__Cr_dtor_9bdd6(this)
     }
 }
 
@@ -3206,9 +3200,11 @@ impl rt::Destroy for __Cr___split_buffer_03b59<tuple_vector_i32_i32> {
     }
 }
 
-impl rt::Destroy for __split_buffer_6ea4 {
+impl rt::Destroy for __Cr___split_buffer_03b59<tuple_u8_ElementOfImplCorpusType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_6ea4) { __split_buffer_6ea4::__Cr_dtor_ac4b1(this) }
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<tuple_u8_ElementOfImplCorpusType>) {
+        __Cr___split_buffer_03b59::<tuple_u8_ElementOfImplCorpusType>::__Cr_dtor_ac4b1(this)
+    }
 }
 
 impl rt::Destroy for __Cr___split_buffer_03b59<__Cr_tuple_39ed7<u32>> {
@@ -3379,9 +3375,11 @@ impl rt::Destroy for __Cr___split_buffer_03b59<variant_ede0> {
     }
 }
 
-impl rt::Destroy for __split_buffer_3bcf {
+impl rt::Destroy for __Cr___split_buffer_03b59<variant_ElementOfImplCorpusType_i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_3bcf) { __split_buffer_3bcf::__Cr_dtor_ac4b1(this) }
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<variant_ElementOfImplCorpusType_i32>) {
+        __Cr___split_buffer_03b59::<variant_ElementOfImplCorpusType_i32>::__Cr_dtor_ac4b1(this)
+    }
 }
 
 impl rt::Destroy for __Cr___split_buffer_03b59<variant_d3fa> {
@@ -3510,18 +3508,16 @@ impl rt::Destroy for __split_buffer_fe6c {
     }
 }
 
-impl rt::Destroy for __split_buffer_Matcher_Node_ptr_22a5 {
+impl rt::Destroy for __Cr___split_buffer_03b59<Matcher<*mut Node>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_Matcher_Node_ptr_22a5) {
-        __split_buffer_Matcher_Node_ptr_22a5::__Cr_dtor_5a249::<*mut Node>(this)
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<Matcher<*mut Node>>) {
+        __Cr___split_buffer_03b59::<Matcher<*mut Node>>::__Cr_dtor_5a249::<*mut Node>(this)
     }
 }
 
-impl rt::Destroy for __Cr___split_buffer_03b59<Matcher<*const *mut Node, *mut Node>> {
+impl rt::Destroy for __split_buffer_b19e {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<Matcher<*const *mut Node, *mut Node>>) {
-        __Cr___split_buffer_03b59::<Matcher<*const *mut Node, *mut Node>>::__Cr_dtor_5a249::<*const *mut Node>(this)
-    }
+    unsafe fn destroy(this: *mut __split_buffer_b19e) { __split_buffer_b19e::__Cr_dtor_5a249::<*const *mut Node>(this) }
 }
 
 impl rt::Destroy for __split_buffer_2248 {
@@ -3920,9 +3916,11 @@ impl rt::Destroy for __Cr___split_buffer_03b59<SegmentedTableBase_SegmentBase> {
     }
 }
 
-impl rt::Destroy for __split_buffer_775d {
+impl rt::Destroy for __Cr___split_buffer_03b59<internal_Tagged_c3d49<FixedArray>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __split_buffer_775d) { __split_buffer_775d::__Cr_dtor_ac4b1(this) }
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<internal_Tagged_c3d49<FixedArray>>) {
+        __Cr___split_buffer_03b59::<internal_Tagged_c3d49<FixedArray>>::__Cr_dtor_ac4b1(this)
+    }
 }
 
 impl rt::Destroy for __Cr___split_buffer_03b59<WasmCodePointer> {
@@ -3995,10 +3993,10 @@ impl rt::Destroy for __Cr___split_buffer_03b59<InstructionSequenceTest_LoopData>
     }
 }
 
-impl rt::Destroy for __Cr___split_buffer_03b59<PersistentMap_i32_i32> {
+impl rt::Destroy for __Cr___split_buffer_03b59<compiler_PersistentMap_7814f<i32>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<PersistentMap_i32_i32>) {
-        __Cr___split_buffer_03b59::<PersistentMap_i32_i32>::__Cr_dtor_ac4b1(this)
+    unsafe fn destroy(this: *mut __Cr___split_buffer_03b59<compiler_PersistentMap_7814f<i32>>) {
+        __Cr___split_buffer_03b59::<compiler_PersistentMap_7814f<i32>>::__Cr_dtor_ac4b1(this)
     }
 }
 
@@ -4538,7 +4536,7 @@ impl __Cr___split_buffer_03b59<CopyableAny> {
     }
 }
 
-impl __Cr___split_buffer_03b59<DictionaryEntry<string>> {
+impl __split_buffer_e7e6 {
     #[inline]
     pub unsafe fn __Cr_clear_bc718(this: *mut Self) {
         Self::__destruct_at_end_DictionaryEntry_string_ptr(
@@ -4550,7 +4548,7 @@ impl __Cr___split_buffer_03b59<DictionaryEntry<string>> {
     #[inline]
     pub unsafe fn __destruct_at_end_DictionaryEntry_string_ptr(
         this: *mut Self,
-        __new_last: *mut DictionaryEntry<string>,
+        __new_last: *mut DictionaryEntry<basic_string<i8>>,
     ) {
         Self::__destruct_at_end_DictionaryEntry_string_ptr_false_type(
             this,
@@ -4562,7 +4560,7 @@ impl __Cr___split_buffer_03b59<DictionaryEntry<string>> {
     #[inline]
     pub unsafe fn __construct_at_end_with_size_aee5(
         this: *mut Self,
-        mut __first: __wrap_iter<*const DictionaryEntry<string>>,
+        mut __first: __wrap_iter_const_DictionaryEntry_string_ptr,
         __n: usize,
     ) {
         let mut tx = __split_buffer_e7e6__ConstructTransaction::new(
@@ -4572,27 +4570,27 @@ impl __Cr___split_buffer_03b59<DictionaryEntry<string>> {
         );
         let _tx = rt::guard(&raw mut tx);
         while tx.__pos_ != tx.__end_ {
-            allocator_traits_allocator_DictionaryEntry_string::construct_b5e4(
+            allocator_traits::<allocator_DictionaryEntry_string>::construct_b5e4(
                 *__split_buffer_size_layout_150c::__get_allocator(this as *mut __split_buffer_size_layout_150c),
                 tx.__pos_,
                 __first.op_deref(),
             );
             tx.__pos_ = tx.__pos_.add(1);
-            __wrap_iter::<*const DictionaryEntry<string>>::__Cr_op_inc_9f5ff(&raw mut __first);
+            __wrap_iter_const_DictionaryEntry_string_ptr::__Cr_op_inc_9f5ff(&raw mut __first);
         }
     }
 
     #[inline]
     pub unsafe fn __destruct_at_end_DictionaryEntry_string_ptr_false_type(
         this: *mut Self,
-        __new_last: *mut DictionaryEntry<string>,
+        __new_last: *mut DictionaryEntry<basic_string<i8>>,
         p2: integral_constant<bool>,
     ) {
         let mut end = __split_buffer_size_layout_150c::end(this as *mut __split_buffer_size_layout_150c);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
-            allocator_traits_allocator_DictionaryEntry_string::destroy_DictionaryEntry_string_0(
+            allocator_traits::<allocator_DictionaryEntry_string>::destroy_DictionaryEntry_string_0(
                 *__split_buffer_size_layout_150c::__get_allocator(this as *mut __split_buffer_size_layout_150c),
                 end,
             );
@@ -4604,7 +4602,7 @@ impl __Cr___split_buffer_03b59<DictionaryEntry<string>> {
     pub unsafe fn __Cr_dtor_6b120(this: *mut Self) {
         Self::__Cr_clear_bc718(this);
         if !__split_buffer_size_layout_150c::__front_cap(this as *mut __split_buffer_size_layout_150c).is_null() {
-            allocator_traits_allocator_DictionaryEntry_string::__Cr_deallocate_T_T_usize_3a201(
+            allocator_traits::<allocator_DictionaryEntry_string>::__Cr_deallocate_T_T_usize_3a201(
                 __split_buffer_size_layout_150c::__get_allocator(this as *mut __split_buffer_size_layout_150c),
                 __split_buffer_size_layout_150c::__front_cap(this as *mut __split_buffer_size_layout_150c),
                 __split_buffer_size_layout_150c::capacity(this as *const __split_buffer_size_layout_150c),
@@ -5289,7 +5287,7 @@ impl __Cr___split_buffer_03b59<map_i32_i32> {
     }
 }
 
-impl __Cr___split_buffer_03b59<__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>> {
+impl __split_buffer_optional_ASTNode_dbb1 {
     #[inline]
     pub unsafe fn __Cr_clear_8dc97(this: *mut Self) {
         Self::__destruct_at_end_optional_ASTNode_ptr(
@@ -5316,7 +5314,7 @@ impl __Cr___split_buffer_03b59<__Cr_optional_695cf<ASTNode, __optional_move_base
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
-            allocator_traits_allocator_optional_ASTNode::destroy_optional_ASTNode_0(
+            allocator_traits::<allocator_optional_ASTNode>::destroy_optional_ASTNode_0(
                 *__split_buffer_size_layout_aec3::__get_allocator(this as *mut __split_buffer_size_layout_aec3),
                 end,
             );
@@ -5328,7 +5326,7 @@ impl __Cr___split_buffer_03b59<__Cr_optional_695cf<ASTNode, __optional_move_base
     pub unsafe fn __Cr_dtor_4bd6e(this: *mut Self) {
         Self::__Cr_clear_8dc97(this);
         if !__split_buffer_size_layout_aec3::__front_cap(this as *mut __split_buffer_size_layout_aec3).is_null() {
-            allocator_traits_allocator_optional_ASTNode::__Cr_deallocate_T_T_usize_3a201(
+            allocator_traits::<allocator_optional_ASTNode>::__Cr_deallocate_T_T_usize_3a201(
                 __split_buffer_size_layout_aec3::__get_allocator(this as *mut __split_buffer_size_layout_aec3),
                 __split_buffer_size_layout_aec3::__front_cap(this as *mut __split_buffer_size_layout_aec3),
                 __split_buffer_size_layout_aec3::capacity(this as *const __split_buffer_size_layout_aec3),
@@ -5389,7 +5387,7 @@ impl __Cr___split_buffer_03b59<pair_span_const_u8_9d38> {
     }
 }
 
-impl __split_buffer_pair_u32_string_1b66 {
+impl __Cr___split_buffer_03b59<pair_const_u32_string> {
     #[inline]
     pub unsafe fn __Cr_clear_7d151(this: *mut Self) {
         Self::__destruct_at_end_pair_u32_string_ptr(
@@ -5399,21 +5397,21 @@ impl __split_buffer_pair_u32_string_1b66 {
     }
 
     #[inline]
-    pub unsafe fn __destruct_at_end_pair_u32_string_ptr(this: *mut Self, __new_last: *mut pair<u32, string>) {
+    pub unsafe fn __destruct_at_end_pair_u32_string_ptr(this: *mut Self, __new_last: *mut pair_const_u32_string) {
         Self::__destruct_at_end_pair_u32_string_ptr_false_type(this, __new_last, rt::zeroed!(integral_constant<bool>));
     }
 
     #[inline]
     pub unsafe fn __destruct_at_end_pair_u32_string_ptr_false_type(
         this: *mut Self,
-        __new_last: *mut pair<u32, string>,
+        __new_last: *mut pair_const_u32_string,
         p2: integral_constant<bool>,
     ) {
         let mut end = __split_buffer_size_layout_89d5::end(this as *mut __split_buffer_size_layout_89d5);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
-            allocator_traits::<allocator_pair_u32_string>::__Cr_destroy_T_T_372_477a5::<u32>(
+            allocator_traits::<allocator<pair_const_u32_string>>::__Cr_destroy_T_T_372_477a5::<u32>(
                 *__split_buffer_size_layout_89d5::__get_allocator(this as *mut __split_buffer_size_layout_89d5),
                 end,
             );
@@ -5425,7 +5423,7 @@ impl __split_buffer_pair_u32_string_1b66 {
     pub unsafe fn __Cr_dtor_51eb3(this: *mut Self) {
         Self::__Cr_clear_7d151(this);
         if !__split_buffer_size_layout_89d5::__front_cap(this as *mut __split_buffer_size_layout_89d5).is_null() {
-            allocator_traits::<allocator_pair_u32_string>::__Cr_deallocate_T_T_usize_3a201(
+            allocator_traits::<allocator<pair_const_u32_string>>::__Cr_deallocate_T_T_usize_3a201(
                 __split_buffer_size_layout_89d5::__get_allocator(this as *mut __split_buffer_size_layout_89d5),
                 __split_buffer_size_layout_89d5::__front_cap(this as *mut __split_buffer_size_layout_89d5),
                 __split_buffer_size_layout_89d5::capacity(this as *const __split_buffer_size_layout_89d5),
@@ -5554,7 +5552,7 @@ impl __Cr___split_buffer_03b59<tuple_CopyableAny_aefe> {
     }
 }
 
-impl __split_buffer_2e03 {
+impl __Cr___split_buffer_03b59<tuple_CopyableAny_CopyableAny> {
     #[inline]
     pub unsafe fn __Cr_clear_44f9b(this: *mut Self) {
         Self::__destruct_at_end_tuple_CopyableAny_CopyableAny_ptr(
@@ -5566,7 +5564,7 @@ impl __split_buffer_2e03 {
     #[inline]
     pub unsafe fn __destruct_at_end_tuple_CopyableAny_CopyableAny_ptr(
         this: *mut Self,
-        __new_last: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        __new_last: *mut tuple_CopyableAny_CopyableAny,
     ) {
         Self::__destruct_at_end_tuple_CopyableAny_CopyableAny_ptr_false_type(
             this,
@@ -5578,14 +5576,14 @@ impl __split_buffer_2e03 {
     #[inline]
     pub unsafe fn __destruct_at_end_tuple_CopyableAny_CopyableAny_ptr_false_type(
         this: *mut Self,
-        __new_last: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        __new_last: *mut tuple_CopyableAny_CopyableAny,
         p2: integral_constant<bool>,
     ) {
         let mut end = __split_buffer_size_layout_35f7::end(this as *mut __split_buffer_size_layout_35f7);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
-            allocator_traits::<allocator_tuple_CopyableAny_CopyableAny>::destroy_tuple_CopyableAny_CopyableAny_0(
+            allocator_traits::<allocator<tuple_CopyableAny_CopyableAny>>::destroy_tuple_CopyableAny_CopyableAny_0(
                 *__split_buffer_size_layout_35f7::__get_allocator(this as *mut __split_buffer_size_layout_35f7),
                 end,
             );
@@ -5597,7 +5595,7 @@ impl __split_buffer_2e03 {
     pub unsafe fn __Cr_dtor_5a399(this: *mut Self) {
         Self::__Cr_clear_44f9b(this);
         if !__split_buffer_size_layout_35f7::__front_cap(this as *mut __split_buffer_size_layout_35f7).is_null() {
-            allocator_traits::<allocator_tuple_CopyableAny_CopyableAny>::__Cr_deallocate_T_T_usize_3a201(
+            allocator_traits::<allocator<tuple_CopyableAny_CopyableAny>>::__Cr_deallocate_T_T_usize_3a201(
                 __split_buffer_size_layout_35f7::__get_allocator(this as *mut __split_buffer_size_layout_35f7),
                 __split_buffer_size_layout_35f7::__front_cap(this as *mut __split_buffer_size_layout_35f7),
                 __split_buffer_size_layout_35f7::capacity(this as *const __split_buffer_size_layout_35f7),
@@ -6611,7 +6609,7 @@ impl __Cr___split_buffer_03b59<tuple_string_string> {
     }
 }
 
-impl __Cr___split_buffer_03b59<__Cr_tuple_39ed7<string>> {
+impl __split_buffer_tuple_string_6d62 {
     #[inline]
     pub unsafe fn __Cr_clear_95bcc(this: *mut Self) {
         Self::__destruct_at_end_tuple_string_ptr(
@@ -6621,21 +6619,24 @@ impl __Cr___split_buffer_03b59<__Cr_tuple_39ed7<string>> {
     }
 
     #[inline]
-    pub unsafe fn __destruct_at_end_tuple_string_ptr(this: *mut Self, __new_last: *mut __Cr_tuple_39ed7<string>) {
+    pub unsafe fn __destruct_at_end_tuple_string_ptr(
+        this: *mut Self,
+        __new_last: *mut __Cr_tuple_39ed7<basic_string<i8>>,
+    ) {
         Self::__destruct_at_end_tuple_string_ptr_false_type(this, __new_last, rt::zeroed!(integral_constant<bool>));
     }
 
     #[inline]
     pub unsafe fn __destruct_at_end_tuple_string_ptr_false_type(
         this: *mut Self,
-        __new_last: *mut __Cr_tuple_39ed7<string>,
+        __new_last: *mut __Cr_tuple_39ed7<basic_string<i8>>,
         p2: integral_constant<bool>,
     ) {
         let mut end = __split_buffer_size_layout_4a94::end(this as *mut __split_buffer_size_layout_4a94);
         // Updating begin at every iteration is unnecessary because destruction can't throw.
         while __new_last != end {
             end = end.sub(1);
-            allocator_traits_allocator_tuple_string::destroy_tuple_string_0(
+            allocator_traits::<allocator_tuple_string>::destroy_tuple_string_0(
                 *__split_buffer_size_layout_4a94::__get_allocator(this as *mut __split_buffer_size_layout_4a94),
                 end,
             );
@@ -6647,7 +6648,7 @@ impl __Cr___split_buffer_03b59<__Cr_tuple_39ed7<string>> {
     pub unsafe fn __Cr_dtor_9bdd6(this: *mut Self) {
         Self::__Cr_clear_95bcc(this);
         if !__split_buffer_size_layout_4a94::__front_cap(this as *mut __split_buffer_size_layout_4a94).is_null() {
-            allocator_traits_allocator_tuple_string::__Cr_deallocate_T_T_usize_3a201(
+            allocator_traits::<allocator_tuple_string>::__Cr_deallocate_T_T_usize_3a201(
                 __split_buffer_size_layout_4a94::__get_allocator(this as *mut __split_buffer_size_layout_4a94),
                 __split_buffer_size_layout_4a94::__front_cap(this as *mut __split_buffer_size_layout_4a94),
                 __split_buffer_size_layout_4a94::capacity(this as *const __split_buffer_size_layout_4a94),

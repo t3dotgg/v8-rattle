@@ -9,7 +9,7 @@ use crate::include::v8_callbacks::kNoGCCallbackFlags;
 use crate::include::v8_internal::KB;
 use crate::include::v8_isolate::Isolate_Scope;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __atomic_base_i32_0, atomic_i32};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_i32};
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
@@ -18,7 +18,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_0051, vector_ElementOfImplCorpusType, vector_e4cb};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::CodeObjectRequiredTag;
 use crate::src::base::flags::Flags;
@@ -62,13 +62,13 @@ use crate::src::objects::casting::internal_Cast_Tagged_HeapObject_SourceLocation
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::code_kind;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::map::Map;
-use crate::src::objects::objects::{SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER};
+use crate::src::objects::objects::{Object, SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER};
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::slots::MemsetTagged_T;
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49};
@@ -153,9 +153,7 @@ pub unsafe fn CreateFixedArray(heap: *mut Heap, start: usize, size: u32) {
     HeapObject::set_map_after_allocation::<Isolate>(
         object.op_arrow(),
         Heap::isolate(heap),
-        internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-            ReadOnlyRoots::new(heap).fixed_array_map(),
-        ),
+        <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(ReadOnlyRoots::new(heap).fixed_array_map()),
         SKIP_WRITE_BARRIER,
     );
     let array = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<FixedArray>(
@@ -165,8 +163,8 @@ pub unsafe fn CreateFixedArray(heap: *mut Heap, start: usize, size: u32) {
     let length = size.wrapping_sub(FixedArray::OffsetOfDataStart_FixedArray() as u32) / kTaggedSize as u32;
     FixedArrayBase::set_length(array.op_arrow() as *mut FixedArrayBase, length);
     MemsetTagged_T::<CompressedObjectSlot>(
-        TaggedArrayBase_FixedArray_Object::internal_RawFieldOfFirstElement_const_04709(
-            array.op_arrow() as *const TaggedArrayBase_FixedArray_Object
+        <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
+            array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>
         )
         .base,
         Tagged_MaybeObject::internal_new_T_674_a92d7::<Undefined>(ReadOnlyRoots::new(heap).undefined_value()),
@@ -484,7 +482,7 @@ impl ConcurrentBlackAllocationThread_Run_Lambda {
 pub struct ConcurrentWriteBarrierThread {
     pub base: Thread,
     pub heap_: *mut Heap,
-    pub fixed_array_: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    pub fixed_array_: internal_Tagged_c3d49<FixedArray>,
     pub value_: Tagged_HeapObject,
 }
 
@@ -522,7 +520,7 @@ impl ConcurrentWriteBarrierThread {
     pub unsafe fn ctor(
         this: *mut Self,
         heap: *mut Heap,
-        fixed_array: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        fixed_array: internal_Tagged_c3d49<FixedArray>,
         value: Tagged_HeapObject,
     ) {
         Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(c"ThreadWithLocalHeap".as_ptr(), 0));
@@ -544,8 +542,8 @@ impl ConcurrentWriteBarrierThread {
         );
         let _local_heap = rt::guard(local_heap);
         let _unparked_scope = rt::scoped(UnparkedScope::new(local_heap));
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            (*this).fixed_array_.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            (*this).fixed_array_.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             0,
             Tagged_Object::new_TaggedImpl_1_usize((*this).value_.base),
             kDefaultMode,
@@ -558,7 +556,7 @@ impl ConcurrentWriteBarrierThread {
 pub struct ConcurrentRecordRelocSlotThread {
     pub base: Thread,
     pub heap_: *mut Heap,
-    pub code_: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+    pub code_: internal_Tagged_c3d49<Code>,
     pub value_: Tagged_HeapObject,
 }
 
@@ -593,12 +591,7 @@ impl ConcurrentRecordRelocSlotThread {
     pub unsafe fn dtor(this: *mut Self) { Thread::dtor(this as *mut Thread); }
 
     #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        heap: *mut Heap,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
-        value: Tagged_HeapObject,
-    ) {
+    pub unsafe fn ctor(this: *mut Self, heap: *mut Heap, code: internal_Tagged_c3d49<Code>, value: Tagged_HeapObject) {
         Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(c"ThreadWithLocalHeap".as_ptr(), 0));
         (*this).base.vptr = &raw const ConcurrentRecordRelocSlotThread_VTABLE.0.0.slots as *const rt::Table;
         (*this).heap_ = heap;
@@ -719,7 +712,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentAllocationInOldSpace_Test {
             rt::check!(Thread::Start(thread.op_arrow() as *mut Thread), V8_Fatal, c"thread->Start()");
             vector_e4cb::__Cr_push_back_T_73067(&raw mut threads, &raw mut thread);
         }
-        while __atomic_base_i32_0::to_i32(&raw const pending.base.base) > 0 {
+        while <__Cr___atomic_base_65f19<i32>>::to_i32(&raw const pending.base.base) > 0 {
             PumpMessageLoop(V8::GetCurrentPlatform(), isolate, message_loop_behavior::kDoNotWait);
         }
         for thread in rt::each(vector_e4cb::begin(&raw mut threads).__i_, vector_e4cb::end(&raw mut threads).__i_) {
@@ -734,11 +727,15 @@ pub static ConcurrentAllocationUninitializedTest_ConcurrentAllocationInOldSpace_
 
 pub unsafe fn start_ConcurrentAllocationUninitializedTest_ConcurrentAllocationInOldSpace_Test_test_info_() {
     *ConcurrentAllocationUninitializedTest_ConcurrentAllocationInOldSpace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8d06);
-        string::ctor_0(t_1.p(), c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"ConcurrentAllocationUninitializedTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConcurrentAllocationInOldSpace".as_ptr(),
@@ -748,7 +745,7 @@ pub unsafe fn start_ConcurrentAllocationUninitializedTest_ConcurrentAllocationIn
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -857,11 +854,15 @@ pub static ConcurrentAllocationUninitializedTest_ConcurrentAllocationInOldSpaceF
 pub unsafe fn start_ConcurrentAllocationUninitializedTest_ConcurrentAllocationInOldSpaceFromMainThread_Test_test_info_()
 {
     *ConcurrentAllocationUninitializedTest_ConcurrentAllocationInOldSpaceFromMainThread_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b55d);
-        string::ctor_0(t_1.p(), c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"ConcurrentAllocationUninitializedTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConcurrentAllocationInOldSpaceFromMainThread".as_ptr(),
@@ -871,7 +872,7 @@ pub unsafe fn start_ConcurrentAllocationUninitializedTest_ConcurrentAllocationIn
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -994,11 +995,15 @@ pub static ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainTh
 pub unsafe fn start_ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadIsParked_Test_test_info_()
 {
     *ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadIsParked_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_842c);
-        string::ctor_0(t_1.p(), c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"ConcurrentAllocationUninitializedTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConcurrentAllocationWhileMainThreadIsParked".as_ptr(),
@@ -1008,7 +1013,7 @@ pub unsafe fn start_ConcurrentAllocationUninitializedTest_ConcurrentAllocationWh
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1165,11 +1170,15 @@ pub static ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainTh
 pub unsafe fn start_ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadParksAndUnparks_Test_test_info_()
  {
     *ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadParksAndUnparks_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_812d);
-        string::ctor_0(t_1.p(), c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"ConcurrentAllocationUninitializedTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConcurrentAllocationWhileMainThreadParksAndUnparks".as_ptr(),
@@ -1179,7 +1188,7 @@ pub unsafe fn start_ConcurrentAllocationUninitializedTest_ConcurrentAllocationWh
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1342,11 +1351,15 @@ pub unsafe fn start_ConcurrentAllocationUninitializedTest_ConcurrentAllocationWh
  {
     *ConcurrentAllocationUninitializedTest_ConcurrentAllocationWhileMainThreadRunsWithSafepoints_Test_test_info_
         .start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_95ab);
-        string::ctor_0(t_1.p(), c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"ConcurrentAllocationUninitializedTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConcurrentAllocationWhileMainThreadRunsWithSafepoints".as_ptr(),
@@ -1356,7 +1369,7 @@ pub unsafe fn start_ConcurrentAllocationUninitializedTest_ConcurrentAllocationWh
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1472,7 +1485,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentAllocationInLargeSpace_Test
             rt::check!(Thread::Start(thread.op_arrow() as *mut Thread), V8_Fatal, c"thread->Start()");
             vector_0051::__Cr_push_back_T_73067(&raw mut threads, &raw mut thread);
         }
-        while __atomic_base_i32_0::to_i32(&raw const pending.base.base) > 0 {
+        while <__Cr___atomic_base_65f19<i32>>::to_i32(&raw const pending.base.base) > 0 {
             PumpMessageLoop(V8::GetCurrentPlatform(), isolate, message_loop_behavior::kDoNotWait);
         }
         for thread in rt::each(vector_0051::begin(&raw mut threads).__i_, vector_0051::end(&raw mut threads).__i_) {
@@ -1487,11 +1500,15 @@ pub static ConcurrentAllocationUninitializedTest_ConcurrentAllocationInLargeSpac
 
 pub unsafe fn start_ConcurrentAllocationUninitializedTest_ConcurrentAllocationInLargeSpace_Test_test_info_() {
     *ConcurrentAllocationUninitializedTest_ConcurrentAllocationInLargeSpace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e683);
-        string::ctor_0(t_1.p(), c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"ConcurrentAllocationUninitializedTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConcurrentAllocationInLargeSpace".as_ptr(),
@@ -1501,7 +1518,7 @@ pub unsafe fn start_ConcurrentAllocationUninitializedTest_ConcurrentAllocationIn
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1611,7 +1628,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentBlackAllocation_Test {
         Semaphore::Wait(sema_white);
         Heap::StartIncrementalMarking(
             heap,
-            Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
             garbage_collection_reason::kTesting,
             kNoGCCallbackFlags,
             garbage_collector::MARK_COMPACTOR,
@@ -1634,7 +1651,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentBlackAllocation_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -1647,7 +1664,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentBlackAllocation_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 449,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1674,7 +1691,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentBlackAllocation_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_5, Message);
-                                rt::temp!(t_8, string);
+                                rt::temp!(t_8, basic_string<i8>);
                                 rt::temp!(t_7, AssertHelper);
                                 Message::ctor(t_5.p());
                                 let a_6 = t_5.live() as *const Message;
@@ -1688,7 +1705,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentBlackAllocation_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     451,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_8.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -1715,7 +1732,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentBlackAllocation_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_9, Message);
-                                rt::temp!(t_12, string);
+                                rt::temp!(t_12, basic_string<i8>);
                                 rt::temp!(t_11, AssertHelper);
                                 Message::ctor(t_9.p());
                                 let a_10 = t_9.live() as *const Message;
@@ -1729,7 +1746,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentBlackAllocation_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     453,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_12.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -1757,7 +1774,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentBlackAllocation_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_13, Message);
-                            rt::temp!(t_16, string);
+                            rt::temp!(t_16, basic_string<i8>);
                             rt::temp!(t_15, AssertHelper);
                             Message::ctor(t_13.p());
                             let a_14 = t_13.live() as *const Message;
@@ -1770,7 +1787,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentBlackAllocation_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 457,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_16.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1797,7 +1814,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentBlackAllocation_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_17, Message);
-                            rt::temp!(t_20, string);
+                            rt::temp!(t_20, basic_string<i8>);
                             rt::temp!(t_19, AssertHelper);
                             Message::ctor(t_17.p());
                             let a_18 = t_17.live() as *const Message;
@@ -1810,7 +1827,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentBlackAllocation_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 459,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_20.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1835,11 +1852,15 @@ pub static ConcurrentAllocationUninitializedTest_ConcurrentBlackAllocation_Test_
 
 pub unsafe fn start_ConcurrentAllocationUninitializedTest_ConcurrentBlackAllocation_Test_test_info_() {
     *ConcurrentAllocationUninitializedTest_ConcurrentBlackAllocation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ce79);
-        string::ctor_0(t_1.p(), c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"ConcurrentAllocationUninitializedTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConcurrentBlackAllocation".as_ptr(),
@@ -1849,7 +1870,7 @@ pub unsafe fn start_ConcurrentAllocationUninitializedTest_ConcurrentBlackAllocat
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1952,7 +1973,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentWriteBarrier_Test {
         let i_isolate = IsolateWrapper::i_isolate(isolate_wrapper);
         let heap = Isolate::heap(i_isolate);
         let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
-        let fixed_array: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>;
+        let fixed_array: internal_Tagged_c3d49<FixedArray>;
         let value: Tagged_HeapObject;
         {
             let _handle_scope = rt::scoped(HandleScope::new(i_isolate));
@@ -1974,7 +1995,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentWriteBarrier_Test {
         }
         Heap::StartIncrementalMarking(
             heap,
-            Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
             garbage_collection_reason::kTesting,
             kNoGCCallbackFlags,
             garbage_collector::MARK_COMPACTOR,
@@ -1991,7 +2012,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentWriteBarrier_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2004,7 +2025,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentWriteBarrier_Test {
                             _of: std::marker::PhantomData,
                         },
                         493,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2039,7 +2060,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentWriteBarrier_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2052,7 +2073,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentWriteBarrier_Test {
                             _of: std::marker::PhantomData,
                         },
                         504,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2076,11 +2097,15 @@ pub static ConcurrentAllocationUninitializedTest_ConcurrentWriteBarrier_Test_tes
 
 pub unsafe fn start_ConcurrentAllocationUninitializedTest_ConcurrentWriteBarrier_Test_test_info_() {
     *ConcurrentAllocationUninitializedTest_ConcurrentWriteBarrier_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2c8b);
-        string::ctor_0(t_1.p(), c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"ConcurrentAllocationUninitializedTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConcurrentWriteBarrier".as_ptr(),
@@ -2090,7 +2115,7 @@ pub unsafe fn start_ConcurrentAllocationUninitializedTest_ConcurrentWriteBarrier
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2195,7 +2220,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentRecordRelocSlot_Test {
         let i_isolate = IsolateWrapper::i_isolate(isolate_wrapper);
         let heap = Isolate::heap(i_isolate);
         let _isolate_scope = rt::scoped(Isolate_Scope::new(isolate));
-        let code: internal_Tagged_c3d49<Code, Tagged_HeapObject>;
+        let code: internal_Tagged_c3d49<Code>;
         let value: Tagged_HeapObject;
         {
             let _handle_scope = rt::scoped(HandleScope::new(i_isolate));
@@ -2241,7 +2266,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentRecordRelocSlot_Test {
         }
         Heap::StartIncrementalMarking(
             heap,
-            Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
             garbage_collection_reason::kTesting,
             kNoGCCallbackFlags,
             garbage_collector::MARK_COMPACTOR,
@@ -2258,7 +2283,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentRecordRelocSlot_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -2271,7 +2296,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentRecordRelocSlot_Test {
                             _of: std::marker::PhantomData,
                         },
                         556,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2299,7 +2324,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentRecordRelocSlot_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     Message::ctor(t_6.p());
                     let a_7 = t_6.live() as *const Message;
@@ -2312,7 +2337,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentRecordRelocSlot_Test {
                             _of: std::marker::PhantomData,
                         },
                         561,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2338,7 +2363,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentRecordRelocSlot_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -2351,7 +2376,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentRecordRelocSlot_Test {
                             _of: std::marker::PhantomData,
                         },
                         562,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2381,7 +2406,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentRecordRelocSlot_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -2394,7 +2419,7 @@ impl ConcurrentAllocationUninitializedTest_ConcurrentRecordRelocSlot_Test {
                             _of: std::marker::PhantomData,
                         },
                         570,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2418,11 +2443,15 @@ pub static ConcurrentAllocationUninitializedTest_ConcurrentRecordRelocSlot_Test_
 
 pub unsafe fn start_ConcurrentAllocationUninitializedTest_ConcurrentRecordRelocSlot_Test_test_info_() {
     *ConcurrentAllocationUninitializedTest_ConcurrentRecordRelocSlot_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2e61);
-        string::ctor_0(t_1.p(), c"ConcurrentAllocationUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"ConcurrentAllocationUninitializedTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConcurrentRecordRelocSlot".as_ptr(),
@@ -2432,7 +2461,7 @@ pub unsafe fn start_ConcurrentAllocationUninitializedTest_ConcurrentRecordRelocS
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/concurrent-allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

@@ -11,7 +11,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_6d09, unique_ptr_8afd, unique_ptr_ec05,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::flags::Flags;
 use crate::src::codegen::signature::Signature;
@@ -89,7 +89,7 @@ pub unsafe fn Stage4_GC(
     let isolate = env as *mut Isolate;
     Heap::PreciseCollectAllGarbage(
         Isolate::heap(isolate),
-        Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kForced),
+        <Flags<u8>>::base_new_T_a7beb(gc_flag::kForced),
         garbage_collection_reason::kTesting,
         kNoGCCallbackFlags,
     );
@@ -331,11 +331,11 @@ pub static WasmCapiCallbacksTest_Trap_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_WasmCapiCallbacksTest_Trap_Test_test_info_() {
     *WasmCapiCallbacksTest_Trap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_293f);
-        string::ctor_0(t_1.p(), c"WasmCapiCallbacksTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmCapiCallbacksTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Trap".as_ptr(),
@@ -345,7 +345,7 @@ pub unsafe fn start_WasmCapiCallbacksTest_Trap_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -605,11 +605,11 @@ pub static WasmCapiCallbacksTest_GC_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_WasmCapiCallbacksTest_GC_Test_test_info_() {
     *WasmCapiCallbacksTest_GC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6d09);
-        string::ctor_0(t_1.p(), c"WasmCapiCallbacksTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmCapiCallbacksTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GC".as_ptr(),
@@ -619,7 +619,7 @@ pub unsafe fn start_WasmCapiCallbacksTest_GC_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -911,11 +911,11 @@ pub static WasmCapiTest_Recursion_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_WasmCapiTest_Recursion_Test_test_info_() {
     *WasmCapiTest_Recursion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ec05);
-        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Recursion".as_ptr(),
@@ -925,7 +925,7 @@ pub unsafe fn start_WasmCapiTest_Recursion_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1445,7 +1445,7 @@ impl WasmCapiTest_DirectCallCapiFunction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_35, Message);
-                    rt::temp!(t_38, string);
+                    rt::temp!(t_38, basic_string<i8>);
                     rt::temp!(t_37, AssertHelper);
                     Message::ctor(t_35.p());
                     let a_36 = t_35.live() as *const Message;
@@ -1458,7 +1458,7 @@ impl WasmCapiTest_DirectCallCapiFunction_Test {
                             _of: std::marker::PhantomData,
                         },
                         240,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_38.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1630,7 +1630,7 @@ impl WasmCapiTest_DirectCallCapiFunction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_54, Message);
-                    rt::temp!(t_57, string);
+                    rt::temp!(t_57, basic_string<i8>);
                     rt::temp!(t_56, AssertHelper);
                     Message::ctor(t_54.p());
                     let a_55 = t_54.live() as *const Message;
@@ -1643,7 +1643,7 @@ impl WasmCapiTest_DirectCallCapiFunction_Test {
                             _of: std::marker::PhantomData,
                         },
                         249,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_57.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1673,11 +1673,11 @@ pub static WasmCapiTest_DirectCallCapiFunction_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_WasmCapiTest_DirectCallCapiFunction_Test_test_info_() {
     *WasmCapiTest_DirectCallCapiFunction_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_1cb9_41cb9);
-            string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"DirectCallCapiFunction".as_ptr(),
@@ -1687,7 +1687,7 @@ pub unsafe fn start_WasmCapiTest_DirectCallCapiFunction_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2213,7 +2213,7 @@ impl WasmCapiTest_DirectCallCapiFunctionWithManyArgs_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_62, Message);
-                    rt::temp!(t_65, string);
+                    rt::temp!(t_65, basic_string<i8>);
                     rt::temp!(t_64, AssertHelper);
                     Message::ctor(t_62.p());
                     let a_63 = t_62.live() as *const Message;
@@ -2226,7 +2226,7 @@ impl WasmCapiTest_DirectCallCapiFunctionWithManyArgs_Test {
                             _of: std::marker::PhantomData,
                         },
                         313,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_65.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2641,7 +2641,7 @@ impl WasmCapiTest_DirectCallCapiFunctionWithManyArgs_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_108, Message);
-                    rt::temp!(t_111, string);
+                    rt::temp!(t_111, basic_string<i8>);
                     rt::temp!(t_110, AssertHelper);
                     Message::ctor(t_108.p());
                     let a_109 = t_108.live() as *const Message;
@@ -2654,7 +2654,7 @@ impl WasmCapiTest_DirectCallCapiFunctionWithManyArgs_Test {
                             _of: std::marker::PhantomData,
                         },
                         331,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_111.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2927,11 +2927,11 @@ pub static WasmCapiTest_DirectCallCapiFunctionWithManyArgs_Test_test_info_: rt::
 
 pub unsafe fn start_WasmCapiTest_DirectCallCapiFunctionWithManyArgs_Test_test_info_() {
     *WasmCapiTest_DirectCallCapiFunctionWithManyArgs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a298_0a298);
-        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DirectCallCapiFunctionWithManyArgs".as_ptr(),
@@ -2941,7 +2941,7 @@ pub unsafe fn start_WasmCapiTest_DirectCallCapiFunctionWithManyArgs_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3528,7 +3528,7 @@ impl WasmCapiTest_FuncRefCallbackAndReturn_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_35, Message);
-                    rt::temp!(t_38, string);
+                    rt::temp!(t_38, basic_string<i8>);
                     rt::temp!(t_37, AssertHelper);
                     Message::ctor(t_35.p());
                     let a_36 = t_35.live() as *const Message;
@@ -3541,7 +3541,7 @@ impl WasmCapiTest_FuncRefCallbackAndReturn_Test {
                             _of: std::marker::PhantomData,
                         },
                         459,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_38.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3791,7 +3791,7 @@ impl WasmCapiTest_FuncRefCallbackAndReturn_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_63, Message);
-                    rt::temp!(t_66, string);
+                    rt::temp!(t_66, basic_string<i8>);
                     rt::temp!(t_65, AssertHelper);
                     Message::ctor(t_63.p());
                     let a_64 = t_63.live() as *const Message;
@@ -3804,7 +3804,7 @@ impl WasmCapiTest_FuncRefCallbackAndReturn_Test {
                             _of: std::marker::PhantomData,
                         },
                         475,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_66.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3949,7 +3949,7 @@ impl WasmCapiTest_FuncRefCallbackAndReturn_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_82, Message);
-                        rt::temp!(t_85, string);
+                        rt::temp!(t_85, basic_string<i8>);
                         rt::temp!(t_84, AssertHelper);
                         Message::ctor(t_82.p());
                         let a_83 = t_82.live() as *const Message;
@@ -3962,7 +3962,7 @@ impl WasmCapiTest_FuncRefCallbackAndReturn_Test {
                                 _of: std::marker::PhantomData,
                             },
                             496,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_85.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4089,7 +4089,7 @@ impl WasmCapiTest_FuncRefCallbackAndReturn_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_98, Message);
-                        rt::temp!(t_101, string);
+                        rt::temp!(t_101, basic_string<i8>);
                         rt::temp!(t_100, AssertHelper);
                         Message::ctor(t_98.p());
                         let a_99 = t_98.live() as *const Message;
@@ -4102,7 +4102,7 @@ impl WasmCapiTest_FuncRefCallbackAndReturn_Test {
                                 _of: std::marker::PhantomData,
                             },
                             510,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_101.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4229,7 +4229,7 @@ impl WasmCapiTest_FuncRefCallbackAndReturn_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_116, Message);
-                    rt::temp!(t_119, string);
+                    rt::temp!(t_119, basic_string<i8>);
                     rt::temp!(t_118, AssertHelper);
                     Message::ctor(t_116.p());
                     let a_117 = t_116.live() as *const Message;
@@ -4242,7 +4242,7 @@ impl WasmCapiTest_FuncRefCallbackAndReturn_Test {
                             _of: std::marker::PhantomData,
                         },
                         521,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_119.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4315,11 +4315,11 @@ pub static WasmCapiTest_FuncRefCallbackAndReturn_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_WasmCapiTest_FuncRefCallbackAndReturn_Test_test_info_() {
     *WasmCapiTest_FuncRefCallbackAndReturn_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8afd);
-        string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FuncRefCallbackAndReturn".as_ptr(),
@@ -4329,7 +4329,7 @@ pub unsafe fn start_WasmCapiTest_FuncRefCallbackAndReturn_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/wasm-api-tests/callbacks.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

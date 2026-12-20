@@ -4,17 +4,13 @@
 //
 // From src/heap/cppgc-internal/process-heap-statistics.cc, src/heap/cppgc-internal/process-heap-statistics.h
 
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::src::heap::cppgc_internal::stats_collector::StatsCollector_AllocationObserver;
 
-pub static ProcessHeapStatistics_total_allocated_space_: rt::Global<
-    __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-> = rt::Global::zeroed();
+pub static ProcessHeapStatistics_total_allocated_space_: rt::Global<atomic_usize> = rt::Global::zeroed();
 
-pub static ProcessHeapStatistics_total_allocated_object_size_: rt::Global<
-    __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-> = rt::Global::zeroed();
+pub static ProcessHeapStatistics_total_allocated_object_size_: rt::Global<atomic_usize> = rt::Global::zeroed();
 
 #[repr(C)]
 #[derive(Clone, Copy)]

@@ -49,7 +49,7 @@ use crate::src::objects::code::Code;
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
 use crate::src::objects::fixed_array::{
-    ArrayList, FixedArray, TaggedArrayBase_ArrayList_Object_HeapObject, TaggedArrayBase_FixedArray_Object,
+    ArrayList, FixedArray, TaggedArrayBase, TaggedArrayBase_ArrayList_Object_HeapObject,
 };
 use crate::src::objects::heap_object::{
     HeapObject, IsArrayList, IsFunctionTemplateInfo, IsJSFunction_Tagged_HeapObject, IsObjectTemplateInfo,
@@ -72,9 +72,7 @@ use crate::src::objects::property_details::{
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{
-    Tagged_HeapObject, Tagged_Object, Tagged_Union_ArrayList_Undefined, internal_Tagged_c3d49,
-};
+use crate::src::objects::tagged::{Tagged_Object, Tagged_Union_ArrayList_Undefined, internal_Tagged_c3d49};
 use crate::src::objects::templates::{
     FunctionTemplateInfo, ObjectTemplateInfo, TemplateInfo, TemplateInfoWithProperties, template_info_caching_mode,
 };
@@ -517,9 +515,9 @@ pub unsafe fn ConfigureInstance_FunctionTemplateInfo(
         for i in 0..valid_descriptors {
             let accessor = DirectHandle::<AccessorInfo>::internal_new_T_Isolate_ptr_439a9(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorInfo>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i as u32,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -766,9 +764,9 @@ pub unsafe fn ConfigureInstance_ObjectTemplateInfo(
         for i in 0..valid_descriptors {
             let accessor = DirectHandle::<AccessorInfo>::internal_new_T_Isolate_ptr_439a9(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorInfo>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i as u32,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -945,8 +943,8 @@ pub unsafe fn ConfigureInstance_ObjectTemplateInfo(
 
 pub unsafe fn IsSimpleInstantiation(
     isolate: *mut Isolate,
-    info: internal_Tagged_c3d49<ObjectTemplateInfo, Tagged_HeapObject>,
-    new_target: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
+    info: internal_Tagged_c3d49<ObjectTemplateInfo>,
+    new_target: internal_Tagged_c3d49<JSReceiver>,
 ) -> bool {
     if !IsJSFunction_Tagged_HeapObject(new_target.base) {
         return false;
@@ -1705,7 +1703,7 @@ impl ApiNatives {
         } else {
             JSInterceptorMap::set_named_interceptor(
                 map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                internal_Tagged_c3d49::<InterceptorInfo, Tagged_HeapObject>::internal_new_T_768_ad19d::<InterceptorInfo>(
+                <internal_Tagged_c3d49<InterceptorInfo>>::internal_new_T_768_ad19d::<InterceptorInfo>(
                     ReadOnlyRoots::new_Isolate_ptr(isolate).noop_named_interceptor_info(),
                 ),
                 UPDATE_WRITE_BARRIER,
@@ -1762,7 +1760,7 @@ impl ApiNatives {
         } else {
             JSInterceptorMap::set_indexed_interceptor(
                 map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                internal_Tagged_c3d49::<InterceptorInfo, Tagged_HeapObject>::internal_new_T_768_ad19d::<InterceptorInfo>(
+                <internal_Tagged_c3d49<InterceptorInfo>>::internal_new_T_768_ad19d::<InterceptorInfo>(
                     ReadOnlyRoots::new_Isolate_ptr(isolate).noop_indexed_interceptor_info(),
                 ),
                 UPDATE_WRITE_BARRIER,
@@ -1772,7 +1770,7 @@ impl ApiNatives {
         // first usage.
         JSInterceptorMap::set_fast_case_validity_cell(
             map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_c3d49::<Cell, Tagged_HeapObject>::internal_new_T_768_ad19d::<Cell>(
+            <internal_Tagged_c3d49<Cell>>::internal_new_T_768_ad19d::<Cell>(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).invalid_prototype_validity_cell(),
             ),
             UPDATE_WRITE_BARRIER,

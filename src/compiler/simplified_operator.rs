@@ -35,13 +35,8 @@ use crate::src::compiler::node::{Node, NodeWrapper};
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
 use crate::src::compiler::operator::{
-    OpParameter, Operator, Operator1_AssertNotNullParameters, Operator1_AtomicMemoryOrder,
-    Operator1_BigIntOperationParameters, Operator1_CheckBoundsParameters, Operator1_CheckFloat64HoleParameters,
-    Operator1_CheckIfParameters, Operator1_CheckMinusZeroParameters, Operator1_CheckParameters,
-    Operator1_CheckTaggedInputParameters, Operator1_FieldAccess, Operator1_GrowFastElementsParameters,
-    Operator1_NumberOperationParameters, Operator1_ValueType, Operator1_bool, Operator1_i32, Operator1_u32,
-    Operator_PrintVerbosity, compiler_OpEqualTo_47585, compiler_OpEqualTo_686cf, compiler_OpHash_b52b5,
-    compiler_OpHash_e91c9, operator_print_verbosity,
+    OpParameter, Operator, Operator1, Operator_PrintVerbosity, compiler_OpEqualTo_47585, compiler_OpEqualTo_686cf,
+    compiler_OpHash_b52b5, compiler_OpHash_e91c9, operator_print_verbosity,
 };
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::compiler::wasm_compiler_definitions::{CheckForNull, WasmTypeCheckConfig, kWithNullCheck};
@@ -179,7 +174,7 @@ pub unsafe fn op_shl_FieldAccess_ref(os: *mut ostream, access: *const FieldAcces
     os
 }
 
-impl Operator1_FieldAccess {
+impl Operator1<FieldAccess> {
     // For most parameter types, we have only a verbose way to print them, namely
     // ostream << parameter. But for some types it is particularly useful to have
     // a shorter way to print them for the node labels in Turbolizer. The
@@ -392,7 +387,7 @@ pub unsafe fn CheckMinusZeroModeOf(op: *const Operator) -> CheckForMinusZeroMode
     *OpParameter::<CheckForMinusZeroMode, compiler_OpEqualTo_686cf<u8>, compiler_OpHash_b52b5<u8>>(op)
 }
 
-pub unsafe fn op_shl_CheckMapsFlags(os: *mut ostream, flags: Flags<u8, u8>) -> *mut ostream {
+pub unsafe fn op_shl_CheckMapsFlags(os: *mut ostream, flags: Flags<u8>) -> *mut ostream {
     if base_op_and_T_T_da37f(flags, check_maps_flag::kTryMigrateInstance).base_to_u8_const_a53a3() != 0 {
         op_shl_char_traits_i8_i8_ptr(os, c"TryMigrateInstance".as_ptr())
     } else if base_op_and_T_T_da37f(flags, check_maps_flag::kTryMigrateInstanceAndDeopt).base_to_u8_const_a53a3() != 0 {
@@ -2081,37 +2076,37 @@ impl SimplifiedOperatorGlobalCache {
         SimplifiedOperatorGlobalCache_CheckedUint32BoundsOperator::ctor(
             &raw mut (*this).kCheckedUint32Bounds,
             FeedbackSource::new(),
-            Flags::<u8, u8>::base_new_c7c33(),
+            <Flags<u8>>::base_new_c7c33(),
         );
         SimplifiedOperatorGlobalCache_CheckedUint32BoundsOperator::ctor(
             &raw mut (*this).kCheckedUint32BoundsAborting,
             FeedbackSource::new(),
-            Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kAbortOnOutOfBounds),
+            <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kAbortOnOutOfBounds),
         );
         SimplifiedOperatorGlobalCache_CheckedUint64BoundsOperator::ctor(
             &raw mut (*this).kCheckedUint64Bounds,
             FeedbackSource::new(),
-            Flags::<u8, u8>::base_new_c7c33(),
+            <Flags<u8>>::base_new_c7c33(),
         );
         SimplifiedOperatorGlobalCache_CheckedUint64BoundsOperator::ctor(
             &raw mut (*this).kCheckedUint64BoundsAborting,
             FeedbackSource::new(),
-            Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kAbortOnOutOfBounds),
+            <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kAbortOnOutOfBounds),
         );
         SimplifiedOperatorGlobalCache_CheckBoundsOperator::ctor(
             &raw mut (*this).kCheckBounds,
             FeedbackSource::new(),
-            Flags::<u8, u8>::base_new_c7c33(),
+            <Flags<u8>>::base_new_c7c33(),
         );
         SimplifiedOperatorGlobalCache_CheckBoundsOperator::ctor(
             &raw mut (*this).kCheckBoundsAborting,
             FeedbackSource::new(),
-            Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kAbortOnOutOfBounds),
+            <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kAbortOnOutOfBounds),
         );
         SimplifiedOperatorGlobalCache_CheckBoundsOperator::ctor(
             &raw mut (*this).kCheckBoundsAllow64BitBounds,
             FeedbackSource::new(),
-            Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kAllow64BitBounds),
+            <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kAllow64BitBounds),
         );
         SimplifiedOperatorGlobalCache_CheckBoundsOperator::ctor(
             &raw mut (*this).kCheckBoundsAbortingAndAllow64BitBounds,
@@ -2121,7 +2116,7 @@ impl SimplifiedOperatorGlobalCache {
         SimplifiedOperatorGlobalCache_CheckBoundsOperator::ctor(
             &raw mut (*this).kCheckBoundsConverting,
             FeedbackSource::new(),
-            Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
+            <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
         );
         SimplifiedOperatorGlobalCache_CheckBoundsOperator::ctor(
             &raw mut (*this).kCheckBoundsConvertingAndAllow64BitBounds,
@@ -2132,8 +2127,8 @@ impl SimplifiedOperatorGlobalCache {
             &raw mut (*this).kCheckBoundsAbortingAndConverting,
             FeedbackSource::new(),
             base_op_or_T_T_7d793(
-                Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kAbortOnOutOfBounds),
-                Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
+                <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kAbortOnOutOfBounds),
+                <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
             ),
         );
         SimplifiedOperatorGlobalCache_CheckBoundsOperator::ctor(
@@ -2141,10 +2136,10 @@ impl SimplifiedOperatorGlobalCache {
             FeedbackSource::new(),
             base_op_or_T_T_7d793(
                 base_op_or_T_T_7d793(
-                    Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kAbortOnOutOfBounds),
-                    Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
+                    <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kAbortOnOutOfBounds),
+                    <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
                 ),
-                Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kAllow64BitBounds),
+                <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kAllow64BitBounds),
             ),
         );
         SimplifiedOperatorGlobalCache_CheckIfOperator::<0>::compiler_ctor_d5fd3(&raw mut (*this).kCheckIfOutOfBounds);
@@ -13248,7 +13243,7 @@ impl SimplifiedOperatorGlobalCache_CheckedUint32ModOperator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckBigIntOperator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -13279,24 +13274,24 @@ pub static SimplifiedOperatorGlobalCache_CheckBigIntOperator_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -13307,8 +13302,8 @@ pub static SimplifiedOperatorGlobalCache_CheckBigIntOperator_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckBigIntOperator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckBigInt as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckBigInt".as_ptr(),
@@ -13326,14 +13321,14 @@ impl SimplifiedOperatorGlobalCache_CheckBigIntOperator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckNumberFitsInt32Operator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -13370,24 +13365,24 @@ pub static SimplifiedOperatorGlobalCache_CheckNumberFitsInt32Operator_VTABLE: rt
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -13398,8 +13393,8 @@ pub static SimplifiedOperatorGlobalCache_CheckNumberFitsInt32Operator_VTABLE: rt
 impl SimplifiedOperatorGlobalCache_CheckNumberFitsInt32Operator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckNumberFitsInt32 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckNumberFitsInt32".as_ptr(),
@@ -13417,14 +13412,14 @@ impl SimplifiedOperatorGlobalCache_CheckNumberFitsInt32Operator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckNumberOperator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -13455,24 +13450,24 @@ pub static SimplifiedOperatorGlobalCache_CheckNumberOperator_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -13483,8 +13478,8 @@ pub static SimplifiedOperatorGlobalCache_CheckNumberOperator_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckNumberOperator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckNumber as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckNumber".as_ptr(),
@@ -13502,14 +13497,14 @@ impl SimplifiedOperatorGlobalCache_CheckNumberOperator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckNumberOrUndefinedOperator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -13546,24 +13541,24 @@ pub static SimplifiedOperatorGlobalCache_CheckNumberOrUndefinedOperator_VTABLE: 
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -13574,8 +13569,8 @@ pub static SimplifiedOperatorGlobalCache_CheckNumberOrUndefinedOperator_VTABLE: 
 impl SimplifiedOperatorGlobalCache_CheckNumberOrUndefinedOperator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckNumberOrUndefined as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckNumberOrUndefined".as_ptr(),
@@ -13594,14 +13589,14 @@ impl SimplifiedOperatorGlobalCache_CheckNumberOrUndefinedOperator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckSmiOperator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -13629,24 +13624,24 @@ pub static SimplifiedOperatorGlobalCache_CheckSmiOperator_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<SimplifiedOperatorGlobalCache_CheckSmiOperator>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -13657,8 +13652,8 @@ pub static SimplifiedOperatorGlobalCache_CheckSmiOperator_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckSmiOperator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckSmi as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckSmi".as_ptr(),
@@ -13676,14 +13671,14 @@ impl SimplifiedOperatorGlobalCache_CheckSmiOperator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckStringOperator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -13714,24 +13709,24 @@ pub static SimplifiedOperatorGlobalCache_CheckStringOperator_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -13742,8 +13737,8 @@ pub static SimplifiedOperatorGlobalCache_CheckStringOperator_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckStringOperator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckString as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckString".as_ptr(),
@@ -13761,14 +13756,14 @@ impl SimplifiedOperatorGlobalCache_CheckStringOperator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckStringOrOddballOperator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -13805,24 +13800,24 @@ pub static SimplifiedOperatorGlobalCache_CheckStringOrOddballOperator_VTABLE: rt
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -13833,8 +13828,8 @@ pub static SimplifiedOperatorGlobalCache_CheckStringOrOddballOperator_VTABLE: rt
 impl SimplifiedOperatorGlobalCache_CheckStringOrOddballOperator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckStringOrOddball as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckStringOrOddball".as_ptr(),
@@ -13852,14 +13847,14 @@ impl SimplifiedOperatorGlobalCache_CheckStringOrOddballOperator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckStringOrStringWrapperOperator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -13897,24 +13892,24 @@ pub static SimplifiedOperatorGlobalCache_CheckStringOrStringWrapperOperator_VTAB
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -13925,8 +13920,8 @@ pub static SimplifiedOperatorGlobalCache_CheckStringOrStringWrapperOperator_VTAB
 impl SimplifiedOperatorGlobalCache_CheckStringOrStringWrapperOperator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckStringOrStringWrapper as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckStringOrStringWrapper".as_ptr(),
@@ -13945,14 +13940,14 @@ impl SimplifiedOperatorGlobalCache_CheckStringOrStringWrapperOperator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedBigIntToBigInt64Operator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -13990,24 +13985,24 @@ pub static SimplifiedOperatorGlobalCache_CheckedBigIntToBigInt64Operator_VTABLE:
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -14018,8 +14013,8 @@ pub static SimplifiedOperatorGlobalCache_CheckedBigIntToBigInt64Operator_VTABLE:
 impl SimplifiedOperatorGlobalCache_CheckedBigIntToBigInt64Operator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckedBigIntToBigInt64 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedBigIntToBigInt64".as_ptr(),
@@ -14038,14 +14033,14 @@ impl SimplifiedOperatorGlobalCache_CheckedBigIntToBigInt64Operator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedInt32ToTaggedSignedOperator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -14083,24 +14078,24 @@ pub static SimplifiedOperatorGlobalCache_CheckedInt32ToTaggedSignedOperator_VTAB
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -14111,8 +14106,8 @@ pub static SimplifiedOperatorGlobalCache_CheckedInt32ToTaggedSignedOperator_VTAB
 impl SimplifiedOperatorGlobalCache_CheckedInt32ToTaggedSignedOperator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckedInt32ToTaggedSigned as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedInt32ToTaggedSigned".as_ptr(),
@@ -14131,14 +14126,14 @@ impl SimplifiedOperatorGlobalCache_CheckedInt32ToTaggedSignedOperator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedInt32ToUint64Operator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -14175,24 +14170,24 @@ pub static SimplifiedOperatorGlobalCache_CheckedInt32ToUint64Operator_VTABLE: rt
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -14203,8 +14198,8 @@ pub static SimplifiedOperatorGlobalCache_CheckedInt32ToUint64Operator_VTABLE: rt
 impl SimplifiedOperatorGlobalCache_CheckedInt32ToUint64Operator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckedInt32ToUint64 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedInt32ToUint64".as_ptr(),
@@ -14222,14 +14217,14 @@ impl SimplifiedOperatorGlobalCache_CheckedInt32ToUint64Operator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedInt64ToAdditiveSafeIntegerOperator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -14269,24 +14264,24 @@ pub static SimplifiedOperatorGlobalCache_CheckedInt64ToAdditiveSafeIntegerOperat
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -14297,8 +14292,8 @@ pub static SimplifiedOperatorGlobalCache_CheckedInt64ToAdditiveSafeIntegerOperat
 impl SimplifiedOperatorGlobalCache_CheckedInt64ToAdditiveSafeIntegerOperator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckedInt64ToAdditiveSafeInteger as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedInt64ToAdditiveSafeInteger".as_ptr(),
@@ -14317,14 +14312,14 @@ impl SimplifiedOperatorGlobalCache_CheckedInt64ToAdditiveSafeIntegerOperator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedInt64ToInt32Operator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -14361,24 +14356,24 @@ pub static SimplifiedOperatorGlobalCache_CheckedInt64ToInt32Operator_VTABLE: rt:
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -14389,8 +14384,8 @@ pub static SimplifiedOperatorGlobalCache_CheckedInt64ToInt32Operator_VTABLE: rt:
 impl SimplifiedOperatorGlobalCache_CheckedInt64ToInt32Operator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckedInt64ToInt32 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedInt64ToInt32".as_ptr(),
@@ -14408,14 +14403,14 @@ impl SimplifiedOperatorGlobalCache_CheckedInt64ToInt32Operator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedInt64ToTaggedSignedOperator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -14453,24 +14448,24 @@ pub static SimplifiedOperatorGlobalCache_CheckedInt64ToTaggedSignedOperator_VTAB
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -14481,8 +14476,8 @@ pub static SimplifiedOperatorGlobalCache_CheckedInt64ToTaggedSignedOperator_VTAB
 impl SimplifiedOperatorGlobalCache_CheckedInt64ToTaggedSignedOperator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckedInt64ToTaggedSigned as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedInt64ToTaggedSigned".as_ptr(),
@@ -14501,14 +14496,14 @@ impl SimplifiedOperatorGlobalCache_CheckedInt64ToTaggedSignedOperator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedInt64ToUint64Operator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -14545,24 +14540,24 @@ pub static SimplifiedOperatorGlobalCache_CheckedInt64ToUint64Operator_VTABLE: rt
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -14573,8 +14568,8 @@ pub static SimplifiedOperatorGlobalCache_CheckedInt64ToUint64Operator_VTABLE: rt
 impl SimplifiedOperatorGlobalCache_CheckedInt64ToUint64Operator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckedInt64ToUint64 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedInt64ToUint64".as_ptr(),
@@ -14592,14 +14587,14 @@ impl SimplifiedOperatorGlobalCache_CheckedInt64ToUint64Operator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedTaggedSignedToInt32Operator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -14637,24 +14632,24 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedSignedToInt32Operator_VTAB
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -14665,8 +14660,8 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedSignedToInt32Operator_VTAB
 impl SimplifiedOperatorGlobalCache_CheckedTaggedSignedToInt32Operator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckedTaggedSignedToInt32 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedTaggedSignedToInt32".as_ptr(),
@@ -14685,14 +14680,14 @@ impl SimplifiedOperatorGlobalCache_CheckedTaggedSignedToInt32Operator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedTaggedToArrayIndexOperator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -14730,24 +14725,24 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToArrayIndexOperator_VTABL
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -14758,8 +14753,8 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToArrayIndexOperator_VTABL
 impl SimplifiedOperatorGlobalCache_CheckedTaggedToArrayIndexOperator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckedTaggedToArrayIndex as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedTaggedToArrayIndex".as_ptr(),
@@ -14778,14 +14773,14 @@ impl SimplifiedOperatorGlobalCache_CheckedTaggedToArrayIndexOperator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedTaggedToTaggedPointerOperator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -14823,24 +14818,24 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToTaggedPointerOperator_VT
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -14851,8 +14846,8 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToTaggedPointerOperator_VT
 impl SimplifiedOperatorGlobalCache_CheckedTaggedToTaggedPointerOperator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckedTaggedToTaggedPointer as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedTaggedToTaggedPointer".as_ptr(),
@@ -14871,14 +14866,14 @@ impl SimplifiedOperatorGlobalCache_CheckedTaggedToTaggedPointerOperator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedTaggedToTaggedSignedOperator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -14916,24 +14911,24 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToTaggedSignedOperator_VTA
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -14944,8 +14939,8 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToTaggedSignedOperator_VTA
 impl SimplifiedOperatorGlobalCache_CheckedTaggedToTaggedSignedOperator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckedTaggedToTaggedSigned as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedTaggedToTaggedSigned".as_ptr(),
@@ -14964,14 +14959,14 @@ impl SimplifiedOperatorGlobalCache_CheckedTaggedToTaggedSignedOperator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedUint32ToInt32Operator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -15008,24 +15003,24 @@ pub static SimplifiedOperatorGlobalCache_CheckedUint32ToInt32Operator_VTABLE: rt
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -15036,8 +15031,8 @@ pub static SimplifiedOperatorGlobalCache_CheckedUint32ToInt32Operator_VTABLE: rt
 impl SimplifiedOperatorGlobalCache_CheckedUint32ToInt32Operator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckedUint32ToInt32 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedUint32ToInt32".as_ptr(),
@@ -15055,14 +15050,14 @@ impl SimplifiedOperatorGlobalCache_CheckedUint32ToInt32Operator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedUint32ToTaggedSignedOperator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -15100,24 +15095,24 @@ pub static SimplifiedOperatorGlobalCache_CheckedUint32ToTaggedSignedOperator_VTA
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -15128,8 +15123,8 @@ pub static SimplifiedOperatorGlobalCache_CheckedUint32ToTaggedSignedOperator_VTA
 impl SimplifiedOperatorGlobalCache_CheckedUint32ToTaggedSignedOperator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckedUint32ToTaggedSigned as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedUint32ToTaggedSigned".as_ptr(),
@@ -15148,14 +15143,14 @@ impl SimplifiedOperatorGlobalCache_CheckedUint32ToTaggedSignedOperator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedUint64ToInt32Operator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -15192,24 +15187,24 @@ pub static SimplifiedOperatorGlobalCache_CheckedUint64ToInt32Operator_VTABLE: rt
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -15220,8 +15215,8 @@ pub static SimplifiedOperatorGlobalCache_CheckedUint64ToInt32Operator_VTABLE: rt
 impl SimplifiedOperatorGlobalCache_CheckedUint64ToInt32Operator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckedUint64ToInt32 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedUint64ToInt32".as_ptr(),
@@ -15239,14 +15234,14 @@ impl SimplifiedOperatorGlobalCache_CheckedUint64ToInt32Operator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedUint64ToInt64Operator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -15283,24 +15278,24 @@ pub static SimplifiedOperatorGlobalCache_CheckedUint64ToInt64Operator_VTABLE: rt
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -15311,8 +15306,8 @@ pub static SimplifiedOperatorGlobalCache_CheckedUint64ToInt64Operator_VTABLE: rt
 impl SimplifiedOperatorGlobalCache_CheckedUint64ToInt64Operator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckedUint64ToInt64 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedUint64ToInt64".as_ptr(),
@@ -15330,14 +15325,14 @@ impl SimplifiedOperatorGlobalCache_CheckedUint64ToInt64Operator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedUint64ToTaggedSignedOperator {
-    pub base: Operator1_CheckParameters,
+    pub base: Operator1<CheckParameters>,
 }
 
 #[repr(C)]
@@ -15375,24 +15370,24 @@ pub static SimplifiedOperatorGlobalCache_CheckedUint64ToTaggedSignedOperator_VTA
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckParameters::compiler_Equals_Operator_ptr_const_717db(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_Equals_Operator_ptr_const_717db(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckParameters::compiler_HashCode_const_19234(p0 as *const Operator1_CheckParameters)
+            <Operator1<CheckParameters>>::compiler_HashCode_const_19234(p0 as *const Operator1<CheckParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_0ba41(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
-                p0 as *const Operator1_CheckParameters,
+            <Operator1<CheckParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6f42e(
+                p0 as *const Operator1<CheckParameters>,
                 p1,
                 p2,
             )
@@ -15403,8 +15398,8 @@ pub static SimplifiedOperatorGlobalCache_CheckedUint64ToTaggedSignedOperator_VTA
 impl SimplifiedOperatorGlobalCache_CheckedUint64ToTaggedSignedOperator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        Operator1_CheckParameters::ctor_CheckParameters(
-            this as *mut Operator1_CheckParameters,
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
+            this as *mut Operator1<CheckParameters>,
             IrOpcode::kCheckedUint64ToTaggedSigned as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedUint64ToTaggedSigned".as_ptr(),
@@ -15423,14 +15418,14 @@ impl SimplifiedOperatorGlobalCache_CheckedUint64ToTaggedSignedOperator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckParameters::compiler_dtor_ac0f5(this as *mut Operator1_CheckParameters);
+        <Operator1<CheckParameters>>::compiler_dtor_ac0f5(this as *mut Operator1<CheckParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedUint32BoundsOperator {
-    pub base: Operator1_CheckBoundsParameters,
+    pub base: Operator1<CheckBoundsParameters>,
 }
 
 #[repr(C)]
@@ -15467,24 +15462,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedUint32BoundsOperator_VTABLE: rt:
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckBoundsParameters::compiler_Equals_Operator_ptr_const_d2d1b(
-                p0 as *const Operator1_CheckBoundsParameters,
+            <Operator1<CheckBoundsParameters>>::compiler_Equals_Operator_ptr_const_d2d1b(
+                p0 as *const Operator1<CheckBoundsParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckBoundsParameters::compiler_HashCode_const_f8020(p0 as *const Operator1_CheckBoundsParameters)
+            <Operator1<CheckBoundsParameters>>::compiler_HashCode_const_f8020(
+                p0 as *const Operator1<CheckBoundsParameters>,
+            )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckBoundsParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_c3f75(
-                p0 as *const Operator1_CheckBoundsParameters,
+            <Operator1<CheckBoundsParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_c3f75(
+                p0 as *const Operator1<CheckBoundsParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckBoundsParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6c813(
-                p0 as *const Operator1_CheckBoundsParameters,
+            <Operator1<CheckBoundsParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6c813(
+                p0 as *const Operator1<CheckBoundsParameters>,
                 p1,
                 p2,
             )
@@ -15494,9 +15491,9 @@ pub static SimplifiedOperatorGlobalCache_CheckedUint32BoundsOperator_VTABLE: rt:
 
 impl SimplifiedOperatorGlobalCache_CheckedUint32BoundsOperator {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, feedback: FeedbackSource, flags: Flags<u8, u8>) {
-        Operator1_CheckBoundsParameters::ctor_CheckBoundsParameters(
-            this as *mut Operator1_CheckBoundsParameters,
+    pub unsafe fn ctor(this: *mut Self, feedback: FeedbackSource, flags: Flags<u8>) {
+        <Operator1<CheckBoundsParameters>>::ctor_CheckBoundsParameters(
+            this as *mut Operator1<CheckBoundsParameters>,
             IrOpcode::kCheckedUint32Bounds as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedUint32Bounds".as_ptr(),
@@ -15514,14 +15511,14 @@ impl SimplifiedOperatorGlobalCache_CheckedUint32BoundsOperator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckBoundsParameters::compiler_dtor_9421c(this as *mut Operator1_CheckBoundsParameters);
+        <Operator1<CheckBoundsParameters>>::compiler_dtor_9421c(this as *mut Operator1<CheckBoundsParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedUint64BoundsOperator {
-    pub base: Operator1_CheckBoundsParameters,
+    pub base: Operator1<CheckBoundsParameters>,
 }
 
 #[repr(C)]
@@ -15558,24 +15555,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedUint64BoundsOperator_VTABLE: rt:
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckBoundsParameters::compiler_Equals_Operator_ptr_const_d2d1b(
-                p0 as *const Operator1_CheckBoundsParameters,
+            <Operator1<CheckBoundsParameters>>::compiler_Equals_Operator_ptr_const_d2d1b(
+                p0 as *const Operator1<CheckBoundsParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckBoundsParameters::compiler_HashCode_const_f8020(p0 as *const Operator1_CheckBoundsParameters)
+            <Operator1<CheckBoundsParameters>>::compiler_HashCode_const_f8020(
+                p0 as *const Operator1<CheckBoundsParameters>,
+            )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckBoundsParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_c3f75(
-                p0 as *const Operator1_CheckBoundsParameters,
+            <Operator1<CheckBoundsParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_c3f75(
+                p0 as *const Operator1<CheckBoundsParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckBoundsParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6c813(
-                p0 as *const Operator1_CheckBoundsParameters,
+            <Operator1<CheckBoundsParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6c813(
+                p0 as *const Operator1<CheckBoundsParameters>,
                 p1,
                 p2,
             )
@@ -15585,9 +15584,9 @@ pub static SimplifiedOperatorGlobalCache_CheckedUint64BoundsOperator_VTABLE: rt:
 
 impl SimplifiedOperatorGlobalCache_CheckedUint64BoundsOperator {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, feedback: FeedbackSource, flags: Flags<u8, u8>) {
-        Operator1_CheckBoundsParameters::ctor_CheckBoundsParameters(
-            this as *mut Operator1_CheckBoundsParameters,
+    pub unsafe fn ctor(this: *mut Self, feedback: FeedbackSource, flags: Flags<u8>) {
+        <Operator1<CheckBoundsParameters>>::ctor_CheckBoundsParameters(
+            this as *mut Operator1<CheckBoundsParameters>,
             IrOpcode::kCheckedUint64Bounds as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedUint64Bounds".as_ptr(),
@@ -15605,14 +15604,14 @@ impl SimplifiedOperatorGlobalCache_CheckedUint64BoundsOperator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckBoundsParameters::compiler_dtor_9421c(this as *mut Operator1_CheckBoundsParameters);
+        <Operator1<CheckBoundsParameters>>::compiler_dtor_9421c(this as *mut Operator1<CheckBoundsParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckBoundsOperator {
-    pub base: Operator1_CheckBoundsParameters,
+    pub base: Operator1<CheckBoundsParameters>,
 }
 
 #[repr(C)]
@@ -15643,24 +15642,26 @@ pub static SimplifiedOperatorGlobalCache_CheckBoundsOperator_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckBoundsParameters::compiler_Equals_Operator_ptr_const_d2d1b(
-                p0 as *const Operator1_CheckBoundsParameters,
+            <Operator1<CheckBoundsParameters>>::compiler_Equals_Operator_ptr_const_d2d1b(
+                p0 as *const Operator1<CheckBoundsParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckBoundsParameters::compiler_HashCode_const_f8020(p0 as *const Operator1_CheckBoundsParameters)
+            <Operator1<CheckBoundsParameters>>::compiler_HashCode_const_f8020(
+                p0 as *const Operator1<CheckBoundsParameters>,
+            )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckBoundsParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_c3f75(
-                p0 as *const Operator1_CheckBoundsParameters,
+            <Operator1<CheckBoundsParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_c3f75(
+                p0 as *const Operator1<CheckBoundsParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckBoundsParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6c813(
-                p0 as *const Operator1_CheckBoundsParameters,
+            <Operator1<CheckBoundsParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_6c813(
+                p0 as *const Operator1<CheckBoundsParameters>,
                 p1,
                 p2,
             )
@@ -15670,9 +15671,9 @@ pub static SimplifiedOperatorGlobalCache_CheckBoundsOperator_VTABLE: rt::Const<(
 
 impl SimplifiedOperatorGlobalCache_CheckBoundsOperator {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, feedback: FeedbackSource, flags: Flags<u8, u8>) {
-        Operator1_CheckBoundsParameters::ctor_CheckBoundsParameters(
-            this as *mut Operator1_CheckBoundsParameters,
+    pub unsafe fn ctor(this: *mut Self, feedback: FeedbackSource, flags: Flags<u8>) {
+        <Operator1<CheckBoundsParameters>>::ctor_CheckBoundsParameters(
+            this as *mut Operator1<CheckBoundsParameters>,
             IrOpcode::kCheckBounds as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckBounds".as_ptr(),
@@ -15690,14 +15691,14 @@ impl SimplifiedOperatorGlobalCache_CheckBoundsOperator {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_CheckBoundsParameters::compiler_dtor_9421c(this as *mut Operator1_CheckBoundsParameters);
+        <Operator1<CheckBoundsParameters>>::compiler_dtor_9421c(this as *mut Operator1<CheckBoundsParameters>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckIfOperator<const kDeoptimizeReason: u8> {
-    pub base: Operator1_CheckIfParameters,
+    pub base: Operator1<CheckIfParameters>,
 }
 
 #[repr(C)]
@@ -15732,24 +15733,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_1_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<SimplifiedOperatorGlobalCache_CheckIfOperator<1>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -15760,13 +15761,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_1_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_0e8ce(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_8326b(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -15795,24 +15796,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_2_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<SimplifiedOperatorGlobalCache_CheckIfOperator<2>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -15823,13 +15824,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_2_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<2> {
     #[inline]
     pub unsafe fn compiler_dtor_13cff(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_e5088(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -15858,24 +15859,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_3_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<SimplifiedOperatorGlobalCache_CheckIfOperator<3>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -15886,13 +15887,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_3_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<3> {
     #[inline]
     pub unsafe fn compiler_dtor_fb46f(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_076e7(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -15921,24 +15922,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_4_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<SimplifiedOperatorGlobalCache_CheckIfOperator<4>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -15949,13 +15950,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_4_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<4> {
     #[inline]
     pub unsafe fn compiler_dtor_2e5e3(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_9acfd(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -15984,24 +15985,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_5_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<SimplifiedOperatorGlobalCache_CheckIfOperator<5>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -16012,13 +16013,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_5_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<5> {
     #[inline]
     pub unsafe fn compiler_dtor_404db(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_8a9e1(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -16047,24 +16048,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_6_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<SimplifiedOperatorGlobalCache_CheckIfOperator<6>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -16075,13 +16076,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_6_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<6> {
     #[inline]
     pub unsafe fn compiler_dtor_395bc(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_25316(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -16110,24 +16111,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_7_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<SimplifiedOperatorGlobalCache_CheckIfOperator<7>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -16138,13 +16139,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_7_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<7> {
     #[inline]
     pub unsafe fn compiler_dtor_23cae(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_5a0d6(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -16173,24 +16174,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_8_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<SimplifiedOperatorGlobalCache_CheckIfOperator<8>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -16201,13 +16202,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_8_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<8> {
     #[inline]
     pub unsafe fn compiler_dtor_72da6(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_8055b(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -16236,24 +16237,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_9_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<SimplifiedOperatorGlobalCache_CheckIfOperator<9>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -16264,13 +16265,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_9_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<9> {
     #[inline]
     pub unsafe fn compiler_dtor_f0027(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_2e9b4(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -16302,24 +16303,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_10_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -16330,13 +16331,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_10_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<10> {
     #[inline]
     pub unsafe fn compiler_dtor_efbd5(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_1df44(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -16368,24 +16369,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_11_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -16396,13 +16397,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_11_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<11> {
     #[inline]
     pub unsafe fn compiler_dtor_1b8d9(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_8ec86(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -16434,24 +16435,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_12_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -16462,13 +16463,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_12_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<12> {
     #[inline]
     pub unsafe fn compiler_dtor_18b93(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_5798a(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -16500,24 +16501,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_13_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -16528,13 +16529,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_13_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<13> {
     #[inline]
     pub unsafe fn compiler_dtor_49bdb(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_9a60c(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -16566,24 +16567,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_14_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -16594,13 +16595,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_14_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<14> {
     #[inline]
     pub unsafe fn compiler_dtor_32a95(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_9ae75(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -16632,24 +16633,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_15_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -16660,13 +16661,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_15_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<15> {
     #[inline]
     pub unsafe fn compiler_dtor_da34e(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_44d6f(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -16698,24 +16699,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_16_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -16726,13 +16727,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_16_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<16> {
     #[inline]
     pub unsafe fn compiler_dtor_df10c(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_bd107(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -16764,24 +16765,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_17_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -16792,13 +16793,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_17_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<17> {
     #[inline]
     pub unsafe fn compiler_dtor_14fe1(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_3fdc7(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -16830,24 +16831,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_18_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -16858,13 +16859,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_18_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<18> {
     #[inline]
     pub unsafe fn compiler_dtor_1b7d4(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_46319(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -16896,24 +16897,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_19_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -16924,13 +16925,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_19_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<19> {
     #[inline]
     pub unsafe fn compiler_dtor_cf6b6(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_bf626(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -16962,24 +16963,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_20_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -16990,13 +16991,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_20_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<20> {
     #[inline]
     pub unsafe fn compiler_dtor_f296e(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_f14a4(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -17028,24 +17029,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_21_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -17056,13 +17057,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_21_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<21> {
     #[inline]
     pub unsafe fn compiler_dtor_9fe29(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_fc996(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -17094,24 +17095,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_22_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -17122,13 +17123,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_22_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<22> {
     #[inline]
     pub unsafe fn compiler_dtor_22181(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_ad2c2(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -17160,24 +17161,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_23_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -17188,13 +17189,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_23_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<23> {
     #[inline]
     pub unsafe fn compiler_dtor_cc489(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_a9de4(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -17226,24 +17227,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_24_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -17254,13 +17255,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_24_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<24> {
     #[inline]
     pub unsafe fn compiler_dtor_aeab9(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_ed91b(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -17292,24 +17293,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_25_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -17320,13 +17321,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_25_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<25> {
     #[inline]
     pub unsafe fn compiler_dtor_9504e(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_d94aa(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -17358,24 +17359,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_26_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -17386,13 +17387,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_26_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<26> {
     #[inline]
     pub unsafe fn compiler_dtor_11534(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_ddfcb(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -17424,24 +17425,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_27_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -17452,13 +17453,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_27_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<27> {
     #[inline]
     pub unsafe fn compiler_dtor_e10f3(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_0273f(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -17490,24 +17491,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_28_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -17518,13 +17519,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_28_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<28> {
     #[inline]
     pub unsafe fn compiler_dtor_fcee1(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_f2bbc(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -17556,24 +17557,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_29_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -17584,13 +17585,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_29_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<29> {
     #[inline]
     pub unsafe fn compiler_dtor_2d19b(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_b5eea(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -17622,24 +17623,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_30_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -17650,13 +17651,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_30_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<30> {
     #[inline]
     pub unsafe fn compiler_dtor_d941b(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_3b7b3(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -17688,24 +17689,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_32_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -17716,13 +17717,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_32_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<32> {
     #[inline]
     pub unsafe fn compiler_dtor_8fe88(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_5e35b(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -17754,24 +17755,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_31_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -17782,13 +17783,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_31_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<31> {
     #[inline]
     pub unsafe fn compiler_dtor_93be3(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_fda49(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -17820,24 +17821,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_33_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -17848,13 +17849,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_33_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<33> {
     #[inline]
     pub unsafe fn compiler_dtor_a698f(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_c1f8b(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -17886,24 +17887,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_34_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -17914,13 +17915,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_34_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<34> {
     #[inline]
     pub unsafe fn compiler_dtor_7590b(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_34823(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -17952,24 +17953,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_35_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -17980,13 +17981,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_35_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<35> {
     #[inline]
     pub unsafe fn compiler_dtor_725d8(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_32820(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -18018,24 +18019,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_36_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -18046,13 +18047,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_36_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<36> {
     #[inline]
     pub unsafe fn compiler_dtor_703b2(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_8ba22(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -18084,24 +18085,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_37_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -18112,13 +18113,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_37_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<37> {
     #[inline]
     pub unsafe fn compiler_dtor_8509d(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_5d0a0(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -18150,24 +18151,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_39_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -18178,13 +18179,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_39_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<39> {
     #[inline]
     pub unsafe fn compiler_dtor_bb93a(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_de9c8(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -18216,24 +18217,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_38_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -18244,13 +18245,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_38_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<38> {
     #[inline]
     pub unsafe fn compiler_dtor_3ffb9(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_2d183(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -18282,24 +18283,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_40_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -18310,13 +18311,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_40_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<40> {
     #[inline]
     pub unsafe fn compiler_dtor_62f1e(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_bcc76(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -18348,24 +18349,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_41_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -18376,13 +18377,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_41_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<41> {
     #[inline]
     pub unsafe fn compiler_dtor_1437e(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_c4529(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -18414,24 +18415,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_43_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -18442,13 +18443,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_43_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<43> {
     #[inline]
     pub unsafe fn compiler_dtor_a76a0(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_3b1cf(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -18480,24 +18481,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_42_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -18508,13 +18509,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_42_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<42> {
     #[inline]
     pub unsafe fn compiler_dtor_ce55b(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_e815d(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -18546,24 +18547,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_44_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -18574,13 +18575,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_44_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<44> {
     #[inline]
     pub unsafe fn compiler_dtor_e2cb0(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_1e3bd(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -18612,24 +18613,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_45_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -18640,13 +18641,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_45_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<45> {
     #[inline]
     pub unsafe fn compiler_dtor_97378(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_94fdd(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -18678,24 +18679,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_46_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -18706,13 +18707,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_46_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<46> {
     #[inline]
     pub unsafe fn compiler_dtor_b4061(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_43f17(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -18744,24 +18745,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_47_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -18772,13 +18773,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_47_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<47> {
     #[inline]
     pub unsafe fn compiler_dtor_45f2d(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_8bd07(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -18810,24 +18811,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_48_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -18838,13 +18839,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_48_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<48> {
     #[inline]
     pub unsafe fn compiler_dtor_63f33(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_caa0f(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -18876,24 +18877,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_49_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -18904,13 +18905,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_49_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<49> {
     #[inline]
     pub unsafe fn compiler_dtor_1a1c8(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_006a1(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -18942,24 +18943,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_50_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -18970,13 +18971,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_50_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<50> {
     #[inline]
     pub unsafe fn compiler_dtor_515e3(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_9dd54(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -19005,24 +19006,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_0_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<SimplifiedOperatorGlobalCache_CheckIfOperator<0>>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -19033,13 +19034,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_0_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_be692(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_d5fd3(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -19071,24 +19072,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_51_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -19099,13 +19100,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_51_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<51> {
     #[inline]
     pub unsafe fn compiler_dtor_28147(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_cb737(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -19137,24 +19138,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_52_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -19165,13 +19166,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_52_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<52> {
     #[inline]
     pub unsafe fn compiler_dtor_7ed83(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_c2a70(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -19203,24 +19204,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_53_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -19231,13 +19232,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_53_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<53> {
     #[inline]
     pub unsafe fn compiler_dtor_2f502(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_46146(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -19269,24 +19270,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_54_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -19297,13 +19298,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_54_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<54> {
     #[inline]
     pub unsafe fn compiler_dtor_4da6e(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_bc129(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -19335,24 +19336,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_55_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -19363,13 +19364,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_55_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<55> {
     #[inline]
     pub unsafe fn compiler_dtor_be8e6(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_4b07b(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -19401,24 +19402,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_56_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -19429,13 +19430,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_56_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<56> {
     #[inline]
     pub unsafe fn compiler_dtor_14c71(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_b442a(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -19467,24 +19468,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_57_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -19495,13 +19496,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_57_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<57> {
     #[inline]
     pub unsafe fn compiler_dtor_d40cb(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_b5acf(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -19533,24 +19534,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_58_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -19561,13 +19562,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_58_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<58> {
     #[inline]
     pub unsafe fn compiler_dtor_6f619(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_4c7bf(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -19599,24 +19600,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_59_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -19627,13 +19628,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_59_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<59> {
     #[inline]
     pub unsafe fn compiler_dtor_6302a(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_f7bfc(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -19665,24 +19666,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_60_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -19693,13 +19694,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_60_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<60> {
     #[inline]
     pub unsafe fn compiler_dtor_0bf36(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_23385(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -19731,24 +19732,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_61_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -19759,13 +19760,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_61_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<61> {
     #[inline]
     pub unsafe fn compiler_dtor_452d7(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_e2a61(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -19797,24 +19798,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_62_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -19825,13 +19826,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_62_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<62> {
     #[inline]
     pub unsafe fn compiler_dtor_8ff87(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_ded8e(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -19863,24 +19864,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_63_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -19891,13 +19892,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_63_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<63> {
     #[inline]
     pub unsafe fn compiler_dtor_c0fb8(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_72266(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -19929,24 +19930,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_64_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -19957,13 +19958,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_64_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<64> {
     #[inline]
     pub unsafe fn compiler_dtor_aa83c(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_18e9c(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -19995,24 +19996,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_65_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -20023,13 +20024,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_65_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<65> {
     #[inline]
     pub unsafe fn compiler_dtor_2ecd8(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_cc276(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -20061,24 +20062,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_66_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -20089,13 +20090,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_66_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<66> {
     #[inline]
     pub unsafe fn compiler_dtor_d62e4(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_76452(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -20127,24 +20128,24 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_67_VTABLE: rt::Const<(
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckIfParameters::compiler_Equals_Operator_ptr_const_29591(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_Equals_Operator_ptr_const_29591(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckIfParameters::compiler_HashCode_const_9b0da(p0 as *const Operator1_CheckIfParameters)
+            <Operator1<CheckIfParameters>>::compiler_HashCode_const_9b0da(p0 as *const Operator1<CheckIfParameters>)
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_1db14(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckIfParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
-                p0 as *const Operator1_CheckIfParameters,
+            <Operator1<CheckIfParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_463eb(
+                p0 as *const Operator1<CheckIfParameters>,
                 p1,
                 p2,
             )
@@ -20155,13 +20156,13 @@ pub static SimplifiedOperatorGlobalCache_CheckIfOperator_67_VTABLE: rt::Const<(
 impl SimplifiedOperatorGlobalCache_CheckIfOperator<67> {
     #[inline]
     pub unsafe fn compiler_dtor_4dcef(this: *mut Self) {
-        Operator1_CheckIfParameters::compiler_dtor_a6128(this as *mut Operator1_CheckIfParameters);
+        <Operator1<CheckIfParameters>>::compiler_dtor_a6128(this as *mut Operator1<CheckIfParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_b2598(this: *mut Self) {
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
-            this as *mut Operator1_CheckIfParameters,
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
+            this as *mut Operator1<CheckIfParameters>,
             IrOpcode::kCheckIf as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckIf".as_ptr(),
@@ -20296,7 +20297,7 @@ impl SimplifiedOperatorGlobalCache_FindOrderedHashMapEntryForInt32KeyOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kFindOrderedHashMapEntryForInt32Key as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
             c"FindOrderedHashMapEntryForInt32Key".as_ptr(),
             2,
             1,
@@ -20428,7 +20429,7 @@ impl SimplifiedOperatorGlobalCache_WeakCollectionGetOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kWeakCollectionGet as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
             c"WeakCollectionGet".as_ptr(),
             2,
             1,
@@ -20445,7 +20446,7 @@ impl SimplifiedOperatorGlobalCache_WeakCollectionGetOperator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_ChangeFloat64ToTaggedOperator<const kMode: u8> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -20483,24 +20484,19 @@ pub static SimplifiedOperatorGlobalCache_ChangeFloat64ToTaggedOperator_0_VTABLE:
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_dfb44(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_dfb44(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_e070c(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_e070c(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e523d(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e523d(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_21952(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_21952(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -20511,15 +20507,15 @@ pub static SimplifiedOperatorGlobalCache_ChangeFloat64ToTaggedOperator_0_VTABLE:
 impl SimplifiedOperatorGlobalCache_ChangeFloat64ToTaggedOperator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_fee85(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_f5b85(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_f5b85(this as *mut Operator1<u8>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_69ae6(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_CheckForMinusZeroMode(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_CheckForMinusZeroMode(
+            this as *mut Operator1<u8>,
             IrOpcode::kChangeFloat64ToTagged as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kPure),
             c"ChangeFloat64ToTagged".as_ptr(),
             1,
             0,
@@ -20550,24 +20546,19 @@ pub static SimplifiedOperatorGlobalCache_ChangeFloat64ToTaggedOperator_1_VTABLE:
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_dfb44(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_dfb44(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_e070c(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_e070c(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e523d(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e523d(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_21952(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_21952(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -20578,15 +20569,15 @@ pub static SimplifiedOperatorGlobalCache_ChangeFloat64ToTaggedOperator_1_VTABLE:
 impl SimplifiedOperatorGlobalCache_ChangeFloat64ToTaggedOperator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_9e379(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_f5b85(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_f5b85(this as *mut Operator1<u8>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_f7e43(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_CheckForMinusZeroMode(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_CheckForMinusZeroMode(
+            this as *mut Operator1<u8>,
             IrOpcode::kChangeFloat64ToTagged as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kPure),
             c"ChangeFloat64ToTagged".as_ptr(),
             1,
             0,
@@ -20605,7 +20596,7 @@ impl SimplifiedOperatorGlobalCache_ChangeFloat64ToTaggedOperator<1> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_ChangeFloat64OrUndefinedToTaggedOperator<const kMode: u8> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -20646,24 +20637,19 @@ pub static SimplifiedOperatorGlobalCache_ChangeFloat64OrUndefinedToTaggedOperato
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_dfb44(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_dfb44(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_e070c(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_e070c(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e523d(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e523d(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_21952(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_21952(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -20674,15 +20660,15 @@ pub static SimplifiedOperatorGlobalCache_ChangeFloat64OrUndefinedToTaggedOperato
 impl SimplifiedOperatorGlobalCache_ChangeFloat64OrUndefinedToTaggedOperator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_f9339(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_f5b85(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_f5b85(this as *mut Operator1<u8>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_1fc99(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_CheckForMinusZeroMode(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_CheckForMinusZeroMode(
+            this as *mut Operator1<u8>,
             IrOpcode::kChangeFloat64OrUndefinedToTagged as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kPure),
             c"ChangeFloat64OrUndefinedToTagged".as_ptr(),
             1,
             0,
@@ -20713,24 +20699,19 @@ pub static SimplifiedOperatorGlobalCache_ChangeFloat64OrUndefinedToTaggedOperato
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_dfb44(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_dfb44(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_e070c(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_e070c(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e523d(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e523d(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_21952(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_21952(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -20741,15 +20722,15 @@ pub static SimplifiedOperatorGlobalCache_ChangeFloat64OrUndefinedToTaggedOperato
 impl SimplifiedOperatorGlobalCache_ChangeFloat64OrUndefinedToTaggedOperator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_c20b3(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_f5b85(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_f5b85(this as *mut Operator1<u8>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_b0ef5(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_CheckForMinusZeroMode(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_CheckForMinusZeroMode(
+            this as *mut Operator1<u8>,
             IrOpcode::kChangeFloat64OrUndefinedToTagged as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kPure),
             c"ChangeFloat64OrUndefinedToTagged".as_ptr(),
             1,
             0,
@@ -20768,7 +20749,7 @@ impl SimplifiedOperatorGlobalCache_ChangeFloat64OrUndefinedToTaggedOperator<1> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedInt32MulOperator<const kMode: u8> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -20805,24 +20786,19 @@ pub static SimplifiedOperatorGlobalCache_CheckedInt32MulOperator_0_VTABLE: rt::C
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_dfb44(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_dfb44(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_e070c(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_e070c(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e523d(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e523d(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_21952(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_21952(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -20833,13 +20809,13 @@ pub static SimplifiedOperatorGlobalCache_CheckedInt32MulOperator_0_VTABLE: rt::C
 impl SimplifiedOperatorGlobalCache_CheckedInt32MulOperator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_c146b(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_f5b85(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_f5b85(this as *mut Operator1<u8>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_bd068(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_CheckForMinusZeroMode(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_CheckForMinusZeroMode(
+            this as *mut Operator1<u8>,
             IrOpcode::kCheckedInt32Mul as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedInt32Mul".as_ptr(),
@@ -20871,24 +20847,19 @@ pub static SimplifiedOperatorGlobalCache_CheckedInt32MulOperator_1_VTABLE: rt::C
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_dfb44(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_dfb44(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_e070c(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_e070c(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e523d(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_e523d(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_21952(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_21952(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -20899,13 +20870,13 @@ pub static SimplifiedOperatorGlobalCache_CheckedInt32MulOperator_1_VTABLE: rt::C
 impl SimplifiedOperatorGlobalCache_CheckedInt32MulOperator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_0fb21(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_f5b85(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_f5b85(this as *mut Operator1<u8>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_70fe0(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_CheckForMinusZeroMode(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_CheckForMinusZeroMode(
+            this as *mut Operator1<u8>,
             IrOpcode::kCheckedInt32Mul as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedInt32Mul".as_ptr(),
@@ -20925,7 +20896,7 @@ impl SimplifiedOperatorGlobalCache_CheckedInt32MulOperator<1> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedFloat64ToInt32Operator<const kMode: u8> {
-    pub base: Operator1_CheckMinusZeroParameters,
+    pub base: Operator1<CheckMinusZeroParameters>,
 }
 
 #[repr(C)]
@@ -20963,26 +20934,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedFloat64ToInt32Operator_0_VTABLE:
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_Equals_Operator_ptr_const_cd402(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_Equals_Operator_ptr_const_cd402(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_HashCode_const_2e18d(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_HashCode_const_2e18d(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
@@ -20993,13 +20964,13 @@ pub static SimplifiedOperatorGlobalCache_CheckedFloat64ToInt32Operator_0_VTABLE:
 impl SimplifiedOperatorGlobalCache_CheckedFloat64ToInt32Operator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_a9881(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::compiler_dtor_f230b(this as *mut Operator1_CheckMinusZeroParameters);
+        <Operator1<CheckMinusZeroParameters>>::compiler_dtor_f230b(this as *mut Operator1<CheckMinusZeroParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_9e0fa(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::ctor_CheckMinusZeroParameters(
-            this as *mut Operator1_CheckMinusZeroParameters,
+        <Operator1<CheckMinusZeroParameters>>::ctor_CheckMinusZeroParameters(
+            this as *mut Operator1<CheckMinusZeroParameters>,
             IrOpcode::kCheckedFloat64ToInt32 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedFloat64ToInt32".as_ptr(),
@@ -21032,26 +21003,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedFloat64ToInt32Operator_1_VTABLE:
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_Equals_Operator_ptr_const_cd402(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_Equals_Operator_ptr_const_cd402(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_HashCode_const_2e18d(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_HashCode_const_2e18d(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
@@ -21062,13 +21033,13 @@ pub static SimplifiedOperatorGlobalCache_CheckedFloat64ToInt32Operator_1_VTABLE:
 impl SimplifiedOperatorGlobalCache_CheckedFloat64ToInt32Operator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_35150(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::compiler_dtor_f230b(this as *mut Operator1_CheckMinusZeroParameters);
+        <Operator1<CheckMinusZeroParameters>>::compiler_dtor_f230b(this as *mut Operator1<CheckMinusZeroParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_4db3e(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::ctor_CheckMinusZeroParameters(
-            this as *mut Operator1_CheckMinusZeroParameters,
+        <Operator1<CheckMinusZeroParameters>>::ctor_CheckMinusZeroParameters(
+            this as *mut Operator1<CheckMinusZeroParameters>,
             IrOpcode::kCheckedFloat64ToInt32 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedFloat64ToInt32".as_ptr(),
@@ -21089,7 +21060,7 @@ impl SimplifiedOperatorGlobalCache_CheckedFloat64ToInt32Operator<1> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedFloat64ToAdditiveSafeIntegerOperator<const kMode: u8> {
-    pub base: Operator1_CheckMinusZeroParameters,
+    pub base: Operator1<CheckMinusZeroParameters>,
 }
 
 #[repr(C)]
@@ -21130,26 +21101,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedFloat64ToAdditiveSafeIntegerOper
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_Equals_Operator_ptr_const_cd402(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_Equals_Operator_ptr_const_cd402(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_HashCode_const_2e18d(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_HashCode_const_2e18d(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
@@ -21160,13 +21131,13 @@ pub static SimplifiedOperatorGlobalCache_CheckedFloat64ToAdditiveSafeIntegerOper
 impl SimplifiedOperatorGlobalCache_CheckedFloat64ToAdditiveSafeIntegerOperator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_f9de9(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::compiler_dtor_f230b(this as *mut Operator1_CheckMinusZeroParameters);
+        <Operator1<CheckMinusZeroParameters>>::compiler_dtor_f230b(this as *mut Operator1<CheckMinusZeroParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_de217(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::ctor_CheckMinusZeroParameters(
-            this as *mut Operator1_CheckMinusZeroParameters,
+        <Operator1<CheckMinusZeroParameters>>::ctor_CheckMinusZeroParameters(
+            this as *mut Operator1<CheckMinusZeroParameters>,
             IrOpcode::kCheckedFloat64ToAdditiveSafeInteger as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedFloat64ToAdditiveSafeInteger".as_ptr(),
@@ -21199,26 +21170,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedFloat64ToAdditiveSafeIntegerOper
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_Equals_Operator_ptr_const_cd402(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_Equals_Operator_ptr_const_cd402(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_HashCode_const_2e18d(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_HashCode_const_2e18d(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
@@ -21229,13 +21200,13 @@ pub static SimplifiedOperatorGlobalCache_CheckedFloat64ToAdditiveSafeIntegerOper
 impl SimplifiedOperatorGlobalCache_CheckedFloat64ToAdditiveSafeIntegerOperator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_eead7(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::compiler_dtor_f230b(this as *mut Operator1_CheckMinusZeroParameters);
+        <Operator1<CheckMinusZeroParameters>>::compiler_dtor_f230b(this as *mut Operator1<CheckMinusZeroParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_c494f(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::ctor_CheckMinusZeroParameters(
-            this as *mut Operator1_CheckMinusZeroParameters,
+        <Operator1<CheckMinusZeroParameters>>::ctor_CheckMinusZeroParameters(
+            this as *mut Operator1<CheckMinusZeroParameters>,
             IrOpcode::kCheckedFloat64ToAdditiveSafeInteger as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedFloat64ToAdditiveSafeInteger".as_ptr(),
@@ -21256,7 +21227,7 @@ impl SimplifiedOperatorGlobalCache_CheckedFloat64ToAdditiveSafeIntegerOperator<1
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedFloat64ToInt64Operator<const kMode: u8> {
-    pub base: Operator1_CheckMinusZeroParameters,
+    pub base: Operator1<CheckMinusZeroParameters>,
 }
 
 #[repr(C)]
@@ -21294,26 +21265,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedFloat64ToInt64Operator_0_VTABLE:
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_Equals_Operator_ptr_const_cd402(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_Equals_Operator_ptr_const_cd402(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_HashCode_const_2e18d(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_HashCode_const_2e18d(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
@@ -21324,13 +21295,13 @@ pub static SimplifiedOperatorGlobalCache_CheckedFloat64ToInt64Operator_0_VTABLE:
 impl SimplifiedOperatorGlobalCache_CheckedFloat64ToInt64Operator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_2f491(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::compiler_dtor_f230b(this as *mut Operator1_CheckMinusZeroParameters);
+        <Operator1<CheckMinusZeroParameters>>::compiler_dtor_f230b(this as *mut Operator1<CheckMinusZeroParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_93640(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::ctor_CheckMinusZeroParameters(
-            this as *mut Operator1_CheckMinusZeroParameters,
+        <Operator1<CheckMinusZeroParameters>>::ctor_CheckMinusZeroParameters(
+            this as *mut Operator1<CheckMinusZeroParameters>,
             IrOpcode::kCheckedFloat64ToInt64 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedFloat64ToInt64".as_ptr(),
@@ -21363,26 +21334,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedFloat64ToInt64Operator_1_VTABLE:
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_Equals_Operator_ptr_const_cd402(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_Equals_Operator_ptr_const_cd402(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_HashCode_const_2e18d(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_HashCode_const_2e18d(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
@@ -21393,13 +21364,13 @@ pub static SimplifiedOperatorGlobalCache_CheckedFloat64ToInt64Operator_1_VTABLE:
 impl SimplifiedOperatorGlobalCache_CheckedFloat64ToInt64Operator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_50498(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::compiler_dtor_f230b(this as *mut Operator1_CheckMinusZeroParameters);
+        <Operator1<CheckMinusZeroParameters>>::compiler_dtor_f230b(this as *mut Operator1<CheckMinusZeroParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_c971d(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::ctor_CheckMinusZeroParameters(
-            this as *mut Operator1_CheckMinusZeroParameters,
+        <Operator1<CheckMinusZeroParameters>>::ctor_CheckMinusZeroParameters(
+            this as *mut Operator1<CheckMinusZeroParameters>,
             IrOpcode::kCheckedFloat64ToInt64 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedFloat64ToInt64".as_ptr(),
@@ -21420,7 +21391,7 @@ impl SimplifiedOperatorGlobalCache_CheckedFloat64ToInt64Operator<1> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedFloat64ToUint64Operator<const kMode: u8> {
-    pub base: Operator1_CheckMinusZeroParameters,
+    pub base: Operator1<CheckMinusZeroParameters>,
 }
 
 #[repr(C)]
@@ -21458,26 +21429,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedFloat64ToUint64Operator_0_VTABLE
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_Equals_Operator_ptr_const_cd402(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_Equals_Operator_ptr_const_cd402(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_HashCode_const_2e18d(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_HashCode_const_2e18d(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
@@ -21488,13 +21459,13 @@ pub static SimplifiedOperatorGlobalCache_CheckedFloat64ToUint64Operator_0_VTABLE
 impl SimplifiedOperatorGlobalCache_CheckedFloat64ToUint64Operator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_ac0ca(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::compiler_dtor_f230b(this as *mut Operator1_CheckMinusZeroParameters);
+        <Operator1<CheckMinusZeroParameters>>::compiler_dtor_f230b(this as *mut Operator1<CheckMinusZeroParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_e7cbe(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::ctor_CheckMinusZeroParameters(
-            this as *mut Operator1_CheckMinusZeroParameters,
+        <Operator1<CheckMinusZeroParameters>>::ctor_CheckMinusZeroParameters(
+            this as *mut Operator1<CheckMinusZeroParameters>,
             IrOpcode::kCheckedFloat64ToUint64 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedFloat64ToUint64".as_ptr(),
@@ -21527,26 +21498,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedFloat64ToUint64Operator_1_VTABLE
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_Equals_Operator_ptr_const_cd402(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_Equals_Operator_ptr_const_cd402(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_HashCode_const_2e18d(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_HashCode_const_2e18d(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
@@ -21557,13 +21528,13 @@ pub static SimplifiedOperatorGlobalCache_CheckedFloat64ToUint64Operator_1_VTABLE
 impl SimplifiedOperatorGlobalCache_CheckedFloat64ToUint64Operator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_2b683(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::compiler_dtor_f230b(this as *mut Operator1_CheckMinusZeroParameters);
+        <Operator1<CheckMinusZeroParameters>>::compiler_dtor_f230b(this as *mut Operator1<CheckMinusZeroParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_52290(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::ctor_CheckMinusZeroParameters(
-            this as *mut Operator1_CheckMinusZeroParameters,
+        <Operator1<CheckMinusZeroParameters>>::ctor_CheckMinusZeroParameters(
+            this as *mut Operator1<CheckMinusZeroParameters>,
             IrOpcode::kCheckedFloat64ToUint64 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedFloat64ToUint64".as_ptr(),
@@ -21584,7 +21555,7 @@ impl SimplifiedOperatorGlobalCache_CheckedFloat64ToUint64Operator<1> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedTaggedToInt32Operator<const kMode: u8> {
-    pub base: Operator1_CheckMinusZeroParameters,
+    pub base: Operator1<CheckMinusZeroParameters>,
 }
 
 #[repr(C)]
@@ -21622,26 +21593,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToInt32Operator_0_VTABLE: 
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_Equals_Operator_ptr_const_cd402(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_Equals_Operator_ptr_const_cd402(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_HashCode_const_2e18d(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_HashCode_const_2e18d(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
@@ -21652,13 +21623,13 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToInt32Operator_0_VTABLE: 
 impl SimplifiedOperatorGlobalCache_CheckedTaggedToInt32Operator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_7064f(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::compiler_dtor_f230b(this as *mut Operator1_CheckMinusZeroParameters);
+        <Operator1<CheckMinusZeroParameters>>::compiler_dtor_f230b(this as *mut Operator1<CheckMinusZeroParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_780a1(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::ctor_CheckMinusZeroParameters(
-            this as *mut Operator1_CheckMinusZeroParameters,
+        <Operator1<CheckMinusZeroParameters>>::ctor_CheckMinusZeroParameters(
+            this as *mut Operator1<CheckMinusZeroParameters>,
             IrOpcode::kCheckedTaggedToInt32 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedTaggedToInt32".as_ptr(),
@@ -21691,26 +21662,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToInt32Operator_1_VTABLE: 
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_Equals_Operator_ptr_const_cd402(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_Equals_Operator_ptr_const_cd402(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_HashCode_const_2e18d(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_HashCode_const_2e18d(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
@@ -21721,13 +21692,13 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToInt32Operator_1_VTABLE: 
 impl SimplifiedOperatorGlobalCache_CheckedTaggedToInt32Operator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_a0f6d(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::compiler_dtor_f230b(this as *mut Operator1_CheckMinusZeroParameters);
+        <Operator1<CheckMinusZeroParameters>>::compiler_dtor_f230b(this as *mut Operator1<CheckMinusZeroParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_d8a35(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::ctor_CheckMinusZeroParameters(
-            this as *mut Operator1_CheckMinusZeroParameters,
+        <Operator1<CheckMinusZeroParameters>>::ctor_CheckMinusZeroParameters(
+            this as *mut Operator1<CheckMinusZeroParameters>,
             IrOpcode::kCheckedTaggedToInt32 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedTaggedToInt32".as_ptr(),
@@ -21748,7 +21719,7 @@ impl SimplifiedOperatorGlobalCache_CheckedTaggedToInt32Operator<1> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedTaggedToAdditiveSafeIntegerOperator<const kMode: u8> {
-    pub base: Operator1_CheckMinusZeroParameters,
+    pub base: Operator1<CheckMinusZeroParameters>,
 }
 
 #[repr(C)]
@@ -21789,26 +21760,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToAdditiveSafeIntegerOpera
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_Equals_Operator_ptr_const_cd402(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_Equals_Operator_ptr_const_cd402(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_HashCode_const_2e18d(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_HashCode_const_2e18d(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
@@ -21819,13 +21790,13 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToAdditiveSafeIntegerOpera
 impl SimplifiedOperatorGlobalCache_CheckedTaggedToAdditiveSafeIntegerOperator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_420fb(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::compiler_dtor_f230b(this as *mut Operator1_CheckMinusZeroParameters);
+        <Operator1<CheckMinusZeroParameters>>::compiler_dtor_f230b(this as *mut Operator1<CheckMinusZeroParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_3c95d(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::ctor_CheckMinusZeroParameters(
-            this as *mut Operator1_CheckMinusZeroParameters,
+        <Operator1<CheckMinusZeroParameters>>::ctor_CheckMinusZeroParameters(
+            this as *mut Operator1<CheckMinusZeroParameters>,
             IrOpcode::kCheckedTaggedToAdditiveSafeInteger as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedTaggedToAdditiveSafeInteger".as_ptr(),
@@ -21858,26 +21829,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToAdditiveSafeIntegerOpera
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_Equals_Operator_ptr_const_cd402(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_Equals_Operator_ptr_const_cd402(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_HashCode_const_2e18d(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_HashCode_const_2e18d(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
@@ -21888,13 +21859,13 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToAdditiveSafeIntegerOpera
 impl SimplifiedOperatorGlobalCache_CheckedTaggedToAdditiveSafeIntegerOperator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_ee1e6(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::compiler_dtor_f230b(this as *mut Operator1_CheckMinusZeroParameters);
+        <Operator1<CheckMinusZeroParameters>>::compiler_dtor_f230b(this as *mut Operator1<CheckMinusZeroParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_f58d7(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::ctor_CheckMinusZeroParameters(
-            this as *mut Operator1_CheckMinusZeroParameters,
+        <Operator1<CheckMinusZeroParameters>>::ctor_CheckMinusZeroParameters(
+            this as *mut Operator1<CheckMinusZeroParameters>,
             IrOpcode::kCheckedTaggedToAdditiveSafeInteger as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedTaggedToAdditiveSafeInteger".as_ptr(),
@@ -21915,7 +21886,7 @@ impl SimplifiedOperatorGlobalCache_CheckedTaggedToAdditiveSafeIntegerOperator<1>
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedTaggedToInt64Operator<const kMode: u8> {
-    pub base: Operator1_CheckMinusZeroParameters,
+    pub base: Operator1<CheckMinusZeroParameters>,
 }
 
 #[repr(C)]
@@ -21953,26 +21924,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToInt64Operator_0_VTABLE: 
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_Equals_Operator_ptr_const_cd402(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_Equals_Operator_ptr_const_cd402(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_HashCode_const_2e18d(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_HashCode_const_2e18d(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
@@ -21983,13 +21954,13 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToInt64Operator_0_VTABLE: 
 impl SimplifiedOperatorGlobalCache_CheckedTaggedToInt64Operator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_a19e7(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::compiler_dtor_f230b(this as *mut Operator1_CheckMinusZeroParameters);
+        <Operator1<CheckMinusZeroParameters>>::compiler_dtor_f230b(this as *mut Operator1<CheckMinusZeroParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_6fc64(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::ctor_CheckMinusZeroParameters(
-            this as *mut Operator1_CheckMinusZeroParameters,
+        <Operator1<CheckMinusZeroParameters>>::ctor_CheckMinusZeroParameters(
+            this as *mut Operator1<CheckMinusZeroParameters>,
             IrOpcode::kCheckedTaggedToInt64 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedTaggedToInt64".as_ptr(),
@@ -22022,26 +21993,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToInt64Operator_1_VTABLE: 
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_Equals_Operator_ptr_const_cd402(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_Equals_Operator_ptr_const_cd402(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_HashCode_const_2e18d(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_HashCode_const_2e18d(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
@@ -22052,13 +22023,13 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToInt64Operator_1_VTABLE: 
 impl SimplifiedOperatorGlobalCache_CheckedTaggedToInt64Operator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_d2364(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::compiler_dtor_f230b(this as *mut Operator1_CheckMinusZeroParameters);
+        <Operator1<CheckMinusZeroParameters>>::compiler_dtor_f230b(this as *mut Operator1<CheckMinusZeroParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_f7c16(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::ctor_CheckMinusZeroParameters(
-            this as *mut Operator1_CheckMinusZeroParameters,
+        <Operator1<CheckMinusZeroParameters>>::ctor_CheckMinusZeroParameters(
+            this as *mut Operator1<CheckMinusZeroParameters>,
             IrOpcode::kCheckedTaggedToInt64 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedTaggedToInt64".as_ptr(),
@@ -22079,7 +22050,7 @@ impl SimplifiedOperatorGlobalCache_CheckedTaggedToInt64Operator<1> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedTaggedToUint64Operator<const kMode: u8> {
-    pub base: Operator1_CheckMinusZeroParameters,
+    pub base: Operator1<CheckMinusZeroParameters>,
 }
 
 #[repr(C)]
@@ -22117,26 +22088,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToUint64Operator_0_VTABLE:
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_Equals_Operator_ptr_const_cd402(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_Equals_Operator_ptr_const_cd402(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_HashCode_const_2e18d(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_HashCode_const_2e18d(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
@@ -22147,13 +22118,13 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToUint64Operator_0_VTABLE:
 impl SimplifiedOperatorGlobalCache_CheckedTaggedToUint64Operator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_681ce(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::compiler_dtor_f230b(this as *mut Operator1_CheckMinusZeroParameters);
+        <Operator1<CheckMinusZeroParameters>>::compiler_dtor_f230b(this as *mut Operator1<CheckMinusZeroParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_1b0a5(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::ctor_CheckMinusZeroParameters(
-            this as *mut Operator1_CheckMinusZeroParameters,
+        <Operator1<CheckMinusZeroParameters>>::ctor_CheckMinusZeroParameters(
+            this as *mut Operator1<CheckMinusZeroParameters>,
             IrOpcode::kCheckedTaggedToUint64 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedTaggedToUint64".as_ptr(),
@@ -22186,26 +22157,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToUint64Operator_1_VTABLE:
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_Equals_Operator_ptr_const_cd402(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_Equals_Operator_ptr_const_cd402(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_HashCode_const_2e18d(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_HashCode_const_2e18d(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_75f38(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckMinusZeroParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
-                p0 as *const Operator1_CheckMinusZeroParameters,
+            <Operator1<CheckMinusZeroParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_1aa22(
+                p0 as *const Operator1<CheckMinusZeroParameters>,
                 p1,
                 p2,
             )
@@ -22216,13 +22187,13 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToUint64Operator_1_VTABLE:
 impl SimplifiedOperatorGlobalCache_CheckedTaggedToUint64Operator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_d5d96(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::compiler_dtor_f230b(this as *mut Operator1_CheckMinusZeroParameters);
+        <Operator1<CheckMinusZeroParameters>>::compiler_dtor_f230b(this as *mut Operator1<CheckMinusZeroParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_34726(this: *mut Self) {
-        Operator1_CheckMinusZeroParameters::ctor_CheckMinusZeroParameters(
-            this as *mut Operator1_CheckMinusZeroParameters,
+        <Operator1<CheckMinusZeroParameters>>::ctor_CheckMinusZeroParameters(
+            this as *mut Operator1<CheckMinusZeroParameters>,
             IrOpcode::kCheckedTaggedToUint64 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedTaggedToUint64".as_ptr(),
@@ -22243,7 +22214,7 @@ impl SimplifiedOperatorGlobalCache_CheckedTaggedToUint64Operator<1> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedTaggedToFloat64Operator<const kMode: u8> {
-    pub base: Operator1_CheckTaggedInputParameters,
+    pub base: Operator1<CheckTaggedInputParameters>,
 }
 
 #[repr(C)]
@@ -22281,26 +22252,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToFloat64Operator_1_VTABLE
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_Equals_Operator_ptr_const_16886(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_Equals_Operator_ptr_const_16886(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_HashCode_const_89ee4(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_HashCode_const_89ee4(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_29d79(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_29d79(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_d1696(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_d1696(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
                 p2,
             )
@@ -22311,13 +22282,15 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToFloat64Operator_1_VTABLE
 impl SimplifiedOperatorGlobalCache_CheckedTaggedToFloat64Operator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_76423(this: *mut Self) {
-        Operator1_CheckTaggedInputParameters::compiler_dtor_2760a(this as *mut Operator1_CheckTaggedInputParameters);
+        <Operator1<CheckTaggedInputParameters>>::compiler_dtor_2760a(
+            this as *mut Operator1<CheckTaggedInputParameters>,
+        );
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_d6e90(this: *mut Self) {
-        Operator1_CheckTaggedInputParameters::ctor_CheckTaggedInputParameters(
-            this as *mut Operator1_CheckTaggedInputParameters,
+        <Operator1<CheckTaggedInputParameters>>::ctor_CheckTaggedInputParameters(
+            this as *mut Operator1<CheckTaggedInputParameters>,
             IrOpcode::kCheckedTaggedToFloat64 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedTaggedToFloat64".as_ptr(),
@@ -22350,26 +22323,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToFloat64Operator_2_VTABLE
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_Equals_Operator_ptr_const_16886(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_Equals_Operator_ptr_const_16886(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_HashCode_const_89ee4(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_HashCode_const_89ee4(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_29d79(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_29d79(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_d1696(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_d1696(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
                 p2,
             )
@@ -22380,13 +22353,15 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToFloat64Operator_2_VTABLE
 impl SimplifiedOperatorGlobalCache_CheckedTaggedToFloat64Operator<2> {
     #[inline]
     pub unsafe fn compiler_dtor_52862(this: *mut Self) {
-        Operator1_CheckTaggedInputParameters::compiler_dtor_2760a(this as *mut Operator1_CheckTaggedInputParameters);
+        <Operator1<CheckTaggedInputParameters>>::compiler_dtor_2760a(
+            this as *mut Operator1<CheckTaggedInputParameters>,
+        );
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_1d294(this: *mut Self) {
-        Operator1_CheckTaggedInputParameters::ctor_CheckTaggedInputParameters(
-            this as *mut Operator1_CheckTaggedInputParameters,
+        <Operator1<CheckTaggedInputParameters>>::ctor_CheckTaggedInputParameters(
+            this as *mut Operator1<CheckTaggedInputParameters>,
             IrOpcode::kCheckedTaggedToFloat64 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedTaggedToFloat64".as_ptr(),
@@ -22419,26 +22394,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToFloat64Operator_3_VTABLE
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_Equals_Operator_ptr_const_16886(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_Equals_Operator_ptr_const_16886(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_HashCode_const_89ee4(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_HashCode_const_89ee4(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_29d79(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_29d79(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_d1696(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_d1696(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
                 p2,
             )
@@ -22449,13 +22424,15 @@ pub static SimplifiedOperatorGlobalCache_CheckedTaggedToFloat64Operator_3_VTABLE
 impl SimplifiedOperatorGlobalCache_CheckedTaggedToFloat64Operator<3> {
     #[inline]
     pub unsafe fn compiler_dtor_7c71c(this: *mut Self) {
-        Operator1_CheckTaggedInputParameters::compiler_dtor_2760a(this as *mut Operator1_CheckTaggedInputParameters);
+        <Operator1<CheckTaggedInputParameters>>::compiler_dtor_2760a(
+            this as *mut Operator1<CheckTaggedInputParameters>,
+        );
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_42277(this: *mut Self) {
-        Operator1_CheckTaggedInputParameters::ctor_CheckTaggedInputParameters(
-            this as *mut Operator1_CheckTaggedInputParameters,
+        <Operator1<CheckTaggedInputParameters>>::ctor_CheckTaggedInputParameters(
+            this as *mut Operator1<CheckTaggedInputParameters>,
             IrOpcode::kCheckedTaggedToFloat64 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedTaggedToFloat64".as_ptr(),
@@ -22476,7 +22453,7 @@ impl SimplifiedOperatorGlobalCache_CheckedTaggedToFloat64Operator<3> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckedTruncateTaggedToWord32Operator<const kMode: u8> {
-    pub base: Operator1_CheckTaggedInputParameters,
+    pub base: Operator1<CheckTaggedInputParameters>,
 }
 
 #[repr(C)]
@@ -22516,26 +22493,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedTruncateTaggedToWord32Operator_0
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_Equals_Operator_ptr_const_16886(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_Equals_Operator_ptr_const_16886(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_HashCode_const_89ee4(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_HashCode_const_89ee4(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_29d79(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_29d79(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_d1696(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_d1696(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
                 p2,
             )
@@ -22546,13 +22523,15 @@ pub static SimplifiedOperatorGlobalCache_CheckedTruncateTaggedToWord32Operator_0
 impl SimplifiedOperatorGlobalCache_CheckedTruncateTaggedToWord32Operator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_59613(this: *mut Self) {
-        Operator1_CheckTaggedInputParameters::compiler_dtor_2760a(this as *mut Operator1_CheckTaggedInputParameters);
+        <Operator1<CheckTaggedInputParameters>>::compiler_dtor_2760a(
+            this as *mut Operator1<CheckTaggedInputParameters>,
+        );
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_36777(this: *mut Self) {
-        Operator1_CheckTaggedInputParameters::ctor_CheckTaggedInputParameters(
-            this as *mut Operator1_CheckTaggedInputParameters,
+        <Operator1<CheckTaggedInputParameters>>::ctor_CheckTaggedInputParameters(
+            this as *mut Operator1<CheckTaggedInputParameters>,
             IrOpcode::kCheckedTruncateTaggedToWord32 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedTruncateTaggedToWord32".as_ptr(),
@@ -22585,26 +22564,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedTruncateTaggedToWord32Operator_1
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_Equals_Operator_ptr_const_16886(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_Equals_Operator_ptr_const_16886(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_HashCode_const_89ee4(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_HashCode_const_89ee4(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_29d79(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_29d79(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_d1696(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_d1696(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
                 p2,
             )
@@ -22615,13 +22594,15 @@ pub static SimplifiedOperatorGlobalCache_CheckedTruncateTaggedToWord32Operator_1
 impl SimplifiedOperatorGlobalCache_CheckedTruncateTaggedToWord32Operator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_b70aa(this: *mut Self) {
-        Operator1_CheckTaggedInputParameters::compiler_dtor_2760a(this as *mut Operator1_CheckTaggedInputParameters);
+        <Operator1<CheckTaggedInputParameters>>::compiler_dtor_2760a(
+            this as *mut Operator1<CheckTaggedInputParameters>,
+        );
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_93719(this: *mut Self) {
-        Operator1_CheckTaggedInputParameters::ctor_CheckTaggedInputParameters(
-            this as *mut Operator1_CheckTaggedInputParameters,
+        <Operator1<CheckTaggedInputParameters>>::ctor_CheckTaggedInputParameters(
+            this as *mut Operator1<CheckTaggedInputParameters>,
             IrOpcode::kCheckedTruncateTaggedToWord32 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedTruncateTaggedToWord32".as_ptr(),
@@ -22654,26 +22635,26 @@ pub static SimplifiedOperatorGlobalCache_CheckedTruncateTaggedToWord32Operator_3
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_Equals_Operator_ptr_const_16886(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_Equals_Operator_ptr_const_16886(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_HashCode_const_89ee4(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_HashCode_const_89ee4(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_29d79(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_29d79(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckTaggedInputParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_d1696(
-                p0 as *const Operator1_CheckTaggedInputParameters,
+            <Operator1<CheckTaggedInputParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_d1696(
+                p0 as *const Operator1<CheckTaggedInputParameters>,
                 p1,
                 p2,
             )
@@ -22684,13 +22665,15 @@ pub static SimplifiedOperatorGlobalCache_CheckedTruncateTaggedToWord32Operator_3
 impl SimplifiedOperatorGlobalCache_CheckedTruncateTaggedToWord32Operator<3> {
     #[inline]
     pub unsafe fn compiler_dtor_2d5a1(this: *mut Self) {
-        Operator1_CheckTaggedInputParameters::compiler_dtor_2760a(this as *mut Operator1_CheckTaggedInputParameters);
+        <Operator1<CheckTaggedInputParameters>>::compiler_dtor_2760a(
+            this as *mut Operator1<CheckTaggedInputParameters>,
+        );
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_703d0(this: *mut Self) {
-        Operator1_CheckTaggedInputParameters::ctor_CheckTaggedInputParameters(
-            this as *mut Operator1_CheckTaggedInputParameters,
+        <Operator1<CheckTaggedInputParameters>>::ctor_CheckTaggedInputParameters(
+            this as *mut Operator1<CheckTaggedInputParameters>,
             IrOpcode::kCheckedTruncateTaggedToWord32 as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckedTruncateTaggedToWord32".as_ptr(),
@@ -22711,7 +22694,7 @@ impl SimplifiedOperatorGlobalCache_CheckedTruncateTaggedToWord32Operator<3> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_ConvertReceiverOperator<const kMode: u32> {
-    pub base: Operator1_u32,
+    pub base: Operator1<u32>,
 }
 
 #[repr(C)]
@@ -22748,19 +22731,19 @@ pub static SimplifiedOperatorGlobalCache_ConvertReceiverOperator_2_VTABLE: rt::C
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_u32::compiler_Equals_Operator_ptr_const_487a6(p0 as *const Operator1_u32, p1)
+            <Operator1<u32>>::compiler_Equals_Operator_ptr_const_487a6(p0 as *const Operator1<u32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_u32::compiler_HashCode_const_099c7(p0 as *const Operator1_u32) },
+        HashCode: |p0| unsafe { <Operator1<u32>>::compiler_HashCode_const_099c7(p0 as *const Operator1<u32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_u32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_ddc9f(
-                p0 as *const Operator1_u32,
+            <Operator1<u32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_ddc9f(
+                p0 as *const Operator1<u32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_u32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_9b1d5(
-                p0 as *const Operator1_u32,
+            <Operator1<u32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_9b1d5(
+                p0 as *const Operator1<u32>,
                 p1,
                 p2,
             )
@@ -22771,16 +22754,16 @@ pub static SimplifiedOperatorGlobalCache_ConvertReceiverOperator_2_VTABLE: rt::C
 impl SimplifiedOperatorGlobalCache_ConvertReceiverOperator<2> {
     #[inline]
     pub unsafe fn compiler_dtor_7c3b7(this: *mut Self) {
-        Operator1_u32::compiler_dtor_edf3c(this as *mut Operator1_u32);
+        <Operator1<u32>>::compiler_dtor_edf3c(this as *mut Operator1<u32>);
     }
 
     /// param
     #[inline]
     pub unsafe fn compiler_ctor_a1f91(this: *mut Self) {
-        Operator1_u32::ctor_ConvertReceiverMode(
-            this as *mut Operator1_u32,
+        <Operator1<u32>>::ctor_ConvertReceiverMode(
+            this as *mut Operator1<u32>,
             /* opcode */ IrOpcode::kConvertReceiver as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kEliminatable),
             /* name */ c"ConvertReceiver".as_ptr(),
             3,
             1,
@@ -22810,19 +22793,19 @@ pub static SimplifiedOperatorGlobalCache_ConvertReceiverOperator_1_VTABLE: rt::C
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_u32::compiler_Equals_Operator_ptr_const_487a6(p0 as *const Operator1_u32, p1)
+            <Operator1<u32>>::compiler_Equals_Operator_ptr_const_487a6(p0 as *const Operator1<u32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_u32::compiler_HashCode_const_099c7(p0 as *const Operator1_u32) },
+        HashCode: |p0| unsafe { <Operator1<u32>>::compiler_HashCode_const_099c7(p0 as *const Operator1<u32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_u32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_ddc9f(
-                p0 as *const Operator1_u32,
+            <Operator1<u32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_ddc9f(
+                p0 as *const Operator1<u32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_u32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_9b1d5(
-                p0 as *const Operator1_u32,
+            <Operator1<u32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_9b1d5(
+                p0 as *const Operator1<u32>,
                 p1,
                 p2,
             )
@@ -22833,15 +22816,15 @@ pub static SimplifiedOperatorGlobalCache_ConvertReceiverOperator_1_VTABLE: rt::C
 impl SimplifiedOperatorGlobalCache_ConvertReceiverOperator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_bf855(this: *mut Self) {
-        Operator1_u32::compiler_dtor_edf3c(this as *mut Operator1_u32);
+        <Operator1<u32>>::compiler_dtor_edf3c(this as *mut Operator1<u32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_bd8e3(this: *mut Self) {
-        Operator1_u32::ctor_ConvertReceiverMode(
-            this as *mut Operator1_u32,
+        <Operator1<u32>>::ctor_ConvertReceiverMode(
+            this as *mut Operator1<u32>,
             /* opcode */ IrOpcode::kConvertReceiver as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kEliminatable),
             /* name */ c"ConvertReceiver".as_ptr(),
             3,
             1,
@@ -22871,19 +22854,19 @@ pub static SimplifiedOperatorGlobalCache_ConvertReceiverOperator_0_VTABLE: rt::C
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_u32::compiler_Equals_Operator_ptr_const_487a6(p0 as *const Operator1_u32, p1)
+            <Operator1<u32>>::compiler_Equals_Operator_ptr_const_487a6(p0 as *const Operator1<u32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_u32::compiler_HashCode_const_099c7(p0 as *const Operator1_u32) },
+        HashCode: |p0| unsafe { <Operator1<u32>>::compiler_HashCode_const_099c7(p0 as *const Operator1<u32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_u32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_ddc9f(
-                p0 as *const Operator1_u32,
+            <Operator1<u32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_ddc9f(
+                p0 as *const Operator1<u32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_u32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_9b1d5(
-                p0 as *const Operator1_u32,
+            <Operator1<u32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_9b1d5(
+                p0 as *const Operator1<u32>,
                 p1,
                 p2,
             )
@@ -22894,15 +22877,15 @@ pub static SimplifiedOperatorGlobalCache_ConvertReceiverOperator_0_VTABLE: rt::C
 impl SimplifiedOperatorGlobalCache_ConvertReceiverOperator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_9a547(this: *mut Self) {
-        Operator1_u32::compiler_dtor_edf3c(this as *mut Operator1_u32);
+        <Operator1<u32>>::compiler_dtor_edf3c(this as *mut Operator1<u32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_fb8d6(this: *mut Self) {
-        Operator1_u32::ctor_ConvertReceiverMode(
-            this as *mut Operator1_u32,
+        <Operator1<u32>>::ctor_ConvertReceiverMode(
+            this as *mut Operator1<u32>,
             /* opcode */ IrOpcode::kConvertReceiver as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kEliminatable),
             /* name */ c"ConvertReceiver".as_ptr(),
             3,
             1,
@@ -22920,7 +22903,7 @@ impl SimplifiedOperatorGlobalCache_ConvertReceiverOperator<0> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_CheckFloat64HoleNaNOperator<const kMode: u8> {
-    pub base: Operator1_CheckFloat64HoleParameters,
+    pub base: Operator1<CheckFloat64HoleParameters>,
 }
 
 #[repr(C)]
@@ -22958,26 +22941,26 @@ pub static SimplifiedOperatorGlobalCache_CheckFloat64HoleNaNOperator_1_VTABLE: r
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckFloat64HoleParameters::compiler_Equals_Operator_ptr_const_a0a54(
-                p0 as *const Operator1_CheckFloat64HoleParameters,
+            <Operator1<CheckFloat64HoleParameters>>::compiler_Equals_Operator_ptr_const_a0a54(
+                p0 as *const Operator1<CheckFloat64HoleParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckFloat64HoleParameters::compiler_HashCode_const_e4c9a(
-                p0 as *const Operator1_CheckFloat64HoleParameters,
+            <Operator1<CheckFloat64HoleParameters>>::compiler_HashCode_const_e4c9a(
+                p0 as *const Operator1<CheckFloat64HoleParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckFloat64HoleParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_fd653(
-                p0 as *const Operator1_CheckFloat64HoleParameters,
+            <Operator1<CheckFloat64HoleParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_fd653(
+                p0 as *const Operator1<CheckFloat64HoleParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckFloat64HoleParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_803e9(
-                p0 as *const Operator1_CheckFloat64HoleParameters,
+            <Operator1<CheckFloat64HoleParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_803e9(
+                p0 as *const Operator1<CheckFloat64HoleParameters>,
                 p1,
                 p2,
             )
@@ -22988,13 +22971,15 @@ pub static SimplifiedOperatorGlobalCache_CheckFloat64HoleNaNOperator_1_VTABLE: r
 impl SimplifiedOperatorGlobalCache_CheckFloat64HoleNaNOperator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_60f77(this: *mut Self) {
-        Operator1_CheckFloat64HoleParameters::compiler_dtor_507c8(this as *mut Operator1_CheckFloat64HoleParameters);
+        <Operator1<CheckFloat64HoleParameters>>::compiler_dtor_507c8(
+            this as *mut Operator1<CheckFloat64HoleParameters>,
+        );
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_2171a(this: *mut Self) {
-        Operator1_CheckFloat64HoleParameters::ctor_CheckFloat64HoleParameters(
-            this as *mut Operator1_CheckFloat64HoleParameters,
+        <Operator1<CheckFloat64HoleParameters>>::ctor_CheckFloat64HoleParameters(
+            this as *mut Operator1<CheckFloat64HoleParameters>,
             IrOpcode::kCheckFloat64Hole as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckFloat64Hole".as_ptr(),
@@ -23026,26 +23011,26 @@ pub static SimplifiedOperatorGlobalCache_CheckFloat64HoleNaNOperator_0_VTABLE: r
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_CheckFloat64HoleParameters::compiler_Equals_Operator_ptr_const_a0a54(
-                p0 as *const Operator1_CheckFloat64HoleParameters,
+            <Operator1<CheckFloat64HoleParameters>>::compiler_Equals_Operator_ptr_const_a0a54(
+                p0 as *const Operator1<CheckFloat64HoleParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_CheckFloat64HoleParameters::compiler_HashCode_const_e4c9a(
-                p0 as *const Operator1_CheckFloat64HoleParameters,
+            <Operator1<CheckFloat64HoleParameters>>::compiler_HashCode_const_e4c9a(
+                p0 as *const Operator1<CheckFloat64HoleParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_CheckFloat64HoleParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_fd653(
-                p0 as *const Operator1_CheckFloat64HoleParameters,
+            <Operator1<CheckFloat64HoleParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_fd653(
+                p0 as *const Operator1<CheckFloat64HoleParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_CheckFloat64HoleParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_803e9(
-                p0 as *const Operator1_CheckFloat64HoleParameters,
+            <Operator1<CheckFloat64HoleParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_803e9(
+                p0 as *const Operator1<CheckFloat64HoleParameters>,
                 p1,
                 p2,
             )
@@ -23056,13 +23041,15 @@ pub static SimplifiedOperatorGlobalCache_CheckFloat64HoleNaNOperator_0_VTABLE: r
 impl SimplifiedOperatorGlobalCache_CheckFloat64HoleNaNOperator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_4d50c(this: *mut Self) {
-        Operator1_CheckFloat64HoleParameters::compiler_dtor_507c8(this as *mut Operator1_CheckFloat64HoleParameters);
+        <Operator1<CheckFloat64HoleParameters>>::compiler_dtor_507c8(
+            this as *mut Operator1<CheckFloat64HoleParameters>,
+        );
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_262f5(this: *mut Self) {
-        Operator1_CheckFloat64HoleParameters::ctor_CheckFloat64HoleParameters(
-            this as *mut Operator1_CheckFloat64HoleParameters,
+        <Operator1<CheckFloat64HoleParameters>>::ctor_CheckFloat64HoleParameters(
+            this as *mut Operator1<CheckFloat64HoleParameters>,
             IrOpcode::kCheckFloat64Hole as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"CheckFloat64Hole".as_ptr(),
@@ -23147,7 +23134,7 @@ impl SimplifiedOperatorGlobalCache_EnsureWritableFastElementsOperator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_GrowFastElementsOperator<const kMode: u8> {
-    pub base: Operator1_GrowFastElementsParameters,
+    pub base: Operator1<GrowFastElementsParameters>,
 }
 
 #[repr(C)]
@@ -23185,26 +23172,26 @@ pub static SimplifiedOperatorGlobalCache_GrowFastElementsOperator_0_VTABLE: rt::
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_GrowFastElementsParameters::compiler_Equals_Operator_ptr_const_1cf7b(
-                p0 as *const Operator1_GrowFastElementsParameters,
+            <Operator1<GrowFastElementsParameters>>::compiler_Equals_Operator_ptr_const_1cf7b(
+                p0 as *const Operator1<GrowFastElementsParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_GrowFastElementsParameters::compiler_HashCode_const_8f51f(
-                p0 as *const Operator1_GrowFastElementsParameters,
+            <Operator1<GrowFastElementsParameters>>::compiler_HashCode_const_8f51f(
+                p0 as *const Operator1<GrowFastElementsParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_GrowFastElementsParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5b8c4(
-                p0 as *const Operator1_GrowFastElementsParameters,
+            <Operator1<GrowFastElementsParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5b8c4(
+                p0 as *const Operator1<GrowFastElementsParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_GrowFastElementsParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_40766(
-                p0 as *const Operator1_GrowFastElementsParameters,
+            <Operator1<GrowFastElementsParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_40766(
+                p0 as *const Operator1<GrowFastElementsParameters>,
                 p1,
                 p2,
             )
@@ -23215,15 +23202,17 @@ pub static SimplifiedOperatorGlobalCache_GrowFastElementsOperator_0_VTABLE: rt::
 impl SimplifiedOperatorGlobalCache_GrowFastElementsOperator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_bf393(this: *mut Self) {
-        Operator1_GrowFastElementsParameters::compiler_dtor_7fc4a(this as *mut Operator1_GrowFastElementsParameters);
+        <Operator1<GrowFastElementsParameters>>::compiler_dtor_7fc4a(
+            this as *mut Operator1<GrowFastElementsParameters>,
+        );
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_4b8cc(this: *mut Self) {
-        Operator1_GrowFastElementsParameters::ctor_GrowFastElementsParameters(
-            this as *mut Operator1_GrowFastElementsParameters,
+        <Operator1<GrowFastElementsParameters>>::ctor_GrowFastElementsParameters(
+            this as *mut Operator1<GrowFastElementsParameters>,
             IrOpcode::kMaybeGrowFastElements as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
             c"MaybeGrowFastElements".as_ptr(),
             4,
             1,
@@ -23253,26 +23242,26 @@ pub static SimplifiedOperatorGlobalCache_GrowFastElementsOperator_1_VTABLE: rt::
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_GrowFastElementsParameters::compiler_Equals_Operator_ptr_const_1cf7b(
-                p0 as *const Operator1_GrowFastElementsParameters,
+            <Operator1<GrowFastElementsParameters>>::compiler_Equals_Operator_ptr_const_1cf7b(
+                p0 as *const Operator1<GrowFastElementsParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_GrowFastElementsParameters::compiler_HashCode_const_8f51f(
-                p0 as *const Operator1_GrowFastElementsParameters,
+            <Operator1<GrowFastElementsParameters>>::compiler_HashCode_const_8f51f(
+                p0 as *const Operator1<GrowFastElementsParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_GrowFastElementsParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5b8c4(
-                p0 as *const Operator1_GrowFastElementsParameters,
+            <Operator1<GrowFastElementsParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_5b8c4(
+                p0 as *const Operator1<GrowFastElementsParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_GrowFastElementsParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_40766(
-                p0 as *const Operator1_GrowFastElementsParameters,
+            <Operator1<GrowFastElementsParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_40766(
+                p0 as *const Operator1<GrowFastElementsParameters>,
                 p1,
                 p2,
             )
@@ -23283,15 +23272,17 @@ pub static SimplifiedOperatorGlobalCache_GrowFastElementsOperator_1_VTABLE: rt::
 impl SimplifiedOperatorGlobalCache_GrowFastElementsOperator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_389cb(this: *mut Self) {
-        Operator1_GrowFastElementsParameters::compiler_dtor_7fc4a(this as *mut Operator1_GrowFastElementsParameters);
+        <Operator1<GrowFastElementsParameters>>::compiler_dtor_7fc4a(
+            this as *mut Operator1<GrowFastElementsParameters>,
+        );
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_cdb1e(this: *mut Self) {
-        Operator1_GrowFastElementsParameters::ctor_GrowFastElementsParameters(
-            this as *mut Operator1_GrowFastElementsParameters,
+        <Operator1<GrowFastElementsParameters>>::ctor_GrowFastElementsParameters(
+            this as *mut Operator1<GrowFastElementsParameters>,
             IrOpcode::kMaybeGrowFastElements as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
             c"MaybeGrowFastElements".as_ptr(),
             4,
             1,
@@ -23353,7 +23344,7 @@ impl SimplifiedOperatorGlobalCache_LoadFieldByIndexOperator {
         Operator::ctor(
             this as *mut Operator,
             /* opcode */ IrOpcode::kLoadFieldByIndex as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags, */ Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(/* flags, */ Operator::kEliminatable),
             /* name */ c"LoadFieldByIndex".as_ptr(),
             2,
             1,
@@ -23417,7 +23408,7 @@ impl SimplifiedOperatorGlobalCache_LoadStackArgumentOperator {
         Operator::ctor(
             this as *mut Operator,
             /* opcode */ IrOpcode::kLoadStackArgument as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kEliminatable),
             /* name */ c"LoadStackArgument".as_ptr(),
             2,
             1,
@@ -23434,7 +23425,7 @@ impl SimplifiedOperatorGlobalCache_LoadStackArgumentOperator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_WasmArrayLengthOperator {
-    pub base: Operator1_bool,
+    pub base: Operator1<bool>,
 }
 
 #[repr(C)]
@@ -23465,19 +23456,19 @@ pub static SimplifiedOperatorGlobalCache_WasmArrayLengthOperator_VTABLE: rt::Con
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_bool::compiler_Equals_Operator_ptr_const_4437c(p0 as *const Operator1_bool, p1)
+            <Operator1<bool>>::compiler_Equals_Operator_ptr_const_4437c(p0 as *const Operator1<bool>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_bool::compiler_HashCode_const_5f565(p0 as *const Operator1_bool) },
+        HashCode: |p0| unsafe { <Operator1<bool>>::compiler_HashCode_const_5f565(p0 as *const Operator1<bool>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_bool::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_cccfd(
-                p0 as *const Operator1_bool,
+            <Operator1<bool>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_cccfd(
+                p0 as *const Operator1<bool>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_bool::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_e7bac(
-                p0 as *const Operator1_bool,
+            <Operator1<bool>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_e7bac(
+                p0 as *const Operator1<bool>,
                 p1,
                 p2,
             )
@@ -23487,14 +23478,14 @@ pub static SimplifiedOperatorGlobalCache_WasmArrayLengthOperator_VTABLE: rt::Con
 
 impl SimplifiedOperatorGlobalCache_WasmArrayLengthOperator {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_bool::compiler_dtor_73d33(this as *mut Operator1_bool); }
+    pub unsafe fn dtor(this: *mut Self) { <Operator1<bool>>::compiler_dtor_73d33(this as *mut Operator1<bool>); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, null_check: bool) {
-        Operator1_bool::ctor_bool(
-            this as *mut Operator1_bool,
+        <Operator1<bool>>::ctor_bool(
+            this as *mut Operator1<bool>,
             IrOpcode::kWasmArrayLength as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
             c"WasmArrayLength".as_ptr(),
             1,
             1,
@@ -23686,7 +23677,7 @@ impl SimplifiedOperatorGlobalCache_StringPrepareForGetCodeunitOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kStringPrepareForGetCodeunit as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
             c"StringPrepareForGetCodeunit".as_ptr(),
             1,
             1,
@@ -23877,7 +23868,7 @@ impl SimplifiedOperatorGlobalCache_StringLocaleCompareIntlOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kStringLocaleCompareIntl as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"StringLocaleCompareIntl".as_ptr(),
             6,
             1,
@@ -23894,7 +23885,7 @@ impl SimplifiedOperatorGlobalCache_StringLocaleCompareIntlOperator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerAddOperator<const kHint: u8> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -23935,24 +23926,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerAddOperat
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -23963,8 +23949,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerAddOperat
 impl SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerAddOperator<2> {
     #[inline]
     pub unsafe fn compiler_ctor_f98f8(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeAdditiveSafeIntegerAdd as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeAdditiveSafeIntegerAdd".as_ptr(),
@@ -23983,7 +23969,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerAddOperator<2> 
 
     #[inline]
     pub unsafe fn compiler_dtor_2caff(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -24002,24 +23988,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerAddOperat
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -24030,8 +24011,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerAddOperat
 impl SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerAddOperator<3> {
     #[inline]
     pub unsafe fn compiler_ctor_8d3fd(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeAdditiveSafeIntegerAdd as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeAdditiveSafeIntegerAdd".as_ptr(),
@@ -24050,7 +24031,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerAddOperator<3> 
 
     #[inline]
     pub unsafe fn compiler_dtor_6af5c(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -24069,24 +24050,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerAddOperat
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -24097,8 +24073,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerAddOperat
 impl SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerAddOperator<5> {
     #[inline]
     pub unsafe fn compiler_ctor_fec44(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeAdditiveSafeIntegerAdd as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeAdditiveSafeIntegerAdd".as_ptr(),
@@ -24117,7 +24093,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerAddOperator<5> 
 
     #[inline]
     pub unsafe fn compiler_dtor_ce0c1(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -24136,24 +24112,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerAddOperat
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -24164,8 +24135,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerAddOperat
 impl SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerAddOperator<0> {
     #[inline]
     pub unsafe fn compiler_ctor_201fa(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeAdditiveSafeIntegerAdd as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeAdditiveSafeIntegerAdd".as_ptr(),
@@ -24184,7 +24155,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerAddOperator<0> 
 
     #[inline]
     pub unsafe fn compiler_dtor_d7f3b(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -24203,24 +24174,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerAddOperat
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -24231,8 +24197,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerAddOperat
 impl SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerAddOperator<1> {
     #[inline]
     pub unsafe fn compiler_ctor_cf4bd(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeAdditiveSafeIntegerAdd as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeAdditiveSafeIntegerAdd".as_ptr(),
@@ -24251,14 +24217,14 @@ impl SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerAddOperator<1> 
 
     #[inline]
     pub unsafe fn compiler_dtor_8e678(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerSubtractOperator<const kHint: u8> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -24299,24 +24265,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerSubtractO
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -24327,8 +24288,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerSubtractO
 impl SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerSubtractOperator<2> {
     #[inline]
     pub unsafe fn compiler_ctor_6ad0c(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeAdditiveSafeIntegerSubtract as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeAdditiveSafeIntegerSubtract".as_ptr(),
@@ -24347,7 +24308,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerSubtractOperato
 
     #[inline]
     pub unsafe fn compiler_dtor_cb4c8(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -24366,24 +24327,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerSubtractO
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -24394,8 +24350,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerSubtractO
 impl SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerSubtractOperator<3> {
     #[inline]
     pub unsafe fn compiler_ctor_a6466(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeAdditiveSafeIntegerSubtract as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeAdditiveSafeIntegerSubtract".as_ptr(),
@@ -24414,7 +24370,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerSubtractOperato
 
     #[inline]
     pub unsafe fn compiler_dtor_ccad3(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -24433,24 +24389,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerSubtractO
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -24461,8 +24412,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerSubtractO
 impl SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerSubtractOperator<5> {
     #[inline]
     pub unsafe fn compiler_ctor_8082b(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeAdditiveSafeIntegerSubtract as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeAdditiveSafeIntegerSubtract".as_ptr(),
@@ -24481,7 +24432,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerSubtractOperato
 
     #[inline]
     pub unsafe fn compiler_dtor_2c75c(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -24500,24 +24451,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerSubtractO
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -24528,8 +24474,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerSubtractO
 impl SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerSubtractOperator<0> {
     #[inline]
     pub unsafe fn compiler_ctor_ad6ae(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeAdditiveSafeIntegerSubtract as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeAdditiveSafeIntegerSubtract".as_ptr(),
@@ -24548,7 +24494,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerSubtractOperato
 
     #[inline]
     pub unsafe fn compiler_dtor_d7c78(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -24567,24 +24513,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerSubtractO
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -24595,8 +24536,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerSubtractO
 impl SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerSubtractOperator<1> {
     #[inline]
     pub unsafe fn compiler_ctor_a51c4(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeAdditiveSafeIntegerSubtract as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeAdditiveSafeIntegerSubtract".as_ptr(),
@@ -24615,14 +24556,14 @@ impl SimplifiedOperatorGlobalCache_SpeculativeAdditiveSafeIntegerSubtractOperato
 
     #[inline]
     pub unsafe fn compiler_dtor_733a5(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_SpeculativeNumberAddOperator<const kHint: u8> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -24660,24 +24601,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberAddOperator_2_VTABLE: 
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -24688,8 +24624,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberAddOperator_2_VTABLE: 
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberAddOperator<2> {
     #[inline]
     pub unsafe fn compiler_ctor_add3a(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberAdd as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberAdd".as_ptr(),
@@ -24708,7 +24644,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberAddOperator<2> {
 
     #[inline]
     pub unsafe fn compiler_dtor_ba92b(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -24727,24 +24663,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberAddOperator_3_VTABLE: 
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -24755,8 +24686,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberAddOperator_3_VTABLE: 
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberAddOperator<3> {
     #[inline]
     pub unsafe fn compiler_ctor_0c82d(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberAdd as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberAdd".as_ptr(),
@@ -24775,7 +24706,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberAddOperator<3> {
 
     #[inline]
     pub unsafe fn compiler_dtor_8ca54(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -24794,24 +24725,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberAddOperator_5_VTABLE: 
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -24822,8 +24748,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberAddOperator_5_VTABLE: 
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberAddOperator<5> {
     #[inline]
     pub unsafe fn compiler_ctor_a33f0(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberAdd as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberAdd".as_ptr(),
@@ -24842,7 +24768,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberAddOperator<5> {
 
     #[inline]
     pub unsafe fn compiler_dtor_e3d57(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -24861,24 +24787,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberAddOperator_0_VTABLE: 
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -24889,8 +24810,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberAddOperator_0_VTABLE: 
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberAddOperator<0> {
     #[inline]
     pub unsafe fn compiler_ctor_6a0cd(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberAdd as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberAdd".as_ptr(),
@@ -24909,7 +24830,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberAddOperator<0> {
 
     #[inline]
     pub unsafe fn compiler_dtor_14067(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -24928,24 +24849,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberAddOperator_1_VTABLE: 
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -24956,8 +24872,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberAddOperator_1_VTABLE: 
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberAddOperator<1> {
     #[inline]
     pub unsafe fn compiler_ctor_3667e(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberAdd as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberAdd".as_ptr(),
@@ -24976,14 +24892,14 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberAddOperator<1> {
 
     #[inline]
     pub unsafe fn compiler_dtor_bab9e(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseAndOperator<const kHint: u8> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -25023,24 +24939,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseAndOperator_2_V
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -25051,8 +24962,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseAndOperator_2_V
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseAndOperator<2> {
     #[inline]
     pub unsafe fn compiler_ctor_e3607(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberBitwiseAnd as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberBitwiseAnd".as_ptr(),
@@ -25071,7 +24982,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseAndOperator<2> {
 
     #[inline]
     pub unsafe fn compiler_dtor_4d46d(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -25090,24 +25001,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseAndOperator_3_V
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -25118,8 +25024,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseAndOperator_3_V
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseAndOperator<3> {
     #[inline]
     pub unsafe fn compiler_ctor_d3656(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberBitwiseAnd as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberBitwiseAnd".as_ptr(),
@@ -25138,7 +25044,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseAndOperator<3> {
 
     #[inline]
     pub unsafe fn compiler_dtor_591a0(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -25157,24 +25063,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseAndOperator_5_V
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -25185,8 +25086,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseAndOperator_5_V
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseAndOperator<5> {
     #[inline]
     pub unsafe fn compiler_ctor_1df5f(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberBitwiseAnd as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberBitwiseAnd".as_ptr(),
@@ -25205,7 +25106,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseAndOperator<5> {
 
     #[inline]
     pub unsafe fn compiler_dtor_06e96(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -25224,24 +25125,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseAndOperator_0_V
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -25252,8 +25148,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseAndOperator_0_V
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseAndOperator<0> {
     #[inline]
     pub unsafe fn compiler_ctor_1f3ec(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberBitwiseAnd as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberBitwiseAnd".as_ptr(),
@@ -25272,7 +25168,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseAndOperator<0> {
 
     #[inline]
     pub unsafe fn compiler_dtor_54aad(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -25291,24 +25187,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseAndOperator_1_V
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -25319,8 +25210,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseAndOperator_1_V
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseAndOperator<1> {
     #[inline]
     pub unsafe fn compiler_ctor_0ab40(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberBitwiseAnd as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberBitwiseAnd".as_ptr(),
@@ -25339,14 +25230,14 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseAndOperator<1> {
 
     #[inline]
     pub unsafe fn compiler_dtor_39e06(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseOrOperator<const kHint: u8> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -25386,24 +25277,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseOrOperator_2_VT
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -25414,8 +25300,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseOrOperator_2_VT
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseOrOperator<2> {
     #[inline]
     pub unsafe fn compiler_ctor_9a30e(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberBitwiseOr as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberBitwiseOr".as_ptr(),
@@ -25434,7 +25320,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseOrOperator<2> {
 
     #[inline]
     pub unsafe fn compiler_dtor_a3ad7(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -25453,24 +25339,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseOrOperator_3_VT
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -25481,8 +25362,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseOrOperator_3_VT
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseOrOperator<3> {
     #[inline]
     pub unsafe fn compiler_ctor_0f7bd(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberBitwiseOr as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberBitwiseOr".as_ptr(),
@@ -25501,7 +25382,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseOrOperator<3> {
 
     #[inline]
     pub unsafe fn compiler_dtor_05361(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -25520,24 +25401,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseOrOperator_5_VT
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -25548,8 +25424,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseOrOperator_5_VT
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseOrOperator<5> {
     #[inline]
     pub unsafe fn compiler_ctor_b9a89(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberBitwiseOr as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberBitwiseOr".as_ptr(),
@@ -25568,7 +25444,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseOrOperator<5> {
 
     #[inline]
     pub unsafe fn compiler_dtor_af5e6(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -25587,24 +25463,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseOrOperator_0_VT
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -25615,8 +25486,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseOrOperator_0_VT
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseOrOperator<0> {
     #[inline]
     pub unsafe fn compiler_ctor_40525(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberBitwiseOr as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberBitwiseOr".as_ptr(),
@@ -25635,7 +25506,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseOrOperator<0> {
 
     #[inline]
     pub unsafe fn compiler_dtor_5c977(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -25654,24 +25525,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseOrOperator_1_VT
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -25682,8 +25548,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseOrOperator_1_VT
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseOrOperator<1> {
     #[inline]
     pub unsafe fn compiler_ctor_c2715(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberBitwiseOr as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberBitwiseOr".as_ptr(),
@@ -25702,14 +25568,14 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseOrOperator<1> {
 
     #[inline]
     pub unsafe fn compiler_dtor_85101(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseXorOperator<const kHint: u8> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -25749,24 +25615,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseXorOperator_2_V
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -25777,8 +25638,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseXorOperator_2_V
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseXorOperator<2> {
     #[inline]
     pub unsafe fn compiler_ctor_d29dd(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberBitwiseXor as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberBitwiseXor".as_ptr(),
@@ -25797,7 +25658,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseXorOperator<2> {
 
     #[inline]
     pub unsafe fn compiler_dtor_3608c(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -25816,24 +25677,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseXorOperator_3_V
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -25844,8 +25700,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseXorOperator_3_V
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseXorOperator<3> {
     #[inline]
     pub unsafe fn compiler_ctor_cbbb7(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberBitwiseXor as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberBitwiseXor".as_ptr(),
@@ -25864,7 +25720,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseXorOperator<3> {
 
     #[inline]
     pub unsafe fn compiler_dtor_24ff8(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -25883,24 +25739,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseXorOperator_5_V
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -25911,8 +25762,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseXorOperator_5_V
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseXorOperator<5> {
     #[inline]
     pub unsafe fn compiler_ctor_8bb9a(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberBitwiseXor as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberBitwiseXor".as_ptr(),
@@ -25931,7 +25782,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseXorOperator<5> {
 
     #[inline]
     pub unsafe fn compiler_dtor_7e8df(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -25950,24 +25801,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseXorOperator_0_V
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -25978,8 +25824,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseXorOperator_0_V
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseXorOperator<0> {
     #[inline]
     pub unsafe fn compiler_ctor_b84e7(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberBitwiseXor as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberBitwiseXor".as_ptr(),
@@ -25998,7 +25844,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseXorOperator<0> {
 
     #[inline]
     pub unsafe fn compiler_dtor_28c63(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -26017,24 +25863,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseXorOperator_1_V
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -26045,8 +25886,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseXorOperator_1_V
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseXorOperator<1> {
     #[inline]
     pub unsafe fn compiler_ctor_c32f0(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberBitwiseXor as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberBitwiseXor".as_ptr(),
@@ -26065,14 +25906,14 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberBitwiseXorOperator<1> {
 
     #[inline]
     pub unsafe fn compiler_dtor_c4699(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_SpeculativeNumberDivideOperator<const kHint: u8> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -26110,24 +25951,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberDivideOperator_2_VTABL
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -26138,8 +25974,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberDivideOperator_2_VTABL
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberDivideOperator<2> {
     #[inline]
     pub unsafe fn compiler_ctor_8ec12(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberDivide as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberDivide".as_ptr(),
@@ -26158,7 +25994,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberDivideOperator<2> {
 
     #[inline]
     pub unsafe fn compiler_dtor_ab039(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -26177,24 +26013,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberDivideOperator_3_VTABL
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -26205,8 +26036,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberDivideOperator_3_VTABL
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberDivideOperator<3> {
     #[inline]
     pub unsafe fn compiler_ctor_eedfb(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberDivide as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberDivide".as_ptr(),
@@ -26225,7 +26056,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberDivideOperator<3> {
 
     #[inline]
     pub unsafe fn compiler_dtor_91d31(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -26244,24 +26075,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberDivideOperator_5_VTABL
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -26272,8 +26098,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberDivideOperator_5_VTABL
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberDivideOperator<5> {
     #[inline]
     pub unsafe fn compiler_ctor_54997(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberDivide as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberDivide".as_ptr(),
@@ -26292,7 +26118,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberDivideOperator<5> {
 
     #[inline]
     pub unsafe fn compiler_dtor_8fbc9(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -26311,24 +26137,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberDivideOperator_0_VTABL
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -26339,8 +26160,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberDivideOperator_0_VTABL
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberDivideOperator<0> {
     #[inline]
     pub unsafe fn compiler_ctor_3b349(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberDivide as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberDivide".as_ptr(),
@@ -26359,7 +26180,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberDivideOperator<0> {
 
     #[inline]
     pub unsafe fn compiler_dtor_36563(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -26378,24 +26199,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberDivideOperator_1_VTABL
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -26406,8 +26222,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberDivideOperator_1_VTABL
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberDivideOperator<1> {
     #[inline]
     pub unsafe fn compiler_ctor_b9bfd(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberDivide as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberDivide".as_ptr(),
@@ -26426,14 +26242,14 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberDivideOperator<1> {
 
     #[inline]
     pub unsafe fn compiler_dtor_495e1(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator<const kHint: u8> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -26471,24 +26287,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator_2_VTABLE
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -26499,8 +26310,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator_2_VTABLE
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator<2> {
     #[inline]
     pub unsafe fn compiler_ctor_4e4e9(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberEqual as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberEqual".as_ptr(),
@@ -26519,7 +26330,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator<2> {
 
     #[inline]
     pub unsafe fn compiler_dtor_c0fc0(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -26538,24 +26349,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator_3_VTABLE
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -26566,8 +26372,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator_3_VTABLE
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator<3> {
     #[inline]
     pub unsafe fn compiler_ctor_e81bf(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberEqual as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberEqual".as_ptr(),
@@ -26586,7 +26392,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator<3> {
 
     #[inline]
     pub unsafe fn compiler_dtor_01d38(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -26605,24 +26411,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator_4_VTABLE
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -26633,8 +26434,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator_4_VTABLE
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator<4> {
     #[inline]
     pub unsafe fn compiler_ctor_565b7(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberEqual as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberEqual".as_ptr(),
@@ -26653,7 +26454,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator<4> {
 
     #[inline]
     pub unsafe fn compiler_dtor_22dc2(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -26672,24 +26473,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator_5_VTABLE
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -26700,8 +26496,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator_5_VTABLE
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator<5> {
     #[inline]
     pub unsafe fn compiler_ctor_f6664(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberEqual as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberEqual".as_ptr(),
@@ -26720,7 +26516,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator<5> {
 
     #[inline]
     pub unsafe fn compiler_dtor_32afb(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -26739,24 +26535,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator_0_VTABLE
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -26767,8 +26558,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator_0_VTABLE
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator<0> {
     #[inline]
     pub unsafe fn compiler_ctor_2c8c6(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberEqual as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberEqual".as_ptr(),
@@ -26787,7 +26578,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator<0> {
 
     #[inline]
     pub unsafe fn compiler_dtor_20b15(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -26806,24 +26597,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator_1_VTABLE
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -26834,8 +26620,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator_1_VTABLE
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator<1> {
     #[inline]
     pub unsafe fn compiler_ctor_35724(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberEqual as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberEqual".as_ptr(),
@@ -26854,14 +26640,14 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberEqualOperator<1> {
 
     #[inline]
     pub unsafe fn compiler_dtor_f1bd7(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOperator<const kHint: u8> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -26901,24 +26687,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOperator_2_VTA
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -26929,8 +26710,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOperator_2_VTA
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOperator<2> {
     #[inline]
     pub unsafe fn compiler_ctor_8d5c2(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberLessThan as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberLessThan".as_ptr(),
@@ -26949,7 +26730,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOperator<2> {
 
     #[inline]
     pub unsafe fn compiler_dtor_08a0c(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -26968,24 +26749,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOperator_3_VTA
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -26996,8 +26772,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOperator_3_VTA
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOperator<3> {
     #[inline]
     pub unsafe fn compiler_ctor_37540(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberLessThan as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberLessThan".as_ptr(),
@@ -27016,7 +26792,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOperator<3> {
 
     #[inline]
     pub unsafe fn compiler_dtor_2d14f(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -27035,24 +26811,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOperator_5_VTA
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -27063,8 +26834,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOperator_5_VTA
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOperator<5> {
     #[inline]
     pub unsafe fn compiler_ctor_71cf9(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberLessThan as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberLessThan".as_ptr(),
@@ -27083,7 +26854,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOperator<5> {
 
     #[inline]
     pub unsafe fn compiler_dtor_68bbe(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -27102,24 +26873,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOperator_0_VTA
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -27130,8 +26896,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOperator_0_VTA
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOperator<0> {
     #[inline]
     pub unsafe fn compiler_ctor_b6621(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberLessThan as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberLessThan".as_ptr(),
@@ -27150,7 +26916,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOperator<0> {
 
     #[inline]
     pub unsafe fn compiler_dtor_701b3(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -27169,24 +26935,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOperator_1_VTA
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -27197,8 +26958,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOperator_1_VTA
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOperator<1> {
     #[inline]
     pub unsafe fn compiler_ctor_b6c7e(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberLessThan as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberLessThan".as_ptr(),
@@ -27217,14 +26978,14 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOperator<1> {
 
     #[inline]
     pub unsafe fn compiler_dtor_04ada(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOrEqualOperator<const kHint: u8> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -27265,24 +27026,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOrEqualOperato
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -27293,8 +27049,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOrEqualOperato
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOrEqualOperator<2> {
     #[inline]
     pub unsafe fn compiler_ctor_a2611(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberLessThanOrEqual as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberLessThanOrEqual".as_ptr(),
@@ -27313,7 +27069,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOrEqualOperator<2> {
 
     #[inline]
     pub unsafe fn compiler_dtor_3be44(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -27332,24 +27088,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOrEqualOperato
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -27360,8 +27111,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOrEqualOperato
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOrEqualOperator<3> {
     #[inline]
     pub unsafe fn compiler_ctor_3a2da(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberLessThanOrEqual as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberLessThanOrEqual".as_ptr(),
@@ -27380,7 +27131,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOrEqualOperator<3> {
 
     #[inline]
     pub unsafe fn compiler_dtor_c507f(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -27399,24 +27150,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOrEqualOperato
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -27427,8 +27173,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOrEqualOperato
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOrEqualOperator<5> {
     #[inline]
     pub unsafe fn compiler_ctor_f9a16(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberLessThanOrEqual as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberLessThanOrEqual".as_ptr(),
@@ -27447,7 +27193,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOrEqualOperator<5> {
 
     #[inline]
     pub unsafe fn compiler_dtor_62f38(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -27466,24 +27212,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOrEqualOperato
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -27494,8 +27235,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOrEqualOperato
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOrEqualOperator<0> {
     #[inline]
     pub unsafe fn compiler_ctor_2a810(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberLessThanOrEqual as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberLessThanOrEqual".as_ptr(),
@@ -27514,7 +27255,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOrEqualOperator<0> {
 
     #[inline]
     pub unsafe fn compiler_dtor_9035c(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -27533,24 +27274,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOrEqualOperato
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -27561,8 +27297,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOrEqualOperato
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOrEqualOperator<1> {
     #[inline]
     pub unsafe fn compiler_ctor_9e068(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberLessThanOrEqual as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberLessThanOrEqual".as_ptr(),
@@ -27581,14 +27317,14 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberLessThanOrEqualOperator<1> {
 
     #[inline]
     pub unsafe fn compiler_dtor_40955(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_SpeculativeNumberModulusOperator<const kHint: u8> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -27628,24 +27364,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberModulusOperator_2_VTAB
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -27656,8 +27387,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberModulusOperator_2_VTAB
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberModulusOperator<2> {
     #[inline]
     pub unsafe fn compiler_ctor_14ae5(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberModulus as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberModulus".as_ptr(),
@@ -27676,7 +27407,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberModulusOperator<2> {
 
     #[inline]
     pub unsafe fn compiler_dtor_03d9b(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -27695,24 +27426,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberModulusOperator_3_VTAB
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -27723,8 +27449,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberModulusOperator_3_VTAB
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberModulusOperator<3> {
     #[inline]
     pub unsafe fn compiler_ctor_ef6a5(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberModulus as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberModulus".as_ptr(),
@@ -27743,7 +27469,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberModulusOperator<3> {
 
     #[inline]
     pub unsafe fn compiler_dtor_92db6(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -27762,24 +27488,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberModulusOperator_5_VTAB
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -27790,8 +27511,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberModulusOperator_5_VTAB
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberModulusOperator<5> {
     #[inline]
     pub unsafe fn compiler_ctor_b8cb1(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberModulus as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberModulus".as_ptr(),
@@ -27810,7 +27531,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberModulusOperator<5> {
 
     #[inline]
     pub unsafe fn compiler_dtor_25199(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -27829,24 +27550,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberModulusOperator_0_VTAB
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -27857,8 +27573,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberModulusOperator_0_VTAB
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberModulusOperator<0> {
     #[inline]
     pub unsafe fn compiler_ctor_185ee(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberModulus as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberModulus".as_ptr(),
@@ -27877,7 +27593,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberModulusOperator<0> {
 
     #[inline]
     pub unsafe fn compiler_dtor_acec8(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -27896,24 +27612,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberModulusOperator_1_VTAB
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -27924,8 +27635,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberModulusOperator_1_VTAB
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberModulusOperator<1> {
     #[inline]
     pub unsafe fn compiler_ctor_ab8c6(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberModulus as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberModulus".as_ptr(),
@@ -27944,14 +27655,14 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberModulusOperator<1> {
 
     #[inline]
     pub unsafe fn compiler_dtor_cd4e6(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_SpeculativeNumberMultiplyOperator<const kHint: u8> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -27991,24 +27702,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberMultiplyOperator_2_VTA
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -28019,8 +27725,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberMultiplyOperator_2_VTA
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberMultiplyOperator<2> {
     #[inline]
     pub unsafe fn compiler_ctor_f32fb(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberMultiply as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberMultiply".as_ptr(),
@@ -28039,7 +27745,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberMultiplyOperator<2> {
 
     #[inline]
     pub unsafe fn compiler_dtor_77889(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -28058,24 +27764,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberMultiplyOperator_3_VTA
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -28086,8 +27787,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberMultiplyOperator_3_VTA
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberMultiplyOperator<3> {
     #[inline]
     pub unsafe fn compiler_ctor_c3577(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberMultiply as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberMultiply".as_ptr(),
@@ -28106,7 +27807,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberMultiplyOperator<3> {
 
     #[inline]
     pub unsafe fn compiler_dtor_a180a(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -28125,24 +27826,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberMultiplyOperator_5_VTA
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -28153,8 +27849,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberMultiplyOperator_5_VTA
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberMultiplyOperator<5> {
     #[inline]
     pub unsafe fn compiler_ctor_ee95a(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberMultiply as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberMultiply".as_ptr(),
@@ -28173,7 +27869,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberMultiplyOperator<5> {
 
     #[inline]
     pub unsafe fn compiler_dtor_ea958(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -28192,24 +27888,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberMultiplyOperator_0_VTA
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -28220,8 +27911,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberMultiplyOperator_0_VTA
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberMultiplyOperator<0> {
     #[inline]
     pub unsafe fn compiler_ctor_c2f65(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberMultiply as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberMultiply".as_ptr(),
@@ -28240,7 +27931,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberMultiplyOperator<0> {
 
     #[inline]
     pub unsafe fn compiler_dtor_29995(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -28259,24 +27950,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberMultiplyOperator_1_VTA
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -28287,8 +27973,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberMultiplyOperator_1_VTA
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberMultiplyOperator<1> {
     #[inline]
     pub unsafe fn compiler_ctor_7d517(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberMultiply as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberMultiply".as_ptr(),
@@ -28307,14 +27993,14 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberMultiplyOperator<1> {
 
     #[inline]
     pub unsafe fn compiler_dtor_1cb75(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_SpeculativeNumberPowOperator<const kHint: u8> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -28352,24 +28038,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberPowOperator_2_VTABLE: 
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -28380,8 +28061,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberPowOperator_2_VTABLE: 
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberPowOperator<2> {
     #[inline]
     pub unsafe fn compiler_ctor_ed20b(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberPow as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberPow".as_ptr(),
@@ -28400,7 +28081,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberPowOperator<2> {
 
     #[inline]
     pub unsafe fn compiler_dtor_f0765(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -28419,24 +28100,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberPowOperator_3_VTABLE: 
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -28447,8 +28123,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberPowOperator_3_VTABLE: 
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberPowOperator<3> {
     #[inline]
     pub unsafe fn compiler_ctor_323b8(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberPow as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberPow".as_ptr(),
@@ -28467,7 +28143,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberPowOperator<3> {
 
     #[inline]
     pub unsafe fn compiler_dtor_dcdd8(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -28486,24 +28162,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberPowOperator_5_VTABLE: 
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -28514,8 +28185,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberPowOperator_5_VTABLE: 
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberPowOperator<5> {
     #[inline]
     pub unsafe fn compiler_ctor_d0859(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberPow as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberPow".as_ptr(),
@@ -28534,7 +28205,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberPowOperator<5> {
 
     #[inline]
     pub unsafe fn compiler_dtor_bd36a(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -28553,24 +28224,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberPowOperator_0_VTABLE: 
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -28581,8 +28247,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberPowOperator_0_VTABLE: 
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberPowOperator<0> {
     #[inline]
     pub unsafe fn compiler_ctor_409dc(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberPow as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberPow".as_ptr(),
@@ -28601,7 +28267,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberPowOperator<0> {
 
     #[inline]
     pub unsafe fn compiler_dtor_97ea0(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -28620,24 +28286,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberPowOperator_1_VTABLE: 
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -28648,8 +28309,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberPowOperator_1_VTABLE: 
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberPowOperator<1> {
     #[inline]
     pub unsafe fn compiler_ctor_4e3e6(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberPow as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberPow".as_ptr(),
@@ -28668,14 +28329,14 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberPowOperator<1> {
 
     #[inline]
     pub unsafe fn compiler_dtor_dbd7a(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_SpeculativeNumberShiftLeftOperator<const kHint: u8> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -28715,24 +28376,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftLeftOperator_2_VT
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -28743,8 +28399,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftLeftOperator_2_VT
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftLeftOperator<2> {
     #[inline]
     pub unsafe fn compiler_ctor_608a1(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberShiftLeft as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberShiftLeft".as_ptr(),
@@ -28763,7 +28419,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftLeftOperator<2> {
 
     #[inline]
     pub unsafe fn compiler_dtor_a3f50(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -28782,24 +28438,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftLeftOperator_3_VT
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -28810,8 +28461,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftLeftOperator_3_VT
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftLeftOperator<3> {
     #[inline]
     pub unsafe fn compiler_ctor_e5ee0(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberShiftLeft as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberShiftLeft".as_ptr(),
@@ -28830,7 +28481,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftLeftOperator<3> {
 
     #[inline]
     pub unsafe fn compiler_dtor_e9275(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -28849,24 +28500,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftLeftOperator_5_VT
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -28877,8 +28523,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftLeftOperator_5_VT
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftLeftOperator<5> {
     #[inline]
     pub unsafe fn compiler_ctor_11a42(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberShiftLeft as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberShiftLeft".as_ptr(),
@@ -28897,7 +28543,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftLeftOperator<5> {
 
     #[inline]
     pub unsafe fn compiler_dtor_30122(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -28916,24 +28562,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftLeftOperator_0_VT
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -28944,8 +28585,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftLeftOperator_0_VT
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftLeftOperator<0> {
     #[inline]
     pub unsafe fn compiler_ctor_887da(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberShiftLeft as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberShiftLeft".as_ptr(),
@@ -28964,7 +28605,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftLeftOperator<0> {
 
     #[inline]
     pub unsafe fn compiler_dtor_5f81e(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -28983,24 +28624,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftLeftOperator_1_VT
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -29011,8 +28647,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftLeftOperator_1_VT
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftLeftOperator<1> {
     #[inline]
     pub unsafe fn compiler_ctor_89131(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberShiftLeft as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberShiftLeft".as_ptr(),
@@ -29031,14 +28667,14 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftLeftOperator<1> {
 
     #[inline]
     pub unsafe fn compiler_dtor_1df64(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightLogicalOperator<const kHint: u8> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -29079,24 +28715,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightLogicalOpera
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -29107,8 +28738,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightLogicalOpera
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightLogicalOperator<2> {
     #[inline]
     pub unsafe fn compiler_ctor_8eeda(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberShiftRightLogical as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberShiftRightLogical".as_ptr(),
@@ -29127,7 +28758,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightLogicalOperator<2>
 
     #[inline]
     pub unsafe fn compiler_dtor_c6aac(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -29146,24 +28777,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightLogicalOpera
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -29174,8 +28800,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightLogicalOpera
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightLogicalOperator<3> {
     #[inline]
     pub unsafe fn compiler_ctor_a5fab(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberShiftRightLogical as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberShiftRightLogical".as_ptr(),
@@ -29194,7 +28820,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightLogicalOperator<3>
 
     #[inline]
     pub unsafe fn compiler_dtor_6166c(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -29213,24 +28839,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightLogicalOpera
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -29241,8 +28862,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightLogicalOpera
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightLogicalOperator<5> {
     #[inline]
     pub unsafe fn compiler_ctor_0d549(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberShiftRightLogical as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberShiftRightLogical".as_ptr(),
@@ -29261,7 +28882,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightLogicalOperator<5>
 
     #[inline]
     pub unsafe fn compiler_dtor_64154(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -29280,24 +28901,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightLogicalOpera
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -29308,8 +28924,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightLogicalOpera
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightLogicalOperator<0> {
     #[inline]
     pub unsafe fn compiler_ctor_d081d(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberShiftRightLogical as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberShiftRightLogical".as_ptr(),
@@ -29328,7 +28944,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightLogicalOperator<0>
 
     #[inline]
     pub unsafe fn compiler_dtor_5bb00(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -29347,24 +28963,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightLogicalOpera
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -29375,8 +28986,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightLogicalOpera
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightLogicalOperator<1> {
     #[inline]
     pub unsafe fn compiler_ctor_c0e09(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberShiftRightLogical as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberShiftRightLogical".as_ptr(),
@@ -29395,14 +29006,14 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightLogicalOperator<1>
 
     #[inline]
     pub unsafe fn compiler_dtor_8bd7d(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightOperator<const kHint: u8> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -29442,24 +29053,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightOperator_2_V
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -29470,8 +29076,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightOperator_2_V
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightOperator<2> {
     #[inline]
     pub unsafe fn compiler_ctor_e25d7(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberShiftRight as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberShiftRight".as_ptr(),
@@ -29490,7 +29096,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightOperator<2> {
 
     #[inline]
     pub unsafe fn compiler_dtor_5a8ff(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -29509,24 +29115,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightOperator_3_V
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -29537,8 +29138,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightOperator_3_V
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightOperator<3> {
     #[inline]
     pub unsafe fn compiler_ctor_3b17b(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberShiftRight as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberShiftRight".as_ptr(),
@@ -29557,7 +29158,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightOperator<3> {
 
     #[inline]
     pub unsafe fn compiler_dtor_a59e7(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -29576,24 +29177,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightOperator_5_V
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -29604,8 +29200,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightOperator_5_V
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightOperator<5> {
     #[inline]
     pub unsafe fn compiler_ctor_4bae2(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberShiftRight as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberShiftRight".as_ptr(),
@@ -29624,7 +29220,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightOperator<5> {
 
     #[inline]
     pub unsafe fn compiler_dtor_bc094(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -29643,24 +29239,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightOperator_0_V
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -29671,8 +29262,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightOperator_0_V
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightOperator<0> {
     #[inline]
     pub unsafe fn compiler_ctor_aa3bf(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberShiftRight as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberShiftRight".as_ptr(),
@@ -29691,7 +29282,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightOperator<0> {
 
     #[inline]
     pub unsafe fn compiler_dtor_f71ff(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -29710,24 +29301,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightOperator_1_V
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -29738,8 +29324,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightOperator_1_V
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightOperator<1> {
     #[inline]
     pub unsafe fn compiler_ctor_49e91(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberShiftRight as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberShiftRight".as_ptr(),
@@ -29758,14 +29344,14 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberShiftRightOperator<1> {
 
     #[inline]
     pub unsafe fn compiler_dtor_f84f2(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_SpeculativeNumberSubtractOperator<const kHint: u8> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -29805,24 +29391,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberSubtractOperator_2_VTA
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -29833,8 +29414,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberSubtractOperator_2_VTA
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberSubtractOperator<2> {
     #[inline]
     pub unsafe fn compiler_ctor_7ffa8(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberSubtract as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberSubtract".as_ptr(),
@@ -29853,7 +29434,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberSubtractOperator<2> {
 
     #[inline]
     pub unsafe fn compiler_dtor_a611e(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -29872,24 +29453,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberSubtractOperator_3_VTA
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -29900,8 +29476,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberSubtractOperator_3_VTA
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberSubtractOperator<3> {
     #[inline]
     pub unsafe fn compiler_ctor_76aae(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberSubtract as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberSubtract".as_ptr(),
@@ -29920,7 +29496,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberSubtractOperator<3> {
 
     #[inline]
     pub unsafe fn compiler_dtor_854f2(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -29939,24 +29515,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberSubtractOperator_5_VTA
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -29967,8 +29538,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberSubtractOperator_5_VTA
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberSubtractOperator<5> {
     #[inline]
     pub unsafe fn compiler_ctor_56f13(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberSubtract as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberSubtract".as_ptr(),
@@ -29987,7 +29558,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberSubtractOperator<5> {
 
     #[inline]
     pub unsafe fn compiler_dtor_4bb48(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -30006,24 +29577,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberSubtractOperator_0_VTA
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -30034,8 +29600,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberSubtractOperator_0_VTA
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberSubtractOperator<0> {
     #[inline]
     pub unsafe fn compiler_ctor_d0263(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberSubtract as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberSubtract".as_ptr(),
@@ -30054,7 +29620,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberSubtractOperator<0> {
 
     #[inline]
     pub unsafe fn compiler_dtor_6cc2b(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -30073,24 +29639,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberSubtractOperator_1_VTA
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -30101,8 +29662,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeNumberSubtractOperator_1_VTA
 impl SimplifiedOperatorGlobalCache_SpeculativeNumberSubtractOperator<1> {
     #[inline]
     pub unsafe fn compiler_ctor_24999(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeNumberSubtract as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeNumberSubtract".as_ptr(),
@@ -30121,14 +29682,14 @@ impl SimplifiedOperatorGlobalCache_SpeculativeNumberSubtractOperator<1> {
 
     #[inline]
     pub unsafe fn compiler_dtor_675cd(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerAddOperator<const kHint: u8> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -30168,24 +29729,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerAddOperator_2_VT
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -30196,8 +29752,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerAddOperator_2_VT
 impl SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerAddOperator<2> {
     #[inline]
     pub unsafe fn compiler_ctor_c0773(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeSmallIntegerAdd as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeSmallIntegerAdd".as_ptr(),
@@ -30216,7 +29772,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerAddOperator<2> {
 
     #[inline]
     pub unsafe fn compiler_dtor_0358b(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -30235,24 +29791,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerAddOperator_3_VT
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -30263,8 +29814,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerAddOperator_3_VT
 impl SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerAddOperator<3> {
     #[inline]
     pub unsafe fn compiler_ctor_84a79(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeSmallIntegerAdd as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeSmallIntegerAdd".as_ptr(),
@@ -30283,7 +29834,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerAddOperator<3> {
 
     #[inline]
     pub unsafe fn compiler_dtor_782db(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -30302,24 +29853,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerAddOperator_5_VT
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -30330,8 +29876,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerAddOperator_5_VT
 impl SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerAddOperator<5> {
     #[inline]
     pub unsafe fn compiler_ctor_9e99b(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeSmallIntegerAdd as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeSmallIntegerAdd".as_ptr(),
@@ -30350,7 +29896,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerAddOperator<5> {
 
     #[inline]
     pub unsafe fn compiler_dtor_85c43(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -30369,24 +29915,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerAddOperator_0_VT
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -30397,8 +29938,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerAddOperator_0_VT
 impl SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerAddOperator<0> {
     #[inline]
     pub unsafe fn compiler_ctor_708eb(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeSmallIntegerAdd as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeSmallIntegerAdd".as_ptr(),
@@ -30417,7 +29958,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerAddOperator<0> {
 
     #[inline]
     pub unsafe fn compiler_dtor_4ecb2(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -30436,24 +29977,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerAddOperator_1_VT
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -30464,8 +30000,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerAddOperator_1_VT
 impl SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerAddOperator<1> {
     #[inline]
     pub unsafe fn compiler_ctor_3f391(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeSmallIntegerAdd as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeSmallIntegerAdd".as_ptr(),
@@ -30484,14 +30020,14 @@ impl SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerAddOperator<1> {
 
     #[inline]
     pub unsafe fn compiler_dtor_7667a(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerSubtractOperator<const kHint: u8> {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -30532,24 +30068,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerSubtractOperator
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -30560,8 +30091,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerSubtractOperator
 impl SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerSubtractOperator<2> {
     #[inline]
     pub unsafe fn compiler_ctor_29a3e(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeSmallIntegerSubtract as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeSmallIntegerSubtract".as_ptr(),
@@ -30580,7 +30111,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerSubtractOperator<2> {
 
     #[inline]
     pub unsafe fn compiler_dtor_d08a6(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -30599,24 +30130,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerSubtractOperator
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -30627,8 +30153,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerSubtractOperator
 impl SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerSubtractOperator<3> {
     #[inline]
     pub unsafe fn compiler_ctor_64063(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeSmallIntegerSubtract as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeSmallIntegerSubtract".as_ptr(),
@@ -30647,7 +30173,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerSubtractOperator<3> {
 
     #[inline]
     pub unsafe fn compiler_dtor_7bb85(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -30666,24 +30192,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerSubtractOperator
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -30694,8 +30215,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerSubtractOperator
 impl SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerSubtractOperator<5> {
     #[inline]
     pub unsafe fn compiler_ctor_b50de(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeSmallIntegerSubtract as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeSmallIntegerSubtract".as_ptr(),
@@ -30714,7 +30235,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerSubtractOperator<5> {
 
     #[inline]
     pub unsafe fn compiler_dtor_3a475(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -30733,24 +30254,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerSubtractOperator
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -30761,8 +30277,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerSubtractOperator
 impl SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerSubtractOperator<0> {
     #[inline]
     pub unsafe fn compiler_ctor_92dc2(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeSmallIntegerSubtract as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeSmallIntegerSubtract".as_ptr(),
@@ -30781,7 +30297,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerSubtractOperator<0> {
 
     #[inline]
     pub unsafe fn compiler_dtor_020fa(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
@@ -30800,24 +30316,19 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerSubtractOperator
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_4d789(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_4d789(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_71316(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_71316(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_d9279(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_4d8bf(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -30828,8 +30339,8 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerSubtractOperator
 impl SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerSubtractOperator<1> {
     #[inline]
     pub unsafe fn compiler_ctor_e3861(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::ctor_NumberOperationHint(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_NumberOperationHint(
+            this as *mut Operator1<u8>,
             IrOpcode::kSpeculativeSmallIntegerSubtract as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeSmallIntegerSubtract".as_ptr(),
@@ -30848,14 +30359,14 @@ impl SimplifiedOperatorGlobalCache_SpeculativeSmallIntegerSubtractOperator<1> {
 
     #[inline]
     pub unsafe fn compiler_dtor_a8626(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_39efe(this as *mut Operator1_AtomicMemoryOrder);
+        <Operator1<u8>>::compiler_dtor_39efe(this as *mut Operator1<u8>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_SpeculativeToNumberOperator<const kHint: u8> {
-    pub base: Operator1_NumberOperationParameters,
+    pub base: Operator1<NumberOperationParameters>,
 }
 
 #[repr(C)]
@@ -30893,26 +30404,26 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeToNumberOperator_3_VTABLE: r
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_NumberOperationParameters::compiler_Equals_Operator_ptr_const_2ceed(
-                p0 as *const Operator1_NumberOperationParameters,
+            <Operator1<NumberOperationParameters>>::compiler_Equals_Operator_ptr_const_2ceed(
+                p0 as *const Operator1<NumberOperationParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_NumberOperationParameters::compiler_HashCode_const_6dfb3(
-                p0 as *const Operator1_NumberOperationParameters,
+            <Operator1<NumberOperationParameters>>::compiler_HashCode_const_6dfb3(
+                p0 as *const Operator1<NumberOperationParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_NumberOperationParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_20073(
-                p0 as *const Operator1_NumberOperationParameters,
+            <Operator1<NumberOperationParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_20073(
+                p0 as *const Operator1<NumberOperationParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_NumberOperationParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_9a1d1(
-                p0 as *const Operator1_NumberOperationParameters,
+            <Operator1<NumberOperationParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_9a1d1(
+                p0 as *const Operator1<NumberOperationParameters>,
                 p1,
                 p2,
             )
@@ -30923,13 +30434,13 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeToNumberOperator_3_VTABLE: r
 impl SimplifiedOperatorGlobalCache_SpeculativeToNumberOperator<3> {
     #[inline]
     pub unsafe fn compiler_dtor_24d27(this: *mut Self) {
-        Operator1_NumberOperationParameters::compiler_dtor_35648(this as *mut Operator1_NumberOperationParameters);
+        <Operator1<NumberOperationParameters>>::compiler_dtor_35648(this as *mut Operator1<NumberOperationParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_75880(this: *mut Self) {
-        Operator1_NumberOperationParameters::ctor_NumberOperationParameters(
-            this as *mut Operator1_NumberOperationParameters,
+        <Operator1<NumberOperationParameters>>::ctor_NumberOperationParameters(
+            this as *mut Operator1<NumberOperationParameters>,
             IrOpcode::kSpeculativeToNumber as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeToNumber".as_ptr(),
@@ -30961,26 +30472,26 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeToNumberOperator_5_VTABLE: r
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_NumberOperationParameters::compiler_Equals_Operator_ptr_const_2ceed(
-                p0 as *const Operator1_NumberOperationParameters,
+            <Operator1<NumberOperationParameters>>::compiler_Equals_Operator_ptr_const_2ceed(
+                p0 as *const Operator1<NumberOperationParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_NumberOperationParameters::compiler_HashCode_const_6dfb3(
-                p0 as *const Operator1_NumberOperationParameters,
+            <Operator1<NumberOperationParameters>>::compiler_HashCode_const_6dfb3(
+                p0 as *const Operator1<NumberOperationParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_NumberOperationParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_20073(
-                p0 as *const Operator1_NumberOperationParameters,
+            <Operator1<NumberOperationParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_20073(
+                p0 as *const Operator1<NumberOperationParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_NumberOperationParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_9a1d1(
-                p0 as *const Operator1_NumberOperationParameters,
+            <Operator1<NumberOperationParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_9a1d1(
+                p0 as *const Operator1<NumberOperationParameters>,
                 p1,
                 p2,
             )
@@ -30991,13 +30502,13 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeToNumberOperator_5_VTABLE: r
 impl SimplifiedOperatorGlobalCache_SpeculativeToNumberOperator<5> {
     #[inline]
     pub unsafe fn compiler_dtor_c0140(this: *mut Self) {
-        Operator1_NumberOperationParameters::compiler_dtor_35648(this as *mut Operator1_NumberOperationParameters);
+        <Operator1<NumberOperationParameters>>::compiler_dtor_35648(this as *mut Operator1<NumberOperationParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_a4e56(this: *mut Self) {
-        Operator1_NumberOperationParameters::ctor_NumberOperationParameters(
-            this as *mut Operator1_NumberOperationParameters,
+        <Operator1<NumberOperationParameters>>::ctor_NumberOperationParameters(
+            this as *mut Operator1<NumberOperationParameters>,
             IrOpcode::kSpeculativeToNumber as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeToNumber".as_ptr(),
@@ -31029,26 +30540,26 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeToNumberOperator_0_VTABLE: r
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_NumberOperationParameters::compiler_Equals_Operator_ptr_const_2ceed(
-                p0 as *const Operator1_NumberOperationParameters,
+            <Operator1<NumberOperationParameters>>::compiler_Equals_Operator_ptr_const_2ceed(
+                p0 as *const Operator1<NumberOperationParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_NumberOperationParameters::compiler_HashCode_const_6dfb3(
-                p0 as *const Operator1_NumberOperationParameters,
+            <Operator1<NumberOperationParameters>>::compiler_HashCode_const_6dfb3(
+                p0 as *const Operator1<NumberOperationParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_NumberOperationParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_20073(
-                p0 as *const Operator1_NumberOperationParameters,
+            <Operator1<NumberOperationParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_20073(
+                p0 as *const Operator1<NumberOperationParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_NumberOperationParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_9a1d1(
-                p0 as *const Operator1_NumberOperationParameters,
+            <Operator1<NumberOperationParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_9a1d1(
+                p0 as *const Operator1<NumberOperationParameters>,
                 p1,
                 p2,
             )
@@ -31059,13 +30570,13 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeToNumberOperator_0_VTABLE: r
 impl SimplifiedOperatorGlobalCache_SpeculativeToNumberOperator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_94caa(this: *mut Self) {
-        Operator1_NumberOperationParameters::compiler_dtor_35648(this as *mut Operator1_NumberOperationParameters);
+        <Operator1<NumberOperationParameters>>::compiler_dtor_35648(this as *mut Operator1<NumberOperationParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_80404(this: *mut Self) {
-        Operator1_NumberOperationParameters::ctor_NumberOperationParameters(
-            this as *mut Operator1_NumberOperationParameters,
+        <Operator1<NumberOperationParameters>>::ctor_NumberOperationParameters(
+            this as *mut Operator1<NumberOperationParameters>,
             IrOpcode::kSpeculativeToNumber as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeToNumber".as_ptr(),
@@ -31085,7 +30596,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeToNumberOperator<0> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_SpeculativeToBigIntOperator<const kHint: u8> {
-    pub base: Operator1_BigIntOperationParameters,
+    pub base: Operator1<BigIntOperationParameters>,
 }
 
 #[repr(C)]
@@ -31123,26 +30634,26 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeToBigIntOperator_1_VTABLE: r
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_BigIntOperationParameters::compiler_Equals_Operator_ptr_const_0efc1(
-                p0 as *const Operator1_BigIntOperationParameters,
+            <Operator1<BigIntOperationParameters>>::compiler_Equals_Operator_ptr_const_0efc1(
+                p0 as *const Operator1<BigIntOperationParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_BigIntOperationParameters::compiler_HashCode_const_7cde2(
-                p0 as *const Operator1_BigIntOperationParameters,
+            <Operator1<BigIntOperationParameters>>::compiler_HashCode_const_7cde2(
+                p0 as *const Operator1<BigIntOperationParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_BigIntOperationParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_2475a(
-                p0 as *const Operator1_BigIntOperationParameters,
+            <Operator1<BigIntOperationParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_2475a(
+                p0 as *const Operator1<BigIntOperationParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_BigIntOperationParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_b79f4(
-                p0 as *const Operator1_BigIntOperationParameters,
+            <Operator1<BigIntOperationParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_b79f4(
+                p0 as *const Operator1<BigIntOperationParameters>,
                 p1,
                 p2,
             )
@@ -31153,13 +30664,13 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeToBigIntOperator_1_VTABLE: r
 impl SimplifiedOperatorGlobalCache_SpeculativeToBigIntOperator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_22c5b(this: *mut Self) {
-        Operator1_BigIntOperationParameters::compiler_dtor_041ea(this as *mut Operator1_BigIntOperationParameters);
+        <Operator1<BigIntOperationParameters>>::compiler_dtor_041ea(this as *mut Operator1<BigIntOperationParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_af1cd(this: *mut Self) {
-        Operator1_BigIntOperationParameters::ctor_BigIntOperationParameters(
-            this as *mut Operator1_BigIntOperationParameters,
+        <Operator1<BigIntOperationParameters>>::ctor_BigIntOperationParameters(
+            this as *mut Operator1<BigIntOperationParameters>,
             IrOpcode::kSpeculativeToBigInt as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeToBigInt".as_ptr(),
@@ -31191,26 +30702,26 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeToBigIntOperator_0_VTABLE: r
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_BigIntOperationParameters::compiler_Equals_Operator_ptr_const_0efc1(
-                p0 as *const Operator1_BigIntOperationParameters,
+            <Operator1<BigIntOperationParameters>>::compiler_Equals_Operator_ptr_const_0efc1(
+                p0 as *const Operator1<BigIntOperationParameters>,
                 p1,
             )
         },
         HashCode: |p0| unsafe {
-            Operator1_BigIntOperationParameters::compiler_HashCode_const_7cde2(
-                p0 as *const Operator1_BigIntOperationParameters,
+            <Operator1<BigIntOperationParameters>>::compiler_HashCode_const_7cde2(
+                p0 as *const Operator1<BigIntOperationParameters>,
             )
         },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_BigIntOperationParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_2475a(
-                p0 as *const Operator1_BigIntOperationParameters,
+            <Operator1<BigIntOperationParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_2475a(
+                p0 as *const Operator1<BigIntOperationParameters>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_BigIntOperationParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_b79f4(
-                p0 as *const Operator1_BigIntOperationParameters,
+            <Operator1<BigIntOperationParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_b79f4(
+                p0 as *const Operator1<BigIntOperationParameters>,
                 p1,
                 p2,
             )
@@ -31221,13 +30732,13 @@ pub static SimplifiedOperatorGlobalCache_SpeculativeToBigIntOperator_0_VTABLE: r
 impl SimplifiedOperatorGlobalCache_SpeculativeToBigIntOperator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_ecd45(this: *mut Self) {
-        Operator1_BigIntOperationParameters::compiler_dtor_041ea(this as *mut Operator1_BigIntOperationParameters);
+        <Operator1<BigIntOperationParameters>>::compiler_dtor_041ea(this as *mut Operator1<BigIntOperationParameters>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_2dcaf(this: *mut Self) {
-        Operator1_BigIntOperationParameters::ctor_BigIntOperationParameters(
-            this as *mut Operator1_BigIntOperationParameters,
+        <Operator1<BigIntOperationParameters>>::ctor_BigIntOperationParameters(
+            this as *mut Operator1<BigIntOperationParameters>,
             IrOpcode::kSpeculativeToBigInt as u16,
             crate::src::compiler::operator::op_or(Operator::kFoldable, Operator::kNoThrow),
             c"SpeculativeToBigInt".as_ptr(),
@@ -31247,7 +30758,7 @@ impl SimplifiedOperatorGlobalCache_SpeculativeToBigIntOperator<0> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimplifiedOperatorGlobalCache_NumberSilenceNanOperator<const kMode: i32> {
-    pub base: Operator1_i32,
+    pub base: Operator1<i32>,
 }
 
 #[repr(C)]
@@ -31285,19 +30796,19 @@ pub static SimplifiedOperatorGlobalCache_NumberSilenceNanOperator_1_VTABLE: rt::
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_94008(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_94008(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_080cd(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_080cd(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_4f870(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_4f870(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_7d5ae(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_7d5ae(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -31308,15 +30819,15 @@ pub static SimplifiedOperatorGlobalCache_NumberSilenceNanOperator_1_VTABLE: rt::
 impl SimplifiedOperatorGlobalCache_NumberSilenceNanOperator<1> {
     #[inline]
     pub unsafe fn compiler_dtor_c4cff(this: *mut Self) {
-        Operator1_i32::compiler_dtor_d12ee(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_d12ee(this as *mut Operator1<i32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_21fee(this: *mut Self) {
-        Operator1_i32::ctor_SilenceNanMode(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_SilenceNanMode(
+            this as *mut Operator1<i32>,
             IrOpcode::kNumberSilenceNaN as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kPure),
             c"NumberSilenceNaN".as_ptr(),
             1,
             0,
@@ -31346,19 +30857,19 @@ pub static SimplifiedOperatorGlobalCache_NumberSilenceNanOperator_0_VTABLE: rt::
             );
         },
         Equals: |p0, p1| unsafe {
-            Operator1_i32::compiler_Equals_Operator_ptr_const_94008(p0 as *const Operator1_i32, p1)
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_94008(p0 as *const Operator1<i32>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_i32::compiler_HashCode_const_080cd(p0 as *const Operator1_i32) },
+        HashCode: |p0| unsafe { <Operator1<i32>>::compiler_HashCode_const_080cd(p0 as *const Operator1<i32>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_4f870(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_4f870(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_i32::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_7d5ae(
-                p0 as *const Operator1_i32,
+            <Operator1<i32>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_7d5ae(
+                p0 as *const Operator1<i32>,
                 p1,
                 p2,
             )
@@ -31369,15 +30880,15 @@ pub static SimplifiedOperatorGlobalCache_NumberSilenceNanOperator_0_VTABLE: rt::
 impl SimplifiedOperatorGlobalCache_NumberSilenceNanOperator<0> {
     #[inline]
     pub unsafe fn compiler_dtor_61afe(this: *mut Self) {
-        Operator1_i32::compiler_dtor_d12ee(this as *mut Operator1_i32);
+        <Operator1<i32>>::compiler_dtor_d12ee(this as *mut Operator1<i32>);
     }
 
     #[inline]
     pub unsafe fn compiler_ctor_9f2b6(this: *mut Self) {
-        Operator1_i32::ctor_SilenceNanMode(
-            this as *mut Operator1_i32,
+        <Operator1<i32>>::ctor_SilenceNanMode(
+            this as *mut Operator1<i32>,
             IrOpcode::kNumberSilenceNaN as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kPure),
             c"NumberSilenceNaN".as_ptr(),
             1,
             0,
@@ -32271,7 +31782,7 @@ impl SimplifiedOperatorBuilder {
         Zone::New_bb6d(
             Self::zone(this),
             IrOpcode::kLoadDictionaryField as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"LoadDictionaryField".as_ptr(),
             4,
             1,
@@ -32759,7 +32270,7 @@ impl SimplifiedOperatorBuilder {
     pub unsafe fn CheckedUint32Bounds(
         this: *mut Self,
         feedback: *const FeedbackSource,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
     ) -> *const Operator {
         if !(*feedback).IsValid() {
             if base_op_and_T_T_da37f(flags, check_bounds_flag::kAbortOnOutOfBounds).base_to_u8_const_a53a3() != 0 {
@@ -32774,7 +32285,7 @@ impl SimplifiedOperatorBuilder {
     pub unsafe fn CheckedUint64Bounds(
         this: *mut Self,
         feedback: *const FeedbackSource,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
     ) -> *const Operator {
         if !(*feedback).IsValid() {
             if base_op_and_T_T_da37f(flags, check_bounds_flag::kAbortOnOutOfBounds).base_to_u8_const_a53a3() != 0 {
@@ -32787,11 +32298,7 @@ impl SimplifiedOperatorBuilder {
     }
 
     /// For IrOpcode::kCheckBounds, we allow additional flags:
-    pub unsafe fn CheckBounds(
-        this: *mut Self,
-        feedback: *const FeedbackSource,
-        flags: Flags<u8, u8>,
-    ) -> *const Operator {
+    pub unsafe fn CheckBounds(this: *mut Self, feedback: *const FeedbackSource, flags: Flags<u8>) -> *const Operator {
         if !(*feedback).IsValid() {
             if base_op_and_T_T_da37f(flags, check_bounds_flag::kAbortOnOutOfBounds).base_to_u8_const_a53a3() != 0 {
                 if base_op_and_T_T_da37f(flags, check_bounds_flag::kConvertStringAndMinusZero).base_to_u8_const_a53a3()
@@ -32907,7 +32414,7 @@ impl SimplifiedOperatorBuilder {
         Zone::New_ce42(
             Self::zone(this),
             IrOpcode::kSpeculativeBigIntAsIntN as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"SpeculativeBigIntAsIntN".as_ptr(),
             1,
             1,
@@ -32928,7 +32435,7 @@ impl SimplifiedOperatorBuilder {
         Zone::New_ce42(
             Self::zone(this),
             IrOpcode::kSpeculativeBigIntAsUintN as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"SpeculativeBigIntAsUintN".as_ptr(),
             1,
             1,
@@ -32945,7 +32452,7 @@ impl SimplifiedOperatorBuilder {
         Zone::New_Operator1_Type(
             Self::zone(this),
             IrOpcode::kAssertType as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
             c"AssertType".as_ptr(),
             1,
             1,
@@ -33063,7 +32570,7 @@ impl SimplifiedOperatorBuilder {
         Zone::New_Operator1_i32(
             Self::zone(this),
             IrOpcode::kRttCanon as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kPure),
             c"RttCanon".as_ptr(),
             1,
             0,
@@ -33081,7 +32588,7 @@ impl SimplifiedOperatorBuilder {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsNullOperator {
-    pub base: Operator1_ValueType,
+    pub base: Operator1<ValueType>,
 }
 
 #[repr(C)]
@@ -33105,19 +32612,21 @@ pub static IsNullOperator_VTABLE: rt::Const<(rt::VTable<IsNullOperator_vtable>,)
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<IsNullOperator>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_ValueType::compiler_Equals_Operator_ptr_const_f8990(p0 as *const Operator1_ValueType, p1)
+            <Operator1<ValueType>>::compiler_Equals_Operator_ptr_const_f8990(p0 as *const Operator1<ValueType>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_ValueType::compiler_HashCode_const_f174c(p0 as *const Operator1_ValueType) },
+        HashCode: |p0| unsafe {
+            <Operator1<ValueType>>::compiler_HashCode_const_f174c(p0 as *const Operator1<ValueType>)
+        },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_ValueType::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_17e4f(
-                p0 as *const Operator1_ValueType,
+            <Operator1<ValueType>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_17e4f(
+                p0 as *const Operator1<ValueType>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_ValueType::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_c4b17(
-                p0 as *const Operator1_ValueType,
+            <Operator1<ValueType>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_c4b17(
+                p0 as *const Operator1<ValueType>,
                 p1,
                 p2,
             )
@@ -33127,14 +32636,16 @@ pub static IsNullOperator_VTABLE: rt::Const<(rt::VTable<IsNullOperator_vtable>,)
 
 impl IsNullOperator {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_ValueType::compiler_dtor_7be6c(this as *mut Operator1_ValueType); }
+    pub unsafe fn dtor(this: *mut Self) {
+        <Operator1<ValueType>>::compiler_dtor_7be6c(this as *mut Operator1<ValueType>);
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, type_: ValueType) {
-        Operator1_ValueType::ctor_ValueType(
-            this as *mut Operator1_ValueType,
+        <Operator1<ValueType>>::ctor_ValueType(
+            this as *mut Operator1<ValueType>,
             IrOpcode::kIsNull as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kPure),
             c"IsNull".as_ptr(),
             1,
             0,
@@ -33151,7 +32662,7 @@ impl IsNullOperator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IsNotNullOperator {
-    pub base: Operator1_ValueType,
+    pub base: Operator1<ValueType>,
 }
 
 #[repr(C)]
@@ -33176,21 +32687,21 @@ pub static IsNotNullOperator_VTABLE: rt::Const<(rt::VTable<IsNotNullOperator_vta
                 ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<IsNotNullOperator>());
             },
             Equals: |p0, p1| unsafe {
-                Operator1_ValueType::compiler_Equals_Operator_ptr_const_f8990(p0 as *const Operator1_ValueType, p1)
+                <Operator1<ValueType>>::compiler_Equals_Operator_ptr_const_f8990(p0 as *const Operator1<ValueType>, p1)
             },
             HashCode: |p0| unsafe {
-                Operator1_ValueType::compiler_HashCode_const_f174c(p0 as *const Operator1_ValueType)
+                <Operator1<ValueType>>::compiler_HashCode_const_f174c(p0 as *const Operator1<ValueType>)
             },
             PrintToImpl: |p0, p1, p2| unsafe {
-                Operator1_ValueType::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_17e4f(
-                    p0 as *const Operator1_ValueType,
+                <Operator1<ValueType>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_17e4f(
+                    p0 as *const Operator1<ValueType>,
                     p1,
                     p2,
                 )
             },
             PrintParameter: |p0, p1, p2| unsafe {
-                Operator1_ValueType::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_c4b17(
-                    p0 as *const Operator1_ValueType,
+                <Operator1<ValueType>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_c4b17(
+                    p0 as *const Operator1<ValueType>,
                     p1,
                     p2,
                 )
@@ -33200,14 +32711,16 @@ pub static IsNotNullOperator_VTABLE: rt::Const<(rt::VTable<IsNotNullOperator_vta
 
 impl IsNotNullOperator {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_ValueType::compiler_dtor_7be6c(this as *mut Operator1_ValueType); }
+    pub unsafe fn dtor(this: *mut Self) {
+        <Operator1<ValueType>>::compiler_dtor_7be6c(this as *mut Operator1<ValueType>);
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, type_: ValueType) {
-        Operator1_ValueType::ctor_ValueType(
-            this as *mut Operator1_ValueType,
+        <Operator1<ValueType>>::ctor_ValueType(
+            this as *mut Operator1<ValueType>,
             IrOpcode::kIsNotNull as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kPure),
             c"IsNotNull".as_ptr(),
             1,
             0,
@@ -33224,7 +32737,7 @@ impl IsNotNullOperator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NullOperator {
-    pub base: Operator1_ValueType,
+    pub base: Operator1<ValueType>,
 }
 
 #[repr(C)]
@@ -33248,19 +32761,21 @@ pub static NullOperator_VTABLE: rt::Const<(rt::VTable<NullOperator_vtable>,)> = 
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<NullOperator>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_ValueType::compiler_Equals_Operator_ptr_const_f8990(p0 as *const Operator1_ValueType, p1)
+            <Operator1<ValueType>>::compiler_Equals_Operator_ptr_const_f8990(p0 as *const Operator1<ValueType>, p1)
         },
-        HashCode: |p0| unsafe { Operator1_ValueType::compiler_HashCode_const_f174c(p0 as *const Operator1_ValueType) },
+        HashCode: |p0| unsafe {
+            <Operator1<ValueType>>::compiler_HashCode_const_f174c(p0 as *const Operator1<ValueType>)
+        },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_ValueType::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_17e4f(
-                p0 as *const Operator1_ValueType,
+            <Operator1<ValueType>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_17e4f(
+                p0 as *const Operator1<ValueType>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_ValueType::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_c4b17(
-                p0 as *const Operator1_ValueType,
+            <Operator1<ValueType>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_c4b17(
+                p0 as *const Operator1<ValueType>,
                 p1,
                 p2,
             )
@@ -33270,14 +32785,16 @@ pub static NullOperator_VTABLE: rt::Const<(rt::VTable<NullOperator_vtable>,)> = 
 
 impl NullOperator {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Operator1_ValueType::compiler_dtor_7be6c(this as *mut Operator1_ValueType); }
+    pub unsafe fn dtor(this: *mut Self) {
+        <Operator1<ValueType>>::compiler_dtor_7be6c(this as *mut Operator1<ValueType>);
+    }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, type_: ValueType) {
-        Operator1_ValueType::ctor_ValueType(
-            this as *mut Operator1_ValueType,
+        <Operator1<ValueType>>::ctor_ValueType(
+            this as *mut Operator1<ValueType>,
             IrOpcode::kNull as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kPure),
             c"Null".as_ptr(),
             0,
             0,
@@ -33294,7 +32811,7 @@ impl NullOperator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AssertNotNullOperator {
-    pub base: Operator1_AssertNotNullParameters,
+    pub base: Operator1<AssertNotNullParameters>,
 }
 
 #[repr(C)]
@@ -33319,26 +32836,26 @@ pub static AssertNotNullOperator_VTABLE: rt::Const<(rt::VTable<AssertNotNullOper
                 ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<AssertNotNullOperator>());
             },
             Equals: |p0, p1| unsafe {
-                Operator1_AssertNotNullParameters::compiler_Equals_Operator_ptr_const_7cf36(
-                    p0 as *const Operator1_AssertNotNullParameters,
+                <Operator1<AssertNotNullParameters>>::compiler_Equals_Operator_ptr_const_7cf36(
+                    p0 as *const Operator1<AssertNotNullParameters>,
                     p1,
                 )
             },
             HashCode: |p0| unsafe {
-                Operator1_AssertNotNullParameters::compiler_HashCode_const_e4ce6(
-                    p0 as *const Operator1_AssertNotNullParameters,
+                <Operator1<AssertNotNullParameters>>::compiler_HashCode_const_e4ce6(
+                    p0 as *const Operator1<AssertNotNullParameters>,
                 )
             },
             PrintToImpl: |p0, p1, p2| unsafe {
-                Operator1_AssertNotNullParameters::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25937(
-                    p0 as *const Operator1_AssertNotNullParameters,
+                <Operator1<AssertNotNullParameters>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_25937(
+                    p0 as *const Operator1<AssertNotNullParameters>,
                     p1,
                     p2,
                 )
             },
             PrintParameter: |p0, p1, p2| unsafe {
-                Operator1_AssertNotNullParameters::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_eb62c(
-                    p0 as *const Operator1_AssertNotNullParameters,
+                <Operator1<AssertNotNullParameters>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_eb62c(
+                    p0 as *const Operator1<AssertNotNullParameters>,
                     p1,
                     p2,
                 )
@@ -33349,13 +32866,13 @@ pub static AssertNotNullOperator_VTABLE: rt::Const<(rt::VTable<AssertNotNullOper
 impl AssertNotNullOperator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Operator1_AssertNotNullParameters::compiler_dtor_689e0(this as *mut Operator1_AssertNotNullParameters);
+        <Operator1<AssertNotNullParameters>>::compiler_dtor_689e0(this as *mut Operator1<AssertNotNullParameters>);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, type_: ValueType, trap_id: TrapId) {
-        Operator1_AssertNotNullParameters::ctor_AssertNotNullParameters(
-            this as *mut Operator1_AssertNotNullParameters,
+        <Operator1<AssertNotNullParameters>>::ctor_AssertNotNullParameters(
+            this as *mut Operator1<AssertNotNullParameters>,
             IrOpcode::kAssertNotNull as u16,
             base_op_or_T_T_62dcf(
                 crate::src::compiler::operator::op_or(Operator::kNoWrite, Operator::kNoThrow),
@@ -33403,7 +32920,7 @@ impl SimplifiedOperatorBuilder {
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kWasmAnyConvertExtern as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
             c"WasmAnyConvertExtern".as_ptr(),
             1,
             1,
@@ -33418,7 +32935,7 @@ impl SimplifiedOperatorBuilder {
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kWasmExternConvertAny as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
             c"WasmExternConvertAny".as_ptr(),
             1,
             1,
@@ -33439,7 +32956,7 @@ impl SimplifiedOperatorBuilder {
         Zone::New_Operator1_WasmFieldInfo(
             Self::zone(this),
             IrOpcode::kWasmStructGet as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
             c"WasmStructGet".as_ptr(),
             1,
             1,
@@ -33480,7 +32997,7 @@ impl SimplifiedOperatorBuilder {
         Zone::New_Operator1_WasmElementInfo(
             Self::zone(this),
             IrOpcode::kWasmArrayGet as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
             c"WasmArrayGet".as_ptr(),
             2,
             1,
@@ -34098,16 +33615,16 @@ impl SimplifiedOperatorBuilder {
 
     pub unsafe fn CheckMaps(
         this: *mut Self,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
         maps: ZoneCompactSet<MapRef>,
         feedback: *const FeedbackSource,
     ) -> *const Operator {
         let parameters = CheckMapsParameters::new(flags, maps, *feedback);
-        let mut operator_props = Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow);
+        let mut operator_props = <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow);
         if base_op_and_T_T_da37f(flags, check_maps_flag::kTryMigrateInstance).base_op_lnot_const_f94f3()
             && base_op_and_T_T_da37f(flags, check_maps_flag::kTryMigrateInstanceAndDeopt).base_op_lnot_const_f94f3()
         {
-            Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut operator_props, Operator::kNoWrite);
+            <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut operator_props, Operator::kNoWrite);
         }
         // --
         // opcode
@@ -34170,7 +33687,7 @@ impl SimplifiedOperatorBuilder {
         Zone::New_Operator1_ZoneCompactSet_MapRef(
             Self::zone(this),
             IrOpcode::kMapGuard as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kEliminatable),
             c"MapGuard".as_ptr(),
             1,
             1,
@@ -34605,7 +34122,7 @@ impl SimplifiedOperatorBuilder {
         Zone::New_4ea0(
             Self::zone(this),
             IrOpcode::kMaybeGrowFastElements as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kNoThrow),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kNoThrow),
             c"MaybeGrowFastElements".as_ptr(),
             4,
             1,
@@ -34627,7 +34144,7 @@ impl SimplifiedOperatorBuilder {
         Zone::New_Operator1_ElementsTransition(
             Self::zone(this),
             IrOpcode::kTransitionElementsKind as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kNoThrow),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kNoThrow),
             c"TransitionElementsKind".as_ptr(),
             1,
             1,
@@ -34651,7 +34168,7 @@ impl SimplifiedOperatorBuilder {
         Zone::New_43d6(
             Self::zone(this),
             IrOpcode::kTransitionElementsKindOrCheckMap as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kNoThrow),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kNoThrow),
             c"TransitionElementsKindOrCheckMap".as_ptr(),
             1,
             1,
@@ -34671,7 +34188,7 @@ impl SimplifiedOperatorBuilder {
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kArgumentsLength as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kPure),
             c"ArgumentsLength".as_ptr(),
             0,
             0,
@@ -34691,7 +34208,7 @@ impl SimplifiedOperatorBuilder {
         Zone::New_Operator1_i32(
             Self::zone(this),
             IrOpcode::kRestLength as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kPure),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kPure),
             c"RestLength".as_ptr(),
             0,
             0,
@@ -34921,7 +34438,7 @@ impl SimplifiedOperatorBuilder {
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kNewDoubleElements as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kEliminatable),
             c"NewDoubleElements".as_ptr(),
             1,
             1,
@@ -34940,7 +34457,7 @@ impl SimplifiedOperatorBuilder {
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kNewSmiOrObjectElements as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kEliminatable),
             c"NewSmiOrObjectElements".as_ptr(),
             1,
             1,
@@ -34965,7 +34482,7 @@ impl SimplifiedOperatorBuilder {
         Zone::New_f89f(
             Self::zone(this),
             IrOpcode::kNewArgumentsElements as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kEliminatable),
             c"NewArgumentsElements".as_ptr(),
             1,
             1,
@@ -35017,7 +34534,7 @@ impl SimplifiedOperatorBuilder {
         Zone::New_Operator1_AllocateParameters(
             Self::zone(this),
             IrOpcode::kAllocate as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
             c"Allocate".as_ptr(),
             1,
             1,
@@ -35033,7 +34550,7 @@ impl SimplifiedOperatorBuilder {
         Zone::New_Operator1_AllocateParameters(
             Self::zone(this),
             IrOpcode::kAllocateRaw as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
             c"AllocateRaw".as_ptr(),
             1,
             1,
@@ -35788,7 +35305,7 @@ impl SimplifiedOperatorBuilder {
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kLoadMessage as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
             c"LoadMessage".as_ptr(),
             1,
             1,
@@ -35913,7 +35430,7 @@ impl SimplifiedOperatorBuilder {
         Zone::New_Operator1_FastApiCallParameters(
             Self::zone(this),
             IrOpcode::kFastApiCall as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"FastApiCall".as_ptr(),
             value_input_count as usize,
             1,
@@ -36196,25 +35713,25 @@ pub mod check_bounds_flag {
 }
 
 #[inline]
-pub unsafe fn op_or_CheckBoundsFlag(lhs: CheckBoundsFlag, rhs: CheckBoundsFlag) -> Flags<u8, u8> {
-    base_op_or_T_T_62dcf(Flags::<u8, u8>::base_new_T_a7beb(lhs), rhs)
+pub unsafe fn op_or_CheckBoundsFlag(lhs: CheckBoundsFlag, rhs: CheckBoundsFlag) -> Flags<u8> {
+    base_op_or_T_T_62dcf(<Flags<u8>>::base_new_T_a7beb(lhs), rhs)
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckBoundsParameters {
     pub check_parameters_: CheckParameters,
-    pub flags_: Flags<u8, u8>,
+    pub flags_: Flags<u8>,
 }
 
 impl CheckBoundsParameters {
     #[inline]
-    pub unsafe fn new(feedback: FeedbackSource, flags: Flags<u8, u8>) -> Self {
+    pub unsafe fn new(feedback: FeedbackSource, flags: Flags<u8>) -> Self {
         Self { check_parameters_: CheckParameters::new(feedback), flags_: flags }
     }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> Flags<u8, u8> { (*this).flags_ }
+    pub unsafe fn flags(this: *const Self) -> Flags<u8> { (*this).flags_ }
 
     #[inline]
     pub unsafe fn check_parameters(this: *const Self) -> *const CheckParameters { &raw const (*this).check_parameters_ }
@@ -36324,8 +35841,8 @@ pub mod check_maps_flag {
 }
 
 #[inline]
-pub unsafe fn op_or(lhs: CheckMapsFlag, rhs: CheckMapsFlag) -> Flags<u8, u8> {
-    base_op_or_T_T_62dcf(Flags::<u8, u8>::base_new_T_a7beb(lhs), rhs)
+pub unsafe fn op_or(lhs: CheckMapsFlag, rhs: CheckMapsFlag) -> Flags<u8> {
+    base_op_or_T_T_62dcf(<Flags<u8>>::base_new_T_a7beb(lhs), rhs)
 }
 
 /// A descriptor for map checks. The {feedback} parameter is optional.
@@ -36334,19 +35851,19 @@ pub unsafe fn op_or(lhs: CheckMapsFlag, rhs: CheckMapsFlag) -> Flags<u8, u8> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CheckMapsParameters {
-    pub flags_: Flags<u8, u8>,
+    pub flags_: Flags<u8>,
     pub maps_: ZoneCompactSet<MapRef>,
     pub feedback_: FeedbackSource,
 }
 
 impl CheckMapsParameters {
     #[inline]
-    pub unsafe fn new(flags: Flags<u8, u8>, maps: ZoneCompactSet<MapRef>, feedback: FeedbackSource) -> Self {
+    pub unsafe fn new(flags: Flags<u8>, maps: ZoneCompactSet<MapRef>, feedback: FeedbackSource) -> Self {
         Self { flags_: flags, maps_: maps, feedback_: feedback }
     }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> Flags<u8, u8> { (*this).flags_ }
+    pub unsafe fn flags(this: *const Self) -> Flags<u8> { (*this).flags_ }
 
     #[inline]
     pub unsafe fn maps(this: *const Self) -> *const ZoneCompactSet<MapRef> { &raw const (*this).maps_ }

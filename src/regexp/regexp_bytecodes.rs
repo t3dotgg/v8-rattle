@@ -33,43 +33,40 @@ use crate::src::copies::lib::__utility::integer_sequence::{
     integer_sequence_usize_0_1_2_3_4_8db0,
 };
 use crate::src::copies::lib::tuple::{
-    __tuple_impl_1cb3, __tuple_impl_209a, __tuple_impl_2582, __tuple_impl_2e8e, __tuple_impl_3e9c, __tuple_impl_7230,
-    __tuple_impl_8f24, __tuple_impl_92d4, __tuple_impl_eb53, __tuple_impl_fdf0, apply_Lambda_05c5, apply_Lambda_0b99,
-    apply_Lambda_0ba0, apply_Lambda_0e28, apply_Lambda_1510, apply_Lambda_17bb, apply_Lambda_1a15, apply_Lambda_1a9e,
-    apply_Lambda_2ef8, apply_Lambda_3a19, apply_Lambda_3ce6, apply_Lambda_3fb1, apply_Lambda_403e, apply_Lambda_40ea,
-    apply_Lambda_4313, apply_Lambda_4887, apply_Lambda_5104, apply_Lambda_5116, apply_Lambda_5579, apply_Lambda_589c,
-    apply_Lambda_5997, apply_Lambda_59e6, apply_Lambda_5f4f, apply_Lambda_6032, apply_Lambda_688f, apply_Lambda_720e,
-    apply_Lambda_75a3, apply_Lambda_77da, apply_Lambda_829d, apply_Lambda_83d0, apply_Lambda_88ba, apply_Lambda_8cd0,
-    apply_Lambda_8d27, apply_Lambda_8d54, apply_Lambda_9614, apply_Lambda_9927, apply_Lambda_9b8e, apply_Lambda_a142,
-    apply_Lambda_a5b0, apply_Lambda_a725, apply_Lambda_afb4, apply_Lambda_b3ed, apply_Lambda_b44f, apply_Lambda_b81b,
-    apply_Lambda_bb81, apply_Lambda_c335, apply_Lambda_c5da, apply_Lambda_c79f, apply_Lambda_c805, apply_Lambda_cace,
-    apply_Lambda_cc98, apply_Lambda_d2f4, apply_Lambda_d342, apply_Lambda_d8e3, apply_Lambda_dd6d, apply_Lambda_e54a,
-    apply_Lambda_e7cd, apply_Lambda_e981, apply_Lambda_f7d3, apply_Lambda_fe77,
+    __tuple_impl_1cb3, __tuple_impl_2582, __tuple_impl_2e8e, __tuple_impl_3e9c, __tuple_impl_7230, __tuple_impl_8f24,
+    __tuple_impl_92d4, __tuple_impl_eb53, apply_Lambda_05c5, apply_Lambda_0b99, apply_Lambda_0ba0, apply_Lambda_0e28,
+    apply_Lambda_1510, apply_Lambda_17bb, apply_Lambda_1a15, apply_Lambda_1a9e, apply_Lambda_2ef8, apply_Lambda_3a19,
+    apply_Lambda_3ce6, apply_Lambda_3fb1, apply_Lambda_403e, apply_Lambda_40ea, apply_Lambda_4313, apply_Lambda_4887,
+    apply_Lambda_5104, apply_Lambda_5116, apply_Lambda_5579, apply_Lambda_589c, apply_Lambda_5997, apply_Lambda_59e6,
+    apply_Lambda_5f4f, apply_Lambda_6032, apply_Lambda_688f, apply_Lambda_720e, apply_Lambda_75a3, apply_Lambda_77da,
+    apply_Lambda_829d, apply_Lambda_83d0, apply_Lambda_88ba, apply_Lambda_8cd0, apply_Lambda_8d27, apply_Lambda_8d54,
+    apply_Lambda_9614, apply_Lambda_9927, apply_Lambda_9b8e, apply_Lambda_a142, apply_Lambda_a5b0, apply_Lambda_a725,
+    apply_Lambda_afb4, apply_Lambda_b3ed, apply_Lambda_b44f, apply_Lambda_b81b, apply_Lambda_bb81, apply_Lambda_c335,
+    apply_Lambda_c5da, apply_Lambda_c79f, apply_Lambda_c805, apply_Lambda_cace, apply_Lambda_cc98, apply_Lambda_d2f4,
+    apply_Lambda_d342, apply_Lambda_d8e3, apply_Lambda_dd6d, apply_Lambda_e54a, apply_Lambda_e7cd, apply_Lambda_e981,
+    apply_Lambda_f7d3, apply_Lambda_fe77,
 };
 use crate::src::handles::handles::DirectHandle;
 use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray};
 use crate::src::regexp::regexp_ast::{StandardCharacterSet, standard_character_set};
 use crate::src::regexp::regexp_bytecode_generator::{
-    BytecodeWriter_Emit_11_i32_StackCheckFlag_Lambda, BytecodeWriter_Emit_17_i32_i32_Label_ptr_Lambda,
-    BytecodeWriter_Emit_18_i32_Label_ptr_Lambda, BytecodeWriter_Emit_19_c001_Lambda,
-    BytecodeWriter_Emit_20_u32_Label_ptr_Lambda, BytecodeWriter_Emit_21_u32_Label_ptr_Lambda,
-    BytecodeWriter_Emit_22_u32_u32_Label_ptr_Lambda, BytecodeWriter_Emit_23_u32_u32_Label_ptr_Lambda,
-    BytecodeWriter_Emit_24_u16_u16_u16_Label_ptr_Lambda, BytecodeWriter_Emit_25_u16_u16_Label_ptr_Lambda,
-    BytecodeWriter_Emit_26_u16_u16_Label_ptr_Lambda, BytecodeWriter_Emit_27_u16_Label_ptr_Lambda,
-    BytecodeWriter_Emit_28_u16_Label_ptr_Lambda, BytecodeWriter_Emit_29_i32_i32_Label_ptr_Lambda,
-    BytecodeWriter_Emit_30_i32_i32_Label_ptr_Lambda, BytecodeWriter_Emit_31_i32_Label_ptr_Lambda,
-    BytecodeWriter_Emit_32_i32_Label_ptr_Lambda, BytecodeWriter_Emit_33_i32_Label_ptr_Lambda,
-    BytecodeWriter_Emit_38_Label_ptr_Handle_ByteArray_Lambda, BytecodeWriter_Emit_39_i32_i32_Label_ptr_Lambda,
-    BytecodeWriter_Emit_3_i32_i32_Lambda, BytecodeWriter_Emit_41_i32_i32_Label_ptr_Lambda,
-    BytecodeWriter_Emit_43_u32_Label_ptr_Lambda, BytecodeWriter_Emit_44_u32_Label_ptr_Lambda,
-    BytecodeWriter_Emit_45_u32_u32_Label_ptr_Lambda, BytecodeWriter_Emit_46_u32_u32_Label_ptr_Lambda,
-    BytecodeWriter_Emit_47_i32_Label_ptr_Lambda, BytecodeWriter_Emit_48_i32_Label_ptr_Lambda,
-    BytecodeWriter_Emit_49_i32_Label_ptr_Lambda, BytecodeWriter_Emit_50_i32_Label_ptr_Lambda,
-    BytecodeWriter_Emit_51_i32_Label_ptr_Lambda, BytecodeWriter_Emit_52_i32_Label_ptr_Lambda,
-    BytecodeWriter_Emit_53_i32_Label_ptr_Lambda, BytecodeWriter_Emit_54_i32_i32_d4b5_Lambda,
-    BytecodeWriter_Emit_56_i32_i32_u32_d910_Lambda, BytecodeWriter_Emit_59_i32_i32_u32_7bde_Lambda,
-    BytecodeWriter_Emit_60_i32_i32_68af_Lambda, BytecodeWriter_Emit_7_i32_i32_Lambda,
-    BytecodeWriter_Emit_8_i32_i32_Lambda, BytecodeWriter_Emit_9_i32_i32_Lambda,
+    BytecodeWriter_Emit_11_i32_StackCheckFlag_Lambda, BytecodeWriter_Emit_18_i32_Label_ptr_Lambda,
+    BytecodeWriter_Emit_19_c001_Lambda, BytecodeWriter_Emit_20_u32_Label_ptr_Lambda,
+    BytecodeWriter_Emit_21_u32_Label_ptr_Lambda, BytecodeWriter_Emit_22_u32_u32_Label_ptr_Lambda,
+    BytecodeWriter_Emit_23_u32_u32_Label_ptr_Lambda, BytecodeWriter_Emit_24_u16_u16_u16_Label_ptr_Lambda,
+    BytecodeWriter_Emit_25_u16_u16_Label_ptr_Lambda, BytecodeWriter_Emit_26_u16_u16_Label_ptr_Lambda,
+    BytecodeWriter_Emit_27_u16_Label_ptr_Lambda, BytecodeWriter_Emit_28_u16_Label_ptr_Lambda,
+    BytecodeWriter_Emit_31_i32_Label_ptr_Lambda, BytecodeWriter_Emit_32_i32_Label_ptr_Lambda,
+    BytecodeWriter_Emit_33_i32_Label_ptr_Lambda, BytecodeWriter_Emit_38_Label_ptr_Handle_ByteArray_Lambda,
+    BytecodeWriter_Emit_3_i32_i32_Lambda, BytecodeWriter_Emit_43_u32_Label_ptr_Lambda,
+    BytecodeWriter_Emit_44_u32_Label_ptr_Lambda, BytecodeWriter_Emit_45_u32_u32_Label_ptr_Lambda,
+    BytecodeWriter_Emit_46_u32_u32_Label_ptr_Lambda, BytecodeWriter_Emit_47_i32_Label_ptr_Lambda,
+    BytecodeWriter_Emit_48_i32_Label_ptr_Lambda, BytecodeWriter_Emit_49_i32_Label_ptr_Lambda,
+    BytecodeWriter_Emit_50_i32_Label_ptr_Lambda, BytecodeWriter_Emit_51_i32_Label_ptr_Lambda,
+    BytecodeWriter_Emit_52_i32_Label_ptr_Lambda, BytecodeWriter_Emit_53_i32_Label_ptr_Lambda,
+    BytecodeWriter_Emit_54_i32_i32_d4b5_Lambda, BytecodeWriter_Emit_56_i32_i32_u32_d910_Lambda,
+    BytecodeWriter_Emit_59_i32_i32_u32_7bde_Lambda, BytecodeWriter_Emit_60_i32_i32_68af_Lambda,
+    BytecodeWriter_Emit_7_i32_i32_Lambda, BytecodeWriter_Emit_8_i32_i32_Lambda, BytecodeWriter_Emit_9_i32_i32_Lambda,
     regexp_BytecodeWriter_Emit_Lambda_114_3d8f9, regexp_BytecodeWriter_Emit_Lambda_114_440fd,
     regexp_BytecodeWriter_Emit_Lambda_114_78147, regexp_BytecodeWriter_Emit_Lambda_114_95dbb,
     regexp_BytecodeWriter_Emit_Lambda_114_b9613,
@@ -79,7 +76,7 @@ use crate::src::regexp::regexp_code_generator::{
     CodeGenerator_VisitBytecodes_Lambda,
 };
 use crate::src::regexp::regexp_macro_assembler::{
-    RegExpMacroAssembler_StackCheckFlag, reg_exp_macro_assembler_stack_check_flag,
+    RegExpMacroAssembler, RegExpMacroAssembler_StackCheckFlag, reg_exp_macro_assembler_stack_check_flag,
 };
 use crate::src::utils::ostreams::{AsHex, AsUC32, StdoutStream, op_shl_AsUC32_ref};
 use crate::src::utils::utils::PrintF;
@@ -143,6 +140,7 @@ impl OperandTypeTraits_2 {
 pub struct OperandTypeTraits_6 {
     pub _empty: u8,
 }
+const _: () = assert!(RegExpMacroAssembler::kMinCPOffset >= i32::MIN);
 
 impl OperandTypeTraits_6 {
     pub const kSize: u8 = size_of::<i32>() as u8;
@@ -153,6 +151,8 @@ impl OperandTypeTraits_6 {
 pub struct OperandTypeTraits_5 {
     pub _empty: u8,
 }
+const _: () = assert!(RegExpMacroAssembler::kMinCPOffset >= i16::MIN as i32);
+const _: () = assert!(RegExpMacroAssembler::kMaxCPOffset <= i16::MAX as i32);
 
 impl OperandTypeTraits_5 {
     pub const kSize: u8 = size_of::<i16>() as u8;
@@ -163,6 +163,7 @@ impl OperandTypeTraits_5 {
 pub struct OperandTypeTraits_7 {
     pub _empty: u8,
 }
+const _: () = assert!(RegExpMacroAssembler::kMaxRegister <= u16::MAX as i32);
 
 impl OperandTypeTraits_7 {
     pub const kSize: u8 = size_of::<u16>() as u8;
@@ -6014,19 +6015,19 @@ impl BytecodeOperandsBase_5_7_ForEachOperand_Lambda_Lambda {
 impl<const BC: u8> detail_BytecodeOperandsBase_6a15d<BC, 5, 4> {
     #[inline]
     pub unsafe fn detail_ForEachOperandWithIndex_Lambda_ref_223_9201b(
-        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label, __tuple_impl_fdf0>,
+        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label>,
     ) {
         detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_62d63::<
             BC,
             5,
             4,
-            regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label, __tuple_impl_fdf0>,
+            regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label>,
         >::detail_call_integer_sequence_usize_0_1_const_225_c1e0d(
             &detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_62d63::<
                 BC,
                 5,
                 4,
-                regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label, __tuple_impl_fdf0>,
+                regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label>,
             > {
                 f,
             },
@@ -6254,19 +6255,19 @@ impl<const BC: u8> detail_BytecodeOperandsBase_05177<BC, 3, 3> {
 impl<const BC: u8> detail_BytecodeOperandsBase_6a15d<BC, 7, 4> {
     #[inline]
     pub unsafe fn detail_ForEachOperandWithIndex_Lambda_ref_223_1d07d(
-        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label, __tuple_impl_fdf0>,
+        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label>,
     ) {
         detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_62d63::<
             BC,
             7,
             4,
-            regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label, __tuple_impl_fdf0>,
+            regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label>,
         >::detail_call_integer_sequence_usize_0_1_const_225_6f537(
             &detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_62d63::<
                 BC,
                 7,
                 4,
-                regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label, __tuple_impl_fdf0>,
+                regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label>,
             > {
                 f,
             },
@@ -6288,19 +6289,19 @@ impl<const BC: u8> detail_BytecodeOperandsBase_dbcd1<BC> {
 impl<const BC: u8> detail_BytecodeOperandsBase_05177<BC, 7, 1> {
     #[inline]
     pub unsafe fn detail_ForEachOperandWithIndex_Lambda_ref_223_1c049(
-        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32, __tuple_impl_209a>,
+        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32>,
     ) {
         detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_5e42f::<
             BC,
             7,
             1,
-            regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32, __tuple_impl_209a>,
+            regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32>,
         >::detail_call_integer_sequence_usize_0_1_2_const_225_cdbb5(
             &detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_5e42f::<
                 BC,
                 7,
                 1,
-                regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32, __tuple_impl_209a>,
+                regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32>,
             > {
                 f,
             },
@@ -6312,19 +6313,19 @@ impl<const BC: u8> detail_BytecodeOperandsBase_05177<BC, 7, 1> {
 impl<const BC: u8> detail_BytecodeOperandsBase_05177<BC, 5, 6> {
     #[inline]
     pub unsafe fn detail_ForEachOperandWithIndex_Lambda_ref_223_7061b(
-        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32, __tuple_impl_209a>,
+        f: *mut regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32>,
     ) {
         detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_5e42f::<
             BC,
             5,
             6,
-            regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32, __tuple_impl_209a>,
+            regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32>,
         >::detail_call_integer_sequence_usize_0_1_2_const_225_a72ef(
             &detail_BytecodeOperandsBase_ForEachOperandWithIndex_Lambda_225_5e42f::<
                 BC,
                 5,
                 6,
-                regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32, __tuple_impl_209a>,
+                regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32>,
             > {
                 f,
             },
@@ -6415,7 +6416,7 @@ pub type BytecodeOperandsBase_29_7_1_4_ForEachOperandWithIndex_Lambda_Lambda =
         29,
         7,
         1,
-        BytecodeWriter_Emit_29_i32_i32_Label_ptr_Lambda,
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<29, i32>,
     >;
 
 pub type BytecodeOperandsBase_7_7_1_ForEachOperandWithIndex_Lambda_Lambda =
@@ -6429,7 +6430,7 @@ pub type BytecodeOperandsBase_30_7_1_4_ForEachOperandWithIndex_Lambda_Lambda =
         30,
         7,
         1,
-        BytecodeWriter_Emit_30_i32_i32_Label_ptr_Lambda,
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<30, i32>,
     >;
 
 pub type BytecodeOperandsBase_17_5_6_4_ForEachOperandWithIndex_Lambda_Lambda =
@@ -6437,7 +6438,7 @@ pub type BytecodeOperandsBase_17_5_6_4_ForEachOperandWithIndex_Lambda_Lambda =
         17,
         5,
         6,
-        BytecodeWriter_Emit_17_i32_i32_Label_ptr_Lambda,
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<17, i32>,
     >;
 
 #[repr(C)]
@@ -6533,7 +6534,7 @@ pub type BytecodeOperandsBase_39_5_6_4_ForEachOperandWithIndex_Lambda_Lambda =
         39,
         5,
         6,
-        BytecodeWriter_Emit_39_i32_i32_Label_ptr_Lambda,
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<39, i32>,
     >;
 
 pub type BytecodeOperandsBase_22_3_2_4_ForEachOperandWithIndex_Lambda_Lambda =
@@ -6557,7 +6558,7 @@ pub type BytecodeOperandsBase_41_5_6_4_ForEachOperandWithIndex_Lambda_Lambda =
         41,
         5,
         6,
-        BytecodeWriter_Emit_41_i32_i32_Label_ptr_Lambda,
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<41, i32>,
     >;
 
 pub type BytecodeOperandsBase_12_7_ForEachOperandWithIndex_Lambda_Lambda =
@@ -6786,7 +6787,7 @@ impl<const BC: u8>
         BC,
         5,
         4,
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label, __tuple_impl_fdf0>,
+        regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label>,
     >
 {
     #[inline]
@@ -6796,8 +6797,8 @@ impl<const BC: u8>
     ) {
         // Operand
         // Index
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<BC, i32, *mut Label, __tuple_impl_fdf0>::regexp_call_const_114_33a77((*this).f);
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<BC, i32, *mut Label, __tuple_impl_fdf0>::regexp_call_const_114_9f073((*this).f);
+        <regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label>>::regexp_call_const_114_33a77((*this).f);
+        <regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label>>::regexp_call_const_114_9f073((*this).f);
     }
 }
 
@@ -7020,7 +7021,7 @@ impl<const BC: u8>
         BC,
         7,
         4,
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label, __tuple_impl_fdf0>,
+        regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label>,
     >
 {
     #[inline]
@@ -7030,8 +7031,8 @@ impl<const BC: u8>
     ) {
         // Operand
         // Index
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<BC, i32, *mut Label, __tuple_impl_fdf0>::regexp_call_const_114_a0995((*this).f);
-        regexp_BytecodeWriter_Emit_Lambda_114_95dbb::<BC, i32, *mut Label, __tuple_impl_fdf0>::regexp_call_const_114_9f073((*this).f);
+        <regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label>>::regexp_call_const_114_a0995((*this).f);
+        <regexp_BytecodeWriter_Emit_Lambda_114_95dbb<BC, i32, *mut Label>>::regexp_call_const_114_9f073((*this).f);
     }
 }
 
@@ -7083,7 +7084,7 @@ impl<const BC: u8>
         BC,
         7,
         1,
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32, __tuple_impl_209a>,
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32>,
     >
 {
     #[inline]
@@ -7093,15 +7094,9 @@ impl<const BC: u8>
     ) {
         // Operand
         // Index
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<BC, i32, __tuple_impl_209a>::regexp_call_const_114_a9825(
-            (*this).f,
-        );
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<BC, i32, __tuple_impl_209a>::regexp_call_const_114_93871(
-            (*this).f,
-        );
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<BC, i32, __tuple_impl_209a>::regexp_call_const_114_9de7f(
-            (*this).f,
-        );
+        <regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32>>::regexp_call_const_114_a9825((*this).f);
+        <regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32>>::regexp_call_const_114_93871((*this).f);
+        <regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32>>::regexp_call_const_114_9de7f((*this).f);
     }
 }
 
@@ -7110,7 +7105,7 @@ impl<const BC: u8>
         BC,
         5,
         6,
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32, __tuple_impl_209a>,
+        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32>,
     >
 {
     #[inline]
@@ -7120,15 +7115,9 @@ impl<const BC: u8>
     ) {
         // Operand
         // Index
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<BC, i32, __tuple_impl_209a>::regexp_call_const_114_adef9(
-            (*this).f,
-        );
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<BC, i32, __tuple_impl_209a>::regexp_call_const_114_93871(
-            (*this).f,
-        );
-        regexp_BytecodeWriter_Emit_Lambda_114_3d8f9::<BC, i32, __tuple_impl_209a>::regexp_call_const_114_9de7f(
-            (*this).f,
-        );
+        <regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32>>::regexp_call_const_114_adef9((*this).f);
+        <regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32>>::regexp_call_const_114_93871((*this).f);
+        <regexp_BytecodeWriter_Emit_Lambda_114_3d8f9<BC, i32>>::regexp_call_const_114_9de7f((*this).f);
     }
 }
 

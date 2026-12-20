@@ -25,8 +25,10 @@ use crate::lib::__functional::function::__Cr_function_8eaa9;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter_pair_Slot_Statement_ptr_ptr};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_iterator_60b0, __tree_iterator_a6a2, __tree_node_2050};
-use crate::lib::__utility::pair::{__Cr_get_T_598_ee0ff, __Cr_get_T_598_fcd71, pair, pair_const_string_view_i32};
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_iterator_60b0, __tree_iterator_a6a2};
+use crate::lib::__utility::pair::{
+    __Cr_get_T_598_ee0ff, __Cr_get_T_598_fcd71, pair, pair_const_string_vector_Hit, pair_const_string_view_i32,
+};
 use crate::lib::__vector::vector::{
     __Cr_vector_Expression_ptr_1a37f, __Cr_vector_Node_ptr_bfb49, __Cr_vector_Slot_60d2d,
     __Cr_vector_Statement_ptr_35b77, vector_ExploreProbe, vector_Hit, vector_Variable, vector_const_Variable_ptr,
@@ -38,12 +40,12 @@ use crate::lib::map::{
 };
 use crate::lib::set::set_string;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722, op_eq_i8_char_traits_i8_allocator_i8, string,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722, op_eq_i8_char_traits_i8_allocator_i8,
 };
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
-use crate::opaque::__value_type_string_view_i32;
+use crate::opaque::{__value_type_string_vector_Hit, __value_type_string_view_i32};
 use crate::src::copies::lib::__algorithm::find::find___wrap_iter_string_ptr_string;
 
 /// Reports each missing property an object is asked for, once, as
@@ -83,8 +85,8 @@ pub unsafe fn ProbeWorthy(v: *const Variable) -> bool {
 #[derive(Clone, Copy)]
 pub struct Hit {
     /// "get" or "set"
-    pub kind: string,
-    pub key: string,
+    pub kind: basic_string<i8>,
+    pub key: basic_string<i8>,
 }
 
 impl rt::Destroy for Hit {
@@ -95,14 +97,14 @@ impl rt::Destroy for Hit {
 impl Hit {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).kind, &raw mut (*p1).kind);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).key, &raw mut (*p1).key);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).kind, &raw mut (*p1).kind);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).key, &raw mut (*p1).key);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).key);
-        string::__Cr_dtor_8796b(&raw mut (*this).kind);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).key);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).kind);
     }
 }
 
@@ -110,12 +112,12 @@ impl Hit {
 pub unsafe fn Target(
     t: *mut Tree,
     variable: basic_string_view<i8, char_traits_i8>,
-    key: *const string,
+    key: *const basic_string<i8>,
 ) -> *mut Expression {
     let object = Id(t, variable) as *mut Expression;
-    if string::starts_with(key, c"Symbol.".as_ptr()) {
+    if <basic_string<i8>>::starts_with(key, c"Symbol.".as_ptr()) {
         return {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Index(
                 t,
                 object,
@@ -129,24 +131,24 @@ pub unsafe fn Target(
                             _of: std::marker::PhantomData,
                         },
                     ) as *mut Expression,
-                    string::to_string_view({
-                        string::__Cr_substr_usize_usize_const_bd081(t_1.p(), key, 7, usize::MAX);
+                    <basic_string<i8>>::to_string_view({
+                        <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_1.p(), key, 7, usize::MAX);
                         t_1.live()
                     }),
                 ) as *mut Expression,
             ) as *mut Expression
         };
     }
-    if IsIdentifierName(string::to_string_view(key)) {
-        return Member(t, object, string::to_string_view(key)) as *mut Expression;
+    if IsIdentifierName(<basic_string<i8>>::to_string_view(key)) {
+        return Member(t, object, <basic_string<i8>>::to_string_view(key)) as *mut Expression;
     }
-    Index(t, object, Str(t, string::to_string_view(key)) as *mut Expression) as *mut Expression
+    Index(t, object, Str(t, <basic_string<i8>>::to_string_view(key)) as *mut Expression) as *mut Expression
 }
 
-pub unsafe fn KeyExpression(t: *mut Tree, key: *const string) -> *mut Expression {
-    if string::starts_with(key, c"Symbol.".as_ptr()) {
+pub unsafe fn KeyExpression(t: *mut Tree, key: *const basic_string<i8>) -> *mut Expression {
+    if <basic_string<i8>>::starts_with(key, c"Symbol.".as_ptr()) {
         return {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Member(
                 t,
                 Id(
@@ -157,18 +159,18 @@ pub unsafe fn KeyExpression(t: *mut Tree, key: *const string) -> *mut Expression
                         _of: std::marker::PhantomData,
                     },
                 ) as *mut Expression,
-                string::to_string_view({
-                    string::__Cr_substr_usize_usize_const_bd081(t_1.p(), key, 7, usize::MAX);
+                <basic_string<i8>>::to_string_view({
+                    <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_1.p(), key, 7, usize::MAX);
                     t_1.live()
                 }),
             ) as *mut Expression
         };
     }
-    Str(t, string::to_string_view(key)) as *mut Expression
+    Str(t, <basic_string<i8>>::to_string_view(key)) as *mut Expression
 }
 
 /// A function suitable as the value of a well-known symbol property.
-pub unsafe fn SymbolHook(cg: *mut CodeGen, t: *mut Tree, key: *const string) -> *mut Expression {
+pub unsafe fn SymbolHook(cg: *mut CodeGen, t: *mut Tree, key: *const basic_string<i8>) -> *mut Expression {
     let mut body = __Cr_vector_Statement_ptr_35b77::new();
     let _body = rt::guard(&raw mut body);
     if op_eq_i8_char_traits_i8_allocator_i8(key, c"Symbol.iterator".as_ptr())
@@ -294,8 +296,8 @@ pub unsafe fn SymbolHook(cg: *mut CodeGen, t: *mut Tree, key: *const string) -> 
 impl ProbingMutator {
     pub unsafe fn ctor(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"Probing".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"Probing".as_ptr(), rt::zeroed!(allocator<i8>));
             RuntimeAssistedMutator::ctor(
                 this as *mut RuntimeAssistedMutator,
                 t_1.live(),
@@ -399,8 +401,8 @@ impl ProbingMutator {
         {
             rt::local!(range_1, __Cr_vector_Node_ptr_bfb49);
             {
-                rt::temp!(t_1, __Cr_function_8eaa9<*mut Node, bool>);
-                __Cr_function_8eaa9::<*mut Node, bool>::__Cr_ctor_Lambda_void_Lambda_647_fdee4(
+                rt::temp!(t_1, __Cr_function_8eaa9<*mut Node>);
+                <__Cr_function_8eaa9<*mut Node>>::__Cr_ctor_Lambda_void_Lambda_647_fdee4(
                     t_1.p(),
                     ProbingMutator_Mutate_Lambda_197 { scopes },
                 );
@@ -450,13 +452,17 @@ impl ProbingMutator {
                         continue;
                     }
                     if {
-                        rt::temp!(t_3, string);
-                        !__Cr_op_eq_T_T_bc68b::<string>(
+                        rt::temp!(t_3, basic_string<i8>);
+                        !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
                             find___wrap_iter_string_ptr_string(
                                 vector_string::begin(&raw mut probed),
                                 vector_string::end(&raw mut probed),
                                 {
-                                    string::ctor_string_view_0(t_3.p(), (*v).name, rt::zeroed!(allocator<i8>));
+                                    <basic_string<i8>>::ctor_string_view_0(
+                                        t_3.p(),
+                                        (*v).name,
+                                        rt::zeroed!(allocator<i8>),
+                                    );
                                     t_3.live()
                                 },
                             ),
@@ -495,14 +501,14 @@ impl ProbingMutator {
                 ExploreProbe::ctor(probe);
                 let _probe = rt::guard(probe);
                 {
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     StringPrintf(t_4.p(), c"p%u".as_ptr(), rt::va!((Random::Next(r) % 100000) as u32));
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*probe).id, t_4.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*probe).id, t_4.live());
                 }
                 {
-                    rt::temp!(t_5, string);
-                    string::ctor_string_view_0(t_5.p(), (*target).name, rt::zeroed!(allocator<i8>));
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*probe).variable, t_5.live());
+                    rt::temp!(t_5, basic_string<i8>);
+                    <basic_string<i8>>::ctor_string_view_0(t_5.p(), (*target).name, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*probe).variable, t_5.live());
                 }
                 vector_pair_Slot_Statement_ptr::emplace_back_Slot_ref(
                     &raw mut insertions,
@@ -536,15 +542,15 @@ impl ProbingMutator {
             Builder::Insert(b, slot, *statement);
             __wrap_iter_pair_Slot_Statement_ptr_ptr::__Cr_op_inc_0be8d(&raw mut begin_3);
         }
-        string::op_assign_i8_ptr(&raw mut (*ctx).detail, c"probing".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*ctx).detail, c"probing".as_ptr());
         for p in rt::each(
             vector_ExploreProbe::begin(&raw mut (*ctx).probes).__i_,
             vector_ExploreProbe::end(&raw mut (*ctx).probes).__i_,
         ) {
             {
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8(t_6.p(), c" ".as_ptr(), &raw const (*p).variable);
-                string::op_add_assign_string_ref(&raw mut (*ctx).detail, t_6.live());
+                <basic_string<i8>>::op_add_assign_string_ref(&raw mut (*ctx).detail, t_6.live());
             }
         }
         true
@@ -719,9 +725,9 @@ pub unsafe fn SelectPropertyValue(
     gen_: *mut GenContext,
     cg: *mut CodeGen,
     t: *mut Tree,
-    key: *const string,
+    key: *const basic_string<i8>,
 ) -> *mut Expression {
-    if !IsCallableProperty(string::to_string_view(key)) {
+    if !IsCallableProperty(<basic_string<i8>>::to_string_view(key)) {
         return CodeGen::Value(cg, js_type::kUnknown, 1);
     }
     let r = GenContext::rng(gen_);
@@ -773,21 +779,21 @@ impl ProbingMutator {
         this: *mut Self,
         b: *mut Builder,
         probes: *const vector_ExploreProbe,
-        fuzzout: *const string,
+        fuzzout: *const basic_string<i8>,
         ctx: *mut MutationContext,
-        detail: *mut string,
+        detail: *mut basic_string<i8>,
     ) -> i32 {
         rt::local!(hits, map_string_vector_Hit);
         map_string_vector_Hit::ctor(hits);
         let _hits = rt::guard(hits);
         let mut start: usize = 0;
-        while start < string::__Cr_size_const_a6eef(fuzzout) {
-            let mut nl = string::find(fuzzout, b'\n' as i8, start);
+        while start < <basic_string<i8>>::__Cr_size_const_a6eef(fuzzout) {
+            let mut nl = <basic_string<i8>>::find(fuzzout, b'\n' as i8, start);
             if nl == usize::MAX {
-                nl = string::__Cr_size_const_a6eef(fuzzout);
+                nl = <basic_string<i8>>::__Cr_size_const_a6eef(fuzzout);
             }
             let line = basic_string_view::<i8, char_traits_i8>::new_T(
-                string::__Cr_data_const_40dc9(fuzzout).add(start),
+                <basic_string<i8>>::__Cr_data_const_40dc9(fuzzout).add(start),
                 nl.wrapping_sub(start),
             );
             start = nl.wrapping_add(1);
@@ -797,8 +803,8 @@ impl ProbingMutator {
             rt::local!(json, JsonValue);
             JsonValue::ctor(json);
             let _json = rt::guard(json);
-            rt::local!(error, string);
-            string::ctor(error);
+            rt::local!(error, basic_string<i8>);
+            <basic_string<i8>>::ctor(error);
             let _error = rt::guard(error);
             if !JsonValue::Parse(line.__Cr_substr_usize_usize_const_620df(11, usize::MAX), json, error) {
                 continue;
@@ -806,7 +812,7 @@ impl ProbingMutator {
             if !JsonValue::is_object(json) {
                 continue;
             }
-            rt::local!(id, string);
+            rt::local!(id, basic_string<i8>);
             JsonValue::GetString(
                 id,
                 json,
@@ -852,7 +858,9 @@ impl ProbingMutator {
                 },
             );
             let _hit = rt::guard(&raw mut hit);
-            if string::__Cr_empty_const_672c8(id) || string::__Cr_empty_const_672c8(&raw const hit.key) {
+            if <basic_string<i8>>::__Cr_empty_const_672c8(id)
+                || <basic_string<i8>>::__Cr_empty_const_672c8(&raw const hit.key)
+            {
                 continue;
             }
             vector_Hit::push_back_Hit_ref(
@@ -863,8 +871,8 @@ impl ProbingMutator {
         let r = Builder::rng(b);
         let t = Builder::tree(b);
         let mut applied: i32 = 0;
-        rt::local!(description, string);
-        string::ctor(description);
+        rt::local!(description, basic_string<i8>);
+        <basic_string<i8>>::ctor(description);
         let _description = rt::guard(description);
         for probe in
             rt::each(vector_ExploreProbe::begin_const(probes).__i_, vector_ExploreProbe::end_const(probes).__i_)
@@ -881,9 +889,15 @@ impl ProbingMutator {
             let mut replacement = __Cr_vector_Statement_ptr_35b77::new();
             let _replacement = rt::guard(&raw mut replacement);
             let it = map_string_vector_Hit::__Cr_find_string_ref_ad113(hits, &raw const (*probe).id);
-            if __Cr_op_ne_T_T_c0603::<string, vector_Hit, __tree_node_2050>(
+            if __Cr_op_ne_T_T_c0603::<
+                basic_string<i8>,
+                vector_Hit,
+                __Cr___tree_node_c55ed<__value_type_string_vector_Hit, pair_const_string_vector_Hit>,
+            >(
                 it,
-                map_string_vector_Hit::end::<__tree_node_2050>(hits),
+                map_string_vector_Hit::end::<
+                    __Cr___tree_node_c55ed<__value_type_string_vector_Hit, pair_const_string_vector_Hit>,
+                >(hits),
             ) && !vector_Hit::empty(
                 &raw const (*__map_iterator::<__tree_iterator_60b0>::__Cr_op_arrow_const_f7497(&raw const it)).second,
             ) {
@@ -909,7 +923,7 @@ impl ProbingMutator {
                     if !set_string::__Cr_insert_string_ref_b454c(done, &raw const (*hit).key).second {
                         continue;
                     }
-                    if string::starts_with(&raw const (*hit).key, c"Symbol.".as_ptr()) {
+                    if <basic_string<i8>>::starts_with(&raw const (*hit).key, c"Symbol.".as_ptr()) {
                         __Cr_vector_Statement_ptr_35b77::__Cr_push_back_T_780bf(
                             &raw mut replacement,
                             ExprStmt(
@@ -918,7 +932,7 @@ impl ProbingMutator {
                                     t,
                                     Target(
                                         t,
-                                        string::to_string_view(&raw const (*probe).variable),
+                                        <basic_string<i8>>::to_string_view(&raw const (*probe).variable),
                                         &raw const (*hit).key,
                                     ),
                                     SymbolHook(&raw mut cg, t, &raw const (*hit).key),
@@ -1090,7 +1104,12 @@ impl ProbingMutator {
                                                 initializer_list::<*mut Expression> {
                                                     __begin_: {
                                                         t_6 = [
-                                                            Id(t, string::to_string_view(&raw const (*probe).variable))
+                                                            Id(
+                                                                t,
+                                                                <basic_string<i8>>::to_string_view(
+                                                                    &raw const (*probe).variable,
+                                                                ),
+                                                            )
                                                                 as *mut Expression,
                                                             KeyExpression(t, &raw const (*hit).key),
                                                             Object(t, {
@@ -1122,7 +1141,7 @@ impl ProbingMutator {
                                     t,
                                     Target(
                                         t,
-                                        string::to_string_view(&raw const (*probe).variable),
+                                        <basic_string<i8>>::to_string_view(&raw const (*probe).variable),
                                         &raw const (*hit).key,
                                     ),
                                     SelectPropertyValue(gen_, &raw mut cg, t, &raw const (*hit).key),
@@ -1131,14 +1150,14 @@ impl ProbingMutator {
                             ) as *mut Statement,
                         );
                     }
-                    if !string::__Cr_empty_const_672c8(description) {
-                        string::op_add_assign_i8_ptr(description, c"; ".as_ptr());
+                    if !<basic_string<i8>>::__Cr_empty_const_672c8(description) {
+                        <basic_string<i8>>::op_add_assign_i8_ptr(description, c"; ".as_ptr());
                     }
                     {
-                        rt::temp!(t_10, string);
-                        rt::temp!(t_9, string);
-                        rt::temp!(t_8, string);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_10, basic_string<i8>);
+                        rt::temp!(t_9, basic_string<i8>);
+                        rt::temp!(t_8, basic_string<i8>);
+                        rt::temp!(t_7, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                             t_7.p(),
                             {
@@ -1165,7 +1184,7 @@ impl ProbingMutator {
                             },
                             &raw const (*hit).key,
                         );
-                        string::op_add_assign_string_ref(description, t_7.live());
+                        <basic_string<i8>>::op_add_assign_string_ref(description, t_7.live());
                     }
                 }
                 if !__Cr_vector_Statement_ptr_35b77::empty(&raw const replacement) {
@@ -1179,9 +1198,9 @@ impl ProbingMutator {
         }
         if !detail.is_null() {
             {
-                rt::temp!(t_11, string);
+                rt::temp!(t_11, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8(t_11.p(), c"installed ".as_ptr(), description);
-                string::__Cr_op_assign_string_ref_7549b(detail, t_11.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(detail, t_11.live());
             }
         }
         applied
@@ -1237,9 +1256,9 @@ pub struct ProbingMutator_vtable {
         *mut ProbingMutator,
         *mut Builder,
         *const vector_ExploreProbe,
-        *const string,
+        *const basic_string<i8>,
         *mut MutationContext,
-        *mut string,
+        *mut basic_string<i8>,
     ) -> i32,
 }
 

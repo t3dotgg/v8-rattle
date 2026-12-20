@@ -664,7 +664,7 @@ impl StringUtil {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Binary {
-    pub bytes_: shared_ptr<vector_JsType, *mut vector_JsType>,
+    pub bytes_: shared_ptr<vector_JsType>,
 }
 
 impl rt::Destroy for Binary {
@@ -675,33 +675,28 @@ impl rt::Destroy for Binary {
 impl Binary {
     #[inline]
     pub unsafe fn protocol_new_Binary_ref_3134e(p1: Self) -> Self {
-        Self { bytes_: shared_ptr::<vector_JsType, *mut vector_JsType>::__Cr_new_T_d58d3(p1.bytes_) }
+        Self { bytes_: <shared_ptr<vector_JsType>>::__Cr_new_T_d58d3(p1.bytes_) }
     }
 
     #[inline]
     pub unsafe fn protocol_new_Binary_ref_06a1f(p1: *mut Self) -> Self {
-        Self { bytes_: shared_ptr::<vector_JsType, *mut vector_JsType>::__Cr_new_T_8c1f9(&raw mut (*p1).bytes_) }
+        Self { bytes_: <shared_ptr<vector_JsType>>::__Cr_new_T_8c1f9(&raw mut (*p1).bytes_) }
     }
 
     #[inline]
     pub unsafe fn protocol_op_assign_Binary_ref_8c139(this: *mut Self, p1: Self) -> *mut Self {
-        shared_ptr::<vector_JsType, *mut vector_JsType>::__Cr_op_assign_T_ad9e7(&raw mut (*this).bytes_, p1.bytes_);
+        <shared_ptr<vector_JsType>>::__Cr_op_assign_T_ad9e7(&raw mut (*this).bytes_, p1.bytes_);
         this
     }
 
     #[inline]
     pub unsafe fn protocol_op_assign_Binary_ref_60f47(this: *mut Self, p1: *mut Self) -> *mut Self {
-        shared_ptr::<vector_JsType, *mut vector_JsType>::__Cr_op_assign_T_9eac1(
-            &raw mut (*this).bytes_,
-            &raw mut (*p1).bytes_,
-        );
+        <shared_ptr<vector_JsType>>::__Cr_op_assign_T_9eac1(&raw mut (*this).bytes_, &raw mut (*p1).bytes_);
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<vector_JsType, *mut vector_JsType>::dtor(&raw mut (*this).bytes_);
-    }
+    pub unsafe fn dtor(this: *mut Self) { <shared_ptr<vector_JsType>>::dtor(&raw mut (*this).bytes_); }
 
     #[inline]
     pub unsafe fn new() -> Self { Self { bytes_: make_shared_vector_u8_0() } }
@@ -723,9 +718,9 @@ impl Binary {
     }
 
     #[inline]
-    pub unsafe fn new_shared_ptr_vector_u8(mut bytes: shared_ptr<vector_JsType, *mut vector_JsType>) -> Self {
+    pub unsafe fn new_shared_ptr_vector_u8(mut bytes: shared_ptr<vector_JsType>) -> Self {
         let _bytes = rt::guard(&raw mut bytes);
-        Self { bytes_: shared_ptr::<vector_JsType, *mut vector_JsType>::__Cr_new_T_d58d3(bytes) }
+        Self { bytes_: <shared_ptr<vector_JsType>>::__Cr_new_T_d58d3(bytes) }
     }
 }
 

@@ -12,7 +12,7 @@ use crate::experimental::fuzztests::modules_fuzztest::SourceModuleSpec;
 use crate::lib::__algorithm::copy::__copy_impl;
 use crate::lib::__algorithm::in_out_result::{
     __in_out_result, __in_out_result_47f3, __in_out_result_48cd, __in_out_result_52a0, __in_out_result_710b,
-    __in_out_result_bd83, __in_out_result_const_i8_ptr_88eb,
+    __in_out_result_9b43, __in_out_result_bd83, __in_out_result_const_i8_ptr_88eb,
 };
 use crate::lib::__algorithm::move_::__move_impl__ClassicAlgPolicy;
 use crate::lib::__algorithm::move_backward::__move_backward_impl__ClassicAlgPolicy;
@@ -25,11 +25,12 @@ use crate::lib::__algorithm::unwrap_range::{
     __Cr___rewrap_range_T_T_46_6ca5d, __Cr___rewrap_range_T_T_46_974fb, __Cr___unwrap_range_T_T_35_4158b,
     __Cr___unwrap_range_T_T_35_8a49b, __Cr___unwrap_range_T_T_35_8c377,
 };
-use crate::lib::__bit_reference::{__bit_iterator_vector_bool_0, __bit_iterator_vector_bool_1};
+use crate::lib::__bit_reference::{__bit_iterator, __bit_iterator_vector_bool_0};
 use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
-use crate::lib::__iterator::wrap_iter::__wrap_iter;
+use crate::lib::__iterator::wrap_iter::{__wrap_iter, __wrap_iter_const_DictionaryEntry_string_ptr};
+use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::json::value::Value;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::test_::unittests::base::small_vector_unittest::NonTrivial_i32;
 use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{FieldType, Module, RecursionGroup, SubType};
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
@@ -58,17 +59,17 @@ pub unsafe fn __copy_move_unwrap_iters___copy_impl_a3c9(
 pub unsafe fn __copy_move_unwrap_iters___copy_impl_e5d8(
     __first: *const i8,
     __last: *const i8,
-    __out_first: back_insert_iterator<string>,
+    __out_first: back_insert_iterator<basic_string<i8>>,
 ) -> __in_out_result_const_i8_ptr_88eb {
     let range = __Cr___unwrap_range_T_T_35_8c377::<*const i8>(__first, __last);
     let result = rt::zeroed!(__copy_impl).call_const_i8_ptr_a69a(
         range.first,
         range.second,
-        __Cr___unwrap_iter_T_62_4b333::<back_insert_iterator<string>>(__out_first),
+        __Cr___unwrap_iter_T_62_4b333::<back_insert_iterator<basic_string<i8>>>(__out_first),
     );
     __in_out_result_const_i8_ptr_88eb {
         __in_: __Cr___rewrap_range_T_T_46_45445::<i8>(__first, result.__in_),
-        __out_: __Cr___rewrap_iter_T_T_75_2e6a1::<back_insert_iterator<string>>(__out_first, result.__out_),
+        __out_: __Cr___rewrap_iter_T_T_75_2e6a1::<back_insert_iterator<basic_string<i8>>>(__out_first, result.__out_),
     }
 }
 
@@ -128,18 +129,18 @@ pub unsafe fn __copy_move_unwrap_iters___copy_impl_11ad(
 
 #[inline]
 pub unsafe fn __copy_move_unwrap_iters___copy_impl_930c(
-    __first: __bit_iterator_vector_bool_1,
-    __last: __bit_iterator_vector_bool_1,
+    __first: __bit_iterator<vector_bool, true>,
+    __last: __bit_iterator<vector_bool, true>,
     __out_first: __bit_iterator_vector_bool_0,
-) -> __in_out_result<__bit_iterator_vector_bool_1, __bit_iterator_vector_bool_0> {
-    let range = __Cr___unwrap_range_T_T_35_8a49b::<__bit_iterator_vector_bool_1>(__first, __last);
+) -> __in_out_result_9b43 {
+    let range = __Cr___unwrap_range_T_T_35_8a49b::<__bit_iterator<vector_bool, true>>(__first, __last);
     let result = __copy_impl::call_f05a(
         range.first,
         range.second,
         __Cr___unwrap_iter_T_62_4b333::<__bit_iterator_vector_bool_0>(__out_first),
     );
-    __in_out_result::<__bit_iterator_vector_bool_1, __bit_iterator_vector_bool_0> {
-        __in_: __Cr___rewrap_range_T_T_46_974fb::<__bit_iterator_vector_bool_1>(__first, result.__in_),
+    __in_out_result_9b43 {
+        __in_: __Cr___rewrap_range_T_T_46_974fb::<__bit_iterator<vector_bool, true>>(__first, result.__in_),
         __out_: __Cr___rewrap_iter_T_T_75_2e6a1::<__bit_iterator_vector_bool_0>(__out_first, result.__out_),
     }
 }
@@ -164,19 +165,19 @@ pub unsafe fn __copy_move_unwrap_iters___copy_impl_9e70(
 
 #[inline]
 pub unsafe fn __copy_move_unwrap_iters___copy_impl_94f9(
-    __first: __wrap_iter<*const DictionaryEntry<string>>,
-    __last: __wrap_iter<*const DictionaryEntry<string>>,
-    __out_first: *mut DictionaryEntry<string>,
+    __first: __wrap_iter_const_DictionaryEntry_string_ptr,
+    __last: __wrap_iter_const_DictionaryEntry_string_ptr,
+    __out_first: *mut DictionaryEntry<basic_string<i8>>,
 ) -> __in_out_result_52a0 {
-    let range = __Cr___unwrap_range_T_T_35_4158b::<*const DictionaryEntry<string>>(__first, __last);
+    let range = __Cr___unwrap_range_T_T_35_4158b::<*const DictionaryEntry<basic_string<i8>>>(__first, __last);
     let result = rt::zeroed!(__copy_impl).call_4731(
         range.first,
         range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut DictionaryEntry<string>>(__out_first),
+        __Cr___unwrap_iter_T_62_5a597::<*mut DictionaryEntry<basic_string<i8>>>(__out_first),
     );
     __in_out_result_52a0 {
-        __in_: __Cr___rewrap_range_T_T_46_6ca5d::<DictionaryEntry<string>>(__first, result.__in_),
-        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<DictionaryEntry<string>>(__out_first, result.__out_),
+        __in_: __Cr___rewrap_range_T_T_46_6ca5d::<DictionaryEntry<basic_string<i8>>>(__first, result.__in_),
+        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<DictionaryEntry<basic_string<i8>>>(__out_first, result.__out_),
     }
 }
 
@@ -272,19 +273,19 @@ pub unsafe fn __copy_move_unwrap_iters_a7bb(
 
 #[inline]
 pub unsafe fn __copy_move_unwrap_iters_5b69(
-    __first: *mut DictionaryEntry<string>,
-    __last: *mut DictionaryEntry<string>,
-    __out_first: *mut DictionaryEntry<string>,
+    __first: *mut DictionaryEntry<basic_string<i8>>,
+    __last: *mut DictionaryEntry<basic_string<i8>>,
+    __out_first: *mut DictionaryEntry<basic_string<i8>>,
 ) -> __in_out_result_bd83 {
-    let range = __Cr___unwrap_range_T_T_35_8c377::<*mut DictionaryEntry<string>>(__first, __last);
+    let range = __Cr___unwrap_range_T_T_35_8c377::<*mut DictionaryEntry<basic_string<i8>>>(__first, __last);
     let result = rt::zeroed!(__move_backward_impl__ClassicAlgPolicy).call_ef37(
         range.first,
         range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut DictionaryEntry<string>>(__out_first),
+        __Cr___unwrap_iter_T_62_5a597::<*mut DictionaryEntry<basic_string<i8>>>(__out_first),
     );
     __in_out_result_bd83 {
-        __in_: __Cr___rewrap_range_T_T_46_1c8f7::<DictionaryEntry<string>>(__first, result.__in_),
-        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<DictionaryEntry<string>>(__out_first, result.__out_),
+        __in_: __Cr___rewrap_range_T_T_46_1c8f7::<DictionaryEntry<basic_string<i8>>>(__first, result.__in_),
+        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<DictionaryEntry<basic_string<i8>>>(__out_first, result.__out_),
     }
 }
 

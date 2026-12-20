@@ -40,7 +40,7 @@ impl WasmDeoptView {
 
 impl WasmDeoptDataProcessor {
     pub unsafe fn Serialize(
-        ret: *mut UniqueArray<u8, *mut u8>,
+        ret: *mut UniqueArray<u8>,
         deopt_exit_start_offset: i32,
         eager_deopt_count: i32,
         translation_array: base_Vector_d161b<u8>,
@@ -75,10 +75,9 @@ impl WasmDeoptDataProcessor {
             .wrapping_add(translation_array_byte_size)
             .wrapping_add(deopt_entries_byte_size)
             .wrapping_add(deopt_literals_byte_size);
-        UniqueArray::<u8, *mut u8>::base_New_usize_ecb4d(ret, byte_size);
+        <UniqueArray<u8>>::base_New_usize_ecb4d(ret, byte_size);
         let _result = rt::guard(ret);
-        let mut remaining_buffer =
-            base_Vector_02473::<u8>::new_T_59(UniqueArray::<u8, *mut u8>::base_as_span_const_05b4d(ret));
+        let mut remaining_buffer = base_Vector_02473::<u8>::new_T_59(<UniqueArray<u8>>::base_as_span_const_05b4d(ret));
         rt::memcpy_inline(
             remaining_buffer.begin() as *mut rt::c_void,
             &raw mut data as *const rt::c_void,

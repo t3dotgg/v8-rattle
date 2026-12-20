@@ -25,7 +25,7 @@ use crate::include::v8_platform::{
     PageAllocator, Platform, Platform_vtable, Task, TaskPriority, TaskRunner, TracingController, task_priority,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::{
@@ -46,7 +46,7 @@ use crate::lib::source_location::{
     __Cr_source_location___impl_value_0b170, __Cr_source_location___impl_value_49c40,
     __Cr_source_location___impl_value_8dfcd, source_location,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::{PerformHeapLimitCheckTag, PerformIneffectiveMarkCompactCheckTag};
 use crate::src::base::flags::{Flags, base_op_and_T_T_da37f};
 use crate::src::base::functional::function_ref::FunctionRef;
@@ -120,7 +120,7 @@ use crate::src::heap::traced_handles_marking_visitor::ConservativeTracedHandlesM
 use crate::src::init::v8::{V8, V8_kNoOOMDetails};
 use crate::src::logging::metrics::Recorder;
 use crate::src::objects::contexts::NativeContext;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_351e1};
+use crate::src::objects::tagged::internal_Tagged_351e1;
 use crate::src::objects::union::Union_JSObject_bc8a;
 use crate::src::profiler::heap_profiler::{HeapProfiler, HeapProfilerNativeMoveListener};
 
@@ -341,9 +341,8 @@ pub struct CppgcPlatformAdapter_vtable {
     pub delete: unsafe fn(*mut CppgcPlatformAdapter),
     pub GetPageAllocator: unsafe fn(*mut CppgcPlatformAdapter) -> *mut PageAllocator,
     pub MonotonicallyIncreasingTime: unsafe fn(*mut CppgcPlatformAdapter) -> f64,
-    pub GetForegroundTaskRunner: unsafe fn(*mut CppgcPlatformAdapter) -> shared_ptr<TaskRunner, *mut TaskRunner>,
-    pub GetForegroundTaskRunner_2:
-        unsafe fn(*mut CppgcPlatformAdapter, TaskPriority) -> shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub GetForegroundTaskRunner: unsafe fn(*mut CppgcPlatformAdapter) -> shared_ptr<TaskRunner>,
+    pub GetForegroundTaskRunner_2: unsafe fn(*mut CppgcPlatformAdapter, TaskPriority) -> shared_ptr<TaskRunner>,
     pub PostJob: unsafe fn(*mut CppgcPlatformAdapter, TaskPriority, usize) -> unique_ptr_JobHandle,
     pub GetTracingController: unsafe fn(*mut CppgcPlatformAdapter) -> *mut TracingController,
 }
@@ -404,17 +403,12 @@ impl CppgcPlatformAdapter {
     }
 
     #[inline]
-    pub unsafe fn GetForegroundTaskRunner(
-        this: *mut Self,
-        priority: TaskPriority,
-    ) -> shared_ptr<TaskRunner, *mut TaskRunner> {
+    pub unsafe fn GetForegroundTaskRunner(this: *mut Self, priority: TaskPriority) -> shared_ptr<TaskRunner> {
         // If no Isolate has been set, there's no task runner to leverage for
         // foreground tasks. In detached mode the original platform handles the
         // task runner retrieval.
         if (*this).isolate_.is_null() && !(*this).is_in_detached_mode_ {
-            return shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<
-                rt::c_void,
-            >());
+            return <shared_ptr<TaskRunner>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>());
         }
         ((**((*this).platform_ as *const *const Platform_vtable)).GetForegroundTaskRunner)(
             (*this).platform_,
@@ -524,11 +518,11 @@ impl UnifiedHeapConcurrentMarker {
     }
 }
 
-pub unsafe fn FatalOutOfMemoryHandlerImpl_plain(p0: *const string, p1: usize, p2: *mut HeapBase) {
+pub unsafe fn FatalOutOfMemoryHandlerImpl_plain(p0: *const basic_string<i8>, p1: usize, p2: *mut HeapBase) {
     FatalOutOfMemoryHandlerImpl(p0, rt::same_bytes(p1), p2)
 }
 
-pub unsafe fn FatalOutOfMemoryHandlerImpl(reason: *const string, p2: SourceLocation, heap: *mut HeapBase) {
+pub unsafe fn FatalOutOfMemoryHandlerImpl(reason: *const basic_string<i8>, p2: SourceLocation, heap: *mut HeapBase) {
     let cpp_heap = heap as *mut CppHeap;
     let isolate = CppHeap::isolate(cpp_heap);
     if (*v8_flags.p()).heap_snapshot_on_oom.to_bool()
@@ -542,17 +536,21 @@ pub unsafe fn FatalOutOfMemoryHandlerImpl(reason: *const string, p2: SourceLocat
             HeapProfiler::GetDefaultHeapSnapshotOptionsForTestingUsage(),
         );
     }
-    V8::FatalProcessOutOfMemory(isolate, string::__Cr_c_str_const_e0295(reason), V8_kNoOOMDetails.p())
+    V8::FatalProcessOutOfMemory(isolate, <basic_string<i8>>::__Cr_c_str_const_e0295(reason), V8_kNoOOMDetails.p())
 }
 
-pub unsafe fn GlobalFatalOutOfMemoryHandlerImpl_plain(p0: *const string, p1: usize, p2: *mut HeapBase) {
+pub unsafe fn GlobalFatalOutOfMemoryHandlerImpl_plain(p0: *const basic_string<i8>, p1: usize, p2: *mut HeapBase) {
     GlobalFatalOutOfMemoryHandlerImpl(p0, rt::same_bytes(p1), p2)
 }
 
-pub unsafe fn GlobalFatalOutOfMemoryHandlerImpl(reason: *const string, p2: SourceLocation, heap: *mut HeapBase) {
+pub unsafe fn GlobalFatalOutOfMemoryHandlerImpl(
+    reason: *const basic_string<i8>,
+    p2: SourceLocation,
+    heap: *mut HeapBase,
+) {
     V8::FatalProcessOutOfMemory(
         std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
-        string::__Cr_c_str_const_e0295(reason),
+        <basic_string<i8>>::__Cr_c_str_const_e0295(reason),
         V8_kNoOOMDetails.p(),
     )
 }
@@ -684,7 +682,7 @@ pub struct UnifiedHeapMarker {
     pub mutator_unified_heap_marking_state_: UnifiedHeapMarkingState,
     pub marking_visitor_: MutatorUnifiedHeapMarkingVisitor,
     pub conservative_marking_visitor_: UnifiedHeapConservativeMarkingVisitor,
-    pub schedule_: shared_ptr<IncrementalMarkingSchedule, *mut IncrementalMarkingSchedule>,
+    pub schedule_: shared_ptr<IncrementalMarkingSchedule>,
     pub concurrent_marker_: UnifiedHeapConcurrentMarker,
 }
 
@@ -726,7 +724,7 @@ impl UnifiedHeapMarker {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         UnifiedHeapConcurrentMarker::dtor(&raw mut (*this).concurrent_marker_);
-        shared_ptr::<IncrementalMarkingSchedule, *mut IncrementalMarkingSchedule>::dtor(&raw mut (*this).schedule_);
+        <shared_ptr<IncrementalMarkingSchedule>>::dtor(&raw mut (*this).schedule_);
         UnifiedHeapConservativeMarkingVisitor::dtor(&raw mut (*this).conservative_marking_visitor_);
         MutatorUnifiedHeapMarkingVisitor::dtor(&raw mut (*this).marking_visitor_);
         MarkerBase::dtor(this as *mut MarkerBase);
@@ -823,7 +821,7 @@ impl UnifiedHeapMarker {
         this: *mut Self,
         v8_heap: *mut Heap,
         heap: *mut HeapBase,
-        mut incremental_schedule: shared_ptr<IncrementalMarkingSchedule, *mut IncrementalMarkingSchedule>,
+        mut incremental_schedule: shared_ptr<IncrementalMarkingSchedule>,
         platform: *mut crate::include::cppgc::platform::Platform,
         config: MarkingConfig,
     ) {
@@ -848,9 +846,7 @@ impl UnifiedHeapMarker {
             &raw mut (*this).base.mutator_marking_state_,
             &raw mut (*this).marking_visitor_.base.base.base,
         );
-        (*this).schedule_ = shared_ptr::<IncrementalMarkingSchedule, *mut IncrementalMarkingSchedule>::__Cr_new_T_8c1f9(
-            &raw mut incremental_schedule,
-        );
+        (*this).schedule_ = <shared_ptr<IncrementalMarkingSchedule>>::__Cr_new_T_8c1f9(&raw mut incremental_schedule);
         UnifiedHeapConcurrentMarker::ctor(
             &raw mut (*this).concurrent_marker_,
             (*this).base.heap_,
@@ -1078,7 +1074,19 @@ impl CppHeap {
         (*this).base_CppHeap.vptr = &raw const CppHeap_VTABLE.0.1.slots as *const rt::Table;
         (*this).base_AllocationObserver.vptr = &raw const CppHeap_VTABLE.0.2.slots as *const rt::Table;
         (*this).base_GarbageCollector.vptr = &raw const CppHeap_VTABLE.0.3.slots as *const rt::Table;
-        HeapBase::ctor(this as *mut HeapBase, shared_ptr::<crate::include::cppgc::platform::Platform, *mut crate::include::cppgc::platform::Platform>::__Cr_new_T_418_2498b::<CppgcPlatformAdapter>(&mut rt::scoped(make_shared_804c(platform)).0), custom_spaces, heap_stack_support::kSupportsConservativeStackScan, marking_support, sweeping_support, &raw mut (*this).base_GarbageCollector, stack_start_marker, allocation_sampler);
+        HeapBase::ctor(
+            this as *mut HeapBase,
+            <shared_ptr<crate::include::cppgc::platform::Platform>>::__Cr_new_T_418_2498b::<CppgcPlatformAdapter>(
+                &mut rt::scoped(make_shared_804c(platform)).0,
+            ),
+            custom_spaces,
+            heap_stack_support::kSupportsConservativeStackScan,
+            marking_support,
+            sweeping_support,
+            &raw mut (*this).base_GarbageCollector,
+            stack_start_marker,
+            allocation_sampler,
+        );
         (*this).base_CppHeap = crate::include::v8_cppgc::CppHeap::new();
         (*this).base_AllocationObserver = StatsCollector_AllocationObserver::new();
         (*this).base_GarbageCollector = GarbageCollector::new();
@@ -1088,10 +1096,10 @@ impl CppHeap {
         (*this).base_GarbageCollector.vptr = &raw const CppHeap_VTABLE.0.3.slots as *const rt::Table;
         (*this).isolate_ = std::ptr::null_mut::<crate::src::execution::isolate::Isolate>();
         (*this).heap_ = std::ptr::null_mut::<Heap>();
-        (*this).isolate_alive_token_ = shared_ptr::<bool, *mut bool>::__Cr_new_2f63b();
+        (*this).isolate_alive_token_ = <shared_ptr<bool>>::__Cr_new_2f63b();
         (*this).marking_done_ = true;
         (*this).collection_type_ = __Cr_optional_15d95::<u8>::__Cr_new_7944d();
-        (*this).current_gc_flags_ = Flags::<u8, u8>::base_new_c7c33();
+        (*this).current_gc_flags_ = <Flags<u8>>::base_new_c7c33();
         (*this).minor_gc_heap_growing_ =
             make_unique_MinorGCHeapGrowing_0(HeapBase::stats_collector(this as *mut HeapBase));
         (*this).cross_heap_remembered_set_ = CrossHeapRememberedSet::new(this as *mut HeapBase);
@@ -1101,7 +1109,7 @@ impl CppHeap {
         (*this).force_incremental_marking_for_testing_ = false;
         (*this).force_incremental_sweeping_for_testing_ = false;
         (*this).is_in_v8_marking_step_ = false;
-        (*this).used_size_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).used_size_ = atomic_usize::__Cr_new_T_c444d(0);
         (*this).allocated_size_ = 0;
         (*this).allocated_size_limit_for_check_ = 0;
         (*this).detached_override_stack_state_ = __Cr_optional_15d95::<i32>::__Cr_new_fc009();
@@ -1129,7 +1137,7 @@ impl CppHeap {
         );
         CrossHeapRememberedSet::dtor(&raw mut (*this).cross_heap_remembered_set_);
         unique_ptr_MinorGCHeapGrowing::__Cr_dtor_283da(&raw mut (*this).minor_gc_heap_growing_);
-        shared_ptr::<bool, *mut bool>::dtor(&raw mut (*this).isolate_alive_token_);
+        <shared_ptr<bool>>::dtor(&raw mut (*this).isolate_alive_token_);
         crate::include::v8_cppgc::CppHeap::dtor(&raw mut (*this).base_CppHeap);
         HeapBase::dtor(this as *mut HeapBase);
     }
@@ -1362,7 +1370,7 @@ impl CppHeap {
         rt::check!((*this).isolate_.is_null(), V8_Fatal, c"(isolate_) == nullptr");
         (*this).isolate_ = isolate;
         (*this).heap_ = crate::src::execution::isolate::Isolate::heap(isolate);
-        shared_ptr::<bool, *mut bool>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<bool>>::__Cr_op_assign_T_9eac1(
             &raw mut (*this).isolate_alive_token_,
             &mut rt::scoped(make_shared_bool_bool_0(true)).0,
         );
@@ -1490,15 +1498,15 @@ impl CppHeap {
     }
 }
 
-pub unsafe fn IsMemoryReducingGC(flags: Flags<u8, u8>) -> bool {
+pub unsafe fn IsMemoryReducingGC(flags: Flags<u8>) -> bool {
     base_op_and_T_T_da37f(flags, CppHeap::kReduceMemory).base_to_u8_const_a53a3() != 0
 }
 
-pub unsafe fn IsForceGC(flags: Flags<u8, u8>) -> bool {
+pub unsafe fn IsForceGC(flags: Flags<u8>) -> bool {
     base_op_and_T_T_da37f(flags, CppHeap::kForced).base_to_u8_const_a53a3() != 0
 }
 
-pub unsafe fn ShouldReduceMemory(flags: Flags<u8, u8>) -> bool { IsMemoryReducingGC(flags) || IsForceGC(flags) }
+pub unsafe fn ShouldReduceMemory(flags: Flags<u8>) -> bool { IsMemoryReducingGC(flags) || IsForceGC(flags) }
 
 pub const kIncrementalMarkingCheckInterval: usize = (128 * KB) as usize;
 
@@ -1545,6 +1553,10 @@ impl CppHeap {
         // which is the least capable value. All of this depends on the enumerators
         // being ordered from least to most capable; reordering them would silently
         // grant more than was requested.
+        const { assert!(heap_marking_type::kAtomic < heap_marking_type::kIncremental) };
+        const { assert!(heap_marking_type::kIncremental < heap_marking_type::kIncrementalAndConcurrent) };
+        const { assert!(heap_sweeping_type::kAtomic < heap_sweeping_type::kIncremental) };
+        const { assert!(heap_sweeping_type::kIncremental < heap_sweeping_type::kIncrementalAndConcurrent) };
         rt::check!(
             !(*v8_flags.p()).cppheap_concurrent_marking.to_bool()
                 || (*v8_flags.p()).cppheap_incremental_marking.to_bool(),
@@ -1573,8 +1585,8 @@ impl CppHeap {
     pub unsafe fn InitializeMarking(
         this: *mut Self,
         collection_type: CollectionType,
-        mut schedule: shared_ptr<IncrementalMarkingSchedule, *mut IncrementalMarkingSchedule>,
-        mut gc_flags: Flags<u8, u8>,
+        mut schedule: shared_ptr<IncrementalMarkingSchedule>,
+        mut gc_flags: Flags<u8>,
     ) {
         let _schedule = rt::guard(&raw mut schedule);
         if collection_type == collection_type::kMinor {
@@ -1612,10 +1624,10 @@ impl CppHeap {
         }
         if gc_flags.base_op_eq_T_const_847c7(Self::kNoFlags) {
             if Heap::is_current_gc_forced(Self::heap(this)) {
-                Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut gc_flags, Self::kForced);
+                <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut gc_flags, Self::kForced);
             }
             if Heap::ShouldReduceMemory(Self::heap(this)) {
-                Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut gc_flags, Self::kReduceMemory);
+                <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut gc_flags, Self::kReduceMemory);
             }
         }
         (*this).current_gc_flags_ = gc_flags;
@@ -1639,7 +1651,7 @@ impl CppHeap {
             );
         }
         if !schedule.__Cr_to_bool_const_8afed() {
-            shared_ptr::<IncrementalMarkingSchedule, *mut IncrementalMarkingSchedule>::op_assign_24fa(
+            <shared_ptr<IncrementalMarkingSchedule>>::op_assign_24fa(
                 &raw mut schedule,
                 &mut rt::scoped(IncrementalMarkingSchedule::Create((*v8_flags.p()).predictable.to_bool())).0,
             );
@@ -1855,7 +1867,7 @@ impl CppHeap {
         );
         if !(*this).isolate_.is_null() {
             // The size is used for recomputing the global heap limit.
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(
+            atomic_usize::op_assign(
                 &raw mut (*this).used_size_,
                 StatsCollector::marked_bytes((*this).base_HeapBase.stats_collector_.op_arrow()),
             );
@@ -1865,7 +1877,7 @@ impl CppHeap {
             RecordEmbedderMarkingSpeed(
                 Heap::tracer(crate::src::execution::isolate::Isolate::heap((*this).isolate_)),
                 StatsCollector::marking_time((*this).base_HeapBase.stats_collector_.op_arrow()),
-                __atomic_base_usize_0::to_usize(&raw const (*this).used_size_.base.base),
+                <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).used_size_.base.base),
             );
         }
     }
@@ -2051,10 +2063,8 @@ impl CppHeap_CollectGarbageForTesting_Lambda {
             CppHeap::InitializeMarking(
                 (*this).this_,
                 (*this).collection_type,
-                shared_ptr::<IncrementalMarkingSchedule, *mut IncrementalMarkingSchedule>::__Cr_new_mutrtcvoid_870db(
-                    std::ptr::null_mut::<rt::c_void>(),
-                ),
-                Flags::<u8, u8>::base_new_T_a7beb(CppHeap::kForced),
+                <shared_ptr<IncrementalMarkingSchedule>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>()),
+                <Flags<u8>>::base_new_T_a7beb(CppHeap::kForced),
             );
             CppHeap::StartMarking((*this).this_);
         }
@@ -2108,10 +2118,8 @@ impl CppHeap {
         Self::InitializeMarking(
             this,
             collection_type::kMajor,
-            shared_ptr::<IncrementalMarkingSchedule, *mut IncrementalMarkingSchedule>::__Cr_new_mutrtcvoid_870db(
-                std::ptr::null_mut::<rt::c_void>(),
-            ),
-            Flags::<u8, u8>::base_new_T_a7beb(Self::kForced),
+            <shared_ptr<IncrementalMarkingSchedule>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>()),
+            <Flags<u8>>::base_new_T_a7beb(Self::kForced),
         );
         Self::StartMarking(this);
         (*this).force_incremental_marking_for_testing_ = false;
@@ -2347,7 +2355,7 @@ impl CppHeap {
         };
         Heap::CollectAllGarbage(
             crate::src::execution::isolate::Isolate::heap((*this).isolate_),
-            Flags::<u8, u8>::base_new_T_a7beb(flags),
+            <Flags<u8>>::base_new_T_a7beb(flags),
             garbage_collection_reason::kCppHeapAllocationFailure,
             kNoGCCallbackFlags,
             StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
@@ -2525,11 +2533,11 @@ pub struct CppHeap {
     /// false when the CppHeap gets released from the isolate. Otherwise, the
     /// CppHeap dies together with the isolate, and therefore the token never has
     /// to be set to false.
-    pub isolate_alive_token_: shared_ptr<bool, *mut bool>,
+    pub isolate_alive_token_: shared_ptr<bool>,
     pub marking_done_: bool,
     /// |collection_type_| is initialized when marking is in progress.
     pub collection_type_: __Cr_optional_15d95<u8>,
-    pub current_gc_flags_: Flags<u8, u8>,
+    pub current_gc_flags_: Flags<u8>,
     pub minor_gc_heap_growing_: unique_ptr_MinorGCHeapGrowing,
     pub cross_heap_remembered_set_: CrossHeapRememberedSet,
     pub sweeping_on_mutator_thread_observer_: unique_ptr_SweepingOnMutatorThreadObserver,
@@ -2542,7 +2550,7 @@ pub struct CppHeap {
     pub force_incremental_sweeping_for_testing_: bool,
     pub is_in_v8_marking_step_: bool,
     /// Used size of objects. Reported to V8's regular heap growing strategy.
-    pub used_size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub used_size_: atomic_usize,
     /// Total bytes allocated. Monotonically increasing value. Used to
     /// approximate allocation rate.
     pub allocated_size_: usize,
@@ -2745,19 +2753,19 @@ impl CppHeap {
     pub unsafe fn isolate(this: *const Self) -> *mut crate::src::execution::isolate::Isolate { (*this).isolate_ }
 
     #[inline]
-    pub unsafe fn isolate_alive_token(this: *const Self) -> shared_ptr<bool, *mut bool> {
-        shared_ptr::<bool, *mut bool>::__Cr_new_T_d58d3((*this).isolate_alive_token_)
+    pub unsafe fn isolate_alive_token(this: *const Self) -> shared_ptr<bool> {
+        <shared_ptr<bool>>::__Cr_new_T_d58d3((*this).isolate_alive_token_)
     }
 
     #[inline]
     pub unsafe fn invalidate_isolate_alive_token(this: *mut Self) {
         *(*this).isolate_alive_token_.op_deref() = false;
-        shared_ptr::<bool, *mut bool>::reset(&raw mut (*this).isolate_alive_token_);
+        <shared_ptr<bool>>::reset(&raw mut (*this).isolate_alive_token_);
     }
 
     #[inline]
     pub unsafe fn used_size(this: *const Self) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).used_size_.base.base,
             memory_order_relaxed,
         )
@@ -2792,7 +2800,7 @@ impl CppHeap {
     #[inline(always)]
     pub unsafe fn RememberCrossHeapReferenceIfNeeded(
         this: *mut Self,
-        host_obj: internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
+        host_obj: internal_Tagged_351e1<Union_JSObject_bc8a>,
         value: *mut rt::c_void,
     ) {
         if !HeapBase::generational_gc_supported(this as *const HeapBase) {

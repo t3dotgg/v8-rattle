@@ -25,9 +25,9 @@ pub static kFpParamRegisters: rt::Const<[XMMRegister; 6]> = rt::Const::new([xmm1
 
 pub static kFpReturnRegisters: rt::Const<[XMMRegister; 2]> = rt::Const::new([xmm1, xmm2]);
 
-pub static kSimd128ParamRegisters: rt::Const<__Cr_array_8103f<XMMRegister, 1>> = rt::Const::new(rt::zeroed());
+pub static kSimd128ParamRegisters: rt::Const<__Cr_array_8103f<XMMRegister>> = rt::Const::new(rt::zeroed());
 
-pub static kSimd128ReturnRegisters: rt::Const<__Cr_array_8103f<XMMRegister, 1>> = rt::Const::new(rt::zeroed());
+pub static kSimd128ReturnRegisters: rt::Const<__Cr_array_8103f<XMMRegister>> = rt::Const::new(rt::zeroed());
 
 pub const kIsFpAlwaysDouble: bool = false;
 
@@ -164,7 +164,7 @@ impl LinkageLocationAllocator {
     pub unsafe fn new<const kNumGpRegs: usize, const N: i32>(
         gp: *const [Register; kNumGpRegs],
         fp: *const [XMMRegister; kNumGpRegs],
-        simd128: __Cr_array_8103f<XMMRegister, 1>,
+        simd128: __Cr_array_8103f<XMMRegister>,
         slot_offset: i32,
     ) -> Self {
         Self {

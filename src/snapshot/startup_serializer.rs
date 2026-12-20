@@ -28,19 +28,19 @@ use crate::src::objects::casting::{
     internal_Cast_T_SourceLocation_520_d4b93, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
 };
 use crate::src::objects::contexts::Context;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, WeakArrayList};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, WeakArrayList};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{
     HeapObject, IsAccessorInfo_Tagged_HeapObject, IsFunctionTemplateInfo_Tagged_HeapObject, IsInterceptorInfo,
     IsScript_Tagged_HeapObject, IsSharedFunctionInfo_Tagged_HeapObject,
 };
-use crate::src::objects::objects::{Print, UPDATE_WRITE_BARRIER};
+use crate::src::objects::objects::{Object, Print, UPDATE_WRITE_BARRIER};
 use crate::src::objects::oddball_predicates::IsUndefined;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::{SharedFunctionInfo, UncompiledData};
 use crate::src::objects::slots::{FullObjectSlot, SlotBase_FullObjectSlot_usize_8, internal_kSlotDataSize_e5c4a};
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::visitors::{Root, RootVisitor, VisitorSynchronization_SyncTag, root};
@@ -61,7 +61,7 @@ use crate::src::utils::utils::PrintF;
 pub struct SanitizeIsolateScope {
     pub isolate_: *mut Isolate,
     pub feedback_vectors_for_profiling_tools_: Tagged_Object,
-    pub detached_contexts_: internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>,
+    pub detached_contexts_: internal_Tagged_c3d49<WeakArrayList>,
 }
 
 impl rt::Destroy for SanitizeIsolateScope {
@@ -89,7 +89,7 @@ impl SanitizeIsolateScope {
         );
         Heap::SetDetachedContexts(
             Isolate::heap(isolate),
-            internal_Tagged_c3d49::<WeakArrayList, Tagged_HeapObject>::internal_new_T_768_ad19d::<WeakArrayList>(
+            <internal_Tagged_c3d49<WeakArrayList>>::internal_new_T_768_ad19d::<WeakArrayList>(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).empty_weak_array_list(),
             ),
         );
@@ -108,7 +108,7 @@ impl StartupSerializer {
     pub unsafe fn ctor(
         this: *mut Self,
         isolate: *mut Isolate,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
         shared_heap_serializer: *mut SharedHeapSerializer,
     ) {
         RootsSerializer::ctor(this as *mut RootsSerializer, isolate, flags, root_index::kFirstStrongRoot);
@@ -287,7 +287,7 @@ impl StartupSerializer {
                         IsolateForSandbox::new_Isolate(Serializer::isolate(this as *const Serializer)),
                     )
                     .op_arrow(),
-                    internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+                    <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                         ReadOnlyRoots::new_Isolate_ptr(Serializer::isolate(this as *const Serializer)).empty_string(),
                     ),
                     UPDATE_WRITE_BARRIER,
@@ -432,15 +432,15 @@ impl StartupSerializer {
 }
 
 impl SerializedHandleChecker {
-    pub unsafe fn AddToSet(this: *mut Self, serialized: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>) {
+    pub unsafe fn AddToSet(this: *mut Self, serialized: internal_Tagged_c3d49<FixedArray>) {
         let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
             serialized.op_arrow() as *const FixedArrayBase,
         ));
         for i in 0..length {
             unordered_set_Tagged_Object_Hasher::insert_Tagged_Object_ref(
                 &raw mut (*this).serialized_,
-                &mut TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    serialized.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                &mut <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    serialized.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
             );

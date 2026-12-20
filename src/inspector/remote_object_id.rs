@@ -6,7 +6,7 @@
 
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{unique_ptr_RemoteCallFrameId, unique_ptr_RemoteObjectId};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::inspector::string_16::String16;
 use crate::third_party::inspector_protocol::crdtp::dispatch::DispatchResponse;
 
@@ -93,8 +93,8 @@ impl RemoteObjectId {
         let _remoteObjectId = rt::guard(&raw mut remoteObjectId);
         if !RemoteObjectIdBase::parseId(remoteObjectId.op_arrow() as *mut RemoteObjectIdBase, objectId) {
             {
-                rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), c"Invalid remote object id".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_2.p(), c"Invalid remote object id".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_2.live());
             }
             return;
@@ -121,8 +121,8 @@ impl RemoteCallFrameId {
         let _remoteCallFrameId = rt::guard(&raw mut remoteCallFrameId);
         if !RemoteObjectIdBase::parseId(remoteCallFrameId.op_arrow() as *mut RemoteObjectIdBase, objectId) {
             {
-                rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), c"Invalid call frame id".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_2.p(), c"Invalid call frame id".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_2.live());
             }
             return;

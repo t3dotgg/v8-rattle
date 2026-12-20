@@ -11,11 +11,11 @@
 use crate::lib::__algorithm::copy::__copy_impl;
 use crate::lib::__algorithm::in_out_result::{
     __in_out_result, __in_out_result_0b41, __in_out_result_1878, __in_out_result_39a3, __in_out_result_3c2d,
-    __in_out_result_5d65, __in_out_result_9bb8,
+    __in_out_result_5d65, __in_out_result_9bb8, __in_out_result_const_string_ptr_string_ptr,
 };
-use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_5f9c1, reverse_iterator};
+use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_5f9c1, reverse_iterator___wrap_iter_string_ptr};
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::torque::ast::{ClassFieldExpression, ConditionalAnnotation, Declaration};
 use crate::src::torque::copies::lib::__algorithm::copy_move_common::{
     __copy_move_unwrap_iters___copy_impl_058e, __copy_move_unwrap_iters___copy_impl_16a2,
@@ -76,13 +76,13 @@ impl __copy_impl {
     #[inline]
     pub unsafe fn call_5789(
         self,
-        mut __first: reverse_iterator<__wrap_iter<*mut string>>,
-        __last: reverse_iterator<__wrap_iter<*mut string>>,
-        mut __result: *mut string,
+        mut __first: reverse_iterator___wrap_iter_string_ptr,
+        __last: reverse_iterator___wrap_iter_string_ptr,
+        mut __result: *mut basic_string<i8>,
     ) -> __in_out_result_9bb8 {
-        while __Cr_op_ne_T_T_222_5f9c1::<string>(__first, __last) {
-            string::__Cr_op_assign_string_ref_d0e05(__result, __first.__Cr_op_deref_const_390b9());
-            reverse_iterator::<__wrap_iter<*mut string>>::__Cr_op_inc_993af(&raw mut __first);
+        while __Cr_op_ne_T_T_222_5f9c1::<basic_string<i8>>(__first, __last) {
+            <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(__result, __first.__Cr_op_deref_const_390b9());
+            reverse_iterator___wrap_iter_string_ptr::__Cr_op_inc_993af(&raw mut __first);
             __result = __result.add(1);
         }
         __in_out_result_9bb8 { __in_: __first, __out_: __result }
@@ -136,10 +136,10 @@ impl __copy_impl {
 
 #[inline]
 pub unsafe fn __copy_const_string_ptr_b06e(
-    __first: *const string,
-    __last: *const string,
-    __result: *mut string,
-) -> __in_out_result<*const string, *mut string> {
+    __first: *const basic_string<i8>,
+    __last: *const basic_string<i8>,
+    __result: *mut basic_string<i8>,
+) -> __in_out_result_const_string_ptr_string_ptr {
     __copy_move_unwrap_iters___copy_impl_ec41(__first, __last, __result)
 }
 
@@ -208,9 +208,9 @@ pub unsafe fn __copy_6102(
 
 #[inline]
 pub unsafe fn __copy_1915(
-    __first: reverse_iterator<__wrap_iter<*mut string>>,
-    __last: reverse_iterator<__wrap_iter<*mut string>>,
-    __result: *mut string,
+    __first: reverse_iterator___wrap_iter_string_ptr,
+    __last: reverse_iterator___wrap_iter_string_ptr,
+    __result: *mut basic_string<i8>,
 ) -> __in_out_result_9bb8 {
     __copy_move_unwrap_iters___copy_impl_058e(__first, __last, __result)
 }

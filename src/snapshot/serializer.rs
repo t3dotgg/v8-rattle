@@ -88,7 +88,7 @@ use crate::src::objects::compressed_slots::{
     CompressedMaybeObjectSlot, CompressedObjectSlot, OffHeapCompressedObjectSlot, ProtectedMaybeObjectSlot,
 };
 use crate::src::objects::contexts::Context;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::heap_object::{
     HeapObject, IsCode_Tagged_HeapObject, IsExposedTrustedObject, IsExternalOneByteString_Tagged_HeapObject,
     IsExternalString_Tagged_HeapObject, IsInternalizedString_Tagged_HeapObject, IsJSArrayBuffer_Tagged_HeapObject,
@@ -107,15 +107,15 @@ use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSArrayBufferView, JST
 use crate::src::objects::map::{ExtendedMap, IsExtendedMap_Tagged_HeapObject, IsMetaMap_Tagged_HeapObject, Map};
 use crate::src::objects::name::Name;
 use crate::src::objects::object_predicates::{IsHeapObject_Tagged_HeapObject, IsSmi_Tagged_Object};
-use crate::src::objects::objects::{UPDATE_WRITE_BARRIER, kVariableSizeSentinel};
+use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER, kVariableSizeSentinel};
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::IsInaccessible;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::{InterpreterData, SharedFunctionInfo};
 use crate::src::objects::slots::{
-    CppHeapPointerSlot, ExternalPointerSlot, FullObjectSlot, SlotBase_CompressedMaybeObjectSlot_u32_4,
-    SlotBase_FullObjectSlot_usize_8, TrustedPointerSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
+    CppHeapPointerSlot, ExternalPointerSlot, FullObjectSlot, SlotBase, SlotBase_FullObjectSlot_usize_8,
+    TrustedPointerSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
 };
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{
@@ -130,7 +130,7 @@ use crate::src::objects::tagged_impl::{ShortPrint__IO_FILE_ptr, TaggedImpl};
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::objects::visitors::{ObjectVisitor, Root, RootVisitor, VisitorSynchronization_SyncTag};
-use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, RootsTable};
+use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, RootsTable, root_index};
 use crate::src::sandbox::cppheap_pointer_tag::kExternalStringResourceTag;
 use crate::src::sandbox::external_pointer_table::ExternalPointerTable;
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -150,10 +150,7 @@ use crate::src::snapshot::snapshot_source_sink::SnapshotByteSink;
 use crate::src::snapshot::trusted_section_serializer::TrustedSectionSerializer;
 use crate::src::utils::address_map::RootIndexMap;
 use crate::src::utils::allocation::{NewArray, internal_DeleteArray_T_63_a7703};
-use crate::src::utils::identity_map::{
-    IdentityMap_i32_DefaultAllocationPolicy_IteratableScope, IdentityMap_i32_DefaultAllocationPolicy_Iterator_,
-    internal_IdentityMap_03147,
-};
+use crate::src::utils::identity_map::{IdentityMap_IteratableScope, IdentityMap_Iterator_, internal_IdentityMap_03147};
 use crate::src::utils::memcopy::CopyChars_u16_u8;
 use crate::src::utils::utils::{ComputeAddressHash, PrintF};
 use crate::src::wasm::wasm_code_manager::WasmCode;
@@ -181,7 +178,7 @@ impl Serializer {
         obj.base.ptr() == not_mapped_symbol.base.ptr()
     }
 
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, flags: Flags<u32, u32>) {
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, flags: Flags<u32>) {
         *(this as *mut SerializerDeserializer) = SerializerDeserializer::new();
         (*this).base.base.vptr = &raw const Serializer_VTABLE.0.0.slots as *const rt::Table;
         (*this).sink_ = SnapshotByteSink::new();
@@ -206,12 +203,7 @@ impl Serializer {
         (*this).allocation_size_ = [0, 0, 0, 0];
     }
 
-    pub unsafe fn CountAllocation(
-        this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        size: i32,
-        space: SnapshotSpace,
-    ) {
+    pub unsafe fn CountAllocation(this: *mut Self, map: internal_Tagged_c3d49<Map>, size: i32, space: SnapshotSpace) {
         let space_number = space as i32;
         let p_1 = (&raw mut (*this).allocation_size_ as *mut usize).offset(space_number as isize);
         *p_1 = (*p_1).wrapping_add(size as usize);
@@ -479,6 +471,7 @@ impl Serializer {
         rt::check!(!RootsTable::IsInTrustedObjectMapList(root) || (RootsTable::IsInSerializableTrustedObjectMapList(root) || Self::allow_serializing_all_trusted_objects(this)), V8_Fatal, c"RootsTable::IsInTrustedObjectMapList(root) implies RootsTable::IsInSerializableTrustedObjectMapList(root) || allow_serializing_all_trusted_objects()");
         // Assert that the first 32 root array items are a conscious choice. They are
         // chosen so that the most common ones can be encoded more efficiently.
+        const { assert!(root_index::kArgumentsMarker as i32 == SerializerDeserializer::kRootArrayConstantsCount) };
         // TODO(ulan): Check that it works with young large objects.
         if root_index < SerializerDeserializer::kRootArrayConstantsCount
             && !HeapLayout::InYoungGeneration_Tagged_HeapObject(object)
@@ -893,8 +886,8 @@ impl Serializer {
 
     pub unsafe fn CopyCode(
         this: *mut Self,
-        istream: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject> {
+        istream: internal_Tagged_c3d49<InstructionStream>,
+    ) -> internal_Tagged_c3d49<InstructionStream> {
         vector_JsType::__Cr_clear_b473f(&raw mut (*this).code_buffer_); // Clear buffer without deleting backing store.
         // Add InstructionStream padding which is usually added by the allocator.
         // While this doesn't guarantee the exact same alignment, it's enough to
@@ -922,12 +915,7 @@ impl Serializer {
 }
 
 impl Serializer_ObjectSerializer {
-    pub unsafe fn SerializePrologue(
-        this: *mut Self,
-        space: SnapshotSpace,
-        size: i32,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn SerializePrologue(this: *mut Self, space: SnapshotSpace, size: i32, map: internal_Tagged_c3d49<Map>) {
         if (*(*this).serializer_).code_address_map_.to_bool() {
             let code_name = CodeAddressMap::Lookup(
                 (*(*this).serializer_).code_address_map_.op_arrow(),
@@ -1335,16 +1323,11 @@ impl Serializer_ObjectSerializer {
             // The parent of the slice is two-byte, but its contents are one-byte, so
             // serialize a one-byte string (which is also what copying them would
             // create).
-            let mut one_byte = rt::room!(UniqueArray<u8, *mut u8>);
-            UniqueArray::<u8, *mut u8>::base_NewForOverwrite_usize_e4919(&raw mut one_byte, length as usize);
+            let mut one_byte = rt::room!(UniqueArray<u8>);
+            <UniqueArray<u8>>::base_NewForOverwrite_usize_e4919(&raw mut one_byte, length as usize);
             let _one_byte = rt::guard(&raw mut one_byte);
-            CopyChars_u16_u8(UniqueArray::<u8, *mut u8>::begin(&raw const one_byte), chars.begin(), length as usize);
-            Self::SerializeStringAsSequentialString(
-                this,
-                true,
-                length,
-                UniqueArray::<u8, *mut u8>::begin(&raw const one_byte),
-            );
+            CopyChars_u16_u8(<UniqueArray<u8>>::begin(&raw const one_byte), chars.begin(), length as usize);
+            Self::SerializeStringAsSequentialString(this, true, length, <UniqueArray<u8>>::begin(&raw const one_byte));
             return;
         }
         Self::SerializeStringAsSequentialString(this, false, length, chars.begin() as *const u8);
@@ -1359,20 +1342,20 @@ impl Serializer_ObjectSerializer {
             (*this).object_,
             SourceLocation::CurrentIfDebug(),
         ));
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         // Find the map and size for the imaginary sequential string.
         let internalized = IsInternalizedString_Tagged_HeapObject((*this).object_.internal_op_deref_const_34859());
         let content_size: i32;
         let allocation_size: i32;
         if one_byte {
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_op_assign_T_758_6858d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_op_assign_T_758_6858d::<Map>(
                 &raw mut map,
                 if internalized { roots.internalized_one_byte_string_map() } else { roots.seq_one_byte_string_map() },
             );
             allocation_size = SeqOneByteString::SizeFor(length as i32);
             content_size = (length as i32).wrapping_mul(kCharSize);
         } else {
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_op_assign_T_758_6858d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_op_assign_T_758_6858d::<Map>(
                 &raw mut map,
                 if internalized { roots.internalized_two_byte_string_map() } else { roots.seq_two_byte_string_map() },
             );
@@ -1388,6 +1371,14 @@ impl Serializer_ObjectSerializer {
         SnapshotByteSink::Put((*this).sink_, SerializerDeserializer::kVariableRawData, c"RawDataForString".as_ptr());
         SnapshotByteSink::PutUint30((*this).sink_, slots_to_output as u32, c"length".as_ptr());
         // Serialize string header (except for map).
+        const { assert!(offset_of!(SeqString, base.base.raw_hash_field_) == size_of::<HeapObject>()) };
+        const {
+            assert!(
+                offset_of!(SeqString, base.length_)
+                    == offset_of!(SeqString, base.base.raw_hash_field_) + size_of::<u32>()
+            )
+        };
+        const { assert!(size_of::<SeqString>() == size_of::<HeapObject>() + size_of::<u32>() + size_of::<u32>()) };
         SnapshotByteSink::PutUint32(
             (*this).sink_,
             Name::raw_hash_field(string.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name),
@@ -1548,7 +1539,7 @@ impl Serializer_ObjectSerializer {
 
     /// This function outputs or skips the raw data between the last pointer and
     /// up to the current position.
-    pub unsafe fn SerializeContent(this: *mut Self, map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, size: i32) {
+    pub unsafe fn SerializeContent(this: *mut Self, map: internal_Tagged_c3d49<Map>, size: i32) {
         let raw = (*this).object_.internal_op_deref_const_34859();
         // Iterate references first.
         VisitObjectBody_Tagged_Map(Self::isolate(this), map, raw, this as *mut ObjectVisitor);
@@ -1583,7 +1574,7 @@ impl Serializer_ObjectSerializer {
             while current.base.op_lt(end.base)
                 && current.load_PtrComprCageBase(cage_base).base.internal_IsSmi_const_be119()
             {
-                SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
                     &raw mut current.base,
                 );
             }
@@ -1604,7 +1595,7 @@ impl Serializer_ObjectSerializer {
                     c"ClearedWeakReference".as_ptr(),
                 );
                 (*this).bytes_processed_so_far_ = (*this).bytes_processed_so_far_.wrapping_add(kTaggedSize);
-                SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
                     &raw mut current.base,
                 );
             }
@@ -1629,7 +1620,7 @@ impl Serializer_ObjectSerializer {
                 let obj = handle_HeapObject(current_contents, Self::isolate(this));
                 if Serializer::SerializePendingObject((*this).serializer_, obj.internal_op_deref_const_34859()) {
                     (*this).bytes_processed_so_far_ = (*this).bytes_processed_so_far_.wrapping_add(kTaggedSize);
-                    SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                    <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
                         &raw mut current.base,
                     );
                     continue;
@@ -1640,6 +1631,7 @@ impl Serializer_ObjectSerializer {
                 // immortal immovable root members. In practice we're most likely to only
                 // repeat smaller root indices, so we limit the root index to 256 to keep
                 // decoding simple.
+                const { assert!(255 <= root_index::kLastImmortalImmovableRoot as i32) };
                 let mut repeat_end = current.base.internal_op_add_u32_const_28566(1);
                 if repeat_end.base.op_lt(end.base)
                     && RootIndexMap::Lookup(
@@ -1660,7 +1652,7 @@ impl Serializer_ObjectSerializer {
                             .base
                             .op_eq::<0>(current.load_PtrComprCageBase(cage_base).base)
                     {
-                        SlotBase_CompressedMaybeObjectSlot_u32_4::op_post_inc::<{ internal_kSlotDataSize_4d82c }>(
+                        <SlotBase<CompressedMaybeObjectSlot, u32>>::op_post_inc::<{ internal_kSlotDataSize_4d82c }>(
                             &raw mut repeat_end.base,
                             0,
                         );
@@ -1673,7 +1665,7 @@ impl Serializer_ObjectSerializer {
                     Serializer::PutRepeatRoot((*this).serializer_, repeat_count, root_index);
                 } else {
                     (*this).bytes_processed_so_far_ = (*this).bytes_processed_so_far_.wrapping_add(kTaggedSize);
-                    SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                    <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
                         &raw mut current.base,
                     );
                     Serializer::SerializeObject((*this).serializer_, obj, serializer_deserializer_slot_type::kAnySlot);
@@ -1684,7 +1676,7 @@ impl Serializer_ObjectSerializer {
 
     pub unsafe fn VisitInstructionStreamPointer(
         this: *mut Self,
-        host: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<Code>,
         slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
     ) {
     }
@@ -1693,7 +1685,7 @@ impl Serializer_ObjectSerializer {
     /// InstructionStream objects anymore.
     pub unsafe fn VisitEmbeddedPointer(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -1701,7 +1693,7 @@ impl Serializer_ObjectSerializer {
 
     pub unsafe fn VisitExternalReference(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -1709,7 +1701,7 @@ impl Serializer_ObjectSerializer {
 
     pub unsafe fn VisitInternalReference(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -1717,7 +1709,7 @@ impl Serializer_ObjectSerializer {
 
     pub unsafe fn VisitOffHeapTarget(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -1725,7 +1717,7 @@ impl Serializer_ObjectSerializer {
 
     pub unsafe fn VisitCodeTarget(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -1873,6 +1865,7 @@ impl Serializer_ObjectSerializer {
         // We serialize the slot as initialized-but-unused slot.  The actual API
         // wrapper serialization is implemented in
         // `ContextSerializer::SerializeApiWrapperFields()`.
+        const { assert!(kCppHeapPointerSlotSize % kTaggedSize == 0) };
         SnapshotByteSink::Put(
             (*this).sink_,
             SerializerDeserializer_BytecodeValueEncoder_96_1_32::internal_Encode_i32_c2fe7::<96>(
@@ -1920,6 +1913,7 @@ impl Serializer_ObjectSerializer {
                 // keeps the snapshot deterministic, as both hold values that are only
                 // meaningful within the serializing isolate. They are written as raw
                 // data, so that they need no external reference.
+                const { assert!(kExternalPointerSlotSize % kTaggedSize == 0) };
                 SnapshotByteSink::Put(
                     (*this).sink_,
                     SerializerDeserializer_BytecodeValueEncoder_96_1_32::internal_Encode_i32_c2fe7::<96>(
@@ -1995,7 +1989,7 @@ impl Serializer_ObjectSerializer {
 
     pub unsafe fn VisitProtectedPointer(
         this: *mut Self,
-        host: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<TrustedObject>,
         slot: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
     ) {
         rt::check!(OutsideSandbox(host.base.address()), V8_Fatal, c"OutsideSandbox(host.address())");
@@ -2030,7 +2024,7 @@ impl Serializer_ObjectSerializer {
 
     pub unsafe fn VisitProtectedPointer_ProtectedMaybeObjectSlot(
         this: *mut Self,
-        host: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<TrustedObject>,
         slot: ProtectedMaybeObjectSlot,
     ) {
         rt::check!(OutsideSandbox(host.base.address()), V8_Fatal, c"OutsideSandbox(host.address())");
@@ -2408,17 +2402,17 @@ impl ObjectCacheIndexMap {
             ),
         );
         let raw = externals.internal_op_deref_const_6bcd5();
-        let mut it_scope = IdentityMap_i32_DefaultAllocationPolicy_IteratableScope::new(&raw mut (*this).map_);
+        let mut it_scope = <IdentityMap_IteratableScope<i32, DefaultAllocationPolicy>>::new(&raw mut (*this).map_);
         let _it_scope = rt::guard(&raw mut it_scope);
-        let mut it = IdentityMap_i32_DefaultAllocationPolicy_IteratableScope::begin(&raw mut it_scope);
-        while it.op_ne(IdentityMap_i32_DefaultAllocationPolicy_IteratableScope::end(&raw mut it_scope)) {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                raw.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        let mut it = <IdentityMap_IteratableScope<i32, DefaultAllocationPolicy>>::begin(&raw mut it_scope);
+        while it.op_ne(<IdentityMap_IteratableScope<i32, DefaultAllocationPolicy>>::end(&raw mut it_scope)) {
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                raw.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 *it.entry() as u32,
                 it.key(),
                 kDefaultMode,
             );
-            IdentityMap_i32_DefaultAllocationPolicy_Iterator_::op_inc(&raw mut it);
+            <IdentityMap_Iterator_<i32, DefaultAllocationPolicy>>::op_inc(&raw mut it);
         }
         externals
     }
@@ -2630,8 +2624,8 @@ impl CodeAddressMap {
     #[inline]
     pub unsafe fn CodeMoveEvent(
         this: *mut Self,
-        from: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<InstructionStream>,
+        to: internal_Tagged_c3d49<InstructionStream>,
     ) {
         CodeAddressMap_NameMap::Move(&raw mut (*this).address_to_name_map_, from.base.address(), to.base.address());
     }
@@ -2639,8 +2633,8 @@ impl CodeAddressMap {
     #[inline]
     pub unsafe fn BytecodeMoveEvent(
         this: *mut Self,
-        from: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<BytecodeArray>,
+        to: internal_Tagged_c3d49<BytecodeArray>,
     ) {
         CodeAddressMap_NameMap::Move(&raw mut (*this).address_to_name_map_, from.base.address(), to.base.address());
     }
@@ -2764,7 +2758,7 @@ impl CodeAddressMap {
     #[inline]
     pub unsafe fn LogRecordedBuffer_Tagged_AbstractCode(
         this: *mut Self,
-        code: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<AbstractCode>,
         p2: MaybeDirectHandle<SharedFunctionInfo>,
         name: *const i8,
         length: usize,
@@ -2858,7 +2852,7 @@ pub struct Serializer {
     /// from index 0.
     pub seen_backing_stores_index_: u32,
     pub recursion_depth_: i32,
-    pub flags_: Flags<u32, u32>,
+    pub flags_: Flags<u32>,
     pub serializer_tracks_serialization_statistics_: bool,
     pub allocation_size_: [usize; kNumberOfSnapshotSpaces as usize],
 }

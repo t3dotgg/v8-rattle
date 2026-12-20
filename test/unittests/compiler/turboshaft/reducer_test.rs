@@ -18,7 +18,7 @@ use crate::lib::__utility::pair::__Cr_get_T_598_ee0ff;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::set::set_OpIndex;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::flags::Flags;
 use crate::src::base::iterator::iterator_range;
@@ -180,7 +180,9 @@ use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::{
     Assembler_GraphVisitor_f472, Assembler_GraphVisitor_f4d1, Assembler_GraphVisitor_fe30, Assembler_VariableReducer,
 };
 use crate::test_::unittests::copies::src::compiler::turboshaft::loop_peeling_reducer::LoopPeelingReducer_ec23;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin, WithZoneMixin};
+use crate::test_::unittests::test_utils::{
+    TestWithIsolate, TestWithNativeContextAndZone, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp, UnitTest,
 };
@@ -202,8 +204,8 @@ impl TestInstance {
             Self::zone(this),
             false,
             parameter_count,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         );
         Self::CompileWithBuiltinPipeline(this, call_descriptor)
     }
@@ -289,13 +291,11 @@ impl TestInstance_CapturedOperation {
 
     #[inline]
     pub unsafe fn GetFirst<Op: Copy, const N: u8>(this: *const Self) -> *const Op {
-        let mut begin_1 = set_OpIndex::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<OpIndex, OpIndex>>(
-            &raw const (*this).generated_output,
-        );
-        let end_1 = set_OpIndex::__Cr_end_const_3a711::<__Cr___tree_node_51565<OpIndex, OpIndex>>(
-            &raw const (*this).generated_output,
-        );
-        while __Cr_op_ne_T_T_76893::<OpIndex, __Cr___tree_node_51565<OpIndex, OpIndex>>(begin_1, end_1) {
+        let mut begin_1 =
+            set_OpIndex::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<OpIndex>>(&raw const (*this).generated_output);
+        let end_1 =
+            set_OpIndex::__Cr_end_const_3a711::<__Cr___tree_node_51565<OpIndex>>(&raw const (*this).generated_output);
+        while __Cr_op_ne_T_T_76893::<OpIndex, __Cr___tree_node_51565<OpIndex>>(begin_1, end_1) {
             let o = *__tree_const_iterator_OpIndex_202a::__Cr_op_deref_const_d92db(&raw const begin_1);
             let result =
                 Operation::turboshaft_TryCast_1029_2b969::<Op, N>(Graph::Get(TestInstance::graph((*this).instance), o));
@@ -315,7 +315,7 @@ impl TestInstance_CapturedOperation {
         Graph::Get(
             TestInstance::graph((*this).instance),
             *__tree_const_iterator_OpIndex_202a::__Cr_op_deref_const_d92db(&set_OpIndex::__Cr_begin_const_c3da7::<
-                __Cr___tree_node_51565<OpIndex, OpIndex>,
+                __Cr___tree_node_51565<OpIndex>,
             >(
                 &raw const (*this).generated_output
             )),
@@ -2041,12 +2041,12 @@ impl TestInstance {
     }
 
     #[inline]
-    pub unsafe fn Capture_T<T: Copy>(this: *mut Self, input: V<T>, key: *const string) -> V<T> {
+    pub unsafe fn Capture_T<T: Copy>(this: *mut Self, input: V<T>, key: *const basic_string<i8>) -> V<T> {
         V::<T>::Cast(Self::Capture(this, input.base, key))
     }
 
     #[inline]
-    pub unsafe fn GetCapturedAs<Op: Copy, const N: u8>(this: *const Self, key: *const string) -> *const Op {
+    pub unsafe fn GetCapturedAs<Op: Copy, const N: u8>(this: *const Self, key: *const basic_string<i8>) -> *const Op {
         TestInstance_CapturedOperation::GetAs::<Op, N>(Self::GetCapture(this, key))
     }
 
@@ -2498,7 +2498,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
+                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -2542,7 +2542,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
+                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -2588,7 +2588,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
+                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -2634,7 +2634,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
+                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -2680,7 +2680,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
+                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -2724,7 +2724,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
+                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -2768,7 +2768,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
+                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -2814,7 +2814,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
+                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -2860,7 +2860,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
+                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -2906,7 +2906,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
+                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -2952,7 +2952,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
+                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -2998,7 +2998,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
+                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -3044,7 +3044,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
+                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -3090,7 +3090,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
+                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -3136,7 +3136,7 @@ impl TestInstance {
         while !SmallMap_fb36_iterator::base_op_eq_iterator_ref_const_965ef(&raw const begin_1, end_1) {
             {
                 let parts = SmallMap_fb36_iterator::base_op_deref_const_335bd(&raw const begin_1);
-                let captured = __Cr_get_T_598_ee0ff::<string, TestInstance_CapturedOperation>(parts);
+                let captured = __Cr_get_T_598_ee0ff::<basic_string<i8>, TestInstance_CapturedOperation>(parts);
                 rt::local!(temp, set_OpIndex);
                 set_OpIndex::ctor_T(temp, &raw mut (*captured).generated_output);
                 let _temp = rt::guard(temp);
@@ -3206,7 +3206,7 @@ impl TestInstance {
     }
 
     #[inline]
-    pub unsafe fn Capture(this: *mut Self, input: OpIndex, key: *const string) -> OpIndex {
+    pub unsafe fn Capture(this: *mut Self, input: OpIndex, key: *const basic_string<i8>) -> OpIndex {
         {
             rt::temp!(t_1, TestInstance_CapturedOperation);
             let v_2 = t_1.p();
@@ -3228,7 +3228,7 @@ impl TestInstance {
     }
 
     #[inline]
-    pub unsafe fn GetCapture(this: *const Self, key: *const string) -> *const TestInstance_CapturedOperation {
+    pub unsafe fn GetCapture(this: *const Self, key: *const basic_string<i8>) -> *const TestInstance_CapturedOperation {
         let it = SmallMap_fb36::find_string_ref_const(&raw const (*this).captured_operations_, key);
         &raw const (*SmallMap_fb36_const_iterator::base_op_arrow_const_f0ce9(&raw const it)).second
     }
@@ -3259,7 +3259,7 @@ impl TestInstance_CountOp_Lambda {
 #[derive(Clone, Copy)]
 pub struct TestInstance_CaptureHelper {
     pub instance: *mut TestInstance,
-    pub key: string,
+    pub key: basic_string<i8>,
 }
 
 impl rt::Destroy for TestInstance_CaptureHelper {
@@ -3269,7 +3269,7 @@ impl rt::Destroy for TestInstance_CaptureHelper {
 
 impl TestInstance_CaptureHelper {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).key); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).key); }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, value: OpIndex) -> OpIndex {
@@ -3279,9 +3279,13 @@ impl TestInstance_CaptureHelper {
 
 impl TestInstance {
     #[inline]
-    pub unsafe fn CaptureHelperForMacro(ret: *mut TestInstance_CaptureHelper, this: *mut Self, key: *const string) {
+    pub unsafe fn CaptureHelperForMacro(
+        ret: *mut TestInstance_CaptureHelper,
+        this: *mut Self,
+        key: *const basic_string<i8>,
+    ) {
         (*ret).instance = this;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*ret).key, key);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*ret).key, key);
     }
 
     #[inline]
@@ -3312,7 +3316,7 @@ impl TestInstance {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ReducerTest {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
     pub zone_stats_: ZoneStats,
     pub info_: unique_ptr_OptimizedCompilationInfo,
     pub pipeline_data_: unique_ptr_PipelineData,
@@ -3348,13 +3352,11 @@ pub static ReducerTest_VTABLE: rt::Const<(rt::VTable<ReducerTest_vtable>,)> = rt
 impl ReducerTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) = &raw const ReducerTest_VTABLE.0.0.slots as *const rt::Table;
         ZoneStats::ctor(
             &raw mut (*this).zone_stats_,
-            Zone::allocator(WithZoneMixin::<TestWithNativeContext>::zone(
-                this as *mut WithZoneMixin<TestWithNativeContext>,
-            )),
+            Zone::allocator(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
         );
         (*this).info_ = unique_ptr_OptimizedCompilationInfo::new_157();
         (*this).pipeline_data_ = unique_ptr_PipelineData::new_157();
@@ -3366,7 +3368,7 @@ impl ReducerTest {
         unique_ptr_PipelineData::__Cr_dtor_3d289(&raw mut (*this).pipeline_data_);
         unique_ptr_OptimizedCompilationInfo::__Cr_dtor_f3357(&raw mut (*this).info_);
         ZoneStats::dtor(&raw mut (*this).zone_stats_);
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 
     #[inline]
@@ -3378,17 +3380,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_400ad(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3402,17 +3406,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_969bb(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3426,17 +3432,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_5cc14(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3450,17 +3458,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_5da1a(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3474,17 +3484,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_39fdb(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3498,17 +3510,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_05cf9(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3522,17 +3536,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_9504f(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3546,17 +3562,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_09fae(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3570,17 +3588,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_4a5cb(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3594,17 +3614,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_7d690(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3618,17 +3640,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_26b78(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3642,17 +3666,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_1ed55(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3666,17 +3692,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_ffac3(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3690,17 +3718,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_78493(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3714,17 +3744,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_deec6(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3738,17 +3770,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_647b3(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3762,17 +3796,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_0fcd5(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3786,17 +3822,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_37c36(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3810,17 +3848,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_49916(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3834,17 +3874,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_bf362(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3858,17 +3900,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_c5167(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3882,17 +3926,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_71b44(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3906,17 +3952,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_fe19d(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3930,17 +3978,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_17238(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3954,17 +4004,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_68068(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -3978,17 +4030,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_b0da4(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4002,17 +4056,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_5ea85(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4026,17 +4082,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_3386b(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4050,17 +4108,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_51fe5(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4074,17 +4134,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_d9f5e(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4098,17 +4160,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_7ad48(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4122,17 +4186,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_fa2ed(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4146,17 +4212,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_14091(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4170,17 +4238,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_886b8(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4194,17 +4264,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_61710(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4218,17 +4290,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_66cd9(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4243,17 +4317,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, is_wasm);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_10d21(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4268,17 +4344,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, is_wasm);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_36ba3(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4293,17 +4371,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, is_wasm);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_96b15(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4318,17 +4398,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, is_wasm);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_105de(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4343,17 +4425,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, is_wasm);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_64a24(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4368,17 +4452,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, is_wasm);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_a72f4(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4393,17 +4479,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, is_wasm);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_9e567(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4418,17 +4506,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, is_wasm);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_beb6b(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4443,17 +4533,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, is_wasm);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_ce574(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4468,17 +4560,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, is_wasm);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_06dcb(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4492,17 +4586,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_46ba8(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4516,17 +4612,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_5ee1c(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4540,17 +4638,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_a82de(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4564,17 +4664,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_90b2e(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4588,17 +4690,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_26673(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4612,17 +4716,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_30061(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4636,17 +4742,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_09666(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4660,17 +4768,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_4ef04(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4684,17 +4794,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_b8845(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4708,17 +4820,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_d1f43(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4732,17 +4846,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::CreateFromGraph::<N>(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4756,17 +4872,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_98354(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4780,17 +4898,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_3636b(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4804,17 +4924,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_06609(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4828,17 +4950,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_afe71(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4852,17 +4976,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_41e64(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4876,17 +5002,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_166e9(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4900,17 +5028,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_2d986(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4924,17 +5054,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_d272b(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4948,17 +5080,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_5aacc(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4972,17 +5106,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_e0fec(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -4996,17 +5132,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_b486b(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -5020,17 +5158,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_a0968(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -5044,17 +5184,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_fd970(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -5068,17 +5210,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_0ea75(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -5092,17 +5236,19 @@ impl ReducerTest {
     ) {
         Self::Initialize(this, false);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_43a06(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -5119,17 +5265,19 @@ impl ReducerTest {
         Self::Initialize(this, true);
         PipelineData::SetIsWasmFunction((*this).pipeline_data_.op_arrow(), module, sig);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_Vector_const_RegisterRepresent_cdd56(
             ret,
             (*this).pipeline_data_.get(),
             parameter_reps,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -5146,17 +5294,19 @@ impl ReducerTest {
         Self::Initialize(this, true);
         PipelineData::SetIsWasmFunction((*this).pipeline_data_.op_arrow(), module, sig);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_d0cb1(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -5173,17 +5323,19 @@ impl ReducerTest {
         Self::Initialize(this, true);
         PipelineData::SetIsWasmFunction((*this).pipeline_data_.op_arrow(), module, sig);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_d8ab5(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -5200,17 +5352,19 @@ impl ReducerTest {
         Self::Initialize(this, true);
         PipelineData::SetIsWasmFunction((*this).pipeline_data_.op_arrow(), module, sig);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_bf77c(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -5227,17 +5381,19 @@ impl ReducerTest {
         Self::Initialize(this, true);
         PipelineData::SetIsWasmFunction((*this).pipeline_data_.op_arrow(), module, sig);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_fa5e4(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -5254,17 +5410,19 @@ impl ReducerTest {
         Self::Initialize(this, true);
         PipelineData::SetIsWasmFunction((*this).pipeline_data_.op_arrow(), module, sig);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_864c8(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -5281,17 +5439,19 @@ impl ReducerTest {
         Self::Initialize(this, true);
         PipelineData::SetIsWasmFunction((*this).pipeline_data_.op_arrow(), module, sig);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_fdfe3(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -5308,17 +5468,19 @@ impl ReducerTest {
         Self::Initialize(this, true);
         PipelineData::SetIsWasmFunction((*this).pipeline_data_.op_arrow(), module, sig);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_6eb6b(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -5335,17 +5497,19 @@ impl ReducerTest {
         Self::Initialize(this, true);
         PipelineData::SetIsWasmFunction((*this).pipeline_data_.op_arrow(), module, sig);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_e57c5(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -5362,17 +5526,19 @@ impl ReducerTest {
         Self::Initialize(this, true);
         PipelineData::SetIsWasmFunction((*this).pipeline_data_.op_arrow(), module, sig);
         let context = Handle::<Context>::new_T_172::<NativeContext>(indirect_handle::<NativeContext>(
-            TestWithNativeContext::native_context::<WithDefaultPlatformMixin<Test>>(
-                this as *const TestWithNativeContext,
-            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::native_context::<
+                WithDefaultPlatformMixin<Test>,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
         ));
         TestInstance::turboshaft_CreateFromGraph_Lambda_PipelineData_ptr_i32_Lambda_ref_Isolate_ptr_Zon_bc856(
             ret,
             (*this).pipeline_data_.get(),
             parameter_count,
             builder,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             context,
         );
     }
@@ -5390,21 +5556,27 @@ impl ReducerTest {
         OptimizedCompilationInfo::ctor(
             p_1,
             basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(TestInfo::name(test_info)),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             code_kind,
             builtin::NoBuiltinId,
         );
         unique_ptr_OptimizedCompilationInfo::reset_OptimizedCompilationInfo_ptr(&raw mut (*this).info_, p_1);
-        let mut options = AssemblerOptions::Default_(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-        );
+        let mut options =
+            AssemblerOptions::Default_(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
+            ));
         options.is_wasm = is_wasm;
         let p_2 = rt::operator_new(size_of::<PipelineData>()) as *mut PipelineData;
         PipelineData::ctor(
             p_2,
             &raw mut (*this).zone_stats_,
             pipeline_kind,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             (*this).info_.get(),
             &raw const options,
             kNoSourcePosition,

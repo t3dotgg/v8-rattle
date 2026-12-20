@@ -48,7 +48,7 @@ use crate::include::v8_value_serializer::{
 use crate::include::v8_value_serializer_version::CurrentValueSerializerFormatVersion;
 use crate::include::v8_wasm::{CompiledWasmModule, WasmModuleObject};
 use crate::lib::__functional::function::{
-    __Cr_function_fn_1027a, __Cr_function_fn_3eedd, __Cr_function_fn_96194, __Cr_function_fn_ccfbc,
+    __Cr_function_8eaa9, __Cr_function_fn_1027a, __Cr_function_fn_3eedd, __Cr_function_fn_96194, __Cr_function_fn_ccfbc,
 };
 use crate::lib::__iterator::access::{__Cr_begin_T_23_2e67b, __Cr_end_T_28_45b61};
 use crate::lib::__math::traits::isnan_f64;
@@ -81,9 +81,9 @@ use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{__Cr_vector_shared_ptr_BackingStore_3182a, vector_CompiledWasmModule, vector_JsType};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::{tuple_0804, tuple_Matcher_Isolate_ptr, tuple_Matcher_Isolate_ptr_Matcher_u32, tuple_b8cb};
+use crate::lib::tuple::{tuple_0804, tuple_Matcher_Isolate_ptr_Matcher_u32, tuple_b8cb};
 use crate::opaque::{ResizableFlagTag, SharedFlagTag};
 use crate::src::api::api::{Utils, ValidateCallbackInfo_Value, ValidateCallbackInfo_Value_PropertyCallbackInfo_Value_ref};
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_88ed3};
@@ -101,7 +101,7 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::backing_store::wasm_memory_flag;
 use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_cef79;
 use crate::src::objects::elements_kind::PACKED_ELEMENTS;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::js_array_buffer::{JSArrayBuffer, JSArrayBufferView};
 use crate::src::objects::js_objects::JSObject;
@@ -128,15 +128,15 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
     GetTypeId_6a11, GetTypeId_72f6, GetTypeId_8dab, GetTypeId_ValueSerializerTest,
     GetTypeId_ValueSerializerTestWithWasm, GetTypeId_db41, GetTypeId_f045,
 };
-use crate::test_::unittests::test_utils::{WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::TestWithIsolate;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actions::{
-    Action, OnceAction, Return, ReturnAction, testing_Action_fn_ac875, testing_OnceAction_fn_b5201,
+    Action, OnceAction, Return, ReturnAction,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::unused__;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{
-    FunctionMocker, MockSpec, UntypedFunctionMockerBase, internal_OnCallSpec_fn_75868, internal_OnCallSpec_fn_b8747,
-    internal_TypedExpectation_fn_0a38c, internal_TypedExpectation_fn_40b6e, internal_TypedExpectation_fn_51e9f,
-    internal_TypedExpectation_fn_bd0b6, internal_TypedExpectation_fn_e88a1,
+    FunctionMocker, MockSpec, UntypedFunctionMockerBase, internal_MockSpec_fn_75dfe, internal_OnCallSpec_fn_75868,
+    internal_OnCallSpec_fn_b8747, internal_TypedExpectation_fn_0a38c, internal_TypedExpectation_fn_40b6e,
+    internal_TypedExpectation_fn_51e9f, internal_TypedExpectation_fn_bd0b6, internal_TypedExpectation_fn_e88a1,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::WithoutMatchers;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -145,9 +145,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::{
     AssertionResult, AssertionResultExpectation,
 };
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    Matcher, Matcher_Local_Object, Matcher_Local_SharedArrayBuffer,
-};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
@@ -158,7 +156,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAsserti
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ValueSerializerTest {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
     pub serialization_context_: Global<Context>,
     pub deserialization_context_: Global<Context>,
     pub host_object_constructor_template_: Global<FunctionTemplate>,
@@ -204,17 +202,13 @@ pub static ValueSerializerTest_VTABLE: rt::Const<(rt::VTable<ValueSerializerTest
 impl ValueSerializerTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const ValueSerializerTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).serialization_context_ = Global::<Context>::new();
         (*this).deserialization_context_ = Global::<Context>::new();
         (*this).host_object_constructor_template_ = Global::<FunctionTemplate>::new();
         let serialization_context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -224,9 +218,7 @@ impl ValueSerializerTest {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         let deserialization_context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -237,24 +229,18 @@ impl ValueSerializerTest {
         );
         PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(
             &raw mut (*this).serialization_context_.base,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw const serialization_context,
         );
         PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(
             &raw mut (*this).deserialization_context_.base,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw const deserialization_context,
         );
         // Create a host object type that can be tested through
         // serialization/deserialization delegates below.
         let function_template = FunctionTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             ValueSerializerTest_ctor_Lambda_59::to_fn(&ValueSerializerTest_ctor_Lambda_59 { _empty: 0 }),
             Local::<Data>::new(),
             Local::<Signature>::new(),
@@ -318,14 +304,10 @@ impl ValueSerializerTest {
         }
         PersistentBase::<FunctionTemplate>::v8_Reset_Isolate_ptr_T_465_379b9(
             &raw mut (*this).host_object_constructor_template_.base,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw const function_template,
         );
-        (*this).isolate_ = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ) as *mut Isolate;
+        (*this).isolate_ = TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut Isolate;
     }
 }
 
@@ -463,18 +445,14 @@ impl ValueSerializerTest {
         Global::<FunctionTemplate>::dtor(&raw mut (*this).host_object_constructor_template_);
         Global::<Context>::dtor(&raw mut (*this).deserialization_context_);
         Global::<Context>::dtor(&raw mut (*this).serialization_context_);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate);
     }
 
     #[inline]
     pub unsafe fn serialization_context(this: *mut Self) -> Local<Context> {
         PersistentBase::<Context>::Get(
             &raw const (*this).serialization_context_.base,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
         )
     }
 
@@ -482,9 +460,7 @@ impl ValueSerializerTest {
     pub unsafe fn deserialization_context(this: *mut Self) -> Local<Context> {
         PersistentBase::<Context>::Get(
             &raw const (*this).deserialization_context_.base,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
         )
     }
 
@@ -540,7 +516,7 @@ impl ValueSerializerTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -553,7 +529,7 @@ impl ValueSerializerTest {
                             _of: std::marker::PhantomData,
                         },
                         125,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -573,7 +549,7 @@ impl ValueSerializerTest {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 let mut t_6 = rt::room!(MaybeLocal<String_>);
-                rt::temp!(t_5, string);
+                rt::temp!(t_5, basic_string<i8>);
                 EqHelper::Compare_const_i8_ptr_string(
                     &raw mut gtest_ar,
                     c"source".as_ptr(),
@@ -623,9 +599,7 @@ impl ValueSerializerTest {
         rt::local!(serializer, ValueSerializer);
         ValueSerializer::ctor_Delegate_ptr(
             serializer,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             ((**(this as *const *const ValueSerializerTest_vtable)).GetSerializerDelegate)(this),
             value_serializer_shared_immutable_array_buffer_mode::kDisabled,
         );
@@ -659,12 +633,7 @@ impl ValueSerializerTest {
         Context_Scope::ctor(scope, Self::serialization_context(this));
         let _scope = rt::guard(scope);
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         *ret = vector_JsType::new();
         let _buffer = rt::guard(ret);
@@ -701,12 +670,7 @@ impl ValueSerializerTest {
         Context_Scope::ctor(scope, Self::serialization_context(this));
         let _scope = rt::guard(scope);
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         rt::check!(
             !{
@@ -732,19 +696,12 @@ impl ValueSerializerTest {
         Context_Scope::ctor(scope, context);
         let _scope = rt::guard(scope);
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         rt::local!(deserializer, ValueDeserializer);
         ValueDeserializer::ctor_Delegate_ptr(
             deserializer,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             vector_JsType::op_index_const(data, 0),
             vector_JsType::size(data) as i32 as usize,
             ((**(this as *const *const ValueSerializerTest_vtable)).GetDeserializerDelegate)(this),
@@ -3972,19 +3929,12 @@ impl ValueSerializerTest {
         Context_Scope::ctor(scope, context);
         let _scope = rt::guard(scope);
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         rt::local!(deserializer, ValueDeserializer);
         ValueDeserializer::ctor_Delegate_ptr(
             deserializer,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             vector_JsType::op_index_const(data, 0),
             vector_JsType::size(data) as i32 as usize,
             ((**(this as *const *const ValueSerializerTest_vtable)).GetDeserializerDelegate)(this),
@@ -4032,19 +3982,12 @@ impl ValueSerializerTest {
         Context_Scope::ctor(scope, context);
         let _scope = rt::guard(scope);
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         rt::local!(deserializer, ValueDeserializer);
         ValueDeserializer::ctor_Delegate_ptr(
             deserializer,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             vector_JsType::op_index_const(data, 0),
             vector_JsType::size(data) as i32 as usize,
             ((**(this as *const *const ValueSerializerTest_vtable)).GetDeserializerDelegate)(this),
@@ -4063,7 +4006,7 @@ impl ValueSerializerTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -4076,7 +4019,7 @@ impl ValueSerializerTest {
                                 _of: std::marker::PhantomData,
                             },
                             251,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -4112,7 +4055,7 @@ impl ValueSerializerTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -4125,7 +4068,7 @@ impl ValueSerializerTest {
                             _of: std::marker::PhantomData,
                         },
                         256,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4178,9 +4121,7 @@ impl ValueSerializerTest {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Value::BooleanValue(
                     Local::<Value>::op_arrow(&raw const value),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                 )),
                 expected_result: true,
             };
@@ -4188,7 +4129,7 @@ impl ValueSerializerTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4201,7 +4142,7 @@ impl ValueSerializerTest {
                             _of: std::marker::PhantomData,
                         },
                         274,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4221,9 +4162,7 @@ impl ValueSerializerTest {
     #[inline]
     pub unsafe fn StringFromUtf8(this: *mut Self, source: *const i8) -> Local<String_> {
         MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             source,
             new_string_type::kNormal,
             -1,
@@ -4231,17 +4170,11 @@ impl ValueSerializerTest {
     }
 
     #[inline]
-    pub unsafe fn Utf8Value(ret: *mut string, this: *mut Self, value: Local<Value>) {
+    pub unsafe fn Utf8Value(ret: *mut basic_string<i8>, this: *mut Self, value: Local<Value>) {
         rt::local!(utf8, String__Utf8Value);
-        String__Utf8Value::ctor(
-            utf8,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            value,
-        );
+        String__Utf8Value::ctor(utf8, TestWithIsolate::isolate(this as *const TestWithIsolate), value);
         let _utf8 = rt::guard(utf8);
-        string::ctor_i8_ptr(
+        <basic_string<i8>>::ctor_i8_ptr(
             ret,
             String__Utf8Value::op_deref(utf8),
             String__Utf8Value::length(utf8),
@@ -4260,9 +4193,7 @@ impl ValueSerializerTest {
             Local::<Function>::op_arrow(&MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local::<FunctionTemplate>::op_arrow(&PersistentBase::<FunctionTemplate>::Get(
                     &raw const (*this).host_object_constructor_template_.base,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                 )),
                 context,
             ))),
@@ -4276,9 +4207,7 @@ impl ValueSerializerTest {
     #[inline]
     pub unsafe fn NewDummyUint8Array(this: *mut Self) -> Local<Object> {
         let ab = ArrayBuffer::New_usize(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             size_of::<[u8; 3]>(),
             backing_store_initialization_mode::kZeroInitialized,
         );
@@ -4416,11 +4345,11 @@ pub static ValueSerializerTest_DecodeInvalid_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_ValueSerializerTest_DecodeInvalid_Test_test_info_() {
     *ValueSerializerTest_DecodeInvalid_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_20af);
-            string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"DecodeInvalid".as_ptr(),
@@ -4430,7 +4359,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeInvalid_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4518,11 +4447,7 @@ impl ValueSerializerTest_RoundTripOddball_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut value = ValueSerializerTest::RoundTripTest_Local_Value(
             this as *mut ValueSerializerTest,
-            Local::<Value>::new_T_373::<Primitive>(Undefined(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            )),
+            Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(this as *const TestWithIsolate))),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -4535,7 +4460,7 @@ impl ValueSerializerTest_RoundTripOddball_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4548,7 +4473,7 @@ impl ValueSerializerTest_RoundTripOddball_Test {
                             _of: std::marker::PhantomData,
                         },
                         321,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4565,11 +4490,7 @@ impl ValueSerializerTest_RoundTripOddball_Test {
         }
         value = ValueSerializerTest::RoundTripTest_Local_Value(
             this as *mut ValueSerializerTest,
-            Local::<Value>::new_T_373::<Boolean>(True(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            )),
+            Local::<Value>::new_T_373::<Boolean>(True(TestWithIsolate::isolate(this as *const TestWithIsolate))),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -4582,7 +4503,7 @@ impl ValueSerializerTest_RoundTripOddball_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -4595,7 +4516,7 @@ impl ValueSerializerTest_RoundTripOddball_Test {
                             _of: std::marker::PhantomData,
                         },
                         323,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4612,11 +4533,7 @@ impl ValueSerializerTest_RoundTripOddball_Test {
         }
         value = ValueSerializerTest::RoundTripTest_Local_Value(
             this as *mut ValueSerializerTest,
-            Local::<Value>::new_T_373::<Boolean>(False(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            )),
+            Local::<Value>::new_T_373::<Boolean>(False(TestWithIsolate::isolate(this as *const TestWithIsolate))),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -4629,7 +4546,7 @@ impl ValueSerializerTest_RoundTripOddball_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -4642,7 +4559,7 @@ impl ValueSerializerTest_RoundTripOddball_Test {
                             _of: std::marker::PhantomData,
                         },
                         325,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4659,11 +4576,7 @@ impl ValueSerializerTest_RoundTripOddball_Test {
         }
         value = ValueSerializerTest::RoundTripTest_Local_Value(
             this as *mut ValueSerializerTest,
-            Local::<Value>::new_T_373::<Primitive>(Null(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            )),
+            Local::<Value>::new_T_373::<Primitive>(Null(TestWithIsolate::isolate(this as *const TestWithIsolate))),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -4676,7 +4589,7 @@ impl ValueSerializerTest_RoundTripOddball_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -4689,7 +4602,7 @@ impl ValueSerializerTest_RoundTripOddball_Test {
                             _of: std::marker::PhantomData,
                         },
                         327,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4719,11 +4632,11 @@ pub static ValueSerializerTest_RoundTripOddball_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_ValueSerializerTest_RoundTripOddball_Test_test_info_() {
     *ValueSerializerTest_RoundTripOddball_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_3795);
-            string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RoundTripOddball".as_ptr(),
@@ -4733,7 +4646,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripOddball_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4922,7 +4835,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
+                    rt::temp!(t_14, basic_string<i8>);
                     rt::temp!(t_13, AssertHelper);
                     Message::ctor(t_11.p());
                     let a_12 = t_11.live() as *const Message;
@@ -4935,7 +4848,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
                             _of: std::marker::PhantomData,
                         },
                         347,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4976,7 +4889,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -4989,7 +4902,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
                             _of: std::marker::PhantomData,
                         },
                         349,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5030,7 +4943,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_23, Message);
-                    rt::temp!(t_26, string);
+                    rt::temp!(t_26, basic_string<i8>);
                     rt::temp!(t_25, AssertHelper);
                     Message::ctor(t_23.p());
                     let a_24 = t_23.live() as *const Message;
@@ -5043,7 +4956,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
                             _of: std::marker::PhantomData,
                         },
                         351,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_26.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5084,7 +4997,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -5097,7 +5010,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
                             _of: std::marker::PhantomData,
                         },
                         353,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5139,7 +5052,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_35, Message);
-                    rt::temp!(t_38, string);
+                    rt::temp!(t_38, basic_string<i8>);
                     rt::temp!(t_37, AssertHelper);
                     Message::ctor(t_35.p());
                     let a_36 = t_35.live() as *const Message;
@@ -5152,7 +5065,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
                             _of: std::marker::PhantomData,
                         },
                         357,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_38.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5193,7 +5106,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -5206,7 +5119,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
                             _of: std::marker::PhantomData,
                         },
                         359,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5247,7 +5160,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_47, Message);
-                    rt::temp!(t_50, string);
+                    rt::temp!(t_50, basic_string<i8>);
                     rt::temp!(t_49, AssertHelper);
                     Message::ctor(t_47.p());
                     let a_48 = t_47.live() as *const Message;
@@ -5260,7 +5173,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
                             _of: std::marker::PhantomData,
                         },
                         361,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_50.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5301,7 +5214,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_53, Message);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_56, basic_string<i8>);
                     rt::temp!(t_55, AssertHelper);
                     Message::ctor(t_53.p());
                     let a_54 = t_53.live() as *const Message;
@@ -5314,7 +5227,7 @@ impl ValueSerializerTest_DecodeOddball_Test {
                             _of: std::marker::PhantomData,
                         },
                         363,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_56.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5344,11 +5257,11 @@ pub static ValueSerializerTest_DecodeOddball_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_ValueSerializerTest_DecodeOddball_Test_test_info_() {
     *ValueSerializerTest_DecodeOddball_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_1f96);
-            string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"DecodeOddball".as_ptr(),
@@ -5358,7 +5271,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeOddball_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -5413,7 +5326,7 @@ impl ValueSerializerTest_DecodeOddball_Test_TestBody_Lambda_332 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -5426,7 +5339,7 @@ impl ValueSerializerTest_DecodeOddball_Test_TestBody_Lambda_332 {
                             _of: std::marker::PhantomData,
                         },
                         333,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5464,7 +5377,7 @@ impl ValueSerializerTest_DecodeOddball_Test_TestBody_Lambda_335 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -5477,7 +5390,7 @@ impl ValueSerializerTest_DecodeOddball_Test_TestBody_Lambda_335 {
                             _of: std::marker::PhantomData,
                         },
                         336,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5515,7 +5428,7 @@ impl ValueSerializerTest_DecodeOddball_Test_TestBody_Lambda_338 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -5528,7 +5441,7 @@ impl ValueSerializerTest_DecodeOddball_Test_TestBody_Lambda_338 {
                             _of: std::marker::PhantomData,
                         },
                         339,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5566,7 +5479,7 @@ impl ValueSerializerTest_DecodeOddball_Test_TestBody_Lambda_341 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -5579,7 +5492,7 @@ impl ValueSerializerTest_DecodeOddball_Test_TestBody_Lambda_341 {
                             _of: std::marker::PhantomData,
                         },
                         342,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5667,11 +5580,11 @@ pub static ValueSerializerTest_EncodeArrayStackOverflow_Test_test_info_: rt::Lat
 
 pub unsafe fn start_ValueSerializerTest_EncodeArrayStackOverflow_Test_test_info_() {
     *ValueSerializerTest_EncodeArrayStackOverflow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6358);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EncodeArrayStackOverflow".as_ptr(),
@@ -5681,7 +5594,7 @@ pub unsafe fn start_ValueSerializerTest_EncodeArrayStackOverflow_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5786,11 +5699,11 @@ pub static ValueSerializerTest_EncodeObjectStackOverflow_Test_test_info_: rt::La
 
 pub unsafe fn start_ValueSerializerTest_EncodeObjectStackOverflow_Test_test_info_() {
     *ValueSerializerTest_EncodeObjectStackOverflow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_55ee);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EncodeObjectStackOverflow".as_ptr(),
@@ -5800,7 +5713,7 @@ pub unsafe fn start_ValueSerializerTest_EncodeObjectStackOverflow_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5924,11 +5837,11 @@ pub static ValueSerializerTest_DecodeArrayStackOverflow_Test_test_info_: rt::Lat
 
 pub unsafe fn start_ValueSerializerTest_DecodeArrayStackOverflow_Test_test_info_() {
     *ValueSerializerTest_DecodeArrayStackOverflow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_dfdd_0dfdd);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeArrayStackOverflow".as_ptr(),
@@ -5938,7 +5851,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeArrayStackOverflow_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6063,11 +5976,11 @@ pub static ValueSerializerTest_DecodeObjectStackOverflow_Test_test_info_: rt::La
 
 pub unsafe fn start_ValueSerializerTest_DecodeObjectStackOverflow_Test_test_info_() {
     *ValueSerializerTest_DecodeObjectStackOverflow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e667);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeObjectStackOverflow".as_ptr(),
@@ -6077,7 +5990,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeObjectStackOverflow_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6191,11 +6104,11 @@ pub static ValueSerializerTest_DecodeVerifyObjectCount_Test_test_info_: rt::Late
 
 pub unsafe fn start_ValueSerializerTest_DecodeVerifyObjectCount_Test_test_info_() {
     *ValueSerializerTest_DecodeVerifyObjectCount_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6fec);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeVerifyObjectCount".as_ptr(),
@@ -6205,7 +6118,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeVerifyObjectCount_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6296,9 +6209,7 @@ impl ValueSerializerTest_RoundTripNumber_Test {
         let mut value = ValueSerializerTest::RoundTripTest_Local_Value(
             this as *mut ValueSerializerTest,
             Local::<Value>::new_T_373::<Integer>(Integer::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 42,
             )),
         );
@@ -6313,7 +6224,7 @@ impl ValueSerializerTest_RoundTripNumber_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -6326,7 +6237,7 @@ impl ValueSerializerTest_RoundTripNumber_Test {
                             _of: std::marker::PhantomData,
                         },
                         451,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6372,9 +6283,7 @@ impl ValueSerializerTest_RoundTripNumber_Test {
         value = ValueSerializerTest::RoundTripTest_Local_Value(
             this as *mut ValueSerializerTest,
             Local::<Value>::new_T_373::<Integer>(Integer::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 -31337,
             )),
         );
@@ -6389,7 +6298,7 @@ impl ValueSerializerTest_RoundTripNumber_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -6402,7 +6311,7 @@ impl ValueSerializerTest_RoundTripNumber_Test {
                             _of: std::marker::PhantomData,
                         },
                         455,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6448,9 +6357,7 @@ impl ValueSerializerTest_RoundTripNumber_Test {
         value = ValueSerializerTest::RoundTripTest_Local_Value(
             this as *mut ValueSerializerTest,
             Local::<Value>::new_T_373::<Integer>(Integer::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 i32::MIN,
             )),
         );
@@ -6465,7 +6372,7 @@ impl ValueSerializerTest_RoundTripNumber_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -6478,7 +6385,7 @@ impl ValueSerializerTest_RoundTripNumber_Test {
                             _of: std::marker::PhantomData,
                         },
                         460,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6524,9 +6431,7 @@ impl ValueSerializerTest_RoundTripNumber_Test {
         value = ValueSerializerTest::RoundTripTest_Local_Value(
             this as *mut ValueSerializerTest,
             Local::<Value>::new_T_373::<Number>(Number::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 -0.25,
             )),
         );
@@ -6541,7 +6446,7 @@ impl ValueSerializerTest_RoundTripNumber_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -6554,7 +6459,7 @@ impl ValueSerializerTest_RoundTripNumber_Test {
                             _of: std::marker::PhantomData,
                         },
                         464,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6600,9 +6505,7 @@ impl ValueSerializerTest_RoundTripNumber_Test {
         value = ValueSerializerTest::RoundTripTest_Local_Value(
             this as *mut ValueSerializerTest,
             Local::<Value>::new_T_373::<Number>(Number::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 f64::NAN,
             )),
         );
@@ -6617,7 +6520,7 @@ impl ValueSerializerTest_RoundTripNumber_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -6630,7 +6533,7 @@ impl ValueSerializerTest_RoundTripNumber_Test {
                             _of: std::marker::PhantomData,
                         },
                         469,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6657,7 +6560,7 @@ impl ValueSerializerTest_RoundTripNumber_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -6670,7 +6573,7 @@ impl ValueSerializerTest_RoundTripNumber_Test {
                             _of: std::marker::PhantomData,
                         },
                         470,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6700,11 +6603,11 @@ pub static ValueSerializerTest_RoundTripNumber_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_ValueSerializerTest_RoundTripNumber_Test_test_info_() {
     *ValueSerializerTest_RoundTripNumber_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_649a);
-            string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RoundTripNumber".as_ptr(),
@@ -6714,7 +6617,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripNumber_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -6954,11 +6857,11 @@ pub static ValueSerializerTest_DecodeNumber_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ValueSerializerTest_DecodeNumber_Test_test_info_() {
     *ValueSerializerTest_DecodeNumber_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f9bb);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeNumber".as_ptr(),
@@ -6968,7 +6871,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeNumber_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7025,7 +6928,7 @@ impl ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_475 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -7038,7 +6941,7 @@ impl ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_475 {
                             _of: std::marker::PhantomData,
                         },
                         476,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7104,7 +7007,7 @@ impl ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_481 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -7117,7 +7020,7 @@ impl ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_481 {
                             _of: std::marker::PhantomData,
                         },
                         482,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7183,7 +7086,7 @@ impl ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_488 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -7196,7 +7099,7 @@ impl ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_488 {
                             _of: std::marker::PhantomData,
                         },
                         489,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7263,7 +7166,7 @@ impl ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_495 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -7276,7 +7179,7 @@ impl ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_495 {
                             _of: std::marker::PhantomData,
                         },
                         496,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7343,7 +7246,7 @@ impl ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_504 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -7356,7 +7259,7 @@ impl ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_504 {
                             _of: std::marker::PhantomData,
                         },
                         505,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7422,7 +7325,7 @@ impl ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_512 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -7435,7 +7338,7 @@ impl ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_512 {
                             _of: std::marker::PhantomData,
                         },
                         513,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7462,7 +7365,7 @@ impl ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_512 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -7475,7 +7378,7 @@ impl ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_512 {
                             _of: std::marker::PhantomData,
                         },
                         514,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7513,7 +7416,7 @@ impl ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_520 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -7526,7 +7429,7 @@ impl ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_520 {
                             _of: std::marker::PhantomData,
                         },
                         521,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7553,7 +7456,7 @@ impl ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_520 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -7566,7 +7469,7 @@ impl ValueSerializerTest_DecodeNumber_Test_TestBody_Lambda_520 {
                             _of: std::marker::PhantomData,
                         },
                         522,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7638,9 +7541,7 @@ impl ValueSerializerTest_RoundTripBigInt_Test {
         let mut value = ValueSerializerTest::RoundTripTest_Local_Value(
             this as *mut ValueSerializerTest,
             Local::<Value>::new_T_373::<BigInt>(BigInt::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 -42,
             )),
         );
@@ -7655,7 +7556,7 @@ impl ValueSerializerTest_RoundTripBigInt_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -7668,7 +7569,7 @@ impl ValueSerializerTest_RoundTripBigInt_Test {
                             _of: std::marker::PhantomData,
                         },
                         530,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7688,9 +7589,7 @@ impl ValueSerializerTest_RoundTripBigInt_Test {
         value = ValueSerializerTest::RoundTripTest_Local_Value(
             this as *mut ValueSerializerTest,
             Local::<Value>::new_T_373::<BigInt>(BigInt::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 42,
             )),
         );
@@ -7698,9 +7597,7 @@ impl ValueSerializerTest_RoundTripBigInt_Test {
         value = ValueSerializerTest::RoundTripTest_Local_Value(
             this as *mut ValueSerializerTest,
             Local::<Value>::new_T_373::<BigInt>(BigInt::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 0,
             )),
         );
@@ -7726,12 +7623,7 @@ impl ValueSerializerTest_RoundTripBigInt_Test {
         let _scope = rt::guard(scope);
         value = ValueSerializerTest::RoundTripTest_Local_Value(
             this as *mut ValueSerializerTest,
-            BigIntObject::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                23,
-            ),
+            BigIntObject::New(TestWithIsolate::isolate(this as *const TestWithIsolate), 23),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -7744,7 +7636,7 @@ impl ValueSerializerTest_RoundTripBigInt_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -7757,7 +7649,7 @@ impl ValueSerializerTest_RoundTripBigInt_Test {
                             _of: std::marker::PhantomData,
                         },
                         547,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7789,11 +7681,11 @@ pub static ValueSerializerTest_RoundTripBigInt_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_ValueSerializerTest_RoundTripBigInt_Test_test_info_() {
     *ValueSerializerTest_RoundTripBigInt_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_789e);
-            string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RoundTripBigInt".as_ptr(),
@@ -7803,7 +7695,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripBigInt_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -8058,11 +7950,11 @@ pub static ValueSerializerTest_DecodeBigInt_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ValueSerializerTest_DecodeBigInt_Test_test_info_() {
     *ValueSerializerTest_DecodeBigInt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_20f1_020f1);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeBigInt".as_ptr(),
@@ -8072,7 +7964,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeBigInt_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8129,7 +8021,7 @@ impl ValueSerializerTest_DecodeBigInt_Test_TestBody_Lambda_559 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -8142,7 +8034,7 @@ impl ValueSerializerTest_DecodeBigInt_Test_TestBody_Lambda_559 {
                             _of: std::marker::PhantomData,
                         },
                         560,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8182,7 +8074,7 @@ impl ValueSerializerTest_DecodeBigInt_Test_TestBody_Lambda_571 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -8195,7 +8087,7 @@ impl ValueSerializerTest_DecodeBigInt_Test_TestBody_Lambda_571 {
                             _of: std::marker::PhantomData,
                         },
                         572,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8336,10 +8228,8 @@ impl ValueSerializerTest_RoundTripString_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut value = ValueSerializerTest::RoundTripTest_Local_Value(
             this as *mut ValueSerializerTest,
-            Local::<Value>::new_T_373::<String_>(String_::Empty(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Value>::new_T_373::<String_>(String_::Empty(TestWithIsolate::isolate(
+                this as *const TestWithIsolate,
             ))),
         );
         {
@@ -8353,7 +8243,7 @@ impl ValueSerializerTest_RoundTripString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -8366,7 +8256,7 @@ impl ValueSerializerTest_RoundTripString_Test {
                             _of: std::marker::PhantomData,
                         },
                         631,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8428,7 +8318,7 @@ impl ValueSerializerTest_RoundTripString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -8441,7 +8331,7 @@ impl ValueSerializerTest_RoundTripString_Test {
                             _of: std::marker::PhantomData,
                         },
                         636,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8487,7 +8377,7 @@ impl ValueSerializerTest_RoundTripString_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_15, string);
+                rt::temp!(t_15, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<6>(
                     &raw mut gtest_ar,
                     c"kHelloString".as_ptr(),
@@ -8536,7 +8426,7 @@ impl ValueSerializerTest_RoundTripString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
+                    rt::temp!(t_22, basic_string<i8>);
                     rt::temp!(t_21, AssertHelper);
                     Message::ctor(t_19.p());
                     let a_20 = t_19.live() as *const Message;
@@ -8549,7 +8439,7 @@ impl ValueSerializerTest_RoundTripString_Test {
                             _of: std::marker::PhantomData,
                         },
                         642,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8595,7 +8485,7 @@ impl ValueSerializerTest_RoundTripString_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_26, string);
+                rt::temp!(t_26, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<8>(
                     &raw mut gtest_ar,
                     c"kQuebecString".as_ptr(),
@@ -8644,7 +8534,7 @@ impl ValueSerializerTest_RoundTripString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_30, Message);
-                    rt::temp!(t_33, string);
+                    rt::temp!(t_33, basic_string<i8>);
                     rt::temp!(t_32, AssertHelper);
                     Message::ctor(t_30.p());
                     let a_31 = t_30.live() as *const Message;
@@ -8657,7 +8547,7 @@ impl ValueSerializerTest_RoundTripString_Test {
                             _of: std::marker::PhantomData,
                         },
                         648,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_33.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8703,7 +8593,7 @@ impl ValueSerializerTest_RoundTripString_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_37, string);
+                rt::temp!(t_37, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<5>(
                     &raw mut gtest_ar,
                     c"kEmojiString".as_ptr(),
@@ -8748,11 +8638,11 @@ pub static ValueSerializerTest_RoundTripString_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_ValueSerializerTest_RoundTripString_Test_test_info_() {
     *ValueSerializerTest_RoundTripString_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_6eb1);
-            string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RoundTripString".as_ptr(),
@@ -8762,7 +8652,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripString_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -9075,11 +8965,11 @@ pub static ValueSerializerTest_DecodeString_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ValueSerializerTest_DecodeString_Test_test_info_() {
     *ValueSerializerTest_DecodeString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_42a2_242a2);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeString".as_ptr(),
@@ -9089,7 +8979,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeString_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9146,7 +9036,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_655 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -9159,7 +9049,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_655 {
                             _of: std::marker::PhantomData,
                         },
                         656,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9225,7 +9115,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_661 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -9238,7 +9128,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_661 {
                             _of: std::marker::PhantomData,
                         },
                         662,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9284,7 +9174,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_661 {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<6>(
                     &raw mut gtest_ar,
                     c"kHelloString".as_ptr(),
@@ -9337,7 +9227,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_669 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -9350,7 +9240,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_669 {
                             _of: std::marker::PhantomData,
                         },
                         670,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9396,7 +9286,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_669 {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<8>(
                     &raw mut gtest_ar,
                     c"kQuebecString".as_ptr(),
@@ -9449,7 +9339,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_676 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -9462,7 +9352,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_676 {
                             _of: std::marker::PhantomData,
                         },
                         677,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9508,7 +9398,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_676 {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<5>(
                     &raw mut gtest_ar,
                     c"kEmojiString".as_ptr(),
@@ -9561,7 +9451,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_683 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -9574,7 +9464,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_683 {
                             _of: std::marker::PhantomData,
                         },
                         684,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9640,7 +9530,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_689 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -9653,7 +9543,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_689 {
                             _of: std::marker::PhantomData,
                         },
                         690,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9699,7 +9589,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_689 {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<6>(
                     &raw mut gtest_ar,
                     c"kHelloString".as_ptr(),
@@ -9752,7 +9642,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_697 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -9765,7 +9655,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_697 {
                             _of: std::marker::PhantomData,
                         },
                         698,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9811,7 +9701,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_697 {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<8>(
                     &raw mut gtest_ar,
                     c"kQuebecString".as_ptr(),
@@ -9864,7 +9754,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_705 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -9877,7 +9767,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_705 {
                             _of: std::marker::PhantomData,
                         },
                         706,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9943,7 +9833,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_712 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -9956,7 +9846,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_712 {
                             _of: std::marker::PhantomData,
                         },
                         713,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10002,7 +9892,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_712 {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<6>(
                     &raw mut gtest_ar,
                     c"kHelloString".as_ptr(),
@@ -10055,7 +9945,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_720 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -10068,7 +9958,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_720 {
                             _of: std::marker::PhantomData,
                         },
                         721,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10114,7 +10004,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_720 {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<8>(
                     &raw mut gtest_ar,
                     c"kQuebecString".as_ptr(),
@@ -10167,7 +10057,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_727 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -10180,7 +10070,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_727 {
                             _of: std::marker::PhantomData,
                         },
                         728,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10226,7 +10116,7 @@ impl ValueSerializerTest_DecodeString_Test_TestBody_Lambda_727 {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<5>(
                     &raw mut gtest_ar,
                     c"kEmojiString".as_ptr(),
@@ -10389,11 +10279,11 @@ pub static ValueSerializerTest_DecodeInvalidString_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_ValueSerializerTest_DecodeInvalidString_Test_test_info_() {
     *ValueSerializerTest_DecodeInvalidString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_de54);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeInvalidString".as_ptr(),
@@ -10403,7 +10293,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeInvalidString_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10498,17 +10388,17 @@ impl ValueSerializerTest_EncodeTwoByteStringUsesPadding_Test {
         // a padding byte is needed to keep the characters aligned. The string
         // must also have a two-byte character, so that it gets the two-byte
         // encoding.
-        rt::local!(string, string);
-        string::ctor_0_usize_i8_allocator_i8_ref_1051(string, 200, b' ' as i8, rt::zeroed!(allocator<i8>));
+        rt::local!(string, basic_string<i8>);
+        <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(string, 200, b' ' as i8, rt::zeroed!(allocator<i8>));
         let _string = rt::guard(string);
-        string::op_add_assign_i8_ptr(string, kEmojiString.p() as *const i8);
+        <basic_string<i8>>::op_add_assign_i8_ptr(string, kEmojiString.p() as *const i8);
         let mut data = rt::room!(vector_JsType);
         ValueSerializerTest::EncodeTest_Local_Value(
             &raw mut data,
             this as *mut ValueSerializerTest,
             Local::<Value>::new_T_373::<String_>(ValueSerializerTest::StringFromUtf8(
                 this as *mut ValueSerializerTest,
-                string::__Cr_c_str_const_e0295(string),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(string),
             )),
         );
         let _data = rt::guard(&raw mut data);
@@ -10641,7 +10531,7 @@ impl ValueSerializerTest_EncodeTwoByteStringUsesPadding_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -10654,7 +10544,7 @@ impl ValueSerializerTest_EncodeTwoByteStringUsesPadding_Test {
                             _of: std::marker::PhantomData,
                         },
                         770,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10685,11 +10575,11 @@ pub static ValueSerializerTest_EncodeTwoByteStringUsesPadding_Test_test_info_: r
 
 pub unsafe fn start_ValueSerializerTest_EncodeTwoByteStringUsesPadding_Test_test_info_() {
     *ValueSerializerTest_EncodeTwoByteStringUsesPadding_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2808);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EncodeTwoByteStringUsesPadding".as_ptr(),
@@ -10699,7 +10589,7 @@ pub unsafe fn start_ValueSerializerTest_EncodeTwoByteStringUsesPadding_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10805,7 +10695,7 @@ impl ValueSerializerTest_RoundTripDictionaryObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -10818,7 +10708,7 @@ impl ValueSerializerTest_RoundTripDictionaryObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         776,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10855,7 +10745,7 @@ impl ValueSerializerTest_RoundTripDictionaryObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -10868,7 +10758,7 @@ impl ValueSerializerTest_RoundTripDictionaryObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         782,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10903,7 +10793,7 @@ impl ValueSerializerTest_RoundTripDictionaryObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -10916,7 +10806,7 @@ impl ValueSerializerTest_RoundTripDictionaryObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         789,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10981,7 +10871,7 @@ impl ValueSerializerTest_RoundTripDictionaryObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -10994,7 +10884,7 @@ impl ValueSerializerTest_RoundTripDictionaryObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         814,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11025,11 +10915,11 @@ pub static ValueSerializerTest_RoundTripDictionaryObject_Test_test_info_: rt::La
 
 pub unsafe fn start_ValueSerializerTest_RoundTripDictionaryObject_Test_test_info_() {
     *ValueSerializerTest_RoundTripDictionaryObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_20bf);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripDictionaryObject".as_ptr(),
@@ -11039,7 +10929,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripDictionaryObject_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11273,11 +11163,11 @@ pub static ValueSerializerTest_DecodeDictionaryObject_Test_test_info_: rt::Late<
 
 pub unsafe fn start_ValueSerializerTest_DecodeDictionaryObject_Test_test_info_() {
     *ValueSerializerTest_DecodeDictionaryObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_caa8);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeDictionaryObject".as_ptr(),
@@ -11287,7 +11177,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeDictionaryObject_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11342,7 +11232,7 @@ impl ValueSerializerTest_DecodeDictionaryObject_Test_TestBody_Lambda_822 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -11355,7 +11245,7 @@ impl ValueSerializerTest_DecodeDictionaryObject_Test_TestBody_Lambda_822 {
                             _of: std::marker::PhantomData,
                         },
                         823,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11402,7 +11292,7 @@ impl ValueSerializerTest_DecodeDictionaryObject_Test_TestBody_Lambda_832 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -11415,7 +11305,7 @@ impl ValueSerializerTest_DecodeDictionaryObject_Test_TestBody_Lambda_832 {
                             _of: std::marker::PhantomData,
                         },
                         833,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11463,7 +11353,7 @@ impl ValueSerializerTest_DecodeDictionaryObject_Test_TestBody_Lambda_843 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -11476,7 +11366,7 @@ impl ValueSerializerTest_DecodeDictionaryObject_Test_TestBody_Lambda_843 {
                             _of: std::marker::PhantomData,
                         },
                         844,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11569,7 +11459,7 @@ impl ValueSerializerTest_DecodeDictionaryObject_Test_TestBody_Lambda_883 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -11582,7 +11472,7 @@ impl ValueSerializerTest_DecodeDictionaryObject_Test_TestBody_Lambda_883 {
                             _of: std::marker::PhantomData,
                         },
                         884,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11695,11 +11585,11 @@ pub static ValueSerializerTest_InvalidDecodeObjectWithInvalidKeyType_Test_test_i
 
 pub unsafe fn start_ValueSerializerTest_InvalidDecodeObjectWithInvalidKeyType_Test_test_info_() {
     *ValueSerializerTest_InvalidDecodeObjectWithInvalidKeyType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ac5d);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidDecodeObjectWithInvalidKeyType".as_ptr(),
@@ -11709,7 +11599,7 @@ pub unsafe fn start_ValueSerializerTest_InvalidDecodeObjectWithInvalidKeyType_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11836,11 +11726,11 @@ pub static ValueSerializerTest_RoundTripOnlyOwnEnumerableStringKeys_Test_test_in
 
 pub unsafe fn start_ValueSerializerTest_RoundTripOnlyOwnEnumerableStringKeys_Test_test_info_() {
     *ValueSerializerTest_RoundTripOnlyOwnEnumerableStringKeys_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5c86);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripOnlyOwnEnumerableStringKeys".as_ptr(),
@@ -11850,7 +11740,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripOnlyOwnEnumerableStringKeys_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11994,7 +11884,7 @@ impl ValueSerializerTest_RoundTripTrickyGetters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -12007,7 +11897,7 @@ impl ValueSerializerTest_RoundTripTrickyGetters_Test {
                             _of: std::marker::PhantomData,
                         },
                         963,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12026,13 +11916,13 @@ impl ValueSerializerTest_RoundTripTrickyGetters_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, string);
+                rt::temp!(t_5, basic_string<i8>);
                 internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_1477_f75db(
                     &raw mut gtest_ar,
                     c"std::string::npos".as_ptr(),
                     c"Utf8Value(message->Get()).find(\"sentinel\")".as_ptr(),
                     string_npos_.p(),
-                    &string::find_i8_ptr_usize_const(
+                    &<basic_string<i8>>::find_i8_ptr_usize_const(
                         {
                             ValueSerializerTest::Utf8Value(
                                 t_5.p(),
@@ -12080,11 +11970,11 @@ pub static ValueSerializerTest_RoundTripTrickyGetters_Test_test_info_: rt::Late<
 
 pub unsafe fn start_ValueSerializerTest_RoundTripTrickyGetters_Test_test_info_() {
     *ValueSerializerTest_RoundTripTrickyGetters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1aab);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripTrickyGetters".as_ptr(),
@@ -12094,7 +11984,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripTrickyGetters_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12217,11 +12107,11 @@ pub static ValueSerializerTest_RoundTripDictionaryObjectForTransitions_Test_test
 
 pub unsafe fn start_ValueSerializerTest_RoundTripDictionaryObjectForTransitions_Test_test_info_() {
     *ValueSerializerTest_RoundTripDictionaryObjectForTransitions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3321);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripDictionaryObjectForTransitions".as_ptr(),
@@ -12231,7 +12121,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripDictionaryObjectForTransitions_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12348,7 +12238,7 @@ impl ValueSerializerTest_DecodeDictionaryObjectVersion0_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_3, Message);
-                    rt::temp!(t_6, string);
+                    rt::temp!(t_6, basic_string<i8>);
                     rt::temp!(t_5, AssertHelper);
                     Message::ctor(t_3.p());
                     let a_4 = t_3.live() as *const Message;
@@ -12361,7 +12251,7 @@ impl ValueSerializerTest_DecodeDictionaryObjectVersion0_Test {
                             _of: std::marker::PhantomData,
                         },
                         995,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_6.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12412,7 +12302,7 @@ impl ValueSerializerTest_DecodeDictionaryObjectVersion0_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -12425,7 +12315,7 @@ impl ValueSerializerTest_DecodeDictionaryObjectVersion0_Test {
                             _of: std::marker::PhantomData,
                         },
                         1002,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12478,7 +12368,7 @@ impl ValueSerializerTest_DecodeDictionaryObjectVersion0_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -12491,7 +12381,7 @@ impl ValueSerializerTest_DecodeDictionaryObjectVersion0_Test {
                             _of: std::marker::PhantomData,
                         },
                         1011,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12573,11 +12463,11 @@ pub static ValueSerializerTest_DecodeDictionaryObjectVersion0_Test_test_info_: r
 
 pub unsafe fn start_ValueSerializerTest_DecodeDictionaryObjectVersion0_Test_test_info_() {
     *ValueSerializerTest_DecodeDictionaryObjectVersion0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0ca5);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeDictionaryObjectVersion0".as_ptr(),
@@ -12587,7 +12477,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeDictionaryObjectVersion0_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12686,7 +12576,7 @@ impl ValueSerializerTest_RoundTripArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -12699,7 +12589,7 @@ impl ValueSerializerTest_RoundTripArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         1033,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12766,7 +12656,7 @@ impl ValueSerializerTest_RoundTripArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -12779,7 +12669,7 @@ impl ValueSerializerTest_RoundTripArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         1040,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12836,7 +12726,7 @@ impl ValueSerializerTest_RoundTripArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -12849,7 +12739,7 @@ impl ValueSerializerTest_RoundTripArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         1046,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12910,7 +12800,7 @@ impl ValueSerializerTest_RoundTripArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -12923,7 +12813,7 @@ impl ValueSerializerTest_RoundTripArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         1052,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12986,7 +12876,7 @@ impl ValueSerializerTest_RoundTripArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -12999,7 +12889,7 @@ impl ValueSerializerTest_RoundTripArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         1059,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13060,7 +12950,7 @@ impl ValueSerializerTest_RoundTripArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_36, Message);
-                    rt::temp!(t_39, string);
+                    rt::temp!(t_39, basic_string<i8>);
                     rt::temp!(t_38, AssertHelper);
                     Message::ctor(t_36.p());
                     let a_37 = t_36.live() as *const Message;
@@ -13073,7 +12963,7 @@ impl ValueSerializerTest_RoundTripArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         1065,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_39.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13134,7 +13024,7 @@ impl ValueSerializerTest_RoundTripArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_43, Message);
-                    rt::temp!(t_46, string);
+                    rt::temp!(t_46, basic_string<i8>);
                     rt::temp!(t_45, AssertHelper);
                     Message::ctor(t_43.p());
                     let a_44 = t_43.live() as *const Message;
@@ -13147,7 +13037,7 @@ impl ValueSerializerTest_RoundTripArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         1071,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_46.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13212,7 +13102,7 @@ impl ValueSerializerTest_RoundTripArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_50, Message);
-                    rt::temp!(t_53, string);
+                    rt::temp!(t_53, basic_string<i8>);
                     rt::temp!(t_52, AssertHelper);
                     Message::ctor(t_50.p());
                     let a_51 = t_50.live() as *const Message;
@@ -13225,7 +13115,7 @@ impl ValueSerializerTest_RoundTripArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         1078,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_53.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13287,7 +13177,7 @@ impl ValueSerializerTest_RoundTripArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -13300,7 +13190,7 @@ impl ValueSerializerTest_RoundTripArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         1085,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13369,11 +13259,11 @@ pub static ValueSerializerTest_RoundTripArray_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ValueSerializerTest_RoundTripArray_Test_test_info_() {
     *ValueSerializerTest_RoundTripArray_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_3c7f);
-            string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RoundTripArray".as_ptr(),
@@ -13383,7 +13273,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripArray_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -13681,11 +13571,11 @@ pub static ValueSerializerTest_DecodeArray_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ValueSerializerTest_DecodeArray_Test_test_info_() {
     *ValueSerializerTest_DecodeArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9859);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeArray".as_ptr(),
@@ -13695,7 +13585,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeArray_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13752,7 +13642,7 @@ impl ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1099 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -13765,7 +13655,7 @@ impl ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1099 {
                             _of: std::marker::PhantomData,
                         },
                         1100,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13839,7 +13729,7 @@ impl ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1109 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -13852,7 +13742,7 @@ impl ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1109 {
                             _of: std::marker::PhantomData,
                         },
                         1110,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13922,7 +13812,7 @@ impl ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1119 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -13935,7 +13825,7 @@ impl ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1119 {
                             _of: std::marker::PhantomData,
                         },
                         1120,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14006,7 +13896,7 @@ impl ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1129 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -14019,7 +13909,7 @@ impl ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1129 {
                             _of: std::marker::PhantomData,
                         },
                         1130,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14094,7 +13984,7 @@ impl ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1138 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -14107,7 +13997,7 @@ impl ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1138 {
                             _of: std::marker::PhantomData,
                         },
                         1139,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14178,7 +14068,7 @@ impl ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1147 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -14191,7 +14081,7 @@ impl ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1147 {
                             _of: std::marker::PhantomData,
                         },
                         1148,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14262,7 +14152,7 @@ impl ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1157 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -14275,7 +14165,7 @@ impl ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1157 {
                             _of: std::marker::PhantomData,
                         },
                         1158,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14350,7 +14240,7 @@ impl ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1169 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -14363,7 +14253,7 @@ impl ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1169 {
                             _of: std::marker::PhantomData,
                         },
                         1170,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14438,7 +14328,7 @@ impl ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1181 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -14451,7 +14341,7 @@ impl ValueSerializerTest_DecodeArray_Test_TestBody_Lambda_1181 {
                             _of: std::marker::PhantomData,
                         },
                         1182,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14614,11 +14504,11 @@ pub static ValueSerializerTest_DecodeInvalidOverLargeArray_Test_test_info_: rt::
 
 pub unsafe fn start_ValueSerializerTest_DecodeInvalidOverLargeArray_Test_test_info_() {
     *ValueSerializerTest_DecodeInvalidOverLargeArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5160);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeInvalidOverLargeArray".as_ptr(),
@@ -14628,7 +14518,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeInvalidOverLargeArray_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14738,7 +14628,7 @@ impl ValueSerializerTest_RoundTripArrayWithNonEnumerableElement_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -14751,7 +14641,7 @@ impl ValueSerializerTest_RoundTripArrayWithNonEnumerableElement_Test {
                             _of: std::marker::PhantomData,
                         },
                         1207,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14815,11 +14705,11 @@ pub static ValueSerializerTest_RoundTripArrayWithNonEnumerableElement_Test_test_
 
 pub unsafe fn start_ValueSerializerTest_RoundTripArrayWithNonEnumerableElement_Test_test_info_() {
     *ValueSerializerTest_RoundTripArrayWithNonEnumerableElement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a9b6_ea9b6);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripArrayWithNonEnumerableElement".as_ptr(),
@@ -14829,7 +14719,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripArrayWithNonEnumerableElement_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14935,7 +14825,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -14948,7 +14838,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
                             _of: std::marker::PhantomData,
                         },
                         1216,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15013,7 +14903,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -15026,7 +14916,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
                             _of: std::marker::PhantomData,
                         },
                         1226,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15092,7 +14982,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -15105,7 +14995,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
                             _of: std::marker::PhantomData,
                         },
                         1234,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15168,7 +15058,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -15181,7 +15071,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
                             _of: std::marker::PhantomData,
                         },
                         1242,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15243,7 +15133,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -15256,7 +15146,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
                             _of: std::marker::PhantomData,
                         },
                         1252,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15317,7 +15207,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_36, Message);
-                    rt::temp!(t_39, string);
+                    rt::temp!(t_39, basic_string<i8>);
                     rt::temp!(t_38, AssertHelper);
                     Message::ctor(t_36.p());
                     let a_37 = t_36.live() as *const Message;
@@ -15330,7 +15220,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
                             _of: std::marker::PhantomData,
                         },
                         1261,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_39.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15393,7 +15283,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_43, Message);
-                    rt::temp!(t_46, string);
+                    rt::temp!(t_46, basic_string<i8>);
                     rt::temp!(t_45, AssertHelper);
                     Message::ctor(t_43.p());
                     let a_44 = t_43.live() as *const Message;
@@ -15406,7 +15296,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
                             _of: std::marker::PhantomData,
                         },
                         1273,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_46.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15464,7 +15354,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_50, Message);
-                    rt::temp!(t_53, string);
+                    rt::temp!(t_53, basic_string<i8>);
                     rt::temp!(t_52, AssertHelper);
                     Message::ctor(t_50.p());
                     let a_51 = t_50.live() as *const Message;
@@ -15477,7 +15367,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
                             _of: std::marker::PhantomData,
                         },
                         1284,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_53.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15538,7 +15428,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -15551,7 +15441,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
                             _of: std::marker::PhantomData,
                         },
                         1293,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15613,7 +15503,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_64, Message);
-                    rt::temp!(t_67, string);
+                    rt::temp!(t_67, basic_string<i8>);
                     rt::temp!(t_66, AssertHelper);
                     Message::ctor(t_64.p());
                     let a_65 = t_64.live() as *const Message;
@@ -15626,7 +15516,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
                             _of: std::marker::PhantomData,
                         },
                         1303,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_67.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15684,7 +15574,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_71, Message);
-                    rt::temp!(t_74, string);
+                    rt::temp!(t_74, basic_string<i8>);
                     rt::temp!(t_73, AssertHelper);
                     Message::ctor(t_71.p());
                     let a_72 = t_71.live() as *const Message;
@@ -15697,7 +15587,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
                             _of: std::marker::PhantomData,
                         },
                         1312,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_74.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15755,7 +15645,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_78, Message);
-                    rt::temp!(t_81, string);
+                    rt::temp!(t_81, basic_string<i8>);
                     rt::temp!(t_80, AssertHelper);
                     Message::ctor(t_78.p());
                     let a_79 = t_78.live() as *const Message;
@@ -15768,7 +15658,7 @@ impl ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test {
                             _of: std::marker::PhantomData,
                         },
                         1322,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_81.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15828,11 +15718,11 @@ pub static ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test_test_info_: 
 
 pub unsafe fn start_ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test_test_info_() {
     *ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2df7);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripArrayWithTrickyGetters".as_ptr(),
@@ -15842,7 +15732,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripArrayWithTrickyGetters_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15956,7 +15846,7 @@ impl ValueSerializerTest_DecodeSparseArrayVersion0_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_3, Message);
-                    rt::temp!(t_6, string);
+                    rt::temp!(t_6, basic_string<i8>);
                     rt::temp!(t_5, AssertHelper);
                     Message::ctor(t_3.p());
                     let a_4 = t_3.live() as *const Message;
@@ -15969,7 +15859,7 @@ impl ValueSerializerTest_DecodeSparseArrayVersion0_Test {
                             _of: std::marker::PhantomData,
                         },
                         1330,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_6.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16043,7 +15933,7 @@ impl ValueSerializerTest_DecodeSparseArrayVersion0_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -16056,7 +15946,7 @@ impl ValueSerializerTest_DecodeSparseArrayVersion0_Test {
                             _of: std::marker::PhantomData,
                         },
                         1338,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16133,7 +16023,7 @@ impl ValueSerializerTest_DecodeSparseArrayVersion0_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -16146,7 +16036,7 @@ impl ValueSerializerTest_DecodeSparseArrayVersion0_Test {
                             _of: std::marker::PhantomData,
                         },
                         1348,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16207,11 +16097,11 @@ pub static ValueSerializerTest_DecodeSparseArrayVersion0_Test_test_info_: rt::La
 
 pub unsafe fn start_ValueSerializerTest_DecodeSparseArrayVersion0_Test_test_info_() {
     *ValueSerializerTest_DecodeSparseArrayVersion0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6220);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeSparseArrayVersion0".as_ptr(),
@@ -16221,7 +16111,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeSparseArrayVersion0_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16327,7 +16217,7 @@ impl ValueSerializerTest_RoundTripDenseArrayContainingUndefined_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -16340,7 +16230,7 @@ impl ValueSerializerTest_RoundTripDenseArrayContainingUndefined_Test {
                             _of: std::marker::PhantomData,
                         },
                         1360,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16401,11 +16291,11 @@ pub static ValueSerializerTest_RoundTripDenseArrayContainingUndefined_Test_test_
 
 pub unsafe fn start_ValueSerializerTest_RoundTripDenseArrayContainingUndefined_Test_test_info_() {
     *ValueSerializerTest_RoundTripDenseArrayContainingUndefined_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1d6e);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripDenseArrayContainingUndefined".as_ptr(),
@@ -16415,7 +16305,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripDenseArrayContainingUndefined_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16556,11 +16446,11 @@ pub static ValueSerializerTest_DecodeDenseArrayContainingUndefinedBackwardCompat
 
 pub unsafe fn start_ValueSerializerTest_DecodeDenseArrayContainingUndefinedBackwardCompatibility_Test_test_info_() {
     *ValueSerializerTest_DecodeDenseArrayContainingUndefinedBackwardCompatibility_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_157b);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeDenseArrayContainingUndefinedBackwardCompatibility".as_ptr(),
@@ -16570,7 +16460,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeDenseArrayContainingUndefinedBackw
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16729,11 +16619,11 @@ pub static ValueSerializerTest_DecodeDenseArrayContainingUndefined_Test_test_inf
 
 pub unsafe fn start_ValueSerializerTest_DecodeDenseArrayContainingUndefined_Test_test_info_() {
     *ValueSerializerTest_DecodeDenseArrayContainingUndefined_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c9ee_bc9ee);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeDenseArrayContainingUndefined".as_ptr(),
@@ -16743,7 +16633,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeDenseArrayContainingUndefined_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16872,7 +16762,7 @@ impl ValueSerializerTest_RoundTripDate_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -16885,7 +16775,7 @@ impl ValueSerializerTest_RoundTripDate_Test {
                             _of: std::marker::PhantomData,
                         },
                         1389,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16947,7 +16837,7 @@ impl ValueSerializerTest_RoundTripDate_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -16960,7 +16850,7 @@ impl ValueSerializerTest_RoundTripDate_Test {
                             _of: std::marker::PhantomData,
                         },
                         1394,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16992,7 +16882,7 @@ impl ValueSerializerTest_RoundTripDate_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -17005,7 +16895,7 @@ impl ValueSerializerTest_RoundTripDate_Test {
                             _of: std::marker::PhantomData,
                         },
                         1398,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17032,7 +16922,7 @@ impl ValueSerializerTest_RoundTripDate_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -17045,7 +16935,7 @@ impl ValueSerializerTest_RoundTripDate_Test {
                             _of: std::marker::PhantomData,
                         },
                         1399,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17081,11 +16971,11 @@ pub static ValueSerializerTest_RoundTripDate_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_ValueSerializerTest_RoundTripDate_Test_test_info_() {
     *ValueSerializerTest_RoundTripDate_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_a677);
-            string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RoundTripDate".as_ptr(),
@@ -17095,7 +16985,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripDate_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -17272,11 +17162,11 @@ pub static ValueSerializerTest_DecodeDate_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_ValueSerializerTest_DecodeDate_Test_test_info_() {
     *ValueSerializerTest_DecodeDate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6015);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeDate".as_ptr(),
@@ -17286,7 +17176,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeDate_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17343,7 +17233,7 @@ impl ValueSerializerTest_DecodeDate_Test_TestBody_Lambda_1411 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -17356,7 +17246,7 @@ impl ValueSerializerTest_DecodeDate_Test_TestBody_Lambda_1411 {
                             _of: std::marker::PhantomData,
                         },
                         1412,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17426,7 +17316,7 @@ impl ValueSerializerTest_DecodeDate_Test_TestBody_Lambda_1420 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -17439,7 +17329,7 @@ impl ValueSerializerTest_DecodeDate_Test_TestBody_Lambda_1420 {
                             _of: std::marker::PhantomData,
                         },
                         1421,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17482,7 +17372,7 @@ impl ValueSerializerTest_DecodeDate_Test_TestBody_Lambda_1428 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -17495,7 +17385,7 @@ impl ValueSerializerTest_DecodeDate_Test_TestBody_Lambda_1428 {
                             _of: std::marker::PhantomData,
                         },
                         1429,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17522,7 +17412,7 @@ impl ValueSerializerTest_DecodeDate_Test_TestBody_Lambda_1428 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -17535,7 +17425,7 @@ impl ValueSerializerTest_DecodeDate_Test_TestBody_Lambda_1428 {
                             _of: std::marker::PhantomData,
                         },
                         1430,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -17712,11 +17602,11 @@ pub static ValueSerializerTest_RoundTripValueObjects_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_ValueSerializerTest_RoundTripValueObjects_Test_test_info_() {
     *ValueSerializerTest_RoundTripValueObjects_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1715);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripValueObjects".as_ptr(),
@@ -17726,7 +17616,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripValueObjects_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17832,11 +17722,11 @@ pub static ValueSerializerTest_RejectsOtherValueObjects_Test_test_info_: rt::Lat
 
 pub unsafe fn start_ValueSerializerTest_RejectsOtherValueObjects_Test_test_info_() {
     *ValueSerializerTest_RejectsOtherValueObjects_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3304);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsOtherValueObjects".as_ptr(),
@@ -17846,7 +17736,7 @@ pub unsafe fn start_ValueSerializerTest_RejectsOtherValueObjects_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18149,11 +18039,11 @@ pub static ValueSerializerTest_DecodeValueObjects_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_ValueSerializerTest_DecodeValueObjects_Test_test_info_() {
     *ValueSerializerTest_DecodeValueObjects_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c87b);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeValueObjects".as_ptr(),
@@ -18163,7 +18053,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeValueObjects_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18473,7 +18363,7 @@ impl ValueSerializerTest_RoundTripRegExp_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -18486,7 +18376,7 @@ impl ValueSerializerTest_RoundTripRegExp_Test {
                             _of: std::marker::PhantomData,
                         },
                         1613,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18525,7 +18415,7 @@ impl ValueSerializerTest_RoundTripRegExp_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -18538,7 +18428,7 @@ impl ValueSerializerTest_RoundTripRegExp_Test {
                             _of: std::marker::PhantomData,
                         },
                         1618,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18573,7 +18463,7 @@ impl ValueSerializerTest_RoundTripRegExp_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -18586,7 +18476,7 @@ impl ValueSerializerTest_RoundTripRegExp_Test {
                             _of: std::marker::PhantomData,
                         },
                         1622,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18627,11 +18517,11 @@ pub static ValueSerializerTest_RoundTripRegExp_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_ValueSerializerTest_RoundTripRegExp_Test_test_info_() {
     *ValueSerializerTest_RoundTripRegExp_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_cbae);
-            string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RoundTripRegExp".as_ptr(),
@@ -18641,7 +18531,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripRegExp_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -18843,11 +18733,11 @@ pub static ValueSerializerTest_DecodeRegExp_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ValueSerializerTest_DecodeRegExp_Test_test_info_() {
     *ValueSerializerTest_DecodeRegExp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e33e);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeRegExp".as_ptr(),
@@ -18857,7 +18747,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeRegExp_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18912,7 +18802,7 @@ impl ValueSerializerTest_DecodeRegExp_Test_TestBody_Lambda_1633 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -18925,7 +18815,7 @@ impl ValueSerializerTest_DecodeRegExp_Test_TestBody_Lambda_1633 {
                             _of: std::marker::PhantomData,
                         },
                         1634,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -18972,7 +18862,7 @@ impl ValueSerializerTest_DecodeRegExp_Test_TestBody_Lambda_1642 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -18985,7 +18875,7 @@ impl ValueSerializerTest_DecodeRegExp_Test_TestBody_Lambda_1642 {
                             _of: std::marker::PhantomData,
                         },
                         1643,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19028,7 +18918,7 @@ impl ValueSerializerTest_DecodeRegExp_Test_TestBody_Lambda_1649 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -19041,7 +18931,7 @@ impl ValueSerializerTest_DecodeRegExp_Test_TestBody_Lambda_1649 {
                             _of: std::marker::PhantomData,
                         },
                         1650,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19104,7 +18994,7 @@ impl ValueSerializerTest_DecodeRegExp_Test_TestBody_Lambda_1665 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -19117,7 +19007,7 @@ impl ValueSerializerTest_DecodeRegExp_Test_TestBody_Lambda_1665 {
                             _of: std::marker::PhantomData,
                         },
                         1666,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19262,11 +19152,11 @@ pub static ValueSerializerTest_DecodeRegExpDotAll_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_ValueSerializerTest_DecodeRegExpDotAll_Test_test_info_() {
     *ValueSerializerTest_DecodeRegExpDotAll_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1d99);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeRegExpDotAll".as_ptr(),
@@ -19276,7 +19166,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeRegExpDotAll_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19331,7 +19221,7 @@ impl ValueSerializerTest_DecodeRegExpDotAll_Test_TestBody_Lambda_1675 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -19344,7 +19234,7 @@ impl ValueSerializerTest_DecodeRegExpDotAll_Test_TestBody_Lambda_1675 {
                             _of: std::marker::PhantomData,
                         },
                         1676,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19391,7 +19281,7 @@ impl ValueSerializerTest_DecodeRegExpDotAll_Test_TestBody_Lambda_1683 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -19404,7 +19294,7 @@ impl ValueSerializerTest_DecodeRegExpDotAll_Test_TestBody_Lambda_1683 {
                             _of: std::marker::PhantomData,
                         },
                         1684,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19519,11 +19409,11 @@ pub static ValueSerializerTest_DecodeLinearRegExp_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_ValueSerializerTest_DecodeLinearRegExp_Test_test_info_() {
     *ValueSerializerTest_DecodeLinearRegExp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_94b6);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeLinearRegExp".as_ptr(),
@@ -19533,7 +19423,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeLinearRegExp_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19588,7 +19478,7 @@ impl ValueSerializerTest_DecodeLinearRegExp_Test_TestBody_Lambda {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -19601,7 +19491,7 @@ impl ValueSerializerTest_DecodeLinearRegExp_Test_TestBody_Lambda {
                             _of: std::marker::PhantomData,
                         },
                         1705,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19710,11 +19600,11 @@ pub static ValueSerializerTest_DecodeHasIndicesRegExp_Test_test_info_: rt::Late<
 
 pub unsafe fn start_ValueSerializerTest_DecodeHasIndicesRegExp_Test_test_info_() {
     *ValueSerializerTest_DecodeHasIndicesRegExp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6c33);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeHasIndicesRegExp".as_ptr(),
@@ -19724,7 +19614,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeHasIndicesRegExp_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19779,7 +19669,7 @@ impl ValueSerializerTest_DecodeHasIndicesRegExp_Test_TestBody_Lambda {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -19792,7 +19682,7 @@ impl ValueSerializerTest_DecodeHasIndicesRegExp_Test_TestBody_Lambda {
                             _of: std::marker::PhantomData,
                         },
                         1723,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -19925,11 +19815,11 @@ pub static ValueSerializerTest_DecodeRegExpUnicodeSets_Test_test_info_: rt::Late
 
 pub unsafe fn start_ValueSerializerTest_DecodeRegExpUnicodeSets_Test_test_info_() {
     *ValueSerializerTest_DecodeRegExpUnicodeSets_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6e8f);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeRegExpUnicodeSets".as_ptr(),
@@ -19939,7 +19829,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeRegExpUnicodeSets_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19994,7 +19884,7 @@ impl ValueSerializerTest_DecodeRegExpUnicodeSets_Test_TestBody_Lambda {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -20007,7 +19897,7 @@ impl ValueSerializerTest_DecodeRegExpUnicodeSets_Test_TestBody_Lambda {
                             _of: std::marker::PhantomData,
                         },
                         1740,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20097,7 +19987,7 @@ impl ValueSerializerTest_RoundTripMap_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -20110,7 +20000,7 @@ impl ValueSerializerTest_RoundTripMap_Test {
                             _of: std::marker::PhantomData,
                         },
                         1757,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20145,7 +20035,7 @@ impl ValueSerializerTest_RoundTripMap_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -20158,7 +20048,7 @@ impl ValueSerializerTest_RoundTripMap_Test {
                             _of: std::marker::PhantomData,
                         },
                         1763,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20193,7 +20083,7 @@ impl ValueSerializerTest_RoundTripMap_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -20206,7 +20096,7 @@ impl ValueSerializerTest_RoundTripMap_Test {
                             _of: std::marker::PhantomData,
                         },
                         1772,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20240,7 +20130,7 @@ impl ValueSerializerTest_RoundTripMap_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -20253,7 +20143,7 @@ impl ValueSerializerTest_RoundTripMap_Test {
                             _of: std::marker::PhantomData,
                         },
                         1780,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20286,11 +20176,11 @@ pub static ValueSerializerTest_RoundTripMap_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ValueSerializerTest_RoundTripMap_Test_test_info_() {
     *ValueSerializerTest_RoundTripMap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4a18);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripMap".as_ptr(),
@@ -20300,7 +20190,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripMap_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20463,11 +20353,11 @@ pub static ValueSerializerTest_DecodeMap_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_ValueSerializerTest_DecodeMap_Test_test_info_() {
     *ValueSerializerTest_DecodeMap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4ab7_04ab7);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeMap".as_ptr(),
@@ -20477,7 +20367,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeMap_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20531,7 +20421,7 @@ impl ValueSerializerTest_DecodeMap_Test_TestBody_Lambda_1790 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -20544,7 +20434,7 @@ impl ValueSerializerTest_DecodeMap_Test_TestBody_Lambda_1790 {
                             _of: std::marker::PhantomData,
                         },
                         1791,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20590,7 +20480,7 @@ impl ValueSerializerTest_DecodeMap_Test_TestBody_Lambda_1799 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -20603,7 +20493,7 @@ impl ValueSerializerTest_DecodeMap_Test_TestBody_Lambda_1799 {
                             _of: std::marker::PhantomData,
                         },
                         1800,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20645,7 +20535,7 @@ impl ValueSerializerTest_DecodeMap_Test_TestBody_Lambda_1811 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -20658,7 +20548,7 @@ impl ValueSerializerTest_DecodeMap_Test_TestBody_Lambda_1811 {
                             _of: std::marker::PhantomData,
                         },
                         1812,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20746,7 +20636,7 @@ impl ValueSerializerTest_RoundTripMapWithTrickyGetters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -20759,7 +20649,7 @@ impl ValueSerializerTest_RoundTripMapWithTrickyGetters_Test {
                             _of: std::marker::PhantomData,
                         },
                         1828,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20792,7 +20682,7 @@ impl ValueSerializerTest_RoundTripMapWithTrickyGetters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -20805,7 +20695,7 @@ impl ValueSerializerTest_RoundTripMapWithTrickyGetters_Test {
                             _of: std::marker::PhantomData,
                         },
                         1840,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -20844,11 +20734,11 @@ pub static ValueSerializerTest_RoundTripMapWithTrickyGetters_Test_test_info_: rt
 
 pub unsafe fn start_ValueSerializerTest_RoundTripMapWithTrickyGetters_Test_test_info_() {
     *ValueSerializerTest_RoundTripMapWithTrickyGetters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fd61);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripMapWithTrickyGetters".as_ptr(),
@@ -20858,7 +20748,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripMapWithTrickyGetters_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20956,7 +20846,7 @@ impl ValueSerializerTest_RoundTripSet_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -20969,7 +20859,7 @@ impl ValueSerializerTest_RoundTripSet_Test {
                             _of: std::marker::PhantomData,
                         },
                         1848,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21005,7 +20895,7 @@ impl ValueSerializerTest_RoundTripSet_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -21018,7 +20908,7 @@ impl ValueSerializerTest_RoundTripSet_Test {
                             _of: std::marker::PhantomData,
                         },
                         1855,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21050,7 +20940,7 @@ impl ValueSerializerTest_RoundTripSet_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -21063,7 +20953,7 @@ impl ValueSerializerTest_RoundTripSet_Test {
                             _of: std::marker::PhantomData,
                         },
                         1864,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21097,7 +20987,7 @@ impl ValueSerializerTest_RoundTripSet_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -21110,7 +21000,7 @@ impl ValueSerializerTest_RoundTripSet_Test {
                             _of: std::marker::PhantomData,
                         },
                         1872,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21143,11 +21033,11 @@ pub static ValueSerializerTest_RoundTripSet_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ValueSerializerTest_RoundTripSet_Test_test_info_() {
     *ValueSerializerTest_RoundTripSet_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3441);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripSet".as_ptr(),
@@ -21157,7 +21047,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripSet_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21319,11 +21209,11 @@ pub static ValueSerializerTest_DecodeSet_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_ValueSerializerTest_DecodeSet_Test_test_info_() {
     *ValueSerializerTest_DecodeSet_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_315c);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeSet".as_ptr(),
@@ -21333,7 +21223,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeSet_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21387,7 +21277,7 @@ impl ValueSerializerTest_DecodeSet_Test_TestBody_Lambda_1882 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -21400,7 +21290,7 @@ impl ValueSerializerTest_DecodeSet_Test_TestBody_Lambda_1882 {
                             _of: std::marker::PhantomData,
                         },
                         1883,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21444,7 +21334,7 @@ impl ValueSerializerTest_DecodeSet_Test_TestBody_Lambda_1892 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -21457,7 +21347,7 @@ impl ValueSerializerTest_DecodeSet_Test_TestBody_Lambda_1892 {
                             _of: std::marker::PhantomData,
                         },
                         1893,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21499,7 +21389,7 @@ impl ValueSerializerTest_DecodeSet_Test_TestBody_Lambda_1902 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -21512,7 +21402,7 @@ impl ValueSerializerTest_DecodeSet_Test_TestBody_Lambda_1902 {
                             _of: std::marker::PhantomData,
                         },
                         1903,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21603,7 +21493,7 @@ impl ValueSerializerTest_RoundTripSetWithTrickyGetters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -21616,7 +21506,7 @@ impl ValueSerializerTest_RoundTripSetWithTrickyGetters_Test {
                             _of: std::marker::PhantomData,
                         },
                         1916,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21647,7 +21537,7 @@ impl ValueSerializerTest_RoundTripSetWithTrickyGetters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -21660,7 +21550,7 @@ impl ValueSerializerTest_RoundTripSetWithTrickyGetters_Test {
                             _of: std::marker::PhantomData,
                         },
                         1928,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21699,11 +21589,11 @@ pub static ValueSerializerTest_RoundTripSetWithTrickyGetters_Test_test_info_: rt
 
 pub unsafe fn start_ValueSerializerTest_RoundTripSetWithTrickyGetters_Test_test_info_() {
     *ValueSerializerTest_RoundTripSetWithTrickyGetters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0259);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripSetWithTrickyGetters".as_ptr(),
@@ -21713,7 +21603,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripSetWithTrickyGetters_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21812,7 +21702,7 @@ impl ValueSerializerTest_RoundTripArrayBuffer_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -21825,7 +21715,7 @@ impl ValueSerializerTest_RoundTripArrayBuffer_Test {
                             _of: std::marker::PhantomData,
                         },
                         1935,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -21951,7 +21841,7 @@ impl ValueSerializerTest_RoundTripArrayBuffer_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -21964,7 +21854,7 @@ impl ValueSerializerTest_RoundTripArrayBuffer_Test {
                             _of: std::marker::PhantomData,
                         },
                         1946,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -22096,11 +21986,11 @@ pub static ValueSerializerTest_RoundTripArrayBuffer_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_ValueSerializerTest_RoundTripArrayBuffer_Test_test_info_() {
     *ValueSerializerTest_RoundTripArrayBuffer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c298);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripArrayBuffer".as_ptr(),
@@ -22110,7 +22000,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripArrayBuffer_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22213,7 +22103,7 @@ impl ValueSerializerTest_RoundTripResizableArrayBuffer_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -22226,7 +22116,7 @@ impl ValueSerializerTest_RoundTripResizableArrayBuffer_Test {
                             _of: std::marker::PhantomData,
                         },
                         1962,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -22348,11 +22238,11 @@ pub static ValueSerializerTest_RoundTripResizableArrayBuffer_Test_test_info_: rt
 
 pub unsafe fn start_ValueSerializerTest_RoundTripResizableArrayBuffer_Test_test_info_() {
     *ValueSerializerTest_RoundTripResizableArrayBuffer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_737e);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripResizableArrayBuffer".as_ptr(),
@@ -22362,7 +22252,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripResizableArrayBuffer_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22522,11 +22412,11 @@ pub static ValueSerializerTest_DecodeArrayBuffer_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_ValueSerializerTest_DecodeArrayBuffer_Test_test_info_() {
     *ValueSerializerTest_DecodeArrayBuffer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_510d);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeArrayBuffer".as_ptr(),
@@ -22536,7 +22426,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeArrayBuffer_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22591,7 +22481,7 @@ impl ValueSerializerTest_DecodeArrayBuffer_Test_TestBody_Lambda_1975 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -22604,7 +22494,7 @@ impl ValueSerializerTest_DecodeArrayBuffer_Test_TestBody_Lambda_1975 {
                             _of: std::marker::PhantomData,
                         },
                         1976,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -22676,7 +22566,7 @@ impl ValueSerializerTest_DecodeArrayBuffer_Test_TestBody_Lambda_1984 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -22689,7 +22579,7 @@ impl ValueSerializerTest_DecodeArrayBuffer_Test_TestBody_Lambda_1984 {
                             _of: std::marker::PhantomData,
                         },
                         1985,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -22842,11 +22732,11 @@ pub static ValueSerializerTest_DecodeInvalidArrayBuffer_Test_test_info_: rt::Lat
 
 pub unsafe fn start_ValueSerializerTest_DecodeInvalidArrayBuffer_Test_test_info_() {
     *ValueSerializerTest_DecodeInvalidArrayBuffer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_940d);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeInvalidArrayBuffer".as_ptr(),
@@ -22856,7 +22746,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeInvalidArrayBuffer_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22977,11 +22867,11 @@ pub static ValueSerializerTest_DecodeInvalidResizableArrayBuffer_Test_test_info_
 
 pub unsafe fn start_ValueSerializerTest_DecodeInvalidResizableArrayBuffer_Test_test_info_() {
     *ValueSerializerTest_DecodeInvalidResizableArrayBuffer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c9dc);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeInvalidResizableArrayBuffer".as_ptr(),
@@ -22991,7 +22881,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeInvalidResizableArrayBuffer_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23198,7 +23088,7 @@ impl ValueSerializerTest_DecodeArrayBufferOOM_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -23211,7 +23101,7 @@ impl ValueSerializerTest_DecodeArrayBufferOOM_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2037,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -23236,7 +23126,7 @@ impl ValueSerializerTest_DecodeArrayBufferOOM_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -23249,7 +23139,7 @@ impl ValueSerializerTest_DecodeArrayBufferOOM_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2038,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -23276,7 +23166,7 @@ impl ValueSerializerTest_DecodeArrayBufferOOM_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_9, Message);
-                        rt::temp!(t_12, string);
+                        rt::temp!(t_12, basic_string<i8>);
                         rt::temp!(t_11, AssertHelper);
                         Message::ctor(t_9.p());
                         let a_10 = t_9.live() as *const Message;
@@ -23289,7 +23179,7 @@ impl ValueSerializerTest_DecodeArrayBufferOOM_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2039,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_12.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -23313,7 +23203,7 @@ impl ValueSerializerTest_DecodeArrayBufferOOM_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_13, Message);
-                        rt::temp!(t_16, string);
+                        rt::temp!(t_16, basic_string<i8>);
                         rt::temp!(t_15, AssertHelper);
                         Message::ctor(t_13.p());
                         let a_14 = t_13.live() as *const Message;
@@ -23326,7 +23216,7 @@ impl ValueSerializerTest_DecodeArrayBufferOOM_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2040,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_16.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -23357,11 +23247,11 @@ pub static ValueSerializerTest_DecodeArrayBufferOOM_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_ValueSerializerTest_DecodeArrayBufferOOM_Test_test_info_() {
     *ValueSerializerTest_DecodeArrayBufferOOM_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_74c7);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeArrayBufferOOM".as_ptr(),
@@ -23371,7 +23261,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeArrayBufferOOM_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23484,13 +23374,9 @@ impl ValueSerializerTestWithArrayBufferTransfer {
             let _scope = rt::guard(scope);
             PersistentBase::<ArrayBuffer>::v8_Reset_Isolate_ptr_T_465_379b9(
                 &raw mut (*this).input_buffer_.base,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &ArrayBuffer::New_usize(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     0,
                     backing_store_initialization_mode::kZeroInitialized,
                 ),
@@ -23502,13 +23388,9 @@ impl ValueSerializerTestWithArrayBufferTransfer {
             let _scope_2 = rt::guard(scope);
             PersistentBase::<ArrayBuffer>::v8_Reset_Isolate_ptr_T_465_379b9(
                 &raw mut (*this).output_buffer_.base,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &ArrayBuffer::New_usize(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     Self::kTestByteLength,
                     backing_store_initialization_mode::kZeroInitialized,
                 ),
@@ -23537,9 +23419,7 @@ impl ValueSerializerTestWithArrayBufferTransfer {
     pub unsafe fn input_buffer(this: *mut Self) -> Local<ArrayBuffer> {
         PersistentBase::<ArrayBuffer>::Get(
             &raw const (*this).input_buffer_.base,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
         )
     }
 
@@ -23547,9 +23427,7 @@ impl ValueSerializerTestWithArrayBufferTransfer {
     pub unsafe fn output_buffer(this: *mut Self) -> Local<ArrayBuffer> {
         PersistentBase::<ArrayBuffer>::Get(
             &raw const (*this).output_buffer_.base,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
         )
     }
 
@@ -23652,7 +23530,7 @@ impl ValueSerializerTestWithArrayBufferTransfer_RoundTripArrayBufferTransfer_Tes
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -23665,7 +23543,7 @@ impl ValueSerializerTestWithArrayBufferTransfer_RoundTripArrayBufferTransfer_Tes
                             _of: std::marker::PhantomData,
                         },
                         2084,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23719,9 +23597,7 @@ impl ValueSerializerTestWithArrayBufferTransfer_RoundTripArrayBufferTransfer_Tes
             rt::local!(scope, Context_Scope);
             Context_Scope::ctor(scope, ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest));
             let _scope = rt::guard(scope);
-            object = Object::New(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+            object = Object::New(TestWithIsolate::isolate(this as *const TestWithIsolate));
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
@@ -23746,7 +23622,7 @@ impl ValueSerializerTestWithArrayBufferTransfer_RoundTripArrayBufferTransfer_Tes
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_8, Message);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         rt::temp!(t_10, AssertHelper);
                         Message::ctor(t_8.p());
                         let a_9 = t_8.live() as *const Message;
@@ -23759,7 +23635,7 @@ impl ValueSerializerTestWithArrayBufferTransfer_RoundTripArrayBufferTransfer_Tes
                                 _of: std::marker::PhantomData,
                             },
                             2095,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(t_11.p(), &raw const gtest_are_.assertion_result, c"object ->CreateDataProperty(serialization_context(), StringFromUtf8(\"a\"), input_buffer()) .FromMaybe(false)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_11.live()
                             }),
@@ -23792,7 +23668,7 @@ impl ValueSerializerTestWithArrayBufferTransfer_RoundTripArrayBufferTransfer_Tes
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_12, Message);
-                        rt::temp!(t_15, string);
+                        rt::temp!(t_15, basic_string<i8>);
                         rt::temp!(t_14, AssertHelper);
                         Message::ctor(t_12.p());
                         let a_13 = t_12.live() as *const Message;
@@ -23805,7 +23681,7 @@ impl ValueSerializerTestWithArrayBufferTransfer_RoundTripArrayBufferTransfer_Tes
                                 _of: std::marker::PhantomData,
                             },
                             2099,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(t_15.p(), &raw const gtest_are_.assertion_result, c"object ->CreateDataProperty(serialization_context(), StringFromUtf8(\"b\"), input_buffer()) .FromMaybe(false)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_15.live()
                             }),
@@ -23845,14 +23721,18 @@ pub static ValueSerializerTestWithArrayBufferTransfer_RoundTripArrayBufferTransf
 
 pub unsafe fn start_ValueSerializerTestWithArrayBufferTransfer_RoundTripArrayBufferTransfer_Test_test_info_() {
     *ValueSerializerTestWithArrayBufferTransfer_RoundTripArrayBufferTransfer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3bfc_c3bfc);
-        string::ctor_0(t_1.p(), c"ValueSerializerTestWithArrayBufferTransfer".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"ValueSerializerTestWithArrayBufferTransfer".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(t_1.live(), c"RoundTripArrayBufferTransfer".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 2082);
             t_2.live()
@@ -23925,14 +23805,8 @@ pub static ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test_VTABLE: 
 
 impl ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let _isolate_scope =
-            rt::scoped(Isolate_Scope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
-        let _handle_scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _isolate_scope = rt::scoped(Isolate_Scope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(
             context_scope,
@@ -23940,9 +23814,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test {
         );
         let _context_scope = rt::guard(context_scope);
         let input_ab = ArrayBuffer::New_usize(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             4,
             backing_store_initialization_mode::kZeroInitialized,
         );
@@ -23965,9 +23837,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test {
             .op_arrow()
             .internal_op_arrow_const_e867b()
             .op_arrow(),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ) as *mut Isolate,
+            TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut Isolate,
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -23980,7 +23850,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -23993,7 +23863,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test {
                             _of: std::marker::PhantomData,
                         },
                         2117,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24011,9 +23881,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test {
         rt::local!(serializer, ValueSerializer);
         ValueSerializer::ctor(
             serializer,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             value_serializer_shared_immutable_array_buffer_mode::kEnabled,
         );
         let _serializer = rt::guard(serializer);
@@ -24034,7 +23902,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -24047,7 +23915,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test {
                             _of: std::marker::PhantomData,
                         },
                         2123,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24067,9 +23935,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test {
         rt::local!(deserializer, ValueDeserializer);
         ValueDeserializer::ctor(
             deserializer,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             data.first,
             data.second,
         );
@@ -24094,7 +23960,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -24107,7 +23973,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test {
                             _of: std::marker::PhantomData,
                         },
                         2130,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24138,7 +24004,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -24151,7 +24017,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test {
                             _of: std::marker::PhantomData,
                         },
                         2134,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24179,7 +24045,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_21, basic_string<i8>);
                     rt::temp!(t_20, AssertHelper);
                     Message::ctor(t_18.p());
                     let a_19 = t_18.live() as *const Message;
@@ -24192,7 +24058,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test {
                             _of: std::marker::PhantomData,
                         },
                         2136,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24263,11 +24129,11 @@ pub static ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test_test_inf
 
 pub unsafe fn start_ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test_test_info_() {
     *ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9e57);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripImmutableArrayBufferShared".as_ptr(),
@@ -24277,7 +24143,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripImmutableArrayBufferShared_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24374,14 +24240,8 @@ pub static ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared_Test_VTA
 
 impl ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let _isolate_scope =
-            rt::scoped(Isolate_Scope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
-        let _handle_scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _isolate_scope = rt::scoped(Isolate_Scope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(
             context_scope,
@@ -24389,9 +24249,7 @@ impl ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared_Test {
         );
         let _context_scope = rt::guard(context_scope);
         let input_ab = ArrayBuffer::New_usize(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             0,
             backing_store_initialization_mode::kZeroInitialized,
         );
@@ -24403,9 +24261,7 @@ impl ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared_Test {
             .op_arrow()
             .internal_op_arrow_const_e867b()
             .op_arrow(),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ) as *mut Isolate,
+            TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut Isolate,
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -24418,7 +24274,7 @@ impl ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -24431,7 +24287,7 @@ impl ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared_Test {
                             _of: std::marker::PhantomData,
                         },
                         2151,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24449,9 +24305,7 @@ impl ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared_Test {
         rt::local!(serializer, ValueSerializer);
         ValueSerializer::ctor(
             serializer,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             value_serializer_shared_immutable_array_buffer_mode::kEnabled,
         );
         let _serializer = rt::guard(serializer);
@@ -24472,7 +24326,7 @@ impl ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -24485,7 +24339,7 @@ impl ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared_Test {
                             _of: std::marker::PhantomData,
                         },
                         2157,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24505,9 +24359,7 @@ impl ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared_Test {
         rt::local!(deserializer, ValueDeserializer);
         ValueDeserializer::ctor(
             deserializer,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             data.first,
             data.second,
         );
@@ -24532,7 +24384,7 @@ impl ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -24545,7 +24397,7 @@ impl ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared_Test {
                             _of: std::marker::PhantomData,
                         },
                         2164,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24576,7 +24428,7 @@ impl ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -24589,7 +24441,7 @@ impl ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared_Test {
                             _of: std::marker::PhantomData,
                         },
                         2168,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24617,7 +24469,7 @@ impl ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_21, basic_string<i8>);
                     rt::temp!(t_20, AssertHelper);
                     Message::ctor(t_18.p());
                     let a_19 = t_18.live() as *const Message;
@@ -24630,7 +24482,7 @@ impl ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared_Test {
                             _of: std::marker::PhantomData,
                         },
                         2170,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24691,11 +24543,11 @@ pub static ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared_Test_tes
 
 pub unsafe fn start_ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared_Test_test_info_() {
     *ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4076);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripEmptyImmutableArrayBufferShared".as_ptr(),
@@ -24705,7 +24557,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripEmptyImmutableArrayBufferShared
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24799,14 +24651,8 @@ pub static ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopied_Test_V
 
 impl ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopied_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let _isolate_scope =
-            rt::scoped(Isolate_Scope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
-        let _handle_scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _isolate_scope = rt::scoped(Isolate_Scope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(
             context_scope,
@@ -24814,9 +24660,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopied_Test {
         );
         let _context_scope = rt::guard(context_scope);
         let input_ab = ArrayBuffer::New_usize(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             4,
             backing_store_initialization_mode::kZeroInitialized,
         );
@@ -24840,9 +24684,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopied_Test {
             .op_arrow()
             .internal_op_arrow_const_e867b()
             .op_arrow(),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ) as *mut Isolate,
+            TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut Isolate,
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -24855,7 +24697,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopied_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -24868,7 +24710,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopied_Test {
                             _of: std::marker::PhantomData,
                         },
                         2186,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24886,9 +24728,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopied_Test {
         rt::local!(serializer, ValueSerializer);
         ValueSerializer::ctor(
             serializer,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             value_serializer_shared_immutable_array_buffer_mode::kDisabled,
         );
         let _serializer = rt::guard(serializer);
@@ -24909,7 +24749,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopied_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -24922,7 +24762,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopied_Test {
                             _of: std::marker::PhantomData,
                         },
                         2191,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24942,9 +24782,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopied_Test {
         rt::local!(deserializer, ValueDeserializer);
         ValueDeserializer::ctor(
             deserializer,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             data.first,
             data.second,
         );
@@ -24964,7 +24802,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopied_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -24977,7 +24815,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopied_Test {
                             _of: std::marker::PhantomData,
                         },
                         2196,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25008,7 +24846,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopied_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -25021,7 +24859,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopied_Test {
                             _of: std::marker::PhantomData,
                         },
                         2200,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25049,7 +24887,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopied_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -25062,7 +24900,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopied_Test {
                             _of: std::marker::PhantomData,
                         },
                         2202,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25176,11 +25014,11 @@ pub static ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopied_Test_t
 
 pub unsafe fn start_ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopied_Test_test_info_() {
     *ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopied_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4e5b);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripImmutableArrayBufferDefaultCopied".as_ptr(),
@@ -25190,7 +25028,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripImmutableArrayBufferDefaultCopi
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -25297,14 +25135,8 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_Test {
         );
         let _scope_js_postmessage_share_immutable_arraybuffer0 =
             rt::guard(scope_js_postmessage_share_immutable_arraybuffer0);
-        let _isolate_scope =
-            rt::scoped(Isolate_Scope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
-        let _handle_scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _isolate_scope = rt::scoped(Isolate_Scope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(
             context_scope,
@@ -25312,9 +25144,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_Test {
         );
         let _context_scope = rt::guard(context_scope);
         let input_ab = ArrayBuffer::New_usize(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             4,
             backing_store_initialization_mode::kZeroInitialized,
         );
@@ -25338,9 +25168,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_Test {
             .op_arrow()
             .internal_op_arrow_const_e867b()
             .op_arrow(),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ) as *mut Isolate,
+            TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut Isolate,
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -25353,7 +25181,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -25366,7 +25194,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_Test {
                             _of: std::marker::PhantomData,
                         },
                         2222,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25384,9 +25212,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_Test {
         rt::local!(serializer, ValueSerializer);
         ValueSerializer::ctor(
             serializer,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             value_serializer_shared_immutable_array_buffer_mode::kEnabled,
         );
         let _serializer = rt::guard(serializer);
@@ -25407,7 +25233,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -25420,7 +25246,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_Test {
                             _of: std::marker::PhantomData,
                         },
                         2228,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25440,9 +25266,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_Test {
         rt::local!(deserializer, ValueDeserializer);
         ValueDeserializer::ctor(
             deserializer,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             data.first,
             data.second,
         );
@@ -25462,7 +25286,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -25475,7 +25299,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_Test {
                             _of: std::marker::PhantomData,
                         },
                         2233,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25506,7 +25330,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -25519,7 +25343,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_Test {
                             _of: std::marker::PhantomData,
                         },
                         2237,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25547,7 +25371,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -25560,7 +25384,7 @@ impl ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_Test {
                             _of: std::marker::PhantomData,
                         },
                         2239,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25675,11 +25499,11 @@ pub static ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_T
 
 pub unsafe fn start_ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_Test_test_info_() {
     *ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisabledCopied_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_44fc_d44fc);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripImmutableArrayBufferFlagDisabledCopied".as_ptr(),
@@ -25689,7 +25513,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripImmutableArrayBufferFlagDisable
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -25798,7 +25622,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -25811,7 +25635,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2266,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25959,7 +25783,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -25972,7 +25796,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2266,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26120,7 +25944,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -26133,7 +25957,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2266,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26281,7 +26105,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -26294,7 +26118,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2266,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26442,7 +26266,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_65, Message);
-                    rt::temp!(t_68, string);
+                    rt::temp!(t_68, basic_string<i8>);
                     rt::temp!(t_67, AssertHelper);
                     Message::ctor(t_65.p());
                     let a_66 = t_65.live() as *const Message;
@@ -26455,7 +26279,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2266,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_68.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26603,7 +26427,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_81, Message);
-                    rt::temp!(t_84, string);
+                    rt::temp!(t_84, basic_string<i8>);
                     rt::temp!(t_83, AssertHelper);
                     Message::ctor(t_81.p());
                     let a_82 = t_81.live() as *const Message;
@@ -26616,7 +26440,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2266,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_84.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26764,7 +26588,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_97, Message);
-                    rt::temp!(t_100, string);
+                    rt::temp!(t_100, basic_string<i8>);
                     rt::temp!(t_99, AssertHelper);
                     Message::ctor(t_97.p());
                     let a_98 = t_97.live() as *const Message;
@@ -26777,7 +26601,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2266,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_100.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26925,7 +26749,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_113, Message);
-                    rt::temp!(t_116, string);
+                    rt::temp!(t_116, basic_string<i8>);
                     rt::temp!(t_115, AssertHelper);
                     Message::ctor(t_113.p());
                     let a_114 = t_113.live() as *const Message;
@@ -26938,7 +26762,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2266,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_116.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27087,7 +26911,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_129, Message);
-                    rt::temp!(t_132, string);
+                    rt::temp!(t_132, basic_string<i8>);
                     rt::temp!(t_131, AssertHelper);
                     Message::ctor(t_129.p());
                     let a_130 = t_129.live() as *const Message;
@@ -27100,7 +26924,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2266,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_132.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27248,7 +27072,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_145, Message);
-                    rt::temp!(t_148, string);
+                    rt::temp!(t_148, basic_string<i8>);
                     rt::temp!(t_147, AssertHelper);
                     Message::ctor(t_145.p());
                     let a_146 = t_145.live() as *const Message;
@@ -27261,7 +27085,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2266,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_148.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27409,7 +27233,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_161, Message);
-                    rt::temp!(t_164, string);
+                    rt::temp!(t_164, basic_string<i8>);
                     rt::temp!(t_163, AssertHelper);
                     Message::ctor(t_161.p());
                     let a_162 = t_161.live() as *const Message;
@@ -27422,7 +27246,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2266,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_164.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27570,7 +27394,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_177, Message);
-                    rt::temp!(t_180, string);
+                    rt::temp!(t_180, basic_string<i8>);
                     rt::temp!(t_179, AssertHelper);
                     Message::ctor(t_177.p());
                     let a_178 = t_177.live() as *const Message;
@@ -27583,7 +27407,7 @@ impl ValueSerializerTest_RoundTripTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2266,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_180.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27779,11 +27603,11 @@ pub static ValueSerializerTest_RoundTripTypedArray_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_ValueSerializerTest_RoundTripTypedArray_Test_test_info_() {
     *ValueSerializerTest_RoundTripTypedArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_50af);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripTypedArray".as_ptr(),
@@ -27793,7 +27617,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripTypedArray_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27904,7 +27728,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -27917,7 +27741,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2317,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -28068,7 +27892,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -28081,7 +27905,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2317,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -28232,7 +28056,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -28245,7 +28069,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2317,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -28396,7 +28220,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -28409,7 +28233,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2317,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -28560,7 +28384,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_65, Message);
-                    rt::temp!(t_68, string);
+                    rt::temp!(t_68, basic_string<i8>);
                     rt::temp!(t_67, AssertHelper);
                     Message::ctor(t_65.p());
                     let a_66 = t_65.live() as *const Message;
@@ -28573,7 +28397,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2317,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_68.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -28724,7 +28548,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_81, Message);
-                    rt::temp!(t_84, string);
+                    rt::temp!(t_84, basic_string<i8>);
                     rt::temp!(t_83, AssertHelper);
                     Message::ctor(t_81.p());
                     let a_82 = t_81.live() as *const Message;
@@ -28737,7 +28561,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2317,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_84.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -28888,7 +28712,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_97, Message);
-                    rt::temp!(t_100, string);
+                    rt::temp!(t_100, basic_string<i8>);
                     rt::temp!(t_99, AssertHelper);
                     Message::ctor(t_97.p());
                     let a_98 = t_97.live() as *const Message;
@@ -28901,7 +28725,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2317,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_100.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -29052,7 +28876,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_113, Message);
-                    rt::temp!(t_116, string);
+                    rt::temp!(t_116, basic_string<i8>);
                     rt::temp!(t_115, AssertHelper);
                     Message::ctor(t_113.p());
                     let a_114 = t_113.live() as *const Message;
@@ -29065,7 +28889,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2317,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_116.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -29216,7 +29040,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_129, Message);
-                    rt::temp!(t_132, string);
+                    rt::temp!(t_132, basic_string<i8>);
                     rt::temp!(t_131, AssertHelper);
                     Message::ctor(t_129.p());
                     let a_130 = t_129.live() as *const Message;
@@ -29229,7 +29053,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2317,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_132.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -29380,7 +29204,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_145, Message);
-                    rt::temp!(t_148, string);
+                    rt::temp!(t_148, basic_string<i8>);
                     rt::temp!(t_147, AssertHelper);
                     Message::ctor(t_145.p());
                     let a_146 = t_145.live() as *const Message;
@@ -29393,7 +29217,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2317,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_148.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -29544,7 +29368,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_161, Message);
-                    rt::temp!(t_164, string);
+                    rt::temp!(t_164, basic_string<i8>);
                     rt::temp!(t_163, AssertHelper);
                     Message::ctor(t_161.p());
                     let a_162 = t_161.live() as *const Message;
@@ -29557,7 +29381,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2317,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_164.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -29708,7 +29532,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_177, Message);
-                    rt::temp!(t_180, string);
+                    rt::temp!(t_180, basic_string<i8>);
                     rt::temp!(t_179, AssertHelper);
                     Message::ctor(t_177.p());
                     let a_178 = t_177.live() as *const Message;
@@ -29721,7 +29545,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2317,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_180.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -29873,11 +29697,11 @@ pub static ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test_t
 
 pub unsafe fn start_ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test_test_info_() {
     *ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_28ee_f28ee);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripRabBackedLengthTrackingTypedArray".as_ptr(),
@@ -29887,7 +29711,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripRabBackedLengthTrackingTypedArr
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30000,7 +29824,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -30013,7 +29837,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2341,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30164,7 +29988,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -30177,7 +30001,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2341,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30328,7 +30152,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -30341,7 +30165,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2341,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30492,7 +30316,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -30505,7 +30329,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2341,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30656,7 +30480,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_65, Message);
-                    rt::temp!(t_68, string);
+                    rt::temp!(t_68, basic_string<i8>);
                     rt::temp!(t_67, AssertHelper);
                     Message::ctor(t_65.p());
                     let a_66 = t_65.live() as *const Message;
@@ -30669,7 +30493,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2341,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_68.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30820,7 +30644,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_81, Message);
-                    rt::temp!(t_84, string);
+                    rt::temp!(t_84, basic_string<i8>);
                     rt::temp!(t_83, AssertHelper);
                     Message::ctor(t_81.p());
                     let a_82 = t_81.live() as *const Message;
@@ -30833,7 +30657,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2341,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_84.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30984,7 +30808,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_97, Message);
-                    rt::temp!(t_100, string);
+                    rt::temp!(t_100, basic_string<i8>);
                     rt::temp!(t_99, AssertHelper);
                     Message::ctor(t_97.p());
                     let a_98 = t_97.live() as *const Message;
@@ -30997,7 +30821,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2341,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_100.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -31148,7 +30972,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_113, Message);
-                    rt::temp!(t_116, string);
+                    rt::temp!(t_116, basic_string<i8>);
                     rt::temp!(t_115, AssertHelper);
                     Message::ctor(t_113.p());
                     let a_114 = t_113.live() as *const Message;
@@ -31161,7 +30985,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2341,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_116.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -31312,7 +31136,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_129, Message);
-                    rt::temp!(t_132, string);
+                    rt::temp!(t_132, basic_string<i8>);
                     rt::temp!(t_131, AssertHelper);
                     Message::ctor(t_129.p());
                     let a_130 = t_129.live() as *const Message;
@@ -31325,7 +31149,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2341,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_132.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -31476,7 +31300,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_145, Message);
-                    rt::temp!(t_148, string);
+                    rt::temp!(t_148, basic_string<i8>);
                     rt::temp!(t_147, AssertHelper);
                     Message::ctor(t_145.p());
                     let a_146 = t_145.live() as *const Message;
@@ -31489,7 +31313,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2341,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_148.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -31640,7 +31464,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_161, Message);
-                    rt::temp!(t_164, string);
+                    rt::temp!(t_164, basic_string<i8>);
                     rt::temp!(t_163, AssertHelper);
                     Message::ctor(t_161.p());
                     let a_162 = t_161.live() as *const Message;
@@ -31653,7 +31477,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2341,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_164.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -31804,7 +31628,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_177, Message);
-                    rt::temp!(t_180, string);
+                    rt::temp!(t_180, basic_string<i8>);
                     rt::temp!(t_179, AssertHelper);
                     Message::ctor(t_177.p());
                     let a_178 = t_177.live() as *const Message;
@@ -31817,7 +31641,7 @@ impl ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         2341,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_180.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -31969,11 +31793,11 @@ pub static ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Tes
 
 pub unsafe fn start_ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test_test_info_() {
     *ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTypedArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6002);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripRabBackedNonLengthTrackingTypedArray".as_ptr(),
@@ -31983,7 +31807,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripRabBackedNonLengthTrackingTyped
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -32331,11 +32155,11 @@ pub static ValueSerializerTest_DecodeTypedArray_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_ValueSerializerTest_DecodeTypedArray_Test_test_info_() {
     *ValueSerializerTest_DecodeTypedArray_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2143);
-            string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"DecodeTypedArray".as_ptr(),
@@ -32345,7 +32169,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeTypedArray_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -32400,7 +32224,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2351 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -32413,7 +32237,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2351 {
                             _of: std::marker::PhantomData,
                         },
                         2352,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -32512,7 +32336,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2362 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -32525,7 +32349,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2362 {
                             _of: std::marker::PhantomData,
                         },
                         2363,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -32624,7 +32448,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2374 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -32637,7 +32461,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2374 {
                             _of: std::marker::PhantomData,
                         },
                         2375,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -32736,7 +32560,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2385 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -32749,7 +32573,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2385 {
                             _of: std::marker::PhantomData,
                         },
                         2386,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -32848,7 +32672,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2396 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -32861,7 +32685,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2396 {
                             _of: std::marker::PhantomData,
                         },
                         2397,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -32960,7 +32784,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2407 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -32973,7 +32797,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2407 {
                             _of: std::marker::PhantomData,
                         },
                         2408,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -33072,7 +32896,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2418 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -33085,7 +32909,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2418 {
                             _of: std::marker::PhantomData,
                         },
                         2419,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -33184,7 +33008,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2430 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -33197,7 +33021,7 @@ impl ValueSerializerTest_DecodeTypedArray_Test_TestBody_Lambda_2430 {
                             _of: std::marker::PhantomData,
                         },
                         2431,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -33688,11 +33512,11 @@ pub static ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_test_i
 
 pub unsafe fn start_ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_test_info_() {
     *ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_97f2);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeTypedArrayBackwardsCompatiblity".as_ptr(),
@@ -33702,7 +33526,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33759,7 +33583,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lam
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -33772,7 +33596,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lam
                             _of: std::marker::PhantomData,
                         },
                         2493,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -33871,7 +33695,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lam
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -33884,7 +33708,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lam
                             _of: std::marker::PhantomData,
                         },
                         2505,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -33983,7 +33807,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lam
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -33996,7 +33820,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lam
                             _of: std::marker::PhantomData,
                         },
                         2517,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -34095,7 +33919,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lam
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -34108,7 +33932,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lam
                             _of: std::marker::PhantomData,
                         },
                         2529,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -34207,7 +34031,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lam
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -34220,7 +34044,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lam
                             _of: std::marker::PhantomData,
                         },
                         2540,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -34319,7 +34143,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lam
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -34332,7 +34156,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lam
                             _of: std::marker::PhantomData,
                         },
                         2551,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -34431,7 +34255,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lam
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -34444,7 +34268,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lam
                             _of: std::marker::PhantomData,
                         },
                         2562,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -34543,7 +34367,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lam
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -34556,7 +34380,7 @@ impl ValueSerializerTest_DecodeTypedArrayBackwardsCompatiblity_Test_TestBody_Lam
                             _of: std::marker::PhantomData,
                         },
                         2574,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -34808,7 +34632,7 @@ impl ValueSerializerTest_DecodeTypedArrayBrokenData_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_3, Message);
-                    rt::temp!(t_6, string);
+                    rt::temp!(t_6, basic_string<i8>);
                     rt::temp!(t_5, AssertHelper);
                     Message::ctor(t_3.p());
                     let a_4 = t_3.live() as *const Message;
@@ -34821,7 +34645,7 @@ impl ValueSerializerTest_DecodeTypedArrayBrokenData_Test {
                             _of: std::marker::PhantomData,
                         },
                         2643,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_6.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -34856,11 +34680,11 @@ pub static ValueSerializerTest_DecodeTypedArrayBrokenData_Test_test_info_: rt::L
 
 pub unsafe fn start_ValueSerializerTest_DecodeTypedArrayBrokenData_Test_test_info_() {
     *ValueSerializerTest_DecodeTypedArrayBrokenData_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_833c_f833c);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeTypedArrayBrokenData".as_ptr(),
@@ -34870,7 +34694,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeTypedArrayBrokenData_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34971,9 +34795,7 @@ impl ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Test {
         rt::local!(deserializer, ValueDeserializer);
         ValueDeserializer::ctor_Delegate_ptr(
             deserializer,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Test_TestBody_data.p() as *const u8,
             size_of::<[u8; 26]>(),
             std::ptr::null_mut::<ValueDeserializer_Delegate>(),
@@ -34990,7 +34812,7 @@ impl ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -35003,7 +34825,7 @@ impl ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         2666,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -35032,7 +34854,7 @@ impl ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -35045,7 +34867,7 @@ impl ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         2669,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -35072,7 +34894,7 @@ impl ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -35085,7 +34907,7 @@ impl ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         2670,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -35114,7 +34936,7 @@ impl ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -35127,7 +34949,7 @@ impl ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         2673,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -35154,7 +34976,7 @@ impl ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -35167,7 +34989,7 @@ impl ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         2674,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -35203,7 +35025,7 @@ impl ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -35216,7 +35038,7 @@ impl ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         2678,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -35247,11 +35069,11 @@ pub static ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Test_test_in
 
 pub unsafe fn start_ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Test_test_info_() {
     *ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f673);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeTypedArrayBrokenDataMultiValue".as_ptr(),
@@ -35261,7 +35083,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeTypedArrayBrokenDataMultiValue_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35453,11 +35275,11 @@ pub static ValueSerializerTest_DecodeInvalidTypedArray_Test_test_info_: rt::Late
 
 pub unsafe fn start_ValueSerializerTest_DecodeInvalidTypedArray_Test_test_info_() {
     *ValueSerializerTest_DecodeInvalidTypedArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_004c);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeInvalidTypedArray".as_ptr(),
@@ -35467,7 +35289,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeInvalidTypedArray_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35568,7 +35390,7 @@ impl ValueSerializerTest_RoundTripDataView_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -35581,7 +35403,7 @@ impl ValueSerializerTest_RoundTripDataView_Test {
                             _of: std::marker::PhantomData,
                         },
                         2701,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -35765,11 +35587,11 @@ pub static ValueSerializerTest_RoundTripDataView_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_ValueSerializerTest_RoundTripDataView_Test_test_info_() {
     *ValueSerializerTest_RoundTripDataView_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e211);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripDataView".as_ptr(),
@@ -35779,7 +35601,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripDataView_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35898,11 +35720,11 @@ pub static ValueSerializerTest_DecodeDataView_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ValueSerializerTest_DecodeDataView_Test_test_info_() {
     *ValueSerializerTest_DecodeDataView_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_55f1);
-            string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"DecodeDataView".as_ptr(),
@@ -35912,7 +35734,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeDataView_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -35967,7 +35789,7 @@ impl ValueSerializerTest_DecodeDataView_Test_TestBody_Lambda {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -35980,7 +35802,7 @@ impl ValueSerializerTest_DecodeDataView_Test_TestBody_Lambda {
                             _of: std::marker::PhantomData,
                         },
                         2720,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -36157,7 +35979,7 @@ impl ValueSerializerTest_RoundTripRabBackedDataView_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -36170,7 +35992,7 @@ impl ValueSerializerTest_RoundTripRabBackedDataView_Test {
                             _of: std::marker::PhantomData,
                         },
                         2732,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -36353,11 +36175,11 @@ pub static ValueSerializerTest_RoundTripRabBackedDataView_Test_test_info_: rt::L
 
 pub unsafe fn start_ValueSerializerTest_RoundTripRabBackedDataView_Test_test_info_() {
     *ValueSerializerTest_RoundTripRabBackedDataView_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bd85);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripRabBackedDataView".as_ptr(),
@@ -36367,7 +36189,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripRabBackedDataView_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36474,7 +36296,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingDataView_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -36487,7 +36309,7 @@ impl ValueSerializerTest_RoundTripRabBackedLengthTrackingDataView_Test {
                             _of: std::marker::PhantomData,
                         },
                         2748,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -36672,11 +36494,11 @@ pub static ValueSerializerTest_RoundTripRabBackedLengthTrackingDataView_Test_tes
 
 pub unsafe fn start_ValueSerializerTest_RoundTripRabBackedLengthTrackingDataView_Test_test_info_() {
     *ValueSerializerTest_RoundTripRabBackedLengthTrackingDataView_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d4b9_9d4b9);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripRabBackedLengthTrackingDataView".as_ptr(),
@@ -36686,7 +36508,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripRabBackedLengthTrackingDataView
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36815,11 +36637,11 @@ pub static ValueSerializerTest_DecodeDataViewBackwardsCompatibility_Test_test_in
 
 pub unsafe fn start_ValueSerializerTest_DecodeDataViewBackwardsCompatibility_Test_test_info_() {
     *ValueSerializerTest_DecodeDataViewBackwardsCompatibility_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a539_7a539);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeDataViewBackwardsCompatibility".as_ptr(),
@@ -36829,7 +36651,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeDataViewBackwardsCompatibility_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36886,7 +36708,7 @@ impl ValueSerializerTest_DecodeDataViewBackwardsCompatibility_Test_TestBody_Lamb
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -36899,7 +36721,7 @@ impl ValueSerializerTest_DecodeDataViewBackwardsCompatibility_Test_TestBody_Lamb
                             _of: std::marker::PhantomData,
                         },
                         2767,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -37095,11 +36917,11 @@ pub static ValueSerializerTest_DecodeArrayWithLengthProperty1_Test_test_info_: r
 
 pub unsafe fn start_ValueSerializerTest_DecodeArrayWithLengthProperty1_Test_test_info_() {
     *ValueSerializerTest_DecodeArrayWithLengthProperty1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_af01);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeArrayWithLengthProperty1".as_ptr(),
@@ -37109,7 +36931,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeArrayWithLengthProperty1_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37230,11 +37052,11 @@ pub static ValueSerializerTest_DecodeArrayWithLengthProperty2_Test_test_info_: r
 
 pub unsafe fn start_ValueSerializerTest_DecodeArrayWithLengthProperty2_Test_test_info_() {
     *ValueSerializerTest_DecodeArrayWithLengthProperty2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b48d);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeArrayWithLengthProperty2".as_ptr(),
@@ -37244,7 +37066,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeArrayWithLengthProperty2_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37377,11 +37199,11 @@ pub static ValueSerializerTest_DecodeInvalidDataView_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_ValueSerializerTest_DecodeInvalidDataView_Test_test_info_() {
     *ValueSerializerTest_DecodeInvalidDataView_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_74fb);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeInvalidDataView".as_ptr(),
@@ -37391,7 +37213,7 @@ pub unsafe fn start_ValueSerializerTest_DecodeInvalidDataView_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37518,9 +37340,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone {
             let _scope = rt::guard(scope);
             PersistentBase::<SharedArrayBuffer>::v8_Reset_Isolate_ptr_T_465_379b9(
                 &raw mut (*this).input_buffer_.base,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &Self::NewSharedArrayBuffer(
                     this,
                     vector_JsType::data(&raw mut (*this).data_) as *mut rt::c_void,
@@ -37535,9 +37355,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone {
             let _scope_2 = rt::guard(scope);
             PersistentBase::<SharedArrayBuffer>::v8_Reset_Isolate_ptr_T_465_379b9(
                 &raw mut (*this).output_buffer_.base,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &Self::NewSharedArrayBuffer(
                     this,
                     vector_JsType::data(&raw mut (*this).data_) as *mut rt::c_void,
@@ -37552,9 +37370,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone {
     pub unsafe fn input_buffer(this: *mut Self) -> Local<SharedArrayBuffer> {
         PersistentBase::<SharedArrayBuffer>::Get(
             &raw const (*this).input_buffer_.base,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
         )
     }
 
@@ -37562,9 +37378,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone {
     pub unsafe fn output_buffer(this: *mut Self) -> Local<SharedArrayBuffer> {
         PersistentBase::<SharedArrayBuffer>::Get(
             &raw const (*this).output_buffer_.base,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
         )
     }
 
@@ -37580,9 +37394,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone {
             // through the API, or to create a shared array buffer whose backing
             // store is wasm memory, so use the internal API.
             let pages = byte_length / kWasmPageSize;
-            let i_isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ) as *mut Isolate;
+            let i_isolate = TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut Isolate;
             let mut backing_store = crate::src::objects::backing_store::BackingStore::AllocateWasmMemory(
                 i_isolate,
                 pages,
@@ -37598,18 +37410,15 @@ impl ValueSerializerTestWithSharedArrayBufferClone {
             );
             let buffer = DirectHandle::<JSArrayBuffer>::internal_new_T_674_f08ef(Factory::NewJSSharedArrayBuffer(
                 Isolate::factory(i_isolate),
-                shared_ptr::<
-                    crate::src::objects::backing_store::BackingStore,
-                    *mut crate::src::objects::backing_store::BackingStore,
-                >::new_BackingStore_f7ca(&raw mut backing_store),
+                <shared_ptr<crate::src::objects::backing_store::BackingStore>>::new_BackingStore_f7ca(
+                    &raw mut backing_store,
+                ),
             ));
             return Utils::ToLocalShared(buffer);
         }
         rt::check!(!is_wasm_memory, V8_Fatal, c"!is_wasm_memory");
         let sab = SharedArrayBuffer::New_usize(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             byte_length,
             backing_store_initialization_mode::kZeroInitialized,
         );
@@ -37775,8 +37584,8 @@ impl ValueSerializerTestWithSharedArrayBufferClone_SerializerDelegate {
     pub unsafe fn gmock_GetSharedArrayBufferId(
         ret: *mut MockSpec<tuple_0804>,
         this: *mut Self,
-        gmock_a0: *const Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>,
-        gmock_a1: *const Matcher_Local_SharedArrayBuffer,
+        gmock_a0: *const Matcher<*mut crate::include::v8_isolate::Isolate>,
+        gmock_a1: *const Matcher<Local<SharedArrayBuffer>>,
     ) {
         UntypedFunctionMockerBase::RegisterOwner(
             &raw mut (*this).gmock02_GetSharedArrayBufferId_2867.base,
@@ -37785,14 +37594,15 @@ impl ValueSerializerTestWithSharedArrayBufferClone_SerializerDelegate {
         FunctionMocker::With_Matcher_Isolate_ptr_Matcher_Local_SharedArrayBu(
             ret,
             &raw mut (*this).gmock02_GetSharedArrayBufferId_2867,
-            &mut rt::scoped(Matcher::<
-                *mut crate::include::v8_isolate::Isolate,
-                *mut crate::include::v8_isolate::Isolate,
-            >::testing_new_Matcher_Isolate_ptr_ref_95d1f(gmock_a0))
+            &mut rt::scoped(
+                <Matcher<*mut crate::include::v8_isolate::Isolate>>::testing_new_Matcher_Isolate_ptr_ref_95d1f(
+                    gmock_a0,
+                ),
+            )
             .0,
-            &mut rt::scoped(Matcher_Local_SharedArrayBuffer::testing_new_Matcher_Local_SharedArrayBuffer_ref_dd89d(
-                gmock_a1,
-            ))
+            &mut rt::scoped(
+                <Matcher<Local<SharedArrayBuffer>>>::testing_new_Matcher_Local_SharedArrayBuffer_ref_dd89d(gmock_a1),
+            )
             .0,
         );
     }
@@ -37800,9 +37610,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone_SerializerDelegate {
     #[inline]
     pub unsafe fn ThrowDataCloneError(this: *mut Self, message: Local<String_>) {
         crate::include::v8_isolate::Isolate::ThrowException(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                (*this).test_ as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate((*this).test_ as *const TestWithIsolate),
             Exception::Error(message, Local::<Value>::new()),
         );
     }
@@ -37906,8 +37714,8 @@ impl ValueSerializerTestWithSharedArrayBufferClone_DeserializerDelegate {
     pub unsafe fn gmock_GetSharedArrayBufferFromId(
         ret: *mut MockSpec<tuple_Matcher_Isolate_ptr_Matcher_u32>,
         this: *mut Self,
-        gmock_a0: *const Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>,
-        gmock_a1: *const Matcher<u32, u32>,
+        gmock_a0: *const Matcher<*mut crate::include::v8_isolate::Isolate>,
+        gmock_a1: *const Matcher<u32>,
     ) {
         UntypedFunctionMockerBase::RegisterOwner(
             &raw mut (*this).gmock02_GetSharedArrayBufferFromId_2881.base,
@@ -37916,12 +37724,13 @@ impl ValueSerializerTestWithSharedArrayBufferClone_DeserializerDelegate {
         FunctionMocker::With_Matcher_Isolate_ptr_Matcher_u32(
             ret,
             &raw mut (*this).gmock02_GetSharedArrayBufferFromId_2881,
-            &mut rt::scoped(Matcher::<
-                *mut crate::include::v8_isolate::Isolate,
-                *mut crate::include::v8_isolate::Isolate,
-            >::testing_new_Matcher_Isolate_ptr_ref_95d1f(gmock_a0))
+            &mut rt::scoped(
+                <Matcher<*mut crate::include::v8_isolate::Isolate>>::testing_new_Matcher_Isolate_ptr_ref_95d1f(
+                    gmock_a0,
+                ),
+            )
             .0,
-            &mut rt::scoped(Matcher::<u32, u32>::testing_new_Matcher_u32_ref_06193(gmock_a1)).0,
+            &mut rt::scoped(<Matcher<u32>>::testing_new_Matcher_u32_ref_06193(gmock_a1)).0,
         );
     }
 }
@@ -38023,8 +37832,8 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripSharedArrayBufferClo
             );
         }
         {
-            rt::temp!(t_4, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_5, Matcher_Local_SharedArrayBuffer);
+            rt::temp!(t_4, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_5, Matcher<Local<SharedArrayBuffer>>);
             rt::temp!(t_3, MockSpec<tuple_0804>);
             let mut t_8 = rt::room!(ReturnAction<Maybe<u32>>);
             rt::temp!(t_7, Action<__Cr_function_fn_1027a>);
@@ -38032,11 +37841,14 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripSharedArrayBufferClo
                 t_3.p(),
                 &raw mut (*this).base.serializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_4.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_4.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_4.live()
                 },
                 {
-                    Matcher_Local_SharedArrayBuffer::ctor_Local_SharedArrayBuffer(
+                    <Matcher<Local<SharedArrayBuffer>>>::ctor_Local_SharedArrayBuffer(
                         t_5.p(),
                         ValueSerializerTestWithSharedArrayBufferClone::input_buffer(
                             this as *mut ValueSerializerTestWithSharedArrayBufferClone,
@@ -38067,11 +37879,8 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripSharedArrayBufferClo
             );
         }
         {
-            rt::temp!(
-                t_10,
-                Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>
-            );
-            rt::temp!(t_11, Matcher<u32, u32>);
+            rt::temp!(t_10, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_11, Matcher<u32>);
             rt::temp!(t_9, MockSpec<tuple_Matcher_Isolate_ptr_Matcher_u32>);
             let mut t_14 = rt::room!(ReturnAction<Local<SharedArrayBuffer>>);
             rt::temp!(t_13, Action<__Cr_function_fn_3eedd>);
@@ -38079,11 +37888,14 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripSharedArrayBufferClo
                 t_9.p(),
                 &raw mut (*this).base.deserializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_10.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_10.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_10.live()
                 },
                 {
-                    Matcher::<u32, u32>::ctor_u32(t_11.p(), 0);
+                    <Matcher<u32>>::ctor_u32(t_11.p(), 0);
                     t_11.live()
                 },
             );
@@ -38114,7 +37926,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripSharedArrayBufferClo
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -38127,7 +37939,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripSharedArrayBufferClo
                             _of: std::marker::PhantomData,
                         },
                         2918,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -38181,9 +37993,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripSharedArrayBufferClo
             rt::local!(scope, Context_Scope);
             Context_Scope::ctor(scope, ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest));
             let _scope = rt::guard(scope);
-            object = Object::New(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+            object = Object::New(TestWithIsolate::isolate(this as *const TestWithIsolate));
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
@@ -38208,7 +38018,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripSharedArrayBufferClo
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_22, Message);
-                        rt::temp!(t_25, string);
+                        rt::temp!(t_25, basic_string<i8>);
                         rt::temp!(t_24, AssertHelper);
                         Message::ctor(t_22.p());
                         let a_23 = t_22.live() as *const Message;
@@ -38221,7 +38031,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripSharedArrayBufferClo
                                 _of: std::marker::PhantomData,
                             },
                             2929,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(t_25.p(), &raw const gtest_are_.assertion_result, c"object ->CreateDataProperty(serialization_context(), StringFromUtf8(\"a\"), input_buffer()) .FromMaybe(false)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_25.live()
                             }),
@@ -38254,7 +38064,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripSharedArrayBufferClo
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_26, Message);
-                        rt::temp!(t_29, string);
+                        rt::temp!(t_29, basic_string<i8>);
                         rt::temp!(t_28, AssertHelper);
                         Message::ctor(t_26.p());
                         let a_27 = t_26.live() as *const Message;
@@ -38267,7 +38077,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripSharedArrayBufferClo
                                 _of: std::marker::PhantomData,
                             },
                             2933,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(t_29.p(), &raw const gtest_are_.assertion_result, c"object ->CreateDataProperty(serialization_context(), StringFromUtf8(\"b\"), input_buffer()) .FromMaybe(false)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_29.live()
                             }),
@@ -38309,14 +38119,18 @@ pub static ValueSerializerTestWithSharedArrayBufferClone_RoundTripSharedArrayBuf
 
 pub unsafe fn start_ValueSerializerTestWithSharedArrayBufferClone_RoundTripSharedArrayBufferClone_Test_test_info_() {
     *ValueSerializerTestWithSharedArrayBufferClone_RoundTripSharedArrayBufferClone_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0ac1);
-        string::ctor_0(t_1.p(), c"ValueSerializerTestWithSharedArrayBufferClone".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"ValueSerializerTestWithSharedArrayBufferClone".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(t_1.live(), c"RoundTripSharedArrayBufferClone".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 2906);
             t_2.live()
@@ -38407,8 +38221,8 @@ impl ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCa
             );
         }
         {
-            rt::temp!(t_4, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_5, Matcher_Local_SharedArrayBuffer);
+            rt::temp!(t_4, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_5, Matcher<Local<SharedArrayBuffer>>);
             rt::temp!(t_3, MockSpec<tuple_0804>);
             let mut t_8 = rt::room!(ReturnAction<Maybe<u32>>);
             rt::temp!(t_7, OnceAction<__Cr_function_fn_1027a>);
@@ -38416,11 +38230,14 @@ impl ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCa
                 t_3.p(),
                 &raw mut (*this).base.serializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_4.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_4.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_4.live()
                 },
                 {
-                    Matcher_Local_SharedArrayBuffer::ctor_Local_SharedArrayBuffer(
+                    <Matcher<Local<SharedArrayBuffer>>>::ctor_Local_SharedArrayBuffer(
                         t_5.p(),
                         ValueSerializerTestWithSharedArrayBufferClone::input_buffer(
                             this as *mut ValueSerializerTestWithSharedArrayBufferClone,
@@ -38451,11 +38268,8 @@ impl ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCa
             );
         }
         {
-            rt::temp!(
-                t_10,
-                Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>
-            );
-            rt::temp!(t_11, Matcher<u32, u32>);
+            rt::temp!(t_10, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_11, Matcher<u32>);
             rt::temp!(t_9, MockSpec<tuple_Matcher_Isolate_ptr_Matcher_u32>);
             let mut t_14 = rt::room!(ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda);
             rt::temp!(t_13, OnceAction<__Cr_function_fn_3eedd>);
@@ -38463,11 +38277,14 @@ impl ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCa
                 t_9.p(),
                 &raw mut (*this).base.deserializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_10.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_10.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_10.live()
                 },
                 {
-                    Matcher::<u32, u32>::ctor_u32(t_11.p(), 0);
+                    <Matcher<u32>>::ctor_u32(t_11.p(), 0);
                     t_11.live()
                 },
             );
@@ -38506,14 +38323,18 @@ pub unsafe fn start_ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBuf
  {
     *ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_test_info_
         .start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_429f);
-        string::ctor_0(t_1.p(), c"ValueSerializerTestWithSharedArrayBufferClone".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"ValueSerializerTestWithSharedArrayBufferClone".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(t_1.live(), c"SharedArrayBufferCloneErrorCanInvokeApiConstructor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 2942);
             t_2.live()
@@ -38548,11 +38369,11 @@ impl ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCa
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
-                    AssertHelper::ctor_string_view(t_3.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(), __size_: 57, _of: std::marker::PhantomData }, 2953, string::to_string_view({
+                    AssertHelper::ctor_string_view(t_3.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(), __size_: 57, _of: std::marker::PhantomData }, 2953, <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"i::AllowJavascriptExecution::IsAllowed( reinterpret_cast<i::Isolate*>(isolate))".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                         t_4.live()
                     }));
@@ -38646,8 +38467,8 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Te
             true,
         );
         {
-            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_3, Matcher_Local_SharedArrayBuffer);
+            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_3, Matcher<Local<SharedArrayBuffer>>);
             rt::temp!(t_1, MockSpec<tuple_0804>);
             let mut t_6 = rt::room!(ReturnAction<Maybe<u32>>);
             rt::temp!(t_5, Action<__Cr_function_fn_1027a>);
@@ -38655,11 +38476,14 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Te
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_2.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_2.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_2.live()
                 },
                 {
-                    Matcher_Local_SharedArrayBuffer::ctor_Local_SharedArrayBuffer(
+                    <Matcher<Local<SharedArrayBuffer>>>::ctor_Local_SharedArrayBuffer(
                         t_3.p(),
                         ValueSerializerTestWithSharedArrayBufferClone::input_buffer(
                             this as *mut ValueSerializerTestWithSharedArrayBufferClone,
@@ -38690,8 +38514,8 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Te
             );
         }
         {
-            rt::temp!(t_8, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_9, Matcher<u32, u32>);
+            rt::temp!(t_8, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_9, Matcher<u32>);
             rt::temp!(t_7, MockSpec<tuple_Matcher_Isolate_ptr_Matcher_u32>);
             let mut t_12 = rt::room!(ReturnAction<Local<SharedArrayBuffer>>);
             rt::temp!(t_11, Action<__Cr_function_fn_3eedd>);
@@ -38699,11 +38523,14 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Te
                 t_7.p(),
                 &raw mut (*this).base.deserializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_8.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_8.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_8.live()
                 },
                 {
-                    Matcher::<u32, u32>::ctor_u32(t_9.p(), 0);
+                    <Matcher<u32>>::ctor_u32(t_9.p(), 0);
                     t_9.live()
                 },
             );
@@ -38720,9 +38547,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Te
             Context_Scope::ctor(scope, ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest));
             let _scope = rt::guard(scope);
             let kMaxPages: i32 = 1;
-            let i_isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ) as *mut Isolate;
+            let i_isolate = TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut Isolate;
             let buffer = Utils::OpenDirectHandle_SharedArrayBuffer_ptr(
                 Local::<SharedArrayBuffer>::op_deref(&ValueSerializerTestWithSharedArrayBufferClone::input_buffer(
                     this as *mut ValueSerializerTestWithSharedArrayBufferClone,
@@ -38768,14 +38593,18 @@ pub static ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMem
 
 pub unsafe fn start_ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Test_test_info_() {
     *ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b09e);
-        string::ctor_0(t_1.p(), c"ValueSerializerTestWithSharedArrayBufferClone".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"ValueSerializerTestWithSharedArrayBufferClone".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(t_1.live(), c"RoundTripWebAssemblyMemory".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 2969);
             t_2.live()
@@ -38862,8 +38691,8 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Wi
             true,
         );
         {
-            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_3, Matcher_Local_SharedArrayBuffer);
+            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_3, Matcher<Local<SharedArrayBuffer>>);
             rt::temp!(t_1, MockSpec<tuple_0804>);
             let mut t_6 = rt::room!(ReturnAction<Maybe<u32>>);
             rt::temp!(t_5, Action<__Cr_function_fn_1027a>);
@@ -38871,11 +38700,14 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Wi
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_2.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_2.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_2.live()
                 },
                 {
-                    Matcher_Local_SharedArrayBuffer::ctor_Local_SharedArrayBuffer(
+                    <Matcher<Local<SharedArrayBuffer>>>::ctor_Local_SharedArrayBuffer(
                         t_3.p(),
                         ValueSerializerTestWithSharedArrayBufferClone::input_buffer(
                             this as *mut ValueSerializerTestWithSharedArrayBufferClone,
@@ -38906,8 +38738,8 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Wi
             );
         }
         {
-            rt::temp!(t_8, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_9, Matcher<u32, u32>);
+            rt::temp!(t_8, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_9, Matcher<u32>);
             rt::temp!(t_7, MockSpec<tuple_Matcher_Isolate_ptr_Matcher_u32>);
             let mut t_12 = rt::room!(ReturnAction<Local<SharedArrayBuffer>>);
             rt::temp!(t_11, Action<__Cr_function_fn_3eedd>);
@@ -38915,11 +38747,14 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Wi
                 t_7.p(),
                 &raw mut (*this).base.deserializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_8.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_8.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_8.live()
                 },
                 {
-                    Matcher::<u32, u32>::ctor_u32(t_9.p(), 0);
+                    <Matcher<u32>>::ctor_u32(t_9.p(), 0);
                     t_9.live()
                 },
             );
@@ -38936,9 +38771,7 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Wi
             Context_Scope::ctor(scope, ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest));
             let _scope = rt::guard(scope);
             let kMaxPages: i32 = 1;
-            let i_isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ) as *mut Isolate;
+            let i_isolate = TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut Isolate;
             let buffer = Utils::OpenDirectHandle_SharedArrayBuffer_ptr(
                 Local::<SharedArrayBuffer>::op_deref(&ValueSerializerTestWithSharedArrayBufferClone::input_buffer(
                     this as *mut ValueSerializerTestWithSharedArrayBufferClone,
@@ -38961,20 +38794,8 @@ impl ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_Wi
                     AllocationHint::new(),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                fixed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
-                0,
-                Tagged_Object::new_TaggedImpl_1_usize(buffer.internal_op_deref_const_6bcd5().base.base),
-                kDefaultMode,
-            );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                fixed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
-                1,
-                Tagged_Object::new_TaggedImpl_1_usize(wasm_memory.internal_op_deref_const_6bcd5().base.base),
-                kDefaultMode,
-            );
+            <TaggedArrayBase<FixedArray, crate::src::objects::objects::Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(fixed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, crate::src::objects::objects::Object>, 0, Tagged_Object::new_TaggedImpl_1_usize(buffer.internal_op_deref_const_6bcd5().base.base), kDefaultMode);
+            <TaggedArrayBase<FixedArray, crate::src::objects::objects::Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(fixed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, crate::src::objects::objects::Object>, 1, Tagged_Object::new_TaggedImpl_1_usize(wasm_memory.internal_op_deref_const_6bcd5().base.base), kDefaultMode);
             Local::<Value>::new_T_373::<Array>(Utils::ToLocal_Handle_JSArray(Factory::NewJSArrayWithElements_u32(
                 Isolate::factory(i_isolate),
                 DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(fixed_array),
@@ -39019,14 +38840,18 @@ pub unsafe fn start_ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAs
  {
     *ValueSerializerTestWithSharedArrayBufferClone_RoundTripWebAssemblyMemory_WithPreviousReference_Test_test_info_
         .start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5eea);
-        string::ctor_0(t_1.p(), c"ValueSerializerTestWithSharedArrayBufferClone".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"ValueSerializerTestWithSharedArrayBufferClone".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(t_1.live(), c"RoundTripWebAssemblyMemory_WithPreviousReference".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 3001);
             t_2.live()
@@ -39115,11 +38940,11 @@ pub static ValueSerializerTest_UnsupportedHostObject_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_ValueSerializerTest_UnsupportedHostObject_Test_test_info_() {
     *ValueSerializerTest_UnsupportedHostObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_44cf_944cf);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnsupportedHostObject".as_ptr(),
@@ -39129,7 +38954,7 @@ pub unsafe fn start_ValueSerializerTest_UnsupportedHostObject_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -39229,17 +39054,26 @@ impl ValueSerializerTestWithHostObject {
         ValueSerializerTestWithHostObject_SerializerDelegate::ctor(&raw mut (*this).serializer_delegate_, this);
         ValueSerializerTestWithHostObject_DeserializerDelegate::ctor(&raw mut (*this).deserializer_delegate_);
         {
-            rt::temp!(t_1, MockSpec<tuple_Matcher_Isolate_ptr>);
+            rt::temp!(t_1, internal_MockSpec_fn_75dfe);
             let mut t_3 = rt::room!(ValueSerializerTestWithHostObject_ctor_Lambda_3054);
-            rt::temp!(t_2, testing_Action_fn_ac875);
+            rt::temp!(t_2, Action<__Cr_function_8eaa9<*mut crate::include::v8_isolate::Isolate>>);
             ValueSerializerTestWithHostObject_SerializerDelegate::gmock_HasCustomHostObject_WithoutMatchers_ref(t_1.p(), &raw const (*this).serializer_delegate_, WithoutMatchers::Get(), std::ptr::null_mut::<crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::Function>());
-            internal_OnCallSpec_fn_75868::internal_WillByDefault_Action_fn_ref_584c2(MockSpec::<tuple_Matcher_Isolate_ptr>::internal_InternalDefaultActionSetAt_i8_ptr_i32_i8_ptr_i8_ptr_11cd5(t_1.live(), c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(), 3053, c"serializer_delegate_".as_ptr(), c"HasCustomHostObject".as_ptr()), {
-                testing_Action_fn_ac875::testing_ctor_Lambda_void_Lambda_ref_769_78677(t_2.p(), {
+            internal_OnCallSpec_fn_75868::internal_WillByDefault_Action_fn_ref_584c2(
+                internal_MockSpec_fn_75dfe::internal_InternalDefaultActionSetAt_i8_ptr_i32_i8_ptr_i8_ptr_11cd5(
+                    t_1.live(),
+                    c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
+                    3053,
+                    c"serializer_delegate_".as_ptr(),
+                    c"HasCustomHostObject".as_ptr(),
+                ),
+                {
+                    Action::<__Cr_function_8eaa9<*mut crate::include::v8_isolate::Isolate>>::testing_ctor_Lambda_void_Lambda_ref_769_78677(t_2.p(), {
                     t_3 = ValueSerializerTestWithHostObject_ctor_Lambda_3054 { this_: this };
                     &raw mut t_3
                 });
-                t_2.live()
-            });
+                    t_2.live()
+                },
+            );
         }
         {
             rt::temp!(t_4, MockSpec<tuple_b8cb>);
@@ -39454,13 +39288,13 @@ impl ValueSerializerTestWithHostObject_SerializerDelegate {
 
     #[inline]
     pub unsafe fn gmock_HasCustomHostObject_WithoutMatchers_ref(
-        ret: *mut MockSpec<tuple_Matcher_Isolate_ptr>,
+        ret: *mut internal_MockSpec_fn_75dfe,
         this: *const Self,
         p1: WithoutMatchers,
         p2: *mut crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::Function,
     ) {
         {
-            rt::temp!(t_1, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_1, Matcher<*mut crate::include::v8_isolate::Isolate>);
             A_Isolate_ptr(t_1.p());
             Self::gmock_HasCustomHostObject(ret, this as *mut Self, t_1.live());
         }
@@ -39468,9 +39302,9 @@ impl ValueSerializerTestWithHostObject_SerializerDelegate {
 
     #[inline]
     pub unsafe fn gmock_HasCustomHostObject(
-        ret: *mut MockSpec<tuple_Matcher_Isolate_ptr>,
+        ret: *mut internal_MockSpec_fn_75dfe,
         this: *mut Self,
-        gmock_a0: *const Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>,
+        gmock_a0: *const Matcher<*mut crate::include::v8_isolate::Isolate>,
     ) {
         UntypedFunctionMockerBase::RegisterOwner(
             &raw mut (*this).gmock01_HasCustomHostObject_3087.base,
@@ -39479,10 +39313,11 @@ impl ValueSerializerTestWithHostObject_SerializerDelegate {
         FunctionMocker::With_Matcher_Isolate_ptr(
             ret,
             &raw mut (*this).gmock01_HasCustomHostObject_3087,
-            &mut rt::scoped(Matcher::<
-                *mut crate::include::v8_isolate::Isolate,
-                *mut crate::include::v8_isolate::Isolate,
-            >::testing_new_Matcher_Isolate_ptr_ref_95d1f(gmock_a0))
+            &mut rt::scoped(
+                <Matcher<*mut crate::include::v8_isolate::Isolate>>::testing_new_Matcher_Isolate_ptr_ref_95d1f(
+                    gmock_a0,
+                ),
+            )
             .0,
         );
     }
@@ -39509,8 +39344,8 @@ impl ValueSerializerTestWithHostObject_SerializerDelegate {
         p2: *mut crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::Function,
     ) {
         {
-            rt::temp!(t_1, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_2, Matcher_Local_Object);
+            rt::temp!(t_1, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_2, Matcher<Local<Object>>);
             A_Isolate_ptr(t_1.p());
             Self::gmock_IsHostObject(ret, this as *mut Self, t_1.live(), {
                 A_Local_Object(t_2.p());
@@ -39523,8 +39358,8 @@ impl ValueSerializerTestWithHostObject_SerializerDelegate {
     pub unsafe fn gmock_IsHostObject(
         ret: *mut MockSpec<tuple_b8cb>,
         this: *mut Self,
-        gmock_a0: *const Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>,
-        gmock_a1: *const Matcher_Local_Object,
+        gmock_a0: *const Matcher<*mut crate::include::v8_isolate::Isolate>,
+        gmock_a1: *const Matcher<Local<Object>>,
     ) {
         UntypedFunctionMockerBase::RegisterOwner(
             &raw mut (*this).gmock02_IsHostObject_3089.base,
@@ -39533,12 +39368,13 @@ impl ValueSerializerTestWithHostObject_SerializerDelegate {
         FunctionMocker::With_Matcher_Isolate_ptr_Matcher_Local_Object(
             ret,
             &raw mut (*this).gmock02_IsHostObject_3089,
-            &mut rt::scoped(Matcher::<
-                *mut crate::include::v8_isolate::Isolate,
-                *mut crate::include::v8_isolate::Isolate,
-            >::testing_new_Matcher_Isolate_ptr_ref_95d1f(gmock_a0))
+            &mut rt::scoped(
+                <Matcher<*mut crate::include::v8_isolate::Isolate>>::testing_new_Matcher_Isolate_ptr_ref_95d1f(
+                    gmock_a0,
+                ),
+            )
             .0,
-            &mut rt::scoped(Matcher_Local_Object::testing_new_Matcher_Local_Object_ref_c426d(gmock_a1)).0,
+            &mut rt::scoped(<Matcher<Local<Object>>>::testing_new_Matcher_Local_Object_ref_c426d(gmock_a1)).0,
         );
     }
 
@@ -39564,8 +39400,8 @@ impl ValueSerializerTestWithHostObject_SerializerDelegate {
     pub unsafe fn gmock_WriteHostObject(
         ret: *mut MockSpec<tuple_b8cb>,
         this: *mut Self,
-        gmock_a0: *const Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>,
-        gmock_a1: *const Matcher_Local_Object,
+        gmock_a0: *const Matcher<*mut crate::include::v8_isolate::Isolate>,
+        gmock_a1: *const Matcher<Local<Object>>,
     ) {
         UntypedFunctionMockerBase::RegisterOwner(
             &raw mut (*this).gmock02_WriteHostObject_3091.base,
@@ -39574,21 +39410,20 @@ impl ValueSerializerTestWithHostObject_SerializerDelegate {
         FunctionMocker::With_Matcher_Isolate_ptr_Matcher_Local_Object(
             ret,
             &raw mut (*this).gmock02_WriteHostObject_3091,
-            &mut rt::scoped(Matcher::<
-                *mut crate::include::v8_isolate::Isolate,
-                *mut crate::include::v8_isolate::Isolate,
-            >::testing_new_Matcher_Isolate_ptr_ref_95d1f(gmock_a0))
+            &mut rt::scoped(
+                <Matcher<*mut crate::include::v8_isolate::Isolate>>::testing_new_Matcher_Isolate_ptr_ref_95d1f(
+                    gmock_a0,
+                ),
+            )
             .0,
-            &mut rt::scoped(Matcher_Local_Object::testing_new_Matcher_Local_Object_ref_c426d(gmock_a1)).0,
+            &mut rt::scoped(<Matcher<Local<Object>>>::testing_new_Matcher_Local_Object_ref_c426d(gmock_a1)).0,
         );
     }
 
     #[inline]
     pub unsafe fn ThrowDataCloneError(this: *mut Self, message: Local<String_>) {
         crate::include::v8_isolate::Isolate::ThrowException(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                (*this).test_ as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate((*this).test_ as *const TestWithIsolate),
             Exception::Error(message, Local::<Value>::new()),
         );
     }
@@ -39682,9 +39517,9 @@ impl ValueSerializerTestWithHostObject_DeserializerDelegate {
 
     #[inline]
     pub unsafe fn gmock_ReadHostObject(
-        ret: *mut MockSpec<tuple_Matcher_Isolate_ptr>,
+        ret: *mut internal_MockSpec_fn_75dfe,
         this: *mut Self,
-        gmock_a0: *const Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>,
+        gmock_a0: *const Matcher<*mut crate::include::v8_isolate::Isolate>,
     ) {
         UntypedFunctionMockerBase::RegisterOwner(
             &raw mut (*this).gmock01_ReadHostObject_3102.base,
@@ -39693,10 +39528,11 @@ impl ValueSerializerTestWithHostObject_DeserializerDelegate {
         FunctionMocker::With_Matcher_Isolate_ptr(
             ret,
             &raw mut (*this).gmock01_ReadHostObject_3102,
-            &mut rt::scoped(Matcher::<
-                *mut crate::include::v8_isolate::Isolate,
-                *mut crate::include::v8_isolate::Isolate,
-            >::testing_new_Matcher_Isolate_ptr_ref_95d1f(gmock_a0))
+            &mut rt::scoped(
+                <Matcher<*mut crate::include::v8_isolate::Isolate>>::testing_new_Matcher_Isolate_ptr_ref_95d1f(
+                    gmock_a0,
+                ),
+            )
             .0,
         );
     }
@@ -39785,8 +39621,8 @@ impl ValueSerializerTestWithHostObject_RoundTripUint32_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // The host can serialize data as uint32_t.
         {
-            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_3, Matcher_Local_Object);
+            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_3, Matcher<Local<Object>>);
             rt::temp!(t_1, MockSpec<tuple_b8cb>);
             let mut t_6 = rt::room!(ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3140);
             rt::temp!(t_5, Action<__Cr_function_fn_ccfbc>);
@@ -39794,11 +39630,14 @@ impl ValueSerializerTestWithHostObject_RoundTripUint32_Test {
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_2.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_2.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_2.live()
                 },
                 {
-                    Matcher_Local_Object::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
+                    <Matcher<Local<Object>>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
                         t_3.p(),
                         unused__.p(),
                     );
@@ -39828,21 +39667,24 @@ impl ValueSerializerTestWithHostObject_RoundTripUint32_Test {
             );
         }
         {
-            rt::temp!(t_8, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_7, MockSpec<tuple_Matcher_Isolate_ptr>);
+            rt::temp!(t_8, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_7, internal_MockSpec_fn_75dfe);
             let mut t_11 = rt::room!(ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3151);
             rt::temp!(t_10, Action<__Cr_function_fn_96194>);
             ValueSerializerTestWithHostObject_DeserializerDelegate::gmock_ReadHostObject(
                 t_7.p(),
                 &raw mut (*this).base.deserializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_8.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_8.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_8.live()
                 },
             );
             internal_TypedExpectation_fn_e88a1::internal_WillRepeatedly_Action_fn_ref_e3f8b(
-                MockSpec::<tuple_Matcher_Isolate_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_3d0b2(
-                    MockSpec::<tuple_Matcher_Isolate_ptr>::call(
+                internal_MockSpec_fn_75dfe::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_3d0b2(
+                    internal_MockSpec_fn_75dfe::call(
                         t_7.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -39875,7 +39717,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -39888,7 +39730,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint32_Test {
                             _of: std::marker::PhantomData,
                         },
                         3159,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -39915,7 +39757,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -39928,7 +39770,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint32_Test {
                             _of: std::marker::PhantomData,
                         },
                         3160,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -39972,11 +39814,11 @@ pub static ValueSerializerTestWithHostObject_RoundTripUint32_Test_test_info_: rt
 
 pub unsafe fn start_ValueSerializerTestWithHostObject_RoundTripUint32_Test_test_info_() {
     *ValueSerializerTestWithHostObject_RoundTripUint32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c919_ac919);
-        string::ctor_0(t_1.p(), c"ValueSerializerTestWithHostObject".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTestWithHostObject".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripUint32".as_ptr(),
@@ -39986,7 +39828,7 @@ pub unsafe fn start_ValueSerializerTestWithHostObject_RoundTripUint32_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40055,7 +39897,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3140
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -40068,7 +39910,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3140
                             _of: std::marker::PhantomData,
                         },
                         3145,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"object->GetInternalField(0) .As<v8::Value>() ->Uint32Value(serialization_context()) .To(&value)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_4.live()
                         }),
@@ -40107,7 +39949,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3151
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -40120,7 +39962,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3151
                             _of: std::marker::PhantomData,
                         },
                         3152,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -40148,7 +39990,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3151
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -40161,7 +40003,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3151
                             _of: std::marker::PhantomData,
                         },
                         3154,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -40177,9 +40019,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint32_Test_TestBody_Lambda_3151
             }
         }
         let mut argv: [Local<Value>; 1] = [Local::<Value>::new_T_373::<Integer>(Integer::NewFromUnsigned(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                (*this).this_ as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate((*this).this_ as *const TestWithIsolate),
             value,
         ))];
         ValueSerializerTest::NewHostObject(
@@ -40250,8 +40090,8 @@ impl ValueSerializerTestWithHostObject_RoundTripUint64_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // The host can serialize data as uint64_t.
         {
-            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_3, Matcher_Local_Object);
+            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_3, Matcher<Local<Object>>);
             rt::temp!(t_1, MockSpec<tuple_b8cb>);
             let mut t_6 = rt::room!(ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3174);
             rt::temp!(t_5, Action<__Cr_function_fn_ccfbc>);
@@ -40259,11 +40099,14 @@ impl ValueSerializerTestWithHostObject_RoundTripUint64_Test {
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_2.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_2.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_2.live()
                 },
                 {
-                    Matcher_Local_Object::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
+                    <Matcher<Local<Object>>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
                         t_3.p(),
                         unused__.p(),
                     );
@@ -40293,21 +40136,24 @@ impl ValueSerializerTestWithHostObject_RoundTripUint64_Test {
             );
         }
         {
-            rt::temp!(t_8, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_7, MockSpec<tuple_Matcher_Isolate_ptr>);
+            rt::temp!(t_8, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_7, internal_MockSpec_fn_75dfe);
             let mut t_11 = rt::room!(ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3189);
             rt::temp!(t_10, Action<__Cr_function_fn_96194>);
             ValueSerializerTestWithHostObject_DeserializerDelegate::gmock_ReadHostObject(
                 t_7.p(),
                 &raw mut (*this).base.deserializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_8.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_8.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_8.live()
                 },
             );
             internal_TypedExpectation_fn_e88a1::internal_WillRepeatedly_Action_fn_ref_e3f8b(
-                MockSpec::<tuple_Matcher_Isolate_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_3d0b2(
-                    MockSpec::<tuple_Matcher_Isolate_ptr>::call(
+                internal_MockSpec_fn_75dfe::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_3d0b2(
+                    internal_MockSpec_fn_75dfe::call(
                         t_7.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -40342,7 +40188,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -40355,7 +40201,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint64_Test {
                             _of: std::marker::PhantomData,
                         },
                         3201,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -40382,7 +40228,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -40395,7 +40241,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint64_Test {
                             _of: std::marker::PhantomData,
                         },
                         3202,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -40444,11 +40290,11 @@ pub static ValueSerializerTestWithHostObject_RoundTripUint64_Test_test_info_: rt
 
 pub unsafe fn start_ValueSerializerTestWithHostObject_RoundTripUint64_Test_test_info_() {
     *ValueSerializerTestWithHostObject_RoundTripUint64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0afc);
-        string::ctor_0(t_1.p(), c"ValueSerializerTestWithHostObject".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTestWithHostObject".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripUint64".as_ptr(),
@@ -40458,7 +40304,7 @@ pub unsafe fn start_ValueSerializerTestWithHostObject_RoundTripUint64_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40528,7 +40374,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3174
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -40541,7 +40387,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3174
                             _of: std::marker::PhantomData,
                         },
                         3179,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"object->GetInternalField(0) .As<v8::Value>() ->Uint32Value(serialization_context()) .To(&value)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_4.live()
                         }),
@@ -40568,7 +40414,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3174
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -40581,7 +40427,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3174
                             _of: std::marker::PhantomData,
                         },
                         3183,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_8.p(), &raw const gtest_are_.assertion_result, c"object->GetInternalField(1) .As<v8::Value>() ->Uint32Value(serialization_context()) .To(&value2)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_8.live()
                         }),
@@ -40620,7 +40466,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3189
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -40633,7 +40479,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3189
                             _of: std::marker::PhantomData,
                         },
                         3190,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -40661,7 +40507,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3189
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -40674,7 +40520,7 @@ impl ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3189
                             _of: std::marker::PhantomData,
                         },
                         3192,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -40691,15 +40537,11 @@ impl ValueSerializerTestWithHostObject_RoundTripUint64_Test_TestBody_Lambda_3189
         }
         let mut argv: [Local<Value>; 2] = [
             Local::<Value>::new_T_373::<Integer>(Integer::NewFromUnsigned(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    (*this).this_ as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate((*this).this_ as *const TestWithIsolate),
                 (value_packed >> 32) as u32,
             )),
             Local::<Value>::new_T_373::<Integer>(Integer::NewFromUnsigned(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    (*this).this_ as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate((*this).this_ as *const TestWithIsolate),
                 value_packed as u32,
             )),
         ];
@@ -40771,8 +40613,8 @@ impl ValueSerializerTestWithHostObject_RoundTripDouble_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // The host can serialize data as double.
         {
-            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_3, Matcher_Local_Object);
+            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_3, Matcher<Local<Object>>);
             rt::temp!(t_1, MockSpec<tuple_b8cb>);
             let mut t_6 = rt::room!(ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3218);
             rt::temp!(t_5, Action<__Cr_function_fn_ccfbc>);
@@ -40780,11 +40622,14 @@ impl ValueSerializerTestWithHostObject_RoundTripDouble_Test {
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_2.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_2.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_2.live()
                 },
                 {
-                    Matcher_Local_Object::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
+                    <Matcher<Local<Object>>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
                         t_3.p(),
                         unused__.p(),
                     );
@@ -40814,21 +40659,24 @@ impl ValueSerializerTestWithHostObject_RoundTripDouble_Test {
             );
         }
         {
-            rt::temp!(t_8, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_7, MockSpec<tuple_Matcher_Isolate_ptr>);
+            rt::temp!(t_8, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_7, internal_MockSpec_fn_75dfe);
             let mut t_11 = rt::room!(ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3229);
             rt::temp!(t_10, Action<__Cr_function_fn_96194>);
             ValueSerializerTestWithHostObject_DeserializerDelegate::gmock_ReadHostObject(
                 t_7.p(),
                 &raw mut (*this).base.deserializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_8.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_8.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_8.live()
                 },
             );
             internal_TypedExpectation_fn_e88a1::internal_WillRepeatedly_Action_fn_ref_e3f8b(
-                MockSpec::<tuple_Matcher_Isolate_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_3d0b2(
-                    MockSpec::<tuple_Matcher_Isolate_ptr>::call(
+                internal_MockSpec_fn_75dfe::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_3d0b2(
+                    internal_MockSpec_fn_75dfe::call(
                         t_7.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -40863,7 +40711,7 @@ impl ValueSerializerTestWithHostObject_RoundTripDouble_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -40876,7 +40724,7 @@ impl ValueSerializerTestWithHostObject_RoundTripDouble_Test {
                             _of: std::marker::PhantomData,
                         },
                         3237,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -40903,7 +40751,7 @@ impl ValueSerializerTestWithHostObject_RoundTripDouble_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -40916,7 +40764,7 @@ impl ValueSerializerTestWithHostObject_RoundTripDouble_Test {
                             _of: std::marker::PhantomData,
                         },
                         3238,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -40968,11 +40816,11 @@ pub static ValueSerializerTestWithHostObject_RoundTripDouble_Test_test_info_: rt
 
 pub unsafe fn start_ValueSerializerTestWithHostObject_RoundTripDouble_Test_test_info_() {
     *ValueSerializerTestWithHostObject_RoundTripDouble_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cb58);
-        string::ctor_0(t_1.p(), c"ValueSerializerTestWithHostObject".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTestWithHostObject".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripDouble".as_ptr(),
@@ -40982,7 +40830,7 @@ pub unsafe fn start_ValueSerializerTestWithHostObject_RoundTripDouble_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41051,7 +40899,7 @@ impl ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3218
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -41064,7 +40912,7 @@ impl ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3218
                             _of: std::marker::PhantomData,
                         },
                         3223,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"object->GetInternalField(0) .As<v8::Value>() ->NumberValue(serialization_context()) .To(&value)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_4.live()
                         }),
@@ -41103,7 +40951,7 @@ impl ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3229
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -41116,7 +40964,7 @@ impl ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3229
                             _of: std::marker::PhantomData,
                         },
                         3230,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -41144,7 +40992,7 @@ impl ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3229
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -41157,7 +41005,7 @@ impl ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3229
                             _of: std::marker::PhantomData,
                         },
                         3232,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -41173,9 +41021,7 @@ impl ValueSerializerTestWithHostObject_RoundTripDouble_Test_TestBody_Lambda_3229
             }
         }
         let mut argv: [Local<Value>; 1] = [Local::<Value>::new_T_373::<Number>(Number::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                (*this).this_ as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate((*this).this_ as *const TestWithIsolate),
             value,
         ))];
         ValueSerializerTest::NewHostObject(
@@ -41246,8 +41092,8 @@ impl ValueSerializerTestWithHostObject_RoundTripRawBytes_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // The host can serialize arbitrary raw bytes.
         {
-            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_3, Matcher_Local_Object);
+            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_3, Matcher<Local<Object>>);
             rt::temp!(t_1, MockSpec<tuple_b8cb>);
             let mut t_6 = rt::room!(ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_Lambda_3263);
             rt::temp!(t_5, Action<__Cr_function_fn_ccfbc>);
@@ -41255,11 +41101,14 @@ impl ValueSerializerTestWithHostObject_RoundTripRawBytes_Test {
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_2.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_2.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_2.live()
                 },
                 {
-                    Matcher_Local_Object::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
+                    <Matcher<Local<Object>>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
                         t_3.p(),
                         unused__.p(),
                     );
@@ -41292,21 +41141,24 @@ impl ValueSerializerTestWithHostObject_RoundTripRawBytes_Test {
             );
         }
         {
-            rt::temp!(t_8, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_7, MockSpec<tuple_Matcher_Isolate_ptr>);
+            rt::temp!(t_8, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_7, internal_MockSpec_fn_75dfe);
             let mut t_11 = rt::room!(ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_Lambda_3269);
             rt::temp!(t_10, Action<__Cr_function_fn_96194>);
             ValueSerializerTestWithHostObject_DeserializerDelegate::gmock_ReadHostObject(
                 t_7.p(),
                 &raw mut (*this).base.deserializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_8.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_8.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_8.live()
                 },
             );
             internal_TypedExpectation_fn_e88a1::internal_WillRepeatedly_Action_fn_ref_e3f8b(
-                MockSpec::<tuple_Matcher_Isolate_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_3d0b2(
-                    MockSpec::<tuple_Matcher_Isolate_ptr>::call(
+                internal_MockSpec_fn_75dfe::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_3d0b2(
+                    internal_MockSpec_fn_75dfe::call(
                         t_7.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -41342,7 +41194,7 @@ impl ValueSerializerTestWithHostObject_RoundTripRawBytes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -41355,7 +41207,7 @@ impl ValueSerializerTestWithHostObject_RoundTripRawBytes_Test {
                             _of: std::marker::PhantomData,
                         },
                         3280,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -41382,7 +41234,7 @@ impl ValueSerializerTestWithHostObject_RoundTripRawBytes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -41395,7 +41247,7 @@ impl ValueSerializerTestWithHostObject_RoundTripRawBytes_Test {
                             _of: std::marker::PhantomData,
                         },
                         3281,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -41430,11 +41282,11 @@ pub static ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_test_info_: 
 
 pub unsafe fn start_ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_test_info_() {
     *ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_24cf);
-        string::ctor_0(t_1.p(), c"ValueSerializerTestWithHostObject".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTestWithHostObject".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripRawBytes".as_ptr(),
@@ -41444,7 +41296,7 @@ pub unsafe fn start_ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41547,7 +41399,7 @@ impl ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_Lambda_32
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -41560,7 +41412,7 @@ impl ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_Lambda_32
                             _of: std::marker::PhantomData,
                         },
                         3270,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -41589,7 +41441,7 @@ impl ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_Lambda_32
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -41602,7 +41454,7 @@ impl ValueSerializerTestWithHostObject_RoundTripRawBytes_Test_TestBody_Lambda_32
                             _of: std::marker::PhantomData,
                         },
                         3273,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -41721,8 +41573,8 @@ impl ValueSerializerTestWithHostObject_RoundTripSameObject_Test {
         // only once, and the objects should be the same (by reference equality) on
         // the other side.
         {
-            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_3, Matcher_Local_Object);
+            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_3, Matcher<Local<Object>>);
             rt::temp!(t_1, MockSpec<tuple_b8cb>);
             let mut t_6 = rt::room!(ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293);
             rt::temp!(t_5, OnceAction<__Cr_function_fn_ccfbc>);
@@ -41730,11 +41582,14 @@ impl ValueSerializerTestWithHostObject_RoundTripSameObject_Test {
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_2.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_2.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_2.live()
                 },
                 {
-                    Matcher_Local_Object::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
+                    <Matcher<Local<Object>>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
                         t_3.p(),
                         unused__.p(),
                     );
@@ -41765,21 +41620,24 @@ impl ValueSerializerTestWithHostObject_RoundTripSameObject_Test {
             );
         }
         {
-            rt::temp!(t_8, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_7, MockSpec<tuple_Matcher_Isolate_ptr>);
+            rt::temp!(t_8, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_7, internal_MockSpec_fn_75dfe);
             let mut t_11 = rt::room!(ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298);
             rt::temp!(t_10, OnceAction<__Cr_function_fn_96194>);
             ValueSerializerTestWithHostObject_DeserializerDelegate::gmock_ReadHostObject(
                 t_7.p(),
                 &raw mut (*this).base.deserializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_8.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_8.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_8.live()
                 },
             );
             internal_TypedExpectation_fn_e88a1::internal_WillOnce_OnceAction_fn_9ba24(
-                MockSpec::<tuple_Matcher_Isolate_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_3d0b2(
-                    MockSpec::<tuple_Matcher_Isolate_ptr>::call(
+                internal_MockSpec_fn_75dfe::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_3d0b2(
+                    internal_MockSpec_fn_75dfe::call(
                         t_7.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -41824,11 +41682,11 @@ pub static ValueSerializerTestWithHostObject_RoundTripSameObject_Test_test_info_
 
 pub unsafe fn start_ValueSerializerTestWithHostObject_RoundTripSameObject_Test_test_info_() {
     *ValueSerializerTestWithHostObject_RoundTripSameObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_648b);
-        string::ctor_0(t_1.p(), c"ValueSerializerTestWithHostObject".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTestWithHostObject".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripSameObject".as_ptr(),
@@ -41838,7 +41696,7 @@ pub unsafe fn start_ValueSerializerTestWithHostObject_RoundTripSameObject_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41919,7 +41777,7 @@ impl ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -41932,7 +41790,7 @@ impl ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_
                             _of: std::marker::PhantomData,
                         },
                         3299,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -42017,21 +41875,24 @@ pub static ValueSerializerTestWithHostObject_DecodeSimpleHostObject_Test_VTABLE:
 impl ValueSerializerTestWithHostObject_DecodeSimpleHostObject_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_1, MockSpec<tuple_Matcher_Isolate_ptr>);
+            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_1, internal_MockSpec_fn_75dfe);
             let mut t_5 = rt::room!(ValueSerializerTestWithHostObject_DecodeSimpleHostObject_Test_TestBody_Lambda_3311);
             rt::temp!(t_4, Action<__Cr_function_fn_96194>);
             ValueSerializerTestWithHostObject_DeserializerDelegate::gmock_ReadHostObject(
                 t_1.p(),
                 &raw mut (*this).base.deserializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_2.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_2.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_2.live()
                 },
             );
             internal_TypedExpectation_fn_e88a1::internal_WillRepeatedly_Action_fn_ref_e3f8b(
-                MockSpec::<tuple_Matcher_Isolate_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_3d0b2(
-                    MockSpec::<tuple_Matcher_Isolate_ptr>::call(
+                internal_MockSpec_fn_75dfe::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_3d0b2(
+                    internal_MockSpec_fn_75dfe::call(
                         t_1.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -42087,11 +41948,11 @@ pub static ValueSerializerTestWithHostObject_DecodeSimpleHostObject_Test_test_in
 
 pub unsafe fn start_ValueSerializerTestWithHostObject_DecodeSimpleHostObject_Test_test_info_() {
     *ValueSerializerTestWithHostObject_DecodeSimpleHostObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e99e_1e99e);
-        string::ctor_0(t_1.p(), c"ValueSerializerTestWithHostObject".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTestWithHostObject".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeSimpleHostObject".as_ptr(),
@@ -42101,7 +41962,7 @@ pub unsafe fn start_ValueSerializerTestWithHostObject_DecodeSimpleHostObject_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -42162,7 +42023,7 @@ impl ValueSerializerTestWithHostObject_DecodeSimpleHostObject_Test_TestBody_Lamb
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -42175,7 +42036,7 @@ impl ValueSerializerTestWithHostObject_DecodeSimpleHostObject_Test_TestBody_Lamb
                             _of: std::marker::PhantomData,
                         },
                         3312,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -42281,23 +42142,26 @@ pub static ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomH
 impl ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_1, MockSpec<tuple_Matcher_Isolate_ptr>);
+            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_1, internal_MockSpec_fn_75dfe);
             let mut t_5 = rt::room!(
                 ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda
             );
-            rt::temp!(t_4, testing_OnceAction_fn_b5201);
+            rt::temp!(t_4, OnceAction<__Cr_function_8eaa9<*mut crate::include::v8_isolate::Isolate>>);
             ValueSerializerTestWithHostObject_SerializerDelegate::gmock_HasCustomHostObject(
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_2.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_2.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_2.live()
                 },
             );
             internal_TypedExpectation_fn_0a38c::internal_WillOnce_OnceAction_fn_dcd62(
-                MockSpec::<tuple_Matcher_Isolate_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_340c6(
-                    MockSpec::<tuple_Matcher_Isolate_ptr>::call(
+                internal_MockSpec_fn_75dfe::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_340c6(
+                    internal_MockSpec_fn_75dfe::call(
                         t_1.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -42308,10 +42172,10 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObj
                     c"HasCustomHostObject(isolate())".as_ptr(),
                 ),
                 {
-                    testing_OnceAction_fn_b5201::testing_ctor_Lambda_0_Lambda_ref_462_1af06(t_4.p(), {
-                        t_5 = ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda { _empty: 0 };
-                        &raw mut t_5
-                    });
+                    OnceAction::<__Cr_function_8eaa9<*mut crate::include::v8_isolate::Isolate>>::testing_ctor_Lambda_0_Lambda_ref_462_1af06(t_4.p(), {
+                    t_5 = ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda { _empty: 0 };
+                    &raw mut t_5
+                });
                     t_4.live()
                 },
             );
@@ -42339,11 +42203,11 @@ pub static ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomH
 
 pub unsafe fn start_ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_test_info_() {
     *ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a3a7);
-        string::ctor_0(t_1.p(), c"ValueSerializerTestWithHostObject".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTestWithHostObject".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripHostJSObjectWithoutCustomHostObject".as_ptr(),
@@ -42353,7 +42217,7 @@ pub unsafe fn start_ValueSerializerTestWithHostObject_RoundTripHostJSObjectWitho
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -42465,21 +42329,24 @@ pub static ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_VTABLE: 
 impl ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_1, MockSpec<tuple_Matcher_Isolate_ptr>);
+            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_1, internal_MockSpec_fn_75dfe);
             let mut t_5 = rt::room!(ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335);
-            rt::temp!(t_4, testing_OnceAction_fn_b5201);
+            rt::temp!(t_4, OnceAction<__Cr_function_8eaa9<*mut crate::include::v8_isolate::Isolate>>);
             ValueSerializerTestWithHostObject_SerializerDelegate::gmock_HasCustomHostObject(
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_2.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_2.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_2.live()
                 },
             );
             internal_TypedExpectation_fn_0a38c::internal_WillOnce_OnceAction_fn_dcd62(
-                MockSpec::<tuple_Matcher_Isolate_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_340c6(
-                    MockSpec::<tuple_Matcher_Isolate_ptr>::call(
+                internal_MockSpec_fn_75dfe::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_340c6(
+                    internal_MockSpec_fn_75dfe::call(
                         t_1.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -42490,19 +42357,17 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test {
                     c"HasCustomHostObject(isolate())".as_ptr(),
                 ),
                 {
-                    testing_OnceAction_fn_b5201::testing_ctor_Lambda_0_Lambda_ref_462_38ffd(t_4.p(), {
-                        t_5 = ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335 {
-                            _empty: 0,
-                        };
-                        &raw mut t_5
-                    });
+                    OnceAction::<__Cr_function_8eaa9<*mut crate::include::v8_isolate::Isolate>>::testing_ctor_Lambda_0_Lambda_ref_462_38ffd(t_4.p(), {
+                    t_5 = ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335 { _empty: 0 };
+                    &raw mut t_5
+                });
                     t_4.live()
                 },
             );
         }
         {
-            rt::temp!(t_7, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_8, Matcher_Local_Object);
+            rt::temp!(t_7, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_8, Matcher<Local<Object>>);
             rt::temp!(t_6, MockSpec<tuple_b8cb>);
             let mut t_11 = rt::room!(ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3337);
             rt::temp!(t_10, Action<__Cr_function_fn_ccfbc>);
@@ -42510,11 +42375,14 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test {
                 t_6.p(),
                 &raw mut (*this).base.serializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_7.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_7.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_7.live()
                 },
                 {
-                    Matcher_Local_Object::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
+                    <Matcher<Local<Object>>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
                         t_8.p(),
                         unused__.p(),
                     );
@@ -42545,11 +42413,8 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test {
             );
         }
         {
-            rt::temp!(
-                t_13,
-                Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>
-            );
-            rt::temp!(t_14, Matcher_Local_Object);
+            rt::temp!(t_13, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_14, Matcher<Local<Object>>);
             rt::temp!(t_12, MockSpec<tuple_b8cb>);
             let mut t_17 = rt::room!(ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343);
             rt::temp!(t_16, OnceAction<__Cr_function_fn_ccfbc>);
@@ -42557,11 +42422,14 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test {
                 t_12.p(),
                 &raw mut (*this).base.serializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_13.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_13.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_13.live()
                 },
                 {
-                    Matcher_Local_Object::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
+                    <Matcher<Local<Object>>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
                         t_14.p(),
                         unused__.p(),
                     );
@@ -42592,24 +42460,24 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test {
             );
         }
         {
-            rt::temp!(
-                t_19,
-                Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>
-            );
-            rt::temp!(t_18, MockSpec<tuple_Matcher_Isolate_ptr>);
+            rt::temp!(t_19, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_18, internal_MockSpec_fn_75dfe);
             let mut t_22 = rt::room!(ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349);
             rt::temp!(t_21, OnceAction<__Cr_function_fn_96194>);
             ValueSerializerTestWithHostObject_DeserializerDelegate::gmock_ReadHostObject(
                 t_18.p(),
                 &raw mut (*this).base.deserializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_19.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_19.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_19.live()
                 },
             );
             internal_TypedExpectation_fn_e88a1::internal_WillOnce_OnceAction_fn_9ba24(
-                MockSpec::<tuple_Matcher_Isolate_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_3d0b2(
-                    MockSpec::<tuple_Matcher_Isolate_ptr>::call(
+                internal_MockSpec_fn_75dfe::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_3d0b2(
+                    internal_MockSpec_fn_75dfe::call(
                         t_18.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -42656,11 +42524,11 @@ pub static ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_test_inf
 
 pub unsafe fn start_ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_test_info_() {
     *ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4545);
-        string::ctor_0(t_1.p(), c"ValueSerializerTestWithHostObject".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTestWithHostObject".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripHostJSObject".as_ptr(),
@@ -42670,7 +42538,7 @@ pub unsafe fn start_ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -42744,7 +42612,7 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambd
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -42757,7 +42625,7 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambd
                             _of: std::marker::PhantomData,
                         },
                         3338,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -42808,7 +42676,7 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambd
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -42821,7 +42689,7 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambd
                             _of: std::marker::PhantomData,
                         },
                         3344,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -42865,7 +42733,7 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambd
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -42878,7 +42746,7 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambd
                             _of: std::marker::PhantomData,
                         },
                         3350,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -42970,21 +42838,24 @@ pub static ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_VTABLE:
 impl ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_1, MockSpec<tuple_Matcher_Isolate_ptr>);
+            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_1, internal_MockSpec_fn_75dfe);
             let mut t_5 = rt::room!(ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367);
-            rt::temp!(t_4, testing_OnceAction_fn_b5201);
+            rt::temp!(t_4, OnceAction<__Cr_function_8eaa9<*mut crate::include::v8_isolate::Isolate>>);
             ValueSerializerTestWithHostObject_SerializerDelegate::gmock_HasCustomHostObject(
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_2.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_2.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_2.live()
                 },
             );
             internal_TypedExpectation_fn_0a38c::internal_WillOnce_OnceAction_fn_dcd62(
-                MockSpec::<tuple_Matcher_Isolate_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_340c6(
-                    MockSpec::<tuple_Matcher_Isolate_ptr>::call(
+                internal_MockSpec_fn_75dfe::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_340c6(
+                    internal_MockSpec_fn_75dfe::call(
                         t_1.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -42995,19 +42866,17 @@ impl ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test {
                     c"HasCustomHostObject(isolate())".as_ptr(),
                 ),
                 {
-                    testing_OnceAction_fn_b5201::testing_ctor_Lambda_0_Lambda_ref_462_fe150(t_4.p(), {
-                        t_5 = ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367 {
-                            _empty: 0,
-                        };
-                        &raw mut t_5
-                    });
+                    OnceAction::<__Cr_function_8eaa9<*mut crate::include::v8_isolate::Isolate>>::testing_ctor_Lambda_0_Lambda_ref_462_fe150(t_4.p(), {
+                    t_5 = ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367 { _empty: 0 };
+                    &raw mut t_5
+                });
                     t_4.live()
                 },
             );
         }
         {
-            rt::temp!(t_7, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_8, Matcher_Local_Object);
+            rt::temp!(t_7, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_8, Matcher<Local<Object>>);
             rt::temp!(t_6, MockSpec<tuple_b8cb>);
             let mut t_11 =
                 rt::room!(ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3369);
@@ -43016,11 +42885,14 @@ impl ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test {
                 t_6.p(),
                 &raw mut (*this).base.serializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_7.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_7.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_7.live()
                 },
                 {
-                    Matcher_Local_Object::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
+                    <Matcher<Local<Object>>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
                         t_8.p(),
                         unused__.p(),
                     );
@@ -43052,21 +42924,21 @@ impl ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test {
         }
         // Read/Write HostObject methods are not invoked for non-host JSErrors.
         {
-            rt::temp!(
-                t_13,
-                Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>
-            );
-            rt::temp!(t_14, Matcher_Local_Object);
+            rt::temp!(t_13, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_14, Matcher<Local<Object>>);
             rt::temp!(t_12, MockSpec<tuple_b8cb>);
             ValueSerializerTestWithHostObject_SerializerDelegate::gmock_WriteHostObject(
                 t_12.p(),
                 &raw mut (*this).base.serializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_13.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_13.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_13.live()
                 },
                 {
-                    Matcher_Local_Object::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
+                    <Matcher<Local<Object>>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
                         t_14.p(),
                         unused__.p(),
                     );
@@ -43089,22 +42961,22 @@ impl ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test {
             );
         }
         {
-            rt::temp!(
-                t_17,
-                Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>
-            );
-            rt::temp!(t_16, MockSpec<tuple_Matcher_Isolate_ptr>);
+            rt::temp!(t_17, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_16, internal_MockSpec_fn_75dfe);
             ValueSerializerTestWithHostObject_DeserializerDelegate::gmock_ReadHostObject(
                 t_16.p(),
                 &raw mut (*this).base.deserializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_17.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_17.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_17.live()
                 },
             );
             internal_TypedExpectation_fn_e88a1::Times(
-                MockSpec::<tuple_Matcher_Isolate_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_3d0b2(
-                    MockSpec::<tuple_Matcher_Isolate_ptr>::call(
+                internal_MockSpec_fn_75dfe::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_3d0b2(
+                    internal_MockSpec_fn_75dfe::call(
                         t_16.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -43151,11 +43023,11 @@ pub static ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_test_in
 
 pub unsafe fn start_ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_test_info_() {
     *ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_985f);
-        string::ctor_0(t_1.p(), c"ValueSerializerTestWithHostObject".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTestWithHostObject".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripJSErrorObject".as_ptr(),
@@ -43165,7 +43037,7 @@ pub unsafe fn start_ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -43239,7 +43111,7 @@ impl ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lamb
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -43252,7 +43124,7 @@ impl ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lamb
                             _of: std::marker::PhantomData,
                         },
                         3370,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -43341,22 +43213,25 @@ pub static ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_VTA
 impl ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_1, MockSpec<tuple_Matcher_Isolate_ptr>);
+            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_1, internal_MockSpec_fn_75dfe);
             let mut t_5 =
                 rt::room!(ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392);
-            rt::temp!(t_4, testing_OnceAction_fn_b5201);
+            rt::temp!(t_4, OnceAction<__Cr_function_8eaa9<*mut crate::include::v8_isolate::Isolate>>);
             ValueSerializerTestWithHostObject_SerializerDelegate::gmock_HasCustomHostObject(
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_2.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_2.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_2.live()
                 },
             );
             internal_TypedExpectation_fn_0a38c::internal_WillOnce_OnceAction_fn_dcd62(
-                MockSpec::<tuple_Matcher_Isolate_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_340c6(
-                    MockSpec::<tuple_Matcher_Isolate_ptr>::call(
+                internal_MockSpec_fn_75dfe::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_340c6(
+                    internal_MockSpec_fn_75dfe::call(
                         t_1.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -43367,19 +43242,17 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test {
                     c"HasCustomHostObject(isolate())".as_ptr(),
                 ),
                 {
-                    testing_OnceAction_fn_b5201::testing_ctor_Lambda_0_Lambda_ref_462_719da(t_4.p(), {
-                        t_5 = ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392 {
-                            _empty: 0,
-                        };
-                        &raw mut t_5
-                    });
+                    OnceAction::<__Cr_function_8eaa9<*mut crate::include::v8_isolate::Isolate>>::testing_ctor_Lambda_0_Lambda_ref_462_719da(t_4.p(), {
+                    t_5 = ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392 { _empty: 0 };
+                    &raw mut t_5
+                });
                     t_4.live()
                 },
             );
         }
         {
-            rt::temp!(t_7, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_8, Matcher_Local_Object);
+            rt::temp!(t_7, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_8, Matcher<Local<Object>>);
             rt::temp!(t_6, MockSpec<tuple_b8cb>);
             let mut t_11 =
                 rt::room!(ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3394);
@@ -43388,11 +43261,14 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test {
                 t_6.p(),
                 &raw mut (*this).base.serializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_7.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_7.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_7.live()
                 },
                 {
-                    Matcher_Local_Object::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
+                    <Matcher<Local<Object>>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
                         t_8.p(),
                         unused__.p(),
                     );
@@ -43423,11 +43299,8 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test {
             );
         }
         {
-            rt::temp!(
-                t_13,
-                Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>
-            );
-            rt::temp!(t_14, Matcher_Local_Object);
+            rt::temp!(t_13, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_14, Matcher<Local<Object>>);
             rt::temp!(t_12, MockSpec<tuple_b8cb>);
             let mut t_17 =
                 rt::room!(ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400);
@@ -43436,11 +43309,14 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test {
                 t_12.p(),
                 &raw mut (*this).base.serializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_13.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_13.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_13.live()
                 },
                 {
-                    Matcher_Local_Object::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
+                    <Matcher<Local<Object>>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
                         t_14.p(),
                         unused__.p(),
                     );
@@ -43471,11 +43347,8 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test {
             );
         }
         {
-            rt::temp!(
-                t_19,
-                Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>
-            );
-            rt::temp!(t_18, MockSpec<tuple_Matcher_Isolate_ptr>);
+            rt::temp!(t_19, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_18, internal_MockSpec_fn_75dfe);
             let mut t_22 =
                 rt::room!(ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406);
             rt::temp!(t_21, OnceAction<__Cr_function_fn_96194>);
@@ -43483,13 +43356,16 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test {
                 t_18.p(),
                 &raw mut (*this).base.deserializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_19.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_19.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_19.live()
                 },
             );
             internal_TypedExpectation_fn_e88a1::internal_WillOnce_OnceAction_fn_9ba24(
-                MockSpec::<tuple_Matcher_Isolate_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_3d0b2(
-                    MockSpec::<tuple_Matcher_Isolate_ptr>::call(
+                internal_MockSpec_fn_75dfe::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_3d0b2(
+                    internal_MockSpec_fn_75dfe::call(
                         t_18.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -43542,11 +43418,11 @@ pub static ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_tes
 
 pub unsafe fn start_ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_test_info_() {
     *ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c44d);
-        string::ctor_0(t_1.p(), c"ValueSerializerTestWithHostObject".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTestWithHostObject".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundTripHostJSErrorObject".as_ptr(),
@@ -43556,7 +43432,7 @@ pub unsafe fn start_ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -43630,7 +43506,7 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -43643,7 +43519,7 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_
                             _of: std::marker::PhantomData,
                         },
                         3395,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -43694,7 +43570,7 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -43707,7 +43583,7 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_
                             _of: std::marker::PhantomData,
                         },
                         3401,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -43751,7 +43627,7 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -43764,7 +43640,7 @@ impl ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_
                             _of: std::marker::PhantomData,
                         },
                         3407,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -43937,8 +43813,8 @@ pub static ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_T
 impl ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_3, Matcher_Local_Object);
+            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_3, Matcher<Local<Object>>);
             rt::temp!(t_1, MockSpec<tuple_b8cb>);
             let mut t_6 = rt::room!(
                 ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439
@@ -43948,11 +43824,14 @@ impl ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test {
                 t_1.p(),
                 &raw mut (*this).base.base.serializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_2.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_2.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_2.live()
                 },
                 {
-                    Matcher_Local_Object::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
+                    <Matcher<Local<Object>>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
                         t_3.p(),
                         unused__.p(),
                     );
@@ -43981,8 +43860,8 @@ impl ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test {
             );
         }
         {
-            rt::temp!(t_8, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_7, MockSpec<tuple_Matcher_Isolate_ptr>);
+            rt::temp!(t_8, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_7, internal_MockSpec_fn_75dfe);
             let mut t_11 = rt::room!(
                 ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445
             );
@@ -43991,13 +43870,16 @@ impl ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test {
                 t_7.p(),
                 &raw mut (*this).base.base.deserializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_8.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_8.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_8.live()
                 },
             );
             internal_TypedExpectation_fn_e88a1::internal_WillOnce_OnceAction_fn_9ba24(
-                MockSpec::<tuple_Matcher_Isolate_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_3d0b2(
-                    MockSpec::<tuple_Matcher_Isolate_ptr>::call(
+                internal_MockSpec_fn_75dfe::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_3d0b2(
+                    internal_MockSpec_fn_75dfe::call(
                         t_7.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -44046,14 +43928,18 @@ pub static ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_T
 
 pub unsafe fn start_ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_test_info_() {
     *ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7efb);
-        string::ctor_0(t_1.p(), c"ValueSerializerTestWithHostArrayBufferView".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"ValueSerializerTestWithHostArrayBufferView".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(t_1.live(), c"RoundTripUint8ArrayInput".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 3435);
             t_2.live()
@@ -44095,7 +43981,7 @@ impl ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_Te
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -44108,7 +43994,7 @@ impl ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_Te
                             _of: std::marker::PhantomData,
                         },
                         3440,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -44152,7 +44038,7 @@ impl ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_Te
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -44165,7 +44051,7 @@ impl ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_Te
                             _of: std::marker::PhantomData,
                         },
                         3446,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -44660,21 +44546,13 @@ impl ValueSerializerTestWithWasm {
         Context_Scope::ctor(scope, ValueSerializerTest::serialization_context(this as *mut ValueSerializerTest));
         let _scope = rt::guard(scope);
         rt::local!(thrower, ErrorThrower);
-        ErrorThrower::ctor(
-            thrower,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            c"MakeWasm".as_ptr(),
-        );
+        ErrorThrower::ctor(thrower, TestWithIsolate::i_isolate(this as *const TestWithIsolate), c"MakeWasm".as_ptr());
         let _thrower = rt::guard(thrower);
         let enabled_features =
-            WasmEnabledFeatures::FromIsolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+            WasmEnabledFeatures::FromIsolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(wire_bytes, UniqueArray<u8, *const u8>);
         {
-            rt::temp!(t_1, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_1, UniqueArray<u8>);
             base_UniqueCopyOf_T_189_0cccf::<u8, 46>(t_1.p(), kIncrementerWasm.p());
             UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(wire_bytes, t_1.live());
         }
@@ -44685,9 +44563,7 @@ impl ValueSerializerTestWithWasm {
             MaybeDirectHandle::<JSObject>::new_T_267::<crate::src::wasm::wasm_objects::WasmModuleObject>(
                 WasmEngine::SyncCompile(
                     GetWasmEngine(),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     enabled_features,
                     {
                         CompileTimeImports::ctor(t_2.p());
@@ -44729,7 +44605,7 @@ impl ValueSerializerTestWithWasm {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -44742,7 +44618,7 @@ impl ValueSerializerTestWithWasm {
                             _of: std::marker::PhantomData,
                         },
                         3578,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -44821,7 +44697,7 @@ impl ValueSerializerTestWithWasm {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -44834,7 +44710,7 @@ impl ValueSerializerTestWithWasm {
                             _of: std::marker::PhantomData,
                         },
                         3605,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -44992,9 +44868,7 @@ impl ValueSerializerTestWithWasm_DefaultSerializationDelegate_Test {
             >::op_arrow(
                 &raw const message
             ))),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             0,
             msg_len,
             buff.get() as *mut u8,
@@ -45078,11 +44952,11 @@ pub static ValueSerializerTestWithWasm_DefaultSerializationDelegate_Test_test_in
 
 pub unsafe fn start_ValueSerializerTestWithWasm_DefaultSerializationDelegate_Test_test_info_() {
     *ValueSerializerTestWithWasm_DefaultSerializationDelegate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d216);
-        string::ctor_0(t_1.p(), c"ValueSerializerTestWithWasm".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTestWithWasm".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DefaultSerializationDelegate".as_ptr(),
@@ -45092,7 +44966,7 @@ pub unsafe fn start_ValueSerializerTestWithWasm_DefaultSerializationDelegate_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -45207,11 +45081,11 @@ pub static ValueSerializerTestWithWasm_DefaultDeserializationDelegate_Test_test_
 
 pub unsafe fn start_ValueSerializerTestWithWasm_DefaultDeserializationDelegate_Test_test_info_() {
     *ValueSerializerTestWithWasm_DefaultDeserializationDelegate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c27b);
-        string::ctor_0(t_1.p(), c"ValueSerializerTestWithWasm".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTestWithWasm".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DefaultDeserializationDelegate".as_ptr(),
@@ -45221,7 +45095,7 @@ pub unsafe fn start_ValueSerializerTestWithWasm_DefaultDeserializationDelegate_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -45344,11 +45218,11 @@ pub static ValueSerializerTestWithWasm_RoundtripWasmTransfer_Test_test_info_: rt
 
 pub unsafe fn start_ValueSerializerTestWithWasm_RoundtripWasmTransfer_Test_test_info_() {
     *ValueSerializerTestWithWasm_RoundtripWasmTransfer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ba40_d84142898aa9ba40);
-        string::ctor_0(t_1.p(), c"ValueSerializerTestWithWasm".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTestWithWasm".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundtripWasmTransfer".as_ptr(),
@@ -45358,7 +45232,7 @@ pub unsafe fn start_ValueSerializerTestWithWasm_RoundtripWasmTransfer_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -45468,11 +45342,11 @@ pub static ValueSerializerTestWithWasm_CannotTransferWasmWhenExpectingInline_Tes
 
 pub unsafe fn start_ValueSerializerTestWithWasm_CannotTransferWasmWhenExpectingInline_Test_test_info_() {
     *ValueSerializerTestWithWasm_CannotTransferWasmWhenExpectingInline_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_af62);
-        string::ctor_0(t_1.p(), c"ValueSerializerTestWithWasm".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTestWithWasm".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CannotTransferWasmWhenExpectingInline".as_ptr(),
@@ -45482,7 +45356,7 @@ pub unsafe fn start_ValueSerializerTestWithWasm_CannotTransferWasmWhenExpectingI
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -45603,11 +45477,11 @@ pub static ValueSerializerTestWithWasm_ComplexObjectDuplicateTransfer_Test_test_
 
 pub unsafe fn start_ValueSerializerTestWithWasm_ComplexObjectDuplicateTransfer_Test_test_info_() {
     *ValueSerializerTestWithWasm_ComplexObjectDuplicateTransfer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_42ca);
-        string::ctor_0(t_1.p(), c"ValueSerializerTestWithWasm".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTestWithWasm".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ComplexObjectDuplicateTransfer".as_ptr(),
@@ -45617,7 +45491,7 @@ pub unsafe fn start_ValueSerializerTestWithWasm_ComplexObjectDuplicateTransfer_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -45734,11 +45608,11 @@ pub static ValueSerializerTestWithWasm_ComplexObjectWithManyTransfer_Test_test_i
 
 pub unsafe fn start_ValueSerializerTestWithWasm_ComplexObjectWithManyTransfer_Test_test_info_() {
     *ValueSerializerTestWithWasm_ComplexObjectWithManyTransfer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6245_c6245);
-        string::ctor_0(t_1.p(), c"ValueSerializerTestWithWasm".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTestWithWasm".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ComplexObjectWithManyTransfer".as_ptr(),
@@ -45748,7 +45622,7 @@ pub unsafe fn start_ValueSerializerTestWithWasm_ComplexObjectWithManyTransfer_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -46081,9 +45955,7 @@ impl ValueSerializerTestWithLimitedMemory_SerializerDelegate {
     #[inline]
     pub unsafe fn ThrowDataCloneError(this: *mut Self, message: Local<String_>) {
         crate::include::v8_isolate::Isolate::ThrowException(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                (*this).test_ as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate((*this).test_ as *const TestWithIsolate),
             Exception::Error(message, Local::<Value>::new()),
         );
     }
@@ -46110,8 +45982,8 @@ impl ValueSerializerTestWithLimitedMemory_SerializerDelegate {
     pub unsafe fn gmock_WriteHostObject(
         ret: *mut MockSpec<tuple_b8cb>,
         this: *mut Self,
-        gmock_a0: *const Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>,
-        gmock_a1: *const Matcher_Local_Object,
+        gmock_a0: *const Matcher<*mut crate::include::v8_isolate::Isolate>,
+        gmock_a1: *const Matcher<Local<Object>>,
     ) {
         UntypedFunctionMockerBase::RegisterOwner(
             &raw mut (*this).gmock02_WriteHostObject_3745.base,
@@ -46120,12 +45992,13 @@ impl ValueSerializerTestWithLimitedMemory_SerializerDelegate {
         FunctionMocker::With_Matcher_Isolate_ptr_Matcher_Local_Object(
             ret,
             &raw mut (*this).gmock02_WriteHostObject_3745,
-            &mut rt::scoped(Matcher::<
-                *mut crate::include::v8_isolate::Isolate,
-                *mut crate::include::v8_isolate::Isolate,
-            >::testing_new_Matcher_Isolate_ptr_ref_95d1f(gmock_a0))
+            &mut rt::scoped(
+                <Matcher<*mut crate::include::v8_isolate::Isolate>>::testing_new_Matcher_Isolate_ptr_ref_95d1f(
+                    gmock_a0,
+                ),
+            )
             .0,
-            &mut rt::scoped(Matcher_Local_Object::testing_new_Matcher_Local_Object_ref_c426d(gmock_a1)).0,
+            &mut rt::scoped(<Matcher<Local<Object>>>::testing_new_Matcher_Local_Object_ref_c426d(gmock_a1)).0,
         );
     }
 }
@@ -46202,8 +46075,8 @@ pub static ValueSerializerTestWithLimitedMemory_FailIfNoMemoryInWriteHostObject_
 impl ValueSerializerTestWithLimitedMemory_FailIfNoMemoryInWriteHostObject_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>);
-            rt::temp!(t_3, Matcher_Local_Object);
+            rt::temp!(t_2, Matcher<*mut crate::include::v8_isolate::Isolate>);
+            rt::temp!(t_3, Matcher<Local<Object>>);
             rt::temp!(t_1, MockSpec<tuple_b8cb>);
             let mut t_6 =
                 rt::room!(ValueSerializerTestWithLimitedMemory_FailIfNoMemoryInWriteHostObject_Test_TestBody_Lambda);
@@ -46212,11 +46085,14 @@ impl ValueSerializerTestWithLimitedMemory_FailIfNoMemoryInWriteHostObject_Test {
                 t_1.p(),
                 &raw mut (*this).base.serializer_delegate_,
                 {
-                    Matcher::<*mut crate::include::v8_isolate::Isolate, *mut crate::include::v8_isolate::Isolate>::ctor_Isolate_ptr(t_2.p(), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>));
+                    <Matcher<*mut crate::include::v8_isolate::Isolate>>::ctor_Isolate_ptr(
+                        t_2.p(),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    );
                     t_2.live()
                 },
                 {
-                    Matcher_Local_Object::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
+                    <Matcher<Local<Object>>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(
                         t_3.p(),
                         unused__.p(),
                     );
@@ -46288,7 +46164,7 @@ impl ValueSerializerTestWithLimitedMemory_FailIfNoMemoryInWriteHostObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -46301,7 +46177,7 @@ impl ValueSerializerTestWithLimitedMemory_FailIfNoMemoryInWriteHostObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         3791,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -46333,11 +46209,15 @@ pub static ValueSerializerTestWithLimitedMemory_FailIfNoMemoryInWriteHostObject_
 
 pub unsafe fn start_ValueSerializerTestWithLimitedMemory_FailIfNoMemoryInWriteHostObject_Test_test_info_() {
     *ValueSerializerTestWithLimitedMemory_FailIfNoMemoryInWriteHostObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c651_4c651);
-        string::ctor_0(t_1.p(), c"ValueSerializerTestWithLimitedMemory".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"ValueSerializerTestWithLimitedMemory".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FailIfNoMemoryInWriteHostObject".as_ptr(),
@@ -46347,7 +46227,7 @@ pub unsafe fn start_ValueSerializerTestWithLimitedMemory_FailIfNoMemoryInWriteHo
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -46476,7 +46356,7 @@ impl ValueSerializerTest_RoundTripError_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -46489,7 +46369,7 @@ impl ValueSerializerTest_RoundTripError_Test {
                             _of: std::marker::PhantomData,
                         },
                         3798,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -46521,9 +46401,7 @@ impl ValueSerializerTest_RoundTripError_Test {
                     &Object::GetPrototype(Local::<Object>::op_arrow(&raw const error)),
                     &Object::GetPrototype(Local::<Object>::op_arrow(
                         &Exception::Error(
-                            String_::Empty(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            )),
+                            String_::Empty(TestWithIsolate::isolate(this as *const TestWithIsolate)),
                             Local::<Value>::new(),
                         )
                         .v8_As_const_432_fa655::<Object>(),
@@ -46567,7 +46445,7 @@ impl ValueSerializerTest_RoundTripError_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -46580,7 +46458,7 @@ impl ValueSerializerTest_RoundTripError_Test {
                             _of: std::marker::PhantomData,
                         },
                         3811,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -46608,7 +46486,7 @@ impl ValueSerializerTest_RoundTripError_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -46621,7 +46499,7 @@ impl ValueSerializerTest_RoundTripError_Test {
                             _of: std::marker::PhantomData,
                         },
                         3812,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -46640,7 +46518,7 @@ impl ValueSerializerTest_RoundTripError_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_16, string);
+                rt::temp!(t_16, basic_string<i8>);
                 EqHelper::Compare_string_ref::<6>(
                     &raw mut gtest_ar,
                     c"Utf8Value(name)".as_ptr(),
@@ -46689,7 +46567,7 @@ impl ValueSerializerTest_RoundTripError_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_20, Message);
-                    rt::temp!(t_23, string);
+                    rt::temp!(t_23, basic_string<i8>);
                     rt::temp!(t_22, AssertHelper);
                     Message::ctor(t_20.p());
                     let a_21 = t_20.live() as *const Message;
@@ -46702,7 +46580,7 @@ impl ValueSerializerTest_RoundTripError_Test {
                             _of: std::marker::PhantomData,
                         },
                         3816,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_23.p(), &raw const gtest_are_.assertion_result, c"error->Get(deserialization_context(), StringFromUtf8(\"message\")) .ToLocal(&message)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_23.live()
                         }),
@@ -46723,7 +46601,7 @@ impl ValueSerializerTest_RoundTripError_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_24, Message);
-                    rt::temp!(t_27, string);
+                    rt::temp!(t_27, basic_string<i8>);
                     rt::temp!(t_26, AssertHelper);
                     Message::ctor(t_24.p());
                     let a_25 = t_24.live() as *const Message;
@@ -46736,7 +46614,7 @@ impl ValueSerializerTest_RoundTripError_Test {
                             _of: std::marker::PhantomData,
                         },
                         3817,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_27.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -46755,7 +46633,7 @@ impl ValueSerializerTest_RoundTripError_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_28, string);
+                rt::temp!(t_28, basic_string<i8>);
                 EqHelper::Compare_string_ref::<6>(
                     &raw mut gtest_ar,
                     c"Utf8Value(message)".as_ptr(),
@@ -46802,11 +46680,11 @@ pub static ValueSerializerTest_RoundTripError_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ValueSerializerTest_RoundTripError_Test_test_info_() {
     *ValueSerializerTest_RoundTripError_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_e36a_ee36a);
-            string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RoundTripError".as_ptr(),
@@ -46816,7 +46694,7 @@ pub unsafe fn start_ValueSerializerTest_RoundTripError_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -46917,7 +46795,7 @@ impl ValueSerializerTest_DefaultErrorStack_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -46930,7 +46808,7 @@ impl ValueSerializerTest_DefaultErrorStack_Test {
                             _of: std::marker::PhantomData,
                         },
                         3824,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -46967,7 +46845,7 @@ impl ValueSerializerTest_DefaultErrorStack_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -46980,7 +46858,7 @@ impl ValueSerializerTest_DefaultErrorStack_Test {
                             _of: std::marker::PhantomData,
                         },
                         3829,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -47008,7 +46886,7 @@ impl ValueSerializerTest_DefaultErrorStack_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -47021,7 +46899,7 @@ impl ValueSerializerTest_DefaultErrorStack_Test {
                             _of: std::marker::PhantomData,
                         },
                         3830,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -47040,12 +46918,12 @@ impl ValueSerializerTest_DefaultErrorStack_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_13, string);
+                rt::temp!(t_13, basic_string<i8>);
                 internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_1477_f75db(
                     &raw mut gtest_ar,
                     c"Utf8Value(stack).find(\"hkalkcow\")".as_ptr(),
                     c"std::string::npos".as_ptr(),
-                    &string::find_i8_ptr_usize_const(
+                    &<basic_string<i8>>::find_i8_ptr_usize_const(
                         {
                             ValueSerializerTest::Utf8Value(t_13.p(), this as *mut ValueSerializerTest, stack);
                             t_13.live()
@@ -47088,11 +46966,11 @@ pub static ValueSerializerTest_DefaultErrorStack_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_ValueSerializerTest_DefaultErrorStack_Test_test_info_() {
     *ValueSerializerTest_DefaultErrorStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_247b);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DefaultErrorStack".as_ptr(),
@@ -47102,7 +46980,7 @@ pub unsafe fn start_ValueSerializerTest_DefaultErrorStack_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47203,7 +47081,7 @@ impl ValueSerializerTest_ModifiedErrorStack_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -47216,7 +47094,7 @@ impl ValueSerializerTest_ModifiedErrorStack_Test {
                             _of: std::marker::PhantomData,
                         },
                         3836,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -47253,7 +47131,7 @@ impl ValueSerializerTest_ModifiedErrorStack_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -47266,7 +47144,7 @@ impl ValueSerializerTest_ModifiedErrorStack_Test {
                             _of: std::marker::PhantomData,
                         },
                         3841,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -47294,7 +47172,7 @@ impl ValueSerializerTest_ModifiedErrorStack_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -47307,7 +47185,7 @@ impl ValueSerializerTest_ModifiedErrorStack_Test {
                             _of: std::marker::PhantomData,
                         },
                         3842,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -47326,7 +47204,7 @@ impl ValueSerializerTest_ModifiedErrorStack_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_13, string);
+                rt::temp!(t_13, basic_string<i8>);
                 EqHelper::Compare_string_ref::<6>(
                     &raw mut gtest_ar,
                     c"Utf8Value(stack)".as_ptr(),
@@ -47370,11 +47248,11 @@ pub static ValueSerializerTest_ModifiedErrorStack_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_ValueSerializerTest_ModifiedErrorStack_Test_test_info_() {
     *ValueSerializerTest_ModifiedErrorStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b38b_ab38b);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModifiedErrorStack".as_ptr(),
@@ -47384,7 +47262,7 @@ pub unsafe fn start_ValueSerializerTest_ModifiedErrorStack_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47485,7 +47363,7 @@ impl ValueSerializerTest_NonStringErrorStack_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -47498,7 +47376,7 @@ impl ValueSerializerTest_NonStringErrorStack_Test {
                             _of: std::marker::PhantomData,
                         },
                         3848,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -47535,7 +47413,7 @@ impl ValueSerializerTest_NonStringErrorStack_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -47548,7 +47426,7 @@ impl ValueSerializerTest_NonStringErrorStack_Test {
                             _of: std::marker::PhantomData,
                         },
                         3853,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -47576,7 +47454,7 @@ impl ValueSerializerTest_NonStringErrorStack_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -47589,7 +47467,7 @@ impl ValueSerializerTest_NonStringErrorStack_Test {
                             _of: std::marker::PhantomData,
                         },
                         3854,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -47618,11 +47496,11 @@ pub static ValueSerializerTest_NonStringErrorStack_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_ValueSerializerTest_NonStringErrorStack_Test_test_info_() {
     *ValueSerializerTest_NonStringErrorStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ca96);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NonStringErrorStack".as_ptr(),
@@ -47632,7 +47510,7 @@ pub unsafe fn start_ValueSerializerTest_NonStringErrorStack_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47733,19 +47611,12 @@ impl ValueSerializerTest_InvalidLegacyFormatData_Test {
         Context_Scope::ctor(scope, context);
         let _scope = rt::guard(scope);
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         rt::local!(deserializer, ValueDeserializer);
         ValueDeserializer::ctor_Delegate_ptr(
             deserializer,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             vector_JsType::op_index(data, 0),
             vector_JsType::size(data) as i32 as usize,
             ValueSerializerTest::GetDeserializerDelegate(this as *mut ValueSerializerTest),
@@ -47778,11 +47649,11 @@ pub static ValueSerializerTest_InvalidLegacyFormatData_Test_test_info_: rt::Late
 
 pub unsafe fn start_ValueSerializerTest_InvalidLegacyFormatData_Test_test_info_() {
     *ValueSerializerTest_InvalidLegacyFormatData_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f2f1);
-        string::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ValueSerializerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidLegacyFormatData".as_ptr(),
@@ -47792,7 +47663,7 @@ pub unsafe fn start_ValueSerializerTest_InvalidLegacyFormatData_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/value-serializer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

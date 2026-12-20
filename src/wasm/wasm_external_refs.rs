@@ -46,7 +46,7 @@ use crate::src::objects::map::Map;
 use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
 use crate::src::objects::pod_array::PodArrayBase;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::utils::memcopy::{MemCopy, MemMove};
 use crate::src::utils::utils::{JSMax_f32, JSMin_f32, PrintF};
 use crate::src::wasm::canonical_types::{GetTypeCanonicalizer, TypeCanonicalizer};
@@ -1006,7 +1006,7 @@ pub unsafe fn f16x8_qfms_wrapper(data: usize) { simd_float16_fma_wrapper_Qfms(da
 
 #[inline]
 pub unsafe fn EffectiveAddress(
-    trusted_data: internal_Tagged_c3d49<WasmTrustedInstanceData, Tagged_HeapObject>,
+    trusted_data: internal_Tagged_c3d49<WasmTrustedInstanceData>,
     mem_index: u32,
     index: usize,
 ) -> *mut u8 {
@@ -1117,7 +1117,7 @@ pub unsafe fn memory_fill_wrapper(trusted_data_addr: usize, mem_index: u32, dst:
 
 #[inline]
 pub unsafe fn ArrayElementAddress(
-    array: internal_Tagged_c3d49<WasmArray, Tagged_HeapObject>,
+    array: internal_Tagged_c3d49<WasmArray>,
     index: u32,
     element_size_bytes: i32,
 ) -> *mut rt::c_void {
@@ -1421,10 +1421,7 @@ pub unsafe fn resume_jspi_stack(
 
 pub unsafe fn resume_wasmfx_stack(isolate: *mut Isolate, to: *mut StackMemory, sp: usize, fp: usize, pc: usize) {
     let from = IsolateData::active_stack(Isolate::isolate_data(isolate));
-    StackMemory::set_current_continuation(
-        to,
-        internal_Tagged_c3d49::<WasmContinuationObject, Tagged_HeapObject>::new(),
-    );
+    StackMemory::set_current_continuation(to, <internal_Tagged_c3d49<WasmContinuationObject>>::new());
     // We must not visit bound arguments after the stack has been resumed.
     StackMemory::clear_bound_args(to);
     if FlagValues::trace_wasm_stack_switching.to_bool() {
@@ -1638,10 +1635,7 @@ pub unsafe fn switch_wasmfx_stack(
         GetTypeCanonicalizer(),
         CanonicalTypeIndex { base: TypeIndex { index: sig_index } },
     );
-    StackMemory::set_current_continuation(
-        target_stack,
-        internal_Tagged_c3d49::<WasmContinuationObject, Tagged_HeapObject>::new(),
-    );
+    StackMemory::set_current_continuation(target_stack, <internal_Tagged_c3d49<WasmContinuationObject>>::new());
     StackMemory::clear_bound_args(target_stack);
     StackMemory::set_arg_buffer(from, arg_buffer);
     StackMemory::set_current_continuation(from, cont);

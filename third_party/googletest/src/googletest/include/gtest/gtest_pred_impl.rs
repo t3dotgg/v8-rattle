@@ -32,7 +32,7 @@
 // From third_party/googletest/src/googletest/include/gtest/gtest_pred_impl.h
 
 use crate::lib::__functional::operations::__Cr_equal_to_7c429;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::hashing::{
     bit_equal_to_f32, bit_equal_to_f64, bit_equal_to_i16, bit_equal_to_i32, bit_equal_to_i64, bit_equal_to_i8,
     bit_equal_to_isize, bit_equal_to_u16, bit_equal_to_u32, bit_equal_to_u64, bit_equal_to_u8, bit_equal_to_usize,
@@ -64,8 +64,8 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_f64_f64_f64(
     }
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -137,8 +137,8 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_f32_f32_f32(
     }
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -210,8 +210,8 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_i32_i32_i32(
     }
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -283,8 +283,8 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_i64_i64_i64(
     }
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -356,8 +356,8 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_isize_isize_isize(
     }
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -429,8 +429,8 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_i16_i16_i16(
     }
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -502,8 +502,8 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_i8_i8_i8(
     }
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -575,8 +575,8 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_u8_u8_u8(
     }
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -648,8 +648,8 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_u32_u32_u32(
     }
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -721,8 +721,8 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_u64_u64_u64(
     }
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -794,8 +794,8 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_usize_usize_usize(
     }
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,
@@ -867,8 +867,8 @@ pub unsafe fn AssertPred2Helper_bit_equal_to_u16_u16_u16(
     }
     {
         rt::temp!(t_1, AssertionResult);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         AssertionFailure(t_1.p());
         AssertionResult::ctor(
             ret,

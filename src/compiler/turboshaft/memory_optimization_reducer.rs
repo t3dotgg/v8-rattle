@@ -16,13 +16,12 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{
     __Cr___optional_storage_base_BlockState_3a359, __Cr_optional_15d95, __Cr_optional_695cf,
-    __Cr_optional_Variable_574c0, __optional_move_base_MemoryAnalyzer_0,
+    __optional_move_base_MemoryAnalyzer_0,
 };
 use crate::lib::__utility::pair::pair;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
-use crate::lib::tuple::__Cr___tuple_impl_babb9;
+use crate::lib::string::basic_string;
 use crate::opaque::{CanThrowTag, LazyDeoptOnThrowTag};
 use crate::src::base::container_utils::any_of_Vector_const_OpIndex_Lambda;
 use crate::src::base::flags::Flags;
@@ -61,7 +60,7 @@ use crate::src::compiler::turboshaft::machine_optimization_reducer::{
 };
 use crate::src::compiler::turboshaft::operations::{
     AllocateOp, ConstantOp, DecideObjectIsSmi, GotoOp, OpEffects, OpMaskT_TaggedBitcastOp_0dd3, Operation, OperationT,
-    PhiOp, ShouldSkipOperation, StoreOp, SuccessorBlocks, TSCallDescriptor, TaggedBitcastOp, VariableData, WordBinopOp,
+    PhiOp, ShouldSkipOperation, StoreOp, SuccessorBlocks, TSCallDescriptor, TaggedBitcastOp, WordBinopOp,
     constant_op_kind, is_smi_decision, op_shl_OpIndex, opcode_, turboshaft_mask_93ab5, word_binop_op_kind,
 };
 use crate::src::compiler::turboshaft::phase::{PipelineData, TurboshaftPipelineKind};
@@ -69,7 +68,7 @@ use crate::src::compiler::turboshaft::representations::{
     MemoryRepresentation, RegisterRepresentation, WordRepresentation, op_eq_MaybeRegisterRepresentation,
 };
 use crate::src::compiler::turboshaft::sidetable::{FixedBlockSidetable, FixedSidetable_optional_BlockState_BlockIndex};
-use crate::src::compiler::turboshaft::snapshot_table::{SnapshotTableKey, turboshaft_SnapshotTableEntry_13633};
+use crate::src::compiler::turboshaft::snapshot_table::Variable;
 use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
 use crate::src::compiler::turboshaft::utils::{ShouldSkipOptimizationStep, op_eq, turboshaft_any_of_2aecf};
 use crate::src::compiler::turboshaft::value_numbering_reducer::{
@@ -109,8 +108,8 @@ pub unsafe fn CreateAllocateBuiltinDescriptor(zone: *mut Zone, isolate: *mut Iso
             zone,
             &AllocateDescriptor::new().base.base,
             StaticCallInterfaceDescriptor::<AllocateDescriptor>::internal_GetStackParameterCount_311bc(),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
             if !isolate.is_null() { stub_call_mode::kCallCodeObject } else { stub_call_mode::kCallBuiltinPointer },
         ),
         StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false),
@@ -129,8 +128,8 @@ pub unsafe fn CreateAllocateWasmSharedBuiltinDescriptor(
             zone,
             &WasmAllocateSharedDescriptor::new().base.base,
             StaticCallInterfaceDescriptor::<AllocateDescriptor>::internal_GetStackParameterCount_311bc(),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
             stub_call_mode::kCallBuiltinPointer,
         ),
         StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(false),
@@ -489,7 +488,7 @@ pub unsafe fn UnwrapAllocate(graph: *const Graph, mut op: *const Operation) -> *
                 if !binop.is_null()
                     && op_eq(
                         (*binop).kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &word_binop_op_kind::kAdd,
                             &word_binop_op_kind::kSub,
                         ),
@@ -680,7 +679,7 @@ impl MemoryAnalyzer {
             stringstream::ctor(str_);
             let _str = rt::guard(str_);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(
                         op_shl_char_traits_i8_i8_ptr(
@@ -703,10 +702,10 @@ impl MemoryAnalyzer {
                 );
             }
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 V8_Fatal(
                     c"%s".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295({
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                         stringstream::str__const(t_2.p(), str_);
                         t_2.live()
                     })),
@@ -764,7 +763,7 @@ pub struct MemoryOptimizationReducer<Next> {
     pub isolate_: *mut Isolate,
     pub allocate_builtin_descriptor_: *const TSCallDescriptor,
     pub allocate_wasm_shared_builtin_descriptor_: *const TSCallDescriptor,
-    pub top_: [__Cr_optional_Variable_574c0; 2],
+    pub top_: [__Cr_optional_15d95<Variable>; 2],
     pub skipped_write_barrier_kind_: WriteBarrierKind,
 }
 
@@ -782,9 +781,9 @@ impl MemoryOptimizationReducer_9a00 {
         (*this).allocate_builtin_descriptor_ = std::ptr::null::<TSCallDescriptor>();
         (*this).allocate_wasm_shared_builtin_descriptor_ = std::ptr::null::<TSCallDescriptor>();
         rt::construct_array(
-            &raw mut (*this).top_ as *mut __Cr_optional_Variable_574c0,
+            &raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>,
             rt::len(&raw const (*this).top_),
-            |e_1| *e_1 = __Cr_optional_Variable_574c0::__Cr_new_0c043(),
+            |e_1| *e_1 = __Cr_optional_15d95::<Variable>::__Cr_new_0c043(),
         );
         (*this).skipped_write_barrier_kind_ =
             if FlagValues::verify_write_barriers.to_bool() { kSkippedWriteBarrier } else { kNoWriteBarrier };
@@ -1265,11 +1264,8 @@ impl MemoryOptimizationReducer_9a00 {
     }
 
     #[inline]
-    pub unsafe fn turboshaft_top_AllocationType_533b4(
-        this: *mut Self,
-        type_: AllocationType,
-    ) -> SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>> {
-        if !(*(&raw mut (*this).top_ as *mut __Cr_optional_Variable_574c0).offset(type_ as isize))
+    pub unsafe fn turboshaft_top_AllocationType_533b4(this: *mut Self, type_: AllocationType) -> Variable {
+        if !(*(&raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>).offset(type_ as isize))
             .base
             .base
             .base
@@ -1277,16 +1273,16 @@ impl MemoryOptimizationReducer_9a00 {
             .base
             .__Cr_has_value_const_bef97()
         {
-            __Cr_optional_Variable_574c0::__Cr_emplace_T_467_7cb11(
-                (&raw mut (*this).top_ as *mut __Cr_optional_Variable_574c0).offset(type_ as isize),
+            __Cr_optional_15d95::<Variable>::__Cr_emplace_T_467_7cb11(
+                (&raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>).offset(type_ as isize),
                 &mut VariableReducer_60fb::NewLoopInvariantVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base,
                     RegisterRepresentation::WordPtr().base,
                 ),
             );
         }
-        *__Cr_optional_Variable_574c0::__Cr_value_f7c19(
-            (&raw mut (*this).top_ as *mut __Cr_optional_Variable_574c0).offset(type_ as isize),
+        *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(
+            (&raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>).offset(type_ as isize),
         )
     }
 
@@ -1387,9 +1383,9 @@ impl MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_8925>
         (*this).allocate_builtin_descriptor_ = std::ptr::null::<TSCallDescriptor>();
         (*this).allocate_wasm_shared_builtin_descriptor_ = std::ptr::null::<TSCallDescriptor>();
         rt::construct_array(
-            &raw mut (*this).top_ as *mut __Cr_optional_Variable_574c0,
+            &raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>,
             rt::len(&raw const (*this).top_),
-            |e_1| *e_1 = __Cr_optional_Variable_574c0::__Cr_new_0c043(),
+            |e_1| *e_1 = __Cr_optional_15d95::<Variable>::__Cr_new_0c043(),
         );
         (*this).skipped_write_barrier_kind_ =
             if FlagValues::verify_write_barriers.to_bool() { kSkippedWriteBarrier } else { kNoWriteBarrier };
@@ -1826,11 +1822,8 @@ impl MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_8925>
     }
 
     #[inline]
-    pub unsafe fn turboshaft_top_AllocationType_9cb36(
-        this: *mut Self,
-        type_: AllocationType,
-    ) -> SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>> {
-        if !(*(&raw mut (*this).top_ as *mut __Cr_optional_Variable_574c0).offset(type_ as isize))
+    pub unsafe fn turboshaft_top_AllocationType_9cb36(this: *mut Self, type_: AllocationType) -> Variable {
+        if !(*(&raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>).offset(type_ as isize))
             .base
             .base
             .base
@@ -1838,16 +1831,16 @@ impl MemoryOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_8925>
             .base
             .__Cr_has_value_const_bef97()
         {
-            __Cr_optional_Variable_574c0::__Cr_emplace_T_467_7cb11(
-                (&raw mut (*this).top_ as *mut __Cr_optional_Variable_574c0).offset(type_ as isize),
+            __Cr_optional_15d95::<Variable>::__Cr_emplace_T_467_7cb11(
+                (&raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>).offset(type_ as isize),
                 &mut VariableReducer::<MachineOptimizationReducer_de0b>::NewLoopInvariantVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base,
                     RegisterRepresentation::WordPtr().base,
                 ),
             );
         }
-        *__Cr_optional_Variable_574c0::__Cr_value_f7c19(
-            (&raw mut (*this).top_ as *mut __Cr_optional_Variable_574c0).offset(type_ as isize),
+        *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(
+            (&raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>).offset(type_ as isize),
         )
     }
 
@@ -1943,9 +1936,9 @@ impl MemoryOptimizationReducer_7f5c {
         (*this).allocate_builtin_descriptor_ = std::ptr::null::<TSCallDescriptor>();
         (*this).allocate_wasm_shared_builtin_descriptor_ = std::ptr::null::<TSCallDescriptor>();
         rt::construct_array(
-            &raw mut (*this).top_ as *mut __Cr_optional_Variable_574c0,
+            &raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>,
             rt::len(&raw const (*this).top_),
-            |e_1| *e_1 = __Cr_optional_Variable_574c0::__Cr_new_0c043(),
+            |e_1| *e_1 = __Cr_optional_15d95::<Variable>::__Cr_new_0c043(),
         );
         (*this).skipped_write_barrier_kind_ =
             if FlagValues::verify_write_barriers.to_bool() { kSkippedWriteBarrier } else { kNoWriteBarrier };
@@ -2404,11 +2397,8 @@ impl MemoryOptimizationReducer_7f5c {
     }
 
     #[inline]
-    pub unsafe fn turboshaft_top_AllocationType_f7887(
-        this: *mut Self,
-        type_: AllocationType,
-    ) -> SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>> {
-        if !(*(&raw mut (*this).top_ as *mut __Cr_optional_Variable_574c0).offset(type_ as isize))
+    pub unsafe fn turboshaft_top_AllocationType_f7887(this: *mut Self, type_: AllocationType) -> Variable {
+        if !(*(&raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>).offset(type_ as isize))
             .base
             .base
             .base
@@ -2416,16 +2406,16 @@ impl MemoryOptimizationReducer_7f5c {
             .base
             .__Cr_has_value_const_bef97()
         {
-            __Cr_optional_Variable_574c0::__Cr_emplace_T_467_7cb11(
-                (&raw mut (*this).top_ as *mut __Cr_optional_Variable_574c0).offset(type_ as isize),
+            __Cr_optional_15d95::<Variable>::__Cr_emplace_T_467_7cb11(
+                (&raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>).offset(type_ as isize),
                 &mut VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::NewLoopInvariantVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base,
                     RegisterRepresentation::WordPtr().base,
                 ),
             );
         }
-        *__Cr_optional_Variable_574c0::__Cr_value_f7c19(
-            (&raw mut (*this).top_ as *mut __Cr_optional_Variable_574c0).offset(type_ as isize),
+        *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(
+            (&raw mut (*this).top_ as *mut __Cr_optional_15d95<Variable>).offset(type_ as isize),
         )
     }
 

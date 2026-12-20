@@ -57,7 +57,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::{Oddball, Undefined};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Smi, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Smi, internal_Tagged_c3d49};
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::zone::zone::Zone;
 
@@ -2050,10 +2050,7 @@ impl Types {
     pub unsafe fn js_heap_broker(this: *mut Self) -> *mut JSHeapBroker { &raw mut (*this).js_heap_broker_ }
 
     #[inline]
-    pub unsafe fn CanonicalHandle<T: Copy>(
-        this: *mut Self,
-        object: internal_Tagged_c3d49<T, Tagged_HeapObject>,
-    ) -> Handle<T> {
+    pub unsafe fn CanonicalHandle<T: Copy>(this: *mut Self, object: internal_Tagged_c3d49<T>) -> Handle<T> {
         JSHeapBroker::compiler_CanonicalPersistentHandle_T_293_084a3::<T>(&raw mut (*this).js_heap_broker_, object)
     }
 

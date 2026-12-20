@@ -16,7 +16,7 @@ use crate::lib::__filesystem::path::path;
 use crate::lib::__iterator::distance::__Cr_distance_T_T_73_400bf;
 use crate::lib::__iterator::move_iterator::move_iterator;
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::allocator_traits::allocator_traits;
+use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_allocator_string};
 use crate::lib::__memory::unique_ptr::unique_ptr_SetupGlobalTask;
 use crate::lib::__split_buffer::{
     __Cr___split_buffer_03b59, __split_buffer_TestSuite_ptr_357c__ConstructTransaction, __split_buffer_b02f,
@@ -25,7 +25,7 @@ use crate::lib::__split_buffer::{
     __split_buffer_string_a8b6__ConstructTransaction,
 };
 use crate::lib::__type_traits::integral_constant::integral_constant;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::variant::variant_WasmValue_PrintSymbol;
 use crate::src::copies::lib::__algorithm::move_::move__string_ptr_string_ptr;
 use crate::test_::common::copies::lib::__memory::uninitialized_algorithms::{
@@ -555,24 +555,24 @@ impl rt::Destroy for __split_buffer_TestSuite_ptr_357c__ConstructTransaction {
     }
 }
 
-impl __Cr___split_buffer_03b59<string> {
+impl __Cr___split_buffer_03b59<basic_string<i8>> {
     #[inline]
     pub unsafe fn __Cr___construct_at_end_move_iterator_string_ptr_0_move_iterator_string_ptr_move_iterator_string_p_f2f5c(
         this: *mut Self,
-        __first: move_iterator<*mut string>,
-        __last: move_iterator<*mut string>,
+        __first: move_iterator<*mut basic_string<i8>>,
+        __last: move_iterator<*mut basic_string<i8>>,
     ) {
         Self::__Cr___construct_at_end_with_size_move_iterator_string_ptr_move_iterator_string_ptr_usize_796_ec7c0(
             this,
             __first,
-            __Cr_distance_T_T_73_400bf::<string>(__first, __last) as usize,
+            __Cr_distance_T_T_73_400bf::<basic_string<i8>>(__first, __last) as usize,
         );
     }
 
     #[inline]
     pub unsafe fn __Cr___construct_at_end_with_size_move_iterator_string_ptr_move_iterator_string_ptr_usize_796_ec7c0(
         this: *mut Self,
-        mut __first: move_iterator<*mut string>,
+        mut __first: move_iterator<*mut basic_string<i8>>,
         __n: usize,
     ) {
         let mut tx = __split_buffer_string_a8b6__ConstructTransaction::new(
@@ -582,18 +582,18 @@ impl __Cr___split_buffer_03b59<string> {
         );
         let _tx = rt::guard(&raw mut tx);
         while tx.__pos_ != tx.__end_ {
-            allocator_traits::<allocator<string>>::__Cr_construct_T_string_ptr_string_ref_361_1effb(
+            allocator_traits_allocator_string::__Cr_construct_T_string_ptr_string_ref_361_1effb(
                 *__split_buffer_size_layout_fe78::__get_allocator(this as *mut __split_buffer_size_layout_fe78),
                 tx.__pos_,
-                move_iterator::<*mut string>::__Cr_op_deref_const_990fd(&raw const __first),
+                move_iterator::<*mut basic_string<i8>>::__Cr_op_deref_const_990fd(&raw const __first),
             );
             tx.__pos_ = tx.__pos_.add(1);
-            move_iterator::<*mut string>::__Cr_op_inc_4a153(&raw mut __first);
+            move_iterator::<*mut basic_string<i8>>::__Cr_op_inc_4a153(&raw mut __first);
         }
     }
 
     #[inline]
-    pub unsafe fn __Cr_emplace_back_string_string_ref_943_f1d06(this: *mut Self, __args: *mut string) {
+    pub unsafe fn __Cr_emplace_back_string_string_ref_943_f1d06(this: *mut Self, __args: *mut basic_string<i8>) {
         let mut end = __split_buffer_size_layout_fe78::end(this as *mut __split_buffer_size_layout_fe78);
         if __split_buffer_size_layout_fe78::__back_spare(this as *const __split_buffer_size_layout_fe78) == 0 {
             if __split_buffer_size_layout_fe78::__front_spare(this as *const __split_buffer_size_layout_fe78) > 0 {
@@ -627,14 +627,14 @@ impl __Cr___split_buffer_03b59<string> {
                     *__split_buffer_size_layout_fe78::__get_allocator(this as *mut __split_buffer_size_layout_fe78),
                 );
                 let _t = rt::guard(t);
-                Self::__Cr___construct_at_end_move_iterator_string_ptr_0_move_iterator_string_ptr_move_iterator_string_p_f2f5c(t, move_iterator::<*mut string>::new(__split_buffer_size_layout_fe78::begin(this as *mut __split_buffer_size_layout_fe78)), move_iterator::<*mut string>::new(end));
+                Self::__Cr___construct_at_end_move_iterator_string_ptr_0_move_iterator_string_ptr_move_iterator_string_p_f2f5c(t, move_iterator::<*mut basic_string<i8>>::new(__split_buffer_size_layout_fe78::begin(this as *mut __split_buffer_size_layout_fe78)), move_iterator::<*mut basic_string<i8>>::new(end));
                 __split_buffer_size_layout_fe78::__swap_without_allocator(
                     this as *mut __split_buffer_size_layout_fe78,
                     t as *mut __split_buffer_size_layout_fe78,
                 );
             }
         }
-        allocator_traits::<allocator<string>>::__Cr_construct_T_string_ptr_string_ref_361_1effb(
+        allocator_traits_allocator_string::__Cr_construct_T_string_ptr_string_ref_361_1effb(
             *__split_buffer_size_layout_fe78::__get_allocator(this as *mut __split_buffer_size_layout_fe78),
             end,
             __args,

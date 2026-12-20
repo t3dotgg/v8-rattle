@@ -29,7 +29,7 @@ use crate::include::v8_wasm::{
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
 use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_fn_7a52a, __policy_storage};
 use crate::lib::__math::traits::isfinite_f64;
-use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::shared_ptr::{shared_ptr, shared_ptr_const_string};
 use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_Impl_92705, unique_ptr_InstantiationResultResolver, unique_ptr_WasmStreaming,
     unique_ptr_WasmStreamingImpl,
@@ -39,7 +39,7 @@ use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::{__Cr_get_T_610_8d36b, __Cr_get_T_610_df36d, pair};
 use crate::lib::__vector::vector::vector_ValueType;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::tuple_Isolate_ptr_b82d;
 use crate::lib::variant::variant_5f3a;
@@ -58,7 +58,7 @@ use crate::src::builtins::builtins::{Builtin, CppBuiltin};
 use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::codegen::signature::Signature;
 use crate::src::common::globals::{
-    AllocationHint, allocation_type, kDontAdapt, kMaxUInt32, kMaxUInt64, language_mode, new_js_object_type,
+    AllocationHint, allocation_type, kDontAdapt, kMaxInt, kMaxUInt32, kMaxUInt64, language_mode, new_js_object_type,
 };
 use crate::src::copies::base::logging::CmpEQImpl_ThreadId_ref_ThreadId_ref;
 use crate::src::copies::lib::__memory::shared_ptr::{
@@ -93,7 +93,7 @@ use crate::src::objects::casting::{
 };
 use crate::src::objects::contexts::{Context_Field, NativeContext};
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
-use crate::src::objects::fixed_array::{TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{TaggedArrayBase, kDefaultMode};
 use crate::src::objects::function_kind::function_kind;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{
@@ -117,7 +117,7 @@ use crate::src::objects::property_details::{DONT_ENUM, NONE, PropertyAttributes,
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::union::{JSAny, internal_Union_e13b5};
 use crate::src::roots::roots::ReadOnlyRoots;
@@ -140,6 +140,7 @@ use crate::src::wasm::wasm_engine::{
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmEnabledFeatures, compile_time_import};
 use crate::src::wasm::wasm_limits::{
     kSpecMaxMemory32Pages, kSpecMaxMemory64Pages, kV8MaxWasmFunctionParams, kV8MaxWasmMemory64Pages,
+    kV8MaxWasmTableInitEntries, kV8MaxWasmTableSize,
 };
 use crate::src::wasm::wasm_memory_map_descriptor::WasmMemoryMapDescriptor;
 use crate::src::wasm::wasm_module::{
@@ -161,15 +162,15 @@ use crate::src::wasm::wasm_result::ErrorThrower;
 #[derive(Clone, Copy)]
 pub struct WasmStreaming_WasmStreamingImpl {
     pub i_isolate_: *mut Isolate,
-    pub streaming_decoder_: shared_ptr<StreamingDecoder, *mut StreamingDecoder>,
-    pub resolver_: shared_ptr<CompilationResultResolver, *mut CompilationResultResolver>,
+    pub streaming_decoder_: shared_ptr<StreamingDecoder>,
+    pub resolver_: shared_ptr<CompilationResultResolver>,
 }
 
 impl WasmStreaming_WasmStreamingImpl {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::dtor(&raw mut (*this).resolver_);
-        shared_ptr::<StreamingDecoder, *mut StreamingDecoder>::dtor(&raw mut (*this).streaming_decoder_);
+        <shared_ptr<CompilationResultResolver>>::dtor(&raw mut (*this).resolver_);
+        <shared_ptr<StreamingDecoder>>::dtor(&raw mut (*this).streaming_decoder_);
     }
 
     #[inline]
@@ -177,13 +178,13 @@ impl WasmStreaming_WasmStreamingImpl {
         isolate: *mut Isolate,
         api_method_name: *const i8,
         compile_imports: *mut CompileTimeImports,
-        mut resolver: shared_ptr<CompilationResultResolver, *mut CompilationResultResolver>,
+        mut resolver: shared_ptr<CompilationResultResolver>,
     ) -> Self {
         let _resolver = rt::guard(&raw mut resolver);
         let mut this = Self {
             i_isolate_: isolate,
-            streaming_decoder_: rt::room!(shared_ptr<StreamingDecoder, *mut StreamingDecoder>),
-            resolver_: rt::room!(shared_ptr<CompilationResultResolver, *mut CompilationResultResolver>),
+            streaming_decoder_: rt::room!(shared_ptr<StreamingDecoder>),
+            resolver_: rt::room!(shared_ptr<CompilationResultResolver>),
         };
         this.streaming_decoder_ = {
             rt::temp!(t_1, CompileTimeImports);
@@ -195,12 +196,10 @@ impl WasmStreaming_WasmStreamingImpl {
                     t_1.live()
                 },
                 api_method_name,
-                shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::__Cr_new_T_d58d3(resolver),
+                <shared_ptr<CompilationResultResolver>>::__Cr_new_T_d58d3(resolver),
             )
         };
-        this.resolver_ = shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::__Cr_new_T_8c1f9(
-            &raw mut resolver,
-        );
+        this.resolver_ = <shared_ptr<CompilationResultResolver>>::__Cr_new_T_8c1f9(&raw mut resolver);
         StreamingDecoder::InitializeIsolateSpecificInfo(this.streaming_decoder_.op_arrow(), isolate);
         this
     }
@@ -226,8 +225,7 @@ impl WasmStreaming_WasmStreamingImpl {
         rt::check!(_cmp, V8_Fatal, c"i_isolate_->thread_id() == base::ThreadId::Current()");
         // Hold a local reference in case the embedder destroys `WasmStreaming`
         // inside `caching_callback`.
-        let mut streaming_decoder =
-            shared_ptr::<StreamingDecoder, *mut StreamingDecoder>::__Cr_new_T_d58d3((*this).streaming_decoder_);
+        let mut streaming_decoder = <shared_ptr<StreamingDecoder>>::__Cr_new_T_d58d3((*this).streaming_decoder_);
         let _streaming_decoder = rt::guard(&raw mut streaming_decoder);
         StreamingDecoder::Finish(streaming_decoder.op_arrow(), caching_callback, false);
     }
@@ -272,7 +270,7 @@ impl WasmStreaming_WasmStreamingImpl {
 #[derive(Clone, Copy)]
 pub struct WasmStreaming_WasmStreamingImpl_SetMoreFunctionsCanBeSerializedCallback_Lambda {
     pub callback: __Cr_function_703b7<*const __policy_storage, *mut CompiledWasmModule>,
-    pub url: shared_ptr<string, *const string>,
+    pub url: shared_ptr_const_string,
 }
 
 impl rt::Destroy for WasmStreaming_WasmStreamingImpl_SetMoreFunctionsCanBeSerializedCallback_Lambda {
@@ -290,7 +288,7 @@ impl WasmStreaming_WasmStreamingImpl_SetMoreFunctionsCanBeSerializedCallback_Lam
                 __Cr_function_703b7::<*const __policy_storage, *mut CompiledWasmModule>::__Cr_new_function_fn_ref_4e2e2(
                     &raw const (*p1).callback,
                 ),
-            url: shared_ptr::<string, *const string>::__Cr_new_T_d58d3((*p1).url),
+            url: shared_ptr_const_string::__Cr_new_T_d58d3((*p1).url),
         }
     }
 
@@ -301,20 +299,20 @@ impl WasmStreaming_WasmStreamingImpl_SetMoreFunctionsCanBeSerializedCallback_Lam
                 __Cr_function_703b7::<*const __policy_storage, *mut CompiledWasmModule>::__Cr_new_function_fn_ref_bc0ac(
                     &raw mut (*p1).callback,
                 ),
-            url: shared_ptr::<string, *const string>::__Cr_new_T_9d0fb(&raw mut (*p1).url),
+            url: shared_ptr_const_string::__Cr_new_T_9d0fb(&raw mut (*p1).url),
         }
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, native_module: shared_ptr<NativeModule, *mut NativeModule>) {
+    pub unsafe fn call(this: *const Self, native_module: shared_ptr<NativeModule>) {
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, CompiledWasmModule);
             CompiledWasmModule::ctor_shared_ptr_NativeModule(
                 t_1.p(),
-                shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_d58d3(native_module),
+                <shared_ptr<NativeModule>>::__Cr_new_T_d58d3(native_module),
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_2.p(), (*this).url.op_deref());
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), (*this).url.op_deref());
                     t_2.live()
                 },
             );
@@ -327,7 +325,7 @@ impl WasmStreaming_WasmStreamingImpl_SetMoreFunctionsCanBeSerializedCallback_Lam
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<string, *const string>::dtor(&raw mut (*this).url);
+        shared_ptr_const_string::dtor(&raw mut (*this).url);
         __Cr_function_703b7::<*const __policy_storage, *mut CompiledWasmModule>::__Cr_dtor_fc0b2(
             &raw mut (*this).callback,
         );
@@ -444,10 +442,7 @@ impl WasmStreaming {
     /// Unpacks a {WasmStreaming} object wrapped in a {CppGCManaged} for the
     /// embedder. Since the embedder is on the other side of the API, it cannot
     /// unpack the {CppGCManaged} itself.
-    pub unsafe fn Unpack(
-        isolate: *mut crate::include::v8_isolate::Isolate,
-        data: Local<Data>,
-    ) -> shared_ptr<Self, *mut Self> {
+    pub unsafe fn Unpack(isolate: *mut crate::include::v8_isolate::Isolate, data: Local<Data>) -> shared_ptr<Self> {
         let i_isolate = isolate as *mut Isolate;
         let _scope = rt::scoped(HandleScope::new(i_isolate));
         let managed = internal_Cast_T_SourceLocation_520_cef79::<Object, CppGCManaged<Self>>(
@@ -460,7 +455,7 @@ impl WasmStreaming {
         let _streaming = rt::guard(&raw mut streaming);
         CppGCManaged::<Self>::SetManagedObject::<{ TypeIdForManaged::<Self>::internal_value_0d20c }>(
             managed.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            shared_ptr::<Self, *mut Self>::__Cr_new_2f63b(),
+            <shared_ptr<Self>>::__Cr_new_2f63b(),
             i_isolate,
             0,
         );
@@ -472,17 +467,15 @@ impl WasmStreaming {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmModuleCompilation_Impl {
-    pub resolver_: shared_ptr<WasmModuleCompilation_Impl_Resolver, *mut WasmModuleCompilation_Impl_Resolver>,
-    pub streaming_decoder_: shared_ptr<StreamingDecoder, *mut StreamingDecoder>,
+    pub resolver_: shared_ptr<WasmModuleCompilation_Impl_Resolver>,
+    pub streaming_decoder_: shared_ptr<StreamingDecoder>,
 }
 
 impl WasmModuleCompilation_Impl {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<StreamingDecoder, *mut StreamingDecoder>::dtor(&raw mut (*this).streaming_decoder_);
-        shared_ptr::<WasmModuleCompilation_Impl_Resolver, *mut WasmModuleCompilation_Impl_Resolver>::dtor(
-            &raw mut (*this).resolver_,
-        );
+        <shared_ptr<StreamingDecoder>>::dtor(&raw mut (*this).streaming_decoder_);
+        <shared_ptr<WasmModuleCompilation_Impl_Resolver>>::dtor(&raw mut (*this).resolver_);
     }
 
     #[inline]
@@ -502,9 +495,9 @@ impl WasmModuleCompilation_Impl {
                     t_1.live()
                 },
                 c"WasmModuleCompilation".as_ptr(),
-                shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::__Cr_new_T_407_d4e4d::<
-                    WasmModuleCompilation_Impl_Resolver,
-                >((*this).resolver_),
+                <shared_ptr<CompilationResultResolver>>::__Cr_new_T_407_d4e4d::<WasmModuleCompilation_Impl_Resolver>(
+                    (*this).resolver_,
+                ),
             )
         };
     }
@@ -534,8 +527,7 @@ impl WasmModuleCompilation_Impl {
         // Hold a local reference in case the embedder destroys
         // `WasmModuleCompilation` inside `caching_callback` or
         // `resolution_callback`.
-        let mut streaming_decoder =
-            shared_ptr::<StreamingDecoder, *mut StreamingDecoder>::__Cr_new_T_d58d3((*this).streaming_decoder_);
+        let mut streaming_decoder = <shared_ptr<StreamingDecoder>>::__Cr_new_T_d58d3((*this).streaming_decoder_);
         let _streaming_decoder = rt::guard(&raw mut streaming_decoder);
         StreamingDecoder::InitializeIsolateSpecificInfo(streaming_decoder.op_arrow(), isolate as *mut Isolate);
         // `WasmModuleCompilation` invokes a C++ callback with the compiled
@@ -575,7 +567,7 @@ impl WasmModuleCompilation_Impl {
 #[derive(Clone, Copy)]
 pub struct WasmModuleCompilation_Impl_SetMoreFunctionsCanBeSerializedCallback_Lambda {
     pub callback: __Cr_function_703b7<*const __policy_storage, *mut CompiledWasmModule>,
-    pub url: shared_ptr<string, *const string>,
+    pub url: shared_ptr_const_string,
 }
 
 impl rt::Destroy for WasmModuleCompilation_Impl_SetMoreFunctionsCanBeSerializedCallback_Lambda {
@@ -593,7 +585,7 @@ impl WasmModuleCompilation_Impl_SetMoreFunctionsCanBeSerializedCallback_Lambda {
                 __Cr_function_703b7::<*const __policy_storage, *mut CompiledWasmModule>::__Cr_new_function_fn_ref_4e2e2(
                     &raw const (*p1).callback,
                 ),
-            url: shared_ptr::<string, *const string>::__Cr_new_T_d58d3((*p1).url),
+            url: shared_ptr_const_string::__Cr_new_T_d58d3((*p1).url),
         }
     }
 
@@ -604,20 +596,20 @@ impl WasmModuleCompilation_Impl_SetMoreFunctionsCanBeSerializedCallback_Lambda {
                 __Cr_function_703b7::<*const __policy_storage, *mut CompiledWasmModule>::__Cr_new_function_fn_ref_bc0ac(
                     &raw mut (*p1).callback,
                 ),
-            url: shared_ptr::<string, *const string>::__Cr_new_T_9d0fb(&raw mut (*p1).url),
+            url: shared_ptr_const_string::__Cr_new_T_9d0fb(&raw mut (*p1).url),
         }
     }
 
     #[inline]
-    pub unsafe fn call(this: *const Self, native_module: shared_ptr<NativeModule, *mut NativeModule>) {
+    pub unsafe fn call(this: *const Self, native_module: shared_ptr<NativeModule>) {
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, CompiledWasmModule);
             CompiledWasmModule::ctor_shared_ptr_NativeModule(
                 t_1.p(),
-                shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_d58d3(native_module),
+                <shared_ptr<NativeModule>>::__Cr_new_T_d58d3(native_module),
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_2.p(), (*this).url.op_deref());
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), (*this).url.op_deref());
                     t_2.live()
                 },
             );
@@ -630,7 +622,7 @@ impl WasmModuleCompilation_Impl_SetMoreFunctionsCanBeSerializedCallback_Lambda {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<string, *const string>::dtor(&raw mut (*this).url);
+        shared_ptr_const_string::dtor(&raw mut (*this).url);
         __Cr_function_703b7::<*const __policy_storage, *mut CompiledWasmModule>::__Cr_dtor_fc0b2(
             &raw mut (*this).callback,
         );
@@ -894,7 +886,7 @@ pub unsafe fn GetAndCopyArgumentAsBytes(
     max_length: usize,
     thrower: *mut ErrorThrower,
 ) {
-    let mut buffer = internal_Tagged_c3d49::<JSArrayBuffer, Tagged_HeapObject>::new();
+    let mut buffer = <internal_Tagged_c3d49<JSArrayBuffer>>::new();
     let start: *const u8;
     let length: usize;
     if TryCast_JSArrayBuffer_Object_Tagged(source.internal_op_deref_const_1a7e3(), &raw mut buffer)
@@ -904,7 +896,7 @@ pub unsafe fn GetAndCopyArgumentAsBytes(
         start = JSArrayBuffer::backing_store(buffer.op_arrow()) as *const u8;
         length = JSArrayBuffer::GetByteLength(buffer.op_arrow());
     } else {
-        let mut array = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
+        let mut array = <internal_Tagged_c3d49<JSTypedArray>>::new();
         if TryCast_JSTypedArray_Object_Tagged(source.internal_op_deref_const_1a7e3(), &raw mut array) {
             // A TypedArray was passed.
             start = JSTypedArray::DataPtr(array.op_arrow()) as *const u8;
@@ -933,10 +925,10 @@ pub unsafe fn GetAndCopyArgumentAsBytes(
     }
     // Use relaxed reads (and writes, which is unnecessary here) to avoid TSan
     // reports in case the buffer is shared and is being modified concurrently.
-    let mut result = rt::room!(UniqueArray<u8, *mut u8>);
-    UniqueArray::<u8, *mut u8>::base_NewForOverwrite_usize_e4919(&raw mut result, length);
+    let mut result = rt::room!(UniqueArray<u8>);
+    <UniqueArray<u8>>::base_NewForOverwrite_usize_e4919(&raw mut result, length);
     let _result = rt::guard(&raw mut result);
-    Relaxed_Memcpy(UniqueArray::<u8, *mut u8>::begin(&raw const result) as *mut i8, start as *const i8, length);
+    Relaxed_Memcpy(<UniqueArray<u8>>::begin(&raw const result) as *mut i8, start as *const i8, length);
     UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(ret, &raw mut result);
 }
 
@@ -1778,8 +1770,7 @@ pub unsafe fn WebAssemblyCompileImpl(info: *const FunctionCallbackInfo<Value>) {
     );
     let p_1 = rt::operator_new(size_of::<AsyncCompilationResolver>()) as *mut AsyncCompilationResolver;
     AsyncCompilationResolver::ctor(p_1, *isolate, context, promise_resolver);
-    let mut resolver =
-        shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::new_AsyncCompilationResolver_0(p_1);
+    let mut resolver = <shared_ptr<CompilationResultResolver>>::new_AsyncCompilationResolver_0(p_1);
     let _resolver = rt::guard(&raw mut resolver);
     let native_context = DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(*i_isolate));
     if !IsWasmCodegenAllowed(*i_isolate, native_context) {
@@ -1862,9 +1853,7 @@ pub unsafe fn WebAssemblyCompileImpl(info: *const FunctionCallbackInfo<Value>) {
                 CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_5.p(), compile_imports);
                 t_5.live()
             },
-            shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::__Cr_new_T_8c1f9(
-                &raw mut resolver,
-            ),
+            <shared_ptr<CompilationResultResolver>>::__Cr_new_T_8c1f9(&raw mut resolver),
             {
                 UniqueArray::<u8, *const u8>::base_ctor_T_79_54fb1(t_6.p(), bytes);
                 t_6.live()
@@ -1971,7 +1960,7 @@ pub unsafe fn StartAsyncCompilationWithResolver(
     js_api_scope: *mut WasmJSApiScope,
     response_or_promise: Local<Value>,
     options_arg: DirectHandle<Object>,
-    mut resolver: shared_ptr<CompilationResultResolver, *mut CompilationResultResolver>,
+    mut resolver: shared_ptr<CompilationResultResolver>,
 ) {
     let _resolver = rt::guard(&raw mut resolver);
     let mut parts = WasmJSApiScope::isolates_and_thrower(js_api_scope);
@@ -2043,7 +2032,7 @@ pub unsafe fn StartAsyncCompilationWithResolver(
         CppGCManaged::<WasmStreaming>::Create_shared_ptr_WasmStreaming(
             *i_isolate,
             0,
-            shared_ptr::<WasmStreaming, *mut WasmStreaming>::__Cr_new_T_d58d3(streaming),
+            <shared_ptr<WasmStreaming>>::__Cr_new_T_d58d3(streaming),
             allocation_type::kYoung,
         ),
     );
@@ -2156,9 +2145,7 @@ pub unsafe fn WebAssemblyCompileStreaming(info: *const FunctionCallbackInfo<Valu
             >(info, 1)) as *const Data,
             false,
         ),
-        shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::__Cr_new_T_407_d4e4d::<
-            AsyncCompilationResolver,
-        >(resolver),
+        <shared_ptr<CompilationResultResolver>>::__Cr_new_T_407_d4e4d::<AsyncCompilationResolver>(resolver),
     );
 }
 
@@ -2542,9 +2529,9 @@ pub unsafe fn WebAssemblyInstantiateStreaming(info: *const FunctionCallbackInfo<
             >(info, 2)) as *const Data,
             false,
         ),
-        shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::__Cr_new_T_418_2498b::<
-            AsyncInstantiateCompileResultResolver,
-        >(&raw mut compilation_resolver),
+        <shared_ptr<CompilationResultResolver>>::__Cr_new_T_418_2498b::<AsyncInstantiateCompileResultResolver>(
+            &raw mut compilation_resolver,
+        ),
     );
 }
 
@@ -2584,18 +2571,11 @@ pub struct MakeInternalFixedArray_Local_Context_1909_Lambda {
 impl MakeInternalFixedArray_Local_Context_1909_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, obj: Local<Data>) {
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            (*(*this).fixed_array).op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase_FixedArray_Object,
-            {
-                let v_1 = *(*this).index;
-                *(*this).index = v_1.wrapping_add(1);
-                v_1
-            },
-            Utils::OpenDirectHandle_Data_ptr(Local::<Data>::op_deref(&raw const obj), false)
-                .internal_op_deref_const_1a7e3(),
-            kDefaultMode,
-        );
+        <TaggedArrayBase<crate::src::objects::fixed_array::FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0((*(*this).fixed_array).op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<crate::src::objects::fixed_array::FixedArray, Object>, {
+            let v_1 = *(*this).index;
+            *(*this).index = v_1.wrapping_add(1);
+            v_1
+        }, Utils::OpenDirectHandle_Data_ptr(Local::<Data>::op_deref(&raw const obj), false).internal_op_deref_const_1a7e3(), kDefaultMode);
     }
 }
 
@@ -2765,8 +2745,7 @@ pub unsafe fn WebAssemblyInstantiateImpl(info: *const FunctionCallbackInfo<Value
     }
     let p_2 = rt::operator_new(size_of::<AsyncCompilationResolver>()) as *mut AsyncCompilationResolver;
     AsyncCompilationResolver::ctor(p_2, *isolate, context, compilation_promise_resolver);
-    let mut compilation_resolver =
-        shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::new_AsyncCompilationResolver_0(p_2);
+    let mut compilation_resolver = <shared_ptr<CompilationResultResolver>>::new_AsyncCompilationResolver_0(p_2);
     let _compilation_resolver = rt::guard(&raw mut compilation_resolver);
     // The first parameter is a buffer source, we have to check if we are allowed
     // to compile it.
@@ -2840,9 +2819,7 @@ pub unsafe fn WebAssemblyInstantiateImpl(info: *const FunctionCallbackInfo<Value
                 CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_5.p(), compile_imports);
                 t_5.live()
             },
-            shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::__Cr_new_T_8c1f9(
-                &raw mut compilation_resolver,
-            ),
+            <shared_ptr<CompilationResultResolver>>::__Cr_new_T_8c1f9(&raw mut compilation_resolver),
             {
                 UniqueArray::<u8, *const u8>::base_ctor_T_79_54fb1(t_6.p(), bytes);
                 t_6.live()
@@ -3341,6 +3318,7 @@ pub unsafe fn Builtin_Impl_WebAssemblyTable(args: BuiltinArguments, isolate: *mu
     if !maybe_initial.__Cr_to_bool_const_b2e93() {
         return WasmJSConstructorScope::AssertException(js_api_scope);
     }
+    const { assert!(kV8MaxWasmTableInitEntries <= kMaxUInt32 as usize) };
     let initial = *__Cr_optional_15d95::<usize>::__Cr_op_deref_67575(&raw mut maybe_initial) as u32;
     // Parse the 'maximum' property of the `descriptor`.
     let kNoMaximum = kMaxUInt64;
@@ -3389,11 +3367,11 @@ pub unsafe fn Builtin_Impl_WebAssemblyTable(args: BuiltinArguments, isolate: *mu
                 }
                 generic_kind::kStringViewWtf8 | generic_kind::kStringViewWtf16 | generic_kind::kStringViewIter => {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         ErrorThrower::TypeError(
                             thrower,
                             c"%s has no JS representation".as_ptr(),
-                            rt::va!(string::__Cr_c_str_const_e0295({
+                            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                                 ValueTypeBase::name(t_1.p(), &raw const type_.base);
                                 t_1.live()
                             })),
@@ -3460,6 +3438,8 @@ pub unsafe fn Builtin_Impl_WebAssemblyMemory(args: BuiltinArguments, isolate: *m
         if address_type == address_type::kI64 { kSpecMaxMemory64Pages } else { kSpecMaxMemory32Pages };
     // {max_supported_pages} will actually be in integer range. That's the type
     // {WasmMemoryObject::New} uses.
+    const { assert!(kSpecMaxMemory32Pages < kMaxInt as usize) };
+    const { assert!(kSpecMaxMemory64Pages < kMaxInt as usize) };
     // Parse the 'initial' or 'minimum' property of the `descriptor`.
     let mut maybe_initial = GetInitialOrMinimumProperty(
         isolate,
@@ -4101,6 +4081,7 @@ pub unsafe fn EncodeExceptionValues(
     while param_idx
         < Signature::<CanonicalValueType>::parameter_count(signature as *const Signature<CanonicalValueType>)
     {
+        const { assert!(kV8MaxWasmFunctionParams <= kMaxUInt32 as usize) };
         let mut value = DirectHandle::<Object>::new();
         if !JSReceiver::GetElement(isolate, values, param_idx as u32).internal_ToHandle_T_const_35_257d1(&raw mut value)
         {
@@ -4147,17 +4128,11 @@ pub unsafe fn EncodeExceptionValues(
                     ErrorThrower::TypeError(thrower, c"%s".as_ptr(), rt::va!(error_message));
                     return false;
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                    values_out.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
-                    {
-                        let v_1 = index;
-                        index = v_1.wrapping_add(1);
-                        v_1
-                    },
-                    value.internal_op_deref_const_1a7e3(),
-                    kDefaultMode,
-                );
+                <TaggedArrayBase<crate::src::objects::fixed_array::FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(values_out.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<crate::src::objects::fixed_array::FixedArray, Object>, {
+                    let v_1 = index;
+                    index = v_1.wrapping_add(1);
+                    v_1
+                }, value.internal_op_deref_const_1a7e3(), kDefaultMode);
             }
             kS128 => {
                 ErrorThrower::TypeError(thrower, c"Invalid type v128".as_ptr(), rt::va!());
@@ -4533,6 +4508,7 @@ pub unsafe fn WebAssemblyTableGrowImpl(info: *const FunctionCallbackInfo<Value>)
             WasmTableObject::unsafe_type(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
         ));
     }
+    const { assert!(kV8MaxWasmTableSize <= kMaxUInt32 as usize) };
     let dispatch_table = DirectHandle::<WasmDispatchTable>::internal_new_T_Isolate_ptr_439a9(
         WasmTableObject::trusted_dispatch_table(
             receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -4580,11 +4556,11 @@ pub unsafe fn WasmObjectToJSReturnValue(
             | generic_kind::kWaitqueue
             | generic_kind::kNoWaitqueue => {
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     ErrorThrower::TypeError(
                         thrower,
                         c"invalid type %s".as_ptr(),
-                        rt::va!(string::__Cr_c_str_const_e0295({
+                        rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                             ValueTypeBase::name(t_1.p(), &raw const unsafe_type);
                             t_1.live()
                         })),
@@ -4596,11 +4572,11 @@ pub unsafe fn WasmObjectToJSReturnValue(
         }
     } else if unsafe_type.has_index() && unsafe_type.ref_type_kind() == ref_type_kind::kCont {
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             ErrorThrower::TypeError(
                 thrower,
                 c"invalid type %s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ValueTypeBase::name(t_2.p(), &raw const unsafe_type);
                     t_2.live()
                 })),
@@ -4660,13 +4636,13 @@ pub unsafe fn WebAssemblyTableGetImpl(info: *const FunctionCallbackInfo<Value>) 
     {
         {
             let mut t_2 = rt::room!(ValueType);
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             ErrorThrower::RangeError(
                 thrower,
                 c"invalid address %lu in %s table of size %d".as_ptr(),
                 rt::va!(
                     address,
-                    string::__Cr_c_str_const_e0295({
+                    <basic_string<i8>>::__Cr_c_str_const_e0295({
                         ValueTypeBase::name(t_1.p(), {
                             t_2 = WasmTableObject::unsafe_type(
                                 receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -4739,13 +4715,13 @@ pub unsafe fn WebAssemblyTableSetImpl(info: *const FunctionCallbackInfo<Value>) 
     {
         {
             let mut t_2 = rt::room!(ValueType);
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             ErrorThrower::RangeError(
                 thrower,
                 c"invalid address %lu in %s table of size %d".as_ptr(),
                 rt::va!(
                     address,
-                    string::__Cr_c_str_const_e0295({
+                    <basic_string<i8>>::__Cr_c_str_const_e0295({
                         ValueTypeBase::name(t_1.p(), {
                             t_2 = WasmTableObject::unsafe_type(
                                 table_object.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -4787,11 +4763,11 @@ pub unsafe fn WebAssemblyTableSetImpl(info: *const FunctionCallbackInfo<Value>) 
     } else {
         {
             let mut t_4 = rt::room!(ValueType);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             ErrorThrower::TypeError(
                 thrower,
                 c"Table of non-defaultable type %s needs explicit element".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ValueTypeBase::name(t_3.p(), {
                         t_4 = WasmTableObject::unsafe_type(
                             table_object.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -4973,6 +4949,7 @@ pub unsafe fn WebAssemblyMemoryGrowImpl(info: *const FunctionCallbackInfo<Value>
     let ret_: i32 = if delta_pages > kV8MaxWasmMemory64Pages.wrapping_sub(old_pages) {
         -1
     } else {
+        const { assert!(kV8MaxWasmMemory64Pages <= kMaxUInt32 as usize) };
         WasmMemoryObject::Grow(*isolate, receiver, delta_pages as u32, grow_mode::kGrowBy)
     };
     if ret_ == -1 {
@@ -5233,9 +5210,9 @@ pub unsafe fn WebAssemblyExceptionGetArgImpl(info: *const FunctionCallbackInfo<V
         }
         kRef | kRefNull => {
             let obj = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<crate::src::objects::fixed_array::FixedArray, Object>>::internal_get_u32_const_e54c5(
                     values.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<crate::src::objects::fixed_array::FixedArray, Object>,
                     decode_index,
                 ),
                 *isolate,
@@ -6720,7 +6697,7 @@ pub unsafe fn CompileTimeImportsFromOptions(
         CompileTimeImports::Add(ret, compile_time_import::kJsString);
     }
     if !(*options).imported_string_constants_module.is_null() {
-        string::op_assign_i8_ptr(
+        <basic_string<i8>>::op_assign_i8_ptr(
             CompileTimeImports::constants_module(ret),
             (*options).imported_string_constants_module,
         );
@@ -6893,7 +6870,7 @@ impl WasmJs {
 
 pub unsafe fn StartStreamingForTesting(
     isolate: *mut Isolate,
-    mut resolver: shared_ptr<CompilationResultResolver, *mut CompilationResultResolver>,
+    mut resolver: shared_ptr<CompilationResultResolver>,
 ) -> unique_ptr_WasmStreaming {
     let _resolver = rt::guard(&raw mut resolver);
     {

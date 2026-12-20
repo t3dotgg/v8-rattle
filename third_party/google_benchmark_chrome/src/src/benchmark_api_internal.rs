@@ -6,7 +6,7 @@ use crate::lib::__functional::function::{
 use crate::lib::__memory::unique_ptr::unique_ptr_ThreadRunnerBase;
 use crate::lib::__vector::vector::{vector_Statistics, vector_i32, vector_isize, vector_string};
 use crate::lib::map::UserCounters;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::{Benchmark, Benchmark_vtable};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::managers::ProfilerManager;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::BenchmarkName;
@@ -54,80 +54,84 @@ impl BenchmarkInstance {
             __Cr_function_703b7::<*const __policy_storage, *const State>::__Cr_new_function_fn_ref_bb931(
                 &raw const (*(*this).benchmark_).teardown_,
             );
-        string::__Cr_op_assign_string_ref_d0e05(
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
             &raw mut (*this).name_.function_name,
             &raw const (*(*this).benchmark_).name_,
         );
         let mut arg_i: usize = 0;
         for arg in rt::each(vector_isize::begin_const(args).__i_, vector_isize::end_const(args).__i_) {
-            if !string::__Cr_empty_const_672c8(&raw const (*this).name_.args) {
-                string::op_add_assign(&raw mut (*this).name_.args, b'/' as i8);
+            if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).name_.args) {
+                <basic_string<i8>>::op_add_assign(&raw mut (*this).name_.args, b'/' as i8);
             }
             if arg_i < vector_string::size(&raw const (*benchmark).arg_names_) {
-                let arg_name =
-                    vector_string::op_index(&raw mut (*(*this).benchmark_).arg_names_, arg_i) as *const string;
-                if !string::__Cr_empty_const_672c8(arg_name) {
+                let arg_name = vector_string::op_index(&raw mut (*(*this).benchmark_).arg_names_, arg_i)
+                    as *const basic_string<i8>;
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(arg_name) {
                     {
-                        rt::temp!(t_1, string);
-                        StrFormat(t_1.p(), c"%s:".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(arg_name)));
-                        string::op_add_assign_string_ref(&raw mut (*this).name_.args, t_1.live());
+                        rt::temp!(t_1, basic_string<i8>);
+                        StrFormat(
+                            t_1.p(),
+                            c"%s:".as_ptr(),
+                            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(arg_name)),
+                        );
+                        <basic_string<i8>>::op_add_assign_string_ref(&raw mut (*this).name_.args, t_1.live());
                     }
                 }
             }
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StrFormat(t_2.p(), c"%ld".as_ptr(), rt::va!(*arg));
-                string::op_add_assign_string_ref(&raw mut (*this).name_.args, t_2.live());
+                <basic_string<i8>>::op_add_assign_string_ref(&raw mut (*this).name_.args, t_2.live());
             }
             arg_i = arg_i.wrapping_add(1);
         }
         if !IsZero((*benchmark).min_time_) {
             {
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 StrFormat(t_3.p(), c"min_time:%0.3f".as_ptr(), rt::va!((*(*this).benchmark_).min_time_));
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).name_.min_time, t_3.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).name_.min_time, t_3.live());
             }
         }
         if !IsZero((*benchmark).min_warmup_time_) {
             {
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 StrFormat(t_4.p(), c"min_warmup_time:%0.3f".as_ptr(), rt::va!((*(*this).benchmark_).min_warmup_time_));
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).name_.min_warmup_time, t_4.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).name_.min_warmup_time, t_4.live());
             }
         }
         if (*(*this).benchmark_).iterations_ != 0 {
             {
-                rt::temp!(t_5, string);
+                rt::temp!(t_5, basic_string<i8>);
                 StrFormat(t_5.p(), c"iterations:%lu".as_ptr(), rt::va!((*(*this).benchmark_).iterations_ as usize));
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).name_.iterations, t_5.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).name_.iterations, t_5.live());
             }
         }
         if (*(*this).benchmark_).repetitions_ != 0 {
             {
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 StrFormat(t_6.p(), c"repeats:%d".as_ptr(), rt::va!((*(*this).benchmark_).repetitions_));
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).name_.repetitions, t_6.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).name_.repetitions, t_6.live());
             }
         }
         if (*(*this).benchmark_).measure_process_cpu_time_ {
-            string::op_assign_i8_ptr(&raw mut (*this).name_.time_type, c"process_time".as_ptr());
+            <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*this).name_.time_type, c"process_time".as_ptr());
         }
         if (*(*this).benchmark_).use_manual_time_ {
-            if !string::__Cr_empty_const_672c8(&raw const (*this).name_.time_type) {
-                string::op_add_assign(&raw mut (*this).name_.time_type, b'/' as i8);
+            if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).name_.time_type) {
+                <basic_string<i8>>::op_add_assign(&raw mut (*this).name_.time_type, b'/' as i8);
             }
-            string::op_add_assign_i8_ptr(&raw mut (*this).name_.time_type, c"manual_time".as_ptr());
+            <basic_string<i8>>::op_add_assign_i8_ptr(&raw mut (*this).name_.time_type, c"manual_time".as_ptr());
         } else if (*(*this).benchmark_).use_real_time_ {
-            if !string::__Cr_empty_const_672c8(&raw const (*this).name_.time_type) {
-                string::op_add_assign(&raw mut (*this).name_.time_type, b'/' as i8);
+            if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).name_.time_type) {
+                <basic_string<i8>>::op_add_assign(&raw mut (*this).name_.time_type, b'/' as i8);
             }
-            string::op_add_assign_i8_ptr(&raw mut (*this).name_.time_type, c"real_time".as_ptr());
+            <basic_string<i8>>::op_add_assign_i8_ptr(&raw mut (*this).name_.time_type, c"real_time".as_ptr());
         }
         if !vector_i32::empty(&raw const (*(*this).benchmark_).thread_counts_) {
             {
-                rt::temp!(t_7, string);
+                rt::temp!(t_7, basic_string<i8>);
                 StrFormat(t_7.p(), c"threads:%d".as_ptr(), rt::va!((*this).threads_));
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).name_.threads, t_7.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).name_.threads, t_7.live());
             }
         }
     }
@@ -143,8 +147,8 @@ impl BenchmarkInstance {
         profiler_manager: *mut ProfilerManager,
     ) {
         {
-            rt::temp!(t_1, string);
-            string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*this).name_.function_name);
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*this).name_.function_name);
             State::ctor(
                 ret,
                 t_1.live(),
@@ -170,8 +174,8 @@ impl BenchmarkInstance {
         ) {
             rt::local!(st, State);
             {
-                rt::temp!(t_1, string);
-                string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*this).name_.function_name);
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*this).name_.function_name);
                 State::ctor(
                     st,
                     t_1.live(),
@@ -200,8 +204,8 @@ impl BenchmarkInstance {
         ) {
             rt::local!(st, State);
             {
-                rt::temp!(t_1, string);
-                string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*this).name_.function_name);
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*this).name_.function_name);
                 State::ctor(
                     st,
                     t_1.live(),

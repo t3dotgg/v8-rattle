@@ -25,9 +25,7 @@ use crate::lib::__iterator::wrap_iter::{
 };
 use crate::lib::__memory::construct_at::{__Cr___construct_at_T_T_43_03aab, __Cr___construct_at_T_T_43_58845};
 use crate::lib::__memory::destruct_n::__destruct_n;
-use crate::lib::__memory::unique_ptr::{
-    unique_ptr_1363, unique_ptr_84a4, unique_ptr_u32_181a, unique_ptr_u32___destruct_n_ref,
-};
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_b539b, unique_ptr_1363, unique_ptr_84a4, unique_ptr_u32_181a};
 use crate::lib::__memory::unique_temporary_buffer::__allocate_unique_temporary_buffer;
 use crate::lib::__utility::pair::{pair, pair_52ad};
 
@@ -39,7 +37,7 @@ pub unsafe fn __insertion_sort_move_b281(
 ) {
     if !__Cr_op_eq_T_T_bc68b::<u32>(__first1, __last1) {
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-        let mut h = unique_ptr_u32___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
+        let mut h = <__Cr_unique_ptr_b539b<u32, *mut __destruct_n>>::new_T___destruct_n_ref_170(__first2, &raw mut d);
         let _h = rt::guard(&raw mut h);
         let mut last2 = __first2;
         __Cr___construct_at_T_T_43_58845::<u32>(
@@ -72,7 +70,7 @@ pub unsafe fn __insertion_sort_move_b281(
             }
             last2 = last2.add(1);
         }
-        unique_ptr_u32___destruct_n_ref::release(&raw mut h);
+        <__Cr_unique_ptr_b539b<u32, *mut __destruct_n>>::release(&raw mut h);
     }
 }
 
@@ -195,7 +193,7 @@ pub unsafe fn __merge_move_construct_a924(
     __comp: *mut RarityState_OnAdded_Lambda,
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-    let mut h = unique_ptr_u32___destruct_n_ref::new_T___destruct_n_ref_170(__result, &raw mut d);
+    let mut h = <__Cr_unique_ptr_b539b<u32, *mut __destruct_n>>::new_T___destruct_n_ref_170(__result, &raw mut d);
     let _h = rt::guard(&raw mut h);
     loop {
         if __Cr_op_eq_T_T_bc68b::<u32>(__first1, __last1) {
@@ -207,7 +205,7 @@ pub unsafe fn __merge_move_construct_a924(
                 __wrap_iter::<*mut u32>::__Cr_op_inc_0be8d(&raw mut __first2);
                 __result = __result.add(1);
             }
-            unique_ptr_u32___destruct_n_ref::release(&raw mut h);
+            <__Cr_unique_ptr_b539b<u32, *mut __destruct_n>>::release(&raw mut h);
             return;
         }
         if __Cr_op_eq_T_T_bc68b::<u32>(__first2, __last2) {
@@ -219,7 +217,7 @@ pub unsafe fn __merge_move_construct_a924(
                 __wrap_iter::<*mut u32>::__Cr_op_inc_0be8d(&raw mut __first1);
                 __result = __result.add(1);
             }
-            unique_ptr_u32___destruct_n_ref::release(&raw mut h);
+            <__Cr_unique_ptr_b539b<u32, *mut __destruct_n>>::release(&raw mut h);
             return;
         }
         if RarityState_OnAdded_Lambda::call(__comp, *__first2.op_deref(), *__first1.op_deref()) {
@@ -514,7 +512,8 @@ pub unsafe fn __stable_sort_move_713b(
         }
         2 => {
             let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-            let mut h2 = unique_ptr_u32___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
+            let mut h2 =
+                <__Cr_unique_ptr_b539b<u32, *mut __destruct_n>>::new_T___destruct_n_ref_170(__first2, &raw mut d);
             let _h2 = rt::guard(&raw mut h2);
             if RarityState_OnAdded_Lambda::call(
                 __comp,
@@ -541,7 +540,7 @@ pub unsafe fn __stable_sort_move_713b(
                     *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<u32>(__last1),
                 );
             }
-            unique_ptr_u32___destruct_n_ref::release(&raw mut h2);
+            <__Cr_unique_ptr_b539b<u32, *mut __destruct_n>>::release(&raw mut h2);
             return;
         }
         _ => {}
@@ -729,7 +728,8 @@ pub unsafe fn __stable_sort_c8fb(
     let m = __first.__Cr_op_add_isize_const_972f5(l2);
     if __len <= __buff_size {
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-        let _h2 = rt::scoped(unique_ptr_u32___destruct_n_ref::new_T___destruct_n_ref_170(__buff, &raw mut d));
+        let _h2 =
+            rt::scoped(<__Cr_unique_ptr_b539b<u32, *mut __destruct_n>>::new_T___destruct_n_ref_170(__buff, &raw mut d));
         __stable_sort_move_713b(__first, m, __comp, l2, __buff);
         __stable_sort_move_713b(m, __last, __comp, __len.wrapping_sub(l2), __buff.offset(l2));
         __merge_move_assign_add3(__buff, __buff.offset(l2), __buff.offset(l2), __buff.offset(__len), __first, __comp);

@@ -15,7 +15,7 @@ use crate::lib::__memory::unique_ptr::{
     make_unique_T_712, unique_ptr_0843, unique_ptr_0f51, unique_ptr_12f4, unique_ptr_5e95, unique_ptr_bb39,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::Utils;
 use crate::src::flags::flags::{FlagValues, v8_flags};
@@ -243,14 +243,14 @@ pub static ExternalStringTrackerTest_ExternalString_ExternalBackingStoreSizeIncr
 
 pub unsafe fn start_ExternalStringTrackerTest_ExternalString_ExternalBackingStoreSizeIncreases_Test_test_info_() {
     *ExternalStringTrackerTest_ExternalString_ExternalBackingStoreSizeIncreases_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0f51);
-        string::ctor_0(t_1.p(), c"ExternalStringTrackerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ExternalStringTrackerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"ExternalString_ExternalBackingStoreSizeIncreases".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 55);
             t_2.live()
@@ -383,14 +383,14 @@ pub static ExternalStringTrackerTest_ExternalString_ExternalBackingStoreSizeDecr
 
 pub unsafe fn start_ExternalStringTrackerTest_ExternalString_ExternalBackingStoreSizeDecreases_Test_test_info_() {
     *ExternalStringTrackerTest_ExternalString_ExternalBackingStoreSizeDecreases_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0843);
-        string::ctor_0(t_1.p(), c"ExternalStringTrackerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ExternalStringTrackerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"ExternalString_ExternalBackingStoreSizeDecreases".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 77);
             t_2.live()
@@ -569,14 +569,14 @@ pub static ExternalStringTrackerTest_ExternalString_ExternalBackingStoreSizeIncr
 pub unsafe fn start_ExternalStringTrackerTest_ExternalString_ExternalBackingStoreSizeIncreasesMarkCompact_Test_test_info_()
  {
     *ExternalStringTrackerTest_ExternalString_ExternalBackingStoreSizeIncreasesMarkCompact_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_12f4);
-        string::ctor_0(t_1.p(), c"ExternalStringTrackerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ExternalStringTrackerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"ExternalString_ExternalBackingStoreSizeIncreasesMarkCompact".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 105);
             t_2.live()
@@ -708,7 +708,7 @@ impl ExternalStringTrackerTest_ExternalString_ExternalBackingStoreSizeIncreasesA
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -721,7 +721,7 @@ impl ExternalStringTrackerTest_ExternalString_ExternalBackingStoreSizeIncreasesA
                                 _of: std::marker::PhantomData,
                             },
                             167,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -809,14 +809,14 @@ pub unsafe fn start_ExternalStringTrackerTest_ExternalString_ExternalBackingStor
  {
     *ExternalStringTrackerTest_ExternalString_ExternalBackingStoreSizeIncreasesAfterExternalization_Test_test_info_
         .start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5e95);
-        string::ctor_0(t_1.p(), c"ExternalStringTrackerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ExternalStringTrackerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"ExternalString_ExternalBackingStoreSizeIncreasesAfterExternalization".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 146);
             t_2.live()
@@ -924,7 +924,7 @@ impl ExternalStringTrackerTest_ExternalString_PromotedThinString_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_2, Message);
-                        rt::temp!(t_5, string);
+                        rt::temp!(t_5, basic_string<i8>);
                         rt::temp!(t_4, AssertHelper);
                         Message::ctor(t_2.p());
                         let a_3 = t_2.live() as *const Message;
@@ -937,7 +937,7 @@ impl ExternalStringTrackerTest_ExternalString_PromotedThinString_Test {
                                 _of: std::marker::PhantomData,
                             },
                             202,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_5.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -963,7 +963,7 @@ impl ExternalStringTrackerTest_ExternalString_PromotedThinString_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_6, Message);
-                        rt::temp!(t_9, string);
+                        rt::temp!(t_9, basic_string<i8>);
                         rt::temp!(t_8, AssertHelper);
                         Message::ctor(t_6.p());
                         let a_7 = t_6.live() as *const Message;
@@ -976,7 +976,7 @@ impl ExternalStringTrackerTest_ExternalString_PromotedThinString_Test {
                                 _of: std::marker::PhantomData,
                             },
                             203,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_9.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1002,7 +1002,7 @@ impl ExternalStringTrackerTest_ExternalString_PromotedThinString_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_10, Message);
-                        rt::temp!(t_13, string);
+                        rt::temp!(t_13, basic_string<i8>);
                         rt::temp!(t_12, AssertHelper);
                         Message::ctor(t_10.p());
                         let a_11 = t_10.live() as *const Message;
@@ -1015,7 +1015,7 @@ impl ExternalStringTrackerTest_ExternalString_PromotedThinString_Test {
                                 _of: std::marker::PhantomData,
                             },
                             204,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_13.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1042,14 +1042,14 @@ pub static ExternalStringTrackerTest_ExternalString_PromotedThinString_Test_test
 
 pub unsafe fn start_ExternalStringTrackerTest_ExternalString_PromotedThinString_Test_test_info_() {
     *ExternalStringTrackerTest_ExternalString_PromotedThinString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bb39);
-        string::ctor_0(t_1.p(), c"ExternalStringTrackerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ExternalStringTrackerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"ExternalString_PromotedThinString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/external-string-tracker-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 184);
             t_2.live()

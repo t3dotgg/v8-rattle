@@ -78,7 +78,7 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::deque::__Cr_deque_04573;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_3740, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_3740};
 use crate::lib::unordered_map::{
     __Cr_op_eq_T_T_95895, unordered_map_String16_ce82, unordered_map_String16_unordered_set_i32,
 };
@@ -167,9 +167,9 @@ impl EvaluateCallbackWrapper<Backend_AwaitPromiseCallback> {
     #[inline]
     pub unsafe fn wrap_unique_ptr_AwaitPromiseCallback(
         mut callback: unique_ptr_AwaitPromiseCallback,
-    ) -> shared_ptr<EvaluateCallback, *mut EvaluateCallback> {
+    ) -> shared_ptr<EvaluateCallback> {
         let _callback = rt::guard(&raw mut callback);
-        shared_ptr::<EvaluateCallback, *mut EvaluateCallback>::new_91f4(rt::new_at(
+        <shared_ptr<EvaluateCallback>>::new_91f4(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
             Self::new_unique_ptr_AwaitPromiseCallback(unique_ptr_AwaitPromiseCallback::new(&raw mut callback)),
         ))
@@ -238,9 +238,9 @@ impl EvaluateCallbackWrapper<Backend_CallFunctionOnCallback> {
     #[inline]
     pub unsafe fn wrap_unique_ptr_CallFunctionOnCallback(
         mut callback: unique_ptr_CallFunctionOnCallback,
-    ) -> shared_ptr<EvaluateCallback, *mut EvaluateCallback> {
+    ) -> shared_ptr<EvaluateCallback> {
         let _callback = rt::guard(&raw mut callback);
-        shared_ptr::<EvaluateCallback, *mut EvaluateCallback>::new_1f9b(rt::new_at(
+        <shared_ptr<EvaluateCallback>>::new_1f9b(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
             Self::new_unique_ptr_CallFunctionOnCallback(unique_ptr_CallFunctionOnCallback::new(&raw mut callback)),
         ))
@@ -307,11 +307,9 @@ impl EvaluateCallbackWrapper<Backend_EvaluateCallback> {
     }
 
     #[inline]
-    pub unsafe fn wrap(
-        mut callback: unique_ptr_EvaluateCallback,
-    ) -> shared_ptr<EvaluateCallback, *mut EvaluateCallback> {
+    pub unsafe fn wrap(mut callback: unique_ptr_EvaluateCallback) -> shared_ptr<EvaluateCallback> {
         let _callback = rt::guard(&raw mut callback);
-        shared_ptr::<EvaluateCallback, *mut EvaluateCallback>::new_14f7(rt::new_at(
+        <shared_ptr<EvaluateCallback>>::new_14f7(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
             Self::new(unique_ptr_EvaluateCallback::new(&raw mut callback)),
         ))
@@ -378,9 +376,9 @@ impl EvaluateCallbackWrapper<Backend_RunScriptCallback> {
     #[inline]
     pub unsafe fn wrap_unique_ptr_RunScriptCallback(
         mut callback: unique_ptr_RunScriptCallback,
-    ) -> shared_ptr<EvaluateCallback, *mut EvaluateCallback> {
+    ) -> shared_ptr<EvaluateCallback> {
         let _callback = rt::guard(&raw mut callback);
-        shared_ptr::<EvaluateCallback, *mut EvaluateCallback>::new_6420(rt::new_at(
+        <shared_ptr<EvaluateCallback>>::new_6420(rt::new_at(
             rt::operator_new(size_of::<Self>()) as *mut Self,
             Self::new_unique_ptr_RunScriptCallback(unique_ptr_RunScriptCallback::new(&raw mut callback)),
         ))
@@ -713,12 +711,12 @@ pub unsafe fn innerCallFunctionOn(
         || !Value::IsFunction(Local::<Value>::op_arrow(&raw const functionValue))
     {
         {
-            rt::temp!(t_11, string);
+            rt::temp!(t_11, basic_string<i8>);
             rt::temp!(t_10, DispatchResponse);
             let this_9 = callback.op_arrow();
             CallFunctionOnCallbackImpl::sendFailure(this_9 as *mut CallFunctionOnCallbackImpl, {
                 DispatchResponse::ServerError(t_10.p(), {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_11.p(),
                         c"Given expression does not evaluate to a function".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -824,8 +822,8 @@ pub unsafe fn ensureContext(
             &raw const (*uniqueContextId).base.base.base.base.base,
         ) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_1.p(),
                     c"contextId and uniqueContextId are mutually exclusive".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -845,8 +843,8 @@ pub unsafe fn ensureContext(
         );
         if !V8DebuggerId::isValid(uniqueId) {
             {
-                rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), c"invalid uniqueContextId".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_2.p(), c"invalid uniqueContextId".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::InvalidParams(ret, t_2.live());
             }
             return;
@@ -854,8 +852,8 @@ pub unsafe fn ensureContext(
         let id = V8InspectorImpl::resolveUniqueContextId(inspector, *uniqueId);
         if id == 0 {
             {
-                rt::temp!(t_3, string);
-                string::ctor_0(t_3.p(), c"uniqueContextId not found".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_3, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_3.p(), c"uniqueContextId not found".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::InvalidParams(ret, t_3.live());
             }
             return;
@@ -868,8 +866,12 @@ pub unsafe fn ensureContext(
             .ensureDefaultContextInGroup)(this_4, contextGroupId);
         if defaultContext.base.base.IsEmpty() {
             {
-                rt::temp!(t_5, string);
-                string::ctor_0(t_5.p(), c"Cannot find default execution context".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_5, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_5.p(),
+                    c"Cannot find default execution context".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_5.live());
             }
             return;
@@ -928,8 +930,8 @@ pub unsafe fn parseAdditionalSerializationParameters(
                     break 'next;
                 }
                 {
-                    rt::temp!(t_3, string);
-                    string::ctor_0(
+                    rt::temp!(t_3, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
                         t_3.p(),
                         c"Values of serializationOptions.additionalParameters can be only of type string or integer."
                             .as_ptr(),
@@ -1056,8 +1058,8 @@ pub unsafe fn getWrapOptions_unique_ptr_SerializationOptions(
             return;
         }
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(
                 t_4.p(),
                 c"Unknown serializationOptions.serialization value ".as_ptr(),
@@ -1147,7 +1149,7 @@ impl V8RuntimeAgentImpl {
         session: *mut V8InspectorSessionImpl,
         FrontendChannel: *mut FrontendChannel,
         state: *mut DictionaryValue,
-        mut debuggerBarrier: shared_ptr<V8DebuggerBarrier, *mut V8DebuggerBarrier>,
+        mut debuggerBarrier: shared_ptr<V8DebuggerBarrier>,
     ) {
         let _debuggerBarrier = rt::guard(&raw mut debuggerBarrier);
         *(this as *mut Backend) = Backend::new();
@@ -1156,8 +1158,7 @@ impl V8RuntimeAgentImpl {
         (*this).m_state = state;
         (*this).m_frontend = Frontend::new(FrontendChannel);
         (*this).m_inspector = V8InspectorSessionImpl::inspector(session);
-        (*this).m_debuggerBarrier =
-            shared_ptr::<V8DebuggerBarrier, *mut V8DebuggerBarrier>::__Cr_new_T_d58d3(debuggerBarrier);
+        (*this).m_debuggerBarrier = <shared_ptr<V8DebuggerBarrier>>::__Cr_new_T_d58d3(debuggerBarrier);
         (*this).m_enabled = false;
         (*this).m_compiledScripts = unordered_map_String16_ce82::new();
         (*this).m_activeBindings = unordered_map_String16_unordered_set_i32::new();
@@ -1167,7 +1168,7 @@ impl V8RuntimeAgentImpl {
         (*this).base.vptr = &raw const V8RuntimeAgentImpl_VTABLE.0.0.slots as *const rt::Table;
         unordered_map_String16_unordered_set_i32::__Cr_dtor_8e532(&raw mut (*this).m_activeBindings);
         unordered_map_String16_ce82::__Cr_dtor_bf00e(&raw mut (*this).m_compiledScripts);
-        shared_ptr::<V8DebuggerBarrier, *mut V8DebuggerBarrier>::dtor(&raw mut (*this).m_debuggerBarrier);
+        <shared_ptr<V8DebuggerBarrier>>::dtor(&raw mut (*this).m_debuggerBarrier);
         Backend::dtor(this as *mut Backend);
     }
 
@@ -1241,12 +1242,12 @@ impl V8RuntimeAgentImpl {
             InjectedScript_Scope::installCommandLineAPI(scope as *mut InjectedScript_Scope);
             if TryCatch::HasCaught(InjectedScript_Scope::tryCatch(scope as *const InjectedScript_Scope)) {
                 {
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, DispatchResponse);
                     let this_5 = callback.op_arrow();
                     EvaluateCallbackImpl::sendFailure(this_5 as *mut EvaluateCallbackImpl, {
                         DispatchResponse::ServerError(t_6.p(), {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_7.p(),
                                 c"Failed to install command line API".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1432,12 +1433,12 @@ impl V8RuntimeAgentImpl {
         }
         if !Value::IsPromise(Local::<Value>::op_arrow(&InjectedScript_ObjectScope::object(scope))) {
             {
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, DispatchResponse);
                 let this_2 = callback.op_arrow();
                 AwaitPromiseCallbackImpl::sendFailure(this_2 as *mut AwaitPromiseCallbackImpl, {
                     DispatchResponse::ServerError(t_3.p(), {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_4.p(),
                             c"Could not find promise with given id".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1520,12 +1521,12 @@ impl V8RuntimeAgentImpl {
         );
         if justCount > 1 {
             {
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 rt::temp!(t_2, DispatchResponse);
                 let this_1 = callback.op_arrow();
                 CallFunctionOnCallbackImpl::sendFailure(this_1 as *mut CallFunctionOnCallbackImpl, {
                     DispatchResponse::InvalidParams(t_2.p(), {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"ObjectId, executionContextId and uniqueContextId must mutually exclude each other"
                                 .as_ptr(),
@@ -1540,12 +1541,12 @@ impl V8RuntimeAgentImpl {
         }
         if justCount < 1 {
             {
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 rt::temp!(t_5, DispatchResponse);
                 let this_4 = callback.op_arrow();
                 CallFunctionOnCallbackImpl::sendFailure(this_4 as *mut CallFunctionOnCallbackImpl, {
                     DispatchResponse::InvalidParams(t_5.p(), {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_6.p(),
                             c"Either objectId or executionContextId or uniqueContextId must be specified".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1733,8 +1734,12 @@ impl V8RuntimeAgentImpl {
         let _microtasks_scope = rt::guard(microtasks_scope);
         if !Value::IsObject(Local::<Value>::op_arrow(&InjectedScript_ObjectScope::object(scope))) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Value with given id is not an object".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"Value with given id is not an object".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -1847,7 +1852,7 @@ impl V8RuntimeAgentImpl {
 
     pub unsafe fn runIfWaitingForDebugger(ret: *mut DispatchResponse, this: *mut Self) {
         if (*this).m_debuggerBarrier.__Cr_to_bool_const_8afed() {
-            shared_ptr::<V8DebuggerBarrier, *mut V8DebuggerBarrier>::reset(&raw mut (*this).m_debuggerBarrier);
+            <shared_ptr<V8DebuggerBarrier>>::reset(&raw mut (*this).m_debuggerBarrier);
             DispatchResponse::Success(ret);
             return;
         }
@@ -1876,8 +1881,12 @@ impl V8RuntimeAgentImpl {
         }
         if !(*this).m_enabled {
             {
-                rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), c"Runtime agent is not enabled".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_2.p(),
+                    c"Runtime agent is not enabled".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_2.live());
             }
             return;
@@ -1889,8 +1898,8 @@ impl V8RuntimeAgentImpl {
     pub unsafe fn setMaxCallStackSizeToCapture(ret: *mut DispatchResponse, this: *mut Self, size: i32) {
         if size < 0 {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_1.p(),
                     c"maxCallStackSizeToCapture should be non-negative".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -1901,8 +1910,12 @@ impl V8RuntimeAgentImpl {
         }
         if !(*this).m_enabled {
             {
-                rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), c"Runtime agent is not enabled".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_2.p(),
+                    c"Runtime agent is not enabled".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_2.live());
             }
             return;
@@ -1943,8 +1956,12 @@ impl V8RuntimeAgentImpl {
     ) {
         if !(*this).m_enabled {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Runtime agent is not enabled".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"Runtime agent is not enabled".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -2018,8 +2035,12 @@ impl V8RuntimeAgentImpl {
                 return;
             } else {
                 {
-                    rt::temp!(t_5, string);
-                    string::ctor_0(t_5.p(), c"Script compilation failed".as_ptr(), rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_5, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
+                        t_5.p(),
+                        c"Script compilation failed".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     DispatchResponse::ServerError(ret, t_5.live());
                 }
                 return;
@@ -2068,12 +2089,16 @@ impl V8RuntimeAgentImpl {
         let _callback = rt::guard(&raw mut callback);
         if !(*this).m_enabled {
             {
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 rt::temp!(t_2, DispatchResponse);
                 let this_1 = callback.op_arrow();
                 RunScriptCallbackImpl::sendFailure(this_1 as *mut RunScriptCallbackImpl, {
                     DispatchResponse::ServerError(t_2.p(), {
-                        string::ctor_0(t_3.p(), c"Runtime agent is not enabled".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"Runtime agent is not enabled".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_3.live()
                     });
                     t_2.live()
@@ -2087,12 +2112,16 @@ impl V8RuntimeAgentImpl {
             unordered_map_String16_ce82::end(&raw mut (*this).m_compiledScripts),
         ) {
             {
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 rt::temp!(t_5, DispatchResponse);
                 let this_4 = callback.op_arrow();
                 RunScriptCallbackImpl::sendFailure(this_4 as *mut RunScriptCallbackImpl, {
                     DispatchResponse::ServerError(t_5.p(), {
-                        string::ctor_0(t_6.p(), c"No script with given id".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_6.p(),
+                            c"No script with given id".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_6.live()
                     });
                     t_5.live()
@@ -2142,12 +2171,16 @@ impl V8RuntimeAgentImpl {
         );
         if script.base.base.IsEmpty() {
             {
-                rt::temp!(t_12, string);
+                rt::temp!(t_12, basic_string<i8>);
                 rt::temp!(t_11, DispatchResponse);
                 let this_10 = callback.op_arrow();
                 RunScriptCallbackImpl::sendFailure(this_10 as *mut RunScriptCallbackImpl, {
                     DispatchResponse::ServerError(t_11.p(), {
-                        string::ctor_0(t_12.p(), c"Script execution failed".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_12.p(),
+                            c"Script execution failed".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_12.live()
                     });
                     t_11.live()
@@ -2261,8 +2294,12 @@ impl V8RuntimeAgentImpl {
         }
         if !Value::IsObject(Local::<Value>::op_arrow(&InjectedScript_ObjectScope::object(scope))) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Prototype should be instance of Object".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"Prototype should be instance of Object".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -2371,8 +2408,8 @@ impl V8RuntimeAgentImpl {
     pub unsafe fn getIsolateId(ret: *mut DispatchResponse, this: *mut Self, outIsolateId: *mut String16) {
         if V8InspectorSessionImpl::clientTrustLevel((*this).m_session) != V8Inspector::kFullyTrusted {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_1.p(),
                     c"Runtime.getIsolateId is not allowed for untrusted clients".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -2406,8 +2443,8 @@ impl V8RuntimeAgentImpl {
     ) {
         if V8InspectorSessionImpl::clientTrustLevel((*this).m_session) != V8Inspector::kFullyTrusted {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_1.p(),
                     c"Runtime.getHeapUsage is not allowed for untrusted clients".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -2434,12 +2471,12 @@ impl V8RuntimeAgentImpl {
         let _callback = rt::guard(&raw mut callback);
         if V8InspectorSessionImpl::clientTrustLevel((*this).m_session) != V8Inspector::kFullyTrusted {
             {
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 rt::temp!(t_2, DispatchResponse);
                 let this_1 = callback.op_arrow();
                 TerminateExecutionCallbackImpl::sendFailure(this_1 as *mut TerminateExecutionCallbackImpl, {
                     DispatchResponse::ServerError(t_2.p(), {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"Runtime.terminateExecution is not allowed for untrusted clients".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2488,8 +2525,8 @@ impl V8RuntimeAgentImpl {
             )
         {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_1.p(),
                     c"executionContextName is mutually exclusive with executionContextId".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -2508,8 +2545,8 @@ impl V8RuntimeAgentImpl {
             let _context = rt::guard(&raw mut context);
             if !context.__Cr_to_bool_const_8afed() {
                 {
-                    rt::temp!(t_2, string);
-                    string::ctor_0(
+                    rt::temp!(t_2, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(
                         t_2.p(),
                         c"Cannot find execution context with given executionContextId".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -2787,8 +2824,12 @@ impl V8RuntimeAgentImpl {
         let error = InjectedScript_ObjectScope::object(scope);
         if !Value::IsNativeError(Local::<Value>::op_arrow(&raw const error)) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"errorObjectId is not a JS error object".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"errorObjectId is not a JS error object".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -3282,7 +3323,7 @@ pub struct V8RuntimeAgentImpl {
     pub m_state: *mut DictionaryValue,
     pub m_frontend: Frontend,
     pub m_inspector: *mut V8InspectorImpl,
-    pub m_debuggerBarrier: shared_ptr<V8DebuggerBarrier, *mut V8DebuggerBarrier>,
+    pub m_debuggerBarrier: shared_ptr<V8DebuggerBarrier>,
     pub m_enabled: bool,
     pub m_compiledScripts: unordered_map_String16_ce82,
     /// Binding name -> executionContextIds mapping.

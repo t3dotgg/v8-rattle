@@ -382,6 +382,7 @@ impl LiftoffAssembler {
         if feedback_vector_slot {
             // WasmLiftoffFrameSetup also pushes the feedback vector, and (with 16-byte
             // alignment) a zero into the OSR target slot so that sp stays aligned.
+            const { assert!(kOSRTargetOffset == 4 * kSystemPointerSize) };
             frame_size = frame_size.wrapping_sub(kSystemPointerSize);
         }
         // We can't run out of space when patching, just pass anything big enough to
@@ -876,6 +877,7 @@ impl LiftoffAssembler {
         needs_shift: bool,
     ) {
         if offset_reg.base.op_ne(no_reg.base) && !i64_offset {}
+        const { assert!(times_4 as i32 == 2) };
         let scale_factor: ScaleFactor = if needs_shift { type_.size_log_2() as ScaleFactor } else { times_1 };
         let src_op = GetMemOp(this, src_addr, offset_reg, offset_imm, scale_factor);
         if !trapping_load_pc.is_null() {

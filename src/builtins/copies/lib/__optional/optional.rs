@@ -20,8 +20,9 @@ use crate::src::builtins::copies::lib::__memory::construct_at::{__construct_at_8
 use crate::src::builtins::torque_runtime::Function;
 use crate::src::codegen::code_stub_assembler::CodeStubArguments;
 use crate::src::codegen::tnode::TNode;
-use crate::src::compiler::code_assembler::CodeAssembler_CheckedNode_HeapObject_1;
+use crate::src::compiler::code_assembler::CodeAssembler_CheckedNode;
 use crate::src::objects::allocation_site::AllocationSite;
+use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::Object;
 use crate::src::objects::string::String_;
 
@@ -36,9 +37,12 @@ impl __Cr___optional_destruct_base_48189<TNode<AllocationSite>> {
     #[inline]
     pub unsafe fn new_CheckedNode_HeapObject_1(
         p1: in_place_t,
-        __args: *mut CodeAssembler_CheckedNode_HeapObject_1,
+        __args: *mut CodeAssembler_CheckedNode<HeapObject, true>,
     ) -> Self {
-        Self { __val_: CodeAssembler_CheckedNode_HeapObject_1::to_TNode_AllocationSite(__args), __engaged_: true }
+        Self {
+            __val_: <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_AllocationSite(__args),
+            __engaged_: true,
+        }
     }
 }
 
@@ -56,7 +60,7 @@ impl __optional_storage_base_TNode_AllocationSite {
     #[inline]
     pub unsafe fn new_in_place_t_CheckedNode_HeapObject_1_ref(
         p1: in_place_t,
-        p2: *mut CodeAssembler_CheckedNode_HeapObject_1,
+        p2: *mut CodeAssembler_CheckedNode<HeapObject, true>,
     ) -> Self {
         Self {
             base: __Cr___optional_destruct_base_48189::<TNode<AllocationSite>>::new_CheckedNode_HeapObject_1(p1, p2),
@@ -96,7 +100,7 @@ impl __Cr___optional_copy_base_def05<TNode<AllocationSite>> {
     #[inline]
     pub unsafe fn new_in_place_t_CheckedNode_HeapObject_1_ref(
         p1: in_place_t,
-        p2: *mut CodeAssembler_CheckedNode_HeapObject_1,
+        p2: *mut CodeAssembler_CheckedNode<HeapObject, true>,
     ) -> Self {
         Self { base: __optional_storage_base_TNode_AllocationSite::new_in_place_t_CheckedNode_HeapObject_1_ref(p1, p2) }
     }
@@ -116,7 +120,7 @@ impl __optional_move_base_TNode_AllocationSite_1 {
     #[inline]
     pub unsafe fn new_in_place_t_CheckedNode_HeapObject_1_ref(
         p1: in_place_t,
-        p2: *mut CodeAssembler_CheckedNode_HeapObject_1,
+        p2: *mut CodeAssembler_CheckedNode<HeapObject, true>,
     ) -> Self {
         Self {
             base: __Cr___optional_copy_base_def05::<TNode<AllocationSite>>::new_in_place_t_CheckedNode_HeapObject_1_ref(
@@ -138,7 +142,7 @@ impl __Cr___optional_copy_assign_base_754c9<TNode<AllocationSite>> {
     #[inline]
     pub unsafe fn new_in_place_t_CheckedNode_HeapObject_1_ref(
         p1: in_place_t,
-        p2: *mut CodeAssembler_CheckedNode_HeapObject_1,
+        p2: *mut CodeAssembler_CheckedNode<HeapObject, true>,
     ) -> Self {
         Self { base: __optional_move_base_TNode_AllocationSite_1::new_in_place_t_CheckedNode_HeapObject_1_ref(p1, p2) }
     }
@@ -155,7 +159,7 @@ impl __Cr___optional_move_assign_base_0df29<TNode<AllocationSite>> {
     #[inline]
     pub unsafe fn new_in_place_t_CheckedNode_HeapObject_1_ref(
         p1: in_place_t,
-        p2: *mut CodeAssembler_CheckedNode_HeapObject_1,
+        p2: *mut CodeAssembler_CheckedNode<HeapObject, true>,
     ) -> Self {
         Self { base: __Cr___optional_copy_assign_base_754c9::<TNode<AllocationSite>>::new_in_place_t_CheckedNode_HeapObject_1_ref(p1, p2) }
     }
@@ -172,7 +176,7 @@ impl __Cr_optional_15d95<isize> {
 
 impl __Cr_optional_15d95<TNode<AllocationSite>> {
     #[inline]
-    pub unsafe fn new_CheckedNode_HeapObject_1_0(__v: *mut CodeAssembler_CheckedNode_HeapObject_1) -> Self {
+    pub unsafe fn new_CheckedNode_HeapObject_1_0(__v: *mut CodeAssembler_CheckedNode<HeapObject, true>) -> Self {
         Self { base: __Cr___optional_move_assign_base_0df29::<TNode<AllocationSite>>::new_in_place_t_CheckedNode_HeapObject_1_ref(in_place, __v) }
     }
 }

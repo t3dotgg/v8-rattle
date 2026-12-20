@@ -29,8 +29,9 @@ use crate::lib::__vector::vector::{
     vector_Sample, vector_unique_ptr_HeapSnapshot,
 };
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734,
 };
 use crate::src::api::api::Utils;
 use crate::src::base::logging::V8_Fatal;
@@ -368,13 +369,13 @@ impl HeapProfiler_WriteSnapshotToDiskAfterGC_Lambda {
         let this_1 = V8::GetCurrentPlatform();
         let time: isize = Platform::CurrentClockTimeMilliseconds(this_1);
         let pid = OS::GetCurrentProcessId();
-        let mut filename = rt::room!(string);
+        let mut filename = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_2.p(),
                 {
@@ -404,7 +405,7 @@ impl HeapProfiler_WriteSnapshotToDiskAfterGC_Lambda {
         }
         let _filename = rt::guard(&raw mut filename);
         if !(*v8_flags.p()).heap_snapshot_path.value().is_null() {
-            string::op_assign_i8_ptr(&raw mut filename, (*v8_flags.p()).heap_snapshot_path.value());
+            <basic_string<i8>>::op_assign_i8_ptr(&raw mut filename, (*v8_flags.p()).heap_snapshot_path.value());
         }
         let p_7 = rt::operator_new(size_of::<HeapSnapshot>()) as *mut HeapSnapshot;
         HeapSnapshot::ctor(p_7, (*this).this_);
@@ -424,7 +425,7 @@ impl HeapProfiler_WriteSnapshotToDiskAfterGC_Lambda {
             return;
         }
         rt::local!(stream, FileOutputStream);
-        FileOutputStream::ctor(stream, string::__Cr_c_str_const_e0295(&raw const filename));
+        FileOutputStream::ctor(stream, <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const filename));
         let _stream = rt::guard(stream);
         if FileOutputStream::IsOpen(stream) {
             rt::local!(serializer, HeapSnapshotJSONSerializer);
@@ -433,12 +434,12 @@ impl HeapProfiler_WriteSnapshotToDiskAfterGC_Lambda {
             HeapSnapshotJSONSerializer::Serialize(serializer, stream as *mut OutputStream);
             PrintF(
                 c"Wrote heap snapshot to %s.\n".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295(&raw const filename)),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const filename)),
             );
         } else {
             PrintF(
                 c"Failed to open heap snapshot file '%s' for writing.\n".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295(&raw const filename)),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const filename)),
             );
         }
     }
@@ -460,14 +461,14 @@ impl HeapProfiler {
     pub unsafe fn TakeSnapshotToFile(
         this: *mut Self,
         options: HeapProfiler_HeapSnapshotOptions,
-        filename: *mut string,
+        filename: *mut basic_string<i8>,
     ) {
         let snapshot = Self::TakeSnapshot(this, options);
         if snapshot.is_null() {
             return;
         }
         rt::local!(stream, FileOutputStream);
-        FileOutputStream::ctor(stream, string::__Cr_c_str_const_e0295(filename));
+        FileOutputStream::ctor(stream, <basic_string<i8>>::__Cr_c_str_const_e0295(filename));
         let _stream = rt::guard(stream);
         if FileOutputStream::IsOpen(stream) {
             rt::local!(serializer, HeapSnapshotJSONSerializer);
@@ -479,7 +480,11 @@ impl HeapProfiler {
         }
     }
 
-    pub unsafe fn TakeSnapshotToString(ret: *mut string, this: *mut Self, options: HeapProfiler_HeapSnapshotOptions) {
+    pub unsafe fn TakeSnapshotToString(
+        ret: *mut basic_string<i8>,
+        this: *mut Self,
+        options: HeapProfiler_HeapSnapshotOptions,
+    ) {
         let snapshot = Self::TakeSnapshot(this, options);
         rt::local!(stream, StringOutputStream);
         StringOutputStream::ctor(stream);

@@ -8,7 +8,7 @@ use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr,
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__vector::vector::vector_Matcher_Node_ptr;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8};
 use crate::src::codegen::external_reference::ExternalReference;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::common::globals::kSystemPointerSize;
@@ -40,8 +40,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{StringMatchResultListener, unused__};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    MatchResultListener, Matcher, MatcherBase, MatcherBase_Handle_HeapObject, MatcherDescriberInterface,
-    MatcherInterface, Matcher_Handle_HeapObject,
+    MatchResultListener, Matcher, MatcherBase, MatcherDescriberInterface, MatcherInterface,
 };
 
 pub unsafe fn op_eq(lhs: *const DirectHandle<HeapObject>, rhs: *const DirectHandle<HeapObject>) -> bool {
@@ -50,15 +49,15 @@ pub unsafe fn op_eq(lhs: *const DirectHandle<HeapObject>, rhs: *const DirectHand
 
 pub unsafe fn PrintMatchAndExplain_const_CallDescriptor_ptr(
     value: *const *const CallDescriptor,
-    value_name: *const string,
-    value_matcher: *const Matcher<*const CallDescriptor, *const CallDescriptor>,
+    value_name: *const basic_string<i8>,
+    value_matcher: *const Matcher<*const CallDescriptor>,
     listener: *mut MatchResultListener,
 ) -> bool {
     rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
-    if !MatcherBase::<*const CallDescriptor, *const CallDescriptor>::MatchAndExplain(
-        value_matcher as *const MatcherBase<*const CallDescriptor, *const CallDescriptor>,
+    if !<MatcherBase<*const CallDescriptor>>::MatchAndExplain(
+        value_matcher as *const MatcherBase<*const CallDescriptor>,
         value,
         value_listener as *mut MatchResultListener,
     ) {
@@ -76,12 +75,12 @@ pub unsafe fn PrintMatchAndExplain_const_CallDescriptor_ptr(
             c" doesn't match".as_ptr() as *const [i8; 15],
         );
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StringMatchResultListener::str_(t_1.p(), value_listener);
             !op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), rt::EMPTY.as_ptr())
         } {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 MatchResultListener::op_shl_string(
                     MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
                     {
@@ -98,15 +97,15 @@ pub unsafe fn PrintMatchAndExplain_const_CallDescriptor_ptr(
 
 pub unsafe fn PrintMatchAndExplain_f64(
     value: *const f64,
-    value_name: *const string,
-    value_matcher: *const Matcher<f64, f64>,
+    value_name: *const basic_string<i8>,
+    value_matcher: *const Matcher<f64>,
     listener: *mut MatchResultListener,
 ) -> bool {
     rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
-    if !MatcherBase::<f64, f64>::MatchAndExplain(
-        value_matcher as *const MatcherBase<f64, f64>,
+    if !<MatcherBase<f64>>::MatchAndExplain(
+        value_matcher as *const MatcherBase<f64>,
         value,
         value_listener as *mut MatchResultListener,
     ) {
@@ -124,12 +123,12 @@ pub unsafe fn PrintMatchAndExplain_f64(
             c" doesn't match".as_ptr() as *const [i8; 15],
         );
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StringMatchResultListener::str_(t_1.p(), value_listener);
             !op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), rt::EMPTY.as_ptr())
         } {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 MatchResultListener::op_shl_string(
                     MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
                     {
@@ -146,15 +145,15 @@ pub unsafe fn PrintMatchAndExplain_f64(
 
 pub unsafe fn PrintMatchAndExplain_f32(
     value: *const f32,
-    value_name: *const string,
-    value_matcher: *const Matcher<f32, f32>,
+    value_name: *const basic_string<i8>,
+    value_matcher: *const Matcher<f32>,
     listener: *mut MatchResultListener,
 ) -> bool {
     rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
-    if !MatcherBase::<f32, f32>::MatchAndExplain(
-        value_matcher as *const MatcherBase<f32, f32>,
+    if !<MatcherBase<f32>>::MatchAndExplain(
+        value_matcher as *const MatcherBase<f32>,
         value,
         value_listener as *mut MatchResultListener,
     ) {
@@ -172,12 +171,12 @@ pub unsafe fn PrintMatchAndExplain_f32(
             c" doesn't match".as_ptr() as *const [i8; 15],
         );
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StringMatchResultListener::str_(t_1.p(), value_listener);
             !op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), rt::EMPTY.as_ptr())
         } {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 MatchResultListener::op_shl_string(
                     MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
                     {
@@ -194,15 +193,15 @@ pub unsafe fn PrintMatchAndExplain_f32(
 
 pub unsafe fn PrintMatchAndExplain_i32(
     value: *const i32,
-    value_name: *const string,
+    value_name: *const basic_string<i8>,
     value_matcher: *const Matcher_i32,
     listener: *mut MatchResultListener,
 ) -> bool {
     rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
-    if !MatcherBase::<i32, i32>::MatchAndExplain(
-        value_matcher as *const MatcherBase<i32, i32>,
+    if !<MatcherBase<i32>>::MatchAndExplain(
+        value_matcher as *const MatcherBase<i32>,
         value,
         value_listener as *mut MatchResultListener,
     ) {
@@ -220,12 +219,12 @@ pub unsafe fn PrintMatchAndExplain_i32(
             c" doesn't match".as_ptr() as *const [i8; 15],
         );
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StringMatchResultListener::str_(t_1.p(), value_listener);
             !op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), rt::EMPTY.as_ptr())
         } {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 MatchResultListener::op_shl_string(
                     MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
                     {
@@ -242,15 +241,15 @@ pub unsafe fn PrintMatchAndExplain_i32(
 
 pub unsafe fn PrintMatchAndExplain_isize(
     value: *const isize,
-    value_name: *const string,
-    value_matcher: *const Matcher<isize, isize>,
+    value_name: *const basic_string<i8>,
+    value_matcher: *const Matcher<isize>,
     listener: *mut MatchResultListener,
 ) -> bool {
     rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
-    if !MatcherBase::<isize, isize>::MatchAndExplain(
-        value_matcher as *const MatcherBase<isize, isize>,
+    if !<MatcherBase<isize>>::MatchAndExplain(
+        value_matcher as *const MatcherBase<isize>,
         value,
         value_listener as *mut MatchResultListener,
     ) {
@@ -268,12 +267,12 @@ pub unsafe fn PrintMatchAndExplain_isize(
             c" doesn't match".as_ptr() as *const [i8; 15],
         );
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StringMatchResultListener::str_(t_1.p(), value_listener);
             !op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), rt::EMPTY.as_ptr())
         } {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 MatchResultListener::op_shl_string(
                     MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
                     {
@@ -290,15 +289,15 @@ pub unsafe fn PrintMatchAndExplain_isize(
 
 pub unsafe fn PrintMatchAndExplain_usize(
     value: *const usize,
-    value_name: *const string,
-    value_matcher: *const Matcher<usize, usize>,
+    value_name: *const basic_string<i8>,
+    value_matcher: *const Matcher<usize>,
     listener: *mut MatchResultListener,
 ) -> bool {
     rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
-    if !MatcherBase::<usize, usize>::MatchAndExplain(
-        value_matcher as *const MatcherBase<usize, usize>,
+    if !<MatcherBase<usize>>::MatchAndExplain(
+        value_matcher as *const MatcherBase<usize>,
         value,
         value_listener as *mut MatchResultListener,
     ) {
@@ -316,12 +315,12 @@ pub unsafe fn PrintMatchAndExplain_usize(
             c" doesn't match".as_ptr() as *const [i8; 15],
         );
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StringMatchResultListener::str_(t_1.p(), value_listener);
             !op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), rt::EMPTY.as_ptr())
         } {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 MatchResultListener::op_shl_string(
                     MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
                     {
@@ -338,15 +337,15 @@ pub unsafe fn PrintMatchAndExplain_usize(
 
 pub unsafe fn PrintMatchAndExplain_ExternalReference(
     value: *const ExternalReference,
-    value_name: *const string,
-    value_matcher: *const Matcher<ExternalReference, ExternalReference>,
+    value_name: *const basic_string<i8>,
+    value_matcher: *const Matcher<ExternalReference>,
     listener: *mut MatchResultListener,
 ) -> bool {
     rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
-    if !MatcherBase::<ExternalReference, ExternalReference>::MatchAndExplain(
-        value_matcher as *const MatcherBase<ExternalReference, ExternalReference>,
+    if !<MatcherBase<ExternalReference>>::MatchAndExplain(
+        value_matcher as *const MatcherBase<ExternalReference>,
         value,
         value_listener as *mut MatchResultListener,
     ) {
@@ -364,12 +363,12 @@ pub unsafe fn PrintMatchAndExplain_ExternalReference(
             c" doesn't match".as_ptr() as *const [i8; 15],
         );
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StringMatchResultListener::str_(t_1.p(), value_listener);
             !op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), rt::EMPTY.as_ptr())
         } {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 MatchResultListener::op_shl_string(
                     MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
                     {
@@ -386,15 +385,15 @@ pub unsafe fn PrintMatchAndExplain_ExternalReference(
 
 pub unsafe fn PrintMatchAndExplain_Handle_HeapObject(
     value: *const Handle<HeapObject>,
-    value_name: *const string,
-    value_matcher: *const Matcher_Handle_HeapObject,
+    value_name: *const basic_string<i8>,
+    value_matcher: *const Matcher<Handle<HeapObject>>,
     listener: *mut MatchResultListener,
 ) -> bool {
     rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
-    if !MatcherBase_Handle_HeapObject::MatchAndExplain(
-        value_matcher as *const MatcherBase_Handle_HeapObject,
+    if !<MatcherBase<Handle<HeapObject>>>::MatchAndExplain(
+        value_matcher as *const MatcherBase<Handle<HeapObject>>,
         value,
         value_listener as *mut MatchResultListener,
     ) {
@@ -412,12 +411,12 @@ pub unsafe fn PrintMatchAndExplain_Handle_HeapObject(
             c" doesn't match".as_ptr() as *const [i8; 15],
         );
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StringMatchResultListener::str_(t_1.p(), value_listener);
             !op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), rt::EMPTY.as_ptr())
         } {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 MatchResultListener::op_shl_string(
                     MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
                     {
@@ -434,15 +433,15 @@ pub unsafe fn PrintMatchAndExplain_Handle_HeapObject(
 
 pub unsafe fn PrintMatchAndExplain_MachineRepresentation(
     value: *const MachineRepresentation,
-    value_name: *const string,
-    value_matcher: *const Matcher<MachineRepresentation, MachineRepresentation>,
+    value_name: *const basic_string<i8>,
+    value_matcher: *const Matcher<MachineRepresentation>,
     listener: *mut MatchResultListener,
 ) -> bool {
     rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
-    if !MatcherBase::<u8, u8>::MatchAndExplain(
-        value_matcher as *const MatcherBase<u8, u8>,
+    if !<MatcherBase<u8>>::MatchAndExplain(
+        value_matcher as *const MatcherBase<u8>,
         value,
         value_listener as *mut MatchResultListener,
     ) {
@@ -460,12 +459,12 @@ pub unsafe fn PrintMatchAndExplain_MachineRepresentation(
             c" doesn't match".as_ptr() as *const [i8; 15],
         );
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StringMatchResultListener::str_(t_1.p(), value_listener);
             !op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), rt::EMPTY.as_ptr())
         } {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 MatchResultListener::op_shl_string(
                     MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
                     {
@@ -482,15 +481,15 @@ pub unsafe fn PrintMatchAndExplain_MachineRepresentation(
 
 pub unsafe fn PrintMatchAndExplain_MachineType(
     value: *const MachineType,
-    value_name: *const string,
-    value_matcher: *const Matcher<MachineType, MachineType>,
+    value_name: *const basic_string<i8>,
+    value_matcher: *const Matcher<MachineType>,
     listener: *mut MatchResultListener,
 ) -> bool {
     rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
-    if !MatcherBase::<MachineType, MachineType>::MatchAndExplain(
-        value_matcher as *const MatcherBase<MachineType, MachineType>,
+    if !<MatcherBase<MachineType>>::MatchAndExplain(
+        value_matcher as *const MatcherBase<MachineType>,
         value,
         value_listener as *mut MatchResultListener,
     ) {
@@ -508,12 +507,12 @@ pub unsafe fn PrintMatchAndExplain_MachineType(
             c" doesn't match".as_ptr() as *const [i8; 15],
         );
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StringMatchResultListener::str_(t_1.p(), value_listener);
             !op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), rt::EMPTY.as_ptr())
         } {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 MatchResultListener::op_shl_string(
                     MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
                     {
@@ -530,15 +529,15 @@ pub unsafe fn PrintMatchAndExplain_MachineType(
 
 pub unsafe fn PrintMatchAndExplain_ContextAccess(
     value: *const ContextAccess,
-    value_name: *const string,
-    value_matcher: *const Matcher<ContextAccess, ContextAccess>,
+    value_name: *const basic_string<i8>,
+    value_matcher: *const Matcher<ContextAccess>,
     listener: *mut MatchResultListener,
 ) -> bool {
     rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
-    if !MatcherBase::<ContextAccess, ContextAccess>::MatchAndExplain(
-        value_matcher as *const MatcherBase<ContextAccess, ContextAccess>,
+    if !<MatcherBase<ContextAccess>>::MatchAndExplain(
+        value_matcher as *const MatcherBase<ContextAccess>,
         value,
         value_listener as *mut MatchResultListener,
     ) {
@@ -556,12 +555,12 @@ pub unsafe fn PrintMatchAndExplain_ContextAccess(
             c" doesn't match".as_ptr() as *const [i8; 15],
         );
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StringMatchResultListener::str_(t_1.p(), value_listener);
             !op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), rt::EMPTY.as_ptr())
         } {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 MatchResultListener::op_shl_string(
                     MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
                     {
@@ -578,15 +577,15 @@ pub unsafe fn PrintMatchAndExplain_ContextAccess(
 
 pub unsafe fn PrintMatchAndExplain_ElementAccess(
     value: *const ElementAccess,
-    value_name: *const string,
-    value_matcher: *const Matcher<ElementAccess, ElementAccess>,
+    value_name: *const basic_string<i8>,
+    value_matcher: *const Matcher<ElementAccess>,
     listener: *mut MatchResultListener,
 ) -> bool {
     rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
-    if !MatcherBase::<ElementAccess, ElementAccess>::MatchAndExplain(
-        value_matcher as *const MatcherBase<ElementAccess, ElementAccess>,
+    if !<MatcherBase<ElementAccess>>::MatchAndExplain(
+        value_matcher as *const MatcherBase<ElementAccess>,
         value,
         value_listener as *mut MatchResultListener,
     ) {
@@ -604,12 +603,12 @@ pub unsafe fn PrintMatchAndExplain_ElementAccess(
             c" doesn't match".as_ptr() as *const [i8; 15],
         );
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StringMatchResultListener::str_(t_1.p(), value_listener);
             !op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), rt::EMPTY.as_ptr())
         } {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 MatchResultListener::op_shl_string(
                     MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
                     {
@@ -626,15 +625,15 @@ pub unsafe fn PrintMatchAndExplain_ElementAccess(
 
 pub unsafe fn PrintMatchAndExplain_FieldAccess(
     value: *const FieldAccess,
-    value_name: *const string,
-    value_matcher: *const Matcher<FieldAccess, FieldAccess>,
+    value_name: *const basic_string<i8>,
+    value_matcher: *const Matcher<FieldAccess>,
     listener: *mut MatchResultListener,
 ) -> bool {
     rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
-    if !MatcherBase::<FieldAccess, FieldAccess>::MatchAndExplain(
-        value_matcher as *const MatcherBase<FieldAccess, FieldAccess>,
+    if !<MatcherBase<FieldAccess>>::MatchAndExplain(
+        value_matcher as *const MatcherBase<FieldAccess>,
         value,
         value_listener as *mut MatchResultListener,
     ) {
@@ -652,12 +651,12 @@ pub unsafe fn PrintMatchAndExplain_FieldAccess(
             c" doesn't match".as_ptr() as *const [i8; 15],
         );
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StringMatchResultListener::str_(t_1.p(), value_listener);
             !op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), rt::EMPTY.as_ptr())
         } {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 MatchResultListener::op_shl_string(
                     MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
                     {
@@ -674,15 +673,15 @@ pub unsafe fn PrintMatchAndExplain_FieldAccess(
 
 pub unsafe fn PrintMatchAndExplain_IfValueParameters(
     value: *const IfValueParameters,
-    value_name: *const string,
-    value_matcher: *const Matcher<IfValueParameters, IfValueParameters>,
+    value_name: *const basic_string<i8>,
+    value_matcher: *const Matcher<IfValueParameters>,
     listener: *mut MatchResultListener,
 ) -> bool {
     rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
-    if !MatcherBase::<IfValueParameters, IfValueParameters>::MatchAndExplain(
-        value_matcher as *const MatcherBase<IfValueParameters, IfValueParameters>,
+    if !<MatcherBase<IfValueParameters>>::MatchAndExplain(
+        value_matcher as *const MatcherBase<IfValueParameters>,
         value,
         value_listener as *mut MatchResultListener,
     ) {
@@ -700,12 +699,12 @@ pub unsafe fn PrintMatchAndExplain_IfValueParameters(
             c" doesn't match".as_ptr() as *const [i8; 15],
         );
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StringMatchResultListener::str_(t_1.p(), value_listener);
             !op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), rt::EMPTY.as_ptr())
         } {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 MatchResultListener::op_shl_string(
                     MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
                     {
@@ -722,15 +721,15 @@ pub unsafe fn PrintMatchAndExplain_IfValueParameters(
 
 pub unsafe fn PrintMatchAndExplain_Node_ptr(
     value: *const *mut Node,
-    value_name: *const string,
-    value_matcher: *const Matcher<*mut Node, *mut Node>,
+    value_name: *const basic_string<i8>,
+    value_matcher: *const Matcher<*mut Node>,
     listener: *mut MatchResultListener,
 ) -> bool {
     rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
-    if !MatcherBase::<*mut Node, *mut Node>::MatchAndExplain(
-        value_matcher as *const MatcherBase<*mut Node, *mut Node>,
+    if !<MatcherBase<*mut Node>>::MatchAndExplain(
+        value_matcher as *const MatcherBase<*mut Node>,
         value,
         value_listener as *mut MatchResultListener,
     ) {
@@ -748,12 +747,12 @@ pub unsafe fn PrintMatchAndExplain_Node_ptr(
             c" doesn't match".as_ptr() as *const [i8; 15],
         );
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StringMatchResultListener::str_(t_1.p(), value_listener);
             !op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), rt::EMPTY.as_ptr())
         } {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 MatchResultListener::op_shl_string(
                     MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
                     {
@@ -770,15 +769,15 @@ pub unsafe fn PrintMatchAndExplain_Node_ptr(
 
 pub unsafe fn PrintMatchAndExplain_NumberOperationHint(
     value: *const NumberOperationHint,
-    value_name: *const string,
+    value_name: *const basic_string<i8>,
     value_matcher: *const Matcher_NumberOperationHint,
     listener: *mut MatchResultListener,
 ) -> bool {
     rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
-    if !MatcherBase::<u8, u8>::MatchAndExplain(
-        value_matcher as *const MatcherBase<u8, u8>,
+    if !<MatcherBase<u8>>::MatchAndExplain(
+        value_matcher as *const MatcherBase<u8>,
         value,
         value_listener as *mut MatchResultListener,
     ) {
@@ -796,12 +795,12 @@ pub unsafe fn PrintMatchAndExplain_NumberOperationHint(
             c" doesn't match".as_ptr() as *const [i8; 15],
         );
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StringMatchResultListener::str_(t_1.p(), value_listener);
             !op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), rt::EMPTY.as_ptr())
         } {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 MatchResultListener::op_shl_string(
                     MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
                     {
@@ -818,15 +817,15 @@ pub unsafe fn PrintMatchAndExplain_NumberOperationHint(
 
 pub unsafe fn PrintMatchAndExplain_ObjectAccess(
     value: *const ObjectAccess,
-    value_name: *const string,
-    value_matcher: *const Matcher<ObjectAccess, ObjectAccess>,
+    value_name: *const basic_string<i8>,
+    value_matcher: *const Matcher<ObjectAccess>,
     listener: *mut MatchResultListener,
 ) -> bool {
     rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
-    if !MatcherBase::<ObjectAccess, ObjectAccess>::MatchAndExplain(
-        value_matcher as *const MatcherBase<ObjectAccess, ObjectAccess>,
+    if !<MatcherBase<ObjectAccess>>::MatchAndExplain(
+        value_matcher as *const MatcherBase<ObjectAccess>,
         value,
         value_listener as *mut MatchResultListener,
     ) {
@@ -844,12 +843,12 @@ pub unsafe fn PrintMatchAndExplain_ObjectAccess(
             c" doesn't match".as_ptr() as *const [i8; 15],
         );
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StringMatchResultListener::str_(t_1.p(), value_listener);
             !op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), rt::EMPTY.as_ptr())
         } {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 MatchResultListener::op_shl_string(
                     MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
                     {
@@ -866,15 +865,15 @@ pub unsafe fn PrintMatchAndExplain_ObjectAccess(
 
 pub unsafe fn PrintMatchAndExplain_StackSlotRepresentation(
     value: *const StackSlotRepresentation,
-    value_name: *const string,
-    value_matcher: *const Matcher<StackSlotRepresentation, StackSlotRepresentation>,
+    value_name: *const basic_string<i8>,
+    value_matcher: *const Matcher<StackSlotRepresentation>,
     listener: *mut MatchResultListener,
 ) -> bool {
     rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
-    if !MatcherBase::<StackSlotRepresentation, StackSlotRepresentation>::MatchAndExplain(
-        value_matcher as *const MatcherBase<StackSlotRepresentation, StackSlotRepresentation>,
+    if !<MatcherBase<StackSlotRepresentation>>::MatchAndExplain(
+        value_matcher as *const MatcherBase<StackSlotRepresentation>,
         value,
         value_listener as *mut MatchResultListener,
     ) {
@@ -892,12 +891,12 @@ pub unsafe fn PrintMatchAndExplain_StackSlotRepresentation(
             c" doesn't match".as_ptr() as *const [i8; 15],
         );
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StringMatchResultListener::str_(t_1.p(), value_listener);
             !op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), rt::EMPTY.as_ptr())
         } {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 MatchResultListener::op_shl_string(
                     MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
                     {
@@ -914,15 +913,15 @@ pub unsafe fn PrintMatchAndExplain_StackSlotRepresentation(
 
 pub unsafe fn PrintMatchAndExplain_StoreRepresentation(
     value: *const StoreRepresentation,
-    value_name: *const string,
-    value_matcher: *const Matcher<StoreRepresentation, StoreRepresentation>,
+    value_name: *const basic_string<i8>,
+    value_matcher: *const Matcher<StoreRepresentation>,
     listener: *mut MatchResultListener,
 ) -> bool {
     rt::local!(value_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(value_listener);
     let _value_listener = rt::guard(value_listener);
-    if !MatcherBase::<StoreRepresentation, StoreRepresentation>::MatchAndExplain(
-        value_matcher as *const MatcherBase<StoreRepresentation, StoreRepresentation>,
+    if !<MatcherBase<StoreRepresentation>>::MatchAndExplain(
+        value_matcher as *const MatcherBase<StoreRepresentation>,
         value,
         value_listener as *mut MatchResultListener,
     ) {
@@ -940,12 +939,12 @@ pub unsafe fn PrintMatchAndExplain_StoreRepresentation(
             c" doesn't match".as_ptr() as *const [i8; 15],
         );
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StringMatchResultListener::str_(t_1.p(), value_listener);
             !op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), rt::EMPTY.as_ptr())
         } {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 MatchResultListener::op_shl_string(
                     MatchResultListener::op_shl::<3>(listener, c", ".as_ptr() as *const [i8; 3]),
                     {
@@ -1045,8 +1044,8 @@ impl TestNodeMatcher {
 #[derive(Clone, Copy)]
 pub struct IsBranchMatcher {
     pub base: TestNodeMatcher,
-    pub value_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub value_matcher_: Matcher<*mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -1079,20 +1078,17 @@ pub static IsBranchMatcher_VTABLE: rt::Const<(rt::VTable<IsBranchMatcher_vtable>
 impl IsBranchMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).value_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).value_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
-    pub unsafe fn new(
-        value_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
-    ) -> Self {
+    pub unsafe fn new(value_matcher: *const Matcher<*mut Node>, control_matcher: *const Matcher<*mut Node>) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(IrOpcode::kBranch),
-            value_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher),
-            control_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
+            value_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher),
+            control_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) = &raw const IsBranchMatcher_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -1102,12 +1098,12 @@ impl IsBranchMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose value (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).value_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control_matcher_.base,
             os,
         );
@@ -1116,13 +1112,13 @@ impl IsBranchMatcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 0),
                 {
-                    string::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).value_matcher_,
@@ -1131,7 +1127,7 @@ impl IsBranchMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetControlInput(node, 0),
                 {
-                    string::ctor_0(t_2.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).control_matcher_,
@@ -1144,8 +1140,8 @@ impl IsBranchMatcher {
 #[derive(Clone, Copy)]
 pub struct IsLoopExitValueMatcher {
     pub base: TestNodeMatcher,
-    pub rep_matcher_: Matcher<MachineRepresentation, MachineRepresentation>,
-    pub value_matcher_: Matcher<*mut Node, *mut Node>,
+    pub rep_matcher_: Matcher<MachineRepresentation>,
+    pub value_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -1179,23 +1175,20 @@ pub static IsLoopExitValueMatcher_VTABLE: rt::Const<(rt::VTable<IsLoopExitValueM
 impl IsLoopExitValueMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).value_matcher_);
-        Matcher::<MachineRepresentation, MachineRepresentation>::testing_dtor_f0842(&raw mut (*this).rep_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).value_matcher_);
+        <Matcher<MachineRepresentation>>::testing_dtor_f0842(&raw mut (*this).rep_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn new(
-        rep_matcher: *const Matcher<MachineRepresentation, MachineRepresentation>,
-        value_matcher: *const Matcher<*mut Node, *mut Node>,
+        rep_matcher: *const Matcher<MachineRepresentation>,
+        value_matcher: *const Matcher<*mut Node>,
     ) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(IrOpcode::kLoopExitValue),
-            rep_matcher_:
-                Matcher::<MachineRepresentation, MachineRepresentation>::new_Matcher_MachineRepresentation_ref(
-                    rep_matcher,
-                ),
-            value_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher),
+            rep_matcher_: <Matcher<MachineRepresentation>>::new_Matcher_MachineRepresentation_ref(rep_matcher),
+            value_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) =
             &raw const IsLoopExitValueMatcher_VTABLE.0.0.slots as *const rt::Table;
@@ -1206,9 +1199,9 @@ impl IsLoopExitValueMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c") whose rep (".as_ptr());
-        MatcherBase::<u8, u8>::internal_DescribeTo_ostream_ptr_const_08f95(&raw const (*this).rep_matcher_.base, os);
+        <MatcherBase<u8>>::internal_DescribeTo_ostream_ptr_const_08f95(&raw const (*this).rep_matcher_.base, os);
         op_shl_char_traits_i8_i8_ptr(os, c" and value (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).value_matcher_.base,
             os,
         );
@@ -1217,13 +1210,13 @@ impl IsLoopExitValueMatcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_MachineRepresentation(
                 &LoopExitValueRepresentationOf(Node::op(node)),
                 {
-                    string::ctor_0(t_1.p(), c"representation".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"representation".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).rep_matcher_,
@@ -1232,7 +1225,7 @@ impl IsLoopExitValueMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 0),
                 {
-                    string::ctor_0(t_2.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).value_matcher_,
@@ -1245,8 +1238,8 @@ impl IsLoopExitValueMatcher {
 #[derive(Clone, Copy)]
 pub struct IsSwitchMatcher {
     pub base: TestNodeMatcher,
-    pub value_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub value_matcher_: Matcher<*mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -1279,20 +1272,17 @@ pub static IsSwitchMatcher_VTABLE: rt::Const<(rt::VTable<IsSwitchMatcher_vtable>
 impl IsSwitchMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).value_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).value_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
-    pub unsafe fn new(
-        value_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
-    ) -> Self {
+    pub unsafe fn new(value_matcher: *const Matcher<*mut Node>, control_matcher: *const Matcher<*mut Node>) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(IrOpcode::kSwitch),
-            value_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher),
-            control_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
+            value_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher),
+            control_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) = &raw const IsSwitchMatcher_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -1302,12 +1292,12 @@ impl IsSwitchMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose value (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).value_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control_matcher_.base,
             os,
         );
@@ -1316,13 +1306,13 @@ impl IsSwitchMatcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 0),
                 {
-                    string::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).value_matcher_,
@@ -1331,7 +1321,7 @@ impl IsSwitchMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetControlInput(node, 0),
                 {
-                    string::ctor_0(t_2.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).control_matcher_,
@@ -1344,8 +1334,8 @@ impl IsSwitchMatcher {
 #[derive(Clone, Copy)]
 pub struct IsIfValueMatcher {
     pub base: TestNodeMatcher,
-    pub value_matcher_: Matcher<IfValueParameters, IfValueParameters>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub value_matcher_: Matcher<IfValueParameters>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -1378,22 +1368,20 @@ pub static IsIfValueMatcher_VTABLE: rt::Const<(rt::VTable<IsIfValueMatcher_vtabl
 impl IsIfValueMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<IfValueParameters, IfValueParameters>::testing_dtor_8e66d(&raw mut (*this).value_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<IfValueParameters>>::testing_dtor_8e66d(&raw mut (*this).value_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn new(
-        value_matcher: *const Matcher<IfValueParameters, IfValueParameters>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
+        value_matcher: *const Matcher<IfValueParameters>,
+        control_matcher: *const Matcher<*mut Node>,
     ) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(IrOpcode::kIfValue),
-            value_matcher_: Matcher::<IfValueParameters, IfValueParameters>::new_Matcher_IfValueParameters_ref(
-                value_matcher,
-            ),
-            control_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
+            value_matcher_: <Matcher<IfValueParameters>>::new_Matcher_IfValueParameters_ref(value_matcher),
+            control_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) = &raw const IsIfValueMatcher_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -1403,12 +1391,12 @@ impl IsIfValueMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose value (".as_ptr());
-        MatcherBase::<IfValueParameters, IfValueParameters>::internal_DescribeTo_ostream_ptr_const_478ca(
+        <MatcherBase<IfValueParameters>>::internal_DescribeTo_ostream_ptr_const_478ca(
             &raw const (*this).value_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control_matcher_.base,
             os,
         );
@@ -1417,13 +1405,13 @@ impl IsIfValueMatcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_IfValueParameters(
                 IfValueParametersOf(Node::op(node)),
                 {
-                    string::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).value_matcher_,
@@ -1432,7 +1420,7 @@ impl IsIfValueMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetControlInput(node, 0),
                 {
-                    string::ctor_0(t_2.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).control_matcher_,
@@ -1445,7 +1433,7 @@ impl IsIfValueMatcher {
 #[derive(Clone, Copy)]
 pub struct IsControl1Matcher {
     pub base: TestNodeMatcher,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -1479,15 +1467,15 @@ pub static IsControl1Matcher_VTABLE: rt::Const<(rt::VTable<IsControl1Matcher_vta
 impl IsControl1Matcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
-    pub unsafe fn new(opcode: IrOpcode_Value, control_matcher: *const Matcher<*mut Node, *mut Node>) -> Self {
+    pub unsafe fn new(opcode: IrOpcode_Value, control_matcher: *const Matcher<*mut Node>) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(opcode),
-            control_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
+            control_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) = &raw const IsControl1Matcher_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -1497,7 +1485,7 @@ impl IsControl1Matcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose control (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control_matcher_.base,
             os,
         );
@@ -1506,12 +1494,12 @@ impl IsControl1Matcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetControlInput(node, 0),
                 {
-                    string::ctor_0(t_1.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).control_matcher_,
@@ -1524,8 +1512,8 @@ impl IsControl1Matcher {
 #[derive(Clone, Copy)]
 pub struct IsControl2Matcher {
     pub base: TestNodeMatcher,
-    pub control0_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control1_matcher_: Matcher<*mut Node, *mut Node>,
+    pub control0_matcher_: Matcher<*mut Node>,
+    pub control1_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -1559,25 +1547,21 @@ pub static IsControl2Matcher_VTABLE: rt::Const<(rt::VTable<IsControl2Matcher_vta
 impl IsControl2Matcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control1_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control0_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control1_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control0_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn new(
         opcode: IrOpcode_Value,
-        control0_matcher: *const Matcher<*mut Node, *mut Node>,
-        control1_matcher: *const Matcher<*mut Node, *mut Node>,
+        control0_matcher: *const Matcher<*mut Node>,
+        control1_matcher: *const Matcher<*mut Node>,
     ) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(opcode),
-            control0_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(
-                control0_matcher,
-            ),
-            control1_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(
-                control1_matcher,
-            ),
+            control0_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control0_matcher),
+            control1_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control1_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) = &raw const IsControl2Matcher_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -1587,12 +1571,12 @@ impl IsControl2Matcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose control0 (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control0_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control1 (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control1_matcher_.base,
             os,
         );
@@ -1601,13 +1585,13 @@ impl IsControl2Matcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetControlInput(node, 0),
                 {
-                    string::ctor_0(t_1.p(), c"control0".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"control0".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).control0_matcher_,
@@ -1616,7 +1600,7 @@ impl IsControl2Matcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetControlInput(node, 1),
                 {
-                    string::ctor_0(t_2.p(), c"control1".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"control1".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).control1_matcher_,
@@ -1629,9 +1613,9 @@ impl IsControl2Matcher {
 #[derive(Clone, Copy)]
 pub struct IsControl3Matcher {
     pub base: TestNodeMatcher,
-    pub control0_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control1_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control2_matcher_: Matcher<*mut Node, *mut Node>,
+    pub control0_matcher_: Matcher<*mut Node>,
+    pub control1_matcher_: Matcher<*mut Node>,
+    pub control2_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -1665,30 +1649,24 @@ pub static IsControl3Matcher_VTABLE: rt::Const<(rt::VTable<IsControl3Matcher_vta
 impl IsControl3Matcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control2_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control1_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control0_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control2_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control1_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control0_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn new(
         opcode: IrOpcode_Value,
-        control0_matcher: *const Matcher<*mut Node, *mut Node>,
-        control1_matcher: *const Matcher<*mut Node, *mut Node>,
-        control2_matcher: *const Matcher<*mut Node, *mut Node>,
+        control0_matcher: *const Matcher<*mut Node>,
+        control1_matcher: *const Matcher<*mut Node>,
+        control2_matcher: *const Matcher<*mut Node>,
     ) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(opcode),
-            control0_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(
-                control0_matcher,
-            ),
-            control1_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(
-                control1_matcher,
-            ),
-            control2_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(
-                control2_matcher,
-            ),
+            control0_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control0_matcher),
+            control1_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control1_matcher),
+            control2_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control2_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) = &raw const IsControl3Matcher_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -1698,17 +1676,17 @@ impl IsControl3Matcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose control0 (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control0_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control1 (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control1_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control2 (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control2_matcher_.base,
             os,
         );
@@ -1717,14 +1695,14 @@ impl IsControl3Matcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetControlInput(node, 0),
                 {
-                    string::ctor_0(t_1.p(), c"control0".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"control0".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).control0_matcher_,
@@ -1733,7 +1711,7 @@ impl IsControl3Matcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetControlInput(node, 1),
                 {
-                    string::ctor_0(t_2.p(), c"control1".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"control1".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).control1_matcher_,
@@ -1742,7 +1720,7 @@ impl IsControl3Matcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetControlInput(node, 2),
                 {
-                    string::ctor_0(t_3.p(), c"control2".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"control2".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 &raw const (*this).control2_matcher_,
@@ -1755,7 +1733,7 @@ impl IsControl3Matcher {
 #[derive(Clone, Copy)]
 pub struct IsBeginRegionMatcher {
     pub base: TestNodeMatcher,
-    pub effect_matcher_: Matcher<*mut Node, *mut Node>,
+    pub effect_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -1789,15 +1767,15 @@ pub static IsBeginRegionMatcher_VTABLE: rt::Const<(rt::VTable<IsBeginRegionMatch
 impl IsBeginRegionMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
-    pub unsafe fn new(effect_matcher: *const Matcher<*mut Node, *mut Node>) -> Self {
+    pub unsafe fn new(effect_matcher: *const Matcher<*mut Node>) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(IrOpcode::kBeginRegion),
-            effect_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher),
+            effect_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) =
             &raw const IsBeginRegionMatcher_VTABLE.0.0.slots as *const rt::Table;
@@ -1808,7 +1786,7 @@ impl IsBeginRegionMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose effect (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).effect_matcher_.base,
             os,
         );
@@ -1817,12 +1795,12 @@ impl IsBeginRegionMatcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetEffectInput(node, 0),
                 {
-                    string::ctor_0(t_1.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).effect_matcher_,
@@ -1835,8 +1813,8 @@ impl IsBeginRegionMatcher {
 #[derive(Clone, Copy)]
 pub struct IsFinishRegionMatcher {
     pub base: TestNodeMatcher,
-    pub value_matcher_: Matcher<*mut Node, *mut Node>,
-    pub effect_matcher_: Matcher<*mut Node, *mut Node>,
+    pub value_matcher_: Matcher<*mut Node>,
+    pub effect_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -1870,20 +1848,17 @@ pub static IsFinishRegionMatcher_VTABLE: rt::Const<(rt::VTable<IsFinishRegionMat
 impl IsFinishRegionMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).value_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).value_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
-    pub unsafe fn new(
-        value_matcher: *const Matcher<*mut Node, *mut Node>,
-        effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    ) -> Self {
+    pub unsafe fn new(value_matcher: *const Matcher<*mut Node>, effect_matcher: *const Matcher<*mut Node>) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(IrOpcode::kFinishRegion),
-            value_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher),
-            effect_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher),
+            value_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher),
+            effect_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) =
             &raw const IsFinishRegionMatcher_VTABLE.0.0.slots as *const rt::Table;
@@ -1894,12 +1869,12 @@ impl IsFinishRegionMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose value (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).value_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and effect (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).effect_matcher_.base,
             os,
         );
@@ -1908,13 +1883,13 @@ impl IsFinishRegionMatcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 0),
                 {
-                    string::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).value_matcher_,
@@ -1923,7 +1898,7 @@ impl IsFinishRegionMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetEffectInput(node, 0),
                 {
-                    string::ctor_0(t_2.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).effect_matcher_,
@@ -1936,10 +1911,10 @@ impl IsFinishRegionMatcher {
 #[derive(Clone, Copy)]
 pub struct IsReturnMatcher {
     pub base: TestNodeMatcher,
-    pub value_matcher_: Matcher<*mut Node, *mut Node>,
-    pub value2_matcher_: Matcher<*mut Node, *mut Node>,
-    pub effect_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub value_matcher_: Matcher<*mut Node>,
+    pub value2_matcher_: Matcher<*mut Node>,
+    pub effect_matcher_: Matcher<*mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
     pub has_second_return_value_: bool,
 }
 
@@ -1973,47 +1948,45 @@ pub static IsReturnMatcher_VTABLE: rt::Const<(rt::VTable<IsReturnMatcher_vtable>
 impl IsReturnMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).value2_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).value_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).value2_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).value_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        value_matcher: *const Matcher<*mut Node, *mut Node>,
-        effect_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
+        value_matcher: *const Matcher<*mut Node>,
+        effect_matcher: *const Matcher<*mut Node>,
+        control_matcher: *const Matcher<*mut Node>,
     ) {
         *(this as *mut TestNodeMatcher) = TestNodeMatcher::new(IrOpcode::kReturn);
         *(this as *mut *const rt::Table) = &raw const IsReturnMatcher_VTABLE.0.0.slots as *const rt::Table;
-        (*this).value_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher);
-        Matcher::<*mut Node, *mut Node>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
+        (*this).value_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher);
+        <Matcher<*mut Node>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_00819(
             &raw mut (*this).value2_matcher_,
             unused__.p(),
         );
-        (*this).effect_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
-        (*this).control_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
+        (*this).effect_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
+        (*this).control_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
         (*this).has_second_return_value_ = false;
     }
 
     #[inline]
     pub unsafe fn new(
-        value_matcher: *const Matcher<*mut Node, *mut Node>,
-        value2_matcher: *const Matcher<*mut Node, *mut Node>,
-        effect_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
+        value_matcher: *const Matcher<*mut Node>,
+        value2_matcher: *const Matcher<*mut Node>,
+        effect_matcher: *const Matcher<*mut Node>,
+        control_matcher: *const Matcher<*mut Node>,
     ) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(IrOpcode::kReturn),
-            value_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher),
-            value2_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(value2_matcher),
-            effect_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher),
-            control_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
+            value_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher),
+            value2_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(value2_matcher),
+            effect_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher),
+            control_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
             has_second_return_value_: true,
         };
         *(&raw mut this as *mut *const rt::Table) = &raw const IsReturnMatcher_VTABLE.0.0.slots as *const rt::Table;
@@ -2024,24 +1997,24 @@ impl IsReturnMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose value (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).value_matcher_.base,
             os,
         );
         if (*this).has_second_return_value_ {
             op_shl_char_traits_i8_i8_ptr(os, c") and second value (".as_ptr());
-            MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+            <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
                 &raw const (*this).value2_matcher_.base,
                 os,
             );
         }
         op_shl_char_traits_i8_i8_ptr(os, c") and effect (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).effect_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control_matcher_.base,
             os,
         );
@@ -2050,15 +2023,15 @@ impl IsReturnMatcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 1),
                 {
-                    string::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).value_matcher_,
@@ -2068,7 +2041,7 @@ impl IsReturnMatcher {
                 || PrintMatchAndExplain_Node_ptr(
                     &NodeProperties::GetValueInput(node, 2),
                     {
-                        string::ctor_0(t_2.p(), c"value2".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_2.p(), c"value2".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                     &raw const (*this).value2_matcher_,
@@ -2077,7 +2050,7 @@ impl IsReturnMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetEffectInput(node, 0),
                 {
-                    string::ctor_0(t_3.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 &raw const (*this).effect_matcher_,
@@ -2086,7 +2059,7 @@ impl IsReturnMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetControlInput(node, 0),
                 {
-                    string::ctor_0(t_4.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_4.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 },
                 &raw const (*this).control_matcher_,
@@ -2099,8 +2072,8 @@ impl IsReturnMatcher {
 #[derive(Clone, Copy)]
 pub struct IsTerminateMatcher {
     pub base: TestNodeMatcher,
-    pub effect_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub effect_matcher_: Matcher<*mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -2134,20 +2107,17 @@ pub static IsTerminateMatcher_VTABLE: rt::Const<(rt::VTable<IsTerminateMatcher_v
 impl IsTerminateMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
-    pub unsafe fn new(
-        effect_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
-    ) -> Self {
+    pub unsafe fn new(effect_matcher: *const Matcher<*mut Node>, control_matcher: *const Matcher<*mut Node>) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(IrOpcode::kTerminate),
-            effect_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher),
-            control_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
+            effect_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher),
+            control_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) = &raw const IsTerminateMatcher_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -2157,12 +2127,12 @@ impl IsTerminateMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose effect (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).effect_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control_matcher_.base,
             os,
         );
@@ -2171,13 +2141,13 @@ impl IsTerminateMatcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetEffectInput(node, 0),
                 {
-                    string::ctor_0(t_1.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).effect_matcher_,
@@ -2186,7 +2156,7 @@ impl IsTerminateMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetControlInput(node, 0),
                 {
-                    string::ctor_0(t_2.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).control_matcher_,
@@ -2199,8 +2169,8 @@ impl IsTerminateMatcher {
 #[derive(Clone, Copy)]
 pub struct IsTypeGuardMatcher {
     pub base: TestNodeMatcher,
-    pub value_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub value_matcher_: Matcher<*mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -2234,20 +2204,17 @@ pub static IsTypeGuardMatcher_VTABLE: rt::Const<(rt::VTable<IsTypeGuardMatcher_v
 impl IsTypeGuardMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).value_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).value_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
-    pub unsafe fn new(
-        value_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
-    ) -> Self {
+    pub unsafe fn new(value_matcher: *const Matcher<*mut Node>, control_matcher: *const Matcher<*mut Node>) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(IrOpcode::kTypeGuard),
-            value_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher),
-            control_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
+            value_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher),
+            control_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) = &raw const IsTypeGuardMatcher_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -2257,12 +2224,12 @@ impl IsTypeGuardMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose value (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).value_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control_matcher_.base,
             os,
         );
@@ -2271,13 +2238,13 @@ impl IsTypeGuardMatcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 0),
                 {
-                    string::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).value_matcher_,
@@ -2286,7 +2253,7 @@ impl IsTypeGuardMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetControlInput(node, 0),
                 {
-                    string::ctor_0(t_2.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).control_matcher_,
@@ -2297,17 +2264,15 @@ impl IsTypeGuardMatcher {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IsConstantMatcher<T, U> {
+pub struct IsConstantMatcher<T, U = Matcher<T, T>> {
     pub base: TestNodeMatcher,
     pub value_matcher_: U,
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type IsConstantMatcher_f64 = IsConstantMatcher<f64, Matcher<f64, f64>>;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IsConstantMatcher_vtable<T, U> {
+pub struct IsConstantMatcher_vtable<T, U = Matcher<T, T>> {
     pub destroy: unsafe fn(*mut IsConstantMatcher<T, U>),
     pub delete: unsafe fn(*mut IsConstantMatcher<T, U>),
     pub DescribeTo: unsafe fn(*const IsConstantMatcher<T, U>, *mut ostream),
@@ -2316,39 +2281,38 @@ pub struct IsConstantMatcher_vtable<T, U> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type IsConstantMatcher_f64_vtable = IsConstantMatcher_vtable<f64, Matcher<f64, f64>>;
-
-pub static IsConstantMatcher_f64_VTABLE: rt::Const<(rt::VTable<IsConstantMatcher_f64_vtable>,)> =
+pub static IsConstantMatcher_f64_VTABLE: rt::Const<(rt::VTable<IsConstantMatcher_vtable<f64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: IsConstantMatcher_f64_vtable {
-            destroy: IsConstantMatcher_f64::local_dtor_2ecd6,
+        slots: IsConstantMatcher_vtable::<f64, Matcher<f64>> {
+            destroy: <IsConstantMatcher<f64>>::local_dtor_2ecd6,
             delete: |p0| unsafe {
-                IsConstantMatcher_f64::local_dtor_2ecd6(p0);
+                <IsConstantMatcher<f64>>::local_dtor_2ecd6(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            DescribeTo: IsConstantMatcher_f64::local_DescribeTo_ostream_ptr_const_84b54,
+            DescribeTo: <IsConstantMatcher<f64>>::local_DescribeTo_ostream_ptr_const_84b54,
             DescribeNegationTo: |p0, p1| unsafe {
                 MatcherDescriberInterface::DescribeNegationTo(p0 as *const MatcherDescriberInterface, p1)
             },
-            MatchAndExplain: IsConstantMatcher_f64::local_MatchAndExplain_Node_ptr_MatchResultListener_ptr_const_c3c4a,
+            MatchAndExplain:
+                <IsConstantMatcher<f64>>::local_MatchAndExplain_Node_ptr_MatchResultListener_ptr_const_c3c4a,
             _of: std::marker::PhantomData,
         },
     },));
 
-impl IsConstantMatcher_f64 {
+impl IsConstantMatcher<f64> {
     #[inline]
     pub unsafe fn local_dtor_2ecd6(this: *mut Self) {
-        Matcher::<f64, f64>::testing_dtor_bd852(&raw mut (*this).value_matcher_);
+        <Matcher<f64>>::testing_dtor_bd852(&raw mut (*this).value_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
-    pub unsafe fn new_Matcher_f64_ref(opcode: IrOpcode_Value, value_matcher: *const Matcher<f64, f64>) -> Self {
+    pub unsafe fn new_Matcher_f64_ref(opcode: IrOpcode_Value, value_matcher: *const Matcher<f64>) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(opcode),
-            value_matcher_: Matcher::<f64, f64>::testing_new_Matcher_f64_ref_5f21a(value_matcher),
+            value_matcher_: <Matcher<f64>>::testing_new_Matcher_f64_ref_5f21a(value_matcher),
             _of: std::marker::PhantomData,
         };
         *(&raw mut this as *mut *const rt::Table) =
@@ -2360,7 +2324,7 @@ impl IsConstantMatcher_f64 {
     pub unsafe fn local_DescribeTo_ostream_ptr_const_84b54(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose value (".as_ptr());
-        MatcherBase::<f64, f64>::internal_DescribeTo_ostream_ptr_const_e98bfb8c1ac2199f(
+        <MatcherBase<f64>>::internal_DescribeTo_ostream_ptr_const_e98bfb8c1ac2199f(
             &raw const (*this).value_matcher_.base,
             os,
         );
@@ -2373,12 +2337,12 @@ impl IsConstantMatcher_f64 {
         node: *mut Node,
         listener: *mut MatchResultListener,
     ) -> bool {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_f64(
                 OpParameter::<f64, OpEqualTo_f64, OpHash_f64>(Node::op(node)),
                 {
-                    string::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).value_matcher_,
@@ -2387,41 +2351,38 @@ impl IsConstantMatcher_f64 {
     }
 }
 
-pub type IsConstantMatcher_f32 = IsConstantMatcher<f32, Matcher<f32, f32>>;
-
-pub type IsConstantMatcher_f32_vtable = IsConstantMatcher_vtable<f32, Matcher<f32, f32>>;
-
-pub static IsConstantMatcher_f32_VTABLE: rt::Const<(rt::VTable<IsConstantMatcher_f32_vtable>,)> =
+pub static IsConstantMatcher_f32_VTABLE: rt::Const<(rt::VTable<IsConstantMatcher_vtable<f32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: IsConstantMatcher_f32_vtable {
-            destroy: IsConstantMatcher_f32::local_dtor_1d253,
+        slots: IsConstantMatcher_vtable::<f32, Matcher<f32>> {
+            destroy: <IsConstantMatcher<f32>>::local_dtor_1d253,
             delete: |p0| unsafe {
-                IsConstantMatcher_f32::local_dtor_1d253(p0);
+                <IsConstantMatcher<f32>>::local_dtor_1d253(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            DescribeTo: IsConstantMatcher_f32::local_DescribeTo_ostream_ptr_const_fbc9b,
+            DescribeTo: <IsConstantMatcher<f32>>::local_DescribeTo_ostream_ptr_const_fbc9b,
             DescribeNegationTo: |p0, p1| unsafe {
                 MatcherDescriberInterface::DescribeNegationTo(p0 as *const MatcherDescriberInterface, p1)
             },
-            MatchAndExplain: IsConstantMatcher_f32::local_MatchAndExplain_Node_ptr_MatchResultListener_ptr_const_42a08,
+            MatchAndExplain:
+                <IsConstantMatcher<f32>>::local_MatchAndExplain_Node_ptr_MatchResultListener_ptr_const_42a08,
             _of: std::marker::PhantomData,
         },
     },));
 
-impl IsConstantMatcher_f32 {
+impl IsConstantMatcher<f32> {
     #[inline]
     pub unsafe fn local_dtor_1d253(this: *mut Self) {
-        Matcher::<f32, f32>::testing_dtor_2ee0a(&raw mut (*this).value_matcher_);
+        <Matcher<f32>>::testing_dtor_2ee0a(&raw mut (*this).value_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
-    pub unsafe fn new(opcode: IrOpcode_Value, value_matcher: *const Matcher<f32, f32>) -> Self {
+    pub unsafe fn new(opcode: IrOpcode_Value, value_matcher: *const Matcher<f32>) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(opcode),
-            value_matcher_: Matcher::<f32, f32>::new_Matcher_f32_ref(value_matcher),
+            value_matcher_: <Matcher<f32>>::new_Matcher_f32_ref(value_matcher),
             _of: std::marker::PhantomData,
         };
         *(&raw mut this as *mut *const rt::Table) =
@@ -2433,10 +2394,7 @@ impl IsConstantMatcher_f32 {
     pub unsafe fn local_DescribeTo_ostream_ptr_const_fbc9b(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose value (".as_ptr());
-        MatcherBase::<f32, f32>::internal_DescribeTo_ostream_ptr_const_8b0ff(
-            &raw const (*this).value_matcher_.base,
-            os,
-        );
+        <MatcherBase<f32>>::internal_DescribeTo_ostream_ptr_const_8b0ff(&raw const (*this).value_matcher_.base, os);
         op_shl_char_traits_i8_i8_ptr(os, c")".as_ptr());
     }
 
@@ -2446,12 +2404,12 @@ impl IsConstantMatcher_f32 {
         node: *mut Node,
         listener: *mut MatchResultListener,
     ) -> bool {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_f32(
                 OpParameter::<f32, OpEqualTo_f32, OpHash_f32>(Node::op(node)),
                 {
-                    string::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).value_matcher_,
@@ -2490,10 +2448,7 @@ impl IsConstantMatcher<i32, Matcher_i32> {
     pub unsafe fn local_DescribeTo_ostream_ptr_const_e5ac9(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose value (".as_ptr());
-        MatcherBase::<i32, i32>::internal_DescribeTo_ostream_ptr_const_a6d1b(
-            &raw const (*this).value_matcher_.base,
-            os,
-        );
+        <MatcherBase<i32>>::internal_DescribeTo_ostream_ptr_const_a6d1b(&raw const (*this).value_matcher_.base, os);
         op_shl_char_traits_i8_i8_ptr(os, c")".as_ptr());
     }
 
@@ -2503,12 +2458,12 @@ impl IsConstantMatcher<i32, Matcher_i32> {
         node: *mut Node,
         listener: *mut MatchResultListener,
     ) -> bool {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_i32(
                 OpParameter::<i32, compiler_OpEqualTo_686cf<i32>, compiler_OpHash_b52b5<i32>>(Node::op(node)),
                 {
-                    string::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).value_matcher_,
@@ -2517,42 +2472,38 @@ impl IsConstantMatcher<i32, Matcher_i32> {
     }
 }
 
-pub type IsConstantMatcher_isize = IsConstantMatcher<isize, Matcher<isize, isize>>;
-
-pub type IsConstantMatcher_isize_vtable = IsConstantMatcher_vtable<isize, Matcher<isize, isize>>;
-
-pub static IsConstantMatcher_isize_VTABLE: rt::Const<(rt::VTable<IsConstantMatcher_isize_vtable>,)> =
+pub static IsConstantMatcher_isize_VTABLE: rt::Const<(rt::VTable<IsConstantMatcher_vtable<isize>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: IsConstantMatcher_isize_vtable {
-            destroy: IsConstantMatcher_isize::local_dtor_c49a3,
+        slots: IsConstantMatcher_vtable::<isize, Matcher<isize>> {
+            destroy: <IsConstantMatcher<isize>>::local_dtor_c49a3,
             delete: |p0| unsafe {
-                IsConstantMatcher_isize::local_dtor_c49a3(p0);
+                <IsConstantMatcher<isize>>::local_dtor_c49a3(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            DescribeTo: IsConstantMatcher_isize::local_DescribeTo_ostream_ptr_const_c2489,
+            DescribeTo: <IsConstantMatcher<isize>>::local_DescribeTo_ostream_ptr_const_c2489,
             DescribeNegationTo: |p0, p1| unsafe {
                 MatcherDescriberInterface::DescribeNegationTo(p0 as *const MatcherDescriberInterface, p1)
             },
             MatchAndExplain:
-                IsConstantMatcher_isize::local_MatchAndExplain_Node_ptr_MatchResultListener_ptr_const_381ce,
+                <IsConstantMatcher<isize>>::local_MatchAndExplain_Node_ptr_MatchResultListener_ptr_const_381ce,
             _of: std::marker::PhantomData,
         },
     },));
 
-impl IsConstantMatcher_isize {
+impl IsConstantMatcher<isize> {
     #[inline]
     pub unsafe fn local_dtor_c49a3(this: *mut Self) {
-        Matcher::<isize, isize>::testing_dtor_bbd55(&raw mut (*this).value_matcher_);
+        <Matcher<isize>>::testing_dtor_bbd55(&raw mut (*this).value_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
-    pub unsafe fn new_Matcher_isize_ref(opcode: IrOpcode_Value, value_matcher: *const Matcher<isize, isize>) -> Self {
+    pub unsafe fn new_Matcher_isize_ref(opcode: IrOpcode_Value, value_matcher: *const Matcher<isize>) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(opcode),
-            value_matcher_: Matcher::<isize, isize>::new_Matcher_isize_ref(value_matcher),
+            value_matcher_: <Matcher<isize>>::new_Matcher_isize_ref(value_matcher),
             _of: std::marker::PhantomData,
         };
         *(&raw mut this as *mut *const rt::Table) =
@@ -2564,10 +2515,7 @@ impl IsConstantMatcher_isize {
     pub unsafe fn local_DescribeTo_ostream_ptr_const_c2489(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose value (".as_ptr());
-        MatcherBase::<isize, isize>::internal_DescribeTo_ostream_ptr_const_90c97(
-            &raw const (*this).value_matcher_.base,
-            os,
-        );
+        <MatcherBase<isize>>::internal_DescribeTo_ostream_ptr_const_90c97(&raw const (*this).value_matcher_.base, os);
         op_shl_char_traits_i8_i8_ptr(os, c")".as_ptr());
     }
 
@@ -2577,12 +2525,12 @@ impl IsConstantMatcher_isize {
         node: *mut Node,
         listener: *mut MatchResultListener,
     ) -> bool {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_isize(
                 OpParameter::<isize, compiler_OpEqualTo_686cf<isize>, compiler_OpHash_b52b5<isize>>(Node::op(node)),
                 {
-                    string::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).value_matcher_,
@@ -2591,50 +2539,42 @@ impl IsConstantMatcher_isize {
     }
 }
 
-pub type IsConstantMatcher_ExternalReference =
-    IsConstantMatcher<ExternalReference, Matcher<ExternalReference, ExternalReference>>;
-
-pub type IsConstantMatcher_ExternalReference_vtable =
-    IsConstantMatcher_vtable<ExternalReference, Matcher<ExternalReference, ExternalReference>>;
-
 pub static IsConstantMatcher_ExternalReference_VTABLE: rt::Const<(
-    rt::VTable<IsConstantMatcher_ExternalReference_vtable>,
+    rt::VTable<IsConstantMatcher_vtable<ExternalReference>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: IsConstantMatcher_ExternalReference_vtable {
-        destroy: IsConstantMatcher_ExternalReference::local_dtor_e0728,
+    slots: IsConstantMatcher_vtable::<ExternalReference, Matcher<ExternalReference>> {
+        destroy: <IsConstantMatcher<ExternalReference>>::local_dtor_e0728,
         delete: |p0| unsafe {
-            IsConstantMatcher_ExternalReference::local_dtor_e0728(p0);
+            <IsConstantMatcher<ExternalReference>>::local_dtor_e0728(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        DescribeTo: IsConstantMatcher_ExternalReference::local_DescribeTo_ostream_ptr_const_88938,
+        DescribeTo: <IsConstantMatcher<ExternalReference>>::local_DescribeTo_ostream_ptr_const_88938,
         DescribeNegationTo: |p0, p1| unsafe {
             MatcherDescriberInterface::DescribeNegationTo(p0 as *const MatcherDescriberInterface, p1)
         },
         MatchAndExplain:
-            IsConstantMatcher_ExternalReference::local_MatchAndExplain_Node_ptr_MatchResultListener_ptr_const_af920,
+            <IsConstantMatcher<ExternalReference>>::local_MatchAndExplain_Node_ptr_MatchResultListener_ptr_const_af920,
         _of: std::marker::PhantomData,
     },
 },));
 
-impl IsConstantMatcher_ExternalReference {
+impl IsConstantMatcher<ExternalReference> {
     #[inline]
     pub unsafe fn local_dtor_e0728(this: *mut Self) {
-        Matcher::<ExternalReference, ExternalReference>::testing_dtor_44f87(&raw mut (*this).value_matcher_);
+        <Matcher<ExternalReference>>::testing_dtor_44f87(&raw mut (*this).value_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn new_Matcher_ExternalReference_ref(
         opcode: IrOpcode_Value,
-        value_matcher: *const Matcher<ExternalReference, ExternalReference>,
+        value_matcher: *const Matcher<ExternalReference>,
     ) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(opcode),
-            value_matcher_: Matcher::<ExternalReference, ExternalReference>::new_Matcher_ExternalReference_ref(
-                value_matcher,
-            ),
+            value_matcher_: <Matcher<ExternalReference>>::new_Matcher_ExternalReference_ref(value_matcher),
             _of: std::marker::PhantomData,
         };
         *(&raw mut this as *mut *const rt::Table) =
@@ -2646,7 +2586,7 @@ impl IsConstantMatcher_ExternalReference {
     pub unsafe fn local_DescribeTo_ostream_ptr_const_88938(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose value (".as_ptr());
-        MatcherBase::<ExternalReference, ExternalReference>::internal_DescribeTo_ostream_ptr_const_66107(
+        <MatcherBase<ExternalReference>>::internal_DescribeTo_ostream_ptr_const_66107(
             &raw const (*this).value_matcher_.base,
             os,
         );
@@ -2659,7 +2599,7 @@ impl IsConstantMatcher_ExternalReference {
         node: *mut Node,
         listener: *mut MatchResultListener,
     ) -> bool {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_ExternalReference(
                 OpParameter::<
@@ -2668,7 +2608,7 @@ impl IsConstantMatcher_ExternalReference {
                     compiler_OpHash_b52b5<ExternalReference>,
                 >(Node::op(node)),
                 {
-                    string::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).value_matcher_,
@@ -2677,47 +2617,42 @@ impl IsConstantMatcher_ExternalReference {
     }
 }
 
-pub type IsConstantMatcher_Handle_HeapObject = IsConstantMatcher<Handle<HeapObject>, Matcher_Handle_HeapObject>;
-
-pub type IsConstantMatcher_Handle_HeapObject_vtable =
-    IsConstantMatcher_vtable<Handle<HeapObject>, Matcher_Handle_HeapObject>;
-
 pub static IsConstantMatcher_Handle_HeapObject_VTABLE: rt::Const<(
-    rt::VTable<IsConstantMatcher_Handle_HeapObject_vtable>,
+    rt::VTable<IsConstantMatcher_vtable<Handle<HeapObject>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: IsConstantMatcher_Handle_HeapObject_vtable {
-        destroy: IsConstantMatcher_Handle_HeapObject::local_dtor_6a721,
+    slots: IsConstantMatcher_vtable::<Handle<HeapObject>, Matcher<Handle<HeapObject>>> {
+        destroy: <IsConstantMatcher<Handle<HeapObject>>>::local_dtor_6a721,
         delete: |p0| unsafe {
-            IsConstantMatcher_Handle_HeapObject::local_dtor_6a721(p0);
+            <IsConstantMatcher<Handle<HeapObject>>>::local_dtor_6a721(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        DescribeTo: IsConstantMatcher_Handle_HeapObject::local_DescribeTo_ostream_ptr_const_113b4,
+        DescribeTo: <IsConstantMatcher<Handle<HeapObject>>>::local_DescribeTo_ostream_ptr_const_113b4,
         DescribeNegationTo: |p0, p1| unsafe {
             MatcherDescriberInterface::DescribeNegationTo(p0 as *const MatcherDescriberInterface, p1)
         },
         MatchAndExplain:
-            IsConstantMatcher_Handle_HeapObject::local_MatchAndExplain_Node_ptr_MatchResultListener_ptr_const_0232b,
+            <IsConstantMatcher<Handle<HeapObject>>>::local_MatchAndExplain_Node_ptr_MatchResultListener_ptr_const_0232b,
         _of: std::marker::PhantomData,
     },
 },));
 
-impl IsConstantMatcher_Handle_HeapObject {
+impl IsConstantMatcher<Handle<HeapObject>> {
     #[inline]
     pub unsafe fn local_dtor_6a721(this: *mut Self) {
-        Matcher_Handle_HeapObject::testing_dtor_91d19(&raw mut (*this).value_matcher_);
+        <Matcher<Handle<HeapObject>>>::testing_dtor_91d19(&raw mut (*this).value_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn new_Matcher_Handle_HeapObject_ref(
         opcode: IrOpcode_Value,
-        value_matcher: *const Matcher_Handle_HeapObject,
+        value_matcher: *const Matcher<Handle<HeapObject>>,
     ) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(opcode),
-            value_matcher_: Matcher_Handle_HeapObject::new_Matcher_Handle_HeapObject_ref(value_matcher),
+            value_matcher_: <Matcher<Handle<HeapObject>>>::new_Matcher_Handle_HeapObject_ref(value_matcher),
             _of: std::marker::PhantomData,
         };
         *(&raw mut this as *mut *const rt::Table) =
@@ -2729,7 +2664,7 @@ impl IsConstantMatcher_Handle_HeapObject {
     pub unsafe fn local_DescribeTo_ostream_ptr_const_113b4(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose value (".as_ptr());
-        MatcherBase_Handle_HeapObject::internal_DescribeTo_ostream_ptr_const_145cd(
+        <MatcherBase<Handle<HeapObject>>>::internal_DescribeTo_ostream_ptr_const_145cd(
             &raw const (*this).value_matcher_.base,
             os,
         );
@@ -2742,7 +2677,7 @@ impl IsConstantMatcher_Handle_HeapObject {
         node: *mut Node,
         listener: *mut MatchResultListener,
     ) -> bool {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_Handle_HeapObject(
                 OpParameter::<
@@ -2751,7 +2686,7 @@ impl IsConstantMatcher_Handle_HeapObject {
                     compiler_OpHash_e91c9<Handle<HeapObject>>,
                 >(Node::op(node)),
                 {
-                    string::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).value_matcher_,
@@ -2764,7 +2699,7 @@ impl IsConstantMatcher_Handle_HeapObject {
 #[derive(Clone, Copy)]
 pub struct IsFloat64ConstantMatcher {
     pub base: TestNodeMatcher,
-    pub value_matcher_: Matcher<f64, f64>,
+    pub value_matcher_: Matcher<f64>,
 }
 
 #[repr(C)]
@@ -2798,15 +2733,15 @@ pub static IsFloat64ConstantMatcher_VTABLE: rt::Const<(rt::VTable<IsFloat64Const
 impl IsFloat64ConstantMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<f64, f64>::testing_dtor_bd852(&raw mut (*this).value_matcher_);
+        <Matcher<f64>>::testing_dtor_bd852(&raw mut (*this).value_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
-    pub unsafe fn new(opcode: IrOpcode_Value, value_matcher: *const Matcher<f64, f64>) -> Self {
+    pub unsafe fn new(opcode: IrOpcode_Value, value_matcher: *const Matcher<f64>) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(opcode),
-            value_matcher_: Matcher::<f64, f64>::testing_new_Matcher_f64_ref_5f21a(value_matcher),
+            value_matcher_: <Matcher<f64>>::testing_new_Matcher_f64_ref_5f21a(value_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) =
             &raw const IsFloat64ConstantMatcher_VTABLE.0.0.slots as *const rt::Table;
@@ -2817,7 +2752,7 @@ impl IsFloat64ConstantMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose value (".as_ptr());
-        MatcherBase::<f64, f64>::internal_DescribeTo_ostream_ptr_const_e98bfb8c1ac2199f(
+        <MatcherBase<f64>>::internal_DescribeTo_ostream_ptr_const_e98bfb8c1ac2199f(
             &raw const (*this).value_matcher_.base,
             os,
         );
@@ -2826,7 +2761,7 @@ impl IsFloat64ConstantMatcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_f64(
                 &Float64::get_scalar(OpParameter::<
@@ -2835,7 +2770,7 @@ impl IsFloat64ConstantMatcher {
                     compiler_OpHash_b52b5<Float64>,
                 >(Node::op(node))),
                 {
-                    string::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).value_matcher_,
@@ -2848,10 +2783,10 @@ impl IsFloat64ConstantMatcher {
 #[derive(Clone, Copy)]
 pub struct IsSelectMatcher {
     pub base: TestNodeMatcher,
-    pub type_matcher_: Matcher<MachineRepresentation, MachineRepresentation>,
-    pub value0_matcher_: Matcher<*mut Node, *mut Node>,
-    pub value1_matcher_: Matcher<*mut Node, *mut Node>,
-    pub value2_matcher_: Matcher<*mut Node, *mut Node>,
+    pub type_matcher_: Matcher<MachineRepresentation>,
+    pub value0_matcher_: Matcher<*mut Node>,
+    pub value1_matcher_: Matcher<*mut Node>,
+    pub value2_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -2884,29 +2819,26 @@ pub static IsSelectMatcher_VTABLE: rt::Const<(rt::VTable<IsSelectMatcher_vtable>
 impl IsSelectMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).value2_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).value1_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).value0_matcher_);
-        Matcher::<MachineRepresentation, MachineRepresentation>::testing_dtor_f0842(&raw mut (*this).type_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).value2_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).value1_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).value0_matcher_);
+        <Matcher<MachineRepresentation>>::testing_dtor_f0842(&raw mut (*this).type_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn new(
-        type_matcher: *const Matcher<MachineRepresentation, MachineRepresentation>,
-        value0_matcher: *const Matcher<*mut Node, *mut Node>,
-        value1_matcher: *const Matcher<*mut Node, *mut Node>,
-        value2_matcher: *const Matcher<*mut Node, *mut Node>,
+        type_matcher: *const Matcher<MachineRepresentation>,
+        value0_matcher: *const Matcher<*mut Node>,
+        value1_matcher: *const Matcher<*mut Node>,
+        value2_matcher: *const Matcher<*mut Node>,
     ) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(IrOpcode::kSelect),
-            type_matcher_:
-                Matcher::<MachineRepresentation, MachineRepresentation>::new_Matcher_MachineRepresentation_ref(
-                    type_matcher,
-                ),
-            value0_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(value0_matcher),
-            value1_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(value1_matcher),
-            value2_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(value2_matcher),
+            type_matcher_: <Matcher<MachineRepresentation>>::new_Matcher_MachineRepresentation_ref(type_matcher),
+            value0_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(value0_matcher),
+            value1_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(value1_matcher),
+            value2_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(value2_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) = &raw const IsSelectMatcher_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -2916,19 +2848,19 @@ impl IsSelectMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose representation (".as_ptr());
-        MatcherBase::<u8, u8>::internal_DescribeTo_ostream_ptr_const_08f95(&raw const (*this).type_matcher_.base, os);
+        <MatcherBase<u8>>::internal_DescribeTo_ostream_ptr_const_08f95(&raw const (*this).type_matcher_.base, os);
         op_shl_char_traits_i8_i8_ptr(os, c"), value0 (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).value0_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), value1 (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).value1_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and value2 (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).value2_matcher_.base,
             os,
         );
@@ -2937,15 +2869,15 @@ impl IsSelectMatcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_MachineRepresentation(
                 &(*SelectParametersOf(Node::op(node))).representation(),
                 {
-                    string::ctor_0(t_1.p(), c"representation".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"representation".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).type_matcher_,
@@ -2954,7 +2886,7 @@ impl IsSelectMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 0),
                 {
-                    string::ctor_0(t_2.p(), c"value0".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"value0".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).value0_matcher_,
@@ -2963,7 +2895,7 @@ impl IsSelectMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 1),
                 {
-                    string::ctor_0(t_3.p(), c"value1".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"value1".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 &raw const (*this).value1_matcher_,
@@ -2972,7 +2904,7 @@ impl IsSelectMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 2),
                 {
-                    string::ctor_0(t_4.p(), c"value2".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_4.p(), c"value2".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 },
                 &raw const (*this).value2_matcher_,
@@ -2985,10 +2917,10 @@ impl IsSelectMatcher {
 #[derive(Clone, Copy)]
 pub struct IsPhiMatcher {
     pub base: TestNodeMatcher,
-    pub type_matcher_: Matcher<MachineRepresentation, MachineRepresentation>,
-    pub value0_matcher_: Matcher<*mut Node, *mut Node>,
-    pub value1_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub type_matcher_: Matcher<MachineRepresentation>,
+    pub value0_matcher_: Matcher<*mut Node>,
+    pub value1_matcher_: Matcher<*mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -3021,29 +2953,26 @@ pub static IsPhiMatcher_VTABLE: rt::Const<(rt::VTable<IsPhiMatcher_vtable>,)> = 
 impl IsPhiMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).value1_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).value0_matcher_);
-        Matcher::<MachineRepresentation, MachineRepresentation>::testing_dtor_f0842(&raw mut (*this).type_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).value1_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).value0_matcher_);
+        <Matcher<MachineRepresentation>>::testing_dtor_f0842(&raw mut (*this).type_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn new(
-        type_matcher: *const Matcher<MachineRepresentation, MachineRepresentation>,
-        value0_matcher: *const Matcher<*mut Node, *mut Node>,
-        value1_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
+        type_matcher: *const Matcher<MachineRepresentation>,
+        value0_matcher: *const Matcher<*mut Node>,
+        value1_matcher: *const Matcher<*mut Node>,
+        control_matcher: *const Matcher<*mut Node>,
     ) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(IrOpcode::kPhi),
-            type_matcher_:
-                Matcher::<MachineRepresentation, MachineRepresentation>::new_Matcher_MachineRepresentation_ref(
-                    type_matcher,
-                ),
-            value0_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(value0_matcher),
-            value1_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(value1_matcher),
-            control_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
+            type_matcher_: <Matcher<MachineRepresentation>>::new_Matcher_MachineRepresentation_ref(type_matcher),
+            value0_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(value0_matcher),
+            value1_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(value1_matcher),
+            control_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) = &raw const IsPhiMatcher_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -3053,19 +2982,19 @@ impl IsPhiMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose representation (".as_ptr());
-        MatcherBase::<u8, u8>::internal_DescribeTo_ostream_ptr_const_08f95(&raw const (*this).type_matcher_.base, os);
+        <MatcherBase<u8>>::internal_DescribeTo_ostream_ptr_const_08f95(&raw const (*this).type_matcher_.base, os);
         op_shl_char_traits_i8_i8_ptr(os, c"), value0 (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).value0_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), value1 (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).value1_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control_matcher_.base,
             os,
         );
@@ -3074,15 +3003,15 @@ impl IsPhiMatcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_MachineRepresentation(
                 &PhiRepresentationOf(Node::op(node)),
                 {
-                    string::ctor_0(t_1.p(), c"representation".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"representation".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).type_matcher_,
@@ -3091,7 +3020,7 @@ impl IsPhiMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 0),
                 {
-                    string::ctor_0(t_2.p(), c"value0".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"value0".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).value0_matcher_,
@@ -3100,7 +3029,7 @@ impl IsPhiMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 1),
                 {
-                    string::ctor_0(t_3.p(), c"value1".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"value1".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 &raw const (*this).value1_matcher_,
@@ -3109,7 +3038,7 @@ impl IsPhiMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetControlInput(node, 0),
                 {
-                    string::ctor_0(t_4.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_4.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 },
                 &raw const (*this).control_matcher_,
@@ -3122,11 +3051,11 @@ impl IsPhiMatcher {
 #[derive(Clone, Copy)]
 pub struct IsPhi2Matcher {
     pub base: TestNodeMatcher,
-    pub type_matcher_: Matcher<MachineRepresentation, MachineRepresentation>,
-    pub value0_matcher_: Matcher<*mut Node, *mut Node>,
-    pub value1_matcher_: Matcher<*mut Node, *mut Node>,
-    pub value2_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub type_matcher_: Matcher<MachineRepresentation>,
+    pub value0_matcher_: Matcher<*mut Node>,
+    pub value1_matcher_: Matcher<*mut Node>,
+    pub value2_matcher_: Matcher<*mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -3159,61 +3088,54 @@ pub static IsPhi2Matcher_VTABLE: rt::Const<(rt::VTable<IsPhi2Matcher_vtable>,)> 
 impl IsPhi2Matcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).value2_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).value1_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).value0_matcher_);
-        Matcher::<MachineRepresentation, MachineRepresentation>::testing_dtor_f0842(&raw mut (*this).type_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).value2_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).value1_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).value0_matcher_);
+        <Matcher<MachineRepresentation>>::testing_dtor_f0842(&raw mut (*this).type_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        type_matcher: *const Matcher<MachineRepresentation, MachineRepresentation>,
-        value0_matcher: *const Matcher<*mut Node, *mut Node>,
-        value1_matcher: *const Matcher<*mut Node, *mut Node>,
-        value2_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
+        type_matcher: *const Matcher<MachineRepresentation>,
+        value0_matcher: *const Matcher<*mut Node>,
+        value1_matcher: *const Matcher<*mut Node>,
+        value2_matcher: *const Matcher<*mut Node>,
+        control_matcher: *const Matcher<*mut Node>,
     ) {
         *(this as *mut TestNodeMatcher) = TestNodeMatcher::new(IrOpcode::kPhi);
         *(this as *mut *const rt::Table) = &raw const IsPhi2Matcher_VTABLE.0.0.slots as *const rt::Table;
-        (*this).type_matcher_ =
-            Matcher::<MachineRepresentation, MachineRepresentation>::new_Matcher_MachineRepresentation_ref(
-                type_matcher,
-            );
-        (*this).value0_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(value0_matcher);
-        (*this).value1_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(value1_matcher);
-        (*this).value2_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(value2_matcher);
-        (*this).control_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
+        (*this).type_matcher_ = <Matcher<MachineRepresentation>>::new_Matcher_MachineRepresentation_ref(type_matcher);
+        (*this).value0_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(value0_matcher);
+        (*this).value1_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(value1_matcher);
+        (*this).value2_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(value2_matcher);
+        (*this).control_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
     }
 
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose representation (".as_ptr());
-        MatcherBase::<u8, u8>::internal_DescribeTo_ostream_ptr_const_08f95(&raw const (*this).type_matcher_.base, os);
+        <MatcherBase<u8>>::internal_DescribeTo_ostream_ptr_const_08f95(&raw const (*this).type_matcher_.base, os);
         op_shl_char_traits_i8_i8_ptr(os, c"), value0 (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).value0_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), value1 (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).value1_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), value2 (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).value2_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control_matcher_.base,
             os,
         );
@@ -3222,16 +3144,16 @@ impl IsPhi2Matcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_MachineRepresentation(
                 &PhiRepresentationOf(Node::op(node)),
                 {
-                    string::ctor_0(t_1.p(), c"representation".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"representation".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).type_matcher_,
@@ -3240,7 +3162,7 @@ impl IsPhi2Matcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 0),
                 {
-                    string::ctor_0(t_2.p(), c"value0".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"value0".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).value0_matcher_,
@@ -3249,7 +3171,7 @@ impl IsPhi2Matcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 1),
                 {
-                    string::ctor_0(t_3.p(), c"value1".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"value1".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 &raw const (*this).value1_matcher_,
@@ -3258,7 +3180,7 @@ impl IsPhi2Matcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 2),
                 {
-                    string::ctor_0(t_4.p(), c"value2".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_4.p(), c"value2".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 },
                 &raw const (*this).value2_matcher_,
@@ -3267,7 +3189,7 @@ impl IsPhi2Matcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetControlInput(node, 0),
                 {
-                    string::ctor_0(t_5.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_5.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
                 },
                 &raw const (*this).control_matcher_,
@@ -3280,9 +3202,9 @@ impl IsPhi2Matcher {
 #[derive(Clone, Copy)]
 pub struct IsEffectPhiMatcher {
     pub base: TestNodeMatcher,
-    pub effect0_matcher_: Matcher<*mut Node, *mut Node>,
-    pub effect1_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub effect0_matcher_: Matcher<*mut Node>,
+    pub effect1_matcher_: Matcher<*mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -3316,23 +3238,23 @@ pub static IsEffectPhiMatcher_VTABLE: rt::Const<(rt::VTable<IsEffectPhiMatcher_v
 impl IsEffectPhiMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).effect1_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).effect0_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).effect1_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).effect0_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn new(
-        effect0_matcher: *const Matcher<*mut Node, *mut Node>,
-        effect1_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
+        effect0_matcher: *const Matcher<*mut Node>,
+        effect1_matcher: *const Matcher<*mut Node>,
+        control_matcher: *const Matcher<*mut Node>,
     ) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(IrOpcode::kEffectPhi),
-            effect0_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect0_matcher),
-            effect1_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect1_matcher),
-            control_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
+            effect0_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect0_matcher),
+            effect1_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect1_matcher),
+            control_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) = &raw const IsEffectPhiMatcher_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -3342,17 +3264,17 @@ impl IsEffectPhiMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c"), effect0 (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).effect0_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), effect1 (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).effect1_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control_matcher_.base,
             os,
         );
@@ -3361,14 +3283,14 @@ impl IsEffectPhiMatcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetEffectInput(node, 0),
                 {
-                    string::ctor_0(t_1.p(), c"effect0".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"effect0".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).effect0_matcher_,
@@ -3377,7 +3299,7 @@ impl IsEffectPhiMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetEffectInput(node, 1),
                 {
-                    string::ctor_0(t_2.p(), c"effect1".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"effect1".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).effect1_matcher_,
@@ -3386,7 +3308,7 @@ impl IsEffectPhiMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetControlInput(node, 0),
                 {
-                    string::ctor_0(t_3.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 &raw const (*this).control_matcher_,
@@ -3399,8 +3321,8 @@ impl IsEffectPhiMatcher {
 #[derive(Clone, Copy)]
 pub struct IsProjectionMatcher {
     pub base: TestNodeMatcher,
-    pub index_matcher_: Matcher<usize, usize>,
-    pub base_matcher_: Matcher<*mut Node, *mut Node>,
+    pub index_matcher_: Matcher<usize>,
+    pub base_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -3434,20 +3356,17 @@ pub static IsProjectionMatcher_VTABLE: rt::Const<(rt::VTable<IsProjectionMatcher
 impl IsProjectionMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
-        Matcher::<usize, usize>::testing_dtor_aa797(&raw mut (*this).index_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
+        <Matcher<usize>>::testing_dtor_aa797(&raw mut (*this).index_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
-    pub unsafe fn new(
-        index_matcher: *const Matcher<usize, usize>,
-        base_matcher: *const Matcher<*mut Node, *mut Node>,
-    ) -> Self {
+    pub unsafe fn new(index_matcher: *const Matcher<usize>, base_matcher: *const Matcher<*mut Node>) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(IrOpcode::kProjection),
-            index_matcher_: Matcher::<usize, usize>::testing_new_Matcher_usize_ref_a379f(index_matcher),
-            base_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher),
+            index_matcher_: <Matcher<usize>>::testing_new_Matcher_usize_ref_a379f(index_matcher),
+            base_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) = &raw const IsProjectionMatcher_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -3457,12 +3376,9 @@ impl IsProjectionMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose index (".as_ptr());
-        MatcherBase::<usize, usize>::internal_DescribeTo_ostream_ptr_const_74edb(
-            &raw const (*this).index_matcher_.base,
-            os,
-        );
+        <MatcherBase<usize>>::internal_DescribeTo_ostream_ptr_const_74edb(&raw const (*this).index_matcher_.base, os);
         op_shl_char_traits_i8_i8_ptr(os, c") and base (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).base_matcher_.base,
             os,
         );
@@ -3471,13 +3387,13 @@ impl IsProjectionMatcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_usize(
                 OpParameter::<usize, compiler_OpEqualTo_686cf<usize>, compiler_OpHash_b52b5<usize>>(Node::op(node)),
                 {
-                    string::ctor_0(t_1.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).index_matcher_,
@@ -3486,7 +3402,7 @@ impl IsProjectionMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 0),
                 {
-                    string::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).base_matcher_,
@@ -3499,10 +3415,10 @@ impl IsProjectionMatcher {
 #[derive(Clone, Copy)]
 pub struct IsCallMatcher {
     pub base: TestNodeMatcher,
-    pub descriptor_matcher_: Matcher<*const CallDescriptor, *const CallDescriptor>,
+    pub descriptor_matcher_: Matcher<*const CallDescriptor>,
     pub value_matchers_: vector_Matcher_Node_ptr,
-    pub effect_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub effect_matcher_: Matcher<*mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -3535,34 +3451,28 @@ pub static IsCallMatcher_VTABLE: rt::Const<(rt::VTable<IsCallMatcher_vtable>,)> 
 impl IsCallMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
         vector_Matcher_Node_ptr::__Cr_dtor_d7bd3::<*mut Node>(&raw mut (*this).value_matchers_);
-        Matcher::<*const CallDescriptor, *const CallDescriptor>::testing_dtor_88c4d(
-            &raw mut (*this).descriptor_matcher_,
-        );
+        <Matcher<*const CallDescriptor>>::testing_dtor_88c4d(&raw mut (*this).descriptor_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        descriptor_matcher: *const Matcher<*const CallDescriptor, *const CallDescriptor>,
+        descriptor_matcher: *const Matcher<*const CallDescriptor>,
         value_matchers: *const vector_Matcher_Node_ptr,
-        effect_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
+        effect_matcher: *const Matcher<*mut Node>,
+        control_matcher: *const Matcher<*mut Node>,
     ) {
         *(this as *mut TestNodeMatcher) = TestNodeMatcher::new(IrOpcode::kCall);
         *(this as *mut *const rt::Table) = &raw const IsCallMatcher_VTABLE.0.0.slots as *const rt::Table;
         (*this).descriptor_matcher_ =
-            Matcher::<*const CallDescriptor, *const CallDescriptor>::new_Matcher_const_CallDescriptor_ptr_ref(
-                descriptor_matcher,
-            );
+            <Matcher<*const CallDescriptor>>::new_Matcher_const_CallDescriptor_ptr_ref(descriptor_matcher);
         vector_Matcher_Node_ptr::ctor_vector_Matcher_Node_ptr_ref(&raw mut (*this).value_matchers_, value_matchers);
-        (*this).effect_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
-        (*this).control_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
+        (*this).effect_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
+        (*this).control_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
     }
 
     #[inline]
@@ -3577,19 +3487,19 @@ impl IsCallMatcher {
                     c" (".as_ptr(),
                 );
             }
-            MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+            <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
                 vector_Matcher_Node_ptr::op_index_const(&raw const (*this).value_matchers_, i)
-                    as *const MatcherBase<*mut Node, *mut Node>,
+                    as *const MatcherBase<*mut Node>,
                 os,
             );
         }
         op_shl_char_traits_i8_i8_ptr(os, c"), effect (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).effect_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control_matcher_.base,
             os,
         );
@@ -3599,12 +3509,12 @@ impl IsCallMatcher {
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             !TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
                 || !PrintMatchAndExplain_const_CallDescriptor_ptr(
                     &CallDescriptorOf(Node::op(node)),
                     {
-                        string::ctor_0(t_1.p(), c"descriptor".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_1.p(), c"descriptor".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_1.live()
                     },
                     &raw const (*this).descriptor_matcher_,
@@ -3619,7 +3529,7 @@ impl IsCallMatcher {
             let _ost = rt::guard(ost);
             ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ost as *mut ostream, c"value".as_ptr()), i);
             if {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 !PrintMatchAndExplain_Node_ptr(
                     &NodeProperties::GetValueInput(node, i as i32),
                     {
@@ -3642,9 +3552,9 @@ impl IsCallMatcher {
             control_node = NodeProperties::GetControlInput(node, 0);
         }
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_4, string);
-            string::ctor_0(t_3.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_3.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
             PrintMatchAndExplain_Node_ptr(
                 &raw const effect_node,
                 t_3.live(),
@@ -3653,7 +3563,7 @@ impl IsCallMatcher {
             ) && PrintMatchAndExplain_Node_ptr(
                 &raw const control_node,
                 {
-                    string::ctor_0(t_4.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_4.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 },
                 &raw const (*this).control_matcher_,
@@ -3667,10 +3577,10 @@ impl IsCallMatcher {
 #[derive(Clone, Copy)]
 pub struct IsTailCallMatcher {
     pub base: TestNodeMatcher,
-    pub descriptor_matcher_: Matcher<*const CallDescriptor, *const CallDescriptor>,
+    pub descriptor_matcher_: Matcher<*const CallDescriptor>,
     pub value_matchers_: vector_Matcher_Node_ptr,
-    pub effect_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub effect_matcher_: Matcher<*mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -3704,34 +3614,28 @@ pub static IsTailCallMatcher_VTABLE: rt::Const<(rt::VTable<IsTailCallMatcher_vta
 impl IsTailCallMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
         vector_Matcher_Node_ptr::__Cr_dtor_d7bd3::<*mut Node>(&raw mut (*this).value_matchers_);
-        Matcher::<*const CallDescriptor, *const CallDescriptor>::testing_dtor_88c4d(
-            &raw mut (*this).descriptor_matcher_,
-        );
+        <Matcher<*const CallDescriptor>>::testing_dtor_88c4d(&raw mut (*this).descriptor_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        descriptor_matcher: *const Matcher<*const CallDescriptor, *const CallDescriptor>,
+        descriptor_matcher: *const Matcher<*const CallDescriptor>,
         value_matchers: *const vector_Matcher_Node_ptr,
-        effect_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
+        effect_matcher: *const Matcher<*mut Node>,
+        control_matcher: *const Matcher<*mut Node>,
     ) {
         *(this as *mut TestNodeMatcher) = TestNodeMatcher::new(IrOpcode::kTailCall);
         *(this as *mut *const rt::Table) = &raw const IsTailCallMatcher_VTABLE.0.0.slots as *const rt::Table;
         (*this).descriptor_matcher_ =
-            Matcher::<*const CallDescriptor, *const CallDescriptor>::new_Matcher_const_CallDescriptor_ptr_ref(
-                descriptor_matcher,
-            );
+            <Matcher<*const CallDescriptor>>::new_Matcher_const_CallDescriptor_ptr_ref(descriptor_matcher);
         vector_Matcher_Node_ptr::ctor_vector_Matcher_Node_ptr_ref(&raw mut (*this).value_matchers_, value_matchers);
-        (*this).effect_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
-        (*this).control_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
+        (*this).effect_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
+        (*this).control_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
     }
 
     #[inline]
@@ -3746,19 +3650,19 @@ impl IsTailCallMatcher {
                     c" (".as_ptr(),
                 );
             }
-            MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+            <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
                 vector_Matcher_Node_ptr::op_index_const(&raw const (*this).value_matchers_, i)
-                    as *const MatcherBase<*mut Node, *mut Node>,
+                    as *const MatcherBase<*mut Node>,
                 os,
             );
         }
         op_shl_char_traits_i8_i8_ptr(os, c"), effect (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).effect_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control_matcher_.base,
             os,
         );
@@ -3768,12 +3672,12 @@ impl IsTailCallMatcher {
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             !TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
                 || !PrintMatchAndExplain_const_CallDescriptor_ptr(
                     &CallDescriptorOf(Node::op(node)),
                     {
-                        string::ctor_0(t_1.p(), c"descriptor".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_1.p(), c"descriptor".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_1.live()
                     },
                     &raw const (*this).descriptor_matcher_,
@@ -3788,7 +3692,7 @@ impl IsTailCallMatcher {
             let _ost = rt::guard(ost);
             ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ost as *mut ostream, c"value".as_ptr()), i);
             if {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 !PrintMatchAndExplain_Node_ptr(
                     &NodeProperties::GetValueInput(node, i as i32),
                     {
@@ -3811,9 +3715,9 @@ impl IsTailCallMatcher {
             control_node = NodeProperties::GetControlInput(node, 0);
         }
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_4, string);
-            string::ctor_0(t_3.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_3.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
             PrintMatchAndExplain_Node_ptr(
                 &raw const effect_node,
                 t_3.live(),
@@ -3822,7 +3726,7 @@ impl IsTailCallMatcher {
             ) && PrintMatchAndExplain_Node_ptr(
                 &raw const control_node,
                 {
-                    string::ctor_0(t_4.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_4.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 },
                 &raw const (*this).control_matcher_,
@@ -3837,10 +3741,10 @@ impl IsTailCallMatcher {
 pub struct IsSpeculativeBinopMatcher {
     pub base: TestNodeMatcher,
     pub hint_matcher_: Matcher_NumberOperationHint,
-    pub lhs_matcher_: Matcher<*mut Node, *mut Node>,
-    pub rhs_matcher_: Matcher<*mut Node, *mut Node>,
-    pub effect_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub lhs_matcher_: Matcher<*mut Node>,
+    pub rhs_matcher_: Matcher<*mut Node>,
+    pub effect_matcher_: Matcher<*mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -3874,10 +3778,10 @@ pub static IsSpeculativeBinopMatcher_VTABLE: rt::Const<(rt::VTable<IsSpeculative
 impl IsSpeculativeBinopMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).rhs_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).lhs_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).rhs_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).lhs_matcher_);
         Matcher_NumberOperationHint::dtor(&raw mut (*this).hint_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
@@ -3887,34 +3791,32 @@ impl IsSpeculativeBinopMatcher {
         this: *mut Self,
         opcode: IrOpcode_Value,
         hint_matcher: *const Matcher_NumberOperationHint,
-        lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-        rhs_matcher: *const Matcher<*mut Node, *mut Node>,
-        effect_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
+        lhs_matcher: *const Matcher<*mut Node>,
+        rhs_matcher: *const Matcher<*mut Node>,
+        effect_matcher: *const Matcher<*mut Node>,
+        control_matcher: *const Matcher<*mut Node>,
     ) {
         *(this as *mut TestNodeMatcher) = TestNodeMatcher::new(opcode);
         *(this as *mut *const rt::Table) = &raw const IsSpeculativeBinopMatcher_VTABLE.0.0.slots as *const rt::Table;
         (*this).hint_matcher_ = Matcher_NumberOperationHint::new(hint_matcher);
-        (*this).lhs_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(lhs_matcher);
-        (*this).rhs_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(rhs_matcher);
-        (*this).effect_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
-        (*this).control_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
+        (*this).lhs_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(lhs_matcher);
+        (*this).rhs_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(rhs_matcher);
+        (*this).effect_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
+        (*this).control_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
     }
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_NumberOperationHint(
                 &NumberOperationHintOf(Node::op(node)),
                 {
-                    string::ctor_0(t_1.p(), c"hints".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"hints".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).hint_matcher_,
@@ -3923,7 +3825,7 @@ impl IsSpeculativeBinopMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 0),
                 {
-                    string::ctor_0(t_2.p(), c"lhs".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"lhs".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).lhs_matcher_,
@@ -3932,7 +3834,7 @@ impl IsSpeculativeBinopMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 1),
                 {
-                    string::ctor_0(t_3.p(), c"rhs".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"rhs".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 &raw const (*this).rhs_matcher_,
@@ -3941,7 +3843,7 @@ impl IsSpeculativeBinopMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetEffectInput(node, 0),
                 {
-                    string::ctor_0(t_4.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_4.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 },
                 &raw const (*this).effect_matcher_,
@@ -3950,7 +3852,7 @@ impl IsSpeculativeBinopMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetControlInput(node, 0),
                 {
-                    string::ctor_0(t_5.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_5.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
                 },
                 &raw const (*this).control_matcher_,
@@ -3963,9 +3865,9 @@ impl IsSpeculativeBinopMatcher {
 #[derive(Clone, Copy)]
 pub struct IsAllocateMatcher {
     pub base: TestNodeMatcher,
-    pub size_matcher_: Matcher<*mut Node, *mut Node>,
-    pub effect_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub size_matcher_: Matcher<*mut Node>,
+    pub effect_matcher_: Matcher<*mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -3999,23 +3901,23 @@ pub static IsAllocateMatcher_VTABLE: rt::Const<(rt::VTable<IsAllocateMatcher_vta
 impl IsAllocateMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).size_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).size_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn new(
-        size_matcher: *const Matcher<*mut Node, *mut Node>,
-        effect_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
+        size_matcher: *const Matcher<*mut Node>,
+        effect_matcher: *const Matcher<*mut Node>,
+        control_matcher: *const Matcher<*mut Node>,
     ) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(IrOpcode::kAllocate),
-            size_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(size_matcher),
-            effect_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher),
-            control_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
+            size_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(size_matcher),
+            effect_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher),
+            control_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) = &raw const IsAllocateMatcher_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -4023,14 +3925,14 @@ impl IsAllocateMatcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 0),
                 {
-                    string::ctor_0(t_1.p(), c"size".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"size".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).size_matcher_,
@@ -4039,7 +3941,7 @@ impl IsAllocateMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetEffectInput(node, 0),
                 {
-                    string::ctor_0(t_2.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).effect_matcher_,
@@ -4048,7 +3950,7 @@ impl IsAllocateMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetControlInput(node, 0),
                 {
-                    string::ctor_0(t_3.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 &raw const (*this).control_matcher_,
@@ -4061,10 +3963,10 @@ impl IsAllocateMatcher {
 #[derive(Clone, Copy)]
 pub struct IsLoadFieldMatcher {
     pub base: TestNodeMatcher,
-    pub access_matcher_: Matcher<FieldAccess, FieldAccess>,
-    pub base_matcher_: Matcher<*mut Node, *mut Node>,
-    pub effect_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub access_matcher_: Matcher<FieldAccess>,
+    pub base_matcher_: Matcher<*mut Node>,
+    pub effect_matcher_: Matcher<*mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -4098,26 +4000,26 @@ pub static IsLoadFieldMatcher_VTABLE: rt::Const<(rt::VTable<IsLoadFieldMatcher_v
 impl IsLoadFieldMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
-        Matcher::<FieldAccess, FieldAccess>::testing_dtor_5acd9(&raw mut (*this).access_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
+        <Matcher<FieldAccess>>::testing_dtor_5acd9(&raw mut (*this).access_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn new(
-        access_matcher: *const Matcher<FieldAccess, FieldAccess>,
-        base_matcher: *const Matcher<*mut Node, *mut Node>,
-        effect_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
+        access_matcher: *const Matcher<FieldAccess>,
+        base_matcher: *const Matcher<*mut Node>,
+        effect_matcher: *const Matcher<*mut Node>,
+        control_matcher: *const Matcher<*mut Node>,
     ) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(IrOpcode::kLoadField),
-            access_matcher_: Matcher::<FieldAccess, FieldAccess>::new_Matcher_FieldAccess_ref(access_matcher),
-            base_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher),
-            effect_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher),
-            control_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
+            access_matcher_: <Matcher<FieldAccess>>::new_Matcher_FieldAccess_ref(access_matcher),
+            base_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher),
+            effect_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher),
+            control_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) = &raw const IsLoadFieldMatcher_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -4127,22 +4029,22 @@ impl IsLoadFieldMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose access (".as_ptr());
-        MatcherBase::<FieldAccess, FieldAccess>::internal_DescribeTo_ostream_ptr_const_50a98(
+        <MatcherBase<FieldAccess>>::internal_DescribeTo_ostream_ptr_const_50a98(
             &raw const (*this).access_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), base (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).base_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), effect (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).effect_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control_matcher_.base,
             os,
         );
@@ -4151,15 +4053,15 @@ impl IsLoadFieldMatcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_FieldAccess(
                 FieldAccessOf(Node::op(node)),
                 {
-                    string::ctor_0(t_1.p(), c"access".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"access".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).access_matcher_,
@@ -4168,7 +4070,7 @@ impl IsLoadFieldMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 0),
                 {
-                    string::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).base_matcher_,
@@ -4177,7 +4079,7 @@ impl IsLoadFieldMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetEffectInput(node, 0),
                 {
-                    string::ctor_0(t_3.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 &raw const (*this).effect_matcher_,
@@ -4186,7 +4088,7 @@ impl IsLoadFieldMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetControlInput(node, 0),
                 {
-                    string::ctor_0(t_4.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_4.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 },
                 &raw const (*this).control_matcher_,
@@ -4199,11 +4101,11 @@ impl IsLoadFieldMatcher {
 #[derive(Clone, Copy)]
 pub struct IsStoreFieldMatcher {
     pub base: TestNodeMatcher,
-    pub access_matcher_: Matcher<FieldAccess, FieldAccess>,
-    pub base_matcher_: Matcher<*mut Node, *mut Node>,
-    pub value_matcher_: Matcher<*mut Node, *mut Node>,
-    pub effect_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub access_matcher_: Matcher<FieldAccess>,
+    pub base_matcher_: Matcher<*mut Node>,
+    pub value_matcher_: Matcher<*mut Node>,
+    pub effect_matcher_: Matcher<*mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -4237,59 +4139,57 @@ pub static IsStoreFieldMatcher_VTABLE: rt::Const<(rt::VTable<IsStoreFieldMatcher
 impl IsStoreFieldMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).value_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
-        Matcher::<FieldAccess, FieldAccess>::testing_dtor_5acd9(&raw mut (*this).access_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).value_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
+        <Matcher<FieldAccess>>::testing_dtor_5acd9(&raw mut (*this).access_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        access_matcher: *const Matcher<FieldAccess, FieldAccess>,
-        base_matcher: *const Matcher<*mut Node, *mut Node>,
-        value_matcher: *const Matcher<*mut Node, *mut Node>,
-        effect_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
+        access_matcher: *const Matcher<FieldAccess>,
+        base_matcher: *const Matcher<*mut Node>,
+        value_matcher: *const Matcher<*mut Node>,
+        effect_matcher: *const Matcher<*mut Node>,
+        control_matcher: *const Matcher<*mut Node>,
     ) {
         *(this as *mut TestNodeMatcher) = TestNodeMatcher::new(IrOpcode::kStoreField);
         *(this as *mut *const rt::Table) = &raw const IsStoreFieldMatcher_VTABLE.0.0.slots as *const rt::Table;
-        (*this).access_matcher_ = Matcher::<FieldAccess, FieldAccess>::new_Matcher_FieldAccess_ref(access_matcher);
-        (*this).base_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher);
-        (*this).value_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher);
-        (*this).effect_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
-        (*this).control_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
+        (*this).access_matcher_ = <Matcher<FieldAccess>>::new_Matcher_FieldAccess_ref(access_matcher);
+        (*this).base_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher);
+        (*this).value_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher);
+        (*this).effect_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
+        (*this).control_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
     }
 
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose access (".as_ptr());
-        MatcherBase::<FieldAccess, FieldAccess>::internal_DescribeTo_ostream_ptr_const_50a98(
+        <MatcherBase<FieldAccess>>::internal_DescribeTo_ostream_ptr_const_50a98(
             &raw const (*this).access_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), base (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).base_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), value (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).value_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), effect (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).effect_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control_matcher_.base,
             os,
         );
@@ -4298,16 +4198,16 @@ impl IsStoreFieldMatcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_FieldAccess(
                 FieldAccessOf(Node::op(node)),
                 {
-                    string::ctor_0(t_1.p(), c"access".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"access".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).access_matcher_,
@@ -4316,7 +4216,7 @@ impl IsStoreFieldMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 0),
                 {
-                    string::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).base_matcher_,
@@ -4325,7 +4225,7 @@ impl IsStoreFieldMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 1),
                 {
-                    string::ctor_0(t_3.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 &raw const (*this).value_matcher_,
@@ -4334,7 +4234,7 @@ impl IsStoreFieldMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetEffectInput(node, 0),
                 {
-                    string::ctor_0(t_4.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_4.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 },
                 &raw const (*this).effect_matcher_,
@@ -4343,7 +4243,7 @@ impl IsStoreFieldMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetControlInput(node, 0),
                 {
-                    string::ctor_0(t_5.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_5.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
                 },
                 &raw const (*this).control_matcher_,
@@ -4356,11 +4256,11 @@ impl IsStoreFieldMatcher {
 #[derive(Clone, Copy)]
 pub struct IsLoadElementMatcher {
     pub base: TestNodeMatcher,
-    pub access_matcher_: Matcher<ElementAccess, ElementAccess>,
-    pub base_matcher_: Matcher<*mut Node, *mut Node>,
-    pub index_matcher_: Matcher<*mut Node, *mut Node>,
-    pub effect_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub access_matcher_: Matcher<ElementAccess>,
+    pub base_matcher_: Matcher<*mut Node>,
+    pub index_matcher_: Matcher<*mut Node>,
+    pub effect_matcher_: Matcher<*mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -4394,60 +4294,57 @@ pub static IsLoadElementMatcher_VTABLE: rt::Const<(rt::VTable<IsLoadElementMatch
 impl IsLoadElementMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).index_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
-        Matcher::<ElementAccess, ElementAccess>::testing_dtor_0c022(&raw mut (*this).access_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).index_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
+        <Matcher<ElementAccess>>::testing_dtor_0c022(&raw mut (*this).access_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        access_matcher: *const Matcher<ElementAccess, ElementAccess>,
-        base_matcher: *const Matcher<*mut Node, *mut Node>,
-        index_matcher: *const Matcher<*mut Node, *mut Node>,
-        effect_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
+        access_matcher: *const Matcher<ElementAccess>,
+        base_matcher: *const Matcher<*mut Node>,
+        index_matcher: *const Matcher<*mut Node>,
+        effect_matcher: *const Matcher<*mut Node>,
+        control_matcher: *const Matcher<*mut Node>,
     ) {
         *(this as *mut TestNodeMatcher) = TestNodeMatcher::new(IrOpcode::kLoadElement);
         *(this as *mut *const rt::Table) = &raw const IsLoadElementMatcher_VTABLE.0.0.slots as *const rt::Table;
-        (*this).access_matcher_ =
-            Matcher::<ElementAccess, ElementAccess>::new_Matcher_ElementAccess_ref(access_matcher);
-        (*this).base_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher);
-        (*this).index_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(index_matcher);
-        (*this).effect_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
-        (*this).control_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
+        (*this).access_matcher_ = <Matcher<ElementAccess>>::new_Matcher_ElementAccess_ref(access_matcher);
+        (*this).base_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher);
+        (*this).index_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(index_matcher);
+        (*this).effect_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
+        (*this).control_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
     }
 
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose access (".as_ptr());
-        MatcherBase::<ElementAccess, ElementAccess>::internal_DescribeTo_ostream_ptr_const_3a6d5(
+        <MatcherBase<ElementAccess>>::internal_DescribeTo_ostream_ptr_const_3a6d5(
             &raw const (*this).access_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), base (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).base_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), index (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).index_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), effect (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).effect_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control_matcher_.base,
             os,
         );
@@ -4456,16 +4353,16 @@ impl IsLoadElementMatcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_ElementAccess(
                 ElementAccessOf(Node::op(node)),
                 {
-                    string::ctor_0(t_1.p(), c"access".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"access".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).access_matcher_,
@@ -4474,7 +4371,7 @@ impl IsLoadElementMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 0),
                 {
-                    string::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).base_matcher_,
@@ -4483,7 +4380,7 @@ impl IsLoadElementMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 1),
                 {
-                    string::ctor_0(t_3.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 &raw const (*this).index_matcher_,
@@ -4492,7 +4389,7 @@ impl IsLoadElementMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetEffectInput(node, 0),
                 {
-                    string::ctor_0(t_4.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_4.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 },
                 &raw const (*this).effect_matcher_,
@@ -4501,7 +4398,7 @@ impl IsLoadElementMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetControlInput(node, 0),
                 {
-                    string::ctor_0(t_5.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_5.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
                 },
                 &raw const (*this).control_matcher_,
@@ -4514,12 +4411,12 @@ impl IsLoadElementMatcher {
 #[derive(Clone, Copy)]
 pub struct IsStoreElementMatcher {
     pub base: TestNodeMatcher,
-    pub access_matcher_: Matcher<ElementAccess, ElementAccess>,
-    pub base_matcher_: Matcher<*mut Node, *mut Node>,
-    pub index_matcher_: Matcher<*mut Node, *mut Node>,
-    pub value_matcher_: Matcher<*mut Node, *mut Node>,
-    pub effect_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub access_matcher_: Matcher<ElementAccess>,
+    pub base_matcher_: Matcher<*mut Node>,
+    pub index_matcher_: Matcher<*mut Node>,
+    pub value_matcher_: Matcher<*mut Node>,
+    pub effect_matcher_: Matcher<*mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -4553,68 +4450,65 @@ pub static IsStoreElementMatcher_VTABLE: rt::Const<(rt::VTable<IsStoreElementMat
 impl IsStoreElementMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).value_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).index_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
-        Matcher::<ElementAccess, ElementAccess>::testing_dtor_0c022(&raw mut (*this).access_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).value_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).index_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
+        <Matcher<ElementAccess>>::testing_dtor_0c022(&raw mut (*this).access_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        access_matcher: *const Matcher<ElementAccess, ElementAccess>,
-        base_matcher: *const Matcher<*mut Node, *mut Node>,
-        index_matcher: *const Matcher<*mut Node, *mut Node>,
-        value_matcher: *const Matcher<*mut Node, *mut Node>,
-        effect_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
+        access_matcher: *const Matcher<ElementAccess>,
+        base_matcher: *const Matcher<*mut Node>,
+        index_matcher: *const Matcher<*mut Node>,
+        value_matcher: *const Matcher<*mut Node>,
+        effect_matcher: *const Matcher<*mut Node>,
+        control_matcher: *const Matcher<*mut Node>,
     ) {
         *(this as *mut TestNodeMatcher) = TestNodeMatcher::new(IrOpcode::kStoreElement);
         *(this as *mut *const rt::Table) = &raw const IsStoreElementMatcher_VTABLE.0.0.slots as *const rt::Table;
-        (*this).access_matcher_ =
-            Matcher::<ElementAccess, ElementAccess>::new_Matcher_ElementAccess_ref(access_matcher);
-        (*this).base_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher);
-        (*this).index_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(index_matcher);
-        (*this).value_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher);
-        (*this).effect_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
-        (*this).control_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
+        (*this).access_matcher_ = <Matcher<ElementAccess>>::new_Matcher_ElementAccess_ref(access_matcher);
+        (*this).base_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher);
+        (*this).index_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(index_matcher);
+        (*this).value_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher);
+        (*this).effect_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
+        (*this).control_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
     }
 
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose access (".as_ptr());
-        MatcherBase::<ElementAccess, ElementAccess>::internal_DescribeTo_ostream_ptr_const_3a6d5(
+        <MatcherBase<ElementAccess>>::internal_DescribeTo_ostream_ptr_const_3a6d5(
             &raw const (*this).access_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), base (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).base_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), index (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).index_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), value (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).value_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), effect (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).effect_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control_matcher_.base,
             os,
         );
@@ -4623,17 +4517,17 @@ impl IsStoreElementMatcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
-        rt::temp!(t_6, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
+        rt::temp!(t_6, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_ElementAccess(
                 ElementAccessOf(Node::op(node)),
                 {
-                    string::ctor_0(t_1.p(), c"access".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"access".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).access_matcher_,
@@ -4642,7 +4536,7 @@ impl IsStoreElementMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 0),
                 {
-                    string::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).base_matcher_,
@@ -4651,7 +4545,7 @@ impl IsStoreElementMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 1),
                 {
-                    string::ctor_0(t_3.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 &raw const (*this).index_matcher_,
@@ -4660,7 +4554,7 @@ impl IsStoreElementMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 2),
                 {
-                    string::ctor_0(t_4.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_4.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 },
                 &raw const (*this).value_matcher_,
@@ -4669,7 +4563,7 @@ impl IsStoreElementMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetEffectInput(node, 0),
                 {
-                    string::ctor_0(t_5.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_5.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
                 },
                 &raw const (*this).effect_matcher_,
@@ -4678,7 +4572,7 @@ impl IsStoreElementMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetControlInput(node, 0),
                 {
-                    string::ctor_0(t_6.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 },
                 &raw const (*this).control_matcher_,
@@ -4691,11 +4585,11 @@ impl IsStoreElementMatcher {
 #[derive(Clone, Copy)]
 pub struct IsLoadMatcher {
     pub base: TestNodeMatcher,
-    pub rep_matcher_: Matcher<MachineType, MachineType>,
-    pub base_matcher_: Matcher<*mut Node, *mut Node>,
-    pub index_matcher_: Matcher<*mut Node, *mut Node>,
-    pub effect_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub rep_matcher_: Matcher<MachineType>,
+    pub base_matcher_: Matcher<*mut Node>,
+    pub index_matcher_: Matcher<*mut Node>,
+    pub effect_matcher_: Matcher<*mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -4730,27 +4624,27 @@ impl IsLoadMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose rep (".as_ptr());
-        MatcherBase::<MachineType, MachineType>::internal_DescribeTo_ostream_ptr_const_87c54(
+        <MatcherBase<MachineType>>::internal_DescribeTo_ostream_ptr_const_87c54(
             &raw const (*this).rep_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), base (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).base_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), index (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).index_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), effect (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).effect_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control_matcher_.base,
             os,
         );
@@ -4760,21 +4654,19 @@ impl IsLoadMatcher {
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        rep_matcher: *const Matcher<MachineType, MachineType>,
-        base_matcher: *const Matcher<*mut Node, *mut Node>,
-        index_matcher: *const Matcher<*mut Node, *mut Node>,
-        effect_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
+        rep_matcher: *const Matcher<MachineType>,
+        base_matcher: *const Matcher<*mut Node>,
+        index_matcher: *const Matcher<*mut Node>,
+        effect_matcher: *const Matcher<*mut Node>,
+        control_matcher: *const Matcher<*mut Node>,
     ) {
         *(this as *mut TestNodeMatcher) = TestNodeMatcher::new(IrOpcode::kLoad);
         *(this as *mut *const rt::Table) = &raw const IsLoadMatcher_VTABLE.0.0.slots as *const rt::Table;
-        (*this).rep_matcher_ = Matcher::<MachineType, MachineType>::new_Matcher_MachineType_ref(rep_matcher);
-        (*this).base_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher);
-        (*this).index_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(index_matcher);
-        (*this).effect_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
-        (*this).control_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
+        (*this).rep_matcher_ = <Matcher<MachineType>>::new_Matcher_MachineType_ref(rep_matcher);
+        (*this).base_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher);
+        (*this).index_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(index_matcher);
+        (*this).effect_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
+        (*this).control_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
     }
 
     #[inline]
@@ -4793,16 +4685,16 @@ impl IsLoadMatcher {
             LoadRepresentationOf(Node::op(node))
         };
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_5, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
             TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
                 && PrintMatchAndExplain_MachineType(
                     &raw const rep,
                     {
-                        string::ctor_0(t_1.p(), c"rep".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_1.p(), c"rep".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_1.live()
                     },
                     &raw const (*this).rep_matcher_,
@@ -4811,7 +4703,7 @@ impl IsLoadMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &NodeProperties::GetValueInput(node, 0),
                     {
-                        string::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                     &raw const (*this).base_matcher_,
@@ -4820,7 +4712,7 @@ impl IsLoadMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &NodeProperties::GetValueInput(node, 1),
                     {
-                        string::ctor_0(t_3.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                     &raw const (*this).index_matcher_,
@@ -4829,7 +4721,7 @@ impl IsLoadMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &raw const effect_node,
                     {
-                        string::ctor_0(t_4.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_4.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_4.live()
                     },
                     &raw const (*this).effect_matcher_,
@@ -4838,7 +4730,7 @@ impl IsLoadMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &raw const control_node,
                     {
-                        string::ctor_0(t_5.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_5.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     },
                     &raw const (*this).control_matcher_,
@@ -4849,11 +4741,11 @@ impl IsLoadMatcher {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).index_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
-        Matcher::<MachineType, MachineType>::testing_dtor_9f0ac(&raw mut (*this).rep_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).index_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
+        <Matcher<MachineType>>::testing_dtor_9f0ac(&raw mut (*this).rep_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 }
@@ -4862,11 +4754,11 @@ impl IsLoadMatcher {
 #[derive(Clone, Copy)]
 pub struct IsUnalignedLoadMatcher {
     pub base: TestNodeMatcher,
-    pub rep_matcher_: Matcher<MachineType, MachineType>,
-    pub base_matcher_: Matcher<*mut Node, *mut Node>,
-    pub index_matcher_: Matcher<*mut Node, *mut Node>,
-    pub effect_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub rep_matcher_: Matcher<MachineType>,
+    pub base_matcher_: Matcher<*mut Node>,
+    pub index_matcher_: Matcher<*mut Node>,
+    pub effect_matcher_: Matcher<*mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -4902,27 +4794,27 @@ impl IsUnalignedLoadMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose rep (".as_ptr());
-        MatcherBase::<MachineType, MachineType>::internal_DescribeTo_ostream_ptr_const_87c54(
+        <MatcherBase<MachineType>>::internal_DescribeTo_ostream_ptr_const_87c54(
             &raw const (*this).rep_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), base (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).base_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), index (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).index_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), effect (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).effect_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control_matcher_.base,
             os,
         );
@@ -4932,21 +4824,19 @@ impl IsUnalignedLoadMatcher {
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        rep_matcher: *const Matcher<MachineType, MachineType>,
-        base_matcher: *const Matcher<*mut Node, *mut Node>,
-        index_matcher: *const Matcher<*mut Node, *mut Node>,
-        effect_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
+        rep_matcher: *const Matcher<MachineType>,
+        base_matcher: *const Matcher<*mut Node>,
+        index_matcher: *const Matcher<*mut Node>,
+        effect_matcher: *const Matcher<*mut Node>,
+        control_matcher: *const Matcher<*mut Node>,
     ) {
         *(this as *mut TestNodeMatcher) = TestNodeMatcher::new(IrOpcode::kUnalignedLoad);
         *(this as *mut *const rt::Table) = &raw const IsUnalignedLoadMatcher_VTABLE.0.0.slots as *const rt::Table;
-        (*this).rep_matcher_ = Matcher::<MachineType, MachineType>::new_Matcher_MachineType_ref(rep_matcher);
-        (*this).base_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher);
-        (*this).index_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(index_matcher);
-        (*this).effect_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
-        (*this).control_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
+        (*this).rep_matcher_ = <Matcher<MachineType>>::new_Matcher_MachineType_ref(rep_matcher);
+        (*this).base_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher);
+        (*this).index_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(index_matcher);
+        (*this).effect_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
+        (*this).control_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
     }
 
     #[inline]
@@ -4965,16 +4855,16 @@ impl IsUnalignedLoadMatcher {
             LoadRepresentationOf(Node::op(node))
         };
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_5, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
             TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
                 && PrintMatchAndExplain_MachineType(
                     &raw const rep,
                     {
-                        string::ctor_0(t_1.p(), c"rep".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_1.p(), c"rep".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_1.live()
                     },
                     &raw const (*this).rep_matcher_,
@@ -4983,7 +4873,7 @@ impl IsUnalignedLoadMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &NodeProperties::GetValueInput(node, 0),
                     {
-                        string::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                     &raw const (*this).base_matcher_,
@@ -4992,7 +4882,7 @@ impl IsUnalignedLoadMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &NodeProperties::GetValueInput(node, 1),
                     {
-                        string::ctor_0(t_3.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                     &raw const (*this).index_matcher_,
@@ -5001,7 +4891,7 @@ impl IsUnalignedLoadMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &raw const effect_node,
                     {
-                        string::ctor_0(t_4.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_4.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_4.live()
                     },
                     &raw const (*this).effect_matcher_,
@@ -5010,7 +4900,7 @@ impl IsUnalignedLoadMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &raw const control_node,
                     {
-                        string::ctor_0(t_5.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_5.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     },
                     &raw const (*this).control_matcher_,
@@ -5021,11 +4911,11 @@ impl IsUnalignedLoadMatcher {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).index_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
-        Matcher::<MachineType, MachineType>::testing_dtor_9f0ac(&raw mut (*this).rep_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).index_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
+        <Matcher<MachineType>>::testing_dtor_9f0ac(&raw mut (*this).rep_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 }
@@ -5034,11 +4924,11 @@ impl IsUnalignedLoadMatcher {
 #[derive(Clone, Copy)]
 pub struct IsLoadFromObjectMatcher {
     pub base: TestNodeMatcher,
-    pub rep_matcher_: Matcher<MachineType, MachineType>,
-    pub base_matcher_: Matcher<*mut Node, *mut Node>,
-    pub index_matcher_: Matcher<*mut Node, *mut Node>,
-    pub effect_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub rep_matcher_: Matcher<MachineType>,
+    pub base_matcher_: Matcher<*mut Node>,
+    pub index_matcher_: Matcher<*mut Node>,
+    pub effect_matcher_: Matcher<*mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -5074,27 +4964,27 @@ impl IsLoadFromObjectMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose rep (".as_ptr());
-        MatcherBase::<MachineType, MachineType>::internal_DescribeTo_ostream_ptr_const_87c54(
+        <MatcherBase<MachineType>>::internal_DescribeTo_ostream_ptr_const_87c54(
             &raw const (*this).rep_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), base (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).base_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), index (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).index_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), effect (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).effect_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control_matcher_.base,
             os,
         );
@@ -5104,21 +4994,19 @@ impl IsLoadFromObjectMatcher {
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        rep_matcher: *const Matcher<MachineType, MachineType>,
-        base_matcher: *const Matcher<*mut Node, *mut Node>,
-        index_matcher: *const Matcher<*mut Node, *mut Node>,
-        effect_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
+        rep_matcher: *const Matcher<MachineType>,
+        base_matcher: *const Matcher<*mut Node>,
+        index_matcher: *const Matcher<*mut Node>,
+        effect_matcher: *const Matcher<*mut Node>,
+        control_matcher: *const Matcher<*mut Node>,
     ) {
         *(this as *mut TestNodeMatcher) = TestNodeMatcher::new(IrOpcode::kLoadFromObject);
         *(this as *mut *const rt::Table) = &raw const IsLoadFromObjectMatcher_VTABLE.0.0.slots as *const rt::Table;
-        (*this).rep_matcher_ = Matcher::<MachineType, MachineType>::new_Matcher_MachineType_ref(rep_matcher);
-        (*this).base_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher);
-        (*this).index_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(index_matcher);
-        (*this).effect_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
-        (*this).control_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
+        (*this).rep_matcher_ = <Matcher<MachineType>>::new_Matcher_MachineType_ref(rep_matcher);
+        (*this).base_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher);
+        (*this).index_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(index_matcher);
+        (*this).effect_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
+        (*this).control_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
     }
 
     #[inline]
@@ -5137,16 +5025,16 @@ impl IsLoadFromObjectMatcher {
             LoadRepresentationOf(Node::op(node))
         };
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_5, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
             TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
                 && PrintMatchAndExplain_MachineType(
                     &raw const rep,
                     {
-                        string::ctor_0(t_1.p(), c"rep".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_1.p(), c"rep".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_1.live()
                     },
                     &raw const (*this).rep_matcher_,
@@ -5155,7 +5043,7 @@ impl IsLoadFromObjectMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &NodeProperties::GetValueInput(node, 0),
                     {
-                        string::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                     &raw const (*this).base_matcher_,
@@ -5164,7 +5052,7 @@ impl IsLoadFromObjectMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &NodeProperties::GetValueInput(node, 1),
                     {
-                        string::ctor_0(t_3.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                     &raw const (*this).index_matcher_,
@@ -5173,7 +5061,7 @@ impl IsLoadFromObjectMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &raw const effect_node,
                     {
-                        string::ctor_0(t_4.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_4.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_4.live()
                     },
                     &raw const (*this).effect_matcher_,
@@ -5182,7 +5070,7 @@ impl IsLoadFromObjectMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &raw const control_node,
                     {
-                        string::ctor_0(t_5.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_5.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     },
                     &raw const (*this).control_matcher_,
@@ -5193,11 +5081,11 @@ impl IsLoadFromObjectMatcher {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).index_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
-        Matcher::<MachineType, MachineType>::testing_dtor_9f0ac(&raw mut (*this).rep_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).index_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
+        <Matcher<MachineType>>::testing_dtor_9f0ac(&raw mut (*this).rep_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 }
@@ -5206,9 +5094,9 @@ impl IsLoadFromObjectMatcher {
 #[derive(Clone, Copy)]
 pub struct IsLoadImmutableMatcher {
     pub base: TestNodeMatcher,
-    pub rep_matcher_: Matcher<MachineType, MachineType>,
-    pub base_matcher_: Matcher<*mut Node, *mut Node>,
-    pub index_matcher_: Matcher<*mut Node, *mut Node>,
+    pub rep_matcher_: Matcher<MachineType>,
+    pub base_matcher_: Matcher<*mut Node>,
+    pub index_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -5242,23 +5130,23 @@ pub static IsLoadImmutableMatcher_VTABLE: rt::Const<(rt::VTable<IsLoadImmutableM
 impl IsLoadImmutableMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).index_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
-        Matcher::<MachineType, MachineType>::testing_dtor_9f0ac(&raw mut (*this).rep_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).index_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
+        <Matcher<MachineType>>::testing_dtor_9f0ac(&raw mut (*this).rep_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn new(
-        rep_matcher: *const Matcher<MachineType, MachineType>,
-        base_matcher: *const Matcher<*mut Node, *mut Node>,
-        index_matcher: *const Matcher<*mut Node, *mut Node>,
+        rep_matcher: *const Matcher<MachineType>,
+        base_matcher: *const Matcher<*mut Node>,
+        index_matcher: *const Matcher<*mut Node>,
     ) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(IrOpcode::kLoadImmutable),
-            rep_matcher_: Matcher::<MachineType, MachineType>::new_Matcher_MachineType_ref(rep_matcher),
-            base_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher),
-            index_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(index_matcher),
+            rep_matcher_: <Matcher<MachineType>>::new_Matcher_MachineType_ref(rep_matcher),
+            base_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher),
+            index_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(index_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) =
             &raw const IsLoadImmutableMatcher_VTABLE.0.0.slots as *const rt::Table;
@@ -5269,17 +5157,17 @@ impl IsLoadImmutableMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose rep (".as_ptr());
-        MatcherBase::<MachineType, MachineType>::internal_DescribeTo_ostream_ptr_const_87c54(
+        <MatcherBase<MachineType>>::internal_DescribeTo_ostream_ptr_const_87c54(
             &raw const (*this).rep_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), base (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).base_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and index (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).index_matcher_.base,
             os,
         );
@@ -5290,14 +5178,14 @@ impl IsLoadImmutableMatcher {
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
         let rep = LoadRepresentationOf(Node::op(node));
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
                 && PrintMatchAndExplain_MachineType(
                     &raw const rep,
                     {
-                        string::ctor_0(t_1.p(), c"rep".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_1.p(), c"rep".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_1.live()
                     },
                     &raw const (*this).rep_matcher_,
@@ -5306,7 +5194,7 @@ impl IsLoadImmutableMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &NodeProperties::GetValueInput(node, 0),
                     {
-                        string::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                     &raw const (*this).base_matcher_,
@@ -5315,7 +5203,7 @@ impl IsLoadImmutableMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &NodeProperties::GetValueInput(node, 1),
                     {
-                        string::ctor_0(t_3.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                     &raw const (*this).index_matcher_,
@@ -5329,12 +5217,12 @@ impl IsLoadImmutableMatcher {
 #[derive(Clone, Copy)]
 pub struct IsStoreMatcher {
     pub base: TestNodeMatcher,
-    pub rep_matcher_: Matcher<StoreRepresentation, StoreRepresentation>,
-    pub base_matcher_: Matcher<*mut Node, *mut Node>,
-    pub index_matcher_: Matcher<*mut Node, *mut Node>,
-    pub value_matcher_: Matcher<*mut Node, *mut Node>,
-    pub effect_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub rep_matcher_: Matcher<StoreRepresentation>,
+    pub base_matcher_: Matcher<*mut Node>,
+    pub index_matcher_: Matcher<*mut Node>,
+    pub value_matcher_: Matcher<*mut Node>,
+    pub effect_matcher_: Matcher<*mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -5369,32 +5257,32 @@ impl IsStoreMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose rep (".as_ptr());
-        MatcherBase::<StoreRepresentation, StoreRepresentation>::internal_DescribeTo_ostream_ptr_const_c0d37(
+        <MatcherBase<StoreRepresentation>>::internal_DescribeTo_ostream_ptr_const_c0d37(
             &raw const (*this).rep_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), base (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).base_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), index (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).index_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), value (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).value_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), effect (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).effect_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control_matcher_.base,
             os,
         );
@@ -5404,24 +5292,21 @@ impl IsStoreMatcher {
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        rep_matcher: *const Matcher<StoreRepresentation, StoreRepresentation>,
-        base_matcher: *const Matcher<*mut Node, *mut Node>,
-        index_matcher: *const Matcher<*mut Node, *mut Node>,
-        value_matcher: *const Matcher<*mut Node, *mut Node>,
-        effect_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
+        rep_matcher: *const Matcher<StoreRepresentation>,
+        base_matcher: *const Matcher<*mut Node>,
+        index_matcher: *const Matcher<*mut Node>,
+        value_matcher: *const Matcher<*mut Node>,
+        effect_matcher: *const Matcher<*mut Node>,
+        control_matcher: *const Matcher<*mut Node>,
     ) {
         *(this as *mut TestNodeMatcher) = TestNodeMatcher::new(IrOpcode::kStore);
         *(this as *mut *const rt::Table) = &raw const IsStoreMatcher_VTABLE.0.0.slots as *const rt::Table;
-        (*this).rep_matcher_ =
-            Matcher::<StoreRepresentation, StoreRepresentation>::new_Matcher_StoreRepresentation_ref(rep_matcher);
-        (*this).base_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher);
-        (*this).index_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(index_matcher);
-        (*this).value_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher);
-        (*this).effect_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
-        (*this).control_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
+        (*this).rep_matcher_ = <Matcher<StoreRepresentation>>::new_Matcher_StoreRepresentation_ref(rep_matcher);
+        (*this).base_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher);
+        (*this).index_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(index_matcher);
+        (*this).value_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher);
+        (*this).effect_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
+        (*this).control_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
     }
 
     #[inline]
@@ -5435,12 +5320,12 @@ impl IsStoreMatcher {
             control_node = NodeProperties::GetControlInput(node, 0);
         }
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_6, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
             TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
                 && PrintMatchAndExplain_StoreRepresentation(
                     OpParameter::<
@@ -5449,7 +5334,7 @@ impl IsStoreMatcher {
                         compiler_OpHash_b52b5<StoreRepresentation>,
                     >(Node::op(node)),
                     {
-                        string::ctor_0(t_1.p(), c"rep".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_1.p(), c"rep".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_1.live()
                     },
                     &raw const (*this).rep_matcher_,
@@ -5458,7 +5343,7 @@ impl IsStoreMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &NodeProperties::GetValueInput(node, 0),
                     {
-                        string::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                     &raw const (*this).base_matcher_,
@@ -5467,7 +5352,7 @@ impl IsStoreMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &NodeProperties::GetValueInput(node, 1),
                     {
-                        string::ctor_0(t_3.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                     &raw const (*this).index_matcher_,
@@ -5476,7 +5361,7 @@ impl IsStoreMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &NodeProperties::GetValueInput(node, 2),
                     {
-                        string::ctor_0(t_4.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_4.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_4.live()
                     },
                     &raw const (*this).value_matcher_,
@@ -5485,7 +5370,7 @@ impl IsStoreMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &raw const effect_node,
                     {
-                        string::ctor_0(t_5.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_5.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     },
                     &raw const (*this).effect_matcher_,
@@ -5494,7 +5379,7 @@ impl IsStoreMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &raw const control_node,
                     {
-                        string::ctor_0(t_6.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_6.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_6.live()
                     },
                     &raw const (*this).control_matcher_,
@@ -5505,12 +5390,12 @@ impl IsStoreMatcher {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).value_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).index_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
-        Matcher::<StoreRepresentation, StoreRepresentation>::testing_dtor_9f932(&raw mut (*this).rep_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).value_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).index_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
+        <Matcher<StoreRepresentation>>::testing_dtor_9f932(&raw mut (*this).rep_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 }
@@ -5519,12 +5404,12 @@ impl IsStoreMatcher {
 #[derive(Clone, Copy)]
 pub struct IsUnalignedStoreMatcher {
     pub base: TestNodeMatcher,
-    pub rep_matcher_: Matcher<MachineRepresentation, MachineRepresentation>,
-    pub base_matcher_: Matcher<*mut Node, *mut Node>,
-    pub index_matcher_: Matcher<*mut Node, *mut Node>,
-    pub value_matcher_: Matcher<*mut Node, *mut Node>,
-    pub effect_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub rep_matcher_: Matcher<MachineRepresentation>,
+    pub base_matcher_: Matcher<*mut Node>,
+    pub index_matcher_: Matcher<*mut Node>,
+    pub value_matcher_: Matcher<*mut Node>,
+    pub effect_matcher_: Matcher<*mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -5560,29 +5445,29 @@ impl IsUnalignedStoreMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose rep (".as_ptr());
-        MatcherBase::<u8, u8>::internal_DescribeTo_ostream_ptr_const_08f95(&raw const (*this).rep_matcher_.base, os);
+        <MatcherBase<u8>>::internal_DescribeTo_ostream_ptr_const_08f95(&raw const (*this).rep_matcher_.base, os);
         op_shl_char_traits_i8_i8_ptr(os, c"), base (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).base_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), index (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).index_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), value (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).value_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), effect (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).effect_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control_matcher_.base,
             os,
         );
@@ -5592,24 +5477,21 @@ impl IsUnalignedStoreMatcher {
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        rep_matcher: *const Matcher<MachineRepresentation, MachineRepresentation>,
-        base_matcher: *const Matcher<*mut Node, *mut Node>,
-        index_matcher: *const Matcher<*mut Node, *mut Node>,
-        value_matcher: *const Matcher<*mut Node, *mut Node>,
-        effect_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
+        rep_matcher: *const Matcher<MachineRepresentation>,
+        base_matcher: *const Matcher<*mut Node>,
+        index_matcher: *const Matcher<*mut Node>,
+        value_matcher: *const Matcher<*mut Node>,
+        effect_matcher: *const Matcher<*mut Node>,
+        control_matcher: *const Matcher<*mut Node>,
     ) {
         *(this as *mut TestNodeMatcher) = TestNodeMatcher::new(IrOpcode::kUnalignedStore);
         *(this as *mut *const rt::Table) = &raw const IsUnalignedStoreMatcher_VTABLE.0.0.slots as *const rt::Table;
-        (*this).rep_matcher_ =
-            Matcher::<MachineRepresentation, MachineRepresentation>::new_Matcher_MachineRepresentation_ref(rep_matcher);
-        (*this).base_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher);
-        (*this).index_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(index_matcher);
-        (*this).value_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher);
-        (*this).effect_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
-        (*this).control_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
+        (*this).rep_matcher_ = <Matcher<MachineRepresentation>>::new_Matcher_MachineRepresentation_ref(rep_matcher);
+        (*this).base_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher);
+        (*this).index_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(index_matcher);
+        (*this).value_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher);
+        (*this).effect_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
+        (*this).control_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
     }
 
     #[inline]
@@ -5623,19 +5505,19 @@ impl IsUnalignedStoreMatcher {
             control_node = NodeProperties::GetControlInput(node, 0);
         }
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_6, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
             TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
                 && PrintMatchAndExplain_MachineRepresentation(
                     OpParameter::<MachineRepresentation, compiler_OpEqualTo_686cf<u8>, compiler_OpHash_b52b5<u8>>(
                         Node::op(node),
                     ),
                     {
-                        string::ctor_0(t_1.p(), c"rep".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_1.p(), c"rep".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_1.live()
                     },
                     &raw const (*this).rep_matcher_,
@@ -5644,7 +5526,7 @@ impl IsUnalignedStoreMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &NodeProperties::GetValueInput(node, 0),
                     {
-                        string::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                     &raw const (*this).base_matcher_,
@@ -5653,7 +5535,7 @@ impl IsUnalignedStoreMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &NodeProperties::GetValueInput(node, 1),
                     {
-                        string::ctor_0(t_3.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                     &raw const (*this).index_matcher_,
@@ -5662,7 +5544,7 @@ impl IsUnalignedStoreMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &NodeProperties::GetValueInput(node, 2),
                     {
-                        string::ctor_0(t_4.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_4.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_4.live()
                     },
                     &raw const (*this).value_matcher_,
@@ -5671,7 +5553,7 @@ impl IsUnalignedStoreMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &raw const effect_node,
                     {
-                        string::ctor_0(t_5.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_5.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     },
                     &raw const (*this).effect_matcher_,
@@ -5680,7 +5562,7 @@ impl IsUnalignedStoreMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &raw const control_node,
                     {
-                        string::ctor_0(t_6.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_6.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_6.live()
                     },
                     &raw const (*this).control_matcher_,
@@ -5691,12 +5573,12 @@ impl IsUnalignedStoreMatcher {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).value_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).index_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
-        Matcher::<MachineRepresentation, MachineRepresentation>::testing_dtor_f0842(&raw mut (*this).rep_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).value_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).index_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
+        <Matcher<MachineRepresentation>>::testing_dtor_f0842(&raw mut (*this).rep_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 }
@@ -5705,12 +5587,12 @@ impl IsUnalignedStoreMatcher {
 #[derive(Clone, Copy)]
 pub struct IsStoreToObjectMatcher {
     pub base: TestNodeMatcher,
-    pub rep_matcher_: Matcher<ObjectAccess, ObjectAccess>,
-    pub base_matcher_: Matcher<*mut Node, *mut Node>,
-    pub index_matcher_: Matcher<*mut Node, *mut Node>,
-    pub value_matcher_: Matcher<*mut Node, *mut Node>,
-    pub effect_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub rep_matcher_: Matcher<ObjectAccess>,
+    pub base_matcher_: Matcher<*mut Node>,
+    pub index_matcher_: Matcher<*mut Node>,
+    pub value_matcher_: Matcher<*mut Node>,
+    pub effect_matcher_: Matcher<*mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -5746,32 +5628,32 @@ impl IsStoreToObjectMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose rep (".as_ptr());
-        MatcherBase::<ObjectAccess, ObjectAccess>::internal_DescribeTo_ostream_ptr_const_5eb74(
+        <MatcherBase<ObjectAccess>>::internal_DescribeTo_ostream_ptr_const_5eb74(
             &raw const (*this).rep_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), base (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).base_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), index (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).index_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), value (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).value_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), effect (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).effect_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control_matcher_.base,
             os,
         );
@@ -5781,23 +5663,21 @@ impl IsStoreToObjectMatcher {
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        rep_matcher: *const Matcher<ObjectAccess, ObjectAccess>,
-        base_matcher: *const Matcher<*mut Node, *mut Node>,
-        index_matcher: *const Matcher<*mut Node, *mut Node>,
-        value_matcher: *const Matcher<*mut Node, *mut Node>,
-        effect_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
+        rep_matcher: *const Matcher<ObjectAccess>,
+        base_matcher: *const Matcher<*mut Node>,
+        index_matcher: *const Matcher<*mut Node>,
+        value_matcher: *const Matcher<*mut Node>,
+        effect_matcher: *const Matcher<*mut Node>,
+        control_matcher: *const Matcher<*mut Node>,
     ) {
         *(this as *mut TestNodeMatcher) = TestNodeMatcher::new(IrOpcode::kStoreToObject);
         *(this as *mut *const rt::Table) = &raw const IsStoreToObjectMatcher_VTABLE.0.0.slots as *const rt::Table;
-        (*this).rep_matcher_ = Matcher::<ObjectAccess, ObjectAccess>::new_Matcher_ObjectAccess_ref(rep_matcher);
-        (*this).base_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher);
-        (*this).index_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(index_matcher);
-        (*this).value_matcher_ = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher);
-        (*this).effect_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
-        (*this).control_matcher_ =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
+        (*this).rep_matcher_ = <Matcher<ObjectAccess>>::new_Matcher_ObjectAccess_ref(rep_matcher);
+        (*this).base_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher);
+        (*this).index_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(index_matcher);
+        (*this).value_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(value_matcher);
+        (*this).effect_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher);
+        (*this).control_matcher_ = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher);
     }
 
     #[inline]
@@ -5811,12 +5691,12 @@ impl IsStoreToObjectMatcher {
             control_node = NodeProperties::GetControlInput(node, 0);
         }
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_6, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
             TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
                 && PrintMatchAndExplain_ObjectAccess(
                     OpParameter::<
@@ -5825,7 +5705,7 @@ impl IsStoreToObjectMatcher {
                         compiler_OpHash_b52b5<ObjectAccess>,
                     >(Node::op(node)),
                     {
-                        string::ctor_0(t_1.p(), c"rep".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_1.p(), c"rep".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_1.live()
                     },
                     &raw const (*this).rep_matcher_,
@@ -5834,7 +5714,7 @@ impl IsStoreToObjectMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &NodeProperties::GetValueInput(node, 0),
                     {
-                        string::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_2.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                     &raw const (*this).base_matcher_,
@@ -5843,7 +5723,7 @@ impl IsStoreToObjectMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &NodeProperties::GetValueInput(node, 1),
                     {
-                        string::ctor_0(t_3.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                     &raw const (*this).index_matcher_,
@@ -5852,7 +5732,7 @@ impl IsStoreToObjectMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &NodeProperties::GetValueInput(node, 2),
                     {
-                        string::ctor_0(t_4.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_4.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_4.live()
                     },
                     &raw const (*this).value_matcher_,
@@ -5861,7 +5741,7 @@ impl IsStoreToObjectMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &raw const effect_node,
                     {
-                        string::ctor_0(t_5.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_5.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     },
                     &raw const (*this).effect_matcher_,
@@ -5870,7 +5750,7 @@ impl IsStoreToObjectMatcher {
                 && PrintMatchAndExplain_Node_ptr(
                     &raw const control_node,
                     {
-                        string::ctor_0(t_6.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_6.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_6.live()
                     },
                     &raw const (*this).control_matcher_,
@@ -5881,12 +5761,12 @@ impl IsStoreToObjectMatcher {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).value_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).index_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
-        Matcher::<ObjectAccess, ObjectAccess>::testing_dtor_5d4e3(&raw mut (*this).rep_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).value_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).index_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
+        <Matcher<ObjectAccess>>::testing_dtor_5d4e3(&raw mut (*this).rep_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 }
@@ -5895,7 +5775,7 @@ impl IsStoreToObjectMatcher {
 #[derive(Clone, Copy)]
 pub struct IsStackSlotMatcher {
     pub base: TestNodeMatcher,
-    pub rep_matcher_: Matcher<StackSlotRepresentation, StackSlotRepresentation>,
+    pub rep_matcher_: Matcher<StackSlotRepresentation>,
 }
 
 #[repr(C)]
@@ -5929,18 +5809,15 @@ pub static IsStackSlotMatcher_VTABLE: rt::Const<(rt::VTable<IsStackSlotMatcher_v
 impl IsStackSlotMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<StackSlotRepresentation, StackSlotRepresentation>::testing_dtor_483a0(&raw mut (*this).rep_matcher_);
+        <Matcher<StackSlotRepresentation>>::testing_dtor_483a0(&raw mut (*this).rep_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
-    pub unsafe fn new(rep_matcher: *const Matcher<StackSlotRepresentation, StackSlotRepresentation>) -> Self {
+    pub unsafe fn new(rep_matcher: *const Matcher<StackSlotRepresentation>) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(IrOpcode::kStackSlot),
-            rep_matcher_:
-                Matcher::<StackSlotRepresentation, StackSlotRepresentation>::new_Matcher_StackSlotRepresentation_ref(
-                    rep_matcher,
-                ),
+            rep_matcher_: <Matcher<StackSlotRepresentation>>::new_Matcher_StackSlotRepresentation_ref(rep_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) = &raw const IsStackSlotMatcher_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -5950,7 +5827,7 @@ impl IsStackSlotMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose rep (".as_ptr());
-        MatcherBase::<StackSlotRepresentation, StackSlotRepresentation>::internal_DescribeTo_ostream_ptr_const_4514c(
+        <MatcherBase<StackSlotRepresentation>>::internal_DescribeTo_ostream_ptr_const_4514c(
             &raw const (*this).rep_matcher_.base,
             os,
         );
@@ -5959,12 +5836,12 @@ impl IsStackSlotMatcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_StackSlotRepresentation(
                 StackSlotRepresentationOf(Node::op(node)),
                 {
-                    string::ctor_0(t_1.p(), c"rep".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"rep".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).rep_matcher_,
@@ -5977,10 +5854,10 @@ impl IsStackSlotMatcher {
 #[derive(Clone, Copy)]
 pub struct IsToNumberMatcher {
     pub base: TestNodeMatcher,
-    pub base_matcher_: Matcher<*mut Node, *mut Node>,
-    pub context_matcher_: Matcher<*mut Node, *mut Node>,
-    pub effect_matcher_: Matcher<*mut Node, *mut Node>,
-    pub control_matcher_: Matcher<*mut Node, *mut Node>,
+    pub base_matcher_: Matcher<*mut Node>,
+    pub context_matcher_: Matcher<*mut Node>,
+    pub effect_matcher_: Matcher<*mut Node>,
+    pub control_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -6014,26 +5891,26 @@ pub static IsToNumberMatcher_VTABLE: rt::Const<(rt::VTable<IsToNumberMatcher_vta
 impl IsToNumberMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).context_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).control_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).effect_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).context_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).base_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn new(
-        base_matcher: *const Matcher<*mut Node, *mut Node>,
-        context_matcher: *const Matcher<*mut Node, *mut Node>,
-        effect_matcher: *const Matcher<*mut Node, *mut Node>,
-        control_matcher: *const Matcher<*mut Node, *mut Node>,
+        base_matcher: *const Matcher<*mut Node>,
+        context_matcher: *const Matcher<*mut Node>,
+        effect_matcher: *const Matcher<*mut Node>,
+        control_matcher: *const Matcher<*mut Node>,
     ) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(IrOpcode::kJSToNumber),
-            base_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher),
-            context_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(context_matcher),
-            effect_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher),
-            control_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
+            base_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(base_matcher),
+            context_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(context_matcher),
+            effect_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(effect_matcher),
+            control_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(control_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) = &raw const IsToNumberMatcher_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -6043,22 +5920,22 @@ impl IsToNumberMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose base (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).base_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), context (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).context_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c"), effect (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).effect_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and control (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).control_matcher_.base,
             os,
         );
@@ -6067,15 +5944,15 @@ impl IsToNumberMatcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 0),
                 {
-                    string::ctor_0(t_1.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"base".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).base_matcher_,
@@ -6084,7 +5961,7 @@ impl IsToNumberMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetContextInput(node),
                 {
-                    string::ctor_0(t_2.p(), c"context".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"context".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).context_matcher_,
@@ -6093,7 +5970,7 @@ impl IsToNumberMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetEffectInput(node, 0),
                 {
-                    string::ctor_0(t_3.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"effect".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 &raw const (*this).effect_matcher_,
@@ -6102,7 +5979,7 @@ impl IsToNumberMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetControlInput(node, 0),
                 {
-                    string::ctor_0(t_4.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_4.p(), c"control".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 },
                 &raw const (*this).control_matcher_,
@@ -6115,8 +5992,8 @@ impl IsToNumberMatcher {
 #[derive(Clone, Copy)]
 pub struct IsLoadContextNoCellMatcher {
     pub base: TestNodeMatcher,
-    pub access_matcher_: Matcher<ContextAccess, ContextAccess>,
-    pub context_matcher_: Matcher<*mut Node, *mut Node>,
+    pub access_matcher_: Matcher<ContextAccess>,
+    pub context_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -6150,20 +6027,20 @@ pub static IsLoadContextNoCellMatcher_VTABLE: rt::Const<(rt::VTable<IsLoadContex
 impl IsLoadContextNoCellMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).context_matcher_);
-        Matcher::<ContextAccess, ContextAccess>::testing_dtor_5b1d6(&raw mut (*this).access_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).context_matcher_);
+        <Matcher<ContextAccess>>::testing_dtor_5b1d6(&raw mut (*this).access_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn new(
-        access_matcher: *const Matcher<ContextAccess, ContextAccess>,
-        context_matcher: *const Matcher<*mut Node, *mut Node>,
+        access_matcher: *const Matcher<ContextAccess>,
+        context_matcher: *const Matcher<*mut Node>,
     ) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(IrOpcode::kJSLoadContextNoCell),
-            access_matcher_: Matcher::<ContextAccess, ContextAccess>::new_Matcher_ContextAccess_ref(access_matcher),
-            context_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(context_matcher),
+            access_matcher_: <Matcher<ContextAccess>>::new_Matcher_ContextAccess_ref(access_matcher),
+            context_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(context_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) =
             &raw const IsLoadContextNoCellMatcher_VTABLE.0.0.slots as *const rt::Table;
@@ -6174,12 +6051,12 @@ impl IsLoadContextNoCellMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose access (".as_ptr());
-        MatcherBase::<ContextAccess, ContextAccess>::internal_DescribeTo_ostream_ptr_const_2f6b9(
+        <MatcherBase<ContextAccess>>::internal_DescribeTo_ostream_ptr_const_2f6b9(
             &raw const (*this).access_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and context (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).context_matcher_.base,
             os,
         );
@@ -6188,13 +6065,13 @@ impl IsLoadContextNoCellMatcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_ContextAccess(
                 ContextAccessOf(Node::op(node)),
                 {
-                    string::ctor_0(t_1.p(), c"access".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"access".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).access_matcher_,
@@ -6203,7 +6080,7 @@ impl IsLoadContextNoCellMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetContextInput(node),
                 {
-                    string::ctor_0(t_2.p(), c"context".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"context".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).context_matcher_,
@@ -6216,10 +6093,10 @@ impl IsLoadContextNoCellMatcher {
 #[derive(Clone, Copy)]
 pub struct IsQuadopMatcher {
     pub base: TestNodeMatcher,
-    pub a_matcher_: Matcher<*mut Node, *mut Node>,
-    pub b_matcher_: Matcher<*mut Node, *mut Node>,
-    pub c_matcher_: Matcher<*mut Node, *mut Node>,
-    pub d_matcher_: Matcher<*mut Node, *mut Node>,
+    pub a_matcher_: Matcher<*mut Node>,
+    pub b_matcher_: Matcher<*mut Node>,
+    pub c_matcher_: Matcher<*mut Node>,
+    pub d_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -6252,27 +6129,27 @@ pub static IsQuadopMatcher_VTABLE: rt::Const<(rt::VTable<IsQuadopMatcher_vtable>
 impl IsQuadopMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).d_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).c_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).b_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).a_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).d_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).c_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).b_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).a_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn new(
         opcode: IrOpcode_Value,
-        a_matcher: *const Matcher<*mut Node, *mut Node>,
-        b_matcher: *const Matcher<*mut Node, *mut Node>,
-        c_matcher: *const Matcher<*mut Node, *mut Node>,
-        d_matcher: *const Matcher<*mut Node, *mut Node>,
+        a_matcher: *const Matcher<*mut Node>,
+        b_matcher: *const Matcher<*mut Node>,
+        c_matcher: *const Matcher<*mut Node>,
+        d_matcher: *const Matcher<*mut Node>,
     ) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(opcode),
-            a_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(a_matcher),
-            b_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(b_matcher),
-            c_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(c_matcher),
-            d_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(d_matcher),
+            a_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(a_matcher),
+            b_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(b_matcher),
+            c_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(c_matcher),
+            d_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(d_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) = &raw const IsQuadopMatcher_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -6282,39 +6159,27 @@ impl IsQuadopMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose a (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
-            &raw const (*this).a_matcher_.base,
-            os,
-        );
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(&raw const (*this).a_matcher_.base, os);
         op_shl_char_traits_i8_i8_ptr(os, c") and b (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
-            &raw const (*this).b_matcher_.base,
-            os,
-        );
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(&raw const (*this).b_matcher_.base, os);
         op_shl_char_traits_i8_i8_ptr(os, c") and c (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
-            &raw const (*this).c_matcher_.base,
-            os,
-        );
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(&raw const (*this).c_matcher_.base, os);
         op_shl_char_traits_i8_i8_ptr(os, c") and d (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
-            &raw const (*this).d_matcher_.base,
-            os,
-        );
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(&raw const (*this).d_matcher_.base, os);
         op_shl_char_traits_i8_i8_ptr(os, c")".as_ptr());
     }
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 0),
                 {
-                    string::ctor_0(t_1.p(), c"a".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"a".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).a_matcher_,
@@ -6323,7 +6188,7 @@ impl IsQuadopMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 1),
                 {
-                    string::ctor_0(t_2.p(), c"b".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"b".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).b_matcher_,
@@ -6332,7 +6197,7 @@ impl IsQuadopMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 2),
                 {
-                    string::ctor_0(t_3.p(), c"c".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"c".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 &raw const (*this).c_matcher_,
@@ -6341,7 +6206,7 @@ impl IsQuadopMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 3),
                 {
-                    string::ctor_0(t_4.p(), c"d".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_4.p(), c"d".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 },
                 &raw const (*this).d_matcher_,
@@ -6354,9 +6219,9 @@ impl IsQuadopMatcher {
 #[derive(Clone, Copy)]
 pub struct IsTernopMatcher {
     pub base: TestNodeMatcher,
-    pub lhs_matcher_: Matcher<*mut Node, *mut Node>,
-    pub mid_matcher_: Matcher<*mut Node, *mut Node>,
-    pub rhs_matcher_: Matcher<*mut Node, *mut Node>,
+    pub lhs_matcher_: Matcher<*mut Node>,
+    pub mid_matcher_: Matcher<*mut Node>,
+    pub rhs_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -6389,24 +6254,24 @@ pub static IsTernopMatcher_VTABLE: rt::Const<(rt::VTable<IsTernopMatcher_vtable>
 impl IsTernopMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).rhs_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).mid_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).lhs_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).rhs_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).mid_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).lhs_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn new(
         opcode: IrOpcode_Value,
-        lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-        mid_matcher: *const Matcher<*mut Node, *mut Node>,
-        rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+        lhs_matcher: *const Matcher<*mut Node>,
+        mid_matcher: *const Matcher<*mut Node>,
+        rhs_matcher: *const Matcher<*mut Node>,
     ) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(opcode),
-            lhs_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(lhs_matcher),
-            mid_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(mid_matcher),
-            rhs_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(rhs_matcher),
+            lhs_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(lhs_matcher),
+            mid_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(mid_matcher),
+            rhs_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(rhs_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) = &raw const IsTernopMatcher_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -6416,33 +6281,24 @@ impl IsTernopMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose lhs (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
-            &raw const (*this).lhs_matcher_.base,
-            os,
-        );
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(&raw const (*this).lhs_matcher_.base, os);
         op_shl_char_traits_i8_i8_ptr(os, c") and mid (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
-            &raw const (*this).mid_matcher_.base,
-            os,
-        );
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(&raw const (*this).mid_matcher_.base, os);
         op_shl_char_traits_i8_i8_ptr(os, c") and rhs (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
-            &raw const (*this).rhs_matcher_.base,
-            os,
-        );
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(&raw const (*this).rhs_matcher_.base, os);
         op_shl_char_traits_i8_i8_ptr(os, c")".as_ptr());
     }
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 0),
                 {
-                    string::ctor_0(t_1.p(), c"lhs".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"lhs".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).lhs_matcher_,
@@ -6451,7 +6307,7 @@ impl IsTernopMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 1),
                 {
-                    string::ctor_0(t_2.p(), c"mid".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"mid".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).mid_matcher_,
@@ -6460,7 +6316,7 @@ impl IsTernopMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 2),
                 {
-                    string::ctor_0(t_3.p(), c"rhs".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"rhs".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 &raw const (*this).rhs_matcher_,
@@ -6473,8 +6329,8 @@ impl IsTernopMatcher {
 #[derive(Clone, Copy)]
 pub struct IsBinopMatcher {
     pub base: TestNodeMatcher,
-    pub lhs_matcher_: Matcher<*mut Node, *mut Node>,
-    pub rhs_matcher_: Matcher<*mut Node, *mut Node>,
+    pub lhs_matcher_: Matcher<*mut Node>,
+    pub rhs_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -6507,21 +6363,21 @@ pub static IsBinopMatcher_VTABLE: rt::Const<(rt::VTable<IsBinopMatcher_vtable>,)
 impl IsBinopMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).rhs_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).lhs_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).rhs_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).lhs_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn new(
         opcode: IrOpcode_Value,
-        lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-        rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+        lhs_matcher: *const Matcher<*mut Node>,
+        rhs_matcher: *const Matcher<*mut Node>,
     ) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(opcode),
-            lhs_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(lhs_matcher),
-            rhs_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(rhs_matcher),
+            lhs_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(lhs_matcher),
+            rhs_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(rhs_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) = &raw const IsBinopMatcher_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -6531,27 +6387,21 @@ impl IsBinopMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose lhs (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
-            &raw const (*this).lhs_matcher_.base,
-            os,
-        );
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(&raw const (*this).lhs_matcher_.base, os);
         op_shl_char_traits_i8_i8_ptr(os, c") and rhs (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
-            &raw const (*this).rhs_matcher_.base,
-            os,
-        );
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(&raw const (*this).rhs_matcher_.base, os);
         op_shl_char_traits_i8_i8_ptr(os, c")".as_ptr());
     }
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 0),
                 {
-                    string::ctor_0(t_1.p(), c"lhs".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"lhs".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).lhs_matcher_,
@@ -6560,7 +6410,7 @@ impl IsBinopMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 1),
                 {
-                    string::ctor_0(t_2.p(), c"rhs".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"rhs".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).rhs_matcher_,
@@ -6573,9 +6423,9 @@ impl IsBinopMatcher {
 #[derive(Clone, Copy)]
 pub struct IsStringConcatMatcher {
     pub base: TestNodeMatcher,
-    pub length_matcher_: Matcher<*mut Node, *mut Node>,
-    pub lhs_matcher_: Matcher<*mut Node, *mut Node>,
-    pub rhs_matcher_: Matcher<*mut Node, *mut Node>,
+    pub length_matcher_: Matcher<*mut Node>,
+    pub lhs_matcher_: Matcher<*mut Node>,
+    pub rhs_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -6609,23 +6459,23 @@ pub static IsStringConcatMatcher_VTABLE: rt::Const<(rt::VTable<IsStringConcatMat
 impl IsStringConcatMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).rhs_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).lhs_matcher_);
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).length_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).rhs_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).lhs_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).length_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
     pub unsafe fn new(
-        length_matcher: *const Matcher<*mut Node, *mut Node>,
-        lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-        rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+        length_matcher: *const Matcher<*mut Node>,
+        lhs_matcher: *const Matcher<*mut Node>,
+        rhs_matcher: *const Matcher<*mut Node>,
     ) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(IrOpcode::kStringConcat),
-            length_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(length_matcher),
-            lhs_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(lhs_matcher),
-            rhs_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(rhs_matcher),
+            length_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(length_matcher),
+            lhs_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(lhs_matcher),
+            rhs_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(rhs_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) =
             &raw const IsStringConcatMatcher_VTABLE.0.0.slots as *const rt::Table;
@@ -6636,33 +6486,27 @@ impl IsStringConcatMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose length (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).length_matcher_.base,
             os,
         );
         op_shl_char_traits_i8_i8_ptr(os, c") and lhs (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
-            &raw const (*this).lhs_matcher_.base,
-            os,
-        );
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(&raw const (*this).lhs_matcher_.base, os);
         op_shl_char_traits_i8_i8_ptr(os, c") and rhs (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
-            &raw const (*this).rhs_matcher_.base,
-            os,
-        );
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(&raw const (*this).rhs_matcher_.base, os);
         op_shl_char_traits_i8_i8_ptr(os, c")".as_ptr());
     }
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 0),
                 {
-                    string::ctor_0(t_1.p(), c"length".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"length".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).length_matcher_,
@@ -6671,7 +6515,7 @@ impl IsStringConcatMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 1),
                 {
-                    string::ctor_0(t_2.p(), c"lhs".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"lhs".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 &raw const (*this).lhs_matcher_,
@@ -6680,7 +6524,7 @@ impl IsStringConcatMatcher {
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 2),
                 {
-                    string::ctor_0(t_3.p(), c"rhs".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"rhs".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 &raw const (*this).rhs_matcher_,
@@ -6693,7 +6537,7 @@ impl IsStringConcatMatcher {
 #[derive(Clone, Copy)]
 pub struct IsUnopMatcher {
     pub base: TestNodeMatcher,
-    pub input_matcher_: Matcher<*mut Node, *mut Node>,
+    pub input_matcher_: Matcher<*mut Node>,
 }
 
 #[repr(C)]
@@ -6726,15 +6570,15 @@ pub static IsUnopMatcher_VTABLE: rt::Const<(rt::VTable<IsUnopMatcher_vtable>,)> 
 impl IsUnopMatcher {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).input_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).input_matcher_);
         TestNodeMatcher::dtor(this as *mut TestNodeMatcher);
     }
 
     #[inline]
-    pub unsafe fn new(opcode: IrOpcode_Value, input_matcher: *const Matcher<*mut Node, *mut Node>) -> Self {
+    pub unsafe fn new(opcode: IrOpcode_Value, input_matcher: *const Matcher<*mut Node>) -> Self {
         let mut this = Self {
             base: TestNodeMatcher::new(opcode),
-            input_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(input_matcher),
+            input_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(input_matcher),
         };
         *(&raw mut this as *mut *const rt::Table) = &raw const IsUnopMatcher_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -6744,7 +6588,7 @@ impl IsUnopMatcher {
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         TestNodeMatcher::DescribeTo(this as *const TestNodeMatcher, os);
         op_shl_char_traits_i8_i8_ptr(os, c" whose input (".as_ptr());
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).input_matcher_.base,
             os,
         );
@@ -6753,12 +6597,12 @@ impl IsUnopMatcher {
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_Node_ptr(
                 &NodeProperties::GetValueInput(node, 0),
                 {
-                    string::ctor_0(t_1.p(), c"input".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"input".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).input_matcher_,
@@ -6820,21 +6664,18 @@ impl IsParameterMatcher {
     #[inline]
     pub unsafe fn DescribeTo(this: *const Self, os: *mut ostream) {
         op_shl_char_traits_i8_i8_ptr(os, c"is a Parameter node with index(".as_ptr());
-        MatcherBase::<i32, i32>::internal_DescribeTo_ostream_ptr_const_a6d1b(
-            &raw const (*this).index_matcher_.base,
-            os,
-        );
+        <MatcherBase<i32>>::internal_DescribeTo_ostream_ptr_const_a6d1b(&raw const (*this).index_matcher_.base, os);
         op_shl_char_traits_i8_i8_ptr(os, c")".as_ptr());
     }
 
     #[inline]
     pub unsafe fn MatchAndExplain(this: *const Self, node: *mut Node, listener: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         TestNodeMatcher::MatchAndExplain(this as *const TestNodeMatcher, node, listener)
             && PrintMatchAndExplain_i32(
                 &ParameterIndexOf(Node::op(node)),
                 {
-                    string::ctor_0(t_1.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"index".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 &raw const (*this).index_matcher_,
@@ -6843,7 +6684,7 @@ impl IsParameterMatcher {
     }
 }
 
-pub unsafe fn IsDead(ret: *mut Matcher<*mut Node, *mut Node>) {
+pub unsafe fn IsDead(ret: *mut Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         rt::new_at(
@@ -6853,7 +6694,7 @@ pub unsafe fn IsDead(ret: *mut Matcher<*mut Node, *mut Node>) {
     );
 }
 
-pub unsafe fn IsUnreachable(ret: *mut Matcher<*mut Node, *mut Node>) {
+pub unsafe fn IsUnreachable(ret: *mut Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         rt::new_at(
@@ -6863,7 +6704,7 @@ pub unsafe fn IsUnreachable(ret: *mut Matcher<*mut Node, *mut Node>) {
     );
 }
 
-pub unsafe fn IsThrow(ret: *mut Matcher<*mut Node, *mut Node>) {
+pub unsafe fn IsThrow(ret: *mut Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         rt::new_at(
@@ -6873,7 +6714,7 @@ pub unsafe fn IsThrow(ret: *mut Matcher<*mut Node, *mut Node>) {
     );
 }
 
-pub unsafe fn IsStart(ret: *mut Matcher<*mut Node, *mut Node>) {
+pub unsafe fn IsStart(ret: *mut Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         rt::new_at(
@@ -6883,7 +6724,7 @@ pub unsafe fn IsStart(ret: *mut Matcher<*mut Node, *mut Node>) {
     );
 }
 
-pub unsafe fn IsEnd(ret: *mut Matcher<*mut Node, *mut Node>, control0_matcher: *const Matcher<*mut Node, *mut Node>) {
+pub unsafe fn IsEnd(ret: *mut Matcher<*mut Node>, control0_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -6896,9 +6737,9 @@ pub unsafe fn IsEnd(ret: *mut Matcher<*mut Node, *mut Node>, control0_matcher: *
 }
 
 pub unsafe fn IsEnd_Matcher_Node_ptr_ref_Matcher_Node_ptr_ref(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    control0_matcher: *const Matcher<*mut Node, *mut Node>,
-    control1_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    control0_matcher: *const Matcher<*mut Node>,
+    control1_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -6912,10 +6753,10 @@ pub unsafe fn IsEnd_Matcher_Node_ptr_ref_Matcher_Node_ptr_ref(
 }
 
 pub unsafe fn IsEnd_Matcher_Node_ptr_ref_Matcher_Node_ptr_ref_Match(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    control0_matcher: *const Matcher<*mut Node, *mut Node>,
-    control1_matcher: *const Matcher<*mut Node, *mut Node>,
-    control2_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    control0_matcher: *const Matcher<*mut Node>,
+    control1_matcher: *const Matcher<*mut Node>,
+    control2_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -6927,9 +6768,9 @@ pub unsafe fn IsEnd_Matcher_Node_ptr_ref_Matcher_Node_ptr_ref_Match(
 }
 
 pub unsafe fn IsBranch(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    value_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    value_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -6943,9 +6784,9 @@ pub unsafe fn IsBranch(
 }
 
 pub unsafe fn IsMerge(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    control0_matcher: *const Matcher<*mut Node, *mut Node>,
-    control1_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    control0_matcher: *const Matcher<*mut Node>,
+    control1_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -6959,10 +6800,10 @@ pub unsafe fn IsMerge(
 }
 
 pub unsafe fn IsMerge_Matcher_Node_ptr_ref(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    control0_matcher: *const Matcher<*mut Node, *mut Node>,
-    control1_matcher: *const Matcher<*mut Node, *mut Node>,
-    control2_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    control0_matcher: *const Matcher<*mut Node>,
+    control1_matcher: *const Matcher<*mut Node>,
+    control2_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -6974,9 +6815,9 @@ pub unsafe fn IsMerge_Matcher_Node_ptr_ref(
 }
 
 pub unsafe fn IsLoop(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    control0_matcher: *const Matcher<*mut Node, *mut Node>,
-    control1_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    control0_matcher: *const Matcher<*mut Node>,
+    control1_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -6990,10 +6831,10 @@ pub unsafe fn IsLoop(
 }
 
 pub unsafe fn IsLoop_Matcher_Node_ptr_ref(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    control0_matcher: *const Matcher<*mut Node, *mut Node>,
-    control1_matcher: *const Matcher<*mut Node, *mut Node>,
-    control2_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    control0_matcher: *const Matcher<*mut Node>,
+    control1_matcher: *const Matcher<*mut Node>,
+    control2_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -7005,9 +6846,9 @@ pub unsafe fn IsLoop_Matcher_Node_ptr_ref(
 }
 
 pub unsafe fn IsLoopExitValue(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    rep_matcher: *mut Matcher<MachineRepresentation, MachineRepresentation>,
-    value_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    rep_matcher: *mut Matcher<MachineRepresentation>,
+    value_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -7020,7 +6861,7 @@ pub unsafe fn IsLoopExitValue(
     );
 }
 
-pub unsafe fn IsIfTrue(ret: *mut Matcher<*mut Node, *mut Node>, control_matcher: *const Matcher<*mut Node, *mut Node>) {
+pub unsafe fn IsIfTrue(ret: *mut Matcher<*mut Node>, control_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -7032,10 +6873,7 @@ pub unsafe fn IsIfTrue(ret: *mut Matcher<*mut Node, *mut Node>, control_matcher:
     );
 }
 
-pub unsafe fn IsIfFalse(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsIfFalse(ret: *mut Matcher<*mut Node>, control_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -7047,10 +6885,7 @@ pub unsafe fn IsIfFalse(
     );
 }
 
-pub unsafe fn IsIfSuccess(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsIfSuccess(ret: *mut Matcher<*mut Node>, control_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -7063,9 +6898,9 @@ pub unsafe fn IsIfSuccess(
 }
 
 pub unsafe fn IsSwitch(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    value_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    value_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -7079,9 +6914,9 @@ pub unsafe fn IsSwitch(
 }
 
 pub unsafe fn IsIfValue(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    value_matcher: *const Matcher<IfValueParameters, IfValueParameters>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    value_matcher: *const Matcher<IfValueParameters>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -7094,10 +6929,7 @@ pub unsafe fn IsIfValue(
     );
 }
 
-pub unsafe fn IsIfDefault(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsIfDefault(ret: *mut Matcher<*mut Node>, control_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -7109,10 +6941,7 @@ pub unsafe fn IsIfDefault(
     );
 }
 
-pub unsafe fn IsBeginRegion(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsBeginRegion(ret: *mut Matcher<*mut Node>, effect_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -7125,9 +6954,9 @@ pub unsafe fn IsBeginRegion(
 }
 
 pub unsafe fn IsFinishRegion(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    value_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    value_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -7141,10 +6970,10 @@ pub unsafe fn IsFinishRegion(
 }
 
 pub unsafe fn IsReturn(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    value_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    value_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsReturnMatcher>()) as *mut IsReturnMatcher;
     IsReturnMatcher::ctor(p_1, value_matcher, effect_matcher, control_matcher);
@@ -7152,11 +6981,11 @@ pub unsafe fn IsReturn(
 }
 
 pub unsafe fn IsReturn2(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    value_matcher: *const Matcher<*mut Node, *mut Node>,
-    value2_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    value_matcher: *const Matcher<*mut Node>,
+    value2_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -7168,9 +6997,9 @@ pub unsafe fn IsReturn2(
 }
 
 pub unsafe fn IsTerminate(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -7184,9 +7013,9 @@ pub unsafe fn IsTerminate(
 }
 
 pub unsafe fn IsTypeGuard(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    value_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    value_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -7199,16 +7028,13 @@ pub unsafe fn IsTypeGuard(
     );
 }
 
-pub unsafe fn IsExternalConstant(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    value_matcher: *const Matcher<ExternalReference, ExternalReference>,
-) {
+pub unsafe fn IsExternalConstant(ret: *mut Matcher<*mut Node>, value_matcher: *const Matcher<ExternalReference>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
-            rt::operator_new(size_of::<IsConstantMatcher_ExternalReference>())
-                as *mut IsConstantMatcher_ExternalReference,
-            IsConstantMatcher_ExternalReference::new_Matcher_ExternalReference_ref(
+            rt::operator_new(size_of::<IsConstantMatcher<ExternalReference>>())
+                as *mut IsConstantMatcher<ExternalReference>,
+            <IsConstantMatcher<ExternalReference>>::new_Matcher_ExternalReference_ref(
                 IrOpcode::kExternalConstant,
                 value_matcher,
             ),
@@ -7218,16 +7044,16 @@ pub unsafe fn IsExternalConstant(
     );
 }
 
-pub unsafe fn IsHeapConstant(ret: *mut Matcher<*mut Node, *mut Node>, value: Handle<HeapObject>) {
+pub unsafe fn IsHeapConstant(ret: *mut Matcher<*mut Node>, value: Handle<HeapObject>) {
     {
-        rt::temp!(t_2, Matcher_Handle_HeapObject);
+        rt::temp!(t_2, Matcher<Handle<HeapObject>>);
         MakeMatcher_Node_ptr(
             ret,
             &raw const (*rt::new_at(
-                rt::operator_new(size_of::<IsConstantMatcher_Handle_HeapObject>())
-                    as *mut IsConstantMatcher_Handle_HeapObject,
-                IsConstantMatcher_Handle_HeapObject::new_Matcher_Handle_HeapObject_ref(IrOpcode::kHeapConstant, {
-                    Matcher_Handle_HeapObject::ctor_Handle_HeapObject(t_2.p(), value);
+                rt::operator_new(size_of::<IsConstantMatcher<Handle<HeapObject>>>())
+                    as *mut IsConstantMatcher<Handle<HeapObject>>,
+                <IsConstantMatcher<Handle<HeapObject>>>::new_Matcher_Handle_HeapObject_ref(IrOpcode::kHeapConstant, {
+                    <Matcher<Handle<HeapObject>>>::ctor_Handle_HeapObject(t_2.p(), value);
                     t_2.live()
                 }),
             ))
@@ -7237,7 +7063,7 @@ pub unsafe fn IsHeapConstant(ret: *mut Matcher<*mut Node, *mut Node>, value: Han
     }
 }
 
-pub unsafe fn IsInt32Constant(ret: *mut Matcher<*mut Node, *mut Node>, value_matcher: *const Matcher_i32) {
+pub unsafe fn IsInt32Constant(ret: *mut Matcher<*mut Node>, value_matcher: *const Matcher_i32) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -7250,31 +7076,31 @@ pub unsafe fn IsInt32Constant(ret: *mut Matcher<*mut Node, *mut Node>, value_mat
     );
 }
 
-pub unsafe fn IsInt64Constant(ret: *mut Matcher<*mut Node, *mut Node>, value_matcher: *const Matcher<isize, isize>) {
+pub unsafe fn IsInt64Constant(ret: *mut Matcher<*mut Node>, value_matcher: *const Matcher<isize>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
-            rt::operator_new(size_of::<IsConstantMatcher_isize>()) as *mut IsConstantMatcher_isize,
-            IsConstantMatcher_isize::new_Matcher_isize_ref(IrOpcode::kInt64Constant, value_matcher),
+            rt::operator_new(size_of::<IsConstantMatcher<isize>>()) as *mut IsConstantMatcher<isize>,
+            <IsConstantMatcher<isize>>::new_Matcher_isize_ref(IrOpcode::kInt64Constant, value_matcher),
         ))
         .base
         .base,
     );
 }
 
-pub unsafe fn IsFloat32Constant(ret: *mut Matcher<*mut Node, *mut Node>, value_matcher: *const Matcher<f32, f32>) {
+pub unsafe fn IsFloat32Constant(ret: *mut Matcher<*mut Node>, value_matcher: *const Matcher<f32>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
-            rt::operator_new(size_of::<IsConstantMatcher_f32>()) as *mut IsConstantMatcher_f32,
-            IsConstantMatcher_f32::new(IrOpcode::kFloat32Constant, value_matcher),
+            rt::operator_new(size_of::<IsConstantMatcher<f32>>()) as *mut IsConstantMatcher<f32>,
+            <IsConstantMatcher<f32>>::new(IrOpcode::kFloat32Constant, value_matcher),
         ))
         .base
         .base,
     );
 }
 
-pub unsafe fn IsFloat64Constant(ret: *mut Matcher<*mut Node, *mut Node>, value_matcher: *const Matcher<f64, f64>) {
+pub unsafe fn IsFloat64Constant(ret: *mut Matcher<*mut Node>, value_matcher: *const Matcher<f64>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -7286,24 +7112,24 @@ pub unsafe fn IsFloat64Constant(ret: *mut Matcher<*mut Node, *mut Node>, value_m
     );
 }
 
-pub unsafe fn IsNumberConstant(ret: *mut Matcher<*mut Node, *mut Node>, value_matcher: *const Matcher<f64, f64>) {
+pub unsafe fn IsNumberConstant(ret: *mut Matcher<*mut Node>, value_matcher: *const Matcher<f64>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
-            rt::operator_new(size_of::<IsConstantMatcher_f64>()) as *mut IsConstantMatcher_f64,
-            IsConstantMatcher_f64::new_Matcher_f64_ref(IrOpcode::kNumberConstant, value_matcher),
+            rt::operator_new(size_of::<IsConstantMatcher<f64>>()) as *mut IsConstantMatcher<f64>,
+            <IsConstantMatcher<f64>>::new_Matcher_f64_ref(IrOpcode::kNumberConstant, value_matcher),
         ))
         .base
         .base,
     );
 }
 
-pub unsafe fn IsPointerConstant(ret: *mut Matcher<*mut Node, *mut Node>, value_matcher: *const Matcher<isize, isize>) {
+pub unsafe fn IsPointerConstant(ret: *mut Matcher<*mut Node>, value_matcher: *const Matcher<isize>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
-            rt::operator_new(size_of::<IsConstantMatcher_isize>()) as *mut IsConstantMatcher_isize,
-            IsConstantMatcher_isize::new_Matcher_isize_ref(IrOpcode::kPointerConstant, value_matcher),
+            rt::operator_new(size_of::<IsConstantMatcher<isize>>()) as *mut IsConstantMatcher<isize>,
+            <IsConstantMatcher<isize>>::new_Matcher_isize_ref(IrOpcode::kPointerConstant, value_matcher),
         ))
         .base
         .base,
@@ -7311,11 +7137,11 @@ pub unsafe fn IsPointerConstant(ret: *mut Matcher<*mut Node, *mut Node>, value_m
 }
 
 pub unsafe fn IsSelect(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    type_matcher: *const Matcher<MachineRepresentation, MachineRepresentation>,
-    value0_matcher: *const Matcher<*mut Node, *mut Node>,
-    value1_matcher: *const Matcher<*mut Node, *mut Node>,
-    value2_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    type_matcher: *const Matcher<MachineRepresentation>,
+    value0_matcher: *const Matcher<*mut Node>,
+    value1_matcher: *const Matcher<*mut Node>,
+    value2_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -7327,11 +7153,11 @@ pub unsafe fn IsSelect(
 }
 
 pub unsafe fn IsPhi(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    type_matcher: *const Matcher<MachineRepresentation, MachineRepresentation>,
-    value0_matcher: *const Matcher<*mut Node, *mut Node>,
-    value1_matcher: *const Matcher<*mut Node, *mut Node>,
-    merge_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    type_matcher: *const Matcher<MachineRepresentation>,
+    value0_matcher: *const Matcher<*mut Node>,
+    value1_matcher: *const Matcher<*mut Node>,
+    merge_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -7343,12 +7169,12 @@ pub unsafe fn IsPhi(
 }
 
 pub unsafe fn IsPhi_Matcher_Node_ptr_ref(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    type_matcher: *const Matcher<MachineRepresentation, MachineRepresentation>,
-    value0_matcher: *const Matcher<*mut Node, *mut Node>,
-    value1_matcher: *const Matcher<*mut Node, *mut Node>,
-    value2_matcher: *const Matcher<*mut Node, *mut Node>,
-    merge_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    type_matcher: *const Matcher<MachineRepresentation>,
+    value0_matcher: *const Matcher<*mut Node>,
+    value1_matcher: *const Matcher<*mut Node>,
+    value2_matcher: *const Matcher<*mut Node>,
+    merge_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsPhi2Matcher>()) as *mut IsPhi2Matcher;
     IsPhi2Matcher::ctor(p_1, type_matcher, value0_matcher, value1_matcher, value2_matcher, merge_matcher);
@@ -7356,10 +7182,10 @@ pub unsafe fn IsPhi_Matcher_Node_ptr_ref(
 }
 
 pub unsafe fn IsEffectPhi(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    effect0_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect1_matcher: *const Matcher<*mut Node, *mut Node>,
-    merge_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    effect0_matcher: *const Matcher<*mut Node>,
+    effect1_matcher: *const Matcher<*mut Node>,
+    merge_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -7371,9 +7197,9 @@ pub unsafe fn IsEffectPhi(
 }
 
 pub unsafe fn IsProjection(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    index_matcher: *const Matcher<usize, usize>,
-    base_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    index_matcher: *const Matcher<usize>,
+    base_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -7387,11 +7213,11 @@ pub unsafe fn IsProjection(
 }
 
 pub unsafe fn IsCall(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    descriptor_matcher: *const Matcher<*const CallDescriptor, *const CallDescriptor>,
-    value0_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    descriptor_matcher: *const Matcher<*const CallDescriptor>,
+    value0_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let mut value_matchers = vector_Matcher_Node_ptr::new();
     let _value_matchers = rt::guard(&raw mut value_matchers);
@@ -7402,12 +7228,12 @@ pub unsafe fn IsCall(
 }
 
 pub unsafe fn compiler_IsCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_No_8d61d(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    descriptor_matcher: *const Matcher<*const CallDescriptor, *const CallDescriptor>,
-    value0_matcher: *const Matcher<*mut Node, *mut Node>,
-    value1_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    descriptor_matcher: *const Matcher<*const CallDescriptor>,
+    value0_matcher: *const Matcher<*mut Node>,
+    value1_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let mut value_matchers = vector_Matcher_Node_ptr::new();
     let _value_matchers = rt::guard(&raw mut value_matchers);
@@ -7419,13 +7245,13 @@ pub unsafe fn compiler_IsCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_No_8d
 }
 
 pub unsafe fn compiler_IsCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_No_23bdd(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    descriptor_matcher: *const Matcher<*const CallDescriptor, *const CallDescriptor>,
-    value0_matcher: *const Matcher<*mut Node, *mut Node>,
-    value1_matcher: *const Matcher<*mut Node, *mut Node>,
-    value2_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    descriptor_matcher: *const Matcher<*const CallDescriptor>,
+    value0_matcher: *const Matcher<*mut Node>,
+    value1_matcher: *const Matcher<*mut Node>,
+    value2_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let mut value_matchers = vector_Matcher_Node_ptr::new();
     let _value_matchers = rt::guard(&raw mut value_matchers);
@@ -7438,14 +7264,14 @@ pub unsafe fn compiler_IsCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_No_23
 }
 
 pub unsafe fn compiler_IsCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_No_5dcb5(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    descriptor_matcher: *const Matcher<*const CallDescriptor, *const CallDescriptor>,
-    value0_matcher: *const Matcher<*mut Node, *mut Node>,
-    value1_matcher: *const Matcher<*mut Node, *mut Node>,
-    value2_matcher: *const Matcher<*mut Node, *mut Node>,
-    value3_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    descriptor_matcher: *const Matcher<*const CallDescriptor>,
+    value0_matcher: *const Matcher<*mut Node>,
+    value1_matcher: *const Matcher<*mut Node>,
+    value2_matcher: *const Matcher<*mut Node>,
+    value3_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let mut value_matchers = vector_Matcher_Node_ptr::new();
     let _value_matchers = rt::guard(&raw mut value_matchers);
@@ -7459,15 +7285,15 @@ pub unsafe fn compiler_IsCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_No_5d
 }
 
 pub unsafe fn compiler_IsCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_No_17dcd(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    descriptor_matcher: *const Matcher<*const CallDescriptor, *const CallDescriptor>,
-    value0_matcher: *const Matcher<*mut Node, *mut Node>,
-    value1_matcher: *const Matcher<*mut Node, *mut Node>,
-    value2_matcher: *const Matcher<*mut Node, *mut Node>,
-    value3_matcher: *const Matcher<*mut Node, *mut Node>,
-    value4_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    descriptor_matcher: *const Matcher<*const CallDescriptor>,
+    value0_matcher: *const Matcher<*mut Node>,
+    value1_matcher: *const Matcher<*mut Node>,
+    value2_matcher: *const Matcher<*mut Node>,
+    value3_matcher: *const Matcher<*mut Node>,
+    value4_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let mut value_matchers = vector_Matcher_Node_ptr::new();
     let _value_matchers = rt::guard(&raw mut value_matchers);
@@ -7482,16 +7308,16 @@ pub unsafe fn compiler_IsCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_No_17
 }
 
 pub unsafe fn compiler_IsCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_No_3a4a8(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    descriptor_matcher: *const Matcher<*const CallDescriptor, *const CallDescriptor>,
-    value0_matcher: *const Matcher<*mut Node, *mut Node>,
-    value1_matcher: *const Matcher<*mut Node, *mut Node>,
-    value2_matcher: *const Matcher<*mut Node, *mut Node>,
-    value3_matcher: *const Matcher<*mut Node, *mut Node>,
-    value4_matcher: *const Matcher<*mut Node, *mut Node>,
-    value5_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    descriptor_matcher: *const Matcher<*const CallDescriptor>,
+    value0_matcher: *const Matcher<*mut Node>,
+    value1_matcher: *const Matcher<*mut Node>,
+    value2_matcher: *const Matcher<*mut Node>,
+    value3_matcher: *const Matcher<*mut Node>,
+    value4_matcher: *const Matcher<*mut Node>,
+    value5_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let mut value_matchers = vector_Matcher_Node_ptr::new();
     let _value_matchers = rt::guard(&raw mut value_matchers);
@@ -7507,17 +7333,17 @@ pub unsafe fn compiler_IsCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_No_3a
 }
 
 pub unsafe fn compiler_IsCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_No_df2ce(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    descriptor_matcher: *const Matcher<*const CallDescriptor, *const CallDescriptor>,
-    value0_matcher: *const Matcher<*mut Node, *mut Node>,
-    value1_matcher: *const Matcher<*mut Node, *mut Node>,
-    value2_matcher: *const Matcher<*mut Node, *mut Node>,
-    value3_matcher: *const Matcher<*mut Node, *mut Node>,
-    value4_matcher: *const Matcher<*mut Node, *mut Node>,
-    value5_matcher: *const Matcher<*mut Node, *mut Node>,
-    value6_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    descriptor_matcher: *const Matcher<*const CallDescriptor>,
+    value0_matcher: *const Matcher<*mut Node>,
+    value1_matcher: *const Matcher<*mut Node>,
+    value2_matcher: *const Matcher<*mut Node>,
+    value3_matcher: *const Matcher<*mut Node>,
+    value4_matcher: *const Matcher<*mut Node>,
+    value5_matcher: *const Matcher<*mut Node>,
+    value6_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let mut value_matchers = vector_Matcher_Node_ptr::new();
     let _value_matchers = rt::guard(&raw mut value_matchers);
@@ -7534,12 +7360,12 @@ pub unsafe fn compiler_IsCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_No_df
 }
 
 pub unsafe fn IsTailCall(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    descriptor_matcher: *const Matcher<*const CallDescriptor, *const CallDescriptor>,
-    value0_matcher: *const Matcher<*mut Node, *mut Node>,
-    value1_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    descriptor_matcher: *const Matcher<*const CallDescriptor>,
+    value0_matcher: *const Matcher<*mut Node>,
+    value1_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let mut value_matchers = vector_Matcher_Node_ptr::new();
     let _value_matchers = rt::guard(&raw mut value_matchers);
@@ -7551,13 +7377,13 @@ pub unsafe fn IsTailCall(
 }
 
 pub unsafe fn compiler_IsTailCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_No_5dd82(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    descriptor_matcher: *const Matcher<*const CallDescriptor, *const CallDescriptor>,
-    value0_matcher: *const Matcher<*mut Node, *mut Node>,
-    value1_matcher: *const Matcher<*mut Node, *mut Node>,
-    value2_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    descriptor_matcher: *const Matcher<*const CallDescriptor>,
+    value0_matcher: *const Matcher<*mut Node>,
+    value1_matcher: *const Matcher<*mut Node>,
+    value2_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let mut value_matchers = vector_Matcher_Node_ptr::new();
     let _value_matchers = rt::guard(&raw mut value_matchers);
@@ -7570,14 +7396,14 @@ pub unsafe fn compiler_IsTailCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_N
 }
 
 pub unsafe fn compiler_IsTailCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_No_07bc6(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    descriptor_matcher: *const Matcher<*const CallDescriptor, *const CallDescriptor>,
-    value0_matcher: *const Matcher<*mut Node, *mut Node>,
-    value1_matcher: *const Matcher<*mut Node, *mut Node>,
-    value2_matcher: *const Matcher<*mut Node, *mut Node>,
-    value3_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    descriptor_matcher: *const Matcher<*const CallDescriptor>,
+    value0_matcher: *const Matcher<*mut Node>,
+    value1_matcher: *const Matcher<*mut Node>,
+    value2_matcher: *const Matcher<*mut Node>,
+    value3_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let mut value_matchers = vector_Matcher_Node_ptr::new();
     let _value_matchers = rt::guard(&raw mut value_matchers);
@@ -7591,15 +7417,15 @@ pub unsafe fn compiler_IsTailCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_N
 }
 
 pub unsafe fn compiler_IsTailCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_No_4d2a7(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    descriptor_matcher: *const Matcher<*const CallDescriptor, *const CallDescriptor>,
-    value0_matcher: *const Matcher<*mut Node, *mut Node>,
-    value1_matcher: *const Matcher<*mut Node, *mut Node>,
-    value2_matcher: *const Matcher<*mut Node, *mut Node>,
-    value3_matcher: *const Matcher<*mut Node, *mut Node>,
-    value4_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    descriptor_matcher: *const Matcher<*const CallDescriptor>,
+    value0_matcher: *const Matcher<*mut Node>,
+    value1_matcher: *const Matcher<*mut Node>,
+    value2_matcher: *const Matcher<*mut Node>,
+    value3_matcher: *const Matcher<*mut Node>,
+    value4_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let mut value_matchers = vector_Matcher_Node_ptr::new();
     let _value_matchers = rt::guard(&raw mut value_matchers);
@@ -7614,16 +7440,16 @@ pub unsafe fn compiler_IsTailCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_N
 }
 
 pub unsafe fn compiler_IsTailCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_No_f1622(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    descriptor_matcher: *const Matcher<*const CallDescriptor, *const CallDescriptor>,
-    value0_matcher: *const Matcher<*mut Node, *mut Node>,
-    value1_matcher: *const Matcher<*mut Node, *mut Node>,
-    value2_matcher: *const Matcher<*mut Node, *mut Node>,
-    value3_matcher: *const Matcher<*mut Node, *mut Node>,
-    value4_matcher: *const Matcher<*mut Node, *mut Node>,
-    value5_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    descriptor_matcher: *const Matcher<*const CallDescriptor>,
+    value0_matcher: *const Matcher<*mut Node>,
+    value1_matcher: *const Matcher<*mut Node>,
+    value2_matcher: *const Matcher<*mut Node>,
+    value3_matcher: *const Matcher<*mut Node>,
+    value4_matcher: *const Matcher<*mut Node>,
+    value5_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let mut value_matchers = vector_Matcher_Node_ptr::new();
     let _value_matchers = rt::guard(&raw mut value_matchers);
@@ -7639,17 +7465,17 @@ pub unsafe fn compiler_IsTailCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_N
 }
 
 pub unsafe fn compiler_IsTailCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_No_9b176(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    descriptor_matcher: *const Matcher<*const CallDescriptor, *const CallDescriptor>,
-    value0_matcher: *const Matcher<*mut Node, *mut Node>,
-    value1_matcher: *const Matcher<*mut Node, *mut Node>,
-    value2_matcher: *const Matcher<*mut Node, *mut Node>,
-    value3_matcher: *const Matcher<*mut Node, *mut Node>,
-    value4_matcher: *const Matcher<*mut Node, *mut Node>,
-    value5_matcher: *const Matcher<*mut Node, *mut Node>,
-    value6_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    descriptor_matcher: *const Matcher<*const CallDescriptor>,
+    value0_matcher: *const Matcher<*mut Node>,
+    value1_matcher: *const Matcher<*mut Node>,
+    value2_matcher: *const Matcher<*mut Node>,
+    value3_matcher: *const Matcher<*mut Node>,
+    value4_matcher: *const Matcher<*mut Node>,
+    value5_matcher: *const Matcher<*mut Node>,
+    value6_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let mut value_matchers = vector_Matcher_Node_ptr::new();
     let _value_matchers = rt::guard(&raw mut value_matchers);
@@ -7666,18 +7492,18 @@ pub unsafe fn compiler_IsTailCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_N
 }
 
 pub unsafe fn compiler_IsTailCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_No_bf18d(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    descriptor_matcher: *const Matcher<*const CallDescriptor, *const CallDescriptor>,
-    value0_matcher: *const Matcher<*mut Node, *mut Node>,
-    value1_matcher: *const Matcher<*mut Node, *mut Node>,
-    value2_matcher: *const Matcher<*mut Node, *mut Node>,
-    value3_matcher: *const Matcher<*mut Node, *mut Node>,
-    value4_matcher: *const Matcher<*mut Node, *mut Node>,
-    value5_matcher: *const Matcher<*mut Node, *mut Node>,
-    value6_matcher: *const Matcher<*mut Node, *mut Node>,
-    value7_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    descriptor_matcher: *const Matcher<*const CallDescriptor>,
+    value0_matcher: *const Matcher<*mut Node>,
+    value1_matcher: *const Matcher<*mut Node>,
+    value2_matcher: *const Matcher<*mut Node>,
+    value3_matcher: *const Matcher<*mut Node>,
+    value4_matcher: *const Matcher<*mut Node>,
+    value5_matcher: *const Matcher<*mut Node>,
+    value6_matcher: *const Matcher<*mut Node>,
+    value7_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let mut value_matchers = vector_Matcher_Node_ptr::new();
     let _value_matchers = rt::guard(&raw mut value_matchers);
@@ -7695,12 +7521,12 @@ pub unsafe fn compiler_IsTailCall_Matcher_const_CallDescriptor_ptr_ref_Matcher_N
 }
 
 pub unsafe fn IsSpeculativeAdditiveSafeIntegerAdd(
-    ret: *mut Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
     hint_matcher: *const Matcher_NumberOperationHint,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsSpeculativeBinopMatcher>()) as *mut IsSpeculativeBinopMatcher;
     IsSpeculativeBinopMatcher::ctor(
@@ -7716,12 +7542,12 @@ pub unsafe fn IsSpeculativeAdditiveSafeIntegerAdd(
 }
 
 pub unsafe fn IsSpeculativeAdditiveSafeIntegerSubtract(
-    ret: *mut Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
     hint_matcher: *const Matcher_NumberOperationHint,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsSpeculativeBinopMatcher>()) as *mut IsSpeculativeBinopMatcher;
     IsSpeculativeBinopMatcher::ctor(
@@ -7737,12 +7563,12 @@ pub unsafe fn IsSpeculativeAdditiveSafeIntegerSubtract(
 }
 
 pub unsafe fn IsSpeculativeNumberAdd(
-    ret: *mut Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
     hint_matcher: *const Matcher_NumberOperationHint,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsSpeculativeBinopMatcher>()) as *mut IsSpeculativeBinopMatcher;
     IsSpeculativeBinopMatcher::ctor(
@@ -7758,12 +7584,12 @@ pub unsafe fn IsSpeculativeNumberAdd(
 }
 
 pub unsafe fn IsSpeculativeNumberBitwiseAnd(
-    ret: *mut Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
     hint_matcher: *const Matcher_NumberOperationHint,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsSpeculativeBinopMatcher>()) as *mut IsSpeculativeBinopMatcher;
     IsSpeculativeBinopMatcher::ctor(
@@ -7779,12 +7605,12 @@ pub unsafe fn IsSpeculativeNumberBitwiseAnd(
 }
 
 pub unsafe fn IsSpeculativeNumberBitwiseOr(
-    ret: *mut Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
     hint_matcher: *const Matcher_NumberOperationHint,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsSpeculativeBinopMatcher>()) as *mut IsSpeculativeBinopMatcher;
     IsSpeculativeBinopMatcher::ctor(
@@ -7800,12 +7626,12 @@ pub unsafe fn IsSpeculativeNumberBitwiseOr(
 }
 
 pub unsafe fn IsSpeculativeNumberBitwiseXor(
-    ret: *mut Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
     hint_matcher: *const Matcher_NumberOperationHint,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsSpeculativeBinopMatcher>()) as *mut IsSpeculativeBinopMatcher;
     IsSpeculativeBinopMatcher::ctor(
@@ -7821,12 +7647,12 @@ pub unsafe fn IsSpeculativeNumberBitwiseXor(
 }
 
 pub unsafe fn IsSpeculativeNumberDivide(
-    ret: *mut Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
     hint_matcher: *const Matcher_NumberOperationHint,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsSpeculativeBinopMatcher>()) as *mut IsSpeculativeBinopMatcher;
     IsSpeculativeBinopMatcher::ctor(
@@ -7842,12 +7668,12 @@ pub unsafe fn IsSpeculativeNumberDivide(
 }
 
 pub unsafe fn IsSpeculativeNumberModulus(
-    ret: *mut Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
     hint_matcher: *const Matcher_NumberOperationHint,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsSpeculativeBinopMatcher>()) as *mut IsSpeculativeBinopMatcher;
     IsSpeculativeBinopMatcher::ctor(
@@ -7863,12 +7689,12 @@ pub unsafe fn IsSpeculativeNumberModulus(
 }
 
 pub unsafe fn IsSpeculativeNumberMultiply(
-    ret: *mut Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
     hint_matcher: *const Matcher_NumberOperationHint,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsSpeculativeBinopMatcher>()) as *mut IsSpeculativeBinopMatcher;
     IsSpeculativeBinopMatcher::ctor(
@@ -7884,12 +7710,12 @@ pub unsafe fn IsSpeculativeNumberMultiply(
 }
 
 pub unsafe fn IsSpeculativeNumberPow(
-    ret: *mut Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
     hint_matcher: *const Matcher_NumberOperationHint,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsSpeculativeBinopMatcher>()) as *mut IsSpeculativeBinopMatcher;
     IsSpeculativeBinopMatcher::ctor(
@@ -7905,12 +7731,12 @@ pub unsafe fn IsSpeculativeNumberPow(
 }
 
 pub unsafe fn IsSpeculativeNumberShiftLeft(
-    ret: *mut Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
     hint_matcher: *const Matcher_NumberOperationHint,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsSpeculativeBinopMatcher>()) as *mut IsSpeculativeBinopMatcher;
     IsSpeculativeBinopMatcher::ctor(
@@ -7926,12 +7752,12 @@ pub unsafe fn IsSpeculativeNumberShiftLeft(
 }
 
 pub unsafe fn IsSpeculativeNumberShiftRight(
-    ret: *mut Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
     hint_matcher: *const Matcher_NumberOperationHint,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsSpeculativeBinopMatcher>()) as *mut IsSpeculativeBinopMatcher;
     IsSpeculativeBinopMatcher::ctor(
@@ -7947,12 +7773,12 @@ pub unsafe fn IsSpeculativeNumberShiftRight(
 }
 
 pub unsafe fn IsSpeculativeNumberShiftRightLogical(
-    ret: *mut Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
     hint_matcher: *const Matcher_NumberOperationHint,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsSpeculativeBinopMatcher>()) as *mut IsSpeculativeBinopMatcher;
     IsSpeculativeBinopMatcher::ctor(
@@ -7968,12 +7794,12 @@ pub unsafe fn IsSpeculativeNumberShiftRightLogical(
 }
 
 pub unsafe fn IsSpeculativeNumberSubtract(
-    ret: *mut Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
     hint_matcher: *const Matcher_NumberOperationHint,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsSpeculativeBinopMatcher>()) as *mut IsSpeculativeBinopMatcher;
     IsSpeculativeBinopMatcher::ctor(
@@ -7989,12 +7815,12 @@ pub unsafe fn IsSpeculativeNumberSubtract(
 }
 
 pub unsafe fn IsSpeculativeSmallIntegerAdd(
-    ret: *mut Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
     hint_matcher: *const Matcher_NumberOperationHint,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsSpeculativeBinopMatcher>()) as *mut IsSpeculativeBinopMatcher;
     IsSpeculativeBinopMatcher::ctor(
@@ -8010,12 +7836,12 @@ pub unsafe fn IsSpeculativeSmallIntegerAdd(
 }
 
 pub unsafe fn IsSpeculativeSmallIntegerSubtract(
-    ret: *mut Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
     hint_matcher: *const Matcher_NumberOperationHint,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsSpeculativeBinopMatcher>()) as *mut IsSpeculativeBinopMatcher;
     IsSpeculativeBinopMatcher::ctor(
@@ -8031,12 +7857,12 @@ pub unsafe fn IsSpeculativeSmallIntegerSubtract(
 }
 
 pub unsafe fn IsSpeculativeNumberEqual(
-    ret: *mut Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
     hint_matcher: *const Matcher_NumberOperationHint,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsSpeculativeBinopMatcher>()) as *mut IsSpeculativeBinopMatcher;
     IsSpeculativeBinopMatcher::ctor(
@@ -8052,12 +7878,12 @@ pub unsafe fn IsSpeculativeNumberEqual(
 }
 
 pub unsafe fn IsSpeculativeNumberLessThan(
-    ret: *mut Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
     hint_matcher: *const Matcher_NumberOperationHint,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsSpeculativeBinopMatcher>()) as *mut IsSpeculativeBinopMatcher;
     IsSpeculativeBinopMatcher::ctor(
@@ -8073,12 +7899,12 @@ pub unsafe fn IsSpeculativeNumberLessThan(
 }
 
 pub unsafe fn IsSpeculativeNumberLessThanOrEqual(
-    ret: *mut Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
     hint_matcher: *const Matcher_NumberOperationHint,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsSpeculativeBinopMatcher>()) as *mut IsSpeculativeBinopMatcher;
     IsSpeculativeBinopMatcher::ctor(
@@ -8094,10 +7920,10 @@ pub unsafe fn IsSpeculativeNumberLessThanOrEqual(
 }
 
 pub unsafe fn IsStringConcat(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    length_matcher: *const Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    length_matcher: *const Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8109,10 +7935,10 @@ pub unsafe fn IsStringConcat(
 }
 
 pub unsafe fn IsAllocate(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    size_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    size_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8124,11 +7950,11 @@ pub unsafe fn IsAllocate(
 }
 
 pub unsafe fn IsLoadField(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    access_matcher: *const Matcher<FieldAccess, FieldAccess>,
-    base_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    access_matcher: *const Matcher<FieldAccess>,
+    base_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8140,12 +7966,12 @@ pub unsafe fn IsLoadField(
 }
 
 pub unsafe fn IsStoreField(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    access_matcher: *const Matcher<FieldAccess, FieldAccess>,
-    base_matcher: *const Matcher<*mut Node, *mut Node>,
-    value_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    access_matcher: *const Matcher<FieldAccess>,
+    base_matcher: *const Matcher<*mut Node>,
+    value_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsStoreFieldMatcher>()) as *mut IsStoreFieldMatcher;
     IsStoreFieldMatcher::ctor(p_1, access_matcher, base_matcher, value_matcher, effect_matcher, control_matcher);
@@ -8153,12 +7979,12 @@ pub unsafe fn IsStoreField(
 }
 
 pub unsafe fn IsLoadElement(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    access_matcher: *const Matcher<ElementAccess, ElementAccess>,
-    base_matcher: *const Matcher<*mut Node, *mut Node>,
-    index_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    access_matcher: *const Matcher<ElementAccess>,
+    base_matcher: *const Matcher<*mut Node>,
+    index_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsLoadElementMatcher>()) as *mut IsLoadElementMatcher;
     IsLoadElementMatcher::ctor(p_1, access_matcher, base_matcher, index_matcher, effect_matcher, control_matcher);
@@ -8166,13 +7992,13 @@ pub unsafe fn IsLoadElement(
 }
 
 pub unsafe fn IsStoreElement(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    access_matcher: *const Matcher<ElementAccess, ElementAccess>,
-    base_matcher: *const Matcher<*mut Node, *mut Node>,
-    index_matcher: *const Matcher<*mut Node, *mut Node>,
-    value_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    access_matcher: *const Matcher<ElementAccess>,
+    base_matcher: *const Matcher<*mut Node>,
+    index_matcher: *const Matcher<*mut Node>,
+    value_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsStoreElementMatcher>()) as *mut IsStoreElementMatcher;
     IsStoreElementMatcher::ctor(
@@ -8188,12 +8014,12 @@ pub unsafe fn IsStoreElement(
 }
 
 pub unsafe fn IsLoad(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    rep_matcher: *const Matcher<MachineType, MachineType>,
-    base_matcher: *const Matcher<*mut Node, *mut Node>,
-    index_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    rep_matcher: *const Matcher<MachineType>,
+    base_matcher: *const Matcher<*mut Node>,
+    index_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsLoadMatcher>()) as *mut IsLoadMatcher;
     IsLoadMatcher::ctor(p_1, rep_matcher, base_matcher, index_matcher, effect_matcher, control_matcher);
@@ -8201,12 +8027,12 @@ pub unsafe fn IsLoad(
 }
 
 pub unsafe fn IsUnalignedLoad(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    rep_matcher: *const Matcher<MachineType, MachineType>,
-    base_matcher: *const Matcher<*mut Node, *mut Node>,
-    index_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    rep_matcher: *const Matcher<MachineType>,
+    base_matcher: *const Matcher<*mut Node>,
+    index_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsUnalignedLoadMatcher>()) as *mut IsUnalignedLoadMatcher;
     IsUnalignedLoadMatcher::ctor(p_1, rep_matcher, base_matcher, index_matcher, effect_matcher, control_matcher);
@@ -8214,12 +8040,12 @@ pub unsafe fn IsUnalignedLoad(
 }
 
 pub unsafe fn IsLoadFromObject(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    rep_matcher: *const Matcher<MachineType, MachineType>,
-    base_matcher: *const Matcher<*mut Node, *mut Node>,
-    index_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    rep_matcher: *const Matcher<MachineType>,
+    base_matcher: *const Matcher<*mut Node>,
+    index_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsLoadFromObjectMatcher>()) as *mut IsLoadFromObjectMatcher;
     IsLoadFromObjectMatcher::ctor(p_1, rep_matcher, base_matcher, index_matcher, effect_matcher, control_matcher);
@@ -8227,10 +8053,10 @@ pub unsafe fn IsLoadFromObject(
 }
 
 pub unsafe fn IsLoadImmutable(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    rep_matcher: *const Matcher<MachineType, MachineType>,
-    base_matcher: *const Matcher<*mut Node, *mut Node>,
-    index_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    rep_matcher: *const Matcher<MachineType>,
+    base_matcher: *const Matcher<*mut Node>,
+    index_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8242,13 +8068,13 @@ pub unsafe fn IsLoadImmutable(
 }
 
 pub unsafe fn IsStore(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    rep_matcher: *const Matcher<StoreRepresentation, StoreRepresentation>,
-    base_matcher: *const Matcher<*mut Node, *mut Node>,
-    index_matcher: *const Matcher<*mut Node, *mut Node>,
-    value_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    rep_matcher: *const Matcher<StoreRepresentation>,
+    base_matcher: *const Matcher<*mut Node>,
+    index_matcher: *const Matcher<*mut Node>,
+    value_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsStoreMatcher>()) as *mut IsStoreMatcher;
     IsStoreMatcher::ctor(p_1, rep_matcher, base_matcher, index_matcher, value_matcher, effect_matcher, control_matcher);
@@ -8256,13 +8082,13 @@ pub unsafe fn IsStore(
 }
 
 pub unsafe fn IsUnalignedStore(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    rep_matcher: *const Matcher<MachineRepresentation, MachineRepresentation>,
-    base_matcher: *const Matcher<*mut Node, *mut Node>,
-    index_matcher: *const Matcher<*mut Node, *mut Node>,
-    value_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    rep_matcher: *const Matcher<MachineRepresentation>,
+    base_matcher: *const Matcher<*mut Node>,
+    index_matcher: *const Matcher<*mut Node>,
+    value_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsUnalignedStoreMatcher>()) as *mut IsUnalignedStoreMatcher;
     IsUnalignedStoreMatcher::ctor(
@@ -8278,13 +8104,13 @@ pub unsafe fn IsUnalignedStore(
 }
 
 pub unsafe fn IsStoreToObject(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    rep_matcher: *const Matcher<ObjectAccess, ObjectAccess>,
-    base_matcher: *const Matcher<*mut Node, *mut Node>,
-    index_matcher: *const Matcher<*mut Node, *mut Node>,
-    value_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    rep_matcher: *const Matcher<ObjectAccess>,
+    base_matcher: *const Matcher<*mut Node>,
+    index_matcher: *const Matcher<*mut Node>,
+    value_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     let p_1 = rt::operator_new(size_of::<IsStoreToObjectMatcher>()) as *mut IsStoreToObjectMatcher;
     IsStoreToObjectMatcher::ctor(
@@ -8299,10 +8125,7 @@ pub unsafe fn IsStoreToObject(
     MakeMatcher_Node_ptr(ret, p_1 as *const MatcherInterface<*mut Node>);
 }
 
-pub unsafe fn IsStackSlot(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    rep_matcher: *const Matcher<StackSlotRepresentation, StackSlotRepresentation>,
-) {
+pub unsafe fn IsStackSlot(ret: *mut Matcher<*mut Node>, rep_matcher: *const Matcher<StackSlotRepresentation>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -8315,11 +8138,11 @@ pub unsafe fn IsStackSlot(
 }
 
 pub unsafe fn IsToNumber(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    base_matcher: *const Matcher<*mut Node, *mut Node>,
-    context_matcher: *const Matcher<*mut Node, *mut Node>,
-    effect_matcher: *const Matcher<*mut Node, *mut Node>,
-    control_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    base_matcher: *const Matcher<*mut Node>,
+    context_matcher: *const Matcher<*mut Node>,
+    effect_matcher: *const Matcher<*mut Node>,
+    control_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8331,9 +8154,9 @@ pub unsafe fn IsToNumber(
 }
 
 pub unsafe fn IsLoadContextNoCell(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    access_matcher: *const Matcher<ContextAccess, ContextAccess>,
-    context_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    access_matcher: *const Matcher<ContextAccess>,
+    context_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8346,7 +8169,7 @@ pub unsafe fn IsLoadContextNoCell(
     );
 }
 
-pub unsafe fn IsParameter(ret: *mut Matcher<*mut Node, *mut Node>, index_matcher: *mut Matcher_i32) {
+pub unsafe fn IsParameter(ret: *mut Matcher<*mut Node>, index_matcher: *mut Matcher_i32) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -8358,7 +8181,7 @@ pub unsafe fn IsParameter(ret: *mut Matcher<*mut Node, *mut Node>, index_matcher
     );
 }
 
-pub unsafe fn IsLoadFramePointer(ret: *mut Matcher<*mut Node, *mut Node>) {
+pub unsafe fn IsLoadFramePointer(ret: *mut Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         rt::new_at(
@@ -8368,7 +8191,7 @@ pub unsafe fn IsLoadFramePointer(ret: *mut Matcher<*mut Node, *mut Node>) {
     );
 }
 
-pub unsafe fn IsLoadParentFramePointer(ret: *mut Matcher<*mut Node, *mut Node>) {
+pub unsafe fn IsLoadParentFramePointer(ret: *mut Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         rt::new_at(
@@ -8379,11 +8202,11 @@ pub unsafe fn IsLoadParentFramePointer(ret: *mut Matcher<*mut Node, *mut Node>) 
 }
 
 pub unsafe fn IsInt32PairAdd(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    a_matcher: *const Matcher<*mut Node, *mut Node>,
-    b_matcher: *const Matcher<*mut Node, *mut Node>,
-    c_matcher: *const Matcher<*mut Node, *mut Node>,
-    d_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    a_matcher: *const Matcher<*mut Node>,
+    b_matcher: *const Matcher<*mut Node>,
+    c_matcher: *const Matcher<*mut Node>,
+    d_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8395,11 +8218,11 @@ pub unsafe fn IsInt32PairAdd(
 }
 
 pub unsafe fn IsInt32PairSub(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    a_matcher: *const Matcher<*mut Node, *mut Node>,
-    b_matcher: *const Matcher<*mut Node, *mut Node>,
-    c_matcher: *const Matcher<*mut Node, *mut Node>,
-    d_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    a_matcher: *const Matcher<*mut Node>,
+    b_matcher: *const Matcher<*mut Node>,
+    c_matcher: *const Matcher<*mut Node>,
+    d_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8411,11 +8234,11 @@ pub unsafe fn IsInt32PairSub(
 }
 
 pub unsafe fn IsInt32PairMul(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    a_matcher: *const Matcher<*mut Node, *mut Node>,
-    b_matcher: *const Matcher<*mut Node, *mut Node>,
-    c_matcher: *const Matcher<*mut Node, *mut Node>,
-    d_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    a_matcher: *const Matcher<*mut Node>,
+    b_matcher: *const Matcher<*mut Node>,
+    c_matcher: *const Matcher<*mut Node>,
+    d_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8427,10 +8250,10 @@ pub unsafe fn IsInt32PairMul(
 }
 
 pub unsafe fn IsWord32PairShl(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    mid_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    mid_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8442,10 +8265,10 @@ pub unsafe fn IsWord32PairShl(
 }
 
 pub unsafe fn IsWord32PairShr(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    mid_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    mid_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8457,10 +8280,10 @@ pub unsafe fn IsWord32PairShr(
 }
 
 pub unsafe fn IsWord32PairSar(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    mid_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    mid_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8472,9 +8295,9 @@ pub unsafe fn IsWord32PairSar(
 }
 
 pub unsafe fn IsNumberEqual(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8488,9 +8311,9 @@ pub unsafe fn IsNumberEqual(
 }
 
 pub unsafe fn IsNumberLessThan(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8504,9 +8327,9 @@ pub unsafe fn IsNumberLessThan(
 }
 
 pub unsafe fn IsNumberSubtract(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8520,9 +8343,9 @@ pub unsafe fn IsNumberSubtract(
 }
 
 pub unsafe fn IsNumberMultiply(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8536,9 +8359,9 @@ pub unsafe fn IsNumberMultiply(
 }
 
 pub unsafe fn IsNumberShiftLeft(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8552,9 +8375,9 @@ pub unsafe fn IsNumberShiftLeft(
 }
 
 pub unsafe fn IsNumberShiftRight(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8568,9 +8391,9 @@ pub unsafe fn IsNumberShiftRight(
 }
 
 pub unsafe fn IsNumberShiftRightLogical(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8584,9 +8407,9 @@ pub unsafe fn IsNumberShiftRightLogical(
 }
 
 pub unsafe fn IsNumberImul(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8600,9 +8423,9 @@ pub unsafe fn IsNumberImul(
 }
 
 pub unsafe fn IsNumberAtan2(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8616,9 +8439,9 @@ pub unsafe fn IsNumberAtan2(
 }
 
 pub unsafe fn IsNumberMax(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8632,9 +8455,9 @@ pub unsafe fn IsNumberMax(
 }
 
 pub unsafe fn IsNumberMin(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8648,9 +8471,9 @@ pub unsafe fn IsNumberMin(
 }
 
 pub unsafe fn IsNumberPow(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8664,9 +8487,9 @@ pub unsafe fn IsNumberPow(
 }
 
 pub unsafe fn IsReferenceEqual(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8680,9 +8503,9 @@ pub unsafe fn IsReferenceEqual(
 }
 
 pub unsafe fn IsWord32And(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8696,9 +8519,9 @@ pub unsafe fn IsWord32And(
 }
 
 pub unsafe fn IsWord32Or(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8712,9 +8535,9 @@ pub unsafe fn IsWord32Or(
 }
 
 pub unsafe fn IsWord32Xor(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8728,9 +8551,9 @@ pub unsafe fn IsWord32Xor(
 }
 
 pub unsafe fn IsWord32Sar(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8744,9 +8567,9 @@ pub unsafe fn IsWord32Sar(
 }
 
 pub unsafe fn IsWord32Shl(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8760,9 +8583,9 @@ pub unsafe fn IsWord32Shl(
 }
 
 pub unsafe fn IsWord32Shr(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8776,9 +8599,9 @@ pub unsafe fn IsWord32Shr(
 }
 
 pub unsafe fn IsWord32Ror(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8792,9 +8615,9 @@ pub unsafe fn IsWord32Ror(
 }
 
 pub unsafe fn IsWord32Equal(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8808,9 +8631,9 @@ pub unsafe fn IsWord32Equal(
 }
 
 pub unsafe fn IsWord64And(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8824,9 +8647,9 @@ pub unsafe fn IsWord64And(
 }
 
 pub unsafe fn IsWord64Or(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8840,9 +8663,9 @@ pub unsafe fn IsWord64Or(
 }
 
 pub unsafe fn IsWord64Xor(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8856,9 +8679,9 @@ pub unsafe fn IsWord64Xor(
 }
 
 pub unsafe fn IsWord64Sar(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8872,9 +8695,9 @@ pub unsafe fn IsWord64Sar(
 }
 
 pub unsafe fn IsWord64Shl(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8888,9 +8711,9 @@ pub unsafe fn IsWord64Shl(
 }
 
 pub unsafe fn IsWord64Shr(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8904,9 +8727,9 @@ pub unsafe fn IsWord64Shr(
 }
 
 pub unsafe fn IsWord64Equal(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8920,9 +8743,9 @@ pub unsafe fn IsWord64Equal(
 }
 
 pub unsafe fn IsInt32AddWithOverflow(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8936,9 +8759,9 @@ pub unsafe fn IsInt32AddWithOverflow(
 }
 
 pub unsafe fn IsInt32SubWithOverflow(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8952,9 +8775,9 @@ pub unsafe fn IsInt32SubWithOverflow(
 }
 
 pub unsafe fn IsInt32Add(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8968,9 +8791,9 @@ pub unsafe fn IsInt32Add(
 }
 
 pub unsafe fn IsInt32Div(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -8984,9 +8807,9 @@ pub unsafe fn IsInt32Div(
 }
 
 pub unsafe fn IsInt32Sub(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9000,9 +8823,9 @@ pub unsafe fn IsInt32Sub(
 }
 
 pub unsafe fn IsInt32Mul(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9016,9 +8839,9 @@ pub unsafe fn IsInt32Mul(
 }
 
 pub unsafe fn IsInt32MulHigh(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9032,9 +8855,9 @@ pub unsafe fn IsInt32MulHigh(
 }
 
 pub unsafe fn IsInt32LessThan(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9048,9 +8871,9 @@ pub unsafe fn IsInt32LessThan(
 }
 
 pub unsafe fn IsUint32LessThan(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9064,9 +8887,9 @@ pub unsafe fn IsUint32LessThan(
 }
 
 pub unsafe fn IsUint32LessThanOrEqual(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9080,9 +8903,9 @@ pub unsafe fn IsUint32LessThanOrEqual(
 }
 
 pub unsafe fn IsInt64Add(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9096,9 +8919,9 @@ pub unsafe fn IsInt64Add(
 }
 
 pub unsafe fn IsInt64Div(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9112,9 +8935,9 @@ pub unsafe fn IsInt64Div(
 }
 
 pub unsafe fn IsInt64Sub(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9128,9 +8951,9 @@ pub unsafe fn IsInt64Sub(
 }
 
 pub unsafe fn IsInt64Mul(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9144,9 +8967,9 @@ pub unsafe fn IsInt64Mul(
 }
 
 pub unsafe fn IsInt64MulHigh(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9160,9 +8983,9 @@ pub unsafe fn IsInt64MulHigh(
 }
 
 pub unsafe fn IsInt64LessThan(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9176,9 +8999,9 @@ pub unsafe fn IsInt64LessThan(
 }
 
 pub unsafe fn IsUint64LessThan(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9192,9 +9015,9 @@ pub unsafe fn IsUint64LessThan(
 }
 
 pub unsafe fn IsJSAdd(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9208,9 +9031,9 @@ pub unsafe fn IsJSAdd(
 }
 
 pub unsafe fn IsJSParseInt(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9224,9 +9047,9 @@ pub unsafe fn IsJSParseInt(
 }
 
 pub unsafe fn IsFloat32Equal(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9240,9 +9063,9 @@ pub unsafe fn IsFloat32Equal(
 }
 
 pub unsafe fn IsFloat32LessThan(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9256,9 +9079,9 @@ pub unsafe fn IsFloat32LessThan(
 }
 
 pub unsafe fn IsFloat32LessThanOrEqual(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9272,9 +9095,9 @@ pub unsafe fn IsFloat32LessThanOrEqual(
 }
 
 pub unsafe fn IsFloat64Max(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9288,9 +9111,9 @@ pub unsafe fn IsFloat64Max(
 }
 
 pub unsafe fn IsFloat64Min(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9304,9 +9127,9 @@ pub unsafe fn IsFloat64Min(
 }
 
 pub unsafe fn IsFloat64Add(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9320,9 +9143,9 @@ pub unsafe fn IsFloat64Add(
 }
 
 pub unsafe fn IsFloat64Sub(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9336,9 +9159,9 @@ pub unsafe fn IsFloat64Sub(
 }
 
 pub unsafe fn IsFloat64Mul(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9352,9 +9175,9 @@ pub unsafe fn IsFloat64Mul(
 }
 
 pub unsafe fn IsFloat64InsertLowWord32(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9368,9 +9191,9 @@ pub unsafe fn IsFloat64InsertLowWord32(
 }
 
 pub unsafe fn IsFloat64InsertHighWord32(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     MakeMatcher_Node_ptr(
         ret,
@@ -9383,10 +9206,7 @@ pub unsafe fn IsFloat64InsertHighWord32(
     );
 }
 
-pub unsafe fn IsBooleanNot(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsBooleanNot(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9398,10 +9218,7 @@ pub unsafe fn IsBooleanNot(
     );
 }
 
-pub unsafe fn IsBitcastWordToTagged(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsBitcastWordToTagged(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9413,10 +9230,7 @@ pub unsafe fn IsBitcastWordToTagged(
     );
 }
 
-pub unsafe fn IsTruncateFloat64ToWord32(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsTruncateFloat64ToWord32(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9428,10 +9242,7 @@ pub unsafe fn IsTruncateFloat64ToWord32(
     );
 }
 
-pub unsafe fn IsChangeFloat64ToInt32(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsChangeFloat64ToInt32(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9443,10 +9254,7 @@ pub unsafe fn IsChangeFloat64ToInt32(
     );
 }
 
-pub unsafe fn IsChangeFloat64ToUint32(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsChangeFloat64ToUint32(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9458,10 +9266,7 @@ pub unsafe fn IsChangeFloat64ToUint32(
     );
 }
 
-pub unsafe fn IsChangeInt32ToFloat64(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsChangeInt32ToFloat64(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9473,10 +9278,7 @@ pub unsafe fn IsChangeInt32ToFloat64(
     );
 }
 
-pub unsafe fn IsChangeInt32ToInt64(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsChangeInt32ToInt64(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9488,10 +9290,7 @@ pub unsafe fn IsChangeInt32ToInt64(
     );
 }
 
-pub unsafe fn IsChangeUint32ToFloat64(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsChangeUint32ToFloat64(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9503,10 +9302,7 @@ pub unsafe fn IsChangeUint32ToFloat64(
     );
 }
 
-pub unsafe fn IsChangeUint32ToUint64(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsChangeUint32ToUint64(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9518,10 +9314,7 @@ pub unsafe fn IsChangeUint32ToUint64(
     );
 }
 
-pub unsafe fn IsTruncateFloat64ToFloat32(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsTruncateFloat64ToFloat32(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9533,10 +9326,7 @@ pub unsafe fn IsTruncateFloat64ToFloat32(
     );
 }
 
-pub unsafe fn IsTruncateInt64ToInt32(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsTruncateInt64ToInt32(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9548,10 +9338,7 @@ pub unsafe fn IsTruncateInt64ToInt32(
     );
 }
 
-pub unsafe fn IsFloat32Abs(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsFloat32Abs(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9563,10 +9350,7 @@ pub unsafe fn IsFloat32Abs(
     );
 }
 
-pub unsafe fn IsFloat32Neg(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsFloat32Neg(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9578,10 +9362,7 @@ pub unsafe fn IsFloat32Neg(
     );
 }
 
-pub unsafe fn IsFloat64Abs(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsFloat64Abs(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9593,10 +9374,7 @@ pub unsafe fn IsFloat64Abs(
     );
 }
 
-pub unsafe fn IsFloat64Neg(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsFloat64Neg(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9608,10 +9386,7 @@ pub unsafe fn IsFloat64Neg(
     );
 }
 
-pub unsafe fn IsFloat64Sqrt(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsFloat64Sqrt(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9623,10 +9398,7 @@ pub unsafe fn IsFloat64Sqrt(
     );
 }
 
-pub unsafe fn IsFloat64RoundDown(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsFloat64RoundDown(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9638,10 +9410,7 @@ pub unsafe fn IsFloat64RoundDown(
     );
 }
 
-pub unsafe fn IsFloat64RoundTruncate(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsFloat64RoundTruncate(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9653,10 +9422,7 @@ pub unsafe fn IsFloat64RoundTruncate(
     );
 }
 
-pub unsafe fn IsFloat64RoundTiesAway(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsFloat64RoundTiesAway(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9668,10 +9434,7 @@ pub unsafe fn IsFloat64RoundTiesAway(
     );
 }
 
-pub unsafe fn IsFloat64ExtractLowWord32(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsFloat64ExtractLowWord32(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9683,10 +9446,7 @@ pub unsafe fn IsFloat64ExtractLowWord32(
     );
 }
 
-pub unsafe fn IsFloat64ExtractHighWord32(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsFloat64ExtractHighWord32(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9698,10 +9458,7 @@ pub unsafe fn IsFloat64ExtractHighWord32(
     );
 }
 
-pub unsafe fn IsNumberAbs(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberAbs(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9713,10 +9470,7 @@ pub unsafe fn IsNumberAbs(
     );
 }
 
-pub unsafe fn IsNumberAcos(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberAcos(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9728,10 +9482,7 @@ pub unsafe fn IsNumberAcos(
     );
 }
 
-pub unsafe fn IsNumberAcosh(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberAcosh(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9743,10 +9494,7 @@ pub unsafe fn IsNumberAcosh(
     );
 }
 
-pub unsafe fn IsNumberAsin(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberAsin(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9758,10 +9506,7 @@ pub unsafe fn IsNumberAsin(
     );
 }
 
-pub unsafe fn IsNumberAsinh(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberAsinh(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9773,10 +9518,7 @@ pub unsafe fn IsNumberAsinh(
     );
 }
 
-pub unsafe fn IsNumberAtan(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberAtan(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9788,10 +9530,7 @@ pub unsafe fn IsNumberAtan(
     );
 }
 
-pub unsafe fn IsNumberAtanh(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberAtanh(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9803,10 +9542,7 @@ pub unsafe fn IsNumberAtanh(
     );
 }
 
-pub unsafe fn IsNumberCeil(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberCeil(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9818,10 +9554,7 @@ pub unsafe fn IsNumberCeil(
     );
 }
 
-pub unsafe fn IsNumberClz32(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberClz32(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9833,10 +9566,7 @@ pub unsafe fn IsNumberClz32(
     );
 }
 
-pub unsafe fn IsNumberCbrt(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberCbrt(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9848,10 +9578,7 @@ pub unsafe fn IsNumberCbrt(
     );
 }
 
-pub unsafe fn IsNumberCos(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberCos(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9863,10 +9590,7 @@ pub unsafe fn IsNumberCos(
     );
 }
 
-pub unsafe fn IsNumberCosh(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberCosh(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9878,10 +9602,7 @@ pub unsafe fn IsNumberCosh(
     );
 }
 
-pub unsafe fn IsNumberExp(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberExp(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9893,10 +9614,7 @@ pub unsafe fn IsNumberExp(
     );
 }
 
-pub unsafe fn IsNumberExpm1(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberExpm1(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9908,10 +9626,7 @@ pub unsafe fn IsNumberExpm1(
     );
 }
 
-pub unsafe fn IsNumberFloor(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberFloor(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9923,10 +9638,7 @@ pub unsafe fn IsNumberFloor(
     );
 }
 
-pub unsafe fn IsNumberFround(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberFround(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9938,10 +9650,7 @@ pub unsafe fn IsNumberFround(
     );
 }
 
-pub unsafe fn IsNumberLog(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberLog(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9953,10 +9662,7 @@ pub unsafe fn IsNumberLog(
     );
 }
 
-pub unsafe fn IsNumberLog1p(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberLog1p(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9968,10 +9674,7 @@ pub unsafe fn IsNumberLog1p(
     );
 }
 
-pub unsafe fn IsNumberLog10(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberLog10(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9983,10 +9686,7 @@ pub unsafe fn IsNumberLog10(
     );
 }
 
-pub unsafe fn IsNumberLog2(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberLog2(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -9998,10 +9698,7 @@ pub unsafe fn IsNumberLog2(
     );
 }
 
-pub unsafe fn IsNumberRound(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberRound(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10013,10 +9710,7 @@ pub unsafe fn IsNumberRound(
     );
 }
 
-pub unsafe fn IsNumberSign(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberSign(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10028,10 +9722,7 @@ pub unsafe fn IsNumberSign(
     );
 }
 
-pub unsafe fn IsNumberSin(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberSin(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10043,10 +9734,7 @@ pub unsafe fn IsNumberSin(
     );
 }
 
-pub unsafe fn IsNumberSinh(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberSinh(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10058,10 +9746,7 @@ pub unsafe fn IsNumberSinh(
     );
 }
 
-pub unsafe fn IsNumberSqrt(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberSqrt(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10073,10 +9758,7 @@ pub unsafe fn IsNumberSqrt(
     );
 }
 
-pub unsafe fn IsNumberTan(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberTan(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10088,10 +9770,7 @@ pub unsafe fn IsNumberTan(
     );
 }
 
-pub unsafe fn IsNumberTanh(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberTanh(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10103,10 +9782,7 @@ pub unsafe fn IsNumberTanh(
     );
 }
 
-pub unsafe fn IsNumberTrunc(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberTrunc(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10118,10 +9794,7 @@ pub unsafe fn IsNumberTrunc(
     );
 }
 
-pub unsafe fn IsNumberToBoolean(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberToBoolean(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10133,10 +9806,7 @@ pub unsafe fn IsNumberToBoolean(
     );
 }
 
-pub unsafe fn IsNumberToInt32(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberToInt32(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10148,10 +9818,7 @@ pub unsafe fn IsNumberToInt32(
     );
 }
 
-pub unsafe fn IsNumberToUint32(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberToUint32(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10163,10 +9830,7 @@ pub unsafe fn IsNumberToUint32(
     );
 }
 
-pub unsafe fn IsPlainPrimitiveToNumber(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsPlainPrimitiveToNumber(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10178,10 +9842,7 @@ pub unsafe fn IsPlainPrimitiveToNumber(
     );
 }
 
-pub unsafe fn IsObjectIsFiniteNumber(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsObjectIsFiniteNumber(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10193,10 +9854,7 @@ pub unsafe fn IsObjectIsFiniteNumber(
     );
 }
 
-pub unsafe fn IsNumberIsFinite(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberIsFinite(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10208,10 +9866,7 @@ pub unsafe fn IsNumberIsFinite(
     );
 }
 
-pub unsafe fn IsObjectIsInteger(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsObjectIsInteger(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10223,10 +9878,7 @@ pub unsafe fn IsObjectIsInteger(
     );
 }
 
-pub unsafe fn IsObjectIsSafeInteger(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsObjectIsSafeInteger(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10238,10 +9890,7 @@ pub unsafe fn IsObjectIsSafeInteger(
     );
 }
 
-pub unsafe fn IsObjectIsNaN(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsObjectIsNaN(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10253,10 +9902,7 @@ pub unsafe fn IsObjectIsNaN(
     );
 }
 
-pub unsafe fn IsNumberIsNaN(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsNumberIsNaN(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10268,10 +9914,7 @@ pub unsafe fn IsNumberIsNaN(
     );
 }
 
-pub unsafe fn IsObjectIsReceiver(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsObjectIsReceiver(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10283,10 +9926,7 @@ pub unsafe fn IsObjectIsReceiver(
     );
 }
 
-pub unsafe fn IsObjectIsSmi(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsObjectIsSmi(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10298,10 +9938,7 @@ pub unsafe fn IsObjectIsSmi(
     );
 }
 
-pub unsafe fn IsObjectIsUndetectable(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsObjectIsUndetectable(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10313,10 +9950,7 @@ pub unsafe fn IsObjectIsUndetectable(
     );
 }
 
-pub unsafe fn IsStringFromSingleCharCode(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsStringFromSingleCharCode(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10328,10 +9962,7 @@ pub unsafe fn IsStringFromSingleCharCode(
     );
 }
 
-pub unsafe fn IsStringLength(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsStringLength(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10343,10 +9974,7 @@ pub unsafe fn IsStringLength(
     );
 }
 
-pub unsafe fn IsWord32Clz(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsWord32Clz(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10358,10 +9986,7 @@ pub unsafe fn IsWord32Clz(
     );
 }
 
-pub unsafe fn IsWord32Ctz(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsWord32Ctz(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10373,10 +9998,7 @@ pub unsafe fn IsWord32Ctz(
     );
 }
 
-pub unsafe fn IsWord32Popcnt(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsWord32Popcnt(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10388,10 +10010,7 @@ pub unsafe fn IsWord32Popcnt(
     );
 }
 
-pub unsafe fn IsWord32ReverseBytes(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsWord32ReverseBytes(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10403,10 +10022,7 @@ pub unsafe fn IsWord32ReverseBytes(
     );
 }
 
-pub unsafe fn IsSpeculativeToNumber(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsSpeculativeToNumber(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10420,10 +10036,7 @@ pub unsafe fn IsSpeculativeToNumber(
 
 /// Special-case Bitcast operators which are disabled when ENABLE_VERIFY_CSA is
 /// not enabled.
-pub unsafe fn IsBitcastTaggedToWord(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsBitcastTaggedToWord(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10435,10 +10048,7 @@ pub unsafe fn IsBitcastTaggedToWord(
     );
 }
 
-pub unsafe fn IsBitcastWordToTaggedSigned(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    input_matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsBitcastWordToTaggedSigned(ret: *mut Matcher<*mut Node>, input_matcher: *const Matcher<*mut Node>) {
     MakeMatcher_Node_ptr(
         ret,
         &raw const (*rt::new_at(
@@ -10452,12 +10062,12 @@ pub unsafe fn IsBitcastWordToTaggedSigned(
 
 /// Helpers
 #[inline]
-pub unsafe fn IsIntPtrConstant(ret: *mut Matcher<*mut Node, *mut Node>, value: isize) {
+pub unsafe fn IsIntPtrConstant(ret: *mut Matcher<*mut Node>, value: isize) {
     {
-        rt::temp!(t_1, Matcher<isize, isize>);
+        rt::temp!(t_1, Matcher<isize>);
         rt::temp!(t_2, Matcher_i32);
         if kSystemPointerSize == 8 {
-            Matcher::<isize, isize>::ctor_isize(t_1.p(), value);
+            <Matcher<isize>>::ctor_isize(t_1.p(), value);
             IsInt64Constant(ret, t_1.live());
         } else {
             Matcher_i32::ctor(t_2.p(), value as i32);
@@ -10468,9 +10078,9 @@ pub unsafe fn IsIntPtrConstant(ret: *mut Matcher<*mut Node, *mut Node>, value: i
 
 #[inline]
 pub unsafe fn IsIntPtrAdd(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     if kSystemPointerSize == 8 {
         IsInt64Add(ret, lhs_matcher, rhs_matcher);
@@ -10481,9 +10091,9 @@ pub unsafe fn IsIntPtrAdd(
 
 #[inline]
 pub unsafe fn IsWordShl(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    lhs_matcher: *const Matcher<*mut Node, *mut Node>,
-    rhs_matcher: *const Matcher<*mut Node, *mut Node>,
+    ret: *mut Matcher<*mut Node>,
+    lhs_matcher: *const Matcher<*mut Node>,
+    rhs_matcher: *const Matcher<*mut Node>,
 ) {
     if kSystemPointerSize == 8 {
         IsWord64Shl(ret, lhs_matcher, rhs_matcher);
@@ -10493,25 +10103,19 @@ pub unsafe fn IsWordShl(
 }
 
 #[inline]
-pub unsafe fn IsChangeInt32ToIntPtr(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsChangeInt32ToIntPtr(ret: *mut Matcher<*mut Node>, matcher: *const Matcher<*mut Node>) {
     if kSystemPointerSize == 8 {
         IsChangeInt32ToInt64(ret, matcher);
     } else {
-        *ret = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(matcher);
+        *ret = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(matcher);
     }
 }
 
 #[inline]
-pub unsafe fn IsChangeUint32ToWord(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn IsChangeUint32ToWord(ret: *mut Matcher<*mut Node>, matcher: *const Matcher<*mut Node>) {
     if kSystemPointerSize == 8 {
         IsChangeUint32ToUint64(ret, matcher);
     } else {
-        *ret = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(matcher);
+        *ret = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(matcher);
     }
 }

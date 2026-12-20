@@ -9,14 +9,14 @@
 //
 // From third_party/libc++/src/include/__memory/construct_at.h
 
-use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::allocator::{allocator, allocator_ef50};
 use crate::lib::__memory::construct_at::__Cr_construct_at_T_T_35_d9053;
-use crate::lib::__tree::{__tree_node_8a31, __tree_node___value_type_string_i32_void_ptr};
-use crate::lib::__utility::pair::pair;
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_node_8a31};
+use crate::lib::__utility::pair::{pair, pair_const_string_i32};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::list::{__list_node, __list_node_base, list_RootIndex};
-use crate::lib::string::string;
 use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
+use crate::opaque::__value_type_string_i32;
 use crate::src::codegen::code_comments::CodeCommentsIterator;
 use crate::src::roots::roots::RootIndex;
 use crate::src::snapshot::embedded::embedded_file_writer_interface::LabelInfo;
@@ -25,22 +25,24 @@ use crate::src::snapshot::embedded::embedded_file_writer_interface::LabelInfo;
 
 #[inline]
 pub unsafe fn construct_at_154b(
-    __location: *mut __tree_node___value_type_string_i32_void_ptr,
-    __na: allocator<__tree_node___value_type_string_i32_void_ptr>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_i32, pair_const_string_i32>,
+    __na: allocator_ef50,
     __args: *const i8,
     __args_2: *mut i32,
-) -> *mut __tree_node___value_type_string_i32_void_ptr {
-    __tree_node___value_type_string_i32_void_ptr::ctor_a531(__location, __na, __args, __args_2);
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_i32, pair_const_string_i32> {
+    __Cr___tree_node_c55ed::<__value_type_string_i32, pair_const_string_i32>::ctor_a531(
+        __location, __na, __args, __args_2,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_f5e2(
-    __location: *mut __tree_node___value_type_string_i32_void_ptr,
-    __na: allocator<__tree_node___value_type_string_i32_void_ptr>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_i32, pair_const_string_i32>,
+    __na: allocator_ef50,
     __args: *mut pair<*const i8, i32>,
-) -> *mut __tree_node___value_type_string_i32_void_ptr {
-    __tree_node___value_type_string_i32_void_ptr::ctor_1071(__location, __na, __args);
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_i32, pair_const_string_i32> {
+    __Cr___tree_node_c55ed::<__value_type_string_i32, pair_const_string_i32>::ctor_1071(__location, __na, __args);
     __location
 }
 
@@ -58,10 +60,10 @@ pub unsafe fn construct_at_e53e(
 
 #[inline]
 pub unsafe fn construct_at_fc37(
-    __location: *mut pair<string, i32>,
+    __location: *mut pair_const_string_i32,
     __p: *mut pair<*const i8, i32>,
-) -> *mut pair<string, i32> {
-    pair::<string, i32>::ctor_const_i8_ptr_i32_0(__location, __p);
+) -> *mut pair_const_string_i32 {
+    pair_const_string_i32::ctor_const_i8_ptr_i32_0(__location, __p);
     __location
 }
 
@@ -100,20 +102,20 @@ pub unsafe fn __construct_at_4b85(
 
 #[inline]
 pub unsafe fn __construct_at_496b(
-    __location: *mut __tree_node___value_type_string_i32_void_ptr,
-    __args: allocator<__tree_node___value_type_string_i32_void_ptr>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_i32, pair_const_string_i32>,
+    __args: allocator_ef50,
     __args_3: *const i8,
     __args_4: *mut i32,
-) -> *mut __tree_node___value_type_string_i32_void_ptr {
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_i32, pair_const_string_i32> {
     construct_at_154b(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __construct_at_67dc(
-    __location: *mut __tree_node___value_type_string_i32_void_ptr,
-    __args: allocator<__tree_node___value_type_string_i32_void_ptr>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_i32, pair_const_string_i32>,
+    __args: allocator_ef50,
     __args_3: *mut pair<*const i8, i32>,
-) -> *mut __tree_node___value_type_string_i32_void_ptr {
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_i32, pair_const_string_i32> {
     construct_at_f5e2(__location, __args, __args_3)
 }
 
@@ -130,9 +132,9 @@ pub unsafe fn __construct_at_8c3b(
 
 #[inline]
 pub unsafe fn __construct_at_8aad(
-    __location: *mut pair<string, i32>,
+    __location: *mut pair_const_string_i32,
     __args: *mut pair<*const i8, i32>,
-) -> *mut pair<string, i32> {
+) -> *mut pair_const_string_i32 {
     construct_at_fc37(__location, __args)
 }
 

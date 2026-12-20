@@ -72,6 +72,12 @@ impl OperationTyper {
     pub unsafe fn Merge(this: *mut Self, left: Type, right: Type) -> Type { Type::Union(left, right, Self::zone(this)) }
 
     pub unsafe fn WeakenRange(this: *mut Self, previous_range: Type, current_range: Type) -> Type {
+        const {
+            assert!(
+                rt::len(OperationTyper_WeakenRange_kWeakenMinLimits.p())
+                    == rt::len(OperationTyper_WeakenRange_kWeakenMaxLimits.p())
+            )
+        };
         let current_min = Type::Min(&raw const current_range);
         let mut new_min = current_min;
         // Find the closest lower entry in the list of allowed
@@ -1442,24 +1448,21 @@ impl OperationTyper {
         type_
     }
 
-    pub unsafe fn Invert_Flags_ComparisonOutcomeFlags_u32(
-        this: *mut Self,
-        outcome: Flags<u32, u32>,
-    ) -> Flags<u32, u32> {
-        let mut result = Flags::<u32, u32>::base_new_T_8f479(0);
+    pub unsafe fn Invert_Flags_ComparisonOutcomeFlags_u32(this: *mut Self, outcome: Flags<u32>) -> Flags<u32> {
+        let mut result = <Flags<u32>>::base_new_T_8f479(0);
         if base_op_and_T_T_26ac5(outcome, Self::kComparisonUndefined).to_u32() != 0 {
-            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut result, Self::kComparisonUndefined);
+            <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut result, Self::kComparisonUndefined);
         }
         if base_op_and_T_T_26ac5(outcome, Self::kComparisonTrue).to_u32() != 0 {
-            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut result, Self::kComparisonFalse);
+            <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut result, Self::kComparisonFalse);
         }
         if base_op_and_T_T_26ac5(outcome, Self::kComparisonFalse).to_u32() != 0 {
-            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut result, Self::kComparisonTrue);
+            <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut result, Self::kComparisonTrue);
         }
         result
     }
 
-    pub unsafe fn FalsifyUndefined(this: *mut Self, outcome: Flags<u32, u32>) -> Type {
+    pub unsafe fn FalsifyUndefined(this: *mut Self, outcome: Flags<u32>) -> Type {
         if base_op_and_T_T_26ac5(outcome, Self::kComparisonFalse).to_u32() != 0
             || base_op_and_T_T_26ac5(outcome, Self::kComparisonUndefined).to_u32() != 0
         {

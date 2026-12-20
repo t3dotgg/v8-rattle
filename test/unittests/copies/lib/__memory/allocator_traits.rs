@@ -28,29 +28,30 @@ use crate::include::v8_traced_handle::TracedReference;
 use crate::lib::__atomic::atomic::atomic_i32;
 use crate::lib::__filesystem::path::path;
 use crate::lib::__functional::function::{
-    __Cr_function_7c2b3, __Cr_function_fn_1027a, __Cr_function_fn_3eedd, __Cr_function_fn_96194,
+    __Cr_function_7c2b3, __Cr_function_8eaa9, __Cr_function_fn_1027a, __Cr_function_fn_3eedd, __Cr_function_fn_96194,
     __Cr_function_fn_ccfbc, __Cr_function_fn_d0930,
 };
-use crate::lib::__hash_table::{__hash_node_0dda, __hash_node_54bb, __hash_node_5591, __hash_node_55b8, __hash_node_e83b};
+use crate::lib::__hash_table::{__hash_node_54bb, __hash_node_5591};
 use crate::lib::__memory::allocator::{
-    allocator, allocator_375c, allocator_3db1, allocator_5891, allocator_75ea, allocator_77ff, allocator_8405,
-    allocator_94d0, allocator_AnyInvocable_fn, allocator_Matcher_BasicBlock_ptr_ref, allocator_Matcher_Node_ptr,
-    allocator_Matcher_u16_ref, allocator_Matcher_u32_ref, allocator_Matcher_u8_ref, allocator_OnceImpl_usize,
-    allocator_ce71, allocator_e7c9, allocator_pair_u32_string, allocator_pair_vector_i32_vector_i32,
-    allocator_string_view, allocator_tuple_CopyableAny_CopyableAny, allocator_tuple_tuple_CopyableAny,
+    __Cr_allocator_OnceAction_fn_01d1c, __Cr_allocator_OnceAction_fn_12dd2, allocator, allocator_1011, allocator_176d,
+    allocator_375c, allocator_3db1, allocator_4e6e, allocator_5354, allocator_5891, allocator_75ea, allocator_77ff,
+    allocator_856a, allocator_94d0, allocator_AnyInvocable_fn, allocator_DictionaryEntry_string,
+    allocator_Matcher_BasicBlock_ptr_ref, allocator_Matcher_Node_ptr_ref, allocator_Matcher_u16_ref,
+    allocator_Matcher_u32_ref, allocator_Matcher_u8_ref, allocator_OnceImpl_usize, allocator_a10f, allocator_c820,
+    allocator_ce71, allocator_d23a, allocator_e7c9, allocator_f882, allocator_optional_ASTNode,
+    allocator_pair_vector_i32_vector_i32, allocator_string_view, allocator_tuple_string,
+    allocator_tuple_tuple_CopyableAny,
 };
 use crate::lib::__memory::allocator_traits::{
     __Cr_allocator_traits_allocator_OnceAction_fn_054af, __Cr_allocator_traits_allocator_OnceAction_fn_2695a,
     __Cr_allocator_traits_allocator_OnceAction_fn_51569, __Cr_allocator_traits_allocator_OnceAction_fn_551fb,
-    __Cr_allocator_traits_allocator_OnceAction_fn_a5e62, __Cr_allocator_traits_allocator_OnceAction_fn_d0d7c,
-    allocator_traits, allocator_traits_00ca, allocator_traits_3b36, allocator_traits_6f41,
-    allocator_traits_allocator_DictionaryEntry_string, allocator_traits_allocator_Global_Function,
-    allocator_traits_allocator_Matcher_Node_ptr_ref, allocator_traits_allocator_TracedReference_Object,
-    allocator_traits_allocator_optional_ASTNode, allocator_traits_allocator_optional_i32,
+    __Cr_allocator_traits_allocator_OnceAction_fn_d0d7c, allocator_traits, allocator_traits_00ca,
+    allocator_traits_3b36, allocator_traits_6f41, allocator_traits_allocator_Global_Function,
+    allocator_traits_allocator_Matcher_Node_ptr, allocator_traits_allocator_PersistentMap_i32_i32,
+    allocator_traits_allocator_TracedReference_Object, allocator_traits_allocator_optional_i32,
     allocator_traits_allocator_tuple_CopyableAny, allocator_traits_allocator_tuple_ModuleGraphSpec,
-    allocator_traits_allocator_tuple_list_CopyableAny, allocator_traits_allocator_tuple_string,
-    allocator_traits_allocator_tuple_vector_Module, allocator_traits_b670, allocator_traits_d584,
-    allocator_traits_f702, allocator_traits_ff4b,
+    allocator_traits_allocator_tuple_list_CopyableAny, allocator_traits_allocator_tuple_vector_Module,
+    allocator_traits_b670, allocator_traits_d584, allocator_traits_f702, allocator_traits_ff4b,
 };
 use crate::lib::__memory::shared_ptr::{
     __Cr_shared_ptr_TestInfo_012c5, __Cr_shared_ptr_TestInfo_01db1, __Cr_shared_ptr_TestInfo_03b8b,
@@ -71,21 +72,20 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_CachedData, unique_ptr_CompactableCustomSpaceForSampler, unique_ptr_ConcurrentAllocationThread,
     unique_ptr_ConsumeCodeCacheTask, unique_ptr_CustomSpace1, unique_ptr_CustomSpace2, unique_ptr_CustomSpaceBase,
     unique_ptr_CustomSpaceForTest, unique_ptr_DefaultCompactableCustomSpace, unique_ptr_DelegatingTracingController,
-    unique_ptr_DeserializeThread, unique_ptr_Entry, unique_ptr_GcHistogram, unique_ptr_IdentityMapOnClientThread,
-    unique_ptr_InfiniteLooperThread, unique_ptr_IsolateAllocatingThread, unique_ptr_MergeThread,
-    unique_ptr_MoveOnlyAny, unique_ptr_MutexTestThread, unique_ptr_NotCompactableCustomSpace,
-    unique_ptr_SharedFixedArrayAllocationThread, unique_ptr_SharedMapSpaceAllocationThread,
-    unique_ptr_SharedOldSpaceAllocationThread, unique_ptr_TestingAssemblerBuffer, unique_ptr_b3bc, unique_ptr_c1d7,
-    unique_ptr_c5fa, unique_ptr_vector_i32,
+    unique_ptr_DeserializeThread, unique_ptr_IdentityMapOnClientThread, unique_ptr_InfiniteLooperThread,
+    unique_ptr_IsolateAllocatingThread, unique_ptr_MergeThread, unique_ptr_MutexTestThread,
+    unique_ptr_NotCompactableCustomSpace, unique_ptr_SharedFixedArrayAllocationThread,
+    unique_ptr_SharedMapSpaceAllocationThread, unique_ptr_SharedOldSpaceAllocationThread,
+    unique_ptr_TestingAssemblerBuffer, unique_ptr_b3bc, unique_ptr_c1d7, unique_ptr_c5fa,
 };
 use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_ASTNode_0};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__tree::{
-    __tree_node_40e4, __tree_node_977d, __tree_node___value_type_i32_i32_void_ptr,
-    __tree_node___value_type_i32_string_void_ptr, __tree_node_c7d7, __tree_node_e372, __tree_node_f348,
-};
+use crate::lib::__tree::__tree_node___value_type_i32_i32_void_ptr;
 use crate::lib::__utility::pair::{
-    pair, pair_3bd7, pair_const_i32_MoveOnlyType_i32, pair_const_string_Global_Module,
+    pair, pair_3bd7, pair_const_i32_MoveOnlyType_i32, pair_const_i32_string, pair_const_string_5cdf,
+    pair_const_string_9b1d, pair_const_string_CachedKey, pair_const_string_CapturedOperation,
+    pair_const_string_Global_Module, pair_const_string_JsonValue, pair_const_string_Value, pair_const_string_bool,
+    pair_const_string_f1fd, pair_const_string_unique_ptr_Entry, pair_const_u32_string,
     pair_const_usize_MoveOnlyType_usize, pair_span_const_u8_9d38,
 };
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
@@ -101,7 +101,7 @@ use crate::lib::list::{
 };
 use crate::lib::map::{map_i32_i32, map_string_Value};
 use crate::lib::set::set_i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::flags::parse::UnrecognizedFlag;
 use crate::lib::third_party::abseil_cpp::absl::functional::any_invocable::AnyInvocable;
@@ -110,13 +110,13 @@ use crate::lib::third_party::abseil_cpp::absl::functional::internal::any_invocab
 };
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_split_internal::Splitter_ByChar_AllowEmpty_string_view_ConvertToContainer_vector_string_view_string_view_call_raw_view;
 use crate::lib::tuple::{
-    __Cr_tuple_273e7, __Cr_tuple_39ed7, __Cr_tuple_ae173, tuple_016c, tuple_1705, tuple_292b, tuple_4b37, tuple_5abf,
-    tuple_7018, tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda,
-    tuple_CopyableAny_aefe, tuple_ParameterType_i32, tuple_ValueType_SharedFlag, tuple_ValueType_bool_SharedFlag,
-    tuple_WasmOpcode_ca5a, tuple_b38f, tuple_bool_bool, tuple_c20e, tuple_ce01, tuple_d5eb, tuple_fff1,
-    tuple_i32_TestCaseData, tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool, tuple_list_i32_list_i32,
-    tuple_set_i32_set_i32, tuple_string_Flags_vector_u16, tuple_string_Flags_vector_u8, tuple_string_string,
-    tuple_vector_i32_i32,
+    __Cr_tuple_39ed7, __Cr_tuple_ae173, tuple_016c, tuple_1705, tuple_292b, tuple_4b37, tuple_5abf, tuple_7018,
+    tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda,
+    tuple_CopyableAny_CopyableAny, tuple_CopyableAny_aefe, tuple_ParameterType_i32, tuple_ValueType_SharedFlag,
+    tuple_ValueType_bool_SharedFlag, tuple_WasmOpcode_ca5a, tuple_b38f, tuple_bool_bool, tuple_c20e, tuple_ce01,
+    tuple_d5eb, tuple_fff1, tuple_i32_TestCaseData, tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool,
+    tuple_list_i32_list_i32, tuple_set_i32_set_i32, tuple_string_Flags_vector_u16, tuple_string_Flags_vector_u8,
+    tuple_string_string, tuple_vector_i32_i32,
 };
 use crate::lib::variant::{
     variant_00fe, variant_CopyableAny_dc04, variant_CopyableAny_f486, variant_FunctionType_a37b, variant_d3fa,
@@ -131,7 +131,7 @@ use crate::src::codegen::signature::Signature;
 use crate::src::codegen::source_position_table::PositionTableEntry;
 use crate::src::compiler::backend::instruction::ConstantOperand;
 use crate::src::compiler::node::Node;
-use crate::src::compiler::persistent_map::PersistentMap_i32_i32;
+use crate::src::compiler::persistent_map::compiler_PersistentMap_7814f;
 use crate::src::compiler::schedule::BasicBlock;
 use crate::src::compiler::simplified_operator::ElementAccess;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
@@ -140,7 +140,6 @@ use crate::src::handles::handles::Handle;
 use crate::src::inspector::string_16::String16;
 use crate::src::objects::managed::CppGCManaged_Ptr;
 use crate::src::runtime::runtime::Runtime_FunctionId;
-use crate::src::torque::ls::json::JsonValue;
 use crate::src::wasm::branch_hint_map::BranchHintMap;
 use crate::src::wasm::value_type::{IndependentHeapType, ModuleTypeIndex, ValueType};
 use crate::src::wasm::wasm_code_manager::NativeModule;
@@ -168,7 +167,6 @@ use crate::test_::unittests::compiler::simplified_operator_unittest::{
 use crate::test_::unittests::compiler::turboshaft::loop_unrolling_analyzer_unittest::{
     BoundedLoop, BoundedPartialLoop, LoopUnrollingAnalyzerPartialUnrollTest, LoopUnrollingAnalyzerSmallLoopTest,
 };
-use crate::test_::unittests::compiler::turboshaft::reducer_test::TestInstance_CapturedOperation;
 use crate::test_::unittests::compiler::x64::turboshaft_instruction_selector_x64_unittest::{
     AddOrSub128, ArchShuffle, BinaryOperation, LoadWithToInt64Extension, MachInst2, MemoryAccess, OverflowBinopOp,
     ShuffleWithZeroInput, SwizzleConstants,
@@ -292,7 +290,6 @@ use crate::test_::unittests::copies::lib::__memory::construct_at::{
     __destroy_at_vector_bool,
 };
 use crate::test_::unittests::copies::lib::list::list_24c3;
-use crate::test_::unittests::copies::lib::tuple::__tuple_impl_d752;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
     Matcher_TryAbortResult_ref, Matcher_i32_ref,
 };
@@ -306,7 +303,6 @@ use crate::test_::unittests::heap::memory_measurement_unittest::MockTaskRunner;
 use crate::test_::unittests::interpreter::bytecode_generator_unittest::{BytecodeGeneratorTest, GoldenCase};
 use crate::test_::unittests::interpreter::source_positions_unittest::{SourcePositionTest, TestCaseData};
 use crate::test_::unittests::objects::managed_unittest::{DeleteCounter, WithSharedManagedTag};
-use crate::test_::unittests::objects::swiss_name_dictionary_infra::CachedKey;
 use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::{SnapshotSourceScopeData, VariableDefinition};
 use crate::test_::unittests::sandbox::bytecode_verifier_unittest::BytecodeVerifierForbiddenRuntimeFunctionTest;
 use crate::test_::unittests::wasm::compilation_cache_unittest::TestResolver;
@@ -342,7 +338,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::runtime::{FuzzTest, F
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::IRObject;
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actions::{
-    OnceAction, ReturnAction_OnceImpl, testing_OnceAction_fn_a9deb, testing_OnceAction_fn_b5201,
+    OnceAction, OnceAction_fn, ReturnAction_OnceImpl,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
     Matcher, Matcher_f37d, Matcher_string_ref,
@@ -695,29 +691,29 @@ impl allocator_traits<allocator<TestPlatform>> {
     }
 }
 
-impl allocator_traits_allocator_DictionaryEntry_string {
+impl allocator_traits<allocator_DictionaryEntry_string> {
     #[inline]
     pub unsafe fn construct_b5e4(
-        p1: allocator<DictionaryEntry<string>>,
-        __p: *mut DictionaryEntry<string>,
-        __args: *const DictionaryEntry<string>,
+        p1: allocator_DictionaryEntry_string,
+        __p: *mut DictionaryEntry<basic_string<i8>>,
+        __args: *const DictionaryEntry<basic_string<i8>>,
     ) {
         __construct_at_75fe(__p, __args);
     }
 
     #[inline]
     pub unsafe fn construct_f609(
-        p1: allocator<DictionaryEntry<string>>,
-        __p: *mut DictionaryEntry<string>,
-        __args: *mut DictionaryEntry<string>,
+        p1: allocator_DictionaryEntry_string,
+        __p: *mut DictionaryEntry<basic_string<i8>>,
+        __args: *mut DictionaryEntry<basic_string<i8>>,
     ) {
         __construct_at_468a(__p, __args);
     }
 
     #[inline]
     pub unsafe fn destroy_DictionaryEntry_string_0(
-        p1: allocator<DictionaryEntry<string>>,
-        __p: *mut DictionaryEntry<string>,
+        p1: allocator_DictionaryEntry_string,
+        __p: *mut DictionaryEntry<basic_string<i8>>,
     ) {
         __destroy_at_DictionaryEntry_string(__p);
     }
@@ -938,22 +934,22 @@ impl allocator_traits<allocator<__hash_node_5591>> {
     }
 }
 
-impl allocator_traits<allocator<__hash_node_0dda>> {
+impl allocator_traits<allocator_a10f> {
     #[inline]
     pub unsafe fn construct_fde3(
-        p1: allocator<__hash_node_0dda>,
-        __p: *mut pair<string, bool>,
+        p1: allocator_a10f,
+        __p: *mut pair_const_string_bool,
         __args: *mut pair<*mut i8, bool>,
     ) {
         __construct_at_2ba9(__p, __args);
     }
 }
 
-impl allocator_traits<allocator<__hash_node_e83b>> {
+impl allocator_traits<allocator_5354> {
     #[inline]
     pub unsafe fn construct_39b6(
-        p1: allocator<__hash_node_e83b>,
-        __p: *mut pair<string, unique_ptr_Entry>,
+        p1: allocator_5354,
+        __p: *mut pair_const_string_unique_ptr_Entry,
         __args: *const i8,
         __args_4: *mut *mut rt::c_void,
     ) {
@@ -961,18 +957,18 @@ impl allocator_traits<allocator<__hash_node_e83b>> {
     }
 
     #[inline]
-    pub unsafe fn destroy_3fda(p1: allocator<__hash_node_e83b>, __p: *mut pair<string, unique_ptr_Entry>) {
+    pub unsafe fn destroy_3fda(p1: allocator_5354, __p: *mut pair_const_string_unique_ptr_Entry) {
         __destroy_at_60bb(__p);
     }
 }
 
-impl allocator_traits<allocator<__hash_node_55b8>> {
+impl allocator_traits<allocator_1011> {
     #[inline]
     pub unsafe fn construct_6408(
-        p1: allocator<__hash_node_55b8>,
-        __p: *mut pair<string, CachedKey>,
+        p1: allocator_1011,
+        __p: *mut pair_const_string_CachedKey,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_39ed7<*const string>,
+        __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
         __args_5: __Cr_tuple_ae173,
     ) {
         __construct_at_20e3(__p, __args, __args_4, __args_5);
@@ -1092,11 +1088,11 @@ impl allocator_traits<allocator<__tree_node___value_type_i32_i32_void_ptr>> {
     }
 }
 
-impl allocator_traits<allocator<__tree_node___value_type_i32_string_void_ptr>> {
+impl allocator_traits<allocator_d23a> {
     #[inline]
     pub unsafe fn construct_22b8(
-        p1: allocator<__tree_node___value_type_i32_string_void_ptr>,
-        __p: *mut pair<i32, string>,
+        p1: allocator_d23a,
+        __p: *mut pair_const_i32_string,
         __args: piecewise_construct_t,
         __args_4: __Cr_tuple_39ed7<*mut i32>,
         __args_5: __Cr_tuple_ae173,
@@ -1127,12 +1123,12 @@ impl allocator_traits<allocator_e7c9> {
     }
 }
 
-impl allocator_traits<allocator<__tree_node_40e4>> {
+impl allocator_traits<allocator_856a> {
     #[inline]
     pub unsafe fn construct_d319(
-        p1: allocator<__tree_node_40e4>,
-        __p: *mut pair<string, Value>,
-        __args: *mut pair<string, Value>,
+        p1: allocator_856a,
+        __p: *mut pair_const_string_Value,
+        __args: *mut pair_const_string_Value,
     ) {
         __construct_at_3c64(__p, __args);
     }
@@ -1143,7 +1139,7 @@ impl allocator_traits<allocator_5891> {
     pub unsafe fn construct_f66b(
         p1: allocator_5891,
         __p: *mut pair_const_string_Global_Module,
-        __args: *mut string,
+        __args: *mut basic_string<i8>,
         __args_4: *mut Global<Module>,
     ) {
         __construct_at_909f(__p, __args, __args_4);
@@ -1155,13 +1151,13 @@ impl allocator_traits<allocator_5891> {
     }
 }
 
-impl allocator_traits<allocator<__tree_node_977d>> {
+impl allocator_traits<allocator_f882> {
     #[inline]
     pub unsafe fn construct_c1ab(
-        p1: allocator<__tree_node_977d>,
-        __p: *mut pair<string, TestInstance_CapturedOperation>,
+        p1: allocator_f882,
+        __p: *mut pair_const_string_CapturedOperation,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_39ed7<*const string>,
+        __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
         __args_5: __Cr_tuple_ae173,
     ) {
         __construct_at_eda1(__p, __args, __args_4, __args_5);
@@ -1169,29 +1165,26 @@ impl allocator_traits<allocator<__tree_node_977d>> {
 
     #[inline]
     pub unsafe fn construct_990d(
-        p1: allocator<__tree_node_977d>,
-        __p: *mut pair<string, TestInstance_CapturedOperation>,
-        __args: *mut pair<string, TestInstance_CapturedOperation>,
+        p1: allocator_f882,
+        __p: *mut pair_const_string_CapturedOperation,
+        __args: *mut pair_const_string_CapturedOperation,
     ) {
         __construct_at_f3c2(__p, __args);
     }
 
     #[inline]
-    pub unsafe fn destroy_e879(
-        p1: allocator<__tree_node_977d>,
-        __p: *mut pair<string, TestInstance_CapturedOperation>,
-    ) {
+    pub unsafe fn destroy_e879(p1: allocator_f882, __p: *mut pair_const_string_CapturedOperation) {
         __destroy_at_230f(__p);
     }
 }
 
-impl allocator_traits<allocator<__tree_node_c7d7>> {
+impl allocator_traits<allocator_4e6e> {
     #[inline]
     pub unsafe fn construct_5bc3(
-        p1: allocator<__tree_node_c7d7>,
-        __p: *mut pair<string, JsonValue>,
+        p1: allocator_4e6e,
+        __p: *mut pair_const_string_JsonValue,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_39ed7<*mut string>,
+        __args_4: __Cr_tuple_39ed7<*mut basic_string<i8>>,
         __args_5: __Cr_tuple_ae173,
     ) {
         __construct_at_dac3(__p, __args, __args_4, __args_5);
@@ -1332,10 +1325,10 @@ impl allocator_traits<allocator<map_i32_i32>> {
     }
 }
 
-impl allocator_traits_allocator_optional_ASTNode {
+impl allocator_traits<allocator_optional_ASTNode> {
     #[inline]
     pub unsafe fn construct_optional_ASTNode_148b(
-        p1: allocator<__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>>,
+        p1: allocator_optional_ASTNode,
         __p: *mut __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>,
         __args: *mut __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>,
     ) {
@@ -1344,7 +1337,7 @@ impl allocator_traits_allocator_optional_ASTNode {
 
     #[inline]
     pub unsafe fn destroy_optional_ASTNode_0(
-        p1: allocator<__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>>,
+        p1: allocator_optional_ASTNode,
         __p: *mut __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>,
     ) {
         __destroy_at_optional_ASTNode(__p);
@@ -1361,12 +1354,12 @@ impl allocator_traits_allocator_optional_i32 {
     }
 }
 
-impl allocator_traits<allocator_8405> {
+impl allocator_traits<allocator<pair_const_string_f1fd>> {
     #[inline]
     pub unsafe fn construct_04a2(
-        p1: allocator_8405,
-        __p: *mut pair<string, unique_ptr_MoveOnlyAny>,
-        __args: *mut pair<string, unique_ptr_MoveOnlyAny>,
+        p1: allocator<pair_const_string_f1fd>,
+        __p: *mut pair_const_string_f1fd,
+        __args: *mut pair_const_string_f1fd,
     ) {
         __construct_at_354d(__p, __args);
     }
@@ -1401,13 +1394,13 @@ impl allocator_traits<allocator<pair_3bd7>> {
     pub unsafe fn destroy_d543(p1: allocator<pair_3bd7>, __p: *mut pair_3bd7) { __destroy_at_911c(__p); }
 }
 
-impl allocator_traits<allocator_pair_u32_string> {
+impl allocator_traits<allocator<pair_const_u32_string>> {
     #[inline]
     pub unsafe fn construct_pair_u32_string_d14f(
-        p1: allocator_pair_u32_string,
-        __p: *mut pair<u32, string>,
+        p1: allocator<pair_const_u32_string>,
+        __p: *mut pair_const_u32_string,
         __args: u32,
-        __args_4: *mut string,
+        __args_4: *mut basic_string<i8>,
     ) {
         __construct_at_pair_u32_string_7e62(__p, __args, __args_4);
     }
@@ -1893,29 +1886,29 @@ impl allocator_traits<allocator<tuple_CopyableAny_aefe>> {
     }
 }
 
-impl allocator_traits<allocator_tuple_CopyableAny_CopyableAny> {
+impl allocator_traits<allocator<tuple_CopyableAny_CopyableAny>> {
     #[inline]
     pub unsafe fn construct_d7bd(
-        p1: allocator_tuple_CopyableAny_CopyableAny,
-        __p: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-        __args: *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        p1: allocator<tuple_CopyableAny_CopyableAny>,
+        __p: *mut tuple_CopyableAny_CopyableAny,
+        __args: *const tuple_CopyableAny_CopyableAny,
     ) {
         __construct_at_6486(__p, __args);
     }
 
     #[inline]
     pub unsafe fn construct_584c(
-        p1: allocator_tuple_CopyableAny_CopyableAny,
-        __p: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-        __args: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        p1: allocator<tuple_CopyableAny_CopyableAny>,
+        __p: *mut tuple_CopyableAny_CopyableAny,
+        __args: *mut tuple_CopyableAny_CopyableAny,
     ) {
         __construct_at_0886(__p, __args);
     }
 
     #[inline]
     pub unsafe fn destroy_tuple_CopyableAny_CopyableAny_0(
-        p1: allocator_tuple_CopyableAny_CopyableAny,
-        __p: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        p1: allocator<tuple_CopyableAny_CopyableAny>,
+        __p: *mut tuple_CopyableAny_CopyableAny,
     ) {
         __destroy_at_tuple_CopyableAny_CopyableAny(__p);
     }
@@ -2312,36 +2305,36 @@ impl allocator_traits<allocator<tuple_string_string>> {
     }
 }
 
-impl allocator_traits_allocator_tuple_string {
+impl allocator_traits<allocator_tuple_string> {
     #[inline]
     pub unsafe fn construct_tuple_string_tuple_string_ref_0(
-        p1: allocator<__Cr_tuple_39ed7<string>>,
-        __p: *mut __Cr_tuple_39ed7<string>,
-        __args: *const __Cr_tuple_39ed7<string>,
+        p1: allocator_tuple_string,
+        __p: *mut __Cr_tuple_39ed7<basic_string<i8>>,
+        __args: *const __Cr_tuple_39ed7<basic_string<i8>>,
     ) {
         __construct_at_tuple_string_5ab0(__p, __args);
     }
 
     #[inline]
     pub unsafe fn construct_tuple_string_string_0(
-        p1: allocator<__Cr_tuple_39ed7<string>>,
-        __p: *mut __Cr_tuple_39ed7<string>,
-        __args: *mut string,
+        p1: allocator_tuple_string,
+        __p: *mut __Cr_tuple_39ed7<basic_string<i8>>,
+        __args: *mut basic_string<i8>,
     ) {
         __construct_at_tuple_string_4be1(__p, __args);
     }
 
     #[inline]
     pub unsafe fn construct_tuple_string_tuple_string_0(
-        p1: allocator<__Cr_tuple_39ed7<string>>,
-        __p: *mut __Cr_tuple_39ed7<string>,
-        __args: *mut __Cr_tuple_39ed7<string>,
+        p1: allocator_tuple_string,
+        __p: *mut __Cr_tuple_39ed7<basic_string<i8>>,
+        __args: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     ) {
         __construct_at_tuple_string_8358(__p, __args);
     }
 
     #[inline]
-    pub unsafe fn destroy_tuple_string_0(p1: allocator<__Cr_tuple_39ed7<string>>, __p: *mut __Cr_tuple_39ed7<string>) {
+    pub unsafe fn destroy_tuple_string_0(p1: allocator_tuple_string, __p: *mut __Cr_tuple_39ed7<basic_string<i8>>) {
         __destroy_at_tuple_string(__p);
     }
 }
@@ -2806,30 +2799,30 @@ impl allocator_traits<allocator_Matcher_BasicBlock_ptr_ref> {
     }
 }
 
-impl allocator_traits<allocator_Matcher_Node_ptr> {
+impl allocator_traits_allocator_Matcher_Node_ptr {
     #[inline]
     pub unsafe fn construct_Matcher_Node_ptr_cd36(
-        p1: allocator_Matcher_Node_ptr,
-        __p: *mut Matcher<*mut Node, *mut Node>,
-        __args: *const Matcher<*mut Node, *mut Node>,
+        p1: allocator<Matcher<*mut Node>>,
+        __p: *mut Matcher<*mut Node>,
+        __args: *const Matcher<*mut Node>,
     ) {
         __construct_at_Matcher_Node_ptr_94a8(__p, __args);
     }
 
     #[inline]
     pub unsafe fn construct_Matcher_Node_ptr_2f10(
-        p1: allocator_Matcher_Node_ptr,
-        __p: *mut Matcher<*mut Node, *mut Node>,
-        __args: *mut Matcher<*mut Node, *mut Node>,
+        p1: allocator<Matcher<*mut Node>>,
+        __p: *mut Matcher<*mut Node>,
+        __args: *mut Matcher<*mut Node>,
     ) {
         __construct_at_Matcher_Node_ptr_3d90(__p, __args);
     }
 }
 
-impl allocator_traits_allocator_Matcher_Node_ptr_ref {
+impl allocator_traits<allocator_Matcher_Node_ptr_ref> {
     #[inline]
     pub unsafe fn construct_bf79(
-        p1: allocator<Matcher<*const *mut Node, *mut Node>>,
+        p1: allocator_Matcher_Node_ptr_ref,
         __p: *mut Matcher<*const *mut Node, *mut Node>,
         __args: *mut Matcher<*const *mut Node, *mut Node>,
     ) {
@@ -2837,29 +2830,29 @@ impl allocator_traits_allocator_Matcher_Node_ptr_ref {
     }
 }
 
-impl allocator_traits<allocator<testing_OnceAction_fn_b5201>> {
+impl allocator_traits<__Cr_allocator_OnceAction_fn_12dd2> {
     #[inline]
     pub unsafe fn __Cr_construct_OnceAction_fn_OnceAction_fn_0_allocator_OnceAction_fn_ref_OnceAction_fn_ptr_O_830e1(
-        p1: allocator<testing_OnceAction_fn_b5201>,
-        __p: *mut testing_OnceAction_fn_b5201,
-        __args: *mut testing_OnceAction_fn_b5201,
+        p1: __Cr_allocator_OnceAction_fn_12dd2,
+        __p: *mut OnceAction<__Cr_function_8eaa9<*mut crate::include::v8_isolate::Isolate>>,
+        __args: *mut OnceAction<__Cr_function_8eaa9<*mut crate::include::v8_isolate::Isolate>>,
     ) {
         __construct_at_OnceAction_fn_0b9f(__p, __args);
     }
 
     #[inline]
     pub unsafe fn __Cr_destroy_OnceAction_fn_0_allocator_OnceAction_fn_ref_OnceAction_fn_ptr_3_f2c15(
-        p1: allocator<testing_OnceAction_fn_b5201>,
-        __p: *mut testing_OnceAction_fn_b5201,
+        p1: __Cr_allocator_OnceAction_fn_12dd2,
+        __p: *mut OnceAction<__Cr_function_8eaa9<*mut crate::include::v8_isolate::Isolate>>,
     ) {
         __Cr___destroy_at_OnceAction_fn_OnceAction_fn_ptr_58_a21f4(__p);
     }
 }
 
-impl __Cr_allocator_traits_allocator_OnceAction_fn_a5e62 {
+impl allocator_traits<__Cr_allocator_OnceAction_fn_01d1c> {
     #[inline]
     pub unsafe fn __Cr_construct_OnceAction_fn_OnceAction_fn_0_allocator_OnceAction_fn_ref_OnceAction_fn_ptr_O_94010(
-        p1: allocator<OnceAction<__Cr_function_7c2b3<usize>>>,
+        p1: __Cr_allocator_OnceAction_fn_01d1c,
         __p: *mut OnceAction<__Cr_function_7c2b3<usize>>,
         __args: *mut OnceAction<__Cr_function_7c2b3<usize>>,
     ) {
@@ -2868,7 +2861,7 @@ impl __Cr_allocator_traits_allocator_OnceAction_fn_a5e62 {
 
     #[inline]
     pub unsafe fn __Cr_destroy_OnceAction_fn_0_allocator_OnceAction_fn_ref_OnceAction_fn_ptr_3_5f9ef(
-        p1: allocator<OnceAction<__Cr_function_7c2b3<usize>>>,
+        p1: __Cr_allocator_OnceAction_fn_01d1c,
         __p: *mut OnceAction<__Cr_function_7c2b3<usize>>,
     ) {
         __Cr___destroy_at_OnceAction_fn_OnceAction_fn_ptr_58_d3c44(__p);
@@ -2951,20 +2944,20 @@ impl __Cr_allocator_traits_allocator_OnceAction_fn_51569 {
     }
 }
 
-impl allocator_traits<allocator<testing_OnceAction_fn_a9deb>> {
+impl allocator_traits<allocator<OnceAction_fn>> {
     #[inline]
     pub unsafe fn __Cr_construct_OnceAction_fn_OnceAction_fn_0_allocator_OnceAction_fn_ref_OnceAction_fn_ptr_O_d383c(
-        p1: allocator<testing_OnceAction_fn_a9deb>,
-        __p: *mut testing_OnceAction_fn_a9deb,
-        __args: *mut testing_OnceAction_fn_a9deb,
+        p1: allocator<OnceAction_fn>,
+        __p: *mut OnceAction_fn,
+        __args: *mut OnceAction_fn,
     ) {
         __construct_at_OnceAction_fn_5f6d(__p, __args);
     }
 
     #[inline]
     pub unsafe fn __Cr_destroy_OnceAction_fn_0_allocator_OnceAction_fn_ref_OnceAction_fn_ptr_3_0b695(
-        p1: allocator<testing_OnceAction_fn_a9deb>,
-        __p: *mut testing_OnceAction_fn_a9deb,
+        p1: allocator<OnceAction_fn>,
+        __p: *mut OnceAction_fn,
     ) {
         __Cr___destroy_at_OnceAction_fn_OnceAction_fn_ptr_58_046b4(__p);
     }
@@ -3166,11 +3159,11 @@ impl allocator_traits<allocator<ConstantOperand>> {
     }
 }
 
-impl allocator_traits<allocator<PersistentMap_i32_i32>> {
+impl allocator_traits_allocator_PersistentMap_i32_i32 {
     #[inline]
     pub unsafe fn construct_PersistentMap_i32_i32_Zone_ptr_0(
-        p1: allocator<PersistentMap_i32_i32>,
-        __p: *mut PersistentMap_i32_i32,
+        p1: allocator<compiler_PersistentMap_7814f<i32>>,
+        __p: *mut compiler_PersistentMap_7814f<i32>,
         __args: *mut Zone,
     ) {
         __construct_at_5bbc(__p, __args);
@@ -3182,8 +3175,8 @@ impl allocator_traits<allocator<GoldenCase>> {
     pub unsafe fn construct_GoldenCase_0fba(
         p1: allocator<GoldenCase>,
         __p: *mut GoldenCase,
-        __args: *mut string,
-        __args_4: *mut string,
+        __args: *mut basic_string<i8>,
+        __args_4: *mut basic_string<i8>,
         __args_5: *mut i32,
     ) {
         __construct_at_GoldenCase_473d(__p, __args, __args_4, __args_5);
@@ -3263,7 +3256,7 @@ impl allocator_traits<allocator<CompileResolver>> {
         p1: allocator<CompileResolver>,
         __p: *mut CompileResolver,
         __args: *mut CompilationStatus,
-        __args_4: *mut string,
+        __args_4: *mut basic_string<i8>,
         __args_5: *mut Isolate,
         __args_6: *mut CppGCManaged_Ptr<NativeModule>,
     ) {
@@ -3373,7 +3366,7 @@ impl allocator_traits<allocator<crate::test_::unittests::wasm::streaming_compila
         __p: *mut crate::test_::unittests::wasm::streaming_compilation_unittest::TestResolver,
         __args: *mut Isolate,
         __args_4: *mut CompilationState,
-        __args_5: *mut string,
+        __args_5: *mut basic_string<i8>,
         __args_6: *mut Handle<WasmModuleObject>,
     ) {
         __construct_at_TestResolver_e700(__p, __args, __args_4, __args_5, __args_6);
@@ -3541,18 +3534,14 @@ impl allocator_traits<allocator<UnrecognizedFlag>> {
     }
 }
 
-impl allocator_traits<allocator<__tree_node_f348>> {
+impl allocator_traits<allocator_c820> {
     #[inline]
-    pub unsafe fn destroy_3372(p1: allocator<__tree_node_f348>, __p: *mut pair<string, unique_ptr_vector_i32>) {
-        __destroy_at_6b47(__p);
-    }
+    pub unsafe fn destroy_3372(p1: allocator_c820, __p: *mut pair_const_string_9b1d) { __destroy_at_6b47(__p); }
 }
 
-impl allocator_traits<allocator<__tree_node_e372>> {
+impl allocator_traits<allocator_176d> {
     #[inline]
-    pub unsafe fn destroy_f2ab(p1: allocator<__tree_node_e372>, __p: *mut pair<string, unique_ptr_GcHistogram>) {
-        __destroy_at_6a78(__p);
-    }
+    pub unsafe fn destroy_f2ab(p1: allocator_176d, __p: *mut pair_const_string_5cdf) { __destroy_at_6a78(__p); }
 }
 
 impl allocator_traits<allocator<map_string_Value>> {

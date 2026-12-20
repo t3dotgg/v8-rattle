@@ -24,14 +24,14 @@ impl WasmCallDescriptors {
             (*this).zone_.get(),
             stub_call_mode::kCallBuiltinPointer,
             false,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         );
         (*this).bigint_to_i64_descriptor_with_framestate_ = GetBuiltinCallDescriptor(
             builtin::BigIntToI64,
             (*this).zone_.get(),
             stub_call_mode::kCallBuiltinPointer,
             true,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         );
     }
 }

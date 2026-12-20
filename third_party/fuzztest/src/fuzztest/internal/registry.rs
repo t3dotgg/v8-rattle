@@ -23,7 +23,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{vector_CopyableAny, vector_Module, vector_i32};
 use crate::lib::deque::{__Cr_deque_04573, __Cr_op_eq_T_T_4611b, __deque_iterator_FuzzTest_8b07};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::functional::any_invocable::AnyInvocable;
 use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef;
@@ -64,8 +64,10 @@ use crate::third_party::fuzztest::src::fuzztest::googletest_fixture_adapter::{
     GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::TypedDomainConcept;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{Domain, Domain_tuple_string};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{
+    TypedDomainConcept, TypedDomainConcept_tuple_string,
+};
 use crate::third_party::fuzztest::src::fuzztest::internal::registration::{
     BasicTestInfo, NoFixture, RegistrationWithDomainsBase_WasmOpcode_4194, RegistrationWithDomainsBase_WasmOpcode_4d8f,
     RegistrationWithDomainsBase_WasmOpcode_749c, RegistrationWithDomainsBase_WasmOpcode_Float32,
@@ -73,12 +75,12 @@ use crate::third_party::fuzztest::src::fuzztest::internal::registration::{
     RegistrationWithDomainsBase_array_Simd128_4_dfa1, RegistrationWithDomainsBase_i32_i32_vector_u8,
     RegistrationWithDomainsBase_i32_i32_vector_u8_bool, RegistrationWithDomainsBase_set_i32_set_i32,
     RegistrationWithDomainsBase_string_Flags_vector_u16, RegistrationWithDomainsBase_string_Flags_vector_u8,
-    RegistrationWithDomainsBase_string_string, RegistrationWithDomainsBase_vector_i32_i32, RegistrationWithSeedsBase,
-    Registration_06c6, Registration_168e, Registration_181a, Registration_230c, Registration_236f, Registration_2ba0,
-    Registration_3564, Registration_53ff, Registration_78b3, Registration_8f4b, Registration_93e9,
-    Registration_JSONTest_member_1aff, Registration_NoFixture_fn_204e, Registration_NoFixture_fn_61b4,
-    Registration_NoFixture_fn_d06d, Registration_a721, Registration_a9a6, Registration_c06f, Registration_f95d,
-    internal_DefaultRegistrationBase_47789, internal_RegistrationWithDomainsBase_d3725,
+    RegistrationWithDomainsBase_string_string, RegistrationWithSeedsBase, Registration_06c6, Registration_168e,
+    Registration_181a, Registration_230c, Registration_236f, Registration_2ba0, Registration_3564, Registration_53ff,
+    Registration_78b3, Registration_8f4b, Registration_93e9, Registration_JSONTest_member_1aff,
+    Registration_NoFixture_fn_204e, Registration_NoFixture_fn_61b4, Registration_NoFixture_fn_d06d, Registration_a721,
+    Registration_a9a6, Registration_c06f, Registration_f95d, internal_DefaultRegistrationBase_47789,
+    internal_RegistrationWithDomainsBase_b6571, internal_RegistrationWithDomainsBase_d3725,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::{FuzzTest, FuzzTestFuzzerImpl};
 
@@ -121,9 +123,9 @@ pub unsafe fn GetSetUpTearDownTestSuiteFunctions(
         FlatHashMapPolicy_string_pair_fn_fn,
         map_slot_type_string_pair_fn_fn,
     > = {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_pair_fn_fn>::container_internal_find_string_string_ref_3509_4db2b(&raw mut (*SetUpTearDownTestSuiteRegistry()).base.base, {
-            string::ctor_string_view_0(t_1.p(), suite_name, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_string_view_0(t_1.p(), suite_name, rt::zeroed!(allocator<i8>));
             t_1.live()
         })
     };
@@ -169,9 +171,9 @@ pub unsafe fn RegisterSetUpTearDownTestSuiteFunctions(
     mut tear_down_test_suite: Option<unsafe fn()>,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         container_internal_raw_hash_map_b3e01::<FlatHashMapPolicy_string_pair_fn_fn>::try_emplace_string_0_fn_ref_fn_ref_0(SetUpTearDownTestSuiteRegistry() as *mut container_internal_raw_hash_map_b3e01<FlatHashMapPolicy_string_pair_fn_fn>, {
-            string::ctor_string_view_0(t_1.p(), suite_name, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_string_view_0(t_1.p(), suite_name, rt::zeroed!(allocator<i8>));
             t_1.live()
         }, &raw mut set_up_test_suite, &raw mut tear_down_test_suite);
     }
@@ -212,7 +214,7 @@ impl RegistrationToken {
     #[inline]
     pub unsafe fn op_assign_0bd9(this: *mut Self, reg: *mut Registration_78b3) -> *mut Self {
         RegisterSetUpTearDownTestSuiteFunctions(
-            string::to_string_view(&raw const (*reg).test_info_.suite_name),
+            <basic_string<i8>>::to_string_view(&raw const (*reg).test_info_.suite_name),
             Some(GoogleTestFixtureAdapter_TestWithContext_c75b::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_TestWithContext_c75b::TearDownTestSuite),
         );
@@ -234,7 +236,7 @@ impl RegistrationToken {
     #[inline]
     pub unsafe fn op_assign_163a(this: *mut Self, reg: *mut Registration_f95d) -> *mut Self {
         RegisterSetUpTearDownTestSuiteFunctions(
-            string::to_string_view(&raw const (*reg).test_info_.suite_name),
+            <basic_string<i8>>::to_string_view(&raw const (*reg).test_info_.suite_name),
             Some(GoogleTestFixtureAdapter_4459::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_4459::TearDownTestSuite),
         );
@@ -256,7 +258,7 @@ impl RegistrationToken {
     #[inline]
     pub unsafe fn op_assign_3475(this: *mut Self, reg: *mut Registration_8f4b) -> *mut Self {
         RegisterSetUpTearDownTestSuiteFunctions(
-            string::to_string_view(&raw const (*reg).test_info_.suite_name),
+            <basic_string<i8>>::to_string_view(&raw const (*reg).test_info_.suite_name),
             Some(GoogleTestFixtureAdapter_14c1::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_14c1::TearDownTestSuite),
         );
@@ -278,7 +280,7 @@ impl RegistrationToken {
     #[inline]
     pub unsafe fn op_assign_9ef5(this: *mut Self, reg: *mut Registration_a9a6) -> *mut Self {
         RegisterSetUpTearDownTestSuiteFunctions(
-            string::to_string_view(&raw const (*reg).test_info_.suite_name),
+            <basic_string<i8>>::to_string_view(&raw const (*reg).test_info_.suite_name),
             Some(GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_TestWithZone_PerFuzzTestFixture::TearDownTestSuite),
         );
@@ -317,7 +319,7 @@ impl RegistrationToken {
     #[inline]
     pub unsafe fn op_assign_f337(this: *mut Self, reg: *mut Registration_181a) -> *mut Self {
         RegisterSetUpTearDownTestSuiteFunctions(
-            string::to_string_view(&raw const (*reg).test_info_.suite_name),
+            <basic_string<i8>>::to_string_view(&raw const (*reg).test_info_.suite_name),
             Some(GoogleTestFixtureAdapter_TestWithContext_c75b::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_TestWithContext_c75b::TearDownTestSuite),
         );
@@ -339,7 +341,7 @@ impl RegistrationToken {
     #[inline]
     pub unsafe fn op_assign_7315(this: *mut Self, reg: *mut Registration_a721) -> *mut Self {
         RegisterSetUpTearDownTestSuiteFunctions(
-            string::to_string_view(&raw const (*reg).test_info_.suite_name),
+            <basic_string<i8>>::to_string_view(&raw const (*reg).test_info_.suite_name),
             Some(GoogleTestFixtureAdapter_TestWithContext_c75b::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_TestWithContext_c75b::TearDownTestSuite),
         );
@@ -361,7 +363,7 @@ impl RegistrationToken {
     #[inline]
     pub unsafe fn op_assign_9f4e(this: *mut Self, reg: *mut Registration_JSONTest_member_1aff) -> *mut Self {
         RegisterSetUpTearDownTestSuiteFunctions(
-            string::to_string_view(&raw const (*reg).test_info_.suite_name),
+            <basic_string<i8>>::to_string_view(&raw const (*reg).test_info_.suite_name),
             Some(GoogleTestFixtureAdapter_TestWithContext_c75b::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_TestWithContext_c75b::TearDownTestSuite),
         );
@@ -400,7 +402,7 @@ impl RegistrationToken {
     #[inline]
     pub unsafe fn op_assign_c24b(this: *mut Self, reg: *mut Registration_53ff) -> *mut Self {
         RegisterSetUpTearDownTestSuiteFunctions(
-            string::to_string_view(&raw const (*reg).test_info_.suite_name),
+            <basic_string<i8>>::to_string_view(&raw const (*reg).test_info_.suite_name),
             Some(GoogleTestFixtureAdapter_TestWithPlatform_a22b::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_TestWithPlatform_a22b::TearDownTestSuite),
         );
@@ -422,7 +424,7 @@ impl RegistrationToken {
     #[inline]
     pub unsafe fn op_assign_4ada(this: *mut Self, reg: *mut Registration_168e) -> *mut Self {
         RegisterSetUpTearDownTestSuiteFunctions(
-            string::to_string_view(&raw const (*reg).test_info_.suite_name),
+            <basic_string<i8>>::to_string_view(&raw const (*reg).test_info_.suite_name),
             Some(GoogleTestFixtureAdapter_ModuleGraphTest_a649::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_ModuleGraphTest_a649::TearDownTestSuite),
         );
@@ -444,7 +446,7 @@ impl RegistrationToken {
     #[inline]
     pub unsafe fn op_assign_a171(this: *mut Self, reg: *mut Registration_2ba0) -> *mut Self {
         RegisterSetUpTearDownTestSuiteFunctions(
-            string::to_string_view(&raw const (*reg).test_info_.suite_name),
+            <basic_string<i8>>::to_string_view(&raw const (*reg).test_info_.suite_name),
             Some(GoogleTestFixtureAdapter_14c1::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_14c1::TearDownTestSuite),
         );
@@ -466,7 +468,7 @@ impl RegistrationToken {
     #[inline]
     pub unsafe fn op_assign_b79e(this: *mut Self, reg: *mut Registration_3564) -> *mut Self {
         RegisterSetUpTearDownTestSuiteFunctions(
-            string::to_string_view(&raw const (*reg).test_info_.suite_name),
+            <basic_string<i8>>::to_string_view(&raw const (*reg).test_info_.suite_name),
             Some(GoogleTestFixtureAdapter_14c1::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_14c1::TearDownTestSuite),
         );
@@ -488,7 +490,7 @@ impl RegistrationToken {
     #[inline]
     pub unsafe fn op_assign_4b7e(this: *mut Self, reg: *mut Registration_06c6) -> *mut Self {
         RegisterSetUpTearDownTestSuiteFunctions(
-            string::to_string_view(&raw const (*reg).test_info_.suite_name),
+            <basic_string<i8>>::to_string_view(&raw const (*reg).test_info_.suite_name),
             Some(GoogleTestFixtureAdapter_TestWithContext_c75b::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_TestWithContext_c75b::TearDownTestSuite),
         );
@@ -510,7 +512,7 @@ impl RegistrationToken {
     #[inline]
     pub unsafe fn op_assign_250b(this: *mut Self, reg: *mut Registration_230c) -> *mut Self {
         RegisterSetUpTearDownTestSuiteFunctions(
-            string::to_string_view(&raw const (*reg).test_info_.suite_name),
+            <basic_string<i8>>::to_string_view(&raw const (*reg).test_info_.suite_name),
             Some(GoogleTestFixtureAdapter_14c1::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_14c1::TearDownTestSuite),
         );
@@ -532,7 +534,7 @@ impl RegistrationToken {
     #[inline]
     pub unsafe fn op_assign_728f(this: *mut Self, reg: *mut Registration_93e9) -> *mut Self {
         RegisterSetUpTearDownTestSuiteFunctions(
-            string::to_string_view(&raw const (*reg).test_info_.suite_name),
+            <basic_string<i8>>::to_string_view(&raw const (*reg).test_info_.suite_name),
             Some(GoogleTestFixtureAdapter_14c1::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_14c1::TearDownTestSuite),
         );
@@ -554,7 +556,7 @@ impl RegistrationToken {
     #[inline]
     pub unsafe fn op_assign_b95f(this: *mut Self, reg: *mut Registration_236f) -> *mut Self {
         RegisterSetUpTearDownTestSuiteFunctions(
-            string::to_string_view(&raw const (*reg).test_info_.suite_name),
+            <basic_string<i8>>::to_string_view(&raw const (*reg).test_info_.suite_name),
             Some(GoogleTestFixtureAdapter_14c1::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_14c1::TearDownTestSuite),
         );
@@ -576,7 +578,7 @@ impl RegistrationToken {
     #[inline]
     pub unsafe fn op_assign_eeed(this: *mut Self, reg: *mut Registration_c06f) -> *mut Self {
         RegisterSetUpTearDownTestSuiteFunctions(
-            string::to_string_view(&raw const (*reg).test_info_.suite_name),
+            <basic_string<i8>>::to_string_view(&raw const (*reg).test_info_.suite_name),
             Some(GoogleTestFixtureAdapter_14c1::SetUpTestSuite),
             Some(GoogleTestFixtureAdapter_14c1::TearDownTestSuite),
         );
@@ -604,9 +606,9 @@ impl RegistrationToken {
             rt::temp!(t_1, RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda);
             let v_2 = t_1.p();
             (*v_2).target_function = (*reg).target_function_;
-            internal_DefaultRegistrationBase_47789::<string>::GetDomains(
+            internal_DefaultRegistrationBase_47789::<basic_string<i8>>::GetDomains(
                 &raw mut (*v_2).domain,
-                internal_DefaultRegistrationBase_47789::<string> { _empty: 0, _of: std::marker::PhantomData },
+                internal_DefaultRegistrationBase_47789::<basic_string<i8>> { _empty: 0, _of: std::marker::PhantomData },
             );
             Registration_NoFixture_fn_d06d::seeds(&raw mut (*v_2).seeds, reg);
             (*v_2).seed_provider = Registration_NoFixture_fn_d06d::seed_provider(reg);
@@ -770,17 +772,17 @@ impl RegistrationToken {
             rt::temp!(t_1, RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda);
             let v_2 = t_1.p();
             (*v_2).target_function = (*reg).target_function_;
-            Domain::<__Cr_tuple_39ed7<string>>::ctor::<
-                unsafe fn(*mut __Cr_tuple_39ed7<string>, *mut TypedDomainConcept<__Cr_tuple_39ed7<string>>, BitGenRef),
+            Domain_tuple_string::ctor::<
+                unsafe fn(*mut __Cr_tuple_39ed7<basic_string<i8>>, *mut TypedDomainConcept_tuple_string, BitGenRef),
                 unsafe fn(
-                    *mut __Cr_tuple_39ed7<string>,
-                    *const TypedDomainConcept<__Cr_tuple_39ed7<string>>,
+                    *mut __Cr_tuple_39ed7<basic_string<i8>>,
+                    *const TypedDomainConcept_tuple_string,
                     *const CopyableAny,
                 ),
             >(
                 &raw mut (*v_2).domain,
-                internal_RegistrationWithDomainsBase_d3725::<string>::GetDomains(
-                    reg as *const internal_RegistrationWithDomainsBase_d3725<string>,
+                internal_RegistrationWithDomainsBase_d3725::<basic_string<i8>>::GetDomains(
+                    reg as *const internal_RegistrationWithDomainsBase_d3725<basic_string<i8>>,
                 ),
             );
             Registration_JSONTest_member_1aff::internal_seeds_const_dc57b(&raw mut (*v_2).seeds, reg);
@@ -800,8 +802,8 @@ impl RegistrationToken {
             (*v_2).target_function = (*reg).target_function_;
             Domain::<tuple_vector_i32_i32>::ctor_Domain_tuple_vector_i32_i32_ref(
                 &raw mut (*v_2).domain,
-                RegistrationWithDomainsBase_vector_i32_i32::GetDomains(
-                    reg as *const RegistrationWithDomainsBase_vector_i32_i32,
+                <internal_RegistrationWithDomainsBase_b6571<vector_i32, i32>>::GetDomains(
+                    reg as *const internal_RegistrationWithDomainsBase_b6571<vector_i32, i32>,
                 ),
             );
             Registration_NoFixture_fn_204e::internal_seeds_const_dc57b(&raw mut (*v_2).seeds, reg);
@@ -1013,22 +1015,22 @@ pub struct RegistrationToken_GetFuzzTestFuzzerFactory_Lambda<RegBase, Fixture, T
 pub type RegistrationToken_GetFuzzTestFuzzerFactory_cf0d_Lambda = RegistrationToken_GetFuzzTestFuzzerFactory_Lambda<
     RegistrationWithDomainsBase_string_string,
     NoFixture,
-    Option<unsafe fn(*const string, *const string)>,
+    Option<unsafe fn(*const basic_string<i8>, *const basic_string<i8>)>,
     tuple_string_string,
 >;
 
 pub type RegistrationToken_GetFuzzTestFuzzerFactory_ff78_Lambda = RegistrationToken_GetFuzzTestFuzzerFactory_Lambda<
-    RegistrationWithDomainsBase_vector_i32_i32,
+    internal_RegistrationWithDomainsBase_b6571<vector_i32, i32>,
     NoFixture,
     Option<unsafe fn(*mut vector_i32, i32)>,
     tuple_vector_i32_i32,
 >;
 
 pub type RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda = RegistrationToken_GetFuzzTestFuzzerFactory_Lambda<
-    internal_DefaultRegistrationBase_47789<string>,
+    internal_DefaultRegistrationBase_47789<basic_string<i8>>,
     NoFixture,
-    Option<unsafe fn(*mut string)>,
-    __Cr_tuple_39ed7<string>,
+    Option<unsafe fn(*mut basic_string<i8>)>,
+    __Cr_tuple_39ed7<basic_string<i8>>,
 >;
 
 pub type RegistrationToken_GetFuzzTestFuzzerFactory_f6ae_Lambda = RegistrationToken_GetFuzzTestFuzzerFactory_Lambda<
@@ -1067,10 +1069,10 @@ pub type RegistrationToken_GetFuzzTestFuzzerFactory_e9cb_Lambda = RegistrationTo
 >;
 
 pub type RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda = RegistrationToken_GetFuzzTestFuzzerFactory_Lambda<
-    internal_RegistrationWithDomainsBase_d3725<string>,
+    internal_RegistrationWithDomainsBase_d3725<basic_string<i8>>,
     JSONTest,
     rt::MemberFn,
-    __Cr_tuple_39ed7<string>,
+    __Cr_tuple_39ed7<basic_string<i8>>,
 >;
 
 pub type RegistrationToken_GetFuzzTestFuzzerFactory_713d_Lambda = RegistrationToken_GetFuzzTestFuzzerFactory_Lambda<
@@ -1373,10 +1375,10 @@ impl rt::Destroy for RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda {
     #[inline(always)]
     unsafe fn destroy(this: *mut RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda) {
         RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda::dtor::<
-            unsafe fn(*mut __Cr_tuple_39ed7<string>, *mut TypedDomainConcept<__Cr_tuple_39ed7<string>>, BitGenRef),
+            unsafe fn(*mut __Cr_tuple_39ed7<basic_string<i8>>, *mut TypedDomainConcept_tuple_string, BitGenRef),
             unsafe fn(
-                *mut __Cr_tuple_39ed7<string>,
-                *const TypedDomainConcept<__Cr_tuple_39ed7<string>>,
+                *mut __Cr_tuple_39ed7<basic_string<i8>>,
+                *const TypedDomainConcept_tuple_string,
                 *const CopyableAny,
             ),
         >(this)
@@ -1387,10 +1389,10 @@ impl rt::Destroy for RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda {
     #[inline(always)]
     unsafe fn destroy(this: *mut RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda) {
         RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda::dtor::<
-            unsafe fn(*mut __Cr_tuple_39ed7<string>, *mut TypedDomainConcept<__Cr_tuple_39ed7<string>>, BitGenRef),
+            unsafe fn(*mut __Cr_tuple_39ed7<basic_string<i8>>, *mut TypedDomainConcept_tuple_string, BitGenRef),
             unsafe fn(
-                *mut __Cr_tuple_39ed7<string>,
-                *const TypedDomainConcept<__Cr_tuple_39ed7<string>>,
+                *mut __Cr_tuple_39ed7<basic_string<i8>>,
+                *const TypedDomainConcept_tuple_string,
                 *const CopyableAny,
             ),
         >(this)
@@ -1416,7 +1418,7 @@ impl RegistrationToken_GetFuzzTestFuzzerFactory_cf0d_Lambda {
     ) -> unique_ptr_FuzzTestFuzzer {
         unique_ptr_FuzzTestFuzzer::__Cr_new_T_192_5224d::<FuzzTestFuzzerImpl>(
             &mut rt::scoped(__Cr_make_unique_FuzzTest_ref_T_712_8c645::<
-                unsafe fn(*const string, *const string),
+                unsafe fn(*const basic_string<i8>, *const basic_string<i8>),
                 tuple_string_string,
             >(
                 test,
@@ -1444,16 +1446,21 @@ impl<RegBase: Copy, Fixture: Copy, TargetFunction: Copy, T: Copy>
 }
 
 impl<RegBase: Copy, Fixture: Copy, TargetFunction: Copy>
-    RegistrationToken_GetFuzzTestFuzzerFactory_Lambda<RegBase, Fixture, TargetFunction, __Cr_tuple_39ed7<string>>
+    RegistrationToken_GetFuzzTestFuzzerFactory_Lambda<
+        RegBase,
+        Fixture,
+        TargetFunction,
+        __Cr_tuple_39ed7<basic_string<i8>>,
+    >
 {
     #[inline]
     pub unsafe fn internal_ctor_Lambda_ref_38ac5(this: *mut Self, p1: *mut Self) {
         (*this).target_function = (*p1).target_function;
-        Domain::<__Cr_tuple_39ed7<string>>::ctor::<
-            unsafe fn(*mut __Cr_tuple_39ed7<string>, *mut TypedDomainConcept<__Cr_tuple_39ed7<string>>, BitGenRef),
+        Domain_tuple_string::ctor::<
+            unsafe fn(*mut __Cr_tuple_39ed7<basic_string<i8>>, *mut TypedDomainConcept_tuple_string, BitGenRef),
             unsafe fn(
-                *mut __Cr_tuple_39ed7<string>,
-                *const TypedDomainConcept<__Cr_tuple_39ed7<string>>,
+                *mut __Cr_tuple_39ed7<basic_string<i8>>,
+                *const TypedDomainConcept_tuple_string,
                 *const CopyableAny,
             ),
         >(&raw mut (*this).domain, &raw const (*p1).domain);
@@ -1470,8 +1477,8 @@ impl RegistrationToken_GetFuzzTestFuzzerFactory_9c4a_Lambda {
     ) -> unique_ptr_FuzzTestFuzzer {
         unique_ptr_FuzzTestFuzzer::__Cr_new_T_192_5224d::<FuzzTestFuzzerImpl>(
             &mut rt::scoped(__Cr_make_unique_FuzzTest_ref_T_712_8c645::<
-                unsafe fn(*mut string),
-                __Cr_tuple_39ed7<string>,
+                unsafe fn(*mut basic_string<i8>),
+                __Cr_tuple_39ed7<basic_string<i8>>,
             >(
                 test,
                 &mut rt::scoped(make_unique_c301(
@@ -1530,7 +1537,7 @@ impl RegistrationToken_GetFuzzTestFuzzerFactory_bd2d_Lambda {
         test: *const FuzzTest,
     ) -> unique_ptr_FuzzTestFuzzer {
         unique_ptr_FuzzTestFuzzer::__Cr_new_T_192_5224d::<FuzzTestFuzzerImpl>(
-            &mut rt::scoped(__Cr_make_unique_FuzzTest_ref_T_712_0bcaf::<JSONTest, __Cr_tuple_39ed7<string>>(
+            &mut rt::scoped(__Cr_make_unique_FuzzTest_ref_T_712_0bcaf::<JSONTest, __Cr_tuple_39ed7<basic_string<i8>>>(
                 test,
                 &mut rt::scoped(make_unique_cfcc(
                     &raw const (*this).target_function,

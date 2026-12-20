@@ -16,7 +16,7 @@ use crate::include::v8_initialization::V8;
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_Heap_f7447;
 use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::samples::copies::include::cppgc::allocation::{
     MakeGarbageCollected_Rope_i8_array_ref, MakeGarbageCollected_Rope_i8_array_ref_Rope_ptr,
 };
@@ -32,17 +32,17 @@ use crate::src::heap::cppgc_internal::platform::{InitializeProcess, ShutdownProc
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Rope {
-    pub part_: string,
+    pub part_: basic_string<i8>,
     pub next_: BasicMember_Rope_0d43,
 }
 
 impl Rope {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).part_); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).part_); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, part: *mut string, next: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).part_, part);
+    pub unsafe fn ctor(this: *mut Self, part: *mut basic_string<i8>, next: *mut Self) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).part_, part);
         BasicMember_Rope_0d43::internal_ctor_T_5f805(&raw mut (*this).next_, next);
     }
 
@@ -78,13 +78,10 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
         // Create a managed heap.
         let mut heap: __Cr_unique_ptr_Heap_f7447 = {
             rt::temp!(t_2, Heap_HeapOptions);
-            Heap::Create(
-                shared_ptr::<Platform, *mut Platform>::__Cr_new_T_407_d4e4d::<DefaultPlatform>(cppgc_platform),
-                {
-                    Heap_HeapOptions::Default_(t_2.p());
-                    t_2.live()
-                },
-            )
+            Heap::Create(<shared_ptr<Platform>>::__Cr_new_T_407_d4e4d::<DefaultPlatform>(cppgc_platform), {
+                Heap_HeapOptions::Default_(t_2.p());
+                t_2.live()
+            })
         };
         let _heap = rt::guard(&raw mut heap);
         // Allocate a string rope on the managed heap.

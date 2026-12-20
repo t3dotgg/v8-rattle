@@ -90,7 +90,7 @@ that one.
 
 ## How the code reads
 
-It is V8's code, statement by statement, with V8's names. A few things are written in a way of their own:
+It is V8's code, statement by statement, with V8's names and most of its comments. A few things are written in a way of their own:
 
 - Methods get `this: *mut T`, and pointers are pointers: V8's objects live in V8's heap, and nothing here knows their lifetime.
 - `rt::check!(ok, V8_Fatal, c"message")` is `CHECK(ok)`, `rt::dcheck!` is `DCHECK`.
@@ -98,6 +98,10 @@ It is V8's code, statement by statement, with V8's names. A few things are writt
 - An overloaded function has the types that make the difference in its name: `Min_i32`, `Min_usize`.
 - A template is one generic item where one text is right for all of its arguments: `vector<T>`. Where it isn't, since another function is called or a number is another one, there is a copy
   for each set of arguments, with these in its name, or a number that stands for them.
+
+What C++ has and Rust doesn't is in `rt/`, and each file there begins with what stands for what: `object.rs` for local objects, temporaries and what destroys them, `global.rs` and `guard.rs` for
+variables that live as long as the program, `function.rs` for pointers to functions, `machine_code.rs` for calls between this code and the code that the compilers in it write, `exception.rs`,
+`bits.rs`, `atomic.rs`, `text.rs` and so on.
 
 Rattle can prove that a program has no undefined behavior. It has not proved anything about this one: `build.py` links with `--unproved`, so none of Rattle's guarantees hold here.
 In an optimized build `tools/layout` also changes what the compiler wrote, and a page behind each stack does what the compiler's tests for its end did. What speaks for this program is that it passes V8's tests.

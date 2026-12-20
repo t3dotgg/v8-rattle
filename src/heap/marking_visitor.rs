@@ -62,7 +62,7 @@ use crate::src::objects::compressed_slots::{
     ProtectedMaybeObjectSlot,
 };
 use crate::src::objects::descriptor_array::DescriptorArray;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::function_kind::IsResumableFunction;
 use crate::src::objects::hash_table::{
     EphemeronHashTable, EphemeronHashTableShape, HashTable, HashTableBase, ObjectHashTableBase, kElementsStartIndex,
@@ -80,20 +80,19 @@ use crate::src::objects::js_objects::JSGlobalProxy;
 use crate::src::objects::js_weak_refs::{JSWeakRef, WeakCell};
 use crate::src::objects::map::Map;
 use crate::src::objects::object_predicates::{IsHeapObject, IsHeapObject_Tagged_HeapObject};
+use crate::src::objects::objects::Object;
 use crate::src::objects::objects_body_descriptors::{
     DescriptorArray_BodyDescriptor, FixedArray_BodyDescriptor, SuffixRangeBodyDescriptor,
 };
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::slots::{
-    CppHeapPointerSlot, ExternalPointerSlot, SlotBase_CompressedMaybeObjectSlot_u32_4,
-    SlotBase_CompressedObjectSlot_u32_4, SlotBase_ProtectedMaybeObjectSlot_u32_4, TrustedPointerSlot,
-    internal_kSlotDataSize_4d82c,
+    CppHeapPointerSlot, ExternalPointerSlot, SlotBase, TrustedPointerSlot, internal_kSlotDataSize_4d82c,
 };
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{
     Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49,
 };
-use crate::src::objects::tagged_field::{TaggedField_Object, TaggedMember_SharedFunctionInfo};
+use crate::src::objects::tagged_field::{TaggedField, TaggedMember};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::transitions::TransitionArray;
 use crate::src::objects::trusted_object::TrustedObject;
@@ -264,7 +263,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
 
     pub unsafe fn VisitJSDispatchTableEntry_Tagged_InstructionStream(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
     ) {
         let jdt = Isolate::js_dispatch_table(Heap::isolate((*this).heap_));
@@ -286,7 +285,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
 
     pub unsafe fn HasBytecodeArrayForFlushing(
         this: *const Self,
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo>,
     ) -> bool {
         if HeapLayout::InReadOnlySpace(sfi.base) {
             return false;
@@ -303,7 +302,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
         // Get a snapshot of the function data field if it is discardable. Note, this
         // is done this way since this function can be called by the concurrent
         // marker.
-        let mut data = internal_Tagged_351e1::<Union_BytecodeArray_0e2d, Tagged_HeapObject>::internal_new_2bde7();
+        let mut data = <internal_Tagged_351e1<Union_BytecodeArray_0e2d>>::internal_new_2bde7();
         if !SharedFunctionInfo::CanDiscardCompiled(sfi.op_arrow(), &raw mut data) {
             return false;
         }
@@ -317,7 +316,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
             if !IsBaselineCodeFlushingEnabled((*this).code_flush_mode_) {
                 return false;
             }
-            internal_Tagged_351e1::<Union_BytecodeArray_0e2d, Tagged_HeapObject>::op_assign_6808(
+            <internal_Tagged_351e1<Union_BytecodeArray_0e2d>>::op_assign_6808(
                 &raw mut data,
                 Code::bytecode_or_interpreter_data(baseline_code.op_arrow()),
             );
@@ -331,20 +330,17 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
     }
 
     /// Methods needed for supporting code flushing.
-    pub unsafe fn ShouldFlushCode(
-        this: *const Self,
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn ShouldFlushCode(this: *const Self, sfi: internal_Tagged_c3d49<SharedFunctionInfo>) -> bool {
         // This method is used both for flushing bytecode and baseline code.
         // During last resort GCs and stress testing we consider all code old.
         Self::IsOld(this, sfi) || IsForceFlushingEnabled((*this).code_flush_mode_)
     }
 
-    pub unsafe fn IsOld(this: *const Self, sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>) -> bool {
+    pub unsafe fn IsOld(this: *const Self, sfi: internal_Tagged_c3d49<SharedFunctionInfo>) -> bool {
         SharedFunctionInfo::age(sfi.op_arrow()) as i32 >= (*v8_flags.p()).bytecode_old_time.to_i32()
     }
 
-    pub unsafe fn MakeOlder(this: *const Self, sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>) {
+    pub unsafe fn MakeOlder(this: *const Self, sfi: internal_Tagged_c3d49<SharedFunctionInfo>) {
         if (*this).code_flushing_increase_ == 0 {
             return;
         }
@@ -369,10 +365,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
         }
     }
 
-    pub unsafe fn ShouldFlushBaselineCode(
-        this: *const Self,
-        js_function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn ShouldFlushBaselineCode(this: *const Self, js_function: internal_Tagged_c3d49<JSFunction>) -> bool {
         if !IsBaselineCodeFlushingEnabled((*this).code_flush_mode_) {
             return false;
         }
@@ -381,7 +374,7 @@ impl<ConcreteVisitor: Copy> MarkingVisitorBase<ConcreteVisitor> {
         // initialized here but the SharedFunctionInfo, InstructionStream objects may
         // not be initialized. We read using acquire loads to defend against that.
         let maybe_shared =
-            TaggedField_Object::Acquire_Load(js_function.base, offset_of!(JSFunction, shared_function_info_) as i32);
+            <TaggedField<Object>>::Acquire_Load(js_function.base, offset_of!(JSFunction, shared_function_info_) as i32);
         if !IsSharedFunctionInfo(maybe_shared) {
             return false;
         }
@@ -725,8 +718,8 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
                     Self::internal_ProcessWeakHeapObject_CompressedHeapObjectSlot_Tagged_HeapObject_CompressedHeapObjectSlot_Tagg_93635(this, host, CompressedHeapObjectSlot::new_T::<CompressedMaybeObjectSlot>(slot.base), heap_object);
                 }
             }
-            SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase_CompressedMaybeObjectSlot_u32_4,
+            <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase<CompressedMaybeObjectSlot, u32>,
             );
         }
     }
@@ -767,8 +760,8 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
                     Self::internal_ProcessWeakHeapObject_CompressedHeapObjectSlot_Tagged_HeapObject_CompressedHeapObjectSlot_Tagg_93635(this, host, CompressedHeapObjectSlot::new_T::<CompressedObjectSlot>(slot.base), heap_object);
                 }
             }
-            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase_CompressedObjectSlot_u32_4,
+            <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase<CompressedObjectSlot, u32>,
             );
         }
     }
@@ -800,8 +793,8 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
             {
                 Self::internal_ProcessWeakHeapObject_ProtectedMaybeObjectSlot_Tagged_HeapObject_ProtectedMaybeObjectSlot_Tagg_bd096(this, host, slot, heap_object);
             }
-            SlotBase_ProtectedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase_ProtectedMaybeObjectSlot_u32_4,
+            <SlotBase<ProtectedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase<ProtectedMaybeObjectSlot, u32>,
             );
         }
     }
@@ -850,7 +843,7 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitEmbeddedPointer_Tagged_InstructionStream_RelocInfo_ptr_1e1c8(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
         let object = RelocInfo::target_object(rinfo);
@@ -896,7 +889,7 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitCodeTarget_Tagged_InstructionStream_RelocInfo_ptr_4d79a(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
         let target = InstructionStream::FromTargetAddress(RelocInfo::target_address(rinfo));
@@ -927,8 +920,8 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitJSFunction_Tagged_Map_Tagged_JSFunction_MaybeObjectSize_fa8ca(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        js_function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        js_function: internal_Tagged_c3d49<JSFunction>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
         if Self::ShouldFlushBaselineCode(this, js_function) {
@@ -964,13 +957,13 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
 
             // The SFI itself is synchronized via acq/rel pair here.
             let maybe_sfi = Tagged_Object::new_TaggedImpl_1_usize(
-                TaggedMember_SharedFunctionInfo::internal_Acquire_Load_const_00ee9(
+                <TaggedMember<SharedFunctionInfo>>::internal_Acquire_Load_const_00ee9(
                     &raw const (*js_function.op_arrow()).shared_function_info_,
                 )
                 .base
                 .base,
             );
-            let mut sfi = internal_Tagged_c3d49::<SharedFunctionInfo, Tagged_HeapObject>::new();
+            let mut sfi = <internal_Tagged_c3d49<SharedFunctionInfo>>::new();
             if !TryCast_SharedFunctionInfo_Object_Tagged(maybe_sfi, &raw mut sfi) {}
             // Code is synchronized via acq/release pair here and in the dispatch table
             // if enabled.
@@ -979,7 +972,7 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
                 IsolateForSandbox::new_Isolate(Heap::isolate((*this).heap_)),
                 kAcquireLoad,
             );
-            let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+            let mut code = <internal_Tagged_c3d49<Code>>::new();
             if !TryCast_Tagged_Code_ptr::<Code>(maybe_code, &raw mut code) {}
             if !sfi.base.is_null()
                 && !code.base.is_null()
@@ -1002,8 +995,8 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitJSGlobalProxy_Tagged_Map_Tagged_JSGlobalProxy_MaybeObjectSize_ac810(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        object: internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        object: internal_Tagged_c3d49<JSGlobalProxy>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
         GCTracer::IncrementJSGlobalProxyCount(Heap::tracer((*this).heap_));
@@ -1013,8 +1006,8 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitSharedFunctionInfo_Tagged_Map_Tagged_SharedFunctionInfo_MaybeObjec_4e902(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        shared_info: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        shared_info: internal_Tagged_c3d49<SharedFunctionInfo>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
         let can_flush_bytecode = Self::HasBytecodeArrayForFlushing(this, shared_info);
@@ -1051,9 +1044,7 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
             // Visit the bytecode hanging off baseline code.
             Self::internal_VisitProtectedPointer_Tagged_TrustedObject_ProtectedPointerSlot_57fc5(
                 this,
-                internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::internal_new_T_768_2b277::<Code>(
-                    baseline_code,
-                ),
+                <internal_Tagged_c3d49<TrustedObject>>::internal_new_T_768_2b277::<Code>(baseline_code),
                 TrustedObject::RawProtectedPointerField(
                     baseline_code.op_arrow() as *const TrustedObject,
                     Code::kDeoptimizationDataOrInterpreterDataOffset as i32,
@@ -1081,8 +1072,8 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitFixedArrayWithProgressTracker_Tagged_Map_Tagged_FixedArray_MarkingProgressTra_66d42(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        object: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        object: internal_Tagged_c3d49<FixedArray>,
         progress_tracker: *mut MarkingProgressTracker,
     ) -> usize {
         let size = FixedArray_BodyDescriptor::SizeOf(map, object.base) as usize;
@@ -1150,8 +1141,8 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitFixedArray_Tagged_Map_Tagged_FixedArray_MaybeObjectSize_f55ba(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        object: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        object: internal_Tagged_c3d49<FixedArray>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
         let progress_tracker = MutablePage::marking_progress_tracker(MutablePage::FromHeapObject(
@@ -1184,8 +1175,8 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitEphemeronHashTable_Tagged_Map_Tagged_EphemeronHashTable_MaybeObjec_7c4e1(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        table: internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        table: internal_Tagged_c3d49<EphemeronHashTable>,
         p3: MaybeObjectSize,
     ) -> usize {
         Worklist_Tagged_EphemeronHashTable_64_Local::Push(
@@ -1199,8 +1190,8 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
         while begin_1.op_ne(end_1) {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
-                let key_slot = TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
-                    table.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let key_slot = <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
+                    table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     HashTable::<EphemeronHashTable, EphemeronHashTableShape>::EntryToIndex::<
                         { kEntrySize },
                         { kElementsStartIndex },
@@ -1223,8 +1214,8 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
                     key_slot,
                     key,
                 );
-                let value_slot = TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
-                    table.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let value_slot = <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
+                    table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::EntryToValueIndex(i) as u32,
                 );
                 // Objects in the shared heap are prohibited from being used as keys in
@@ -1304,8 +1295,8 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitJSWeakRef_Tagged_Map_Tagged_JSWeakRef_MaybeObjectSize_e2263(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        weak_ref: internal_Tagged_c3d49<JSWeakRef, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        weak_ref: internal_Tagged_c3d49<JSWeakRef>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
         if IsHeapObject_Tagged_HeapObject(JSWeakRef::target(weak_ref.op_arrow()).base) {
@@ -1350,8 +1341,8 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitWeakCell_Tagged_Map_Tagged_WeakCell_MaybeObjectSize_95214(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        weak_cell: internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        weak_cell: internal_Tagged_c3d49<WeakCell>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
         let target = WeakCell::relaxed_target(weak_cell.op_arrow());
@@ -1421,8 +1412,8 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitDescriptorArray_Tagged_Map_Tagged_DescriptorArray_MaybeObjectSi_92033(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        array: internal_Tagged_c3d49<DescriptorArray, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        array: internal_Tagged_c3d49<DescriptorArray>,
         p3: MaybeObjectSize,
     ) -> usize {
         HeapVisitor::<ConcurrentMarkingVisitor>::internal_VisitMapPointerIfNeeded_33_Tagged_HeapObject_221_c961b(
@@ -1456,8 +1447,8 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitMap_Tagged_Map_Tagged_Map_MaybeObjectSize_32926(
         this: *mut Self,
-        meta_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        meta_map: internal_Tagged_c3d49<Map>,
+        map: internal_Tagged_c3d49<Map>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
         // Mark the pointer fields of the Map. If there is a transitions array, it has
@@ -1474,8 +1465,8 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitTransitionArray_Tagged_Map_Tagged_TransitionArray_MaybeObjectSi_c59e4(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        array: internal_Tagged_c3d49<TransitionArray, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        array: internal_Tagged_c3d49<TransitionArray>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
         Worklist_Tagged_TransitionArray_64_Local::Push(
@@ -1498,7 +1489,7 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
         local_weak_objects: *mut WeakObjects_Local,
         heap: *mut Heap,
         mark_compact_epoch: u32,
-        code_flush_mode: EnumSet<i32, i32>,
+        code_flush_mode: EnumSet<i32>,
         should_keep_ages_unchanged: bool,
         code_flushing_increase: u16,
     ) -> Self {
@@ -1582,7 +1573,7 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitInstructionStreamPointer_Tagged_Code_InstructionStreamSlot_df31a(
         this: *mut Self,
-        host: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<Code>,
         slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
     ) {
         Self::internal_VisitStrongPointerImpl_InstructionStreamSlot_Tagged_HeapObject_InstructionStreamSlot_185_beb13(
@@ -1593,7 +1584,7 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitProtectedPointer_Tagged_TrustedObject_ProtectedPointerSlot_57fc5(
         this: *mut Self,
-        host: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<TrustedObject>,
         slot: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
     ) {
         Self::internal_VisitStrongPointerImpl_ProtectedPointerSlot_Tagged_HeapObject_ProtectedPointerSlot_185_29fb2(
@@ -1604,7 +1595,7 @@ impl MarkingVisitorBase<ConcurrentMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitProtectedPointer_Tagged_TrustedObject_ProtectedMaybeObjectSlot_73e97(
         this: *mut Self,
-        host: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<TrustedObject>,
         slot: ProtectedMaybeObjectSlot,
     ) {
         Self::internal_VisitPointersImpl_ProtectedMaybeObjectSlot_Tagged_HeapObject_ProtectedMaybeObjectSlot_Prot_21b1a(
@@ -1965,8 +1956,8 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
                     Self::internal_ProcessWeakHeapObject_CompressedHeapObjectSlot_Tagged_HeapObject_CompressedHeapObjectSlot_Tagg_3da42(this, host, CompressedHeapObjectSlot::new_T::<CompressedMaybeObjectSlot>(slot.base), heap_object);
                 }
             }
-            SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase_CompressedMaybeObjectSlot_u32_4,
+            <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase<CompressedMaybeObjectSlot, u32>,
             );
         }
     }
@@ -2007,8 +1998,8 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
                     Self::internal_ProcessWeakHeapObject_CompressedHeapObjectSlot_Tagged_HeapObject_CompressedHeapObjectSlot_Tagg_3da42(this, host, CompressedHeapObjectSlot::new_T::<CompressedObjectSlot>(slot.base), heap_object);
                 }
             }
-            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase_CompressedObjectSlot_u32_4,
+            <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase<CompressedObjectSlot, u32>,
             );
         }
     }
@@ -2040,8 +2031,8 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
             {
                 Self::internal_ProcessWeakHeapObject_ProtectedMaybeObjectSlot_Tagged_HeapObject_ProtectedMaybeObjectSlot_Tagg_d646b(this, host, slot, heap_object);
             }
-            SlotBase_ProtectedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase_ProtectedMaybeObjectSlot_u32_4,
+            <SlotBase<ProtectedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase<ProtectedMaybeObjectSlot, u32>,
             );
         }
     }
@@ -2089,7 +2080,7 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitEmbeddedPointer_Tagged_InstructionStream_RelocInfo_ptr_594a5(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
         let object = RelocInfo::target_object(rinfo);
@@ -2132,7 +2123,7 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitCodeTarget_Tagged_InstructionStream_RelocInfo_ptr_2fb80(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
         let target = InstructionStream::FromTargetAddress(RelocInfo::target_address(rinfo));
@@ -2157,8 +2148,8 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitJSFunction_Tagged_Map_Tagged_JSFunction_MaybeObjectSize_67f66(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        js_function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        js_function: internal_Tagged_c3d49<JSFunction>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
         if Self::ShouldFlushBaselineCode(this, js_function) {
@@ -2194,13 +2185,13 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
 
             // The SFI itself is synchronized via acq/rel pair here.
             let maybe_sfi = Tagged_Object::new_TaggedImpl_1_usize(
-                TaggedMember_SharedFunctionInfo::internal_Acquire_Load_const_00ee9(
+                <TaggedMember<SharedFunctionInfo>>::internal_Acquire_Load_const_00ee9(
                     &raw const (*js_function.op_arrow()).shared_function_info_,
                 )
                 .base
                 .base,
             );
-            let mut sfi = internal_Tagged_c3d49::<SharedFunctionInfo, Tagged_HeapObject>::new();
+            let mut sfi = <internal_Tagged_c3d49<SharedFunctionInfo>>::new();
             if !TryCast_SharedFunctionInfo_Object_Tagged(maybe_sfi, &raw mut sfi) {}
             // Code is synchronized via acq/release pair here and in the dispatch table
             // if enabled.
@@ -2209,7 +2200,7 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
                 IsolateForSandbox::new_Isolate(Heap::isolate((*this).heap_)),
                 kAcquireLoad,
             );
-            let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+            let mut code = <internal_Tagged_c3d49<Code>>::new();
             if !TryCast_Tagged_Code_ptr::<Code>(maybe_code, &raw mut code) {}
             if !sfi.base.is_null()
                 && !code.base.is_null()
@@ -2237,8 +2228,8 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitJSGlobalProxy_Tagged_Map_Tagged_JSGlobalProxy_MaybeObjectSize_c6a59(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        object: internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        object: internal_Tagged_c3d49<JSGlobalProxy>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
         GCTracer::IncrementJSGlobalProxyCount(Heap::tracer((*this).heap_));
@@ -2248,8 +2239,8 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitSharedFunctionInfo_Tagged_Map_Tagged_SharedFunctionInfo_MaybeObjec_fe3fc(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        shared_info: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        shared_info: internal_Tagged_c3d49<SharedFunctionInfo>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
         let can_flush_bytecode = Self::HasBytecodeArrayForFlushing(this, shared_info);
@@ -2286,9 +2277,7 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
             // Visit the bytecode hanging off baseline code.
             Self::internal_VisitProtectedPointer_Tagged_TrustedObject_ProtectedPointerSlot_77a5f(
                 this,
-                internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::internal_new_T_768_2b277::<Code>(
-                    baseline_code,
-                ),
+                <internal_Tagged_c3d49<TrustedObject>>::internal_new_T_768_2b277::<Code>(baseline_code),
                 TrustedObject::RawProtectedPointerField(
                     baseline_code.op_arrow() as *const TrustedObject,
                     Code::kDeoptimizationDataOrInterpreterDataOffset as i32,
@@ -2312,8 +2301,8 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitFixedArrayWithProgressTracker_Tagged_Map_Tagged_FixedArray_MarkingProgressTra_8695f(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        object: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        object: internal_Tagged_c3d49<FixedArray>,
         progress_tracker: *mut MarkingProgressTracker,
     ) -> usize {
         let size = FixedArray_BodyDescriptor::SizeOf(map, object.base) as usize;
@@ -2380,8 +2369,8 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitFixedArray_Tagged_Map_Tagged_FixedArray_MaybeObjectSize_87ccf(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        object: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        object: internal_Tagged_c3d49<FixedArray>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
         let progress_tracker = MutablePage::marking_progress_tracker(MutablePage::FromHeapObject(
@@ -2407,8 +2396,8 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitEphemeronHashTable_Tagged_Map_Tagged_EphemeronHashTable_MaybeObjec_3d55b(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        table: internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        table: internal_Tagged_c3d49<EphemeronHashTable>,
         p3: MaybeObjectSize,
     ) -> usize {
         Worklist_Tagged_EphemeronHashTable_64_Local::Push(
@@ -2422,8 +2411,8 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
         while begin_1.op_ne(end_1) {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
-                let key_slot = TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
-                    table.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let key_slot = <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
+                    table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     HashTable::<EphemeronHashTable, EphemeronHashTableShape>::EntryToIndex::<
                         { kEntrySize },
                         { kElementsStartIndex },
@@ -2444,8 +2433,8 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
                     key_slot,
                     key,
                 );
-                let value_slot = TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
-                    table.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let value_slot = <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
+                    table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::EntryToValueIndex(i) as u32,
                 );
                 // Objects in the shared heap are prohibited from being used as keys in
@@ -2523,8 +2512,8 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitJSWeakRef_Tagged_Map_Tagged_JSWeakRef_MaybeObjectSize_b3741(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        weak_ref: internal_Tagged_c3d49<JSWeakRef, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        weak_ref: internal_Tagged_c3d49<JSWeakRef>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
         if IsHeapObject_Tagged_HeapObject(JSWeakRef::target(weak_ref.op_arrow()).base) {
@@ -2571,8 +2560,8 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitWeakCell_Tagged_Map_Tagged_WeakCell_MaybeObjectSize_c2468(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        weak_cell: internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        weak_cell: internal_Tagged_c3d49<WeakCell>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
         let target = WeakCell::relaxed_target(weak_cell.op_arrow());
@@ -2632,8 +2621,8 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitDescriptorArray_Tagged_Map_Tagged_DescriptorArray_MaybeObjectSi_6504d(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        array: internal_Tagged_c3d49<DescriptorArray, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        array: internal_Tagged_c3d49<DescriptorArray>,
         p3: MaybeObjectSize,
     ) -> usize {
         HeapVisitor::<MainMarkingVisitor>::internal_VisitMapPointerIfNeeded_33_Tagged_HeapObject_221_0307a(
@@ -2667,8 +2656,8 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitMap_Tagged_Map_Tagged_Map_MaybeObjectSize_23156(
         this: *mut Self,
-        meta_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        meta_map: internal_Tagged_c3d49<Map>,
+        map: internal_Tagged_c3d49<Map>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
         // Mark the pointer fields of the Map. If there is a transitions array, it has
@@ -2685,8 +2674,8 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitTransitionArray_Tagged_Map_Tagged_TransitionArray_MaybeObjectSi_4c5f0(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        array: internal_Tagged_c3d49<TransitionArray, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        array: internal_Tagged_c3d49<TransitionArray>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
         Worklist_Tagged_TransitionArray_64_Local::Push(
@@ -2709,7 +2698,7 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
         local_weak_objects: *mut WeakObjects_Local,
         heap: *mut Heap,
         mark_compact_epoch: u32,
-        code_flush_mode: EnumSet<i32, i32>,
+        code_flush_mode: EnumSet<i32>,
         should_keep_ages_unchanged: bool,
         code_flushing_increase: u16,
     ) -> Self {
@@ -2790,7 +2779,7 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitInstructionStreamPointer_Tagged_Code_InstructionStreamSlot_d47ab(
         this: *mut Self,
-        host: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<Code>,
         slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
     ) {
         Self::internal_VisitStrongPointerImpl_InstructionStreamSlot_Tagged_HeapObject_InstructionStreamSlot_185_69ab0(
@@ -2801,7 +2790,7 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitProtectedPointer_Tagged_TrustedObject_ProtectedPointerSlot_77a5f(
         this: *mut Self,
-        host: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<TrustedObject>,
         slot: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
     ) {
         Self::internal_VisitStrongPointerImpl_ProtectedPointerSlot_Tagged_HeapObject_ProtectedPointerSlot_185_0000f(
@@ -2812,7 +2801,7 @@ impl MarkingVisitorBase<MainMarkingVisitor> {
     #[inline(always)]
     pub unsafe fn internal_VisitProtectedPointer_Tagged_TrustedObject_ProtectedMaybeObjectSlot_9ad4e(
         this: *mut Self,
-        host: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<TrustedObject>,
         slot: ProtectedMaybeObjectSlot,
     ) {
         Self::internal_VisitPointersImpl_ProtectedMaybeObjectSlot_Tagged_HeapObject_ProtectedMaybeObjectSlot_Prot_b0aab(
@@ -2940,7 +2929,7 @@ pub struct MarkingVisitorBase<ConcreteVisitor> {
     pub key_to_values_: *mut flat_hash_map_3705,
     pub heap_: *mut Heap,
     pub mark_compact_epoch_: u32,
-    pub code_flush_mode_: EnumSet<i32, i32>,
+    pub code_flush_mode_: EnumSet<i32>,
     pub should_keep_ages_unchanged_: bool,
     pub code_flushing_increase_: u16,
     pub external_pointer_table_: *mut ExternalPointerTable,
@@ -3375,7 +3364,7 @@ impl FullMarkingVisitorBase<ConcurrentMarkingVisitor> {
         local_weak_objects: *mut WeakObjects_Local,
         heap: *mut Heap,
         mark_compact_epoch: u32,
-        code_flush_mode: EnumSet<i32, i32>,
+        code_flush_mode: EnumSet<i32>,
         should_keep_ages_unchanged: bool,
         code_flushing_increase: u16,
     ) {
@@ -3525,7 +3514,7 @@ impl FullMarkingVisitorBase<MainMarkingVisitor> {
         local_weak_objects: *mut WeakObjects_Local,
         heap: *mut Heap,
         mark_compact_epoch: u32,
-        code_flush_mode: EnumSet<i32, i32>,
+        code_flush_mode: EnumSet<i32>,
         should_keep_ages_unchanged: bool,
         code_flushing_increase: u16,
     ) {

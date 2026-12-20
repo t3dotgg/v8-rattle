@@ -8,14 +8,12 @@
 //
 // From third_party/libc++/src/include/__random/uniform_int_distribution.h
 
-use crate::lib::__random::mersenne_twister_engine::{mt19937, mt19937_64};
+use crate::lib::__random::mersenne_twister_engine::mt19937;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
-#[cfg(feature = "unittests")]
-use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __independent_bits_engine<_Engine, _UIntType, T> {
+pub struct __independent_bits_engine<_Engine, _UIntType, T = _UIntType> {
     pub __e_: *mut _Engine,
     pub __w_: usize,
     pub __w0_: usize,
@@ -28,19 +26,12 @@ pub struct __independent_bits_engine<_Engine, _UIntType, T> {
     pub _of: std::marker::PhantomData<_UIntType>,
 }
 
-#[cfg(feature = "unittests")]
-pub type __independent_bits_engine_BitGenRef_usize = __independent_bits_engine<BitGenRef, usize, usize>;
-
 pub type __independent_bits_engine_mt19937_u32 = __independent_bits_engine<mt19937, u32, usize>;
-
-pub type __independent_bits_engine_mt19937_usize = __independent_bits_engine<mt19937, usize, usize>;
-
-pub type __independent_bits_engine_mt19937_64_usize = __independent_bits_engine<mt19937_64, usize, usize>;
 
 pub type __independent_bits_engine_RandomNumberGenerator_usize =
     __independent_bits_engine<RandomNumberGenerator, usize, u32>;
 
-impl<_Engine: Copy> __independent_bits_engine<_Engine, usize, usize> {
+impl<_Engine: Copy> __independent_bits_engine<_Engine, usize> {
     /// constructors and seeding functions
     pub unsafe fn ctor(this: *mut Self, __e: *mut _Engine, __w: usize) {
         (*this).__e_ = __e;

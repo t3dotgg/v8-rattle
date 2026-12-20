@@ -16,7 +16,6 @@ use crate::lib::__optional::optional::{
 };
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::tuple::{__Cr___tuple_impl_babb9, __Cr___tuple_impl_eb22b};
 use crate::src::base::bits::{
     CountTrailingZeros64, CountTrailingZeros_usize_64, IsPowerOfTwo_usize, RotateLeft32, RotateLeft64, RotateRight32,
     RotateRight64, SignedAddOverflow32, SignedAddOverflow64, SignedDiv32, SignedDiv64, SignedMod32, SignedMod64,
@@ -77,7 +76,7 @@ use crate::src::compiler::turboshaft::memory_optimization_reducer::{
     MemoryOptimizationReducer, MemoryOptimizationReducer_9a00,
 };
 use crate::src::compiler::turboshaft::operation_matcher::{
-    OperationMatcher, OptionMatch, ValueMatch_Float32_1, ValueMatch_Word32_1, ValueMatch_Word_0,
+    OperationMatcher, OptionMatch, ValueMatch, ValueMatch_Word32_1, ValueMatch_Word_0,
 };
 use crate::src::compiler::turboshaft::operations::{
     AllocateOp, ChangeOp, ChangeOp_Assumption, ChangeOp_Kind, ComparisonOp, ComparisonOp_Kind, ConstantOp,
@@ -125,9 +124,7 @@ use crate::src::copies::base::bits::{
 };
 use crate::src::copies::base::division_by_constant::{SignedDivisionByConstant_i32, SignedDivisionByConstant_isize};
 use crate::src::copies::lib::__optional::comparison::{op_eq_bool_bool_0, op_ne_bool_bool_0};
-use crate::src::copies::lib::tuple::{
-    __tuple_impl_42e2, __tuple_impl_54e7, __tuple_impl_b6ae, __tuple_impl_b8aa, __tuple_impl_dae1,
-};
+use crate::src::copies::lib::tuple::{__tuple_impl_42e2, __tuple_impl_b6ae, __tuple_impl_b8aa, __tuple_impl_dae1};
 use crate::src::handles::handles::Handle;
 use crate::src::numbers::conversions::{DoubleToFloat32, DoubleToFloat32_NoInline, DoubleToInt32_NoInline};
 use crate::src::numbers::ieee754::pow;
@@ -2471,7 +2468,7 @@ impl MachineOptimizationReducer_7662 {
         if (*(*this).matcher_).MatchZero(V::<Any>::new_T::<Word>(left))
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &word_binop_op_kind::kSignedDiv,
                     &word_binop_op_kind::kUnsignedDiv,
                     &word_binop_op_kind::kUnsignedMod,
@@ -2666,7 +2663,7 @@ impl MachineOptimizationReducer_7662 {
 
         if !op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &word_binop_op_kind::kBitwiseOr,
                 &word_binop_op_kind::kBitwiseXor,
             ),
@@ -2942,7 +2939,7 @@ impl MachineOptimizationReducer_7662 {
         // left - 0  =>  (left, false)
         if op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &overflow_checked_binop_op_kind::kSignedAdd,
                 &overflow_checked_binop_op_kind::kSignedSub,
             ),
@@ -3192,7 +3189,7 @@ impl MachineOptimizationReducer_7662 {
             )
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &comparison_op_kind::kUnsignedLessThanOrEqual,
                     &comparison_op_kind::kSignedLessThanOrEqual,
                     &comparison_op_kind::kUnsignedLessThan,
@@ -3250,7 +3247,7 @@ impl MachineOptimizationReducer_7662 {
                 0 | 1 => {
                     if op_eq(
                         kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &comparison_op_kind::kSignedLessThan,
                             &comparison_op_kind::kSignedLessThanOrEqual,
                         ),
@@ -3918,7 +3915,7 @@ impl MachineOptimizationReducer_7662 {
             }
             if op_eq(
                 kind,
-                turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                     &shift_op_kind::kShiftRightArithmetic,
                     &shift_op_kind::kShiftRightArithmeticShiftOutZeros,
                 ),
@@ -4426,7 +4423,7 @@ impl MachineOptimizationReducer_7662 {
                 if !base.is_null()
                     && op_eq(
                         (*base).kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &constant_op_kind::kHeapObject,
                             &constant_op_kind::kCompressedHeapObject,
                         ),
@@ -4441,7 +4438,7 @@ impl MachineOptimizationReducer_7662 {
                             rt::local!(scope, UnparkedScopeIfNeeded);
                             UnparkedScopeIfNeeded::ctor(scope, (*this).broker, true);
                             let _scope = rt::guard(scope);
-                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), Flags::<u32, u32>::base_new_fa6b1());
+                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), <Flags<u32>>::base_new_fa6b1());
                             if Self::MapLoadCanBeConstantFolded(this, map) {
                                 return AssemblerOpInterface::<ReducerBase<GraphEmitter_7f85>>::turboshaft_HeapConstant_Map_Handle_Map_2471_1948a(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base.base.base.base.base.base.base.base.base, MapRef::object(OptionalRef_ArrowOperatorHelper::<MapRef>::op_arrow(&mut map.compiler_op_arrow_const_e229c()))).base;
                             }
@@ -4460,7 +4457,7 @@ impl MachineOptimizationReducer_7662 {
                             let ref_ = TryMakeRef_HeapObject(
                                 (*this).broker,
                                 ConstantOp::handle(base),
-                                Flags::<u32, u32>::base_new_fa6b1(),
+                                <Flags<u32>>::base_new_fa6b1(),
                             );
                             if ref_.has_value()
                                 && ObjectRef::IsString(OptionalRef_ArrowOperatorHelper::<HeapObjectRef>::op_arrow(
@@ -4882,7 +4879,7 @@ impl MachineOptimizationReducer_7662 {
         if OperationMatcher::MatchChange_Float32(
             (*this).matcher_,
             V::<Any>::new_T::<FloatWithBits<64>>(value),
-            ValueMatch_Float32_1::new(&raw mut input),
+            <ValueMatch<FloatWithBits<32>>>::new(&raw mut input),
             OptionMatch::<u8>::detail_new_T_ce95b(change_op_kind::kFloatConversion),
             OptionMatch::<u8>::new(),
             OptionMatch::<RegisterRepresentation>::detail_new_T_ce95b(RegisterRepresentation::Float32()),
@@ -7368,7 +7365,7 @@ impl MachineOptimizationReducer_4207 {
         if (*(*this).matcher_).MatchZero(V::<Any>::new_T::<Word>(left))
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &word_binop_op_kind::kSignedDiv,
                     &word_binop_op_kind::kUnsignedDiv,
                     &word_binop_op_kind::kUnsignedMod,
@@ -7563,7 +7560,7 @@ impl MachineOptimizationReducer_4207 {
 
         if !op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &word_binop_op_kind::kBitwiseOr,
                 &word_binop_op_kind::kBitwiseXor,
             ),
@@ -7833,7 +7830,7 @@ impl MachineOptimizationReducer_4207 {
         // left - 0  =>  (left, false)
         if op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &overflow_checked_binop_op_kind::kSignedAdd,
                 &overflow_checked_binop_op_kind::kSignedSub,
             ),
@@ -8079,7 +8076,7 @@ impl MachineOptimizationReducer_4207 {
             )
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &comparison_op_kind::kUnsignedLessThanOrEqual,
                     &comparison_op_kind::kSignedLessThanOrEqual,
                     &comparison_op_kind::kUnsignedLessThan,
@@ -8135,7 +8132,7 @@ impl MachineOptimizationReducer_4207 {
                 0 | 1 => {
                     if op_eq(
                         kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &comparison_op_kind::kSignedLessThan,
                             &comparison_op_kind::kSignedLessThanOrEqual,
                         ),
@@ -8787,7 +8784,7 @@ impl MachineOptimizationReducer_4207 {
             }
             if op_eq(
                 kind,
-                turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                     &shift_op_kind::kShiftRightArithmetic,
                     &shift_op_kind::kShiftRightArithmeticShiftOutZeros,
                 ),
@@ -9302,7 +9299,7 @@ impl MachineOptimizationReducer_4207 {
                 if !base.is_null()
                     && op_eq(
                         (*base).kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &constant_op_kind::kHeapObject,
                             &constant_op_kind::kCompressedHeapObject,
                         ),
@@ -9317,7 +9314,7 @@ impl MachineOptimizationReducer_4207 {
                             rt::local!(scope, UnparkedScopeIfNeeded);
                             UnparkedScopeIfNeeded::ctor(scope, (*this).broker, true);
                             let _scope = rt::guard(scope);
-                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), Flags::<u32, u32>::base_new_fa6b1());
+                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), <Flags<u32>>::base_new_fa6b1());
                             if Self::MapLoadCanBeConstantFolded(this, map) {
                                 return AssemblerOpInterface::<ReducerBase<GraphEmitter_3092>>::turboshaft_HeapConstant_Map_Handle_Map_2471_2c1bb(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35.base.base.base.base.base.base.base.base.base, MapRef::object(OptionalRef_ArrowOperatorHelper::<MapRef>::op_arrow(&mut map.compiler_op_arrow_const_e229c()))).base;
                             }
@@ -9336,7 +9333,7 @@ impl MachineOptimizationReducer_4207 {
                             let ref_ = TryMakeRef_HeapObject(
                                 (*this).broker,
                                 ConstantOp::handle(base),
-                                Flags::<u32, u32>::base_new_fa6b1(),
+                                <Flags<u32>>::base_new_fa6b1(),
                             );
                             if ref_.has_value()
                                 && ObjectRef::IsString(OptionalRef_ArrowOperatorHelper::<HeapObjectRef>::op_arrow(
@@ -9752,7 +9749,7 @@ impl MachineOptimizationReducer_4207 {
         if OperationMatcher::MatchChange_Float32(
             (*this).matcher_,
             V::<Any>::new_T::<FloatWithBits<64>>(value),
-            ValueMatch_Float32_1::new(&raw mut input),
+            <ValueMatch<FloatWithBits<32>>>::new(&raw mut input),
             OptionMatch::<u8>::detail_new_T_ce95b(change_op_kind::kFloatConversion),
             OptionMatch::<u8>::new(),
             OptionMatch::<RegisterRepresentation>::detail_new_T_ce95b(RegisterRepresentation::Float32()),
@@ -12155,7 +12152,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer_3688> {
         if (*(*this).matcher_).MatchZero(V::<Any>::new_T::<Word>(left))
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &word_binop_op_kind::kSignedDiv,
                     &word_binop_op_kind::kUnsignedDiv,
                     &word_binop_op_kind::kUnsignedMod,
@@ -12350,7 +12347,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer_3688> {
 
         if !op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &word_binop_op_kind::kBitwiseOr,
                 &word_binop_op_kind::kBitwiseXor,
             ),
@@ -12614,7 +12611,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer_3688> {
         // left - 0  =>  (left, false)
         if op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &overflow_checked_binop_op_kind::kSignedAdd,
                 &overflow_checked_binop_op_kind::kSignedSub,
             ),
@@ -12850,7 +12847,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer_3688> {
             )
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &comparison_op_kind::kUnsignedLessThanOrEqual,
                     &comparison_op_kind::kSignedLessThanOrEqual,
                     &comparison_op_kind::kUnsignedLessThan,
@@ -12904,7 +12901,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer_3688> {
                 0 | 1 => {
                     if op_eq(
                         kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &comparison_op_kind::kSignedLessThan,
                             &comparison_op_kind::kSignedLessThanOrEqual,
                         ),
@@ -13485,7 +13482,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer_3688> {
             }
             if op_eq(
                 kind,
-                turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                     &shift_op_kind::kShiftRightArithmetic,
                     &shift_op_kind::kShiftRightArithmeticShiftOutZeros,
                 ),
@@ -14047,7 +14044,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer_3688> {
                 if !base.is_null()
                     && op_eq(
                         (*base).kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &constant_op_kind::kHeapObject,
                             &constant_op_kind::kCompressedHeapObject,
                         ),
@@ -14062,7 +14059,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer_3688> {
                             rt::local!(scope, UnparkedScopeIfNeeded);
                             UnparkedScopeIfNeeded::ctor(scope, (*this).broker, true);
                             let _scope = rt::guard(scope);
-                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), Flags::<u32, u32>::base_new_fa6b1());
+                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), <Flags<u32>>::base_new_fa6b1());
                             if Self::MapLoadCanBeConstantFolded(this, map) {
                                 return AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_HeapConstant_T_2471_edb05::<Map>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, MapRef::object(OptionalRef_ArrowOperatorHelper::<MapRef>::op_arrow(&mut map.compiler_op_arrow_const_e229c()))).base;
                             }
@@ -14081,7 +14078,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer_3688> {
                             let ref_ = TryMakeRef_HeapObject(
                                 (*this).broker,
                                 ConstantOp::handle(base),
-                                Flags::<u32, u32>::base_new_fa6b1(),
+                                <Flags<u32>>::base_new_fa6b1(),
                             );
                             if ref_.has_value()
                                 && ObjectRef::IsString(OptionalRef_ArrowOperatorHelper::<HeapObjectRef>::op_arrow(
@@ -14499,7 +14496,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer_3688> {
         if OperationMatcher::MatchChange_Float32(
             (*this).matcher_,
             V::<Any>::new_T::<FloatWithBits<64>>(value),
-            ValueMatch_Float32_1::new(&raw mut input),
+            <ValueMatch<FloatWithBits<32>>>::new(&raw mut input),
             OptionMatch::<u8>::detail_new_T_ce95b(change_op_kind::kFloatConversion),
             OptionMatch::<u8>::new(),
             OptionMatch::<RegisterRepresentation>::detail_new_T_ce95b(RegisterRepresentation::Float32()),
@@ -17044,7 +17041,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_490a
         if (*(*this).matcher_).MatchZero(V::<Any>::new_T::<Word>(left))
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &word_binop_op_kind::kSignedDiv,
                     &word_binop_op_kind::kUnsignedDiv,
                     &word_binop_op_kind::kUnsignedMod,
@@ -17239,7 +17236,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_490a
 
         if !op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &word_binop_op_kind::kBitwiseOr,
                 &word_binop_op_kind::kBitwiseXor,
             ),
@@ -17521,7 +17518,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_490a
         // left - 0  =>  (left, false)
         if op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &overflow_checked_binop_op_kind::kSignedAdd,
                 &overflow_checked_binop_op_kind::kSignedSub,
             ),
@@ -17775,7 +17772,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_490a
             )
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &comparison_op_kind::kUnsignedLessThanOrEqual,
                     &comparison_op_kind::kSignedLessThanOrEqual,
                     &comparison_op_kind::kUnsignedLessThan,
@@ -17835,7 +17832,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_490a
                 0 | 1 => {
                     if op_eq(
                         kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &comparison_op_kind::kSignedLessThan,
                             &comparison_op_kind::kSignedLessThanOrEqual,
                         ),
@@ -18521,7 +18518,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_490a
             }
             if op_eq(
                 kind,
-                turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                     &shift_op_kind::kShiftRightArithmetic,
                     &shift_op_kind::kShiftRightArithmeticShiftOutZeros,
                 ),
@@ -19098,7 +19095,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_490a
                 if !base.is_null()
                     && op_eq(
                         (*base).kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &constant_op_kind::kHeapObject,
                             &constant_op_kind::kCompressedHeapObject,
                         ),
@@ -19113,7 +19110,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_490a
                             rt::local!(scope, UnparkedScopeIfNeeded);
                             UnparkedScopeIfNeeded::ctor(scope, (*this).broker, true);
                             let _scope = rt::guard(scope);
-                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), Flags::<u32, u32>::base_new_fa6b1());
+                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), <Flags<u32>>::base_new_fa6b1());
                             if Self::MapLoadCanBeConstantFolded(this, map) {
                                 return AssemblerOpInterface::<ReducerBase<GraphEmitter_048c>>::turboshaft_HeapConstant_T_2471_92355::<Map>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base.base.base.base.base.base.base.base.base.base, MapRef::object(OptionalRef_ArrowOperatorHelper::<MapRef>::op_arrow(&mut map.compiler_op_arrow_const_e229c()))).base;
                             }
@@ -19132,7 +19129,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_490a
                             let ref_ = TryMakeRef_HeapObject(
                                 (*this).broker,
                                 ConstantOp::handle(base),
-                                Flags::<u32, u32>::base_new_fa6b1(),
+                                <Flags<u32>>::base_new_fa6b1(),
                             );
                             if ref_.has_value()
                                 && ObjectRef::IsString(OptionalRef_ArrowOperatorHelper::<HeapObjectRef>::op_arrow(
@@ -19552,7 +19549,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_490a
         if OperationMatcher::MatchChange_Float32(
             (*this).matcher_,
             V::<Any>::new_T::<FloatWithBits<64>>(value),
-            ValueMatch_Float32_1::new(&raw mut input),
+            <ValueMatch<FloatWithBits<32>>>::new(&raw mut input),
             OptionMatch::<u8>::detail_new_T_ce95b(change_op_kind::kFloatConversion),
             OptionMatch::<u8>::new(),
             OptionMatch::<RegisterRepresentation>::detail_new_T_ce95b(RegisterRepresentation::Float32()),
@@ -22041,7 +22038,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_22df
         if (*(*this).matcher_).MatchZero(V::<Any>::new_T::<Word>(left))
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &word_binop_op_kind::kSignedDiv,
                     &word_binop_op_kind::kUnsignedDiv,
                     &word_binop_op_kind::kUnsignedMod,
@@ -22236,7 +22233,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_22df
 
         if !op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &word_binop_op_kind::kBitwiseOr,
                 &word_binop_op_kind::kBitwiseXor,
             ),
@@ -22506,7 +22503,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_22df
         // left - 0  =>  (left, false)
         if op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &overflow_checked_binop_op_kind::kSignedAdd,
                 &overflow_checked_binop_op_kind::kSignedSub,
             ),
@@ -22752,7 +22749,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_22df
             )
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &comparison_op_kind::kUnsignedLessThanOrEqual,
                     &comparison_op_kind::kSignedLessThanOrEqual,
                     &comparison_op_kind::kUnsignedLessThan,
@@ -22808,7 +22805,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_22df
                 0 | 1 => {
                     if op_eq(
                         kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &comparison_op_kind::kSignedLessThan,
                             &comparison_op_kind::kSignedLessThanOrEqual,
                         ),
@@ -23462,7 +23459,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_22df
             }
             if op_eq(
                 kind,
-                turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                     &shift_op_kind::kShiftRightArithmetic,
                     &shift_op_kind::kShiftRightArithmeticShiftOutZeros,
                 ),
@@ -24027,7 +24024,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_22df
                 if !base.is_null()
                     && op_eq(
                         (*base).kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &constant_op_kind::kHeapObject,
                             &constant_op_kind::kCompressedHeapObject,
                         ),
@@ -24042,7 +24039,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_22df
                             rt::local!(scope, UnparkedScopeIfNeeded);
                             UnparkedScopeIfNeeded::ctor(scope, (*this).broker, true);
                             let _scope = rt::guard(scope);
-                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), Flags::<u32, u32>::base_new_fa6b1());
+                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), <Flags<u32>>::base_new_fa6b1());
                             if Self::MapLoadCanBeConstantFolded(this, map) {
                                 return AssemblerOpInterface::<ReducerBase<GraphEmitter_63d1>>::turboshaft_HeapConstant_Map_Handle_Map_2471_89bc8(&raw mut (*Self::Asm::<Assembler_GraphVisitor_ba3d>(this)).base_GraphVisitor_7b6f.base.base.base.base.base.base.base.base.base, MapRef::object(OptionalRef_ArrowOperatorHelper::<MapRef>::op_arrow(&mut map.compiler_op_arrow_const_e229c()))).base;
                             }
@@ -24061,7 +24058,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_22df
                             let ref_ = TryMakeRef_HeapObject(
                                 (*this).broker,
                                 ConstantOp::handle(base),
-                                Flags::<u32, u32>::base_new_fa6b1(),
+                                <Flags<u32>>::base_new_fa6b1(),
                             );
                             if ref_.has_value()
                                 && ObjectRef::IsString(OptionalRef_ArrowOperatorHelper::<HeapObjectRef>::op_arrow(
@@ -24477,7 +24474,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_22df
         if OperationMatcher::MatchChange_Float32(
             (*this).matcher_,
             V::<Any>::new_T::<FloatWithBits<64>>(value),
-            ValueMatch_Float32_1::new(&raw mut input),
+            <ValueMatch<FloatWithBits<32>>>::new(&raw mut input),
             OptionMatch::<u8>::detail_new_T_ce95b(change_op_kind::kFloatConversion),
             OptionMatch::<u8>::new(),
             OptionMatch::<RegisterRepresentation>::detail_new_T_ce95b(RegisterRepresentation::Float32()),
@@ -26890,7 +26887,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5969
         if (*(*this).matcher_).MatchZero(V::<Any>::new_T::<Word>(left))
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &word_binop_op_kind::kSignedDiv,
                     &word_binop_op_kind::kUnsignedDiv,
                     &word_binop_op_kind::kUnsignedMod,
@@ -27085,7 +27082,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5969
 
         if !op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &word_binop_op_kind::kBitwiseOr,
                 &word_binop_op_kind::kBitwiseXor,
             ),
@@ -27349,7 +27346,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5969
         // left - 0  =>  (left, false)
         if op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &overflow_checked_binop_op_kind::kSignedAdd,
                 &overflow_checked_binop_op_kind::kSignedSub,
             ),
@@ -27591,7 +27588,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5969
             )
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &comparison_op_kind::kUnsignedLessThanOrEqual,
                     &comparison_op_kind::kSignedLessThanOrEqual,
                     &comparison_op_kind::kUnsignedLessThan,
@@ -27645,7 +27642,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5969
                 0 | 1 => {
                     if op_eq(
                         kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &comparison_op_kind::kSignedLessThan,
                             &comparison_op_kind::kSignedLessThanOrEqual,
                         ),
@@ -28283,7 +28280,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5969
             }
             if op_eq(
                 kind,
-                turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                     &shift_op_kind::kShiftRightArithmetic,
                     &shift_op_kind::kShiftRightArithmeticShiftOutZeros,
                 ),
@@ -28827,7 +28824,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5969
                 if !base.is_null()
                     && op_eq(
                         (*base).kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &constant_op_kind::kHeapObject,
                             &constant_op_kind::kCompressedHeapObject,
                         ),
@@ -28842,7 +28839,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5969
                             rt::local!(scope, UnparkedScopeIfNeeded);
                             UnparkedScopeIfNeeded::ctor(scope, (*this).broker, true);
                             let _scope = rt::guard(scope);
-                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), Flags::<u32, u32>::base_new_fa6b1());
+                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), <Flags<u32>>::base_new_fa6b1());
                             if Self::MapLoadCanBeConstantFolded(this, map) {
                                 return AssemblerOpInterface::<ReducerBase<GraphEmitter_12b0>>::turboshaft_HeapConstant_Map_Handle_Map_2471_18619(&raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001.base.base.base.base.base.base.base.base, MapRef::object(OptionalRef_ArrowOperatorHelper::<MapRef>::op_arrow(&mut map.compiler_op_arrow_const_e229c()))).base;
                             }
@@ -28861,7 +28858,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5969
                             let ref_ = TryMakeRef_HeapObject(
                                 (*this).broker,
                                 ConstantOp::handle(base),
-                                Flags::<u32, u32>::base_new_fa6b1(),
+                                <Flags<u32>>::base_new_fa6b1(),
                             );
                             if ref_.has_value()
                                 && ObjectRef::IsString(OptionalRef_ArrowOperatorHelper::<HeapObjectRef>::op_arrow(
@@ -29275,7 +29272,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5969
         if OperationMatcher::MatchChange_Float32(
             (*this).matcher_,
             V::<Any>::new_T::<FloatWithBits<64>>(value),
-            ValueMatch_Float32_1::new(&raw mut input),
+            <ValueMatch<FloatWithBits<32>>>::new(&raw mut input),
             OptionMatch::<u8>::detail_new_T_ce95b(change_op_kind::kFloatConversion),
             OptionMatch::<u8>::new(),
             OptionMatch::<RegisterRepresentation>::detail_new_T_ce95b(RegisterRepresentation::Float32()),
@@ -31683,7 +31680,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6aca
         if (*(*this).matcher_).MatchZero(V::<Any>::new_T::<Word>(left))
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &word_binop_op_kind::kSignedDiv,
                     &word_binop_op_kind::kUnsignedDiv,
                     &word_binop_op_kind::kUnsignedMod,
@@ -31878,7 +31875,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6aca
 
         if !op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &word_binop_op_kind::kBitwiseOr,
                 &word_binop_op_kind::kBitwiseXor,
             ),
@@ -32142,7 +32139,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6aca
         // left - 0  =>  (left, false)
         if op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &overflow_checked_binop_op_kind::kSignedAdd,
                 &overflow_checked_binop_op_kind::kSignedSub,
             ),
@@ -32384,7 +32381,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6aca
             )
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &comparison_op_kind::kUnsignedLessThanOrEqual,
                     &comparison_op_kind::kSignedLessThanOrEqual,
                     &comparison_op_kind::kUnsignedLessThan,
@@ -32438,7 +32435,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6aca
                 0 | 1 => {
                     if op_eq(
                         kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &comparison_op_kind::kSignedLessThan,
                             &comparison_op_kind::kSignedLessThanOrEqual,
                         ),
@@ -33076,7 +33073,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6aca
             }
             if op_eq(
                 kind,
-                turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                     &shift_op_kind::kShiftRightArithmetic,
                     &shift_op_kind::kShiftRightArithmeticShiftOutZeros,
                 ),
@@ -33620,7 +33617,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6aca
                 if !base.is_null()
                     && op_eq(
                         (*base).kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &constant_op_kind::kHeapObject,
                             &constant_op_kind::kCompressedHeapObject,
                         ),
@@ -33635,7 +33632,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6aca
                             rt::local!(scope, UnparkedScopeIfNeeded);
                             UnparkedScopeIfNeeded::ctor(scope, (*this).broker, true);
                             let _scope = rt::guard(scope);
-                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), Flags::<u32, u32>::base_new_fa6b1());
+                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), <Flags<u32>>::base_new_fa6b1());
                             if Self::MapLoadCanBeConstantFolded(this, map) {
                                 return AssemblerOpInterface::<ReducerBase<GraphEmitter_e3f4>>::turboshaft_HeapConstant_Map_Handle_Map_2471_0a3c5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_9720>(this)).base_GraphVisitor_20bd.base.base.base.base.base.base.base.base, MapRef::object(OptionalRef_ArrowOperatorHelper::<MapRef>::op_arrow(&mut map.compiler_op_arrow_const_e229c()))).base;
                             }
@@ -33654,7 +33651,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6aca
                             let ref_ = TryMakeRef_HeapObject(
                                 (*this).broker,
                                 ConstantOp::handle(base),
-                                Flags::<u32, u32>::base_new_fa6b1(),
+                                <Flags<u32>>::base_new_fa6b1(),
                             );
                             if ref_.has_value()
                                 && ObjectRef::IsString(OptionalRef_ArrowOperatorHelper::<HeapObjectRef>::op_arrow(
@@ -34068,7 +34065,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6aca
         if OperationMatcher::MatchChange_Float32(
             (*this).matcher_,
             V::<Any>::new_T::<FloatWithBits<64>>(value),
-            ValueMatch_Float32_1::new(&raw mut input),
+            <ValueMatch<FloatWithBits<32>>>::new(&raw mut input),
             OptionMatch::<u8>::detail_new_T_ce95b(change_op_kind::kFloatConversion),
             OptionMatch::<u8>::new(),
             OptionMatch::<RegisterRepresentation>::detail_new_T_ce95b(RegisterRepresentation::Float32()),
@@ -36569,7 +36566,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6f0a
         if (*(*this).matcher_).MatchZero(V::<Any>::new_T::<Word>(left))
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &word_binop_op_kind::kSignedDiv,
                     &word_binop_op_kind::kUnsignedDiv,
                     &word_binop_op_kind::kUnsignedMod,
@@ -36764,7 +36761,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6f0a
 
         if !op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &word_binop_op_kind::kBitwiseOr,
                 &word_binop_op_kind::kBitwiseXor,
             ),
@@ -37040,7 +37037,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6f0a
         // left - 0  =>  (left, false)
         if op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &overflow_checked_binop_op_kind::kSignedAdd,
                 &overflow_checked_binop_op_kind::kSignedSub,
             ),
@@ -37290,7 +37287,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6f0a
             )
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &comparison_op_kind::kUnsignedLessThanOrEqual,
                     &comparison_op_kind::kSignedLessThanOrEqual,
                     &comparison_op_kind::kUnsignedLessThan,
@@ -37348,7 +37345,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6f0a
                 0 | 1 => {
                     if op_eq(
                         kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &comparison_op_kind::kSignedLessThan,
                             &comparison_op_kind::kSignedLessThanOrEqual,
                         ),
@@ -38018,7 +38015,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6f0a
             }
             if op_eq(
                 kind,
-                turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                     &shift_op_kind::kShiftRightArithmetic,
                     &shift_op_kind::kShiftRightArithmeticShiftOutZeros,
                 ),
@@ -38589,7 +38586,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6f0a
                 if !base.is_null()
                     && op_eq(
                         (*base).kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &constant_op_kind::kHeapObject,
                             &constant_op_kind::kCompressedHeapObject,
                         ),
@@ -38604,7 +38601,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6f0a
                             rt::local!(scope, UnparkedScopeIfNeeded);
                             UnparkedScopeIfNeeded::ctor(scope, (*this).broker, true);
                             let _scope = rt::guard(scope);
-                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), Flags::<u32, u32>::base_new_fa6b1());
+                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), <Flags<u32>>::base_new_fa6b1());
                             if Self::MapLoadCanBeConstantFolded(this, map) {
                                 return AssemblerOpInterface::<ReducerBase<GraphEmitter_944f>>::turboshaft_HeapConstant_Map_Handle_Map_2471_7fe16(&raw mut (*Self::Asm::<Assembler_GraphVisitor_5b86>(this)).base_GraphVisitor_55f6.base.base.base.base.base.base.base.base.base.base, MapRef::object(OptionalRef_ArrowOperatorHelper::<MapRef>::op_arrow(&mut map.compiler_op_arrow_const_e229c()))).base;
                             }
@@ -38623,7 +38620,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6f0a
                             let ref_ = TryMakeRef_HeapObject(
                                 (*this).broker,
                                 ConstantOp::handle(base),
-                                Flags::<u32, u32>::base_new_fa6b1(),
+                                <Flags<u32>>::base_new_fa6b1(),
                             );
                             if ref_.has_value()
                                 && ObjectRef::IsString(OptionalRef_ArrowOperatorHelper::<HeapObjectRef>::op_arrow(
@@ -39041,7 +39038,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_6f0a
         if OperationMatcher::MatchChange_Float32(
             (*this).matcher_,
             V::<Any>::new_T::<FloatWithBits<64>>(value),
-            ValueMatch_Float32_1::new(&raw mut input),
+            <ValueMatch<FloatWithBits<32>>>::new(&raw mut input),
             OptionMatch::<u8>::detail_new_T_ce95b(change_op_kind::kFloatConversion),
             OptionMatch::<u8>::new(),
             OptionMatch::<RegisterRepresentation>::detail_new_T_ce95b(RegisterRepresentation::Float32()),
@@ -41459,7 +41456,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5545
         if (*(*this).matcher_).MatchZero(V::<Any>::new_T::<Word>(left))
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &word_binop_op_kind::kSignedDiv,
                     &word_binop_op_kind::kUnsignedDiv,
                     &word_binop_op_kind::kUnsignedMod,
@@ -41654,7 +41651,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5545
 
         if !op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &word_binop_op_kind::kBitwiseOr,
                 &word_binop_op_kind::kBitwiseXor,
             ),
@@ -41918,7 +41915,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5545
         // left - 0  =>  (left, false)
         if op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &overflow_checked_binop_op_kind::kSignedAdd,
                 &overflow_checked_binop_op_kind::kSignedSub,
             ),
@@ -42160,7 +42157,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5545
             )
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &comparison_op_kind::kUnsignedLessThanOrEqual,
                     &comparison_op_kind::kSignedLessThanOrEqual,
                     &comparison_op_kind::kUnsignedLessThan,
@@ -42214,7 +42211,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5545
                 0 | 1 => {
                     if op_eq(
                         kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &comparison_op_kind::kSignedLessThan,
                             &comparison_op_kind::kSignedLessThanOrEqual,
                         ),
@@ -42852,7 +42849,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5545
             }
             if op_eq(
                 kind,
-                turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                     &shift_op_kind::kShiftRightArithmetic,
                     &shift_op_kind::kShiftRightArithmeticShiftOutZeros,
                 ),
@@ -43406,7 +43403,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5545
                 if !base.is_null()
                     && op_eq(
                         (*base).kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &constant_op_kind::kHeapObject,
                             &constant_op_kind::kCompressedHeapObject,
                         ),
@@ -43421,7 +43418,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5545
                             rt::local!(scope, UnparkedScopeIfNeeded);
                             UnparkedScopeIfNeeded::ctor(scope, (*this).broker, true);
                             let _scope = rt::guard(scope);
-                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), Flags::<u32, u32>::base_new_fa6b1());
+                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), <Flags<u32>>::base_new_fa6b1());
                             if Self::MapLoadCanBeConstantFolded(this, map) {
                                 return AssemblerOpInterface::<ReducerBase<GraphEmitter_c7ef>>::turboshaft_HeapConstant_Map_Handle_Map_2471_1fd51(&raw mut (*Self::Asm::<Assembler_GraphVisitor_7bc5>(this)).base_GraphVisitor_e8b0.base.base.base.base.base.base.base.base, MapRef::object(OptionalRef_ArrowOperatorHelper::<MapRef>::op_arrow(&mut map.compiler_op_arrow_const_e229c()))).base;
                             }
@@ -43440,7 +43437,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5545
                             let ref_ = TryMakeRef_HeapObject(
                                 (*this).broker,
                                 ConstantOp::handle(base),
-                                Flags::<u32, u32>::base_new_fa6b1(),
+                                <Flags<u32>>::base_new_fa6b1(),
                             );
                             if ref_.has_value()
                                 && ObjectRef::IsString(OptionalRef_ArrowOperatorHelper::<HeapObjectRef>::op_arrow(
@@ -43854,7 +43851,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_5545
         if OperationMatcher::MatchChange_Float32(
             (*this).matcher_,
             V::<Any>::new_T::<FloatWithBits<64>>(value),
-            ValueMatch_Float32_1::new(&raw mut input),
+            <ValueMatch<FloatWithBits<32>>>::new(&raw mut input),
             OptionMatch::<u8>::detail_new_T_ce95b(change_op_kind::kFloatConversion),
             OptionMatch::<u8>::new(),
             OptionMatch::<RegisterRepresentation>::detail_new_T_ce95b(RegisterRepresentation::Float32()),
@@ -46684,7 +46681,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0cb1
         if (*(*this).matcher_).MatchZero(V::<Any>::new_T::<Word>(left))
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &word_binop_op_kind::kSignedDiv,
                     &word_binop_op_kind::kUnsignedDiv,
                     &word_binop_op_kind::kUnsignedMod,
@@ -46879,7 +46876,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0cb1
 
         if !op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &word_binop_op_kind::kBitwiseOr,
                 &word_binop_op_kind::kBitwiseXor,
             ),
@@ -47197,7 +47194,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0cb1
         // left - 0  =>  (left, false)
         if op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &overflow_checked_binop_op_kind::kSignedAdd,
                 &overflow_checked_binop_op_kind::kSignedSub,
             ),
@@ -47475,7 +47472,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0cb1
             )
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &comparison_op_kind::kUnsignedLessThanOrEqual,
                     &comparison_op_kind::kSignedLessThanOrEqual,
                     &comparison_op_kind::kUnsignedLessThan,
@@ -47547,7 +47544,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0cb1
                 0 | 1 => {
                     if op_eq(
                         kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &comparison_op_kind::kSignedLessThan,
                             &comparison_op_kind::kSignedLessThanOrEqual,
                         ),
@@ -48329,7 +48326,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0cb1
             }
             if op_eq(
                 kind,
-                turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                     &shift_op_kind::kShiftRightArithmetic,
                     &shift_op_kind::kShiftRightArithmeticShiftOutZeros,
                 ),
@@ -48922,7 +48919,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0cb1
                 if !base.is_null()
                     && op_eq(
                         (*base).kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &constant_op_kind::kHeapObject,
                             &constant_op_kind::kCompressedHeapObject,
                         ),
@@ -48937,7 +48934,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0cb1
                             rt::local!(scope, UnparkedScopeIfNeeded);
                             UnparkedScopeIfNeeded::ctor(scope, (*this).broker, true);
                             let _scope = rt::guard(scope);
-                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), Flags::<u32, u32>::base_new_fa6b1());
+                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), <Flags<u32>>::base_new_fa6b1());
                             if Self::MapLoadCanBeConstantFolded(this, map) {
                                 return AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_HeapConstant_T_2471_d227d::<Map>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, MapRef::object(OptionalRef_ArrowOperatorHelper::<MapRef>::op_arrow(&mut map.compiler_op_arrow_const_e229c()))).base;
                             }
@@ -48956,7 +48953,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0cb1
                             let ref_ = TryMakeRef_HeapObject(
                                 (*this).broker,
                                 ConstantOp::handle(base),
-                                Flags::<u32, u32>::base_new_fa6b1(),
+                                <Flags<u32>>::base_new_fa6b1(),
                             );
                             if ref_.has_value()
                                 && ObjectRef::IsString(OptionalRef_ArrowOperatorHelper::<HeapObjectRef>::op_arrow(
@@ -49388,7 +49385,7 @@ impl MachineOptimizationReducer<EmitProjectionReducer<ValueNumberingReducer_0cb1
         if OperationMatcher::MatchChange_Float32(
             (*this).matcher_,
             V::<Any>::new_T::<FloatWithBits<64>>(value),
-            ValueMatch_Float32_1::new(&raw mut input),
+            <ValueMatch<FloatWithBits<32>>>::new(&raw mut input),
             OptionMatch::<u8>::detail_new_T_ce95b(change_op_kind::kFloatConversion),
             OptionMatch::<u8>::new(),
             OptionMatch::<RegisterRepresentation>::detail_new_T_ce95b(RegisterRepresentation::Float32()),
@@ -52079,7 +52076,7 @@ impl MachineOptimizationReducer<MemoryOptimizationReducer_9a00> {
         if (*(*this).matcher_).MatchZero(V::<Any>::new_T::<Word>(left))
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &word_binop_op_kind::kSignedDiv,
                     &word_binop_op_kind::kUnsignedDiv,
                     &word_binop_op_kind::kUnsignedMod,
@@ -52274,7 +52271,7 @@ impl MachineOptimizationReducer<MemoryOptimizationReducer_9a00> {
 
         if !op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &word_binop_op_kind::kBitwiseOr,
                 &word_binop_op_kind::kBitwiseXor,
             ),
@@ -52568,7 +52565,7 @@ impl MachineOptimizationReducer<MemoryOptimizationReducer_9a00> {
         // left - 0  =>  (left, false)
         if op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &overflow_checked_binop_op_kind::kSignedAdd,
                 &overflow_checked_binop_op_kind::kSignedSub,
             ),
@@ -52830,7 +52827,7 @@ impl MachineOptimizationReducer<MemoryOptimizationReducer_9a00> {
             )
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &comparison_op_kind::kUnsignedLessThanOrEqual,
                     &comparison_op_kind::kSignedLessThanOrEqual,
                     &comparison_op_kind::kUnsignedLessThan,
@@ -52894,7 +52891,7 @@ impl MachineOptimizationReducer<MemoryOptimizationReducer_9a00> {
                 0 | 1 => {
                     if op_eq(
                         kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &comparison_op_kind::kSignedLessThan,
                             &comparison_op_kind::kSignedLessThanOrEqual,
                         ),
@@ -53611,7 +53608,7 @@ impl MachineOptimizationReducer<MemoryOptimizationReducer_9a00> {
             }
             if op_eq(
                 kind,
-                turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                     &shift_op_kind::kShiftRightArithmetic,
                     &shift_op_kind::kShiftRightArithmeticShiftOutZeros,
                 ),
@@ -54146,7 +54143,7 @@ impl MachineOptimizationReducer<MemoryOptimizationReducer_9a00> {
                 if !base.is_null()
                     && op_eq(
                         (*base).kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &constant_op_kind::kHeapObject,
                             &constant_op_kind::kCompressedHeapObject,
                         ),
@@ -54161,7 +54158,7 @@ impl MachineOptimizationReducer<MemoryOptimizationReducer_9a00> {
                             rt::local!(scope, UnparkedScopeIfNeeded);
                             UnparkedScopeIfNeeded::ctor(scope, (*this).broker, true);
                             let _scope = rt::guard(scope);
-                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), Flags::<u32, u32>::base_new_fa6b1());
+                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), <Flags<u32>>::base_new_fa6b1());
                             if Self::MapLoadCanBeConstantFolded(this, map) {
                                 return AssemblerOpInterface::<ReducerBase<GraphEmitter_fd6c>>::turboshaft_HeapConstant_T_2471_0d235::<Map>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base.base.base.base.base.base.base.base.base.base.base.base, MapRef::object(OptionalRef_ArrowOperatorHelper::<MapRef>::op_arrow(&mut map.compiler_op_arrow_const_e229c()))).base;
                             }
@@ -54180,7 +54177,7 @@ impl MachineOptimizationReducer<MemoryOptimizationReducer_9a00> {
                             let ref_ = TryMakeRef_HeapObject(
                                 (*this).broker,
                                 ConstantOp::handle(base),
-                                Flags::<u32, u32>::base_new_fa6b1(),
+                                <Flags<u32>>::base_new_fa6b1(),
                             );
                             if ref_.has_value()
                                 && ObjectRef::IsString(OptionalRef_ArrowOperatorHelper::<HeapObjectRef>::op_arrow(
@@ -54604,7 +54601,7 @@ impl MachineOptimizationReducer<MemoryOptimizationReducer_9a00> {
         if OperationMatcher::MatchChange_Float32(
             (*this).matcher_,
             V::<Any>::new_T::<FloatWithBits<64>>(value),
-            ValueMatch_Float32_1::new(&raw mut input),
+            <ValueMatch<FloatWithBits<32>>>::new(&raw mut input),
             OptionMatch::<u8>::detail_new_T_ce95b(change_op_kind::kFloatConversion),
             OptionMatch::<u8>::new(),
             OptionMatch::<RegisterRepresentation>::detail_new_T_ce95b(RegisterRepresentation::Float32()),
@@ -57090,7 +57087,7 @@ impl MachineOptimizationReducer_de0b {
         if (*(*this).matcher_).MatchZero(V::<Any>::new_T::<Word>(left))
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &word_binop_op_kind::kSignedDiv,
                     &word_binop_op_kind::kUnsignedDiv,
                     &word_binop_op_kind::kUnsignedMod,
@@ -57285,7 +57282,7 @@ impl MachineOptimizationReducer_de0b {
 
         if !op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &word_binop_op_kind::kBitwiseOr,
                 &word_binop_op_kind::kBitwiseXor,
             ),
@@ -57555,7 +57552,7 @@ impl MachineOptimizationReducer_de0b {
         // left - 0  =>  (left, false)
         if op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &overflow_checked_binop_op_kind::kSignedAdd,
                 &overflow_checked_binop_op_kind::kSignedSub,
             ),
@@ -57801,7 +57798,7 @@ impl MachineOptimizationReducer_de0b {
             )
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &comparison_op_kind::kUnsignedLessThanOrEqual,
                     &comparison_op_kind::kSignedLessThanOrEqual,
                     &comparison_op_kind::kUnsignedLessThan,
@@ -57857,7 +57854,7 @@ impl MachineOptimizationReducer_de0b {
                 0 | 1 => {
                     if op_eq(
                         kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &comparison_op_kind::kSignedLessThan,
                             &comparison_op_kind::kSignedLessThanOrEqual,
                         ),
@@ -58509,7 +58506,7 @@ impl MachineOptimizationReducer_de0b {
             }
             if op_eq(
                 kind,
-                turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                     &shift_op_kind::kShiftRightArithmetic,
                     &shift_op_kind::kShiftRightArithmeticShiftOutZeros,
                 ),
@@ -59066,7 +59063,7 @@ impl MachineOptimizationReducer_de0b {
                 if !base.is_null()
                     && op_eq(
                         (*base).kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &constant_op_kind::kHeapObject,
                             &constant_op_kind::kCompressedHeapObject,
                         ),
@@ -59081,7 +59078,7 @@ impl MachineOptimizationReducer_de0b {
                             rt::local!(scope, UnparkedScopeIfNeeded);
                             UnparkedScopeIfNeeded::ctor(scope, (*this).broker, true);
                             let _scope = rt::guard(scope);
-                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), Flags::<u32, u32>::base_new_fa6b1());
+                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), <Flags<u32>>::base_new_fa6b1());
                             if Self::MapLoadCanBeConstantFolded(this, map) {
                                 return AssemblerOpInterface::<ReducerBase<GraphEmitter_94fe>>::turboshaft_HeapConstant_T_2471_e9461::<Map>(&raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base.base.base.base.base.base.base.base, MapRef::object(OptionalRef_ArrowOperatorHelper::<MapRef>::op_arrow(&mut map.compiler_op_arrow_const_e229c()))).base;
                             }
@@ -59100,7 +59097,7 @@ impl MachineOptimizationReducer_de0b {
                             let ref_ = TryMakeRef_HeapObject(
                                 (*this).broker,
                                 ConstantOp::handle(base),
-                                Flags::<u32, u32>::base_new_fa6b1(),
+                                <Flags<u32>>::base_new_fa6b1(),
                             );
                             if ref_.has_value()
                                 && ObjectRef::IsString(OptionalRef_ArrowOperatorHelper::<HeapObjectRef>::op_arrow(
@@ -59516,7 +59513,7 @@ impl MachineOptimizationReducer_de0b {
         if OperationMatcher::MatchChange_Float32(
             (*this).matcher_,
             V::<Any>::new_T::<FloatWithBits<64>>(value),
-            ValueMatch_Float32_1::new(&raw mut input),
+            <ValueMatch<FloatWithBits<32>>>::new(&raw mut input),
             OptionMatch::<u8>::detail_new_T_ce95b(change_op_kind::kFloatConversion),
             OptionMatch::<u8>::new(),
             OptionMatch::<RegisterRepresentation>::detail_new_T_ce95b(RegisterRepresentation::Float32()),
@@ -61991,7 +61988,7 @@ impl MachineOptimizationReducer<VariableReducer_44b5> {
         if (*(*this).matcher_).MatchZero(V::<Any>::new_T::<Word>(left))
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &word_binop_op_kind::kSignedDiv,
                     &word_binop_op_kind::kUnsignedDiv,
                     &word_binop_op_kind::kUnsignedMod,
@@ -62186,7 +62183,7 @@ impl MachineOptimizationReducer<VariableReducer_44b5> {
 
         if !op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &word_binop_op_kind::kBitwiseOr,
                 &word_binop_op_kind::kBitwiseXor,
             ),
@@ -62462,7 +62459,7 @@ impl MachineOptimizationReducer<VariableReducer_44b5> {
         // left - 0  =>  (left, false)
         if op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &overflow_checked_binop_op_kind::kSignedAdd,
                 &overflow_checked_binop_op_kind::kSignedSub,
             ),
@@ -62665,7 +62662,7 @@ impl MachineOptimizationReducer<VariableReducer_44b5> {
             )
             && op_eq_any_of_Kind_Kind_Kind_Kind(
                 kind,
-                turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::new(
+                <turboshaft_any_of_0a92f<u8>>::new(
                     &comparison_op_kind::kUnsignedLessThanOrEqual,
                     &comparison_op_kind::kSignedLessThanOrEqual,
                     &comparison_op_kind::kUnsignedLessThan,
@@ -62723,7 +62720,7 @@ impl MachineOptimizationReducer<VariableReducer_44b5> {
                 0 | 1 => {
                     if op_eq(
                         kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &comparison_op_kind::kSignedLessThan,
                             &comparison_op_kind::kSignedLessThanOrEqual,
                         ),
@@ -63391,7 +63388,7 @@ impl MachineOptimizationReducer<VariableReducer_44b5> {
             }
             if op_eq(
                 kind,
-                turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                     &shift_op_kind::kShiftRightArithmetic,
                     &shift_op_kind::kShiftRightArithmeticShiftOutZeros,
                 ),
@@ -63904,7 +63901,7 @@ impl MachineOptimizationReducer<VariableReducer_44b5> {
                 if !base.is_null()
                     && op_eq(
                         (*base).kind,
-                        turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                        <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                             &constant_op_kind::kHeapObject,
                             &constant_op_kind::kCompressedHeapObject,
                         ),
@@ -63919,7 +63916,7 @@ impl MachineOptimizationReducer<VariableReducer_44b5> {
                             rt::local!(scope, UnparkedScopeIfNeeded);
                             UnparkedScopeIfNeeded::ctor(scope, (*this).broker, true);
                             let _scope = rt::guard(scope);
-                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), Flags::<u32, u32>::base_new_fa6b1());
+                            let map = TryMakeRef_Map_Tagged_Map((*this).broker, HeapObject::map(ConstantOp::handle(base).internal_op_arrow_const_3ce6b().op_arrow()), <Flags<u32>>::base_new_fa6b1());
                             if Self::MapLoadCanBeConstantFolded(this, map) {
                                 return AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_HeapConstant_T_2471_efe4f::<Map>(&raw mut (*Self::Asm::<Assembler_728f>(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, MapRef::object(OptionalRef_ArrowOperatorHelper::<MapRef>::op_arrow(&mut map.compiler_op_arrow_const_e229c()))).base;
                             }
@@ -63938,7 +63935,7 @@ impl MachineOptimizationReducer<VariableReducer_44b5> {
                             let ref_ = TryMakeRef_HeapObject(
                                 (*this).broker,
                                 ConstantOp::handle(base),
-                                Flags::<u32, u32>::base_new_fa6b1(),
+                                <Flags<u32>>::base_new_fa6b1(),
                             );
                             if ref_.has_value()
                                 && ObjectRef::IsString(OptionalRef_ArrowOperatorHelper::<HeapObjectRef>::op_arrow(
@@ -64325,7 +64322,7 @@ impl MachineOptimizationReducer<VariableReducer_44b5> {
         if OperationMatcher::MatchChange_Float32(
             (*this).matcher_,
             V::<Any>::new_T::<FloatWithBits<64>>(value),
-            ValueMatch_Float32_1::new(&raw mut input),
+            <ValueMatch<FloatWithBits<32>>>::new(&raw mut input),
             OptionMatch::<u8>::detail_new_T_ce95b(change_op_kind::kFloatConversion),
             OptionMatch::<u8>::new(),
             OptionMatch::<RegisterRepresentation>::detail_new_T_ce95b(RegisterRepresentation::Float32()),
@@ -64856,7 +64853,7 @@ impl<Next: Copy> MachineOptimizationReducer<Next> {
         if OperationMatcher::MatchChange_Float32(
             (*this).matcher_,
             value,
-            ValueMatch_Float32_1::new(&raw mut input),
+            <ValueMatch<FloatWithBits<32>>>::new(&raw mut input),
             OptionMatch::<u8>::detail_new_T_ce95b(change_op_kind::kFloatConversion),
             OptionMatch::<u8>::new(),
             OptionMatch::<RegisterRepresentation>::detail_new_T_ce95b(RegisterRepresentation::Float32()),
@@ -64961,7 +64958,7 @@ impl<Next: Copy> MachineOptimizationReducer<Next> {
                 && op_eq_MaybeRegisterRepresentation((*op).to.base, WordRepresentation::Word64().base.base)
                 && op_eq(
                     (*op).kind,
-                    turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+                    <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                         &change_op_kind::kZeroExtend,
                         &change_op_kind::kSignExtend,
                     ),
@@ -65011,7 +65008,7 @@ impl<Next: Copy> MachineOptimizationReducer<Next> {
             MapRef::instance_type(OptionalRef_ArrowOperatorHelper::<MapRef>::op_arrow(
                 &mut map.compiler_op_arrow_const_e229c(),
             )),
-            turboshaft_any_of_da08d::<InstanceType, __tuple_impl_54e7>::new_InstanceType_ref(
+            <turboshaft_any_of_da08d<InstanceType>>::new_InstanceType_ref(
                 &instance_types::BIG_INT_BASE_TYPE,
                 &instance_types::HEAP_NUMBER_TYPE,
                 &instance_types::ODDBALL_TYPE,

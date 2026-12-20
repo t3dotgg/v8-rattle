@@ -42,7 +42,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_8e68, unique_ptr_93c7, unique_ptr_9e32, unique_ptr_ab1f, unique_ptr_b605, unique_ptr_e3d6,
     unique_ptr_e44a, unique_ptr_fe5f,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::vector::OneByteVector;
@@ -65,8 +65,7 @@ use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::strings::string_search::SearchString_u8_u8;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_FuncNameInferenceTest;
 use crate::test_::unittests::test_utils::{
-    TestWithNativeContext, WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform,
-    WithIsolateScopeMixin,
+    TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -82,7 +81,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{CmpHelperSTREQ
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FuncNameInferenceTest {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -116,13 +115,17 @@ pub static FuncNameInferenceTest_VTABLE: rt::Const<(rt::VTable<FuncNameInference
 impl FuncNameInferenceTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const FuncNameInferenceTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
@@ -132,9 +135,7 @@ impl FuncNameInferenceTest {
         func_pos_src: *const i8,
         ref_inferred_name: *const i8,
     ) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         // Get script source.
         let obj = DirectHandle::<Object>::new_T_669::<JSFunction>(Utils::v8_OpenDirectHandle_Script_ptr_bool_c5fad(
             Local::<Script>::op_deref(&raw const script),
@@ -249,9 +250,9 @@ impl FuncNameInferenceTest {
         src: *const i8,
     ) -> Local<Script> {
         MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
                 &mut crate::include::v8_primitive::String_::NewFromUtf8(isolate, src, new_string_type::kNormal, -1),
             ),
@@ -304,12 +305,14 @@ impl FuncNameInferenceTest_GlobalProperty_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         let script = FuncNameInferenceTest::Compile(
             this as *mut FuncNameInferenceTest,
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             c"fun1 = function() { return 1; }\nfun2 = function() { return 2; }\n".as_ptr(),
         );
         FuncNameInferenceTest::CheckFunctionName(
@@ -332,11 +335,11 @@ pub static FuncNameInferenceTest_GlobalProperty_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_FuncNameInferenceTest_GlobalProperty_Test_test_info_() {
     *FuncNameInferenceTest_GlobalProperty_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_760d_8760d);
-            string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"GlobalProperty".as_ptr(),
@@ -346,7 +349,7 @@ pub unsafe fn start_FuncNameInferenceTest_GlobalProperty_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -425,12 +428,14 @@ impl FuncNameInferenceTest_GlobalVar_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         let script = FuncNameInferenceTest::Compile(
             this as *mut FuncNameInferenceTest,
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             c"var fun1 = function() { return 1; }\nvar fun2 = function() { return 2; }\n".as_ptr(),
         );
         FuncNameInferenceTest::CheckFunctionName(
@@ -452,11 +457,11 @@ pub static FuncNameInferenceTest_GlobalVar_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_FuncNameInferenceTest_GlobalVar_Test_test_info_() {
     *FuncNameInferenceTest_GlobalVar_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e44a);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GlobalVar".as_ptr(),
@@ -466,7 +471,7 @@ pub unsafe fn start_FuncNameInferenceTest_GlobalVar_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -547,12 +552,14 @@ impl FuncNameInferenceTest_LocalVar_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         let script = FuncNameInferenceTest::Compile(
             this as *mut FuncNameInferenceTest,
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             c"function outer() {\n  var fun1 = function() { return 1; }\n  var fun2 = function() { return 2; }\n}"
                 .as_ptr(),
         );
@@ -575,11 +582,11 @@ pub static FuncNameInferenceTest_LocalVar_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_FuncNameInferenceTest_LocalVar_Test_test_info_() {
     *FuncNameInferenceTest_LocalVar_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fe5f);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LocalVar".as_ptr(),
@@ -589,7 +596,7 @@ pub unsafe fn start_FuncNameInferenceTest_LocalVar_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -670,12 +677,14 @@ impl FuncNameInferenceTest_ObjectProperty_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         let script = FuncNameInferenceTest::Compile(
             this as *mut FuncNameInferenceTest,
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             c"var obj = {\n  fun1: function() { return 1; },\n  fun2: class { constructor() { return 2; } }\n}"
                 .as_ptr(),
         );
@@ -699,11 +708,11 @@ pub static FuncNameInferenceTest_ObjectProperty_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_FuncNameInferenceTest_ObjectProperty_Test_test_info_() {
     *FuncNameInferenceTest_ObjectProperty_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_1ee4);
-            string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ObjectProperty".as_ptr(),
@@ -713,7 +722,7 @@ pub unsafe fn start_FuncNameInferenceTest_ObjectProperty_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -792,10 +801,10 @@ impl FuncNameInferenceTest_InConstructor_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), c"function MyClass() {\n  this.method1 = function() { return 1; }\n  this.method2 = function() { return 2; }\n}".as_ptr());
+        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>), c"function MyClass() {\n  this.method1 = function() { return 1; }\n  this.method2 = function() { return 2; }\n}".as_ptr());
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
             script,
@@ -816,11 +825,11 @@ pub static FuncNameInferenceTest_InConstructor_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FuncNameInferenceTest_InConstructor_Test_test_info_() {
     *FuncNameInferenceTest_InConstructor_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_dc35_9dc35);
-            string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InConstructor".as_ptr(),
@@ -830,7 +839,7 @@ pub unsafe fn start_FuncNameInferenceTest_InConstructor_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -909,10 +918,10 @@ impl FuncNameInferenceTest_Factory_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), c"function createMyObj() {\n  var obj = {};\n  obj.method1 = function() { return 1; }\n  obj.method2 = function() { return 2; }\n  return obj;\n}".as_ptr());
+        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>), c"function createMyObj() {\n  var obj = {};\n  obj.method1 = function() { return 1; }\n  obj.method2 = function() { return 2; }\n  return obj;\n}".as_ptr());
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
             script,
@@ -932,11 +941,11 @@ pub static FuncNameInferenceTest_Factory_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_FuncNameInferenceTest_Factory_Test_test_info_() {
     *FuncNameInferenceTest_Factory_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0a9d);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Factory".as_ptr(),
@@ -946,7 +955,7 @@ pub unsafe fn start_FuncNameInferenceTest_Factory_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1026,10 +1035,10 @@ impl FuncNameInferenceTest_Static_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), c"function MyClass() {}\nMyClass.static1 = function() { return 1; }\nMyClass.static2 = function() { return 2; }\nMyClass.MyInnerClass = {}\nMyClass.MyInnerClass.static3 = function() { return 3; }\nMyClass.MyInnerClass.static4 = function() { return 4; }".as_ptr());
+        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>), c"function MyClass() {}\nMyClass.static1 = function() { return 1; }\nMyClass.static2 = function() { return 2; }\nMyClass.MyInnerClass = {}\nMyClass.MyInnerClass.static3 = function() { return 3; }\nMyClass.MyInnerClass.static4 = function() { return 4; }".as_ptr());
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
             script,
@@ -1061,11 +1070,11 @@ pub static FuncNameInferenceTest_Static_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_FuncNameInferenceTest_Static_Test_test_info_() {
     *FuncNameInferenceTest_Static_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6073);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Static".as_ptr(),
@@ -1075,7 +1084,7 @@ pub unsafe fn start_FuncNameInferenceTest_Static_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1155,10 +1164,10 @@ impl FuncNameInferenceTest_Prototype_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), c"function MyClass() {}\nMyClass.prototype.method1 = function() { return 1; }\nMyClass.prototype.method2 = function() { return 2; }\nMyClass.MyInnerClass = function() {}\nMyClass.MyInnerClass.prototype.method3 = function() { return 3; }\nMyClass.MyInnerClass.prototype.method4 = function() { return 4; }".as_ptr());
+        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>), c"function MyClass() {}\nMyClass.prototype.method1 = function() { return 1; }\nMyClass.prototype.method2 = function() { return 2; }\nMyClass.MyInnerClass = function() {}\nMyClass.MyInnerClass.prototype.method3 = function() { return 3; }\nMyClass.MyInnerClass.prototype.method4 = function() { return 4; }".as_ptr());
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
             script,
@@ -1190,11 +1199,11 @@ pub static FuncNameInferenceTest_Prototype_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_FuncNameInferenceTest_Prototype_Test_test_info_() {
     *FuncNameInferenceTest_Prototype_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1622);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Prototype".as_ptr(),
@@ -1204,7 +1213,7 @@ pub unsafe fn start_FuncNameInferenceTest_Prototype_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1285,10 +1294,10 @@ impl FuncNameInferenceTest_ObjectLiteral_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), c"function MyClass() {}\nMyClass.prototype = {\n  method1: function() { return 1; },\n  method2: function() { return 2; } }".as_ptr());
+        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>), c"function MyClass() {}\nMyClass.prototype = {\n  method1: function() { return 1; },\n  method2: function() { return 2; } }".as_ptr());
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
             script,
@@ -1309,11 +1318,11 @@ pub static FuncNameInferenceTest_ObjectLiteral_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FuncNameInferenceTest_ObjectLiteral_Test_test_info_() {
     *FuncNameInferenceTest_ObjectLiteral_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_20b2);
-            string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ObjectLiteral".as_ptr(),
@@ -1323,7 +1332,7 @@ pub unsafe fn start_FuncNameInferenceTest_ObjectLiteral_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1402,10 +1411,10 @@ impl FuncNameInferenceTest_UpperCaseClass_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), c"'use strict';\nclass MyClass {\n  constructor() {\n    this.value = 1;\n  }\n  method() {\n    this.value = 2;\n  }\n}".as_ptr());
+        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>), c"'use strict';\nclass MyClass {\n  constructor() {\n    this.value = 1;\n  }\n  method() {\n    this.value = 2;\n  }\n}".as_ptr());
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
             script,
@@ -1426,11 +1435,11 @@ pub static FuncNameInferenceTest_UpperCaseClass_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_FuncNameInferenceTest_UpperCaseClass_Test_test_info_() {
     *FuncNameInferenceTest_UpperCaseClass_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_6d62);
-            string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"UpperCaseClass".as_ptr(),
@@ -1440,7 +1449,7 @@ pub unsafe fn start_FuncNameInferenceTest_UpperCaseClass_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1519,10 +1528,10 @@ impl FuncNameInferenceTest_LowerCaseClass_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), c"'use strict';\nclass myclass {\n  constructor() {\n    this.value = 1;\n  }\n  method() {\n    this.value = 2;\n  }\n}".as_ptr());
+        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>), c"'use strict';\nclass myclass {\n  constructor() {\n    this.value = 1;\n  }\n  method() {\n    this.value = 2;\n  }\n}".as_ptr());
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
             script,
@@ -1543,11 +1552,11 @@ pub static FuncNameInferenceTest_LowerCaseClass_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_FuncNameInferenceTest_LowerCaseClass_Test_test_info_() {
     *FuncNameInferenceTest_LowerCaseClass_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_7c15_b7c15);
-            string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LowerCaseClass".as_ptr(),
@@ -1557,7 +1566,7 @@ pub unsafe fn start_FuncNameInferenceTest_LowerCaseClass_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1636,10 +1645,10 @@ impl FuncNameInferenceTest_AsParameter_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), c"function f1(a) { return a(); }\nfunction f2(a, b) { return a() + b(); }\nvar result1 = f1(function() { return 1; })\nvar result2 = f2(function() { return 2; }, function() { return 3; })".as_ptr());
+        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>), c"function f1(a) { return a(); }\nfunction f2(a, b) { return a() + b(); }\nvar result1 = f1(function() { return 1; })\nvar result2 = f2(function() { return 2; }, function() { return 3; })".as_ptr());
         // Can't infer names here.
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
@@ -1667,11 +1676,11 @@ pub static FuncNameInferenceTest_AsParameter_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FuncNameInferenceTest_AsParameter_Test_test_info_() {
     *FuncNameInferenceTest_AsParameter_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_79b9);
-            string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"AsParameter".as_ptr(),
@@ -1681,7 +1690,7 @@ pub unsafe fn start_FuncNameInferenceTest_AsParameter_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1761,12 +1770,14 @@ impl FuncNameInferenceTest_MultipleFuncsConditional_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         let script = FuncNameInferenceTest::Compile(
             this as *mut FuncNameInferenceTest,
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             c"var x = 0;\nfun1 = x ?\n    function() { return 1; } :\n    function() { return 2; }".as_ptr(),
         );
         FuncNameInferenceTest::CheckFunctionName(
@@ -1788,11 +1799,11 @@ pub static FuncNameInferenceTest_MultipleFuncsConditional_Test_test_info_: rt::L
 
 pub unsafe fn start_FuncNameInferenceTest_MultipleFuncsConditional_Test_test_info_() {
     *FuncNameInferenceTest_MultipleFuncsConditional_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fa69_afa69);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultipleFuncsConditional".as_ptr(),
@@ -1802,7 +1813,7 @@ pub unsafe fn start_FuncNameInferenceTest_MultipleFuncsConditional_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1882,10 +1893,10 @@ impl FuncNameInferenceTest_MultipleFuncsInLiteral_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), c"var x = 0;\nfunction MyClass() {}\nMyClass.prototype = {\n  method1: x ? function() { return 1; } :\n               function() { return 2; } }".as_ptr());
+        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>), c"var x = 0;\nfunction MyClass() {}\nMyClass.prototype = {\n  method1: x ? function() { return 1; } :\n               function() { return 2; } }".as_ptr());
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
             script,
@@ -1905,11 +1916,11 @@ pub static FuncNameInferenceTest_MultipleFuncsInLiteral_Test_test_info_: rt::Lat
 
 pub unsafe fn start_FuncNameInferenceTest_MultipleFuncsInLiteral_Test_test_info_() {
     *FuncNameInferenceTest_MultipleFuncsInLiteral_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2113);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultipleFuncsInLiteral".as_ptr(),
@@ -1919,7 +1930,7 @@ pub unsafe fn start_FuncNameInferenceTest_MultipleFuncsInLiteral_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2000,10 +2011,10 @@ impl FuncNameInferenceTest_AnonymousInAnonymousClosure1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), c"(function() {\n  (function() {\n      var a = 1;\n      return;\n  })();\n  var b = function() {\n      var c = 1;\n      return;\n  };\n})();".as_ptr());
+        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>), c"(function() {\n  (function() {\n      var a = 1;\n      return;\n  })();\n  var b = function() {\n      var c = 1;\n      return;\n  };\n})();".as_ptr());
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
             script,
@@ -2018,11 +2029,11 @@ pub static FuncNameInferenceTest_AnonymousInAnonymousClosure1_Test_test_info_: r
 
 pub unsafe fn start_FuncNameInferenceTest_AnonymousInAnonymousClosure1_Test_test_info_() {
     *FuncNameInferenceTest_AnonymousInAnonymousClosure1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4d1d);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AnonymousInAnonymousClosure1".as_ptr(),
@@ -2032,7 +2043,7 @@ pub unsafe fn start_FuncNameInferenceTest_AnonymousInAnonymousClosure1_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2113,12 +2124,14 @@ impl FuncNameInferenceTest_AnonymousInAnonymousClosure2_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         let script = FuncNameInferenceTest::Compile(
             this as *mut FuncNameInferenceTest,
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             c"(function() {\n  (function() {\n      var a = 1;\n      return;\n  })();\n  var c = 1;\n})();".as_ptr(),
         );
         FuncNameInferenceTest::CheckFunctionName(
@@ -2135,11 +2148,11 @@ pub static FuncNameInferenceTest_AnonymousInAnonymousClosure2_Test_test_info_: r
 
 pub unsafe fn start_FuncNameInferenceTest_AnonymousInAnonymousClosure2_Test_test_info_() {
     *FuncNameInferenceTest_AnonymousInAnonymousClosure2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0da5);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AnonymousInAnonymousClosure2".as_ptr(),
@@ -2149,7 +2162,7 @@ pub unsafe fn start_FuncNameInferenceTest_AnonymousInAnonymousClosure2_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2229,12 +2242,14 @@ impl FuncNameInferenceTest_NamedInAnonymousClosure_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         let script = FuncNameInferenceTest::Compile(
             this as *mut FuncNameInferenceTest,
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             c"var foo = function() {\n  (function named() {\n      var a = 1;\n  })();\n  var c = 1;\n  return;\n};"
                 .as_ptr(),
         );
@@ -2251,11 +2266,11 @@ pub static FuncNameInferenceTest_NamedInAnonymousClosure_Test_test_info_: rt::La
 
 pub unsafe fn start_FuncNameInferenceTest_NamedInAnonymousClosure_Test_test_info_() {
     *FuncNameInferenceTest_NamedInAnonymousClosure_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5486);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NamedInAnonymousClosure".as_ptr(),
@@ -2265,7 +2280,7 @@ pub unsafe fn start_FuncNameInferenceTest_NamedInAnonymousClosure_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2346,10 +2361,10 @@ impl FuncNameInferenceTest_Issue380_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), c"function a() {\nvar result = function(p,a,c,k,e,d){return p}(\"if blah blah\",62,1976,'a|b'.split('|'),0,{})\n}".as_ptr());
+        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>), c"function a() {\nvar result = function(p,a,c,k,e,d){return p}(\"if blah blah\",62,1976,'a|b'.split('|'),0,{})\n}".as_ptr());
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
             script,
@@ -2363,11 +2378,11 @@ pub static FuncNameInferenceTest_Issue380_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_FuncNameInferenceTest_Issue380_Test_test_info_() {
     *FuncNameInferenceTest_Issue380_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1dda);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Issue380".as_ptr(),
@@ -2377,7 +2392,7 @@ pub unsafe fn start_FuncNameInferenceTest_Issue380_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2459,10 +2474,10 @@ impl FuncNameInferenceTest_MultipleAssignments_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), c"var fun1 = fun2 = function () { return 1; }\nvar bar1 = bar2 = bar3 = function () { return 2; }\nfoo1 = foo2 = function () { return 3; }\nbaz1 = baz2 = baz3 = function () { return 4; }".as_ptr());
+        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>), c"var fun1 = fun2 = function () { return 1; }\nvar bar1 = bar2 = bar3 = function () { return 2; }\nfoo1 = foo2 = function () { return 3; }\nbaz1 = baz2 = baz3 = function () { return 4; }".as_ptr());
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
             script,
@@ -2494,11 +2509,11 @@ pub static FuncNameInferenceTest_MultipleAssignments_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_FuncNameInferenceTest_MultipleAssignments_Test_test_info_() {
     *FuncNameInferenceTest_MultipleAssignments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b605);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultipleAssignments".as_ptr(),
@@ -2508,7 +2523,7 @@ pub unsafe fn start_FuncNameInferenceTest_MultipleAssignments_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2588,10 +2603,10 @@ impl FuncNameInferenceTest_AsConstructorParameter_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), c"function Foo() {}\nvar foo = new Foo(function() { return 1; })\nvar bar = new Foo(function() { return 2; }, function() { return 3; })".as_ptr());
+        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>), c"function Foo() {}\nvar foo = new Foo(function() { return 1; })\nvar bar = new Foo(function() { return 2; }, function() { return 3; })".as_ptr());
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
             script,
@@ -2617,11 +2632,11 @@ pub static FuncNameInferenceTest_AsConstructorParameter_Test_test_info_: rt::Lat
 
 pub unsafe fn start_FuncNameInferenceTest_AsConstructorParameter_Test_test_info_() {
     *FuncNameInferenceTest_AsConstructorParameter_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8e68);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsConstructorParameter".as_ptr(),
@@ -2631,7 +2646,7 @@ pub unsafe fn start_FuncNameInferenceTest_AsConstructorParameter_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2710,10 +2725,10 @@ impl FuncNameInferenceTest_FactoryHashmap_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), c"function createMyObj() {\n  var obj = {};\n  obj[\"method1\"] = function() { return 1; }\n  obj[\"method2\"] = function() { return 2; }\n  return obj;\n}".as_ptr());
+        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>), c"function createMyObj() {\n  var obj = {};\n  obj[\"method1\"] = function() { return 1; }\n  obj[\"method2\"] = function() { return 2; }\n  return obj;\n}".as_ptr());
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
             script,
@@ -2734,11 +2749,11 @@ pub static FuncNameInferenceTest_FactoryHashmap_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_FuncNameInferenceTest_FactoryHashmap_Test_test_info_() {
     *FuncNameInferenceTest_FactoryHashmap_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_ab1f);
-            string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"FactoryHashmap".as_ptr(),
@@ -2748,7 +2763,7 @@ pub unsafe fn start_FuncNameInferenceTest_FactoryHashmap_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2828,10 +2843,10 @@ impl FuncNameInferenceTest_FactoryHashmapVariable_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), c"function createMyObj() {\n  var obj = {};\n  var methodName = \"method1\";\n  obj[methodName] = function() { return 1; }\n  methodName = \"method2\";\n  obj[methodName] = function() { return 2; }\n  return obj;\n}".as_ptr());
+        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>), c"function createMyObj() {\n  var obj = {};\n  var methodName = \"method1\";\n  obj[methodName] = function() { return 1; }\n  methodName = \"method2\";\n  obj[methodName] = function() { return 2; }\n  return obj;\n}".as_ptr());
         // Can't infer function names statically.
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
@@ -2852,11 +2867,11 @@ pub static FuncNameInferenceTest_FactoryHashmapVariable_Test_test_info_: rt::Lat
 
 pub unsafe fn start_FuncNameInferenceTest_FactoryHashmapVariable_Test_test_info_() {
     *FuncNameInferenceTest_FactoryHashmapVariable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_07ec);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FactoryHashmapVariable".as_ptr(),
@@ -2866,7 +2881,7 @@ pub unsafe fn start_FuncNameInferenceTest_FactoryHashmapVariable_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2946,10 +2961,10 @@ impl FuncNameInferenceTest_FactoryHashmapConditional_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), c"function createMyObj() {\n  var obj = {};\n  obj[0 ? \"method1\" : \"method2\"] = function() { return 1; }\n  return obj;\n}".as_ptr());
+        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>), c"function createMyObj() {\n  var obj = {};\n  obj[0 ? \"method1\" : \"method2\"] = function() { return 1; }\n  return obj;\n}".as_ptr());
         // Can't infer the function name statically.
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
@@ -2965,11 +2980,11 @@ pub static FuncNameInferenceTest_FactoryHashmapConditional_Test_test_info_: rt::
 
 pub unsafe fn start_FuncNameInferenceTest_FactoryHashmapConditional_Test_test_info_() {
     *FuncNameInferenceTest_FactoryHashmapConditional_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9e32);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FactoryHashmapConditional".as_ptr(),
@@ -2979,7 +2994,7 @@ pub unsafe fn start_FuncNameInferenceTest_FactoryHashmapConditional_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3059,12 +3074,14 @@ impl FuncNameInferenceTest_GlobalAssignmentAndCall_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         let script = FuncNameInferenceTest::Compile(
             this as *mut FuncNameInferenceTest,
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             c"var Foo = function() {\n  return 1;\n}();\nvar Baz = Bar = function() {\n  return 2;\n}".as_ptr(),
         );
         // The inferred name is empty, because this is an assignment of a result.
@@ -3088,11 +3105,11 @@ pub static FuncNameInferenceTest_GlobalAssignmentAndCall_Test_test_info_: rt::La
 
 pub unsafe fn start_FuncNameInferenceTest_GlobalAssignmentAndCall_Test_test_info_() {
     *FuncNameInferenceTest_GlobalAssignmentAndCall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e3d6);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GlobalAssignmentAndCall".as_ptr(),
@@ -3102,7 +3119,7 @@ pub unsafe fn start_FuncNameInferenceTest_GlobalAssignmentAndCall_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3181,10 +3198,10 @@ impl FuncNameInferenceTest_AssignmentAndCall_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), c"(function Enclosing() {\n  var Foo;\n  Foo = function() {\n    return 1;\n  }();\n  var Baz = Bar = function() {\n    return 2;\n  }\n})();".as_ptr());
+        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>), c"(function Enclosing() {\n  var Foo;\n  Foo = function() {\n    return 1;\n  }();\n  var Baz = Bar = function() {\n    return 2;\n  }\n})();".as_ptr());
         // The inferred name is empty, because this is an assignment of a result.
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
@@ -3208,11 +3225,11 @@ pub static FuncNameInferenceTest_AssignmentAndCall_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FuncNameInferenceTest_AssignmentAndCall_Test_test_info_() {
     *FuncNameInferenceTest_AssignmentAndCall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d247_fd247);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssignmentAndCall".as_ptr(),
@@ -3222,7 +3239,7 @@ pub unsafe fn start_FuncNameInferenceTest_AssignmentAndCall_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3304,10 +3321,10 @@ impl FuncNameInferenceTest_MethodAssignmentInAnonymousFunctionCall_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), c"(function () {\n    var EventSource = function () { };\n    EventSource.prototype.addListener = function () {\n        return 2012;\n    };\n    this.PublicEventSource = EventSource;\n})();".as_ptr());
+        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>), c"(function () {\n    var EventSource = function () { };\n    EventSource.prototype.addListener = function () {\n        return 2012;\n    };\n    this.PublicEventSource = EventSource;\n})();".as_ptr());
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
             script,
@@ -3322,11 +3339,11 @@ pub static FuncNameInferenceTest_MethodAssignmentInAnonymousFunctionCall_Test_te
 
 pub unsafe fn start_FuncNameInferenceTest_MethodAssignmentInAnonymousFunctionCall_Test_test_info_() {
     *FuncNameInferenceTest_MethodAssignmentInAnonymousFunctionCall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5afc);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MethodAssignmentInAnonymousFunctionCall".as_ptr(),
@@ -3336,7 +3353,7 @@ pub unsafe fn start_FuncNameInferenceTest_MethodAssignmentInAnonymousFunctionCal
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3418,15 +3435,15 @@ impl FuncNameInferenceTest_ReturnAnonymousFunction_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), c"(function() {\n  function wrapCode() {\n    return function () {\n      return 2012;\n    };\n  };\n  var foo = 10;\n  function f() {\n    return wrapCode();\n  }\n  this.ref = f;\n})()".as_ptr());
+        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>), c"(function() {\n  function wrapCode() {\n    return function () {\n      return 2012;\n    };\n  };\n  var foo = 10;\n  function f() {\n    return wrapCode();\n  }\n  this.ref = f;\n})()".as_ptr());
         MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
             Local::<Script>::op_arrow(&raw const script),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
@@ -3441,11 +3458,11 @@ pub static FuncNameInferenceTest_ReturnAnonymousFunction_Test_test_info_: rt::La
 
 pub unsafe fn start_FuncNameInferenceTest_ReturnAnonymousFunction_Test_test_info_() {
     *FuncNameInferenceTest_ReturnAnonymousFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_93c7);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReturnAnonymousFunction".as_ptr(),
@@ -3455,7 +3472,7 @@ pub unsafe fn start_FuncNameInferenceTest_ReturnAnonymousFunction_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3535,15 +3552,15 @@ impl FuncNameInferenceTest_IgnoreExtendsClause_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform), c"(function() {\n  var foo = {};\n  foo.C = class {}\n  class D extends foo.C {}\n  foo.bar = function() { return 1; };\n})()".as_ptr());
+        let script = FuncNameInferenceTest::Compile(this as *mut FuncNameInferenceTest, <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>), c"(function() {\n  var foo = {};\n  foo.C = class {}\n  class D extends foo.C {}\n  foo.bar = function() { return 1; };\n})()".as_ptr());
         MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
             Local::<Script>::op_arrow(&raw const script),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
@@ -3558,11 +3575,11 @@ pub static FuncNameInferenceTest_IgnoreExtendsClause_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_FuncNameInferenceTest_IgnoreExtendsClause_Test_test_info_() {
     *FuncNameInferenceTest_IgnoreExtendsClause_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_36ad);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IgnoreExtendsClause".as_ptr(),
@@ -3572,7 +3589,7 @@ pub unsafe fn start_FuncNameInferenceTest_IgnoreExtendsClause_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3651,19 +3668,21 @@ impl FuncNameInferenceTest_ParameterAndArrow_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         let script = FuncNameInferenceTest::Compile(
             this as *mut FuncNameInferenceTest,
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             c"(function(param) {\n  (() => { return 2017 })();\n})()".as_ptr(),
         );
         MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
             Local::<Script>::op_arrow(&raw const script),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         FuncNameInferenceTest::CheckFunctionName(
             this as *mut FuncNameInferenceTest,
@@ -3678,11 +3697,11 @@ pub static FuncNameInferenceTest_ParameterAndArrow_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FuncNameInferenceTest_ParameterAndArrow_Test_test_info_() {
     *FuncNameInferenceTest_ParameterAndArrow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2c29);
-        string::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FuncNameInferenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ParameterAndArrow".as_ptr(),
@@ -3692,7 +3711,7 @@ pub unsafe fn start_FuncNameInferenceTest_ParameterAndArrow_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/parser/func-name-inference-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

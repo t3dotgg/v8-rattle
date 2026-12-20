@@ -8,8 +8,8 @@
 //
 // From third_party/libc++/src/include/__optional/comparison.h
 
-use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_string_0};
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_string};
+use crate::lib::string::op_eq_i8_char_traits_i8_allocator_i8_string_ref;
 use crate::src::torque::types::{StructType, Type};
 use crate::src::torque::utils::StackRange;
 
@@ -31,21 +31,16 @@ pub unsafe fn op_eq_const_Type_ptr_const_Type_ptr_0(
 }
 
 #[inline]
-pub unsafe fn op_eq_string_string_0(
-    __x: *const __Cr_optional_695cf<string, __optional_move_base_string_0>,
-    __y: *const __Cr_optional_695cf<string, __optional_move_base_string_0>,
-) -> bool {
-    if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(__x)
-        != __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(__y)
-    {
+pub unsafe fn op_eq_string_string_0(__x: *const optional_string, __y: *const optional_string) -> bool {
+    if optional_string::__Cr_to_bool_const_a5a8d(__x) != optional_string::__Cr_to_bool_const_a5a8d(__y) {
         return false;
     }
-    if !__Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(__x) {
+    if !optional_string::__Cr_to_bool_const_a5a8d(__x) {
         return true;
     }
     op_eq_i8_char_traits_i8_allocator_i8_string_ref(
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_const_09ebd(__x),
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_const_09ebd(__y),
+        optional_string::__Cr_op_deref_const_09ebd(__x),
+        optional_string::__Cr_op_deref_const_09ebd(__y),
     )
 }
 

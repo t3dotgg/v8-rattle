@@ -13,7 +13,7 @@ use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, op_eq};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_JsType, vector_string_view};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_string_i32};
 use crate::src::copies::lib::string::op_add_i8_char_traits_i8_allocator_i8_string_ref;
@@ -659,7 +659,7 @@ impl Builder {
     pub unsafe fn Collect(
         ret: *mut __Cr_vector_Node_ptr_bfb49,
         this: *mut Self,
-        pred: *const __Cr_function_8eaa9<*mut Node, bool>,
+        pred: *const __Cr_function_8eaa9<*mut Node>,
     ) {
         *ret = __Cr_vector_Node_ptr_bfb49::new();
         let _result = rt::guard(ret);
@@ -675,7 +675,7 @@ impl Builder {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Builder_Collect_Lambda {
-    pub pred: *const __Cr_function_8eaa9<*mut Node, bool>,
+    pub pred: *const __Cr_function_8eaa9<*mut Node>,
     pub result: *mut __Cr_vector_Node_ptr_bfb49,
 }
 
@@ -683,7 +683,7 @@ pub struct Builder_Collect_Lambda {
 impl Builder_Collect_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, node: *mut Node) -> bool {
-        if __Cr_function_8eaa9::<*mut Node, bool>::__Cr_call_T_const_a7ced((*this).pred, node) {
+        if <__Cr_function_8eaa9<*mut Node>>::__Cr_call_T_const_a7ced((*this).pred, node) {
             __Cr_vector_Node_ptr_bfb49::__Cr_push_back_T_7444b((*this).result, node);
         }
         true
@@ -692,7 +692,7 @@ impl Builder_Collect_Lambda {
 
 #[cfg(feature = "redline")]
 impl Builder {
-    pub unsafe fn RandomNode(this: *mut Self, pred: *const __Cr_function_8eaa9<*mut Node, bool>) -> *mut Node {
+    pub unsafe fn RandomNode(this: *mut Self, pred: *const __Cr_function_8eaa9<*mut Node>) -> *mut Node {
         rt::local!(nodes, __Cr_vector_Node_ptr_bfb49);
         Self::Collect(nodes, this, pred);
         let _nodes = rt::guard(nodes);
@@ -2433,14 +2433,14 @@ impl Builder {
         prefix: basic_string_view<i8, char_traits_i8>,
     ) -> basic_string_view<i8, char_traits_i8> {
         Self::EnsureUsedNames(this);
-        rt::local!(key, string);
-        string::ctor_string_view_0(key, prefix, rt::zeroed!(allocator<i8>));
+        rt::local!(key, basic_string<i8>);
+        <basic_string<i8>>::ctor_string_view_0(key, prefix, rt::zeroed!(allocator<i8>));
         let _key = rt::guard(key);
         let counter = unordered_map_string_i32::__Cr_op_index_string_ref_38967(&raw mut (*this).name_counters_, key);
         loop {
-            let mut candidate = rt::room!(string);
+            let mut candidate = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 to_string_i32(t_1.p(), {
                     let v_2 = *counter;
                     *counter = v_2.wrapping_add(1);
@@ -2450,7 +2450,7 @@ impl Builder {
             }
             let _candidate = rt::guard(&raw mut candidate);
             if !container_internal_raw_hash_set_60269::<FlatHashSetPolicy_string_view>::container_internal_contains_string_string_ref_const_3528_a6182(&raw const (*this).used_names_.base, &raw const candidate) {
-                let interned = Tree::Intern((*this).tree_, string::to_string_view(&raw const candidate));
+                let interned = Tree::Intern((*this).tree_, <basic_string<i8>>::to_string_view(&raw const candidate));
                 container_internal_raw_hash_set_60269::<FlatHashSetPolicy_string_view>::insert_string_view(&raw mut (*this).used_names_.base, interned);
                 return interned;
             }

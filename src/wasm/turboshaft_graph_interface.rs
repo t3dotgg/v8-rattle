@@ -11,8 +11,9 @@ use crate::include::v8_fast_api_calls::FastApiCallbackOptions;
 use crate::include::v8_internal::{
     Is64, TagRange, kExternalPointerNullTag, kSmiShiftSize, kSmiTagSize, kWasmStackMemoryTag,
 };
+use crate::include::v8_isolate::Isolate;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{__atomic_base_const_MachineSignature_ptr_0, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __atomic_base_const_MachineSignature_ptr_0};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__functional::function::__Cr_function_fn_f9fd1;
 use crate::lib::__memory::allocator::allocator;
@@ -57,9 +58,10 @@ use crate::src::base::logging::{
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::small_vector::{
     SmallVector_Block_ptr_16_6aec, SmallVector_Block_ptr_5, SmallVector_MemoryRepresentation_4,
-    SmallVector_MemoryRepresentation_5, SmallVector_OpIndex_16, SmallVector_OpIndex_16_ZoneAllocator_OpIndex,
-    SmallVector_OpIndex_2, SmallVector_Value_16_ZoneAllocator_Value, SmallVector_Value_4_ZoneAllocator_Value,
-    SmallVector_u8_8, base_kInlineSize_b0ac7, base_kInlineSize_d7631, base_kInlineSize_fe6e9, base_kInlineSize_ff5f3,
+    SmallVector_MemoryRepresentation_5, SmallVector_OpIndex_16, SmallVector_OpIndex_2,
+    SmallVector_Value_16_ZoneAllocator_Value, SmallVector_Value_4_ZoneAllocator_Value, SmallVector_u8_8,
+    base_SmallVector_cb3a9, base_kInlineSize_b0ac7, base_kInlineSize_d7631, base_kInlineSize_fe6e9,
+    base_kInlineSize_ff5f3,
 };
 use crate::src::base::strong_alias::{StrongAlias, base_op_eq_T_T_b5b25};
 use crate::src::base::vector::{
@@ -165,19 +167,18 @@ use crate::src::compiler::turboshaft::operations::{
     ArraySetOp_Kind, AtomicRMWOp_BinOp, CallOp, ConstantOp, DidntThrowOp, EffectHandler, JSStackCheckOp_Kind,
     LoadOp_Kind, OpEffects, Operation, OperationT, PendingLoopPhiOp, PhiOp, Simd128ConstantOp,
     Simd128LaneMemoryOp_LaneKind, Simd128LoadTransformOp_TransformKind, StructGetOp, SupportedOperations,
-    SwitchOp_Case, TSCallDescriptor, VariableData, WasmTypeAnnotationOp, WasmTypeCastOp, array_set_op_kind,
-    atomic_rmw_op_bin_op, js_stack_check_op_kind, opcode_, select_op_implementation, simd128_binop_op_kind,
-    simd128_extract_lane_op_kind, simd128_lane_memory_op_lane_kind, simd128_lane_memory_op_mode,
-    simd128_load_transform_op_transform_kind, simd128_replace_lane_op_kind, simd128_shift_op_kind,
-    simd128_shuffle_op_kind, simd128_splat_op_kind, simd128_ternary_op_kind, simd128_test_op_kind,
-    simd128_unary_op_kind, struct_set_op_kind, word64_mul_wide_op_kind,
+    SwitchOp_Case, TSCallDescriptor, WasmTypeAnnotationOp, WasmTypeCastOp, array_set_op_kind, atomic_rmw_op_bin_op,
+    js_stack_check_op_kind, opcode_, select_op_implementation, simd128_binop_op_kind, simd128_extract_lane_op_kind,
+    simd128_lane_memory_op_lane_kind, simd128_lane_memory_op_mode, simd128_load_transform_op_transform_kind,
+    simd128_replace_lane_op_kind, simd128_shift_op_kind, simd128_shuffle_op_kind, simd128_splat_op_kind,
+    simd128_ternary_op_kind, simd128_test_op_kind, simd128_unary_op_kind, struct_set_op_kind, word64_mul_wide_op_kind,
 };
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::representations::{
     MemoryRepresentation, RegisterRepresentation, WordRepresentation, op_eq_MaybeRegisterRepresentation, op_ne,
 };
 use crate::src::compiler::turboshaft::sidetable::GrowingOpIndexSidetable;
-use crate::src::compiler::turboshaft::snapshot_table::{SnapshotTableKey, turboshaft_SnapshotTableEntry_13633};
+use crate::src::compiler::turboshaft::snapshot_table::Variable;
 use crate::src::compiler::turboshaft::variable_reducer::VariableReducer;
 use crate::src::compiler::turboshaft::zone_with_name::ZoneWithName;
 use crate::src::compiler::wasm_compiler_definitions::{
@@ -199,6 +200,7 @@ use crate::src::execution::isolate_data_fields::isolate_field_id;
 use crate::src::flags::flags::{FlagValues, v8_flags};
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::handles::maybe_handles::{MaybeHandle, kNullMaybeHandle};
+use crate::src::heap::heap::Heap;
 use crate::src::logging::counters::DelayedCounterUpdates;
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::bytecode_array::BytecodeArray;
@@ -236,12 +238,11 @@ use crate::src::wasm::function_body_decoder::{
 use crate::src::wasm::function_body_decoder_impl::{
     ArrayIndexImmediate, BranchTableImmediate, BranchTableIterator, CallFunctionImmediate, CallIndirectImmediate,
     CatchCase, ContIndexImmediate, ControlKind, FieldImmediate, GlobalIndexImmediate, HandlerCase, IndexImmediate,
-    MemoryAccessImmediate, MemoryCopyImmediate, MemoryIndexImmediate, MemoryInitImmediate, MemoryOrderImmediate,
+    MemoryAccessImmediate, MemoryCopyImmediate, MemoryIndexImmediate, MemoryInitImmediate, MemoryOrderImmediate, Merge,
     Reachability, SigIndexImmediate, Simd128Immediate, SimdLaneImmediate, StringConstImmediate, StructIndexImmediate,
     TableCopyImmediate, TableIndexImmediate, TableInitImmediate, TagIndexImmediate, ValueBase_NoValidationTag,
     WasmDecoder, WasmFullDecoder_NoValidationTag_cbac, kControlBlock, kControlIf, kControlIfElse, kControlLoop,
     kControlTry, kControlTryCatch, kControlTryCatchAll, kControlTryTable, wasm_ControlBase_e00a7,
-    wasm_Merge_Value_10396,
 };
 use crate::src::wasm::function_compiler::{AssumptionsJournal, WasmCompilationResult, kMustValidate};
 use crate::src::wasm::inlining_tree::{InliningTree, inlining_tree_mode};
@@ -261,7 +262,8 @@ use crate::src::wasm::wasm_constants::{
     kCatchAll, kCatchAllRef, kCatchRef, kMinimumSupertypeArraySize, kOnSuspend, kSwitch, kWasmPageSizeLog2,
 };
 use crate::src::wasm::wasm_features::WasmDetectedFeatures;
-use crate::src::wasm::wasm_limits::kMaxMemory64Size;
+use crate::src::wasm::wasm_limits::{kMaxMemory64Size, kV8MaxWasmTableSize};
+use crate::src::wasm::wasm_linkage::kWasmInstanceDataParameterIndex;
 use crate::src::wasm::wasm_module::{
     AddressType, FunctionTypeFeedback, GetSubtypingDepth, TypeDefinition, TypeFeedbackStorage, WasmMemory, WasmModule,
     WasmTable, address_type, kNoBoundsChecks, kTrapHandler,
@@ -368,7 +370,7 @@ use crate::src::wasm::wasm_tracing::{GlobalTracingInfo, MemoryTracingInfo};
 use crate::src::wasm::well_known_imports::{WellKnownImportName, well_known_import};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
-    SmallZoneVector_Block_ptr_16, SmallZoneVector_OpIndex_16, SmallZoneVector_Value_16, SmallZoneVector_Value_4,
+    SmallZoneVector, SmallZoneVector_Block_ptr_16, SmallZoneVector_Value_16, SmallZoneVector_Value_4,
     ZoneAbslFlatHashMap_Block_ptr_BlockPhis_Hash_Eq, ZoneVector,
 };
 use crate::third_party::abseil_cpp::absl::container::btree_map::btree_map_u32_SmallVector_u8_8;
@@ -419,8 +421,8 @@ impl WasmGraphBuilderBase<Assembler_GraphVisitor_242c> {
             /* zone */ Assembler_GraphVisitor_242c::graph_zone(Self::Asm(this)),
             &raw const interface_descriptor,
             /* stack parameter count */ 0,
-            Flags::<u32, u32>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             stub_mode,
         ) as *const CallDescriptor;
         let ts_call_descriptor = TSCallDescriptor::Create(
@@ -525,8 +527,8 @@ impl WasmGraphBuilderBase<Assembler_3cdf> {
             /* zone */ Assembler_3cdf::graph_zone(Self::Asm(this)),
             &raw const interface_descriptor,
             /* stack parameter count */ 0,
-            Flags::<u32, u32>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             stub_mode,
         ) as *const CallDescriptor;
         let ts_call_descriptor = TSCallDescriptor::Create(
@@ -617,8 +619,8 @@ impl WasmGraphBuilderBase<Assembler_3cdf> {
         let call_descriptor = Linkage::GetSimplifiedCDescriptor(
             Assembler_3cdf::graph_zone(Self::Asm(this)),
             sig,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
         ) as *const CallDescriptor;
         let ts_call_descriptor = TSCallDescriptor::Create(
             call_descriptor,
@@ -839,8 +841,8 @@ impl WasmGraphBuilderBase<Assembler_9a5c> {
             /* zone */ Assembler_9a5c::graph_zone(Self::Asm(this)),
             &raw const interface_descriptor,
             /* stack parameter count */ 0,
-            Flags::<u32, u32>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             stub_mode,
         ) as *const CallDescriptor;
         let ts_call_descriptor = TSCallDescriptor::Create(
@@ -912,8 +914,8 @@ impl WasmGraphBuilderBase<Assembler_9a5c> {
         let call_descriptor = Linkage::GetSimplifiedCDescriptor(
             Assembler_9a5c::graph_zone(Self::Asm(this)),
             sig,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
         ) as *const CallDescriptor;
         let ts_call_descriptor = TSCallDescriptor::Create(
             call_descriptor,
@@ -1360,6 +1362,8 @@ pub struct TurboshaftGraphBuildingInterface {
     pub coverage_instrumentation_: unique_ptr_25b3,
     pub counter_updates_: *mut DelayedCounterUpdates,
 }
+// We need to assign inlining_ids to inlined nodes.
+const _: () = assert!(TurboshaftGraphBuildingInterface::kNoInliningId as i32 > InliningTree::kMaxInlinedCount);
 
 impl TurboshaftGraphBuildingInterface {
     #[inline]
@@ -1540,13 +1544,13 @@ impl TurboshaftGraphBuildingInterface {
         );
         ZoneVector::<V<Any>>::internal_resize_usize_010b1(
             &raw mut (*this).ssa_env_,
-            WasmDecoder::<Decoder_NoValidationTag, 0>::num_locals(
-                decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
-            ) as usize,
+            <WasmDecoder<Decoder_NoValidationTag>>::num_locals(decoder as *const WasmDecoder<Decoder_NoValidationTag>)
+                as usize,
         );
         let mut index: u32 = 0;
         let trusted_instance_data: V<WasmTrustedInstanceData>;
         if (*this).mode_ == Self::kRegular {
+            const { assert!(kWasmInstanceDataParameterIndex == 0) };
             trusted_instance_data =
                 AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_WasmInstanceData_8aa5c(
                     &raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(
@@ -1583,12 +1587,10 @@ impl TurboshaftGraphBuildingInterface {
             }
         }
         while index
-            < WasmDecoder::<Decoder_NoValidationTag, 0>::num_locals(
-                decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
-            )
+            < <WasmDecoder<Decoder_NoValidationTag>>::num_locals(decoder as *const WasmDecoder<Decoder_NoValidationTag>)
         {
-            let type_ = WasmDecoder::<Decoder_NoValidationTag, 0>::local_type(
-                decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
+            let type_ = <WasmDecoder<Decoder_NoValidationTag>>::local_type(
+                decoder as *const WasmDecoder<Decoder_NoValidationTag>,
                 index,
             );
             let op: OpIndex = if !type_.base.is_defaultable() {
@@ -1623,11 +1625,11 @@ impl TurboshaftGraphBuildingInterface {
                 .base
             };
             while index
-                < WasmDecoder::<Decoder_NoValidationTag, 0>::num_locals(
-                    decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
+                < <WasmDecoder<Decoder_NoValidationTag>>::num_locals(
+                    decoder as *const WasmDecoder<Decoder_NoValidationTag>,
                 )
-                && WasmDecoder::<Decoder_NoValidationTag, 0>::local_type(
-                    decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
+                && <WasmDecoder<Decoder_NoValidationTag>>::local_type(
+                    decoder as *const WasmDecoder<Decoder_NoValidationTag>,
                     index,
                 )
                 .op_eq(type_)
@@ -1695,7 +1697,7 @@ impl TurboshaftGraphBuildingInterface {
                         } != 0
                     {
                         let message_id = AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_SmiConstant_Tagged_Smi_4b619(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, Smi::internal_FromEnum_T_92_1a48d(abort_reason::kUnexpectedInstanceType)).base;
-                        AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_WasmCallRuntime_Zone_ptr_FunctionId_initializer_list_const_OpIn_48226(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, WasmDecoder::<Decoder_NoValidationTag, 0>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>), Runtime::kAbort, initializer_list::<OpIndex> { __begin_: &[message_id] as *const [OpIndex; 1] as *const OpIndex, __size_: 1 }, AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_NoContextConstant_49ff8(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base), StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true));
+                        AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_WasmCallRuntime_Zone_ptr_FunctionId_initializer_list_const_OpIn_48226(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, <WasmDecoder<Decoder_NoValidationTag>>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag>), Runtime::kAbort, initializer_list::<OpIndex> { __begin_: &[message_id] as *const [OpIndex; 1] as *const OpIndex, __size_: 1 }, AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_NoContextConstant_49ff8(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base), StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true));
                         AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Unreachable_d2e76(
                             &raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(
                                 this as *mut WasmGraphBuilderBase<Assembler_9a5c>,
@@ -1734,7 +1736,7 @@ impl TurboshaftGraphBuildingInterface {
                     (*this).inlining_id_ as i32,
                 ),
             );
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_WasmCallRuntime_Zone_ptr_FunctionId_initializer_list_const_OpIn_48226(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, WasmDecoder::<Decoder_NoValidationTag, 0>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>), Runtime::kWasmTraceEnter, initializer_list::<OpIndex>::new(), AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_NoContextConstant_49ff8(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base), StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true));
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_WasmCallRuntime_Zone_ptr_FunctionId_initializer_list_const_OpIn_48226(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, <WasmDecoder<Decoder_NoValidationTag>>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag>), Runtime::kWasmTraceEnter, initializer_list::<OpIndex>::new(), AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_NoContextConstant_49ff8(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base), StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true));
         }
         let branch_hints_it = BranchHintInfo::__Cr_find_u32_ref_const_95e81(
             &raw const (*(*decoder).base.module_).branch_hints,
@@ -1934,25 +1936,23 @@ impl TurboshaftGraphBuildingInterface {
             SourceLocation::CurrentIfDebug(),
         );
         let mut can_be_innermost = false; // unused
-        let assigned = WasmDecoder::<Decoder_NoValidationTag, 0>::AnalyzeLoopAssignment(
-            decoder as *mut WasmDecoder<Decoder_NoValidationTag, 0>,
+        let assigned = <WasmDecoder<Decoder_NoValidationTag>>::AnalyzeLoopAssignment(
+            decoder as *mut WasmDecoder<Decoder_NoValidationTag>,
             Decoder::pc(decoder as *const Decoder),
-            WasmDecoder::<Decoder_NoValidationTag, 0>::num_locals(
-                decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
-            ),
-            WasmDecoder::<Decoder_NoValidationTag, 0>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>),
+            <WasmDecoder<Decoder_NoValidationTag>>::num_locals(decoder as *const WasmDecoder<Decoder_NoValidationTag>),
+            <WasmDecoder<Decoder_NoValidationTag>>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag>),
             &raw mut can_be_innermost,
         );
         (*block).assigned = assigned;
         let mut i: u32 = 0;
-        while i < WasmDecoder::<Decoder_NoValidationTag, 0>::num_locals(
-            decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
+        while i < <WasmDecoder<Decoder_NoValidationTag>>::num_locals(
+            decoder as *const WasmDecoder<Decoder_NoValidationTag>,
         ) {
             'next: {
                 if !BitVector::Contains(assigned, i as i32) {
                     break 'next;
                 }
-                let phi = AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_9a686(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, (*ZoneVector::<V<Any>>::op_index(&raw mut (*this).ssa_env_, i as usize)).base, WasmGraphBuilderBase::<Assembler_9a5c>::RepresentationFor(this as *mut WasmGraphBuilderBase<Assembler_9a5c>, WasmDecoder::<Decoder_NoValidationTag, 0>::local_type(decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>, i).base));
+                let phi = AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_9a686(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, (*ZoneVector::<V<Any>>::op_index(&raw mut (*this).ssa_env_, i as usize)).base, WasmGraphBuilderBase::<Assembler_9a5c>::RepresentationFor(this as *mut WasmGraphBuilderBase<Assembler_9a5c>, <WasmDecoder<Decoder_NoValidationTag>>::local_type(decoder as *const WasmDecoder<Decoder_NoValidationTag>, i).base));
                 *ZoneVector::<V<Any>>::op_index(&raw mut (*this).ssa_env_, i as usize) = V::<Any>::new_OpIndex(phi);
             }
             i = i.wrapping_add(1);
@@ -1965,7 +1965,7 @@ impl TurboshaftGraphBuildingInterface {
         };
         for i in 0..arity {
             let phi = AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_PendingLoopPhi_OpIndex_RegisterRepresentation_9a686(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, (*stack_base.offset(i as isize)).op.base, WasmGraphBuilderBase::<Assembler_9a5c>::RepresentationFor(this as *mut WasmGraphBuilderBase<Assembler_9a5c>, (*stack_base.offset(i as isize)).base.type_.base));
-            (*wasm_Merge_Value_10396::wasm_op_index_u32_2a265(&raw mut (*block).base.start_merge, i)).op =
+            (*<Merge<Value>>::wasm_op_index_u32_2a265(&raw mut (*block).base.start_merge, i)).op =
                 V::<Any>::new_OpIndex(phi);
         }
         Self::StackCheck(this, js_stack_check_op_kind::kLoop);
@@ -1987,7 +1987,7 @@ impl TurboshaftGraphBuildingInterface {
         let true_block = Assembler_9a5c::NewBlock(WasmGraphBuilderBase::<Assembler_9a5c>::Asm(
             this as *mut WasmGraphBuilderBase<Assembler_9a5c>,
         ));
-        let false_block = Self::NewBlockWithPhis(this, decoder, std::ptr::null_mut::<wasm_Merge_Value_10396>());
+        let false_block = Self::NewBlockWithPhis(this, decoder, std::ptr::null_mut::<Merge<Value>>());
         let merge_block = Self::NewBlockWithPhis(this, decoder, &raw mut (*if_block).base.end_merge);
         (*if_block).false_or_loop_or_catch_block = false_block;
         (*if_block).merge_block = merge_block;
@@ -1997,7 +1997,7 @@ impl TurboshaftGraphBuildingInterface {
             false_block,
             0,
             V::<Object>::new_OpIndex(OpIndex::Invalid()),
-            std::ptr::null_mut::<wasm_Merge_Value_10396>(),
+            std::ptr::null_mut::<Merge<Value>>(),
         );
         AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Branch_ConditionWithHint_Block_ptr_Block_ptr_9cb88(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, ConditionWithHint::new((*cond).get::<WordWithBits<32>>(), Self::GetBranchHint(this, decoder)), true_block, false_block);
         Assembler_9a5c::Bind(
@@ -2016,7 +2016,7 @@ impl TurboshaftGraphBuildingInterface {
                 (*if_block).merge_block,
                 0,
                 V::<Object>::new_OpIndex(OpIndex::Invalid()),
-                std::ptr::null_mut::<wasm_Merge_Value_10396>(),
+                std::ptr::null_mut::<Merge<Value>>(),
             );
             AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Goto_Block_ptr_d2631(
                 &raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(
@@ -2036,7 +2036,7 @@ impl TurboshaftGraphBuildingInterface {
             this,
             decoder,
             (*if_block).false_or_loop_or_catch_block,
-            std::ptr::null_mut::<wasm_Merge_Value_10396>(),
+            std::ptr::null_mut::<Merge<Value>>(),
             std::ptr::null_mut::<OpIndex>(),
         );
     }
@@ -2058,7 +2058,7 @@ impl TurboshaftGraphBuildingInterface {
                 (*target).merge_block,
                 drop_values,
                 V::<Object>::new_OpIndex(OpIndex::Invalid()),
-                std::ptr::null_mut::<wasm_Merge_Value_10396>(),
+                std::ptr::null_mut::<Merge<Value>>(),
             );
             AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Goto_Block_ptr_d2631(
                 &raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(
@@ -2116,7 +2116,7 @@ impl TurboshaftGraphBuildingInterface {
                 (*target).merge_block,
                 0,
                 V::<Object>::new_OpIndex(OpIndex::Invalid()),
-                std::ptr::null_mut::<wasm_Merge_Value_10396>(),
+                std::ptr::null_mut::<Merge<Value>>(),
             );
             let non_branching = Assembler_9a5c::NewBlock(WasmGraphBuilderBase::<Assembler_9a5c>::Asm(
                 this as *mut WasmGraphBuilderBase<Assembler_9a5c>,
@@ -2379,7 +2379,10 @@ impl TurboshaftGraphBuildingInterface_BrTable_Lambda_692 {
         match SmallVector_u8_8::size(cases) {
             1 => AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_5f52f(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm((*this).this_ as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32((*key).get::<WordWithBits<32>>()), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Word32Constant_i32_3dba5(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm((*this).this_ as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, *SmallVector_u8_8::op_index_const(cases, 0) as i32))).base,
             2 => AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Word32BitwiseOr_ConstOrV_Word32_u32_ConstOrV_Word32_u32_a6f29(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm((*this).this_ as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_5f52f(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm((*this).this_ as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32((*key).get::<WordWithBits<32>>()), ConstOrV_Word32_u32::new(*SmallVector_u8_8::op_index_const(cases, 0) as u32))), ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Word32Equal_ConstOrV_Word32_u32_ConstOrV_Word32_u32_5f52f(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm((*this).this_ as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32((*key).get::<WordWithBits<32>>()), ConstOrV_Word32_u32::new(*SmallVector_u8_8::op_index_const(cases, 1) as u32)))).base,
-            _ => rt::fatal!(V8_Fatal, c"unreachable code"),
+            _ => {
+                const { assert!(TurboshaftGraphBuildingInterface_BrTableAnalysis_NoValidationTag::kMaxComparesPerTarget <= 2) };
+                rt::fatal!(V8_Fatal, c"unreachable code")
+            }
         }
     }
 }
@@ -2427,7 +2430,7 @@ impl TurboshaftGraphBuildingInterface_BrTable_Lambda_710 {
                 (*target).merge_block,
                 0,
                 V::<Object>::new_OpIndex(OpIndex::Invalid()),
-                std::ptr::null_mut::<wasm_Merge_Value_10396>(),
+                std::ptr::null_mut::<Merge<Value>>(),
             );
             let non_branching = Assembler_9a5c::NewBlock(WasmGraphBuilderBase::<Assembler_9a5c>::Asm(
                 (*this).this_ as *mut WasmGraphBuilderBase<Assembler_9a5c>,
@@ -2458,7 +2461,7 @@ impl TurboshaftGraphBuildingInterface {
                 (*block).merge_block,
                 0,
                 V::<Object>::new_OpIndex(OpIndex::Invalid()),
-                std::ptr::null_mut::<wasm_Merge_Value_10396>(),
+                std::ptr::null_mut::<Merge<Value>>(),
             );
             AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Goto_Block_ptr_d2631(
                 &raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(
@@ -2487,7 +2490,7 @@ impl TurboshaftGraphBuildingInterface {
                         (*block).merge_block,
                         0,
                         V::<Object>::new_OpIndex(OpIndex::Invalid()),
-                        std::ptr::null_mut::<wasm_Merge_Value_10396>(),
+                        std::ptr::null_mut::<Merge<Value>>(),
                     );
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Goto_Block_ptr_d2631(
                         &raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(
@@ -2507,7 +2510,7 @@ impl TurboshaftGraphBuildingInterface {
                     this,
                     decoder,
                     (*block).false_or_loop_or_catch_block,
-                    std::ptr::null_mut::<wasm_Merge_Value_10396>(),
+                    std::ptr::null_mut::<Merge<Value>>(),
                     std::ptr::null_mut::<OpIndex>(),
                 );
                 // Exceptionally for one-armed if, we cannot take the values from the
@@ -2557,7 +2560,7 @@ impl TurboshaftGraphBuildingInterface {
                         (*block).merge_block,
                         0,
                         V::<Object>::new_OpIndex(OpIndex::Invalid()),
-                        std::ptr::null_mut::<wasm_Merge_Value_10396>(),
+                        std::ptr::null_mut::<Merge<Value>>(),
                     );
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Goto_Block_ptr_d2631(
                         &raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(
@@ -2591,7 +2594,7 @@ impl TurboshaftGraphBuildingInterface {
                 );
             }
             kControlLoop => {
-                let post_loop = Self::NewBlockWithPhis(this, decoder, std::ptr::null_mut::<wasm_Merge_Value_10396>());
+                let post_loop = Self::NewBlockWithPhis(this, decoder, std::ptr::null_mut::<Merge<Value>>());
                 if wasm_ControlBase_e00a7::<Value>::reachable(block as *const wasm_ControlBase_e00a7<Value>) {
                     Self::SetupControlFlowEdge(
                         this,
@@ -2599,7 +2602,7 @@ impl TurboshaftGraphBuildingInterface {
                         post_loop,
                         0,
                         V::<Object>::new_OpIndex(OpIndex::Invalid()),
-                        std::ptr::null_mut::<wasm_Merge_Value_10396>(),
+                        std::ptr::null_mut::<Merge<Value>>(),
                     );
                     AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Goto_Block_ptr_d2631(
                         &raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(
@@ -2766,7 +2769,7 @@ impl TurboshaftGraphBuildingInterface {
                             VectorOf_265::<OpIndex>(initializer_list::<OpIndex> {
                                 __begin_: &[
                                     PendingLoopPhiOp::first(pending_phi),
-                                    (*wasm_Merge_Value_10396::wasm_op_index_u32_2a265(
+                                    (*<Merge<Value>>::wasm_op_index_u32_2a265(
                                         wasm_ControlBase_e00a7::<Value>::br_merge(
                                             block as *mut wasm_ControlBase_e00a7<Value>,
                                         ),
@@ -2787,7 +2790,7 @@ impl TurboshaftGraphBuildingInterface {
                     this,
                     decoder,
                     post_loop,
-                    std::ptr::null_mut::<wasm_Merge_Value_10396>(),
+                    std::ptr::null_mut::<Merge<Value>>(),
                     std::ptr::null_mut::<OpIndex>(),
                 );
             }
@@ -2798,8 +2801,8 @@ impl TurboshaftGraphBuildingInterface {
     #[inline]
     pub unsafe fn DoReturn(this: *mut Self, decoder: *mut WasmFullDecoder_NoValidationTag_cbac, drop_values: u32) {
         let return_count = Signature::<ValueType>::return_count((*decoder).base.sig_);
-        rt::local!(return_values, SmallZoneVector_OpIndex_16);
-        SmallZoneVector_OpIndex_16::internal_ctor_usize_Zone_ptr_634a8(
+        rt::local!(return_values, SmallZoneVector<OpIndex, 16>);
+        <SmallZoneVector<OpIndex, 16>>::internal_ctor_usize_Zone_ptr_634a8(
             return_values,
             return_count,
             (*decoder).base.zone_,
@@ -2810,8 +2813,8 @@ impl TurboshaftGraphBuildingInterface {
             WasmFullDecoder_NoValidationTag_cbac::stack_value(decoder, (return_count as u32).wrapping_add(drop_values))
         };
         for i in 0..return_count {
-            *SmallVector_OpIndex_16_ZoneAllocator_OpIndex::op_index(
-                return_values as *mut SmallVector_OpIndex_16_ZoneAllocator_OpIndex,
+            *<base_SmallVector_cb3a9<OpIndex, 16>>::op_index(
+                return_values as *mut base_SmallVector_cb3a9<OpIndex, 16>,
                 i,
             ) = (*stack_base.add(i)).op.base;
         }
@@ -2850,9 +2853,9 @@ impl TurboshaftGraphBuildingInterface {
                     false,
                 );
                 // TODO(14108): Write barrier might be needed.
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Store_OpIndex_OpIndex_Kind_MemoryRepresentation_Write_cebcf(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, info.base, *SmallVector_OpIndex_16_ZoneAllocator_OpIndex::op_index(return_values as *mut SmallVector_OpIndex_16_ZoneAllocator_OpIndex, 0), LoadOp_Kind::RawAligned(), MemoryRepresentation::FromMachineType(return_type.base.machine_type()), kNoWriteBarrier, 0, false, kTrustedPointerNullTag);
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Store_OpIndex_OpIndex_Kind_MemoryRepresentation_Write_cebcf(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, info.base, *<base_SmallVector_cb3a9<OpIndex, 16>>::op_index(return_values as *mut base_SmallVector_cb3a9<OpIndex, 16>, 0), LoadOp_Kind::RawAligned(), MemoryRepresentation::FromMachineType(return_type.base.machine_type()), kNoWriteBarrier, 0, false, kTrustedPointerNullTag);
             }
-            AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_WasmCallRuntime_Zone_ptr_FunctionId_initializer_list_const_OpIn_48226(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, WasmDecoder::<Decoder_NoValidationTag, 0>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>), Runtime::kWasmTraceExit, initializer_list::<OpIndex> { __begin_: &[info.base] as *const [OpIndex; 1] as *const OpIndex, __size_: 1 }, AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_NoContextConstant_49ff8(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base), StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true));
+            AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_WasmCallRuntime_Zone_ptr_FunctionId_initializer_list_const_OpIn_48226(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, <WasmDecoder<Decoder_NoValidationTag>>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag>), Runtime::kWasmTraceExit, initializer_list::<OpIndex> { __begin_: &[info.base] as *const [OpIndex; 1] as *const OpIndex, __size_: 1 }, AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_NoContextConstant_49ff8(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base), StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true));
         }
         if (*this).mode_ == Self::kRegular || (*this).mode_ == Self::kInlinedTailCall {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Return_V_Word32_Vector_const_OpIndex_db95e(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Word32Constant_i32_3dba5(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, 0), base_VectorOf_T_256_6f4f1::<OpIndex, 16, 64>(return_values).to_Vector_const_OpIndex_OpIndex());
@@ -2867,8 +2870,8 @@ impl TurboshaftGraphBuildingInterface {
                 TurboshaftGraphBuildingInterface_BlockPhis::AddInputForPhi(
                     (*this).return_phis_,
                     i,
-                    *SmallVector_OpIndex_16_ZoneAllocator_OpIndex::op_index(
-                        return_values as *mut SmallVector_OpIndex_16_ZoneAllocator_OpIndex,
+                    *<base_SmallVector_cb3a9<OpIndex, 16>>::op_index(
+                        return_values as *mut base_SmallVector_cb3a9<OpIndex, 16>,
                         i,
                     ),
                 );
@@ -4286,7 +4289,7 @@ impl TurboshaftGraphBuildingInterface {
                         bound
                     } != 0
                 {
-                    let gsab_length_tagged = V::<Object>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_WasmCallRuntime_Zone_ptr_FunctionId_initializer_list_const_OpIn_48226(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, WasmDecoder::<Decoder_NoValidationTag, 0>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>), Runtime::kGrowableSharedArrayBufferByteLength, initializer_list::<OpIndex> { __begin_: &[buffer.base] as *const [OpIndex; 1] as *const OpIndex, __size_: 1 }, AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_NoContextConstant_49ff8(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base), StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)));
+                    let gsab_length_tagged = V::<Object>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_WasmCallRuntime_Zone_ptr_FunctionId_initializer_list_const_OpIn_48226(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, <WasmDecoder<Decoder_NoValidationTag>>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag>), Runtime::kGrowableSharedArrayBufferByteLength, initializer_list::<OpIndex> { __begin_: &[buffer.base] as *const [OpIndex; 1] as *const OpIndex, __size_: 1 }, AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_NoContextConstant_49ff8(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base), StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)));
                     let gsab_length = Self::ChangeTaggedNumberToIntPtr(this, gsab_length_tagged);
                     rt::local!(gsab_buffer_byte_length, ScopedVar_Word64_0829);
                     ScopedVar_Word64_0829::turboshaft_ctor_TurboshaftGraphBuildingInterface_ptr_ConstOrV_W_05c2e(
@@ -4543,7 +4546,7 @@ impl TurboshaftGraphBuildingInterface {
         );
         // All normal parameters + the options as additional parameter at the end.
         let mut builder = SignatureBuilder_MachineSignature_MachineType::new(
-            WasmDecoder::<Decoder_NoValidationTag, 0>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>),
+            <WasmDecoder<Decoder_NoValidationTag>>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag>),
             Signature::<ValueType>::return_count(sig),
             param_count.wrapping_add(1),
         );
@@ -4726,6 +4729,12 @@ impl TurboshaftGraphBuildingInterface {
                 false,
             )
             .base;
+        const {
+            assert!(
+                size_of::<*mut Isolate>() == size_of::<isize>(),
+                "We expected 'isolate' to be pointer sized, but it is not."
+            )
+        };
         AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_StoreOffHeap_OpIndex_OpIndex_MemoryRepresentation_i32_cc3bd(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, options_object, AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_IsolateField_IsolateFieldId_83ea9(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, isolate_field_id::kIsolateAddress), MemoryRepresentation::UintPtr(), offset_of!(FastApiCallbackOptions, isolate) as i32);
         let callback_data = V::<Object>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_c1d93(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, data.base, LoadOp_Kind::TaggedBase(), MemoryRepresentation::TaggedPointer(), offset_of!(WasmFastApiCallData, callback_data_) as i32));
         let data_argument_to_pass =
@@ -4750,8 +4759,8 @@ impl TurboshaftGraphBuildingInterface {
                 this as *mut WasmGraphBuilderBase<Assembler_9a5c>,
             )),
             SignatureBuilder_MachineSignature_MachineType::Get(&raw const builder),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
         ) as *const CallDescriptor;
         let ts_call_descriptor = TSCallDescriptor::Create(
             call_descriptor,
@@ -4775,7 +4784,7 @@ impl TurboshaftGraphBuildingInterface {
                 .base
                 .base,
                 ExternalReference::Create_usize(
-                    __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                    <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                         &raw const (*(*(*this).env_).fast_api_data.op_index(func_index as isize)).target.base.base,
                         memory_order_relaxed,
                     ),
@@ -4861,9 +4870,7 @@ impl TurboshaftGraphBuildingInterface {
                 }
             }
         }
-        let mut result_var =
-            SnapshotTableKey::<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>::new(
-            );
+        let mut result_var = Variable::new();
         if Signature::<ValueType>::return_count(sig) != 0 {
             result_var = VariableReducer::<EmitProjectionReducer_a479>::NewVariable(
                 &raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(
@@ -9484,7 +9491,7 @@ impl TurboshaftGraphBuildingInterface {
     #[inline]
     pub unsafe fn Try(this: *mut Self, decoder: *mut WasmFullDecoder_NoValidationTag_cbac, block: *mut Control) {
         (*block).false_or_loop_or_catch_block =
-            Self::NewBlockWithPhis(this, decoder, std::ptr::null_mut::<wasm_Merge_Value_10396>());
+            Self::NewBlockWithPhis(this, decoder, std::ptr::null_mut::<Merge<Value>>());
         (*block).merge_block = Self::NewBlockWithPhis(
             this,
             decoder,
@@ -9500,11 +9507,11 @@ impl TurboshaftGraphBuildingInterface {
         args: *const Value,
     ) -> V<FixedArray> {
         let count = Signature::<ValueType>::parameter_count((*(*imm).tag).sig);
-        rt::local!(values, SmallZoneVector_OpIndex_16);
-        SmallZoneVector_OpIndex_16::internal_ctor_usize_Zone_ptr_634a8(values, count, (*decoder).base.zone_);
+        rt::local!(values, SmallZoneVector<OpIndex, 16>);
+        <SmallZoneVector<OpIndex, 16>>::internal_ctor_usize_Zone_ptr_634a8(values, count, (*decoder).base.zone_);
         for index in 0..count {
-            *SmallVector_OpIndex_16_ZoneAllocator_OpIndex::op_index(
-                values as *mut SmallVector_OpIndex_16_ZoneAllocator_OpIndex,
+            *<base_SmallVector_cb3a9<OpIndex, 16>>::op_index(
+                values as *mut base_SmallVector_cb3a9<OpIndex, 16>,
                 index,
             ) = (*args.add(index)).op.base;
         }
@@ -9537,10 +9544,8 @@ impl TurboshaftGraphBuildingInterface {
         let sig = (*(*imm).tag).sig;
         // Encode the exception values in {values_array}.
         for i in 0..count {
-            let mut value = *SmallVector_OpIndex_16_ZoneAllocator_OpIndex::op_index(
-                values as *mut SmallVector_OpIndex_16_ZoneAllocator_OpIndex,
-                i,
-            );
+            let mut value =
+                *<base_SmallVector_cb3a9<OpIndex, 16>>::op_index(values as *mut base_SmallVector_cb3a9<OpIndex, 16>, i);
             let on_1 = Signature::<ValueType>::GetParam(sig, i).base.kind();
             match on_1 {
                 kF32 | kI32 => {
@@ -9693,7 +9698,7 @@ impl TurboshaftGraphBuildingInterface {
             this,
             decoder,
             (*block).false_or_loop_or_catch_block,
-            std::ptr::null_mut::<wasm_Merge_Value_10396>(),
+            std::ptr::null_mut::<Merge<Value>>(),
             &raw mut (*block).exception as *mut OpIndex,
         );
         let tag_symbol = AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::RootConstant::<Symbol, 953>(
@@ -9732,14 +9737,14 @@ impl TurboshaftGraphBuildingInterface {
             instance_tags,
             (*imm).base.index as i32,
         ));
-        let if_no_catch = Self::NewBlockWithPhis(this, decoder, std::ptr::null_mut::<wasm_Merge_Value_10396>());
+        let if_no_catch = Self::NewBlockWithPhis(this, decoder, std::ptr::null_mut::<Merge<Value>>());
         Self::SetupControlFlowEdge(
             this,
             decoder,
             if_no_catch,
             0,
             V::<Object>::new_OpIndex(OpIndex::Invalid()),
-            std::ptr::null_mut::<wasm_Merge_Value_10396>(),
+            std::ptr::null_mut::<Merge<Value>>(),
         );
         // If the tags don't match we continue with the next tag by setting the
         // no-catch environment as the new {block->false_or_loop_or_catch_block}
@@ -9886,7 +9891,7 @@ impl TurboshaftGraphBuildingInterface {
             this,
             decoder,
             (*block).false_or_loop_or_catch_block,
-            std::ptr::null_mut::<wasm_Merge_Value_10396>(),
+            std::ptr::null_mut::<Merge<Value>>(),
             &raw mut (*block).exception as *mut OpIndex,
         );
         if depth == WasmFullDecoder_NoValidationTag_cbac::control_depth(decoder).wrapping_sub(1) {
@@ -9944,7 +9949,7 @@ impl TurboshaftGraphBuildingInterface {
                 target_catch,
                 0,
                 (*block).exception,
-                std::ptr::null_mut::<wasm_Merge_Value_10396>(),
+                std::ptr::null_mut::<Merge<Value>>(),
             );
             AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Goto_Block_ptr_d2631(
                 &raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(
@@ -9978,7 +9983,7 @@ impl TurboshaftGraphBuildingInterface {
             this,
             decoder,
             (*block).false_or_loop_or_catch_block,
-            std::ptr::null_mut::<wasm_Merge_Value_10396>(),
+            std::ptr::null_mut::<Merge<Value>>(),
             &raw mut (*block).exception as *mut OpIndex,
         );
     }
@@ -10006,7 +10011,7 @@ impl TurboshaftGraphBuildingInterface {
             this,
             decoder,
             (*block).false_or_loop_or_catch_block,
-            std::ptr::null_mut::<wasm_Merge_Value_10396>(),
+            std::ptr::null_mut::<Merge<Value>>(),
             &raw mut (*block).exception as *mut OpIndex,
         );
         if (*catch_case).kind == kCatchAll || (*catch_case).kind == kCatchAllRef {
@@ -10052,14 +10057,14 @@ impl TurboshaftGraphBuildingInterface {
             instance_tags,
             (*catch_case).maybe_tag.tag_imm.base.index as i32,
         ));
-        let if_no_catch = Self::NewBlockWithPhis(this, decoder, std::ptr::null_mut::<wasm_Merge_Value_10396>());
+        let if_no_catch = Self::NewBlockWithPhis(this, decoder, std::ptr::null_mut::<Merge<Value>>());
         Self::SetupControlFlowEdge(
             this,
             decoder,
             if_no_catch,
             0,
             V::<Object>::new_OpIndex(OpIndex::Invalid()),
-            std::ptr::null_mut::<wasm_Merge_Value_10396>(),
+            std::ptr::null_mut::<Merge<Value>>(),
         );
         // If the tags don't match we continue with the next tag by setting the
         // no-catch environment as the new {block->false_or_loop_or_catch_block}
@@ -10224,7 +10229,7 @@ impl TurboshaftGraphBuildingInterface {
                 this,
                 decoder,
                 (*block).false_or_loop_or_catch_block,
-                std::ptr::null_mut::<wasm_Merge_Value_10396>(),
+                std::ptr::null_mut::<Merge<Value>>(),
                 &raw mut (*block).exception as *mut OpIndex,
             );
             Self::ThrowRef(this, decoder, (*block).exception.base);
@@ -10277,7 +10282,7 @@ impl TurboshaftGraphBuildingInterface {
         );
         let canonical_sig_id =
             WasmModule::canonical_type_id((*decoder).base.module_, (*(*imm).cont_type).contfun_typeindex());
-        (*result).op = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_WasmCallRuntime_Zone_ptr_FunctionId_initializer_list_const_OpIn_48226(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, WasmDecoder::<Decoder_NoValidationTag, 0>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>), Runtime::kWasmAllocateContinuation, initializer_list::<OpIndex> { __begin_: &[TurboshaftGraphBuildingInterface_InstanceCache::trusted_instance_data((*this).instance_cache_).base, (*func_ref).op.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_TagSmi_ConstOrV_Word32_u32_516af(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::RelocatableWasmCanonicalSignatureId(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, canonical_sig_id.base.index))).base] as *const [OpIndex; 3] as *const OpIndex, __size_: 3 }, AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_NoContextConstant_49ff8(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base), StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)));
+        (*result).op = V::<Any>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_WasmCallRuntime_Zone_ptr_FunctionId_initializer_list_const_OpIn_48226(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, <WasmDecoder<Decoder_NoValidationTag>>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag>), Runtime::kWasmAllocateContinuation, initializer_list::<OpIndex> { __begin_: &[TurboshaftGraphBuildingInterface_InstanceCache::trusted_instance_data((*this).instance_cache_).base, (*func_ref).op.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_TagSmi_ConstOrV_Word32_u32_516af(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, ConstOrV_Word32_u32::new_Word32(AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::RelocatableWasmCanonicalSignatureId(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, canonical_sig_id.base.index))).base] as *const [OpIndex; 3] as *const OpIndex, __size_: 3 }, AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_NoContextConstant_49ff8(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base), StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true)));
     }
 
     #[inline]
@@ -10612,7 +10617,7 @@ impl TurboshaftGraphBuildingInterface {
                     decoder,
                     (*handlers.op_index(i)).maybe_depth.br.depth,
                 );
-                let val = wasm_Merge_Value_10396::wasm_op_index_u32_2a265(
+                let val = <Merge<Value>>::wasm_op_index_u32_2a265(
                     wasm_ControlBase_e00a7::<Value>::br_merge(target as *mut wasm_ControlBase_e00a7<Value>),
                     (*wasm_ControlBase_e00a7::<Value>::br_merge(target as *mut wasm_ControlBase_e00a7<Value>))
                         .arity
@@ -12930,15 +12935,15 @@ impl TurboshaftGraphBuildingInterface {
         result: *mut Value,
     ) {
         let field_count = StructTypeBase::field_count((*imm).struct_type as *const StructTypeBase);
-        rt::local!(args_vector, SmallZoneVector_OpIndex_16);
-        SmallZoneVector_OpIndex_16::internal_ctor_usize_Zone_ptr_634a8(
+        rt::local!(args_vector, SmallZoneVector<OpIndex, 16>);
+        <SmallZoneVector<OpIndex, 16>>::internal_ctor_usize_Zone_ptr_634a8(
             args_vector,
             field_count as usize,
             (*decoder).base.zone_,
         );
         for i in 0..field_count {
-            *SmallVector_OpIndex_16_ZoneAllocator_OpIndex::op_index(
-                args_vector as *mut SmallVector_OpIndex_16_ZoneAllocator_OpIndex,
+            *<base_SmallVector_cb3a9<OpIndex, 16>>::op_index(
+                args_vector as *mut base_SmallVector_cb3a9<OpIndex, 16>,
                 i as usize,
             ) = (*args.offset(i as isize)).op.base;
         }
@@ -12947,9 +12952,7 @@ impl TurboshaftGraphBuildingInterface {
             decoder,
             imm,
             descriptor,
-            SmallVector_OpIndex_16_ZoneAllocator_OpIndex::data(
-                args_vector as *mut SmallVector_OpIndex_16_ZoneAllocator_OpIndex,
-            ),
+            <base_SmallVector_cb3a9<OpIndex, 16>>::data(args_vector as *mut base_SmallVector_cb3a9<OpIndex, 16>),
             true,
         ));
     }
@@ -12963,16 +12966,16 @@ impl TurboshaftGraphBuildingInterface {
         result: *mut Value,
     ) {
         let field_count = StructTypeBase::field_count((*imm).struct_type as *const StructTypeBase);
-        rt::local!(args, SmallZoneVector_OpIndex_16);
-        SmallZoneVector_OpIndex_16::internal_ctor_usize_Zone_ptr_634a8(
+        rt::local!(args, SmallZoneVector<OpIndex, 16>);
+        <SmallZoneVector<OpIndex, 16>>::internal_ctor_usize_Zone_ptr_634a8(
             args,
             field_count as usize,
             (*decoder).base.zone_,
         );
         for i in 0..field_count {
             let field_type = StructType::field((*imm).struct_type, i);
-            *SmallVector_OpIndex_16_ZoneAllocator_OpIndex::op_index(
-                args as *mut SmallVector_OpIndex_16_ZoneAllocator_OpIndex,
+            *<base_SmallVector_cb3a9<OpIndex, 16>>::op_index(
+                args as *mut base_SmallVector_cb3a9<OpIndex, 16>,
                 i as usize,
             ) = AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_WasmDefaultValue_ValueType_92d27(
                 &raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(
@@ -12994,9 +12997,7 @@ impl TurboshaftGraphBuildingInterface {
             decoder,
             imm,
             descriptor,
-            SmallVector_OpIndex_16_ZoneAllocator_OpIndex::data(
-                args as *mut SmallVector_OpIndex_16_ZoneAllocator_OpIndex,
-            ),
+            <base_SmallVector_cb3a9<OpIndex, 16>>::data(args as *mut base_SmallVector_cb3a9<OpIndex, 16>),
             false,
         ));
     }
@@ -16385,7 +16386,7 @@ impl TurboshaftGraphBuildingInterface_BlockPhis {
     pub unsafe fn ctor_WasmFullDecoder_NoValidationTag_cbac_ptr(
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_cbac,
-        merge: *mut wasm_Merge_Value_10396,
+        merge: *mut Merge<Value>,
     ) {
         (*this).phi_types_ = std::ptr::null_mut::<ValueType>();
         (*this).phi_inputs_ = std::ptr::null_mut::<OpIndex>();
@@ -16395,32 +16396,30 @@ impl TurboshaftGraphBuildingInterface_BlockPhis {
         (*this).phi_count_ = 0;
         (*this).inputs_per_phi_ = 0;
         (*this).input_capacity_per_phi_ = Self::kInitialInputCapacityPerPhi;
-        (*this).incoming_exceptions_ = ZoneVector::<OpIndex>::new(WasmDecoder::<Decoder_NoValidationTag, 0>::zone(
-            decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
+        (*this).incoming_exceptions_ = ZoneVector::<OpIndex>::new(<WasmDecoder<Decoder_NoValidationTag>>::zone(
+            decoder as *const WasmDecoder<Decoder_NoValidationTag>,
         ));
         // Allocate space and initialize the types of all phis.
-        let num_locals = WasmDecoder::<Decoder_NoValidationTag, 0>::num_locals(
-            decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
-        );
+        let num_locals =
+            <WasmDecoder<Decoder_NoValidationTag>>::num_locals(decoder as *const WasmDecoder<Decoder_NoValidationTag>);
         let merge_arity: u32 = if !merge.is_null() { (*merge).arity } else { 0 };
         (*this).phi_count_ = num_locals.wrapping_add(merge_arity);
         (*this).phi_types_ = Zone::AllocateArray::<ValueType>(
-            WasmDecoder::<Decoder_NoValidationTag, 0>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>),
+            <WasmDecoder<Decoder_NoValidationTag>>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag>),
             (*this).phi_count_ as usize,
         );
-        let locals = WasmDecoder::<Decoder_NoValidationTag, 0>::local_types(
-            decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
-        );
+        let locals =
+            <WasmDecoder<Decoder_NoValidationTag>>::local_types(decoder as *const WasmDecoder<Decoder_NoValidationTag>);
         __Cr_uninitialized_copy_T_T_T_71_e50c7::<ValueType>(locals.begin(), locals.end(), (*this).phi_types_);
         for i in 0..merge_arity {
             rt::new_at(
                 (*this).phi_types_.offset(num_locals.wrapping_add(i) as isize),
-                (*wasm_Merge_Value_10396::wasm_op_index_u32_2a265(merge, i)).base.type_,
+                (*<Merge<Value>>::wasm_op_index_u32_2a265(merge, i)).base.type_,
             );
         }
         Self::AllocatePhiInputs(
             this,
-            WasmDecoder::<Decoder_NoValidationTag, 0>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>),
+            <WasmDecoder<Decoder_NoValidationTag>>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag>),
         );
     }
 
@@ -16553,7 +16552,7 @@ impl TurboshaftGraphBuildingInterface {
     pub unsafe fn NewBlockWithPhis(
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_cbac,
-        merge: *mut wasm_Merge_Value_10396,
+        merge: *mut Merge<Value>,
     ) -> *mut Block {
         let mut block = Assembler_9a5c::NewBlock(WasmGraphBuilderBase::<Assembler_9a5c>::Asm(
             this as *mut WasmGraphBuilderBase<Assembler_9a5c>,
@@ -16582,7 +16581,7 @@ impl TurboshaftGraphBuildingInterface {
         block: *mut Block,
         drop_values: u32,
         exception: V<Object>,
-        stack_values: *mut wasm_Merge_Value_10396,
+        stack_values: *mut Merge<Value>,
     ) {
         if Assembler_9a5c::current_block(WasmGraphBuilderBase::<Assembler_9a5c>::Asm(
             this as *mut WasmGraphBuilderBase<Assembler_9a5c>,
@@ -16599,11 +16598,10 @@ impl TurboshaftGraphBuildingInterface {
             )))
             .second;
         let merge_arity =
-            TurboshaftGraphBuildingInterface_BlockPhis::phi_count(phis_for_block).wrapping_sub(WasmDecoder::<
+            TurboshaftGraphBuildingInterface_BlockPhis::phi_count(phis_for_block).wrapping_sub(<WasmDecoder<
                 Decoder_NoValidationTag,
-                0,
-            >::num_locals(
-                decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
+            >>::num_locals(
+                decoder as *const WasmDecoder<Decoder_NoValidationTag>,
             ));
         let mut i: usize = 0;
         while i < ZoneVector::<V<Any>>::size(&raw const (*this).ssa_env_) {
@@ -16618,15 +16616,15 @@ impl TurboshaftGraphBuildingInterface {
         let stack_base: *mut Value = if merge_arity == 0 {
             std::ptr::null_mut::<Value>()
         } else if !stack_values.is_null() {
-            wasm_Merge_Value_10396::wasm_op_index_u32_2a265(stack_values, 0)
+            <Merge<Value>>::wasm_op_index_u32_2a265(stack_values, 0)
         } else {
             WasmFullDecoder_NoValidationTag_cbac::stack_value(decoder, merge_arity.wrapping_add(drop_values))
         };
         for i in 0..merge_arity as usize {
             TurboshaftGraphBuildingInterface_BlockPhis::AddInputForPhi(
                 phis_for_block,
-                (WasmDecoder::<Decoder_NoValidationTag, 0>::num_locals(
-                    decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
+                (<WasmDecoder<Decoder_NoValidationTag>>::num_locals(
+                    decoder as *const WasmDecoder<Decoder_NoValidationTag>,
                 ) as usize)
                     .wrapping_add(i),
                 (*stack_base.add(i)).op.base,
@@ -16658,7 +16656,7 @@ impl TurboshaftGraphBuildingInterface {
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_cbac,
         tsblock: *mut Block,
-        merge: *mut wasm_Merge_Value_10396,
+        merge: *mut Merge<Value>,
         exception: *mut OpIndex,
     ) {
         Assembler_9a5c::Bind(
@@ -16673,8 +16671,8 @@ impl TurboshaftGraphBuildingInterface {
         let block_phis = &raw mut (*raw_hash_set_8d60_iterator::op_arrow(&raw const block_phis_it)).second;
         let merge_arity: u32 = if !merge.is_null() { (*merge).arity } else { 0 };
         let mut i: u32 = 0;
-        while i < WasmDecoder::<Decoder_NoValidationTag, 0>::num_locals(
-            decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
+        while i < <WasmDecoder<Decoder_NoValidationTag>>::num_locals(
+            decoder as *const WasmDecoder<Decoder_NoValidationTag>,
         ) {
             *ZoneVector::<V<Any>>::op_index(&raw mut (*this).ssa_env_, i as usize) =
                 V::<Any>::new_OpIndex(Self::MaybePhi(
@@ -16685,11 +16683,11 @@ impl TurboshaftGraphBuildingInterface {
             i = i.wrapping_add(1);
         }
         for i in 0..merge_arity {
-            let phi_index = WasmDecoder::<Decoder_NoValidationTag, 0>::num_locals(
-                decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
+            let phi_index = <WasmDecoder<Decoder_NoValidationTag>>::num_locals(
+                decoder as *const WasmDecoder<Decoder_NoValidationTag>,
             )
             .wrapping_add(i);
-            (*wasm_Merge_Value_10396::wasm_op_index_u32_2a265(merge, i)).op = V::<Any>::new_OpIndex(Self::MaybePhi(
+            (*<Merge<Value>>::wasm_op_index_u32_2a265(merge, i)).op = V::<Any>::new_OpIndex(Self::MaybePhi(
                 this,
                 TurboshaftGraphBuildingInterface_BlockPhis::phi_inputs(block_phis, phi_index as usize),
                 TurboshaftGraphBuildingInterface_BlockPhis::phi_type(block_phis, phi_index as usize),
@@ -16759,8 +16757,8 @@ impl TurboshaftGraphBuildingInterface {
         while i < ZoneVector::<V<Any>>::size(&raw const (*this).ssa_env_) {
             FrameStateData_Builder::AddInput(
                 builder,
-                WasmDecoder::<Decoder_NoValidationTag, 0>::local_type(
-                    decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
+                <WasmDecoder<Decoder_NoValidationTag>>::local_type(
+                    decoder as *const WasmDecoder<Decoder_NoValidationTag>,
                     i as u32,
                 )
                 .base
@@ -16857,6 +16855,7 @@ impl TurboshaftGraphBuildingInterface {
         // inputs that might not be accounted for in the FrameState inputs.)
         // The number of inputs might be doubled by the Int64Lowering on 32 bit
         // platforms.
+        const { assert!(((500 * 2 + 42) * InliningTree::kMaxInliningNestingDepth as usize) < u16::MAX as usize) };
         if FrameStateData_Builder::Inputs(builder).size() >= max_deopt_input_count {
             if (*v8_flags.p()).trace_wasm_inlining.to_bool() {
                 PrintF(c"[function %d%s: Disabling deoptimizations for speculative inlining as the deoptimization FrameState takes too many inputs (%zu vs. %zu)]\n".as_ptr(), rt::va!((*this).func_index_, if (*this).mode_ == Self::kRegular { rt::EMPTY.as_ptr() } else { c" (inlined)".as_ptr() }, FrameStateData_Builder::Inputs(builder).size(), max_deopt_input_count));
@@ -18428,6 +18427,7 @@ impl TurboshaftGraphBuildingInterface {
         // A side benefit of the alignment is that the last bit is 0, so when we
         // pass {info} to the runtime function in a stack slot, it looks like a
         // tagged value (Smi), as runtime function parameters need to.
+        const { assert!(align_of::<GlobalTracingInfo>() as i32 >= 2 && (align_of::<GlobalTracingInfo>() as i32 & 1) == 0) };
         // TODO(nikolaskaipel): reuse stack slot so it doesn't grow lineraly with
         // number of global operations
         let info = AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_StackSlot_i32_i32_bool_2529a(
@@ -18445,7 +18445,7 @@ impl TurboshaftGraphBuildingInterface {
         );
         AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Store_OpIndex_OpIndex_Kind_MemoryRepresentation_Write_cebcf(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, info.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Word32Constant_u32_67416(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, global_index).base, LoadOp_Kind::RawAligned(), MemoryRepresentation::Uint32(), kNoWriteBarrier, offset_of!(GlobalTracingInfo, global_index) as i32, false, kTrustedPointerNullTag);
         AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Store_OpIndex_OpIndex_Kind_MemoryRepresentation_Write_cebcf(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, info.base, AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Word32Constant_i32_3dba5(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, if is_store { 1 } else { 0 }).base, LoadOp_Kind::RawAligned(), MemoryRepresentation::Uint8(), kNoWriteBarrier, offset_of!(GlobalTracingInfo, is_store) as i32, false, kTrustedPointerNullTag);
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_WasmCallRuntime_Zone_ptr_FunctionId_initializer_list_const_OpIn_48226(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, WasmDecoder::<Decoder_NoValidationTag, 0>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>), Runtime::kWasmTraceGlobal, initializer_list::<OpIndex> { __begin_: &[info.base] as *const [OpIndex; 1] as *const OpIndex, __size_: 1 }, AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_NoContextConstant_49ff8(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base), StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true));
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_WasmCallRuntime_Zone_ptr_FunctionId_initializer_list_const_OpIn_48226(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, <WasmDecoder<Decoder_NoValidationTag>>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag>), Runtime::kWasmTraceGlobal, initializer_list::<OpIndex> { __begin_: &[info.base] as *const [OpIndex; 1] as *const OpIndex, __size_: 1 }, AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_NoContextConstant_49ff8(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base), StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true));
     }
 
     #[inline]
@@ -18462,6 +18462,7 @@ impl TurboshaftGraphBuildingInterface {
         // A side benefit of the alignment is that the last bit is 0, so when we
         // pass {info} to the runtime function in a stack slot, it looks like a
         // tagged value (Smi), as runtime function parameters need to.
+        const { assert!(align_of::<MemoryTracingInfo>() as i32 >= 2 && (align_of::<MemoryTracingInfo>() as i32 & 1) == 0) };
         // TODO(nikolaskaipel): reuse stack slot so it doesn't grow lineraly with
         // number of memory operations
         let info = AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_StackSlot_i32_i32_bool_2529a(
@@ -18493,7 +18494,7 @@ impl TurboshaftGraphBuildingInterface {
             repr.ToMachineType().representation() as i32,
         );
         AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_Store_OpIndex_OpIndex_Kind_MemoryRepresentation_Write_cebcf(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, info.base, rep_as_int.base, LoadOp_Kind::RawAligned(), MemoryRepresentation::Uint8(), kNoWriteBarrier, offset_of!(MemoryTracingInfo, mem_rep) as i32, false, kTrustedPointerNullTag);
-        AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_WasmCallRuntime_Zone_ptr_FunctionId_initializer_list_const_OpIn_48226(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, WasmDecoder::<Decoder_NoValidationTag, 0>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>), Runtime::kWasmTraceMemory, initializer_list::<OpIndex> { __begin_: &[info.base] as *const [OpIndex; 1] as *const OpIndex, __size_: 1 }, AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_NoContextConstant_49ff8(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base), StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true));
+        AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_WasmCallRuntime_Zone_ptr_FunctionId_initializer_list_const_OpIn_48226(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base, <WasmDecoder<Decoder_NoValidationTag>>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag>), Runtime::kWasmTraceMemory, initializer_list::<OpIndex> { __begin_: &[info.base] as *const [OpIndex; 1] as *const OpIndex, __size_: 1 }, AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_NoContextConstant_49ff8(&raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(this as *mut WasmGraphBuilderBase<Assembler_9a5c>)).base_SelectLoweringReducer_49ed.base.base.base.base.base.base), StrongAlias::<CanThrowTag, bool>::base_new_T_68e01(true));
     }
 
     #[inline]
@@ -18537,6 +18538,7 @@ impl TurboshaftGraphBuildingInterface {
         imm: CallIndirectImmediate,
         needs_type_or_null_check: bool,
     ) -> pair_V_Word32_V_ExposedTrustedObject {
+        const { assert!(kV8MaxWasmTableSize < kMaxInt as usize) };
         let table = imm.table_imm.table;
         // Step 1: Load the indirect function tables for this table.
         let dispatch_table: V<WasmDispatchTable> = if imm.table_imm.base.index == 0 {
@@ -18783,20 +18785,18 @@ impl TurboshaftGraphBuildingInterface {
             )),
             std::ptr::null::<JSWasmCallParameters>(),
         );
-        rt::local!(arg_indices, SmallZoneVector_OpIndex_16);
-        SmallZoneVector_OpIndex_16::internal_ctor_usize_Zone_ptr_634a8(
+        rt::local!(arg_indices, SmallZoneVector<OpIndex, 16>);
+        <SmallZoneVector<OpIndex, 16>>::internal_ctor_usize_Zone_ptr_634a8(
             arg_indices,
             Signature::<ValueType>::parameter_count(sig).wrapping_add(1),
-            WasmDecoder::<Decoder_NoValidationTag, 0>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>),
+            <WasmDecoder<Decoder_NoValidationTag>>::zone(decoder as *const WasmDecoder<Decoder_NoValidationTag>),
         );
-        *SmallVector_OpIndex_16_ZoneAllocator_OpIndex::op_index(
-            arg_indices as *mut SmallVector_OpIndex_16_ZoneAllocator_OpIndex,
-            0,
-        ) = ref_.base;
+        *<base_SmallVector_cb3a9<OpIndex, 16>>::op_index(arg_indices as *mut base_SmallVector_cb3a9<OpIndex, 16>, 0) =
+            ref_.base;
         let mut i: u32 = 0;
         while (i as usize) < Signature::<ValueType>::parameter_count(sig) {
-            *SmallVector_OpIndex_16_ZoneAllocator_OpIndex::op_index(
-                arg_indices as *mut SmallVector_OpIndex_16_ZoneAllocator_OpIndex,
+            *<base_SmallVector_cb3a9<OpIndex, 16>>::op_index(
+                arg_indices as *mut base_SmallVector_cb3a9<OpIndex, 16>,
                 i.wrapping_add(1) as usize,
             ) = (*args.offset(i as isize)).op.base;
             i = i.wrapping_add(1);
@@ -18853,20 +18853,20 @@ impl TurboshaftGraphBuildingInterface {
                 )),
                 std::ptr::null::<JSWasmCallParameters>(),
             );
-            rt::local!(arg_indices, SmallZoneVector_OpIndex_16);
-            SmallZoneVector_OpIndex_16::internal_ctor_usize_Zone_ptr_634a8(
+            rt::local!(arg_indices, SmallZoneVector<OpIndex, 16>);
+            <SmallZoneVector<OpIndex, 16>>::internal_ctor_usize_Zone_ptr_634a8(
                 arg_indices,
                 Signature::<ValueType>::parameter_count(sig).wrapping_add(1),
                 (*decoder).base.zone_,
             );
-            *SmallVector_OpIndex_16_ZoneAllocator_OpIndex::op_index(
-                arg_indices as *mut SmallVector_OpIndex_16_ZoneAllocator_OpIndex,
+            *<base_SmallVector_cb3a9<OpIndex, 16>>::op_index(
+                arg_indices as *mut base_SmallVector_cb3a9<OpIndex, 16>,
                 0,
             ) = ref_.base;
             let mut i: u32 = 0;
             while (i as usize) < Signature::<ValueType>::parameter_count(sig) {
-                *SmallVector_OpIndex_16_ZoneAllocator_OpIndex::op_index(
-                    arg_indices as *mut SmallVector_OpIndex_16_ZoneAllocator_OpIndex,
+                *<base_SmallVector_cb3a9<OpIndex, 16>>::op_index(
+                    arg_indices as *mut base_SmallVector_cb3a9<OpIndex, 16>,
                     i.wrapping_add(1) as usize,
                 ) = (*args.offset(i as isize)).op.base;
                 i = i.wrapping_add(1);
@@ -20306,7 +20306,7 @@ impl TurboshaftGraphBuildingInterface {
                     catch_block,
                     0,
                     V::<Object>::new_OpIndex(exception),
-                    std::ptr::null_mut::<wasm_Merge_Value_10396>(),
+                    std::ptr::null_mut::<Merge<Value>>(),
                 );
             } else if (*this).mode_ == Self::kInlinedWithCatch {
                 if exception.valid() {
@@ -20416,7 +20416,7 @@ impl TurboshaftGraphBuildingInterface {
                     catch_block,
                     0,
                     V::<Object>::new_OpIndex(exception),
-                    std::ptr::null_mut::<wasm_Merge_Value_10396>(),
+                    std::ptr::null_mut::<Merge<Value>>(),
                 );
             } else if (*this).mode_ == Self::kInlinedWithCatch {
                 if exception.valid() {
@@ -21077,6 +21077,12 @@ impl TurboshaftGraphBuildingInterface {
         }
         // If this assert fails then initialization of padding field might be
         // necessary.
+        const {
+            assert!(
+                Heap::kMinObjectSizeInTaggedWords == 2 && WasmStruct::kHeaderSize == 2 * kTaggedSize,
+                "empty struct might require initialization of padding field"
+            )
+        };
         if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&raw const (*type_).is_shared) {
             AssemblerOpInterface::<ReducerBase<GraphEmitter_3461>>::turboshaft_MemoryBarrier_AtomicMemoryOrder_c1592(
                 &raw mut (*WasmGraphBuilderBase::<Assembler_9a5c>::Asm(
@@ -21433,20 +21439,18 @@ impl TurboshaftGraphBuildingInterface {
                 Self::disable_deopts(this);
             }
         }
-        rt::local!(inlinee_args, SmallZoneVector_OpIndex_16);
-        SmallZoneVector_OpIndex_16::internal_ctor_usize_Zone_ptr_634a8(
+        rt::local!(inlinee_args, SmallZoneVector<OpIndex, 16>);
+        <SmallZoneVector<OpIndex, 16>>::internal_ctor_usize_Zone_ptr_634a8(
             inlinee_args,
             Signature::<ValueType>::parameter_count((*inlinee).sig).wrapping_add(1),
             (*decoder).base.zone_,
         );
-        *SmallVector_OpIndex_16_ZoneAllocator_OpIndex::op_index(
-            inlinee_args as *mut SmallVector_OpIndex_16_ZoneAllocator_OpIndex,
-            0,
-        ) = TurboshaftGraphBuildingInterface_InstanceCache::trusted_instance_data((*this).instance_cache_).base;
+        *<base_SmallVector_cb3a9<OpIndex, 16>>::op_index(inlinee_args as *mut base_SmallVector_cb3a9<OpIndex, 16>, 0) =
+            TurboshaftGraphBuildingInterface_InstanceCache::trusted_instance_data((*this).instance_cache_).base;
         let mut i: usize = 0;
         while i < Signature::<ValueType>::parameter_count((*inlinee).sig) {
-            *SmallVector_OpIndex_16_ZoneAllocator_OpIndex::op_index(
-                inlinee_args as *mut SmallVector_OpIndex_16_ZoneAllocator_OpIndex,
+            *<base_SmallVector_cb3a9<OpIndex, 16>>::op_index(
+                inlinee_args as *mut base_SmallVector_cb3a9<OpIndex, 16>,
                 i.wrapping_add(1),
             ) = (*args.add(i)).op.base;
             i = i.wrapping_add(1);
@@ -21685,7 +21689,7 @@ impl TurboshaftGraphBuildingInterface {
                     catch_block,
                     0,
                     V::<Object>::new_OpIndex(exception),
-                    std::ptr::null_mut::<wasm_Merge_Value_10396>(),
+                    std::ptr::null_mut::<Merge<Value>>(),
                 );
             } else {
                 catch_block = (*this).return_catch_block_;

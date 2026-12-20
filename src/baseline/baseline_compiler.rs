@@ -116,7 +116,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::{InterpreterData, SharedFunctionInfo};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Smi, Tagged_TaggedIndex, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Smi, Tagged_TaggedIndex, internal_Tagged_c3d49};
 use crate::src::objects::tagged_index::TaggedIndex;
 use crate::src::roots::roots::{RootIndex, root_index};
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
@@ -5789,9 +5789,7 @@ impl BaselineCompiler {
         Factory_CodeBuilder::TryBuild(code_builder)
     }
 
-    pub unsafe fn EstimateInstructionSize(
-        bytecode: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
-    ) -> CheckedNumeric<i32> {
+    pub unsafe fn EstimateInstructionSize(bytecode: internal_Tagged_c3d49<BytecodeArray>) -> CheckedNumeric<i32> {
         op_mul_CheckedNumeric_i32_i32(
             CheckedNumeric::<i32>::new_i32(BytecodeArray::length(bytecode.op_arrow())),
             kAverageBytecodeToInstructionRatio,
@@ -12762,6 +12760,11 @@ impl BaselineCompiler {
                     &raw mut is_smi,
                     Label::kNear,
                 );
+                const {
+                    assert!(
+                        instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE as i32 == instance_types::FIRST_TYPE as i32
+                    )
+                };
                 BaselineAssembler::JumpIfObjectType(
                     &raw mut (*this).basm_,
                     kGreaterThanEqual,
@@ -12998,6 +13001,7 @@ impl BaselineCompiler {
                     Label::kNear,
                 );
                 // If the object's instance type isn't within the range, return false.
+                const { assert!(instance_types::LAST_JS_RECEIVER_TYPE as i32 == instance_types::LAST_TYPE as i32) };
                 let map = BaselineAssembler_ScratchRegisterScope::AcquireScratch(scratch_scope);
                 BaselineAssembler::JumpIfObjectType(
                     &raw mut (*this).basm_,

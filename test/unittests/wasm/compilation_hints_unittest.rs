@@ -19,7 +19,7 @@ use crate::lib::__tree::{__tree_const_iterator_5075, __tree_const_iterator_54ee,
 use crate::lib::__vector::vector::{vector_WasmFunction, vector_pair_u32_CallTargetVector, vector_pair_u32_u8};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::map::{CompilationPriorities, __map_const_iterator, map_u32_8547, map_u32_vector_pair_u32_u8};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::SharedFlagTag;
 use crate::src::base::small_vector::CallTargetVector;
@@ -59,8 +59,7 @@ use crate::test_::common::wasm::test_signatures::TestSignatures;
 use crate::test_::common::wasm::wasm_module_runner::CompileAndInstantiateForTesting;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmCompilationHintsUnittest;
 use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform,
-    WithIsolateScopeMixin,
+    TestWithIsolate, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithZoneMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -177,7 +176,7 @@ impl WasmCompilationHintsBuilder {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -190,7 +189,7 @@ impl WasmCompilationHintsBuilder {
                             _of: std::marker::PhantomData,
                         },
                         58,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -289,7 +288,7 @@ impl WasmCompilationHintsBuilder {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -302,7 +301,7 @@ impl WasmCompilationHintsBuilder {
                             _of: std::marker::PhantomData,
                         },
                         111,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -367,7 +366,7 @@ impl WasmCompilationHintsBuilder {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCompilationHintsUnittest {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -401,13 +400,17 @@ pub static WasmCompilationHintsUnittest_VTABLE: rt::Const<(rt::VTable<WasmCompil
 impl WasmCompilationHintsUnittest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const WasmCompilationHintsUnittest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -468,11 +471,8 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
         FlagScope::<i32>::ctor(wasm_tiering_budget_scope, &raw mut (*v8_flags.p()).wasm_tiering_budget, 5);
         let _wasm_tiering_budget_scope = rt::guard(wasm_tiering_budget_scope);
         Context::Enter(Local::<Context>::op_arrow(&Context::New(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ) as *mut crate::include::v8_isolate::Isolate,
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -485,13 +485,12 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
         rt::local!(builder, WasmCompilationHintsBuilder);
         WasmCompilationHintsBuilder::ctor(
             builder,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
         );
         let _builder = rt::guard(builder);
         let module_sig_i_i =
@@ -587,15 +586,14 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
         WasmCompilationHintsBuilder::CheckResult(builder, caller as u32, 22, 1, 10);
         // Emit compilation hints to a buffer.
         let mut buffer = ZoneBuffer::new(
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             ZoneBuffer::kInitialSize,
         );
         TransitiveTypeFeedbackProcessor::ProcessAll(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             WasmCompilationHintsBuilder::trusted_instance_data(builder).internal_op_deref_const_6bcd5(),
         );
@@ -614,21 +612,15 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
         rt::local!(thrower, ErrorThrower);
         ErrorThrower::ctor(
             thrower,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             c"test wasm compilation hints".as_ptr(),
         );
         let _thrower = rt::guard(thrower);
         let maybe_instance = CompileAndInstantiateForTesting(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             thrower,
             VectorOf_ZoneBuffer_ref(&raw mut buffer).to_Vector_const_u8_u8(),
@@ -642,7 +634,7 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -655,7 +647,7 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
                             _of: std::marker::PhantomData,
                         },
                         200,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -673,10 +665,11 @@ impl WasmCompilationHintsUnittest_RecoverCompilationHints_Test {
         let module = WasmTrustedInstanceData::module(
             WasmInstanceObject::trusted_data(
                 maybe_instance.ToHandleChecked().op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                IsolateForSandbox::new_Isolate(WithInternalIsolateMixin::<
-                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+                IsolateForSandbox::new_Isolate(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>
                 )),
             )
             .op_arrow(),
@@ -1233,11 +1226,11 @@ pub static WasmCompilationHintsUnittest_RecoverCompilationHints_Test_test_info_:
 
 pub unsafe fn start_WasmCompilationHintsUnittest_RecoverCompilationHints_Test_test_info_() {
     *WasmCompilationHintsUnittest_RecoverCompilationHints_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_38b2);
-        string::ctor_0(t_1.p(), c"WasmCompilationHintsUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmCompilationHintsUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RecoverCompilationHints".as_ptr(),
@@ -1247,7 +1240,7 @@ pub unsafe fn start_WasmCompilationHintsUnittest_RecoverCompilationHints_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/compilation-hints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

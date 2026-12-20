@@ -9,7 +9,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_fe84_3fe84, make_unique_T_712, unique_ptr_0966, unique_ptr_0eef, unique_ptr_2a37, unique_ptr_d0b3,
     unique_ptr_ed05, unique_ptr_ed81, unique_ptr_f96f,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{
     V8_Fatal, base_CmpEQImpl_T_T_424_3247d, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_88ed3,
 };
@@ -20,19 +20,19 @@ use crate::test_::unittests::copies::src::base::logging::{
     CmpEQImpl_BytecodeNode_ref_d324, CmpNEImpl_BytecodeNode_ref_01be,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithIsolateAndZone;
-use crate::test_::unittests::test_utils::TestWithIsolateAndZone;
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver_TestWithIsolateAndZone, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeNodeTest_Constructor1_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -67,19 +67,21 @@ pub static BytecodeNodeTest_Constructor1_Test_VTABLE: rt::Const<(
 impl BytecodeNodeTest_Constructor1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const BytecodeNodeTest_Constructor1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let node = BytecodeNode::new(bytecode::kLdaZero, BytecodeSourceInfo::new());
+        let node = BytecodeNode::new(bytecode::kLdaZero, &mut BytecodeSourceInfo::new());
         let _cmp = base_CmpEQImpl_T_T_424_3247d(BytecodeNode::bytecode(&raw const node), bytecode::kLdaZero);
         rt::check!(_cmp, V8_Fatal, c"node.bytecode() == Bytecode::kLdaZero");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(BytecodeNode::operand_count(&raw const node), 0);
         rt::check!(_cmp, V8_Fatal, c"node.operand_count() == 0");
         rt::check!(
-            !(*BytecodeNode::source_info(&raw const node)).is_valid(),
+            !BytecodeSourceInfo::is_valid(BytecodeNode::source_info(&raw const node)),
             V8_Fatal,
             c"!node.source_info().is_valid()"
         );
@@ -90,11 +92,11 @@ pub static BytecodeNodeTest_Constructor1_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_BytecodeNodeTest_Constructor1_Test_test_info_() {
     *BytecodeNodeTest_Constructor1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ed81);
-        string::ctor_0(t_1.p(), c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Constructor1".as_ptr(),
@@ -104,7 +106,7 @@ pub unsafe fn start_BytecodeNodeTest_Constructor1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -116,11 +118,11 @@ pub unsafe fn start_BytecodeNodeTest_Constructor1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                 16,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                 16,
             ),
@@ -138,14 +140,16 @@ pub unsafe fn start_BytecodeNodeTest_Constructor1_Test_test_info_() {
 impl BytecodeNodeTest_Constructor1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeNodeTest_Constructor2_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -180,7 +184,9 @@ pub static BytecodeNodeTest_Constructor2_Test_VTABLE: rt::Const<(
 impl BytecodeNodeTest_Constructor2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const BytecodeNodeTest_Constructor2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -188,14 +194,18 @@ impl BytecodeNodeTest_Constructor2_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let operands: [u32; 1] = [0x11];
         rt::local!(node, BytecodeNode);
-        BytecodeNode::ctor(node, bytecode::kJumpIfTrue, operands[0], BytecodeSourceInfo::new());
+        BytecodeNode::ctor(node, bytecode::kJumpIfTrue, operands[0], &mut BytecodeSourceInfo::new());
         let _cmp = base_CmpEQImpl_T_T_424_3247d(BytecodeNode::bytecode(node), bytecode::kJumpIfTrue);
         rt::check!(_cmp, V8_Fatal, c"node.bytecode() == Bytecode::kJumpIfTrue");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(BytecodeNode::operand_count(node), 1);
         rt::check!(_cmp, V8_Fatal, c"node.operand_count() == 1");
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(BytecodeNode::operand(node, 0), operands[0]);
         rt::check!(_cmp, V8_Fatal, c"node.operand(0) == operands[0]");
-        rt::check!(!(*BytecodeNode::source_info(node)).is_valid(), V8_Fatal, c"!node.source_info().is_valid()");
+        rt::check!(
+            !BytecodeSourceInfo::is_valid(BytecodeNode::source_info(node)),
+            V8_Fatal,
+            c"!node.source_info().is_valid()"
+        );
     }
 }
 
@@ -203,11 +213,11 @@ pub static BytecodeNodeTest_Constructor2_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_BytecodeNodeTest_Constructor2_Test_test_info_() {
     *BytecodeNodeTest_Constructor2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ed05);
-        string::ctor_0(t_1.p(), c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Constructor2".as_ptr(),
@@ -217,7 +227,7 @@ pub unsafe fn start_BytecodeNodeTest_Constructor2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -229,11 +239,11 @@ pub unsafe fn start_BytecodeNodeTest_Constructor2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                 23,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                 23,
             ),
@@ -251,14 +261,16 @@ pub unsafe fn start_BytecodeNodeTest_Constructor2_Test_test_info_() {
 impl BytecodeNodeTest_Constructor2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeNodeTest_Constructor3_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -293,7 +305,9 @@ pub static BytecodeNodeTest_Constructor3_Test_VTABLE: rt::Const<(
 impl BytecodeNodeTest_Constructor3_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const BytecodeNodeTest_Constructor3_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -306,7 +320,7 @@ impl BytecodeNodeTest_Constructor3_Test {
             bytecode::kLdaGlobal,
             operands[0],
             operands[1],
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         let _cmp = base_CmpEQImpl_T_T_424_3247d(BytecodeNode::bytecode(node), bytecode::kLdaGlobal);
         rt::check!(_cmp, V8_Fatal, c"node.bytecode() == Bytecode::kLdaGlobal");
@@ -316,7 +330,11 @@ impl BytecodeNodeTest_Constructor3_Test {
         rt::check!(_cmp, V8_Fatal, c"node.operand(0) == operands[0]");
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(BytecodeNode::operand(node, 1), operands[1]);
         rt::check!(_cmp, V8_Fatal, c"node.operand(1) == operands[1]");
-        rt::check!(!(*BytecodeNode::source_info(node)).is_valid(), V8_Fatal, c"!node.source_info().is_valid()");
+        rt::check!(
+            !BytecodeSourceInfo::is_valid(BytecodeNode::source_info(node)),
+            V8_Fatal,
+            c"!node.source_info().is_valid()"
+        );
     }
 }
 
@@ -324,11 +342,11 @@ pub static BytecodeNodeTest_Constructor3_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_BytecodeNodeTest_Constructor3_Test_test_info_() {
     *BytecodeNodeTest_Constructor3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0966);
-        string::ctor_0(t_1.p(), c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Constructor3".as_ptr(),
@@ -338,7 +356,7 @@ pub unsafe fn start_BytecodeNodeTest_Constructor3_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -350,11 +368,11 @@ pub unsafe fn start_BytecodeNodeTest_Constructor3_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                 32,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                 32,
             ),
@@ -372,14 +390,16 @@ pub unsafe fn start_BytecodeNodeTest_Constructor3_Test_test_info_() {
 impl BytecodeNodeTest_Constructor3_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeNodeTest_Constructor4_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -414,7 +434,9 @@ pub static BytecodeNodeTest_Constructor4_Test_VTABLE: rt::Const<(
 impl BytecodeNodeTest_Constructor4_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const BytecodeNodeTest_Constructor4_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -428,7 +450,7 @@ impl BytecodeNodeTest_Constructor4_Test {
             operands[0],
             operands[1],
             operands[2],
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         let _cmp = base_CmpEQImpl_T_T_424_52daf(BytecodeNode::operand_count(node), 3);
         rt::check!(_cmp, V8_Fatal, c"node.operand_count() == 3");
@@ -440,7 +462,11 @@ impl BytecodeNodeTest_Constructor4_Test {
         rt::check!(_cmp, V8_Fatal, c"node.operand(1) == operands[1]");
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(BytecodeNode::operand(node, 2), operands[2]);
         rt::check!(_cmp, V8_Fatal, c"node.operand(2) == operands[2]");
-        rt::check!(!(*BytecodeNode::source_info(node)).is_valid(), V8_Fatal, c"!node.source_info().is_valid()");
+        rt::check!(
+            !BytecodeSourceInfo::is_valid(BytecodeNode::source_info(node)),
+            V8_Fatal,
+            c"!node.source_info().is_valid()"
+        );
     }
 }
 
@@ -448,11 +474,11 @@ pub static BytecodeNodeTest_Constructor4_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_BytecodeNodeTest_Constructor4_Test_test_info_() {
     *BytecodeNodeTest_Constructor4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fe84_3fe84);
-        string::ctor_0(t_1.p(), c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Constructor4".as_ptr(),
@@ -462,7 +488,7 @@ pub unsafe fn start_BytecodeNodeTest_Constructor4_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -474,11 +500,11 @@ pub unsafe fn start_BytecodeNodeTest_Constructor4_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                 42,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                 42,
             ),
@@ -496,14 +522,16 @@ pub unsafe fn start_BytecodeNodeTest_Constructor4_Test_test_info_() {
 impl BytecodeNodeTest_Constructor4_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeNodeTest_Constructor5_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -538,7 +566,9 @@ pub static BytecodeNodeTest_Constructor5_Test_VTABLE: rt::Const<(
 impl BytecodeNodeTest_Constructor5_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const BytecodeNodeTest_Constructor5_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -553,7 +583,7 @@ impl BytecodeNodeTest_Constructor5_Test {
             operands[1],
             operands[2],
             operands[3],
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         let _cmp = base_CmpEQImpl_T_T_424_52daf(BytecodeNode::operand_count(node), 4);
         rt::check!(_cmp, V8_Fatal, c"node.operand_count() == 4");
@@ -567,7 +597,11 @@ impl BytecodeNodeTest_Constructor5_Test {
         rt::check!(_cmp, V8_Fatal, c"node.operand(2) == operands[2]");
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(BytecodeNode::operand(node, 3), operands[3]);
         rt::check!(_cmp, V8_Fatal, c"node.operand(3) == operands[3]");
-        rt::check!(!(*BytecodeNode::source_info(node)).is_valid(), V8_Fatal, c"!node.source_info().is_valid()");
+        rt::check!(
+            !BytecodeSourceInfo::is_valid(BytecodeNode::source_info(node)),
+            V8_Fatal,
+            c"!node.source_info().is_valid()"
+        );
     }
 }
 
@@ -575,11 +609,11 @@ pub static BytecodeNodeTest_Constructor5_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_BytecodeNodeTest_Constructor5_Test_test_info_() {
     *BytecodeNodeTest_Constructor5_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2a37);
-        string::ctor_0(t_1.p(), c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Constructor5".as_ptr(),
@@ -589,7 +623,7 @@ pub unsafe fn start_BytecodeNodeTest_Constructor5_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -601,11 +635,11 @@ pub unsafe fn start_BytecodeNodeTest_Constructor5_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                 54,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                 54,
             ),
@@ -623,14 +657,16 @@ pub unsafe fn start_BytecodeNodeTest_Constructor5_Test_test_info_() {
 impl BytecodeNodeTest_Constructor5_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeNodeTest_Equality_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -664,7 +700,9 @@ pub static BytecodeNodeTest_Equality_Test_VTABLE: rt::Const<(rt::VTable<Bytecode
 impl BytecodeNodeTest_Equality_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const BytecodeNodeTest_Equality_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -679,7 +717,7 @@ impl BytecodeNodeTest_Equality_Test {
             operands[1],
             operands[2],
             operands[3],
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         let _cmp = CmpEQImpl_BytecodeNode_ref_d324(node, node);
         rt::check!(_cmp, V8_Fatal, c"node == node");
@@ -691,7 +729,7 @@ impl BytecodeNodeTest_Equality_Test {
             operands[1],
             operands[2],
             operands[3],
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         let _cmp = CmpEQImpl_BytecodeNode_ref_d324(node, other);
         rt::check!(_cmp, V8_Fatal, c"node == other");
@@ -702,11 +740,11 @@ pub static BytecodeNodeTest_Equality_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_BytecodeNodeTest_Equality_Test_test_info_() {
     *BytecodeNodeTest_Equality_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0eef);
-        string::ctor_0(t_1.p(), c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Equality".as_ptr(),
@@ -716,7 +754,7 @@ pub unsafe fn start_BytecodeNodeTest_Equality_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -728,11 +766,11 @@ pub unsafe fn start_BytecodeNodeTest_Equality_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                 67,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                 67,
             ),
@@ -750,14 +788,16 @@ pub unsafe fn start_BytecodeNodeTest_Equality_Test_test_info_() {
 impl BytecodeNodeTest_Equality_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeNodeTest_EqualityWithSourceInfo_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -792,7 +832,9 @@ pub static BytecodeNodeTest_EqualityWithSourceInfo_Test_VTABLE: rt::Const<(
 impl BytecodeNodeTest_EqualityWithSourceInfo_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const BytecodeNodeTest_EqualityWithSourceInfo_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -808,7 +850,7 @@ impl BytecodeNodeTest_EqualityWithSourceInfo_Test {
             operands[1],
             operands[2],
             operands[3],
-            first_source_info,
+            &mut { first_source_info },
         );
         let _cmp = CmpEQImpl_BytecodeNode_ref_d324(node, node);
         rt::check!(_cmp, V8_Fatal, c"node == node");
@@ -821,7 +863,7 @@ impl BytecodeNodeTest_EqualityWithSourceInfo_Test {
             operands[1],
             operands[2],
             operands[3],
-            second_source_info,
+            &mut { second_source_info },
         );
         let _cmp = CmpEQImpl_BytecodeNode_ref_d324(node, other);
         rt::check!(_cmp, V8_Fatal, c"node == other");
@@ -832,11 +874,11 @@ pub static BytecodeNodeTest_EqualityWithSourceInfo_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_BytecodeNodeTest_EqualityWithSourceInfo_Test_test_info_() {
     *BytecodeNodeTest_EqualityWithSourceInfo_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d0b3);
-        string::ctor_0(t_1.p(), c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EqualityWithSourceInfo".as_ptr(),
@@ -846,7 +888,7 @@ pub unsafe fn start_BytecodeNodeTest_EqualityWithSourceInfo_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -858,11 +900,11 @@ pub unsafe fn start_BytecodeNodeTest_EqualityWithSourceInfo_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                 77,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                 77,
             ),
@@ -879,14 +921,16 @@ pub unsafe fn start_BytecodeNodeTest_EqualityWithSourceInfo_Test_test_info_() {
 impl BytecodeNodeTest_EqualityWithSourceInfo_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeNodeTest_NoEqualityWithDifferentSourceInfo_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -923,7 +967,9 @@ pub static BytecodeNodeTest_NoEqualityWithDifferentSourceInfo_Test_VTABLE: rt::C
 impl BytecodeNodeTest_NoEqualityWithDifferentSourceInfo_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const BytecodeNodeTest_NoEqualityWithDifferentSourceInfo_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -939,7 +985,7 @@ impl BytecodeNodeTest_NoEqualityWithDifferentSourceInfo_Test {
             operands[1],
             operands[2],
             operands[3],
-            source_info,
+            &mut { source_info },
         );
         rt::local!(other, BytecodeNode);
         BytecodeNode::ctor_Bytecode_u32_u32_u32_u32_BytecodeSourceInfo(
@@ -949,7 +995,7 @@ impl BytecodeNodeTest_NoEqualityWithDifferentSourceInfo_Test {
             operands[1],
             operands[2],
             operands[3],
-            BytecodeSourceInfo::new(),
+            &mut BytecodeSourceInfo::new(),
         );
         let _cmp = CmpNEImpl_BytecodeNode_ref_01be(node, other);
         rt::check!(_cmp, V8_Fatal, c"node != other");
@@ -961,11 +1007,11 @@ pub static BytecodeNodeTest_NoEqualityWithDifferentSourceInfo_Test_test_info_: r
 
 pub unsafe fn start_BytecodeNodeTest_NoEqualityWithDifferentSourceInfo_Test_test_info_() {
     *BytecodeNodeTest_NoEqualityWithDifferentSourceInfo_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f96f);
-        string::ctor_0(t_1.p(), c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeNodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoEqualityWithDifferentSourceInfo".as_ptr(),
@@ -975,7 +1021,7 @@ pub unsafe fn start_BytecodeNodeTest_NoEqualityWithDifferentSourceInfo_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -987,11 +1033,11 @@ pub unsafe fn start_BytecodeNodeTest_NoEqualityWithDifferentSourceInfo_Test_test
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                 89,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/interpreter/bytecode-node-unittest.cc".as_ptr(),
                 89,
             ),
@@ -1008,6 +1054,8 @@ pub unsafe fn start_BytecodeNodeTest_NoEqualityWithDifferentSourceInfo_Test_test
 impl BytecodeNodeTest_NoEqualityWithDifferentSourceInfo_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }

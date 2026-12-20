@@ -9,23 +9,23 @@
 // From third_party/libc++/src/include/__utility/pair.h
 
 use crate::lib::__utility::integer_sequence::{__integer_sequence_usize, __integer_sequence_usize_0};
-use crate::lib::__utility::pair::pair;
+use crate::lib::__utility::pair::pair_const_string_const_string;
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_get_T_1086_dd313, __Cr_tuple_39ed7, __Cr_tuple_ae173};
 
-impl pair<string, string> {
+impl pair_const_string_const_string {
     #[inline]
-    pub unsafe fn ctor_const_string_string_0(this: *mut Self, __p: *const pair<string, string>) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, &raw const (*__p).first);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).second, &raw const (*__p).second);
+    pub unsafe fn ctor_const_string_string_0(this: *mut Self, __p: *const pair_const_string_const_string) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, &raw const (*__p).first);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).second, &raw const (*__p).second);
     }
 
     #[inline]
     pub unsafe fn __Cr_ctor_string_ref_piecewise_construct_t_tuple_string_ref_tuple_21_1b98c(
         this: *mut Self,
         __pc: piecewise_construct_t,
-        mut __first_args: __Cr_tuple_39ed7<*const string>,
+        mut __first_args: __Cr_tuple_39ed7<*const basic_string<i8>>,
         __second_args: __Cr_tuple_ae173,
     ) {
         Self::__Cr_ctor_string_ref_0_piecewise_construct_t_tuple_string_ref_ref_tupl_8faca(
@@ -42,15 +42,15 @@ impl pair<string, string> {
     pub unsafe fn __Cr_ctor_string_ref_0_piecewise_construct_t_tuple_string_ref_ref_tupl_8faca(
         this: *mut Self,
         p1: piecewise_construct_t,
-        __first_args: *mut __Cr_tuple_39ed7<*const string>,
+        __first_args: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
         __second_args: __Cr_tuple_ae173,
         p4: __integer_sequence_usize_0,
         p5: __integer_sequence_usize,
     ) {
-        string::__Cr_ctor_string_ref_366d5(
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
             &raw mut (*this).first,
-            __Cr_get_T_1086_dd313::<*const string>(__first_args),
+            __Cr_get_T_1086_dd313::<*const basic_string<i8>>(__first_args),
         );
-        string::ctor(&raw mut (*this).second);
+        <basic_string<i8>>::ctor(&raw mut (*this).second);
     }
 }

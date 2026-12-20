@@ -53,7 +53,7 @@ pub unsafe fn CompileForTesting(
     let enabled_features = WasmEnabledFeatures::FromIsolate(isolate);
     let module: MaybeDirectHandle<WasmModuleObject> = {
         rt::temp!(t_1, CompileTimeImports);
-        rt::temp!(t_3, UniqueArray<u8, *mut u8>);
+        rt::temp!(t_3, UniqueArray<u8>);
         rt::temp!(t_2, UniqueArray<u8, *const u8>);
         WasmEngine::SyncCompile(
             GetWasmEngine(),

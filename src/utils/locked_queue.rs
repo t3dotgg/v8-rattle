@@ -4,7 +4,7 @@
 //
 // From src/utils/locked-queue-inl.h, src/utils/locked-queue.h
 
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
 use crate::lib::__memory::unique_ptr::{
     __Cr_default_delete_b7b17, __Cr_unique_ptr_3dab3, unique_ptr_BaselineBatchCompilerJob,
@@ -77,7 +77,7 @@ impl<T: Copy> LockedQueue<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>
     pub unsafe fn internal_ctor_72ca5(this: *mut Self) {
         Mutex::ctor(&raw mut (*this).head_mutex_);
         Mutex::ctor(&raw mut (*this).tail_mutex_);
-        (*this).size_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_7b0b1();
+        (*this).size_ = atomic_usize::__Cr_new_7b0b1();
         (*this).head_ = rt::new_at(
             Malloced::op_new(size_of::<LockedQueue_Node<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>())
                 as *mut LockedQueue_Node<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
@@ -85,12 +85,12 @@ impl<T: Copy> LockedQueue<__Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>
         );
         rt::check!(!(*this).head_.is_null(), V8_Fatal, c"(head_) != nullptr");
         (*this).tail_ = (*this).head_;
-        __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(&raw mut (*this).size_, 0);
+        atomic_usize::op_assign(&raw mut (*this).size_, 0);
     }
 
     #[inline]
     pub unsafe fn size(this: *const Self) -> usize {
-        __atomic_base_usize_0::to_usize(&raw const (*this).size_.base.base)
+        <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).size_.base.base)
     }
 }
 
@@ -99,7 +99,7 @@ impl LockedQueue<CodeEventsContainer> {
     pub unsafe fn internal_ctor_b0a25(this: *mut Self) {
         Mutex::ctor(&raw mut (*this).head_mutex_);
         Mutex::ctor(&raw mut (*this).tail_mutex_);
-        (*this).size_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_7b0b1();
+        (*this).size_ = atomic_usize::__Cr_new_7b0b1();
         (*this).head_ = rt::new_at(
             Malloced::op_new(size_of::<LockedQueue_Node<CodeEventsContainer>>())
                 as *mut LockedQueue_Node<CodeEventsContainer>,
@@ -107,7 +107,7 @@ impl LockedQueue<CodeEventsContainer> {
         );
         rt::check!(!(*this).head_.is_null(), V8_Fatal, c"(head_) != nullptr");
         (*this).tail_ = (*this).head_;
-        __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(&raw mut (*this).size_, 0);
+        atomic_usize::op_assign(&raw mut (*this).size_, 0);
     }
 
     #[inline]
@@ -133,14 +133,14 @@ impl LockedQueue<TickSampleEventRecord> {
     pub unsafe fn internal_ctor_57f32(this: *mut Self) {
         Mutex::ctor(&raw mut (*this).head_mutex_);
         Mutex::ctor(&raw mut (*this).tail_mutex_);
-        (*this).size_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_7b0b1();
+        (*this).size_ = atomic_usize::__Cr_new_7b0b1();
         let p_1 = Malloced::op_new(size_of::<LockedQueue_Node<TickSampleEventRecord>>())
             as *mut LockedQueue_Node<TickSampleEventRecord>;
         LockedQueue_Node::<TickSampleEventRecord>::ctor(p_1);
         (*this).head_ = p_1;
         rt::check!(!(*this).head_.is_null(), V8_Fatal, c"(head_) != nullptr");
         (*this).tail_ = (*this).head_;
-        __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(&raw mut (*this).size_, 0);
+        atomic_usize::op_assign(&raw mut (*this).size_, 0);
     }
 
     #[inline]
@@ -388,5 +388,5 @@ pub struct LockedQueue<Record> {
     pub tail_mutex_: Mutex,
     pub head_: *mut LockedQueue_Node<Record>,
     pub tail_: *mut LockedQueue_Node<Record>,
-    pub size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub size_: atomic_usize,
 }

@@ -69,11 +69,10 @@ pub unsafe fn GetOptionsObject(
         ));
     }
     // 3. Throw a TypeError exception.
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kInvalidArgument)
+            Factory::NewTypeError(Isolate::factory(isolate), message_template::kInvalidArgument)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -196,12 +195,11 @@ pub unsafe fn DefaultNumberOption(
         || Object::NumberValue_Tagged_Number(value_num.internal_op_deref_const_8c205()) < min as f64
         || Object::NumberValue_Tagged_Number(value_num.internal_op_deref_const_8c205()) > max as f64
     {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_42837::<String_>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kPropertyValueOutOfRange,
                     property,
                 )
@@ -279,12 +277,11 @@ pub unsafe fn GetNumberOptionAsDouble(
     }
     // b. If value is NaN, throw a RangeError exception.
     if IsNaN(value_num.internal_op_deref_const_8c205().base) {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_42837::<String_>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kPropertyValueOutOfRange,
                     property,
                 )
@@ -370,12 +367,11 @@ pub unsafe fn GetStringOption_span_const_string_view(
             allocation_type::kYoung,
         ),
     );
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate_2),
+                Isolate::factory(isolate),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -448,12 +444,11 @@ pub unsafe fn GetStringOption_optional_Value(
             allocation_type::kYoung,
         ),
     );
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate_2),
+                Isolate::factory(isolate),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -528,12 +523,11 @@ pub unsafe fn GetStringOption_string_view(
             allocation_type::kYoung,
         ),
     );
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate_2),
+                Isolate::factory(isolate),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -608,12 +602,11 @@ pub unsafe fn GetStringOption_ArithmeticOverflow(
             allocation_type::kYoung,
         ),
     );
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate_2),
+                Isolate::factory(isolate),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -686,12 +679,11 @@ pub unsafe fn GetStringOption_Disambiguation(
             allocation_type::kYoung,
         ),
     );
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate_2),
+                Isolate::factory(isolate),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -764,12 +756,11 @@ pub unsafe fn GetStringOption_DisplayCalendar(
             allocation_type::kYoung,
         ),
     );
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate_2),
+                Isolate::factory(isolate),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -842,12 +833,11 @@ pub unsafe fn GetStringOption_DisplayOffset(
             allocation_type::kYoung,
         ),
     );
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate_2),
+                Isolate::factory(isolate),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -920,12 +910,11 @@ pub unsafe fn GetStringOption_DisplayTimeZone(
             allocation_type::kYoung,
         ),
     );
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate_2),
+                Isolate::factory(isolate),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -1000,12 +989,11 @@ pub unsafe fn GetStringOption_OffsetDisambiguation(
             allocation_type::kYoung,
         ),
     );
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate_2),
+                Isolate::factory(isolate),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -1078,12 +1066,11 @@ pub unsafe fn GetStringOption_RoundingMode(
             allocation_type::kYoung,
         ),
     );
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate_2),
+                Isolate::factory(isolate),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -1158,12 +1145,11 @@ pub unsafe fn GetStringOption_TransitionDirection(
             allocation_type::kYoung,
         ),
     );
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate_2),
+                Isolate::factory(isolate),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -1234,12 +1220,11 @@ pub unsafe fn GetStringOption_FormatMatcherOption(
             allocation_type::kYoung,
         ),
     );
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_5e7b(
-                Isolate::factory(isolate_2),
+                Isolate::factory(isolate),
                 message_template::kValueOutOfRange,
                 found_string,
                 method_str,
@@ -1336,12 +1321,11 @@ pub unsafe fn GetStringOrBooleanOption_UseGrouping(
             return v8_Just_T_140_d378b::<UseGrouping>(*enum_values.__Cr_op_index_usize_const_0f167(i));
         }
     }
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
             Factory::NewRangeError_76d3(
-                Isolate::factory(isolate_2),
+                Isolate::factory(isolate),
                 message_template::kValueOutOfRange,
                 value,
                 FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(

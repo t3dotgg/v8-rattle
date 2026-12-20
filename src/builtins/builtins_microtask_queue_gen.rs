@@ -41,7 +41,7 @@ use crate::src::codegen::tnode::{
 use crate::src::common::globals::{branch_hint, goto_hint};
 use crate::src::common::message_template::message_template;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode_Object_1, ScopedExceptionHandler,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode, ScopedExceptionHandler,
     TypedCodeAssemblerVariable,
 };
 use crate::src::execution::isolate_data_fields::isolate_field_id;
@@ -520,7 +520,7 @@ impl MicrotaskQueueBuiltinsAssembler {
                 this,
                 promise_hook_type::kBefore,
                 TNode::<Context>::new_T::<NativeContext>(microtask_context),
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     promise_to_resolve,
                     rt::EMPTY.as_ptr(),
@@ -565,17 +565,21 @@ impl MicrotaskQueueBuiltinsAssembler {
                 TorqueGeneratedExportedMacrosAssembler::PromiseResolveThenableJobFast(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
                     TNode::<Context>::new_T::<NativeContext>(microtask_context),
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSPromise(&mut CodeAssembler::Cast_T::<Object>(
-                        &raw mut (*this).base.base_CodeAssembler,
-                        promise_to_resolve,
-                        rt::EMPTY.as_ptr(),
-                    )),
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
-                        &raw mut (*this).base.base_CodeAssembler,
-                        thenable,
-                        rt::EMPTY.as_ptr(),
-                    )),
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSPromise(
+                        &mut CodeAssembler::Cast_T::<Object>(
+                            &raw mut (*this).base.base_CodeAssembler,
+                            promise_to_resolve,
+                            rt::EMPTY.as_ptr(),
+                        ),
+                    ),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSReceiver(
+                        &mut CodeAssembler::Cast_T::<Object>(
+                            &raw mut (*this).base.base_CodeAssembler,
+                            thenable,
+                            rt::EMPTY.as_ptr(),
+                        ),
+                    ),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         then,
                         rt::EMPTY.as_ptr(),
@@ -599,7 +603,7 @@ impl MicrotaskQueueBuiltinsAssembler {
                 this,
                 promise_hook_type::kAfter,
                 TNode::<Context>::new_T::<NativeContext>(microtask_context),
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     promise_to_resolve,
                     rt::EMPTY.as_ptr(),
@@ -645,7 +649,7 @@ impl MicrotaskQueueBuiltinsAssembler {
                 offset_of!(PromiseReactionJobTask, handler_) as i32,
             );
             let promise_or_capability =
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     CodeStubAssembler::LoadObjectField(
                         this as *mut CodeStubAssembler,
@@ -700,12 +704,12 @@ impl MicrotaskQueueBuiltinsAssembler {
                 TorqueGeneratedExportedMacrosAssembler::PromiseFulfillReactionJobInline(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
                     TNode::<Context>::new_T::<NativeContext>(microtask_context),
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         argument,
                         rt::EMPTY.as_ptr(),
                     )),
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         job_handler,
                         rt::EMPTY.as_ptr(),
@@ -773,7 +777,7 @@ impl MicrotaskQueueBuiltinsAssembler {
                 offset_of!(PromiseReactionJobTask, handler_) as i32,
             );
             let promise_or_capability =
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     CodeStubAssembler::LoadObjectField(
                         this as *mut CodeStubAssembler,
@@ -828,12 +832,12 @@ impl MicrotaskQueueBuiltinsAssembler {
                 TorqueGeneratedExportedMacrosAssembler::PromiseRejectReactionJobInline(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
                     TNode::<Context>::new_T::<NativeContext>(microtask_context),
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         argument,
                         rt::EMPTY.as_ptr(),
                     )),
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         job_handler,
                         rt::EMPTY.as_ptr(),
@@ -879,7 +883,9 @@ impl MicrotaskQueueBuiltinsAssembler {
             // awaited/yielded value is a non-thenable.  Avoids closure allocation
             // and indirect Call dispatch.
             let generator =
-                CodeAssembler_CheckedNode_Object_1::to_TNode_JSGeneratorObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSGeneratorObject(&mut CodeAssembler::Cast_T::<
+                    Object,
+                >(
                     &raw mut (*this).base.base_CodeAssembler,
                     CodeStubAssembler::LoadObjectField(
                         this as *mut CodeStubAssembler,
@@ -1455,7 +1461,7 @@ pub struct MicrotaskQueueBuiltinsAssembler_RunPromiseHook_Lambda_742 {
 
 impl MicrotaskQueueBuiltinsAssembler_RunPromiseHook_Lambda_742 {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> CodeAssembler_CheckedNode_Object_1 {
+    pub unsafe fn call(this: *const Self) -> CodeAssembler_CheckedNode<Object, true> {
         CodeAssembler::Cast_T::<Object>(
             &raw mut (*(*this).this_).base.base_CodeAssembler,
             CodeStubAssembler::LoadObjectField(
@@ -1743,7 +1749,7 @@ impl GlobalQueueMicrotaskAssembler {
             &raw mut (*this).base.base.base_CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsCallable(
                 &raw mut (*this).base.base,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     callback,
                     rt::EMPTY.as_ptr(),
@@ -1767,7 +1773,7 @@ impl GlobalQueueMicrotaskAssembler {
         let _callback_has_no_context = rt::guard(callback_has_no_context);
         let callback_context = CodeStubAssembler::GetCreationContext(
             &raw mut (*this).base.base,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 callback,
                 rt::EMPTY.as_ptr(),
@@ -1778,7 +1784,7 @@ impl GlobalQueueMicrotaskAssembler {
             CodeStubAssembler::AllocateInNewSpace(
                 &raw mut (*this).base.base,
                 size_of::<CallableTask>() as i32,
-                Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+                <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
             )
             .to_Node_ptr(),
         );
@@ -1951,14 +1957,15 @@ impl RunMicrotasksAssembler {
             ring_buffer.to_Node_ptr(),
             TNode::<WordT>::new_T::<IntPtrT>(offset),
         );
-        let microtask = CodeAssembler_CheckedNode_Object_1::to_TNode_Microtask(&mut CodeAssembler::Cast_T::<Object>(
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssembler::BitcastWordToTagged(
+        let microtask =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Microtask(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                TNode::<WordT>::new_T::<RawPtrT>(microtask_pointer),
-            ),
-            rt::EMPTY.as_ptr(),
-        ));
+                CodeAssembler::BitcastWordToTagged(
+                    &raw mut (*this).base.base.base_CodeAssembler,
+                    TNode::<WordT>::new_T::<RawPtrT>(microtask_pointer),
+                ),
+                rt::EMPTY.as_ptr(),
+            ));
         let new_size = CodeAssembler::IntPtrSub_TNode_IntPtrT(
             &raw mut (*this).base.base.base_CodeAssembler,
             size,

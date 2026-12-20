@@ -55,10 +55,9 @@ impl BlockPositionNumberer {
     ) -> *const InstructionBlock {
         let mut best_succ: *const InstructionBlock = std::ptr::null::<InstructionBlock>();
         let mut best_execution_count: usize = 0;
-        let mut begin_1 =
-            set_RpoNumber::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<RpoNumber, RpoNumber>>(visited);
-        let end_1 = set_RpoNumber::__Cr_end_const_3a711::<__Cr___tree_node_51565<RpoNumber, RpoNumber>>(visited);
-        while __Cr_op_ne_T_T_76893::<RpoNumber, __Cr___tree_node_51565<RpoNumber, RpoNumber>>(begin_1, end_1) {
+        let mut begin_1 = set_RpoNumber::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<RpoNumber>>(visited);
+        let end_1 = set_RpoNumber::__Cr_end_const_3a711::<__Cr___tree_node_51565<RpoNumber>>(visited);
+        while __Cr_op_ne_T_T_76893::<RpoNumber, __Cr___tree_node_51565<RpoNumber>>(begin_1, end_1) {
             'next: {
                 let index = *__tree_const_iterator_RpoNumber_8633::__Cr_op_deref_const_d92db(&raw const begin_1);
                 let block = Self::InstructionBlockAt(this, index) as *const InstructionBlock;

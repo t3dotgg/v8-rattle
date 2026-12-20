@@ -5,11 +5,12 @@
 // From src/torque/torque-code-generator.cc, src/torque/torque-code-generator.h
 
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::lib::__tree::{__Cr___tree_iterator_0cf1_e0cf1, __tree_node_154f};
-use crate::lib::__utility::pair::pair;
+use crate::lib::__tree::{__Cr___tree_iterator_0cf1_e0cf1, __Cr___tree_node_c55ed};
+use crate::lib::__utility::pair::pair_const_DefinitionLocation_string;
 use crate::lib::map::{__Cr_op_eq_T_T_414b9, __map_iterator, map_DefinitionLocation_string};
 use crate::lib::sstream::stringstream;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_3740, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_3740};
+use crate::opaque::__value_type_DefinitionLocation_string;
 use crate::src::torque::cfg::{Block, ControlFlowGraph};
 use crate::src::torque::copies::lib::__utility::pair::{make_pair_7d56, make_pair_DefinitionLocation_ref_string};
 use crate::src::torque::global_context::GlobalContext;
@@ -47,7 +48,11 @@ impl TorqueCodeGenerator {
         }
     }
 
-    pub unsafe fn EmitInstruction(this: *mut Self, instruction: *const Instruction, stack: *mut Stack<string>) {
+    pub unsafe fn EmitInstruction(
+        this: *mut Self,
+        instruction: *const Instruction,
+        stack: *mut Stack<basic_string<i8>>,
+    ) {
         if GlobalContext::torque_dwarf() && !Self::IsEmptyInstruction(instruction) {
             ((**(this as *const *const TorqueCodeGenerator_vtable)).EmitSourcePosition)(
                 this,
@@ -413,12 +418,15 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitInstruction_PeekInstruction_ref(
         this: *mut Self,
         instruction: *const PeekInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            rt::temp!(t_1, string);
-            Stack::<string>::Push(stack, {
-                string::__Cr_ctor_string_ref_366d5(t_1.p(), Stack::<string>::Peek(stack, (*instruction).slot));
+            rt::temp!(t_1, basic_string<i8>);
+            Stack::<basic_string<i8>>::Push(stack, {
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+                    t_1.p(),
+                    Stack::<basic_string<i8>>::Peek(stack, (*instruction).slot),
+                );
                 t_1.live()
             });
         }
@@ -427,18 +435,18 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitInstruction_PokeInstruction_ref(
         this: *mut Self,
         instruction: *const PokeInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         {
-            rt::temp!(t_1, string);
-            Stack::<string>::Poke_string(stack, (*instruction).slot, {
-                string::__Cr_ctor_string_ref_366d5(t_1.p(), Stack::<string>::Top(stack));
+            rt::temp!(t_1, basic_string<i8>);
+            Stack::<basic_string<i8>>::Poke_string(stack, (*instruction).slot, {
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), Stack::<basic_string<i8>>::Top(stack));
                 t_1.live()
             });
         }
         {
-            rt::temp!(t_2, string);
-            Stack::<string>::torque_Pop_20c30(t_2.p(), stack);
+            rt::temp!(t_2, basic_string<i8>);
+            Stack::<basic_string<i8>>::torque_Pop_20c30(t_2.p(), stack);
             t_2.live();
         }
     }
@@ -446,9 +454,9 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitInstruction_DeleteRangeInstruction_ref(
         this: *mut Self,
         instruction: *const DeleteRangeInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
-        Stack::<string>::torque_DeleteRange_StackRange_f5bff(stack, (*instruction).range);
+        Stack::<basic_string<i8>>::torque_DeleteRange_StackRange_f5bff(stack, (*instruction).range);
     }
 }
 
@@ -459,31 +467,46 @@ pub static TorqueCodeGenerator_TYPE_INFO: rt::Const<rt::TypeInfo> =
 #[derive(Clone, Copy)]
 pub struct TorqueCodeGenerator_vtable {
     pub EmitSourcePosition: unsafe fn(*mut TorqueCodeGenerator, SourcePosition, bool),
-    pub EmitInstruction: unsafe fn(*mut TorqueCodeGenerator, *const PushUninitializedInstruction, *mut Stack<string>),
+    pub EmitInstruction:
+        unsafe fn(*mut TorqueCodeGenerator, *const PushUninitializedInstruction, *mut Stack<basic_string<i8>>),
     pub EmitInstruction_2:
-        unsafe fn(*mut TorqueCodeGenerator, *const PushBuiltinPointerInstruction, *mut Stack<string>),
-    pub EmitInstruction_3: unsafe fn(*mut TorqueCodeGenerator, *const LoadReferenceInstruction, *mut Stack<string>),
-    pub EmitInstruction_4: unsafe fn(*mut TorqueCodeGenerator, *const StoreReferenceInstruction, *mut Stack<string>),
-    pub EmitInstruction_5: unsafe fn(*mut TorqueCodeGenerator, *const LoadBitFieldInstruction, *mut Stack<string>),
-    pub EmitInstruction_6: unsafe fn(*mut TorqueCodeGenerator, *const StoreBitFieldInstruction, *mut Stack<string>),
-    pub EmitInstruction_7: unsafe fn(*mut TorqueCodeGenerator, *const CallCsaMacroInstruction, *mut Stack<string>),
-    pub EmitInstruction_8: unsafe fn(*mut TorqueCodeGenerator, *const CallIntrinsicInstruction, *mut Stack<string>),
-    pub EmitInstruction_9: unsafe fn(*mut TorqueCodeGenerator, *const NamespaceConstantInstruction, *mut Stack<string>),
+        unsafe fn(*mut TorqueCodeGenerator, *const PushBuiltinPointerInstruction, *mut Stack<basic_string<i8>>),
+    pub EmitInstruction_3:
+        unsafe fn(*mut TorqueCodeGenerator, *const LoadReferenceInstruction, *mut Stack<basic_string<i8>>),
+    pub EmitInstruction_4:
+        unsafe fn(*mut TorqueCodeGenerator, *const StoreReferenceInstruction, *mut Stack<basic_string<i8>>),
+    pub EmitInstruction_5:
+        unsafe fn(*mut TorqueCodeGenerator, *const LoadBitFieldInstruction, *mut Stack<basic_string<i8>>),
+    pub EmitInstruction_6:
+        unsafe fn(*mut TorqueCodeGenerator, *const StoreBitFieldInstruction, *mut Stack<basic_string<i8>>),
+    pub EmitInstruction_7:
+        unsafe fn(*mut TorqueCodeGenerator, *const CallCsaMacroInstruction, *mut Stack<basic_string<i8>>),
+    pub EmitInstruction_8:
+        unsafe fn(*mut TorqueCodeGenerator, *const CallIntrinsicInstruction, *mut Stack<basic_string<i8>>),
+    pub EmitInstruction_9:
+        unsafe fn(*mut TorqueCodeGenerator, *const NamespaceConstantInstruction, *mut Stack<basic_string<i8>>),
     pub EmitInstruction_10:
-        unsafe fn(*mut TorqueCodeGenerator, *const CallCsaMacroAndBranchInstruction, *mut Stack<string>),
-    pub EmitInstruction_11: unsafe fn(*mut TorqueCodeGenerator, *const CallBuiltinInstruction, *mut Stack<string>),
-    pub EmitInstruction_12: unsafe fn(*mut TorqueCodeGenerator, *const CallRuntimeInstruction, *mut Stack<string>),
+        unsafe fn(*mut TorqueCodeGenerator, *const CallCsaMacroAndBranchInstruction, *mut Stack<basic_string<i8>>),
+    pub EmitInstruction_11:
+        unsafe fn(*mut TorqueCodeGenerator, *const CallBuiltinInstruction, *mut Stack<basic_string<i8>>),
+    pub EmitInstruction_12:
+        unsafe fn(*mut TorqueCodeGenerator, *const CallRuntimeInstruction, *mut Stack<basic_string<i8>>),
     pub EmitInstruction_13:
-        unsafe fn(*mut TorqueCodeGenerator, *const CallBuiltinPointerInstruction, *mut Stack<string>),
-    pub EmitInstruction_14: unsafe fn(*mut TorqueCodeGenerator, *const BranchInstruction, *mut Stack<string>),
-    pub EmitInstruction_15: unsafe fn(*mut TorqueCodeGenerator, *const ConstexprBranchInstruction, *mut Stack<string>),
-    pub EmitInstruction_16: unsafe fn(*mut TorqueCodeGenerator, *const GotoInstruction, *mut Stack<string>),
-    pub EmitInstruction_17: unsafe fn(*mut TorqueCodeGenerator, *const GotoExternalInstruction, *mut Stack<string>),
-    pub EmitInstruction_18: unsafe fn(*mut TorqueCodeGenerator, *const MakeLazyNodeInstruction, *mut Stack<string>),
-    pub EmitInstruction_19: unsafe fn(*mut TorqueCodeGenerator, *const ReturnInstruction, *mut Stack<string>),
-    pub EmitInstruction_20: unsafe fn(*mut TorqueCodeGenerator, *const PrintErrorInstruction, *mut Stack<string>),
-    pub EmitInstruction_21: unsafe fn(*mut TorqueCodeGenerator, *const AbortInstruction, *mut Stack<string>),
-    pub EmitInstruction_22: unsafe fn(*mut TorqueCodeGenerator, *const UnsafeCastInstruction, *mut Stack<string>),
+        unsafe fn(*mut TorqueCodeGenerator, *const CallBuiltinPointerInstruction, *mut Stack<basic_string<i8>>),
+    pub EmitInstruction_14: unsafe fn(*mut TorqueCodeGenerator, *const BranchInstruction, *mut Stack<basic_string<i8>>),
+    pub EmitInstruction_15:
+        unsafe fn(*mut TorqueCodeGenerator, *const ConstexprBranchInstruction, *mut Stack<basic_string<i8>>),
+    pub EmitInstruction_16: unsafe fn(*mut TorqueCodeGenerator, *const GotoInstruction, *mut Stack<basic_string<i8>>),
+    pub EmitInstruction_17:
+        unsafe fn(*mut TorqueCodeGenerator, *const GotoExternalInstruction, *mut Stack<basic_string<i8>>),
+    pub EmitInstruction_18:
+        unsafe fn(*mut TorqueCodeGenerator, *const MakeLazyNodeInstruction, *mut Stack<basic_string<i8>>),
+    pub EmitInstruction_19: unsafe fn(*mut TorqueCodeGenerator, *const ReturnInstruction, *mut Stack<basic_string<i8>>),
+    pub EmitInstruction_20:
+        unsafe fn(*mut TorqueCodeGenerator, *const PrintErrorInstruction, *mut Stack<basic_string<i8>>),
+    pub EmitInstruction_21: unsafe fn(*mut TorqueCodeGenerator, *const AbortInstruction, *mut Stack<basic_string<i8>>),
+    pub EmitInstruction_22:
+        unsafe fn(*mut TorqueCodeGenerator, *const UnsafeCastInstruction, *mut Stack<basic_string<i8>>),
 }
 
 #[repr(C)]
@@ -553,7 +576,11 @@ impl TorqueCodeGenerator {
     }
 
     #[inline]
-    pub unsafe fn DefinitionToVariable(ret: *mut string, this: *mut Self, location: *const DefinitionLocation) {
+    pub unsafe fn DefinitionToVariable(
+        ret: *mut basic_string<i8>,
+        this: *mut Self,
+        location: *const DefinitionLocation,
+    ) {
         if DefinitionLocation::IsPhi(location) {
             rt::local!(stream, stringstream);
             stringstream::ctor(stream);
@@ -572,7 +599,7 @@ impl TorqueCodeGenerator {
         } else if DefinitionLocation::IsParameter(location) {
             let mut it: __map_iterator<__Cr___tree_iterator_0cf1_e0cf1> =
                 map_DefinitionLocation_string::find_DefinitionLocation_ref(&raw mut (*this).location_map_, location);
-            string::__Cr_ctor_string_ref_366d5(
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
                 ret,
                 &raw const (*__map_iterator::<__Cr___tree_iterator_0cf1_e0cf1>::__Cr_op_arrow_const_f7497(
                     &raw const it,
@@ -583,13 +610,22 @@ impl TorqueCodeGenerator {
         } else {
             let mut it: __map_iterator<__Cr___tree_iterator_0cf1_e0cf1> =
                 map_DefinitionLocation_string::find_DefinitionLocation_ref(&raw mut (*this).location_map_, location);
-            if __Cr_op_eq_T_T_414b9::<DefinitionLocation, string, __tree_node_154f>(
+            if __Cr_op_eq_T_T_414b9::<
+                DefinitionLocation,
+                basic_string<i8>,
+                __Cr___tree_node_c55ed<__value_type_DefinitionLocation_string, pair_const_DefinitionLocation_string>,
+            >(
                 it,
-                map_DefinitionLocation_string::end::<__tree_node_154f>(&raw mut (*this).location_map_),
+                map_DefinitionLocation_string::end::<
+                    __Cr___tree_node_c55ed<
+                        __value_type_DefinitionLocation_string,
+                        pair_const_DefinitionLocation_string,
+                    >,
+                >(&raw mut (*this).location_map_),
             ) {
                 {
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, pair<DefinitionLocation, string>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_1, pair_const_DefinitionLocation_string);
                     it = map_DefinitionLocation_string::insert_pair_DefinitionLocation_string_0(
                         &raw mut (*this).location_map_,
                         {
@@ -603,7 +639,7 @@ impl TorqueCodeGenerator {
                     .first;
                 }
             }
-            string::__Cr_ctor_string_ref_366d5(
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
                 ret,
                 &raw const (*__map_iterator::<__Cr___tree_iterator_0cf1_e0cf1>::__Cr_op_arrow_const_f7497(
                     &raw const it,
@@ -615,9 +651,13 @@ impl TorqueCodeGenerator {
     }
 
     #[inline]
-    pub unsafe fn SetDefinitionVariable(this: *mut Self, definition: *const DefinitionLocation, str_: *const string) {
+    pub unsafe fn SetDefinitionVariable(
+        this: *mut Self,
+        definition: *const DefinitionLocation,
+        str_: *const basic_string<i8>,
+    ) {
         {
-            rt::temp!(t_1, pair<DefinitionLocation, string>);
+            rt::temp!(t_1, pair_const_DefinitionLocation_string);
             map_DefinitionLocation_string::insert_pair_DefinitionLocation_string_0(&raw mut (*this).location_map_, {
                 make_pair_7d56(t_1.p(), definition, str_);
                 t_1.live()
@@ -632,9 +672,9 @@ impl TorqueCodeGenerator {
     pub unsafe fn decls(this: *mut Self) -> *mut ostream { (*this).out_decls_ }
 
     #[inline]
-    pub unsafe fn FreshNodeName(ret: *mut string, this: *mut Self) {
+    pub unsafe fn FreshNodeName(ret: *mut basic_string<i8>, this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(ret, c"tmp".as_ptr(), {
                 to_string_usize(t_1.p(), {
                     let v_2 = (*this).fresh_id_;
@@ -647,9 +687,9 @@ impl TorqueCodeGenerator {
     }
 
     #[inline]
-    pub unsafe fn FreshCatchName(ret: *mut string, this: *mut Self) {
+    pub unsafe fn FreshCatchName(ret: *mut basic_string<i8>, this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(ret, c"catch".as_ptr(), {
                 to_string_usize(t_1.p(), {
                     let v_2 = (*this).fresh_id_;
@@ -662,9 +702,9 @@ impl TorqueCodeGenerator {
     }
 
     #[inline]
-    pub unsafe fn FreshLabelName(ret: *mut string, this: *mut Self) {
+    pub unsafe fn FreshLabelName(ret: *mut basic_string<i8>, this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(ret, c"label".as_ptr(), {
                 to_string_usize(t_1.p(), {
                     let v_2 = (*this).fresh_id_;
@@ -677,9 +717,9 @@ impl TorqueCodeGenerator {
     }
 
     #[inline]
-    pub unsafe fn BlockName(ret: *mut string, this: *mut Self, block: *const Block) {
+    pub unsafe fn BlockName(ret: *mut basic_string<i8>, this: *mut Self, block: *const Block) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(ret, c"block".as_ptr(), {
                 to_string_usize(t_1.p(), Block::id(block));
                 t_1.live()
@@ -691,7 +731,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_AbortInstruction(
         this: *mut Self,
         instruction: *const AbortInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -702,7 +742,7 @@ impl TorqueCodeGenerator {
                     ),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -712,7 +752,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_BranchInstruction(
         this: *mut Self,
         instruction: *const BranchInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -723,7 +763,7 @@ impl TorqueCodeGenerator {
                     ),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -733,7 +773,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_CallBuiltinInstruction(
         this: *mut Self,
         instruction: *const CallBuiltinInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -744,7 +784,7 @@ impl TorqueCodeGenerator {
                     ),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -754,7 +794,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_CallBuiltinPointerInstruction(
         this: *mut Self,
         instruction: *const CallBuiltinPointerInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -765,7 +805,7 @@ impl TorqueCodeGenerator {
                     )),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -775,7 +815,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_CallCsaMacroAndBranchInstruction(
         this: *mut Self,
         instruction: *const CallCsaMacroAndBranchInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -786,7 +826,7 @@ impl TorqueCodeGenerator {
                     ),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -796,7 +836,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_CallCsaMacroInstruction(
         this: *mut Self,
         instruction: *const CallCsaMacroInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -807,7 +847,7 @@ impl TorqueCodeGenerator {
                     ),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -817,7 +857,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_CallIntrinsicInstruction(
         this: *mut Self,
         instruction: *const CallIntrinsicInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -828,7 +868,7 @@ impl TorqueCodeGenerator {
                     )),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -838,7 +878,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_CallRuntimeInstruction(
         this: *mut Self,
         instruction: *const CallRuntimeInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -849,7 +889,7 @@ impl TorqueCodeGenerator {
                     ),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -859,7 +899,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_ConstexprBranchInstruction(
         this: *mut Self,
         instruction: *const ConstexprBranchInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -870,7 +910,7 @@ impl TorqueCodeGenerator {
                     ),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -880,7 +920,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_DeleteRangeInstruction(
         this: *mut Self,
         instruction: *const DeleteRangeInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -891,7 +931,7 @@ impl TorqueCodeGenerator {
                     ),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -901,7 +941,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_GotoExternalInstruction(
         this: *mut Self,
         instruction: *const GotoExternalInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -912,7 +952,7 @@ impl TorqueCodeGenerator {
                     ),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -922,7 +962,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_GotoInstruction(
         this: *mut Self,
         instruction: *const GotoInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -930,7 +970,7 @@ impl TorqueCodeGenerator {
                     op_shl(op_shl_char_traits_i8_i8_ptr(Self::out(this), c"    // ".as_ptr()), instruction),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -940,7 +980,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_LoadBitFieldInstruction(
         this: *mut Self,
         instruction: *const LoadBitFieldInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -951,7 +991,7 @@ impl TorqueCodeGenerator {
                     )),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -961,7 +1001,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_LoadReferenceInstruction(
         this: *mut Self,
         instruction: *const LoadReferenceInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -972,7 +1012,7 @@ impl TorqueCodeGenerator {
                     )),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -982,7 +1022,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_MakeLazyNodeInstruction(
         this: *mut Self,
         instruction: *const MakeLazyNodeInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -993,7 +1033,7 @@ impl TorqueCodeGenerator {
                     )),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -1003,7 +1043,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_NamespaceConstantInstruction(
         this: *mut Self,
         instruction: *const NamespaceConstantInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -1014,7 +1054,7 @@ impl TorqueCodeGenerator {
                     ),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -1024,7 +1064,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_PeekInstruction(
         this: *mut Self,
         instruction: *const PeekInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -1035,7 +1075,7 @@ impl TorqueCodeGenerator {
                     )),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -1045,7 +1085,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_PokeInstruction(
         this: *mut Self,
         instruction: *const PokeInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -1056,7 +1096,7 @@ impl TorqueCodeGenerator {
                     )),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -1066,7 +1106,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_PrintErrorInstruction(
         this: *mut Self,
         instruction: *const PrintErrorInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -1077,7 +1117,7 @@ impl TorqueCodeGenerator {
                     ),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -1087,7 +1127,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_PushBuiltinPointerInstruction(
         this: *mut Self,
         instruction: *const PushBuiltinPointerInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -1098,7 +1138,7 @@ impl TorqueCodeGenerator {
                     )),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -1108,7 +1148,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_PushUninitializedInstruction(
         this: *mut Self,
         instruction: *const PushUninitializedInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -1119,7 +1159,7 @@ impl TorqueCodeGenerator {
                     )),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -1129,7 +1169,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_ReturnInstruction(
         this: *mut Self,
         instruction: *const ReturnInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -1140,7 +1180,7 @@ impl TorqueCodeGenerator {
                     ),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -1150,7 +1190,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_StoreBitFieldInstruction(
         this: *mut Self,
         instruction: *const StoreBitFieldInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -1161,7 +1201,7 @@ impl TorqueCodeGenerator {
                     )),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -1171,7 +1211,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_StoreReferenceInstruction(
         this: *mut Self,
         instruction: *const StoreReferenceInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -1182,7 +1222,7 @@ impl TorqueCodeGenerator {
                     )),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );
@@ -1192,7 +1232,7 @@ impl TorqueCodeGenerator {
     pub unsafe fn EmitIRAnnotation_UnsafeCastInstruction(
         this: *mut Self,
         instruction: *const UnsafeCastInstruction,
-        stack: *mut Stack<string>,
+        stack: *mut Stack<basic_string<i8>>,
     ) {
         op_shl_char_traits_i8_i8_ptr(
             ostream::op_shl_usize(
@@ -1203,7 +1243,7 @@ impl TorqueCodeGenerator {
                     )),
                     c", starting stack size: ".as_ptr(),
                 ),
-                Stack::<string>::Size(stack),
+                Stack::<basic_string<i8>>::Size(stack),
             ),
             c"\n".as_ptr(),
         );

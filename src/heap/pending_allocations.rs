@@ -5,7 +5,7 @@
 // From src/heap/pending-allocations.cc, src/heap/pending-allocations.h
 
 use crate::include::v8_internal::kNullAddress;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_usize};
 use crate::lib::__atomic::memory_order::{memory_order_acq_rel, memory_order_acquire, memory_order_relaxed};
 use crate::src::base::logging::{CmpNEImpl_usize_usize, V8_Fatal};
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
@@ -59,14 +59,14 @@ impl YoungPendingAllocations {
         (*snapshot).top = (*this).top_;
         (*snapshot).limit = (*this).limit_;
         (*snapshot).large_object = (*this).large_object_;
-        (*snapshot).version = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        (*snapshot).version = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).version_.base.base,
             memory_order_acquire,
         );
     }
 
     pub unsafe fn ResetVersion(this: *mut Self) {
-        __atomic_base_usize_0::exchange(&raw mut (*this).version_.base.base, 1, memory_order_acq_rel);
+        <__Cr___atomic_base_65f19<usize>>::exchange(&raw mut (*this).version_.base.base, 1, memory_order_acq_rel);
     }
 
     pub unsafe fn BumpVersion(this: *mut Self) {
@@ -74,7 +74,7 @@ impl YoungPendingAllocations {
         // updated during incremental marking.
         if Self::is_marking(this) {
             let _cmp = CmpNEImpl_usize_usize(
-                __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                     &raw const (*this).version_.base.base,
                     memory_order_relaxed,
                 ),
@@ -113,7 +113,7 @@ pub struct YoungPendingAllocations {
     pub top_: usize,
     pub limit_: usize,
     pub large_object_: usize,
-    pub version_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub version_: atomic_usize,
 }
 
 impl rt::Destroy for YoungPendingAllocations {
@@ -161,12 +161,12 @@ impl YoungPendingAllocations {
         (*this).top_ = kNullAddress;
         (*this).limit_ = kNullAddress;
         (*this).large_object_ = kNullAddress;
-        (*this).version_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(1);
+        (*this).version_ = atomic_usize::__Cr_new_T_c444d(1);
     }
 
     #[inline]
     pub unsafe fn UpdateSnapshotIfOutdated(this: *const Self, snapshot: *mut YoungPendingAllocations_Snapshot) {
-        if __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        if <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).version_.base.base,
             memory_order_acquire,
         ) != (*snapshot).version

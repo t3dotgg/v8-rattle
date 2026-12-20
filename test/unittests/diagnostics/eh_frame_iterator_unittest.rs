@@ -9,7 +9,7 @@ use crate::lib::__memory::unique_ptr::{
     make_unique_T_712, unique_ptr_b380, unique_ptr_bb38, unique_ptr_d7f4, unique_ptr_f60f, unique_ptr_f99f,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::diagnostics::eh_frame::EhFrameIterator;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_EhFrameIteratorTest;
@@ -208,7 +208,7 @@ impl EhFrameIteratorTest_Values_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -221,7 +221,7 @@ impl EhFrameIteratorTest_Values_Test {
                             _of: std::marker::PhantomData,
                         },
                         28,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -243,11 +243,11 @@ pub static EhFrameIteratorTest_Values_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_EhFrameIteratorTest_Values_Test_test_info_() {
     *EhFrameIteratorTest_Values_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d7f4);
-        string::ctor_0(t_1.p(), c"EhFrameIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Values".as_ptr(),
@@ -257,7 +257,7 @@ pub unsafe fn start_EhFrameIteratorTest_Values_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -408,7 +408,7 @@ impl EhFrameIteratorTest_Skip_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -421,7 +421,7 @@ impl EhFrameIteratorTest_Skip_Test {
                             _of: std::marker::PhantomData,
                         },
                         38,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -443,11 +443,11 @@ pub static EhFrameIteratorTest_Skip_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_EhFrameIteratorTest_Skip_Test_test_info_() {
     *EhFrameIteratorTest_Skip_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bb38);
-        string::ctor_0(t_1.p(), c"EhFrameIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Skip".as_ptr(),
@@ -457,7 +457,7 @@ pub unsafe fn start_EhFrameIteratorTest_Skip_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -580,7 +580,7 @@ impl EhFrameIteratorTest_ULEB128Decoding_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -593,7 +593,7 @@ impl EhFrameIteratorTest_ULEB128Decoding_Test {
                             _of: std::marker::PhantomData,
                         },
                         45,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -616,11 +616,11 @@ pub static EhFrameIteratorTest_ULEB128Decoding_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_EhFrameIteratorTest_ULEB128Decoding_Test_test_info_() {
     *EhFrameIteratorTest_ULEB128Decoding_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_f99f);
-            string::ctor_0(t_1.p(), c"EhFrameIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ULEB128Decoding".as_ptr(),
@@ -630,7 +630,7 @@ pub unsafe fn start_EhFrameIteratorTest_ULEB128Decoding_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -754,7 +754,7 @@ impl EhFrameIteratorTest_SLEB128DecodingPositive_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -767,7 +767,7 @@ impl EhFrameIteratorTest_SLEB128DecodingPositive_Test {
                             _of: std::marker::PhantomData,
                         },
                         52,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -789,11 +789,11 @@ pub static EhFrameIteratorTest_SLEB128DecodingPositive_Test_test_info_: rt::Late
 
 pub unsafe fn start_EhFrameIteratorTest_SLEB128DecodingPositive_Test_test_info_() {
     *EhFrameIteratorTest_SLEB128DecodingPositive_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b380);
-        string::ctor_0(t_1.p(), c"EhFrameIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SLEB128DecodingPositive".as_ptr(),
@@ -803,7 +803,7 @@ pub unsafe fn start_EhFrameIteratorTest_SLEB128DecodingPositive_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -927,7 +927,7 @@ impl EhFrameIteratorTest_SLEB128DecodingNegative_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -940,7 +940,7 @@ impl EhFrameIteratorTest_SLEB128DecodingNegative_Test {
                             _of: std::marker::PhantomData,
                         },
                         59,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -962,11 +962,11 @@ pub static EhFrameIteratorTest_SLEB128DecodingNegative_Test_test_info_: rt::Late
 
 pub unsafe fn start_EhFrameIteratorTest_SLEB128DecodingNegative_Test_test_info_() {
     *EhFrameIteratorTest_SLEB128DecodingNegative_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f60f);
-        string::ctor_0(t_1.p(), c"EhFrameIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EhFrameIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SLEB128DecodingNegative".as_ptr(),
@@ -976,7 +976,7 @@ pub unsafe fn start_EhFrameIteratorTest_SLEB128DecodingNegative_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/diagnostics/eh-frame-iterator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

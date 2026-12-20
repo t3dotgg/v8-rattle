@@ -11,9 +11,8 @@
 
 use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::lib::__functional::function::{
-    __Cr___throw_bad_function_call_60a50, __Cr_function_703b7, __Cr_function_fn_be217,
-    __function___is_null_fn_105_b7f43, __function___policy_func_fn_99882, __is_null, __policy, __policy_func,
-    __policy_storage,
+    __Cr___throw_bad_function_call_60a50, __Cr_function_703b7, __Cr_function_c4f7d, __function___is_null_fn_105_b7f43,
+    __function___policy_func_fn_99882, __is_null, __policy, __policy_func, __policy_storage,
 };
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::typeinfo::type_info;
@@ -630,10 +629,10 @@ impl __policy_func<unsafe fn(*const __policy_storage, *mut Expression)> {
     }
 }
 
-impl rt::Destroy for __Cr_function_703b7<*mut LocationReference, *const __policy_storage> {
+impl rt::Destroy for __Cr_function_703b7<*mut LocationReference> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_function_703b7<*mut LocationReference, *const __policy_storage>) {
-        __Cr_function_703b7::<*mut LocationReference, *const __policy_storage>::__Cr_dtor_534b0(this)
+    unsafe fn destroy(this: *mut __Cr_function_703b7<*mut LocationReference>) {
+        <__Cr_function_703b7<*mut LocationReference>>::__Cr_dtor_534b0(this)
     }
 }
 
@@ -644,9 +643,11 @@ impl rt::Destroy for __Cr_function_703b7<*const __policy_storage, *mut ostream> 
     }
 }
 
-impl rt::Destroy for __Cr_function_fn_be217 {
+impl rt::Destroy for __Cr_function_c4f7d<*mut ostream, usize> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_function_fn_be217) { __Cr_function_fn_be217::__Cr_dtor_f8eff(this) }
+    unsafe fn destroy(this: *mut __Cr_function_c4f7d<*mut ostream, usize>) {
+        <__Cr_function_c4f7d<*mut ostream, usize>>::__Cr_dtor_f8eff(this)
+    }
 }
 
 impl rt::Destroy for __Cr_function_703b7<*const __policy_storage, *mut Expression> {
@@ -663,7 +664,7 @@ impl rt::Destroy for __Cr_function_703b7<*const __policy_storage, *mut JsonValue
     }
 }
 
-impl __Cr_function_fn_be217 {
+impl __Cr_function_c4f7d<*mut ostream, usize> {
     /// construct/copy/destroy:
     #[inline]
     pub unsafe fn new() -> Self { Self { __f_: __function___policy_func_fn_99882::__function_new_bdbda() } }
@@ -699,7 +700,7 @@ impl __Cr_function_fn_be217 {
     }
 }
 
-impl __Cr_function_703b7<*mut LocationReference, *const __policy_storage> {
+impl __Cr_function_703b7<*mut LocationReference> {
     #[inline]
     pub unsafe fn __Cr_new_function_fn_ref_842cc(p1: *const Self) -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut LocationReference, *const __policy_storage)>::__function_new___policy_func_fn_ref_8e709(&raw const (*p1).__f_) }

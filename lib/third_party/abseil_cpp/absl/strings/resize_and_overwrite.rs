@@ -24,64 +24,64 @@
 // From third_party/abseil-cpp/absl/strings/resize_and_overwrite.h
 
 use crate::imports::ThrowStdLengthError;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::abseil_cpp::absl::base::internal::hardening::{HardeningAssert, HardeningAssertLE_usize_usize};
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_join_internal::JoinAlgorithm_Lambda;
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::base::internal::hardening::HardeningAssertGE_usize_usize;
 
 /// A less-efficient fallback implementation that uses resize().
 pub unsafe fn strings_internal_StringResizeAndOverwriteFallback_string_Lambda_string_ref_usize_Lambda_126_eff54(
-    str_: *mut string,
+    str_: *mut basic_string<i8>,
     n: usize,
-    op: JoinAlgorithm_Lambda<*mut string>,
+    op: JoinAlgorithm_Lambda<*mut basic_string<i8>>,
 ) {
-    if n > string::__Cr_max_size_const_cb217(str_) {
+    if n > <basic_string<i8>>::__Cr_max_size_const_cb217(str_) {
         ThrowStdLengthError(c"absl::StringResizeAndOverwrite".as_ptr());
     }
-    string::__Cr_resize_usize_e5ae4(str_, n);
-    let new_size = JoinAlgorithm_Lambda::<*mut string>::strings_internal_call_i8_ptr_usize_const_25090(
+    <basic_string<i8>>::__Cr_resize_usize_e5ae4(str_, n);
+    let new_size = JoinAlgorithm_Lambda::<*mut basic_string<i8>>::strings_internal_call_i8_ptr_usize_const_25090(
         &raw const op,
-        string::__Cr_data_2ff9e(str_),
+        <basic_string<i8>>::__Cr_data_2ff9e(str_),
         n,
     );
     HardeningAssertGE_usize_usize(new_size, 0);
     HardeningAssertLE_usize_usize(new_size, n);
-    HardeningAssert(*string::__Cr_data_2ff9e(str_).add(n) == 0);
-    string::erase_usize(str_, new_size, usize::MAX);
+    HardeningAssert(*<basic_string<i8>>::__Cr_data_2ff9e(str_).add(n) == 0);
+    <basic_string<i8>>::erase_usize(str_, new_size, usize::MAX);
 }
 
 pub unsafe fn strings_internal_StringResizeAndOverwriteFallback_string_Lambda_string_ref_usize_Lambda_126_65fba(
-    str_: *mut string,
+    str_: *mut basic_string<i8>,
     n: usize,
-    op: JoinAlgorithm_Lambda<*const string>,
+    op: JoinAlgorithm_Lambda<*const basic_string<i8>>,
 ) {
-    if n > string::__Cr_max_size_const_cb217(str_) {
+    if n > <basic_string<i8>>::__Cr_max_size_const_cb217(str_) {
         ThrowStdLengthError(c"absl::StringResizeAndOverwrite".as_ptr());
     }
-    string::__Cr_resize_usize_e5ae4(str_, n);
-    let new_size = JoinAlgorithm_Lambda::<*const string>::strings_internal_call_i8_ptr_usize_const_42b77(
+    <basic_string<i8>>::__Cr_resize_usize_e5ae4(str_, n);
+    let new_size = JoinAlgorithm_Lambda::<*const basic_string<i8>>::strings_internal_call_i8_ptr_usize_const_42b77(
         &raw const op,
-        string::__Cr_data_2ff9e(str_),
+        <basic_string<i8>>::__Cr_data_2ff9e(str_),
         n,
     );
     HardeningAssertGE_usize_usize(new_size, 0);
     HardeningAssertLE_usize_usize(new_size, n);
-    HardeningAssert(*string::__Cr_data_2ff9e(str_).add(n) == 0);
-    string::erase_usize(str_, new_size, usize::MAX);
+    HardeningAssert(*<basic_string<i8>>::__Cr_data_2ff9e(str_).add(n) == 0);
+    <basic_string<i8>>::erase_usize(str_, new_size, usize::MAX);
 }
 
 pub unsafe fn strings_internal_StringResizeAndOverwriteImpl_string_Lambda_string_ref_usize_Lambda_149_770d9(
-    str_: *mut string,
+    str_: *mut basic_string<i8>,
     n: usize,
-    op: JoinAlgorithm_Lambda<*mut string>,
+    op: JoinAlgorithm_Lambda<*mut basic_string<i8>>,
 ) {
     strings_internal_StringResizeAndOverwriteFallback_string_Lambda_string_ref_usize_Lambda_126_eff54(str_, n, op);
 }
 
 pub unsafe fn strings_internal_StringResizeAndOverwriteImpl_string_Lambda_string_ref_usize_Lambda_149_d8b86(
-    str_: *mut string,
+    str_: *mut basic_string<i8>,
     n: usize,
-    op: JoinAlgorithm_Lambda<*const string>,
+    op: JoinAlgorithm_Lambda<*const basic_string<i8>>,
 ) {
     strings_internal_StringResizeAndOverwriteFallback_string_Lambda_string_ref_usize_Lambda_126_65fba(str_, n, op);
 }
@@ -99,17 +99,17 @@ pub unsafe fn strings_internal_StringResizeAndOverwriteImpl_string_Lambda_string
 /// `basic_string::resize_and_overwrite()`, which allows writing an abitrary
 /// value to `buf[buf_size]`.
 pub unsafe fn absl_StringResizeAndOverwrite_string_Lambda_string_ref_usize_Lambda_186_ea53e(
-    str_: *mut string,
+    str_: *mut basic_string<i8>,
     n: usize,
-    op: JoinAlgorithm_Lambda<*mut string>,
+    op: JoinAlgorithm_Lambda<*mut basic_string<i8>>,
 ) {
     strings_internal_StringResizeAndOverwriteImpl_string_Lambda_string_ref_usize_Lambda_149_770d9(str_, n, op);
 }
 
 pub unsafe fn absl_StringResizeAndOverwrite_string_Lambda_string_ref_usize_Lambda_186_4d773(
-    str_: *mut string,
+    str_: *mut basic_string<i8>,
     n: usize,
-    op: JoinAlgorithm_Lambda<*const string>,
+    op: JoinAlgorithm_Lambda<*const basic_string<i8>>,
 ) {
     strings_internal_StringResizeAndOverwriteImpl_string_Lambda_string_ref_usize_Lambda_149_d8b86(str_, n, op);
 }

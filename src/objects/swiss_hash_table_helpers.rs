@@ -73,11 +73,9 @@ impl ProbeSequence_16 {
 ///   for (int i : BitMask<uint64_t, 8, 3>(0x0000000080800000)) -> yields 2, 3
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BitMask<T, const SignificantBits: i32, const Shift: i32> {
+pub struct BitMask<T, const SignificantBits: i32, const Shift: i32 = 0> {
     pub mask_: T,
 }
-
-pub type BitMask_u32_16 = BitMask<u32, 16, 0>;
 
 pub type BitMask_usize_8_3 = BitMask<usize, 8, 3>;
 
@@ -89,7 +87,7 @@ impl<T: Copy, const SignificantBits: i32, const Shift: i32> BitMask<T, Significa
     pub unsafe fn begin(self) -> Self { self }
 }
 
-impl BitMask_u32_16 {
+impl BitMask<u32, 16> {
     #[inline]
     pub unsafe fn swiss_table_op_inc_5c417(this: *mut Self) -> *mut Self {
         // Clear the least significant bit that is set.
@@ -116,7 +114,7 @@ impl BitMask_u32_16 {
 }
 
 #[inline]
-pub unsafe fn op_ne(a: BitMask_u32_16, b: BitMask_u32_16) -> bool { a.mask_ != b.mask_ }
+pub unsafe fn op_ne(a: BitMask<u32, 16>, b: BitMask<u32, 16>) -> bool { a.mask_ != b.mask_ }
 
 /// The values here are selected for maximum performance. See the static asserts
 /// below for details.
@@ -162,16 +160,16 @@ impl GroupSse2Impl {
 
     /// Returns a bitmask representing the positions of slots that match |hash|.
     #[inline]
-    pub unsafe fn Match(self, hash: u8) -> BitMask_u32_16 {
+    pub unsafe fn Match(self, hash: u8) -> BitMask<u32, 16> {
         let match_: rt::x86::__m128i = rt::x86::_mm_set1_epi8(hash as i8);
-        BitMask_u32_16::new(rt::x86::_mm_movemask_epi8(rt::x86::_mm_cmpeq_epi8(match_, self.ctrl)) as u32)
+        <BitMask<u32, 16>>::new(rt::x86::_mm_movemask_epi8(rt::x86::_mm_cmpeq_epi8(match_, self.ctrl)) as u32)
     }
 
     /// Returns a bitmask representing the positions of empty slots.
     #[inline]
-    pub unsafe fn MatchEmpty(self) -> BitMask_u32_16 {
+    pub unsafe fn MatchEmpty(self) -> BitMask<u32, 16> {
         // This only works because kEmpty is -128.
-        BitMask_u32_16::new(rt::x86::_mm_movemask_epi8(rt::x86::_mm_abs_epi8(self.ctrl)) as u32)
+        <BitMask<u32, 16>>::new(rt::x86::_mm_movemask_epi8(rt::x86::_mm_abs_epi8(self.ctrl)) as u32)
     }
 }
 
@@ -196,19 +194,19 @@ impl GroupSse2Polyfill {
 
     /// Returns a bitmask representing the positions of slots that match |hash|.
     #[inline]
-    pub unsafe fn Match(self, hash: u8) -> BitMask_u32_16 {
+    pub unsafe fn Match(self, hash: u8) -> BitMask<u32, 16> {
         let mut mask: u32 = 0;
         for i in 0..Self::kWidth {
             if *(&raw const self.ctrl_ as *const i8).add(i) as u8 == hash {
                 mask |= 1u32.wrapping_shl(i as u32);
             }
         }
-        BitMask_u32_16::new(mask)
+        <BitMask<u32, 16>>::new(mask)
     }
 
     /// Returns a bitmask representing the positions of empty slots.
     #[inline]
-    pub unsafe fn MatchEmpty(self) -> BitMask_u32_16 { self.Match(kEmpty as u8) }
+    pub unsafe fn MatchEmpty(self) -> BitMask<u32, 16> { self.Match(kEmpty as u8) }
 }
 
 #[repr(C)]

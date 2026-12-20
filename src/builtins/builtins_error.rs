@@ -42,7 +42,6 @@ pub unsafe fn Builtin_Impl_ErrorConstructor(args: BuiltinArguments, isolate: *mu
     let _scope = rt::scoped(HandleScope::new(isolate));
     let options = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 2));
     let mut result = DirectHandle::<JSObject>::new();
-    let isolate_2 = isolate;
     if !ErrorUtils::Construct(
         isolate,
         DirectHandle::<JSFunction>::internal_new_T_674_f08ef(args.target()),
@@ -53,7 +52,7 @@ pub unsafe fn Builtin_Impl_ErrorConstructor(args: BuiltinArguments, isolate: *mu
     .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
@@ -72,11 +71,10 @@ pub unsafe fn Builtin_Impl_ErrorCaptureStackTrace(args: BuiltinArguments, isolat
     let object_obj = args.atOrUndefined(isolate, 1);
     Isolate::CountUsage(isolate, crate::include::v8_isolate::Isolate::kErrorCaptureStackTrace);
     if !IsJSObject(object_obj.internal_op_deref_const_2e33d()) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kInvalidArgument)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kInvalidArgument)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -93,10 +91,9 @@ pub unsafe fn Builtin_Impl_ErrorCaptureStackTrace(args: BuiltinArguments, isolat
     let mode: FrameSkipMode =
         if IsJSFunction(caller.internal_op_deref_const_2e33d()) { SKIP_UNTIL_SEEN } else { SKIP_FIRST };
     // Collect the stack trace and install the stack accessors.
-    let isolate_3 = isolate;
     if ErrorUtils::CaptureStackTrace(isolate, object, mode, caller).IsEmpty() {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -114,7 +111,6 @@ impl CppBuiltin {
 pub unsafe fn Builtin_Impl_ErrorPrototypeToString(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut result = Handle::<String_>::new();
-    let isolate_2 = isolate;
     if !ErrorUtils::ToString(
         isolate,
         DirectHandle::<Object>::internal_new_T_674_84c5b::<JSAny>(args.receiver()),
@@ -123,7 +119,7 @@ pub unsafe fn Builtin_Impl_ErrorPrototypeToString(args: BuiltinArguments, isolat
     .internal_To_T_const_80_722a3(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_a21ff().base.base)

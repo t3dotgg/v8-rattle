@@ -18,7 +18,7 @@ use crate::src::objects::fixed_primitive_array::TrustedByteArray;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instance_type::IsCode;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Union_Code_BytecodeArray, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Union_Code_BytecodeArray, internal_Tagged_c3d49};
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::utils::utils::BytecodeOffset;
 
@@ -42,8 +42,8 @@ impl AbstractCode {
     pub unsafe fn SourcePositionTable(
         this: *mut Self,
         isolate: *mut Isolate,
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject> {
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo>,
+    ) -> internal_Tagged_c3d49<TrustedByteArray> {
         let map_object = HeapObject::map(this as *const HeapObject);
         if IsCode(map_object) {
             Code::SourcePositionTable(Self::GetCode(this).op_arrow(), isolate, sfi)
@@ -118,12 +118,12 @@ impl AbstractCode {
     }
 
     #[inline]
-    pub unsafe fn GetCode(this: *mut Self) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+    pub unsafe fn GetCode(this: *mut Self) -> internal_Tagged_c3d49<Code> {
         SbxCast_Code_TrustedObject_Tagged(TrustedCast::<Self, TrustedObject>(this), SourceLocation::CurrentIfDebug())
     }
 
     #[inline]
-    pub unsafe fn GetBytecodeArray(this: *mut Self) -> internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject> {
+    pub unsafe fn GetBytecodeArray(this: *mut Self) -> internal_Tagged_c3d49<BytecodeArray> {
         SbxCast_BytecodeArray_3dec(TrustedCast::<Self, TrustedObject>(this), SourceLocation::CurrentIfDebug())
     }
 
@@ -170,9 +170,6 @@ pub struct AbstractCode {
 }
 
 #[inline]
-pub unsafe fn op_eq(
-    lhs: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
-    rhs: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn op_eq(lhs: internal_Tagged_c3d49<AbstractCode>, rhs: internal_Tagged_c3d49<AbstractCode>) -> bool {
     lhs.base.base.ptr() == rhs.base.base.ptr()
 }

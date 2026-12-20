@@ -30,7 +30,7 @@
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_9194};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::allocation_type;
 use crate::src::copies::base::logging::CmpGTImpl_u32_u32;
@@ -43,21 +43,19 @@ use crate::src::objects::objects::{Brief, Object, op_shl};
 use crate::src::objects::tagged::Tagged_Object;
 use crate::src::utils::ostreams::StdoutStream;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::internal_GetTypeId_TestWithIsolate_417_06a64;
-use crate::test_::unittests::test_utils::{
-    WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithDefaultPlatformMixin, WithInternalIsolateMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithIsolate, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SymbolsTest_Create_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -91,8 +89,8 @@ pub static SymbolsTest_Create_Test_VTABLE: rt::Const<(rt::VTable<SymbolsTest_Cre
 impl SymbolsTest_Create_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) = &raw const SymbolsTest_Create_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -105,17 +103,13 @@ impl SymbolsTest_Create_Test {
         StdoutStream::ctor(os);
         let _os = rt::guard(os);
         for i in 0..kNumSymbols {
-            *(symbols as *mut Handle<Symbol>).offset(i as isize) =
-                Factory::NewSymbol(
-                    Isolate::factory(WithInternalIsolateMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
-                    )),
-                    allocation_type::kOld,
-                );
+            *(symbols as *mut Handle<Symbol>).offset(i as isize) = Factory::NewSymbol(
+                Isolate::factory(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<TestWithIsolate>)),
+                allocation_type::kOld,
+            );
             rt::check!(
                 IsName_Tagged_HeapObject(
                     (*(symbols as *mut Handle<Symbol>).offset(i as isize)).internal_op_deref_const_a21ff().base
@@ -166,14 +160,8 @@ impl SymbolsTest_Create_Test {
                 c"\n".as_ptr(),
             );
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMinorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            std::ptr::null_mut::<Isolate>(),
-        );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            std::ptr::null_mut::<Isolate>(),
-        );
+        TestWithIsolate::InvokeMinorGC(this as *mut TestWithIsolate, std::ptr::null_mut::<Isolate>());
+        TestWithIsolate::InvokeMajorGC(this as *mut TestWithIsolate, std::ptr::null_mut::<Isolate>());
         // All symbols should be distinct.
         for i in 0..kNumSymbols {
             rt::check!(
@@ -222,56 +210,29 @@ pub static SymbolsTest_Create_Test_test_info_: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_SymbolsTest_Create_Test_test_info_() {
     *SymbolsTest_Create_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9194);
-        string::ctor_0(t_1.p(), c"SymbolsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Create".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/objects/symbols-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    46,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/objects/symbols-unittest.cc".as_ptr(),
-                46,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/objects/symbols-unittest.cc".as_ptr(),
-                46,
-            ),
-            unique_ptr_9194::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SymbolsTest_Create_Test>>(TestFactoryImpl::<
-                    SymbolsTest_Create_Test,
-                >::internal_new_71d66(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SymbolsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"Create".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/symbols-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 46);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/objects/symbols-unittest.cc".as_ptr(), 46), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/objects/symbols-unittest.cc".as_ptr(), 46), unique_ptr_9194::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<SymbolsTest_Create_Test>>(TestFactoryImpl::<SymbolsTest_Create_Test>::internal_new_71d66());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl SymbolsTest_Create_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }

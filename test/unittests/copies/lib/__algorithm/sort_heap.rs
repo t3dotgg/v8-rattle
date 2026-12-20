@@ -9,8 +9,7 @@
 // From third_party/libc++/src/include/__algorithm/sort_heap.h
 
 use crate::lib::__algorithm::comp::__Cr___less_9257e;
-use crate::lib::__utility::pair::pair;
-use crate::lib::string::string;
+use crate::lib::__utility::pair::pair_string_Regexp_ptr;
 use crate::src::objects::tagged::Tagged_Object;
 use crate::test_::unittests::copies::lib::__algorithm::pop_heap::{
     __pop_heap_2427, __pop_heap_5dcc, __pop_heap_d8d3, __pop_heap_dc78,
@@ -19,7 +18,6 @@ use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::SnapshotSc
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::regexp_dfa::{
     RegexpDFA_BuildEntireDFA_Lambda_322, RegexpDFA_State_StateTransition,
 };
-use crate::third_party::re2::src::re2::regexp::Regexp;
 use crate::third_party::re2::src::re2::set::RE2_Set_Compile_Lambda;
 
 #[inline]
@@ -39,8 +37,8 @@ pub unsafe fn __sort_heap_e79a(
 
 #[inline]
 pub unsafe fn __sort_heap_5f2b(
-    __first: *mut pair<string, *mut Regexp>,
-    mut __last: *mut pair<string, *mut Regexp>,
+    __first: *mut pair_string_Regexp_ptr,
+    mut __last: *mut pair_string_Regexp_ptr,
     __comp: *mut RE2_Set_Compile_Lambda,
 ) {
     let comp_ref = __comp;

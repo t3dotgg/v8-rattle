@@ -34,8 +34,7 @@ use crate::src::codegen::tnode::{
 };
 use crate::src::common::globals::{branch_hint, goto_hint, int31_t};
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode_HeapObject_1,
-    CodeAssembler_CheckedNode_JSAny_1, CodeAssembler_CheckedNode_Object_1, TypedCodeAssemblerVariable,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode, TypedCodeAssemblerVariable,
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::Handle;
@@ -69,7 +68,7 @@ pub struct ValueUnwrapContext {
 pub type ValueUnwrapContext_Fields = u32;
 impl ValueUnwrapContext {
     pub const kDoneSlot: ValueUnwrapContext_Fields = Context::MIN_CONTEXT_SLOTS;
-    pub const kLength: ValueUnwrapContext_Fields = 3;
+    pub const kLength: ValueUnwrapContext_Fields = Self::kDoneSlot + 1;
 }
 
 impl AsyncBuiltinsAssembler {
@@ -84,10 +83,10 @@ impl AsyncBuiltinsAssembler {
             CodeStubAssembler::AllocateInNewSpace(
                 &raw mut (*this).base.base,
                 AsyncBuiltinsAssembler_AllocateAwaitContext_kAwaitContextSize,
-                Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+                <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
             ),
         );
-        let map = CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
+        let map = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base.base_CodeAssembler,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                 &raw mut (*this).base.base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -253,7 +252,7 @@ impl AsyncBuiltinsAssembler {
             goto_hint::kNone,
         );
         let value_heap_object =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 value,
                 rt::EMPTY.as_ptr(),
@@ -331,7 +330,7 @@ impl AsyncBuiltinsAssembler {
         let task = CodeStubAssembler::Allocate(
             &raw mut (*this).base.base,
             size_of::<AsyncResumeTask>() as i32,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         CodeStubAssembler::StoreMapNoWriteBarrier(&raw mut (*this).base.base, task, root_index::kAsyncResumeTaskMap);
         CodeStubAssembler::StoreObjectField_TNode_Object(
@@ -537,7 +536,7 @@ impl AsyncBuiltinsAssembler {
                 goto_hint::kNone,
             );
             let value_object =
-                CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSAnyNotSmi(&mut CodeAssembler::Cast_T::<JSAny>(
+                <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_JSAnyNotSmi(&mut CodeAssembler::Cast_T::<JSAny>(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     value,
                     rt::EMPTY.as_ptr(),
@@ -762,11 +761,12 @@ impl AsyncBuiltinsAssembler {
             if_perform_promise_then,
             goto_hint::kNone,
         );
-        let js_promise = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSPromise(&mut CodeAssembler::Cast_T::<JSAny>(
-            &raw mut (*this).base.base.base_CodeAssembler,
-            value,
-            rt::EMPTY.as_ptr(),
-        ));
+        let js_promise =
+            <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_JSPromise(&mut CodeAssembler::Cast_T::<JSAny>(
+                &raw mut (*this).base.base.base_CodeAssembler,
+                value,
+                rt::EMPTY.as_ptr(),
+            ));
         let promise_flags = CodeStubAssembler::SmiToInt32(
             &raw mut (*this).base.base,
             CodeStubAssembler::LoadObjectField_Smi(
@@ -944,11 +944,13 @@ impl AsyncBuiltinsAssembler_AwaitWithReusableClosures_Lambda {
         );
         TypedCodeAssemblerVariable::<JSFunction>::op_assign(
             var_on_resolve,
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<HeapObject>(
-                &raw mut (*(*this).this_).base.base.base_CodeAssembler,
-                maybe_resolve,
-                rt::EMPTY.as_ptr(),
-            )),
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_JSFunction(
+                &mut CodeAssembler::Cast_T::<HeapObject>(
+                    &raw mut (*(*this).this_).base.base.base_CodeAssembler,
+                    maybe_resolve,
+                    rt::EMPTY.as_ptr(),
+                ),
+            ),
         );
         TypedCodeAssemblerVariable::<JSFunction>::op_assign(
             var_on_reject,

@@ -5,7 +5,7 @@
 // From src/tasks/cancelable-task.cc, src/tasks/cancelable-task.h
 
 use crate::include::v8_platform::{IdleTask, IdleTask_vtable, Task, Task_vtable};
-use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_ForceState_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7};
 use crate::lib::__atomic::memory_order::{memory_order_acq_rel, memory_order_acquire};
 use crate::lib::__hash_table::{__hash_iterator, __hash_node_6213};
 use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, __hash_map_iterator, unordered_map_usize_Cancelable_ptr};
@@ -252,7 +252,7 @@ pub struct Cancelable_vtable {
 pub struct Cancelable {
     pub vptr: *const rt::Table,
     pub parent_: *mut CancelableTaskManager,
-    pub status_: __Cr_atomic_d82f7<u32, __atomic_base_ForceState_0>,
+    pub status_: __Cr_atomic_d82f7<u32>,
     pub id_: usize,
 }
 
@@ -273,7 +273,7 @@ impl Cancelable {
     pub unsafe fn ctor(this: *mut Self, parent: *mut CancelableTaskManager) {
         (*this).vptr = &raw const Cancelable_VTABLE.0.0.slots as *const rt::Table;
         (*this).parent_ = parent;
-        (*this).status_ = __Cr_atomic_d82f7::<u32, __atomic_base_ForceState_0>::__Cr_new_T_e4ee5(Self::kWaiting);
+        (*this).status_ = <__Cr_atomic_d82f7<u32>>::__Cr_new_T_e4ee5(Self::kWaiting);
         (*this).id_ = CancelableTaskManager::Register(parent, this);
     }
 
@@ -317,7 +317,7 @@ impl Cancelable {
         previous: *mut Cancelable_Status,
     ) -> bool {
         // {compare_exchange_strong} updates {expected}.
-        let success = __atomic_base_ForceState_0::compare_exchange_strong_memory_order(
+        let success = <__Cr___atomic_base_65f19<u32>>::compare_exchange_strong_memory_order(
             &raw mut (*this).status_.base,
             &raw mut expected,
             desired,

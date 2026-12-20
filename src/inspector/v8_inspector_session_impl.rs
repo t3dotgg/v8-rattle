@@ -45,7 +45,7 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::source_location::{__Cr_source_location___impl_value_c0f8d, source_location};
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::kMaxInt;
@@ -174,7 +174,7 @@ impl V8InspectorSessionImpl {
         channel: *mut V8Inspector_ManagedChannel,
         state: StringView,
         clientTrustLevel: V8Inspector_ClientTrustLevel,
-        mut debuggerBarrier: shared_ptr<V8DebuggerBarrier, *mut V8DebuggerBarrier>,
+        mut debuggerBarrier: shared_ptr<V8DebuggerBarrier>,
         embedderState: *mut V8EmbedderState,
     ) -> *mut Self {
         let _debuggerBarrier = rt::guard(&raw mut debuggerBarrier);
@@ -189,7 +189,7 @@ impl V8InspectorSessionImpl {
                 channel,
                 state,
                 clientTrustLevel,
-                shared_ptr::<V8DebuggerBarrier, *mut V8DebuggerBarrier>::__Cr_new_T_8c1f9(&raw mut debuggerBarrier),
+                <shared_ptr<V8DebuggerBarrier>>::__Cr_new_T_8c1f9(&raw mut debuggerBarrier),
                 {
                     *t_2.p() = V8EmbedderState::new_V8EmbedderState_ref(embedderState);
                     t_2.live()
@@ -207,7 +207,7 @@ impl V8InspectorSessionImpl {
         channel: *mut V8Inspector_ManagedChannel,
         savedState: StringView,
         clientTrustLevel: V8Inspector_ClientTrustLevel,
-        mut debuggerBarrier: shared_ptr<V8DebuggerBarrier, *mut V8DebuggerBarrier>,
+        mut debuggerBarrier: shared_ptr<V8DebuggerBarrier>,
         embedderState: *mut V8EmbedderState,
     ) {
         let _debuggerBarrier = rt::guard(&raw mut debuggerBarrier);
@@ -257,7 +257,7 @@ impl V8InspectorSessionImpl {
                 this,
                 &raw mut (*this).base_FrontendChannel,
                 Self::agentState(this, t_3.live()),
-                shared_ptr::<V8DebuggerBarrier, *mut V8DebuggerBarrier>::__Cr_new_T_8c1f9(&raw mut debuggerBarrier),
+                <shared_ptr<V8DebuggerBarrier>>::__Cr_new_T_8c1f9(&raw mut debuggerBarrier),
             );
             unique_ptr_V8RuntimeAgentImpl::reset_V8RuntimeAgentImpl_ptr(&raw mut (*this).m_runtimeAgent, p_2);
         }
@@ -550,32 +550,36 @@ impl V8InspectorSessionImpl {
         ret: *mut DispatchResponse,
         this: *mut Self,
         contextId: i32,
-        injectedScript: *mut shared_ptr<InjectedScript, *mut InjectedScript>,
-        inspectedContext: *mut shared_ptr<InspectedContext, *mut InspectedContext>,
+        injectedScript: *mut shared_ptr<InjectedScript>,
+        inspectedContext: *mut shared_ptr<InspectedContext>,
     ) {
-        shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<InjectedScript>>::__Cr_op_assign_T_9eac1(
             injectedScript,
-            &mut rt::scoped(shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr_new_mutrtcvoid_870db(
-                std::ptr::null_mut::<rt::c_void>(),
-            ))
+            &mut rt::scoped(
+                <shared_ptr<InjectedScript>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>()),
+            )
             .0,
         );
         let mut context = V8InspectorImpl::getContext_i32((*this).m_inspector, (*this).m_contextGroupId, contextId);
         let _context = rt::guard(&raw mut context);
         if !context.__Cr_to_bool_const_8afed() {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Cannot find context with specified id".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"Cannot find context with specified id".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
         }
-        shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<InjectedScript>>::__Cr_op_assign_T_9eac1(
             injectedScript,
             &mut rt::scoped(InspectedContext::getInjectedScript(context.op_arrow(), (*this).m_sessionId)).0,
         );
         if !(*injectedScript).__Cr_to_bool_const_8afed() {
-            shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr_op_assign_T_9eac1(
+            <shared_ptr<InjectedScript>>::__Cr_op_assign_T_9eac1(
                 injectedScript,
                 &mut rt::scoped(InspectedContext::createInjectedScript(context.op_arrow(), (*this).m_sessionId)).0,
             );
@@ -584,7 +588,7 @@ impl V8InspectorSessionImpl {
             }
         }
         if !inspectedContext.is_null() {
-            shared_ptr::<InspectedContext, *mut InspectedContext>::__Cr_op_assign_T_ad9e7(inspectedContext, context);
+            <shared_ptr<InspectedContext>>::__Cr_op_assign_T_ad9e7(inspectedContext, context);
         }
         DispatchResponse::Success(ret);
     }
@@ -601,13 +605,17 @@ impl V8InspectorSessionImpl {
         ret: *mut DispatchResponse,
         this: *mut Self,
         objectId: *mut RemoteObjectIdBase,
-        injectedScript: *mut shared_ptr<InjectedScript, *mut InjectedScript>,
-        inspectedContext: *mut shared_ptr<InspectedContext, *mut InspectedContext>,
+        injectedScript: *mut shared_ptr<InjectedScript>,
+        inspectedContext: *mut shared_ptr<InspectedContext>,
     ) {
         if (*objectId).isolateId() != Self::isolateId(this) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Cannot find context with specified id".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"Cannot find context with specified id".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -692,7 +700,11 @@ impl V8InspectorSessionImpl {
                 {
                     rt::temp!(t_2, String16);
                     rt::temp!(t_3, unique_ptr_StringBuffer);
-                    String16::fromUTF8(t_2.p(), string::__Cr_data_const_40dc9(msg), string::__Cr_size_const_a6eef(msg));
+                    String16::fromUTF8(
+                        t_2.p(),
+                        <basic_string<i8>>::__Cr_data_const_40dc9(msg),
+                        <basic_string<i8>>::__Cr_size_const_a6eef(msg),
+                    );
                     *t_3.p() = StringBufferFrom(t_2.live());
                     unique_ptr_StringBuffer::op_assign_unique_ptr_StringBuffer_ref(error, t_3.live());
                 }
@@ -728,9 +740,9 @@ impl V8InspectorSessionImpl {
             DispatchResponse::v8_crdtp_ctor_DispatchResponse_ref_c1dd8(ret, response);
             return;
         }
-        let mut injectedScript = shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr_new_2f63b();
+        let mut injectedScript = <shared_ptr<InjectedScript>>::__Cr_new_2f63b();
         let _injectedScript = rt::guard(&raw mut injectedScript);
-        let mut inspectedContext = shared_ptr::<InspectedContext, *mut InspectedContext>::__Cr_new_2f63b();
+        let mut inspectedContext = <shared_ptr<InspectedContext>>::__Cr_new_2f63b();
         let _inspectedContext = rt::guard(&raw mut inspectedContext);
         {
             rt::temp!(t_1, DispatchResponse);
@@ -788,9 +800,9 @@ impl V8InspectorSessionImpl {
         groupName: *const String16,
         generatePreview: bool,
     ) -> __Cr_unique_ptr_RemoteObject_46b3c {
-        let mut injectedScript = shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr_new_2f63b();
+        let mut injectedScript = <shared_ptr<InjectedScript>>::__Cr_new_2f63b();
         let _injectedScript = rt::guard(&raw mut injectedScript);
-        let mut inspectedContext = shared_ptr::<InspectedContext, *mut InspectedContext>::__Cr_new_2f63b();
+        let mut inspectedContext = <shared_ptr<InspectedContext>>::__Cr_new_2f63b();
         let _inspectedContext = rt::guard(&raw mut inspectedContext);
         {
             rt::temp!(t_1, DispatchResponse);
@@ -863,9 +875,9 @@ impl V8InspectorSessionImpl {
         table: Local<Object>,
         columns: MaybeLocal<Array>,
     ) -> __Cr_unique_ptr_RemoteObject_46b3c {
-        let mut injectedScript = shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr_new_2f63b();
+        let mut injectedScript = <shared_ptr<InjectedScript>>::__Cr_new_2f63b();
         let _injectedScript = rt::guard(&raw mut injectedScript);
-        let mut inspectedContext = shared_ptr::<InspectedContext, *mut InspectedContext>::__Cr_new_2f63b();
+        let mut inspectedContext = <shared_ptr<InspectedContext>>::__Cr_new_2f63b();
         let _inspectedContext = rt::guard(&raw mut inspectedContext);
         {
             rt::temp!(t_1, DispatchResponse);
@@ -972,7 +984,7 @@ impl V8InspectorSessionImpl {
             let status = ConvertToCBOR(message, &raw mut converted_cbor);
             if !status.ok() {
                 {
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, DispatchResponse);
                     let this_2 = BasicPersistent::<V8Inspector_ManagedChannel, StrongPersistentPolicy>::op_arrow(
                         &raw const (*this).m_channel,
@@ -995,8 +1007,8 @@ impl V8InspectorSessionImpl {
             }
             SpanFrom_T::<u8>(&raw const converted_cbor)
         };
-        rt::local!(associated_data_copy, string);
-        string::ctor(associated_data_copy);
+        rt::local!(associated_data_copy, basic_string<i8>);
+        <basic_string<i8>>::ctor(associated_data_copy);
         let _associated_data_copy = rt::guard(associated_data_copy);
         let associated_data_view: basic_string_view<i8, char_traits_i8> =
             if StringView::is8Bit(&raw const associated_data) {
@@ -1007,14 +1019,14 @@ impl V8InspectorSessionImpl {
             } else {
                 {
                     rt::temp!(t_6, String16);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     String16::utf8(t_5.p(), {
                         toString16(t_6.p(), &raw const associated_data);
                         t_6.live()
                     });
-                    string::__Cr_op_assign_string_ref_7549b(associated_data_copy, t_5.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(associated_data_copy, t_5.live());
                 }
-                string::to_string_view(associated_data_copy)
+                <basic_string<i8>>::to_string_view(associated_data_copy)
             };
         rt::local!(dispatchable, Dispatchable);
         Dispatchable::ctor(
@@ -1626,7 +1638,7 @@ impl V8InspectorSessionImpl {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct V8InspectorSessionImpl_KeepSessionAliveScope {
-    pub m_this: shared_ptr<V8InspectorSessionImpl, *mut V8InspectorSessionImpl>,
+    pub m_this: shared_ptr<V8InspectorSessionImpl>,
 }
 
 impl rt::Destroy for V8InspectorSessionImpl_KeepSessionAliveScope {
@@ -1638,9 +1650,7 @@ impl rt::Destroy for V8InspectorSessionImpl_KeepSessionAliveScope {
 
 impl V8InspectorSessionImpl_KeepSessionAliveScope {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<V8InspectorSessionImpl, *mut V8InspectorSessionImpl>::dtor(&raw mut (*this).m_this);
-    }
+    pub unsafe fn dtor(this: *mut Self) { <shared_ptr<V8InspectorSessionImpl>>::dtor(&raw mut (*this).m_this); }
 
     #[inline]
     pub unsafe fn new(session: *const V8InspectorSessionImpl) -> Self {

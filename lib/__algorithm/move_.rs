@@ -16,12 +16,12 @@ use crate::lib::__algorithm::copy_move_common::{
     __Cr___copy_move_unwrap_iters_T_T_T_89_eb4bb, __Cr___copy_move_unwrap_iters_T_T_T_89_ed5ab,
     __Cr___copy_trivial_impl_T_T_T_58_85ca5, __Cr___copy_trivial_impl_T_T_T_58_c7911,
 };
-use crate::lib::__algorithm::in_out_result::__in_out_result;
+use crate::lib::__algorithm::in_out_result::{__in_out_result, __in_out_result_string_ptr_string_ptr};
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
 use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_178e3, reverse_iterator};
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__utility::pair::pair;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -107,19 +107,19 @@ impl __move_impl__ClassicAlgPolicy {
     #[inline]
     pub unsafe fn call_string_ptr(
         self,
-        mut __first: *mut string,
-        __last: *mut string,
-        mut __result: *mut string,
-    ) -> __in_out_result<*mut string, *mut string> {
+        mut __first: *mut basic_string<i8>,
+        __last: *mut basic_string<i8>,
+        mut __result: *mut basic_string<i8>,
+    ) -> __in_out_result_string_ptr_string_ptr {
         while __first != __last {
-            string::__Cr_op_assign_string_ref_7549b(
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
                 __result,
-                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__first),
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(__first),
             );
             __first = __first.add(1);
             __result = __result.add(1);
         }
-        __in_out_result::<*mut string, *mut string> { __in_: __first, __out_: __result }
+        __in_out_result_string_ptr_string_ptr { __in_: __first, __out_: __result }
     }
 
     /// At this point, the iterators have been unwrapped so any `contiguous_iterator` has been unwrapped to a pointer.

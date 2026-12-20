@@ -10,8 +10,7 @@
 
 use crate::lib::__algorithm::comp::__Cr___less_9257e;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
-use crate::lib::__utility::pair::pair;
-use crate::lib::string::string;
+use crate::lib::__utility::pair::pair_const_string_Counter_ptr;
 use crate::src::d8::copies::lib::__algorithm::make_heap::__make_heap_6fc5;
 use crate::src::d8::copies::lib::__algorithm::sift_down::__sift_down_bde2;
 use crate::src::d8::copies::lib::__algorithm::sort_heap::__sort_heap_d59b;
@@ -19,13 +18,13 @@ use crate::src::d8::d8::Counter;
 
 #[inline]
 pub unsafe fn __partial_sort_impl_91e0(
-    __first: *mut pair<string, *mut Counter>,
-    __middle: *mut pair<string, *mut Counter>,
-    __last: *mut pair<string, *mut Counter>,
+    __first: *mut pair_const_string_Counter_ptr,
+    __middle: *mut pair_const_string_Counter_ptr,
+    __last: *mut pair_const_string_Counter_ptr,
     __comp: *mut __Cr___less_9257e,
-) -> *mut pair<string, *mut Counter> {
+) -> *mut pair_const_string_Counter_ptr {
     if __first == __middle {
-        return _IterOps__ClassicAlgPolicy::next::<*mut pair<string, *mut Counter>>(__middle, __last);
+        return _IterOps__ClassicAlgPolicy::next::<*mut pair_const_string_Counter_ptr>(__middle, __last);
     }
     __make_heap_6fc5(__first, __middle, __comp);
     let len: isize = rt::ptr_diff(__middle, __first);
@@ -43,13 +42,13 @@ pub unsafe fn __partial_sort_impl_91e0(
 
 #[inline]
 pub unsafe fn __partial_sort_833c(
-    __first: *mut pair<string, *mut Counter>,
-    __middle: *mut pair<string, *mut Counter>,
-    __last: *mut pair<string, *mut Counter>,
+    __first: *mut pair_const_string_Counter_ptr,
+    __middle: *mut pair_const_string_Counter_ptr,
+    __last: *mut pair_const_string_Counter_ptr,
     __comp: *mut __Cr___less_9257e,
-) -> *mut pair<string, *mut Counter> {
+) -> *mut pair_const_string_Counter_ptr {
     if __first == __middle {
-        return _IterOps__ClassicAlgPolicy::next::<*mut pair<string, *mut Counter>>(__middle, __last);
+        return _IterOps__ClassicAlgPolicy::next::<*mut pair_const_string_Counter_ptr>(__middle, __last);
     }
     let last_iter = __partial_sort_impl_91e0(__first, __middle, __last, __comp);
     last_iter

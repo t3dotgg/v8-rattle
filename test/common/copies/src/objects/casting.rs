@@ -11,7 +11,7 @@ use crate::src::objects::casting::{Is_d866, internal_CastTraitsImpl_c3f95, inter
 use crate::src::objects::objects::{CastTraits_WasmCapiFunctionData, Object};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Union_Smi_TrustedObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Union_Smi_TrustedObject, internal_Tagged_c3d49};
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::wasm::wasm_objects::{WasmCapiFunctionData, WasmExportedFunctionData};
@@ -48,7 +48,7 @@ pub unsafe fn TryCast_String__Object_Handle(value: Handle<Object>, out: *mut Han
 #[inline]
 pub unsafe fn TryCast_a155(
     value: Tagged_Union_Smi_TrustedObject,
-    out: *mut internal_Tagged_c3d49<WasmCapiFunctionData, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<WasmCapiFunctionData>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_f561(value) {
@@ -75,7 +75,7 @@ pub unsafe fn NullOrIs_97d5(value: Tagged_Union_Smi_TrustedObject) -> bool {
 pub unsafe fn SbxCast_0230(
     value: Tagged_Union_Smi_TrustedObject,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<WasmExportedFunctionData, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<WasmExportedFunctionData> {
     // Under the sandbox attacker model, in-sandbox object Maps can be tampered
     // with, so `Is<To>` is only sound when `From` cannot be a writable
     // in-sandbox HeapObject. Besides TrustedObject, allow Smi (tag-checked) and

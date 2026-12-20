@@ -4,12 +4,12 @@
 //
 // From test/unittests/wasm/wasm-code-pointer-table-unittest.cc
 
-use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7};
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_920d};
 use crate::lib::__vector::vector::vector_WasmCodePointer;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::platform::platform::{Thread, Thread_Options};
 use crate::src::sandbox::segmented_table::SegmentedTable;
 use crate::src::wasm::wasm_code_pointer_table::{
@@ -30,7 +30,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 pub struct BackgroundThread<FunctionType> {
     pub base: Thread,
     pub function_: FunctionType,
-    pub should_stop_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub should_stop_: __Cr_atomic_d82f7<bool>,
 }
 
 #[repr(C)]
@@ -79,12 +79,12 @@ impl BackgroundThread<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lam
         Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(c"BackgroundThread".as_ptr(), 0));
         (*this).base.vptr = &raw const local_BackgroundThread_Lambda_VTABLE_ce6c2.0.0.slots as *const rt::Table;
         (*this).function_ = function;
-        (*this).should_stop_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).should_stop_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
     }
 
     #[inline]
     pub unsafe fn local_Run_f98b8(this: *mut Self) {
-        while !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        while !<__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).should_stop_.base,
             memory_order_seq_cst,
         ) {
@@ -129,12 +129,12 @@ impl BackgroundThread<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lam
         Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(c"BackgroundThread".as_ptr(), 0));
         (*this).base.vptr = &raw const local_BackgroundThread_Lambda_VTABLE_fd1f1.0.0.slots as *const rt::Table;
         (*this).function_ = function;
-        (*this).should_stop_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).should_stop_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
     }
 
     #[inline]
     pub unsafe fn local_Run_7d57b(this: *mut Self) {
-        while !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        while !<__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).should_stop_.base,
             memory_order_seq_cst,
         ) {
@@ -146,7 +146,7 @@ impl BackgroundThread<WasmCodePointerTableTest_ConcurrentSweep_Test_TestBody_Lam
 impl<FunctionType: Copy> BackgroundThread<FunctionType> {
     #[inline]
     pub unsafe fn Stop(this: *mut Self) {
-        __atomic_base_bool_0::store(&raw mut (*this).should_stop_.base, true, memory_order_seq_cst);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).should_stop_.base, true, memory_order_seq_cst);
         Thread::Join(this as *mut Thread);
     }
 }
@@ -332,11 +332,11 @@ pub static WasmCodePointerTableTest_ConcurrentSweep_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_WasmCodePointerTableTest_ConcurrentSweep_Test_test_info_() {
     *WasmCodePointerTableTest_ConcurrentSweep_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_920d);
-        string::ctor_0(t_1.p(), c"WasmCodePointerTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmCodePointerTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConcurrentSweep".as_ptr(),
@@ -346,7 +346,7 @@ pub unsafe fn start_WasmCodePointerTableTest_ConcurrentSweep_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-code-pointer-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

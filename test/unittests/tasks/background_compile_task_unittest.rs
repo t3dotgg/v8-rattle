@@ -15,7 +15,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::semaphore::Semaphore;
@@ -36,7 +36,9 @@ use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::test_::unittests::copies::lib::source_location::__Cr_source_location___impl_value_3a430;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_BackgroundCompileTaskTest;
 use crate::test_::unittests::test_helpers::{CreateSharedFunctionInfo, ScriptResource, SourceCharacterStreamForShared};
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin};
+use crate::test_::unittests::test_utils::{
+    TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -53,7 +55,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAsserti
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BackgroundCompileTaskTest {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
     pub allocator_: *mut AccountingAllocator,
 }
 
@@ -88,16 +90,24 @@ pub static BackgroundCompileTaskTest_VTABLE: rt::Const<(rt::VTable<BackgroundCom
 impl BackgroundCompileTaskTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const BackgroundCompileTaskTest_VTABLE.0.0.slots as *const rt::Table;
-        (*this).allocator_ = Isolate::allocator(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-            this as *const TestWithNativeContext,
-        ));
+        (*this).allocator_ =
+            Isolate::allocator(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
+            ));
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
@@ -191,7 +201,9 @@ impl BackgroundCompileTaskTest_Construct_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let shared = CreateSharedFunctionInfo(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             std::ptr::null_mut::<ScriptResource>(),
         );
         {
@@ -205,7 +217,7 @@ impl BackgroundCompileTaskTest_Construct_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -218,7 +230,7 @@ impl BackgroundCompileTaskTest_Construct_Test {
                             _of: std::marker::PhantomData,
                         },
                         71,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -237,9 +249,10 @@ impl BackgroundCompileTaskTest_Construct_Test {
         let _task =
             rt::scoped(unique_ptr_BackgroundCompileTask::new_165(BackgroundCompileTaskTest::NewBackgroundCompileTask(
                 this as *mut BackgroundCompileTaskTest,
-                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext,
-                ),
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                 shared,
                 (*v8_flags.p()).stack_size.to_i32() as usize,
             )));
@@ -251,11 +264,11 @@ pub static BackgroundCompileTaskTest_Construct_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_BackgroundCompileTaskTest_Construct_Test_test_info_() {
     *BackgroundCompileTaskTest_Construct_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_3921_63921);
-            string::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Construct".as_ptr(),
@@ -265,7 +278,7 @@ pub unsafe fn start_BackgroundCompileTaskTest_Construct_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -349,27 +362,34 @@ impl BackgroundCompileTaskTest_SyntaxError_Test {
             ScriptResource::new(c"^^^".as_ptr(), 3, JSParameterCount(0) as u16),
         );
         let shared = CreateSharedFunctionInfo(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             script,
         );
         let mut task = unique_ptr_BackgroundCompileTask::new_165(BackgroundCompileTaskTest::NewBackgroundCompileTask(
             this as *mut BackgroundCompileTaskTest,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             shared,
             (*v8_flags.p()).stack_size.to_i32() as usize,
         ));
         let _task = rt::guard(&raw mut task);
         BackgroundCompileTask::RunOnMainThread(
             task.op_arrow(),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Compiler::FinalizeBackgroundCompileTask(
                     task.get(),
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    ),
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                     Compiler::KEEP_EXCEPTION,
                 )),
                 expected_result: false,
@@ -378,7 +398,7 @@ impl BackgroundCompileTaskTest_SyntaxError_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -391,7 +411,7 @@ impl BackgroundCompileTaskTest_SyntaxError_Test {
                             _of: std::marker::PhantomData,
                         },
                         86,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_5.p(), &raw const gtest_are_.assertion_result, c"Compiler::FinalizeBackgroundCompileTask( task.get(), isolate(), Compiler::KEEP_EXCEPTION)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_5.live()
                         }),
@@ -403,18 +423,21 @@ impl BackgroundCompileTaskTest_SyntaxError_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Isolate::has_exception(
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    ),
-                )),
+                assertion_result: AssertionResult::new_bool_0(Isolate::has_exception(WithInternalIsolateMixin::<
+                    WithContextMixin<TestWithIsolate>,
+                >::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                ))),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     Message::ctor(t_6.p());
                     let a_7 = t_6.live() as *const Message;
@@ -427,7 +450,7 @@ impl BackgroundCompileTaskTest_SyntaxError_Test {
                             _of: std::marker::PhantomData,
                         },
                         87,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -443,9 +466,10 @@ impl BackgroundCompileTaskTest_SyntaxError_Test {
                 return;
             }
         }
-        Isolate::clear_exception(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-            this as *const TestWithNativeContext,
-        ));
+        Isolate::clear_exception(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>));
     }
 }
 
@@ -453,11 +477,11 @@ pub static BackgroundCompileTaskTest_SyntaxError_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_BackgroundCompileTaskTest_SyntaxError_Test_test_info_() {
     *BackgroundCompileTaskTest_SyntaxError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f6c5);
-        string::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SyntaxError".as_ptr(),
@@ -467,7 +491,7 @@ pub unsafe fn start_BackgroundCompileTaskTest_SyntaxError_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -554,13 +578,15 @@ impl BackgroundCompileTaskTest_CompileAndRun_Test {
                 JSParameterCount(0) as u16,
             ),
         );
-        let f = TestWithNativeContext::RunJS_JSFunction(
-            this as *mut TestWithNativeContext,
+        let f = WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS_JSFunction(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
             script as *mut String__ExternalOneByteStringResource,
         );
         let shared = internal_handle_T_Isolate_ptr_72_3c72b::<SharedFunctionInfo>(
             JSFunction::shared(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -573,7 +599,7 @@ impl BackgroundCompileTaskTest_CompileAndRun_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -586,7 +612,7 @@ impl BackgroundCompileTaskTest_CompileAndRun_Test {
                             _of: std::marker::PhantomData,
                         },
                         106,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -604,22 +630,27 @@ impl BackgroundCompileTaskTest_CompileAndRun_Test {
         }
         let mut task = unique_ptr_BackgroundCompileTask::new_165(BackgroundCompileTaskTest::NewBackgroundCompileTask(
             this as *mut BackgroundCompileTaskTest,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             shared,
             (*v8_flags.p()).stack_size.to_i32() as usize,
         ));
         let _task = rt::guard(&raw mut task);
         BackgroundCompileTask::RunOnMainThread(
             task.op_arrow(),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Compiler::FinalizeBackgroundCompileTask(
                     task.get(),
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    ),
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                     Compiler::KEEP_EXCEPTION,
                 )),
                 expected_result: true,
@@ -628,7 +659,7 @@ impl BackgroundCompileTaskTest_CompileAndRun_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     Message::ctor(t_6.p());
                     let a_7 = t_6.live() as *const Message;
@@ -641,7 +672,7 @@ impl BackgroundCompileTaskTest_CompileAndRun_Test {
                             _of: std::marker::PhantomData,
                         },
                         112,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_9.p(), &raw const gtest_are_.assertion_result, c"Compiler::FinalizeBackgroundCompileTask( task.get(), isolate(), Compiler::KEEP_EXCEPTION)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_9.live()
                         }),
@@ -662,7 +693,7 @@ impl BackgroundCompileTaskTest_CompileAndRun_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -675,7 +706,7 @@ impl BackgroundCompileTaskTest_CompileAndRun_Test {
                             _of: std::marker::PhantomData,
                         },
                         113,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -692,10 +723,11 @@ impl BackgroundCompileTaskTest_CompileAndRun_Test {
             }
         }
         let value = Cast_Smi_Object_Tagged(
-            TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
-                this as *mut TestWithNativeContext,
-                c"f(100);".as_ptr(),
-            )
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<
+                Object,
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>, c"f(100);".as_ptr())
             .internal_op_deref_const_2e33d(),
             SourceLocation::CurrentIfDebug(),
         );
@@ -708,7 +740,7 @@ impl BackgroundCompileTaskTest_CompileAndRun_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -721,7 +753,7 @@ impl BackgroundCompileTaskTest_CompileAndRun_Test {
                             _of: std::marker::PhantomData,
                         },
                         116,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -744,11 +776,11 @@ pub static BackgroundCompileTaskTest_CompileAndRun_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_BackgroundCompileTaskTest_CompileAndRun_Test_test_info_() {
     *BackgroundCompileTaskTest_CompileAndRun_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4ad9);
-        string::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileAndRun".as_ptr(),
@@ -758,7 +790,7 @@ pub unsafe fn start_BackgroundCompileTaskTest_CompileAndRun_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -839,47 +871,54 @@ impl BackgroundCompileTaskTest_CompileFailure_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(raw_script, string);
-        string::ctor_0(raw_script, c"() { var a = ".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(raw_script, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(raw_script, c"() { var a = ".as_ptr(), rt::zeroed!(allocator<i8>));
         let _raw_script = rt::guard(raw_script);
         for _ in 0..10000i32 {
             // TODO(leszeks): Figure out a more "unit-test-y" way of forcing an analysis
             // failure than a binop stack overflow.
 
             // Alternate + and - to avoid n-ary operation nodes.
-            string::op_add_assign_i8_ptr(raw_script, c"'x' + 'x' - ".as_ptr());
+            <basic_string<i8>>::op_add_assign_i8_ptr(raw_script, c"'x' + 'x' - ".as_ptr());
         }
-        string::op_add_assign_i8_ptr(raw_script, c" 'x'; }".as_ptr());
+        <basic_string<i8>>::op_add_assign_i8_ptr(raw_script, c" 'x'; }".as_ptr());
         let script = rt::new_at(
             rt::operator_new(size_of::<ScriptResource>()) as *mut ScriptResource,
             ScriptResource::new(
-                string::__Cr_c_str_const_e0295(raw_script),
-                rt::strlen(string::__Cr_c_str_const_e0295(raw_script)),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(raw_script),
+                rt::strlen(<basic_string<i8>>::__Cr_c_str_const_e0295(raw_script)),
                 JSParameterCount(0) as u16,
             ),
         );
         let shared = CreateSharedFunctionInfo(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             script,
         );
         let mut task = unique_ptr_BackgroundCompileTask::new_165(BackgroundCompileTaskTest::NewBackgroundCompileTask(
             this as *mut BackgroundCompileTaskTest,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             shared,
             100,
         ));
         let _task = rt::guard(&raw mut task);
         BackgroundCompileTask::RunOnMainThread(
             task.op_arrow(),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Compiler::FinalizeBackgroundCompileTask(
                     task.get(),
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    ),
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                     Compiler::KEEP_EXCEPTION,
                 )),
                 expected_result: false,
@@ -888,7 +927,7 @@ impl BackgroundCompileTaskTest_CompileFailure_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -901,7 +940,7 @@ impl BackgroundCompileTaskTest_CompileFailure_Test {
                             _of: std::marker::PhantomData,
                         },
                         138,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_5.p(), &raw const gtest_are_.assertion_result, c"Compiler::FinalizeBackgroundCompileTask( task.get(), isolate(), Compiler::KEEP_EXCEPTION)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_5.live()
                         }),
@@ -913,18 +952,21 @@ impl BackgroundCompileTaskTest_CompileFailure_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Isolate::has_exception(
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    ),
-                )),
+                assertion_result: AssertionResult::new_bool_0(Isolate::has_exception(WithInternalIsolateMixin::<
+                    WithContextMixin<TestWithIsolate>,
+                >::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                ))),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     Message::ctor(t_6.p());
                     let a_7 = t_6.live() as *const Message;
@@ -937,7 +979,7 @@ impl BackgroundCompileTaskTest_CompileFailure_Test {
                             _of: std::marker::PhantomData,
                         },
                         139,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -953,9 +995,10 @@ impl BackgroundCompileTaskTest_CompileFailure_Test {
                 return;
             }
         }
-        Isolate::clear_exception(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-            this as *const TestWithNativeContext,
-        ));
+        Isolate::clear_exception(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>));
     }
 }
 
@@ -963,11 +1006,11 @@ pub static BackgroundCompileTaskTest_CompileFailure_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_BackgroundCompileTaskTest_CompileFailure_Test_test_info_() {
     *BackgroundCompileTaskTest_CompileFailure_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f60d);
-        string::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileFailure".as_ptr(),
@@ -977,7 +1020,7 @@ pub unsafe fn start_BackgroundCompileTaskTest_CompileFailure_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1111,12 +1154,16 @@ impl BackgroundCompileTaskTest_CompileOnBackgroundThread_Test {
             ScriptResource::new(raw_script, rt::strlen(raw_script), JSParameterCount(2) as u16),
         );
         let shared = CreateSharedFunctionInfo(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             script,
         );
         let mut task = unique_ptr_BackgroundCompileTask::new_165(BackgroundCompileTaskTest::NewBackgroundCompileTask(
             this as *mut BackgroundCompileTaskTest,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             shared,
             (*v8_flags.p()).stack_size.to_i32() as usize,
         ));
@@ -1137,9 +1184,10 @@ impl BackgroundCompileTaskTest_CompileOnBackgroundThread_Test {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Compiler::FinalizeBackgroundCompileTask(
                     task.get(),
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    ),
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                     Compiler::KEEP_EXCEPTION,
                 )),
                 expected_result: true,
@@ -1148,7 +1196,7 @@ impl BackgroundCompileTaskTest_CompileOnBackgroundThread_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -1161,7 +1209,7 @@ impl BackgroundCompileTaskTest_CompileOnBackgroundThread_Test {
                             _of: std::marker::PhantomData,
                         },
                         184,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_5.p(), &raw const gtest_are_.assertion_result, c"Compiler::FinalizeBackgroundCompileTask( task.get(), isolate(), Compiler::KEEP_EXCEPTION)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_5.live()
                         }),
@@ -1182,7 +1230,7 @@ impl BackgroundCompileTaskTest_CompileOnBackgroundThread_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     Message::ctor(t_6.p());
                     let a_7 = t_6.live() as *const Message;
@@ -1195,7 +1243,7 @@ impl BackgroundCompileTaskTest_CompileOnBackgroundThread_Test {
                             _of: std::marker::PhantomData,
                         },
                         185,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1219,11 +1267,11 @@ pub static BackgroundCompileTaskTest_CompileOnBackgroundThread_Test_test_info_: 
 
 pub unsafe fn start_BackgroundCompileTaskTest_CompileOnBackgroundThread_Test_test_info_() {
     *BackgroundCompileTaskTest_CompileOnBackgroundThread_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0c0d);
-        string::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileOnBackgroundThread".as_ptr(),
@@ -1233,7 +1281,7 @@ pub unsafe fn start_BackgroundCompileTaskTest_CompileOnBackgroundThread_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1321,13 +1369,15 @@ impl BackgroundCompileTaskTest_EagerInnerFunctions_Test {
                 JSParameterCount(0) as u16,
             ),
         );
-        let f = TestWithNativeContext::RunJS_JSFunction(
-            this as *mut TestWithNativeContext,
+        let f = WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS_JSFunction(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
             script as *mut String__ExternalOneByteStringResource,
         );
         let shared = internal_handle_T_Isolate_ptr_72_3c72b::<SharedFunctionInfo>(
             JSFunction::shared(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1340,7 +1390,7 @@ impl BackgroundCompileTaskTest_EagerInnerFunctions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -1353,7 +1403,7 @@ impl BackgroundCompileTaskTest_EagerInnerFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         203,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1371,22 +1421,27 @@ impl BackgroundCompileTaskTest_EagerInnerFunctions_Test {
         }
         let mut task = unique_ptr_BackgroundCompileTask::new_165(BackgroundCompileTaskTest::NewBackgroundCompileTask(
             this as *mut BackgroundCompileTaskTest,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             shared,
             (*v8_flags.p()).stack_size.to_i32() as usize,
         ));
         let _task = rt::guard(&raw mut task);
         BackgroundCompileTask::RunOnMainThread(
             task.op_arrow(),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Compiler::FinalizeBackgroundCompileTask(
                     task.get(),
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    ),
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                     Compiler::KEEP_EXCEPTION,
                 )),
                 expected_result: true,
@@ -1395,7 +1450,7 @@ impl BackgroundCompileTaskTest_EagerInnerFunctions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     Message::ctor(t_6.p());
                     let a_7 = t_6.live() as *const Message;
@@ -1408,7 +1463,7 @@ impl BackgroundCompileTaskTest_EagerInnerFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         209,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_9.p(), &raw const gtest_are_.assertion_result, c"Compiler::FinalizeBackgroundCompileTask( task.get(), isolate(), Compiler::KEEP_EXCEPTION)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_9.live()
                         }),
@@ -1429,7 +1484,7 @@ impl BackgroundCompileTaskTest_EagerInnerFunctions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -1442,7 +1497,7 @@ impl BackgroundCompileTaskTest_EagerInnerFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         210,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1458,14 +1513,13 @@ impl BackgroundCompileTaskTest_EagerInnerFunctions_Test {
                 return;
             }
         }
-        let e = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(TestWithNativeContext::RunJS::<
-            JSFunction,
-            WithDefaultPlatformMixin<Test>,
-            0,
-        >(
-            this as *mut TestWithNativeContext,
-            c"f();".as_ptr(),
-        ));
+        let e =
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(WithInternalIsolateMixin::<
+                WithContextMixin<TestWithIsolate>,
+            >::RunJS::<JSFunction, WithDefaultPlatformMixin<Test>, 0>(
+                this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                c"f();".as_ptr(),
+            ));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
@@ -1477,7 +1531,7 @@ impl BackgroundCompileTaskTest_EagerInnerFunctions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -1490,7 +1544,7 @@ impl BackgroundCompileTaskTest_EagerInnerFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         214,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1513,11 +1567,11 @@ pub static BackgroundCompileTaskTest_EagerInnerFunctions_Test_test_info_: rt::La
 
 pub unsafe fn start_BackgroundCompileTaskTest_EagerInnerFunctions_Test_test_info_() {
     *BackgroundCompileTaskTest_EagerInnerFunctions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7192);
-        string::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EagerInnerFunctions".as_ptr(),
@@ -1527,7 +1581,7 @@ pub unsafe fn start_BackgroundCompileTaskTest_EagerInnerFunctions_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1617,13 +1671,15 @@ impl BackgroundCompileTaskTest_LazyInnerFunctions_Test {
                 JSParameterCount(0) as u16,
             ),
         );
-        let f = TestWithNativeContext::RunJS_JSFunction(
-            this as *mut TestWithNativeContext,
+        let f = WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS_JSFunction(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
             script as *mut String__ExternalOneByteStringResource,
         );
         let shared = internal_handle_T_Isolate_ptr_72_3c72b::<SharedFunctionInfo>(
             JSFunction::shared(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1636,7 +1692,7 @@ impl BackgroundCompileTaskTest_LazyInnerFunctions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -1649,7 +1705,7 @@ impl BackgroundCompileTaskTest_LazyInnerFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         231,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1667,7 +1723,9 @@ impl BackgroundCompileTaskTest_LazyInnerFunctions_Test {
         }
         let mut task = unique_ptr_BackgroundCompileTask::new_165(BackgroundCompileTaskTest::NewBackgroundCompileTask(
             this as *mut BackgroundCompileTaskTest,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             shared,
             (*v8_flags.p()).stack_size.to_i32() as usize,
         ));
@@ -1676,15 +1734,18 @@ impl BackgroundCompileTaskTest_LazyInnerFunctions_Test {
 
         BackgroundCompileTask::RunOnMainThread(
             task.op_arrow(),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Compiler::FinalizeBackgroundCompileTask(
                     task.get(),
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    ),
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                     Compiler::KEEP_EXCEPTION,
                 )),
                 expected_result: true,
@@ -1693,7 +1754,7 @@ impl BackgroundCompileTaskTest_LazyInnerFunctions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     Message::ctor(t_6.p());
                     let a_7 = t_6.live() as *const Message;
@@ -1706,7 +1767,7 @@ impl BackgroundCompileTaskTest_LazyInnerFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         239,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_9.p(), &raw const gtest_are_.assertion_result, c"Compiler::FinalizeBackgroundCompileTask( task.get(), isolate(), Compiler::KEEP_EXCEPTION)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_9.live()
                         }),
@@ -1727,7 +1788,7 @@ impl BackgroundCompileTaskTest_LazyInnerFunctions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -1740,7 +1801,7 @@ impl BackgroundCompileTaskTest_LazyInnerFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         240,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1756,14 +1817,13 @@ impl BackgroundCompileTaskTest_LazyInnerFunctions_Test {
                 return;
             }
         }
-        let e = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(TestWithNativeContext::RunJS::<
-            JSFunction,
-            WithDefaultPlatformMixin<Test>,
-            0,
-        >(
-            this as *mut TestWithNativeContext,
-            c"f();".as_ptr(),
-        ));
+        let e =
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(WithInternalIsolateMixin::<
+                WithContextMixin<TestWithIsolate>,
+            >::RunJS::<JSFunction, WithDefaultPlatformMixin<Test>, 0>(
+                this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                c"f();".as_ptr(),
+            ));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(SharedFunctionInfo::is_compiled(
@@ -1775,7 +1835,7 @@ impl BackgroundCompileTaskTest_LazyInnerFunctions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -1788,7 +1848,7 @@ impl BackgroundCompileTaskTest_LazyInnerFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         244,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1811,11 +1871,11 @@ pub static BackgroundCompileTaskTest_LazyInnerFunctions_Test_test_info_: rt::Lat
 
 pub unsafe fn start_BackgroundCompileTaskTest_LazyInnerFunctions_Test_test_info_() {
     *BackgroundCompileTaskTest_LazyInnerFunctions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b225_9b225);
-        string::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BackgroundCompileTaskTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LazyInnerFunctions".as_ptr(),
@@ -1825,7 +1885,7 @@ pub unsafe fn start_BackgroundCompileTaskTest_LazyInnerFunctions_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/tasks/background-compile-task-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

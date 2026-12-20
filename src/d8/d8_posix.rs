@@ -22,7 +22,7 @@ use crate::include::v8_value::Value;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::optional_UniqueArray_i8;
 use crate::lib::netinet::in_::sockaddr_in;
-use crate::lib::string::{string, strrchr_i8_ptr_i32_53531};
+use crate::lib::string::{basic_string, strrchr_i8_ptr_i32_53531};
 use crate::lib::x86_64_linux_gnu::bits::byteswap::{__bswap_16, __bswap_32};
 use crate::lib::x86_64_linux_gnu::bits::siginfo_consts::{CLD_EXITED, CLD_KILLED};
 use crate::lib::x86_64_linux_gnu::bits::socket::sockaddr;
@@ -914,14 +914,14 @@ impl Shell {
         rt::memset_inline(serv_addr as *mut rt::c_void, 0i32, size_of::<sockaddr_in>());
         (*serv_addr).sin_family = 2;
         (*serv_addr).sin_addr.s_addr = __bswap_32(0x7f000001);
-        (*serv_addr).sin_port = __bswap_16(ShellOptions_DisallowReassignment::<i32, false>::to_i32(
+        (*serv_addr).sin_port = __bswap_16(<ShellOptions_DisallowReassignment<i32>>::to_i32(
             &raw const (*Shell_options.p()).read_from_tcp_port,
         ) as u16);
         if connect(sockfd, serv_addr as *const sockaddr, size_of::<sockaddr_in>() as u32) < 0 {
             rt::fprintf(
                 *stderr.p(),
                 c"Failed to connect to localhost:%d\n".as_ptr(),
-                rt::va!(ShellOptions_DisallowReassignment::<i32, false>::get(
+                rt::va!(<ShellOptions_DisallowReassignment<i32>>::get(
                     &raw const (*Shell_options.p()).read_from_tcp_port
                 )),
             );
@@ -956,7 +956,7 @@ impl Shell {
                     c"Failed to send %s to localhost:%d\n".as_ptr(),
                     rt::va!(
                         name,
-                        ShellOptions_DisallowReassignment::<i32, false>::get(
+                        <ShellOptions_DisallowReassignment<i32>>::get(
                             &raw const (*Shell_options.p()).read_from_tcp_port
                         )
                     ),
@@ -979,9 +979,7 @@ impl Shell {
                 c"Failed to receive %s's length from localhost:%d\n".as_ptr(),
                 rt::va!(
                     name,
-                    ShellOptions_DisallowReassignment::<i32, false>::get(
-                        &raw const (*Shell_options.p()).read_from_tcp_port
-                    )
+                    <ShellOptions_DisallowReassignment<i32>>::get(&raw const (*Shell_options.p()).read_from_tcp_port)
                 ),
             );
             close(sockfd);
@@ -997,9 +995,7 @@ impl Shell {
                 rt::va!(
                     file_length,
                     name,
-                    ShellOptions_DisallowReassignment::<i32, false>::get(
-                        &raw const (*Shell_options.p()).read_from_tcp_port
-                    )
+                    <ShellOptions_DisallowReassignment<i32>>::get(&raw const (*Shell_options.p()).read_from_tcp_port)
                 ),
             );
             close(sockfd);
@@ -1007,15 +1003,15 @@ impl Shell {
             return;
         }
         // Allocate the output array.
-        let mut chars = rt::room!(UniqueArray<i8, *mut i8>);
-        UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(&raw mut chars, file_length as usize);
+        let mut chars = rt::room!(UniqueArray<i8>);
+        <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(&raw mut chars, file_length as usize);
         let _chars = rt::guard(&raw mut chars);
         // Now keep receiving and copying until the whole file is received.
         let mut total_received: isize = 0;
         while total_received < file_length as isize {
             received = recv(
                 sockfd,
-                UniqueArray::<i8, *mut i8>::data(&raw const chars).offset(total_received) as *mut rt::c_void,
+                <UniqueArray<i8>>::data(&raw const chars).offset(total_received) as *mut rt::c_void,
                 (file_length as isize).wrapping_sub(total_received) as usize,
                 0,
             );
@@ -1025,7 +1021,7 @@ impl Shell {
                     c"Failed to receive %s from localhost:%d\n".as_ptr(),
                     rt::va!(
                         name,
-                        ShellOptions_DisallowReassignment::<i32, false>::get(
+                        <ShellOptions_DisallowReassignment<i32>>::get(
                             &raw const (*Shell_options.p()).read_from_tcp_port
                         )
                     ),
@@ -1190,13 +1186,13 @@ impl Shell {
         );
     }
 
-    pub unsafe fn ChangeWorkingDirectory(path: *const string, print_error: bool) -> bool {
-        let success = chdir(string::__Cr_c_str_const_e0295(path)) == 0;
+    pub unsafe fn ChangeWorkingDirectory(path: *const basic_string<i8>, print_error: bool) -> bool {
+        let success = chdir(<basic_string<i8>>::__Cr_c_str_const_e0295(path)) == 0;
         if !success && print_error {
             rt::fprintf(
                 *stderr.p(),
                 c"Failed to change directory to %s: %s\n".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295(path), strerror(*__errno_location())),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(path), strerror(*__errno_location())),
             );
         }
         success

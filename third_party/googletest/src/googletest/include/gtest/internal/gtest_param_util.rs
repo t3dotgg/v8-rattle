@@ -29,6 +29,7 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/internal/gtest-param-util.h
 
+use crate::lib::__bit_reference::__bit_iterator;
 use crate::lib::__filesystem::path::path;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::allocator::allocator;
@@ -36,46 +37,25 @@ use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, __Cr_unique_ptr_3dab3, __Cr_unique_ptr_b9cf3};
 use crate::lib::__split_buffer::__Cr___split_buffer_03b59;
 use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_4200};
+use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::map::map_string_1d64;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_tuple_273e7, __Cr_tuple_5e5fd};
 use crate::lib::unordered_map::unordered_map_string_usize;
 use crate::opaque::SharedFlagTag;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
-use crate::src::compiler::simplified_operator::ElementAccess;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
-use crate::src::runtime::runtime::Runtime_FunctionId;
 use crate::src::wasm::value_type::{IndependentHeapType, IndependentValueType, ValueType};
-use crate::src::wasm::wasm_module::AddressType;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::Test;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, TestFactoryBase, internal_FlatTuple_38d85, internal_FlatTuple_66f09, internal_FlatTuple_6abb3,
-    internal_FlatTuple_9f48f, internal_FlatTuple_d9169,
+    CodeLocation, TestFactoryBase, internal_FlatTuple_66f09,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::IsAlNum;
 use crate::third_party::libc__::src::src::string::to_string_usize;
 #[cfg(feature = "unittests")]
-use crate::lib::__iterator::wrap_iter::__wrap_iter_const_SharedFlag_ptr;
-#[cfg(feature = "unittests")]
-use crate::lib::__vector::vector::vector_SharedFlag;
-#[cfg(feature = "unittests")]
 use crate::lib::tuple::{
     tuple_016c, tuple_ParameterType_i32, tuple_ValueType_SharedFlag, tuple_ValueType_bool_SharedFlag, tuple_bool_bool,
-    tuple_ce01, tuple_d5eb, tuple_i32_TestCaseData,
-};
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::base::utils::random_number_generator_unittest::{
-    RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test,
-    RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test,
-    RandomNumberGeneratorTest_NextIntWithMaxValue_Test, RandomNumberGeneratorTest_NextSample0_Test,
-    RandomNumberGeneratorTest_NextSample1_Test, RandomNumberGeneratorTest_NextSampleHalf_Test,
-    RandomNumberGeneratorTest_NextSampleLessThanHalf_Test, RandomNumberGeneratorTest_NextSampleMax_Test,
-    RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test, RandomNumberGeneratorTest_NextSampleSlow0_Test,
-    RandomNumberGeneratorTest_NextSampleSlow1_Test, RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test,
-    RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test, RandomNumberGeneratorTest_NextSampleSlowExcluded_Test,
-    RandomNumberGeneratorTest_NextSampleSlowHalf_Test, RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test,
-    RandomNumberGeneratorTest_NextSampleSlowMax_Test, RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::backend::turboshaft_instruction_selector_unittest::{
@@ -83,73 +63,31 @@ use crate::test_::unittests::compiler::backend::turboshaft_instruction_selector_
     TurboshaftInstructionSelectorPhiTest_SingleInput_Test,
 };
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::compiler::common_operator_unittest::{
-    CommonSharedOperatorTest_InstancesAreGloballyShared_Test, CommonSharedOperatorTest_NumberOfInputsAndOutputs_Test,
-    CommonSharedOperatorTest_OpcodeIsCorrect_Test, CommonSharedOperatorTest_Properties_Test, SharedOperator,
-};
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::compiler::js_operator_unittest::{
-    JSSharedOperatorTest_InstancesAreGloballyShared_Test, JSSharedOperatorTest_NumberOfInputsAndOutputs_Test,
-    JSSharedOperatorTest_OpcodeIsCorrect_Test, JSSharedOperatorTest_Properties_Test,
-};
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::compiler::machine_operator_unittest::{
-    MachineLoadOperatorTest_InstancesAreGloballyShared_Test, MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test,
-    MachineLoadOperatorTest_OpcodeIsCorrect_Test, MachineLoadOperatorTest_ParameterIsCorrect_Test,
-    MachineStoreOperatorTest_InstancesAreGloballyShared_Test, MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test,
-    MachineStoreOperatorTest_OpcodeIsCorrect_Test, MachineStoreOperatorTest_ParameterIsCorrect_Test,
-};
-#[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::regalloc::register_allocator_unittest::{
     ParameterType, SlotConstraintTest_SlotConstraint_Test,
 };
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::compiler::simplified_operator_unittest::{
-    PureOperator, SimplifiedElementAccessOperatorTest_LoadElement_Test,
-    SimplifiedElementAccessOperatorTest_StoreElement_Test, SimplifiedPureOperatorTest_InstancesAreGloballyShared_Test,
-    SimplifiedPureOperatorTest_NumberOfInputsAndOutputs_Test, SimplifiedPureOperatorTest_OpcodeIsCorrect_Test,
-    SimplifiedPureOperatorTest_Properties_Test,
-};
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::compiler::turboshaft::loop_unrolling_analyzer_unittest::{
-    BoundedLoop, BoundedPartialLoop, LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test,
-    LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test,
-    LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test,
-    LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test,
-};
-#[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::x64::turboshaft_instruction_selector_x64_unittest::{
-    AddOrSub128, ArchShuffle, BinaryOperation, LoadWithToInt64Extension, MachInst2, MemoryAccess, OverflowBinopOp,
-    ShuffleWithZeroInput, SwizzleConstants, TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Aliasing_Test,
+    AddOrSub128, LoadWithToInt64Extension, TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Aliasing_Test,
     TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Immediate_Test,
     TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128UsesSameLoadForBothHalves_Test,
     TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128WithBothMemoryOperands_Test,
     TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128WithMemoryOperandHigh_Test,
     TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128_Test,
-    TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfNotZeroWithParameters_Test,
-    TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfOverflowWithLoop_Test,
-    TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfZeroWithParameters_Test,
     TurboshaftInstructionSelectorChangeInt32ToInt64Test_ChangeInt32ToInt64WithLoad_Test,
-    TurboshaftInstructionSelectorChangeUint32ToUint64Test_ChangeUint32ToUint64_Test,
-    TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test_Parameter_Test,
-    TurboshaftInstructionSelectorMemoryAccessTest_LoadWithParameters_Test,
-    TurboshaftInstructionSelectorMemoryAccessTest_StoreWithParameters_Test,
-    TurboshaftInstructionSelectorSIMDArchShuffleTest_SIMDArchShuffle_Test,
-    TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest_SIMDShuffleWithZeroInputTest_Test,
-    TurboshaftInstructionSelectorSIMDSwizzleConstantTest_SimdSwizzleConstant_Test,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::tuple::{
-    __tuple_impl_0ea6, __tuple_impl_18a7, __tuple_impl_2e16, __tuple_impl_3997, __tuple_impl_41a1, __tuple_impl_4a60,
-    __tuple_impl_4bb0, __tuple_impl_54c6, __tuple_impl_5574, __tuple_impl_61f3, __tuple_impl_6726, __tuple_impl_6eff,
-    __tuple_impl_8fc7, __tuple_impl_93ac, __tuple_impl_9678, __tuple_impl_a0af, __tuple_impl_a31b, __tuple_impl_a9e2,
-    __tuple_impl_b216, __tuple_impl_ba7c, __tuple_impl_cf36, __tuple_impl_e5b3, __tuple_impl_e850, __tuple_impl_f856,
-    __tuple_impl_fb7f,
+    __tuple_impl_0ea6, __tuple_impl_18a7, __tuple_impl_1de0, __tuple_impl_2e16, __tuple_impl_3997, __tuple_impl_41a1,
+    __tuple_impl_4a60, __tuple_impl_4bb0, __tuple_impl_54c6, __tuple_impl_5574, __tuple_impl_61f3, __tuple_impl_6726,
+    __tuple_impl_6eff, __tuple_impl_8fc7, __tuple_impl_93ac, __tuple_impl_9678, __tuple_impl_a0af, __tuple_impl_a31b,
+    __tuple_impl_a9e2, __tuple_impl_b216, __tuple_impl_ba7c, __tuple_impl_cf36, __tuple_impl_e5b3, __tuple_impl_e850,
+    __tuple_impl_f856, __tuple_impl_fb7f, __tuple_impl_fff3,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    FlatTupleBase_0f0a, FlatTupleBase_15f7, FlatTupleBase_395a, FlatTupleBase_64b5, FlatTupleBase_888a,
-    FlatTupleBase_a441, FlatTupleBase_a9f8, FlatTupleBase_cb6c,
+    FlatTupleBase_0f0a, FlatTupleBase_15f7, FlatTupleBase_395a, FlatTupleBase_563e, FlatTupleBase_64b5,
+    FlatTupleBase_888a, FlatTupleBase_a441, FlatTupleBase_a9f8, FlatTupleBase_cb6c, FlatTupleBase_f06c,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::execution::microtask_queue_unittest::{
@@ -164,50 +102,22 @@ use crate::test_::unittests::execution::microtask_queue_unittest::{
     MicrotaskQueueTest_VisitRoot_Test,
 };
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::flags::flag_definitions_unittest::{
-    ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test,
-    ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test, FlagAndName,
-};
-#[cfg(feature = "unittests")]
 use crate::test_::unittests::interpreter::bytecode_generator_unittest::{
     BytecodeGeneratorTest_CompilationMatchesExpectation_Test, BytecodeGeneratorTest_ExpectationNonEmpty_Test,
 };
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::interpreter::source_positions_unittest::{
-    SourcePositionTest_SourcePositionsEquivalent_Test, TestCaseData,
-};
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::sandbox::bytecode_verifier_unittest::BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test;
+use crate::test_::unittests::interpreter::source_positions_unittest::TestCaseData;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::wasm::function_body_decoder_unittest::{
     FunctionBodyDecoderTestAtomicInvalidPacked_Array_Test, FunctionBodyDecoderTestAtomicInvalidPacked_Struct_Test,
     FunctionBodyDecoderTestAtomicInvalid_Array_Test, FunctionBodyDecoderTestAtomicInvalid_Struct_Test,
     FunctionBodyDecoderTestAtomicRMWInvalid_Array_Test, FunctionBodyDecoderTestAtomicRMWInvalid_Struct_Test,
-    FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test,
-    FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test,
-    FunctionBodyDecoderTestOnBothMemoryTypes_AddressTypes_Test,
-    FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test,
-    FunctionBodyDecoderTestOnBothMemoryTypes_MemoryGrow_Test, FunctionBodyDecoderTestOnBothMemoryTypes_MemorySize_Test,
-    FunctionBodyDecoderTestTable64_Table64CallIndirect_Test,
-    FunctionBodyDecoderTestTable64_Table64CopyDifferentTypes_Test, FunctionBodyDecoderTestTable64_Table64Copy_Test,
-    FunctionBodyDecoderTestTable64_Table64Fill_Test, FunctionBodyDecoderTestTable64_Table64Get_Test,
-    FunctionBodyDecoderTestTable64_Table64Grow_Test, FunctionBodyDecoderTestTable64_Table64Init_Test,
-    FunctionBodyDecoderTestTable64_Table64ReturnCallIndirect_Test, FunctionBodyDecoderTestTable64_Table64Set_Test,
-    FunctionBodyDecoderTestTable64_Table64Size_Test,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::wasm::memory_protection_unittest::ParameterizedMemoryProtectionTestWithSignalHandling_TestSignalHandler_Test;
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::wasm::trap_handler_native_unittest::{
-    TrapHandlerStyle, TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test,
-    TrapHandlerTest_TestCrashInWasmWrongCrashType_Test, TrapHandlerTest_TestReleaseHandlerData_Test,
-    TrapHandlerTest_TestTrapHandlerRecovery_Test,
-};
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::wasm::wasm_usecounters::{
-    CompileType, WasmUseCounterTest_Memory64AndRefTypes_Test, WasmUseCounterTest_Memory64_Test,
-    WasmUseCounterTest_Memory64_Twice_Test, WasmUseCounterTest_RefTest_Test, WasmUseCounterTest_SimpleModule_Test,
-    WasmUseCounterTest_StructNew_Test,
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
+    internal_FlatTuple_38d85, internal_FlatTuple_6abb3, internal_FlatTuple_9f48f, internal_FlatTuple_d9169,
 };
 
 // Type and function utilities for implementing parameterized tests.
@@ -365,7 +275,7 @@ pub type ParamGenerator_SharedFlag = ParamGenerator<StrongAlias<SharedFlagTag, b
 /// class ValuesInIteratorRangeGenerator
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ValuesInIteratorRangeGenerator<T, U> {
+pub struct ValuesInIteratorRangeGenerator<T, U = __Cr_vector_a38e9<T, allocator<T>>> {
     pub base: ParamGeneratorInterface<T>,
     pub container_: U,
     pub _of: std::marker::PhantomData<T>,
@@ -373,7 +283,7 @@ pub struct ValuesInIteratorRangeGenerator<T, U> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ValuesInIteratorRangeGenerator_vtable<T, U> {
+pub struct ValuesInIteratorRangeGenerator_vtable<T, U = __Cr_vector_a38e9<T, allocator<T>>> {
     pub destroy: unsafe fn(*mut ValuesInIteratorRangeGenerator<T, U>),
     pub delete: unsafe fn(*mut ValuesInIteratorRangeGenerator<T, U>),
     pub Begin: unsafe fn(*const ValuesInIteratorRangeGenerator<T, U>) -> *mut ParamIteratorInterface<T>,
@@ -381,18 +291,15 @@ pub struct ValuesInIteratorRangeGenerator_vtable<T, U> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_SharedFlag =
-    ValuesInIteratorRangeGenerator<StrongAlias<SharedFlagTag, bool>, vector_SharedFlag>;
+pub type ValuesInIteratorRangeGenerator_SharedFlag = ValuesInIteratorRangeGenerator<StrongAlias<SharedFlagTag, bool>>;
 
-#[cfg(feature = "unittests")]
 pub type ValuesInIteratorRangeGenerator_SharedFlag_vtable =
-    ValuesInIteratorRangeGenerator_vtable<StrongAlias<SharedFlagTag, bool>, vector_SharedFlag>;
+    ValuesInIteratorRangeGenerator_vtable<StrongAlias<SharedFlagTag, bool>>;
 
 /// class ValuesInIteratorRangeGenerator::Iterator
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ValuesInIteratorRangeGenerator_Iterator_<T, U> {
+pub struct ValuesInIteratorRangeGenerator_Iterator_<T, U = __wrap_iter<*const T>> {
     pub base: ParamIteratorInterface<T>,
     pub base_: *const ParamGeneratorInterface<T>,
     pub iterator_: U,
@@ -404,9 +311,12 @@ pub struct ValuesInIteratorRangeGenerator_Iterator_<T, U> {
     pub value_: __Cr_unique_ptr_b9cf3<T>,
 }
 
+pub type ValuesInIteratorRangeGenerator_bool_Iterator_ =
+    ValuesInIteratorRangeGenerator_Iterator_<bool, __bit_iterator<vector_bool, true>>;
+
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ValuesInIteratorRangeGenerator_Iterator__vtable<T, U> {
+pub struct ValuesInIteratorRangeGenerator_Iterator__vtable<T, U = __wrap_iter<*const T>> {
     pub destroy: unsafe fn(*mut ValuesInIteratorRangeGenerator_Iterator_<T, U>),
     pub delete: unsafe fn(*mut ValuesInIteratorRangeGenerator_Iterator_<T, U>),
     pub BaseGenerator:
@@ -418,33 +328,14 @@ pub struct ValuesInIteratorRangeGenerator_Iterator__vtable<T, U> {
         unsafe fn(*const ValuesInIteratorRangeGenerator_Iterator_<T, U>, *const ParamIteratorInterface<T>) -> bool,
 }
 
-pub type ValuesInIteratorRangeGenerator_i32_Iterator_ =
-    ValuesInIteratorRangeGenerator_Iterator_<i32, __wrap_iter<*const i32>>;
+pub type ValuesInIteratorRangeGenerator_bool_Iterator__vtable =
+    ValuesInIteratorRangeGenerator_Iterator__vtable<bool, __bit_iterator<vector_bool, true>>;
 
-pub type ValuesInIteratorRangeGenerator_i32_Iterator__vtable =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<i32, __wrap_iter<*const i32>>;
-
-pub type ValuesInIteratorRangeGenerator_path_Iterator_ =
-    ValuesInIteratorRangeGenerator_Iterator_<path, __wrap_iter<*const path>>;
-
-pub type ValuesInIteratorRangeGenerator_path_Iterator__vtable =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<path, __wrap_iter<*const path>>;
-
-#[cfg(feature = "unittests")]
 pub type ValuesInIteratorRangeGenerator_SharedFlag_Iterator_ =
-    ValuesInIteratorRangeGenerator_Iterator_<StrongAlias<SharedFlagTag, bool>, __wrap_iter_const_SharedFlag_ptr>;
+    ValuesInIteratorRangeGenerator_Iterator_<StrongAlias<SharedFlagTag, bool>>;
 
-#[cfg(feature = "unittests")]
 pub type ValuesInIteratorRangeGenerator_SharedFlag_Iterator__vtable =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<StrongAlias<SharedFlagTag, bool>, __wrap_iter_const_SharedFlag_ptr>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_FlagAndName_Iterator_ =
-    ValuesInIteratorRangeGenerator_Iterator_<FlagAndName, __wrap_iter<*const FlagAndName>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_FlagAndName_Iterator__vtable =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<FlagAndName, __wrap_iter<*const FlagAndName>>;
+    ValuesInIteratorRangeGenerator_Iterator__vtable<StrongAlias<SharedFlagTag, bool>>;
 
 pub type ValuesInIteratorRangeGenerator_MachineRepresentation_Iterator_ =
     ValuesInIteratorRangeGenerator_Iterator_<u8, __wrap_iter<*const u8>>;
@@ -452,182 +343,19 @@ pub type ValuesInIteratorRangeGenerator_MachineRepresentation_Iterator_ =
 pub type ValuesInIteratorRangeGenerator_MachineRepresentation_Iterator__vtable =
     ValuesInIteratorRangeGenerator_Iterator__vtable<u8, __wrap_iter<*const u8>>;
 
-pub type ValuesInIteratorRangeGenerator_MachineType_Iterator_ =
-    ValuesInIteratorRangeGenerator_Iterator_<MachineType, __wrap_iter<*const MachineType>>;
-
-pub type ValuesInIteratorRangeGenerator_MachineType_Iterator__vtable =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<MachineType, __wrap_iter<*const MachineType>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator_ =
-    ValuesInIteratorRangeGenerator_Iterator_<MicrotaskQueueTestConfig, __wrap_iter<*const MicrotaskQueueTestConfig>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_MicrotaskQueueTestConfig_Iterator__vtable =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<
-        MicrotaskQueueTestConfig,
-        __wrap_iter<*const MicrotaskQueueTestConfig>,
-    >;
-
-pub type ValuesInIteratorRangeGenerator_ElementAccess_Iterator_ =
-    ValuesInIteratorRangeGenerator_Iterator_<ElementAccess, __wrap_iter<*const ElementAccess>>;
-
-pub type ValuesInIteratorRangeGenerator_ElementAccess_Iterator__vtable =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<ElementAccess, __wrap_iter<*const ElementAccess>>;
-
-#[cfg(feature = "unittests")]
-pub type internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__9349c =
-    ValuesInIteratorRangeGenerator_Iterator_<SharedOperator, __wrap_iter<*const SharedOperator>>;
-
-#[cfg(feature = "unittests")]
-pub type internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__vtable_c4368 =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<SharedOperator, __wrap_iter<*const SharedOperator>>;
-
-#[cfg(feature = "unittests")]
-pub type internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__5fc5a =
-    ValuesInIteratorRangeGenerator_Iterator_<
-        crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-        __wrap_iter<*const crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>,
-    >;
-
-#[cfg(feature = "unittests")]
-pub type internal_ValuesInIteratorRangeGenerator_SharedOperator_Iterator__vtable_bdb3d =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<
-        crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-        __wrap_iter<*const crate::test_::unittests::compiler::js_operator_unittest::SharedOperator>,
-    >;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_PureOperator_Iterator_ =
-    ValuesInIteratorRangeGenerator_Iterator_<PureOperator, __wrap_iter<*const PureOperator>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_PureOperator_Iterator__vtable =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<PureOperator, __wrap_iter<*const PureOperator>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_BinaryOperation_Iterator_ =
-    ValuesInIteratorRangeGenerator_Iterator_<BinaryOperation, __wrap_iter<*const BinaryOperation>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_BinaryOperation_Iterator__vtable =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<BinaryOperation, __wrap_iter<*const BinaryOperation>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator_ =
-    ValuesInIteratorRangeGenerator_Iterator_<LoadWithToInt64Extension, __wrap_iter<*const LoadWithToInt64Extension>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_LoadWithToInt64Extension_Iterator__vtable =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<
-        LoadWithToInt64Extension,
-        __wrap_iter<*const LoadWithToInt64Extension>,
-    >;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_MachInst2_Iterator_ =
-    ValuesInIteratorRangeGenerator_Iterator_<MachInst2, __wrap_iter<*const MachInst2>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_MachInst2_Iterator__vtable =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<MachInst2, __wrap_iter<*const MachInst2>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_MemoryAccess_Iterator_ =
-    ValuesInIteratorRangeGenerator_Iterator_<MemoryAccess, __wrap_iter<*const MemoryAccess>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_MemoryAccess_Iterator__vtable =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<MemoryAccess, __wrap_iter<*const MemoryAccess>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_AddOrSub128_Iterator_ =
-    ValuesInIteratorRangeGenerator_Iterator_<AddOrSub128, __wrap_iter<*const AddOrSub128>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_AddOrSub128_Iterator__vtable =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<AddOrSub128, __wrap_iter<*const AddOrSub128>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_ArchShuffle_Iterator_ =
-    ValuesInIteratorRangeGenerator_Iterator_<ArchShuffle, __wrap_iter<*const ArchShuffle>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_ArchShuffle_Iterator__vtable =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<ArchShuffle, __wrap_iter<*const ArchShuffle>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_BoundedLoop_Iterator_ =
-    ValuesInIteratorRangeGenerator_Iterator_<BoundedLoop, __wrap_iter<*const BoundedLoop>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_BoundedLoop_Iterator__vtable =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<BoundedLoop, __wrap_iter<*const BoundedLoop>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator_ =
-    ValuesInIteratorRangeGenerator_Iterator_<BoundedPartialLoop, __wrap_iter<*const BoundedPartialLoop>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_BoundedPartialLoop_Iterator__vtable =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<BoundedPartialLoop, __wrap_iter<*const BoundedPartialLoop>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator_ =
-    ValuesInIteratorRangeGenerator_Iterator_<OverflowBinopOp, __wrap_iter<*const OverflowBinopOp>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_OverflowBinopOp_Iterator__vtable =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<OverflowBinopOp, __wrap_iter<*const OverflowBinopOp>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator_ =
-    ValuesInIteratorRangeGenerator_Iterator_<ShuffleWithZeroInput, __wrap_iter<*const ShuffleWithZeroInput>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_ShuffleWithZeroInput_Iterator__vtable =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<ShuffleWithZeroInput, __wrap_iter<*const ShuffleWithZeroInput>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator_ =
-    ValuesInIteratorRangeGenerator_Iterator_<SwizzleConstants, __wrap_iter<*const SwizzleConstants>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_SwizzleConstants_Iterator__vtable =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<SwizzleConstants, __wrap_iter<*const SwizzleConstants>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_TestCaseData_Iterator_ =
-    ValuesInIteratorRangeGenerator_Iterator_<TestCaseData, __wrap_iter<*const TestCaseData>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_TestCaseData_Iterator__vtable =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<TestCaseData, __wrap_iter<*const TestCaseData>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_CompileType_Iterator_ =
-    ValuesInIteratorRangeGenerator_Iterator_<CompileType, __wrap_iter<*const u32>>;
-
-#[cfg(feature = "unittests")]
-pub type ValuesInIteratorRangeGenerator_CompileType_Iterator__vtable =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<CompileType, __wrap_iter<*const u32>>;
-
-pub type ValuesInIteratorRangeGenerator_ValueType_Iterator_ =
-    ValuesInIteratorRangeGenerator_Iterator_<ValueType, __wrap_iter<*const ValueType>>;
-
-pub type ValuesInIteratorRangeGenerator_ValueType_Iterator__vtable =
-    ValuesInIteratorRangeGenerator_Iterator__vtable<ValueType, __wrap_iter<*const ValueType>>;
-
 /// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
 ///
 /// Default parameterized test name generator, returns a string containing the
 /// integer test parameter index.
-pub unsafe fn internal_DefaultParamName_T_384_a79d7<ParamType: Copy>(ret: *mut string, info: TestParamInfo<ParamType>) {
+pub unsafe fn internal_DefaultParamName_T_384_a79d7<ParamType: Copy>(
+    ret: *mut basic_string<i8>,
+    info: TestParamInfo<ParamType>,
+) {
     to_string_usize(ret, info.index);
 }
 
 pub unsafe fn internal_DefaultParamName_T_384_2e593<ParamType: Copy>(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<ParamType>,
 ) {
     to_string_usize(ret, (*info).index);
@@ -662,7 +390,7 @@ pub struct ParameterizedTestFactory_vtable<TestClass, T> {
 /// test factories for passing into MakeAndRegisterTestInfo function.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TestMetaFactoryBase_vtable<ParamType, T> {
+pub struct TestMetaFactoryBase_vtable<ParamType, T = ParamType> {
     pub destroy: unsafe fn(*mut TestMetaFactoryBase<ParamType>),
     pub delete: unsafe fn(*mut TestMetaFactoryBase<ParamType>),
     pub CreateTestFactory: unsafe fn(*mut TestMetaFactoryBase<ParamType>, T) -> *mut TestFactoryBase,
@@ -693,93 +421,12 @@ pub struct TestMetaFactory<TestSuite, T> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TestMetaFactory_vtable<TestSuite, T, U> {
+pub struct TestMetaFactory_vtable<TestSuite, T, U = T> {
     pub destroy: unsafe fn(*mut TestMetaFactory<TestSuite, T>),
     pub delete: unsafe fn(*mut TestMetaFactory<TestSuite, T>),
     pub CreateTestFactory: unsafe fn(*mut TestMetaFactory<TestSuite, T>, U) -> *mut TestFactoryBase,
     pub _of: std::marker::PhantomData<(TestSuite, T)>,
 }
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_6466_vtable =
-    TestMetaFactory_vtable<RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test, i32, i32>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_2044_vtable =
-    TestMetaFactory_vtable<RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test, i32, i32>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_f60b_vtable =
-    TestMetaFactory_vtable<RandomNumberGeneratorTest_NextIntWithMaxValue_Test, i32, i32>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_db47_vtable = TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSample0_Test, i32, i32>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_ca2f_vtable = TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSample1_Test, i32, i32>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_4be5_vtable = TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleHalf_Test, i32, i32>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_bdf4_vtable =
-    TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleLessThanHalf_Test, i32, i32>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_667e_vtable = TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleMax_Test, i32, i32>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_082d_vtable =
-    TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test, i32, i32>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_30ca_vtable = TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleSlow0_Test, i32, i32>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_43c1_vtable = TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleSlow1_Test, i32, i32>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_aa83_vtable =
-    TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test, i32, i32>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_218e_vtable =
-    TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test, i32, i32>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_ba26_vtable =
-    TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleSlowExcluded_Test, i32, i32>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_7c15_vtable =
-    TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleSlowHalf_Test, i32, i32>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_2898_vtable =
-    TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test, i32, i32>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_e590_vtable =
-    TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleSlowMax_Test, i32, i32>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_c12d_vtable =
-    TestMetaFactory_vtable<RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test, i32, i32>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_2a39_vtable = TestMetaFactory_vtable<
-    BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test,
-    Runtime_FunctionId,
-    Runtime_FunctionId,
->;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_4de5_vtable =
-    TestMetaFactory_vtable<ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test, FlagAndName, FlagAndName>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_8842_vtable =
-    TestMetaFactory_vtable<ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test, FlagAndName, FlagAndName>;
 
 #[cfg(feature = "unittests")]
 pub type TestMetaFactory_224f_vtable =
@@ -851,158 +498,11 @@ pub type TestMetaFactory_b6e3_vtable =
     TestMetaFactory_vtable<SlotConstraintTest_SlotConstraint_Test, tuple_ParameterType_i32, usize>;
 
 #[cfg(feature = "unittests")]
-pub type TestMetaFactory_8c94_vtable =
-    TestMetaFactory_vtable<CommonSharedOperatorTest_InstancesAreGloballyShared_Test, SharedOperator, SharedOperator>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_ff07_vtable =
-    TestMetaFactory_vtable<CommonSharedOperatorTest_NumberOfInputsAndOutputs_Test, SharedOperator, SharedOperator>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_75d9_vtable =
-    TestMetaFactory_vtable<CommonSharedOperatorTest_OpcodeIsCorrect_Test, SharedOperator, SharedOperator>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_0225_vtable =
-    TestMetaFactory_vtable<CommonSharedOperatorTest_Properties_Test, SharedOperator, SharedOperator>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_608e_vtable = TestMetaFactory_vtable<
-    JSSharedOperatorTest_InstancesAreGloballyShared_Test,
-    crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-    crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
->;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_39f8_vtable = TestMetaFactory_vtable<
-    JSSharedOperatorTest_NumberOfInputsAndOutputs_Test,
-    crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-    crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
->;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_76d7_vtable = TestMetaFactory_vtable<
-    JSSharedOperatorTest_OpcodeIsCorrect_Test,
-    crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-    crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
->;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_065e_vtable = TestMetaFactory_vtable<
-    JSSharedOperatorTest_Properties_Test,
-    crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
-    crate::test_::unittests::compiler::js_operator_unittest::SharedOperator,
->;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_d2c1_vtable =
-    TestMetaFactory_vtable<MachineLoadOperatorTest_InstancesAreGloballyShared_Test, tuple_ce01, tuple_ce01>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_e2d4_vtable =
-    TestMetaFactory_vtable<MachineLoadOperatorTest_NumberOfInputsAndOutputs_Test, tuple_ce01, tuple_ce01>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_79d6_vtable =
-    TestMetaFactory_vtable<MachineLoadOperatorTest_OpcodeIsCorrect_Test, tuple_ce01, tuple_ce01>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_29b2_vtable =
-    TestMetaFactory_vtable<MachineLoadOperatorTest_ParameterIsCorrect_Test, tuple_ce01, tuple_ce01>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_a70f_vtable =
-    TestMetaFactory_vtable<MachineStoreOperatorTest_InstancesAreGloballyShared_Test, tuple_d5eb, tuple_d5eb>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_b1d1_vtable =
-    TestMetaFactory_vtable<MachineStoreOperatorTest_NumberOfInputsAndOutputs_Test, tuple_d5eb, tuple_d5eb>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_d645_vtable =
-    TestMetaFactory_vtable<MachineStoreOperatorTest_OpcodeIsCorrect_Test, tuple_d5eb, tuple_d5eb>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_55f3_vtable =
-    TestMetaFactory_vtable<MachineStoreOperatorTest_ParameterIsCorrect_Test, tuple_d5eb, tuple_d5eb>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_725e_vtable =
-    TestMetaFactory_vtable<SimplifiedElementAccessOperatorTest_LoadElement_Test, ElementAccess, ElementAccess>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_8e10_vtable =
-    TestMetaFactory_vtable<SimplifiedElementAccessOperatorTest_StoreElement_Test, ElementAccess, ElementAccess>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_f7bf_vtable =
-    TestMetaFactory_vtable<SimplifiedPureOperatorTest_InstancesAreGloballyShared_Test, PureOperator, PureOperator>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_76eb_vtable =
-    TestMetaFactory_vtable<SimplifiedPureOperatorTest_NumberOfInputsAndOutputs_Test, PureOperator, PureOperator>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_698b_vtable =
-    TestMetaFactory_vtable<SimplifiedPureOperatorTest_OpcodeIsCorrect_Test, PureOperator, PureOperator>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_c8aa_vtable =
-    TestMetaFactory_vtable<SimplifiedPureOperatorTest_Properties_Test, PureOperator, PureOperator>;
-
-#[cfg(feature = "unittests")]
 pub type TestMetaFactory_4098_vtable = TestMetaFactory_vtable<
     TurboshaftInstructionSelectorChangeInt32ToInt64Test_ChangeInt32ToInt64WithLoad_Test,
     LoadWithToInt64Extension,
     usize,
 >;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_c753_vtable = TestMetaFactory_vtable<
-    TurboshaftInstructionSelectorChangeUint32ToUint64Test_ChangeUint32ToUint64_Test,
-    BinaryOperation,
-    BinaryOperation,
->;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_da59_vtable = TestMetaFactory_vtable<
-    TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test_Parameter_Test,
-    MachInst2,
-    MachInst2,
->;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_1c21_vtable = TestMetaFactory_vtable<
-    TurboshaftInstructionSelectorMemoryAccessTest_LoadWithParameters_Test,
-    MemoryAccess,
-    MemoryAccess,
->;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_c755_vtable = TestMetaFactory_vtable<
-    TurboshaftInstructionSelectorMemoryAccessTest_StoreWithParameters_Test,
-    MemoryAccess,
-    MemoryAccess,
->;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_3731_vtable =
-    TestMetaFactory_vtable<LoopUnrollingAnalyzerLargeLoopTest_LargeLoopIterCount_Test, BoundedLoop, BoundedLoop>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_e6b8_vtable =
-    TestMetaFactory_vtable<LoopUnrollingAnalyzerOverflowTest_LargeLoopIterCount_Test, BoundedLoop, BoundedLoop>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_f026_vtable = TestMetaFactory_vtable<
-    LoopUnrollingAnalyzerPartialUnrollTest_PartialUnrollCount_Test,
-    BoundedPartialLoop,
-    BoundedPartialLoop,
->;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_a017_vtable =
-    TestMetaFactory_vtable<LoopUnrollingAnalyzerSmallLoopTest_ExactLoopIterCount_Test, BoundedLoop, BoundedLoop>;
 
 #[cfg(feature = "unittests")]
 pub type TestMetaFactory_83c1_vtable =
@@ -1041,27 +541,6 @@ pub type TestMetaFactory_55ef_vtable =
     TestMetaFactory_vtable<TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128_Test, AddOrSub128, usize>;
 
 #[cfg(feature = "unittests")]
-pub type TestMetaFactory_8813_vtable = TestMetaFactory_vtable<
-    TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfNotZeroWithParameters_Test,
-    OverflowBinopOp,
-    OverflowBinopOp,
->;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_5434_vtable = TestMetaFactory_vtable<
-    TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfOverflowWithLoop_Test,
-    OverflowBinopOp,
-    OverflowBinopOp,
->;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_be27_vtable = TestMetaFactory_vtable<
-    TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfZeroWithParameters_Test,
-    OverflowBinopOp,
-    OverflowBinopOp,
->;
-
-#[cfg(feature = "unittests")]
 pub type TestMetaFactory_2a06_vtable =
     TestMetaFactory_vtable<TurboshaftInstructionSelectorPhiTest_Doubleness_Test, MachineType, u16>;
 
@@ -1074,40 +553,12 @@ pub type TestMetaFactory_7bef_vtable =
     TestMetaFactory_vtable<TurboshaftInstructionSelectorPhiTest_SingleInput_Test, MachineType, u16>;
 
 #[cfg(feature = "unittests")]
-pub type TestMetaFactory_8eb0_vtable = TestMetaFactory_vtable<
-    TurboshaftInstructionSelectorSIMDArchShuffleTest_SIMDArchShuffle_Test,
-    ArchShuffle,
-    ArchShuffle,
->;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_89b4_vtable = TestMetaFactory_vtable<
-    TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest_SIMDShuffleWithZeroInputTest_Test,
-    ShuffleWithZeroInput,
-    ShuffleWithZeroInput,
->;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_46f5_vtable = TestMetaFactory_vtable<
-    TurboshaftInstructionSelectorSIMDSwizzleConstantTest_SimdSwizzleConstant_Test,
-    SwizzleConstants,
-    SwizzleConstants,
->;
-
-#[cfg(feature = "unittests")]
 pub type TestMetaFactory_d529_vtable =
     TestMetaFactory_vtable<BytecodeGeneratorTest_CompilationMatchesExpectation_Test, path, *mut path>;
 
 #[cfg(feature = "unittests")]
 pub type TestMetaFactory_29a1_vtable =
     TestMetaFactory_vtable<BytecodeGeneratorTest_ExpectationNonEmpty_Test, path, *mut path>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_0772_vtable = TestMetaFactory_vtable<
-    SourcePositionTest_SourcePositionsEquivalent_Test,
-    tuple_i32_TestCaseData,
-    tuple_i32_TestCaseData,
->;
 
 #[cfg(feature = "unittests")]
 pub type TestMetaFactory_defd_vtable =
@@ -1134,127 +585,11 @@ pub type TestMetaFactory_5427_vtable =
     TestMetaFactory_vtable<FunctionBodyDecoderTestAtomicRMWInvalid_Struct_Test, tuple_ValueType_bool_SharedFlag, usize>;
 
 #[cfg(feature = "unittests")]
-pub type TestMetaFactory_9afe_vtable = TestMetaFactory_vtable<
-    FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test,
-    AddressType,
-    AddressType,
->;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_6601_vtable = TestMetaFactory_vtable<
-    FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test,
-    AddressType,
-    AddressType,
->;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_75b2_vtable =
-    TestMetaFactory_vtable<FunctionBodyDecoderTestOnBothMemoryTypes_AddressTypes_Test, AddressType, AddressType>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_9d68_vtable = TestMetaFactory_vtable<
-    FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test,
-    AddressType,
-    AddressType,
->;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_9c3a_vtable =
-    TestMetaFactory_vtable<FunctionBodyDecoderTestOnBothMemoryTypes_MemoryGrow_Test, AddressType, AddressType>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_2f51_vtable =
-    TestMetaFactory_vtable<FunctionBodyDecoderTestOnBothMemoryTypes_MemorySize_Test, AddressType, AddressType>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_2be2_vtable =
-    TestMetaFactory_vtable<FunctionBodyDecoderTestTable64_Table64CallIndirect_Test, AddressType, AddressType>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_b40f_vtable =
-    TestMetaFactory_vtable<FunctionBodyDecoderTestTable64_Table64CopyDifferentTypes_Test, AddressType, AddressType>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_32d5_vtable =
-    TestMetaFactory_vtable<FunctionBodyDecoderTestTable64_Table64Copy_Test, AddressType, AddressType>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_9eff_vtable =
-    TestMetaFactory_vtable<FunctionBodyDecoderTestTable64_Table64Fill_Test, AddressType, AddressType>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_2317_vtable =
-    TestMetaFactory_vtable<FunctionBodyDecoderTestTable64_Table64Get_Test, AddressType, AddressType>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_37c8_vtable =
-    TestMetaFactory_vtable<FunctionBodyDecoderTestTable64_Table64Grow_Test, AddressType, AddressType>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_a696_vtable =
-    TestMetaFactory_vtable<FunctionBodyDecoderTestTable64_Table64Init_Test, AddressType, AddressType>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_9ac9_vtable =
-    TestMetaFactory_vtable<FunctionBodyDecoderTestTable64_Table64ReturnCallIndirect_Test, AddressType, AddressType>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_4f25_vtable =
-    TestMetaFactory_vtable<FunctionBodyDecoderTestTable64_Table64Set_Test, AddressType, AddressType>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_66a8_vtable =
-    TestMetaFactory_vtable<FunctionBodyDecoderTestTable64_Table64Size_Test, AddressType, AddressType>;
-
-#[cfg(feature = "unittests")]
 pub type TestMetaFactory_ad8d_vtable = TestMetaFactory_vtable<
     ParameterizedMemoryProtectionTestWithSignalHandling_TestSignalHandler_Test,
     tuple_bool_bool,
     u16,
 >;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_5024_vtable = TestMetaFactory_vtable<
-    TrapHandlerTest_TestCrashInWasmNoProtectedInstruction_Test,
-    TrapHandlerStyle,
-    TrapHandlerStyle,
->;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_acab_vtable =
-    TestMetaFactory_vtable<TrapHandlerTest_TestCrashInWasmWrongCrashType_Test, TrapHandlerStyle, TrapHandlerStyle>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_ee49_vtable =
-    TestMetaFactory_vtable<TrapHandlerTest_TestReleaseHandlerData_Test, TrapHandlerStyle, TrapHandlerStyle>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_5bb7_vtable =
-    TestMetaFactory_vtable<TrapHandlerTest_TestTrapHandlerRecovery_Test, TrapHandlerStyle, TrapHandlerStyle>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_793b_vtable =
-    TestMetaFactory_vtable<WasmUseCounterTest_Memory64AndRefTypes_Test, CompileType, CompileType>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_WasmUseCounterTest_Memory64_Test_vtable =
-    TestMetaFactory_vtable<WasmUseCounterTest_Memory64_Test, CompileType, CompileType>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_4d20_vtable =
-    TestMetaFactory_vtable<WasmUseCounterTest_Memory64_Twice_Test, CompileType, CompileType>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_WasmUseCounterTest_RefTest_Test_vtable =
-    TestMetaFactory_vtable<WasmUseCounterTest_RefTest_Test, CompileType, CompileType>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_23bd_vtable =
-    TestMetaFactory_vtable<WasmUseCounterTest_SimpleModule_Test, CompileType, CompileType>;
-
-#[cfg(feature = "unittests")]
-pub type TestMetaFactory_7c0a_vtable =
-    TestMetaFactory_vtable<WasmUseCounterTest_StructNew_Test, CompileType, CompileType>;
 
 /// INTERNAL IMPLEMENTATION - DO NOT USE IN USER CODE.
 ///
@@ -1271,7 +606,7 @@ pub type TestMetaFactory_7c0a_vtable =
 pub struct ParameterizedTestSuiteInfoBase_vtable {
     pub destroy: unsafe fn(*mut ParameterizedTestSuiteInfoBase),
     pub delete: unsafe fn(*mut ParameterizedTestSuiteInfoBase),
-    pub GetTestSuiteName: unsafe fn(*const ParameterizedTestSuiteInfoBase) -> *const string,
+    pub GetTestSuiteName: unsafe fn(*const ParameterizedTestSuiteInfoBase) -> *const basic_string<i8>,
     pub GetTestSuiteTypeId: unsafe fn(*const ParameterizedTestSuiteInfoBase) -> *const rt::c_void,
     pub RegisterTests: unsafe fn(*mut ParameterizedTestSuiteInfoBase),
 }
@@ -1330,19 +665,11 @@ pub struct MarkAsIgnored {
 #[derive(Clone, Copy)]
 pub struct ParameterizedTestSuiteInfo<TestSuite, T> {
     pub base: ParameterizedTestSuiteInfoBase,
-    pub test_suite_name_: string,
+    pub test_suite_name_: basic_string<i8>,
     pub code_location_: CodeLocation,
     pub tests_: __Cr_vector_a38e9<
-        shared_ptr<
-            ParameterizedTestSuiteInfo_TestInfo<TestSuite, T>,
-            *mut ParameterizedTestSuiteInfo_TestInfo<TestSuite, T>,
-        >,
-        allocator<
-            shared_ptr<
-                ParameterizedTestSuiteInfo_TestInfo<TestSuite, T>,
-                *mut ParameterizedTestSuiteInfo_TestInfo<TestSuite, T>,
-            >,
-        >,
+        shared_ptr<ParameterizedTestSuiteInfo_TestInfo<TestSuite, T>>,
+        allocator<shared_ptr<ParameterizedTestSuiteInfo_TestInfo<TestSuite, T>>>,
     >,
     pub instantiations_: __Cr_vector_a38e9<
         ParameterizedTestSuiteInfo_InstantiationInfo<TestSuite, T>,
@@ -1356,7 +683,7 @@ pub struct ParameterizedTestSuiteInfo<TestSuite, T> {
 pub struct ParameterizedTestSuiteInfo_vtable<TestSuite, T> {
     pub destroy: unsafe fn(*mut ParameterizedTestSuiteInfo<TestSuite, T>),
     pub delete: unsafe fn(*mut ParameterizedTestSuiteInfo<TestSuite, T>),
-    pub GetTestSuiteName: unsafe fn(*const ParameterizedTestSuiteInfo<TestSuite, T>) -> *const string,
+    pub GetTestSuiteName: unsafe fn(*const ParameterizedTestSuiteInfo<TestSuite, T>) -> *const basic_string<i8>,
     pub GetTestSuiteTypeId: unsafe fn(*const ParameterizedTestSuiteInfo<TestSuite, T>) -> *const rt::c_void,
     pub RegisterTests: unsafe fn(*mut ParameterizedTestSuiteInfo<TestSuite, T>),
     pub _of: std::marker::PhantomData<TestSuite>,
@@ -1369,9 +696,9 @@ impl<TestSuite: Copy, T: Copy> ParameterizedTestSuiteInfo<TestSuite, T> {
     #[inline]
     pub unsafe fn AddTestSuiteInstantiation(
         this: *mut Self,
-        instantiation_name: *mut string,
+        instantiation_name: *mut basic_string<i8>,
         mut func: Option<unsafe fn(*mut ParamGenerator<T>)>,
-        mut name_func: Option<unsafe fn(*mut string, *const TestParamInfo<T>)>,
+        mut name_func: Option<unsafe fn(*mut basic_string<i8>, *const TestParamInfo<T>)>,
         mut file: *const i8,
         mut line: i32,
     ) -> i32
@@ -1394,15 +721,15 @@ impl<TestSuite: Copy, T: Copy> ParameterizedTestSuiteInfo<TestSuite, T> {
     }
 
     #[inline]
-    pub unsafe fn IsValidParamName(name: *const string) -> bool {
+    pub unsafe fn IsValidParamName(name: *const basic_string<i8>) -> bool {
         // Check for empty string
-        if string::__Cr_empty_const_672c8(name) {
+        if <basic_string<i8>>::__Cr_empty_const_672c8(name) {
             return false;
         }
         // Check for invalid characters
-        for index in 0..string::__Cr_size_const_a6eef(name) {
-            if !IsAlNum(*string::__Cr_op_index_usize_const_95e27(name, index))
-                && *string::__Cr_op_index_usize_const_95e27(name, index) as u8 != b'_'
+        for index in 0..<basic_string<i8>>::__Cr_size_const_a6eef(name) {
+            if !IsAlNum(*<basic_string<i8>>::__Cr_op_index_usize_const_95e27(name, index))
+                && *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(name, index) as u8 != b'_'
             {
                 return false;
             }
@@ -1416,7 +743,7 @@ impl<TestSuite: Copy, T: Copy> ParameterizedTestSuiteInfo<TestSuite, T> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParameterizedTestSuiteInfo_TestInfo<TestSuite, T> {
-    pub test_base_name: string,
+    pub test_base_name: basic_string<i8>,
     pub test_meta_factory:
         __Cr_unique_ptr_3dab3<TestMetaFactoryBase<T>, __Cr_default_delete_b7b17<TestMetaFactoryBase<T>>>,
     pub code_location: CodeLocation,
@@ -1429,7 +756,7 @@ impl<TestSuite: Copy, T: Copy> ParameterizedTestSuiteInfo_TestInfo<TestSuite, T>
     pub unsafe fn dtor<U: Copy>(this: *mut Self) {
         CodeLocation::dtor(&raw mut (*this).code_location);
         __Cr_unique_ptr_3dab3::<TestMetaFactoryBase<T>, __Cr_default_delete_b7b17<TestMetaFactoryBase<T>>>::__Cr_dtor_59765::<U>(&raw mut (*this).test_meta_factory);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_base_name);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_base_name);
     }
 
     #[inline]
@@ -1439,7 +766,7 @@ impl<TestSuite: Copy, T: Copy> ParameterizedTestSuiteInfo_TestInfo<TestSuite, T>
         a_test_meta_factory: *mut TestMetaFactoryBase<T>,
         a_code_location: *mut CodeLocation,
     ) {
-        string::ctor_0(&raw mut (*this).test_base_name, a_test_base_name, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut (*this).test_base_name, a_test_base_name, rt::zeroed!(allocator<i8>));
         (*this).test_meta_factory = __Cr_unique_ptr_3dab3::<
             TestMetaFactoryBase<T>,
             __Cr_default_delete_b7b17<TestMetaFactoryBase<T>>,
@@ -1454,9 +781,9 @@ impl<TestSuite: Copy, T: Copy> ParameterizedTestSuiteInfo_TestInfo<TestSuite, T>
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParameterizedTestSuiteInfo_InstantiationInfo<TestSuite, T> {
-    pub name: string,
+    pub name: basic_string<i8>,
     pub generator: Option<unsafe fn(*mut ParamGenerator<T>)>,
-    pub name_func: Option<unsafe fn(*mut string, *const TestParamInfo<T>)>,
+    pub name_func: Option<unsafe fn(*mut basic_string<i8>, *const TestParamInfo<T>)>,
     pub file: *const i8,
     pub line: i32,
     pub _of: std::marker::PhantomData<TestSuite>,
@@ -1465,7 +792,7 @@ pub struct ParameterizedTestSuiteInfo_InstantiationInfo<TestSuite, T> {
 impl<TestSuite: Copy, T: Copy> ParameterizedTestSuiteInfo_InstantiationInfo<TestSuite, T> {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, &raw mut (*p1).name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, &raw mut (*p1).name);
         (*this).generator = (*p1).generator;
         (*this).name_func = (*p1).name_func;
         (*this).file = (*p1).file;
@@ -1473,18 +800,18 @@ impl<TestSuite: Copy, T: Copy> ParameterizedTestSuiteInfo_InstantiationInfo<Test
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).name); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name); }
 
     #[inline]
     pub unsafe fn ctor_string(
         this: *mut Self,
-        name_in: *mut string,
+        name_in: *mut basic_string<i8>,
         generator_in: Option<unsafe fn(*mut ParamGenerator<T>)>,
-        name_func_in: Option<unsafe fn(*mut string, *const TestParamInfo<T>)>,
+        name_func_in: Option<unsafe fn(*mut basic_string<i8>, *const TestParamInfo<T>)>,
         file_in: *const i8,
         line_in: i32,
     ) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, name_in);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, name_in);
         (*this).generator = generator_in;
         (*this).name_func = name_func_in;
         (*this).file = file_in;
@@ -1607,9 +934,10 @@ pub struct internal_ValueArray_a8cdf<Ts0, T> {
     pub _of: std::marker::PhantomData<Ts0>,
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_ValueArray_34225<Ts0, Ts5, T> {
+pub struct internal_ValueArray_34225<Ts0, Ts5, T = FlatTupleBase_a9f8> {
     pub v_: internal_FlatTuple_38d85<Ts0, Ts5, T>,
     pub _of: std::marker::PhantomData<(Ts0, Ts5)>,
 }
@@ -1617,9 +945,10 @@ pub struct internal_ValueArray_34225<Ts0, Ts5, T> {
 #[cfg(feature = "unittests")]
 pub type ValueArray_i32_i32_i32_i32_ed0c = internal_ValueArray_34225<i32, i32, FlatTupleBase_395a>;
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_ValueArray_cb361<Ts0, T> {
+pub struct internal_ValueArray_cb361<Ts0, T = FlatTupleBase_563e> {
     pub v_: internal_FlatTuple_9f48f<Ts0, T>,
     pub _of: std::marker::PhantomData<Ts0>,
 }
@@ -1628,28 +957,24 @@ pub struct internal_ValueArray_cb361<Ts0, T> {
 pub type ValueArray_SharedFlag_SharedFlag =
     internal_ValueArray_a8cdf<StrongAlias<SharedFlagTag, bool>, FlatTupleBase_a441>;
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_ValueArray_b7f49<Ts0, T> {
+pub struct internal_ValueArray_b7f49<Ts0, T = FlatTupleBase_f06c> {
     pub v_: internal_FlatTuple_6abb3<Ts0, T>,
     pub _of: std::marker::PhantomData<Ts0>,
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_ValueArray_8966d<Ts0, Ts5, T> {
+pub struct internal_ValueArray_8966d<Ts0, Ts5, T = FlatTupleBase_cb6c> {
     pub v_: internal_FlatTuple_d9169<Ts0, Ts5, T>,
     pub _of: std::marker::PhantomData<(Ts0, Ts5)>,
 }
 
 #[cfg(feature = "unittests")]
-pub type ValueArray_MachineType_7d2b = internal_ValueArray_8966d<MachineType, MachineType, FlatTupleBase_cb6c>;
-
-#[cfg(feature = "unittests")]
 pub type ValueArray_0687 = internal_ValueArray_8966d<IndependentValueType, IndependentHeapType, FlatTupleBase_0f0a>;
-
-#[cfg(feature = "unittests")]
-pub type ValueArray_1235 = internal_ValueArray_34225<IndependentValueType, IndependentHeapType, FlatTupleBase_a9f8>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1737,8 +1062,8 @@ pub struct CartesianProductGenerator_IteratorImpl<T0, T1, T, U> {
     pub begin_: __Cr_tuple_273e7<ParamIterator<T0>, ParamIterator<T1>, U>,
     pub end_: __Cr_tuple_273e7<ParamIterator<T0>, ParamIterator<T1>, U>,
     pub current_: __Cr_tuple_273e7<ParamIterator<T0>, ParamIterator<T1>, U>,
-    pub current_value_: shared_ptr<__Cr_tuple_273e7<T0, T1, T>, *mut __Cr_tuple_273e7<T0, T1, T>>,
-    pub _of: std::marker::PhantomData<(T0, T1)>,
+    pub current_value_: shared_ptr<__Cr_tuple_273e7<T0, T1, T>>,
+    pub _of: std::marker::PhantomData<(T0, T1, T)>,
 }
 
 #[cfg(feature = "unittests")]
@@ -1888,7 +1213,7 @@ pub type CartesianProductHolder_c81c = internal_CartesianProductHolder_283b1<
 #[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_CartesianProductHolder_9a64f<Gen0, T> {
+pub struct internal_CartesianProductHolder_9a64f<Gen0, T = __tuple_impl_fff3> {
     pub generators_: __Cr_tuple_5e5fd<
         Gen0,
         internal_ValueArray_a8cdf<bool, FlatTupleBase_64b5>,
@@ -1901,3 +1226,9 @@ pub struct internal_CartesianProductHolder_9a64f<Gen0, T> {
 #[cfg(feature = "unittests")]
 pub type CartesianProductHolder_4bcd =
     internal_CartesianProductHolder_283b1<ValueArray_0687, ValueArray_SharedFlag_SharedFlag, __tuple_impl_54c6>;
+
+#[cfg(feature = "unittests")]
+pub type CartesianProductHolder_0963 = internal_CartesianProductHolder_9a64f<
+    internal_ValueArray_34225<IndependentValueType, IndependentHeapType>,
+    __tuple_impl_1de0,
+>;

@@ -10,7 +10,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{
     __Cr_tuple_39ed7, tuple_i32_i32, tuple_i32_i32_i32, tuple_i32_i32_i32_i32, tuple_i32_i32_i32_i32_i32_i32,
@@ -489,11 +489,11 @@ pub static SparseBitVectorTest_ConstructionAndIteration_Test_test_info_: rt::Lat
 
 pub unsafe fn start_SparseBitVectorTest_ConstructionAndIteration_Test_test_info_() {
     *SparseBitVectorTest_ConstructionAndIteration_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a36a);
-        string::ctor_0(t_1.p(), c"SparseBitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SparseBitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstructionAndIteration".as_ptr(),
@@ -503,7 +503,7 @@ pub unsafe fn start_SparseBitVectorTest_ConstructionAndIteration_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/sparse-bit-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -594,7 +594,7 @@ impl SparseBitVectorTest_Contains_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -607,7 +607,7 @@ impl SparseBitVectorTest_Contains_Test {
                             _of: std::marker::PhantomData,
                         },
                         74,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -634,7 +634,7 @@ impl SparseBitVectorTest_Contains_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -647,7 +647,7 @@ impl SparseBitVectorTest_Contains_Test {
                             _of: std::marker::PhantomData,
                         },
                         75,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -674,7 +674,7 @@ impl SparseBitVectorTest_Contains_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -687,7 +687,7 @@ impl SparseBitVectorTest_Contains_Test {
                             _of: std::marker::PhantomData,
                         },
                         76,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -714,7 +714,7 @@ impl SparseBitVectorTest_Contains_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -727,7 +727,7 @@ impl SparseBitVectorTest_Contains_Test {
                             _of: std::marker::PhantomData,
                         },
                         77,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -754,7 +754,7 @@ impl SparseBitVectorTest_Contains_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -767,7 +767,7 @@ impl SparseBitVectorTest_Contains_Test {
                             _of: std::marker::PhantomData,
                         },
                         78,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -800,7 +800,7 @@ impl SparseBitVectorTest_Contains_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -813,7 +813,7 @@ impl SparseBitVectorTest_Contains_Test {
                             _of: std::marker::PhantomData,
                         },
                         79,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -835,11 +835,11 @@ pub static SparseBitVectorTest_Contains_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_SparseBitVectorTest_Contains_Test_test_info_() {
     *SparseBitVectorTest_Contains_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_173c);
-        string::ctor_0(t_1.p(), c"SparseBitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SparseBitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Contains".as_ptr(),
@@ -849,7 +849,7 @@ pub unsafe fn start_SparseBitVectorTest_Contains_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/sparse-bit-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1183,11 +1183,11 @@ pub static SparseBitVectorTest_Remove_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_SparseBitVectorTest_Remove_Test_test_info_() {
     *SparseBitVectorTest_Remove_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3e66_83e66);
-        string::ctor_0(t_1.p(), c"SparseBitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SparseBitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Remove".as_ptr(),
@@ -1197,7 +1197,7 @@ pub unsafe fn start_SparseBitVectorTest_Remove_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/sparse-bit-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1561,11 +1561,11 @@ pub static SparseBitVectorTest_ReuseEmptySegments_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_SparseBitVectorTest_ReuseEmptySegments_Test_test_info_() {
     *SparseBitVectorTest_ReuseEmptySegments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2f51);
-        string::ctor_0(t_1.p(), c"SparseBitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SparseBitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReuseEmptySegments".as_ptr(),
@@ -1575,7 +1575,7 @@ pub unsafe fn start_SparseBitVectorTest_ReuseEmptySegments_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/sparse-bit-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

@@ -37,51 +37,43 @@
 // From third_party/abseil-cpp/absl/status/statusor.h
 
 use crate::lib::__optional::nullopt_t::nullopt_t;
+use crate::lib::__optional::optional::optional_string;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::in_place::{in_place, in_place_t};
-use crate::lib::__vector::vector::vector_string;
-use crate::lib::list::{list_6dd3, list_CopyableAny, list_c7b7, list_c801, list_tuple_string_CopyableAny};
-use crate::lib::string::string;
+use crate::lib::__vector::vector::{__Cr_vector_Edge_d92ad, vector_JsType, vector_i32, vector_string, vector_u16};
+use crate::lib::list::{
+    list_6dd3, list_98dd, list_CopyableAny, list_ElementOfImplCorpusType, list_c7b7, list_c801, list_db77, list_ff33,
+    list_i32, list_tuple_ElementOfImplCorpusType_u8, list_tuple_i8, list_tuple_string_CopyableAny,
+    list_tuple_u8_ElementOfImplCorpusType,
+};
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
+use crate::lib::third_party::abseil_cpp::absl::time::time::Duration;
 use crate::lib::tuple::{
-    __Cr_tuple_273e7, __Cr_tuple_39ed7, tuple_1705, tuple_292b, tuple_4b37, tuple_5abf, tuple_5bd2, tuple_7018,
-    tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda, tuple_CopyableAny_aefe,
-    tuple_b38f, tuple_c20e, tuple_d73d, tuple_fff1, tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool,
-    tuple_list_i32_list_i32, tuple_string_CopyableAny, tuple_string_string, tuple_vector_i32_i32,
+    __Cr_tuple_39ed7, tuple_1705, tuple_225c, tuple_292b, tuple_4b37, tuple_59c5, tuple_5abf, tuple_5bd2, tuple_7018,
+    tuple_7caf, tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda,
+    tuple_CopyableAny_CopyableAny, tuple_CopyableAny_aefe, tuple_ElementOfImplCorpusType_u8, tuple_array_i32_4,
+    tuple_b38f, tuple_c20e, tuple_cefd, tuple_d73d, tuple_f893, tuple_fff1, tuple_i32_i32_tuple_i32,
+    tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool, tuple_list_i32_list_i32, tuple_string_CopyableAny,
+    tuple_string_string, tuple_u8_ElementOfImplCorpusType, tuple_vector_i32_i32,
 };
 use crate::lib::variant::{
-    variant_00fe, variant_37e9, variant_CopyableAny_dc04, variant_CopyableAny_f486, variant_d3fa, variant_e1d0,
+    variant_00fe, variant_37e9, variant_CopyableAny_dc04, variant_CopyableAny_f486,
+    variant_ElementOfImplCorpusType_i32, variant_ElementOfImplCorpusType_u32, variant_ExitCodeT_SignalT, variant_d3fa,
+    variant_e1d0, variant_ede0, variant_i8_ElementOfImplCorpusType,
 };
 use crate::test_::unittests::copies::lib::list::list_24c3;
-use crate::test_::unittests::copies::lib::tuple::__tuple_impl_d752;
+use crate::test_::unittests::copies::lib::variant::{variant_09ab, variant_1f78};
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::internal::statusor_internal::StatusOrData_u8;
 use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::{
-    StatusOrData_optional_string, StatusOrData_string_view, StatusOrData_tuple_CopyableAny_CopyableAny,
-    StatusOrData_tuple_tuple_CopyableAny, internal_statusor_StatusOrData_af54d, internal_statusor_StatusOrData_c3f43,
+    StatusOrData_string_view, StatusOrData_tuple_string, StatusOrData_tuple_tuple_CopyableAny,
+    internal_statusor_StatusOrData_af54d, internal_statusor_StatusOrData_c3f43,
 };
 use crate::third_party::abseil_cpp::absl::status::status::{OkStatus, Status};
 use crate::third_party::abseil_cpp::absl::status::statusor::{
-    StatusOr, StatusOr_00e4, StatusOr_02d2, StatusOr_103a, StatusOr_149d, StatusOr_14a7, StatusOr_1a1c, StatusOr_2655,
-    StatusOr_3308, StatusOr_3c9e, StatusOr_3fb6, StatusOr_4693, StatusOr_47b1, StatusOr_4c5d, StatusOr_4d45,
-    StatusOr_4dbb, StatusOr_4eef, StatusOr_5ea9, StatusOr_5edc, StatusOr_5ffb, StatusOr_66a2, StatusOr_6a39,
-    StatusOr_6dbf, StatusOr_6f44, StatusOr_6ff8, StatusOr_7747, StatusOr_7880, StatusOr_81aa, StatusOr_84ae,
-    StatusOr_8702, StatusOr_99e3, StatusOr_ASTNode, StatusOr_Configuration, StatusOr_CopyableAny, StatusOr_Duration,
-    StatusOr_ElementOfImplCorpusType, StatusOr_InputFileComponents, StatusOr_LocalRemoteFile_ptr,
-    StatusOr_RemoteFile_ptr, StatusOr_TimeBudgetType, StatusOr_abb4, StatusOr_array_i32_4, StatusOr_array_u8_16,
-    StatusOr_bae4, StatusOr_bba2, StatusOr_bd8f, StatusOr_bec1, StatusOr_bool, StatusOr_c1d8, StatusOr_c69a,
-    StatusOr_cd92, StatusOr_d821, StatusOr_dac1, StatusOr_ddc9, StatusOr_e147, StatusOr_e301, StatusOr_e584,
-    StatusOr_f401, StatusOr_f579, StatusOr_f64, StatusOr_fbb2, StatusOr_feb7, StatusOr_i8, StatusOr_list_CopyableAny,
-    StatusOr_list_ElementOfImplCorpusType, StatusOr_list_i32, StatusOr_list_tuple_i8,
-    StatusOr_list_tuple_string_CopyableAny, StatusOr_optional_string, StatusOr_string, StatusOr_string_view,
-    StatusOr_tuple_CopyableAny, StatusOr_tuple_CopyableAny_CopyableAny, StatusOr_tuple_ElementOfImplCorpusType,
-    StatusOr_tuple_ElementOfImplCorpusType_u8, StatusOr_tuple_array_i32_4, StatusOr_tuple_bool, StatusOr_tuple_f64,
-    StatusOr_tuple_i32, StatusOr_tuple_i32_i32_tuple_i32, StatusOr_tuple_i32_i32_vector_u8,
-    StatusOr_tuple_i32_i32_vector_u8_bool, StatusOr_tuple_i8, StatusOr_tuple_list_CopyableAny,
-    StatusOr_tuple_list_i32_list_i32, StatusOr_tuple_string, StatusOr_tuple_string_CopyableAny,
-    StatusOr_tuple_string_string, StatusOr_tuple_tuple_CopyableAny, StatusOr_tuple_u32,
-    StatusOr_tuple_u8_ElementOfImplCorpusType, StatusOr_tuple_variant_Flag_Flag, StatusOr_tuple_vector_i32_i32,
-    StatusOr_u16, StatusOr_u32, StatusOr_variant_Flag_Flag, StatusOr_vector_Edge, StatusOr_vector_i32,
-    StatusOr_vector_string, StatusOr_vector_u16, StatusOr_vector_u8,
+    StatusOr, StatusOr_5edc, StatusOr_array_i32_4, StatusOr_array_u8_16, StatusOr_bool, StatusOr_i8,
+    StatusOr_string_view, StatusOr_tuple_bool, StatusOr_tuple_i8, StatusOr_tuple_string,
+    StatusOr_tuple_tuple_CopyableAny,
 };
 use crate::third_party::fuzztest::src::common::crashing_input_filename::InputFileComponents;
 use crate::third_party::fuzztest::src::common::remote_file::RemoteFile;
@@ -159,9 +151,9 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_i
 ///    }
 ///    return Foo(arg);
 ///  }
-impl rt::Destroy for StatusOr_Duration {
+impl rt::Destroy for StatusOr<Duration> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_Duration) { StatusOr_Duration::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<Duration>) { <StatusOr<Duration>>::absl_dtor_4c959(this) }
 }
 
 impl rt::Destroy for StatusOr_bool {
@@ -174,22 +166,24 @@ impl rt::Destroy for StatusOr_i8 {
     unsafe fn destroy(this: *mut StatusOr_i8) { StatusOr_i8::absl_dtor_bf963(this) }
 }
 
-impl rt::Destroy for StatusOr_f64 {
+impl rt::Destroy for StatusOr<f64> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_f64) { StatusOr_f64::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<f64>) { <StatusOr<f64>>::absl_dtor_4c959(this) }
 }
 
-impl rt::Destroy for StatusOr_LocalRemoteFile_ptr {
+impl rt::Destroy for StatusOr<*mut LocalRemoteFile> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_LocalRemoteFile_ptr) { StatusOr_LocalRemoteFile_ptr::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<*mut LocalRemoteFile>) {
+        <StatusOr<*mut LocalRemoteFile>>::absl_dtor_4c959(this)
+    }
 }
 
-impl rt::Destroy for StatusOr_CopyableAny {
+impl rt::Destroy for StatusOr<CopyableAny> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_CopyableAny) { StatusOr_CopyableAny::absl_dtor_e28e7(this) }
+    unsafe fn destroy(this: *mut StatusOr<CopyableAny>) { <StatusOr<CopyableAny>>::absl_dtor_e28e7(this) }
 }
 
-impl StatusOr_CopyableAny {
+impl StatusOr<CopyableAny> {
     #[inline]
     pub unsafe fn absl_dtor_e28e7(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<CopyableAny>::internal_statusor_dtor_21ba6(
@@ -233,19 +227,19 @@ impl StatusOr_CopyableAny {
     }
 }
 
-impl rt::Destroy for StatusOr_ElementOfImplCorpusType {
+impl rt::Destroy for StatusOr<usize> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_ElementOfImplCorpusType) {
-        StatusOr_ElementOfImplCorpusType::absl_dtor_4c959(this)
+    unsafe fn destroy(this: *mut StatusOr<usize>) { <StatusOr<usize>>::absl_dtor_4c959(this) }
+}
+
+impl rt::Destroy for StatusOr<InputFileComponents> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut StatusOr<InputFileComponents>) {
+        <StatusOr<InputFileComponents>>::absl_dtor_8ec1e(this)
     }
 }
 
-impl rt::Destroy for StatusOr_InputFileComponents {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_InputFileComponents) { StatusOr_InputFileComponents::absl_dtor_8ec1e(this) }
-}
-
-impl StatusOr_InputFileComponents {
+impl StatusOr<InputFileComponents> {
     #[inline]
     pub unsafe fn absl_dtor_8ec1e(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<InputFileComponents>::internal_statusor_dtor_fd0b6(
@@ -267,22 +261,22 @@ impl StatusOr_InputFileComponents {
     }
 }
 
-impl rt::Destroy for StatusOr_RemoteFile_ptr {
+impl rt::Destroy for StatusOr<*mut RemoteFile> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_RemoteFile_ptr) { StatusOr_RemoteFile_ptr::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<*mut RemoteFile>) { <StatusOr<*mut RemoteFile>>::absl_dtor_4c959(this) }
 }
 
-impl rt::Destroy for StatusOr_TimeBudgetType {
+impl rt::Destroy for StatusOr<i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_TimeBudgetType) { StatusOr_TimeBudgetType::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<i32>) { <StatusOr<i32>>::absl_dtor_4c959(this) }
 }
 
-impl rt::Destroy for StatusOr_ASTNode {
+impl rt::Destroy for StatusOr<ASTNode> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_ASTNode) { StatusOr_ASTNode::absl_dtor_94b85(this) }
+    unsafe fn destroy(this: *mut StatusOr<ASTNode>) { <StatusOr<ASTNode>>::absl_dtor_94b85(this) }
 }
 
-impl StatusOr_ASTNode {
+impl StatusOr<ASTNode> {
     #[inline]
     pub unsafe fn absl_dtor_94b85(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<ASTNode>::internal_statusor_dtor_5aeaa(
@@ -312,12 +306,12 @@ impl rt::Destroy for StatusOr_array_u8_16 {
     unsafe fn destroy(this: *mut StatusOr_array_u8_16) { StatusOr_array_u8_16::absl_dtor_4c959(this) }
 }
 
-impl rt::Destroy for StatusOr_list_CopyableAny {
+impl rt::Destroy for StatusOr<list_CopyableAny> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_list_CopyableAny) { StatusOr_list_CopyableAny::absl_dtor_dd4cb(this) }
+    unsafe fn destroy(this: *mut StatusOr<list_CopyableAny>) { <StatusOr<list_CopyableAny>>::absl_dtor_dd4cb(this) }
 }
 
-impl StatusOr_list_CopyableAny {
+impl StatusOr<list_CopyableAny> {
     #[inline]
     pub unsafe fn absl_dtor_dd4cb(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<list_CopyableAny>::internal_statusor_dtor_57b9a(
@@ -326,39 +320,41 @@ impl StatusOr_list_CopyableAny {
     }
 }
 
-impl rt::Destroy for StatusOr_list_ElementOfImplCorpusType {
+impl rt::Destroy for StatusOr<list_ElementOfImplCorpusType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_list_ElementOfImplCorpusType) {
-        StatusOr_list_ElementOfImplCorpusType::absl_dtor_f481d(this)
+    unsafe fn destroy(this: *mut StatusOr<list_ElementOfImplCorpusType>) {
+        <StatusOr<list_ElementOfImplCorpusType>>::absl_dtor_f481d(this)
     }
 }
 
-impl rt::Destroy for StatusOr_list_i32 {
+impl rt::Destroy for StatusOr<list_i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_list_i32) { StatusOr_list_i32::absl_dtor_f481d(this) }
+    unsafe fn destroy(this: *mut StatusOr<list_i32>) { <StatusOr<list_i32>>::absl_dtor_f481d(this) }
 }
 
-impl rt::Destroy for StatusOr_list_tuple_i8 {
+impl rt::Destroy for StatusOr<list_tuple_i8> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_list_tuple_i8) { StatusOr_list_tuple_i8::absl_dtor_f481d(this) }
+    unsafe fn destroy(this: *mut StatusOr<list_tuple_i8>) { <StatusOr<list_tuple_i8>>::absl_dtor_f481d(this) }
 }
 
-impl rt::Destroy for StatusOr_47b1 {
+impl rt::Destroy for StatusOr<list_db77> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_47b1) { StatusOr_47b1::absl_dtor_f481d(this) }
+    unsafe fn destroy(this: *mut StatusOr<list_db77>) { <StatusOr<list_db77>>::absl_dtor_f481d(this) }
 }
 
-impl rt::Destroy for StatusOr_4c5d {
+impl rt::Destroy for StatusOr<list_tuple_ElementOfImplCorpusType_u8> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_4c5d) { StatusOr_4c5d::absl_dtor_f481d(this) }
+    unsafe fn destroy(this: *mut StatusOr<list_tuple_ElementOfImplCorpusType_u8>) {
+        <StatusOr<list_tuple_ElementOfImplCorpusType_u8>>::absl_dtor_f481d(this)
+    }
 }
 
-impl rt::Destroy for StatusOr_3c9e {
+impl rt::Destroy for StatusOr<list_6dd3> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_3c9e) { StatusOr_3c9e::absl_dtor_30828(this) }
+    unsafe fn destroy(this: *mut StatusOr<list_6dd3>) { <StatusOr<list_6dd3>>::absl_dtor_30828(this) }
 }
 
-impl StatusOr_3c9e {
+impl StatusOr<list_6dd3> {
     #[inline]
     pub unsafe fn absl_dtor_30828(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<list_6dd3>::internal_statusor_dtor_f129d(
@@ -367,14 +363,14 @@ impl StatusOr_3c9e {
     }
 }
 
-impl rt::Destroy for StatusOr_list_tuple_string_CopyableAny {
+impl rt::Destroy for StatusOr<list_tuple_string_CopyableAny> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_list_tuple_string_CopyableAny) {
-        StatusOr_list_tuple_string_CopyableAny::absl_dtor_d4d20(this)
+    unsafe fn destroy(this: *mut StatusOr<list_tuple_string_CopyableAny>) {
+        <StatusOr<list_tuple_string_CopyableAny>>::absl_dtor_d4d20(this)
     }
 }
 
-impl StatusOr_list_tuple_string_CopyableAny {
+impl StatusOr<list_tuple_string_CopyableAny> {
     #[inline]
     pub unsafe fn absl_dtor_d4d20(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<list_tuple_string_CopyableAny>::internal_statusor_dtor_1885f(
@@ -383,22 +379,22 @@ impl StatusOr_list_tuple_string_CopyableAny {
     }
 }
 
-impl rt::Destroy for StatusOr_abb4 {
+impl rt::Destroy for StatusOr<list_ff33> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_abb4) { StatusOr_abb4::absl_dtor_f481d(this) }
+    unsafe fn destroy(this: *mut StatusOr<list_ff33>) { <StatusOr<list_ff33>>::absl_dtor_f481d(this) }
 }
 
-impl rt::Destroy for StatusOr_bba2 {
+impl rt::Destroy for StatusOr<list_98dd> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_bba2) { StatusOr_bba2::absl_dtor_f481d(this) }
+    unsafe fn destroy(this: *mut StatusOr<list_98dd>) { <StatusOr<list_98dd>>::absl_dtor_f481d(this) }
 }
 
-impl rt::Destroy for StatusOr_66a2 {
+impl rt::Destroy for StatusOr<list_c7b7> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_66a2) { StatusOr_66a2::absl_dtor_a89c8(this) }
+    unsafe fn destroy(this: *mut StatusOr<list_c7b7>) { <StatusOr<list_c7b7>>::absl_dtor_a89c8(this) }
 }
 
-impl StatusOr_66a2 {
+impl StatusOr<list_c7b7> {
     #[inline]
     pub unsafe fn absl_dtor_a89c8(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<list_c7b7>::internal_statusor_dtor_b60b7(
@@ -407,22 +403,24 @@ impl StatusOr_66a2 {
     }
 }
 
-impl rt::Destroy for StatusOr_bd8f {
+impl rt::Destroy for StatusOr<list_c801> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_bd8f) { StatusOr_bd8f::absl_dtor_f481d(this) }
+    unsafe fn destroy(this: *mut StatusOr<list_c801>) { <StatusOr<list_c801>>::absl_dtor_f481d(this) }
 }
 
-impl rt::Destroy for StatusOr_bec1 {
+impl rt::Destroy for StatusOr<list_tuple_u8_ElementOfImplCorpusType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_bec1) { StatusOr_bec1::absl_dtor_f481d(this) }
+    unsafe fn destroy(this: *mut StatusOr<list_tuple_u8_ElementOfImplCorpusType>) {
+        <StatusOr<list_tuple_u8_ElementOfImplCorpusType>>::absl_dtor_f481d(this)
+    }
 }
 
-impl rt::Destroy for StatusOr_81aa {
+impl rt::Destroy for StatusOr<list_24c3> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_81aa) { StatusOr_81aa::absl_dtor_cd52a(this) }
+    unsafe fn destroy(this: *mut StatusOr<list_24c3>) { <StatusOr<list_24c3>>::absl_dtor_cd52a(this) }
 }
 
-impl StatusOr_81aa {
+impl StatusOr<list_24c3> {
     #[inline]
     pub unsafe fn absl_dtor_cd52a(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<list_24c3>::internal_statusor_dtor_b37f8(
@@ -442,22 +440,24 @@ impl StatusOr_81aa {
     }
 }
 
-impl rt::Destroy for StatusOr_optional_string {
+impl rt::Destroy for StatusOr<optional_string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_optional_string) { StatusOr_optional_string::absl_dtor_fc310(this) }
+    unsafe fn destroy(this: *mut StatusOr<optional_string>) { <StatusOr<optional_string>>::absl_dtor_fc310(this) }
 }
 
-impl StatusOr_optional_string {
+impl StatusOr<optional_string> {
     #[inline]
     pub unsafe fn absl_dtor_fc310(this: *mut Self) {
-        StatusOrData_optional_string::internal_statusor_dtor_6812f(this as *mut StatusOrData_optional_string);
+        internal_statusor_StatusOrData_c3f43::<optional_string>::internal_statusor_dtor_6812f(
+            this as *mut internal_statusor_StatusOrData_c3f43<optional_string>,
+        );
     }
 
     #[inline]
-    pub unsafe fn ctor_string_0_StatusOr_string_ref(this: *mut Self, other: *mut StatusOr_string) {
-        StatusOrData_optional_string::ctor_string(
-            this as *mut StatusOrData_optional_string,
-            other as *mut internal_statusor_StatusOrData_c3f43<string>,
+    pub unsafe fn ctor_string_0_StatusOr_string_ref(this: *mut Self, other: *mut StatusOr<basic_string<i8>>) {
+        internal_statusor_StatusOrData_c3f43::<optional_string>::ctor_string(
+            this as *mut internal_statusor_StatusOrData_c3f43<optional_string>,
+            other as *mut internal_statusor_StatusOrData_c3f43<basic_string<i8>>,
         );
     }
 
@@ -465,29 +465,33 @@ impl StatusOr_optional_string {
     pub unsafe fn ctor_nullopt_t_ref_0(this: *mut Self, u: nullopt_t) { Self::ctor_nullopt_t_ref(this, in_place, u); }
 
     pub unsafe fn ctor_nullopt_t_ref(this: *mut Self, p1: in_place_t, args: nullopt_t) {
-        StatusOrData_optional_string::ctor_nullopt_t_ref(this as *mut StatusOrData_optional_string, in_place, args);
+        internal_statusor_StatusOrData_c3f43::<optional_string>::ctor_nullopt_t_ref(
+            this as *mut internal_statusor_StatusOrData_c3f43<optional_string>,
+            in_place,
+            args,
+        );
     }
 }
 
-impl rt::Destroy for StatusOr_string {
+impl rt::Destroy for StatusOr<basic_string<i8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_string) { StatusOr_string::absl_dtor_c7618(this) }
+    unsafe fn destroy(this: *mut StatusOr<basic_string<i8>>) { <StatusOr<basic_string<i8>>>::absl_dtor_c7618(this) }
 }
 
-impl StatusOr_string {
+impl StatusOr<basic_string<i8>> {
     #[inline]
     pub unsafe fn absl_dtor_c7618(this: *mut Self) {
-        internal_statusor_StatusOrData_c3f43::<string>::internal_statusor_dtor_85914(
-            this as *mut internal_statusor_StatusOrData_c3f43<string>,
+        internal_statusor_StatusOrData_c3f43::<basic_string<i8>>::internal_statusor_dtor_85914(
+            this as *mut internal_statusor_StatusOrData_c3f43<basic_string<i8>>,
         );
     }
 
     #[inline]
-    pub unsafe fn ctor_string_0(this: *mut Self, u: *mut string) { Self::ctor_string(this, in_place, u); }
+    pub unsafe fn ctor_string_0(this: *mut Self, u: *mut basic_string<i8>) { Self::ctor_string(this, in_place, u); }
 
-    pub unsafe fn ctor_string(this: *mut Self, p1: in_place_t, args: *mut string) {
-        internal_statusor_StatusOrData_c3f43::<string>::ctor_string_in_place_t(
-            this as *mut internal_statusor_StatusOrData_c3f43<string>,
+    pub unsafe fn ctor_string(this: *mut Self, p1: in_place_t, args: *mut basic_string<i8>) {
+        internal_statusor_StatusOrData_c3f43::<basic_string<i8>>::ctor_string_in_place_t(
+            this as *mut internal_statusor_StatusOrData_c3f43<basic_string<i8>>,
             in_place,
             args,
         );
@@ -509,17 +513,21 @@ impl rt::Destroy for StatusOr_tuple_i8 {
     unsafe fn destroy(this: *mut StatusOr_tuple_i8) { StatusOr_tuple_i8::absl_dtor_bf963(this) }
 }
 
-impl rt::Destroy for StatusOr_tuple_f64 {
+impl rt::Destroy for StatusOr<__Cr_tuple_39ed7<f64>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_tuple_f64) { StatusOr_tuple_f64::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<__Cr_tuple_39ed7<f64>>) {
+        <StatusOr<__Cr_tuple_39ed7<f64>>>::absl_dtor_4c959(this)
+    }
 }
 
-impl rt::Destroy for StatusOr_2655 {
+impl rt::Destroy for StatusOr<tuple_CopyableAny_7dda> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_2655) { StatusOr_2655::absl_dtor_32695(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_CopyableAny_7dda>) {
+        <StatusOr<tuple_CopyableAny_7dda>>::absl_dtor_32695(this)
+    }
 }
 
-impl StatusOr_2655 {
+impl StatusOr<tuple_CopyableAny_7dda> {
     #[inline]
     pub unsafe fn absl_dtor_32695(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<tuple_CopyableAny_7dda>::internal_statusor_dtor_d1ebf(
@@ -539,12 +547,14 @@ impl StatusOr_2655 {
     }
 }
 
-impl rt::Destroy for StatusOr_4dbb {
+impl rt::Destroy for StatusOr<tuple_CopyableAny_aefe> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_4dbb) { StatusOr_4dbb::absl_dtor_45414(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_CopyableAny_aefe>) {
+        <StatusOr<tuple_CopyableAny_aefe>>::absl_dtor_45414(this)
+    }
 }
 
-impl StatusOr_4dbb {
+impl StatusOr<tuple_CopyableAny_aefe> {
     #[inline]
     pub unsafe fn absl_dtor_45414(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<tuple_CopyableAny_aefe>::internal_statusor_dtor_1b5ba(
@@ -564,48 +574,47 @@ impl StatusOr_4dbb {
     }
 }
 
-impl rt::Destroy for StatusOr_tuple_CopyableAny_CopyableAny {
+impl rt::Destroy for StatusOr<tuple_CopyableAny_CopyableAny> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_tuple_CopyableAny_CopyableAny) {
-        StatusOr_tuple_CopyableAny_CopyableAny::absl_dtor_5e80e(this)
+    unsafe fn destroy(this: *mut StatusOr<tuple_CopyableAny_CopyableAny>) {
+        <StatusOr<tuple_CopyableAny_CopyableAny>>::absl_dtor_5e80e(this)
     }
 }
 
-impl StatusOr_tuple_CopyableAny_CopyableAny {
+impl StatusOr<tuple_CopyableAny_CopyableAny> {
     #[inline]
     pub unsafe fn absl_dtor_5e80e(this: *mut Self) {
-        StatusOrData_tuple_CopyableAny_CopyableAny::internal_statusor_dtor_888c5(
-            this as *mut StatusOrData_tuple_CopyableAny_CopyableAny,
+        internal_statusor_StatusOrData_c3f43::<tuple_CopyableAny_CopyableAny>::internal_statusor_dtor_888c5(
+            this as *mut internal_statusor_StatusOrData_c3f43<tuple_CopyableAny_CopyableAny>,
         );
     }
 
     #[inline]
-    pub unsafe fn ctor_tuple_CopyableAny_CopyableAny_0(
-        this: *mut Self,
-        u: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    ) {
+    pub unsafe fn ctor_tuple_CopyableAny_CopyableAny_0(this: *mut Self, u: *mut tuple_CopyableAny_CopyableAny) {
         Self::ctor_tuple_CopyableAny_CopyableAny(this, in_place, u);
     }
 
     pub unsafe fn ctor_tuple_CopyableAny_CopyableAny(
         this: *mut Self,
         p1: in_place_t,
-        args: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        args: *mut tuple_CopyableAny_CopyableAny,
     ) {
-        StatusOrData_tuple_CopyableAny_CopyableAny::ctor_tuple_CopyableAny_CopyableAny(
-            this as *mut StatusOrData_tuple_CopyableAny_CopyableAny,
+        internal_statusor_StatusOrData_c3f43::<tuple_CopyableAny_CopyableAny>::ctor_tuple_CopyableAny_CopyableAny(
+            this as *mut internal_statusor_StatusOrData_c3f43<tuple_CopyableAny_CopyableAny>,
             in_place,
             args,
         );
     }
 }
 
-impl rt::Destroy for StatusOr_tuple_CopyableAny {
+impl rt::Destroy for StatusOr<__Cr_tuple_39ed7<CopyableAny>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_tuple_CopyableAny) { StatusOr_tuple_CopyableAny::absl_dtor_5c68d(this) }
+    unsafe fn destroy(this: *mut StatusOr<__Cr_tuple_39ed7<CopyableAny>>) {
+        <StatusOr<__Cr_tuple_39ed7<CopyableAny>>>::absl_dtor_5c68d(this)
+    }
 }
 
-impl StatusOr_tuple_CopyableAny {
+impl StatusOr<__Cr_tuple_39ed7<CopyableAny>> {
     #[inline]
     pub unsafe fn absl_dtor_5c68d(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<__Cr_tuple_39ed7<CopyableAny>>::internal_statusor_dtor_69fea(
@@ -627,12 +636,12 @@ impl StatusOr_tuple_CopyableAny {
     }
 }
 
-impl rt::Destroy for StatusOr_e147 {
+impl rt::Destroy for StatusOr<tuple_b38f> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_e147) { StatusOr_e147::absl_dtor_9a96f(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_b38f>) { <StatusOr<tuple_b38f>>::absl_dtor_9a96f(this) }
 }
 
-impl StatusOr_e147 {
+impl StatusOr<tuple_b38f> {
     #[inline]
     pub unsafe fn absl_dtor_9a96f(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<tuple_b38f>::internal_statusor_dtor_d947f(
@@ -652,12 +661,12 @@ impl StatusOr_e147 {
     }
 }
 
-impl rt::Destroy for StatusOr_103a {
+impl rt::Destroy for StatusOr<tuple_1705> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_103a) { StatusOr_103a::absl_dtor_e5988(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_1705>) { <StatusOr<tuple_1705>>::absl_dtor_e5988(this) }
 }
 
-impl StatusOr_103a {
+impl StatusOr<tuple_1705> {
     #[inline]
     pub unsafe fn absl_dtor_e5988(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<tuple_1705>::internal_statusor_dtor_7e062(
@@ -677,12 +686,12 @@ impl StatusOr_103a {
     }
 }
 
-impl rt::Destroy for StatusOr_3fb6 {
+impl rt::Destroy for StatusOr<tuple_c20e> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_3fb6) { StatusOr_3fb6::absl_dtor_1026d(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_c20e>) { <StatusOr<tuple_c20e>>::absl_dtor_1026d(this) }
 }
 
-impl StatusOr_3fb6 {
+impl StatusOr<tuple_c20e> {
     #[inline]
     pub unsafe fn absl_dtor_1026d(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<tuple_c20e>::internal_statusor_dtor_733df(
@@ -702,12 +711,12 @@ impl StatusOr_3fb6 {
     }
 }
 
-impl rt::Destroy for StatusOr_6ff8 {
+impl rt::Destroy for StatusOr<tuple_5abf> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_6ff8) { StatusOr_6ff8::absl_dtor_013e6(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_5abf>) { <StatusOr<tuple_5abf>>::absl_dtor_013e6(this) }
 }
 
-impl StatusOr_6ff8 {
+impl StatusOr<tuple_5abf> {
     #[inline]
     pub unsafe fn absl_dtor_013e6(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<tuple_5abf>::internal_statusor_dtor_5ec54(
@@ -727,12 +736,12 @@ impl StatusOr_6ff8 {
     }
 }
 
-impl rt::Destroy for StatusOr_8702 {
+impl rt::Destroy for StatusOr<tuple_8723> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_8702) { StatusOr_8702::absl_dtor_d1036(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_8723>) { <StatusOr<tuple_8723>>::absl_dtor_d1036(this) }
 }
 
-impl StatusOr_8702 {
+impl StatusOr<tuple_8723> {
     #[inline]
     pub unsafe fn absl_dtor_d1036(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<tuple_8723>::internal_statusor_dtor_d6458(
@@ -752,27 +761,27 @@ impl StatusOr_8702 {
     }
 }
 
-impl rt::Destroy for StatusOr_cd92 {
+impl rt::Destroy for StatusOr<tuple_59c5> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_cd92) { StatusOr_cd92::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_59c5>) { <StatusOr<tuple_59c5>>::absl_dtor_4c959(this) }
 }
 
-impl rt::Destroy for StatusOr_f401 {
+impl rt::Destroy for StatusOr<tuple_cefd> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_f401) { StatusOr_f401::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_cefd>) { <StatusOr<tuple_cefd>>::absl_dtor_4c959(this) }
 }
 
-impl rt::Destroy for StatusOr_6f44 {
+impl rt::Destroy for StatusOr<tuple_225c> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_6f44) { StatusOr_6f44::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_225c>) { <StatusOr<tuple_225c>>::absl_dtor_4c959(this) }
 }
 
-impl rt::Destroy for StatusOr_e584 {
+impl rt::Destroy for StatusOr<tuple_292b> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_e584) { StatusOr_e584::absl_dtor_0f620(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_292b>) { <StatusOr<tuple_292b>>::absl_dtor_0f620(this) }
 }
 
-impl StatusOr_e584 {
+impl StatusOr<tuple_292b> {
     #[inline]
     pub unsafe fn absl_dtor_0f620(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<tuple_292b>::internal_statusor_dtor_718d0(
@@ -792,26 +801,28 @@ impl StatusOr_e584 {
     }
 }
 
-impl rt::Destroy for StatusOr_tuple_ElementOfImplCorpusType_u8 {
+impl rt::Destroy for StatusOr<tuple_ElementOfImplCorpusType_u8> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_tuple_ElementOfImplCorpusType_u8) {
-        StatusOr_tuple_ElementOfImplCorpusType_u8::absl_dtor_4c959(this)
+    unsafe fn destroy(this: *mut StatusOr<tuple_ElementOfImplCorpusType_u8>) {
+        <StatusOr<tuple_ElementOfImplCorpusType_u8>>::absl_dtor_4c959(this)
     }
 }
 
-impl rt::Destroy for StatusOr_tuple_ElementOfImplCorpusType {
+impl rt::Destroy for StatusOr<__Cr_tuple_39ed7<usize>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_tuple_ElementOfImplCorpusType) {
-        StatusOr_tuple_ElementOfImplCorpusType::absl_dtor_4c959(this)
+    unsafe fn destroy(this: *mut StatusOr<__Cr_tuple_39ed7<usize>>) {
+        <StatusOr<__Cr_tuple_39ed7<usize>>>::absl_dtor_4c959(this)
     }
 }
 
-impl rt::Destroy for StatusOr_84ae {
+impl rt::Destroy for StatusOr<tuple_ASTNode_CopyableAny_CopyableAny> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_84ae) { StatusOr_84ae::absl_dtor_b36ee(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_ASTNode_CopyableAny_CopyableAny>) {
+        <StatusOr<tuple_ASTNode_CopyableAny_CopyableAny>>::absl_dtor_b36ee(this)
+    }
 }
 
-impl StatusOr_84ae {
+impl StatusOr<tuple_ASTNode_CopyableAny_CopyableAny> {
     #[inline]
     pub unsafe fn absl_dtor_b36ee(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<tuple_ASTNode_CopyableAny_CopyableAny>::internal_statusor_dtor_30d6b(
@@ -833,21 +844,21 @@ impl StatusOr_84ae {
     }
 }
 
-impl rt::Destroy for StatusOr_tuple_i32_i32_tuple_i32 {
+impl rt::Destroy for StatusOr<tuple_i32_i32_tuple_i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_tuple_i32_i32_tuple_i32) {
-        StatusOr_tuple_i32_i32_tuple_i32::absl_dtor_4c959(this)
+    unsafe fn destroy(this: *mut StatusOr<tuple_i32_i32_tuple_i32>) {
+        <StatusOr<tuple_i32_i32_tuple_i32>>::absl_dtor_4c959(this)
     }
 }
 
-impl rt::Destroy for StatusOr_tuple_i32_i32_vector_u8_bool {
+impl rt::Destroy for StatusOr<tuple_i32_i32_vector_u8_bool> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_tuple_i32_i32_vector_u8_bool) {
-        StatusOr_tuple_i32_i32_vector_u8_bool::absl_dtor_20e14(this)
+    unsafe fn destroy(this: *mut StatusOr<tuple_i32_i32_vector_u8_bool>) {
+        <StatusOr<tuple_i32_i32_vector_u8_bool>>::absl_dtor_20e14(this)
     }
 }
 
-impl StatusOr_tuple_i32_i32_vector_u8_bool {
+impl StatusOr<tuple_i32_i32_vector_u8_bool> {
     #[inline]
     pub unsafe fn absl_dtor_20e14(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<tuple_i32_i32_vector_u8_bool>::internal_statusor_dtor_de2d7(
@@ -873,14 +884,14 @@ impl StatusOr_tuple_i32_i32_vector_u8_bool {
     }
 }
 
-impl rt::Destroy for StatusOr_tuple_i32_i32_vector_u8 {
+impl rt::Destroy for StatusOr<tuple_i32_i32_vector_u8> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_tuple_i32_i32_vector_u8) {
-        StatusOr_tuple_i32_i32_vector_u8::absl_dtor_5026a(this)
+    unsafe fn destroy(this: *mut StatusOr<tuple_i32_i32_vector_u8>) {
+        <StatusOr<tuple_i32_i32_vector_u8>>::absl_dtor_5026a(this)
     }
 }
 
-impl StatusOr_tuple_i32_i32_vector_u8 {
+impl StatusOr<tuple_i32_i32_vector_u8> {
     #[inline]
     pub unsafe fn absl_dtor_5026a(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<tuple_i32_i32_vector_u8>::internal_statusor_dtor_4e278(
@@ -902,24 +913,26 @@ impl StatusOr_tuple_i32_i32_vector_u8 {
     }
 }
 
-impl rt::Destroy for StatusOr_tuple_i32 {
+impl rt::Destroy for StatusOr<__Cr_tuple_39ed7<i32>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_tuple_i32) { StatusOr_tuple_i32::absl_dtor_4c959(this) }
-}
-
-impl rt::Destroy for StatusOr_tuple_array_i32_4 {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_tuple_array_i32_4) { StatusOr_tuple_array_i32_4::absl_dtor_4c959(this) }
-}
-
-impl rt::Destroy for StatusOr_tuple_list_CopyableAny {
-    #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_tuple_list_CopyableAny) {
-        StatusOr_tuple_list_CopyableAny::absl_dtor_3d50a(this)
+    unsafe fn destroy(this: *mut StatusOr<__Cr_tuple_39ed7<i32>>) {
+        <StatusOr<__Cr_tuple_39ed7<i32>>>::absl_dtor_4c959(this)
     }
 }
 
-impl StatusOr_tuple_list_CopyableAny {
+impl rt::Destroy for StatusOr<tuple_array_i32_4> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut StatusOr<tuple_array_i32_4>) { <StatusOr<tuple_array_i32_4>>::absl_dtor_4c959(this) }
+}
+
+impl rt::Destroy for StatusOr<__Cr_tuple_39ed7<list_CopyableAny>> {
+    #[inline(always)]
+    unsafe fn destroy(this: *mut StatusOr<__Cr_tuple_39ed7<list_CopyableAny>>) {
+        <StatusOr<__Cr_tuple_39ed7<list_CopyableAny>>>::absl_dtor_3d50a(this)
+    }
+}
+
+impl StatusOr<__Cr_tuple_39ed7<list_CopyableAny>> {
     #[inline]
     pub unsafe fn absl_dtor_3d50a(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<__Cr_tuple_39ed7<list_CopyableAny>>::internal_statusor_dtor_8e17e(
@@ -928,14 +941,14 @@ impl StatusOr_tuple_list_CopyableAny {
     }
 }
 
-impl rt::Destroy for StatusOr_tuple_list_i32_list_i32 {
+impl rt::Destroy for StatusOr<tuple_list_i32_list_i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_tuple_list_i32_list_i32) {
-        StatusOr_tuple_list_i32_list_i32::absl_dtor_2fdb2(this)
+    unsafe fn destroy(this: *mut StatusOr<tuple_list_i32_list_i32>) {
+        <StatusOr<tuple_list_i32_list_i32>>::absl_dtor_2fdb2(this)
     }
 }
 
-impl StatusOr_tuple_list_i32_list_i32 {
+impl StatusOr<tuple_list_i32_list_i32> {
     #[inline]
     pub unsafe fn absl_dtor_2fdb2(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<tuple_list_i32_list_i32>::internal_statusor_dtor_c4fc9(
@@ -957,12 +970,12 @@ impl StatusOr_tuple_list_i32_list_i32 {
     }
 }
 
-impl rt::Destroy for StatusOr_7747 {
+impl rt::Destroy for StatusOr<tuple_fff1> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_7747) { StatusOr_7747::absl_dtor_3a1d2(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_fff1>) { <StatusOr<tuple_fff1>>::absl_dtor_3a1d2(this) }
 }
 
-impl StatusOr_7747 {
+impl StatusOr<tuple_fff1> {
     #[inline]
     pub unsafe fn absl_dtor_3a1d2(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<tuple_fff1>::internal_statusor_dtor_30fb2(
@@ -982,24 +995,26 @@ impl StatusOr_7747 {
     }
 }
 
-impl rt::Destroy for StatusOr_1a1c {
+impl rt::Destroy for StatusOr<__Cr_tuple_39ed7<list_tuple_string_CopyableAny>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_1a1c) { StatusOr_1a1c::absl_dtor_1e433(this) }
+    unsafe fn destroy(this: *mut StatusOr<__Cr_tuple_39ed7<list_tuple_string_CopyableAny>>) {
+        <StatusOr<__Cr_tuple_39ed7<list_tuple_string_CopyableAny>>>::absl_dtor_1e433(this)
+    }
 }
 
-impl StatusOr_1a1c {
+impl StatusOr<__Cr_tuple_39ed7<list_tuple_string_CopyableAny>> {
     #[inline]
     pub unsafe fn absl_dtor_1e433(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<__Cr_tuple_39ed7<list_tuple_string_CopyableAny>>::internal_statusor_dtor_3b428(this as *mut internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<list_tuple_string_CopyableAny>>);
     }
 }
 
-impl rt::Destroy for StatusOr_f579 {
+impl rt::Destroy for StatusOr<tuple_4b37> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_f579) { StatusOr_f579::absl_dtor_b4eb0(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_4b37>) { <StatusOr<tuple_4b37>>::absl_dtor_b4eb0(this) }
 }
 
-impl StatusOr_f579 {
+impl StatusOr<tuple_4b37> {
     #[inline]
     pub unsafe fn absl_dtor_b4eb0(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<tuple_4b37>::internal_statusor_dtor_50d65(
@@ -1019,12 +1034,12 @@ impl StatusOr_f579 {
     }
 }
 
-impl rt::Destroy for StatusOr_ddc9 {
+impl rt::Destroy for StatusOr<tuple_7018> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_ddc9) { StatusOr_ddc9::absl_dtor_ea200(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_7018>) { <StatusOr<tuple_7018>>::absl_dtor_ea200(this) }
 }
 
-impl StatusOr_ddc9 {
+impl StatusOr<tuple_7018> {
     #[inline]
     pub unsafe fn absl_dtor_ea200(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<tuple_7018>::internal_statusor_dtor_66676(
@@ -1044,12 +1059,14 @@ impl StatusOr_ddc9 {
     }
 }
 
-impl rt::Destroy for StatusOr_d821 {
+impl rt::Destroy for StatusOr<__Cr_tuple_39ed7<list_c801>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_d821) { StatusOr_d821::absl_dtor_473d4(this) }
+    unsafe fn destroy(this: *mut StatusOr<__Cr_tuple_39ed7<list_c801>>) {
+        <StatusOr<__Cr_tuple_39ed7<list_c801>>>::absl_dtor_473d4(this)
+    }
 }
 
-impl StatusOr_d821 {
+impl StatusOr<__Cr_tuple_39ed7<list_c801>> {
     #[inline]
     pub unsafe fn absl_dtor_473d4(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<__Cr_tuple_39ed7<list_c801>>::internal_statusor_dtor_12670(
@@ -1058,12 +1075,12 @@ impl StatusOr_d821 {
     }
 }
 
-impl rt::Destroy for StatusOr_bae4 {
+impl rt::Destroy for StatusOr<tuple_5bd2> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_bae4) { StatusOr_bae4::absl_dtor_f59be(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_5bd2>) { <StatusOr<tuple_5bd2>>::absl_dtor_f59be(this) }
 }
 
-impl StatusOr_bae4 {
+impl StatusOr<tuple_5bd2> {
     #[inline]
     pub unsafe fn absl_dtor_f59be(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<tuple_5bd2>::internal_statusor_dtor_e4c00(
@@ -1083,12 +1100,14 @@ impl StatusOr_bae4 {
     }
 }
 
-impl rt::Destroy for StatusOr_6a39 {
+impl rt::Destroy for StatusOr<__Cr_tuple_39ed7<list_24c3>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_6a39) { StatusOr_6a39::absl_dtor_40b17(this) }
+    unsafe fn destroy(this: *mut StatusOr<__Cr_tuple_39ed7<list_24c3>>) {
+        <StatusOr<__Cr_tuple_39ed7<list_24c3>>>::absl_dtor_40b17(this)
+    }
 }
 
-impl StatusOr_6a39 {
+impl StatusOr<__Cr_tuple_39ed7<list_24c3>> {
     #[inline]
     pub unsafe fn absl_dtor_40b17(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<__Cr_tuple_39ed7<list_24c3>>::internal_statusor_dtor_ac6de(
@@ -1110,14 +1129,14 @@ impl StatusOr_6a39 {
     }
 }
 
-impl rt::Destroy for StatusOr_tuple_string_CopyableAny {
+impl rt::Destroy for StatusOr<tuple_string_CopyableAny> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_tuple_string_CopyableAny) {
-        StatusOr_tuple_string_CopyableAny::absl_dtor_5adad(this)
+    unsafe fn destroy(this: *mut StatusOr<tuple_string_CopyableAny>) {
+        <StatusOr<tuple_string_CopyableAny>>::absl_dtor_5adad(this)
     }
 }
 
-impl StatusOr_tuple_string_CopyableAny {
+impl StatusOr<tuple_string_CopyableAny> {
     #[inline]
     pub unsafe fn absl_dtor_5adad(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<tuple_string_CopyableAny>::internal_statusor_dtor_b2f03(
@@ -1139,12 +1158,14 @@ impl StatusOr_tuple_string_CopyableAny {
     }
 }
 
-impl rt::Destroy for StatusOr_tuple_string_string {
+impl rt::Destroy for StatusOr<tuple_string_string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_tuple_string_string) { StatusOr_tuple_string_string::absl_dtor_7dd72(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_string_string>) {
+        <StatusOr<tuple_string_string>>::absl_dtor_7dd72(this)
+    }
 }
 
-impl StatusOr_tuple_string_string {
+impl StatusOr<tuple_string_string> {
     #[inline]
     pub unsafe fn absl_dtor_7dd72(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<tuple_string_string>::internal_statusor_dtor_16c43(
@@ -1174,31 +1195,25 @@ impl rt::Destroy for StatusOr_tuple_string {
 impl StatusOr_tuple_string {
     #[inline]
     pub unsafe fn absl_dtor_b1a53(this: *mut Self) {
-        internal_statusor_StatusOrData_c3f43::<__Cr_tuple_39ed7<string>>::internal_statusor_dtor_fdc34(
-            this as *mut internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<string>>,
-        );
+        StatusOrData_tuple_string::internal_statusor_dtor_fdc34(this as *mut StatusOrData_tuple_string);
     }
 
     #[inline]
-    pub unsafe fn ctor_tuple_string_0(this: *mut Self, u: *mut __Cr_tuple_39ed7<string>) {
+    pub unsafe fn ctor_tuple_string_0(this: *mut Self, u: *mut __Cr_tuple_39ed7<basic_string<i8>>) {
         Self::ctor_tuple_string(this, in_place, u);
     }
 
-    pub unsafe fn ctor_tuple_string(this: *mut Self, p1: in_place_t, args: *mut __Cr_tuple_39ed7<string>) {
-        internal_statusor_StatusOrData_c3f43::<__Cr_tuple_39ed7<string>>::ctor_tuple_string(
-            this as *mut internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<string>>,
-            in_place,
-            args,
-        );
+    pub unsafe fn ctor_tuple_string(this: *mut Self, p1: in_place_t, args: *mut __Cr_tuple_39ed7<basic_string<i8>>) {
+        StatusOrData_tuple_string::ctor_tuple_string(this as *mut StatusOrData_tuple_string, in_place, args);
     }
 }
 
-impl rt::Destroy for StatusOr_6dbf {
+impl rt::Destroy for StatusOr<tuple_8356> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_6dbf) { StatusOr_6dbf::absl_dtor_e1551(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_8356>) { <StatusOr<tuple_8356>>::absl_dtor_e1551(this) }
 }
 
-impl StatusOr_6dbf {
+impl StatusOr<tuple_8356> {
     #[inline]
     pub unsafe fn absl_dtor_e1551(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<tuple_8356>::internal_statusor_dtor_d6904(
@@ -1259,12 +1274,14 @@ impl rt::Destroy for StatusOr_5edc {
     unsafe fn destroy(this: *mut StatusOr_5edc) { StatusOr_5edc::absl_dtor_4c959(this) }
 }
 
-impl rt::Destroy for StatusOr_4693 {
+impl rt::Destroy for StatusOr<__Cr_tuple_39ed7<tuple_fff1>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_4693) { StatusOr_4693::absl_dtor_12bc3(this) }
+    unsafe fn destroy(this: *mut StatusOr<__Cr_tuple_39ed7<tuple_fff1>>) {
+        <StatusOr<__Cr_tuple_39ed7<tuple_fff1>>>::absl_dtor_12bc3(this)
+    }
 }
 
-impl StatusOr_4693 {
+impl StatusOr<__Cr_tuple_39ed7<tuple_fff1>> {
     #[inline]
     pub unsafe fn absl_dtor_12bc3(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<__Cr_tuple_39ed7<tuple_fff1>>::internal_statusor_dtor_c0991(
@@ -1286,32 +1303,38 @@ impl StatusOr_4693 {
     }
 }
 
-impl rt::Destroy for StatusOr_14a7 {
+impl rt::Destroy for StatusOr<__Cr_tuple_39ed7<tuple_f893>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_14a7) { StatusOr_14a7::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<__Cr_tuple_39ed7<tuple_f893>>) {
+        <StatusOr<__Cr_tuple_39ed7<tuple_f893>>>::absl_dtor_4c959(this)
+    }
 }
 
-impl rt::Destroy for StatusOr_feb7 {
+impl rt::Destroy for StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_feb7) { StatusOr_feb7::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>) {
+        <StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>>::absl_dtor_4c959(this)
+    }
 }
 
-impl rt::Destroy for StatusOr_4d45 {
+impl rt::Destroy for StatusOr<tuple_7caf> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_4d45) { StatusOr_4d45::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_7caf>) { <StatusOr<tuple_7caf>>::absl_dtor_4c959(this) }
 }
 
-impl rt::Destroy for StatusOr_00e4 {
+impl rt::Destroy for StatusOr<__Cr_tuple_39ed7<variant_09ab>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_00e4) { StatusOr_00e4::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<__Cr_tuple_39ed7<variant_09ab>>) {
+        <StatusOr<__Cr_tuple_39ed7<variant_09ab>>>::absl_dtor_4c959(this)
+    }
 }
 
-impl rt::Destroy for StatusOr_e301 {
+impl rt::Destroy for StatusOr<tuple_d73d> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_e301) { StatusOr_e301::absl_dtor_38f7f(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_d73d>) { <StatusOr<tuple_d73d>>::absl_dtor_38f7f(this) }
 }
 
-impl StatusOr_e301 {
+impl StatusOr<tuple_d73d> {
     #[inline]
     pub unsafe fn absl_dtor_38f7f(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<tuple_d73d>::internal_statusor_dtor_79b1d(
@@ -1331,24 +1354,26 @@ impl StatusOr_e301 {
     }
 }
 
-impl rt::Destroy for StatusOr_02d2 {
+impl rt::Destroy for StatusOr<tuple_f893> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_02d2) { StatusOr_02d2::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_f893>) { <StatusOr<tuple_f893>>::absl_dtor_4c959(this) }
 }
 
-impl rt::Destroy for StatusOr_tuple_variant_Flag_Flag {
+impl rt::Destroy for StatusOr<__Cr_tuple_39ed7<variant_ExitCodeT_SignalT>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_tuple_variant_Flag_Flag) {
-        StatusOr_tuple_variant_Flag_Flag::absl_dtor_4c959(this)
+    unsafe fn destroy(this: *mut StatusOr<__Cr_tuple_39ed7<variant_ExitCodeT_SignalT>>) {
+        <StatusOr<__Cr_tuple_39ed7<variant_ExitCodeT_SignalT>>>::absl_dtor_4c959(this)
     }
 }
 
-impl rt::Destroy for StatusOr_tuple_vector_i32_i32 {
+impl rt::Destroy for StatusOr<tuple_vector_i32_i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_tuple_vector_i32_i32) { StatusOr_tuple_vector_i32_i32::absl_dtor_8ae9e(this) }
+    unsafe fn destroy(this: *mut StatusOr<tuple_vector_i32_i32>) {
+        <StatusOr<tuple_vector_i32_i32>>::absl_dtor_8ae9e(this)
+    }
 }
 
-impl StatusOr_tuple_vector_i32_i32 {
+impl StatusOr<tuple_vector_i32_i32> {
     #[inline]
     pub unsafe fn absl_dtor_8ae9e(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<tuple_vector_i32_i32>::internal_statusor_dtor_05a5f(
@@ -1370,29 +1395,35 @@ impl StatusOr_tuple_vector_i32_i32 {
     }
 }
 
-impl rt::Destroy for StatusOr_tuple_u8_ElementOfImplCorpusType {
+impl rt::Destroy for StatusOr<tuple_u8_ElementOfImplCorpusType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_tuple_u8_ElementOfImplCorpusType) {
-        StatusOr_tuple_u8_ElementOfImplCorpusType::absl_dtor_4c959(this)
+    unsafe fn destroy(this: *mut StatusOr<tuple_u8_ElementOfImplCorpusType>) {
+        <StatusOr<tuple_u8_ElementOfImplCorpusType>>::absl_dtor_4c959(this)
     }
 }
 
-impl rt::Destroy for StatusOr_tuple_u32 {
+impl rt::Destroy for StatusOr<__Cr_tuple_39ed7<u32>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_tuple_u32) { StatusOr_tuple_u32::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<__Cr_tuple_39ed7<u32>>) {
+        <StatusOr<__Cr_tuple_39ed7<u32>>>::absl_dtor_4c959(this)
+    }
 }
 
-impl rt::Destroy for StatusOr_c69a {
+impl rt::Destroy for StatusOr<variant_i8_ElementOfImplCorpusType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_c69a) { StatusOr_c69a::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<variant_i8_ElementOfImplCorpusType>) {
+        <StatusOr<variant_i8_ElementOfImplCorpusType>>::absl_dtor_4c959(this)
+    }
 }
 
-impl rt::Destroy for StatusOr_dac1 {
+impl rt::Destroy for StatusOr<variant_CopyableAny_dc04> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_dac1) { StatusOr_dac1::absl_dtor_2caf1(this) }
+    unsafe fn destroy(this: *mut StatusOr<variant_CopyableAny_dc04>) {
+        <StatusOr<variant_CopyableAny_dc04>>::absl_dtor_2caf1(this)
+    }
 }
 
-impl StatusOr_dac1 {
+impl StatusOr<variant_CopyableAny_dc04> {
     #[inline]
     pub unsafe fn absl_dtor_2caf1(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<variant_CopyableAny_dc04>::internal_statusor_dtor_77184(
@@ -1412,12 +1443,14 @@ impl StatusOr_dac1 {
     }
 }
 
-impl rt::Destroy for StatusOr_7880 {
+impl rt::Destroy for StatusOr<variant_CopyableAny_f486> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_7880) { StatusOr_7880::absl_dtor_70112(this) }
+    unsafe fn destroy(this: *mut StatusOr<variant_CopyableAny_f486>) {
+        <StatusOr<variant_CopyableAny_f486>>::absl_dtor_70112(this)
+    }
 }
 
-impl StatusOr_7880 {
+impl StatusOr<variant_CopyableAny_f486> {
     #[inline]
     pub unsafe fn absl_dtor_70112(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<variant_CopyableAny_f486>::internal_statusor_dtor_38f81(
@@ -1437,22 +1470,24 @@ impl StatusOr_7880 {
     }
 }
 
-impl rt::Destroy for StatusOr_c1d8 {
+impl rt::Destroy for StatusOr<variant_ede0> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_c1d8) { StatusOr_c1d8::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<variant_ede0>) { <StatusOr<variant_ede0>>::absl_dtor_4c959(this) }
 }
 
-impl rt::Destroy for StatusOr_4eef {
+impl rt::Destroy for StatusOr<variant_ElementOfImplCorpusType_i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_4eef) { StatusOr_4eef::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<variant_ElementOfImplCorpusType_i32>) {
+        <StatusOr<variant_ElementOfImplCorpusType_i32>>::absl_dtor_4c959(this)
+    }
 }
 
-impl rt::Destroy for StatusOr_fbb2 {
+impl rt::Destroy for StatusOr<variant_d3fa> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_fbb2) { StatusOr_fbb2::absl_dtor_f4114(this) }
+    unsafe fn destroy(this: *mut StatusOr<variant_d3fa>) { <StatusOr<variant_d3fa>>::absl_dtor_f4114(this) }
 }
 
-impl StatusOr_fbb2 {
+impl StatusOr<variant_d3fa> {
     #[inline]
     pub unsafe fn absl_dtor_f4114(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<variant_d3fa>::internal_statusor_dtor_4a202(
@@ -1472,12 +1507,12 @@ impl StatusOr_fbb2 {
     }
 }
 
-impl rt::Destroy for StatusOr_5ea9 {
+impl rt::Destroy for StatusOr<variant_e1d0> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_5ea9) { StatusOr_5ea9::absl_dtor_00ec1(this) }
+    unsafe fn destroy(this: *mut StatusOr<variant_e1d0>) { <StatusOr<variant_e1d0>>::absl_dtor_00ec1(this) }
 }
 
-impl StatusOr_5ea9 {
+impl StatusOr<variant_e1d0> {
     #[inline]
     pub unsafe fn absl_dtor_00ec1(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<variant_e1d0>::internal_statusor_dtor_b5bb1(
@@ -1497,22 +1532,24 @@ impl StatusOr_5ea9 {
     }
 }
 
-impl rt::Destroy for StatusOr_99e3 {
+impl rt::Destroy for StatusOr<variant_ElementOfImplCorpusType_u32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_99e3) { StatusOr_99e3::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<variant_ElementOfImplCorpusType_u32>) {
+        <StatusOr<variant_ElementOfImplCorpusType_u32>>::absl_dtor_4c959(this)
+    }
 }
 
-impl rt::Destroy for StatusOr_5ffb {
+impl rt::Destroy for StatusOr<variant_09ab> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_5ffb) { StatusOr_5ffb::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<variant_09ab>) { <StatusOr<variant_09ab>>::absl_dtor_4c959(this) }
 }
 
-impl rt::Destroy for StatusOr_3308 {
+impl rt::Destroy for StatusOr<variant_00fe> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_3308) { StatusOr_3308::absl_dtor_f0811(this) }
+    unsafe fn destroy(this: *mut StatusOr<variant_00fe>) { <StatusOr<variant_00fe>>::absl_dtor_f0811(this) }
 }
 
-impl StatusOr_3308 {
+impl StatusOr<variant_00fe> {
     #[inline]
     pub unsafe fn absl_dtor_f0811(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<variant_00fe>::internal_statusor_dtor_d6430(
@@ -1607,32 +1644,36 @@ impl StatusOr_068a {
     }
 }
 
-impl rt::Destroy for StatusOr_149d {
+impl rt::Destroy for StatusOr<variant_1f78> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_149d) { StatusOr_149d::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<variant_1f78>) { <StatusOr<variant_1f78>>::absl_dtor_4c959(this) }
 }
 
-impl rt::Destroy for StatusOr_variant_Flag_Flag {
+impl rt::Destroy for StatusOr<variant_ExitCodeT_SignalT> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_variant_Flag_Flag) { StatusOr_variant_Flag_Flag::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<variant_ExitCodeT_SignalT>) {
+        <StatusOr<variant_ExitCodeT_SignalT>>::absl_dtor_4c959(this)
+    }
 }
 
-impl rt::Destroy for StatusOr_vector_Edge {
+impl rt::Destroy for StatusOr<__Cr_vector_Edge_d92ad> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_vector_Edge) { StatusOr_vector_Edge::absl_dtor_7dba5(this) }
+    unsafe fn destroy(this: *mut StatusOr<__Cr_vector_Edge_d92ad>) {
+        <StatusOr<__Cr_vector_Edge_d92ad>>::absl_dtor_7dba5(this)
+    }
 }
 
-impl rt::Destroy for StatusOr_vector_i32 {
+impl rt::Destroy for StatusOr<vector_i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_vector_i32) { StatusOr_vector_i32::absl_dtor_7dba5(this) }
+    unsafe fn destroy(this: *mut StatusOr<vector_i32>) { <StatusOr<vector_i32>>::absl_dtor_7dba5(this) }
 }
 
-impl rt::Destroy for StatusOr_vector_string {
+impl rt::Destroy for StatusOr<vector_string> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_vector_string) { StatusOr_vector_string::absl_dtor_14629(this) }
+    unsafe fn destroy(this: *mut StatusOr<vector_string>) { <StatusOr<vector_string>>::absl_dtor_14629(this) }
 }
 
-impl StatusOr_vector_string {
+impl StatusOr<vector_string> {
     #[inline]
     pub unsafe fn absl_dtor_14629(this: *mut Self) {
         internal_statusor_StatusOrData_c3f43::<vector_string>::internal_statusor_dtor_c96c0(
@@ -1641,14 +1682,14 @@ impl StatusOr_vector_string {
     }
 }
 
-impl rt::Destroy for StatusOr_vector_u8 {
+impl rt::Destroy for StatusOr<vector_JsType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_vector_u8) { StatusOr_vector_u8::absl_dtor_7dba5(this) }
+    unsafe fn destroy(this: *mut StatusOr<vector_JsType>) { <StatusOr<vector_JsType>>::absl_dtor_7dba5(this) }
 }
 
-impl rt::Destroy for StatusOr_vector_u16 {
+impl rt::Destroy for StatusOr<vector_u16> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_vector_u16) { StatusOr_vector_u16::absl_dtor_7dba5(this) }
+    unsafe fn destroy(this: *mut StatusOr<vector_u16>) { <StatusOr<vector_u16>>::absl_dtor_7dba5(this) }
 }
 
 impl rt::Destroy for StatusOr<u8, StatusOrData_u8> {
@@ -1686,19 +1727,19 @@ impl StatusOr<u8, StatusOrData_u8> {
     }
 }
 
-impl rt::Destroy for StatusOr_u32 {
+impl rt::Destroy for StatusOr<u32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_u32) { StatusOr_u32::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<u32>) { <StatusOr<u32>>::absl_dtor_4c959(this) }
 }
 
-impl rt::Destroy for StatusOr_u16 {
+impl rt::Destroy for StatusOr<u16> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut StatusOr_u16) { StatusOr_u16::absl_dtor_4c959(this) }
+    unsafe fn destroy(this: *mut StatusOr<u16>) { <StatusOr<u16>>::absl_dtor_4c959(this) }
 }
 
-impl StatusOr_RemoteFile_ptr {
+impl StatusOr<*mut RemoteFile> {
     #[inline]
-    pub unsafe fn ctor_LocalRemoteFile_ptr_0(this: *mut Self, other: *mut StatusOr_LocalRemoteFile_ptr) {
+    pub unsafe fn ctor_LocalRemoteFile_ptr_0(this: *mut Self, other: *mut StatusOr<*mut LocalRemoteFile>) {
         internal_statusor_StatusOrData_c3f43::<*mut RemoteFile>::ctor_LocalRemoteFile_ptr(
             this as *mut internal_statusor_StatusOrData_c3f43<*mut RemoteFile>,
             other as *mut internal_statusor_StatusOrData_c3f43<*mut LocalRemoteFile>,
@@ -1716,7 +1757,7 @@ impl StatusOr_bool {
     }
 }
 
-impl StatusOr_Configuration {
+impl StatusOr<Configuration> {
     #[inline]
     pub unsafe fn ctor_Configuration_0(this: *mut Self, u: *mut Configuration) {
         Self::ctor_Configuration(this, in_place, u);

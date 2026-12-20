@@ -24,7 +24,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::copies::lib::__memory::unique_ptr::make_unique_Marker_0;
 use crate::src::heap::cppgc_internal::heap::Heap;
@@ -279,7 +279,7 @@ impl MarkerTest_PersistentIsMarked_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -292,7 +292,7 @@ impl MarkerTest_PersistentIsMarked_Test {
                             _of: std::marker::PhantomData,
                         },
                         79,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -317,7 +317,7 @@ impl MarkerTest_PersistentIsMarked_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -330,7 +330,7 @@ impl MarkerTest_PersistentIsMarked_Test {
                             _of: std::marker::PhantomData,
                         },
                         81,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -352,11 +352,11 @@ pub static MarkerTest_PersistentIsMarked_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_MarkerTest_PersistentIsMarked_Test_test_info_() {
     *MarkerTest_PersistentIsMarked_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bac6);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PersistentIsMarked".as_ptr(),
@@ -366,7 +366,7 @@ pub unsafe fn start_MarkerTest_PersistentIsMarked_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -475,7 +475,7 @@ impl MarkerTest_ReachableMemberIsMarked_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -488,7 +488,7 @@ impl MarkerTest_ReachableMemberIsMarked_Test {
                             _of: std::marker::PhantomData,
                         },
                         88,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -513,7 +513,7 @@ impl MarkerTest_ReachableMemberIsMarked_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -526,7 +526,7 @@ impl MarkerTest_ReachableMemberIsMarked_Test {
                             _of: std::marker::PhantomData,
                         },
                         90,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -549,11 +549,11 @@ pub static MarkerTest_ReachableMemberIsMarked_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_MarkerTest_ReachableMemberIsMarked_Test_test_info_() {
     *MarkerTest_ReachableMemberIsMarked_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_bb06);
-            string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ReachableMemberIsMarked".as_ptr(),
@@ -563,7 +563,7 @@ pub unsafe fn start_MarkerTest_ReachableMemberIsMarked_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -661,7 +661,7 @@ impl MarkerTest_UnreachableMemberIsNotMarked_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -674,7 +674,7 @@ impl MarkerTest_UnreachableMemberIsNotMarked_Test {
                             _of: std::marker::PhantomData,
                         },
                         96,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -699,7 +699,7 @@ impl MarkerTest_UnreachableMemberIsNotMarked_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -712,7 +712,7 @@ impl MarkerTest_UnreachableMemberIsNotMarked_Test {
                             _of: std::marker::PhantomData,
                         },
                         98,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -734,11 +734,11 @@ pub static MarkerTest_UnreachableMemberIsNotMarked_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_MarkerTest_UnreachableMemberIsNotMarked_Test_test_info_() {
     *MarkerTest_UnreachableMemberIsNotMarked_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2cdd);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnreachableMemberIsNotMarked".as_ptr(),
@@ -748,7 +748,7 @@ pub unsafe fn start_MarkerTest_UnreachableMemberIsNotMarked_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -842,7 +842,7 @@ impl MarkerTest_ObjectReachableFromStackIsMarked_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -855,7 +855,7 @@ impl MarkerTest_ObjectReachableFromStackIsMarked_Test {
                             _of: std::marker::PhantomData,
                         },
                         103,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -882,7 +882,7 @@ impl MarkerTest_ObjectReachableFromStackIsMarked_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -895,7 +895,7 @@ impl MarkerTest_ObjectReachableFromStackIsMarked_Test {
                             _of: std::marker::PhantomData,
                         },
                         105,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -918,11 +918,11 @@ pub static MarkerTest_ObjectReachableFromStackIsMarked_Test_test_info_: rt::Late
 
 pub unsafe fn start_MarkerTest_ObjectReachableFromStackIsMarked_Test_test_info_() {
     *MarkerTest_ObjectReachableFromStackIsMarked_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_80ec);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObjectReachableFromStackIsMarked".as_ptr(),
@@ -932,7 +932,7 @@ pub unsafe fn start_MarkerTest_ObjectReachableFromStackIsMarked_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1027,7 +1027,7 @@ impl MarkerTest_ObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmpty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1040,7 +1040,7 @@ impl MarkerTest_ObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmpty_Test {
                             _of: std::marker::PhantomData,
                         },
                         112,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1065,7 +1065,7 @@ impl MarkerTest_ObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmpty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1078,7 +1078,7 @@ impl MarkerTest_ObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmpty_Test {
                             _of: std::marker::PhantomData,
                         },
                         114,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1102,11 +1102,11 @@ pub static MarkerTest_ObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmpty_Test
 
 pub unsafe fn start_MarkerTest_ObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmpty_Test_test_info_() {
     *MarkerTest_ObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4798);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObjectReachableOnlyFromStackIsNotMarkedIfStackIsEmpty".as_ptr(),
@@ -1116,7 +1116,7 @@ pub unsafe fn start_MarkerTest_ObjectReachableOnlyFromStackIsNotMarkedIfStackIsE
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1220,7 +1220,7 @@ impl MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -1233,7 +1233,7 @@ impl MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test {
                                 _of: std::marker::PhantomData,
                             },
                             122,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1260,7 +1260,7 @@ impl MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -1273,7 +1273,7 @@ impl MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test {
                                 _of: std::marker::PhantomData,
                             },
                             124,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1316,7 +1316,7 @@ impl MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_9, Message);
-                        rt::temp!(t_12, string);
+                        rt::temp!(t_12, basic_string<i8>);
                         rt::temp!(t_11, AssertHelper);
                         Message::ctor(t_9.p());
                         let a_10 = t_9.live() as *const Message;
@@ -1329,7 +1329,7 @@ impl MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test {
                                 _of: std::marker::PhantomData,
                             },
                             129,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_12.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1356,7 +1356,7 @@ impl MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_13, Message);
-                        rt::temp!(t_16, string);
+                        rt::temp!(t_16, basic_string<i8>);
                         rt::temp!(t_15, AssertHelper);
                         Message::ctor(t_13.p());
                         let a_14 = t_13.live() as *const Message;
@@ -1369,7 +1369,7 @@ impl MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test {
                                 _of: std::marker::PhantomData,
                             },
                             131,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_16.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1393,11 +1393,11 @@ pub static MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test_test_info_:
 
 pub unsafe fn start_MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test_test_info_() {
     *MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eda9);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WeakReferenceToUnreachableObjectIsCleared".as_ptr(),
@@ -1407,7 +1407,7 @@ pub unsafe fn start_MarkerTest_WeakReferenceToUnreachableObjectIsCleared_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1519,7 +1519,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -1532,7 +1532,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                                 _of: std::marker::PhantomData,
                             },
                             140,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1559,7 +1559,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -1572,7 +1572,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                                 _of: std::marker::PhantomData,
                             },
                             142,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1622,7 +1622,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_9, Message);
-                        rt::temp!(t_12, string);
+                        rt::temp!(t_12, basic_string<i8>);
                         rt::temp!(t_11, AssertHelper);
                         Message::ctor(t_9.p());
                         let a_10 = t_9.live() as *const Message;
@@ -1635,7 +1635,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                                 _of: std::marker::PhantomData,
                             },
                             148,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_12.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1662,7 +1662,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_13, Message);
-                        rt::temp!(t_16, string);
+                        rt::temp!(t_16, basic_string<i8>);
                         rt::temp!(t_15, AssertHelper);
                         Message::ctor(t_13.p());
                         let a_14 = t_13.live() as *const Message;
@@ -1675,7 +1675,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                                 _of: std::marker::PhantomData,
                             },
                             150,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_16.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1726,7 +1726,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_17, Message);
-                        rt::temp!(t_20, string);
+                        rt::temp!(t_20, basic_string<i8>);
                         rt::temp!(t_19, AssertHelper);
                         Message::ctor(t_17.p());
                         let a_18 = t_17.live() as *const Message;
@@ -1739,7 +1739,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                                 _of: std::marker::PhantomData,
                             },
                             158,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_20.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1766,7 +1766,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_21, Message);
-                        rt::temp!(t_24, string);
+                        rt::temp!(t_24, basic_string<i8>);
                         rt::temp!(t_23, AssertHelper);
                         Message::ctor(t_21.p());
                         let a_22 = t_21.live() as *const Message;
@@ -1779,7 +1779,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                                 _of: std::marker::PhantomData,
                             },
                             160,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_24.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1826,7 +1826,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_25, Message);
-                        rt::temp!(t_28, string);
+                        rt::temp!(t_28, basic_string<i8>);
                         rt::temp!(t_27, AssertHelper);
                         Message::ctor(t_25.p());
                         let a_26 = t_25.live() as *const Message;
@@ -1839,7 +1839,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                                 _of: std::marker::PhantomData,
                             },
                             166,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_28.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1866,7 +1866,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_29, Message);
-                        rt::temp!(t_32, string);
+                        rt::temp!(t_32, basic_string<i8>);
                         rt::temp!(t_31, AssertHelper);
                         Message::ctor(t_29.p());
                         let a_30 = t_29.live() as *const Message;
@@ -1879,7 +1879,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                                 _of: std::marker::PhantomData,
                             },
                             168,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_32.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1918,7 +1918,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_33, Message);
-                        rt::temp!(t_36, string);
+                        rt::temp!(t_36, basic_string<i8>);
                         rt::temp!(t_35, AssertHelper);
                         Message::ctor(t_33.p());
                         let a_34 = t_33.live() as *const Message;
@@ -1931,7 +1931,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                                 _of: std::marker::PhantomData,
                             },
                             174,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_36.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1958,7 +1958,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_37, Message);
-                        rt::temp!(t_40, string);
+                        rt::temp!(t_40, basic_string<i8>);
                         rt::temp!(t_39, AssertHelper);
                         Message::ctor(t_37.p());
                         let a_38 = t_37.live() as *const Message;
@@ -1971,7 +1971,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                                 _of: std::marker::PhantomData,
                             },
                             176,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_40.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2013,7 +2013,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_41, Message);
-                        rt::temp!(t_44, string);
+                        rt::temp!(t_44, basic_string<i8>);
                         rt::temp!(t_43, AssertHelper);
                         Message::ctor(t_41.p());
                         let a_42 = t_41.live() as *const Message;
@@ -2026,7 +2026,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                                 _of: std::marker::PhantomData,
                             },
                             183,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_44.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2053,7 +2053,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_45, Message);
-                        rt::temp!(t_48, string);
+                        rt::temp!(t_48, basic_string<i8>);
                         rt::temp!(t_47, AssertHelper);
                         Message::ctor(t_45.p());
                         let a_46 = t_45.live() as *const Message;
@@ -2066,7 +2066,7 @@ impl MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test {
                                 _of: std::marker::PhantomData,
                             },
                             185,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_48.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2091,11 +2091,11 @@ pub static MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test_test_info_
 
 pub unsafe fn start_MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test_test_info_() {
     *MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_cb75_7cb75);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WeakReferenceToReachableObjectIsNotCleared".as_ptr(),
@@ -2105,7 +2105,7 @@ pub unsafe fn start_MarkerTest_WeakReferenceToReachableObjectIsNotCleared_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2220,7 +2220,7 @@ impl MarkerTest_DeepHierarchyIsMarked_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2233,7 +2233,7 @@ impl MarkerTest_DeepHierarchyIsMarked_Test {
                             _of: std::marker::PhantomData,
                         },
                         200,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2261,7 +2261,7 @@ impl MarkerTest_DeepHierarchyIsMarked_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -2274,7 +2274,7 @@ impl MarkerTest_DeepHierarchyIsMarked_Test {
                                 _of: std::marker::PhantomData,
                             },
                             203,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2298,7 +2298,7 @@ impl MarkerTest_DeepHierarchyIsMarked_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_9, Message);
-                        rt::temp!(t_12, string);
+                        rt::temp!(t_12, basic_string<i8>);
                         rt::temp!(t_11, AssertHelper);
                         Message::ctor(t_9.p());
                         let a_10 = t_9.live() as *const Message;
@@ -2311,7 +2311,7 @@ impl MarkerTest_DeepHierarchyIsMarked_Test {
                                 _of: std::marker::PhantomData,
                             },
                             204,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_12.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2335,11 +2335,11 @@ pub static MarkerTest_DeepHierarchyIsMarked_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_MarkerTest_DeepHierarchyIsMarked_Test_test_info_() {
     *MarkerTest_DeepHierarchyIsMarked_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_49f7);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeepHierarchyIsMarked".as_ptr(),
@@ -2349,7 +2349,7 @@ pub unsafe fn start_MarkerTest_DeepHierarchyIsMarked_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2459,7 +2459,7 @@ impl MarkerTest_NestedObjectsOnStackAreMarked_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2472,7 +2472,7 @@ impl MarkerTest_NestedObjectsOnStackAreMarked_Test {
                             _of: std::marker::PhantomData,
                         },
                         214,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2498,7 +2498,7 @@ impl MarkerTest_NestedObjectsOnStackAreMarked_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2511,7 +2511,7 @@ impl MarkerTest_NestedObjectsOnStackAreMarked_Test {
                             _of: std::marker::PhantomData,
                         },
                         215,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2539,7 +2539,7 @@ impl MarkerTest_NestedObjectsOnStackAreMarked_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -2552,7 +2552,7 @@ impl MarkerTest_NestedObjectsOnStackAreMarked_Test {
                             _of: std::marker::PhantomData,
                         },
                         216,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2574,11 +2574,11 @@ pub static MarkerTest_NestedObjectsOnStackAreMarked_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_MarkerTest_NestedObjectsOnStackAreMarked_Test_test_info_() {
     *MarkerTest_NestedObjectsOnStackAreMarked_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9096);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NestedObjectsOnStackAreMarked".as_ptr(),
@@ -2588,7 +2588,7 @@ pub unsafe fn start_MarkerTest_NestedObjectsOnStackAreMarked_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2754,7 +2754,7 @@ impl MarkerTest_InConstructionObjectIsEventuallyMarkedEmptyStack_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2767,7 +2767,7 @@ impl MarkerTest_InConstructionObjectIsEventuallyMarkedEmptyStack_Test {
                             _of: std::marker::PhantomData,
                         },
                         252,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2797,7 +2797,7 @@ impl MarkerTest_InConstructionObjectIsEventuallyMarkedEmptyStack_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2810,7 +2810,7 @@ impl MarkerTest_InConstructionObjectIsEventuallyMarkedEmptyStack_Test {
                             _of: std::marker::PhantomData,
                         },
                         254,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2833,11 +2833,11 @@ pub static MarkerTest_InConstructionObjectIsEventuallyMarkedEmptyStack_Test_test
 
 pub unsafe fn start_MarkerTest_InConstructionObjectIsEventuallyMarkedEmptyStack_Test_test_info_() {
     *MarkerTest_InConstructionObjectIsEventuallyMarkedEmptyStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7aa0);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InConstructionObjectIsEventuallyMarkedEmptyStack".as_ptr(),
@@ -2847,7 +2847,7 @@ pub unsafe fn start_MarkerTest_InConstructionObjectIsEventuallyMarkedEmptyStack_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2976,11 +2976,11 @@ pub static MarkerTest_InConstructionObjectIsEventuallyMarkedNonEmptyStack_Test_t
 
 pub unsafe fn start_MarkerTest_InConstructionObjectIsEventuallyMarkedNonEmptyStack_Test_test_info_() {
     *MarkerTest_InConstructionObjectIsEventuallyMarkedNonEmptyStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8f6e);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InConstructionObjectIsEventuallyMarkedNonEmptyStack".as_ptr(),
@@ -2990,7 +2990,7 @@ pub unsafe fn start_MarkerTest_InConstructionObjectIsEventuallyMarkedNonEmptySta
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3058,7 +3058,7 @@ impl MarkerTest_InConstructionObjectIsEventuallyMarkedNonEmptyStack_Test_TestBod
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3071,7 +3071,7 @@ impl MarkerTest_InConstructionObjectIsEventuallyMarkedNonEmptyStack_Test_TestBod
                             _of: std::marker::PhantomData,
                         },
                         265,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3098,7 +3098,7 @@ impl MarkerTest_InConstructionObjectIsEventuallyMarkedNonEmptyStack_Test_TestBod
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -3111,7 +3111,7 @@ impl MarkerTest_InConstructionObjectIsEventuallyMarkedNonEmptyStack_Test_TestBod
                             _of: std::marker::PhantomData,
                         },
                         267,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3203,7 +3203,7 @@ impl RegisterInConstructionObject_Lambda {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3216,7 +3216,7 @@ impl RegisterInConstructionObject_Lambda {
                             _of: std::marker::PhantomData,
                         },
                         303,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3309,7 +3309,7 @@ impl MarkerTest_InConstructionObjectIsEventuallyMarkedDifferentNonEmptyStack_Tes
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3322,7 +3322,7 @@ impl MarkerTest_InConstructionObjectIsEventuallyMarkedDifferentNonEmptyStack_Tes
                             _of: std::marker::PhantomData,
                         },
                         322,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3352,7 +3352,7 @@ impl MarkerTest_InConstructionObjectIsEventuallyMarkedDifferentNonEmptyStack_Tes
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -3365,7 +3365,7 @@ impl MarkerTest_InConstructionObjectIsEventuallyMarkedDifferentNonEmptyStack_Tes
                             _of: std::marker::PhantomData,
                         },
                         324,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3389,11 +3389,11 @@ pub static MarkerTest_InConstructionObjectIsEventuallyMarkedDifferentNonEmptySta
 
 pub unsafe fn start_MarkerTest_InConstructionObjectIsEventuallyMarkedDifferentNonEmptyStack_Test_test_info_() {
     *MarkerTest_InConstructionObjectIsEventuallyMarkedDifferentNonEmptyStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3040_c3040);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InConstructionObjectIsEventuallyMarkedDifferentNonEmptyStack".as_ptr(),
@@ -3403,7 +3403,7 @@ pub unsafe fn start_MarkerTest_InConstructionObjectIsEventuallyMarkedDifferentNo
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3535,7 +3535,7 @@ impl MarkerTest_SentinelNotClearedOnWeakPersistentHandling_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3548,7 +3548,7 @@ impl MarkerTest_SentinelNotClearedOnWeakPersistentHandling_Test {
                             _of: std::marker::PhantomData,
                         },
                         340,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3607,11 +3607,11 @@ pub static MarkerTest_SentinelNotClearedOnWeakPersistentHandling_Test_test_info_
 
 pub unsafe fn start_MarkerTest_SentinelNotClearedOnWeakPersistentHandling_Test_test_info_() {
     *MarkerTest_SentinelNotClearedOnWeakPersistentHandling_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0d61);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SentinelNotClearedOnWeakPersistentHandling".as_ptr(),
@@ -3621,7 +3621,7 @@ pub unsafe fn start_MarkerTest_SentinelNotClearedOnWeakPersistentHandling_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3775,11 +3775,11 @@ pub static MarkerTest_MarkerProcessesAllEphemeronPairs_Test_test_info_: rt::Late
 
 pub unsafe fn start_MarkerTest_MarkerProcessesAllEphemeronPairs_Test_test_info_() {
     *MarkerTest_MarkerProcessesAllEphemeronPairs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3ac8_13ac8);
-        string::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MarkerProcessesAllEphemeronPairs".as_ptr(),
@@ -3789,7 +3789,7 @@ pub unsafe fn start_MarkerTest_MarkerProcessesAllEphemeronPairs_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4005,7 +4005,7 @@ impl IncrementalMarkingTest_RootIsMarkedAfterMarkingStarted_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4018,7 +4018,7 @@ impl IncrementalMarkingTest_RootIsMarkedAfterMarkingStarted_Test {
                             _of: std::marker::PhantomData,
                         },
                         429,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4054,7 +4054,7 @@ impl IncrementalMarkingTest_RootIsMarkedAfterMarkingStarted_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -4067,7 +4067,7 @@ impl IncrementalMarkingTest_RootIsMarkedAfterMarkingStarted_Test {
                             _of: std::marker::PhantomData,
                         },
                         432,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4091,11 +4091,11 @@ pub static IncrementalMarkingTest_RootIsMarkedAfterMarkingStarted_Test_test_info
 
 pub unsafe fn start_IncrementalMarkingTest_RootIsMarkedAfterMarkingStarted_Test_test_info_() {
     *IncrementalMarkingTest_RootIsMarkedAfterMarkingStarted_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c203);
-        string::ctor_0(t_1.p(), c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RootIsMarkedAfterMarkingStarted".as_ptr(),
@@ -4105,7 +4105,7 @@ pub unsafe fn start_IncrementalMarkingTest_RootIsMarkedAfterMarkingStarted_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4217,7 +4217,7 @@ impl IncrementalMarkingTest_MemberIsMarkedAfterMarkingSteps_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4230,7 +4230,7 @@ impl IncrementalMarkingTest_MemberIsMarkedAfterMarkingSteps_Test {
                             _of: std::marker::PhantomData,
                         },
                         440,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4263,7 +4263,7 @@ impl IncrementalMarkingTest_MemberIsMarkedAfterMarkingSteps_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -4276,7 +4276,7 @@ impl IncrementalMarkingTest_MemberIsMarkedAfterMarkingSteps_Test {
                             _of: std::marker::PhantomData,
                         },
                         444,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4300,11 +4300,11 @@ pub static IncrementalMarkingTest_MemberIsMarkedAfterMarkingSteps_Test_test_info
 
 pub unsafe fn start_IncrementalMarkingTest_MemberIsMarkedAfterMarkingSteps_Test_test_info_() {
     *IncrementalMarkingTest_MemberIsMarkedAfterMarkingSteps_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e415_660dac770318e415);
-        string::ctor_0(t_1.p(), c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MemberIsMarkedAfterMarkingSteps".as_ptr(),
@@ -4314,7 +4314,7 @@ pub unsafe fn start_IncrementalMarkingTest_MemberIsMarkedAfterMarkingSteps_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4436,7 +4436,7 @@ impl IncrementalMarkingTest_MemberWithWriteBarrierIsMarkedAfterMarkingSteps_Test
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4449,7 +4449,7 @@ impl IncrementalMarkingTest_MemberWithWriteBarrierIsMarkedAfterMarkingSteps_Test
                             _of: std::marker::PhantomData,
                         },
                         456,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4474,11 +4474,11 @@ pub static IncrementalMarkingTest_MemberWithWriteBarrierIsMarkedAfterMarkingStep
 
 pub unsafe fn start_IncrementalMarkingTest_MemberWithWriteBarrierIsMarkedAfterMarkingSteps_Test_test_info_() {
     *IncrementalMarkingTest_MemberWithWriteBarrierIsMarkedAfterMarkingSteps_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_864c);
-        string::ctor_0(t_1.p(), c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MemberWithWriteBarrierIsMarkedAfterMarkingSteps".as_ptr(),
@@ -4488,7 +4488,7 @@ pub unsafe fn start_IncrementalMarkingTest_MemberWithWriteBarrierIsMarkedAfterMa
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4623,7 +4623,7 @@ impl IncrementalMarkingTest_IncrementalStepDuringAllocation_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4636,7 +4636,7 @@ impl IncrementalMarkingTest_IncrementalStepDuringAllocation_Test {
                             _of: std::marker::PhantomData,
                         },
                         484,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4660,11 +4660,11 @@ pub static IncrementalMarkingTest_IncrementalStepDuringAllocation_Test_test_info
 
 pub unsafe fn start_IncrementalMarkingTest_IncrementalStepDuringAllocation_Test_test_info_() {
     *IncrementalMarkingTest_IncrementalStepDuringAllocation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_04e1);
-        string::ctor_0(t_1.p(), c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IncrementalStepDuringAllocation".as_ptr(),
@@ -4674,7 +4674,7 @@ pub unsafe fn start_IncrementalMarkingTest_IncrementalStepDuringAllocation_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4736,7 +4736,7 @@ impl IncrementalMarkingTest_IncrementalStepDuringAllocation_Test_TestBody_Lambda
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4749,7 +4749,7 @@ impl IncrementalMarkingTest_IncrementalStepDuringAllocation_Test_TestBody_Lambda
                             _of: std::marker::PhantomData,
                         },
                         479,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4777,7 +4777,7 @@ impl IncrementalMarkingTest_IncrementalStepDuringAllocation_Test_TestBody_Lambda
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -4790,7 +4790,7 @@ impl IncrementalMarkingTest_IncrementalStepDuringAllocation_Test_TestBody_Lambda
                             _of: std::marker::PhantomData,
                         },
                         481,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4872,11 +4872,11 @@ pub static IncrementalMarkingTest_MarkingRunsOutOfWorkEventually_Test_test_info_
 
 pub unsafe fn start_IncrementalMarkingTest_MarkingRunsOutOfWorkEventually_Test_test_info_() {
     *IncrementalMarkingTest_MarkingRunsOutOfWorkEventually_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9c24);
-        string::ctor_0(t_1.p(), c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IncrementalMarkingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MarkingRunsOutOfWorkEventually".as_ptr(),
@@ -4886,7 +4886,7 @@ pub unsafe fn start_IncrementalMarkingTest_MarkingRunsOutOfWorkEventually_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marker-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

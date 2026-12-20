@@ -41,7 +41,7 @@ use crate::opaque::__value_type_Capture_ptr_ZoneList_i32_ptr;
 use crate::src::base::flags::{Flags, base_op_and_T_T_10d27};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::small_vector::{
-    SmallVector_Interval_1_bd67, SmallVector_Tree_ptr_8_76db, base_kInlineSize_d423a, base_kInlineSize_ff5f3,
+    SmallVector_Interval_1_bd67, base_SmallVector_cb3a9, base_kInlineSize_d423a, base_kInlineSize_ff5f3,
 };
 use crate::src::base::strings::HexValue;
 use crate::src::base::vector::{base_VectorOf_T_usize_249_a1b3f, base_Vector_d161b};
@@ -69,7 +69,7 @@ use crate::src::strings::unicode::Utf16;
 use crate::src::utils::utils::GetCurrentStackPosition;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
-    CharacterClassStrings, SmallZoneVector, SmallZoneVector_Tree_ptr_8, ZoneVector, internal_ZoneMap_b5bd3, op_eq_u16,
+    CharacterClassStrings, SmallZoneVector, SmallZoneVector_Interval_1, ZoneVector, internal_ZoneMap_b5bd3, op_eq_u16,
     op_lt_u16,
 };
 use crate::src::zone::zone_list::ZoneList;
@@ -98,10 +98,10 @@ pub mod class_set_operand_type {
 #[derive(Clone, Copy)]
 pub struct TextBuilder_0 {
     pub zone_: *mut Zone,
-    pub flags_: Flags<i32, i32>,
+    pub flags_: Flags<i32>,
     pub characters_: *mut ZoneList<u16>,
-    pub terms_: *mut SmallZoneVector_Tree_ptr_8,
-    pub text_: SmallZoneVector_Tree_ptr_8,
+    pub terms_: *mut SmallZoneVector<*mut Tree, 8>,
+    pub text_: SmallZoneVector<*mut Tree, 8>,
 }
 
 impl TextBuilder_0 {
@@ -109,14 +109,14 @@ impl TextBuilder_0 {
     pub unsafe fn ctor(
         this: *mut Self,
         zone: *mut Zone,
-        terms_storage: *mut SmallZoneVector_Tree_ptr_8,
-        flags: Flags<i32, i32>,
+        terms_storage: *mut SmallZoneVector<*mut Tree, 8>,
+        flags: Flags<i32>,
     ) {
         (*this).zone_ = zone;
         (*this).flags_ = flags;
         (*this).characters_ = std::ptr::null_mut::<ZoneList<u16>>();
         (*this).terms_ = terms_storage;
-        SmallZoneVector_Tree_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).text_, zone);
+        <SmallZoneVector<*mut Tree, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).text_, zone);
     }
 
     #[inline]
@@ -139,32 +139,35 @@ impl TextBuilder_0 {
                 Atom::new(ZoneList::<u16>::ToConstVector((*this).characters_)),
             ) as *mut Tree;
             (*this).characters_ = std::ptr::null_mut::<ZoneList<u16>>();
-            SmallVector_Tree_ptr_8_76db::base_emplace_back_T_219_08e09(&raw mut (*this).text_.base, &raw mut atom);
+            <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_08e09(
+                &raw mut (*this).text_.base,
+                &raw mut atom,
+            );
         }
     }
 
     pub unsafe fn FlushText(this: *mut Self) {
         Self::FlushCharacters(this);
-        let num_text = SmallVector_Tree_ptr_8_76db::size(&raw const (*this).text_.base);
+        let num_text = <base_SmallVector_cb3a9<*mut Tree, 8>>::size(&raw const (*this).text_.base);
         if num_text == 0 {
             return;
         } else if num_text == 1 {
-            SmallVector_Tree_ptr_8_76db::base_emplace_back_T_219_08e09(
-                (*this).terms_ as *mut SmallVector_Tree_ptr_8_76db,
-                SmallVector_Tree_ptr_8_76db::back(&raw mut (*this).text_.base),
+            <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_08e09(
+                (*this).terms_ as *mut base_SmallVector_cb3a9<*mut Tree, 8>,
+                <base_SmallVector_cb3a9<*mut Tree, 8>>::back(&raw mut (*this).text_.base),
             );
         } else {
             let mut text = Zone::internal_New_T_102_41a51::<Text>(Self::zone(this), Text::new(Self::zone(this)));
             for i in 0..num_text {
-                let this_1 = *SmallVector_Tree_ptr_8_76db::op_index(&raw mut (*this).text_.base, i);
+                let this_1 = *<base_SmallVector_cb3a9<*mut Tree, 8>>::op_index(&raw mut (*this).text_.base, i);
                 ((**(this_1 as *const *const Tree_vtable)).AppendToText)(this_1, text, Self::zone(this));
             }
-            SmallVector_Tree_ptr_8_76db::base_emplace_back_T_219_3beb1::<Text>(
-                (*this).terms_ as *mut SmallVector_Tree_ptr_8_76db,
+            <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_3beb1::<Text>(
+                (*this).terms_ as *mut base_SmallVector_cb3a9<*mut Tree, 8>,
                 &raw mut text,
             );
         }
-        SmallVector_Tree_ptr_8_76db::clear(&raw mut (*this).text_.base);
+        <base_SmallVector_cb3a9<*mut Tree, 8>>::clear(&raw mut (*this).text_.base);
     }
 
     pub unsafe fn AddCharacter(this: *mut Self, c: u16) {
@@ -227,20 +230,23 @@ impl TextBuilder_0 {
                 Self::zone(this),
                 Self::zone(this),
                 CharacterRange::List(Self::zone(this), CharacterRange::Singleton(c)),
-                Flags::<u32, u32>::base_new_fa6b1(),
+                <Flags<u32>>::base_new_fa6b1(),
             ) as *mut Tree,
         );
     }
 
     pub unsafe fn AddAtom(this: *mut Self, mut atom: *mut Tree) {
         Self::FlushCharacters(this);
-        SmallVector_Tree_ptr_8_76db::base_emplace_back_T_219_08e09(&raw mut (*this).text_.base, &raw mut atom);
+        <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_08e09(
+            &raw mut (*this).text_.base,
+            &raw mut atom,
+        );
     }
 
     pub unsafe fn AddTerm(this: *mut Self, mut term: *mut Tree) {
         Self::FlushText(this);
-        SmallVector_Tree_ptr_8_76db::base_emplace_back_T_219_08e09(
-            (*this).terms_ as *mut SmallVector_Tree_ptr_8_76db,
+        <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_08e09(
+            (*this).terms_ as *mut base_SmallVector_cb3a9<*mut Tree, 8>,
             &raw mut term,
         );
     }
@@ -308,7 +314,7 @@ impl TextBuilder_0 {
             let num_chars = char_vector.length();
             if num_chars > 1 {
                 let prefix = char_vector.SubVector(0, num_chars.wrapping_sub(1) as usize);
-                SmallVector_Tree_ptr_8_76db::base_emplace_back_T_219_3beb1::<Atom>(
+                <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_3beb1::<Atom>(
                     &raw mut (*this).text_.base,
                     &mut Zone::internal_New_T_102_41a51::<Atom>(Self::zone(this), Atom::new(prefix)),
                 );
@@ -317,9 +323,9 @@ impl TextBuilder_0 {
             (*this).characters_ = std::ptr::null_mut::<ZoneList<u16>>();
             atom = Zone::internal_New_T_102_41a51::<Atom>(Self::zone(this), Atom::new(char_vector)) as *mut Tree;
             return atom;
-        } else if !SmallVector_Tree_ptr_8_76db::empty(&raw const (*this).text_.base) {
-            atom = *SmallVector_Tree_ptr_8_76db::back(&raw mut (*this).text_.base);
-            SmallVector_Tree_ptr_8_76db::pop_back(&raw mut (*this).text_.base, 1);
+        } else if !<base_SmallVector_cb3a9<*mut Tree, 8>>::empty(&raw const (*this).text_.base) {
+            atom = *<base_SmallVector_cb3a9<*mut Tree, 8>>::back(&raw mut (*this).text_.base);
+            <base_SmallVector_cb3a9<*mut Tree, 8>>::pop_back(&raw mut (*this).text_.base, 1);
             return atom;
         }
         std::ptr::null_mut::<Tree>()
@@ -327,12 +333,15 @@ impl TextBuilder_0 {
 
     pub unsafe fn ToRegExp(this: *mut Self) -> *mut Tree {
         Self::FlushText(this);
-        let number_of_terms = SmallVector_Tree_ptr_8_76db::size((*this).terms_ as *const SmallVector_Tree_ptr_8_76db);
+        let number_of_terms =
+            <base_SmallVector_cb3a9<*mut Tree, 8>>::size((*this).terms_ as *const base_SmallVector_cb3a9<*mut Tree, 8>);
         if number_of_terms == 0 {
             return Zone::internal_New_T_102_41a51::<Empty>(Self::zone(this), Empty::new()) as *mut Tree;
         }
         if number_of_terms == 1 {
-            return *SmallVector_Tree_ptr_8_76db::back((*this).terms_ as *mut SmallVector_Tree_ptr_8_76db);
+            return *<base_SmallVector_cb3a9<*mut Tree, 8>>::back(
+                (*this).terms_ as *mut base_SmallVector_cb3a9<*mut Tree, 8>,
+            );
         }
         Zone::New_Alternative(
             Self::zone(this),
@@ -340,8 +349,12 @@ impl TextBuilder_0 {
                 Self::zone(this),
                 ZoneList::<*mut Tree>::new(
                     base_VectorOf_T_usize_249_a1b3f::<*mut Tree>(
-                        SmallVector_Tree_ptr_8_76db::begin((*this).terms_ as *mut SmallVector_Tree_ptr_8_76db),
-                        SmallVector_Tree_ptr_8_76db::size((*this).terms_ as *const SmallVector_Tree_ptr_8_76db),
+                        <base_SmallVector_cb3a9<*mut Tree, 8>>::begin(
+                            (*this).terms_ as *mut base_SmallVector_cb3a9<*mut Tree, 8>,
+                        ),
+                        <base_SmallVector_cb3a9<*mut Tree, 8>>::size(
+                            (*this).terms_ as *const base_SmallVector_cb3a9<*mut Tree, 8>,
+                        ),
                     )
                     .to_Vector_const_Tree_ptr_Tree_ptr(),
                     Self::zone(this),
@@ -360,7 +373,7 @@ pub struct TextBuilder_1 {
 
 impl TextBuilder_1 {
     #[inline]
-    pub unsafe fn new(zone: *mut Zone, terms_storage: *mut SmallZoneVector_Tree_ptr_8, flags: Flags<i32, i32>) -> Self {
+    pub unsafe fn new(zone: *mut Zone, terms_storage: *mut SmallZoneVector<*mut Tree, 8>, flags: Flags<i32>) -> Self {
         Self { _empty: 0 }
     }
 
@@ -431,25 +444,25 @@ impl ClassSetResult_1 {
 pub struct Builder_0 {
     pub zone_: *mut Zone,
     pub pending_empty_: bool,
-    pub flags_: Flags<i32, i32>,
-    pub terms_: SmallZoneVector_Tree_ptr_8,
-    pub alternatives_: SmallZoneVector_Tree_ptr_8,
+    pub flags_: Flags<i32>,
+    pub terms_: SmallZoneVector<*mut Tree, 8>,
+    pub alternatives_: SmallZoneVector<*mut Tree, 8>,
     pub text_builder_: TextBuilder_0,
 }
 
 impl Builder_0 {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, flags: Flags<i32, i32>) {
+    pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, flags: Flags<i32>) {
         (*this).zone_ = zone;
         (*this).pending_empty_ = false;
         (*this).flags_ = flags;
-        SmallZoneVector_Tree_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).terms_, zone);
-        SmallZoneVector_Tree_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).alternatives_, zone);
+        <SmallZoneVector<*mut Tree, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).terms_, zone);
+        <SmallZoneVector<*mut Tree, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(&raw mut (*this).alternatives_, zone);
         TextBuilder_0::ctor(&raw mut (*this).text_builder_, zone, &raw mut (*this).terms_, flags);
     }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> Flags<i32, i32> { (*this).flags_ }
+    pub unsafe fn flags(this: *const Self) -> Flags<i32> { (*this).flags_ }
 
     #[inline]
     pub unsafe fn multiline(this: *const Self) -> bool { IsMultiline((*this).flags_) }
@@ -501,7 +514,10 @@ impl Builder_0 {
             TextBuilder_0::AddAtom(Self::text_builder(this), term);
         } else {
             Self::FlushText(this);
-            SmallVector_Tree_ptr_8_76db::base_emplace_back_T_219_08e09(&raw mut (*this).terms_.base, &raw mut term);
+            <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_08e09(
+                &raw mut (*this).terms_.base,
+                &raw mut term,
+            );
         }
     }
 
@@ -511,14 +527,20 @@ impl Builder_0 {
             TextBuilder_0::AddTerm(Self::text_builder(this), term);
         } else {
             Self::FlushText(this);
-            SmallVector_Tree_ptr_8_76db::base_emplace_back_T_219_08e09(&raw mut (*this).terms_.base, &raw mut term);
+            <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_08e09(
+                &raw mut (*this).terms_.base,
+                &raw mut term,
+            );
         }
     }
 
     pub unsafe fn AddAssertion(this: *mut Self, mut assert_: *mut Tree) {
         (*this).pending_empty_ = false;
         Self::FlushText(this);
-        SmallVector_Tree_ptr_8_76db::base_emplace_back_T_219_08e09(&raw mut (*this).terms_.base, &raw mut assert_);
+        <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_08e09(
+            &raw mut (*this).terms_.base,
+            &raw mut assert_,
+        );
     }
 
     /// '|'
@@ -526,11 +548,11 @@ impl Builder_0 {
 
     pub unsafe fn FlushTerms(this: *mut Self) {
         Self::FlushText(this);
-        let num_terms = SmallVector_Tree_ptr_8_76db::size(&raw const (*this).terms_.base);
+        let num_terms = <base_SmallVector_cb3a9<*mut Tree, 8>>::size(&raw const (*this).terms_.base);
         let mut alternative: *mut Tree = if num_terms == 0 {
             Zone::internal_New_T_102_41a51::<Empty>(Self::zone(this), Empty::new()) as *mut Tree
         } else if num_terms == 1 {
-            *SmallVector_Tree_ptr_8_76db::back(&raw mut (*this).terms_.base)
+            *<base_SmallVector_cb3a9<*mut Tree, 8>>::back(&raw mut (*this).terms_.base)
         } else {
             Zone::New_Alternative(
                 Self::zone(this),
@@ -538,8 +560,8 @@ impl Builder_0 {
                     Self::zone(this),
                     ZoneList::<*mut Tree>::new(
                         base_VectorOf_T_usize_249_a1b3f::<*mut Tree>(
-                            SmallVector_Tree_ptr_8_76db::begin(&raw mut (*this).terms_.base),
-                            SmallVector_Tree_ptr_8_76db::size(&raw const (*this).terms_.base),
+                            <base_SmallVector_cb3a9<*mut Tree, 8>>::begin(&raw mut (*this).terms_.base),
+                            <base_SmallVector_cb3a9<*mut Tree, 8>>::size(&raw const (*this).terms_.base),
                         )
                         .to_Vector_const_Tree_ptr_Tree_ptr(),
                         Self::zone(this),
@@ -547,21 +569,21 @@ impl Builder_0 {
                 ),
             ) as *mut Tree
         };
-        SmallVector_Tree_ptr_8_76db::base_emplace_back_T_219_08e09(
+        <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_08e09(
             &raw mut (*this).alternatives_.base,
             &raw mut alternative,
         );
-        SmallVector_Tree_ptr_8_76db::clear(&raw mut (*this).terms_.base);
+        <base_SmallVector_cb3a9<*mut Tree, 8>>::clear(&raw mut (*this).terms_.base);
     }
 
     pub unsafe fn ToRegExp(this: *mut Self) -> *mut Tree {
         Self::FlushTerms(this);
-        let num_alternatives = SmallVector_Tree_ptr_8_76db::size(&raw const (*this).alternatives_.base);
+        let num_alternatives = <base_SmallVector_cb3a9<*mut Tree, 8>>::size(&raw const (*this).alternatives_.base);
         if num_alternatives == 0 {
             return Zone::internal_New_T_102_41a51::<Empty>(Self::zone(this), Empty::new()) as *mut Tree;
         }
         if num_alternatives == 1 {
-            return *SmallVector_Tree_ptr_8_76db::back(&raw mut (*this).alternatives_.base);
+            return *<base_SmallVector_cb3a9<*mut Tree, 8>>::back(&raw mut (*this).alternatives_.base);
         }
         Zone::New_Disjunction(
             Self::zone(this),
@@ -569,8 +591,8 @@ impl Builder_0 {
                 Self::zone(this),
                 ZoneList::<*mut Tree>::new(
                     base_VectorOf_T_usize_249_a1b3f::<*mut Tree>(
-                        SmallVector_Tree_ptr_8_76db::begin(&raw mut (*this).alternatives_.base),
-                        SmallVector_Tree_ptr_8_76db::size(&raw const (*this).alternatives_.base),
+                        <base_SmallVector_cb3a9<*mut Tree, 8>>::begin(&raw mut (*this).alternatives_.base),
+                        <base_SmallVector_cb3a9<*mut Tree, 8>>::size(&raw const (*this).alternatives_.base),
                     )
                     .to_Vector_const_Tree_ptr_Tree_ptr(),
                     Self::zone(this),
@@ -593,9 +615,9 @@ impl Builder_0 {
         let mut atom = TextBuilder_0::PopLastAtom(Self::text_builder(this));
         if !atom.is_null() {
             Self::FlushText(this);
-        } else if !SmallVector_Tree_ptr_8_76db::empty(&raw const (*this).terms_.base) {
-            atom = *SmallVector_Tree_ptr_8_76db::back(&raw mut (*this).terms_.base);
-            SmallVector_Tree_ptr_8_76db::pop_back(&raw mut (*this).terms_.base, 1);
+        } else if !<base_SmallVector_cb3a9<*mut Tree, 8>>::empty(&raw const (*this).terms_.base) {
+            atom = *<base_SmallVector_cb3a9<*mut Tree, 8>>::back(&raw mut (*this).terms_.base);
+            <base_SmallVector_cb3a9<*mut Tree, 8>>::pop_back(&raw mut (*this).terms_.base, 1);
             if ((**(atom as *const *const Tree_vtable)).IsLookaround)(atom) {
                 // With /u or /v, lookarounds are not quantifiable.
                 if Self::IsUnicodeMode(this) {
@@ -613,14 +635,17 @@ impl Builder_0 {
                 if min == 0 {
                     return true;
                 }
-                SmallVector_Tree_ptr_8_76db::base_emplace_back_T_219_08e09(&raw mut (*this).terms_.base, &raw mut atom);
+                <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_08e09(
+                    &raw mut (*this).terms_.base,
+                    &raw mut atom,
+                );
                 return true;
             }
         } else {
             // Only call immediately after adding an atom or character!
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
-        SmallVector_Tree_ptr_8_76db::base_emplace_back_T_219_3beb1::<Quantifier>(
+        <base_SmallVector_cb3a9<*mut Tree, 8>>::base_emplace_back_T_219_3beb1::<Quantifier>(
             &raw mut (*this).terms_.base,
             &mut Zone::internal_New_T_102_41a51::<Quantifier>(
                 Self::zone(this),
@@ -643,12 +668,12 @@ pub struct Builder_1 {
     /// not stored.
     pub last_term_is_lookaround_: bool,
     pub last_lookaround_type_: Lookaround_Type,
-    pub flags_: Flags<i32, i32>,
+    pub flags_: Flags<i32>,
 }
 
 impl Builder_1 {
     #[inline]
-    pub unsafe fn new(zone: *mut Zone, flags: Flags<i32, i32>) -> Self {
+    pub unsafe fn new(zone: *mut Zone, flags: Flags<i32>) -> Self {
         Self { last_term_is_lookaround_: false, last_lookaround_type_: Lookaround::LOOKAHEAD, flags_: flags }
     }
 
@@ -718,7 +743,7 @@ impl Builder_1 {
     pub unsafe fn ToRegExp(this: *mut Self) -> *mut Tree { std::ptr::null_mut::<Tree>() }
 
     #[inline]
-    pub unsafe fn flags(self) -> Flags<i32, i32> { self.flags_ }
+    pub unsafe fn flags(self) -> Flags<i32> { self.flags_ }
 
     #[inline]
     pub unsafe fn dotall(self) -> bool { IsDotAll(self.flags_) }
@@ -737,7 +762,7 @@ pub const __GROUPING: SubexpressionType = 4;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ParserState<const MODE: i32, T> {
+pub struct ParserState<const MODE: i32, T = Builder_0> {
     /// Linked list implementation of stack of states.
     pub previous_state_: *mut ParserState<MODE, T>,
     /// Builder for the stored disjunction.
@@ -754,10 +779,10 @@ pub struct ParserState<const MODE: i32, T> {
     /// participating in the current state (i.e. they cannot match).
     /// Capture indices are not participating if they were created in a different
     /// alternative.
-    pub non_participating_capture_group_intervals_: SmallZoneVector<Interval, 1, 8>,
+    pub non_participating_capture_group_intervals_: SmallZoneVector_Interval_1,
 }
 
-impl ParserState<0, Builder_0> {
+impl ParserState<0> {
     /// Push a state on the stack.
     #[inline]
     pub unsafe fn ctor(
@@ -767,7 +792,7 @@ impl ParserState<0, Builder_0> {
         lookaround_type: Lookaround_Type,
         disjunction_capture_index: i32,
         capture_name: *const ZoneVector<u16>,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         zone: *mut Zone,
     ) {
         (*this).previous_state_ = previous_state;
@@ -776,7 +801,7 @@ impl ParserState<0, Builder_0> {
         (*this).lookaround_type_ = lookaround_type;
         (*this).disjunction_capture_index_ = disjunction_capture_index;
         (*this).capture_name_ = capture_name;
-        SmallZoneVector::<Interval, 1, 8>::ctor::<{ base_kInlineSize_d423a }>(
+        SmallZoneVector_Interval_1::ctor::<{ base_kInlineSize_d423a }>(
             &raw mut (*this).non_participating_capture_group_intervals_,
             zone,
         );
@@ -799,7 +824,7 @@ impl ParserState<1, Builder_1> {
         lookaround_type: Lookaround_Type,
         disjunction_capture_index: i32,
         capture_name: *const ZoneVector<u16>,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         zone: *mut Zone,
     ) {
         (*this).previous_state_ = previous_state;
@@ -808,7 +833,7 @@ impl ParserState<1, Builder_1> {
         (*this).lookaround_type_ = lookaround_type;
         (*this).disjunction_capture_index_ = disjunction_capture_index;
         (*this).capture_name_ = capture_name;
-        SmallZoneVector::<Interval, 1, 8>::ctor::<{ base_kInlineSize_d423a }>(
+        SmallZoneVector_Interval_1::ctor::<{ base_kInlineSize_d423a }>(
             &raw mut (*this).non_participating_capture_group_intervals_,
             zone,
         );
@@ -854,9 +879,7 @@ impl<const MODE: i32, T: Copy> ParserState<MODE, T> {
     pub unsafe fn capture_name(this: *const Self) -> *const ZoneVector<u16> { (*this).capture_name_ }
 
     #[inline]
-    pub unsafe fn non_participating_capture_group_intervals(
-        this: *const Self,
-    ) -> *const SmallZoneVector<Interval, 1, 8> {
+    pub unsafe fn non_participating_capture_group_intervals(this: *const Self) -> *const SmallZoneVector_Interval_1 {
         &raw const (*this).non_participating_capture_group_intervals_
     }
 
@@ -938,7 +961,7 @@ impl<const MODE: i32, T: Copy> ParserState<MODE, T> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ParserImpl<CharT, const MODE: i32> {
+pub struct ParserImpl<CharT, const MODE: i32 = 0> {
     pub no_gc_: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     pub zone_: *mut Zone,
     pub error_: Error,
@@ -951,7 +974,7 @@ pub struct ParserImpl<CharT, const MODE: i32> {
     pub input_: *const CharT,
     pub input_length_: i32,
     pub current_: u32,
-    pub flags_: Flags<i32, i32>,
+    pub flags_: Flags<i32>,
     /// Force parser to act as if unicode were set.
     pub force_unicode_: bool,
     pub next_pos_: i32,
@@ -971,7 +994,7 @@ pub struct ParserImpl<CharT, const MODE: i32> {
     pub stack_limit_: usize,
 }
 
-impl<CharT: Copy> ParserImpl<CharT, 0> {
+impl<CharT: Copy> ParserImpl<CharT> {
     #[inline]
     pub unsafe fn local_add_unicode_case_equivalents_const_066ef(this: *const Self) -> bool {
         Self::IsUnicodeMode(this) && Self::ignore_case(this)
@@ -1011,14 +1034,14 @@ impl<CharT: Copy> ParserImpl<CharT, 0> {
             let capture_it = __Cr_map_70abd::<
                 *mut Capture,
                 *mut ZoneList<i32>,
-                ParserImpl_CaptureNameLess<CharT, 0>,
+                ParserImpl_CaptureNameLess<CharT>,
                 __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
             >::find_Capture_ptr_ref(
                 (*this).named_captures_
                     as *mut __Cr_map_70abd<
                         *mut Capture,
                         *mut ZoneList<i32>,
-                        ParserImpl_CaptureNameLess<CharT, 0>,
+                        ParserImpl_CaptureNameLess<CharT>,
                         __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
                     >,
                 &raw const search_capture,
@@ -1032,14 +1055,14 @@ impl<CharT: Copy> ParserImpl<CharT, 0> {
                 __Cr_map_70abd::<
                     *mut Capture,
                     *mut ZoneList<i32>,
-                    ParserImpl_CaptureNameLess<CharT, 0>,
+                    ParserImpl_CaptureNameLess<CharT>,
                     __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
                 >::end(
                     (*this).named_captures_
                         as *mut __Cr_map_70abd<
                             *mut Capture,
                             *mut ZoneList<i32>,
-                            ParserImpl_CaptureNameLess<CharT, 0>,
+                            ParserImpl_CaptureNameLess<CharT>,
                             __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
                         >,
                 ),
@@ -1067,28 +1090,28 @@ impl<CharT: Copy> ParserImpl<CharT, 0> {
         let mut begin_1 = __Cr_map_70abd::<
             *mut Capture,
             *mut ZoneList<i32>,
-            ParserImpl_CaptureNameLess<CharT, 0>,
+            ParserImpl_CaptureNameLess<CharT>,
             __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
         >::begin(
             (*this).named_captures_
                 as *mut __Cr_map_70abd<
                     *mut Capture,
                     *mut ZoneList<i32>,
-                    ParserImpl_CaptureNameLess<CharT, 0>,
+                    ParserImpl_CaptureNameLess<CharT>,
                     __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
                 >,
         );
         let end_1 = __Cr_map_70abd::<
             *mut Capture,
             *mut ZoneList<i32>,
-            ParserImpl_CaptureNameLess<CharT, 0>,
+            ParserImpl_CaptureNameLess<CharT>,
             __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
         >::end(
             (*this).named_captures_
                 as *mut __Cr_map_70abd<
                     *mut Capture,
                     *mut ZoneList<i32>,
-                    ParserImpl_CaptureNameLess<CharT, 0>,
+                    ParserImpl_CaptureNameLess<CharT>,
                     __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
                 >,
         );
@@ -1453,7 +1476,7 @@ impl<CharT: Copy, const MODE: i32> ParserImpl<CharT, MODE> {
     pub unsafe fn failed(this: *const Self) -> bool { (*this).failed_ }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> Flags<i32, i32> { (*this).flags_ }
+    pub unsafe fn flags(this: *const Self) -> Flags<i32> { (*this).flags_ }
 
     #[inline]
     pub unsafe fn IsUnicodeMode(this: *const Self) -> bool {
@@ -1685,7 +1708,7 @@ pub const kEndMarker: u32 = 1 << 21;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ParserImpl_CaptureNameLess<CharT, const MODE: i32> {
+pub struct ParserImpl_CaptureNameLess<CharT, const MODE: i32 = 0> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<CharT>,
 }
@@ -1699,7 +1722,7 @@ impl<CharT: Copy, const MODE: i32> ParserImpl_CaptureNameLess<CharT, MODE> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ParserImpl_ForceUnicodeScope<CharT, const MODE: i32> {
+pub struct ParserImpl_ForceUnicodeScope<CharT, const MODE: i32 = 0> {
     pub parser_: *mut ParserImpl<CharT, MODE>,
 }
 
@@ -1727,7 +1750,7 @@ impl<const MODE: i32> ParserImpl<u8, MODE> {
         this: *mut Self,
         input: *const u8,
         input_length: i32,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         stack_limit: usize,
         zone: *mut Zone,
         no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
@@ -2484,7 +2507,7 @@ impl<const MODE: i32> ParserImpl<u16, MODE> {
         this: *mut Self,
         input: *const u16,
         input_length: i32,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         stack_limit: usize,
         zone: *mut Zone,
         no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
@@ -3219,7 +3242,7 @@ impl<const MODE: i32> ParserImpl<u16, MODE> {
     }
 }
 
-impl ParserImpl<u8, 0> {
+impl ParserImpl<u8> {
     /// Pattern ::
     ///   Disjunction
     pub unsafe fn local_ParsePattern_54807(this: *mut Self) -> *mut Tree {
@@ -3253,10 +3276,10 @@ impl ParserImpl<u8, 0> {
     ///   Atom Quantifier
     pub unsafe fn local_ParseDisjunction_ad9f5(this: *mut Self) -> *mut Tree {
         // Used to store current state while parsing subexpressions.
-        rt::local!(initial_state, ParserState<0, Builder_0>);
-        ParserState::<0, Builder_0>::ctor(
+        rt::local!(initial_state, ParserState<0>);
+        <ParserState<0>>::ctor(
             initial_state,
-            std::ptr::null_mut::<ParserState<0, Builder_0>>(),
+            std::ptr::null_mut::<ParserState<0>>(),
             INITIAL,
             Lookaround::LOOKAHEAD,
             0,
@@ -3266,7 +3289,7 @@ impl ParserImpl<u8, 0> {
         );
         let mut state = initial_state;
         // Cache the builder in a local variable for quick access.
-        let mut builder = ParserState::<0, Builder_0>::builder(initial_state);
+        let mut builder = <ParserState<0>>::builder(initial_state);
         'outer: loop {
             let on_1 = Self::current(this);
             match on_1 {
@@ -3275,7 +3298,7 @@ impl ParserImpl<u8, 0> {
                         // E.g. the initial Advance failed.
                         return std::ptr::null_mut::<Tree>();
                     }
-                    if ParserState::<0, Builder_0>::IsSubexpression(state) {
+                    if <ParserState<0>>::IsSubexpression(state) {
                         // Inside a parenthesized group when hitting end of input.
                         return Self::ReportError(this, error::kUnterminatedGroup);
                     }
@@ -3283,7 +3306,7 @@ impl ParserImpl<u8, 0> {
                     return Builder_0::ToRegExp(builder);
                 }
                 41 /* ')' */ => {
-                    if !ParserState::<0, Builder_0>::IsSubexpression(state) {
+                    if !<ParserState<0>>::IsSubexpression(state) {
                         return Self::ReportError(this, error::kUnmatchedParen);
                     }
                     Self::local_Advance_734ab(this);
@@ -3291,11 +3314,11 @@ impl ParserImpl<u8, 0> {
                     // regexp atom.
                     let mut body = Builder_0::ToRegExp(builder);
                     let end_capture_index = Self::captures_started(this);
-                    let capture_index = ParserState::<0, Builder_0>::capture_index(state);
-                    let group_type = ParserState::<0, Builder_0>::group_type(state);
+                    let capture_index = <ParserState<0>>::capture_index(state);
+                    let group_type = <ParserState<0>>::group_type(state);
                     // Build result of subexpression.
                     if group_type == CAPTURE {
-                        if ParserState::<0, Builder_0>::IsNamedCapture(state) {
+                        if <ParserState<0>>::IsNamedCapture(state) {
                             Self::CreateNamedCaptureAtIndex::<Builder_0>(this, state, capture_index);
                             if (*this).failed_ {
                                 return std::ptr::null_mut::<Tree>();
@@ -3308,12 +3331,12 @@ impl ParserImpl<u8, 0> {
                         body = Zone::internal_New_T_102_41a51::<Group>(Self::zone(this), Group::new(body, Builder_0::flags(builder))) as *mut Tree;
                     } else {
                         let is_positive = group_type == POSITIVE_LOOKAROUND;
-                        body = Zone::internal_New_T_102_41a51::<Lookaround>(Self::zone(this), Lookaround::new(body, is_positive, end_capture_index.wrapping_sub(capture_index), capture_index, ParserState::<0, Builder_0>::lookaround_type(state), (*this).lookaround_count_)) as *mut Tree;
+                        body = Zone::internal_New_T_102_41a51::<Lookaround>(Self::zone(this), Lookaround::new(body, is_positive, end_capture_index.wrapping_sub(capture_index), capture_index, <ParserState<0>>::lookaround_type(state), (*this).lookaround_count_)) as *mut Tree;
                         (*this).lookaround_count_ = (*this).lookaround_count_.wrapping_add(1);
                     }
                     // Restore previous state.
-                    state = ParserState::<0, Builder_0>::previous_state(state);
-                    builder = ParserState::<0, Builder_0>::builder(state);
+                    state = <ParserState<0>>::previous_state(state);
+                    builder = <ParserState<0>>::builder(state);
                     (*this).flags_ = Builder_0::flags(builder);
                     Builder_0::AddAtom(builder, body);
                     // For compatibility with JSC and ES3, we allow quantifiers after
@@ -3321,7 +3344,7 @@ impl ParserImpl<u8, 0> {
                 }
                 124 /* '|' */ => {
                     Self::local_Advance_734ab(this);
-                    ParserState::<0, Builder_0>::NewAlternative(state, Self::captures_started(this));
+                    <ParserState<0>>::NewAlternative(state, Self::captures_started(this));
                     Builder_0::NewAlternative(builder);
                     continue;
                 }
@@ -3350,7 +3373,7 @@ impl ParserImpl<u8, 0> {
                         // Everything except \x0A, \x0D, \u2028 and \u2029.
                         CharacterRange::AddClassEscape(standard_character_set::kNotLineTerminator, ranges, false, Self::zone(this));
                     }
-                    let cc = Zone::New_ClassRanges(Self::zone(this), Self::zone(this), ranges, Flags::<u32, u32>::base_new_fa6b1());
+                    let cc = Zone::New_ClassRanges(Self::zone(this), Self::zone(this), ranges, <Flags<u32>>::base_new_fa6b1());
                     Builder_0::AddClassRanges(builder, cc);
                 }
                 40 /* '(' */ => {
@@ -3358,7 +3381,7 @@ impl ParserImpl<u8, 0> {
                     if (*this).failed_ {
                         return std::ptr::null_mut::<Tree>();
                     }
-                    builder = ParserState::<0, Builder_0>::builder(state);
+                    builder = <ParserState<0>>::builder(state);
                     (*this).flags_ = Builder_0::flags(builder);
                     continue;
                 }
@@ -3429,7 +3452,7 @@ impl ParserImpl<u8, 0> {
                                     return std::ptr::null_mut::<Tree>();
                                 }
                                 if is_backref {
-                                    if ParserState::<0, Builder_0>::IsInsideCaptureGroup(state, index) {
+                                    if <ParserState<0>>::IsInsideCaptureGroup(state, index) {
                                         // The back reference is inside the capture group it refers to.
                                         // Nothing can possibly have been captured yet, so we use empty
                                         // instead. This ensures that, when checking a back reference,
@@ -3485,7 +3508,7 @@ impl ParserImpl<u8, 0> {
                                 return std::ptr::null_mut::<Tree>();
                             }
                             if parsed_character_class_escape.success {
-                                let cc = Zone::New_ClassRanges(Self::zone(this), Self::zone(this), ranges, Flags::<u32, u32>::base_new_fa6b1());
+                                let cc = Zone::New_ClassRanges(Self::zone(this), Self::zone(this), ranges, <Flags<u32>>::base_new_fa6b1());
                                 Builder_0::AddClassRanges(builder, cc);
                             } else {
                                 rt::check!(!Self::IsUnicodeMode(this), V8_Fatal, c"!IsUnicodeMode()");
@@ -3505,7 +3528,7 @@ impl ParserImpl<u8, 0> {
                                 return std::ptr::null_mut::<Tree>();
                             }
                             if parsed_character_class_escape.success {
-                                let term: *mut Tree = if Self::unicode_sets(this) { Zone::New_ClassSetOperand(Self::zone(this), ranges, strings) as *mut Tree } else { Zone::New_ClassRanges(Self::zone(this), Self::zone(this), ranges, Flags::<u32, u32>::base_new_fa6b1()) as *mut Tree };
+                                let term: *mut Tree = if Self::unicode_sets(this) { Zone::New_ClassSetOperand(Self::zone(this), ranges, strings) as *mut Tree } else { Zone::New_ClassRanges(Self::zone(this), Self::zone(this), ranges, <Flags<u32>>::base_new_fa6b1()) as *mut Tree };
                                 Builder_0::AddTerm(builder, term);
                             } else {
                                 rt::check!(!Self::IsUnicodeMode(this), V8_Fatal, c"!IsUnicodeMode()");
@@ -3620,16 +3643,16 @@ impl ParserImpl<u8, 0> {
 
     pub unsafe fn local_ParseOpenParenthesis_ParserState_0_ptr_e6cca(
         this: *mut Self,
-        state: *mut ParserState<0, Builder_0>,
-    ) -> *mut ParserState<0, Builder_0> {
-        let mut lookaround_type = ParserState::<0, Builder_0>::lookaround_type(state);
+        state: *mut ParserState<0>,
+    ) -> *mut ParserState<0> {
+        let mut lookaround_type = <ParserState<0>>::lookaround_type(state);
         let mut is_named_capture = false;
         let mut capture_name: *const ZoneVector<u16> = std::ptr::null::<ZoneVector<u16>>();
         let mut subexpr_type = CAPTURE;
-        let mut flags = Builder_0::flags(ParserState::<0, Builder_0>::builder(state));
+        let mut flags = Builder_0::flags(<ParserState<0>>::builder(state));
         let mut parsing_modifiers = false;
         let mut modifiers_polarity = true;
-        let mut modifiers = Flags::<i32, i32>::base_new_c6769();
+        let mut modifiers = <Flags<i32>>::base_new_c6769();
         Self::local_Advance_734ab(this);
         if Self::current(this) == b'?' as u32 {
             loop {
@@ -3640,7 +3663,7 @@ impl ParserImpl<u8, 0> {
                         parsing_modifiers = true;
                         if modifiers_polarity == false {
                             Self::ReportError(this, error::kMultipleFlagDashes);
-                            return std::ptr::null_mut::<ParserState<0, Builder_0>>();
+                            return std::ptr::null_mut::<ParserState<0>>();
                         }
                         modifiers_polarity = false;
                     }
@@ -3650,10 +3673,10 @@ impl ParserImpl<u8, 0> {
                         let flag = *__Cr_optional_15d95::<i32>::__Cr_value_35947(&mut TryFlagFromChar(next as i8));
                         if base_op_and_T_T_10d27(modifiers, flag).to_i32() != 0 {
                             Self::ReportError(this, error::kRepeatedFlag);
-                            return std::ptr::null_mut::<ParserState<0, Builder_0>>();
+                            return std::ptr::null_mut::<ParserState<0>>();
                         }
-                        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut modifiers, flag);
-                        Flags::<i32, i32>::set(&raw mut flags, flag, modifiers_polarity);
+                        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut modifiers, flag);
+                        <Flags<i32>>::set(&raw mut flags, flag, modifiers_polarity);
                     }
                     58 /* ':' */ => {
                         Self::local_Advance_i32_6fcaf(this, 2);
@@ -3664,7 +3687,7 @@ impl ParserImpl<u8, 0> {
                         Self::local_Advance_i32_6fcaf(this, 2);
                         if parsing_modifiers {
                             Self::ReportError(this, error::kInvalidGroup);
-                            return std::ptr::null_mut::<ParserState<0, Builder_0>>();
+                            return std::ptr::null_mut::<ParserState<0>>();
                         }
                         lookaround_type = Lookaround::LOOKAHEAD;
                         subexpr_type = POSITIVE_LOOKAROUND;
@@ -3673,7 +3696,7 @@ impl ParserImpl<u8, 0> {
                         Self::local_Advance_i32_6fcaf(this, 2);
                         if parsing_modifiers {
                             Self::ReportError(this, error::kInvalidGroup);
-                            return std::ptr::null_mut::<ParserState<0, Builder_0>>();
+                            return std::ptr::null_mut::<ParserState<0>>();
                         }
                         lookaround_type = Lookaround::LOOKAHEAD;
                         subexpr_type = NEGATIVE_LOOKAROUND;
@@ -3682,7 +3705,7 @@ impl ParserImpl<u8, 0> {
                         Self::local_Advance_734ab(this);
                         if parsing_modifiers {
                             Self::ReportError(this, error::kInvalidGroup);
-                            return std::ptr::null_mut::<ParserState<0, Builder_0>>();
+                            return std::ptr::null_mut::<ParserState<0>>();
                         }
                         if Self::local_Next_84f99(this) == b'=' as u32 {
                             Self::local_Advance_i32_6fcaf(this, 2);
@@ -3701,7 +3724,7 @@ impl ParserImpl<u8, 0> {
                     }
                     _ => {
                         Self::ReportError(this, error::kInvalidGroup);
-                        return std::ptr::null_mut::<ParserState<0, Builder_0>>();
+                        return std::ptr::null_mut::<ParserState<0>>();
                     }
                 }
                 if !parsing_modifiers {
@@ -3713,19 +3736,19 @@ impl ParserImpl<u8, 0> {
             // We encountered a dash.
             if modifiers.to_i32() == 0 {
                 Self::ReportError(this, error::kInvalidFlagGroup);
-                return std::ptr::null_mut::<ParserState<0, Builder_0>>();
+                return std::ptr::null_mut::<ParserState<0>>();
             }
         }
         if subexpr_type == CAPTURE {
             if (*this).captures_started_ >= RegExpMacroAssembler::kMaxCaptures {
                 Self::ReportError(this, error::kTooManyCaptures);
-                return std::ptr::null_mut::<ParserState<0, Builder_0>>();
+                return std::ptr::null_mut::<ParserState<0>>();
             }
             (*this).captures_started_ = (*this).captures_started_.wrapping_add(1);
             if is_named_capture {
                 capture_name = Self::local_ParseCaptureGroupName_ece25(this);
                 if (*this).failed_ {
-                    return std::ptr::null_mut::<ParserState<0, Builder_0>>();
+                    return std::ptr::null_mut::<ParserState<0>>();
                 }
             }
         }
@@ -3745,7 +3768,7 @@ impl ParserImpl<u8, 0> {
     pub unsafe fn local_ParseNamedBackReference_Builder_0_ptr_ParserState_0_ptr_1b3a8(
         this: *mut Self,
         builder: *mut Builder_0,
-        state: *mut ParserState<0, Builder_0>,
+        state: *mut ParserState<0>,
     ) -> bool {
         // The parser is assumed to be on the '<' in \k<name>.
         if Self::current(this) != b'<' as u32 {
@@ -3757,7 +3780,7 @@ impl ParserImpl<u8, 0> {
         if name.is_null() {
             return false;
         }
-        if ParserState::<0, Builder_0>::IsInsideCaptureGroup_ZoneVector_u16_ptr(state, name) {
+        if <ParserState<0>>::IsInsideCaptureGroup_ZoneVector_u16_ptr(state, name) {
             Builder_0::AddEmpty(builder);
         } else {
             let atom =
@@ -3996,8 +4019,8 @@ impl ParserImpl<u8, 0> {
             Self::zone(this),
             ZoneList::<u32>::new_i32(4, Self::zone(this)),
         );
-        rt::local!(string_storage, SmallZoneVector_Tree_ptr_8);
-        SmallZoneVector_Tree_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(string_storage, Self::zone(this));
+        rt::local!(string_storage, SmallZoneVector<*mut Tree, 8>);
+        <SmallZoneVector<*mut Tree, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(string_storage, Self::zone(this));
         rt::local!(string_builder, TextBuilder_0);
         TextBuilder_0::ctor(string_builder, Self::zone(this), string_storage, Self::flags(this));
         let mut contains_strings = false;
@@ -4014,7 +4037,9 @@ impl ParserImpl<u8, 0> {
                     Self::zone(this),
                     ZoneList::<u32>::new_i32(4, Self::zone(this)),
                 );
-                SmallVector_Tree_ptr_8_76db::clear(string_storage as *mut SmallVector_Tree_ptr_8_76db);
+                <base_SmallVector_cb3a9<*mut Tree, 8>>::clear(
+                    string_storage as *mut base_SmallVector_cb3a9<*mut Tree, 8>,
+                );
                 Self::local_Advance_734ab(this);
             } else {
                 let mut c = Self::local_ParseClassSetCharacter_e7639(this);
@@ -4420,9 +4445,9 @@ impl ParserImpl<u8, 0> {
             let tree: *mut Tree = if Self::unicode_sets(this) {
                 ClassSetExpression::Empty(Self::zone(this), is_negated) as *mut Tree
             } else {
-                let mut class_ranges_flags = Flags::<u32, u32>::base_new_fa6b1();
+                let mut class_ranges_flags = <Flags<u32>>::base_new_fa6b1();
                 if is_negated {
-                    class_ranges_flags = Flags::<u32, u32>::base_new_T_a7beb(ClassRanges::NEGATED);
+                    class_ranges_flags = <Flags<u32>>::base_new_T_a7beb(ClassRanges::NEGATED);
                 }
                 Zone::New_ClassRanges(Self::zone(this), Self::zone(this), ranges, class_ranges_flags) as *mut Tree
             };
@@ -4441,12 +4466,12 @@ impl ParserImpl<u8, 0> {
                 return ClassSetResult_0::new(Self::ReportError(this, error::kUnterminatedCharacterClass), false);
             }
             Self::local_Advance_734ab(this);
-            let mut character_class_flags = Flags::<u32, u32>::base_new_fa6b1();
+            let mut character_class_flags = <Flags<u32>>::base_new_fa6b1();
             if is_negated {
-                character_class_flags = Flags::<u32, u32>::base_new_T_a7beb(ClassRanges::NEGATED);
+                character_class_flags = <Flags<u32>>::base_new_T_a7beb(ClassRanges::NEGATED);
             }
             if !Self::ignore_case(this) {
-                Flags::<u32, u32>::base_op_or_assign_T_1775b(
+                <Flags<u32>>::base_op_or_assign_T_1775b(
                     &raw mut character_class_flags,
                     ClassRanges::NO_CASE_FOLDING_NEEDED,
                 );
@@ -4456,7 +4481,7 @@ impl ParserImpl<u8, 0> {
                 // one code unit. In unicode mode, even a one-byte pattern source can
                 // describe supplementary code points (e.g. \u{1F600}, \uD83D\uDE00,
                 // \p{...}, or /iu case closure), which match a surrogate pair.
-                Flags::<u32, u32>::base_op_or_assign_T_1775b(
+                <Flags<u32>>::base_op_or_assign_T_1775b(
                     &raw mut character_class_flags,
                     ClassRanges::IS_CERTAINLY_ONE_CODE_POINT,
                 );
@@ -4917,7 +4942,7 @@ impl ParserImpl<u8, 1> {
         let mut flags = (*ParserState::<1, Builder_1>::builder(state)).flags();
         let mut parsing_modifiers = false;
         let mut modifiers_polarity = true;
-        let mut modifiers = Flags::<i32, i32>::base_new_c6769();
+        let mut modifiers = <Flags<i32>>::base_new_c6769();
         Self::local_Advance_734ab(this);
         if Self::current(this) == b'?' as u32 {
             loop {
@@ -4940,8 +4965,8 @@ impl ParserImpl<u8, 1> {
                             Self::ReportError(this, error::kRepeatedFlag);
                             return std::ptr::null_mut::<ParserState<1, Builder_1>>();
                         }
-                        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut modifiers, flag);
-                        Flags::<i32, i32>::set(&raw mut flags, flag, modifiers_polarity);
+                        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut modifiers, flag);
+                        <Flags<i32>>::set(&raw mut flags, flag, modifiers_polarity);
                     }
                     58 /* ':' */ => {
                         Self::local_Advance_i32_6fcaf(this, 2);
@@ -5234,8 +5259,8 @@ impl ParserImpl<u8, 1> {
             Self::zone(this),
             ZoneList::<u32>::new_i32(4, Self::zone(this)),
         );
-        rt::local!(string_storage, SmallZoneVector_Tree_ptr_8);
-        SmallZoneVector_Tree_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(string_storage, Self::zone(this));
+        rt::local!(string_storage, SmallZoneVector<*mut Tree, 8>);
+        <SmallZoneVector<*mut Tree, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(string_storage, Self::zone(this));
         let mut string_builder = TextBuilder_1::new(Self::zone(this), string_storage, Self::flags(this));
         let mut contains_strings = false;
         while Self::has_more(this) && Self::current(this) != b'}' as u32 {
@@ -5251,7 +5276,9 @@ impl ParserImpl<u8, 1> {
                     Self::zone(this),
                     ZoneList::<u32>::new_i32(4, Self::zone(this)),
                 );
-                SmallVector_Tree_ptr_8_76db::clear(string_storage as *mut SmallVector_Tree_ptr_8_76db);
+                <base_SmallVector_cb3a9<*mut Tree, 8>>::clear(
+                    string_storage as *mut base_SmallVector_cb3a9<*mut Tree, 8>,
+                );
                 Self::local_Advance_734ab(this);
             } else {
                 let mut c = Self::local_ParseClassSetCharacter_e7639(this);
@@ -5643,7 +5670,7 @@ impl ParserImpl<u8, 1> {
     }
 }
 
-impl ParserImpl<u16, 0> {
+impl ParserImpl<u16> {
     pub unsafe fn local_ParsePattern_b941f(this: *mut Self) -> *mut Tree {
         let result = Self::local_ParseDisjunction_c7547(this);
         if (*this).failed_ {
@@ -5665,10 +5692,10 @@ impl ParserImpl<u16, 0> {
 
     pub unsafe fn local_ParseDisjunction_c7547(this: *mut Self) -> *mut Tree {
         // Used to store current state while parsing subexpressions.
-        rt::local!(initial_state, ParserState<0, Builder_0>);
-        ParserState::<0, Builder_0>::ctor(
+        rt::local!(initial_state, ParserState<0>);
+        <ParserState<0>>::ctor(
             initial_state,
-            std::ptr::null_mut::<ParserState<0, Builder_0>>(),
+            std::ptr::null_mut::<ParserState<0>>(),
             INITIAL,
             Lookaround::LOOKAHEAD,
             0,
@@ -5678,7 +5705,7 @@ impl ParserImpl<u16, 0> {
         );
         let mut state = initial_state;
         // Cache the builder in a local variable for quick access.
-        let mut builder = ParserState::<0, Builder_0>::builder(initial_state);
+        let mut builder = <ParserState<0>>::builder(initial_state);
         'outer: loop {
             let on_1 = Self::current(this);
             match on_1 {
@@ -5687,7 +5714,7 @@ impl ParserImpl<u16, 0> {
                         // E.g. the initial Advance failed.
                         return std::ptr::null_mut::<Tree>();
                     }
-                    if ParserState::<0, Builder_0>::IsSubexpression(state) {
+                    if <ParserState<0>>::IsSubexpression(state) {
                         // Inside a parenthesized group when hitting end of input.
                         return Self::ReportError(this, error::kUnterminatedGroup);
                     }
@@ -5695,7 +5722,7 @@ impl ParserImpl<u16, 0> {
                     return Builder_0::ToRegExp(builder);
                 }
                 41 /* ')' */ => {
-                    if !ParserState::<0, Builder_0>::IsSubexpression(state) {
+                    if !<ParserState<0>>::IsSubexpression(state) {
                         return Self::ReportError(this, error::kUnmatchedParen);
                     }
                     Self::local_Advance_0bedf(this);
@@ -5703,11 +5730,11 @@ impl ParserImpl<u16, 0> {
                     // regexp atom.
                     let mut body = Builder_0::ToRegExp(builder);
                     let end_capture_index = Self::captures_started(this);
-                    let capture_index = ParserState::<0, Builder_0>::capture_index(state);
-                    let group_type = ParserState::<0, Builder_0>::group_type(state);
+                    let capture_index = <ParserState<0>>::capture_index(state);
+                    let group_type = <ParserState<0>>::group_type(state);
                     // Build result of subexpression.
                     if group_type == CAPTURE {
-                        if ParserState::<0, Builder_0>::IsNamedCapture(state) {
+                        if <ParserState<0>>::IsNamedCapture(state) {
                             Self::CreateNamedCaptureAtIndex::<Builder_0>(this, state, capture_index);
                             if (*this).failed_ {
                                 return std::ptr::null_mut::<Tree>();
@@ -5720,12 +5747,12 @@ impl ParserImpl<u16, 0> {
                         body = Zone::internal_New_T_102_41a51::<Group>(Self::zone(this), Group::new(body, Builder_0::flags(builder))) as *mut Tree;
                     } else {
                         let is_positive = group_type == POSITIVE_LOOKAROUND;
-                        body = Zone::internal_New_T_102_41a51::<Lookaround>(Self::zone(this), Lookaround::new(body, is_positive, end_capture_index.wrapping_sub(capture_index), capture_index, ParserState::<0, Builder_0>::lookaround_type(state), (*this).lookaround_count_)) as *mut Tree;
+                        body = Zone::internal_New_T_102_41a51::<Lookaround>(Self::zone(this), Lookaround::new(body, is_positive, end_capture_index.wrapping_sub(capture_index), capture_index, <ParserState<0>>::lookaround_type(state), (*this).lookaround_count_)) as *mut Tree;
                         (*this).lookaround_count_ = (*this).lookaround_count_.wrapping_add(1);
                     }
                     // Restore previous state.
-                    state = ParserState::<0, Builder_0>::previous_state(state);
-                    builder = ParserState::<0, Builder_0>::builder(state);
+                    state = <ParserState<0>>::previous_state(state);
+                    builder = <ParserState<0>>::builder(state);
                     (*this).flags_ = Builder_0::flags(builder);
                     Builder_0::AddAtom(builder, body);
                     // For compatibility with JSC and ES3, we allow quantifiers after
@@ -5733,7 +5760,7 @@ impl ParserImpl<u16, 0> {
                 }
                 124 /* '|' */ => {
                     Self::local_Advance_0bedf(this);
-                    ParserState::<0, Builder_0>::NewAlternative(state, Self::captures_started(this));
+                    <ParserState<0>>::NewAlternative(state, Self::captures_started(this));
                     Builder_0::NewAlternative(builder);
                     continue;
                 }
@@ -5762,7 +5789,7 @@ impl ParserImpl<u16, 0> {
                         // Everything except \x0A, \x0D, \u2028 and \u2029.
                         CharacterRange::AddClassEscape(standard_character_set::kNotLineTerminator, ranges, false, Self::zone(this));
                     }
-                    let cc = Zone::New_ClassRanges(Self::zone(this), Self::zone(this), ranges, Flags::<u32, u32>::base_new_fa6b1());
+                    let cc = Zone::New_ClassRanges(Self::zone(this), Self::zone(this), ranges, <Flags<u32>>::base_new_fa6b1());
                     Builder_0::AddClassRanges(builder, cc);
                 }
                 40 /* '(' */ => {
@@ -5770,7 +5797,7 @@ impl ParserImpl<u16, 0> {
                     if (*this).failed_ {
                         return std::ptr::null_mut::<Tree>();
                     }
-                    builder = ParserState::<0, Builder_0>::builder(state);
+                    builder = <ParserState<0>>::builder(state);
                     (*this).flags_ = Builder_0::flags(builder);
                     continue;
                 }
@@ -5841,7 +5868,7 @@ impl ParserImpl<u16, 0> {
                                     return std::ptr::null_mut::<Tree>();
                                 }
                                 if is_backref {
-                                    if ParserState::<0, Builder_0>::IsInsideCaptureGroup(state, index) {
+                                    if <ParserState<0>>::IsInsideCaptureGroup(state, index) {
                                         // The back reference is inside the capture group it refers to.
                                         // Nothing can possibly have been captured yet, so we use empty
                                         // instead. This ensures that, when checking a back reference,
@@ -5897,7 +5924,7 @@ impl ParserImpl<u16, 0> {
                                 return std::ptr::null_mut::<Tree>();
                             }
                             if parsed_character_class_escape.success {
-                                let cc = Zone::New_ClassRanges(Self::zone(this), Self::zone(this), ranges, Flags::<u32, u32>::base_new_fa6b1());
+                                let cc = Zone::New_ClassRanges(Self::zone(this), Self::zone(this), ranges, <Flags<u32>>::base_new_fa6b1());
                                 Builder_0::AddClassRanges(builder, cc);
                             } else {
                                 rt::check!(!Self::IsUnicodeMode(this), V8_Fatal, c"!IsUnicodeMode()");
@@ -5917,7 +5944,7 @@ impl ParserImpl<u16, 0> {
                                 return std::ptr::null_mut::<Tree>();
                             }
                             if parsed_character_class_escape.success {
-                                let term: *mut Tree = if Self::unicode_sets(this) { Zone::New_ClassSetOperand(Self::zone(this), ranges, strings) as *mut Tree } else { Zone::New_ClassRanges(Self::zone(this), Self::zone(this), ranges, Flags::<u32, u32>::base_new_fa6b1()) as *mut Tree };
+                                let term: *mut Tree = if Self::unicode_sets(this) { Zone::New_ClassSetOperand(Self::zone(this), ranges, strings) as *mut Tree } else { Zone::New_ClassRanges(Self::zone(this), Self::zone(this), ranges, <Flags<u32>>::base_new_fa6b1()) as *mut Tree };
                                 Builder_0::AddTerm(builder, term);
                             } else {
                                 rt::check!(!Self::IsUnicodeMode(this), V8_Fatal, c"!IsUnicodeMode()");
@@ -6032,16 +6059,16 @@ impl ParserImpl<u16, 0> {
 
     pub unsafe fn local_ParseOpenParenthesis_ParserState_0_ptr_84d64(
         this: *mut Self,
-        state: *mut ParserState<0, Builder_0>,
-    ) -> *mut ParserState<0, Builder_0> {
-        let mut lookaround_type = ParserState::<0, Builder_0>::lookaround_type(state);
+        state: *mut ParserState<0>,
+    ) -> *mut ParserState<0> {
+        let mut lookaround_type = <ParserState<0>>::lookaround_type(state);
         let mut is_named_capture = false;
         let mut capture_name: *const ZoneVector<u16> = std::ptr::null::<ZoneVector<u16>>();
         let mut subexpr_type = CAPTURE;
-        let mut flags = Builder_0::flags(ParserState::<0, Builder_0>::builder(state));
+        let mut flags = Builder_0::flags(<ParserState<0>>::builder(state));
         let mut parsing_modifiers = false;
         let mut modifiers_polarity = true;
-        let mut modifiers = Flags::<i32, i32>::base_new_c6769();
+        let mut modifiers = <Flags<i32>>::base_new_c6769();
         Self::local_Advance_0bedf(this);
         if Self::current(this) == b'?' as u32 {
             loop {
@@ -6052,7 +6079,7 @@ impl ParserImpl<u16, 0> {
                         parsing_modifiers = true;
                         if modifiers_polarity == false {
                             Self::ReportError(this, error::kMultipleFlagDashes);
-                            return std::ptr::null_mut::<ParserState<0, Builder_0>>();
+                            return std::ptr::null_mut::<ParserState<0>>();
                         }
                         modifiers_polarity = false;
                     }
@@ -6062,10 +6089,10 @@ impl ParserImpl<u16, 0> {
                         let flag = *__Cr_optional_15d95::<i32>::__Cr_value_35947(&mut TryFlagFromChar(next as i8));
                         if base_op_and_T_T_10d27(modifiers, flag).to_i32() != 0 {
                             Self::ReportError(this, error::kRepeatedFlag);
-                            return std::ptr::null_mut::<ParserState<0, Builder_0>>();
+                            return std::ptr::null_mut::<ParserState<0>>();
                         }
-                        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut modifiers, flag);
-                        Flags::<i32, i32>::set(&raw mut flags, flag, modifiers_polarity);
+                        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut modifiers, flag);
+                        <Flags<i32>>::set(&raw mut flags, flag, modifiers_polarity);
                     }
                     58 /* ':' */ => {
                         Self::local_Advance_i32_43683(this, 2);
@@ -6076,7 +6103,7 @@ impl ParserImpl<u16, 0> {
                         Self::local_Advance_i32_43683(this, 2);
                         if parsing_modifiers {
                             Self::ReportError(this, error::kInvalidGroup);
-                            return std::ptr::null_mut::<ParserState<0, Builder_0>>();
+                            return std::ptr::null_mut::<ParserState<0>>();
                         }
                         lookaround_type = Lookaround::LOOKAHEAD;
                         subexpr_type = POSITIVE_LOOKAROUND;
@@ -6085,7 +6112,7 @@ impl ParserImpl<u16, 0> {
                         Self::local_Advance_i32_43683(this, 2);
                         if parsing_modifiers {
                             Self::ReportError(this, error::kInvalidGroup);
-                            return std::ptr::null_mut::<ParserState<0, Builder_0>>();
+                            return std::ptr::null_mut::<ParserState<0>>();
                         }
                         lookaround_type = Lookaround::LOOKAHEAD;
                         subexpr_type = NEGATIVE_LOOKAROUND;
@@ -6094,7 +6121,7 @@ impl ParserImpl<u16, 0> {
                         Self::local_Advance_0bedf(this);
                         if parsing_modifiers {
                             Self::ReportError(this, error::kInvalidGroup);
-                            return std::ptr::null_mut::<ParserState<0, Builder_0>>();
+                            return std::ptr::null_mut::<ParserState<0>>();
                         }
                         if Self::local_Next_6efc3(this) == b'=' as u32 {
                             Self::local_Advance_i32_43683(this, 2);
@@ -6113,7 +6140,7 @@ impl ParserImpl<u16, 0> {
                     }
                     _ => {
                         Self::ReportError(this, error::kInvalidGroup);
-                        return std::ptr::null_mut::<ParserState<0, Builder_0>>();
+                        return std::ptr::null_mut::<ParserState<0>>();
                     }
                 }
                 if !parsing_modifiers {
@@ -6125,19 +6152,19 @@ impl ParserImpl<u16, 0> {
             // We encountered a dash.
             if modifiers.to_i32() == 0 {
                 Self::ReportError(this, error::kInvalidFlagGroup);
-                return std::ptr::null_mut::<ParserState<0, Builder_0>>();
+                return std::ptr::null_mut::<ParserState<0>>();
             }
         }
         if subexpr_type == CAPTURE {
             if (*this).captures_started_ >= RegExpMacroAssembler::kMaxCaptures {
                 Self::ReportError(this, error::kTooManyCaptures);
-                return std::ptr::null_mut::<ParserState<0, Builder_0>>();
+                return std::ptr::null_mut::<ParserState<0>>();
             }
             (*this).captures_started_ = (*this).captures_started_.wrapping_add(1);
             if is_named_capture {
                 capture_name = Self::local_ParseCaptureGroupName_c7c1b(this);
                 if (*this).failed_ {
-                    return std::ptr::null_mut::<ParserState<0, Builder_0>>();
+                    return std::ptr::null_mut::<ParserState<0>>();
                 }
             }
         }
@@ -6157,7 +6184,7 @@ impl ParserImpl<u16, 0> {
     pub unsafe fn local_ParseNamedBackReference_Builder_0_ptr_ParserState_0_ptr_c66f3(
         this: *mut Self,
         builder: *mut Builder_0,
-        state: *mut ParserState<0, Builder_0>,
+        state: *mut ParserState<0>,
     ) -> bool {
         // The parser is assumed to be on the '<' in \k<name>.
         if Self::current(this) != b'<' as u32 {
@@ -6169,7 +6196,7 @@ impl ParserImpl<u16, 0> {
         if name.is_null() {
             return false;
         }
-        if ParserState::<0, Builder_0>::IsInsideCaptureGroup_ZoneVector_u16_ptr(state, name) {
+        if <ParserState<0>>::IsInsideCaptureGroup_ZoneVector_u16_ptr(state, name) {
             Builder_0::AddEmpty(builder);
         } else {
             let atom =
@@ -6401,8 +6428,8 @@ impl ParserImpl<u16, 0> {
             Self::zone(this),
             ZoneList::<u32>::new_i32(4, Self::zone(this)),
         );
-        rt::local!(string_storage, SmallZoneVector_Tree_ptr_8);
-        SmallZoneVector_Tree_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(string_storage, Self::zone(this));
+        rt::local!(string_storage, SmallZoneVector<*mut Tree, 8>);
+        <SmallZoneVector<*mut Tree, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(string_storage, Self::zone(this));
         rt::local!(string_builder, TextBuilder_0);
         TextBuilder_0::ctor(string_builder, Self::zone(this), string_storage, Self::flags(this));
         let mut contains_strings = false;
@@ -6419,7 +6446,9 @@ impl ParserImpl<u16, 0> {
                     Self::zone(this),
                     ZoneList::<u32>::new_i32(4, Self::zone(this)),
                 );
-                SmallVector_Tree_ptr_8_76db::clear(string_storage as *mut SmallVector_Tree_ptr_8_76db);
+                <base_SmallVector_cb3a9<*mut Tree, 8>>::clear(
+                    string_storage as *mut base_SmallVector_cb3a9<*mut Tree, 8>,
+                );
                 Self::local_Advance_0bedf(this);
             } else {
                 let mut c = Self::local_ParseClassSetCharacter_c9acd(this);
@@ -6810,9 +6839,9 @@ impl ParserImpl<u16, 0> {
             let tree: *mut Tree = if Self::unicode_sets(this) {
                 ClassSetExpression::Empty(Self::zone(this), is_negated) as *mut Tree
             } else {
-                let mut class_ranges_flags = Flags::<u32, u32>::base_new_fa6b1();
+                let mut class_ranges_flags = <Flags<u32>>::base_new_fa6b1();
                 if is_negated {
-                    class_ranges_flags = Flags::<u32, u32>::base_new_T_a7beb(ClassRanges::NEGATED);
+                    class_ranges_flags = <Flags<u32>>::base_new_T_a7beb(ClassRanges::NEGATED);
                 }
                 Zone::New_ClassRanges(Self::zone(this), Self::zone(this), ranges, class_ranges_flags) as *mut Tree
             };
@@ -6831,12 +6860,12 @@ impl ParserImpl<u16, 0> {
                 return ClassSetResult_0::new(Self::ReportError(this, error::kUnterminatedCharacterClass), false);
             }
             Self::local_Advance_0bedf(this);
-            let mut character_class_flags = Flags::<u32, u32>::base_new_fa6b1();
+            let mut character_class_flags = <Flags<u32>>::base_new_fa6b1();
             if is_negated {
-                character_class_flags = Flags::<u32, u32>::base_new_T_a7beb(ClassRanges::NEGATED);
+                character_class_flags = <Flags<u32>>::base_new_T_a7beb(ClassRanges::NEGATED);
             }
             if !Self::ignore_case(this) {
-                Flags::<u32, u32>::base_op_or_assign_T_1775b(
+                <Flags<u32>>::base_op_or_assign_T_1775b(
                     &raw mut character_class_flags,
                     ClassRanges::NO_CASE_FOLDING_NEEDED,
                 );
@@ -6846,7 +6875,7 @@ impl ParserImpl<u16, 0> {
                 // one code unit. In unicode mode, even a one-byte pattern source can
                 // describe supplementary code points (e.g. \u{1F600}, \uD83D\uDE00,
                 // \p{...}, or /iu case closure), which match a surrogate pair.
-                Flags::<u32, u32>::base_op_or_assign_T_1775b(
+                <Flags<u32>>::base_op_or_assign_T_1775b(
                     &raw mut character_class_flags,
                     ClassRanges::IS_CERTAINLY_ONE_CODE_POINT,
                 );
@@ -7307,7 +7336,7 @@ impl ParserImpl<u16, 1> {
         let mut flags = (*ParserState::<1, Builder_1>::builder(state)).flags();
         let mut parsing_modifiers = false;
         let mut modifiers_polarity = true;
-        let mut modifiers = Flags::<i32, i32>::base_new_c6769();
+        let mut modifiers = <Flags<i32>>::base_new_c6769();
         Self::local_Advance_0bedf(this);
         if Self::current(this) == b'?' as u32 {
             loop {
@@ -7330,8 +7359,8 @@ impl ParserImpl<u16, 1> {
                             Self::ReportError(this, error::kRepeatedFlag);
                             return std::ptr::null_mut::<ParserState<1, Builder_1>>();
                         }
-                        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut modifiers, flag);
-                        Flags::<i32, i32>::set(&raw mut flags, flag, modifiers_polarity);
+                        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut modifiers, flag);
+                        <Flags<i32>>::set(&raw mut flags, flag, modifiers_polarity);
                     }
                     58 /* ':' */ => {
                         Self::local_Advance_i32_43683(this, 2);
@@ -7624,8 +7653,8 @@ impl ParserImpl<u16, 1> {
             Self::zone(this),
             ZoneList::<u32>::new_i32(4, Self::zone(this)),
         );
-        rt::local!(string_storage, SmallZoneVector_Tree_ptr_8);
-        SmallZoneVector_Tree_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(string_storage, Self::zone(this));
+        rt::local!(string_storage, SmallZoneVector<*mut Tree, 8>);
+        <SmallZoneVector<*mut Tree, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(string_storage, Self::zone(this));
         let mut string_builder = TextBuilder_1::new(Self::zone(this), string_storage, Self::flags(this));
         let mut contains_strings = false;
         while Self::has_more(this) && Self::current(this) != b'}' as u32 {
@@ -7641,7 +7670,9 @@ impl ParserImpl<u16, 1> {
                     Self::zone(this),
                     ZoneList::<u32>::new_i32(4, Self::zone(this)),
                 );
-                SmallVector_Tree_ptr_8_76db::clear(string_storage as *mut SmallVector_Tree_ptr_8_76db);
+                <base_SmallVector_cb3a9<*mut Tree, 8>>::clear(
+                    string_storage as *mut base_SmallVector_cb3a9<*mut Tree, 8>,
+                );
                 Self::local_Advance_0bedf(this);
             } else {
                 let mut c = Self::local_ParseClassSetCharacter_c9acd(this);
@@ -8095,11 +8126,11 @@ pub unsafe fn IsExactPropertyValueAlias(
 pub unsafe fn ExtractStringsFromUnicodeSet(
     set: *const UnicodeSet,
     strings: *mut CharacterClassStrings,
-    flags: Flags<i32, i32>,
+    flags: Flags<i32>,
     zone: *mut Zone,
 ) {
-    rt::local!(string_storage, SmallZoneVector_Tree_ptr_8);
-    SmallZoneVector_Tree_ptr_8::ctor::<{ base_kInlineSize_ff5f3 }>(string_storage, zone);
+    rt::local!(string_storage, SmallZoneVector<*mut Tree, 8>);
+    <SmallZoneVector<*mut Tree, 8>>::ctor::<{ base_kInlineSize_ff5f3 }>(string_storage, zone);
     rt::local!(string_builder, TextBuilder_0);
     TextBuilder_0::ctor(string_builder, zone, string_storage, flags);
     let needs_case_folding = IsIgnoreCase(flags);
@@ -8141,7 +8172,7 @@ pub unsafe fn ExtractStringsFromUnicodeSet(
             &mut ZoneList::<u32>::ToVector(string),
             &mut TextBuilder_0::ToRegExp(string_builder),
         );
-        SmallVector_Tree_ptr_8_76db::clear(string_storage as *mut SmallVector_Tree_ptr_8_76db);
+        <base_SmallVector_cb3a9<*mut Tree, 8>>::clear(string_storage as *mut base_SmallVector_cb3a9<*mut Tree, 8>);
     }
 }
 
@@ -8150,7 +8181,7 @@ pub unsafe fn ExtractStringsFromUnicodeSet(
 pub unsafe fn AddUnicodeSetRanges(
     set: *mut UnicodeSet,
     negate: bool,
-    flags: Flags<i32, i32>,
+    flags: Flags<i32>,
     result_ranges: *mut ZoneList<CharacterRange>,
     zone: *mut Zone,
 ) {
@@ -8179,7 +8210,7 @@ pub unsafe fn LookupPropertyValueName_0(
     negate: bool,
     result_ranges: *mut ZoneList<CharacterRange>,
     result_strings: *mut CharacterClassStrings,
-    flags: Flags<i32, i32>,
+    flags: Flags<i32>,
     zone: *mut Zone,
 ) -> ClassSetResult_0 {
     let mut property_for_lookup = property;
@@ -8219,7 +8250,7 @@ pub unsafe fn LookupPropertyValueName_1(
     negate: bool,
     result_ranges: *mut ZoneList<CharacterRange>,
     result_strings: *mut CharacterClassStrings,
-    flags: Flags<i32, i32>,
+    flags: Flags<i32>,
     zone: *mut Zone,
 ) -> ClassSetResult_1 {
     let mut property_for_lookup = property;
@@ -8258,7 +8289,7 @@ pub unsafe fn LookupSpecialPropertyValueName_0(
     name: *const i8,
     result: *mut ZoneList<CharacterRange>,
     negate: bool,
-    flags: Flags<i32, i32>,
+    flags: Flags<i32>,
     zone: *mut Zone,
 ) -> bool {
     if NameEquals::<4>(name, c"Any".as_ptr() as *const [i8; 4]) {
@@ -8296,7 +8327,7 @@ pub unsafe fn LookupSpecialPropertyValueName_1(
     name: *const i8,
     result: *mut ZoneList<CharacterRange>,
     negate: bool,
-    flags: Flags<i32, i32>,
+    flags: Flags<i32>,
     zone: *mut Zone,
 ) -> bool {
     if NameEquals::<4>(name, c"Any".as_ptr() as *const [i8; 4]) {
@@ -8458,7 +8489,7 @@ impl Parser {
         isolate: *mut Isolate,
         zone: *mut Zone,
         input: DirectHandle<String_>,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         result: *mut CompileData,
     ) -> bool {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
@@ -8472,16 +8503,16 @@ impl Parser {
         if String__FlatContent::IsOneByte(&raw const content) {
             let v = String__FlatContent::ToOneByteVector(&raw const content);
             {
-                rt::local!(t_1, ParserImpl<u8, 0>);
-                ParserImpl::<u8, 0>::ctor(t_1, v.begin(), v.length(), flags, stack_limit, zone, no_gc);
-                ParserImpl::<u8, 0>::local_Parse_CompileData_ptr_c293e(t_1, result)
+                rt::local!(t_1, ParserImpl<u8>);
+                <ParserImpl<u8>>::ctor(t_1, v.begin(), v.length(), flags, stack_limit, zone, no_gc);
+                <ParserImpl<u8>>::local_Parse_CompileData_ptr_c293e(t_1, result)
             }
         } else {
             let v = String__FlatContent::ToUC16Vector(&raw const content);
             {
-                rt::local!(t_2, ParserImpl<u16, 0>);
-                ParserImpl::<u16, 0>::ctor_u16_ptr(t_2, v.begin(), v.length(), flags, stack_limit, zone, no_gc);
-                ParserImpl::<u16, 0>::local_Parse_CompileData_ptr_107a7(t_2, result)
+                rt::local!(t_2, ParserImpl<u16>);
+                <ParserImpl<u16>>::ctor_u16_ptr(t_2, v.begin(), v.length(), flags, stack_limit, zone, no_gc);
+                <ParserImpl<u16>>::local_Parse_CompileData_ptr_107a7(t_2, result)
             }
         }
     }
@@ -8491,7 +8522,7 @@ impl Parser {
         stack_limit: usize,
         input: *const u8,
         input_length: i32,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         result: *mut CompileData,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> bool {
@@ -8505,7 +8536,7 @@ impl Parser {
         stack_limit: usize,
         input: *const u16,
         input_length: i32,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         result: *mut CompileData,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> bool {

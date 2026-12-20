@@ -11,9 +11,7 @@ use crate::include::v8_platform::{
 };
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__algorithm::sort::sort___wrap_iter_pair_usize_usize_ptr;
-use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_bool_0, __atomic_base_usize_0,
-};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__functional::function::{__Cr_function_8eaa9, __Cr_function_fn_667c0, __Cr_function_fn_e5c12};
 use crate::lib::__hash_table::{__hash_const_iterator_938d, __hash_iterator, __hash_iterator_7535, __hash_node_3bf9};
@@ -103,7 +101,7 @@ use crate::src::objects::casting::{
     internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15, internal_UncheckedCast_Tagged_HeapObject_244_eea31,
 };
 use crate::src::objects::compressed_slots::{CompressedHeapObjectSlot, CompressedMaybeObjectSlot, CompressedObjectSlot};
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::hash_table::{
     EphemeronHashTable, EphemeronHashTableShape, HashTable, HashTableBase, ObjectHashTableBase, kElementsStartIndex,
     kEntrySize,
@@ -120,12 +118,11 @@ use crate::src::objects::map_word::MapWord;
 use crate::src::objects::maybe_object::{
     UpdateHeapObjectReferenceSlot_CompressedHeapObjectSlot, UpdateHeapObjectReferenceSlot_FullHeapObjectSlot,
 };
-use crate::src::objects::objects::{SKIP_WRITE_BARRIER, SKIP_WRITE_BARRIER_FOR_GC};
+use crate::src::objects::objects::{Object, SKIP_WRITE_BARRIER, SKIP_WRITE_BARRIER_FOR_GC};
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::slots::{
-    ExternalPointerSlot, FullHeapObjectSlot, FullMaybeObjectSlot, FullObjectSlot,
-    SlotBase_CompressedMaybeObjectSlot_u32_4, SlotBase_CompressedObjectSlot_u32_4, SlotBase_FullObjectSlot_usize_8,
-    TrustedPointerSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
+    ExternalPointerSlot, FullHeapObjectSlot, FullMaybeObjectSlot, FullObjectSlot, SlotBase,
+    SlotBase_FullObjectSlot_usize_8, TrustedPointerSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
 };
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{ConsString, InternalizedString, String_, ThinString};
@@ -406,7 +403,7 @@ impl ScavengerWeakObjectsProcessor {
         let on_dead_target_callback = ScavengerWeakObjectsProcessor_ProcessJSWeakRefs_Lambda { heap };
         let mut local_js_weak_refs = Worklist_Tagged_JSWeakRef_64_Local::new(js_weak_refs);
         let _local_js_weak_refs = rt::guard(&raw mut local_js_weak_refs);
-        let mut js_weak_ref = internal_Tagged_c3d49::<JSWeakRef, Tagged_HeapObject>::new();
+        let mut js_weak_ref = <internal_Tagged_c3d49<JSWeakRef>>::new();
         while Worklist_Tagged_JSWeakRef_64_Local::Pop(&raw mut local_js_weak_refs, &raw mut js_weak_ref) {
             Self::internal_ProcessField_Lambda_Heap_ptr_Tagged_HeapObject_CompressedObjectSlot_0dd2e(
                 heap,
@@ -435,9 +432,9 @@ impl ScavengerWeakObjectsProcessor_ProcessJSWeakRefs_Lambda {
                 SourceLocation::CurrentIfDebug(),
             )
             .op_arrow(),
-            internal_Tagged_351e1::<Union_Symbol_JSReceiver_Undefined, Tagged_HeapObject>::internal_new_T_674_75701::<
-                Undefined,
-            >(ReadOnlyRoots::new_Isolate_ptr(Heap::isolate((*this).heap)).undefined_value()),
+            <internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined>>::internal_new_T_674_75701::<Undefined>(
+                ReadOnlyRoots::new_Isolate_ptr(Heap::isolate((*this).heap)).undefined_value(),
+            ),
             SKIP_WRITE_BARRIER,
         );
     }
@@ -453,7 +450,7 @@ impl ScavengerWeakObjectsProcessor {
             ScavengerWeakObjectsProcessor_ProcessWeakCells_Lambda_253 { heap, on_slot_updated_callback };
         let mut local_weak_cells = Worklist_Tagged_WeakCell_64_Local::new(weak_cells);
         let _local_weak_cells = rt::guard(&raw mut local_weak_cells);
-        let mut weak_cell = internal_Tagged_c3d49::<WeakCell, Tagged_HeapObject>::new();
+        let mut weak_cell = <internal_Tagged_c3d49<WeakCell>>::new();
         while Worklist_Tagged_WeakCell_64_Local::Pop(&raw mut local_weak_cells, &raw mut weak_cell) {
             Self::internal_ProcessField_Lambda_Heap_ptr_Tagged_HeapObject_CompressedObjectSlot_b1963(
                 heap,
@@ -621,7 +618,7 @@ impl Scavenger {
 #[derive(Clone, Copy)]
 pub struct Scavenger_ScavengedObjectListEntry {
     pub heap_object: Tagged_HeapObject,
-    pub map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    pub map: internal_Tagged_c3d49<Map>,
     pub size: StrongAlias<HeapObjectSizeTag, u32>,
 }
 
@@ -630,7 +627,7 @@ impl Scavenger_ScavengedObjectListEntry {
     pub unsafe fn new() -> Self {
         Self {
             heap_object: Tagged_HeapObject::new(),
-            map: internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new(),
+            map: <internal_Tagged_c3d49<Map>>::new(),
             size: rt::zeroed!(StrongAlias<HeapObjectSizeTag, u32>),
         }
     }
@@ -942,8 +939,8 @@ impl ScavengerObjectVisitorBase<ScavengerCopiedObjectVisitor, 1> {
     #[inline(always)]
     pub unsafe fn internal_VisitJSWeakRef_Tagged_Map_Tagged_JSWeakRef_MaybeObjectSize_fc993(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        object: internal_Tagged_c3d49<JSWeakRef, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        object: internal_Tagged_c3d49<JSWeakRef>,
         maybe_size: MaybeObjectSize,
     ) -> usize {
         Scavenger::RecordJSWeakRefIfNeeded_1((*this).scavenger_, object);
@@ -953,8 +950,8 @@ impl ScavengerObjectVisitorBase<ScavengerCopiedObjectVisitor, 1> {
     #[inline(always)]
     pub unsafe fn internal_VisitWeakCell_Tagged_Map_Tagged_WeakCell_MaybeObjectSize_98407(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        object: internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        object: internal_Tagged_c3d49<WeakCell>,
         maybe_size: MaybeObjectSize,
     ) -> usize {
         Scavenger::RecordWeakCellIfNeeded_1((*this).scavenger_, object);
@@ -997,8 +994,8 @@ impl ScavengerObjectVisitorBase<ScavengerCopiedObjectVisitor, 1> {
                     );
                 }
             }
-            SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase_CompressedMaybeObjectSlot_u32_4,
+            <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase<CompressedMaybeObjectSlot, u32>,
             );
         }
     }
@@ -1039,8 +1036,8 @@ impl ScavengerObjectVisitorBase<ScavengerCopiedObjectVisitor, 1> {
                     );
                 }
             }
-            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase_CompressedObjectSlot_u32_4,
+            <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase<CompressedObjectSlot, u32>,
             );
         }
     }
@@ -1256,8 +1253,8 @@ impl ScavengerObjectVisitorBase<ScavengerPromotedObjectVisitor, 0> {
     #[inline(always)]
     pub unsafe fn internal_VisitJSWeakRef_Tagged_Map_Tagged_JSWeakRef_MaybeObjectSize_1a8f1(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        object: internal_Tagged_c3d49<JSWeakRef, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        object: internal_Tagged_c3d49<JSWeakRef>,
         maybe_size: MaybeObjectSize,
     ) -> usize {
         Scavenger::RecordJSWeakRefIfNeeded_0((*this).scavenger_, object);
@@ -1267,8 +1264,8 @@ impl ScavengerObjectVisitorBase<ScavengerPromotedObjectVisitor, 0> {
     #[inline(always)]
     pub unsafe fn internal_VisitWeakCell_Tagged_Map_Tagged_WeakCell_MaybeObjectSize_be645(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        object: internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        object: internal_Tagged_c3d49<WeakCell>,
         maybe_size: MaybeObjectSize,
     ) -> usize {
         Scavenger::RecordWeakCellIfNeeded_0((*this).scavenger_, object);
@@ -1311,8 +1308,8 @@ impl ScavengerObjectVisitorBase<ScavengerPromotedObjectVisitor, 0> {
                     );
                 }
             }
-            SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase_CompressedMaybeObjectSlot_u32_4,
+            <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase<CompressedMaybeObjectSlot, u32>,
             );
         }
     }
@@ -1349,8 +1346,8 @@ impl ScavengerObjectVisitorBase<ScavengerPromotedObjectVisitor, 0> {
                     );
                 }
             }
-            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase_CompressedObjectSlot_u32_4,
+            <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase<CompressedObjectSlot, u32>,
             );
         }
     }
@@ -1363,10 +1360,7 @@ impl<ConcreteVisitor: Copy, const kExpectedObjectAge: i32>
     pub unsafe fn UsePrecomputedObjectSize() -> bool { true }
 
     #[inline(always)]
-    pub unsafe fn Cast<T: Copy>(
-        object: Tagged_HeapObject,
-        heap: *const Heap,
-    ) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+    pub unsafe fn Cast<T: Copy>(object: Tagged_HeapObject, heap: *const Heap) -> internal_Tagged_c3d49<T> {
         GCSafeCast::<T>(Tagged_Object::new_TaggedImpl_1_usize(object.base), heap)
     }
 }
@@ -1541,8 +1535,8 @@ impl ScavengerCopiedObjectVisitor {
     #[inline(always)]
     pub unsafe fn VisitEphemeronHashTable(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        table: internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        table: internal_Tagged_c3d49<EphemeronHashTable>,
         p3: MaybeObjectSize,
     ) -> usize {
         // Register table with the scavenger, so it can take care of the weak keys
@@ -1554,8 +1548,8 @@ impl ScavengerCopiedObjectVisitor {
         let end_1 = InternalIndex_Range::end(&raw mut range_1);
         while begin_1.op_ne(end_1) {
             let i = InternalIndex::op_deref(&raw mut begin_1);
-            let value_slot = TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
-                table.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            let value_slot = <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
+                table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::EntryToValueIndex(i) as u32,
             );
             ObjectVisitor::VisitPointer(&raw mut (*this).base.base.base.base.base.base, table.base, value_slot);
@@ -1802,12 +1796,12 @@ pub struct ScavengerJobTask {
     pub heap_: *mut Heap,
     pub scavengers_: *mut vector_unique_ptr_Scavenger,
     pub old_to_new_chunks_: vector_b750,
-    pub remaining_memory_chunks_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub remaining_memory_chunks_: atomic_usize,
     pub generator_: IndexGenerator,
     pub copied_list_: *const Worklist<Scavenger_ScavengedObjectListEntry, 256>,
     pub promoted_list_: *const Worklist<Scavenger_ScavengedObjectListEntry, 256>,
     pub trace_id_: usize,
-    pub estimate_concurrency_: *mut __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub estimate_concurrency_: *mut atomic_usize,
 }
 
 #[repr(C)]
@@ -1849,7 +1843,7 @@ impl ScavengerJobTask {
         old_to_new_chunks: *mut vector_b750,
         copied_list: *const Worklist<Scavenger_ScavengedObjectListEntry, 256>,
         promoted_list: *const Worklist<Scavenger_ScavengedObjectListEntry, 256>,
-        estimate_concurrency: *mut __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+        estimate_concurrency: *mut atomic_usize,
     ) {
         *(this as *mut JobTask) = JobTask::new();
         (*this).base.vptr = &raw const ScavengerJobTask_VTABLE.0.0.slots as *const rt::Table;
@@ -1857,9 +1851,7 @@ impl ScavengerJobTask {
         (*this).scavengers_ = scavengers;
         (*this).old_to_new_chunks_ = vector_b750::__Cr_new_T_8c437(old_to_new_chunks);
         (*this).remaining_memory_chunks_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(vector_b750::size(
-                &raw const (*this).old_to_new_chunks_,
-            ));
+            atomic_usize::__Cr_new_T_c444d(vector_b750::size(&raw const (*this).old_to_new_chunks_));
         IndexGenerator::ctor(&raw mut (*this).generator_, vector_b750::size(&raw const (*this).old_to_new_chunks_));
         (*this).copied_list_ = copied_list;
         (*this).promoted_list_ = promoted_list;
@@ -1901,7 +1893,7 @@ impl ScavengerJobTask {
     pub unsafe fn GetMaxConcurrency(this: *const Self, worker_count: usize) -> usize {
         // We need to account for local segments held by worker_count in addition to
         // GlobalPoolSize() of copied_list_, pinned_list_ and promoted_list_.
-        let wanted_num_workers = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        let wanted_num_workers = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).remaining_memory_chunks_.base.base,
             memory_order_relaxed,
         )
@@ -1938,7 +1930,7 @@ impl ScavengerJobTask {
     }
 
     pub unsafe fn ConcurrentScavengePages(this: *mut Self, scavenger: *mut Scavenger) {
-        while __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        while <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).remaining_memory_chunks_.base.base,
             memory_order_relaxed,
         ) > 0
@@ -2011,7 +2003,7 @@ pub struct ScavengerCollector_QuarantinedPageSweeper_JobTask {
     pub trace_id_: usize,
     pub should_zap_: bool,
     pub pinned_objects_: PinnedObjects,
-    pub is_done_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub is_done_: __Cr_atomic_d82f7<bool>,
     pub pinned_object_per_page_: unordered_map_MemoryChunk_ptr_0661,
     pub next_page_iterator_: __hash_map_iterator<__hash_iterator<*mut __hash_node_3bf9>>,
 }
@@ -2053,7 +2045,7 @@ impl ScavengerCollector_QuarantinedPageSweeper_JobTask {
 
     #[inline]
     pub unsafe fn GetMaxConcurrency(this: *const Self, worker_count: usize) -> usize {
-        (if __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        (if <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).is_done_.base,
             memory_order_relaxed,
         ) {
@@ -2946,7 +2938,7 @@ impl ScavengerCollector_QuarantinedPageSweeper_JobTask {
         (*this).trace_id_ = this as usize ^ GCTracer::CurrentEpoch(Heap::tracer((*this).heap_)) as usize;
         (*this).should_zap_ = ShouldZapGarbage();
         PinnedObjects::__Cr_ctor_T_b7b0f(&raw mut (*this).pinned_objects_, pinned_objects);
-        (*this).is_done_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).is_done_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         (*this).pinned_object_per_page_ = unordered_map_MemoryChunk_ptr_0661::new();
         (*this).next_page_iterator_ = __hash_map_iterator::<__hash_iterator<*mut __hash_node_3bf9>>::new();
     }
@@ -3026,7 +3018,7 @@ impl ScavengerCollector_QuarantinedPageSweeper_JobTask {
                 0,
             );
         }
-        __atomic_base_bool_0::store(&raw mut (*this).is_done_.base, true, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).is_done_.base, true, memory_order_relaxed);
         unordered_map_MemoryChunk_ptr_0661::__Cr_clear_c4f11(&raw mut (*this).pinned_object_per_page_);
         PinnedObjects::__Cr_clear_b473f(&raw mut (*this).pinned_objects_);
     }
@@ -3207,7 +3199,7 @@ pub struct ScavengerEphemeronProcessor_ClearYoungEphemerons_Lambda {
 
 impl ScavengerEphemeronProcessor_ClearYoungEphemerons_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, table: internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>) {
+    pub unsafe fn call(this: *const Self, table: internal_Tagged_c3d49<EphemeronHashTable>) {
         let mut range_1 = HashTableBase::IterateEntries(table.op_arrow() as *const HashTableBase);
         let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
         let end_1 = InternalIndex_Range::end(&raw mut range_1);
@@ -3216,8 +3208,8 @@ impl ScavengerEphemeronProcessor_ClearYoungEphemerons_Lambda {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
                 // Keys in EphemeronHashTables must be heap objects.
                 let key_slot = CompressedHeapObjectSlot::new_T::<CompressedObjectSlot>(
-                    TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
-                        table.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
+                        table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         HashTable::<EphemeronHashTable, EphemeronHashTableShape>::EntryToIndex::<
                             { kEntrySize },
                             { kElementsStartIndex },
@@ -3257,11 +3249,10 @@ impl ScavengerEphemeronProcessor {
     pub unsafe fn ClearOldEphemerons(heap: *mut Heap) {
         let table_map = EphemeronRememberedSet::tables(Heap::ephemeron_remembered_set(heap));
         let mut it = unordered_map_5a3f::begin(table_map);
-        while !__Cr_op_eq_T_T_95895::<
-            internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
-            flat_hash_set_i32_Hash_i32_e113,
-        >(it, unordered_map_5a3f::end(table_map))
-        {
+        while !__Cr_op_eq_T_T_95895::<internal_Tagged_c3d49<EphemeronHashTable>, flat_hash_set_i32_Hash_i32_e113>(
+            it,
+            unordered_map_5a3f::end(table_map),
+        ) {
             let table = (*it.op_arrow()).first;
             let indices = &raw mut (*it.op_arrow()).second;
             let mut iti = container_internal_raw_hash_set_60269::<FlatHashSetPolicy<i32>>::begin::<i32>(
@@ -3275,8 +3266,8 @@ impl ScavengerEphemeronProcessor {
             ) {
                 // Keys in EphemeronHashTables must be heap objects.
                 let key_slot = CompressedHeapObjectSlot::new_T::<CompressedObjectSlot>(
-                    TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
-                        table.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
+                        table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         HashTable::<EphemeronHashTable, EphemeronHashTableShape>::EntryToIndex::<
                             { kEntrySize },
                             { kElementsStartIndex },
@@ -3418,8 +3409,7 @@ pub unsafe fn HandleSurvivingNewLargeObjects(
     ) {
         let mut begin_2 = unordered_map_9342::begin_const(surviving_object_map);
         let end_2 = unordered_map_9342::end_const(surviving_object_map);
-        while !__Cr_op_eq_T_T_7a4cb::<Tagged_HeapObject, internal_Tagged_c3d49<Map, Tagged_HeapObject>>(begin_2, end_2)
-        {
+        while !__Cr_op_eq_T_T_7a4cb::<Tagged_HeapObject, internal_Tagged_c3d49<Map>>(begin_2, end_2) {
             let update_info = begin_2.op_deref();
             let object = (*update_info).first;
             let map = (*update_info).second;
@@ -3572,8 +3562,7 @@ impl ScavengerCollector {
                 GCTracer_Scope::SCAVENGER_SCAVENGE_PARALLEL_PHASE,
                 thread_kind::kMain,
             ));
-            let mut estimate_concurrency =
-                __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+            let mut estimate_concurrency = atomic_usize::__Cr_new_T_c444d(0);
             let mut job = make_unique_ScavengerJobTask_8024(
                 (*this).heap_,
                 &raw mut scavengers,
@@ -3606,7 +3595,7 @@ impl ScavengerCollector {
                 // global handles separately.
                 let mut options = EnumSet::<i32, i32> { bits_: 783, _of: std::marker::PhantomData };
                 if is_using_precise_pinning {
-                    EnumSet::<i32, i32>::base_Add_T_ffeb1(
+                    <EnumSet<i32>>::base_Add_T_ffeb1(
                         &raw mut options,
                         EnumSet::<i32, i32> { bits_: 48, _of: std::marker::PhantomData },
                     );
@@ -3639,7 +3628,7 @@ impl ScavengerCollector {
             // completion.
             let this_2 = job_handle.op_arrow();
             ((**(this_2 as *const *const JobHandle_vtable)).Join)(this_2);
-            let estimated_concurrency = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            let estimated_concurrency = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const estimate_concurrency.base.base,
                 memory_order_relaxed,
             );
@@ -3710,9 +3699,9 @@ impl ScavengerCollector {
         // Since we promote all surviving large objects immediately, all remaining
         // large objects must be dead.
         {
-            rt::temp!(t_3, __Cr_function_8eaa9<*mut Tagged_HeapObject, bool>);
+            rt::temp!(t_3, __Cr_function_8eaa9<*mut Tagged_HeapObject>);
             NewLargeObjectSpace::FreeDeadObjects(Heap::new_lo_space((*this).heap_), {
-                __Cr_function_8eaa9::<*mut Tagged_HeapObject, bool>::__Cr_ctor_Lambda_void_Lambda_647_4aaaf(
+                <__Cr_function_8eaa9<*mut Tagged_HeapObject>>::__Cr_ctor_Lambda_void_Lambda_647_4aaaf(
                     t_3.p(),
                     ScavengerCollector_CollectGarbage_Lambda_1873 { _empty: 0 },
                 );
@@ -3883,7 +3872,7 @@ impl Scavenger {
     #[inline(always)]
     pub unsafe fn TryMigrateObject_CompressedHeapObjectSlot_Lambda(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         slot: CompressedHeapObjectSlot,
         source: Tagged_HeapObject,
         mut object_size: StrongAlias<HeapObjectSizeTag, u32>,
@@ -3950,7 +3939,7 @@ impl Scavenger {
     #[inline(always)]
     pub unsafe fn TryMigrateObject_CompressedHeapObjectSlot<const N: u32>(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         slot: CompressedHeapObjectSlot,
         source: Tagged_HeapObject,
         mut object_size: StrongAlias<HeapObjectSizeTag, u32>,
@@ -4017,7 +4006,7 @@ impl Scavenger {
     #[inline(always)]
     pub unsafe fn TryMigrateObject<const N: u32>(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         slot: FullHeapObjectSlot,
         source: Tagged_HeapObject,
         mut object_size: StrongAlias<HeapObjectSizeTag, u32>,
@@ -4080,7 +4069,7 @@ impl Scavenger {
     #[inline(always)]
     pub unsafe fn PromoteObject_CompressedHeapObjectSlot<const PROMOTION_HEAP_CHOICE: u32>(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         slot: CompressedHeapObjectSlot,
         object: Tagged_HeapObject,
         object_size: StrongAlias<HeapObjectSizeTag, u32>,
@@ -4108,7 +4097,7 @@ impl Scavenger {
     #[inline(always)]
     pub unsafe fn PromoteObject<const PROMOTION_HEAP_CHOICE: u32>(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         slot: FullHeapObjectSlot,
         object: Tagged_HeapObject,
         object_size: StrongAlias<HeapObjectSizeTag, u32>,
@@ -4137,7 +4126,7 @@ impl Scavenger {
     #[inline(always)]
     pub unsafe fn EvacuateObjectDefault_CompressedHeapObjectSlot<const PROMOTION_HEAP_CHOICE: u32>(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         slot: CompressedHeapObjectSlot,
         object: Tagged_HeapObject,
         object_size: StrongAlias<HeapObjectSizeTag, u32>,
@@ -4176,7 +4165,7 @@ impl Scavenger {
     #[inline(always)]
     pub unsafe fn EvacuateObjectDefault<const PROMOTION_HEAP_CHOICE: u32>(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         slot: FullHeapObjectSlot,
         object: Tagged_HeapObject,
         object_size: StrongAlias<HeapObjectSizeTag, u32>,
@@ -4208,7 +4197,7 @@ impl Scavenger {
     #[inline(always)]
     pub unsafe fn TryMigrateObject_FullHeapObjectSlot_Lambda(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         slot: FullHeapObjectSlot,
         source: Tagged_HeapObject,
         mut object_size: StrongAlias<HeapObjectSizeTag, u32>,
@@ -4271,7 +4260,7 @@ impl Scavenger {
     #[inline(always)]
     pub unsafe fn SemiSpaceCopyObject_CompressedHeapObjectSlot(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         slot: CompressedHeapObjectSlot,
         object: Tagged_HeapObject,
         object_size: StrongAlias<HeapObjectSizeTag, u32>,
@@ -4297,7 +4286,7 @@ impl Scavenger {
     #[inline(always)]
     pub unsafe fn SemiSpaceCopyObject_FullHeapObjectSlot(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         slot: FullHeapObjectSlot,
         object: Tagged_HeapObject,
         object_size: StrongAlias<HeapObjectSizeTag, u32>,
@@ -4325,7 +4314,7 @@ impl Scavenger {
 #[derive(Clone, Copy)]
 pub struct Scavenger_SemiSpaceCopyObject_Lambda<THeapObjectSlot> {
     pub this_: *mut Scavenger,
-    pub map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    pub map: internal_Tagged_c3d49<Map>,
     pub object_fields: ObjectFields,
     pub object_size: StrongAlias<HeapObjectSizeTag, u32>,
     pub _of: std::marker::PhantomData<THeapObjectSlot>,
@@ -4348,9 +4337,9 @@ impl<THeapObjectSlot: Copy> Scavenger_SemiSpaceCopyObject_Lambda<THeapObjectSlot
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Scavenger_PromoteObject_Lambda<THeapObjectSlot, const PROMOTION_HEAP_CHOICE: u32> {
+pub struct Scavenger_PromoteObject_Lambda<THeapObjectSlot, const PROMOTION_HEAP_CHOICE: u32 = 0> {
     pub this_: *mut Scavenger,
-    pub map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    pub map: internal_Tagged_c3d49<Map>,
     pub object_fields: ObjectFields,
     pub object_size: StrongAlias<HeapObjectSizeTag, u32>,
     pub _of: std::marker::PhantomData<THeapObjectSlot>,
@@ -4378,7 +4367,7 @@ impl Scavenger {
     #[inline(always)]
     pub unsafe fn HandleLargeObject(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         object: Tagged_HeapObject,
         mut object_size: StrongAlias<HeapObjectSizeTag, u32>,
         object_fields: ObjectFields,
@@ -4464,15 +4453,15 @@ impl Scavenger {
     #[inline]
     pub unsafe fn EvacuateThinString_CompressedHeapObjectSlot(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         slot: CompressedHeapObjectSlot,
-        object: internal_Tagged_c3d49<ThinString, Tagged_HeapObject>,
+        object: internal_Tagged_c3d49<ThinString>,
         object_size: StrongAlias<HeapObjectSizeTag, u32>,
     ) -> SlotCallbackResult {
         if (*this).shortcut_strings_ {
-            let actual = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                InternalizedString,
-            >(ThinString::actual(object.op_arrow()));
+            let actual = <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(
+                ThinString::actual(object.op_arrow()),
+            );
             // ThinStrings always refer to internalized strings, which are always in old
             // space.
             UpdateHeapObjectReferenceSlot_CompressedHeapObjectSlot(slot, actual.base);
@@ -4492,15 +4481,15 @@ impl Scavenger {
     #[inline]
     pub unsafe fn EvacuateThinString_FullHeapObjectSlot(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         slot: FullHeapObjectSlot,
-        object: internal_Tagged_c3d49<ThinString, Tagged_HeapObject>,
+        object: internal_Tagged_c3d49<ThinString>,
         object_size: StrongAlias<HeapObjectSizeTag, u32>,
     ) -> SlotCallbackResult {
         if (*this).shortcut_strings_ {
-            let actual = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                InternalizedString,
-            >(ThinString::actual(object.op_arrow()));
+            let actual = <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(
+                ThinString::actual(object.op_arrow()),
+            );
             // ThinStrings always refer to internalized strings, which are always in old
             // space.
             UpdateHeapObjectReferenceSlot_FullHeapObjectSlot(slot, actual.base);
@@ -4513,9 +4502,9 @@ impl Scavenger {
     #[inline]
     pub unsafe fn EvacuateShortcutCandidate_CompressedHeapObjectSlot(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         slot: CompressedHeapObjectSlot,
-        object: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
+        object: internal_Tagged_c3d49<ConsString>,
         object_size: StrongAlias<HeapObjectSizeTag, u32>,
     ) -> SlotCallbackResult {
         if (*this).shortcut_strings_
@@ -4556,9 +4545,9 @@ impl Scavenger {
     #[inline]
     pub unsafe fn EvacuateShortcutCandidate_FullHeapObjectSlot(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         slot: FullHeapObjectSlot,
-        object: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
+        object: internal_Tagged_c3d49<ConsString>,
         object_size: StrongAlias<HeapObjectSizeTag, u32>,
     ) -> SlotCallbackResult {
         if (*this).shortcut_strings_
@@ -4592,9 +4581,9 @@ impl Scavenger {
     #[inline]
     pub unsafe fn EvacuateInPlaceInternalizableString_CompressedHeapObjectSlot(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         slot: CompressedHeapObjectSlot,
-        object: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        object: internal_Tagged_c3d49<String_>,
         object_size: StrongAlias<HeapObjectSizeTag, u32>,
         object_fields: ObjectFields,
     ) -> SlotCallbackResult {
@@ -4621,9 +4610,9 @@ impl Scavenger {
     #[inline]
     pub unsafe fn EvacuateInPlaceInternalizableString_FullHeapObjectSlot(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         slot: FullHeapObjectSlot,
-        object: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        object: internal_Tagged_c3d49<String_>,
         object_size: StrongAlias<HeapObjectSizeTag, u32>,
         object_fields: ObjectFields,
     ) -> SlotCallbackResult {
@@ -4637,7 +4626,7 @@ impl Scavenger {
     pub unsafe fn EvacuateObject_CompressedHeapObjectSlot_1(
         this: *mut Self,
         slot: CompressedHeapObjectSlot,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         source: Tagged_HeapObject,
     ) -> SlotCallbackResult {
         let size = HeapObject::SafeSizeFromMap(source.op_arrow(), map);
@@ -4688,7 +4677,7 @@ impl Scavenger {
     pub unsafe fn EvacuateObject_CompressedHeapObjectSlot_0(
         this: *mut Self,
         slot: CompressedHeapObjectSlot,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         source: Tagged_HeapObject,
     ) -> SlotCallbackResult {
         let size = HeapObject::SafeSizeFromMap(source.op_arrow(), map);
@@ -4741,7 +4730,7 @@ impl Scavenger {
     pub unsafe fn EvacuateObject_FullHeapObjectSlot_1(
         this: *mut Self,
         slot: FullHeapObjectSlot,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         source: Tagged_HeapObject,
     ) -> SlotCallbackResult {
         let size = HeapObject::SafeSizeFromMap(source.op_arrow(), map);
@@ -4780,7 +4769,7 @@ impl Scavenger {
     pub unsafe fn EvacuateObject_FullHeapObjectSlot_0(
         this: *mut Self,
         slot: FullHeapObjectSlot,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         source: Tagged_HeapObject,
     ) -> SlotCallbackResult {
         let size = HeapObject::SafeSizeFromMap(source.op_arrow(), map);
@@ -5086,10 +5075,7 @@ impl Scavenger {
         false
     }
 
-    pub unsafe fn RecordJSWeakRefIfNeeded_0(
-        this: *mut Self,
-        js_weak_ref: internal_Tagged_c3d49<JSWeakRef, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn RecordJSWeakRefIfNeeded_0(this: *mut Self, js_weak_ref: internal_Tagged_c3d49<JSWeakRef>) {
         if !Self::ShouldHandleWeakObjectsWeakly(this) {
             return;
         }
@@ -5104,10 +5090,7 @@ impl Scavenger {
         }
     }
 
-    pub unsafe fn RecordJSWeakRefIfNeeded_1(
-        this: *mut Self,
-        js_weak_ref: internal_Tagged_c3d49<JSWeakRef, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn RecordJSWeakRefIfNeeded_1(this: *mut Self, js_weak_ref: internal_Tagged_c3d49<JSWeakRef>) {
         if !Self::ShouldHandleWeakObjectsWeakly(this) {
             return;
         }
@@ -5122,10 +5105,7 @@ impl Scavenger {
         }
     }
 
-    pub unsafe fn RecordWeakCellIfNeeded_0(
-        this: *mut Self,
-        weak_cell: internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn RecordWeakCellIfNeeded_0(this: *mut Self, weak_cell: internal_Tagged_c3d49<WeakCell>) {
         if !Self::ShouldHandleWeakObjectsWeakly(this) {
             return;
         }
@@ -5148,10 +5128,7 @@ impl Scavenger {
         }
     }
 
-    pub unsafe fn RecordWeakCellIfNeeded_1(
-        this: *mut Self,
-        weak_cell: internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn RecordWeakCellIfNeeded_1(this: *mut Self, weak_cell: internal_Tagged_c3d49<WeakCell>) {
         if !Self::ShouldHandleWeakObjectsWeakly(this) {
             return;
         }
@@ -5176,7 +5153,7 @@ impl Scavenger {
 
     pub unsafe fn RememberPromotedEphemeron(
         this: *mut Self,
-        mut table: internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
+        mut table: internal_Tagged_c3d49<EphemeronHashTable>,
         index: i32,
     ) {
         let indices = unordered_map_5a3f::emplace_4364(
@@ -5421,11 +5398,9 @@ impl Scavenger {
     pub unsafe fn Finalize(this: *mut Self, surviving_new_large_objects: *mut vector_6a07) {
         let mut begin_1 = unordered_map_5a3f::begin(&raw mut (*this).local_ephemeron_remembered_set_);
         let end_1 = unordered_map_5a3f::end(&raw mut (*this).local_ephemeron_remembered_set_);
-        while !__Cr_op_eq_T_T_95895::<
-            internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
-            flat_hash_set_i32_Hash_i32_e113,
-        >(begin_1, end_1)
-        {
+        while !__Cr_op_eq_T_T_95895::<internal_Tagged_c3d49<EphemeronHashTable>, flat_hash_set_i32_Hash_i32_e113>(
+            begin_1, end_1,
+        ) {
             let it = begin_1.op_deref() as *const pair_0cf4;
             {
                 rt::temp!(t_1, flat_hash_set_i32_Hash_i32_e113);
@@ -5458,10 +5433,7 @@ impl Scavenger {
         Worklist_Local::<Scavenger_ScavengedObjectListEntry, 256>::Publish(&raw mut (*this).local_promoted_list_);
     }
 
-    pub unsafe fn AddEphemeronHashTable(
-        this: *mut Self,
-        table: internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn AddEphemeronHashTable(this: *mut Self, table: internal_Tagged_c3d49<EphemeronHashTable>) {
         Worklist_Tagged_EphemeronHashTable_128_Local::Push(&raw mut (*this).local_ephemeron_table_list_, table);
     }
 
@@ -5542,7 +5514,7 @@ impl Scavenger {
     pub unsafe fn PushPinnedObject(
         this: *mut Self,
         object: Tagged_HeapObject,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         mut object_size: StrongAlias<HeapObjectSizeTag, u32>,
     ) {
         Worklist_Local::<Scavenger_ScavengedObjectListEntry, 256>::Push_ScavengedObjectListEntry(
@@ -5557,7 +5529,7 @@ impl Scavenger {
     pub unsafe fn PushPinnedPromotedObject(
         this: *mut Self,
         object: Tagged_HeapObject,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         mut object_size: StrongAlias<HeapObjectSizeTag, u32>,
     ) {
         Worklist_Local::<Scavenger_ScavengedObjectListEntry, 256>::Push_ScavengedObjectListEntry(

@@ -168,7 +168,7 @@ impl basic_string_view<i8, char_traits_i8> {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"string_view::substr".as_ptr());
         } else {
             Self::new___assume_valid(
-                rt::zeroed!(basic_string_view___assume_valid<i8, char_traits_i8>),
+                rt::zeroed!(basic_string_view___assume_valid<i8>),
                 self.data().add(__pos),
                 __n.min(self.size().wrapping_sub(__pos)),
             )
@@ -271,7 +271,7 @@ impl basic_string_view<i32, char_traits_i32> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct basic_string_view___assume_valid<_CharT, _Traits> {
+pub struct basic_string_view___assume_valid<_CharT, _Traits = char_traits_i8> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(_CharT, _Traits)>,
 }

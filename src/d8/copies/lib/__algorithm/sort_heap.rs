@@ -9,15 +9,13 @@
 // From third_party/libc++/src/include/__algorithm/sort_heap.h
 
 use crate::lib::__algorithm::comp::__Cr___less_9257e;
-use crate::lib::__utility::pair::pair;
-use crate::lib::string::string;
+use crate::lib::__utility::pair::pair_const_string_Counter_ptr;
 use crate::src::d8::copies::lib::__algorithm::pop_heap::__pop_heap_711a;
-use crate::src::d8::d8::Counter;
 
 #[inline]
 pub unsafe fn __sort_heap_d59b(
-    __first: *mut pair<string, *mut Counter>,
-    mut __last: *mut pair<string, *mut Counter>,
+    __first: *mut pair_const_string_Counter_ptr,
+    mut __last: *mut pair_const_string_Counter_ptr,
     __comp: *mut __Cr___less_9257e,
 ) {
     let comp_ref = __comp;

@@ -443,7 +443,7 @@ impl ObjectPostProcessor {
     }
 
     #[inline]
-    pub unsafe fn PostProcessAccessorInfo(this: *mut Self, o: internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject>) {
+    pub unsafe fn PostProcessAccessorInfo(this: *mut Self, o: internal_Tagged_c3d49<AccessorInfo>) {
         Self::DecodeExternalPointerSlot(
             this,
             o.base,
@@ -469,10 +469,7 @@ impl ObjectPostProcessor {
     }
 
     #[inline]
-    pub unsafe fn PostProcessInterceptorInfo(
-        this: *mut Self,
-        o: internal_Tagged_c3d49<InterceptorInfo, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn PostProcessInterceptorInfo(this: *mut Self, o: internal_Tagged_c3d49<InterceptorInfo>) {
         let is_named = InterceptorInfo::is_named(o.op_arrow());
         if is_named {
             Self::DecodeLazilyInitializedExternalPointerSlot(
@@ -628,10 +625,7 @@ impl ObjectPostProcessor {
     }
 
     #[inline]
-    pub unsafe fn PostProcessJSExternalObject(
-        this: *mut Self,
-        o: internal_Tagged_c3d49<JSExternalObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn PostProcessJSExternalObject(this: *mut Self, o: internal_Tagged_c3d49<JSExternalObject>) {
         Self::DecodeExternalPointerSlot(
             this,
             o.base,
@@ -640,10 +634,7 @@ impl ObjectPostProcessor {
     }
 
     #[inline]
-    pub unsafe fn PostProcessFunctionTemplateInfo(
-        this: *mut Self,
-        o: internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn PostProcessFunctionTemplateInfo(this: *mut Self, o: internal_Tagged_c3d49<FunctionTemplateInfo>) {
         Self::DecodeExternalPointerSlot(
             this,
             o.base,
@@ -656,7 +647,7 @@ impl ObjectPostProcessor {
     }
 
     #[inline]
-    pub unsafe fn PostProcessCode(this: *mut Self, o: internal_Tagged_c3d49<Code, Tagged_HeapObject>) {
+    pub unsafe fn PostProcessCode(this: *mut Self, o: internal_Tagged_c3d49<Code>) {
         ExposedTrustedObject::InitAndPublish(o.op_arrow() as *mut ExposedTrustedObject, (*this).isolate_);
         CodeWrapper::set_code(Code::wrapper(o.op_arrow()).op_arrow(), o, UPDATE_WRITE_BARRIER);
         // RO space only contains builtin Code objects which don't have an

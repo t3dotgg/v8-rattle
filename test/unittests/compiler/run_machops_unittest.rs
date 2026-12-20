@@ -69,7 +69,7 @@ use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::__Cr_make_pair_T_T_525_9be21;
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::ApiFunction;
 use crate::src::base::bits::{
@@ -120,7 +120,7 @@ use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::Object;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::sandbox::code_entrypoint_tag::kCodeEntrypointTagForTesting;
 use crate::src::utils::boxed_float::{Float32, Float64};
 use crate::src::utils::utils::{JSMax_f32, JSMax_f64, JSMin_f32, JSMin_f64, Modulo};
@@ -138,9 +138,7 @@ use crate::test_::unittests::compiler::codegen_tester::{
 use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_90ae, CmpEQImpl_e87b};
 use crate::test_::unittests::copies::test_::common::c_signature::CSignatureOf_i32;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_RunMachOpsTest;
-use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -152,7 +150,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunMachOpsTest {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -185,12 +183,16 @@ pub static RunMachOpsTest_VTABLE: rt::Const<(rt::VTable<RunMachOpsTest_vtable>,)
 impl RunMachOpsTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const RunMachOpsTest_VTABLE.0.0.slots as *const rt::Table;
     }
 }
@@ -241,10 +243,10 @@ impl RunMachOpsTest_RunInt32Add_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let add = RawMachineAssembler::Int32Add(
@@ -263,11 +265,11 @@ pub static RunMachOpsTest_RunInt32Add_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_RunMachOpsTest_RunInt32Add_Test_test_info_() {
     *RunMachOpsTest_RunInt32Add_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d7b2);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32Add".as_ptr(),
@@ -277,7 +279,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32Add_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -325,10 +327,10 @@ impl RunMachOpsTest {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let shift = RawMachineAssembler::Word32Shl(
@@ -461,11 +463,11 @@ pub static RunMachOpsTest_RunInt32AddShift_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_RunMachOpsTest_RunInt32AddShift_Test_test_info_() {
     *RunMachOpsTest_RunInt32AddShift_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9e19);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32AddShift".as_ptr(),
@@ -475,7 +477,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32AddShift_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -569,10 +571,10 @@ impl RunMachOpsTest_RunWord32ReverseBits_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<u32>);
         BufferedRawMachineAssemblerTester::<u32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2039a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
         );
         let _m = rt::guard(m);
@@ -643,11 +645,11 @@ pub static RunMachOpsTest_RunWord32ReverseBits_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_RunMachOpsTest_RunWord32ReverseBits_Test_test_info_() {
     *RunMachOpsTest_RunWord32ReverseBits_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_3a6d);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunWord32ReverseBits".as_ptr(),
@@ -657,7 +659,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32ReverseBits_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -739,10 +741,10 @@ impl RunMachOpsTest_RunWord32ReverseBytes_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<u32>);
         BufferedRawMachineAssemblerTester::<u32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2039a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
         );
         let _m = rt::guard(m);
@@ -804,11 +806,11 @@ pub static RunMachOpsTest_RunWord32ReverseBytes_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_RunMachOpsTest_RunWord32ReverseBytes_Test_test_info_() {
     *RunMachOpsTest_RunWord32ReverseBytes_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2c5b);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunWord32ReverseBytes".as_ptr(),
@@ -818,7 +820,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32ReverseBytes_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -899,10 +901,10 @@ impl RunMachOpsTest_RunWord32Ctz_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
         BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
         );
         let _m = rt::guard(m);
@@ -1095,11 +1097,11 @@ pub static RunMachOpsTest_RunWord32Ctz_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_RunMachOpsTest_RunWord32Ctz_Test_test_info_() {
     *RunMachOpsTest_RunWord32Ctz_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5e35);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32Ctz".as_ptr(),
@@ -1109,7 +1111,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32Ctz_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1191,10 +1193,10 @@ impl RunMachOpsTest_RunWord32Clz_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
         BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
         );
         let _m = rt::guard(m);
@@ -1377,11 +1379,11 @@ pub static RunMachOpsTest_RunWord32Clz_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_RunMachOpsTest_RunWord32Clz_Test_test_info_() {
     *RunMachOpsTest_RunWord32Clz_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_95ac);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32Clz".as_ptr(),
@@ -1391,7 +1393,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32Clz_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1474,10 +1476,10 @@ impl RunMachOpsTest_RunWord32Popcnt_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
         BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
         );
         let _m = rt::guard(m);
@@ -1547,11 +1549,11 @@ pub static RunMachOpsTest_RunWord32Popcnt_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunMachOpsTest_RunWord32Popcnt_Test_test_info_() {
     *RunMachOpsTest_RunWord32Popcnt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_61aa_861aa);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32Popcnt".as_ptr(),
@@ -1561,7 +1563,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32Popcnt_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1645,10 +1647,10 @@ impl RunMachOpsTest_RunWord64ReverseBits_Test {
         rt::local!(m, RawMachineAssemblerTester_usize);
         RawMachineAssemblerTester_usize::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint64(),
         );
         let _m = rt::guard(m);
@@ -1718,11 +1720,11 @@ pub static RunMachOpsTest_RunWord64ReverseBits_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_RunMachOpsTest_RunWord64ReverseBits_Test_test_info_() {
     *RunMachOpsTest_RunWord64ReverseBits_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_63c4);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunWord64ReverseBits".as_ptr(),
@@ -1732,7 +1734,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord64ReverseBits_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1812,7 +1814,7 @@ impl RunMachOpsTest_RunWord64ReverseBytes_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<usize>);
-        BufferedRawMachineAssemblerTester::<usize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_da070(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Uint64());
+        BufferedRawMachineAssemblerTester::<usize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_da070(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Uint64());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<usize>::compiler_Return_Node_ptr_a2816(
             m,
@@ -1872,11 +1874,11 @@ pub static RunMachOpsTest_RunWord64ReverseBytes_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_RunMachOpsTest_RunWord64ReverseBytes_Test_test_info_() {
     *RunMachOpsTest_RunWord64ReverseBytes_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_6538);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunWord64ReverseBytes".as_ptr(),
@@ -1886,7 +1888,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord64ReverseBytes_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1967,10 +1969,10 @@ impl RunMachOpsTest_RunWord64Clz_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
         BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint64(),
         );
         let _m = rt::guard(m);
@@ -2313,11 +2315,11 @@ pub static RunMachOpsTest_RunWord64Clz_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_RunMachOpsTest_RunWord64Clz_Test_test_info_() {
     *RunMachOpsTest_RunWord64Clz_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_13d6);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord64Clz".as_ptr(),
@@ -2327,7 +2329,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord64Clz_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2409,10 +2411,10 @@ impl RunMachOpsTest_RunWord64Ctz_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint64(),
         );
         let _m = rt::guard(m);
@@ -2762,11 +2764,11 @@ pub static RunMachOpsTest_RunWord64Ctz_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_RunMachOpsTest_RunWord64Ctz_Test_test_info_() {
     *RunMachOpsTest_RunWord64Ctz_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fa19);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord64Ctz".as_ptr(),
@@ -2776,7 +2778,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord64Ctz_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2859,10 +2861,10 @@ impl RunMachOpsTest_RunWord64Popcnt_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
         BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint64(),
         );
         let _m = rt::guard(m);
@@ -2931,11 +2933,11 @@ pub static RunMachOpsTest_RunWord64Popcnt_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunMachOpsTest_RunWord64Popcnt_Test_test_info_() {
     *RunMachOpsTest_RunWord64Popcnt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4dc6_94dc6);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord64Popcnt".as_ptr(),
@@ -2945,7 +2947,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord64Popcnt_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3029,10 +3031,10 @@ impl RunMachOpsTest_RunWord32Select_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
         BufferedRawMachineAssemblerTester::<i32>::ctor_MachineType_57a0(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
             MachineType::Int32(),
             MachineType::Int32(),
@@ -3076,11 +3078,11 @@ pub static RunMachOpsTest_RunWord32Select_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunMachOpsTest_RunWord32Select_Test_test_info_() {
     *RunMachOpsTest_RunWord32Select_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f6b0);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32Select".as_ptr(),
@@ -3090,7 +3092,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32Select_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3174,10 +3176,10 @@ impl RunMachOpsTest_RunWord64Select_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<isize>);
         BufferedRawMachineAssemblerTester::<isize>::ctor_MachineType_f7ca(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int64(),
             MachineType::Int64(),
             MachineType::Int32(),
@@ -3221,11 +3223,11 @@ pub static RunMachOpsTest_RunWord64Select_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunMachOpsTest_RunWord64Select_Test_test_info_() {
     *RunMachOpsTest_RunWord64Select_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f712);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord64Select".as_ptr(),
@@ -3235,7 +3237,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord64Select_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3319,10 +3321,10 @@ impl RunMachOpsTest_RunSelectUnorderedEqual_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<isize>);
         BufferedRawMachineAssemblerTester::<isize>::ctor_MachineType_f7ca(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int64(),
             MachineType::Int64(),
             MachineType::Float32(),
@@ -3378,11 +3380,11 @@ pub static RunMachOpsTest_RunSelectUnorderedEqual_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunSelectUnorderedEqual_Test_test_info_() {
     *RunMachOpsTest_RunSelectUnorderedEqual_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_55a2);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunSelectUnorderedEqual".as_ptr(),
@@ -3392,7 +3394,7 @@ pub unsafe fn start_RunMachOpsTest_RunSelectUnorderedEqual_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3475,10 +3477,10 @@ impl RunMachOpsTest_RunSelectUnorderedNotEqual_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<isize>);
         BufferedRawMachineAssemblerTester::<isize>::ctor_MachineType_f7ca(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int64(),
             MachineType::Int64(),
             MachineType::Float32(),
@@ -3534,11 +3536,11 @@ pub static RunMachOpsTest_RunSelectUnorderedNotEqual_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunMachOpsTest_RunSelectUnorderedNotEqual_Test_test_info_() {
     *RunMachOpsTest_RunSelectUnorderedNotEqual_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_852d_c852d);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunSelectUnorderedNotEqual".as_ptr(),
@@ -3548,7 +3550,7 @@ pub unsafe fn start_RunMachOpsTest_RunSelectUnorderedNotEqual_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3638,7 +3640,7 @@ impl RunMachOpsTest_RunWord32SelectWithMemoryInput_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
-        BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_5893a(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Int32(), MachineType::Int32());
+        BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_5893a(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Int32(), MachineType::Int32());
         let _m = rt::guard(m);
         if !MachineOperatorBuilder::Word32Select(RawMachineAssembler::machine(
             &raw mut (*m).base.base_RawMachineAssembler,
@@ -3697,11 +3699,11 @@ pub static RunMachOpsTest_RunWord32SelectWithMemoryInput_Test_test_info_: rt::La
 
 pub unsafe fn start_RunMachOpsTest_RunWord32SelectWithMemoryInput_Test_test_info_() {
     *RunMachOpsTest_RunWord32SelectWithMemoryInput_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0177);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32SelectWithMemoryInput".as_ptr(),
@@ -3711,7 +3713,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32SelectWithMemoryInput_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3792,7 +3794,7 @@ impl RunMachOpsTest_RunWord64SelectWithMemoryInput_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<isize>);
-        BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_55c70(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Int64(), MachineType::Int32());
+        BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_55c70(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Int64(), MachineType::Int32());
         let _m = rt::guard(m);
         if !MachineOperatorBuilder::Word64Select(RawMachineAssembler::machine(
             &raw mut (*m).base.base_RawMachineAssembler,
@@ -3852,11 +3854,11 @@ pub static RunMachOpsTest_RunWord64SelectWithMemoryInput_Test_test_info_: rt::La
 
 pub unsafe fn start_RunMachOpsTest_RunWord64SelectWithMemoryInput_Test_test_info_() {
     *RunMachOpsTest_RunWord64SelectWithMemoryInput_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e5d8);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord64SelectWithMemoryInput".as_ptr(),
@@ -3866,7 +3868,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord64SelectWithMemoryInput_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3947,7 +3949,7 @@ impl RunMachOpsTest_RunFloat32SelectRegFloatCompare_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
-        BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_4c241(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float32(), MachineType::Float32());
+        BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_4c241(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float32(), MachineType::Float32());
         let _m = rt::guard(m);
         if !MachineOperatorBuilder::Float32Select(RawMachineAssembler::machine(
             &raw mut (*m).base.base_RawMachineAssembler,
@@ -3989,11 +3991,11 @@ pub static RunMachOpsTest_RunFloat32SelectRegFloatCompare_Test_test_info_: rt::L
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32SelectRegFloatCompare_Test_test_info_() {
     *RunMachOpsTest_RunFloat32SelectRegFloatCompare_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5a7f);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32SelectRegFloatCompare".as_ptr(),
@@ -4003,7 +4005,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32SelectRegFloatCompare_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4084,7 +4086,7 @@ impl RunMachOpsTest_RunFloat64SelectRegFloatCompare_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
-        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64(), MachineType::Float64());
+        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64(), MachineType::Float64());
         let _m = rt::guard(m);
         if !MachineOperatorBuilder::Float64Select(RawMachineAssembler::machine(
             &raw mut (*m).base.base_RawMachineAssembler,
@@ -4126,11 +4128,11 @@ pub static RunMachOpsTest_RunFloat64SelectRegFloatCompare_Test_test_info_: rt::L
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64SelectRegFloatCompare_Test_test_info_() {
     *RunMachOpsTest_RunFloat64SelectRegFloatCompare_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e2d6);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64SelectRegFloatCompare".as_ptr(),
@@ -4140,7 +4142,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64SelectRegFloatCompare_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4225,10 +4227,10 @@ impl RunMachOpsTest_RunFloat32SelectImmediateOnLeftFloatCompare_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
         BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_4a6a2(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float32(),
         );
         let _m = rt::guard(m);
@@ -4274,11 +4276,11 @@ pub static RunMachOpsTest_RunFloat32SelectImmediateOnLeftFloatCompare_Test_test_
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32SelectImmediateOnLeftFloatCompare_Test_test_info_() {
     *RunMachOpsTest_RunFloat32SelectImmediateOnLeftFloatCompare_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7fea);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32SelectImmediateOnLeftFloatCompare".as_ptr(),
@@ -4288,7 +4290,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32SelectImmediateOnLeftFloatCompare_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4375,10 +4377,10 @@ impl RunMachOpsTest_RunFloat64SelectImmediateOnRightFloatCompare_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -4424,11 +4426,11 @@ pub static RunMachOpsTest_RunFloat64SelectImmediateOnRightFloatCompare_Test_test
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64SelectImmediateOnRightFloatCompare_Test_test_info_() {
     *RunMachOpsTest_RunFloat64SelectImmediateOnRightFloatCompare_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bc1c);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64SelectImmediateOnRightFloatCompare".as_ptr(),
@@ -4438,7 +4440,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64SelectImmediateOnRightFloatCompare_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4522,7 +4524,7 @@ impl RunMachOpsTest_RunFloat32SelectImmediateIntCompare_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
-        BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_4c241(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Int32(), MachineType::Int32());
+        BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_4c241(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Int32(), MachineType::Int32());
         let _m = rt::guard(m);
         if !MachineOperatorBuilder::Float32Select(RawMachineAssembler::machine(
             &raw mut (*m).base.base_RawMachineAssembler,
@@ -4571,11 +4573,11 @@ pub static RunMachOpsTest_RunFloat32SelectImmediateIntCompare_Test_test_info_: r
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32SelectImmediateIntCompare_Test_test_info_() {
     *RunMachOpsTest_RunFloat32SelectImmediateIntCompare_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e6b9_ce6b9);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32SelectImmediateIntCompare".as_ptr(),
@@ -4585,7 +4587,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32SelectImmediateIntCompare_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4667,7 +4669,7 @@ impl RunMachOpsTest_RunFloat64SelectImmediateIntCompare_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
-        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Int64(), MachineType::Int64());
+        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Int64(), MachineType::Int64());
         let _m = rt::guard(m);
         if !MachineOperatorBuilder::Float64Select(RawMachineAssembler::machine(
             &raw mut (*m).base.base_RawMachineAssembler,
@@ -4718,11 +4720,11 @@ pub static RunMachOpsTest_RunFloat64SelectImmediateIntCompare_Test_test_info_: r
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64SelectImmediateIntCompare_Test_test_info_() {
     *RunMachOpsTest_RunFloat64SelectImmediateIntCompare_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_996c_3996c);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64SelectImmediateIntCompare".as_ptr(),
@@ -4732,7 +4734,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64SelectImmediateIntCompare_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4835,10 +4837,10 @@ impl RunMachOpsTest_CodeGenInt32Binop_Test {
         rt::local!(m, RawMachineAssemblerTester_void);
         RawMachineAssemblerTester_void::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let mut kOps: [*const Operator; 20] = [
@@ -4876,10 +4878,10 @@ impl RunMachOpsTest_CodeGenInt32Binop_Test {
                     rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
                         t,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                         ),
-                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Int32(),
                         MachineType::Int32(),
                     );
@@ -4907,11 +4909,11 @@ pub static RunMachOpsTest_CodeGenInt32Binop_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunMachOpsTest_CodeGenInt32Binop_Test_test_info_() {
     *RunMachOpsTest_CodeGenInt32Binop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8417);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CodeGenInt32Binop".as_ptr(),
@@ -4921,7 +4923,7 @@ pub unsafe fn start_RunMachOpsTest_CodeGenInt32Binop_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5004,10 +5006,10 @@ impl RunMachOpsTest_CodeGenNop_Test {
         rt::local!(m, RawMachineAssemblerTester_void);
         RawMachineAssemblerTester_void::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         RawMachineAssembler::Return(
@@ -5022,11 +5024,11 @@ pub static RunMachOpsTest_CodeGenNop_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_RunMachOpsTest_CodeGenNop_Test_test_info_() {
     *RunMachOpsTest_CodeGenNop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8b70);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CodeGenNop".as_ptr(),
@@ -5036,7 +5038,7 @@ pub unsafe fn start_RunMachOpsTest_CodeGenNop_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5140,10 +5142,10 @@ impl RunMachOpsTest_CodeGenInt64Binop_Test {
         rt::local!(m, RawMachineAssemblerTester_void);
         RawMachineAssemblerTester_void::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let mut kOps: [*const Operator; 18] = [
@@ -5179,10 +5181,10 @@ impl RunMachOpsTest_CodeGenInt64Binop_Test {
                     rt::local!(t, RawMachineAssemblerTester_isize);
                     RawMachineAssemblerTester_isize::ctor_MachineType_MachineType(
                         t,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                         ),
-                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Int64(),
                         MachineType::Int64(),
                     );
@@ -5210,11 +5212,11 @@ pub static RunMachOpsTest_CodeGenInt64Binop_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunMachOpsTest_CodeGenInt64Binop_Test_test_info_() {
     *RunMachOpsTest_CodeGenInt64Binop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_46f0);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CodeGenInt64Binop".as_ptr(),
@@ -5224,7 +5226,7 @@ pub unsafe fn start_RunMachOpsTest_CodeGenInt64Binop_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5309,10 +5311,10 @@ impl RunMachOpsTest_RunInt64AddWithOverflowP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Int64BinopTester);
@@ -5353,11 +5355,11 @@ pub static RunMachOpsTest_RunInt64AddWithOverflowP_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunInt64AddWithOverflowP_Test_test_info_() {
     *RunMachOpsTest_RunInt64AddWithOverflowP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a147);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt64AddWithOverflowP".as_ptr(),
@@ -5367,7 +5369,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt64AddWithOverflowP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5455,10 +5457,10 @@ impl RunMachOpsTest_RunInt64AddWithOverflowImm_Test {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int64(),
                 );
                 let _m = rt::guard(m);
@@ -5492,10 +5494,10 @@ impl RunMachOpsTest_RunInt64AddWithOverflowImm_Test {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int64(),
                 );
                 let _m_2 = rt::guard(m);
@@ -5530,10 +5532,10 @@ impl RunMachOpsTest_RunInt64AddWithOverflowImm_Test {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m_3 = rt::guard(m);
                 let add = RawMachineAssembler::Int64AddWithOverflow(
@@ -5567,11 +5569,11 @@ pub static RunMachOpsTest_RunInt64AddWithOverflowImm_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunMachOpsTest_RunInt64AddWithOverflowImm_Test_test_info_() {
     *RunMachOpsTest_RunInt64AddWithOverflowImm_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c225_0c225);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt64AddWithOverflowImm".as_ptr(),
@@ -5581,7 +5583,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt64AddWithOverflowImm_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5669,10 +5671,10 @@ impl RunMachOpsTest_RunInt64AddWithOverflowInBranchP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Int64BinopTester);
@@ -5723,11 +5725,11 @@ pub static RunMachOpsTest_RunInt64AddWithOverflowInBranchP_Test_test_info_: rt::
 
 pub unsafe fn start_RunMachOpsTest_RunInt64AddWithOverflowInBranchP_Test_test_info_() {
     *RunMachOpsTest_RunInt64AddWithOverflowInBranchP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5936);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt64AddWithOverflowInBranchP".as_ptr(),
@@ -5737,7 +5739,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt64AddWithOverflowInBranchP_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5820,10 +5822,10 @@ impl RunMachOpsTest_RunInt64SubWithOverflowP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Int64BinopTester);
@@ -5864,11 +5866,11 @@ pub static RunMachOpsTest_RunInt64SubWithOverflowP_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunInt64SubWithOverflowP_Test_test_info_() {
     *RunMachOpsTest_RunInt64SubWithOverflowP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c951);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt64SubWithOverflowP".as_ptr(),
@@ -5878,7 +5880,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt64SubWithOverflowP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5966,10 +5968,10 @@ impl RunMachOpsTest_RunInt64SubWithOverflowImm_Test {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int64(),
                 );
                 let _m = rt::guard(m);
@@ -6003,10 +6005,10 @@ impl RunMachOpsTest_RunInt64SubWithOverflowImm_Test {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int64(),
                 );
                 let _m_2 = rt::guard(m);
@@ -6041,10 +6043,10 @@ impl RunMachOpsTest_RunInt64SubWithOverflowImm_Test {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m_3 = rt::guard(m);
                 let add = RawMachineAssembler::Int64SubWithOverflow(
@@ -6078,11 +6080,11 @@ pub static RunMachOpsTest_RunInt64SubWithOverflowImm_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunMachOpsTest_RunInt64SubWithOverflowImm_Test_test_info_() {
     *RunMachOpsTest_RunInt64SubWithOverflowImm_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3ca1);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt64SubWithOverflowImm".as_ptr(),
@@ -6092,7 +6094,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt64SubWithOverflowImm_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6180,10 +6182,10 @@ impl RunMachOpsTest_RunInt64SubWithOverflowInBranchP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Int64BinopTester);
@@ -6234,11 +6236,11 @@ pub static RunMachOpsTest_RunInt64SubWithOverflowInBranchP_Test_test_info_: rt::
 
 pub unsafe fn start_RunMachOpsTest_RunInt64SubWithOverflowInBranchP_Test_test_info_() {
     *RunMachOpsTest_RunInt64SubWithOverflowInBranchP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_92d6);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt64SubWithOverflowInBranchP".as_ptr(),
@@ -6248,7 +6250,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt64SubWithOverflowInBranchP_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6336,10 +6338,10 @@ impl RunMachOpsTest_RunInt64MulWithOverflowImm_Test {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int64(),
                 );
                 let _m = rt::guard(m);
@@ -6373,10 +6375,10 @@ impl RunMachOpsTest_RunInt64MulWithOverflowImm_Test {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int64(),
                 );
                 let _m_2 = rt::guard(m);
@@ -6411,10 +6413,10 @@ impl RunMachOpsTest_RunInt64MulWithOverflowImm_Test {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m_3 = rt::guard(m);
                 let mul = RawMachineAssembler::Int64MulWithOverflow(
@@ -6448,11 +6450,11 @@ pub static RunMachOpsTest_RunInt64MulWithOverflowImm_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunMachOpsTest_RunInt64MulWithOverflowImm_Test_test_info_() {
     *RunMachOpsTest_RunInt64MulWithOverflowImm_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_457d);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt64MulWithOverflowImm".as_ptr(),
@@ -6462,7 +6464,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt64MulWithOverflowImm_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6550,10 +6552,10 @@ impl RunMachOpsTest_RunInt64MulWithOverflowInBranchP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Int64BinopTester);
@@ -6604,11 +6606,11 @@ pub static RunMachOpsTest_RunInt64MulWithOverflowInBranchP_Test_test_info_: rt::
 
 pub unsafe fn start_RunMachOpsTest_RunInt64MulWithOverflowInBranchP_Test_test_info_() {
     *RunMachOpsTest_RunInt64MulWithOverflowInBranchP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d75);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt64MulWithOverflowInBranchP".as_ptr(),
@@ -6618,7 +6620,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt64MulWithOverflowInBranchP_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6665,10 +6667,10 @@ impl RunMachOpsTest {
         rt::local!(m, RawMachineAssemblerTester_isize);
         RawMachineAssemblerTester_isize::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let shift = RawMachineAssembler::Word64Shl(
@@ -6801,11 +6803,11 @@ pub static RunMachOpsTest_RunInt64AddShift_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_RunMachOpsTest_RunInt64AddShift_Test_test_info_() {
     *RunMachOpsTest_RunInt64AddShift_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0e32);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt64AddShift".as_ptr(),
@@ -6815,7 +6817,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt64AddShift_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6909,10 +6911,10 @@ impl RunMachOpsTest_RunGoto_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let constant: i32 = 99999;
@@ -6936,11 +6938,11 @@ pub static RunMachOpsTest_RunGoto_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_RunMachOpsTest_RunGoto_Test_test_info_() {
     *RunMachOpsTest_RunGoto_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d95d);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunGoto".as_ptr(),
@@ -6950,7 +6952,7 @@ pub unsafe fn start_RunMachOpsTest_RunGoto_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7033,10 +7035,10 @@ impl RunMachOpsTest_RunGotoMultiple_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let constant: i32 = 9999977;
@@ -7067,11 +7069,11 @@ pub static RunMachOpsTest_RunGotoMultiple_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunMachOpsTest_RunGotoMultiple_Test_test_info_() {
     *RunMachOpsTest_RunGotoMultiple_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9905);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunGotoMultiple".as_ptr(),
@@ -7081,7 +7083,7 @@ pub unsafe fn start_RunMachOpsTest_RunGotoMultiple_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7164,10 +7166,10 @@ impl RunMachOpsTest_RunBranch_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let constant: i32 = 999777;
@@ -7204,11 +7206,11 @@ pub static RunMachOpsTest_RunBranch_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_RunMachOpsTest_RunBranch_Test_test_info_() {
     *RunMachOpsTest_RunBranch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5138);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunBranch".as_ptr(),
@@ -7218,7 +7220,7 @@ pub unsafe fn start_RunMachOpsTest_RunBranch_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7300,10 +7302,10 @@ impl RunMachOpsTest_RunDiamond2_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let constant: i32 = 995666;
@@ -7341,11 +7343,11 @@ pub static RunMachOpsTest_RunDiamond2_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_RunMachOpsTest_RunDiamond2_Test_test_info_() {
     *RunMachOpsTest_RunDiamond2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6467);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunDiamond2".as_ptr(),
@@ -7355,7 +7357,7 @@ pub unsafe fn start_RunMachOpsTest_RunDiamond2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7436,10 +7438,10 @@ impl RunMachOpsTest_RunLoop_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let constant: i32 = 999555;
@@ -7477,11 +7479,11 @@ pub static RunMachOpsTest_RunLoop_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_RunMachOpsTest_RunLoop_Test_test_info_() {
     *RunMachOpsTest_RunLoop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ed6);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunLoop".as_ptr(),
@@ -7491,7 +7493,7 @@ pub unsafe fn start_RunMachOpsTest_RunLoop_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7632,10 +7634,10 @@ impl RunMachOpsTest_RunDiamondPhiConst_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _m = rt::guard(m);
@@ -7662,11 +7664,11 @@ pub static RunMachOpsTest_RunDiamondPhiConst_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_RunMachOpsTest_RunDiamondPhiConst_Test_test_info_() {
     *RunMachOpsTest_RunDiamondPhiConst_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_d69e_1d69e);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunDiamondPhiConst".as_ptr(),
@@ -7676,7 +7678,7 @@ pub unsafe fn start_RunMachOpsTest_RunDiamondPhiConst_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -7758,10 +7760,10 @@ impl RunMachOpsTest_RunDiamondPhiNumber_Test {
         rt::local!(m, RawMachineAssemblerTester_Tagged_Object);
         RawMachineAssemblerTester_Tagged_Object::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _m = rt::guard(m);
@@ -7794,11 +7796,11 @@ pub static RunMachOpsTest_RunDiamondPhiNumber_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_RunMachOpsTest_RunDiamondPhiNumber_Test_test_info_() {
     *RunMachOpsTest_RunDiamondPhiNumber_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_eae5);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunDiamondPhiNumber".as_ptr(),
@@ -7808,7 +7810,7 @@ pub unsafe fn start_RunMachOpsTest_RunDiamondPhiNumber_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -7890,10 +7892,10 @@ impl RunMachOpsTest_RunDiamondPhiString_Test {
         rt::local!(m, RawMachineAssemblerTester_Tagged_Object);
         RawMachineAssemblerTester_Tagged_Object::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _m = rt::guard(m);
@@ -7926,11 +7928,11 @@ pub static RunMachOpsTest_RunDiamondPhiString_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_RunMachOpsTest_RunDiamondPhiString_Test_test_info_() {
     *RunMachOpsTest_RunDiamondPhiString_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_9409);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunDiamondPhiString".as_ptr(),
@@ -7940,7 +7942,7 @@ pub unsafe fn start_RunMachOpsTest_RunDiamondPhiString_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -8022,10 +8024,10 @@ impl RunMachOpsTest_RunDiamondPhiParam_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
             MachineType::Int32(),
             MachineType::Int32(),
@@ -8054,11 +8056,11 @@ pub static RunMachOpsTest_RunDiamondPhiParam_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_RunMachOpsTest_RunDiamondPhiParam_Test_test_info_() {
     *RunMachOpsTest_RunDiamondPhiParam_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_d721);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunDiamondPhiParam".as_ptr(),
@@ -8068,7 +8070,7 @@ pub unsafe fn start_RunMachOpsTest_RunDiamondPhiParam_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -8150,10 +8152,10 @@ impl RunMachOpsTest_RunLoopPhiConst_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let true_val: i32 = 0x44000;
@@ -8199,11 +8201,11 @@ pub static RunMachOpsTest_RunLoopPhiConst_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunMachOpsTest_RunLoopPhiConst_Test_test_info_() {
     *RunMachOpsTest_RunLoopPhiConst_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6fda);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunLoopPhiConst".as_ptr(),
@@ -8213,7 +8215,7 @@ pub unsafe fn start_RunMachOpsTest_RunLoopPhiConst_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8297,10 +8299,10 @@ impl RunMachOpsTest_RunLoopPhiParam_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
             MachineType::Int32(),
             MachineType::Int32(),
@@ -8352,11 +8354,11 @@ pub static RunMachOpsTest_RunLoopPhiParam_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunMachOpsTest_RunLoopPhiParam_Test_test_info_() {
     *RunMachOpsTest_RunLoopPhiParam_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ca13);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunLoopPhiParam".as_ptr(),
@@ -8366,7 +8368,7 @@ pub unsafe fn start_RunMachOpsTest_RunLoopPhiParam_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8450,10 +8452,10 @@ impl RunMachOpsTest_RunLoopPhiInduction_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let false_val: i32 = 0x10777;
@@ -8503,11 +8505,11 @@ pub static RunMachOpsTest_RunLoopPhiInduction_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_RunMachOpsTest_RunLoopPhiInduction_Test_test_info_() {
     *RunMachOpsTest_RunLoopPhiInduction_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_3836_b3836);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunLoopPhiInduction".as_ptr(),
@@ -8517,7 +8519,7 @@ pub unsafe fn start_RunMachOpsTest_RunLoopPhiInduction_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -8599,10 +8601,10 @@ impl RunMachOpsTest_RunLoopIncrement_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Int32BinopTester);
@@ -8665,11 +8667,11 @@ pub static RunMachOpsTest_RunLoopIncrement_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_RunMachOpsTest_RunLoopIncrement_Test_test_info_() {
     *RunMachOpsTest_RunLoopIncrement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fa3e);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunLoopIncrement".as_ptr(),
@@ -8679,7 +8681,7 @@ pub unsafe fn start_RunMachOpsTest_RunLoopIncrement_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8761,10 +8763,10 @@ impl RunMachOpsTest_RunLoopIncrement2_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Int32BinopTester);
@@ -8832,11 +8834,11 @@ pub static RunMachOpsTest_RunLoopIncrement2_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunMachOpsTest_RunLoopIncrement2_Test_test_info_() {
     *RunMachOpsTest_RunLoopIncrement2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cae8);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunLoopIncrement2".as_ptr(),
@@ -8846,7 +8848,7 @@ pub unsafe fn start_RunMachOpsTest_RunLoopIncrement2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8930,10 +8932,10 @@ impl RunMachOpsTest_RunLoopIncrement3_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Int32BinopTester);
@@ -9001,11 +9003,11 @@ pub static RunMachOpsTest_RunLoopIncrement3_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunMachOpsTest_RunLoopIncrement3_Test_test_info_() {
     *RunMachOpsTest_RunLoopIncrement3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c05f);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunLoopIncrement3".as_ptr(),
@@ -9015,7 +9017,7 @@ pub unsafe fn start_RunMachOpsTest_RunLoopIncrement3_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9099,10 +9101,10 @@ impl RunMachOpsTest_RunLoopDecrement_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Int32BinopTester);
@@ -9164,11 +9166,11 @@ pub static RunMachOpsTest_RunLoopDecrement_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_RunMachOpsTest_RunLoopDecrement_Test_test_info_() {
     *RunMachOpsTest_RunLoopDecrement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_93ad);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunLoopDecrement".as_ptr(),
@@ -9178,7 +9180,7 @@ pub unsafe fn start_RunMachOpsTest_RunLoopDecrement_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9262,10 +9264,10 @@ impl RunMachOpsTest_RunLoopIncrementFloat32_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         // x = -3.0f; while(x < 10f) { x = x + 0.5f; } return (int) (double) x;
@@ -9321,11 +9323,11 @@ pub static RunMachOpsTest_RunLoopIncrementFloat32_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunLoopIncrementFloat32_Test_test_info_() {
     *RunMachOpsTest_RunLoopIncrementFloat32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_43b7);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunLoopIncrementFloat32".as_ptr(),
@@ -9335,7 +9337,7 @@ pub unsafe fn start_RunMachOpsTest_RunLoopIncrementFloat32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9417,10 +9419,10 @@ impl RunMachOpsTest_RunLoopIncrementFloat64_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         // x = -3.0; while(x < 10) { x = x + 0.5; } return (int) x;
@@ -9473,11 +9475,11 @@ pub static RunMachOpsTest_RunLoopIncrementFloat64_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunLoopIncrementFloat64_Test_test_info_() {
     *RunMachOpsTest_RunLoopIncrementFloat64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fae0_6fae0);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunLoopIncrementFloat64".as_ptr(),
@@ -9487,7 +9489,7 @@ pub unsafe fn start_RunMachOpsTest_RunLoopIncrementFloat64_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9568,10 +9570,10 @@ impl RunMachOpsTest_RunSwitch1_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let constant: i32 = 11223344;
@@ -9616,11 +9618,11 @@ pub static RunMachOpsTest_RunSwitch1_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_RunMachOpsTest_RunSwitch1_Test_test_info_() {
     *RunMachOpsTest_RunSwitch1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_38c3);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunSwitch1".as_ptr(),
@@ -9630,7 +9632,7 @@ pub unsafe fn start_RunMachOpsTest_RunSwitch1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9712,10 +9714,10 @@ impl RunMachOpsTest_RunSwitch2_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _m = rt::guard(m);
@@ -9767,11 +9769,11 @@ pub static RunMachOpsTest_RunSwitch2_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_RunMachOpsTest_RunSwitch2_Test_test_info_() {
     *RunMachOpsTest_RunSwitch2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0db9);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunSwitch2".as_ptr(),
@@ -9781,7 +9783,7 @@ pub unsafe fn start_RunMachOpsTest_RunSwitch2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9863,10 +9865,10 @@ impl RunMachOpsTest_RunSwitch3_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _m = rt::guard(m);
@@ -9920,11 +9922,11 @@ pub static RunMachOpsTest_RunSwitch3_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_RunMachOpsTest_RunSwitch3_Test_test_info_() {
     *RunMachOpsTest_RunSwitch3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d87);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunSwitch3".as_ptr(),
@@ -9934,7 +9936,7 @@ pub unsafe fn start_RunMachOpsTest_RunSwitch3_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10016,10 +10018,10 @@ impl RunMachOpsTest_RunSwitch4_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _m = rt::guard(m);
@@ -10027,9 +10029,7 @@ impl RunMachOpsTest_RunSwitch4_Test {
         let kNumValues = kNumCases.wrapping_add(1);
         rt::local!(values, [i32; 513]);
         RandomNumberGenerator::NextBytes(
-            Isolate::random_number_generator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::random_number_generator(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             values as *mut rt::c_void,
             size_of::<[i32; 513]>(),
         );
@@ -10043,7 +10043,9 @@ impl RunMachOpsTest_RunSwitch4_Test {
         for i in 0..kNumCases {
             *(case_values as *mut i32).add(i) = i as i32;
             *(case_labels as *mut *mut RawMachineLabel).add(i) = Zone::internal_New_T_102_41a51::<RawMachineLabel>(
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
                 RawMachineLabel::new(RawMachineLabel::kNonDeferred),
             );
         }
@@ -10096,11 +10098,11 @@ pub static RunMachOpsTest_RunSwitch4_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_RunMachOpsTest_RunSwitch4_Test_test_info_() {
     *RunMachOpsTest_RunSwitch4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_75d6);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunSwitch4".as_ptr(),
@@ -10110,7 +10112,7 @@ pub unsafe fn start_RunMachOpsTest_RunSwitch4_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10192,10 +10194,10 @@ impl RunMachOpsTest_RunInt32AddP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Int32BinopTester);
@@ -10224,11 +10226,11 @@ pub static RunMachOpsTest_RunInt32AddP_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_RunMachOpsTest_RunInt32AddP_Test_test_info_() {
     *RunMachOpsTest_RunInt32AddP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_783e);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32AddP".as_ptr(),
@@ -10238,7 +10240,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32AddP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10323,10 +10325,10 @@ impl RunMachOpsTest_RunInt32AddAndWord32EqualP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Int32(),
                 MachineType::Int32(),
@@ -10367,10 +10369,10 @@ impl RunMachOpsTest_RunInt32AddAndWord32EqualP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Int32(),
                 MachineType::Int32(),
@@ -10414,11 +10416,11 @@ pub static RunMachOpsTest_RunInt32AddAndWord32EqualP_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunMachOpsTest_RunInt32AddAndWord32EqualP_Test_test_info_() {
     *RunMachOpsTest_RunInt32AddAndWord32EqualP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d378);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32AddAndWord32EqualP".as_ptr(),
@@ -10428,7 +10430,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32AddAndWord32EqualP_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10513,10 +10515,10 @@ impl RunMachOpsTest_RunInt32AddAndWord32EqualImm_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Int32(),
             );
@@ -10554,10 +10556,10 @@ impl RunMachOpsTest_RunInt32AddAndWord32EqualImm_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Int32(),
             );
@@ -10597,11 +10599,11 @@ pub static RunMachOpsTest_RunInt32AddAndWord32EqualImm_Test_test_info_: rt::Late
 
 pub unsafe fn start_RunMachOpsTest_RunInt32AddAndWord32EqualImm_Test_test_info_() {
     *RunMachOpsTest_RunInt32AddAndWord32EqualImm_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_133a);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32AddAndWord32EqualImm".as_ptr(),
@@ -10611,7 +10613,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32AddAndWord32EqualImm_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10695,10 +10697,10 @@ impl RunMachOpsTest_RunInt32AddAndWord32NotEqualP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Int32(),
                 MachineType::Int32(),
@@ -10739,10 +10741,10 @@ impl RunMachOpsTest_RunInt32AddAndWord32NotEqualP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Int32(),
                 MachineType::Int32(),
@@ -10786,11 +10788,11 @@ pub static RunMachOpsTest_RunInt32AddAndWord32NotEqualP_Test_test_info_: rt::Lat
 
 pub unsafe fn start_RunMachOpsTest_RunInt32AddAndWord32NotEqualP_Test_test_info_() {
     *RunMachOpsTest_RunInt32AddAndWord32NotEqualP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c315);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32AddAndWord32NotEqualP".as_ptr(),
@@ -10800,7 +10802,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32AddAndWord32NotEqualP_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10885,10 +10887,10 @@ impl RunMachOpsTest_RunInt32AddAndWord32NotEqualImm_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Int32(),
             );
@@ -10926,10 +10928,10 @@ impl RunMachOpsTest_RunInt32AddAndWord32NotEqualImm_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Int32(),
             );
@@ -10969,11 +10971,11 @@ pub static RunMachOpsTest_RunInt32AddAndWord32NotEqualImm_Test_test_info_: rt::L
 
 pub unsafe fn start_RunMachOpsTest_RunInt32AddAndWord32NotEqualImm_Test_test_info_() {
     *RunMachOpsTest_RunInt32AddAndWord32NotEqualImm_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_07de);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32AddAndWord32NotEqualImm".as_ptr(),
@@ -10983,7 +10985,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32AddAndWord32NotEqualImm_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11066,10 +11068,10 @@ impl RunMachOpsTest_RunInt32AddAndWord32SarP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
                 MachineType::Int32(),
                 MachineType::Uint32(),
@@ -11107,10 +11109,10 @@ impl RunMachOpsTest_RunInt32AddAndWord32SarP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
@@ -11151,11 +11153,11 @@ pub static RunMachOpsTest_RunInt32AddAndWord32SarP_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunInt32AddAndWord32SarP_Test_test_info_() {
     *RunMachOpsTest_RunInt32AddAndWord32SarP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_adab);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32AddAndWord32SarP".as_ptr(),
@@ -11165,7 +11167,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32AddAndWord32SarP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11248,10 +11250,10 @@ impl RunMachOpsTest_RunInt32AddAndWord32ShlP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
@@ -11294,10 +11296,10 @@ impl RunMachOpsTest_RunInt32AddAndWord32ShlP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
@@ -11343,11 +11345,11 @@ pub static RunMachOpsTest_RunInt32AddAndWord32ShlP_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunInt32AddAndWord32ShlP_Test_test_info_() {
     *RunMachOpsTest_RunInt32AddAndWord32ShlP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0bff);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32AddAndWord32ShlP".as_ptr(),
@@ -11357,7 +11359,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32AddAndWord32ShlP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11440,10 +11442,10 @@ impl RunMachOpsTest_RunInt32AddAndWord32ShrP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
@@ -11486,10 +11488,10 @@ impl RunMachOpsTest_RunInt32AddAndWord32ShrP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
@@ -11535,11 +11537,11 @@ pub static RunMachOpsTest_RunInt32AddAndWord32ShrP_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunInt32AddAndWord32ShrP_Test_test_info_() {
     *RunMachOpsTest_RunInt32AddAndWord32ShrP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fc2d);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32AddAndWord32ShrP".as_ptr(),
@@ -11549,7 +11551,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32AddAndWord32ShrP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11632,10 +11634,10 @@ impl RunMachOpsTest_RunInt32AddInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -11696,10 +11698,10 @@ impl RunMachOpsTest_RunInt32AddInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -11761,10 +11763,10 @@ impl RunMachOpsTest_RunInt32AddInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_3 = rt::guard(m);
@@ -11822,10 +11824,10 @@ impl RunMachOpsTest_RunInt32AddInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_4 = rt::guard(m);
@@ -11882,10 +11884,10 @@ impl RunMachOpsTest_RunInt32AddInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_void);
             RawMachineAssemblerTester_void::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_5 = rt::guard(m);
             let mut shops: [*const Operator; 3] = [
@@ -11899,10 +11901,10 @@ impl RunMachOpsTest_RunInt32AddInBranch_Test {
                     rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                         t,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                         ),
-                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Uint32(),
                         MachineType::Int32(),
                         MachineType::Uint32(),
@@ -11987,11 +11989,11 @@ pub static RunMachOpsTest_RunInt32AddInBranch_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_RunMachOpsTest_RunInt32AddInBranch_Test_test_info_() {
     *RunMachOpsTest_RunInt32AddInBranch_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_ed50);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunInt32AddInBranch".as_ptr(),
@@ -12001,7 +12003,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32AddInBranch_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -12086,10 +12088,10 @@ impl RunMachOpsTest_RunInt32AddInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -12120,10 +12122,10 @@ impl RunMachOpsTest_RunInt32AddInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -12155,10 +12157,10 @@ impl RunMachOpsTest_RunInt32AddInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_3 = rt::guard(m);
@@ -12189,10 +12191,10 @@ impl RunMachOpsTest_RunInt32AddInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_4 = rt::guard(m);
@@ -12222,10 +12224,10 @@ impl RunMachOpsTest_RunInt32AddInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_void);
             RawMachineAssemblerTester_void::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_5 = rt::guard(m);
             let mut shops: [*const Operator; 3] = [
@@ -12239,10 +12241,10 @@ impl RunMachOpsTest_RunInt32AddInComparison_Test {
                     rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                         t,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                         ),
-                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Uint32(),
                         MachineType::Int32(),
                         MachineType::Uint32(),
@@ -12299,11 +12301,11 @@ pub static RunMachOpsTest_RunInt32AddInComparison_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunInt32AddInComparison_Test_test_info_() {
     *RunMachOpsTest_RunInt32AddInComparison_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d650);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32AddInComparison".as_ptr(),
@@ -12313,7 +12315,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32AddInComparison_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12394,10 +12396,10 @@ impl RunMachOpsTest_RunInt32SubP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Uint32BinopTester);
@@ -12422,11 +12424,11 @@ pub static RunMachOpsTest_RunInt32SubP_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_RunMachOpsTest_RunInt32SubP_Test_test_info_() {
     *RunMachOpsTest_RunInt32SubP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b15c);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32SubP".as_ptr(),
@@ -12436,7 +12438,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32SubP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12521,10 +12523,10 @@ impl RunMachOpsTest_RunInt32SubImm_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m = rt::guard(m);
@@ -12551,10 +12553,10 @@ impl RunMachOpsTest_RunInt32SubImm_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_2 = rt::guard(m);
@@ -12583,11 +12585,11 @@ pub static RunMachOpsTest_RunInt32SubImm_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_RunInt32SubImm_Test_test_info_() {
     *RunMachOpsTest_RunInt32SubImm_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d44);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32SubImm".as_ptr(),
@@ -12597,7 +12599,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32SubImm_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12680,10 +12682,10 @@ impl RunMachOpsTest_RunInt32SubImm2_Test {
         rt::local!(r, BufferedRawMachineAssemblerTester<i32>);
         BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_Isolate_ptr_Zone_ptr_106_96faa(
             r,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _r = rt::guard(r);
         BufferedRawMachineAssemblerTester::<i32>::compiler_Return_Node_ptr_489d4(
@@ -12704,11 +12706,11 @@ pub static RunMachOpsTest_RunInt32SubImm2_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunMachOpsTest_RunInt32SubImm2_Test_test_info_() {
     *RunMachOpsTest_RunInt32SubImm2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_af15);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32SubImm2".as_ptr(),
@@ -12718,7 +12720,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32SubImm2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12803,10 +12805,10 @@ impl RunMachOpsTest_RunInt32SubAndWord32SarP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
                 MachineType::Int32(),
                 MachineType::Uint32(),
@@ -12843,10 +12845,10 @@ impl RunMachOpsTest_RunInt32SubAndWord32SarP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
@@ -12886,11 +12888,11 @@ pub static RunMachOpsTest_RunInt32SubAndWord32SarP_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunInt32SubAndWord32SarP_Test_test_info_() {
     *RunMachOpsTest_RunInt32SubAndWord32SarP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_97c9);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32SubAndWord32SarP".as_ptr(),
@@ -12900,7 +12902,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32SubAndWord32SarP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12983,10 +12985,10 @@ impl RunMachOpsTest_RunInt32SubAndWord32ShlP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
@@ -13028,10 +13030,10 @@ impl RunMachOpsTest_RunInt32SubAndWord32ShlP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
@@ -13077,11 +13079,11 @@ pub static RunMachOpsTest_RunInt32SubAndWord32ShlP_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunInt32SubAndWord32ShlP_Test_test_info_() {
     *RunMachOpsTest_RunInt32SubAndWord32ShlP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_84df);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32SubAndWord32ShlP".as_ptr(),
@@ -13091,7 +13093,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32SubAndWord32ShlP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13174,10 +13176,10 @@ impl RunMachOpsTest_RunInt32SubAndWord32ShrP_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType_f107(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
@@ -13220,10 +13222,10 @@ impl RunMachOpsTest_RunInt32SubAndWord32ShrP_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType_f107(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
@@ -13269,11 +13271,11 @@ pub static RunMachOpsTest_RunInt32SubAndWord32ShrP_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunInt32SubAndWord32ShrP_Test_test_info_() {
     *RunMachOpsTest_RunInt32SubAndWord32ShrP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b7fd_4a182e084eb2b7fd);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32SubAndWord32ShrP".as_ptr(),
@@ -13283,7 +13285,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32SubAndWord32ShrP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13366,10 +13368,10 @@ impl RunMachOpsTest_RunInt32SubInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -13430,10 +13432,10 @@ impl RunMachOpsTest_RunInt32SubInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -13495,10 +13497,10 @@ impl RunMachOpsTest_RunInt32SubInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_3 = rt::guard(m);
@@ -13556,10 +13558,10 @@ impl RunMachOpsTest_RunInt32SubInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_4 = rt::guard(m);
@@ -13616,10 +13618,10 @@ impl RunMachOpsTest_RunInt32SubInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_void);
             RawMachineAssemblerTester_void::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_5 = rt::guard(m);
             let mut shops: [*const Operator; 3] = [
@@ -13633,10 +13635,10 @@ impl RunMachOpsTest_RunInt32SubInBranch_Test {
                     rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                         t,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                         ),
-                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Uint32(),
                         MachineType::Int32(),
                         MachineType::Uint32(),
@@ -13721,11 +13723,11 @@ pub static RunMachOpsTest_RunInt32SubInBranch_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_RunMachOpsTest_RunInt32SubInBranch_Test_test_info_() {
     *RunMachOpsTest_RunInt32SubInBranch_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b7b2);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunInt32SubInBranch".as_ptr(),
@@ -13735,7 +13737,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32SubInBranch_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -13820,10 +13822,10 @@ impl RunMachOpsTest_RunInt32SubInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -13854,10 +13856,10 @@ impl RunMachOpsTest_RunInt32SubInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -13889,10 +13891,10 @@ impl RunMachOpsTest_RunInt32SubInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_3 = rt::guard(m);
@@ -13923,10 +13925,10 @@ impl RunMachOpsTest_RunInt32SubInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_4 = rt::guard(m);
@@ -13956,10 +13958,10 @@ impl RunMachOpsTest_RunInt32SubInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_void);
             RawMachineAssemblerTester_void::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_5 = rt::guard(m);
             let mut shops: [*const Operator; 3] = [
@@ -13973,10 +13975,10 @@ impl RunMachOpsTest_RunInt32SubInComparison_Test {
                     rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                         t,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                         ),
-                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Uint32(),
                         MachineType::Int32(),
                         MachineType::Uint32(),
@@ -14033,11 +14035,11 @@ pub static RunMachOpsTest_RunInt32SubInComparison_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunInt32SubInComparison_Test_test_info_() {
     *RunMachOpsTest_RunInt32SubInComparison_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4867);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32SubInComparison".as_ptr(),
@@ -14047,7 +14049,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32SubInComparison_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14129,10 +14131,10 @@ impl RunMachOpsTest_RunInt32MulP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -14162,10 +14164,10 @@ impl RunMachOpsTest_RunInt32MulP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -14195,11 +14197,11 @@ pub static RunMachOpsTest_RunInt32MulP_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_RunMachOpsTest_RunInt32MulP_Test_test_info_() {
     *RunMachOpsTest_RunInt32MulP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_90f2);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32MulP".as_ptr(),
@@ -14209,7 +14211,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32MulP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14292,10 +14294,10 @@ impl RunMachOpsTest_RunInt32MulHighP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Int32BinopTester);
@@ -14327,11 +14329,11 @@ pub static RunMachOpsTest_RunInt32MulHighP_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_RunMachOpsTest_RunInt32MulHighP_Test_test_info_() {
     *RunMachOpsTest_RunInt32MulHighP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d145_9d145);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32MulHighP".as_ptr(),
@@ -14341,7 +14343,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32MulHighP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14427,10 +14429,10 @@ impl RunMachOpsTest_RunInt32MulImm_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m = rt::guard(m);
@@ -14457,10 +14459,10 @@ impl RunMachOpsTest_RunInt32MulImm_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_2 = rt::guard(m);
@@ -14489,11 +14491,11 @@ pub static RunMachOpsTest_RunInt32MulImm_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_RunInt32MulImm_Test_test_info_() {
     *RunMachOpsTest_RunInt32MulImm_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1b07);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32MulImm".as_ptr(),
@@ -14503,7 +14505,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32MulImm_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14590,10 +14592,10 @@ impl RunMachOpsTest_RunInt32MulAndInt32AddP_Test {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int32(),
                 );
                 let _m = rt::guard(m);
@@ -14627,10 +14629,10 @@ impl RunMachOpsTest_RunInt32MulAndInt32AddP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Int32(),
                 MachineType::Int32(),
@@ -14671,10 +14673,10 @@ impl RunMachOpsTest_RunInt32MulAndInt32AddP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Int32(),
                 MachineType::Int32(),
@@ -14716,10 +14718,10 @@ impl RunMachOpsTest_RunInt32MulAndInt32AddP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_4 = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -14758,11 +14760,11 @@ pub static RunMachOpsTest_RunInt32MulAndInt32AddP_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunInt32MulAndInt32AddP_Test_test_info_() {
     *RunMachOpsTest_RunInt32MulAndInt32AddP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c5d3);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32MulAndInt32AddP".as_ptr(),
@@ -14772,7 +14774,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32MulAndInt32AddP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14855,10 +14857,10 @@ impl RunMachOpsTest_RunInt32MulAndInt32SubP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Int32(),
                 MachineType::Int32(),
@@ -14900,10 +14902,10 @@ impl RunMachOpsTest_RunInt32MulAndInt32SubP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -14942,11 +14944,11 @@ pub static RunMachOpsTest_RunInt32MulAndInt32SubP_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunInt32MulAndInt32SubP_Test_test_info_() {
     *RunMachOpsTest_RunInt32MulAndInt32SubP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ddb4);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32MulAndInt32SubP".as_ptr(),
@@ -14956,7 +14958,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32MulAndInt32SubP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15038,10 +15040,10 @@ impl RunMachOpsTest_RunUint32MulHighP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Int32BinopTester);
@@ -15082,11 +15084,11 @@ pub static RunMachOpsTest_RunUint32MulHighP_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunMachOpsTest_RunUint32MulHighP_Test_test_info_() {
     *RunMachOpsTest_RunUint32MulHighP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7b99);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunUint32MulHighP".as_ptr(),
@@ -15096,7 +15098,7 @@ pub unsafe fn start_RunMachOpsTest_RunUint32MulHighP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15180,10 +15182,10 @@ impl RunMachOpsTest_RunInt32DivP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -15217,10 +15219,10 @@ impl RunMachOpsTest_RunInt32DivP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -15261,11 +15263,11 @@ pub static RunMachOpsTest_RunInt32DivP_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_RunMachOpsTest_RunInt32DivP_Test_test_info_() {
     *RunMachOpsTest_RunInt32DivP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ee6c);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32DivP".as_ptr(),
@@ -15275,7 +15277,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32DivP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15359,10 +15361,10 @@ impl RunMachOpsTest_RunUint32DivP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -15400,10 +15402,10 @@ impl RunMachOpsTest_RunUint32DivP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -15448,11 +15450,11 @@ pub static RunMachOpsTest_RunUint32DivP_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunUint32DivP_Test_test_info_() {
     *RunMachOpsTest_RunUint32DivP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ec2);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunUint32DivP".as_ptr(),
@@ -15462,7 +15464,7 @@ pub unsafe fn start_RunMachOpsTest_RunUint32DivP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15545,10 +15547,10 @@ impl RunMachOpsTest_RunInt32ModP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -15582,10 +15584,10 @@ impl RunMachOpsTest_RunInt32ModP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -15626,11 +15628,11 @@ pub static RunMachOpsTest_RunInt32ModP_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_RunMachOpsTest_RunInt32ModP_Test_test_info_() {
     *RunMachOpsTest_RunInt32ModP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c452);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32ModP".as_ptr(),
@@ -15640,7 +15642,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32ModP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15724,10 +15726,10 @@ impl RunMachOpsTest_RunUint32ModP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -15758,10 +15760,10 @@ impl RunMachOpsTest_RunUint32ModP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -15799,11 +15801,11 @@ pub static RunMachOpsTest_RunUint32ModP_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunUint32ModP_Test_test_info_() {
     *RunMachOpsTest_RunUint32ModP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1db1);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunUint32ModP".as_ptr(),
@@ -15813,7 +15815,7 @@ pub unsafe fn start_RunMachOpsTest_RunUint32ModP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15897,10 +15899,10 @@ impl RunMachOpsTest_RunWord32AndP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -15930,10 +15932,10 @@ impl RunMachOpsTest_RunWord32AndP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -15963,10 +15965,10 @@ impl RunMachOpsTest_RunWord32AndP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_3 = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -15999,11 +16001,11 @@ pub static RunMachOpsTest_RunWord32AndP_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunWord32AndP_Test_test_info_() {
     *RunMachOpsTest_RunWord32AndP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3a2a);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32AndP".as_ptr(),
@@ -16013,7 +16015,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32AndP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16097,10 +16099,10 @@ impl RunMachOpsTest_RunWord32AndAndWord32ShlP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -16131,10 +16133,10 @@ impl RunMachOpsTest_RunWord32AndAndWord32ShlP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -16168,11 +16170,11 @@ pub static RunMachOpsTest_RunWord32AndAndWord32ShlP_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RunMachOpsTest_RunWord32AndAndWord32ShlP_Test_test_info_() {
     *RunMachOpsTest_RunWord32AndAndWord32ShlP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9fd8);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32AndAndWord32ShlP".as_ptr(),
@@ -16182,7 +16184,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32AndAndWord32ShlP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16265,10 +16267,10 @@ impl RunMachOpsTest_RunWord32AndAndWord32ShrP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -16299,10 +16301,10 @@ impl RunMachOpsTest_RunWord32AndAndWord32ShrP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -16336,11 +16338,11 @@ pub static RunMachOpsTest_RunWord32AndAndWord32ShrP_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RunMachOpsTest_RunWord32AndAndWord32ShrP_Test_test_info_() {
     *RunMachOpsTest_RunWord32AndAndWord32ShrP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5420);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32AndAndWord32ShrP".as_ptr(),
@@ -16350,7 +16352,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32AndAndWord32ShrP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16433,10 +16435,10 @@ impl RunMachOpsTest_RunWord32AndAndWord32SarP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -16470,10 +16472,10 @@ impl RunMachOpsTest_RunWord32AndAndWord32SarP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -16510,11 +16512,11 @@ pub static RunMachOpsTest_RunWord32AndAndWord32SarP_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RunMachOpsTest_RunWord32AndAndWord32SarP_Test_test_info_() {
     *RunMachOpsTest_RunWord32AndAndWord32SarP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0325);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32AndAndWord32SarP".as_ptr(),
@@ -16524,7 +16526,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32AndAndWord32SarP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16608,10 +16610,10 @@ impl RunMachOpsTest_RunWord32AndImm_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m = rt::guard(m);
@@ -16638,10 +16640,10 @@ impl RunMachOpsTest_RunWord32AndImm_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_2 = rt::guard(m);
@@ -16673,11 +16675,11 @@ pub static RunMachOpsTest_RunWord32AndImm_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunMachOpsTest_RunWord32AndImm_Test_test_info_() {
     *RunMachOpsTest_RunWord32AndImm_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_71b6);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32AndImm".as_ptr(),
@@ -16687,7 +16689,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32AndImm_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16772,10 +16774,10 @@ impl RunMachOpsTest_RunWord32AndInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -16836,10 +16838,10 @@ impl RunMachOpsTest_RunWord32AndInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -16901,10 +16903,10 @@ impl RunMachOpsTest_RunWord32AndInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_3 = rt::guard(m);
@@ -16962,10 +16964,10 @@ impl RunMachOpsTest_RunWord32AndInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_4 = rt::guard(m);
@@ -17022,10 +17024,10 @@ impl RunMachOpsTest_RunWord32AndInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_void);
             RawMachineAssemblerTester_void::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_5 = rt::guard(m);
             let mut shops: [*const Operator; 3] = [
@@ -17039,10 +17041,10 @@ impl RunMachOpsTest_RunWord32AndInBranch_Test {
                     rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                         t,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                         ),
-                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Uint32(),
                         MachineType::Int32(),
                         MachineType::Uint32(),
@@ -17127,11 +17129,11 @@ pub static RunMachOpsTest_RunWord32AndInBranch_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_RunMachOpsTest_RunWord32AndInBranch_Test_test_info_() {
     *RunMachOpsTest_RunWord32AndInBranch_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_7cba);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunWord32AndInBranch".as_ptr(),
@@ -17141,7 +17143,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32AndInBranch_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -17226,10 +17228,10 @@ impl RunMachOpsTest_RunWord32AndInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -17260,10 +17262,10 @@ impl RunMachOpsTest_RunWord32AndInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -17295,10 +17297,10 @@ impl RunMachOpsTest_RunWord32AndInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_3 = rt::guard(m);
@@ -17329,10 +17331,10 @@ impl RunMachOpsTest_RunWord32AndInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_4 = rt::guard(m);
@@ -17365,11 +17367,11 @@ pub static RunMachOpsTest_RunWord32AndInComparison_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunWord32AndInComparison_Test_test_info_() {
     *RunMachOpsTest_RunWord32AndInComparison_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_62ec);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32AndInComparison".as_ptr(),
@@ -17379,7 +17381,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32AndInComparison_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17461,10 +17463,10 @@ impl RunMachOpsTest_RunWord32OrP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -17491,10 +17493,10 @@ impl RunMachOpsTest_RunWord32OrP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -17521,10 +17523,10 @@ impl RunMachOpsTest_RunWord32OrP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_3 = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -17554,11 +17556,11 @@ pub static RunMachOpsTest_RunWord32OrP_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_RunMachOpsTest_RunWord32OrP_Test_test_info_() {
     *RunMachOpsTest_RunWord32OrP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ecf9);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32OrP".as_ptr(),
@@ -17568,7 +17570,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32OrP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17653,10 +17655,10 @@ impl RunMachOpsTest_RunWord32OrImm_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m = rt::guard(m);
@@ -17683,10 +17685,10 @@ impl RunMachOpsTest_RunWord32OrImm_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_2 = rt::guard(m);
@@ -17718,11 +17720,11 @@ pub static RunMachOpsTest_RunWord32OrImm_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_RunWord32OrImm_Test_test_info_() {
     *RunMachOpsTest_RunWord32OrImm_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_cb91_fcb91);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32OrImm".as_ptr(),
@@ -17732,7 +17734,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32OrImm_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17816,10 +17818,10 @@ impl RunMachOpsTest_RunWord32OrInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -17880,10 +17882,10 @@ impl RunMachOpsTest_RunWord32OrInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -17945,10 +17947,10 @@ impl RunMachOpsTest_RunWord32OrInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
             );
             let _m_3 = rt::guard(m);
@@ -18004,10 +18006,10 @@ impl RunMachOpsTest_RunWord32OrInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
             );
             let _m_4 = rt::guard(m);
@@ -18062,10 +18064,10 @@ impl RunMachOpsTest_RunWord32OrInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_void);
             RawMachineAssemblerTester_void::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_5 = rt::guard(m);
             let mut shops: [*const Operator; 3] = [
@@ -18079,10 +18081,10 @@ impl RunMachOpsTest_RunWord32OrInBranch_Test {
                     rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                         t,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                         ),
-                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Uint32(),
                         MachineType::Int32(),
                         MachineType::Uint32(),
@@ -18167,11 +18169,11 @@ pub static RunMachOpsTest_RunWord32OrInBranch_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_RunMachOpsTest_RunWord32OrInBranch_Test_test_info_() {
     *RunMachOpsTest_RunWord32OrInBranch_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_4a9a);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunWord32OrInBranch".as_ptr(),
@@ -18181,7 +18183,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32OrInBranch_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -18266,10 +18268,10 @@ impl RunMachOpsTest_RunWord32OrInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -18303,10 +18305,10 @@ impl RunMachOpsTest_RunWord32OrInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -18341,10 +18343,10 @@ impl RunMachOpsTest_RunWord32OrInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_3 = rt::guard(m);
@@ -18375,10 +18377,10 @@ impl RunMachOpsTest_RunWord32OrInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_4 = rt::guard(m);
@@ -18411,11 +18413,11 @@ pub static RunMachOpsTest_RunWord32OrInComparison_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunWord32OrInComparison_Test_test_info_() {
     *RunMachOpsTest_RunWord32OrInComparison_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fdbd);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32OrInComparison".as_ptr(),
@@ -18425,7 +18427,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32OrInComparison_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18509,10 +18511,10 @@ impl RunMachOpsTest_RunWord32XorP_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m = rt::guard(m);
@@ -18538,10 +18540,10 @@ impl RunMachOpsTest_RunWord32XorP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -18568,10 +18570,10 @@ impl RunMachOpsTest_RunWord32XorP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_3 = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -18601,10 +18603,10 @@ impl RunMachOpsTest_RunWord32XorP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_4 = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -18635,10 +18637,10 @@ impl RunMachOpsTest_RunWord32XorP_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_5 = rt::guard(m);
@@ -18670,11 +18672,11 @@ pub static RunMachOpsTest_RunWord32XorP_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunWord32XorP_Test_test_info_() {
     *RunMachOpsTest_RunWord32XorP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_52f8);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32XorP".as_ptr(),
@@ -18684,7 +18686,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32XorP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18768,10 +18770,10 @@ impl RunMachOpsTest_RunWord32XorInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -18829,10 +18831,10 @@ impl RunMachOpsTest_RunWord32XorInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -18891,10 +18893,10 @@ impl RunMachOpsTest_RunWord32XorInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_3 = rt::guard(m);
@@ -18952,10 +18954,10 @@ impl RunMachOpsTest_RunWord32XorInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_4 = rt::guard(m);
@@ -19012,10 +19014,10 @@ impl RunMachOpsTest_RunWord32XorInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_void);
             RawMachineAssemblerTester_void::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_5 = rt::guard(m);
             let mut shops: [*const Operator; 3] = [
@@ -19029,10 +19031,10 @@ impl RunMachOpsTest_RunWord32XorInBranch_Test {
                     rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                         t,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                         ),
-                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         MachineType::Uint32(),
                         MachineType::Int32(),
                         MachineType::Uint32(),
@@ -19117,11 +19119,11 @@ pub static RunMachOpsTest_RunWord32XorInBranch_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_RunMachOpsTest_RunWord32XorInBranch_Test_test_info_() {
     *RunMachOpsTest_RunWord32XorInBranch_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_3c18);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunWord32XorInBranch".as_ptr(),
@@ -19131,7 +19133,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32XorInBranch_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -19216,10 +19218,10 @@ impl RunMachOpsTest_RunWord32ShlP_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m = rt::guard(m);
@@ -19245,10 +19247,10 @@ impl RunMachOpsTest_RunWord32ShlP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -19277,11 +19279,11 @@ pub static RunMachOpsTest_RunWord32ShlP_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunWord32ShlP_Test_test_info_() {
     *RunMachOpsTest_RunWord32ShlP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bc3a);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32ShlP".as_ptr(),
@@ -19291,7 +19293,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32ShlP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19375,10 +19377,10 @@ impl RunMachOpsTest_RunWord32ShlInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -19408,10 +19410,10 @@ impl RunMachOpsTest_RunWord32ShlInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -19441,10 +19443,10 @@ impl RunMachOpsTest_RunWord32ShlInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_3 = rt::guard(m);
@@ -19474,10 +19476,10 @@ impl RunMachOpsTest_RunWord32ShlInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_4 = rt::guard(m);
@@ -19510,11 +19512,11 @@ pub static RunMachOpsTest_RunWord32ShlInComparison_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunWord32ShlInComparison_Test_test_info_() {
     *RunMachOpsTest_RunWord32ShlInComparison_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bd02);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32ShlInComparison".as_ptr(),
@@ -19524,7 +19526,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32ShlInComparison_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19607,10 +19609,10 @@ impl RunMachOpsTest_RunWord32ShrP_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m = rt::guard(m);
@@ -19636,10 +19638,10 @@ impl RunMachOpsTest_RunWord32ShrP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -19670,11 +19672,11 @@ pub static RunMachOpsTest_RunWord32ShrP_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunWord32ShrP_Test_test_info_() {
     *RunMachOpsTest_RunWord32ShrP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f926);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32ShrP".as_ptr(),
@@ -19684,7 +19686,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32ShrP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19768,10 +19770,10 @@ impl RunMachOpsTest_RunWordShiftInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m = rt::guard(m);
@@ -19828,10 +19830,10 @@ impl RunMachOpsTest_RunWordShiftInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_2 = rt::guard(m);
@@ -19888,10 +19890,10 @@ impl RunMachOpsTest_RunWordShiftInBranch_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
             );
             let _m_3 = rt::guard(m);
@@ -19950,11 +19952,11 @@ pub static RunMachOpsTest_RunWordShiftInBranch_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_RunMachOpsTest_RunWordShiftInBranch_Test_test_info_() {
     *RunMachOpsTest_RunWordShiftInBranch_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_d947);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunWordShiftInBranch".as_ptr(),
@@ -19964,7 +19966,7 @@ pub unsafe fn start_RunMachOpsTest_RunWordShiftInBranch_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -20049,10 +20051,10 @@ impl RunMachOpsTest_RunWord32ShrInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -20082,10 +20084,10 @@ impl RunMachOpsTest_RunWord32ShrInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -20115,10 +20117,10 @@ impl RunMachOpsTest_RunWord32ShrInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_3 = rt::guard(m);
@@ -20148,10 +20150,10 @@ impl RunMachOpsTest_RunWord32ShrInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_4 = rt::guard(m);
@@ -20184,11 +20186,11 @@ pub static RunMachOpsTest_RunWord32ShrInComparison_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunWord32ShrInComparison_Test_test_info_() {
     *RunMachOpsTest_RunWord32ShrInComparison_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0b2d);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32ShrInComparison".as_ptr(),
@@ -20198,7 +20200,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32ShrInComparison_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20281,10 +20283,10 @@ impl RunMachOpsTest_RunWord32SarP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
             );
             let _m = rt::guard(m);
@@ -20308,10 +20310,10 @@ impl RunMachOpsTest_RunWord32SarP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -20348,11 +20350,11 @@ pub static RunMachOpsTest_RunWord32SarP_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunWord32SarP_Test_test_info_() {
     *RunMachOpsTest_RunWord32SarP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_362e_1362e);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32SarP".as_ptr(),
@@ -20362,7 +20364,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32SarP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20446,10 +20448,10 @@ impl RunMachOpsTest_RunWord32SarInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -20482,10 +20484,10 @@ impl RunMachOpsTest_RunWord32SarInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Int32BinopTester);
@@ -20518,10 +20520,10 @@ impl RunMachOpsTest_RunWord32SarInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
             );
             let _m_3 = rt::guard(m);
@@ -20549,10 +20551,10 @@ impl RunMachOpsTest_RunWord32SarInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
             );
             let _m_4 = rt::guard(m);
@@ -20583,11 +20585,11 @@ pub static RunMachOpsTest_RunWord32SarInComparison_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunWord32SarInComparison_Test_test_info_() {
     *RunMachOpsTest_RunWord32SarInComparison_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a329);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32SarInComparison".as_ptr(),
@@ -20597,7 +20599,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32SarInComparison_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20680,10 +20682,10 @@ impl RunMachOpsTest_RunWord32RorP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m = rt::guard(m);
@@ -20709,10 +20711,10 @@ impl RunMachOpsTest_RunWord32RorP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -20741,11 +20743,11 @@ pub static RunMachOpsTest_RunWord32RorP_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunWord32RorP_Test_test_info_() {
     *RunMachOpsTest_RunWord32RorP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e543);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32RorP".as_ptr(),
@@ -20755,7 +20757,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32RorP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20839,10 +20841,10 @@ impl RunMachOpsTest_RunWord32RorInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -20872,10 +20874,10 @@ impl RunMachOpsTest_RunWord32RorInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m_2 = rt::guard(m);
             rt::local!(bt, Uint32BinopTester);
@@ -20905,10 +20907,10 @@ impl RunMachOpsTest_RunWord32RorInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_3 = rt::guard(m);
@@ -20938,10 +20940,10 @@ impl RunMachOpsTest_RunWord32RorInComparison_Test {
             rt::local!(m, RawMachineAssemblerTester_u32);
             RawMachineAssemblerTester_u32::ctor_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
             );
             let _m_4 = rt::guard(m);
@@ -20974,11 +20976,11 @@ pub static RunMachOpsTest_RunWord32RorInComparison_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunWord32RorInComparison_Test_test_info_() {
     *RunMachOpsTest_RunWord32RorInComparison_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4cfd_74cfd);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32RorInComparison".as_ptr(),
@@ -20988,7 +20990,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32RorInComparison_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21070,10 +21072,10 @@ impl RunMachOpsTest_RunWord32BitwiseNotP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _m = rt::guard(m);
@@ -21099,11 +21101,11 @@ pub static RunMachOpsTest_RunWord32BitwiseNotP_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_RunMachOpsTest_RunWord32BitwiseNotP_Test_test_info_() {
     *RunMachOpsTest_RunWord32BitwiseNotP_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_9f5c);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunWord32BitwiseNotP".as_ptr(),
@@ -21113,7 +21115,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32BitwiseNotP_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -21194,10 +21196,10 @@ impl RunMachOpsTest_RunInt32NegP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _m = rt::guard(m);
@@ -21222,11 +21224,11 @@ pub static RunMachOpsTest_RunInt32NegP_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_RunMachOpsTest_RunInt32NegP_Test_test_info_() {
     *RunMachOpsTest_RunInt32NegP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_79fa);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32NegP".as_ptr(),
@@ -21236,7 +21238,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32NegP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21321,10 +21323,10 @@ impl RunMachOpsTest_RunWord32EqualAndWord32SarP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Int32(),
                 MachineType::Uint32(),
@@ -21361,10 +21363,10 @@ impl RunMachOpsTest_RunWord32EqualAndWord32SarP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int32(),
                 MachineType::Uint32(),
                 MachineType::Int32(),
@@ -21404,11 +21406,11 @@ pub static RunMachOpsTest_RunWord32EqualAndWord32SarP_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunMachOpsTest_RunWord32EqualAndWord32SarP_Test_test_info_() {
     *RunMachOpsTest_RunWord32EqualAndWord32SarP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_69a2);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32EqualAndWord32SarP".as_ptr(),
@@ -21418,7 +21420,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32EqualAndWord32SarP_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21502,10 +21504,10 @@ impl RunMachOpsTest_RunWord32EqualAndWord32ShlP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
@@ -21547,10 +21549,10 @@ impl RunMachOpsTest_RunWord32EqualAndWord32ShlP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
@@ -21595,11 +21597,11 @@ pub static RunMachOpsTest_RunWord32EqualAndWord32ShlP_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunMachOpsTest_RunWord32EqualAndWord32ShlP_Test_test_info_() {
     *RunMachOpsTest_RunWord32EqualAndWord32ShlP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4804_c4804);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32EqualAndWord32ShlP".as_ptr(),
@@ -21609,7 +21611,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32EqualAndWord32ShlP_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21693,10 +21695,10 @@ impl RunMachOpsTest_RunWord32EqualAndWord32ShrP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
@@ -21738,10 +21740,10 @@ impl RunMachOpsTest_RunWord32EqualAndWord32ShrP_Test {
             rt::local!(m, RawMachineAssemblerTester_i32);
             RawMachineAssemblerTester_i32::ctor_MachineType_cf37(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
                 MachineType::Uint32(),
@@ -21786,11 +21788,11 @@ pub static RunMachOpsTest_RunWord32EqualAndWord32ShrP_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunMachOpsTest_RunWord32EqualAndWord32ShrP_Test_test_info_() {
     *RunMachOpsTest_RunWord32EqualAndWord32ShrP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f318);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord32EqualAndWord32ShrP".as_ptr(),
@@ -21800,7 +21802,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord32EqualAndWord32ShrP_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21884,19 +21886,19 @@ impl RunMachOpsTest_RunDeadNodes_Test {
                 rt::local!(m_v, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m_v,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m_v = rt::guard(m_v);
                 rt::local!(m_i, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m_i,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int32(),
                 );
                 let _m_i = rt::guard(m_i);
@@ -21958,11 +21960,11 @@ pub static RunMachOpsTest_RunDeadNodes_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_RunMachOpsTest_RunDeadNodes_Test_test_info_() {
     *RunMachOpsTest_RunDeadNodes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_40f1);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunDeadNodes".as_ptr(),
@@ -21972,7 +21974,7 @@ pub unsafe fn start_RunMachOpsTest_RunDeadNodes_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22055,10 +22057,10 @@ impl RunMachOpsTest_RunDeadInt32Binops_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let mut kOps: [*const Operator; 21] = [
@@ -22096,10 +22098,10 @@ impl RunMachOpsTest_RunDeadInt32Binops_Test {
                 rt::local!(t, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
                     t,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int32(),
                     MachineType::Int32(),
                 );
@@ -22131,11 +22133,11 @@ pub static RunMachOpsTest_RunDeadInt32Binops_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_RunMachOpsTest_RunDeadInt32Binops_Test_test_info_() {
     *RunMachOpsTest_RunDeadInt32Binops_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b04e);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunDeadInt32Binops".as_ptr(),
@@ -22145,7 +22147,7 @@ pub unsafe fn start_RunMachOpsTest_RunDeadInt32Binops_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -22225,7 +22227,7 @@ impl RunMachOpsTest_RunFloat32Add_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
-        BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_4c241(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float32(), MachineType::Float32());
+        BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_4c241(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float32(), MachineType::Float32());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<f32>::compiler_Return_Node_ptr_eca1a(
             m,
@@ -22253,11 +22255,11 @@ pub static RunMachOpsTest_RunFloat32Add_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32Add_Test_test_info_() {
     *RunMachOpsTest_RunFloat32Add_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0c4a);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32Add".as_ptr(),
@@ -22267,7 +22269,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32Add_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22348,7 +22350,7 @@ impl RunMachOpsTest_RunFloat32Sub_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
-        BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_4c241(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float32(), MachineType::Float32());
+        BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_4c241(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float32(), MachineType::Float32());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<f32>::compiler_Return_Node_ptr_eca1a(
             m,
@@ -22376,11 +22378,11 @@ pub static RunMachOpsTest_RunFloat32Sub_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32Sub_Test_test_info_() {
     *RunMachOpsTest_RunFloat32Sub_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0931);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32Sub".as_ptr(),
@@ -22390,7 +22392,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32Sub_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22473,10 +22475,10 @@ impl RunMachOpsTest_RunFloat32Neg_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
         BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_4a6a2(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float32(),
         );
         let _m = rt::guard(m);
@@ -22507,11 +22509,11 @@ pub static RunMachOpsTest_RunFloat32Neg_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32Neg_Test_test_info_() {
     *RunMachOpsTest_RunFloat32Neg_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_11ac);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32Neg".as_ptr(),
@@ -22521,7 +22523,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32Neg_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22602,7 +22604,7 @@ impl RunMachOpsTest_RunFloat32Mul_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
-        BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_4c241(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float32(), MachineType::Float32());
+        BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_4c241(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float32(), MachineType::Float32());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<f32>::compiler_Return_Node_ptr_eca1a(
             m,
@@ -22630,11 +22632,11 @@ pub static RunMachOpsTest_RunFloat32Mul_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32Mul_Test_test_info_() {
     *RunMachOpsTest_RunFloat32Mul_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e2d4);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32Mul".as_ptr(),
@@ -22644,7 +22646,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32Mul_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22725,7 +22727,7 @@ impl RunMachOpsTest_RunFloat32Div_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
-        BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_4c241(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float32(), MachineType::Float32());
+        BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_4c241(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float32(), MachineType::Float32());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<f32>::compiler_Return_Node_ptr_eca1a(
             m,
@@ -22753,11 +22755,11 @@ pub static RunMachOpsTest_RunFloat32Div_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32Div_Test_test_info_() {
     *RunMachOpsTest_RunFloat32Div_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_040f_4040f);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32Div".as_ptr(),
@@ -22767,7 +22769,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32Div_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22848,7 +22850,7 @@ impl RunMachOpsTest_RunFloat64Add_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
-        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64(), MachineType::Float64());
+        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64(), MachineType::Float64());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<f64>::compiler_Return_Node_ptr_06f15(
             m,
@@ -22876,11 +22878,11 @@ pub static RunMachOpsTest_RunFloat64Add_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Add_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Add_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b8f9);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Add".as_ptr(),
@@ -22890,7 +22892,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Add_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22971,7 +22973,7 @@ impl RunMachOpsTest_RunFloat64Sub_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
-        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64(), MachineType::Float64());
+        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64(), MachineType::Float64());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<f64>::compiler_Return_Node_ptr_06f15(
             m,
@@ -22999,11 +23001,11 @@ pub static RunMachOpsTest_RunFloat64Sub_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Sub_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Sub_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ac28);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Sub".as_ptr(),
@@ -23013,7 +23015,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Sub_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23096,10 +23098,10 @@ impl RunMachOpsTest_RunFloat64Neg_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -23130,11 +23132,11 @@ pub static RunMachOpsTest_RunFloat64Neg_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Neg_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Neg_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aa6f);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Neg".as_ptr(),
@@ -23144,7 +23146,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Neg_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23225,7 +23227,7 @@ impl RunMachOpsTest_RunFloat64Mul_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
-        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64(), MachineType::Float64());
+        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64(), MachineType::Float64());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<f64>::compiler_Return_Node_ptr_06f15(
             m,
@@ -23253,11 +23255,11 @@ pub static RunMachOpsTest_RunFloat64Mul_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Mul_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Mul_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e393);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Mul".as_ptr(),
@@ -23267,7 +23269,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Mul_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23348,7 +23350,7 @@ impl RunMachOpsTest_RunFloat64Div_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
-        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64(), MachineType::Float64());
+        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64(), MachineType::Float64());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<f64>::compiler_Return_Node_ptr_06f15(
             m,
@@ -23376,11 +23378,11 @@ pub static RunMachOpsTest_RunFloat64Div_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Div_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Div_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6227_06227);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Div".as_ptr(),
@@ -23390,7 +23392,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Div_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23471,7 +23473,7 @@ impl RunMachOpsTest_RunFloat64Mod_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
-        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64(), MachineType::Float64());
+        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64(), MachineType::Float64());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<f64>::compiler_Return_Node_ptr_06f15(
             m,
@@ -23499,11 +23501,11 @@ pub static RunMachOpsTest_RunFloat64Mod_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Mod_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Mod_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_87eb);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Mod".as_ptr(),
@@ -23513,7 +23515,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Mod_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23596,10 +23598,10 @@ impl RunMachOpsTest_RunDeadFloat32Binops_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let mut ops: [*const Operator; 5] = [
@@ -23615,10 +23617,10 @@ impl RunMachOpsTest_RunDeadFloat32Binops_Test {
                 rt::local!(t, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     t,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _t = rt::guard(t);
                 let constant: i32 = 0x53355i32.wrapping_add(i);
@@ -23648,11 +23650,11 @@ pub static RunMachOpsTest_RunDeadFloat32Binops_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_RunMachOpsTest_RunDeadFloat32Binops_Test_test_info_() {
     *RunMachOpsTest_RunDeadFloat32Binops_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_1924);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunDeadFloat32Binops".as_ptr(),
@@ -23662,7 +23664,7 @@ pub unsafe fn start_RunMachOpsTest_RunDeadFloat32Binops_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -23744,10 +23746,10 @@ impl RunMachOpsTest_RunDeadFloat64Binops_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let mut ops: [*const Operator; 6] = [
@@ -23764,10 +23766,10 @@ impl RunMachOpsTest_RunDeadFloat64Binops_Test {
                 rt::local!(t, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     t,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _t = rt::guard(t);
                 let constant: i32 = 0x53355i32.wrapping_add(i);
@@ -23797,11 +23799,11 @@ pub static RunMachOpsTest_RunDeadFloat64Binops_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_RunMachOpsTest_RunDeadFloat64Binops_Test_test_info_() {
     *RunMachOpsTest_RunDeadFloat64Binops_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_9591);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunDeadFloat64Binops".as_ptr(),
@@ -23811,7 +23813,7 @@ pub unsafe fn start_RunMachOpsTest_RunDeadFloat64Binops_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -23893,10 +23895,10 @@ impl RunMachOpsTest_RunFloat32AddP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Float32BinopTester);
@@ -23931,11 +23933,11 @@ pub static RunMachOpsTest_RunFloat32AddP_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32AddP_Test_test_info_() {
     *RunMachOpsTest_RunFloat32AddP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7300);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32AddP".as_ptr(),
@@ -23945,7 +23947,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32AddP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24028,10 +24030,10 @@ impl RunMachOpsTest_RunFloat64AddP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Float64BinopTester);
@@ -24066,11 +24068,11 @@ pub static RunMachOpsTest_RunFloat64AddP_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64AddP_Test_test_info_() {
     *RunMachOpsTest_RunFloat64AddP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2da9);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64AddP".as_ptr(),
@@ -24080,7 +24082,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64AddP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24163,10 +24165,10 @@ impl RunMachOpsTest_RunFloat64MaxP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Float64BinopTester);
@@ -24201,11 +24203,11 @@ pub static RunMachOpsTest_RunFloat64MaxP_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64MaxP_Test_test_info_() {
     *RunMachOpsTest_RunFloat64MaxP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_85fe);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64MaxP".as_ptr(),
@@ -24215,7 +24217,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64MaxP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24298,10 +24300,10 @@ impl RunMachOpsTest_RunFloat64MinP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Float64BinopTester);
@@ -24336,11 +24338,11 @@ pub static RunMachOpsTest_RunFloat64MinP_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64MinP_Test_test_info_() {
     *RunMachOpsTest_RunFloat64MinP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c69f);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64MinP".as_ptr(),
@@ -24350,7 +24352,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64MinP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24433,10 +24435,10 @@ impl RunMachOpsTest_RunFloat32Max_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Float32BinopTester);
@@ -24471,11 +24473,11 @@ pub static RunMachOpsTest_RunFloat32Max_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32Max_Test_test_info_() {
     *RunMachOpsTest_RunFloat32Max_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6101);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32Max".as_ptr(),
@@ -24485,7 +24487,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32Max_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24568,10 +24570,10 @@ impl RunMachOpsTest_RunFloat32Min_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Float32BinopTester);
@@ -24606,11 +24608,11 @@ pub static RunMachOpsTest_RunFloat32Min_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32Min_Test_test_info_() {
     *RunMachOpsTest_RunFloat32Min_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9b7a);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32Min".as_ptr(),
@@ -24620,7 +24622,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32Min_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24703,10 +24705,10 @@ impl RunMachOpsTest_RunFloat64Max_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Float64BinopTester);
@@ -24741,11 +24743,11 @@ pub static RunMachOpsTest_RunFloat64Max_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Max_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Max_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e1ff);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Max".as_ptr(),
@@ -24755,7 +24757,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Max_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24838,10 +24840,10 @@ impl RunMachOpsTest_RunFloat64Min_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Float64BinopTester);
@@ -24876,11 +24878,11 @@ pub static RunMachOpsTest_RunFloat64Min_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Min_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Min_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2aec);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Min".as_ptr(),
@@ -24890,7 +24892,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Min_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24973,10 +24975,10 @@ impl RunMachOpsTest_RunFloat32SubP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Float32BinopTester);
@@ -25011,11 +25013,11 @@ pub static RunMachOpsTest_RunFloat32SubP_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32SubP_Test_test_info_() {
     *RunMachOpsTest_RunFloat32SubP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2f16);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32SubP".as_ptr(),
@@ -25025,7 +25027,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32SubP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -25108,7 +25110,7 @@ impl RunMachOpsTest_RunFloat32SubImm1_Test {
         let range_1 = ValueHelper::float32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
-            BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_4a6a2(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float32());
+            BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_4a6a2(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float32());
             let _m = rt::guard(m);
             BufferedRawMachineAssemblerTester::<f32>::compiler_Return_Node_ptr_eca1a(
                 m,
@@ -25136,11 +25138,11 @@ pub static RunMachOpsTest_RunFloat32SubImm1_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32SubImm1_Test_test_info_() {
     *RunMachOpsTest_RunFloat32SubImm1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2648);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32SubImm1".as_ptr(),
@@ -25150,7 +25152,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32SubImm1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -25234,7 +25236,7 @@ impl RunMachOpsTest_RunFloat32SubImm2_Test {
         let range_1 = ValueHelper::float32_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
-            BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_4a6a2(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float32());
+            BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_4a6a2(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float32());
             let _m = rt::guard(m);
             BufferedRawMachineAssemblerTester::<f32>::compiler_Return_Node_ptr_eca1a(
                 m,
@@ -25262,11 +25264,11 @@ pub static RunMachOpsTest_RunFloat32SubImm2_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32SubImm2_Test_test_info_() {
     *RunMachOpsTest_RunFloat32SubImm2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_071d);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32SubImm2".as_ptr(),
@@ -25276,7 +25278,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32SubImm2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -25360,7 +25362,7 @@ impl RunMachOpsTest_RunFloat64SubImm1_Test {
         let range_1 = ValueHelper::float64_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
-            BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64());
+            BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64());
             let _m = rt::guard(m);
             BufferedRawMachineAssemblerTester::<f64>::compiler_Return_Node_ptr_06f15(
                 m,
@@ -25388,11 +25390,11 @@ pub static RunMachOpsTest_RunFloat64SubImm1_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64SubImm1_Test_test_info_() {
     *RunMachOpsTest_RunFloat64SubImm1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_72fd);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64SubImm1".as_ptr(),
@@ -25402,7 +25404,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64SubImm1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -25486,7 +25488,7 @@ impl RunMachOpsTest_RunFloat64SubImm2_Test {
         let range_1 = ValueHelper::float64_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
-            BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64());
+            BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64());
             let _m = rt::guard(m);
             BufferedRawMachineAssemblerTester::<f64>::compiler_Return_Node_ptr_06f15(
                 m,
@@ -25514,11 +25516,11 @@ pub static RunMachOpsTest_RunFloat64SubImm2_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64SubImm2_Test_test_info_() {
     *RunMachOpsTest_RunFloat64SubImm2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_132b);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64SubImm2".as_ptr(),
@@ -25528,7 +25530,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64SubImm2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -25612,10 +25614,10 @@ impl RunMachOpsTest_RunFloat64SubP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Float64BinopTester);
@@ -25651,11 +25653,11 @@ pub static RunMachOpsTest_RunFloat64SubP_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64SubP_Test_test_info_() {
     *RunMachOpsTest_RunFloat64SubP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6a56);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64SubP".as_ptr(),
@@ -25665,7 +25667,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64SubP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -25748,10 +25750,10 @@ impl RunMachOpsTest_RunFloat32MulP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Float32BinopTester);
@@ -25786,11 +25788,11 @@ pub static RunMachOpsTest_RunFloat32MulP_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32MulP_Test_test_info_() {
     *RunMachOpsTest_RunFloat32MulP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7746);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32MulP".as_ptr(),
@@ -25800,7 +25802,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32MulP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -25883,10 +25885,10 @@ impl RunMachOpsTest_RunFloat64MulP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Float64BinopTester);
@@ -25922,11 +25924,11 @@ pub static RunMachOpsTest_RunFloat64MulP_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64MulP_Test_test_info_() {
     *RunMachOpsTest_RunFloat64MulP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e41c);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64MulP".as_ptr(),
@@ -25936,7 +25938,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64MulP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26018,7 +26020,7 @@ impl RunMachOpsTest_RunFloat32MulAndFloat32Neg_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
-        BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_4c241(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float32(), MachineType::Float32());
+        BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_4c241(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float32(), MachineType::Float32());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<f32>::compiler_Return_Node_ptr_eca1a(
             m,
@@ -26049,11 +26051,11 @@ pub static RunMachOpsTest_RunFloat32MulAndFloat32Neg_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32MulAndFloat32Neg_Test_test_info_() {
     *RunMachOpsTest_RunFloat32MulAndFloat32Neg_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ebd2);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32MulAndFloat32Neg".as_ptr(),
@@ -26063,7 +26065,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32MulAndFloat32Neg_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26144,7 +26146,7 @@ impl RunMachOpsTest_RunFloat64MulAndFloat64Neg_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
-        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64(), MachineType::Float64());
+        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64(), MachineType::Float64());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<f64>::compiler_Return_Node_ptr_06f15(
             m,
@@ -26175,11 +26177,11 @@ pub static RunMachOpsTest_RunFloat64MulAndFloat64Neg_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64MulAndFloat64Neg_Test_test_info_() {
     *RunMachOpsTest_RunFloat64MulAndFloat64Neg_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d944);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64MulAndFloat64Neg".as_ptr(),
@@ -26189,7 +26191,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64MulAndFloat64Neg_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26270,7 +26272,7 @@ impl RunMachOpsTest_RunFloat32NegAndFloat32Mul1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
-        BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_4c241(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float32(), MachineType::Float32());
+        BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_4c241(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float32(), MachineType::Float32());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<f32>::compiler_Return_Node_ptr_eca1a(
             m,
@@ -26301,11 +26303,11 @@ pub static RunMachOpsTest_RunFloat32NegAndFloat32Mul1_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32NegAndFloat32Mul1_Test_test_info_() {
     *RunMachOpsTest_RunFloat32NegAndFloat32Mul1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_56a2);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32NegAndFloat32Mul1".as_ptr(),
@@ -26315,7 +26317,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32NegAndFloat32Mul1_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26396,7 +26398,7 @@ impl RunMachOpsTest_RunFloat64NegAndFloat64Mul1_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
-        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64(), MachineType::Float64());
+        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64(), MachineType::Float64());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<f64>::compiler_Return_Node_ptr_06f15(
             m,
@@ -26427,11 +26429,11 @@ pub static RunMachOpsTest_RunFloat64NegAndFloat64Mul1_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64NegAndFloat64Mul1_Test_test_info_() {
     *RunMachOpsTest_RunFloat64NegAndFloat64Mul1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4e4c);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64NegAndFloat64Mul1".as_ptr(),
@@ -26441,7 +26443,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64NegAndFloat64Mul1_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26522,7 +26524,7 @@ impl RunMachOpsTest_RunFloat32NegAndFloat32Mul2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
-        BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_4c241(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float32(), MachineType::Float32());
+        BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_4c241(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float32(), MachineType::Float32());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<f32>::compiler_Return_Node_ptr_eca1a(
             m,
@@ -26553,11 +26555,11 @@ pub static RunMachOpsTest_RunFloat32NegAndFloat32Mul2_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32NegAndFloat32Mul2_Test_test_info_() {
     *RunMachOpsTest_RunFloat32NegAndFloat32Mul2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4d78);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32NegAndFloat32Mul2".as_ptr(),
@@ -26567,7 +26569,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32NegAndFloat32Mul2_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26648,7 +26650,7 @@ impl RunMachOpsTest_RunFloat64NegAndFloat64Mul2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
-        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64(), MachineType::Float64());
+        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64(), MachineType::Float64());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<f64>::compiler_Return_Node_ptr_06f15(
             m,
@@ -26679,11 +26681,11 @@ pub static RunMachOpsTest_RunFloat64NegAndFloat64Mul2_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64NegAndFloat64Mul2_Test_test_info_() {
     *RunMachOpsTest_RunFloat64NegAndFloat64Mul2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5a31);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64NegAndFloat64Mul2".as_ptr(),
@@ -26693,7 +26695,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64NegAndFloat64Mul2_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26774,7 +26776,7 @@ impl RunMachOpsTest_RunFloat32NegAndFloat32Mul3_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
-        BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_4c241(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float32(), MachineType::Float32());
+        BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_4c241(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float32(), MachineType::Float32());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<f32>::compiler_Return_Node_ptr_eca1a(
             m,
@@ -26808,11 +26810,11 @@ pub static RunMachOpsTest_RunFloat32NegAndFloat32Mul3_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32NegAndFloat32Mul3_Test_test_info_() {
     *RunMachOpsTest_RunFloat32NegAndFloat32Mul3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b506);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32NegAndFloat32Mul3".as_ptr(),
@@ -26822,7 +26824,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32NegAndFloat32Mul3_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26903,7 +26905,7 @@ impl RunMachOpsTest_RunFloat64NegAndFloat64Mul3_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
-        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64(), MachineType::Float64());
+        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64(), MachineType::Float64());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<f64>::compiler_Return_Node_ptr_06f15(
             m,
@@ -26937,11 +26939,11 @@ pub static RunMachOpsTest_RunFloat64NegAndFloat64Mul3_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64NegAndFloat64Mul3_Test_test_info_() {
     *RunMachOpsTest_RunFloat64NegAndFloat64Mul3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e64a);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64NegAndFloat64Mul3".as_ptr(),
@@ -26951,7 +26953,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64NegAndFloat64Mul3_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27034,10 +27036,10 @@ impl RunMachOpsTest_RunFloat64MulAndFloat64Add1_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::ctor_MachineType_0c91(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
             MachineType::Float64(),
             MachineType::Float64(),
@@ -27078,11 +27080,11 @@ pub static RunMachOpsTest_RunFloat64MulAndFloat64Add1_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64MulAndFloat64Add1_Test_test_info_() {
     *RunMachOpsTest_RunFloat64MulAndFloat64Add1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1133);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64MulAndFloat64Add1".as_ptr(),
@@ -27092,7 +27094,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64MulAndFloat64Add1_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27175,10 +27177,10 @@ impl RunMachOpsTest_RunFloat64MulAndFloat64Add2_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::ctor_MachineType_0c91(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
             MachineType::Float64(),
             MachineType::Float64(),
@@ -27219,11 +27221,11 @@ pub static RunMachOpsTest_RunFloat64MulAndFloat64Add2_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64MulAndFloat64Add2_Test_test_info_() {
     *RunMachOpsTest_RunFloat64MulAndFloat64Add2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b769);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64MulAndFloat64Add2".as_ptr(),
@@ -27233,7 +27235,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64MulAndFloat64Add2_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27316,10 +27318,10 @@ impl RunMachOpsTest_RunFloat64MulAndFloat64Sub1_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::ctor_MachineType_0c91(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
             MachineType::Float64(),
             MachineType::Float64(),
@@ -27360,11 +27362,11 @@ pub static RunMachOpsTest_RunFloat64MulAndFloat64Sub1_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64MulAndFloat64Sub1_Test_test_info_() {
     *RunMachOpsTest_RunFloat64MulAndFloat64Sub1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5a84);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64MulAndFloat64Sub1".as_ptr(),
@@ -27374,7 +27376,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64MulAndFloat64Sub1_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27457,10 +27459,10 @@ impl RunMachOpsTest_RunFloat64MulAndFloat64Sub2_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::ctor_MachineType_0c91(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
             MachineType::Float64(),
             MachineType::Float64(),
@@ -27501,11 +27503,11 @@ pub static RunMachOpsTest_RunFloat64MulAndFloat64Sub2_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64MulAndFloat64Sub2_Test_test_info_() {
     *RunMachOpsTest_RunFloat64MulAndFloat64Sub2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b8ae_3b8ae);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64MulAndFloat64Sub2".as_ptr(),
@@ -27515,7 +27517,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64MulAndFloat64Sub2_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27597,7 +27599,7 @@ impl RunMachOpsTest_RunFloat64MulImm1_Test {
         let range_1 = ValueHelper::float64_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
-            BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64());
+            BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64());
             let _m = rt::guard(m);
             BufferedRawMachineAssemblerTester::<f64>::compiler_Return_Node_ptr_06f15(
                 m,
@@ -27625,11 +27627,11 @@ pub static RunMachOpsTest_RunFloat64MulImm1_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64MulImm1_Test_test_info_() {
     *RunMachOpsTest_RunFloat64MulImm1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ee6b_bee6b);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64MulImm1".as_ptr(),
@@ -27639,7 +27641,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64MulImm1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27723,7 +27725,7 @@ impl RunMachOpsTest_RunFloat64MulImm2_Test {
         let range_1 = ValueHelper::float64_vector();
         for i in rt::values(range_1.begin(), range_1.end()) {
             rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
-            BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64());
+            BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64());
             let _m = rt::guard(m);
             BufferedRawMachineAssemblerTester::<f64>::compiler_Return_Node_ptr_06f15(
                 m,
@@ -27751,11 +27753,11 @@ pub static RunMachOpsTest_RunFloat64MulImm2_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64MulImm2_Test_test_info_() {
     *RunMachOpsTest_RunFloat64MulImm2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_99e0_199e0);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64MulImm2".as_ptr(),
@@ -27765,7 +27767,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64MulImm2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27849,10 +27851,10 @@ impl RunMachOpsTest_RunFloat32DivP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Float32BinopTester);
@@ -27887,11 +27889,11 @@ pub static RunMachOpsTest_RunFloat32DivP_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32DivP_Test_test_info_() {
     *RunMachOpsTest_RunFloat32DivP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_03ba);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32DivP".as_ptr(),
@@ -27901,7 +27903,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32DivP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27984,10 +27986,10 @@ impl RunMachOpsTest_RunFloat64DivP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Float64BinopTester);
@@ -28022,11 +28024,11 @@ pub static RunMachOpsTest_RunFloat64DivP_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64DivP_Test_test_info_() {
     *RunMachOpsTest_RunFloat64DivP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8891);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64DivP".as_ptr(),
@@ -28036,7 +28038,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64DivP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28119,10 +28121,10 @@ impl RunMachOpsTest_RunFloat64ModP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Float64BinopTester);
@@ -28157,11 +28159,11 @@ pub static RunMachOpsTest_RunFloat64ModP_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64ModP_Test_test_info_() {
     *RunMachOpsTest_RunFloat64ModP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_722a);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64ModP".as_ptr(),
@@ -28171,7 +28173,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64ModP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28255,10 +28257,10 @@ impl RunMachOpsTest_RunChangeInt32ToFloat64_A_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_Isolate_ptr_Zone_ptr_106_a2357(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<f64>::compiler_Return_Node_ptr_06f15(
@@ -28280,11 +28282,11 @@ pub static RunMachOpsTest_RunChangeInt32ToFloat64_A_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RunMachOpsTest_RunChangeInt32ToFloat64_A_Test_test_info_() {
     *RunMachOpsTest_RunChangeInt32ToFloat64_A_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8d00);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunChangeInt32ToFloat64_A".as_ptr(),
@@ -28294,7 +28296,7 @@ pub unsafe fn start_RunMachOpsTest_RunChangeInt32ToFloat64_A_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28376,10 +28378,10 @@ impl RunMachOpsTest_RunChangeInt32ToFloat64_B_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _m = rt::guard(m);
@@ -28407,11 +28409,11 @@ pub static RunMachOpsTest_RunChangeInt32ToFloat64_B_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RunMachOpsTest_RunChangeInt32ToFloat64_B_Test_test_info_() {
     *RunMachOpsTest_RunChangeInt32ToFloat64_B_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_be4b);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunChangeInt32ToFloat64_B".as_ptr(),
@@ -28421,7 +28423,7 @@ pub unsafe fn start_RunMachOpsTest_RunChangeInt32ToFloat64_B_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28503,10 +28505,10 @@ impl RunMachOpsTest_RunChangeUint32ToFloat64_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
         );
         let _m = rt::guard(m);
@@ -28534,11 +28536,11 @@ pub static RunMachOpsTest_RunChangeUint32ToFloat64_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunChangeUint32ToFloat64_Test_test_info_() {
     *RunMachOpsTest_RunChangeUint32ToFloat64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c60b_1c60b);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunChangeUint32ToFloat64".as_ptr(),
@@ -28548,7 +28550,7 @@ pub unsafe fn start_RunMachOpsTest_RunChangeUint32ToFloat64_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28636,7 +28638,7 @@ impl RunMachOpsTest_RunTruncateFloat32ToInt32_Test {
         let lower_bound = (-2147483647i32).wrapping_sub(1) as f32;
         {
             rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
-            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float32());
+            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float32());
             let _m = rt::guard(m);
             BufferedRawMachineAssemblerTester::<i32>::compiler_Return_Node_ptr_489d4(
                 m,
@@ -28677,7 +28679,7 @@ impl RunMachOpsTest_RunTruncateFloat32ToInt32_Test {
         }
         {
             rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
-            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float32());
+            BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float32());
             let _m_2 = rt::guard(m);
             BufferedRawMachineAssemblerTester::<i32>::compiler_Return_Node_ptr_489d4(
                 m,
@@ -28717,11 +28719,11 @@ pub static RunMachOpsTest_RunTruncateFloat32ToInt32_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RunMachOpsTest_RunTruncateFloat32ToInt32_Test_test_info_() {
     *RunMachOpsTest_RunTruncateFloat32ToInt32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1abe);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunTruncateFloat32ToInt32".as_ptr(),
@@ -28731,7 +28733,7 @@ pub unsafe fn start_RunMachOpsTest_RunTruncateFloat32ToInt32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28827,7 +28829,7 @@ impl RunMachOpsTest_RunTruncateFloat32ToUint32_Test {
         // TruncateKind::kSetOverflowToMin returns 0 on overflow and NaN.
         {
             rt::local!(m, BufferedRawMachineAssemblerTester<u32>);
-            BufferedRawMachineAssemblerTester::<u32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2039a(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float32());
+            BufferedRawMachineAssemblerTester::<u32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2039a(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float32());
             let _m = rt::guard(m);
             BufferedRawMachineAssemblerTester::<u32>::compiler_Return_Node_ptr_36856(
                 m,
@@ -28865,7 +28867,7 @@ impl RunMachOpsTest_RunTruncateFloat32ToUint32_Test {
         }
         {
             rt::local!(m, BufferedRawMachineAssemblerTester<u32>);
-            BufferedRawMachineAssemblerTester::<u32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2039a(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float32());
+            BufferedRawMachineAssemblerTester::<u32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2039a(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float32());
             let _m_2 = rt::guard(m);
             BufferedRawMachineAssemblerTester::<u32>::compiler_Return_Node_ptr_36856(
                 m,
@@ -28908,11 +28910,11 @@ pub static RunMachOpsTest_RunTruncateFloat32ToUint32_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunMachOpsTest_RunTruncateFloat32ToUint32_Test_test_info_() {
     *RunMachOpsTest_RunTruncateFloat32ToUint32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_972c);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunTruncateFloat32ToUint32".as_ptr(),
@@ -28922,7 +28924,7 @@ pub unsafe fn start_RunMachOpsTest_RunTruncateFloat32ToUint32_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29004,10 +29006,10 @@ impl RunMachOpsTest_RunChangeFloat64ToInt32_A_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
         BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_Isolate_ptr_Zone_ptr_106_96faa(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let magic: f64 = 11.1;
@@ -29030,11 +29032,11 @@ pub static RunMachOpsTest_RunChangeFloat64ToInt32_A_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RunMachOpsTest_RunChangeFloat64ToInt32_A_Test_test_info_() {
     *RunMachOpsTest_RunChangeFloat64ToInt32_A_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e832);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunChangeFloat64ToInt32_A".as_ptr(),
@@ -29044,7 +29046,7 @@ pub unsafe fn start_RunMachOpsTest_RunChangeFloat64ToInt32_A_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29126,10 +29128,10 @@ impl RunMachOpsTest_RunChangeFloat64ToInt32_B_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
         BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -29177,11 +29179,11 @@ pub static RunMachOpsTest_RunChangeFloat64ToInt32_B_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RunMachOpsTest_RunChangeFloat64ToInt32_B_Test_test_info_() {
     *RunMachOpsTest_RunChangeFloat64ToInt32_B_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_59d9);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunChangeFloat64ToInt32_B".as_ptr(),
@@ -29191,7 +29193,7 @@ pub unsafe fn start_RunMachOpsTest_RunChangeFloat64ToInt32_B_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29273,10 +29275,10 @@ impl RunMachOpsTest_RunChangeFloat64ToUint32_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<u32>);
         BufferedRawMachineAssemblerTester::<u32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2039a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -29323,11 +29325,11 @@ pub static RunMachOpsTest_RunChangeFloat64ToUint32_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunChangeFloat64ToUint32_Test_test_info_() {
     *RunMachOpsTest_RunChangeFloat64ToUint32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_adeb);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunChangeFloat64ToUint32".as_ptr(),
@@ -29337,7 +29339,7 @@ pub unsafe fn start_RunMachOpsTest_RunChangeFloat64ToUint32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29420,10 +29422,10 @@ impl RunMachOpsTest_RunTruncateFloat64ToFloat32_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
         BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_4a6a2(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -29451,11 +29453,11 @@ pub static RunMachOpsTest_RunTruncateFloat64ToFloat32_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunMachOpsTest_RunTruncateFloat64ToFloat32_Test_test_info_() {
     *RunMachOpsTest_RunTruncateFloat64ToFloat32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_07d4_c07d4);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunTruncateFloat64ToFloat32".as_ptr(),
@@ -29465,7 +29467,7 @@ pub unsafe fn start_RunMachOpsTest_RunTruncateFloat64ToFloat32_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29550,10 +29552,10 @@ impl RunMachOpsTest_RunDeadChangeFloat64ToInt32_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let magic: i32 = -2002006620;
@@ -29575,11 +29577,11 @@ pub static RunMachOpsTest_RunDeadChangeFloat64ToInt32_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunMachOpsTest_RunDeadChangeFloat64ToInt32_Test_test_info_() {
     *RunMachOpsTest_RunDeadChangeFloat64ToInt32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c9a);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunDeadChangeFloat64ToInt32".as_ptr(),
@@ -29589,7 +29591,7 @@ pub unsafe fn start_RunMachOpsTest_RunDeadChangeFloat64ToInt32_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29672,10 +29674,10 @@ impl RunMachOpsTest_RunDeadChangeInt32ToFloat64_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let magic: i32 = -2009814067;
@@ -29697,11 +29699,11 @@ pub static RunMachOpsTest_RunDeadChangeInt32ToFloat64_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunMachOpsTest_RunDeadChangeInt32ToFloat64_Test_test_info_() {
     *RunMachOpsTest_RunDeadChangeInt32ToFloat64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fd5b);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunDeadChangeInt32ToFloat64".as_ptr(),
@@ -29711,7 +29713,7 @@ pub unsafe fn start_RunMachOpsTest_RunDeadChangeInt32ToFloat64_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29793,10 +29795,10 @@ impl RunMachOpsTest_RunLoopPhiInduction2_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let false_val: i32 = 0x10777;
@@ -29846,11 +29848,11 @@ pub static RunMachOpsTest_RunLoopPhiInduction2_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_RunMachOpsTest_RunLoopPhiInduction2_Test_test_info_() {
     *RunMachOpsTest_RunLoopPhiInduction2_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_64cd);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunLoopPhiInduction2".as_ptr(),
@@ -29860,7 +29862,7 @@ pub unsafe fn start_RunMachOpsTest_RunLoopPhiInduction2_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -29942,10 +29944,10 @@ impl RunMachOpsTest_RunFloatDiamond_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let magic: i32 = 99645;
@@ -30003,11 +30005,11 @@ pub static RunMachOpsTest_RunFloatDiamond_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunMachOpsTest_RunFloatDiamond_Test_test_info_() {
     *RunMachOpsTest_RunFloatDiamond_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bdd6);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloatDiamond".as_ptr(),
@@ -30017,7 +30019,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloatDiamond_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30101,10 +30103,10 @@ impl RunMachOpsTest_RunDoubleDiamond_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let magic: i32 = 99645;
@@ -30163,11 +30165,11 @@ pub static RunMachOpsTest_RunDoubleDiamond_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_RunMachOpsTest_RunDoubleDiamond_Test_test_info_() {
     *RunMachOpsTest_RunDoubleDiamond_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e263);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunDoubleDiamond".as_ptr(),
@@ -30177,7 +30179,7 @@ pub unsafe fn start_RunMachOpsTest_RunDoubleDiamond_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30261,24 +30263,22 @@ impl RunMachOpsTest_RunRefDiamond_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let magic: i32 = 99644;
         let rexpected = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
-            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"A".as_ptr(),
                 __size_: 1,
                 _of: std::marker::PhantomData,
             },
         ));
-        let mut buffer = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::new();
+        let mut buffer = <internal_Tagged_c3d49<String_>>::new();
         let mut blocka = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
         let _blocka = rt::guard(&raw mut blocka);
         let mut blockb = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
@@ -30339,11 +30339,11 @@ pub static RunMachOpsTest_RunRefDiamond_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunRefDiamond_Test_test_info_() {
     *RunMachOpsTest_RunRefDiamond_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cf53);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunRefDiamond".as_ptr(),
@@ -30353,7 +30353,7 @@ pub unsafe fn start_RunMachOpsTest_RunRefDiamond_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30436,26 +30436,24 @@ impl RunMachOpsTest_RunDoubleRefDiamond_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let magic: i32 = 99648;
         let mut dbuffer: f64 = 0.1;
         let dconstant: f64 = 99.99;
         let rexpected = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
-            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"AX".as_ptr(),
                 __size_: 2,
                 _of: std::marker::PhantomData,
             },
         ));
-        let mut rbuffer = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::new();
+        let mut rbuffer = <internal_Tagged_c3d49<String_>>::new();
         let mut blocka = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
         let _blocka = rt::guard(&raw mut blocka);
         let mut blockb = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
@@ -30538,11 +30536,11 @@ pub static RunMachOpsTest_RunDoubleRefDiamond_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_RunMachOpsTest_RunDoubleRefDiamond_Test_test_info_() {
     *RunMachOpsTest_RunDoubleRefDiamond_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_8ec1_c8ec1);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunDoubleRefDiamond".as_ptr(),
@@ -30552,7 +30550,7 @@ pub unsafe fn start_RunMachOpsTest_RunDoubleRefDiamond_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -30634,26 +30632,24 @@ impl RunMachOpsTest_RunDoubleRefDoubleDiamond_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let magic: i32 = 99649;
         let mut dbuffer: f64 = 0.1;
         let dconstant: f64 = 99.997;
         let rexpected = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
-            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"AD".as_ptr(),
                 __size_: 2,
                 _of: std::marker::PhantomData,
             },
         ));
-        let mut rbuffer = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::new();
+        let mut rbuffer = <internal_Tagged_c3d49<String_>>::new();
         let mut blocka = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
         let _blocka = rt::guard(&raw mut blocka);
         let mut blockb = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
@@ -30765,11 +30761,11 @@ pub static RunMachOpsTest_RunDoubleRefDoubleDiamond_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RunMachOpsTest_RunDoubleRefDoubleDiamond_Test_test_info_() {
     *RunMachOpsTest_RunDoubleRefDoubleDiamond_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d0a7);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunDoubleRefDoubleDiamond".as_ptr(),
@@ -30779,7 +30775,7 @@ pub unsafe fn start_RunMachOpsTest_RunDoubleRefDoubleDiamond_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30861,10 +30857,10 @@ impl RunMachOpsTest_RunDoubleLoopPhi_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let mut header = RawMachineLabel::new(RawMachineLabel::kNonDeferred);
@@ -30922,11 +30918,11 @@ pub static RunMachOpsTest_RunDoubleLoopPhi_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_RunMachOpsTest_RunDoubleLoopPhi_Test_test_info_() {
     *RunMachOpsTest_RunDoubleLoopPhi_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_85a6);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunDoubleLoopPhi".as_ptr(),
@@ -30936,7 +30932,7 @@ pub unsafe fn start_RunMachOpsTest_RunDoubleLoopPhi_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -31020,10 +31016,10 @@ impl RunMachOpsTest_RunCountToTenAccRaw_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let zero = RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0);
@@ -31079,11 +31075,11 @@ pub static RunMachOpsTest_RunCountToTenAccRaw_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_RunMachOpsTest_RunCountToTenAccRaw_Test_test_info_() {
     *RunMachOpsTest_RunCountToTenAccRaw_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_3413);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunCountToTenAccRaw".as_ptr(),
@@ -31093,7 +31089,7 @@ pub unsafe fn start_RunMachOpsTest_RunCountToTenAccRaw_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -31175,10 +31171,10 @@ impl RunMachOpsTest_RunCountToTenAccRaw2_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let zero = RawMachineAssembler::Int32Constant(&raw mut (*m).base_RawMachineAssembler, 0);
@@ -31242,11 +31238,11 @@ pub static RunMachOpsTest_RunCountToTenAccRaw2_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_RunMachOpsTest_RunCountToTenAccRaw2_Test_test_info_() {
     *RunMachOpsTest_RunCountToTenAccRaw2_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_1289);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunCountToTenAccRaw2".as_ptr(),
@@ -31256,7 +31252,7 @@ pub unsafe fn start_RunMachOpsTest_RunCountToTenAccRaw2_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -31337,10 +31333,10 @@ impl RunMachOpsTest_RunAddTree_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let mut inputs: [i32; 8] = [11, 12, 13, 14, 15, 16, 17, 18];
@@ -31414,11 +31410,11 @@ pub static RunMachOpsTest_RunAddTree_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_RunMachOpsTest_RunAddTree_Test_test_info_() {
     *RunMachOpsTest_RunAddTree_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3bec);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunAddTree".as_ptr(),
@@ -31428,7 +31424,7 @@ pub unsafe fn start_RunMachOpsTest_RunAddTree_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -31648,10 +31644,10 @@ impl RunMachOpsTest_RunFloat64Compare_Test {
                         rt::local!(m, RawMachineAssemblerTester_i32);
                         RawMachineAssemblerTester_i32::ctor(
                             m,
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                             ),
-                            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         );
                         let _m = rt::guard(m);
                         let expected = Float64CompareHelper(
@@ -31678,11 +31674,11 @@ pub static RunMachOpsTest_RunFloat64Compare_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Compare_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Compare_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9504_09504);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Compare".as_ptr(),
@@ -31692,7 +31688,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Compare_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -31777,10 +31773,10 @@ impl RunMachOpsTest_RunFloat64UnorderedCompare_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let mut operators: [*const Operator; 3] = [
@@ -31801,10 +31797,10 @@ impl RunMachOpsTest_RunFloat64UnorderedCompare_Test {
                     rt::local!(t, RawMachineAssemblerTester_i32);
                     RawMachineAssemblerTester_i32::ctor(
                         t,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                         ),
-                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     );
                     let _t = rt::guard(t);
                     let mut a = RawMachineAssembler::Float64Constant(&raw mut (*t).base_RawMachineAssembler, i);
@@ -31837,11 +31833,11 @@ pub static RunMachOpsTest_RunFloat64UnorderedCompare_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64UnorderedCompare_Test_test_info_() {
     *RunMachOpsTest_RunFloat64UnorderedCompare_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9e0c);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64UnorderedCompare".as_ptr(),
@@ -31851,7 +31847,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64UnorderedCompare_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -31935,10 +31931,10 @@ impl RunMachOpsTest_RunFloat64Equal_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let a = RawMachineAssembler::LoadFromPointer(
@@ -31979,11 +31975,11 @@ pub static RunMachOpsTest_RunFloat64Equal_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Equal_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Equal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9877);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Equal".as_ptr(),
@@ -31993,7 +31989,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Equal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -32079,10 +32075,10 @@ impl RunMachOpsTest_RunFloat64LessThan_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let a = RawMachineAssembler::LoadFromPointer(
@@ -32124,11 +32120,11 @@ pub static RunMachOpsTest_RunFloat64LessThan_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_RunMachOpsTest_RunFloat64LessThan_Test_test_info_() {
     *RunMachOpsTest_RunFloat64LessThan_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_23ea);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunFloat64LessThan".as_ptr(),
@@ -32138,7 +32134,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64LessThan_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -32179,10 +32175,10 @@ impl RunMachOpsTest {
             rt::local!(m, RawMachineAssemblerTester_bool);
             RawMachineAssemblerTester_bool::ctor_MachineType_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Pointer(),
                 MachineType::Pointer(),
             );
@@ -32306,11 +32302,11 @@ pub static RunMachOpsTest_RunIntPtrCompare_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_RunMachOpsTest_RunIntPtrCompare_Test_test_info_() {
     *RunMachOpsTest_RunIntPtrCompare_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b801);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunIntPtrCompare".as_ptr(),
@@ -32320,7 +32316,7 @@ pub unsafe fn start_RunMachOpsTest_RunIntPtrCompare_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -32408,10 +32404,10 @@ impl RunMachOpsTest_RunTestIntPtrArithmetic_Test {
         rt::local!(m, RawMachineAssemblerTester_i32_ptr);
         RawMachineAssemblerTester_i32_ptr::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let mut input = RawMachineAssembler::PointerConstant(
@@ -32457,11 +32453,11 @@ pub static RunMachOpsTest_RunTestIntPtrArithmetic_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunTestIntPtrArithmetic_Test_test_info_() {
     *RunMachOpsTest_RunTestIntPtrArithmetic_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b1b8);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunTestIntPtrArithmetic".as_ptr(),
@@ -32471,7 +32467,7 @@ pub unsafe fn start_RunMachOpsTest_RunTestIntPtrArithmetic_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -32555,10 +32551,10 @@ impl RunMachOpsTest_RunSpillLotsOfThings_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(accs, [*mut Node; RunMachOpsTest_RunSpillLotsOfThings_Test_TestBody_kInputSize as usize]);
@@ -32591,11 +32587,11 @@ pub static RunMachOpsTest_RunSpillLotsOfThings_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_RunMachOpsTest_RunSpillLotsOfThings_Test_test_info_() {
     *RunMachOpsTest_RunSpillLotsOfThings_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_df33_2df33);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunSpillLotsOfThings".as_ptr(),
@@ -32605,7 +32601,7 @@ pub unsafe fn start_RunMachOpsTest_RunSpillLotsOfThings_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -32690,10 +32686,10 @@ impl RunMachOpsTest_RunSpillConstantsAndParameters_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
             MachineType::Int32(),
         );
@@ -32769,11 +32765,11 @@ pub static RunMachOpsTest_RunSpillConstantsAndParameters_Test_test_info_: rt::La
 
 pub unsafe fn start_RunMachOpsTest_RunSpillConstantsAndParameters_Test_test_info_() {
     *RunMachOpsTest_RunSpillConstantsAndParameters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1205);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunSpillConstantsAndParameters".as_ptr(),
@@ -32783,7 +32779,7 @@ pub unsafe fn start_RunMachOpsTest_RunSpillConstantsAndParameters_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -32869,16 +32865,14 @@ impl RunMachOpsTest_RunNewSpaceConstantsInPhi_Test {
         rt::local!(m, RawMachineAssemblerTester_Tagged_Object);
         RawMachineAssemblerTester_Tagged_Object::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _m = rt::guard(m);
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let true_val =
             FactoryBase::<Factory>::NewHeapNumber::<0>(Isolate::factory(isolate) as *mut FactoryBase<Factory>, 11.2);
         let false_val =
@@ -32933,11 +32927,11 @@ pub static RunMachOpsTest_RunNewSpaceConstantsInPhi_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RunMachOpsTest_RunNewSpaceConstantsInPhi_Test_test_info_() {
     *RunMachOpsTest_RunNewSpaceConstantsInPhi_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f841_2f841);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunNewSpaceConstantsInPhi".as_ptr(),
@@ -32947,7 +32941,7 @@ pub unsafe fn start_RunMachOpsTest_RunNewSpaceConstantsInPhi_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33030,10 +33024,10 @@ impl RunMachOpsTest_RunInt32AddWithOverflowP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Int32BinopTester);
@@ -33074,11 +33068,11 @@ pub static RunMachOpsTest_RunInt32AddWithOverflowP_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunInt32AddWithOverflowP_Test_test_info_() {
     *RunMachOpsTest_RunInt32AddWithOverflowP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3117);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32AddWithOverflowP".as_ptr(),
@@ -33088,7 +33082,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32AddWithOverflowP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33176,10 +33170,10 @@ impl RunMachOpsTest_RunInt32AddWithOverflowImm_Test {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int32(),
                 );
                 let _m = rt::guard(m);
@@ -33213,10 +33207,10 @@ impl RunMachOpsTest_RunInt32AddWithOverflowImm_Test {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int32(),
                 );
                 let _m_2 = rt::guard(m);
@@ -33251,10 +33245,10 @@ impl RunMachOpsTest_RunInt32AddWithOverflowImm_Test {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m_3 = rt::guard(m);
                 let add = RawMachineAssembler::Int32AddWithOverflow(
@@ -33288,11 +33282,11 @@ pub static RunMachOpsTest_RunInt32AddWithOverflowImm_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunMachOpsTest_RunInt32AddWithOverflowImm_Test_test_info_() {
     *RunMachOpsTest_RunInt32AddWithOverflowImm_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3c35);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32AddWithOverflowImm".as_ptr(),
@@ -33302,7 +33296,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32AddWithOverflowImm_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33390,10 +33384,10 @@ impl RunMachOpsTest_RunInt32AddWithOverflowInBranchP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Int32BinopTester);
@@ -33442,11 +33436,11 @@ pub static RunMachOpsTest_RunInt32AddWithOverflowInBranchP_Test_test_info_: rt::
 
 pub unsafe fn start_RunMachOpsTest_RunInt32AddWithOverflowInBranchP_Test_test_info_() {
     *RunMachOpsTest_RunInt32AddWithOverflowInBranchP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7d31);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32AddWithOverflowInBranchP".as_ptr(),
@@ -33456,7 +33450,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32AddWithOverflowInBranchP_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33539,10 +33533,10 @@ impl RunMachOpsTest_RunInt32SubWithOverflowP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Int32BinopTester);
@@ -33583,11 +33577,11 @@ pub static RunMachOpsTest_RunInt32SubWithOverflowP_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunInt32SubWithOverflowP_Test_test_info_() {
     *RunMachOpsTest_RunInt32SubWithOverflowP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_0474_10474);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32SubWithOverflowP".as_ptr(),
@@ -33597,7 +33591,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32SubWithOverflowP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33685,10 +33679,10 @@ impl RunMachOpsTest_RunInt32SubWithOverflowImm_Test {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int32(),
                 );
                 let _m = rt::guard(m);
@@ -33722,10 +33716,10 @@ impl RunMachOpsTest_RunInt32SubWithOverflowImm_Test {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int32(),
                 );
                 let _m_2 = rt::guard(m);
@@ -33760,10 +33754,10 @@ impl RunMachOpsTest_RunInt32SubWithOverflowImm_Test {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m_3 = rt::guard(m);
                 let add = RawMachineAssembler::Int32SubWithOverflow(
@@ -33797,11 +33791,11 @@ pub static RunMachOpsTest_RunInt32SubWithOverflowImm_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunMachOpsTest_RunInt32SubWithOverflowImm_Test_test_info_() {
     *RunMachOpsTest_RunInt32SubWithOverflowImm_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1309);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32SubWithOverflowImm".as_ptr(),
@@ -33811,7 +33805,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32SubWithOverflowImm_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33899,10 +33893,10 @@ impl RunMachOpsTest_RunInt32SubWithOverflowInBranchP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Int32BinopTester);
@@ -33951,11 +33945,11 @@ pub static RunMachOpsTest_RunInt32SubWithOverflowInBranchP_Test_test_info_: rt::
 
 pub unsafe fn start_RunMachOpsTest_RunInt32SubWithOverflowInBranchP_Test_test_info_() {
     *RunMachOpsTest_RunInt32SubWithOverflowInBranchP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eae9);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32SubWithOverflowInBranchP".as_ptr(),
@@ -33965,7 +33959,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32SubWithOverflowInBranchP_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34048,10 +34042,10 @@ impl RunMachOpsTest_RunInt32MulWithOverflowP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Int32BinopTester);
@@ -34094,11 +34088,11 @@ pub static RunMachOpsTest_RunInt32MulWithOverflowP_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunInt32MulWithOverflowP_Test_test_info_() {
     *RunMachOpsTest_RunInt32MulWithOverflowP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_131a);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32MulWithOverflowP".as_ptr(),
@@ -34108,7 +34102,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32MulWithOverflowP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34196,10 +34190,10 @@ impl RunMachOpsTest_RunInt32MulWithOverflowImm_Test {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int32(),
                 );
                 let _m = rt::guard(m);
@@ -34235,10 +34229,10 @@ impl RunMachOpsTest_RunInt32MulWithOverflowImm_Test {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor_MachineType(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     MachineType::Int32(),
                 );
                 let _m_2 = rt::guard(m);
@@ -34275,10 +34269,10 @@ impl RunMachOpsTest_RunInt32MulWithOverflowImm_Test {
                 rt::local!(m, RawMachineAssemblerTester_i32);
                 RawMachineAssemblerTester_i32::ctor(
                     m,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 );
                 let _m_3 = rt::guard(m);
                 let add = RawMachineAssembler::Int32MulWithOverflow(
@@ -34314,11 +34308,11 @@ pub static RunMachOpsTest_RunInt32MulWithOverflowImm_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunMachOpsTest_RunInt32MulWithOverflowImm_Test_test_info_() {
     *RunMachOpsTest_RunInt32MulWithOverflowImm_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_452b);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32MulWithOverflowImm".as_ptr(),
@@ -34328,7 +34322,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32MulWithOverflowImm_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34416,10 +34410,10 @@ impl RunMachOpsTest_RunInt32MulWithOverflowInBranchP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         rt::local!(bt, Int32BinopTester);
@@ -34468,11 +34462,11 @@ pub static RunMachOpsTest_RunInt32MulWithOverflowInBranchP_Test_test_info_: rt::
 
 pub unsafe fn start_RunMachOpsTest_RunInt32MulWithOverflowInBranchP_Test_test_info_() {
     *RunMachOpsTest_RunInt32MulWithOverflowInBranchP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0b78);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunInt32MulWithOverflowInBranchP".as_ptr(),
@@ -34482,7 +34476,7 @@ pub unsafe fn start_RunMachOpsTest_RunInt32MulWithOverflowInBranchP_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34569,10 +34563,10 @@ impl RunMachOpsTest_RunWord64EqualInBranchP_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         if !MachineOperatorBuilder::Is64(RawMachineAssembler::machine(&raw mut (*m).base_RawMachineAssembler)) {
@@ -34624,11 +34618,11 @@ pub static RunMachOpsTest_RunWord64EqualInBranchP_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunWord64EqualInBranchP_Test_test_info_() {
     *RunMachOpsTest_RunWord64EqualInBranchP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3843_73843);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWord64EqualInBranchP".as_ptr(),
@@ -34638,7 +34632,7 @@ pub unsafe fn start_RunMachOpsTest_RunWord64EqualInBranchP_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34724,10 +34718,10 @@ impl RunMachOpsTest_RunChangeInt32ToInt64P_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _m = rt::guard(m);
@@ -34759,11 +34753,11 @@ pub static RunMachOpsTest_RunChangeInt32ToInt64P_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_RunMachOpsTest_RunChangeInt32ToInt64P_Test_test_info_() {
     *RunMachOpsTest_RunChangeInt32ToInt64P_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b69a);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunChangeInt32ToInt64P".as_ptr(),
@@ -34773,7 +34767,7 @@ pub unsafe fn start_RunMachOpsTest_RunChangeInt32ToInt64P_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34859,10 +34853,10 @@ impl RunMachOpsTest_RunChangeUint32ToUint64P_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
         );
         let _m = rt::guard(m);
@@ -34897,11 +34891,11 @@ pub static RunMachOpsTest_RunChangeUint32ToUint64P_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunChangeUint32ToUint64P_Test_test_info_() {
     *RunMachOpsTest_RunChangeUint32ToUint64P_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4918);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunChangeUint32ToUint64P".as_ptr(),
@@ -34911,7 +34905,7 @@ pub unsafe fn start_RunMachOpsTest_RunChangeUint32ToUint64P_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34997,10 +34991,10 @@ impl RunMachOpsTest_RunTruncateInt64ToInt32P_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         RawMachineAssembler::Return(
@@ -35034,11 +35028,11 @@ pub static RunMachOpsTest_RunTruncateInt64ToInt32P_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunTruncateInt64ToInt32P_Test_test_info_() {
     *RunMachOpsTest_RunTruncateInt64ToInt32P_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_70ce);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunTruncateInt64ToInt32P".as_ptr(),
@@ -35048,7 +35042,7 @@ pub unsafe fn start_RunMachOpsTest_RunTruncateInt64ToInt32P_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35267,10 +35261,10 @@ impl RunMachOpsTest_RunTruncateFloat64ToWord32P_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         RawMachineAssembler::Return(
@@ -35308,11 +35302,11 @@ pub static RunMachOpsTest_RunTruncateFloat64ToWord32P_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunMachOpsTest_RunTruncateFloat64ToWord32P_Test_test_info_() {
     *RunMachOpsTest_RunTruncateFloat64ToWord32P_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0e04);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunTruncateFloat64ToWord32P".as_ptr(),
@@ -35322,7 +35316,7 @@ pub unsafe fn start_RunMachOpsTest_RunTruncateFloat64ToWord32P_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35413,10 +35407,10 @@ impl RunMachOpsTest_RunTruncateFloat64ToWord32SignExtension_Test {
         rt::local!(r, BufferedRawMachineAssemblerTester<i32>);
         BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_Isolate_ptr_Zone_ptr_106_96faa(
             r,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _r = rt::guard(r);
         BufferedRawMachineAssemblerTester::<i32>::compiler_Return_Node_ptr_489d4(
@@ -35441,11 +35435,11 @@ pub static RunMachOpsTest_RunTruncateFloat64ToWord32SignExtension_Test_test_info
 
 pub unsafe fn start_RunMachOpsTest_RunTruncateFloat64ToWord32SignExtension_Test_test_info_() {
     *RunMachOpsTest_RunTruncateFloat64ToWord32SignExtension_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_00f9);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunTruncateFloat64ToWord32SignExtension".as_ptr(),
@@ -35455,7 +35449,7 @@ pub unsafe fn start_RunMachOpsTest_RunTruncateFloat64ToWord32SignExtension_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35539,10 +35533,10 @@ impl RunMachOpsTest_RunChangeFloat32ToFloat64_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float32(),
         );
         let _m = rt::guard(m);
@@ -35570,11 +35564,11 @@ pub static RunMachOpsTest_RunChangeFloat32ToFloat64_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RunMachOpsTest_RunChangeFloat32ToFloat64_Test_test_info_() {
     *RunMachOpsTest_RunChangeFloat32ToFloat64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d8d5);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunChangeFloat32ToFloat64".as_ptr(),
@@ -35584,7 +35578,7 @@ pub unsafe fn start_RunMachOpsTest_RunChangeFloat32ToFloat64_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35668,10 +35662,10 @@ impl RunMachOpsTest_RunFloat32Constant_Test {
             rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
             BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_Isolate_ptr_Zone_ptr_106_996fe(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             );
             let _m = rt::guard(m);
             BufferedRawMachineAssemblerTester::<f32>::compiler_Return_Node_ptr_eca1a(
@@ -35692,11 +35686,11 @@ pub static RunMachOpsTest_RunFloat32Constant_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_RunMachOpsTest_RunFloat32Constant_Test_test_info_() {
     *RunMachOpsTest_RunFloat32Constant_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_d44e);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunFloat32Constant".as_ptr(),
@@ -35706,7 +35700,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32Constant_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -35789,10 +35783,10 @@ impl RunMachOpsTest_RunFloat64ExtractLowWord32_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<u32>);
         BufferedRawMachineAssemblerTester::<u32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2039a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -35819,11 +35813,11 @@ pub static RunMachOpsTest_RunFloat64ExtractLowWord32_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64ExtractLowWord32_Test_test_info_() {
     *RunMachOpsTest_RunFloat64ExtractLowWord32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4505);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64ExtractLowWord32".as_ptr(),
@@ -35833,7 +35827,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64ExtractLowWord32_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35916,10 +35910,10 @@ impl RunMachOpsTest_RunFloat64ExtractHighWord32_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<u32>);
         BufferedRawMachineAssemblerTester::<u32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2039a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -35946,11 +35940,11 @@ pub static RunMachOpsTest_RunFloat64ExtractHighWord32_Test_test_info_: rt::Late<
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64ExtractHighWord32_Test_test_info_() {
     *RunMachOpsTest_RunFloat64ExtractHighWord32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_559a);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64ExtractHighWord32".as_ptr(),
@@ -35960,7 +35954,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64ExtractHighWord32_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36040,7 +36034,7 @@ impl RunMachOpsTest_RunFloat64InsertLowWord32_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
-        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64(), MachineType::Int32());
+        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64(), MachineType::Int32());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<f64>::compiler_Return_Node_ptr_06f15(
             m,
@@ -36072,11 +36066,11 @@ pub static RunMachOpsTest_RunFloat64InsertLowWord32_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64InsertLowWord32_Test_test_info_() {
     *RunMachOpsTest_RunFloat64InsertLowWord32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dbb7);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64InsertLowWord32".as_ptr(),
@@ -36086,7 +36080,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64InsertLowWord32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36167,7 +36161,7 @@ impl RunMachOpsTest_RunFloat64InsertHighWord32_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
-        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64(), MachineType::Uint32());
+        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64(), MachineType::Uint32());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<f64>::compiler_Return_Node_ptr_06f15(
             m,
@@ -36201,11 +36195,11 @@ pub static RunMachOpsTest_RunFloat64InsertHighWord32_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64InsertHighWord32_Test_test_info_() {
     *RunMachOpsTest_RunFloat64InsertHighWord32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3b40);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64InsertHighWord32".as_ptr(),
@@ -36215,7 +36209,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64InsertHighWord32_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36297,10 +36291,10 @@ impl RunMachOpsTest_RunFloat32Abs_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
         BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_4a6a2(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float32(),
         );
         let _m = rt::guard(m);
@@ -36328,11 +36322,11 @@ pub static RunMachOpsTest_RunFloat32Abs_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32Abs_Test_test_info_() {
     *RunMachOpsTest_RunFloat32Abs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4637);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32Abs".as_ptr(),
@@ -36342,7 +36336,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32Abs_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36425,10 +36419,10 @@ impl RunMachOpsTest_RunFloat64Abs_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -36456,11 +36450,11 @@ pub static RunMachOpsTest_RunFloat64Abs_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Abs_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Abs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e027);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Abs".as_ptr(),
@@ -36470,7 +36464,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Abs_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36553,10 +36547,10 @@ impl RunMachOpsTest_RunFloat64Acos_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -36584,11 +36578,11 @@ pub static RunMachOpsTest_RunFloat64Acos_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Acos_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Acos_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d736);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Acos".as_ptr(),
@@ -36598,7 +36592,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Acos_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36681,10 +36675,10 @@ impl RunMachOpsTest_RunFloat64Acosh_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -36712,11 +36706,11 @@ pub static RunMachOpsTest_RunFloat64Acosh_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Acosh_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Acosh_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4a61);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Acosh".as_ptr(),
@@ -36726,7 +36720,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Acosh_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36810,10 +36804,10 @@ impl RunMachOpsTest_RunFloat64Asin_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -36841,11 +36835,11 @@ pub static RunMachOpsTest_RunFloat64Asin_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Asin_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Asin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9b1d);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Asin".as_ptr(),
@@ -36855,7 +36849,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Asin_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36938,10 +36932,10 @@ impl RunMachOpsTest_RunFloat64Asinh_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -36969,11 +36963,11 @@ pub static RunMachOpsTest_RunFloat64Asinh_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Asinh_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Asinh_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_db01_4db01);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Asinh".as_ptr(),
@@ -36983,7 +36977,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Asinh_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37067,10 +37061,10 @@ impl RunMachOpsTest_RunFloat64Atan_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -37125,11 +37119,11 @@ pub static RunMachOpsTest_RunFloat64Atan_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Atan_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Atan_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8633);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Atan".as_ptr(),
@@ -37139,7 +37133,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Atan_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37222,10 +37216,10 @@ impl RunMachOpsTest_RunFloat64Atanh_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -37302,11 +37296,11 @@ pub static RunMachOpsTest_RunFloat64Atanh_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Atanh_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Atanh_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_77ad);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Atanh".as_ptr(),
@@ -37316,7 +37310,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Atanh_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37398,7 +37392,7 @@ impl RunMachOpsTest_RunFloat64Atan2_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
-        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64(), MachineType::Float64());
+        BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_MachineType_Isolate_ptr_Zone_ptr_MachineType_MachineType_10_66f81(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64(), MachineType::Float64());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<f64>::compiler_Return_Node_ptr_06f15(
             m,
@@ -37426,11 +37420,11 @@ pub static RunMachOpsTest_RunFloat64Atan2_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Atan2_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Atan2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ee55);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Atan2".as_ptr(),
@@ -37440,7 +37434,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Atan2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37524,10 +37518,10 @@ impl RunMachOpsTest_RunFloat64Cos_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -37568,11 +37562,11 @@ pub static RunMachOpsTest_RunFloat64Cos_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Cos_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Cos_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c84a);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Cos".as_ptr(),
@@ -37582,7 +37576,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Cos_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37665,10 +37659,10 @@ impl RunMachOpsTest_RunFloat64Cosh_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -37709,11 +37703,11 @@ pub static RunMachOpsTest_RunFloat64Cosh_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Cosh_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Cosh_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0cb7);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Cosh".as_ptr(),
@@ -37723,7 +37717,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Cosh_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37806,10 +37800,10 @@ impl RunMachOpsTest_RunFloat64Exp_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -37877,11 +37871,11 @@ pub static RunMachOpsTest_RunFloat64Exp_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Exp_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Exp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fa54);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Exp".as_ptr(),
@@ -37891,7 +37885,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Exp_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37974,10 +37968,10 @@ impl RunMachOpsTest_RunFloat64Expm1_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -38031,11 +38025,11 @@ pub static RunMachOpsTest_RunFloat64Expm1_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Expm1_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Expm1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_343f);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Expm1".as_ptr(),
@@ -38045,7 +38039,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Expm1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38129,10 +38123,10 @@ impl RunMachOpsTest_RunFloat64Log_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -38220,11 +38214,11 @@ pub static RunMachOpsTest_RunFloat64Log_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Log_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Log_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_40cc_640cc);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Log".as_ptr(),
@@ -38234,7 +38228,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Log_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38317,10 +38311,10 @@ impl RunMachOpsTest_RunFloat64Log1p_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -38399,11 +38393,11 @@ pub static RunMachOpsTest_RunFloat64Log1p_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Log1p_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Log1p_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_383c);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Log1p".as_ptr(),
@@ -38413,7 +38407,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Log1p_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38497,10 +38491,10 @@ impl RunMachOpsTest_RunFloat64Log2_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -38588,11 +38582,11 @@ pub static RunMachOpsTest_RunFloat64Log2_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Log2_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Log2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ef9c);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Log2".as_ptr(),
@@ -38602,7 +38596,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Log2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38685,10 +38679,10 @@ impl RunMachOpsTest_RunFloat64Log10_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -38769,11 +38763,11 @@ pub static RunMachOpsTest_RunFloat64Log10_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Log10_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Log10_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0a93);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Log10".as_ptr(),
@@ -38783,7 +38777,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Log10_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38867,10 +38861,10 @@ impl RunMachOpsTest_RunFloat64Cbrt_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -38927,11 +38921,11 @@ pub static RunMachOpsTest_RunFloat64Cbrt_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Cbrt_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Cbrt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4f06);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Cbrt".as_ptr(),
@@ -38941,7 +38935,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Cbrt_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -39024,10 +39018,10 @@ impl RunMachOpsTest_RunFloat64Sin_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -39068,11 +39062,11 @@ pub static RunMachOpsTest_RunFloat64Sin_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Sin_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Sin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e2ef);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Sin".as_ptr(),
@@ -39082,7 +39076,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Sin_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -39165,10 +39159,10 @@ impl RunMachOpsTest_RunFloat64Sinh_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -39209,11 +39203,11 @@ pub static RunMachOpsTest_RunFloat64Sinh_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Sinh_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Sinh_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5c5a);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Sinh".as_ptr(),
@@ -39223,7 +39217,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Sinh_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -39306,10 +39300,10 @@ impl RunMachOpsTest_RunFloat64Tan_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -39350,11 +39344,11 @@ pub static RunMachOpsTest_RunFloat64Tan_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Tan_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Tan_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5837);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Tan".as_ptr(),
@@ -39364,7 +39358,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Tan_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -39447,10 +39441,10 @@ impl RunMachOpsTest_RunFloat64Tanh_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -39491,11 +39485,11 @@ pub static RunMachOpsTest_RunFloat64Tanh_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64Tanh_Test_test_info_() {
     *RunMachOpsTest_RunFloat64Tanh_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_57f4_6686a170858d57f4);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64Tanh".as_ptr(),
@@ -39505,7 +39499,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64Tanh_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -39697,10 +39691,10 @@ impl RunMachOpsTest_RunFloat32RoundDown_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
         BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_4a6a2(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float32(),
         );
         let _m = rt::guard(m);
@@ -39736,11 +39730,11 @@ pub static RunMachOpsTest_RunFloat32RoundDown_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_RunMachOpsTest_RunFloat32RoundDown_Test_test_info_() {
     *RunMachOpsTest_RunFloat32RoundDown_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_7428_d7428);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunFloat32RoundDown".as_ptr(),
@@ -39750,7 +39744,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32RoundDown_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -39832,10 +39826,10 @@ impl RunMachOpsTest_RunFloat64RoundDown1_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -39871,11 +39865,11 @@ pub static RunMachOpsTest_RunFloat64RoundDown1_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_RunMachOpsTest_RunFloat64RoundDown1_Test_test_info_() {
     *RunMachOpsTest_RunFloat64RoundDown1_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_8c08);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunFloat64RoundDown1".as_ptr(),
@@ -39885,7 +39879,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64RoundDown1_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -39967,10 +39961,10 @@ impl RunMachOpsTest_RunFloat64RoundDown2_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -40016,11 +40010,11 @@ pub static RunMachOpsTest_RunFloat64RoundDown2_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_RunMachOpsTest_RunFloat64RoundDown2_Test_test_info_() {
     *RunMachOpsTest_RunFloat64RoundDown2_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b1a7);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunFloat64RoundDown2".as_ptr(),
@@ -40030,7 +40024,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64RoundDown2_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -40112,10 +40106,10 @@ impl RunMachOpsTest_RunFloat32RoundUp_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
         BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_4a6a2(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float32(),
         );
         let _m = rt::guard(m);
@@ -40150,11 +40144,11 @@ pub static RunMachOpsTest_RunFloat32RoundUp_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32RoundUp_Test_test_info_() {
     *RunMachOpsTest_RunFloat32RoundUp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e1ba_3e1ba);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32RoundUp".as_ptr(),
@@ -40164,7 +40158,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32RoundUp_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40248,10 +40242,10 @@ impl RunMachOpsTest_RunFloat64RoundUp_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -40286,11 +40280,11 @@ pub static RunMachOpsTest_RunFloat64RoundUp_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64RoundUp_Test_test_info_() {
     *RunMachOpsTest_RunFloat64RoundUp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1a6d_41a6d);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64RoundUp".as_ptr(),
@@ -40300,7 +40294,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64RoundUp_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40384,10 +40378,10 @@ impl RunMachOpsTest_RunFloat32RoundTiesEven_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
         BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_4a6a2(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float32(),
         );
         let _m = rt::guard(m);
@@ -40422,11 +40416,11 @@ pub static RunMachOpsTest_RunFloat32RoundTiesEven_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32RoundTiesEven_Test_test_info_() {
     *RunMachOpsTest_RunFloat32RoundTiesEven_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_377d_5377d);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32RoundTiesEven".as_ptr(),
@@ -40436,7 +40430,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32RoundTiesEven_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40518,10 +40512,10 @@ impl RunMachOpsTest_RunFloat64RoundTiesEven_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -40556,11 +40550,11 @@ pub static RunMachOpsTest_RunFloat64RoundTiesEven_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64RoundTiesEven_Test_test_info_() {
     *RunMachOpsTest_RunFloat64RoundTiesEven_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8362);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64RoundTiesEven".as_ptr(),
@@ -40570,7 +40564,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64RoundTiesEven_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40652,10 +40646,10 @@ impl RunMachOpsTest_RunFloat32RoundTruncate_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
         BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_4a6a2(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float32(),
         );
         let _m = rt::guard(m);
@@ -40690,11 +40684,11 @@ pub static RunMachOpsTest_RunFloat32RoundTruncate_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunFloat32RoundTruncate_Test_test_info_() {
     *RunMachOpsTest_RunFloat32RoundTruncate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8494);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat32RoundTruncate".as_ptr(),
@@ -40704,7 +40698,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat32RoundTruncate_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40786,10 +40780,10 @@ impl RunMachOpsTest_RunFloat64RoundTruncate_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -40826,11 +40820,11 @@ pub static RunMachOpsTest_RunFloat64RoundTruncate_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64RoundTruncate_Test_test_info_() {
     *RunMachOpsTest_RunFloat64RoundTruncate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_284a);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64RoundTruncate".as_ptr(),
@@ -40840,7 +40834,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64RoundTruncate_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40922,10 +40916,10 @@ impl RunMachOpsTest_RunFloat64RoundTiesAway_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -40962,11 +40956,11 @@ pub static RunMachOpsTest_RunFloat64RoundTiesAway_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunFloat64RoundTiesAway_Test_test_info_() {
     *RunMachOpsTest_RunFloat64RoundTiesAway_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f6ed);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunFloat64RoundTiesAway".as_ptr(),
@@ -40976,7 +40970,7 @@ pub unsafe fn start_RunMachOpsTest_RunFloat64RoundTiesAway_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41082,10 +41076,10 @@ impl RunMachOpsTest_RunCallCFunction0_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let function = RawMachineAssembler::LoadFromPointer(
@@ -41114,11 +41108,11 @@ pub static RunMachOpsTest_RunCallCFunction0_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunMachOpsTest_RunCallCFunction0_Test_test_info_() {
     *RunMachOpsTest_RunCallCFunction0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ed6c);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallCFunction0".as_ptr(),
@@ -41128,7 +41122,7 @@ pub unsafe fn start_RunMachOpsTest_RunCallCFunction0_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41213,10 +41207,10 @@ impl RunMachOpsTest_RunCallCFunction1_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _m = rt::guard(m);
@@ -41254,11 +41248,11 @@ pub static RunMachOpsTest_RunCallCFunction1_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunMachOpsTest_RunCallCFunction1_Test_test_info_() {
     *RunMachOpsTest_RunCallCFunction1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c2f9);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallCFunction1".as_ptr(),
@@ -41268,7 +41262,7 @@ pub unsafe fn start_RunMachOpsTest_RunCallCFunction1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41353,10 +41347,10 @@ impl RunMachOpsTest_RunCallCFunction2_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
             MachineType::Int32(),
         );
@@ -41403,11 +41397,11 @@ pub static RunMachOpsTest_RunCallCFunction2_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunMachOpsTest_RunCallCFunction2_Test_test_info_() {
     *RunMachOpsTest_RunCallCFunction2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e694);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallCFunction2".as_ptr(),
@@ -41417,7 +41411,7 @@ pub unsafe fn start_RunMachOpsTest_RunCallCFunction2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41502,10 +41496,10 @@ impl RunMachOpsTest_RunCallCFunction8_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _m = rt::guard(m);
@@ -41548,11 +41542,11 @@ pub static RunMachOpsTest_RunCallCFunction8_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunMachOpsTest_RunCallCFunction8_Test_test_info_() {
     *RunMachOpsTest_RunCallCFunction8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d26e);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallCFunction8".as_ptr(),
@@ -41562,7 +41556,7 @@ pub unsafe fn start_RunMachOpsTest_RunCallCFunction8_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41647,10 +41641,10 @@ impl RunMachOpsTest_RunCallCFunction9_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _m = rt::guard(m);
@@ -41750,11 +41744,11 @@ pub static RunMachOpsTest_RunCallCFunction9_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunMachOpsTest_RunCallCFunction9_Test_test_info_() {
     *RunMachOpsTest_RunCallCFunction9_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_190b);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallCFunction9".as_ptr(),
@@ -41764,7 +41758,7 @@ pub unsafe fn start_RunMachOpsTest_RunCallCFunction9_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41911,10 +41905,10 @@ impl RunMachOpsTest_RunCallDoubleCFunction0_Test {
         rt::local!(m, RawMachineAssemblerTester_f64);
         RawMachineAssemblerTester_f64::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let ref_ = ExternalRefFromFunc::<RawMachineAssemblerTester_f64>(
@@ -41938,11 +41932,11 @@ pub static RunMachOpsTest_RunCallDoubleCFunction0_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunCallDoubleCFunction0_Test_test_info_() {
     *RunMachOpsTest_RunCallDoubleCFunction0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a9b6_2a9b6);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallDoubleCFunction0".as_ptr(),
@@ -41952,7 +41946,7 @@ pub unsafe fn start_RunMachOpsTest_RunCallDoubleCFunction0_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -42034,10 +42028,10 @@ impl RunMachOpsTest_RunCallDoubleCFunction1_Test {
         rt::local!(m, RawMachineAssemblerTester_f64);
         RawMachineAssemblerTester_f64::ctor_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
         );
         let _m = rt::guard(m);
@@ -42069,11 +42063,11 @@ pub static RunMachOpsTest_RunCallDoubleCFunction1_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunCallDoubleCFunction1_Test_test_info_() {
     *RunMachOpsTest_RunCallDoubleCFunction1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2eb5);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallDoubleCFunction1".as_ptr(),
@@ -42083,7 +42077,7 @@ pub unsafe fn start_RunMachOpsTest_RunCallDoubleCFunction1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -42165,10 +42159,10 @@ impl RunMachOpsTest_RunCallDoubleCFunction2_Test {
         rt::local!(m, RawMachineAssemblerTester_f64);
         RawMachineAssemblerTester_f64::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
             MachineType::Float64(),
         );
@@ -42211,11 +42205,11 @@ pub static RunMachOpsTest_RunCallDoubleCFunction2_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunCallDoubleCFunction2_Test_test_info_() {
     *RunMachOpsTest_RunCallDoubleCFunction2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_190e);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallDoubleCFunction2".as_ptr(),
@@ -42225,7 +42219,7 @@ pub unsafe fn start_RunMachOpsTest_RunCallDoubleCFunction2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -42307,10 +42301,10 @@ impl RunMachOpsTest_RunCallDoubleCFunction8_Test {
         rt::local!(m, RawMachineAssemblerTester_f64);
         RawMachineAssemblerTester_f64::ctor_MachineType_f578(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
             MachineType::Float64(),
             MachineType::Float64(),
@@ -42358,11 +42352,11 @@ pub static RunMachOpsTest_RunCallDoubleCFunction8_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunCallDoubleCFunction8_Test_test_info_() {
     *RunMachOpsTest_RunCallDoubleCFunction8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4d4d_04d4d);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallDoubleCFunction8".as_ptr(),
@@ -42372,7 +42366,7 @@ pub unsafe fn start_RunMachOpsTest_RunCallDoubleCFunction8_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -42454,10 +42448,10 @@ impl RunMachOpsTest_RunCallDoubleCFunction9_Test {
         rt::local!(m, RawMachineAssemblerTester_f64);
         RawMachineAssemblerTester_f64::ctor_MachineType_6a6f(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
             MachineType::Float64(),
             MachineType::Float64(),
@@ -42563,11 +42557,11 @@ pub static RunMachOpsTest_RunCallDoubleCFunction9_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunCallDoubleCFunction9_Test_test_info_() {
     *RunMachOpsTest_RunCallDoubleCFunction9_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d726);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallDoubleCFunction9".as_ptr(),
@@ -42577,7 +42571,7 @@ pub unsafe fn start_RunMachOpsTest_RunCallDoubleCFunction9_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -42659,10 +42653,10 @@ impl RunMachOpsTest_RunCallDoubleCFunction10_Test {
         rt::local!(m, RawMachineAssemblerTester_f64);
         RawMachineAssemblerTester_f64::ctor_MachineType_0102(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Float64(),
             MachineType::Float64(),
             MachineType::Float64(),
@@ -42756,11 +42750,11 @@ pub static RunMachOpsTest_RunCallDoubleCFunction10_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunCallDoubleCFunction10_Test_test_info_() {
     *RunMachOpsTest_RunCallDoubleCFunction10_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1e44);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallDoubleCFunction10".as_ptr(),
@@ -42770,7 +42764,7 @@ pub unsafe fn start_RunMachOpsTest_RunCallDoubleCFunction10_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -42852,10 +42846,10 @@ impl RunMachOpsTest_RunCallIntCFunction10_Test {
         rt::local!(m, RawMachineAssemblerTester_f64);
         RawMachineAssemblerTester_f64::ctor_MachineType_0102(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int64(),
             MachineType::Int64(),
             MachineType::Int64(),
@@ -42938,11 +42932,11 @@ pub static RunMachOpsTest_RunCallIntCFunction10_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_RunMachOpsTest_RunCallIntCFunction10_Test_test_info_() {
     *RunMachOpsTest_RunCallIntCFunction10_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_12a5_f12a5);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunCallIntCFunction10".as_ptr(),
@@ -42952,7 +42946,7 @@ pub unsafe fn start_RunMachOpsTest_RunCallIntCFunction10_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -43035,7 +43029,7 @@ impl RunMachOpsTest_RunChangeFloat64ToInt64_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<isize>);
-        BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2fd95(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64());
+        BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2fd95(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<isize>::compiler_Return_Node_ptr_c3d1a(
             m,
@@ -43061,11 +43055,11 @@ pub static RunMachOpsTest_RunChangeFloat64ToInt64_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunChangeFloat64ToInt64_Test_test_info_() {
     *RunMachOpsTest_RunChangeFloat64ToInt64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2ab9);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunChangeFloat64ToInt64".as_ptr(),
@@ -43075,7 +43069,7 @@ pub unsafe fn start_RunMachOpsTest_RunChangeFloat64ToInt64_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -43157,10 +43151,10 @@ impl RunMachOpsTest_RunChangeInt64ToFloat64_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int64(),
         );
         let _m = rt::guard(m);
@@ -43187,11 +43181,11 @@ pub static RunMachOpsTest_RunChangeInt64ToFloat64_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunChangeInt64ToFloat64_Test_test_info_() {
     *RunMachOpsTest_RunChangeInt64ToFloat64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fdd0);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunChangeInt64ToFloat64".as_ptr(),
@@ -43201,7 +43195,7 @@ pub unsafe fn start_RunMachOpsTest_RunChangeInt64ToFloat64_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -43285,10 +43279,10 @@ impl RunMachOpsTest_RunBitcastInt64ToFloat64_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         RawMachineAssembler::StoreToPointer(
@@ -43326,11 +43320,11 @@ pub static RunMachOpsTest_RunBitcastInt64ToFloat64_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunBitcastInt64ToFloat64_Test_test_info_() {
     *RunMachOpsTest_RunBitcastInt64ToFloat64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c77);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunBitcastInt64ToFloat64".as_ptr(),
@@ -43340,7 +43334,7 @@ pub unsafe fn start_RunMachOpsTest_RunBitcastInt64ToFloat64_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -43420,7 +43414,7 @@ impl RunMachOpsTest_RunBitcastFloat64ToInt64_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<isize>);
-        BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2fd95(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64());
+        BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2fd95(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<isize>::compiler_Return_Node_ptr_c3d1a(
             m,
@@ -43444,11 +43438,11 @@ pub static RunMachOpsTest_RunBitcastFloat64ToInt64_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunBitcastFloat64ToInt64_Test_test_info_() {
     *RunMachOpsTest_RunBitcastFloat64ToInt64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_916d);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunBitcastFloat64ToInt64".as_ptr(),
@@ -43458,7 +43452,7 @@ pub unsafe fn start_RunMachOpsTest_RunBitcastFloat64ToInt64_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -43541,7 +43535,7 @@ impl RunMachOpsTest_RunTryTruncateFloat32ToInt64WithoutCheck_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<isize>);
-        BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2fd95(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float32());
+        BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2fd95(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float32());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<isize>::compiler_Return_Node_ptr_c3d1a(
             m,
@@ -43573,11 +43567,11 @@ pub static RunMachOpsTest_RunTryTruncateFloat32ToInt64WithoutCheck_Test_test_inf
 
 pub unsafe fn start_RunMachOpsTest_RunTryTruncateFloat32ToInt64WithoutCheck_Test_test_info_() {
     *RunMachOpsTest_RunTryTruncateFloat32ToInt64WithoutCheck_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b4ee);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunTryTruncateFloat32ToInt64WithoutCheck".as_ptr(),
@@ -43587,7 +43581,7 @@ pub unsafe fn start_RunMachOpsTest_RunTryTruncateFloat32ToInt64WithoutCheck_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -43672,7 +43666,7 @@ impl RunMachOpsTest_RunTryTruncateFloat32ToInt64WithCheck_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut success: isize = 0;
         rt::local!(m, BufferedRawMachineAssemblerTester<isize>);
-        BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2fd95(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float32());
+        BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2fd95(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float32());
         let _m = rt::guard(m);
         let trunc = RawMachineAssembler::TryTruncateFloat32ToInt64(
             &raw mut (*m).base.base_RawMachineAssembler,
@@ -43711,11 +43705,11 @@ pub static RunMachOpsTest_RunTryTruncateFloat32ToInt64WithCheck_Test_test_info_:
 
 pub unsafe fn start_RunMachOpsTest_RunTryTruncateFloat32ToInt64WithCheck_Test_test_info_() {
     *RunMachOpsTest_RunTryTruncateFloat32ToInt64WithCheck_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3f86);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunTryTruncateFloat32ToInt64WithCheck".as_ptr(),
@@ -43725,7 +43719,7 @@ pub unsafe fn start_RunMachOpsTest_RunTryTruncateFloat32ToInt64WithCheck_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -43810,7 +43804,7 @@ impl RunMachOpsTest_RunTryTruncateFloat64ToInt64WithoutCheck_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<isize>);
-        BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2fd95(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64());
+        BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2fd95(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<isize>::compiler_Return_Node_ptr_c3d1a(
             m,
@@ -43842,11 +43836,11 @@ pub static RunMachOpsTest_RunTryTruncateFloat64ToInt64WithoutCheck_Test_test_inf
 
 pub unsafe fn start_RunMachOpsTest_RunTryTruncateFloat64ToInt64WithoutCheck_Test_test_info_() {
     *RunMachOpsTest_RunTryTruncateFloat64ToInt64WithoutCheck_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d4c5);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunTryTruncateFloat64ToInt64WithoutCheck".as_ptr(),
@@ -43856,7 +43850,7 @@ pub unsafe fn start_RunMachOpsTest_RunTryTruncateFloat64ToInt64WithoutCheck_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -43941,7 +43935,7 @@ impl RunMachOpsTest_RunTryTruncateFloat64ToInt64WithCheck_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut success: isize = 0;
         rt::local!(m, BufferedRawMachineAssemblerTester<isize>);
-        BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2fd95(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64());
+        BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2fd95(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64());
         let _m = rt::guard(m);
         let trunc = RawMachineAssembler::TryTruncateFloat64ToInt64(
             &raw mut (*m).base.base_RawMachineAssembler,
@@ -43981,11 +43975,11 @@ pub static RunMachOpsTest_RunTryTruncateFloat64ToInt64WithCheck_Test_test_info_:
 
 pub unsafe fn start_RunMachOpsTest_RunTryTruncateFloat64ToInt64WithCheck_Test_test_info_() {
     *RunMachOpsTest_RunTryTruncateFloat64ToInt64WithCheck_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2f00);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunTryTruncateFloat64ToInt64WithCheck".as_ptr(),
@@ -43995,7 +43989,7 @@ pub unsafe fn start_RunMachOpsTest_RunTryTruncateFloat64ToInt64WithCheck_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -44080,7 +44074,7 @@ impl RunMachOpsTest_RunTryTruncateFloat32ToUint64WithoutCheck_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<usize>);
-        BufferedRawMachineAssemblerTester::<usize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_da070(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float32());
+        BufferedRawMachineAssemblerTester::<usize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_da070(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float32());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<usize>::compiler_Return_Node_ptr_a2816(
             m,
@@ -44114,11 +44108,11 @@ pub static RunMachOpsTest_RunTryTruncateFloat32ToUint64WithoutCheck_Test_test_in
 
 pub unsafe fn start_RunMachOpsTest_RunTryTruncateFloat32ToUint64WithoutCheck_Test_test_info_() {
     *RunMachOpsTest_RunTryTruncateFloat32ToUint64WithoutCheck_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d38a);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunTryTruncateFloat32ToUint64WithoutCheck".as_ptr(),
@@ -44128,7 +44122,7 @@ pub unsafe fn start_RunMachOpsTest_RunTryTruncateFloat32ToUint64WithoutCheck_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -44213,7 +44207,7 @@ impl RunMachOpsTest_RunTryTruncateFloat32ToUint64WithCheck_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut success: isize = 0;
         rt::local!(m, BufferedRawMachineAssemblerTester<usize>);
-        BufferedRawMachineAssemblerTester::<usize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_da070(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float32());
+        BufferedRawMachineAssemblerTester::<usize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_da070(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float32());
         let _m = rt::guard(m);
         let trunc = RawMachineAssembler::TryTruncateFloat32ToUint64(
             &raw mut (*m).base.base_RawMachineAssembler,
@@ -44253,11 +44247,11 @@ pub static RunMachOpsTest_RunTryTruncateFloat32ToUint64WithCheck_Test_test_info_
 
 pub unsafe fn start_RunMachOpsTest_RunTryTruncateFloat32ToUint64WithCheck_Test_test_info_() {
     *RunMachOpsTest_RunTryTruncateFloat32ToUint64WithCheck_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0d0c);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunTryTruncateFloat32ToUint64WithCheck".as_ptr(),
@@ -44267,7 +44261,7 @@ pub unsafe fn start_RunMachOpsTest_RunTryTruncateFloat32ToUint64WithCheck_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -44352,7 +44346,7 @@ impl RunMachOpsTest_RunTryTruncateFloat64ToUint64WithoutCheck_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<usize>);
-        BufferedRawMachineAssemblerTester::<usize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_da070(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64());
+        BufferedRawMachineAssemblerTester::<usize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_da070(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<usize>::compiler_Return_Node_ptr_a2816(
             m,
@@ -44384,11 +44378,11 @@ pub static RunMachOpsTest_RunTryTruncateFloat64ToUint64WithoutCheck_Test_test_in
 
 pub unsafe fn start_RunMachOpsTest_RunTryTruncateFloat64ToUint64WithoutCheck_Test_test_info_() {
     *RunMachOpsTest_RunTryTruncateFloat64ToUint64WithoutCheck_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2032);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunTryTruncateFloat64ToUint64WithoutCheck".as_ptr(),
@@ -44398,7 +44392,7 @@ pub unsafe fn start_RunMachOpsTest_RunTryTruncateFloat64ToUint64WithoutCheck_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -44483,7 +44477,7 @@ impl RunMachOpsTest_RunTryTruncateFloat64ToUint64WithCheck_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut success: isize = 0;
         rt::local!(m, BufferedRawMachineAssemblerTester<isize>);
-        BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2fd95(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Float64());
+        BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2fd95(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Float64());
         let _m = rt::guard(m);
         let trunc = RawMachineAssembler::TryTruncateFloat64ToUint64(
             &raw mut (*m).base.base_RawMachineAssembler,
@@ -44523,11 +44517,11 @@ pub static RunMachOpsTest_RunTryTruncateFloat64ToUint64WithCheck_Test_test_info_
 
 pub unsafe fn start_RunMachOpsTest_RunTryTruncateFloat64ToUint64WithCheck_Test_test_info_() {
     *RunMachOpsTest_RunTryTruncateFloat64ToUint64WithCheck_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ccb8);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunTryTruncateFloat64ToUint64WithCheck".as_ptr(),
@@ -44537,7 +44531,7 @@ pub unsafe fn start_RunMachOpsTest_RunTryTruncateFloat64ToUint64WithCheck_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -44621,10 +44615,10 @@ impl RunMachOpsTest_RunRoundInt64ToFloat32_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
         BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_4a6a2(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int64(),
         );
         let _m = rt::guard(m);
@@ -44650,11 +44644,11 @@ pub static RunMachOpsTest_RunRoundInt64ToFloat32_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_RunMachOpsTest_RunRoundInt64ToFloat32_Test_test_info_() {
     *RunMachOpsTest_RunRoundInt64ToFloat32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9020);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunRoundInt64ToFloat32".as_ptr(),
@@ -44664,7 +44658,7 @@ pub unsafe fn start_RunMachOpsTest_RunRoundInt64ToFloat32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -44746,10 +44740,10 @@ impl RunMachOpsTest_RunRoundInt64ToFloat64_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int64(),
         );
         let _m = rt::guard(m);
@@ -44775,11 +44769,11 @@ pub static RunMachOpsTest_RunRoundInt64ToFloat64_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_RunMachOpsTest_RunRoundInt64ToFloat64_Test_test_info_() {
     *RunMachOpsTest_RunRoundInt64ToFloat64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3e1f);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunRoundInt64ToFloat64".as_ptr(),
@@ -44789,7 +44783,7 @@ pub unsafe fn start_RunMachOpsTest_RunRoundInt64ToFloat64_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -45113,10 +45107,10 @@ impl RunMachOpsTest_RunRoundUint64ToFloat64_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f64>);
         BufferedRawMachineAssemblerTester::<f64>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_edc2a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint64(),
         );
         let _m = rt::guard(m);
@@ -45151,11 +45145,11 @@ pub static RunMachOpsTest_RunRoundUint64ToFloat64_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunRoundUint64ToFloat64_Test_test_info_() {
     *RunMachOpsTest_RunRoundUint64ToFloat64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9770);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunRoundUint64ToFloat64".as_ptr(),
@@ -45165,7 +45159,7 @@ pub unsafe fn start_RunMachOpsTest_RunRoundUint64ToFloat64_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -45410,10 +45404,10 @@ impl RunMachOpsTest_RunRoundUint64ToFloat32_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
         BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_4a6a2(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint64(),
         );
         let _m = rt::guard(m);
@@ -45448,11 +45442,11 @@ pub static RunMachOpsTest_RunRoundUint64ToFloat32_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunRoundUint64ToFloat32_Test_test_info_() {
     *RunMachOpsTest_RunRoundUint64ToFloat32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f4bb);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunRoundUint64ToFloat32".as_ptr(),
@@ -45462,7 +45456,7 @@ pub unsafe fn start_RunMachOpsTest_RunRoundUint64ToFloat32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -45552,10 +45546,10 @@ impl RunMachOpsTest_RunBitcastFloat32ToInt32_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         RawMachineAssembler::Return(
@@ -45587,11 +45581,11 @@ pub static RunMachOpsTest_RunBitcastFloat32ToInt32_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunBitcastFloat32ToInt32_Test_test_info_() {
     *RunMachOpsTest_RunBitcastFloat32ToInt32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_38f3);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunBitcastFloat32ToInt32".as_ptr(),
@@ -45601,7 +45595,7 @@ pub unsafe fn start_RunMachOpsTest_RunBitcastFloat32ToInt32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -45683,10 +45677,10 @@ impl RunMachOpsTest_RunRoundInt32ToFloat32_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
         BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_4a6a2(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _m = rt::guard(m);
@@ -45714,11 +45708,11 @@ pub static RunMachOpsTest_RunRoundInt32ToFloat32_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_RunMachOpsTest_RunRoundInt32ToFloat32_Test_test_info_() {
     *RunMachOpsTest_RunRoundInt32ToFloat32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f7ae);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunRoundInt32ToFloat32".as_ptr(),
@@ -45728,7 +45722,7 @@ pub unsafe fn start_RunMachOpsTest_RunRoundInt32ToFloat32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -45810,10 +45804,10 @@ impl RunMachOpsTest_RunRoundUint32ToFloat32_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<f32>);
         BufferedRawMachineAssemblerTester::<f32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_4a6a2(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Uint32(),
         );
         let _m = rt::guard(m);
@@ -45841,11 +45835,11 @@ pub static RunMachOpsTest_RunRoundUint32ToFloat32_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunMachOpsTest_RunRoundUint32ToFloat32_Test_test_info_() {
     *RunMachOpsTest_RunRoundUint32ToFloat32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ef62);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunRoundUint32ToFloat32".as_ptr(),
@@ -45855,7 +45849,7 @@ pub unsafe fn start_RunMachOpsTest_RunRoundUint32ToFloat32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -45939,10 +45933,10 @@ impl RunMachOpsTest_RunBitcastInt32ToFloat32_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         RawMachineAssembler::StoreToPointer(
@@ -45980,11 +45974,11 @@ pub static RunMachOpsTest_RunBitcastInt32ToFloat32_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunMachOpsTest_RunBitcastInt32ToFloat32_Test_test_info_() {
     *RunMachOpsTest_RunBitcastInt32ToFloat32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_05e4_d05e4);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunBitcastInt32ToFloat32".as_ptr(),
@@ -45994,7 +45988,7 @@ pub unsafe fn start_RunMachOpsTest_RunBitcastInt32ToFloat32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -46076,10 +46070,10 @@ impl RunMachOpsTest_RunComputedCodeObject_Test {
         rt::local!(a, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             a,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _a = rt::guard(a);
         RawMachineAssembler::Return(
@@ -46092,10 +46086,10 @@ impl RunMachOpsTest_RunComputedCodeObject_Test {
         rt::local!(b, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             b,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _b = rt::guard(b);
         RawMachineAssembler::Return(
@@ -46108,10 +46102,10 @@ impl RunMachOpsTest_RunComputedCodeObject_Test {
         rt::local!(r, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             r,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _r = rt::guard(r);
@@ -46133,9 +46127,7 @@ impl RunMachOpsTest_RunComputedCodeObject_Test {
             &raw mut (*r).base_RawMachineAssembler,
             Handle::<HeapObject>::new_T_172::<Code>(indirect_handle_Isolate_ptr::<Code>(
                 RawMachineAssemblerTester_i32::GetCode(a),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             )),
         );
         RawMachineAssembler::Goto(&raw mut (*r).base_RawMachineAssembler, &raw mut merge);
@@ -46144,9 +46136,7 @@ impl RunMachOpsTest_RunComputedCodeObject_Test {
             &raw mut (*r).base_RawMachineAssembler,
             Handle::<HeapObject>::new_T_172::<Code>(indirect_handle_Isolate_ptr::<Code>(
                 RawMachineAssemblerTester_i32::GetCode(b),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             )),
         );
         RawMachineAssembler::Goto(&raw mut (*r).base_RawMachineAssembler, &raw mut merge);
@@ -46162,10 +46152,12 @@ impl RunMachOpsTest_RunComputedCodeObject_Test {
         rt::local!(sig, CSignatureOf_i32);
         CSignatureOf_i32::ctor(sig);
         let c = Linkage::GetSimplifiedCDescriptor(
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             &raw const (*sig).base.base,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
         );
         let mut ret_: [LinkageLocation; 1] = [CallDescriptor::GetReturnLocation(c, 0)];
         let mut loc = Signature::<LinkageLocation>::new(1, 0, &raw mut ret_ as *const LinkageLocation);
@@ -46179,17 +46171,19 @@ impl RunMachOpsTest_RunComputedCodeObject_Test {
         // callee saved
         // callee saved FP
         let call_descriptor = Zone::New_CallDescriptor(
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             CallDescriptor::kCallCodeObject,
             kCodeEntrypointTagForTesting,
             MachineType::AnyTagged(),
             CallDescriptor::GetInputLocation(c, 0),
             &raw mut loc,
             0,
-            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             CallDescriptor::CalleeSavedRegisters(c),
             CallDescriptor::CalleeSavedFPRegisters(c),
-            Flags::<u32, u32>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
             c"c-call-as-code".as_ptr(),
             RegListBase::<Register>::new(),
             0,
@@ -46217,11 +46211,11 @@ pub static RunMachOpsTest_RunComputedCodeObject_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_RunMachOpsTest_RunComputedCodeObject_Test_test_info_() {
     *RunMachOpsTest_RunComputedCodeObject_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_4516);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RunComputedCodeObject".as_ptr(),
@@ -46231,7 +46225,7 @@ pub unsafe fn start_RunMachOpsTest_RunComputedCodeObject_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -46313,10 +46307,10 @@ impl RunMachOpsTest_ParentFramePointer_Test {
         rt::local!(r, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType(
             r,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _r = rt::guard(r);
@@ -46360,11 +46354,11 @@ pub static RunMachOpsTest_ParentFramePointer_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_RunMachOpsTest_ParentFramePointer_Test_test_info_() {
     *RunMachOpsTest_ParentFramePointer_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_70c9_f70c9);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ParentFramePointer".as_ptr(),
@@ -46374,7 +46368,7 @@ pub unsafe fn start_RunMachOpsTest_ParentFramePointer_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -46455,7 +46449,7 @@ impl RunMachOpsTest_Regression5923_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::local!(m, BufferedRawMachineAssemblerTester<isize>);
-            BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2fd95(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Int64());
+            BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2fd95(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Int64());
             let _m = rt::guard(m);
             BufferedRawMachineAssemblerTester::<isize>::compiler_Return_Node_ptr_c3d1a(
                 m,
@@ -46477,7 +46471,7 @@ impl RunMachOpsTest_Regression5923_Test {
         }
         {
             rt::local!(m, BufferedRawMachineAssemblerTester<isize>);
-            BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2fd95(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Int64());
+            BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2fd95(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Int64());
             let _m_2 = rt::guard(m);
             BufferedRawMachineAssemblerTester::<isize>::compiler_Return_Node_ptr_c3d1a(
                 m,
@@ -46504,11 +46498,11 @@ pub static RunMachOpsTest_Regression5923_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_Regression5923_Test_test_info_() {
     *RunMachOpsTest_Regression5923_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0737);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regression5923".as_ptr(),
@@ -46518,7 +46512,7 @@ pub unsafe fn start_RunMachOpsTest_Regression5923_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -46599,7 +46593,7 @@ impl RunMachOpsTest_Regression5951_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(m, BufferedRawMachineAssemblerTester<isize>);
-        BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2fd95(m, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), MachineType::Int64());
+        BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2fd95(m, TestWithIsolate::i_isolate(this as *const TestWithIsolate), WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>), MachineType::Int64());
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<isize>::compiler_Return_Node_ptr_c3d1a(
             m,
@@ -46626,11 +46620,11 @@ pub static RunMachOpsTest_Regression5951_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_Regression5951_Test_test_info_() {
     *RunMachOpsTest_Regression5951_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_7c2a_f7c2a);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regression5951".as_ptr(),
@@ -46640,7 +46634,7 @@ pub unsafe fn start_RunMachOpsTest_Regression5951_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -46723,10 +46717,10 @@ impl RunMachOpsTest_Regression6046a_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<isize>);
         BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_Isolate_ptr_Zone_ptr_106_bb630(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<isize>::compiler_Return_Node_ptr_c3d1a(
@@ -46750,11 +46744,11 @@ pub static RunMachOpsTest_Regression6046a_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunMachOpsTest_Regression6046a_Test_test_info_() {
     *RunMachOpsTest_Regression6046a_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0980);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regression6046a".as_ptr(),
@@ -46764,7 +46758,7 @@ pub unsafe fn start_RunMachOpsTest_Regression6046a_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -46848,10 +46842,10 @@ impl RunMachOpsTest_Regression6122_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<isize>);
         BufferedRawMachineAssemblerTester::<isize>::compiler_ctor_Isolate_ptr_Zone_ptr_106_bb630(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<isize>::compiler_Return_Node_ptr_c3d1a(
@@ -46875,11 +46869,11 @@ pub static RunMachOpsTest_Regression6122_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_Regression6122_Test_test_info_() {
     *RunMachOpsTest_Regression6122_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9c56);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regression6122".as_ptr(),
@@ -46889,7 +46883,7 @@ pub unsafe fn start_RunMachOpsTest_Regression6122_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -46972,10 +46966,10 @@ impl RunMachOpsTest_Regression6046b_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
         BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_Isolate_ptr_Zone_ptr_106_96faa(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<i32>::compiler_Return_Node_ptr_489d4(
@@ -47000,11 +46994,11 @@ pub static RunMachOpsTest_Regression6046b_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunMachOpsTest_Regression6046b_Test_test_info_() {
     *RunMachOpsTest_Regression6046b_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dbdd);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regression6046b".as_ptr(),
@@ -47014,7 +47008,7 @@ pub unsafe fn start_RunMachOpsTest_Regression6046b_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47098,10 +47092,10 @@ impl RunMachOpsTest_Regression6122b_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
         BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_Isolate_ptr_Zone_ptr_106_96faa(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<i32>::compiler_Return_Node_ptr_489d4(
@@ -47126,11 +47120,11 @@ pub static RunMachOpsTest_Regression6122b_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunMachOpsTest_Regression6122b_Test_test_info_() {
     *RunMachOpsTest_Regression6122b_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7a04);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regression6122b".as_ptr(),
@@ -47140,7 +47134,7 @@ pub unsafe fn start_RunMachOpsTest_Regression6122b_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47224,10 +47218,10 @@ impl RunMachOpsTest_Regression6028_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
         BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_Isolate_ptr_Zone_ptr_106_96faa(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         BufferedRawMachineAssemblerTester::<i32>::compiler_Return_Node_ptr_489d4(
@@ -47256,11 +47250,11 @@ pub static RunMachOpsTest_Regression6028_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_RunMachOpsTest_Regression6028_Test_test_info_() {
     *RunMachOpsTest_Regression6028_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_94a8);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regression6028".as_ptr(),
@@ -47270,7 +47264,7 @@ pub unsafe fn start_RunMachOpsTest_Regression6028_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47353,10 +47347,10 @@ impl RunMachOpsTest_Regression5951_32bit_Test {
         rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
         BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_8f6c9(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Int32(),
         );
         let _m = rt::guard(m);
@@ -47386,11 +47380,11 @@ pub static RunMachOpsTest_Regression5951_32bit_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_RunMachOpsTest_Regression5951_32bit_Test_test_info_() {
     *RunMachOpsTest_Regression5951_32bit_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_35c0);
-            string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Regression5951_32bit".as_ptr(),
@@ -47400,7 +47394,7 @@ pub unsafe fn start_RunMachOpsTest_Regression5951_32bit_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -47482,10 +47476,10 @@ impl RunMachOpsTest_Regression738952_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let mut sentinel: i32 = 1234;
@@ -47521,11 +47515,11 @@ pub static RunMachOpsTest_Regression738952_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_RunMachOpsTest_Regression738952_Test_test_info_() {
     *RunMachOpsTest_Regression738952_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_469c);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regression738952".as_ptr(),
@@ -47535,7 +47529,7 @@ pub unsafe fn start_RunMachOpsTest_Regression738952_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47621,10 +47615,10 @@ impl RunMachOpsTest_Regression12373_Test {
             rt::local!(m, RawMachineAssemblerTester_isize);
             RawMachineAssemblerTester_isize::ctor_MachineType_MachineType(
                 m,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int64(),
                 MachineType::Int64(),
             );
@@ -47632,10 +47626,10 @@ impl RunMachOpsTest_Regression12373_Test {
             rt::local!(n, RawMachineAssemblerTester_isize);
             RawMachineAssemblerTester_isize::ctor_MachineType(
                 n,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 MachineType::Int64(),
             );
             let _n = rt::guard(n);
@@ -47667,11 +47661,11 @@ pub static RunMachOpsTest_Regression12373_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunMachOpsTest_Regression12373_Test_test_info_() {
     *RunMachOpsTest_Regression12373_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0a83);
-        string::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunMachOpsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regression12373".as_ptr(),
@@ -47681,7 +47675,7 @@ pub unsafe fn start_RunMachOpsTest_Regression12373_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-machops-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

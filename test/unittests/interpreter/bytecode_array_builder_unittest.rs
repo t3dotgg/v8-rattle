@@ -11,7 +11,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::ast::ast_value_factory::AstValueFactory;
@@ -61,8 +61,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_BytecodeArrayBuilderTest;
 use crate::test_::unittests::interpreter::bytecode_utils::BytecodeUtils;
 use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform,
-    WithIsolateScopeMixin,
+    TestWithIsolate, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithZoneMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -80,7 +79,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAsserti
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeArrayBuilderTest {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -114,13 +113,17 @@ pub static BytecodeArrayBuilderTest_VTABLE: rt::Const<(rt::VTable<BytecodeArrayB
 impl BytecodeArrayBuilderTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const BytecodeArrayBuilderTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -184,42 +187,50 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         );
         let _function_context_cells = rt::guard(function_context_cells);
         rt::local!(feedback_spec, FeedbackVectorSpec);
-        FeedbackVectorSpec::ctor(feedback_spec, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        FeedbackVectorSpec::ctor(
+            feedback_spec,
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+        );
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             131,
             feedback_spec,
             SourcePositionTableBuilder::RECORD_SOURCE_POSITIONS,
         );
         let _builder = rt::guard(builder);
-        let factory = Isolate::factory(WithInternalIsolateMixin::<
-            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-            this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        ));
+        let factory = Isolate::factory(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(this as *const WithInternalIsolateMixin<TestWithIsolate>));
         rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
             ast_factory,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            Isolate::ast_string_constants(WithInternalIsolateMixin::<
-                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-            )),
-            HashSeed::new_Isolate_ptr(WithInternalIsolateMixin::<
-                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            Isolate::ast_string_constants(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(this as *const WithInternalIsolateMixin<TestWithIsolate>)),
+            HashSeed::new_Isolate_ptr(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(this as *const WithInternalIsolateMixin<TestWithIsolate>)),
         );
         let _ast_factory = rt::guard(ast_factory);
         rt::local!(scope, DeclarationScope);
         DeclarationScope::ctor(
             scope,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             ast_factory,
             repl_mode::kNo,
         );
@@ -428,7 +439,9 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         rt::local!(fun_scope, DeclarationScope);
         DeclarationScope::ctor_ScopeType(
             fun_scope,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             FUNCTION_SCOPE,
             ast_factory,
             scope_info,
@@ -532,7 +545,9 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         rt::local!(fun_scope2, DeclarationScope);
         DeclarationScope::ctor_ScopeType(
             fun_scope2,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             FUNCTION_SCOPE,
             ast_factory,
             scope_info2,
@@ -583,7 +598,9 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         rt::local!(fun_scope3, DeclarationScope);
         DeclarationScope::ctor_ScopeType(
             fun_scope3,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             FUNCTION_SCOPE,
             ast_factory,
             scope_info3,
@@ -597,7 +614,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -610,7 +627,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                             _of: std::marker::PhantomData,
                         },
                         228,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -630,7 +647,9 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         rt::local!(fun_scope4, DeclarationScope);
         DeclarationScope::ctor_ScopeType(
             fun_scope4,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             FUNCTION_SCOPE,
             ast_factory,
             scope_info3,
@@ -644,7 +663,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -657,7 +676,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                             _of: std::marker::PhantomData,
                         },
                         234,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -734,7 +753,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
                         ),
                         reg,
                         reg,
-                        Flags::<i32, i32>::base_new_T_a7beb(define_keyed_own_property_flag::kNoFlags),
+                        <Flags<i32>>::base_new_T_a7beb(define_keyed_own_property_flag::kNoFlags),
                         define_named_own_slot.ToInt(),
                     ),
                     reg,
@@ -1240,7 +1259,7 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
             builder,
             reg,
             reg,
-            Flags::<i32, i32>::base_new_T_a7beb(define_keyed_own_property_in_literal_flag::kNoFlags),
+            <Flags<i32>>::base_new_T_a7beb(define_keyed_own_property_in_literal_flag::kNoFlags),
             0,
         );
         // Emit wide context operations.
@@ -1390,21 +1409,15 @@ impl BytecodeArrayBuilderTest_AllBytecodesGenerated_Test {
         // Generate BytecodeArray.
         AstValueFactory::Internalize_Isolate(
             ast_factory,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
         );
         let the_array =
             DirectHandle::<BytecodeArray>::internal_new_T_674_f08ef(BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                 builder,
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
             ));
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
@@ -7796,11 +7809,11 @@ pub static BytecodeArrayBuilderTest_AllBytecodesGenerated_Test_test_info_: rt::L
 
 pub unsafe fn start_BytecodeArrayBuilderTest_AllBytecodesGenerated_Test_test_info_() {
     *BytecodeArrayBuilderTest_AllBytecodesGenerated_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d8c);
-        string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllBytecodesGenerated".as_ptr(),
@@ -7810,7 +7823,7 @@ pub unsafe fn start_BytecodeArrayBuilderTest_AllBytecodesGenerated_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7895,7 +7908,9 @@ impl BytecodeArrayBuilderTest_FrameSizesLookGood_Test {
                 rt::local!(builder, BytecodeArrayBuilder);
                 BytecodeArrayBuilder::ctor(
                     builder,
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                    ),
                     1,
                     locals,
                     std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -7919,13 +7934,8 @@ impl BytecodeArrayBuilderTest_FrameSizesLookGood_Test {
                 let the_array = DirectHandle::<BytecodeArray>::internal_new_T_674_f08ef(
                     BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                         builder,
-                        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                            WithDefaultPlatformMixin<Test>,
-                            0,
-                        >(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            >,
+                        WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                            this as *const WithInternalIsolateMixin<TestWithIsolate>,
                         ),
                     ),
                 );
@@ -7944,11 +7954,11 @@ pub static BytecodeArrayBuilderTest_FrameSizesLookGood_Test_test_info_: rt::Late
 
 pub unsafe fn start_BytecodeArrayBuilderTest_FrameSizesLookGood_Test_test_info_() {
     *BytecodeArrayBuilderTest_FrameSizesLookGood_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_52a0);
-        string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FrameSizesLookGood".as_ptr(),
@@ -7958,7 +7968,7 @@ pub unsafe fn start_BytecodeArrayBuilderTest_FrameSizesLookGood_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8052,11 +8062,11 @@ pub static BytecodeArrayBuilderTest_RegisterValues_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_BytecodeArrayBuilderTest_RegisterValues_Test_test_info_() {
     *BytecodeArrayBuilderTest_RegisterValues_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0436);
-        string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RegisterValues".as_ptr(),
@@ -8066,7 +8076,7 @@ pub unsafe fn start_BytecodeArrayBuilderTest_RegisterValues_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8148,7 +8158,9 @@ impl BytecodeArrayBuilderTest_Parameters_Test {
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             10,
             0,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -8167,11 +8179,11 @@ pub static BytecodeArrayBuilderTest_Parameters_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_BytecodeArrayBuilderTest_Parameters_Test_test_info_() {
     *BytecodeArrayBuilderTest_Parameters_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_feb3);
-            string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Parameters".as_ptr(),
@@ -8181,7 +8193,7 @@ pub unsafe fn start_BytecodeArrayBuilderTest_Parameters_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -8263,7 +8275,9 @@ impl BytecodeArrayBuilderTest_Constants_Test {
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             0,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -8273,17 +8287,17 @@ impl BytecodeArrayBuilderTest_Constants_Test {
         rt::local!(ast_factory, AstValueFactory);
         AstValueFactory::ctor(
             ast_factory,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            Isolate::ast_string_constants(WithInternalIsolateMixin::<
-                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-            )),
-            HashSeed::new_Isolate_ptr(WithInternalIsolateMixin::<
-                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            Isolate::ast_string_constants(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(this as *const WithInternalIsolateMixin<TestWithIsolate>)),
+            HashSeed::new_Isolate_ptr(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(this as *const WithInternalIsolateMixin<TestWithIsolate>)),
         );
         let _ast_factory = rt::guard(ast_factory);
         let heap_num_1: f64 = 3.14;
@@ -8318,21 +8332,15 @@ impl BytecodeArrayBuilderTest_Constants_Test {
         ));
         AstValueFactory::Internalize_Isolate(
             ast_factory,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
         );
         let array =
             DirectHandle::<BytecodeArray>::internal_new_T_674_f08ef(BytecodeArrayBuilder::ToBytecodeArray_Isolate(
                 builder,
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
             ));
         // Should only have one entry for each identical constant.
@@ -8374,11 +8382,11 @@ pub static BytecodeArrayBuilderTest_Constants_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_BytecodeArrayBuilderTest_Constants_Test_test_info_() {
     *BytecodeArrayBuilderTest_Constants_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_079e);
-            string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Constants".as_ptr(),
@@ -8388,7 +8396,7 @@ pub unsafe fn start_BytecodeArrayBuilderTest_Constants_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -8470,7 +8478,9 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             1,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -8507,11 +8517,8 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
         BytecodeArrayBuilder::Return(builder);
         let array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
         );
         rt::local!(iterator, BytecodeArrayIterator);
@@ -8569,11 +8576,8 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
             BytecodeArrayIterator::GetConstantForOperand(
                 iterator,
                 0,
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
             )
             .internal_op_deref_const_2e33d(),
@@ -8596,11 +8600,8 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
             BytecodeArrayIterator::GetConstantForOperand(
                 iterator,
                 0,
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
             )
             .internal_op_deref_const_2e33d(),
@@ -8623,11 +8624,8 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
             BytecodeArrayIterator::GetConstantForOperand(
                 iterator,
                 0,
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
             )
             .internal_op_deref_const_2e33d(),
@@ -8650,11 +8648,8 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
             BytecodeArrayIterator::GetConstantForOperand(
                 iterator,
                 0,
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
             )
             .internal_op_deref_const_2e33d(),
@@ -8677,11 +8672,8 @@ impl BytecodeArrayBuilderTest_ForwardJumps_Test {
             BytecodeArrayIterator::GetConstantForOperand(
                 iterator,
                 0,
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
             )
             .internal_op_deref_const_2e33d(),
@@ -8700,11 +8692,11 @@ pub static BytecodeArrayBuilderTest_ForwardJumps_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_BytecodeArrayBuilderTest_ForwardJumps_Test_test_info_() {
     *BytecodeArrayBuilderTest_ForwardJumps_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2bf4);
-        string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForwardJumps".as_ptr(),
@@ -8714,7 +8706,7 @@ pub unsafe fn start_BytecodeArrayBuilderTest_ForwardJumps_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8798,7 +8790,9 @@ impl BytecodeArrayBuilderTest_BackwardJumps_Test {
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             1,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -8848,11 +8842,8 @@ impl BytecodeArrayBuilderTest_BackwardJumps_Test {
         BytecodeArrayBuilder::Return(builder);
         let array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
         );
         rt::local!(iterator, BytecodeArrayIterator);
@@ -8920,11 +8911,11 @@ pub static BytecodeArrayBuilderTest_BackwardJumps_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_BytecodeArrayBuilderTest_BackwardJumps_Test_test_info_() {
     *BytecodeArrayBuilderTest_BackwardJumps_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fcdb);
-        string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BackwardJumps".as_ptr(),
@@ -8934,7 +8925,7 @@ pub unsafe fn start_BytecodeArrayBuilderTest_BackwardJumps_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9016,7 +9007,9 @@ impl BytecodeArrayBuilderTest_SmallSwitch_Test {
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             1,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -9042,11 +9035,8 @@ impl BytecodeArrayBuilderTest_SmallSwitch_Test {
         BytecodeArrayBuilder::Return(builder);
         let array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
         );
         rt::local!(iterator, BytecodeArrayIterator);
@@ -9101,11 +9091,11 @@ pub static BytecodeArrayBuilderTest_SmallSwitch_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_BytecodeArrayBuilderTest_SmallSwitch_Test_test_info_() {
     *BytecodeArrayBuilderTest_SmallSwitch_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_ea0f);
-            string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SmallSwitch".as_ptr(),
@@ -9115,7 +9105,7 @@ pub unsafe fn start_BytecodeArrayBuilderTest_SmallSwitch_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -9197,7 +9187,9 @@ impl BytecodeArrayBuilderTest_WideSwitch_Test {
         rt::local!(builder, BytecodeArrayBuilder);
         BytecodeArrayBuilder::ctor(
             builder,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             1,
             1,
             std::ptr::null_mut::<FeedbackVectorSpec>(),
@@ -9223,11 +9215,8 @@ impl BytecodeArrayBuilderTest_WideSwitch_Test {
         BytecodeArrayBuilder::Return(builder);
         let array = BytecodeArrayBuilder::ToBytecodeArray_Isolate(
             builder,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
         );
         rt::local!(iterator, BytecodeArrayIterator);
@@ -9282,11 +9271,11 @@ pub static BytecodeArrayBuilderTest_WideSwitch_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_BytecodeArrayBuilderTest_WideSwitch_Test_test_info_() {
     *BytecodeArrayBuilderTest_WideSwitch_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_6ded);
-            string::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeArrayBuilderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"WideSwitch".as_ptr(),
@@ -9296,7 +9285,7 @@ pub unsafe fn start_BytecodeArrayBuilderTest_WideSwitch_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/interpreter/bytecode-array-builder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

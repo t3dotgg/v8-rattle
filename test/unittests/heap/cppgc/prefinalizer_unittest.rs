@@ -18,7 +18,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_769b, unique_ptr_ce35,
 };
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::V8_Fatal;
 use crate::test_::unittests::copies::include::cppgc::allocation::{
     MakeGarbageCollected_GCedInherited, MakeGarbageCollected_GCedWithMixins,
@@ -262,11 +262,11 @@ pub static PrefinalizerTest_PrefinalizerCalledOnDeadObject_Test_test_info_: rt::
 
 pub unsafe fn start_PrefinalizerTest_PrefinalizerCalledOnDeadObject_Test_test_info_() {
     *PrefinalizerTest_PrefinalizerCalledOnDeadObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_83b9_d83b9);
-        string::ctor_0(t_1.p(), c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrefinalizerCalledOnDeadObject".as_ptr(),
@@ -276,7 +276,7 @@ pub unsafe fn start_PrefinalizerTest_PrefinalizerCalledOnDeadObject_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -460,11 +460,11 @@ pub static PrefinalizerTest_PrefinalizerNotCalledOnLiveObject_Test_test_info_: r
 
 pub unsafe fn start_PrefinalizerTest_PrefinalizerNotCalledOnLiveObject_Test_test_info_() {
     *PrefinalizerTest_PrefinalizerNotCalledOnLiveObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_115b);
-        string::ctor_0(t_1.p(), c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrefinalizerNotCalledOnLiveObject".as_ptr(),
@@ -474,7 +474,7 @@ pub unsafe fn start_PrefinalizerTest_PrefinalizerNotCalledOnLiveObject_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -728,11 +728,11 @@ pub static PrefinalizerTest_PrefinalizerCalledOnDeadMixinObject_Test_test_info_:
 
 pub unsafe fn start_PrefinalizerTest_PrefinalizerCalledOnDeadMixinObject_Test_test_info_() {
     *PrefinalizerTest_PrefinalizerCalledOnDeadMixinObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_769b);
-        string::ctor_0(t_1.p(), c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrefinalizerCalledOnDeadMixinObject".as_ptr(),
@@ -742,7 +742,7 @@ pub unsafe fn start_PrefinalizerTest_PrefinalizerCalledOnDeadMixinObject_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -929,11 +929,11 @@ pub static PrefinalizerTest_PrefinalizerNotCalledOnLiveMixinObject_Test_test_inf
 
 pub unsafe fn start_PrefinalizerTest_PrefinalizerNotCalledOnLiveMixinObject_Test_test_info_() {
     *PrefinalizerTest_PrefinalizerNotCalledOnLiveMixinObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3e96);
-        string::ctor_0(t_1.p(), c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrefinalizerNotCalledOnLiveMixinObject".as_ptr(),
@@ -943,7 +943,7 @@ pub unsafe fn start_PrefinalizerTest_PrefinalizerNotCalledOnLiveMixinObject_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1680,11 +1680,11 @@ pub static PrefinalizerTest_PrefinalizerInvocationPreservesOrder_Test_test_info_
 
 pub unsafe fn start_PrefinalizerTest_PrefinalizerInvocationPreservesOrder_Test_test_info_() {
     *PrefinalizerTest_PrefinalizerInvocationPreservesOrder_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5b50);
-        string::ctor_0(t_1.p(), c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrefinalizerInvocationPreservesOrder".as_ptr(),
@@ -1694,7 +1694,7 @@ pub unsafe fn start_PrefinalizerTest_PrefinalizerInvocationPreservesOrder_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1892,11 +1892,11 @@ pub static PrefinalizerTest_PrefinalizerCanRewireGraphWithLiveObjects_Test_test_
 
 pub unsafe fn start_PrefinalizerTest_PrefinalizerCanRewireGraphWithLiveObjects_Test_test_info_() {
     *PrefinalizerTest_PrefinalizerCanRewireGraphWithLiveObjects_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3747);
-        string::ctor_0(t_1.p(), c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrefinalizerCanRewireGraphWithLiveObjects".as_ptr(),
@@ -1906,7 +1906,7 @@ pub unsafe fn start_PrefinalizerTest_PrefinalizerCanRewireGraphWithLiveObjects_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2133,11 +2133,11 @@ pub static PrefinalizerTest_VirtualPrefinalizer_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_PrefinalizerTest_VirtualPrefinalizer_Test_test_info_() {
     *PrefinalizerTest_VirtualPrefinalizer_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_ce35);
-            string::ctor_0(t_1.p(), c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"PrefinalizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"VirtualPrefinalizer".as_ptr(),
@@ -2147,7 +2147,7 @@ pub unsafe fn start_PrefinalizerTest_VirtualPrefinalizer_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/prefinalizer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

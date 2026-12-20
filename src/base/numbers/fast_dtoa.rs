@@ -158,7 +158,7 @@ pub unsafe fn RoundWeed(
 ///
 /// Precondition: rest < ten_kappa.
 pub unsafe fn RoundWeedCounted(
-    buffer: __Cr_span_af3c9<i8, *mut i8>,
+    buffer: __Cr_span_af3c9<i8>,
     length: i32,
     rest: usize,
     ten_kappa: usize,
@@ -558,7 +558,7 @@ pub unsafe fn DigitGen(low: DiyFp, w: DiyFp, high: DiyFp, outptr: *mut *mut i8, 
 pub unsafe fn DigitGenCounted(
     w: DiyFp,
     mut requested_digits: i32,
-    buffer: __Cr_span_af3c9<i8, *mut i8>,
+    buffer: __Cr_span_af3c9<i8>,
     length: *mut i32,
     kappa: *mut i32,
 ) -> bool {
@@ -706,7 +706,7 @@ pub unsafe fn Grisu3(v: f64, outptr: *mut *mut i8, decimal_exponent: *mut i32) -
 pub unsafe fn Grisu3Counted(
     v: f64,
     requested_digits: i32,
-    buffer: __Cr_span_af3c9<i8, *mut i8>,
+    buffer: __Cr_span_af3c9<i8>,
     length: *mut i32,
     decimal_exponent: *mut i32,
 ) -> bool {
@@ -748,7 +748,7 @@ pub unsafe fn FastDtoa(
     v: f64,
     mode: FastDtoaMode,
     requested_digits: i32,
-    buffer: __Cr_span_af3c9<i8, *mut i8>,
+    buffer: __Cr_span_af3c9<i8>,
     length: *mut i32,
     decimal_point: *mut i32,
 ) -> bool {

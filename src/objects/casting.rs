@@ -176,7 +176,7 @@ impl internal_CastTraitsImpl_c3f95<ArrayBoilerplateDescription> {
 impl internal_CastTraitsImpl_c3f95<AtomRegExpData> {
     #[inline]
     pub unsafe fn internal_AllowFrom_TrustedObject_Tagged_TrustedObject_166_bb572(
-        value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<TrustedObject>,
     ) -> bool {
         CastTraits_AtomRegExpData::AllowFrom(value.base)
     }
@@ -184,20 +184,20 @@ impl internal_CastTraitsImpl_c3f95<AtomRegExpData> {
 
 impl internal_CastTraitsImpl_c3f95<BigInt> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_10c65<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_10c65<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         CastTraits_BigInt::AllowFrom_Tagged_HeapObject(value.base)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_f09a1<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         CastTraits_BigInt::AllowFrom_Tagged_HeapObject(value.base.base)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_d1539<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         CastTraits_BigInt::AllowFrom_Tagged_HeapObject(value.base)
     }
@@ -263,20 +263,20 @@ impl internal_CastTraitsImpl_c3f95<BigInt> {
 
 impl internal_CastTraitsImpl_c3f95<Boolean> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_ae975<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_ae975<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         CastTraits_Boolean::AllowFrom_Tagged_HeapObject(value.base)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_2edc1<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         CastTraits_Boolean::AllowFrom_Tagged_HeapObject(value.base.base)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_5cd49<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         CastTraits_Boolean::AllowFrom_Tagged_HeapObject(value.base)
     }
@@ -331,20 +331,20 @@ impl internal_CastTraitsImpl_c3f95<Boolean> {
 
 impl internal_CastTraitsImpl_c3f95<ByteArray> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_76c49<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_76c49<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         CastTraits_ByteArray::AllowFrom_Tagged_HeapObject(value.base)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_6df99<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         CastTraits_ByteArray::AllowFrom_Tagged_HeapObject(value.base.base)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_47357<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         CastTraits_ByteArray::AllowFrom_Tagged_HeapObject(value.base)
     }
@@ -394,12 +394,12 @@ impl internal_CastTraitsImpl_c3f95<ByteArray> {
 
 impl internal_CastTraitsImpl_c3f95<BytecodeArray> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_73c53<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_73c53<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         CastTraits_BytecodeArray::AllowFrom_Tagged_HeapObject(value.base)
     }
 
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_f9b51<U: Copy>(value: internal_Tagged_351e1<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_f9b51<U: Copy>(value: internal_Tagged_351e1<U>) -> bool {
         CastTraits_BytecodeArray::AllowFrom_Tagged_HeapObject(value.base)
     }
 
@@ -423,12 +423,12 @@ impl internal_CastTraitsImpl_c3f95<BytecodeArray> {
 
 impl internal_CastTraitsImpl_c3f95<Code> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_5f27d<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_5f27d<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         CastTraits_Code::AllowFrom_Tagged_HeapObject(value.base)
     }
 
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_e9685<U: Copy>(value: internal_Tagged_351e1<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_e9685<U: Copy>(value: internal_Tagged_351e1<U>) -> bool {
         CastTraits_Code::AllowFrom_Tagged_HeapObject(value.base)
     }
 
@@ -487,9 +487,7 @@ impl internal_CastTraitsImpl_c3f95<ExternalOneByteString> {
 
 impl internal_CastTraitsImpl_c3f95<ExternalString> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_String__Tagged_String__166_d666c(
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn internal_AllowFrom_String__Tagged_String__166_d666c(value: internal_Tagged_c3d49<String_>) -> bool {
         CastTraits_ExternalString::AllowFrom(value.base)
     }
 }
@@ -503,20 +501,20 @@ impl internal_CastTraitsImpl_c3f95<False> {
 
 impl internal_CastTraitsImpl_c3f95<FixedArray> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_fbe4b<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_fbe4b<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         CastTraits_FixedArray::AllowFrom_Tagged_HeapObject(value.base)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_8f167<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         CastTraits_FixedArray::AllowFrom_Tagged_HeapObject(value.base.base)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_0495b<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         CastTraits_FixedArray::AllowFrom_Tagged_HeapObject(value.base)
     }
@@ -578,20 +576,20 @@ impl internal_CastTraitsImpl_c3f95<FreeSpace> {
 
 impl internal_CastTraitsImpl_c3f95<HeapNumber> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_c8ddb<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_c8ddb<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         CastTraits_HeapNumber::AllowFrom_Tagged_HeapObject(value.base)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_e42f3<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         CastTraits_HeapNumber::AllowFrom_Tagged_HeapObject(value.base.base)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_14f87<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         CastTraits_HeapNumber::AllowFrom_Tagged_HeapObject(value.base)
     }
@@ -656,19 +654,19 @@ impl internal_CastTraitsImpl_c3f95<HeapNumber> {
 
 impl internal_CastTraitsImpl_c3f95<HeapObject> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_0b7d1<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_0b7d1<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         CastTraits_HeapObject::AllowFrom_Tagged_HeapObject(value.base)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_4fc6d<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         CastTraits_HeapObject::AllowFrom_Tagged_HeapObject(value.base.base)
     }
 
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_9894d<U: Copy>(value: internal_Tagged_351e1<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_9894d<U: Copy>(value: internal_Tagged_351e1<U>) -> bool {
         CastTraits_HeapObject::AllowFrom_Tagged_HeapObject(value.base)
     }
 
@@ -755,7 +753,7 @@ impl internal_CastTraitsImpl_c3f95<InstructionStream> {
 
     #[inline]
     pub unsafe fn internal_AllowFrom_TrustedObject_Tagged_TrustedObject_166_3fd05(
-        value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<TrustedObject>,
     ) -> bool {
         CastTraits_InstructionStream::AllowFrom(value.base)
     }
@@ -773,7 +771,7 @@ impl internal_CastTraitsImpl_c3f95<InternalizedString> {
     }
 
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_04b23<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_04b23<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         CastTraits_InternalizedString::AllowFrom_Tagged_HeapObject(value.base)
     }
 }
@@ -786,7 +784,7 @@ impl internal_CastTraitsImpl_c3f95<InterpreterData> {
 
     #[inline]
     pub unsafe fn internal_AllowFrom_TrustedObject_Tagged_TrustedObject_166_ab2a5(
-        value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<TrustedObject>,
     ) -> bool {
         CastTraits_InterpreterData::AllowFrom_Tagged_HeapObject(value.base)
     }
@@ -806,7 +804,7 @@ impl internal_CastTraitsImpl_c3f95<InterpreterData> {
 
 impl internal_CastTraitsImpl_c3f95<IrRegExpData> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_6f969<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_6f969<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         CastTraits_IrRegExpData::AllowFrom(value.base)
     }
 }
@@ -856,7 +854,7 @@ impl internal_CastTraitsImpl_c3f95<JSArrayIterator> {
 
 impl internal_CastTraitsImpl_c3f95<JSAsyncFunctionObject> {
     #[inline]
-    pub unsafe fn AllowFrom_694c(value: internal_Tagged_351e1<Union_1fd9, Tagged_HeapObject>) -> bool {
+    pub unsafe fn AllowFrom_694c(value: internal_Tagged_351e1<Union_1fd9>) -> bool {
         CastTraits_JSAsyncFunctionObject::AllowFrom(value.base)
     }
 }
@@ -887,7 +885,7 @@ impl internal_CastTraitsImpl_c3f95<JSFunction> {
     }
 
     #[inline]
-    pub unsafe fn AllowFrom_fc72(value: internal_Tagged_351e1<Union_1fd9, Tagged_HeapObject>) -> bool {
+    pub unsafe fn AllowFrom_fc72(value: internal_Tagged_351e1<Union_1fd9>) -> bool {
         CastTraits_JSFunction::AllowFrom_Tagged_HeapObject(value.base)
     }
 
@@ -918,7 +916,7 @@ impl internal_CastTraitsImpl_c3f95<JSGeneratorObject> {
     }
 
     #[inline]
-    pub unsafe fn AllowFrom_d0b0(value: internal_Tagged_351e1<Union_1fd9, Tagged_HeapObject>) -> bool {
+    pub unsafe fn AllowFrom_d0b0(value: internal_Tagged_351e1<Union_1fd9>) -> bool {
         CastTraits_JSGeneratorObject::AllowFrom_Tagged_HeapObject(value.base)
     }
 }
@@ -930,7 +928,7 @@ impl internal_CastTraitsImpl_c3f95<JSGlobalObject> {
     }
 
     #[inline]
-    pub unsafe fn AllowFrom_JSObject(value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>) -> bool {
+    pub unsafe fn AllowFrom_JSObject(value: internal_Tagged_c3d49<JSObject>) -> bool {
         CastTraits_JSGlobalObject::AllowFrom(value.base)
     }
 }
@@ -991,20 +989,20 @@ impl internal_CastTraitsImpl_c3f95<JSProxy> {
 
 impl internal_CastTraitsImpl_c3f95<JSReceiver> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_1a535<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_1a535<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         CastTraits_JSReceiver::AllowFrom_Tagged_HeapObject(value.base)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_77a0d<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         CastTraits_JSReceiver::AllowFrom_Tagged_HeapObject(value.base.base)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_8f6c5<T: Copy, U: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, U>>,
     ) -> bool {
         CastTraits_JSReceiver::AllowFrom_Tagged_HeapObject(value.base)
     }
@@ -1136,7 +1134,7 @@ impl internal_CastTraitsImpl_c3f95<Map> {
 impl<const N: i32> internal_CastTraitsImpl_c3f95<internal_Module_InState_25c13<SourceTextModule, N>> {
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_7576d(
-        value: internal_Tagged_c3d49<internal_Module_InState_25c13<Module, N>, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<internal_Module_InState_25c13<Module, N>>,
     ) -> bool {
         crate::src::objects::module::CastTraits::<internal_Module_InState_25c13<SourceTextModule, N>>::AllowFrom(value)
     }
@@ -1146,36 +1144,28 @@ impl<const N: i32, const M: i32, const K: i32>
     internal_CastTraitsImpl_c3f95<internal_Module_InState_308b9<SourceTextModule, N, M, K>>
 {
     #[inline]
-    pub unsafe fn AllowFrom_Tagged_SourceTextModule(
-        value: internal_Tagged_c3d49<SourceTextModule, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn AllowFrom_Tagged_SourceTextModule(value: internal_Tagged_c3d49<SourceTextModule>) -> bool {
         crate::src::objects::module::CastTraits::<internal_Module_InState_308b9<SourceTextModule, N, M, K>>::AllowFrom_Tagged_SourceTextModule(value)
     }
 }
 
 impl internal_CastTraitsImpl_c3f95<Module_InState_SourceTextModule_1_2> {
     #[inline]
-    pub unsafe fn AllowFrom_InState_Module_1_2(
-        value: internal_Tagged_c3d49<Module_InState_Module_1_2, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn AllowFrom_InState_Module_1_2(value: internal_Tagged_c3d49<Module_InState_Module_1_2>) -> bool {
         crate::src::objects::module::CastTraits::<Module_InState_SourceTextModule_1_2>::AllowFrom_InState_Module_1_2(
             value,
         )
     }
 
     #[inline]
-    pub unsafe fn AllowFrom_f5f2(
-        value: internal_Tagged_c3d49<Module_InState_SourceTextModule_1_2_3_5_6_7, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn AllowFrom_f5f2(value: internal_Tagged_c3d49<Module_InState_SourceTextModule_1_2_3_5_6_7>) -> bool {
         crate::src::objects::module::CastTraits::<Module_InState_SourceTextModule_1_2>::AllowFrom_e0af(value)
     }
 }
 
 impl internal_CastTraitsImpl_c3f95<Module_InState_SyntheticModule_1_2_3_5_6_7> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_Module_Tagged_Module_166_f174c(
-        value: internal_Tagged_c3d49<Module, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn internal_AllowFrom_Module_Tagged_Module_166_f174c(value: internal_Tagged_c3d49<Module>) -> bool {
         crate::src::objects::module::CastTraits::<Module_InState_SyntheticModule_1_2_3_5_6_7>::AllowFrom_Module(value)
     }
 }
@@ -1196,7 +1186,7 @@ impl internal_CastTraitsImpl_c3f95<Name> {
 
 impl internal_CastTraitsImpl_c3f95<NativeContext> {
     #[inline]
-    pub unsafe fn AllowFrom_Context(value: internal_Tagged_c3d49<Context, Tagged_HeapObject>) -> bool {
+    pub unsafe fn AllowFrom_Context(value: internal_Tagged_c3d49<Context>) -> bool {
         CastTraits_NativeContext::AllowFrom(value.base)
     }
 
@@ -1208,20 +1198,20 @@ impl internal_CastTraitsImpl_c3f95<NativeContext> {
 
 impl internal_CastTraitsImpl_c3f95<Null> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_23c7b<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_23c7b<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         CastTraits_Null::AllowFrom_Tagged_HeapObject(value.base)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_8492d<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         CastTraits_Null::AllowFrom_Tagged_HeapObject(value.base.base)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_70871<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         CastTraits_Null::AllowFrom_Tagged_HeapObject(value.base)
     }
@@ -1281,20 +1271,20 @@ impl internal_CastTraitsImpl_c3f95<Null> {
 
 impl internal_CastTraitsImpl_c3f95<Object> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_0e3db<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_0e3db<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         CastTraits_Object::AllowFrom(Tagged_Object::new_TaggedImpl_1_usize(value.base.base))
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_2b9a5<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         CastTraits_Object::AllowFrom(Tagged_Object::new_TaggedImpl_1_usize(value.base.base.base))
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_bfa1b<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         CastTraits_Object::AllowFrom(Tagged_Object::new_TaggedImpl_1_usize(value.base.base))
     }
@@ -1382,14 +1372,14 @@ impl internal_CastTraitsImpl_c3f95<PrototypeSharedClosureInfo> {
 impl internal_CastTraitsImpl_c3f95<ReadOnly<ByteArray>> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_bc11f<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_bc11f<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         CastTraits::<ReadOnly<ByteArray>>::internal_AllowFrom_Tagged_HeapObject_d039b(value.base)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_65c9d<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         CastTraits::<ReadOnly<ByteArray>>::internal_AllowFrom_Tagged_HeapObject_d039b(value.base.base)
     }
@@ -1397,7 +1387,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<ByteArray>> {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_50e69<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         CastTraits::<ReadOnly<ByteArray>>::internal_AllowFrom_Tagged_HeapObject_d039b(value.base)
     }
@@ -1452,14 +1442,14 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<ByteArray>> {
 impl internal_CastTraitsImpl_c3f95<ReadOnly<FixedArray>> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_b9135<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_b9135<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         CastTraits::<ReadOnly<FixedArray>>::internal_AllowFrom_Tagged_HeapObject_24d74(value.base)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_a8545<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         CastTraits::<ReadOnly<FixedArray>>::internal_AllowFrom_Tagged_HeapObject_24d74(value.base.base)
     }
@@ -1467,7 +1457,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<FixedArray>> {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_ba257<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         CastTraits::<ReadOnly<FixedArray>>::internal_AllowFrom_Tagged_HeapObject_24d74(value.base)
     }
@@ -1522,14 +1512,14 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<FixedArray>> {
 impl internal_CastTraitsImpl_c3f95<ReadOnly<HeapObject>> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_93687<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_93687<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         CastTraits::<ReadOnly<HeapObject>>::internal_AllowFrom_Tagged_HeapObject_b1059(value.base)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_3abff<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         CastTraits::<ReadOnly<HeapObject>>::internal_AllowFrom_Tagged_HeapObject_b1059(value.base.base)
     }
@@ -1537,7 +1527,7 @@ impl internal_CastTraitsImpl_c3f95<ReadOnly<HeapObject>> {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_77871<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         CastTraits::<ReadOnly<HeapObject>>::internal_AllowFrom_Tagged_HeapObject_b1059(value.base)
     }
@@ -1602,7 +1592,7 @@ impl internal_CastTraitsImpl_c3f95<RegExpData> {
 
     #[inline]
     pub unsafe fn internal_AllowFrom_TrustedObject_Tagged_TrustedObject_166_70477(
-        value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<TrustedObject>,
     ) -> bool {
         CastTraits_RegExpData::AllowFrom_Tagged_HeapObject(value.base)
     }
@@ -1627,7 +1617,7 @@ impl internal_CastTraitsImpl_c3f95<ScopeInfo> {
     }
 
     #[inline]
-    pub unsafe fn AllowFrom_b8ec(value: internal_Tagged_351e1<Union_ScopeInfo_5fcd, Tagged_HeapObject>) -> bool {
+    pub unsafe fn AllowFrom_b8ec(value: internal_Tagged_351e1<Union_ScopeInfo_5fcd>) -> bool {
         CastTraits_ScopeInfo::AllowFrom_Tagged_HeapObject(value.base)
     }
 
@@ -1658,9 +1648,7 @@ impl internal_CastTraitsImpl_c3f95<SeqOneByteString> {
     }
 
     #[inline]
-    pub unsafe fn internal_AllowFrom_String__Tagged_String__166_3dc21(
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn internal_AllowFrom_String__Tagged_String__166_3dc21(value: internal_Tagged_c3d49<String_>) -> bool {
         CastTraits_SeqOneByteString::AllowFrom(value.base)
     }
 }
@@ -1677,14 +1665,12 @@ impl internal_CastTraitsImpl_c3f95<SharedFunctionInfo> {
     }
 
     #[inline]
-    pub unsafe fn AllowFrom_SharedFunctionInfo(
-        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn AllowFrom_SharedFunctionInfo(value: internal_Tagged_c3d49<SharedFunctionInfo>) -> bool {
         CastTraits_SharedFunctionInfo::AllowFrom_Tagged_HeapObject(value.base)
     }
 
     #[inline]
-    pub unsafe fn AllowFrom_40b7(value: internal_Tagged_351e1<Union_1fd9, Tagged_HeapObject>) -> bool {
+    pub unsafe fn AllowFrom_40b7(value: internal_Tagged_351e1<Union_1fd9>) -> bool {
         CastTraits_SharedFunctionInfo::AllowFrom_Tagged_HeapObject(value.base)
     }
 
@@ -1705,20 +1691,20 @@ impl internal_CastTraitsImpl_c3f95<SlicedString> {
 
 impl internal_CastTraitsImpl_c3f95<Smi> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_215e9<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_215e9<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         CastTraits_Smi::AllowFrom_Tagged_HeapObject(value.base)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_00f19<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         CastTraits_Smi::AllowFrom_Tagged_HeapObject(value.base.base)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_bb9b3<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         CastTraits_Smi::AllowFrom_Tagged_HeapObject(value.base)
     }
@@ -1766,27 +1752,27 @@ impl internal_CastTraitsImpl_c3f95<SourceTextModule> {
     }
 
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_2ffa9<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_2ffa9<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         CastTraits_SourceTextModule::AllowFrom(value.base)
     }
 }
 
 impl internal_CastTraitsImpl_c3f95<String_> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_e4c7f<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_e4c7f<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         CastTraits_String_::AllowFrom_Tagged_HeapObject(value.base)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_80009<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         CastTraits_String_::AllowFrom_Tagged_HeapObject(value.base.base)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_cde35<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         CastTraits_String_::AllowFrom_Tagged_HeapObject(value.base)
     }
@@ -1846,20 +1832,20 @@ impl internal_CastTraitsImpl_c3f95<String_> {
 
 impl internal_CastTraitsImpl_c3f95<Symbol> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_e026f<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_e026f<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         CastTraits_Symbol::AllowFrom_Tagged_HeapObject(value.base)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_05851<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         CastTraits_Symbol::AllowFrom_Tagged_HeapObject(value.base.base)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_84419<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         CastTraits_Symbol::AllowFrom_Tagged_HeapObject(value.base)
     }
@@ -1919,9 +1905,7 @@ impl internal_CastTraitsImpl_c3f95<Symbol> {
 
 impl internal_CastTraitsImpl_c3f95<SyntheticModule> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_Module_Tagged_Module_166_f090c(
-        value: internal_Tagged_c3d49<Module, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn internal_AllowFrom_Module_Tagged_Module_166_f090c(value: internal_Tagged_c3d49<Module>) -> bool {
         CastTraits_SyntheticModule::AllowFrom(value.base)
     }
 }
@@ -1947,9 +1931,7 @@ impl internal_CastTraitsImpl_c3f95<ThinString> {
     }
 
     #[inline]
-    pub unsafe fn internal_AllowFrom_String__Tagged_String__166_88314(
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn internal_AllowFrom_String__Tagged_String__166_88314(value: internal_Tagged_c3d49<String_>) -> bool {
         CastTraits_ThinString::AllowFrom(value.base)
     }
 }
@@ -1973,7 +1955,7 @@ impl internal_CastTraitsImpl_c3f95<TrustedByteArray> {
     }
 
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_554eb<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_554eb<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         CastTraits_TrustedByteArray::AllowFrom_Tagged_HeapObject(value.base)
     }
 }
@@ -2014,7 +1996,7 @@ impl internal_CastTraitsImpl_c3f95<Tuple2> {
 impl internal_CastTraitsImpl_c3f95<UncompiledData> {
     #[inline]
     pub unsafe fn internal_AllowFrom_TrustedObject_Tagged_TrustedObject_166_ab8a6(
-        value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<TrustedObject>,
     ) -> bool {
         CastTraits_UncompiledData::AllowFrom(value.base)
     }
@@ -2023,7 +2005,7 @@ impl internal_CastTraitsImpl_c3f95<UncompiledData> {
 impl internal_CastTraitsImpl_c3f95<UncompiledDataWithPreparseData> {
     #[inline]
     pub unsafe fn internal_AllowFrom_UncompiledData_Tagged_UncompiledData_166_4afcd(
-        value: internal_Tagged_c3d49<UncompiledData, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<UncompiledData>,
     ) -> bool {
         CastTraits_UncompiledDataWithPreparseData::AllowFrom_Tagged_HeapObject(value.base)
     }
@@ -2039,7 +2021,7 @@ impl internal_CastTraitsImpl_c3f95<UncompiledDataWithPreparseData> {
 impl internal_CastTraitsImpl_c3f95<UncompiledDataWithPreparseDataAndJob> {
     #[inline]
     pub unsafe fn internal_AllowFrom_UncompiledData_Tagged_UncompiledData_166_2c679(
-        value: internal_Tagged_c3d49<UncompiledData, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<UncompiledData>,
     ) -> bool {
         CastTraits_4a19::AllowFrom(value.base)
     }
@@ -2051,7 +2033,7 @@ impl internal_CastTraitsImpl_c3f95<UncompiledDataWithPreparseDataAndJob> {
 impl internal_CastTraitsImpl_c3f95<UncompiledDataWithoutPreparseData> {
     #[inline]
     pub unsafe fn internal_AllowFrom_UncompiledData_Tagged_UncompiledData_166_b2d18(
-        value: internal_Tagged_c3d49<UncompiledData, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<UncompiledData>,
     ) -> bool {
         CastTraits_744c::AllowFrom(value.base)
     }
@@ -2060,7 +2042,7 @@ impl internal_CastTraitsImpl_c3f95<UncompiledDataWithoutPreparseData> {
 impl internal_CastTraitsImpl_c3f95<UncompiledDataWithoutPreparseDataWithJob> {
     #[inline]
     pub unsafe fn internal_AllowFrom_UncompiledData_Tagged_UncompiledData_166_91bfa(
-        value: internal_Tagged_c3d49<UncompiledData, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<UncompiledData>,
     ) -> bool {
         CastTraits_587c::AllowFrom(value.base)
     }
@@ -2071,20 +2053,20 @@ impl internal_CastTraitsImpl_c3f95<UncompiledDataWithoutPreparseDataWithJob> {
 
 impl internal_CastTraitsImpl_c3f95<Undefined> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_b7917<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_b7917<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         CastTraits_Undefined::AllowFrom_Tagged_HeapObject(value.base)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_41273<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         CastTraits_Undefined::AllowFrom_Tagged_HeapObject(value.base.base)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_166_31b85<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         CastTraits_Undefined::AllowFrom_Tagged_HeapObject(value.base)
     }
@@ -2144,16 +2126,14 @@ impl internal_CastTraitsImpl_c3f95<Undefined> {
 
 impl internal_CastTraitsImpl_c3f95<WasmDispatchTable> {
     #[inline]
-    pub unsafe fn AllowFrom_WasmDispatchTable(
-        value: internal_Tagged_c3d49<WasmDispatchTable, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn AllowFrom_WasmDispatchTable(value: internal_Tagged_c3d49<WasmDispatchTable>) -> bool {
         CastTraits_WasmDispatchTable::AllowFrom(value.base)
     }
 }
 
 impl internal_CastTraitsImpl_c3f95<WasmExportedFunctionData> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_166_2ffd1<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_166_2ffd1<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         CastTraits_WasmExportedFunctionData::AllowFrom_Tagged_HeapObject(value.base)
     }
 
@@ -2189,7 +2169,7 @@ impl internal_CastTraitsImpl_c3f95<WasmImportData> {
 
     #[inline]
     pub unsafe fn internal_AllowFrom_TrustedObject_Tagged_TrustedObject_166_c52d2(
-        value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<TrustedObject>,
     ) -> bool {
         CastTraits_WasmImportData::AllowFrom_Tagged_HeapObject(value.base)
     }
@@ -2231,7 +2211,7 @@ impl internal_CastTraitsImpl_c3f95<WasmTrustedInstanceData> {
 
     #[inline]
     pub unsafe fn internal_AllowFrom_TrustedObject_Tagged_TrustedObject_166_6d11e(
-        value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<TrustedObject>,
     ) -> bool {
         CastTraits_WasmTrustedInstanceData::AllowFrom(value.base)
     }
@@ -2249,14 +2229,14 @@ pub unsafe fn Is_4178(value: Tagged_HeapObject) -> bool {
 }
 
 #[inline]
-pub unsafe fn Is_AtomRegExpData_TrustedObject(value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_AtomRegExpData_TrustedObject(value: internal_Tagged_c3d49<TrustedObject>) -> bool {
     internal_CastTraitsImpl_c3f95::<AtomRegExpData>::internal_AllowFrom_TrustedObject_Tagged_TrustedObject_166_bb572(
         value,
     )
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_522f5<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_522f5<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<BigInt>::internal_AllowFrom_T_166_10c65::<U>(value)
 }
 
@@ -2272,14 +2252,14 @@ pub unsafe fn Is_BigInt_Object(value: Tagged_Object) -> bool {
 
 #[inline]
 pub unsafe fn internal_Is_T_202_fbcb1<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<BigInt>::internal_AllowFrom_T_166_f09a1::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_8a7ad<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<BigInt>::internal_AllowFrom_T_166_d1539::<T>(value)
 }
@@ -2297,7 +2277,7 @@ pub unsafe fn internal_Is_T_202_d5317<T: Copy>(value: internal_Tagged_91371<Weak
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_50f09<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_50f09<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<Boolean>::internal_AllowFrom_T_166_ae975::<U>(value)
 }
 
@@ -2308,14 +2288,14 @@ pub unsafe fn Is_Boolean_Object(value: Tagged_Object) -> bool {
 
 #[inline]
 pub unsafe fn internal_Is_T_202_d57ad<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<Boolean>::internal_AllowFrom_T_166_2edc1::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_cb2a3<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<Boolean>::internal_AllowFrom_T_166_5cd49::<T>(value)
 }
@@ -2333,20 +2313,20 @@ pub unsafe fn internal_Is_T_202_59043<T: Copy>(value: internal_Tagged_91371<Weak
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_f305f<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_f305f<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<ByteArray>::internal_AllowFrom_T_166_76c49::<U>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_14885<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<ByteArray>::internal_AllowFrom_T_166_6df99::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_e23b9<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<ByteArray>::internal_AllowFrom_T_166_47357::<T>(value)
 }
@@ -2364,7 +2344,7 @@ pub unsafe fn internal_Is_T_202_166af<T: Copy>(value: internal_Tagged_91371<Weak
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_26b05<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_26b05<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<BytecodeArray>::internal_AllowFrom_T_166_73c53::<U>(value)
 }
 
@@ -2379,7 +2359,7 @@ pub unsafe fn Is_BytecodeArray_Object(value: Tagged_Object) -> bool {
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_da579<U: Copy>(value: internal_Tagged_351e1<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_da579<U: Copy>(value: internal_Tagged_351e1<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<BytecodeArray>::internal_AllowFrom_T_166_f9b51::<U>(value)
 }
 
@@ -2389,20 +2369,20 @@ pub unsafe fn Is_BytecodeArray_5092(value: Tagged_Union_Smi_TrustedObject) -> bo
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_3c9e7<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_3c9e7<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     CastTraitsImpl_ClearedWeakValue::internal_AllowFrom_T_630_ed63d::<U>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_493b1<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     CastTraitsImpl_ClearedWeakValue::internal_AllowFrom_T_630_42bfb::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_4496b<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     CastTraitsImpl_ClearedWeakValue::internal_AllowFrom_T_630_9863d::<T>(value)
 }
@@ -2418,7 +2398,7 @@ pub unsafe fn internal_Is_T_202_2c4bb<T: Copy>(value: internal_Tagged_91371<Weak
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_6239f<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_6239f<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<Code>::internal_AllowFrom_T_166_5f27d::<U>(value)
 }
 
@@ -2433,7 +2413,7 @@ pub unsafe fn Is_Code_Object(value: Tagged_Object) -> bool {
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_bf60f<U: Copy>(value: internal_Tagged_351e1<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_bf60f<U: Copy>(value: internal_Tagged_351e1<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<Code>::internal_AllowFrom_T_166_e9685::<U>(value)
 }
 
@@ -2472,7 +2452,7 @@ pub unsafe fn Is_ExternalOneByteString_HeapObject(value: Tagged_HeapObject) -> b
 }
 
 #[inline]
-pub unsafe fn Is_ExternalString_String_(value: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_ExternalString_String_(value: internal_Tagged_c3d49<String_>) -> bool {
     internal_CastTraitsImpl_c3f95::<ExternalString>::internal_AllowFrom_String__Tagged_String__166_d666c(value)
 }
 
@@ -2482,7 +2462,7 @@ pub unsafe fn Is_False_HeapObject(value: Tagged_HeapObject) -> bool {
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_fc17d<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_fc17d<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<FixedArray>::internal_AllowFrom_T_166_fbe4b::<U>(value)
 }
 
@@ -2493,14 +2473,14 @@ pub unsafe fn Is_FixedArray_Object(value: Tagged_Object) -> bool {
 
 #[inline]
 pub unsafe fn internal_Is_T_202_04cbd<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<FixedArray>::internal_AllowFrom_T_166_8f167::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_7a517<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<FixedArray>::internal_AllowFrom_T_166_0495b::<T>(value)
 }
@@ -2523,7 +2503,7 @@ pub unsafe fn Is_FreeSpace_HeapObject(value: Tagged_HeapObject) -> bool {
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_7a345<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_7a345<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<HeapNumber>::internal_AllowFrom_T_166_c8ddb::<U>(value)
 }
 
@@ -2539,14 +2519,14 @@ pub unsafe fn Is_HeapNumber_Object(value: Tagged_Object) -> bool {
 
 #[inline]
 pub unsafe fn internal_Is_T_202_23d8b<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<HeapNumber>::internal_AllowFrom_T_166_e42f3::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_2535b<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<HeapNumber>::internal_AllowFrom_T_166_14f87::<T>(value)
 }
@@ -2569,7 +2549,7 @@ pub unsafe fn internal_Is_T_202_20b67<T: Copy>(value: internal_Tagged_91371<Weak
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_905e7<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_905e7<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<HeapObject>::internal_AllowFrom_T_166_0b7d1::<U>(value)
 }
 
@@ -2590,7 +2570,7 @@ pub unsafe fn Is_HeapObject_Object(value: Tagged_Object) -> bool {
 
 #[inline]
 pub unsafe fn internal_Is_T_202_54201<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<HeapObject>::internal_AllowFrom_T_166_4fc6d::<T>(value)
 }
@@ -2601,7 +2581,7 @@ pub unsafe fn Is_HeapObject_Smi(value: Tagged_Smi) -> bool {
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_8f3e1<U: Copy>(value: internal_Tagged_351e1<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_8f3e1<U: Copy>(value: internal_Tagged_351e1<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<HeapObject>::internal_AllowFrom_T_166_9894d::<U>(value)
 }
 
@@ -2633,9 +2613,7 @@ pub unsafe fn Is_InstructionStream_HeapObject(value: Tagged_HeapObject) -> bool 
 }
 
 #[inline]
-pub unsafe fn Is_InstructionStream_TrustedObject(
-    value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn Is_InstructionStream_TrustedObject(value: internal_Tagged_c3d49<TrustedObject>) -> bool {
     internal_CastTraitsImpl_c3f95::<InstructionStream>::internal_AllowFrom_TrustedObject_Tagged_TrustedObject_166_3fd05(
         value,
     )
@@ -2649,7 +2627,7 @@ pub unsafe fn Is_InternalizedString_HeapObject(value: Tagged_HeapObject) -> bool
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_cc3fb<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_cc3fb<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<InternalizedString>::internal_AllowFrom_T_166_04b23::<U>(value)
 }
 
@@ -2664,7 +2642,7 @@ pub unsafe fn Is_InterpreterData_HeapObject(value: Tagged_HeapObject) -> bool {
 }
 
 #[inline]
-pub unsafe fn Is_InterpreterData_TrustedObject(value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_InterpreterData_TrustedObject(value: internal_Tagged_c3d49<TrustedObject>) -> bool {
     internal_CastTraitsImpl_c3f95::<InterpreterData>::internal_AllowFrom_TrustedObject_Tagged_TrustedObject_166_ab2a5(
         value,
     )
@@ -2681,7 +2659,7 @@ pub unsafe fn Is_InterpreterData_ad4c(value: Tagged_Union_Smi_TrustedObject) -> 
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_c758d<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_c758d<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<IrRegExpData>::internal_AllowFrom_T_166_6f969::<U>(value)
 }
 
@@ -2721,7 +2699,7 @@ pub unsafe fn Is_JSArrayIterator_HeapObject(value: Tagged_HeapObject) -> bool {
 }
 
 #[inline]
-pub unsafe fn Is_3496(value: internal_Tagged_351e1<Union_1fd9, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_3496(value: internal_Tagged_351e1<Union_1fd9>) -> bool {
     internal_CastTraitsImpl_c3f95::<JSAsyncFunctionObject>::AllowFrom_694c(value)
 }
 
@@ -2746,7 +2724,7 @@ pub unsafe fn Is_JSFunction_Object(value: Tagged_Object) -> bool {
 }
 
 #[inline]
-pub unsafe fn Is_JSFunction_41ff(value: internal_Tagged_351e1<Union_1fd9, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_JSFunction_41ff(value: internal_Tagged_351e1<Union_1fd9>) -> bool {
     internal_CastTraitsImpl_c3f95::<JSFunction>::AllowFrom_fc72(value)
 }
 
@@ -2771,7 +2749,7 @@ pub unsafe fn Is_JSGeneratorObject_Object(value: Tagged_Object) -> bool {
 }
 
 #[inline]
-pub unsafe fn Is_6849(value: internal_Tagged_351e1<Union_1fd9, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_6849(value: internal_Tagged_351e1<Union_1fd9>) -> bool {
     internal_CastTraitsImpl_c3f95::<JSGeneratorObject>::AllowFrom_d0b0(value)
 }
 
@@ -2781,7 +2759,7 @@ pub unsafe fn Is_JSGlobalObject_HeapObject(value: Tagged_HeapObject) -> bool {
 }
 
 #[inline]
-pub unsafe fn Is_JSGlobalObject_JSObject(value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_JSGlobalObject_JSObject(value: internal_Tagged_c3d49<JSObject>) -> bool {
     internal_CastTraitsImpl_c3f95::<JSGlobalObject>::AllowFrom_JSObject(value)
 }
 
@@ -2828,7 +2806,7 @@ pub unsafe fn Is_JSProxy_HeapObject(value: Tagged_HeapObject) -> bool {
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_255f7<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_255f7<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<JSReceiver>::internal_AllowFrom_T_166_1a535::<U>(value)
 }
 
@@ -2839,14 +2817,14 @@ pub unsafe fn Is_JSReceiver_Object(value: Tagged_Object) -> bool {
 
 #[inline]
 pub unsafe fn internal_Is_T_202_367db<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<JSReceiver>::internal_AllowFrom_T_166_77a0d::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_c682b<T: Copy, U: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, U>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<JSReceiver>::internal_AllowFrom_T_166_8f6c5::<T, U>(value)
 }
@@ -2930,7 +2908,7 @@ pub unsafe fn Is_Module_Object(value: Tagged_Object) -> bool {
 
 #[inline]
 pub unsafe fn internal_Is_T_202_0c9a1<const N: i32>(
-    value: internal_Tagged_c3d49<internal_Module_InState_25c13<Module, N>, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<internal_Module_InState_25c13<Module, N>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<internal_Module_InState_25c13<SourceTextModule, N>>::internal_AllowFrom_T_166_7576d(
         value,
@@ -2939,25 +2917,23 @@ pub unsafe fn internal_Is_T_202_0c9a1<const N: i32>(
 
 #[inline]
 pub unsafe fn Is_Tagged_SourceTextModule<const N: i32, const M: i32, const K: i32>(
-    value: internal_Tagged_c3d49<SourceTextModule, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<SourceTextModule>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<internal_Module_InState_308b9<SourceTextModule, N, M, K>>::AllowFrom_Tagged_SourceTextModule(value)
 }
 
 #[inline]
-pub unsafe fn Is_fbff(value: internal_Tagged_c3d49<Module_InState_Module_1_2, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_fbff(value: internal_Tagged_c3d49<Module_InState_Module_1_2>) -> bool {
     internal_CastTraitsImpl_c3f95::<Module_InState_SourceTextModule_1_2>::AllowFrom_InState_Module_1_2(value)
 }
 
 #[inline]
-pub unsafe fn Is_839f(
-    value: internal_Tagged_c3d49<Module_InState_SourceTextModule_1_2_3_5_6_7, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn Is_839f(value: internal_Tagged_c3d49<Module_InState_SourceTextModule_1_2_3_5_6_7>) -> bool {
     internal_CastTraitsImpl_c3f95::<Module_InState_SourceTextModule_1_2>::AllowFrom_f5f2(value)
 }
 
 #[inline]
-pub unsafe fn Is_5ed9(value: internal_Tagged_c3d49<Module, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_5ed9(value: internal_Tagged_c3d49<Module>) -> bool {
     internal_CastTraitsImpl_c3f95::<Module_InState_SyntheticModule_1_2_3_5_6_7>::internal_AllowFrom_Module_Tagged_Module_166_f174c(value)
 }
 
@@ -2967,7 +2943,7 @@ pub unsafe fn Is_Name_HeapObject(value: Tagged_HeapObject) -> bool {
 }
 
 #[inline]
-pub unsafe fn Is_NativeContext_Context(value: internal_Tagged_c3d49<Context, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_NativeContext_Context(value: internal_Tagged_c3d49<Context>) -> bool {
     internal_CastTraitsImpl_c3f95::<NativeContext>::AllowFrom_Context(value)
 }
 
@@ -2977,7 +2953,7 @@ pub unsafe fn Is_NativeContext_HeapObject(value: Tagged_HeapObject) -> bool {
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_b00c5<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_b00c5<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<Null>::internal_AllowFrom_T_166_23c7b::<U>(value)
 }
 
@@ -2993,14 +2969,14 @@ pub unsafe fn Is_Null_Object(value: Tagged_Object) -> bool {
 
 #[inline]
 pub unsafe fn internal_Is_T_202_2be79<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<Null>::internal_AllowFrom_T_166_8492d::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_b8025<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<Null>::internal_AllowFrom_T_166_70871::<T>(value)
 }
@@ -3018,20 +2994,20 @@ pub unsafe fn internal_Is_T_202_57d4d<T: Copy>(value: internal_Tagged_91371<Weak
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_8198b<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_8198b<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<Object>::internal_AllowFrom_T_166_0e3db::<U>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_7043d<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<Object>::internal_AllowFrom_T_166_2b9a5::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_2a0eb<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<Object>::internal_AllowFrom_T_166_bfa1b::<T>(value)
 }
@@ -3077,14 +3053,14 @@ pub unsafe fn Is_1e39(value: Tagged_Object) -> bool {
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn internal_Is_T_202_7ff09<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_7ff09<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<ReadOnly<ByteArray>>::internal_AllowFrom_T_166_bc11f::<U>(value)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_4eb81<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<ReadOnly<ByteArray>>::internal_AllowFrom_T_166_65c9d::<T>(value)
 }
@@ -3092,7 +3068,7 @@ pub unsafe fn internal_Is_T_202_4eb81<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_b0bd7<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<ReadOnly<ByteArray>>::internal_AllowFrom_T_166_50e69::<T>(value)
 }
@@ -3113,14 +3089,14 @@ pub unsafe fn internal_Is_T_202_b5125<T: Copy>(value: internal_Tagged_91371<Weak
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn internal_Is_T_202_ca9a5<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_ca9a5<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<ReadOnly<FixedArray>>::internal_AllowFrom_T_166_b9135::<U>(value)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_e948b<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<ReadOnly<FixedArray>>::internal_AllowFrom_T_166_a8545::<T>(value)
 }
@@ -3128,7 +3104,7 @@ pub unsafe fn internal_Is_T_202_e948b<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_3d5b5<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<ReadOnly<FixedArray>>::internal_AllowFrom_T_166_ba257::<T>(value)
 }
@@ -3149,14 +3125,14 @@ pub unsafe fn internal_Is_T_202_35a7b<T: Copy>(value: internal_Tagged_91371<Weak
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn internal_Is_T_202_5dad1<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_5dad1<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<ReadOnly<HeapObject>>::internal_AllowFrom_T_166_93687::<U>(value)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_8ce0b<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<ReadOnly<HeapObject>>::internal_AllowFrom_T_166_3abff::<T>(value)
 }
@@ -3164,7 +3140,7 @@ pub unsafe fn internal_Is_T_202_8ce0b<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_c2a47<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<ReadOnly<HeapObject>>::internal_AllowFrom_T_166_77871::<T>(value)
 }
@@ -3194,7 +3170,7 @@ pub unsafe fn Is_RegExpData_Object(value: Tagged_Object) -> bool {
 }
 
 #[inline]
-pub unsafe fn Is_RegExpData_TrustedObject(value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_RegExpData_TrustedObject(value: internal_Tagged_c3d49<TrustedObject>) -> bool {
     internal_CastTraitsImpl_c3f95::<RegExpData>::internal_AllowFrom_TrustedObject_Tagged_TrustedObject_166_70477(value)
 }
 
@@ -3214,7 +3190,7 @@ pub unsafe fn Is_ScopeInfo_Object(value: Tagged_Object) -> bool {
 }
 
 #[inline]
-pub unsafe fn Is_ScopeInfo_f053(value: internal_Tagged_351e1<Union_ScopeInfo_5fcd, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_ScopeInfo_f053(value: internal_Tagged_351e1<Union_ScopeInfo_5fcd>) -> bool {
     internal_CastTraitsImpl_c3f95::<ScopeInfo>::AllowFrom_b8ec(value)
 }
 
@@ -3239,7 +3215,7 @@ pub unsafe fn Is_SeqOneByteString_HeapObject(value: Tagged_HeapObject) -> bool {
 }
 
 #[inline]
-pub unsafe fn Is_SeqOneByteString_String_(value: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_SeqOneByteString_String_(value: internal_Tagged_c3d49<String_>) -> bool {
     internal_CastTraitsImpl_c3f95::<SeqOneByteString>::internal_AllowFrom_String__Tagged_String__166_3dc21(value)
 }
 
@@ -3256,12 +3232,12 @@ pub unsafe fn Is_SharedFunctionInfo_Object(value: Tagged_Object) -> bool {
 }
 
 #[inline]
-pub unsafe fn Is_1cb5(value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_1cb5(value: internal_Tagged_c3d49<SharedFunctionInfo>) -> bool {
     internal_CastTraitsImpl_c3f95::<SharedFunctionInfo>::AllowFrom_SharedFunctionInfo(value)
 }
 
 #[inline]
-pub unsafe fn Is_7cd4(value: internal_Tagged_351e1<Union_1fd9, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_7cd4(value: internal_Tagged_351e1<Union_1fd9>) -> bool {
     internal_CastTraitsImpl_c3f95::<SharedFunctionInfo>::AllowFrom_40b7(value)
 }
 
@@ -3276,7 +3252,7 @@ pub unsafe fn Is_SlicedString_Object(value: Tagged_Object) -> bool {
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_955e1<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_955e1<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<Smi>::internal_AllowFrom_T_166_215e9::<U>(value)
 }
 
@@ -3287,14 +3263,14 @@ pub unsafe fn Is_Smi_Object(value: Tagged_Object) -> bool {
 
 #[inline]
 pub unsafe fn internal_Is_T_202_b1bb1<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<Smi>::internal_AllowFrom_T_166_00f19::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_055fd<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<Smi>::internal_AllowFrom_T_166_bb9b3::<T>(value)
 }
@@ -3320,7 +3296,7 @@ pub unsafe fn Is_SourceTextModule_HeapObject(value: Tagged_HeapObject) -> bool {
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_4531b<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_4531b<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<SourceTextModule>::internal_AllowFrom_T_166_2ffa9::<U>(value)
 }
 
@@ -3330,7 +3306,7 @@ pub unsafe fn Is_SourceTextModule_a29c(value: Tagged_Union_SourceTextModule_TheH
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_8a1df<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_8a1df<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<String_>::internal_AllowFrom_T_166_e4c7f::<U>(value)
 }
 
@@ -3346,14 +3322,14 @@ pub unsafe fn Is_String__Object(value: Tagged_Object) -> bool {
 
 #[inline]
 pub unsafe fn internal_Is_T_202_1a6cb<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<String_>::internal_AllowFrom_T_166_80009::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_4118d<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<String_>::internal_AllowFrom_T_166_cde35::<T>(value)
 }
@@ -3371,7 +3347,7 @@ pub unsafe fn internal_Is_T_202_bdd53<T: Copy>(value: internal_Tagged_91371<Weak
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_c8723<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_c8723<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<Symbol>::internal_AllowFrom_T_166_e026f::<U>(value)
 }
 
@@ -3387,14 +3363,14 @@ pub unsafe fn Is_Symbol_Object(value: Tagged_Object) -> bool {
 
 #[inline]
 pub unsafe fn internal_Is_T_202_765f9<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<Symbol>::internal_AllowFrom_T_166_05851::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_fd055<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<Symbol>::internal_AllowFrom_T_166_84419::<T>(value)
 }
@@ -3412,7 +3388,7 @@ pub unsafe fn internal_Is_T_202_e222f<T: Copy>(value: internal_Tagged_91371<Weak
 }
 
 #[inline]
-pub unsafe fn Is_SyntheticModule_Module(value: internal_Tagged_c3d49<Module, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_SyntheticModule_Module(value: internal_Tagged_c3d49<Module>) -> bool {
     internal_CastTraitsImpl_c3f95::<SyntheticModule>::internal_AllowFrom_Module_Tagged_Module_166_f090c(value)
 }
 
@@ -3432,7 +3408,7 @@ pub unsafe fn Is_ThinString_HeapObject(value: Tagged_HeapObject) -> bool {
 }
 
 #[inline]
-pub unsafe fn Is_ThinString_String_(value: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_ThinString_String_(value: internal_Tagged_c3d49<String_>) -> bool {
     internal_CastTraitsImpl_c3f95::<ThinString>::internal_AllowFrom_String__Tagged_String__166_88314(value)
 }
 
@@ -3447,7 +3423,7 @@ pub unsafe fn Is_TrustedByteArray_Object(value: Tagged_Object) -> bool {
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_af04b<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_af04b<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<TrustedByteArray>::internal_AllowFrom_T_166_554eb::<U>(value)
 }
 
@@ -3482,14 +3458,14 @@ pub unsafe fn Is_Tuple2_Object(value: Tagged_Object) -> bool {
 }
 
 #[inline]
-pub unsafe fn Is_UncompiledData_TrustedObject(value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_UncompiledData_TrustedObject(value: internal_Tagged_c3d49<TrustedObject>) -> bool {
     internal_CastTraitsImpl_c3f95::<UncompiledData>::internal_AllowFrom_TrustedObject_Tagged_TrustedObject_166_ab8a6(
         value,
     )
 }
 
 #[inline]
-pub unsafe fn Is_68da(value: internal_Tagged_c3d49<UncompiledData, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_68da(value: internal_Tagged_c3d49<UncompiledData>) -> bool {
     internal_CastTraitsImpl_c3f95::<UncompiledDataWithPreparseData>::internal_AllowFrom_UncompiledData_Tagged_UncompiledData_166_4afcd(value)
 }
 
@@ -3499,7 +3475,7 @@ pub unsafe fn Is_5996(value: Tagged_Union_Smi_TrustedObject) -> bool {
 }
 
 #[inline]
-pub unsafe fn Is_c2a7(value: internal_Tagged_c3d49<UncompiledData, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_c2a7(value: internal_Tagged_c3d49<UncompiledData>) -> bool {
     internal_CastTraitsImpl_c3f95::<UncompiledDataWithPreparseDataAndJob>::internal_AllowFrom_UncompiledData_Tagged_UncompiledData_166_2c679(value)
 }
 
@@ -3509,12 +3485,12 @@ pub unsafe fn Is_c8c6(value: Tagged_e5ba) -> bool {
 }
 
 #[inline]
-pub unsafe fn Is_1487(value: internal_Tagged_c3d49<UncompiledData, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_1487(value: internal_Tagged_c3d49<UncompiledData>) -> bool {
     internal_CastTraitsImpl_c3f95::<UncompiledDataWithoutPreparseData>::internal_AllowFrom_UncompiledData_Tagged_UncompiledData_166_b2d18(value)
 }
 
 #[inline]
-pub unsafe fn Is_b67b(value: internal_Tagged_c3d49<UncompiledData, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_b67b(value: internal_Tagged_c3d49<UncompiledData>) -> bool {
     internal_CastTraitsImpl_c3f95::<UncompiledDataWithoutPreparseDataWithJob>::internal_AllowFrom_UncompiledData_Tagged_UncompiledData_166_91bfa(value)
 }
 
@@ -3524,7 +3500,7 @@ pub unsafe fn Is_3051(value: Tagged_e5ba) -> bool {
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_ecb0b<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_ecb0b<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<Undefined>::internal_AllowFrom_T_166_b7917::<U>(value)
 }
 
@@ -3540,14 +3516,14 @@ pub unsafe fn Is_Undefined_Object(value: Tagged_Object) -> bool {
 
 #[inline]
 pub unsafe fn internal_Is_T_202_b969f<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<Undefined>::internal_AllowFrom_T_166_41273::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_964ed<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     internal_CastTraitsImpl_c3f95::<Undefined>::internal_AllowFrom_T_166_31b85::<T>(value)
 }
@@ -3575,12 +3551,12 @@ pub unsafe fn Is_Union_Code_BytecodeArray_Object(value: Tagged_Object) -> bool {
 }
 
 #[inline]
-pub unsafe fn Is_60ef(value: internal_Tagged_351e1<Union_Code_BytecodeArray_Undefined, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_60ef(value: internal_Tagged_351e1<Union_Code_BytecodeArray_Undefined>) -> bool {
     CastTraitsImpl_Union_Code_BytecodeArray::AllowFrom_83d3(value)
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_1f33f<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_1f33f<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     CastTraitsImpl_Union_FixedArray_ByteArray::internal_AllowFrom_T_622_8488f::<U>(value)
 }
 
@@ -3593,14 +3569,14 @@ pub unsafe fn internal_Is_Tagged_ClearedWeakValue_202_58153<T: Copy, U: Copy>(va
 
 #[inline]
 pub unsafe fn internal_Is_T_202_f9b77<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     CastTraitsImpl_Union_FixedArray_ByteArray::internal_AllowFrom_T_622_349a5::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_6bc03<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     CastTraitsImpl_Union_FixedArray_ByteArray::internal_AllowFrom_T_622_fcd3b::<T>(value)
 }
@@ -3618,7 +3594,7 @@ pub unsafe fn internal_Is_T_202_36061<T: Copy>(value: internal_Tagged_91371<Weak
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_edc39<U: Copy, T: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_edc39<U: Copy, T: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_6e083::<internal_Union_e13b5<FixedArray, Weak<T>>>::internal_AllowFrom_T_622_24c8b::<U>(
         value,
     )
@@ -3642,7 +3618,7 @@ pub unsafe fn Is_Tagged_Object<T: Copy>(value: Tagged_Object) -> bool {
 
 #[inline]
 pub unsafe fn internal_Is_T_202_bf497<T: Copy, U: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_6e083::<internal_Union_e13b5<FixedArray, Weak<U>>>::internal_AllowFrom_T_622_bc953::<T>(
         value,
@@ -3665,7 +3641,7 @@ pub unsafe fn Is_Tagged_Smi<T: Copy>(value: Tagged_Smi) -> bool {
 
 #[inline]
 pub unsafe fn internal_Is_T_202_09237<T: Copy, U: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     internal_CastTraitsImpl_6e083::<internal_Union_e13b5<FixedArray, Weak<U>>>::internal_AllowFrom_T_622_7a8f9::<T>(
         value,
@@ -3713,14 +3689,14 @@ pub unsafe fn Is_JSPrototype_Object(value: Tagged_Object) -> bool {
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn internal_Is_T_202_f73d3<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_f73d3<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_6e083::<Union_ReadOnly_FixedArray_ByteArray>::internal_AllowFrom_T_622_54b93::<U>(value)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_5250b<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_6e083::<Union_ReadOnly_FixedArray_ByteArray>::internal_AllowFrom_T_622_01c99::<T>(value)
 }
@@ -3728,7 +3704,7 @@ pub unsafe fn internal_Is_T_202_5250b<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_981c1<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     internal_CastTraitsImpl_6e083::<Union_ReadOnly_FixedArray_ByteArray>::internal_AllowFrom_T_622_c4c9b::<T>(value)
 }
@@ -3751,14 +3727,14 @@ pub unsafe fn internal_Is_T_202_af31d<T: Copy>(value: internal_Tagged_91371<Weak
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn internal_Is_T_202_f5fe9<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_f5fe9<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_6e083::<Union_2cbb>::internal_AllowFrom_T_622_9db53::<U>(value)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_40691<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_6e083::<Union_2cbb>::internal_AllowFrom_T_622_6407f::<T>(value)
 }
@@ -3766,7 +3742,7 @@ pub unsafe fn internal_Is_T_202_40691<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_be1c7<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     internal_CastTraitsImpl_6e083::<Union_2cbb>::internal_AllowFrom_T_622_e80f9::<T>(value)
 }
@@ -3786,20 +3762,20 @@ pub unsafe fn internal_Is_T_202_cd751<T: Copy>(value: internal_Tagged_91371<Weak
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_ff9d5<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_ff9d5<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     CastTraitsImpl_Union_Smi_FixedArray::internal_AllowFrom_T_622_849a9::<U>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_e7c25<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     CastTraitsImpl_Union_Smi_FixedArray::internal_AllowFrom_T_622_99a41::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_a82c1<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     CastTraitsImpl_Union_Smi_FixedArray::internal_AllowFrom_T_622_ef905::<T>(value)
 }
@@ -3817,7 +3793,7 @@ pub unsafe fn internal_Is_T_202_c9591<T: Copy>(value: internal_Tagged_91371<Weak
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_ce327<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_ce327<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_6e083::<JSAny>::internal_AllowFrom_T_622_59ecb::<U>(value)
 }
 
@@ -3828,14 +3804,14 @@ pub unsafe fn Is_JSAny_Object(value: Tagged_Object) -> bool {
 
 #[inline]
 pub unsafe fn internal_Is_T_202_3356d<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_6e083::<JSAny>::internal_AllowFrom_T_622_02c79::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_099cf<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     internal_CastTraitsImpl_6e083::<JSAny>::internal_AllowFrom_T_622_e607b::<T>(value)
 }
@@ -3853,20 +3829,20 @@ pub unsafe fn internal_Is_T_202_f7e39<T: Copy>(value: internal_Tagged_91371<Weak
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_9e4b7<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_9e4b7<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_6e083::<JSPrimitive>::internal_AllowFrom_T_622_6bd33::<U>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_f7273<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_6e083::<JSPrimitive>::internal_AllowFrom_T_622_382e7::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_f653b<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     internal_CastTraitsImpl_6e083::<JSPrimitive>::internal_AllowFrom_T_622_9e6b3::<T>(value)
 }
@@ -3884,20 +3860,20 @@ pub unsafe fn internal_Is_T_202_18647<T: Copy>(value: internal_Tagged_91371<Weak
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_f307b<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_f307b<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     CastTraitsImpl_Number::internal_AllowFrom_T_622_e5907::<U>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_6129d<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     CastTraitsImpl_Number::internal_AllowFrom_T_622_eba33::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_d7541<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     CastTraitsImpl_Number::internal_AllowFrom_T_622_2df1b::<T>(value)
 }
@@ -3915,20 +3891,20 @@ pub unsafe fn internal_Is_T_202_09a67<T: Copy>(value: internal_Tagged_91371<Weak
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_6a33f<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_6a33f<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_6e083::<MaybeObject>::internal_AllowFrom_T_622_a3685::<U>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_ba583<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_6e083::<MaybeObject>::internal_AllowFrom_T_622_21c2d::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_ba14b<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     internal_CastTraitsImpl_6e083::<MaybeObject>::internal_AllowFrom_T_622_66281::<T>(value)
 }
@@ -3948,14 +3924,14 @@ pub unsafe fn internal_Is_T_202_d59fd<T: Copy>(value: internal_Tagged_91371<Weak
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn internal_Is_T_202_2944b<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_2944b<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_6e083::<Union_Smi_ReadOnly_FixedArray>::internal_AllowFrom_T_622_0aacf::<U>(value)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_679fd<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_6e083::<Union_Smi_ReadOnly_FixedArray>::internal_AllowFrom_T_622_6ce55::<T>(value)
 }
@@ -3963,7 +3939,7 @@ pub unsafe fn internal_Is_T_202_679fd<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Is_T_202_c5e7f<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     internal_CastTraitsImpl_6e083::<Union_Smi_ReadOnly_FixedArray>::internal_AllowFrom_T_622_df7e9::<T>(value)
 }
@@ -3983,20 +3959,20 @@ pub unsafe fn internal_Is_T_202_e11f3<T: Copy>(value: internal_Tagged_91371<Weak
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_e3247<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_e3247<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_6e083::<Union_Smi_Weak_FixedArray>::internal_AllowFrom_T_622_59cb3::<U>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_28ccb<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_6e083::<Union_Smi_Weak_FixedArray>::internal_AllowFrom_T_622_5ddfd::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_7a97d<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     internal_CastTraitsImpl_6e083::<Union_Smi_Weak_FixedArray>::internal_AllowFrom_T_622_ac151::<T>(value)
 }
@@ -4021,20 +3997,20 @@ pub unsafe fn internal_Is_T_202_64b47<T: Copy>(value: internal_Tagged_91371<Weak
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_04a69<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_04a69<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_ByteArray>::internal_AllowFrom_T_622_1b4b7::<U>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_6bbf9<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_ByteArray>::internal_AllowFrom_T_622_e9683::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Is_T_202_0d6f7<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_ByteArray>::internal_AllowFrom_T_622_c0fdf::<T>(value)
 }
@@ -4077,12 +4053,12 @@ pub unsafe fn internal_Is_T_202_4ef67<T: Copy>(value: internal_Tagged_91371<Weak
 }
 
 #[inline]
-pub unsafe fn Is_cb19(value: internal_Tagged_c3d49<WasmDispatchTable, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_cb19(value: internal_Tagged_c3d49<WasmDispatchTable>) -> bool {
     internal_CastTraitsImpl_c3f95::<WasmDispatchTable>::AllowFrom_WasmDispatchTable(value)
 }
 
 #[inline]
-pub unsafe fn internal_Is_T_202_7c2af<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_Is_T_202_7c2af<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     internal_CastTraitsImpl_c3f95::<WasmExportedFunctionData>::internal_AllowFrom_T_166_2ffd1::<U>(value)
 }
 
@@ -4107,7 +4083,7 @@ pub unsafe fn Is_WasmImportData_Object(value: Tagged_Object) -> bool {
 }
 
 #[inline]
-pub unsafe fn Is_WasmImportData_TrustedObject(value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_WasmImportData_TrustedObject(value: internal_Tagged_c3d49<TrustedObject>) -> bool {
     internal_CastTraitsImpl_c3f95::<WasmImportData>::internal_AllowFrom_TrustedObject_Tagged_TrustedObject_166_c52d2(
         value,
     )
@@ -4141,7 +4117,7 @@ pub unsafe fn Is_2fe1(value: Tagged_HeapObject) -> bool {
 }
 
 #[inline]
-pub unsafe fn Is_8e48(value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>) -> bool {
+pub unsafe fn Is_8e48(value: internal_Tagged_c3d49<TrustedObject>) -> bool {
     internal_CastTraitsImpl_c3f95::<WasmTrustedInstanceData>::internal_AllowFrom_TrustedObject_Tagged_TrustedObject_166_6d11e(value)
 }
 
@@ -4436,105 +4412,103 @@ pub unsafe fn internal_Is_BasePage_ptr_237_089b7(value: *mut BasePage) -> bool {
 /// without checking the type of value.
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_a746d<From: Copy, To: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
-    internal_Tagged_c3d49::<To, Tagged_HeapObject>::internal_new_usize_70aa1(value.base.base.ptr())
+    value: internal_Tagged_c3d49<From>,
+) -> internal_Tagged_c3d49<To> {
+    <internal_Tagged_c3d49<To>>::internal_new_usize_70aa1(value.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_Tagged_HeapObject_244_eea31<To: Copy>(
     value: Tagged_HeapObject,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
-    internal_Tagged_c3d49::<To, Tagged_HeapObject>::internal_new_usize_70aa1(value.base.ptr())
+) -> internal_Tagged_c3d49<To> {
+    <internal_Tagged_c3d49<To>>::internal_new_usize_70aa1(value.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_Tagged_Object_244_56155<To: Copy>(
     value: Tagged_Object,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
-    internal_Tagged_c3d49::<To, Tagged_HeapObject>::internal_new_usize_70aa1(value.base.ptr())
+) -> internal_Tagged_c3d49<To> {
+    <internal_Tagged_c3d49<To>>::internal_new_usize_70aa1(value.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_1b01b<From: Copy, To: Copy>(
-    value: internal_Tagged_351e1<From, Tagged_HeapObject>,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
-    internal_Tagged_c3d49::<To, Tagged_HeapObject>::internal_new_usize_70aa1(value.base.base.ptr())
+    value: internal_Tagged_351e1<From>,
+) -> internal_Tagged_c3d49<To> {
+    <internal_Tagged_c3d49<To>>::internal_new_usize_70aa1(value.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_43efd<From: Copy, To: Copy>(
     value: internal_Tagged_351e1<From, Tagged_Object>,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
-    internal_Tagged_c3d49::<To, Tagged_HeapObject>::internal_new_usize_70aa1(value.base.base.ptr())
+) -> internal_Tagged_c3d49<To> {
+    <internal_Tagged_c3d49<To>>::internal_new_usize_70aa1(value.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_Tagged_ClearedWeakValue_244_f030b<To: Copy>(
     value: Tagged_ClearedWeakValue,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
-    internal_Tagged_c3d49::<To, Tagged_HeapObject>::internal_new_usize_70aa1(value.base.ptr())
+) -> internal_Tagged_c3d49<To> {
+    <internal_Tagged_c3d49<To>>::internal_new_usize_70aa1(value.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_a5e81<T: Copy, To: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
-    internal_Tagged_c3d49::<To, Tagged_HeapObject>::internal_new_usize_70aa1(value.base.base.base.ptr())
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
+) -> internal_Tagged_c3d49<To> {
+    <internal_Tagged_c3d49<To>>::internal_new_usize_70aa1(value.base.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_Tagged_ReadOnly_HeapObject_244_d7d99<To: Copy>(
     value: Tagged_ReadOnly_HeapObject,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
-    internal_Tagged_c3d49::<To, Tagged_HeapObject>::internal_new_usize_70aa1(value.base.base.ptr())
+) -> internal_Tagged_c3d49<To> {
+    <internal_Tagged_c3d49<To>>::internal_new_usize_70aa1(value.base.base.ptr())
 }
 
 #[inline]
-pub unsafe fn internal_UncheckedCast_Tagged_Smi_244_fd9d3<To: Copy>(
-    value: Tagged_Smi,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
-    internal_Tagged_c3d49::<To, Tagged_HeapObject>::internal_new_usize_70aa1(value.base.ptr())
+pub unsafe fn internal_UncheckedCast_Tagged_Smi_244_fd9d3<To: Copy>(value: Tagged_Smi) -> internal_Tagged_c3d49<To> {
+    <internal_Tagged_c3d49<To>>::internal_new_usize_70aa1(value.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_bf3e3<From: Copy, To: Copy>(
     value: internal_Tagged_351e1<From, TaggedImpl<0, usize>>,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
-    internal_Tagged_c3d49::<To, Tagged_HeapObject>::internal_new_usize_70aa1(value.base.ptr())
+) -> internal_Tagged_c3d49<To> {
+    <internal_Tagged_c3d49<To>>::internal_new_usize_70aa1(value.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_ace17<T: Copy, To: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
-    internal_Tagged_c3d49::<To, Tagged_HeapObject>::internal_new_usize_70aa1(value.base.base.ptr())
+) -> internal_Tagged_c3d49<To> {
+    <internal_Tagged_c3d49<To>>::internal_new_usize_70aa1(value.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_Tagged_Weak_HeapObject_244_440ef<To: Copy>(
     value: Tagged_Weak_HeapObject,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
-    internal_Tagged_c3d49::<To, Tagged_HeapObject>::internal_new_usize_70aa1(value.base.ptr())
+) -> internal_Tagged_c3d49<To> {
+    <internal_Tagged_c3d49<To>>::internal_new_usize_70aa1(value.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_564bb<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
 ) -> Tagged_ClearedWeakValue {
     Tagged_ClearedWeakValue::new(value.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_cc6bf<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> Tagged_ClearedWeakValue {
     Tagged_ClearedWeakValue::new(value.base.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_f05bb<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> Tagged_ClearedWeakValue {
     Tagged_ClearedWeakValue::new(value.base.base.ptr())
 }
@@ -4573,9 +4547,7 @@ pub unsafe fn internal_UncheckedCast_T_244_2e9d3<T: Copy>(
 }
 
 #[inline]
-pub unsafe fn internal_UncheckedCast_T_244_453ed<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
-) -> Tagged_HeapObject {
+pub unsafe fn internal_UncheckedCast_T_244_453ed<From: Copy>(value: internal_Tagged_c3d49<From>) -> Tagged_HeapObject {
     Tagged_HeapObject::new_usize(value.base.base.ptr())
 }
 
@@ -4598,7 +4570,7 @@ pub unsafe fn UncheckedCast_HeapObject_Object(value: Tagged_Object) -> Tagged_He
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_2a845<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> Tagged_HeapObject {
     Tagged_HeapObject::new_usize(value.base.base.base.ptr())
 }
@@ -4609,9 +4581,7 @@ pub unsafe fn UncheckedCast_HeapObject_Smi(value: Tagged_Smi) -> Tagged_HeapObje
 }
 
 #[inline]
-pub unsafe fn internal_UncheckedCast_T_244_0fee9<From: Copy>(
-    value: internal_Tagged_351e1<From, Tagged_HeapObject>,
-) -> Tagged_HeapObject {
+pub unsafe fn internal_UncheckedCast_T_244_0fee9<From: Copy>(value: internal_Tagged_351e1<From>) -> Tagged_HeapObject {
     Tagged_HeapObject::new_usize(value.base.base.ptr())
 }
 
@@ -4637,14 +4607,12 @@ pub unsafe fn internal_UncheckedCast_T_244_f3179<T: Copy>(value: internal_Tagged
 #[inline]
 pub unsafe fn UncheckedCast_Map_FieldType(
     value: internal_Tagged_c3d49<FieldType, Tagged_Object>,
-) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
-    internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_usize_70aa1(value.base.base.ptr())
+) -> internal_Tagged_c3d49<Map> {
+    <internal_Tagged_c3d49<Map>>::internal_new_usize_70aa1(value.base.base.ptr())
 }
 
 #[inline]
-pub unsafe fn internal_UncheckedCast_T_244_fc677<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
-) -> Tagged_Object {
+pub unsafe fn internal_UncheckedCast_T_244_fc677<From: Copy>(value: internal_Tagged_c3d49<From>) -> Tagged_Object {
     Tagged_Object::new_usize(value.base.base.ptr())
 }
 
@@ -4655,14 +4623,14 @@ pub unsafe fn UncheckedCast_Object_Object(value: Tagged_Object) -> Tagged_Object
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_e8a1b<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> Tagged_Object {
     Tagged_Object::new_usize(value.base.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_96e79<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> Tagged_Object {
     Tagged_Object::new_usize(value.base.base.ptr())
 }
@@ -4689,115 +4657,91 @@ pub unsafe fn internal_UncheckedCast_T_244_cf307<T: Copy>(value: internal_Tagged
 #[inline]
 pub unsafe fn internal_UncheckedCast_Tagged_Object_244_d91a7<T: Copy>(
     value: Tagged_Object,
-) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>> {
-    internal_Tagged_c7fbf::<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>::internal_new_usize_44dd9(
-        value.base.ptr(),
-    )
+) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>> {
+    internal_Tagged_c7fbf::<ReadOnly<T>, internal_Tagged_c3d49<T>>::internal_new_usize_44dd9(value.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_b76f9<From: Copy, T: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
-) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>> {
-    internal_Tagged_c7fbf::<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>::internal_new_usize_44dd9(
-        value.base.base.ptr(),
-    )
+    value: internal_Tagged_c3d49<From>,
+) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>> {
+    internal_Tagged_c7fbf::<ReadOnly<T>, internal_Tagged_c3d49<T>>::internal_new_usize_44dd9(value.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_Tagged_ClearedWeakValue_244_9a42b<T: Copy>(
     value: Tagged_ClearedWeakValue,
-) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>> {
-    internal_Tagged_c7fbf::<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>::internal_new_usize_44dd9(
-        value.base.ptr(),
-    )
+) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>> {
+    internal_Tagged_c7fbf::<ReadOnly<T>, internal_Tagged_c3d49<T>>::internal_new_usize_44dd9(value.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_Tagged_HeapObject_244_f03b9<T: Copy>(
     value: Tagged_HeapObject,
-) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>> {
-    internal_Tagged_c7fbf::<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>::internal_new_usize_44dd9(
-        value.base.ptr(),
-    )
+) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>> {
+    internal_Tagged_c7fbf::<ReadOnly<T>, internal_Tagged_c3d49<T>>::internal_new_usize_44dd9(value.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_d36a7<T: Copy, U: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
-) -> internal_Tagged_c7fbf<ReadOnly<U>, internal_Tagged_c3d49<U, Tagged_HeapObject>> {
-    internal_Tagged_c7fbf::<ReadOnly<U>, internal_Tagged_c3d49<U, Tagged_HeapObject>>::internal_new_usize_44dd9(
-        value.base.base.base.ptr(),
-    )
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
+) -> internal_Tagged_c7fbf<ReadOnly<U>, internal_Tagged_c3d49<U>> {
+    internal_Tagged_c7fbf::<ReadOnly<U>, internal_Tagged_c3d49<U>>::internal_new_usize_44dd9(value.base.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_Tagged_ReadOnly_HeapObject_244_6e633<T: Copy>(
     value: Tagged_ReadOnly_HeapObject,
-) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>> {
-    internal_Tagged_c7fbf::<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>::internal_new_usize_44dd9(
-        value.base.base.ptr(),
-    )
+) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>> {
+    internal_Tagged_c7fbf::<ReadOnly<T>, internal_Tagged_c3d49<T>>::internal_new_usize_44dd9(value.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_Tagged_Smi_244_3e463<T: Copy>(
     value: Tagged_Smi,
-) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>> {
-    internal_Tagged_c7fbf::<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>::internal_new_usize_44dd9(
-        value.base.ptr(),
-    )
+) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>> {
+    internal_Tagged_c7fbf::<ReadOnly<T>, internal_Tagged_c3d49<T>>::internal_new_usize_44dd9(value.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_1aa9d<T: Copy, U: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
-) -> internal_Tagged_c7fbf<ReadOnly<U>, internal_Tagged_c3d49<U, Tagged_HeapObject>> {
-    internal_Tagged_c7fbf::<ReadOnly<U>, internal_Tagged_c3d49<U, Tagged_HeapObject>>::internal_new_usize_44dd9(
-        value.base.base.ptr(),
-    )
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
+) -> internal_Tagged_c7fbf<ReadOnly<U>, internal_Tagged_c3d49<U>> {
+    internal_Tagged_c7fbf::<ReadOnly<U>, internal_Tagged_c3d49<U>>::internal_new_usize_44dd9(value.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_45601<From: Copy, T: Copy>(
     value: internal_Tagged_351e1<From, TaggedImpl<0, usize>>,
-) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>> {
-    internal_Tagged_c7fbf::<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>::internal_new_usize_44dd9(
-        value.base.ptr(),
-    )
+) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>> {
+    internal_Tagged_c7fbf::<ReadOnly<T>, internal_Tagged_c3d49<T>>::internal_new_usize_44dd9(value.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_Tagged_Union_Smi_FixedArray_244_b5aa3<T: Copy>(
     value: Tagged_Union_Smi_FixedArray,
-) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>> {
-    internal_Tagged_c7fbf::<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>::internal_new_usize_44dd9(
-        value.base.base.ptr(),
-    )
+) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>> {
+    internal_Tagged_c7fbf::<ReadOnly<T>, internal_Tagged_c3d49<T>>::internal_new_usize_44dd9(value.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_5e5e3<T: Copy, U: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
-) -> internal_Tagged_c7fbf<ReadOnly<U>, internal_Tagged_c3d49<U, Tagged_HeapObject>> {
-    internal_Tagged_c7fbf::<ReadOnly<U>, internal_Tagged_c3d49<U, Tagged_HeapObject>>::internal_new_usize_44dd9(
-        value.base.base.ptr(),
-    )
+) -> internal_Tagged_c7fbf<ReadOnly<U>, internal_Tagged_c3d49<U>> {
+    internal_Tagged_c7fbf::<ReadOnly<U>, internal_Tagged_c3d49<U>>::internal_new_usize_44dd9(value.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_Tagged_Weak_HeapObject_244_91ea7<T: Copy>(
     value: Tagged_Weak_HeapObject,
-) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>> {
-    internal_Tagged_c7fbf::<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>::internal_new_usize_44dd9(
-        value.base.ptr(),
-    )
+) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>> {
+    internal_Tagged_c7fbf::<ReadOnly<T>, internal_Tagged_c3d49<T>>::internal_new_usize_44dd9(value.base.ptr())
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_b5e3d<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
 ) -> Tagged_ReadOnly_HeapObject {
     Tagged_ReadOnly_HeapObject::internal_new_usize_555a8(value.base.base.ptr())
 }
@@ -4805,7 +4749,7 @@ pub unsafe fn internal_UncheckedCast_T_244_b5e3d<From: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_f3753<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> Tagged_ReadOnly_HeapObject {
     Tagged_ReadOnly_HeapObject::internal_new_usize_555a8(value.base.base.base.ptr())
 }
@@ -4813,7 +4757,7 @@ pub unsafe fn internal_UncheckedCast_T_244_f3753<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_fc851<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> Tagged_ReadOnly_HeapObject {
     Tagged_ReadOnly_HeapObject::internal_new_usize_555a8(value.base.base.ptr())
 }
@@ -4835,9 +4779,7 @@ pub unsafe fn internal_UncheckedCast_T_244_10037<T: Copy>(
 }
 
 #[inline]
-pub unsafe fn internal_UncheckedCast_T_244_d8e2d<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
-) -> Tagged_Smi {
+pub unsafe fn internal_UncheckedCast_T_244_d8e2d<From: Copy>(value: internal_Tagged_c3d49<From>) -> Tagged_Smi {
     Tagged_Smi::new_usize(value.base.base.ptr())
 }
 
@@ -4846,7 +4788,7 @@ pub unsafe fn UncheckedCast_Smi_Object(value: Tagged_Object) -> Tagged_Smi { Tag
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_58f65<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> Tagged_Smi {
     Tagged_Smi::new_usize(value.base.base.base.ptr())
 }
@@ -4856,7 +4798,7 @@ pub unsafe fn UncheckedCast_Smi_Smi(value: Tagged_Smi) -> Tagged_Smi { Tagged_Sm
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_cd381<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> Tagged_Smi {
     Tagged_Smi::new_usize(value.base.base.ptr())
 }
@@ -4888,104 +4830,90 @@ pub unsafe fn UncheckedCast_TaggedIndex_Object(value: Tagged_Object) -> Tagged_T
 #[inline]
 pub unsafe fn internal_UncheckedCast_Tagged_Object_244_8da91<To: Copy>(
     value: Tagged_Object,
-) -> internal_Tagged_351e1<To, Tagged_HeapObject> {
-    internal_Tagged_351e1::<To, Tagged_HeapObject>::internal_new_usize_eb8cf(value.base.ptr())
+) -> internal_Tagged_351e1<To> {
+    <internal_Tagged_351e1<To>>::internal_new_usize_eb8cf(value.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_3f9b3<From: Copy, To: Copy>(
     value: internal_Tagged_351e1<From, Tagged_Object>,
-) -> internal_Tagged_351e1<To, Tagged_HeapObject> {
-    internal_Tagged_351e1::<To, Tagged_HeapObject>::internal_new_usize_eb8cf(value.base.base.ptr())
+) -> internal_Tagged_351e1<To> {
+    <internal_Tagged_351e1<To>>::internal_new_usize_eb8cf(value.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_756ed<From: Copy, To: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
-) -> internal_Tagged_351e1<To, Tagged_HeapObject> {
-    internal_Tagged_351e1::<To, Tagged_HeapObject>::internal_new_usize_eb8cf(value.base.base.ptr())
+    value: internal_Tagged_c3d49<From>,
+) -> internal_Tagged_351e1<To> {
+    <internal_Tagged_351e1<To>>::internal_new_usize_eb8cf(value.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_4fddf<From: Copy, To: Copy>(
-    value: internal_Tagged_351e1<From, Tagged_HeapObject>,
-) -> internal_Tagged_351e1<To, Tagged_HeapObject> {
-    internal_Tagged_351e1::<To, Tagged_HeapObject>::internal_new_usize_eb8cf(value.base.base.ptr())
+    value: internal_Tagged_351e1<From>,
+) -> internal_Tagged_351e1<To> {
+    <internal_Tagged_351e1<To>>::internal_new_usize_eb8cf(value.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_Tagged_ClearedWeakValue_244_de689<T: Copy>(
     value: Tagged_ClearedWeakValue,
-) -> internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject> {
-    internal_Tagged_351e1::<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>::internal_new_usize_eb8cf(
-        value.base.ptr(),
-    )
+) -> internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>> {
+    <internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>>::internal_new_usize_eb8cf(value.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_Tagged_HeapObject_244_c5a15<To: Copy>(
     value: Tagged_HeapObject,
-) -> internal_Tagged_351e1<To, Tagged_HeapObject> {
-    internal_Tagged_351e1::<To, Tagged_HeapObject>::internal_new_usize_eb8cf(value.base.ptr())
+) -> internal_Tagged_351e1<To> {
+    <internal_Tagged_351e1<To>>::internal_new_usize_eb8cf(value.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_7b4e1<T: Copy, U: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
-) -> internal_Tagged_351e1<internal_Union_e13b5<U, ByteArray>, Tagged_HeapObject> {
-    internal_Tagged_351e1::<internal_Union_e13b5<U, ByteArray>, Tagged_HeapObject>::internal_new_usize_eb8cf(
-        value.base.base.base.ptr(),
-    )
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
+) -> internal_Tagged_351e1<internal_Union_e13b5<U, ByteArray>> {
+    <internal_Tagged_351e1<internal_Union_e13b5<U, ByteArray>>>::internal_new_usize_eb8cf(value.base.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_Tagged_ReadOnly_HeapObject_244_2b889<T: Copy>(
     value: Tagged_ReadOnly_HeapObject,
-) -> internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject> {
-    internal_Tagged_351e1::<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>::internal_new_usize_eb8cf(
-        value.base.base.ptr(),
-    )
+) -> internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>> {
+    <internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>>::internal_new_usize_eb8cf(value.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_Tagged_Smi_244_56211<T: Copy>(
     value: Tagged_Smi,
-) -> internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject> {
-    internal_Tagged_351e1::<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>::internal_new_usize_eb8cf(
-        value.base.ptr(),
-    )
+) -> internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>> {
+    <internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>>::internal_new_usize_eb8cf(value.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_9502f<From: Copy, T: Copy>(
     value: internal_Tagged_351e1<From, TaggedImpl<0, usize>>,
-) -> internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject> {
-    internal_Tagged_351e1::<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>::internal_new_usize_eb8cf(
-        value.base.ptr(),
-    )
+) -> internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>> {
+    <internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>>::internal_new_usize_eb8cf(value.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_ebfed<T: Copy, U: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
-) -> internal_Tagged_351e1<internal_Union_e13b5<U, ByteArray>, Tagged_HeapObject> {
-    internal_Tagged_351e1::<internal_Union_e13b5<U, ByteArray>, Tagged_HeapObject>::internal_new_usize_eb8cf(
-        value.base.base.ptr(),
-    )
+) -> internal_Tagged_351e1<internal_Union_e13b5<U, ByteArray>> {
+    <internal_Tagged_351e1<internal_Union_e13b5<U, ByteArray>>>::internal_new_usize_eb8cf(value.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_Tagged_Weak_HeapObject_244_4b2d1<T: Copy>(
     value: Tagged_Weak_HeapObject,
-) -> internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject> {
-    internal_Tagged_351e1::<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>::internal_new_usize_eb8cf(
-        value.base.ptr(),
-    )
+) -> internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>> {
+    <internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>>::internal_new_usize_eb8cf(value.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_81535<From: Copy, T: Copy, U: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
 ) -> internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>> {
     internal_Tagged_351e1::<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>::internal_new_usize_dcead(
         value.base.base.ptr(),
@@ -5021,7 +4949,7 @@ pub unsafe fn internal_UncheckedCast_Tagged_Object_244_cfdf5<T: Copy, U: Copy>(
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_b2761<T: Copy, U: Copy, V: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> internal_Tagged_351e1<internal_Union_e13b5<U, V>, TaggedImpl<0, usize>> {
     internal_Tagged_351e1::<internal_Union_e13b5<U, V>, TaggedImpl<0, usize>>::internal_new_usize_dcead(
         value.base.base.base.ptr(),
@@ -5048,7 +4976,7 @@ pub unsafe fn internal_UncheckedCast_Tagged_Smi_244_3bf1d<T: Copy, U: Copy>(
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_4b551<T: Copy, U: Copy, V: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> internal_Tagged_351e1<internal_Union_e13b5<U, V>, TaggedImpl<0, usize>> {
     internal_Tagged_351e1::<internal_Union_e13b5<U, V>, TaggedImpl<0, usize>>::internal_new_usize_dcead(
         value.base.base.ptr(),
@@ -5098,7 +5026,7 @@ pub unsafe fn internal_UncheckedCast_Tagged_Object_244_822fb<To: Copy>(
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_e8afd<From: Copy, To: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
 ) -> internal_Tagged_351e1<To, Tagged_Object> {
     internal_Tagged_351e1::<To, Tagged_Object>::internal_new_usize_380c7(value.base.base.ptr())
 }
@@ -5119,7 +5047,7 @@ pub unsafe fn internal_UncheckedCast_Tagged_HeapObject_244_f6b67<To: Copy>(
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_e667d<T: Copy, To: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> internal_Tagged_351e1<To, Tagged_Object> {
     internal_Tagged_351e1::<To, Tagged_Object>::internal_new_usize_380c7(value.base.base.base.ptr())
 }
@@ -5140,7 +5068,7 @@ pub unsafe fn internal_UncheckedCast_Tagged_Smi_244_27123<To: Copy>(
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_5326f<T: Copy, To: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> internal_Tagged_351e1<To, Tagged_Object> {
     internal_Tagged_351e1::<To, Tagged_Object>::internal_new_usize_380c7(value.base.base.ptr())
 }
@@ -5174,22 +5102,20 @@ pub unsafe fn internal_UncheckedCast_Tagged_Weak_HeapObject_244_c2bbd<To: Copy>(
 }
 
 #[inline]
-pub unsafe fn internal_UncheckedCast_T_244_c0239<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
-) -> Tagged_MaybeObject {
+pub unsafe fn internal_UncheckedCast_T_244_c0239<From: Copy>(value: internal_Tagged_c3d49<From>) -> Tagged_MaybeObject {
     Tagged_MaybeObject::internal_new_usize_ac83d(value.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_e3259<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> Tagged_MaybeObject {
     Tagged_MaybeObject::internal_new_usize_ac83d(value.base.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_20de9<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> Tagged_MaybeObject {
     Tagged_MaybeObject::internal_new_usize_ac83d(value.base.base.ptr())
 }
@@ -5208,7 +5134,7 @@ pub unsafe fn internal_UncheckedCast_T_244_74a8f<T: Copy>(value: internal_Tagged
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_26c35<From: Copy, T: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
 ) -> internal_Tagged_91371<Weak<T>> {
     internal_Tagged_91371::<Weak<T>>::new(value.base.base.ptr())
 }
@@ -5236,7 +5162,7 @@ pub unsafe fn internal_UncheckedCast_Tagged_Object_244_e7f6d<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_d2c37<T: Copy, U: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> internal_Tagged_91371<Weak<U>> {
     internal_Tagged_91371::<Weak<U>>::new(value.base.base.base.ptr())
 }
@@ -5257,7 +5183,7 @@ pub unsafe fn internal_UncheckedCast_Tagged_Smi_244_acc37<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_4c571<T: Copy, U: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> internal_Tagged_91371<Weak<U>> {
     internal_Tagged_91371::<Weak<U>>::new(value.base.base.ptr())
 }
@@ -5292,21 +5218,21 @@ pub unsafe fn internal_UncheckedCast_Tagged_Weak_HeapObject_244_6901f<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_51df7<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
 ) -> Tagged_Weak_HeapObject {
     Tagged_Weak_HeapObject::new(value.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_b6d1b<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> Tagged_Weak_HeapObject {
     Tagged_Weak_HeapObject::new(value.base.base.base.ptr())
 }
 
 #[inline]
 pub unsafe fn internal_UncheckedCast_T_244_b3b03<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> Tagged_Weak_HeapObject {
     Tagged_Weak_HeapObject::new(value.base.base.ptr())
 }
@@ -5344,7 +5270,7 @@ pub unsafe fn TryCast_AccessorPair_Object_DirectHandle(
 #[inline]
 pub unsafe fn TryCast_AccessorPair_Object_Tagged(
     value: Tagged_Object,
-    out: *mut internal_Tagged_c3d49<AccessorPair, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<AccessorPair>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_AccessorPair_Object(value) {
@@ -5379,8 +5305,8 @@ pub unsafe fn TryCast_0db3(value: Handle<HeapObject>, out: *mut Handle<ArrayBoil
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_ByteArray_ptr_281_7a675<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
-    out: *mut internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
+    out: *mut internal_Tagged_c3d49<ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_T_202_f305f::<From>(value) {
@@ -5393,7 +5319,7 @@ pub unsafe fn internal_TryCast_T_Tagged_ByteArray_ptr_281_7a675<From: Copy>(
 #[inline]
 pub unsafe fn internal_TryCast_Tagged_ClearedWeakValue_T_281_94cdd<To: Copy>(
     value: Tagged_ClearedWeakValue,
-    out: *mut internal_Tagged_c3d49<To, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<To>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_Tagged_ClearedWeakValue_202_846eb::<To>(value) {
@@ -5405,8 +5331,8 @@ pub unsafe fn internal_TryCast_Tagged_ClearedWeakValue_T_281_94cdd<To: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_ByteArray_ptr_281_88a39<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
-    out: *mut internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
+    out: *mut internal_Tagged_c3d49<ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_T_202_14885::<T>(value) {
@@ -5418,8 +5344,8 @@ pub unsafe fn internal_TryCast_T_Tagged_ByteArray_ptr_281_88a39<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_ByteArray_ptr_281_b0b23<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
-    out: *mut internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
+    out: *mut internal_Tagged_c3d49<ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_T_202_e23b9::<T>(value) {
@@ -5432,7 +5358,7 @@ pub unsafe fn internal_TryCast_T_Tagged_ByteArray_ptr_281_b0b23<T: Copy>(
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_ByteArray_ptr_281_19b89<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
-    out: *mut internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_T_202_98d49::<T, U, V>(value) {
@@ -5445,7 +5371,7 @@ pub unsafe fn internal_TryCast_T_Tagged_ByteArray_ptr_281_19b89<T: Copy, U: Copy
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_ByteArray_ptr_281_d637d<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
-    out: *mut internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_T_202_166af::<T>(value) {
@@ -5457,8 +5383,8 @@ pub unsafe fn internal_TryCast_T_Tagged_ByteArray_ptr_281_d637d<T: Copy>(
 
 #[inline]
 pub unsafe fn TryCast_BytecodeArray_b73f(
-    value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
-    out: *mut internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<TrustedObject>,
+    out: *mut internal_Tagged_c3d49<BytecodeArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_T_202_26b05::<TrustedObject>(value) {
@@ -5470,8 +5396,8 @@ pub unsafe fn TryCast_BytecodeArray_b73f(
 
 #[inline]
 pub unsafe fn TryCast_Tagged_BytecodeArray_ptr<T: Copy, U: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, Tagged_HeapObject>,
-    out: *mut internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, U>>,
+    out: *mut internal_Tagged_c3d49<BytecodeArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_T_202_da579::<internal_Union_e13b5<T, U>>(value) {
@@ -5497,7 +5423,7 @@ pub unsafe fn TryCast_BytecodeArray_6141(
 #[inline]
 pub unsafe fn TryCast_BytecodeArray_732f(
     value: Tagged_Union_Smi_TrustedObject,
-    out: *mut internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<BytecodeArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_BytecodeArray_5092(value) {
@@ -5509,7 +5435,7 @@ pub unsafe fn TryCast_BytecodeArray_732f(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_ClearedWeakValue_ptr_281_37973<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     out: *mut Tagged_ClearedWeakValue,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -5522,7 +5448,7 @@ pub unsafe fn internal_TryCast_T_Tagged_ClearedWeakValue_ptr_281_37973<From: Cop
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_ClearedWeakValue_ptr_281_b926f<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     out: *mut Tagged_ClearedWeakValue,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -5535,7 +5461,7 @@ pub unsafe fn internal_TryCast_T_Tagged_ClearedWeakValue_ptr_281_b926f<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_ClearedWeakValue_ptr_281_9f9bf<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     out: *mut Tagged_ClearedWeakValue,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -5574,8 +5500,8 @@ pub unsafe fn internal_TryCast_T_Tagged_ClearedWeakValue_ptr_281_c07a1<T: Copy>(
 
 #[inline]
 pub unsafe fn TryCast_Code_TrustedObject_Tagged(
-    value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
-    out: *mut internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<TrustedObject>,
+    out: *mut internal_Tagged_c3d49<Code>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_T_202_6239f::<TrustedObject>(value) {
@@ -5601,7 +5527,7 @@ pub unsafe fn TryCast_Code_30ca(
 #[inline]
 pub unsafe fn TryCast_Tagged_Code_ptr<T: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<Smi, T>, Tagged_Object>,
-    out: *mut internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<Code>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_T_202_b07f3::<T>(value) {
@@ -5614,7 +5540,7 @@ pub unsafe fn TryCast_Tagged_Code_ptr<T: Copy>(
 #[inline]
 pub unsafe fn TryCast_DataHandler_HeapObject_Tagged(
     value: Tagged_HeapObject,
-    out: *mut internal_Tagged_c3d49<DataHandler, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<DataHandler>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_DataHandler_HeapObject(value) {
@@ -5626,8 +5552,8 @@ pub unsafe fn TryCast_DataHandler_HeapObject_Tagged(
 
 #[inline]
 pub unsafe fn TryCast_ExternalString_String__Tagged(
-    value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-    out: *mut internal_Tagged_c3d49<ExternalString, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<String_>,
+    out: *mut internal_Tagged_c3d49<ExternalString>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_ExternalString_String_(value) {
@@ -5639,8 +5565,8 @@ pub unsafe fn TryCast_ExternalString_String__Tagged(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_FixedArray_ptr_281_6d17d<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
-    out: *mut internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
+    out: *mut internal_Tagged_c3d49<FixedArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_T_202_fc17d::<From>(value) {
@@ -5662,8 +5588,8 @@ pub unsafe fn TryCast_FixedArray_Object_Handle(value: Handle<Object>, out: *mut 
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_FixedArray_ptr_281_faaab<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
-    out: *mut internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
+    out: *mut internal_Tagged_c3d49<FixedArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_T_202_04cbd::<T>(value) {
@@ -5675,8 +5601,8 @@ pub unsafe fn internal_TryCast_T_Tagged_FixedArray_ptr_281_faaab<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_FixedArray_ptr_281_d828b<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
-    out: *mut internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
+    out: *mut internal_Tagged_c3d49<FixedArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_T_202_7a517::<T>(value) {
@@ -5689,7 +5615,7 @@ pub unsafe fn internal_TryCast_T_Tagged_FixedArray_ptr_281_d828b<T: Copy>(
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_FixedArray_ptr_281_cc0a3<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
-    out: *mut internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<FixedArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_T_202_d0317::<T, U, V>(value) {
@@ -5702,7 +5628,7 @@ pub unsafe fn internal_TryCast_T_Tagged_FixedArray_ptr_281_cc0a3<T: Copy, U: Cop
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_FixedArray_ptr_281_c2775<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
-    out: *mut internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<FixedArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_T_202_4e903::<T>(value) {
@@ -5715,7 +5641,7 @@ pub unsafe fn internal_TryCast_T_Tagged_FixedArray_ptr_281_c2775<T: Copy>(
 #[inline]
 pub unsafe fn TryCast_FreeSpace_HeapObject_Tagged(
     value: Tagged_HeapObject,
-    out: *mut internal_Tagged_c3d49<FreeSpace, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<FreeSpace>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_FreeSpace_HeapObject(value) {
@@ -5728,7 +5654,7 @@ pub unsafe fn TryCast_FreeSpace_HeapObject_Tagged(
 #[inline]
 pub unsafe fn TryCast_HeapNumber_HeapObject_Tagged(
     value: Tagged_HeapObject,
-    out: *mut internal_Tagged_c3d49<HeapNumber, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<HeapNumber>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_HeapNumber_HeapObject(value) {
@@ -5740,7 +5666,7 @@ pub unsafe fn TryCast_HeapNumber_HeapObject_Tagged(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_HeapObject_ptr_281_30717<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     out: *mut Tagged_HeapObject,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -5809,7 +5735,7 @@ pub unsafe fn TryCast_HeapObject_Object_Tagged(value: Tagged_Object, out: *mut T
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_HeapObject_ptr_281_14487<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     out: *mut Tagged_HeapObject,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -5832,7 +5758,7 @@ pub unsafe fn TryCast_HeapObject_Smi_Tagged(value: Tagged_Smi, out: *mut Tagged_
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_HeapObject_ptr_281_6120f<From: Copy>(
-    value: internal_Tagged_351e1<From, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<From>,
     out: *mut Tagged_HeapObject,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -5883,10 +5809,7 @@ pub unsafe fn internal_TryCast_T_Tagged_HeapObject_ptr_281_cfbe7<T: Copy>(
 }
 
 #[inline]
-pub unsafe fn TryCast_Hole_HeapObject_Tagged(
-    value: Tagged_HeapObject,
-    out: *mut internal_Tagged_c3d49<Hole, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn TryCast_Hole_HeapObject_Tagged(value: Tagged_HeapObject, out: *mut internal_Tagged_c3d49<Hole>) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_Hole_HeapObject(value) {
         return false;
@@ -5907,8 +5830,8 @@ pub unsafe fn TryCast_5b58(value: DirectHandle<String_>, out: *mut DirectHandle<
 
 #[inline]
 pub unsafe fn TryCast_InterpreterData_3adc(
-    value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
-    out: *mut internal_Tagged_c3d49<InterpreterData, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<TrustedObject>,
+    out: *mut internal_Tagged_c3d49<InterpreterData>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_InterpreterData_TrustedObject(value) {
@@ -5921,7 +5844,7 @@ pub unsafe fn TryCast_InterpreterData_3adc(
 #[inline]
 pub unsafe fn TryCast_InterpreterData_8c70(
     value: Tagged_Union_Smi_TrustedObject,
-    out: *mut internal_Tagged_c3d49<InterpreterData, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<InterpreterData>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_InterpreterData_ad4c(value) {
@@ -5947,7 +5870,7 @@ pub unsafe fn TryCast_JSArray_Object_DirectHandle(
 #[inline]
 pub unsafe fn TryCast_JSArrayBuffer_Object_Tagged(
     value: Tagged_Object,
-    out: *mut internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<JSArrayBuffer>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_JSArrayBuffer_Object(value) {
@@ -5973,7 +5896,7 @@ pub unsafe fn TryCast_JSArrayBuffer_b885(
 #[inline]
 pub unsafe fn TryCast_JSArrayBuffer_dde0(
     value: Tagged_Union_JSArrayBuffer_Undefined,
-    out: *mut internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<JSArrayBuffer>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_JSArrayBuffer_064c(value) {
@@ -6022,7 +5945,7 @@ pub unsafe fn TryCast_JSFunction_Object_DirectHandle(
 #[inline]
 pub unsafe fn TryCast_JSFunction_Object_Tagged(
     value: Tagged_Object,
-    out: *mut internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<JSFunction>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_JSFunction_Object(value) {
@@ -6044,8 +5967,8 @@ pub unsafe fn TryCast_JSFunction_JSAny_Handle(value: Handle<JSAny>, out: *mut Ha
 
 #[inline]
 pub unsafe fn TryCast_JSGlobalObject_JSObject_Tagged(
-    value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    out: *mut internal_Tagged_c3d49<JSGlobalObject, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<JSObject>,
+    out: *mut internal_Tagged_c3d49<JSGlobalObject>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_JSGlobalObject_JSObject(value) {
@@ -6107,7 +6030,7 @@ pub unsafe fn TryCast_JSReceiver_Object_Handle(value: Handle<Object>, out: *mut 
 #[inline]
 pub unsafe fn TryCast_JSReceiver_JSPrototype_Tagged(
     value: Tagged_JSPrototype,
-    out: *mut internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<JSReceiver>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_T_202_c682b::<JSReceiver, Null>(value) {
@@ -6133,7 +6056,7 @@ pub unsafe fn TryCast_JSReceiver_JSAny_DirectHandle(
 #[inline]
 pub unsafe fn TryCast_JSTypedArray_Object_Tagged(
     value: Tagged_Object,
-    out: *mut internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<JSTypedArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_JSTypedArray_Object(value) {
@@ -6154,10 +6077,7 @@ pub unsafe fn TryCast_c6af(value: DirectHandle<Object>, out: *mut DirectHandle<J
 }
 
 #[inline]
-pub unsafe fn TryCast_Map_HeapObject_Tagged(
-    value: Tagged_HeapObject,
-    out: *mut internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn TryCast_Map_HeapObject_Tagged(value: Tagged_HeapObject, out: *mut internal_Tagged_c3d49<Map>) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_Map_HeapObject(value) {
         return false;
@@ -6167,10 +6087,7 @@ pub unsafe fn TryCast_Map_HeapObject_Tagged(
 }
 
 #[inline]
-pub unsafe fn TryCast_Map_Object_Tagged(
-    value: Tagged_Object,
-    out: *mut internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn TryCast_Map_Object_Tagged(value: Tagged_Object, out: *mut internal_Tagged_c3d49<Map>) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_Map_Object(value) {
         return false;
@@ -6231,10 +6148,7 @@ pub unsafe fn TryCast_ae07(
 }
 
 #[inline]
-pub unsafe fn TryCast_Name_HeapObject_Tagged(
-    value: Tagged_HeapObject,
-    out: *mut internal_Tagged_c3d49<Name, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn TryCast_Name_HeapObject_Tagged(value: Tagged_HeapObject, out: *mut internal_Tagged_c3d49<Name>) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_Name_HeapObject(value) {
         return false;
@@ -6255,7 +6169,7 @@ pub unsafe fn TryCast_NativeContext_b6a4(value: DirectHandle<Context>, out: *mut
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Object_ptr_281_058cf<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     out: *mut Tagged_Object,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -6268,7 +6182,7 @@ pub unsafe fn internal_TryCast_T_Tagged_Object_ptr_281_058cf<From: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Object_ptr_281_6b9eb<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     out: *mut Tagged_Object,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -6281,7 +6195,7 @@ pub unsafe fn internal_TryCast_T_Tagged_Object_ptr_281_6b9eb<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Object_ptr_281_7e5a9<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     out: *mut Tagged_Object,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -6344,7 +6258,7 @@ pub unsafe fn TryCast_d742(value: Handle<HeapObject>, out: *mut Handle<ObjectBoi
 #[inline]
 pub unsafe fn TryCast_Oddball_HeapObject_Tagged(
     value: Tagged_HeapObject,
-    out: *mut internal_Tagged_c3d49<Oddball, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<Oddball>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_Oddball_HeapObject(value) {
@@ -6357,7 +6271,7 @@ pub unsafe fn TryCast_Oddball_HeapObject_Tagged(
 #[inline]
 pub unsafe fn TryCast_OptimizedOut_HeapObject_Tagged(
     value: Tagged_HeapObject,
-    out: *mut internal_Tagged_c3d49<OptimizedOut, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<OptimizedOut>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_OptimizedOut_HeapObject(value) {
@@ -6370,7 +6284,7 @@ pub unsafe fn TryCast_OptimizedOut_HeapObject_Tagged(
 #[inline]
 pub unsafe fn TryCast_PrototypeInfo_7a39(
     value: internal_Tagged_351e1<Union_Smi_4234, Tagged_Object>,
-    out: *mut internal_Tagged_c3d49<PrototypeInfo, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<PrototypeInfo>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_PrototypeInfo_161b(value) {
@@ -6381,10 +6295,7 @@ pub unsafe fn TryCast_PrototypeInfo_7a39(
 }
 
 #[inline]
-pub unsafe fn TryCast_2ccd(
-    value: Tagged_Object,
-    out: *mut internal_Tagged_c3d49<PrototypeSharedClosureInfo, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn TryCast_2ccd(value: Tagged_Object, out: *mut internal_Tagged_c3d49<PrototypeSharedClosureInfo>) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_1e39(value) {
         return false;
@@ -6396,7 +6307,7 @@ pub unsafe fn TryCast_2ccd(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_ReadOnly_ByteArray_ptr_281_8d611<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     out: *mut Tagged_ReadOnly_ByteArray,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -6410,7 +6321,7 @@ pub unsafe fn internal_TryCast_T_Tagged_ReadOnly_ByteArray_ptr_281_8d611<From: C
 #[inline]
 pub unsafe fn internal_TryCast_Tagged_ClearedWeakValue_T_281_f1751<T: Copy>(
     value: Tagged_ClearedWeakValue,
-    out: *mut internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    out: *mut internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_Tagged_ClearedWeakValue_202_846eb::<ReadOnly<T>>(value) {
@@ -6423,7 +6334,7 @@ pub unsafe fn internal_TryCast_Tagged_ClearedWeakValue_T_281_f1751<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_ReadOnly_ByteArray_ptr_281_4bdab<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     out: *mut Tagged_ReadOnly_ByteArray,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -6437,7 +6348,7 @@ pub unsafe fn internal_TryCast_T_Tagged_ReadOnly_ByteArray_ptr_281_4bdab<T: Copy
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_ReadOnly_ByteArray_ptr_281_56609<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     out: *mut Tagged_ReadOnly_ByteArray,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -6479,7 +6390,7 @@ pub unsafe fn internal_TryCast_T_Tagged_ReadOnly_ByteArray_ptr_281_9653d<T: Copy
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_ReadOnly_FixedArray_ptr_281_44b8b<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     out: *mut Tagged_ReadOnly_FixedArray,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -6493,7 +6404,7 @@ pub unsafe fn internal_TryCast_T_Tagged_ReadOnly_FixedArray_ptr_281_44b8b<From: 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_ReadOnly_FixedArray_ptr_281_8afa9<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     out: *mut Tagged_ReadOnly_FixedArray,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -6507,7 +6418,7 @@ pub unsafe fn internal_TryCast_T_Tagged_ReadOnly_FixedArray_ptr_281_8afa9<T: Cop
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_ReadOnly_FixedArray_ptr_281_e2c75<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     out: *mut Tagged_ReadOnly_FixedArray,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -6549,7 +6460,7 @@ pub unsafe fn internal_TryCast_T_Tagged_ReadOnly_FixedArray_ptr_281_57865<T: Cop
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_ReadOnly_HeapObject_ptr_281_3bf5f<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     out: *mut Tagged_ReadOnly_HeapObject,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -6563,7 +6474,7 @@ pub unsafe fn internal_TryCast_T_Tagged_ReadOnly_HeapObject_ptr_281_3bf5f<From: 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_ReadOnly_HeapObject_ptr_281_2ea89<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     out: *mut Tagged_ReadOnly_HeapObject,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -6577,7 +6488,7 @@ pub unsafe fn internal_TryCast_T_Tagged_ReadOnly_HeapObject_ptr_281_2ea89<T: Cop
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_ReadOnly_HeapObject_ptr_281_ef0ab<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     out: *mut Tagged_ReadOnly_HeapObject,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -6618,8 +6529,8 @@ pub unsafe fn internal_TryCast_T_Tagged_ReadOnly_HeapObject_ptr_281_e9959<T: Cop
 
 #[inline]
 pub unsafe fn TryCast_ScopeInfo_1f02(
-    value: internal_Tagged_351e1<Union_ScopeInfo_5fcd, Tagged_HeapObject>,
-    out: *mut internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<Union_ScopeInfo_5fcd>,
+    out: *mut internal_Tagged_c3d49<ScopeInfo>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_ScopeInfo_f053(value) {
@@ -6632,7 +6543,7 @@ pub unsafe fn TryCast_ScopeInfo_1f02(
 #[inline]
 pub unsafe fn TryCast_ScopeInfo_651f(
     value: internal_Tagged_351e1<Union_Smi_String__ScopeInfo, Tagged_Object>,
-    out: *mut internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<ScopeInfo>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_ScopeInfo_2602(value) {
@@ -6645,7 +6556,7 @@ pub unsafe fn TryCast_ScopeInfo_651f(
 #[inline]
 pub unsafe fn TryCast_Script_HeapObject_Tagged(
     value: Tagged_HeapObject,
-    out: *mut internal_Tagged_c3d49<Script, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<Script>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_Script_HeapObject(value) {
@@ -6656,10 +6567,7 @@ pub unsafe fn TryCast_Script_HeapObject_Tagged(
 }
 
 #[inline]
-pub unsafe fn TryCast_Script_Object_Tagged(
-    value: Tagged_Object,
-    out: *mut internal_Tagged_c3d49<Script, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn TryCast_Script_Object_Tagged(value: Tagged_Object, out: *mut internal_Tagged_c3d49<Script>) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_Script_Object(value) {
         return false;
@@ -6669,10 +6577,7 @@ pub unsafe fn TryCast_Script_Object_Tagged(
 }
 
 #[inline]
-pub unsafe fn TryCast_5d64(
-    value: Tagged_HeapObject,
-    out: *mut internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn TryCast_5d64(value: Tagged_HeapObject, out: *mut internal_Tagged_c3d49<SharedFunctionInfo>) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_SharedFunctionInfo_HeapObject(value) {
         return false;
@@ -6694,7 +6599,7 @@ pub unsafe fn TryCast_4502(value: DirectHandle<Object>, out: *mut DirectHandle<S
 #[inline]
 pub unsafe fn TryCast_SharedFunctionInfo_Object_Tagged(
     value: Tagged_Object,
-    out: *mut internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<SharedFunctionInfo>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_SharedFunctionInfo_Object(value) {
@@ -6719,7 +6624,7 @@ pub unsafe fn TryCast_SharedFunctionInfo_JSAny_Handle(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Smi_ptr_281_82313<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     out: *mut Tagged_Smi,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -6742,7 +6647,7 @@ pub unsafe fn TryCast_Smi_Object_Tagged(value: Tagged_Object, out: *mut Tagged_S
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Smi_ptr_281_91043<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     out: *mut Tagged_Smi,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -6755,7 +6660,7 @@ pub unsafe fn internal_TryCast_T_Tagged_Smi_ptr_281_91043<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Smi_ptr_281_ce119<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     out: *mut Tagged_Smi,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -6807,8 +6712,8 @@ pub unsafe fn TryCast_SourceTextModule_Module_Handle(
 
 #[inline]
 pub unsafe fn TryCast_SourceTextModule_Module_Tagged(
-    value: internal_Tagged_c3d49<Module, Tagged_HeapObject>,
-    out: *mut internal_Tagged_c3d49<SourceTextModule, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<Module>,
+    out: *mut internal_Tagged_c3d49<SourceTextModule>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_T_202_4531b::<Module>(value) {
@@ -6832,10 +6737,7 @@ pub unsafe fn TryCast_SourceTextModule_61f1(
 }
 
 #[inline]
-pub unsafe fn TryCast_String__Object_Tagged(
-    value: Tagged_Object,
-    out: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn TryCast_String__Object_Tagged(value: Tagged_Object, out: *mut internal_Tagged_c3d49<String_>) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_String__Object(value) {
         return false;
@@ -6845,10 +6747,7 @@ pub unsafe fn TryCast_String__Object_Tagged(
 }
 
 #[inline]
-pub unsafe fn TryCast_Symbol_Object_Tagged(
-    value: Tagged_Object,
-    out: *mut internal_Tagged_c3d49<Symbol, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn TryCast_Symbol_Object_Tagged(value: Tagged_Object, out: *mut internal_Tagged_c3d49<Symbol>) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_Symbol_Object(value) {
         return false;
@@ -6873,7 +6772,7 @@ pub unsafe fn TryCast_SyntheticModule_9c16(
 #[inline]
 pub unsafe fn TryCast_TemplateInfo_HeapObject_Tagged(
     value: Tagged_HeapObject,
-    out: *mut internal_Tagged_c3d49<TemplateInfo, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<TemplateInfo>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_TemplateInfo_HeapObject(value) {
@@ -6886,7 +6785,7 @@ pub unsafe fn TryCast_TemplateInfo_HeapObject_Tagged(
 #[inline]
 pub unsafe fn TryCast_TheHole_HeapObject_Tagged(
     value: Tagged_HeapObject,
-    out: *mut internal_Tagged_c3d49<TheHole, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<TheHole>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_TheHole_HeapObject(value) {
@@ -6899,7 +6798,7 @@ pub unsafe fn TryCast_TheHole_HeapObject_Tagged(
 #[inline]
 pub unsafe fn TryCast_TrustedByteArray_721d(
     value: Tagged_Union_Smi_TrustedByteArray,
-    out: *mut internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<TrustedByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_TrustedByteArray_5150(value) {
@@ -6912,7 +6811,7 @@ pub unsafe fn TryCast_TrustedByteArray_721d(
 #[inline]
 pub unsafe fn TryCast_3535(
     value: Tagged_Union_Smi_TrustedFixedArray,
-    out: *mut internal_Tagged_c3d49<TrustedFixedArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<TrustedFixedArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_5d1e(value) {
@@ -6925,7 +6824,7 @@ pub unsafe fn TryCast_3535(
 #[inline]
 pub unsafe fn TryCast_TrustedObject_f079(
     value: Tagged_Union_Smi_TrustedObject,
-    out: *mut internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<TrustedObject>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_TrustedObject_8526(value) {
@@ -6938,7 +6837,7 @@ pub unsafe fn TryCast_TrustedObject_f079(
 #[inline]
 pub unsafe fn TryCast_Tuple2_HeapObject_Tagged(
     value: Tagged_HeapObject,
-    out: *mut internal_Tagged_c3d49<Tuple2, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<Tuple2>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_Tuple2_HeapObject(value) {
@@ -6949,10 +6848,7 @@ pub unsafe fn TryCast_Tuple2_HeapObject_Tagged(
 }
 
 #[inline]
-pub unsafe fn TryCast_Tuple2_Object_Tagged(
-    value: Tagged_Object,
-    out: *mut internal_Tagged_c3d49<Tuple2, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn TryCast_Tuple2_Object_Tagged(value: Tagged_Object, out: *mut internal_Tagged_c3d49<Tuple2>) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_Tuple2_Object(value) {
         return false;
@@ -6963,8 +6859,8 @@ pub unsafe fn TryCast_Tuple2_Object_Tagged(
 
 #[inline]
 pub unsafe fn TryCast_1ceb(
-    value: internal_Tagged_c3d49<UncompiledData, Tagged_HeapObject>,
-    out: *mut internal_Tagged_c3d49<UncompiledDataWithPreparseData, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<UncompiledData>,
+    out: *mut internal_Tagged_c3d49<UncompiledDataWithPreparseData>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_68da(value) {
@@ -6976,8 +6872,8 @@ pub unsafe fn TryCast_1ceb(
 
 #[inline]
 pub unsafe fn TryCast_f8ee(
-    value: internal_Tagged_c3d49<UncompiledData, Tagged_HeapObject>,
-    out: *mut internal_Tagged_c3d49<UncompiledDataWithPreparseDataAndJob, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<UncompiledData>,
+    out: *mut internal_Tagged_c3d49<UncompiledDataWithPreparseDataAndJob>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_c2a7(value) {
@@ -6990,7 +6886,7 @@ pub unsafe fn TryCast_f8ee(
 #[inline]
 pub unsafe fn TryCast_e1de(
     value: Tagged_e5ba,
-    out: *mut internal_Tagged_c3d49<UncompiledDataWithPreparseDataAndJob, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<UncompiledDataWithPreparseDataAndJob>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_c8c6(value) {
@@ -7005,8 +6901,8 @@ pub unsafe fn TryCast_e1de(
 
 #[inline]
 pub unsafe fn TryCast_4a85(
-    value: internal_Tagged_c3d49<UncompiledData, Tagged_HeapObject>,
-    out: *mut internal_Tagged_c3d49<UncompiledDataWithoutPreparseData, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<UncompiledData>,
+    out: *mut internal_Tagged_c3d49<UncompiledDataWithoutPreparseData>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_1487(value) {
@@ -7018,8 +6914,8 @@ pub unsafe fn TryCast_4a85(
 
 #[inline]
 pub unsafe fn TryCast_212a(
-    value: internal_Tagged_c3d49<UncompiledData, Tagged_HeapObject>,
-    out: *mut internal_Tagged_c3d49<UncompiledDataWithoutPreparseDataWithJob, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<UncompiledData>,
+    out: *mut internal_Tagged_c3d49<UncompiledDataWithoutPreparseDataWithJob>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_b67b(value) {
@@ -7032,7 +6928,7 @@ pub unsafe fn TryCast_212a(
 #[inline]
 pub unsafe fn TryCast_2125(
     value: Tagged_e5ba,
-    out: *mut internal_Tagged_c3d49<UncompiledDataWithoutPreparseDataWithJob, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<UncompiledDataWithoutPreparseDataWithJob>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_3051(value) {
@@ -7048,7 +6944,7 @@ pub unsafe fn TryCast_2125(
 #[inline]
 pub unsafe fn TryCast_f874(
     value: Tagged_Union_Smi_TrustedObject,
-    out: *mut internal_Tagged_351e1<Union_BytecodeArray_0e2d, Tagged_HeapObject>,
+    out: *mut internal_Tagged_351e1<Union_BytecodeArray_0e2d>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_0503(value) {
@@ -7061,7 +6957,7 @@ pub unsafe fn TryCast_f874(
 
 #[inline]
 pub unsafe fn TryCast_c22b(
-    value: internal_Tagged_351e1<Union_Code_BytecodeArray_Undefined, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<Union_Code_BytecodeArray_Undefined>,
     out: *mut Tagged_Union_Code_BytecodeArray,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7077,7 +6973,7 @@ pub unsafe fn TryCast_c22b(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Union_FixedArray_ByteArray_ptr_281_80bdd<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     out: *mut Tagged_Union_FixedArray_ByteArray,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7091,7 +6987,7 @@ pub unsafe fn internal_TryCast_T_Tagged_Union_FixedArray_ByteArray_ptr_281_80bdd
 #[inline]
 pub unsafe fn internal_TryCast_Tagged_ClearedWeakValue_T_281_05965<T: Copy>(
     value: Tagged_ClearedWeakValue,
-    out: *mut internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    out: *mut internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_Tagged_ClearedWeakValue_202_58153::<T, ByteArray>(value) {
@@ -7103,7 +6999,7 @@ pub unsafe fn internal_TryCast_Tagged_ClearedWeakValue_T_281_05965<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Union_FixedArray_ByteArray_ptr_281_f23bb<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     out: *mut Tagged_Union_FixedArray_ByteArray,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7116,7 +7012,7 @@ pub unsafe fn internal_TryCast_T_Tagged_Union_FixedArray_ByteArray_ptr_281_f23bb
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Union_FixedArray_ByteArray_ptr_281_618a1<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     out: *mut Tagged_Union_FixedArray_ByteArray,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7158,7 +7054,7 @@ pub unsafe fn internal_TryCast_T_Tagged_Union_FixedArray_ByteArray_ptr_281_b7245
 
 #[inline]
 pub unsafe fn internal_TryCast_T_T_281_f03c5<From: Copy, T: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     out: *mut internal_Tagged_351e1<internal_Union_e13b5<FixedArray, Weak<T>>, TaggedImpl<0, usize>>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7211,7 +7107,7 @@ pub unsafe fn internal_TryCast_Tagged_Object_T_281_a9cb3<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_T_281_6866d<T: Copy, U: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     out: *mut internal_Tagged_351e1<internal_Union_e13b5<FixedArray, Weak<U>>, TaggedImpl<0, usize>>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7252,7 +7148,7 @@ pub unsafe fn internal_TryCast_Tagged_Smi_T_281_80ff9<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_T_281_679d9<T: Copy, U: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     out: *mut internal_Tagged_351e1<internal_Union_e13b5<FixedArray, Weak<U>>, TaggedImpl<0, usize>>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7347,8 +7243,8 @@ pub unsafe fn TryCast_JSPrototype_Object_DirectHandle(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_60d8_ptr_281_217cd<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
-    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
+    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_T_202_f73d3::<From>(value) {
@@ -7361,8 +7257,8 @@ pub unsafe fn internal_TryCast_T_Tagged_60d8_ptr_281_217cd<From: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_60d8_ptr_281_37e5f<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
-    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
+    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_T_202_5250b::<T>(value) {
@@ -7375,8 +7271,8 @@ pub unsafe fn internal_TryCast_T_Tagged_60d8_ptr_281_37e5f<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_60d8_ptr_281_75777<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
-    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
+    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_T_202_981c1::<T>(value) {
@@ -7392,7 +7288,7 @@ pub unsafe fn internal_TryCast_T_Tagged_60d8_ptr_281_75777<T: Copy>(
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_60d8_ptr_281_88d5d<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
-    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_T_202_94661::<T, U, V>(value) {
@@ -7406,7 +7302,7 @@ pub unsafe fn internal_TryCast_T_Tagged_60d8_ptr_281_88d5d<T: Copy, U: Copy, V: 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_60d8_ptr_281_ea643<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
-    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    out: *mut internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_T_202_af31d::<T>(value) {
@@ -7419,7 +7315,7 @@ pub unsafe fn internal_TryCast_T_Tagged_60d8_ptr_281_ea643<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_5b2e_ptr_281_717df<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     out: *mut Tagged_5b2e,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7433,7 +7329,7 @@ pub unsafe fn internal_TryCast_T_Tagged_5b2e_ptr_281_717df<From: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_5b2e_ptr_281_9ae6d<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     out: *mut Tagged_5b2e,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7447,7 +7343,7 @@ pub unsafe fn internal_TryCast_T_Tagged_5b2e_ptr_281_9ae6d<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_5b2e_ptr_281_32fa3<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     out: *mut Tagged_5b2e,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7488,7 +7384,7 @@ pub unsafe fn internal_TryCast_T_Tagged_5b2e_ptr_281_275e9<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Union_Smi_FixedArray_ptr_281_f3399<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     out: *mut Tagged_Union_Smi_FixedArray,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7514,7 +7410,7 @@ pub unsafe fn internal_TryCast_Tagged_ClearedWeakValue_T_281_5f313<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Union_Smi_FixedArray_ptr_281_d769f<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     out: *mut Tagged_Union_Smi_FixedArray,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7527,7 +7423,7 @@ pub unsafe fn internal_TryCast_T_Tagged_Union_Smi_FixedArray_ptr_281_d769f<T: Co
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Union_Smi_FixedArray_ptr_281_b0aef<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     out: *mut Tagged_Union_Smi_FixedArray,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7567,7 +7463,7 @@ pub unsafe fn internal_TryCast_T_Tagged_Union_Smi_FixedArray_ptr_281_ae24d<T: Co
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_JSAny_ptr_281_15641<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     out: *mut internal_Tagged_351e1<JSAny, Tagged_Object>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7600,7 +7496,7 @@ pub unsafe fn TryCast_JSAny_Object_Handle(value: Handle<Object>, out: *mut Handl
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_JSAny_ptr_281_93da3<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     out: *mut internal_Tagged_351e1<JSAny, Tagged_Object>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7613,7 +7509,7 @@ pub unsafe fn internal_TryCast_T_Tagged_JSAny_ptr_281_93da3<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_JSAny_ptr_281_4ae89<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     out: *mut internal_Tagged_351e1<JSAny, Tagged_Object>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7652,7 +7548,7 @@ pub unsafe fn internal_TryCast_T_Tagged_JSAny_ptr_281_51ce5<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_JSPrimitive_ptr_281_39b6f<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     out: *mut internal_Tagged_351e1<JSPrimitive, Tagged_Object>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7665,7 +7561,7 @@ pub unsafe fn internal_TryCast_T_Tagged_JSPrimitive_ptr_281_39b6f<From: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_JSPrimitive_ptr_281_630e3<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     out: *mut internal_Tagged_351e1<JSPrimitive, Tagged_Object>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7678,7 +7574,7 @@ pub unsafe fn internal_TryCast_T_Tagged_JSPrimitive_ptr_281_630e3<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_JSPrimitive_ptr_281_6fac9<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     out: *mut internal_Tagged_351e1<JSPrimitive, Tagged_Object>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7717,7 +7613,7 @@ pub unsafe fn internal_TryCast_T_Tagged_JSPrimitive_ptr_281_9859f<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Number_ptr_281_7b2e3<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     out: *mut Tagged_Number,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7730,7 +7626,7 @@ pub unsafe fn internal_TryCast_T_Tagged_Number_ptr_281_7b2e3<From: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Number_ptr_281_5a4e5<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     out: *mut Tagged_Number,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7743,7 +7639,7 @@ pub unsafe fn internal_TryCast_T_Tagged_Number_ptr_281_5a4e5<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Number_ptr_281_cbdad<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     out: *mut Tagged_Number,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7783,7 +7679,7 @@ pub unsafe fn internal_TryCast_T_Tagged_Number_ptr_281_9786f<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_MaybeObject_ptr_281_bcb01<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     out: *mut Tagged_MaybeObject,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7796,7 +7692,7 @@ pub unsafe fn internal_TryCast_T_Tagged_MaybeObject_ptr_281_bcb01<From: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_MaybeObject_ptr_281_5c189<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     out: *mut Tagged_MaybeObject,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7809,7 +7705,7 @@ pub unsafe fn internal_TryCast_T_Tagged_MaybeObject_ptr_281_5c189<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_MaybeObject_ptr_281_9d22b<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     out: *mut Tagged_MaybeObject,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7850,7 +7746,7 @@ pub unsafe fn internal_TryCast_T_Tagged_MaybeObject_ptr_281_44e33<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Union_Smi_ReadOnly_FixedArray_ptr_281_05945<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     out: *mut internal_Tagged_351e1<Union_Smi_ReadOnly_FixedArray, Tagged_Object>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7864,7 +7760,7 @@ pub unsafe fn internal_TryCast_T_Tagged_Union_Smi_ReadOnly_FixedArray_ptr_281_05
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Union_Smi_ReadOnly_FixedArray_ptr_281_c8971<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     out: *mut internal_Tagged_351e1<Union_Smi_ReadOnly_FixedArray, Tagged_Object>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7878,7 +7774,7 @@ pub unsafe fn internal_TryCast_T_Tagged_Union_Smi_ReadOnly_FixedArray_ptr_281_c8
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Union_Smi_ReadOnly_FixedArray_ptr_281_ceb07<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     out: *mut internal_Tagged_351e1<Union_Smi_ReadOnly_FixedArray, Tagged_Object>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7919,7 +7815,7 @@ pub unsafe fn internal_TryCast_T_Tagged_Union_Smi_ReadOnly_FixedArray_ptr_281_a5
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Union_Smi_Weak_FixedArray_ptr_281_e4a8f<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     out: *mut Tagged_Union_Smi_Weak_FixedArray,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7932,7 +7828,7 @@ pub unsafe fn internal_TryCast_T_Tagged_Union_Smi_Weak_FixedArray_ptr_281_e4a8f<
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Union_Smi_Weak_FixedArray_ptr_281_f004d<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     out: *mut Tagged_Union_Smi_Weak_FixedArray,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7945,7 +7841,7 @@ pub unsafe fn internal_TryCast_T_Tagged_Union_Smi_Weak_FixedArray_ptr_281_f004d<
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Union_Smi_Weak_FixedArray_ptr_281_f34b3<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     out: *mut Tagged_Union_Smi_Weak_FixedArray,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -7999,7 +7895,7 @@ pub unsafe fn internal_TryCast_T_Tagged_Union_Smi_Weak_FixedArray_ptr_281_28a39<
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Union_Weak_FixedArray_ByteArray_ptr_28_d4f8b<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     out: *mut Tagged_Union_Weak_FixedArray_ByteArray,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -8012,7 +7908,7 @@ pub unsafe fn internal_TryCast_T_Tagged_Union_Weak_FixedArray_ByteArray_ptr_28_d
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Union_Weak_FixedArray_ByteArray_ptr_28_09357<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     out: *mut Tagged_Union_Weak_FixedArray_ByteArray,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -8025,7 +7921,7 @@ pub unsafe fn internal_TryCast_T_Tagged_Union_Weak_FixedArray_ByteArray_ptr_28_0
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Union_Weak_FixedArray_ByteArray_ptr_28_26c09<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     out: *mut Tagged_Union_Weak_FixedArray_ByteArray,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
@@ -8065,11 +7961,11 @@ pub unsafe fn internal_TryCast_T_Tagged_Union_Weak_FixedArray_ByteArray_ptr_28_0
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_6c12_ptr_281_7b2b3<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     out: *mut Tagged_6c12,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_4e93d::<internal_Tagged_c3d49<From, Tagged_HeapObject>, false>(value) {
+    if !internal_Is_T_202_4e93d::<internal_Tagged_c3d49<From>, false>(value) {
         return false;
     }
     *out = internal_UncheckedCast_T_244_81535::<From, Weak<FixedArray>, Weak<ByteArray>>(value);
@@ -8078,13 +7974,11 @@ pub unsafe fn internal_TryCast_T_Tagged_6c12_ptr_281_7b2b3<From: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_6c12_ptr_281_7c283<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     out: *mut Tagged_6c12,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_4e93d::<internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>, false>(
-        value,
-    ) {
+    if !internal_Is_T_202_4e93d::<internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>, false>(value) {
         return false;
     }
     *out = internal_UncheckedCast_T_244_b2761::<T, Weak<FixedArray>, Weak<ByteArray>>(value);
@@ -8093,13 +7987,11 @@ pub unsafe fn internal_TryCast_T_Tagged_6c12_ptr_281_7c283<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_6c12_ptr_281_44e29<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     out: *mut Tagged_6c12,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_4e93d::<internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>, false>(
-        value,
-    ) {
+    if !internal_Is_T_202_4e93d::<internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>, false>(value) {
         return false;
     }
     *out = internal_UncheckedCast_T_244_4b551::<T, Weak<FixedArray>, Weak<ByteArray>>(value);
@@ -8150,8 +8042,8 @@ pub unsafe fn internal_TryCast_T_Tagged_6c12_ptr_281_c566d<T: Copy>(
 
 #[inline]
 pub unsafe fn TryCast_affb(
-    value: internal_Tagged_c3d49<WasmDispatchTable, Tagged_HeapObject>,
-    out: *mut internal_Tagged_c3d49<WasmDispatchTable, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<WasmDispatchTable>,
+    out: *mut internal_Tagged_c3d49<WasmDispatchTable>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_cb19(value) {
@@ -8164,7 +8056,7 @@ pub unsafe fn TryCast_affb(
 #[inline]
 pub unsafe fn TryCast_d8c6(
     value: Tagged_Union_Smi_TrustedObject,
-    out: *mut internal_Tagged_c3d49<WasmExportedFunctionData, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<WasmExportedFunctionData>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_d866(value) {
@@ -8177,8 +8069,8 @@ pub unsafe fn TryCast_d8c6(
 
 #[inline]
 pub unsafe fn TryCast_3311(
-    value: internal_Tagged_c3d49<WasmFunctionData, Tagged_HeapObject>,
-    out: *mut internal_Tagged_c3d49<WasmExportedFunctionData, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<WasmFunctionData>,
+    out: *mut internal_Tagged_c3d49<WasmExportedFunctionData>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !internal_Is_T_202_7c2af::<WasmFunctionData>(value) {
@@ -8191,7 +8083,7 @@ pub unsafe fn TryCast_3311(
 #[inline]
 pub unsafe fn TryCast_WasmFunctionData_8de0(
     value: Tagged_Union_Smi_TrustedObject,
-    out: *mut internal_Tagged_c3d49<WasmFunctionData, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<WasmFunctionData>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_WasmFunctionData_5f48(value) {
@@ -8203,8 +8095,8 @@ pub unsafe fn TryCast_WasmFunctionData_8de0(
 
 #[inline]
 pub unsafe fn TryCast_WasmImportData_f5a7(
-    value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
-    out: *mut internal_Tagged_c3d49<WasmImportData, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<TrustedObject>,
+    out: *mut internal_Tagged_c3d49<WasmImportData>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_WasmImportData_TrustedObject(value) {
@@ -8230,7 +8122,7 @@ pub unsafe fn TryCast_WasmModuleObject_a2bf(
 #[inline]
 pub unsafe fn TryCast_WasmNull_HeapObject_Tagged(
     value: Tagged_HeapObject,
-    out: *mut internal_Tagged_c3d49<WasmNull, Tagged_HeapObject>,
+    out: *mut internal_Tagged_c3d49<WasmNull>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
     if !Is_WasmNull_HeapObject(value) {
@@ -8242,11 +8134,11 @@ pub unsafe fn TryCast_WasmNull_HeapObject_Tagged(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_T_281_3b3df<From: Copy, T: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     out: *mut internal_Tagged_91371<Weak<T>>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_67b8d::<internal_Tagged_c3d49<From, Tagged_HeapObject>, T, false>(value) {
+    if !internal_Is_T_202_67b8d::<internal_Tagged_c3d49<From>, T, false>(value) {
         return false;
     }
     *out = internal_UncheckedCast_T_244_26c35::<From, T>(value);
@@ -8294,16 +8186,11 @@ pub unsafe fn internal_TryCast_Tagged_Object_T_281_f0b7b<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_T_281_c8333<T: Copy, U: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     out: *mut internal_Tagged_91371<Weak<U>>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_67b8d::<
-        internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
-        U,
-        false,
-    >(value)
-    {
+    if !internal_Is_T_202_67b8d::<internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>, U, false>(value) {
         return false;
     }
     *out = internal_UncheckedCast_T_244_d2c37::<T, U>(value);
@@ -8338,13 +8225,11 @@ pub unsafe fn internal_TryCast_Tagged_Smi_T_281_d62b1<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_T_281_01429<T: Copy, U: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     out: *mut internal_Tagged_91371<Weak<U>>,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_67b8d::<internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>, U, false>(
-        value,
-    ) {
+    if !internal_Is_T_202_67b8d::<internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>, U, false>(value) {
         return false;
     }
     *out = internal_UncheckedCast_T_244_4c571::<T, U>(value);
@@ -8448,11 +8333,11 @@ pub unsafe fn internal_TryCast_T_Tagged_Weak_FixedArray_ptr_281_624bd<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Weak_HeapObject_ptr_281_bceeb<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     out: *mut Tagged_Weak_HeapObject,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_67b8d::<internal_Tagged_c3d49<From, Tagged_HeapObject>, HeapObject, false>(value) {
+    if !internal_Is_T_202_67b8d::<internal_Tagged_c3d49<From>, HeapObject, false>(value) {
         return false;
     }
     *out = internal_UncheckedCast_T_244_51df7::<From>(value);
@@ -8461,16 +8346,13 @@ pub unsafe fn internal_TryCast_T_Tagged_Weak_HeapObject_ptr_281_bceeb<From: Copy
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Weak_HeapObject_ptr_281_00659<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     out: *mut Tagged_Weak_HeapObject,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_67b8d::<
-        internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
-        HeapObject,
-        false,
-    >(value)
-    {
+    if !internal_Is_T_202_67b8d::<internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>, HeapObject, false>(
+        value,
+    ) {
         return false;
     }
     *out = internal_UncheckedCast_T_244_b6d1b::<T>(value);
@@ -8479,16 +8361,11 @@ pub unsafe fn internal_TryCast_T_Tagged_Weak_HeapObject_ptr_281_00659<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_TryCast_T_Tagged_Weak_HeapObject_ptr_281_1626b<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     out: *mut Tagged_Weak_HeapObject,
 ) -> bool {
     // See SbxCast for why only TrustedObject, Smi, and Oddball are allowed.
-    if !internal_Is_T_202_67b8d::<
-        internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
-        HeapObject,
-        false,
-    >(value)
-    {
+    if !internal_Is_T_202_67b8d::<internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>, HeapObject, false>(value) {
         return false;
     }
     *out = internal_UncheckedCast_T_244_b3b03::<T>(value);
@@ -8562,10 +8439,7 @@ pub unsafe fn TryCast_MutablePage_BasePage(value: *mut BasePage, out: *mut *mut 
 ///     tagged object of type `T`.
 /// 2) During Scavenger, `object` is a large object.
 /// 3) During a conservative Scavenger, `object` is a pinned object.
-pub unsafe fn GCSafeCast<T: Copy>(
-    object: Tagged_Object,
-    heap: *const Heap,
-) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+pub unsafe fn GCSafeCast<T: Copy>(object: Tagged_Object, heap: *const Heap) -> internal_Tagged_c3d49<T> {
     internal_UncheckedCast_Tagged_Object_244_56155::<T>(object)
 }
 
@@ -8573,14 +8447,14 @@ pub unsafe fn GCSafeCast<T: Copy>(
 /// handles pass the check.
 #[inline]
 pub unsafe fn NullOrIs_AtomRegExpData_TrustedObject_Tagged_TrustedObject(
-    value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<TrustedObject>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     Is_AtomRegExpData_TrustedObject(value)
 }
 
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_fab0d<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_fab0d<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_f305f::<U>(value)
 }
@@ -8593,7 +8467,7 @@ pub unsafe fn internal_NullOrIs_Tagged_ClearedWeakValue_329_d39cb<T: Copy>(value
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_85535<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_14885::<T>(value)
@@ -8601,7 +8475,7 @@ pub unsafe fn internal_NullOrIs_T_329_85535<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_2fa59<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_e23b9::<T>(value)
@@ -8622,9 +8496,7 @@ pub unsafe fn internal_NullOrIs_T_329_83f23<T: Copy>(value: internal_Tagged_9137
 }
 
 #[inline]
-pub unsafe fn NullOrIs_BytecodeArray_TrustedObject(
-    value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn NullOrIs_BytecodeArray_TrustedObject(value: internal_Tagged_c3d49<TrustedObject>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_26b05::<TrustedObject>(value)
 }
@@ -8636,14 +8508,14 @@ pub unsafe fn NullOrIs_BytecodeArray_f935(value: Tagged_Union_Smi_TrustedObject)
 }
 
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_d3dff<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_d3dff<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_3c9e7::<U>(value)
 }
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_218f3<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_493b1::<T>(value)
@@ -8651,7 +8523,7 @@ pub unsafe fn internal_NullOrIs_T_329_218f3<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_f68d9<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_4496b::<T>(value)
@@ -8670,7 +8542,7 @@ pub unsafe fn internal_NullOrIs_T_329_467c3<T: Copy>(value: internal_Tagged_9137
 }
 
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_e1339<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_e1339<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_6239f::<U>(value)
 }
@@ -8682,14 +8554,14 @@ pub unsafe fn NullOrIs_Code_Object(value: Tagged_Object) -> bool {
 }
 
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_43729<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_43729<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_fc17d::<U>(value)
 }
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_2eb6d<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_04cbd::<T>(value)
@@ -8697,7 +8569,7 @@ pub unsafe fn internal_NullOrIs_T_329_2eb6d<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_2be33<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_7a517::<T>(value)
@@ -8718,14 +8590,14 @@ pub unsafe fn internal_NullOrIs_T_329_7b697<T: Copy>(value: internal_Tagged_9137
 }
 
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_9b95b<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_9b95b<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_905e7::<U>(value)
 }
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_d5b67<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_54201::<T>(value)
@@ -8733,7 +8605,7 @@ pub unsafe fn internal_NullOrIs_T_329_d5b67<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_8c0c5<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_8f3e1::<internal_Union_e13b5<T, ByteArray>>(value)
@@ -8754,9 +8626,7 @@ pub unsafe fn internal_NullOrIs_T_329_807b9<T: Copy>(value: internal_Tagged_9137
 }
 
 #[inline]
-pub unsafe fn NullOrIs_InstructionStream_TrustedObject(
-    value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn NullOrIs_InstructionStream_TrustedObject(value: internal_Tagged_c3d49<TrustedObject>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     Is_InstructionStream_TrustedObject(value)
 }
@@ -8768,7 +8638,7 @@ pub unsafe fn NullOrIs_InternalizedString_Object(value: Tagged_Object) -> bool {
 }
 
 #[inline]
-pub unsafe fn NullOrIs_InternalizedString_String_(value: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> bool {
+pub unsafe fn NullOrIs_InternalizedString_String_(value: internal_Tagged_c3d49<String_>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_cc3fb::<String_>(value)
 }
@@ -8786,19 +8656,19 @@ pub unsafe fn NullOrIs_InterpreterData_7d3b(value: Tagged_Union_Smi_TrustedObjec
 }
 
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_969ff<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_969ff<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_c758d::<U>(value)
 }
 
 #[inline]
-pub unsafe fn NullOrIs_9bcb(value: internal_Tagged_351e1<Union_1fd9, Tagged_HeapObject>) -> bool {
+pub unsafe fn NullOrIs_9bcb(value: internal_Tagged_351e1<Union_1fd9>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     Is_3496(value)
 }
 
 #[inline]
-pub unsafe fn NullOrIs_JSFunction_df3e(value: internal_Tagged_351e1<Union_1fd9, Tagged_HeapObject>) -> bool {
+pub unsafe fn NullOrIs_JSFunction_df3e(value: internal_Tagged_351e1<Union_1fd9>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     Is_JSFunction_41ff(value)
 }
@@ -8810,7 +8680,7 @@ pub unsafe fn NullOrIs_JSGeneratorObject_Object(value: Tagged_Object) -> bool {
 }
 
 #[inline]
-pub unsafe fn NullOrIs_0e06(value: internal_Tagged_351e1<Union_1fd9, Tagged_HeapObject>) -> bool {
+pub unsafe fn NullOrIs_0e06(value: internal_Tagged_351e1<Union_1fd9>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     Is_6849(value)
 }
@@ -8822,14 +8692,14 @@ pub unsafe fn NullOrIs_Module_Object(value: Tagged_Object) -> bool {
 }
 
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_788c1<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_788c1<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_8198b::<U>(value)
 }
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_97827<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_7043d::<T>(value)
@@ -8837,7 +8707,7 @@ pub unsafe fn internal_NullOrIs_T_329_97827<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_0b441<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_2a0eb::<T>(value)
@@ -8859,7 +8729,7 @@ pub unsafe fn internal_NullOrIs_T_329_fe231<T: Copy>(value: internal_Tagged_9137
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_cdd43<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_cdd43<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_7ff09::<U>(value)
 }
@@ -8867,7 +8737,7 @@ pub unsafe fn internal_NullOrIs_T_329_cdd43<U: Copy>(value: internal_Tagged_c3d4
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_4b179<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_4eb81::<T>(value)
@@ -8876,7 +8746,7 @@ pub unsafe fn internal_NullOrIs_T_329_4b179<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_9dda3<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_b0bd7::<T>(value)
@@ -8900,7 +8770,7 @@ pub unsafe fn internal_NullOrIs_T_329_9cf15<T: Copy>(value: internal_Tagged_9137
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_0bd19<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_0bd19<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_ca9a5::<U>(value)
 }
@@ -8908,7 +8778,7 @@ pub unsafe fn internal_NullOrIs_T_329_0bd19<U: Copy>(value: internal_Tagged_c3d4
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_9fced<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_e948b::<T>(value)
@@ -8917,7 +8787,7 @@ pub unsafe fn internal_NullOrIs_T_329_9fced<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_e9745<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_3d5b5::<T>(value)
@@ -8941,7 +8811,7 @@ pub unsafe fn internal_NullOrIs_T_329_9ff99<T: Copy>(value: internal_Tagged_9137
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_3cac7<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_3cac7<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_5dad1::<U>(value)
 }
@@ -8949,7 +8819,7 @@ pub unsafe fn internal_NullOrIs_T_329_3cac7<U: Copy>(value: internal_Tagged_c3d4
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_7f369<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_8ce0b::<T>(value)
@@ -8958,7 +8828,7 @@ pub unsafe fn internal_NullOrIs_T_329_7f369<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_bc9e7<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_c2a47::<T>(value)
@@ -8987,13 +8857,13 @@ pub unsafe fn NullOrIs_RegExpData_HeapObject(value: Tagged_HeapObject) -> bool {
 }
 
 #[inline]
-pub unsafe fn NullOrIs_4fb6(value: internal_Tagged_351e1<Union_1fd9, Tagged_HeapObject>) -> bool {
+pub unsafe fn NullOrIs_4fb6(value: internal_Tagged_351e1<Union_1fd9>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     Is_7cd4(value)
 }
 
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_91f7d<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_91f7d<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_955e1::<U>(value)
 }
@@ -9006,7 +8876,7 @@ pub unsafe fn NullOrIs_Smi_Object(value: Tagged_Object) -> bool {
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_dc0f3<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_b1bb1::<T>(value)
@@ -9014,7 +8884,7 @@ pub unsafe fn internal_NullOrIs_T_329_dc0f3<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_1eb3f<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_055fd::<T>(value)
@@ -9039,21 +8909,19 @@ pub unsafe fn NullOrIs_SourceTextModule_2a08(value: Tagged_Union_SourceTextModul
 }
 
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_01f15<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_01f15<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_af04b::<U>(value)
 }
 
 #[inline]
-pub unsafe fn NullOrIs_UncompiledData_TrustedObject(
-    value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn NullOrIs_UncompiledData_TrustedObject(value: internal_Tagged_c3d49<TrustedObject>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     Is_UncompiledData_TrustedObject(value)
 }
 
 #[inline]
-pub unsafe fn NullOrIs_9854(value: internal_Tagged_c3d49<UncompiledData, Tagged_HeapObject>) -> bool {
+pub unsafe fn NullOrIs_9854(value: internal_Tagged_c3d49<UncompiledData>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     Is_68da(value)
 }
@@ -9065,7 +8933,7 @@ pub unsafe fn NullOrIs_Union_Code_BytecodeArray_Object(value: Tagged_Object) -> 
 }
 
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_e8321<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_e8321<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_1f33f::<U>(value)
 }
@@ -9080,7 +8948,7 @@ pub unsafe fn internal_NullOrIs_Tagged_ClearedWeakValue_329_d82fb<T: Copy, U: Co
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_9a425<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_f9b77::<T>(value)
@@ -9088,7 +8956,7 @@ pub unsafe fn internal_NullOrIs_T_329_9a425<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_9adc1<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_6bc03::<T>(value)
@@ -9109,9 +8977,7 @@ pub unsafe fn internal_NullOrIs_T_329_b9d8b<T: Copy>(value: internal_Tagged_9137
 }
 
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_ce28d<U: Copy, T: Copy>(
-    value: internal_Tagged_c3d49<U, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_ce28d<U: Copy, T: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_edc39::<U, T>(value)
 }
@@ -9139,7 +9005,7 @@ pub unsafe fn NullOrIs_Tagged_Object<T: Copy>(value: Tagged_Object) -> bool {
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_06499<T: Copy, U: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_bf497::<T, U>(value)
@@ -9161,7 +9027,7 @@ pub unsafe fn NullOrIs_Tagged_Smi<T: Copy>(value: Tagged_Smi) -> bool {
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_faab7<T: Copy, U: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_09237::<T, U>(value)
@@ -9206,7 +9072,7 @@ pub unsafe fn internal_NullOrIs_T_329_a8273<T: Copy>(value: internal_Tagged_9137
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_34f9b<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_34f9b<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_f73d3::<U>(value)
 }
@@ -9214,7 +9080,7 @@ pub unsafe fn internal_NullOrIs_T_329_34f9b<U: Copy>(value: internal_Tagged_c3d4
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_10ef5<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_5250b::<T>(value)
@@ -9223,7 +9089,7 @@ pub unsafe fn internal_NullOrIs_T_329_10ef5<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_5d9cb<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_981c1::<T>(value)
@@ -9247,7 +9113,7 @@ pub unsafe fn internal_NullOrIs_T_329_423f3<T: Copy>(value: internal_Tagged_9137
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_ae12b<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_ae12b<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_f5fe9::<U>(value)
 }
@@ -9255,7 +9121,7 @@ pub unsafe fn internal_NullOrIs_T_329_ae12b<U: Copy>(value: internal_Tagged_c3d4
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_6c0f5<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_40691::<T>(value)
@@ -9264,7 +9130,7 @@ pub unsafe fn internal_NullOrIs_T_329_6c0f5<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_c962d<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_be1c7::<T>(value)
@@ -9287,14 +9153,14 @@ pub unsafe fn internal_NullOrIs_T_329_ddd95<T: Copy>(value: internal_Tagged_9137
 }
 
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_9c3e9<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_9c3e9<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_ff9d5::<U>(value)
 }
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_71447<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_e7c25::<T>(value)
@@ -9302,7 +9168,7 @@ pub unsafe fn internal_NullOrIs_T_329_71447<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_20b21<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_a82c1::<T>(value)
@@ -9323,14 +9189,14 @@ pub unsafe fn internal_NullOrIs_T_329_bde7f<T: Copy>(value: internal_Tagged_9137
 }
 
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_aef79<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_aef79<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_ce327::<U>(value)
 }
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_d503b<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_3356d::<T>(value)
@@ -9338,7 +9204,7 @@ pub unsafe fn internal_NullOrIs_T_329_d503b<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_54915<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_099cf::<T>(value)
@@ -9359,14 +9225,14 @@ pub unsafe fn internal_NullOrIs_T_329_93aab<T: Copy>(value: internal_Tagged_9137
 }
 
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_c747b<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_c747b<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_9e4b7::<U>(value)
 }
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_7ba9d<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_f7273::<T>(value)
@@ -9374,7 +9240,7 @@ pub unsafe fn internal_NullOrIs_T_329_7ba9d<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_f19cd<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_f653b::<T>(value)
@@ -9395,14 +9261,14 @@ pub unsafe fn internal_NullOrIs_T_329_04981<T: Copy>(value: internal_Tagged_9137
 }
 
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_c6a87<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_c6a87<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_f307b::<U>(value)
 }
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_0befd<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_6129d::<T>(value)
@@ -9410,7 +9276,7 @@ pub unsafe fn internal_NullOrIs_T_329_0befd<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_86261<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_d7541::<T>(value)
@@ -9431,14 +9297,14 @@ pub unsafe fn internal_NullOrIs_T_329_acf05<T: Copy>(value: internal_Tagged_9137
 }
 
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_86307<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_86307<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_6a33f::<U>(value)
 }
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_186b3<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_ba583::<T>(value)
@@ -9446,7 +9312,7 @@ pub unsafe fn internal_NullOrIs_T_329_186b3<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_3f3df<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_ba14b::<T>(value)
@@ -9469,7 +9335,7 @@ pub unsafe fn internal_NullOrIs_T_329_ca14b<T: Copy>(value: internal_Tagged_9137
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_2203d<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_2203d<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_2944b::<U>(value)
 }
@@ -9477,7 +9343,7 @@ pub unsafe fn internal_NullOrIs_T_329_2203d<U: Copy>(value: internal_Tagged_c3d4
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_c8953<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_679fd::<T>(value)
@@ -9486,7 +9352,7 @@ pub unsafe fn internal_NullOrIs_T_329_c8953<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_916f1<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_c5e7f::<T>(value)
@@ -9509,14 +9375,14 @@ pub unsafe fn internal_NullOrIs_T_329_ad545<T: Copy>(value: internal_Tagged_9137
 }
 
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_0b31f<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_0b31f<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_e3247::<U>(value)
 }
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_bca85<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_28ccb::<T>(value)
@@ -9524,7 +9390,7 @@ pub unsafe fn internal_NullOrIs_T_329_bca85<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_7fe49<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_7a97d::<T>(value)
@@ -9553,14 +9419,14 @@ pub unsafe fn internal_NullOrIs_T_329_039e7<T: Copy>(value: internal_Tagged_9137
 }
 
 #[inline]
-pub unsafe fn internal_NullOrIs_T_329_0fa21<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+pub unsafe fn internal_NullOrIs_T_329_0fa21<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_04a69::<U>(value)
 }
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_5588f<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_6bbf9::<T>(value)
@@ -9568,7 +9434,7 @@ pub unsafe fn internal_NullOrIs_T_329_5588f<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_NullOrIs_T_329_d5441<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
 ) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_0d6f7::<T>(value)
@@ -9618,7 +9484,7 @@ pub unsafe fn internal_NullOrIs_T_329_95961<T: Copy>(value: internal_Tagged_9137
 }
 
 #[inline]
-pub unsafe fn NullOrIs_3bb7(value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>) -> bool {
+pub unsafe fn NullOrIs_3bb7(value: internal_Tagged_c3d49<TrustedObject>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     internal_Is_T_202_7c2af::<TrustedObject>(value)
 }
@@ -9630,9 +9496,7 @@ pub unsafe fn NullOrIs_WasmFuncRef_Object(value: Tagged_Object) -> bool {
 }
 
 #[inline]
-pub unsafe fn NullOrIs_WasmImportData_TrustedObject(
-    value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn NullOrIs_WasmImportData_TrustedObject(value: internal_Tagged_c3d49<TrustedObject>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     Is_WasmImportData_TrustedObject(value)
 }
@@ -9644,7 +9508,7 @@ pub unsafe fn NullOrIs_WasmInstanceObject_Object(value: Tagged_Object) -> bool {
 }
 
 #[inline]
-pub unsafe fn NullOrIs_5794(value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>) -> bool {
+pub unsafe fn NullOrIs_5794(value: internal_Tagged_c3d49<TrustedObject>) -> bool {
     // Raw tagged values are not allowed to be null, just check Is<T>.
     Is_8e48(value)
 }
@@ -9808,7 +9672,7 @@ pub unsafe fn NullOrIs_NormalPage_MutablePage(value: *mut MutablePage) -> bool {
 pub unsafe fn TrustedCast_Tagged_HeapObject<To: Copy>(
     value: Tagged_HeapObject,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<To> {
     // Casting pointers to in-sandbox objects is allowed even with an active
     // DisallowSandboxAccess scope (as casting itself doesn't access any memory).
     // However, in debug builds the DCHECK below will need to access the Map of
@@ -9834,7 +9698,7 @@ pub unsafe fn internal_TrustedCast_T_SourceLocation_390_5e17d<From: Copy, To: Co
 pub unsafe fn internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb<To: Copy>(
     value: Tagged_Object,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<To> {
     // Casting pointers to in-sandbox objects is allowed even with an active
     // DisallowSandboxAccess scope (as casting itself doesn't access any memory).
     // However, in debug builds the DCHECK below will need to access the Map of
@@ -9847,7 +9711,7 @@ pub unsafe fn internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb<To: Co
 pub unsafe fn internal_TrustedCast_T_SourceLocation_390_44d53<T: Copy, To: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<Smi, T>, Tagged_Object>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<To> {
     // Casting pointers to in-sandbox objects is allowed even with an active
     // DisallowSandboxAccess scope (as casting itself doesn't access any memory).
     // However, in debug builds the DCHECK below will need to access the Map of
@@ -9858,9 +9722,9 @@ pub unsafe fn internal_TrustedCast_T_SourceLocation_390_44d53<T: Copy, To: Copy>
 
 #[inline]
 pub unsafe fn internal_TrustedCast_T_SourceLocation_390_8b37f<From: Copy, To: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<To> {
     // Casting pointers to in-sandbox objects is allowed even with an active
     // DisallowSandboxAccess scope (as casting itself doesn't access any memory).
     // However, in debug builds the DCHECK below will need to access the Map of
@@ -9884,9 +9748,9 @@ pub unsafe fn internal_TrustedCast_T_SourceLocation_390_77a4d<From: Copy, To: Co
 
 #[inline]
 pub unsafe fn internal_TrustedCast_T_SourceLocation_390_30c0d<From: Copy, To: Copy>(
-    value: internal_Tagged_351e1<From, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<From>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<To> {
     // Casting pointers to in-sandbox objects is allowed even with an active
     // DisallowSandboxAccess scope (as casting itself doesn't access any memory).
     // However, in debug builds the DCHECK below will need to access the Map of
@@ -9907,9 +9771,9 @@ pub unsafe fn TrustedCast_Smi_61bf(value: Tagged_Union_Smi_TrustedObject, loc: S
 
 #[inline]
 pub unsafe fn internal_TrustedCast_T_SourceLocation_390_46caf<From: Copy, T: Copy, U: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<internal_Union_e13b5<T, U>, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<internal_Union_e13b5<T, U>> {
     // Casting pointers to in-sandbox objects is allowed even with an active
     // DisallowSandboxAccess scope (as casting itself doesn't access any memory).
     // However, in debug builds the DCHECK below will need to access the Map of
@@ -9963,9 +9827,9 @@ pub unsafe fn SbxCast_AtomRegExpData_6e95(value: Handle<TrustedObject>, loc: Sou
 
 #[inline]
 pub unsafe fn SbxCast_AtomRegExpData_e5e5(
-    value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<TrustedObject>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<AtomRegExpData, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<AtomRegExpData> {
     // Under the sandbox attacker model, in-sandbox object Maps can be tampered
     // with, so `Is<To>` is only sound when `From` cannot be a writable
     // in-sandbox HeapObject. Besides TrustedObject, allow Smi (tag-checked) and
@@ -9978,9 +9842,9 @@ pub unsafe fn SbxCast_AtomRegExpData_e5e5(
 
 #[inline]
 pub unsafe fn SbxCast_BytecodeArray_3dec(
-    value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<TrustedObject>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<BytecodeArray> {
     // Under the sandbox attacker model, in-sandbox object Maps can be tampered
     // with, so `Is<To>` is only sound when `From` cannot be a writable
     // in-sandbox HeapObject. Besides TrustedObject, allow Smi (tag-checked) and
@@ -9995,7 +9859,7 @@ pub unsafe fn SbxCast_BytecodeArray_3dec(
 pub unsafe fn SbxCast_BytecodeArray_c460(
     value: Tagged_Union_Smi_TrustedObject,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<BytecodeArray> {
     // Under the sandbox attacker model, in-sandbox object Maps can be tampered
     // with, so `Is<To>` is only sound when `From` cannot be a writable
     // in-sandbox HeapObject. Besides TrustedObject, allow Smi (tag-checked) and
@@ -10008,9 +9872,9 @@ pub unsafe fn SbxCast_BytecodeArray_c460(
 
 #[inline]
 pub unsafe fn SbxCast_Code_TrustedObject_Tagged(
-    value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<TrustedObject>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<Code> {
     // Under the sandbox attacker model, in-sandbox object Maps can be tampered
     // with, so `Is<To>` is only sound when `From` cannot be a writable
     // in-sandbox HeapObject. Besides TrustedObject, allow Smi (tag-checked) and
@@ -10023,9 +9887,9 @@ pub unsafe fn SbxCast_Code_TrustedObject_Tagged(
 
 #[inline]
 pub unsafe fn SbxCast_71c5(
-    value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<TrustedObject>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<InstructionStream> {
     // Under the sandbox attacker model, in-sandbox object Maps can be tampered
     // with, so `Is<To>` is only sound when `From` cannot be a writable
     // in-sandbox HeapObject. Besides TrustedObject, allow Smi (tag-checked) and
@@ -10040,7 +9904,7 @@ pub unsafe fn SbxCast_71c5(
 pub unsafe fn SbxCast_InterpreterData_4e13(
     value: Tagged_5761,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<InterpreterData, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<InterpreterData> {
     // Under the sandbox attacker model, in-sandbox object Maps can be tampered
     // with, so `Is<To>` is only sound when `From` cannot be a writable
     // in-sandbox HeapObject. Besides TrustedObject, allow Smi (tag-checked) and
@@ -10055,7 +9919,7 @@ pub unsafe fn SbxCast_InterpreterData_4e13(
 pub unsafe fn SbxCast_InterpreterData_ba02(
     value: Tagged_Union_Smi_TrustedObject,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<InterpreterData, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<InterpreterData> {
     // Under the sandbox attacker model, in-sandbox object Maps can be tampered
     // with, so `Is<To>` is only sound when `From` cannot be a writable
     // in-sandbox HeapObject. Besides TrustedObject, allow Smi (tag-checked) and
@@ -10083,9 +9947,9 @@ pub unsafe fn SbxCast_IrRegExpData_3298(
 
 #[inline]
 pub unsafe fn SbxCast<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<IrRegExpData, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<IrRegExpData> {
     // Under the sandbox attacker model, in-sandbox object Maps can be tampered
     // with, so `Is<To>` is only sound when `From` cannot be a writable
     // in-sandbox HeapObject. Besides TrustedObject, allow Smi (tag-checked) and
@@ -10113,9 +9977,9 @@ pub unsafe fn SbxCast_RegExpData_TrustedObject_Handle(
 
 #[inline]
 pub unsafe fn SbxCast_TrustedByteArray_7475(
-    value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<TrustedObject>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<TrustedByteArray> {
     // Under the sandbox attacker model, in-sandbox object Maps can be tampered
     // with, so `Is<To>` is only sound when `From` cannot be a writable
     // in-sandbox HeapObject. Besides TrustedObject, allow Smi (tag-checked) and
@@ -10128,9 +9992,9 @@ pub unsafe fn SbxCast_TrustedByteArray_7475(
 
 #[inline]
 pub unsafe fn SbxCast_UncompiledData_d888(
-    value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<TrustedObject>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<UncompiledData, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<UncompiledData> {
     // Under the sandbox attacker model, in-sandbox object Maps can be tampered
     // with, so `Is<To>` is only sound when `From` cannot be a writable
     // in-sandbox HeapObject. Besides TrustedObject, allow Smi (tag-checked) and
@@ -10143,9 +10007,9 @@ pub unsafe fn SbxCast_UncompiledData_d888(
 
 #[inline]
 pub unsafe fn SbxCast_f1e5(
-    value: internal_Tagged_c3d49<UncompiledData, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<UncompiledData>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<UncompiledDataWithPreparseData, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<UncompiledDataWithPreparseData> {
     // Under the sandbox attacker model, in-sandbox object Maps can be tampered
     // with, so `Is<To>` is only sound when `From` cannot be a writable
     // in-sandbox HeapObject. Besides TrustedObject, allow Smi (tag-checked) and
@@ -10158,9 +10022,9 @@ pub unsafe fn SbxCast_f1e5(
 
 #[inline]
 pub unsafe fn SbxCast_03dc(
-    value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<TrustedObject>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<WasmExportedFunctionData, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<WasmExportedFunctionData> {
     // Under the sandbox attacker model, in-sandbox object Maps can be tampered
     // with, so `Is<To>` is only sound when `From` cannot be a writable
     // in-sandbox HeapObject. Besides TrustedObject, allow Smi (tag-checked) and
@@ -10173,9 +10037,9 @@ pub unsafe fn SbxCast_03dc(
 
 #[inline]
 pub unsafe fn SbxCast_WasmImportData_c8ad(
-    value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<TrustedObject>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<WasmImportData, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<WasmImportData> {
     // Under the sandbox attacker model, in-sandbox object Maps can be tampered
     // with, so `Is<To>` is only sound when `From` cannot be a writable
     // in-sandbox HeapObject. Besides TrustedObject, allow Smi (tag-checked) and
@@ -10208,7 +10072,7 @@ pub unsafe fn OutsideSandboxCast_InterpreterData_a42c(
 pub unsafe fn OutsideSandboxCast_InterpreterData_0f6c(
     value: Tagged_HeapObject,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<InterpreterData, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<InterpreterData> {
     // Verify that `value` lives outside the sandbox before trusting its Map.
     rt::check!(OutsideSandbox(value.base.ptr()), V8_Fatal, c"OutsideSandbox(value.ptr())");
     rt::check!(Is_InterpreterData_HeapObject(value), V8_Fatal, c"Is<To>(value)");
@@ -10259,9 +10123,9 @@ pub unsafe fn SbxCast_NormalPage_MutablePage(from: *mut MutablePage, loc: Source
 /// of type `T`. Null-valued holders are allowed.
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_78d81<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<ByteArray> {
     rt::check!(internal_NullOrIs_T_329_fab0d::<From>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_a746d::<From, ByteArray>(value)
 }
@@ -10270,25 +10134,25 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_78d81<From: Copy>(
 pub unsafe fn internal_CheckedCast_Tagged_ClearedWeakValue_SourceLocation_487_43f5b<To: Copy>(
     value: Tagged_ClearedWeakValue,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<To> {
     rt::check!(internal_NullOrIs_Tagged_ClearedWeakValue_329_d39cb::<To>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_ClearedWeakValue_244_f030b::<To>(value)
 }
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_7c637<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<ByteArray> {
     rt::check!(internal_NullOrIs_T_329_85535::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_a5e81::<T, ByteArray>(value)
 }
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_3cc75<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<ByteArray> {
     rt::check!(internal_NullOrIs_T_329_2fa59::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_1b01b::<internal_Union_e13b5<T, ByteArray>, ByteArray>(value)
 }
@@ -10297,7 +10161,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_3cc75<T: Copy>(
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_36705<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<ByteArray> {
     rt::check!(internal_NullOrIs_T_329_1facf::<T, U, V>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_bf3e3::<internal_Union_e13b5<T, U>, ByteArray>(value)
 }
@@ -10306,14 +10170,14 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_36705<T: Copy, U: Copy, 
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_8ad0b<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<ByteArray> {
     rt::check!(internal_NullOrIs_T_329_83f23::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_ace17::<T, ByteArray>(value)
 }
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_f51d7<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> Tagged_ClearedWeakValue {
     rt::check!(internal_NullOrIs_T_329_d3dff::<From>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10322,7 +10186,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_f51d7<From: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_da2ab<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> Tagged_ClearedWeakValue {
     rt::check!(internal_NullOrIs_T_329_218f3::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10331,7 +10195,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_da2ab<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_9db49<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> Tagged_ClearedWeakValue {
     rt::check!(internal_NullOrIs_T_329_f68d9::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10358,9 +10222,9 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_12dcd<T: Copy>(
 
 #[inline]
 pub unsafe fn CheckedCast_Code_AbstractCode_Tagged(
-    value: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<AbstractCode>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<Code> {
     rt::check!(internal_NullOrIs_T_329_e1339::<AbstractCode>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_a746d::<AbstractCode, Code>(value)
 }
@@ -10375,37 +10239,34 @@ pub unsafe fn CheckedCast_Code_HeapObject_DirectHandle(
 }
 
 #[inline]
-pub unsafe fn CheckedCast_Code_Object_Tagged(
-    value: Tagged_Object,
-    loc: SourceLocation,
-) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+pub unsafe fn CheckedCast_Code_Object_Tagged(value: Tagged_Object, loc: SourceLocation) -> internal_Tagged_c3d49<Code> {
     rt::check!(NullOrIs_Code_Object(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_Object_244_56155::<Code>(value)
 }
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_e7eb3<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<FixedArray> {
     rt::check!(internal_NullOrIs_T_329_43729::<From>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_a746d::<From, FixedArray>(value)
 }
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_b14b3<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<FixedArray> {
     rt::check!(internal_NullOrIs_T_329_2eb6d::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_a5e81::<T, FixedArray>(value)
 }
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_4e877<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<FixedArray> {
     rt::check!(internal_NullOrIs_T_329_2be33::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_1b01b::<internal_Union_e13b5<T, ByteArray>, FixedArray>(value)
 }
@@ -10414,7 +10275,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_4e877<T: Copy>(
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_9c40d<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<FixedArray> {
     rt::check!(internal_NullOrIs_T_329_c69c9::<T, U, V>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_bf3e3::<internal_Union_e13b5<T, U>, FixedArray>(value)
 }
@@ -10423,14 +10284,14 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_9c40d<T: Copy, U: Copy, 
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_32b2d<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<FixedArray> {
     rt::check!(internal_NullOrIs_T_329_7b697::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_ace17::<T, FixedArray>(value)
 }
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_af179<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> Tagged_HeapObject {
     rt::check!(internal_NullOrIs_T_329_9b95b::<From>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10439,7 +10300,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_af179<From: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_643c3<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> Tagged_HeapObject {
     rt::check!(internal_NullOrIs_T_329_d5b67::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10448,7 +10309,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_643c3<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_a7ce9<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> Tagged_HeapObject {
     rt::check!(internal_NullOrIs_T_329_8c0c5::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10477,34 +10338,34 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_6e3b3<T: Copy>(
 pub unsafe fn CheckedCast_InternalizedString_Object_Tagged(
     value: Tagged_Object,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<InternalizedString> {
     rt::check!(NullOrIs_InternalizedString_Object(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_Object_244_56155::<InternalizedString>(value)
 }
 
 #[inline]
 pub unsafe fn CheckedCast_6cb8(
-    value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<String_>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<InternalizedString> {
     rt::check!(NullOrIs_InternalizedString_String_(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_a746d::<String_, InternalizedString>(value)
 }
 
 #[inline]
 pub unsafe fn CheckedCast_383a(
-    value: internal_Tagged_351e1<Union_1fd9, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<Union_1fd9>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<JSAsyncFunctionObject, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<JSAsyncFunctionObject> {
     rt::check!(NullOrIs_9bcb(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_1b01b::<Union_1fd9, JSAsyncFunctionObject>(value)
 }
 
 #[inline]
 pub unsafe fn CheckedCast_JSFunction_398e(
-    value: internal_Tagged_351e1<Union_1fd9, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<Union_1fd9>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<JSFunction> {
     rt::check!(NullOrIs_JSFunction_df3e(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_1b01b::<Union_1fd9, JSFunction>(value)
 }
@@ -10513,16 +10374,16 @@ pub unsafe fn CheckedCast_JSFunction_398e(
 pub unsafe fn CheckedCast_JSGeneratorObject_Object_Tagged(
     value: Tagged_Object,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<JSGeneratorObject, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<JSGeneratorObject> {
     rt::check!(NullOrIs_JSGeneratorObject_Object(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_Object_244_56155::<JSGeneratorObject>(value)
 }
 
 #[inline]
 pub unsafe fn CheckedCast_c651(
-    value: internal_Tagged_351e1<Union_1fd9, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<Union_1fd9>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<JSGeneratorObject, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<JSGeneratorObject> {
     rt::check!(NullOrIs_0e06(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_1b01b::<Union_1fd9, JSGeneratorObject>(value)
 }
@@ -10531,7 +10392,7 @@ pub unsafe fn CheckedCast_c651(
 pub unsafe fn CheckedCast_Module_Object_Tagged(
     value: Tagged_Object,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<Module, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<Module> {
     rt::check!(NullOrIs_Module_Object(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_Object_244_56155::<Module>(value)
 }
@@ -10565,7 +10426,7 @@ pub unsafe fn CheckedCast_888e(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_43c5f<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> Tagged_Object {
     rt::check!(internal_NullOrIs_T_329_788c1::<From>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10574,7 +10435,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_43c5f<From: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_2a1c1<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> Tagged_Object {
     rt::check!(internal_NullOrIs_T_329_97827::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10583,7 +10444,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_2a1c1<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_220e5<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> Tagged_Object {
     rt::check!(internal_NullOrIs_T_329_0b441::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10611,7 +10472,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_581e1<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_526d9<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> Tagged_ReadOnly_ByteArray {
     rt::check!(internal_NullOrIs_T_329_cdd43::<From>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10622,7 +10483,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_526d9<From: Copy>(
 pub unsafe fn internal_CheckedCast_Tagged_ClearedWeakValue_SourceLocation_487_fff35<T: Copy>(
     value: Tagged_ClearedWeakValue,
     loc: SourceLocation,
-) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>> {
+) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>> {
     rt::check!(
         internal_NullOrIs_Tagged_ClearedWeakValue_329_d39cb::<ReadOnly<T>>(value),
         V8_Fatal,
@@ -10634,7 +10495,7 @@ pub unsafe fn internal_CheckedCast_Tagged_ClearedWeakValue_SourceLocation_487_ff
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_986a3<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> Tagged_ReadOnly_ByteArray {
     rt::check!(internal_NullOrIs_T_329_4b179::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10644,7 +10505,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_986a3<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_92b9b<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> Tagged_ReadOnly_ByteArray {
     rt::check!(internal_NullOrIs_T_329_9dda3::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10674,7 +10535,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_48795<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_713e1<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> Tagged_ReadOnly_FixedArray {
     rt::check!(internal_NullOrIs_T_329_0bd19::<From>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10684,7 +10545,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_713e1<From: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_f320d<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> Tagged_ReadOnly_FixedArray {
     rt::check!(internal_NullOrIs_T_329_9fced::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10694,7 +10555,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_f320d<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_a604f<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> Tagged_ReadOnly_FixedArray {
     rt::check!(internal_NullOrIs_T_329_e9745::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10724,7 +10585,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_95dcf<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_b0ff1<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> Tagged_ReadOnly_HeapObject {
     rt::check!(internal_NullOrIs_T_329_3cac7::<From>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10734,7 +10595,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_b0ff1<From: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_05255<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> Tagged_ReadOnly_HeapObject {
     rt::check!(internal_NullOrIs_T_329_7f369::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10744,7 +10605,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_05255<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_2f629<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> Tagged_ReadOnly_HeapObject {
     rt::check!(internal_NullOrIs_T_329_bc9e7::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10775,23 +10636,23 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_0f801<T: Copy>(
 pub unsafe fn CheckedCast_RegExpData_HeapObject_Tagged(
     value: Tagged_HeapObject,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<RegExpData, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<RegExpData> {
     rt::check!(NullOrIs_RegExpData_HeapObject(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_HeapObject_244_eea31::<RegExpData>(value)
 }
 
 #[inline]
 pub unsafe fn CheckedCast_c281(
-    value: internal_Tagged_351e1<Union_1fd9, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<Union_1fd9>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<SharedFunctionInfo> {
     rt::check!(NullOrIs_4fb6(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_1b01b::<Union_1fd9, SharedFunctionInfo>(value)
 }
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_685ab<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> Tagged_Smi {
     rt::check!(internal_NullOrIs_T_329_91f7d::<From>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10806,7 +10667,7 @@ pub unsafe fn CheckedCast_Smi_Object_Tagged(value: Tagged_Object, loc: SourceLoc
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_653fb<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> Tagged_Smi {
     rt::check!(internal_NullOrIs_T_329_dc0f3::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10815,7 +10676,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_653fb<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_2a46b<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> Tagged_Smi {
     rt::check!(internal_NullOrIs_T_329_1eb3f::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10844,7 +10705,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_79bf5<T: Copy>(
 pub unsafe fn CheckedCast_SourceTextModule_518b(
     value: Tagged_Union_SourceTextModule_TheHole,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<SourceTextModule, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<SourceTextModule> {
     rt::check!(NullOrIs_SourceTextModule_2a08(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_1b01b::<internal_Union_e13b5<SourceTextModule, TheHole>, SourceTextModule>(value)
 }
@@ -10857,7 +10718,7 @@ pub unsafe fn CheckedCast_b708(value: Tagged_Object, loc: SourceLocation) -> Tag
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_3e387<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> Tagged_Union_FixedArray_ByteArray {
     rt::check!(internal_NullOrIs_T_329_e8321::<From>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10868,7 +10729,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_3e387<From: Copy>(
 pub unsafe fn internal_CheckedCast_Tagged_ClearedWeakValue_SourceLocation_487_7ffc5<T: Copy>(
     value: Tagged_ClearedWeakValue,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>> {
     rt::check!(
         internal_NullOrIs_Tagged_ClearedWeakValue_329_d82fb::<T, ByteArray>(value),
         V8_Fatal,
@@ -10879,7 +10740,7 @@ pub unsafe fn internal_CheckedCast_Tagged_ClearedWeakValue_SourceLocation_487_7f
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_27443<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> Tagged_Union_FixedArray_ByteArray {
     rt::check!(internal_NullOrIs_T_329_9a425::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10888,7 +10749,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_27443<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_39b27<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> Tagged_Union_FixedArray_ByteArray {
     rt::check!(internal_NullOrIs_T_329_9adc1::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10917,7 +10778,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_6ace1<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_324b9<From: Copy, T: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> internal_Tagged_351e1<internal_Union_e13b5<FixedArray, Weak<T>>, TaggedImpl<0, usize>> {
     rt::check!(internal_NullOrIs_T_329_ce28d::<From, T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10954,7 +10815,7 @@ pub unsafe fn internal_CheckedCast_Tagged_Object_SourceLocation_487_ae84b<T: Cop
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_c7585<T: Copy, U: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> internal_Tagged_351e1<internal_Union_e13b5<FixedArray, Weak<U>>, TaggedImpl<0, usize>> {
     rt::check!(internal_NullOrIs_T_329_06499::<T, U>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -10983,7 +10844,7 @@ pub unsafe fn internal_CheckedCast_Tagged_Smi_SourceLocation_487_29cf1<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_f7007<T: Copy, U: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> internal_Tagged_351e1<internal_Union_e13b5<FixedArray, Weak<U>>, TaggedImpl<0, usize>> {
     rt::check!(internal_NullOrIs_T_329_faab7::<T, U>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11041,9 +10902,9 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_6259b<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_453a3<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray> {
     rt::check!(internal_NullOrIs_T_329_34f9b::<From>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_756ed::<From, Union_ReadOnly_FixedArray_ByteArray>(value)
 }
@@ -11051,9 +10912,9 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_453a3<From: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_1d301<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray> {
     rt::check!(internal_NullOrIs_T_329_10ef5::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_7b4e1::<T, ReadOnly<FixedArray>>(value)
 }
@@ -11061,9 +10922,9 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_1d301<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_278a1<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray> {
     rt::check!(internal_NullOrIs_T_329_5d9cb::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_4fddf::<internal_Union_e13b5<T, ByteArray>, Union_ReadOnly_FixedArray_ByteArray>(value)
 }
@@ -11073,7 +10934,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_278a1<T: Copy>(
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_756e3<T: Copy, U: Copy, V: Copy>(
     value: internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>>,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray> {
     rt::check!(internal_NullOrIs_T_329_ac51b::<T, U, V>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_9502f::<internal_Union_e13b5<T, U>, ReadOnly<FixedArray>>(value)
 }
@@ -11083,7 +10944,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_756e3<T: Copy, U: Copy, 
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_e62eb<T: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray> {
     rt::check!(internal_NullOrIs_T_329_423f3::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_ebfed::<T, ReadOnly<FixedArray>>(value)
 }
@@ -11091,7 +10952,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_e62eb<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_cb289<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> Tagged_5b2e {
     rt::check!(internal_NullOrIs_T_329_ae12b::<From>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11101,7 +10962,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_cb289<From: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_2a075<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> Tagged_5b2e {
     rt::check!(internal_NullOrIs_T_329_6c0f5::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11111,7 +10972,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_2a075<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_44f85<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> Tagged_5b2e {
     rt::check!(internal_NullOrIs_T_329_c962d::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11140,7 +11001,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_ec4af<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_679d5<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> Tagged_Union_Smi_FixedArray {
     rt::check!(internal_NullOrIs_T_329_9c3e9::<From>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11158,7 +11019,7 @@ pub unsafe fn internal_CheckedCast_Tagged_ClearedWeakValue_SourceLocation_487_25
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_8820b<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> Tagged_Union_Smi_FixedArray {
     rt::check!(internal_NullOrIs_T_329_71447::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11167,7 +11028,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_8820b<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_1944f<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> Tagged_Union_Smi_FixedArray {
     rt::check!(internal_NullOrIs_T_329_20b21::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11194,7 +11055,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_4b0c3<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_3b5b1<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> internal_Tagged_351e1<JSAny, Tagged_Object> {
     rt::check!(internal_NullOrIs_T_329_aef79::<From>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11203,7 +11064,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_3b5b1<From: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_f354d<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> internal_Tagged_351e1<JSAny, Tagged_Object> {
     rt::check!(internal_NullOrIs_T_329_d503b::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11212,7 +11073,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_f354d<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_b0aef<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> internal_Tagged_351e1<JSAny, Tagged_Object> {
     rt::check!(internal_NullOrIs_T_329_54915::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11239,7 +11100,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_46689<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_9ed2d<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> internal_Tagged_351e1<JSPrimitive, Tagged_Object> {
     rt::check!(internal_NullOrIs_T_329_c747b::<From>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11248,7 +11109,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_9ed2d<From: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_de9ff<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> internal_Tagged_351e1<JSPrimitive, Tagged_Object> {
     rt::check!(internal_NullOrIs_T_329_7ba9d::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11257,7 +11118,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_de9ff<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_bed9d<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> internal_Tagged_351e1<JSPrimitive, Tagged_Object> {
     rt::check!(internal_NullOrIs_T_329_f19cd::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11284,7 +11145,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_3fe09<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_01f9b<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> Tagged_Number {
     rt::check!(internal_NullOrIs_T_329_c6a87::<From>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11293,7 +11154,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_01f9b<From: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_fb409<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> Tagged_Number {
     rt::check!(internal_NullOrIs_T_329_0befd::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11302,7 +11163,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_fb409<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_dc831<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> Tagged_Number {
     rt::check!(internal_NullOrIs_T_329_86261::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11329,7 +11190,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_a5fc7<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_d0419<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> Tagged_MaybeObject {
     rt::check!(internal_NullOrIs_T_329_86307::<From>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11338,7 +11199,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_d0419<From: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_02e73<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> Tagged_MaybeObject {
     rt::check!(internal_NullOrIs_T_329_186b3::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11347,7 +11208,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_02e73<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_62f47<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> Tagged_MaybeObject {
     rt::check!(internal_NullOrIs_T_329_3f3df::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11376,7 +11237,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_b7e99<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_49f63<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> internal_Tagged_351e1<Union_Smi_ReadOnly_FixedArray, Tagged_Object> {
     rt::check!(internal_NullOrIs_T_329_2203d::<From>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11386,7 +11247,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_49f63<From: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_e5b03<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> internal_Tagged_351e1<Union_Smi_ReadOnly_FixedArray, Tagged_Object> {
     rt::check!(internal_NullOrIs_T_329_c8953::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11396,7 +11257,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_e5b03<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_8254b<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> internal_Tagged_351e1<Union_Smi_ReadOnly_FixedArray, Tagged_Object> {
     rt::check!(internal_NullOrIs_T_329_916f1::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11425,7 +11286,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_2bef5<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_e8937<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> Tagged_Union_Smi_Weak_FixedArray {
     rt::check!(internal_NullOrIs_T_329_0b31f::<From>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11434,7 +11295,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_e8937<From: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_8dff5<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> Tagged_Union_Smi_Weak_FixedArray {
     rt::check!(internal_NullOrIs_T_329_bca85::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11443,7 +11304,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_8dff5<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_af2ad<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> Tagged_Union_Smi_Weak_FixedArray {
     rt::check!(internal_NullOrIs_T_329_7fe49::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11481,7 +11342,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_4869d<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_19b77<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> Tagged_Union_Weak_FixedArray_ByteArray {
     rt::check!(internal_NullOrIs_T_329_0fa21::<From>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11490,7 +11351,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_19b77<From: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_35689<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> Tagged_Union_Weak_FixedArray_ByteArray {
     rt::check!(internal_NullOrIs_T_329_5588f::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11499,7 +11360,7 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_35689<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_f7edb<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> Tagged_Union_Weak_FixedArray_ByteArray {
     rt::check!(internal_NullOrIs_T_329_d5441::<T>(value), V8_Fatal, c"NullOrIs<To>(value)");
@@ -11527,11 +11388,11 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_d086b<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_47251<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> Tagged_6c12 {
     rt::check!(
-        internal_NullOrIs_T_329_bcaef::<internal_Tagged_c3d49<From, Tagged_HeapObject>, false>(value),
+        internal_NullOrIs_T_329_bcaef::<internal_Tagged_c3d49<From>, false>(value),
         V8_Fatal,
         c"NullOrIs<To>(value)"
     );
@@ -11540,14 +11401,11 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_47251<From: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_8d339<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> Tagged_6c12 {
     rt::check!(
-        internal_NullOrIs_T_329_bcaef::<
-            internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
-            false,
-        >(value),
+        internal_NullOrIs_T_329_bcaef::<internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>, false>(value),
         V8_Fatal,
         c"NullOrIs<To>(value)"
     );
@@ -11556,14 +11414,11 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_8d339<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_7feb3<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> Tagged_6c12 {
     rt::check!(
-        internal_NullOrIs_T_329_bcaef::<
-            internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
-            false,
-        >(value),
+        internal_NullOrIs_T_329_bcaef::<internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>, false>(value),
         V8_Fatal,
         c"NullOrIs<To>(value)"
     );
@@ -11603,16 +11458,16 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_70a53<T: Copy>(
 pub unsafe fn CheckedCast_WasmFuncRef_Object_Tagged(
     value: Tagged_Object,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<WasmFuncRef, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<WasmFuncRef> {
     rt::check!(NullOrIs_WasmFuncRef_Object(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_Object_244_56155::<WasmFuncRef>(value)
 }
 
 #[inline]
 pub unsafe fn CheckedCast_WasmImportData_a3c9(
-    value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<TrustedObject>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<WasmImportData, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<WasmImportData> {
     rt::check!(NullOrIs_WasmImportData_TrustedObject(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_a746d::<TrustedObject, WasmImportData>(value)
 }
@@ -11621,27 +11476,27 @@ pub unsafe fn CheckedCast_WasmImportData_a3c9(
 pub unsafe fn CheckedCast_WasmInstanceObject_Object_Tagged(
     value: Tagged_Object,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<WasmInstanceObject, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<WasmInstanceObject> {
     rt::check!(NullOrIs_WasmInstanceObject_Object(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_Tagged_Object_244_56155::<WasmInstanceObject>(value)
 }
 
 #[inline]
 pub unsafe fn CheckedCast_1ea2(
-    value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<TrustedObject>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<WasmTrustedInstanceData, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<WasmTrustedInstanceData> {
     rt::check!(NullOrIs_5794(value), V8_Fatal, c"NullOrIs<To>(value)");
     internal_UncheckedCast_T_244_a746d::<TrustedObject, WasmTrustedInstanceData>(value)
 }
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_d7acb<From: Copy, T: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> internal_Tagged_91371<Weak<T>> {
     rt::check!(
-        internal_NullOrIs_T_329_08fcd::<internal_Tagged_c3d49<From, Tagged_HeapObject>, T, false>(value),
+        internal_NullOrIs_T_329_08fcd::<internal_Tagged_c3d49<From>, T, false>(value),
         V8_Fatal,
         c"NullOrIs<To>(value)"
     );
@@ -11681,15 +11536,11 @@ pub unsafe fn internal_CheckedCast_Tagged_Object_SourceLocation_487_4bdeb<T: Cop
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_b9f1d<T: Copy, U: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> internal_Tagged_91371<Weak<U>> {
     rt::check!(
-        internal_NullOrIs_T_329_08fcd::<
-            internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
-            U,
-            false,
-        >(value),
+        internal_NullOrIs_T_329_08fcd::<internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>, U, false>(value),
         V8_Fatal,
         c"NullOrIs<To>(value)"
     );
@@ -11720,15 +11571,11 @@ pub unsafe fn internal_CheckedCast_Tagged_Smi_SourceLocation_487_593fb<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_cb979<T: Copy, U: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> internal_Tagged_91371<Weak<U>> {
     rt::check!(
-        internal_NullOrIs_T_329_08fcd::<
-            internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
-            U,
-            false,
-        >(value),
+        internal_NullOrIs_T_329_08fcd::<internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>, U, false>(value),
         V8_Fatal,
         c"NullOrIs<To>(value)"
     );
@@ -11808,11 +11655,11 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_c11c7<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_ce985<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> Tagged_Weak_HeapObject {
     rt::check!(
-        internal_NullOrIs_T_329_08fcd::<internal_Tagged_c3d49<From, Tagged_HeapObject>, HeapObject, false>(value),
+        internal_NullOrIs_T_329_08fcd::<internal_Tagged_c3d49<From>, HeapObject, false>(value),
         V8_Fatal,
         c"NullOrIs<To>(value)"
     );
@@ -11821,15 +11668,13 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_ce985<From: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_accb1<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> Tagged_Weak_HeapObject {
     rt::check!(
-        internal_NullOrIs_T_329_08fcd::<
-            internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
-            HeapObject,
-            false,
-        >(value),
+        internal_NullOrIs_T_329_08fcd::<internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>, HeapObject, false>(
+            value
+        ),
         V8_Fatal,
         c"NullOrIs<To>(value)"
     );
@@ -11838,15 +11683,13 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_accb1<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_CheckedCast_T_SourceLocation_487_0ddb9<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> Tagged_Weak_HeapObject {
     rt::check!(
-        internal_NullOrIs_T_329_08fcd::<
-            internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
-            HeapObject,
-            false,
-        >(value),
+        internal_NullOrIs_T_329_08fcd::<internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>, HeapObject, false>(
+            value
+        ),
         V8_Fatal,
         c"NullOrIs<To>(value)"
     );
@@ -11887,9 +11730,9 @@ pub unsafe fn internal_CheckedCast_T_SourceLocation_487_17189<T: Copy>(
 /// allowed. Down-casts to trusted objects are not allowed to prevent mistakes.
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_d1ea1<From: Copy, To: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<To> {
     internal_UncheckedCast_T_244_a746d::<From, To>(value)
 }
 
@@ -11913,7 +11756,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_d4b93<From: Copy, To: Copy>(
 pub unsafe fn internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15<To: Copy>(
     value: Tagged_HeapObject,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<To> {
     internal_UncheckedCast_Tagged_HeapObject_244_eea31::<To>(value)
 }
 
@@ -11921,15 +11764,15 @@ pub unsafe fn internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15<To: Copy>
 pub unsafe fn internal_Cast_Tagged_Object_SourceLocation_520_19179<To: Copy>(
     value: Tagged_Object,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<To> {
     internal_UncheckedCast_Tagged_Object_244_56155::<To>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_31341<From: Copy, To: Copy>(
-    value: internal_Tagged_351e1<From, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<From>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<To> {
     internal_UncheckedCast_T_244_1b01b::<From, To>(value)
 }
 
@@ -11937,7 +11780,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_31341<From: Copy, To: Copy>(
 pub unsafe fn internal_Cast_T_SourceLocation_520_7b03b<From: Copy, To: Copy>(
     value: internal_Tagged_351e1<From, Tagged_Object>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<To> {
     internal_UncheckedCast_T_244_43efd::<From, To>(value)
 }
 
@@ -11945,15 +11788,15 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_7b03b<From: Copy, To: Copy>(
 pub unsafe fn internal_Cast_Tagged_ClearedWeakValue_SourceLocation_520_a95db<To: Copy>(
     value: Tagged_ClearedWeakValue,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<To> {
     internal_UncheckedCast_Tagged_ClearedWeakValue_244_f030b::<To>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_ccf65<T: Copy, To: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<To> {
     internal_UncheckedCast_T_244_a5e81::<T, To>(value)
 }
 
@@ -11961,7 +11804,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_ccf65<T: Copy, To: Copy>(
 pub unsafe fn internal_Cast_Tagged_ReadOnly_HeapObject_SourceLocation_520_e0551<To: Copy>(
     value: Tagged_ReadOnly_HeapObject,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<To> {
     internal_UncheckedCast_Tagged_ReadOnly_HeapObject_244_d7d99::<To>(value)
 }
 
@@ -11969,7 +11812,7 @@ pub unsafe fn internal_Cast_Tagged_ReadOnly_HeapObject_SourceLocation_520_e0551<
 pub unsafe fn internal_Cast_Tagged_Smi_SourceLocation_520_06483<To: Copy>(
     value: Tagged_Smi,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<To> {
     internal_UncheckedCast_Tagged_Smi_244_fd9d3::<To>(value)
 }
 
@@ -11977,7 +11820,7 @@ pub unsafe fn internal_Cast_Tagged_Smi_SourceLocation_520_06483<To: Copy>(
 pub unsafe fn internal_Cast_T_SourceLocation_520_22055<From: Copy, To: Copy>(
     value: internal_Tagged_351e1<From, TaggedImpl<0, usize>>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<To> {
     internal_UncheckedCast_T_244_bf3e3::<From, To>(value)
 }
 
@@ -11985,7 +11828,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_22055<From: Copy, To: Copy>(
 pub unsafe fn internal_Cast_T_SourceLocation_520_68907<T: Copy, To: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<To> {
     internal_UncheckedCast_T_244_ace17::<T, To>(value)
 }
 
@@ -11993,13 +11836,13 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_68907<T: Copy, To: Copy>(
 pub unsafe fn internal_Cast_Tagged_Weak_HeapObject_SourceLocation_520_54f71<To: Copy>(
     value: Tagged_Weak_HeapObject,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<To> {
     internal_UncheckedCast_Tagged_Weak_HeapObject_244_440ef::<To>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_a8599<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> Tagged_ClearedWeakValue {
     internal_UncheckedCast_T_244_564bb::<From>(value)
@@ -12007,7 +11850,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_a8599<From: Copy>(
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_0c721<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> Tagged_ClearedWeakValue {
     internal_UncheckedCast_T_244_cc6bf::<T>(value)
@@ -12015,7 +11858,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_0c721<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_d55e3<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> Tagged_ClearedWeakValue {
     internal_UncheckedCast_T_244_f05bb::<T>(value)
@@ -12063,7 +11906,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_64479<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_00f89<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> Tagged_HeapObject {
     internal_UncheckedCast_T_244_453ed::<From>(value)
@@ -12081,7 +11924,7 @@ pub unsafe fn Cast_HeapObject_Object_Tagged(value: Tagged_Object, loc: SourceLoc
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_a88c9<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> Tagged_HeapObject {
     internal_UncheckedCast_T_244_2a845::<T>(value)
@@ -12089,7 +11932,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_a88c9<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_97cd9<From: Copy>(
-    value: internal_Tagged_351e1<From, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<From>,
     loc: SourceLocation,
 ) -> Tagged_HeapObject {
     internal_UncheckedCast_T_244_0fee9::<From>(value)
@@ -12131,13 +11974,13 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_bf315<From: Copy, To: Copy>(
 pub unsafe fn Cast_Map_FieldType_Tagged(
     value: internal_Tagged_c3d49<FieldType, Tagged_Object>,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<Map> {
     UncheckedCast_Map_FieldType(value)
 }
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_aeb07<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> Tagged_Object {
     internal_UncheckedCast_T_244_fc677::<From>(value)
@@ -12150,7 +11993,7 @@ pub unsafe fn Cast_Object_Object_Tagged(value: Tagged_Object, loc: SourceLocatio
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_25737<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> Tagged_Object {
     internal_UncheckedCast_T_244_e8a1b::<T>(value)
@@ -12158,7 +12001,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_25737<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_6ffd7<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> Tagged_Object {
     internal_UncheckedCast_T_244_96e79::<T>(value)
@@ -12190,9 +12033,9 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_aafc3<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_7f8d5<From: Copy, T: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
-) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>> {
+) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>> {
     internal_UncheckedCast_T_244_b76f9::<From, T>(value)
 }
 
@@ -12200,7 +12043,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_7f8d5<From: Copy, T: Copy>(
 pub unsafe fn internal_Cast_Tagged_ClearedWeakValue_SourceLocation_520_88bad<T: Copy>(
     value: Tagged_ClearedWeakValue,
     loc: SourceLocation,
-) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>> {
+) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>> {
     internal_UncheckedCast_Tagged_ClearedWeakValue_244_9a42b::<T>(value)
 }
 
@@ -12208,7 +12051,7 @@ pub unsafe fn internal_Cast_Tagged_ClearedWeakValue_SourceLocation_520_88bad<T: 
 pub unsafe fn internal_Cast_Tagged_HeapObject_SourceLocation_520_a32c9<T: Copy>(
     value: Tagged_HeapObject,
     loc: SourceLocation,
-) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>> {
+) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>> {
     internal_UncheckedCast_Tagged_HeapObject_244_f03b9::<T>(value)
 }
 
@@ -12216,15 +12059,15 @@ pub unsafe fn internal_Cast_Tagged_HeapObject_SourceLocation_520_a32c9<T: Copy>(
 pub unsafe fn internal_Cast_Tagged_Object_SourceLocation_520_31983<T: Copy>(
     value: Tagged_Object,
     loc: SourceLocation,
-) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>> {
+) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>> {
     internal_UncheckedCast_Tagged_Object_244_d91a7::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_5dd9b<T: Copy, U: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
-) -> internal_Tagged_c7fbf<ReadOnly<U>, internal_Tagged_c3d49<U, Tagged_HeapObject>> {
+) -> internal_Tagged_c7fbf<ReadOnly<U>, internal_Tagged_c3d49<U>> {
     internal_UncheckedCast_T_244_d36a7::<T, U>(value)
 }
 
@@ -12232,7 +12075,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_5dd9b<T: Copy, U: Copy>(
 pub unsafe fn internal_Cast_Tagged_ReadOnly_HeapObject_SourceLocation_520_c4b7b<T: Copy>(
     value: Tagged_ReadOnly_HeapObject,
     loc: SourceLocation,
-) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>> {
+) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>> {
     internal_UncheckedCast_Tagged_ReadOnly_HeapObject_244_6e633::<T>(value)
 }
 
@@ -12240,15 +12083,15 @@ pub unsafe fn internal_Cast_Tagged_ReadOnly_HeapObject_SourceLocation_520_c4b7b<
 pub unsafe fn internal_Cast_Tagged_Smi_SourceLocation_520_74b59<T: Copy>(
     value: Tagged_Smi,
     loc: SourceLocation,
-) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>> {
+) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>> {
     internal_UncheckedCast_Tagged_Smi_244_3e463::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_a8e8d<T: Copy, U: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
-) -> internal_Tagged_c7fbf<ReadOnly<U>, internal_Tagged_c3d49<U, Tagged_HeapObject>> {
+) -> internal_Tagged_c7fbf<ReadOnly<U>, internal_Tagged_c3d49<U>> {
     internal_UncheckedCast_T_244_1aa9d::<T, U>(value)
 }
 
@@ -12256,7 +12099,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_a8e8d<T: Copy, U: Copy>(
 pub unsafe fn internal_Cast_T_SourceLocation_520_1383f<From: Copy, T: Copy>(
     value: internal_Tagged_351e1<From, TaggedImpl<0, usize>>,
     loc: SourceLocation,
-) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>> {
+) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>> {
     internal_UncheckedCast_T_244_45601::<From, T>(value)
 }
 
@@ -12264,7 +12107,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_1383f<From: Copy, T: Copy>(
 pub unsafe fn internal_Cast_Tagged_Union_Smi_FixedArray_SourceLocation_520_40337<T: Copy>(
     value: Tagged_Union_Smi_FixedArray,
     loc: SourceLocation,
-) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>> {
+) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>> {
     internal_UncheckedCast_Tagged_Union_Smi_FixedArray_244_b5aa3::<T>(value)
 }
 
@@ -12272,7 +12115,7 @@ pub unsafe fn internal_Cast_Tagged_Union_Smi_FixedArray_SourceLocation_520_40337
 pub unsafe fn internal_Cast_T_SourceLocation_520_e1819<T: Copy, U: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
     loc: SourceLocation,
-) -> internal_Tagged_c7fbf<ReadOnly<U>, internal_Tagged_c3d49<U, Tagged_HeapObject>> {
+) -> internal_Tagged_c7fbf<ReadOnly<U>, internal_Tagged_c3d49<U>> {
     internal_UncheckedCast_T_244_5e5e3::<T, U>(value)
 }
 
@@ -12280,14 +12123,14 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_e1819<T: Copy, U: Copy>(
 pub unsafe fn internal_Cast_Tagged_Weak_HeapObject_SourceLocation_520_92191<T: Copy>(
     value: Tagged_Weak_HeapObject,
     loc: SourceLocation,
-) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>> {
+) -> internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>> {
     internal_UncheckedCast_Tagged_Weak_HeapObject_244_91ea7::<T>(value)
 }
 
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_def1d<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> Tagged_ReadOnly_HeapObject {
     internal_UncheckedCast_T_244_b5e3d::<From>(value)
@@ -12296,7 +12139,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_def1d<From: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_a2531<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> Tagged_ReadOnly_HeapObject {
     internal_UncheckedCast_T_244_f3753::<T>(value)
@@ -12305,7 +12148,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_a2531<T: Copy>(
 #[cfg(feature = "unittests")]
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_b9dcf<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> Tagged_ReadOnly_HeapObject {
     internal_UncheckedCast_T_244_fc851::<T>(value)
@@ -12331,7 +12174,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_55575<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_e87e5<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> Tagged_Smi {
     internal_UncheckedCast_T_244_d8e2d::<From>(value)
@@ -12344,7 +12187,7 @@ pub unsafe fn Cast_Smi_Object_Tagged(value: Tagged_Object, loc: SourceLocation) 
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_2e7cb<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> Tagged_Smi {
     internal_UncheckedCast_T_244_58f65::<T>(value)
@@ -12355,7 +12198,7 @@ pub unsafe fn Cast_Smi_Smi_Tagged(value: Tagged_Smi, loc: SourceLocation) -> Tag
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_9cf7d<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> Tagged_Smi {
     internal_UncheckedCast_T_244_cd381::<T>(value)
@@ -12394,15 +12237,15 @@ pub unsafe fn Cast_TaggedIndex_Object_Tagged(value: Tagged_Object, loc: SourceLo
 pub unsafe fn internal_Cast_Tagged_Object_SourceLocation_520_b46eb<To: Copy>(
     value: Tagged_Object,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<To, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<To> {
     internal_UncheckedCast_Tagged_Object_244_8da91::<To>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_1039d<From: Copy, To: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<To, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<To> {
     internal_UncheckedCast_T_244_756ed::<From, To>(value)
 }
 
@@ -12410,7 +12253,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_1039d<From: Copy, To: Copy>(
 pub unsafe fn internal_Cast_Tagged_ClearedWeakValue_SourceLocation_520_0bc37<T: Copy>(
     value: Tagged_ClearedWeakValue,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>> {
     internal_UncheckedCast_Tagged_ClearedWeakValue_244_de689::<T>(value)
 }
 
@@ -12418,15 +12261,15 @@ pub unsafe fn internal_Cast_Tagged_ClearedWeakValue_SourceLocation_520_0bc37<T: 
 pub unsafe fn internal_Cast_Tagged_HeapObject_SourceLocation_520_4cb01<To: Copy>(
     value: Tagged_HeapObject,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<To, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<To> {
     internal_UncheckedCast_Tagged_HeapObject_244_c5a15::<To>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_a0c9f<T: Copy, U: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<internal_Union_e13b5<U, ByteArray>, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<internal_Union_e13b5<U, ByteArray>> {
     internal_UncheckedCast_T_244_7b4e1::<T, U>(value)
 }
 
@@ -12434,7 +12277,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_a0c9f<T: Copy, U: Copy>(
 pub unsafe fn internal_Cast_Tagged_ReadOnly_HeapObject_SourceLocation_520_6eed1<T: Copy>(
     value: Tagged_ReadOnly_HeapObject,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>> {
     internal_UncheckedCast_Tagged_ReadOnly_HeapObject_244_2b889::<T>(value)
 }
 
@@ -12442,15 +12285,15 @@ pub unsafe fn internal_Cast_Tagged_ReadOnly_HeapObject_SourceLocation_520_6eed1<
 pub unsafe fn internal_Cast_Tagged_Smi_SourceLocation_520_2e8df<T: Copy>(
     value: Tagged_Smi,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>> {
     internal_UncheckedCast_Tagged_Smi_244_56211::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_aa431<From: Copy, To: Copy>(
-    value: internal_Tagged_351e1<From, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<From>,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<To, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<To> {
     internal_UncheckedCast_T_244_4fddf::<From, To>(value)
 }
 
@@ -12458,7 +12301,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_aa431<From: Copy, To: Copy>(
 pub unsafe fn internal_Cast_T_SourceLocation_520_88ea1<From: Copy, T: Copy>(
     value: internal_Tagged_351e1<From, TaggedImpl<0, usize>>,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>> {
     internal_UncheckedCast_T_244_9502f::<From, T>(value)
 }
 
@@ -12466,7 +12309,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_88ea1<From: Copy, T: Copy>(
 pub unsafe fn internal_Cast_T_SourceLocation_520_1f0eb<From: Copy, To: Copy>(
     value: internal_Tagged_351e1<From, Tagged_Object>,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<To, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<To> {
     internal_UncheckedCast_T_244_3f9b3::<From, To>(value)
 }
 
@@ -12474,7 +12317,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_1f0eb<From: Copy, To: Copy>(
 pub unsafe fn internal_Cast_T_SourceLocation_520_2d741<T: Copy, U: Copy>(
     value: internal_Tagged_91371<Weak<T>>,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<internal_Union_e13b5<U, ByteArray>, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<internal_Union_e13b5<U, ByteArray>> {
     internal_UncheckedCast_T_244_ebfed::<T, U>(value)
 }
 
@@ -12482,13 +12325,13 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_2d741<T: Copy, U: Copy>(
 pub unsafe fn internal_Cast_Tagged_Weak_HeapObject_SourceLocation_520_4d89b<T: Copy>(
     value: Tagged_Weak_HeapObject,
     loc: SourceLocation,
-) -> internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject> {
+) -> internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>> {
     internal_UncheckedCast_Tagged_Weak_HeapObject_244_4b2d1::<T>(value)
 }
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_3be57<From: Copy, T: Copy, U: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> internal_Tagged_351e1<internal_Union_e13b5<T, U>, TaggedImpl<0, usize>> {
     internal_UncheckedCast_T_244_81535::<From, T, U>(value)
@@ -12520,7 +12363,7 @@ pub unsafe fn internal_Cast_Tagged_Object_SourceLocation_520_3f0e3<T: Copy, U: C
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_c8efd<T: Copy, U: Copy, V: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> internal_Tagged_351e1<internal_Union_e13b5<U, V>, TaggedImpl<0, usize>> {
     internal_UncheckedCast_T_244_b2761::<T, U, V>(value)
@@ -12544,7 +12387,7 @@ pub unsafe fn internal_Cast_Tagged_Smi_SourceLocation_520_c5963<T: Copy, U: Copy
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_b8d89<T: Copy, U: Copy, V: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> internal_Tagged_351e1<internal_Union_e13b5<U, V>, TaggedImpl<0, usize>> {
     internal_UncheckedCast_T_244_4b551::<T, U, V>(value)
@@ -12592,7 +12435,7 @@ pub unsafe fn internal_Cast_Tagged_Object_SourceLocation_520_4a3b5<To: Copy>(
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_1d91b<From: Copy, To: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> internal_Tagged_351e1<To, Tagged_Object> {
     internal_UncheckedCast_T_244_e8afd::<From, To>(value)
@@ -12616,7 +12459,7 @@ pub unsafe fn internal_Cast_Tagged_HeapObject_SourceLocation_520_dbc0d<To: Copy>
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_60af1<T: Copy, To: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> internal_Tagged_351e1<To, Tagged_Object> {
     internal_UncheckedCast_T_244_e667d::<T, To>(value)
@@ -12640,7 +12483,7 @@ pub unsafe fn internal_Cast_Tagged_Smi_SourceLocation_520_2e10b<To: Copy>(
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_436c7<T: Copy, To: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> internal_Tagged_351e1<To, Tagged_Object> {
     internal_UncheckedCast_T_244_5326f::<T, To>(value)
@@ -12680,7 +12523,7 @@ pub unsafe fn internal_Cast_Tagged_Weak_HeapObject_SourceLocation_520_90f81<To: 
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_16633<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> Tagged_MaybeObject {
     internal_UncheckedCast_T_244_c0239::<From>(value)
@@ -12688,7 +12531,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_16633<From: Copy>(
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_7b3bf<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> Tagged_MaybeObject {
     internal_UncheckedCast_T_244_e3259::<T>(value)
@@ -12696,7 +12539,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_7b3bf<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_afcad<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> Tagged_MaybeObject {
     internal_UncheckedCast_T_244_20de9::<T>(value)
@@ -12720,7 +12563,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_5d27b<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_75d13<From: Copy, T: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> internal_Tagged_91371<Weak<T>> {
     internal_UncheckedCast_T_244_26c35::<From, T>(value)
@@ -12752,7 +12595,7 @@ pub unsafe fn internal_Cast_Tagged_Object_SourceLocation_520_49299<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_2b969<T: Copy, U: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> internal_Tagged_91371<Weak<U>> {
     internal_UncheckedCast_T_244_d2c37::<T, U>(value)
@@ -12776,7 +12619,7 @@ pub unsafe fn internal_Cast_Tagged_Smi_SourceLocation_520_e7f5b<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_a6589<T: Copy, U: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> internal_Tagged_91371<Weak<U>> {
     internal_UncheckedCast_T_244_4c571::<T, U>(value)
@@ -12816,7 +12659,7 @@ pub unsafe fn internal_Cast_Tagged_Weak_HeapObject_SourceLocation_520_5a6f3<T: C
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_54ae5<From: Copy>(
-    value: internal_Tagged_c3d49<From, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<From>,
     loc: SourceLocation,
 ) -> Tagged_Weak_HeapObject {
     internal_UncheckedCast_T_244_51df7::<From>(value)
@@ -12824,7 +12667,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_54ae5<From: Copy>(
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_a7d91<T: Copy>(
-    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+    value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     loc: SourceLocation,
 ) -> Tagged_Weak_HeapObject {
     internal_UncheckedCast_T_244_b6d1b::<T>(value)
@@ -12832,7 +12675,7 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_a7d91<T: Copy>(
 
 #[inline]
 pub unsafe fn internal_Cast_T_SourceLocation_520_2aaff<T: Copy>(
-    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     loc: SourceLocation,
 ) -> Tagged_Weak_HeapObject {
     internal_UncheckedCast_T_244_b3b03::<T>(value)
@@ -12857,30 +12700,24 @@ pub unsafe fn internal_Cast_T_SourceLocation_520_9badf<T: Copy>(
 /// TODO(leszeks): Figure out a way to make these cast to actual pointers rather
 /// than Tagged.
 #[inline]
-pub unsafe fn UncheckedCast_HeapObject_ptr<To: Copy>(
-    value: *const HeapObject,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+pub unsafe fn UncheckedCast_HeapObject_ptr<To: Copy>(value: *const HeapObject) -> internal_Tagged_c3d49<To> {
     internal_UncheckedCast_Tagged_HeapObject_244_eea31::<To>(Tagged_HeapObject::new_HeapObject_ptr(value))
 }
 
 #[inline]
-pub unsafe fn UncheckedCast_543<From: Copy, To: Copy>(
-    value: *const From,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
-    internal_UncheckedCast_T_244_a746d::<From, To>(internal_Tagged_c3d49::<From, Tagged_HeapObject>::new_T(value))
+pub unsafe fn UncheckedCast_543<From: Copy, To: Copy>(value: *const From) -> internal_Tagged_c3d49<To> {
+    internal_UncheckedCast_T_244_a746d::<From, To>(<internal_Tagged_c3d49<From>>::new_T(value))
 }
 
 #[inline]
-pub unsafe fn TrustedCast_HeapObject_ptr<To: Copy>(
-    value: *const HeapObject,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+pub unsafe fn TrustedCast_HeapObject_ptr<To: Copy>(value: *const HeapObject) -> internal_Tagged_c3d49<To> {
     TrustedCast_Tagged_HeapObject::<To>(Tagged_HeapObject::new_HeapObject_ptr(value), SourceLocation::CurrentIfDebug())
 }
 
 #[inline]
-pub unsafe fn TrustedCast<From: Copy, To: Copy>(value: *const From) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+pub unsafe fn TrustedCast<From: Copy, To: Copy>(value: *const From) -> internal_Tagged_c3d49<To> {
     internal_TrustedCast_T_SourceLocation_390_8b37f::<From, To>(
-        internal_Tagged_c3d49::<From, Tagged_HeapObject>::new_T(value),
+        <internal_Tagged_c3d49<From>>::new_T(value),
         SourceLocation::CurrentIfDebug(),
     )
 }
@@ -12888,7 +12725,7 @@ pub unsafe fn TrustedCast<From: Copy, To: Copy>(value: *const From) -> internal_
 #[inline]
 pub unsafe fn TrustedCast_be84(value: *const AbstractCode) -> Tagged_Union_Code_BytecodeArray {
     internal_TrustedCast_T_SourceLocation_390_46caf::<AbstractCode, Code, BytecodeArray>(
-        internal_Tagged_c3d49::<AbstractCode, Tagged_HeapObject>::new_T(value),
+        <internal_Tagged_c3d49<AbstractCode>>::new_T(value),
         SourceLocation::CurrentIfDebug(),
     )
 }
@@ -12897,19 +12734,13 @@ pub unsafe fn TrustedCast_be84(value: *const AbstractCode) -> Tagged_Union_Code_
 pub unsafe fn Cast_HeapObject_ptr<To: Copy>(
     value: *const HeapObject,
     loc: SourceLocation,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<To> {
     internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<To>(Tagged_HeapObject::new_HeapObject_ptr(value), loc)
 }
 
 #[inline]
-pub unsafe fn Cast_569<From: Copy, To: Copy>(
-    value: *const From,
-    loc: SourceLocation,
-) -> internal_Tagged_c3d49<To, Tagged_HeapObject> {
-    internal_Cast_T_SourceLocation_520_d1ea1::<From, To>(
-        internal_Tagged_c3d49::<From, Tagged_HeapObject>::new_T(value),
-        loc,
-    )
+pub unsafe fn Cast_569<From: Copy, To: Copy>(value: *const From, loc: SourceLocation) -> internal_Tagged_c3d49<To> {
+    internal_Cast_T_SourceLocation_520_d1ea1::<From, To>(<internal_Tagged_c3d49<From>>::new_T(value), loc)
 }
 
 /// Cleared references belong to every Weak<T>, irrespective of payload type.
@@ -13131,9 +12962,7 @@ impl CastTraitsImpl_Union_Code_BytecodeArray {
     }
 
     #[inline]
-    pub unsafe fn AllowFrom_83d3(
-        value: internal_Tagged_351e1<Union_Code_BytecodeArray_Undefined, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn AllowFrom_83d3(value: internal_Tagged_351e1<Union_Code_BytecodeArray_Undefined>) -> bool {
         internal_Is_T_202_bf60f::<Union_Code_BytecodeArray_Undefined>(value)
             || internal_Is_T_202_da579::<Union_Code_BytecodeArray_Undefined>(value)
     }
@@ -13141,20 +12970,20 @@ impl CastTraitsImpl_Union_Code_BytecodeArray {
 
 impl CastTraitsImpl_Union_FixedArray_ByteArray {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_622_8488f<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_622_8488f<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         internal_Is_T_202_fc17d::<U>(value) || internal_Is_T_202_f305f::<U>(value)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_349a5<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         internal_Is_T_202_04cbd::<T>(value) || internal_Is_T_202_14885::<T>(value)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_fcd3b<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         internal_Is_T_202_7a517::<T>(value) || internal_Is_T_202_e23b9::<T>(value)
     }
@@ -13182,9 +13011,8 @@ impl<T: Copy, U: Copy> internal_CastTraitsImpl_6e083<internal_Union_e13b5<T, U>>
 
 impl<T: Copy> internal_CastTraitsImpl_6e083<internal_Union_e13b5<FixedArray, Weak<T>>> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_622_24c8b<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
-        internal_Is_T_202_fc17d::<U>(value)
-            || internal_Is_T_202_67b8d::<internal_Tagged_c3d49<U, Tagged_HeapObject>, T, false>(value)
+    pub unsafe fn internal_AllowFrom_T_622_24c8b<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
+        internal_Is_T_202_fc17d::<U>(value) || internal_Is_T_202_67b8d::<internal_Tagged_c3d49<U>, T, false>(value)
     }
 
     #[cfg(feature = "unittests")]
@@ -13200,14 +13028,10 @@ impl<T: Copy> internal_CastTraitsImpl_6e083<internal_Union_e13b5<FixedArray, Wea
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_bc953<U: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<U>, internal_Tagged_c3d49<U, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<U>, internal_Tagged_c3d49<U>>,
     ) -> bool {
         internal_Is_T_202_04cbd::<U>(value)
-            || internal_Is_T_202_67b8d::<
-                internal_Tagged_c7fbf<ReadOnly<U>, internal_Tagged_c3d49<U, Tagged_HeapObject>>,
-                T,
-                false,
-            >(value)
+            || internal_Is_T_202_67b8d::<internal_Tagged_c7fbf<ReadOnly<U>, internal_Tagged_c3d49<U>>, T, false>(value)
     }
 
     #[cfg(feature = "unittests")]
@@ -13225,14 +13049,10 @@ impl<T: Copy> internal_CastTraitsImpl_6e083<internal_Union_e13b5<FixedArray, Wea
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_7a8f9<U: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<U, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<U, ByteArray>>,
     ) -> bool {
         internal_Is_T_202_7a517::<U>(value)
-            || internal_Is_T_202_67b8d::<
-                internal_Tagged_351e1<internal_Union_e13b5<U, ByteArray>, Tagged_HeapObject>,
-                T,
-                false,
-            >(value)
+            || internal_Is_T_202_67b8d::<internal_Tagged_351e1<internal_Union_e13b5<U, ByteArray>>, T, false>(value)
     }
 
     #[cfg(feature = "unittests")]
@@ -13291,14 +13111,14 @@ impl CastTraitsImpl_JSPrototype {
 impl internal_CastTraitsImpl_6e083<Union_ReadOnly_FixedArray_ByteArray> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_622_54b93<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_622_54b93<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         internal_Is_T_202_ca9a5::<U>(value) || internal_Is_T_202_f305f::<U>(value)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_01c99<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         internal_Is_T_202_e948b::<T>(value) || internal_Is_T_202_14885::<T>(value)
     }
@@ -13306,7 +13126,7 @@ impl internal_CastTraitsImpl_6e083<Union_ReadOnly_FixedArray_ByteArray> {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_c4c9b<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         internal_Is_T_202_3d5b5::<T>(value) || internal_Is_T_202_e23b9::<T>(value)
     }
@@ -13329,35 +13149,31 @@ impl internal_CastTraitsImpl_6e083<Union_ReadOnly_FixedArray_ByteArray> {
 impl internal_CastTraitsImpl_6e083<Union_2cbb> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_622_9db53<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_622_9db53<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         internal_Is_T_202_ca9a5::<U>(value)
-            || internal_Is_T_202_67b8d::<internal_Tagged_c3d49<U, Tagged_HeapObject>, ByteArray, false>(value)
+            || internal_Is_T_202_67b8d::<internal_Tagged_c3d49<U>, ByteArray, false>(value)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_6407f<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         internal_Is_T_202_e948b::<T>(value)
-            || internal_Is_T_202_67b8d::<
-                internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
-                ByteArray,
-                false,
-            >(value)
+            || internal_Is_T_202_67b8d::<internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>, ByteArray, false>(
+                value,
+            )
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_e80f9<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         internal_Is_T_202_3d5b5::<T>(value)
-            || internal_Is_T_202_67b8d::<
-                internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
-                ByteArray,
-                false,
-            >(value)
+            || internal_Is_T_202_67b8d::<internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>, ByteArray, false>(
+                value,
+            )
     }
 
     #[cfg(feature = "unittests")]
@@ -13377,20 +13193,20 @@ impl internal_CastTraitsImpl_6e083<Union_2cbb> {
 
 impl CastTraitsImpl_Union_Smi_FixedArray {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_622_849a9<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_622_849a9<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         internal_Is_T_202_955e1::<U>(value) || internal_Is_T_202_fc17d::<U>(value)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_99a41<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         internal_Is_T_202_b1bb1::<T>(value) || internal_Is_T_202_04cbd::<T>(value)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_ef905<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         internal_Is_T_202_055fd::<T>(value) || internal_Is_T_202_7a517::<T>(value)
     }
@@ -13410,7 +13226,7 @@ impl CastTraitsImpl_Union_Smi_FixedArray {
 
 impl internal_CastTraitsImpl_6e083<JSAny> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_622_59ecb<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_622_59ecb<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         internal_Is_T_202_955e1::<U>(value)
             || (internal_Is_T_202_7a345::<U>(value)
                 || (internal_Is_T_202_522f5::<U>(value)
@@ -13424,7 +13240,7 @@ impl internal_CastTraitsImpl_6e083<JSAny> {
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_02c79<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         internal_Is_T_202_b1bb1::<T>(value)
             || (internal_Is_T_202_23d8b::<T>(value)
@@ -13439,7 +13255,7 @@ impl internal_CastTraitsImpl_6e083<JSAny> {
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_e607b<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         internal_Is_T_202_055fd::<T>(value)
             || (internal_Is_T_202_2535b::<T>(value)
@@ -13495,7 +13311,7 @@ impl internal_CastTraitsImpl_6e083<JSAny> {
 
 impl internal_CastTraitsImpl_6e083<JSPrimitive> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_622_6bd33<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_622_6bd33<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         internal_Is_T_202_955e1::<U>(value)
             || (internal_Is_T_202_7a345::<U>(value)
                 || (internal_Is_T_202_522f5::<U>(value)
@@ -13507,7 +13323,7 @@ impl internal_CastTraitsImpl_6e083<JSPrimitive> {
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_382e7<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         internal_Is_T_202_b1bb1::<T>(value)
             || (internal_Is_T_202_23d8b::<T>(value)
@@ -13520,7 +13336,7 @@ impl internal_CastTraitsImpl_6e083<JSPrimitive> {
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_9e6b3<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         internal_Is_T_202_055fd::<T>(value)
             || (internal_Is_T_202_2535b::<T>(value)
@@ -13559,20 +13375,20 @@ impl internal_CastTraitsImpl_6e083<JSPrimitive> {
 
 impl CastTraitsImpl_Number {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_622_e5907<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_622_e5907<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         internal_Is_T_202_955e1::<U>(value) || internal_Is_T_202_7a345::<U>(value)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_eba33<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         internal_Is_T_202_b1bb1::<T>(value) || internal_Is_T_202_23d8b::<T>(value)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_2df1b<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         internal_Is_T_202_055fd::<T>(value) || internal_Is_T_202_2535b::<T>(value)
     }
@@ -13592,20 +13408,20 @@ impl CastTraitsImpl_Number {
 
 impl internal_CastTraitsImpl_6e083<MaybeObject> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_622_a3685<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_622_a3685<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         internal_Is_T_202_955e1::<U>(value)
             || (internal_Is_T_202_905e7::<U>(value)
-                || internal_Is_T_202_67b8d::<internal_Tagged_c3d49<U, Tagged_HeapObject>, HeapObject, false>(value))
+                || internal_Is_T_202_67b8d::<internal_Tagged_c3d49<U>, HeapObject, false>(value))
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_21c2d<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         internal_Is_T_202_b1bb1::<T>(value)
             || (internal_Is_T_202_54201::<T>(value)
                 || internal_Is_T_202_67b8d::<
-                    internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+                    internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
                     HeapObject,
                     false,
                 >(value))
@@ -13613,12 +13429,12 @@ impl internal_CastTraitsImpl_6e083<MaybeObject> {
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_66281<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         internal_Is_T_202_055fd::<T>(value)
             || (internal_Is_T_202_8f3e1::<internal_Union_e13b5<T, ByteArray>>(value)
                 || internal_Is_T_202_67b8d::<
-                    internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+                    internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
                     HeapObject,
                     false,
                 >(value))
@@ -13643,14 +13459,14 @@ impl internal_CastTraitsImpl_6e083<MaybeObject> {
 impl internal_CastTraitsImpl_6e083<Union_Smi_ReadOnly_FixedArray> {
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_622_0aacf<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_622_0aacf<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         internal_Is_T_202_955e1::<U>(value) || internal_Is_T_202_ca9a5::<U>(value)
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_6ce55<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         internal_Is_T_202_b1bb1::<T>(value) || internal_Is_T_202_e948b::<T>(value)
     }
@@ -13658,7 +13474,7 @@ impl internal_CastTraitsImpl_6e083<Union_Smi_ReadOnly_FixedArray> {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_df7e9<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         internal_Is_T_202_055fd::<T>(value) || internal_Is_T_202_3d5b5::<T>(value)
     }
@@ -13680,33 +13496,29 @@ impl internal_CastTraitsImpl_6e083<Union_Smi_ReadOnly_FixedArray> {
 
 impl internal_CastTraitsImpl_6e083<Union_Smi_Weak_FixedArray> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_622_59cb3<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_622_59cb3<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         internal_Is_T_202_955e1::<U>(value)
-            || internal_Is_T_202_67b8d::<internal_Tagged_c3d49<U, Tagged_HeapObject>, FixedArray, false>(value)
+            || internal_Is_T_202_67b8d::<internal_Tagged_c3d49<U>, FixedArray, false>(value)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_5ddfd<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         internal_Is_T_202_b1bb1::<T>(value)
-            || internal_Is_T_202_67b8d::<
-                internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
-                FixedArray,
-                false,
-            >(value)
+            || internal_Is_T_202_67b8d::<internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>, FixedArray, false>(
+                value,
+            )
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_ac151<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         internal_Is_T_202_055fd::<T>(value)
-            || internal_Is_T_202_67b8d::<
-                internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
-                FixedArray,
-                false,
-            >(value)
+            || internal_Is_T_202_67b8d::<internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>, FixedArray, false>(
+                value,
+            )
     }
 
     #[cfg(feature = "unittests")]
@@ -13733,32 +13545,25 @@ impl internal_CastTraitsImpl_6e083<Union_Smi_Weak_FixedArray> {
 
 impl internal_CastTraitsImpl_6e083<Union_Weak_FixedArray_ByteArray> {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_622_1b4b7<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
-        internal_Is_T_202_67b8d::<internal_Tagged_c3d49<U, Tagged_HeapObject>, FixedArray, false>(value)
+    pub unsafe fn internal_AllowFrom_T_622_1b4b7<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
+        internal_Is_T_202_67b8d::<internal_Tagged_c3d49<U>, FixedArray, false>(value)
             || internal_Is_T_202_f305f::<U>(value)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_e9683<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
-        internal_Is_T_202_67b8d::<
-            internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
-            FixedArray,
-            false,
-        >(value)
-            || internal_Is_T_202_14885::<T>(value)
+        internal_Is_T_202_67b8d::<internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>, FixedArray, false>(
+            value,
+        ) || internal_Is_T_202_14885::<T>(value)
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_622_c0fdf<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
-        internal_Is_T_202_67b8d::<
-            internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
-            FixedArray,
-            false,
-        >(value)
+        internal_Is_T_202_67b8d::<internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>, FixedArray, false>(value)
             || internal_Is_T_202_e23b9::<T>(value)
     }
 
@@ -13812,20 +13617,20 @@ pub struct CastTraitsImpl_ClearedWeakValue {
 
 impl CastTraitsImpl_ClearedWeakValue {
     #[inline]
-    pub unsafe fn internal_AllowFrom_T_630_ed63d<U: Copy>(value: internal_Tagged_c3d49<U, Tagged_HeapObject>) -> bool {
+    pub unsafe fn internal_AllowFrom_T_630_ed63d<U: Copy>(value: internal_Tagged_c3d49<U>) -> bool {
         value.base.base.IsCleared::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>()
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_630_42bfb<T: Copy>(
-        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
+        value: internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>,
     ) -> bool {
         value.base.base.base.IsCleared::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>()
     }
 
     #[inline]
     pub unsafe fn internal_AllowFrom_T_630_9863d<T: Copy>(
-        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<internal_Union_e13b5<T, ByteArray>>,
     ) -> bool {
         value.base.base.IsCleared::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>()
     }

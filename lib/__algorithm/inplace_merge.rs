@@ -41,9 +41,6 @@ pub struct __invert<_Predicate> {
     pub __p_: _Predicate,
 }
 
-#[cfg(feature = "v8")]
-pub type __invert_FirstLessThan_span_const_u8_ref = __invert<*mut FirstLessThan<__Cr_span_af3c9<u8, *const u8>>>;
-
 impl<T: Copy> __invert<*mut T> {
     #[inline]
     pub unsafe fn new(__p: *mut T) -> Self { Self { __p_: __p } }

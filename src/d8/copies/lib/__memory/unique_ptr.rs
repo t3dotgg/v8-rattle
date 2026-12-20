@@ -17,7 +17,7 @@ use crate::include::v8_local_handle::Local;
 use crate::include::v8_primitive::String_;
 use crate::include::v8_value::Value;
 use crate::lib::__hash_table::{__hash_node, __hash_node_destructor};
-use crate::lib::__memory::allocator::{allocator, allocator_1706, allocator_6ad8, allocator_c5a5};
+use crate::lib::__memory::allocator::{allocator, allocator_1706, allocator_c5a5};
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::{
     __Cr_default_delete_b7b17, __Cr_unique_ptr_1a9f_01a9f, __Cr_unique_ptr_3dab3, __Cr_unique_ptr_4622_94622,
@@ -32,9 +32,9 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_PredictablePlatform, unique_ptr_RandomNumberGenerator, unique_ptr_SerializationData,
     unique_ptr_V8InspectorSession, unique_ptr_a01d, unique_ptr_e2e3,
 };
-use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_node_c5ae, __tree_node_destructor};
-use crate::lib::__utility::pair::{pair_const_Global_Module_string, pair_ef31, pair_f574};
-use crate::opaque::{__hash_value_type_Global_Module_string, __value_type_1711, __value_type_4569};
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_node_6a53, __tree_node_c5ae, __tree_node_destructor};
+use crate::lib::__utility::pair::{pair_const_Global_Module_string, pair_ef31};
+use crate::opaque::{__hash_value_type_Global_Module_string, __value_type_1711};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::d8::d8::{
     CheckMessageFromWorkerTask, CheckMessageFromWorkerTask_vtable, CleanUpWorkerTask, CleanUpWorkerTask_vtable,
@@ -437,21 +437,18 @@ impl unique_ptr_9b41 {
 impl unique_ptr_60e4 {
     #[inline]
     pub unsafe fn __Cr_dtor_1b608(this: *mut Self) {
-        Self::reset___tree_node_6a53_ptr(
-            this,
-            std::ptr::null_mut::<__Cr___tree_node_c55ed<__value_type_4569, pair_f574>>(),
-        );
+        Self::reset___tree_node_6a53_ptr(this, std::ptr::null_mut::<__tree_node_6a53>());
     }
 
     #[inline]
-    pub unsafe fn reset___tree_node_6a53_ptr(
-        this: *mut Self,
-        __p: *mut __Cr___tree_node_c55ed<__value_type_4569, pair_f574>,
-    ) {
+    pub unsafe fn reset___tree_node_6a53_ptr(this: *mut Self, __p: *mut __tree_node_6a53) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator_6ad8>::call___tree_node_6a53_ptr(&raw mut (*this).__deleter_, tmp);
+            __tree_node_destructor::<allocator<__tree_node_6a53>>::call___tree_node_6a53_ptr(
+                &raw mut (*this).__deleter_,
+                tmp,
+            );
         }
     }
 }
@@ -755,22 +752,22 @@ impl unique_ptr_Channel {
 #[inline]
 pub unsafe fn make_unique_29ac(
     __args: *mut Isolate,
-    __args_2: *mut shared_ptr<Worker, *mut Worker>,
+    __args_2: *mut shared_ptr<Worker>,
 ) -> unique_ptr_CheckMessageFromWorkerTask {
     unique_ptr_CheckMessageFromWorkerTask::new_165(rt::new_at(
         rt::operator_new(size_of::<CheckMessageFromWorkerTask>()) as *mut CheckMessageFromWorkerTask,
-        CheckMessageFromWorkerTask::new(__args, shared_ptr::<Worker, *mut Worker>::__Cr_new_T_8c1f9(__args_2)),
+        CheckMessageFromWorkerTask::new(__args, <shared_ptr<Worker>>::__Cr_new_T_8c1f9(__args_2)),
     ))
 }
 
 #[inline]
 pub unsafe fn make_unique_848e(
     __args: *mut Isolate,
-    __args_2: *mut shared_ptr<Worker, *mut Worker>,
+    __args_2: *mut shared_ptr<Worker>,
 ) -> unique_ptr_CleanUpWorkerTask {
     unique_ptr_CleanUpWorkerTask::new_165(rt::new_at(
         rt::operator_new(size_of::<CleanUpWorkerTask>()) as *mut CleanUpWorkerTask,
-        CleanUpWorkerTask::new(__args, shared_ptr::<Worker, *mut Worker>::__Cr_new_T_8c1f9(__args_2)),
+        CleanUpWorkerTask::new(__args, <shared_ptr<Worker>>::__Cr_new_T_8c1f9(__args_2)),
     ))
 }
 

@@ -11,14 +11,14 @@
 use crate::lib::__bit::countl::{__countl_zero, __countl_zero_usize};
 use crate::lib::__random::mersenne_twister_engine::mt19937;
 use crate::lib::__random::uniform_int_distribution::{
-    __independent_bits_engine_BitGenRef_usize, __independent_bits_engine_RandomNumberGenerator_usize,
+    __independent_bits_engine, __independent_bits_engine_RandomNumberGenerator_usize,
     __independent_bits_engine_mt19937_u32, uniform_int_distribution, uniform_int_distribution_param_type,
 };
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 
-impl __independent_bits_engine_BitGenRef_usize {
+impl __independent_bits_engine<BitGenRef, usize> {
     /// generating functions
     #[inline]
     pub unsafe fn __Cr_call_edb16(this: *mut Self) -> usize {
@@ -216,20 +216,20 @@ impl uniform_int_distribution<isize> {
         let dt: usize = 64;
         if rp == 0 {
             return {
-                rt::local!(t_1, __independent_bits_engine_BitGenRef_usize);
-                __independent_bits_engine_BitGenRef_usize::ctor(t_1, __g, dt);
-                __independent_bits_engine_BitGenRef_usize::__Cr_call_edb16(t_1) as isize
+                rt::local!(t_1, __independent_bits_engine<BitGenRef, usize>);
+                <__independent_bits_engine<BitGenRef, usize>>::ctor(t_1, __g, dt);
+                <__independent_bits_engine<BitGenRef, usize>>::__Cr_call_edb16(t_1) as isize
             };
         }
         let mut w = dt.wrapping_sub(__countl_zero_usize(rp) as usize).wrapping_sub(1);
         if (rp & usize::MAX.wrapping_shr(dt.wrapping_sub(w) as u32)) != 0 {
             w = w.wrapping_add(1);
         }
-        rt::local!(e, __independent_bits_engine_BitGenRef_usize);
-        __independent_bits_engine_BitGenRef_usize::ctor(e, __g, w);
+        rt::local!(e, __independent_bits_engine<BitGenRef, usize>);
+        <__independent_bits_engine<BitGenRef, usize>>::ctor(e, __g, w);
         let mut u: usize = 0;
         loop {
-            u = __independent_bits_engine_BitGenRef_usize::__Cr_call_edb16(e);
+            u = <__independent_bits_engine<BitGenRef, usize>>::__Cr_call_edb16(e);
             if u < rp {
                 break;
             }

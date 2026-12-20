@@ -37,9 +37,7 @@ use crate::src::objects::elements_kind::{
 };
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::FeedbackVector;
-use crate::src::objects::fixed_array::{
-    FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_WeakFixedArray_MaybeObject, WeakFixedArray,
-};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, WeakFixedArray};
 use crate::src::objects::fixed_primitive_array::{ByteArray, FixedDoubleArray};
 use crate::src::objects::hash_table::HashTableBase;
 use crate::src::objects::heap_number::HeapNumber;
@@ -56,6 +54,8 @@ use crate::src::objects::js_objects::{
 use crate::src::objects::js_regexp::JSRegExp;
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
+use crate::src::objects::objects::Object;
+use crate::src::objects::oddball::Oddball;
 use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashTable};
 use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_details::Representation;
@@ -64,6 +64,7 @@ use crate::src::objects::source_text_module::SourceTextModule;
 use crate::src::objects::string::{
     ConsString, ExternalString, SeqOneByteString, SeqTwoByteString, SlicedString, String_, ThinString,
 };
+use crate::src::objects::union::MaybeObject;
 use crate::src::sandbox::trusted_pointer_tag::{kRegExpDataTrustedPointerTag, kTrustedPointerNullTag};
 use crate::src::wasm::wasm_objects::{WasmArray, WasmDispatchTable};
 use rt::offset_of;
@@ -247,7 +248,10 @@ impl AccessBuilder {
     /// Provides access to HeapNumber::value() and Oddball::to_number_raw() fields.
     /// This is the same as ForHeapNumberValue, except it documents (and static
     /// asserts) that both inputs are valid.
-    pub unsafe fn ForHeapNumberOrOddballValue() -> FieldAccess { Self::ForHeapNumberValue() }
+    pub unsafe fn ForHeapNumberOrOddballValue() -> FieldAccess {
+        const { assert!(offset_of!(HeapNumber, value_) as i32 as usize == offset_of!(Oddball, to_number_raw_)) };
+        Self::ForHeapNumberValue()
+    }
 
     /// Provides access to BigInt's bit field.
     pub unsafe fn ForBigIntBitfield() -> FieldAccess {
@@ -2282,6 +2286,7 @@ impl AccessBuilder {
     /// Provides access to arguments object fields.
     pub unsafe fn ForArgumentsLength() -> FieldAccess {
         let offset = JSStrictArgumentsObject::kLengthOffset;
+        const { assert!(JSStrictArgumentsObject::kLengthOffset == JSSloppyArgumentsObject::kLengthOffset) };
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
             access,
@@ -2329,7 +2334,7 @@ impl AccessBuilder {
 
     /// Provides access to FixedArray slots.
     pub unsafe fn ForFixedArraySlot(index: usize, write_barrier_kind: WriteBarrierKind) -> FieldAccess {
-        let offset = TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(index as i32);
+        let offset = <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(index as i32);
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
             access,
@@ -2431,7 +2436,7 @@ impl AccessBuilder {
     }
 
     pub unsafe fn ForWeakFixedArraySlot(index: i32) -> FieldAccess {
-        let offset = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_OffsetOfElementAt_i32_91caf(index);
+        let offset = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_OffsetOfElementAt_i32_91caf(index);
         rt::local!(access, FieldAccess);
         FieldAccess::ctor(
             access,
@@ -2854,7 +2859,7 @@ impl AccessBuilder {
         FieldAccess::ctor(
             access,
             kTaggedBase,
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(
                 HashTableBase::kNumberOfElementsIndex,
             ),
             MaybeHandle::<Name>::new(),
@@ -2879,7 +2884,7 @@ impl AccessBuilder {
         FieldAccess::ctor(
             access,
             kTaggedBase,
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(
                 HashTableBase::kNumberOfDeletedElementsIndex,
             ),
             MaybeHandle::<Name>::new(),
@@ -2904,7 +2909,7 @@ impl AccessBuilder {
         FieldAccess::ctor(
             access,
             kTaggedBase,
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(HashTableBase::kCapacityIndex),
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(HashTableBase::kCapacityIndex),
             MaybeHandle::<Name>::new(),
             OptionalRef::<MapRef>::new(),
             Type::SignedSmall(),
@@ -3042,7 +3047,7 @@ impl AccessBuilder {
         FieldAccess::ctor(
             access,
             kTaggedBase,
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(kNextEnumerationIndexIndex),
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(kNextEnumerationIndexIndex),
             MaybeHandle::<Name>::new(),
             OptionalRef::<MapRef>::new(),
             Type::SignedSmall(),
@@ -3065,7 +3070,7 @@ impl AccessBuilder {
         FieldAccess::ctor(
             access,
             kTaggedBase,
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(
                 BaseNameDictionary::<NameDictionary, NameDictionaryShape>::internal_kObjectHashIndex_7dd9c,
             ),
             MaybeHandle::<Name>::new(),
@@ -3091,7 +3096,7 @@ impl AccessBuilder {
         FieldAccess::ctor(
             access,
             kTaggedBase,
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(NameDictionary::kFlagsIndex),
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(NameDictionary::kFlagsIndex),
             MaybeHandle::<Name>::new(),
             OptionalRef::<MapRef>::new(),
             Type::SignedSmall(),

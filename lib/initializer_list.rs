@@ -13,7 +13,6 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::vector_i32;
 use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::string::string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::SharedFlagTag;
 #[cfg(feature = "unittests")]
@@ -31,13 +30,13 @@ use crate::src::compiler::node::Node;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::index::{OpIndex, V, WordWithBits};
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::late_load_elimination_reducer::{KeyData, MapMaskAndOr};
+use crate::src::compiler::turboshaft::late_load_elimination_reducer::KeyData;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::operations::VariableData;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::representations::MemoryRepresentation;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::snapshot_table::{NoKeyData, SnapshotTable_Snapshot};
+use crate::src::compiler::turboshaft::snapshot_table::SnapshotTable_Snapshot;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::{MaybeRedundantStoresKeyData, StoreObservability};
 #[cfg(feature = "v8")]
@@ -51,11 +50,7 @@ use crate::src::maglev::maglev_reducer::SubgraphBase_Variable;
 #[cfg(feature = "v8")]
 use crate::src::maglev::turbolev_escape_analysis::ObjectField;
 #[cfg(feature = "v8")]
-use crate::src::objects::contexts::Context;
-#[cfg(feature = "v8")]
 use crate::src::objects::instance_type::InstanceType;
-#[cfg(feature = "v8")]
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
 #[cfg(feature = "v8")]
 use crate::src::wasm::compilation_environment::CompilationEvent;
 #[cfg(feature = "v8")]
@@ -94,13 +89,9 @@ pub type initializer_list_pair_const_i8_ptr_const_i8_ptr = initializer_list<pair
 
 pub type initializer_list_pair_const_i32_i32 = initializer_list<pair<i32, i32>>;
 
-pub type initializer_list_pair_const_string_string = initializer_list<pair<string, string>>;
-
 pub type initializer_list_pair_const_UseCounterFeature_i32 = initializer_list<pair<u32, i32>>;
 
 pub type initializer_list_51ba = initializer_list<pair<u8, i32>>;
-
-pub type initializer_list_pair_string_usize = initializer_list<pair<string, usize>>;
 
 pub type initializer_list_pair_vector_i32_vector_i32 = initializer_list<pair<vector_i32, vector_i32>>;
 
@@ -136,21 +127,9 @@ pub type initializer_list_string_view = initializer_list<basic_string_view<i8, c
 #[cfg(feature = "unittests")]
 pub type initializer_list_SharedFlag = initializer_list<StrongAlias<SharedFlagTag, bool>>;
 
-#[cfg(feature = "v8")]
-pub type initializer_list_Tagged_Context = initializer_list<internal_Tagged_c3d49<Context, Tagged_HeapObject>>;
-
 #[cfg(feature = "unittests")]
 pub type std__initializer_list_Snapshot_6f237 =
     initializer_list<SnapshotTable_Snapshot<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>>;
-
-#[cfg(feature = "v8")]
-pub type std__initializer_list_Snapshot_a381a = initializer_list<SnapshotTable_Snapshot<bool, NoKeyData>>;
-
-#[cfg(feature = "unittests")]
-pub type std__initializer_list_Snapshot_fd8be = initializer_list<SnapshotTable_Snapshot<i32, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type std__initializer_list_Snapshot_947fb = initializer_list<SnapshotTable_Snapshot<MapMaskAndOr, NoKeyData>>;
 
 #[cfg(feature = "v8")]
 pub type std__initializer_list_Snapshot_0004d = initializer_list<SnapshotTable_Snapshot<OpIndex, KeyData>>;
@@ -168,13 +147,7 @@ pub type std__initializer_list_Snapshot_a8170 =
     initializer_list<SnapshotTable_Snapshot<StoreObservability, MaybeRedundantStoresKeyData>>;
 
 #[cfg(feature = "v8")]
-pub type std__initializer_list_Snapshot_7f4a8 = initializer_list<SnapshotTable_Snapshot<*mut ValueNode, NoKeyData>>;
-
-#[cfg(feature = "v8")]
 pub type std__initializer_list_Snapshot_5658b = initializer_list<SnapshotTable_Snapshot<*mut ValueNode, ObjectField>>;
-
-#[cfg(feature = "v8")]
-pub type std__initializer_list_Snapshot_e85c6 = initializer_list<SnapshotTable_Snapshot<ValueType, NoKeyData>>;
 
 #[cfg(feature = "unittests")]
 pub type initializer_list_V_Word32 = initializer_list<V<WordWithBits<32>>>;

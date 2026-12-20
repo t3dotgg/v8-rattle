@@ -226,7 +226,7 @@ pub type GCCallbacksInSafepoint_GCType = u32;
 impl GCCallbacksInSafepoint {
     pub const kLocal: GCCallbacksInSafepoint_GCType = 1 << 0;
     pub const kShared: GCCallbacksInSafepoint_GCType = 1 << 1;
-    pub const kAll: GCCallbacksInSafepoint_GCType = GCCallbacksInSafepoint::kLocal | GCCallbacksInSafepoint::kShared;
+    pub const kAll: GCCallbacksInSafepoint_GCType = Self::kLocal | Self::kShared;
 
     #[inline]
     pub unsafe fn Add(

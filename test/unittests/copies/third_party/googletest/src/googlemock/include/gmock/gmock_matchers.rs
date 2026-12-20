@@ -42,7 +42,8 @@ use crate::include::v8_value::Value;
 use crate::lib::__iterator::back_insert_iterator::{back_insert_iterator, back_inserter};
 use crate::lib::__iterator::wrap_iter::{
     __Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __wrap_iter, __wrap_iter_9b36,
-    __wrap_iter_Matcher_BasicBlock_ptr_ref_ptr, __wrap_iter_Matcher_u32_ref_ptr, __wrap_iter_Matcher_u8_ref_ptr,
+    __wrap_iter_Matcher_BasicBlock_ptr_ref_ptr, __wrap_iter_Matcher_Node_ptr_ref_ptr, __wrap_iter_Matcher_u32_ref_ptr,
+    __wrap_iter_Matcher_u8_ref_ptr,
 };
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, __Cr_unique_ptr_Task_abff1, op_eq, unique_ptr_IdleTask};
@@ -61,17 +62,16 @@ use crate::lib::ios::ios_base;
 use crate::lib::map::{__Cr_op_ne_T_T_02a41, __map_const_iterator, map_u32_i32};
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8_string_ref};
 use crate::lib::tuple::{
     __Cr_get_T_1094_2d401, __Cr_make_tuple_T_1148_b019b, __Cr_tuple_39ed7, __Cr_tuple_ae173, tuple_01b8, tuple_0804,
     tuple_122e, tuple_1300, tuple_6c30, tuple_BasicBlock_ptr_BasicBlock_ptr, tuple_FunctionRef_fn,
-    tuple_Isolate_ptr_8b82, tuple_Isolate_ptr_Local_Object, tuple_Isolate_ptr_u32, tuple_Matcher_EmbedderStackState,
-    tuple_Matcher_GCConfig, tuple_Matcher_Isolate_ptr, tuple_Matcher_Isolate_ptr_Matcher_u32, tuple_Matcher_Node_ptr,
-    tuple_Matcher_Node_ptr_829d, tuple_Matcher_Node_ptr_c7d4, tuple_Matcher_Node_ptr_fb6a, tuple_Matcher_f64,
-    tuple_Matcher_usize, tuple_Node_ptr_458a, tuple_Node_ptr_96ef, tuple_Node_ptr_9e96, tuple_Node_ptr_Node_ptr,
-    tuple_Node_ptr_Node_ptr_Node_ptr, tuple_Node_ptr_Node_ptr_u32, tuple_b8cb, tuple_b976, tuple_c241, tuple_fe2e,
-    tuple_i32_i32, tuple_i32_i32_i32, tuple_i32_i32_i32_i32, tuple_i32_i32_i32_i32_i32_i32, tuple_unique_ptr_Task_cb6d,
-    tuple_unique_ptr_Task_e724,
+    tuple_Isolate_ptr_8b82, tuple_Isolate_ptr_Local_Object, tuple_Isolate_ptr_u32,
+    tuple_Matcher_Isolate_ptr_Matcher_u32, tuple_Matcher_Node_ptr_829d, tuple_Matcher_Node_ptr_c7d4,
+    tuple_Matcher_Node_ptr_fb6a, tuple_Node_ptr_458a, tuple_Node_ptr_96ef, tuple_Node_ptr_9e96,
+    tuple_Node_ptr_Node_ptr, tuple_Node_ptr_Node_ptr_Node_ptr, tuple_Node_ptr_Node_ptr_u32, tuple_b8cb, tuple_b976,
+    tuple_c241, tuple_fe2e, tuple_i32_i32, tuple_i32_i32_i32, tuple_i32_i32_i32_i32, tuple_i32_i32_i32_i32_i32_i32,
+    tuple_unique_ptr_Task_cb6d, tuple_unique_ptr_Task_e724,
 };
 use crate::lib::unordered_set::unordered_set_string;
 use crate::src::base::functional::function_ref::FunctionRef;
@@ -84,7 +84,7 @@ use crate::src::heap::cppgc_internal::heap_config::GCConfig;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::swiss_hash_table_helpers::{BitMask_u32_16, BitMask_usize_8_3, op_ne};
+use crate::src::objects::swiss_hash_table_helpers::{BitMask, BitMask_usize_8_3, op_ne};
 use crate::src::tasks::cancelable_task::TryAbortResult;
 use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::copies::lib::tuple::{
@@ -131,26 +131,24 @@ use crate::testing::gmock_support::{
     IsUndefinedMatcher_gmock_Impl_Local_Value_ref,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
-    AnyOfMatcherImpl, AnyOfMatcherImpl_Node_ptr_ref, AnyOfMatcherImpl_Node_ptr_ref_vtable, AnyOfMatcherImpl_vtable,
-    CaseInsensitiveCStringEquals, CastAndAppendTransform, ContainsMatcherImpl, ContainsMatcherImpl_vtable,
-    ElementsAreArrayMatcher, ElementsAreArray_usize, ElementsAreMatcher, ElementsAreMatcherImpl,
-    ElementsAreMatcherImpl_BasicBlock_ref, ElementsAreMatcherImpl_BasicBlock_ref_vtable,
-    ElementsAreMatcherImpl_Inputs_ref, ElementsAreMatcherImpl_Inputs_ref_vtable, ElementsAreMatcherImpl_Uses_ref,
-    ElementsAreMatcherImpl_Uses_ref_vtable, ElementsAreMatcherImpl_Vector_const_i32_ref,
-    ElementsAreMatcherImpl_Vector_const_i32_ref_vtable, ElementsAreMatcherImpl_Vector_i32_ref,
-    ElementsAreMatcherImpl_Vector_i32_ref_vtable, ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref,
-    ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref_vtable, ElementsAreMatcherImpl_span_const_i32_ref,
-    ElementsAreMatcherImpl_span_const_i32_ref_vtable, ElementsAreMatcherImpl_span_i32_ref,
-    ElementsAreMatcherImpl_span_i32_ref_vtable, ElementsAreMatcherImpl_u32_array_ref,
-    ElementsAreMatcherImpl_u32_array_ref_vtable, ElementsAreMatcherImpl_vector_u16_ref,
-    ElementsAreMatcherImpl_vector_u16_ref_vtable, ElementsAreMatcherImpl_vector_u8_ref,
-    ElementsAreMatcherImpl_vector_u8_ref_vtable, ElementsAreMatcherImpl_vtable, FloatingEqMatcher_Impl,
-    FloatingEqMatcher_Impl_vtable, IsNullMatcher, MatchMatrix, MatcherBaseImpl_BitEqMatcherP_f32,
-    MatcherBaseImpl_BitEqMatcherP_f64, MatcherCastImpl_0e51, MatcherCastImpl_3501, MatcherCastImpl_50f7,
-    MatcherCastImpl_5863, MatcherCastImpl_5863_Impl, MatcherCastImpl_5863_Impl_vtable, MatcherCastImpl_5c36,
-    MatcherCastImpl_5c36_Impl, MatcherCastImpl_5c36_Impl_vtable, MatcherCastImpl_5d08, MatcherCastImpl_5f3d,
-    MatcherCastImpl_6867, MatcherCastImpl_71a8, MatcherCastImpl_7572, MatcherCastImpl_7953, MatcherCastImpl_7967,
-    MatcherCastImpl_86cc, MatcherCastImpl_8a1b, MatcherCastImpl_BasicBlock_ref_0c0e,
+    AnyOfMatcherImpl, AnyOfMatcherImpl_Node_ptr_ref, AnyOfMatcherImpl_Node_ptr_ref_vtable, AnyOfMatcherImpl_string_ref,
+    AnyOfMatcherImpl_string_ref_vtable, AnyOfMatcherImpl_vtable, CaseInsensitiveCStringEquals, CastAndAppendTransform,
+    ContainsMatcherImpl, ContainsMatcherImpl_vtable, ElementsAreArrayMatcher, ElementsAreArray_usize,
+    ElementsAreMatcher, ElementsAreMatcherImpl, ElementsAreMatcherImpl_BasicBlock_ref,
+    ElementsAreMatcherImpl_BasicBlock_ref_vtable, ElementsAreMatcherImpl_BitMask_u32_16_ref,
+    ElementsAreMatcherImpl_BitMask_u32_16_ref_vtable, ElementsAreMatcherImpl_Inputs_ref,
+    ElementsAreMatcherImpl_Inputs_ref_vtable, ElementsAreMatcherImpl_Uses_ref, ElementsAreMatcherImpl_Uses_ref_vtable,
+    ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref, ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref_vtable,
+    ElementsAreMatcherImpl_span_const_i32_ref, ElementsAreMatcherImpl_span_const_i32_ref_vtable,
+    ElementsAreMatcherImpl_u32_array_ref, ElementsAreMatcherImpl_u32_array_ref_vtable,
+    ElementsAreMatcherImpl_vector_u16_ref, ElementsAreMatcherImpl_vector_u16_ref_vtable,
+    ElementsAreMatcherImpl_vector_u8_ref, ElementsAreMatcherImpl_vector_u8_ref_vtable, ElementsAreMatcherImpl_vtable,
+    FloatingEqMatcher_Impl, FloatingEqMatcher_Impl_vtable, IsNullMatcher, MatchMatrix,
+    MatcherBaseImpl_BitEqMatcherP_f32, MatcherBaseImpl_BitEqMatcherP_f64, MatcherCastImpl_0e51, MatcherCastImpl_3501,
+    MatcherCastImpl_50f7, MatcherCastImpl_5863, MatcherCastImpl_5863_Impl, MatcherCastImpl_5863_Impl_vtable,
+    MatcherCastImpl_5c36, MatcherCastImpl_5c36_Impl, MatcherCastImpl_5c36_Impl_vtable, MatcherCastImpl_5d08,
+    MatcherCastImpl_5f3d, MatcherCastImpl_6867, MatcherCastImpl_71a8, MatcherCastImpl_7572, MatcherCastImpl_7953,
+    MatcherCastImpl_7967, MatcherCastImpl_86cc, MatcherCastImpl_8a1b, MatcherCastImpl_BasicBlock_ref_0c0e,
     MatcherCastImpl_BasicBlock_ref_6ad4, MatcherCastImpl_Inputs_ref_17e0, MatcherCastImpl_Inputs_ref_3d6c,
     MatcherCastImpl_Inputs_ref_6354, MatcherCastImpl_Inputs_ref_72bf, MatcherCastImpl_Inputs_ref_8174,
     MatcherCastImpl_Inputs_ref_bb99, MatcherCastImpl_Inputs_ref_cfab, MatcherCastImpl_Inputs_ref_edd4,
@@ -174,15 +172,16 @@ use crate::third_party::googletest::src::googlemock::include::gmock::gmock_match
     MatcherCastImpl_i32_ref_87c7, MatcherCastImpl_i8_ptr_ref_42de, MatcherCastImpl_span_i32_ref_37e3,
     MatcherCastImpl_span_i32_ref_60ec, MatcherCastImpl_span_i32_ref_76b0, MatcherCastImpl_span_i32_ref_eb94,
     MatcherCastImpl_string_ref_1c4b, MatcherCastImpl_string_ref_232c, MatcherCastImpl_string_ref_485b,
-    MatcherCastImpl_string_ref_72f2, MatcherCastImpl_string_ref_EqMatcher_string, MatcherCastImpl_u32_array_ref_255f,
-    MatcherCastImpl_u32_ref_Matcher_u32_ref, MatcherCastImpl_u8_ref_Matcher_u8_ref,
-    MatcherCastImpl_usize_ref_EqMatcher_u32, MatcherCastImpl_vector_i32_ref_01d7, MatcherCastImpl_vector_i32_ref_3b6a,
-    MatcherCastImpl_vector_i32_ref_6d78, MatcherCastImpl_vector_i32_ref_af47, MatcherCastImpl_vector_i32_ref_d9e2,
-    MatcherCastImpl_vector_u16_ref_e84b, MatcherCastImpl_vector_u8_ref_41aa, MatcherCastImpl_vector_u8_ref_b6fb,
-    MatcherCastImpl_vector_u8_ref_bf6e, PredicateFormatterFromMatcher, PredicateFormatterFromMatcher_2e3d,
-    PredicateFormatterFromMatcher_3f99, PredicateFormatterFromMatcher_4ab1,
-    PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32, PredicateFormatterFromMatcher_Matcher_Node_ptr,
-    PredicateFormatterFromMatcher_Matcher_Status, PredicateFormatterFromMatcher_c883,
+    MatcherCastImpl_string_ref_72f2, MatcherCastImpl_string_ref_EqMatcher_string,
+    MatcherCastImpl_string_ref_Matcher_string_ref, MatcherCastImpl_string_ref_const_i8_ptr,
+    MatcherCastImpl_string_ref_string, MatcherCastImpl_u32_array_ref_255f, MatcherCastImpl_u32_ref_Matcher_u32_ref,
+    MatcherCastImpl_u8_ref_Matcher_u8_ref, MatcherCastImpl_usize_ref_EqMatcher_u32,
+    MatcherCastImpl_vector_i32_ref_01d7, MatcherCastImpl_vector_i32_ref_3b6a, MatcherCastImpl_vector_i32_ref_6d78,
+    MatcherCastImpl_vector_i32_ref_af47, MatcherCastImpl_vector_i32_ref_d9e2, MatcherCastImpl_vector_u16_ref_e84b,
+    MatcherCastImpl_vector_u8_ref_41aa, MatcherCastImpl_vector_u8_ref_b6fb, MatcherCastImpl_vector_u8_ref_bf6e,
+    PredicateFormatterFromMatcher, PredicateFormatterFromMatcher_2e3d, PredicateFormatterFromMatcher_3f99,
+    PredicateFormatterFromMatcher_4ab1, PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32,
+    PredicateFormatterFromMatcher_EqMatcher_string, PredicateFormatterFromMatcher_c883,
     PredicateFormatterFromMatcher_ee2c, PredicateFormatterFromMatcher_efc4, PredicateFormatterFromMatcher_f3f0,
     PrintIfNotEmpty, QuantifierMatcherImpl, QuantifierMatcherImpl_vtable, StringMatchResultListener,
     TransformTupleValuesHelper_0320, TransformTupleValuesHelper_0320_IterateOverTuple_tuple_i32_i32_i32_i32_i32_i32_0,
@@ -261,17 +260,17 @@ use crate::third_party::googletest::src::googlemock::include::gmock::gmock_match
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_more_matchers::IsEmptyMatcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    DummyMatchResultListener, EqMatcher, MatchResultListener, Matcher, MatcherBase, MatcherBase_FunctionRef_fn,
-    MatcherBase_Local_Object, MatcherBase_Local_SharedArrayBuffer, MatcherBase_Local_Value_ref,
-    MatcherBase_TNode_Context_ref, MatcherBase_TNode_Int32T_ref, MatcherBase_TNode_IntPtrT_ref,
-    MatcherBase_TNode_Object_ref, MatcherBase_TNode_Smi_ref, MatcherBase_TNode_Uint32T_ref,
-    MatcherBase_TNode_UintPtrT_ref, MatcherBase_Vector_const_i32_ref, MatcherBase_Vector_i32_ref,
-    MatcherBase_ZoneVector_BasicBlock_ptr_ref, MatcherBase_ZoneVector_Node_ptr_ref, MatcherBase_dd2b,
-    MatcherBase_span_const_i32_ref, MatcherBase_span_i32_ref, MatcherBase_u32_array_ref, MatcherDescriberInterface,
-    MatcherInterface, MatcherInterface_span_const_i32_ref, MatcherInterface_span_i32_ref, Matcher_FunctionRef_fn,
-    Matcher_Local_Object, Matcher_Local_SharedArrayBuffer, Matcher_Local_Value_ref, Matcher_TNode_Context_ref,
-    Matcher_TNode_Int32T_ref, Matcher_TNode_IntPtrT_ref, Matcher_TNode_Object_ref, Matcher_TNode_Smi_ref,
-    Matcher_TNode_Uint32T_ref, Matcher_TNode_UintPtrT_ref, Matcher_Vector_const_i32_ref, Matcher_Vector_i32_ref,
+    DummyMatchResultListener, EqMatcher, MatchResultListener, Matcher, MatcherBase, MatcherBase_BitMask_u32_16_ref,
+    MatcherBase_FunctionRef_fn, MatcherBase_Local_Value_ref, MatcherBase_TNode_Context_ref,
+    MatcherBase_TNode_Int32T_ref, MatcherBase_TNode_IntPtrT_ref, MatcherBase_TNode_Object_ref,
+    MatcherBase_TNode_Smi_ref, MatcherBase_TNode_Uint32T_ref, MatcherBase_TNode_UintPtrT_ref,
+    MatcherBase_Vector_const_i32_ref, MatcherBase_Vector_i32_ref, MatcherBase_ZoneVector_BasicBlock_ptr_ref,
+    MatcherBase_ZoneVector_Node_ptr_ref, MatcherBase_dd2b, MatcherBase_span_const_i32_ref, MatcherBase_span_i32_ref,
+    MatcherBase_string_ref, MatcherBase_u32_array_ref, MatcherDescriberInterface, MatcherInterface,
+    MatcherInterface_BitMask_u32_16_ref, MatcherInterface_span_const_i32_ref, Matcher_BitMask_u32_16_ref,
+    Matcher_FunctionRef_fn, Matcher_Local_Value_ref, Matcher_TNode_Context_ref, Matcher_TNode_Int32T_ref,
+    Matcher_TNode_IntPtrT_ref, Matcher_TNode_Object_ref, Matcher_TNode_Smi_ref, Matcher_TNode_Uint32T_ref,
+    Matcher_TNode_UintPtrT_ref, Matcher_Vector_const_i32_ref, Matcher_Vector_i32_ref,
     Matcher_ZoneVector_BasicBlock_ptr_ref, Matcher_ZoneVector_Node_ptr_ref, Matcher_f37d, Matcher_span_const_i32_ref,
     Matcher_span_i32_ref, Matcher_string_ref, Matcher_tuple_GCConfig_ref, Matcher_tuple_Isolate_ptr_ref,
     Matcher_tuple_Node_ptr_ref, Matcher_tuple_f64_ref, Matcher_tuple_usize_ref, Matcher_u32_array_ref,
@@ -1091,7 +1090,7 @@ impl MatcherCastImpl_span_i32_ref_76b0 {
     }
 }
 
-impl internal_MatcherCastImpl_81c93<*const string, *const i8> {
+impl MatcherCastImpl_string_ref_const_i8_ptr {
     #[inline]
     pub unsafe fn Cast_i8_ptr_ref(ret: *mut Matcher_string_ref, polymorphic_matcher_or_value: *const i8) {
         // M can be a polymorphic matcher, in which case we want to use
@@ -1134,9 +1133,9 @@ impl internal_MatcherCastImpl_81c93<*const string, *const i8> {
     }
 }
 
-impl internal_MatcherCastImpl_81c93<*const string, string> {
+impl MatcherCastImpl_string_ref_string {
     #[inline]
-    pub unsafe fn Cast_string_ref(ret: *mut Matcher_string_ref, polymorphic_matcher_or_value: *const string) {
+    pub unsafe fn Cast_string_ref(ret: *mut Matcher_string_ref, polymorphic_matcher_or_value: *const basic_string<i8>) {
         // M can be a polymorphic matcher, in which case we want to use
         // its conversion operator to create Matcher<T>.  Or it can be a value
         // that should be passed to the Matcher<T>'s constructor.
@@ -1161,7 +1160,7 @@ impl internal_MatcherCastImpl_81c93<*const string, string> {
     #[inline]
     pub unsafe fn CastImpl_1_string_ref(
         ret: *mut Matcher_string_ref,
-        polymorphic_matcher_or_value: *const string,
+        polymorphic_matcher_or_value: *const basic_string<i8>,
         p2: integral_constant<bool>,
         p3: integral_constant<bool>,
     ) {
@@ -1374,7 +1373,7 @@ impl MatcherCastImpl_string_ref_EqMatcher_string {
     #[inline]
     pub unsafe fn Cast_EqMatcher_string_ref(
         ret: *mut Matcher_string_ref,
-        polymorphic_matcher_or_value: *const EqMatcher<string>,
+        polymorphic_matcher_or_value: *const EqMatcher<basic_string<i8>>,
     ) {
         // M can be a polymorphic matcher, in which case we want to use
         // its conversion operator to create Matcher<T>.  Or it can be a value
@@ -1400,7 +1399,7 @@ impl MatcherCastImpl_string_ref_EqMatcher_string {
     #[inline]
     pub unsafe fn CastImpl_0_EqMatcher_string_ref(
         ret: *mut Matcher_string_ref,
-        polymorphic_matcher_or_value: *const EqMatcher<string>,
+        polymorphic_matcher_or_value: *const EqMatcher<basic_string<i8>>,
         p2: integral_constant<bool>,
         p3: integral_constant<bool>,
     ) {
@@ -2347,7 +2346,7 @@ impl MatcherCastImpl_Local_Value_ref_9359 {
         // Even if T has an implicit constructor from M, it won't be called because
         // creating Matcher<T> would require a chain of two user-defined conversions
         // (first to create T from M and then to create Matcher<T> from T).
-        internal_MatcherBaseImpl_30369::<IsStringMatcherP_const_i8_ptr, *const i8>::internal_to_Matcher_Local_Value_ref_Local_Value_ref_const_537_1635c(ret, polymorphic_matcher_or_value as *const internal_MatcherBaseImpl_30369<IsStringMatcherP_const_i8_ptr, *const i8>);
+        <internal_MatcherBaseImpl_30369<IsStringMatcherP_const_i8_ptr>>::internal_to_Matcher_Local_Value_ref_Local_Value_ref_const_537_1635c(ret, polymorphic_matcher_or_value as *const internal_MatcherBaseImpl_30369<IsStringMatcherP_const_i8_ptr>);
     }
 }
 
@@ -3540,7 +3539,7 @@ impl MatcherCastImpl_Uses_ref_4e4a {
 impl MatcherCastImpl_d5fb {
     #[inline]
     pub unsafe fn internal_Cast_ElementsAreMatcher_tuple_ref_09ab4(
-        ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+        ret: *mut Matcher_BitMask_u32_16_ref,
         polymorphic_matcher_or_value: *const ElementsAreMatcher<__Cr_tuple_ae173>,
     ) {
         // M can be a polymorphic matcher, in which case we want to use
@@ -3566,7 +3565,7 @@ impl MatcherCastImpl_d5fb {
 
     #[inline]
     pub unsafe fn internal_CastImpl_0_ElementsAreMatcher_tuple_ref_true_type_false_ty_296ce(
-        ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+        ret: *mut Matcher_BitMask_u32_16_ref,
         polymorphic_matcher_or_value: *const ElementsAreMatcher<__Cr_tuple_ae173>,
         p2: integral_constant<bool>,
         p3: integral_constant<bool>,
@@ -3586,7 +3585,7 @@ impl MatcherCastImpl_d5fb {
 impl MatcherCastImpl_aa8b {
     #[inline]
     pub unsafe fn internal_Cast_ElementsAreMatcher_tuple_i32_i32_i32_i32_i32_i3_d1ed6(
-        ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+        ret: *mut Matcher_BitMask_u32_16_ref,
         polymorphic_matcher_or_value: *const ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_i32>,
     ) {
         // M can be a polymorphic matcher, in which case we want to use
@@ -3612,7 +3611,7 @@ impl MatcherCastImpl_aa8b {
 
     #[inline]
     pub unsafe fn internal_CastImpl_0_ElementsAreMatcher_tuple_i32_i32_i32_i32_i32_i3_749be(
-        ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+        ret: *mut Matcher_BitMask_u32_16_ref,
         polymorphic_matcher_or_value: *const ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_i32>,
         p2: integral_constant<bool>,
         p3: integral_constant<bool>,
@@ -3632,7 +3631,7 @@ impl MatcherCastImpl_aa8b {
 impl MatcherCastImpl_71a8 {
     #[inline]
     pub unsafe fn internal_Cast_ElementsAreMatcher_tuple_i32_i32_i32_ref_eb6d1(
-        ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+        ret: *mut Matcher_BitMask_u32_16_ref,
         polymorphic_matcher_or_value: *const ElementsAreMatcher<tuple_i32_i32_i32>,
     ) {
         // M can be a polymorphic matcher, in which case we want to use
@@ -3658,7 +3657,7 @@ impl MatcherCastImpl_71a8 {
 
     #[inline]
     pub unsafe fn internal_CastImpl_0_ElementsAreMatcher_tuple_i32_i32_i32_ref_true_t_cd9f9(
-        ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+        ret: *mut Matcher_BitMask_u32_16_ref,
         polymorphic_matcher_or_value: *const ElementsAreMatcher<tuple_i32_i32_i32>,
         p2: integral_constant<bool>,
         p3: integral_constant<bool>,
@@ -3678,7 +3677,7 @@ impl MatcherCastImpl_71a8 {
 impl MatcherCastImpl_abf7 {
     #[inline]
     pub unsafe fn internal_Cast_ElementsAreMatcher_tuple_i32_i32_ref_3b689(
-        ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+        ret: *mut Matcher_BitMask_u32_16_ref,
         polymorphic_matcher_or_value: *const ElementsAreMatcher<tuple_i32_i32>,
     ) {
         // M can be a polymorphic matcher, in which case we want to use
@@ -3704,7 +3703,7 @@ impl MatcherCastImpl_abf7 {
 
     #[inline]
     pub unsafe fn internal_CastImpl_0_ElementsAreMatcher_tuple_i32_i32_ref_true_type__23d06(
-        ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+        ret: *mut Matcher_BitMask_u32_16_ref,
         polymorphic_matcher_or_value: *const ElementsAreMatcher<tuple_i32_i32>,
         p2: integral_constant<bool>,
         p3: integral_constant<bool>,
@@ -3727,7 +3726,7 @@ impl MatcherCastImpl_abf7 {
 impl MatcherCastImpl_5f3d {
     #[inline]
     pub unsafe fn internal_Cast_ElementsAreMatcher_tuple_i32_ref_c3bbc(
-        ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+        ret: *mut Matcher_BitMask_u32_16_ref,
         polymorphic_matcher_or_value: *const ElementsAreMatcher<__Cr_tuple_39ed7<i32>>,
     ) {
         // M can be a polymorphic matcher, in which case we want to use
@@ -3753,7 +3752,7 @@ impl MatcherCastImpl_5f3d {
 
     #[inline]
     pub unsafe fn internal_CastImpl_0_ElementsAreMatcher_tuple_i32_ref_true_type_fals_91f28(
-        ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+        ret: *mut Matcher_BitMask_u32_16_ref,
         polymorphic_matcher_or_value: *const ElementsAreMatcher<__Cr_tuple_39ed7<i32>>,
         p2: integral_constant<bool>,
         p3: integral_constant<bool>,
@@ -4241,7 +4240,7 @@ impl MatcherCastImpl_a6ab {
     #[inline]
     pub unsafe fn internal_Cast_Matcher_Node_ptr_ref_2f83e(
         ret: *mut Matcher_TNode_Context_ref,
-        source_matcher: *const Matcher<*mut Node, *mut Node>,
+        source_matcher: *const Matcher<*mut Node>,
     ) {
         Matcher_TNode_Context_ref::ctor_MatcherInterface_TNode_Context_ref_ptr(
             ret,
@@ -4257,7 +4256,7 @@ impl MatcherCastImpl_TNode_Int32T_ref_3515 {
     #[inline]
     pub unsafe fn internal_Cast_Matcher_Node_ptr_ref_fd417(
         ret: *mut Matcher_TNode_Int32T_ref,
-        source_matcher: *const Matcher<*mut Node, *mut Node>,
+        source_matcher: *const Matcher<*mut Node>,
     ) {
         Matcher_TNode_Int32T_ref::ctor_MatcherInterface_TNode_Int32T_ref_ptr(
             ret,
@@ -4274,7 +4273,7 @@ impl MatcherCastImpl_f366 {
     #[inline]
     pub unsafe fn internal_Cast_Matcher_Node_ptr_ref_3f2b2(
         ret: *mut Matcher_TNode_IntPtrT_ref,
-        source_matcher: *const Matcher<*mut Node, *mut Node>,
+        source_matcher: *const Matcher<*mut Node>,
     ) {
         Matcher_TNode_IntPtrT_ref::ctor_MatcherInterface_TNode_IntPtrT_ref_ptr(
             ret,
@@ -4290,7 +4289,7 @@ impl MatcherCastImpl_TNode_Object_ref_239f {
     #[inline]
     pub unsafe fn internal_Cast_Matcher_Node_ptr_ref_a3ffc(
         ret: *mut Matcher_TNode_Object_ref,
-        source_matcher: *const Matcher<*mut Node, *mut Node>,
+        source_matcher: *const Matcher<*mut Node>,
     ) {
         Matcher_TNode_Object_ref::ctor_MatcherInterface_TNode_Object_ref_ptr(
             ret,
@@ -4307,7 +4306,7 @@ impl MatcherCastImpl_TNode_Smi_ref_Matcher_Node_ptr {
     #[inline]
     pub unsafe fn internal_Cast_Matcher_Node_ptr_ref_42784(
         ret: *mut Matcher_TNode_Smi_ref,
-        source_matcher: *const Matcher<*mut Node, *mut Node>,
+        source_matcher: *const Matcher<*mut Node>,
     ) {
         Matcher_TNode_Smi_ref::ctor_MatcherInterface_TNode_Smi_ref_ptr(
             ret,
@@ -4326,7 +4325,7 @@ impl MatcherCastImpl_5c36 {
     #[inline]
     pub unsafe fn internal_Cast_Matcher_Node_ptr_ref_6fe81(
         ret: *mut Matcher_TNode_Uint32T_ref,
-        source_matcher: *const Matcher<*mut Node, *mut Node>,
+        source_matcher: *const Matcher<*mut Node>,
     ) {
         Matcher_TNode_Uint32T_ref::ctor_MatcherInterface_TNode_Uint32T_ref_ptr(
             ret,
@@ -4342,7 +4341,7 @@ impl MatcherCastImpl_5863 {
     #[inline]
     pub unsafe fn internal_Cast_Matcher_Node_ptr_ref_c39be(
         ret: *mut Matcher_TNode_UintPtrT_ref,
-        source_matcher: *const Matcher<*mut Node, *mut Node>,
+        source_matcher: *const Matcher<*mut Node>,
     ) {
         Matcher_TNode_UintPtrT_ref::ctor_MatcherInterface_TNode_UintPtrT_ref_ptr(
             ret,
@@ -4356,7 +4355,7 @@ impl MatcherCastImpl_5863 {
 
 impl MatcherCastImpl_Status_ref_Matcher_Status {
     #[inline]
-    pub unsafe fn Cast(ret: *mut Matcher<*const Status, Status>, source_matcher: *const Matcher<Status, Status>) {
+    pub unsafe fn Cast(ret: *mut Matcher<*const Status, Status>, source_matcher: *const Matcher<Status>) {
         Matcher::<*const Status, Status>::ctor_MatcherInterface_Status_ref_ptr(
             ret,
             rt::new_at(
@@ -4372,7 +4371,7 @@ impl MatcherCastImpl_Node_ptr_ref_Matcher_Node_ptr {
     #[inline]
     pub unsafe fn internal_Cast_Matcher_Node_ptr_ref_98cb9(
         ret: *mut Matcher<*const *mut Node, *mut Node>,
-        source_matcher: *const Matcher<*mut Node, *mut Node>,
+        source_matcher: *const Matcher<*mut Node>,
     ) {
         Matcher::<*const *mut Node, *mut Node>::testing_ctor_MatcherInterface_Node_ptr_ref_ptr_1a095(
             ret,
@@ -4407,19 +4406,17 @@ impl MatcherCastImpl_a6ab_Impl {
     #[inline]
     pub unsafe fn internal_dtor_ce5f0(this: *mut Self) {
         (*this).base.base.vptr = &raw const MatcherCastImpl_a6ab_Impl_VTABLE.0.0.slots as *const rt::Table;
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).source_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).source_matcher_);
         MatcherInterface::<*const TNode<Context>>::testing_dtor_764f0(
             this as *mut MatcherInterface<*const TNode<Context>>,
         );
     }
 
     #[inline]
-    pub unsafe fn internal_new_Matcher_Node_ptr_ref_781b8(
-        source_matcher: *const Matcher<*mut Node, *mut Node>,
-    ) -> Self {
+    pub unsafe fn internal_new_Matcher_Node_ptr_ref_781b8(source_matcher: *const Matcher<*mut Node>) -> Self {
         let mut this = Self {
             base: MatcherInterface::<*const TNode<Context>>::testing_new_b8c7e(),
-            source_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(source_matcher),
+            source_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(source_matcher),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr = &raw const MatcherCastImpl_a6ab_Impl_VTABLE.0.0.slots as *const rt::Table;
@@ -4436,7 +4433,7 @@ impl MatcherCastImpl_a6ab_Impl {
         // Do not allow implicitly converting base*/& to derived*/&.
         // Do the cast to `U` explicitly if necessary.
         // Otherwise, let implicit conversions do the trick.
-        MatcherBase::<*mut Node, *mut Node>::MatchAndExplain(
+        <MatcherBase<*mut Node>>::MatchAndExplain(
             &raw const (*this).source_matcher_.base,
             &(*x).to_Node_ptr(),
             listener,
@@ -4445,7 +4442,7 @@ impl MatcherCastImpl_a6ab_Impl {
 
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_a6364(this: *const Self, os: *mut ostream) {
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).source_matcher_.base,
             os,
         );
@@ -4453,7 +4450,7 @@ impl MatcherCastImpl_a6ab_Impl {
 
     #[inline]
     pub unsafe fn internal_DescribeNegationTo_ostream_ptr_const_dfb54(this: *const Self, os: *mut ostream) {
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeNegationTo_ostream_ptr_const_85b07(
+        <MatcherBase<*mut Node>>::internal_DescribeNegationTo_ostream_ptr_const_85b07(
             &raw const (*this).source_matcher_.base,
             os,
         );
@@ -4483,19 +4480,17 @@ impl MatcherCastImpl_TNode_Int32T_ref_3515_Impl {
     pub unsafe fn internal_dtor_a25d9(this: *mut Self) {
         (*this).base.base.vptr =
             &raw const MatcherCastImpl_TNode_Int32T_ref_3515_Impl_VTABLE.0.0.slots as *const rt::Table;
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).source_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).source_matcher_);
         MatcherInterface::<*const TNode<Int32T>>::testing_dtor_d22d6(
             this as *mut MatcherInterface<*const TNode<Int32T>>,
         );
     }
 
     #[inline]
-    pub unsafe fn internal_new_Matcher_Node_ptr_ref_f7302(
-        source_matcher: *const Matcher<*mut Node, *mut Node>,
-    ) -> Self {
+    pub unsafe fn internal_new_Matcher_Node_ptr_ref_f7302(source_matcher: *const Matcher<*mut Node>) -> Self {
         let mut this = Self {
             base: MatcherInterface::<*const TNode<Int32T>>::testing_new_9bf1f(),
-            source_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(source_matcher),
+            source_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(source_matcher),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr =
@@ -4512,7 +4507,7 @@ impl MatcherCastImpl_TNode_Int32T_ref_3515_Impl {
         // Do not allow implicitly converting base*/& to derived*/&.
         // Do the cast to `U` explicitly if necessary.
         // Otherwise, let implicit conversions do the trick.
-        MatcherBase::<*mut Node, *mut Node>::MatchAndExplain(
+        <MatcherBase<*mut Node>>::MatchAndExplain(
             &raw const (*this).source_matcher_.base,
             &(*x).to_Node_ptr(),
             listener,
@@ -4521,7 +4516,7 @@ impl MatcherCastImpl_TNode_Int32T_ref_3515_Impl {
 
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_1fa0b(this: *const Self, os: *mut ostream) {
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).source_matcher_.base,
             os,
         );
@@ -4529,7 +4524,7 @@ impl MatcherCastImpl_TNode_Int32T_ref_3515_Impl {
 
     #[inline]
     pub unsafe fn internal_DescribeNegationTo_ostream_ptr_const_343b0(this: *const Self, os: *mut ostream) {
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeNegationTo_ostream_ptr_const_85b07(
+        <MatcherBase<*mut Node>>::internal_DescribeNegationTo_ostream_ptr_const_85b07(
             &raw const (*this).source_matcher_.base,
             os,
         );
@@ -4556,19 +4551,17 @@ impl MatcherCastImpl_f366_Impl {
     #[inline]
     pub unsafe fn internal_dtor_55416(this: *mut Self) {
         (*this).base.base.vptr = &raw const MatcherCastImpl_f366_Impl_VTABLE.0.0.slots as *const rt::Table;
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).source_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).source_matcher_);
         MatcherInterface::<*const TNode<IntPtrT>>::testing_dtor_616b5(
             this as *mut MatcherInterface<*const TNode<IntPtrT>>,
         );
     }
 
     #[inline]
-    pub unsafe fn internal_new_Matcher_Node_ptr_ref_9799d(
-        source_matcher: *const Matcher<*mut Node, *mut Node>,
-    ) -> Self {
+    pub unsafe fn internal_new_Matcher_Node_ptr_ref_9799d(source_matcher: *const Matcher<*mut Node>) -> Self {
         let mut this = Self {
             base: MatcherInterface::<*const TNode<IntPtrT>>::testing_new_a50b3(),
-            source_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(source_matcher),
+            source_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(source_matcher),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr = &raw const MatcherCastImpl_f366_Impl_VTABLE.0.0.slots as *const rt::Table;
@@ -4584,7 +4577,7 @@ impl MatcherCastImpl_f366_Impl {
         // Do not allow implicitly converting base*/& to derived*/&.
         // Do the cast to `U` explicitly if necessary.
         // Otherwise, let implicit conversions do the trick.
-        MatcherBase::<*mut Node, *mut Node>::MatchAndExplain(
+        <MatcherBase<*mut Node>>::MatchAndExplain(
             &raw const (*this).source_matcher_.base,
             &(*x).to_Node_ptr(),
             listener,
@@ -4593,7 +4586,7 @@ impl MatcherCastImpl_f366_Impl {
 
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_56eff(this: *const Self, os: *mut ostream) {
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).source_matcher_.base,
             os,
         );
@@ -4601,7 +4594,7 @@ impl MatcherCastImpl_f366_Impl {
 
     #[inline]
     pub unsafe fn internal_DescribeNegationTo_ostream_ptr_const_899bf(this: *const Self, os: *mut ostream) {
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeNegationTo_ostream_ptr_const_85b07(
+        <MatcherBase<*mut Node>>::internal_DescribeNegationTo_ostream_ptr_const_85b07(
             &raw const (*this).source_matcher_.base,
             os,
         );
@@ -4631,19 +4624,17 @@ impl MatcherCastImpl_TNode_Object_ref_239f_Impl {
     pub unsafe fn internal_dtor_3ca31(this: *mut Self) {
         (*this).base.base.vptr =
             &raw const MatcherCastImpl_TNode_Object_ref_239f_Impl_VTABLE.0.0.slots as *const rt::Table;
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).source_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).source_matcher_);
         MatcherInterface::<*const TNode<Object>>::testing_dtor_f3e39(
             this as *mut MatcherInterface<*const TNode<Object>>,
         );
     }
 
     #[inline]
-    pub unsafe fn internal_new_Matcher_Node_ptr_ref_c69f9(
-        source_matcher: *const Matcher<*mut Node, *mut Node>,
-    ) -> Self {
+    pub unsafe fn internal_new_Matcher_Node_ptr_ref_c69f9(source_matcher: *const Matcher<*mut Node>) -> Self {
         let mut this = Self {
             base: MatcherInterface::<*const TNode<Object>>::testing_new_a814f(),
-            source_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(source_matcher),
+            source_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(source_matcher),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr =
@@ -4660,7 +4651,7 @@ impl MatcherCastImpl_TNode_Object_ref_239f_Impl {
         // Do not allow implicitly converting base*/& to derived*/&.
         // Do the cast to `U` explicitly if necessary.
         // Otherwise, let implicit conversions do the trick.
-        MatcherBase::<*mut Node, *mut Node>::MatchAndExplain(
+        <MatcherBase<*mut Node>>::MatchAndExplain(
             &raw const (*this).source_matcher_.base,
             &(*x).to_Node_ptr(),
             listener,
@@ -4669,7 +4660,7 @@ impl MatcherCastImpl_TNode_Object_ref_239f_Impl {
 
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_52776(this: *const Self, os: *mut ostream) {
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).source_matcher_.base,
             os,
         );
@@ -4677,7 +4668,7 @@ impl MatcherCastImpl_TNode_Object_ref_239f_Impl {
 
     #[inline]
     pub unsafe fn internal_DescribeNegationTo_ostream_ptr_const_2cc33(this: *const Self, os: *mut ostream) {
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeNegationTo_ostream_ptr_const_85b07(
+        <MatcherBase<*mut Node>>::internal_DescribeNegationTo_ostream_ptr_const_85b07(
             &raw const (*this).source_matcher_.base,
             os,
         );
@@ -4707,17 +4698,15 @@ impl MatcherCastImpl_TNode_Smi_ref_Matcher_Node_ptr_Impl {
     pub unsafe fn internal_dtor_60866(this: *mut Self) {
         (*this).base.base.vptr =
             &raw const MatcherCastImpl_TNode_Smi_ref_Matcher_Node_ptr_Impl_VTABLE.0.0.slots as *const rt::Table;
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).source_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).source_matcher_);
         MatcherInterface::<*const TNode<Smi>>::testing_dtor_25333(this as *mut MatcherInterface<*const TNode<Smi>>);
     }
 
     #[inline]
-    pub unsafe fn internal_new_Matcher_Node_ptr_ref_28fe6(
-        source_matcher: *const Matcher<*mut Node, *mut Node>,
-    ) -> Self {
+    pub unsafe fn internal_new_Matcher_Node_ptr_ref_28fe6(source_matcher: *const Matcher<*mut Node>) -> Self {
         let mut this = Self {
             base: MatcherInterface::<*const TNode<Smi>>::testing_new_183a7(),
-            source_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(source_matcher),
+            source_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(source_matcher),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr =
@@ -4734,7 +4723,7 @@ impl MatcherCastImpl_TNode_Smi_ref_Matcher_Node_ptr_Impl {
         // Do not allow implicitly converting base*/& to derived*/&.
         // Do the cast to `U` explicitly if necessary.
         // Otherwise, let implicit conversions do the trick.
-        MatcherBase::<*mut Node, *mut Node>::MatchAndExplain(
+        <MatcherBase<*mut Node>>::MatchAndExplain(
             &raw const (*this).source_matcher_.base,
             &(*x).to_Node_ptr(),
             listener,
@@ -4743,7 +4732,7 @@ impl MatcherCastImpl_TNode_Smi_ref_Matcher_Node_ptr_Impl {
 
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_a2304(this: *const Self, os: *mut ostream) {
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).source_matcher_.base,
             os,
         );
@@ -4751,7 +4740,7 @@ impl MatcherCastImpl_TNode_Smi_ref_Matcher_Node_ptr_Impl {
 
     #[inline]
     pub unsafe fn internal_DescribeNegationTo_ostream_ptr_const_07f68(this: *const Self, os: *mut ostream) {
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeNegationTo_ostream_ptr_const_85b07(
+        <MatcherBase<*mut Node>>::internal_DescribeNegationTo_ostream_ptr_const_85b07(
             &raw const (*this).source_matcher_.base,
             os,
         );
@@ -4778,19 +4767,17 @@ impl MatcherCastImpl_5c36_Impl {
     #[inline]
     pub unsafe fn internal_dtor_74341(this: *mut Self) {
         (*this).base.base.vptr = &raw const MatcherCastImpl_5c36_Impl_VTABLE.0.0.slots as *const rt::Table;
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).source_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).source_matcher_);
         MatcherInterface::<*const TNode<Uint32T>>::testing_dtor_416dd(
             this as *mut MatcherInterface<*const TNode<Uint32T>>,
         );
     }
 
     #[inline]
-    pub unsafe fn internal_new_Matcher_Node_ptr_ref_bc7ac(
-        source_matcher: *const Matcher<*mut Node, *mut Node>,
-    ) -> Self {
+    pub unsafe fn internal_new_Matcher_Node_ptr_ref_bc7ac(source_matcher: *const Matcher<*mut Node>) -> Self {
         let mut this = Self {
             base: MatcherInterface::<*const TNode<Uint32T>>::testing_new_db565(),
-            source_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(source_matcher),
+            source_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(source_matcher),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr = &raw const MatcherCastImpl_5c36_Impl_VTABLE.0.0.slots as *const rt::Table;
@@ -4806,7 +4793,7 @@ impl MatcherCastImpl_5c36_Impl {
         // Do not allow implicitly converting base*/& to derived*/&.
         // Do the cast to `U` explicitly if necessary.
         // Otherwise, let implicit conversions do the trick.
-        MatcherBase::<*mut Node, *mut Node>::MatchAndExplain(
+        <MatcherBase<*mut Node>>::MatchAndExplain(
             &raw const (*this).source_matcher_.base,
             &(*x).to_Node_ptr(),
             listener,
@@ -4815,7 +4802,7 @@ impl MatcherCastImpl_5c36_Impl {
 
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_3af0d(this: *const Self, os: *mut ostream) {
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).source_matcher_.base,
             os,
         );
@@ -4823,7 +4810,7 @@ impl MatcherCastImpl_5c36_Impl {
 
     #[inline]
     pub unsafe fn internal_DescribeNegationTo_ostream_ptr_const_03758(this: *const Self, os: *mut ostream) {
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeNegationTo_ostream_ptr_const_85b07(
+        <MatcherBase<*mut Node>>::internal_DescribeNegationTo_ostream_ptr_const_85b07(
             &raw const (*this).source_matcher_.base,
             os,
         );
@@ -4850,19 +4837,17 @@ impl MatcherCastImpl_5863_Impl {
     #[inline]
     pub unsafe fn internal_dtor_e8618(this: *mut Self) {
         (*this).base.base.vptr = &raw const MatcherCastImpl_5863_Impl_VTABLE.0.0.slots as *const rt::Table;
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).source_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).source_matcher_);
         MatcherInterface::<*const TNode<UintPtrT>>::testing_dtor_2aab9(
             this as *mut MatcherInterface<*const TNode<UintPtrT>>,
         );
     }
 
     #[inline]
-    pub unsafe fn internal_new_Matcher_Node_ptr_ref_e4226(
-        source_matcher: *const Matcher<*mut Node, *mut Node>,
-    ) -> Self {
+    pub unsafe fn internal_new_Matcher_Node_ptr_ref_e4226(source_matcher: *const Matcher<*mut Node>) -> Self {
         let mut this = Self {
             base: MatcherInterface::<*const TNode<UintPtrT>>::testing_new_0f05b(),
-            source_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(source_matcher),
+            source_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(source_matcher),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr = &raw const MatcherCastImpl_5863_Impl_VTABLE.0.0.slots as *const rt::Table;
@@ -4878,7 +4863,7 @@ impl MatcherCastImpl_5863_Impl {
         // Do not allow implicitly converting base*/& to derived*/&.
         // Do the cast to `U` explicitly if necessary.
         // Otherwise, let implicit conversions do the trick.
-        MatcherBase::<*mut Node, *mut Node>::MatchAndExplain(
+        <MatcherBase<*mut Node>>::MatchAndExplain(
             &raw const (*this).source_matcher_.base,
             &(*x).to_Node_ptr(),
             listener,
@@ -4887,7 +4872,7 @@ impl MatcherCastImpl_5863_Impl {
 
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_d5bb8(this: *const Self, os: *mut ostream) {
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).source_matcher_.base,
             os,
         );
@@ -4895,7 +4880,7 @@ impl MatcherCastImpl_5863_Impl {
 
     #[inline]
     pub unsafe fn internal_DescribeNegationTo_ostream_ptr_const_6d2b8(this: *const Self, os: *mut ostream) {
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeNegationTo_ostream_ptr_const_85b07(
+        <MatcherBase<*mut Node>>::internal_DescribeNegationTo_ostream_ptr_const_85b07(
             &raw const (*this).source_matcher_.base,
             os,
         );
@@ -4925,15 +4910,15 @@ impl MatcherCastImpl_Status_ref_Matcher_Status_Impl {
     pub unsafe fn internal_dtor_1b779(this: *mut Self) {
         (*this).base.base.vptr =
             &raw const MatcherCastImpl_Status_ref_Matcher_Status_Impl_VTABLE.0.0.slots as *const rt::Table;
-        Matcher::<Status, Status>::testing_dtor_7adda(&raw mut (*this).source_matcher_);
+        <Matcher<Status>>::testing_dtor_7adda(&raw mut (*this).source_matcher_);
         MatcherInterface::<*const Status>::testing_dtor_66d0e(this as *mut MatcherInterface<*const Status>);
     }
 
     #[inline]
-    pub unsafe fn new(source_matcher: *const Matcher<Status, Status>) -> Self {
+    pub unsafe fn new(source_matcher: *const Matcher<Status>) -> Self {
         let mut this = Self {
             base: MatcherInterface::<*const Status>::testing_new_ab76f(),
-            source_matcher_: Matcher::<Status, Status>::testing_new_Matcher_Status_ref_f886a(source_matcher),
+            source_matcher_: <Matcher<Status>>::testing_new_Matcher_Status_ref_f886a(source_matcher),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr =
@@ -4946,20 +4931,17 @@ impl MatcherCastImpl_Status_ref_Matcher_Status_Impl {
         // Do not allow implicitly converting base*/& to derived*/&.
         // Do the cast to `U` explicitly if necessary.
         // Otherwise, let implicit conversions do the trick.
-        MatcherBase::<Status, Status>::MatchAndExplain(&raw const (*this).source_matcher_.base, x, listener)
+        <MatcherBase<Status>>::MatchAndExplain(&raw const (*this).source_matcher_.base, x, listener)
     }
 
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_3cef7(this: *const Self, os: *mut ostream) {
-        MatcherBase::<Status, Status>::internal_DescribeTo_ostream_ptr_const_2fc9f(
-            &raw const (*this).source_matcher_.base,
-            os,
-        );
+        <MatcherBase<Status>>::internal_DescribeTo_ostream_ptr_const_2fc9f(&raw const (*this).source_matcher_.base, os);
     }
 
     #[inline]
     pub unsafe fn internal_DescribeNegationTo_ostream_ptr_const_a4ca4(this: *const Self, os: *mut ostream) {
-        MatcherBase::<Status, Status>::internal_DescribeNegationTo_ostream_ptr_const_7403e(
+        <MatcherBase<Status>>::internal_DescribeNegationTo_ostream_ptr_const_7403e(
             &raw const (*this).source_matcher_.base,
             os,
         );
@@ -4989,17 +4971,15 @@ impl MatcherCastImpl_Node_ptr_ref_Matcher_Node_ptr_Impl {
     pub unsafe fn internal_dtor_dd011(this: *mut Self) {
         (*this).base.base.vptr =
             &raw const MatcherCastImpl_Node_ptr_ref_Matcher_Node_ptr_Impl_VTABLE.0.0.slots as *const rt::Table;
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).source_matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).source_matcher_);
         MatcherInterface::<*const *mut Node>::testing_dtor_1348d(this as *mut MatcherInterface<*const *mut Node>);
     }
 
     #[inline]
-    pub unsafe fn internal_new_Matcher_Node_ptr_ref_85e9f(
-        source_matcher: *const Matcher<*mut Node, *mut Node>,
-    ) -> Self {
+    pub unsafe fn internal_new_Matcher_Node_ptr_ref_85e9f(source_matcher: *const Matcher<*mut Node>) -> Self {
         let mut this = Self {
             base: MatcherInterface::<*const *mut Node>::testing_new_a03b1(),
-            source_matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(source_matcher),
+            source_matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(source_matcher),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr =
@@ -5016,12 +4996,12 @@ impl MatcherCastImpl_Node_ptr_ref_Matcher_Node_ptr_Impl {
         // Do not allow implicitly converting base*/& to derived*/&.
         // Do the cast to `U` explicitly if necessary.
         // Otherwise, let implicit conversions do the trick.
-        MatcherBase::<*mut Node, *mut Node>::MatchAndExplain(&raw const (*this).source_matcher_.base, x, listener)
+        <MatcherBase<*mut Node>>::MatchAndExplain(&raw const (*this).source_matcher_.base, x, listener)
     }
 
     #[inline]
     pub unsafe fn internal_DescribeTo_ostream_ptr_const_f0acb(this: *const Self, os: *mut ostream) {
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
             &raw const (*this).source_matcher_.base,
             os,
         );
@@ -5029,7 +5009,7 @@ impl MatcherCastImpl_Node_ptr_ref_Matcher_Node_ptr_Impl {
 
     #[inline]
     pub unsafe fn internal_DescribeNegationTo_ostream_ptr_const_dd790(this: *const Self, os: *mut ostream) {
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeNegationTo_ostream_ptr_const_85b07(
+        <MatcherBase<*mut Node>>::internal_DescribeNegationTo_ostream_ptr_const_85b07(
             &raw const (*this).source_matcher_.base,
             os,
         );
@@ -5043,7 +5023,7 @@ impl internal_MatcherCastImpl_26539<*const i32, Matcher_i32_ref> {
     }
 }
 
-impl internal_MatcherCastImpl_26539<*const string, Matcher_string_ref> {
+impl MatcherCastImpl_string_ref_Matcher_string_ref {
     #[inline]
     pub unsafe fn Cast_Matcher_string_ref_ref(ret: *mut Matcher_string_ref, matcher: *const Matcher_string_ref) {
         *ret = Matcher_string_ref::testing_new_Matcher_string_ref_ref_7dc6c(matcher);
@@ -5081,11 +5061,8 @@ impl MatcherCastImpl_ba74 {
 
 impl MatcherCastImpl_Node_ptr_Matcher_Node_ptr {
     #[inline]
-    pub unsafe fn Cast_Matcher_Node_ptr_ref(
-        ret: *mut Matcher<*mut Node, *mut Node>,
-        matcher: *const Matcher<*mut Node, *mut Node>,
-    ) {
-        *ret = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(matcher);
+    pub unsafe fn Cast_Matcher_Node_ptr_ref(ret: *mut Matcher<*mut Node>, matcher: *const Matcher<*mut Node>) {
+        *ret = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(matcher);
     }
 }
 
@@ -5114,9 +5091,9 @@ impl internal_MatcherBaseImpl_cad89<IsNaNMatcher> {
     }
 
     #[inline]
-    pub unsafe fn to_Matcher_f64_f64(ret: *mut Matcher<f64, f64>, this: Self) {
+    pub unsafe fn to_Matcher_f64_f64(ret: *mut Matcher<f64>, this: Self) {
         // NOLINT(runtime/explicit)
-        Matcher::<f64, f64>::testing_ctor_MatcherInterface_f64_ref_ptr_0f0d6(
+        <Matcher<f64>>::testing_ctor_MatcherInterface_f64_ref_ptr_0f0d6(
             ret,
             rt::new_at(
                 rt::operator_new(size_of::<IsNaNMatcher_gmock_Impl<f64>>()) as *mut IsNaNMatcher_gmock_Impl<f64>,
@@ -5149,7 +5126,7 @@ impl MatcherBaseImpl_BitEqMatcherP_f64 {
     }
 
     #[inline]
-    pub unsafe fn to_Matcher_f64_f64(ret: *mut Matcher<f64, f64>, this: *const Self) {
+    pub unsafe fn to_Matcher_f64_f64(ret: *mut Matcher<f64>, this: *const Self) {
         // NOLINT(runtime/explicit)
         Self::Apply_f64_0(ret, this, integer_sequence_usize_0 { _empty: 0 });
     }
@@ -5169,8 +5146,8 @@ impl MatcherBaseImpl_BitEqMatcherP_f64 {
     }
 
     #[inline]
-    pub unsafe fn Apply_f64_0(ret: *mut Matcher<f64, f64>, this: *const Self, p1: integer_sequence_usize_0) {
-        Matcher::<f64, f64>::testing_ctor_MatcherInterface_f64_ref_ptr_0f0d6(
+    pub unsafe fn Apply_f64_0(ret: *mut Matcher<f64>, this: *const Self, p1: integer_sequence_usize_0) {
+        <Matcher<f64>>::testing_ctor_MatcherInterface_f64_ref_ptr_0f0d6(
             ret,
             rt::new_at(
                 rt::operator_new(size_of::<BitEqMatcherP_gmock_Impl<f64, f64>>())
@@ -5185,14 +5162,14 @@ impl MatcherBaseImpl_BitEqMatcherP_f64 {
 
 impl MatcherBaseImpl_BitEqMatcherP_f32 {
     #[inline]
-    pub unsafe fn to_Matcher_f32_f32(ret: *mut Matcher<f32, f32>, this: *const Self) {
+    pub unsafe fn to_Matcher_f32_f32(ret: *mut Matcher<f32>, this: *const Self) {
         // NOLINT(runtime/explicit)
         Self::Apply_f32_0(ret, this, integer_sequence_usize_0 { _empty: 0 });
     }
 
     #[inline]
-    pub unsafe fn Apply_f32_0(ret: *mut Matcher<f32, f32>, this: *const Self, p1: integer_sequence_usize_0) {
-        Matcher::<f32, f32>::ctor_MatcherInterface_f32_ref_ptr(
+    pub unsafe fn Apply_f32_0(ret: *mut Matcher<f32>, this: *const Self, p1: integer_sequence_usize_0) {
+        <Matcher<f32>>::ctor_MatcherInterface_f32_ref_ptr(
             ret,
             rt::new_at(
                 rt::operator_new(size_of::<BitEqMatcherP_gmock_Impl<f32, f32>>())
@@ -5236,7 +5213,7 @@ impl internal_MatcherBaseImpl_30369<IsInt32MatcherP_i32, i32> {
     }
 }
 
-impl internal_MatcherBaseImpl_30369<IsStringMatcherP_const_i8_ptr, *const i8> {
+impl internal_MatcherBaseImpl_30369<IsStringMatcherP_const_i8_ptr> {
     #[inline]
     pub unsafe fn internal_to_Matcher_Local_Value_ref_Local_Value_ref_const_537_1635c(
         ret: *mut Matcher_Local_Value_ref,
@@ -5401,12 +5378,12 @@ pub unsafe fn MatcherCast_span_i32_ref_2f6b(
 
 #[inline]
 pub unsafe fn MatcherCast_string_ref_const_i8_ptr(ret: *mut Matcher_string_ref, matcher: *const i8) {
-    internal_MatcherCastImpl_81c93::<*const string, *const i8>::Cast_i8_ptr_ref(ret, matcher);
+    MatcherCastImpl_string_ref_const_i8_ptr::Cast_i8_ptr_ref(ret, matcher);
 }
 
 #[inline]
-pub unsafe fn MatcherCast_string_ref_string(ret: *mut Matcher_string_ref, matcher: *const string) {
-    internal_MatcherCastImpl_81c93::<*const string, string>::Cast_string_ref(ret, matcher);
+pub unsafe fn MatcherCast_string_ref_string(ret: *mut Matcher_string_ref, matcher: *const basic_string<i8>) {
+    MatcherCastImpl_string_ref_string::Cast_string_ref(ret, matcher);
 }
 
 #[inline]
@@ -5414,7 +5391,7 @@ pub unsafe fn MatcherCast_string_ref_Matcher_string_ref(
     ret: *mut Matcher_string_ref,
     matcher: *const Matcher_string_ref,
 ) {
-    internal_MatcherCastImpl_26539::<*const string, Matcher_string_ref>::Cast_Matcher_string_ref_ref(ret, matcher);
+    MatcherCastImpl_string_ref_Matcher_string_ref::Cast_Matcher_string_ref_ref(ret, matcher);
 }
 
 #[inline]
@@ -5447,7 +5424,10 @@ pub unsafe fn MatcherCast_string_ref_7d6a(ret: *mut Matcher_string_ref, matcher:
 }
 
 #[inline]
-pub unsafe fn MatcherCast_string_ref_EqMatcher_string(ret: *mut Matcher_string_ref, matcher: *const EqMatcher<string>) {
+pub unsafe fn MatcherCast_string_ref_EqMatcher_string(
+    ret: *mut Matcher_string_ref,
+    matcher: *const EqMatcher<basic_string<i8>>,
+) {
     MatcherCastImpl_string_ref_EqMatcher_string::Cast_EqMatcher_string_ref(ret, matcher);
 }
 
@@ -5651,27 +5631,27 @@ pub unsafe fn MatcherCast_Vector_i32_ref_f055(
 }
 
 #[inline]
-pub unsafe fn MatcherCast_b7b0(ret: *mut Matcher_TNode_Context_ref, matcher: *const Matcher<*mut Node, *mut Node>) {
+pub unsafe fn MatcherCast_b7b0(ret: *mut Matcher_TNode_Context_ref, matcher: *const Matcher<*mut Node>) {
     MatcherCastImpl_a6ab::internal_Cast_Matcher_Node_ptr_ref_2f83e(ret, matcher);
 }
 
 #[inline]
 pub unsafe fn MatcherCast_TNode_Int32T_ref_dbc4(
     ret: *mut Matcher_TNode_Int32T_ref,
-    matcher: *const Matcher<*mut Node, *mut Node>,
+    matcher: *const Matcher<*mut Node>,
 ) {
     MatcherCastImpl_TNode_Int32T_ref_3515::internal_Cast_Matcher_Node_ptr_ref_fd417(ret, matcher);
 }
 
 #[inline]
-pub unsafe fn MatcherCast_8dfd(ret: *mut Matcher_TNode_IntPtrT_ref, matcher: *const Matcher<*mut Node, *mut Node>) {
+pub unsafe fn MatcherCast_8dfd(ret: *mut Matcher_TNode_IntPtrT_ref, matcher: *const Matcher<*mut Node>) {
     MatcherCastImpl_f366::internal_Cast_Matcher_Node_ptr_ref_3f2b2(ret, matcher);
 }
 
 #[inline]
 pub unsafe fn MatcherCast_TNode_Object_ref_330b(
     ret: *mut Matcher_TNode_Object_ref,
-    matcher: *const Matcher<*mut Node, *mut Node>,
+    matcher: *const Matcher<*mut Node>,
 ) {
     MatcherCastImpl_TNode_Object_ref_239f::internal_Cast_Matcher_Node_ptr_ref_a3ffc(ret, matcher);
 }
@@ -5679,18 +5659,18 @@ pub unsafe fn MatcherCast_TNode_Object_ref_330b(
 #[inline]
 pub unsafe fn MatcherCast_TNode_Smi_ref_Matcher_Node_ptr(
     ret: *mut Matcher_TNode_Smi_ref,
-    matcher: *const Matcher<*mut Node, *mut Node>,
+    matcher: *const Matcher<*mut Node>,
 ) {
     MatcherCastImpl_TNode_Smi_ref_Matcher_Node_ptr::internal_Cast_Matcher_Node_ptr_ref_42784(ret, matcher);
 }
 
 #[inline]
-pub unsafe fn MatcherCast_f111(ret: *mut Matcher_TNode_Uint32T_ref, matcher: *const Matcher<*mut Node, *mut Node>) {
+pub unsafe fn MatcherCast_f111(ret: *mut Matcher_TNode_Uint32T_ref, matcher: *const Matcher<*mut Node>) {
     MatcherCastImpl_5c36::internal_Cast_Matcher_Node_ptr_ref_6fe81(ret, matcher);
 }
 
 #[inline]
-pub unsafe fn MatcherCast_7761(ret: *mut Matcher_TNode_UintPtrT_ref, matcher: *const Matcher<*mut Node, *mut Node>) {
+pub unsafe fn MatcherCast_7761(ret: *mut Matcher_TNode_UintPtrT_ref, matcher: *const Matcher<*mut Node>) {
     MatcherCastImpl_5863::internal_Cast_Matcher_Node_ptr_ref_c39be(ret, matcher);
 }
 
@@ -5852,7 +5832,7 @@ pub unsafe fn MatcherCast_Uses_ref_25e1(
 
 #[inline]
 pub unsafe fn MatcherCast_53a0(
-    ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+    ret: *mut Matcher_BitMask_u32_16_ref,
     matcher: *const ElementsAreMatcher<__Cr_tuple_ae173>,
 ) {
     MatcherCastImpl_d5fb::internal_Cast_ElementsAreMatcher_tuple_ref_09ab4(ret, matcher);
@@ -5860,7 +5840,7 @@ pub unsafe fn MatcherCast_53a0(
 
 #[inline]
 pub unsafe fn MatcherCast_b1d2(
-    ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+    ret: *mut Matcher_BitMask_u32_16_ref,
     matcher: *const ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_i32>,
 ) {
     MatcherCastImpl_aa8b::internal_Cast_ElementsAreMatcher_tuple_i32_i32_i32_i32_i32_i3_d1ed6(ret, matcher);
@@ -5868,7 +5848,7 @@ pub unsafe fn MatcherCast_b1d2(
 
 #[inline]
 pub unsafe fn MatcherCast_6796(
-    ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+    ret: *mut Matcher_BitMask_u32_16_ref,
     matcher: *const ElementsAreMatcher<tuple_i32_i32_i32>,
 ) {
     MatcherCastImpl_71a8::internal_Cast_ElementsAreMatcher_tuple_i32_i32_i32_ref_eb6d1(ret, matcher);
@@ -5876,7 +5856,7 @@ pub unsafe fn MatcherCast_6796(
 
 #[inline]
 pub unsafe fn MatcherCast_4ea6(
-    ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+    ret: *mut Matcher_BitMask_u32_16_ref,
     matcher: *const ElementsAreMatcher<tuple_i32_i32>,
 ) {
     MatcherCastImpl_abf7::internal_Cast_ElementsAreMatcher_tuple_i32_i32_ref_3b689(ret, matcher);
@@ -5884,7 +5864,7 @@ pub unsafe fn MatcherCast_4ea6(
 
 #[inline]
 pub unsafe fn MatcherCast_f4b0(
-    ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+    ret: *mut Matcher_BitMask_u32_16_ref,
     matcher: *const ElementsAreMatcher<__Cr_tuple_39ed7<i32>>,
 ) {
     MatcherCastImpl_5f3d::internal_Cast_ElementsAreMatcher_tuple_i32_ref_c3bbc(ret, matcher);
@@ -5933,7 +5913,7 @@ pub unsafe fn MatcherCast_a703(
 #[inline]
 pub unsafe fn MatcherCast_Status_ref_Matcher_Status(
     ret: *mut Matcher<*const Status, Status>,
-    matcher: *const Matcher<Status, Status>,
+    matcher: *const Matcher<Status>,
 ) {
     MatcherCastImpl_Status_ref_Matcher_Status::Cast(ret, matcher);
 }
@@ -5952,10 +5932,7 @@ pub unsafe fn MatcherCast_19e1(ret: *mut Matcher<*const *mut BasicBlock, *mut Ba
 }
 
 #[inline]
-pub unsafe fn MatcherCast_Node_ptr_Matcher_Node_ptr(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn MatcherCast_Node_ptr_Matcher_Node_ptr(ret: *mut Matcher<*mut Node>, matcher: *const Matcher<*mut Node>) {
     MatcherCastImpl_Node_ptr_Matcher_Node_ptr::Cast_Matcher_Node_ptr_ref(ret, matcher);
 }
 
@@ -5970,7 +5947,7 @@ pub unsafe fn MatcherCast_Node_ptr_ref_mutrtcvoid(
 #[inline]
 pub unsafe fn MatcherCast_Node_ptr_ref_Matcher_Node_ptr(
     ret: *mut Matcher<*const *mut Node, *mut Node>,
-    matcher: *const Matcher<*mut Node, *mut Node>,
+    matcher: *const Matcher<*mut Node>,
 ) {
     MatcherCastImpl_Node_ptr_ref_Matcher_Node_ptr::internal_Cast_Matcher_Node_ptr_ref_98cb9(ret, matcher);
 }
@@ -6120,7 +6097,7 @@ pub unsafe fn SafeMatcherCast_span_i32_ref_f933(
 #[inline]
 pub unsafe fn SafeMatcherCast_string_ref_string(
     ret: *mut Matcher_string_ref,
-    polymorphic_matcher_or_value: *const string,
+    polymorphic_matcher_or_value: *const basic_string<i8>,
 ) {
     MatcherCast_string_ref_string(ret, polymorphic_matcher_or_value);
 }
@@ -6160,7 +6137,7 @@ pub unsafe fn SafeMatcherCast_string_ref_3bdd(
 #[inline]
 pub unsafe fn SafeMatcherCast_string_ref_EqMatcher_string(
     ret: *mut Matcher_string_ref,
-    polymorphic_matcher_or_value: *const EqMatcher<string>,
+    polymorphic_matcher_or_value: *const EqMatcher<basic_string<i8>>,
 ) {
     MatcherCast_string_ref_EqMatcher_string(ret, polymorphic_matcher_or_value);
 }
@@ -6495,7 +6472,7 @@ pub unsafe fn SafeMatcherCast_Uses_ref_bec5(
 
 #[inline]
 pub unsafe fn SafeMatcherCast_4eac(
-    ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+    ret: *mut Matcher_BitMask_u32_16_ref,
     polymorphic_matcher_or_value: *const ElementsAreMatcher<__Cr_tuple_ae173>,
 ) {
     MatcherCast_53a0(ret, polymorphic_matcher_or_value);
@@ -6503,7 +6480,7 @@ pub unsafe fn SafeMatcherCast_4eac(
 
 #[inline]
 pub unsafe fn SafeMatcherCast_e86b(
-    ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+    ret: *mut Matcher_BitMask_u32_16_ref,
     polymorphic_matcher_or_value: *const ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_i32>,
 ) {
     MatcherCast_b1d2(ret, polymorphic_matcher_or_value);
@@ -6511,7 +6488,7 @@ pub unsafe fn SafeMatcherCast_e86b(
 
 #[inline]
 pub unsafe fn SafeMatcherCast_be01(
-    ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+    ret: *mut Matcher_BitMask_u32_16_ref,
     polymorphic_matcher_or_value: *const ElementsAreMatcher<tuple_i32_i32_i32>,
 ) {
     MatcherCast_6796(ret, polymorphic_matcher_or_value);
@@ -6519,7 +6496,7 @@ pub unsafe fn SafeMatcherCast_be01(
 
 #[inline]
 pub unsafe fn SafeMatcherCast_01d6(
-    ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+    ret: *mut Matcher_BitMask_u32_16_ref,
     polymorphic_matcher_or_value: *const ElementsAreMatcher<tuple_i32_i32>,
 ) {
     MatcherCast_4ea6(ret, polymorphic_matcher_or_value);
@@ -6527,7 +6504,7 @@ pub unsafe fn SafeMatcherCast_01d6(
 
 #[inline]
 pub unsafe fn SafeMatcherCast_680e(
-    ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+    ret: *mut Matcher_BitMask_u32_16_ref,
     polymorphic_matcher_or_value: *const ElementsAreMatcher<__Cr_tuple_39ed7<i32>>,
 ) {
     MatcherCast_f4b0(ret, polymorphic_matcher_or_value);
@@ -6610,7 +6587,7 @@ pub unsafe fn SafeMatcherCast_Node_ptr_ref_Node_ptr(
 #[inline]
 pub unsafe fn SafeMatcherCast_TNode_Context_ref_Node_ptr(
     ret: *mut Matcher_TNode_Context_ref,
-    matcher: *const Matcher<*mut Node, *mut Node>,
+    matcher: *const Matcher<*mut Node>,
 ) {
     // Enforce that T can be implicitly converted to U.
     // In case both T and U are arithmetic types, enforce that the
@@ -6621,7 +6598,7 @@ pub unsafe fn SafeMatcherCast_TNode_Context_ref_Node_ptr(
 #[inline]
 pub unsafe fn SafeMatcherCast_TNode_Int32T_ref_Node_ptr(
     ret: *mut Matcher_TNode_Int32T_ref,
-    matcher: *const Matcher<*mut Node, *mut Node>,
+    matcher: *const Matcher<*mut Node>,
 ) {
     // Enforce that T can be implicitly converted to U.
     // In case both T and U are arithmetic types, enforce that the
@@ -6632,7 +6609,7 @@ pub unsafe fn SafeMatcherCast_TNode_Int32T_ref_Node_ptr(
 #[inline]
 pub unsafe fn SafeMatcherCast_TNode_IntPtrT_ref_Node_ptr(
     ret: *mut Matcher_TNode_IntPtrT_ref,
-    matcher: *const Matcher<*mut Node, *mut Node>,
+    matcher: *const Matcher<*mut Node>,
 ) {
     // Enforce that T can be implicitly converted to U.
     // In case both T and U are arithmetic types, enforce that the
@@ -6643,7 +6620,7 @@ pub unsafe fn SafeMatcherCast_TNode_IntPtrT_ref_Node_ptr(
 #[inline]
 pub unsafe fn SafeMatcherCast_TNode_Object_ref_Node_ptr(
     ret: *mut Matcher_TNode_Object_ref,
-    matcher: *const Matcher<*mut Node, *mut Node>,
+    matcher: *const Matcher<*mut Node>,
 ) {
     // Enforce that T can be implicitly converted to U.
     // In case both T and U are arithmetic types, enforce that the
@@ -6654,7 +6631,7 @@ pub unsafe fn SafeMatcherCast_TNode_Object_ref_Node_ptr(
 #[inline]
 pub unsafe fn SafeMatcherCast_TNode_Smi_ref_Node_ptr(
     ret: *mut Matcher_TNode_Smi_ref,
-    matcher: *const Matcher<*mut Node, *mut Node>,
+    matcher: *const Matcher<*mut Node>,
 ) {
     // Enforce that T can be implicitly converted to U.
     // In case both T and U are arithmetic types, enforce that the
@@ -6665,7 +6642,7 @@ pub unsafe fn SafeMatcherCast_TNode_Smi_ref_Node_ptr(
 #[inline]
 pub unsafe fn SafeMatcherCast_TNode_Uint32T_ref_Node_ptr(
     ret: *mut Matcher_TNode_Uint32T_ref,
-    matcher: *const Matcher<*mut Node, *mut Node>,
+    matcher: *const Matcher<*mut Node>,
 ) {
     // Enforce that T can be implicitly converted to U.
     // In case both T and U are arithmetic types, enforce that the
@@ -6676,7 +6653,7 @@ pub unsafe fn SafeMatcherCast_TNode_Uint32T_ref_Node_ptr(
 #[inline]
 pub unsafe fn SafeMatcherCast_TNode_UintPtrT_ref_Node_ptr(
     ret: *mut Matcher_TNode_UintPtrT_ref,
-    matcher: *const Matcher<*mut Node, *mut Node>,
+    matcher: *const Matcher<*mut Node>,
 ) {
     // Enforce that T can be implicitly converted to U.
     // In case both T and U are arithmetic types, enforce that the
@@ -6687,7 +6664,7 @@ pub unsafe fn SafeMatcherCast_TNode_UintPtrT_ref_Node_ptr(
 #[inline]
 pub unsafe fn SafeMatcherCast_Status_ref_Status(
     ret: *mut Matcher<*const Status, Status>,
-    matcher: *const Matcher<Status, Status>,
+    matcher: *const Matcher<Status>,
 ) {
     // Enforce that T can be implicitly converted to U.
     // In case both T and U are arithmetic types, enforce that the
@@ -6696,10 +6673,7 @@ pub unsafe fn SafeMatcherCast_Status_ref_Status(
 }
 
 #[inline]
-pub unsafe fn SafeMatcherCast_Node_ptr_Node_ptr(
-    ret: *mut Matcher<*mut Node, *mut Node>,
-    matcher: *const Matcher<*mut Node, *mut Node>,
-) {
+pub unsafe fn SafeMatcherCast_Node_ptr_Node_ptr(ret: *mut Matcher<*mut Node>, matcher: *const Matcher<*mut Node>) {
     // Enforce that T can be implicitly converted to U.
     // In case both T and U are arithmetic types, enforce that the
     // conversion is not lossy.
@@ -6709,7 +6683,7 @@ pub unsafe fn SafeMatcherCast_Node_ptr_Node_ptr(
 #[inline]
 pub unsafe fn SafeMatcherCast_Node_ptr_ref_Node_ptr_Matcher_Node_ptr_ref(
     ret: *mut Matcher<*const *mut Node, *mut Node>,
-    matcher: *const Matcher<*mut Node, *mut Node>,
+    matcher: *const Matcher<*mut Node>,
 ) {
     // Enforce that T can be implicitly converted to U.
     // In case both T and U are arithmetic types, enforce that the
@@ -6745,7 +6719,7 @@ pub unsafe fn MatchPrintAndExplain_const_i8_ptr_i8_ptr_ref(
     );
     UniversalPrint_i8_ptr(*value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -6772,7 +6746,7 @@ pub unsafe fn MatchPrintAndExplain_const_f64_f64_ref(
     );
     UniversalPrint_f64(*value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -6799,7 +6773,7 @@ pub unsafe fn MatchPrintAndExplain_const_i32_i32_ref(
     );
     internal_UniversalPrint_T_ostream_ptr_1190_3f3cd(*value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -6829,7 +6803,7 @@ pub unsafe fn MatchPrintAndExplain_4409(
     );
     UniversalPrint_map_UseCounterFeature_i32(value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -6856,7 +6830,7 @@ pub unsafe fn MatchPrintAndExplain_adac(
     );
     UniversalPrint_span_const_i32(value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -6864,7 +6838,7 @@ pub unsafe fn MatchPrintAndExplain_adac(
 }
 
 pub unsafe fn MatchPrintAndExplain_const_span_i32_span_i32_ref(
-    value: *const __Cr_span_af3c9<i32, *mut i32>,
+    value: *const __Cr_span_af3c9<i32>,
     matcher: *const Matcher_span_i32_ref,
     listener: *mut MatchResultListener,
 ) -> bool {
@@ -6883,7 +6857,7 @@ pub unsafe fn MatchPrintAndExplain_const_span_i32_span_i32_ref(
     );
     UniversalPrint_span_i32(value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -6891,29 +6865,26 @@ pub unsafe fn MatchPrintAndExplain_const_span_i32_span_i32_ref(
 }
 
 pub unsafe fn MatchPrintAndExplain_const_string_string_ref(
-    value: *const string,
+    value: *const basic_string<i8>,
     matcher: *const Matcher_string_ref,
     listener: *mut MatchResultListener,
 ) -> bool {
     if !MatchResultListener::IsInterested(listener) {
         // If the listener is not interested, we do not need to construct the
         // inner explanation.
-        return MatcherBase::<*const string, string>::Matches(
-            matcher as *const MatcherBase<*const string, string>,
-            value,
-        );
+        return MatcherBase_string_ref::Matches(matcher as *const MatcherBase_string_ref, value);
     }
     rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
-    let match_ = MatcherBase::<*const string, string>::MatchAndExplain(
-        matcher as *const MatcherBase<*const string, string>,
+    let match_ = MatcherBase_string_ref::MatchAndExplain(
+        matcher as *const MatcherBase_string_ref,
         value,
         inner_listener as *mut MatchResultListener,
     );
     UniversalPrint_string(value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -6946,7 +6917,7 @@ pub unsafe fn MatchPrintAndExplain_208f(
         MatchResultListener::stream(listener),
     );
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -6976,7 +6947,7 @@ pub unsafe fn MatchPrintAndExplain_4087(
     );
     UniversalPrint_unordered_set_string(value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -7006,7 +6977,7 @@ pub unsafe fn MatchPrintAndExplain_const_vector_i32_vector_i32_ref(
     );
     UniversalPrint_vector_i32(value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -7036,7 +7007,7 @@ pub unsafe fn MatchPrintAndExplain_fb99(
     );
     UniversalPrint_vector_string(value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -7066,7 +7037,7 @@ pub unsafe fn MatchPrintAndExplain_const_vector_u8_vector_u8_ref(
     );
     UniversalPrint_vector_u8(value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -7096,7 +7067,7 @@ pub unsafe fn MatchPrintAndExplain_const_vector_u16_vector_u16_ref(
     );
     UniversalPrint_vector_u16(value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -7123,7 +7094,7 @@ pub unsafe fn MatchPrintAndExplain_const_u32_array_u32_array_ref(
     );
     UniversalPrint_u32_array(value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -7150,7 +7121,7 @@ pub unsafe fn MatchPrintAndExplain_const_usize_usize_ref(
     );
     UniversalPrint_usize(*value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -7177,7 +7148,7 @@ pub unsafe fn MatchPrintAndExplain_7378(
     );
     UniversalPrint_Vector_const_i32(value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -7204,7 +7175,7 @@ pub unsafe fn MatchPrintAndExplain_const_Vector_i32_Vector_i32_ref(
     );
     UniversalPrint_Vector_i32(value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -7234,7 +7205,7 @@ pub unsafe fn MatchPrintAndExplain_const_BasicBlock_BasicBlock_ref(
     );
     UniversalPrint_BasicBlock(value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -7264,7 +7235,7 @@ pub unsafe fn MatchPrintAndExplain_const_Inputs_Inputs_ref(
     );
     UniversalPrint_Inputs(value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -7294,7 +7265,7 @@ pub unsafe fn MatchPrintAndExplain_const_Uses_Uses_ref(
     );
     UniversalPrint_Uses(value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -7302,29 +7273,26 @@ pub unsafe fn MatchPrintAndExplain_const_Uses_Uses_ref(
 }
 
 pub unsafe fn MatchPrintAndExplain_06e5(
-    value: *const BitMask_u32_16,
-    matcher: *const Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+    value: *const BitMask<u32, 16>,
+    matcher: *const Matcher_BitMask_u32_16_ref,
     listener: *mut MatchResultListener,
 ) -> bool {
     if !MatchResultListener::IsInterested(listener) {
         // If the listener is not interested, we do not need to construct the
         // inner explanation.
-        return MatcherBase::<*const BitMask_u32_16, BitMask_u32_16>::Matches(
-            matcher as *const MatcherBase<*const BitMask_u32_16, BitMask_u32_16>,
-            value,
-        );
+        return MatcherBase_BitMask_u32_16_ref::Matches(matcher as *const MatcherBase_BitMask_u32_16_ref, value);
     }
     rt::local!(inner_listener, StringMatchResultListener);
     StringMatchResultListener::ctor(inner_listener);
     let _inner_listener = rt::guard(inner_listener);
-    let match_ = MatcherBase::<*const BitMask_u32_16, BitMask_u32_16>::MatchAndExplain(
-        matcher as *const MatcherBase<*const BitMask_u32_16, BitMask_u32_16>,
+    let match_ = MatcherBase_BitMask_u32_16_ref::MatchAndExplain(
+        matcher as *const MatcherBase_BitMask_u32_16_ref,
         value,
         inner_listener as *mut MatchResultListener,
     );
     UniversalPrint_BitMask_u32_16(value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -7354,7 +7322,7 @@ pub unsafe fn MatchPrintAndExplain_e87d(
     );
     UniversalPrint_BitMask_usize_8_3(value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -7384,7 +7352,7 @@ pub unsafe fn MatchPrintAndExplain_const_Status_Status_ref(
     );
     UniversalPrint_Status(value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -7414,7 +7382,7 @@ pub unsafe fn MatchPrintAndExplain_const_Node_ptr_Node_ptr_ref(
     );
     internal_UniversalPrint_T_ostream_ptr_1190_3fe17::<Node>(*value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -7428,8 +7396,8 @@ impl TuplePrefix<1> {
     #[inline]
     pub unsafe fn Matches_b2b4(matcher_tuple: *const tuple_6c30, value_tuple: *const tuple_122e) -> bool {
         TuplePrefix_0::Matches::<*const tuple_6c30, *const tuple_122e>(matcher_tuple, value_tuple)
-            && MatcherBase::<unique_ptr_IdleTask, unique_ptr_IdleTask>::Matches(
-                get_0_f77b(matcher_tuple) as *const MatcherBase<unique_ptr_IdleTask, unique_ptr_IdleTask>,
+            && <MatcherBase<unique_ptr_IdleTask>>::Matches(
+                get_0_f77b(matcher_tuple) as *const MatcherBase<unique_ptr_IdleTask>,
                 get_0_a7ce(value_tuple),
             )
     }
@@ -7440,8 +7408,8 @@ impl TuplePrefix<1> {
         value_tuple: *const tuple_unique_ptr_Task_e724,
     ) -> bool {
         TuplePrefix_0::Matches::<*const tuple_fe2e, *const tuple_unique_ptr_Task_e724>(matcher_tuple, value_tuple)
-            && MatcherBase::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::Matches(
-                get_0_1547(matcher_tuple) as *const MatcherBase<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>,
+            && <MatcherBase<__Cr_unique_ptr_Task_abff1>>::Matches(
+                get_0_1547(matcher_tuple) as *const MatcherBase<__Cr_unique_ptr_Task_abff1>,
                 get_0_7da7(value_tuple),
             )
     }
@@ -7452,8 +7420,8 @@ impl TuplePrefix<1> {
         value_tuple: *const tuple_unique_ptr_Task_cb6d,
     ) -> bool {
         TuplePrefix_0::Matches::<*const tuple_01b8, *const tuple_unique_ptr_Task_cb6d>(matcher_tuple, value_tuple)
-            && MatcherBase::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::Matches(
-                get_0_4375(matcher_tuple) as *const MatcherBase<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>,
+            && <MatcherBase<__Cr_unique_ptr_Task_abff1>>::Matches(
+                get_0_4375(matcher_tuple) as *const MatcherBase<__Cr_unique_ptr_Task_abff1>,
                 get_0_93c3(value_tuple),
             )
     }
@@ -7466,8 +7434,8 @@ impl TuplePrefix<1> {
         TuplePrefix_0::Matches::<*const tuple_Matcher_Isolate_ptr_Matcher_u32, *const tuple_Isolate_ptr_u32>(
             matcher_tuple,
             value_tuple,
-        ) && MatcherBase::<*mut Isolate, *mut Isolate>::Matches(
-            get_0_4f16(matcher_tuple) as *const MatcherBase<*mut Isolate, *mut Isolate>,
+        ) && <MatcherBase<*mut Isolate>>::Matches(
+            get_0_4f16(matcher_tuple) as *const MatcherBase<*mut Isolate>,
             get_0_Isolate_ptr_u32(value_tuple),
         )
     }
@@ -7478,8 +7446,8 @@ impl TuplePrefix<1> {
         value_tuple: *const tuple_Isolate_ptr_Local_Object,
     ) -> bool {
         TuplePrefix_0::Matches::<*const tuple_b8cb, *const tuple_Isolate_ptr_Local_Object>(matcher_tuple, value_tuple)
-            && MatcherBase::<*mut Isolate, *mut Isolate>::Matches(
-                get_0_7ae2(matcher_tuple) as *const MatcherBase<*mut Isolate, *mut Isolate>,
+            && <MatcherBase<*mut Isolate>>::Matches(
+                get_0_7ae2(matcher_tuple) as *const MatcherBase<*mut Isolate>,
                 get_0_Isolate_ptr_Local_Object(value_tuple),
             )
     }
@@ -7487,8 +7455,8 @@ impl TuplePrefix<1> {
     #[inline]
     pub unsafe fn Matches_ddc5(matcher_tuple: *const tuple_0804, value_tuple: *const tuple_Isolate_ptr_8b82) -> bool {
         TuplePrefix_0::Matches::<*const tuple_0804, *const tuple_Isolate_ptr_8b82>(matcher_tuple, value_tuple)
-            && MatcherBase::<*mut Isolate, *mut Isolate>::Matches(
-                get_0_fde7(matcher_tuple) as *const MatcherBase<*mut Isolate, *mut Isolate>,
+            && <MatcherBase<*mut Isolate>>::Matches(
+                get_0_fde7(matcher_tuple) as *const MatcherBase<*mut Isolate>,
                 get_0_Isolate_ptr_9114(value_tuple),
             )
     }
@@ -7501,8 +7469,8 @@ impl TuplePrefix<1> {
         TuplePrefix_0::Matches::<*const tuple_Matcher_Node_ptr_fb6a, *const tuple_Node_ptr_Node_ptr_u32>(
             matcher_tuple,
             value_tuple,
-        ) && MatcherBase::<*mut Node, *mut Node>::Matches(
-            get_0_4856(matcher_tuple) as *const MatcherBase<*mut Node, *mut Node>,
+        ) && <MatcherBase<*mut Node>>::Matches(
+            get_0_4856(matcher_tuple) as *const MatcherBase<*mut Node>,
             get_0_Node_ptr_Node_ptr_u32(value_tuple),
         )
     }
@@ -7515,8 +7483,8 @@ impl TuplePrefix<1> {
         TuplePrefix_0::Matches::<*const tuple_Matcher_Node_ptr_c7d4, *const tuple_Node_ptr_458a>(
             matcher_tuple,
             value_tuple,
-        ) && MatcherBase::<*mut Node, *mut Node>::Matches(
-            get_0_fa99(matcher_tuple) as *const MatcherBase<*mut Node, *mut Node>,
+        ) && <MatcherBase<*mut Node>>::Matches(
+            get_0_fa99(matcher_tuple) as *const MatcherBase<*mut Node>,
             get_0_Node_ptr_7fec(value_tuple),
         )
     }
@@ -7529,8 +7497,8 @@ impl TuplePrefix<1> {
         TuplePrefix_0::Matches::<*const tuple_Matcher_Node_ptr_829d, *const tuple_Node_ptr_Node_ptr>(
             matcher_tuple,
             value_tuple,
-        ) && MatcherBase::<*mut Node, *mut Node>::Matches(
-            get_0_39ca(matcher_tuple) as *const MatcherBase<*mut Node, *mut Node>,
+        ) && <MatcherBase<*mut Node>>::Matches(
+            get_0_39ca(matcher_tuple) as *const MatcherBase<*mut Node>,
             get_0_Node_ptr_Node_ptr(value_tuple),
         )
     }
@@ -7541,33 +7509,28 @@ impl TuplePrefix<1> {
     /// nothing will be streamed to os.
     #[inline]
     pub unsafe fn ExplainMatchFailuresTo_b2fc(
-        matchers: *const tuple_Matcher_EmbedderStackState,
+        matchers: *const __Cr_tuple_39ed7<Matcher<EmbedderStackState>>,
         values: *const __Cr_tuple_39ed7<i32>,
         os: *mut ostream,
     ) {
         // First, describes failures in the first N - 1 fields.
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher = Matcher::<EmbedderStackState, EmbedderStackState>::new_Matcher_EmbedderStackState_ref(
-            __Cr_get_T_1094_2d401::<Matcher<EmbedderStackState, EmbedderStackState>>(matchers),
-        );
+        let mut matcher = <Matcher<EmbedderStackState>>::new_Matcher_EmbedderStackState_ref(__Cr_get_T_1094_2d401::<
+            Matcher<EmbedderStackState>,
+        >(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value = __Cr_get_T_1094_2d401::<EmbedderStackState>(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase::<i32, i32>::MatchAndExplain(
-            &raw const matcher.base,
-            value,
-            listener as *mut MatchResultListener,
-        ) {
+        if !<MatcherBase<i32>>::MatchAndExplain(&raw const matcher.base, value, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 1 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase::<i32, i32>::internal_DescribeTo_ostream_ptr_const_c46a2(
-                __Cr_get_T_1094_2d401::<Matcher<EmbedderStackState, EmbedderStackState>>(matchers)
-                    as *const MatcherBase<i32, i32>,
+            <MatcherBase<i32>>::internal_DescribeTo_ostream_ptr_const_c46a2(
+                __Cr_get_T_1094_2d401::<Matcher<EmbedderStackState>>(matchers) as *const MatcherBase<i32>,
                 os,
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
@@ -7578,7 +7541,7 @@ impl TuplePrefix<1> {
             // the address is interesting.
             internal_UniversalPrint_T_ostream_ptr_1190_6190b::<EmbedderStackState>(value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -7588,23 +7551,22 @@ impl TuplePrefix<1> {
 
     #[inline]
     pub unsafe fn ExplainMatchFailuresTo_a057(
-        matchers: *const tuple_Matcher_GCConfig,
+        matchers: *const __Cr_tuple_39ed7<Matcher<GCConfig>>,
         values: *const __Cr_tuple_39ed7<GCConfig>,
         os: *mut ostream,
     ) {
         // First, describes failures in the first N - 1 fields.
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher =
-            Matcher::<GCConfig, GCConfig>::testing_new_Matcher_GCConfig_ref_d6235(__Cr_get_T_1094_2d401::<
-                Matcher<GCConfig, GCConfig>,
-            >(matchers));
+        let mut matcher = <Matcher<GCConfig>>::testing_new_Matcher_GCConfig_ref_d6235(__Cr_get_T_1094_2d401::<
+            Matcher<GCConfig>,
+        >(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value = __Cr_get_T_1094_2d401::<GCConfig>(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase::<GCConfig, GCConfig>::MatchAndExplain(
+        if !<MatcherBase<GCConfig>>::MatchAndExplain(
             &raw const matcher.base,
             value,
             listener as *mut MatchResultListener,
@@ -7613,9 +7575,8 @@ impl TuplePrefix<1> {
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 1 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase::<GCConfig, GCConfig>::internal_DescribeTo_ostream_ptr_const_8c4ed(
-                __Cr_get_T_1094_2d401::<Matcher<GCConfig, GCConfig>>(matchers)
-                    as *const MatcherBase<GCConfig, GCConfig>,
+            <MatcherBase<GCConfig>>::internal_DescribeTo_ostream_ptr_const_8c4ed(
+                __Cr_get_T_1094_2d401::<Matcher<GCConfig>>(matchers) as *const MatcherBase<GCConfig>,
                 os,
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
@@ -7626,7 +7587,7 @@ impl TuplePrefix<1> {
             // the address is interesting.
             internal_UniversalPrint_T_ostream_ptr_1190_6190b::<GCConfig>(value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -7636,32 +7597,27 @@ impl TuplePrefix<1> {
 
     #[inline]
     pub unsafe fn ExplainMatchFailuresTo_tuple_Matcher_f64_tuple_f64(
-        matchers: *const tuple_Matcher_f64,
+        matchers: *const __Cr_tuple_39ed7<Matcher<f64>>,
         values: *const __Cr_tuple_39ed7<f64>,
         os: *mut ostream,
     ) {
         // First, describes failures in the first N - 1 fields.
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher = Matcher::<f64, f64>::testing_new_Matcher_f64_ref_5f21a(__Cr_get_T_1094_2d401::<
-            Matcher<f64, f64>,
-        >(matchers));
+        let mut matcher =
+            <Matcher<f64>>::testing_new_Matcher_f64_ref_5f21a(__Cr_get_T_1094_2d401::<Matcher<f64>>(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value = __Cr_get_T_1094_2d401::<f64>(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase::<f64, f64>::MatchAndExplain(
-            &raw const matcher.base,
-            value,
-            listener as *mut MatchResultListener,
-        ) {
+        if !<MatcherBase<f64>>::MatchAndExplain(&raw const matcher.base, value, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 1 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase::<f64, f64>::internal_DescribeTo_ostream_ptr_const_e98bfb8c1ac2199f(
-                __Cr_get_T_1094_2d401::<Matcher<f64, f64>>(matchers) as *const MatcherBase<f64, f64>,
+            <MatcherBase<f64>>::internal_DescribeTo_ostream_ptr_const_e98bfb8c1ac2199f(
+                __Cr_get_T_1094_2d401::<Matcher<f64>>(matchers) as *const MatcherBase<f64>,
                 os,
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
@@ -7672,7 +7628,7 @@ impl TuplePrefix<1> {
             // the address is interesting.
             UniversalPrint_f64(*value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -7689,15 +7645,13 @@ impl TuplePrefix<1> {
         // First, describes failures in the first N - 1 fields.
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher = Matcher::<unique_ptr_IdleTask, unique_ptr_IdleTask>::new_Matcher_unique_ptr_IdleTask_ref(
-            get_0_f77b(matchers),
-        );
+        let mut matcher = <Matcher<unique_ptr_IdleTask>>::new_Matcher_unique_ptr_IdleTask_ref(get_0_f77b(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value = get_0_a7ce(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase::<unique_ptr_IdleTask, unique_ptr_IdleTask>::MatchAndExplain(
+        if !<MatcherBase<unique_ptr_IdleTask>>::MatchAndExplain(
             &raw const matcher.base,
             value,
             listener as *mut MatchResultListener,
@@ -7706,8 +7660,8 @@ impl TuplePrefix<1> {
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 1 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase::<unique_ptr_IdleTask, unique_ptr_IdleTask>::internal_DescribeTo_ostream_ptr_const_83221(
-                get_0_f77b(matchers) as *const MatcherBase<unique_ptr_IdleTask, unique_ptr_IdleTask>,
+            <MatcherBase<unique_ptr_IdleTask>>::internal_DescribeTo_ostream_ptr_const_83221(
+                get_0_f77b(matchers) as *const MatcherBase<unique_ptr_IdleTask>,
                 os,
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
@@ -7720,7 +7674,7 @@ impl TuplePrefix<1> {
                 value, os,
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -7737,13 +7691,14 @@ impl TuplePrefix<1> {
         // First, describes failures in the first N - 1 fields.
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher = Matcher::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::testing_new_Matcher_unique_ptr_Task_ref_5db39(get_0_1547(matchers));
+        let mut matcher =
+            <Matcher<__Cr_unique_ptr_Task_abff1>>::testing_new_Matcher_unique_ptr_Task_ref_5db39(get_0_1547(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value = get_0_7da7(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::MatchAndExplain(
+        if !<MatcherBase<__Cr_unique_ptr_Task_abff1>>::MatchAndExplain(
             &raw const matcher.base,
             value,
             listener as *mut MatchResultListener,
@@ -7752,7 +7707,10 @@ impl TuplePrefix<1> {
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 1 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::internal_DescribeTo_ostream_ptr_const_e020f(get_0_1547(matchers) as *const MatcherBase<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>, os);
+            <MatcherBase<__Cr_unique_ptr_Task_abff1>>::internal_DescribeTo_ostream_ptr_const_e020f(
+                get_0_1547(matchers) as *const MatcherBase<__Cr_unique_ptr_Task_abff1>,
+                os,
+            );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
             // We remove the reference in type Value to prevent the
             // universal printer from printing the address of value, which
@@ -7761,7 +7719,7 @@ impl TuplePrefix<1> {
             // the address is interesting.
             internal_UniversalPrint_T_ostream_ptr_1190_d78e9::<Task, __Cr_default_delete_b7b17<Task>>(value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -7778,13 +7736,14 @@ impl TuplePrefix<1> {
         // First, describes failures in the first N - 1 fields.
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher = Matcher::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::testing_new_Matcher_unique_ptr_Task_ref_5db39(get_0_4375(matchers));
+        let mut matcher =
+            <Matcher<__Cr_unique_ptr_Task_abff1>>::testing_new_Matcher_unique_ptr_Task_ref_5db39(get_0_4375(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value = get_0_93c3(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::MatchAndExplain(
+        if !<MatcherBase<__Cr_unique_ptr_Task_abff1>>::MatchAndExplain(
             &raw const matcher.base,
             value,
             listener as *mut MatchResultListener,
@@ -7793,7 +7752,10 @@ impl TuplePrefix<1> {
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 1 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase::<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>::internal_DescribeTo_ostream_ptr_const_e020f(get_0_4375(matchers) as *const MatcherBase<__Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_abff1>, os);
+            <MatcherBase<__Cr_unique_ptr_Task_abff1>>::internal_DescribeTo_ostream_ptr_const_e020f(
+                get_0_4375(matchers) as *const MatcherBase<__Cr_unique_ptr_Task_abff1>,
+                os,
+            );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
             // We remove the reference in type Value to prevent the
             // universal printer from printing the address of value, which
@@ -7802,7 +7764,7 @@ impl TuplePrefix<1> {
             // the address is interesting.
             internal_UniversalPrint_T_ostream_ptr_1190_d78e9::<Task, __Cr_default_delete_b7b17<Task>>(value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -7812,32 +7774,28 @@ impl TuplePrefix<1> {
 
     #[inline]
     pub unsafe fn ExplainMatchFailuresTo_tuple_Matcher_usize_tuple_usize(
-        matchers: *const tuple_Matcher_usize,
+        matchers: *const __Cr_tuple_39ed7<Matcher<usize>>,
         values: *const __Cr_tuple_39ed7<usize>,
         os: *mut ostream,
     ) {
         // First, describes failures in the first N - 1 fields.
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher = Matcher::<usize, usize>::testing_new_Matcher_usize_ref_a379f(__Cr_get_T_1094_2d401::<
-            Matcher<usize, usize>,
-        >(matchers));
+        let mut matcher =
+            <Matcher<usize>>::testing_new_Matcher_usize_ref_a379f(__Cr_get_T_1094_2d401::<Matcher<usize>>(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value = __Cr_get_T_1094_2d401::<usize>(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase::<usize, usize>::MatchAndExplain(
-            &raw const matcher.base,
-            value,
-            listener as *mut MatchResultListener,
-        ) {
+        if !<MatcherBase<usize>>::MatchAndExplain(&raw const matcher.base, value, listener as *mut MatchResultListener)
+        {
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 1 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase::<usize, usize>::internal_DescribeTo_ostream_ptr_const_74edb(
-                __Cr_get_T_1094_2d401::<Matcher<usize, usize>>(matchers) as *const MatcherBase<usize, usize>,
+            <MatcherBase<usize>>::internal_DescribeTo_ostream_ptr_const_74edb(
+                __Cr_get_T_1094_2d401::<Matcher<usize>>(matchers) as *const MatcherBase<usize>,
                 os,
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
@@ -7848,7 +7806,7 @@ impl TuplePrefix<1> {
             // the address is interesting.
             UniversalPrint_usize(*value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -7865,14 +7823,13 @@ impl TuplePrefix<1> {
         // First, describes failures in the first N - 1 fields.
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher =
-            Matcher::<*mut Isolate, *mut Isolate>::testing_new_Matcher_Isolate_ptr_ref_95d1f(get_0_4f16(matchers));
+        let mut matcher = <Matcher<*mut Isolate>>::testing_new_Matcher_Isolate_ptr_ref_95d1f(get_0_4f16(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value = get_0_Isolate_ptr_u32(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase::<*mut Isolate, *mut Isolate>::MatchAndExplain(
+        if !<MatcherBase<*mut Isolate>>::MatchAndExplain(
             &raw const matcher.base,
             value,
             listener as *mut MatchResultListener,
@@ -7881,8 +7838,8 @@ impl TuplePrefix<1> {
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 1 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase::<*mut Isolate, *mut Isolate>::internal_DescribeTo_ostream_ptr_const_fdbe1(
-                get_0_4f16(matchers) as *const MatcherBase<*mut Isolate, *mut Isolate>,
+            <MatcherBase<*mut Isolate>>::internal_DescribeTo_ostream_ptr_const_fdbe1(
+                get_0_4f16(matchers) as *const MatcherBase<*mut Isolate>,
                 os,
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
@@ -7893,7 +7850,7 @@ impl TuplePrefix<1> {
             // the address is interesting.
             internal_UniversalPrint_T_ostream_ptr_1190_3fe17::<Isolate>(*value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -7910,14 +7867,13 @@ impl TuplePrefix<1> {
         // First, describes failures in the first N - 1 fields.
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher =
-            Matcher::<*mut Isolate, *mut Isolate>::testing_new_Matcher_Isolate_ptr_ref_95d1f(get_0_7ae2(matchers));
+        let mut matcher = <Matcher<*mut Isolate>>::testing_new_Matcher_Isolate_ptr_ref_95d1f(get_0_7ae2(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value = get_0_Isolate_ptr_Local_Object(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase::<*mut Isolate, *mut Isolate>::MatchAndExplain(
+        if !<MatcherBase<*mut Isolate>>::MatchAndExplain(
             &raw const matcher.base,
             value,
             listener as *mut MatchResultListener,
@@ -7926,8 +7882,8 @@ impl TuplePrefix<1> {
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 1 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase::<*mut Isolate, *mut Isolate>::internal_DescribeTo_ostream_ptr_const_fdbe1(
-                get_0_7ae2(matchers) as *const MatcherBase<*mut Isolate, *mut Isolate>,
+            <MatcherBase<*mut Isolate>>::internal_DescribeTo_ostream_ptr_const_fdbe1(
+                get_0_7ae2(matchers) as *const MatcherBase<*mut Isolate>,
                 os,
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
@@ -7938,7 +7894,7 @@ impl TuplePrefix<1> {
             // the address is interesting.
             internal_UniversalPrint_T_ostream_ptr_1190_3fe17::<Isolate>(*value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -7955,14 +7911,13 @@ impl TuplePrefix<1> {
         // First, describes failures in the first N - 1 fields.
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher =
-            Matcher::<*mut Isolate, *mut Isolate>::testing_new_Matcher_Isolate_ptr_ref_95d1f(get_0_fde7(matchers));
+        let mut matcher = <Matcher<*mut Isolate>>::testing_new_Matcher_Isolate_ptr_ref_95d1f(get_0_fde7(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value = get_0_Isolate_ptr_9114(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase::<*mut Isolate, *mut Isolate>::MatchAndExplain(
+        if !<MatcherBase<*mut Isolate>>::MatchAndExplain(
             &raw const matcher.base,
             value,
             listener as *mut MatchResultListener,
@@ -7971,8 +7926,8 @@ impl TuplePrefix<1> {
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 1 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase::<*mut Isolate, *mut Isolate>::internal_DescribeTo_ostream_ptr_const_fdbe1(
-                get_0_fde7(matchers) as *const MatcherBase<*mut Isolate, *mut Isolate>,
+            <MatcherBase<*mut Isolate>>::internal_DescribeTo_ostream_ptr_const_fdbe1(
+                get_0_fde7(matchers) as *const MatcherBase<*mut Isolate>,
                 os,
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
@@ -7983,7 +7938,7 @@ impl TuplePrefix<1> {
             // the address is interesting.
             internal_UniversalPrint_T_ostream_ptr_1190_3fe17::<Isolate>(*value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -7993,23 +7948,22 @@ impl TuplePrefix<1> {
 
     #[inline]
     pub unsafe fn ExplainMatchFailuresTo_9986(
-        matchers: *const tuple_Matcher_Isolate_ptr,
+        matchers: *const __Cr_tuple_39ed7<Matcher<*mut Isolate>>,
         values: *const __Cr_tuple_39ed7<*mut Isolate>,
         os: *mut ostream,
     ) {
         // First, describes failures in the first N - 1 fields.
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher =
-            Matcher::<*mut Isolate, *mut Isolate>::testing_new_Matcher_Isolate_ptr_ref_95d1f(__Cr_get_T_1094_2d401::<
-                Matcher<*mut Isolate, *mut Isolate>,
-            >(matchers));
+        let mut matcher = <Matcher<*mut Isolate>>::testing_new_Matcher_Isolate_ptr_ref_95d1f(__Cr_get_T_1094_2d401::<
+            Matcher<*mut Isolate>,
+        >(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value = __Cr_get_T_1094_2d401::<*mut Isolate>(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase::<*mut Isolate, *mut Isolate>::MatchAndExplain(
+        if !<MatcherBase<*mut Isolate>>::MatchAndExplain(
             &raw const matcher.base,
             value,
             listener as *mut MatchResultListener,
@@ -8018,9 +7972,8 @@ impl TuplePrefix<1> {
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 1 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase::<*mut Isolate, *mut Isolate>::internal_DescribeTo_ostream_ptr_const_fdbe1(
-                __Cr_get_T_1094_2d401::<Matcher<*mut Isolate, *mut Isolate>>(matchers)
-                    as *const MatcherBase<*mut Isolate, *mut Isolate>,
+            <MatcherBase<*mut Isolate>>::internal_DescribeTo_ostream_ptr_const_fdbe1(
+                __Cr_get_T_1094_2d401::<Matcher<*mut Isolate>>(matchers) as *const MatcherBase<*mut Isolate>,
                 os,
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
@@ -8031,7 +7984,7 @@ impl TuplePrefix<1> {
             // the address is interesting.
             internal_UniversalPrint_T_ostream_ptr_1190_3fe17::<Isolate>(*value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -8077,7 +8030,7 @@ impl TuplePrefix<1> {
             // the address is interesting.
             internal_UniversalPrint_T_ostream_ptr_1190_6190b::<FunctionRef<unsafe fn(usize) -> bool>>(value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -8094,13 +8047,13 @@ impl TuplePrefix<1> {
         // First, describes failures in the first N - 1 fields.
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(get_0_4856(matchers));
+        let mut matcher = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(get_0_4856(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value = get_0_Node_ptr_Node_ptr_u32(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase::<*mut Node, *mut Node>::MatchAndExplain(
+        if !<MatcherBase<*mut Node>>::MatchAndExplain(
             &raw const matcher.base,
             value,
             listener as *mut MatchResultListener,
@@ -8109,8 +8062,8 @@ impl TuplePrefix<1> {
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 1 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
-                get_0_4856(matchers) as *const MatcherBase<*mut Node, *mut Node>,
+            <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
+                get_0_4856(matchers) as *const MatcherBase<*mut Node>,
                 os,
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
@@ -8121,7 +8074,7 @@ impl TuplePrefix<1> {
             // the address is interesting.
             internal_UniversalPrint_T_ostream_ptr_1190_3fe17::<Node>(*value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -8138,13 +8091,13 @@ impl TuplePrefix<1> {
         // First, describes failures in the first N - 1 fields.
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(get_0_fa99(matchers));
+        let mut matcher = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(get_0_fa99(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value = get_0_Node_ptr_7fec(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase::<*mut Node, *mut Node>::MatchAndExplain(
+        if !<MatcherBase<*mut Node>>::MatchAndExplain(
             &raw const matcher.base,
             value,
             listener as *mut MatchResultListener,
@@ -8153,8 +8106,8 @@ impl TuplePrefix<1> {
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 1 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
-                get_0_fa99(matchers) as *const MatcherBase<*mut Node, *mut Node>,
+            <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
+                get_0_fa99(matchers) as *const MatcherBase<*mut Node>,
                 os,
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
@@ -8165,7 +8118,7 @@ impl TuplePrefix<1> {
             // the address is interesting.
             internal_UniversalPrint_T_ostream_ptr_1190_3fe17::<Node>(*value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -8182,13 +8135,13 @@ impl TuplePrefix<1> {
         // First, describes failures in the first N - 1 fields.
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(get_0_39ca(matchers));
+        let mut matcher = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(get_0_39ca(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value = get_0_Node_ptr_Node_ptr(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase::<*mut Node, *mut Node>::MatchAndExplain(
+        if !<MatcherBase<*mut Node>>::MatchAndExplain(
             &raw const matcher.base,
             value,
             listener as *mut MatchResultListener,
@@ -8197,8 +8150,8 @@ impl TuplePrefix<1> {
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 1 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
-                get_0_39ca(matchers) as *const MatcherBase<*mut Node, *mut Node>,
+            <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
+                get_0_39ca(matchers) as *const MatcherBase<*mut Node>,
                 os,
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
@@ -8209,7 +8162,7 @@ impl TuplePrefix<1> {
             // the address is interesting.
             internal_UniversalPrint_T_ostream_ptr_1190_3fe17::<Node>(*value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -8219,23 +8172,22 @@ impl TuplePrefix<1> {
 
     #[inline]
     pub unsafe fn ExplainMatchFailuresTo_9f11(
-        matchers: *const tuple_Matcher_Node_ptr,
+        matchers: *const __Cr_tuple_39ed7<Matcher<*mut Node>>,
         values: *const __Cr_tuple_39ed7<*mut Node>,
         os: *mut ostream,
     ) {
         // First, describes failures in the first N - 1 fields.
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher =
-            Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(__Cr_get_T_1094_2d401::<
-                Matcher<*mut Node, *mut Node>,
-            >(matchers));
+        let mut matcher = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(__Cr_get_T_1094_2d401::<
+            Matcher<*mut Node>,
+        >(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value = __Cr_get_T_1094_2d401::<*mut Node>(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase::<*mut Node, *mut Node>::MatchAndExplain(
+        if !<MatcherBase<*mut Node>>::MatchAndExplain(
             &raw const matcher.base,
             value,
             listener as *mut MatchResultListener,
@@ -8244,9 +8196,8 @@ impl TuplePrefix<1> {
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 1 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
-                __Cr_get_T_1094_2d401::<Matcher<*mut Node, *mut Node>>(matchers)
-                    as *const MatcherBase<*mut Node, *mut Node>,
+            <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
+                __Cr_get_T_1094_2d401::<Matcher<*mut Node>>(matchers) as *const MatcherBase<*mut Node>,
                 os,
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
@@ -8257,7 +8208,7 @@ impl TuplePrefix<1> {
             // the address is interesting.
             internal_UniversalPrint_T_ostream_ptr_1190_3fe17::<Node>(*value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -8294,8 +8245,8 @@ impl TuplePrefix<2> {
         value_tuple: *const tuple_unique_ptr_Task_cb6d,
     ) -> bool {
         TuplePrefix::<1>::Matches_c29d(matcher_tuple, value_tuple)
-            && MatcherBase::<f64, f64>::Matches(
-                get_1_f4c9(matcher_tuple) as *const MatcherBase<f64, f64>,
+            && <MatcherBase<f64>>::Matches(
+                get_1_f4c9(matcher_tuple) as *const MatcherBase<f64>,
                 get_1_6615(value_tuple),
             )
     }
@@ -8306,8 +8257,8 @@ impl TuplePrefix<2> {
         value_tuple: *const tuple_Isolate_ptr_u32,
     ) -> bool {
         TuplePrefix::<1>::Matches_0c80(matcher_tuple, value_tuple)
-            && MatcherBase::<u32, u32>::Matches(
-                get_1_90e9(matcher_tuple) as *const MatcherBase<u32, u32>,
+            && <MatcherBase<u32>>::Matches(
+                get_1_90e9(matcher_tuple) as *const MatcherBase<u32>,
                 get_1_Isolate_ptr_u32(value_tuple),
             )
     }
@@ -8318,8 +8269,8 @@ impl TuplePrefix<2> {
         value_tuple: *const tuple_Isolate_ptr_Local_Object,
     ) -> bool {
         TuplePrefix::<1>::Matches_c195(matcher_tuple, value_tuple)
-            && MatcherBase_Local_Object::Matches(
-                get_1_b2d8(matcher_tuple) as *const MatcherBase_Local_Object,
+            && <MatcherBase<Local<crate::include::v8_object::Object>>>::Matches(
+                get_1_b2d8(matcher_tuple) as *const MatcherBase<Local<crate::include::v8_object::Object>>,
                 get_1_Isolate_ptr_Local_Object(value_tuple),
             )
     }
@@ -8327,8 +8278,8 @@ impl TuplePrefix<2> {
     #[inline]
     pub unsafe fn Matches_6795(matcher_tuple: *const tuple_0804, value_tuple: *const tuple_Isolate_ptr_8b82) -> bool {
         TuplePrefix::<1>::Matches_ddc5(matcher_tuple, value_tuple)
-            && MatcherBase_Local_SharedArrayBuffer::Matches(
-                get_1_3079(matcher_tuple) as *const MatcherBase_Local_SharedArrayBuffer,
+            && <MatcherBase<Local<SharedArrayBuffer>>>::Matches(
+                get_1_3079(matcher_tuple) as *const MatcherBase<Local<SharedArrayBuffer>>,
                 get_1_Isolate_ptr_cf86(value_tuple),
             )
     }
@@ -8339,8 +8290,8 @@ impl TuplePrefix<2> {
         value_tuple: *const tuple_Node_ptr_Node_ptr_u32,
     ) -> bool {
         TuplePrefix::<1>::Matches_3603(matcher_tuple, value_tuple)
-            && MatcherBase::<*mut Node, *mut Node>::Matches(
-                get_1_e294(matcher_tuple) as *const MatcherBase<*mut Node, *mut Node>,
+            && <MatcherBase<*mut Node>>::Matches(
+                get_1_e294(matcher_tuple) as *const MatcherBase<*mut Node>,
                 get_1_Node_ptr_Node_ptr_u32(value_tuple),
             )
     }
@@ -8351,8 +8302,8 @@ impl TuplePrefix<2> {
         value_tuple: *const tuple_Node_ptr_458a,
     ) -> bool {
         TuplePrefix::<1>::Matches_d50e(matcher_tuple, value_tuple)
-            && MatcherBase::<*mut Node, *mut Node>::Matches(
-                get_1_7772(matcher_tuple) as *const MatcherBase<*mut Node, *mut Node>,
+            && <MatcherBase<*mut Node>>::Matches(
+                get_1_7772(matcher_tuple) as *const MatcherBase<*mut Node>,
                 get_1_Node_ptr_9774(value_tuple),
             )
     }
@@ -8363,8 +8314,8 @@ impl TuplePrefix<2> {
         value_tuple: *const tuple_Node_ptr_Node_ptr,
     ) -> bool {
         TuplePrefix::<1>::Matches_0f0f(matcher_tuple, value_tuple)
-            && MatcherBase::<*mut Node, *mut Node>::Matches(
-                get_1_e9fb(matcher_tuple) as *const MatcherBase<*mut Node, *mut Node>,
+            && <MatcherBase<*mut Node>>::Matches(
+                get_1_e9fb(matcher_tuple) as *const MatcherBase<*mut Node>,
                 get_1_Node_ptr_Node_ptr(value_tuple),
             )
     }
@@ -8409,7 +8360,7 @@ impl TuplePrefix<2> {
             // the address is interesting.
             UniversalPrint_SourceLocation(*value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -8457,7 +8408,7 @@ impl TuplePrefix<2> {
             // the address is interesting.
             UniversalPrint_SourceLocation(*value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -8475,23 +8426,19 @@ impl TuplePrefix<2> {
         TuplePrefix::<1>::ExplainMatchFailuresTo_1731(matchers, values, os);
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher = Matcher::<f64, f64>::testing_new_Matcher_f64_ref_5f21a(get_1_f4c9(matchers));
+        let mut matcher = <Matcher<f64>>::testing_new_Matcher_f64_ref_5f21a(get_1_f4c9(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value = get_1_6615(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase::<f64, f64>::MatchAndExplain(
-            &raw const matcher.base,
-            value,
-            listener as *mut MatchResultListener,
-        ) {
+        if !<MatcherBase<f64>>::MatchAndExplain(&raw const matcher.base, value, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 2 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase::<f64, f64>::internal_DescribeTo_ostream_ptr_const_e98bfb8c1ac2199f(
-                get_1_f4c9(matchers) as *const MatcherBase<f64, f64>,
+            <MatcherBase<f64>>::internal_DescribeTo_ostream_ptr_const_e98bfb8c1ac2199f(
+                get_1_f4c9(matchers) as *const MatcherBase<f64>,
                 os,
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
@@ -8502,7 +8449,7 @@ impl TuplePrefix<2> {
             // the address is interesting.
             UniversalPrint_f64(*value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -8520,23 +8467,19 @@ impl TuplePrefix<2> {
         TuplePrefix::<1>::ExplainMatchFailuresTo_36b2(matchers, values, os);
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher = Matcher::<u32, u32>::testing_new_Matcher_u32_ref_06193(get_1_90e9(matchers));
+        let mut matcher = <Matcher<u32>>::testing_new_Matcher_u32_ref_06193(get_1_90e9(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value = get_1_Isolate_ptr_u32(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase::<u32, u32>::MatchAndExplain(
-            &raw const matcher.base,
-            value,
-            listener as *mut MatchResultListener,
-        ) {
+        if !<MatcherBase<u32>>::MatchAndExplain(&raw const matcher.base, value, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 2 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase::<u32, u32>::internal_DescribeTo_ostream_ptr_const_0badd(
-                get_1_90e9(matchers) as *const MatcherBase<u32, u32>,
+            <MatcherBase<u32>>::internal_DescribeTo_ostream_ptr_const_0badd(
+                get_1_90e9(matchers) as *const MatcherBase<u32>,
                 os,
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
@@ -8547,7 +8490,7 @@ impl TuplePrefix<2> {
             // the address is interesting.
             UniversalPrint_u32(*value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -8565,13 +8508,16 @@ impl TuplePrefix<2> {
         TuplePrefix::<1>::ExplainMatchFailuresTo_2290(matchers, values, os);
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher = Matcher_Local_Object::testing_new_Matcher_Local_Object_ref_c426d(get_1_b2d8(matchers));
+        let mut matcher =
+            <Matcher<Local<crate::include::v8_object::Object>>>::testing_new_Matcher_Local_Object_ref_c426d(
+                get_1_b2d8(matchers),
+            );
         let _matcher = rt::guard(&raw mut matcher);
         let value = get_1_Isolate_ptr_Local_Object(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase_Local_Object::MatchAndExplain(
+        if !<MatcherBase<Local<crate::include::v8_object::Object>>>::MatchAndExplain(
             &raw const matcher.base,
             value,
             listener as *mut MatchResultListener,
@@ -8580,8 +8526,8 @@ impl TuplePrefix<2> {
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 2 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase_Local_Object::internal_DescribeTo_ostream_ptr_const_3357f(
-                get_1_b2d8(matchers) as *const MatcherBase_Local_Object,
+            <MatcherBase<Local<crate::include::v8_object::Object>>>::internal_DescribeTo_ostream_ptr_const_3357f(
+                get_1_b2d8(matchers) as *const MatcherBase<Local<crate::include::v8_object::Object>>,
                 os,
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
@@ -8592,7 +8538,7 @@ impl TuplePrefix<2> {
             // the address is interesting.
             internal_UniversalPrint_T_ostream_ptr_1190_6190b::<Local<crate::include::v8_object::Object>>(value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -8610,7 +8556,7 @@ impl TuplePrefix<2> {
         TuplePrefix::<1>::ExplainMatchFailuresTo_1109(matchers, values, os);
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher = Matcher_Local_SharedArrayBuffer::testing_new_Matcher_Local_SharedArrayBuffer_ref_dd89d(
+        let mut matcher = <Matcher<Local<SharedArrayBuffer>>>::testing_new_Matcher_Local_SharedArrayBuffer_ref_dd89d(
             get_1_3079(matchers),
         );
         let _matcher = rt::guard(&raw mut matcher);
@@ -8618,7 +8564,7 @@ impl TuplePrefix<2> {
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase_Local_SharedArrayBuffer::MatchAndExplain(
+        if !<MatcherBase<Local<SharedArrayBuffer>>>::MatchAndExplain(
             &raw const matcher.base,
             value,
             listener as *mut MatchResultListener,
@@ -8627,8 +8573,8 @@ impl TuplePrefix<2> {
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 2 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase_Local_SharedArrayBuffer::internal_DescribeTo_ostream_ptr_const_f21e0(
-                get_1_3079(matchers) as *const MatcherBase_Local_SharedArrayBuffer,
+            <MatcherBase<Local<SharedArrayBuffer>>>::internal_DescribeTo_ostream_ptr_const_f21e0(
+                get_1_3079(matchers) as *const MatcherBase<Local<SharedArrayBuffer>>,
                 os,
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
@@ -8639,7 +8585,7 @@ impl TuplePrefix<2> {
             // the address is interesting.
             internal_UniversalPrint_T_ostream_ptr_1190_6190b::<Local<SharedArrayBuffer>>(value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -8657,13 +8603,13 @@ impl TuplePrefix<2> {
         TuplePrefix::<1>::ExplainMatchFailuresTo_2a8c(matchers, values, os);
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(get_1_e294(matchers));
+        let mut matcher = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(get_1_e294(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value = get_1_Node_ptr_Node_ptr_u32(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase::<*mut Node, *mut Node>::MatchAndExplain(
+        if !<MatcherBase<*mut Node>>::MatchAndExplain(
             &raw const matcher.base,
             value,
             listener as *mut MatchResultListener,
@@ -8672,8 +8618,8 @@ impl TuplePrefix<2> {
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 2 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
-                get_1_e294(matchers) as *const MatcherBase<*mut Node, *mut Node>,
+            <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
+                get_1_e294(matchers) as *const MatcherBase<*mut Node>,
                 os,
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
@@ -8684,7 +8630,7 @@ impl TuplePrefix<2> {
             // the address is interesting.
             internal_UniversalPrint_T_ostream_ptr_1190_3fe17::<Node>(*value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -8702,13 +8648,13 @@ impl TuplePrefix<2> {
         TuplePrefix::<1>::ExplainMatchFailuresTo_c0cd(matchers, values, os);
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(get_1_7772(matchers));
+        let mut matcher = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(get_1_7772(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value = get_1_Node_ptr_9774(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase::<*mut Node, *mut Node>::MatchAndExplain(
+        if !<MatcherBase<*mut Node>>::MatchAndExplain(
             &raw const matcher.base,
             value,
             listener as *mut MatchResultListener,
@@ -8717,8 +8663,8 @@ impl TuplePrefix<2> {
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 2 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
-                get_1_7772(matchers) as *const MatcherBase<*mut Node, *mut Node>,
+            <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
+                get_1_7772(matchers) as *const MatcherBase<*mut Node>,
                 os,
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
@@ -8729,7 +8675,7 @@ impl TuplePrefix<2> {
             // the address is interesting.
             internal_UniversalPrint_T_ostream_ptr_1190_3fe17::<Node>(*value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -8747,13 +8693,13 @@ impl TuplePrefix<2> {
         TuplePrefix::<1>::ExplainMatchFailuresTo_475f(matchers, values, os);
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(get_1_e9fb(matchers));
+        let mut matcher = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(get_1_e9fb(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value = get_1_Node_ptr_Node_ptr(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase::<*mut Node, *mut Node>::MatchAndExplain(
+        if !<MatcherBase<*mut Node>>::MatchAndExplain(
             &raw const matcher.base,
             value,
             listener as *mut MatchResultListener,
@@ -8762,8 +8708,8 @@ impl TuplePrefix<2> {
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 2 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
-                get_1_e9fb(matchers) as *const MatcherBase<*mut Node, *mut Node>,
+            <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
+                get_1_e9fb(matchers) as *const MatcherBase<*mut Node>,
                 os,
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
@@ -8774,7 +8720,7 @@ impl TuplePrefix<2> {
             // the address is interesting.
             internal_UniversalPrint_T_ostream_ptr_1190_3fe17::<Node>(*value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -8802,8 +8748,8 @@ impl TuplePrefix<3> {
         value_tuple: *const tuple_Node_ptr_Node_ptr_u32,
     ) -> bool {
         TuplePrefix::<2>::Matches_fd52(matcher_tuple, value_tuple)
-            && MatcherBase::<u32, u32>::Matches(
-                get_2_303a(matcher_tuple) as *const MatcherBase<u32, u32>,
+            && <MatcherBase<u32>>::Matches(
+                get_2_303a(matcher_tuple) as *const MatcherBase<u32>,
                 get_2_Node_ptr_Node_ptr_u32(value_tuple),
             )
     }
@@ -8814,8 +8760,8 @@ impl TuplePrefix<3> {
         value_tuple: *const tuple_Node_ptr_458a,
     ) -> bool {
         TuplePrefix::<2>::Matches_40b8(matcher_tuple, value_tuple)
-            && MatcherBase::<*mut Node, *mut Node>::Matches(
-                get_2_526e(matcher_tuple) as *const MatcherBase<*mut Node, *mut Node>,
+            && <MatcherBase<*mut Node>>::Matches(
+                get_2_526e(matcher_tuple) as *const MatcherBase<*mut Node>,
                 get_2_Node_ptr_6f47(value_tuple),
             )
     }
@@ -8860,7 +8806,7 @@ impl TuplePrefix<3> {
             // the address is interesting.
             UniversalPrint_SourceLocation(*value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -8878,23 +8824,19 @@ impl TuplePrefix<3> {
         TuplePrefix::<2>::ExplainMatchFailuresTo_bbbd(matchers, values, os);
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher = Matcher::<u32, u32>::testing_new_Matcher_u32_ref_06193(get_2_303a(matchers));
+        let mut matcher = <Matcher<u32>>::testing_new_Matcher_u32_ref_06193(get_2_303a(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value = get_2_Node_ptr_Node_ptr_u32(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase::<u32, u32>::MatchAndExplain(
-            &raw const matcher.base,
-            value,
-            listener as *mut MatchResultListener,
-        ) {
+        if !<MatcherBase<u32>>::MatchAndExplain(&raw const matcher.base, value, listener as *mut MatchResultListener) {
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 3 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase::<u32, u32>::internal_DescribeTo_ostream_ptr_const_0badd(
-                get_2_303a(matchers) as *const MatcherBase<u32, u32>,
+            <MatcherBase<u32>>::internal_DescribeTo_ostream_ptr_const_0badd(
+                get_2_303a(matchers) as *const MatcherBase<u32>,
                 os,
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
@@ -8905,7 +8847,7 @@ impl TuplePrefix<3> {
             // the address is interesting.
             UniversalPrint_u32(*value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -8923,13 +8865,13 @@ impl TuplePrefix<3> {
         TuplePrefix::<2>::ExplainMatchFailuresTo_60c1(matchers, values, os);
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(get_2_526e(matchers));
+        let mut matcher = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(get_2_526e(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value = get_2_Node_ptr_6f47(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase::<*mut Node, *mut Node>::MatchAndExplain(
+        if !<MatcherBase<*mut Node>>::MatchAndExplain(
             &raw const matcher.base,
             value,
             listener as *mut MatchResultListener,
@@ -8938,8 +8880,8 @@ impl TuplePrefix<3> {
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 3 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
-                get_2_526e(matchers) as *const MatcherBase<*mut Node, *mut Node>,
+            <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
+                get_2_526e(matchers) as *const MatcherBase<*mut Node>,
                 os,
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
@@ -8950,7 +8892,7 @@ impl TuplePrefix<3> {
             // the address is interesting.
             internal_UniversalPrint_T_ostream_ptr_1190_3fe17::<Node>(*value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -8966,8 +8908,8 @@ impl TuplePrefix<4> {
         value_tuple: *const tuple_Node_ptr_458a,
     ) -> bool {
         TuplePrefix::<3>::Matches_b902(matcher_tuple, value_tuple)
-            && MatcherBase::<*mut Node, *mut Node>::Matches(
-                get_3_02c8(matcher_tuple) as *const MatcherBase<*mut Node, *mut Node>,
+            && <MatcherBase<*mut Node>>::Matches(
+                get_3_02c8(matcher_tuple) as *const MatcherBase<*mut Node>,
                 get_3_Node_ptr_02ea(value_tuple),
             )
     }
@@ -8982,13 +8924,13 @@ impl TuplePrefix<4> {
         TuplePrefix::<3>::ExplainMatchFailuresTo_9242(matchers, values, os);
         // Then describes the failure (if any) in the (N - 1)-th (0-based)
         // field.
-        let mut matcher = Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(get_3_02c8(matchers));
+        let mut matcher = <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(get_3_02c8(matchers));
         let _matcher = rt::guard(&raw mut matcher);
         let value = get_3_Node_ptr_02ea(values);
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        if !MatcherBase::<*mut Node, *mut Node>::MatchAndExplain(
+        if !<MatcherBase<*mut Node>>::MatchAndExplain(
             &raw const matcher.base,
             value,
             listener as *mut MatchResultListener,
@@ -8997,8 +8939,8 @@ impl TuplePrefix<4> {
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"  Expected arg #".as_ptr()), 4 - 1),
                 c": ".as_ptr(),
             );
-            MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
-                get_3_02c8(matchers) as *const MatcherBase<*mut Node, *mut Node>,
+            <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
+                get_3_02c8(matchers) as *const MatcherBase<*mut Node>,
                 os,
             );
             op_shl_char_traits_i8_i8_ptr(os, c"\n           Actual: ".as_ptr());
@@ -9009,7 +8951,7 @@ impl TuplePrefix<4> {
             // the address is interesting.
             internal_UniversalPrint_T_ostream_ptr_1190_3fe17::<Node>(*value, os);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringMatchResultListener::str_(t_1.p(), listener);
                 PrintIfNotEmpty(t_1.live(), os);
             }
@@ -9107,7 +9049,7 @@ pub unsafe fn TupleMatches_1cef(
 /// Describes failures in matching matchers against values.  If there
 /// is no failure, nothing will be streamed to os.
 pub unsafe fn ExplainMatchFailureTupleTo_3821(
-    matchers: *const tuple_Matcher_EmbedderStackState,
+    matchers: *const __Cr_tuple_39ed7<Matcher<EmbedderStackState>>,
     values: *const __Cr_tuple_39ed7<i32>,
     os: *mut ostream,
 ) {
@@ -9115,7 +9057,7 @@ pub unsafe fn ExplainMatchFailureTupleTo_3821(
 }
 
 pub unsafe fn ExplainMatchFailureTupleTo_0c42(
-    matchers: *const tuple_Matcher_GCConfig,
+    matchers: *const __Cr_tuple_39ed7<Matcher<GCConfig>>,
     values: *const __Cr_tuple_39ed7<GCConfig>,
     os: *mut ostream,
 ) {
@@ -9123,7 +9065,7 @@ pub unsafe fn ExplainMatchFailureTupleTo_0c42(
 }
 
 pub unsafe fn ExplainMatchFailureTupleTo_tuple_Matcher_f64_tuple_f64(
-    matchers: *const tuple_Matcher_f64,
+    matchers: *const __Cr_tuple_39ed7<Matcher<f64>>,
     values: *const __Cr_tuple_39ed7<f64>,
     os: *mut ostream,
 ) {
@@ -9155,7 +9097,7 @@ pub unsafe fn ExplainMatchFailureTupleTo_7b27(
 }
 
 pub unsafe fn ExplainMatchFailureTupleTo_tuple_Matcher_usize_tuple_usize(
-    matchers: *const tuple_Matcher_usize,
+    matchers: *const __Cr_tuple_39ed7<Matcher<usize>>,
     values: *const __Cr_tuple_39ed7<usize>,
     os: *mut ostream,
 ) {
@@ -9187,7 +9129,7 @@ pub unsafe fn ExplainMatchFailureTupleTo_24d5(
 }
 
 pub unsafe fn ExplainMatchFailureTupleTo_2e7f(
-    matchers: *const tuple_Matcher_Isolate_ptr,
+    matchers: *const __Cr_tuple_39ed7<Matcher<*mut Isolate>>,
     values: *const __Cr_tuple_39ed7<*mut Isolate>,
     os: *mut ostream,
 ) {
@@ -9227,7 +9169,7 @@ pub unsafe fn ExplainMatchFailureTupleTo_26b6(
 }
 
 pub unsafe fn ExplainMatchFailureTupleTo_5263(
-    matchers: *const tuple_Matcher_Node_ptr,
+    matchers: *const __Cr_tuple_39ed7<Matcher<*mut Node>>,
     values: *const __Cr_tuple_39ed7<*mut Node>,
     os: *mut ostream,
 ) {
@@ -9239,7 +9181,7 @@ impl TransformTupleValuesHelper_7e70 {
     /// Returns the final value of 'out' in case the caller needs it.
     #[inline]
     pub unsafe fn Run_CastAndAppendTransform_string_ref(
-        f: CastAndAppendTransform<*const string>,
+        f: CastAndAppendTransform<*const basic_string<i8>>,
         t: *const __Cr_tuple_39ed7<*const i8>,
         out: back_insert_iterator<vector_Matcher_string_ref>,
     ) -> back_insert_iterator<vector_Matcher_string_ref> {
@@ -9455,13 +9397,13 @@ impl TransformTupleValuesHelper_7e70_IterateOverTuple_tuple_const_i8_ptr_1 {
     #[inline]
     pub unsafe fn call_CastAndAppendTransform_string_ref(
         self,
-        f: CastAndAppendTransform<*const string>,
+        f: CastAndAppendTransform<*const basic_string<i8>>,
         t: *const __Cr_tuple_39ed7<*const i8>,
         mut out: back_insert_iterator<vector_Matcher_string_ref>,
     ) -> back_insert_iterator<vector_Matcher_string_ref> {
         {
             rt::temp!(t_1, Matcher_string_ref);
-            CastAndAppendTransform::<*const string>::call_const_i8_ptr(
+            CastAndAppendTransform::<*const basic_string<i8>>::call_const_i8_ptr(
                 t_1.p(),
                 f,
                 *__Cr_get_T_1094_2d401::<*const i8>(t),
@@ -11008,7 +10950,7 @@ impl TransformTupleValuesHelper_tuple_Node_ptr_727d_IterateOverTuple_tuple_Node_
 /// appending each result to the 'out' iterator. Returns the final value
 /// of 'out'.
 pub unsafe fn TransformTupleValues_fe69(
-    f: CastAndAppendTransform<*const string>,
+    f: CastAndAppendTransform<*const basic_string<i8>>,
     t: *const __Cr_tuple_39ed7<*const i8>,
     out: back_insert_iterator<vector_Matcher_string_ref>,
 ) -> back_insert_iterator<vector_Matcher_string_ref> {
@@ -11169,26 +11111,29 @@ impl IsNullMatcher {
 
 /// String comparison for narrow or wide strings that can have embedded NUL
 /// characters.
-pub unsafe fn CaseInsensitiveStringEquals_string(s1: *const string, s2: *const string) -> bool {
+pub unsafe fn CaseInsensitiveStringEquals_string(s1: *const basic_string<i8>, s2: *const basic_string<i8>) -> bool {
     // Are the heads equal?
-    if !CaseInsensitiveCStringEquals(string::__Cr_c_str_const_e0295(s1), string::__Cr_c_str_const_e0295(s2)) {
+    if !CaseInsensitiveCStringEquals(
+        <basic_string<i8>>::__Cr_c_str_const_e0295(s1),
+        <basic_string<i8>>::__Cr_c_str_const_e0295(s2),
+    ) {
         return false;
     }
     // Skip the equal heads.
     let nul: i8 = 0;
-    let i1 = string::find(s1, nul, 0);
-    let i2 = string::find(s2, nul, 0);
+    let i1 = <basic_string<i8>>::find(s1, nul, 0);
+    let i2 = <basic_string<i8>>::find(s2, nul, 0);
     // Are we at the end of either s1 or s2?
     if i1 == usize::MAX || i2 == usize::MAX {
         return i1 == i2;
     }
     // Are the tails equal?
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        string::__Cr_substr_usize_usize_const_bd081(t_1.p(), s1, i1.wrapping_add(1), usize::MAX);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_1.p(), s1, i1.wrapping_add(1), usize::MAX);
         CaseInsensitiveStringEquals_string(t_1.live(), {
-            string::__Cr_substr_usize_usize_const_bd081(t_2.p(), s2, i2.wrapping_add(1), usize::MAX);
+            <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_2.p(), s2, i2.wrapping_add(1), usize::MAX);
             t_2.live()
         })
     }
@@ -11200,7 +11145,7 @@ pub unsafe fn CaseInsensitiveStringEquals_string(s1: *const string, s2: *const s
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StrEqualityMatcher_string {
-    pub string_: string,
+    pub string_: basic_string<i8>,
     pub expect_eq_: bool,
     pub case_sensitive_: bool,
 }
@@ -11213,24 +11158,24 @@ impl rt::Destroy for StrEqualityMatcher_string {
 impl StrEqualityMatcher_string {
     #[inline]
     pub unsafe fn internal_ctor_StrEqualityMatcher_string_ref_0bbdc(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).string_, &raw const (*p1).string_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).string_, &raw const (*p1).string_);
         (*this).expect_eq_ = (*p1).expect_eq_;
         (*this).case_sensitive_ = (*p1).case_sensitive_;
     }
 
     #[inline]
     pub unsafe fn internal_ctor_StrEqualityMatcher_string_ref_efb05(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).string_, &raw const (*p1).string_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).string_, &raw const (*p1).string_);
         (*this).expect_eq_ = (*p1).expect_eq_;
         (*this).case_sensitive_ = (*p1).case_sensitive_;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).string_); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).string_); }
 
     #[inline]
-    pub unsafe fn ctor_string(this: *mut Self, str_: *mut string, expect_eq: bool, case_sensitive: bool) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).string_, str_);
+    pub unsafe fn ctor_string(this: *mut Self, str_: *mut basic_string<i8>, expect_eq: bool, case_sensitive: bool) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).string_, str_);
         (*this).expect_eq_ = expect_eq;
         (*this).case_sensitive_ = case_sensitive;
     }
@@ -11246,8 +11191,8 @@ impl StrEqualityMatcher_string {
             return !(*this).expect_eq_;
         }
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), s, rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), s, rt::zeroed!(allocator<i8>));
             Self::MatchAndExplain_string(this, t_1.live(), listener)
         }
     }
@@ -11257,9 +11202,13 @@ impl StrEqualityMatcher_string {
     /// This is a template, not just a plain function with const StringType&,
     /// because StringView has some interfering non-explicit constructors.
     #[inline]
-    pub unsafe fn MatchAndExplain_string(this: *const Self, s: *const string, p2: *mut MatchResultListener) -> bool {
-        rt::local!(s2, string);
-        string::__Cr_ctor_string_ref_366d5(s2, s);
+    pub unsafe fn MatchAndExplain_string(
+        this: *const Self,
+        s: *const basic_string<i8>,
+        p2: *mut MatchResultListener,
+    ) -> bool {
+        rt::local!(s2, basic_string<i8>);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(s2, s);
         let _s2 = rt::guard(s2);
         let eq: bool = if (*this).case_sensitive_ {
             op_eq_i8_char_traits_i8_allocator_i8_string_ref(s2, &raw const (*this).string_)
@@ -11296,7 +11245,7 @@ impl StrEqualityMatcher_string {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HasSubstrMatcher_string {
-    pub substring_: string,
+    pub substring_: basic_string<i8>,
 }
 
 impl rt::Destroy for HasSubstrMatcher_string {
@@ -11307,20 +11256,20 @@ impl rt::Destroy for HasSubstrMatcher_string {
 impl HasSubstrMatcher_string {
     #[inline]
     pub unsafe fn internal_ctor_HasSubstrMatcher_string_ref_ed7c6(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).substring_, &raw const (*p1).substring_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).substring_, &raw const (*p1).substring_);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_HasSubstrMatcher_string_ref_83509(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).substring_, &raw const (*p1).substring_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).substring_, &raw const (*p1).substring_);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).substring_); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).substring_); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, substring: *const string) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).substring_, substring);
+    pub unsafe fn ctor(this: *mut Self, substring: *const basic_string<i8>) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).substring_, substring);
     }
 
     /// Matches anything that can convert to StringType.
@@ -11328,10 +11277,14 @@ impl HasSubstrMatcher_string {
     /// This is a template, not just a plain function with const StringType&,
     /// because StringView has some interfering non-explicit constructors.
     #[inline]
-    pub unsafe fn MatchAndExplain_string(this: *const Self, s: *const string, p2: *mut MatchResultListener) -> bool {
-        rt::temp!(t_1, string);
-        string::__Cr_ctor_string_ref_366d5(t_1.p(), s);
-        string::find_string_ref(t_1.live(), &raw const (*this).substring_, 0) != usize::MAX
+    pub unsafe fn MatchAndExplain_string(
+        this: *const Self,
+        s: *const basic_string<i8>,
+        p2: *mut MatchResultListener,
+    ) -> bool {
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), s);
+        <basic_string<i8>>::find_string_ref(t_1.live(), &raw const (*this).substring_, 0) != usize::MAX
     }
 
     /// Describes what this matcher matches.
@@ -11354,7 +11307,7 @@ impl HasSubstrMatcher_string {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StartsWithMatcher_string {
-    pub prefix_: string,
+    pub prefix_: basic_string<i8>,
 }
 
 impl rt::Destroy for StartsWithMatcher_string {
@@ -11365,20 +11318,20 @@ impl rt::Destroy for StartsWithMatcher_string {
 impl StartsWithMatcher_string {
     #[inline]
     pub unsafe fn internal_ctor_StartsWithMatcher_string_ref_bf476(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).prefix_, &raw const (*p1).prefix_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).prefix_, &raw const (*p1).prefix_);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_StartsWithMatcher_string_ref_ea1d0(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).prefix_, &raw const (*p1).prefix_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).prefix_, &raw const (*p1).prefix_);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).prefix_); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).prefix_); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, prefix: *const string) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).prefix_, prefix);
+    pub unsafe fn ctor(this: *mut Self, prefix: *const basic_string<i8>) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).prefix_, prefix);
     }
 
     /// Matches anything that can convert to StringType.
@@ -11386,20 +11339,25 @@ impl StartsWithMatcher_string {
     /// This is a template, not just a plain function with const StringType&,
     /// because StringView has some interfering non-explicit constructors.
     #[inline]
-    pub unsafe fn MatchAndExplain_string(this: *const Self, s: *const string, p2: *mut MatchResultListener) -> bool {
-        rt::local!(s2, string);
-        string::__Cr_ctor_string_ref_366d5(s2, s);
+    pub unsafe fn MatchAndExplain_string(
+        this: *const Self,
+        s: *const basic_string<i8>,
+        p2: *mut MatchResultListener,
+    ) -> bool {
+        rt::local!(s2, basic_string<i8>);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(s2, s);
         let _s2 = rt::guard(s2);
         {
-            rt::temp!(t_1, string);
-            string::__Cr_length_const_f9999(s2) >= string::__Cr_length_const_f9999(&raw const (*this).prefix_)
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::__Cr_length_const_f9999(s2)
+                >= <basic_string<i8>>::__Cr_length_const_f9999(&raw const (*this).prefix_)
                 && op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                     {
-                        string::__Cr_substr_usize_usize_const_bd081(
+                        <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
                             t_1.p(),
                             s2,
                             0,
-                            string::__Cr_length_const_f9999(&raw const (*this).prefix_),
+                            <basic_string<i8>>::__Cr_length_const_f9999(&raw const (*this).prefix_),
                         );
                         t_1.live()
                     },
@@ -11427,7 +11385,7 @@ impl StartsWithMatcher_string {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EndsWithMatcher_string {
-    pub suffix_: string,
+    pub suffix_: basic_string<i8>,
 }
 
 impl rt::Destroy for EndsWithMatcher_string {
@@ -11438,20 +11396,20 @@ impl rt::Destroy for EndsWithMatcher_string {
 impl EndsWithMatcher_string {
     #[inline]
     pub unsafe fn internal_ctor_EndsWithMatcher_string_ref_219eb(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).suffix_, &raw const (*p1).suffix_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).suffix_, &raw const (*p1).suffix_);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_EndsWithMatcher_string_ref_78f27(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).suffix_, &raw const (*p1).suffix_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).suffix_, &raw const (*p1).suffix_);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).suffix_); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).suffix_); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, suffix: *const string) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).suffix_, suffix);
+    pub unsafe fn ctor(this: *mut Self, suffix: *const basic_string<i8>) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).suffix_, suffix);
     }
 
     /// Matches anything that can convert to StringType.
@@ -11459,20 +11417,25 @@ impl EndsWithMatcher_string {
     /// This is a template, not just a plain function with const StringType&,
     /// because StringView has some interfering non-explicit constructors.
     #[inline]
-    pub unsafe fn MatchAndExplain_string(this: *const Self, s: *const string, p2: *mut MatchResultListener) -> bool {
-        rt::local!(s2, string);
-        string::__Cr_ctor_string_ref_366d5(s2, s);
+    pub unsafe fn MatchAndExplain_string(
+        this: *const Self,
+        s: *const basic_string<i8>,
+        p2: *mut MatchResultListener,
+    ) -> bool {
+        rt::local!(s2, basic_string<i8>);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(s2, s);
         let _s2 = rt::guard(s2);
         {
-            rt::temp!(t_1, string);
-            string::__Cr_length_const_f9999(s2) >= string::__Cr_length_const_f9999(&raw const (*this).suffix_)
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::__Cr_length_const_f9999(s2)
+                >= <basic_string<i8>>::__Cr_length_const_f9999(&raw const (*this).suffix_)
                 && op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                     {
-                        string::__Cr_substr_usize_usize_const_bd081(
+                        <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
                             t_1.p(),
                             s2,
-                            string::__Cr_length_const_f9999(s2)
-                                .wrapping_sub(string::__Cr_length_const_f9999(&raw const (*this).suffix_)),
+                            <basic_string<i8>>::__Cr_length_const_f9999(s2)
+                                .wrapping_sub(<basic_string<i8>>::__Cr_length_const_f9999(&raw const (*this).suffix_)),
                             usize::MAX,
                         );
                         t_1.live()
@@ -11558,9 +11521,9 @@ impl AllOfMatcherImpl_Node_ptr {
             if i != 0 {
                 op_shl_char_traits_i8_i8_ptr(os, c") and (".as_ptr());
             }
-            MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
+            <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
                 vector_Matcher_Node_ptr::op_index_const(&raw const (*this).matchers_, i)
-                    as *const MatcherBase<*mut Node, *mut Node>,
+                    as *const MatcherBase<*mut Node>,
                 os,
             );
         }
@@ -11574,9 +11537,9 @@ impl AllOfMatcherImpl_Node_ptr {
             if i != 0 {
                 op_shl_char_traits_i8_i8_ptr(os, c") or (".as_ptr());
             }
-            MatcherBase::<*mut Node, *mut Node>::internal_DescribeNegationTo_ostream_ptr_const_85b07(
+            <MatcherBase<*mut Node>>::internal_DescribeNegationTo_ostream_ptr_const_85b07(
                 vector_Matcher_Node_ptr::op_index_const(&raw const (*this).matchers_, i)
-                    as *const MatcherBase<*mut Node, *mut Node>,
+                    as *const MatcherBase<*mut Node>,
                 os,
             );
         }
@@ -11591,8 +11554,7 @@ impl AllOfMatcherImpl_Node_ptr {
                 vector_Matcher_Node_ptr::begin_const(&raw const (*this).matchers_).__i_,
                 vector_Matcher_Node_ptr::end_const(&raw const (*this).matchers_).__i_,
             ) {
-                if !MatcherBase::<*mut Node, *mut Node>::Matches(matcher as *const MatcherBase<*mut Node, *mut Node>, x)
-                {
+                if !<MatcherBase<*mut Node>>::Matches(matcher as *const MatcherBase<*mut Node>, x) {
                     return false;
                 }
             }
@@ -11601,8 +11563,8 @@ impl AllOfMatcherImpl_Node_ptr {
         // This method uses matcher's explanation when explaining the result.
         // However, if matcher doesn't provide one, this method uses matcher's
         // description.
-        rt::local!(all_match_result, string);
-        string::ctor(all_match_result);
+        rt::local!(all_match_result, basic_string<i8>);
+        <basic_string<i8>>::ctor(all_match_result);
         let _all_match_result = rt::guard(all_match_result);
         let mut success = true;
         for matcher in rt::each(
@@ -11613,23 +11575,23 @@ impl AllOfMatcherImpl_Node_ptr {
             StringMatchResultListener::ctor(slistener);
             let _slistener = rt::guard(slistener);
             // Return explanation for first failed matcher.
-            if !MatcherBase::<*mut Node, *mut Node>::MatchAndExplain(
-                matcher as *const MatcherBase<*mut Node, *mut Node>,
+            if !<MatcherBase<*mut Node>>::MatchAndExplain(
+                matcher as *const MatcherBase<*mut Node>,
                 x,
                 slistener as *mut MatchResultListener,
             ) {
-                let mut explanation = rt::room!(string);
+                let mut explanation = rt::room!(basic_string<i8>);
                 StringMatchResultListener::str_(&raw mut explanation, slistener);
                 let _explanation = rt::guard(&raw mut explanation);
                 if !success {
                     // Already had a failure.
                     MatchResultListener::op_shl::<7>(listener, c", and ".as_ptr() as *const [i8; 7]);
                 }
-                if !string::__Cr_empty_const_672c8(&raw const explanation) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const explanation) {
                     MatchResultListener::op_shl_string(listener, &raw const explanation);
                 } else {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         MatchResultListener::op_shl::<2>(
                             MatchResultListener::op_shl_string(
                                 MatchResultListener::op_shl::<22>(
@@ -11649,21 +11611,21 @@ impl AllOfMatcherImpl_Node_ptr {
                 continue;
             }
             // Keep track of explanations in case all matchers succeed.
-            let mut explanation = rt::room!(string);
+            let mut explanation = rt::room!(basic_string<i8>);
             StringMatchResultListener::str_(&raw mut explanation, slistener);
             let _explanation_2 = rt::guard(&raw mut explanation);
-            if string::__Cr_empty_const_672c8(&raw const explanation) {
+            if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const explanation) {
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     Self::Describe(t_2.p(), this, matcher);
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live());
                 }
             }
-            if string::__Cr_empty_const_672c8(all_match_result) {
-                string::__Cr_op_assign_string_ref_d0e05(all_match_result, &raw const explanation);
-            } else if !string::__Cr_empty_const_672c8(&raw const explanation) {
-                string::op_add_assign_i8_ptr(all_match_result, c", and ".as_ptr());
-                string::op_add_assign_string_ref(all_match_result, &raw const explanation);
+            if <basic_string<i8>>::__Cr_empty_const_672c8(all_match_result) {
+                <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(all_match_result, &raw const explanation);
+            } else if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const explanation) {
+                <basic_string<i8>>::op_add_assign_i8_ptr(all_match_result, c", and ".as_ptr());
+                <basic_string<i8>>::op_add_assign_string_ref(all_match_result, &raw const explanation);
             }
         }
         if success {
@@ -11674,12 +11636,12 @@ impl AllOfMatcherImpl_Node_ptr {
 
     /// Returns matcher description as a string.
     #[inline]
-    pub unsafe fn Describe(ret: *mut string, this: *const Self, matcher: *const Matcher<*mut Node, *mut Node>) {
+    pub unsafe fn Describe(ret: *mut basic_string<i8>, this: *const Self, matcher: *const Matcher<*mut Node>) {
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        MatcherBase::<*mut Node, *mut Node>::internal_DescribeTo_ostream_ptr_const_4da4f(
-            matcher as *const MatcherBase<*mut Node, *mut Node>,
+        <MatcherBase<*mut Node>>::internal_DescribeTo_ostream_ptr_const_4da4f(
+            matcher as *const MatcherBase<*mut Node>,
             MatchResultListener::stream(listener as *mut MatchResultListener),
         );
         StringMatchResultListener::str_(ret, listener);
@@ -11705,8 +11667,8 @@ impl VariadicMatcher_AllOfMatcherImpl_b64e {
 
     #[inline]
     pub unsafe fn new_Matcher_Node_ptr_ref(
-        matchers: *const Matcher<*mut Node, *mut Node>,
-        matchers_2: *const Matcher<*mut Node, *mut Node>,
+        matchers: *const Matcher<*mut Node>,
+        matchers_2: *const Matcher<*mut Node>,
     ) -> Self {
         Self {
             matchers_: tuple_Matcher_Node_ptr_829d::new__And_0_Matcher_Node_ptr_ref(matchers, matchers_2),
@@ -11718,11 +11680,11 @@ impl VariadicMatcher_AllOfMatcherImpl_b64e {
     /// VariadicMatcher<Matcher1, Matcher2...> object to match any type that
     /// all of the provided matchers (Matcher1, Matcher2, ...) can match.
     #[inline]
-    pub unsafe fn to_Matcher_Node_ptr_Node_ptr(ret: *mut Matcher<*mut Node, *mut Node>, this: *const Self) {
+    pub unsafe fn to_Matcher_Node_ptr_Node_ptr(ret: *mut Matcher<*mut Node>, this: *const Self) {
         let mut values = vector_Matcher_Node_ptr::new();
         let _values = rt::guard(&raw mut values);
         Self::CreateVariadicMatcher_Node_ptr_0(this, &raw mut values, rt::zeroed!(integral_constant<usize>));
-        Matcher::<*mut Node, *mut Node>::testing_ctor_MatcherInterface_Node_ptr_ref_ptr_cc6a2(
+        <Matcher<*mut Node>>::testing_ctor_MatcherInterface_Node_ptr_ref_ptr_cc6a2(
             ret,
             rt::new_at(
                 rt::operator_new(size_of::<AllOfMatcherImpl_Node_ptr>()) as *mut AllOfMatcherImpl_Node_ptr,
@@ -11740,7 +11702,7 @@ impl VariadicMatcher_AllOfMatcherImpl_b64e {
         p2: integral_constant<usize>,
     ) {
         {
-            rt::temp!(t_1, Matcher<*mut Node, *mut Node>);
+            rt::temp!(t_1, Matcher<*mut Node>);
             SafeMatcherCast_Node_ptr_Node_ptr(t_1.p(), get_0_39ca(&raw const (*this).matchers_));
             vector_Matcher_Node_ptr::__Cr_push_back_Matcher_Node_ptr_ref_d2a4a(values, t_1.live());
         }
@@ -11754,7 +11716,7 @@ impl VariadicMatcher_AllOfMatcherImpl_b64e {
         p2: integral_constant<usize>,
     ) {
         {
-            rt::temp!(t_1, Matcher<*mut Node, *mut Node>);
+            rt::temp!(t_1, Matcher<*mut Node>);
             SafeMatcherCast_Node_ptr_Node_ptr(t_1.p(), get_1_e9fb(&raw const (*this).matchers_));
             vector_Matcher_Node_ptr::__Cr_push_back_Matcher_Node_ptr_ref_d2a4a(values, t_1.live());
         }
@@ -11797,12 +11759,11 @@ impl VariadicMatcher_AnyOfMatcherImpl_a380 {
         Matcher_string_ref::ctor_MatcherInterface_string_ref_ptr(
             ret,
             rt::new_at(
-                rt::operator_new(size_of::<AnyOfMatcherImpl<*const string, Matcher_string_ref>>())
-                    as *mut AnyOfMatcherImpl<*const string, Matcher_string_ref>,
-                AnyOfMatcherImpl::<*const string, Matcher_string_ref>::new_vector_Matcher_string_ref(
+                rt::operator_new(size_of::<AnyOfMatcherImpl_string_ref>()) as *mut AnyOfMatcherImpl_string_ref,
+                AnyOfMatcherImpl_string_ref::new_vector_Matcher_string_ref(
                     &mut rt::scoped(vector_Matcher_string_ref::__Cr_new_T_8c437(&raw mut values)).0,
                 ),
-            ) as *const MatcherInterface<*const string>,
+            ) as *const MatcherInterface<*const basic_string<i8>>,
         );
     }
 
@@ -11890,12 +11851,11 @@ impl VariadicMatcher_AnyOfMatcherImpl_211b {
         Matcher_string_ref::ctor_MatcherInterface_string_ref_ptr(
             ret,
             rt::new_at(
-                rt::operator_new(size_of::<AnyOfMatcherImpl<*const string, Matcher_string_ref>>())
-                    as *mut AnyOfMatcherImpl<*const string, Matcher_string_ref>,
-                AnyOfMatcherImpl::<*const string, Matcher_string_ref>::new_vector_Matcher_string_ref(
+                rt::operator_new(size_of::<AnyOfMatcherImpl_string_ref>()) as *mut AnyOfMatcherImpl_string_ref,
+                AnyOfMatcherImpl_string_ref::new_vector_Matcher_string_ref(
                     &mut rt::scoped(vector_Matcher_string_ref::__Cr_new_T_8c437(&raw mut values)).0,
                 ),
-            ) as *const MatcherInterface<*const string>,
+            ) as *const MatcherInterface<*const basic_string<i8>>,
         );
     }
 
@@ -11998,7 +11958,16 @@ impl VariadicMatcher_AnyOfMatcherImpl_3442 {
         let mut values = vector_Matcher_TryAbortResult_ref::new();
         let _values = rt::guard(&raw mut values);
         Self::CreateVariadicMatcher_TryAbortResult_ref_0(this, &raw mut values, rt::zeroed!(integral_constant<usize>));
-        Matcher_TryAbortResult_ref::ctor(ret, rt::new_at(rt::operator_new(size_of::<AnyOfMatcherImpl<*const TryAbortResult, Matcher_TryAbortResult_ref>>()) as *mut AnyOfMatcherImpl<*const TryAbortResult, Matcher_TryAbortResult_ref>, AnyOfMatcherImpl::<*const TryAbortResult, Matcher_TryAbortResult_ref>::new_vector_Matcher_TryAbortResult_ref(&mut rt::scoped(vector_Matcher_TryAbortResult_ref::__Cr_new_T_8c437(&raw mut values)).0)) as *const MatcherInterface<*const i32>);
+        Matcher_TryAbortResult_ref::ctor(
+            ret,
+            rt::new_at(
+                rt::operator_new(size_of::<AnyOfMatcherImpl<*const TryAbortResult>>())
+                    as *mut AnyOfMatcherImpl<*const TryAbortResult>,
+                <AnyOfMatcherImpl<*const TryAbortResult>>::new_vector_Matcher_TryAbortResult_ref(
+                    &mut rt::scoped(vector_Matcher_TryAbortResult_ref::__Cr_new_T_8c437(&raw mut values)).0,
+                ),
+            ) as *const MatcherInterface<*const i32>,
+        );
     }
 
     #[inline]
@@ -12177,8 +12146,8 @@ impl AnyOfMatcherImpl<*const i32, Matcher_i32_ref> {
         // This method uses matcher's explanation when explaining the result.
         // However, if matcher doesn't provide one, this method uses matcher's
         // description.
-        rt::local!(no_match_result, string);
-        string::ctor(no_match_result);
+        rt::local!(no_match_result, basic_string<i8>);
+        <basic_string<i8>>::ctor(no_match_result);
         let _no_match_result = rt::guard(no_match_result);
         for matcher in rt::each(
             vector_Matcher_i32_ref::begin_const(&raw const (*this).matchers_).__i_,
@@ -12193,14 +12162,14 @@ impl AnyOfMatcherImpl<*const i32, Matcher_i32_ref> {
                 x,
                 slistener as *mut MatchResultListener,
             ) {
-                let mut explanation = rt::room!(string);
+                let mut explanation = rt::room!(basic_string<i8>);
                 StringMatchResultListener::str_(&raw mut explanation, slistener);
                 let _explanation = rt::guard(&raw mut explanation);
-                if !string::__Cr_empty_const_672c8(&raw const explanation) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const explanation) {
                     MatchResultListener::op_shl_string(listener, &raw const explanation);
                 } else {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         MatchResultListener::op_shl::<2>(
                             MatchResultListener::op_shl_string(
                                 MatchResultListener::op_shl::<16>(
@@ -12219,21 +12188,21 @@ impl AnyOfMatcherImpl<*const i32, Matcher_i32_ref> {
                 return true;
             }
             // Keep track of explanations in case there is no match.
-            let mut explanation = rt::room!(string);
+            let mut explanation = rt::room!(basic_string<i8>);
             StringMatchResultListener::str_(&raw mut explanation, slistener);
             let _explanation_2 = rt::guard(&raw mut explanation);
-            if string::__Cr_empty_const_672c8(&raw const explanation) {
+            if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const explanation) {
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     Self::DescribeNegation(t_2.p(), this, matcher);
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live());
                 }
             }
-            if string::__Cr_empty_const_672c8(no_match_result) {
-                string::__Cr_op_assign_string_ref_d0e05(no_match_result, &raw const explanation);
-            } else if !string::__Cr_empty_const_672c8(&raw const explanation) {
-                string::op_add_assign_i8_ptr(no_match_result, c", and ".as_ptr());
-                string::op_add_assign_string_ref(no_match_result, &raw const explanation);
+            if <basic_string<i8>>::__Cr_empty_const_672c8(no_match_result) {
+                <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(no_match_result, &raw const explanation);
+            } else if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const explanation) {
+                <basic_string<i8>>::op_add_assign_i8_ptr(no_match_result, c", and ".as_ptr());
+                <basic_string<i8>>::op_add_assign_string_ref(no_match_result, &raw const explanation);
             }
         }
         MatchResultListener::op_shl_string(listener, no_match_result);
@@ -12242,7 +12211,7 @@ impl AnyOfMatcherImpl<*const i32, Matcher_i32_ref> {
 
     /// Returns matcher description as a string.
     #[inline]
-    pub unsafe fn Describe(ret: *mut string, this: *const Self, matcher: *const Matcher_i32_ref) {
+    pub unsafe fn Describe(ret: *mut basic_string<i8>, this: *const Self, matcher: *const Matcher_i32_ref) {
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
@@ -12254,7 +12223,7 @@ impl AnyOfMatcherImpl<*const i32, Matcher_i32_ref> {
     }
 
     #[inline]
-    pub unsafe fn DescribeNegation(ret: *mut string, this: *const Self, matcher: *const Matcher_i32_ref) {
+    pub unsafe fn DescribeNegation(ret: *mut basic_string<i8>, this: *const Self, matcher: *const Matcher_i32_ref) {
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
@@ -12266,36 +12235,36 @@ impl AnyOfMatcherImpl<*const i32, Matcher_i32_ref> {
     }
 }
 
-pub static AnyOfMatcherImpl_string_ref_VTABLE: rt::Const<(
-    rt::VTable<AnyOfMatcherImpl_vtable<*const string, Matcher_string_ref>>,
-)> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: AnyOfMatcherImpl_vtable::<*const string, Matcher_string_ref> {
-        destroy: AnyOfMatcherImpl::<*const string, Matcher_string_ref>::internal_dtor_e3e2f,
-        delete: |p0| unsafe {
-            AnyOfMatcherImpl::<*const string, Matcher_string_ref>::internal_dtor_e3e2f(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static AnyOfMatcherImpl_string_ref_VTABLE: rt::Const<(rt::VTable<AnyOfMatcherImpl_string_ref_vtable>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: AnyOfMatcherImpl_string_ref_vtable {
+            destroy: AnyOfMatcherImpl_string_ref::internal_dtor_e3e2f,
+            delete: |p0| unsafe {
+                AnyOfMatcherImpl_string_ref::internal_dtor_e3e2f(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            DescribeTo: AnyOfMatcherImpl_string_ref::internal_DescribeTo_ostream_ptr_const_bd76b,
+            DescribeNegationTo: AnyOfMatcherImpl_string_ref::internal_DescribeNegationTo_ostream_ptr_const_560c8,
+            MatchAndExplain: AnyOfMatcherImpl_string_ref::MatchAndExplain_string_ref,
         },
-        DescribeTo: AnyOfMatcherImpl::<*const string, Matcher_string_ref>::internal_DescribeTo_ostream_ptr_const_bd76b,
-        DescribeNegationTo:
-            AnyOfMatcherImpl::<*const string, Matcher_string_ref>::internal_DescribeNegationTo_ostream_ptr_const_560c8,
-        MatchAndExplain: AnyOfMatcherImpl::<*const string, Matcher_string_ref>::MatchAndExplain_string_ref,
-    },
-},));
+    },));
 
-impl AnyOfMatcherImpl<*const string, Matcher_string_ref> {
+impl AnyOfMatcherImpl_string_ref {
     #[inline]
     pub unsafe fn internal_dtor_e3e2f(this: *mut Self) {
         (*this).base.base.vptr = &raw const AnyOfMatcherImpl_string_ref_VTABLE.0.0.slots as *const rt::Table;
         vector_Matcher_string_ref::__Cr_dtor_f8a6f(&raw mut (*this).matchers_);
-        MatcherInterface::<*const string>::testing_dtor_6dda5(this as *mut MatcherInterface<*const string>);
+        MatcherInterface::<*const basic_string<i8>>::testing_dtor_6dda5(
+            this as *mut MatcherInterface<*const basic_string<i8>>,
+        );
     }
 
     #[inline]
     pub unsafe fn new_vector_Matcher_string_ref(matchers: *mut vector_Matcher_string_ref) -> Self {
         let mut this = Self {
-            base: MatcherInterface::<*const string>::testing_new_ba011(),
+            base: MatcherInterface::<*const basic_string<i8>>::testing_new_ba011(),
             matchers_: vector_Matcher_string_ref::__Cr_new_T_8c437(matchers),
             _of: std::marker::PhantomData,
         };
@@ -12310,9 +12279,9 @@ impl AnyOfMatcherImpl<*const string, Matcher_string_ref> {
             if i != 0 {
                 op_shl_char_traits_i8_i8_ptr(os, c") or (".as_ptr());
             }
-            MatcherBase::<*const string, string>::internal_DescribeTo_ostream_ptr_const_16874(
+            MatcherBase_string_ref::internal_DescribeTo_ostream_ptr_const_16874(
                 vector_Matcher_string_ref::op_index_const(&raw const (*this).matchers_, i)
-                    as *const MatcherBase<*const string, string>,
+                    as *const MatcherBase_string_ref,
                 os,
             );
         }
@@ -12326,9 +12295,9 @@ impl AnyOfMatcherImpl<*const string, Matcher_string_ref> {
             if i != 0 {
                 op_shl_char_traits_i8_i8_ptr(os, c") and (".as_ptr());
             }
-            MatcherBase::<*const string, string>::internal_DescribeNegationTo_ostream_ptr_const_62e5b(
+            MatcherBase_string_ref::internal_DescribeNegationTo_ostream_ptr_const_62e5b(
                 vector_Matcher_string_ref::op_index_const(&raw const (*this).matchers_, i)
-                    as *const MatcherBase<*const string, string>,
+                    as *const MatcherBase_string_ref,
                 os,
             );
         }
@@ -12338,7 +12307,7 @@ impl AnyOfMatcherImpl<*const string, Matcher_string_ref> {
     #[inline]
     pub unsafe fn MatchAndExplain_string_ref(
         this: *const Self,
-        x: *const string,
+        x: *const basic_string<i8>,
         listener: *mut MatchResultListener,
     ) -> bool {
         if !MatchResultListener::IsInterested(listener) {
@@ -12347,10 +12316,7 @@ impl AnyOfMatcherImpl<*const string, Matcher_string_ref> {
                 vector_Matcher_string_ref::begin_const(&raw const (*this).matchers_).__i_,
                 vector_Matcher_string_ref::end_const(&raw const (*this).matchers_).__i_,
             ) {
-                if MatcherBase::<*const string, string>::Matches(
-                    matcher as *const MatcherBase<*const string, string>,
-                    x,
-                ) {
+                if MatcherBase_string_ref::Matches(matcher as *const MatcherBase_string_ref, x) {
                     return true;
                 }
             }
@@ -12359,8 +12325,8 @@ impl AnyOfMatcherImpl<*const string, Matcher_string_ref> {
         // This method uses matcher's explanation when explaining the result.
         // However, if matcher doesn't provide one, this method uses matcher's
         // description.
-        rt::local!(no_match_result, string);
-        string::ctor(no_match_result);
+        rt::local!(no_match_result, basic_string<i8>);
+        <basic_string<i8>>::ctor(no_match_result);
         let _no_match_result = rt::guard(no_match_result);
         for matcher in rt::each(
             vector_Matcher_string_ref::begin_const(&raw const (*this).matchers_).__i_,
@@ -12370,19 +12336,19 @@ impl AnyOfMatcherImpl<*const string, Matcher_string_ref> {
             StringMatchResultListener::ctor(slistener);
             let _slistener = rt::guard(slistener);
             // Return explanation for first match.
-            if MatcherBase::<*const string, string>::MatchAndExplain(
-                matcher as *const MatcherBase<*const string, string>,
+            if MatcherBase_string_ref::MatchAndExplain(
+                matcher as *const MatcherBase_string_ref,
                 x,
                 slistener as *mut MatchResultListener,
             ) {
-                let mut explanation = rt::room!(string);
+                let mut explanation = rt::room!(basic_string<i8>);
                 StringMatchResultListener::str_(&raw mut explanation, slistener);
                 let _explanation = rt::guard(&raw mut explanation);
-                if !string::__Cr_empty_const_672c8(&raw const explanation) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const explanation) {
                     MatchResultListener::op_shl_string(listener, &raw const explanation);
                 } else {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         MatchResultListener::op_shl::<2>(
                             MatchResultListener::op_shl_string(
                                 MatchResultListener::op_shl::<16>(
@@ -12401,21 +12367,21 @@ impl AnyOfMatcherImpl<*const string, Matcher_string_ref> {
                 return true;
             }
             // Keep track of explanations in case there is no match.
-            let mut explanation = rt::room!(string);
+            let mut explanation = rt::room!(basic_string<i8>);
             StringMatchResultListener::str_(&raw mut explanation, slistener);
             let _explanation_2 = rt::guard(&raw mut explanation);
-            if string::__Cr_empty_const_672c8(&raw const explanation) {
+            if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const explanation) {
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     Self::DescribeNegation_Matcher_string_ref_ref(t_2.p(), this, matcher);
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live());
                 }
             }
-            if string::__Cr_empty_const_672c8(no_match_result) {
-                string::__Cr_op_assign_string_ref_d0e05(no_match_result, &raw const explanation);
-            } else if !string::__Cr_empty_const_672c8(&raw const explanation) {
-                string::op_add_assign_i8_ptr(no_match_result, c", and ".as_ptr());
-                string::op_add_assign_string_ref(no_match_result, &raw const explanation);
+            if <basic_string<i8>>::__Cr_empty_const_672c8(no_match_result) {
+                <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(no_match_result, &raw const explanation);
+            } else if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const explanation) {
+                <basic_string<i8>>::op_add_assign_i8_ptr(no_match_result, c", and ".as_ptr());
+                <basic_string<i8>>::op_add_assign_string_ref(no_match_result, &raw const explanation);
             }
         }
         MatchResultListener::op_shl_string(listener, no_match_result);
@@ -12424,15 +12390,15 @@ impl AnyOfMatcherImpl<*const string, Matcher_string_ref> {
 
     #[inline]
     pub unsafe fn Describe_Matcher_string_ref_ref(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         this: *const Self,
         matcher: *const Matcher_string_ref,
     ) {
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        MatcherBase::<*const string, string>::internal_DescribeTo_ostream_ptr_const_16874(
-            matcher as *const MatcherBase<*const string, string>,
+        MatcherBase_string_ref::internal_DescribeTo_ostream_ptr_const_16874(
+            matcher as *const MatcherBase_string_ref,
             MatchResultListener::stream(listener as *mut MatchResultListener),
         );
         StringMatchResultListener::str_(ret, listener);
@@ -12440,29 +12406,40 @@ impl AnyOfMatcherImpl<*const string, Matcher_string_ref> {
 
     #[inline]
     pub unsafe fn DescribeNegation_Matcher_string_ref_ref(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         this: *const Self,
         matcher: *const Matcher_string_ref,
     ) {
         rt::local!(listener, StringMatchResultListener);
         StringMatchResultListener::ctor(listener);
         let _listener = rt::guard(listener);
-        MatcherBase::<*const string, string>::internal_DescribeNegationTo_ostream_ptr_const_62e5b(
-            matcher as *const MatcherBase<*const string, string>,
+        MatcherBase_string_ref::internal_DescribeNegationTo_ostream_ptr_const_62e5b(
+            matcher as *const MatcherBase_string_ref,
             MatchResultListener::stream(listener as *mut MatchResultListener),
         );
         StringMatchResultListener::str_(ret, listener);
     }
 }
 
-pub static AnyOfMatcherImpl_TryAbortResult_ref_VTABLE: rt::Const<(rt::VTable<AnyOfMatcherImpl_vtable<*const TryAbortResult, Matcher_TryAbortResult_ref>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: AnyOfMatcherImpl_vtable::<*const TryAbortResult, Matcher_TryAbortResult_ref> { destroy: AnyOfMatcherImpl::<*const TryAbortResult, Matcher_TryAbortResult_ref>::internal_dtor_3e861, delete: |p0| unsafe {
-        AnyOfMatcherImpl::<*const TryAbortResult, Matcher_TryAbortResult_ref>::internal_dtor_3e861(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, DescribeTo: AnyOfMatcherImpl::<*const TryAbortResult, Matcher_TryAbortResult_ref>::internal_DescribeTo_ostream_ptr_const_ff2fe, DescribeNegationTo: AnyOfMatcherImpl::<*const TryAbortResult, Matcher_TryAbortResult_ref>::internal_DescribeNegationTo_ostream_ptr_const_8e73a, MatchAndExplain: AnyOfMatcherImpl::<*const TryAbortResult, Matcher_TryAbortResult_ref>::MatchAndExplain_TryAbortResult_ref } },
-));
+pub static AnyOfMatcherImpl_TryAbortResult_ref_VTABLE: rt::Const<(
+    rt::VTable<AnyOfMatcherImpl_vtable<*const TryAbortResult>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: AnyOfMatcherImpl_vtable::<*const TryAbortResult, Matcher_TryAbortResult_ref> {
+        destroy: <AnyOfMatcherImpl<*const TryAbortResult>>::internal_dtor_3e861,
+        delete: |p0| unsafe {
+            <AnyOfMatcherImpl<*const TryAbortResult>>::internal_dtor_3e861(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        DescribeTo: <AnyOfMatcherImpl<*const TryAbortResult>>::internal_DescribeTo_ostream_ptr_const_ff2fe,
+        DescribeNegationTo:
+            <AnyOfMatcherImpl<*const TryAbortResult>>::internal_DescribeNegationTo_ostream_ptr_const_8e73a,
+        MatchAndExplain: <AnyOfMatcherImpl<*const TryAbortResult>>::MatchAndExplain_TryAbortResult_ref,
+    },
+},));
 
-impl AnyOfMatcherImpl<*const TryAbortResult, Matcher_TryAbortResult_ref> {
+impl AnyOfMatcherImpl<*const TryAbortResult> {
     #[inline]
     pub unsafe fn internal_dtor_3e861(this: *mut Self) {
         (*this).base.base.vptr = &raw const AnyOfMatcherImpl_TryAbortResult_ref_VTABLE.0.0.slots as *const rt::Table;
@@ -12534,8 +12511,8 @@ impl AnyOfMatcherImpl<*const TryAbortResult, Matcher_TryAbortResult_ref> {
         // This method uses matcher's explanation when explaining the result.
         // However, if matcher doesn't provide one, this method uses matcher's
         // description.
-        rt::local!(no_match_result, string);
-        string::ctor(no_match_result);
+        rt::local!(no_match_result, basic_string<i8>);
+        <basic_string<i8>>::ctor(no_match_result);
         let _no_match_result = rt::guard(no_match_result);
         for matcher in rt::each(
             vector_Matcher_TryAbortResult_ref::begin_const(&raw const (*this).matchers_).__i_,
@@ -12550,14 +12527,14 @@ impl AnyOfMatcherImpl<*const TryAbortResult, Matcher_TryAbortResult_ref> {
                 x,
                 slistener as *mut MatchResultListener,
             ) {
-                let mut explanation = rt::room!(string);
+                let mut explanation = rt::room!(basic_string<i8>);
                 StringMatchResultListener::str_(&raw mut explanation, slistener);
                 let _explanation = rt::guard(&raw mut explanation);
-                if !string::__Cr_empty_const_672c8(&raw const explanation) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const explanation) {
                     MatchResultListener::op_shl_string(listener, &raw const explanation);
                 } else {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         MatchResultListener::op_shl::<2>(
                             MatchResultListener::op_shl_string(
                                 MatchResultListener::op_shl::<16>(
@@ -12576,21 +12553,21 @@ impl AnyOfMatcherImpl<*const TryAbortResult, Matcher_TryAbortResult_ref> {
                 return true;
             }
             // Keep track of explanations in case there is no match.
-            let mut explanation = rt::room!(string);
+            let mut explanation = rt::room!(basic_string<i8>);
             StringMatchResultListener::str_(&raw mut explanation, slistener);
             let _explanation_2 = rt::guard(&raw mut explanation);
-            if string::__Cr_empty_const_672c8(&raw const explanation) {
+            if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const explanation) {
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     Self::DescribeNegation_Matcher_TryAbortResult_ref_ref(t_2.p(), this, matcher);
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live());
                 }
             }
-            if string::__Cr_empty_const_672c8(no_match_result) {
-                string::__Cr_op_assign_string_ref_d0e05(no_match_result, &raw const explanation);
-            } else if !string::__Cr_empty_const_672c8(&raw const explanation) {
-                string::op_add_assign_i8_ptr(no_match_result, c", and ".as_ptr());
-                string::op_add_assign_string_ref(no_match_result, &raw const explanation);
+            if <basic_string<i8>>::__Cr_empty_const_672c8(no_match_result) {
+                <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(no_match_result, &raw const explanation);
+            } else if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const explanation) {
+                <basic_string<i8>>::op_add_assign_i8_ptr(no_match_result, c", and ".as_ptr());
+                <basic_string<i8>>::op_add_assign_string_ref(no_match_result, &raw const explanation);
             }
         }
         MatchResultListener::op_shl_string(listener, no_match_result);
@@ -12599,7 +12576,7 @@ impl AnyOfMatcherImpl<*const TryAbortResult, Matcher_TryAbortResult_ref> {
 
     #[inline]
     pub unsafe fn Describe_Matcher_TryAbortResult_ref_ref(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         this: *const Self,
         matcher: *const Matcher_TryAbortResult_ref,
     ) {
@@ -12615,7 +12592,7 @@ impl AnyOfMatcherImpl<*const TryAbortResult, Matcher_TryAbortResult_ref> {
 
     #[inline]
     pub unsafe fn DescribeNegation_Matcher_TryAbortResult_ref_ref(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         this: *const Self,
         matcher: *const Matcher_TryAbortResult_ref,
     ) {
@@ -12721,8 +12698,8 @@ impl AnyOfMatcherImpl_Node_ptr_ref {
         // This method uses matcher's explanation when explaining the result.
         // However, if matcher doesn't provide one, this method uses matcher's
         // description.
-        rt::local!(no_match_result, string);
-        string::ctor(no_match_result);
+        rt::local!(no_match_result, basic_string<i8>);
+        <basic_string<i8>>::ctor(no_match_result);
         let _no_match_result = rt::guard(no_match_result);
         for matcher in rt::each(
             vector_Matcher_Node_ptr_ref::begin_const(&raw const (*this).matchers_).__i_,
@@ -12737,14 +12714,14 @@ impl AnyOfMatcherImpl_Node_ptr_ref {
                 x,
                 slistener as *mut MatchResultListener,
             ) {
-                let mut explanation = rt::room!(string);
+                let mut explanation = rt::room!(basic_string<i8>);
                 StringMatchResultListener::str_(&raw mut explanation, slistener);
                 let _explanation = rt::guard(&raw mut explanation);
-                if !string::__Cr_empty_const_672c8(&raw const explanation) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const explanation) {
                     MatchResultListener::op_shl_string(listener, &raw const explanation);
                 } else {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         MatchResultListener::op_shl::<2>(
                             MatchResultListener::op_shl_string(
                                 MatchResultListener::op_shl::<16>(
@@ -12763,21 +12740,21 @@ impl AnyOfMatcherImpl_Node_ptr_ref {
                 return true;
             }
             // Keep track of explanations in case there is no match.
-            let mut explanation = rt::room!(string);
+            let mut explanation = rt::room!(basic_string<i8>);
             StringMatchResultListener::str_(&raw mut explanation, slistener);
             let _explanation_2 = rt::guard(&raw mut explanation);
-            if string::__Cr_empty_const_672c8(&raw const explanation) {
+            if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const explanation) {
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     Self::DescribeNegation_Matcher_Node_ptr_ref_ref(t_2.p(), this, matcher);
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut explanation, t_2.live());
                 }
             }
-            if string::__Cr_empty_const_672c8(no_match_result) {
-                string::__Cr_op_assign_string_ref_d0e05(no_match_result, &raw const explanation);
-            } else if !string::__Cr_empty_const_672c8(&raw const explanation) {
-                string::op_add_assign_i8_ptr(no_match_result, c", and ".as_ptr());
-                string::op_add_assign_string_ref(no_match_result, &raw const explanation);
+            if <basic_string<i8>>::__Cr_empty_const_672c8(no_match_result) {
+                <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(no_match_result, &raw const explanation);
+            } else if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const explanation) {
+                <basic_string<i8>>::op_add_assign_i8_ptr(no_match_result, c", and ".as_ptr());
+                <basic_string<i8>>::op_add_assign_string_ref(no_match_result, &raw const explanation);
             }
         }
         MatchResultListener::op_shl_string(listener, no_match_result);
@@ -12786,7 +12763,7 @@ impl AnyOfMatcherImpl_Node_ptr_ref {
 
     #[inline]
     pub unsafe fn Describe_Matcher_Node_ptr_ref_ref(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         this: *const Self,
         matcher: *const Matcher<*const *mut Node, *mut Node>,
     ) {
@@ -12802,7 +12779,7 @@ impl AnyOfMatcherImpl_Node_ptr_ref {
 
     #[inline]
     pub unsafe fn DescribeNegation_Matcher_Node_ptr_ref_ref(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         this: *const Self,
         matcher: *const Matcher<*const *mut Node, *mut Node>,
     ) {
@@ -12819,20 +12796,22 @@ impl AnyOfMatcherImpl_Node_ptr_ref {
 
 /// For implementing ASSERT_THAT() and EXPECT_THAT().  The template
 /// argument M must be a type that can be converted to a matcher.
-impl rt::Destroy for PredicateFormatterFromMatcher<string> {
+impl rt::Destroy for PredicateFormatterFromMatcher<basic_string<i8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PredicateFormatterFromMatcher<string>) {
-        PredicateFormatterFromMatcher::<string>::internal_dtor_bdcfc(this)
+    unsafe fn destroy(this: *mut PredicateFormatterFromMatcher<basic_string<i8>>) {
+        PredicateFormatterFromMatcher::<basic_string<i8>>::internal_dtor_bdcfc(this)
     }
 }
 
-impl PredicateFormatterFromMatcher<string> {
+impl PredicateFormatterFromMatcher<basic_string<i8>> {
     #[inline]
-    pub unsafe fn internal_dtor_bdcfc(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).matcher_); }
+    pub unsafe fn internal_dtor_bdcfc(this: *mut Self) {
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).matcher_);
+    }
 
     #[inline]
-    pub unsafe fn ctor_string(this: *mut Self, m: *mut string) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).matcher_, m);
+    pub unsafe fn ctor_string(this: *mut Self, m: *mut basic_string<i8>) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).matcher_, m);
     }
 
     /// This template () operator allows a PredicateFormatterFromMatcher
@@ -12843,7 +12822,7 @@ impl PredicateFormatterFromMatcher<string> {
         ret: *mut AssertionResult,
         this: *const Self,
         value_text: *const i8,
-        x: *const string,
+        x: *const basic_string<i8>,
     ) {
         // We convert matcher_ to a Matcher<const T&> *now* instead of
         // when the PredicateFormatterFromMatcher object was constructed,
@@ -12861,7 +12840,7 @@ impl PredicateFormatterFromMatcher<string> {
         let _matcher = rt::guard(&raw mut matcher);
         // The expected path here is that the matcher should match (i.e. that most
         // tests pass) so optimize for this case.
-        if MatcherBase::<*const string, string>::Matches(&raw const matcher.base, x) {
+        if MatcherBase_string_ref::Matches(&raw const matcher.base, x) {
             AssertionSuccess(ret);
             return;
         }
@@ -12878,7 +12857,7 @@ impl PredicateFormatterFromMatcher<string> {
             ),
             c"Expected: ".as_ptr(),
         );
-        MatcherBase::<*const string, string>::internal_DescribeTo_ostream_ptr_const_16874(
+        MatcherBase_string_ref::internal_DescribeTo_ostream_ptr_const_16874(
             &raw const matcher.base,
             (ss as *mut u8).add(16) as *mut ostream,
         );
@@ -12894,7 +12873,7 @@ impl PredicateFormatterFromMatcher<string> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -12905,7 +12884,7 @@ impl PredicateFormatterFromMatcher<string> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -12918,22 +12897,22 @@ impl PredicateFormatterFromMatcher<string> {
     }
 }
 
-impl rt::Destroy for PredicateFormatterFromMatcher_Matcher_Node_ptr {
+impl rt::Destroy for PredicateFormatterFromMatcher<Matcher<*mut Node>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PredicateFormatterFromMatcher_Matcher_Node_ptr) {
-        PredicateFormatterFromMatcher_Matcher_Node_ptr::internal_dtor_5d64a(this)
+    unsafe fn destroy(this: *mut PredicateFormatterFromMatcher<Matcher<*mut Node>>) {
+        PredicateFormatterFromMatcher::<Matcher<*mut Node>>::internal_dtor_5d64a(this)
     }
 }
 
-impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
+impl PredicateFormatterFromMatcher<Matcher<*mut Node>> {
     #[inline]
     pub unsafe fn internal_dtor_5d64a(this: *mut Self) {
-        Matcher::<*mut Node, *mut Node>::testing_dtor_e5e6e(&raw mut (*this).matcher_);
+        <Matcher<*mut Node>>::testing_dtor_e5e6e(&raw mut (*this).matcher_);
     }
 
     #[inline]
-    pub unsafe fn new_Matcher_Node_ptr(m: *mut Matcher<*mut Node, *mut Node>) -> Self {
-        Self { matcher_: Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_171d8(m) }
+    pub unsafe fn new_Matcher_Node_ptr(m: *mut Matcher<*mut Node>) -> Self {
+        Self { matcher_: <Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_171d8(m) }
     }
 
     #[inline]
@@ -12996,7 +12975,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -13007,7 +12986,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -13079,7 +13058,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -13090,7 +13069,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -13162,7 +13141,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -13173,7 +13152,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -13245,7 +13224,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -13256,7 +13235,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -13328,7 +13307,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -13339,7 +13318,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -13411,7 +13390,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -13422,7 +13401,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -13494,7 +13473,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -13505,7 +13484,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -13574,7 +13553,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -13585,7 +13564,7 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -13598,22 +13577,22 @@ impl PredicateFormatterFromMatcher_Matcher_Node_ptr {
     }
 }
 
-impl rt::Destroy for PredicateFormatterFromMatcher_Matcher_Status {
+impl rt::Destroy for PredicateFormatterFromMatcher<Matcher<Status>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PredicateFormatterFromMatcher_Matcher_Status) {
-        PredicateFormatterFromMatcher_Matcher_Status::internal_dtor_77dcc(this)
+    unsafe fn destroy(this: *mut PredicateFormatterFromMatcher<Matcher<Status>>) {
+        PredicateFormatterFromMatcher::<Matcher<Status>>::internal_dtor_77dcc(this)
     }
 }
 
-impl PredicateFormatterFromMatcher_Matcher_Status {
+impl PredicateFormatterFromMatcher<Matcher<Status>> {
     #[inline]
     pub unsafe fn internal_dtor_77dcc(this: *mut Self) {
-        Matcher::<Status, Status>::testing_dtor_7adda(&raw mut (*this).matcher_);
+        <Matcher<Status>>::testing_dtor_7adda(&raw mut (*this).matcher_);
     }
 
     #[inline]
-    pub unsafe fn new_Matcher_Status(m: *mut Matcher<Status, Status>) -> Self {
-        Self { matcher_: Matcher::<Status, Status>::testing_new_Matcher_Status_ref_12767(m) }
+    pub unsafe fn new_Matcher_Status(m: *mut Matcher<Status>) -> Self {
+        Self { matcher_: <Matcher<Status>>::testing_new_Matcher_Status_ref_12767(m) }
     }
 
     #[inline]
@@ -13667,7 +13646,7 @@ impl PredicateFormatterFromMatcher_Matcher_Status {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -13678,7 +13657,7 @@ impl PredicateFormatterFromMatcher_Matcher_Status {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -13720,7 +13699,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<EndsWithMatcher_string>> {
         ret: *mut AssertionResult,
         this: *const Self,
         value_text: *const i8,
-        x: *const string,
+        x: *const basic_string<i8>,
     ) {
         // We convert matcher_ to a Matcher<const T&> *now* instead of
         // when the PredicateFormatterFromMatcher object was constructed,
@@ -13738,7 +13717,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<EndsWithMatcher_string>> {
         let _matcher = rt::guard(&raw mut matcher);
         // The expected path here is that the matcher should match (i.e. that most
         // tests pass) so optimize for this case.
-        if MatcherBase::<*const string, string>::Matches(&raw const matcher.base, x) {
+        if MatcherBase_string_ref::Matches(&raw const matcher.base, x) {
             AssertionSuccess(ret);
             return;
         }
@@ -13755,7 +13734,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<EndsWithMatcher_string>> {
             ),
             c"Expected: ".as_ptr(),
         );
-        MatcherBase::<*const string, string>::internal_DescribeTo_ostream_ptr_const_16874(
+        MatcherBase_string_ref::internal_DescribeTo_ostream_ptr_const_16874(
             &raw const matcher.base,
             (ss as *mut u8).add(16) as *mut ostream,
         );
@@ -13771,7 +13750,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<EndsWithMatcher_string>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -13782,7 +13761,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<EndsWithMatcher_string>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -13821,7 +13800,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>> 
         ret: *mut AssertionResult,
         this: *const Self,
         value_text: *const i8,
-        x: *const string,
+        x: *const basic_string<i8>,
     ) {
         // We convert matcher_ to a Matcher<const T&> *now* instead of
         // when the PredicateFormatterFromMatcher object was constructed,
@@ -13839,7 +13818,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>> 
         let _matcher = rt::guard(&raw mut matcher);
         // The expected path here is that the matcher should match (i.e. that most
         // tests pass) so optimize for this case.
-        if MatcherBase::<*const string, string>::Matches(&raw const matcher.base, x) {
+        if MatcherBase_string_ref::Matches(&raw const matcher.base, x) {
             AssertionSuccess(ret);
             return;
         }
@@ -13856,7 +13835,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>> 
             ),
             c"Expected: ".as_ptr(),
         );
-        MatcherBase::<*const string, string>::internal_DescribeTo_ostream_ptr_const_16874(
+        MatcherBase_string_ref::internal_DescribeTo_ostream_ptr_const_16874(
             &raw const matcher.base,
             (ss as *mut u8).add(16) as *mut ostream,
         );
@@ -13872,7 +13851,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>> 
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -13883,7 +13862,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<HasSubstrMatcher_string>> 
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -13925,7 +13904,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<StartsWithMatcher_string>>
         ret: *mut AssertionResult,
         this: *const Self,
         value_text: *const i8,
-        x: *const string,
+        x: *const basic_string<i8>,
     ) {
         // We convert matcher_ to a Matcher<const T&> *now* instead of
         // when the PredicateFormatterFromMatcher object was constructed,
@@ -13943,7 +13922,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<StartsWithMatcher_string>>
         let _matcher = rt::guard(&raw mut matcher);
         // The expected path here is that the matcher should match (i.e. that most
         // tests pass) so optimize for this case.
-        if MatcherBase::<*const string, string>::Matches(&raw const matcher.base, x) {
+        if MatcherBase_string_ref::Matches(&raw const matcher.base, x) {
             AssertionSuccess(ret);
             return;
         }
@@ -13960,7 +13939,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<StartsWithMatcher_string>>
             ),
             c"Expected: ".as_ptr(),
         );
-        MatcherBase::<*const string, string>::internal_DescribeTo_ostream_ptr_const_16874(
+        MatcherBase_string_ref::internal_DescribeTo_ostream_ptr_const_16874(
             &raw const matcher.base,
             (ss as *mut u8).add(16) as *mut ostream,
         );
@@ -13976,7 +13955,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<StartsWithMatcher_string>>
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -13987,7 +13966,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<StartsWithMatcher_string>>
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -14075,7 +14054,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<StrEqualityMatcher_string>
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -14086,7 +14065,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<StrEqualityMatcher_string>
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -14127,20 +14106,22 @@ impl rt::Destroy for PredicateFormatterFromMatcher<ElementsAreArrayMatcher<*mut 
     }
 }
 
-impl rt::Destroy for PredicateFormatterFromMatcher<EqMatcher<string>> {
+impl rt::Destroy for PredicateFormatterFromMatcher_EqMatcher_string {
     #[inline(always)]
-    unsafe fn destroy(this: *mut PredicateFormatterFromMatcher<EqMatcher<string>>) {
-        PredicateFormatterFromMatcher::<EqMatcher<string>>::internal_dtor_21430(this)
+    unsafe fn destroy(this: *mut PredicateFormatterFromMatcher_EqMatcher_string) {
+        PredicateFormatterFromMatcher_EqMatcher_string::internal_dtor_21430(this)
     }
 }
 
-impl PredicateFormatterFromMatcher<EqMatcher<string>> {
+impl PredicateFormatterFromMatcher_EqMatcher_string {
     #[inline]
-    pub unsafe fn internal_dtor_21430(this: *mut Self) { EqMatcher::<string>::dtor(&raw mut (*this).matcher_); }
+    pub unsafe fn internal_dtor_21430(this: *mut Self) {
+        EqMatcher::<basic_string<i8>>::dtor(&raw mut (*this).matcher_);
+    }
 
     #[inline]
-    pub unsafe fn ctor_EqMatcher_string(this: *mut Self, m: *mut EqMatcher<string>) {
-        EqMatcher::<string>::internal_ctor_EqMatcher_string_ref_610a6(&raw mut (*this).matcher_, m);
+    pub unsafe fn ctor_EqMatcher_string(this: *mut Self, m: *mut EqMatcher<basic_string<i8>>) {
+        EqMatcher::<basic_string<i8>>::internal_ctor_EqMatcher_string_ref_610a6(&raw mut (*this).matcher_, m);
     }
 
     #[inline]
@@ -14148,7 +14129,7 @@ impl PredicateFormatterFromMatcher<EqMatcher<string>> {
         ret: *mut AssertionResult,
         this: *const Self,
         value_text: *const i8,
-        x: *const string,
+        x: *const basic_string<i8>,
     ) {
         // We convert matcher_ to a Matcher<const T&> *now* instead of
         // when the PredicateFormatterFromMatcher object was constructed,
@@ -14166,7 +14147,7 @@ impl PredicateFormatterFromMatcher<EqMatcher<string>> {
         let _matcher = rt::guard(&raw mut matcher);
         // The expected path here is that the matcher should match (i.e. that most
         // tests pass) so optimize for this case.
-        if MatcherBase::<*const string, string>::Matches(&raw const matcher.base, x) {
+        if MatcherBase_string_ref::Matches(&raw const matcher.base, x) {
             AssertionSuccess(ret);
             return;
         }
@@ -14183,7 +14164,7 @@ impl PredicateFormatterFromMatcher<EqMatcher<string>> {
             ),
             c"Expected: ".as_ptr(),
         );
-        MatcherBase::<*const string, string>::internal_DescribeTo_ostream_ptr_const_16874(
+        MatcherBase_string_ref::internal_DescribeTo_ostream_ptr_const_16874(
             &raw const matcher.base,
             (ss as *mut u8).add(16) as *mut ostream,
         );
@@ -14199,7 +14180,7 @@ impl PredicateFormatterFromMatcher<EqMatcher<string>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -14210,7 +14191,7 @@ impl PredicateFormatterFromMatcher<EqMatcher<string>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -14301,7 +14282,7 @@ impl PredicateFormatterFromMatcher<UnorderedElementsAreArrayMatcher_pair_const_U
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -14312,7 +14293,7 @@ impl PredicateFormatterFromMatcher<UnorderedElementsAreArrayMatcher_pair_const_U
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -14382,7 +14363,7 @@ impl PredicateFormatterFromMatcher<f64> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -14393,7 +14374,7 @@ impl PredicateFormatterFromMatcher<f64> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -14463,7 +14444,7 @@ impl PredicateFormatterFromMatcher<i32> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -14474,7 +14455,7 @@ impl PredicateFormatterFromMatcher<i32> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -14544,7 +14525,7 @@ impl PredicateFormatterFromMatcher<BitEqMatcherP<f64>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -14555,7 +14536,7 @@ impl PredicateFormatterFromMatcher<BitEqMatcherP<f64>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -14629,7 +14610,7 @@ impl PredicateFormatterFromMatcher<IsInt32MatcherP_i32> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -14640,7 +14621,7 @@ impl PredicateFormatterFromMatcher<IsInt32MatcherP_i32> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -14710,7 +14691,7 @@ impl PredicateFormatterFromMatcher<IsNaNMatcher> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -14721,7 +14702,7 @@ impl PredicateFormatterFromMatcher<IsNaNMatcher> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -14795,7 +14776,7 @@ impl PredicateFormatterFromMatcher<IsStringMatcherP_const_i8_ptr> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -14806,7 +14787,7 @@ impl PredicateFormatterFromMatcher<IsStringMatcherP_const_i8_ptr> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -14880,7 +14861,7 @@ impl PredicateFormatterFromMatcher<IsUndefinedMatcher> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -14891,7 +14872,7 @@ impl PredicateFormatterFromMatcher<IsUndefinedMatcher> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -14961,7 +14942,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<IsEmptyMatcher>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -14972,7 +14953,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<IsEmptyMatcher>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -15042,7 +15023,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<IsNullMatcher>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -15053,7 +15034,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<IsNullMatcher>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -15122,7 +15103,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<IsNullMatcher>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -15133,7 +15114,7 @@ impl PredicateFormatterFromMatcher<PolymorphicMatcher<IsNullMatcher>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -15207,7 +15188,7 @@ impl PredicateFormatterFromMatcher<ContainsMatcher_Node_ptr> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -15218,7 +15199,7 @@ impl PredicateFormatterFromMatcher<ContainsMatcher_Node_ptr> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -15286,7 +15267,7 @@ impl PredicateFormatterFromMatcher<ContainsMatcher_Node_ptr> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -15297,7 +15278,7 @@ impl PredicateFormatterFromMatcher<ContainsMatcher_Node_ptr> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -15367,7 +15348,7 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<i32>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -15378,7 +15359,7 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<i32>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -15395,7 +15376,7 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<i32>> {
         ret: *mut AssertionResult,
         this: *const Self,
         value_text: *const i8,
-        x: *const __Cr_span_af3c9<i32, *mut i32>,
+        x: *const __Cr_span_af3c9<i32>,
     ) {
         // We convert matcher_ to a Matcher<const T&> *now* instead of
         // when the PredicateFormatterFromMatcher object was constructed,
@@ -15447,7 +15428,7 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<i32>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -15458,7 +15439,7 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<i32>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -15526,7 +15507,7 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<i32>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -15537,7 +15518,7 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<i32>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -15611,7 +15592,7 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -15622,7 +15603,7 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u8>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -15696,7 +15677,7 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u16>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -15707,7 +15688,7 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<u16>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -15777,7 +15758,7 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<*mut Node>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -15788,7 +15769,7 @@ impl PredicateFormatterFromMatcher<ElementsAreArrayMatcher<*mut Node>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -15807,7 +15788,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<__Cr_tuple_ae173>> {
         ret: *mut AssertionResult,
         this: *const Self,
         value_text: *const i8,
-        x: *const BitMask_u32_16,
+        x: *const BitMask<u32, 16>,
     ) {
         // We convert matcher_ to a Matcher<const T&> *now* instead of
         // when the PredicateFormatterFromMatcher object was constructed,
@@ -15820,12 +15801,12 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<__Cr_tuple_ae173>> {
         // matcher_ has type Matcher<T> (e.g. An<int>()).
         // We don't write MatcherCast<const T&> either, as that allows
         // potentially unsafe downcasting of the matcher argument.
-        let mut matcher = rt::room!(Matcher<*const BitMask_u32_16, BitMask_u32_16>);
+        let mut matcher = rt::room!(Matcher_BitMask_u32_16_ref);
         SafeMatcherCast_4eac(&raw mut matcher, &raw const (*this).matcher_);
         let _matcher = rt::guard(&raw mut matcher);
         // The expected path here is that the matcher should match (i.e. that most
         // tests pass) so optimize for this case.
-        if MatcherBase::<*const BitMask_u32_16, BitMask_u32_16>::Matches(&raw const matcher.base, x) {
+        if MatcherBase_BitMask_u32_16_ref::Matches(&raw const matcher.base, x) {
             AssertionSuccess(ret);
             return;
         }
@@ -15842,7 +15823,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<__Cr_tuple_ae173>> {
             ),
             c"Expected: ".as_ptr(),
         );
-        MatcherBase::<*const BitMask_u32_16, BitMask_u32_16>::internal_DescribeTo_ostream_ptr_const_fd60a(
+        MatcherBase_BitMask_u32_16_ref::internal_DescribeTo_ostream_ptr_const_fd60a(
             &raw const matcher.base,
             (ss as *mut u8).add(16) as *mut ostream,
         );
@@ -15858,7 +15839,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<__Cr_tuple_ae173>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -15869,7 +15850,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<__Cr_tuple_ae173>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -15937,7 +15918,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<__Cr_tuple_ae173>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -15948,7 +15929,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<__Cr_tuple_ae173>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -16018,7 +15999,7 @@ impl PredicateFormatterFromMatcher_c883 {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -16029,7 +16010,7 @@ impl PredicateFormatterFromMatcher_c883 {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -16103,7 +16084,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -16114,7 +16095,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -16186,7 +16167,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -16197,7 +16178,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -16214,7 +16195,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
         ret: *mut AssertionResult,
         this: *const Self,
         value_text: *const i8,
-        x: *const BitMask_u32_16,
+        x: *const BitMask<u32, 16>,
     ) {
         // We convert matcher_ to a Matcher<const T&> *now* instead of
         // when the PredicateFormatterFromMatcher object was constructed,
@@ -16227,12 +16208,12 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
         // matcher_ has type Matcher<T> (e.g. An<int>()).
         // We don't write MatcherCast<const T&> either, as that allows
         // potentially unsafe downcasting of the matcher argument.
-        let mut matcher = rt::room!(Matcher<*const BitMask_u32_16, BitMask_u32_16>);
+        let mut matcher = rt::room!(Matcher_BitMask_u32_16_ref);
         SafeMatcherCast_e86b(&raw mut matcher, &raw const (*this).matcher_);
         let _matcher = rt::guard(&raw mut matcher);
         // The expected path here is that the matcher should match (i.e. that most
         // tests pass) so optimize for this case.
-        if MatcherBase::<*const BitMask_u32_16, BitMask_u32_16>::Matches(&raw const matcher.base, x) {
+        if MatcherBase_BitMask_u32_16_ref::Matches(&raw const matcher.base, x) {
             AssertionSuccess(ret);
             return;
         }
@@ -16249,7 +16230,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
             ),
             c"Expected: ".as_ptr(),
         );
-        MatcherBase::<*const BitMask_u32_16, BitMask_u32_16>::internal_DescribeTo_ostream_ptr_const_fd60a(
+        MatcherBase_BitMask_u32_16_ref::internal_DescribeTo_ostream_ptr_const_fd60a(
             &raw const matcher.base,
             (ss as *mut u8).add(16) as *mut ostream,
         );
@@ -16265,7 +16246,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -16276,7 +16257,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -16344,7 +16325,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -16355,7 +16336,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -16429,7 +16410,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -16440,7 +16421,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -16512,7 +16493,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -16523,7 +16504,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32_i32>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -16542,7 +16523,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         ret: *mut AssertionResult,
         this: *const Self,
         value_text: *const i8,
-        x: *const __Cr_span_af3c9<i32, *mut i32>,
+        x: *const __Cr_span_af3c9<i32>,
     ) {
         // We convert matcher_ to a Matcher<const T&> *now* instead of
         // when the PredicateFormatterFromMatcher object was constructed,
@@ -16594,7 +16575,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -16605,7 +16586,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -16677,7 +16658,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -16688,7 +16669,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -16760,7 +16741,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -16771,7 +16752,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -16839,7 +16820,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -16850,7 +16831,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -16922,7 +16903,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -16933,7 +16914,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -16950,7 +16931,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         ret: *mut AssertionResult,
         this: *const Self,
         value_text: *const i8,
-        x: *const BitMask_u32_16,
+        x: *const BitMask<u32, 16>,
     ) {
         // We convert matcher_ to a Matcher<const T&> *now* instead of
         // when the PredicateFormatterFromMatcher object was constructed,
@@ -16963,12 +16944,12 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         // matcher_ has type Matcher<T> (e.g. An<int>()).
         // We don't write MatcherCast<const T&> either, as that allows
         // potentially unsafe downcasting of the matcher argument.
-        let mut matcher = rt::room!(Matcher<*const BitMask_u32_16, BitMask_u32_16>);
+        let mut matcher = rt::room!(Matcher_BitMask_u32_16_ref);
         SafeMatcherCast_be01(&raw mut matcher, &raw const (*this).matcher_);
         let _matcher = rt::guard(&raw mut matcher);
         // The expected path here is that the matcher should match (i.e. that most
         // tests pass) so optimize for this case.
-        if MatcherBase::<*const BitMask_u32_16, BitMask_u32_16>::Matches(&raw const matcher.base, x) {
+        if MatcherBase_BitMask_u32_16_ref::Matches(&raw const matcher.base, x) {
             AssertionSuccess(ret);
             return;
         }
@@ -16985,7 +16966,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
             ),
             c"Expected: ".as_ptr(),
         );
-        MatcherBase::<*const BitMask_u32_16, BitMask_u32_16>::internal_DescribeTo_ostream_ptr_const_fd60a(
+        MatcherBase_BitMask_u32_16_ref::internal_DescribeTo_ostream_ptr_const_fd60a(
             &raw const matcher.base,
             (ss as *mut u8).add(16) as *mut ostream,
         );
@@ -17001,7 +16982,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -17012,7 +16993,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -17080,7 +17061,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -17091,7 +17072,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32_i32>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -17161,7 +17142,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -17172,7 +17153,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -17189,7 +17170,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         ret: *mut AssertionResult,
         this: *const Self,
         value_text: *const i8,
-        x: *const __Cr_span_af3c9<i32, *mut i32>,
+        x: *const __Cr_span_af3c9<i32>,
     ) {
         // We convert matcher_ to a Matcher<const T&> *now* instead of
         // when the PredicateFormatterFromMatcher object was constructed,
@@ -17241,7 +17222,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -17252,7 +17233,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -17324,7 +17305,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -17335,7 +17316,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -17403,7 +17384,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -17414,7 +17395,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -17431,7 +17412,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         ret: *mut AssertionResult,
         this: *const Self,
         value_text: *const i8,
-        x: *const BitMask_u32_16,
+        x: *const BitMask<u32, 16>,
     ) {
         // We convert matcher_ to a Matcher<const T&> *now* instead of
         // when the PredicateFormatterFromMatcher object was constructed,
@@ -17444,12 +17425,12 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         // matcher_ has type Matcher<T> (e.g. An<int>()).
         // We don't write MatcherCast<const T&> either, as that allows
         // potentially unsafe downcasting of the matcher argument.
-        let mut matcher = rt::room!(Matcher<*const BitMask_u32_16, BitMask_u32_16>);
+        let mut matcher = rt::room!(Matcher_BitMask_u32_16_ref);
         SafeMatcherCast_01d6(&raw mut matcher, &raw const (*this).matcher_);
         let _matcher = rt::guard(&raw mut matcher);
         // The expected path here is that the matcher should match (i.e. that most
         // tests pass) so optimize for this case.
-        if MatcherBase::<*const BitMask_u32_16, BitMask_u32_16>::Matches(&raw const matcher.base, x) {
+        if MatcherBase_BitMask_u32_16_ref::Matches(&raw const matcher.base, x) {
             AssertionSuccess(ret);
             return;
         }
@@ -17466,7 +17447,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
             ),
             c"Expected: ".as_ptr(),
         );
-        MatcherBase::<*const BitMask_u32_16, BitMask_u32_16>::internal_DescribeTo_ostream_ptr_const_fd60a(
+        MatcherBase_BitMask_u32_16_ref::internal_DescribeTo_ostream_ptr_const_fd60a(
             &raw const matcher.base,
             (ss as *mut u8).add(16) as *mut ostream,
         );
@@ -17482,7 +17463,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -17493,7 +17474,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -17561,7 +17542,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -17572,7 +17553,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_i32_i32>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -17591,7 +17572,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         ret: *mut AssertionResult,
         this: *const Self,
         value_text: *const i8,
-        x: *const __Cr_span_af3c9<i32, *mut i32>,
+        x: *const __Cr_span_af3c9<i32>,
     ) {
         // We convert matcher_ to a Matcher<const T&> *now* instead of
         // when the PredicateFormatterFromMatcher object was constructed,
@@ -17643,7 +17624,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -17654,7 +17635,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -17726,7 +17707,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -17737,7 +17718,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -17754,7 +17735,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         ret: *mut AssertionResult,
         this: *const Self,
         value_text: *const i8,
-        x: *const BitMask_u32_16,
+        x: *const BitMask<u32, 16>,
     ) {
         // We convert matcher_ to a Matcher<const T&> *now* instead of
         // when the PredicateFormatterFromMatcher object was constructed,
@@ -17767,12 +17748,12 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         // matcher_ has type Matcher<T> (e.g. An<int>()).
         // We don't write MatcherCast<const T&> either, as that allows
         // potentially unsafe downcasting of the matcher argument.
-        let mut matcher = rt::room!(Matcher<*const BitMask_u32_16, BitMask_u32_16>);
+        let mut matcher = rt::room!(Matcher_BitMask_u32_16_ref);
         SafeMatcherCast_680e(&raw mut matcher, &raw const (*this).matcher_);
         let _matcher = rt::guard(&raw mut matcher);
         // The expected path here is that the matcher should match (i.e. that most
         // tests pass) so optimize for this case.
-        if MatcherBase::<*const BitMask_u32_16, BitMask_u32_16>::Matches(&raw const matcher.base, x) {
+        if MatcherBase_BitMask_u32_16_ref::Matches(&raw const matcher.base, x) {
             AssertionSuccess(ret);
             return;
         }
@@ -17789,7 +17770,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
             ),
             c"Expected: ".as_ptr(),
         );
-        MatcherBase::<*const BitMask_u32_16, BitMask_u32_16>::internal_DescribeTo_ostream_ptr_const_fd60a(
+        MatcherBase_BitMask_u32_16_ref::internal_DescribeTo_ostream_ptr_const_fd60a(
             &raw const matcher.base,
             (ss as *mut u8).add(16) as *mut ostream,
         );
@@ -17805,7 +17786,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -17816,7 +17797,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -17884,7 +17865,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -17895,7 +17876,7 @@ impl PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32 {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -17965,7 +17946,7 @@ impl PredicateFormatterFromMatcher_efc4 {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -17976,7 +17957,7 @@ impl PredicateFormatterFromMatcher_efc4 {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -18050,7 +18031,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_BasicBlock_ptr_Basic
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -18061,7 +18042,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_BasicBlock_ptr_Basic
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -18135,7 +18116,7 @@ impl PredicateFormatterFromMatcher_f3f0 {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -18146,7 +18127,7 @@ impl PredicateFormatterFromMatcher_f3f0 {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -18216,7 +18197,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_9e96>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -18227,7 +18208,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_9e96>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -18297,7 +18278,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_96ef>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -18308,7 +18289,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_96ef>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -18378,7 +18359,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_458a>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -18389,7 +18370,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_458a>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -18459,7 +18440,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_Node_ptr_No
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -18470,7 +18451,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_Node_ptr_No
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -18544,7 +18525,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_Node_ptr>> 
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -18555,7 +18536,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_Node_ptr>> 
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -18623,7 +18604,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_Node_ptr>> 
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -18634,7 +18615,7 @@ impl PredicateFormatterFromMatcher<ElementsAreMatcher<tuple_Node_ptr_Node_ptr>> 
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -18708,7 +18689,7 @@ impl PredicateFormatterFromMatcher_3f99 {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -18719,7 +18700,7 @@ impl PredicateFormatterFromMatcher_3f99 {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -18787,7 +18768,7 @@ impl PredicateFormatterFromMatcher_3f99 {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -18798,7 +18779,7 @@ impl PredicateFormatterFromMatcher_3f99 {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -18866,7 +18847,7 @@ impl PredicateFormatterFromMatcher_3f99 {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -18877,7 +18858,7 @@ impl PredicateFormatterFromMatcher_3f99 {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -18896,7 +18877,7 @@ impl PredicateFormatterFromMatcher<EqMatcher<*const i8>> {
         ret: *mut AssertionResult,
         this: *const Self,
         value_text: *const i8,
-        x: *const string,
+        x: *const basic_string<i8>,
     ) {
         // We convert matcher_ to a Matcher<const T&> *now* instead of
         // when the PredicateFormatterFromMatcher object was constructed,
@@ -18914,7 +18895,7 @@ impl PredicateFormatterFromMatcher<EqMatcher<*const i8>> {
         let _matcher = rt::guard(&raw mut matcher);
         // The expected path here is that the matcher should match (i.e. that most
         // tests pass) so optimize for this case.
-        if MatcherBase::<*const string, string>::Matches(&raw const matcher.base, x) {
+        if MatcherBase_string_ref::Matches(&raw const matcher.base, x) {
             AssertionSuccess(ret);
             return;
         }
@@ -18931,7 +18912,7 @@ impl PredicateFormatterFromMatcher<EqMatcher<*const i8>> {
             ),
             c"Expected: ".as_ptr(),
         );
-        MatcherBase::<*const string, string>::internal_DescribeTo_ostream_ptr_const_16874(
+        MatcherBase_string_ref::internal_DescribeTo_ostream_ptr_const_16874(
             &raw const matcher.base,
             (ss as *mut u8).add(16) as *mut ostream,
         );
@@ -18947,7 +18928,7 @@ impl PredicateFormatterFromMatcher<EqMatcher<*const i8>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -18958,7 +18939,7 @@ impl PredicateFormatterFromMatcher<EqMatcher<*const i8>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -19023,7 +19004,7 @@ impl PredicateFormatterFromMatcher<EqMatcher<u32>> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -19034,7 +19015,7 @@ impl PredicateFormatterFromMatcher<EqMatcher<u32>> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -19104,7 +19085,7 @@ impl PredicateFormatterFromMatcher<FloatingEqMatcher_f64> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -19115,7 +19096,7 @@ impl PredicateFormatterFromMatcher<FloatingEqMatcher_f64> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -19185,7 +19166,7 @@ impl PredicateFormatterFromMatcher<UnorderedElementsAreMatcher<tuple_Node_ptr_No
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -19196,7 +19177,7 @@ impl PredicateFormatterFromMatcher<UnorderedElementsAreMatcher<tuple_Node_ptr_No
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -19266,7 +19247,7 @@ impl PredicateFormatterFromMatcher<UnorderedElementsAreMatcher<tuple_Node_ptr_No
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -19277,7 +19258,7 @@ impl PredicateFormatterFromMatcher<UnorderedElementsAreMatcher<tuple_Node_ptr_No
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -19347,7 +19328,7 @@ impl PredicateFormatterFromMatcher_ee2c {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -19358,7 +19339,7 @@ impl PredicateFormatterFromMatcher_ee2c {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -19423,7 +19404,7 @@ impl PredicateFormatterFromMatcher_2e3d {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -19434,7 +19415,7 @@ impl PredicateFormatterFromMatcher_2e3d {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -19508,7 +19489,7 @@ impl PredicateFormatterFromMatcher<VariadicMatcher_AnyOfMatcherImpl_3442> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -19519,7 +19500,7 @@ impl PredicateFormatterFromMatcher<VariadicMatcher_AnyOfMatcherImpl_3442> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -19590,7 +19571,7 @@ impl PredicateFormatterFromMatcher_4ab1 {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -19601,7 +19582,7 @@ impl PredicateFormatterFromMatcher_4ab1 {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -19672,7 +19653,7 @@ impl PredicateFormatterFromMatcher<*mut Node> {
             );
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\n  Actual: ".as_ptr()),
                 {
@@ -19683,7 +19664,7 @@ impl PredicateFormatterFromMatcher<*mut Node> {
         }
         {
             rt::temp!(t_2, AssertionResult);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             AssertionFailure(t_2.p());
             AssertionResult::ctor(
                 ret,
@@ -19702,36 +19683,36 @@ impl PredicateFormatterFromMatcher<*mut Node> {
 /// Implementation detail: 'matcher' is received by-value to force decaying.
 #[inline]
 pub unsafe fn MakePredicateFormatterFromMatcher_string(
-    ret: *mut PredicateFormatterFromMatcher<string>,
-    matcher: *mut string,
+    ret: *mut PredicateFormatterFromMatcher<basic_string<i8>>,
+    matcher: *mut basic_string<i8>,
 ) {
     {
-        rt::temp!(t_1, string);
-        string::__Cr_ctor_string_ref_c350e(t_1.p(), matcher);
-        PredicateFormatterFromMatcher::<string>::ctor_string(ret, t_1.live());
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), matcher);
+        PredicateFormatterFromMatcher::<basic_string<i8>>::ctor_string(ret, t_1.live());
     }
 }
 
 #[inline]
 pub unsafe fn MakePredicateFormatterFromMatcher_Matcher_Node_ptr(
-    ret: *mut PredicateFormatterFromMatcher_Matcher_Node_ptr,
-    matcher: *mut Matcher<*mut Node, *mut Node>,
+    ret: *mut PredicateFormatterFromMatcher<Matcher<*mut Node>>,
+    matcher: *mut Matcher<*mut Node>,
 ) {
     *ret = {
-        PredicateFormatterFromMatcher_Matcher_Node_ptr::new_Matcher_Node_ptr(
-            &mut rt::scoped(Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_171d8(matcher)).0,
+        PredicateFormatterFromMatcher::<Matcher<*mut Node>>::new_Matcher_Node_ptr(
+            &mut rt::scoped(<Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_171d8(matcher)).0,
         )
     };
 }
 
 #[inline]
 pub unsafe fn MakePredicateFormatterFromMatcher_Matcher_Status(
-    ret: *mut PredicateFormatterFromMatcher_Matcher_Status,
-    matcher: *mut Matcher<Status, Status>,
+    ret: *mut PredicateFormatterFromMatcher<Matcher<Status>>,
+    matcher: *mut Matcher<Status>,
 ) {
     *ret = {
-        PredicateFormatterFromMatcher_Matcher_Status::new_Matcher_Status(
-            &mut rt::scoped(Matcher::<Status, Status>::testing_new_Matcher_Status_ref_12767(matcher)).0,
+        PredicateFormatterFromMatcher::<Matcher<Status>>::new_Matcher_Status(
+            &mut rt::scoped(<Matcher<Status>>::testing_new_Matcher_Status_ref_12767(matcher)).0,
         )
     };
 }
@@ -19795,13 +19776,13 @@ pub unsafe fn MakePredicateFormatterFromMatcher_6138(
 
 #[inline]
 pub unsafe fn MakePredicateFormatterFromMatcher_EqMatcher_string(
-    ret: *mut PredicateFormatterFromMatcher<EqMatcher<string>>,
-    matcher: *mut EqMatcher<string>,
+    ret: *mut PredicateFormatterFromMatcher_EqMatcher_string,
+    matcher: *mut EqMatcher<basic_string<i8>>,
 ) {
     {
-        rt::temp!(t_1, EqMatcher<string>);
-        EqMatcher::<string>::internal_ctor_EqMatcher_string_ref_610a6(t_1.p(), matcher);
-        PredicateFormatterFromMatcher::<EqMatcher<string>>::ctor_EqMatcher_string(ret, t_1.live());
+        rt::temp!(t_1, EqMatcher<basic_string<i8>>);
+        EqMatcher::<basic_string<i8>>::internal_ctor_EqMatcher_string_ref_610a6(t_1.p(), matcher);
+        PredicateFormatterFromMatcher_EqMatcher_string::ctor_EqMatcher_string(ret, t_1.live());
     }
 }
 
@@ -19844,7 +19825,7 @@ impl FloatingEqMatcher_f64 {
     /// NanSensitiveFloatEq(expected) to be used as a Matcher<float>, a
     /// Matcher<const float&>, or a Matcher<float&>, but nothing else.
     #[inline]
-    pub unsafe fn to_Matcher_f64(ret: *mut Matcher<f64, f64>, this: *const Self) {
+    pub unsafe fn to_Matcher_f64(ret: *mut Matcher<f64>, this: *const Self) {
         MakeMatcher_f64(
             ret,
             rt::new_at(
@@ -20156,7 +20137,7 @@ pub struct FieldMatcher_GCConfig_EmbedderStackState {
     pub matcher_: Matcher<*const EmbedderStackState, EmbedderStackState>,
     /// Contains either "whose given field " if the name of the field is unknown
     /// or "whose field `name_of_field` " if the name is known.
-    pub whose_field_: string,
+    pub whose_field_: basic_string<i8>,
 }
 
 impl rt::Destroy for FieldMatcher_GCConfig_EmbedderStackState {
@@ -20174,12 +20155,12 @@ impl FieldMatcher_GCConfig_EmbedderStackState {
             Matcher::<*const EmbedderStackState, EmbedderStackState>::new_Matcher_EmbedderStackState_ref_ref(
                 &raw const (*p1).matcher_,
             );
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).whose_field_, &raw const (*p1).whose_field_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).whose_field_, &raw const (*p1).whose_field_);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).whose_field_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).whose_field_);
         Matcher::<*const EmbedderStackState, EmbedderStackState>::testing_dtor_22e45(&raw mut (*this).matcher_);
     }
 
@@ -20192,7 +20173,11 @@ impl FieldMatcher_GCConfig_EmbedderStackState {
         (*this).field_ = field;
         (*this).matcher_ =
             Matcher::<*const EmbedderStackState, EmbedderStackState>::new_Matcher_EmbedderStackState_ref_ref(matcher);
-        string::ctor_0(&raw mut (*this).whose_field_, c"whose given field ".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            &raw mut (*this).whose_field_,
+            c"whose given field ".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
     }
 
     #[inline]
@@ -20322,7 +20307,7 @@ impl QuantifierMatcherImpl<*const ZoneVector<*mut Node>> {
                         &if matches { c" matches".as_ptr() } else { c" doesn't match".as_ptr() },
                     );
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         StringMatchResultListener::str_(t_1.p(), inner_listener);
                         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
                     }
@@ -20399,7 +20384,7 @@ impl QuantifierMatcherImpl<*const Node_Uses> {
                         &if matches { c" matches".as_ptr() } else { c" doesn't match".as_ptr() },
                     );
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         StringMatchResultListener::str_(t_1.p(), inner_listener);
                         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
                     }
@@ -20777,10 +20762,13 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
                     s as *mut MatchResultListener,
                 );
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
-                    string::__Cr_op_assign_string_ref_7549b(vector_string::op_index(explanations, exam_pos), a_2);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+                        vector_string::op_index(explanations, exam_pos),
+                        a_2,
+                    );
                 }
             } else {
                 match_ = MatcherBase::<*const i32, i32>::Matches(
@@ -20857,7 +20845,7 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
                 // value of the mismatched element, and the corresponding matcher
                 // description to ease debugging.
                 {
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     MatchResultListener::op_shl::<3>(
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
@@ -20893,8 +20881,8 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
             let mut reason_printed = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s = vector_string::op_index(explanations, i) as *const string;
-                if !string::__Cr_empty_const_672c8(s) {
+                let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
                         MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
                     }
@@ -20921,28 +20909,31 @@ impl ElementsAreMatcherImpl_span_const_i32_ref {
 }
 
 pub static ElementsAreMatcherImpl_span_i32_ref_VTABLE: rt::Const<(
-    rt::VTable<ElementsAreMatcherImpl_span_i32_ref_vtable>,
+    rt::VTable<ElementsAreMatcherImpl_vtable<*const __Cr_span_af3c9<i32>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ElementsAreMatcherImpl_span_i32_ref_vtable {
-        destroy: ElementsAreMatcherImpl_span_i32_ref::internal_dtor_9dc1b,
+    slots: ElementsAreMatcherImpl_vtable::<*const __Cr_span_af3c9<i32>, Matcher_i32_ref> {
+        destroy: <ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>>>::internal_dtor_9dc1b,
         delete: |p0| unsafe {
-            ElementsAreMatcherImpl_span_i32_ref::internal_dtor_9dc1b(p0);
+            <ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>>>::internal_dtor_9dc1b(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        DescribeTo: ElementsAreMatcherImpl_span_i32_ref::internal_DescribeTo_ostream_ptr_const_78503,
-        DescribeNegationTo: ElementsAreMatcherImpl_span_i32_ref::internal_DescribeNegationTo_ostream_ptr_const_ba777,
-        MatchAndExplain: ElementsAreMatcherImpl_span_i32_ref::MatchAndExplain_span_i32_ref,
+        DescribeTo: <ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>>>::internal_DescribeTo_ostream_ptr_const_78503,
+        DescribeNegationTo:
+            <ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>>>::internal_DescribeNegationTo_ostream_ptr_const_ba777,
+        MatchAndExplain: <ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>>>::MatchAndExplain_span_i32_ref,
     },
 },));
 
-impl ElementsAreMatcherImpl_span_i32_ref {
+impl ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>> {
     #[inline]
     pub unsafe fn internal_dtor_9dc1b(this: *mut Self) {
         (*this).base.base.vptr = &raw const ElementsAreMatcherImpl_span_i32_ref_VTABLE.0.0.slots as *const rt::Table;
         vector_Matcher_i32_ref::__Cr_dtor_d7bd3::<*const i32>(&raw mut (*this).matchers_);
-        MatcherInterface_span_i32_ref::testing_dtor_b24c0(this as *mut MatcherInterface_span_i32_ref);
+        MatcherInterface::<*const __Cr_span_af3c9<i32>>::testing_dtor_b24c0(
+            this as *mut MatcherInterface<*const __Cr_span_af3c9<i32>>,
+        );
     }
 
     #[inline]
@@ -20951,7 +20942,8 @@ impl ElementsAreMatcherImpl_span_i32_ref {
         mut first: __wrap_iter<*const i32>,
         last: __wrap_iter<*const i32>,
     ) {
-        *(this as *mut MatcherInterface_span_i32_ref) = MatcherInterface_span_i32_ref::testing_new_2bcf0();
+        *(this as *mut MatcherInterface<*const __Cr_span_af3c9<i32>>) =
+            MatcherInterface::<*const __Cr_span_af3c9<i32>>::testing_new_2bcf0();
         (*this).base.base.vptr = &raw const ElementsAreMatcherImpl_span_i32_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).matchers_ = vector_Matcher_i32_ref::new();
         while !__Cr_op_eq_T_T_1f82b::<i32>(first, last) {
@@ -20972,7 +20964,8 @@ impl ElementsAreMatcherImpl_span_i32_ref {
         mut first: __wrap_iter<*mut Matcher_i32_ref>,
         last: __wrap_iter<*mut Matcher_i32_ref>,
     ) {
-        *(this as *mut MatcherInterface_span_i32_ref) = MatcherInterface_span_i32_ref::testing_new_2bcf0();
+        *(this as *mut MatcherInterface<*const __Cr_span_af3c9<i32>>) =
+            MatcherInterface::<*const __Cr_span_af3c9<i32>>::testing_new_2bcf0();
         (*this).base.base.vptr = &raw const ElementsAreMatcherImpl_span_i32_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).matchers_ = vector_Matcher_i32_ref::new();
         while !__Cr_op_eq_T_T_bc68b::<Matcher_i32_ref>(first, last) {
@@ -21065,7 +21058,7 @@ impl ElementsAreMatcherImpl_span_i32_ref {
     #[inline]
     pub unsafe fn MatchAndExplain_span_i32_ref(
         this: *const Self,
-        container: *const __Cr_span_af3c9<i32, *mut i32>,
+        container: *const __Cr_span_af3c9<i32>,
         listener: *mut MatchResultListener,
     ) -> bool {
         // To work with stream-like "containers", we must only walk
@@ -21097,10 +21090,13 @@ impl ElementsAreMatcherImpl_span_i32_ref {
                     s as *mut MatchResultListener,
                 );
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
-                    string::__Cr_op_assign_string_ref_7549b(vector_string::op_index(explanations, exam_pos), a_2);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+                        vector_string::op_index(explanations, exam_pos),
+                        a_2,
+                    );
                 }
             } else {
                 match_ = MatcherBase::<*const i32, i32>::Matches(
@@ -21177,7 +21173,7 @@ impl ElementsAreMatcherImpl_span_i32_ref {
                 // value of the mismatched element, and the corresponding matcher
                 // description to ease debugging.
                 {
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     MatchResultListener::op_shl::<3>(
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
@@ -21213,8 +21209,8 @@ impl ElementsAreMatcherImpl_span_i32_ref {
             let mut reason_printed = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s = vector_string::op_index(explanations, i) as *const string;
-                if !string::__Cr_empty_const_672c8(s) {
+                let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
                         MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
                     }
@@ -21240,14 +21236,25 @@ impl ElementsAreMatcherImpl_span_i32_ref {
     }
 }
 
-pub static ElementsAreMatcherImpl_vector_i32_ref_VTABLE: rt::Const<(rt::VTable<ElementsAreMatcherImpl_vtable<*const vector_i32, Matcher_i32_ref>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ElementsAreMatcherImpl_vtable::<*const vector_i32, Matcher_i32_ref> { destroy: ElementsAreMatcherImpl::<*const vector_i32, Matcher_i32_ref>::internal_dtor_27b37, delete: |p0| unsafe {
-        ElementsAreMatcherImpl::<*const vector_i32, Matcher_i32_ref>::internal_dtor_27b37(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, DescribeTo: ElementsAreMatcherImpl::<*const vector_i32, Matcher_i32_ref>::internal_DescribeTo_ostream_ptr_const_df626, DescribeNegationTo: ElementsAreMatcherImpl::<*const vector_i32, Matcher_i32_ref>::internal_DescribeNegationTo_ostream_ptr_const_84202, MatchAndExplain: ElementsAreMatcherImpl::<*const vector_i32, Matcher_i32_ref>::MatchAndExplain_vector_i32_ref } },
-));
+pub static ElementsAreMatcherImpl_vector_i32_ref_VTABLE: rt::Const<(
+    rt::VTable<ElementsAreMatcherImpl_vtable<*const vector_i32>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ElementsAreMatcherImpl_vtable::<*const vector_i32, Matcher_i32_ref> {
+        destroy: <ElementsAreMatcherImpl<*const vector_i32>>::internal_dtor_27b37,
+        delete: |p0| unsafe {
+            <ElementsAreMatcherImpl<*const vector_i32>>::internal_dtor_27b37(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        DescribeTo: <ElementsAreMatcherImpl<*const vector_i32>>::internal_DescribeTo_ostream_ptr_const_df626,
+        DescribeNegationTo:
+            <ElementsAreMatcherImpl<*const vector_i32>>::internal_DescribeNegationTo_ostream_ptr_const_84202,
+        MatchAndExplain: <ElementsAreMatcherImpl<*const vector_i32>>::MatchAndExplain_vector_i32_ref,
+    },
+},));
 
-impl ElementsAreMatcherImpl<*const vector_i32, Matcher_i32_ref> {
+impl ElementsAreMatcherImpl<*const vector_i32> {
     #[inline]
     pub unsafe fn internal_dtor_27b37(this: *mut Self) {
         (*this).base.base.vptr = &raw const ElementsAreMatcherImpl_vector_i32_ref_VTABLE.0.0.slots as *const rt::Table;
@@ -21386,10 +21393,13 @@ impl ElementsAreMatcherImpl<*const vector_i32, Matcher_i32_ref> {
                     s as *mut MatchResultListener,
                 );
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
-                    string::__Cr_op_assign_string_ref_7549b(vector_string::op_index(explanations, exam_pos), a_2);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+                        vector_string::op_index(explanations, exam_pos),
+                        a_2,
+                    );
                 }
             } else {
                 match_ = MatcherBase::<*const i32, i32>::Matches(
@@ -21466,7 +21476,7 @@ impl ElementsAreMatcherImpl<*const vector_i32, Matcher_i32_ref> {
                 // value of the mismatched element, and the corresponding matcher
                 // description to ease debugging.
                 {
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     MatchResultListener::op_shl::<3>(
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
@@ -21502,8 +21512,8 @@ impl ElementsAreMatcherImpl<*const vector_i32, Matcher_i32_ref> {
             let mut reason_printed = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s = vector_string::op_index(explanations, i) as *const string;
-                if !string::__Cr_empty_const_672c8(s) {
+                let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
                         MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
                     }
@@ -21576,9 +21586,9 @@ impl ElementsAreMatcherImpl<*const vector_string, Matcher_string_ref> {
             op_shl_char_traits_i8_i8_ptr(os, c"is empty".as_ptr());
         } else if Self::count(this) == 1 {
             op_shl_char_traits_i8_i8_ptr(os, c"has 1 element that ".as_ptr());
-            MatcherBase::<*const string, string>::internal_DescribeTo_ostream_ptr_const_16874(
+            MatcherBase_string_ref::internal_DescribeTo_ostream_ptr_const_16874(
                 vector_Matcher_string_ref::op_index_const(&raw const (*this).matchers_, 0)
-                    as *const MatcherBase<*const string, string>,
+                    as *const MatcherBase_string_ref,
                 os,
             );
         } else {
@@ -21598,9 +21608,9 @@ impl ElementsAreMatcherImpl<*const vector_string, Matcher_string_ref> {
                     ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"element #".as_ptr()), i),
                     c" ".as_ptr(),
                 );
-                MatcherBase::<*const string, string>::internal_DescribeTo_ostream_ptr_const_16874(
+                MatcherBase_string_ref::internal_DescribeTo_ostream_ptr_const_16874(
                     vector_Matcher_string_ref::op_index_const(&raw const (*this).matchers_, i)
-                        as *const MatcherBase<*const string, string>,
+                        as *const MatcherBase_string_ref,
                     os,
                 );
                 if i.wrapping_add(1) < Self::count(this) {
@@ -21633,9 +21643,9 @@ impl ElementsAreMatcherImpl<*const vector_string, Matcher_string_ref> {
                 ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(os, c"element #".as_ptr()), i),
                 c" ".as_ptr(),
             );
-            MatcherBase::<*const string, string>::internal_DescribeNegationTo_ostream_ptr_const_62e5b(
+            MatcherBase_string_ref::internal_DescribeNegationTo_ostream_ptr_const_62e5b(
                 vector_Matcher_string_ref::op_index_const(&raw const (*this).matchers_, i)
-                    as *const MatcherBase<*const string, string>,
+                    as *const MatcherBase_string_ref,
                 os,
             );
             if i.wrapping_add(1) < Self::count(this) {
@@ -21666,7 +21676,7 @@ impl ElementsAreMatcherImpl<*const vector_string, Matcher_string_ref> {
         // Go through the elements and matchers in pairs, until we reach
         // the end of either the elements or the matchers, or until we find a
         // mismatch.
-        while !__Cr_op_eq_T_T_1f82b::<string>(it, vector_string::end_const(stl_container))
+        while !__Cr_op_eq_T_T_1f82b::<basic_string<i8>>(it, vector_string::end_const(stl_container))
             && exam_pos != Self::count(this)
         {
             let match_: bool; // Does the current element match the current matcher?
@@ -21674,22 +21684,25 @@ impl ElementsAreMatcherImpl<*const vector_string, Matcher_string_ref> {
                 rt::local!(s, StringMatchResultListener);
                 StringMatchResultListener::ctor(s);
                 let _s = rt::guard(s);
-                match_ = MatcherBase::<*const string, string>::MatchAndExplain(
+                match_ = MatcherBase_string_ref::MatchAndExplain(
                     vector_Matcher_string_ref::op_index_const(&raw const (*this).matchers_, exam_pos)
-                        as *const MatcherBase<*const string, string>,
+                        as *const MatcherBase_string_ref,
                     it.op_deref(),
                     s as *mut MatchResultListener,
                 );
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
-                    string::__Cr_op_assign_string_ref_7549b(vector_string::op_index(explanations, exam_pos), a_2);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+                        vector_string::op_index(explanations, exam_pos),
+                        a_2,
+                    );
                 }
             } else {
-                match_ = MatcherBase::<*const string, string>::Matches(
+                match_ = MatcherBase_string_ref::Matches(
                     vector_Matcher_string_ref::op_index_const(&raw const (*this).matchers_, exam_pos)
-                        as *const MatcherBase<*const string, string>,
+                        as *const MatcherBase_string_ref,
                     it.op_deref(),
                 );
             }
@@ -21709,7 +21722,7 @@ impl ElementsAreMatcherImpl<*const vector_string, Matcher_string_ref> {
                 // and use it later to print the unmatched element.
                 break;
             }
-            __wrap_iter::<*const string>::__Cr_op_inc_9f5ff(&raw mut it);
+            __wrap_iter::<*const basic_string<i8>>::__Cr_op_inc_9f5ff(&raw mut it);
             exam_pos = exam_pos.wrapping_add(1);
         }
         // If unmatched_found is true, exam_pos is the index of the mismatch.
@@ -21718,9 +21731,9 @@ impl ElementsAreMatcherImpl<*const vector_string, Matcher_string_ref> {
         // calling size() s.t. this code works for stream-like "containers"
         // that don't define size().
         let mut actual_count = exam_pos;
-        while !__Cr_op_eq_T_T_1f82b::<string>(it, vector_string::end_const(stl_container)) {
+        while !__Cr_op_eq_T_T_1f82b::<basic_string<i8>>(it, vector_string::end_const(stl_container)) {
             actual_count = actual_count.wrapping_add(1);
-            __wrap_iter::<*const string>::__Cr_op_inc_9f5ff(&raw mut it);
+            __wrap_iter::<*const basic_string<i8>>::__Cr_op_inc_9f5ff(&raw mut it);
         }
         if actual_count != Self::count(this) {
             // The element count doesn't match.  If the container is empty,
@@ -21752,7 +21765,7 @@ impl ElementsAreMatcherImpl<*const vector_string, Matcher_string_ref> {
                 // type).
                 let mut i: usize = 0;
                 while i != exam_pos {
-                    __wrap_iter::<*const string>::__Cr_op_inc_9f5ff(&raw mut unmatched_it);
+                    __wrap_iter::<*const basic_string<i8>>::__Cr_op_inc_9f5ff(&raw mut unmatched_it);
                     i = i.wrapping_add(1);
                 }
                 // If the array is long or the elements' print-out is large, it may be
@@ -21761,7 +21774,7 @@ impl ElementsAreMatcherImpl<*const vector_string, Matcher_string_ref> {
                 // value of the mismatched element, and the corresponding matcher
                 // description to ease debugging.
                 {
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     MatchResultListener::op_shl::<3>(
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
@@ -21782,9 +21795,9 @@ impl ElementsAreMatcherImpl<*const vector_string, Matcher_string_ref> {
                         c") ".as_ptr() as *const [i8; 3],
                     );
                 }
-                MatcherBase::<*const string, string>::internal_DescribeNegationTo_ostream_ptr_const_62e5b(
+                MatcherBase_string_ref::internal_DescribeNegationTo_ostream_ptr_const_62e5b(
                     vector_Matcher_string_ref::op_index_const(&raw const (*this).matchers_, exam_pos)
-                        as *const MatcherBase<*const string, string>,
+                        as *const MatcherBase_string_ref,
                     MatchResultListener::stream(listener),
                 );
                 PrintIfNotEmpty(vector_string::op_index(explanations, exam_pos), MatchResultListener::stream(listener));
@@ -21797,8 +21810,8 @@ impl ElementsAreMatcherImpl<*const vector_string, Matcher_string_ref> {
             let mut reason_printed = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s = vector_string::op_index(explanations, i) as *const string;
-                if !string::__Cr_empty_const_672c8(s) {
+                let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
                         MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
                     }
@@ -22005,10 +22018,13 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
                     s as *mut MatchResultListener,
                 );
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
-                    string::__Cr_op_assign_string_ref_7549b(vector_string::op_index(explanations, exam_pos), a_2);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+                        vector_string::op_index(explanations, exam_pos),
+                        a_2,
+                    );
                 }
             } else {
                 match_ = MatcherBase::<*const u8, u8>::Matches(
@@ -22085,7 +22101,7 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
                 // value of the mismatched element, and the corresponding matcher
                 // description to ease debugging.
                 {
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     MatchResultListener::op_shl::<3>(
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
@@ -22121,8 +22137,8 @@ impl ElementsAreMatcherImpl_vector_u8_ref {
             let mut reason_printed = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s = vector_string::op_index(explanations, i) as *const string;
-                if !string::__Cr_empty_const_672c8(s) {
+                let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
                         MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
                     }
@@ -22304,10 +22320,13 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
                     s as *mut MatchResultListener,
                 );
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
-                    string::__Cr_op_assign_string_ref_7549b(vector_string::op_index(explanations, exam_pos), a_2);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+                        vector_string::op_index(explanations, exam_pos),
+                        a_2,
+                    );
                 }
             } else {
                 match_ = MatcherBase::<*const u16, u16>::Matches(
@@ -22384,7 +22403,7 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
                 // value of the mismatched element, and the corresponding matcher
                 // description to ease debugging.
                 {
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     MatchResultListener::op_shl::<3>(
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
@@ -22420,8 +22439,8 @@ impl ElementsAreMatcherImpl_vector_u16_ref {
             let mut reason_printed = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s = vector_string::op_index(explanations, i) as *const string;
-                if !string::__Cr_empty_const_672c8(s) {
+                let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
                         MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
                     }
@@ -22604,10 +22623,13 @@ impl ElementsAreMatcherImpl_u32_array_ref {
                     s as *mut MatchResultListener,
                 );
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
-                    string::__Cr_op_assign_string_ref_7549b(vector_string::op_index(explanations, exam_pos), a_2);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+                        vector_string::op_index(explanations, exam_pos),
+                        a_2,
+                    );
                 }
             } else {
                 match_ = MatcherBase::<*const u32, u32>::Matches(
@@ -22684,7 +22706,7 @@ impl ElementsAreMatcherImpl_u32_array_ref {
                 // value of the mismatched element, and the corresponding matcher
                 // description to ease debugging.
                 {
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     MatchResultListener::op_shl::<3>(
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
@@ -22720,8 +22742,8 @@ impl ElementsAreMatcherImpl_u32_array_ref {
             let mut reason_printed = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s = vector_string::op_index(explanations, i) as *const string;
-                if !string::__Cr_empty_const_672c8(s) {
+                let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
                         MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
                     }
@@ -22748,24 +22770,25 @@ impl ElementsAreMatcherImpl_u32_array_ref {
 }
 
 pub static ElementsAreMatcherImpl_Vector_const_i32_ref_VTABLE: rt::Const<(
-    rt::VTable<ElementsAreMatcherImpl_Vector_const_i32_ref_vtable>,
+    rt::VTable<ElementsAreMatcherImpl_vtable<*const base_Vector_d161b<i32>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ElementsAreMatcherImpl_Vector_const_i32_ref_vtable {
-        destroy: ElementsAreMatcherImpl_Vector_const_i32_ref::internal_dtor_50315,
+    slots: ElementsAreMatcherImpl_vtable::<*const base_Vector_d161b<i32>, Matcher_i32_ref> {
+        destroy: <ElementsAreMatcherImpl<*const base_Vector_d161b<i32>>>::internal_dtor_50315,
         delete: |p0| unsafe {
-            ElementsAreMatcherImpl_Vector_const_i32_ref::internal_dtor_50315(p0);
+            <ElementsAreMatcherImpl<*const base_Vector_d161b<i32>>>::internal_dtor_50315(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        DescribeTo: ElementsAreMatcherImpl_Vector_const_i32_ref::internal_DescribeTo_ostream_ptr_const_bfff0,
+        DescribeTo:
+            <ElementsAreMatcherImpl<*const base_Vector_d161b<i32>>>::internal_DescribeTo_ostream_ptr_const_bfff0,
         DescribeNegationTo:
-            ElementsAreMatcherImpl_Vector_const_i32_ref::internal_DescribeNegationTo_ostream_ptr_const_e6f39,
-        MatchAndExplain: ElementsAreMatcherImpl_Vector_const_i32_ref::MatchAndExplain_Vector_const_i32_ref,
+            <ElementsAreMatcherImpl<*const base_Vector_d161b<i32>>>::internal_DescribeNegationTo_ostream_ptr_const_e6f39,
+        MatchAndExplain: <ElementsAreMatcherImpl<*const base_Vector_d161b<i32>>>::MatchAndExplain_Vector_const_i32_ref,
     },
 },));
 
-impl ElementsAreMatcherImpl_Vector_const_i32_ref {
+impl ElementsAreMatcherImpl<*const base_Vector_d161b<i32>> {
     #[inline]
     pub unsafe fn internal_dtor_50315(this: *mut Self) {
         (*this).base.base.vptr =
@@ -22931,10 +22954,13 @@ impl ElementsAreMatcherImpl_Vector_const_i32_ref {
                     s as *mut MatchResultListener,
                 );
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
-                    string::__Cr_op_assign_string_ref_7549b(vector_string::op_index(explanations, exam_pos), a_2);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+                        vector_string::op_index(explanations, exam_pos),
+                        a_2,
+                    );
                 }
             } else {
                 match_ = MatcherBase::<*const i32, i32>::Matches(
@@ -23011,7 +23037,7 @@ impl ElementsAreMatcherImpl_Vector_const_i32_ref {
                 // value of the mismatched element, and the corresponding matcher
                 // description to ease debugging.
                 {
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     MatchResultListener::op_shl::<3>(
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
@@ -23047,8 +23073,8 @@ impl ElementsAreMatcherImpl_Vector_const_i32_ref {
             let mut reason_printed = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s = vector_string::op_index(explanations, i) as *const string;
-                if !string::__Cr_empty_const_672c8(s) {
+                let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
                         MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
                     }
@@ -23075,23 +23101,25 @@ impl ElementsAreMatcherImpl_Vector_const_i32_ref {
 }
 
 pub static ElementsAreMatcherImpl_Vector_i32_ref_VTABLE: rt::Const<(
-    rt::VTable<ElementsAreMatcherImpl_Vector_i32_ref_vtable>,
+    rt::VTable<ElementsAreMatcherImpl_vtable<*const base_Vector_02473<i32>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: ElementsAreMatcherImpl_Vector_i32_ref_vtable {
-        destroy: ElementsAreMatcherImpl_Vector_i32_ref::internal_dtor_74e48,
+    slots: ElementsAreMatcherImpl_vtable::<*const base_Vector_02473<i32>, Matcher_i32_ref> {
+        destroy: <ElementsAreMatcherImpl<*const base_Vector_02473<i32>>>::internal_dtor_74e48,
         delete: |p0| unsafe {
-            ElementsAreMatcherImpl_Vector_i32_ref::internal_dtor_74e48(p0);
+            <ElementsAreMatcherImpl<*const base_Vector_02473<i32>>>::internal_dtor_74e48(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        DescribeTo: ElementsAreMatcherImpl_Vector_i32_ref::internal_DescribeTo_ostream_ptr_const_aa17c,
-        DescribeNegationTo: ElementsAreMatcherImpl_Vector_i32_ref::internal_DescribeNegationTo_ostream_ptr_const_2cada,
-        MatchAndExplain: ElementsAreMatcherImpl_Vector_i32_ref::MatchAndExplain_Vector_i32_ref,
+        DescribeTo:
+            <ElementsAreMatcherImpl<*const base_Vector_02473<i32>>>::internal_DescribeTo_ostream_ptr_const_aa17c,
+        DescribeNegationTo:
+            <ElementsAreMatcherImpl<*const base_Vector_02473<i32>>>::internal_DescribeNegationTo_ostream_ptr_const_2cada,
+        MatchAndExplain: <ElementsAreMatcherImpl<*const base_Vector_02473<i32>>>::MatchAndExplain_Vector_i32_ref,
     },
 },));
 
-impl ElementsAreMatcherImpl_Vector_i32_ref {
+impl ElementsAreMatcherImpl<*const base_Vector_02473<i32>> {
     #[inline]
     pub unsafe fn internal_dtor_74e48(this: *mut Self) {
         (*this).base.base.vptr = &raw const ElementsAreMatcherImpl_Vector_i32_ref_VTABLE.0.0.slots as *const rt::Table;
@@ -23232,10 +23260,13 @@ impl ElementsAreMatcherImpl_Vector_i32_ref {
                     s as *mut MatchResultListener,
                 );
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
-                    string::__Cr_op_assign_string_ref_7549b(vector_string::op_index(explanations, exam_pos), a_2);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+                        vector_string::op_index(explanations, exam_pos),
+                        a_2,
+                    );
                 }
             } else {
                 match_ = MatcherBase::<*const i32, i32>::Matches(
@@ -23312,7 +23343,7 @@ impl ElementsAreMatcherImpl_Vector_i32_ref {
                 // value of the mismatched element, and the corresponding matcher
                 // description to ease debugging.
                 {
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     MatchResultListener::op_shl::<3>(
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
@@ -23348,8 +23379,8 @@ impl ElementsAreMatcherImpl_Vector_i32_ref {
             let mut reason_printed = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s = vector_string::op_index(explanations, i) as *const string;
-                if !string::__Cr_empty_const_672c8(s) {
+                let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
                         MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
                     }
@@ -23541,10 +23572,13 @@ impl ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref {
                     s as *mut MatchResultListener,
                 );
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
-                    string::__Cr_op_assign_string_ref_7549b(vector_string::op_index(explanations, exam_pos), a_2);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+                        vector_string::op_index(explanations, exam_pos),
+                        a_2,
+                    );
                 }
             } else {
                 match_ = MatcherBase::<*const *mut BasicBlock, *mut BasicBlock>::Matches(
@@ -23621,7 +23655,7 @@ impl ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref {
                 // value of the mismatched element, and the corresponding matcher
                 // description to ease debugging.
                 {
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     MatchResultListener::op_shl::<3>(
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
@@ -23653,8 +23687,8 @@ impl ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref {
             let mut reason_printed = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s = vector_string::op_index(explanations, i) as *const string;
-                if !string::__Cr_empty_const_672c8(s) {
+                let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
                         MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
                     }
@@ -23708,8 +23742,8 @@ impl ElementsAreMatcherImpl_BasicBlock_ref {
     #[inline]
     pub unsafe fn ctor_7ec7(
         this: *mut Self,
-        mut first: __wrap_iter<*mut Matcher<*const *mut Node, *mut Node>>,
-        last: __wrap_iter<*mut Matcher<*const *mut Node, *mut Node>>,
+        mut first: __wrap_iter_Matcher_Node_ptr_ref_ptr,
+        last: __wrap_iter_Matcher_Node_ptr_ref_ptr,
     ) {
         *(this as *mut MatcherInterface<*const BasicBlock>) =
             MatcherInterface::<*const BasicBlock>::testing_new_1b29b();
@@ -23720,11 +23754,7 @@ impl ElementsAreMatcherImpl_BasicBlock_ref {
                 rt::temp!(t_1, Matcher<*const *mut Node, *mut Node>);
                 MatcherCast_Node_ptr_ref_4efb(
                     t_1.p(),
-                    __wrap_iter::<*mut Matcher<*const *mut Node, *mut Node>>::__Cr_op_post_inc_i32_623ed(
-                        &raw mut first,
-                        0,
-                    )
-                    .op_deref(),
+                    __wrap_iter_Matcher_Node_ptr_ref_ptr::__Cr_op_post_inc_i32_623ed(&raw mut first, 0).op_deref(),
                 );
                 vector_Matcher_Node_ptr_ref::push_back_Matcher_Node_ptr_ref_ref(&raw mut (*this).matchers_, t_1.live());
             }
@@ -23840,10 +23870,13 @@ impl ElementsAreMatcherImpl_BasicBlock_ref {
                     s as *mut MatchResultListener,
                 );
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
-                    string::__Cr_op_assign_string_ref_7549b(vector_string::op_index(explanations, exam_pos), a_2);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+                        vector_string::op_index(explanations, exam_pos),
+                        a_2,
+                    );
                 }
             } else {
                 match_ = MatcherBase::<*const *mut Node, *mut Node>::Matches(
@@ -23920,7 +23953,7 @@ impl ElementsAreMatcherImpl_BasicBlock_ref {
                 // value of the mismatched element, and the corresponding matcher
                 // description to ease debugging.
                 {
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     MatchResultListener::op_shl::<3>(
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
@@ -23956,8 +23989,8 @@ impl ElementsAreMatcherImpl_BasicBlock_ref {
             let mut reason_printed = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s = vector_string::op_index(explanations, i) as *const string;
-                if !string::__Cr_empty_const_672c8(s) {
+                let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
                         MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
                     }
@@ -24011,8 +24044,8 @@ impl ElementsAreMatcherImpl_Inputs_ref {
     #[inline]
     pub unsafe fn ctor_a169(
         this: *mut Self,
-        mut first: __wrap_iter<*mut Matcher<*const *mut Node, *mut Node>>,
-        last: __wrap_iter<*mut Matcher<*const *mut Node, *mut Node>>,
+        mut first: __wrap_iter_Matcher_Node_ptr_ref_ptr,
+        last: __wrap_iter_Matcher_Node_ptr_ref_ptr,
     ) {
         *(this as *mut MatcherInterface<*const Node_Inputs>) =
             MatcherInterface::<*const Node_Inputs>::testing_new_c404f();
@@ -24023,11 +24056,7 @@ impl ElementsAreMatcherImpl_Inputs_ref {
                 rt::temp!(t_1, Matcher<*const *mut Node, *mut Node>);
                 MatcherCast_Node_ptr_ref_4efb(
                     t_1.p(),
-                    __wrap_iter::<*mut Matcher<*const *mut Node, *mut Node>>::__Cr_op_post_inc_i32_623ed(
-                        &raw mut first,
-                        0,
-                    )
-                    .op_deref(),
+                    __wrap_iter_Matcher_Node_ptr_ref_ptr::__Cr_op_post_inc_i32_623ed(&raw mut first, 0).op_deref(),
                 );
                 vector_Matcher_Node_ptr_ref::push_back_Matcher_Node_ptr_ref_ref(&raw mut (*this).matchers_, t_1.live());
             }
@@ -24165,10 +24194,13 @@ impl ElementsAreMatcherImpl_Inputs_ref {
                     s as *mut MatchResultListener,
                 );
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
-                    string::__Cr_op_assign_string_ref_7549b(vector_string::op_index(explanations, exam_pos), a_2);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+                        vector_string::op_index(explanations, exam_pos),
+                        a_2,
+                    );
                 }
             } else {
                 match_ = MatcherBase::<*const *mut Node, *mut Node>::Matches(
@@ -24246,7 +24278,7 @@ impl ElementsAreMatcherImpl_Inputs_ref {
                 // description to ease debugging.
                 {
                     let mut t_5 = rt::room!(*mut Node);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     MatchResultListener::op_shl::<3>(
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
@@ -24285,8 +24317,8 @@ impl ElementsAreMatcherImpl_Inputs_ref {
             let mut reason_printed = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s = vector_string::op_index(explanations, i) as *const string;
-                if !string::__Cr_empty_const_672c8(s) {
+                let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
                         MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
                     }
@@ -24339,8 +24371,8 @@ impl ElementsAreMatcherImpl_Uses_ref {
     #[inline]
     pub unsafe fn ctor_b88b(
         this: *mut Self,
-        mut first: __wrap_iter<*mut Matcher<*const *mut Node, *mut Node>>,
-        last: __wrap_iter<*mut Matcher<*const *mut Node, *mut Node>>,
+        mut first: __wrap_iter_Matcher_Node_ptr_ref_ptr,
+        last: __wrap_iter_Matcher_Node_ptr_ref_ptr,
     ) {
         *(this as *mut MatcherInterface<*const Node_Uses>) = MatcherInterface::<*const Node_Uses>::testing_new_0c214();
         (*this).base.base.vptr = &raw const ElementsAreMatcherImpl_Uses_ref_VTABLE.0.0.slots as *const rt::Table;
@@ -24350,11 +24382,7 @@ impl ElementsAreMatcherImpl_Uses_ref {
                 rt::temp!(t_1, Matcher<*const *mut Node, *mut Node>);
                 MatcherCast_Node_ptr_ref_4efb(
                     t_1.p(),
-                    __wrap_iter::<*mut Matcher<*const *mut Node, *mut Node>>::__Cr_op_post_inc_i32_623ed(
-                        &raw mut first,
-                        0,
-                    )
-                    .op_deref(),
+                    __wrap_iter_Matcher_Node_ptr_ref_ptr::__Cr_op_post_inc_i32_623ed(&raw mut first, 0).op_deref(),
                 );
                 vector_Matcher_Node_ptr_ref::push_back_Matcher_Node_ptr_ref_ref(&raw mut (*this).matchers_, t_1.live());
             }
@@ -24470,10 +24498,13 @@ impl ElementsAreMatcherImpl_Uses_ref {
                     s as *mut MatchResultListener,
                 );
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
-                    string::__Cr_op_assign_string_ref_7549b(vector_string::op_index(explanations, exam_pos), a_2);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+                        vector_string::op_index(explanations, exam_pos),
+                        a_2,
+                    );
                 }
             } else {
                 match_ = MatcherBase::<*const *mut Node, *mut Node>::Matches(
@@ -24551,7 +24582,7 @@ impl ElementsAreMatcherImpl_Uses_ref {
                 // description to ease debugging.
                 {
                     let mut t_5 = rt::room!(*mut Node);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     MatchResultListener::op_shl::<3>(
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
@@ -24590,8 +24621,8 @@ impl ElementsAreMatcherImpl_Uses_ref {
             let mut reason_printed = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s = vector_string::op_index(explanations, i) as *const string;
-                if !string::__Cr_empty_const_672c8(s) {
+                let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
                         MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
                     }
@@ -24617,22 +24648,31 @@ impl ElementsAreMatcherImpl_Uses_ref {
     }
 }
 
-pub static ElementsAreMatcherImpl_BitMask_u32_16_ref_VTABLE: rt::Const<(rt::VTable<ElementsAreMatcherImpl_vtable<*const BitMask_u32_16, Matcher_i32_ref>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ElementsAreMatcherImpl_vtable::<*const BitMask_u32_16, Matcher_i32_ref> { destroy: ElementsAreMatcherImpl::<*const BitMask_u32_16, Matcher_i32_ref>::internal_dtor_7de29, delete: |p0| unsafe {
-        ElementsAreMatcherImpl::<*const BitMask_u32_16, Matcher_i32_ref>::internal_dtor_7de29(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, DescribeTo: ElementsAreMatcherImpl::<*const BitMask_u32_16, Matcher_i32_ref>::internal_DescribeTo_ostream_ptr_const_8b958, DescribeNegationTo: ElementsAreMatcherImpl::<*const BitMask_u32_16, Matcher_i32_ref>::internal_DescribeNegationTo_ostream_ptr_const_96ac7, MatchAndExplain: ElementsAreMatcherImpl::<*const BitMask_u32_16, Matcher_i32_ref>::MatchAndExplain_BitMask_u32_16_ref } },
-));
+pub static ElementsAreMatcherImpl_BitMask_u32_16_ref_VTABLE: rt::Const<(
+    rt::VTable<ElementsAreMatcherImpl_BitMask_u32_16_ref_vtable>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ElementsAreMatcherImpl_BitMask_u32_16_ref_vtable {
+        destroy: ElementsAreMatcherImpl_BitMask_u32_16_ref::internal_dtor_7de29,
+        delete: |p0| unsafe {
+            ElementsAreMatcherImpl_BitMask_u32_16_ref::internal_dtor_7de29(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        DescribeTo: ElementsAreMatcherImpl_BitMask_u32_16_ref::internal_DescribeTo_ostream_ptr_const_8b958,
+        DescribeNegationTo:
+            ElementsAreMatcherImpl_BitMask_u32_16_ref::internal_DescribeNegationTo_ostream_ptr_const_96ac7,
+        MatchAndExplain: ElementsAreMatcherImpl_BitMask_u32_16_ref::MatchAndExplain_BitMask_u32_16_ref,
+    },
+},));
 
-impl ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref> {
+impl ElementsAreMatcherImpl_BitMask_u32_16_ref {
     #[inline]
     pub unsafe fn internal_dtor_7de29(this: *mut Self) {
         (*this).base.base.vptr =
             &raw const ElementsAreMatcherImpl_BitMask_u32_16_ref_VTABLE.0.0.slots as *const rt::Table;
         vector_Matcher_i32_ref::__Cr_dtor_d7bd3::<*const i32>(&raw mut (*this).matchers_);
-        MatcherInterface::<*const BitMask_u32_16>::testing_dtor_15db2(
-            this as *mut MatcherInterface<*const BitMask_u32_16>,
-        );
+        MatcherInterface_BitMask_u32_16_ref::testing_dtor_15db2(this as *mut MatcherInterface_BitMask_u32_16_ref);
     }
 
     #[inline]
@@ -24641,8 +24681,7 @@ impl ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref> {
         mut first: __wrap_iter<*mut Matcher_i32_ref>,
         last: __wrap_iter<*mut Matcher_i32_ref>,
     ) {
-        *(this as *mut MatcherInterface<*const BitMask_u32_16>) =
-            MatcherInterface::<*const BitMask_u32_16>::testing_new_53b59();
+        *(this as *mut MatcherInterface_BitMask_u32_16_ref) = MatcherInterface_BitMask_u32_16_ref::testing_new_53b59();
         (*this).base.base.vptr =
             &raw const ElementsAreMatcherImpl_BitMask_u32_16_ref_VTABLE.0.0.slots as *const rt::Table;
         (*this).matchers_ = vector_Matcher_i32_ref::new();
@@ -24736,7 +24775,7 @@ impl ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref> {
     #[inline]
     pub unsafe fn MatchAndExplain_BitMask_u32_16_ref(
         this: *const Self,
-        container: *const BitMask_u32_16,
+        container: *const BitMask<u32, 16>,
         listener: *mut MatchResultListener,
     ) -> bool {
         // To work with stream-like "containers", we must only walk
@@ -24767,10 +24806,13 @@ impl ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref> {
                     s as *mut MatchResultListener,
                 );
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
-                    string::__Cr_op_assign_string_ref_7549b(vector_string::op_index(explanations, exam_pos), a_2);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+                        vector_string::op_index(explanations, exam_pos),
+                        a_2,
+                    );
                 }
             } else {
                 match_ = MatcherBase::<*const i32, i32>::Matches(
@@ -24795,7 +24837,7 @@ impl ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref> {
                 // and use it later to print the unmatched element.
                 break;
             }
-            BitMask_u32_16::swiss_table_op_inc_5c417(&raw mut it);
+            <BitMask<u32, 16>>::swiss_table_op_inc_5c417(&raw mut it);
             exam_pos = exam_pos.wrapping_add(1);
         }
         // If unmatched_found is true, exam_pos is the index of the mismatch.
@@ -24806,7 +24848,7 @@ impl ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref> {
         let mut actual_count = exam_pos;
         while op_ne(it, (*stl_container).swiss_table_end_const_335d4()) {
             actual_count = actual_count.wrapping_add(1);
-            BitMask_u32_16::swiss_table_op_inc_5c417(&raw mut it);
+            <BitMask<u32, 16>>::swiss_table_op_inc_5c417(&raw mut it);
         }
         if actual_count != Self::count(this) {
             // The element count doesn't match.  If the container is empty,
@@ -24838,7 +24880,7 @@ impl ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref> {
                 // type).
                 let mut i: usize = 0;
                 while i != exam_pos {
-                    BitMask_u32_16::swiss_table_op_inc_5c417(&raw mut unmatched_it);
+                    <BitMask<u32, 16>>::swiss_table_op_inc_5c417(&raw mut unmatched_it);
                     i = i.wrapping_add(1);
                 }
                 // If the array is long or the elements' print-out is large, it may be
@@ -24848,7 +24890,7 @@ impl ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref> {
                 // description to ease debugging.
                 {
                     let mut t_5 = rt::room!(i32);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     MatchResultListener::op_shl::<3>(
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
@@ -24887,8 +24929,8 @@ impl ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref> {
             let mut reason_printed = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s = vector_string::op_index(explanations, i) as *const string;
-                if !string::__Cr_empty_const_672c8(s) {
+                let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
                         MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
                     }
@@ -24914,14 +24956,25 @@ impl ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref> {
     }
 }
 
-pub static ElementsAreMatcherImpl_BitMask_usize_8_3_ref_VTABLE: rt::Const<(rt::VTable<ElementsAreMatcherImpl_vtable<*const BitMask_usize_8_3, Matcher_i32_ref>>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: ElementsAreMatcherImpl_vtable::<*const BitMask_usize_8_3, Matcher_i32_ref> { destroy: ElementsAreMatcherImpl::<*const BitMask_usize_8_3, Matcher_i32_ref>::internal_dtor_6a561, delete: |p0| unsafe {
-        ElementsAreMatcherImpl::<*const BitMask_usize_8_3, Matcher_i32_ref>::internal_dtor_6a561(p0);
-        rt::operator_delete(p0 as *mut rt::c_void);
-    }, DescribeTo: ElementsAreMatcherImpl::<*const BitMask_usize_8_3, Matcher_i32_ref>::internal_DescribeTo_ostream_ptr_const_564af, DescribeNegationTo: ElementsAreMatcherImpl::<*const BitMask_usize_8_3, Matcher_i32_ref>::internal_DescribeNegationTo_ostream_ptr_const_17166, MatchAndExplain: ElementsAreMatcherImpl::<*const BitMask_usize_8_3, Matcher_i32_ref>::MatchAndExplain_BitMask_usize_8_3_ref } },
-));
+pub static ElementsAreMatcherImpl_BitMask_usize_8_3_ref_VTABLE: rt::Const<(
+    rt::VTable<ElementsAreMatcherImpl_vtable<*const BitMask_usize_8_3>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: ElementsAreMatcherImpl_vtable::<*const BitMask_usize_8_3, Matcher_i32_ref> {
+        destroy: <ElementsAreMatcherImpl<*const BitMask_usize_8_3>>::internal_dtor_6a561,
+        delete: |p0| unsafe {
+            <ElementsAreMatcherImpl<*const BitMask_usize_8_3>>::internal_dtor_6a561(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        DescribeTo: <ElementsAreMatcherImpl<*const BitMask_usize_8_3>>::internal_DescribeTo_ostream_ptr_const_564af,
+        DescribeNegationTo:
+            <ElementsAreMatcherImpl<*const BitMask_usize_8_3>>::internal_DescribeNegationTo_ostream_ptr_const_17166,
+        MatchAndExplain: <ElementsAreMatcherImpl<*const BitMask_usize_8_3>>::MatchAndExplain_BitMask_usize_8_3_ref,
+    },
+},));
 
-impl ElementsAreMatcherImpl<*const BitMask_usize_8_3, Matcher_i32_ref> {
+impl ElementsAreMatcherImpl<*const BitMask_usize_8_3> {
     #[inline]
     pub unsafe fn internal_dtor_6a561(this: *mut Self) {
         (*this).base.base.vptr =
@@ -25068,10 +25121,13 @@ impl ElementsAreMatcherImpl<*const BitMask_usize_8_3, Matcher_i32_ref> {
                     s as *mut MatchResultListener,
                 );
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     StringMatchResultListener::str_(t_1.p(), s);
                     let a_2 = t_1.live();
-                    string::__Cr_op_assign_string_ref_7549b(vector_string::op_index(explanations, exam_pos), a_2);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+                        vector_string::op_index(explanations, exam_pos),
+                        a_2,
+                    );
                 }
             } else {
                 match_ = MatcherBase::<*const i32, i32>::Matches(
@@ -25152,7 +25208,7 @@ impl ElementsAreMatcherImpl<*const BitMask_usize_8_3, Matcher_i32_ref> {
                 // description to ease debugging.
                 {
                     let mut t_5 = rt::room!(i32);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     MatchResultListener::op_shl::<3>(
                         MatchResultListener::op_shl_string(
                             MatchResultListener::op_shl::<3>(
@@ -25191,8 +25247,8 @@ impl ElementsAreMatcherImpl<*const BitMask_usize_8_3, Matcher_i32_ref> {
             let mut reason_printed = false;
             let mut i: usize = 0;
             while i != Self::count(this) {
-                let s = vector_string::op_index(explanations, i) as *const string;
-                if !string::__Cr_empty_const_672c8(s) {
+                let s = vector_string::op_index(explanations, i) as *const basic_string<i8>;
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(s) {
                     if reason_printed {
                         MatchResultListener::op_shl::<7>(listener, c",\nand ".as_ptr() as *const [i8; 7]);
                     }
@@ -25229,12 +25285,7 @@ pub struct UnorderedElementsAreMatcherImpl_map_UseCounterFeature_i32_ref {
 }
 
 pub static UnorderedElementsAreMatcherImpl_map_UseCounterFeature_i32_ref_VTABLE: rt::Const<(
-    rt::VTable<
-        UnorderedElementsAreMatcherImpl_vtable<
-            *const map_u32_i32,
-            UnorderedElementsAreMatcherImpl_map_UseCounterFeature_i32_ref,
-        >,
-    >,
+    rt::VTable<UnorderedElementsAreMatcherImpl_vtable<*const map_u32_i32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -25368,7 +25419,7 @@ impl UnorderedElementsAreMatcherImpl_map_UseCounterFeature_i32_ref {
         ) {
             if MatchResultListener::IsInterested(listener) {
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     PrintToString_pair_const_UseCounterFeature_i32(
                         t_1.p(),
                         __map_const_iterator::<__tree_const_iterator_9e97>::__Cr_op_deref_const_cfabb(
@@ -25455,8 +25506,8 @@ impl UnorderedElementsAreMatcherImpl_Uses_ref {
     pub unsafe fn ctor_6101(
         this: *mut Self,
         matcher_flags: UnorderedMatcherRequire_Flags,
-        mut first: __wrap_iter<*mut Matcher<*const *mut Node, *mut Node>>,
-        last: __wrap_iter<*mut Matcher<*const *mut Node, *mut Node>>,
+        mut first: __wrap_iter_Matcher_Node_ptr_ref_ptr,
+        last: __wrap_iter_Matcher_Node_ptr_ref_ptr,
     ) {
         *(this as *mut MatcherInterface<*const Node_Uses>) = MatcherInterface::<*const Node_Uses>::testing_new_0c214();
         (*this).base_UnorderedElementsAreMatcherImplBase = UnorderedElementsAreMatcherImplBase::new(matcher_flags);
@@ -25469,7 +25520,7 @@ impl UnorderedElementsAreMatcherImpl_Uses_ref {
                 MatcherCast_Node_ptr_ref_4efb(t_1.p(), first.op_deref());
                 vector_Matcher_Node_ptr_ref::push_back_Matcher_Node_ptr_ref_ref(&raw mut (*this).matchers_, t_1.live());
             }
-            __wrap_iter::<*mut Matcher<*const *mut Node, *mut Node>>::__Cr_op_inc_0be8d(&raw mut first);
+            __wrap_iter_Matcher_Node_ptr_ref_ptr::__Cr_op_inc_0be8d(&raw mut first);
         }
         for m in rt::each(
             vector_Matcher_Node_ptr_ref::begin(&raw mut (*this).matchers_).__i_,
@@ -25552,7 +25603,7 @@ impl UnorderedElementsAreMatcherImpl_Uses_ref {
             if MatchResultListener::IsInterested(listener) {
                 {
                     let mut t_2 = rt::room!(*mut Node);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     testing_PrintToString_T_1230_e045f::<Node>(t_1.p(), {
                         t_2 = elem_first.op_deref();
                         &raw const t_2
@@ -25604,7 +25655,7 @@ impl CastAndAppendTransform<*const i32> {
     }
 }
 
-impl CastAndAppendTransform<*const string> {
+impl CastAndAppendTransform<*const basic_string<i8>> {
     #[inline]
     pub unsafe fn call_const_i8_ptr(ret: *mut Matcher_string_ref, this: Self, a: *const i8) {
         MatcherCast_string_ref_const_i8_ptr(ret, a);
@@ -25747,18 +25798,18 @@ impl UnorderedElementsAreMatcher<__Cr_tuple_39ed7<*mut Node>> {
 impl ElementsAreMatcher<__Cr_tuple_ae173> {
     #[inline]
     pub unsafe fn internal_to_Matcher_BitMask_u32_16_ref_BitMask_u32_16_ref_const_4177_7be36(
-        ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+        ret: *mut Matcher_BitMask_u32_16_ref,
         this: *const Self,
     ) {
         let mut matchers = vector_Matcher_i32_ref::new();
         let _matchers = rt::guard(&raw mut matchers);
         vector_Matcher_i32_ref::__Cr_reserve_usize_c7952(&raw mut matchers, 0);
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref>>())
-            as *mut ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref>;
-        ElementsAreMatcherImpl::<*const BitMask_u32_16, Matcher_i32_ref>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_3834d(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
-        Matcher::<*const BitMask_u32_16, BitMask_u32_16>::ctor_MatcherInterface_BitMask_u32_16_ref_ptr(
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl_BitMask_u32_16_ref>())
+            as *mut ElementsAreMatcherImpl_BitMask_u32_16_ref;
+        ElementsAreMatcherImpl_BitMask_u32_16_ref::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_3834d(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
+        Matcher_BitMask_u32_16_ref::ctor_MatcherInterface_BitMask_u32_16_ref_ptr(
             ret,
-            p_1 as *const MatcherInterface<*const BitMask_u32_16>,
+            p_1 as *const MatcherInterface_BitMask_u32_16_ref,
         );
     }
 
@@ -25770,9 +25821,9 @@ impl ElementsAreMatcher<__Cr_tuple_ae173> {
         let mut matchers = vector_Matcher_i32_ref::new();
         let _matchers = rt::guard(&raw mut matchers);
         vector_Matcher_i32_ref::__Cr_reserve_usize_c7952(&raw mut matchers, 0);
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const BitMask_usize_8_3, Matcher_i32_ref>>())
-            as *mut ElementsAreMatcherImpl<*const BitMask_usize_8_3, Matcher_i32_ref>;
-        ElementsAreMatcherImpl::<*const BitMask_usize_8_3, Matcher_i32_ref>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_e994f(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const BitMask_usize_8_3>>())
+            as *mut ElementsAreMatcherImpl<*const BitMask_usize_8_3>;
+        <ElementsAreMatcherImpl<*const BitMask_usize_8_3>>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_e994f(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
         Matcher::<*const BitMask_usize_8_3, BitMask_usize_8_3>::ctor_MatcherInterface_BitMask_usize_8_3_ref_ptr(
             ret,
             p_1 as *const MatcherInterface<*const BitMask_usize_8_3>,
@@ -25790,7 +25841,7 @@ impl ElementsAreMatcher<__Cr_tuple_39ed7<*const i8>> {
         let _matchers = rt::guard(&raw mut matchers);
         vector_Matcher_string_ref::__Cr_reserve_usize_19126(&raw mut matchers, 1);
         TransformTupleValues_fe69(
-            rt::zeroed!(CastAndAppendTransform<*const string>),
+            rt::zeroed!(CastAndAppendTransform<*const basic_string<i8>>),
             &raw const (*this).matchers_,
             back_inserter::<vector_Matcher_string_ref>(&raw mut matchers),
         );
@@ -25822,9 +25873,9 @@ impl ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_i32> {
             &raw const (*this).matchers_,
             back_inserter::<vector_Matcher_i32_ref>(&raw mut matchers),
         );
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const vector_i32, Matcher_i32_ref>>())
-            as *mut ElementsAreMatcherImpl<*const vector_i32, Matcher_i32_ref>;
-        ElementsAreMatcherImpl::<*const vector_i32, Matcher_i32_ref>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_7f182(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const vector_i32>>())
+            as *mut ElementsAreMatcherImpl<*const vector_i32>;
+        <ElementsAreMatcherImpl<*const vector_i32>>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_7f182(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
         Matcher::<*const vector_i32, vector_i32>::ctor_MatcherInterface_vector_i32_ref_ptr(
             ret,
             p_1 as *const MatcherInterface<*const vector_i32>,
@@ -25859,7 +25910,7 @@ impl ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_i32> {
 
     #[inline]
     pub unsafe fn internal_to_Matcher_BitMask_u32_16_ref_BitMask_u32_16_ref_const_4177_63993(
-        ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+        ret: *mut Matcher_BitMask_u32_16_ref,
         this: *const Self,
     ) {
         let mut matchers = vector_Matcher_i32_ref::new();
@@ -25870,12 +25921,12 @@ impl ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_i32> {
             &raw const (*this).matchers_,
             back_inserter::<vector_Matcher_i32_ref>(&raw mut matchers),
         );
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref>>())
-            as *mut ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref>;
-        ElementsAreMatcherImpl::<*const BitMask_u32_16, Matcher_i32_ref>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_3834d(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
-        Matcher::<*const BitMask_u32_16, BitMask_u32_16>::ctor_MatcherInterface_BitMask_u32_16_ref_ptr(
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl_BitMask_u32_16_ref>())
+            as *mut ElementsAreMatcherImpl_BitMask_u32_16_ref;
+        ElementsAreMatcherImpl_BitMask_u32_16_ref::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_3834d(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
+        Matcher_BitMask_u32_16_ref::ctor_MatcherInterface_BitMask_u32_16_ref_ptr(
             ret,
-            p_1 as *const MatcherInterface<*const BitMask_u32_16>,
+            p_1 as *const MatcherInterface_BitMask_u32_16_ref,
         );
     }
 
@@ -25892,9 +25943,9 @@ impl ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_i32> {
             &raw const (*this).matchers_,
             back_inserter::<vector_Matcher_i32_ref>(&raw mut matchers),
         );
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const BitMask_usize_8_3, Matcher_i32_ref>>())
-            as *mut ElementsAreMatcherImpl<*const BitMask_usize_8_3, Matcher_i32_ref>;
-        ElementsAreMatcherImpl::<*const BitMask_usize_8_3, Matcher_i32_ref>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_e994f(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const BitMask_usize_8_3>>())
+            as *mut ElementsAreMatcherImpl<*const BitMask_usize_8_3>;
+        <ElementsAreMatcherImpl<*const BitMask_usize_8_3>>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_e994f(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
         Matcher::<*const BitMask_usize_8_3, BitMask_usize_8_3>::ctor_MatcherInterface_BitMask_usize_8_3_ref_ptr(
             ret,
             p_1 as *const MatcherInterface<*const BitMask_usize_8_3>,
@@ -25916,9 +25967,9 @@ impl ElementsAreMatcher<tuple_i32_i32_i32_i32> {
             &raw const (*this).matchers_,
             back_inserter::<vector_Matcher_i32_ref>(&raw mut matchers),
         );
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const vector_i32, Matcher_i32_ref>>())
-            as *mut ElementsAreMatcherImpl<*const vector_i32, Matcher_i32_ref>;
-        ElementsAreMatcherImpl::<*const vector_i32, Matcher_i32_ref>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_7f182(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const vector_i32>>())
+            as *mut ElementsAreMatcherImpl<*const vector_i32>;
+        <ElementsAreMatcherImpl<*const vector_i32>>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_7f182(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
         Matcher::<*const vector_i32, vector_i32>::ctor_MatcherInterface_vector_i32_ref_ptr(
             ret,
             p_1 as *const MatcherInterface<*const vector_i32>,
@@ -25963,10 +26014,13 @@ impl ElementsAreMatcher<tuple_i32_i32_i32> {
             &raw const (*this).matchers_,
             back_inserter::<vector_Matcher_i32_ref>(&raw mut matchers),
         );
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl_span_i32_ref>())
-            as *mut ElementsAreMatcherImpl_span_i32_ref;
-        ElementsAreMatcherImpl_span_i32_ref::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_f2def(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
-        Matcher_span_i32_ref::ctor_MatcherInterface_span_i32_ref_ptr(ret, p_1 as *const MatcherInterface_span_i32_ref);
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>>>())
+            as *mut ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>>;
+        <ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>>>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_f2def(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
+        Matcher_span_i32_ref::ctor_MatcherInterface_span_i32_ref_ptr(
+            ret,
+            p_1 as *const MatcherInterface<*const __Cr_span_af3c9<i32>>,
+        );
     }
 
     #[inline]
@@ -25982,9 +26036,9 @@ impl ElementsAreMatcher<tuple_i32_i32_i32> {
             &raw const (*this).matchers_,
             back_inserter::<vector_Matcher_i32_ref>(&raw mut matchers),
         );
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const vector_i32, Matcher_i32_ref>>())
-            as *mut ElementsAreMatcherImpl<*const vector_i32, Matcher_i32_ref>;
-        ElementsAreMatcherImpl::<*const vector_i32, Matcher_i32_ref>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_7f182(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const vector_i32>>())
+            as *mut ElementsAreMatcherImpl<*const vector_i32>;
+        <ElementsAreMatcherImpl<*const vector_i32>>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_7f182(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
         Matcher::<*const vector_i32, vector_i32>::ctor_MatcherInterface_vector_i32_ref_ptr(
             ret,
             p_1 as *const MatcherInterface<*const vector_i32>,
@@ -26030,9 +26084,9 @@ impl ElementsAreMatcher<tuple_i32_i32_i32> {
             &raw const (*this).matchers_,
             back_inserter::<vector_Matcher_i32_ref>(&raw mut matchers),
         );
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl_Vector_const_i32_ref>())
-            as *mut ElementsAreMatcherImpl_Vector_const_i32_ref;
-        ElementsAreMatcherImpl_Vector_const_i32_ref::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_2db82(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const base_Vector_d161b<i32>>>())
+            as *mut ElementsAreMatcherImpl<*const base_Vector_d161b<i32>>;
+        <ElementsAreMatcherImpl<*const base_Vector_d161b<i32>>>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_2db82(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
         Matcher_Vector_const_i32_ref::ctor_MatcherInterface_Vector_const_i32_ref_ptr(
             ret,
             p_1 as *const MatcherInterface<*const base_Vector_d161b<i32>>,
@@ -26049,9 +26103,9 @@ impl ElementsAreMatcher<tuple_i32_i32_i32> {
             &raw const (*this).matchers_,
             back_inserter::<vector_Matcher_i32_ref>(&raw mut matchers),
         );
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl_Vector_i32_ref>())
-            as *mut ElementsAreMatcherImpl_Vector_i32_ref;
-        ElementsAreMatcherImpl_Vector_i32_ref::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_cd1d3(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const base_Vector_02473<i32>>>())
+            as *mut ElementsAreMatcherImpl<*const base_Vector_02473<i32>>;
+        <ElementsAreMatcherImpl<*const base_Vector_02473<i32>>>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_cd1d3(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
         Matcher_Vector_i32_ref::ctor_MatcherInterface_Vector_i32_ref_ptr(
             ret,
             p_1 as *const MatcherInterface<*const base_Vector_02473<i32>>,
@@ -26060,7 +26114,7 @@ impl ElementsAreMatcher<tuple_i32_i32_i32> {
 
     #[inline]
     pub unsafe fn internal_to_Matcher_BitMask_u32_16_ref_BitMask_u32_16_ref_const_4177_500c8(
-        ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+        ret: *mut Matcher_BitMask_u32_16_ref,
         this: *const Self,
     ) {
         let mut matchers = vector_Matcher_i32_ref::new();
@@ -26071,12 +26125,12 @@ impl ElementsAreMatcher<tuple_i32_i32_i32> {
             &raw const (*this).matchers_,
             back_inserter::<vector_Matcher_i32_ref>(&raw mut matchers),
         );
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref>>())
-            as *mut ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref>;
-        ElementsAreMatcherImpl::<*const BitMask_u32_16, Matcher_i32_ref>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_3834d(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
-        Matcher::<*const BitMask_u32_16, BitMask_u32_16>::ctor_MatcherInterface_BitMask_u32_16_ref_ptr(
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl_BitMask_u32_16_ref>())
+            as *mut ElementsAreMatcherImpl_BitMask_u32_16_ref;
+        ElementsAreMatcherImpl_BitMask_u32_16_ref::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_3834d(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
+        Matcher_BitMask_u32_16_ref::ctor_MatcherInterface_BitMask_u32_16_ref_ptr(
             ret,
-            p_1 as *const MatcherInterface<*const BitMask_u32_16>,
+            p_1 as *const MatcherInterface_BitMask_u32_16_ref,
         );
     }
 
@@ -26093,9 +26147,9 @@ impl ElementsAreMatcher<tuple_i32_i32_i32> {
             &raw const (*this).matchers_,
             back_inserter::<vector_Matcher_i32_ref>(&raw mut matchers),
         );
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const BitMask_usize_8_3, Matcher_i32_ref>>())
-            as *mut ElementsAreMatcherImpl<*const BitMask_usize_8_3, Matcher_i32_ref>;
-        ElementsAreMatcherImpl::<*const BitMask_usize_8_3, Matcher_i32_ref>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_e994f(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const BitMask_usize_8_3>>())
+            as *mut ElementsAreMatcherImpl<*const BitMask_usize_8_3>;
+        <ElementsAreMatcherImpl<*const BitMask_usize_8_3>>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_e994f(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
         Matcher::<*const BitMask_usize_8_3, BitMask_usize_8_3>::ctor_MatcherInterface_BitMask_usize_8_3_ref_ptr(
             ret,
             p_1 as *const MatcherInterface<*const BitMask_usize_8_3>,
@@ -26139,10 +26193,13 @@ impl ElementsAreMatcher<tuple_i32_i32> {
             &raw const (*this).matchers_,
             back_inserter::<vector_Matcher_i32_ref>(&raw mut matchers),
         );
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl_span_i32_ref>())
-            as *mut ElementsAreMatcherImpl_span_i32_ref;
-        ElementsAreMatcherImpl_span_i32_ref::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_f2def(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
-        Matcher_span_i32_ref::ctor_MatcherInterface_span_i32_ref_ptr(ret, p_1 as *const MatcherInterface_span_i32_ref);
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>>>())
+            as *mut ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>>;
+        <ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>>>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_f2def(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
+        Matcher_span_i32_ref::ctor_MatcherInterface_span_i32_ref_ptr(
+            ret,
+            p_1 as *const MatcherInterface<*const __Cr_span_af3c9<i32>>,
+        );
     }
 
     #[inline]
@@ -26158,9 +26215,9 @@ impl ElementsAreMatcher<tuple_i32_i32> {
             &raw const (*this).matchers_,
             back_inserter::<vector_Matcher_i32_ref>(&raw mut matchers),
         );
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const vector_i32, Matcher_i32_ref>>())
-            as *mut ElementsAreMatcherImpl<*const vector_i32, Matcher_i32_ref>;
-        ElementsAreMatcherImpl::<*const vector_i32, Matcher_i32_ref>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_7f182(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const vector_i32>>())
+            as *mut ElementsAreMatcherImpl<*const vector_i32>;
+        <ElementsAreMatcherImpl<*const vector_i32>>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_7f182(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
         Matcher::<*const vector_i32, vector_i32>::ctor_MatcherInterface_vector_i32_ref_ptr(
             ret,
             p_1 as *const MatcherInterface<*const vector_i32>,
@@ -26180,9 +26237,9 @@ impl ElementsAreMatcher<tuple_i32_i32> {
             &raw const (*this).matchers_,
             back_inserter::<vector_Matcher_i32_ref>(&raw mut matchers),
         );
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl_Vector_const_i32_ref>())
-            as *mut ElementsAreMatcherImpl_Vector_const_i32_ref;
-        ElementsAreMatcherImpl_Vector_const_i32_ref::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_2db82(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const base_Vector_d161b<i32>>>())
+            as *mut ElementsAreMatcherImpl<*const base_Vector_d161b<i32>>;
+        <ElementsAreMatcherImpl<*const base_Vector_d161b<i32>>>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_2db82(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
         Matcher_Vector_const_i32_ref::ctor_MatcherInterface_Vector_const_i32_ref_ptr(
             ret,
             p_1 as *const MatcherInterface<*const base_Vector_d161b<i32>>,
@@ -26191,7 +26248,7 @@ impl ElementsAreMatcher<tuple_i32_i32> {
 
     #[inline]
     pub unsafe fn internal_to_Matcher_BitMask_u32_16_ref_BitMask_u32_16_ref_const_4177_6af80(
-        ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+        ret: *mut Matcher_BitMask_u32_16_ref,
         this: *const Self,
     ) {
         let mut matchers = vector_Matcher_i32_ref::new();
@@ -26202,12 +26259,12 @@ impl ElementsAreMatcher<tuple_i32_i32> {
             &raw const (*this).matchers_,
             back_inserter::<vector_Matcher_i32_ref>(&raw mut matchers),
         );
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref>>())
-            as *mut ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref>;
-        ElementsAreMatcherImpl::<*const BitMask_u32_16, Matcher_i32_ref>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_3834d(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
-        Matcher::<*const BitMask_u32_16, BitMask_u32_16>::ctor_MatcherInterface_BitMask_u32_16_ref_ptr(
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl_BitMask_u32_16_ref>())
+            as *mut ElementsAreMatcherImpl_BitMask_u32_16_ref;
+        ElementsAreMatcherImpl_BitMask_u32_16_ref::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_3834d(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
+        Matcher_BitMask_u32_16_ref::ctor_MatcherInterface_BitMask_u32_16_ref_ptr(
             ret,
-            p_1 as *const MatcherInterface<*const BitMask_u32_16>,
+            p_1 as *const MatcherInterface_BitMask_u32_16_ref,
         );
     }
 
@@ -26224,9 +26281,9 @@ impl ElementsAreMatcher<tuple_i32_i32> {
             &raw const (*this).matchers_,
             back_inserter::<vector_Matcher_i32_ref>(&raw mut matchers),
         );
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const BitMask_usize_8_3, Matcher_i32_ref>>())
-            as *mut ElementsAreMatcherImpl<*const BitMask_usize_8_3, Matcher_i32_ref>;
-        ElementsAreMatcherImpl::<*const BitMask_usize_8_3, Matcher_i32_ref>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_e994f(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const BitMask_usize_8_3>>())
+            as *mut ElementsAreMatcherImpl<*const BitMask_usize_8_3>;
+        <ElementsAreMatcherImpl<*const BitMask_usize_8_3>>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_e994f(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
         Matcher::<*const BitMask_usize_8_3, BitMask_usize_8_3>::ctor_MatcherInterface_BitMask_usize_8_3_ref_ptr(
             ret,
             p_1 as *const MatcherInterface<*const BitMask_usize_8_3>,
@@ -26248,10 +26305,13 @@ impl ElementsAreMatcher<__Cr_tuple_39ed7<i32>> {
             &raw const (*this).matchers_,
             back_inserter::<vector_Matcher_i32_ref>(&raw mut matchers),
         );
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl_span_i32_ref>())
-            as *mut ElementsAreMatcherImpl_span_i32_ref;
-        ElementsAreMatcherImpl_span_i32_ref::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_f2def(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
-        Matcher_span_i32_ref::ctor_MatcherInterface_span_i32_ref_ptr(ret, p_1 as *const MatcherInterface_span_i32_ref);
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>>>())
+            as *mut ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>>;
+        <ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>>>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_f2def(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
+        Matcher_span_i32_ref::ctor_MatcherInterface_span_i32_ref_ptr(
+            ret,
+            p_1 as *const MatcherInterface<*const __Cr_span_af3c9<i32>>,
+        );
     }
 
     #[inline]
@@ -26267,9 +26327,9 @@ impl ElementsAreMatcher<__Cr_tuple_39ed7<i32>> {
             &raw const (*this).matchers_,
             back_inserter::<vector_Matcher_i32_ref>(&raw mut matchers),
         );
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const vector_i32, Matcher_i32_ref>>())
-            as *mut ElementsAreMatcherImpl<*const vector_i32, Matcher_i32_ref>;
-        ElementsAreMatcherImpl::<*const vector_i32, Matcher_i32_ref>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_7f182(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const vector_i32>>())
+            as *mut ElementsAreMatcherImpl<*const vector_i32>;
+        <ElementsAreMatcherImpl<*const vector_i32>>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_7f182(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
         Matcher::<*const vector_i32, vector_i32>::ctor_MatcherInterface_vector_i32_ref_ptr(
             ret,
             p_1 as *const MatcherInterface<*const vector_i32>,
@@ -26278,7 +26338,7 @@ impl ElementsAreMatcher<__Cr_tuple_39ed7<i32>> {
 
     #[inline]
     pub unsafe fn internal_to_Matcher_BitMask_u32_16_ref_BitMask_u32_16_ref_const_4177_cecea(
-        ret: *mut Matcher<*const BitMask_u32_16, BitMask_u32_16>,
+        ret: *mut Matcher_BitMask_u32_16_ref,
         this: *const Self,
     ) {
         let mut matchers = vector_Matcher_i32_ref::new();
@@ -26289,12 +26349,12 @@ impl ElementsAreMatcher<__Cr_tuple_39ed7<i32>> {
             &raw const (*this).matchers_,
             back_inserter::<vector_Matcher_i32_ref>(&raw mut matchers),
         );
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref>>())
-            as *mut ElementsAreMatcherImpl<*const BitMask_u32_16, Matcher_i32_ref>;
-        ElementsAreMatcherImpl::<*const BitMask_u32_16, Matcher_i32_ref>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_3834d(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
-        Matcher::<*const BitMask_u32_16, BitMask_u32_16>::ctor_MatcherInterface_BitMask_u32_16_ref_ptr(
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl_BitMask_u32_16_ref>())
+            as *mut ElementsAreMatcherImpl_BitMask_u32_16_ref;
+        ElementsAreMatcherImpl_BitMask_u32_16_ref::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_3834d(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
+        Matcher_BitMask_u32_16_ref::ctor_MatcherInterface_BitMask_u32_16_ref_ptr(
             ret,
-            p_1 as *const MatcherInterface<*const BitMask_u32_16>,
+            p_1 as *const MatcherInterface_BitMask_u32_16_ref,
         );
     }
 
@@ -26311,9 +26371,9 @@ impl ElementsAreMatcher<__Cr_tuple_39ed7<i32>> {
             &raw const (*this).matchers_,
             back_inserter::<vector_Matcher_i32_ref>(&raw mut matchers),
         );
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const BitMask_usize_8_3, Matcher_i32_ref>>())
-            as *mut ElementsAreMatcherImpl<*const BitMask_usize_8_3, Matcher_i32_ref>;
-        ElementsAreMatcherImpl::<*const BitMask_usize_8_3, Matcher_i32_ref>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_e994f(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const BitMask_usize_8_3>>())
+            as *mut ElementsAreMatcherImpl<*const BitMask_usize_8_3>;
+        <ElementsAreMatcherImpl<*const BitMask_usize_8_3>>::internal_ctor___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Matcher_i32_ref_ptr___wrap_iter_Mat_e994f(p_1, vector_Matcher_i32_ref::begin(&raw mut matchers), vector_Matcher_i32_ref::end(&raw mut matchers));
         Matcher::<*const BitMask_usize_8_3, BitMask_usize_8_3>::ctor_MatcherInterface_BitMask_usize_8_3_ref_ptr(
             ret,
             p_1 as *const MatcherInterface<*const BitMask_usize_8_3>,
@@ -26725,10 +26785,13 @@ impl ElementsAreArrayMatcher<i32> {
 
     #[inline]
     pub unsafe fn to_Matcher_span_i32_ref_span_i32_ref(ret: *mut Matcher_span_i32_ref, this: *const Self) {
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl_span_i32_ref>())
-            as *mut ElementsAreMatcherImpl_span_i32_ref;
-        ElementsAreMatcherImpl_span_i32_ref::internal_ctor___wrap_iter_const_i32_ptr___wrap_iter_const_i32_ptr___wrap_iter_const_i32_7e568(p_1, vector_i32::begin_const(&raw const (*this).matchers_), vector_i32::end_const(&raw const (*this).matchers_));
-        Matcher_span_i32_ref::ctor_MatcherInterface_span_i32_ref_ptr(ret, p_1 as *const MatcherInterface_span_i32_ref);
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>>>())
+            as *mut ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>>;
+        <ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32>>>::internal_ctor___wrap_iter_const_i32_ptr___wrap_iter_const_i32_ptr___wrap_iter_const_i32_7e568(p_1, vector_i32::begin_const(&raw const (*this).matchers_), vector_i32::end_const(&raw const (*this).matchers_));
+        Matcher_span_i32_ref::ctor_MatcherInterface_span_i32_ref_ptr(
+            ret,
+            p_1 as *const MatcherInterface<*const __Cr_span_af3c9<i32>>,
+        );
     }
 
     #[inline]
@@ -26736,9 +26799,9 @@ impl ElementsAreArrayMatcher<i32> {
         ret: *mut Matcher_Vector_const_i32_ref,
         this: *const Self,
     ) {
-        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl_Vector_const_i32_ref>())
-            as *mut ElementsAreMatcherImpl_Vector_const_i32_ref;
-        ElementsAreMatcherImpl_Vector_const_i32_ref::internal_ctor___wrap_iter_const_i32_ptr___wrap_iter_const_i32_ptr___wrap_iter_const_i32_82d2b(p_1, vector_i32::begin_const(&raw const (*this).matchers_), vector_i32::end_const(&raw const (*this).matchers_));
+        let p_1 = rt::operator_new(size_of::<ElementsAreMatcherImpl<*const base_Vector_d161b<i32>>>())
+            as *mut ElementsAreMatcherImpl<*const base_Vector_d161b<i32>>;
+        <ElementsAreMatcherImpl<*const base_Vector_d161b<i32>>>::internal_ctor___wrap_iter_const_i32_ptr___wrap_iter_const_i32_ptr___wrap_iter_const_i32_82d2b(p_1, vector_i32::begin_const(&raw const (*this).matchers_), vector_i32::end_const(&raw const (*this).matchers_));
         Matcher_Vector_const_i32_ref::ctor_MatcherInterface_Vector_const_i32_ref_ptr(
             ret,
             p_1 as *const MatcherInterface<*const base_Vector_d161b<i32>>,
@@ -26914,24 +26977,18 @@ pub unsafe fn A_tuple_Node_ptr_ref(ret: *mut Matcher_tuple_Node_ptr_ref) {
 }
 
 #[inline]
-pub unsafe fn A_GCConfig(ret: *mut Matcher<GCConfig, GCConfig>) {
-    Matcher::<GCConfig, GCConfig>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_dbceb(
-        ret,
-        unused__.p(),
-    );
+pub unsafe fn A_GCConfig(ret: *mut Matcher<GCConfig>) {
+    <Matcher<GCConfig>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_dbceb(ret, unused__.p());
 }
 
 #[inline]
-pub unsafe fn A_Isolate_ptr(ret: *mut Matcher<*mut Isolate, *mut Isolate>) {
-    Matcher::<*mut Isolate, *mut Isolate>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_4891a(
-        ret,
-        unused__.p(),
-    );
+pub unsafe fn A_Isolate_ptr(ret: *mut Matcher<*mut Isolate>) {
+    <Matcher<*mut Isolate>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_4891a(ret, unused__.p());
 }
 
 #[inline]
-pub unsafe fn A_Local_Object(ret: *mut Matcher_Local_Object) {
-    Matcher_Local_Object::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(ret, unused__.p());
+pub unsafe fn A_Local_Object(ret: *mut Matcher<Local<crate::include::v8_object::Object>>) {
+    <Matcher<Local<crate::include::v8_object::Object>>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_a0a01(ret, unused__.p());
 }
 
 /// Creates a matcher that matches an object whose given field matches
@@ -26960,12 +27017,12 @@ pub unsafe fn Field_GCConfig_01c3(
 /// Matches a string equal to str.
 pub unsafe fn StrEq_const_i8_ptr(ret: *mut PolymorphicMatcher<StrEqualityMatcher_string>, str_: *const i8) {
     {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, StrEqualityMatcher_string);
         StrEqualityMatcher_string::ctor_string(
             t_1.p(),
             {
-                string::ctor_0(t_2.p(), str_, rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), str_, rt::zeroed!(allocator<i8>));
                 t_2.live()
             },
             true,
@@ -26979,22 +27036,25 @@ pub unsafe fn StrEq_const_i8_ptr(ret: *mut PolymorphicMatcher<StrEqualityMatcher
 /// that contains the given substring.
 pub unsafe fn HasSubstr_const_i8_ptr(ret: *mut PolymorphicMatcher<HasSubstrMatcher_string>, substring: *const i8) {
     {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, HasSubstrMatcher_string);
         HasSubstrMatcher_string::ctor(t_1.p(), {
-            string::ctor_0(t_2.p(), substring, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), substring, rt::zeroed!(allocator<i8>));
             t_2.live()
         });
         MakePolymorphicMatcher_HasSubstrMatcher_string(ret, t_1.live());
     }
 }
 
-pub unsafe fn HasSubstr_string(ret: *mut PolymorphicMatcher<HasSubstrMatcher_string>, substring: *const string) {
+pub unsafe fn HasSubstr_string(
+    ret: *mut PolymorphicMatcher<HasSubstrMatcher_string>,
+    substring: *const basic_string<i8>,
+) {
     {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, HasSubstrMatcher_string);
         HasSubstrMatcher_string::ctor(t_1.p(), {
-            string::__Cr_ctor_string_ref_366d5(t_2.p(), substring);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), substring);
             t_2.live()
         });
         MakePolymorphicMatcher_HasSubstrMatcher_string(ret, t_1.live());
@@ -27004,10 +27064,10 @@ pub unsafe fn HasSubstr_string(ret: *mut PolymorphicMatcher<HasSubstrMatcher_str
 /// Matches a string that starts with 'prefix' (case-sensitive).
 pub unsafe fn StartsWith_i8_array(ret: *mut PolymorphicMatcher<StartsWithMatcher_string>, prefix: *const [i8; 37]) {
     {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, StartsWithMatcher_string);
         StartsWithMatcher_string::ctor(t_1.p(), {
-            string::ctor_0(t_2.p(), prefix as *const i8, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), prefix as *const i8, rt::zeroed!(allocator<i8>));
             t_2.live()
         });
         MakePolymorphicMatcher_StartsWithMatcher_string(ret, t_1.live());
@@ -27190,8 +27250,8 @@ pub unsafe fn UnorderedElementsAre_Node_ptr(
 /// Define variadic matcher versions.
 pub unsafe fn AllOf_Matcher_Node_ptr_6464(
     ret: *mut VariadicMatcher_AllOfMatcherImpl_b64e,
-    matchers: *const Matcher<*mut Node, *mut Node>,
-    matchers_2: *const Matcher<*mut Node, *mut Node>,
+    matchers: *const Matcher<*mut Node>,
+    matchers_2: *const Matcher<*mut Node>,
 ) {
     *ret = VariadicMatcher_AllOfMatcherImpl_b64e::new_Matcher_Node_ptr_ref(matchers, matchers_2);
 }

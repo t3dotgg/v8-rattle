@@ -67,8 +67,8 @@ use crate::src::objects::objects::op_shl_InstanceType;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::slots::{
-    ExternalPointerSlot, FullObjectSlot, SlotBase_CompressedMaybeObjectSlot_u32_4, SlotBase_FullObjectSlot_usize_8,
-    SlotBase_OffHeapObjectSlot_u32_4, TrustedPointerSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
+    ExternalPointerSlot, FullObjectSlot, SlotBase, SlotBase_FullObjectSlot_usize_8, SlotBase_OffHeapObjectSlot_u32_4,
+    TrustedPointerSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
 };
 use crate::src::objects::tagged::{
     MakeWeak_HeapObject, Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49,
@@ -340,7 +340,7 @@ impl Committee {
                     Committee_CandidateVisitor::first_rejected_slot_offset(&raw const v),
                 );
             }
-            let mut info = internal_Tagged_c3d49::<TemplateInfo, Tagged_HeapObject>::new();
+            let mut info = <internal_Tagged_c3d49<TemplateInfo>>::new();
             if TryCast_TemplateInfo_HeapObject_Tagged(o, &raw mut info) {
                 rt::check!(!TemplateInfo::should_promote_to_read_only(info.op_arrow()), V8_Fatal, c"v8::Template was asked to be promoted to read only space but it wasn't possible. Use --trace-read-only-promotion for debugging.");
             }
@@ -484,7 +484,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationAccessCheckInfo(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: internal_Tagged_c3d49<AccessCheckInfo, Tagged_HeapObject>,
+        o: internal_Tagged_c3d49<AccessCheckInfo>,
     ) -> PromoRecommendation {
         promo_recommendation::kPromote
     }
@@ -493,7 +493,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationAccessorInfo(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: internal_Tagged_c3d49<AccessorInfo, Tagged_HeapObject>,
+        o: internal_Tagged_c3d49<AccessorInfo>,
     ) -> PromoRecommendation {
         promo_recommendation::kPromote
     }
@@ -502,7 +502,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationArrayList(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: internal_Tagged_c3d49<ArrayList, Tagged_HeapObject>,
+        o: internal_Tagged_c3d49<ArrayList>,
     ) -> PromoRecommendation {
         promo_recommendation::kMatchHost
     }
@@ -513,7 +513,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationJSExternalObject(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: internal_Tagged_c3d49<JSExternalObject, Tagged_HeapObject>,
+        o: internal_Tagged_c3d49<JSExternalObject>,
     ) -> PromoRecommendation {
         // Promote v8::External only if it's used by a v8::Template that was
         // explicitly requested to be promoted to RO space.
@@ -524,7 +524,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationFunctionTemplateInfo(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject>,
+        o: internal_Tagged_c3d49<FunctionTemplateInfo>,
     ) -> PromoRecommendation {
         // This flag is set by the embedder explicitly by calling
         // v8::FunctionTemplate::SealAndPrepareForPromotionToReadOnly(..).
@@ -539,7 +539,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationFunctionTemplateRareData(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: internal_Tagged_c3d49<FunctionTemplateRareData, Tagged_HeapObject>,
+        o: internal_Tagged_c3d49<FunctionTemplateRareData>,
     ) -> PromoRecommendation {
         promo_recommendation::kPromote
     }
@@ -548,7 +548,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationCode(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        o: internal_Tagged_c3d49<Code>,
     ) -> PromoRecommendation {
         if Builtins::kCodeObjectsAreInROSpace && Code::is_builtin(o.op_arrow()) {
             promo_recommendation::kPromote
@@ -561,7 +561,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationCodeWrapper(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: internal_Tagged_c3d49<CodeWrapper, Tagged_HeapObject>,
+        o: internal_Tagged_c3d49<CodeWrapper>,
     ) -> PromoRecommendation {
         Self::GetPromoRecommendationCode(
             committee,
@@ -574,7 +574,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationInterceptorInfo(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: internal_Tagged_c3d49<InterceptorInfo, Tagged_HeapObject>,
+        o: internal_Tagged_c3d49<InterceptorInfo>,
     ) -> PromoRecommendation {
         promo_recommendation::kPromote
     }
@@ -583,7 +583,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationObjectTemplateInfo(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: internal_Tagged_c3d49<ObjectTemplateInfo, Tagged_HeapObject>,
+        o: internal_Tagged_c3d49<ObjectTemplateInfo>,
     ) -> PromoRecommendation {
         // This flag is set by the embedder explicitly by calling
         // v8::ObjectTemplate::SealAndPrepareForPromotionToReadOnly(..).
@@ -598,7 +598,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationScopeInfo(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
+        o: internal_Tagged_c3d49<ScopeInfo>,
     ) -> PromoRecommendation {
         promo_recommendation::kPromote
     }
@@ -607,7 +607,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationSharedFunctionInfo(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        o: internal_Tagged_c3d49<SharedFunctionInfo>,
     ) -> PromoRecommendation {
         // Only internal SFIs are guaranteed to remain immutable.
         if SharedFunctionInfo::has_script(o.op_arrow(), kAcquireLoad) {
@@ -641,7 +641,7 @@ impl Committee {
     pub unsafe fn GetPromoRecommendationSymbol(
         committee: *mut Self,
         isolate: *mut Isolate,
-        o: internal_Tagged_c3d49<Symbol, Tagged_HeapObject>,
+        o: internal_Tagged_c3d49<Symbol>,
     ) -> PromoRecommendation {
         promo_recommendation::kPromote
     }
@@ -873,7 +873,7 @@ impl Committee_CandidateVisitor {
                     return;
                 }
             }
-            SlotBase_CompressedMaybeObjectSlot_u32_4::op_post_inc::<{ internal_kSlotDataSize_4d82c }>(
+            <SlotBase<CompressedMaybeObjectSlot, u32>>::op_post_inc::<{ internal_kSlotDataSize_4d82c }>(
                 &raw mut slot.base,
                 0,
             );
@@ -898,7 +898,7 @@ impl Committee_CandidateVisitor {
     #[inline]
     pub unsafe fn VisitInstructionStreamPointer(
         this: *mut Self,
-        host: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<Code>,
         slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
     ) {
     }
@@ -1128,7 +1128,7 @@ impl ReadOnlyPromotionImpl {
         Heap::IterateRoots(
             heap,
             &raw mut (*v).base_RootVisitor,
-            EnumSet::<i32, i32>::base_new_a428f(),
+            <EnumSet<i32>>::base_new_a428f(),
             heap_iterate_roots_mode::kMainIsolate,
         );
         // Iterate all objects on the mutable heap.
@@ -1530,7 +1530,7 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
         let mut slot = start;
         while slot.base.op_lt(end.base) {
             Self::ProcessSlot_Tagged_HeapObject(this, host, slot);
-            SlotBase_CompressedMaybeObjectSlot_u32_4::op_post_inc::<{ internal_kSlotDataSize_4d82c }>(
+            <SlotBase<CompressedMaybeObjectSlot, u32>>::op_post_inc::<{ internal_kSlotDataSize_4d82c }>(
                 &raw mut slot.base,
                 0,
             );
@@ -1555,7 +1555,7 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
     #[inline]
     pub unsafe fn VisitInstructionStreamPointer(
         this: *mut Self,
-        host: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<Code>,
         slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
     ) {
         // InstructionStream objects never move to RO space.
@@ -1773,10 +1773,7 @@ impl ReadOnlyPromotionImpl_UpdatePointersVisitor {
     }
 
     #[inline]
-    pub unsafe fn PromoteTrustedPointerEntryFor(
-        this: *mut Self,
-        obj: internal_Tagged_c3d49<ExposedTrustedObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn PromoteTrustedPointerEntryFor(this: *mut Self, obj: internal_Tagged_c3d49<ExposedTrustedObject>) {
         // If we reach here, `obj` is a moved ExposedTrustedObject located in RO
         // space.
         {
@@ -2007,7 +2004,7 @@ impl ReadOnlyPromotionImpl {
 
     #[inline]
     pub unsafe fn LogPromotedCodePointerTableEntry(
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
         old_handle: u32,
         new_handle: u32,
     ) {

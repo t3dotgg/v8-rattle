@@ -25,11 +25,9 @@ use crate::src::wasm::value_type::ValueType;
 use crate::src::zone::zone_containers::{SmallZoneVector_LiftoffVarState_16, ZoneVector};
 
 #[inline]
-pub unsafe fn rbegin_UniqueArray_ValueType(
-    __c: *mut UniqueArray<ValueType, *mut ValueType>,
-) -> reverse_iterator<*mut ValueType> {
+pub unsafe fn rbegin_UniqueArray_ValueType(__c: *mut UniqueArray<ValueType>) -> reverse_iterator<*mut ValueType> {
     // --------
-    UniqueArray::<ValueType, *mut ValueType>::rbegin(__c)
+    <UniqueArray<ValueType>>::rbegin(__c)
 }
 
 #[inline]
@@ -73,11 +71,9 @@ pub unsafe fn rbegin_ZoneVector_InstructionBlock_ptr(
 }
 
 #[inline]
-pub unsafe fn rend_UniqueArray_ValueType(
-    __c: *mut UniqueArray<ValueType, *mut ValueType>,
-) -> reverse_iterator<*mut ValueType> {
+pub unsafe fn rend_UniqueArray_ValueType(__c: *mut UniqueArray<ValueType>) -> reverse_iterator<*mut ValueType> {
     // --------
-    UniqueArray::<ValueType, *mut ValueType>::rend(__c)
+    <UniqueArray<ValueType>>::rend(__c)
 }
 
 #[inline]

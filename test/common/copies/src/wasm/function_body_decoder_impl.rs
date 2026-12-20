@@ -152,7 +152,7 @@ use crate::src::wasm::wasm_opcodes::{
 };
 use crate::tools::wasm::mjsunit_module_disassembler_impl::MjsunitImmediatesPrinter_FullValidationTag;
 
-impl WasmDecoder<Decoder_FullValidationTag, 0> {
+impl WasmDecoder<Decoder_FullValidationTag> {
     /// Returns the length of the opcode under {pc}.
     #[inline]
     pub unsafe fn OpcodeLength_c262(

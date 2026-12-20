@@ -14,8 +14,8 @@ use crate::include::v8_primitive::Boolean;
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_template::Intercepted;
 use crate::include::v8_value::Value;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, atomic_isize};
-use crate::lib::__optional::optional::optional_Tagged_DebugInfo;
+use crate::lib::__atomic::atomic::{atomic_isize, atomic_usize};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::stdio::printf_plain;
 use crate::lib::string::memchr_void_ptr_i32_usize_de366;
 use crate::src::api::api::{
@@ -106,7 +106,7 @@ use crate::src::objects::simd::{ArrayIndexOfIncludesDouble, ArrayIndexOfIncludes
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{ExternalOneByteString, ExternalTwoByteString, String_};
 use crate::src::objects::string_table::StringTable;
-use crate::src::objects::tagged::{Tagged_Object, Tagged_Smi};
+use crate::src::objects::tagged::{Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::regexp::experimental::experimental::ExperimentalRegExp;
 use crate::src::regexp::regexp::{RegExp, RegExp_CallOrigin, ResultsCache};
@@ -647,10 +647,14 @@ pub unsafe fn DebugGetCoverageInfo(isolate: *mut Isolate, raw_sfi: usize) -> usi
     );
     let mut debug_info = Debug::TryGetDebugInfo(Isolate::debug(isolate), sfi);
     if debug_info.base.base.base.base.base.__Cr_has_value_const_bef97()
-        && DebugInfo::HasCoverageInfo((*optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut debug_info)).op_arrow())
+        && DebugInfo::HasCoverageInfo(
+            (*__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_f7c19(&raw mut debug_info))
+                .op_arrow(),
+        )
     {
         return DebugInfo::coverage_info(
-            (*optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut debug_info)).op_arrow(),
+            (*__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_f7c19(&raw mut debug_info))
+                .op_arrow(),
         )
         .base
         .base
@@ -2820,11 +2824,7 @@ pub unsafe fn atomic_pair_compare_exchange(
 ) -> usize {
     let mut old_value = ((old_value_high as usize) << 32) | (old_value_low & -1) as u32 as usize;
     let new_value = ((new_value_high as usize) << 32) | (new_value_low & -1) as u32 as usize;
-    atomic_compare_exchange_strong_usize(
-        address as usize as *mut __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-        &raw mut old_value,
-        new_value,
-    );
+    atomic_compare_exchange_strong_usize(address as usize as *mut atomic_usize, &raw mut old_value, new_value);
     old_value
 }
 

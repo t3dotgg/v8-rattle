@@ -32,7 +32,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{__Cr_make_tuple_T_1148_2ec47, __Cr_tuple_39ed7};
 use crate::src::base::bit_field::{
@@ -103,7 +103,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
     CmpHelperLE_u32_usize, CmpHelperNE_AddressingMode_AddressingMode,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_034e;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithZoneMixin};
+use crate::test_::unittests::test_utils::TestWithNativeContextAndZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, Test_Setup_should_be_spelled_SetUp, UnitTest,
     WithParamInterface, WithParamInterface_vtable, internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_973bd,
@@ -310,11 +310,11 @@ pub static TurboshaftInstructionSelectorTest_ChangeFloat32ToFloat64WithParameter
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_ChangeFloat32ToFloat64WithParameter_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_ChangeFloat32ToFloat64WithParameter_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_79a5);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ChangeFloat32ToFloat64WithParameter".as_ptr(),
@@ -324,7 +324,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_ChangeFloat32ToFloat64With
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -487,11 +487,11 @@ pub static TurboshaftInstructionSelectorTest_ChangeInt32ToInt64WithParameter_Tes
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_ChangeInt32ToInt64WithParameter_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_ChangeInt32ToInt64WithParameter_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2dbf);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ChangeInt32ToInt64WithParameter".as_ptr(),
@@ -501,7 +501,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_ChangeInt32ToInt64WithPara
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -665,11 +665,11 @@ pub static TurboshaftInstructionSelectorTest_ChangeUint32ToFloat64WithParameter_
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_ChangeUint32ToFloat64WithParameter_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_ChangeUint32ToFloat64WithParameter_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f6c4);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ChangeUint32ToFloat64WithParameter".as_ptr(),
@@ -679,7 +679,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_ChangeUint32ToFloat64WithP
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -843,11 +843,11 @@ pub static TurboshaftInstructionSelectorTest_ChangeUint32ToUint64WithParameter_T
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_ChangeUint32ToUint64WithParameter_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_ChangeUint32ToUint64WithParameter_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d613_6d613);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ChangeUint32ToUint64WithParameter".as_ptr(),
@@ -857,7 +857,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_ChangeUint32ToUint64WithPa
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -1075,11 +1075,11 @@ pub static TurboshaftInstructionSelectorTest_TruncateFloat64ToFloat32WithParamet
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_TruncateFloat64ToFloat32WithParameter_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_TruncateFloat64ToFloat32WithParameter_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d0fd);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TruncateFloat64ToFloat32WithParameter".as_ptr(),
@@ -1089,7 +1089,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_TruncateFloat64ToFloat32Wi
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -1253,11 +1253,11 @@ pub static TurboshaftInstructionSelectorTest_TruncateInt64ToInt32WithParameter_T
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_TruncateInt64ToInt32WithParameter_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_TruncateInt64ToInt32WithParameter_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1907);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TruncateInt64ToInt32WithParameter".as_ptr(),
@@ -1267,7 +1267,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_TruncateInt64ToInt32WithPa
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -1522,7 +1522,7 @@ impl TurboshaftInstructionSelectorTest_SelectWord32_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_16, Message);
-                        rt::temp!(t_19, string);
+                        rt::temp!(t_19, basic_string<i8>);
                         rt::temp!(t_18, AssertHelper);
                         Message::ctor(t_16.p());
                         let a_17 = t_16.live() as *const Message;
@@ -1537,7 +1537,7 @@ impl TurboshaftInstructionSelectorTest_SelectWord32_Test {
                                 _of: std::marker::PhantomData,
                             },
                             91,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_19.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1568,7 +1568,7 @@ impl TurboshaftInstructionSelectorTest_SelectWord32_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_20, Message);
-                        rt::temp!(t_23, string);
+                        rt::temp!(t_23, basic_string<i8>);
                         rt::temp!(t_22, AssertHelper);
                         Message::ctor(t_20.p());
                         let a_21 = t_20.live() as *const Message;
@@ -1583,7 +1583,7 @@ impl TurboshaftInstructionSelectorTest_SelectWord32_Test {
                                 _of: std::marker::PhantomData,
                             },
                             93,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_23.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1613,11 +1613,11 @@ pub static TurboshaftInstructionSelectorTest_SelectWord32_Test_test_info_: rt::L
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_SelectWord32_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_SelectWord32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d652);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SelectWord32".as_ptr(),
@@ -1627,7 +1627,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_SelectWord32_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -1880,7 +1880,7 @@ impl TurboshaftInstructionSelectorTest_SelectWord64_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_16, Message);
-                        rt::temp!(t_19, string);
+                        rt::temp!(t_19, basic_string<i8>);
                         rt::temp!(t_18, AssertHelper);
                         Message::ctor(t_16.p());
                         let a_17 = t_16.live() as *const Message;
@@ -1895,7 +1895,7 @@ impl TurboshaftInstructionSelectorTest_SelectWord64_Test {
                                 _of: std::marker::PhantomData,
                             },
                             109,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_19.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1926,7 +1926,7 @@ impl TurboshaftInstructionSelectorTest_SelectWord64_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_20, Message);
-                        rt::temp!(t_23, string);
+                        rt::temp!(t_23, basic_string<i8>);
                         rt::temp!(t_22, AssertHelper);
                         Message::ctor(t_20.p());
                         let a_21 = t_20.live() as *const Message;
@@ -1941,7 +1941,7 @@ impl TurboshaftInstructionSelectorTest_SelectWord64_Test {
                                 _of: std::marker::PhantomData,
                             },
                             111,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_23.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1971,11 +1971,11 @@ pub static TurboshaftInstructionSelectorTest_SelectWord64_Test_test_info_: rt::L
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_SelectWord64_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_SelectWord64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0adf);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SelectWord64".as_ptr(),
@@ -1985,7 +1985,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_SelectWord64_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -2128,23 +2128,23 @@ impl TurboshaftInstructionSelectorChangeInt32ToInt64Test_ChangeInt32ToInt64WithL
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorChangeInt32ToInt64Test, LoadWithToInt64Extension>::AddTestPattern_TestMetaFactoryBase_LoadWithToInt64Extension_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_24c5(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorChangeInt32ToInt64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorChangeInt32ToInt64Test".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 145);
                 t_2.live()
             }), c"TurboshaftInstructionSelectorChangeInt32ToInt64Test".as_ptr(), c"ChangeInt32ToInt64WithLoad".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, LoadWithToInt64Extension>>()) as *mut TestMetaFactory<Self, LoadWithToInt64Extension>, TestMetaFactory::<Self, LoadWithToInt64Extension>::internal_new_4da08()) as *mut TestMetaFactoryBase<LoadWithToInt64Extension>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 145);
                 t_5.live()
@@ -2259,7 +2259,7 @@ impl TurboshaftInstructionSelectorChangeInt32ToInt64Test_ChangeInt32ToInt64WithL
 }
 
 pub unsafe fn gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorChangeInt32ToInt64Test_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<LoadWithToInt64Extension>,
 ) {
     if AlwaysFalse() {
@@ -2286,21 +2286,21 @@ pub static gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorC
 pub unsafe fn start_gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorChangeInt32ToInt64Test_dummy_()
 {
     *gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorChangeInt32ToInt64Test_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorChangeInt32ToInt64Test, LoadWithToInt64Extension>::AddTestSuiteInstantiation(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_24c5(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-            string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorChangeInt32ToInt64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorChangeInt32ToInt64Test".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }, {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 158);
             t_2.live()
         }), {
-            string::ctor_0(t_4.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_4.live()
         }, Some(gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorChangeInt32ToInt64Test_EvalGenerator_), Some(gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorChangeInt32ToInt64Test_EvalGenerateName_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 158)
     };
@@ -2438,23 +2438,23 @@ impl TurboshaftInstructionSelectorMemoryAccessTest_LoadWithParameters_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorMemoryAccessTest, MemoryAccess>::AddTestPattern_TestMetaFactoryBase_MemoryAccess_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_85de(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorMemoryAccessTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorMemoryAccessTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 198);
                 t_2.live()
             }), c"TurboshaftInstructionSelectorMemoryAccessTest".as_ptr(), c"LoadWithParameters".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, MemoryAccess>>()) as *mut TestMetaFactory<Self, MemoryAccess>, TestMetaFactory::<Self, MemoryAccess>::internal_new_1317f()) as *mut TestMetaFactoryBase<MemoryAccess>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 198);
                 t_5.live()
@@ -2687,23 +2687,23 @@ impl TurboshaftInstructionSelectorMemoryAccessTest_StoreWithParameters_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorMemoryAccessTest, MemoryAccess>::AddTestPattern_TestMetaFactoryBase_MemoryAccess_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_85de(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorMemoryAccessTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorMemoryAccessTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 210);
                 t_2.live()
             }), c"TurboshaftInstructionSelectorMemoryAccessTest".as_ptr(), c"StoreWithParameters".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, MemoryAccess>>()) as *mut TestMetaFactory<Self, MemoryAccess>, TestMetaFactory::<Self, MemoryAccess>::internal_new_7c3d2()) as *mut TestMetaFactoryBase<MemoryAccess>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 210);
                 t_5.live()
@@ -2876,7 +2876,7 @@ impl TurboshaftInstructionSelectorMemoryAccessTest_StoreWithParameters_Test {
 }
 
 pub unsafe fn gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorMemoryAccessTest_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<MemoryAccess>,
 ) {
     if AlwaysFalse() {
@@ -2903,21 +2903,21 @@ pub static gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorM
 
 pub unsafe fn start_gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorMemoryAccessTest_dummy_() {
     *gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorMemoryAccessTest_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorMemoryAccessTest, MemoryAccess>::AddTestSuiteInstantiation(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_85de(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-            string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorMemoryAccessTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorMemoryAccessTest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }, {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 228);
             t_2.live()
         }), {
-            string::ctor_0(t_4.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_4.live()
         }, Some(gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorMemoryAccessTest_EvalGenerator_), Some(gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorMemoryAccessTest_EvalGenerateName_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 228)
     };
@@ -3037,23 +3037,23 @@ impl TurboshaftInstructionSelectorChangeUint32ToUint64Test_ChangeUint32ToUint64_
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorChangeUint32ToUint64Test, BinaryOperation>::AddTestPattern_TestMetaFactoryBase_BinaryOperation_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_a6a3(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorChangeUint32ToUint64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorChangeUint32ToUint64Test".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 278);
                 t_2.live()
             }), c"TurboshaftInstructionSelectorChangeUint32ToUint64Test".as_ptr(), c"ChangeUint32ToUint64".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, BinaryOperation>>()) as *mut TestMetaFactory<Self, BinaryOperation>, TestMetaFactory::<Self, BinaryOperation>::internal_new_8bd68()) as *mut TestMetaFactoryBase<BinaryOperation>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 278);
                 t_5.live()
@@ -3140,7 +3140,7 @@ impl TurboshaftInstructionSelectorChangeUint32ToUint64Test_ChangeUint32ToUint64_
 }
 
 pub unsafe fn gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorChangeUint32ToUint64Test_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<BinaryOperation>,
 ) {
     if AlwaysFalse() {
@@ -3167,21 +3167,21 @@ pub static gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorC
 pub unsafe fn start_gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorChangeUint32ToUint64Test_dummy_()
  {
     *gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorChangeUint32ToUint64Test_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorChangeUint32ToUint64Test, BinaryOperation>::AddTestSuiteInstantiation(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_a6a3(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-            string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorChangeUint32ToUint64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorChangeUint32ToUint64Test".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }, {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 293);
             t_2.live()
         }), {
-            string::ctor_0(t_4.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_4.live()
         }, Some(gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorChangeUint32ToUint64Test_EvalGenerator_), Some(gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorChangeUint32ToUint64Test_EvalGenerateName_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 293)
     };
@@ -3451,23 +3451,23 @@ impl TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test_Parameter_Test 
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test, MachInst2>::AddTestPattern_TestMetaFactoryBase_MachInst2_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_0c9d(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 356);
                 t_2.live()
             }), c"TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test".as_ptr(), c"Parameter".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, MachInst2>>()) as *mut TestMetaFactory<Self, MachInst2>, TestMetaFactory::<Self, MachInst2>::internal_new_cfb00()) as *mut TestMetaFactoryBase<MachInst2>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 356);
                 t_5.live()
@@ -3634,7 +3634,7 @@ impl TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test_Parameter_Test 
 }
 
 pub unsafe fn gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorElidedChangeUint32ToUint64Test_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<MachInst2>,
 ) {
     if AlwaysFalse() {
@@ -3661,21 +3661,21 @@ pub static gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorE
 pub unsafe fn start_gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorElidedChangeUint32ToUint64Test_dummy_()
  {
     *gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorElidedChangeUint32ToUint64Test_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test, MachInst2>::AddTestSuiteInstantiation(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_0c9d(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-            string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorElidedChangeUint32ToUint64Test".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }, {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 375);
             t_2.live()
         }), {
-            string::ctor_0(t_4.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_4.live()
         }, Some(gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorElidedChangeUint32ToUint64Test_EvalGenerator_), Some(gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorElidedChangeUint32ToUint64Test_EvalGenerateName_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 375)
     };
@@ -4363,11 +4363,11 @@ pub static TurboshaftInstructionSelectorTest_ChangeUint32ToUint64AfterLoad_Test_
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_ChangeUint32ToUint64AfterLoad_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_ChangeUint32ToUint64AfterLoad_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5c19);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ChangeUint32ToUint64AfterLoad".as_ptr(),
@@ -4377,7 +4377,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_ChangeUint32ToUint64AfterL
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -4660,7 +4660,7 @@ impl TurboshaftInstructionSelectorTest_TruncateInt64ToInt32WithWord64Sar_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
+                    rt::temp!(t_22, basic_string<i8>);
                     rt::temp!(t_21, AssertHelper);
                     Message::ctor(t_19.p());
                     let a_20 = t_19.live() as *const Message;
@@ -4675,7 +4675,7 @@ impl TurboshaftInstructionSelectorTest_TruncateInt64ToInt32WithWord64Sar_Test {
                             _of: std::marker::PhantomData,
                         },
                         452,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4739,11 +4739,11 @@ pub static TurboshaftInstructionSelectorTest_TruncateInt64ToInt32WithWord64Sar_T
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_TruncateInt64ToInt32WithWord64Sar_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_TruncateInt64ToInt32WithWord64Sar_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d8d3);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TruncateInt64ToInt32WithWord64Sar".as_ptr(),
@@ -4753,7 +4753,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_TruncateInt64ToInt32WithWo
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -5033,7 +5033,7 @@ impl TurboshaftInstructionSelectorTest_TruncateInt64ToInt32WithWord64Shr_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
+                    rt::temp!(t_22, basic_string<i8>);
                     rt::temp!(t_21, AssertHelper);
                     Message::ctor(t_19.p());
                     let a_20 = t_19.live() as *const Message;
@@ -5048,7 +5048,7 @@ impl TurboshaftInstructionSelectorTest_TruncateInt64ToInt32WithWord64Shr_Test {
                             _of: std::marker::PhantomData,
                         },
                         469,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5110,11 +5110,11 @@ pub static TurboshaftInstructionSelectorTest_TruncateInt64ToInt32WithWord64Shr_T
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_TruncateInt64ToInt32WithWord64Shr_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_TruncateInt64ToInt32WithWord64Shr_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_dc06_3dc06);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TruncateInt64ToInt32WithWord64Shr".as_ptr(),
@@ -5124,7 +5124,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_TruncateInt64ToInt32WithWo
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -5385,11 +5385,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddWithInt32ParametersLea_Test
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddWithInt32ParametersLea_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddWithInt32ParametersLea_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8bae);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddWithInt32ParametersLea".as_ptr(),
@@ -5399,7 +5399,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddWithInt32Parameter
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -5655,7 +5655,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddConstantAsLeaSingle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -5670,7 +5670,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddConstantAsLeaSingle_Test {
                             _of: std::marker::PhantomData,
                         },
                         511,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5701,11 +5701,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddConstantAsLeaSingle_Test_te
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddConstantAsLeaSingle_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddConstantAsLeaSingle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1422_f1422);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddConstantAsLeaSingle".as_ptr(),
@@ -5715,7 +5715,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddConstantAsLeaSingl
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -5964,7 +5964,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddConstantAsAdd_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -5979,7 +5979,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddConstantAsAdd_Test {
                             _of: std::marker::PhantomData,
                         },
                         528,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6010,11 +6010,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddConstantAsAdd_Test_test_inf
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddConstantAsAdd_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddConstantAsAdd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_48de);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddConstantAsAdd".as_ptr(),
@@ -6024,7 +6024,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddConstantAsAdd_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -6272,7 +6272,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddConstantAsLeaDouble_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -6287,7 +6287,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddConstantAsLeaDouble_Test {
                             _of: std::marker::PhantomData,
                         },
                         544,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6318,11 +6318,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddConstantAsLeaDouble_Test_te
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddConstantAsLeaDouble_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddConstantAsLeaDouble_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cb33);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddConstantAsLeaDouble".as_ptr(),
@@ -6332,7 +6332,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddConstantAsLeaDoubl
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -6617,11 +6617,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddSimpleAsAdd_Test_test_info_
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddSimpleAsAdd_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddSimpleAsAdd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1fdb);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddSimpleAsAdd".as_ptr(),
@@ -6631,7 +6631,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddSimpleAsAdd_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -6912,11 +6912,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddSimpleAsLea_Test_test_info_
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddSimpleAsLea_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddSimpleAsLea_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1946);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddSimpleAsLea".as_ptr(),
@@ -6926,7 +6926,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddSimpleAsLea_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -7206,11 +7206,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddScaled2Mul_Test_test_info_:
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled2Mul_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddScaled2Mul_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_76c9_e76c9);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddScaled2Mul".as_ptr(),
@@ -7220,7 +7220,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled2Mul_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -7501,11 +7501,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddCommutedScaled2Mul_Test_tes
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddCommutedScaled2Mul_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddCommutedScaled2Mul_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dabe);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddCommutedScaled2Mul".as_ptr(),
@@ -7515,7 +7515,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddCommutedScaled2Mul
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -7795,11 +7795,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddScaled2Shl_Test_test_info_:
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled2Shl_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddScaled2Shl_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3a71);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddScaled2Shl".as_ptr(),
@@ -7809,7 +7809,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled2Shl_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -8090,11 +8090,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddCommutedScaled2Shl_Test_tes
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddCommutedScaled2Shl_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddCommutedScaled2Shl_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_43f8);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddCommutedScaled2Shl".as_ptr(),
@@ -8104,7 +8104,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddCommutedScaled2Shl
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -8384,11 +8384,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddScaled4Mul_Test_test_info_:
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled4Mul_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddScaled4Mul_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c4c8);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddScaled4Mul".as_ptr(),
@@ -8398,7 +8398,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled4Mul_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -8678,11 +8678,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddScaled4Shl_Test_test_info_:
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled4Shl_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddScaled4Shl_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e85b);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddScaled4Shl".as_ptr(),
@@ -8692,7 +8692,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled4Shl_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -8972,11 +8972,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddScaled8Mul_Test_test_info_:
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled8Mul_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddScaled8Mul_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_480e);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddScaled8Mul".as_ptr(),
@@ -8986,7 +8986,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled8Mul_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -9266,11 +9266,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddScaled8Shl_Test_test_info_:
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled8Shl_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddScaled8Shl_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_df0c);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddScaled8Shl".as_ptr(),
@@ -9280,7 +9280,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled8Shl_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -9558,7 +9558,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstant_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
+                    rt::temp!(t_22, basic_string<i8>);
                     rt::temp!(t_21, AssertHelper);
                     Message::ctor(t_19.p());
                     let a_20 = t_19.live() as *const Message;
@@ -9573,7 +9573,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstant_Test {
                             _of: std::marker::PhantomData,
                         },
                         728,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9604,11 +9604,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstant_Test
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstant_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstant_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bf79);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddScaled2MulWithConstant".as_ptr(),
@@ -9618,7 +9618,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithCons
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -9896,7 +9896,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuffle1_Te
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
+                    rt::temp!(t_22, basic_string<i8>);
                     rt::temp!(t_21, AssertHelper);
                     Message::ctor(t_19.p());
                     let a_20 = t_19.live() as *const Message;
@@ -9911,7 +9911,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuffle1_Te
                             _of: std::marker::PhantomData,
                         },
                         747,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9943,11 +9943,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuff
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuffle1_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuffle1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3a9b_a92cfa740ed43a9b);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddScaled2MulWithConstantShuffle1".as_ptr(),
@@ -9957,7 +9957,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithCons
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -10235,7 +10235,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuffle2_Te
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
+                    rt::temp!(t_22, basic_string<i8>);
                     rt::temp!(t_21, AssertHelper);
                     Message::ctor(t_19.p());
                     let a_20 = t_19.live() as *const Message;
@@ -10250,7 +10250,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuffle2_Te
                             _of: std::marker::PhantomData,
                         },
                         766,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10282,11 +10282,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuff
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuffle2_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuffle2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dd23);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddScaled2MulWithConstantShuffle2".as_ptr(),
@@ -10296,7 +10296,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithCons
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -10574,7 +10574,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuffle3_Te
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
+                    rt::temp!(t_22, basic_string<i8>);
                     rt::temp!(t_21, AssertHelper);
                     Message::ctor(t_19.p());
                     let a_20 = t_19.live() as *const Message;
@@ -10589,7 +10589,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuffle3_Te
                             _of: std::marker::PhantomData,
                         },
                         785,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10621,11 +10621,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuff
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuffle3_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuffle3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_26ac);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddScaled2MulWithConstantShuffle3".as_ptr(),
@@ -10635,7 +10635,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithCons
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -10913,7 +10913,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuffle4_Te
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
+                    rt::temp!(t_22, basic_string<i8>);
                     rt::temp!(t_21, AssertHelper);
                     Message::ctor(t_19.p());
                     let a_20 = t_19.live() as *const Message;
@@ -10928,7 +10928,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuffle4_Te
                             _of: std::marker::PhantomData,
                         },
                         804,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10960,11 +10960,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuff
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuffle4_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuffle4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_946b);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddScaled2MulWithConstantShuffle4".as_ptr(),
@@ -10974,7 +10974,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithCons
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -11252,7 +11252,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuffle5_Te
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
+                    rt::temp!(t_22, basic_string<i8>);
                     rt::temp!(t_21, AssertHelper);
                     Message::ctor(t_19.p());
                     let a_20 = t_19.live() as *const Message;
@@ -11267,7 +11267,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuffle5_Te
                             _of: std::marker::PhantomData,
                         },
                         823,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11299,11 +11299,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuff
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuffle5_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithConstantShuffle5_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bd7a);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddScaled2MulWithConstantShuffle5".as_ptr(),
@@ -11313,7 +11313,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled2MulWithCons
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -11591,7 +11591,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddScaled2ShlWithConstant_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
+                    rt::temp!(t_22, basic_string<i8>);
                     rt::temp!(t_21, AssertHelper);
                     Message::ctor(t_19.p());
                     let a_20 = t_19.live() as *const Message;
@@ -11606,7 +11606,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddScaled2ShlWithConstant_Test {
                             _of: std::marker::PhantomData,
                         },
                         841,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11637,11 +11637,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddScaled2ShlWithConstant_Test
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled2ShlWithConstant_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddScaled2ShlWithConstant_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4880);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddScaled2ShlWithConstant".as_ptr(),
@@ -11651,7 +11651,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled2ShlWithCons
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -11929,7 +11929,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddScaled4MulWithConstant_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
+                    rt::temp!(t_22, basic_string<i8>);
                     rt::temp!(t_21, AssertHelper);
                     Message::ctor(t_19.p());
                     let a_20 = t_19.live() as *const Message;
@@ -11944,7 +11944,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddScaled4MulWithConstant_Test {
                             _of: std::marker::PhantomData,
                         },
                         859,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11975,11 +11975,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddScaled4MulWithConstant_Test
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled4MulWithConstant_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddScaled4MulWithConstant_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_26f5);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddScaled4MulWithConstant".as_ptr(),
@@ -11989,7 +11989,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled4MulWithCons
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -12267,7 +12267,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddScaled4ShlWithConstant_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
+                    rt::temp!(t_22, basic_string<i8>);
                     rt::temp!(t_21, AssertHelper);
                     Message::ctor(t_19.p());
                     let a_20 = t_19.live() as *const Message;
@@ -12282,7 +12282,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddScaled4ShlWithConstant_Test {
                             _of: std::marker::PhantomData,
                         },
                         877,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12313,11 +12313,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddScaled4ShlWithConstant_Test
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled4ShlWithConstant_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddScaled4ShlWithConstant_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5de4);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddScaled4ShlWithConstant".as_ptr(),
@@ -12327,7 +12327,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled4ShlWithCons
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -12605,7 +12605,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddScaled8MulWithConstant_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
+                    rt::temp!(t_22, basic_string<i8>);
                     rt::temp!(t_21, AssertHelper);
                     Message::ctor(t_19.p());
                     let a_20 = t_19.live() as *const Message;
@@ -12620,7 +12620,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddScaled8MulWithConstant_Test {
                             _of: std::marker::PhantomData,
                         },
                         895,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12651,11 +12651,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddScaled8MulWithConstant_Test
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled8MulWithConstant_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddScaled8MulWithConstant_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0902);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddScaled8MulWithConstant".as_ptr(),
@@ -12665,7 +12665,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled8MulWithCons
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -12943,7 +12943,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddScaled8ShlWithConstant_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
+                    rt::temp!(t_22, basic_string<i8>);
                     rt::temp!(t_21, AssertHelper);
                     Message::ctor(t_19.p());
                     let a_20 = t_19.live() as *const Message;
@@ -12958,7 +12958,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddScaled8ShlWithConstant_Test {
                             _of: std::marker::PhantomData,
                         },
                         913,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -12989,11 +12989,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddScaled8ShlWithConstant_Test
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled8ShlWithConstant_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddScaled8ShlWithConstant_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0730);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddScaled8ShlWithConstant".as_ptr(),
@@ -13003,7 +13003,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled8ShlWithCons
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -13251,7 +13251,7 @@ impl TurboshaftInstructionSelectorTest_Int32SubConstantAsSub_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -13266,7 +13266,7 @@ impl TurboshaftInstructionSelectorTest_Int32SubConstantAsSub_Test {
                             _of: std::marker::PhantomData,
                         },
                         929,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13297,11 +13297,11 @@ pub static TurboshaftInstructionSelectorTest_Int32SubConstantAsSub_Test_test_inf
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32SubConstantAsSub_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32SubConstantAsSub_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_da77);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32SubConstantAsSub".as_ptr(),
@@ -13311,7 +13311,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32SubConstantAsSub_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -13560,7 +13560,7 @@ impl TurboshaftInstructionSelectorTest_Int32SubConstantAsLea_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -13575,7 +13575,7 @@ impl TurboshaftInstructionSelectorTest_Int32SubConstantAsLea_Test {
                             _of: std::marker::PhantomData,
                         },
                         946,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -13606,11 +13606,11 @@ pub static TurboshaftInstructionSelectorTest_Int32SubConstantAsLea_Test_test_inf
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32SubConstantAsLea_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32SubConstantAsLea_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_db77);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32SubConstantAsLea".as_ptr(),
@@ -13620,7 +13620,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32SubConstantAsLea_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -14081,11 +14081,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddScaled2Other_Test_test_info
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled2Other_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddScaled2Other_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1eb5);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddScaled2Other".as_ptr(),
@@ -14095,7 +14095,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddScaled2Other_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -14529,7 +14529,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddMinNegativeDisplacement_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_34, Message);
-                    rt::temp!(t_37, string);
+                    rt::temp!(t_37, basic_string<i8>);
                     rt::temp!(t_36, AssertHelper);
                     Message::ctor(t_34.p());
                     let a_35 = t_34.live() as *const Message;
@@ -14544,7 +14544,7 @@ impl TurboshaftInstructionSelectorTest_Int32AddMinNegativeDisplacement_Test {
                             _of: std::marker::PhantomData,
                         },
                         1002,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_37.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14605,11 +14605,11 @@ pub static TurboshaftInstructionSelectorTest_Int32AddMinNegativeDisplacement_Tes
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddMinNegativeDisplacement_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32AddMinNegativeDisplacement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5d32_65d32);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32AddMinNegativeDisplacement".as_ptr(),
@@ -14619,7 +14619,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32AddMinNegativeDisplac
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -15052,11 +15052,11 @@ pub static TurboshaftInstructionSelectorTest_Int32MulWithInt32MulWithParameters_
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32MulWithInt32MulWithParameters_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32MulWithInt32MulWithParameters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_db73_bdb73);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32MulWithInt32MulWithParameters".as_ptr(),
@@ -15066,7 +15066,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32MulWithInt32MulWithPa
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -15290,7 +15290,7 @@ impl TurboshaftInstructionSelectorTest_Int32MulOverflownBits_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -15305,7 +15305,7 @@ impl TurboshaftInstructionSelectorTest_Int32MulOverflownBits_Test {
                             _of: std::marker::PhantomData,
                         },
                         1042,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15364,7 +15364,7 @@ impl TurboshaftInstructionSelectorTest_Int32MulOverflownBits_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_20, Message);
-                    rt::temp!(t_23, string);
+                    rt::temp!(t_23, basic_string<i8>);
                     rt::temp!(t_22, AssertHelper);
                     Message::ctor(t_20.p());
                     let a_21 = t_20.live() as *const Message;
@@ -15379,7 +15379,7 @@ impl TurboshaftInstructionSelectorTest_Int32MulOverflownBits_Test {
                             _of: std::marker::PhantomData,
                         },
                         1044,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_23.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15465,7 +15465,7 @@ impl TurboshaftInstructionSelectorTest_Int32MulOverflownBits_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_30, Message);
-                    rt::temp!(t_33, string);
+                    rt::temp!(t_33, basic_string<i8>);
                     rt::temp!(t_32, AssertHelper);
                     Message::ctor(t_30.p());
                     let a_31 = t_30.live() as *const Message;
@@ -15480,7 +15480,7 @@ impl TurboshaftInstructionSelectorTest_Int32MulOverflownBits_Test {
                             _of: std::marker::PhantomData,
                         },
                         1047,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_33.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15511,11 +15511,11 @@ pub static TurboshaftInstructionSelectorTest_Int32MulOverflownBits_Test_test_inf
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32MulOverflownBits_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32MulOverflownBits_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6576);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32MulOverflownBits".as_ptr(),
@@ -15525,7 +15525,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32MulOverflownBits_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -15749,7 +15749,7 @@ impl TurboshaftInstructionSelectorTest_Uint32MulOverflownBits_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -15764,7 +15764,7 @@ impl TurboshaftInstructionSelectorTest_Uint32MulOverflownBits_Test {
                             _of: std::marker::PhantomData,
                         },
                         1062,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15823,7 +15823,7 @@ impl TurboshaftInstructionSelectorTest_Uint32MulOverflownBits_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_20, Message);
-                    rt::temp!(t_23, string);
+                    rt::temp!(t_23, basic_string<i8>);
                     rt::temp!(t_22, AssertHelper);
                     Message::ctor(t_20.p());
                     let a_21 = t_20.live() as *const Message;
@@ -15838,7 +15838,7 @@ impl TurboshaftInstructionSelectorTest_Uint32MulOverflownBits_Test {
                             _of: std::marker::PhantomData,
                         },
                         1064,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_23.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15924,7 +15924,7 @@ impl TurboshaftInstructionSelectorTest_Uint32MulOverflownBits_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_30, Message);
-                    rt::temp!(t_33, string);
+                    rt::temp!(t_33, basic_string<i8>);
                     rt::temp!(t_32, AssertHelper);
                     Message::ctor(t_30.p());
                     let a_31 = t_30.live() as *const Message;
@@ -15939,7 +15939,7 @@ impl TurboshaftInstructionSelectorTest_Uint32MulOverflownBits_Test {
                             _of: std::marker::PhantomData,
                         },
                         1067,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_33.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15970,11 +15970,11 @@ pub static TurboshaftInstructionSelectorTest_Uint32MulOverflownBits_Test_test_in
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Uint32MulOverflownBits_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Uint32MulOverflownBits_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_16ce);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Uint32MulOverflownBits".as_ptr(),
@@ -15984,7 +15984,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Uint32MulOverflownBits_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -16267,11 +16267,11 @@ pub static TurboshaftInstructionSelectorTest_Int32Mul2BecomesLea_Test_test_info_
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32Mul2BecomesLea_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32Mul2BecomesLea_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6e90);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32Mul2BecomesLea".as_ptr(),
@@ -16281,7 +16281,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32Mul2BecomesLea_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -16564,11 +16564,11 @@ pub static TurboshaftInstructionSelectorTest_Int32Mul3BecomesLea_Test_test_info_
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32Mul3BecomesLea_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32Mul3BecomesLea_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1b4c);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32Mul3BecomesLea".as_ptr(),
@@ -16578,7 +16578,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32Mul3BecomesLea_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -16831,11 +16831,11 @@ pub static TurboshaftInstructionSelectorTest_Int32Mul4BecomesLea_Test_test_info_
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32Mul4BecomesLea_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32Mul4BecomesLea_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1edd);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32Mul4BecomesLea".as_ptr(),
@@ -16845,7 +16845,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32Mul4BecomesLea_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -17128,11 +17128,11 @@ pub static TurboshaftInstructionSelectorTest_Int32Mul5BecomesLea_Test_test_info_
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32Mul5BecomesLea_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32Mul5BecomesLea_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3406);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32Mul5BecomesLea".as_ptr(),
@@ -17142,7 +17142,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32Mul5BecomesLea_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -17395,11 +17395,11 @@ pub static TurboshaftInstructionSelectorTest_Int32Mul8BecomesLea_Test_test_info_
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32Mul8BecomesLea_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32Mul8BecomesLea_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fad4);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32Mul8BecomesLea".as_ptr(),
@@ -17409,7 +17409,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32Mul8BecomesLea_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -17692,11 +17692,11 @@ pub static TurboshaftInstructionSelectorTest_Int32Mul9BecomesLea_Test_test_info_
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32Mul9BecomesLea_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32Mul9BecomesLea_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_074b);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32Mul9BecomesLea".as_ptr(),
@@ -17706,7 +17706,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32Mul9BecomesLea_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -18000,11 +18000,11 @@ pub static TurboshaftInstructionSelectorTest_Int32Shl1BecomesLea_Test_test_info_
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32Shl1BecomesLea_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32Shl1BecomesLea_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6a19_46a19);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32Shl1BecomesLea".as_ptr(),
@@ -18014,7 +18014,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32Shl1BecomesLea_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -18267,11 +18267,11 @@ pub static TurboshaftInstructionSelectorTest_Int32Shl2BecomesLea_Test_test_info_
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32Shl2BecomesLea_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32Shl2BecomesLea_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d961_1d961);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32Shl2BecomesLea".as_ptr(),
@@ -18281,7 +18281,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32Shl2BecomesLea_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -18534,11 +18534,11 @@ pub static TurboshaftInstructionSelectorTest_Int32Shl4BecomesLea_Test_test_info_
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32Shl4BecomesLea_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Int32Shl4BecomesLea_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3efd_03efd);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32Shl4BecomesLea".as_ptr(),
@@ -18548,7 +18548,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Int32Shl4BecomesLea_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -18834,7 +18834,7 @@ impl TurboshaftInstructionSelectorTest_LoadCmp32_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_19, Message);
-                        rt::temp!(t_22, string);
+                        rt::temp!(t_22, basic_string<i8>);
                         rt::temp!(t_21, AssertHelper);
                         Message::ctor(t_19.p());
                         let a_20 = t_19.live() as *const Message;
@@ -18849,7 +18849,7 @@ impl TurboshaftInstructionSelectorTest_LoadCmp32_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1235,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_22.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -19069,7 +19069,7 @@ impl TurboshaftInstructionSelectorTest_LoadCmp32_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_41, Message);
-                        rt::temp!(t_44, string);
+                        rt::temp!(t_44, basic_string<i8>);
                         rt::temp!(t_43, AssertHelper);
                         Message::ctor(t_41.p());
                         let a_42 = t_41.live() as *const Message;
@@ -19084,7 +19084,7 @@ impl TurboshaftInstructionSelectorTest_LoadCmp32_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1253,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_44.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -19303,7 +19303,7 @@ impl TurboshaftInstructionSelectorTest_LoadCmp32_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_63, Message);
-                        rt::temp!(t_66, string);
+                        rt::temp!(t_66, basic_string<i8>);
                         rt::temp!(t_65, AssertHelper);
                         Message::ctor(t_63.p());
                         let a_64 = t_63.live() as *const Message;
@@ -19318,7 +19318,7 @@ impl TurboshaftInstructionSelectorTest_LoadCmp32_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1270,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_66.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -19537,7 +19537,7 @@ impl TurboshaftInstructionSelectorTest_LoadCmp32_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_85, Message);
-                        rt::temp!(t_88, string);
+                        rt::temp!(t_88, basic_string<i8>);
                         rt::temp!(t_87, AssertHelper);
                         Message::ctor(t_85.p());
                         let a_86 = t_85.live() as *const Message;
@@ -19552,7 +19552,7 @@ impl TurboshaftInstructionSelectorTest_LoadCmp32_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1287,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_88.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -19771,7 +19771,7 @@ impl TurboshaftInstructionSelectorTest_LoadCmp32_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_107, Message);
-                        rt::temp!(t_110, string);
+                        rt::temp!(t_110, basic_string<i8>);
                         rt::temp!(t_109, AssertHelper);
                         Message::ctor(t_107.p());
                         let a_108 = t_107.live() as *const Message;
@@ -19786,7 +19786,7 @@ impl TurboshaftInstructionSelectorTest_LoadCmp32_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1304,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_110.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -20005,7 +20005,7 @@ impl TurboshaftInstructionSelectorTest_LoadCmp32_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_129, Message);
-                        rt::temp!(t_132, string);
+                        rt::temp!(t_132, basic_string<i8>);
                         rt::temp!(t_131, AssertHelper);
                         Message::ctor(t_129.p());
                         let a_130 = t_129.live() as *const Message;
@@ -20020,7 +20020,7 @@ impl TurboshaftInstructionSelectorTest_LoadCmp32_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1321,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_132.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -20239,7 +20239,7 @@ impl TurboshaftInstructionSelectorTest_LoadCmp32_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_151, Message);
-                        rt::temp!(t_154, string);
+                        rt::temp!(t_154, basic_string<i8>);
                         rt::temp!(t_153, AssertHelper);
                         Message::ctor(t_151.p());
                         let a_152 = t_151.live() as *const Message;
@@ -20254,7 +20254,7 @@ impl TurboshaftInstructionSelectorTest_LoadCmp32_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1338,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_154.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -20286,11 +20286,11 @@ pub static TurboshaftInstructionSelectorTest_LoadCmp32_Test_test_info_: rt::Late
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadCmp32_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_LoadCmp32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4db6);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadCmp32".as_ptr(),
@@ -20300,7 +20300,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadCmp32_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -20548,11 +20548,11 @@ pub static TurboshaftInstructionSelectorTest_LoadAnd32_Test_test_info_: rt::Late
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadAnd32_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_LoadAnd32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dfd8);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadAnd32".as_ptr(),
@@ -20562,7 +20562,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadAnd32_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -20810,11 +20810,11 @@ pub static TurboshaftInstructionSelectorTest_LoadOr32_Test_test_info_: rt::Late<
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadOr32_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_LoadOr32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9c01);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadOr32".as_ptr(),
@@ -20824,7 +20824,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadOr32_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -21072,11 +21072,11 @@ pub static TurboshaftInstructionSelectorTest_LoadXor32_Test_test_info_: rt::Late
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadXor32_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_LoadXor32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_629f);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadXor32".as_ptr(),
@@ -21086,7 +21086,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadXor32_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -21274,11 +21274,11 @@ pub static TurboshaftInstructionSelectorTest_LoadAdd32_Test_test_info_: rt::Late
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadAdd32_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_LoadAdd32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_27c2);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadAdd32".as_ptr(),
@@ -21288,7 +21288,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadAdd32_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -21536,11 +21536,11 @@ pub static TurboshaftInstructionSelectorTest_LoadSub32_Test_test_info_: rt::Late
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadSub32_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_LoadSub32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d53);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadSub32".as_ptr(),
@@ -21550,7 +21550,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadSub32_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -21798,11 +21798,11 @@ pub static TurboshaftInstructionSelectorTest_LoadAnd64_Test_test_info_: rt::Late
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadAnd64_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_LoadAnd64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4944_34944);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadAnd64".as_ptr(),
@@ -21812,7 +21812,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadAnd64_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -22060,11 +22060,11 @@ pub static TurboshaftInstructionSelectorTest_LoadOr64_Test_test_info_: rt::Late<
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadOr64_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_LoadOr64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_7161_d7161);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadOr64".as_ptr(),
@@ -22074,7 +22074,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadOr64_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -22322,11 +22322,11 @@ pub static TurboshaftInstructionSelectorTest_LoadXor64_Test_test_info_: rt::Late
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadXor64_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_LoadXor64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8b0b_88b0b);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadXor64".as_ptr(),
@@ -22336,7 +22336,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadXor64_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -22524,11 +22524,11 @@ pub static TurboshaftInstructionSelectorTest_LoadAdd64_Test_test_info_: rt::Late
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadAdd64_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_LoadAdd64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_85c5);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadAdd64".as_ptr(),
@@ -22538,7 +22538,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadAdd64_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -22710,11 +22710,11 @@ pub static TurboshaftInstructionSelectorTest_LoadUsedByLeaAndBranchOnAdd_Test_te
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadUsedByLeaAndBranchOnAdd_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_LoadUsedByLeaAndBranchOnAdd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fd31);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadUsedByLeaAndBranchOnAdd".as_ptr(),
@@ -22724,7 +22724,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadUsedByLeaAndBranchOnAd
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -22879,11 +22879,11 @@ pub static TurboshaftInstructionSelectorTest_LoadUsedAsSelectConditionAndValue_T
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadUsedAsSelectConditionAndValue_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_LoadUsedAsSelectConditionAndValue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_357b);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadUsedAsSelectConditionAndValue".as_ptr(),
@@ -22893,7 +22893,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadUsedAsSelectConditionA
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -23049,11 +23049,11 @@ pub static TurboshaftInstructionSelectorTest_LoadComparedForSelectConditionAndVa
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadComparedForSelectConditionAndValue_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_LoadComparedForSelectConditionAndValue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f1b2);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadComparedForSelectConditionAndValue".as_ptr(),
@@ -23063,7 +23063,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadComparedForSelectCondi
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -23206,11 +23206,11 @@ pub static TurboshaftInstructionSelectorTest_LoadUsedOnBothSidesOfComparison_Tes
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadUsedOnBothSidesOfComparison_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_LoadUsedOnBothSidesOfComparison_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_80f8);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadUsedOnBothSidesOfComparison".as_ptr(),
@@ -23220,7 +23220,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadUsedOnBothSidesOfCompa
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -23694,11 +23694,11 @@ pub static TurboshaftInstructionSelectorTest_SingleUseLoadMemoryOperandFoldingPr
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_SingleUseLoadMemoryOperandFoldingPreserved_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_SingleUseLoadMemoryOperandFoldingPreserved_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_26e7);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleUseLoadMemoryOperandFoldingPreserved".as_ptr(),
@@ -23708,7 +23708,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_SingleUseLoadMemoryOperand
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -23958,11 +23958,11 @@ pub static TurboshaftInstructionSelectorTest_LoadSub64_Test_test_info_: rt::Late
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadSub64_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_LoadSub64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_051e_f051e);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadSub64".as_ptr(),
@@ -23972,7 +23972,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadSub64_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -24230,7 +24230,7 @@ impl TurboshaftInstructionSelectorTest_Float32Abs_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_16, Message);
-                        rt::temp!(t_19, string);
+                        rt::temp!(t_19, basic_string<i8>);
                         rt::temp!(t_18, AssertHelper);
                         Message::ctor(t_16.p());
                         let a_17 = t_16.live() as *const Message;
@@ -24245,7 +24245,7 @@ impl TurboshaftInstructionSelectorTest_Float32Abs_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1630,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_19.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -24555,11 +24555,11 @@ pub static TurboshaftInstructionSelectorTest_Float32Abs_Test_test_info_: rt::Lat
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Float32Abs_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Float32Abs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0cec);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float32Abs".as_ptr(),
@@ -24569,7 +24569,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Float32Abs_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -24824,7 +24824,7 @@ impl TurboshaftInstructionSelectorTest_Float64Abs_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_16, Message);
-                        rt::temp!(t_19, string);
+                        rt::temp!(t_19, basic_string<i8>);
                         rt::temp!(t_18, AssertHelper);
                         Message::ctor(t_16.p());
                         let a_17 = t_16.live() as *const Message;
@@ -24839,7 +24839,7 @@ impl TurboshaftInstructionSelectorTest_Float64Abs_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1662,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_19.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -25147,11 +25147,11 @@ pub static TurboshaftInstructionSelectorTest_Float64Abs_Test_test_info_: rt::Lat
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Float64Abs_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Float64Abs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3cca);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float64Abs".as_ptr(),
@@ -25161,7 +25161,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Float64Abs_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -25574,11 +25574,11 @@ pub static TurboshaftInstructionSelectorTest_Float64BinopArithmetic_Test_test_in
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Float64BinopArithmetic_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Float64BinopArithmetic_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ca58_aca58);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float64BinopArithmetic".as_ptr(),
@@ -25588,7 +25588,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Float64BinopArithmetic_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -26311,11 +26311,11 @@ pub static TurboshaftInstructionSelectorTest_Float32BinopArithmeticWithLoad_Test
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Float32BinopArithmeticWithLoad_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Float32BinopArithmeticWithLoad_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2331_52331);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float32BinopArithmeticWithLoad".as_ptr(),
@@ -26325,7 +26325,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Float32BinopArithmeticWith
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -27048,11 +27048,11 @@ pub static TurboshaftInstructionSelectorTest_Float64BinopArithmeticWithLoad_Test
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Float64BinopArithmeticWithLoad_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Float64BinopArithmeticWithLoad_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_681b);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float64BinopArithmeticWithLoad".as_ptr(),
@@ -27062,7 +27062,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Float64BinopArithmeticWith
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -27224,23 +27224,23 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfZeroWithParameter
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorBranchIfOverflowTest, OverflowBinopOp>::AddTestPattern_TestMetaFactoryBase_OverflowBinopOp_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_03ff(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 1849);
                 t_2.live()
             }), c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), c"BranchIfZeroWithParameters".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, OverflowBinopOp>>()) as *mut TestMetaFactory<Self, OverflowBinopOp>, TestMetaFactory::<Self, OverflowBinopOp>::internal_new_d2b22()) as *mut TestMetaFactoryBase<OverflowBinopOp>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 1849);
                 t_5.live()
@@ -27549,23 +27549,23 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfNotZeroWithParame
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorBranchIfOverflowTest, OverflowBinopOp>::AddTestPattern_TestMetaFactoryBase_OverflowBinopOp_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_03ff(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 1871);
                 t_2.live()
             }), c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), c"BranchIfNotZeroWithParameters".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, OverflowBinopOp>>()) as *mut TestMetaFactory<Self, OverflowBinopOp>, TestMetaFactory::<Self, OverflowBinopOp>::internal_new_75477()) as *mut TestMetaFactoryBase<OverflowBinopOp>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 1871);
                 t_5.live()
@@ -27874,23 +27874,23 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfOverflowWithLoop_
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorBranchIfOverflowTest, OverflowBinopOp>::AddTestPattern_TestMetaFactoryBase_OverflowBinopOp_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_03ff(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 1893);
                 t_2.live()
             }), c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), c"BranchIfOverflowWithLoop".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, OverflowBinopOp>>()) as *mut TestMetaFactory<Self, OverflowBinopOp>, TestMetaFactory::<Self, OverflowBinopOp>::internal_new_515d3()) as *mut TestMetaFactoryBase<OverflowBinopOp>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 1893);
                 t_5.live()
@@ -28145,7 +28145,7 @@ impl TurboshaftInstructionSelectorBranchIfOverflowTest_BranchIfOverflowWithLoop_
 }
 
 pub unsafe fn gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorBranchIfOverflowTest_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<OverflowBinopOp>,
 ) {
     if AlwaysFalse() {
@@ -28172,21 +28172,21 @@ pub static gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorB
 
 pub unsafe fn start_gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorBranchIfOverflowTest_dummy_() {
     *gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorBranchIfOverflowTest_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorBranchIfOverflowTest, OverflowBinopOp>::AddTestSuiteInstantiation(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_03ff(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-            string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorBranchIfOverflowTest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }, {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 1934);
             t_2.live()
         }), {
-            string::ctor_0(t_4.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_4.live()
         }, Some(gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorBranchIfOverflowTest_EvalGenerator_), Some(gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorBranchIfOverflowTest_EvalGenerateName_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 1934)
     };
@@ -28448,11 +28448,11 @@ impl TurboshaftInstructionSelectorTest_Word64ShiftLeftWithChangeInt32ToInt64_Tes
                                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                         {
                                             rt::temp!(t_20, Message);
-                                            rt::temp!(t_23, string);
+                                            rt::temp!(t_23, basic_string<i8>);
                                             rt::temp!(t_22, AssertHelper);
                                             Message::ctor(t_20.p());
                                             let a_21 = t_20.live() as *const Message;
-                                            AssertHelper::ctor_string_view(t_22.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 1954, string::to_string_view({
+                                            AssertHelper::ctor_string_view(t_22.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 1954, <basic_string<i8>>::to_string_view({
                                                 GetBoolAssertionFailureMessage(t_23.p(), &raw const gtest_are_.assertion_result, c"s.IsSameAsFirst(s[0]->Output())".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                 t_23.live()
                                             }));
@@ -28513,11 +28513,11 @@ pub static TurboshaftInstructionSelectorTest_Word64ShiftLeftWithChangeInt32ToInt
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64ShiftLeftWithChangeInt32ToInt64_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Word64ShiftLeftWithChangeInt32ToInt64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3c3c);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word64ShiftLeftWithChangeInt32ToInt64".as_ptr(),
@@ -28527,7 +28527,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64ShiftLeftWithChangeI
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -28820,11 +28820,11 @@ impl TurboshaftInstructionSelectorTest_Word64ShiftLeftWithChangeUint32ToUint64_T
                                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                         {
                                             rt::temp!(t_20, Message);
-                                            rt::temp!(t_23, string);
+                                            rt::temp!(t_23, basic_string<i8>);
                                             rt::temp!(t_22, AssertHelper);
                                             Message::ctor(t_20.p());
                                             let a_21 = t_20.live() as *const Message;
-                                            AssertHelper::ctor_string_view(t_22.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 1974, string::to_string_view({
+                                            AssertHelper::ctor_string_view(t_22.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 1974, <basic_string<i8>>::to_string_view({
                                                 GetBoolAssertionFailureMessage(t_23.p(), &raw const gtest_are_.assertion_result, c"s.IsSameAsFirst(s[0]->Output())".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                 t_23.live()
                                             }));
@@ -28883,11 +28883,11 @@ pub static TurboshaftInstructionSelectorTest_Word64ShiftLeftWithChangeUint32ToUi
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64ShiftLeftWithChangeUint32ToUint64_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Word64ShiftLeftWithChangeUint32ToUint64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ad6b);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word64ShiftLeftWithChangeUint32ToUint64".as_ptr(),
@@ -28897,7 +28897,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64ShiftLeftWithChangeU
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -29189,11 +29189,11 @@ pub static TurboshaftInstructionSelectorTest_Word32BitwiseAndWith0xFF_Test_test_
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Word32BitwiseAndWith0xFF_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Word32BitwiseAndWith0xFF_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1ae1);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word32BitwiseAndWith0xFF".as_ptr(),
@@ -29203,7 +29203,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Word32BitwiseAndWith0xFF_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -29495,11 +29495,11 @@ pub static TurboshaftInstructionSelectorTest_Word64BitwiseAndWith0xFFFFFFFF_Test
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64BitwiseAndWith0xFFFFFFFF_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Word64BitwiseAndWith0xFFFFFFFF_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c792_0c792);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word64BitwiseAndWith0xFFFFFFFF".as_ptr(),
@@ -29509,7 +29509,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64BitwiseAndWith0xFFFF
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -29801,11 +29801,11 @@ pub static TurboshaftInstructionSelectorTest_Word64BitwiseAndWith0xFFFF_Test_tes
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64BitwiseAndWith0xFFFF_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Word64BitwiseAndWith0xFFFF_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ab96);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word64BitwiseAndWith0xFFFF".as_ptr(),
@@ -29815,7 +29815,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64BitwiseAndWith0xFFFF
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -30107,11 +30107,11 @@ pub static TurboshaftInstructionSelectorTest_Word64BitwiseAndWith0xFF_Test_test_
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64BitwiseAndWith0xFF_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Word64BitwiseAndWith0xFF_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8047);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word64BitwiseAndWith0xFF".as_ptr(),
@@ -30121,7 +30121,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64BitwiseAndWith0xFF_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -30414,11 +30414,11 @@ pub static TurboshaftInstructionSelectorTest_Word64BitwiseAndWithInt64FitsUint32
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64BitwiseAndWithInt64FitsUint32_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Word64BitwiseAndWithInt64FitsUint32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_255c_9255c);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word64BitwiseAndWithInt64FitsUint32".as_ptr(),
@@ -30428,7 +30428,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64BitwiseAndWithInt64F
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -30721,11 +30721,11 @@ pub static TurboshaftInstructionSelectorTest_Word64BitwiseAndWithInt64DontFitsUi
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64BitwiseAndWithInt64DontFitsUint32_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Word64BitwiseAndWithInt64DontFitsUint32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cdd5);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word64BitwiseAndWithInt64DontFitsUint32".as_ptr(),
@@ -30735,7 +30735,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64BitwiseAndWithInt64D
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -31027,11 +31027,11 @@ pub static TurboshaftInstructionSelectorTest_Word32BitwiseAndWith0xFFFF_Test_tes
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Word32BitwiseAndWith0xFFFF_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Word32BitwiseAndWith0xFFFF_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3320);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word32BitwiseAndWith0xFFFF".as_ptr(),
@@ -31041,7 +31041,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Word32BitwiseAndWith0xFFFF
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -31322,11 +31322,11 @@ pub static TurboshaftInstructionSelectorTest_Word32Clz_Test_test_info_: rt::Late
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Word32Clz_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Word32Clz_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5caa_c5caa);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word32Clz".as_ptr(),
@@ -31336,7 +31336,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Word32Clz_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -32113,11 +32113,11 @@ pub static TurboshaftInstructionSelectorTest_LoadAndWord64ShiftRight32_Test_test
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadAndWord64ShiftRight32_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_LoadAndWord64ShiftRight32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e397_ce397);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadAndWord64ShiftRight32".as_ptr(),
@@ -32127,7 +32127,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_LoadAndWord64ShiftRight32_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -32352,11 +32352,11 @@ pub static TurboshaftInstructionSelectorTest_Word64MulWideSigned_Test_test_info_
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64MulWideSigned_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Word64MulWideSigned_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3512);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word64MulWideSigned".as_ptr(),
@@ -32366,7 +32366,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64MulWideSigned_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -32624,11 +32624,11 @@ pub static TurboshaftInstructionSelectorTest_Word64MulWideSignedWithLoad_Test_te
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64MulWideSignedWithLoad_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Word64MulWideSignedWithLoad_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_50d0);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word64MulWideSignedWithLoad".as_ptr(),
@@ -32638,7 +32638,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64MulWideSignedWithLoa
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -32864,11 +32864,11 @@ pub static TurboshaftInstructionSelectorTest_Word64MulWideUnsigned_Test_test_inf
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64MulWideUnsigned_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Word64MulWideUnsigned_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9749);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word64MulWideUnsigned".as_ptr(),
@@ -32878,7 +32878,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64MulWideUnsigned_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -33136,11 +33136,11 @@ pub static TurboshaftInstructionSelectorTest_Word64MulWideUnsignedWithLoad_Test_
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64MulWideUnsignedWithLoad_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Word64MulWideUnsignedWithLoad_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8f79);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word64MulWideUnsignedWithLoad".as_ptr(),
@@ -33150,7 +33150,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64MulWideUnsignedWithL
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -33377,11 +33377,11 @@ pub static TurboshaftInstructionSelectorTest_Word64MulWideSignedWithHighProjecti
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64MulWideSignedWithHighProjection_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Word64MulWideSignedWithHighProjection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_008d);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word64MulWideSignedWithHighProjection".as_ptr(),
@@ -33391,7 +33391,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64MulWideSignedWithHig
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -33618,11 +33618,11 @@ pub static TurboshaftInstructionSelectorTest_Word64MulWideUnsignedWithHighProjec
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64MulWideUnsignedWithHighProjection_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_Word64MulWideUnsignedWithHighProjection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_de13);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Word64MulWideUnsignedWithHighProjection".as_ptr(),
@@ -33632,7 +33632,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_Word64MulWideUnsignedWithH
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -33760,23 +33760,23 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128>::AddTestPattern_TestMetaFactoryBase_AddOrSub128_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_82ef(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 2271);
                 t_2.live()
             }), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), c"Word64AddSub128".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddOrSub128>>()) as *mut TestMetaFactory<Self, AddOrSub128>, TestMetaFactory::<Self, AddOrSub128>::internal_new_a3567()) as *mut TestMetaFactoryBase<AddOrSub128>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 2271);
                 t_5.live()
@@ -34011,23 +34011,23 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Aliasing_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128>::AddTestPattern_TestMetaFactoryBase_AddOrSub128_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_82ef(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 2290);
                 t_2.live()
             }), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), c"Word64AddSub128Aliasing".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddOrSub128>>()) as *mut TestMetaFactory<Self, AddOrSub128>, TestMetaFactory::<Self, AddOrSub128>::internal_new_03c04()) as *mut TestMetaFactoryBase<AddOrSub128>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 2290);
                 t_5.live()
@@ -34165,7 +34165,7 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Aliasing_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_10, Message);
-                        rt::temp!(t_13, string);
+                        rt::temp!(t_13, basic_string<i8>);
                         rt::temp!(t_12, AssertHelper);
                         Message::ctor(t_10.p());
                         let a_11 = t_10.live() as *const Message;
@@ -34180,7 +34180,7 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Aliasing_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2307,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_13.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -34211,7 +34211,7 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Aliasing_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_14, Message);
-                        rt::temp!(t_17, string);
+                        rt::temp!(t_17, basic_string<i8>);
                         rt::temp!(t_16, AssertHelper);
                         Message::ctor(t_14.p());
                         let a_15 = t_14.live() as *const Message;
@@ -34226,7 +34226,7 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Aliasing_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2309,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_17.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -34336,7 +34336,7 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Aliasing_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_24, Message);
-                        rt::temp!(t_27, string);
+                        rt::temp!(t_27, basic_string<i8>);
                         rt::temp!(t_26, AssertHelper);
                         Message::ctor(t_24.p());
                         let a_25 = t_24.live() as *const Message;
@@ -34351,7 +34351,7 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Aliasing_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2325,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_27.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -34470,7 +34470,7 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Aliasing_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_34, Message);
-                        rt::temp!(t_37, string);
+                        rt::temp!(t_37, basic_string<i8>);
                         rt::temp!(t_36, AssertHelper);
                         Message::ctor(t_34.p());
                         let a_35 = t_34.live() as *const Message;
@@ -34485,7 +34485,7 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Aliasing_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2345,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_37.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -34515,7 +34515,7 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Aliasing_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_38, Message);
-                        rt::temp!(t_41, string);
+                        rt::temp!(t_41, basic_string<i8>);
                         rt::temp!(t_40, AssertHelper);
                         Message::ctor(t_38.p());
                         let a_39 = t_38.live() as *const Message;
@@ -34530,7 +34530,7 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Aliasing_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2346,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_41.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -34641,23 +34641,23 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Immediate_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128>::AddTestPattern_TestMetaFactoryBase_AddOrSub128_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_82ef(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 2350);
                 t_2.live()
             }), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), c"Word64AddSub128Immediate".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddOrSub128>>()) as *mut TestMetaFactory<Self, AddOrSub128>, TestMetaFactory::<Self, AddOrSub128>::internal_new_a18d0cefe3fdb62b()) as *mut TestMetaFactoryBase<AddOrSub128>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 2350);
                 t_5.live()
@@ -34781,7 +34781,7 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Immediate_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -34796,7 +34796,7 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Immediate_Test {
                             _of: std::marker::PhantomData,
                         },
                         2364,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -34823,7 +34823,7 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Immediate_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -34838,7 +34838,7 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128Immediate_Test {
                             _of: std::marker::PhantomData,
                         },
                         2365,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -34951,23 +34951,23 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128WithMemoryOperand
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128>::AddTestPattern_TestMetaFactoryBase_AddOrSub128_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_82ef(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 2369);
                 t_2.live()
             }), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), c"Word64AddSub128WithMemoryOperandHigh".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddOrSub128>>()) as *mut TestMetaFactory<Self, AddOrSub128>, TestMetaFactory::<Self, AddOrSub128>::internal_new_b9c65()) as *mut TestMetaFactoryBase<AddOrSub128>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 2369);
                 t_5.live()
@@ -35190,23 +35190,23 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128WithBothMemoryOpe
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128>::AddTestPattern_TestMetaFactoryBase_AddOrSub128_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_82ef(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 2391);
                 t_2.live()
             }), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), c"Word64AddSub128WithBothMemoryOperands".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddOrSub128>>()) as *mut TestMetaFactory<Self, AddOrSub128>, TestMetaFactory::<Self, AddOrSub128>::internal_new_7bc49()) as *mut TestMetaFactoryBase<AddOrSub128>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 2391);
                 t_5.live()
@@ -35492,23 +35492,23 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128UsesSameLoadForBo
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128>::AddTestPattern_TestMetaFactoryBase_AddOrSub128_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_82ef(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 2417);
                 t_2.live()
             }), c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(), c"Word64AddSub128UsesSameLoadForBothHalves".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddOrSub128>>()) as *mut TestMetaFactory<Self, AddOrSub128>, TestMetaFactory::<Self, AddOrSub128>::internal_new_6d970()) as *mut TestMetaFactoryBase<AddOrSub128>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 2417);
                 t_5.live()
@@ -35747,7 +35747,7 @@ impl TurboshaftInstructionSelectorAddSub128Test_Word64AddSub128UsesSameLoadForBo
 }
 
 pub unsafe fn gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorAddSub128Test_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<AddOrSub128>,
 ) {
     if AlwaysFalse() {
@@ -35773,15 +35773,15 @@ pub static gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorA
 
 pub unsafe fn start_gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorAddSub128Test_dummy_() {
     *gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorAddSub128Test_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorAddSub128Test, AddOrSub128>::AddTestSuiteInstantiation(
             ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_82ef(
                 UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                 {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_1.p(),
                         c"TurboshaftInstructionSelectorAddSub128Test".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -35792,7 +35792,7 @@ pub unsafe fn start_gtest_TurboshaftInstructionSelectorTestTurboshaftInstruction
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                     .as_ptr(),
@@ -35806,7 +35806,11 @@ pub unsafe fn start_gtest_TurboshaftInstructionSelectorTestTurboshaftInstruction
                 },
             ),
             {
-                string::ctor_0(t_4.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    t_4.p(),
+                    c"TurboshaftInstructionSelectorTest".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 t_4.live()
             },
             Some(gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorAddSub128Test_EvalGenerator_),
@@ -36144,11 +36148,11 @@ pub static TurboshaftInstructionSelectorTest_CcmpBranchCascadeEligible_Test_test
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_CcmpBranchCascadeEligible_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_CcmpBranchCascadeEligible_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7279);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CcmpBranchCascadeEligible".as_ptr(),
@@ -36158,7 +36162,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_CcmpBranchCascadeEligible_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -36839,11 +36843,11 @@ pub static TurboshaftInstructionSelectorTest_CcmpBranchCascadeIneligible_Test_te
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_CcmpBranchCascadeIneligible_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_CcmpBranchCascadeIneligible_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_51fd_b51fd);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CcmpBranchCascadeIneligible".as_ptr(),
@@ -36853,7 +36857,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_CcmpBranchCascadeIneligibl
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -37513,11 +37517,11 @@ pub static TurboshaftInstructionSelectorTest_SIMDSplatZero_Test_test_info_: rt::
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_SIMDSplatZero_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_SIMDSplatZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b9b5);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SIMDSplatZero".as_ptr(),
@@ -37527,7 +37531,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_SIMDSplatZero_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -37825,23 +37829,23 @@ impl TurboshaftInstructionSelectorSIMDArchShuffleTest_SIMDArchShuffle_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorSIMDArchShuffleTest, ArchShuffle>::AddTestPattern_TestMetaFactoryBase_ArchShuffle_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_2ec6(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorSIMDArchShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorSIMDArchShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 2944);
                 t_2.live()
             }), c"TurboshaftInstructionSelectorSIMDArchShuffleTest".as_ptr(), c"SIMDArchShuffle".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, ArchShuffle>>()) as *mut TestMetaFactory<Self, ArchShuffle>, TestMetaFactory::<Self, ArchShuffle>::internal_new_d1e0a()) as *mut TestMetaFactoryBase<ArchShuffle>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 2944);
                 t_5.live()
@@ -38020,7 +38024,7 @@ impl TurboshaftInstructionSelectorSIMDArchShuffleTest_SIMDArchShuffle_Test {
 }
 
 pub unsafe fn gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorSIMDArchShuffleTest_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<ArchShuffle>,
 ) {
     if AlwaysFalse() {
@@ -38047,21 +38051,21 @@ pub static gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorS
 
 pub unsafe fn start_gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorSIMDArchShuffleTest_dummy_() {
     *gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorSIMDArchShuffleTest_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorSIMDArchShuffleTest, ArchShuffle>::AddTestSuiteInstantiation(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_2ec6(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-            string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorSIMDArchShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorSIMDArchShuffleTest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }, {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 2963);
             t_2.live()
         }), {
-            string::ctor_0(t_4.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_4.live()
         }, Some(gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorSIMDArchShuffleTest_EvalGenerator_), Some(gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorSIMDArchShuffleTest_EvalGenerateName_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 2963)
     };
@@ -38157,23 +38161,23 @@ impl TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest_SIMDShuffleWithZe
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest, ShuffleWithZeroInput>::AddTestPattern_TestMetaFactoryBase_ShuffleWithZeroInput_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_2755(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 2990);
                 t_2.live()
             }), c"TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest".as_ptr(), c"SIMDShuffleWithZeroInputTest".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, ShuffleWithZeroInput>>()) as *mut TestMetaFactory<Self, ShuffleWithZeroInput>, TestMetaFactory::<Self, ShuffleWithZeroInput>::internal_new_20e39()) as *mut TestMetaFactoryBase<ShuffleWithZeroInput>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 2990);
                 t_5.live()
@@ -38352,7 +38356,7 @@ impl TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest_SIMDShuffleWithZe
 }
 
 pub unsafe fn gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<ShuffleWithZeroInput>,
 ) {
     if AlwaysFalse() {
@@ -38379,21 +38383,21 @@ pub static gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorS
 pub unsafe fn start_gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest_dummy_()
  {
     *gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest, ShuffleWithZeroInput>::AddTestSuiteInstantiation(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_2755(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-            string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }, {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 3012);
             t_2.live()
         }), {
-            string::ctor_0(t_4.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_4.live()
         }, Some(gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest_EvalGenerator_), Some(gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorSIMDShuffleWithZeroInputTest_EvalGenerateName_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3012)
     };
@@ -38483,23 +38487,23 @@ impl TurboshaftInstructionSelectorSIMDSwizzleConstantTest_SimdSwizzleConstant_Te
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorSIMDSwizzleConstantTest, SwizzleConstants>::AddTestPattern_TestMetaFactoryBase_SwizzleConstants_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_d2cd(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorSIMDSwizzleConstantTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorSIMDSwizzleConstantTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 3041);
                 t_2.live()
             }), c"TurboshaftInstructionSelectorSIMDSwizzleConstantTest".as_ptr(), c"SimdSwizzleConstant".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, SwizzleConstants>>()) as *mut TestMetaFactory<Self, SwizzleConstants>, TestMetaFactory::<Self, SwizzleConstants>::internal_new_da444()) as *mut TestMetaFactoryBase<SwizzleConstants>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 3041);
                 t_5.live()
@@ -38683,7 +38687,7 @@ impl TurboshaftInstructionSelectorSIMDSwizzleConstantTest_SimdSwizzleConstant_Te
 }
 
 pub unsafe fn gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorSIMDSwizzleConstantTest_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<SwizzleConstants>,
 ) {
     if AlwaysFalse() {
@@ -38710,21 +38714,21 @@ pub static gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorS
 pub unsafe fn start_gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorSIMDSwizzleConstantTest_dummy_()
 {
     *gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorSIMDSwizzleConstantTest_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<TurboshaftInstructionSelectorSIMDSwizzleConstantTest, SwizzleConstants>::AddTestSuiteInstantiation(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_d2cd(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-            string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorSIMDSwizzleConstantTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorSIMDSwizzleConstantTest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }, {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 3057);
             t_2.live()
         }), {
-            string::ctor_0(t_4.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_4.live()
         }, Some(gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorSIMDSwizzleConstantTest_EvalGenerator_), Some(gtest_TurboshaftInstructionSelectorTestTurboshaftInstructionSelectorSIMDSwizzleConstantTest_EvalGenerateName_), c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), 3057)
     };
@@ -38942,11 +38946,11 @@ pub static TurboshaftInstructionSelectorTest_F64x2PromoteLowF32x4WithS128Load64Z
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_F64x2PromoteLowF32x4WithS128Load64Zero_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_F64x2PromoteLowF32x4WithS128Load64Zero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f684);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"F64x2PromoteLowF32x4WithS128Load64Zero".as_ptr(),
@@ -38956,7 +38960,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_F64x2PromoteLowF32x4WithS1
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -39189,11 +39193,11 @@ pub static TurboshaftInstructionSelectorTest_SIMDF32x4SConvert_Test_test_info_: 
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_SIMDF32x4SConvert_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_SIMDF32x4SConvert_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bcc1);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SIMDF32x4SConvert".as_ptr(),
@@ -39203,7 +39207,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_SIMDF32x4SConvert_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -39456,11 +39460,11 @@ impl TurboshaftInstructionSelectorTest_F16x8FmaFallback_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_17, Message);
-                                rt::temp!(t_20, string);
+                                rt::temp!(t_20, basic_string<i8>);
                                 rt::temp!(t_19, AssertHelper);
                                 Message::ctor(t_17.p());
                                 let a_18 = t_17.live() as *const Message;
-                                AssertHelper::ctor_string_view(t_19.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 3111, string::to_string_view({
+                                AssertHelper::ctor_string_view(t_19.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 3111, <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(t_20.p(), &raw const gtest_are_.assertion_result, c"input->HasRegisterPolicy()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                     t_20.live()
                                 }));
@@ -39477,11 +39481,11 @@ impl TurboshaftInstructionSelectorTest_F16x8FmaFallback_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_21, Message);
-                                rt::temp!(t_24, string);
+                                rt::temp!(t_24, basic_string<i8>);
                                 rt::temp!(t_23, AssertHelper);
                                 Message::ctor(t_21.p());
                                 let a_22 = t_21.live() as *const Message;
-                                AssertHelper::ctor_string_view(t_23.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 3112, string::to_string_view({
+                                AssertHelper::ctor_string_view(t_23.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 3112, <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(t_24.p(), &raw const gtest_are_.assertion_result, c"input->IsUsedAtStart()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                     t_24.live()
                                 }));
@@ -39507,11 +39511,11 @@ pub static TurboshaftInstructionSelectorTest_F16x8FmaFallback_Test_test_info_: r
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_F16x8FmaFallback_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_F16x8FmaFallback_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2e01);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"F16x8FmaFallback".as_ptr(),
@@ -39521,7 +39525,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_F16x8FmaFallback_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -39829,7 +39833,7 @@ impl TurboshaftInstructionSelectorTest_F16x8AddFallback_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_22, Message);
-                        rt::temp!(t_25, string);
+                        rt::temp!(t_25, basic_string<i8>);
                         rt::temp!(t_24, AssertHelper);
                         Message::ctor(t_22.p());
                         let a_23 = t_22.live() as *const Message;
@@ -39844,7 +39848,7 @@ impl TurboshaftInstructionSelectorTest_F16x8AddFallback_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3135,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_25.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -39868,7 +39872,7 @@ impl TurboshaftInstructionSelectorTest_F16x8AddFallback_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_26, Message);
-                        rt::temp!(t_29, string);
+                        rt::temp!(t_29, basic_string<i8>);
                         rt::temp!(t_28, AssertHelper);
                         Message::ctor(t_26.p());
                         let a_27 = t_26.live() as *const Message;
@@ -39883,7 +39887,7 @@ impl TurboshaftInstructionSelectorTest_F16x8AddFallback_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3136,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_29.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -39914,11 +39918,11 @@ pub static TurboshaftInstructionSelectorTest_F16x8AddFallback_Test_test_info_: r
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_F16x8AddFallback_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_F16x8AddFallback_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a7fb);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"F16x8AddFallback".as_ptr(),
@@ -39928,7 +39932,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_F16x8AddFallback_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -40293,7 +40297,7 @@ impl TurboshaftInstructionSelectorTest_F16x8SubFallback_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_28, Message);
-                        rt::temp!(t_31, string);
+                        rt::temp!(t_31, basic_string<i8>);
                         rt::temp!(t_30, AssertHelper);
                         Message::ctor(t_28.p());
                         let a_29 = t_28.live() as *const Message;
@@ -40308,7 +40312,7 @@ impl TurboshaftInstructionSelectorTest_F16x8SubFallback_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3163,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_31.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -40332,7 +40336,7 @@ impl TurboshaftInstructionSelectorTest_F16x8SubFallback_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_32, Message);
-                        rt::temp!(t_35, string);
+                        rt::temp!(t_35, basic_string<i8>);
                         rt::temp!(t_34, AssertHelper);
                         Message::ctor(t_32.p());
                         let a_33 = t_32.live() as *const Message;
@@ -40347,7 +40351,7 @@ impl TurboshaftInstructionSelectorTest_F16x8SubFallback_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3164,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_35.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -40378,11 +40382,11 @@ pub static TurboshaftInstructionSelectorTest_F16x8SubFallback_Test_test_info_: r
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_F16x8SubFallback_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_F16x8SubFallback_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b3af);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"F16x8SubFallback".as_ptr(),
@@ -40392,7 +40396,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_F16x8SubFallback_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -40757,7 +40761,7 @@ impl TurboshaftInstructionSelectorTest_F16x8MulFallback_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_28, Message);
-                        rt::temp!(t_31, string);
+                        rt::temp!(t_31, basic_string<i8>);
                         rt::temp!(t_30, AssertHelper);
                         Message::ctor(t_28.p());
                         let a_29 = t_28.live() as *const Message;
@@ -40772,7 +40776,7 @@ impl TurboshaftInstructionSelectorTest_F16x8MulFallback_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3191,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_31.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -40796,7 +40800,7 @@ impl TurboshaftInstructionSelectorTest_F16x8MulFallback_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_32, Message);
-                        rt::temp!(t_35, string);
+                        rt::temp!(t_35, basic_string<i8>);
                         rt::temp!(t_34, AssertHelper);
                         Message::ctor(t_32.p());
                         let a_33 = t_32.live() as *const Message;
@@ -40811,7 +40815,7 @@ impl TurboshaftInstructionSelectorTest_F16x8MulFallback_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3192,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_35.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -40842,11 +40846,11 @@ pub static TurboshaftInstructionSelectorTest_F16x8MulFallback_Test_test_info_: r
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_F16x8MulFallback_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_F16x8MulFallback_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4e78);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"F16x8MulFallback".as_ptr(),
@@ -40856,7 +40860,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_F16x8MulFallback_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -41221,7 +41225,7 @@ impl TurboshaftInstructionSelectorTest_F16x8DivFallback_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_28, Message);
-                        rt::temp!(t_31, string);
+                        rt::temp!(t_31, basic_string<i8>);
                         rt::temp!(t_30, AssertHelper);
                         Message::ctor(t_28.p());
                         let a_29 = t_28.live() as *const Message;
@@ -41236,7 +41240,7 @@ impl TurboshaftInstructionSelectorTest_F16x8DivFallback_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3219,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_31.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -41260,7 +41264,7 @@ impl TurboshaftInstructionSelectorTest_F16x8DivFallback_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_32, Message);
-                        rt::temp!(t_35, string);
+                        rt::temp!(t_35, basic_string<i8>);
                         rt::temp!(t_34, AssertHelper);
                         Message::ctor(t_32.p());
                         let a_33 = t_32.live() as *const Message;
@@ -41275,7 +41279,7 @@ impl TurboshaftInstructionSelectorTest_F16x8DivFallback_Test {
                                 _of: std::marker::PhantomData,
                             },
                             3220,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_35.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -41306,11 +41310,11 @@ pub static TurboshaftInstructionSelectorTest_F16x8DivFallback_Test_test_info_: r
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_F16x8DivFallback_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_F16x8DivFallback_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eaca);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"F16x8DivFallback".as_ptr(),
@@ -41320,7 +41324,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_F16x8DivFallback_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -41597,11 +41601,11 @@ impl TurboshaftInstructionSelectorTest_F16x8RoundModes_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_20, Message);
-                                rt::temp!(t_23, string);
+                                rt::temp!(t_23, basic_string<i8>);
                                 rt::temp!(t_22, AssertHelper);
                                 Message::ctor(t_20.p());
                                 let a_21 = t_20.live() as *const Message;
-                                AssertHelper::ctor_string_view(t_22.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 3255, string::to_string_view({
+                                AssertHelper::ctor_string_view(t_22.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 3255, <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(t_23.p(), &raw const gtest_are_.assertion_result, c"UnallocatedOperand::cast(stream[index]->InputAt(0)) ->HasRegisterPolicy()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                     t_23.live()
                                 }));
@@ -41626,11 +41630,11 @@ impl TurboshaftInstructionSelectorTest_F16x8RoundModes_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_24, Message);
-                                rt::temp!(t_27, string);
+                                rt::temp!(t_27, basic_string<i8>);
                                 rt::temp!(t_26, AssertHelper);
                                 Message::ctor(t_24.p());
                                 let a_25 = t_24.live() as *const Message;
-                                AssertHelper::ctor_string_view(t_26.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 3257, string::to_string_view({
+                                AssertHelper::ctor_string_view(t_26.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 3257, <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(t_27.p(), &raw const gtest_are_.assertion_result, c"UnallocatedOperand::cast(stream[index]->InputAt(0))->IsUsedAtStart()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                     t_27.live()
                                 }));
@@ -41654,11 +41658,11 @@ impl TurboshaftInstructionSelectorTest_F16x8RoundModes_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_28, Message);
-                                rt::temp!(t_31, string);
+                                rt::temp!(t_31, basic_string<i8>);
                                 rt::temp!(t_30, AssertHelper);
                                 Message::ctor(t_28.p());
                                 let a_29 = t_28.live() as *const Message;
-                                AssertHelper::ctor_string_view(t_30.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 3259, string::to_string_view({
+                                AssertHelper::ctor_string_view(t_30.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 3259, <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(t_31.p(), &raw const gtest_are_.assertion_result, c"UnallocatedOperand::cast(stream[index]->Output()) ->HasRegisterPolicy()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                     t_31.live()
                                 }));
@@ -41756,11 +41760,11 @@ pub static TurboshaftInstructionSelectorTest_F16x8RoundModes_Test_test_info_: rt
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_F16x8RoundModes_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_F16x8RoundModes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a4b0);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"F16x8RoundModes".as_ptr(),
@@ -41770,7 +41774,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_F16x8RoundModes_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -42125,7 +42129,7 @@ impl TurboshaftInstructionSelectorTest_F16x8SqrtFallback_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -42140,7 +42144,7 @@ impl TurboshaftInstructionSelectorTest_F16x8SqrtFallback_Test {
                             _of: std::marker::PhantomData,
                         },
                         3286,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -42170,7 +42174,7 @@ impl TurboshaftInstructionSelectorTest_F16x8SqrtFallback_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -42185,7 +42189,7 @@ impl TurboshaftInstructionSelectorTest_F16x8SqrtFallback_Test {
                             _of: std::marker::PhantomData,
                         },
                         3287,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -42215,11 +42219,11 @@ pub static TurboshaftInstructionSelectorTest_F16x8SqrtFallback_Test_test_info_: 
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_F16x8SqrtFallback_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_F16x8SqrtFallback_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cf59);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"F16x8SqrtFallback".as_ptr(),
@@ -42229,7 +42233,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_F16x8SqrtFallback_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -42535,11 +42539,11 @@ impl TurboshaftInstructionSelectorTest_F16x8MinMaxRegisterConstraints_Test {
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
                                         rt::temp!(t_24, Message);
-                                        rt::temp!(t_27, string);
+                                        rt::temp!(t_27, basic_string<i8>);
                                         rt::temp!(t_26, AssertHelper);
                                         Message::ctor(t_24.p());
                                         let a_25 = t_24.live() as *const Message;
-                                        AssertHelper::ctor_string_view(t_26.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 3370, string::to_string_view({
+                                        AssertHelper::ctor_string_view(t_26.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 3370, <basic_string<i8>>::to_string_view({
                                             GetBoolAssertionFailureMessage(t_27.p(), &raw const gtest_are_.assertion_result, c"UnallocatedOperand::cast(stream[index]->Output()) ->HasRegisterPolicy()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                             t_27.live()
                                         }));
@@ -42563,11 +42567,11 @@ impl TurboshaftInstructionSelectorTest_F16x8MinMaxRegisterConstraints_Test {
                                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                         {
                                             rt::temp!(t_28, Message);
-                                            rt::temp!(t_31, string);
+                                            rt::temp!(t_31, basic_string<i8>);
                                             rt::temp!(t_30, AssertHelper);
                                             Message::ctor(t_28.p());
                                             let a_29 = t_28.live() as *const Message;
-                                            AssertHelper::ctor_string_view(t_30.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 3374, string::to_string_view({
+                                            AssertHelper::ctor_string_view(t_30.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 3374, <basic_string<i8>>::to_string_view({
                                                 GetBoolAssertionFailureMessage(t_31.p(), &raw const gtest_are_.assertion_result, c"input->HasRegisterPolicy()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                 t_31.live()
                                             }));
@@ -42584,11 +42588,11 @@ impl TurboshaftInstructionSelectorTest_F16x8MinMaxRegisterConstraints_Test {
                                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                         {
                                             rt::temp!(t_32, Message);
-                                            rt::temp!(t_35, string);
+                                            rt::temp!(t_35, basic_string<i8>);
                                             rt::temp!(t_34, AssertHelper);
                                             Message::ctor(t_32.p());
                                             let a_33 = t_32.live() as *const Message;
-                                            AssertHelper::ctor_string_view(t_34.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 3375, string::to_string_view({
+                                            AssertHelper::ctor_string_view(t_34.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 3375, <basic_string<i8>>::to_string_view({
                                                 GetBoolAssertionFailureMessage(t_35.p(), &raw const gtest_are_.assertion_result, c"input->IsUsedAtStart()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                                 t_35.live()
                                             }));
@@ -42732,11 +42736,11 @@ pub static TurboshaftInstructionSelectorTest_F16x8MinMaxRegisterConstraints_Test
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_F16x8MinMaxRegisterConstraints_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_F16x8MinMaxRegisterConstraints_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b35e);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"F16x8MinMaxRegisterConstraints".as_ptr(),
@@ -42746,7 +42750,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_F16x8MinMaxRegisterConstra
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -43045,11 +43049,11 @@ impl TurboshaftInstructionSelectorTest_F16x8PminPmaxFallback_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_20, Message);
-                            rt::temp!(t_23, string);
+                            rt::temp!(t_23, basic_string<i8>);
                             rt::temp!(t_22, AssertHelper);
                             Message::ctor(t_20.p());
                             let a_21 = t_20.live() as *const Message;
-                            AssertHelper::ctor_string_view(t_22.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 3408, string::to_string_view({
+                            AssertHelper::ctor_string_view(t_22.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 3408, <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(t_23.p(), &raw const gtest_are_.assertion_result, c"UnallocatedOperand::cast(stream[0]->Output())->HasRegisterPolicy()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_23.live()
                             }));
@@ -43140,11 +43144,11 @@ impl TurboshaftInstructionSelectorTest_F16x8PminPmaxFallback_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_30, Message);
-                                rt::temp!(t_33, string);
+                                rt::temp!(t_33, basic_string<i8>);
                                 rt::temp!(t_32, AssertHelper);
                                 Message::ctor(t_30.p());
                                 let a_31 = t_30.live() as *const Message;
-                                AssertHelper::ctor_string_view(t_32.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 3413, string::to_string_view({
+                                AssertHelper::ctor_string_view(t_32.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 3413, <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(t_33.p(), &raw const gtest_are_.assertion_result, c"input->HasRegisterPolicy()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                     t_33.live()
                                 }));
@@ -43161,11 +43165,11 @@ impl TurboshaftInstructionSelectorTest_F16x8PminPmaxFallback_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_34, Message);
-                                rt::temp!(t_37, string);
+                                rt::temp!(t_37, basic_string<i8>);
                                 rt::temp!(t_36, AssertHelper);
                                 Message::ctor(t_34.p());
                                 let a_35 = t_34.live() as *const Message;
-                                AssertHelper::ctor_string_view(t_36.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 3414, string::to_string_view({
+                                AssertHelper::ctor_string_view(t_36.p(), TestPartResult::kNonFatalFailure, basic_string_view::<i8, char_traits_i8> { __data_: c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc".as_ptr(), __size_: 81, _of: std::marker::PhantomData }, 3414, <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(t_37.p(), &raw const gtest_are_.assertion_result, c"input->IsUsedAtStart()".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                     t_37.live()
                                 }));
@@ -43192,11 +43196,11 @@ pub static TurboshaftInstructionSelectorTest_F16x8PminPmaxFallback_Test_test_inf
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_F16x8PminPmaxFallback_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_F16x8PminPmaxFallback_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e8de);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"F16x8PminPmaxFallback".as_ptr(),
@@ -43206,7 +43210,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_F16x8PminPmaxFallback_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -43294,7 +43298,7 @@ impl TurboshaftInstructionSelectorTest_WasmIsolateFieldUsesRootRelativeAddressin
             m,
             this as *mut TurboshaftInstructionSelectorTest,
             GetWasmCallDescriptor_ValueType(
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 &raw const sig,
                 kWasmFunction,
                 false,
@@ -43416,11 +43420,11 @@ pub static TurboshaftInstructionSelectorTest_WasmIsolateFieldUsesRootRelativeAdd
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_WasmIsolateFieldUsesRootRelativeAddressing_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_WasmIsolateFieldUsesRootRelativeAddressing_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3bcc);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WasmIsolateFieldUsesRootRelativeAddressing".as_ptr(),
@@ -43430,7 +43434,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_WasmIsolateFieldUsesRootRe
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),
@@ -43660,11 +43664,11 @@ pub static TurboshaftInstructionSelectorTest_AtomicStoreWithWriteBarrier_Test_te
 
 pub unsafe fn start_TurboshaftInstructionSelectorTest_AtomicStoreWithWriteBarrier_Test_test_info_() {
     *TurboshaftInstructionSelectorTest_AtomicStoreWithWriteBarrier_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a934);
-        string::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftInstructionSelectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AtomicStoreWithWriteBarrier".as_ptr(),
@@ -43674,7 +43678,7 @@ pub unsafe fn start_TurboshaftInstructionSelectorTest_AtomicStoreWithWriteBarrie
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/x64/turboshaft-instruction-selector-x64-unittest.cc"
                                 .as_ptr(),

@@ -10,8 +10,8 @@ use crate::include::v8_platform::{
     Allocator, PageAllocator, PageAllocator_vtable, VirtualAddressSpace, VirtualAddressSpace_vtable, page_permissions,
 };
 use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __Cr_atomic_d8969, __atomic_base_Isolate_ptr_0, __atomic_base_i32_0,
-    atomic_i32,
+    __Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_d8969, __atomic_base_Isolate_ptr_0, atomic_i32,
+    atomic_u8,
 };
 use crate::lib::__atomic::memory_order::{memory_order_relaxed, memory_order_seq_cst};
 use crate::lib::__memory::shared_ptr::weak_ptr;
@@ -30,7 +30,7 @@ use crate::src::base::logging::{
 use crate::src::base::macros::{RoundDown_usize, RoundUp_usize};
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::codegen::external_reference_table::ExternalReferenceTable;
-use crate::src::common::globals::{kContiguousReadOnlyReservationSize, kMaximalTrustedRangeSize};
+use crate::src::common::globals::{kContiguousReadOnlyReservationSize, kMaximalTrustedRangeSize, kSystemPointerSize};
 use crate::src::common::ptr_compr::{ExternalCodeCompressionScheme, MainCage, TrustedCage, V8HeapCompressionSchemeImpl};
 use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::OptimizingCompileTaskExecutor;
 use crate::src::copies::base::logging::{CmpEQImpl_const_void_ptr_void_ptr, CmpEQImpl_usize_i32};
@@ -465,7 +465,7 @@ impl IsolateGroup {
     pub unsafe fn ReleaseDefault() {
         let group = Self::GetDefault();
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
-            __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+            <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*group).reference_count_.base.base,
                 memory_order_seq_cst,
             ),
@@ -518,7 +518,7 @@ pub struct IsolateGroup {
     pub pointer_compression_cage_: *mut VirtualMemoryCage,
     pub reservation_: VirtualMemoryCage,
     pub memory_pool_: unique_ptr_MemoryPool,
-    pub init_code_range_: __Cr_atomic_d82f7<u8, __Cr___atomic_base_b8bb1<u8>>,
+    pub init_code_range_: atomic_u8,
     pub code_range_: unique_ptr_CodeRange,
     pub external_ref_table_: [usize; ExternalReferenceTable::kSizeIsolateIndependent as usize],
     pub process_wide_: bool,
@@ -543,6 +543,7 @@ pub struct IsolateGroup {
     pub metadata_pointer_table_: [IsolateGroup_BasePageTableEntry; MemoryChunkConstants::kMetadataPointerTableSize],
     pub trusted_range_: TrustedRange,
 }
+const _: () = assert!(size_of::<IsolateGroup_BasePageTableEntry>() == (2 * kSystemPointerSize) as usize);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -632,8 +633,8 @@ impl IsolateGroup {
     pub unsafe fn current() -> *mut Self { Self::GetDefault() }
 
     #[inline]
-    pub unsafe fn external_ref_table(this: *mut Self) -> __Cr_span_af3c9<usize, *mut usize> {
-        __Cr_span_af3c9::<usize, *mut usize>::__Cr_new_T_452_e3f5f::<1578>(&raw mut (*this).external_ref_table_)
+    pub unsafe fn external_ref_table(this: *mut Self) -> __Cr_span_af3c9<usize> {
+        <__Cr_span_af3c9<usize>>::__Cr_new_T_452_e3f5f::<1578>(&raw mut (*this).external_ref_table_)
     }
 
     #[inline]
@@ -743,7 +744,7 @@ impl IsolateGroup {
         (*this).pointer_compression_cage_ = std::ptr::null_mut::<VirtualMemoryCage>();
         VirtualMemoryCage::ctor(&raw mut (*this).reservation_);
         (*this).memory_pool_ = unique_ptr_MemoryPool::new_157();
-        (*this).init_code_range_ = __Cr_atomic_d82f7::<u8, __Cr___atomic_base_b8bb1<u8>>::__Cr_new_T_c444d(0);
+        (*this).init_code_range_ = atomic_u8::__Cr_new_T_c444d(0);
         (*this).code_range_ = unique_ptr_CodeRange::new_157();
         (*this).external_ref_table_ = {
             let mut v_1: [usize; 1578] = [0; 1578];

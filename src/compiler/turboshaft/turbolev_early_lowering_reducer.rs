@@ -53,7 +53,7 @@ use crate::src::heap::local_factory::LocalFactory;
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::elements_kind::IsSimpleMapChangeTransition;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instance_type::{
     InstanceType, UniqueMapOfInstanceType, UniqueMapRangeOfInstanceTypeRange, kIsNotInternalizedMask, kIsNotStringMask,
@@ -995,7 +995,7 @@ impl TurbolevEarlyLoweringReducer_bb5c {
         {
             let mut i: i32 = 0;
             while (i as usize) < SmallVector_OpIndex_32::size(parameters_and_registers) {
-                AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Store_OpIndex_OpIndex_Kind_MemoryRepresentation_Write_2f001(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, array.base, *SmallVector_OpIndex_32::op_index(parameters_and_registers, i as usize), LoadOp_Kind::TaggedBase(), MemoryRepresentation::AnyTagged(), kFullWriteBarrier, TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(i), false, kTrustedPointerNullTag);
+                AssemblerOpInterface::<ReducerBase<GraphEmitter_dc6c>>::turboshaft_Store_OpIndex_OpIndex_Kind_MemoryRepresentation_Write_2f001(&raw mut (*Self::Asm(this)).base_BlockOriginTrackingReducer_7550.base.base.base.base.base.base.base.base.base.base, array.base, *SmallVector_OpIndex_32::op_index(parameters_and_registers, i as usize), LoadOp_Kind::TaggedBase(), MemoryRepresentation::AnyTagged(), kFullWriteBarrier, <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(i), false, kTrustedPointerNullTag);
                 i = i.wrapping_add(1);
             }
         }

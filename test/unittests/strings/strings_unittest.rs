@@ -62,20 +62,19 @@ use crate::include::v8_value::Value;
 use crate::lib::__math::logarithms::log10_u32_0;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_6111_a6111, __Cr_unique_ptr_73f7_573f7, __Cr_unique_ptr_bf47_bbf47, make_unique_T_712,
-    unique_ptr_0856, unique_ptr_12a8, unique_ptr_2c0e, unique_ptr_2c1d, unique_ptr_33b3, unique_ptr_3995,
-    unique_ptr_4970, unique_ptr_4ab9, unique_ptr_4b6b, unique_ptr_4d7d, unique_ptr_5043, unique_ptr_518d,
-    unique_ptr_51f4, unique_ptr_583c, unique_ptr_5ba6, unique_ptr_65b4, unique_ptr_66bf, unique_ptr_6b00,
-    unique_ptr_8ea9, unique_ptr_9668, unique_ptr_Allocator, unique_ptr_ac59, unique_ptr_b72f, unique_ptr_bbf4,
-    unique_ptr_bfdf, unique_ptr_cec3, unique_ptr_cf70, unique_ptr_d308, unique_ptr_d5dd, unique_ptr_e0f5,
-    unique_ptr_eea4, unique_ptr_f01b, unique_ptr_f203, unique_ptr_f7bf, unique_ptr_f95d, unique_ptr_fabe,
-    unique_ptr_feb6,
+    __Cr_unique_ptr_73f7_573f7, __Cr_unique_ptr_bf47_bbf47, make_unique_T_712, unique_ptr_0856, unique_ptr_12a8,
+    unique_ptr_2c0e, unique_ptr_2c1d, unique_ptr_33b3, unique_ptr_3995, unique_ptr_4970, unique_ptr_4ab9,
+    unique_ptr_4b6b, unique_ptr_4d7d, unique_ptr_5043, unique_ptr_518d, unique_ptr_51f4, unique_ptr_583c,
+    unique_ptr_5ba6, unique_ptr_6111, unique_ptr_65b4, unique_ptr_66bf, unique_ptr_6b00, unique_ptr_8ea9,
+    unique_ptr_9668, unique_ptr_Allocator, unique_ptr_ac59, unique_ptr_b72f, unique_ptr_bbf4, unique_ptr_bfdf,
+    unique_ptr_cec3, unique_ptr_cf70, unique_ptr_d308, unique_ptr_d5dd, unique_ptr_e0f5, unique_ptr_eea4,
+    unique_ptr_f01b, unique_ptr_f203, unique_ptr_f7bf, unique_ptr_f95d, unique_ptr_fabe, unique_ptr_feb6,
 };
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_ScriptOrigin_1};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::Utils;
 use crate::src::base::bit_field::{BitField_u32_2_30, base_kMask_faa4e, base_kShift_e82a8};
@@ -92,7 +91,7 @@ use crate::src::base::platform::platform::{Thread, Thread_Options};
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::{OneByteVector_usize, VectorOf_265, base_VectorOf_T_usize_249_128b5, base_Vector_d161b};
-use crate::src::common::globals::{allocation_type, kNotFound};
+use crate::src::common::globals::{allocation_type, kMaxInt, kNotFound};
 use crate::src::common::message_template::message_template;
 use crate::src::copies::base::logging::{CmpEQImpl_i8_i8, CmpGEImpl_i32_i32, CmpGTImpl_i32_u32, CmpNEImpl_u32_i32};
 use crate::src::execution::messages::MessageFormatter;
@@ -122,7 +121,7 @@ use crate::src::objects::string::{
     SlicedString, StringCharacterStream, StringShape, String_,
 };
 use crate::src::objects::string_table::StringTable;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::sandboxable_thread::SandboxableThread;
 use crate::src::strings::string_hasher::StringHasher;
@@ -134,14 +133,14 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 };
 use crate::test_::unittests::heap::heap_utils::ManualGCScope;
 use crate::test_::unittests::test_utils::{
-    AsciiToTwoByteString, AsciiToTwoByteString_u16_ptr, StaticOneByteResource, TryRunJS, WithContextMixin,
-    WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
+    AsciiToTwoByteString, AsciiToTwoByteString_u16_ptr, StaticOneByteResource, TestWithIsolate, TryRunJS,
+    WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -604,7 +603,7 @@ pub struct ConsStringGenerationData {
     pub max_leaves_: i32,
     /// Cached data.
     pub building_blocks_: [Handle<String_>; ConsStringGenerationData::kNumberOfBuildingBlocks as usize],
-    pub empty_string_: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    pub empty_string_: internal_Tagged_c3d49<String_>,
     pub rng_: MyRandomNumberGenerator,
     /// Stats.
     pub stats_: ConsStringStats,
@@ -621,7 +620,7 @@ impl ConsStringGenerationData {
             rt::len(&raw const (*this).building_blocks_),
             |e_1| *e_1 = Handle::<String_>::new(),
         );
-        (*this).empty_string_ = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::new();
+        (*this).empty_string_ = <internal_Tagged_c3d49<String_>>::new();
         MyRandomNumberGenerator::ctor(&raw mut (*this).rng_);
         ConsStringStats::ctor(&raw mut (*this).stats_);
         MyRandomNumberGenerator::init(&raw mut (*this).rng_, 0x5688C73E);
@@ -632,7 +631,7 @@ impl ConsStringGenerationData {
             long_blocks,
             &raw mut (*this).rng_,
         );
-        internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_op_assign_T_758_6858d::<InternalizedString>(
+        <internal_Tagged_c3d49<String_>>::internal_op_assign_T_758_6858d::<InternalizedString>(
             &raw mut (*this).empty_string_,
             ReadOnlyRoots::new_Isolate_ptr((*this).isolate_).empty_string(),
         );
@@ -665,10 +664,7 @@ impl ConsStringGenerationData {
     }
 }
 
-pub unsafe fn AccumulateStats(
-    cons_string: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
-    stats: *mut ConsStringStats,
-) {
+pub unsafe fn AccumulateStats(cons_string: internal_Tagged_c3d49<ConsString>, stats: *mut ConsStringStats) {
     let left_length = String_::length(ConsString::first(cons_string.op_arrow()).op_arrow());
     let right_length = String_::length(ConsString::second(cons_string.op_arrow()).op_arrow());
     rt::check!(
@@ -730,10 +726,7 @@ pub unsafe fn AccumulateStats_DirectHandle_String_(cons_string: DirectHandle<Str
         .wrapping_add(String_::length(cons_string.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as i32);
 }
 
-pub unsafe fn AccumulateStatsWithOperator(
-    cons_string: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
-    stats: *mut ConsStringStats,
-) {
+pub unsafe fn AccumulateStatsWithOperator(cons_string: internal_Tagged_c3d49<ConsString>, stats: *mut ConsStringStats) {
     rt::local!(iter, ConsStringIterator);
     ConsStringIterator::ctor_Tagged_ConsString(iter, cons_string, 0);
     let mut offset: u32 = 0;
@@ -1008,7 +1001,7 @@ pub unsafe fn TraverseFirst(s1: DirectHandle<String_>, s2: DirectHandle<String_>
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_Traverse_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1042,19 +1035,15 @@ pub static StringsTest_Traverse_Test_VTABLE: rt::Const<(rt::VTable<StringsTest_T
 impl StringsTest_Traverse_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const StringsTest_Traverse_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::printf(c"TestTraverse\n".as_ptr(), rt::va!());
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         rt::local!(data, ConsStringGenerationData);
         ConsStringGenerationData::ctor(data, isolate, false);
@@ -1121,11 +1110,11 @@ pub static StringsTest_Traverse_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_StringsTest_Traverse_Test_test_info_() {
     *StringsTest_Traverse_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_73f7_573f7);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Traverse".as_ptr(),
@@ -1135,7 +1124,7 @@ pub unsafe fn start_StringsTest_Traverse_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1147,11 +1136,11 @@ pub unsafe fn start_StringsTest_Traverse_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 569,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 569,
             ),
@@ -1169,16 +1158,14 @@ pub unsafe fn start_StringsTest_Traverse_Test_test_info_() {
 impl StringsTest_Traverse_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_ConsStringWithEmptyFirstFlatten_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1214,21 +1201,17 @@ pub static StringsTest_ConsStringWithEmptyFirstFlatten_Test_VTABLE: rt::Const<(
 impl StringsTest_ConsStringWithEmptyFirstFlatten_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_ConsStringWithEmptyFirstFlatten_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::printf(c"ConsStringWithEmptyFirstFlatten\n".as_ptr(), rt::va!());
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let initial_fst = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
             crate::src::execution::isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             c"fst012345".as_ptr(),
@@ -1304,11 +1287,11 @@ pub static StringsTest_ConsStringWithEmptyFirstFlatten_Test_test_info_: rt::Late
 
 pub unsafe fn start_StringsTest_ConsStringWithEmptyFirstFlatten_Test_test_info_() {
     *StringsTest_ConsStringWithEmptyFirstFlatten_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4ab9);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConsStringWithEmptyFirstFlatten".as_ptr(),
@@ -1318,7 +1301,7 @@ pub unsafe fn start_StringsTest_ConsStringWithEmptyFirstFlatten_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1330,11 +1313,11 @@ pub unsafe fn start_StringsTest_ConsStringWithEmptyFirstFlatten_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 610,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 610,
             ),
@@ -1351,15 +1334,13 @@ pub unsafe fn start_StringsTest_ConsStringWithEmptyFirstFlatten_Test_test_info_(
 impl StringsTest_ConsStringWithEmptyFirstFlatten_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 pub unsafe fn VerifyCharacterStream(
-    flat_string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-    cons_string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    flat_string: internal_Tagged_c3d49<String_>,
+    cons_string: internal_Tagged_c3d49<String_>,
 ) {
     // Do not want to test ConString traversal on flat string.
     rt::check!(
@@ -1438,7 +1419,7 @@ pub unsafe fn TestStringCharacterStream_fn(
         ConsStringStats::VerifyEqual(cons_string_stats, &raw const (*data).stats_);
         VerifyConsString(cons_string, data);
         // TODO(leszeks): Remove Tagged cast when .first() returns a Tagged.
-        let flat_string_ptr: internal_Tagged_c3d49<String_, Tagged_HeapObject> =
+        let flat_string_ptr: internal_Tagged_c3d49<String_> =
             if IsConsString(flat_string.internal_op_deref_const_6bcd5().base) {
                 ConsString::first(
                     internal_Cast_T_SourceLocation_520_d1ea1::<String_, ConsString>(
@@ -1541,7 +1522,7 @@ pub unsafe fn BuildEdgeCaseConsString(test_case: i32, data: *mut ConsStringGener
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_StringCharacterStreamEdgeCases_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1577,9 +1558,7 @@ pub static StringsTest_StringCharacterStreamEdgeCases_Test_VTABLE: rt::Const<(
 impl StringsTest_StringCharacterStreamEdgeCases_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_StringCharacterStreamEdgeCases_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1587,9 +1566,7 @@ impl StringsTest_StringCharacterStreamEdgeCases_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::printf(c"TestStringCharacterStreamEdgeCases\n".as_ptr(), rt::va!());
         TestStringCharacterStream_fn(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             Some(BuildEdgeCaseConsString),
             kCharacterStreamNonRandomCases,
         );
@@ -1600,11 +1577,11 @@ pub static StringsTest_StringCharacterStreamEdgeCases_Test_test_info_: rt::Late<
 
 pub unsafe fn start_StringsTest_StringCharacterStreamEdgeCases_Test_test_info_() {
     *StringsTest_StringCharacterStreamEdgeCases_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_33b3);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StringCharacterStreamEdgeCases".as_ptr(),
@@ -1614,7 +1591,7 @@ pub unsafe fn start_StringsTest_StringCharacterStreamEdgeCases_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1626,11 +1603,11 @@ pub unsafe fn start_StringsTest_StringCharacterStreamEdgeCases_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 798,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 798,
             ),
@@ -1647,9 +1624,7 @@ pub unsafe fn start_StringsTest_StringCharacterStreamEdgeCases_Test_test_info_()
 impl StringsTest_StringCharacterStreamEdgeCases_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -1728,7 +1703,7 @@ pub unsafe fn BuildRandomConsString(test_case: i32, data: *mut ConsStringGenerat
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_StringCharacterStreamRandom_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1763,9 +1738,7 @@ pub static StringsTest_StringCharacterStreamRandom_Test_VTABLE: rt::Const<(
 impl StringsTest_StringCharacterStreamRandom_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_StringCharacterStreamRandom_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1773,9 +1746,7 @@ impl StringsTest_StringCharacterStreamRandom_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::printf(c"StringCharacterStreamRandom\n".as_ptr(), rt::va!());
         TestStringCharacterStream_fn(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             Some(BuildRandomConsString),
             kUniqueRandomParameters * 7,
         );
@@ -1786,11 +1757,11 @@ pub static StringsTest_StringCharacterStreamRandom_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_StringsTest_StringCharacterStreamRandom_Test_test_info_() {
     *StringsTest_StringCharacterStreamRandom_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_12a8);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StringCharacterStreamRandom".as_ptr(),
@@ -1800,7 +1771,7 @@ pub unsafe fn start_StringsTest_StringCharacterStreamRandom_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1812,11 +1783,11 @@ pub unsafe fn start_StringsTest_StringCharacterStreamRandom_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 873,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 873,
             ),
@@ -1833,9 +1804,7 @@ pub unsafe fn start_StringsTest_StringCharacterStreamRandom_Test_test_info_() {
 impl StringsTest_StringCharacterStreamRandom_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -1844,7 +1813,7 @@ pub const kDeepOneByteDepth: i32 = 100000;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_DeepOneByte_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1878,19 +1847,15 @@ pub static StringsTest_DeepOneByte_Test_VTABLE: rt::Const<(rt::VTable<StringsTes
 impl StringsTest_DeepOneByte_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const StringsTest_DeepOneByte_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         let foo = NewArray::<i8>(kDeepOneByteDepth as usize);
         for i in 0..kDeepOneByteDepth {
@@ -1926,11 +1891,11 @@ pub static StringsTest_DeepOneByte_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_StringsTest_DeepOneByte_Test_test_info_() {
     *StringsTest_DeepOneByte_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d308);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeepOneByte".as_ptr(),
@@ -1940,7 +1905,7 @@ pub unsafe fn start_StringsTest_DeepOneByte_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1952,11 +1917,11 @@ pub unsafe fn start_StringsTest_DeepOneByte_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 881,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 881,
             ),
@@ -1974,16 +1939,14 @@ pub unsafe fn start_StringsTest_DeepOneByte_Test_test_info_() {
 impl StringsTest_DeepOneByte_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_Utf8Conversion_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2017,18 +1980,17 @@ pub static StringsTest_Utf8Conversion_Test_VTABLE: rt::Const<(rt::VTable<Strings
 impl StringsTest_Utf8Conversion_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_Utf8Conversion_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Smoke test for converting strings to utf-8.
-        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
-        )));
+        let _handle_scope =
+            rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            )));
         // A simple one-byte string
         let one_byte_string: *const i8 = c"abcdef12345".as_ptr();
         let len = crate::include::v8_primitive::String_::Utf8Length(
@@ -2036,13 +1998,17 @@ impl StringsTest_Utf8Conversion_Test {
                 crate::include::v8_primitive::String_,
             >::ToLocalChecked(
                 &mut crate::include::v8_primitive::String_::NewFromUtf8(
-                    WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                    ),
                     one_byte_string,
                     new_string_type::kNormal,
                     rt::strlen(one_byte_string) as i32,
                 ),
             )),
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
         let _cmp = CmpEQImpl_usize_usize(rt::strlen(one_byte_string), len);
         rt::check!(_cmp, V8_Fatal, c"strlen(one_byte_string) == len");
@@ -2056,7 +2022,9 @@ impl StringsTest_Utf8Conversion_Test {
         // The number of bytes expected to be written for each length
         let mixed = MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
             &mut crate::include::v8_primitive::String_::NewFromTwoByte(
-                WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+                <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                    this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                ),
                 StringsTest_Utf8Conversion_Test_TestBody_mixed_string.p() as *const u16,
                 new_string_type::kNormal,
                 5,
@@ -2066,7 +2034,9 @@ impl StringsTest_Utf8Conversion_Test {
             10,
             crate::include::v8_primitive::String_::Utf8Length(
                 Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const mixed),
-                WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+                <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                    this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                ),
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"10 == mixed->Utf8Length(v8_isolate())");
@@ -2081,7 +2051,9 @@ impl StringsTest_Utf8Conversion_Test {
             }
             let written = crate::include::v8_primitive::String_::WriteUtf8(
                 Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const mixed),
-                WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+                <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                    this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                ),
                 buffer as *mut i8,
                 i as usize,
                 String__WriteFlags::kNone as i32,
@@ -2114,11 +2086,11 @@ pub static StringsTest_Utf8Conversion_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_StringsTest_Utf8Conversion_Test_test_info_() {
     *StringsTest_Utf8Conversion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0856);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Utf8Conversion".as_ptr(),
@@ -2128,7 +2100,7 @@ pub unsafe fn start_StringsTest_Utf8Conversion_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2140,11 +2112,11 @@ pub unsafe fn start_StringsTest_Utf8Conversion_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 908,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 908,
             ),
@@ -2162,9 +2134,7 @@ pub unsafe fn start_StringsTest_Utf8Conversion_Test_test_info_() {
 impl StringsTest_Utf8Conversion_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -2188,7 +2158,7 @@ pub static StringsTest_Utf8Conversion_Test_TestBody_lengths: rt::Const<[u32; 11]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_Utf8ConversionPerf_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2223,45 +2193,37 @@ pub static StringsTest_Utf8ConversionPerf_Test_VTABLE: rt::Const<(
 impl StringsTest_Utf8ConversionPerf_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_Utf8ConversionPerf_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         // Smoke test for converting strings to utf-8.
-        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
-        )));
-        let ascii_string = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"'abc'.repeat(1E6)".as_ptr(),
-        )
-        .v8_As_const_432_fa655::<crate::include::v8_primitive::String_>();
-        let one_byte_string = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"'\\u0255\\u0254\\u0253'.repeat(1E6)".as_ptr(),
-        )
-        .v8_As_const_432_fa655::<crate::include::v8_primitive::String_>();
-        let two_byte_string = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"'\\u2255\\u2254\\u2253'.repeat(1E6)".as_ptr(),
-        )
-        .v8_As_const_432_fa655::<crate::include::v8_primitive::String_>();
-        let surrogate_string = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"'\\u{12345}\\u2244'.repeat(1E6)".as_ptr(),
-        )
-        .v8_As_const_432_fa655::<crate::include::v8_primitive::String_>();
+        let _handle_scope =
+            rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            )));
+        let ascii_string = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"'abc'.repeat(1E6)".as_ptr())
+            .v8_As_const_432_fa655::<crate::include::v8_primitive::String_>();
+        let one_byte_string =
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"'\\u0255\\u0254\\u0253'.repeat(1E6)".as_ptr())
+                .v8_As_const_432_fa655::<crate::include::v8_primitive::String_>();
+        let two_byte_string =
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"'\\u2255\\u2254\\u2253'.repeat(1E6)".as_ptr())
+                .v8_As_const_432_fa655::<crate::include::v8_primitive::String_>();
+        let surrogate_string =
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"'\\u{12345}\\u2244'.repeat(1E6)".as_ptr())
+                .v8_As_const_432_fa655::<crate::include::v8_primitive::String_>();
         let size: i32 = rt::f64_to_i32(1E7f64);
         let buffer = rt::operator_new(rt::array_size::<i8>(4i32.wrapping_mul(size) as usize, 0)) as *mut i8;
         let mut timer = ElapsedTimer::new();
         ElapsedTimer::Start(&raw mut timer);
         crate::include::v8_primitive::String_::WriteUtf8(
             Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const ascii_string),
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             buffer,
             size as usize,
             String__WriteFlags::kNone as i32,
@@ -2276,7 +2238,9 @@ impl StringsTest_Utf8ConversionPerf_Test {
         ElapsedTimer::Start(&raw mut timer);
         crate::include::v8_primitive::String_::WriteUtf8(
             Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const ascii_string),
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             buffer,
             size as usize,
             String__WriteFlags::kNone as i32,
@@ -2291,7 +2255,9 @@ impl StringsTest_Utf8ConversionPerf_Test {
         ElapsedTimer::Start(&raw mut timer);
         crate::include::v8_primitive::String_::WriteUtf8(
             Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const ascii_string),
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             buffer,
             4i32.wrapping_mul(size) as usize,
             String__WriteFlags::kNone as i32,
@@ -2306,7 +2272,9 @@ impl StringsTest_Utf8ConversionPerf_Test {
         ElapsedTimer::Start(&raw mut timer);
         crate::include::v8_primitive::String_::WriteUtf8(
             Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const one_byte_string),
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             buffer,
             size as usize,
             String__WriteFlags::kNone as i32,
@@ -2321,7 +2289,9 @@ impl StringsTest_Utf8ConversionPerf_Test {
         ElapsedTimer::Start(&raw mut timer);
         crate::include::v8_primitive::String_::WriteUtf8(
             Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const one_byte_string),
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             buffer,
             size as usize,
             String__WriteFlags::kNone as i32,
@@ -2336,7 +2306,9 @@ impl StringsTest_Utf8ConversionPerf_Test {
         ElapsedTimer::Start(&raw mut timer);
         crate::include::v8_primitive::String_::WriteUtf8(
             Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const one_byte_string),
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             buffer,
             4i32.wrapping_mul(size) as usize,
             String__WriteFlags::kNone as i32,
@@ -2351,7 +2323,9 @@ impl StringsTest_Utf8ConversionPerf_Test {
         ElapsedTimer::Start(&raw mut timer);
         crate::include::v8_primitive::String_::WriteUtf8(
             Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const two_byte_string),
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             buffer,
             size as usize,
             String__WriteFlags::kNone as i32,
@@ -2366,7 +2340,9 @@ impl StringsTest_Utf8ConversionPerf_Test {
         ElapsedTimer::Start(&raw mut timer);
         crate::include::v8_primitive::String_::WriteUtf8(
             Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const two_byte_string),
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             buffer,
             size as usize,
             String__WriteFlags::kNone as i32,
@@ -2381,7 +2357,9 @@ impl StringsTest_Utf8ConversionPerf_Test {
         ElapsedTimer::Start(&raw mut timer);
         crate::include::v8_primitive::String_::WriteUtf8(
             Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const two_byte_string),
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             buffer,
             4i32.wrapping_mul(size) as usize,
             String__WriteFlags::kNone as i32,
@@ -2396,7 +2374,9 @@ impl StringsTest_Utf8ConversionPerf_Test {
         ElapsedTimer::Start(&raw mut timer);
         crate::include::v8_primitive::String_::WriteUtf8(
             Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const surrogate_string),
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             buffer,
             size as usize,
             String__WriteFlags::kNone as i32,
@@ -2411,7 +2391,9 @@ impl StringsTest_Utf8ConversionPerf_Test {
         ElapsedTimer::Start(&raw mut timer);
         crate::include::v8_primitive::String_::WriteUtf8(
             Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const surrogate_string),
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             buffer,
             size as usize,
             String__WriteFlags::kNone as i32,
@@ -2426,7 +2408,9 @@ impl StringsTest_Utf8ConversionPerf_Test {
         ElapsedTimer::Start(&raw mut timer);
         crate::include::v8_primitive::String_::WriteUtf8(
             Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const surrogate_string),
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             buffer,
             4i32.wrapping_mul(size) as usize,
             String__WriteFlags::kNone as i32,
@@ -2447,11 +2431,11 @@ pub static StringsTest_Utf8ConversionPerf_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_StringsTest_Utf8ConversionPerf_Test_test_info_() {
     *StringsTest_Utf8ConversionPerf_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ac59);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Utf8ConversionPerf".as_ptr(),
@@ -2461,7 +2445,7 @@ pub unsafe fn start_StringsTest_Utf8ConversionPerf_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2473,11 +2457,11 @@ pub unsafe fn start_StringsTest_Utf8ConversionPerf_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 953,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 953,
             ),
@@ -2496,16 +2480,14 @@ pub unsafe fn start_StringsTest_Utf8ConversionPerf_Test_test_info_() {
 impl StringsTest_Utf8ConversionPerf_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_ExternalShortStringAdd_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2540,28 +2522,31 @@ pub static StringsTest_ExternalShortStringAdd_Test_VTABLE: rt::Const<(
 impl StringsTest_ExternalShortStringAdd_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_ExternalShortStringAdd_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
-        )));
+        let _handle_scope =
+            rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            )));
         // Make sure we cover all always-flat lengths and at least one above.
         let _cmp =
             CmpGTImpl_i32_u32(StringsTest_ExternalShortStringAdd_Test_TestBody_kMaxLength, ConsString::kMinLength);
         rt::check!(_cmp, V8_Fatal, c"kMaxLength > i::ConsString::kMinLength");
         // Allocate two JavaScript arrays for holding short strings.
         let one_byte_external_strings = Array::New(
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             StringsTest_ExternalShortStringAdd_Test_TestBody_kMaxLength + 1,
         );
         let non_one_byte_external_strings = Array::New(
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             StringsTest_ExternalShortStringAdd_Test_TestBody_kMaxLength + 1,
         );
         // Generate short one-byte and two-byte external strings.
@@ -2579,19 +2564,21 @@ impl StringsTest_ExternalShortStringAdd_Test {
             );
             let one_byte_external_string = MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
                 &mut crate::include::v8_primitive::String_::NewExternalOneByte(
-                    WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                    ),
                     one_byte_resource as *mut String__ExternalOneByteStringResource,
                 ),
             );
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
                 Local::<Array>::op_arrow(&raw const one_byte_external_strings) as *mut Object,
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 Local::<Value>::new_T_373::<Integer>(Integer::New(
-                    WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                    ),
                     i,
                 )),
                 Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(one_byte_external_string),
@@ -2608,19 +2595,21 @@ impl StringsTest_ExternalShortStringAdd_Test {
             );
             let non_one_byte_external_string = MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
                 &mut crate::include::v8_primitive::String_::NewExternalTwoByte(
-                    WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                    ),
                     resource as *mut String__ExternalStringResource,
                 ),
             );
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
                 Local::<Array>::op_arrow(&raw const non_one_byte_external_strings) as *mut Object,
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 Local::<Value>::new_T_373::<Integer>(Integer::New(
-                    WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                    ),
                     i,
                 )),
                 Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(non_one_byte_external_string),
@@ -2628,50 +2617,46 @@ impl StringsTest_ExternalShortStringAdd_Test {
             i = i.wrapping_add(1);
         }
         // Add the arrays with the short external strings in the global object.
-        let global = Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        >::v8_context::<WithDefaultPlatformMixin<Test>>(
-            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        let global = Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<TestWithIsolate>::v8_context::<
+            WithDefaultPlatformMixin<Test>,
+        >(
+            this as *const WithContextMixin<TestWithIsolate>
         )));
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
             Local::<Object>::op_arrow(&raw const global),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
+            Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"external_one_byte".as_ptr(),
             )),
             Local::<Value>::new_T_373::<Array>(one_byte_external_strings),
         ));
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
             Local::<Object>::op_arrow(&raw const global),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
+            Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"external_non_one_byte".as_ptr(),
             )),
             Local::<Value>::new_T_373::<Array>(non_one_byte_external_strings),
         ));
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
             Local::<Object>::op_arrow(&raw const global),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
+            Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"max_length".as_ptr(),
             )),
             Local::<Value>::new_T_373::<Integer>(Integer::New(
-                WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+                <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                    this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                ),
                 StringsTest_ExternalShortStringAdd_Test_TestBody_kMaxLength,
             )),
         ));
@@ -2679,14 +2664,12 @@ impl StringsTest_ExternalShortStringAdd_Test {
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             0,
             Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
-                Local::<Value>::op_arrow(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::op_arrow(&TestWithIsolate::RunJS(
+                    this as *mut TestWithIsolate,
                     *StringsTest_ExternalShortStringAdd_Test_TestBody_source.p(),
                 )),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )),
         );
@@ -2699,11 +2682,11 @@ pub static StringsTest_ExternalShortStringAdd_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_StringsTest_ExternalShortStringAdd_Test_test_info_() {
     *StringsTest_ExternalShortStringAdd_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_f01b);
-            string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ExternalShortStringAdd".as_ptr(),
@@ -2713,7 +2696,7 @@ pub unsafe fn start_StringsTest_ExternalShortStringAdd_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2725,11 +2708,11 @@ pub unsafe fn start_StringsTest_ExternalShortStringAdd_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                     1056,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                     1056,
                 ),
@@ -2746,9 +2729,7 @@ pub unsafe fn start_StringsTest_ExternalShortStringAdd_Test_test_info_() {
 impl StringsTest_ExternalShortStringAdd_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -2761,7 +2742,7 @@ pub static StringsTest_ExternalShortStringAdd_Test_TestBody_source: rt::Global<*
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_ReplaceInvalidUtf8_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2796,27 +2777,25 @@ pub static StringsTest_ReplaceInvalidUtf8_Test_VTABLE: rt::Const<(
 impl StringsTest_ReplaceInvalidUtf8_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_ReplaceInvalidUtf8_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
-        )));
-        let string = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"'ab\\ud800cd'".as_ptr(),
-        )
-        .v8_As_const_432_fa655::<crate::include::v8_primitive::String_>();
+        let _handle_scope =
+            rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            )));
+        let string = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"'ab\\ud800cd'".as_ptr())
+            .v8_As_const_432_fa655::<crate::include::v8_primitive::String_>();
         rt::local!(buffer, [i8; 7]);
         rt::memset_inline(buffer as *mut rt::c_void, 0i32, 7usize);
         let mut size = crate::include::v8_primitive::String_::WriteUtf8(
             Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const string),
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             buffer as *mut i8,
             7,
             String__WriteFlags::kReplaceInvalidUtf8 as i32,
@@ -2832,7 +2811,9 @@ impl StringsTest_ReplaceInvalidUtf8_Test {
         rt::memset_inline(buffer as *mut rt::c_void, 0i32, 7usize);
         size = crate::include::v8_primitive::String_::WriteUtf8(
             Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const string),
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             buffer as *mut i8,
             6,
             String__WriteFlags::kReplaceInvalidUtf8 as i32,
@@ -2852,11 +2833,11 @@ pub static StringsTest_ReplaceInvalidUtf8_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_StringsTest_ReplaceInvalidUtf8_Test_test_info_() {
     *StringsTest_ReplaceInvalidUtf8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3995);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReplaceInvalidUtf8".as_ptr(),
@@ -2866,7 +2847,7 @@ pub unsafe fn start_StringsTest_ReplaceInvalidUtf8_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2878,11 +2859,11 @@ pub unsafe fn start_StringsTest_ReplaceInvalidUtf8_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1163,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1163,
             ),
@@ -2901,16 +2882,14 @@ pub unsafe fn start_StringsTest_ReplaceInvalidUtf8_Test_test_info_() {
 impl StringsTest_ReplaceInvalidUtf8_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_JSONStringifyWellFormed_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2945,21 +2924,19 @@ pub static StringsTest_JSONStringifyWellFormed_Test_VTABLE: rt::Const<(
 impl StringsTest_JSONStringifyWellFormed_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_JSONStringifyWellFormed_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
-        )));
-        let context =
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>);
+        let _handle_scope =
+            rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            )));
+        let context = WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+            this as *const WithContextMixin<TestWithIsolate>,
+        );
         // Test some leading surrogates (U+D800 to U+DBFF).
         // U+D800
         let _cmp: bool = {
@@ -2971,13 +2948,10 @@ impl StringsTest_JSONStringifyWellFormed_Test {
                     String__Utf8Value::op_deref({
                         String__Utf8Value::ctor(
                             t_1.p(),
-                            WithIsolateMixin_TestWithPlatform::v8_isolate(
-                                this as *const WithIsolateMixin_TestWithPlatform,
+                            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
                             ),
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                c"JSON.stringify('\\uD800')".as_ptr(),
-                            ),
+                            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"JSON.stringify('\\uD800')".as_ptr()),
                         );
                         t_1.live()
                     }),
@@ -2985,10 +2959,7 @@ impl StringsTest_JSONStringifyWellFormed_Test {
             )
         };
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"\\\"\\\\ud800\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uD800')\")))");
-        let json = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"\"\\ud800\"".as_ptr(),
-        );
+        let json = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"\"\\ud800\"".as_ptr());
         let parsed = MaybeLocal::<Value>::ToLocalChecked(&mut JSON::Parse(
             context,
             json,
@@ -3017,13 +2988,10 @@ impl StringsTest_JSONStringifyWellFormed_Test {
                     String__Utf8Value::op_deref({
                         String__Utf8Value::ctor(
                             t_2.p(),
-                            WithIsolateMixin_TestWithPlatform::v8_isolate(
-                                this as *const WithIsolateMixin_TestWithPlatform,
+                            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
                             ),
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                c"JSON.stringify('\\uDAAA')".as_ptr(),
-                            ),
+                            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"JSON.stringify('\\uDAAA')".as_ptr()),
                         );
                         t_2.live()
                     }),
@@ -3031,10 +2999,7 @@ impl StringsTest_JSONStringifyWellFormed_Test {
             )
         };
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"\\\"\\\\udaaa\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uDAAA')\")))");
-        let json = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"\"\\udaaa\"".as_ptr(),
-        );
+        let json = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"\"\\udaaa\"".as_ptr());
         let parsed = MaybeLocal::<Value>::ToLocalChecked(&mut JSON::Parse(
             context,
             json,
@@ -3063,13 +3028,10 @@ impl StringsTest_JSONStringifyWellFormed_Test {
                     String__Utf8Value::op_deref({
                         String__Utf8Value::ctor(
                             t_3.p(),
-                            WithIsolateMixin_TestWithPlatform::v8_isolate(
-                                this as *const WithIsolateMixin_TestWithPlatform,
+                            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
                             ),
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                c"JSON.stringify('\\uDBFF')".as_ptr(),
-                            ),
+                            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"JSON.stringify('\\uDBFF')".as_ptr()),
                         );
                         t_3.live()
                     }),
@@ -3077,10 +3039,7 @@ impl StringsTest_JSONStringifyWellFormed_Test {
             )
         };
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"\\\"\\\\udbff\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uDBFF')\")))");
-        let json = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"\"\\udbff\"".as_ptr(),
-        );
+        let json = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"\"\\udbff\"".as_ptr());
         let parsed = MaybeLocal::<Value>::ToLocalChecked(&mut JSON::Parse(
             context,
             json,
@@ -3110,13 +3069,10 @@ impl StringsTest_JSONStringifyWellFormed_Test {
                     String__Utf8Value::op_deref({
                         String__Utf8Value::ctor(
                             t_4.p(),
-                            WithIsolateMixin_TestWithPlatform::v8_isolate(
-                                this as *const WithIsolateMixin_TestWithPlatform,
+                            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
                             ),
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                c"JSON.stringify('\\uDC00')".as_ptr(),
-                            ),
+                            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"JSON.stringify('\\uDC00')".as_ptr()),
                         );
                         t_4.live()
                     }),
@@ -3124,10 +3080,7 @@ impl StringsTest_JSONStringifyWellFormed_Test {
             )
         };
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"\\\"\\\\udc00\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uDC00')\")))");
-        let json = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"\"\\udc00\"".as_ptr(),
-        );
+        let json = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"\"\\udc00\"".as_ptr());
         let parsed = MaybeLocal::<Value>::ToLocalChecked(&mut JSON::Parse(
             context,
             json,
@@ -3156,13 +3109,10 @@ impl StringsTest_JSONStringifyWellFormed_Test {
                     String__Utf8Value::op_deref({
                         String__Utf8Value::ctor(
                             t_5.p(),
-                            WithIsolateMixin_TestWithPlatform::v8_isolate(
-                                this as *const WithIsolateMixin_TestWithPlatform,
+                            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
                             ),
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                c"JSON.stringify('\\uDDDD')".as_ptr(),
-                            ),
+                            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"JSON.stringify('\\uDDDD')".as_ptr()),
                         );
                         t_5.live()
                     }),
@@ -3170,10 +3120,7 @@ impl StringsTest_JSONStringifyWellFormed_Test {
             )
         };
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"\\\"\\\\udddd\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uDDDD')\")))");
-        let json = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"\"\\udddd\"".as_ptr(),
-        );
+        let json = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"\"\\udddd\"".as_ptr());
         let parsed = MaybeLocal::<Value>::ToLocalChecked(&mut JSON::Parse(
             context,
             json,
@@ -3202,13 +3149,10 @@ impl StringsTest_JSONStringifyWellFormed_Test {
                     String__Utf8Value::op_deref({
                         String__Utf8Value::ctor(
                             t_6.p(),
-                            WithIsolateMixin_TestWithPlatform::v8_isolate(
-                                this as *const WithIsolateMixin_TestWithPlatform,
+                            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
                             ),
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                c"JSON.stringify('\\uDFFF')".as_ptr(),
-                            ),
+                            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"JSON.stringify('\\uDFFF')".as_ptr()),
                         );
                         t_6.live()
                     }),
@@ -3216,10 +3160,7 @@ impl StringsTest_JSONStringifyWellFormed_Test {
             )
         };
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"\\\"\\\\udfff\\\"\", *v8::String::Utf8Value( v8_isolate(), RunJS(\"JSON.stringify('\\\\uDFFF')\")))");
-        let json = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"\"\\udfff\"".as_ptr(),
-        );
+        let json = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"\"\\udfff\"".as_ptr());
         let parsed = MaybeLocal::<Value>::ToLocalChecked(&mut JSON::Parse(
             context,
             json,
@@ -3246,11 +3187,11 @@ pub static StringsTest_JSONStringifyWellFormed_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_StringsTest_JSONStringifyWellFormed_Test_test_info_() {
     *StringsTest_JSONStringifyWellFormed_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_518d);
-            string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"JSONStringifyWellFormed".as_ptr(),
@@ -3260,7 +3201,7 @@ pub unsafe fn start_StringsTest_JSONStringifyWellFormed_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3272,11 +3213,11 @@ pub unsafe fn start_StringsTest_JSONStringifyWellFormed_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                     1180,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                     1180,
                 ),
@@ -3293,16 +3234,14 @@ pub unsafe fn start_StringsTest_JSONStringifyWellFormed_Test_test_info_() {
 impl StringsTest_JSONStringifyWellFormed_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_CachedHashOverflow_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3337,9 +3276,7 @@ pub static StringsTest_CachedHashOverflow_Test_VTABLE: rt::Const<(
 impl StringsTest_CachedHashOverflow_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_CachedHashOverflow_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3348,12 +3285,11 @@ impl StringsTest_CachedHashOverflow_Test {
         // We incorrectly allowed strings to be tagged as array indices even if their
         // values didn't fit in the hash field.
         // See http://code.google.com/p/v8/issues/detail?id=728
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
-        )));
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
+        let _handle_scope =
+            rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            )));
         // Lines must be executed sequentially. Combining them into one script
         // makes the bug go away.
         let mut lines: [*const i8; 7] = [
@@ -3390,10 +3326,9 @@ impl StringsTest_CachedHashOverflow_Test {
                 /* Bug yielded 42 here. */ thirtyseven,
             ),
         ];
-        let context =
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>);
+        let context = WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+            this as *const WithContextMixin<TestWithIsolate>,
+        );
         let mut i: usize = 0;
         while i < rt::len(&raw const lines) {
             let line = *(&raw mut lines as *mut *const i8).add(i);
@@ -3403,8 +3338,8 @@ impl StringsTest_CachedHashOverflow_Test {
                     context,
                     MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
                         &mut crate::include::v8_primitive::String_::NewFromUtf8(
-                            WithIsolateMixin_TestWithPlatform::v8_isolate(
-                                this as *const WithIsolateMixin_TestWithPlatform,
+                            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
                             ),
                             line,
                             new_string_type::kNormal,
@@ -3460,11 +3395,11 @@ pub static StringsTest_CachedHashOverflow_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_StringsTest_CachedHashOverflow_Test_test_info_() {
     *StringsTest_CachedHashOverflow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_bf47_bbf47);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CachedHashOverflow".as_ptr(),
@@ -3474,7 +3409,7 @@ pub unsafe fn start_StringsTest_CachedHashOverflow_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3486,11 +3421,11 @@ pub unsafe fn start_StringsTest_CachedHashOverflow_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1265,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1265,
             ),
@@ -3509,16 +3444,14 @@ pub unsafe fn start_StringsTest_CachedHashOverflow_Test_test_info_() {
 impl StringsTest_CachedHashOverflow_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_SliceFromCons_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3552,9 +3485,7 @@ pub static StringsTest_SliceFromCons_Test_VTABLE: rt::Const<(rt::VTable<StringsT
 impl StringsTest_SliceFromCons_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_SliceFromCons_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3563,13 +3494,11 @@ impl StringsTest_SliceFromCons_Test {
         if !FlagValues::string_slices.to_bool() {
             return;
         }
-        let factory = crate::src::execution::isolate::Isolate::factory(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         ));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         let string = Factory::NewStringFromStaticChars::<19>(
             factory,
@@ -3638,11 +3567,11 @@ pub static StringsTest_SliceFromCons_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_StringsTest_SliceFromCons_Test_test_info_() {
     *StringsTest_SliceFromCons_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e0f5);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SliceFromCons".as_ptr(),
@@ -3652,7 +3581,7 @@ pub unsafe fn start_StringsTest_SliceFromCons_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3664,11 +3593,11 @@ pub unsafe fn start_StringsTest_SliceFromCons_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1311,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1311,
             ),
@@ -3686,9 +3615,7 @@ pub unsafe fn start_StringsTest_SliceFromCons_Test_test_info_() {
 impl StringsTest_SliceFromCons_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -3778,7 +3705,7 @@ impl OneByteVectorResource {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_InternalizeExternal_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3813,9 +3740,7 @@ pub static StringsTest_InternalizeExternal_Test_VTABLE: rt::Const<(
 impl StringsTest_InternalizeExternal_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_InternalizeExternal_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3829,16 +3754,9 @@ impl StringsTest_InternalizeExternal_Test {
         );
         let _stress_incremental_marking = rt::guard(stress_incremental_marking);
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc_scope,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        ManualGCScope::ctor(manual_gc_scope, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         // This won't leak; the external string mechanism will call Dispose() on it.
         let resource = rt::new_at(
@@ -3846,12 +3764,14 @@ impl StringsTest_InternalizeExternal_Test {
             OneByteVectorResource::new(base_Vector_d161b::<i8>::new_T_usize(c"prop-1234".as_ptr(), 9)),
         );
         {
-            let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_TestWithPlatform,
+            let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
             )));
             let ext_string = MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
                 &mut crate::include::v8_primitive::String_::NewExternalOneByte(
-                    WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                    ),
                     resource as *mut String__ExternalOneByteStringResource,
                 ),
             );
@@ -3900,12 +3820,12 @@ impl StringsTest_InternalizeExternal_Test {
                 c"!i::HeapLayout::InYoungGeneration(*string)"
             );
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::InvokeMajorGC(
+            this as *mut TestWithIsolate,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::InvokeMajorGC(
+            this as *mut TestWithIsolate,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
     }
@@ -3915,11 +3835,11 @@ pub static StringsTest_InternalizeExternal_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_StringsTest_InternalizeExternal_Test_test_info_() {
     *StringsTest_InternalizeExternal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_583c);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InternalizeExternal".as_ptr(),
@@ -3929,7 +3849,7 @@ pub unsafe fn start_StringsTest_InternalizeExternal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3941,11 +3861,11 @@ pub unsafe fn start_StringsTest_InternalizeExternal_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1347,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1347,
             ),
@@ -3964,16 +3884,14 @@ pub unsafe fn start_StringsTest_InternalizeExternal_Test_test_info_() {
 impl StringsTest_InternalizeExternal_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_Regress1402187_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -4007,17 +3925,13 @@ pub static StringsTest_Regress1402187_Test_VTABLE: rt::Const<(rt::VTable<Strings
 impl StringsTest_Regress1402187_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_Regress1402187_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = crate::src::execution::isolate::Isolate::factory(isolate);
         // This won't leak; the external string mechanism will call Dispose() on it.
         let resource = rt::new_at(
@@ -4029,8 +3943,8 @@ impl StringsTest_Regress1402187_Test {
         );
         let fake_hash = Name::CreateHashFieldValue(4711, name_hash_field_type::kHash);
         {
-            let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_TestWithPlatform,
+            let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
             )));
             // Internalize a string with the same hash to ensure collision.
             let intern = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
@@ -4055,7 +3969,9 @@ impl StringsTest_Regress1402187_Test {
             rt::check!(
                 crate::include::v8_primitive::String_::MakeExternal_Isolate_ptr_ExternalOneByteStringResource_ptr(
                     Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const ext_string),
-                    WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>
+                    ),
                     resource as *mut String__ExternalOneByteStringResource
                 ),
                 V8_Fatal,
@@ -4121,12 +4037,12 @@ impl StringsTest_Regress1402187_Test {
                 c"IsInternalizedString(*string)"
             );
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::InvokeMajorGC(
+            this as *mut TestWithIsolate,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::InvokeMajorGC(
+            this as *mut TestWithIsolate,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
     }
@@ -4136,11 +4052,11 @@ pub static StringsTest_Regress1402187_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_StringsTest_Regress1402187_Test_test_info_() {
     *StringsTest_Regress1402187_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f7bf);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regress1402187".as_ptr(),
@@ -4150,7 +4066,7 @@ pub unsafe fn start_StringsTest_Regress1402187_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4162,11 +4078,11 @@ pub unsafe fn start_StringsTest_Regress1402187_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1376,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1376,
             ),
@@ -4184,9 +4100,7 @@ pub unsafe fn start_StringsTest_Regress1402187_Test_test_info_() {
 impl StringsTest_Regress1402187_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -4197,7 +4111,7 @@ pub static StringsTest_Regress1402187_Test_TestBody_ext_string_content: rt::Cons
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_SliceFromExternal_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -4232,9 +4146,7 @@ pub static StringsTest_SliceFromExternal_Test_VTABLE: rt::Const<(
 impl StringsTest_SliceFromExternal_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_SliceFromExternal_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4243,13 +4155,11 @@ impl StringsTest_SliceFromExternal_Test {
         if !FlagValues::string_slices.to_bool() {
             return;
         }
-        let factory = crate::src::execution::isolate::Isolate::factory(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         ));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         let mut resource = OneByteVectorResource::new(base_Vector_d161b::<i8>::new_T_usize(
             c"abcdefghijklmnopqrstuvwxyz".as_ptr(),
@@ -4316,9 +4226,7 @@ impl StringsTest_SliceFromExternal_Test {
             )
             .internal_op_arrow_const_e867b()
             .op_arrow(),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
     }
 }
@@ -4327,11 +4235,11 @@ pub static StringsTest_SliceFromExternal_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_StringsTest_SliceFromExternal_Test_test_info_() {
     *StringsTest_SliceFromExternal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_65b4);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SliceFromExternal".as_ptr(),
@@ -4341,7 +4249,7 @@ pub unsafe fn start_StringsTest_SliceFromExternal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4353,11 +4261,11 @@ pub unsafe fn start_StringsTest_SliceFromExternal_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1419,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1419,
             ),
@@ -4375,9 +4283,7 @@ pub unsafe fn start_StringsTest_SliceFromExternal_Test_test_info_() {
 impl StringsTest_SliceFromExternal_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -4422,7 +4328,7 @@ pub static ExternalizeDuringJsonStringifyCallback_ext_string_content: rt::Const<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_ExternalizeDuringJsonStringify_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -4458,15 +4364,15 @@ pub static StringsTest_ExternalizeDuringJsonStringify_Test_VTABLE: rt::Const<(
 impl StringsTest_ExternalizeDuringJsonStringify_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_ExternalizeDuringJsonStringify_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
+        let isolate = <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        );
         let _scope = rt::scoped(HandleScope::new(isolate));
         let global = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
         Template::Set_Isolate_ptr(
@@ -4501,8 +4407,8 @@ impl StringsTest_ExternalizeDuringJsonStringify_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, local_context);
         let _context_scope = rt::guard(context_scope);
-        let stringified = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let stringified = TestWithIsolate::RunJS_Local_Context_i8_ptr(
+            this as *mut TestWithIsolate,
             local_context,
             StringsTest_ExternalizeDuringJsonStringify_Test_TestBody_script.p() as *const i8,
         );
@@ -4514,11 +4420,11 @@ pub static StringsTest_ExternalizeDuringJsonStringify_Test_test_info_: rt::Late<
 
 pub unsafe fn start_StringsTest_ExternalizeDuringJsonStringify_Test_test_info_() {
     *StringsTest_ExternalizeDuringJsonStringify_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4d7d);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExternalizeDuringJsonStringify".as_ptr(),
@@ -4528,7 +4434,7 @@ pub unsafe fn start_StringsTest_ExternalizeDuringJsonStringify_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4540,11 +4446,11 @@ pub unsafe fn start_StringsTest_ExternalizeDuringJsonStringify_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1454,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1454,
             ),
@@ -4561,9 +4467,7 @@ pub unsafe fn start_StringsTest_ExternalizeDuringJsonStringify_Test_test_info_()
 impl StringsTest_ExternalizeDuringJsonStringify_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -4572,7 +4476,7 @@ pub static StringsTest_ExternalizeDuringJsonStringify_Test_TestBody_script: rt::
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_TrivialSlice_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -4606,9 +4510,7 @@ pub static StringsTest_TrivialSlice_Test_VTABLE: rt::Const<(rt::VTable<StringsTe
 impl StringsTest_TrivialSlice_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_TrivialSlice_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4619,25 +4521,17 @@ impl StringsTest_TrivialSlice_Test {
         if !FlagValues::string_slices.to_bool() {
             return;
         }
-        let factory = crate::src::execution::isolate::Isolate::factory(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         ));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         let init: *const i8 = c"var str = 'abcdefghijklmnopqrstuvwxyz';".as_ptr();
         let check: *const i8 = c"str.slice(0,26)".as_ptr();
         let crosscheck: *const i8 = c"str.slice(1,25)".as_ptr();
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            init,
-        );
-        let mut result = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            check,
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, init);
+        let mut result = TestWithIsolate::RunJS(this as *mut TestWithIsolate, check);
         rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsString()");
         let mut string = Utils::OpenHandle_String__ptr(
             crate::include::v8_primitive::String_::Cast(Local::<Value>::op_deref(&raw const result) as *mut Data),
@@ -4654,10 +4548,7 @@ impl StringsTest_TrivialSlice_Test {
             V8_Fatal,
             c"!IsSlicedString(*string)"
         );
-        result = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            crosscheck,
-        );
+        result = TestWithIsolate::RunJS(this as *mut TestWithIsolate, crosscheck);
         rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsString()");
         string = Utils::OpenHandle_String__ptr(
             crate::include::v8_primitive::String_::Cast(Local::<Value>::op_deref(&raw const result) as *mut Data),
@@ -4688,11 +4579,11 @@ pub static StringsTest_TrivialSlice_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_StringsTest_TrivialSlice_Test_test_info_() {
     *StringsTest_TrivialSlice_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eea4);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TrivialSlice".as_ptr(),
@@ -4702,7 +4593,7 @@ pub unsafe fn start_StringsTest_TrivialSlice_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4714,11 +4605,11 @@ pub unsafe fn start_StringsTest_TrivialSlice_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1480,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1480,
             ),
@@ -4736,16 +4627,14 @@ pub unsafe fn start_StringsTest_TrivialSlice_Test_test_info_() {
 impl StringsTest_TrivialSlice_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_SliceFromSlice_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -4779,9 +4668,7 @@ pub static StringsTest_SliceFromSlice_Test_VTABLE: rt::Const<(rt::VTable<Strings
 impl StringsTest_SliceFromSlice_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_SliceFromSlice_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4792,20 +4679,14 @@ impl StringsTest_SliceFromSlice_Test {
         if !FlagValues::string_slices.to_bool() {
             return;
         }
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         let init: *const i8 = c"var str = 'abcdefghijklmnopqrstuvwxyz';".as_ptr();
         let slice: *const i8 = c"var slice = ''; slice = str.slice(1,-1); slice".as_ptr();
         let slice_from_slice: *const i8 = c"slice.slice(1,-1);".as_ptr();
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            init,
-        );
-        let mut result = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            slice,
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, init);
+        let mut result = TestWithIsolate::RunJS(this as *mut TestWithIsolate, slice);
         rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsString()");
         let mut string = Utils::OpenDirectHandle_String__ptr(
             crate::include::v8_primitive::String_::Cast(Local::<Value>::op_deref(&raw const result) as *mut Data),
@@ -4843,10 +4724,7 @@ impl StringsTest_SliceFromSlice_Test {
             ),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"bcdefghijklmnopqrstuvwxy\", string->ToCString().get())");
-        result = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            slice_from_slice,
-        );
+        result = TestWithIsolate::RunJS(this as *mut TestWithIsolate, slice_from_slice);
         rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsString()");
         string = Utils::OpenDirectHandle_String__ptr(
             crate::include::v8_primitive::String_::Cast(Local::<Value>::op_deref(&raw const result) as *mut Data),
@@ -4891,11 +4769,11 @@ pub static StringsTest_SliceFromSlice_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_StringsTest_SliceFromSlice_Test_test_info_() {
     *StringsTest_SliceFromSlice_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f203);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SliceFromSlice".as_ptr(),
@@ -4905,7 +4783,7 @@ pub unsafe fn start_StringsTest_SliceFromSlice_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4917,11 +4795,11 @@ pub unsafe fn start_StringsTest_SliceFromSlice_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1508,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1508,
             ),
@@ -4939,9 +4817,7 @@ pub unsafe fn start_StringsTest_SliceFromSlice_Test_test_info_() {
 impl StringsTest_SliceFromSlice_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -5041,11 +4917,11 @@ pub static StringsUninitializedTest_OneByteArrayJoin_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_StringsUninitializedTest_OneByteArrayJoin_Test_test_info_() {
     *StringsUninitializedTest_OneByteArrayJoin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5043);
-        string::ctor_0(t_1.p(), c"StringsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OneByteArrayJoin".as_ptr(),
@@ -5055,7 +4931,7 @@ pub unsafe fn start_StringsUninitializedTest_OneByteArrayJoin_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5102,7 +4978,7 @@ pub unsafe fn MockUseCounterCallback(isolate: *mut Isolate, feature: Isolate_Use
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_CountBreakIterator_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -5137,35 +5013,33 @@ pub static StringsTest_CountBreakIterator_Test_VTABLE: rt::Const<(
 impl StringsTest_CountBreakIterator_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_CountBreakIterator_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         let mut use_counts: [i32; Isolate::kUseCounterFeatureCount as usize] =
             [0; Isolate::kUseCounterFeatureCount as usize];
         *global_use_counts.p() = &raw mut use_counts as *mut i32;
         Isolate::SetUseCounterCallback(
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             Some(MockUseCounterCallback),
         );
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, use_counts[1]);
         rt::check!(_cmp, V8_Fatal, c"0 == use_counts[v8::Isolate::kBreakIterator]");
-        let result = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"(function() {  if (!this.Intl) return 0;  var iterator = Intl.v8BreakIterator(['en']);  iterator.adoptText('Now is the time');  iterator.next();  return iterator.next();})();".as_ptr());
+        let result = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"(function() {  if (!this.Intl) return 0;  var iterator = Intl.v8BreakIterator(['en']);  iterator.adoptText('Now is the time');  iterator.next();  return iterator.next();})();".as_ptr());
         rt::check!(Value::IsNumber(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsNumber()");
         let uses: i32 =
             if Int32::Value(Local::<Int32>::op_arrow(&MaybeLocal::<Int32>::ToLocalChecked(&mut Value::ToInt32(
                 Local::<Value>::op_arrow(&raw const result),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )))) == 0
             {
@@ -5177,8 +5051,8 @@ impl StringsTest_CountBreakIterator_Test {
         rt::check!(_cmp, V8_Fatal, c"uses == use_counts[v8::Isolate::kBreakIterator]");
         // Make sure GC cleans up the break iterator, so we don't get a memory leak
         // reported by ASAN.
-        Isolate::LowMemoryNotification(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        Isolate::LowMemoryNotification(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         ));
         *global_use_counts.p() = std::ptr::null_mut::<i32>();
     }
@@ -5188,11 +5062,11 @@ pub static StringsTest_CountBreakIterator_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_StringsTest_CountBreakIterator_Test_test_info_() {
     *StringsTest_CountBreakIterator_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_6111_a6111);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_4, unique_ptr_6111);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CountBreakIterator".as_ptr(),
@@ -5202,7 +5076,7 @@ pub unsafe fn start_StringsTest_CountBreakIterator_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5214,15 +5088,15 @@ pub unsafe fn start_StringsTest_CountBreakIterator_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1584,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1584,
             ),
-            __Cr_unique_ptr_6111_a6111::release({
+            unique_ptr_6111::release({
                 *t_4.p() =
                     make_unique_T_712::<TestFactoryImpl<StringsTest_CountBreakIterator_Test>>(TestFactoryImpl::<
                         StringsTest_CountBreakIterator_Test,
@@ -5237,16 +5111,14 @@ pub unsafe fn start_StringsTest_CountBreakIterator_Test_test_info_() {
 impl StringsTest_CountBreakIterator_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_StringReplaceAtomTwoByteResult_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -5282,18 +5154,16 @@ pub static StringsTest_StringReplaceAtomTwoByteResult_Test_VTABLE: rt::Const<(
 impl StringsTest_StringReplaceAtomTwoByteResult_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_StringReplaceAtomTwoByteResult_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let result = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var subject = 'one_byte~only~string~'; var replace = '\x80';            subject.replace(/~/g, replace);  ".as_ptr());
+        let result = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var subject = 'one_byte~only~string~'; var replace = '\x80';            subject.replace(/~/g, replace);  ".as_ptr());
         rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsString()");
         let string = Utils::OpenDirectHandle_String__ptr(
             crate::include::v8_primitive::String_::Cast(Local::<Value>::op_deref(&raw const result) as *mut Data),
@@ -5304,17 +5174,13 @@ impl StringsTest_StringReplaceAtomTwoByteResult_Test {
             V8_Fatal,
             c"string->IsTwoByteRepresentation()"
         );
-        let expected = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"one_byte\x80only\x80string\x80".as_ptr(),
-        );
+        let expected =
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"one_byte\x80only\x80string\x80".as_ptr());
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(
                 Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const expected) as *const Value,
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 result
             )),
@@ -5328,11 +5194,11 @@ pub static StringsTest_StringReplaceAtomTwoByteResult_Test_test_info_: rt::Late<
 
 pub unsafe fn start_StringsTest_StringReplaceAtomTwoByteResult_Test_test_info_() {
     *StringsTest_StringReplaceAtomTwoByteResult_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cf70);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StringReplaceAtomTwoByteResult".as_ptr(),
@@ -5342,7 +5208,7 @@ pub unsafe fn start_StringsTest_StringReplaceAtomTwoByteResult_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5354,11 +5220,11 @@ pub unsafe fn start_StringsTest_StringReplaceAtomTwoByteResult_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1608,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1608,
             ),
@@ -5375,16 +5241,14 @@ pub unsafe fn start_StringsTest_StringReplaceAtomTwoByteResult_Test_test_info_()
 impl StringsTest_StringReplaceAtomTwoByteResult_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_IsAscii_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -5418,9 +5282,7 @@ pub static StringsTest_IsAscii_Test_VTABLE: rt::Const<(rt::VTable<StringsTest_Is
 impl StringsTest_IsAscii_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const StringsTest_IsAscii_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -5442,11 +5304,11 @@ pub static StringsTest_IsAscii_Test_test_info_: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_StringsTest_IsAscii_Test_test_info_() {
     *StringsTest_IsAscii_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2c1d);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsAscii".as_ptr(),
@@ -5456,7 +5318,7 @@ pub unsafe fn start_StringsTest_IsAscii_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5468,11 +5330,11 @@ pub unsafe fn start_StringsTest_IsAscii_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1623,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1623,
             ),
@@ -5490,9 +5352,7 @@ pub unsafe fn start_StringsTest_IsAscii_Test_test_info_() {
 impl StringsTest_IsAscii_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -5660,7 +5520,7 @@ impl DummyOneByteResource {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_InvalidExternalString_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -5695,17 +5555,13 @@ pub static StringsTest_InvalidExternalString_Test_VTABLE: rt::Const<(
 impl StringsTest_InvalidExternalString_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_InvalidExternalString_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         {
             let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
             let mut r = DummyOneByteResource::new();
@@ -5754,11 +5610,11 @@ pub static StringsTest_InvalidExternalString_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_StringsTest_InvalidExternalString_Test_test_info_() {
     *StringsTest_InvalidExternalString_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2c0e);
-            string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InvalidExternalString".as_ptr(),
@@ -5768,7 +5624,7 @@ pub unsafe fn start_StringsTest_InvalidExternalString_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -5780,11 +5636,11 @@ pub unsafe fn start_StringsTest_InvalidExternalString_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                     1709,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                     1709,
                 ),
@@ -5801,9 +5657,7 @@ pub unsafe fn start_StringsTest_InvalidExternalString_Test_test_info_() {
 impl StringsTest_InvalidExternalString_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -5812,7 +5666,7 @@ pub const StringsTest_StringOOMNewStringFromUtf8_Test_TestBody_invalid: i32 = (S
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_StringOOMNewStringFromUtf8_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -5847,35 +5701,32 @@ pub static StringsTest_StringOOMNewStringFromUtf8_Test_VTABLE: rt::Const<(
 impl StringsTest_StringOOMNewStringFromUtf8_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_StringOOMNewStringFromUtf8_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
+        const { assert!(String_::kMaxLength < kMaxInt as u32) };
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-        let mut dummy = rt::room!(UniqueArray<i8, *mut i8>);
-        UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(
+        let mut dummy = rt::room!(UniqueArray<i8>);
+        <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(
             &raw mut dummy,
             StringsTest_StringOOMNewStringFromUtf8_Test_TestBody_invalid as usize,
         );
         let _dummy = rt::guard(&raw mut dummy);
         rt::memset(
-            UniqueArray::<i8, *mut i8>::begin(&raw const dummy) as *mut rt::c_void,
+            <UniqueArray<i8>>::begin(&raw const dummy) as *mut rt::c_void,
             0i32,
-            UniqueArray::<i8, *mut i8>::size(&raw const dummy).wrapping_mul(size_of::<i8>()),
+            <UniqueArray<i8>>::size(&raw const dummy).wrapping_mul(size_of::<i8>()),
         );
         rt::check!(
             Factory::NewStringFromUtf8(
                 crate::src::execution::isolate::Isolate::factory(isolate),
                 basic_string_view::<i8, char_traits_i8>::new_T(
-                    UniqueArray::<i8, *mut i8>::begin(&raw const dummy),
-                    UniqueArray::<i8, *mut i8>::size(&raw const dummy)
+                    <UniqueArray<i8>>::begin(&raw const dummy),
+                    <UniqueArray<i8>>::size(&raw const dummy)
                 ),
                 allocation_type::kYoung
             )
@@ -5885,9 +5736,9 @@ impl StringsTest_StringOOMNewStringFromUtf8_Test {
             c"isolate->factory()->NewStringFromUtf8({dummy.begin(), dummy.size()}).is_null()"
         );
         rt::memset(
-            UniqueArray::<i8, *mut i8>::begin(&raw const dummy) as *mut rt::c_void,
+            <UniqueArray<i8>>::begin(&raw const dummy) as *mut rt::c_void,
             0x20i32,
-            UniqueArray::<i8, *mut i8>::size(&raw const dummy).wrapping_mul(size_of::<i8>()),
+            <UniqueArray<i8>>::size(&raw const dummy).wrapping_mul(size_of::<i8>()),
         );
         rt::check!(
             crate::src::execution::isolate::Isolate::has_exception(isolate),
@@ -5902,11 +5753,11 @@ pub static StringsTest_StringOOMNewStringFromUtf8_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_StringsTest_StringOOMNewStringFromUtf8_Test_test_info_() {
     *StringsTest_StringOOMNewStringFromUtf8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fabe);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StringOOMNewStringFromUtf8".as_ptr(),
@@ -5916,7 +5767,7 @@ pub unsafe fn start_StringsTest_StringOOMNewStringFromUtf8_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5928,11 +5779,11 @@ pub unsafe fn start_StringsTest_StringOOMNewStringFromUtf8_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1742,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1742,
             ),
@@ -5949,9 +5800,7 @@ pub unsafe fn start_StringsTest_StringOOMNewStringFromUtf8_Test_test_info_() {
 impl StringsTest_StringOOMNewStringFromUtf8_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -5960,7 +5809,7 @@ pub const StringsTest_StringOOMNewStringFromOneByte_Test_TestBody_invalid: i32 =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_StringOOMNewStringFromOneByte_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -5996,35 +5845,32 @@ pub static StringsTest_StringOOMNewStringFromOneByte_Test_VTABLE: rt::Const<(
 impl StringsTest_StringOOMNewStringFromOneByte_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_StringOOMNewStringFromOneByte_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
+        const { assert!(String_::kMaxLength < kMaxInt as u32) };
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-        let mut dummy = rt::room!(UniqueArray<u8, *mut u8>);
-        UniqueArray::<u8, *mut u8>::base_NewForOverwrite_usize_e4919(
+        let mut dummy = rt::room!(UniqueArray<u8>);
+        <UniqueArray<u8>>::base_NewForOverwrite_usize_e4919(
             &raw mut dummy,
             StringsTest_StringOOMNewStringFromOneByte_Test_TestBody_invalid as usize,
         );
         let _dummy = rt::guard(&raw mut dummy);
         rt::memset(
-            UniqueArray::<u8, *mut u8>::begin(&raw const dummy) as *mut rt::c_void,
+            <UniqueArray<u8>>::begin(&raw const dummy) as *mut rt::c_void,
             0i32,
-            UniqueArray::<u8, *mut u8>::size(&raw const dummy).wrapping_mul(size_of::<u8>()),
+            <UniqueArray<u8>>::size(&raw const dummy).wrapping_mul(size_of::<u8>()),
         );
         rt::check!(
             FactoryBase::<Factory>::internal_NewStringFromOneByte_Vector_const_u8_AllocationType_8cc15(
                 crate::src::execution::isolate::Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                 base_Vector_d161b::<u8>::new_T_usize(
-                    UniqueArray::<u8, *mut u8>::begin(&raw const dummy),
-                    UniqueArray::<u8, *mut u8>::size(&raw const dummy)
+                    <UniqueArray<u8>>::begin(&raw const dummy),
+                    <UniqueArray<u8>>::size(&raw const dummy)
                 ),
                 allocation_type::kYoung
             )
@@ -6034,9 +5880,9 @@ impl StringsTest_StringOOMNewStringFromOneByte_Test {
             c"isolate->factory()->NewStringFromOneByte({dummy.begin(), dummy.size()}).is_null()"
         );
         rt::memset(
-            UniqueArray::<u8, *mut u8>::begin(&raw const dummy) as *mut rt::c_void,
+            <UniqueArray<u8>>::begin(&raw const dummy) as *mut rt::c_void,
             0x20i32,
-            UniqueArray::<u8, *mut u8>::size(&raw const dummy).wrapping_mul(size_of::<u8>()),
+            <UniqueArray<u8>>::size(&raw const dummy).wrapping_mul(size_of::<u8>()),
         );
         rt::check!(
             crate::src::execution::isolate::Isolate::has_exception(isolate),
@@ -6051,11 +5897,11 @@ pub static StringsTest_StringOOMNewStringFromOneByte_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_StringsTest_StringOOMNewStringFromOneByte_Test_test_info_() {
     *StringsTest_StringOOMNewStringFromOneByte_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cec3);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StringOOMNewStringFromOneByte".as_ptr(),
@@ -6065,7 +5911,7 @@ pub unsafe fn start_StringsTest_StringOOMNewStringFromOneByte_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6077,11 +5923,11 @@ pub unsafe fn start_StringsTest_StringOOMNewStringFromOneByte_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1743,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1743,
             ),
@@ -6098,16 +5944,14 @@ pub unsafe fn start_StringsTest_StringOOMNewStringFromOneByte_Test_test_info_() 
 impl StringsTest_StringOOMNewStringFromOneByte_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_FormatMessage_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -6141,17 +5985,13 @@ pub static StringsTest_FormatMessage_Test_VTABLE: rt::Const<(rt::VTable<StringsT
 impl StringsTest_FormatMessage_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_FormatMessage_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
         let arg0 = DirectHandle::<String_>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
@@ -6204,11 +6044,11 @@ pub static StringsTest_FormatMessage_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_StringsTest_FormatMessage_Test_test_info_() {
     *StringsTest_FormatMessage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d5dd);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FormatMessage".as_ptr(),
@@ -6218,7 +6058,7 @@ pub unsafe fn start_StringsTest_FormatMessage_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6230,11 +6070,11 @@ pub unsafe fn start_StringsTest_FormatMessage_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1747,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1747,
             ),
@@ -6252,16 +6092,14 @@ pub unsafe fn start_StringsTest_FormatMessage_Test_test_info_() {
 impl StringsTest_FormatMessage_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_Regress609831_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -6295,20 +6133,16 @@ pub static StringsTest_Regress609831_Test_VTABLE: rt::Const<(rt::VTable<StringsT
 impl StringsTest_Regress609831_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_Regress609831_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         {
             let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-            let result = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"String.fromCharCode(32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32)".as_ptr());
+            let result = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"String.fromCharCode(32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32)".as_ptr());
             rt::check!(
                 IsSeqOneByteString(
                     Utils::OpenDirectHandle_Data_ptr(Local::<Value>::op_deref(&raw const result) as *const Data, false)
@@ -6320,7 +6154,7 @@ impl StringsTest_Regress609831_Test {
         }
         {
             let _scope_2 = rt::scoped(crate::src::handles::handles::HandleScope::new(isolate));
-            let result = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"String.fromCharCode(432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432)".as_ptr());
+            let result = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"String.fromCharCode(432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432, 432)".as_ptr());
             rt::check!(
                 IsSeqTwoByteString(
                     Utils::OpenDirectHandle_Data_ptr(Local::<Value>::op_deref(&raw const result) as *const Data, false)
@@ -6337,11 +6171,11 @@ pub static StringsTest_Regress609831_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_StringsTest_Regress609831_Test_test_info_() {
     *StringsTest_Regress609831_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9668);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regress609831".as_ptr(),
@@ -6351,7 +6185,7 @@ pub unsafe fn start_StringsTest_Regress609831_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6363,11 +6197,11 @@ pub unsafe fn start_StringsTest_Regress609831_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1766,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1766,
             ),
@@ -6385,16 +6219,14 @@ pub unsafe fn start_StringsTest_Regress609831_Test_test_info_() {
 impl StringsTest_Regress609831_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_ExternalStringIndexOf_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -6429,41 +6261,39 @@ pub static StringsTest_ExternalStringIndexOf_Test_VTABLE: rt::Const<(
 impl StringsTest_ExternalStringIndexOf_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_ExternalStringIndexOf_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         let raw_string: *const i8 = c"abcdefghijklmnopqrstuvwxyz".as_ptr();
         let string = MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
             &mut crate::include::v8_primitive::String_::NewExternalOneByte(
-                WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+                <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                    this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                ),
                 rt::new_at(
                     rt::operator_new(size_of::<StaticOneByteResource>()) as *mut StaticOneByteResource,
                     StaticOneByteResource::new(raw_string),
                 ) as *mut String__ExternalOneByteStringResource,
             ),
         );
-        let global = Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        >::v8_context::<WithDefaultPlatformMixin<Test>>(
-            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        let global = Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<TestWithIsolate>::v8_context::<
+            WithDefaultPlatformMixin<Test>,
+        >(
+            this as *const WithContextMixin<TestWithIsolate>
         )));
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
             Local::<Object>::op_arrow(&raw const global),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
+            Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"external".as_ptr(),
             )),
             Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(string),
@@ -6476,14 +6306,12 @@ impl StringsTest_ExternalStringIndexOf_Test {
             let _cmp = base_CmpEQImpl_T_T_424_52daf(
                 result_position,
                 Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
-                    Local::<Value>::op_arrow(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    Local::<Value>::op_arrow(&TestWithIsolate::RunJS(
+                        this as *mut TestWithIsolate,
                         &raw mut source as *const i8,
                     )),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 )),
             );
@@ -6493,14 +6321,12 @@ impl StringsTest_ExternalStringIndexOf_Test {
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             -1,
             Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
-                Local::<Value>::op_arrow(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::op_arrow(&TestWithIsolate::RunJS(
+                    this as *mut TestWithIsolate,
                     c"external.indexOf('abcdefghijklmnopqrstuvwxyz%%%%%%')".as_ptr(),
                 )),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )),
         );
@@ -6508,14 +6334,12 @@ impl StringsTest_ExternalStringIndexOf_Test {
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             1,
             Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
-                Local::<Value>::op_arrow(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::op_arrow(&TestWithIsolate::RunJS(
+                    this as *mut TestWithIsolate,
                     c"external.indexOf('', 1)".as_ptr(),
                 )),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )),
         );
@@ -6523,14 +6347,12 @@ impl StringsTest_ExternalStringIndexOf_Test {
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             -1,
             Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
-                Local::<Value>::op_arrow(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::op_arrow(&TestWithIsolate::RunJS(
+                    this as *mut TestWithIsolate,
                     c"external.indexOf('a', 1)".as_ptr(),
                 )),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )),
         );
@@ -6538,14 +6360,12 @@ impl StringsTest_ExternalStringIndexOf_Test {
         let _cmp = base_CmpEQImpl_T_T_424_52daf(
             -1,
             Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
-                Local::<Value>::op_arrow(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::op_arrow(&TestWithIsolate::RunJS(
+                    this as *mut TestWithIsolate,
                     c"external.indexOf('$')".as_ptr(),
                 )),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )),
         );
@@ -6558,11 +6378,11 @@ pub static StringsTest_ExternalStringIndexOf_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_StringsTest_ExternalStringIndexOf_Test_test_info_() {
     *StringsTest_ExternalStringIndexOf_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_6b00);
-            string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ExternalStringIndexOf".as_ptr(),
@@ -6572,7 +6392,7 @@ pub unsafe fn start_StringsTest_ExternalStringIndexOf_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -6584,11 +6404,11 @@ pub unsafe fn start_StringsTest_ExternalStringIndexOf_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                     1786,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                     1786,
                 ),
@@ -6605,9 +6425,7 @@ pub unsafe fn start_StringsTest_ExternalStringIndexOf_Test_test_info_() {
 impl StringsTest_ExternalStringIndexOf_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -6681,7 +6499,7 @@ pub unsafe fn TestString(isolate: *mut crate::src::execution::isolate::Isolate, 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_HashArrayIndexStrings_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -6716,20 +6534,16 @@ pub static StringsTest_HashArrayIndexStrings_Test_VTABLE: rt::Const<(
 impl StringsTest_HashArrayIndexStrings_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_HashArrayIndexStrings_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let seed = HashSeed::new_Isolate_ptr(isolate);
         // value
         // length
@@ -6920,11 +6734,11 @@ pub static StringsTest_HashArrayIndexStrings_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_StringsTest_HashArrayIndexStrings_Test_test_info_() {
     *StringsTest_HashArrayIndexStrings_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_f95d);
-            string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"HashArrayIndexStrings".as_ptr(),
@@ -6934,7 +6748,7 @@ pub unsafe fn start_StringsTest_HashArrayIndexStrings_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -6946,11 +6760,11 @@ pub unsafe fn start_StringsTest_HashArrayIndexStrings_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                     1850,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                     1850,
                 ),
@@ -6967,16 +6781,14 @@ pub unsafe fn start_StringsTest_HashArrayIndexStrings_Test_test_info_() {
 impl StringsTest_HashArrayIndexStrings_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_ArrayIndexHashRoundTrip_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -7011,20 +6823,16 @@ pub static StringsTest_ArrayIndexHashRoundTrip_Test_VTABLE: rt::Const<(
 impl StringsTest_ArrayIndexHashRoundTrip_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_ArrayIndexHashRoundTrip_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let seed = HashSeed::new_Isolate_ptr(isolate);
         let max_value: u32 = (1 << Name::kArrayIndexValueBits) - 1;
         let mut value: u32 = 0;
@@ -7044,11 +6852,11 @@ pub static StringsTest_ArrayIndexHashRoundTrip_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_StringsTest_ArrayIndexHashRoundTrip_Test_test_info_() {
     *StringsTest_ArrayIndexHashRoundTrip_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b72f);
-            string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ArrayIndexHashRoundTrip".as_ptr(),
@@ -7058,7 +6866,7 @@ pub unsafe fn start_StringsTest_ArrayIndexHashRoundTrip_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -7070,11 +6878,11 @@ pub unsafe fn start_StringsTest_ArrayIndexHashRoundTrip_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                     1896,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                     1896,
                 ),
@@ -7091,16 +6899,14 @@ pub unsafe fn start_StringsTest_ArrayIndexHashRoundTrip_Test_test_info_() {
 impl StringsTest_ArrayIndexHashRoundTrip_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_StringEquals_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -7134,15 +6940,15 @@ pub static StringsTest_StringEquals_Test_VTABLE: rt::Const<(rt::VTable<StringsTe
 impl StringsTest_StringEquals_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_StringEquals_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
+        let isolate = <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        );
         let _scope = rt::scoped(HandleScope::new(isolate));
         let foo_str = crate::include::v8_primitive::String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
             isolate,
@@ -7216,11 +7022,11 @@ pub static StringsTest_StringEquals_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_StringsTest_StringEquals_Test_test_info_() {
     *StringsTest_StringEquals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8ea9);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StringEquals".as_ptr(),
@@ -7230,7 +7036,7 @@ pub unsafe fn start_StringsTest_StringEquals_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7242,11 +7048,11 @@ pub unsafe fn start_StringsTest_StringEquals_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1913,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1913,
             ),
@@ -7264,9 +7070,7 @@ pub unsafe fn start_StringsTest_StringEquals_Test_test_info_() {
 impl StringsTest_StringEquals_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -7275,7 +7079,7 @@ impl StringsTest_StringEquals_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_InternalizeExternalString_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -7310,9 +7114,7 @@ pub static StringsTest_InternalizeExternalString_Test_VTABLE: rt::Const<(
 impl StringsTest_InternalizeExternalString_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_InternalizeExternalString_Test_VTABLE.0.0.slots as *const rt::Table;
         // Show that it is possible to internalize an external string without a copy, as
@@ -7320,13 +7122,11 @@ impl StringsTest_InternalizeExternalString_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = crate::src::execution::isolate::Isolate::factory(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         ));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         // Create the string.
         let raw_string: *const i8 = c"external".as_ptr();
@@ -7368,11 +7168,11 @@ pub static StringsTest_InternalizeExternalString_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_StringsTest_InternalizeExternalString_Test_test_info_() {
     *StringsTest_InternalizeExternalString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_51f4);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InternalizeExternalString".as_ptr(),
@@ -7382,7 +7182,7 @@ pub unsafe fn start_StringsTest_InternalizeExternalString_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7394,11 +7194,11 @@ pub unsafe fn start_StringsTest_InternalizeExternalString_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1949,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1949,
             ),
@@ -7415,9 +7215,7 @@ pub unsafe fn start_StringsTest_InternalizeExternalString_Test_test_info_() {
 impl StringsTest_InternalizeExternalString_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -7427,7 +7225,7 @@ impl StringsTest_InternalizeExternalString_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_InternalizeExternalStringTwoByte_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -7463,9 +7261,7 @@ pub static StringsTest_InternalizeExternalStringTwoByte_Test_VTABLE: rt::Const<(
 impl StringsTest_InternalizeExternalStringTwoByte_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_InternalizeExternalStringTwoByte_Test_VTABLE.0.0.slots as *const rt::Table;
         // Show that it is possible to internalize an external string without a copy, as
@@ -7474,13 +7270,11 @@ impl StringsTest_InternalizeExternalStringTwoByte_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = crate::src::execution::isolate::Isolate::factory(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         ));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         // Build the buffer explicitly rather than via a u"..." literal: the
         // first code unit is a non-Latin-1 character (U+4E2D) so the content
@@ -7536,11 +7330,11 @@ pub static StringsTest_InternalizeExternalStringTwoByte_Test_test_info_: rt::Lat
 
 pub unsafe fn start_StringsTest_InternalizeExternalStringTwoByte_Test_test_info_() {
     *StringsTest_InternalizeExternalStringTwoByte_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5ba6);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InternalizeExternalStringTwoByte".as_ptr(),
@@ -7550,7 +7344,7 @@ pub unsafe fn start_StringsTest_InternalizeExternalStringTwoByte_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7562,11 +7356,11 @@ pub unsafe fn start_StringsTest_InternalizeExternalStringTwoByte_Test_test_info_
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1974,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 1974,
             ),
@@ -7583,9 +7377,7 @@ pub unsafe fn start_StringsTest_InternalizeExternalStringTwoByte_Test_test_info_
 impl StringsTest_InternalizeExternalStringTwoByte_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -7603,7 +7395,7 @@ pub const StringsTest_InternalizeExternalStringTwoByte_Test_TestBody_kLength: us
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -7640,9 +7432,7 @@ pub static StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test_VTABL
 impl StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -7651,13 +7441,11 @@ impl StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = crate::src::execution::isolate::Isolate::factory(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         ));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         let raw_string: *const i8 = c"external".as_ptr();
         let resource = rt::new_at(
@@ -7713,11 +7501,11 @@ pub static StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test_test_
 
 pub unsafe fn start_StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test_test_info_() {
     *StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_66bf);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InternalizeExternalStringTwoByteOneByteContent".as_ptr(),
@@ -7727,7 +7515,7 @@ pub unsafe fn start_StringsTest_InternalizeExternalStringTwoByteOneByteContent_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7739,11 +7527,11 @@ pub unsafe fn start_StringsTest_InternalizeExternalStringTwoByteOneByteContent_T
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2012,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2012,
             ),
@@ -7762,9 +7550,7 @@ pub unsafe fn start_StringsTest_InternalizeExternalStringTwoByteOneByteContent_T
 impl StringsTest_InternalizeExternalStringTwoByteOneByteContent_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -7862,7 +7648,7 @@ impl UncachedExternalOneByteResource {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_InternalizeExternalStringUncachedWithCopy_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -7899,22 +7685,18 @@ pub static StringsTest_InternalizeExternalStringUncachedWithCopy_Test_VTABLE: rt
 impl StringsTest_InternalizeExternalStringUncachedWithCopy_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_InternalizeExternalStringUncachedWithCopy_Test_VTABLE.0.0.slots as *const rt::Table;
         // Show that we can internalize an external uncached string, by creating a copy.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = crate::src::execution::isolate::Isolate::factory(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         ));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         // Create the string.
         let raw_string: *const i8 = c"external".as_ptr();
@@ -7962,11 +7744,11 @@ pub static StringsTest_InternalizeExternalStringUncachedWithCopy_Test_test_info_
 
 pub unsafe fn start_StringsTest_InternalizeExternalStringUncachedWithCopy_Test_test_info_() {
     *StringsTest_InternalizeExternalStringUncachedWithCopy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4b6b);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InternalizeExternalStringUncachedWithCopy".as_ptr(),
@@ -7976,7 +7758,7 @@ pub unsafe fn start_StringsTest_InternalizeExternalStringUncachedWithCopy_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7988,11 +7770,11 @@ pub unsafe fn start_StringsTest_InternalizeExternalStringUncachedWithCopy_Test_t
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2053,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2053,
             ),
@@ -8011,9 +7793,7 @@ pub unsafe fn start_StringsTest_InternalizeExternalStringUncachedWithCopy_Test_t
 impl StringsTest_InternalizeExternalStringUncachedWithCopy_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -8112,7 +7892,7 @@ impl UncachedExternalResource {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -8149,9 +7929,7 @@ pub static StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test_VTA
 impl StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -8160,13 +7938,11 @@ impl StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = crate::src::execution::isolate::Isolate::factory(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         ));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         // Create the string.
         let raw_string: *const i8 = c"external".as_ptr();
@@ -8218,11 +7994,11 @@ pub static StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test_tes
 
 pub unsafe fn start_StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test_test_info_() {
     *StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bfdf);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InternalizeExternalStringUncachedWithCopyTwoByte".as_ptr(),
@@ -8232,7 +8008,7 @@ pub unsafe fn start_StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8244,11 +8020,11 @@ pub unsafe fn start_StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2095,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2095,
             ),
@@ -8267,9 +8043,7 @@ pub unsafe fn start_StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte
 impl StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -8278,7 +8052,7 @@ impl StringsTest_InternalizeExternalStringUncachedWithCopyTwoByte_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_CheckCachedDataInternalExternalUncachedString_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -8315,9 +8089,7 @@ pub static StringsTest_CheckCachedDataInternalExternalUncachedString_Test_VTABLE
 impl StringsTest_CheckCachedDataInternalExternalUncachedString_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_CheckCachedDataInternalExternalUncachedString_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -8326,13 +8098,11 @@ impl StringsTest_CheckCachedDataInternalExternalUncachedString_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = crate::src::execution::isolate::Isolate::factory(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         ));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         // The string needs to be large enough to be externalizable in-place
         // (>= sizeof(UncachedExternalString)), but too small for a cached
@@ -8352,9 +8122,7 @@ impl StringsTest_CheckCachedDataInternalExternalUncachedString_Test {
         );
         // Check it is external, internalized, and uncached with a cacheable resource.
         String_::MakeExternal_ExternalOneByteStringResource_ptr(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             string,
             resource as *mut String__ExternalOneByteStringResource,
         );
@@ -8426,11 +8194,11 @@ pub static StringsTest_CheckCachedDataInternalExternalUncachedString_Test_test_i
 
 pub unsafe fn start_StringsTest_CheckCachedDataInternalExternalUncachedString_Test_test_info_() {
     *StringsTest_CheckCachedDataInternalExternalUncachedString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_feb6);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckCachedDataInternalExternalUncachedString".as_ptr(),
@@ -8440,7 +8208,7 @@ pub unsafe fn start_StringsTest_CheckCachedDataInternalExternalUncachedString_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8452,11 +8220,11 @@ pub unsafe fn start_StringsTest_CheckCachedDataInternalExternalUncachedString_Te
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2120,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2120,
             ),
@@ -8475,9 +8243,7 @@ pub unsafe fn start_StringsTest_CheckCachedDataInternalExternalUncachedString_Te
 impl StringsTest_CheckCachedDataInternalExternalUncachedString_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -8486,7 +8252,7 @@ impl StringsTest_CheckCachedDataInternalExternalUncachedString_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -8523,9 +8289,7 @@ pub static StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test
 impl StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -8534,13 +8298,11 @@ impl StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = crate::src::execution::isolate::Isolate::factory(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         ));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
         // The string needs to be large enough to be externalizable in-place
         // (>= sizeof(UncachedExternalString)), but too small for a cached
@@ -8561,9 +8323,7 @@ impl StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test {
             rt::new_at(rt::operator_new(size_of::<Resource>()) as *mut Resource, Resource::new(two_byte, len));
         // Check it is external, internalized, and uncached with a cacheable resource.
         String_::MakeExternal(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             string,
             resource as *mut String__ExternalStringResource,
         );
@@ -8635,11 +8395,11 @@ pub static StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test
 
 pub unsafe fn start_StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test_test_info_() {
     *StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4970);
-        string::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckCachedDataInternalExternalUncachedStringTwoByte".as_ptr(),
@@ -8649,7 +8409,7 @@ pub unsafe fn start_StringsTest_CheckCachedDataInternalExternalUncachedStringTwo
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8661,11 +8421,11 @@ pub unsafe fn start_StringsTest_CheckCachedDataInternalExternalUncachedStringTwo
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2153,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                 2153,
             ),
@@ -8684,9 +8444,7 @@ pub unsafe fn start_StringsTest_CheckCachedDataInternalExternalUncachedStringTwo
 impl StringsTest_CheckCachedDataInternalExternalUncachedStringTwoByte_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -8775,11 +8533,11 @@ pub static StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionIn
 
 pub unsafe fn start_StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_test_info_() {
     *StringsUninitializedTest_CheckIntlSegmentIteratorTerminateExecutionInterrupt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bbf4);
-        string::ctor_0(t_1.p(), c"StringsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StringsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckIntlSegmentIteratorTerminateExecutionInterrupt".as_ptr(),
@@ -8789,7 +8547,7 @@ pub unsafe fn start_StringsUninitializedTest_CheckIntlSegmentIteratorTerminateEx
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

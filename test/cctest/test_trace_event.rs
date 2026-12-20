@@ -28,7 +28,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_ScopedBlockingCall, unique_ptr_ScopedBoostablePriority, unique_ptr_TestPlatform,
 };
 use crate::lib::__vector::vector::vector_unique_ptr_MockTraceObject;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::atomicops::{Acquire_Load_isize, Relaxed_Load_i8, Release_Store_isize};
 use crate::src::base::logging::{
     CmpEQImpl_i32_usize, CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_88ed3,
@@ -51,7 +51,7 @@ use crate::test_::shared::copies::src::base::logging::CmpEQImpl_const_i8_ptr_str
 #[derive(Clone, Copy)]
 pub struct MockTraceObject {
     pub phase: i8,
-    pub name: string,
+    pub name: basic_string<i8>,
     pub id: usize,
     pub bind_id: usize,
     pub num_args: i32,
@@ -61,13 +61,13 @@ pub struct MockTraceObject {
 
 impl MockTraceObject {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).name); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name); }
 
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
         phase: i8,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         id: usize,
         bind_id: usize,
         num_args: i32,
@@ -75,7 +75,7 @@ impl MockTraceObject {
         timestamp: isize,
     ) {
         (*this).phase = phase;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).name, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).name, name);
         (*this).id = id;
         (*this).bind_id = bind_id;
         (*this).num_args = num_args;
@@ -224,8 +224,8 @@ impl MockTracingController {
         mut timestamp: isize,
     ) -> usize {
         let mut to: unique_ptr_MockTraceObject = {
-            rt::temp!(t_2, string);
-            string::ctor_0(t_2.p(), name, rt::zeroed!(allocator<i8>));
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_2.p(), name, rt::zeroed!(allocator<i8>));
             let a_3 = t_2.live();
             make_unique_MockTraceObject_8786(
                 phase,
@@ -290,7 +290,7 @@ pub struct MockTracingPlatform_vtable {
     pub OnCriticalMemoryPressure: unsafe fn(*mut MockTracingPlatform),
     pub NumberOfWorkerThreads: unsafe fn(*mut MockTracingPlatform) -> i32,
     pub GetForegroundTaskRunner:
-        unsafe fn(*mut MockTracingPlatform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner, *mut TaskRunner>,
+        unsafe fn(*mut MockTracingPlatform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner>,
     pub IdleTasksEnabled: unsafe fn(*mut MockTracingPlatform, *mut Isolate) -> bool,
     pub CreateBoostablePriorityScope: unsafe fn(*mut MockTracingPlatform) -> unique_ptr_ScopedBoostablePriority,
     pub CreateBlockingScope: unsafe fn(*mut MockTracingPlatform, BlockingType) -> unique_ptr_ScopedBlockingCall,

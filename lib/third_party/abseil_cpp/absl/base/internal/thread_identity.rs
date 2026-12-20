@@ -19,10 +19,7 @@
 //
 // From third_party/abseil-cpp/absl/base/internal/thread_identity.h
 
-use crate::lib::__atomic::atomic::{
-    __Cr_atomic_d82f7, __Cr_atomic_d8969, __atomic_base_ForceState_0, __atomic_base_WaitState_0, __atomic_base_bool_0,
-    atomic_i32,
-};
+use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __Cr_atomic_d8969, atomic_i32};
 use crate::opaque::{SynchLocksHeld, SynchWaitParams};
 
 /// Used by the implementation of absl::Mutex and absl::CondVar.
@@ -66,7 +63,7 @@ pub struct PerThreadSynch {
     pub suppress_fatal_errors: bool,
     /// Priority of thread (updated every so often).
     pub priority: i32,
-    pub state: __Cr_atomic_d82f7<u32, __atomic_base_ForceState_0>,
+    pub state: __Cr_atomic_d82f7<u32>,
     /// The wait parameters of the current wait.  waitp is null if the
     /// thread is not waiting. Transitions from null to non-null must
     /// occur before the enqueue commit point (state = kQueued in
@@ -124,7 +121,7 @@ pub struct ThreadIdentity {
     pub per_thread_synch: PerThreadSynch,
     /// Private: Reserved for use in Gloop
     pub scheduler_state: ThreadIdentity_SchedulerState,
-    pub wait_state: __Cr_atomic_d82f7<u8, __atomic_base_WaitState_0>,
+    pub wait_state: __Cr_atomic_d82f7<u8>,
     pub padding: [i8; 64 - ThreadIdentity::kToBePaddedSize],
     /// Private: Reserved for absl::synchronization_internal::Waiter.
     pub waiter_state: ThreadIdentity_WaiterState,
@@ -138,12 +135,13 @@ pub struct ThreadIdentity {
     /// Ticker value when thread started waiting.
     pub wait_start: atomic_i32,
     /// Has thread become idle yet?
-    pub is_idle: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub is_idle: __Cr_atomic_d82f7<bool>,
     /// For tracking depth of __cxa_guard_acquire.  This used to recognize heap
     /// allocations for function static objects.
     pub static_initialization_depth: i32,
     pub next: *mut ThreadIdentity,
 }
+const _: () = assert!(64 >= ThreadIdentity::kToBePaddedSize);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -185,8 +183,7 @@ impl ThreadIdentity {
     /// Add a padding such that scheduler_state is on a different cache line than
     /// waiter state.  We use padding here, so that the size of the structure does
     /// not substantially grow due to the added padding.
-    pub const kToBePaddedSize: usize =
-        size_of::<ThreadIdentity_SchedulerState>() + size_of::<__Cr_atomic_d82f7<u8, __atomic_base_WaitState_0>>();
+    pub const kToBePaddedSize: usize = size_of::<ThreadIdentity_SchedulerState>() + size_of::<__Cr_atomic_d82f7<u8>>();
 }
 
 /// Private: Reserved for absl::synchronization_internal::Waiter.

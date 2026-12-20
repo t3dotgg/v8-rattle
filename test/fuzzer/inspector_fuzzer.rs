@@ -60,7 +60,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__vector::vector::{vector_JsType, vector_V8URLBreakpoint, vector_u16, vector_unique_ptr_SetupGlobalTask};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::{Thread, Thread_Options};
 use crate::src::base::platform::semaphore::Semaphore;
@@ -756,7 +756,7 @@ impl UtilsExtension {
 pub struct UtilsExtension_ConnectSession_Lambda {
     pub context_group_id: i32,
     pub session_id: *mut __Cr_optional_15d95<i32>,
-    pub channel: *mut shared_ptr<FrontendChannelImpl, *mut FrontendChannelImpl>,
+    pub channel: *mut shared_ptr<FrontendChannelImpl>,
     pub state: *mut vector_JsType,
     pub is_fully_trusted: bool,
 }
@@ -768,9 +768,7 @@ impl UtilsExtension_ConnectSession_Lambda {
             data,
             (*this).context_group_id,
             &StringView::new_u8_ptr(vector_JsType::data((*this).state), vector_JsType::size((*this).state)),
-            shared_ptr::<V8Inspector_Channel, *mut V8Inspector_Channel>::__Cr_new_T_418_2498b::<FrontendChannelImpl>(
-                (*this).channel,
-            ),
+            <shared_ptr<V8Inspector_Channel>>::__Cr_new_T_418_2498b::<FrontendChannelImpl>((*this).channel),
             (*this).is_fully_trusted,
             &mut rt::scoped(V8EmbedderState { urlBreakpoints: vector_V8URLBreakpoint::new() }).0,
         );
@@ -1979,9 +1977,9 @@ pub unsafe fn FuzzInspector(data: *const u8, size: usize) {
     Watchdog::ctor(watchdog, ready_semaphore);
     let _watchdog = rt::guard(watchdog);
     {
-        rt::temp!(t_7, string);
+        rt::temp!(t_7, basic_string<i8>);
         rt::temp!(t_8, unique_ptr_ExecuteStringTask);
-        string::ctor_i8_ptr(t_7.p(), data as *const i8, size, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_i8_ptr(t_7.p(), data as *const i8, size, rt::zeroed!(allocator<i8>));
         *t_8.p() = make_unique_ExecuteStringTask_0(t_7.live(), frontend_context_group_id);
         TaskRunner::Append(
             frontend_runner,

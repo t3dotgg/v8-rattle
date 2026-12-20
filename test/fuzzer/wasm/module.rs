@@ -79,7 +79,7 @@ pub unsafe fn LLVMFuzzerTestOneInput(data: *const u8, size: usize) -> i32 {
     let enabled_features = WasmEnabledFeatures::FromIsolate(i_isolate);
     let compiles: bool = {
         rt::temp!(t_1, CompileTimeImports);
-        rt::temp!(t_3, UniqueArray<u8, *mut u8>);
+        rt::temp!(t_3, UniqueArray<u8>);
         rt::temp!(t_2, UniqueArray<u8, *const u8>);
         WasmEngine::SyncCompile(
             GetWasmEngine(),

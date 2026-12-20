@@ -14,11 +14,11 @@ use crate::include::v8_message::Message;
 use crate::include::v8_primitive::{String_, String__Utf8Value};
 use crate::include::v8_snapshot::StartupData;
 use crate::include::v8_value::Value;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __atomic_base_i32_0, atomic_i32};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_i32};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_Task_e37ca, unique_ptr_InspectorIsolateData};
 use crate::lib::__vector::vector::vector_unique_ptr_SetupGlobalTask;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::{OS, Thread, Thread_Options};
 use crate::src::base::platform::semaphore::Semaphore;
@@ -32,7 +32,7 @@ use crate::test_::inspector::isolate_data::{InspectorIsolateData, WithInspector}
 pub unsafe fn ReportUncaughtException(isolate: *mut Isolate, try_catch: *const TryCatch) {
     rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    rt::local!(message, string);
+    rt::local!(message, basic_string<i8>);
     {
         let mut t_2 = rt::room!(Local<Message>);
         rt::temp!(t_1, String__Utf8Value);
@@ -44,14 +44,14 @@ pub unsafe fn ReportUncaughtException(isolate: *mut Isolate, try_catch: *const T
                 &raw const t_2
             }))),
         );
-        string::ctor_0(message, String__Utf8Value::op_deref(t_1.live()), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(message, String__Utf8Value::op_deref(t_1.live()), rt::zeroed!(allocator<i8>));
     }
     let _message = rt::guard(message);
     let line = Maybe::<i32>::v8_FromJust_d919d(&mut Message::GetLineNumber(
         Local::<Message>::op_arrow(&TryCatch::Message(try_catch)),
         Isolate::GetCurrentContext(isolate),
     ));
-    rt::local!(source_line, string);
+    rt::local!(source_line, basic_string<i8>);
     {
         let mut t_4 = rt::room!(Local<Message>);
         let mut t_5 = rt::room!(MaybeLocal<String_>);
@@ -68,13 +68,13 @@ pub unsafe fn ReportUncaughtException(isolate: *mut Isolate, try_catch: *const T
                 &raw mut t_5
             })),
         );
-        string::ctor_0(source_line, String__Utf8Value::op_deref(t_3.live()), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(source_line, String__Utf8Value::op_deref(t_3.live()), rt::zeroed!(allocator<i8>));
     }
     let _source_line = rt::guard(source_line);
     rt::fprintf(
         *stderr.p(),
         c"Unhandled exception: %s @%s[%d]\n".as_ptr(),
-        rt::va!(string::__Cr_data_2ff9e(message), string::__Cr_data_2ff9e(source_line), line),
+        rt::va!(<basic_string<i8>>::__Cr_data_2ff9e(message), <basic_string<i8>>::__Cr_data_2ff9e(source_line), line),
     );
 }
 
@@ -134,7 +134,7 @@ impl TaskRunner {
         (*this).nested_loop_count_ = (*this).nested_loop_count_.wrapping_add(1);
         let loop_number = (*this).nested_loop_count_;
         while (*this).nested_loop_count_ == loop_number
-            && __atomic_base_i32_0::to_i32(&raw const (*this).is_terminated_.base.base) == 0
+            && <__Cr___atomic_base_65f19<i32>>::to_i32(&raw const (*this).is_terminated_.base.base) == 0
             && !Isolate::IsExecutionTerminating(Self::isolate(this))
         {
             let mut task = Self::GetNext(this, only_protocol);
@@ -214,7 +214,7 @@ impl TaskRunner {
 
     pub unsafe fn GetNext(this: *mut Self, only_protocol: bool) -> __Cr_unique_ptr_Task_e37ca {
         loop {
-            if __atomic_base_i32_0::to_i32(&raw const (*this).is_terminated_.base.base) != 0 {
+            if <__Cr___atomic_base_65f19<i32>>::to_i32(&raw const (*this).is_terminated_.base.base) != 0 {
                 return __Cr_unique_ptr_Task_e37ca::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
             }
             if only_protocol {

@@ -28,7 +28,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_3740, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_3740};
 use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{
@@ -57,21 +57,20 @@ use crate::src::objects::property_details::{
     property_kind,
 };
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::objects::transitions::{TransitionArray, TransitionsAccessor};
 use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     GetTypeId_TestWithNativeContext, GetTypeId_TestWithPlatform,
 };
 use crate::test_::unittests::test_utils::{
-    TestTransitionsAccessor, TestWithNativeContext, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform,
-    WithIsolateScopeMixin,
+    TestTransitionsAccessor, TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, SuiteApiResolver_TestWithNativeContext, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 use crate::third_party::libc__::src::src::string::to_string_i32;
@@ -79,7 +78,7 @@ use crate::third_party::libc__::src::src::string::to_string_i32;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TransitionsTest_TransitionArray_SimpleFieldTransitions_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -115,9 +114,7 @@ pub static TransitionsTest_TransitionArray_SimpleFieldTransitions_Test_VTABLE: r
 
 impl TransitionsTest_TransitionArray_SimpleFieldTransitions_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let name1 = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
             factory,
@@ -185,7 +182,7 @@ impl TransitionsTest_TransitionArray_SimpleFieldTransitions_Test {
             map1.internal_op_deref_const_6bcd5(),
             TransitionsAccessor::SearchTransition(
                 &raw mut transitions.base,
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                     name1.internal_op_deref_const_6bcd5(),
                 ),
                 property_kind::kData,
@@ -222,7 +219,7 @@ impl TransitionsTest_TransitionArray_SimpleFieldTransitions_Test {
             map1.internal_op_deref_const_6bcd5(),
             TransitionsAccessor::SearchTransition(
                 &raw mut transitions.base,
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                     name1.internal_op_deref_const_6bcd5(),
                 ),
                 property_kind::kData,
@@ -234,7 +231,7 @@ impl TransitionsTest_TransitionArray_SimpleFieldTransitions_Test {
             map2.internal_op_deref_const_6bcd5(),
             TransitionsAccessor::SearchTransition(
                 &raw mut transitions.base,
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                     name2.internal_op_deref_const_6bcd5(),
                 ),
                 property_kind::kData,
@@ -260,7 +257,9 @@ impl TransitionsTest_TransitionArray_SimpleFieldTransitions_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TransitionsTest_TransitionArray_SimpleFieldTransitions_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -271,11 +270,11 @@ pub static TransitionsTest_TransitionArray_SimpleFieldTransitions_Test_test_info
 
 pub unsafe fn start_TransitionsTest_TransitionArray_SimpleFieldTransitions_Test_test_info_() {
     *TransitionsTest_TransitionArray_SimpleFieldTransitions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c07c);
-        string::ctor_0(t_1.p(), c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TransitionArray_SimpleFieldTransitions".as_ptr(),
@@ -285,7 +284,7 @@ pub unsafe fn start_TransitionsTest_TransitionArray_SimpleFieldTransitions_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -297,11 +296,11 @@ pub unsafe fn start_TransitionsTest_TransitionArray_SimpleFieldTransitions_Test_
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
                 34,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
                 34,
             ),
@@ -320,14 +319,16 @@ pub unsafe fn start_TransitionsTest_TransitionArray_SimpleFieldTransitions_Test_
 impl TransitionsTest_TransitionArray_SimpleFieldTransitions_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TransitionsTest_TransitionArray_FullFieldTransitions_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -363,9 +364,7 @@ pub static TransitionsTest_TransitionArray_FullFieldTransitions_Test_VTABLE: rt:
 
 impl TransitionsTest_TransitionArray_FullFieldTransitions_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let name1 = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
             factory,
@@ -433,7 +432,7 @@ impl TransitionsTest_TransitionArray_FullFieldTransitions_Test {
             map1.internal_op_deref_const_6bcd5(),
             TransitionsAccessor::SearchTransition(
                 &raw mut transitions.base,
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                     name1.internal_op_deref_const_6bcd5(),
                 ),
                 property_kind::kData,
@@ -470,7 +469,7 @@ impl TransitionsTest_TransitionArray_FullFieldTransitions_Test {
             map1.internal_op_deref_const_6bcd5(),
             TransitionsAccessor::SearchTransition(
                 &raw mut transitions.base,
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                     name1.internal_op_deref_const_6bcd5(),
                 ),
                 property_kind::kData,
@@ -482,7 +481,7 @@ impl TransitionsTest_TransitionArray_FullFieldTransitions_Test {
             map2.internal_op_deref_const_6bcd5(),
             TransitionsAccessor::SearchTransition(
                 &raw mut transitions.base,
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                     name2.internal_op_deref_const_6bcd5(),
                 ),
                 property_kind::kData,
@@ -508,7 +507,9 @@ impl TransitionsTest_TransitionArray_FullFieldTransitions_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TransitionsTest_TransitionArray_FullFieldTransitions_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -519,11 +520,11 @@ pub static TransitionsTest_TransitionArray_FullFieldTransitions_Test_test_info_:
 
 pub unsafe fn start_TransitionsTest_TransitionArray_FullFieldTransitions_Test_test_info_() {
     *TransitionsTest_TransitionArray_FullFieldTransitions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8bc6_58bc6);
-        string::ctor_0(t_1.p(), c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TransitionArray_FullFieldTransitions".as_ptr(),
@@ -533,7 +534,7 @@ pub unsafe fn start_TransitionsTest_TransitionArray_FullFieldTransitions_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -545,11 +546,11 @@ pub unsafe fn start_TransitionsTest_TransitionArray_FullFieldTransitions_Test_te
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
                 94,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
                 94,
             ),
@@ -568,14 +569,16 @@ pub unsafe fn start_TransitionsTest_TransitionArray_FullFieldTransitions_Test_te
 impl TransitionsTest_TransitionArray_FullFieldTransitions_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TransitionsTest_TransitionArray_DifferentFieldNames_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -611,9 +614,7 @@ pub static TransitionsTest_TransitionArray_DifferentFieldNames_Test_VTABLE: rt::
 
 impl TransitionsTest_TransitionArray_DifferentFieldNames_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let PROPS_COUNT: i32 = 10;
         rt::local!(names, [Handle<String_>; 10]);
@@ -629,11 +630,7 @@ impl TransitionsTest_TransitionArray_DifferentFieldNames_Test {
         );
         for i in 0..PROPS_COUNT {
             rt::local!(buffer, __Cr_array_b7f31<i8, 64>);
-            SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<64>(buffer),
-                c"prop%d".as_ptr(),
-                rt::va!(i),
-            );
+            SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<64>(buffer), c"prop%d".as_ptr(), rt::va!(i));
             let name = Factory::InternalizeUtf8String(
                 factory,
                 basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(__Cr_array_b7f31::<i8, 64>::data(
@@ -667,7 +664,7 @@ impl TransitionsTest_TransitionArray_DifferentFieldNames_Test {
                 (*(maps as *mut Handle<Map>).offset(i as isize)).internal_op_deref_const_a21ff(),
                 TransitionsAccessor::SearchTransition(
                     &raw mut transitions,
-                    internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                    <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                         (*(names as *mut Handle<String_>).offset(i as isize)).internal_op_deref_const_a21ff(),
                     ),
                     property_kind::kData,
@@ -703,7 +700,9 @@ impl TransitionsTest_TransitionArray_DifferentFieldNames_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TransitionsTest_TransitionArray_DifferentFieldNames_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -714,11 +713,11 @@ pub static TransitionsTest_TransitionArray_DifferentFieldNames_Test_test_info_: 
 
 pub unsafe fn start_TransitionsTest_TransitionArray_DifferentFieldNames_Test_test_info_() {
     *TransitionsTest_TransitionArray_DifferentFieldNames_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_826d);
-        string::ctor_0(t_1.p(), c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TransitionArray_DifferentFieldNames".as_ptr(),
@@ -728,7 +727,7 @@ pub unsafe fn start_TransitionsTest_TransitionArray_DifferentFieldNames_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -740,11 +739,11 @@ pub unsafe fn start_TransitionsTest_TransitionArray_DifferentFieldNames_Test_tes
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
                 154,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
                 154,
             ),
@@ -761,14 +760,16 @@ pub unsafe fn start_TransitionsTest_TransitionArray_DifferentFieldNames_Test_tes
 impl TransitionsTest_TransitionArray_DifferentFieldNames_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributesSimple_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -804,9 +805,7 @@ pub static TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributesSimp
 
 impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributesSimple_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let map0 = DirectHandle::<Map>::internal_new_T_674_f08ef(Map::Create(isolate, 0));
         rt::check!(
@@ -856,7 +855,7 @@ impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributesSimple_Tes
                 (*(attr_maps as *mut Handle<Map>).offset(i as isize)).internal_op_deref_const_a21ff(),
                 TransitionsAccessor::SearchTransition(
                     &raw mut transitions,
-                    internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                    <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                         name.internal_op_deref_const_6bcd5(),
                     ),
                     property_kind::kData,
@@ -880,7 +879,9 @@ impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributesSimple_Tes
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributesSimple_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -893,11 +894,11 @@ pub static TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributesSimp
 
 pub unsafe fn start_TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributesSimple_Test_test_info_() {
     *TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributesSimple_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5f7d);
-        string::ctor_0(t_1.p(), c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TransitionArray_SameFieldNamesDifferentAttributesSimple".as_ptr(),
@@ -907,7 +908,7 @@ pub unsafe fn start_TransitionsTest_TransitionArray_SameFieldNamesDifferentAttri
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -919,11 +920,11 @@ pub unsafe fn start_TransitionsTest_TransitionArray_SameFieldNamesDifferentAttri
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
                 201,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
                 201,
             ),
@@ -942,14 +943,16 @@ pub unsafe fn start_TransitionsTest_TransitionArray_SameFieldNamesDifferentAttri
 impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributesSimple_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributes_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -985,9 +988,7 @@ pub static TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributes_Tes
 
 impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributes_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let PROPS_COUNT: i32 = 10;
         rt::local!(names, [Handle<String_>; 10]);
@@ -1003,11 +1004,7 @@ impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributes_Test {
         // Some number of fields.
         for i in 0..PROPS_COUNT {
             rt::local!(buffer, __Cr_array_b7f31<i8, 64>);
-            SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<64>(buffer),
-                c"prop%d".as_ptr(),
-                rt::va!(i),
-            );
+            SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<64>(buffer), c"prop%d".as_ptr(), rt::va!(i));
             let name = Factory::InternalizeUtf8String(
                 factory,
                 basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(__Cr_array_b7f31::<i8, 64>::data(
@@ -1077,7 +1074,7 @@ impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributes_Test {
                 (*(attr_maps as *mut Handle<Map>).offset(i as isize)).internal_op_deref_const_a21ff(),
                 TransitionsAccessor::SearchTransition(
                     &raw mut transitions,
-                    internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                    <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                         name.internal_op_deref_const_6bcd5(),
                     ),
                     property_kind::kData,
@@ -1130,7 +1127,9 @@ impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributes_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributes_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1142,11 +1141,11 @@ pub static TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributes_Tes
 
 pub unsafe fn start_TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributes_Test_test_info_() {
     *TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_23d7);
-        string::ctor_0(t_1.p(), c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TransitionArray_SameFieldNamesDifferentAttributes".as_ptr(),
@@ -1156,7 +1155,7 @@ pub unsafe fn start_TransitionsTest_TransitionArray_SameFieldNamesDifferentAttri
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1168,11 +1167,11 @@ pub unsafe fn start_TransitionsTest_TransitionArray_SameFieldNamesDifferentAttri
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
                 241,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
                 241,
             ),
@@ -1191,7 +1190,9 @@ pub unsafe fn start_TransitionsTest_TransitionArray_SameFieldNamesDifferentAttri
 impl TransitionsTest_TransitionArray_SameFieldNamesDifferentAttributes_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -1306,9 +1307,9 @@ impl TransitionsUninitializedTest_TransitionArray_InsertToBinarySearchSizeAfterR
                 let mut objects = LocalVector::<Value>::new(isolate);
                 let _objects = rt::guard(&raw mut objects);
                 for i in 0..initial_size {
-                    let mut prop_name = rt::room!(string);
+                    let mut prop_name = rt::room!(basic_string<i8>);
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut prop_name, c"prop_".as_ptr(), {
                             to_string_i32(t_1.p(), i);
                             t_1.live()
@@ -1318,7 +1319,7 @@ impl TransitionsUninitializedTest_TransitionArray_InsertToBinarySearchSizeAfterR
                     let name = MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
                         &mut crate::include::v8_primitive::String_::NewFromUtf8(
                             isolate,
-                            string::__Cr_c_str_const_e0295(&raw const prop_name),
+                            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const prop_name),
                             new_string_type::kNormal,
                             -1,
                         ),
@@ -1431,9 +1432,9 @@ impl TransitionsUninitializedTest_TransitionArray_InsertToBinarySearchSizeAfterR
                 // Insert some transitions to grow the rehashed transition array beyond
                 // linear search size
                 for i in initial_size..final_size {
-                    let mut prop_name = rt::room!(string);
+                    let mut prop_name = rt::room!(basic_string<i8>);
                     {
-                        rt::temp!(t_2, string);
+                        rt::temp!(t_2, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut prop_name, c"prop_".as_ptr(), {
                             to_string_i32(t_2.p(), i);
                             t_2.live()
@@ -1443,7 +1444,7 @@ impl TransitionsUninitializedTest_TransitionArray_InsertToBinarySearchSizeAfterR
                     let name = MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
                         &mut crate::include::v8_primitive::String_::NewFromUtf8(
                             isolate,
-                            string::__Cr_c_str_const_e0295(&raw const prop_name),
+                            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const prop_name),
                             new_string_type::kNormal,
                             -1,
                         ),
@@ -1490,9 +1491,9 @@ impl TransitionsUninitializedTest_TransitionArray_InsertToBinarySearchSizeAfterR
                 let mut objects = LocalVector::<Value>::new(isolate);
                 let _objects_3 = rt::guard(&raw mut objects);
                 for i in 0..final_size {
-                    let mut prop_name = rt::room!(string);
+                    let mut prop_name = rt::room!(basic_string<i8>);
                     {
-                        rt::temp!(t_3, string);
+                        rt::temp!(t_3, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut prop_name, c"prop_".as_ptr(), {
                             to_string_i32(t_3.p(), i);
                             t_3.live()
@@ -1502,7 +1503,7 @@ impl TransitionsUninitializedTest_TransitionArray_InsertToBinarySearchSizeAfterR
                     let name = MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
                         &mut crate::include::v8_primitive::String_::NewFromUtf8(
                             isolate,
-                            string::__Cr_c_str_const_e0295(&raw const prop_name),
+                            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const prop_name),
                             new_string_type::kNormal,
                             -1,
                         ),
@@ -1569,11 +1570,11 @@ pub static TransitionsUninitializedTest_TransitionArray_InsertToBinarySearchSize
 pub unsafe fn start_TransitionsUninitializedTest_TransitionArray_InsertToBinarySearchSizeAfterRehashing_Test_test_info_()
  {
     *TransitionsUninitializedTest_TransitionArray_InsertToBinarySearchSizeAfterRehashing_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_7471_57471);
-        string::ctor_0(t_1.p(), c"TransitionsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TransitionsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TransitionArray_InsertToBinarySearchSizeAfterRehashing".as_ptr(),
@@ -1583,7 +1584,7 @@ pub unsafe fn start_TransitionsUninitializedTest_TransitionArray_InsertToBinaryS
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1734,9 +1735,9 @@ impl TransitionsUninitializedTest_TransitionArray_RehashNoDuplicatesWithinLinear
                 let mut objects = LocalVector::<Value>::new(isolate);
                 let _objects = rt::guard(&raw mut objects);
                 for i in 0..initial_size {
-                    let mut prop_name = rt::room!(string);
+                    let mut prop_name = rt::room!(basic_string<i8>);
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut prop_name, c"prop_".as_ptr(), {
                             to_string_i32(t_1.p(), i);
                             t_1.live()
@@ -1746,7 +1747,7 @@ impl TransitionsUninitializedTest_TransitionArray_RehashNoDuplicatesWithinLinear
                     let name = MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(
                         &mut crate::include::v8_primitive::String_::NewFromUtf8(
                             isolate,
-                            string::__Cr_c_str_const_e0295(&raw const prop_name),
+                            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const prop_name),
                             new_string_type::kNormal,
                             -1,
                         ),
@@ -1918,11 +1919,11 @@ pub static TransitionsUninitializedTest_TransitionArray_RehashNoDuplicatesWithin
 pub unsafe fn start_TransitionsUninitializedTest_TransitionArray_RehashNoDuplicatesWithinLinearSearchSize_Test_test_info_()
  {
     *TransitionsUninitializedTest_TransitionArray_RehashNoDuplicatesWithinLinearSearchSize_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5b08);
-        string::ctor_0(t_1.p(), c"TransitionsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TransitionsUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TransitionArray_RehashNoDuplicatesWithinLinearSearchSize".as_ptr(),
@@ -1932,7 +1933,7 @@ pub unsafe fn start_TransitionsUninitializedTest_TransitionArray_RehashNoDuplica
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1978,7 +1979,7 @@ impl TransitionsUninitializedTest_TransitionArray_RehashNoDuplicatesWithinLinear
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedArray_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -2014,9 +2015,7 @@ pub static TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedArray_Test
 
 impl TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedArray_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         // Keep the number of transitions small to ensure linear search is used.
         let kCount = TransitionArray::kMaxElementsForLinearSearch / 2;
@@ -2025,11 +2024,7 @@ impl TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedArray_Test {
         rt::construct_array(names as *mut Handle<String_>, rt::len(names), |e_1| *e_1 = Handle::<String_>::new());
         for i in 0..kCount {
             rt::local!(buffer, __Cr_array_b7f31<i8, 64>);
-            SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<64>(buffer),
-                c"prop%d".as_ptr(),
-                rt::va!(i),
-            );
+            SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<64>(buffer), c"prop%d".as_ptr(), rt::va!(i));
             let name = Factory::InternalizeUtf8String(
                 factory,
                 basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(__Cr_array_b7f31::<i8, 64>::data(
@@ -2095,7 +2090,7 @@ impl TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedArray_Test {
             let mut insertion: i32 = -1;
             let idx = TransitionArray::SearchNameForTesting(
                 array.op_arrow(),
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                     (*(names as *mut Handle<String_>).offset(i as isize)).internal_op_deref_const_a21ff(),
                 ),
                 &raw mut insertion,
@@ -2146,7 +2141,9 @@ impl TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedArray_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedArray_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -2160,11 +2157,11 @@ pub static TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedArray_Test
 
 pub unsafe fn start_TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedArray_Test_test_info_() {
     *TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_654e);
-        string::ctor_0(t_1.p(), c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TransitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TransitionArray_LinearSearchHandlesUnsortedArray".as_ptr(),
@@ -2174,7 +2171,7 @@ pub unsafe fn start_TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedA
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2186,11 +2183,11 @@ pub unsafe fn start_TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedA
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
                 591,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/transitions-unittest.cc".as_ptr(),
                 591,
             ),
@@ -2209,6 +2206,8 @@ pub unsafe fn start_TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedA
 impl TransitionsTest_TransitionArray_LinearSearchHandlesUnsortedArray_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }

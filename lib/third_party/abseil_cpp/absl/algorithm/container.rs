@@ -42,7 +42,7 @@
 use crate::lib::__algorithm::copy::__Cr_copy_T_T_T_128_e7d7b;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::test_::unittests::copies::lib::__iterator::access::{
     begin_string, begin_string_view, end_string, end_string_view,
@@ -60,7 +60,7 @@ use crate::test_::unittests::copies::lib::__iterator::access::{
 // These are meant for internal use only.
 
 #[inline]
-pub unsafe fn c_begin_const_string(c: *const string) -> __wrap_iter<*const i8> { begin_string(c) }
+pub unsafe fn c_begin_const_string(c: *const basic_string<i8>) -> __wrap_iter<*const i8> { begin_string(c) }
 
 #[inline]
 pub unsafe fn c_begin_const_string_view(c: basic_string_view<i8, char_traits_i8>) -> __wrap_iter<*const i8> {
@@ -68,7 +68,7 @@ pub unsafe fn c_begin_const_string_view(c: basic_string_view<i8, char_traits_i8>
 }
 
 #[inline]
-pub unsafe fn c_end_const_string(c: *const string) -> __wrap_iter<*const i8> { end_string(c) }
+pub unsafe fn c_end_const_string(c: *const basic_string<i8>) -> __wrap_iter<*const i8> { end_string(c) }
 
 #[inline]
 pub unsafe fn c_end_const_string_view(c: basic_string_view<i8, char_traits_i8>) -> __wrap_iter<*const i8> {
@@ -84,7 +84,7 @@ pub unsafe fn c_end_const_string_view(c: basic_string_view<i8, char_traits_i8>) 
 /// Container-based version of the <algorithm> `std::copy()` function to copy a
 /// container's elements into an iterator.
 #[inline]
-pub unsafe fn c_copy_string_i8_ptr_ref(input: *const string, output: *mut i8) -> *mut i8 {
+pub unsafe fn c_copy_string_i8_ptr_ref(input: *const basic_string<i8>, output: *mut i8) -> *mut i8 {
     __Cr_copy_T_T_T_128_e7d7b::<i8>(c_begin_const_string(input), c_end_const_string(input), output)
 }
 

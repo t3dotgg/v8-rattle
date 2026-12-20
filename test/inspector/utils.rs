@@ -9,7 +9,7 @@ use crate::include::v8_isolate::Isolate;
 use crate::include::v8_local_handle::{Local, MaybeLocal};
 use crate::include::v8_primitive::{String_, String__WriteFlags, new_string_type};
 use crate::lib::__vector::vector::{vector_JsType, vector_u16};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 pub unsafe fn ToBytes(ret: *mut vector_JsType, isolate: *mut Isolate, str_: Local<String_>) {
     let length = String_::Length(Local::<String_>::op_arrow(&raw const str_)) as u32;
@@ -39,11 +39,11 @@ pub unsafe fn ToV8String_vector_u8_ref(isolate: *mut Isolate, bytes: *const vect
     ))
 }
 
-pub unsafe fn ToV8String_string_ref(isolate: *mut Isolate, buffer: *const string) -> Local<String_> {
-    let length = string::__Cr_size_const_a6eef(buffer) as i32;
+pub unsafe fn ToV8String_string_ref(isolate: *mut Isolate, buffer: *const basic_string<i8>) -> Local<String_> {
+    let length = <basic_string<i8>>::__Cr_size_const_a6eef(buffer) as i32;
     MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
         isolate,
-        string::__Cr_data_const_40dc9(buffer),
+        <basic_string<i8>>::__Cr_data_const_40dc9(buffer),
         new_string_type::kNormal,
         length,
     ))

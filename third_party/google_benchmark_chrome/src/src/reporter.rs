@@ -19,11 +19,12 @@ use crate::copies::lib::__ostream::basic_ostream::{
 };
 use crate::imports::{cerr, cout};
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
-use crate::lib::__tree::{__tree_iterator_af2b, __tree_node_1f21};
-use crate::lib::__utility::pair::pair;
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_iterator_af2b};
+use crate::lib::__utility::pair::pair_const_string_const_string;
 use crate::lib::__vector::vector::{vector_BenchmarkInstance, vector_CacheInfo, vector_f64};
 use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_string_string};
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8};
+use crate::opaque::__value_type_const_string_const_string;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::{
     BenchmarkName, BenchmarkReporter, BenchmarkReporter_Context, BenchmarkReporter_Run, BenchmarkReporter_VTABLE,
     GetTimeUnitMultiplier,
@@ -52,7 +53,7 @@ impl BenchmarkReporter {
         // Date/time information is not available on QuRT.
         // Attempting to get it via this call cause the binary to crash.
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             LocalDateTimeString(t_1.p());
             op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(Out, t_1.live()), c"\n".as_ptr());
         }
@@ -127,7 +128,7 @@ impl BenchmarkReporter {
             let mut It = vector_f64::begin_const(&raw const (*info).load_avg);
             while !__Cr_op_eq_T_T_1f82b::<f64>(It, vector_f64::end_const(&raw const (*info).load_avg)) {
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     StrFormat(
                         t_2.p(),
                         c"%.2f".as_ptr(),
@@ -143,11 +144,20 @@ impl BenchmarkReporter {
         }
         let global_context = *GetGlobalContext();
         if !global_context.is_null() {
-            let mut begin_2 = map_string_string::begin::<__tree_node_1f21>(global_context);
-            let end_2 = map_string_string::end::<__tree_node_1f21>(global_context);
-            while __Cr_op_ne_T_T_c0603::<string, string, __tree_node_1f21>(begin_2, end_2) {
+            let mut begin_2 = map_string_string::begin::<
+                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            >(global_context);
+            let end_2 = map_string_string::end::<
+                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            >(global_context);
+            while __Cr_op_ne_T_T_c0603::<
+                basic_string<i8>,
+                basic_string<i8>,
+                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            >(begin_2, end_2)
+            {
                 let kv = __map_iterator::<__tree_iterator_af2b>::__Cr_op_deref_const_c8ca7(&raw const begin_2)
-                    as *const pair<string, string>;
+                    as *const pair_const_string_const_string;
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(
                         op_shl_char_traits_i8_i8_ptr(
@@ -186,14 +196,14 @@ impl BenchmarkReporter_Context {
 }
 
 impl BenchmarkReporter_Run {
-    pub unsafe fn benchmark_name(ret: *mut string, this: *const Self) {
+    pub unsafe fn benchmark_name(ret: *mut basic_string<i8>, this: *const Self) {
         BenchmarkName::str_(ret, &raw const (*this).run_name);
         let _name = rt::guard(ret);
         if (*this).run_type == Self::RT_Aggregate {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"_".as_ptr(), &raw const (*this).aggregate_name);
-                string::op_add_assign_string_ref(ret, t_1.live());
+                <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
             }
         }
         core::mem::forget(_name);
@@ -227,7 +237,7 @@ impl BenchmarkReporter {
             vector_BenchmarkInstance::end_const(benchmarks).__i_,
         ) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 BenchmarkName::str_(t_1.p(), BenchmarkInstance::name(benchmark));
                 op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(out, t_1.live()), c"\n".as_ptr());
             }

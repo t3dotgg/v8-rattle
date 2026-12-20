@@ -22,7 +22,7 @@ use crate::lib::__tree::{__tree_const_iterator_b927, __tree_node_5fd7};
 use crate::lib::__utility::pair::pair;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::map::{__Cr_op_eq_T_T_70eaf, __Cr_op_ne_T_T_c0603, __map_const_iterator, map_const_void_ptr_CodeEventEntry};
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753};
 use crate::src::api::api::ValidateCallbackInfo_Value;
 use crate::src::base::logging::{CmpEQImpl_i32_usize, CmpEQImpl_usize, CmpLEImpl_usize_usize, V8_Fatal};
 use crate::src::flags::flags::{FlagValue, v8_flags};
@@ -75,7 +75,7 @@ impl rt::Destroy for SamplingTestHelper {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SamplingTestHelper_CodeEventEntry {
-    pub name: string,
+    pub name: basic_string<i8>,
     pub code_start: *const rt::c_void,
     pub code_len: usize,
 }
@@ -87,29 +87,29 @@ impl rt::Destroy for SamplingTestHelper_CodeEventEntry {
 
 impl SamplingTestHelper_CodeEventEntry {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) { string::ctor(&raw mut (*this).name); }
+    pub unsafe fn ctor(this: *mut Self) { <basic_string<i8>>::ctor(&raw mut (*this).name); }
 
     #[inline]
     pub unsafe fn local_ctor_CodeEventEntry_ref_d34c7(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).name, &raw const (*p1).name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).name, &raw const (*p1).name);
         (*this).code_start = (*p1).code_start;
         (*this).code_len = (*p1).code_len;
     }
 
     #[inline]
     pub unsafe fn local_ctor_CodeEventEntry_ref_83366(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, &raw mut (*p1).name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, &raw mut (*p1).name);
         (*this).code_start = (*p1).code_start;
         (*this).code_len = (*p1).code_len;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).name); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name); }
 }
 
 impl SamplingTestHelper {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, test_function: *const string) {
+    pub unsafe fn ctor(this: *mut Self, test_function: *const basic_string<i8>) {
         Sample::ctor(&raw mut (*this).sample_);
         (*this).sample_is_taken_ = false;
         (*this).isolate_ = CcTest::isolate();
@@ -147,7 +147,7 @@ impl SamplingTestHelper {
         );
         let _env = rt::guard(env);
         Isolate::SetJitCodeEventHandler((*this).isolate_, kJitCodeEventEnumExisting, Some(Self::JitCodeEventHandler));
-        CompileRun_Local_String_(v8_str(string::__Cr_c_str_const_e0295(test_function)));
+        CompileRun_Local_String_(v8_str(<basic_string<i8>>::__Cr_c_str_const_e0295(test_function)));
     }
 
     #[inline]
@@ -233,14 +233,14 @@ impl SamplingTestHelper {
                 SamplingTestHelper_CodeEventEntry::ctor(entry);
                 let _entry = rt::guard(entry);
                 {
-                    rt::temp!(t_1, string);
-                    string::ctor_i8_ptr(
+                    rt::temp!(t_1, basic_string<i8>);
+                    <basic_string<i8>>::ctor_i8_ptr(
                         t_1.p(),
                         (*(*event).name()).str_,
                         (*(*event).name()).len,
                         rt::zeroed!(allocator<i8>),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*entry).name, t_1.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*entry).name, t_1.live());
                 }
                 (*entry).code_start = (*event).code_start;
                 (*entry).code_len = (*event).code_len;
@@ -268,14 +268,14 @@ impl SamplingTestHelper {
                 SamplingTestHelper_CodeEventEntry::ctor(entry);
                 let _entry_2 = rt::guard(entry);
                 {
-                    rt::temp!(t_3, string);
-                    string::ctor_i8_ptr(
+                    rt::temp!(t_3, basic_string<i8>);
+                    <basic_string<i8>>::ctor_i8_ptr(
                         t_3.p(),
                         (*(*event).name()).str_,
                         (*(*event).name()).len,
                         rt::zeroed!(allocator<i8>),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*entry).name, t_3.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*entry).name, t_3.live());
                 }
                 (*entry).code_start = *(*event).new_code_start();
                 (*entry).code_len = (*event).code_len;
@@ -310,12 +310,12 @@ pub static test_function_: rt::Global<*const i8> = rt::Global::new(
 pub unsafe fn TestStackDepthIsConsistent() {
     rt::local!(helper, SamplingTestHelper);
     {
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
             t_1.p(),
             {
-                string::ctor_0(t_2.p(), *test_function_.p(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), *test_function_.p(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             },
             c"func(8);".as_ptr(),
@@ -346,12 +346,12 @@ pub unsafe fn start_register_test_StackDepthIsConsistent() {
 pub unsafe fn TestStackDepthDoesNotExceedMaxValue() {
     rt::local!(helper, SamplingTestHelper);
     {
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
             t_1.p(),
             {
-                string::ctor_0(t_2.p(), *test_function_.p(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), *test_function_.p(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             },
             c"func(300);".as_ptr(),
@@ -384,12 +384,12 @@ pub static test_function_call_builtin: rt::Global<*const i8> = rt::Global::new(c
 pub unsafe fn TestBuiltinsInSamples() {
     rt::local!(helper, SamplingTestHelper);
     {
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
             t_1.p(),
             {
-                string::ctor_0(t_2.p(), *test_function_call_builtin.p(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), *test_function_call_builtin.p(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             },
             c"func(10);".as_ptr(),
@@ -405,14 +405,20 @@ pub unsafe fn TestBuiltinsInSamples() {
         match i % 3 {
             0 => {
                 rt::check!(
-                    usize::MAX != string::find_i8_ptr_usize_const(&raw const (*entry).name, c"func".as_ptr(), 0),
+                    usize::MAX
+                        != <basic_string<i8>>::find_i8_ptr_usize_const(&raw const (*entry).name, c"func".as_ptr(), 0),
                     V8_Fatal,
                     c"std::string::npos != entry->name.find(\"func\")"
                 );
             }
             1 => {
                 rt::check!(
-                    usize::MAX != string::find_i8_ptr_usize_const(&raw const (*entry).name, c"recurse".as_ptr(), 0),
+                    usize::MAX
+                        != <basic_string<i8>>::find_i8_ptr_usize_const(
+                            &raw const (*entry).name,
+                            c"recurse".as_ptr(),
+                            0
+                        ),
                     V8_Fatal,
                     c"std::string::npos != entry->name.find(\"recurse\")"
                 );
@@ -420,7 +426,11 @@ pub unsafe fn TestBuiltinsInSamples() {
             2 => {
                 rt::check!(
                     usize::MAX
-                        != string::find_i8_ptr_usize_const(&raw const (*entry).name, c"ArrayForEach".as_ptr(), 0),
+                        != <basic_string<i8>>::find_i8_ptr_usize_const(
+                            &raw const (*entry).name,
+                            c"ArrayForEach".as_ptr(),
+                            0
+                        ),
                     V8_Fatal,
                     c"std::string::npos != entry->name.find(\"ArrayForEach\")"
                 );
@@ -457,8 +467,8 @@ pub unsafe fn TestStackFramesConsistent() {
     let test_script: *const i8 = c"function test_sampler_api_inner() {  CollectSample();  return 0;}function test_sampler_api_outer() {  return test_sampler_api_inner();}%NeverOptimizeFunction(test_sampler_api_inner);%NeverOptimizeFunction(test_sampler_api_outer);test_sampler_api_outer();".as_ptr();
     rt::local!(helper, SamplingTestHelper);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), test_script, rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), test_script, rt::zeroed!(allocator<i8>));
         SamplingTestHelper::ctor(helper, t_1.live());
     }
     let _helper = rt::guard(helper);
@@ -468,14 +478,24 @@ pub unsafe fn TestStackFramesConsistent() {
     let mut entry = SamplingTestHelper::FindEventEntry(helper, Sample::op_index(sample, 0));
     rt::check!(!entry.is_null(), V8_Fatal, c"entry");
     rt::check!(
-        usize::MAX != string::find_i8_ptr_usize_const(&raw const (*entry).name, c"test_sampler_api_inner".as_ptr(), 0),
+        usize::MAX
+            != <basic_string<i8>>::find_i8_ptr_usize_const(
+                &raw const (*entry).name,
+                c"test_sampler_api_inner".as_ptr(),
+                0
+            ),
         V8_Fatal,
         c"std::string::npos != entry->name.find(\"test_sampler_api_inner\")"
     );
     entry = SamplingTestHelper::FindEventEntry(helper, Sample::op_index(sample, 1));
     rt::check!(!entry.is_null(), V8_Fatal, c"entry");
     rt::check!(
-        usize::MAX != string::find_i8_ptr_usize_const(&raw const (*entry).name, c"test_sampler_api_outer".as_ptr(), 0),
+        usize::MAX
+            != <basic_string<i8>>::find_i8_ptr_usize_const(
+                &raw const (*entry).name,
+                c"test_sampler_api_outer".as_ptr(),
+                0
+            ),
         V8_Fatal,
         c"std::string::npos != entry->name.find(\"test_sampler_api_outer\")"
     );

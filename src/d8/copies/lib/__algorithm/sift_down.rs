@@ -10,13 +10,11 @@
 
 use crate::lib::__algorithm::comp::__Cr___less_9257e;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
-use crate::lib::__utility::pair::pair;
-use crate::lib::string::string;
-use crate::src::d8::d8::Counter;
+use crate::lib::__utility::pair::pair_const_string_Counter_ptr;
 
 #[inline]
 pub unsafe fn __sift_down_bde2(
-    __first: *mut pair<string, *mut Counter>,
+    __first: *mut pair_const_string_Counter_ptr,
     __comp: *mut __Cr___less_9257e,
     __len: isize,
     mut __start: isize,
@@ -39,17 +37,19 @@ pub unsafe fn __sift_down_bde2(
         // we are, __start is larger than its largest child
         return;
     }
-    rt::local!(top, pair<string, *mut Counter>);
-    pair::<string, *mut Counter>::__Cr_ctor_T_4273f(
+    rt::local!(top, pair_const_string_Counter_ptr);
+    pair_const_string_Counter_ptr::__Cr_ctor_T_4273f(
         top,
-        _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Counter>>(__first.offset(__start)),
+        _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair_const_string_Counter_ptr>(
+            __first.offset(__start),
+        ),
     );
     let _top = rt::guard(top);
     loop {
         // we are not in heap-order, swap the parent with its largest child
-        pair::<string, *mut Counter>::__Cr_op_assign_T_c1b97(
+        pair_const_string_Counter_ptr::__Cr_op_assign_T_c1b97(
             __first.offset(__start),
-            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Counter>>(
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair_const_string_Counter_ptr>(
                 __first.offset(child),
             ),
         );
@@ -70,15 +70,15 @@ pub unsafe fn __sift_down_bde2(
             break;
         }
     }
-    pair::<string, *mut Counter>::__Cr_op_assign_T_c1b97(__first.offset(__start), top);
+    pair_const_string_Counter_ptr::__Cr_op_assign_T_c1b97(__first.offset(__start), top);
 }
 
 #[inline]
 pub unsafe fn __floyd_sift_down_85e6(
-    __first: *mut pair<string, *mut Counter>,
+    __first: *mut pair_const_string_Counter_ptr,
     __comp: *mut __Cr___less_9257e,
     __len: isize,
-) -> *mut pair<string, *mut Counter> {
+) -> *mut pair_const_string_Counter_ptr {
     let mut hole = __first;
     let mut child_i = __first;
     let mut child: isize = 0;
@@ -91,9 +91,9 @@ pub unsafe fn __floyd_sift_down_85e6(
             child = child.wrapping_add(1);
         }
         // swap __hole with its largest child
-        pair::<string, *mut Counter>::__Cr_op_assign_T_c1b97(
+        pair_const_string_Counter_ptr::__Cr_op_assign_T_c1b97(
             hole,
-            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Counter>>(child_i),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair_const_string_Counter_ptr>(child_i),
         );
         hole = child_i;
         // if __hole is now a leaf, we're done

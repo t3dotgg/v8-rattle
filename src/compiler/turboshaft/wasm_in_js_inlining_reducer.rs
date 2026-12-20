@@ -13,7 +13,7 @@ use crate::lib::__ostream::basic_ostream::{
     endl_i8_char_traits_i8, op_shl_StdoutStream_7d60, op_shl_StdoutStream_string_0, op_shl_i8_array_ref, op_shl_u32_ref,
 };
 use crate::lib::__vector::vector::{vector_WasmFunction, vector_WasmGlobal};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::{LazyDeoptOnThrowTag, SharedFlagTag};
 use crate::src::base::logging::{CmpEQImpl_bool_bool, CmpEQImpl_usize, CmpLEImpl_usize_usize, V8_Fatal};
 use crate::src::base::strong_alias::StrongAlias;
@@ -65,7 +65,7 @@ use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::casting::internal_Cast_Tagged_Object_SourceLocation_520_19179;
 use crate::src::objects::contexts::Context;
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::Object;
@@ -354,7 +354,7 @@ impl WasmInJSInliningReducer_25a5 {
         if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 14>(
@@ -774,9 +774,8 @@ impl WasmInJsInliningInterface_f3d6 {
         Self::set_current_wasm_source_position(this, decoder);
         ZoneVector::<OpIndex>::internal_resize_usize_cbf54(
             &raw mut (*this).locals_,
-            WasmDecoder::<Decoder_NoValidationTag, 0>::num_locals(
-                decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
-            ) as usize,
+            <WasmDecoder<Decoder_NoValidationTag>>::num_locals(decoder as *const WasmDecoder<Decoder_NoValidationTag>)
+                as usize,
         );
         // Initialize the function parameters, which are part of the local space.
         // For reference-typed parameters, we wrap the converted JS arguments in a
@@ -813,12 +812,10 @@ impl WasmInJsInliningInterface_f3d6 {
         let _cmp = CmpEQImpl_usize(index, (*this).arguments_.size());
         rt::check!(_cmp, V8_Fatal, c"index == arguments_.size()");
         while index
-            < WasmDecoder::<Decoder_NoValidationTag, 0>::num_locals(
-                decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
-            )
+            < <WasmDecoder<Decoder_NoValidationTag>>::num_locals(decoder as *const WasmDecoder<Decoder_NoValidationTag>)
         {
-            let type_ = WasmDecoder::<Decoder_NoValidationTag, 0>::local_type(
-                decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
+            let type_ = <WasmDecoder<Decoder_NoValidationTag>>::local_type(
+                decoder as *const WasmDecoder<Decoder_NoValidationTag>,
                 index,
             );
             let op: V<Any> = if !type_.base.is_defaultable() {
@@ -835,11 +832,11 @@ impl WasmInJsInliningInterface_f3d6 {
                 )
             };
             while index
-                < WasmDecoder::<Decoder_NoValidationTag, 0>::num_locals(
-                    decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
+                < <WasmDecoder<Decoder_NoValidationTag>>::num_locals(
+                    decoder as *const WasmDecoder<Decoder_NoValidationTag>,
                 )
-                && WasmDecoder::<Decoder_NoValidationTag, 0>::local_type(
-                    decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
+                && <WasmDecoder<Decoder_NoValidationTag>>::local_type(
+                    decoder as *const WasmDecoder<Decoder_NoValidationTag>,
                     index,
                 )
                 .op_eq(type_)
@@ -1348,13 +1345,13 @@ impl WasmInJsInliningInterface_f3d6 {
             return V::<Map>::Invalid();
         }
         let rtt_map = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 WasmTrustedInstanceData::managed_object_maps(
                     PipelineData::wasm_instance(Assembler_GraphVisitor_242c::data(Self::Asm(this)))
                         .internal_op_arrow_const_e867b()
                         .op_arrow(),
                 )
-                .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 ref_index.base.index,
             ),
             SourceLocation::CurrentIfDebug(),

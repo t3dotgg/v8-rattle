@@ -38,7 +38,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_c13d,
 };
 use crate::lib::__utility::pair::{pair_Handle_Object_ptr_i32, pair_Persistent_Value_ptr_i32};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_i32_T_443_64a3b};
 use crate::src::common::globals::{USE_DEFAULT_MINIMUM_CAPACITY, allocation_type, new_js_object_type};
 use crate::src::execution::isolate::Isolate;
@@ -400,11 +400,11 @@ pub static WeakSetsTest_WeakSet_Weakness_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_WeakSetsTest_WeakSet_Weakness_Test_test_info_() {
     *WeakSetsTest_WeakSet_Weakness_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1fd0_11fd0);
-        string::ctor_0(t_1.p(), c"WeakSetsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WeakSetsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WeakSet_Weakness".as_ptr(),
@@ -414,7 +414,7 @@ pub unsafe fn start_WeakSetsTest_WeakSet_Weakness_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/weaksets-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -653,11 +653,11 @@ pub static WeakSetsTest_WeakSet_Shrinking_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_WeakSetsTest_WeakSet_Shrinking_Test_test_info_() {
     *WeakSetsTest_WeakSet_Shrinking_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c13d);
-        string::ctor_0(t_1.p(), c"WeakSetsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WeakSetsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WeakSet_Shrinking".as_ptr(),
@@ -667,7 +667,7 @@ pub unsafe fn start_WeakSetsTest_WeakSet_Shrinking_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/weaksets-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -855,11 +855,11 @@ pub static WeakSetsTest_WeakSet_Regress2060a_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_WeakSetsTest_WeakSet_Regress2060a_Test_test_info_() {
     *WeakSetsTest_WeakSet_Regress2060a_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_51c9);
-            string::ctor_0(t_1.p(), c"WeakSetsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WeakSetsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"WeakSet_Regress2060a".as_ptr(),
@@ -869,7 +869,7 @@ pub unsafe fn start_WeakSetsTest_WeakSet_Regress2060a_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/objects/weaksets-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1062,11 +1062,11 @@ pub static WeakSetsTest_WeakSet_Regress2060b_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_WeakSetsTest_WeakSet_Regress2060b_Test_test_info_() {
     *WeakSetsTest_WeakSet_Regress2060b_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_c9b9_41e4dffb9497c9b9);
-            string::ctor_0(t_1.p(), c"WeakSetsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WeakSetsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"WeakSet_Regress2060b".as_ptr(),
@@ -1076,7 +1076,7 @@ pub unsafe fn start_WeakSetsTest_WeakSet_Regress2060b_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/objects/weaksets-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

@@ -29,7 +29,7 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/gtest-spi.h
 
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::{
     TestPartResult, TestPartResultArray, TestPartResultReporterInterface, TestPartResult_Type,
 };
@@ -93,5 +93,5 @@ impl ScopedFakeTestPartResultReporter {
 pub struct SingleFailureChecker {
     pub results_: *const TestPartResultArray,
     pub type_: TestPartResult_Type,
-    pub substr_: string,
+    pub substr_: basic_string<i8>,
 }

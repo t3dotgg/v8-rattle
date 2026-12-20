@@ -10,7 +10,7 @@
 
 use crate::lib::__algorithm::comp::__Cr___less_9257e;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::torque::copies::lib::__algorithm::make_heap::{__make_heap_b9ed, __make_heap_bd90};
 use crate::src::torque::copies::lib::__algorithm::sift_down::{__sift_down_9c0a, __sift_down_c1be};
 use crate::src::torque::copies::lib::__algorithm::sort_heap::{__sort_heap_2804, __sort_heap_7677};
@@ -18,13 +18,13 @@ use crate::src::torque::types::ObjectSlotKind;
 
 #[inline]
 pub unsafe fn __partial_sort_impl_86d7(
-    __first: *mut string,
-    __middle: *mut string,
-    __last: *mut string,
+    __first: *mut basic_string<i8>,
+    __middle: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
     __comp: *mut __Cr___less_9257e,
-) -> *mut string {
+) -> *mut basic_string<i8> {
     if __first == __middle {
-        return _IterOps__ClassicAlgPolicy::next::<*mut string>(__middle, __last);
+        return _IterOps__ClassicAlgPolicy::next::<*mut basic_string<i8>>(__middle, __last);
     }
     __make_heap_b9ed(__first, __middle, __comp);
     let len: isize = rt::ptr_diff(__middle, __first);
@@ -66,15 +66,15 @@ pub unsafe fn __partial_sort_impl_e5f2(
 
 #[inline]
 pub unsafe fn __partial_sort_1239(
-    __first: *mut string,
-    __middle: *mut string,
-    __last: *mut string,
+    __first: *mut basic_string<i8>,
+    __middle: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
     __comp: *mut __Cr___less_9257e,
-) -> *mut string {
+) -> *mut basic_string<i8> {
     if __first == __middle {
-        return _IterOps__ClassicAlgPolicy::next::<*mut string>(__middle, __last);
+        return _IterOps__ClassicAlgPolicy::next::<*mut basic_string<i8>>(__middle, __last);
     }
-    let last_iter: *mut string = __partial_sort_impl_86d7(__first, __middle, __last, __comp);
+    let last_iter: *mut basic_string<i8> = __partial_sort_impl_86d7(__first, __middle, __last, __comp);
     last_iter
 }
 

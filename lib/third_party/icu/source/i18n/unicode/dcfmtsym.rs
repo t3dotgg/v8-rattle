@@ -189,5 +189,5 @@ impl DecimalFormatSymbols {
     /// @internal
     pub const kApproximatelySignSymbol: DecimalFormatSymbols_ENumberFormatSymbol = 28;
     pub const kFormatSymbolCount: DecimalFormatSymbols_ENumberFormatSymbol =
-        (DecimalFormatSymbols::kExponentMultiplicationSymbol as i32 + 2) as u32;
+        (Self::kExponentMultiplicationSymbol as i32 + 2) as u32;
 }

@@ -223,8 +223,8 @@ impl GCInvoker_GCInvokerImpl {
                 config,
             );
         } else if {
-            rt::temp!(t_2, shared_ptr<TaskRunner, *mut TaskRunner>);
-            rt::temp!(t_3, shared_ptr<TaskRunner, *mut TaskRunner>);
+            rt::temp!(t_2, shared_ptr<TaskRunner>);
+            rt::temp!(t_3, shared_ptr<TaskRunner>);
             *t_2.p() = Platform::GetForegroundTaskRunner((*this).platform_);
             (*t_2.live()).__Cr_to_bool_const_8afed() && {
                 *t_3.p() = Platform::GetForegroundTaskRunner((*this).platform_);
@@ -250,8 +250,8 @@ impl GCInvoker_GCInvokerImpl {
 
     pub unsafe fn StartIncrementalGarbageCollection(this: *mut Self, config: GCConfig) {
         if {
-            rt::temp!(t_2, shared_ptr<TaskRunner, *mut TaskRunner>);
-            rt::temp!(t_3, shared_ptr<TaskRunner, *mut TaskRunner>);
+            rt::temp!(t_2, shared_ptr<TaskRunner>);
+            rt::temp!(t_3, shared_ptr<TaskRunner>);
             (*this).stack_support_ != heap_stack_support::kSupportsConservativeStackScan
                 && (!(*{
                     *t_2.p() = Platform::GetForegroundTaskRunner((*this).platform_);

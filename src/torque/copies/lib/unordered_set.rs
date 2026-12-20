@@ -10,14 +10,14 @@
 // From third_party/libc++/src/include/unordered_set
 
 use crate::lib::__hash_table::{
-    __Cr_op_ne_T_T_abc4b, __hash_const_iterator_3e32, __hash_const_iterator_670a,
-    __hash_const_iterator___hash_node_string_void_ptr_ptr, __hash_const_iterator_a7c4, __hash_const_iterator_b533,
-    __hash_const_iterator_ed97, __hash_table_6a05, __hash_table_Block_ptr_6073, __hash_table_UnionType_132e,
-    __hash_table_const_Macro_ptr_58cf, __hash_table_d3ae, __hash_table_string_e946,
+    __Cr_op_ne_T_T_abc4b, __hash_const_iterator, __hash_const_iterator_3e32, __hash_const_iterator_670a,
+    __hash_const_iterator_a7c4, __hash_const_iterator_b533, __hash_const_iterator_ed97, __hash_node_string_void_ptr,
+    __hash_table_6a05, __hash_table_Block_ptr_6073, __hash_table_UnionType_132e, __hash_table_const_Macro_ptr_58cf,
+    __hash_table_d3ae, __hash_table_string_e946,
 };
-use crate::lib::__utility::pair::pair;
+use crate::lib::__utility::pair::{pair, pair_9f05};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_set::{
     unordered_set_2d68, unordered_set_Block_ptr, unordered_set_UnionType_hash_UnionType,
     unordered_set_const_ClassType_ptr, unordered_set_const_Macro_ptr, unordered_set_string,
@@ -115,11 +115,8 @@ impl unordered_set_const_Macro_ptr {
 
 impl unordered_set_string {
     #[inline]
-    pub unsafe fn __Cr_insert_string_ref_1e412(
-        this: *mut Self,
-        __x: *const string,
-    ) -> pair<__hash_const_iterator___hash_node_string_void_ptr_ptr, bool> {
-        pair::<__hash_const_iterator___hash_node_string_void_ptr_ptr, bool>::__Cr_new_T_185_0b785(
+    pub unsafe fn __Cr_insert_string_ref_1e412(this: *mut Self, __x: *const basic_string<i8>) -> pair_9f05 {
+        pair_9f05::__Cr_new_T_185_0b785(
             __hash_table_string_e946::__Cr___emplace_unique_string_ref_string_ref_790_29ac6(
                 &raw mut (*this).__table_,
                 __x,
@@ -130,27 +127,31 @@ impl unordered_set_string {
     #[inline]
     pub unsafe fn __Cr_find_string_ref_const_95ebb(
         this: *const Self,
-        __k: *const string,
-    ) -> __hash_const_iterator___hash_node_string_void_ptr_ptr {
+        __k: *const basic_string<i8>,
+    ) -> __hash_const_iterator<*mut __hash_node_string_void_ptr> {
         __hash_table_string_e946::__Cr_find_string_string_ref_const_1813_84a75(&raw const (*this).__table_, __k)
     }
 
     #[inline]
-    pub unsafe fn contains_string_ref(this: *const Self, __k: *const string) -> bool {
-        __Cr_op_ne_T_T_abc4b::<string, string>(
+    pub unsafe fn contains_string_ref(this: *const Self, __k: *const basic_string<i8>) -> bool {
+        __Cr_op_ne_T_T_abc4b::<basic_string<i8>, basic_string<i8>>(
             Self::__Cr_find_string_ref_const_95ebb(this, __k),
             Self::__Cr_end_const_f7e45(this),
         )
     }
 
-    pub unsafe fn ctor_initializer_list_string(this: *mut Self, __il: initializer_list<string>) {
+    pub unsafe fn ctor_initializer_list_string(this: *mut Self, __il: initializer_list<basic_string<i8>>) {
         (*this).__table_ = __hash_table_string_e946::__Cr_new_b0c7b();
 
         Self::insert_const_string_ptr(this, __il.begin(), __il.end());
     }
 
     #[inline]
-    pub unsafe fn insert_const_string_ptr(this: *mut Self, mut __first: *const string, __last: *const string) {
+    pub unsafe fn insert_const_string_ptr(
+        this: *mut Self,
+        mut __first: *const basic_string<i8>,
+        __last: *const basic_string<i8>,
+    ) {
         while __first != __last {
             __hash_table_string_e946::__Cr___emplace_unique_string_ref_string_ref_790_29ac6(
                 &raw mut (*this).__table_,

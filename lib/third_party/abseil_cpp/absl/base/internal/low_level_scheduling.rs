@@ -18,7 +18,7 @@
 // From third_party/abseil-cpp/absl/base/internal/low_level_scheduling.h
 
 use crate::imports::CurrentThreadIdentityIfPresent;
-use crate::lib::__atomic::atomic::__atomic_base_i32_0;
+use crate::lib::__atomic::atomic::__Cr___atomic_base_65f19;
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 
 /// SchedulingGuard
@@ -57,11 +57,11 @@ impl SchedulingGuard {
             // The depth is accessed concurrently from other threads, so it must be
             // atomic, but it's only mutated from this thread, so we don't need an
             // atomic increment.
-            let old_val = __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+            let old_val = <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*identity).scheduler_state.scheduling_disabled_depth.base.base,
                 memory_order_relaxed,
             );
-            __atomic_base_i32_0::store(
+            <__Cr___atomic_base_65f19<i32>>::store(
                 &raw mut (*identity).scheduler_state.scheduling_disabled_depth.base.base,
                 old_val.wrapping_add(1),
                 memory_order_relaxed,
@@ -89,11 +89,11 @@ impl SchedulingGuard {
         // The depth is accessed concurrently from other threads, so it must be
         // atomic, but it's only mutated from this thread, so we don't need an atomic
         // decrement.
-        let old_val = __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+        let old_val = <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*identity).scheduler_state.scheduling_disabled_depth.base.base,
             memory_order_relaxed,
         );
-        __atomic_base_i32_0::store(
+        <__Cr___atomic_base_65f19<i32>>::store(
             &raw mut (*identity).scheduler_state.scheduling_disabled_depth.base.base,
             old_val.wrapping_sub(1),
             memory_order_relaxed,

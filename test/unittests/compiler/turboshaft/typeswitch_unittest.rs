@@ -8,7 +8,7 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_73c1};
 use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::__Cr_tuple_39ed7;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::common::globals::{allocation_type, branch_hint, kJSArgcReceiverSlots};
@@ -36,7 +36,7 @@ use crate::test_::unittests::compiler::turboshaft::reducer_test::{ReducerTest, T
 use crate::test_::unittests::copies::src::compiler::turboshaft::assembler::Assembler_VariableReducer;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TypeswitchTest;
 use crate::test_::unittests::test_utils::{
-    TestWithNativeContext, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
+    TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -132,9 +132,10 @@ impl TypeswitchTest_Simple_Test {
             this as *mut ReducerTest,
             2,
             &TypeswitchTest_Simple_Test_TestBody_Lambda {
-                isolate: TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext,
-                ),
+                isolate: WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
             },
         );
         let _test = rt::guard(test);
@@ -145,14 +146,18 @@ impl TypeswitchTest_Simple_Test {
         rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(
             ft,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             DirectHandle::<Code>::internal_new_T_674_f08ef(code),
             TestInstance::GetParameterCount(test).wrapping_sub(kJSArgcReceiverSlots),
         );
         // Smi
         let mut arg = DirectHandle::<Smi>::internal_new_T_674_f08ef(handle_Smi(
             Smi::FromInt(18),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         ));
         let mut res = FunctionTester::compiler_CallChecked_T_51_141d3::<Smi, Smi>(ft, arg);
         let _cmp = base_CmpEQImpl_T_T_424_52daf(18, res.internal_op_deref_const_d0b72().base.ToSmi().value());
@@ -161,17 +166,15 @@ impl TypeswitchTest_Simple_Test {
         let str_: *const i8 = c"Hello V8!".as_ptr();
         let mut res = FunctionTester::compiler_CallChecked_T_51_7b0ed::<String_, Smi>(
             ft,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::MakeString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                str_,
-            ),
+            TestWithIsolate::MakeString(this as *mut TestWithIsolate, str_),
         );
         let _cmp = CmpEQImpl_usize_i32(rt::strlen(str_), res.internal_op_deref_const_d0b72().base.ToSmi().value());
         rt::check!(_cmp, V8_Fatal, c"strlen(str) == (*res).ToSmi().value()");
         // Number (HeapNumber)
         let mut arg = DirectHandle::<HeapNumber>::internal_new_T_674_f08ef(FactoryBase::<Factory>::NewHeapNumber::<0>(
-            TestWithNativeContext::factory::<WithDefaultPlatformMixin<Test>>(this as *const TestWithNativeContext)
-                as *mut FactoryBase<Factory>,
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::factory::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ) as *mut FactoryBase<Factory>,
             3.14159,
         ));
         let mut res = FunctionTester::compiler_CallChecked_T_51_141d3::<HeapNumber, Smi>(ft, arg);
@@ -180,7 +183,9 @@ impl TypeswitchTest_Simple_Test {
         // BigInt
         // Unhandled case.
         let mut arg = DirectHandle::<BigInt>::internal_new_T_674_f08ef(BigInt::FromUint64_Isolate(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             1888,
             allocation_type::kYoung,
         ));
@@ -189,7 +194,9 @@ impl TypeswitchTest_Simple_Test {
         rt::check!(_cmp, V8_Fatal, c"0 == (*res).ToSmi().value()");
         // Handled case.
         arg = DirectHandle::<BigInt>::internal_new_T_674_f08ef(BigInt::FromUint64_Isolate(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             888,
             allocation_type::kYoung,
         ));
@@ -198,20 +205,22 @@ impl TypeswitchTest_Simple_Test {
         rt::check!(_cmp, V8_Fatal, c"1002 == (*res).ToSmi().value()");
         // Undefined
         let mut arg = DirectHandle::<Undefined>::internal_new_T_674_f08ef(
-            FactoryBase::<Factory>::internal_undefined_value_cd139(TestWithNativeContext::factory::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const TestWithNativeContext)
-                as *mut FactoryBase<Factory>),
+            FactoryBase::<Factory>::internal_undefined_value_cd139(WithInternalIsolateMixin::<
+                WithContextMixin<TestWithIsolate>,
+            >::factory::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ) as *mut FactoryBase<Factory>),
         );
         let mut res = FunctionTester::compiler_CallChecked_T_51_141d3::<Undefined, Smi>(ft, arg);
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1003, res.internal_op_deref_const_d0b72().base.ToSmi().value());
         rt::check!(_cmp, V8_Fatal, c"1003 == (*res).ToSmi().value()");
         // Unhandled
         let mut arg = DirectHandle::<Boolean>::internal_new_T_674_84c5b::<True>(
-            FactoryBase::<Factory>::internal_true_value_175bd(TestWithNativeContext::factory::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const TestWithNativeContext)
-                as *mut FactoryBase<Factory>),
+            FactoryBase::<Factory>::internal_true_value_175bd(WithInternalIsolateMixin::<
+                WithContextMixin<TestWithIsolate>,
+            >::factory::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ) as *mut FactoryBase<Factory>),
         );
         let mut res = FunctionTester::compiler_CallChecked_T_51_141d3::<Boolean, Smi>(ft, arg);
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, res.internal_op_deref_const_d0b72().base.ToSmi().value());
@@ -229,11 +238,11 @@ pub static TypeswitchTest_Simple_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_TypeswitchTest_Simple_Test_test_info_() {
     *TypeswitchTest_Simple_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_73c1);
-        string::ctor_0(t_1.p(), c"TypeswitchTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypeswitchTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Simple".as_ptr(),
@@ -243,7 +252,7 @@ pub unsafe fn start_TypeswitchTest_Simple_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/typeswitch-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

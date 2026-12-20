@@ -42,7 +42,7 @@ impl crate::include::cppgc::heap::Heap {
     /// \param options HeapOptions specifying various properties for the Heap.
     /// \returns a new Heap instance.
     pub unsafe fn Create(
-        mut platform: shared_ptr<Platform, *mut Platform>,
+        mut platform: shared_ptr<Platform>,
         options: *mut Heap_HeapOptions,
     ) -> __Cr_unique_ptr_Heap_f7447 {
         let _platform = rt::guard(&raw mut platform);
@@ -99,18 +99,14 @@ pub unsafe fn CheckConfig(config: GCConfig, marking_support: Heap_MarkingType, s
 }
 
 impl Heap {
-    pub unsafe fn ctor(
-        this: *mut Self,
-        mut platform: shared_ptr<Platform, *mut Platform>,
-        options: *mut Heap_HeapOptions,
-    ) {
+    pub unsafe fn ctor(this: *mut Self, mut platform: shared_ptr<Platform>, options: *mut Heap_HeapOptions) {
         let _platform = rt::guard(&raw mut platform);
         (*this).base_HeapBase.base_MoveListener.vptr = &raw const Heap_VTABLE.0.0.slots as *const rt::Table;
         (*this).base_Heap.vptr = &raw const Heap_VTABLE.0.1.slots as *const rt::Table;
         (*this).base_GarbageCollector.vptr = &raw const Heap_VTABLE.0.2.slots as *const rt::Table;
         HeapBase::ctor(
             this as *mut HeapBase,
-            shared_ptr::<Platform, *mut Platform>::__Cr_new_T_d58d3(platform),
+            <shared_ptr<Platform>>::__Cr_new_T_d58d3(platform),
             &raw const (*options).custom_spaces,
             (*options).stack_support,
             (*options).marking_support,
@@ -144,7 +140,7 @@ impl Heap {
         (*this).override_stack_state_ = __Cr_optional_15d95::<i32>::__Cr_new_fc009();
         rt::check!(
             !{
-                rt::temp!(t_2, shared_ptr<TaskRunner, *mut TaskRunner>);
+                rt::temp!(t_2, shared_ptr<TaskRunner>);
                 !((*options).marking_support == heap_marking_type::kAtomic
                     || (*{
                         let this_1 = (*this).base_HeapBase.platform_.op_arrow();
@@ -158,7 +154,7 @@ impl Heap {
         );
         rt::check!(
             !{
-                rt::temp!(t_4, shared_ptr<TaskRunner, *mut TaskRunner>);
+                rt::temp!(t_4, shared_ptr<TaskRunner>);
                 !((*options).sweeping_support == heap_sweeping_type::kAtomic
                     || (*{
                         let this_3 = (*this).base_HeapBase.platform_.op_arrow();

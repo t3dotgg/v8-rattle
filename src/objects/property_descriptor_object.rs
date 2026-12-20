@@ -15,7 +15,7 @@ use crate::src::objects::hole::TheHole;
 use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::struct_::Struct;
 use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_351e1};
-use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember_0861, TaggedMember_54d2};
+use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember};
 use crate::src::objects::union::{Union_Smi_57b0, Union_Smi_HeapNumber_912c};
 
 impl PropertyDescriptorObject {
@@ -30,15 +30,15 @@ impl PropertyDescriptorObject {
             &raw mut (*this).flags_,
             PropertyDescriptorObject_Flags::new(),
         );
-        TaggedMember_0861::internal_ctor_T_77_4f343::<TheHole>(
+        <TaggedMember<Union_Smi_HeapNumber_912c>>::internal_ctor_T_77_4f343::<TheHole>(
             &raw mut (*this).value_,
             AllocationWitness::roots(witness).the_hole_value(),
         );
-        TaggedMember_54d2::internal_ctor_T_77_4f343::<TheHole>(
+        <TaggedMember<Union_Smi_57b0>>::internal_ctor_T_77_4f343::<TheHole>(
             &raw mut (*this).get_,
             AllocationWitness::roots(witness).the_hole_value(),
         );
-        TaggedMember_54d2::internal_ctor_T_77_4f343::<TheHole>(
+        <TaggedMember<Union_Smi_57b0>>::internal_ctor_T_77_4f343::<TheHole>(
             &raw mut (*this).set_,
             AllocationWitness::roots(witness).the_hole_value(),
         );
@@ -55,7 +55,7 @@ impl PropertyDescriptorObject {
         value: internal_Tagged_351e1<Union_Smi_HeapNumber_912c, Tagged_Object>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_0861::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
+        <TaggedMember<Union_Smi_HeapNumber_912c>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
             &raw mut (*this).value_,
             &raw mut (*this).base.base,
             value,
@@ -69,7 +69,7 @@ impl PropertyDescriptorObject {
         value: internal_Tagged_351e1<Union_Smi_57b0, Tagged_Object>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_54d2::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
+        <TaggedMember<Union_Smi_57b0>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
             &raw mut (*this).get_,
             &raw mut (*this).base.base,
             value,
@@ -83,7 +83,7 @@ impl PropertyDescriptorObject {
         value: internal_Tagged_351e1<Union_Smi_57b0, Tagged_Object>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_54d2::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
+        <TaggedMember<Union_Smi_57b0>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
             &raw mut (*this).set_,
             &raw mut (*this).base.base,
             value,
@@ -97,9 +97,9 @@ impl PropertyDescriptorObject {
 pub struct PropertyDescriptorObject {
     pub base: Struct,
     pub flags_: SmiBitFieldMember<PropertyDescriptorObject_Flags>,
-    pub value_: TaggedMember_0861,
-    pub get_: TaggedMember_54d2,
-    pub set_: TaggedMember_54d2,
+    pub value_: TaggedMember<Union_Smi_HeapNumber_912c>,
+    pub get_: TaggedMember<Union_Smi_57b0>,
+    pub set_: TaggedMember<Union_Smi_57b0>,
 }
 
 #[repr(C)]

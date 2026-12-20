@@ -166,7 +166,7 @@ pub unsafe fn SetupCrossContextTest(
             let _context_scope = rt::guard(context_scope);
             rt::local!(src, __Cr_array_b7f31<i8, 30>);
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<30>(src),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<30>(src),
                 c"Object.prototype.id = %d".as_ptr(),
                 rt::va!(i),
             );
@@ -186,7 +186,7 @@ pub unsafe fn SetupCrossContextTest(
         for j in 0..n {
             let another_context = *LocalVector::<Context>::op_index(ret, j as usize);
             rt::local!(name, __Cr_array_b7f31<i8, 30>);
-            SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<30>(name), c"realm%d".as_ptr(), rt::va!(j));
+            SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<30>(name), c"realm%d".as_ptr(), rt::va!(j));
             rt::check!(
                 Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
                     Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const context))),
@@ -201,11 +201,7 @@ pub unsafe fn SetupCrossContextTest(
             );
             // Check that 'id' property matches the realm index.
             rt::local!(src, __Cr_array_b7f31<i8, 30>);
-            SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<30>(src),
-                c"realm%d.id".as_ptr(),
-                rt::va!(j),
-            );
+            SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<30>(src), c"realm%d.id".as_ptr(), rt::va!(j));
             let value = CompileRun(__Cr_array_b7f31::<i8, 30>::data(src));
             let _cmp = CmpEQImpl_i32_isize(
                 j,
@@ -229,7 +225,7 @@ pub unsafe fn SetupCrossContextTest(
             side_effect_type::kHasSideEffect,
         ));
         rt::local!(name, __Cr_array_b7f31<i8, 30>);
-        SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<30>(name), c"realm%d.f".as_ptr(), rt::va!(i));
+        SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<30>(name), c"realm%d.f".as_ptr(), rt::va!(i));
         Function::SetName(Local::<Function>::op_arrow(&raw const func), v8_str(__Cr_array_b7f31::<i8, 30>::data(name)));
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(

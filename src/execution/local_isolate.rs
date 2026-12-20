@@ -9,7 +9,7 @@ use crate::include::v8_platform::{Allocator, Allocator_vtable};
 use crate::include::v8_snapshot::StartupData;
 use crate::lib::__memory::unique_ptr::{unique_ptr_LocalLogger, unique_ptr_PersistentHandles};
 use crate::lib::__optional::optional::optional_MutexGuard;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::ast::ast_value_factory::AstStringConstants;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::mutex::Mutex;
@@ -144,14 +144,17 @@ impl LocalIsolate {
             GetCurrentStackPosition().wrapping_sub((*v8_flags.p()).stack_size.to_i32().wrapping_mul(KB) as usize)
         };
         (*this).bigint_processor_ = std::ptr::null_mut::<Processor>();
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).default_locale_, Isolate::DefaultLocale(isolate));
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+            &raw mut (*this).default_locale_,
+            Isolate::DefaultLocale(isolate),
+        );
     }
 
     pub unsafe fn dtor(this: *mut Self) {
         if !(*this).bigint_processor_.is_null() {
             Processor::Destroy((*this).bigint_processor_);
         }
-        string::__Cr_dtor_8796b(&raw mut (*this).default_locale_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).default_locale_);
         unique_ptr_LocalLogger::__Cr_dtor_e449d(&raw mut (*this).logger_);
         LocalHeap::dtor(&raw mut (*this).heap_);
     }
@@ -260,8 +263,8 @@ impl StackLimitCheck {
 
 impl LocalIsolate {
     /// WARNING: This might be out-of-sync with the main-thread.
-    pub unsafe fn DefaultLocale(this: *mut Self) -> *const string {
-        let res: *const string = if Self::is_main_thread(this) {
+    pub unsafe fn DefaultLocale(this: *mut Self) -> *const basic_string<i8> {
+        let res: *const basic_string<i8> = if Self::is_main_thread(this) {
             Isolate::DefaultLocale((*this).isolate_)
         } else {
             &raw const (*this).default_locale_
@@ -300,7 +303,7 @@ pub struct LocalIsolate {
     pub thread_id_: ThreadId,
     pub stack_limit_: usize,
     pub bigint_processor_: *mut Processor,
-    pub default_locale_: string,
+    pub default_locale_: basic_string<i8>,
 }
 
 impl rt::Destroy for LocalIsolate {

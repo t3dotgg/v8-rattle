@@ -27,7 +27,7 @@ use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_make_pair_T_T_525_9be21, pair_158c};
 use crate::lib::__vector::vector::{vector_Handle_FixedArray, vector_OneByteResource_ptr, vector_TwoByteResource_ptr};
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{
     CmpEQImpl_usize_usize, CmpGTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_74a09, base_CmpEQImpl_T_T_424_88ed3,
@@ -59,13 +59,14 @@ use crate::src::heap::safepoint::{GlobalSafepoint, SafepointScope, kGlobalSafepo
 use crate::src::init::v8::V8;
 use crate::src::libplatform::default_platform::PumpMessageLoop;
 use crate::src::numbers::hash_seed::HashSeed;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::heap_object::{
     HeapObject, IsConsString, IsExternalString_Tagged_HeapObject, IsInternalizedString_Tagged_HeapObject,
     IsSlicedString_Tagged_HeapObject,
 };
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
+use crate::src::objects::objects::Object;
 use crate::src::objects::string::{InternalizedString, StringShape, String_};
 use crate::src::objects::tagged::Tagged_Object;
 use crate::src::strings::string_hasher::StringHasher;
@@ -594,10 +595,10 @@ impl ExternalResourceFactory {
     ) -> *mut TwoByteResource {
         if copy {
             {
-                rt::temp!(t_1, UniqueArray<u16, *mut u16>);
+                rt::temp!(t_1, UniqueArray<u16>);
                 rt::temp!(t_2, unique_ptr_u16_array);
                 base_UniqueCopyOf_T_189_d3509::<u16>(t_1.p(), vector);
-                *t_2.p() = UniqueArray::<u16, *mut u16>::base_ReleaseData_a075d(t_1.live());
+                *t_2.p() = <UniqueArray<u16>>::base_ReleaseData_a075d(t_1.live());
                 vector = base_VectorOf_T_usize_249_a1b3f::<u16>(
                     unique_ptr_u16_array::__Cr_release_abd2b(t_2.live()),
                     vector.size(),
@@ -959,11 +960,11 @@ pub static SharedStringsTest_StringShare_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_SharedStringsTest_StringShare_Test_test_info_() {
     *SharedStringsTest_StringShare_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d7d3);
-        string::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StringShare".as_ptr(),
@@ -973,7 +974,7 @@ pub unsafe fn start_SharedStringsTest_StringShare_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1096,11 +1097,11 @@ pub static SharedStringsTest_SharedStringInGlobalHandle_Test_test_info_: rt::Lat
 
 pub unsafe fn start_SharedStringsTest_SharedStringInGlobalHandle_Test_test_info_() {
     *SharedStringsTest_SharedStringInGlobalHandle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b055);
-        string::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SharedStringInGlobalHandle".as_ptr(),
@@ -1110,7 +1111,7 @@ pub unsafe fn start_SharedStringsTest_SharedStringInGlobalHandle_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1404,11 +1405,11 @@ pub static SharedStringsTest_SharedStringInClientGlobalHandle_Test_test_info_: r
 
 pub unsafe fn start_SharedStringsTest_SharedStringInClientGlobalHandle_Test_test_info_() {
     *SharedStringsTest_SharedStringInClientGlobalHandle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f796);
-        string::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SharedStringInClientGlobalHandle".as_ptr(),
@@ -1418,7 +1419,7 @@ pub unsafe fn start_SharedStringsTest_SharedStringInClientGlobalHandle_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1556,9 +1557,9 @@ impl ClientIsolateThreadForPagePromotions {
                 V8_Fatal,
                 c"heap->SharedHeapContains(**shared_string_)"
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 young_object.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 0,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     (*(*this).shared_string_).internal_op_deref_const_a21ff().base.base,
@@ -1588,9 +1589,9 @@ impl ClientIsolateThreadForPagePromotions {
             rt::check!(_cmp, V8_Fatal, c"young_object_address == young_object->address()");
             // Since the GC promoted that string into shared heap, it also needs to
             // create an OLD_TO_SHARED slot.
-            let slot = TaggedArrayBase_FixedArray_Object::internal_RawFieldOfFirstElement_const_04709(
+            let slot = <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
                 young_object.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
+                    as *const TaggedArrayBase<FixedArray, Object>,
             );
             rt::check!(RememberedSet::<3>::Contains(MutablePage::FromHeapObject(i_client, young_object.internal_op_deref_const_6bcd5().base), slot.base.address()), V8_Fatal, c"RememberedSet<OLD_TO_SHARED>::Contains( MutablePage::FromHeapObject(i_client, *young_object), slot.address())");
         }
@@ -1725,11 +1726,11 @@ pub static SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test_t
 
 pub unsafe fn start_SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test_test_info_() {
     *SharedStringsTest_RegisterOldToSharedForPromotedPageFromClient_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0f83);
-        string::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RegisterOldToSharedForPromotedPageFromClient".as_ptr(),
@@ -1739,7 +1740,7 @@ pub unsafe fn start_SharedStringsTest_RegisterOldToSharedForPromotedPageFromClie
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1928,11 +1929,11 @@ pub static SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringI
 pub unsafe fn start_SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test_test_info_()
  {
     *SharedStringsTest_RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_105a);
-        string::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RegisterOldToSharedForPromotedPageFromClientDuringIncrementalMarking".as_ptr(),
@@ -1942,7 +1943,7 @@ pub unsafe fn start_SharedStringsTest_RegisterOldToSharedForPromotedPageFromClie
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2094,8 +2095,8 @@ impl ClientIsolateThreadForRetainingByRememberedSet {
                 V8_Fatal,
                 c"heap->SharedHeapContains(*shared_string)"
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                young_object.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                young_object.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 0,
                 Tagged_Object::new_TaggedImpl_1_usize(shared_string.internal_op_deref_const_a21ff().base.base),
                 kDefaultMode,
@@ -2152,8 +2153,8 @@ impl ClientIsolateThreadForRetainingByRememberedSet {
             }
             // Since the GC promoted that string into shared heap, it also needs to
             // create an OLD_TO_SHARED slot.
-            let slot = TaggedArrayBase_FixedArray_Object::internal_RawFieldOfFirstElement_const_04709(
-                young_object.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            let slot = <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
+                young_object.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             );
             rt::check!(RememberedSet::<3>::Contains(MutablePage::FromHeapObject(i_client, young_object.internal_op_deref_const_a21ff().base), slot.base.address()), V8_Fatal, c"RememberedSet<OLD_TO_SHARED>::Contains( MutablePage::FromHeapObject(i_client, *young_object), slot.address())");
         }
@@ -2368,11 +2369,11 @@ pub static SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test_test
 
 pub unsafe fn start_SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test_test_info_() {
     *SharedStringsTest_SharedObjectRetainedByClientRememberedSet_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8ce7_76073c4e62888ce7);
-        string::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SharedObjectRetainedByClientRememberedSet".as_ptr(),
@@ -2382,7 +2383,7 @@ pub unsafe fn start_SharedStringsTest_SharedObjectRetainedByClientRememberedSet_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2669,11 +2670,11 @@ pub static SharedStringsTest_Regress1424955_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_SharedStringsTest_Regress1424955_Test_test_info_() {
     *SharedStringsTest_Regress1424955_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b493);
-        string::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regress1424955".as_ptr(),
@@ -2683,7 +2684,7 @@ pub unsafe fn start_SharedStringsTest_Regress1424955_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2990,11 +2991,11 @@ pub static SharedStringsTest_ConservativePinningScopeInClientIsolate_Test_test_i
 
 pub unsafe fn start_SharedStringsTest_ConservativePinningScopeInClientIsolate_Test_test_info_() {
     *SharedStringsTest_ConservativePinningScopeInClientIsolate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1134_31134);
-        string::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConservativePinningScopeInClientIsolate".as_ptr(),
@@ -3004,7 +3005,7 @@ pub unsafe fn start_SharedStringsTest_ConservativePinningScopeInClientIsolate_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3189,11 +3190,11 @@ pub static SharedStringsTest_InternalizeWithoutSharedStringTable_Test_test_info_
 
 pub unsafe fn start_SharedStringsTest_InternalizeWithoutSharedStringTable_Test_test_info_() {
     *SharedStringsTest_InternalizeWithoutSharedStringTable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9dcf_69dcf);
-        string::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InternalizeWithoutSharedStringTable".as_ptr(),
@@ -3203,7 +3204,7 @@ pub unsafe fn start_SharedStringsTest_InternalizeWithoutSharedStringTable_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3399,11 +3400,11 @@ pub static SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test_test
 
 pub unsafe fn start_SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test_test_info_() {
     *SharedStringsTest_InternalizeSharedWithoutSharedStringTable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b7c3);
-        string::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InternalizeSharedWithoutSharedStringTable".as_ptr(),
@@ -3413,7 +3414,7 @@ pub unsafe fn start_SharedStringsTest_InternalizeSharedWithoutSharedStringTable_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3700,11 +3701,11 @@ pub static SharedStringsTest_LookupSharedWithoutSharedStringTable_Test_test_info
 
 pub unsafe fn start_SharedStringsTest_LookupSharedWithoutSharedStringTable_Test_test_info_() {
     *SharedStringsTest_LookupSharedWithoutSharedStringTable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2a90);
-        string::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LookupSharedWithoutSharedStringTable".as_ptr(),
@@ -3714,7 +3715,7 @@ pub unsafe fn start_SharedStringsTest_LookupSharedWithoutSharedStringTable_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3865,11 +3866,11 @@ pub static SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test_test
 
 pub unsafe fn start_SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test_test_info_() {
     *SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9ff3);
-        string::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExternalizeSharedWithoutSharedStringTable".as_ptr(),
@@ -3879,7 +3880,7 @@ pub unsafe fn start_SharedStringsTest_ExternalizeSharedWithoutSharedStringTable_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/strings/shared-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

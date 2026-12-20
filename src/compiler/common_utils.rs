@@ -15,7 +15,9 @@ use crate::src::handles::handles::Handle;
 use crate::src::handles::maybe_handles::MaybeHandle;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::local_factory::LocalFactory;
-use crate::src::objects::string::{SeqOneByteString, SeqTwoByteString, SharedStringAccessGuardIfNeeded, String_};
+use crate::src::objects::string::{
+    ConsString, SeqOneByteString, SeqTwoByteString, SharedStringAccessGuardIfNeeded, String_,
+};
 
 /// Concatenates {left} and {right}. The result is fairly similar to creating a
 /// new ConsString with {left} and {right} and then flattening it, which we don't
@@ -64,6 +66,7 @@ pub unsafe fn ConcatenateStrings(
         // thread with a total string length shorter than ConsString::kMinLength, as
         // that code path won't handle ThinStrings. If we're on a background thread,
         // we cannot prevent the main thread from turning our strings thin.
+        const { assert!(ConsString::kMinLength <= 100) };
         return MaybeHandle::<String_>::new_T_39::<String_>(FactoryBase::<LocalFactory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_fb17b(LocalIsolate::factory(JSHeapBroker::local_isolate_or_isolate(broker)) as *mut FactoryBase<LocalFactory>, left, right, allocation_type::kOld).ToHandleChecked());
     }
     // If one of the string is not in readonly space, then we need a

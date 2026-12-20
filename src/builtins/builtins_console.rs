@@ -9,7 +9,7 @@ use crate::include::v8_callbacks::{LogEventStatus, kEnd, kLog, kStart};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::stack::stack_State;
+use crate::lib::stack::__Cr_stack_State_3e492;
 use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::V8_Fatal;
@@ -73,19 +73,19 @@ pub unsafe fn Formatter(isolate: *mut Isolate, args: *mut BuiltinArguments, mut 
     if (*args).length() < index.wrapping_add(2) || !IsString((*args).op_index(index)) {
         return true;
     }
-    let mut states = stack_State::new();
+    let mut states = __Cr_stack_State_3e492::new();
     let _states = rt::guard(&raw mut states);
     let _scope = rt::scoped(HandleScope::new(isolate));
     let percent = FactoryBase::<Factory>::internal_percent_sign_string_3164e(
         Isolate::factory(isolate) as *mut FactoryBase<Factory>
     );
-    stack_State::__Cr_push_T_13e19::<32>(
+    __Cr_stack_State_3e492::__Cr_push_T_13e19::<32>(
         &raw mut states,
         &mut Formatter_State { str_: (*args).at::<String_>(index), off: 0 },
     );
     index = index.wrapping_add(1);
-    while !stack_State::__Cr_empty_const_a3607(&raw const states) && index < (*args).length() {
-        let state = stack_State::__Cr_top_f4e57::<32>(&raw mut states);
+    while !__Cr_stack_State_3e492::__Cr_empty_const_a3607(&raw const states) && index < (*args).length() {
+        let state = __Cr_stack_State_3e492::__Cr_top_f4e57::<32>(&raw mut states);
         (*state).off = String_::IndexOf(
             isolate,
             DirectHandle::<String_>::internal_new_T_674_f08ef((*state).str_),
@@ -96,7 +96,7 @@ pub unsafe fn Formatter(isolate: *mut Isolate, args: *mut BuiltinArguments, mut 
             || (*state).off
                 == (String_::length((*state).str_.internal_op_arrow_const_e867b().op_arrow()) as i32).wrapping_sub(1)
         {
-            stack_State::__Cr_pop_60571::<32>(&raw mut states);
+            __Cr_stack_State_3e492::__Cr_pop_60571::<32>(&raw mut states);
             continue;
         }
         let mut current = (*args).at::<Object>(index);
@@ -160,7 +160,7 @@ pub unsafe fn Formatter(isolate: *mut Isolate, args: *mut BuiltinArguments, mut 
             }
             // Recurse into string results from type conversions, as they
             // can themselves contain formatting specifiers.
-            stack_State::__Cr_push_T_13e19::<32>(
+            __Cr_stack_State_3e492::__Cr_push_T_13e19::<32>(
                 &raw mut states,
                 &mut Formatter_State {
                     str_: internal_Cast_T_SourceLocation_520_d4b93::<Object, String_>(
@@ -215,8 +215,8 @@ pub struct Formatter_State {
 /// the console context and its name.
 pub type Enum = u32;
 pub const CONSOLE_CONTEXT_ID_INDEX: Enum = Context::MIN_CONTEXT_SLOTS;
-pub const CONSOLE_CONTEXT_NAME_INDEX: Enum = 3;
-pub const CONSOLE_CONTEXT_SLOTS: Enum = 4;
+pub const CONSOLE_CONTEXT_NAME_INDEX: Enum = CONSOLE_CONTEXT_ID_INDEX + 1;
+pub const CONSOLE_CONTEXT_SLOTS: Enum = CONSOLE_CONTEXT_NAME_INDEX + 1;
 
 pub unsafe fn ConsoleCall(isolate: *mut Isolate, args: *const BuiltinArguments, func: rt::MemberFn) {
     if Isolate::is_execution_terminating(isolate) {
@@ -360,10 +360,9 @@ pub unsafe fn Builtin_Impl_ConsoleClear(args: BuiltinArguments, isolate: *mut Is
                 as unsafe fn(*mut ConsoleDelegate, *const ConsoleCallArguments, *const ConsoleContext),
         ),
     );
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -378,10 +377,9 @@ pub unsafe fn Builtin_Impl_ConsoleCount(args: BuiltinArguments, isolate: *mut Is
                 as unsafe fn(*mut ConsoleDelegate, *const ConsoleCallArguments, *const ConsoleContext),
         ),
     );
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -396,10 +394,9 @@ pub unsafe fn Builtin_Impl_ConsoleCountReset(args: BuiltinArguments, isolate: *m
                 as unsafe fn(*mut ConsoleDelegate, *const ConsoleCallArguments, *const ConsoleContext),
         ),
     );
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -414,10 +411,9 @@ pub unsafe fn Builtin_Impl_ConsoleDir(args: BuiltinArguments, isolate: *mut Isol
                 as unsafe fn(*mut ConsoleDelegate, *const ConsoleCallArguments, *const ConsoleContext),
         ),
     );
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -432,10 +428,9 @@ pub unsafe fn Builtin_Impl_ConsoleDirXml(args: BuiltinArguments, isolate: *mut I
                 as unsafe fn(*mut ConsoleDelegate, *const ConsoleCallArguments, *const ConsoleContext),
         ),
     );
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -450,10 +445,9 @@ pub unsafe fn Builtin_Impl_ConsoleGroupEnd(args: BuiltinArguments, isolate: *mut
                 as unsafe fn(*mut ConsoleDelegate, *const ConsoleCallArguments, *const ConsoleContext),
         ),
     );
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -468,10 +462,9 @@ pub unsafe fn Builtin_Impl_ConsoleProfile(args: BuiltinArguments, isolate: *mut 
                 as unsafe fn(*mut ConsoleDelegate, *const ConsoleCallArguments, *const ConsoleContext),
         ),
     );
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -486,10 +479,9 @@ pub unsafe fn Builtin_Impl_ConsoleProfileEnd(args: BuiltinArguments, isolate: *m
                 as unsafe fn(*mut ConsoleDelegate, *const ConsoleCallArguments, *const ConsoleContext),
         ),
     );
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -504,10 +496,9 @@ pub unsafe fn Builtin_Impl_ConsoleTable(args: BuiltinArguments, isolate: *mut Is
                 as unsafe fn(*mut ConsoleDelegate, *const ConsoleCallArguments, *const ConsoleContext),
         ),
     );
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -569,10 +560,9 @@ pub unsafe fn Builtin_Impl_ConsoleDebug(mut args: BuiltinArguments, isolate: *mu
                 as unsafe fn(*mut ConsoleDelegate, *const ConsoleCallArguments, *const ConsoleContext),
         ),
     );
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -592,10 +582,9 @@ pub unsafe fn Builtin_Impl_ConsoleError(mut args: BuiltinArguments, isolate: *mu
                 as unsafe fn(*mut ConsoleDelegate, *const ConsoleCallArguments, *const ConsoleContext),
         ),
     );
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -615,10 +604,9 @@ pub unsafe fn Builtin_Impl_ConsoleGroup(mut args: BuiltinArguments, isolate: *mu
                 as unsafe fn(*mut ConsoleDelegate, *const ConsoleCallArguments, *const ConsoleContext),
         ),
     );
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -638,10 +626,9 @@ pub unsafe fn Builtin_Impl_ConsoleGroupCollapsed(mut args: BuiltinArguments, iso
                 as unsafe fn(*mut ConsoleDelegate, *const ConsoleCallArguments, *const ConsoleContext),
         ),
     );
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -661,10 +648,9 @@ pub unsafe fn Builtin_Impl_ConsoleInfo(mut args: BuiltinArguments, isolate: *mut
                 as unsafe fn(*mut ConsoleDelegate, *const ConsoleCallArguments, *const ConsoleContext),
         ),
     );
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -684,10 +670,9 @@ pub unsafe fn Builtin_Impl_ConsoleLog(mut args: BuiltinArguments, isolate: *mut 
                 as unsafe fn(*mut ConsoleDelegate, *const ConsoleCallArguments, *const ConsoleContext),
         ),
     );
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -707,10 +692,9 @@ pub unsafe fn Builtin_Impl_ConsoleTrace(mut args: BuiltinArguments, isolate: *mu
                 as unsafe fn(*mut ConsoleDelegate, *const ConsoleCallArguments, *const ConsoleContext),
         ),
     );
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -730,10 +714,9 @@ pub unsafe fn Builtin_Impl_ConsoleWarn(mut args: BuiltinArguments, isolate: *mut
                 as unsafe fn(*mut ConsoleDelegate, *const ConsoleCallArguments, *const ConsoleContext),
         ),
     );
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -760,10 +743,9 @@ pub unsafe fn Builtin_Impl_ConsoleAssert(mut args: BuiltinArguments, isolate: *m
                 as unsafe fn(*mut ConsoleDelegate, *const ConsoleCallArguments, *const ConsoleContext),
         ),
     );
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -786,10 +768,9 @@ pub unsafe fn Builtin_Impl_ConsoleTime(args: BuiltinArguments, isolate: *mut Iso
                 as unsafe fn(*mut ConsoleDelegate, *const ConsoleCallArguments, *const ConsoleContext),
         ),
     );
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -812,10 +793,9 @@ pub unsafe fn Builtin_Impl_ConsoleTimeEnd(args: BuiltinArguments, isolate: *mut 
                 as unsafe fn(*mut ConsoleDelegate, *const ConsoleCallArguments, *const ConsoleContext),
         ),
     );
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -838,10 +818,9 @@ pub unsafe fn Builtin_Impl_ConsoleTimeLog(args: BuiltinArguments, isolate: *mut 
                 as unsafe fn(*mut ConsoleDelegate, *const ConsoleCallArguments, *const ConsoleContext),
         ),
     );
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -863,10 +842,9 @@ pub unsafe fn Builtin_Impl_ConsoleTimeStamp(args: BuiltinArguments, isolate: *mu
                 as unsafe fn(*mut ConsoleDelegate, *const ConsoleCallArguments, *const ConsoleContext),
         ),
     );
-    let isolate_2 = isolate;
-    if Isolate::has_exception(isolate_2) {
+    if Isolate::has_exception(isolate) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -932,12 +910,11 @@ pub unsafe fn Builtin_Impl_ConsoleContext(args: BuiltinArguments, isolate: *mut 
         FactoryBase::<Factory>::internal_anonymous_string_3dda5(factory as *mut FactoryBase<Factory>),
     );
     if args.length() > 1 {
-        let isolate_2 = isolate;
         if !Object::ToString_Object_Handle(isolate, args.at::<Object>(1))
             .internal_To_T_const_85_50569(&raw mut context_name)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
     }

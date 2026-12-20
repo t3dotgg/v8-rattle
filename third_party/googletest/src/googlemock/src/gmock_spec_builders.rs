@@ -33,7 +33,7 @@ use crate::copies::lib::__ostream::basic_ostream::{
     op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
 };
 use crate::imports::{_Exit, cerr, cout};
-use crate::lib::__iterator::wrap_iter::{__wrap_iter_7f91, op_eq_194};
+use crate::lib::__iterator::wrap_iter::{__wrap_iter, op_eq_194};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::shared_ptr::{__Cr_op_eq_T_mutrtcvoid_1005_5d793, shared_ptr};
 use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
@@ -52,7 +52,7 @@ use crate::lib::map::{
 use crate::lib::set::set_UntypedFunctionMockerBase_ptr;
 use crate::lib::sstream::{ostringstream, stringstream};
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690, op_eq_i8_char_traits_i8_allocator_i8, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690, op_eq_i8_char_traits_i8_allocator_i8,
 };
 use crate::lib::unordered_map::unordered_map_usize_CallReaction;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_cardinalities::Cardinality;
@@ -77,12 +77,12 @@ use crate::third_party::googletest::src::googletest::src::gtest_port::FormatFile
 
 pub static g_gmock_mutex: rt::Global<MutexBase> = rt::Global::zeroed();
 
-pub unsafe fn LogWithLocation(severity: LogSeverity, file: *const i8, line: i32, message: *const string) {
+pub unsafe fn LogWithLocation(severity: LogSeverity, file: *const i8, line: i32, message: *const basic_string<i8>) {
     rt::local!(s, ostringstream);
     ostringstream::ctor(s);
     let _s = rt::guard(s);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         FormatFileLocation(t_1.p(), file, line);
         ostream::__Cr_op_shl_fn_54236(
             op_shl_i8_char_traits_i8_allocator_i8(
@@ -96,7 +96,7 @@ pub unsafe fn LogWithLocation(severity: LogSeverity, file: *const i8, line: i32,
         );
     }
     {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         ostringstream::str__const(t_2.p(), s);
         Log(severity, t_2.live(), 0);
     }
@@ -105,12 +105,12 @@ pub unsafe fn LogWithLocation(severity: LogSeverity, file: *const i8, line: i32,
 impl ExpectationBase {
     /// source_text is the EXPECT_CALL(...) source that created this Expectation.
     /// Constructs an ExpectationBase object.
-    pub unsafe fn ctor(this: *mut Self, a_file: *const i8, a_line: i32, a_source_text: *const string) {
+    pub unsafe fn ctor(this: *mut Self, a_file: *const i8, a_line: i32, a_source_text: *const basic_string<i8>) {
         (*this).vptr = &raw const ExpectationBase_VTABLE.0.0.slots as *const rt::Table;
         (*this).file_ = a_file;
         (*this).line_ = a_line;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).source_text_, a_source_text);
-        string::ctor(&raw mut (*this).description_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).source_text_, a_source_text);
+        <basic_string<i8>>::ctor(&raw mut (*this).description_);
         (*this).cardinality_specified_ = false;
         (*this).cardinality_ = Exactly(1);
         ExpectationSet::ctor(&raw mut (*this).immediate_prerequisites_);
@@ -132,8 +132,8 @@ impl ExpectationBase {
         vector_const_void_ptr::__Cr_dtor_6810b(&raw mut (*this).untyped_actions_);
         ExpectationSet::dtor(&raw mut (*this).immediate_prerequisites_);
         Cardinality::dtor(&raw mut (*this).cardinality_);
-        string::__Cr_dtor_8796b(&raw mut (*this).description_);
-        string::__Cr_dtor_8796b(&raw mut (*this).source_text_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).description_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).source_text_);
     }
 
     /// Explicitly specifies the cardinality of this expectation.  Used
@@ -359,7 +359,7 @@ impl ExpectationBase {
             }
             op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c".".as_ptr());
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 stringstream::str__const(t_1.p(), ss);
                 Log(kWarning, t_1.live(), -1);
             } // -1 means "don't print stack trace".
@@ -370,8 +370,8 @@ impl ExpectationBase {
     pub unsafe fn UntypedTimes(this: *mut Self, a_cardinality: *const Cardinality) {
         if (*this).last_clause_ == Self::kTimes {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_1.p(),
                     c".Times() cannot appear more than once in an EXPECT_CALL().".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -380,9 +380,9 @@ impl ExpectationBase {
             }
         } else {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 Self::ExpectSpecProperty(this, ((*this).last_clause_ as i32) < Self::kTimes as i32, {
-                    string::ctor_0(t_2.p(), c".Times() may only appear *before* .InSequence(), .WillOnce(), .WillRepeatedly(), or .RetiresOnSaturation(), not after.".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c".Times() may only appear *before* .InSequence(), .WillOnce(), .WillRepeatedly(), or .RetiresOnSaturation(), not after.".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 });
             }
@@ -401,7 +401,7 @@ pub unsafe fn start_g_gmock_implicit_sequence() {
 
 /// Reports an uninteresting call (whose description is in msg) in the
 /// manner specified by 'reaction'.
-pub unsafe fn ReportUninterestingCall(reaction: CallReaction, msg: *const string) {
+pub unsafe fn ReportUninterestingCall(reaction: CallReaction, msg: *const basic_string<i8>) {
     // Include a stack trace only if --gmock_verbose=info is specified.
     let stack_frames_to_skip: i32 =
         if op_eq_i8_char_traits_i8_allocator_i8(FLAGS_gmock_verbose.p(), kInfoVerbosity.p() as *const i8) {
@@ -414,7 +414,7 @@ pub unsafe fn ReportUninterestingCall(reaction: CallReaction, msg: *const string
             Log(kInfo, msg, stack_frames_to_skip);
         }
         kWarn => {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_1.p(), msg, c"\nNOTE: You can safely ignore the above warning unless this call should not happen.  Do not suppress it by adding an EXPECT_CALL() if you don't mean to enforce the call.  See https://github.com/google/googletest/blob/main/docs/gmock_cook_book.md#knowing-when-to-expect-useoncall for details.\n".as_ptr());
             Log(kWarning, t_1.live(), stack_frames_to_skip);
         }
@@ -483,13 +483,13 @@ impl UntypedFunctionMockerBase {
             GTestMutexLock::ctor(l, g_gmock_mutex.p());
             let _l = rt::guard(l);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 Assert(
                     !(*this).mock_obj_.is_null(),
                     c"../../third_party/googletest/src/googlemock/src/gmock-spec-builders.cc".as_ptr(),
                     343,
                     {
-                        string::ctor_0(t_1.p(), c"MockObject() must not be called before RegisterOwner() or SetOwnerAndName() has been called.".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_1.p(), c"MockObject() must not be called before RegisterOwner() or SetOwnerAndName() has been called.".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_1.live()
                     },
                 );
@@ -509,13 +509,13 @@ impl UntypedFunctionMockerBase {
             GTestMutexLock::ctor(l, g_gmock_mutex.p());
             let _l = rt::guard(l);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 Assert(
                     !(*this).name_.is_null(),
                     c"../../third_party/googletest/src/googlemock/src/gmock-spec-builders.cc".as_ptr(),
                     360,
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_1.p(),
                             c"Name() must not be called before SetOwnerAndName() has been called.".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -534,10 +534,10 @@ impl UntypedFunctionMockerBase {
     pub unsafe fn GetHandleOf(ret: *mut Expectation, this: *mut Self, exp: *mut ExpectationBase) {
         // See the definition of untyped_expectations_ for why access to it
         // is unprotected here.
-        let mut it = __wrap_iter_7f91::new_T_56(vector_shared_ptr_ExpectationBase::begin(
-            &raw mut (*this).untyped_expectations_,
-        ));
-        while !op_eq_194::<shared_ptr<ExpectationBase, *mut ExpectationBase>>(
+        let mut it = __wrap_iter::<*const shared_ptr<ExpectationBase>>::new_T_56(
+            vector_shared_ptr_ExpectationBase::begin(&raw mut (*this).untyped_expectations_),
+        );
+        while !op_eq_194::<shared_ptr<ExpectationBase>>(
             it,
             vector_shared_ptr_ExpectationBase::end(&raw mut (*this).untyped_expectations_),
         ) {
@@ -545,12 +545,12 @@ impl UntypedFunctionMockerBase {
                 Expectation::ctor_shared_ptr_ExpectationBase_ref(ret, it.op_deref());
                 return;
             }
-            __wrap_iter_7f91::__Cr_op_inc_9f5ff(&raw mut it);
+            __wrap_iter::<*const shared_ptr<ExpectationBase>>::__Cr_op_inc_9f5ff(&raw mut it);
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Assert(false, c"../../third_party/googletest/src/googlemock/src/gmock-spec-builders.cc".as_ptr(), 380, {
-                string::ctor_0(t_1.p(), c"Cannot find expectation.".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"Cannot find expectation.".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -563,10 +563,10 @@ impl UntypedFunctionMockerBase {
     pub unsafe fn VerifyAndClearExpectationsLocked(this: *mut Self) -> bool {
         MutexBase::AssertHeld(g_gmock_mutex.p());
         let mut expectations_met = true;
-        let mut it = __wrap_iter_7f91::new_T_56(vector_shared_ptr_ExpectationBase::begin(
-            &raw mut (*this).untyped_expectations_,
-        ));
-        while !op_eq_194::<shared_ptr<ExpectationBase, *mut ExpectationBase>>(
+        let mut it = __wrap_iter::<*const shared_ptr<ExpectationBase>>::new_T_56(
+            vector_shared_ptr_ExpectationBase::begin(&raw mut (*this).untyped_expectations_),
+        );
+        while !op_eq_194::<shared_ptr<ExpectationBase>>(
             it,
             vector_shared_ptr_ExpectationBase::end(&raw mut (*this).untyped_expectations_),
         ) {
@@ -583,7 +583,7 @@ impl UntypedFunctionMockerBase {
                 let _ss = rt::guard(ss);
                 let expectation_name = ExpectationBase::GetDescription(untyped_expectation);
                 op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"Actual function ".as_ptr());
-                if !string::__Cr_empty_const_672c8(expectation_name) {
+                if !<basic_string<i8>>::__Cr_empty_const_672c8(expectation_name) {
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_i8_char_traits_i8_allocator_i8(
                             op_shl_char_traits_i8_i8_ptr((ss as *mut u8).add(16) as *mut ostream, c"\"".as_ptr()),
@@ -611,7 +611,7 @@ impl UntypedFunctionMockerBase {
                 );
                 ExpectationBase::DescribeCallCountTo(untyped_expectation, (ss as *mut u8).add(16) as *mut ostream);
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     Expect(
                         false,
                         ExpectationBase::file(untyped_expectation),
@@ -623,7 +623,7 @@ impl UntypedFunctionMockerBase {
                     );
                 }
             }
-            __wrap_iter_7f91::__Cr_op_inc_9f5ff(&raw mut it);
+            __wrap_iter::<*const shared_ptr<ExpectationBase>>::__Cr_op_inc_9f5ff(&raw mut it);
         }
         // Deleting our expectations may trigger other mock objects to be deleted, for
         // example if an action contains a reference counted smart pointer to that
@@ -662,8 +662,8 @@ pub struct MockObjectState {
     /// invoked on this mock object.
     pub first_used_file: *const i8,
     pub first_used_line: i32,
-    pub first_used_test_suite: string,
-    pub first_used_test: string,
+    pub first_used_test_suite: basic_string<i8>,
+    pub first_used_test: basic_string<i8>,
     /// true if and only if it's OK to leak the object.
     pub leakable: bool,
     /// All registered methods of the object.
@@ -674,16 +674,16 @@ impl MockObjectState {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         set_UntypedFunctionMockerBase_ptr::__Cr_dtor_573f9(&raw mut (*this).function_mockers);
-        string::__Cr_dtor_8796b(&raw mut (*this).first_used_test);
-        string::__Cr_dtor_8796b(&raw mut (*this).first_used_test_suite);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).first_used_test);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).first_used_test_suite);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         (*this).first_used_file = std::ptr::null::<i8>();
         (*this).first_used_line = -1;
-        string::ctor(&raw mut (*this).first_used_test_suite);
-        string::ctor(&raw mut (*this).first_used_test);
+        <basic_string<i8>>::ctor(&raw mut (*this).first_used_test_suite);
+        <basic_string<i8>>::ctor(&raw mut (*this).first_used_test);
         (*this).leakable = false;
         set_UntypedFunctionMockerBase_ptr::ctor(&raw mut (*this).function_mockers);
     }
@@ -748,12 +748,12 @@ impl MockObjectRegistry {
                         ))
                         .second;
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         FormatFileLocation(t_1.p(), (*state).first_used_file, (*state).first_used_line);
                         op_shl_i8_char_traits_i8_allocator_i8(cout.p(), t_1.live());
                     }
                     op_shl_char_traits_i8_i8_ptr(cout.p(), c" ERROR: this mock object".as_ptr());
-                    if !string::__Cr_empty_const_672c8(&raw const (*state).first_used_test) {
+                    if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*state).first_used_test) {
                         op_shl_char_traits_i8_i8_ptr(
                             op_shl_i8_char_traits_i8_allocator_i8(
                                 op_shl_char_traits_i8_i8_ptr(
@@ -1016,8 +1016,11 @@ impl Mock {
             (*state).first_used_line = line;
             let test_info = UnitTest::current_test_info(UnitTest::GetInstance());
             if !test_info.is_null() {
-                string::op_assign_i8_ptr(&raw mut (*state).first_used_test_suite, TestInfo::test_suite_name(test_info));
-                string::op_assign_i8_ptr(&raw mut (*state).first_used_test, TestInfo::name(test_info));
+                <basic_string<i8>>::op_assign_i8_ptr(
+                    &raw mut (*state).first_used_test_suite,
+                    TestInfo::test_suite_name(test_info),
+                );
+                <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*state).first_used_test, TestInfo::name(test_info));
             }
         }
     }
@@ -1099,21 +1102,16 @@ impl Mock {
 
 impl Expectation {
     /// Constructs a null object that doesn't reference any expectation.
-    pub unsafe fn ctor(this: *mut Self) {
-        (*this).expectation_base_ = shared_ptr::<ExpectationBase, *mut ExpectationBase>::__Cr_new_2f63b();
-    }
+    pub unsafe fn ctor(this: *mut Self) { (*this).expectation_base_ = <shared_ptr<ExpectationBase>>::__Cr_new_2f63b(); }
 
     pub unsafe fn ctor_shared_ptr_ExpectationBase_ref(
         this: *mut Self,
-        an_expectation_base: *const shared_ptr<ExpectationBase, *mut ExpectationBase>,
+        an_expectation_base: *const shared_ptr<ExpectationBase>,
     ) {
-        (*this).expectation_base_ =
-            shared_ptr::<ExpectationBase, *mut ExpectationBase>::__Cr_new_T_d58d3(*an_expectation_base);
+        (*this).expectation_base_ = <shared_ptr<ExpectationBase>>::__Cr_new_T_d58d3(*an_expectation_base);
     }
 
-    pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<ExpectationBase, *mut ExpectationBase>::dtor(&raw mut (*this).expectation_base_);
-    }
+    pub unsafe fn dtor(this: *mut Self) { <shared_ptr<ExpectationBase>>::dtor(&raw mut (*this).expectation_base_); }
 }
 
 impl Sequence {

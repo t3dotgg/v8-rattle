@@ -24,25 +24,19 @@ use crate::src::compiler::backend::register_allocator_verifier::PendingAssessmen
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::index::OpIndex;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::late_load_elimination_reducer::{KeyData, MapMaskAndOr};
+use crate::src::compiler::turboshaft::late_load_elimination_reducer::KeyData;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::operations::VariableData;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::snapshot_table::{
-    NoKeyData, SnapshotTable_SnapshotData, turboshaft_SnapshotTableEntry_13633,
-};
+use crate::src::compiler::turboshaft::snapshot_table::{SnapshotTable_SnapshotData, turboshaft_SnapshotTableEntry_13633};
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::{MaybeRedundantStoresKeyData, StoreObservability};
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::types::Type;
 #[cfg(feature = "v8")]
 use crate::src::libplatform::default_foreground_task_runner::DefaultForegroundTaskRunner_Nestability;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_ir::ValueNode;
 #[cfg(feature = "v8")]
 use crate::src::maglev::turbolev_escape_analysis::ObjectField;
-#[cfg(feature = "v8")]
-use crate::src::wasm::value_type::ValueType;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -67,25 +61,9 @@ pub type __Cr_move_iterator_SnapshotData_ptr_ptr_736d4 = move_iterator<
     *mut *mut SnapshotTable_SnapshotData<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
 >;
 
-#[cfg(feature = "v8")]
-pub type __Cr_move_iterator_SnapshotData_ptr_ptr_52377 =
-    move_iterator<*mut *mut SnapshotTable_SnapshotData<bool, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr_move_iterator_SnapshotData_ptr_ptr_d4b26 =
-    move_iterator<*mut *mut SnapshotTable_SnapshotData<*const ValueNode, NoKeyData>>;
-
 #[cfg(feature = "unittests")]
 pub type __Cr_move_iterator_SnapshotData_ptr_ptr_360d7 =
     move_iterator<*mut *mut SnapshotTable_SnapshotData<i32, SnapshotTableTest_KeyData_Test_TestBody_Data>>;
-
-#[cfg(feature = "unittests")]
-pub type __Cr_move_iterator_SnapshotData_ptr_ptr_80491 =
-    move_iterator<*mut *mut SnapshotTable_SnapshotData<i32, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr_move_iterator_SnapshotData_ptr_ptr_22235 =
-    move_iterator<*mut *mut SnapshotTable_SnapshotData<MapMaskAndOr, NoKeyData>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_move_iterator_SnapshotData_ptr_ptr_4d193 =
@@ -108,20 +86,8 @@ pub type __Cr_move_iterator_SnapshotData_ptr_ptr_d4ed8 =
     move_iterator<*mut *mut SnapshotTable_SnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_move_iterator_SnapshotData_ptr_ptr_f9d47 =
-    move_iterator<*mut *mut SnapshotTable_SnapshotData<Type, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr_move_iterator_SnapshotData_ptr_ptr_b54bd =
-    move_iterator<*mut *mut SnapshotTable_SnapshotData<*mut ValueNode, NoKeyData>>;
-
-#[cfg(feature = "v8")]
 pub type __Cr_move_iterator_SnapshotData_ptr_ptr_ca4ff =
     move_iterator<*mut *mut SnapshotTable_SnapshotData<*mut ValueNode, ObjectField>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr_move_iterator_SnapshotData_ptr_ptr_4d9b0 =
-    move_iterator<*mut *mut SnapshotTable_SnapshotData<ValueType, NoKeyData>>;
 
 #[cfg(feature = "unittests")]
 pub type move_iterator_2a0b = move_iterator<

@@ -48,7 +48,7 @@
 
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::in_place::{in_place, in_place_t};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::functional::internal::function_ref::{
     InvokeObject_Lambda_ref_void_3473_plain, InvokeObject_Lambda_ref_void_519c_plain,
@@ -66,15 +66,17 @@ use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::runtime::FuzzTestFuzzerImpl_Input;
 #[cfg(feature = "v8")]
+use crate::lib::third_party::abseil_cpp::absl::strings::str_format::FormatRawSink;
+#[cfg(feature = "v8")]
 use crate::src::compiler::heap_refs::JSFunctionRef;
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_graph_builder::{MaglevGraphBuilder, Subgraph_MaglevGraphBuilder};
+use crate::src::maglev::maglev_graph_builder::MaglevGraphBuilder;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_ir::ValueNode;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_reducer::{
-    BranchResult, MaglevReducer_EagerDeoptFrameScope, MaglevReducer_LazyDeoptFrameScope,
-    MaglevReducer_MaglevGraphBuilder_BranchBuilder, ReduceResult,
+    BranchResult, MaglevReducer_BranchBuilder, MaglevReducer_EagerDeoptFrameScope, MaglevReducer_LazyDeoptFrameScope,
+    ReduceResult,
 };
 #[cfg(feature = "v8")]
 use crate::src::utils::boxed_float::Float32;
@@ -105,7 +107,7 @@ pub struct FunctionRef<T> {
 }
 
 pub type absl_FunctionRef_fn_e1379 =
-    FunctionRef<unsafe fn(*mut Status, usize, basic_string_view<i8, char_traits_i8>, usize, *mut string)>;
+    FunctionRef<unsafe fn(*mut Status, usize, basic_string_view<i8, char_traits_i8>, usize, *mut basic_string<i8>)>;
 
 #[cfg(feature = "v8")]
 pub type absl_FunctionRef_fn_b6fa5 = FunctionRef<unsafe fn(usize, *mut ValueNode) -> bool>;
@@ -117,12 +119,12 @@ pub type absl_FunctionRef_fn_efbbf = FunctionRef<unsafe fn(usize, u32, u32) -> F
 
 #[cfg(feature = "v8")]
 pub type absl_FunctionRef_fn_c4602 =
-    FunctionRef<unsafe fn(usize, *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder) -> BranchResult>;
+    FunctionRef<unsafe fn(usize, *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>) -> BranchResult>;
 
 #[cfg(feature = "v8")]
 pub type absl_FunctionRef_fn_b749b = FunctionRef<
     unsafe fn(
-        *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder>,
         usize,
         usize,
         *mut ValueNode,
@@ -137,7 +139,7 @@ pub type absl_FunctionRef_fn_b749b = FunctionRef<
 #[cfg(feature = "v8")]
 pub type absl_FunctionRef_fn_ef926 = FunctionRef<
     unsafe fn(
-        *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder>,
         usize,
         usize,
         *mut ValueNode,
@@ -162,12 +164,16 @@ pub type absl_FunctionRef_fn_c8a8f = FunctionRef<unsafe fn(usize, *mut ValueNode
 pub type absl_FunctionRef_fn_f86fb =
     FunctionRef<unsafe fn(usize, usize, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>)>;
 
+#[cfg(feature = "unittests")]
+pub type absl_FunctionRef_fn_60d35 =
+    FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>;
+
 pub type absl_FunctionRef_fn_22b1b = FunctionRef<unsafe fn(usize, *const ctrl_t, *mut rt::c_void)>;
 
 pub type absl_FunctionRef_fn_f1771 = FunctionRef<unsafe fn(usize, basic_string_view<i8, char_traits_i8>)>;
 
 pub type absl_FunctionRef_fn_690f6 =
-    FunctionRef<unsafe fn(usize, basic_string_view<i8, char_traits_i8>, Span<string, *const string>)>;
+    FunctionRef<unsafe fn(usize, basic_string_view<i8, char_traits_i8>, Span<basic_string<i8>>)>;
 
 pub type absl_FunctionRef_fn_99a9d = FunctionRef<unsafe fn(usize, basic_string_view<i8, char_traits_i8>, *const Cord)>;
 

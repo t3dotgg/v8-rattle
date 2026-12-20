@@ -11,7 +11,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_a0e0, unique_ptr_ac79, unique_ptr_d133, unique_ptr_ee06,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::flags::Flags;
 use crate::src::codegen::linkage_location::LinkageLocation;
@@ -127,10 +127,10 @@ impl LinkageTailCall {
             LinkageLocation::ForAnyRegister(MachineType::Pointer()),
             locations,
             stack_arguments,
-            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             kNoCalleeSaved,
             kNoCalleeSavedFp,
-            Flags::<u32, u32>::base_new_T_a7beb(/* flags, */ CallDescriptor::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(/* flags, */ CallDescriptor::kNoFlags),
             c"test-tail-call".as_ptr(),
             RegListBase::<Register>::new(),
             stack_returns,
@@ -224,7 +224,7 @@ impl LinkageTailCall_EmptyToEmpty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -237,7 +237,7 @@ impl LinkageTailCall_EmptyToEmpty_Test {
                             _of: std::marker::PhantomData,
                         },
                         74,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -287,11 +287,11 @@ pub static LinkageTailCall_EmptyToEmpty_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_LinkageTailCall_EmptyToEmpty_Test_test_info_() {
     *LinkageTailCall_EmptyToEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7812);
-        string::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptyToEmpty".as_ptr(),
@@ -301,7 +301,7 @@ pub unsafe fn start_LinkageTailCall_EmptyToEmpty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -417,7 +417,7 @@ impl LinkageTailCall_SameReturn_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -430,7 +430,7 @@ impl LinkageTailCall_SameReturn_Test {
                             _of: std::marker::PhantomData,
                         },
                         92,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -480,11 +480,11 @@ pub static LinkageTailCall_SameReturn_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_LinkageTailCall_SameReturn_Test_test_info_() {
     *LinkageTailCall_SameReturn_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2b3b_02b3b);
-        string::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SameReturn".as_ptr(),
@@ -494,7 +494,7 @@ pub unsafe fn start_LinkageTailCall_SameReturn_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -616,7 +616,7 @@ impl LinkageTailCall_DifferingReturn_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -629,7 +629,7 @@ impl LinkageTailCall_DifferingReturn_Test {
                             _of: std::marker::PhantomData,
                         },
                         112,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -651,11 +651,11 @@ pub static LinkageTailCall_DifferingReturn_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_LinkageTailCall_DifferingReturn_Test_test_info_() {
     *LinkageTailCall_DifferingReturn_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d133);
-        string::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DifferingReturn".as_ptr(),
@@ -665,7 +665,7 @@ pub unsafe fn start_LinkageTailCall_DifferingReturn_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -791,7 +791,7 @@ impl LinkageTailCall_MoreRegisterParametersCallee_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -804,7 +804,7 @@ impl LinkageTailCall_MoreRegisterParametersCallee_Test {
                             _of: std::marker::PhantomData,
                         },
                         131,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -854,11 +854,11 @@ pub static LinkageTailCall_MoreRegisterParametersCallee_Test_test_info_: rt::Lat
 
 pub unsafe fn start_LinkageTailCall_MoreRegisterParametersCallee_Test_test_info_() {
     *LinkageTailCall_MoreRegisterParametersCallee_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2b3b_b2b3b);
-        string::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MoreRegisterParametersCallee".as_ptr(),
@@ -868,7 +868,7 @@ pub unsafe fn start_LinkageTailCall_MoreRegisterParametersCallee_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -992,7 +992,7 @@ impl LinkageTailCall_MoreRegisterParametersCaller_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1005,7 +1005,7 @@ impl LinkageTailCall_MoreRegisterParametersCaller_Test {
                             _of: std::marker::PhantomData,
                         },
                         152,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1055,11 +1055,11 @@ pub static LinkageTailCall_MoreRegisterParametersCaller_Test_test_info_: rt::Lat
 
 pub unsafe fn start_LinkageTailCall_MoreRegisterParametersCaller_Test_test_info_() {
     *LinkageTailCall_MoreRegisterParametersCaller_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_83f0);
-        string::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MoreRegisterParametersCaller".as_ptr(),
@@ -1069,7 +1069,7 @@ pub unsafe fn start_LinkageTailCall_MoreRegisterParametersCaller_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1196,7 +1196,7 @@ impl LinkageTailCall_MoreRegisterAndStackParametersCallee_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1209,7 +1209,7 @@ impl LinkageTailCall_MoreRegisterAndStackParametersCallee_Test {
                             _of: std::marker::PhantomData,
                         },
                         173,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1262,11 +1262,11 @@ pub static LinkageTailCall_MoreRegisterAndStackParametersCallee_Test_test_info_:
 
 pub unsafe fn start_LinkageTailCall_MoreRegisterAndStackParametersCallee_Test_test_info_() {
     *LinkageTailCall_MoreRegisterAndStackParametersCallee_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ac79);
-        string::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MoreRegisterAndStackParametersCallee".as_ptr(),
@@ -1276,7 +1276,7 @@ pub unsafe fn start_LinkageTailCall_MoreRegisterAndStackParametersCallee_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1404,7 +1404,7 @@ impl LinkageTailCall_MoreRegisterAndStackParametersCaller_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1417,7 +1417,7 @@ impl LinkageTailCall_MoreRegisterAndStackParametersCaller_Test {
                             _of: std::marker::PhantomData,
                         },
                         196,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1470,11 +1470,11 @@ pub static LinkageTailCall_MoreRegisterAndStackParametersCaller_Test_test_info_:
 
 pub unsafe fn start_LinkageTailCall_MoreRegisterAndStackParametersCaller_Test_test_info_() {
     *LinkageTailCall_MoreRegisterAndStackParametersCaller_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6352);
-        string::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MoreRegisterAndStackParametersCaller".as_ptr(),
@@ -1484,7 +1484,7 @@ pub unsafe fn start_LinkageTailCall_MoreRegisterAndStackParametersCaller_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1647,7 +1647,7 @@ impl LinkageTailCall_MatchingStackParameters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1660,7 +1660,7 @@ impl LinkageTailCall_MatchingStackParameters_Test {
                             _of: std::marker::PhantomData,
                         },
                         224,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1710,11 +1710,11 @@ pub static LinkageTailCall_MatchingStackParameters_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_LinkageTailCall_MatchingStackParameters_Test_test_info_() {
     *LinkageTailCall_MatchingStackParameters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ee06);
-        string::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MatchingStackParameters".as_ptr(),
@@ -1724,7 +1724,7 @@ pub unsafe fn start_LinkageTailCall_MatchingStackParameters_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1886,7 +1886,7 @@ impl LinkageTailCall_NonMatchingStackParameters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1899,7 +1899,7 @@ impl LinkageTailCall_NonMatchingStackParameters_Test {
                             _of: std::marker::PhantomData,
                         },
                         250,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1949,11 +1949,11 @@ pub static LinkageTailCall_NonMatchingStackParameters_Test_test_info_: rt::Late<
 
 pub unsafe fn start_LinkageTailCall_NonMatchingStackParameters_Test_test_info_() {
     *LinkageTailCall_NonMatchingStackParameters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2eb7);
-        string::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NonMatchingStackParameters".as_ptr(),
@@ -1963,7 +1963,7 @@ pub unsafe fn start_LinkageTailCall_NonMatchingStackParameters_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2129,7 +2129,7 @@ impl LinkageTailCall_MatchingStackParametersExtraCallerRegisters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2142,7 +2142,7 @@ impl LinkageTailCall_MatchingStackParametersExtraCallerRegisters_Test {
                             _of: std::marker::PhantomData,
                         },
                         277,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2193,11 +2193,11 @@ pub static LinkageTailCall_MatchingStackParametersExtraCallerRegisters_Test_test
 
 pub unsafe fn start_LinkageTailCall_MatchingStackParametersExtraCallerRegisters_Test_test_info_() {
     *LinkageTailCall_MatchingStackParametersExtraCallerRegisters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a0e0);
-        string::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MatchingStackParametersExtraCallerRegisters".as_ptr(),
@@ -2207,7 +2207,7 @@ pub unsafe fn start_LinkageTailCall_MatchingStackParametersExtraCallerRegisters_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2385,7 +2385,7 @@ impl LinkageTailCall_MatchingStackParametersExtraCalleeRegisters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2398,7 +2398,7 @@ impl LinkageTailCall_MatchingStackParametersExtraCalleeRegisters_Test {
                             _of: std::marker::PhantomData,
                         },
                         305,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2449,11 +2449,11 @@ pub static LinkageTailCall_MatchingStackParametersExtraCalleeRegisters_Test_test
 
 pub unsafe fn start_LinkageTailCall_MatchingStackParametersExtraCalleeRegisters_Test_test_info_() {
     *LinkageTailCall_MatchingStackParametersExtraCalleeRegisters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7eef);
-        string::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MatchingStackParametersExtraCalleeRegisters".as_ptr(),
@@ -2463,7 +2463,7 @@ pub unsafe fn start_LinkageTailCall_MatchingStackParametersExtraCalleeRegisters_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2642,7 +2642,7 @@ impl LinkageTailCall_MatchingStackParametersExtraCallerRegistersAndStack_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2655,7 +2655,7 @@ impl LinkageTailCall_MatchingStackParametersExtraCallerRegistersAndStack_Test {
                             _of: std::marker::PhantomData,
                         },
                         333,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2709,11 +2709,11 @@ pub static LinkageTailCall_MatchingStackParametersExtraCallerRegistersAndStack_T
 
 pub unsafe fn start_LinkageTailCall_MatchingStackParametersExtraCallerRegistersAndStack_Test_test_info_() {
     *LinkageTailCall_MatchingStackParametersExtraCallerRegistersAndStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3560_43560);
-        string::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MatchingStackParametersExtraCallerRegistersAndStack".as_ptr(),
@@ -2723,7 +2723,7 @@ pub unsafe fn start_LinkageTailCall_MatchingStackParametersExtraCallerRegistersA
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2902,7 +2902,7 @@ impl LinkageTailCall_MatchingStackParametersExtraCalleeRegistersAndStack_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2915,7 +2915,7 @@ impl LinkageTailCall_MatchingStackParametersExtraCalleeRegistersAndStack_Test {
                             _of: std::marker::PhantomData,
                         },
                         363,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2969,11 +2969,11 @@ pub static LinkageTailCall_MatchingStackParametersExtraCalleeRegistersAndStack_T
 
 pub unsafe fn start_LinkageTailCall_MatchingStackParametersExtraCalleeRegistersAndStack_Test_test_info_() {
     *LinkageTailCall_MatchingStackParametersExtraCalleeRegistersAndStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2a63);
-        string::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LinkageTailCall".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MatchingStackParametersExtraCalleeRegistersAndStack".as_ptr(),
@@ -2983,7 +2983,7 @@ pub unsafe fn start_LinkageTailCall_MatchingStackParametersExtraCalleeRegistersA
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/linkage-tail-call-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

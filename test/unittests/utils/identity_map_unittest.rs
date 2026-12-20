@@ -21,7 +21,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__tree::{__Cr___tree_node_c55ed, __Cr_op_eq_T_T_750d1, __Cr_op_ne_T_T_76893};
 use crate::lib::__vector::vector::vector_1b15;
 use crate::lib::set::set_isize;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{
     CmpEQImpl_void_ptr_void_ptr, CmpGTImpl_i32_i32, CmpLTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_52daf,
     base_CmpEQImpl_T_T_424_77f3f, base_CmpEQImpl_T_T_424_a67a9,
@@ -57,16 +57,15 @@ use crate::test_::unittests::copies::lib::__memory::unique_ptr::make_unique_Iden
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     GetTypeId_IdentityMapTest, GetTypeId_cf03,
 };
-use crate::test_::unittests::heap::heap_utils::{ManualGCScope, WithHeapInternals_TestJSSharedMemoryWithIsolate};
+use crate::test_::unittests::heap::heap_utils::{ManualGCScope, WithHeapInternals};
 use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithDefaultPlatformMixin, WithInternalIsolateMixin,
-    WithIsolateMixin_TestJSSharedMemoryWithPlatform, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
+    TestWithIsolate, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateScopeMixin_d3d0, WithZoneMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, SuiteApiResolver_f313, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -335,7 +334,7 @@ impl IdentityMapTester {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IdentityMapTest {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -368,24 +367,25 @@ pub static IdentityMapTest_VTABLE: rt::Const<(rt::VTable<IdentityMapTest_vtable>
 impl IdentityMapTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const IdentityMapTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
     pub unsafe fn smi(this: *mut Self, value: i32) -> DirectHandle<Smi> {
         DirectHandle::<Smi>::new_Tagged_Smi_Isolate_ptr(
             Smi::FromInt(value),
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
         )
     }
@@ -393,14 +393,9 @@ impl IdentityMapTest {
     #[inline]
     pub unsafe fn num(this: *mut Self, value: f64) -> Handle<Object> {
         Handle::<Object>::new_T_172::<internal_Union_e13b5<Smi, HeapNumber>>(FactoryBase::<Factory>::NewNumber::<0>(
-            Isolate::factory(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
-            ) as *mut FactoryBase<Factory>,
+            Isolate::factory(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )) as *mut FactoryBase<Factory>,
             value,
         ))
     }
@@ -410,26 +405,23 @@ impl IdentityMapTest {
         let mut load: i32 = 15;
         while load <= 120 {
             {
-                let mut t =
-                    IdentityMapTester::new(
-                        Isolate::heap(WithInternalIsolateMixin::<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            >,
-                        )),
-                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                    );
+                let mut t = IdentityMapTester::new(
+                    Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<TestWithIsolate>)),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                    ),
+                );
                 let _t = rt::guard(&raw mut t);
                 {
                     // Add entries to the map.
-                    let _scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
+                    let _scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(
+                        this as *const WithInternalIsolateMixin<TestWithIsolate>,
                     )));
                     let mut next: i32 = 1;
                     for _ in 0..load {
@@ -477,13 +469,13 @@ impl IdentityMapTest {
                 }
                 // Check get and find on map.
                 {
-                    let _scope_2 = rt::scoped(HandleScope::new(WithInternalIsolateMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
-                    )));
+                    let _scope_2 =
+                        rt::scoped(HandleScope::new(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                            WithDefaultPlatformMixin<Test>,
+                            0,
+                        >(
+                            this as *const WithInternalIsolateMixin<TestWithIsolate>
+                        )));
                     let mut next: i32 = 1;
                     for _ in 0..load {
                         rt::check!(
@@ -517,26 +509,23 @@ impl IdentityMapTest {
         let mut load: i32 = 15;
         while load <= 120 {
             {
-                let mut t =
-                    IdentityMapTester::new(
-                        Isolate::heap(WithInternalIsolateMixin::<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            >,
-                        )),
-                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                    );
+                let mut t = IdentityMapTester::new(
+                    Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<TestWithIsolate>)),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                    ),
+                );
                 let _t = rt::guard(&raw mut t);
                 {
                     // Add entries to the map.
-                    let _scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
+                    let _scope = rt::scoped(HandleScope::new(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(
+                        this as *const WithInternalIsolateMixin<TestWithIsolate>,
                     )));
                     let mut next: i32 = 1;
                     for _ in 0..load {
@@ -561,13 +550,13 @@ impl IdentityMapTest {
                 }
                 {
                     // Check find and get.
-                    let _scope_2 = rt::scoped(HandleScope::new(WithInternalIsolateMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
-                    )));
+                    let _scope_2 =
+                        rt::scoped(HandleScope::new(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                            WithDefaultPlatformMixin<Test>,
+                            0,
+                        >(
+                            this as *const WithInternalIsolateMixin<TestWithIsolate>
+                        )));
                     let mut next: i32 = 1;
                     for _ in 0..load {
                         IdentityMapTester::CheckFind(
@@ -634,15 +623,12 @@ impl IdentityMapTest_Find_smi_not_found_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         for i in 0..100i32 {
@@ -664,11 +650,11 @@ pub static IdentityMapTest_Find_smi_not_found_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_IdentityMapTest_Find_smi_not_found_Test_test_info_() {
     *IdentityMapTest_Find_smi_not_found_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_1e1a);
-            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Find_smi_not_found".as_ptr(),
@@ -678,7 +664,7 @@ pub unsafe fn start_IdentityMapTest_Find_smi_not_found_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -758,15 +744,12 @@ impl IdentityMapTest_Find_num_not_found_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         for i in 0..100i32 {
@@ -791,11 +774,11 @@ pub static IdentityMapTest_Find_num_not_found_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_IdentityMapTest_Find_num_not_found_Test_test_info_() {
     *IdentityMapTest_Find_num_not_found_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_e482);
-            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Find_num_not_found".as_ptr(),
@@ -805,7 +788,7 @@ pub unsafe fn start_IdentityMapTest_Find_num_not_found_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -885,15 +868,12 @@ impl IdentityMapTest_Delete_smi_not_found_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         for i in 0..100i32 {
@@ -918,11 +898,11 @@ pub static IdentityMapTest_Delete_smi_not_found_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_IdentityMapTest_Delete_smi_not_found_Test_test_info_() {
     *IdentityMapTest_Delete_smi_not_found_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_23fc);
-            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Delete_smi_not_found".as_ptr(),
@@ -932,7 +912,7 @@ pub unsafe fn start_IdentityMapTest_Delete_smi_not_found_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1012,15 +992,12 @@ impl IdentityMapTest_Delete_num_not_found_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         for i in 0..100i32 {
@@ -1048,11 +1025,11 @@ pub static IdentityMapTest_Delete_num_not_found_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_IdentityMapTest_Delete_num_not_found_Test_test_info_() {
     *IdentityMapTest_Delete_num_not_found_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_0cdf);
-            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Delete_num_not_found".as_ptr(),
@@ -1062,7 +1039,7 @@ pub unsafe fn start_IdentityMapTest_Delete_num_not_found_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1142,35 +1119,24 @@ impl IdentityMapTest_GetFind_smi_0_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         IdentityMapTester::TestInsertFind(
             &raw mut t,
             DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, 0)),
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ) as *mut rt::c_void,
             DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, 1)),
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
-            ) as *mut rt::c_void,
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )) as *mut rt::c_void,
         );
     }
 }
@@ -1179,11 +1145,11 @@ pub static IdentityMapTest_GetFind_smi_0_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_IdentityMapTest_GetFind_smi_0_Test_test_info_() {
     *IdentityMapTest_GetFind_smi_0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3c8d);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetFind_smi_0".as_ptr(),
@@ -1193,7 +1159,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_0_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1274,35 +1240,24 @@ impl IdentityMapTest_GetFind_smi_13_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         IdentityMapTester::TestInsertFind(
             &raw mut t,
             DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, 13)),
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ) as *mut rt::c_void,
             DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, 17)),
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
-            ) as *mut rt::c_void,
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )) as *mut rt::c_void,
         );
     }
 }
@@ -1311,11 +1266,11 @@ pub static IdentityMapTest_GetFind_smi_13_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_IdentityMapTest_GetFind_smi_13_Test_test_info_() {
     *IdentityMapTest_GetFind_smi_13_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_00f2);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetFind_smi_13".as_ptr(),
@@ -1325,7 +1280,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_13_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1407,35 +1362,24 @@ impl IdentityMapTest_GetFind_num_13_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         IdentityMapTester::TestInsertFind(
             &raw mut t,
             DirectHandle::<Object>::internal_new_T_674_f08ef(IdentityMapTest::num(this as *mut IdentityMapTest, 13.1)),
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ) as *mut rt::c_void,
             DirectHandle::<Object>::internal_new_T_674_f08ef(IdentityMapTest::num(this as *mut IdentityMapTest, 17.1)),
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
-            ) as *mut rt::c_void,
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )) as *mut rt::c_void,
         );
     }
 }
@@ -1444,11 +1388,11 @@ pub static IdentityMapTest_GetFind_num_13_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_IdentityMapTest_GetFind_num_13_Test_test_info_() {
     *IdentityMapTest_GetFind_num_13_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2fbc);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetFind_num_13".as_ptr(),
@@ -1458,7 +1402,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_num_13_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1540,35 +1484,24 @@ impl IdentityMapTest_Delete_smi_13_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         IdentityMapTester::TestFindDelete(
             &raw mut t,
             DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, 13)),
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ) as *mut rt::c_void,
             DirectHandle::<Object>::new_T_669::<Smi>(IdentityMapTest::smi(this as *mut IdentityMapTest, 17)),
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
-            ) as *mut rt::c_void,
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )) as *mut rt::c_void,
         );
         rt::check!(IdentityMapBase::empty(&raw const t.map.base), V8_Fatal, c"t.map.empty()");
     }
@@ -1578,11 +1511,11 @@ pub static IdentityMapTest_Delete_smi_13_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_IdentityMapTest_Delete_smi_13_Test_test_info_() {
     *IdentityMapTest_Delete_smi_13_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c5d1);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Delete_smi_13".as_ptr(),
@@ -1592,7 +1525,7 @@ pub unsafe fn start_IdentityMapTest_Delete_smi_13_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1673,35 +1606,24 @@ impl IdentityMapTest_Delete_num_13_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         IdentityMapTester::TestFindDelete(
             &raw mut t,
             DirectHandle::<Object>::internal_new_T_674_f08ef(IdentityMapTest::num(this as *mut IdentityMapTest, 13.1)),
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ) as *mut rt::c_void,
             DirectHandle::<Object>::internal_new_T_674_f08ef(IdentityMapTest::num(this as *mut IdentityMapTest, 17.1)),
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
-            ) as *mut rt::c_void,
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )) as *mut rt::c_void,
         );
         rt::check!(IdentityMapBase::empty(&raw const t.map.base), V8_Fatal, c"t.map.empty()");
     }
@@ -1711,11 +1633,11 @@ pub static IdentityMapTest_Delete_num_13_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_IdentityMapTest_Delete_num_13_Test_test_info_() {
     *IdentityMapTest_Delete_num_13_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a826);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Delete_num_13".as_ptr(),
@@ -1725,7 +1647,7 @@ pub unsafe fn start_IdentityMapTest_Delete_num_13_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1808,15 +1730,12 @@ impl IdentityMapTest_GetFind_smi_17m_Test {
         let kInterval: i32 = 17;
         let kShift: i32 = 1099;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         let mut i: i32 = 1;
@@ -1866,11 +1785,11 @@ pub static IdentityMapTest_GetFind_smi_17m_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_IdentityMapTest_GetFind_smi_17m_Test_test_info_() {
     *IdentityMapTest_GetFind_smi_17m_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_da14);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetFind_smi_17m".as_ptr(),
@@ -1880,7 +1799,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_17m_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1964,15 +1883,12 @@ impl IdentityMapTest_Delete_smi_17m_Test {
         let kInterval: i32 = 17;
         let kShift: i32 = 1099;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         let mut i: i32 = 1;
@@ -2024,11 +1940,11 @@ pub static IdentityMapTest_Delete_smi_17m_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_IdentityMapTest_Delete_smi_17m_Test_test_info_() {
     *IdentityMapTest_Delete_smi_17m_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5599);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Delete_smi_17m".as_ptr(),
@@ -2038,7 +1954,7 @@ pub unsafe fn start_IdentityMapTest_Delete_smi_17m_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2121,15 +2037,12 @@ impl IdentityMapTest_GetFind_num_1000_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPrime: i32 = 137;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         let mut val1: i32 = 0;
@@ -2156,11 +2069,11 @@ pub static IdentityMapTest_GetFind_num_1000_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_IdentityMapTest_GetFind_num_1000_Test_test_info_() {
     *IdentityMapTest_GetFind_num_1000_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_436d);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetFind_num_1000".as_ptr(),
@@ -2170,7 +2083,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_num_1000_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2253,15 +2166,12 @@ impl IdentityMapTest_Delete_num_1000_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kPrime: i32 = 137;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         for i in 0..1000i32 {
@@ -2347,11 +2257,11 @@ pub static IdentityMapTest_Delete_num_1000_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_IdentityMapTest_Delete_num_1000_Test_test_info_() {
     *IdentityMapTest_Delete_num_1000_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_519d);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Delete_num_1000".as_ptr(),
@@ -2361,7 +2271,7 @@ pub unsafe fn start_IdentityMapTest_Delete_num_1000_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2445,15 +2355,12 @@ impl IdentityMapTest_GetFind_smi_gc_Test {
         let kKey: i32 = 33;
         let kShift: i32 = 1211;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
@@ -2485,11 +2392,11 @@ pub static IdentityMapTest_GetFind_smi_gc_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_IdentityMapTest_GetFind_smi_gc_Test_test_info_() {
     *IdentityMapTest_GetFind_smi_gc_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f997_2f997);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetFind_smi_gc".as_ptr(),
@@ -2499,7 +2406,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_gc_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2583,15 +2490,12 @@ impl IdentityMapTest_Delete_smi_gc_Test {
         let kKey: i32 = 33;
         let kShift: i32 = 1211;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
@@ -2615,11 +2519,11 @@ pub static IdentityMapTest_Delete_smi_gc_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_IdentityMapTest_Delete_smi_gc_Test_test_info_() {
     *IdentityMapTest_Delete_smi_gc_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b30d);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Delete_smi_gc".as_ptr(),
@@ -2629,7 +2533,7 @@ pub unsafe fn start_IdentityMapTest_Delete_smi_gc_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2713,15 +2617,12 @@ impl IdentityMapTest_GetFind_smi_gc2_Test {
         let mut kKey2: i32 = 33;
         let kShift: i32 = 1211;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
@@ -2774,11 +2675,11 @@ pub static IdentityMapTest_GetFind_smi_gc2_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_IdentityMapTest_GetFind_smi_gc2_Test_test_info_() {
     *IdentityMapTest_GetFind_smi_gc2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_499c);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetFind_smi_gc2".as_ptr(),
@@ -2788,7 +2689,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_gc2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2873,15 +2774,12 @@ impl IdentityMapTest_Delete_smi_gc2_Test {
         let mut kKey2: i32 = 33;
         let kShift: i32 = 1211;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         internal_IdentityMap_77165::<*mut rt::c_void>::Insert_DirectHandle_Object(
@@ -2918,11 +2816,11 @@ pub static IdentityMapTest_Delete_smi_gc2_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_IdentityMapTest_Delete_smi_gc2_Test_test_info_() {
     *IdentityMapTest_Delete_smi_gc2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a04b);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Delete_smi_gc2".as_ptr(),
@@ -2932,7 +2830,7 @@ pub unsafe fn start_IdentityMapTest_Delete_smi_gc2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3015,15 +2913,12 @@ impl IdentityMapTest_GetFind_smi_gc_n_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kShift: i32 = 12011;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         let mut keys: [i32; 12] = [1, 2, 7, 8, 15, 23, 1 + 32, 2 + 32, 7 + 32, 8 + 32, 15 + 32, 23 + 32];
@@ -3093,11 +2988,11 @@ pub static IdentityMapTest_GetFind_smi_gc_n_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_IdentityMapTest_GetFind_smi_gc_n_Test_test_info_() {
     *IdentityMapTest_GetFind_smi_gc_n_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_81bf);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetFind_smi_gc_n".as_ptr(),
@@ -3107,7 +3002,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_gc_n_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3190,15 +3085,12 @@ impl IdentityMapTest_Delete_smi_gc_n_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kShift: i32 = 12011;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         let mut keys: [i32; 12] = [1, 2, 7, 8, 15, 23, 1 + 32, 2 + 32, 7 + 32, 8 + 32, 15 + 32, 23 + 32];
@@ -3237,11 +3129,11 @@ pub static IdentityMapTest_Delete_smi_gc_n_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_IdentityMapTest_Delete_smi_gc_n_Test_test_info_() {
     *IdentityMapTest_Delete_smi_gc_n_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a14c);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Delete_smi_gc_n".as_ptr(),
@@ -3251,7 +3143,7 @@ pub unsafe fn start_IdentityMapTest_Delete_smi_gc_n_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3334,15 +3226,12 @@ impl IdentityMapTest_GetFind_smi_num_gc_n_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kShift: i32 = 12019;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         let mut smi_keys: [i32; 5] = [1, 2, 7, 15, 23];
@@ -3449,11 +3338,11 @@ pub static IdentityMapTest_GetFind_smi_num_gc_n_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_IdentityMapTest_GetFind_smi_num_gc_n_Test_test_info_() {
     *IdentityMapTest_GetFind_smi_num_gc_n_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b613);
-            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"GetFind_smi_num_gc_n".as_ptr(),
@@ -3463,7 +3352,7 @@ pub unsafe fn start_IdentityMapTest_GetFind_smi_num_gc_n_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3544,15 +3433,12 @@ impl IdentityMapTest_Delete_smi_num_gc_n_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kShift: i32 = 12019;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         let mut smi_keys: [i32; 5] = [1, 2, 7, 15, 23];
@@ -3624,11 +3510,11 @@ pub static IdentityMapTest_Delete_smi_num_gc_n_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_IdentityMapTest_Delete_smi_num_gc_n_Test_test_info_() {
     *IdentityMapTest_Delete_smi_num_gc_n_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_30f5);
-            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Delete_smi_num_gc_n".as_ptr(),
@@ -3638,7 +3524,7 @@ pub unsafe fn start_IdentityMapTest_Delete_smi_num_gc_n_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3720,15 +3606,12 @@ impl IdentityMapTest_Delete_smi_resizes_Test {
         let kKeyCount: i32 = 1024;
         let kValueOffset: i32 = 27;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         // Insert one element to initialize map.
@@ -3772,11 +3655,11 @@ pub static IdentityMapTest_Delete_smi_resizes_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_IdentityMapTest_Delete_smi_resizes_Test_test_info_() {
     *IdentityMapTest_Delete_smi_resizes_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_6b03);
-            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Delete_smi_resizes".as_ptr(),
@@ -3786,7 +3669,7 @@ pub unsafe fn start_IdentityMapTest_Delete_smi_resizes_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3866,15 +3749,12 @@ impl IdentityMapTest_Iterator_smi_num_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         let mut smi_keys: [i32; 5] = [1, 2, 7, 15, 23];
@@ -3960,11 +3840,11 @@ pub static IdentityMapTest_Iterator_smi_num_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_IdentityMapTest_Iterator_smi_num_Test_test_info_() {
     *IdentityMapTest_Iterator_smi_num_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_80ea);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Iterator_smi_num".as_ptr(),
@@ -3974,7 +3854,7 @@ pub unsafe fn start_IdentityMapTest_Iterator_smi_num_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4057,15 +3937,12 @@ impl IdentityMapTest_Iterator_smi_num_gc_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kShift: i32 = 16039;
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         let mut smi_keys: [i32; 5] = [1, 2, 7, 15, 23];
@@ -4154,11 +4031,11 @@ pub static IdentityMapTest_Iterator_smi_num_gc_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_IdentityMapTest_Iterator_smi_num_gc_Test_test_info_() {
     *IdentityMapTest_Iterator_smi_num_gc_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2208);
-            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Iterator_smi_num_gc".as_ptr(),
@@ -4168,7 +4045,7 @@ pub unsafe fn start_IdentityMapTest_Iterator_smi_num_gc_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4254,11 +4131,11 @@ pub static IdentityMapTest_IterateCollisions_1_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_IdentityMapTest_IterateCollisions_1_Test_test_info_() {
     *IdentityMapTest_IterateCollisions_1_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_1bd5);
-            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IterateCollisions_1".as_ptr(),
@@ -4268,7 +4145,7 @@ pub unsafe fn start_IdentityMapTest_IterateCollisions_1_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4354,11 +4231,11 @@ pub static IdentityMapTest_IterateCollisions_2_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_IdentityMapTest_IterateCollisions_2_Test_test_info_() {
     *IdentityMapTest_IterateCollisions_2_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_76c9_776c9);
-            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IterateCollisions_2".as_ptr(),
@@ -4368,7 +4245,7 @@ pub unsafe fn start_IdentityMapTest_IterateCollisions_2_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4454,11 +4331,11 @@ pub static IdentityMapTest_IterateCollisions_3_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_IdentityMapTest_IterateCollisions_3_Test_test_info_() {
     *IdentityMapTest_IterateCollisions_3_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_f636);
-            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IterateCollisions_3".as_ptr(),
@@ -4468,7 +4345,7 @@ pub unsafe fn start_IdentityMapTest_IterateCollisions_3_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4554,11 +4431,11 @@ pub static IdentityMapTest_IterateCollisions_5_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_IdentityMapTest_IterateCollisions_5_Test_test_info_() {
     *IdentityMapTest_IterateCollisions_5_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2291);
-            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IterateCollisions_5".as_ptr(),
@@ -4568,7 +4445,7 @@ pub unsafe fn start_IdentityMapTest_IterateCollisions_5_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4654,11 +4531,11 @@ pub static IdentityMapTest_IterateCollisions_7_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_IdentityMapTest_IterateCollisions_7_Test_test_info_() {
     *IdentityMapTest_IterateCollisions_7_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_7bf4);
-            string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IterateCollisions_7".as_ptr(),
@@ -4668,7 +4545,7 @@ pub unsafe fn start_IdentityMapTest_IterateCollisions_7_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4755,11 +4632,11 @@ pub static IdentityMapTest_Collisions_1_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_IdentityMapTest_Collisions_1_Test_test_info_() {
     *IdentityMapTest_Collisions_1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f5aa_10870d1ab6b5f5aa);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Collisions_1".as_ptr(),
@@ -4769,7 +4646,7 @@ pub unsafe fn start_IdentityMapTest_Collisions_1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4857,11 +4734,11 @@ pub static IdentityMapTest_Collisions_2_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_IdentityMapTest_Collisions_2_Test_test_info_() {
     *IdentityMapTest_Collisions_2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1e48);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Collisions_2".as_ptr(),
@@ -4871,7 +4748,7 @@ pub unsafe fn start_IdentityMapTest_Collisions_2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4959,11 +4836,11 @@ pub static IdentityMapTest_Collisions_3_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_IdentityMapTest_Collisions_3_Test_test_info_() {
     *IdentityMapTest_Collisions_3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c999);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Collisions_3".as_ptr(),
@@ -4973,7 +4850,7 @@ pub unsafe fn start_IdentityMapTest_Collisions_3_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5061,11 +4938,11 @@ pub static IdentityMapTest_Collisions_5_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_IdentityMapTest_Collisions_5_Test_test_info_() {
     *IdentityMapTest_Collisions_5_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6213_c6213);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Collisions_5".as_ptr(),
@@ -5075,7 +4952,7 @@ pub unsafe fn start_IdentityMapTest_Collisions_5_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5163,11 +5040,11 @@ pub static IdentityMapTest_Collisions_7_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_IdentityMapTest_Collisions_7_Test_test_info_() {
     *IdentityMapTest_Collisions_7_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_cabf_7cabf);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Collisions_7".as_ptr(),
@@ -5177,7 +5054,7 @@ pub unsafe fn start_IdentityMapTest_Collisions_7_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5263,11 +5140,11 @@ pub static IdentityMapTest_Resize_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_IdentityMapTest_Resize_Test_test_info_() {
     *IdentityMapTest_Resize_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cc7b);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Resize".as_ptr(),
@@ -5277,7 +5154,7 @@ pub unsafe fn start_IdentityMapTest_Resize_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5363,11 +5240,11 @@ pub static IdentityMapTest_Rehash_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_IdentityMapTest_Rehash_Test_test_info_() {
     *IdentityMapTest_Rehash_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_07a6_bfea3650c3bb07a6);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Rehash".as_ptr(),
@@ -5377,7 +5254,7 @@ pub unsafe fn start_IdentityMapTest_Rehash_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5457,15 +5334,12 @@ impl IdentityMapTest_ExplicitGC_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
         let mut num_keys: [Handle<Object>; 10] = [
@@ -5491,10 +5365,7 @@ impl IdentityMapTest_ExplicitGC_Test {
             i = i.wrapping_add(1);
         }
         // Do an explicit, real GC.
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMinorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            std::ptr::null_mut::<Isolate>(),
-        );
+        TestWithIsolate::InvokeMinorGC(this as *mut TestWithIsolate, std::ptr::null_mut::<Isolate>());
         // Check that searching for the numbers finds the same values.
         let mut i: usize = 0;
         while i < rt::len(&raw const num_keys) {
@@ -5517,11 +5388,11 @@ pub static IdentityMapTest_ExplicitGC_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_IdentityMapTest_ExplicitGC_Test_test_info_() {
     *IdentityMapTest_ExplicitGC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d678);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExplicitGC".as_ptr(),
@@ -5531,7 +5402,7 @@ pub unsafe fn start_IdentityMapTest_ExplicitGC_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5623,31 +5494,24 @@ impl IdentityMapTest_GCShortCutting_Test {
         rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
             manual_gc_scope,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
         );
         let _manual_gc_scope = rt::guard(manual_gc_scope);
         let mut t = IdentityMapTester::new(
-            Isolate::heap(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
+            Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _t = rt::guard(&raw mut t);
-        let factory = Isolate::factory(WithInternalIsolateMixin::<
-            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-            this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        ));
+        let factory = Isolate::factory(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(this as *const WithInternalIsolateMixin<TestWithIsolate>));
         let kDummyValue: i32 = 0;
         for i in 0..16i32 {
             // Insert a varying number of Smis as padding to ensure some tests straddle
@@ -5687,22 +5551,13 @@ impl IdentityMapTest_GCShortCutting_Test {
                 rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
                 DisableConservativeStackScanningScopeForTesting::ctor(
                     no_stack_scanning,
-                    Isolate::heap(
-                        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                            WithDefaultPlatformMixin<Test>,
-                            0,
-                        >(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            >,
-                        ),
-                    ),
+                    Isolate::heap(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<TestWithIsolate>)),
                 );
                 let _no_stack_scanning = rt::guard(no_stack_scanning);
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMinorGC(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    std::ptr::null_mut::<Isolate>(),
-                );
+                TestWithIsolate::InvokeMinorGC(this as *mut TestWithIsolate, std::ptr::null_mut::<Isolate>());
             }
             // Check that getting the object points to one of the handles.
             let thin_string_entry = internal_IdentityMap_77165::<*mut rt::c_void>::Find_DirectHandle_Object(
@@ -5745,11 +5600,11 @@ pub static IdentityMapTest_GCShortCutting_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_IdentityMapTest_GCShortCutting_Test_test_info_() {
     *IdentityMapTest_GCShortCutting_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b430);
-        string::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GCShortCutting".as_ptr(),
@@ -5759,7 +5614,7 @@ pub unsafe fn start_IdentityMapTest_GCShortCutting_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5944,7 +5799,7 @@ impl IdentityMapOnClientThread {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test {
-    pub base: WithHeapInternals_TestJSSharedMemoryWithIsolate,
+    pub base: WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>,
 }
 
 #[repr(C)]
@@ -5981,8 +5836,8 @@ pub static IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test_VTABLE:
 impl IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithHeapInternals_TestJSSharedMemoryWithIsolate::internal_ctor_447a8(
-            this as *mut WithHeapInternals_TestJSSharedMemoryWithIsolate,
+        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_ctor_447a8(
+            this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>,
         );
         *(this as *mut *const rt::Table) =
             &raw const IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test_VTABLE.0.0.slots
@@ -5997,28 +5852,23 @@ impl IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test {
         rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
             manual_gc_scope,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-            ),
+            WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0),
         );
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestJSSharedMemoryWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin_d3d0::i_isolate(
+            this as *const WithIsolateScopeMixin_d3d0,
         )));
         // Ensure that shared space allocation doesn't land on never_evacuate() page.
-        WithHeapInternals_TestJSSharedMemoryWithIsolate::SimulateFullSpace(Heap::shared_space(Isolate::heap(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-            ),
-        )) as *mut PagedSpace);
+        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::SimulateFullSpace(
+            Heap::shared_space(Isolate::heap(WithIsolateScopeMixin_d3d0::i_isolate(
+                this as *const WithIsolateScopeMixin_d3d0,
+            ))) as *mut PagedSpace,
+        );
         // Create a shared string.
         let shared_string = DirectHandle::<String_>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-                )) as *mut FactoryBase<Factory>,
+                Isolate::factory(WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0))
+                    as *mut FactoryBase<Factory>,
                 IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test_TestBody_raw_one_byte.p() as *const i8,
                 allocation_type::kSharedOld,
             ),
@@ -6034,9 +5884,7 @@ impl IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test {
         let mut thread = make_unique_IdentityMapOnClientThread_0(
             indirect_handle_Isolate_ptr::<String_>(
                 shared_string,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-                ),
+                WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0),
             ),
             sema_ready,
             sema_gc_done,
@@ -6045,27 +5893,21 @@ impl IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test {
         rt::check!(Thread::Start(thread.op_arrow() as *mut Thread), V8_Fatal, c"thread->Start()");
         vector_1b15::__Cr_push_back_T_73067(&raw mut threads, &raw mut thread);
         // Wait for the client isolate thread to set up its IdentityMap.
-        let local_isolate = Isolate::main_thread_local_isolate(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestJSSharedMemoryWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+        let local_isolate = Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
+            this as *const WithIsolateScopeMixin_d3d0,
         ));
         ParkingSemaphore::ParkedWait_LocalIsolate_ptr(sema_ready, local_isolate);
         // Mark the page containing the shared string for compaction.
         BasePage::set_forced_evacuation_candidate_for_testing(
             MutablePage::FromHeapObject(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-                ),
+                WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0),
                 shared_string.internal_op_deref_const_6bcd5().base,
             ) as *mut BasePage,
             true,
         );
         // Perform a shared GC to relocate the shared string.
         Heap::CollectGarbageShared(
-            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-            )),
+            Isolate::heap(WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0)),
             LocalIsolate::heap(local_isolate),
             garbage_collection_reason::kTesting,
         );
@@ -6080,29 +5922,57 @@ pub static IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test_test_in
 
 pub unsafe fn start_IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test_test_info_() {
     *IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1a56);
-        string::ctor_0(t_1.p(), c"IdentityMapTestWithSharedHeap".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"IdentityMapOnClientIsolate".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 855);
-            t_2.live()
-        }, GetTypeId_cf03(), SuiteApiResolver::<WithHeapInternals_TestJSSharedMemoryWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(), 855), SuiteApiResolver::<WithHeapInternals_TestJSSharedMemoryWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(), 855), unique_ptr_1a56::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test>>(TestFactoryImpl::<IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test>::internal_new_26769());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IdentityMapTestWithSharedHeap".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"IdentityMapOnClientIsolate".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    855,
+                );
+                t_2.live()
+            },
+            GetTypeId_cf03(),
+            SuiteApiResolver_f313::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                855,
+            ),
+            SuiteApiResolver_f313::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/utils/identity-map-unittest.cc".as_ptr(),
+                855,
+            ),
+            unique_ptr_1a56::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test>,
+                >(TestFactoryImpl::<
+                    IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test,
+                >::internal_new_26769());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl IdentityMapTestWithSharedHeap_IdentityMapOnClientIsolate_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithHeapInternals_TestJSSharedMemoryWithIsolate::internal_dtor_61e9f(
-            this as *mut WithHeapInternals_TestJSSharedMemoryWithIsolate,
+        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_dtor_61e9f(
+            this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>,
         );
     }
 }

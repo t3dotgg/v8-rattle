@@ -10,7 +10,7 @@
 
 use crate::copies::lib::__utility::priority_tag::__priority_tag_1;
 use crate::lib::__functional::hash::{__Cr_hash_1c9ed, __Cr_hash_27b25};
-use crate::lib::__functional::operations::{__Cr_equal_to_7c429, __Cr_less_755af, less_pair_string_ModuleType};
+use crate::lib::__functional::operations::{__Cr_equal_to_7c429, __Cr_less_755af};
 use crate::lib::__hash_table::{
     __Cr___hash_table_761e3, __Cr___hash_table_Builtin_9c68___emplace_unique_Builtin_ref_Lambda_792_81f3c,
     __Cr___hash_table_Builtin_9c68___emplace_unique_Builtin_ref_Lambda_841_c7de2,
@@ -19,8 +19,8 @@ use crate::lib::__hash_table::{
     __Cr___hash_table___emplace_unique_Lambda_841_955df, __Cr___hash_table___emplace_unique_Lambda_841_b5cff,
     __Cr___hash_table_usize_hash_usize_091a___emplace_unique_usize_ref_Lambda_792_d170b,
     __Cr___hash_table_usize_hash_usize_091a___emplace_unique_usize_ref_Lambda_841_3a039, __hash_iterator,
-    __hash_iterator___hash_node_i32_void_ptr_ptr, __hash_iterator___hash_node_usize_void_ptr_ptr, __hash_node,
-    __hash_node_destructor, __hash_table_c338___emplace_unique_0c33_Lambda_792,
+    __hash_iterator___hash_node_i32_void_ptr_ptr, __hash_iterator___hash_node_usize_void_ptr_ptr, __hash_iterator_d41a,
+    __hash_node, __hash_node_destructor, __hash_table_c338___emplace_unique_0c33_Lambda_792,
     __hash_table_c338___emplace_unique_0c33_Lambda_841, __hash_table_i32_hash_i32_f592,
     __hash_table_usize_hash_usize_091a,
 };
@@ -42,11 +42,11 @@ use crate::lib::__tree::{
     __tree_iterator_Region_ptr_6d94, __tree_iterator_f3e2, __tree_iterator_u16_be7a, __tree_node_destructor,
     __tree_u16_less_u16_allocator_u16,
 };
-use crate::lib::__utility::pair::{pair, pair_ea30};
+use crate::lib::__utility::pair::{pair, pair_const_string_i32};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__vector::vector::__Cr_vector_a38e9;
 use crate::lib::map::__map_value_compare;
-use crate::lib::string::{hash_string, string};
+use crate::lib::string::{basic_string, hash_string};
 use crate::lib::tuple::{__Cr_get_T_1086_dd313, __Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::lib::unordered_map::{__Cr_unordered_map_1adad, __unordered_map_equal, __unordered_map_hasher};
 use crate::opaque::{__hash_value_type, __value_type};
@@ -241,7 +241,7 @@ pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43
         __Cr_equal_to_7c429<*const T>,
         allocator<*const T>,
         *const T,
-        __Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>, *const T>,
+        __Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>>,
     >,
     p3: __Cr___hash_table___emplace_unique_Lambda_841_b5cff<
         *const T,
@@ -249,7 +249,7 @@ pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43
         __Cr_equal_to_7c429<*const T>,
         allocator<*const T>,
         *const T,
-        __Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>, *const T>,
+        __Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>>,
     >,
     __arg: *mut *const T,
 ) -> pair<__hash_iterator<*mut __hash_node<*const T, *const T>>, bool>
@@ -257,7 +257,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<*const T, *const T>,
         __hash_node_destructor<allocator<__hash_node<*const T, *const T>>>,
-        __hash_node<*const T, *const T>,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_3afdb::<
@@ -266,7 +265,7 @@ where
         __Cr_equal_to_7c429<*const T>,
         allocator<*const T>,
         *const T,
-        __Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>, *const T>,
+        __Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>>,
     >::__Cr_call_T_T_const_1f2bb(&raw const __with_key, __arg, __arg)
 }
 
@@ -279,7 +278,7 @@ pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43
         __Cr_equal_to_7c429<*const T>,
         allocator<*const T>,
         *const *const T,
-        __Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>, *const T>,
+        __Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>>,
     >,
     p3: __Cr___hash_table___emplace_unique_Lambda_841_b5cff<
         *const T,
@@ -287,7 +286,7 @@ pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43
         __Cr_equal_to_7c429<*const T>,
         allocator<*const T>,
         *const *const T,
-        __Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>, *const T>,
+        __Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>>,
     >,
     __arg: *const *const T,
 ) -> pair<__hash_iterator<*mut __hash_node<*const T, *const T>>, bool>
@@ -295,7 +294,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<*const T, *const T>,
         __hash_node_destructor<allocator<__hash_node<*const T, *const T>>>,
-        __hash_node<*const T, *const T>,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_3afdb::<
@@ -304,7 +302,7 @@ where
         __Cr_equal_to_7c429<*const T>,
         allocator<*const T>,
         *const *const T,
-        __Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>, *const T>,
+        __Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>>,
     >::__Cr_call_T_T_const_04031(&raw const __with_key, __arg, __arg)
 }
 
@@ -331,7 +329,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<*const T, *const T>,
         __tree_node_destructor<allocator<__Cr___tree_node_c55ed<*const T, *const T>>>,
-        __Cr___tree_node_c55ed<*const T, *const T>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba457::<
@@ -366,7 +363,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<*mut T, *mut T>,
         __tree_node_destructor<allocator<__Cr___tree_node_c55ed<*mut T, *mut T>>>,
-        __Cr___tree_node_c55ed<*mut T, *mut T>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba457::<
@@ -401,7 +397,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<*mut T, *mut T>,
         __tree_node_destructor<allocator<__Cr___tree_node_c55ed<*mut T, *mut T>>>,
-        __Cr___tree_node_c55ed<*mut T, *mut T>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba457::<
@@ -422,7 +417,7 @@ pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43
         __Cr_equal_to_7c429<*mut T>,
         allocator<*mut T>,
         *const *mut T,
-        __Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>,
+        __Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>,
     >,
     p3: __Cr___hash_table___emplace_unique_Lambda_841_b5cff<
         *mut T,
@@ -430,16 +425,13 @@ pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43
         __Cr_equal_to_7c429<*mut T>,
         allocator<*mut T>,
         *const *mut T,
-        __Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>,
+        __Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>,
     >,
     __arg: *const *mut T,
 ) -> pair<__hash_iterator<*mut __hash_node<*mut T, *mut T>>, bool>
 where
-    __Cr_unique_ptr_b539b<
-        __hash_node<*mut T, *mut T>,
-        __hash_node_destructor<allocator<__hash_node<*mut T, *mut T>>>,
-        __hash_node<*mut T, *mut T>,
-    >: rt::Destroy,
+    __Cr_unique_ptr_b539b<__hash_node<*mut T, *mut T>, __hash_node_destructor<allocator<__hash_node<*mut T, *mut T>>>>:
+        rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_3afdb::<
         *mut T,
@@ -447,7 +439,7 @@ where
         __Cr_equal_to_7c429<*mut T>,
         allocator<*mut T>,
         *const *mut T,
-        __Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>,
+        __Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>,
     >::__Cr_call_T_T_const_d9101(&raw const __with_key, __arg, __arg)
 }
 
@@ -486,52 +478,36 @@ pub unsafe fn __try_key_extraction_impl___priority_tag_1_Lambda_Lambda_i32_ref_4
 pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43_6644d<T: Copy>(
     p1: __priority_tag_1,
     __with_key: __Cr___hash_table___emplace_unique_Lambda_792_3afdb<
-        shared_ptr<T, *mut T>,
-        hash<shared_ptr<T, *mut T>>,
-        __Cr_equal_to_7c429<shared_ptr<T, *mut T>>,
-        allocator<shared_ptr<T, *mut T>>,
-        *const shared_ptr<T, *mut T>,
-        __Cr___hash_table_761e3<
-            shared_ptr<T, *mut T>,
-            hash<shared_ptr<T, *mut T>>,
-            __Cr_equal_to_7c429<shared_ptr<T, *mut T>>,
-            shared_ptr<T, *mut T>,
-        >,
+        shared_ptr<T>,
+        hash<shared_ptr<T>>,
+        __Cr_equal_to_7c429<shared_ptr<T>>,
+        allocator<shared_ptr<T>>,
+        *const shared_ptr<T>,
+        __Cr___hash_table_761e3<shared_ptr<T>, hash<shared_ptr<T>>, __Cr_equal_to_7c429<shared_ptr<T>>>,
     >,
     p3: __Cr___hash_table___emplace_unique_Lambda_841_b5cff<
-        shared_ptr<T, *mut T>,
-        hash<shared_ptr<T, *mut T>>,
-        __Cr_equal_to_7c429<shared_ptr<T, *mut T>>,
-        allocator<shared_ptr<T, *mut T>>,
-        *const shared_ptr<T, *mut T>,
-        __Cr___hash_table_761e3<
-            shared_ptr<T, *mut T>,
-            hash<shared_ptr<T, *mut T>>,
-            __Cr_equal_to_7c429<shared_ptr<T, *mut T>>,
-            shared_ptr<T, *mut T>,
-        >,
+        shared_ptr<T>,
+        hash<shared_ptr<T>>,
+        __Cr_equal_to_7c429<shared_ptr<T>>,
+        allocator<shared_ptr<T>>,
+        *const shared_ptr<T>,
+        __Cr___hash_table_761e3<shared_ptr<T>, hash<shared_ptr<T>>, __Cr_equal_to_7c429<shared_ptr<T>>>,
     >,
-    __arg: *const shared_ptr<T, *mut T>,
-) -> pair<__hash_iterator<*mut __hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>, bool>
+    __arg: *const shared_ptr<T>,
+) -> pair<__hash_iterator<*mut __hash_node<shared_ptr<T>, shared_ptr<T>>>, bool>
 where
     __Cr_unique_ptr_b539b<
-        __hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
-        __hash_node_destructor<allocator<__hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>>,
-        __hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
+        __hash_node<shared_ptr<T>, shared_ptr<T>>,
+        __hash_node_destructor<allocator<__hash_node<shared_ptr<T>, shared_ptr<T>>>>,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_3afdb::<
-        shared_ptr<T, *mut T>,
-        hash<shared_ptr<T, *mut T>>,
-        __Cr_equal_to_7c429<shared_ptr<T, *mut T>>,
-        allocator<shared_ptr<T, *mut T>>,
-        *const shared_ptr<T, *mut T>,
-        __Cr___hash_table_761e3<
-            shared_ptr<T, *mut T>,
-            hash<shared_ptr<T, *mut T>>,
-            __Cr_equal_to_7c429<shared_ptr<T, *mut T>>,
-            shared_ptr<T, *mut T>,
-        >,
+        shared_ptr<T>,
+        hash<shared_ptr<T>>,
+        __Cr_equal_to_7c429<shared_ptr<T>>,
+        allocator<shared_ptr<T>>,
+        *const shared_ptr<T>,
+        __Cr___hash_table_761e3<shared_ptr<T>, hash<shared_ptr<T>>, __Cr_equal_to_7c429<shared_ptr<T>>>,
     >::__Cr_call_T_T_const_1cdaf(&raw const __with_key, __arg, __arg)
 }
 
@@ -539,49 +515,33 @@ where
 pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43_bcab9<T: Copy>(
     p1: __priority_tag_1,
     __with_key: __Cr___tree___emplace_unique_Lambda_1078_ba457<
-        shared_ptr<T, *mut T>,
-        __Cr_less_755af<shared_ptr<T, *mut T>>,
-        allocator<shared_ptr<T, *mut T>>,
-        shared_ptr<T, *mut T>,
-        __Cr___tree_16ad7<
-            shared_ptr<T, *mut T>,
-            __Cr_less_755af<shared_ptr<T, *mut T>>,
-            allocator<shared_ptr<T, *mut T>>,
-        >,
+        shared_ptr<T>,
+        __Cr_less_755af<shared_ptr<T>>,
+        allocator<shared_ptr<T>>,
+        shared_ptr<T>,
+        __Cr___tree_16ad7<shared_ptr<T>, __Cr_less_755af<shared_ptr<T>>, allocator<shared_ptr<T>>>,
     >,
     p3: __Cr___tree___emplace_unique_Lambda_1090_a8267<
-        shared_ptr<T, *mut T>,
-        __Cr_less_755af<shared_ptr<T, *mut T>>,
-        allocator<shared_ptr<T, *mut T>>,
-        shared_ptr<T, *mut T>,
-        __Cr___tree_16ad7<
-            shared_ptr<T, *mut T>,
-            __Cr_less_755af<shared_ptr<T, *mut T>>,
-            allocator<shared_ptr<T, *mut T>>,
-        >,
+        shared_ptr<T>,
+        __Cr_less_755af<shared_ptr<T>>,
+        allocator<shared_ptr<T>>,
+        shared_ptr<T>,
+        __Cr___tree_16ad7<shared_ptr<T>, __Cr_less_755af<shared_ptr<T>>, allocator<shared_ptr<T>>>,
     >,
-    __arg: *mut shared_ptr<T, *mut T>,
-) -> pair<
-    __tree_iterator<shared_ptr<T, *mut T>, *mut __Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>,
-    bool,
->
+    __arg: *mut shared_ptr<T>,
+) -> pair<__tree_iterator<shared_ptr<T>, *mut __Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>>, bool>
 where
     __Cr_unique_ptr_b539b<
-        __Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
-        __tree_node_destructor<allocator<__Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>>,
-        __Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
+        __Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>,
+        __tree_node_destructor<allocator<__Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba457::<
-        shared_ptr<T, *mut T>,
-        __Cr_less_755af<shared_ptr<T, *mut T>>,
-        allocator<shared_ptr<T, *mut T>>,
-        shared_ptr<T, *mut T>,
-        __Cr___tree_16ad7<
-            shared_ptr<T, *mut T>,
-            __Cr_less_755af<shared_ptr<T, *mut T>>,
-            allocator<shared_ptr<T, *mut T>>,
-        >,
+        shared_ptr<T>,
+        __Cr_less_755af<shared_ptr<T>>,
+        allocator<shared_ptr<T>>,
+        shared_ptr<T>,
+        __Cr___tree_16ad7<shared_ptr<T>, __Cr_less_755af<shared_ptr<T>>, allocator<shared_ptr<T>>>,
     >::__Cr_call_T_T_const_62fcf(&raw const __with_key, __arg, __arg)
 }
 
@@ -682,20 +642,11 @@ pub unsafe fn __try_key_extraction_impl_Segment_ref<T: Copy, const N: usize>(
         >,
     >,
     __arg: *const SegmentedTable_Segment<T, N>,
-) -> pair<
-    __tree_iterator<
-        SegmentedTable_Segment<T, N>,
-        *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>, SegmentedTable_Segment<T, N>>,
-    >,
-    bool,
->
+) -> pair<__tree_iterator<SegmentedTable_Segment<T, N>, *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>, bool>
 where
     __Cr_unique_ptr_b539b<
-        __Cr___tree_node_51565<SegmentedTable_Segment<T, N>, SegmentedTable_Segment<T, N>>,
-        __tree_node_destructor<
-            allocator<__Cr___tree_node_51565<SegmentedTable_Segment<T, N>, SegmentedTable_Segment<T, N>>>,
-        >,
-        __Cr___tree_node_51565<SegmentedTable_Segment<T, N>, SegmentedTable_Segment<T, N>>,
+        __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>,
+        __tree_node_destructor<allocator<__Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba457::<
@@ -720,7 +671,7 @@ pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43
         __Cr_equal_to_7c429<*mut T>,
         allocator<*mut T>,
         *mut T,
-        __Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>,
+        __Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>,
     >,
     p3: __Cr___hash_table___emplace_unique_Lambda_841_b5cff<
         *mut T,
@@ -728,16 +679,13 @@ pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43
         __Cr_equal_to_7c429<*mut T>,
         allocator<*mut T>,
         *mut T,
-        __Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>,
+        __Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>,
     >,
     __arg: *mut *mut T,
 ) -> pair<__hash_iterator<*mut __hash_node<*mut T, *mut T>>, bool>
 where
-    __Cr_unique_ptr_b539b<
-        __hash_node<*mut T, *mut T>,
-        __hash_node_destructor<allocator<__hash_node<*mut T, *mut T>>>,
-        __hash_node<*mut T, *mut T>,
-    >: rt::Destroy,
+    __Cr_unique_ptr_b539b<__hash_node<*mut T, *mut T>, __hash_node_destructor<allocator<__hash_node<*mut T, *mut T>>>>:
+        rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_3afdb::<
         *mut T,
@@ -745,7 +693,7 @@ where
         __Cr_equal_to_7c429<*mut T>,
         allocator<*mut T>,
         *mut T,
-        __Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>,
+        __Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>,
     >::__Cr_call_T_T_const_746ff(&raw const __with_key, __arg, __arg)
 }
 
@@ -774,7 +722,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<*mut T, *mut T>,
         __hash_node_destructor<ZoneAllocator<__hash_node<*mut T, *mut T>>>,
-        __hash_node<*mut T, *mut T>,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_3afdb::<
@@ -820,7 +767,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<*mut T, *mut T>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<*mut T, *mut T>>>,
-        __Cr___tree_node_c55ed<*mut T, *mut T>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba457::<
@@ -861,7 +807,6 @@ pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<*mut T, *mut T>,
         __tree_node_destructor<allocator<__Cr___tree_node_c55ed<*mut T, *mut T>>>,
-        __Cr___tree_node_c55ed<*mut T, *mut T>,
     >: rt::Destroy,
 {
     __tree___insert_range_unique_Lambda_1186::<
@@ -908,7 +853,6 @@ pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<*mut T, *mut T>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<*mut T, *mut T>>>,
-        __Cr___tree_node_c55ed<*mut T, *mut T>,
     >: rt::Destroy,
 {
     __tree___insert_range_unique_Lambda_1186::<
@@ -1001,7 +945,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<*const Block, T>, pair<*const Block, T>>,
         __hash_node_destructor<ZoneAllocator<__hash_node<__hash_value_type<*const Block, T>, pair<*const Block, T>>>>,
-        __hash_node<__hash_value_type<*const Block, T>, pair<*const Block, T>>,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_3afdb::<
@@ -1114,7 +1057,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<*const T, usize>, pair<*const T, usize>>,
         __hash_node_destructor<allocator<__hash_node<__hash_value_type<*const T, usize>, pair<*const T, usize>>>>,
-        __hash_node<__hash_value_type<*const T, usize>, pair<*const T, usize>>,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_3afdb::<
@@ -1245,10 +1187,6 @@ where
                 >,
             >,
         >,
-        __hash_node<
-            __hash_value_type<i32, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<i32, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-        >,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_3afdb::<
@@ -1370,7 +1308,6 @@ where
                 __hash_node<__hash_value_type<i32, SnapshotTableKey<T, U, V>>, pair<i32, SnapshotTableKey<T, U, V>>>,
             >,
         >,
-        __hash_node<__hash_value_type<i32, SnapshotTableKey<T, U, V>>, pair<i32, SnapshotTableKey<T, U, V>>>,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_3afdb::<
@@ -1445,7 +1382,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
         __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>>,
-        __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba457::<
@@ -1465,55 +1401,84 @@ where
 pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_56_ef247<T: Copy>(
     p1: __priority_tag_1,
     __with_key: __Cr___tree___emplace_unique_Lambda_1078_ba457<
-        __value_type<pair<string, i32>, Global<T>>,
-        __map_value_compare<pair<string, i32>, pair<pair<string, i32>, Global<T>>, less_pair_string_ModuleType>,
-        allocator<pair<pair<string, i32>, Global<T>>>,
-        pair<pair<string, i32>, Global<T>>,
+        __value_type<pair_const_string_i32, Global<T>>,
+        __map_value_compare<
+            pair_const_string_i32,
+            pair<pair_const_string_i32, Global<T>>,
+            __Cr_less_755af<pair_const_string_i32>,
+        >,
+        allocator<pair<pair_const_string_i32, Global<T>>>,
+        pair<pair_const_string_i32, Global<T>>,
         __Cr___tree_16ad7<
-            __value_type<pair<string, i32>, Global<T>>,
-            __map_value_compare<pair<string, i32>, pair<pair<string, i32>, Global<T>>, less_pair_string_ModuleType>,
-            allocator<pair<pair<string, i32>, Global<T>>>,
+            __value_type<pair_const_string_i32, Global<T>>,
+            __map_value_compare<
+                pair_const_string_i32,
+                pair<pair_const_string_i32, Global<T>>,
+                __Cr_less_755af<pair_const_string_i32>,
+            >,
+            allocator<pair<pair_const_string_i32, Global<T>>>,
         >,
     >,
     p3: __Cr___tree___emplace_unique_Lambda_1090_a8267<
-        __value_type<pair<string, i32>, Global<T>>,
-        __map_value_compare<pair<string, i32>, pair<pair<string, i32>, Global<T>>, less_pair_string_ModuleType>,
-        allocator<pair<pair<string, i32>, Global<T>>>,
-        pair<pair<string, i32>, Global<T>>,
+        __value_type<pair_const_string_i32, Global<T>>,
+        __map_value_compare<
+            pair_const_string_i32,
+            pair<pair_const_string_i32, Global<T>>,
+            __Cr_less_755af<pair_const_string_i32>,
+        >,
+        allocator<pair<pair_const_string_i32, Global<T>>>,
+        pair<pair_const_string_i32, Global<T>>,
         __Cr___tree_16ad7<
-            __value_type<pair<string, i32>, Global<T>>,
-            __map_value_compare<pair<string, i32>, pair<pair<string, i32>, Global<T>>, less_pair_string_ModuleType>,
-            allocator<pair<pair<string, i32>, Global<T>>>,
+            __value_type<pair_const_string_i32, Global<T>>,
+            __map_value_compare<
+                pair_const_string_i32,
+                pair<pair_const_string_i32, Global<T>>,
+                __Cr_less_755af<pair_const_string_i32>,
+            >,
+            allocator<pair<pair_const_string_i32, Global<T>>>,
         >,
     >,
-    __arg: *mut pair<pair<string, i32>, Global<T>>,
+    __arg: *mut pair<pair_const_string_i32, Global<T>>,
 ) -> pair<
     __tree_iterator<
-        __value_type<pair<string, i32>, Global<T>>,
-        *mut __Cr___tree_node_c55ed<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>>,
+        __value_type<pair_const_string_i32, Global<T>>,
+        *mut __Cr___tree_node_c55ed<
+            __value_type<pair_const_string_i32, Global<T>>,
+            pair<pair_const_string_i32, Global<T>>,
+        >,
     >,
     bool,
 >
 where
     __Cr_unique_ptr_b539b<
-        __Cr___tree_node_c55ed<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>>,
+        __Cr___tree_node_c55ed<__value_type<pair_const_string_i32, Global<T>>, pair<pair_const_string_i32, Global<T>>>,
         __tree_node_destructor<
             allocator<
-                __Cr___tree_node_c55ed<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>>,
+                __Cr___tree_node_c55ed<
+                    __value_type<pair_const_string_i32, Global<T>>,
+                    pair<pair_const_string_i32, Global<T>>,
+                >,
             >,
         >,
-        __Cr___tree_node_c55ed<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba457::<
-        __value_type<pair<string, i32>, Global<T>>,
-        __map_value_compare<pair<string, i32>, pair<pair<string, i32>, Global<T>>, less_pair_string_ModuleType>,
-        allocator<pair<pair<string, i32>, Global<T>>>,
-        pair<pair<string, i32>, Global<T>>,
+        __value_type<pair_const_string_i32, Global<T>>,
+        __map_value_compare<
+            pair_const_string_i32,
+            pair<pair_const_string_i32, Global<T>>,
+            __Cr_less_755af<pair_const_string_i32>,
+        >,
+        allocator<pair<pair_const_string_i32, Global<T>>>,
+        pair<pair_const_string_i32, Global<T>>,
         __Cr___tree_16ad7<
-            __value_type<pair<string, i32>, Global<T>>,
-            __map_value_compare<pair<string, i32>, pair<pair<string, i32>, Global<T>>, less_pair_string_ModuleType>,
-            allocator<pair<pair<string, i32>, Global<T>>>,
+            __value_type<pair_const_string_i32, Global<T>>,
+            __map_value_compare<
+                pair_const_string_i32,
+                pair<pair_const_string_i32, Global<T>>,
+                __Cr_less_755af<pair_const_string_i32>,
+            >,
+            allocator<pair<pair_const_string_i32, Global<T>>>,
         >,
     >::call_pair_string_ModuleType_ref(&raw const __with_key, &raw const (*__arg).first, __arg)
 }
@@ -1522,50 +1487,50 @@ where
 pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_56_a7961<T: Copy>(
     p1: __priority_tag_1,
     __with_key: __Cr___tree___emplace_unique_Lambda_1078_ba457<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         __map_value_compare<
-            string,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            __Cr_less_755af<string>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __Cr_less_755af<basic_string<i8>>,
         >,
-        allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
-        pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+        pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         __Cr___tree_16ad7<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             __map_value_compare<
-                string,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                __Cr_less_755af<string>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __Cr_less_755af<basic_string<i8>>,
             >,
-            allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+            allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
         >,
     >,
     p3: __Cr___tree___emplace_unique_Lambda_1090_a8267<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         __map_value_compare<
-            string,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            __Cr_less_755af<string>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __Cr_less_755af<basic_string<i8>>,
         >,
-        allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
-        pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+        pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         __Cr___tree_16ad7<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             __map_value_compare<
-                string,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                __Cr_less_755af<string>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __Cr_less_755af<basic_string<i8>>,
             >,
-            allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+            allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
         >,
     >,
-    __arg: *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+    __arg: *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
 ) -> pair<
     __tree_iterator<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         *mut __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
     >,
     bool,
@@ -1573,40 +1538,36 @@ pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_56
 where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
         __tree_node_destructor<
             allocator<
                 __Cr___tree_node_c55ed<
-                    __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                    pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                    __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                    pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 >,
             >,
-        >,
-        __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba457::<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         __map_value_compare<
-            string,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            __Cr_less_755af<string>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __Cr_less_755af<basic_string<i8>>,
         >,
-        allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
-        pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+        pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         __Cr___tree_16ad7<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             __map_value_compare<
-                string,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                __Cr_less_755af<string>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __Cr_less_755af<basic_string<i8>>,
             >,
-            allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+            allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
         >,
     >::__Cr_call_string_ref_T_const_5e725(&raw const __with_key, &raw const (*__arg).first, __arg)
 }
@@ -1614,48 +1575,52 @@ where
 pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_56_e8e27<T: Copy>(
     p1: __priority_tag_1,
     __with_key: __Cr___tree___emplace_unique_Lambda_1078_ba457<
-        __value_type<string, T>,
-        __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-        allocator<pair<string, T>>,
-        pair<string, T>,
+        __value_type<basic_string<i8>, T>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+        allocator<pair<basic_string<i8>, T>>,
+        pair<basic_string<i8>, T>,
         __Cr___tree_16ad7<
-            __value_type<string, T>,
-            __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-            allocator<pair<string, T>>,
+            __value_type<basic_string<i8>, T>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, T>>,
         >,
     >,
     p3: __Cr___tree___emplace_unique_Lambda_1090_a8267<
-        __value_type<string, T>,
-        __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-        allocator<pair<string, T>>,
-        pair<string, T>,
+        __value_type<basic_string<i8>, T>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+        allocator<pair<basic_string<i8>, T>>,
+        pair<basic_string<i8>, T>,
         __Cr___tree_16ad7<
-            __value_type<string, T>,
-            __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-            allocator<pair<string, T>>,
+            __value_type<basic_string<i8>, T>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, T>>,
         >,
     >,
-    __arg: *mut pair<string, T>,
+    __arg: *mut pair<basic_string<i8>, T>,
 ) -> pair<
-    __tree_iterator<__value_type<string, T>, *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>,
+    __tree_iterator<
+        __value_type<basic_string<i8>, T>,
+        *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
+    >,
     bool,
 >
 where
     __Cr_unique_ptr_b539b<
-        __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
-        __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>>,
-        __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
+        __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
+        __tree_node_destructor<
+            allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>,
+        >,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba457::<
-        __value_type<string, T>,
-        __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-        allocator<pair<string, T>>,
-        pair<string, T>,
+        __value_type<basic_string<i8>, T>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+        allocator<pair<basic_string<i8>, T>>,
+        pair<basic_string<i8>, T>,
         __Cr___tree_16ad7<
-            __value_type<string, T>,
-            __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-            allocator<pair<string, T>>,
+            __value_type<basic_string<i8>, T>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, T>>,
         >,
     >::__Cr_call_string_ref_T_const_b9343(&raw const __with_key, &raw const (*__arg).first, __arg)
 }
@@ -1691,7 +1656,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_51565<__value_type<u32, T>, pair<u32, T>>,
         __tree_node_destructor<allocator<__Cr___tree_node_51565<__value_type<u32, T>, pair<u32, T>>>>,
-        __Cr___tree_node_51565<__value_type<u32, T>, pair<u32, T>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba457::<
@@ -1741,7 +1705,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<usize, T>, pair<usize, T>>,
         __hash_node_destructor<allocator<__hash_node<__hash_value_type<usize, T>, pair<usize, T>>>>,
-        __hash_node<__hash_value_type<usize, T>, pair<usize, T>>,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_3afdb::<
@@ -1809,10 +1772,6 @@ where
                 >,
             >,
         >,
-        __Cr___tree_node_c55ed<
-            __value_type<*mut T, FutexWaitList_HeadAndTail>,
-            pair<*mut T, FutexWaitList_HeadAndTail>,
-        >,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba457::<
@@ -1878,10 +1837,6 @@ where
                 >,
             >,
         >,
-        __Cr___tree_node_c55ed<
-            __value_type<*mut T, FutexWaitList_HeadAndTail>,
-            pair<*mut T, FutexWaitList_HeadAndTail>,
-        >,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba457::<
@@ -1933,7 +1888,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<__value_type<MoveKey, T>, pair<MoveKey, T>>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<MoveKey, T>, pair<MoveKey, T>>>>,
-        __Cr___tree_node_c55ed<__value_type<MoveKey, T>, pair<MoveKey, T>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba457::<
@@ -1986,7 +1940,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>>,
-        __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba457::<
@@ -2044,7 +1997,6 @@ where
         __tree_node_destructor<
             ZoneAllocator<__Cr___tree_node_c55ed<__value_type<InstructionOperand, T>, pair<InstructionOperand, T>>>,
         >,
-        __Cr___tree_node_c55ed<__value_type<InstructionOperand, T>, pair<InstructionOperand, T>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba457::<
@@ -2125,7 +2077,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>>,
-        __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba457::<
@@ -2177,7 +2128,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<*mut T, U>, pair<*mut T, U>>,
         __hash_node_destructor<allocator<__hash_node<__hash_value_type<*mut T, U>, pair<*mut T, U>>>>,
-        __hash_node<__hash_value_type<*mut T, U>, pair<*mut T, U>>,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_3afdb::<
@@ -2290,10 +2240,6 @@ where
                     pair<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
                 >,
             >,
-        >,
-        __hash_node<
-            __hash_value_type<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-            pair<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
         >,
     >: rt::Destroy,
 {
@@ -2429,10 +2375,6 @@ where
                 >,
             >,
         >,
-        __hash_node<
-            __hash_value_type<i32, __Cr_vector_a38e9<T, allocator<T>>>,
-            pair<i32, __Cr_vector_a38e9<T, allocator<T>>>,
-        >,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_33a4d::<
@@ -2507,7 +2449,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>>,
-        __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_f72ff::<
@@ -2565,7 +2506,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>>,
-        __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_f72ff::<
@@ -2625,7 +2565,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>>,
-        __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_f72ff::<
@@ -2693,7 +2632,6 @@ where
                 __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, T>, pair<pair<*mut Node, usize>, T>>,
             >,
         >,
-        __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, T>, pair<pair<*mut Node, usize>, T>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_f72ff::<
@@ -2763,7 +2701,6 @@ where
                 __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, T>, pair<pair<*mut Node, usize>, T>>,
             >,
         >,
-        __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, T>, pair<pair<*mut Node, usize>, T>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_f72ff::<
@@ -2790,52 +2727,56 @@ pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_stri
 >(
     p1: __priority_tag_1,
     __with_key: __Cr___tree___emplace_unique_Lambda_1078_f72ff<
-        __value_type<string, T>,
-        __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-        allocator<pair<string, T>>,
-        *const string,
+        __value_type<basic_string<i8>, T>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+        allocator<pair<basic_string<i8>, T>>,
+        *const basic_string<i8>,
         _Arg2,
         __Cr___tree_16ad7<
-            __value_type<string, T>,
-            __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-            allocator<pair<string, T>>,
+            __value_type<basic_string<i8>, T>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, T>>,
         >,
     >,
     p3: __Cr___tree___emplace_unique_Lambda_1090_189bb<
-        __value_type<string, T>,
-        __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-        allocator<pair<string, T>>,
-        *const string,
+        __value_type<basic_string<i8>, T>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+        allocator<pair<basic_string<i8>, T>>,
+        *const basic_string<i8>,
         _Arg2,
         __Cr___tree_16ad7<
-            __value_type<string, T>,
-            __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-            allocator<pair<string, T>>,
+            __value_type<basic_string<i8>, T>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, T>>,
         >,
     >,
-    __arg1: *const string,
+    __arg1: *const basic_string<i8>,
     __arg2: *mut T,
 ) -> pair<
-    __tree_iterator<__value_type<string, T>, *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>,
+    __tree_iterator<
+        __value_type<basic_string<i8>, T>,
+        *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
+    >,
     bool,
 >
 where
     __Cr_unique_ptr_b539b<
-        __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
-        __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>>,
-        __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
+        __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
+        __tree_node_destructor<
+            allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>,
+        >,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_f72ff::<
-        __value_type<string, T>,
-        __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-        allocator<pair<string, T>>,
-        *const string,
+        __value_type<basic_string<i8>, T>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+        allocator<pair<basic_string<i8>, T>>,
+        *const basic_string<i8>,
         _Arg2,
         __Cr___tree_16ad7<
-            __value_type<string, T>,
-            __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-            allocator<pair<string, T>>,
+            __value_type<basic_string<i8>, T>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, T>>,
         >,
     >::__Cr_call_string_ref_string_ref_T_const_92275(&raw const __with_key, __arg1, __arg1, __arg2)
 }
@@ -2847,52 +2788,56 @@ pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_stri
 >(
     p1: __priority_tag_1,
     __with_key: __Cr___tree___emplace_unique_Lambda_1078_f72ff<
-        __value_type<string, T>,
-        __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-        allocator<pair<string, T>>,
-        *mut string,
+        __value_type<basic_string<i8>, T>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+        allocator<pair<basic_string<i8>, T>>,
+        *mut basic_string<i8>,
         _Arg2,
         __Cr___tree_16ad7<
-            __value_type<string, T>,
-            __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-            allocator<pair<string, T>>,
+            __value_type<basic_string<i8>, T>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, T>>,
         >,
     >,
     p3: __Cr___tree___emplace_unique_Lambda_1090_189bb<
-        __value_type<string, T>,
-        __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-        allocator<pair<string, T>>,
-        *mut string,
+        __value_type<basic_string<i8>, T>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+        allocator<pair<basic_string<i8>, T>>,
+        *mut basic_string<i8>,
         _Arg2,
         __Cr___tree_16ad7<
-            __value_type<string, T>,
-            __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-            allocator<pair<string, T>>,
+            __value_type<basic_string<i8>, T>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, T>>,
         >,
     >,
-    __arg1: *mut string,
+    __arg1: *mut basic_string<i8>,
     __arg2: *mut T,
 ) -> pair<
-    __tree_iterator<__value_type<string, T>, *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>,
+    __tree_iterator<
+        __value_type<basic_string<i8>, T>,
+        *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
+    >,
     bool,
 >
 where
     __Cr_unique_ptr_b539b<
-        __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
-        __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>>,
-        __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
+        __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
+        __tree_node_destructor<
+            allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>,
+        >,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_f72ff::<
-        __value_type<string, T>,
-        __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-        allocator<pair<string, T>>,
-        *mut string,
+        __value_type<basic_string<i8>, T>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+        allocator<pair<basic_string<i8>, T>>,
+        *mut basic_string<i8>,
         _Arg2,
         __Cr___tree_16ad7<
-            __value_type<string, T>,
-            __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-            allocator<pair<string, T>>,
+            __value_type<basic_string<i8>, T>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, T>>,
         >,
     >::__Cr_call_string_ref_string_ref_T_const_e8209(&raw const __with_key, __arg1, __arg1, __arg2)
 }
@@ -2901,37 +2846,53 @@ where
 pub unsafe fn __try_key_extraction_impl___priority_tag_1_Lambda_Lambda_string_ref_Entry<T: Copy>(
     p1: __priority_tag_1,
     __with_key: __Cr___tree___emplace_unique_Lambda_1078_f72ff<
-        __value_type<string, SelectorRegistry_Entry<T>>,
-        __map_value_compare<string, pair<string, SelectorRegistry_Entry<T>>, __Cr_less_755af<string>>,
-        allocator<pair<string, SelectorRegistry_Entry<T>>>,
-        *mut string,
+        __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+        __map_value_compare<
+            basic_string<i8>,
+            pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+            __Cr_less_755af<basic_string<i8>>,
+        >,
+        allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
+        *mut basic_string<i8>,
         SelectorRegistry_Entry<T>,
         __Cr___tree_16ad7<
-            __value_type<string, SelectorRegistry_Entry<T>>,
-            __map_value_compare<string, pair<string, SelectorRegistry_Entry<T>>, __Cr_less_755af<string>>,
-            allocator<pair<string, SelectorRegistry_Entry<T>>>,
+            __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+            __map_value_compare<
+                basic_string<i8>,
+                pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                __Cr_less_755af<basic_string<i8>>,
+            >,
+            allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
         >,
     >,
     p3: __Cr___tree___emplace_unique_Lambda_1090_189bb<
-        __value_type<string, SelectorRegistry_Entry<T>>,
-        __map_value_compare<string, pair<string, SelectorRegistry_Entry<T>>, __Cr_less_755af<string>>,
-        allocator<pair<string, SelectorRegistry_Entry<T>>>,
-        *mut string,
+        __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+        __map_value_compare<
+            basic_string<i8>,
+            pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+            __Cr_less_755af<basic_string<i8>>,
+        >,
+        allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
+        *mut basic_string<i8>,
         SelectorRegistry_Entry<T>,
         __Cr___tree_16ad7<
-            __value_type<string, SelectorRegistry_Entry<T>>,
-            __map_value_compare<string, pair<string, SelectorRegistry_Entry<T>>, __Cr_less_755af<string>>,
-            allocator<pair<string, SelectorRegistry_Entry<T>>>,
+            __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+            __map_value_compare<
+                basic_string<i8>,
+                pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                __Cr_less_755af<basic_string<i8>>,
+            >,
+            allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
         >,
     >,
-    __arg1: *mut string,
+    __arg1: *mut basic_string<i8>,
     __arg2: *mut SelectorRegistry_Entry<T>,
 ) -> pair<
     __tree_iterator<
-        __value_type<string, SelectorRegistry_Entry<T>>,
+        __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
         *mut __Cr___tree_node_c55ed<
-            __value_type<string, SelectorRegistry_Entry<T>>,
-            pair<string, SelectorRegistry_Entry<T>>,
+            __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+            pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
         >,
     >,
     bool,
@@ -2939,33 +2900,37 @@ pub unsafe fn __try_key_extraction_impl___priority_tag_1_Lambda_Lambda_string_re
 where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<
-            __value_type<string, SelectorRegistry_Entry<T>>,
-            pair<string, SelectorRegistry_Entry<T>>,
+            __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+            pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
         >,
         __tree_node_destructor<
             allocator<
                 __Cr___tree_node_c55ed<
-                    __value_type<string, SelectorRegistry_Entry<T>>,
-                    pair<string, SelectorRegistry_Entry<T>>,
+                    __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                    pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
                 >,
             >,
-        >,
-        __Cr___tree_node_c55ed<
-            __value_type<string, SelectorRegistry_Entry<T>>,
-            pair<string, SelectorRegistry_Entry<T>>,
         >,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_f72ff::<
-        __value_type<string, SelectorRegistry_Entry<T>>,
-        __map_value_compare<string, pair<string, SelectorRegistry_Entry<T>>, __Cr_less_755af<string>>,
-        allocator<pair<string, SelectorRegistry_Entry<T>>>,
-        *mut string,
+        __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+        __map_value_compare<
+            basic_string<i8>,
+            pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+            __Cr_less_755af<basic_string<i8>>,
+        >,
+        allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
+        *mut basic_string<i8>,
         SelectorRegistry_Entry<T>,
         __Cr___tree_16ad7<
-            __value_type<string, SelectorRegistry_Entry<T>>,
-            __map_value_compare<string, pair<string, SelectorRegistry_Entry<T>>, __Cr_less_755af<string>>,
-            allocator<pair<string, SelectorRegistry_Entry<T>>>,
+            __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+            __map_value_compare<
+                basic_string<i8>,
+                pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                __Cr_less_755af<basic_string<i8>>,
+            >,
+            allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
         >,
     >::call_string_ref_string_ref_Entry_ref_const(&raw const __with_key, __arg1, __arg1, __arg2)
 }
@@ -3008,7 +2973,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<u32, T>, pair<u32, T>>,
         __hash_node_destructor<allocator<__hash_node<__hash_value_type<u32, T>, pair<u32, T>>>>,
-        __hash_node<__hash_value_type<u32, T>, pair<u32, T>>,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_33a4d::<
@@ -3064,7 +3028,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_51565<__value_type<u32, _Arg2>, pair<u32, _Arg2>>,
         __tree_node_destructor<allocator<__Cr___tree_node_51565<__value_type<u32, _Arg2>, pair<u32, _Arg2>>>>,
-        __Cr___tree_node_51565<__value_type<u32, _Arg2>, pair<u32, _Arg2>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_f72ff::<
@@ -3119,7 +3082,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<usize, T>, pair<usize, T>>,
         __hash_node_destructor<allocator<__hash_node<__hash_value_type<usize, T>, pair<usize, T>>>>,
-        __hash_node<__hash_value_type<usize, T>, pair<usize, T>>,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_33a4d::<
@@ -3212,7 +3174,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<__value_type<usize, *mut T>, pair<usize, *mut T>>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<usize, *mut T>, pair<usize, *mut T>>>>,
-        __Cr___tree_node_c55ed<__value_type<usize, *mut T>, pair<usize, *mut T>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_f72ff::<
@@ -3341,13 +3302,6 @@ where
                 >,
             >,
         >,
-        __hash_node<
-            __hash_value_type<
-                Builtin,
-                __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-            >,
-            pair<Builtin, __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>>,
-        >,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_33a4d::<
@@ -3458,10 +3412,6 @@ where
                 >,
             >,
         >,
-        __Cr___tree_node_c55ed<
-            __value_type<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
-            pair<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
-        >,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_f72ff::<
@@ -3524,7 +3474,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<*mut T, U>, pair<*mut T, U>>,
         __hash_node_destructor<allocator<__hash_node<__hash_value_type<*mut T, U>, pair<*mut T, U>>>>,
-        __hash_node<__hash_value_type<*mut T, U>, pair<*mut T, U>>,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_33a4d::<
@@ -3586,7 +3535,6 @@ where
         __hash_node_destructor<
             allocator<__hash_node<__hash_value_type<Tagged_HeapObject, T>, pair<Tagged_HeapObject, T>>>,
         >,
-        __hash_node<__hash_value_type<Tagged_HeapObject, T>, pair<Tagged_HeapObject, T>>,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_33a4d::<
@@ -3684,7 +3632,6 @@ where
         __tree_node_destructor<
             ZoneAllocator<__Cr___tree_node_c55ed<__value_type<HeapObjectRef, *mut T>, pair<HeapObjectRef, *mut T>>>,
         >,
-        __Cr___tree_node_c55ed<__value_type<HeapObjectRef, *mut T>, pair<HeapObjectRef, *mut T>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_f72ff::<
@@ -3746,7 +3693,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>>,
-        __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_f72ff::<
@@ -3806,7 +3752,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<__value_type<*mut Node, T>, pair<*mut Node, T>>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut Node, T>, pair<*mut Node, T>>>>,
-        __Cr___tree_node_c55ed<__value_type<*mut Node, T>, pair<*mut Node, T>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_f72ff::<
@@ -3863,7 +3808,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>>,
-        __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_f72ff::<
@@ -3968,7 +3912,6 @@ where
                 __hash_node<__hash_value_type<OpIndex, ZoneVector<*mut T>>, pair<OpIndex, ZoneVector<*mut T>>>,
             >,
         >,
-        __hash_node<__hash_value_type<OpIndex, ZoneVector<*mut T>>, pair<OpIndex, ZoneVector<*mut T>>>,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_33a4d::<
@@ -4094,7 +4037,6 @@ where
                 __hash_node<__hash_value_type<OpIndex, ZoneVector<*mut T>>, pair<OpIndex, ZoneVector<*mut T>>>,
             >,
         >,
-        __hash_node<__hash_value_type<OpIndex, ZoneVector<*mut T>>, pair<OpIndex, ZoneVector<*mut T>>>,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_33a4d::<
@@ -4214,7 +4156,6 @@ where
         __hash_node_destructor<
             ZoneAllocator<__hash_node<__hash_value_type<*const T, OpIndex>, pair<*const T, OpIndex>>>,
         >,
-        __hash_node<__hash_value_type<*const T, OpIndex>, pair<*const T, OpIndex>>,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_2493f::<
@@ -4345,7 +4286,6 @@ where
         __hash_node_destructor<
             allocator<__hash_node<__hash_value_type<*const T, *const BasicBlock>, pair<*const T, *const BasicBlock>>>,
         >,
-        __hash_node<__hash_value_type<*const T, *const BasicBlock>, pair<*const T, *const BasicBlock>>,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_2493f::<
@@ -4487,10 +4427,6 @@ where
                 >,
             >,
         >,
-        __hash_node<
-            __hash_value_type<*const BasicBlock, __Cr_vector_a38e9<T, allocator<T>>>,
-            pair<*const BasicBlock, __Cr_vector_a38e9<T, allocator<T>>>,
-        >,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_2493f::<
@@ -4594,7 +4530,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<*const T, i32>, pair<*const T, i32>>,
         __hash_node_destructor<allocator<__hash_node<__hash_value_type<*const T, i32>, pair<*const T, i32>>>>,
-        __hash_node<__hash_value_type<*const T, i32>, pair<*const T, i32>>,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_2493f::<
@@ -4633,91 +4568,55 @@ where
 pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piecewise_constr_f4519<T: Copy>(
     p1: __priority_tag_1,
     __with_key: __Cr___hash_table___emplace_unique_Lambda_792_2493f<
-        __hash_value_type<i32, shared_ptr<T, *mut T>>,
-        __unordered_map_hasher<i32, pair<i32, shared_ptr<T, *mut T>>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-        __unordered_map_equal<i32, pair<i32, shared_ptr<T, *mut T>>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>,
-        allocator<pair<i32, shared_ptr<T, *mut T>>>,
+        __hash_value_type<i32, shared_ptr<T>>,
+        __unordered_map_hasher<i32, pair<i32, shared_ptr<T>>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
+        __unordered_map_equal<i32, pair<i32, shared_ptr<T>>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>,
+        allocator<pair<i32, shared_ptr<T>>>,
         __Cr_tuple_39ed7<*const i32>,
         __Cr_tuple_ae173,
         __Cr___hash_table_761e3<
-            __hash_value_type<i32, shared_ptr<T, *mut T>>,
-            __unordered_map_hasher<
-                i32,
-                pair<i32, shared_ptr<T, *mut T>>,
-                __Cr_hash_27b25<i32>,
-                __Cr_equal_to_7c429<i32>,
-            >,
-            __unordered_map_equal<
-                i32,
-                pair<i32, shared_ptr<T, *mut T>>,
-                __Cr_equal_to_7c429<i32>,
-                __Cr_hash_27b25<i32>,
-            >,
-            pair<i32, shared_ptr<T, *mut T>>,
+            __hash_value_type<i32, shared_ptr<T>>,
+            __unordered_map_hasher<i32, pair<i32, shared_ptr<T>>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
+            __unordered_map_equal<i32, pair<i32, shared_ptr<T>>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>,
+            pair<i32, shared_ptr<T>>,
         >,
     >,
     p3: __Cr___hash_table___emplace_unique_Lambda_841_7a869<
-        __hash_value_type<i32, shared_ptr<T, *mut T>>,
-        __unordered_map_hasher<i32, pair<i32, shared_ptr<T, *mut T>>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-        __unordered_map_equal<i32, pair<i32, shared_ptr<T, *mut T>>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>,
-        allocator<pair<i32, shared_ptr<T, *mut T>>>,
+        __hash_value_type<i32, shared_ptr<T>>,
+        __unordered_map_hasher<i32, pair<i32, shared_ptr<T>>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
+        __unordered_map_equal<i32, pair<i32, shared_ptr<T>>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>,
+        allocator<pair<i32, shared_ptr<T>>>,
         __Cr_tuple_39ed7<*const i32>,
         __Cr_tuple_ae173,
         __Cr___hash_table_761e3<
-            __hash_value_type<i32, shared_ptr<T, *mut T>>,
-            __unordered_map_hasher<
-                i32,
-                pair<i32, shared_ptr<T, *mut T>>,
-                __Cr_hash_27b25<i32>,
-                __Cr_equal_to_7c429<i32>,
-            >,
-            __unordered_map_equal<
-                i32,
-                pair<i32, shared_ptr<T, *mut T>>,
-                __Cr_equal_to_7c429<i32>,
-                __Cr_hash_27b25<i32>,
-            >,
-            pair<i32, shared_ptr<T, *mut T>>,
+            __hash_value_type<i32, shared_ptr<T>>,
+            __unordered_map_hasher<i32, pair<i32, shared_ptr<T>>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
+            __unordered_map_equal<i32, pair<i32, shared_ptr<T>>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>,
+            pair<i32, shared_ptr<T>>,
         >,
     >,
     __pc: *const piecewise_construct_t,
     __tuple1: *mut __Cr_tuple_39ed7<*const i32>,
     __tuple2: *mut __Cr_tuple_ae173,
-) -> pair<
-    __hash_iterator<*mut __hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>>>,
-    bool,
->
+) -> pair<__hash_iterator<*mut __hash_node<__hash_value_type<i32, shared_ptr<T>>, pair<i32, shared_ptr<T>>>>, bool>
 where
     __Cr_unique_ptr_b539b<
-        __hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>>,
-        __hash_node_destructor<
-            allocator<__hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>>>,
-        >,
-        __hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>>,
+        __hash_node<__hash_value_type<i32, shared_ptr<T>>, pair<i32, shared_ptr<T>>>,
+        __hash_node_destructor<allocator<__hash_node<__hash_value_type<i32, shared_ptr<T>>, pair<i32, shared_ptr<T>>>>>,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_2493f::<
-        __hash_value_type<i32, shared_ptr<T, *mut T>>,
-        __unordered_map_hasher<i32, pair<i32, shared_ptr<T, *mut T>>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-        __unordered_map_equal<i32, pair<i32, shared_ptr<T, *mut T>>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>,
-        allocator<pair<i32, shared_ptr<T, *mut T>>>,
+        __hash_value_type<i32, shared_ptr<T>>,
+        __unordered_map_hasher<i32, pair<i32, shared_ptr<T>>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
+        __unordered_map_equal<i32, pair<i32, shared_ptr<T>>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>,
+        allocator<pair<i32, shared_ptr<T>>>,
         __Cr_tuple_39ed7<*const i32>,
         __Cr_tuple_ae173,
         __Cr___hash_table_761e3<
-            __hash_value_type<i32, shared_ptr<T, *mut T>>,
-            __unordered_map_hasher<
-                i32,
-                pair<i32, shared_ptr<T, *mut T>>,
-                __Cr_hash_27b25<i32>,
-                __Cr_equal_to_7c429<i32>,
-            >,
-            __unordered_map_equal<
-                i32,
-                pair<i32, shared_ptr<T, *mut T>>,
-                __Cr_equal_to_7c429<i32>,
-                __Cr_hash_27b25<i32>,
-            >,
-            pair<i32, shared_ptr<T, *mut T>>,
+            __hash_value_type<i32, shared_ptr<T>>,
+            __unordered_map_hasher<i32, pair<i32, shared_ptr<T>>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
+            __unordered_map_equal<i32, pair<i32, shared_ptr<T>>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>,
+            pair<i32, shared_ptr<T>>,
         >,
     >::__Cr_call_i32_ref_piecewise_construct_t_ref_tuple_i32_ref_7e7c7(
         &raw const __with_key,
@@ -4767,7 +4666,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<i32, Handle<T>>, pair<i32, Handle<T>>>,
         __hash_node_destructor<allocator<__hash_node<__hash_value_type<i32, Handle<T>>, pair<i32, Handle<T>>>>>,
-        __hash_node<__hash_value_type<i32, Handle<T>>, pair<i32, Handle<T>>>,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_2493f::<
@@ -4833,7 +4731,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
         __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>>,
-        __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba33b::<
@@ -4899,7 +4796,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>>,
-        __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba33b::<
@@ -4929,12 +4825,12 @@ pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piec
     __with_key: __hash_table_c338___emplace_unique_0c33_Lambda_792,
     p3: __hash_table_c338___emplace_unique_0c33_Lambda_841,
     __pc: *const piecewise_construct_t,
-    __tuple1: *mut __Cr_tuple_39ed7<*const string>,
+    __tuple1: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __tuple2: *mut __Cr_tuple_ae173,
-) -> pair_ea30 {
+) -> pair<__hash_iterator_d41a, bool> {
     __hash_table_c338___emplace_unique_0c33_Lambda_792::__Cr_call_string_ref_piecewise_construct_t_ref_tuple_stri_1f10d(
         &raw const __with_key,
-        __Cr_get_T_1086_dd313::<*const string>(__tuple1),
+        __Cr_get_T_1086_dd313::<*const basic_string<i8>>(__tuple1),
         __pc,
         __tuple1,
         __tuple2,
@@ -4945,81 +4841,81 @@ pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piec
 pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piecewise_constr_2146d<T: Copy>(
     p1: __priority_tag_1,
     __with_key: __Cr___hash_table___emplace_unique_Lambda_792_2493f<
-        __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
+        __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
         __unordered_map_hasher<
-            string,
-            pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
             hash_string,
-            __Cr_equal_to_7c429<string>,
+            __Cr_equal_to_7c429<basic_string<i8>>,
         >,
         __unordered_map_equal<
-            string,
-            pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
-            __Cr_equal_to_7c429<string>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+            __Cr_equal_to_7c429<basic_string<i8>>,
             hash_string,
         >,
-        allocator<pair<string, __Cr_optional_15d95<*mut Binding<T>>>>,
-        __Cr_tuple_39ed7<*const string>,
+        allocator<pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>>,
+        __Cr_tuple_39ed7<*const basic_string<i8>>,
         __Cr_tuple_ae173,
         __Cr___hash_table_761e3<
-            __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
+            __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
             __unordered_map_hasher<
-                string,
-                pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
                 hash_string,
-                __Cr_equal_to_7c429<string>,
+                __Cr_equal_to_7c429<basic_string<i8>>,
             >,
             __unordered_map_equal<
-                string,
-                pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
-                __Cr_equal_to_7c429<string>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+                __Cr_equal_to_7c429<basic_string<i8>>,
                 hash_string,
             >,
-            pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+            pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
         >,
     >,
     p3: __Cr___hash_table___emplace_unique_Lambda_841_7a869<
-        __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
+        __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
         __unordered_map_hasher<
-            string,
-            pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
             hash_string,
-            __Cr_equal_to_7c429<string>,
+            __Cr_equal_to_7c429<basic_string<i8>>,
         >,
         __unordered_map_equal<
-            string,
-            pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
-            __Cr_equal_to_7c429<string>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+            __Cr_equal_to_7c429<basic_string<i8>>,
             hash_string,
         >,
-        allocator<pair<string, __Cr_optional_15d95<*mut Binding<T>>>>,
-        __Cr_tuple_39ed7<*const string>,
+        allocator<pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>>,
+        __Cr_tuple_39ed7<*const basic_string<i8>>,
         __Cr_tuple_ae173,
         __Cr___hash_table_761e3<
-            __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
+            __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
             __unordered_map_hasher<
-                string,
-                pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
                 hash_string,
-                __Cr_equal_to_7c429<string>,
+                __Cr_equal_to_7c429<basic_string<i8>>,
             >,
             __unordered_map_equal<
-                string,
-                pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
-                __Cr_equal_to_7c429<string>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+                __Cr_equal_to_7c429<basic_string<i8>>,
                 hash_string,
             >,
-            pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+            pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
         >,
     >,
     __pc: *const piecewise_construct_t,
-    __tuple1: *mut __Cr_tuple_39ed7<*const string>,
+    __tuple1: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __tuple2: *mut __Cr_tuple_ae173,
 ) -> pair<
     __hash_iterator<
         *mut __hash_node<
-            __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
-            pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+            __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+            pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
         >,
     >,
     bool,
@@ -5027,59 +4923,55 @@ pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piec
 where
     __Cr_unique_ptr_b539b<
         __hash_node<
-            __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
-            pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+            __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+            pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
         >,
         __hash_node_destructor<
             allocator<
                 __hash_node<
-                    __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
-                    pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+                    __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+                    pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
                 >,
             >,
-        >,
-        __hash_node<
-            __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
-            pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
         >,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_2493f::<
-        __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
+        __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
         __unordered_map_hasher<
-            string,
-            pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
             hash_string,
-            __Cr_equal_to_7c429<string>,
+            __Cr_equal_to_7c429<basic_string<i8>>,
         >,
         __unordered_map_equal<
-            string,
-            pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
-            __Cr_equal_to_7c429<string>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+            __Cr_equal_to_7c429<basic_string<i8>>,
             hash_string,
         >,
-        allocator<pair<string, __Cr_optional_15d95<*mut Binding<T>>>>,
-        __Cr_tuple_39ed7<*const string>,
+        allocator<pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>>,
+        __Cr_tuple_39ed7<*const basic_string<i8>>,
         __Cr_tuple_ae173,
         __Cr___hash_table_761e3<
-            __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
+            __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
             __unordered_map_hasher<
-                string,
-                pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
                 hash_string,
-                __Cr_equal_to_7c429<string>,
+                __Cr_equal_to_7c429<basic_string<i8>>,
             >,
             __unordered_map_equal<
-                string,
-                pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
-                __Cr_equal_to_7c429<string>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+                __Cr_equal_to_7c429<basic_string<i8>>,
                 hash_string,
             >,
-            pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+            pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
         >,
     >::__Cr_call_string_ref_piecewise_construct_t_ref_tuple_stri_03231(
         &raw const __with_key,
-        __Cr_get_T_1086_dd313::<*const string>(__tuple1),
+        __Cr_get_T_1086_dd313::<*const basic_string<i8>>(__tuple1),
         __pc,
         __tuple1,
         __tuple2,
@@ -5090,62 +4982,63 @@ where
 pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piecewise_constr_d6b89<T: Copy>(
     p1: __priority_tag_1,
     __with_key: __Cr___tree___emplace_unique_Lambda_1078_ba33b<
-        __value_type<string, *const T>,
-        __map_value_compare<string, pair<string, *const T>, __Cr_less_755af<string>>,
-        allocator<pair<string, *const T>>,
-        __Cr_tuple_39ed7<*const string>,
+        __value_type<basic_string<i8>, *const T>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, *const T>, __Cr_less_755af<basic_string<i8>>>,
+        allocator<pair<basic_string<i8>, *const T>>,
+        __Cr_tuple_39ed7<*const basic_string<i8>>,
         __Cr_tuple_ae173,
         __Cr___tree_16ad7<
-            __value_type<string, *const T>,
-            __map_value_compare<string, pair<string, *const T>, __Cr_less_755af<string>>,
-            allocator<pair<string, *const T>>,
+            __value_type<basic_string<i8>, *const T>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, *const T>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, *const T>>,
         >,
     >,
     p3: __Cr___tree___emplace_unique_Lambda_1090_9ee13<
-        __value_type<string, *const T>,
-        __map_value_compare<string, pair<string, *const T>, __Cr_less_755af<string>>,
-        allocator<pair<string, *const T>>,
-        __Cr_tuple_39ed7<*const string>,
+        __value_type<basic_string<i8>, *const T>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, *const T>, __Cr_less_755af<basic_string<i8>>>,
+        allocator<pair<basic_string<i8>, *const T>>,
+        __Cr_tuple_39ed7<*const basic_string<i8>>,
         __Cr_tuple_ae173,
         __Cr___tree_16ad7<
-            __value_type<string, *const T>,
-            __map_value_compare<string, pair<string, *const T>, __Cr_less_755af<string>>,
-            allocator<pair<string, *const T>>,
+            __value_type<basic_string<i8>, *const T>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, *const T>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, *const T>>,
         >,
     >,
     __pc: *const piecewise_construct_t,
-    __tuple1: *mut __Cr_tuple_39ed7<*const string>,
+    __tuple1: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __tuple2: *mut __Cr_tuple_ae173,
 ) -> pair<
     __tree_iterator<
-        __value_type<string, *const T>,
-        *mut __Cr___tree_node_c55ed<__value_type<string, *const T>, pair<string, *const T>>,
+        __value_type<basic_string<i8>, *const T>,
+        *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, *const T>, pair<basic_string<i8>, *const T>>,
     >,
     bool,
 >
 where
     __Cr_unique_ptr_b539b<
-        __Cr___tree_node_c55ed<__value_type<string, *const T>, pair<string, *const T>>,
+        __Cr___tree_node_c55ed<__value_type<basic_string<i8>, *const T>, pair<basic_string<i8>, *const T>>,
         __tree_node_destructor<
-            allocator<__Cr___tree_node_c55ed<__value_type<string, *const T>, pair<string, *const T>>>,
+            allocator<
+                __Cr___tree_node_c55ed<__value_type<basic_string<i8>, *const T>, pair<basic_string<i8>, *const T>>,
+            >,
         >,
-        __Cr___tree_node_c55ed<__value_type<string, *const T>, pair<string, *const T>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba33b::<
-        __value_type<string, *const T>,
-        __map_value_compare<string, pair<string, *const T>, __Cr_less_755af<string>>,
-        allocator<pair<string, *const T>>,
-        __Cr_tuple_39ed7<*const string>,
+        __value_type<basic_string<i8>, *const T>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, *const T>, __Cr_less_755af<basic_string<i8>>>,
+        allocator<pair<basic_string<i8>, *const T>>,
+        __Cr_tuple_39ed7<*const basic_string<i8>>,
         __Cr_tuple_ae173,
         __Cr___tree_16ad7<
-            __value_type<string, *const T>,
-            __map_value_compare<string, pair<string, *const T>, __Cr_less_755af<string>>,
-            allocator<pair<string, *const T>>,
+            __value_type<basic_string<i8>, *const T>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, *const T>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, *const T>>,
         >,
     >::__Cr_call_string_ref_piecewise_construct_t_ref_tuple_stri_20ac9(
         &raw const __with_key,
-        __Cr_get_T_1086_dd313::<*const string>(__tuple1),
+        __Cr_get_T_1086_dd313::<*const basic_string<i8>>(__tuple1),
         __pc,
         __tuple1,
         __tuple2,
@@ -5156,54 +5049,54 @@ where
 pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piecewise_constr_a8387<T: Copy>(
     p1: __priority_tag_1,
     __with_key: __Cr___tree___emplace_unique_Lambda_1078_ba33b<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         __map_value_compare<
-            string,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            __Cr_less_755af<string>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __Cr_less_755af<basic_string<i8>>,
         >,
-        allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
-        __Cr_tuple_39ed7<*const string>,
+        allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+        __Cr_tuple_39ed7<*const basic_string<i8>>,
         __Cr_tuple_ae173,
         __Cr___tree_16ad7<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             __map_value_compare<
-                string,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                __Cr_less_755af<string>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __Cr_less_755af<basic_string<i8>>,
             >,
-            allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+            allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
         >,
     >,
     p3: __Cr___tree___emplace_unique_Lambda_1090_9ee13<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         __map_value_compare<
-            string,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            __Cr_less_755af<string>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __Cr_less_755af<basic_string<i8>>,
         >,
-        allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
-        __Cr_tuple_39ed7<*const string>,
+        allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+        __Cr_tuple_39ed7<*const basic_string<i8>>,
         __Cr_tuple_ae173,
         __Cr___tree_16ad7<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             __map_value_compare<
-                string,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                __Cr_less_755af<string>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __Cr_less_755af<basic_string<i8>>,
             >,
-            allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+            allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
         >,
     >,
     __pc: *const piecewise_construct_t,
-    __tuple1: *mut __Cr_tuple_39ed7<*const string>,
+    __tuple1: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __tuple2: *mut __Cr_tuple_ae173,
 ) -> pair<
     __tree_iterator<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         *mut __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
     >,
     bool,
@@ -5211,45 +5104,41 @@ pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piec
 where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
         __tree_node_destructor<
             allocator<
                 __Cr___tree_node_c55ed<
-                    __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                    pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                    __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                    pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 >,
             >,
-        >,
-        __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba33b::<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         __map_value_compare<
-            string,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            __Cr_less_755af<string>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __Cr_less_755af<basic_string<i8>>,
         >,
-        allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
-        __Cr_tuple_39ed7<*const string>,
+        allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+        __Cr_tuple_39ed7<*const basic_string<i8>>,
         __Cr_tuple_ae173,
         __Cr___tree_16ad7<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             __map_value_compare<
-                string,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                __Cr_less_755af<string>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __Cr_less_755af<basic_string<i8>>,
             >,
-            allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+            allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
         >,
     >::__Cr_call_string_ref_piecewise_construct_t_ref_tuple_stri_0e823(
         &raw const __with_key,
-        __Cr_get_T_1086_dd313::<*const string>(__tuple1),
+        __Cr_get_T_1086_dd313::<*const basic_string<i8>>(__tuple1),
         __pc,
         __tuple1,
         __tuple2,
@@ -5260,54 +5149,54 @@ where
 pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piecewise_constr_daba1<T: Copy>(
     p1: __priority_tag_1,
     __with_key: __Cr___tree___emplace_unique_Lambda_1078_ba33b<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         __map_value_compare<
-            string,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            __Cr_less_755af<string>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __Cr_less_755af<basic_string<i8>>,
         >,
-        allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
-        __Cr_tuple_39ed7<*mut string>,
+        allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+        __Cr_tuple_39ed7<*mut basic_string<i8>>,
         __Cr_tuple_ae173,
         __Cr___tree_16ad7<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             __map_value_compare<
-                string,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                __Cr_less_755af<string>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __Cr_less_755af<basic_string<i8>>,
             >,
-            allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+            allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
         >,
     >,
     p3: __Cr___tree___emplace_unique_Lambda_1090_9ee13<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         __map_value_compare<
-            string,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            __Cr_less_755af<string>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __Cr_less_755af<basic_string<i8>>,
         >,
-        allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
-        __Cr_tuple_39ed7<*mut string>,
+        allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+        __Cr_tuple_39ed7<*mut basic_string<i8>>,
         __Cr_tuple_ae173,
         __Cr___tree_16ad7<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             __map_value_compare<
-                string,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                __Cr_less_755af<string>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __Cr_less_755af<basic_string<i8>>,
             >,
-            allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+            allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
         >,
     >,
     __pc: *const piecewise_construct_t,
-    __tuple1: *mut __Cr_tuple_39ed7<*mut string>,
+    __tuple1: *mut __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __tuple2: *mut __Cr_tuple_ae173,
 ) -> pair<
     __tree_iterator<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         *mut __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
     >,
     bool,
@@ -5315,45 +5204,41 @@ pub unsafe fn __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piec
 where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
         __tree_node_destructor<
             allocator<
                 __Cr___tree_node_c55ed<
-                    __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                    pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                    __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                    pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 >,
             >,
-        >,
-        __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba33b::<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         __map_value_compare<
-            string,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            __Cr_less_755af<string>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __Cr_less_755af<basic_string<i8>>,
         >,
-        allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
-        __Cr_tuple_39ed7<*mut string>,
+        allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+        __Cr_tuple_39ed7<*mut basic_string<i8>>,
         __Cr_tuple_ae173,
         __Cr___tree_16ad7<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             __map_value_compare<
-                string,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                __Cr_less_755af<string>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __Cr_less_755af<basic_string<i8>>,
             >,
-            allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+            allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
         >,
     >::__Cr_call_string_ref_piecewise_construct_t_ref_tuple_stri_bfdbf(
         &raw const __with_key,
-        __Cr_get_T_1086_dd313::<*mut string>(__tuple1),
+        __Cr_get_T_1086_dd313::<*mut basic_string<i8>>(__tuple1),
         __pc,
         __tuple1,
         __tuple2,
@@ -5365,12 +5250,12 @@ pub unsafe fn __try_key_extraction_impl_string_a597(
     __with_key: __tree_ae29___emplace_unique_c497_Lambda_1078,
     p3: __tree_ae29___emplace_unique_c497_Lambda_1090,
     __pc: *const piecewise_construct_t,
-    __tuple1: *mut __Cr_tuple_39ed7<*mut string>,
+    __tuple1: *mut __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __tuple2: *mut __Cr_tuple_ae173,
 ) -> pair<__tree_iterator_f3e2, bool> {
     __tree_ae29___emplace_unique_c497_Lambda_1078::__Cr_call_string_ref_piecewise_construct_t_ref_tuple_stri_7a664(
         &raw const __with_key,
-        __Cr_get_T_1086_dd313::<*mut string>(__tuple1),
+        __Cr_get_T_1086_dd313::<*mut basic_string<i8>>(__tuple1),
         __pc,
         __tuple1,
         __tuple2,
@@ -5473,10 +5358,6 @@ where
                     pair<u32, __Cr_vector_a38e9<T, allocator<T>>>,
                 >,
             >,
-        >,
-        __hash_node<
-            __hash_value_type<u32, __Cr_vector_a38e9<T, allocator<T>>>,
-            pair<u32, __Cr_vector_a38e9<T, allocator<T>>>,
         >,
     >: rt::Destroy,
 {
@@ -5591,10 +5472,6 @@ where
                     pair<u32, __Cr_vector_a38e9<pair<u32, T>, allocator<pair<u32, T>>>>,
                 >,
             >,
-        >,
-        __Cr___tree_node_c55ed<
-            __value_type<u32, __Cr_vector_a38e9<pair<u32, T>, allocator<pair<u32, T>>>>,
-            pair<u32, __Cr_vector_a38e9<pair<u32, T>, allocator<pair<u32, T>>>>,
         >,
     >: rt::Destroy,
 {
@@ -5723,10 +5600,6 @@ where
                 >,
             >,
         >,
-        __hash_node<
-            __hash_value_type<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-            pair<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-        >,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_2493f::<
@@ -5810,7 +5683,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<*mut T, *mut U>, pair<*mut T, *mut U>>,
         __hash_node_destructor<allocator<__hash_node<__hash_value_type<*mut T, *mut U>, pair<*mut T, *mut U>>>>,
-        __hash_node<__hash_value_type<*mut T, *mut U>, pair<*mut T, *mut U>>,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_2493f::<
@@ -5905,10 +5777,6 @@ where
                 >,
             >,
         >,
-        __Cr___tree_node_c55ed<
-            __value_type<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
-            pair<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
-        >,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba33b::<
@@ -5984,7 +5852,6 @@ where
         __tree_node_destructor<
             ZoneAllocator<__Cr___tree_node_c55ed<__value_type<RpoNumber, *mut T>, pair<RpoNumber, *mut T>>>,
         >,
-        __Cr___tree_node_c55ed<__value_type<RpoNumber, *mut T>, pair<RpoNumber, *mut T>>,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba33b::<
@@ -6127,10 +5994,6 @@ where
                 >,
             >,
         >,
-        __Cr___tree_node_c55ed<
-            __value_type<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
-            pair<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
-        >,
     >: rt::Destroy,
 {
     __Cr___tree___emplace_unique_Lambda_1078_ba33b::<
@@ -6253,10 +6116,6 @@ where
                     pair<String16, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 >,
             >,
-        >,
-        __hash_node<
-            __hash_value_type<String16, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<String16, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
     >: rt::Destroy,
 {
@@ -6399,10 +6258,6 @@ where
                 >,
             >,
         >,
-        __hash_node<
-            __hash_value_type<String16, __Cr_vector_a38e9<T, allocator<T>>>,
-            pair<String16, __Cr_vector_a38e9<T, allocator<T>>>,
-        >,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_2493f::<
@@ -6486,7 +6341,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<*mut T, i32>, pair<*mut T, i32>>,
         __hash_node_destructor<allocator<__hash_node<__hash_value_type<*mut T, i32>, pair<*mut T, i32>>>>,
-        __hash_node<__hash_value_type<*mut T, i32>, pair<*mut T, i32>>,
     >: rt::Destroy,
 {
     __Cr___hash_table___emplace_unique_Lambda_792_2493f::<
@@ -6545,7 +6399,7 @@ pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_T_106_797cd<T: Copy>(
         __Cr_equal_to_7c429<*const T>,
         allocator<*const T>,
         *const T,
-        __Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>, *const T>,
+        __Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>>,
     >,
     __without_key: __Cr___hash_table___emplace_unique_Lambda_841_b5cff<
         *const T,
@@ -6553,7 +6407,7 @@ pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_T_106_797cd<T: Copy>(
         __Cr_equal_to_7c429<*const T>,
         allocator<*const T>,
         *const T,
-        __Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>, *const T>,
+        __Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>>,
     >,
     __args: *mut *const T,
 ) -> pair<__hash_iterator<*mut __hash_node<*const T, *const T>>, bool>
@@ -6561,7 +6415,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<*const T, *const T>,
         __hash_node_destructor<allocator<__hash_node<*const T, *const T>>>,
-        __hash_node<*const T, *const T>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43_97ee5::<T>(
@@ -6580,7 +6433,7 @@ pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_T_106_c0b5d<T: Copy>(
         __Cr_equal_to_7c429<*const T>,
         allocator<*const T>,
         *const *const T,
-        __Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>, *const T>,
+        __Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>>,
     >,
     __without_key: __Cr___hash_table___emplace_unique_Lambda_841_b5cff<
         *const T,
@@ -6588,7 +6441,7 @@ pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_T_106_c0b5d<T: Copy>(
         __Cr_equal_to_7c429<*const T>,
         allocator<*const T>,
         *const *const T,
-        __Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>, *const T>,
+        __Cr___hash_table_761e3<*const T, __Cr_hash_1c9ed<*const T>, __Cr_equal_to_7c429<*const T>>,
     >,
     __args: *const *const T,
 ) -> pair<__hash_iterator<*mut __hash_node<*const T, *const T>>, bool>
@@ -6596,7 +6449,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<*const T, *const T>,
         __hash_node_destructor<allocator<__hash_node<*const T, *const T>>>,
-        __hash_node<*const T, *const T>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43_4ec43::<T>(
@@ -6629,7 +6481,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<*const T, *const T>,
         __tree_node_destructor<allocator<__Cr___tree_node_c55ed<*const T, *const T>>>,
-        __Cr___tree_node_c55ed<*const T, *const T>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43_4009f::<T>(
@@ -6714,7 +6565,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<*const Block, T>, pair<*const Block, T>>,
         __hash_node_destructor<ZoneAllocator<__hash_node<__hash_value_type<*const Block, T>, pair<*const Block, T>>>>,
-        __hash_node<__hash_value_type<*const Block, T>, pair<*const Block, T>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_56_bab0b::<T>(
@@ -6805,7 +6655,6 @@ where
         __hash_node_destructor<
             ZoneAllocator<__hash_node<__hash_value_type<*const T, OpIndex>, pair<*const T, OpIndex>>>,
         >,
-        __hash_node<__hash_value_type<*const T, OpIndex>, pair<*const T, OpIndex>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piecewise_constr_fcf15::<T>(
@@ -6903,7 +6752,6 @@ where
         __hash_node_destructor<
             allocator<__hash_node<__hash_value_type<*const T, *const BasicBlock>, pair<*const T, *const BasicBlock>>>,
         >,
-        __hash_node<__hash_value_type<*const T, *const BasicBlock>, pair<*const T, *const BasicBlock>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piecewise_constr_2997b::<T>(
@@ -7012,10 +6860,6 @@ where
                 >,
             >,
         >,
-        __hash_node<
-            __hash_value_type<*const BasicBlock, __Cr_vector_a38e9<T, allocator<T>>>,
-            pair<*const BasicBlock, __Cr_vector_a38e9<T, allocator<T>>>,
-        >,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piecewise_constr_de7cf::<T>(
@@ -7086,7 +6930,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<*const T, i32>, pair<*const T, i32>>,
         __hash_node_destructor<allocator<__hash_node<__hash_value_type<*const T, i32>, pair<*const T, i32>>>>,
-        __hash_node<__hash_value_type<*const T, i32>, pair<*const T, i32>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piecewise_constr_881c9::<T>(
@@ -7173,7 +7016,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<*const T, usize>, pair<*const T, usize>>,
         __hash_node_destructor<allocator<__hash_node<__hash_value_type<*const T, usize>, pair<*const T, usize>>>>,
-        __hash_node<__hash_value_type<*const T, usize>, pair<*const T, usize>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_56_d129b::<T>(
@@ -7206,7 +7048,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<*mut T, *mut T>,
         __tree_node_destructor<allocator<__Cr___tree_node_c55ed<*mut T, *mut T>>>,
-        __Cr___tree_node_c55ed<*mut T, *mut T>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43_92971::<T>(
@@ -7239,7 +7080,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<*mut T, *mut T>,
         __tree_node_destructor<allocator<__Cr___tree_node_c55ed<*mut T, *mut T>>>,
-        __Cr___tree_node_c55ed<*mut T, *mut T>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43_97d0d::<T>(
@@ -7345,10 +7185,6 @@ where
                 >,
             >,
         >,
-        __hash_node<
-            __hash_value_type<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-            pair<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-        >,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_T_68_208a1::<T, U, V>(
@@ -7368,7 +7204,7 @@ pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_T_106_7c023<T: Copy>(
         __Cr_equal_to_7c429<*mut T>,
         allocator<*mut T>,
         *const *mut T,
-        __Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>,
+        __Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>,
     >,
     __without_key: __Cr___hash_table___emplace_unique_Lambda_841_b5cff<
         *mut T,
@@ -7376,16 +7212,13 @@ pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_T_106_7c023<T: Copy>(
         __Cr_equal_to_7c429<*mut T>,
         allocator<*mut T>,
         *const *mut T,
-        __Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>,
+        __Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>,
     >,
     __args: *const *mut T,
 ) -> pair<__hash_iterator<*mut __hash_node<*mut T, *mut T>>, bool>
 where
-    __Cr_unique_ptr_b539b<
-        __hash_node<*mut T, *mut T>,
-        __hash_node_destructor<allocator<__hash_node<*mut T, *mut T>>>,
-        __hash_node<*mut T, *mut T>,
-    >: rt::Destroy,
+    __Cr_unique_ptr_b539b<__hash_node<*mut T, *mut T>, __hash_node_destructor<allocator<__hash_node<*mut T, *mut T>>>>:
+        rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43_75b2d::<T>(
         rt::zeroed!(__priority_tag_1),
@@ -7398,67 +7231,41 @@ where
 #[cfg(feature = "v8")]
 pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_piecewise_construct_t_ref_tuple_i_0b5dd<T: Copy>(
     __with_key: __Cr___hash_table___emplace_unique_Lambda_792_2493f<
-        __hash_value_type<i32, shared_ptr<T, *mut T>>,
-        __unordered_map_hasher<i32, pair<i32, shared_ptr<T, *mut T>>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-        __unordered_map_equal<i32, pair<i32, shared_ptr<T, *mut T>>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>,
-        allocator<pair<i32, shared_ptr<T, *mut T>>>,
+        __hash_value_type<i32, shared_ptr<T>>,
+        __unordered_map_hasher<i32, pair<i32, shared_ptr<T>>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
+        __unordered_map_equal<i32, pair<i32, shared_ptr<T>>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>,
+        allocator<pair<i32, shared_ptr<T>>>,
         __Cr_tuple_39ed7<*const i32>,
         __Cr_tuple_ae173,
         __Cr___hash_table_761e3<
-            __hash_value_type<i32, shared_ptr<T, *mut T>>,
-            __unordered_map_hasher<
-                i32,
-                pair<i32, shared_ptr<T, *mut T>>,
-                __Cr_hash_27b25<i32>,
-                __Cr_equal_to_7c429<i32>,
-            >,
-            __unordered_map_equal<
-                i32,
-                pair<i32, shared_ptr<T, *mut T>>,
-                __Cr_equal_to_7c429<i32>,
-                __Cr_hash_27b25<i32>,
-            >,
-            pair<i32, shared_ptr<T, *mut T>>,
+            __hash_value_type<i32, shared_ptr<T>>,
+            __unordered_map_hasher<i32, pair<i32, shared_ptr<T>>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
+            __unordered_map_equal<i32, pair<i32, shared_ptr<T>>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>,
+            pair<i32, shared_ptr<T>>,
         >,
     >,
     __without_key: __Cr___hash_table___emplace_unique_Lambda_841_7a869<
-        __hash_value_type<i32, shared_ptr<T, *mut T>>,
-        __unordered_map_hasher<i32, pair<i32, shared_ptr<T, *mut T>>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-        __unordered_map_equal<i32, pair<i32, shared_ptr<T, *mut T>>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>,
-        allocator<pair<i32, shared_ptr<T, *mut T>>>,
+        __hash_value_type<i32, shared_ptr<T>>,
+        __unordered_map_hasher<i32, pair<i32, shared_ptr<T>>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
+        __unordered_map_equal<i32, pair<i32, shared_ptr<T>>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>,
+        allocator<pair<i32, shared_ptr<T>>>,
         __Cr_tuple_39ed7<*const i32>,
         __Cr_tuple_ae173,
         __Cr___hash_table_761e3<
-            __hash_value_type<i32, shared_ptr<T, *mut T>>,
-            __unordered_map_hasher<
-                i32,
-                pair<i32, shared_ptr<T, *mut T>>,
-                __Cr_hash_27b25<i32>,
-                __Cr_equal_to_7c429<i32>,
-            >,
-            __unordered_map_equal<
-                i32,
-                pair<i32, shared_ptr<T, *mut T>>,
-                __Cr_equal_to_7c429<i32>,
-                __Cr_hash_27b25<i32>,
-            >,
-            pair<i32, shared_ptr<T, *mut T>>,
+            __hash_value_type<i32, shared_ptr<T>>,
+            __unordered_map_hasher<i32, pair<i32, shared_ptr<T>>, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
+            __unordered_map_equal<i32, pair<i32, shared_ptr<T>>, __Cr_equal_to_7c429<i32>, __Cr_hash_27b25<i32>>,
+            pair<i32, shared_ptr<T>>,
         >,
     >,
     __args: *const piecewise_construct_t,
     __args_4: *mut __Cr_tuple_39ed7<*const i32>,
     __args_5: *mut __Cr_tuple_ae173,
-) -> pair<
-    __hash_iterator<*mut __hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>>>,
-    bool,
->
+) -> pair<__hash_iterator<*mut __hash_node<__hash_value_type<i32, shared_ptr<T>>, pair<i32, shared_ptr<T>>>>, bool>
 where
     __Cr_unique_ptr_b539b<
-        __hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>>,
-        __hash_node_destructor<
-            allocator<__hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>>>,
-        >,
-        __hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>>,
+        __hash_node<__hash_value_type<i32, shared_ptr<T>>, pair<i32, shared_ptr<T>>>,
+        __hash_node_destructor<allocator<__hash_node<__hash_value_type<i32, shared_ptr<T>>, pair<i32, shared_ptr<T>>>>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piecewise_constr_f4519::<T>(
@@ -7509,7 +7316,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<i32, Handle<T>>, pair<i32, Handle<T>>>,
         __hash_node_destructor<allocator<__hash_node<__hash_value_type<i32, Handle<T>>, pair<i32, Handle<T>>>>>,
-        __hash_node<__hash_value_type<i32, Handle<T>>, pair<i32, Handle<T>>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piecewise_constr_c0575::<T>(
@@ -7616,10 +7422,6 @@ where
                     pair<i32, __Cr_vector_a38e9<T, allocator<T>>>,
                 >,
             >,
-        >,
-        __hash_node<
-            __hash_value_type<i32, __Cr_vector_a38e9<T, allocator<T>>>,
-            pair<i32, __Cr_vector_a38e9<T, allocator<T>>>,
         >,
     >: rt::Destroy,
 {
@@ -7743,7 +7545,6 @@ where
                 __hash_node<__hash_value_type<i32, SnapshotTableKey<T, U, V>>, pair<i32, SnapshotTableKey<T, U, V>>>,
             >,
         >,
-        __hash_node<__hash_value_type<i32, SnapshotTableKey<T, U, V>>, pair<i32, SnapshotTableKey<T, U, V>>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_56_e8f21::<T, U, V>(
@@ -7846,10 +7647,6 @@ where
                 >,
             >,
         >,
-        __hash_node<
-            __hash_value_type<i32, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<i32, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-        >,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_56_638c7::<T>(
@@ -7895,7 +7692,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>>,
-        __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_i32_ref_T_68_2005f::<T>(
@@ -7949,7 +7745,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>>,
-        __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piecewise_constr_cdc4b::<T>(
@@ -8002,7 +7797,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
         __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>>,
-        __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piecewise_constr_0402f::<T>(
@@ -8050,7 +7844,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>>,
-        __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_i32_ref_T_68_3d719::<T, _Args0, _Args1>(
@@ -8103,7 +7896,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>>,
-        __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_i32_ref_T_68_5fadf::<T>(
@@ -8151,7 +7943,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
         __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>>>,
-        __Cr___tree_node_c55ed<__value_type<i32, *mut T>, pair<i32, *mut T>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_56_321db::<T>(
@@ -8165,44 +7956,65 @@ where
 #[cfg(feature = "shell")]
 pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_T_106_21a5b<T: Copy>(
     __with_key: __Cr___tree___emplace_unique_Lambda_1078_ba457<
-        __value_type<pair<string, i32>, Global<T>>,
-        __map_value_compare<pair<string, i32>, pair<pair<string, i32>, Global<T>>, less_pair_string_ModuleType>,
-        allocator<pair<pair<string, i32>, Global<T>>>,
-        pair<pair<string, i32>, Global<T>>,
+        __value_type<pair_const_string_i32, Global<T>>,
+        __map_value_compare<
+            pair_const_string_i32,
+            pair<pair_const_string_i32, Global<T>>,
+            __Cr_less_755af<pair_const_string_i32>,
+        >,
+        allocator<pair<pair_const_string_i32, Global<T>>>,
+        pair<pair_const_string_i32, Global<T>>,
         __Cr___tree_16ad7<
-            __value_type<pair<string, i32>, Global<T>>,
-            __map_value_compare<pair<string, i32>, pair<pair<string, i32>, Global<T>>, less_pair_string_ModuleType>,
-            allocator<pair<pair<string, i32>, Global<T>>>,
+            __value_type<pair_const_string_i32, Global<T>>,
+            __map_value_compare<
+                pair_const_string_i32,
+                pair<pair_const_string_i32, Global<T>>,
+                __Cr_less_755af<pair_const_string_i32>,
+            >,
+            allocator<pair<pair_const_string_i32, Global<T>>>,
         >,
     >,
     __without_key: __Cr___tree___emplace_unique_Lambda_1090_a8267<
-        __value_type<pair<string, i32>, Global<T>>,
-        __map_value_compare<pair<string, i32>, pair<pair<string, i32>, Global<T>>, less_pair_string_ModuleType>,
-        allocator<pair<pair<string, i32>, Global<T>>>,
-        pair<pair<string, i32>, Global<T>>,
+        __value_type<pair_const_string_i32, Global<T>>,
+        __map_value_compare<
+            pair_const_string_i32,
+            pair<pair_const_string_i32, Global<T>>,
+            __Cr_less_755af<pair_const_string_i32>,
+        >,
+        allocator<pair<pair_const_string_i32, Global<T>>>,
+        pair<pair_const_string_i32, Global<T>>,
         __Cr___tree_16ad7<
-            __value_type<pair<string, i32>, Global<T>>,
-            __map_value_compare<pair<string, i32>, pair<pair<string, i32>, Global<T>>, less_pair_string_ModuleType>,
-            allocator<pair<pair<string, i32>, Global<T>>>,
+            __value_type<pair_const_string_i32, Global<T>>,
+            __map_value_compare<
+                pair_const_string_i32,
+                pair<pair_const_string_i32, Global<T>>,
+                __Cr_less_755af<pair_const_string_i32>,
+            >,
+            allocator<pair<pair_const_string_i32, Global<T>>>,
         >,
     >,
-    __args: *mut pair<pair<string, i32>, Global<T>>,
+    __args: *mut pair<pair_const_string_i32, Global<T>>,
 ) -> pair<
     __tree_iterator<
-        __value_type<pair<string, i32>, Global<T>>,
-        *mut __Cr___tree_node_c55ed<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>>,
+        __value_type<pair_const_string_i32, Global<T>>,
+        *mut __Cr___tree_node_c55ed<
+            __value_type<pair_const_string_i32, Global<T>>,
+            pair<pair_const_string_i32, Global<T>>,
+        >,
     >,
     bool,
 >
 where
     __Cr_unique_ptr_b539b<
-        __Cr___tree_node_c55ed<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>>,
+        __Cr___tree_node_c55ed<__value_type<pair_const_string_i32, Global<T>>, pair<pair_const_string_i32, Global<T>>>,
         __tree_node_destructor<
             allocator<
-                __Cr___tree_node_c55ed<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>>,
+                __Cr___tree_node_c55ed<
+                    __value_type<pair_const_string_i32, Global<T>>,
+                    pair<pair_const_string_i32, Global<T>>,
+                >,
             >,
         >,
-        __Cr___tree_node_c55ed<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_56_ef247::<T>(
@@ -8262,7 +8074,6 @@ where
                 __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, T>, pair<pair<*mut Node, usize>, T>>,
             >,
         >,
-        __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, T>, pair<pair<*mut Node, usize>, T>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_pair_Node_ptr_us_a08a9::<T>(
@@ -8323,7 +8134,6 @@ where
                 __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, T>, pair<pair<*mut Node, usize>, T>>,
             >,
         >,
-        __Cr___tree_node_c55ed<__value_type<pair<*mut Node, usize>, T>, pair<pair<*mut Node, usize>, T>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_pair_Node_ptr_us_c5b8f::<T>(
@@ -8338,38 +8148,27 @@ where
 #[cfg(feature = "v8")]
 pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_T_106_52ea5<T: Copy>(
     __with_key: __Cr___hash_table___emplace_unique_Lambda_792_3afdb<
-        shared_ptr<T, *mut T>,
-        hash<shared_ptr<T, *mut T>>,
-        __Cr_equal_to_7c429<shared_ptr<T, *mut T>>,
-        allocator<shared_ptr<T, *mut T>>,
-        *const shared_ptr<T, *mut T>,
-        __Cr___hash_table_761e3<
-            shared_ptr<T, *mut T>,
-            hash<shared_ptr<T, *mut T>>,
-            __Cr_equal_to_7c429<shared_ptr<T, *mut T>>,
-            shared_ptr<T, *mut T>,
-        >,
+        shared_ptr<T>,
+        hash<shared_ptr<T>>,
+        __Cr_equal_to_7c429<shared_ptr<T>>,
+        allocator<shared_ptr<T>>,
+        *const shared_ptr<T>,
+        __Cr___hash_table_761e3<shared_ptr<T>, hash<shared_ptr<T>>, __Cr_equal_to_7c429<shared_ptr<T>>>,
     >,
     __without_key: __Cr___hash_table___emplace_unique_Lambda_841_b5cff<
-        shared_ptr<T, *mut T>,
-        hash<shared_ptr<T, *mut T>>,
-        __Cr_equal_to_7c429<shared_ptr<T, *mut T>>,
-        allocator<shared_ptr<T, *mut T>>,
-        *const shared_ptr<T, *mut T>,
-        __Cr___hash_table_761e3<
-            shared_ptr<T, *mut T>,
-            hash<shared_ptr<T, *mut T>>,
-            __Cr_equal_to_7c429<shared_ptr<T, *mut T>>,
-            shared_ptr<T, *mut T>,
-        >,
+        shared_ptr<T>,
+        hash<shared_ptr<T>>,
+        __Cr_equal_to_7c429<shared_ptr<T>>,
+        allocator<shared_ptr<T>>,
+        *const shared_ptr<T>,
+        __Cr___hash_table_761e3<shared_ptr<T>, hash<shared_ptr<T>>, __Cr_equal_to_7c429<shared_ptr<T>>>,
     >,
-    __args: *const shared_ptr<T, *mut T>,
-) -> pair<__hash_iterator<*mut __hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>, bool>
+    __args: *const shared_ptr<T>,
+) -> pair<__hash_iterator<*mut __hash_node<shared_ptr<T>, shared_ptr<T>>>, bool>
 where
     __Cr_unique_ptr_b539b<
-        __hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
-        __hash_node_destructor<allocator<__hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>>,
-        __hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
+        __hash_node<shared_ptr<T>, shared_ptr<T>>,
+        __hash_node_destructor<allocator<__hash_node<shared_ptr<T>, shared_ptr<T>>>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43_6644d::<T>(
@@ -8383,37 +8182,25 @@ where
 #[cfg(feature = "v8")]
 pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_T_106_8d80b<T: Copy>(
     __with_key: __Cr___tree___emplace_unique_Lambda_1078_ba457<
-        shared_ptr<T, *mut T>,
-        __Cr_less_755af<shared_ptr<T, *mut T>>,
-        allocator<shared_ptr<T, *mut T>>,
-        shared_ptr<T, *mut T>,
-        __Cr___tree_16ad7<
-            shared_ptr<T, *mut T>,
-            __Cr_less_755af<shared_ptr<T, *mut T>>,
-            allocator<shared_ptr<T, *mut T>>,
-        >,
+        shared_ptr<T>,
+        __Cr_less_755af<shared_ptr<T>>,
+        allocator<shared_ptr<T>>,
+        shared_ptr<T>,
+        __Cr___tree_16ad7<shared_ptr<T>, __Cr_less_755af<shared_ptr<T>>, allocator<shared_ptr<T>>>,
     >,
     __without_key: __Cr___tree___emplace_unique_Lambda_1090_a8267<
-        shared_ptr<T, *mut T>,
-        __Cr_less_755af<shared_ptr<T, *mut T>>,
-        allocator<shared_ptr<T, *mut T>>,
-        shared_ptr<T, *mut T>,
-        __Cr___tree_16ad7<
-            shared_ptr<T, *mut T>,
-            __Cr_less_755af<shared_ptr<T, *mut T>>,
-            allocator<shared_ptr<T, *mut T>>,
-        >,
+        shared_ptr<T>,
+        __Cr_less_755af<shared_ptr<T>>,
+        allocator<shared_ptr<T>>,
+        shared_ptr<T>,
+        __Cr___tree_16ad7<shared_ptr<T>, __Cr_less_755af<shared_ptr<T>>, allocator<shared_ptr<T>>>,
     >,
-    __args: *mut shared_ptr<T, *mut T>,
-) -> pair<
-    __tree_iterator<shared_ptr<T, *mut T>, *mut __Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>,
-    bool,
->
+    __args: *mut shared_ptr<T>,
+) -> pair<__tree_iterator<shared_ptr<T>, *mut __Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>>, bool>
 where
     __Cr_unique_ptr_b539b<
-        __Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
-        __tree_node_destructor<allocator<__Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>>,
-        __Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
+        __Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>,
+        __tree_node_destructor<allocator<__Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43_bcab9::<T>(
@@ -8427,81 +8214,81 @@ where
 #[cfg(feature = "torque_base")]
 pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_piecewise_construct_t_ref_tuple_s_4e47d<T: Copy>(
     __with_key: __Cr___hash_table___emplace_unique_Lambda_792_2493f<
-        __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
+        __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
         __unordered_map_hasher<
-            string,
-            pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
             hash_string,
-            __Cr_equal_to_7c429<string>,
+            __Cr_equal_to_7c429<basic_string<i8>>,
         >,
         __unordered_map_equal<
-            string,
-            pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
-            __Cr_equal_to_7c429<string>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+            __Cr_equal_to_7c429<basic_string<i8>>,
             hash_string,
         >,
-        allocator<pair<string, __Cr_optional_15d95<*mut Binding<T>>>>,
-        __Cr_tuple_39ed7<*const string>,
+        allocator<pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>>,
+        __Cr_tuple_39ed7<*const basic_string<i8>>,
         __Cr_tuple_ae173,
         __Cr___hash_table_761e3<
-            __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
+            __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
             __unordered_map_hasher<
-                string,
-                pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
                 hash_string,
-                __Cr_equal_to_7c429<string>,
+                __Cr_equal_to_7c429<basic_string<i8>>,
             >,
             __unordered_map_equal<
-                string,
-                pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
-                __Cr_equal_to_7c429<string>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+                __Cr_equal_to_7c429<basic_string<i8>>,
                 hash_string,
             >,
-            pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+            pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
         >,
     >,
     __without_key: __Cr___hash_table___emplace_unique_Lambda_841_7a869<
-        __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
+        __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
         __unordered_map_hasher<
-            string,
-            pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
             hash_string,
-            __Cr_equal_to_7c429<string>,
+            __Cr_equal_to_7c429<basic_string<i8>>,
         >,
         __unordered_map_equal<
-            string,
-            pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
-            __Cr_equal_to_7c429<string>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+            __Cr_equal_to_7c429<basic_string<i8>>,
             hash_string,
         >,
-        allocator<pair<string, __Cr_optional_15d95<*mut Binding<T>>>>,
-        __Cr_tuple_39ed7<*const string>,
+        allocator<pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>>,
+        __Cr_tuple_39ed7<*const basic_string<i8>>,
         __Cr_tuple_ae173,
         __Cr___hash_table_761e3<
-            __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
+            __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
             __unordered_map_hasher<
-                string,
-                pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
                 hash_string,
-                __Cr_equal_to_7c429<string>,
+                __Cr_equal_to_7c429<basic_string<i8>>,
             >,
             __unordered_map_equal<
-                string,
-                pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
-                __Cr_equal_to_7c429<string>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+                __Cr_equal_to_7c429<basic_string<i8>>,
                 hash_string,
             >,
-            pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+            pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
         >,
     >,
     __args: *const piecewise_construct_t,
-    __args_4: *mut __Cr_tuple_39ed7<*const string>,
+    __args_4: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: *mut __Cr_tuple_ae173,
 ) -> pair<
     __hash_iterator<
         *mut __hash_node<
-            __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
-            pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+            __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+            pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
         >,
     >,
     bool,
@@ -8509,20 +8296,16 @@ pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_piecewise_construct_t_ref_
 where
     __Cr_unique_ptr_b539b<
         __hash_node<
-            __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
-            pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+            __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+            pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
         >,
         __hash_node_destructor<
             allocator<
                 __hash_node<
-                    __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
-                    pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
+                    __hash_value_type<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
+                    pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>>,
                 >,
             >,
-        >,
-        __hash_node<
-            __hash_value_type<string, __Cr_optional_15d95<*mut Binding<T>>>,
-            pair<string, __Cr_optional_15d95<*mut Binding<T>>>,
         >,
     >: rt::Destroy,
 {
@@ -8541,9 +8324,9 @@ pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_piecewise_construct_t_ref_
     __with_key: __hash_table_c338___emplace_unique_0c33_Lambda_792,
     __without_key: __hash_table_c338___emplace_unique_0c33_Lambda_841,
     __args: *const piecewise_construct_t,
-    __args_4: *mut __Cr_tuple_39ed7<*const string>,
+    __args_4: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: *mut __Cr_tuple_ae173,
-) -> pair_ea30 {
+) -> pair<__hash_iterator_d41a, bool> {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piecewise_constr_444eb(
         rt::zeroed!(__priority_tag_1),
         __with_key,
@@ -8557,46 +8340,47 @@ pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_piecewise_construct_t_ref_
 #[cfg(feature = "torque_base")]
 pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_piecewise_construct_t_ref_tuple_s_7231d<T: Copy>(
     __with_key: __Cr___tree___emplace_unique_Lambda_1078_ba33b<
-        __value_type<string, *const T>,
-        __map_value_compare<string, pair<string, *const T>, __Cr_less_755af<string>>,
-        allocator<pair<string, *const T>>,
-        __Cr_tuple_39ed7<*const string>,
+        __value_type<basic_string<i8>, *const T>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, *const T>, __Cr_less_755af<basic_string<i8>>>,
+        allocator<pair<basic_string<i8>, *const T>>,
+        __Cr_tuple_39ed7<*const basic_string<i8>>,
         __Cr_tuple_ae173,
         __Cr___tree_16ad7<
-            __value_type<string, *const T>,
-            __map_value_compare<string, pair<string, *const T>, __Cr_less_755af<string>>,
-            allocator<pair<string, *const T>>,
+            __value_type<basic_string<i8>, *const T>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, *const T>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, *const T>>,
         >,
     >,
     __without_key: __Cr___tree___emplace_unique_Lambda_1090_9ee13<
-        __value_type<string, *const T>,
-        __map_value_compare<string, pair<string, *const T>, __Cr_less_755af<string>>,
-        allocator<pair<string, *const T>>,
-        __Cr_tuple_39ed7<*const string>,
+        __value_type<basic_string<i8>, *const T>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, *const T>, __Cr_less_755af<basic_string<i8>>>,
+        allocator<pair<basic_string<i8>, *const T>>,
+        __Cr_tuple_39ed7<*const basic_string<i8>>,
         __Cr_tuple_ae173,
         __Cr___tree_16ad7<
-            __value_type<string, *const T>,
-            __map_value_compare<string, pair<string, *const T>, __Cr_less_755af<string>>,
-            allocator<pair<string, *const T>>,
+            __value_type<basic_string<i8>, *const T>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, *const T>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, *const T>>,
         >,
     >,
     __args: *const piecewise_construct_t,
-    __args_4: *mut __Cr_tuple_39ed7<*const string>,
+    __args_4: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: *mut __Cr_tuple_ae173,
 ) -> pair<
     __tree_iterator<
-        __value_type<string, *const T>,
-        *mut __Cr___tree_node_c55ed<__value_type<string, *const T>, pair<string, *const T>>,
+        __value_type<basic_string<i8>, *const T>,
+        *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, *const T>, pair<basic_string<i8>, *const T>>,
     >,
     bool,
 >
 where
     __Cr_unique_ptr_b539b<
-        __Cr___tree_node_c55ed<__value_type<string, *const T>, pair<string, *const T>>,
+        __Cr___tree_node_c55ed<__value_type<basic_string<i8>, *const T>, pair<basic_string<i8>, *const T>>,
         __tree_node_destructor<
-            allocator<__Cr___tree_node_c55ed<__value_type<string, *const T>, pair<string, *const T>>>,
+            allocator<
+                __Cr___tree_node_c55ed<__value_type<basic_string<i8>, *const T>, pair<basic_string<i8>, *const T>>,
+            >,
         >,
-        __Cr___tree_node_c55ed<__value_type<string, *const T>, pair<string, *const T>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piecewise_constr_d6b89::<T>(
@@ -8612,54 +8396,54 @@ where
 #[cfg(feature = "v8")]
 pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_piecewise_construct_t_ref_tuple_s_6d9f7<T: Copy>(
     __with_key: __Cr___tree___emplace_unique_Lambda_1078_ba33b<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         __map_value_compare<
-            string,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            __Cr_less_755af<string>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __Cr_less_755af<basic_string<i8>>,
         >,
-        allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
-        __Cr_tuple_39ed7<*const string>,
+        allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+        __Cr_tuple_39ed7<*const basic_string<i8>>,
         __Cr_tuple_ae173,
         __Cr___tree_16ad7<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             __map_value_compare<
-                string,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                __Cr_less_755af<string>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __Cr_less_755af<basic_string<i8>>,
             >,
-            allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+            allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
         >,
     >,
     __without_key: __Cr___tree___emplace_unique_Lambda_1090_9ee13<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         __map_value_compare<
-            string,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            __Cr_less_755af<string>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __Cr_less_755af<basic_string<i8>>,
         >,
-        allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
-        __Cr_tuple_39ed7<*const string>,
+        allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+        __Cr_tuple_39ed7<*const basic_string<i8>>,
         __Cr_tuple_ae173,
         __Cr___tree_16ad7<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             __map_value_compare<
-                string,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                __Cr_less_755af<string>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __Cr_less_755af<basic_string<i8>>,
             >,
-            allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+            allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
         >,
     >,
     __args: *const piecewise_construct_t,
-    __args_4: *mut __Cr_tuple_39ed7<*const string>,
+    __args_4: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: *mut __Cr_tuple_ae173,
 ) -> pair<
     __tree_iterator<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         *mut __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
     >,
     bool,
@@ -8667,20 +8451,16 @@ pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_piecewise_construct_t_ref_
 where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
         __tree_node_destructor<
             allocator<
                 __Cr___tree_node_c55ed<
-                    __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                    pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                    __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                    pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 >,
             >,
-        >,
-        __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
     >: rt::Destroy,
 {
@@ -8698,7 +8478,7 @@ pub unsafe fn __try_key_extraction_string_Lambda_deda(
     __with_key: __tree_ae29___emplace_unique_c497_Lambda_1078,
     __without_key: __tree_ae29___emplace_unique_c497_Lambda_1090,
     __args: *const piecewise_construct_t,
-    __args_4: *mut __Cr_tuple_39ed7<*mut string>,
+    __args_4: *mut __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_5: *mut __Cr_tuple_ae173,
 ) -> pair<__tree_iterator_f3e2, bool> {
     __try_key_extraction_impl_string_a597(
@@ -8714,54 +8494,54 @@ pub unsafe fn __try_key_extraction_string_Lambda_deda(
 #[cfg(feature = "unittests")]
 pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_piecewise_construct_t_ref_tuple_s_13c93<T: Copy>(
     __with_key: __Cr___tree___emplace_unique_Lambda_1078_ba33b<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         __map_value_compare<
-            string,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            __Cr_less_755af<string>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __Cr_less_755af<basic_string<i8>>,
         >,
-        allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
-        __Cr_tuple_39ed7<*mut string>,
+        allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+        __Cr_tuple_39ed7<*mut basic_string<i8>>,
         __Cr_tuple_ae173,
         __Cr___tree_16ad7<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             __map_value_compare<
-                string,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                __Cr_less_755af<string>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __Cr_less_755af<basic_string<i8>>,
             >,
-            allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+            allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
         >,
     >,
     __without_key: __Cr___tree___emplace_unique_Lambda_1090_9ee13<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         __map_value_compare<
-            string,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            __Cr_less_755af<string>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __Cr_less_755af<basic_string<i8>>,
         >,
-        allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
-        __Cr_tuple_39ed7<*mut string>,
+        allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+        __Cr_tuple_39ed7<*mut basic_string<i8>>,
         __Cr_tuple_ae173,
         __Cr___tree_16ad7<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             __map_value_compare<
-                string,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                __Cr_less_755af<string>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __Cr_less_755af<basic_string<i8>>,
             >,
-            allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+            allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
         >,
     >,
     __args: *const piecewise_construct_t,
-    __args_4: *mut __Cr_tuple_39ed7<*mut string>,
+    __args_4: *mut __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_5: *mut __Cr_tuple_ae173,
 ) -> pair<
     __tree_iterator<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         *mut __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
     >,
     bool,
@@ -8769,20 +8549,16 @@ pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_piecewise_construct_t_ref_
 where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
         __tree_node_destructor<
             allocator<
                 __Cr___tree_node_c55ed<
-                    __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                    pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                    __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                    pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 >,
             >,
-        >,
-        __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
     >: rt::Destroy,
 {
@@ -8799,40 +8575,44 @@ where
 #[cfg(feature = "torque_base")]
 pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_string_ref_T_106_cc1bd<T: Copy, _Args1: Copy>(
     __with_key: __Cr___tree___emplace_unique_Lambda_1078_f72ff<
-        __value_type<string, T>,
-        __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-        allocator<pair<string, T>>,
-        *const string,
+        __value_type<basic_string<i8>, T>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+        allocator<pair<basic_string<i8>, T>>,
+        *const basic_string<i8>,
         _Args1,
         __Cr___tree_16ad7<
-            __value_type<string, T>,
-            __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-            allocator<pair<string, T>>,
+            __value_type<basic_string<i8>, T>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, T>>,
         >,
     >,
     __without_key: __Cr___tree___emplace_unique_Lambda_1090_189bb<
-        __value_type<string, T>,
-        __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-        allocator<pair<string, T>>,
-        *const string,
+        __value_type<basic_string<i8>, T>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+        allocator<pair<basic_string<i8>, T>>,
+        *const basic_string<i8>,
         _Args1,
         __Cr___tree_16ad7<
-            __value_type<string, T>,
-            __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-            allocator<pair<string, T>>,
+            __value_type<basic_string<i8>, T>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, T>>,
         >,
     >,
-    __args: *const string,
+    __args: *const basic_string<i8>,
     __args_4: *mut T,
 ) -> pair<
-    __tree_iterator<__value_type<string, T>, *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>,
+    __tree_iterator<
+        __value_type<basic_string<i8>, T>,
+        *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
+    >,
     bool,
 >
 where
     __Cr_unique_ptr_b539b<
-        __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
-        __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>>,
-        __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
+        __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
+        __tree_node_destructor<
+            allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>,
+        >,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_string_ref_T_68_a5921::<T, _Args1>(
@@ -8847,50 +8627,50 @@ where
 #[cfg(feature = "v8")]
 pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_T_106_7155d<T: Copy>(
     __with_key: __Cr___tree___emplace_unique_Lambda_1078_ba457<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         __map_value_compare<
-            string,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            __Cr_less_755af<string>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __Cr_less_755af<basic_string<i8>>,
         >,
-        allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
-        pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+        pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         __Cr___tree_16ad7<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             __map_value_compare<
-                string,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                __Cr_less_755af<string>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __Cr_less_755af<basic_string<i8>>,
             >,
-            allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+            allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
         >,
     >,
     __without_key: __Cr___tree___emplace_unique_Lambda_1090_a8267<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         __map_value_compare<
-            string,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            __Cr_less_755af<string>,
+            basic_string<i8>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __Cr_less_755af<basic_string<i8>>,
         >,
-        allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
-        pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+        pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         __Cr___tree_16ad7<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
             __map_value_compare<
-                string,
-                pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                __Cr_less_755af<string>,
+                basic_string<i8>,
+                pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                __Cr_less_755af<basic_string<i8>>,
             >,
-            allocator<pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
+            allocator<pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>>,
         >,
     >,
-    __args: *mut pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+    __args: *mut pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
 ) -> pair<
     __tree_iterator<
-        __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+        __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         *mut __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
     >,
     bool,
@@ -8898,20 +8678,16 @@ pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_T_106_7155d<T: Copy>(
 where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+            pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
         __tree_node_destructor<
             allocator<
                 __Cr___tree_node_c55ed<
-                    __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-                    pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                    __value_type<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
+                    pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 >,
             >,
-        >,
-        __Cr___tree_node_c55ed<
-            __value_type<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
     >: rt::Destroy,
 {
@@ -8925,37 +8701,41 @@ where
 
 pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_T_106_68293<T: Copy>(
     __with_key: __Cr___tree___emplace_unique_Lambda_1078_ba457<
-        __value_type<string, T>,
-        __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-        allocator<pair<string, T>>,
-        pair<string, T>,
+        __value_type<basic_string<i8>, T>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+        allocator<pair<basic_string<i8>, T>>,
+        pair<basic_string<i8>, T>,
         __Cr___tree_16ad7<
-            __value_type<string, T>,
-            __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-            allocator<pair<string, T>>,
+            __value_type<basic_string<i8>, T>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, T>>,
         >,
     >,
     __without_key: __Cr___tree___emplace_unique_Lambda_1090_a8267<
-        __value_type<string, T>,
-        __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-        allocator<pair<string, T>>,
-        pair<string, T>,
+        __value_type<basic_string<i8>, T>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+        allocator<pair<basic_string<i8>, T>>,
+        pair<basic_string<i8>, T>,
         __Cr___tree_16ad7<
-            __value_type<string, T>,
-            __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-            allocator<pair<string, T>>,
+            __value_type<basic_string<i8>, T>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, T>>,
         >,
     >,
-    __args: *mut pair<string, T>,
+    __args: *mut pair<basic_string<i8>, T>,
 ) -> pair<
-    __tree_iterator<__value_type<string, T>, *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>,
+    __tree_iterator<
+        __value_type<basic_string<i8>, T>,
+        *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
+    >,
     bool,
 >
 where
     __Cr_unique_ptr_b539b<
-        __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
-        __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>>,
-        __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
+        __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
+        __tree_node_destructor<
+            allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>,
+        >,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_56_e8e27::<T>(
@@ -8969,40 +8749,44 @@ where
 #[cfg(feature = "torque_base")]
 pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_string_ref_T_106_24941<T: Copy, _Args1: Copy>(
     __with_key: __Cr___tree___emplace_unique_Lambda_1078_f72ff<
-        __value_type<string, T>,
-        __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-        allocator<pair<string, T>>,
-        *mut string,
+        __value_type<basic_string<i8>, T>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+        allocator<pair<basic_string<i8>, T>>,
+        *mut basic_string<i8>,
         _Args1,
         __Cr___tree_16ad7<
-            __value_type<string, T>,
-            __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-            allocator<pair<string, T>>,
+            __value_type<basic_string<i8>, T>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, T>>,
         >,
     >,
     __without_key: __Cr___tree___emplace_unique_Lambda_1090_189bb<
-        __value_type<string, T>,
-        __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-        allocator<pair<string, T>>,
-        *mut string,
+        __value_type<basic_string<i8>, T>,
+        __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+        allocator<pair<basic_string<i8>, T>>,
+        *mut basic_string<i8>,
         _Args1,
         __Cr___tree_16ad7<
-            __value_type<string, T>,
-            __map_value_compare<string, pair<string, T>, __Cr_less_755af<string>>,
-            allocator<pair<string, T>>,
+            __value_type<basic_string<i8>, T>,
+            __map_value_compare<basic_string<i8>, pair<basic_string<i8>, T>, __Cr_less_755af<basic_string<i8>>>,
+            allocator<pair<basic_string<i8>, T>>,
         >,
     >,
-    __args: *mut string,
+    __args: *mut basic_string<i8>,
     __args_4: *mut T,
 ) -> pair<
-    __tree_iterator<__value_type<string, T>, *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>,
+    __tree_iterator<
+        __value_type<basic_string<i8>, T>,
+        *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
+    >,
     bool,
 >
 where
     __Cr_unique_ptr_b539b<
-        __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
-        __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>>,
-        __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
+        __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
+        __tree_node_destructor<
+            allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>,
+        >,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_string_ref_T_68_67433::<T, _Args1>(
@@ -9017,37 +8801,53 @@ where
 #[cfg(feature = "redline")]
 pub unsafe fn __try_key_extraction_Lambda_Lambda_string_ref_Entry_ref_106<T: Copy>(
     __with_key: __Cr___tree___emplace_unique_Lambda_1078_f72ff<
-        __value_type<string, SelectorRegistry_Entry<T>>,
-        __map_value_compare<string, pair<string, SelectorRegistry_Entry<T>>, __Cr_less_755af<string>>,
-        allocator<pair<string, SelectorRegistry_Entry<T>>>,
-        *mut string,
+        __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+        __map_value_compare<
+            basic_string<i8>,
+            pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+            __Cr_less_755af<basic_string<i8>>,
+        >,
+        allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
+        *mut basic_string<i8>,
         SelectorRegistry_Entry<T>,
         __Cr___tree_16ad7<
-            __value_type<string, SelectorRegistry_Entry<T>>,
-            __map_value_compare<string, pair<string, SelectorRegistry_Entry<T>>, __Cr_less_755af<string>>,
-            allocator<pair<string, SelectorRegistry_Entry<T>>>,
+            __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+            __map_value_compare<
+                basic_string<i8>,
+                pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                __Cr_less_755af<basic_string<i8>>,
+            >,
+            allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
         >,
     >,
     __without_key: __Cr___tree___emplace_unique_Lambda_1090_189bb<
-        __value_type<string, SelectorRegistry_Entry<T>>,
-        __map_value_compare<string, pair<string, SelectorRegistry_Entry<T>>, __Cr_less_755af<string>>,
-        allocator<pair<string, SelectorRegistry_Entry<T>>>,
-        *mut string,
+        __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+        __map_value_compare<
+            basic_string<i8>,
+            pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+            __Cr_less_755af<basic_string<i8>>,
+        >,
+        allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
+        *mut basic_string<i8>,
         SelectorRegistry_Entry<T>,
         __Cr___tree_16ad7<
-            __value_type<string, SelectorRegistry_Entry<T>>,
-            __map_value_compare<string, pair<string, SelectorRegistry_Entry<T>>, __Cr_less_755af<string>>,
-            allocator<pair<string, SelectorRegistry_Entry<T>>>,
+            __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+            __map_value_compare<
+                basic_string<i8>,
+                pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                __Cr_less_755af<basic_string<i8>>,
+            >,
+            allocator<pair<basic_string<i8>, SelectorRegistry_Entry<T>>>,
         >,
     >,
-    __args: *mut string,
+    __args: *mut basic_string<i8>,
     __args_4: *mut SelectorRegistry_Entry<T>,
 ) -> pair<
     __tree_iterator<
-        __value_type<string, SelectorRegistry_Entry<T>>,
+        __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
         *mut __Cr___tree_node_c55ed<
-            __value_type<string, SelectorRegistry_Entry<T>>,
-            pair<string, SelectorRegistry_Entry<T>>,
+            __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+            pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
         >,
     >,
     bool,
@@ -9055,20 +8855,16 @@ pub unsafe fn __try_key_extraction_Lambda_Lambda_string_ref_Entry_ref_106<T: Cop
 where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<
-            __value_type<string, SelectorRegistry_Entry<T>>,
-            pair<string, SelectorRegistry_Entry<T>>,
+            __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+            pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
         >,
         __tree_node_destructor<
             allocator<
                 __Cr___tree_node_c55ed<
-                    __value_type<string, SelectorRegistry_Entry<T>>,
-                    pair<string, SelectorRegistry_Entry<T>>,
+                    __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                    pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
                 >,
             >,
-        >,
-        __Cr___tree_node_c55ed<
-            __value_type<string, SelectorRegistry_Entry<T>>,
-            pair<string, SelectorRegistry_Entry<T>>,
         >,
     >: rt::Destroy,
 {
@@ -9177,10 +8973,6 @@ where
                 >,
             >,
         >,
-        __hash_node<
-            __hash_value_type<u32, __Cr_vector_a38e9<T, allocator<T>>>,
-            pair<u32, __Cr_vector_a38e9<T, allocator<T>>>,
-        >,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piecewise_constr_0e77b::<T>(
@@ -9230,7 +9022,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<u32, T>, pair<u32, T>>,
         __hash_node_destructor<allocator<__hash_node<__hash_value_type<u32, T>, pair<u32, T>>>>,
-        __hash_node<__hash_value_type<u32, T>, pair<u32, T>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_u32_ref_T_68_96ac3::<T>(
@@ -9311,10 +9102,6 @@ where
                 >,
             >,
         >,
-        __Cr___tree_node_c55ed<
-            __value_type<u32, __Cr_vector_a38e9<pair<u32, T>, allocator<pair<u32, T>>>>,
-            pair<u32, __Cr_vector_a38e9<pair<u32, T>, allocator<pair<u32, T>>>>,
-        >,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piecewise_constr_c953d::<T>(
@@ -9357,7 +9144,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_51565<__value_type<u32, T>, pair<u32, T>>,
         __tree_node_destructor<allocator<__Cr___tree_node_51565<__value_type<u32, T>, pair<u32, T>>>>,
-        __Cr___tree_node_51565<__value_type<u32, T>, pair<u32, T>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_56_674d5::<T>(
@@ -9407,7 +9193,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_51565<__value_type<u32, _Args1>, pair<u32, _Args1>>,
         __tree_node_destructor<allocator<__Cr___tree_node_51565<__value_type<u32, _Args1>, pair<u32, _Args1>>>>,
-        __Cr___tree_node_51565<__value_type<u32, _Args1>, pair<u32, _Args1>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_u32_ref_T_68_20523::<_Args1>(
@@ -9460,7 +9245,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<usize, T>, pair<usize, T>>,
         __hash_node_destructor<allocator<__hash_node<__hash_value_type<usize, T>, pair<usize, T>>>>,
-        __hash_node<__hash_value_type<usize, T>, pair<usize, T>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_56_a2b71::<T>(
@@ -9508,7 +9292,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<usize, T>, pair<usize, T>>,
         __hash_node_destructor<allocator<__hash_node<__hash_value_type<usize, T>, pair<usize, T>>>>,
-        __hash_node<__hash_value_type<usize, T>, pair<usize, T>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_usize_ref_T_68_214d9::<T, _Args0>(
@@ -9618,7 +9401,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<__value_type<usize, *mut T>, pair<usize, *mut T>>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<usize, *mut T>, pair<usize, *mut T>>>>,
-        __Cr___tree_node_c55ed<__value_type<usize, *mut T>, pair<usize, *mut T>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_usize_ref_T_68_57691::<T>(
@@ -9800,13 +9582,6 @@ where
                 >,
             >,
         >,
-        __hash_node<
-            __hash_value_type<
-                Builtin,
-                __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>,
-            >,
-            pair<Builtin, __Cr_unordered_map_1adad<i32, T, __Cr_hash_27b25<i32>, __Cr_equal_to_7c429<i32>>>,
-        >,
     >: rt::Destroy,
 {
     __try_key_extraction_impl_Builtin_ref::<T>(
@@ -9914,10 +9689,6 @@ where
                 >,
             >,
         >,
-        __hash_node<
-            __hash_value_type<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-            pair<*mut T, __Cr_unique_ptr_3dab3<U, __Cr_default_delete_b7b17<U>>>,
-        >,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piecewise_constr_230a1::<T, U>(
@@ -9968,7 +9739,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<*mut T, *mut U>, pair<*mut T, *mut U>>,
         __hash_node_destructor<allocator<__hash_node<__hash_value_type<*mut T, *mut U>, pair<*mut T, *mut U>>>>,
-        __hash_node<__hash_value_type<*mut T, *mut U>, pair<*mut T, *mut U>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piecewise_constr_db987::<T, U>(
@@ -10030,10 +9800,6 @@ where
                 >,
             >,
         >,
-        __Cr___tree_node_c55ed<
-            __value_type<*mut T, FutexWaitList_HeadAndTail>,
-            pair<*mut T, FutexWaitList_HeadAndTail>,
-        >,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_56_caca7::<T>(
@@ -10092,10 +9858,6 @@ where
                     pair<*mut T, FutexWaitList_HeadAndTail>,
                 >,
             >,
-        >,
-        __Cr___tree_node_c55ed<
-            __value_type<*mut T, FutexWaitList_HeadAndTail>,
-            pair<*mut T, FutexWaitList_HeadAndTail>,
         >,
     >: rt::Destroy,
 {
@@ -10175,10 +9937,6 @@ where
                     pair<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
                 >,
             >,
-        >,
-        __Cr___tree_node_c55ed<
-            __value_type<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
-            pair<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
         >,
     >: rt::Destroy,
 {
@@ -10260,10 +10018,6 @@ where
                 >,
             >,
         >,
-        __Cr___tree_node_c55ed<
-            __value_type<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
-            pair<MachineRepresentation, __Cr_vector_a38e9<T, allocator<T>>>,
-        >,
     >: rt::Destroy,
 {
     __try_key_extraction_impl_MachineRepresentation_ref::<T>(
@@ -10312,7 +10066,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<*mut T, U>, pair<*mut T, U>>,
         __hash_node_destructor<allocator<__hash_node<__hash_value_type<*mut T, U>, pair<*mut T, U>>>>,
-        __hash_node<__hash_value_type<*mut T, U>, pair<*mut T, U>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_T_68_8dfed::<T, U>(
@@ -10349,20 +10102,11 @@ pub unsafe fn __try_key_extraction_Segment_ref<T: Copy, const N: usize>(
         >,
     >,
     __args: *const SegmentedTable_Segment<T, N>,
-) -> pair<
-    __tree_iterator<
-        SegmentedTable_Segment<T, N>,
-        *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>, SegmentedTable_Segment<T, N>>,
-    >,
-    bool,
->
+) -> pair<__tree_iterator<SegmentedTable_Segment<T, N>, *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>, bool>
 where
     __Cr_unique_ptr_b539b<
-        __Cr___tree_node_51565<SegmentedTable_Segment<T, N>, SegmentedTable_Segment<T, N>>,
-        __tree_node_destructor<
-            allocator<__Cr___tree_node_51565<SegmentedTable_Segment<T, N>, SegmentedTable_Segment<T, N>>>,
-        >,
-        __Cr___tree_node_51565<SegmentedTable_Segment<T, N>, SegmentedTable_Segment<T, N>>,
+        __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>,
+        __tree_node_destructor<allocator<__Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>>,
     >: rt::Destroy,
 {
     __try_key_extraction_impl_Segment_ref::<T, N>(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
@@ -10407,7 +10151,6 @@ where
         __hash_node_destructor<
             allocator<__hash_node<__hash_value_type<Tagged_HeapObject, T>, pair<Tagged_HeapObject, T>>>,
         >,
-        __hash_node<__hash_value_type<Tagged_HeapObject, T>, pair<Tagged_HeapObject, T>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_Tagged_HeapObjec_22697::<T, _Args0>(
@@ -10516,7 +10259,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<__value_type<MoveKey, T>, pair<MoveKey, T>>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<MoveKey, T>, pair<MoveKey, T>>>>,
-        __Cr___tree_node_c55ed<__value_type<MoveKey, T>, pair<MoveKey, T>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_56_58845::<T>(
@@ -10570,7 +10312,6 @@ where
         __tree_node_destructor<
             ZoneAllocator<__Cr___tree_node_c55ed<__value_type<HeapObjectRef, *mut T>, pair<HeapObjectRef, *mut T>>>,
         >,
-        __Cr___tree_node_c55ed<__value_type<HeapObjectRef, *mut T>, pair<HeapObjectRef, *mut T>>,
     >: rt::Destroy,
 {
     __try_key_extraction_impl_HeapObjectRef_ref::<T>(
@@ -10617,7 +10358,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>>,
-        __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_56_41633::<T, U>(
@@ -10668,7 +10408,6 @@ where
         __tree_node_destructor<
             ZoneAllocator<__Cr___tree_node_c55ed<__value_type<InstructionOperand, T>, pair<InstructionOperand, T>>>,
         >,
-        __Cr___tree_node_c55ed<__value_type<InstructionOperand, T>, pair<InstructionOperand, T>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_56_6c509::<T>(
@@ -10713,7 +10452,7 @@ pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_T_106_edbd5<T: Copy>(
         __Cr_equal_to_7c429<*mut T>,
         allocator<*mut T>,
         *mut T,
-        __Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>,
+        __Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>,
     >,
     __without_key: __Cr___hash_table___emplace_unique_Lambda_841_b5cff<
         *mut T,
@@ -10721,16 +10460,13 @@ pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_T_106_edbd5<T: Copy>(
         __Cr_equal_to_7c429<*mut T>,
         allocator<*mut T>,
         *mut T,
-        __Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>, *mut T>,
+        __Cr___hash_table_761e3<*mut T, __Cr_hash_1c9ed<*mut T>, __Cr_equal_to_7c429<*mut T>>,
     >,
     __args: *mut *mut T,
 ) -> pair<__hash_iterator<*mut __hash_node<*mut T, *mut T>>, bool>
 where
-    __Cr_unique_ptr_b539b<
-        __hash_node<*mut T, *mut T>,
-        __hash_node_destructor<allocator<__hash_node<*mut T, *mut T>>>,
-        __hash_node<*mut T, *mut T>,
-    >: rt::Destroy,
+    __Cr_unique_ptr_b539b<__hash_node<*mut T, *mut T>, __hash_node_destructor<allocator<__hash_node<*mut T, *mut T>>>>:
+        rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43_70597::<T>(
         rt::zeroed!(__priority_tag_1),
@@ -10764,7 +10500,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<*mut T, *mut T>,
         __hash_node_destructor<ZoneAllocator<__hash_node<*mut T, *mut T>>>,
-        __hash_node<*mut T, *mut T>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43_383bf::<T>(
@@ -10810,7 +10545,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>>,
-        __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_56_5052f::<T, U, _Args0>(
@@ -10859,7 +10593,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>>,
-        __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_T_68_53a1b::<T, U, V, _Args1>(
@@ -10912,7 +10645,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<__value_type<*mut Node, T>, pair<*mut Node, T>>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut Node, T>, pair<*mut Node, T>>>>,
-        __Cr___tree_node_c55ed<__value_type<*mut Node, T>, pair<*mut Node, T>>,
     >: rt::Destroy,
 {
     __try_key_extraction_impl_Node_ptr_ref::<T>(
@@ -10956,7 +10688,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<*mut T, *mut T>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<*mut T, *mut T>>>,
-        __Cr___tree_node_c55ed<*mut T, *mut T>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43_38783::<T>(
@@ -11011,7 +10742,6 @@ where
         __tree_node_destructor<
             ZoneAllocator<__Cr___tree_node_c55ed<__value_type<RpoNumber, *mut T>, pair<RpoNumber, *mut T>>>,
         >,
-        __Cr___tree_node_c55ed<__value_type<RpoNumber, *mut T>, pair<RpoNumber, *mut T>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piecewise_constr_78453::<T>(
@@ -11062,7 +10792,6 @@ where
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>>>,
-        __Cr___tree_node_c55ed<__value_type<*mut T, U>, pair<*mut T, U>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_T_68_62203::<T, U>(
@@ -11160,7 +10889,6 @@ where
                 __hash_node<__hash_value_type<OpIndex, ZoneVector<*mut T>>, pair<OpIndex, ZoneVector<*mut T>>>,
             >,
         >,
-        __hash_node<__hash_value_type<OpIndex, ZoneVector<*mut T>>, pair<OpIndex, ZoneVector<*mut T>>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_OpIndex_ref_T_68_8eb2d::<T>(
@@ -11258,7 +10986,6 @@ where
                 __hash_node<__hash_value_type<OpIndex, ZoneVector<*mut T>>, pair<OpIndex, ZoneVector<*mut T>>>,
             >,
         >,
-        __hash_node<__hash_value_type<OpIndex, ZoneVector<*mut T>>, pair<OpIndex, ZoneVector<*mut T>>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_OpIndex_ref_T_68_1f851::<T>(
@@ -11293,7 +11020,6 @@ pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_T_106_d7535<T: Copy>(
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<*mut T, *mut T>,
         __tree_node_destructor<allocator<__Cr___tree_node_c55ed<*mut T, *mut T>>>,
-        __Cr___tree_node_c55ed<*mut T, *mut T>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43_32cb5::<T>(
@@ -11337,7 +11063,6 @@ pub unsafe fn __Cr___try_key_extraction_Lambda_Lambda_T_106_0a26d<T: Copy>(
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<*mut T, *mut T>,
         __tree_node_destructor<ZoneAllocator<__Cr___tree_node_c55ed<*mut T, *mut T>>>,
-        __Cr___tree_node_c55ed<*mut T, *mut T>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_43_15dcd::<T>(
@@ -11382,7 +11107,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<*mut T, U>, pair<*mut T, U>>,
         __hash_node_destructor<allocator<__hash_node<__hash_value_type<*mut T, U>, pair<*mut T, U>>>>,
-        __hash_node<__hash_value_type<*mut T, U>, pair<*mut T, U>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_T_56_72021::<T, U>(
@@ -11496,10 +11220,6 @@ where
                 >,
             >,
         >,
-        __Cr___tree_node_c55ed<
-            __value_type<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
-            pair<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
-        >,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piecewise_constr_d0ec3::<T>(
@@ -11607,10 +11327,6 @@ where
                     pair<String16, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
                 >,
             >,
-        >,
-        __hash_node<
-            __hash_value_type<String16, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
-            pair<String16, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>>,
         >,
     >: rt::Destroy,
 {
@@ -11720,10 +11436,6 @@ where
                 >,
             >,
         >,
-        __hash_node<
-            __hash_value_type<String16, __Cr_vector_a38e9<T, allocator<T>>>,
-            pair<String16, __Cr_vector_a38e9<T, allocator<T>>>,
-        >,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piecewise_constr_0767d::<T>(
@@ -11774,7 +11486,6 @@ where
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<*mut T, i32>, pair<*mut T, i32>>,
         __hash_node_destructor<allocator<__hash_node<__hash_value_type<*mut T, i32>, pair<*mut T, i32>>>>,
-        __hash_node<__hash_value_type<*mut T, i32>, pair<*mut T, i32>>,
     >: rt::Destroy,
 {
     __Cr___try_key_extraction_impl___priority_tag_1_Lambda_Lambda_piecewise_constr_1e41f::<T>(

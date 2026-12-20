@@ -67,13 +67,12 @@ use crate::src::objects::elements_kind::{
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackMetadata};
 use crate::src::objects::fixed_array::{
-    ArrayList, FixedArray, ProtectedFixedArray, ProtectedWeakFixedArray, TaggedArrayBase_ArrayList_Object_HeapObject,
-    TaggedArrayBase_FixedArray_Object, TaggedArrayBase_WeakArrayList_c721, TaggedArrayBase_WeakFixedArray_MaybeObject,
-    TaggedArrayBase_bc34, TaggedArrayBase_ebc1, TrustedFixedArray, TrustedWeakFixedArray, WeakArrayList,
-    WeakFixedArray, kDefaultMode,
+    ArrayList, FixedArray, ProtectedFixedArray, ProtectedWeakFixedArray, TaggedArrayBase,
+    TaggedArrayBase_ArrayList_Object_HeapObject, TaggedArrayBase_WeakArrayList_c721, TrustedFixedArray,
+    TrustedWeakFixedArray, WeakArrayList, WeakFixedArray, kDefaultMode,
 };
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase_ByteArray_u8, TrustedByteArray};
+use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase, TrustedByteArray};
 use crate::src::objects::foreign::{Foreign, TrustedForeign};
 use crate::src::objects::function_kind::{FunctionKind, function_kind};
 use crate::src::objects::hash_seed_wrapper::HashSeedWrapper;
@@ -95,7 +94,9 @@ use crate::src::objects::map::{Map, Map_Bits1, Map_Bits2, Map_Bits3};
 use crate::src::objects::megadom_handler::MegaDomHandler;
 use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::number_string_cache::{DoubleStringCache, SmiStringCache};
-use crate::src::objects::objects::{SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER, WriteBarrierMode, kVariableSizeSentinel};
+use crate::src::objects::objects::{
+    Object, SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER, WriteBarrierMode, kVariableSizeSentinel,
+};
 use crate::src::objects::oddball::{Boolean, False, Null, Oddball, True, Undefined};
 use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashSet, OrderedNameDictionary};
 use crate::src::objects::property_array::PropertyArray;
@@ -122,7 +123,7 @@ use crate::src::objects::tagged::{
     Tagged_9f24, Tagged_HeapObject, Tagged_Number, Tagged_Object, Tagged_Union_Smi_Cell,
     Tagged_Union_String__Undefined, internal_Tagged_c3d49,
 };
-use crate::src::objects::tagged_field::TaggedMember_Map;
+use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::objects::templates::{DictionaryTemplateInfo, FunctionTemplateInfo, ObjectTemplateInfo, TemplateInfo};
 use crate::src::objects::turbofan_types::{
     TurbofanBitsetType, TurbofanHeapConstantType, TurbofanOtherNumberConstantType, TurbofanRangeType, TurbofanUnionType,
@@ -130,7 +131,7 @@ use crate::src::objects::turbofan_types::{
 use crate::src::objects::turboshaft_types::{
     TurboshaftFloat64RangeType, TurboshaftWord32RangeType, TurboshaftWord64RangeType,
 };
-use crate::src::objects::union::JSAny;
+use crate::src::objects::union::{JSAny, MaybeObject};
 use crate::src::regexp::regexp::{ResultsCache, ResultsCache_MatchGlobalAtom};
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, RootsTable, root_index};
 use crate::src::wasm::value_type::kWasmFuncRef;
@@ -6340,6 +6341,7 @@ impl Heap {
         elements_kind: ElementsKind,
         inobject_properties: i32,
     ) -> AllocationResult {
+        const { assert!(instance_types::LAST_JS_OBJECT_TYPE as i32 == instance_types::LAST_TYPE as i32) };
         let mut result = Tagged_HeapObject::new();
         let allocation =
             Self::AllocateRaw(this, Map::kSize, allocation_type, allocation_origin::kRuntime, kTaggedAligned);
@@ -6350,7 +6352,7 @@ impl Heap {
         HeapObject::set_map_after_allocation::<Isolate>(
             result.op_arrow(),
             Self::isolate(this),
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(roots.meta_map()),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.meta_map()),
             SKIP_WRITE_BARRIER,
         );
         let map = Factory::InitializeMap(
@@ -6369,8 +6371,8 @@ impl Heap {
 
 pub unsafe fn InitializePartialMap(
     isolate: *mut Isolate,
-    map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    meta_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    map: internal_Tagged_c3d49<Map>,
+    meta_map: internal_Tagged_c3d49<Map>,
     instance_type: InstanceType,
     instance_size: i32,
 ) {
@@ -6437,7 +6439,7 @@ impl Heap {
         AllocationResult::FromObject(map.base)
     }
 
-    pub unsafe fn FinalizePartialMap(this: *mut Self, map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn FinalizePartialMap(this: *mut Self, map: internal_Tagged_c3d49<Map>) {
         let roots = ReadOnlyRoots::new(this);
         Map::set_dependent_code(
             map.op_arrow(),
@@ -6451,7 +6453,7 @@ impl Heap {
         );
         Map::SetInstanceDescriptors(
             map.op_arrow(),
-            internal_Tagged_c3d49::<DescriptorArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<DescriptorArray>(
+            <internal_Tagged_c3d49<DescriptorArray>>::internal_new_T_768_ad19d::<DescriptorArray>(
                 roots.empty_descriptor_array(),
             ),
             0,
@@ -6813,7 +6815,7 @@ impl Heap {
         HeapObject::set_map_after_allocation::<Isolate>(
             empty_string.op_arrow() as *mut HeapObject,
             Self::isolate(this),
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                 roots.unchecked_internalized_one_byte_string_map(),
             ),
             SKIP_WRITE_BARRIER,
@@ -6829,77 +6831,77 @@ impl Heap {
         String_::set_length(empty_string.op_arrow() as *mut String_, 0);
         Name::set_raw_hash_field(empty_string.op_arrow() as *mut Name, Name::kEmptyHashField as u32);
         // Partial map allocation
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocatePartialMap(this, instance_types::FIXED_ARRAY_TYPE, kVariableSizeSentinel)
             .To::<Map>(&raw mut map)
         {
             return false;
         }
         Self::set_fixed_array_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocatePartialMap(this, instance_types::TRUSTED_FIXED_ARRAY_TYPE, kVariableSizeSentinel)
             .To::<Map>(&raw mut map)
         {
             return false;
         }
         Self::set_trusted_fixed_array_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocatePartialMap(this, instance_types::PROTECTED_FIXED_ARRAY_TYPE, kVariableSizeSentinel)
             .To::<Map>(&raw mut map)
         {
             return false;
         }
         Self::set_protected_fixed_array_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocatePartialMap(this, instance_types::WEAK_FIXED_ARRAY_TYPE, kVariableSizeSentinel)
             .To::<Map>(&raw mut map)
         {
             return false;
         }
         Self::set_weak_fixed_array_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocatePartialMap(this, instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE, kVariableSizeSentinel)
             .To::<Map>(&raw mut map)
         {
             return false;
         }
         Self::set_weak_homomorphic_fixed_array_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocatePartialMap(this, instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE, kVariableSizeSentinel)
             .To::<Map>(&raw mut map)
         {
             return false;
         }
         Self::set_trusted_weak_fixed_array_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocatePartialMap(this, instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE, kVariableSizeSentinel)
             .To::<Map>(&raw mut map)
         {
             return false;
         }
         Self::set_protected_weak_fixed_array_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocatePartialMap(this, instance_types::WEAK_ARRAY_LIST_TYPE, kVariableSizeSentinel)
             .To::<Map>(&raw mut map)
         {
             return false;
         }
         Self::set_weak_array_list_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocatePartialMap(this, instance_types::FIXED_ARRAY_TYPE, kVariableSizeSentinel)
             .To::<Map>(&raw mut map)
         {
             return false;
         }
         Self::set_fixed_cow_array_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocatePartialMap(this, instance_types::DESCRIPTOR_ARRAY_TYPE, kVariableSizeSentinel)
             .To::<Map>(&raw mut map)
         {
             return false;
         }
         Self::set_descriptor_array_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocatePartialMap(this, instance_types::HOLE_TYPE, kVariableSizeSentinel).To::<Map>(&raw mut map) {
             return false;
         }
@@ -6909,7 +6911,7 @@ impl Heap {
             if !is_important_struct((*entry).type_) {
                 continue;
             }
-            let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+            let mut map = <internal_Tagged_c3d49<Map>>::new();
             if !Self::AllocatePartialMap(this, (*entry).type_, (*entry).size).To::<Map>(&raw mut map) {
                 return false;
             }
@@ -6917,7 +6919,7 @@ impl Heap {
         }
         let alloc_ = Self::AllocateRaw(
             this,
-            TaggedArrayBase_FixedArray_Object::internal_SizeFor_i32_c090c(0),
+            <TaggedArrayBase<FixedArray, Object>>::internal_SizeFor_i32_c090c(0),
             allocation_type::kReadOnly,
             allocation_origin::kRuntime,
             kTaggedAligned,
@@ -6928,7 +6930,7 @@ impl Heap {
         HeapObject::set_map_after_allocation::<Isolate>(
             obj.op_arrow(),
             Self::isolate(this),
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(roots.fixed_array_map()),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.fixed_array_map()),
             SKIP_WRITE_BARRIER,
         );
         FixedArrayBase::set_length(
@@ -6948,7 +6950,7 @@ impl Heap {
         );
         let alloc_ = Self::AllocateRaw(
             this,
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_SizeFor_i32_c74b6(0),
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_SizeFor_i32_c74b6(0),
             allocation_type::kReadOnly,
             allocation_origin::kRuntime,
             kTaggedAligned,
@@ -6959,9 +6961,7 @@ impl Heap {
         HeapObject::set_map_after_allocation::<Isolate>(
             obj.op_arrow(),
             Self::isolate(this),
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-                roots.weak_fixed_array_map(),
-            ),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.weak_fixed_array_map()),
             SKIP_WRITE_BARRIER,
         );
         FixedArrayBase::set_length(
@@ -6992,9 +6992,7 @@ impl Heap {
         HeapObject::set_map_after_allocation::<Isolate>(
             obj.op_arrow(),
             Self::isolate(this),
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-                roots.weak_array_list_map(),
-            ),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.weak_array_list_map()),
             SKIP_WRITE_BARRIER,
         );
         TaggedArrayBase_WeakArrayList_c721::internal_set_capacity_u32_21b2b(
@@ -7037,14 +7035,10 @@ impl Heap {
         EnumCache::ctor(
             p_5,
             &raw const witness,
-            internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
-                roots.empty_fixed_array(),
-            ),
-            internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
-                roots.empty_fixed_array(),
-            ),
+            <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_ad19d::<FixedArray>(roots.empty_fixed_array()),
+            <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_ad19d::<FixedArray>(roots.empty_fixed_array()),
         );
-        Self::set_empty_enum_cache(this, internal_Tagged_c3d49::<EnumCache, Tagged_HeapObject>::new_T(p_5));
+        Self::set_empty_enum_cache(this, <internal_Tagged_c3d49<EnumCache>>::new_T(p_5));
         // Allocate the empty descriptor array.
         let size = DescriptorArray::SizeFor(0);
         if !Self::AllocateRaw(this, size, allocation_type::kReadOnly, allocation_origin::kRuntime, kTaggedAligned)
@@ -7055,9 +7049,7 @@ impl Heap {
         HeapObject::set_map_after_allocation::<Isolate>(
             obj.op_arrow(),
             Self::isolate(this),
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-                roots.descriptor_array_map(),
-            ),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.descriptor_array_map()),
             SKIP_WRITE_BARRIER,
         );
         let array = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<DescriptorArray>(
@@ -7066,9 +7058,7 @@ impl Heap {
         );
         DescriptorArray::Initialize(
             array.op_arrow(),
-            internal_Tagged_c3d49::<EnumCache, Tagged_HeapObject>::internal_new_T_768_ad19d::<EnumCache>(
-                roots.empty_enum_cache(),
-            ),
+            <internal_Tagged_c3d49<EnumCache>>::internal_new_T_768_ad19d::<EnumCache>(roots.empty_enum_cache()),
             roots.undefined_value().base.base,
             0,
             0,
@@ -7082,113 +7072,82 @@ impl Heap {
             ),
         );
         // Fix the instance_descriptors for the existing maps.
+        Self::FinalizePartialMap(this, <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.meta_map()));
         Self::FinalizePartialMap(
             this,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(roots.meta_map()),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.fixed_array_map()),
         );
         Self::FinalizePartialMap(
             this,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(roots.fixed_array_map()),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.trusted_fixed_array_map()),
         );
         Self::FinalizePartialMap(
             this,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-                roots.trusted_fixed_array_map(),
-            ),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.protected_fixed_array_map()),
         );
         Self::FinalizePartialMap(
             this,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-                roots.protected_fixed_array_map(),
-            ),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.weak_fixed_array_map()),
         );
         Self::FinalizePartialMap(
             this,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-                roots.weak_fixed_array_map(),
-            ),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.weak_homomorphic_fixed_array_map()),
         );
         Self::FinalizePartialMap(
             this,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-                roots.weak_homomorphic_fixed_array_map(),
-            ),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.weak_array_list_map()),
         );
         Self::FinalizePartialMap(
             this,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-                roots.weak_array_list_map(),
-            ),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.trusted_weak_fixed_array_map()),
         );
         Self::FinalizePartialMap(
             this,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-                roots.trusted_weak_fixed_array_map(),
-            ),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.protected_weak_fixed_array_map()),
         );
         Self::FinalizePartialMap(
             this,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-                roots.protected_weak_fixed_array_map(),
-            ),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.fixed_cow_array_map()),
         );
         Self::FinalizePartialMap(
             this,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-                roots.fixed_cow_array_map(),
-            ),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.descriptor_array_map()),
         );
         Self::FinalizePartialMap(
             this,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-                roots.descriptor_array_map(),
-            ),
-        );
-        Self::FinalizePartialMap(
-            this,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(roots.undefined_map()),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.undefined_map()),
         );
         Map::set_is_undetectable(roots.undefined_map().base.op_arrow(), true);
-        Self::FinalizePartialMap(
-            this,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(roots.null_map()),
-        );
+        Self::FinalizePartialMap(this, <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.null_map()));
         Map::set_is_undetectable(roots.null_map().base.op_arrow(), true);
         Self::FinalizePartialMap(
             this,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(roots.boolean_map()),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.boolean_map()),
         );
         Self::FinalizePartialMap(
             this,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(roots.heap_number_map()),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.heap_number_map()),
         );
         Self::FinalizePartialMap(
             this,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(roots.bigint_map()),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.bigint_map()),
+        );
+        Self::FinalizePartialMap(this, <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.hole_map()));
+        Self::FinalizePartialMap(
+            this,
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.symbol_map()),
         );
         Self::FinalizePartialMap(
             this,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(roots.hole_map()),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.free_space_map()),
         );
         Self::FinalizePartialMap(
             this,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(roots.symbol_map()),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.one_pointer_filler_map()),
         );
         Self::FinalizePartialMap(
             this,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(roots.free_space_map()),
-        );
-        Self::FinalizePartialMap(
-            this,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-                roots.one_pointer_filler_map(),
-            ),
-        );
-        Self::FinalizePartialMap(
-            this,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-                roots.two_pointer_filler_map(),
-            ),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.two_pointer_filler_map()),
         );
         for entry in rt::each((*kStructTable.p()).begin(), (*kStructTable.p()).end()) {
             if !is_important_struct((*entry).type_) {
@@ -7212,7 +7171,7 @@ impl Heap {
             );
         }
         // Map allocation
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7226,7 +7185,7 @@ impl Heap {
             return false;
         }
         Self::set_scope_info_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7240,7 +7199,7 @@ impl Heap {
             return false;
         }
         Self::set_module_info_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7254,7 +7213,7 @@ impl Heap {
             return false;
         }
         Self::set_closure_feedback_cell_array_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7268,7 +7227,7 @@ impl Heap {
             return false;
         }
         Self::set_feedback_vector_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7282,7 +7241,7 @@ impl Heap {
             return false;
         }
         Self::set_foreign_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7296,7 +7255,7 @@ impl Heap {
             return false;
         }
         Self::set_trusted_foreign_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7310,7 +7269,7 @@ impl Heap {
             return false;
         }
         Self::set_hash_seed_wrapper_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7324,7 +7283,7 @@ impl Heap {
             return false;
         }
         Self::set_mega_dom_handler_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7339,7 +7298,7 @@ impl Heap {
         }
         Self::set_fixed_double_array_map(this, map);
         Map::set_elements_kind(roots.fixed_double_array_map().base.op_arrow(), HOLEY_DOUBLE_ELEMENTS);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7353,7 +7312,7 @@ impl Heap {
             return false;
         }
         Self::set_feedback_metadata_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7367,7 +7326,7 @@ impl Heap {
             return false;
         }
         Self::set_byte_array_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7381,7 +7340,7 @@ impl Heap {
             return false;
         }
         Self::set_trusted_byte_array_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7395,7 +7354,7 @@ impl Heap {
             return false;
         }
         Self::set_bytecode_array_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7409,7 +7368,7 @@ impl Heap {
             return false;
         }
         Self::set_property_array_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7423,7 +7382,7 @@ impl Heap {
             return false;
         }
         Self::set_small_ordered_hash_map_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7437,7 +7396,7 @@ impl Heap {
             return false;
         }
         Self::set_small_ordered_hash_set_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7451,7 +7410,7 @@ impl Heap {
             return false;
         }
         Self::set_small_ordered_name_dictionary_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7465,7 +7424,7 @@ impl Heap {
             return false;
         }
         Self::set_instruction_stream_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7493,8 +7452,8 @@ impl Heap {
         let witness = AllocationWitness::new(obj, roots, allocation_type::kReadOnly);
         let p_6 = HeapObject::op_new(size_of::<Cell>(), &raw const witness) as *mut Cell;
         Cell::ctor_Tagged_ClearedWeakValue(p_6, &raw const witness, Map::kPrototypeChainInvalid);
-        Self::set_invalid_prototype_validity_cell(this, internal_Tagged_c3d49::<Cell, Tagged_HeapObject>::new_T(p_6));
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        Self::set_invalid_prototype_validity_cell(this, <internal_Tagged_c3d49<Cell>>::new_T(p_6));
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7510,7 +7469,7 @@ impl Heap {
         Self::set_global_property_cell_map(this, map);
         // Allocated early so that its address fits an arm64 compare immediate;
         // optimized code compares context slots against it.
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7526,7 +7485,7 @@ impl Heap {
         Self::set_context_cell_map(this, map);
         // The "no closures" and "one closure" FeedbackCell maps need
         // to be marked unstable because their objects can change maps.
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7541,7 +7500,7 @@ impl Heap {
         }
         Self::set_no_closures_cell_map(this, map);
         Map::mark_unstable(roots.no_closures_cell_map().base.op_arrow());
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7556,7 +7515,7 @@ impl Heap {
         }
         Self::set_one_closure_cell_map(this, map);
         Map::mark_unstable(roots.one_closure_cell_map().base.op_arrow());
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7570,7 +7529,7 @@ impl Heap {
             return false;
         }
         Self::set_many_closures_cell_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7584,7 +7543,7 @@ impl Heap {
             return false;
         }
         Self::set_transition_array_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7598,7 +7557,7 @@ impl Heap {
             return false;
         }
         Self::set_hash_table_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7612,7 +7571,7 @@ impl Heap {
             return false;
         }
         Self::set_ordered_name_dictionary_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7626,7 +7585,7 @@ impl Heap {
             return false;
         }
         Self::set_name_dictionary_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7640,7 +7599,7 @@ impl Heap {
             return false;
         }
         Self::set_swiss_name_dictionary_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7654,7 +7613,7 @@ impl Heap {
             return false;
         }
         Self::set_global_dictionary_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7668,7 +7627,7 @@ impl Heap {
             return false;
         }
         Self::set_number_dictionary_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7682,7 +7641,7 @@ impl Heap {
             return false;
         }
         Self::set_registered_symbol_table_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7696,7 +7655,7 @@ impl Heap {
             return false;
         }
         Self::set_array_list_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7710,7 +7669,7 @@ impl Heap {
             return false;
         }
         Self::set_accessor_info_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7724,7 +7683,7 @@ impl Heap {
             return false;
         }
         Self::set_interceptor_info_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7738,7 +7697,7 @@ impl Heap {
             return false;
         }
         Self::set_preparse_data_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7752,7 +7711,7 @@ impl Heap {
             return false;
         }
         Self::set_shared_function_info_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7775,7 +7734,7 @@ impl Heap {
             if is_important_struct((*entry).type_) {
                 continue;
             }
-            let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+            let mut map = <internal_Tagged_c3d49<Map>>::new();
             if !Self::AllocateMap(
                 this,
                 allocation_type::kReadOnly,
@@ -7791,7 +7750,7 @@ impl Heap {
             *RootsTable::op_index(Self::roots_table(this), (*entry).index) = map.base.base.ptr();
         }
         // The DescriptorArray map is pre-allocated and initialized above.
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7805,7 +7764,7 @@ impl Heap {
             return false;
         }
         Self::set_uninitialized_heap_number_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7819,7 +7778,7 @@ impl Heap {
             return false;
         }
         Self::set_turboshaft_word32set_type_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7833,7 +7792,7 @@ impl Heap {
             return false;
         }
         Self::set_turboshaft_word64set_type_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7847,7 +7806,7 @@ impl Heap {
             return false;
         }
         Self::set_turboshaft_float64set_type_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7861,7 +7820,7 @@ impl Heap {
             return false;
         }
         Self::set_on_heap_basic_block_profiler_data_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7875,7 +7834,7 @@ impl Heap {
             return false;
         }
         Self::set_turbofan_bitset_type_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7889,7 +7848,7 @@ impl Heap {
             return false;
         }
         Self::set_turbofan_union_type_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7903,7 +7862,7 @@ impl Heap {
             return false;
         }
         Self::set_turbofan_range_type_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7917,7 +7876,7 @@ impl Heap {
             return false;
         }
         Self::set_turbofan_heap_constant_type_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7931,7 +7890,7 @@ impl Heap {
             return false;
         }
         Self::set_turbofan_other_number_constant_type_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7945,7 +7904,7 @@ impl Heap {
             return false;
         }
         Self::set_turboshaft_word32range_type_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7959,7 +7918,7 @@ impl Heap {
             return false;
         }
         Self::set_turboshaft_word64range_type_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7973,7 +7932,7 @@ impl Heap {
             return false;
         }
         Self::set_turboshaft_float64range_type_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -7987,7 +7946,7 @@ impl Heap {
             return false;
         }
         Self::set_sort_state_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8001,7 +7960,7 @@ impl Heap {
             return false;
         }
         Self::set_wasm_fast_api_call_data_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8015,7 +7974,7 @@ impl Heap {
             return false;
         }
         Self::set_wasm_string_view_iter_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8029,7 +7988,7 @@ impl Heap {
             return false;
         }
         Self::set_ordered_hash_map_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8043,7 +8002,7 @@ impl Heap {
             return false;
         }
         Self::set_ordered_hash_set_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8057,7 +8016,7 @@ impl Heap {
             return false;
         }
         Self::set_simple_number_dictionary_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8071,7 +8030,7 @@ impl Heap {
             return false;
         }
         Self::set_simple_name_dictionary_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8085,7 +8044,7 @@ impl Heap {
             return false;
         }
         Self::set_name_to_index_hash_table_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8099,7 +8058,7 @@ impl Heap {
             return false;
         }
         Self::set_double_string_cache_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8113,7 +8072,7 @@ impl Heap {
             return false;
         }
         Self::set_embedder_data_array_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8127,7 +8086,7 @@ impl Heap {
             return false;
         }
         Self::set_ephemeron_hash_table_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8141,7 +8100,7 @@ impl Heap {
             return false;
         }
         Self::set_script_context_table_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8155,7 +8114,7 @@ impl Heap {
             return false;
         }
         Self::set_sloppy_arguments_elements_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8169,7 +8128,7 @@ impl Heap {
             return false;
         }
         Self::set_object_boilerplate_description_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8183,7 +8142,7 @@ impl Heap {
             return false;
         }
         Self::set_coverage_info_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8197,7 +8156,7 @@ impl Heap {
             return false;
         }
         Self::set_regexp_match_info_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8211,7 +8170,7 @@ impl Heap {
             return false;
         }
         Self::set_regexp_data_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8225,7 +8184,7 @@ impl Heap {
             return false;
         }
         Self::set_atom_regexp_data_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8239,7 +8198,7 @@ impl Heap {
             return false;
         }
         Self::set_ir_regexp_data_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8253,7 +8212,7 @@ impl Heap {
             return false;
         }
         Self::set_source_text_module_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8267,7 +8226,7 @@ impl Heap {
             return false;
         }
         Self::set_synthetic_module_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8281,7 +8240,7 @@ impl Heap {
             return false;
         }
         Self::set_wasm_import_data_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8295,7 +8254,7 @@ impl Heap {
             return false;
         }
         Self::set_wasm_capi_function_data_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8309,7 +8268,7 @@ impl Heap {
             return false;
         }
         Self::set_wasm_exported_function_data_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8323,7 +8282,7 @@ impl Heap {
             return false;
         }
         Self::set_wasm_internal_function_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8337,7 +8296,7 @@ impl Heap {
             return false;
         }
         Self::set_wasm_func_ref_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8351,7 +8310,7 @@ impl Heap {
             return false;
         }
         Self::set_wasm_resume_data_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8365,7 +8324,7 @@ impl Heap {
             return false;
         }
         Self::set_wasm_suspender_object_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8379,7 +8338,7 @@ impl Heap {
             return false;
         }
         Self::set_wasm_continuation_object_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8393,7 +8352,7 @@ impl Heap {
             return false;
         }
         Self::set_wasm_stack_object_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8407,7 +8366,7 @@ impl Heap {
             return false;
         }
         Self::set_wasm_type_info_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8421,7 +8380,7 @@ impl Heap {
             return false;
         }
         Self::set_wasm_null_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8435,7 +8394,7 @@ impl Heap {
             return false;
         }
         Self::set_wasm_trusted_instance_data_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8449,7 +8408,7 @@ impl Heap {
             return false;
         }
         Self::set_wasm_dispatch_table_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8463,7 +8422,7 @@ impl Heap {
             return false;
         }
         Self::set_wasm_dispatch_table_for_imports_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8477,7 +8436,7 @@ impl Heap {
             return false;
         }
         Self::set_weak_cell_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8491,7 +8450,7 @@ impl Heap {
             return false;
         }
         Self::set_dictionary_template_info_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8505,7 +8464,7 @@ impl Heap {
             return false;
         }
         Self::set_function_template_info_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8519,7 +8478,7 @@ impl Heap {
             return false;
         }
         Self::set_object_template_info_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8533,7 +8492,7 @@ impl Heap {
             return false;
         }
         Self::set_interpreter_data_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8547,7 +8506,7 @@ impl Heap {
             return false;
         }
         Self::set_debug_info_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8561,7 +8520,7 @@ impl Heap {
             return false;
         }
         Self::set_uncompiled_data_without_preparse_data_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8575,7 +8534,7 @@ impl Heap {
             return false;
         }
         Self::set_uncompiled_data_with_preparse_data_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8589,7 +8548,7 @@ impl Heap {
             return false;
         }
         Self::set_uncompiled_data_without_preparse_data_with_job_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8603,7 +8562,7 @@ impl Heap {
             return false;
         }
         Self::set_uncompiled_data_with_preparse_data_and_job_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8627,7 +8586,7 @@ impl Heap {
         // of primitive values and exist only for the purpose of passing the data
         // across V8 Api. They are not supposed to be leaked to user JS code
         // except from d8 tests and they are not proper JSReceivers.
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8643,7 +8602,7 @@ impl Heap {
         Self::set_message_object_map(this, map);
         Map::SetEnumLength(roots.message_object_map().base.op_arrow(), 0);
         Map::set_is_extensible(roots.message_object_map().base.op_arrow(), false);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8659,7 +8618,7 @@ impl Heap {
         Self::set_external_map(this, map);
         Map::SetEnumLength(roots.external_map().base.op_arrow(), 0);
         Map::set_is_extensible(roots.external_map().base.op_arrow(), false);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8673,7 +8632,7 @@ impl Heap {
             return false;
         }
         Self::set_cpp_heap_external_map(this, map);
-        let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        let mut map = <internal_Tagged_c3d49<Map>>::new();
         if !Self::AllocateMap(
             this,
             allocation_type::kReadOnly,
@@ -8812,7 +8771,7 @@ impl Heap {
         );
         if !Self::AllocateRaw(
             this,
-            PrimitiveArrayBase_ByteArray_u8::internal_SizeFor_i32_899b3(0),
+            <PrimitiveArrayBase<ByteArray, u8>>::internal_SizeFor_i32_899b3(0),
             allocation_type::kReadOnly,
             allocation_origin::kRuntime,
             kTaggedAligned,
@@ -8824,7 +8783,7 @@ impl Heap {
         HeapObject::set_map_after_allocation::<Isolate>(
             obj.op_arrow(),
             Self::isolate(this),
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(roots.byte_array_map()),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.byte_array_map()),
             SKIP_WRITE_BARRIER,
         );
         FixedArrayBase::set_length(
@@ -8852,7 +8811,7 @@ impl Heap {
         HeapObject::set_map_after_allocation::<Isolate>(
             obj.op_arrow(),
             Self::isolate(this),
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(roots.scope_info_map()),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.scope_info_map()),
             SKIP_WRITE_BARRIER,
         );
         let flags: i32 = 0;
@@ -8906,7 +8865,7 @@ impl Heap {
         );
         if !Self::AllocateRaw(
             this,
-            TaggedArrayBase_FixedArray_Object::internal_SizeFor_i32_c090c(0),
+            <TaggedArrayBase<FixedArray, Object>>::internal_SizeFor_i32_c090c(0),
             allocation_type::kReadOnly,
             allocation_origin::kRuntime,
             kTaggedAligned,
@@ -8918,9 +8877,7 @@ impl Heap {
         HeapObject::set_map_after_allocation::<Isolate>(
             obj.op_arrow(),
             Self::isolate(this),
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-                roots.property_array_map(),
-            ),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.property_array_map()),
             SKIP_WRITE_BARRIER,
         );
         PropertyArray::initialize_length(
@@ -9028,7 +8985,7 @@ impl Heap {
         HeapObject::set_map_after_allocation::<Isolate>(
             obj.op_arrow(),
             Self::isolate(this),
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(roots.array_list_map()),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.array_list_map()),
             SKIP_WRITE_BARRIER,
         );
         // Unchecked to skip failing checks since required roots are uninitialized.
@@ -9041,7 +8998,7 @@ impl Heap {
         Self::set_empty_array_list(this, internal_UncheckedCast_Tagged_HeapObject_244_eea31::<ArrayList>(obj));
         let alloc_ = Self::AllocateRaw(
             this,
-            TaggedArrayBase_bc34::internal_SizeFor_i32_03145(0),
+            <TaggedArrayBase<ObjectBoilerplateDescription, Object>>::internal_SizeFor_i32_03145(0),
             allocation_type::kReadOnly,
             allocation_origin::kRuntime,
             kTaggedAligned,
@@ -9052,17 +9009,15 @@ impl Heap {
         HeapObject::set_map_after_allocation::<Isolate>(
             obj.op_arrow(),
             Self::isolate(this),
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-                roots.object_boilerplate_description_map(),
-            ),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.object_boilerplate_description_map()),
             SKIP_WRITE_BARRIER,
         );
-        TaggedArrayBase_bc34::internal_set_capacity_u32_9c894(
+        <TaggedArrayBase<ObjectBoilerplateDescription, Object>>::internal_set_capacity_u32_9c894(
             internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<ObjectBoilerplateDescription>(
                 obj,
                 SourceLocation::CurrentIfDebug(),
             )
-            .op_arrow() as *mut TaggedArrayBase_bc34,
+            .op_arrow() as *mut TaggedArrayBase<ObjectBoilerplateDescription, Object>,
             0,
         );
         ObjectBoilerplateDescription::set_backing_store_size(
@@ -9106,18 +9061,16 @@ impl Heap {
             p_1,
             &raw const witness,
             PACKED_SMI_ELEMENTS,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
-                roots.empty_fixed_array(),
-            ),
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_ad19d::<FixedArray>(roots.empty_fixed_array()),
         );
         Self::set_empty_array_boilerplate_description(
             this,
-            internal_Tagged_c3d49::<ArrayBoilerplateDescription, Tagged_HeapObject>::new_T(p_1),
+            <internal_Tagged_c3d49<ArrayBoilerplateDescription>>::new_T(p_1),
         );
         // Empty arrays.
         if !Self::AllocateRaw(
             this,
-            TaggedArrayBase_ebc1::internal_SizeFor_i32_372f8(0),
+            <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::internal_SizeFor_i32_372f8(0),
             allocation_type::kReadOnly,
             allocation_origin::kRuntime,
             kTaggedAligned,
@@ -9129,9 +9082,7 @@ impl Heap {
         HeapObject::set_map_after_allocation::<Isolate>(
             obj.op_arrow(),
             Self::isolate(this),
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-                roots.closure_feedback_cell_array_map(),
-            ),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.closure_feedback_cell_array_map()),
             SKIP_WRITE_BARRIER,
         );
         FixedArrayBase::set_length(
@@ -9176,43 +9127,27 @@ impl Heap {
         // Finish initializing oddballs after creating the string table.
         Oddball::FinishInitialization(
             roots.undefined_value().base.op_arrow() as *mut Oddball,
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
-                roots.undefined_string(),
-            ),
+            <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(roots.undefined_string()),
             Tagged_Number::internal_new_T_674_d916f::<HeapNumber>(roots.undefined_nan_value()),
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
-                roots.undefined_string(),
-            ),
+            <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(roots.undefined_string()),
         );
         Oddball::FinishInitialization(
             roots.null_value().base.op_arrow() as *mut Oddball,
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
-                roots.null_string(),
-            ),
+            <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(roots.null_string()),
             Tagged_Number::internal_new_Tagged_Smi_674_36c61(Smi::zero()),
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
-                roots.object_string(),
-            ),
+            <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(roots.object_string()),
         );
         Oddball::FinishInitialization(
             roots.true_value().base.op_arrow() as *mut Oddball,
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
-                roots.true_string(),
-            ),
+            <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(roots.true_string()),
             Tagged_Number::internal_new_Tagged_Smi_674_36c61(Smi::FromInt(1)),
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
-                roots.boolean_string(),
-            ),
+            <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(roots.boolean_string()),
         );
         Oddball::FinishInitialization(
             roots.false_value().base.op_arrow() as *mut Oddball,
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
-                roots.false_string(),
-            ),
+            <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(roots.false_string()),
             Tagged_Number::internal_new_Tagged_Smi_674_36c61(Smi::zero()),
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
-                roots.boolean_string(),
-            ),
+            <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(roots.boolean_string()),
         );
         {
             let _handle_scope = rt::scoped(HandleScope::new(Self::isolate(this)));
@@ -9923,15 +9858,16 @@ impl Heap {
                 );
             rt::local!(arr, [i8; 16]);
             let buffer = base_Vector_02473::<i8>::new_T_usize(arr as *mut i8, rt::len(arr));
+            const { assert!(kPreallocatedNumberStringTableSize >= 10) };
             for i in 0..10i32 {
                 let root_index = RootsTable::SingleCharacterStringIndex((b'0' as i32).wrapping_add(i));
                 let str_ = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
                     Factory::read_only_roots(factory).object_at(root_index),
                     SourceLocation::CurrentIfDebug(),
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     preallocated_number_string_table.internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     i as u32,
                     Tagged_Object::new_TaggedImpl_1_usize(str_.base.base),
                     kDefaultMode,
@@ -9946,9 +9882,9 @@ impl Heap {
                         string,
                     ),
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     preallocated_number_string_table.internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     i,
                     Tagged_Object::new_TaggedImpl_1_usize(str_.internal_op_deref_const_a21ff().base.base),
                     kDefaultMode,
@@ -10059,17 +9995,17 @@ pub struct Heap_CreateReadOnlyObjects_Lambda {
 
 impl Heap_CreateReadOnlyObjects_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self) -> internal_Tagged_c3d49<Hole, Tagged_HeapObject> {
+    pub unsafe fn call(this: *const Self) -> internal_Tagged_c3d49<Hole> {
         let hole_obj = ReadOnlySpace::AllocateRawUnmappableAllocation(
             (*(*this).this_).read_only_space_,
-            size_of::<TaggedMember_Map>() as i32,
+            size_of::<TaggedMember<Map>>() as i32,
             Hole::kPayloadSize,
         )
         .ToObjectChecked();
         HeapObject::set_map_after_allocation::<Isolate>(
             hole_obj.op_arrow(),
             Heap::isolate((*this).this_),
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>((*this).roots.hole_map()),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>((*this).roots.hole_map()),
             SKIP_WRITE_BARRIER,
         );
         // No need to initialize the payload since it's either empty or unmapped.
@@ -10128,21 +10064,21 @@ impl Heap {
         Self::set_weak_refs_keep_during_job(this, roots.undefined_value().base.base);
         Self::set_public_symbol_table(
             this,
-            internal_Tagged_c3d49::<RegisteredSymbolTable, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                RegisteredSymbolTable,
-            >(roots.empty_symbol_table()),
+            <internal_Tagged_c3d49<RegisteredSymbolTable>>::internal_new_T_768_ad19d::<RegisteredSymbolTable>(
+                roots.empty_symbol_table(),
+            ),
         );
         Self::set_api_symbol_table(
             this,
-            internal_Tagged_c3d49::<RegisteredSymbolTable, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                RegisteredSymbolTable,
-            >(roots.empty_symbol_table()),
+            <internal_Tagged_c3d49<RegisteredSymbolTable>>::internal_new_T_768_ad19d::<RegisteredSymbolTable>(
+                roots.empty_symbol_table(),
+            ),
         );
         Self::set_api_private_symbol_table(
             this,
-            internal_Tagged_c3d49::<RegisteredSymbolTable, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                RegisteredSymbolTable,
-            >(roots.empty_symbol_table()),
+            <internal_Tagged_c3d49<RegisteredSymbolTable>>::internal_new_T_768_ad19d::<RegisteredSymbolTable>(
+                roots.empty_symbol_table(),
+            ),
         );
         Self::set_smi_string_cache(
             this,
@@ -10167,7 +10103,7 @@ impl Heap {
         // Unchecked to skip failing checks since required roots are uninitialized.
         Self::set_basic_block_profiling_data(
             this,
-            internal_Tagged_c3d49::<ArrayList, Tagged_HeapObject>::internal_new_T_768_ad19d::<ArrayList>(
+            <internal_Tagged_c3d49<ArrayList>>::internal_new_T_768_ad19d::<ArrayList>(
                 roots.unchecked_empty_array_list(),
             ),
         );
@@ -10185,9 +10121,7 @@ impl Heap {
         // Allocated on first use, see EnsureRegExpSplitCache.
         Self::set_regexp_split_cache(
             this,
-            internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
-                roots.empty_fixed_array(),
-            ),
+            <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_ad19d::<FixedArray>(roots.empty_fixed_array()),
         );
         Self::set_regexp_multiple_cache(
             this,
@@ -10211,7 +10145,7 @@ impl Heap {
         );
         Self::set_detached_contexts(
             this,
-            internal_Tagged_c3d49::<WeakArrayList, Tagged_HeapObject>::internal_new_T_768_ad19d::<WeakArrayList>(
+            <internal_Tagged_c3d49<WeakArrayList>>::internal_new_T_768_ad19d::<WeakArrayList>(
                 roots.empty_weak_array_list(),
             ),
         );
@@ -10229,26 +10163,26 @@ impl Heap {
         );
         Self::set_shared_wasm_memories(
             this,
-            internal_Tagged_c3d49::<WeakArrayList, Tagged_HeapObject>::internal_new_T_768_ad19d::<WeakArrayList>(
+            <internal_Tagged_c3d49<WeakArrayList>>::internal_new_T_768_ad19d::<WeakArrayList>(
                 roots.empty_weak_array_list(),
             ),
         );
         Self::set_locals_block_list_cache(this, roots.undefined_value().base.base);
         Self::set_wasm_canonical_rtts(
             this,
-            internal_Tagged_c3d49::<WeakFixedArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<WeakFixedArray>(
+            <internal_Tagged_c3d49<WeakFixedArray>>::internal_new_T_768_ad19d::<WeakFixedArray>(
                 roots.empty_weak_fixed_array(),
             ),
         );
         Self::set_wasm_shared_canonical_rtts(
             this,
-            internal_Tagged_c3d49::<WeakFixedArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<WeakFixedArray>(
+            <internal_Tagged_c3d49<WeakFixedArray>>::internal_new_T_768_ad19d::<WeakFixedArray>(
                 roots.empty_weak_fixed_array(),
             ),
         );
         Self::set_script_list(
             this,
-            internal_Tagged_c3d49::<WeakArrayList, Tagged_HeapObject>::internal_new_T_768_ad19d::<WeakArrayList>(
+            <internal_Tagged_c3d49<WeakArrayList>>::internal_new_T_768_ad19d::<WeakArrayList>(
                 roots.empty_weak_array_list(),
             ),
         );
@@ -10326,9 +10260,7 @@ impl Heap {
         Self::set_serialized_objects(this, roots.empty_fixed_array().base.base);
         Self::set_serialized_global_proxy_sizes(
             this,
-            internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
-                roots.empty_fixed_array(),
-            ),
+            <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_ad19d::<FixedArray>(roots.empty_fixed_array()),
         );
         // Evaluate the hash values which will then be cached in the strings.
         Name::EnsureHash(
@@ -10348,9 +10280,7 @@ impl Heap {
         // Initialize builtins constants table.
         Self::set_builtins_constants_table(
             this,
-            internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
-                roots.empty_fixed_array(),
-            ),
+            <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_ad19d::<FixedArray>(roots.empty_fixed_array()),
         );
         // Initialize descriptor cache.
         DescriptorLookupCache::Clear(Isolate::descriptor_lookup_cache((*this).isolate_));

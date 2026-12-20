@@ -1471,7 +1471,7 @@ impl ExplicitTruncationReducer_14fc {
         args_2: V<EagerFrameState>,
         args_3: OptionalV<Map>,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         // Construct a temporary operation. The operation is needed for generic
@@ -9088,7 +9088,7 @@ pub type ExplicitTruncationReducer_14fc_ReduceOperation_126_d9ee_Lambda =
         V<EagerFrameState>,
         OptionalV<Map>,
         ZoneCompactSet<MapRef>,
-        Flags<u8, u8>,
+        Flags<u8>,
         FeedbackSource,
     >;
 
@@ -10103,7 +10103,7 @@ impl ExplicitTruncationReducer_14fc_ReduceOperation_126_d9ee_Lambda {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         turboshaft_UniformReducerAdapter_ReduceCheckMapsContinuation_0f7f3::<SimplifiedOptimizationReducer_52fc>::new(

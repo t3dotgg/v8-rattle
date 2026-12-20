@@ -10,7 +10,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_64de, unique_ptr_bed1,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::heap::list::{List, ListNode};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -97,7 +97,7 @@ impl List_InsertAtTailAndRemove_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -110,7 +110,7 @@ impl List_InsertAtTailAndRemove_Test {
                             _of: std::marker::PhantomData,
                         },
                         21,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -163,7 +163,7 @@ impl List_InsertAtTailAndRemove_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -176,7 +176,7 @@ impl List_InsertAtTailAndRemove_Test {
                             _of: std::marker::PhantomData,
                         },
                         25,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -230,7 +230,7 @@ impl List_InsertAtTailAndRemove_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -243,7 +243,7 @@ impl List_InsertAtTailAndRemove_Test {
                             _of: std::marker::PhantomData,
                         },
                         27,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -268,7 +268,7 @@ impl List_InsertAtTailAndRemove_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
+                    rt::temp!(t_22, basic_string<i8>);
                     rt::temp!(t_21, AssertHelper);
                     Message::ctor(t_19.p());
                     let a_20 = t_19.live() as *const Message;
@@ -281,7 +281,7 @@ impl List_InsertAtTailAndRemove_Test {
                             _of: std::marker::PhantomData,
                         },
                         29,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -330,11 +330,11 @@ pub static List_InsertAtTailAndRemove_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_List_InsertAtTailAndRemove_Test_test_info_() {
     *List_InsertAtTailAndRemove_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a35d_4a35d);
-        string::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InsertAtTailAndRemove".as_ptr(),
@@ -344,7 +344,7 @@ pub unsafe fn start_List_InsertAtTailAndRemove_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -432,7 +432,7 @@ impl List_InsertAtHeadAndRemove_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -445,7 +445,7 @@ impl List_InsertAtHeadAndRemove_Test {
                             _of: std::marker::PhantomData,
                         },
                         35,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -498,7 +498,7 @@ impl List_InsertAtHeadAndRemove_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -511,7 +511,7 @@ impl List_InsertAtHeadAndRemove_Test {
                             _of: std::marker::PhantomData,
                         },
                         39,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -563,7 +563,7 @@ impl List_InsertAtHeadAndRemove_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -576,7 +576,7 @@ impl List_InsertAtHeadAndRemove_Test {
                             _of: std::marker::PhantomData,
                         },
                         42,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -625,11 +625,11 @@ pub static List_InsertAtHeadAndRemove_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_List_InsertAtHeadAndRemove_Test_test_info_() {
     *List_InsertAtHeadAndRemove_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_64de);
-        string::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InsertAtHeadAndRemove".as_ptr(),
@@ -639,7 +639,7 @@ pub unsafe fn start_List_InsertAtHeadAndRemove_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -730,7 +730,7 @@ impl List_InsertMultipleAtTailAndRemoveFromTail_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -743,7 +743,7 @@ impl List_InsertMultipleAtTailAndRemoveFromTail_Test {
                             _of: std::marker::PhantomData,
                         },
                         48,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -941,7 +941,7 @@ impl List_InsertMultipleAtTailAndRemoveFromTail_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_24, Message);
-                    rt::temp!(t_27, string);
+                    rt::temp!(t_27, basic_string<i8>);
                     rt::temp!(t_26, AssertHelper);
                     Message::ctor(t_24.p());
                     let a_25 = t_24.live() as *const Message;
@@ -954,7 +954,7 @@ impl List_InsertMultipleAtTailAndRemoveFromTail_Test {
                             _of: std::marker::PhantomData,
                         },
                         65,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_27.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1003,11 +1003,11 @@ pub static List_InsertMultipleAtTailAndRemoveFromTail_Test_test_info_: rt::Late<
 
 pub unsafe fn start_List_InsertMultipleAtTailAndRemoveFromTail_Test_test_info_() {
     *List_InsertMultipleAtTailAndRemoveFromTail_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3ad1_d587063878a43ad1);
-        string::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InsertMultipleAtTailAndRemoveFromTail".as_ptr(),
@@ -1017,7 +1017,7 @@ pub unsafe fn start_List_InsertMultipleAtTailAndRemoveFromTail_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1107,7 +1107,7 @@ impl List_InsertMultipleAtHeadAndRemoveFromHead_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1120,7 +1120,7 @@ impl List_InsertMultipleAtHeadAndRemoveFromHead_Test {
                             _of: std::marker::PhantomData,
                         },
                         71,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1318,7 +1318,7 @@ impl List_InsertMultipleAtHeadAndRemoveFromHead_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_24, Message);
-                    rt::temp!(t_27, string);
+                    rt::temp!(t_27, basic_string<i8>);
                     rt::temp!(t_26, AssertHelper);
                     Message::ctor(t_24.p());
                     let a_25 = t_24.live() as *const Message;
@@ -1331,7 +1331,7 @@ impl List_InsertMultipleAtHeadAndRemoveFromHead_Test {
                             _of: std::marker::PhantomData,
                         },
                         87,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_27.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1380,11 +1380,11 @@ pub static List_InsertMultipleAtHeadAndRemoveFromHead_Test_test_info_: rt::Late<
 
 pub unsafe fn start_List_InsertMultipleAtHeadAndRemoveFromHead_Test_test_info_() {
     *List_InsertMultipleAtHeadAndRemoveFromHead_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bed1);
-        string::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InsertMultipleAtHeadAndRemoveFromHead".as_ptr(),
@@ -1394,7 +1394,7 @@ pub unsafe fn start_List_InsertMultipleAtHeadAndRemoveFromHead_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1484,7 +1484,7 @@ impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1497,7 +1497,7 @@ impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
                             _of: std::marker::PhantomData,
                         },
                         93,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1697,7 +1697,7 @@ impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_24, Message);
-                    rt::temp!(t_27, string);
+                    rt::temp!(t_27, basic_string<i8>);
                     rt::temp!(t_26, AssertHelper);
                     Message::ctor(t_24.p());
                     let a_25 = t_24.live() as *const Message;
@@ -1710,7 +1710,7 @@ impl List_InsertMultipleAtTailAndRemoveFromMiddle_Test {
                             _of: std::marker::PhantomData,
                         },
                         110,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_27.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1759,11 +1759,11 @@ pub static List_InsertMultipleAtTailAndRemoveFromMiddle_Test_test_info_: rt::Lat
 
 pub unsafe fn start_List_InsertMultipleAtTailAndRemoveFromMiddle_Test_test_info_() {
     *List_InsertMultipleAtTailAndRemoveFromMiddle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2b22);
-        string::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"List".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InsertMultipleAtTailAndRemoveFromMiddle".as_ptr(),
@@ -1773,7 +1773,7 @@ pub unsafe fn start_List_InsertMultipleAtTailAndRemoveFromMiddle_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

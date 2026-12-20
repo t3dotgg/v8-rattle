@@ -160,10 +160,9 @@ pub unsafe fn __RT_impl_Runtime_NewArray(args: Arguments<0>, isolate: *mut Isola
         }
     }
     let mut initial_map = DirectHandle::<Map>::new();
-    let isolate_2 = isolate;
     if !JSFunction::GetDerivedMap(isolate, constructor, new_target).internal_To_T_const_85_50569(&raw mut initial_map) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     let initial_kind: ElementsKind = if can_use_type_feedback {
@@ -220,10 +219,9 @@ pub unsafe fn __RT_impl_Runtime_NewArray(args: Arguments<0>, isolate: *mut Isola
     );
     let old_kind =
         JSObject::GetElementsKind(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSObject);
-    let isolate_3 = isolate;
     if ArrayConstructInitializeElements(isolate, array, &raw mut argv).IsEmpty() {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     let mut site_handle = DirectHandle::<AllocationSite>::new();
@@ -293,7 +291,6 @@ pub unsafe fn __RT_impl_Runtime_GrowArrayElements(args: Arguments<0>, isolate: *
     ));
     if index >= capacity {
         let mut has_grown = false;
-        let isolate_2 = isolate;
         let this_1 = JSObject::GetElementsAccessor(object.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         if !Maybe::<bool>::v8_To_T_const_78c1d(
             &((**(this_1 as *const *const ElementsAccessor_vtable)).GrowCapacity)(
@@ -305,7 +302,7 @@ pub unsafe fn __RT_impl_Runtime_GrowArrayElements(args: Arguments<0>, isolate: *
             &raw mut has_grown,
         ) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         if !has_grown {
@@ -370,10 +367,9 @@ pub unsafe fn __RT_impl_Runtime_ArraySpeciesConstructor(args: Arguments<0>, isol
     let _scope = rt::scoped(HandleScope::new(isolate));
     let original_array = DirectHandle::<JSAny>::internal_new_T_674_f08ef(args.at::<JSAny>(0));
     let mut result = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !Object::ArraySpeciesConstructor(isolate, original_array).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_1a7e3()
@@ -393,7 +389,6 @@ pub unsafe fn __RT_impl_Runtime_ArrayIncludes_Slow(args: Arguments<0>, isolate: 
     let from_index = args.at::<Object>(2);
     // Let O be ? ToObject(this value).
     let mut object = DirectHandle::<JSReceiver>::new();
-    let isolate_2 = isolate;
     if !Object::ToObject_Object_Handle(
         isolate,
         Handle::<Object>::new_Tagged_Object_Isolate_ptr(args.op_index(0), isolate),
@@ -402,7 +397,7 @@ pub unsafe fn __RT_impl_Runtime_ArrayIncludes_Slow(args: Arguments<0>, isolate: 
     .internal_To_T_const_85_50569(&raw mut object)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     // Let len be ? ToLength(? Get(O, "length")).
@@ -425,7 +420,6 @@ pub unsafe fn __RT_impl_Runtime_ArrayIncludes_Slow(args: Arguments<0>, isolate: 
         len32 as isize
     } else {
         let mut len_ = DirectHandle::<Object>::new();
-        let isolate_3 = isolate;
         if !Object::GetProperty_Isolate_ptr(
             isolate,
             DirectHandle::<JSAny>::new_T_669::<JSReceiver>(object),
@@ -438,13 +432,12 @@ pub unsafe fn __RT_impl_Runtime_ArrayIncludes_Slow(args: Arguments<0>, isolate: 
         .internal_To_T_const_85_50569(&raw mut len_)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
-        let isolate_4 = isolate;
         if !Object::ToLength(isolate, len_).internal_To_T_const_85_50569(&raw mut len_) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         rt::f64_to_isize(Object::NumberValue_Tagged_Object(len_.internal_op_deref_const_1a7e3()))
@@ -459,13 +452,12 @@ pub unsafe fn __RT_impl_Runtime_ArrayIncludes_Slow(args: Arguments<0>, isolate: 
     let mut index: isize = 0;
     if !IsUndefined(from_index.internal_op_deref_const_2e33d()) {
         let mut start_from = 0.0f64;
-        let isolate_5 = isolate;
         if !Maybe::<f64>::v8_To_T_const_78c1d(
             &Object::IntegerValue_Object_Handle(isolate, from_index),
             &raw mut start_from,
         ) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         if start_from >= len as f64 {
@@ -536,10 +528,9 @@ pub unsafe fn __RT_impl_Runtime_ArrayIncludes_Slow(args: Arguments<0>, isolate: 
                     key,
                     LookupIterator::DEFAULT,
                 );
-                let isolate_6 = isolate;
                 if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut element_k) {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             }
@@ -570,12 +561,11 @@ pub unsafe fn __RT_impl_Runtime_ArrayIndexOf(args: Arguments<0>, isolate: *mut I
     let from_index = args.at::<Object>(2);
     // Let O be ? ToObject(this value).
     let mut object = DirectHandle::<JSReceiver>::new();
-    let isolate_2 = isolate;
     if !Object::ToObject_Object_Handle(isolate, args.at::<Object>(0), c"Array.prototype.indexOf".as_ptr())
         .internal_To_T_const_85_50569(&raw mut object)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     // Let len be ? ToLength(? Get(O, "length")).
@@ -595,7 +585,6 @@ pub unsafe fn __RT_impl_Runtime_ArrayIndexOf(args: Arguments<0>, isolate: *mut I
         len32 as isize
     } else {
         let mut len_ = DirectHandle::<Object>::new();
-        let isolate_3 = isolate;
         if !Object::GetProperty_Isolate_ptr(
             isolate,
             DirectHandle::<JSAny>::new_T_669::<JSReceiver>(object),
@@ -608,13 +597,12 @@ pub unsafe fn __RT_impl_Runtime_ArrayIndexOf(args: Arguments<0>, isolate: *mut I
         .internal_To_T_const_85_50569(&raw mut len_)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
-        let isolate_4 = isolate;
         if !Object::ToLength(isolate, len_).internal_To_T_const_85_50569(&raw mut len_) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         rt::f64_to_isize(Object::NumberValue_Tagged_Object(len_.internal_op_deref_const_1a7e3()))
@@ -625,10 +613,9 @@ pub unsafe fn __RT_impl_Runtime_ArrayIndexOf(args: Arguments<0>, isolate: *mut I
     // Let n be ? ToInteger(fromIndex). (If fromIndex is undefined, this step
     // produces the value 0.)
     let mut fp = 0.0f64;
-    let isolate_5 = isolate;
     if !Maybe::<f64>::v8_To_T_const_78c1d(&Object::IntegerValue_Object_Handle(isolate, from_index), &raw mut fp) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     if fp > len as f64 {
@@ -718,10 +705,9 @@ pub unsafe fn __RT_impl_Runtime_ArrayIndexOf(args: Arguments<0>, isolate: *mut I
                 &raw mut actual_length,
             );
             // An exception was thrown in the interceptor. Propagate.
-            let isolate_6 = isolate;
-            if Isolate::has_exception(isolate_6) {
+            if Isolate::has_exception(isolate) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             if result != kMaxUInt32 {
@@ -777,10 +763,9 @@ pub unsafe fn __RT_impl_Runtime_ArrayIndexOf(args: Arguments<0>, isolate: *mut I
                 if !Maybe::<bool>::v8_FromJust_const_fc48b(&raw const present) {
                     break 'next;
                 }
-                let isolate_7 = isolate;
                 if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut element_k) {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_7).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
                 if Object::StrictEquals(

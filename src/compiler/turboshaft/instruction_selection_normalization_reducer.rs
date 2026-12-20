@@ -5,7 +5,6 @@
 // From src/compiler/turboshaft/instruction-selection-normalization-reducer.h
 
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
-use crate::lib::tuple::__Cr___tuple_impl_babb9;
 use crate::src::compiler::turboshaft::assembler::{
     AssemblerOpInterface, Assembler_GraphVisitor_46d9, Assembler_GraphVisitor_81c9, Assembler_GraphVisitor_e513,
     EmitProjectionReducer, EmitProjectionReducer_1d91, GraphEmitter, GraphEmitter_002e, GraphEmitter_2ebf,
@@ -92,10 +91,7 @@ impl InstructionSelectionNormalizationReducer<EmitProjectionReducer_1d91> {
         }
         if op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
-                &word_binop_op_kind::kAdd,
-                &word_binop_op_kind::kSub,
-            ),
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(&word_binop_op_kind::kAdd, &word_binop_op_kind::kSub),
         ) && (*AssemblerOpInterface::<ReducerBase<GraphEmitter_e6c1>>::matcher(
             &raw const (*Self::Asm::<Assembler_GraphVisitor_e513>(this))
                 .base_GraphVisitor_0378
@@ -252,10 +248,7 @@ impl InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberi
         }
         if op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
-                &word_binop_op_kind::kAdd,
-                &word_binop_op_kind::kSub,
-            ),
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(&word_binop_op_kind::kAdd, &word_binop_op_kind::kSub),
         ) && (*AssemblerOpInterface::<ReducerBase<GraphEmitter_002e>>::matcher(
             &raw const (*Self::Asm::<Assembler_GraphVisitor_81c9>(this))
                 .base_GraphVisitor_0735
@@ -440,10 +433,7 @@ impl InstructionSelectionNormalizationReducer<EmitProjectionReducer<ValueNumberi
         }
         if op_eq(
             kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
-                &word_binop_op_kind::kAdd,
-                &word_binop_op_kind::kSub,
-            ),
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(&word_binop_op_kind::kAdd, &word_binop_op_kind::kSub),
         ) && (*AssemblerOpInterface::<ReducerBase<GraphEmitter_2ebf>>::matcher(
             &raw const (*Self::Asm::<Assembler_GraphVisitor_46d9>(this))
                 .base_GraphVisitor_d752

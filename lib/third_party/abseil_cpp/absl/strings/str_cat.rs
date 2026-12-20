@@ -97,7 +97,7 @@ use crate::imports::{AppendPieces, FastIntToBuffer_u32};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::initializer_list::initializer_list_string_view;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::numbers::kFastToBufferSize;
 use crate::lib::third_party::abseil_cpp::absl::strings::string_view::NullSafeStringView;
@@ -172,8 +172,8 @@ impl AlphaNum {
     }
 
     #[inline]
-    pub unsafe fn new_allocator_i8(str_: *const string) -> Self {
-        Self { piece_: string::to_string_view(str_), digits_: rt::room!([i8; 32]) }
+    pub unsafe fn new_allocator_i8(str_: *const basic_string<i8>) -> Self {
+        Self { piece_: <basic_string<i8>>::to_string_view(str_), digits_: rt::room!([i8; 32]) }
     }
 
     #[inline]
@@ -188,14 +188,14 @@ impl AlphaNum {
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn StrCat(ret: *mut string, a: *const AlphaNum) {
-    string::ctor_i8_ptr(ret, AlphaNum::data(a), AlphaNum::size(a), rt::zeroed!(allocator<i8>));
+pub unsafe fn StrCat(ret: *mut basic_string<i8>, a: *const AlphaNum) {
+    <basic_string<i8>>::ctor_i8_ptr(ret, AlphaNum::data(a), AlphaNum::size(a), rt::zeroed!(allocator<i8>));
 }
 
 /// Support 5 or more arguments
 #[inline]
 pub unsafe fn StrAppend(
-    dest: *mut string,
+    dest: *mut basic_string<i8>,
     a: *const AlphaNum,
     b: *const AlphaNum,
     c: *const AlphaNum,

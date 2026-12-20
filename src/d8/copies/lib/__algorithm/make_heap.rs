@@ -9,15 +9,13 @@
 // From third_party/libc++/src/include/__algorithm/make_heap.h
 
 use crate::lib::__algorithm::comp::__Cr___less_9257e;
-use crate::lib::__utility::pair::pair;
-use crate::lib::string::string;
+use crate::lib::__utility::pair::pair_const_string_Counter_ptr;
 use crate::src::d8::copies::lib::__algorithm::sift_down::__sift_down_bde2;
-use crate::src::d8::d8::Counter;
 
 #[inline]
 pub unsafe fn __make_heap_6fc5(
-    __first: *mut pair<string, *mut Counter>,
-    __last: *mut pair<string, *mut Counter>,
+    __first: *mut pair_const_string_Counter_ptr,
+    __last: *mut pair_const_string_Counter_ptr,
     __comp: *mut __Cr___less_9257e,
 ) {
     let comp_ref = __comp;

@@ -25,7 +25,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_Allocator, unique_ptr_cd9c, unique_ptr_dbf9, unique_ptr_e497,
 };
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
 };
 use crate::src::base::logging::{CmpEQImpl_bool_bool, CmpEQImpl_usize_usize, V8_Fatal};
 use crate::src::execution::protectors::Protectors;
@@ -33,9 +33,7 @@ use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_Local_Value_
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     GetTypeId_TestWithPlatform, GetTypeId_TypedArraysTest,
 };
-use crate::test_::unittests::test_utils::{
-    WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -47,7 +45,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypedArraysTest {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -80,17 +78,13 @@ pub static TypedArraysTest_VTABLE: rt::Const<(rt::VTable<TypedArraysTest_vtable>
 impl TypedArraysTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const TypedArraysTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 
     #[inline]
@@ -98,23 +92,19 @@ impl TypedArraysTest {
         let obj_a = Local::<Object>::v8_Cast_T_416_d5435::<Value>(MaybeLocal::<Value>::ToLocalChecked(
             &mut Object::Get_Local_Context_Local_Value(
                 Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate,
                 >::context::<
                     WithDefaultPlatformMixin<Test>,
                 >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+                    this as *const WithContextMixin<TestWithIsolate>,
                 )))),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"a".as_ptr(),
-                    ),
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"a".as_ptr(),
+                )),
             ),
         ));
         rt::check!(
@@ -168,56 +158,64 @@ pub unsafe fn TestSpeciesProtector(code: *mut i8, invalidates_species_protector:
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
     (*create_params).array_buffer_allocator = allocator.get();
-    rt::local!(typed_array_constructors, [string; 12]);
-    string::ctor_0(typed_array_constructors as *mut string, c"Uint8Array".as_ptr(), rt::zeroed!(allocator<i8>));
-    string::ctor_0((typed_array_constructors as *mut string).add(1), c"Int8Array".as_ptr(), rt::zeroed!(allocator<i8>));
-    string::ctor_0(
-        (typed_array_constructors as *mut string).add(2),
+    rt::local!(typed_array_constructors, [basic_string<i8>; 12]);
+    <basic_string<i8>>::ctor_0(
+        typed_array_constructors as *mut basic_string<i8>,
+        c"Uint8Array".as_ptr(),
+        rt::zeroed!(allocator<i8>),
+    );
+    <basic_string<i8>>::ctor_0(
+        (typed_array_constructors as *mut basic_string<i8>).add(1),
+        c"Int8Array".as_ptr(),
+        rt::zeroed!(allocator<i8>),
+    );
+    <basic_string<i8>>::ctor_0(
+        (typed_array_constructors as *mut basic_string<i8>).add(2),
         c"Uint16Array".as_ptr(),
         rt::zeroed!(allocator<i8>),
     );
-    string::ctor_0(
-        (typed_array_constructors as *mut string).add(3),
+    <basic_string<i8>>::ctor_0(
+        (typed_array_constructors as *mut basic_string<i8>).add(3),
         c"Int16Array".as_ptr(),
         rt::zeroed!(allocator<i8>),
     );
-    string::ctor_0(
-        (typed_array_constructors as *mut string).add(4),
+    <basic_string<i8>>::ctor_0(
+        (typed_array_constructors as *mut basic_string<i8>).add(4),
         c"Uint32Array".as_ptr(),
         rt::zeroed!(allocator<i8>),
     );
-    string::ctor_0(
-        (typed_array_constructors as *mut string).add(5),
+    <basic_string<i8>>::ctor_0(
+        (typed_array_constructors as *mut basic_string<i8>).add(5),
         c"Int32Array".as_ptr(),
         rt::zeroed!(allocator<i8>),
     );
-    string::ctor_0(
-        (typed_array_constructors as *mut string).add(6),
+    <basic_string<i8>>::ctor_0(
+        (typed_array_constructors as *mut basic_string<i8>).add(6),
         c"BigUint64Array".as_ptr(),
         rt::zeroed!(allocator<i8>),
     );
-    string::ctor_0(
-        (typed_array_constructors as *mut string).add(7),
+    <basic_string<i8>>::ctor_0(
+        (typed_array_constructors as *mut basic_string<i8>).add(7),
         c"BigInt64Array".as_ptr(),
         rt::zeroed!(allocator<i8>),
     );
-    string::ctor_0(
-        (typed_array_constructors as *mut string).add(8),
+    <basic_string<i8>>::ctor_0(
+        (typed_array_constructors as *mut basic_string<i8>).add(8),
         c"Uint8ClampedArray".as_ptr(),
         rt::zeroed!(allocator<i8>),
     );
-    string::ctor_0(
-        (typed_array_constructors as *mut string).add(9),
+    <basic_string<i8>>::ctor_0(
+        (typed_array_constructors as *mut basic_string<i8>).add(9),
         c"Float32Array".as_ptr(),
         rt::zeroed!(allocator<i8>),
     );
-    string::ctor_0(
-        (typed_array_constructors as *mut string).add(10),
+    <basic_string<i8>>::ctor_0(
+        (typed_array_constructors as *mut basic_string<i8>).add(10),
         c"Float64Array".as_ptr(),
         rt::zeroed!(allocator<i8>),
     );
-    string::ctor_0(
-        (typed_array_constructors as *mut string).add(11),
+    <basic_string<i8>>::ctor_0(
+        (typed_array_constructors as *mut basic_string<i8>).add(11),
         c"Float16Array".as_ptr(),
         rt::zeroed!(allocator<i8>),
     );
@@ -244,8 +242,8 @@ pub unsafe fn TestSpeciesProtector(code: *mut i8, invalidates_species_protector:
             TryCatch::ctor(try_catch, isolate);
             let _try_catch = rt::guard(try_catch);
             {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_1.p(),
                     {
@@ -254,11 +252,11 @@ pub unsafe fn TestSpeciesProtector(code: *mut i8, invalidates_species_protector:
                     },
                     c"();".as_ptr(),
                 );
-                CompileRun(isolate, context, string::__Cr_c_str_const_e0295(t_1.live()));
+                CompileRun(isolate, context, <basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()));
             }
             {
-                rt::temp!(t_4, string);
-                rt::temp!(t_3, string);
+                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_3.p(),
                     {
@@ -267,9 +265,9 @@ pub unsafe fn TestSpeciesProtector(code: *mut i8, invalidates_species_protector:
                     },
                     c";".as_ptr(),
                 );
-                CompileRun(isolate, context, string::__Cr_c_str_const_e0295(t_3.live()));
+                CompileRun(isolate, context, <basic_string<i8>>::__Cr_c_str_const_e0295(t_3.live()));
             }
-            let constructor_obj = CompileRun(isolate, context, string::__Cr_c_str_const_e0295(constructor));
+            let constructor_obj = CompileRun(isolate, context, <basic_string<i8>>::__Cr_c_str_const_e0295(constructor));
             let _cmp = CmpEQImpl_Local_Value_ref_Local_Value_ref(
                 &raw const constructor_obj,
                 &CompileRun(isolate, context, c"x.slice().constructor".as_ptr()),
@@ -293,9 +291,9 @@ pub unsafe fn TestSpeciesProtector(code: *mut i8, invalidates_species_protector:
                 V8_Fatal,
                 c"constructor_obj == CompileRun(isolate, context, \"x.map(()=>{}).constructor\")"
             );
-            let mut decl = rt::room!(string);
+            let mut decl = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_5, string);
+                rt::temp!(t_5, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8(t_5.p(), c"class MyTypedArray extends ".as_ptr(), constructor);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     &raw mut decl,
@@ -304,7 +302,7 @@ pub unsafe fn TestSpeciesProtector(code: *mut i8, invalidates_species_protector:
                 );
             }
             let _decl = rt::guard(&raw mut decl);
-            CompileRun(isolate, context, string::__Cr_c_str_const_e0295(&raw const decl));
+            CompileRun(isolate, context, <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const decl));
             let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
             rt::check!(
                 Protectors::IsTypedArraySpeciesLookupChainIntact(i_isolate),
@@ -388,8 +386,8 @@ pub static TypedArraysTest_CopyContentsTypedArray_Test_VTABLE: rt::Const<(
 
 impl TypedArraysTest_CopyContentsTypedArray_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::RunJS(
+            this as *mut TestWithIsolate,
             c"var a = new Uint8Array(4);a[0] = 0;a[1] = 1;a[2] = 2;a[3] = 3;".as_ptr(),
         );
         TypedArraysTest::TestArrayBufferViewContents(this as *mut TypedArraysTest, false);
@@ -407,11 +405,11 @@ pub static TypedArraysTest_CopyContentsTypedArray_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_TypedArraysTest_CopyContentsTypedArray_Test_test_info_() {
     *TypedArraysTest_CopyContentsTypedArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5cb7);
-        string::ctor_0(t_1.p(), c"TypedArraysTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypedArraysTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CopyContentsTypedArray".as_ptr(),
@@ -421,7 +419,7 @@ pub unsafe fn start_TypedArraysTest_CopyContentsTypedArray_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -493,10 +491,7 @@ pub static TypedArraysTest_CopyContentsArray_Test_VTABLE: rt::Const<(
 
 impl TypedArraysTest_CopyContentsArray_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"var a = new Uint8Array([0, 1, 2, 3]);".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var a = new Uint8Array([0, 1, 2, 3]);".as_ptr());
         TypedArraysTest::TestArrayBufferViewContents(this as *mut TypedArraysTest, false);
     }
 
@@ -513,11 +508,11 @@ pub static TypedArraysTest_CopyContentsArray_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_TypedArraysTest_CopyContentsArray_Test_test_info_() {
     *TypedArraysTest_CopyContentsArray_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_dbf9);
-            string::ctor_0(t_1.p(), c"TypedArraysTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TypedArraysTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"CopyContentsArray".as_ptr(),
@@ -527,7 +522,7 @@ pub unsafe fn start_TypedArraysTest_CopyContentsArray_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -599,7 +594,7 @@ pub static TypedArraysTest_CopyContentsView_Test_VTABLE: rt::Const<(
 
 impl TypedArraysTest_CopyContentsView_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var b = new ArrayBuffer(6);var c = new Uint8Array(b);c[0] = -1;c[1] = -1;c[2] = 0;c[3] = 1;c[4] = 2;c[5] = 3;var a = new DataView(b, 2);".as_ptr());
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var b = new ArrayBuffer(6);var c = new Uint8Array(b);c[0] = -1;c[1] = -1;c[2] = 0;c[3] = 1;c[4] = 2;c[5] = 3;var a = new DataView(b, 2);".as_ptr());
         TypedArraysTest::TestArrayBufferViewContents(this as *mut TypedArraysTest, true);
     }
 
@@ -615,11 +610,11 @@ pub static TypedArraysTest_CopyContentsView_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_TypedArraysTest_CopyContentsView_Test_test_info_() {
     *TypedArraysTest_CopyContentsView_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cd9c);
-        string::ctor_0(t_1.p(), c"TypedArraysTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypedArraysTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CopyContentsView".as_ptr(),
@@ -629,7 +624,7 @@ pub unsafe fn start_TypedArraysTest_CopyContentsView_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -721,11 +716,11 @@ pub static TypedArraysUninitializedTest_SpeciesConstructor_Test_test_info_: rt::
 
 pub unsafe fn start_TypedArraysUninitializedTest_SpeciesConstructor_Test_test_info_() {
     *TypedArraysUninitializedTest_SpeciesConstructor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_200f);
-        string::ctor_0(t_1.p(), c"TypedArraysUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypedArraysUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpeciesConstructor".as_ptr(),
@@ -735,7 +730,7 @@ pub unsafe fn start_TypedArraysUninitializedTest_SpeciesConstructor_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -830,11 +825,11 @@ pub static TypedArraysUninitializedTest_SpeciesConstructorAccessor_Test_test_inf
 
 pub unsafe fn start_TypedArraysUninitializedTest_SpeciesConstructorAccessor_Test_test_info_() {
     *TypedArraysUninitializedTest_SpeciesConstructorAccessor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9e0f);
-        string::ctor_0(t_1.p(), c"TypedArraysUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypedArraysUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpeciesConstructorAccessor".as_ptr(),
@@ -844,7 +839,7 @@ pub unsafe fn start_TypedArraysUninitializedTest_SpeciesConstructorAccessor_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -938,11 +933,11 @@ pub static TypedArraysUninitializedTest_SpeciesModified_Test_test_info_: rt::Lat
 
 pub unsafe fn start_TypedArraysUninitializedTest_SpeciesModified_Test_test_info_() {
     *TypedArraysUninitializedTest_SpeciesModified_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5a10_a5a10);
-        string::ctor_0(t_1.p(), c"TypedArraysUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypedArraysUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpeciesModified".as_ptr(),
@@ -952,7 +947,7 @@ pub unsafe fn start_TypedArraysUninitializedTest_SpeciesModified_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1045,11 +1040,11 @@ pub static TypedArraysUninitializedTest_SpeciesParentConstructor_Test_test_info_
 
 pub unsafe fn start_TypedArraysUninitializedTest_SpeciesParentConstructor_Test_test_info_() {
     *TypedArraysUninitializedTest_SpeciesParentConstructor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6c13);
-        string::ctor_0(t_1.p(), c"TypedArraysUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypedArraysUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpeciesParentConstructor".as_ptr(),
@@ -1059,7 +1054,7 @@ pub unsafe fn start_TypedArraysUninitializedTest_SpeciesParentConstructor_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1152,11 +1147,11 @@ pub static TypedArraysUninitializedTest_SpeciesProto_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_TypedArraysUninitializedTest_SpeciesProto_Test_test_info_() {
     *TypedArraysUninitializedTest_SpeciesProto_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e497);
-        string::ctor_0(t_1.p(), c"TypedArraysUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypedArraysUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpeciesProto".as_ptr(),
@@ -1166,7 +1161,7 @@ pub unsafe fn start_TypedArraysUninitializedTest_SpeciesProto_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/typedarrays-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

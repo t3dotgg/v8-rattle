@@ -13,7 +13,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::__Cr_vector_Block_04348;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::iterator::base_Reversed_T_104_3096f;
 use crate::src::heap::cppgc_internal::free_list::{FreeList, FreeList_Block};
@@ -138,7 +138,7 @@ impl FreeListTest_Empty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -151,7 +151,7 @@ impl FreeListTest_Empty_Test {
                             _of: std::marker::PhantomData,
                         },
                         73,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -255,11 +255,11 @@ pub static FreeListTest_Empty_Test_test_info_: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_FreeListTest_Empty_Test_test_info_() {
     *FreeListTest_Empty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_65c6);
-        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty".as_ptr(),
@@ -269,7 +269,7 @@ pub unsafe fn start_FreeListTest_Empty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -361,7 +361,7 @@ impl FreeListTest_Add_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -374,7 +374,7 @@ impl FreeListTest_Add_Test {
                             _of: std::marker::PhantomData,
                         },
                         84,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -429,11 +429,11 @@ pub static FreeListTest_Add_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_FreeListTest_Add_Test_test_info_() {
     *FreeListTest_Add_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3a70);
-        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Add".as_ptr(),
@@ -443,7 +443,7 @@ pub unsafe fn start_FreeListTest_Add_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -578,7 +578,7 @@ impl FreeListTest_AddWasted_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -591,7 +591,7 @@ impl FreeListTest_AddWasted_Test {
                             _of: std::marker::PhantomData,
                         },
                         96,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -613,11 +613,11 @@ pub static FreeListTest_AddWasted_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_FreeListTest_AddWasted_Test_test_info_() {
     *FreeListTest_AddWasted_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8789);
-        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AddWasted".as_ptr(),
@@ -627,7 +627,7 @@ pub unsafe fn start_FreeListTest_AddWasted_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -747,7 +747,7 @@ impl FreeListTest_Clear_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -760,7 +760,7 @@ impl FreeListTest_Clear_Test {
                             _of: std::marker::PhantomData,
                         },
                         104,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -782,11 +782,11 @@ pub static FreeListTest_Clear_Test_test_info_: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_FreeListTest_Clear_Test_test_info_() {
     *FreeListTest_Clear_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7dec);
-        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Clear".as_ptr(),
@@ -796,7 +796,7 @@ pub unsafe fn start_FreeListTest_Clear_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -919,7 +919,7 @@ impl FreeListTest_Move_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_4, Message);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = t_4.live() as *const Message;
@@ -932,7 +932,7 @@ impl FreeListTest_Move_Test {
                                 _of: std::marker::PhantomData,
                             },
                             114,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_7.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -983,7 +983,7 @@ impl FreeListTest_Move_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_11, Message);
-                        rt::temp!(t_14, string);
+                        rt::temp!(t_14, basic_string<i8>);
                         rt::temp!(t_13, AssertHelper);
                         Message::ctor(t_11.p());
                         let a_12 = t_11.live() as *const Message;
@@ -996,7 +996,7 @@ impl FreeListTest_Move_Test {
                                 _of: std::marker::PhantomData,
                             },
                             116,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_14.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1061,7 +1061,7 @@ impl FreeListTest_Move_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_18, Message);
-                        rt::temp!(t_21, string);
+                        rt::temp!(t_21, basic_string<i8>);
                         rt::temp!(t_20, AssertHelper);
                         Message::ctor(t_18.p());
                         let a_19 = t_18.live() as *const Message;
@@ -1074,7 +1074,7 @@ impl FreeListTest_Move_Test {
                                 _of: std::marker::PhantomData,
                             },
                             128,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_21.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1125,7 +1125,7 @@ impl FreeListTest_Move_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_25, Message);
-                        rt::temp!(t_28, string);
+                        rt::temp!(t_28, basic_string<i8>);
                         rt::temp!(t_27, AssertHelper);
                         Message::ctor(t_25.p());
                         let a_26 = t_25.live() as *const Message;
@@ -1138,7 +1138,7 @@ impl FreeListTest_Move_Test {
                                 _of: std::marker::PhantomData,
                             },
                             130,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_28.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1161,11 +1161,11 @@ pub static FreeListTest_Move_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late
 
 pub unsafe fn start_FreeListTest_Move_Test_test_info_() {
     *FreeListTest_Move_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e428);
-        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Move".as_ptr(),
@@ -1175,7 +1175,7 @@ pub unsafe fn start_FreeListTest_Move_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1302,7 +1302,7 @@ impl FreeListTest_Append_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -1315,7 +1315,7 @@ impl FreeListTest_Append_Test {
                             _of: std::marker::PhantomData,
                         },
                         145,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1366,7 +1366,7 @@ impl FreeListTest_Append_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
+                    rt::temp!(t_14, basic_string<i8>);
                     rt::temp!(t_13, AssertHelper);
                     Message::ctor(t_11.p());
                     let a_12 = t_11.live() as *const Message;
@@ -1379,7 +1379,7 @@ impl FreeListTest_Append_Test {
                             _of: std::marker::PhantomData,
                         },
                         147,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1401,11 +1401,11 @@ pub static FreeListTest_Append_Test_test_info_: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_FreeListTest_Append_Test_test_info_() {
     *FreeListTest_Append_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5417);
-        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Append".as_ptr(),
@@ -1415,7 +1415,7 @@ pub unsafe fn start_FreeListTest_Append_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1511,7 +1511,7 @@ impl FreeListTest_Contains_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -1524,7 +1524,7 @@ impl FreeListTest_Contains_Test {
                                 _of: std::marker::PhantomData,
                             },
                             164,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1547,11 +1547,11 @@ pub static FreeListTest_Contains_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_FreeListTest_Contains_Test_test_info_() {
     *FreeListTest_Contains_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f33c);
-        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Contains".as_ptr(),
@@ -1561,7 +1561,7 @@ pub unsafe fn start_FreeListTest_Contains_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1746,7 +1746,7 @@ impl FreeListTest_Allocate_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -1759,7 +1759,7 @@ impl FreeListTest_Allocate_Test {
                             _of: std::marker::PhantomData,
                         },
                         188,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1837,11 +1837,11 @@ pub static FreeListTest_Allocate_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_FreeListTest_Allocate_Test_test_info_() {
     *FreeListTest_Allocate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1a05);
-        string::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FreeListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Allocate".as_ptr(),
@@ -1851,7 +1851,7 @@ pub unsafe fn start_FreeListTest_Allocate_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/free-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

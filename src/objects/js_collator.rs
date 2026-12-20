@@ -20,14 +20,17 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__tree::{__tree_iterator_af2b, __tree_node_1f21};
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_iterator_af2b};
+use crate::lib::__utility::pair::pair_const_string_const_string;
 use crate::lib::__vector::vector::vector_string;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::map::{__Cr_op_eq_T_T_414b9, __Cr_op_ne_T_T_c0603, __map_iterator, map_string_string};
 use crate::lib::set::set_string;
 use crate::lib::span::{__Cr_span_af3c9, span_const_string_view};
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
+use crate::lib::string::{
+    basic_string, op_eq_i8_char_traits_i8_allocator_i8, op_eq_i8_char_traits_i8_allocator_i8_string_ref,
+};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::strenum::StringEnumeration_vtable;
@@ -40,6 +43,7 @@ use crate::lib::third_party::icu::source::i18n::unicode::ucol::{
     UCOL_NORMALIZATION_MODE, UCOL_NUMERIC_COLLATION, UCOL_OFF, UCOL_ON, UCOL_PRIMARY, UCOL_QUATERNARY, UCOL_SECONDARY,
     UCOL_SHIFTED, UCOL_STRENGTH, UCOL_TERTIARY, UCOL_UPPER_FIRST, UColAttributeValue,
 };
+use crate::opaque::__value_type_const_string_const_string;
 use crate::src::base::lazy_instance::LazyInstanceImpl_1469;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::common::globals::{ShouldThrow, allocation_type, kDontThrow, new_js_object_type};
@@ -68,12 +72,8 @@ use crate::src::objects::option_utils::{
     CoerceOptionsToObject, GetBoolOption, GetStringOption, GetStringOption_span_const_string_view,
 };
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{
-    Tagged_HeapObject, Tagged_Managed_Collator, Tagged_Object, Tagged_Union_Undefined_JSFunction, internal_Tagged_c3d49,
-};
-use crate::src::objects::tagged_field::{
-    TaggedMember_Foreign, TaggedMember_String_, TaggedMember_Union_Undefined_JSFunction,
-};
+use crate::src::objects::tagged::{Tagged_Object, Tagged_Union_Undefined_JSFunction, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::{TaggedMember, TaggedMember_Union_Undefined_JSFunction};
 
 impl JSCollator {
     // Include the non-inl header before the rest of the headers.
@@ -81,7 +81,7 @@ impl JSCollator {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn icu_collator(this: *const Self) -> Tagged_Managed_Collator {
+    pub unsafe fn icu_collator(this: *const Self) -> internal_Tagged_c3d49<Managed<Collator>> {
         internal_Cast_T_SourceLocation_520_d1ea1::<Foreign, Managed<Collator>>(
             (*this).icu_collator_.internal_load_const_2c95f(),
             SourceLocation::CurrentIfDebug(),
@@ -89,11 +89,15 @@ impl JSCollator {
     }
 
     #[inline]
-    pub unsafe fn set_icu_collator(this: *mut Self, value: Tagged_Managed_Collator, mode: WriteBarrierMode) {
-        TaggedMember_Foreign::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_icu_collator(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Managed<Collator>>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<Foreign>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).icu_collator_,
             &raw mut (*this).base.base.base,
-            internal_Tagged_c3d49::<Foreign, Tagged_HeapObject>::internal_new_T_768_2b277::<Managed<Collator>>(value),
+            <internal_Tagged_c3d49<Foreign>>::internal_new_T_768_2b277::<Managed<Collator>>(value),
             mode,
         );
     }
@@ -114,17 +118,13 @@ impl JSCollator {
     }
 
     #[inline]
-    pub unsafe fn locale(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn locale(this: *const Self) -> internal_Tagged_c3d49<String_> {
         (*this).locale_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_locale(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_locale(this: *mut Self, value: internal_Tagged_c3d49<String_>, mode: WriteBarrierMode) {
+        <TaggedMember<String_>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).locale_,
             &raw mut (*this).base.base.base,
             value,
@@ -327,7 +327,7 @@ impl JSCollator {
         let mut usage: *const i8 = c"sort".as_ptr();
         let collation_key: *const i8 = c"co".as_ptr();
         status = U_ZERO_ERROR;
-        let mut collation_value = rt::room!(string);
+        let mut collation_value = rt::room!(basic_string<i8>);
         Locale::getUnicodeKeywordValue_string(
             &raw mut collation_value,
             icu_locale,
@@ -339,8 +339,8 @@ impl JSCollator {
             &raw mut status,
         );
         let _collation_value = rt::guard(&raw mut collation_value);
-        rt::local!(locale, string);
-        string::ctor(locale);
+        rt::local!(locale, basic_string<i8>);
+        <basic_string<i8>>::ctor(locale);
         let _locale = rt::guard(locale);
         if U_SUCCESS(status) != 0 {
             if op_eq_i8_char_traits_i8_allocator_i8(&raw const collation_value, c"search".as_ptr()) {
@@ -370,24 +370,24 @@ impl JSCollator {
                     &raw mut status,
                 );
                 {
-                    rt::temp!(t_10, Maybe<string>);
-                    rt::temp!(t_9, string);
-                    Maybe::<string>::v8_FromJust_7221e(t_9.p(), {
+                    rt::temp!(t_10, Maybe<basic_string<i8>>);
+                    rt::temp!(t_9, basic_string<i8>);
+                    Maybe::<basic_string<i8>>::v8_FromJust_7221e(t_9.p(), {
                         Intl::ToLanguageTag(t_10.p(), new_icu_locale);
                         t_10.live()
                     });
-                    string::__Cr_op_assign_string_ref_7549b(locale, t_9.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(locale, t_9.live());
                 }
             } else {
-                collation = string::__Cr_c_str_const_e0295(&raw const collation_value);
+                collation = <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const collation_value);
                 {
-                    rt::temp!(t_12, Maybe<string>);
-                    rt::temp!(t_11, string);
-                    Maybe::<string>::v8_FromJust_7221e(t_11.p(), {
+                    rt::temp!(t_12, Maybe<basic_string<i8>>);
+                    rt::temp!(t_11, basic_string<i8>);
+                    Maybe::<basic_string<i8>>::v8_FromJust_7221e(t_11.p(), {
                         Intl::ToLanguageTag(t_12.p(), icu_locale);
                         t_12.live()
                     });
-                    string::__Cr_op_assign_string_ref_7549b(locale, t_11.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(locale, t_11.live());
                 }
             }
         } else {
@@ -410,18 +410,18 @@ impl JSCollator {
                     &raw mut status,
                 );
                 if U_SUCCESS(status) != 0 && strcmp(item, c"standard".as_ptr()) != 0 {
-                    string::op_assign_i8_ptr(&raw mut collation_value, item);
-                    collation = string::__Cr_c_str_const_e0295(&raw const collation_value);
+                    <basic_string<i8>>::op_assign_i8_ptr(&raw mut collation_value, item);
+                    collation = <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const collation_value);
                 }
             }
             {
-                rt::temp!(t_15, Maybe<string>);
-                rt::temp!(t_14, string);
-                Maybe::<string>::v8_FromJust_7221e(t_14.p(), {
+                rt::temp!(t_15, Maybe<basic_string<i8>>);
+                rt::temp!(t_14, basic_string<i8>);
+                Maybe::<basic_string<i8>>::v8_FromJust_7221e(t_14.p(), {
                     Intl::ToLanguageTag(t_15.p(), icu_locale);
                     t_15.live()
                 });
-                string::__Cr_op_assign_string_ref_7549b(locale, t_14.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(locale, t_14.live());
             }
         }
         // 5. For each row of Table 2, except the header row, in table order, do
@@ -469,7 +469,7 @@ impl JSCollator {
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>
                     ),
                 ),
-                string::__Cr_c_str_const_e0295(locale),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(locale),
             );
         }
         CreateDataPropertyForOptions_i8_ptr(
@@ -660,25 +660,24 @@ impl JSCollator {
             return MaybeHandle::<Self>::new();
         }
         // Unfortunately needs to be a std::string because of Intl::IsValidCollation
-        rt::local!(collation_stdstr, string);
-        string::ctor(collation_stdstr);
+        rt::local!(collation_stdstr, basic_string<i8>);
+        <basic_string<i8>>::ctor(collation_stdstr);
         let _collation_stdstr = rt::guard(collation_stdstr);
         // x. If _collation_ is not *undefined*, then
         if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const maybe_collation) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 String_::ToStdString(t_1.p(), collation_str.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-                string::__Cr_op_assign_string_ref_7549b(collation_stdstr, t_1.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(collation_stdstr, t_1.live());
             }
             // 1. If _collation_ does not match the Unicode Locale Identifier `type`
             // nonterminal, throw a *RangeError* exception.
-            if !JSLocale::Is38AlphaNumList(string::to_string_view(collation_stdstr)) {
-                let isolate_2 = isolate;
+            if !JSLocale::Is38AlphaNumList(<basic_string<i8>>::to_string_view(collation_stdstr)) {
                 Isolate::Throw(
-                    isolate_2,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewRangeError_MessageTemplate_T_T_1090::<InternalizedString, String_>(
-                            Isolate::factory(isolate_2),
+                            Isolate::factory(isolate),
                             message_template::kInvalid,
                             FactoryBase::<Factory>::internal_collation_string_98683(
                                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -741,7 +740,7 @@ impl JSCollator {
         Intl_ResolvedLocale::ctor(r);
         let _r = rt::guard(r);
         if {
-            rt::temp!(t_4, [string; 3]);
+            rt::temp!(t_4, [basic_string<i8>; 3]);
             rt::temp!(t_3, set_string);
             rt::temp!(t_2, Maybe<Intl_ResolvedLocale>);
             Intl::ResolveLocale(
@@ -753,28 +752,27 @@ impl JSCollator {
                 {
                     set_string::__Cr_ctor_initializer_list_string_less_string_ref_e0677(
                         t_3.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                let a_5 = t_4.p() as *mut string;
-                                string::ctor_0(a_5, c"co".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(a_5.add(1), c"kn".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(a_5.add(2), c"kf".as_ptr(), rt::zeroed!(allocator<i8>));
+                                let a_5 = t_4.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(a_5, c"co".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(a_5.add(1), c"kn".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(a_5.add(2), c"kf".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_4.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 3,
                         },
-                        rt::zeroed!(__Cr_less_755af<string>),
+                        rt::zeroed!(__Cr_less_755af<basic_string<i8>>),
                     );
                     t_3.live()
                 },
             );
             !Maybe::<Intl_ResolvedLocale>::To_ResolvedLocale_ptr(t_2.live(), r)
         } {
-            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate_3,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -793,9 +791,15 @@ impl JSCollator {
         if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const maybe_collation) {
             let co_extension_it =
                 map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, c"co".as_ptr() as *const [i8; 3]);
-            if __Cr_op_ne_T_T_c0603::<string, string, __tree_node_1f21>(
+            if __Cr_op_ne_T_T_c0603::<
+                basic_string<i8>,
+                basic_string<i8>,
+                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            >(
                 co_extension_it,
-                map_string_string::end::<__tree_node_1f21>(&raw mut (*r).extensions),
+                map_string_string::end::<
+                    __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+                >(&raw mut (*r).extensions),
             ) && !op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                 &raw const (*__map_iterator::<__tree_iterator_af2b>::__Cr_op_arrow_const_f7497(
                     &raw const co_extension_it,
@@ -864,9 +868,15 @@ impl JSCollator {
                 StringPiece::new_string_ref(collation_stdstr),
                 &raw mut status,
             );
-            if __Cr_op_eq_T_T_414b9::<string, string, __tree_node_1f21>(
+            if __Cr_op_eq_T_T_414b9::<
+                basic_string<i8>,
+                basic_string<i8>,
+                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            >(
                 map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, c"co".as_ptr() as *const [i8; 3]),
-                map_string_string::end::<__tree_node_1f21>(&raw mut (*r).extensions),
+                map_string_string::end::<
+                    __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+                >(&raw mut (*r).extensions),
             ) {
                 setUnicodeKeywordValue(
                     icu_locale,
@@ -916,11 +926,10 @@ impl JSCollator {
                     std::ptr::null_mut::<rt::c_void>(),
                 )
             {
-                let isolate_4 = isolate;
                 Isolate::Throw(
-                    isolate_4,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate_4), message_template::kIcuError)
+                        Factory::NewRangeError(Isolate::factory(isolate), message_template::kIcuError)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -951,9 +960,15 @@ impl JSCollator {
             map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, c"kn".as_ptr() as *const [i8; 3]);
         if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const found_numeric) {
             SetNumericOption(icu_collator.get(), numeric);
-            if __Cr_op_ne_T_T_c0603::<string, string, __tree_node_1f21>(
+            if __Cr_op_ne_T_T_c0603::<
+                basic_string<i8>,
+                basic_string<i8>,
+                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            >(
                 kn_extension_it,
-                map_string_string::end::<__tree_node_1f21>(&raw mut (*r).extensions),
+                map_string_string::end::<
+                    __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+                >(&raw mut (*r).extensions),
             ) && op_eq_i8_char_traits_i8_allocator_i8(
                 &raw const (*__map_iterator::<__tree_iterator_af2b>::__Cr_op_arrow_const_f7497(
                     &raw const kn_extension_it,
@@ -973,9 +988,15 @@ impl JSCollator {
                     &raw mut status,
                 );
             }
-        } else if __Cr_op_ne_T_T_c0603::<string, string, __tree_node_1f21>(
+        } else if __Cr_op_ne_T_T_c0603::<
+            basic_string<i8>,
+            basic_string<i8>,
+            __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+        >(
             kn_extension_it,
-            map_string_string::end::<__tree_node_1f21>(&raw mut (*r).extensions),
+            map_string_string::end::<
+                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            >(&raw mut (*r).extensions),
         ) {
             SetNumericOption(
                 icu_collator.get(),
@@ -998,11 +1019,17 @@ impl JSCollator {
             map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, c"kf".as_ptr() as *const [i8; 3]);
         if case_first != case_first::kUndefined {
             SetCaseFirstOption(icu_collator.get(), case_first);
-            if __Cr_op_ne_T_T_c0603::<string, string, __tree_node_1f21>(
+            if __Cr_op_ne_T_T_c0603::<
+                basic_string<i8>,
+                basic_string<i8>,
+                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            >(
                 kf_extension_it,
-                map_string_string::end::<__tree_node_1f21>(&raw mut (*r).extensions),
+                map_string_string::end::<
+                    __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+                >(&raw mut (*r).extensions),
             ) && case_first
-                != ToCaseFirst(string::__Cr_c_str_const_e0295(
+                != ToCaseFirst(<basic_string<i8>>::__Cr_c_str_const_e0295(
                     &raw const (*__map_iterator::<__tree_iterator_af2b>::__Cr_op_arrow_const_f7497(
                         &raw const kf_extension_it,
                     ))
@@ -1020,13 +1047,19 @@ impl JSCollator {
                     &raw mut status,
                 );
             }
-        } else if __Cr_op_ne_T_T_c0603::<string, string, __tree_node_1f21>(
+        } else if __Cr_op_ne_T_T_c0603::<
+            basic_string<i8>,
+            basic_string<i8>,
+            __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+        >(
             kf_extension_it,
-            map_string_string::end::<__tree_node_1f21>(&raw mut (*r).extensions),
+            map_string_string::end::<
+                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            >(&raw mut (*r).extensions),
         ) {
             SetCaseFirstOption(
                 icu_collator.get(),
-                ToCaseFirst(string::__Cr_c_str_const_e0295(
+                ToCaseFirst(<basic_string<i8>>::__Cr_c_str_const_e0295(
                     &raw const (*__map_iterator::<__tree_iterator_af2b>::__Cr_op_arrow_const_f7497(
                         &raw const kf_extension_it,
                     ))
@@ -1162,22 +1195,22 @@ impl JSCollator {
         let managed_collator = Managed::<Collator>::From_shared_ptr_Collator(
             isolate,
             0,
-            shared_ptr::<Collator, *mut Collator>::new_Collator_d3ae(&raw mut icu_collator),
+            <shared_ptr<Collator>>::new_Collator_d3ae(&raw mut icu_collator),
             allocation_type::kYoung,
         );
-        rt::local!(maybe_locale_str, Maybe<string>);
+        rt::local!(maybe_locale_str, Maybe<basic_string<i8>>);
         Intl::ToLanguageTag(maybe_locale_str, icu_locale);
         let _maybe_locale_str = rt::guard(maybe_locale_str);
-        if Maybe::<string>::v8_IsEmpty_const_0dcf9(maybe_locale_str) {
+        if Maybe::<basic_string<i8>>::v8_IsEmpty_const_0dcf9(maybe_locale_str) {
             return MaybeHandle::<Self>::new();
         }
         let locale_str: DirectHandle<String_> = {
-            rt::temp!(t_21, string);
+            rt::temp!(t_21, basic_string<i8>);
             DirectHandle::<String_>::internal_new_T_674_f08ef(
                 FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    string::__Cr_c_str_const_e0295({
-                        Maybe::<string>::v8_FromJust_const_731d2(t_21.p(), maybe_locale_str);
+                    <basic_string<i8>>::__Cr_c_str_const_e0295({
+                        Maybe::<basic_string<i8>>::v8_FromJust_const_731d2(t_21.p(), maybe_locale_str);
                         t_21.live()
                     }),
                     allocation_type::kYoung,
@@ -1244,9 +1277,9 @@ impl CollatorAvailableLocales {
         let mut i: i32 = 0;
         while i < num_locales {
             {
-                rt::temp!(t_2, Maybe<string>);
-                rt::temp!(t_1, string);
-                Maybe::<string>::v8_FromJust_7221e(t_1.p(), {
+                rt::temp!(t_2, Maybe<basic_string<i8>>);
+                rt::temp!(t_1, basic_string<i8>);
+                Maybe::<basic_string<i8>>::v8_FromJust_7221e(t_1.p(), {
                     Intl::ToLanguageTag(t_2.p(), icu_available_locales.offset(i as isize));
                     t_2.live()
                 });
@@ -1285,9 +1318,9 @@ pub static JSCollator_GetAvailableLocales_available_locales: rt::Global<LazyInst
 #[derive(Clone, Copy)]
 pub struct JSCollator {
     pub base: JSObject,
-    pub icu_collator_: TaggedMember_Foreign,
+    pub icu_collator_: TaggedMember<Foreign>,
     pub bound_compare_: TaggedMember_Union_Undefined_JSFunction,
-    pub locale_: TaggedMember_String_,
+    pub locale_: TaggedMember<String_>,
 }
 
 impl JSCollator {

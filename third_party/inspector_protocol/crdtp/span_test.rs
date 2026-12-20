@@ -13,7 +13,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_JsType, vector_string, vector_u16};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -167,7 +167,7 @@ impl SpanTest_Empty_Test<u8> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -180,7 +180,7 @@ impl SpanTest_Empty_Test<u8> {
                             _of: std::marker::PhantomData,
                         },
                         23,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -314,7 +314,7 @@ impl SpanTest_Empty_Test<u16> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -327,7 +327,7 @@ impl SpanTest_Empty_Test<u16> {
                             _of: std::marker::PhantomData,
                         },
                         23,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -429,7 +429,7 @@ pub static gtest_SpanTest_Empty_registered_: rt::Global<bool> = rt::Global::zero
 
 pub unsafe fn start_gtest_SpanTest_Empty_registered_() {
     *gtest_SpanTest_Empty_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         TypeParameterizedTest_SpanTest_25ba::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_0ce47(
@@ -438,7 +438,7 @@ pub unsafe fn start_gtest_SpanTest_Empty_registered_() {
                 CodeLocation::ctor_string(
                     t_1.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_2.p(),
                             c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -516,7 +516,7 @@ impl SpanTest_SingleItem_Test<u8> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -529,7 +529,7 @@ impl SpanTest_SingleItem_Test<u8> {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -697,7 +697,7 @@ impl SpanTest_SingleItem_Test<u16> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -710,7 +710,7 @@ impl SpanTest_SingleItem_Test<u16> {
                             _of: std::marker::PhantomData,
                         },
                         32,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -845,7 +845,7 @@ pub static gtest_SpanTest_SingleItem_registered_: rt::Global<bool> = rt::Global:
 
 pub unsafe fn start_gtest_SpanTest_SingleItem_registered_() {
     *gtest_SpanTest_SingleItem_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         TypeParameterizedTest_SpanTest_25ba::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_ad694(
@@ -854,7 +854,7 @@ pub unsafe fn start_gtest_SpanTest_SingleItem_registered_() {
                 CodeLocation::ctor_string(
                     t_1.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_2.p(),
                             c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -938,7 +938,7 @@ impl SpanTest_FiveItems_Test<u8> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -951,7 +951,7 @@ impl SpanTest_FiveItems_Test<u8> {
                             _of: std::marker::PhantomData,
                         },
                         42,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1424,7 +1424,7 @@ impl SpanTest_FiveItems_Test<u16> {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1437,7 +1437,7 @@ impl SpanTest_FiveItems_Test<u16> {
                             _of: std::marker::PhantomData,
                         },
                         42,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1871,7 +1871,7 @@ pub static gtest_SpanTest_FiveItems_registered_: rt::Global<bool> = rt::Global::
 
 pub unsafe fn start_gtest_SpanTest_FiveItems_registered_() {
     *gtest_SpanTest_FiveItems_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         TypeParameterizedTest_SpanTest_25ba::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_f3652(
@@ -1880,7 +1880,7 @@ pub unsafe fn start_gtest_SpanTest_FiveItems_registered_() {
                 CodeLocation::ctor_string(
                     t_1.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_2.p(),
                             c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2145,11 +2145,11 @@ pub static SpanFromTest_FromConstCharAndLiteral_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_SpanFromTest_FromConstCharAndLiteral_Test_test_info_() {
     *SpanFromTest_FromConstCharAndLiteral_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_490d);
-            string::ctor_0(t_1.p(), c"SpanFromTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SpanFromTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"FromConstCharAndLiteral".as_ptr(),
@@ -2159,7 +2159,7 @@ pub unsafe fn start_SpanFromTest_FromConstCharAndLiteral_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2312,11 +2312,11 @@ pub static SpanFromTest_FromVectorUint8AndUint16_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_SpanFromTest_FromVectorUint8AndUint16_Test_test_info_() {
     *SpanFromTest_FromVectorUint8AndUint16_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fcd5_0fcd5);
-        string::ctor_0(t_1.p(), c"SpanFromTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpanFromTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FromVectorUint8AndUint16".as_ptr(),
@@ -2326,7 +2326,7 @@ pub unsafe fn start_SpanFromTest_FromVectorUint8AndUint16_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2445,11 +2445,11 @@ pub static SpanFromTest_FromVectorImplicit_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_SpanFromTest_FromVectorImplicit_Test_test_info_() {
     *SpanFromTest_FromVectorImplicit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_38da);
-        string::ctor_0(t_1.p(), c"SpanFromTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpanFromTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FromVectorImplicit".as_ptr(),
@@ -2459,7 +2459,7 @@ pub unsafe fn start_SpanFromTest_FromVectorImplicit_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2554,7 +2554,7 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2567,7 +2567,7 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
                             _of: std::marker::PhantomData,
                         },
                         96,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2594,7 +2594,7 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2607,7 +2607,7 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
                             _of: std::marker::PhantomData,
                         },
                         97,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2623,8 +2623,8 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
             }
         }
         // Compare message with itself.
-        rt::local!(msg, string);
-        string::ctor_0(msg, c"Hello, world".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(msg, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(msg, c"Hello, world".as_ptr(), rt::zeroed!(allocator<i8>));
         let _msg = rt::guard(msg);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -2638,7 +2638,7 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -2651,7 +2651,7 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
                             _of: std::marker::PhantomData,
                         },
                         101,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2678,7 +2678,7 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -2691,7 +2691,7 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
                             _of: std::marker::PhantomData,
                         },
                         102,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2709,12 +2709,12 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
         // Compare message and copy.
         {
             let mut gtest_are_: AssertionResultExpectation = {
-                rt::temp!(t_17, string);
+                rt::temp!(t_17, basic_string<i8>);
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(SpanLessThan_span_const_u8(
                         SpanFrom_string_ref(msg),
                         SpanFrom_string_ref({
-                            string::__Cr_ctor_string_ref_366d5(t_17.p(), msg);
+                            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_17.p(), msg);
                             t_17.live()
                         }),
                     )),
@@ -2725,7 +2725,7 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_21, basic_string<i8>);
                     rt::temp!(t_20, AssertHelper);
                     Message::ctor(t_18.p());
                     let a_19 = t_18.live() as *const Message;
@@ -2738,7 +2738,7 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
                             _of: std::marker::PhantomData,
                         },
                         105,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2755,12 +2755,12 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
         }
         {
             let mut gtest_are_: AssertionResultExpectation = {
-                rt::temp!(t_22, string);
+                rt::temp!(t_22, basic_string<i8>);
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(SpanEquals_span_const_u8(
                         SpanFrom_string_ref(msg),
                         SpanFrom_string_ref({
-                            string::__Cr_ctor_string_ref_366d5(t_22.p(), msg);
+                            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_22.p(), msg);
                             t_22.live()
                         }),
                     )),
@@ -2771,7 +2771,7 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_23, Message);
-                    rt::temp!(t_26, string);
+                    rt::temp!(t_26, basic_string<i8>);
                     rt::temp!(t_25, AssertHelper);
                     Message::ctor(t_23.p());
                     let a_24 = t_23.live() as *const Message;
@@ -2784,7 +2784,7 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
                             _of: std::marker::PhantomData,
                         },
                         106,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_26.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2801,8 +2801,8 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
         }
         // Compare two messages. |lesser_msg| < |msg| because of the first
         // byte ('A' < 'H').
-        rt::local!(lesser_msg, string);
-        string::ctor_0(lesser_msg, c"A lesser message.".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(lesser_msg, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(lesser_msg, c"A lesser message.".as_ptr(), rt::zeroed!(allocator<i8>));
         let _lesser_msg = rt::guard(lesser_msg);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -2816,7 +2816,7 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_27, Message);
-                    rt::temp!(t_30, string);
+                    rt::temp!(t_30, basic_string<i8>);
                     rt::temp!(t_29, AssertHelper);
                     Message::ctor(t_27.p());
                     let a_28 = t_27.live() as *const Message;
@@ -2829,7 +2829,7 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
                             _of: std::marker::PhantomData,
                         },
                         111,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_30.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2856,7 +2856,7 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_31, Message);
-                    rt::temp!(t_34, string);
+                    rt::temp!(t_34, basic_string<i8>);
                     rt::temp!(t_33, AssertHelper);
                     Message::ctor(t_31.p());
                     let a_32 = t_31.live() as *const Message;
@@ -2869,7 +2869,7 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
                             _of: std::marker::PhantomData,
                         },
                         112,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_34.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2896,7 +2896,7 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_35, Message);
-                    rt::temp!(t_38, string);
+                    rt::temp!(t_38, basic_string<i8>);
                     rt::temp!(t_37, AssertHelper);
                     Message::ctor(t_35.p());
                     let a_36 = t_35.live() as *const Message;
@@ -2909,7 +2909,7 @@ impl SpanComparisons_ByteWiseLexicographicalOrder_Test {
                             _of: std::marker::PhantomData,
                         },
                         113,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_38.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2931,11 +2931,11 @@ pub static SpanComparisons_ByteWiseLexicographicalOrder_Test_test_info_: rt::Lat
 
 pub unsafe fn start_SpanComparisons_ByteWiseLexicographicalOrder_Test_test_info_() {
     *SpanComparisons_ByteWiseLexicographicalOrder_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2fc8);
-        string::ctor_0(t_1.p(), c"SpanComparisons".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpanComparisons".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ByteWiseLexicographicalOrder".as_ptr(),
@@ -2945,7 +2945,7 @@ pub unsafe fn start_SpanComparisons_ByteWiseLexicographicalOrder_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/span_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

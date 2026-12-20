@@ -8,8 +8,9 @@ use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::{
     Internals, SmiValuesAre32Bits, TagRange, kExternalPointerIndexShift, kExternalPointerPayloadMask,
-    kExternalPointerShiftedTagMask, kExternalPointerTagShift, kHeapObjectTag, kSandboxedPointerShift, kSmiShiftSize,
-    kSmiTagMask, kSmiTagSize, kSmiValueSize, kTrustedPointerHandleShift,
+    kExternalPointerShiftedTagMask, kExternalPointerTableEntrySize, kExternalPointerTagShift, kHeapObjectTag,
+    kNullTrustedPointerHandle, kSandboxedPointerShift, kSmiShiftSize, kSmiTag, kSmiTagMask, kSmiTagSize, kSmiValueSize,
+    kTrustedPointerHandleShift, kTrustedPointerTableEntrySize,
 };
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__memory::unique_ptr::unique_ptr_AssemblerBuffer;
@@ -73,8 +74,8 @@ use crate::src::codegen::x64::register_x64::{
 };
 use crate::src::codegen::x64::reglist_x64::kCallerSaved;
 use crate::src::common::globals::{
-    CallJumpMode, DeoptimizeKind, SaveFPRegsMode, StubCallMode, argv_mode, call_jump_mode, kBitsPerByte,
-    kBitsPerByteLog2, kBitsPerSystemPointer, kByteSize, kClearedWeakHeapObjectLower32,
+    CallJumpMode, DeoptimizeKind, SaveFPRegsMode, StubCallMode, WasmCodePointer, argv_mode, call_jump_mode,
+    kBitsPerByte, kBitsPerByteLog2, kBitsPerSystemPointer, kByteSize, kClearedWeakHeapObjectLower32,
     kContiguousReadOnlyReservationSize, kDoubleSize, kInt64Size, kJSDispatchHandleShift, kJSDispatchTableEntrySizeLog2,
     kNotInterceptedSentinel, kPCOnStackSize, kSystemPointerSize, kSystemPointerSizeLog2, kTaggedSize, kTaggedSizeLog2,
     kWeakHeapObjectMask, kZapValue, save_fp_regs_mode, stub_call_mode,
@@ -111,7 +112,7 @@ use crate::src::objects::code_kind::{CodeKind, code_kind};
 use crate::src::objects::contexts::Context;
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::FeedbackVector;
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instance_type::{InstanceType, UniqueMapOfInstanceType, UniqueMapRangeOfInstanceTypeRange};
 use crate::src::objects::instruction_stream::InstructionStream;
@@ -251,7 +252,7 @@ impl MacroAssembler {
             destination,
             FieldOperand(
                 destination,
-                TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(constant_index),
+                <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(constant_index),
             ),
         );
     }
@@ -862,6 +863,7 @@ impl MacroAssembler {
             destination,
             Immediate::new(kExternalPointerIndexShift as i32),
         );
+        const { assert!(kExternalPointerTableEntrySize == 8) };
         Assembler::movq_Register_Operand(this as *mut Assembler, destination, {
             rt::local!(v_3, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(v_3, scratch, destination, times_8, 0);
@@ -938,6 +940,7 @@ impl MacroAssembler {
         }
         let handle = scratch;
         Assembler::movl_Register_Operand(this as *mut Assembler, handle, field_operand);
+        const { assert!(kNullTrustedPointerHandle == 0) };
         Assembler::testl_Register_Register(this as *mut Assembler, handle, handle);
         Assembler::j_Label_ptr(this as *mut Assembler, zero, is_unavailable, Label::kNear);
         Self::ResolveTrustedPointerHandle(this, destination, handle, kAllTrustedPointerTags);
@@ -974,6 +977,7 @@ impl MacroAssembler {
         tag_range: TagRange,
     ) {
         Assembler::shrl_Register(this as *mut Assembler, handle, Immediate::new(kTrustedPointerHandleShift as i32));
+        const { assert!(kTrustedPointerTableEntrySize == 8) };
         Assembler::movq_Register_Operand(this as *mut Assembler, destination, {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_i32(v_1, kRootRegister, IsolateData::trusted_pointer_table_offset());
@@ -1074,6 +1078,7 @@ impl MacroAssembler {
         Assembler::movq_Register_Register(this as *mut Assembler, destination, dispatch_handle);
         Assembler::shrl_Register(this as *mut Assembler, destination, Immediate::new(kJSDispatchHandleShift as i32));
         Assembler::shll_Register(this as *mut Assembler, destination, Immediate::new(kJSDispatchTableEntrySizeLog2));
+        const { assert!(JSDispatchEntry::kParameterCountMask == 0xffff) };
         Assembler::movzxwq_Register_Operand(this as *mut Assembler, destination, {
             rt::local!(v_1, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(
@@ -1118,6 +1123,7 @@ impl MacroAssembler {
             );
             *v_1
         });
+        const { assert!(JSDispatchEntry::kParameterCountMask == 0xffff) };
         Assembler::movzxwq_Register_Operand(this as *mut Assembler, parameter_count, {
             rt::local!(v_2, Operand);
             Operand::ctor_Register_Register_ScaleFactor_i32(
@@ -1142,6 +1148,7 @@ impl MacroAssembler {
         Assembler::orq_Register_Register(this as *mut Assembler, dispatch_handle, scratch);
         Self::Push_Register(this, dispatch_handle);
         // No need to SmiTag since dispatch handles always look like Smis.
+        const { assert!(kJSDispatchHandleShift > 0) };
     }
 
     pub unsafe fn PopDispatchHandle(this: *mut Self, dispatch_handle: Register, scratch: Register) {
@@ -3355,6 +3362,7 @@ impl MacroAssembler {
 
     /// Tag an word-size value. The result must be known to be a valid smi value.
     pub unsafe fn SmiTag(this: *mut Self, reg: Register) {
+        const { assert!(kSmiTag == 0) };
         Assembler::addl_Register_Register(this as *mut Assembler, reg, reg);
     }
 
@@ -3368,6 +3376,7 @@ impl MacroAssembler {
 
     /// Convert smi to word-size sign-extended value.
     pub unsafe fn SmiUntag(this: *mut Self, reg: Register) {
+        const { assert!(kSmiTag == 0) };
         // TODO(v8:7703): Is there a way to avoid this sign extension when pointer
         // compression is enabled?
         Assembler::sarl_Register(this as *mut Assembler, reg, Immediate::new(Self::kSmiShift));
@@ -3375,6 +3384,7 @@ impl MacroAssembler {
     }
 
     pub unsafe fn SmiUntagUnsigned(this: *mut Self, reg: Register) {
+        const { assert!(kSmiTag == 0) };
         // This check doesn't make sense for sandbox testing since this value
         // might be legitimately corrupted.
         Assembler::shrl_Register(this as *mut Assembler, reg, Immediate::new(Self::kSmiShift));
@@ -3385,6 +3395,7 @@ impl MacroAssembler {
         Assembler::movsxlq_Register(this as *mut Assembler, dst, src);
         // TODO(v8:7703): Call SmiUntag(reg) if we can find a way to avoid the extra
         // mov when pointer compression is enabled.
+        const { assert!(kSmiTag == 0) };
         Assembler::sarq_Register(this as *mut Assembler, dst, Immediate::new(Self::kSmiShift));
     }
 
@@ -3420,6 +3431,7 @@ impl MacroAssembler {
 
     /// Convert smi to 32-bit value.
     pub unsafe fn SmiToInt32(this: *mut Self, reg: Register) {
+        const { assert!(kSmiTag == 0) };
         Assembler::sarl_Register(this as *mut Assembler, reg, Immediate::new(Self::kSmiShift));
     }
 
@@ -3508,11 +3520,13 @@ impl MacroAssembler {
     /// Functions performing a check on a known or potential smi. Returns
     /// a condition that is satisfied if the check is successful.
     pub unsafe fn CheckSmi_Register(this: *mut Self, src: Register) -> Condition {
+        const { assert!(kSmiTag == 0) };
         Assembler::testb_Register_Immediate(this as *mut Assembler, src, Immediate::new(kSmiTagMask as i32));
         zero
     }
 
     pub unsafe fn CheckSmi(this: *mut Self, src: Operand) -> Condition {
+        const { assert!(kSmiTag == 0) };
         Assembler::testb_Immediate(this as *mut Assembler, src, Immediate::new(kSmiTagMask as i32));
         zero
     }
@@ -3699,6 +3713,7 @@ impl MacroAssembler {
     // ----------------------------------------------------------------------------
 
     pub unsafe fn Move_Register_Tagged_Smi(this: *mut Self, dst: Register, source: Tagged_Smi) {
+        const { assert!(kSmiTag == 0) };
         let value = source.value();
         if value == 0 {
             Assembler::xorl_Register_Register(this as *mut Assembler, dst, dst);
@@ -4694,6 +4709,7 @@ pub const MacroAssembler_CallWasmCodePointerNoSignatureCheck_kNumClearedHighBits
 
 impl MacroAssembler {
     pub unsafe fn LoadWasmCodePointer(this: *mut Self, dst: Register, src: Operand) {
+        const { assert!(size_of::<WasmCodePointer>() == 4) };
         Assembler::movl_Register_Operand(this as *mut Assembler, dst, src);
     }
 
@@ -4950,6 +4966,8 @@ impl MacroAssembler {
     /// Push a new stack handler and link it into stack handler chain.
     pub unsafe fn PushStackHandler(this: *mut Self) {
         // Adjust this code if not the case.
+        const { assert!(StackHandlerConstants::kSize == 2 * kSystemPointerSize) };
+        const { assert!(StackHandlerConstants::kNextOffset == 0) };
         Self::Push_Immediate(this, Immediate::new(0)); // Padding.
         // Link the current handler as the next handler.
         Self::Push(this, Self::AsMemOperand(this, isolate_field_id::kHandler));
@@ -4963,6 +4981,7 @@ impl MacroAssembler {
 
     /// Unlink the stack handler on top of the stack from the stack handler chain.
     pub unsafe fn PopStackHandler(this: *mut Self) {
+        const { assert!(StackHandlerConstants::kNextOffset == 0) };
         Self::Pop(this, Self::AsMemOperand(this, isolate_field_id::kHandler));
         Assembler::addq_Register_Immediate(
             this as *mut Assembler,
@@ -5138,6 +5157,7 @@ impl MacroAssembler {
     pub unsafe fn TestCodeIsMarkedForDeoptimization(this: *mut Self, code: Register) {
         let kByteWithDeoptBitOffset: i32 = 0 * kByteSize;
         let kByteWithDeoptBitOffsetInBits = kByteWithDeoptBitOffset.wrapping_mul(8);
+        const { assert!((Code::kFlagsOffsetEnd as i32 + 1 - Code::kFlagsOffset as i32) * kBitsPerByte == 32) };
         Assembler::testb_Immediate(
             this as *mut Assembler,
             FieldOperand(code, (Code::kFlagsOffset as i32).wrapping_add(kByteWithDeoptBitOffset)),
@@ -5489,6 +5509,7 @@ impl MacroAssembler {
         ));
         // We must not Smi-tag the dispatch handle, because its top bits are
         // meaningful; and we also don't need to, because its low bits are zero.
+        const { assert!(kJSDispatchHandleShift >= 1) };
         Self::Push_Register(this, dispatch_handle);
         Self::SmiTag(this, actual_parameter_count);
         Self::Push_Register(this, actual_parameter_count);
@@ -5529,6 +5550,7 @@ impl MacroAssembler {
         Assembler::pushq_Register(this as *mut Assembler, rbp);
         Assembler::movq_Register_Register(this as *mut Assembler, rbp, rsp);
         if !StackFrame::IsJavaScript(type_) {
+            const { assert!(CommonFrameConstants::kContextOrFrameTypeOffset == -kSystemPointerSize) };
             Self::Push_Immediate(this, Immediate::new(StackFrame::TypeToMarker(type_)));
         }
         if type_ == StackFrame::WASM {

@@ -158,10 +158,10 @@ pub type Overload_Lambda_Lambda_3d9e = absl_Overload_567df<
 >;
 
 pub type Overload_Lambda_Lambda_e500 = absl_Overload_29633<
-    String__VisitFlat_Lambda_1225<StringComparator_State, *const u32>,
-    String__VisitFlat_Lambda_1231<StringComparator_State, *const u32>,
-    String__VisitFlat_Lambda_1237<StringComparator_State, *const u32>,
-    String__VisitFlat_Lambda_1242<StringComparator_State, *const u32>,
+    String__VisitFlat_Lambda_1225<StringComparator_State>,
+    String__VisitFlat_Lambda_1231<StringComparator_State>,
+    String__VisitFlat_Lambda_1237<StringComparator_State>,
+    String__VisitFlat_Lambda_1242<StringComparator_State>,
     String__VisitFlat_Lambda_1247<StringComparator_State>,
     String__VisitFlat_Lambda_1252<StringComparator_State>,
     String__VisitFlat_Lambda_1256<StringComparator_State>,
@@ -178,10 +178,10 @@ pub type Overload_Lambda_Lambda_3b7c = absl_Overload_29633<
 >;
 
 pub type Overload_Lambda_Lambda_08a6 = absl_Overload_29633<
-    String__VisitFlat_Lambda_1225<StringCharacterStream, *const u32>,
-    String__VisitFlat_Lambda_1231<StringCharacterStream, *const u32>,
-    String__VisitFlat_Lambda_1237<StringCharacterStream, *const u32>,
-    String__VisitFlat_Lambda_1242<StringCharacterStream, *const u32>,
+    String__VisitFlat_Lambda_1225<StringCharacterStream>,
+    String__VisitFlat_Lambda_1231<StringCharacterStream>,
+    String__VisitFlat_Lambda_1237<StringCharacterStream>,
+    String__VisitFlat_Lambda_1242<StringCharacterStream>,
     String__VisitFlat_Lambda_1247<StringCharacterStream>,
     String__VisitFlat_Lambda_1252<StringCharacterStream>,
     String__VisitFlat_Lambda_1256<StringCharacterStream>,

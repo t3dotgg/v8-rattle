@@ -10,14 +10,12 @@
 
 use crate::lib::__algorithm::comp::__Cr___less_9257e;
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
-use crate::lib::__utility::pair::pair;
-use crate::lib::string::string;
+use crate::lib::__utility::pair::pair_string_Regexp_ptr;
 use crate::src::objects::tagged::Tagged_Object;
 use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::SnapshotScopeId;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::regexp_dfa::{
     RegexpDFA_BuildEntireDFA_Lambda_322, RegexpDFA_State_StateTransition,
 };
-use crate::third_party::re2::src::re2::regexp::Regexp;
 use crate::third_party::re2::src::re2::set::RE2_Set_Compile_Lambda;
 
 #[inline]
@@ -61,8 +59,8 @@ pub unsafe fn __sift_up_fbc2(
 
 #[inline]
 pub unsafe fn __sift_up_3176(
-    __first: *mut pair<string, *mut Regexp>,
-    mut __last: *mut pair<string, *mut Regexp>,
+    __first: *mut pair_string_Regexp_ptr,
+    mut __last: *mut pair_string_Regexp_ptr,
     __comp: *mut RE2_Set_Compile_Lambda,
     mut __len: isize,
 ) {
@@ -73,16 +71,16 @@ pub unsafe fn __sift_up_3176(
             __last = __last.sub(1);
             __last
         }) {
-            rt::local!(t, pair<string, *mut Regexp>);
-            pair::<string, *mut Regexp>::__Cr_ctor_T_4273f(
+            rt::local!(t, pair_string_Regexp_ptr);
+            pair_string_Regexp_ptr::__Cr_ctor_T_4273f(
                 t,
-                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Regexp>>(__last),
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair_string_Regexp_ptr>(__last),
             );
             let _t = rt::guard(t);
             loop {
-                pair::<string, *mut Regexp>::__Cr_op_assign_T_c1b97(
+                pair_string_Regexp_ptr::__Cr_op_assign_T_c1b97(
                     __last,
-                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Regexp>>(ptr),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair_string_Regexp_ptr>(ptr),
                 );
                 __last = ptr;
                 if __len == 0 {
@@ -94,7 +92,7 @@ pub unsafe fn __sift_up_3176(
                     break;
                 }
             }
-            pair::<string, *mut Regexp>::__Cr_op_assign_T_c1b97(__last, t);
+            pair_string_Regexp_ptr::__Cr_op_assign_T_c1b97(__last, t);
         }
     }
 }

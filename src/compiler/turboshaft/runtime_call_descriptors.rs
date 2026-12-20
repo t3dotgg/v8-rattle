@@ -56,7 +56,7 @@ impl runtime_Descriptor<runtime_Abort> {
             runtime_Abort::kFunction,
             actual_argument_count as i32,
             runtime_Abort::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(if runtime_Abort::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if runtime_Abort::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -92,7 +92,7 @@ impl runtime_Descriptor<runtime_ArrayIsArray> {
             runtime_ArrayIsArray::kFunction,
             actual_argument_count as i32,
             runtime_ArrayIsArray::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(if runtime_ArrayIsArray::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if runtime_ArrayIsArray::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -130,7 +130,7 @@ impl runtime_Descriptor<runtime_DateCurrentTime> {
             runtime_DateCurrentTime::kFunction,
             actual_argument_count as i32,
             runtime_DateCurrentTime::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(if runtime_DateCurrentTime::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if runtime_DateCurrentTime::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -168,7 +168,7 @@ impl runtime_Descriptor<runtime_HandleNoHeapWritesInterrupts> {
             runtime_HandleNoHeapWritesInterrupts::kFunction,
             actual_argument_count as i32,
             runtime_HandleNoHeapWritesInterrupts::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if runtime_HandleNoHeapWritesInterrupts::kCanTriggerLazyDeopt && caller_can_deopt {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -209,13 +209,11 @@ impl runtime_Descriptor<runtime_HasInPrototypeChain> {
             runtime_HasInPrototypeChain::kFunction,
             actual_argument_count as i32,
             runtime_HasInPrototypeChain::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(
-                if runtime_HasInPrototypeChain::kCanTriggerLazyDeopt && caller_can_deopt {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
+            <Flags<u32>>::base_new_T_a7beb(if runtime_HasInPrototypeChain::kCanTriggerLazyDeopt && caller_can_deopt {
+                CallDescriptor::kNeedsFrameState
+            } else {
+                CallDescriptor::kNoFlags
+            }),
             StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
         );
         let can_throw: StrongAlias<CanThrowTag, bool> =
@@ -250,7 +248,7 @@ impl runtime_Descriptor<runtime_MajorGCForCompilerTesting> {
             runtime_MajorGCForCompilerTesting::kFunction,
             actual_argument_count as i32,
             runtime_MajorGCForCompilerTesting::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if runtime_MajorGCForCompilerTesting::kCanTriggerLazyDeopt && caller_can_deopt {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -291,7 +289,7 @@ impl runtime_Descriptor<runtime_NewClosure> {
             runtime_NewClosure::kFunction,
             actual_argument_count as i32,
             runtime_NewClosure::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(if runtime_NewClosure::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if runtime_NewClosure::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -328,13 +326,11 @@ impl runtime_Descriptor<runtime_PropagateException> {
             runtime_PropagateException::kFunction,
             actual_argument_count as i32,
             runtime_PropagateException::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(
-                if runtime_PropagateException::kCanTriggerLazyDeopt && caller_can_deopt {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
+            <Flags<u32>>::base_new_T_a7beb(if runtime_PropagateException::kCanTriggerLazyDeopt && caller_can_deopt {
+                CallDescriptor::kNeedsFrameState
+            } else {
+                CallDescriptor::kNoFlags
+            }),
             StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
         );
         let can_throw: StrongAlias<CanThrowTag, bool> =
@@ -369,7 +365,7 @@ impl runtime_Descriptor<runtime_StackGuard> {
             runtime_StackGuard::kFunction,
             actual_argument_count as i32,
             runtime_StackGuard::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(if runtime_StackGuard::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if runtime_StackGuard::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -406,13 +402,11 @@ impl runtime_Descriptor<runtime_StackGuardWithGap> {
             runtime_StackGuardWithGap::kFunction,
             actual_argument_count as i32,
             runtime_StackGuardWithGap::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(
-                if runtime_StackGuardWithGap::kCanTriggerLazyDeopt && caller_can_deopt {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
+            <Flags<u32>>::base_new_T_a7beb(if runtime_StackGuardWithGap::kCanTriggerLazyDeopt && caller_can_deopt {
+                CallDescriptor::kNeedsFrameState
+            } else {
+                CallDescriptor::kNoFlags
+            }),
             StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
         );
         let can_throw: StrongAlias<CanThrowTag, bool> =
@@ -447,13 +441,11 @@ impl runtime_Descriptor<runtime_StringCharCodeAt> {
             runtime_StringCharCodeAt::kFunction,
             actual_argument_count as i32,
             runtime_StringCharCodeAt::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(
-                if runtime_StringCharCodeAt::kCanTriggerLazyDeopt && caller_can_deopt {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
+            <Flags<u32>>::base_new_T_a7beb(if runtime_StringCharCodeAt::kCanTriggerLazyDeopt && caller_can_deopt {
+                CallDescriptor::kNeedsFrameState
+            } else {
+                CallDescriptor::kNoFlags
+            }),
             StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
         );
         let can_throw: StrongAlias<CanThrowTag, bool> = if base_op_and_T_T_da37f(
@@ -490,7 +482,7 @@ impl runtime_Descriptor<runtime_StringToUpperCaseIntl> {
             runtime_StringToUpperCaseIntl::kFunction,
             actual_argument_count as i32,
             runtime_StringToUpperCaseIntl::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if runtime_StringToUpperCaseIntl::kCanTriggerLazyDeopt && caller_can_deopt {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -531,7 +523,7 @@ impl runtime_Descriptor<runtime_SymbolDescriptiveString> {
             runtime_SymbolDescriptiveString::kFunction,
             actual_argument_count as i32,
             runtime_SymbolDescriptiveString::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if runtime_SymbolDescriptiveString::kCanTriggerLazyDeopt && caller_can_deopt {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -572,13 +564,11 @@ impl runtime_Descriptor<runtime_TerminateExecution> {
             runtime_TerminateExecution::kFunction,
             actual_argument_count as i32,
             runtime_TerminateExecution::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(
-                if runtime_TerminateExecution::kCanTriggerLazyDeopt && caller_can_deopt {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
+            <Flags<u32>>::base_new_T_a7beb(if runtime_TerminateExecution::kCanTriggerLazyDeopt && caller_can_deopt {
+                CallDescriptor::kNeedsFrameState
+            } else {
+                CallDescriptor::kNoFlags
+            }),
             StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
         );
         let can_throw: StrongAlias<CanThrowTag, bool> =
@@ -613,7 +603,7 @@ impl runtime_Descriptor<runtime_ThrowAccessedUninitializedVariable> {
             runtime_ThrowAccessedUninitializedVariable::kFunction,
             actual_argument_count as i32,
             runtime_ThrowAccessedUninitializedVariable::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if runtime_ThrowAccessedUninitializedVariable::kCanTriggerLazyDeopt && caller_can_deopt {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -654,7 +644,7 @@ impl runtime_Descriptor<runtime_ThrowCalledNonCallable> {
             runtime_ThrowCalledNonCallable::kFunction,
             actual_argument_count as i32,
             runtime_ThrowCalledNonCallable::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if runtime_ThrowCalledNonCallable::kCanTriggerLazyDeopt && caller_can_deopt {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -695,7 +685,7 @@ impl runtime_Descriptor<runtime_ThrowConstructorReturnedNonObject> {
             runtime_ThrowConstructorReturnedNonObject::kFunction,
             actual_argument_count as i32,
             runtime_ThrowConstructorReturnedNonObject::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if runtime_ThrowConstructorReturnedNonObject::kCanTriggerLazyDeopt && caller_can_deopt {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -736,7 +726,7 @@ impl runtime_Descriptor<runtime_ThrowInvalidStringLength> {
             runtime_ThrowInvalidStringLength::kFunction,
             actual_argument_count as i32,
             runtime_ThrowInvalidStringLength::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if runtime_ThrowInvalidStringLength::kCanTriggerLazyDeopt && caller_can_deopt {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -777,7 +767,7 @@ impl runtime_Descriptor<runtime_ThrowNotSuperConstructor> {
             runtime_ThrowNotSuperConstructor::kFunction,
             actual_argument_count as i32,
             runtime_ThrowNotSuperConstructor::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if runtime_ThrowNotSuperConstructor::kCanTriggerLazyDeopt && caller_can_deopt {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -818,7 +808,7 @@ impl runtime_Descriptor<runtime_ThrowSuperAlreadyCalledError> {
             runtime_ThrowSuperAlreadyCalledError::kFunction,
             actual_argument_count as i32,
             runtime_ThrowSuperAlreadyCalledError::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if runtime_ThrowSuperAlreadyCalledError::kCanTriggerLazyDeopt && caller_can_deopt {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -859,13 +849,11 @@ impl runtime_Descriptor<runtime_ThrowSuperNotCalled> {
             runtime_ThrowSuperNotCalled::kFunction,
             actual_argument_count as i32,
             runtime_ThrowSuperNotCalled::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(
-                if runtime_ThrowSuperNotCalled::kCanTriggerLazyDeopt && caller_can_deopt {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
+            <Flags<u32>>::base_new_T_a7beb(if runtime_ThrowSuperNotCalled::kCanTriggerLazyDeopt && caller_can_deopt {
+                CallDescriptor::kNeedsFrameState
+            } else {
+                CallDescriptor::kNoFlags
+            }),
             StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
         );
         let can_throw: StrongAlias<CanThrowTag, bool> =
@@ -900,7 +888,7 @@ impl runtime_Descriptor<runtime_TransitionElementsKind> {
             runtime_TransitionElementsKind::kFunction,
             actual_argument_count as i32,
             runtime_TransitionElementsKind::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if runtime_TransitionElementsKind::kCanTriggerLazyDeopt && caller_can_deopt {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -941,13 +929,11 @@ impl runtime_Descriptor<runtime_TryMigrateInstance> {
             runtime_TryMigrateInstance::kFunction,
             actual_argument_count as i32,
             runtime_TryMigrateInstance::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(
-                if runtime_TryMigrateInstance::kCanTriggerLazyDeopt && caller_can_deopt {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
+            <Flags<u32>>::base_new_T_a7beb(if runtime_TryMigrateInstance::kCanTriggerLazyDeopt && caller_can_deopt {
+                CallDescriptor::kNeedsFrameState
+            } else {
+                CallDescriptor::kNoFlags
+            }),
             StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
         );
         let can_throw: StrongAlias<CanThrowTag, bool> =
@@ -982,7 +968,7 @@ impl runtime_Descriptor<runtime_TryMigrateInstanceAndMarkMapAsMigrationTarget> {
             runtime_TryMigrateInstanceAndMarkMapAsMigrationTarget::kFunction,
             actual_argument_count as i32,
             runtime_TryMigrateInstanceAndMarkMapAsMigrationTarget::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if runtime_TryMigrateInstanceAndMarkMapAsMigrationTarget::kCanTriggerLazyDeopt && caller_can_deopt {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -1025,13 +1011,11 @@ impl runtime_Descriptor<runtime_WasmExternConvertAny> {
             runtime_WasmExternConvertAny::kFunction,
             actual_argument_count as i32,
             runtime_WasmExternConvertAny::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(
-                if runtime_WasmExternConvertAny::kCanTriggerLazyDeopt && caller_can_deopt {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
+            <Flags<u32>>::base_new_T_a7beb(if runtime_WasmExternConvertAny::kCanTriggerLazyDeopt && caller_can_deopt {
+                CallDescriptor::kNeedsFrameState
+            } else {
+                CallDescriptor::kNoFlags
+            }),
             StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
         );
         let can_throw: StrongAlias<CanThrowTag, bool> =
@@ -1095,7 +1079,7 @@ impl runtime_Abort_Arguments {
 impl runtime_Abort {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
 }
 
 #[repr(C)]
@@ -1142,7 +1126,7 @@ impl runtime_BigIntUnaryOp_Arguments {
 impl runtime_BigIntUnaryOp {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
 }
 
 #[repr(C)]
@@ -1156,7 +1140,7 @@ impl runtime_DateCurrentTime {
 
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
 }
 
 #[repr(C)]
@@ -1171,7 +1155,7 @@ impl runtime_StackGuard {
     pub const kCanTriggerLazyDeopt: bool = false;
 
     /// TODO(nicohartmann@): Verify this.
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -1218,7 +1202,7 @@ impl runtime_StackGuardWithGap {
     pub const kCanTriggerLazyDeopt: bool = true;
 
     /// TODO(nicohartmann@): Verify this.
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -1233,7 +1217,7 @@ impl runtime_HandleNoHeapWritesInterrupts {
 
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoWrite, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoWrite, _of: std::marker::PhantomData };
 }
 
 #[repr(C)]
@@ -1247,7 +1231,7 @@ impl runtime_PropagateException {
 
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -1283,7 +1267,7 @@ impl runtime_ReThrow_Arguments {
 impl runtime_ReThrow {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoThrow, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoThrow, _of: std::marker::PhantomData };
 }
 
 #[repr(C)]
@@ -1351,7 +1335,7 @@ impl runtime_StringCharCodeAt_Arguments {
 impl runtime_StringCharCodeAt {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
 }
 
 #[repr(C)]
@@ -1396,7 +1380,7 @@ impl runtime_StringToUpperCaseIntl_Arguments {
 impl runtime_StringToUpperCaseIntl {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: 28, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 28, _of: std::marker::PhantomData };
 }
 
 #[repr(C)]
@@ -1441,7 +1425,7 @@ impl runtime_SymbolDescriptiveString_Arguments {
 impl runtime_SymbolDescriptiveString {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
 }
 
 #[repr(C)]
@@ -1457,7 +1441,7 @@ impl runtime_TerminateExecution {
     /// to construct a message for termination exceptions.
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
 }
 
 #[repr(C)]
@@ -1525,7 +1509,7 @@ impl runtime_TransitionElementsKind_Arguments {
 impl runtime_TransitionElementsKind {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
 }
 
 #[repr(C)]
@@ -1570,7 +1554,7 @@ impl runtime_TryMigrateInstance_Arguments {
 impl runtime_TryMigrateInstance {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
 }
 
 #[repr(C)]
@@ -1615,7 +1599,7 @@ impl runtime_TryMigrateInstanceAndMarkMapAsMigrationTarget_Arguments {
 impl runtime_TryMigrateInstanceAndMarkMapAsMigrationTarget {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
 }
 
 #[repr(C)]
@@ -1660,7 +1644,7 @@ impl runtime_ThrowAccessedUninitializedVariable_Arguments {
 impl runtime_ThrowAccessedUninitializedVariable {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -1675,7 +1659,7 @@ impl runtime_ThrowConstructorReturnedNonObject {
 
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -1744,7 +1728,7 @@ impl runtime_ThrowNotSuperConstructor_Arguments {
 impl runtime_ThrowNotSuperConstructor {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -1759,7 +1743,7 @@ impl runtime_ThrowSuperAlreadyCalledError {
 
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -1774,7 +1758,7 @@ impl runtime_ThrowSuperNotCalled {
 
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -1820,7 +1804,7 @@ impl runtime_ThrowCalledNonCallable_Arguments {
 impl runtime_ThrowCalledNonCallable {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -1835,7 +1819,7 @@ impl runtime_ThrowInvalidStringLength {
 
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -1905,7 +1889,7 @@ impl runtime_ThrowTypeError_Arguments {
 impl runtime_ThrowTypeError {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -1974,7 +1958,7 @@ impl runtime_NewClosure_Arguments {
 impl runtime_NewClosure {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoThrow, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoThrow, _of: std::marker::PhantomData };
 }
 
 #[repr(C)]
@@ -2042,7 +2026,7 @@ impl runtime_HasInPrototypeChain_Arguments {
 impl runtime_HasInPrototypeChain {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -2059,8 +2043,7 @@ impl runtime_MajorGCForCompilerTesting {
     /// frame.
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
-        Flags::<u8, u8> { mask_: Operator::kFoldable, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kFoldable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 16 },
@@ -2113,7 +2096,7 @@ impl runtime_ArrayIsArray {
     /// TODO(dmercadier): check if this can really lazy deopt.
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -2159,7 +2142,7 @@ impl runtime_WasmExternConvertAny_Arguments {
 impl runtime_WasmExternConvertAny {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {

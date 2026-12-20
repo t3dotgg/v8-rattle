@@ -18,10 +18,10 @@ use crate::include::v8_primitive::String_;
 use crate::include::v8_promise::Promise;
 use crate::include::v8_script::Module;
 use crate::include::v8_value::Value;
-use crate::lib::__hash_table::{__hash_iterator, __hash_node_53bb};
+use crate::lib::__hash_table::__hash_iterator_9f7a;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_sub_T_T_218_d2053, __wrap_iter, op_eq_194};
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::allocator_traits::allocator_traits;
+use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_allocator_string};
 use crate::lib::__memory::unique_ptr::unique_ptr_SerializationData;
 use crate::lib::__split_buffer::{
     __Cr___split_buffer_03b59, __split_buffer_size_layout_5f7f, __split_buffer_size_layout_7a5a,
@@ -43,7 +43,7 @@ use crate::lib::__vector::vector::{
     vector_shared_ptr_BackingStore__ConstructTransaction, vector_string, vector_unique_ptr_SerializationData,
     vector_unique_ptr_SerializationData___destroy_vector,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::tuple_Global_Promise_67ea;
 use crate::lib::unordered_map::__hash_map_iterator;
 use crate::src::d8::copies::lib::__algorithm::move_::{move__48b1, move__e74a};
@@ -72,8 +72,8 @@ impl vector_pair_string_Counter_ptr {
     #[inline]
     pub unsafe fn ctor_b528(
         this: *mut Self,
-        __first: __hash_map_iterator<__hash_iterator<*mut __hash_node_53bb>>,
-        __last: __hash_map_iterator<__hash_iterator<*mut __hash_node_53bb>>,
+        __first: __hash_map_iterator<__hash_iterator_9f7a>,
+        __last: __hash_map_iterator<__hash_iterator_9f7a>,
     ) {
         (*this).__layout_ = __vector_layout_f39e::new();
         let n = distance_81b2(__first, __last) as usize;
@@ -83,8 +83,8 @@ impl vector_pair_string_Counter_ptr {
     #[inline]
     pub unsafe fn __init_with_size_a32b(
         this: *mut Self,
-        __first: __hash_map_iterator<__hash_iterator<*mut __hash_node_53bb>>,
-        __last: __hash_map_iterator<__hash_iterator<*mut __hash_node_53bb>>,
+        __first: __hash_map_iterator<__hash_iterator_9f7a>,
+        __last: __hash_map_iterator<__hash_iterator_9f7a>,
         __n: usize,
     ) {
         let mut guard = rt::room!(__exception_guard_noexceptions<vector_pair_string_Counter_ptr___destroy_vector>);
@@ -102,8 +102,8 @@ impl vector_pair_string_Counter_ptr {
     #[inline]
     pub unsafe fn __construct_at_end_5e2f(
         this: *mut Self,
-        __first: __hash_map_iterator<__hash_iterator<*mut __hash_node_53bb>>,
-        __last: __hash_map_iterator<__hash_iterator<*mut __hash_node_53bb>>,
+        __first: __hash_map_iterator<__hash_iterator_9f7a>,
+        __last: __hash_map_iterator<__hash_iterator_9f7a>,
         __n: usize,
     ) {
         let mut tx = vector_pair_string_Counter_ptr__ConstructTransaction::__Cr_new_T_usize_f0ae5(this, __n);
@@ -745,10 +745,10 @@ impl vector_string {
     #[inline(never)]
     pub unsafe fn __Cr___emplace_back_slow_path_string_ref_string_ref_1060_b60db(
         this: *mut Self,
-        __args: *mut string,
-    ) -> *mut string {
-        rt::local!(v, __Cr___split_buffer_03b59<string>);
-        __Cr___split_buffer_03b59::<string>::__Cr_ctor_usize_usize_T_32af3(
+        __args: *mut basic_string<i8>,
+    ) -> *mut basic_string<i8> {
+        rt::local!(v, __Cr___split_buffer_03b59<basic_string<i8>>);
+        __Cr___split_buffer_03b59::<basic_string<i8>>::__Cr_ctor_usize_usize_T_32af3(
             v,
             Self::__Cr___recommend_usize_const_c7cfd(this, Self::size(this).wrapping_add(1)),
             Self::size(this),
@@ -757,10 +757,10 @@ impl vector_string {
         let _v = rt::guard(v);
         //    __v.emplace_back(std::forward<_Args>(__args)...);
         let mut end = __split_buffer_size_layout_fe78::end(v as *mut __split_buffer_size_layout_fe78);
-        allocator_traits::<allocator<string>>::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_19ab0(*__vector_layout_string_allocator_string::__alloc(&raw mut (*this).__layout_), end, __args);
+        allocator_traits_allocator_string::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_19ab0(*__vector_layout_string_allocator_string::__alloc(&raw mut (*this).__layout_), end, __args);
         end = end.add(1);
         __split_buffer_size_layout_fe78::__set_sentinel(v as *mut __split_buffer_size_layout_fe78, end);
-        __vector_layout_string_allocator_string::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<string>>(
+        __vector_layout_string_allocator_string::__Cr___relocate_T_1d32f::<__Cr___split_buffer_03b59<basic_string<i8>>>(
             &raw mut (*this).__layout_,
             v,
         );
@@ -770,10 +770,10 @@ impl vector_string {
     #[inline]
     pub unsafe fn __Cr_emplace_back_string_ref_string_ref_1091_90317(
         this: *mut Self,
-        __args: *mut string,
-    ) -> *mut string {
+        __args: *mut basic_string<i8>,
+    ) -> *mut basic_string<i8> {
         if Self::size(this) != Self::capacity(this) {
-            allocator_traits::<allocator<string>>::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_19ab0(*__vector_layout_string_allocator_string::__alloc(&raw mut (*this).__layout_), __vector_layout_string_allocator_string::__end_ptr(&raw mut (*this).__layout_), __args);
+            allocator_traits_allocator_string::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_19ab0(*__vector_layout_string_allocator_string::__alloc(&raw mut (*this).__layout_), __vector_layout_string_allocator_string::__end_ptr(&raw mut (*this).__layout_), __args);
             __vector_layout_string_allocator_string::__change_size(&raw mut (*this).__layout_, 1);
         } else {
             Self::__Cr___emplace_back_slow_path_string_ref_string_ref_1060_b60db(this, __args);

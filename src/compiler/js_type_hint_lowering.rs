@@ -474,7 +474,7 @@ impl JSTypeHintLowering {
         broker: *mut JSHeapBroker,
         jsgraph: *mut JSGraph,
         feedback_vector: FeedbackVectorRef,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
     ) {
         (*this).broker_ = broker;
         (*this).jsgraph_ = jsgraph;
@@ -1175,7 +1175,7 @@ impl JSTypeHintLowering_BuildDeoptIfFeedbackIsInsufficient_Lambda {
 pub struct JSTypeHintLowering {
     pub broker_: *mut JSHeapBroker,
     pub jsgraph_: *mut JSGraph,
-    pub flags_: Flags<u32, u32>,
+    pub flags_: Flags<u32>,
     pub feedback_vector_: FeedbackVectorRef,
 }
 
@@ -1280,7 +1280,7 @@ impl JSTypeHintLowering {
     pub unsafe fn jsgraph(this: *const Self) -> *mut JSGraph { (*this).jsgraph_ }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> Flags<u32, u32> { (*this).flags_ }
+    pub unsafe fn flags(this: *const Self) -> Flags<u32> { (*this).flags_ }
 
     #[inline]
     pub unsafe fn feedback_vector(this: *const Self) -> FeedbackVectorRef { (*this).feedback_vector_ }

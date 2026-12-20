@@ -13,9 +13,9 @@ use crate::lib::__ranges::data::data;
 use crate::lib::__ranges::size::size;
 use crate::lib::__vector::vector::vector_JsType;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::span::{__Cr_span_af3c9, span_DirectHandle_Map};
+use crate::lib::span::__Cr_span_af3c9;
 use crate::src::base::unique_array::UniqueArray;
-use crate::src::handles::handles::{DirectHandleVector, MapHandles};
+use crate::src::handles::handles::{DirectHandle, DirectHandleSmallVector, DirectHandleVector};
 use crate::src::objects::map::Map;
 
 impl __Cr_span_af3c9<u8, *const u8> {
@@ -49,9 +49,9 @@ impl __Cr_span_af3c9<i32, *const i32> {
     }
 }
 
-impl span_DirectHandle_Map {
+impl __Cr_span_af3c9<DirectHandle<Map>> {
     #[inline]
-    pub unsafe fn new_MapHandles_ref(__r: *mut MapHandles) -> Self {
+    pub unsafe fn new_MapHandles_ref(__r: *mut DirectHandleSmallVector<Map, 4>) -> Self {
         Self {
             __data_: data.call_MapHandles_ref(__r),
             __size_: size.call_MapHandles_ref(__r),

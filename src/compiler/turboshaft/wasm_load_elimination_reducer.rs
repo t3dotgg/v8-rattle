@@ -6,7 +6,9 @@
 // From src/compiler/turboshaft/wasm-load-elimination-reducer.cc, src/compiler/turboshaft/wasm-load-elimination-reducer.h
 
 use crate::lib::__hash_table::{__hash_iterator, __hash_node_63f1};
-use crate::lib::__optional::optional::{__Cr___optional_storage_base_Snapshot_ee4aa, __Cr_optional_15d95};
+use crate::lib::__optional::optional::{
+    __Cr___optional_storage_base_Snapshot_ee4aa, __Cr_optional_15d95, optional_SnapshotTableKey_bool_NoKeyData,
+};
 use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair, pair_const_i32_71f1};
 use crate::lib::unordered_map::{
     __Cr_op_eq_T_T_95895, __hash_map_iterator, unordered_map_58b8, unordered_map_OpIndex_BaseData_1ecf,
@@ -44,8 +46,8 @@ use crate::src::compiler::turboshaft::sidetable::{
     FixedBlockSidetable, FixedOpIndexSidetable, detail_FixedSidetable_optional_Snapshot_BlockIndex_39e4d,
 };
 use crate::src::compiler::turboshaft::snapshot_table::{
-    ChangeTrackingSnapshotTable_cc27, NoChangeCallback, NoKeyData, SnapshotTableKey_bool_NoKeyData,
-    SnapshotTable_Snapshot, SnapshotTable_bool, turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
+    ChangeTrackingSnapshotTable_cc27, NoChangeCallback, NoKeyData, SnapshotTable, SnapshotTableKey,
+    SnapshotTable_Snapshot, turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
     turboshaft_SnapshotTable_OpIndex_KeyData_219c9,
 };
 use crate::src::compiler::turboshaft::snapshot_table_opindex::SparseOpIndexSnapshotTable;
@@ -61,8 +63,8 @@ use crate::src::wasm::wasm_objects::WasmStruct;
 use crate::src::wasm::wasm_subtyping::HeapTypesUnrelated;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
-    ZoneUnorderedMap_4b2b, ZoneUnorderedMap_OpIndex_BaseData, ZoneUnorderedMap_i32_a6c2,
-    ZoneVector_pair_OpIndex_OpIndex, internal_ZoneVector_Snapshot_1d13f, internal_ZoneVector_Snapshot_67270,
+    ZoneUnorderedMap_4b2b, ZoneUnorderedMap_OpIndex_BaseData, ZoneUnorderedMap_i32_a6c2, ZoneVector,
+    ZoneVector_pair_OpIndex_OpIndex, internal_ZoneVector_Snapshot_67270,
 };
 
 impl WasmLoadEliminationAnalyzer {
@@ -111,7 +113,7 @@ impl WasmLoadEliminationAnalyzer {
                                 &raw mut (*this).block_to_snapshot_mapping_.base,
                                 Block::index(loop_1st_pred),
                             );
-                        SnapshotTable_bool::StartNewSnapshot(
+                        <SnapshotTable<bool>>::StartNewSnapshot(
                             &raw mut (*this).non_aliasing_objects_.base,
                             (*__Cr_optional_15d95::<WasmLoadEliminationAnalyzer_Snapshot>::__Cr_op_arrow_35013(
                                 &raw mut pred_snapshots,
@@ -624,17 +626,17 @@ impl WasmLoadEliminationAnalyzer {
         let mut key =
             SparseOpIndexSnapshotTable::<bool>::TryGetKeyFor(&raw const (*this).non_aliasing_objects_, op_idx);
         if key.base.base.base.base.base.__Cr_has_value_const_bef97()
-            && *SnapshotTable_bool::turboshaft_Get_T_const_c099d(
+            && *<SnapshotTable<bool>>::turboshaft_Get_T_const_c099d(
                 &raw const (*this).non_aliasing_objects_.base,
-                *__Cr_optional_15d95::<SnapshotTableKey_bool_NoKeyData>::__Cr_op_deref_67575(&raw mut key),
+                *optional_SnapshotTableKey_bool_NoKeyData::__Cr_op_deref_67575(&raw mut key),
             )
         {
             // A known non-aliasing object was passed as input to an operation that
             // could create aliases (such as a Call or Store), so we have to consider
             // going forward that this object could actually have aliases.
-            SnapshotTable_bool::Set_SnapshotTableKey_bool_NoKeyData(
+            <SnapshotTable<bool>>::Set_SnapshotTableKey_bool_NoKeyData(
                 &raw mut (*this).non_aliasing_objects_.base,
-                *__Cr_optional_15d95::<SnapshotTableKey_bool_NoKeyData>::__Cr_op_deref_67575(&raw mut key),
+                *optional_SnapshotTableKey_bool_NoKeyData::__Cr_op_deref_67575(&raw mut key),
                 false,
             );
         }
@@ -679,7 +681,7 @@ impl WasmLoadEliminationAnalyzer {
 
     pub unsafe fn FinishBlock(this: *mut Self, block: *const Block) {
         let a_1 = WasmLoadEliminationAnalyzer_Snapshot {
-            alias_snapshot: SnapshotTable_bool::turboshaft_Seal_94597(&raw mut (*this).non_aliasing_objects_.base),
+            alias_snapshot: <SnapshotTable<bool>>::turboshaft_Seal_94597(&raw mut (*this).non_aliasing_objects_.base),
             memory_snapshot: turboshaft_SnapshotTable_OpIndex_KeyData_219c9::turboshaft_Seal_6d017(
                 &raw mut (*this).memory_.base.base,
             ),
@@ -699,13 +701,13 @@ impl WasmLoadEliminationAnalyzer {
     /// modifications. If the snapshots are unchanged, we discard them and don't
     /// revisit the loop.
     pub unsafe fn SealAndDiscard(this: *mut Self) {
-        SnapshotTable_bool::turboshaft_Seal_94597(&raw mut (*this).non_aliasing_objects_.base);
+        <SnapshotTable<bool>>::turboshaft_Seal_94597(&raw mut (*this).non_aliasing_objects_.base);
         turboshaft_SnapshotTable_OpIndex_KeyData_219c9::turboshaft_Seal_6d017(&raw mut (*this).memory_.base.base);
     }
 
     pub unsafe fn StoreLoopSnapshotInForwardPredecessor(this: *mut Self, loop_header: *const Block) {
         let non_aliasing_snapshot =
-            SnapshotTable_bool::turboshaft_Seal_94597(&raw mut (*this).non_aliasing_objects_.base);
+            <SnapshotTable<bool>>::turboshaft_Seal_94597(&raw mut (*this).non_aliasing_objects_.base);
         let memory_snapshot =
             turboshaft_SnapshotTable_OpIndex_KeyData_219c9::turboshaft_Seal_6d017(&raw mut (*this).memory_.base.base);
         __Cr_optional_15d95::<WasmLoadEliminationAnalyzer_Snapshot>::__Cr_op_assign_T_444_c0b3f(
@@ -715,7 +717,7 @@ impl WasmLoadEliminationAnalyzer {
             ),
             WasmLoadEliminationAnalyzer_Snapshot { alias_snapshot: non_aliasing_snapshot, memory_snapshot },
         );
-        SnapshotTable_bool::StartNewSnapshot(
+        <SnapshotTable<bool>>::StartNewSnapshot(
             &raw mut (*this).non_aliasing_objects_.base,
             non_aliasing_snapshot,
             &NoChangeCallback { _empty: 0 },
@@ -741,7 +743,7 @@ impl WasmLoadEliminationAnalyzer {
     /// true if {block} is a loop that should be revisited.
     pub unsafe fn BeginBlock_0(this: *mut Self, block: *const Block) -> bool {
         // Collect the snapshots of all predecessors.
-        internal_ZoneVector_Snapshot_1d13f::internal_clear_b4641(&raw mut (*this).predecessor_alias_snapshots_);
+        ZoneVector::<SnapshotTable_Snapshot<bool>>::internal_clear_b4641(&raw mut (*this).predecessor_alias_snapshots_);
         internal_ZoneVector_Snapshot_67270::internal_clear_b4641(&raw mut (*this).predecessor_memory_snapshots_);
         let range_1 = Block::PredecessorsIterable(block);
         let mut begin_1 = range_1.begin();
@@ -766,7 +768,7 @@ impl WasmLoadEliminationAnalyzer {
                 // is, then it's fine: if the backedge of the outer-loop was more
                 // restrictive than its forward incoming edge, then the forward incoming
                 // edge of the inner loop should reflect this restriction.
-                internal_ZoneVector_Snapshot_1d13f::internal_push_back_T_8c5cf(
+                ZoneVector::<SnapshotTable_Snapshot<bool>>::internal_push_back_T_8c5cf(
                     &raw mut (*this).predecessor_alias_snapshots_,
                     &raw const (*__Cr_optional_15d95::<WasmLoadEliminationAnalyzer_Snapshot>::__Cr_op_arrow_35013(
                         &raw mut pred_snapshots,
@@ -791,7 +793,7 @@ impl WasmLoadEliminationAnalyzer {
         let merge_aliases = WasmLoadEliminationAnalyzer_BeginBlock_Lambda_672::<false> {
             loop_needs_revisit: &raw mut loop_needs_revisit,
         };
-        SnapshotTable_bool::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_00471(&raw mut (*this).non_aliasing_objects_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<bool, NoKeyData>>(&raw mut (*this).predecessor_alias_snapshots_).to_Vector_const_Snapshot(), &raw const merge_aliases, &NoChangeCallback { _empty: 0 });
+        <SnapshotTable<bool>>::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_00471(&raw mut (*this).non_aliasing_objects_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<bool>>(&raw mut (*this).predecessor_alias_snapshots_).to_Vector_const_Snapshot(), &raw const merge_aliases, &NoChangeCallback { _empty: 0 });
         // Merging for {memory_} means setting values to Invalid unless all
         // predecessors have the same value.
         // TODO(dmercadier): we could insert of Phis during the pass to merge existing
@@ -817,7 +819,7 @@ impl WasmLoadEliminationAnalyzer {
 
     pub unsafe fn BeginBlock_1(this: *mut Self, block: *const Block) -> bool {
         // Collect the snapshots of all predecessors.
-        internal_ZoneVector_Snapshot_1d13f::internal_clear_b4641(&raw mut (*this).predecessor_alias_snapshots_);
+        ZoneVector::<SnapshotTable_Snapshot<bool>>::internal_clear_b4641(&raw mut (*this).predecessor_alias_snapshots_);
         internal_ZoneVector_Snapshot_67270::internal_clear_b4641(&raw mut (*this).predecessor_memory_snapshots_);
         let range_1 = Block::PredecessorsIterable(block);
         let mut begin_1 = range_1.begin();
@@ -842,7 +844,7 @@ impl WasmLoadEliminationAnalyzer {
                 // is, then it's fine: if the backedge of the outer-loop was more
                 // restrictive than its forward incoming edge, then the forward incoming
                 // edge of the inner loop should reflect this restriction.
-                internal_ZoneVector_Snapshot_1d13f::internal_push_back_T_8c5cf(
+                ZoneVector::<SnapshotTable_Snapshot<bool>>::internal_push_back_T_8c5cf(
                     &raw mut (*this).predecessor_alias_snapshots_,
                     &raw const (*__Cr_optional_15d95::<WasmLoadEliminationAnalyzer_Snapshot>::__Cr_op_arrow_35013(
                         &raw mut pred_snapshots,
@@ -867,7 +869,7 @@ impl WasmLoadEliminationAnalyzer {
         let merge_aliases = WasmLoadEliminationAnalyzer_BeginBlock_Lambda_672::<true> {
             loop_needs_revisit: &raw mut loop_needs_revisit,
         };
-        SnapshotTable_bool::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_b851f(&raw mut (*this).non_aliasing_objects_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<bool, NoKeyData>>(&raw mut (*this).predecessor_alias_snapshots_).to_Vector_const_Snapshot(), &raw const merge_aliases, &NoChangeCallback { _empty: 0 });
+        <SnapshotTable<bool>>::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_b851f(&raw mut (*this).non_aliasing_objects_.base, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<bool>>(&raw mut (*this).predecessor_alias_snapshots_).to_Vector_const_Snapshot(), &raw const merge_aliases, &NoChangeCallback { _empty: 0 });
         // Merging for {memory_} means setting values to Invalid unless all
         // predecessors have the same value.
         // TODO(dmercadier): we could insert of Phis during the pass to merge existing
@@ -1008,7 +1010,7 @@ impl WasmLoadEliminationAnalyzer_BeginBlock_Lambda_672<false> {
     #[inline]
     pub unsafe fn turboshaft_call_SnapshotTableKey_bool_NoKeyData_Vector_const_bo_2ebd8(
         this: *const Self,
-        key: SnapshotTableKey_bool_NoKeyData,
+        key: SnapshotTableKey<bool, NoKeyData>,
         predecessors: base_Vector_d161b<bool>,
     ) -> bool {
         all_of_Vector_const_bool(predecessors)
@@ -1019,7 +1021,7 @@ impl WasmLoadEliminationAnalyzer_BeginBlock_Lambda_672<true> {
     #[inline]
     pub unsafe fn turboshaft_call_SnapshotTableKey_bool_NoKeyData_Vector_const_bo_f2069(
         this: *const Self,
-        key: SnapshotTableKey_bool_NoKeyData,
+        key: SnapshotTableKey<bool, NoKeyData>,
         predecessors: base_Vector_d161b<bool>,
     ) -> bool {
         if *predecessors.op_index(1) && !*predecessors.op_index(0) {
@@ -1749,7 +1751,7 @@ pub struct WasmLoadEliminationAnalyzer {
     /// {predecessor_alias_napshots_}, {predecessor_maps_snapshots_} and
     /// {predecessor_memory_snapshots_} are used as temporary vectors when starting
     /// to process a block. We store them as members to avoid reallocation.
-    pub predecessor_alias_snapshots_: internal_ZoneVector_Snapshot_1d13f,
+    pub predecessor_alias_snapshots_: ZoneVector<SnapshotTable_Snapshot<bool>>,
     pub predecessor_memory_snapshots_: internal_ZoneVector_Snapshot_67270,
     /// When figuring out whether a Phi change should cause a loop revisit, we
     /// need to temporarily store all loop Phis' previous replacements. This
@@ -1790,7 +1792,7 @@ impl WasmLoadEliminationAnalyzer {
         >::turboshaft_new_usize_Zone_ptr_b5543(
             Graph::block_count(graph) as usize, phase_zone
         );
-        (*this).predecessor_alias_snapshots_ = internal_ZoneVector_Snapshot_1d13f::new(phase_zone);
+        (*this).predecessor_alias_snapshots_ = ZoneVector::<SnapshotTable_Snapshot<bool>>::new(phase_zone);
         (*this).predecessor_memory_snapshots_ = internal_ZoneVector_Snapshot_67270::new(phase_zone);
         (*this).phi_replacements_backups_ = ZoneVector_pair_OpIndex_OpIndex::new(phase_zone);
     }
@@ -1804,7 +1806,7 @@ impl WasmLoadEliminationAnalyzer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmLoadEliminationAnalyzer_Snapshot {
-    pub alias_snapshot: SnapshotTable_Snapshot<bool, NoKeyData>,
+    pub alias_snapshot: SnapshotTable_Snapshot<bool>,
     pub memory_snapshot: SnapshotTable_Snapshot<OpIndex, KeyData>,
 }
 

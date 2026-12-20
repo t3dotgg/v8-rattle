@@ -16,7 +16,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_f0e2,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::platform::elapsed_timer::ElapsedTimer;
 use crate::src::base::platform::platform::OS;
@@ -147,11 +147,11 @@ pub static TimeDelta_ZeroMinMax_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_TimeDelta_ZeroMinMax_Test_test_info_() {
     *TimeDelta_ZeroMinMax_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2665);
-        string::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ZeroMinMax".as_ptr(),
@@ -161,7 +161,7 @@ pub unsafe fn start_TimeDelta_ZeroMinMax_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -500,11 +500,11 @@ pub static TimeDelta_MaxConversions_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_TimeDelta_MaxConversions_Test_test_info_() {
     *TimeDelta_MaxConversions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3a9a);
-        string::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MaxConversions".as_ptr(),
@@ -514,7 +514,7 @@ pub unsafe fn start_TimeDelta_MaxConversions_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -925,11 +925,11 @@ pub static TimeDelta_NumericOperators_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_TimeDelta_NumericOperators_Test_test_info_() {
     *TimeDelta_NumericOperators_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f0e2);
-        string::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NumericOperators".as_ptr(),
@@ -939,7 +939,7 @@ pub unsafe fn start_TimeDelta_NumericOperators_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1053,7 +1053,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1066,7 +1066,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
                             _of: std::marker::PhantomData,
                         },
                         138,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1090,7 +1090,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -1103,7 +1103,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
                             _of: std::marker::PhantomData,
                         },
                         139,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1129,7 +1129,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -1142,7 +1142,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
                             _of: std::marker::PhantomData,
                         },
                         143,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1166,7 +1166,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -1179,7 +1179,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
                             _of: std::marker::PhantomData,
                         },
                         144,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1203,7 +1203,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -1216,7 +1216,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
                             _of: std::marker::PhantomData,
                         },
                         145,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1240,7 +1240,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -1253,7 +1253,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
                             _of: std::marker::PhantomData,
                         },
                         146,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1277,7 +1277,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -1290,7 +1290,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
                             _of: std::marker::PhantomData,
                         },
                         147,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1314,7 +1314,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -1327,7 +1327,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
                             _of: std::marker::PhantomData,
                         },
                         148,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1354,7 +1354,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -1367,7 +1367,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
                             _of: std::marker::PhantomData,
                         },
                         153,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1393,7 +1393,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -1406,7 +1406,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
                             _of: std::marker::PhantomData,
                         },
                         156,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1432,7 +1432,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -1445,7 +1445,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
                             _of: std::marker::PhantomData,
                         },
                         160,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1471,7 +1471,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -1484,7 +1484,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
                             _of: std::marker::PhantomData,
                         },
                         163,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1510,7 +1510,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_53, Message);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_56, basic_string<i8>);
                     rt::temp!(t_55, AssertHelper);
                     Message::ctor(t_53.p());
                     let a_54 = t_53.live() as *const Message;
@@ -1523,7 +1523,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
                             _of: std::marker::PhantomData,
                         },
                         167,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_56.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1548,7 +1548,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_59, Message);
-                    rt::temp!(t_62, string);
+                    rt::temp!(t_62, basic_string<i8>);
                     rt::temp!(t_61, AssertHelper);
                     Message::ctor(t_59.p());
                     let a_60 = t_59.live() as *const Message;
@@ -1561,7 +1561,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
                             _of: std::marker::PhantomData,
                         },
                         170,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_62.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1587,7 +1587,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_65, Message);
-                    rt::temp!(t_68, string);
+                    rt::temp!(t_68, basic_string<i8>);
                     rt::temp!(t_67, AssertHelper);
                     Message::ctor(t_65.p());
                     let a_66 = t_65.live() as *const Message;
@@ -1600,7 +1600,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
                             _of: std::marker::PhantomData,
                         },
                         171,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_68.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1626,7 +1626,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_69, Message);
-                    rt::temp!(t_72, string);
+                    rt::temp!(t_72, basic_string<i8>);
                     rt::temp!(t_71, AssertHelper);
                     Message::ctor(t_69.p());
                     let a_70 = t_69.live() as *const Message;
@@ -1639,7 +1639,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
                             _of: std::marker::PhantomData,
                         },
                         172,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_72.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1665,7 +1665,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_73, Message);
-                    rt::temp!(t_76, string);
+                    rt::temp!(t_76, basic_string<i8>);
                     rt::temp!(t_75, AssertHelper);
                     Message::ctor(t_73.p());
                     let a_74 = t_73.live() as *const Message;
@@ -1678,7 +1678,7 @@ impl TimeDelta_DISABLED_Overflows_Test {
                             _of: std::marker::PhantomData,
                         },
                         173,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_76.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1817,11 +1817,11 @@ pub static TimeDelta_DISABLED_Overflows_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_TimeDelta_DISABLED_Overflows_Test_test_info_() {
     *TimeDelta_DISABLED_Overflows_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e6a2);
-        string::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DISABLED_Overflows".as_ptr(),
@@ -1831,7 +1831,7 @@ pub unsafe fn start_TimeDelta_DISABLED_Overflows_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2267,11 +2267,11 @@ pub static TimeDelta_FromAndIn_Test_test_info_: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_TimeDelta_FromAndIn_Test_test_info_() {
     *TimeDelta_FromAndIn_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1d01);
-        string::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TimeDelta".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FromAndIn".as_ptr(),
@@ -2281,7 +2281,7 @@ pub unsafe fn start_TimeDelta_FromAndIn_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2362,7 +2362,7 @@ impl Time_Max_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2375,7 +2375,7 @@ impl Time_Max_Test {
                             _of: std::marker::PhantomData,
                         },
                         215,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2478,11 +2478,11 @@ pub static Time_Max_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed(
 
 pub unsafe fn start_Time_Max_Test_test_info_() {
     *Time_Max_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_TestFactoryImpl_Time_Max_Test);
-        string::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Max".as_ptr(),
@@ -2492,7 +2492,7 @@ pub unsafe fn start_Time_Max_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2604,11 +2604,11 @@ pub static Time_MaxConversions_Test_test_info_: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_Time_MaxConversions_Test_test_info_() {
     *Time_MaxConversions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_64b7);
-        string::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MaxConversions".as_ptr(),
@@ -2618,7 +2618,7 @@ pub unsafe fn start_Time_MaxConversions_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2730,11 +2730,11 @@ pub static Time_JsTime_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zero
 
 pub unsafe fn start_Time_JsTime_Test_test_info_() {
     *Time_JsTime_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_TestFactoryImpl_Time_JsTime_Test);
-        string::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JsTime".as_ptr(),
@@ -2744,7 +2744,7 @@ pub unsafe fn start_Time_JsTime_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2825,7 +2825,7 @@ impl Time_Timespec_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2838,7 +2838,7 @@ impl Time_Timespec_Test {
                             _of: std::marker::PhantomData,
                         },
                         264,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2974,7 +2974,7 @@ impl Time_Timespec_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -2987,7 +2987,7 @@ impl Time_Timespec_Test {
                             _of: std::marker::PhantomData,
                         },
                         273,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3042,11 +3042,11 @@ pub static Time_Timespec_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::ze
 
 pub unsafe fn start_Time_Timespec_Test_test_info_() {
     *Time_Timespec_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1552);
-        string::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Timespec".as_ptr(),
@@ -3056,7 +3056,7 @@ pub unsafe fn start_Time_Timespec_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3138,7 +3138,7 @@ impl Time_Timeval_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3151,7 +3151,7 @@ impl Time_Timeval_Test {
                             _of: std::marker::PhantomData,
                         },
                         280,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3287,7 +3287,7 @@ impl Time_Timeval_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -3300,7 +3300,7 @@ impl Time_Timeval_Test {
                             _of: std::marker::PhantomData,
                         },
                         289,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3355,11 +3355,11 @@ pub static Time_Timeval_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zer
 
 pub unsafe fn start_Time_Timeval_Test_test_info_() {
     *Time_Timeval_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b033);
-        string::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Timeval".as_ptr(),
@@ -3369,7 +3369,7 @@ pub unsafe fn start_Time_Timeval_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3643,11 +3643,11 @@ pub static Time_NowResolution_Test_test_info_: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_Time_NowResolution_Test_test_info_() {
     *Time_NowResolution_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cc6b);
-        string::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Time".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NowResolution".as_ptr(),
@@ -3657,7 +3657,7 @@ pub unsafe fn start_Time_NowResolution_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3754,11 +3754,11 @@ pub static TimeTicks_NowResolution_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_TimeTicks_NowResolution_Test_test_info_() {
     *TimeTicks_NowResolution_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_09aa);
-        string::ctor_0(t_1.p(), c"TimeTicks".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TimeTicks".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NowResolution".as_ptr(),
@@ -3768,7 +3768,7 @@ pub unsafe fn start_TimeTicks_NowResolution_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3914,11 +3914,11 @@ pub static TimeTicks_IsMonotonic_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_TimeTicks_IsMonotonic_Test_test_info_() {
     *TimeTicks_IsMonotonic_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8024);
-        string::ctor_0(t_1.p(), c"TimeTicks".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TimeTicks".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsMonotonic".as_ptr(),
@@ -3928,7 +3928,7 @@ pub unsafe fn start_TimeTicks_IsMonotonic_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4198,11 +4198,11 @@ pub static ElapsedTimer_StartStop_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_ElapsedTimer_StartStop_Test_test_info_() {
     *ElapsedTimer_StartStop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b425);
-        string::ctor_0(t_1.p(), c"ElapsedTimer".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ElapsedTimer".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StartStop".as_ptr(),
@@ -4212,7 +4212,7 @@ pub unsafe fn start_ElapsedTimer_StartStop_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4512,11 +4512,11 @@ pub static ElapsedTimer_StartStopArgs_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_ElapsedTimer_StartStopArgs_Test_test_info_() {
     *ElapsedTimer_StartStopArgs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3400);
-        string::ctor_0(t_1.p(), c"ElapsedTimer".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ElapsedTimer".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StartStopArgs".as_ptr(),
@@ -4526,7 +4526,7 @@ pub unsafe fn start_ElapsedTimer_StartStopArgs_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4779,11 +4779,11 @@ pub static ThreadTicks_ThreadNow_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_ThreadTicks_ThreadNow_Test_test_info_() {
     *ThreadTicks_ThreadNow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ff42_cff42);
-        string::ctor_0(t_1.p(), c"ThreadTicks".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadTicks".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ThreadNow".as_ptr(),
@@ -4793,7 +4793,7 @@ pub unsafe fn start_ThreadTicks_ThreadNow_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/time-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

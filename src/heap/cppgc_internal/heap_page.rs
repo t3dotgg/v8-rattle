@@ -5,10 +5,10 @@
 // From src/heap/cppgc-internal/heap-page.cc, src/heap/cppgc-internal/heap-page.h
 
 use crate::include::cppgc::internal::base_page_handle::BasePageHandle;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_usize};
 use crate::lib::__atomic::fence::atomic_thread_fence;
 use crate::lib::__atomic::memory_order::{memory_order_relaxed, memory_order_seq_cst};
-use crate::lib::__memory::unique_ptr::unique_ptr_SlotSet_SlotSetDeleter;
+use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_b539b;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::RoundUp_usize;
 use crate::src::copies::base::logging::CmpLTImpl_const_void_ptr_const_u8_ptr;
@@ -165,9 +165,9 @@ impl BasePage {
     }
 
     pub unsafe fn AllocateSlotSet(this: *mut Self) {
-        unique_ptr_SlotSet_SlotSetDeleter::op_assign_unique_ptr_SlotSet_SlotSetDeleter_ref(
+        <__Cr_unique_ptr_b539b<SlotSet, BasePage_SlotSetDeleter>>::op_assign_unique_ptr_SlotSet_SlotSetDeleter_ref(
             &raw mut (*this).slot_set_,
-            &mut rt::scoped(unique_ptr_SlotSet_SlotSetDeleter::new_T_T_176(
+            &mut rt::scoped(<__Cr_unique_ptr_b539b<SlotSet, BasePage_SlotSetDeleter>>::new_T_T_176(
                 BasicSlotSet::<4>::Allocate(BasicSlotSet::<4>::BucketsForSize(Self::AllocatedSize(this)))
                     as *mut SlotSet,
                 BasePage_SlotSetDeleter { page_size_: Self::AllocatedSize(this) },
@@ -185,7 +185,7 @@ impl BasePage_SlotSetDeleter {
 
 impl BasePage {
     pub unsafe fn ResetSlotSet(this: *mut Self) {
-        unique_ptr_SlotSet_SlotSetDeleter::reset_SlotSet_ptr(
+        <__Cr_unique_ptr_b539b<SlotSet, BasePage_SlotSetDeleter>>::reset_SlotSet_ptr(
             &raw mut (*this).slot_set_,
             std::ptr::null_mut::<SlotSet>(),
         );
@@ -196,12 +196,12 @@ impl BasePage {
         (*this).space_ = space;
         (*this).type_ = type_;
         (*this).contains_young_objects_ = false;
-        (*this).slot_set_ = unique_ptr_SlotSet_SlotSetDeleter::new_T_T_176(
+        (*this).slot_set_ = <__Cr_unique_ptr_b539b<SlotSet, BasePage_SlotSetDeleter>>::new_T_T_176(
             std::ptr::null_mut::<SlotSet>(),
             BasePage_SlotSetDeleter { page_size_: 0 },
         );
         (*this).discarded_memory_ = 0;
-        (*this).marked_bytes_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).marked_bytes_ = atomic_usize::__Cr_new_T_c444d(0);
     }
 
     pub unsafe fn ChangeOwner(this: *mut Self, space: *mut BaseSpace) { (*this).space_ = space; }
@@ -348,15 +348,15 @@ pub struct BasePage {
     pub space_: *mut BaseSpace,
     pub type_: BasePage_PageType,
     pub contains_young_objects_: bool,
-    pub slot_set_: unique_ptr_SlotSet_SlotSetDeleter,
+    pub slot_set_: __Cr_unique_ptr_b539b<SlotSet, BasePage_SlotSetDeleter>,
     pub discarded_memory_: usize,
-    pub marked_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub marked_bytes_: atomic_usize,
 }
 
 impl BasePage {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        unique_ptr_SlotSet_SlotSetDeleter::__Cr_dtor_72191(&raw mut (*this).slot_set_);
+        <__Cr_unique_ptr_b539b<SlotSet, BasePage_SlotSetDeleter>>::__Cr_dtor_72191(&raw mut (*this).slot_set_);
     }
 
     #[inline]
@@ -399,12 +399,16 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn ResetMarkedBytes(this: *mut Self, new_value: usize) {
-        __atomic_base_usize_0::store(&raw mut (*this).marked_bytes_.base.base, new_value, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<usize>>::store(
+            &raw mut (*this).marked_bytes_.base.base,
+            new_value,
+            memory_order_relaxed,
+        );
     }
 
     #[inline]
     pub unsafe fn marked_bytes(this: *const Self) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).marked_bytes_.base.base,
             memory_order_relaxed,
         )

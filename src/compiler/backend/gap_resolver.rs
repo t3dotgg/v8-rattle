@@ -46,8 +46,8 @@ pub unsafe fn WiderGpRepresentation(
 
 impl GapResolver {
     pub unsafe fn Resolve(this: *mut Self, moves: *mut ParallelMove) {
-        let mut source_kinds = EnumSet::<u8, u8>::base_new_eaa76();
-        let mut destination_kinds = EnumSet::<u8, u8>::base_new_eaa76();
+        let mut source_kinds = <EnumSet<u8>>::base_new_eaa76();
+        let mut destination_kinds = <EnumSet<u8>>::base_new_eaa76();
         // Remove redundant moves, collect source kinds and destination kinds to
         // detect simple non-overlapping moves, and collect FP move representations if
         // aliasing is non-simple.
@@ -64,11 +64,8 @@ impl GapResolver {
                 continue;
             }
             i = i.wrapping_add(1);
-            EnumSet::<u8, u8>::Add_MoveOperandKind(&raw mut source_kinds, GetKind(MoveOperands::source(move_)));
-            EnumSet::<u8, u8>::Add_MoveOperandKind(
-                &raw mut destination_kinds,
-                GetKind(MoveOperands::destination(move_)),
-            );
+            <EnumSet<u8>>::Add_MoveOperandKind(&raw mut source_kinds, GetKind(MoveOperands::source(move_)));
+            <EnumSet<u8>>::Add_MoveOperandKind(&raw mut destination_kinds, GetKind(MoveOperands::destination(move_)));
         }
         if nmoves != ZoneVector::<*mut MoveOperands>::size(moves as *const ZoneVector<*mut MoveOperands>) {
             ZoneVector::<*mut MoveOperands>::internal_resize_usize_c82b9(

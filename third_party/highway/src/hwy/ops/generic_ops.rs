@@ -118,7 +118,7 @@ pub unsafe fn ReduceSum_Simd_u16_8_0(d: Simd<u16, 8>, v: Vec128<u16, 8>) -> u16 
 // ------------------------------ SumsOf2
 
 #[inline(always)]
-pub unsafe fn SumsOf2_UnsignedTag_1_Vec128_u8_16(p1: SizeTag<0>, p2: SizeTag<1>, v: Vec128<u8, 16>) -> Vec128<u16, 8> {
+pub unsafe fn SumsOf2_UnsignedTag_1_Vec128_u8_16(p1: SizeTag<0>, p2: SizeTag<1>, v: Vec128<u8>) -> Vec128<u16, 8> {
     let dw = rt::room!(Simd<u16, 8>);
     Add_Vec128_u16_8(PromoteEvenTo_Simd_u16_8_0_3f27(dw, v), PromoteOddTo_Simd_u16_8_0_8043(dw, v))
 }
@@ -130,7 +130,7 @@ pub unsafe fn SumsOf2_UnsignedTag_2_Vec128_u16_8(p1: SizeTag<0>, p2: SizeTag<2>,
 }
 
 #[inline(always)]
-pub unsafe fn SumsOf2_Vec128_u8_16(v: Vec128<u8, 16>) -> Vec128<u16, 8> {
+pub unsafe fn SumsOf2_Vec128_u8_16(v: Vec128<u8>) -> Vec128<u16, 8> {
     SumsOf2_UnsignedTag_1_Vec128_u8_16(TypeTag::<0>(), rt::zeroed!(SizeTag<1>), v)
 }
 
@@ -151,19 +151,19 @@ pub unsafe fn Add_Vec128_u32_4(a: Vec128<u32, 4>, b: Vec128<u32, 4>) -> Vec128<u
 pub unsafe fn Add_Vec128_u16_8(a: Vec128<u16, 8>, b: Vec128<u16, 8>) -> Vec128<u16, 8> { op_add_8(a, b) }
 
 #[inline(always)]
-pub unsafe fn Sub_Vec128_u8_16(a: Vec128<u8, 16>, b: Vec128<u8, 16>) -> Vec128<u8, 16> { op_sub_16(a, b) }
+pub unsafe fn Sub_Vec128_u8_16(a: Vec128<u8>, b: Vec128<u8>) -> Vec128<u8> { op_sub_16(a, b) }
 
 #[inline(always)]
 pub unsafe fn Sub_Vec128_u16_8(a: Vec128<u16, 8>, b: Vec128<u16, 8>) -> Vec128<u16, 8> { op_sub_8(a, b) }
 
 #[inline(always)]
-pub unsafe fn Eq_Vec128_u8_16(a: Vec128<u8, 16>, b: Vec128<u8, 16>) -> Mask128<u8, 16> { op_eq_16(a, b) }
+pub unsafe fn Eq_Vec128_u8_16(a: Vec128<u8>, b: Vec128<u8>) -> Mask128<u8> { op_eq_16(a, b) }
 
 #[inline(always)]
 pub unsafe fn Eq_Vec128_u16_8(a: Vec128<u16, 8>, b: Vec128<u16, 8>) -> Mask128<u16, 8> { op_eq_8(a, b) }
 
 #[inline(always)]
-pub unsafe fn Lt_Vec128_u8_16(a: Vec128<u8, 16>, b: Vec128<u8, 16>) -> Mask128<u8, 16> { op_lt_u8_16(a, b) }
+pub unsafe fn Lt_Vec128_u8_16(a: Vec128<u8>, b: Vec128<u8>) -> Mask128<u8> { op_lt_u8_16(a, b) }
 
 #[inline(always)]
 pub unsafe fn Lt_Vec128_u16_8(a: Vec128<u16, 8>, b: Vec128<u16, 8>) -> Mask128<u16, 8> { op_lt_u16_8(a, b) }
@@ -172,4 +172,4 @@ pub unsafe fn Lt_Vec128_u16_8(a: Vec128<u16, 8>, b: Vec128<u16, 8>) -> Mask128<u
 pub unsafe fn Gt_Vec128_u16_8(a: Vec128<u16, 8>, b: Vec128<u16, 8>) -> Mask128<u16, 8> { op_gt_u16_8(a, b) }
 
 #[inline(always)]
-pub unsafe fn Ge_Vec128_i8_16(a: Vec128<i8, 16>, b: Vec128<i8, 16>) -> Mask128<i8, 16> { op_ge_i8_16(a, b) }
+pub unsafe fn Ge_Vec128_i8_16(a: Vec128<i8>, b: Vec128<i8>) -> Mask128<i8> { op_ge_i8_16(a, b) }

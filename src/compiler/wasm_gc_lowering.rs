@@ -37,12 +37,13 @@ use crate::src::compiler::wasm_graph_assembler::{ObjectAccessForGCStores, WasmGr
 use crate::src::compiler::write_barrier_kind::{kFullWriteBarrier, kNoWriteBarrier};
 use crate::src::execution::isolate_data::IsolateData;
 use crate::src::flags::flags::v8_flags;
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::instance_type::{
     kConsStringTag, kExternalStringTag, kIsIndirectStringMask, kSeqStringTag, kStringEncodingMask,
     kStringRepresentationMask, kThinStringTag, kUncachedExternalStringMask,
 };
 use crate::src::objects::map::Map;
+use crate::src::objects::objects::Object;
 use crate::src::roots::roots::{RootIndex, root_index};
 use crate::src::trap_handler::trap_handler::IsTrapHandlerEnabled;
 use crate::src::wasm::struct_types::{ArrayType, StructType, StructTypeBase};
@@ -54,7 +55,7 @@ use crate::src::wasm::wasm_constants::{
 };
 use crate::src::wasm::wasm_module::{GetSubtypingDepth, WasmModule};
 use crate::src::wasm::wasm_objects::{
-    WasmArray, WasmCustomMap, WasmCustomMapWrapper, WasmTrustedInstanceData, WasmTypeInfo,
+    WasmArray, WasmCustomMap, WasmCustomMapWrapper, WasmStruct, WasmTrustedInstanceData, WasmTypeInfo,
 };
 use crate::src::wasm::wasm_subtyping::IsSubtypeOf_ValueType_ValueType_WasmModule_ptr;
 use rt::offset_of;
@@ -800,6 +801,8 @@ impl WasmGCLowering {
                         node,
                     );
                 } else {
+                    const { assert!(WasmStruct::kHeaderSize > kTaggedSize) };
+                    const { assert!(WasmCustomMap::kHeaderSize > kTaggedSize) };
                     let trap_null = GraphAssembler::LoadTrapOnNull(
                         &raw mut (*this).gasm_.base,
                         MachineType::Int32(),
@@ -878,7 +881,7 @@ impl WasmGCLowering {
             &raw mut (*this).gasm_,
             MachineType::TaggedPointer(),
             maps_list,
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(type_index)
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(type_index)
                 .wrapping_sub(kHeapObjectTag),
         ))
     }
@@ -1106,7 +1109,7 @@ impl WasmGCLowering {
             WasmGraphAssembler::CallBuiltin_Node_ptr(
                 &raw mut (*this).gasm_,
                 builtin::WasmExternConvertAny,
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+                <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
                 object,
             ),
         );
@@ -1423,7 +1426,7 @@ impl WasmGCLowering {
             WasmGraphAssembler::CallBuiltin_Node_ptr(
                 &raw mut (*this).gasm_,
                 builtin::WasmStringAsWtf16,
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+                <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
                 str_,
             ),
         );
@@ -1660,6 +1663,7 @@ impl WasmGCLowering {
             )
             .to_Node_ptr();
             // Char width shift is 1 - (is_onebyte).
+            const { assert!(kStringEncodingMask == 1 << 3) };
             let charwidth_shift = GraphAssembler::Int32Sub(
                 &raw mut (*this).gasm_.base,
                 GraphAssembler::Int32Constant(&raw mut (*this).gasm_.base, 1),

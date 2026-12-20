@@ -45,7 +45,7 @@ use crate::src::base::bits::{CountLeadingZeros32, SignedAddOverflow32, SignedMul
 use crate::src::base::container_utils::{contains_Vector_const_MapRef_MapRef, contains_ZoneCompactSet_MapRef_MapRef};
 use crate::src::base::discriminated_union::DiscriminatedUnion_FrameType_93eb;
 use crate::src::base::enum_set::EnumSet;
-use crate::src::base::functional::function_ref::{FunctionRef, base_FunctionRef_fn_a673f};
+use crate::src::base::functional::function_ref::{FunctionRef, base_FunctionRef_fn_a673f, base_FunctionRef_fn_dc16f};
 use crate::src::base::hashing::base_hash_value_T_296_dce81;
 use crate::src::base::ieee754::{
     acos, acosh, asin, asinh, atan, atan2, atanh, cbrt, cos, cosh, exp, expm1, log, log10, log1p, log2, sin, sinh, tan,
@@ -445,7 +445,7 @@ use crate::src::maglev::maglev_ir::{
     store_tagged_mode, string_equal_input_mode, tribool, use_representation, value_representation,
     virtual_object_for_each_slot_iteration_mode,
 };
-use crate::src::maglev::maglev_kna_map::KnaMap_ValueNode_ptr_ValueNode_ptr;
+use crate::src::maglev::maglev_kna_map::maglev_KnaMap_0a1cf;
 use crate::src::maglev::maglev_kna_processor::RecomputeKnownNodeAspectsProcessor;
 use crate::src::maglev::maglev_known_node_aspects::{
     KnownMapsMerger, KnownNodeAspects, KnownNodeAspects_AddExpression_04e8_op, KnownNodeAspects_AddExpression_0633_op,
@@ -598,9 +598,9 @@ use crate::src::objects::elements_kind::{
     ElementsKind, HOLEY_DOUBLE_ELEMENTS, HOLEY_ELEMENTS, HOLEY_SMI_ELEMENTS, IsDoubleElementsKind, IsHoleyElementsKind,
     PACKED_DOUBLE_ELEMENTS, PACKED_ELEMENTS, PACKED_SMI_ELEMENTS, UnionElementsKindUptoSize,
 };
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase_FixedDoubleArray_f64, kMaxLength};
+use crate::src::objects::fixed_primitive_array::{FixedDoubleArray, PrimitiveArrayBase, kMaxLength};
 use crate::src::objects::function_kind::IsDerivedConstructor;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{HeapObject, IsHeapNumber, IsOddball};
@@ -692,7 +692,7 @@ impl<BaseT: Copy, T: Copy> MaglevReducer_LazyDeoptFrameScope<BaseT, T> {
     pub unsafe fn data(this: *const Self) -> *const DiscriminatedUnion_FrameType_93eb { &raw const (*this).data_ }
 }
 
-impl MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder> {
     pub unsafe fn ctor_MaglevReducer_MaglevGraphBuilder_ptr(
         this: *mut Self,
         reducer: *mut MaglevReducer_MaglevGraphBuilder,
@@ -725,7 +725,7 @@ impl MaglevReducer_LazyDeoptFrameScope<MaglevGraphOptimizer, Subgraph_MaglevGrap
     }
 }
 
-impl MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder> {
     pub unsafe fn ctor(
         this: *mut Self,
         reducer: *mut MaglevReducer_MaglevGraphBuilder,
@@ -942,10 +942,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     pub unsafe fn AddNewNode_6f11(
         this: *mut Self,
         input_count: usize,
-        post_create_input_initializer: *mut MaglevReducer_BuildCallKnownJSFunction_Lambda<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        post_create_input_initializer: *mut MaglevReducer_BuildCallKnownJSFunction_Lambda<MaglevGraphBuilder>,
         args: *mut StrongAlias<JSDispatchHandleAliasTag, u32>,
         args_4: *mut SharedFunctionInfoRef,
         args_5: *mut *mut ValueNode,
@@ -967,7 +964,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             args_9,
             args_10,
         );
-        if MaglevReducer_BuildCallKnownJSFunction_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_CallKnownJSFunction_ptr_const_9fac5(post_create_input_initializer, node).base.IsDoneWithAbort() {
+        if <MaglevReducer_BuildCallKnownJSFunction_Lambda<MaglevGraphBuilder>>::maglev_call_CallKnownJSFunction_ptr_const_9fac5(post_create_input_initializer, node).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort();
         }
         ReduceResult::new_Node_ptr(
@@ -31092,7 +31089,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         builtin_name: *const i8,
         args: *mut CallArguments,
-        Reducer: MaglevReducer_TryReduceArrayPrototypeAt_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        Reducer: MaglevReducer_TryReduceArrayPrototypeAt_Lambda<MaglevGraphBuilder>,
     ) -> MaybeReduceResult {
         if !Self::CanSpeculateCall(this) {
             return MaybeReduceResult::new();
@@ -31249,7 +31246,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort().base;
         }
         let elements = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
-        let res = MaglevReducer_TryReduceArrayPrototypeAt_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_ElementsKind_ValueNode_ptr_ValueNode_ptr_const_6cc38(&raw const Reducer, elements_kind, elements, length);
+        let res = <MaglevReducer_TryReduceArrayPrototypeAt_Lambda<MaglevGraphBuilder>>::maglev_call_ElementsKind_ValueNode_ptr_ValueNode_ptr_const_6cc38(&raw const Reducer, elements_kind, elements, length);
         res.base
     }
 
@@ -31257,7 +31254,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         builtin_name: *const i8,
         args: *mut CallArguments,
-        mut Reducer: MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        mut Reducer: MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphBuilder>,
     ) -> MaybeReduceResult {
         Self::maglev_TryWithFastArrayElements_Lambda_i8_ptr_CallArguments_ref_Lambda_1066_88ac6(
             this,
@@ -31275,7 +31272,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         builtin_name: *const i8,
         args: *mut CallArguments,
-        mut Reducer: MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        mut Reducer: MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphBuilder>,
     ) -> MaybeReduceResult {
         Self::maglev_TryWithFastArrayElements_Lambda_i8_ptr_CallArguments_ref_Lambda_1066_4e476(
             this,
@@ -32319,7 +32316,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                     let float64_value = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
                     // Number->Float64 conversions are exact alternatives, so they can
                     // also become the canonical float64_alternative.
-                    return ReduceResult::new_Node_ptr(MaglevReducer_GetFloat64ForToNumber_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_ValueNode_ptr_const_c5149(&raw const set_float64_alternative, float64_value) as *mut Node);
+                    return ReduceResult::new_Node_ptr(<MaglevReducer_GetFloat64ForToNumber_Lambda<MaglevGraphBuilder>>::maglev_call_ValueNode_ptr_const_c5149(&raw const set_float64_alternative, float64_value) as *mut Node);
                 }
                 // NumberOrOddball->Float64 conversions are not exact alternatives, since
                 // they lose the information that this is an oddball, so they can only
@@ -32327,9 +32324,9 @@ impl MaglevReducer_MaglevGraphBuilder {
                 // (and therefore not oddball).
                 return Self::maglev_BuildNumberOrOddballToFloat64_ValueNode_ptr_NodeType_01682(this, value, narrowed_input_type);
             }
-            value_representation::kInt32 => return ReduceResult::new_Node_ptr(MaglevReducer_GetFloat64ForToNumber_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_ValueNode_ptr_const_c5149(&raw const set_float64_alternative, Self::maglev_AddNewNodeNoInputConversion_ChangeInt32ToFloat64_initializer_list_ValueNode_ptr_184_68431(this, initializer_list::<*mut ValueNode> { __begin_: &[value] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode) as *mut Node),
-            value_representation::kUint32 => return ReduceResult::new_Node_ptr(MaglevReducer_GetFloat64ForToNumber_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_ValueNode_ptr_const_c5149(&raw const set_float64_alternative, Self::maglev_AddNewNodeNoInputConversion_ChangeUint32ToFloat64_initializer_list_ValueNode_ptr_184_dc067(this, initializer_list::<*mut ValueNode> { __begin_: &[value] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode) as *mut Node),
-            value_representation::kIntPtr => return ReduceResult::new_Node_ptr(MaglevReducer_GetFloat64ForToNumber_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_ValueNode_ptr_const_c5149(&raw const set_float64_alternative, Self::maglev_AddNewNodeNoInputConversion_ChangeIntPtrToFloat64_initializer_list_ValueNode_ptr_184_e30a9(this, initializer_list::<*mut ValueNode> { __begin_: &[value] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode) as *mut Node),
+            value_representation::kInt32 => return ReduceResult::new_Node_ptr(<MaglevReducer_GetFloat64ForToNumber_Lambda<MaglevGraphBuilder>>::maglev_call_ValueNode_ptr_const_c5149(&raw const set_float64_alternative, Self::maglev_AddNewNodeNoInputConversion_ChangeInt32ToFloat64_initializer_list_ValueNode_ptr_184_68431(this, initializer_list::<*mut ValueNode> { __begin_: &[value] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode) as *mut Node),
+            value_representation::kUint32 => return ReduceResult::new_Node_ptr(<MaglevReducer_GetFloat64ForToNumber_Lambda<MaglevGraphBuilder>>::maglev_call_ValueNode_ptr_const_c5149(&raw const set_float64_alternative, Self::maglev_AddNewNodeNoInputConversion_ChangeUint32ToFloat64_initializer_list_ValueNode_ptr_184_dc067(this, initializer_list::<*mut ValueNode> { __begin_: &[value] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode) as *mut Node),
+            value_representation::kIntPtr => return ReduceResult::new_Node_ptr(<MaglevReducer_GetFloat64ForToNumber_Lambda<MaglevGraphBuilder>>::maglev_call_ValueNode_ptr_const_c5149(&raw const set_float64_alternative, Self::maglev_AddNewNodeNoInputConversion_ChangeIntPtrToFloat64_initializer_list_ValueNode_ptr_184_e30a9(this, initializer_list::<*mut ValueNode> { __begin_: &[value] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode) as *mut Node),
             value_representation::kHoleyFloat64 => {
                 if NodeTypeIs(assumed_input_type, node_type::kNumberOrBoolean, node_type_is_variant::kAllowNone) {
                     // Number->Float64 conversions are exact alternatives, so they can
@@ -32337,7 +32334,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                     // representation can represent undefined but no other oddballs, so
                     // booleans cannot occur here and kNumberOrBoolean can be grouped with
                     // kNumber.
-                    return ReduceResult::new_Node_ptr(MaglevReducer_GetFloat64ForToNumber_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_ValueNode_ptr_const_c5149(&raw const set_float64_alternative, Self::maglev_AddNewNodeNoInputConversion_CheckedHoleyFloat64ToFloat64_initializer_list_ValueNode_ptr_184_8edb8(this, initializer_list::<*mut ValueNode> { __begin_: &[value] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode) as *mut Node);
+                    return ReduceResult::new_Node_ptr(<MaglevReducer_GetFloat64ForToNumber_Lambda<MaglevGraphBuilder>>::maglev_call_ValueNode_ptr_const_c5149(&raw const set_float64_alternative, Self::maglev_AddNewNodeNoInputConversion_CheckedHoleyFloat64ToFloat64_initializer_list_ValueNode_ptr_184_8edb8(this, initializer_list::<*mut ValueNode> { __begin_: &[value] as *const [*mut ValueNode; 1] as *const *mut ValueNode, __size_: 1 }) as *mut ValueNode) as *mut Node);
                 }
                 // NumberOrOddball->Float64 conversions are not exact alternatives,
                 // since they lose the information that this is an oddball, so they
@@ -32821,7 +32818,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 return MaybeReduceResult::new();
             }
         }
-        let mut offset = TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(index);
+        let mut offset = <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(index);
         MaybeReduceResult::new_Node_ptr(Self::AddNewNodeNoInputConversion_LoadTaggedField_30c1(
             this,
             initializer_list::<*mut ValueNode> {
@@ -33827,8 +33824,8 @@ impl MaglevReducer_MaglevGraphBuilder {
                 );
                 let _args = rt::guard(args);
                 let call_result: *mut ValueNode = {
-                    rt::local!(continuation_scope, MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>);
-                    MaglevReducer_LazyDeoptFrameScope::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::ctor(
+                    rt::local!(continuation_scope, MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder>);
+                    <MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder>>::ctor(
                         continuation_scope,
                         this,
                         context,
@@ -34534,7 +34531,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         mut tagged_receiver: *mut ValueNode,
         mut tagged_new_target: *mut ValueNode,
         mut arg_count: i32,
-        mut get_arg: FunctionRef<unsafe fn(usize, i32) -> ReduceResult>,
+        mut get_arg: base_FunctionRef_fn_dc16f,
         feedback_source: *const FeedbackSource,
     ) -> ReduceResult {
         let can_inline_js_to_wasm_wrapper = Self::CanInlineJSToWasmWrapper(this, dispatch_handle);
@@ -34918,49 +34915,49 @@ impl MaglevReducer_MaglevGraphBuilder {
         };
         match literal {
             test_type_of_flags_literal_flag::kNumber => {
-                return MaglevReducer_TryFoldTestTypeOf_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::call(
+                return <MaglevReducer_TryFoldTestTypeOf_Lambda<MaglevGraphBuilder>>::call(
                     &raw const check_type,
                     node_type::kNumber,
                     node_type::kNumber,
                 );
             }
             test_type_of_flags_literal_flag::kString => {
-                return MaglevReducer_TryFoldTestTypeOf_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::call(
+                return <MaglevReducer_TryFoldTestTypeOf_Lambda<MaglevGraphBuilder>>::call(
                     &raw const check_type,
                     node_type::kString,
                     node_type::kString,
                 );
             }
             test_type_of_flags_literal_flag::kSymbol => {
-                return MaglevReducer_TryFoldTestTypeOf_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::call(
+                return <MaglevReducer_TryFoldTestTypeOf_Lambda<MaglevGraphBuilder>>::call(
                     &raw const check_type,
                     node_type::kSymbol,
                     node_type::kSymbol,
                 );
             }
             test_type_of_flags_literal_flag::kBoolean => {
-                return MaglevReducer_TryFoldTestTypeOf_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::call(
+                return <MaglevReducer_TryFoldTestTypeOf_Lambda<MaglevGraphBuilder>>::call(
                     &raw const check_type,
                     node_type::kBoolean,
                     node_type::kBoolean,
                 );
             }
             test_type_of_flags_literal_flag::kBigInt => {
-                return MaglevReducer_TryFoldTestTypeOf_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::call(
+                return <MaglevReducer_TryFoldTestTypeOf_Lambda<MaglevGraphBuilder>>::call(
                     &raw const check_type,
                     node_type::kBigInt,
                     node_type::kBigInt,
                 );
             }
             test_type_of_flags_literal_flag::kUndefined => {
-                return MaglevReducer_TryFoldTestTypeOf_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::call(
+                return <MaglevReducer_TryFoldTestTypeOf_Lambda<MaglevGraphBuilder>>::call(
                     &raw const check_type,
                     node_type::kUndefined,
                     UnionType(node_type::kUndefined, node_type::kJSReceiver),
                 );
             }
             test_type_of_flags_literal_flag::kFunction => {
-                return MaglevReducer_TryFoldTestTypeOf_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::call(
+                return <MaglevReducer_TryFoldTestTypeOf_Lambda<MaglevGraphBuilder>>::call(
                     &raw const check_type,
                     node_type::kJSFunction,
                     node_type::kCallable,
@@ -35078,10 +35075,7 @@ impl MaglevReducer_MaglevGraphBuilder {
     /// TODO(victorgomes): Support DoneWithoutValue.
     pub unsafe fn maglev_Select_Lambda_Lambda_FunctionRef_fn_FunctionRef_fn_4316_ee2bb(
         this: *mut Self,
-        cond: maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_2e773<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        cond: maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_2e773<MaglevGraphBuilder>,
         if_true: FunctionRef<unsafe fn(usize) -> ReduceResult>,
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
@@ -35093,14 +35087,12 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Subgraph_MaglevGraphBuilder,
             >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
-        let mut builder =
-            MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
-        let br = maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_2e773::<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >::maglev_call_BranchBuilder_BranchBuilder_ref_const_1310_929fe(
-            &raw const cond, &raw mut builder
+        let mut builder = <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::new(
+            sg,
+            branch_type::kBranchIfFalse,
+            &raw mut else_branch,
         );
+        let br = <maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_2e773<MaglevGraphBuilder>>::maglev_call_BranchBuilder_BranchBuilder_ref_const_1310_929fe(&raw const cond, &raw mut builder);
         match br {
             branch_result::kAbort => return ReduceResult::DoneWithAbort(),
             branch_result::kAlwaysTrue => return if_true.call(),
@@ -35114,9 +35106,16 @@ impl MaglevReducer_MaglevGraphBuilder {
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
         if t.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, t.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                t.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
         MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
             sg as *mut MaglevGraphBuilder_MaglevSubGraphBuilder,
             &raw mut else_branch,
@@ -35127,24 +35126,28 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort();
         }
         if f.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, f.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                f.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
-        if SubgraphBase_3fd1::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done)
-            .base
-            .IsDoneWithAbort()
-        {
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
+        if <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort();
         }
-        ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(&raw const (*sg).base.base, v) as *mut Node)
+        ReduceResult::new_Node_ptr(<SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::get(
+            &raw const (*sg).base.base,
+            v,
+        ) as *mut Node)
     }
 
     pub unsafe fn maglev_Select_Lambda_Lambda_FunctionRef_fn_FunctionRef_fn_4316_7a9c8(
         this: *mut Self,
-        cond: MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1324<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        cond: MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1324<MaglevGraphBuilder>,
         if_true: FunctionRef<unsafe fn(usize) -> ReduceResult>,
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
@@ -35156,14 +35159,12 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Subgraph_MaglevGraphBuilder,
             >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
-        let mut builder =
-            MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
-        let br = MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1324::<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >::maglev_call_BranchBuilder_BranchBuilder_ref_const_1324_1e0d8(
-            &raw const cond, &raw mut builder
+        let mut builder = <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::new(
+            sg,
+            branch_type::kBranchIfFalse,
+            &raw mut else_branch,
         );
+        let br = <MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1324<MaglevGraphBuilder>>::maglev_call_BranchBuilder_BranchBuilder_ref_const_1324_1e0d8(&raw const cond, &raw mut builder);
         match br {
             branch_result::kAbort => return ReduceResult::DoneWithAbort(),
             branch_result::kAlwaysTrue => return if_true.call(),
@@ -35177,9 +35178,16 @@ impl MaglevReducer_MaglevGraphBuilder {
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
         if t.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, t.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                t.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
         MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
             sg as *mut MaglevGraphBuilder_MaglevSubGraphBuilder,
             &raw mut else_branch,
@@ -35190,24 +35198,28 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort();
         }
         if f.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, f.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                f.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
-        if SubgraphBase_3fd1::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done)
-            .base
-            .IsDoneWithAbort()
-        {
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
+        if <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort();
         }
-        ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(&raw const (*sg).base.base, v) as *mut Node)
+        ReduceResult::new_Node_ptr(<SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::get(
+            &raw const (*sg).base.base,
+            v,
+        ) as *mut Node)
     }
 
     pub unsafe fn maglev_Select_Lambda_Lambda_FunctionRef_fn_FunctionRef_fn_4316_2b9a3(
         this: *mut Self,
-        cond: MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1331<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        cond: MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1331<MaglevGraphBuilder>,
         if_true: FunctionRef<unsafe fn(usize) -> ReduceResult>,
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
@@ -35219,14 +35231,12 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Subgraph_MaglevGraphBuilder,
             >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
-        let mut builder =
-            MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
-        let br = MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1331::<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >::maglev_call_BranchBuilder_BranchBuilder_ref_const_1331_e0e13(
-            &raw const cond, &raw mut builder
+        let mut builder = <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::new(
+            sg,
+            branch_type::kBranchIfFalse,
+            &raw mut else_branch,
         );
+        let br = <MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1331<MaglevGraphBuilder>>::maglev_call_BranchBuilder_BranchBuilder_ref_const_1331_e0e13(&raw const cond, &raw mut builder);
         match br {
             branch_result::kAbort => return ReduceResult::DoneWithAbort(),
             branch_result::kAlwaysTrue => return if_true.call(),
@@ -35240,9 +35250,16 @@ impl MaglevReducer_MaglevGraphBuilder {
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
         if t.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, t.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                t.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
         MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
             sg as *mut MaglevGraphBuilder_MaglevSubGraphBuilder,
             &raw mut else_branch,
@@ -35253,21 +35270,28 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort();
         }
         if f.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, f.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                f.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
-        if SubgraphBase_3fd1::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done)
-            .base
-            .IsDoneWithAbort()
-        {
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
+        if <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort();
         }
-        ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(&raw const (*sg).base.base, v) as *mut Node)
+        ReduceResult::new_Node_ptr(<SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::get(
+            &raw const (*sg).base.base,
+            v,
+        ) as *mut Node)
     }
 
     pub unsafe fn maglev_Select_Lambda_Lambda_FunctionRef_fn_FunctionRef_fn_4316_85b16(
         this: *mut Self,
-        cond: MaglevReducer_BuildInt32Max_Lambda_4500<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        cond: MaglevReducer_BuildInt32Max_Lambda_4500<MaglevGraphBuilder>,
         if_true: FunctionRef<unsafe fn(usize) -> ReduceResult>,
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
@@ -35279,9 +35303,12 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Subgraph_MaglevGraphBuilder,
             >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
-        let mut builder =
-            MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
-        let br = MaglevReducer_BuildInt32Max_Lambda_4500::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_BranchBuilder_BranchBuilder_ref_const_4500_dfba9(&raw const cond, &raw mut builder);
+        let mut builder = <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::new(
+            sg,
+            branch_type::kBranchIfFalse,
+            &raw mut else_branch,
+        );
+        let br = <MaglevReducer_BuildInt32Max_Lambda_4500<MaglevGraphBuilder>>::maglev_call_BranchBuilder_BranchBuilder_ref_const_4500_dfba9(&raw const cond, &raw mut builder);
         match br {
             branch_result::kAbort => return ReduceResult::DoneWithAbort(),
             branch_result::kAlwaysTrue => return if_true.call(),
@@ -35295,9 +35322,16 @@ impl MaglevReducer_MaglevGraphBuilder {
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
         if t.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, t.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                t.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
         MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
             sg as *mut MaglevGraphBuilder_MaglevSubGraphBuilder,
             &raw mut else_branch,
@@ -35308,21 +35342,28 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort();
         }
         if f.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, f.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                f.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
-        if SubgraphBase_3fd1::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done)
-            .base
-            .IsDoneWithAbort()
-        {
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
+        if <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort();
         }
-        ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(&raw const (*sg).base.base, v) as *mut Node)
+        ReduceResult::new_Node_ptr(<SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::get(
+            &raw const (*sg).base.base,
+            v,
+        ) as *mut Node)
     }
 
     pub unsafe fn maglev_Select_Lambda_Lambda_FunctionRef_fn_FunctionRef_fn_4316_546a7(
         this: *mut Self,
-        cond: MaglevReducer_BuildInt32Min_Lambda_4514<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        cond: MaglevReducer_BuildInt32Min_Lambda_4514<MaglevGraphBuilder>,
         if_true: FunctionRef<unsafe fn(usize) -> ReduceResult>,
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
@@ -35334,9 +35375,12 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Subgraph_MaglevGraphBuilder,
             >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
-        let mut builder =
-            MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
-        let br = MaglevReducer_BuildInt32Min_Lambda_4514::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_BranchBuilder_BranchBuilder_ref_const_4514_fa399(&raw const cond, &raw mut builder);
+        let mut builder = <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::new(
+            sg,
+            branch_type::kBranchIfFalse,
+            &raw mut else_branch,
+        );
+        let br = <MaglevReducer_BuildInt32Min_Lambda_4514<MaglevGraphBuilder>>::maglev_call_BranchBuilder_BranchBuilder_ref_const_4514_fa399(&raw const cond, &raw mut builder);
         match br {
             branch_result::kAbort => return ReduceResult::DoneWithAbort(),
             branch_result::kAlwaysTrue => return if_true.call(),
@@ -35350,9 +35394,16 @@ impl MaglevReducer_MaglevGraphBuilder {
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
         if t.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, t.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                t.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
         MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
             sg as *mut MaglevGraphBuilder_MaglevSubGraphBuilder,
             &raw mut else_branch,
@@ -35363,21 +35414,28 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort();
         }
         if f.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, f.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                f.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
-        if SubgraphBase_3fd1::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done)
-            .base
-            .IsDoneWithAbort()
-        {
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
+        if <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort();
         }
-        ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(&raw const (*sg).base.base, v) as *mut Node)
+        ReduceResult::new_Node_ptr(<SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::get(
+            &raw const (*sg).base.base,
+            v,
+        ) as *mut Node)
     }
 
     pub unsafe fn maglev_Select_Lambda_Lambda_FunctionRef_fn_FunctionRef_fn_4316_bebe8(
         this: *mut Self,
-        cond: MaglevReducer_BuildInt32Sign_Lambda_4523<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        cond: MaglevReducer_BuildInt32Sign_Lambda_4523<MaglevGraphBuilder>,
         if_true: FunctionRef<unsafe fn(usize) -> ReduceResult>,
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
@@ -35389,9 +35447,12 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Subgraph_MaglevGraphBuilder,
             >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
-        let mut builder =
-            MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
-        let br = MaglevReducer_BuildInt32Sign_Lambda_4523::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_BranchBuilder_BranchBuilder_ref_const_4523_40eb7(&raw const cond, &raw mut builder);
+        let mut builder = <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::new(
+            sg,
+            branch_type::kBranchIfFalse,
+            &raw mut else_branch,
+        );
+        let br = <MaglevReducer_BuildInt32Sign_Lambda_4523<MaglevGraphBuilder>>::maglev_call_BranchBuilder_BranchBuilder_ref_const_4523_40eb7(&raw const cond, &raw mut builder);
         match br {
             branch_result::kAbort => return ReduceResult::DoneWithAbort(),
             branch_result::kAlwaysTrue => return if_true.call(),
@@ -35405,9 +35466,16 @@ impl MaglevReducer_MaglevGraphBuilder {
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
         if t.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, t.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                t.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
         MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
             sg as *mut MaglevGraphBuilder_MaglevSubGraphBuilder,
             &raw mut else_branch,
@@ -35418,21 +35486,28 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort();
         }
         if f.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, f.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                f.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
-        if SubgraphBase_3fd1::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done)
-            .base
-            .IsDoneWithAbort()
-        {
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
+        if <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort();
         }
-        ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(&raw const (*sg).base.base, v) as *mut Node)
+        ReduceResult::new_Node_ptr(<SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::get(
+            &raw const (*sg).base.base,
+            v,
+        ) as *mut Node)
     }
 
     pub unsafe fn maglev_Select_Lambda_Lambda_FunctionRef_fn_FunctionRef_fn_4316_c70b7(
         this: *mut Self,
-        cond: MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4530<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        cond: MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4530<MaglevGraphBuilder>,
         if_true: FunctionRef<unsafe fn(usize) -> ReduceResult>,
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
@@ -35444,9 +35519,12 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Subgraph_MaglevGraphBuilder,
             >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
-        let mut builder =
-            MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
-        let br = MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4530::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_BranchBuilder_BranchBuilder_ref_const_4530_e342f(&raw const cond, &raw mut builder);
+        let mut builder = <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::new(
+            sg,
+            branch_type::kBranchIfFalse,
+            &raw mut else_branch,
+        );
+        let br = <MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4530<MaglevGraphBuilder>>::maglev_call_BranchBuilder_BranchBuilder_ref_const_4530_e342f(&raw const cond, &raw mut builder);
         match br {
             branch_result::kAbort => return ReduceResult::DoneWithAbort(),
             branch_result::kAlwaysTrue => return if_true.call(),
@@ -35460,9 +35538,16 @@ impl MaglevReducer_MaglevGraphBuilder {
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
         if t.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, t.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                t.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
         MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
             sg as *mut MaglevGraphBuilder_MaglevSubGraphBuilder,
             &raw mut else_branch,
@@ -35473,21 +35558,28 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort();
         }
         if f.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, f.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                f.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
-        if SubgraphBase_3fd1::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done)
-            .base
-            .IsDoneWithAbort()
-        {
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
+        if <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort();
         }
-        ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(&raw const (*sg).base.base, v) as *mut Node)
+        ReduceResult::new_Node_ptr(<SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::get(
+            &raw const (*sg).base.base,
+            v,
+        ) as *mut Node)
     }
 
     pub unsafe fn maglev_Select_Lambda_Lambda_FunctionRef_fn_FunctionRef_fn_4316_89e19(
         this: *mut Self,
-        cond: MaglevReducer_BuildFloat64Sign_Lambda_4542<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        cond: MaglevReducer_BuildFloat64Sign_Lambda_4542<MaglevGraphBuilder>,
         if_true: FunctionRef<unsafe fn(usize) -> ReduceResult>,
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
@@ -35499,9 +35591,12 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Subgraph_MaglevGraphBuilder,
             >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
-        let mut builder =
-            MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
-        let br = MaglevReducer_BuildFloat64Sign_Lambda_4542::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_BranchBuilder_BranchBuilder_ref_const_4542_9ffaa(&raw const cond, &raw mut builder);
+        let mut builder = <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::new(
+            sg,
+            branch_type::kBranchIfFalse,
+            &raw mut else_branch,
+        );
+        let br = <MaglevReducer_BuildFloat64Sign_Lambda_4542<MaglevGraphBuilder>>::maglev_call_BranchBuilder_BranchBuilder_ref_const_4542_9ffaa(&raw const cond, &raw mut builder);
         match br {
             branch_result::kAbort => return ReduceResult::DoneWithAbort(),
             branch_result::kAlwaysTrue => return if_true.call(),
@@ -35515,9 +35610,16 @@ impl MaglevReducer_MaglevGraphBuilder {
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
         if t.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, t.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                t.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
         MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
             sg as *mut MaglevGraphBuilder_MaglevSubGraphBuilder,
             &raw mut else_branch,
@@ -35528,21 +35630,28 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort();
         }
         if f.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, f.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                f.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
-        if SubgraphBase_3fd1::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done)
-            .base
-            .IsDoneWithAbort()
-        {
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
+        if <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort();
         }
-        ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(&raw const (*sg).base.base, v) as *mut Node)
+        ReduceResult::new_Node_ptr(<SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::get(
+            &raw const (*sg).base.base,
+            v,
+        ) as *mut Node)
     }
 
     pub unsafe fn maglev_Select_Lambda_Lambda_FunctionRef_fn_FunctionRef_fn_4316_6d288(
         this: *mut Self,
-        cond: MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4549<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        cond: MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4549<MaglevGraphBuilder>,
         if_true: FunctionRef<unsafe fn(usize) -> ReduceResult>,
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
@@ -35554,14 +35663,12 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Subgraph_MaglevGraphBuilder,
             >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
-        let mut builder =
-            MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
-        let br = MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4549::<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >::maglev_call_BranchBuilder_BranchBuilder_ref_const_4549_c63f3(
-            &raw const cond, &raw mut builder
+        let mut builder = <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::new(
+            sg,
+            branch_type::kBranchIfFalse,
+            &raw mut else_branch,
         );
+        let br = <MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4549<MaglevGraphBuilder>>::maglev_call_BranchBuilder_BranchBuilder_ref_const_4549_c63f3(&raw const cond, &raw mut builder);
         match br {
             branch_result::kAbort => return ReduceResult::DoneWithAbort(),
             branch_result::kAlwaysTrue => return if_true.call(),
@@ -35575,9 +35682,16 @@ impl MaglevReducer_MaglevGraphBuilder {
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
         if t.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, t.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                t.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
         MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
             sg as *mut MaglevGraphBuilder_MaglevSubGraphBuilder,
             &raw mut else_branch,
@@ -35588,21 +35702,28 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort();
         }
         if f.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, f.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                f.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
-        if SubgraphBase_3fd1::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done)
-            .base
-            .IsDoneWithAbort()
-        {
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
+        if <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort();
         }
-        ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(&raw const (*sg).base.base, v) as *mut Node)
+        ReduceResult::new_Node_ptr(<SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::get(
+            &raw const (*sg).base.base,
+            v,
+        ) as *mut Node)
     }
 
     pub unsafe fn maglev_Select_Lambda_Lambda_FunctionRef_fn_FunctionRef_fn_4316_c5bdc(
         this: *mut Self,
-        cond: MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6755<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        cond: MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6755<MaglevGraphBuilder>,
         if_true: FunctionRef<unsafe fn(usize) -> ReduceResult>,
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
@@ -35614,12 +35735,12 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Subgraph_MaglevGraphBuilder,
             >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
-        let mut builder =
-            MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
-        let br = MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6755::<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >::maglev_call_BranchBuilder_ref_const_5230e(&raw const cond, &raw mut builder);
+        let mut builder = <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::new(
+            sg,
+            branch_type::kBranchIfFalse,
+            &raw mut else_branch,
+        );
+        let br = <MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6755<MaglevGraphBuilder>>::maglev_call_BranchBuilder_ref_const_5230e(&raw const cond, &raw mut builder);
         match br {
             branch_result::kAbort => return ReduceResult::DoneWithAbort(),
             branch_result::kAlwaysTrue => return if_true.call(),
@@ -35633,9 +35754,16 @@ impl MaglevReducer_MaglevGraphBuilder {
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
         if t.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, t.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                t.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
         MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
             sg as *mut MaglevGraphBuilder_MaglevSubGraphBuilder,
             &raw mut else_branch,
@@ -35646,24 +35774,28 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort();
         }
         if f.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, f.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                f.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
-        if SubgraphBase_3fd1::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done)
-            .base
-            .IsDoneWithAbort()
-        {
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
+        if <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort();
         }
-        ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(&raw const (*sg).base.base, v) as *mut Node)
+        ReduceResult::new_Node_ptr(<SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::get(
+            &raw const (*sg).base.base,
+            v,
+        ) as *mut Node)
     }
 
     pub unsafe fn maglev_Select_Lambda_Lambda_FunctionRef_fn_FunctionRef_fn_4316_b0f79(
         this: *mut Self,
-        cond: MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6812<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        cond: MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6812<MaglevGraphBuilder>,
         if_true: FunctionRef<unsafe fn(usize) -> ReduceResult>,
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
@@ -35675,12 +35807,12 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Subgraph_MaglevGraphBuilder,
             >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
-        let mut builder =
-            MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
-        let br = MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6812::<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >::maglev_call_BranchBuilder_ref_const_a2e5a(&raw const cond, &raw mut builder);
+        let mut builder = <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::new(
+            sg,
+            branch_type::kBranchIfFalse,
+            &raw mut else_branch,
+        );
+        let br = <MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6812<MaglevGraphBuilder>>::maglev_call_BranchBuilder_ref_const_a2e5a(&raw const cond, &raw mut builder);
         match br {
             branch_result::kAbort => return ReduceResult::DoneWithAbort(),
             branch_result::kAlwaysTrue => return if_true.call(),
@@ -35694,9 +35826,16 @@ impl MaglevReducer_MaglevGraphBuilder {
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
         if t.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, t.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                t.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
         MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
             sg as *mut MaglevGraphBuilder_MaglevSubGraphBuilder,
             &raw mut else_branch,
@@ -35707,24 +35846,28 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort();
         }
         if f.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, f.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                f.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
-        if SubgraphBase_3fd1::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done)
-            .base
-            .IsDoneWithAbort()
-        {
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
+        if <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort();
         }
-        ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(&raw const (*sg).base.base, v) as *mut Node)
+        ReduceResult::new_Node_ptr(<SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::get(
+            &raw const (*sg).base.base,
+            v,
+        ) as *mut Node)
     }
 
     pub unsafe fn maglev_Select_Lambda_Lambda_FunctionRef_fn_FunctionRef_fn_4316_b8041(
         this: *mut Self,
-        cond: MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6861<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        cond: MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6861<MaglevGraphBuilder>,
         if_true: FunctionRef<unsafe fn(usize) -> ReduceResult>,
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
@@ -35736,12 +35879,12 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Subgraph_MaglevGraphBuilder,
             >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
-        let mut builder =
-            MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
-        let br = MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6861::<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >::maglev_call_BranchBuilder_ref_const_9a353(&raw const cond, &raw mut builder);
+        let mut builder = <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::new(
+            sg,
+            branch_type::kBranchIfFalse,
+            &raw mut else_branch,
+        );
+        let br = <MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6861<MaglevGraphBuilder>>::maglev_call_BranchBuilder_ref_const_9a353(&raw const cond, &raw mut builder);
         match br {
             branch_result::kAbort => return ReduceResult::DoneWithAbort(),
             branch_result::kAlwaysTrue => return if_true.call(),
@@ -35755,9 +35898,16 @@ impl MaglevReducer_MaglevGraphBuilder {
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
         if t.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, t.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                t.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
         MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
             sg as *mut MaglevGraphBuilder_MaglevSubGraphBuilder,
             &raw mut else_branch,
@@ -35768,21 +35918,28 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort();
         }
         if f.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, f.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                f.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
-        if SubgraphBase_3fd1::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done)
-            .base
-            .IsDoneWithAbort()
-        {
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
+        if <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort();
         }
-        ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(&raw const (*sg).base.base, v) as *mut Node)
+        ReduceResult::new_Node_ptr(<SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::get(
+            &raw const (*sg).base.base,
+            v,
+        ) as *mut Node)
     }
 
     pub unsafe fn maglev_Select_Lambda_Lambda_FunctionRef_fn_FunctionRef_fn_4316_a93f0(
         this: *mut Self,
-        cond: MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6902<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        cond: MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6902<MaglevGraphBuilder>,
         if_true: FunctionRef<unsafe fn(usize) -> ReduceResult>,
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
@@ -35794,12 +35951,12 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Subgraph_MaglevGraphBuilder,
             >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
-        let mut builder =
-            MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
-        let br = MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6902::<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >::maglev_call_BranchBuilder_ref_const_a8f0c(&raw const cond, &raw mut builder);
+        let mut builder = <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::new(
+            sg,
+            branch_type::kBranchIfFalse,
+            &raw mut else_branch,
+        );
+        let br = <MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6902<MaglevGraphBuilder>>::maglev_call_BranchBuilder_ref_const_a8f0c(&raw const cond, &raw mut builder);
         match br {
             branch_result::kAbort => return ReduceResult::DoneWithAbort(),
             branch_result::kAlwaysTrue => return if_true.call(),
@@ -35813,9 +35970,16 @@ impl MaglevReducer_MaglevGraphBuilder {
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
         if t.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, t.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                t.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
         MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
             sg as *mut MaglevGraphBuilder_MaglevSubGraphBuilder,
             &raw mut else_branch,
@@ -35826,16 +35990,23 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort();
         }
         if f.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, f.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                f.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
-        if SubgraphBase_3fd1::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done)
-            .base
-            .IsDoneWithAbort()
-        {
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
+        if <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort();
         }
-        ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(&raw const (*sg).base.base, v) as *mut Node)
+        ReduceResult::new_Node_ptr(<SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::get(
+            &raw const (*sg).base.base,
+            v,
+        ) as *mut Node)
     }
 
     pub unsafe fn Select_FunctionRef_fn(
@@ -35852,8 +36023,11 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Subgraph_MaglevGraphBuilder,
             >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
-        let mut builder =
-            MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
+        let mut builder = <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::new(
+            sg,
+            branch_type::kBranchIfFalse,
+            &raw mut else_branch,
+        );
         let br = cond.call_T(&raw mut builder);
         match br {
             branch_result::kAbort => return ReduceResult::DoneWithAbort(),
@@ -35868,9 +36042,16 @@ impl MaglevReducer_MaglevGraphBuilder {
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
         if t.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, t.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                t.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
         MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
             sg as *mut MaglevGraphBuilder_MaglevSubGraphBuilder,
             &raw mut else_branch,
@@ -35881,21 +36062,28 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort();
         }
         if f.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, f.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                f.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
-        if SubgraphBase_3fd1::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done)
-            .base
-            .IsDoneWithAbort()
-        {
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
+        if <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort();
         }
-        ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(&raw const (*sg).base.base, v) as *mut Node)
+        ReduceResult::new_Node_ptr(<SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::get(
+            &raw const (*sg).base.base,
+            v,
+        ) as *mut Node)
     }
 
     pub unsafe fn maglev_BuildBranchIfInt32Compare_BranchBuilder_ref_Operation_ValueNode_ptr_Value_a7740(
         this: *mut Self,
-        b: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+        b: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
         mut op: Operation,
         lhs: *mut ValueNode,
         rhs: *mut ValueNode,
@@ -35904,7 +36092,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         if cl.__Cr_to_bool_const_b2e93() {
             let mut cr = Self::maglev_TryGetInt32Constant_ValueNode_ptr_fc896(this, rhs);
             if cr.__Cr_to_bool_const_b2e93() {
-                return MaglevReducer_MaglevGraphBuilder_BranchBuilder::FromBool(
+                return <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::FromBool(
                     b,
                     CompareInt32(
                         *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut cl),
@@ -35914,7 +36102,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 );
             }
         }
-        MaglevReducer_MaglevGraphBuilder_BranchBuilder::Build(
+        <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Build(
             b,
             initializer_list::<*mut ValueNode> {
                 __begin_: &[lhs, rhs] as *const [*mut ValueNode; 2] as *const *mut ValueNode,
@@ -35926,7 +36114,7 @@ impl MaglevReducer_MaglevGraphBuilder {
 
     pub unsafe fn maglev_BuildBranchIfUint32Compare_BranchBuilder_ref_Operation_ValueNode_ptr_Value_2d8e0(
         this: *mut Self,
-        b: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+        b: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
         mut op: Operation,
         lhs: *mut ValueNode,
         rhs: *mut ValueNode,
@@ -35935,7 +36123,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         if cl.__Cr_to_bool_const_b2e93() {
             let mut cr = Self::maglev_TryGetUint32Constant_ValueNode_ptr_8f04b(this, rhs);
             if cr.__Cr_to_bool_const_b2e93() {
-                return MaglevReducer_MaglevGraphBuilder_BranchBuilder::FromBool(
+                return <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::FromBool(
                     b,
                     CompareUint32(
                         *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut cl),
@@ -35945,7 +36133,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 );
             }
         }
-        MaglevReducer_MaglevGraphBuilder_BranchBuilder::Build_0ae5(
+        <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Build_0ae5(
             b,
             initializer_list::<*mut ValueNode> {
                 __begin_: &[lhs, rhs] as *const [*mut ValueNode; 2] as *const *mut ValueNode,
@@ -35990,7 +36178,7 @@ impl MaglevReducer_MaglevGraphBuilder {
 
     pub unsafe fn BuildBranchIfInt32ToBooleanTrue_BranchBuilder(
         this: *mut Self,
-        b: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+        b: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
         node: *mut ValueNode,
     ) -> BranchResult {
         // Fuse `Int32BitwiseAnd(x, mask)` feeding a ToBoolean branch into a single
@@ -36002,7 +36190,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             let rhs = NodeBase::input_node(&raw mut (*and_node).base.base.base.base.base.base.base, 1);
             let mut mask = Self::maglev_TryGetInt32Constant_ValueNode_ptr_fc896(this, rhs);
             if mask.__Cr_to_bool_const_b2e93() && *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut mask) != 0 {
-                return MaglevReducer_MaglevGraphBuilder_BranchBuilder::Build_1e30(
+                return <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Build_1e30(
                     b,
                     initializer_list::<*mut ValueNode> {
                         __begin_: &[lhs] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
@@ -36012,7 +36200,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                 );
             }
         }
-        MaglevReducer_MaglevGraphBuilder_BranchBuilder::Build_BranchIfInt32ToBooleanTrue(
+        <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Build_BranchIfInt32ToBooleanTrue(
             b,
             initializer_list::<*mut ValueNode> {
                 __begin_: &[node] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
@@ -36037,10 +36225,10 @@ impl MaglevReducer_MaglevGraphBuilder {
 
     pub unsafe fn BuildBranchIfIntPtrToBooleanTrue_BranchBuilder(
         this: *mut Self,
-        b: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+        b: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
         node: *mut ValueNode,
     ) -> BranchResult {
-        MaglevReducer_MaglevGraphBuilder_BranchBuilder::Build_BranchIfIntPtrToBooleanTrue(
+        <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Build_BranchIfIntPtrToBooleanTrue(
             b,
             initializer_list::<*mut ValueNode> {
                 __begin_: &[node] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
@@ -36065,10 +36253,10 @@ impl MaglevReducer_MaglevGraphBuilder {
 
     pub unsafe fn BuildBranchIfFloat64ToBooleanTrue_BranchBuilder(
         this: *mut Self,
-        b: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+        b: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
         node: *mut ValueNode,
     ) -> BranchResult {
-        MaglevReducer_MaglevGraphBuilder_BranchBuilder::Build_BranchIfFloat64ToBooleanTrue(
+        <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Build_BranchIfFloat64ToBooleanTrue(
             b,
             initializer_list::<*mut ValueNode> {
                 __begin_: &[node] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
@@ -36093,10 +36281,10 @@ impl MaglevReducer_MaglevGraphBuilder {
 
     pub unsafe fn BuildBranchIfHoleyFloat64ToBooleanTrue_BranchBuilder(
         this: *mut Self,
-        b: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+        b: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
         node: *mut ValueNode,
     ) -> BranchResult {
-        MaglevReducer_MaglevGraphBuilder_BranchBuilder::Build_3e00(
+        <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Build_3e00(
             b,
             initializer_list::<*mut ValueNode> {
                 __begin_: &[node] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
@@ -36121,10 +36309,10 @@ impl MaglevReducer_MaglevGraphBuilder {
 
     pub unsafe fn BuildBranchIfFloat64IsUndefinedOrHole_BranchBuilder(
         this: *mut Self,
-        b: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+        b: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
         node: *mut ValueNode,
     ) -> BranchResult {
-        MaglevReducer_MaglevGraphBuilder_BranchBuilder::Build_BranchIfFloat64IsUndefinedOrHole(
+        <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Build_BranchIfFloat64IsUndefinedOrHole(
             b,
             initializer_list::<*mut ValueNode> {
                 __begin_: &[node] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
@@ -36168,13 +36356,11 @@ impl MaglevReducer_MaglevGraphBuilder {
 
     pub unsafe fn BuildBranchIfJSReceiver_BranchBuilder(
         this: *mut Self,
-        b: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+        b: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
         value: *mut ValueNode,
     ) -> BranchResult {
         if !ValueNode::is_tagged(value) && !ValueNode::is_holey_float64(value) {
-            return BranchBuilderBase::<MaglevReducer_MaglevGraphBuilder_BranchBuilder>::maglev_AlwaysFalse_const_da88e(
-                b as *const BranchBuilderBase<MaglevReducer_MaglevGraphBuilder_BranchBuilder>,
-            );
+            return BranchBuilderBase::<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::maglev_AlwaysFalse_const_da88e(b as *const BranchBuilderBase<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>);
         }
         if Self::maglev_CheckType_ValueNode_ptr_NodeType_NodeType_ptr_616f0(
             this,
@@ -36182,15 +36368,13 @@ impl MaglevReducer_MaglevGraphBuilder {
             node_type::kJSReceiver,
             std::ptr::null_mut::<NodeType>(),
         ) {
-            return BranchBuilderBase::<MaglevReducer_MaglevGraphBuilder_BranchBuilder>::maglev_AlwaysTrue_const_c1dd9(
-                b as *const BranchBuilderBase<MaglevReducer_MaglevGraphBuilder_BranchBuilder>,
+            return BranchBuilderBase::<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::maglev_AlwaysTrue_const_c1dd9(
+                b as *const BranchBuilderBase<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>,
             );
         } else if Self::maglev_HasDisjointType_ValueNode_ptr_NodeType_84ba1(this, value, node_type::kJSReceiver) {
-            return BranchBuilderBase::<MaglevReducer_MaglevGraphBuilder_BranchBuilder>::maglev_AlwaysFalse_const_da88e(
-                b as *const BranchBuilderBase<MaglevReducer_MaglevGraphBuilder_BranchBuilder>,
-            );
+            return BranchBuilderBase::<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::maglev_AlwaysFalse_const_da88e(b as *const BranchBuilderBase<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>);
         }
-        MaglevReducer_MaglevGraphBuilder_BranchBuilder::Build_BranchIfJSReceiver(
+        <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Build_BranchIfJSReceiver(
             b,
             initializer_list::<*mut ValueNode> {
                 __begin_: &[value] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
@@ -36241,7 +36425,7 @@ impl MaglevReducer_MaglevGraphBuilder {
 
     pub unsafe fn BuildBranchIfUndefinedOrNull_BranchBuilder(
         this: *mut Self,
-        b: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+        b: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
         node: *mut ValueNode,
     ) -> BranchResult {
         let maybe_constant = Self::maglev_TryGetConstant_HeapObject_ValueNode_ptr_ValueNode_ptr_ptr_856_53338(
@@ -36250,7 +36434,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             std::ptr::null_mut::<*mut ValueNode>(),
         );
         if maybe_constant.has_value() {
-            return MaglevReducer_MaglevGraphBuilder_BranchBuilder::FromBool(
+            return <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::FromBool(
                 b,
                 ObjectRef::IsNullOrUndefined(OptionalRef_ArrowOperatorHelper::<HeapObjectRef>::op_arrow(
                     &mut maybe_constant.compiler_op_arrow_const_7a341(),
@@ -36261,16 +36445,12 @@ impl MaglevReducer_MaglevGraphBuilder {
             if ValueNode::is_holey_float64(node) {
                 return Self::BuildBranchIfFloat64IsUndefinedOrHole_BranchBuilder(this, b, node);
             }
-            return BranchBuilderBase::<MaglevReducer_MaglevGraphBuilder_BranchBuilder>::maglev_AlwaysFalse_const_da88e(
-                b as *const BranchBuilderBase<MaglevReducer_MaglevGraphBuilder_BranchBuilder>,
-            );
+            return BranchBuilderBase::<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::maglev_AlwaysFalse_const_da88e(b as *const BranchBuilderBase<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>);
         }
         if Self::maglev_HasDisjointType_ValueNode_ptr_NodeType_84ba1(this, node, node_type::kOddball) {
-            return BranchBuilderBase::<MaglevReducer_MaglevGraphBuilder_BranchBuilder>::maglev_AlwaysFalse_const_da88e(
-                b as *const BranchBuilderBase<MaglevReducer_MaglevGraphBuilder_BranchBuilder>,
-            );
+            return BranchBuilderBase::<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::maglev_AlwaysFalse_const_da88e(b as *const BranchBuilderBase<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>);
         }
-        MaglevReducer_MaglevGraphBuilder_BranchBuilder::Build_BranchIfUndefinedOrNull(
+        <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Build_BranchIfUndefinedOrNull(
             b,
             initializer_list::<*mut ValueNode> {
                 __begin_: &[node] as *const [*mut ValueNode; 1] as *const *mut ValueNode,
@@ -36486,8 +36666,8 @@ impl MaglevReducer_MaglevGraphBuilder {
     pub unsafe fn maglev_TryReduceMathMinMax_Lambda_Lambda_CallArguments_ref_Lambda_ref_Lambda_ref_4623_b908c(
         this: *mut Self,
         args: *mut CallArguments,
-        int32_case: *mut MaglevReducer_TryReduceMathMax_Lambda_4583<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
-        float64_case: *mut MaglevReducer_TryReduceMathMax_Lambda_4586<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        int32_case: *mut MaglevReducer_TryReduceMathMax_Lambda_4583<MaglevGraphBuilder>,
+        float64_case: *mut MaglevReducer_TryReduceMathMax_Lambda_4586<MaglevGraphBuilder>,
     ) -> MaybeReduceResult {
         let mut all_args_are_int32_or_smi = true;
         let mut i: usize = 0;
@@ -36506,7 +36686,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             let mut acc = CallArguments::op_index(args, 0);
             let mut i: usize = 1;
             while i < CallArguments::count(args) {
-                let res = MaglevReducer_TryReduceMathMax_Lambda_4583::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_ValueNode_ptr_ValueNode_ptr_const_7b16f(int32_case, acc, CallArguments::op_index(args, i)).base;
+                let res = <MaglevReducer_TryReduceMathMax_Lambda_4583<MaglevGraphBuilder>>::maglev_call_ValueNode_ptr_ValueNode_ptr_const_7b16f(int32_case, acc, CallArguments::op_index(args, i)).base;
                 if res.IsDoneWithAbort() {
                     return ReduceResult::DoneWithAbort().base;
                 }
@@ -36533,7 +36713,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         let mut acc = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
         let mut i: usize = 1;
         while i < CallArguments::count(args) {
-            let res = MaglevReducer_TryReduceMathMax_Lambda_4586::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_ValueNode_ptr_ValueNode_ptr_const_37b7a(float64_case, acc, CallArguments::op_index(args, i)).base;
+            let res = <MaglevReducer_TryReduceMathMax_Lambda_4586<MaglevGraphBuilder>>::maglev_call_ValueNode_ptr_ValueNode_ptr_const_37b7a(float64_case, acc, CallArguments::op_index(args, i)).base;
             if res.IsDoneWithAbort() {
                 return ReduceResult::DoneWithAbort().base;
             }
@@ -36546,8 +36726,8 @@ impl MaglevReducer_MaglevGraphBuilder {
     pub unsafe fn maglev_TryReduceMathMinMax_Lambda_Lambda_CallArguments_ref_Lambda_ref_Lambda_ref_4623_c02d0(
         this: *mut Self,
         args: *mut CallArguments,
-        int32_case: *mut MaglevReducer_TryReduceMathMin_Lambda_4606<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
-        float64_case: *mut MaglevReducer_TryReduceMathMin_Lambda_4609<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        int32_case: *mut MaglevReducer_TryReduceMathMin_Lambda_4606<MaglevGraphBuilder>,
+        float64_case: *mut MaglevReducer_TryReduceMathMin_Lambda_4609<MaglevGraphBuilder>,
     ) -> MaybeReduceResult {
         let mut all_args_are_int32_or_smi = true;
         let mut i: usize = 0;
@@ -36566,7 +36746,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             let mut acc = CallArguments::op_index(args, 0);
             let mut i: usize = 1;
             while i < CallArguments::count(args) {
-                let res = MaglevReducer_TryReduceMathMin_Lambda_4606::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_ValueNode_ptr_ValueNode_ptr_const_3d73c(int32_case, acc, CallArguments::op_index(args, i)).base;
+                let res = <MaglevReducer_TryReduceMathMin_Lambda_4606<MaglevGraphBuilder>>::maglev_call_ValueNode_ptr_ValueNode_ptr_const_3d73c(int32_case, acc, CallArguments::op_index(args, i)).base;
                 if res.IsDoneWithAbort() {
                     return ReduceResult::DoneWithAbort().base;
                 }
@@ -36593,7 +36773,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         let mut acc = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
         let mut i: usize = 1;
         while i < CallArguments::count(args) {
-            let res = MaglevReducer_TryReduceMathMin_Lambda_4609::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_ValueNode_ptr_ValueNode_ptr_const_7cc9a(float64_case, acc, CallArguments::op_index(args, i)).base;
+            let res = <MaglevReducer_TryReduceMathMin_Lambda_4609<MaglevGraphBuilder>>::maglev_call_ValueNode_ptr_ValueNode_ptr_const_7cc9a(float64_case, acc, CallArguments::op_index(args, i)).base;
             if res.IsDoneWithAbort() {
                 return ReduceResult::DoneWithAbort().base;
             }
@@ -36891,8 +37071,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         if !Self::CanSpeculateCall(this) {
             return MaybeReduceResult::new();
         }
-        rt::local!(continuation_scope, MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>);
-        MaglevReducer_LazyDeoptFrameScope::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::ctor(
+        rt::local!(continuation_scope, MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder>);
+        <MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder>>::ctor(
             continuation_scope,
             this,
             context,
@@ -37053,8 +37233,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         if !Self::CanSpeculateCall(this) {
             return MaybeReduceResult::new();
         }
-        rt::local!(continuation_scope, MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>);
-        MaglevReducer_LazyDeoptFrameScope::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::ctor(
+        rt::local!(continuation_scope, MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder>);
+        <MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder>>::ctor(
             continuation_scope,
             this,
             context,
@@ -37427,7 +37607,7 @@ impl MaglevReducer_MaglevGraphBuilder {
                     );
                 }
             }
-            KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_clear_7782b(props_for_key);
+            <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::maglev_clear_7782b(props_for_key);
         }
         if Self::maglev_is_tracing_const_4407b(this) {
             {
@@ -37484,7 +37664,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             && constness == property_constness::kMutable
             && !MaglevGraphBuilder::loop_effects((*this).base_).is_null()
         {
-            let updated = KnaMap_ValueNode_ptr_ValueNode_ptr::emplace_ValueNode_ptr_ref(
+            let updated = <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::emplace_ValueNode_ptr_ref(
                 props_for_key,
                 &raw const lookup_start_object,
                 &raw mut value,
@@ -37503,7 +37683,10 @@ impl MaglevReducer_MaglevGraphBuilder {
             }
             return;
         }
-        *KnaMap_ValueNode_ptr_ValueNode_ptr::op_index(props_for_key, &raw const lookup_start_object) = value;
+        *<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_index(
+            props_for_key,
+            &raw const lookup_start_object,
+        ) = value;
     }
 
     pub unsafe fn maglev_BuildLoadJSDataViewByteLength_ValueNode_ptr_8695c(
@@ -38123,10 +38306,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         args: *const CallArguments,
         mut type_: ExternalArrayType,
-        getValue: *mut MaglevReducer_TryReduceDataViewPrototypeSetFloat32_Lambda<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        getValue: *mut MaglevReducer_TryReduceDataViewPrototypeSetFloat32_Lambda<MaglevGraphBuilder>,
     ) -> MaybeReduceResult {
         if !Self::CanSpeculateCall(this) {
             return MaybeReduceResult::new();
@@ -38197,11 +38377,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort().base;
         }
         let data_pointer = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
-        let res = MaglevReducer_TryReduceDataViewPrototypeSetFloat32_Lambda::<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >::maglev_call_ValueNode_ptr_const_daa6f(getValue, CallArguments::op_index(args, 1))
-        .base;
+        let res = <MaglevReducer_TryReduceDataViewPrototypeSetFloat32_Lambda<MaglevGraphBuilder>>::maglev_call_ValueNode_ptr_const_daa6f(getValue, CallArguments::op_index(args, 1)).base;
         if res.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
@@ -38232,10 +38408,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         args: *const CallArguments,
         mut type_: ExternalArrayType,
-        getValue: *mut MaglevReducer_TryReduceDataViewPrototypeSetFloat64_Lambda<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        getValue: *mut MaglevReducer_TryReduceDataViewPrototypeSetFloat64_Lambda<MaglevGraphBuilder>,
     ) -> MaybeReduceResult {
         if !Self::CanSpeculateCall(this) {
             return MaybeReduceResult::new();
@@ -38306,11 +38479,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort().base;
         }
         let data_pointer = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
-        let res = MaglevReducer_TryReduceDataViewPrototypeSetFloat64_Lambda::<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >::maglev_call_ValueNode_ptr_const_9b2ef(getValue, CallArguments::op_index(args, 1))
-        .base;
+        let res = <MaglevReducer_TryReduceDataViewPrototypeSetFloat64_Lambda<MaglevGraphBuilder>>::maglev_call_ValueNode_ptr_const_9b2ef(getValue, CallArguments::op_index(args, 1)).base;
         if res.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
@@ -38341,10 +38510,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         args: *const CallArguments,
         mut type_: ExternalArrayType,
-        getValue: *mut MaglevReducer_TryReduceDataViewPrototypeSetInt8_Lambda<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        getValue: *mut MaglevReducer_TryReduceDataViewPrototypeSetInt8_Lambda<MaglevGraphBuilder>,
     ) -> MaybeReduceResult {
         if !Self::CanSpeculateCall(this) {
             return MaybeReduceResult::new();
@@ -38415,11 +38581,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort().base;
         }
         let data_pointer = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
-        let res = MaglevReducer_TryReduceDataViewPrototypeSetInt8_Lambda::<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >::maglev_call_ValueNode_ptr_const_91053(getValue, CallArguments::op_index(args, 1))
-        .base;
+        let res = <MaglevReducer_TryReduceDataViewPrototypeSetInt8_Lambda<MaglevGraphBuilder>>::maglev_call_ValueNode_ptr_const_91053(getValue, CallArguments::op_index(args, 1)).base;
         if res.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
@@ -38450,10 +38612,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         args: *const CallArguments,
         mut type_: ExternalArrayType,
-        getValue: *mut MaglevReducer_TryReduceDataViewPrototypeSetUint8_Lambda<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        getValue: *mut MaglevReducer_TryReduceDataViewPrototypeSetUint8_Lambda<MaglevGraphBuilder>,
     ) -> MaybeReduceResult {
         if !Self::CanSpeculateCall(this) {
             return MaybeReduceResult::new();
@@ -38524,11 +38683,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort().base;
         }
         let data_pointer = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
-        let res = MaglevReducer_TryReduceDataViewPrototypeSetUint8_Lambda::<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >::maglev_call_ValueNode_ptr_const_a708c(getValue, CallArguments::op_index(args, 1))
-        .base;
+        let res = <MaglevReducer_TryReduceDataViewPrototypeSetUint8_Lambda<MaglevGraphBuilder>>::maglev_call_ValueNode_ptr_const_a708c(getValue, CallArguments::op_index(args, 1)).base;
         if res.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
@@ -38559,10 +38714,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         args: *const CallArguments,
         mut type_: ExternalArrayType,
-        getValue: *mut MaglevReducer_TryReduceDataViewPrototypeSetInt16_Lambda<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        getValue: *mut MaglevReducer_TryReduceDataViewPrototypeSetInt16_Lambda<MaglevGraphBuilder>,
     ) -> MaybeReduceResult {
         if !Self::CanSpeculateCall(this) {
             return MaybeReduceResult::new();
@@ -38633,11 +38785,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort().base;
         }
         let data_pointer = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
-        let res = MaglevReducer_TryReduceDataViewPrototypeSetInt16_Lambda::<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >::maglev_call_ValueNode_ptr_const_b7cb7(getValue, CallArguments::op_index(args, 1))
-        .base;
+        let res = <MaglevReducer_TryReduceDataViewPrototypeSetInt16_Lambda<MaglevGraphBuilder>>::maglev_call_ValueNode_ptr_const_b7cb7(getValue, CallArguments::op_index(args, 1)).base;
         if res.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
@@ -38668,10 +38816,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         args: *const CallArguments,
         mut type_: ExternalArrayType,
-        getValue: *mut MaglevReducer_TryReduceDataViewPrototypeSetUint16_Lambda<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        getValue: *mut MaglevReducer_TryReduceDataViewPrototypeSetUint16_Lambda<MaglevGraphBuilder>,
     ) -> MaybeReduceResult {
         if !Self::CanSpeculateCall(this) {
             return MaybeReduceResult::new();
@@ -38742,11 +38887,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort().base;
         }
         let data_pointer = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
-        let res = MaglevReducer_TryReduceDataViewPrototypeSetUint16_Lambda::<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >::maglev_call_ValueNode_ptr_const_b3490(getValue, CallArguments::op_index(args, 1))
-        .base;
+        let res = <MaglevReducer_TryReduceDataViewPrototypeSetUint16_Lambda<MaglevGraphBuilder>>::maglev_call_ValueNode_ptr_const_b3490(getValue, CallArguments::op_index(args, 1)).base;
         if res.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
@@ -38777,10 +38918,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         args: *const CallArguments,
         mut type_: ExternalArrayType,
-        getValue: *mut MaglevReducer_TryReduceDataViewPrototypeSetInt32_Lambda<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        getValue: *mut MaglevReducer_TryReduceDataViewPrototypeSetInt32_Lambda<MaglevGraphBuilder>,
     ) -> MaybeReduceResult {
         if !Self::CanSpeculateCall(this) {
             return MaybeReduceResult::new();
@@ -38851,11 +38989,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort().base;
         }
         let data_pointer = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
-        let res = MaglevReducer_TryReduceDataViewPrototypeSetInt32_Lambda::<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >::maglev_call_ValueNode_ptr_const_d752e(getValue, CallArguments::op_index(args, 1))
-        .base;
+        let res = <MaglevReducer_TryReduceDataViewPrototypeSetInt32_Lambda<MaglevGraphBuilder>>::maglev_call_ValueNode_ptr_const_d752e(getValue, CallArguments::op_index(args, 1)).base;
         if res.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
@@ -38886,10 +39020,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         this: *mut Self,
         args: *const CallArguments,
         mut type_: ExternalArrayType,
-        getValue: *mut MaglevReducer_TryReduceDataViewPrototypeSetUint32_Lambda<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        getValue: *mut MaglevReducer_TryReduceDataViewPrototypeSetUint32_Lambda<MaglevGraphBuilder>,
     ) -> MaybeReduceResult {
         if !Self::CanSpeculateCall(this) {
             return MaybeReduceResult::new();
@@ -38960,11 +39091,7 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort().base;
         }
         let data_pointer = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
-        let res = MaglevReducer_TryReduceDataViewPrototypeSetUint32_Lambda::<
-            MaglevGraphBuilder,
-            Subgraph_MaglevGraphBuilder,
-        >::maglev_call_ValueNode_ptr_const_2c015(getValue, CallArguments::op_index(args, 1))
-        .base;
+        let res = <MaglevReducer_TryReduceDataViewPrototypeSetUint32_Lambda<MaglevGraphBuilder>>::maglev_call_ValueNode_ptr_const_2c015(getValue, CallArguments::op_index(args, 1)).base;
         if res.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort().base;
         }
@@ -40905,7 +41032,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         for i in 0..length {
             VirtualObject::set(
                 vobj,
-                TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(i) as u32,
+                <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(i) as u32,
                 *values.op_index(i as usize),
             );
         }
@@ -40937,7 +41064,7 @@ impl MaglevReducer_MaglevGraphBuilder {
         for i in 0..length {
             VirtualObject::set(
                 vobj,
-                PrimitiveArrayBase_FixedDoubleArray_f64::internal_OffsetOfElementAt_i32_73d83(i as i32) as u32,
+                <PrimitiveArrayBase<FixedDoubleArray, f64>>::internal_OffsetOfElementAt_i32_73d83(i as i32) as u32,
                 *values.op_index(i as usize),
             );
         }
@@ -41440,7 +41567,10 @@ impl MaglevReducer_MaglevGraphBuilder {
                 undefined_value: &raw mut undefined_value,
                 this_: this,
             };
-        if !MaglevReducer_TryReducePromiseThenImpl_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_ValueNode_ptr_const_2ea04(&raw const is_callable_or_undefined, on_fulfilled) {
+        if !<MaglevReducer_TryReducePromiseThenImpl_Lambda<MaglevGraphBuilder>>::maglev_call_ValueNode_ptr_const_2ea04(
+            &raw const is_callable_or_undefined,
+            on_fulfilled,
+        ) {
             if Self::maglev_is_tracing_const_4407b(this) {
                 {
                     rt::temp!(t_8, Tracer);
@@ -41449,12 +41579,24 @@ impl MaglevReducer_MaglevGraphBuilder {
                         Self::tracer(t_8.p(), this);
                         t_8.live()
                     });
-                    TraceLogger::op_shl_i8_array_ref::<29>(TraceLogger::op_shl_const_i8_ptr(TraceLogger::op_shl_i8_array_ref::<20>(TraceLogger::op_shl_TraceColor(t_7.live(), trace_color::kRed), c"! Failed to reduce ".as_ptr() as *const [i8; 20]), trace_name), c" - on_fulfilled not callable".as_ptr() as *const [i8; 29]);
+                    TraceLogger::op_shl_i8_array_ref::<29>(
+                        TraceLogger::op_shl_const_i8_ptr(
+                            TraceLogger::op_shl_i8_array_ref::<20>(
+                                TraceLogger::op_shl_TraceColor(t_7.live(), trace_color::kRed),
+                                c"! Failed to reduce ".as_ptr() as *const [i8; 20],
+                            ),
+                            trace_name,
+                        ),
+                        c" - on_fulfilled not callable".as_ptr() as *const [i8; 29],
+                    );
                 }
             }
             return MaybeReduceResult::new();
         }
-        if !MaglevReducer_TryReducePromiseThenImpl_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_ValueNode_ptr_const_2ea04(&raw const is_callable_or_undefined, on_rejected) {
+        if !<MaglevReducer_TryReducePromiseThenImpl_Lambda<MaglevGraphBuilder>>::maglev_call_ValueNode_ptr_const_2ea04(
+            &raw const is_callable_or_undefined,
+            on_rejected,
+        ) {
             if Self::maglev_is_tracing_const_4407b(this) {
                 {
                     rt::temp!(t_10, Tracer);
@@ -41463,7 +41605,16 @@ impl MaglevReducer_MaglevGraphBuilder {
                         Self::tracer(t_10.p(), this);
                         t_10.live()
                     });
-                    TraceLogger::op_shl_i8_array_ref::<28>(TraceLogger::op_shl_const_i8_ptr(TraceLogger::op_shl_i8_array_ref::<20>(TraceLogger::op_shl_TraceColor(t_9.live(), trace_color::kRed), c"! Failed to reduce ".as_ptr() as *const [i8; 20]), trace_name), c" - on_rejected not callable".as_ptr() as *const [i8; 28]);
+                    TraceLogger::op_shl_i8_array_ref::<28>(
+                        TraceLogger::op_shl_const_i8_ptr(
+                            TraceLogger::op_shl_i8_array_ref::<20>(
+                                TraceLogger::op_shl_TraceColor(t_9.live(), trace_color::kRed),
+                                c"! Failed to reduce ".as_ptr() as *const [i8; 20],
+                            ),
+                            trace_name,
+                        ),
+                        c" - on_rejected not callable".as_ptr() as *const [i8; 28],
+                    );
                 }
             }
             return MaybeReduceResult::new();
@@ -42200,8 +42351,8 @@ impl MaglevReducer_MaglevGraphBuilder {
         };
         // The caller (the construct dispatch) is responsible for pushing the
         // construct-stub deopt frame scope.
-        rt::local!(continuation, MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>);
-        MaglevReducer_LazyDeoptFrameScope::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::ctor(
+        rt::local!(continuation, MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder>);
+        <MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder>>::ctor(
             continuation,
             this,
             context,
@@ -42466,7 +42617,10 @@ impl MaglevReducer_MaglevGraphBuilder {
         {
             return ReduceResult::DoneWithAbort().base;
         }
-        MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6749::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_const_b24a9(&raw const GetCharAt).base
+        <MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6749<MaglevGraphBuilder>>::maglev_call_const_b24a9(
+            &raw const GetCharAt,
+        )
+        .base
     }
 
     pub unsafe fn maglev_TryReduceStringPrototypeCharCodeAt_ValueNode_ptr_JSFunctionRef_CallArguments_ref_fdf41(
@@ -42673,7 +42827,10 @@ impl MaglevReducer_MaglevGraphBuilder {
         {
             return ReduceResult::DoneWithAbort().base;
         }
-        MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6852::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_const_238af(&raw const GetCodePointAt).base
+        <MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6852<MaglevGraphBuilder>>::maglev_call_const_238af(
+            &raw const GetCodePointAt,
+        )
+        .base
     }
 
     pub unsafe fn maglev_TryReduceStringPrototypeSlice_ValueNode_ptr_JSFunctionRef_CallArguments_ref_10577(
@@ -43814,19 +43971,11 @@ impl MaglevReducer_MaglevGraphBuilder {
         post_create_input_initializer: *mut MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3324<
             MaglevGraphBuilder,
             N,
-            Subgraph_MaglevGraphBuilder,
         >,
         args: *mut Builtin,
     ) -> ReduceResult {
         let node = NodeBase::New_CallBuiltin_Builtin(Self::zone(this), input_count, args);
-        if MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3324::<
-            MaglevGraphBuilder,
-            N,
-            Subgraph_MaglevGraphBuilder,
-        >::maglev_call_CallBuiltin_ptr_const_2c515(post_create_input_initializer, node)
-        .base
-        .IsDoneWithAbort()
-        {
+        if <MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3324<MaglevGraphBuilder, N>>::maglev_call_CallBuiltin_ptr_const_2c515(post_create_input_initializer, node).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort();
         }
         ReduceResult::new_Node_ptr(
@@ -43842,21 +43991,13 @@ impl MaglevReducer_MaglevGraphBuilder {
         post_create_input_initializer: *mut MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<
             MaglevGraphBuilder,
             N,
-            Subgraph_MaglevGraphBuilder,
         >,
         args: *mut Builtin,
         args_4: *mut *mut ValueNode,
     ) -> ReduceResult {
         let node =
             NodeBase::New_Zone_ptr_usize_Builtin_ref_ValueNode_ptr_ref_20(Self::zone(this), input_count, args, args_4);
-        if MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344::<
-            MaglevGraphBuilder,
-            N,
-            Subgraph_MaglevGraphBuilder,
-        >::maglev_call_CallBuiltin_ptr_const_afb4b(post_create_input_initializer, node)
-        .base
-        .IsDoneWithAbort()
-        {
+        if <MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, N>>::maglev_call_CallBuiltin_ptr_const_afb4b(post_create_input_initializer, node).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort();
         }
         ReduceResult::new_Node_ptr(
@@ -45490,11 +45631,7 @@ impl MaglevReducer_MaglevGraphBuilder {
 
     pub unsafe fn maglev_Select_Lambda_FunctionRef_fn_FunctionRef_fn_4316_6163f<T: Copy>(
         this: *mut Self,
-        cond: maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_80073<
-            MaglevGraphBuilder,
-            T,
-            Subgraph_MaglevGraphBuilder,
-        >,
+        cond: maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_80073<MaglevGraphBuilder, T>,
         if_true: FunctionRef<unsafe fn(usize) -> ReduceResult>,
         if_false: FunctionRef<unsafe fn(usize) -> ReduceResult>,
     ) -> ReduceResult {
@@ -45506,13 +45643,12 @@ impl MaglevReducer_MaglevGraphBuilder {
                 Subgraph_MaglevGraphBuilder,
             >(&raw mut (*sg).base.base, /* predecessor_count= */ 1);
         let _else_branch = rt::guard(&raw mut else_branch);
-        let mut builder =
-            MaglevReducer_MaglevGraphBuilder_BranchBuilder::new(sg, branch_type::kBranchIfFalse, &raw mut else_branch);
-        let br = maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_80073::<
-            MaglevGraphBuilder,
-            T,
-            Subgraph_MaglevGraphBuilder,
-        >::maglev_call_BranchBuilder_ref_const_c5709(&raw const cond, &raw mut builder);
+        let mut builder = <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::new(
+            sg,
+            branch_type::kBranchIfFalse,
+            &raw mut else_branch,
+        );
+        let br = <maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_80073<MaglevGraphBuilder, T>>::maglev_call_BranchBuilder_ref_const_c5709(&raw const cond, &raw mut builder);
         match br {
             branch_result::kAbort => return ReduceResult::DoneWithAbort(),
             branch_result::kAlwaysTrue => return if_true.call(),
@@ -45526,9 +45662,16 @@ impl MaglevReducer_MaglevGraphBuilder {
         let t = if_true.call();
         rt::check!(t.IsDone(), V8_Fatal, c"t.IsDone()");
         if t.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, t.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                t.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
         MaglevGraphBuilder_MaglevSubGraphBuilder::Bind(
             sg as *mut MaglevGraphBuilder_MaglevSubGraphBuilder,
             &raw mut else_branch,
@@ -45539,16 +45682,23 @@ impl MaglevReducer_MaglevGraphBuilder {
             return ReduceResult::DoneWithAbort();
         }
         if f.base.IsDoneWithValue() {
-            SubgraphBase_3fd1::set(&raw mut (*sg).base.base, v, f.base.value());
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::set(
+                &raw mut (*sg).base.base,
+                v,
+                f.base.value(),
+            );
         }
-        SubgraphBase_3fd1::maglev_GotoOrTrim_Label_ptr_888d5(&raw mut (*sg).base.base, &raw mut done);
-        if SubgraphBase_3fd1::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done)
-            .base
-            .IsDoneWithAbort()
-        {
+        <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_GotoOrTrim_Label_ptr_888d5(
+            &raw mut (*sg).base.base,
+            &raw mut done,
+        );
+        if <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::maglev_TrimPredecessorsAndBind_Label_ptr_e1dae(&raw mut (*sg).base.base, &raw mut done).base.IsDoneWithAbort() {
             return ReduceResult::DoneWithAbort();
         }
-        ReduceResult::new_Node_ptr(SubgraphBase_3fd1::get(&raw const (*sg).base.base, v) as *mut Node)
+        ReduceResult::new_Node_ptr(<SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::get(
+            &raw const (*sg).base.base,
+            v,
+        ) as *mut Node)
     }
 }
 
@@ -59874,7 +60024,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 return MaybeReduceResult::new();
             }
         }
-        let mut offset = TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(index);
+        let mut offset = <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(index);
         MaybeReduceResult::new_Node_ptr(Self::AddNewNodeNoInputConversion_LoadTaggedField_9ca4(
             this,
             initializer_list::<*mut ValueNode> {
@@ -61427,7 +61577,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
         mut tagged_receiver: *mut ValueNode,
         mut tagged_new_target: *mut ValueNode,
         mut arg_count: i32,
-        mut get_arg: FunctionRef<unsafe fn(usize, i32) -> ReduceResult>,
+        mut get_arg: base_FunctionRef_fn_dc16f,
         feedback_source: *const FeedbackSource,
     ) -> ReduceResult {
         let can_inline_js_to_wasm_wrapper = Self::CanInlineJSToWasmWrapper(this, dispatch_handle);
@@ -64114,7 +64264,7 @@ impl MaglevReducer_MaglevGraphOptimizer {
                     );
                 }
             }
-            KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_clear_7782b(props_for_key);
+            <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::maglev_clear_7782b(props_for_key);
         }
         if Self::maglev_is_tracing_const_8b45d(this) {
             {
@@ -64167,7 +64317,10 @@ impl MaglevReducer_MaglevGraphOptimizer {
                 );
             }
         }
-        *KnaMap_ValueNode_ptr_ValueNode_ptr::op_index(props_for_key, &raw const lookup_start_object) = value;
+        *<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_index(
+            props_for_key,
+            &raw const lookup_start_object,
+        ) = value;
     }
 
     pub unsafe fn maglev_BuildLoadJSDataViewByteLength_ValueNode_ptr_937de(
@@ -77348,7 +77501,7 @@ impl MaglevReducer_TruncationProcessor {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_BuildInlinedAllocation_Lambda<BaseT, T> {
+pub struct MaglevReducer_BuildInlinedAllocation_Lambda<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -77361,7 +77514,7 @@ pub struct MaglevReducer_BuildInlinedAllocation_Lambda<BaseT, T> {
     pub values: *mut SmallZoneVector_pair_ValueNode_ptr_Field_8,
 }
 
-impl MaglevReducer_BuildInlinedAllocation_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_BuildInlinedAllocation_Lambda<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_ValueNode_ptr_Field_const_b3237(
         this: *const Self,
@@ -77469,7 +77622,7 @@ pub unsafe fn CanInlineArrayIteratingBuiltin(
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryWithArrayIterationArgs_Lambda<BaseT, ReducerCb, T> {
+pub struct MaglevReducer_TryWithArrayIterationArgs_Lambda<BaseT, ReducerCb, T = Subgraph_MaglevGraphBuilder> {
     pub args: *mut CallArguments,
     pub this_: *mut MaglevReducer<
         BaseT,
@@ -77497,15 +77650,13 @@ pub type maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lam
 pub type maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_1113_3acbc =
     MaglevReducer_TryWithArrayIterationArgs_Lambda<
         MaglevGraphBuilder,
-        MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
-        Subgraph_MaglevGraphBuilder,
+        MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphBuilder>,
     >;
 
 pub type maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_1113_c78e5 =
     MaglevReducer_TryWithArrayIterationArgs_Lambda<
         MaglevGraphBuilder,
-        MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
-        Subgraph_MaglevGraphBuilder,
+        MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphBuilder>,
     >;
 
 impl maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_1113_3acbc {
@@ -77539,7 +77690,7 @@ impl maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_La
                 return ReduceResult::DoneWithAbort();
             }
             from_index = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
-            let res = MaglevReducer_MaglevGraphBuilder::maglev_Select_Lambda_FunctionRef_fn_FunctionRef_fn_4316_6163f::<MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>>((*this).this_, maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_aa89b { this_: (*this).this_, from_index: &raw mut from_index, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize) -> ReduceResult>::base_new_Lambda_Lambda_ref_102_022d0(&maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_09181 { length: &raw mut length, from_index: &raw mut from_index, this_: (*this).this_, _of: std::marker::PhantomData }), FunctionRef::<unsafe fn(usize) -> ReduceResult>::base_new_Lambda_Lambda_ref_102_63cc9(&maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_43b22 { from_index: &raw mut from_index, _of: std::marker::PhantomData })).base;
+            let res = MaglevReducer_MaglevGraphBuilder::maglev_Select_Lambda_FunctionRef_fn_FunctionRef_fn_4316_6163f::<MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphBuilder>>((*this).this_, maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_aa89b { this_: (*this).this_, from_index: &raw mut from_index, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize) -> ReduceResult>::base_new_Lambda_Lambda_ref_102_022d0(&maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_09181 { length: &raw mut length, from_index: &raw mut from_index, this_: (*this).this_, _of: std::marker::PhantomData }), FunctionRef::<unsafe fn(usize) -> ReduceResult>::base_new_Lambda_Lambda_ref_102_63cc9(&maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_43b22 { from_index: &raw mut from_index, _of: std::marker::PhantomData })).base;
             if res.IsDoneWithAbort() {
                 return ReduceResult::DoneWithAbort();
             }
@@ -77555,7 +77706,7 @@ impl maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_La
             return ReduceResult::DoneWithAbort();
         }
         from_index = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
-        MaglevReducer_TryReduceArrayIncludes_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_ElementsKind_ValueNode_ptr_ValueNode_ptr_ValueN_d6dc9((*this).Reducer, elements_kind, elements, search_element, length, from_index)
+        <MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphBuilder>>::maglev_call_ElementsKind_ValueNode_ptr_ValueNode_ptr_ValueN_d6dc9((*this).Reducer, elements_kind, elements, search_element, length, from_index)
     }
 }
 
@@ -77590,7 +77741,7 @@ impl maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_La
                 return ReduceResult::DoneWithAbort();
             }
             from_index = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
-            let res = MaglevReducer_MaglevGraphBuilder::maglev_Select_Lambda_FunctionRef_fn_FunctionRef_fn_4316_6163f::<MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>>((*this).this_, maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_b4769 { this_: (*this).this_, from_index: &raw mut from_index, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize) -> ReduceResult>::base_new_Lambda_Lambda_ref_102_bb1d4(&maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_77e96 { length: &raw mut length, from_index: &raw mut from_index, this_: (*this).this_, _of: std::marker::PhantomData }), FunctionRef::<unsafe fn(usize) -> ReduceResult>::base_new_Lambda_Lambda_ref_102_1ea0c(&maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_fe757 { from_index: &raw mut from_index, _of: std::marker::PhantomData })).base;
+            let res = MaglevReducer_MaglevGraphBuilder::maglev_Select_Lambda_FunctionRef_fn_FunctionRef_fn_4316_6163f::<MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphBuilder>>((*this).this_, maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_b4769 { this_: (*this).this_, from_index: &raw mut from_index, _of: std::marker::PhantomData }, FunctionRef::<unsafe fn(usize) -> ReduceResult>::base_new_Lambda_Lambda_ref_102_bb1d4(&maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_77e96 { length: &raw mut length, from_index: &raw mut from_index, this_: (*this).this_, _of: std::marker::PhantomData }), FunctionRef::<unsafe fn(usize) -> ReduceResult>::base_new_Lambda_Lambda_ref_102_1ea0c(&maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_fe757 { from_index: &raw mut from_index, _of: std::marker::PhantomData })).base;
             if res.IsDoneWithAbort() {
                 return ReduceResult::DoneWithAbort();
             }
@@ -77606,7 +77757,7 @@ impl maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_La
             return ReduceResult::DoneWithAbort();
         }
         from_index = NodeBase::Cast::<ValueNode>(&raw mut (*res.value()).base.base);
-        MaglevReducer_TryReduceArrayIndexOf_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_ElementsKind_ValueNode_ptr_ValueNode_ptr_ValueN_9aedc((*this).Reducer, elements_kind, elements, search_element, length, from_index)
+        <MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphBuilder>>::maglev_call_ElementsKind_ValueNode_ptr_ValueNode_ptr_ValueN_9aedc((*this).Reducer, elements_kind, elements, search_element, length, from_index)
     }
 }
 
@@ -77734,18 +77885,22 @@ pub type maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lam
 pub type maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_43b22 =
     maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_1e931<
         MaglevGraphBuilder,
-        MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphBuilder>,
     >;
 
 pub type maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_fe757 =
     maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_1e931<
         MaglevGraphBuilder,
-        MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphBuilder>,
     >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_81c59<BaseT, ReducerCb, T> {
+pub struct maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_81c59<
+    BaseT,
+    ReducerCb,
+    T = Subgraph_MaglevGraphBuilder,
+> {
     pub length: *mut *mut ValueNode,
     pub from_index: *mut *mut ValueNode,
     pub this_: *mut MaglevReducer<
@@ -77774,20 +77929,22 @@ pub type maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lam
 pub type maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_77e96 =
     maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_81c59<
         MaglevGraphBuilder,
-        MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
-        Subgraph_MaglevGraphBuilder,
+        MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphBuilder>,
     >;
 
 pub type maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_09181 =
     maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_81c59<
         MaglevGraphBuilder,
-        MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
-        Subgraph_MaglevGraphBuilder,
+        MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphBuilder>,
     >;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_80073<BaseT, ReducerCb, T> {
+pub struct maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_80073<
+    BaseT,
+    ReducerCb,
+    T = Subgraph_MaglevGraphBuilder,
+> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -77815,23 +77972,17 @@ pub type maglev_MaglevReducer_MaglevGraphOptimizer_TryWithArrayIterationArgs_Lam
 pub type maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_aa89b =
     maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_80073<
         MaglevGraphBuilder,
-        MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
-        Subgraph_MaglevGraphBuilder,
+        MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphBuilder>,
     >;
 
 pub type maglev_MaglevReducer_MaglevGraphBuilder_TryWithArrayIterationArgs_Lambda_Lambda_call_Lambda_1122_b4769 =
     maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_80073<
         MaglevGraphBuilder,
-        MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
-        Subgraph_MaglevGraphBuilder,
+        MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphBuilder>,
     >;
 
 impl<ReducerCb: Copy>
-    maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_81c59<
-        MaglevGraphBuilder,
-        ReducerCb,
-        Subgraph_MaglevGraphBuilder,
-    >
+    maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_81c59<MaglevGraphBuilder, ReducerCb>
 {
     #[inline]
     pub unsafe fn maglev_call_const_d2919(this: *const Self) -> ReduceResult {
@@ -77858,16 +78009,12 @@ impl<ReducerCb: Copy>
 }
 
 impl<ReducerCb: Copy>
-    maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_80073<
-        MaglevGraphBuilder,
-        ReducerCb,
-        Subgraph_MaglevGraphBuilder,
-    >
+    maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_80073<MaglevGraphBuilder, ReducerCb>
 {
     #[inline]
     pub unsafe fn maglev_call_BranchBuilder_ref_const_c5709(
         this: *const Self,
-        builder: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+        builder: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
     ) -> BranchResult {
         MaglevReducer_MaglevGraphBuilder::maglev_BuildBranchIfInt32Compare_BranchBuilder_ref_Operation_ValueNode_ptr_Value_a7740((*this).this_, builder, operation::kLessThan, *(*this).from_index, MaglevReducer_MaglevGraphBuilder::GetInt32Constant((*this).this_, 0) as *mut ValueNode)
     }
@@ -77931,7 +78078,7 @@ impl<ReducerCb: Copy>
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceArrayIncludes_Lambda<BaseT, T> {
+pub struct MaglevReducer_TryReduceArrayIncludes_Lambda<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -77940,7 +78087,7 @@ pub struct MaglevReducer_TryReduceArrayIncludes_Lambda<BaseT, T> {
     >,
 }
 
-impl MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_ElementsKind_ValueNode_ptr_ValueNode_ptr_ValueN_d6dc9(
         this: *const Self,
@@ -77993,7 +78140,7 @@ impl MaglevReducer_TryReduceArrayIncludes_Lambda<MaglevGraphOptimizer, Subgraph_
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceArrayIndexOf_Lambda<BaseT, T> {
+pub struct MaglevReducer_TryReduceArrayIndexOf_Lambda<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -78002,7 +78149,7 @@ pub struct MaglevReducer_TryReduceArrayIndexOf_Lambda<BaseT, T> {
     >,
 }
 
-impl MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_ElementsKind_ValueNode_ptr_ValueNode_ptr_ValueN_9aedc(
         this: *const Self,
@@ -78055,7 +78202,7 @@ impl MaglevReducer_TryReduceArrayIndexOf_Lambda<MaglevGraphOptimizer, Subgraph_M
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceArrayPrototypeAt_Lambda<BaseT, T> {
+pub struct MaglevReducer_TryReduceArrayPrototypeAt_Lambda<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -78065,7 +78212,7 @@ pub struct MaglevReducer_TryReduceArrayPrototypeAt_Lambda<BaseT, T> {
     pub args: *mut CallArguments,
 }
 
-impl MaglevReducer_TryReduceArrayPrototypeAt_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceArrayPrototypeAt_Lambda<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_ElementsKind_ValueNode_ptr_ValueNode_ptr_const_6cc38(
         this: *const Self,
@@ -78204,7 +78351,10 @@ impl MaglevReducer_TryReduceArrayPrototypeAt_Lambda<MaglevGraphOptimizer, Subgra
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_ca113<BaseT, T> {
+pub struct maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_ca113<
+    BaseT,
+    T = Subgraph_MaglevGraphBuilder,
+> {
     pub index: *mut *mut ValueNode,
     pub length: *mut *mut ValueNode,
     pub this_: *mut MaglevReducer<
@@ -78224,7 +78374,10 @@ pub struct maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_131
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_2e773<BaseT, T> {
+pub struct maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_2e773<
+    BaseT,
+    T = Subgraph_MaglevGraphBuilder,
+> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -78234,12 +78387,7 @@ pub struct maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_131
     pub index: *mut *mut ValueNode,
 }
 
-impl
-    maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_ca113<
-        MaglevGraphBuilder,
-        Subgraph_MaglevGraphBuilder,
-    >
-{
+impl maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_ca113<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_const_329cd(this: *const Self) -> ReduceResult {
         MaglevReducer_MaglevGraphBuilder::maglev_AddNewNode_Int32Add_initializer_list_ValueNode_ptr_165_262c7(
@@ -78257,16 +78405,11 @@ impl<BaseT: Copy> maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lam
     pub unsafe fn call(this: *const Self) -> ReduceResult { ReduceResult::new_Node_ptr(*(*this).index as *mut Node) }
 }
 
-impl
-    maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_2e773<
-        MaglevGraphBuilder,
-        Subgraph_MaglevGraphBuilder,
-    >
-{
+impl maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_2e773<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_BranchBuilder_BranchBuilder_ref_const_1310_929fe(
         this: *const Self,
-        branch: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+        branch: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
     ) -> BranchResult {
         MaglevReducer_MaglevGraphBuilder::maglev_BuildBranchIfInt32Compare_BranchBuilder_ref_Operation_ValueNode_ptr_Value_a7740((*this).this_, branch, operation::kLessThan, *(*this).index, MaglevReducer_MaglevGraphBuilder::GetInt32Constant((*this).this_, 0) as *mut ValueNode)
     }
@@ -78307,7 +78450,7 @@ impl
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1324<BaseT, T> {
+pub struct MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1324<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -78317,11 +78460,11 @@ pub struct MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1324<BaseT
     pub index: *mut *mut ValueNode,
 }
 
-impl MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1324<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1324<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_BranchBuilder_BranchBuilder_ref_const_1324_1e0d8(
         this: *const Self,
-        branch: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+        branch: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
     ) -> BranchResult {
         MaglevReducer_MaglevGraphBuilder::maglev_BuildBranchIfInt32Compare_BranchBuilder_ref_Operation_ValueNode_ptr_Value_a7740((*this).this_, branch, operation::kGreaterThanOrEqual, *(*this).index, MaglevReducer_MaglevGraphBuilder::GetInt32Constant((*this).this_, 0) as *mut ValueNode)
     }
@@ -78341,7 +78484,7 @@ impl
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329<BaseT, T> {
+pub struct MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -78354,7 +78497,7 @@ pub struct MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329<BaseT
     pub elements: *mut *mut ValueNode,
 }
 
-impl MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_const_c109e(this: *const Self) -> ReduceResult {
         MaglevReducer_MaglevGraphBuilder::maglev_Select_Lambda_Lambda_FunctionRef_fn_FunctionRef_fn_4316_2b9a3(
@@ -78430,7 +78573,10 @@ impl
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1331<BaseT, T> {
+pub struct MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1331<
+    BaseT,
+    T = Subgraph_MaglevGraphBuilder,
+> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -78441,16 +78587,11 @@ pub struct MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambd
     pub length: *mut *mut ValueNode,
 }
 
-impl
-    MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1331<
-        MaglevGraphBuilder,
-        Subgraph_MaglevGraphBuilder,
-    >
-{
+impl MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1331<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_BranchBuilder_BranchBuilder_ref_const_1331_e0e13(
         this: *const Self,
-        branch: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+        branch: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
     ) -> BranchResult {
         MaglevReducer_MaglevGraphBuilder::maglev_BuildBranchIfInt32Compare_BranchBuilder_ref_Operation_ValueNode_ptr_Value_a7740((*this).this_, branch, operation::kLessThan, *(*this).index, *(*this).length)
     }
@@ -78473,7 +78614,10 @@ impl
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335<BaseT, T> {
+pub struct MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335<
+    BaseT,
+    T = Subgraph_MaglevGraphBuilder,
+> {
     pub elements_kind: *mut ElementsKind,
     pub index: *mut *mut ValueNode,
     pub this_: *mut MaglevReducer<
@@ -78485,12 +78629,7 @@ pub struct MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambd
     pub elements: *mut *mut ValueNode,
 }
 
-impl
-    MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335<
-        MaglevGraphBuilder,
-        Subgraph_MaglevGraphBuilder,
-    >
-{
+impl MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_const_6e2a9(this: *const Self) -> ReduceResult {
         let mut element: *mut ValueNode = if *(*this).elements_kind == HOLEY_DOUBLE_ELEMENTS {
@@ -78675,7 +78814,10 @@ impl
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1379<BaseT, T> {
+pub struct MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1379<
+    BaseT,
+    T = Subgraph_MaglevGraphBuilder,
+> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -78698,7 +78840,7 @@ impl<BaseT: Copy, T: Copy> MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_L
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383<BaseT, T> {
+pub struct MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -78721,7 +78863,7 @@ impl<BaseT: Copy, T: Copy> MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_L
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_GetFloat64ForToNumber_Lambda<BaseT, T> {
+pub struct MaglevReducer_GetFloat64ForToNumber_Lambda<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -78731,7 +78873,7 @@ pub struct MaglevReducer_GetFloat64ForToNumber_Lambda<BaseT, T> {
     pub value: *mut *mut ValueNode,
 }
 
-impl MaglevReducer_GetFloat64ForToNumber_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_GetFloat64ForToNumber_Lambda<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_ValueNode_ptr_const_c5149(
         this: *const Self,
@@ -78828,7 +78970,11 @@ pub unsafe fn CheckConditionIn32(lhs: i32, rhs: i32, condition: AssertCondition)
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3324<BaseT, const kBuiltin: i32, T> {
+pub struct MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3324<
+    BaseT,
+    const kBuiltin: i32,
+    T = Subgraph_MaglevGraphBuilder,
+> {
     pub inputs: *mut initializer_list<*mut ValueNode>,
     pub this_: *mut MaglevReducer<
         BaseT,
@@ -78845,31 +78991,7 @@ pub type MaglevReducer_MaglevGraphOptimizer_BuildCallBuiltinWithTaggedInputs_552
         Subgraph_MaglevGraphOptimizer,
     >;
 
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_79_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3324<MaglevGraphBuilder, 79, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_147_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3324<MaglevGraphBuilder, 147, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_78_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3324<MaglevGraphBuilder, 78, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_76_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3324<MaglevGraphBuilder, 76, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_552_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3324<MaglevGraphBuilder, 552, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_77_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3324<MaglevGraphBuilder, 77, Subgraph_MaglevGraphBuilder>;
-
-impl<const kBuiltin: i32>
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3324<
-        MaglevGraphBuilder,
-        kBuiltin,
-        Subgraph_MaglevGraphBuilder,
-    >
-{
+impl<const kBuiltin: i32> MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3324<MaglevGraphBuilder, kBuiltin> {
     #[inline]
     pub unsafe fn maglev_call_CallBuiltin_ptr_const_2c515(
         this: *const Self,
@@ -78926,7 +79048,11 @@ impl MaglevReducer_MaglevGraphOptimizer_BuildCallBuiltinWithTaggedInputs_552_Lam
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<BaseT, const kBuiltin: i32, T> {
+pub struct MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<
+    BaseT,
+    const kBuiltin: i32,
+    T = Subgraph_MaglevGraphBuilder,
+> {
     pub inputs: *mut initializer_list<*mut ValueNode>,
     pub this_: *mut MaglevReducer<
         BaseT,
@@ -79006,115 +79132,7 @@ pub type MaglevReducer_MaglevGraphOptimizer_BuildCallBuiltinWithTaggedInputs_241
         Subgraph_MaglevGraphOptimizer,
     >;
 
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_520_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 520, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_516_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 516, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_1386_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 1386, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_521_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 521, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_915_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 915, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_410_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 410, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_438_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 438, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_513_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 513, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_1131_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 1131, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_236_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 236, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_241_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 241, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_244_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 244, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_525_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 525, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_1137_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 1137, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_519_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 519, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_238_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 238, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_190_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 190, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_465_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 465, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_474_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 474, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_239_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 239, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_243_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 243, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_72_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 72, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_733_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 733, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_729_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 729, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_237_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 237, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_910_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 910, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_242_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 242, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_57_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 57, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_730_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 730, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_522_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 522, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_159_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 159, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_63_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 63, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_1134_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 1134, Subgraph_MaglevGraphBuilder>;
-
-pub type MaglevReducer_MaglevGraphBuilder_BuildCallBuiltinWithTaggedInputs_911_Lambda =
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, 911, Subgraph_MaglevGraphBuilder>;
-
-impl<const kBuiltin: i32>
-    MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<
-        MaglevGraphBuilder,
-        kBuiltin,
-        Subgraph_MaglevGraphBuilder,
-    >
-{
+impl<const kBuiltin: i32> MaglevReducer_BuildCallBuiltinWithTaggedInputs_Lambda_3344<MaglevGraphBuilder, kBuiltin> {
     #[inline]
     pub unsafe fn maglev_call_CallBuiltin_ptr_const_afb4b(
         this: *const Self,
@@ -79218,9 +79236,9 @@ impl<BaseT: Copy, const kBuiltin: i32> MaglevReducer_BuildCallBuiltin_Lambda<Bas
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_BuildCallKnownJSFunction_Lambda<BaseT, T> {
+pub struct MaglevReducer_BuildCallKnownJSFunction_Lambda<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub arg_count: *mut i32,
-    pub get_arg: *mut FunctionRef<unsafe fn(usize, i32) -> ReduceResult>,
+    pub get_arg: *mut base_FunctionRef_fn_dc16f,
     pub can_inline_js_to_wasm_wrapper: *const bool,
     pub this_: *mut MaglevReducer<
         BaseT,
@@ -79230,7 +79248,7 @@ pub struct MaglevReducer_BuildCallKnownJSFunction_Lambda<BaseT, T> {
     >,
 }
 
-impl MaglevReducer_BuildCallKnownJSFunction_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_BuildCallKnownJSFunction_Lambda<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_CallKnownJSFunction_ptr_const_9fac5(
         this: *const Self,
@@ -79309,7 +79327,7 @@ pub unsafe fn Float64Equal(mut left: __Cr_optional_15d95<f64>, mut right: __Cr_o
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryFoldTestTypeOf_Lambda<BaseT, T> {
+pub struct MaglevReducer_TryFoldTestTypeOf_Lambda<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub node_type: *const NodeType,
     pub this_: *mut MaglevReducer<
         BaseT,
@@ -79344,7 +79362,7 @@ impl<BaseT: Copy, T: Copy> MaglevReducer_TryFoldTestTypeOf_Lambda<BaseT, T> {
     }
 }
 
-impl MaglevReducer_MaglevGraphBuilder_BranchBuilder {
+impl MaglevReducer_BranchBuilder<MaglevGraphBuilder> {
     pub unsafe fn maglev_Build_BranchIfFloat64Compare_Operation_initializer_list_ValueNode_ptr_Operation_ref_43_18c28(
         this: *mut Self,
         control_inputs: initializer_list<*mut ValueNode>,
@@ -79366,7 +79384,7 @@ impl MaglevReducer_MaglevGraphBuilder_BranchBuilder {
             )
         };
         if r.base.IsDoneWithAbort() {
-            return BranchBuilderBase::<Self>::Abort();
+            return BranchBuilderBase::<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Abort();
         }
         branch_result::kDefault
     }
@@ -79389,7 +79407,7 @@ impl MaglevReducer_MaglevGraphBuilder_BranchBuilder {
             )
         };
         if r.base.IsDoneWithAbort() {
-            return BranchBuilderBase::<Self>::Abort();
+            return BranchBuilderBase::<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Abort();
         }
         branch_result::kDefault
     }
@@ -79412,7 +79430,7 @@ impl MaglevReducer_MaglevGraphBuilder_BranchBuilder {
             )
         };
         if r.base.IsDoneWithAbort() {
-            return BranchBuilderBase::<Self>::Abort();
+            return BranchBuilderBase::<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Abort();
         }
         branch_result::kDefault
     }
@@ -79432,7 +79450,7 @@ impl MaglevReducer_MaglevGraphBuilder_BranchBuilder {
             )
         };
         if r.base.IsDoneWithAbort() {
-            return BranchBuilderBase::<Self>::Abort();
+            return BranchBuilderBase::<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Abort();
         }
         branch_result::kDefault
     }
@@ -79458,7 +79476,7 @@ impl MaglevReducer_MaglevGraphBuilder_BranchBuilder {
             )
         };
         if r.base.IsDoneWithAbort() {
-            return BranchBuilderBase::<Self>::Abort();
+            return BranchBuilderBase::<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Abort();
         }
         branch_result::kDefault
     }
@@ -79481,7 +79499,7 @@ impl MaglevReducer_MaglevGraphBuilder_BranchBuilder {
             )
         };
         if r.base.IsDoneWithAbort() {
-            return BranchBuilderBase::<Self>::Abort();
+            return BranchBuilderBase::<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Abort();
         }
         branch_result::kDefault
     }
@@ -79504,7 +79522,7 @@ impl MaglevReducer_MaglevGraphBuilder_BranchBuilder {
             )
         };
         if r.base.IsDoneWithAbort() {
-            return BranchBuilderBase::<Self>::Abort();
+            return BranchBuilderBase::<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Abort();
         }
         branch_result::kDefault
     }
@@ -79527,7 +79545,7 @@ impl MaglevReducer_MaglevGraphBuilder_BranchBuilder {
             )
         };
         if r.base.IsDoneWithAbort() {
-            return BranchBuilderBase::<Self>::Abort();
+            return BranchBuilderBase::<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Abort();
         }
         branch_result::kDefault
     }
@@ -79550,7 +79568,7 @@ impl MaglevReducer_MaglevGraphBuilder_BranchBuilder {
             )
         };
         if r.base.IsDoneWithAbort() {
-            return BranchBuilderBase::<Self>::Abort();
+            return BranchBuilderBase::<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Abort();
         }
         branch_result::kDefault
     }
@@ -79576,7 +79594,7 @@ impl MaglevReducer_MaglevGraphBuilder_BranchBuilder {
             )
         };
         if r.base.IsDoneWithAbort() {
-            return BranchBuilderBase::<Self>::Abort();
+            return BranchBuilderBase::<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Abort();
         }
         branch_result::kDefault
     }
@@ -79599,7 +79617,7 @@ impl MaglevReducer_MaglevGraphBuilder_BranchBuilder {
             )
         };
         if r.base.IsDoneWithAbort() {
-            return BranchBuilderBase::<Self>::Abort();
+            return BranchBuilderBase::<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Abort();
         }
         branch_result::kDefault
     }
@@ -79625,7 +79643,7 @@ impl MaglevReducer_MaglevGraphBuilder_BranchBuilder {
             )
         };
         if r.base.IsDoneWithAbort() {
-            return BranchBuilderBase::<Self>::Abort();
+            return BranchBuilderBase::<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Abort();
         }
         branch_result::kDefault
     }
@@ -79648,7 +79666,7 @@ impl MaglevReducer_MaglevGraphBuilder_BranchBuilder {
             )
         };
         if r.base.IsDoneWithAbort() {
-            return BranchBuilderBase::<Self>::Abort();
+            return BranchBuilderBase::<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Abort();
         }
         branch_result::kDefault
     }
@@ -79674,7 +79692,7 @@ impl MaglevReducer_MaglevGraphBuilder_BranchBuilder {
             )
         };
         if r.base.IsDoneWithAbort() {
-            return BranchBuilderBase::<Self>::Abort();
+            return BranchBuilderBase::<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Abort();
         }
         branch_result::kDefault
     }
@@ -79682,11 +79700,16 @@ impl MaglevReducer_MaglevGraphBuilder_BranchBuilder {
     #[inline]
     pub unsafe fn BuildAbort(this: *const Self, reason: AbortReason) -> BranchResult {
         rt::check!(
-            SubgraphBase_3fd1::BuildAbort(&raw mut (*(*this).sub_).base.base, reason).base.IsDoneWithAbort(),
+            <SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>>::BuildAbort(
+                &raw mut (*(*this).sub_).base.base,
+                reason
+            )
+            .base
+            .IsDoneWithAbort(),
             V8_Fatal,
             c"sub_->BuildAbort(reason).IsDoneWithAbort()"
         );
-        BranchBuilderBase::<Self>::Abort()
+        BranchBuilderBase::<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Abort()
     }
 
     pub unsafe fn Build(
@@ -79710,7 +79733,7 @@ impl MaglevReducer_MaglevGraphBuilder_BranchBuilder {
             )
         };
         if r.base.IsDoneWithAbort() {
-            return BranchBuilderBase::<MaglevReducer_MaglevGraphBuilder_BranchBuilder>::Abort();
+            return BranchBuilderBase::<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Abort();
         }
         branch_result::kDefault
     }
@@ -79736,7 +79759,7 @@ impl MaglevReducer_MaglevGraphBuilder_BranchBuilder {
             )
         };
         if r.base.IsDoneWithAbort() {
-            return BranchBuilderBase::<MaglevReducer_MaglevGraphBuilder_BranchBuilder>::Abort();
+            return BranchBuilderBase::<MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::Abort();
         }
         branch_result::kDefault
     }
@@ -79804,7 +79827,7 @@ impl MaglevReducer_MaglevGraphOptimizer_BranchBuilder {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_BuildInt32Max_Lambda_4500<BaseT, T> {
+pub struct MaglevReducer_BuildInt32Max_Lambda_4500<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -79815,11 +79838,11 @@ pub struct MaglevReducer_BuildInt32Max_Lambda_4500<BaseT, T> {
     pub b: *mut *mut ValueNode,
 }
 
-impl MaglevReducer_BuildInt32Max_Lambda_4500<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_BuildInt32Max_Lambda_4500<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_BranchBuilder_BranchBuilder_ref_const_4500_dfba9(
         this: *const Self,
-        branch: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+        branch: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
     ) -> BranchResult {
         MaglevReducer_MaglevGraphBuilder::maglev_BuildBranchIfInt32Compare_BranchBuilder_ref_Operation_ValueNode_ptr_Value_a7740((*this).this_, branch, operation::kLessThan, *(*this).a, *(*this).b)
     }
@@ -79861,7 +79884,7 @@ impl<BaseT: Copy> maglev_MaglevReducer_BuildInt32Max_Lambda_4503_390b3<BaseT> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_BuildInt32Min_Lambda_4514<BaseT, T> {
+pub struct MaglevReducer_BuildInt32Min_Lambda_4514<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -79872,11 +79895,11 @@ pub struct MaglevReducer_BuildInt32Min_Lambda_4514<BaseT, T> {
     pub b: *mut *mut ValueNode,
 }
 
-impl MaglevReducer_BuildInt32Min_Lambda_4514<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_BuildInt32Min_Lambda_4514<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_BranchBuilder_BranchBuilder_ref_const_4514_fa399(
         this: *const Self,
-        branch: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+        branch: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
     ) -> BranchResult {
         MaglevReducer_MaglevGraphBuilder::maglev_BuildBranchIfInt32Compare_BranchBuilder_ref_Operation_ValueNode_ptr_Value_a7740((*this).this_, branch, operation::kLessThan, *(*this).a, *(*this).b)
     }
@@ -79918,7 +79941,7 @@ impl<BaseT: Copy> maglev_MaglevReducer_BuildInt32Min_Lambda_4517_0371d<BaseT> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_BuildInt32Sign_Lambda_4523<BaseT, T> {
+pub struct MaglevReducer_BuildInt32Sign_Lambda_4523<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -79928,11 +79951,11 @@ pub struct MaglevReducer_BuildInt32Sign_Lambda_4523<BaseT, T> {
     pub value: *mut *mut ValueNode,
 }
 
-impl MaglevReducer_BuildInt32Sign_Lambda_4523<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_BuildInt32Sign_Lambda_4523<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_BranchBuilder_BranchBuilder_ref_const_4523_40eb7(
         this: *const Self,
-        branch: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+        branch: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
     ) -> BranchResult {
         MaglevReducer_MaglevGraphBuilder::maglev_BuildBranchIfInt32Compare_BranchBuilder_ref_Operation_ValueNode_ptr_Value_a7740((*this).this_, branch, operation::kLessThan, *(*this).value, MaglevReducer_MaglevGraphBuilder::GetInt32Constant((*this).this_, 0) as *mut ValueNode)
     }
@@ -79950,7 +79973,7 @@ impl MaglevReducer_BuildInt32Sign_Lambda_4523<MaglevGraphOptimizer, Subgraph_Mag
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_BuildInt32Sign_Lambda_4527<BaseT, T> {
+pub struct MaglevReducer_BuildInt32Sign_Lambda_4527<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -79973,7 +79996,7 @@ impl<BaseT: Copy, T: Copy> MaglevReducer_BuildInt32Sign_Lambda_4527<BaseT, T> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_BuildInt32Sign_Lambda_4528<BaseT, T> {
+pub struct MaglevReducer_BuildInt32Sign_Lambda_4528<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -79983,7 +80006,7 @@ pub struct MaglevReducer_BuildInt32Sign_Lambda_4528<BaseT, T> {
     pub value: *mut *mut ValueNode,
 }
 
-impl MaglevReducer_BuildInt32Sign_Lambda_4528<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_BuildInt32Sign_Lambda_4528<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_const_b12aa(this: *const Self) -> ReduceResult {
         MaglevReducer_MaglevGraphBuilder::maglev_Select_Lambda_Lambda_FunctionRef_fn_FunctionRef_fn_4316_c70b7(
@@ -80043,7 +80066,7 @@ impl MaglevReducer_BuildInt32Sign_Lambda_4528<MaglevGraphOptimizer, Subgraph_Mag
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4530<BaseT, T> {
+pub struct MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4530<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -80053,11 +80076,11 @@ pub struct MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4530<BaseT, T> {
     pub value: *mut *mut ValueNode,
 }
 
-impl MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4530<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4530<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_BranchBuilder_BranchBuilder_ref_const_4530_e342f(
         this: *const Self,
-        branch: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+        branch: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
     ) -> BranchResult {
         MaglevReducer_MaglevGraphBuilder::maglev_BuildBranchIfInt32Compare_BranchBuilder_ref_Operation_ValueNode_ptr_Value_a7740((*this).this_, branch, operation::kLessThan, MaglevReducer_MaglevGraphBuilder::GetInt32Constant((*this).this_, 0) as *mut ValueNode, *(*this).value)
     }
@@ -80075,7 +80098,7 @@ impl MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4530<MaglevGraphOptimizer, 
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4534<BaseT, T> {
+pub struct MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4534<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -80098,7 +80121,7 @@ impl<BaseT: Copy, T: Copy> MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4534<
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4535<BaseT, T> {
+pub struct MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4535<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -80121,7 +80144,7 @@ impl<BaseT: Copy, T: Copy> MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4535<
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_BuildFloat64Sign_Lambda_4542<BaseT, T> {
+pub struct MaglevReducer_BuildFloat64Sign_Lambda_4542<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -80131,13 +80154,13 @@ pub struct MaglevReducer_BuildFloat64Sign_Lambda_4542<BaseT, T> {
     pub value: *mut *mut ValueNode,
 }
 
-impl MaglevReducer_BuildFloat64Sign_Lambda_4542<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_BuildFloat64Sign_Lambda_4542<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_BranchBuilder_BranchBuilder_ref_const_4542_9ffaa(
         this: *const Self,
-        branch: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+        branch: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
     ) -> BranchResult {
-        MaglevReducer_MaglevGraphBuilder_BranchBuilder::maglev_Build_BranchIfFloat64Compare_Operation_initializer_list_ValueNode_ptr_Operation_ref_43_18c28(branch, initializer_list::<*mut ValueNode> { __begin_: &[*(*this).value, &raw mut (*MaglevReducer_MaglevGraphBuilder::GetFloat64Constant((*this).this_, 0.0)).base.base.base.base] as *const [*mut ValueNode; 2] as *const *mut ValueNode, __size_: 2 }, &mut operation::kLessThan)
+        <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::maglev_Build_BranchIfFloat64Compare_Operation_initializer_list_ValueNode_ptr_Operation_ref_43_18c28(branch, initializer_list::<*mut ValueNode> { __begin_: &[*(*this).value, &raw mut (*MaglevReducer_MaglevGraphBuilder::GetFloat64Constant((*this).this_, 0.0)).base.base.base.base] as *const [*mut ValueNode; 2] as *const *mut ValueNode, __size_: 2 }, &mut operation::kLessThan)
     }
 }
 
@@ -80153,7 +80176,7 @@ impl MaglevReducer_BuildFloat64Sign_Lambda_4542<MaglevGraphOptimizer, Subgraph_M
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_BuildFloat64Sign_Lambda_4546<BaseT, T> {
+pub struct MaglevReducer_BuildFloat64Sign_Lambda_4546<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -80183,7 +80206,7 @@ impl<BaseT: Copy, T: Copy> MaglevReducer_BuildFloat64Sign_Lambda_4546<BaseT, T> 
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_BuildFloat64Sign_Lambda_4547<BaseT, T> {
+pub struct MaglevReducer_BuildFloat64Sign_Lambda_4547<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -80193,7 +80216,7 @@ pub struct MaglevReducer_BuildFloat64Sign_Lambda_4547<BaseT, T> {
     pub value: *mut *mut ValueNode,
 }
 
-impl MaglevReducer_BuildFloat64Sign_Lambda_4547<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_BuildFloat64Sign_Lambda_4547<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_const_c1637(this: *const Self) -> ReduceResult {
         // Returning the input rather than zero is what makes NaN, +0 and -0
@@ -80256,7 +80279,7 @@ impl MaglevReducer_BuildFloat64Sign_Lambda_4547<MaglevGraphOptimizer, Subgraph_M
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4549<BaseT, T> {
+pub struct MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4549<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -80266,13 +80289,13 @@ pub struct MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4549<BaseT, T> {
     pub value: *mut *mut ValueNode,
 }
 
-impl MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4549<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4549<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_BranchBuilder_BranchBuilder_ref_const_4549_c63f3(
         this: *const Self,
-        branch: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+        branch: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
     ) -> BranchResult {
-        MaglevReducer_MaglevGraphBuilder_BranchBuilder::maglev_Build_BranchIfFloat64Compare_Operation_initializer_list_ValueNode_ptr_Operation_ref_43_18c28(branch, initializer_list::<*mut ValueNode> { __begin_: &[&raw mut (*MaglevReducer_MaglevGraphBuilder::GetFloat64Constant((*this).this_, 0.0)).base.base.base.base, *(*this).value] as *const [*mut ValueNode; 2] as *const *mut ValueNode, __size_: 2 }, &mut operation::kLessThan)
+        <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::maglev_Build_BranchIfFloat64Compare_Operation_initializer_list_ValueNode_ptr_Operation_ref_43_18c28(branch, initializer_list::<*mut ValueNode> { __begin_: &[&raw mut (*MaglevReducer_MaglevGraphBuilder::GetFloat64Constant((*this).this_, 0.0)).base.base.base.base, *(*this).value] as *const [*mut ValueNode; 2] as *const *mut ValueNode, __size_: 2 }, &mut operation::kLessThan)
     }
 }
 
@@ -80288,7 +80311,7 @@ impl MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4549<MaglevGraphOptimizer
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4553<BaseT, T> {
+pub struct MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4553<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -80330,7 +80353,7 @@ impl<BaseT: Copy> MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4556<BaseT> 
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceMathMax_Lambda_4583<BaseT, T> {
+pub struct MaglevReducer_TryReduceMathMax_Lambda_4583<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -80339,7 +80362,7 @@ pub struct MaglevReducer_TryReduceMathMax_Lambda_4583<BaseT, T> {
     >,
 }
 
-impl MaglevReducer_TryReduceMathMax_Lambda_4583<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceMathMax_Lambda_4583<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_ValueNode_ptr_ValueNode_ptr_const_7b16f(
         this: *const Self,
@@ -80371,7 +80394,7 @@ impl MaglevReducer_TryReduceMathMax_Lambda_4583<MaglevGraphOptimizer, Subgraph_M
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceMathMax_Lambda_4586<BaseT, T> {
+pub struct MaglevReducer_TryReduceMathMax_Lambda_4586<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -80380,7 +80403,7 @@ pub struct MaglevReducer_TryReduceMathMax_Lambda_4586<BaseT, T> {
     >,
 }
 
-impl MaglevReducer_TryReduceMathMax_Lambda_4586<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceMathMax_Lambda_4586<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_ValueNode_ptr_ValueNode_ptr_const_37b7a(
         this: *const Self,
@@ -80472,7 +80495,7 @@ impl MaglevReducer_TryReduceMathMax_Lambda_4586<MaglevGraphOptimizer, Subgraph_M
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceMathMin_Lambda_4606<BaseT, T> {
+pub struct MaglevReducer_TryReduceMathMin_Lambda_4606<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -80481,7 +80504,7 @@ pub struct MaglevReducer_TryReduceMathMin_Lambda_4606<BaseT, T> {
     >,
 }
 
-impl MaglevReducer_TryReduceMathMin_Lambda_4606<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceMathMin_Lambda_4606<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_ValueNode_ptr_ValueNode_ptr_const_3d73c(
         this: *const Self,
@@ -80513,7 +80536,7 @@ impl MaglevReducer_TryReduceMathMin_Lambda_4606<MaglevGraphOptimizer, Subgraph_M
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceMathMin_Lambda_4609<BaseT, T> {
+pub struct MaglevReducer_TryReduceMathMin_Lambda_4609<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -80522,7 +80545,7 @@ pub struct MaglevReducer_TryReduceMathMin_Lambda_4609<BaseT, T> {
     >,
 }
 
-impl MaglevReducer_TryReduceMathMin_Lambda_4609<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceMathMin_Lambda_4609<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_ValueNode_ptr_ValueNode_ptr_const_7cc9a(
         this: *const Self,
@@ -80614,7 +80637,7 @@ impl MaglevReducer_TryReduceMathMin_Lambda_4609<MaglevGraphOptimizer, Subgraph_M
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_GetInt32ElementIndex_Lambda<BaseT, T> {
+pub struct MaglevReducer_GetInt32ElementIndex_Lambda<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -80625,7 +80648,7 @@ pub struct MaglevReducer_GetInt32ElementIndex_Lambda<BaseT, T> {
     pub bailout: *mut bool,
 }
 
-impl MaglevReducer_GetInt32ElementIndex_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_GetInt32ElementIndex_Lambda<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_const_d16da(this: *const Self) -> *mut ValueNode {
         let result =
@@ -80655,7 +80678,7 @@ impl MaglevReducer_GetInt32ElementIndex_Lambda<MaglevGraphOptimizer, Subgraph_Ma
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceDataViewPrototypeSetInt8_Lambda<BaseT, T> {
+pub struct MaglevReducer_TryReduceDataViewPrototypeSetInt8_Lambda<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -80664,7 +80687,7 @@ pub struct MaglevReducer_TryReduceDataViewPrototypeSetInt8_Lambda<BaseT, T> {
     >,
 }
 
-impl MaglevReducer_TryReduceDataViewPrototypeSetInt8_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceDataViewPrototypeSetInt8_Lambda<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_ValueNode_ptr_const_91053(this: *const Self, value: *mut ValueNode) -> ReduceResult {
         if !value.is_null() {
@@ -80698,7 +80721,7 @@ impl MaglevReducer_TryReduceDataViewPrototypeSetInt8_Lambda<MaglevGraphOptimizer
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceDataViewPrototypeSetUint8_Lambda<BaseT, T> {
+pub struct MaglevReducer_TryReduceDataViewPrototypeSetUint8_Lambda<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -80707,7 +80730,7 @@ pub struct MaglevReducer_TryReduceDataViewPrototypeSetUint8_Lambda<BaseT, T> {
     >,
 }
 
-impl MaglevReducer_TryReduceDataViewPrototypeSetUint8_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceDataViewPrototypeSetUint8_Lambda<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_ValueNode_ptr_const_a708c(this: *const Self, value: *mut ValueNode) -> ReduceResult {
         if !value.is_null() {
@@ -80741,7 +80764,7 @@ impl MaglevReducer_TryReduceDataViewPrototypeSetUint8_Lambda<MaglevGraphOptimize
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceDataViewPrototypeSetInt16_Lambda<BaseT, T> {
+pub struct MaglevReducer_TryReduceDataViewPrototypeSetInt16_Lambda<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -80750,7 +80773,7 @@ pub struct MaglevReducer_TryReduceDataViewPrototypeSetInt16_Lambda<BaseT, T> {
     >,
 }
 
-impl MaglevReducer_TryReduceDataViewPrototypeSetInt16_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceDataViewPrototypeSetInt16_Lambda<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_ValueNode_ptr_const_b7cb7(this: *const Self, value: *mut ValueNode) -> ReduceResult {
         if !value.is_null() {
@@ -80784,7 +80807,7 @@ impl MaglevReducer_TryReduceDataViewPrototypeSetInt16_Lambda<MaglevGraphOptimize
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceDataViewPrototypeSetUint16_Lambda<BaseT, T> {
+pub struct MaglevReducer_TryReduceDataViewPrototypeSetUint16_Lambda<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -80793,7 +80816,7 @@ pub struct MaglevReducer_TryReduceDataViewPrototypeSetUint16_Lambda<BaseT, T> {
     >,
 }
 
-impl MaglevReducer_TryReduceDataViewPrototypeSetUint16_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceDataViewPrototypeSetUint16_Lambda<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_ValueNode_ptr_const_b3490(this: *const Self, value: *mut ValueNode) -> ReduceResult {
         if !value.is_null() {
@@ -80827,7 +80850,7 @@ impl MaglevReducer_TryReduceDataViewPrototypeSetUint16_Lambda<MaglevGraphOptimiz
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceDataViewPrototypeSetInt32_Lambda<BaseT, T> {
+pub struct MaglevReducer_TryReduceDataViewPrototypeSetInt32_Lambda<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -80836,7 +80859,7 @@ pub struct MaglevReducer_TryReduceDataViewPrototypeSetInt32_Lambda<BaseT, T> {
     >,
 }
 
-impl MaglevReducer_TryReduceDataViewPrototypeSetInt32_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceDataViewPrototypeSetInt32_Lambda<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_ValueNode_ptr_const_d752e(this: *const Self, value: *mut ValueNode) -> ReduceResult {
         if !value.is_null() {
@@ -80870,7 +80893,7 @@ impl MaglevReducer_TryReduceDataViewPrototypeSetInt32_Lambda<MaglevGraphOptimize
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceDataViewPrototypeSetUint32_Lambda<BaseT, T> {
+pub struct MaglevReducer_TryReduceDataViewPrototypeSetUint32_Lambda<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -80879,7 +80902,7 @@ pub struct MaglevReducer_TryReduceDataViewPrototypeSetUint32_Lambda<BaseT, T> {
     >,
 }
 
-impl MaglevReducer_TryReduceDataViewPrototypeSetUint32_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceDataViewPrototypeSetUint32_Lambda<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_ValueNode_ptr_const_2c015(this: *const Self, value: *mut ValueNode) -> ReduceResult {
         if !value.is_null() {
@@ -80913,7 +80936,7 @@ impl MaglevReducer_TryReduceDataViewPrototypeSetUint32_Lambda<MaglevGraphOptimiz
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceDataViewPrototypeSetFloat32_Lambda<BaseT, T> {
+pub struct MaglevReducer_TryReduceDataViewPrototypeSetFloat32_Lambda<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -80922,7 +80945,7 @@ pub struct MaglevReducer_TryReduceDataViewPrototypeSetFloat32_Lambda<BaseT, T> {
     >,
 }
 
-impl MaglevReducer_TryReduceDataViewPrototypeSetFloat32_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceDataViewPrototypeSetFloat32_Lambda<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_ValueNode_ptr_const_daa6f(this: *const Self, value: *mut ValueNode) -> ReduceResult {
         // Produce the same bit pattern we would get through computation.
@@ -80974,7 +80997,7 @@ impl MaglevReducer_TryReduceDataViewPrototypeSetFloat32_Lambda<MaglevGraphOptimi
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceDataViewPrototypeSetFloat64_Lambda<BaseT, T> {
+pub struct MaglevReducer_TryReduceDataViewPrototypeSetFloat64_Lambda<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -80983,7 +81006,7 @@ pub struct MaglevReducer_TryReduceDataViewPrototypeSetFloat64_Lambda<BaseT, T> {
     >,
 }
 
-impl MaglevReducer_TryReduceDataViewPrototypeSetFloat64_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceDataViewPrototypeSetFloat64_Lambda<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_ValueNode_ptr_const_9b2ef(this: *const Self, value: *mut ValueNode) -> ReduceResult {
         // Produce the same bit pattern we would get through computation.
@@ -81035,7 +81058,7 @@ impl MaglevReducer_TryReduceDataViewPrototypeSetFloat64_Lambda<MaglevGraphOptimi
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReducePromiseThenImpl_Lambda<BaseT, T> {
+pub struct MaglevReducer_TryReducePromiseThenImpl_Lambda<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub undefined_value: *mut *mut ValueNode,
     pub this_: *mut MaglevReducer<
         BaseT,
@@ -81045,7 +81068,7 @@ pub struct MaglevReducer_TryReducePromiseThenImpl_Lambda<BaseT, T> {
     >,
 }
 
-impl MaglevReducer_TryReducePromiseThenImpl_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReducePromiseThenImpl_Lambda<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_ValueNode_ptr_const_2ea04(this: *const Self, value: *mut ValueNode) -> bool {
         value == *(*this).undefined_value
@@ -81087,7 +81110,7 @@ impl<BaseT: Copy> MaglevReducer_TryReduceMapIteratorCreation_Lambda<BaseT> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6749<BaseT, T> {
+pub struct MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6749<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub receiver: *mut *mut ValueNode,
     pub index: *mut *mut ValueNode,
     pub this_: *mut MaglevReducer<
@@ -81098,7 +81121,7 @@ pub struct MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6749<BaseT, T> {
     >,
 }
 
-impl MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6749<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6749<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_const_b24a9(this: *const Self) -> ReduceResult {
         MaglevReducer_MaglevGraphBuilder::maglev_AddNewNode_StringAt_initializer_list_ValueNode_ptr_165_6c565(
@@ -81126,7 +81149,7 @@ impl MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6749<MaglevGraphOptimiz
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6755<BaseT, T> {
+pub struct MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6755<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -81137,11 +81160,11 @@ pub struct MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6755<BaseT, T> {
     pub length: *mut *mut ValueNode,
 }
 
-impl MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6755<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6755<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_BranchBuilder_ref_const_5230e(
         this: *const Self,
-        builder: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+        builder: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
     ) -> BranchResult {
         // Do unsafe conversions of length and index into uint32, to do an
         // unsigned comparison. The index might actually be a negative signed
@@ -81171,14 +81194,16 @@ impl MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6755<MaglevGraphOptimiz
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767<BaseT, T> {
+pub struct MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub GetCharAt: *mut MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6749<BaseT, T>,
 }
 
-impl MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_const_f2170(this: *const Self) -> ReduceResult {
-        MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6749::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_const_b24a9((*this).GetCharAt)
+        <MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6749<MaglevGraphBuilder>>::maglev_call_const_b24a9(
+            (*this).GetCharAt,
+        )
     }
 }
 
@@ -81191,7 +81216,7 @@ impl MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767<MaglevGraphOptimiz
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6768<BaseT, T> {
+pub struct MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6768<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -81214,7 +81239,7 @@ impl<BaseT: Copy, T: Copy> MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6812<BaseT, T> {
+pub struct MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6812<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -81225,11 +81250,11 @@ pub struct MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6812<BaseT, T
     pub length: *mut *mut ValueNode,
 }
 
-impl MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6812<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6812<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_BranchBuilder_ref_const_a2e5a(
         this: *const Self,
-        builder: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+        builder: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
     ) -> BranchResult {
         // Do unsafe conversions of length and index into uint32, to do an
         // unsigned comparison. The index might actually be a negative signed
@@ -81259,7 +81284,7 @@ impl MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6812<MaglevGraphOpt
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824<BaseT, T> {
+pub struct MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -81270,7 +81295,7 @@ pub struct MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824<BaseT, T
     pub index: *mut *mut ValueNode,
 }
 
-impl MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_const_1033c(this: *const Self) -> ReduceResult {
         MaglevReducer_MaglevGraphBuilder::maglev_BuildGetCharCodeAt_ValueNode_ptr_ValueNode_ptr_cbbb5(
@@ -81294,7 +81319,7 @@ impl MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824<MaglevGraphOpt
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6825<BaseT, T> {
+pub struct MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6825<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -81317,7 +81342,7 @@ impl<BaseT: Copy, T: Copy> MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lamb
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6852<BaseT, T> {
+pub struct MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6852<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub receiver: *mut *mut ValueNode,
     pub index: *mut *mut ValueNode,
     pub this_: *mut MaglevReducer<
@@ -81328,7 +81353,7 @@ pub struct MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6852<BaseT, 
     >,
 }
 
-impl MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6852<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6852<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_const_238af(this: *const Self) -> ReduceResult {
         MaglevReducer_MaglevGraphBuilder::AddNewNode_6a89(
@@ -81360,7 +81385,7 @@ impl
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6861<BaseT, T> {
+pub struct MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6861<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -81371,11 +81396,11 @@ pub struct MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6861<BaseT, 
     pub length: *mut *mut ValueNode,
 }
 
-impl MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6861<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6861<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_BranchBuilder_ref_const_9a353(
         this: *const Self,
-        builder: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+        builder: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
     ) -> BranchResult {
         // Do unsafe conversions of length and index into uint32, to do an
         // unsigned comparison. The index might actually be a negative signed
@@ -81407,14 +81432,16 @@ impl
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6873<BaseT, T> {
+pub struct MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6873<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub GetCodePointAt: *mut MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6852<BaseT, T>,
 }
 
-impl MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6873<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6873<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_const_990ff(this: *const Self) -> ReduceResult {
-        MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6852::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_const_238af((*this).GetCodePointAt)
+        <MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6852<MaglevGraphBuilder>>::maglev_call_const_238af(
+            (*this).GetCodePointAt,
+        )
     }
 }
 
@@ -81432,7 +81459,7 @@ impl
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6874<BaseT, T> {
+pub struct MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6874<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -81455,7 +81482,7 @@ impl<BaseT: Copy, T: Copy> MaglevReducer_TryReduceStringPrototypeCodePointAt_Lam
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6902<BaseT, T> {
+pub struct MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6902<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -81465,11 +81492,11 @@ pub struct MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6902<BaseT, T> {
     pub receiver_length: *mut *mut ValueNode,
 }
 
-impl MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6902<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6902<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_BranchBuilder_ref_const_a8f0c(
         this: *const Self,
-        builder: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+        builder: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
     ) -> BranchResult {
         MaglevReducer_MaglevGraphBuilder::maglev_BuildBranchIfInt32Compare_BranchBuilder_ref_Operation_ValueNode_ptr_Value_a7740((*this).this_, builder, operation::kEqual, *(*this).receiver_length, MaglevReducer_MaglevGraphBuilder::GetInt32Constant((*this).this_, 0) as *mut ValueNode)
     }
@@ -81487,7 +81514,7 @@ impl MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6902<MaglevGraphOptimize
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6907<BaseT, T> {
+pub struct MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6907<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub this_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -81510,7 +81537,7 @@ impl<BaseT: Copy, T: Copy> MaglevReducer_TryReduceStringPrototypeSlice_Lambda_69
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<BaseT, T> {
+pub struct MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub receiver_length: *mut *mut ValueNode,
     pub this_: *mut MaglevReducer<
         BaseT,
@@ -81521,7 +81548,7 @@ pub struct MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<BaseT, T> {
     pub receiver: *mut *mut ValueNode,
 }
 
-impl MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<MaglevGraphBuilder> {
     #[inline]
     pub unsafe fn maglev_call_const_d0bde(this: *const Self) -> ReduceResult {
         // TODO(marja): Consider TryReduceConstantStringAt.
@@ -81640,7 +81667,7 @@ impl SubgraphBase_Label<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBui
     }
 }
 
-impl SubgraphBase_3fd1 {
+impl SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder> {
     pub unsafe fn maglev_ReducePredecessorCount_Label_ptr_u32_21211(
         this: *mut Self,
         label: *mut SubgraphBase_Label<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>,
@@ -82404,15 +82431,15 @@ impl<Derived: Copy> BranchBuilderBase<Derived> {
     pub unsafe fn derived(this: *const Self) -> *const Derived { this as *const Derived }
 }
 
-impl BranchBuilderBase<MaglevReducer_MaglevGraphBuilder_BranchBuilder> {
+impl BranchBuilderBase<MaglevReducer_BranchBuilder<MaglevGraphBuilder>> {
     #[inline]
     pub unsafe fn maglev_AlwaysTrue_const_c1dd9(this: *const Self) -> BranchResult {
-        MaglevReducer_MaglevGraphBuilder_BranchBuilder::FromBool(Self::derived(this), true)
+        <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::FromBool(Self::derived(this), true)
     }
 
     #[inline]
     pub unsafe fn maglev_AlwaysFalse_const_da88e(this: *const Self) -> BranchResult {
-        MaglevReducer_MaglevGraphBuilder_BranchBuilder::FromBool(Self::derived(this), false)
+        <MaglevReducer_BranchBuilder<MaglevGraphBuilder>>::FromBool(Self::derived(this), false)
     }
 }
 
@@ -82787,8 +82814,8 @@ pub struct MaglevReducer<BaseT, T, U, V> {
 
 pub type MaglevReducer_MaglevGraphBuilder = MaglevReducer<
     MaglevGraphBuilder,
-    MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
-    MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder>,
+    MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder>,
     Subgraph_MaglevGraphBuilder,
 >;
 
@@ -82835,7 +82862,7 @@ pub type MaglevReducer_TruncationProcessor = MaglevReducer<
 /// hooks).
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_LazyDeoptFrameScope<BaseT, T> {
+pub struct MaglevReducer_LazyDeoptFrameScope<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub reducer_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -82846,10 +82873,10 @@ pub struct MaglevReducer_LazyDeoptFrameScope<BaseT, T> {
     pub parent_: *mut MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
 }
 
-impl rt::Destroy for MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl rt::Destroy for MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>) {
-        MaglevReducer_LazyDeoptFrameScope::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_dtor_d6b88(this)
+    unsafe fn destroy(this: *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder>) {
+        <MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder>>::maglev_dtor_d6b88(this)
     }
 }
 
@@ -82869,7 +82896,7 @@ impl rt::Destroy for MaglevReducer_LazyDeoptFrameScope<MaglevGraphOptimizer, Sub
 /// re-executing the current bytecode.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_EagerDeoptFrameScope<BaseT, T> {
+pub struct MaglevReducer_EagerDeoptFrameScope<BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub reducer_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -82883,10 +82910,10 @@ pub struct MaglevReducer_EagerDeoptFrameScope<BaseT, T> {
     pub parent_: *mut MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
 }
 
-impl rt::Destroy for MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder> {
+impl rt::Destroy for MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>) {
-        MaglevReducer_EagerDeoptFrameScope::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::dtor(this)
+    unsafe fn destroy(this: *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder>) {
+        <MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder>>::dtor(this)
     }
 }
 
@@ -82909,18 +82936,16 @@ pub const kMaxBoundFunctionDepth: i32 = 5;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct MaglevReducer_BranchBuilder<BaseT, T, U> {
+pub struct MaglevReducer_BranchBuilder<
+    BaseT,
+    T = Subgraph_MaglevGraphBuilder,
+    U = MaglevGraphBuilder_MaglevSubGraphBuilder,
+> {
     pub base: BranchBuilderBase<MaglevReducer_BranchBuilder<BaseT, T, U>>,
     pub sub_: *mut T,
     pub label_: *mut SubgraphBase_Label<U, BaseT>,
     pub _of: std::marker::PhantomData<(BaseT, U)>,
 }
-
-pub type MaglevReducer_MaglevGraphBuilder_BranchBuilder = MaglevReducer_BranchBuilder<
-    MaglevGraphBuilder,
-    Subgraph_MaglevGraphBuilder,
-    MaglevGraphBuilder_MaglevSubGraphBuilder,
->;
 
 pub type MaglevReducer_MaglevGraphOptimizer_BranchBuilder =
     MaglevReducer_BranchBuilder<MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer>;
@@ -82980,7 +83005,7 @@ pub mod maglev_reducer_add_new_node_mode {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SubgraphBase<DerivedT, BaseT, T> {
+pub struct SubgraphBase<DerivedT, BaseT, T = Subgraph_MaglevGraphBuilder> {
     pub reducer_: *mut MaglevReducer<
         BaseT,
         MaglevReducer_LazyDeoptFrameScope<BaseT, T>,
@@ -82991,9 +83016,6 @@ pub struct SubgraphBase<DerivedT, BaseT, T> {
     pub variable_frame_: InterpreterFrameState,
     pub _of: std::marker::PhantomData<DerivedT>,
 }
-
-pub type SubgraphBase_3fd1 =
-    SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>;
 
 impl<DerivedT: Copy, BaseT: Copy, T: Copy> SubgraphBase<DerivedT, BaseT, T> {
     #[inline]
@@ -83053,7 +83075,7 @@ impl<DerivedT: Copy, BaseT: Copy> SubgraphBase_Variable<DerivedT, BaseT> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState {
-    pub sg_: *mut SubgraphBase_3fd1,
+    pub sg_: *mut SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>,
     pub predecessor_count_: i32,
     pub vars_: __Cr_vector_Variable_ptr_e07a9,
     pub future_bind_offset_: i32,
@@ -83071,7 +83093,11 @@ impl SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState {
     pub unsafe fn dtor(this: *mut Self) { __Cr_vector_Variable_ptr_e07a9::__Cr_dtor_6810b(&raw mut (*this).vars_); }
 
     #[inline]
-    pub unsafe fn new(sg: *mut SubgraphBase_3fd1, predecessor_count: i32, future_bind_offset: i32) -> Self {
+    pub unsafe fn new(
+        sg: *mut SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>,
+        predecessor_count: i32,
+        future_bind_offset: i32,
+    ) -> Self {
         Self {
             sg_: sg,
             predecessor_count_: predecessor_count,
@@ -83083,7 +83109,7 @@ impl SubgraphBase_3fd1_LabelForTrackingInterpreterFrameState {
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        sg: *mut SubgraphBase_3fd1,
+        sg: *mut SubgraphBase<MaglevGraphBuilder_MaglevSubGraphBuilder, MaglevGraphBuilder>,
         predecessor_count: i32,
         vars: std__initializer_list_Variable_ptr_efc17,
         future_bind_offset: i32,

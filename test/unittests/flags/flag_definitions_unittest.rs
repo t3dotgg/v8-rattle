@@ -38,7 +38,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_dabc, unique_ptr_e389, unique_ptr_e45d, unique_ptr_e4e4, unique_ptr_f7ba,
 };
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753};
 use crate::src::base::logging::{
     CmpEQImpl_bool_bool, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_88ed3,
     base_CmpEQImpl_T_T_424_b3773,
@@ -57,14 +57,12 @@ use crate::test_::unittests::copies::src::base::logging::{
     CmpEQImpl_mutrtcvoid_02e0, CmpEQImpl_mutrtcvoid_Flag_ptr, CmpEQImpl_u32_FlagValue_u32_ref,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::TestWithParam_FlagAndName;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    FlatTupleBase_f06c, GetTypeId_FlagDefinitionsTest,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_FlagDefinitionsTest;
 use crate::third_party::fuzztest::src::fuzztest::domain_core::AsciiString;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::SequenceContainerOfImpl_string_InRangeImpl_i8;
 use crate::third_party::fuzztest::src::fuzztest::internal::registration::{
-    GetRegistration, Registration_NoFixture_fn_61b4, Registration_NoFixture_fn_fcce,
-    internal_DefaultRegistrationBase_3fa65,
+    DefaultRegistrationBase_string_string, GetRegistration, Registration_NoFixture_fn_61b4,
+    Registration_NoFixture_fn_fcce,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::registry::RegistrationToken;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -199,11 +197,11 @@ pub static FlagDefinitionsTest_Default_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_FlagDefinitionsTest_Default_Test_test_info_() {
     *FlagDefinitionsTest_Default_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_17b7);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Default".as_ptr(),
@@ -213,7 +211,7 @@ pub unsafe fn start_FlagDefinitionsTest_Default_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -297,11 +295,11 @@ pub static FlagDefinitionsTest_Flags1_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_FlagDefinitionsTest_Flags1_Test_test_info_() {
     *FlagDefinitionsTest_Flags1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8038);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Flags1".as_ptr(),
@@ -311,7 +309,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -439,11 +437,11 @@ pub static FlagDefinitionsTest_Flags2_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_FlagDefinitionsTest_Flags2_Test_test_info_() {
     *FlagDefinitionsTest_Flags2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_54d6);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Flags2".as_ptr(),
@@ -453,7 +451,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -561,11 +559,11 @@ pub static FlagDefinitionsTest_Flags2b_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_FlagDefinitionsTest_Flags2b_Test_test_info_() {
     *FlagDefinitionsTest_Flags2b_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e397_7e397);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Flags2b".as_ptr(),
@@ -575,7 +573,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags2b_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -704,11 +702,11 @@ pub static FlagDefinitionsTest_Flags3_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_FlagDefinitionsTest_Flags3_Test_test_info_() {
     *FlagDefinitionsTest_Flags3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4a12);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Flags3".as_ptr(),
@@ -718,7 +716,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags3_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -826,11 +824,11 @@ pub static FlagDefinitionsTest_Flags3b_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_FlagDefinitionsTest_Flags3b_Test_test_info_() {
     *FlagDefinitionsTest_Flags3b_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e389);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Flags3b".as_ptr(),
@@ -840,7 +838,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags3b_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -944,11 +942,11 @@ pub static FlagDefinitionsTest_Flags4_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_FlagDefinitionsTest_Flags4_Test_test_info_() {
     *FlagDefinitionsTest_Flags4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_72a1);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Flags4".as_ptr(),
@@ -958,7 +956,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags4_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1051,11 +1049,11 @@ pub static FlagDefinitionsTest_Flags4b_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_FlagDefinitionsTest_Flags4b_Test_test_info_() {
     *FlagDefinitionsTest_Flags4b_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0475);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Flags4b".as_ptr(),
@@ -1065,7 +1063,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags4b_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1164,11 +1162,11 @@ pub static FlagDefinitionsTest_Flags5_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_FlagDefinitionsTest_Flags5_Test_test_info_() {
     *FlagDefinitionsTest_Flags5_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0507);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Flags5".as_ptr(),
@@ -1178,7 +1176,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags5_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1266,11 +1264,11 @@ pub static FlagDefinitionsTest_Flags5b_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_FlagDefinitionsTest_Flags5b_Test_test_info_() {
     *FlagDefinitionsTest_Flags5b_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2128);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Flags5b".as_ptr(),
@@ -1280,7 +1278,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags5b_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1380,11 +1378,11 @@ pub static FlagDefinitionsTest_Flags6_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_FlagDefinitionsTest_Flags6_Test_test_info_() {
     *FlagDefinitionsTest_Flags6_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e4e4);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Flags6".as_ptr(),
@@ -1394,7 +1392,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags6_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1482,11 +1480,11 @@ pub static FlagDefinitionsTest_Flags6b_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_FlagDefinitionsTest_Flags6b_Test_test_info_() {
     *FlagDefinitionsTest_Flags6b_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e45d);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Flags6b".as_ptr(),
@@ -1496,7 +1494,7 @@ pub unsafe fn start_FlagDefinitionsTest_Flags6b_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1586,11 +1584,11 @@ pub static FlagDefinitionsTest_AssignReadOnlyStringFlag_Test_test_info_: rt::Lat
 
 pub unsafe fn start_FlagDefinitionsTest_AssignReadOnlyStringFlag_Test_test_info_() {
     *FlagDefinitionsTest_AssignReadOnlyStringFlag_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_70dd);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssignReadOnlyStringFlag".as_ptr(),
@@ -1600,7 +1598,7 @@ pub unsafe fn start_FlagDefinitionsTest_AssignReadOnlyStringFlag_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1704,11 +1702,11 @@ pub static FlagDefinitionsTest_RejectNegativeUnsignedFlagAndKeepDefault_Test_tes
 
 pub unsafe fn start_FlagDefinitionsTest_RejectNegativeUnsignedFlagAndKeepDefault_Test_test_info_() {
     *FlagDefinitionsTest_RejectNegativeUnsignedFlagAndKeepDefault_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_72f9);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectNegativeUnsignedFlagAndKeepDefault".as_ptr(),
@@ -1718,7 +1716,7 @@ pub unsafe fn start_FlagDefinitionsTest_RejectNegativeUnsignedFlagAndKeepDefault
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1825,11 +1823,11 @@ pub static FlagDefinitionsTest_FlagsRemoveIncomplete_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_FlagDefinitionsTest_FlagsRemoveIncomplete_Test_test_info_() {
     *FlagDefinitionsTest_FlagsRemoveIncomplete_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4b0b_e4b0b);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FlagsRemoveIncomplete".as_ptr(),
@@ -1839,7 +1837,7 @@ pub unsafe fn start_FlagDefinitionsTest_FlagsRemoveIncomplete_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1935,11 +1933,11 @@ pub static FlagDefinitionsTest_FlagsJitlessImplications_Test_test_info_: rt::Lat
 
 pub unsafe fn start_FlagDefinitionsTest_FlagsJitlessImplications_Test_test_info_() {
     *FlagDefinitionsTest_FlagsJitlessImplications_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e021_fe021);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FlagsJitlessImplications".as_ptr(),
@@ -1949,7 +1947,7 @@ pub unsafe fn start_FlagDefinitionsTest_FlagsJitlessImplications_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2049,11 +2047,11 @@ pub static FlagDefinitionsTest_FlagsDisableOptimizingCompilersImplications_Test_
 
 pub unsafe fn start_FlagDefinitionsTest_FlagsDisableOptimizingCompilersImplications_Test_test_info_() {
     *FlagDefinitionsTest_FlagsDisableOptimizingCompilersImplications_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_becc);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FlagsDisableOptimizingCompilersImplications".as_ptr(),
@@ -2063,7 +2061,7 @@ pub unsafe fn start_FlagDefinitionsTest_FlagsDisableOptimizingCompilersImplicati
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2358,11 +2356,11 @@ pub static FlagDefinitionsTest_FreezeFlags_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_FlagDefinitionsTest_FreezeFlags_Test_test_info_() {
     *FlagDefinitionsTest_FreezeFlags_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ad4f);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FreezeFlags".as_ptr(),
@@ -2372,7 +2370,7 @@ pub unsafe fn start_FlagDefinitionsTest_FreezeFlags_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2548,23 +2546,23 @@ impl ExperimentalFlagImplicationTest_TestExperimentalNotEnabled_Test {
         // Check that no experimental feature is enabled; this is executed for different
         // {FlagAndName} combinations.
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<ExperimentalFlagImplicationTest, FlagAndName>::AddTestPattern_TestMetaFactoryBase_FlagAndName_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_ExperimentalFlagImplicationTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"ExperimentalFlagImplicationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"ExperimentalFlagImplicationTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 264);
                 t_2.live()
             }), c"ExperimentalFlagImplicationTest".as_ptr(), c"TestExperimentalNotEnabled".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, FlagAndName>>()) as *mut TestMetaFactory<Self, FlagAndName>, TestMetaFactory::<Self, FlagAndName>::internal_new_99d9c()) as *mut TestMetaFactoryBase<FlagAndName>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 264);
                 t_5.live()
@@ -2719,23 +2717,23 @@ impl ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test {
         // Check that --test-only-unsafe is not enabled by default or implied by any of
         // the tested {FlagAndName} combinations.
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<ExperimentalFlagImplicationTest, FlagAndName>::AddTestPattern_TestMetaFactoryBase_FlagAndName_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_ExperimentalFlagImplicationTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"ExperimentalFlagImplicationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"ExperimentalFlagImplicationTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 308);
                 t_2.live()
             }), c"ExperimentalFlagImplicationTest".as_ptr(), c"TestUnsafeNotEnabled".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, FlagAndName>>()) as *mut TestMetaFactory<Self, FlagAndName>, TestMetaFactory::<Self, FlagAndName>::internal_new_4bc12()) as *mut TestMetaFactoryBase<FlagAndName>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 308);
                 t_5.live()
@@ -2817,13 +2815,13 @@ impl ExperimentalFlagImplicationTest_TestUnsafeNotEnabled_Test {
     }
 }
 
-pub unsafe fn FlagNameToTestName(ret: *mut string, info: TestParamInfo<FlagAndName>) {
-    string::ctor_0(ret, info.param.test_name, rt::zeroed!(allocator<i8>));
+pub unsafe fn FlagNameToTestName(ret: *mut basic_string<i8>, info: TestParamInfo<FlagAndName>) {
+    <basic_string<i8>>::ctor_0(ret, info.param.test_name, rt::zeroed!(allocator<i8>));
 }
 
 /// MVSC does not like an "#if" inside of a macro, hence define this list outside
 /// of INSTANTIATE_TEST_SUITE_P.
-pub unsafe fn GetFlagImplicationTestVariants() -> internal_ValueArray_b7f49<FlagAndName, FlatTupleBase_f06c> {
+pub unsafe fn GetFlagImplicationTestVariants() -> internal_ValueArray_b7f49<FlagAndName> {
     // V8_ENABLE_WEBASSEMBLY
     Values_FlagAndName_81f8(
         FlagAndName {
@@ -2850,7 +2848,7 @@ pub unsafe fn GetFlagImplicationTestVariants() -> internal_ValueArray_b7f49<Flag
 }
 
 pub unsafe fn gtest_ExperimentalFlagImplicationExperimentalFlagImplicationTest_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<FlagAndName>,
 ) {
     if AlwaysFalse() {
@@ -2862,7 +2860,7 @@ pub unsafe fn gtest_ExperimentalFlagImplicationExperimentalFlagImplicationTest_E
 pub unsafe fn gtest_ExperimentalFlagImplicationExperimentalFlagImplicationTest_EvalGenerator_(
     ret: *mut ParamGenerator<FlagAndName>,
 ) {
-    internal_ValueArray_b7f49::<FlagAndName, FlatTupleBase_f06c>::to_ParamGenerator_FlagAndName_FlagAndName(
+    <internal_ValueArray_b7f49<FlagAndName>>::to_ParamGenerator_FlagAndName_FlagAndName(
         ret,
         &GetFlagImplicationTestVariants(),
     );
@@ -2873,22 +2871,26 @@ pub static gtest_ExperimentalFlagImplicationExperimentalFlagImplicationTest_dumm
 
 pub unsafe fn start_gtest_ExperimentalFlagImplicationExperimentalFlagImplicationTest_dummy_() {
     *gtest_ExperimentalFlagImplicationExperimentalFlagImplicationTest_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<ExperimentalFlagImplicationTest, FlagAndName>::AddTestSuiteInstantiation(
             ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_ExperimentalFlagImplicationTest(
                 UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                 {
-                    string::ctor_0(t_1.p(), c"ExperimentalFlagImplicationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_1.p(),
+                        c"ExperimentalFlagImplicationTest".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 },
                 {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2901,7 +2903,11 @@ pub unsafe fn start_gtest_ExperimentalFlagImplicationExperimentalFlagImplication
                 },
             ),
             {
-                string::ctor_0(t_4.p(), c"ExperimentalFlagImplication".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    t_4.p(),
+                    c"ExperimentalFlagImplication".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 t_4.live()
             },
             Some(gtest_ExperimentalFlagImplicationExperimentalFlagImplicationTest_EvalGenerator_),
@@ -2981,11 +2987,11 @@ pub static FlagContradictionsTest_ResolvesContradictions_Test_test_info_: rt::La
 
 pub unsafe fn start_FlagContradictionsTest_ResolvesContradictions_Test_test_info_() {
     *FlagContradictionsTest_ResolvesContradictions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d2cc);
-        string::ctor_0(t_1.p(), c"FlagContradictionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagContradictionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ResolvesContradictions".as_ptr(),
@@ -2995,7 +3001,7 @@ pub unsafe fn start_FlagContradictionsTest_ResolvesContradictions_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3132,11 +3138,11 @@ pub static FlagContradictionsTest_ResolvesNegContradictions_Test_test_info_: rt:
 
 pub unsafe fn start_FlagContradictionsTest_ResolvesNegContradictions_Test_test_info_() {
     *FlagContradictionsTest_ResolvesNegContradictions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_055d);
-        string::ctor_0(t_1.p(), c"FlagContradictionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagContradictionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ResolvesNegContradictions".as_ptr(),
@@ -3146,7 +3152,7 @@ pub unsafe fn start_FlagContradictionsTest_ResolvesNegContradictions_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3317,11 +3323,11 @@ pub static FlagHelpersTest_CompareDifferentFlags_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_FlagHelpersTest_CompareDifferentFlags_Test_test_info_() {
     *FlagHelpersTest_CompareDifferentFlags_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_856e);
-        string::ctor_0(t_1.p(), c"FlagHelpersTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagHelpersTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompareDifferentFlags".as_ptr(),
@@ -3331,7 +3337,7 @@ pub unsafe fn start_FlagHelpersTest_CompareDifferentFlags_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3425,11 +3431,11 @@ pub static FlagHelpersTest_CompareSameFlags_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FlagHelpersTest_CompareSameFlags_Test_test_info_() {
     *FlagHelpersTest_CompareSameFlags_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_15f0);
-        string::ctor_0(t_1.p(), c"FlagHelpersTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagHelpersTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompareSameFlags".as_ptr(),
@@ -3439,7 +3445,7 @@ pub unsafe fn start_FlagHelpersTest_CompareSameFlags_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3476,9 +3482,9 @@ impl FlagHelpersTest_CompareSameFlags_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-pub unsafe fn CheckFlagInvariants(s1: *const string, s2: *const string) {
-    let f1 = string::__Cr_c_str_const_e0295(s1);
-    let f2 = string::__Cr_c_str_const_e0295(s2);
+pub unsafe fn CheckFlagInvariants(s1: *const basic_string<i8>, s2: *const basic_string<i8>) {
+    let f1 = <basic_string<i8>>::__Cr_c_str_const_e0295(s1);
+    let f2 = <basic_string<i8>>::__Cr_c_str_const_e0295(s2);
     let _cmp = base_CmpEQImpl_T_T_424_52daf(
         FlagHelpers::FlagNamesCmp(f1, f2).wrapping_neg(),
         FlagHelpers::FlagNamesCmp(f2, f1),
@@ -3493,9 +3499,9 @@ pub static fuzztest_reg___FlagHelpersFuzzTest___CheckFlagInvariants: rt::Global<
 
 pub unsafe fn start_fuzztest_reg___FlagHelpersFuzzTest___CheckFlagInvariants() {
     _ = {
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
         rt::temp!(t_2, Registration_NoFixture_fn_fcce);
         rt::temp!(t_6, SequenceContainerOfImpl_string_InRangeImpl_i8);
         rt::temp!(t_7, SequenceContainerOfImpl_string_InRangeImpl_i8);
@@ -3505,20 +3511,28 @@ pub unsafe fn start_fuzztest_reg___FlagHelpersFuzzTest___CheckFlagInvariants() {
                 t_1.p(),
                 {
                     GetRegistration::<
-                        unsafe fn(*const string, *const string),
-                        internal_DefaultRegistrationBase_3fa65<string, string>,
+                        unsafe fn(*const basic_string<i8>, *const basic_string<i8>),
+                        DefaultRegistrationBase_string_string,
                     >(
                         t_2.p(),
                         {
-                            string::ctor_0(t_3.p(), c"FlagHelpersFuzzTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"FlagHelpersFuzzTest".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_3.live()
                         },
                         {
-                            string::ctor_0(t_4.p(), c"CheckFlagInvariants".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                t_4.p(),
+                                c"CheckFlagInvariants".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_4.live()
                         },
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_5.p(),
                                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3608,11 +3622,11 @@ pub static FlagInternalsTest_LookupFlagByName_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_FlagInternalsTest_LookupFlagByName_Test_test_info_() {
     *FlagInternalsTest_LookupFlagByName_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_cf6b_bcf6b);
-            string::ctor_0(t_1.p(), c"FlagInternalsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FlagInternalsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LookupFlagByName".as_ptr(),
@@ -3622,7 +3636,7 @@ pub unsafe fn start_FlagInternalsTest_LookupFlagByName_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3712,11 +3726,11 @@ pub static FlagInternalsTest_LookupAllFlagsByName_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FlagInternalsTest_LookupAllFlagsByName_Test_test_info_() {
     *FlagInternalsTest_LookupAllFlagsByName_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4123);
-        string::ctor_0(t_1.p(), c"FlagInternalsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagInternalsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LookupAllFlagsByName".as_ptr(),
@@ -3726,7 +3740,7 @@ pub unsafe fn start_FlagInternalsTest_LookupAllFlagsByName_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3821,11 +3835,11 @@ pub static FlagInternalsTest_LookupAllFlagsByPointer_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_FlagInternalsTest_LookupAllFlagsByPointer_Test_test_info_() {
     *FlagInternalsTest_LookupAllFlagsByPointer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f7ba);
-        string::ctor_0(t_1.p(), c"FlagInternalsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagInternalsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LookupAllFlagsByPointer".as_ptr(),
@@ -3835,7 +3849,7 @@ pub unsafe fn start_FlagInternalsTest_LookupAllFlagsByPointer_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3920,10 +3934,10 @@ impl FlagInternalsTest_LookupAllImplicationFlagsByName_Test {
         for flag in rt::each(range_1.begin(), range_1.end()) {
             let _cmp = base_CmpEQImpl_T_T_424_b3773::<Flag, Flag>(flag, FindImplicationFlagByName(Flag::name(flag)));
             rt::check!(_cmp, V8_Fatal, c"&flag == FindImplicationFlagByName(flag.name())");
-            let mut name_with_suffix = rt::room!(string);
+            let mut name_with_suffix = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), Flag::name(flag), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), Flag::name(flag), rt::zeroed!(allocator<i8>));
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     &raw mut name_with_suffix,
                     t_1.live(),
@@ -3933,7 +3947,7 @@ impl FlagInternalsTest_LookupAllImplicationFlagsByName_Test {
             let _name_with_suffix = rt::guard(&raw mut name_with_suffix);
             let _cmp = base_CmpEQImpl_T_T_424_b3773::<Flag, Flag>(
                 flag,
-                FindImplicationFlagByName(string::__Cr_c_str_const_e0295(&raw const name_with_suffix)),
+                FindImplicationFlagByName(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const name_with_suffix)),
             );
             rt::check!(_cmp, V8_Fatal, c"&flag == FindImplicationFlagByName(name_with_suffix.c_str())");
         }
@@ -3945,11 +3959,11 @@ pub static FlagInternalsTest_LookupAllImplicationFlagsByName_Test_test_info_: rt
 
 pub unsafe fn start_FlagInternalsTest_LookupAllImplicationFlagsByName_Test_test_info_() {
     *FlagInternalsTest_LookupAllImplicationFlagsByName_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ebdc_1ebdc);
-        string::ctor_0(t_1.p(), c"FlagInternalsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagInternalsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LookupAllImplicationFlagsByName".as_ptr(),
@@ -3959,7 +3973,7 @@ pub unsafe fn start_FlagInternalsTest_LookupAllImplicationFlagsByName_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4053,11 +4067,11 @@ pub static FlagInternalsTest_ImplicationOrderShouldNotMatter_Test_test_info_: rt
 
 pub unsafe fn start_FlagInternalsTest_ImplicationOrderShouldNotMatter_Test_test_info_() {
     *FlagInternalsTest_ImplicationOrderShouldNotMatter_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ce89);
-        string::ctor_0(t_1.p(), c"FlagInternalsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagInternalsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImplicationOrderShouldNotMatter".as_ptr(),
@@ -4067,7 +4081,7 @@ pub unsafe fn start_FlagInternalsTest_ImplicationOrderShouldNotMatter_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4252,11 +4266,11 @@ pub static FlagDefinitionsTest_FlagValueSetChecksContradictions_Test_test_info_:
 
 pub unsafe fn start_FlagDefinitionsTest_FlagValueSetChecksContradictions_Test_test_info_() {
     *FlagDefinitionsTest_FlagValueSetChecksContradictions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dabc);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FlagValueSetChecksContradictions".as_ptr(),
@@ -4266,7 +4280,7 @@ pub unsafe fn start_FlagDefinitionsTest_FlagValueSetChecksContradictions_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4413,11 +4427,11 @@ pub static FlagDefinitionsTest_UnsafeFlagImpliesTestOnlyUnsafe_Test_test_info_: 
 
 pub unsafe fn start_FlagDefinitionsTest_UnsafeFlagImpliesTestOnlyUnsafe_Test_test_info_() {
     *FlagDefinitionsTest_UnsafeFlagImpliesTestOnlyUnsafe_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b5c8);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnsafeFlagImpliesTestOnlyUnsafe".as_ptr(),
@@ -4427,7 +4441,7 @@ pub unsafe fn start_FlagDefinitionsTest_UnsafeFlagImpliesTestOnlyUnsafe_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4565,11 +4579,11 @@ pub static FlagDefinitionsTest_FuzzingImpliesDisallowUnsafeFlags_Test_test_info_
 
 pub unsafe fn start_FlagDefinitionsTest_FuzzingImpliesDisallowUnsafeFlags_Test_test_info_() {
     *FlagDefinitionsTest_FuzzingImpliesDisallowUnsafeFlags_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ac8b);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FuzzingImpliesDisallowUnsafeFlags".as_ptr(),
@@ -4579,7 +4593,7 @@ pub unsafe fn start_FlagDefinitionsTest_FuzzingImpliesDisallowUnsafeFlags_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4682,11 +4696,11 @@ pub static FlagDefinitionsTest_CorrectnessFuzzerSuppressionsIsDeveloperOnly_Test
 
 pub unsafe fn start_FlagDefinitionsTest_CorrectnessFuzzerSuppressionsIsDeveloperOnly_Test_test_info_() {
     *FlagDefinitionsTest_CorrectnessFuzzerSuppressionsIsDeveloperOnly_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ce70);
-        string::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FlagDefinitionsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CorrectnessFuzzerSuppressionsIsDeveloperOnly".as_ptr(),
@@ -4696,7 +4710,7 @@ pub unsafe fn start_FlagDefinitionsTest_CorrectnessFuzzerSuppressionsIsDeveloper
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/flags/flag-definitions-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

@@ -4,7 +4,7 @@
 //
 // From src/base/lazy-instance.h
 
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
+use crate::lib::__atomic::atomic::atomic_u8;
 use crate::lib::__functional::operations::__Cr_equal_to_7c429;
 use crate::lib::unordered_map::__Cr_unordered_map_1adad;
 use crate::src::base::once::CallOnce_void_ptr;
@@ -151,7 +151,7 @@ pub struct ThreadSafeInitOnceTrait {
 impl ThreadSafeInitOnceTrait {
     #[inline]
     pub unsafe fn Init_fn_void_ptr(
-        once: *mut __Cr_atomic_d82f7<u8, __Cr___atomic_base_b8bb1<u8>>,
+        once: *mut atomic_u8,
         function: Option<unsafe fn(*mut rt::c_void)>,
         storage: *mut rt::c_void,
     ) {
@@ -162,19 +162,18 @@ impl ThreadSafeInitOnceTrait {
 /// TODO(pliard): Handle instances destruction (using global destructors).
 #[repr(C, align(8))]
 #[derive(Clone, Copy)]
-pub struct LazyInstanceImpl<T, CreateTrait, const N: usize> {
-    pub once_: __Cr_atomic_d82f7<u8, __Cr___atomic_base_b8bb1<u8>>,
+pub struct LazyInstanceImpl<T, CreateTrait, const N: usize = 24> {
+    pub once_: atomic_u8,
     pub pad_1: [u8; 7],
     pub storage_: [i8; N],
     pub _of: std::marker::PhantomData<(T, CreateTrait)>,
 }
 
 #[cfg(feature = "cctest")]
-pub type LazyInstanceImpl_e29e =
-    LazyInstanceImpl<map_string_CcTest_ptr, DefaultConstructTrait<map_string_CcTest_ptr>, 24>;
+pub type LazyInstanceImpl_e29e = LazyInstanceImpl<map_string_CcTest_ptr, DefaultConstructTrait<map_string_CcTest_ptr>>;
 
 #[cfg(feature = "v8")]
-pub type LazyInstanceImpl_ae3c = LazyInstanceImpl<vector_HeapBase_ptr, DefaultConstructTrait<vector_HeapBase_ptr>, 24>;
+pub type LazyInstanceImpl_ae3c = LazyInstanceImpl<vector_HeapBase_ptr, DefaultConstructTrait<vector_HeapBase_ptr>>;
 
 pub type LazyMutex = LazyInstanceImpl<Mutex, DefaultConstructTrait<Mutex>, 8>;
 
@@ -182,12 +181,7 @@ impl<T: Copy, const N: usize> LazyInstanceImpl<T, DefaultConstructTrait<T>, N> {
     #[cfg(feature = "v8")]
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            once_: __Cr_atomic_d82f7::<u8, __Cr___atomic_base_b8bb1<u8>>::__Cr_new_81875(),
-            pad_1: [0; 7],
-            storage_: [0; N],
-            _of: std::marker::PhantomData,
-        }
+        Self { once_: atomic_u8::__Cr_new_81875(), pad_1: [0; 7], storage_: [0; N], _of: std::marker::PhantomData }
     }
 }
 
@@ -195,7 +189,7 @@ pub type LazyRecursiveMutex = LazyInstanceImpl<RecursiveMutex, DefaultConstructT
 
 #[cfg(feature = "v8")]
 pub type LazyInstanceImpl_7b35 =
-    LazyInstanceImpl<ResourceAvailableCurrencies, DefaultConstructTrait<ResourceAvailableCurrencies>, 24>;
+    LazyInstanceImpl<ResourceAvailableCurrencies, DefaultConstructTrait<ResourceAvailableCurrencies>>;
 
 #[cfg(feature = "v8")]
 pub type LazyInstanceImpl_CalendarCache_b747 =
@@ -233,10 +227,10 @@ pub type LazyInstanceImpl_PatternItems_025c = LazyInstanceImpl<PatternItems, Def
 
 #[cfg(feature = "v8")]
 pub type LazyInstanceImpl_8e6d =
-    LazyInstanceImpl<PluralRulesAvailableLocales, DefaultConstructTrait<PluralRulesAvailableLocales>, 24>;
+    LazyInstanceImpl<PluralRulesAvailableLocales, DefaultConstructTrait<PluralRulesAvailableLocales>>;
 
 #[cfg(feature = "v8")]
-pub type LazyInstanceImpl_2e52 = LazyInstanceImpl<SpecialTimeZoneMap, DefaultConstructTrait<SpecialTimeZoneMap>, 24>;
+pub type LazyInstanceImpl_2e52 = LazyInstanceImpl<SpecialTimeZoneMap, DefaultConstructTrait<SpecialTimeZoneMap>>;
 
 #[cfg(feature = "v8")]
 pub type LazyInstanceImpl_UnitFactory_8ed1 = LazyInstanceImpl<UnitFactory, DefaultConstructTrait<UnitFactory>, 32>;
@@ -245,38 +239,31 @@ pub type LazyInstanceImpl_UnitFactory_8ed1 = LazyInstanceImpl<UnitFactory, Defau
 pub type LazyInstanceImpl_ICStats_713d = LazyInstanceImpl<ICStats, DefaultConstructTrait<ICStats>, 128>;
 
 #[cfg(feature = "v8")]
-pub type LazyInstanceImpl_cbaa = LazyInstanceImpl<
-    Intl_AvailableLocales<CheckCalendar>,
-    DefaultConstructTrait<Intl_AvailableLocales<CheckCalendar>>,
-    24,
->;
+pub type LazyInstanceImpl_cbaa =
+    LazyInstanceImpl<Intl_AvailableLocales<CheckCalendar>, DefaultConstructTrait<Intl_AvailableLocales<CheckCalendar>>>;
 
 #[cfg(feature = "v8")]
 pub type LazyInstanceImpl_5e58 = LazyInstanceImpl<
     Intl_AvailableLocales<crate::src::objects::js_display_names::CheckCalendar>,
     DefaultConstructTrait<Intl_AvailableLocales<crate::src::objects::js_display_names::CheckCalendar>>,
-    24,
 >;
 
 #[cfg(feature = "v8")]
 pub type LazyInstanceImpl_82f4 = LazyInstanceImpl<
     Intl_AvailableLocales<CheckListPattern>,
     DefaultConstructTrait<Intl_AvailableLocales<CheckListPattern>>,
-    24,
 >;
 
 #[cfg(feature = "v8")]
 pub type LazyInstanceImpl_0828 = LazyInstanceImpl<
     Intl_AvailableLocales<CheckNumberElements>,
     DefaultConstructTrait<Intl_AvailableLocales<CheckNumberElements>>,
-    24,
 >;
 
 #[cfg(feature = "v8")]
 pub type LazyInstanceImpl_AvailableLocales_56a3 = LazyInstanceImpl<
     Intl_AvailableLocales<Intl_SkipResourceCheck>,
     DefaultConstructTrait<Intl_AvailableLocales<Intl_SkipResourceCheck>>,
-    24,
 >;
 
 impl LazyMutex {

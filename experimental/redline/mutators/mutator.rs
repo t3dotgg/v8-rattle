@@ -14,7 +14,7 @@ use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::unique_ptr_Selector_Mutator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_ExploreProbe, vector_Mutator_ptr, vector_unique_ptr_Mutator};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 #[repr(C)]
@@ -28,7 +28,7 @@ pub struct MutationContext {
     pub env: *const Environment,
     pub generators: *const GeneratorSet,
     /// Out: a short human-readable description of what was changed.
-    pub detail: string,
+    pub detail: basic_string<i8>,
     /// Out, for runtime-assisted mutators: the probes they inserted. The
     /// worker executes the instrumented program and completes the mutation
     /// from the target's answers (see mutators/explore.h).
@@ -88,15 +88,15 @@ impl Mutator {
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         description: basic_string_view<i8, char_traits_i8>,
         weight: f64,
         needs_partner: bool,
         max_simultaneous: i32,
     ) {
         {
-            rt::temp!(t_1, string);
-            string::__Cr_ctor_string_ref_c350e(t_1.p(), name);
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), name);
             Component::ctor(this as *mut Component, t_1.live());
         }
         (*this).base.vptr = &raw const Mutator_VTABLE.0.0.slots as *const rt::Table;

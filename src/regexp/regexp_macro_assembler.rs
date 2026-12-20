@@ -44,7 +44,7 @@ use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::js_regexp::{IrRegExpData, JSRegExp, RegExpData};
 use crate::src::objects::oddball_predicates::IsExceptionHole;
 use crate::src::objects::string::{ConsString, InternalizedString, SlicedString, StringShape, String_, ThinString};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::regexp::regexp::{RegExp, RegExp_CallOrigin};
 use crate::src::regexp::regexp_ast::{CharacterRange, StandardCharacterSet, standard_character_set};
 use crate::src::regexp::regexp_macro_assembler_arch::kUnalignedReadSupported;
@@ -74,7 +74,7 @@ impl RegExpMacroAssembler {
         isolate: *mut Isolate,
         code: DirectHandle<Code>,
         re_data: DirectHandle<RegExpData>,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
     ) {
         Logger::RegExpCodeCreateEvent(
             Isolate::logger(isolate),
@@ -939,7 +939,7 @@ impl NativeRegExpMacroAssembler {
         start_index: i32,
         call_origin: RegExp_CallOrigin,
         return_address: *mut usize,
-        re_code: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        re_code: internal_Tagged_c3d49<InstructionStream>,
         subject: *mut usize,
         input_start: *mut *const u8,
         input_end: *mut *const u8,
@@ -1066,7 +1066,7 @@ impl NativeRegExpMacroAssembler {
             slice_offset = SlicedString::offset(slice.op_arrow());
         }
         if StringShape::new_Tagged_String_(subject_ptr).IsThin() {
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_op_assign_T_758_80109::<InternalizedString>(
+            <internal_Tagged_c3d49<String_>>::internal_op_assign_T_758_80109::<InternalizedString>(
                 &raw mut subject_ptr,
                 ThinString::actual(
                     internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
@@ -1102,14 +1102,14 @@ impl NativeRegExpMacroAssembler {
     }
 
     pub unsafe fn ExecuteForTesting(
-        input: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        input: internal_Tagged_c3d49<String_>,
         start_offset: i32,
         input_start: *const u8,
         input_end: *const u8,
         output: *mut i32,
         output_size: i32,
         isolate: *mut Isolate,
-        regexp: internal_Tagged_c3d49<JSRegExp, Tagged_HeapObject>,
+        regexp: internal_Tagged_c3d49<JSRegExp>,
     ) -> i32 {
         let data = JSRegExp::data(regexp.op_arrow(), IsolateForSandbox::new_Isolate(isolate));
         let is_one_byte = String_::IsOneByteRepresentationUnderneath(input);
@@ -1128,7 +1128,7 @@ impl NativeRegExpMacroAssembler {
 
     /// Returns a {Result} sentinel, or the number of successful matches.
     pub unsafe fn Execute(
-        input: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        input: internal_Tagged_c3d49<String_>,
         start_offset: i32,
         input_start: *const u8,
         input_end: *const u8,
@@ -1136,7 +1136,7 @@ impl NativeRegExpMacroAssembler {
         output: *mut i32,
         output_size: i32,
         isolate: *mut Isolate,
-        regexp_data: internal_Tagged_c3d49<IrRegExpData, Tagged_HeapObject>,
+        regexp_data: internal_Tagged_c3d49<IrRegExpData>,
     ) -> i32 {
         let code = IrRegExpData::code(regexp_data.op_arrow(), IsolateForSandbox::new_Isolate(isolate), is_one_byte);
         // Ensure code is in sync with subject strings 1-byte/2-byte.
@@ -1696,7 +1696,11 @@ impl RegExpMacroAssembler {
 
     /// Byte size of chars in the string to match (decided by the Mode argument).
     #[inline]
-    pub unsafe fn char_size(this: *const Self) -> i32 { Self::mode(this) as i32 }
+    pub unsafe fn char_size(this: *const Self) -> i32 {
+        const { assert!(Self::LATIN1 as i32 as usize == size_of::<u8>()) };
+        const { assert!(Self::UC16 as i32 as usize == size_of::<u16>()) };
+        Self::mode(this) as i32
+    }
 
     #[inline]
     pub unsafe fn char_mask(this: *const Self) -> u32 { if Self::mode(this) == Self::LATIN1 { 0xff } else { 0xffff } }

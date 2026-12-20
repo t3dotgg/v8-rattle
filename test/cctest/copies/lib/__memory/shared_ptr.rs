@@ -548,7 +548,7 @@ impl __shared_ptr_emplace<usize, 8> {
     }
 }
 
-impl shared_ptr<MockTaskRunner, *mut MockTaskRunner> {
+impl shared_ptr<MockTaskRunner> {
     #[inline]
     pub unsafe fn __Cr_new_MockTaskRunner_0_MockTaskRunner_ptr_300_9d622(__p: *mut MockTaskRunner) -> Self {
         let mut hold = __Cr_unique_ptr_MockTaskRunner_4a30b::new_165(__p);
@@ -570,7 +570,7 @@ impl shared_ptr<MockTaskRunner, *mut MockTaskRunner> {
     }
 }
 
-impl shared_ptr<MockPlatform_MockTaskRunner, *mut MockPlatform_MockTaskRunner> {
+impl shared_ptr<MockPlatform_MockTaskRunner> {
     #[inline]
     pub unsafe fn __Cr_new_MockTaskRunner_0_MockTaskRunner_ptr_300_c9b04(
         __p: *mut MockPlatform_MockTaskRunner,
@@ -594,7 +594,7 @@ impl shared_ptr<MockPlatform_MockTaskRunner, *mut MockPlatform_MockTaskRunner> {
     }
 }
 
-impl shared_ptr<BackingStore, *mut BackingStore> {
+impl shared_ptr<BackingStore> {
     #[inline]
     pub unsafe fn new_BackingStore_1b9f(__r: *mut __Cr_unique_ptr_BackingStore_0847e) -> Self {
         let mut this = Self {
@@ -628,7 +628,7 @@ impl shared_ptr<BackingStore, *mut BackingStore> {
 pub unsafe fn __allocate_shared_impl_0a35(
     __alloc: allocator<MetricsRecorder>,
     __args: *mut Isolate,
-) -> shared_ptr<MetricsRecorder, *mut MetricsRecorder> {
+) -> shared_ptr<MetricsRecorder> {
     rt::local!(guard, __allocation_guard_aa61);
     __allocation_guard_aa61::__Cr_ctor_T_usize_52_dbd29::<MetricsRecorder>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -638,7 +638,7 @@ pub unsafe fn __allocate_shared_impl_0a35(
         __args,
     );
     let control_block = __allocation_guard_aa61::__release_ptr(guard);
-    shared_ptr::<MetricsRecorder, *mut MetricsRecorder>::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<MetricsRecorder>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<MetricsRecorder, 40>,
     >(__shared_ptr_emplace::<MetricsRecorder, 40>::__get_elem(control_block), control_block)
 }
@@ -646,7 +646,7 @@ pub unsafe fn __allocate_shared_impl_0a35(
 pub unsafe fn __allocate_shared_impl_8719(
     __alloc: allocator<CustomInSandboxAllocator>,
     __args: *mut IsolateGroup,
-) -> shared_ptr<CustomInSandboxAllocator, *mut CustomInSandboxAllocator> {
+) -> shared_ptr<CustomInSandboxAllocator> {
     rt::local!(guard, __allocation_guard_feac);
     __allocation_guard_feac::__Cr_ctor_T_usize_52_dbd29::<CustomInSandboxAllocator>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -656,12 +656,12 @@ pub unsafe fn __allocate_shared_impl_8719(
         __args,
     );
     let control_block = __allocation_guard_feac::__release_ptr(guard);
-    shared_ptr::<CustomInSandboxAllocator, *mut CustomInSandboxAllocator>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<CustomInSandboxAllocator, 24>>(__shared_ptr_emplace::<CustomInSandboxAllocator, 24>::__get_elem(control_block), control_block)
+    <shared_ptr<CustomInSandboxAllocator>>::__Cr___create_with_control_block_T_T_590_d1c05::<
+        __shared_ptr_emplace<CustomInSandboxAllocator, 24>,
+    >(__shared_ptr_emplace::<CustomInSandboxAllocator, 24>::__get_elem(control_block), control_block)
 }
 
-pub unsafe fn __allocate_shared_impl_6523(
-    __alloc: allocator<DummyAllocator>,
-) -> shared_ptr<DummyAllocator, *mut DummyAllocator> {
+pub unsafe fn __allocate_shared_impl_6523(__alloc: allocator<DummyAllocator>) -> shared_ptr<DummyAllocator> {
     rt::local!(guard, __allocation_guard_ea07);
     __allocation_guard_ea07::__Cr_ctor_T_usize_52_dbd29::<DummyAllocator>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -670,14 +670,12 @@ pub unsafe fn __allocate_shared_impl_6523(
         __alloc,
     );
     let control_block = __allocation_guard_ea07::__release_ptr(guard);
-    shared_ptr::<DummyAllocator, *mut DummyAllocator>::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<DummyAllocator>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<DummyAllocator, 24>,
     >(__shared_ptr_emplace::<DummyAllocator, 24>::__get_elem(control_block), control_block)
 }
 
-pub unsafe fn __allocate_shared_impl_413a(
-    __alloc: allocator<NullptrAllocator>,
-) -> shared_ptr<NullptrAllocator, *mut NullptrAllocator> {
+pub unsafe fn __allocate_shared_impl_413a(__alloc: allocator<NullptrAllocator>) -> shared_ptr<NullptrAllocator> {
     rt::local!(guard, __allocation_guard_1b79);
     __allocation_guard_1b79::__Cr_ctor_T_usize_52_dbd29::<NullptrAllocator>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -686,17 +684,14 @@ pub unsafe fn __allocate_shared_impl_413a(
         __alloc,
     );
     let control_block = __allocation_guard_1b79::__release_ptr(guard);
-    shared_ptr::<NullptrAllocator, *mut NullptrAllocator>::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<NullptrAllocator>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<NullptrAllocator, 8>,
     >(__shared_ptr_emplace::<NullptrAllocator, 8>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_b86b(
     __alloc: allocator<TestWasmAbortStreamingAfterContextDisposal_Resolver>,
-) -> shared_ptr<
-    TestWasmAbortStreamingAfterContextDisposal_Resolver,
-    *mut TestWasmAbortStreamingAfterContextDisposal_Resolver,
-> {
+) -> shared_ptr<TestWasmAbortStreamingAfterContextDisposal_Resolver> {
     rt::local!(guard, __allocation_guard_79f8);
     __allocation_guard_79f8::__Cr_ctor_T_usize_52_dbd29::<TestWasmAbortStreamingAfterContextDisposal_Resolver>(
         guard, __alloc, 1,
@@ -704,10 +699,7 @@ pub unsafe fn __allocate_shared_impl_b86b(
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<TestWasmAbortStreamingAfterContextDisposal_Resolver, 8>::__Cr_ctor_allocator_Resolver_136_7c8d2(__allocation_guard_79f8::__get(guard), __alloc);
     let control_block = __allocation_guard_79f8::__release_ptr(guard);
-    shared_ptr::<
-        TestWasmAbortStreamingAfterContextDisposal_Resolver,
-        *mut TestWasmAbortStreamingAfterContextDisposal_Resolver,
-    >::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<TestWasmAbortStreamingAfterContextDisposal_Resolver>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<TestWasmAbortStreamingAfterContextDisposal_Resolver, 8>,
     >(
         __shared_ptr_emplace::<TestWasmAbortStreamingAfterContextDisposal_Resolver, 8>::__get_elem(control_block),
@@ -715,13 +707,13 @@ pub unsafe fn __allocate_shared_impl_b86b(
     )
 }
 
-pub unsafe fn __allocate_shared_impl_52aa(__alloc: allocator<usize>) -> shared_ptr<usize, *mut usize> {
+pub unsafe fn __allocate_shared_impl_52aa(__alloc: allocator<usize>) -> shared_ptr<usize> {
     rt::local!(guard, __allocation_guard_af5b);
     __allocation_guard_af5b::__Cr_ctor_T_usize_52_dbd29::<usize>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<usize, 8>::ctor(__allocation_guard_af5b::__get(guard), __alloc);
     let control_block = __allocation_guard_af5b::__release_ptr(guard);
-    shared_ptr::<usize, *mut usize>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<usize, 8>>(
+    <shared_ptr<usize>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<usize, 8>>(
         __shared_ptr_emplace::<usize, 8>::__get_elem(control_block),
         control_block,
     )
@@ -730,71 +722,57 @@ pub unsafe fn __allocate_shared_impl_52aa(__alloc: allocator<usize>) -> shared_p
 pub unsafe fn allocate_shared_MetricsRecorder_c080(
     __a: allocator<MetricsRecorder>,
     __args: *mut Isolate,
-) -> shared_ptr<MetricsRecorder, *mut MetricsRecorder> {
+) -> shared_ptr<MetricsRecorder> {
     __allocate_shared_impl_0a35(__a, __args)
 }
 
 pub unsafe fn allocate_shared_b5b2(
     __a: allocator<CustomInSandboxAllocator>,
     __args: *mut IsolateGroup,
-) -> shared_ptr<CustomInSandboxAllocator, *mut CustomInSandboxAllocator> {
+) -> shared_ptr<CustomInSandboxAllocator> {
     __allocate_shared_impl_8719(__a, __args)
 }
 
-pub unsafe fn allocate_shared_DummyAllocator_2fca(
-    __a: allocator<DummyAllocator>,
-) -> shared_ptr<DummyAllocator, *mut DummyAllocator> {
+pub unsafe fn allocate_shared_DummyAllocator_2fca(__a: allocator<DummyAllocator>) -> shared_ptr<DummyAllocator> {
     __allocate_shared_impl_6523(__a)
 }
 
-pub unsafe fn allocate_shared_NullptrAllocator_69cf(
-    __a: allocator<NullptrAllocator>,
-) -> shared_ptr<NullptrAllocator, *mut NullptrAllocator> {
+pub unsafe fn allocate_shared_NullptrAllocator_69cf(__a: allocator<NullptrAllocator>) -> shared_ptr<NullptrAllocator> {
     __allocate_shared_impl_413a(__a)
 }
 
 pub unsafe fn allocate_shared_Resolver_allocator_Resolver_0(
     __a: allocator<TestWasmAbortStreamingAfterContextDisposal_Resolver>,
-) -> shared_ptr<
-    TestWasmAbortStreamingAfterContextDisposal_Resolver,
-    *mut TestWasmAbortStreamingAfterContextDisposal_Resolver,
-> {
+) -> shared_ptr<TestWasmAbortStreamingAfterContextDisposal_Resolver> {
     __allocate_shared_impl_b86b(__a)
 }
 
-pub unsafe fn allocate_shared_usize_allocator_usize_0(__a: allocator<usize>) -> shared_ptr<usize, *mut usize> {
+pub unsafe fn allocate_shared_usize_allocator_usize_0(__a: allocator<usize>) -> shared_ptr<usize> {
     __allocate_shared_impl_52aa(__a)
 }
 
-pub unsafe fn make_shared_MetricsRecorder_7164(
-    __args: *mut Isolate,
-) -> shared_ptr<MetricsRecorder, *mut MetricsRecorder> {
+pub unsafe fn make_shared_MetricsRecorder_7164(__args: *mut Isolate) -> shared_ptr<MetricsRecorder> {
     allocate_shared_MetricsRecorder_c080(rt::zeroed!(allocator<MetricsRecorder>), __args)
 }
 
-pub unsafe fn make_shared_0832(
-    __args: *mut IsolateGroup,
-) -> shared_ptr<CustomInSandboxAllocator, *mut CustomInSandboxAllocator> {
+pub unsafe fn make_shared_0832(__args: *mut IsolateGroup) -> shared_ptr<CustomInSandboxAllocator> {
     allocate_shared_b5b2(rt::zeroed!(allocator<CustomInSandboxAllocator>), __args)
 }
 
-pub unsafe fn make_shared_DummyAllocator_0() -> shared_ptr<DummyAllocator, *mut DummyAllocator> {
+pub unsafe fn make_shared_DummyAllocator_0() -> shared_ptr<DummyAllocator> {
     allocate_shared_DummyAllocator_2fca(rt::zeroed!(allocator<DummyAllocator>))
 }
 
-pub unsafe fn make_shared_NullptrAllocator_0() -> shared_ptr<NullptrAllocator, *mut NullptrAllocator> {
+pub unsafe fn make_shared_NullptrAllocator_0() -> shared_ptr<NullptrAllocator> {
     allocate_shared_NullptrAllocator_69cf(rt::zeroed!(allocator<NullptrAllocator>))
 }
 
-pub unsafe fn make_shared_Resolver_0() -> shared_ptr<
-    TestWasmAbortStreamingAfterContextDisposal_Resolver,
-    *mut TestWasmAbortStreamingAfterContextDisposal_Resolver,
-> {
+pub unsafe fn make_shared_Resolver_0() -> shared_ptr<TestWasmAbortStreamingAfterContextDisposal_Resolver> {
     allocate_shared_Resolver_allocator_Resolver_0(rt::zeroed!(
         allocator<TestWasmAbortStreamingAfterContextDisposal_Resolver>
     ))
 }
 
-pub unsafe fn make_shared_usize_0() -> shared_ptr<usize, *mut usize> {
+pub unsafe fn make_shared_usize_0() -> shared_ptr<usize> {
     allocate_shared_usize_allocator_usize_0(rt::zeroed!(allocator<usize>))
 }

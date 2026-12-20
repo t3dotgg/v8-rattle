@@ -10,7 +10,7 @@
 
 use crate::imports::{__Cr_ctor_string_ref, __Cr_dtor_e9b89};
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -29,8 +29,8 @@ impl random_device {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"/dev/urandom".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"/dev/urandom".as_ptr(), rt::zeroed!(allocator<i8>));
             __Cr_ctor_string_ref(this, t_1.live());
         }
     }

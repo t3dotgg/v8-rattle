@@ -65,10 +65,7 @@ use crate::src::objects::casting::{
 };
 use crate::src::objects::debug_objects::DebugInfo;
 use crate::src::objects::elements_kind::{PACKED_ELEMENTS, TERMINAL_FAST_ELEMENTS_KIND};
-use crate::src::objects::fixed_array::{
-    ArrayList, FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_WeakFixedArray_MaybeObject,
-    WeakFixedArray, kDefaultMode,
-};
+use crate::src::objects::fixed_array::{ArrayList, FixedArray, TaggedArrayBase, WeakFixedArray, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{
@@ -105,7 +102,7 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::objects::tagged::{MakeWeak, Tagged_MaybeObject, Tagged_Object};
 use crate::src::objects::union::{
-    JSAny, JSCallable, Union_Smi_HeapNumber_66d4, Union_Symbol_JSReceiver_Undefined, internal_Union_e13b5,
+    JSAny, JSCallable, MaybeObject, Union_Smi_HeapNumber_66d4, Union_Symbol_JSReceiver_Undefined, internal_Union_e13b5,
 };
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::runtime::runtime::Runtime;
@@ -1006,6 +1003,7 @@ impl Runtime {
             } else {
                 let byte_length =
                     JSArrayBuffer::byte_length(js_array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow());
+                const { assert!(JSTypedArray::kMaxByteLength == JSArrayBuffer::kMaxByteLength) };
                 {
                     let mut t_1 = rt::room!([tuple_const_i8_ptr_a2e1; 4]);
                     *(&raw mut t_1 as *mut tuple_const_i8_ptr_a2e1) =
@@ -1422,17 +1420,17 @@ pub unsafe fn __RT_impl_Runtime_DebugGetLoadedScriptIds(args: Arguments<0>, isol
     for i in 0..instances_len {
         let script = DirectHandle::<Script>::internal_new_T_Isolate_ptr_439a9(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<Script>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     instances.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 SourceLocation::CurrentIfDebug(),
             ),
             isolate,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            instances.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            instances.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             i,
             Smi::FromInt(Script::id(script.op_arrow().internal_op_arrow_const_e867b().op_arrow())),
         );
@@ -1495,7 +1493,7 @@ pub unsafe fn Runtime_CollectGarbage(args_length: i32, args_object: *mut usize, 
 pub unsafe fn __RT_impl_Runtime_CollectGarbage(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     Heap::PreciseCollectAllGarbage(
         Isolate::heap(isolate),
-        Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
+        <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
         garbage_collection_reason::kRuntime,
         kNoGCCallbackFlags,
     );
@@ -1526,8 +1524,8 @@ pub unsafe fn ScriptLinePosition(isolate: *mut Isolate, script: DirectHandle<Scr
     if line > line_count {
         return -1;
     }
-    Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-        line_ends_array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+    Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+        line_ends_array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
         line.wrapping_sub(1),
     ))
     .wrapping_add(1)
@@ -1911,9 +1909,9 @@ pub unsafe fn __RT_impl_Runtime_DebugCollectCoverage(args: Arguments<0>, isolate
         );
         for j in 0..num_ranges {
             let range_object = MakeRangeObject(isolate, vector_CoverageBlock::op_index(&raw mut ranges, j as usize));
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 ranges_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 j as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(range_object.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
@@ -1937,9 +1935,9 @@ pub unsafe fn __RT_impl_Runtime_DebugCollectCoverage(args: Arguments<0>, isolate
             ),
             NONE,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             scripts_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase_FixedArray_Object,
+                as *mut TaggedArrayBase<FixedArray, Object>,
             i as u32,
             Tagged_Object::new_TaggedImpl_1_usize(script_obj.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -2038,9 +2036,9 @@ pub unsafe fn __RT_impl_Runtime_DebugCollectWasmCoverage(args: Arguments<0>, iso
         );
         for j in 0..num_ranges {
             let range_object = MakeRangeObject(isolate, vector_CoverageBlock::op_index(&raw mut ranges, j as usize));
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 ranges_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 j as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(range_object.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
@@ -2052,9 +2050,9 @@ pub unsafe fn __RT_impl_Runtime_DebugCollectWasmCoverage(args: Arguments<0>, iso
             PACKED_ELEMENTS,
             allocation_type::kYoung,
         ));
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             scripts_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase_FixedArray_Object,
+                as *mut TaggedArrayBase<FixedArray, Object>,
             i as u32,
             Tagged_Object::new_TaggedImpl_1_usize(ranges_obj.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -2201,9 +2199,9 @@ pub unsafe fn __RT_impl_Runtime_DebugAsyncFunctionSuspended(
                 allocation_type::kYoung,
             ),
         );
-        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
             awaited_by_holder.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+                as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
             0,
             Tagged_MaybeObject::internal_new_T_674_249b7::<JSGeneratorObject>(MakeWeak::<JSGeneratorObject>(
                 generator.internal_op_deref_const_6bcd5(),
@@ -2292,5 +2290,5 @@ pub static __RT_impl_Runtime_ProfileCreateSnapshotDataBlob_kNoEmbeddedSource: rt
 
 /// We use this flag to tell the serializer not to finalize/seal RO space -
 /// this already happened after deserializing the main Isolate.
-pub const __RT_impl_Runtime_ProfileCreateSnapshotDataBlob_kSerializerFlags: Flags<u32, u32> =
+pub const __RT_impl_Runtime_ProfileCreateSnapshotDataBlob_kSerializerFlags: Flags<u32> =
     Flags::<u32, u32> { mask_: Snapshot::kAllowActiveIsolateForTesting, _of: std::marker::PhantomData };

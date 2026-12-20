@@ -10,7 +10,7 @@ use crate::include::v8_platform::{
     PageAllocator, PageAllocator_AllocationHint, PageAllocator_Permission, PageAllocator_SharedMemory,
     PageAllocator_vtable,
 };
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_usize};
 use crate::lib::__atomic::memory_order::{memory_order_acq_rel, memory_order_relaxed};
 use crate::lib::__hash_table::__Cr_op_ne_T_T_abc4b;
 use crate::lib::__iterator::next::__Cr_next_T_isize_28_3408b;
@@ -75,16 +75,12 @@ impl MemoryAllocator {
         (*this).code_page_allocator_ = code_page_allocator;
         (*this).trusted_page_allocator_ = trusted_page_allocator;
         (*this).capacity_ = RoundUp_usize(capacity, NormalPage::kPageSize as isize);
-        (*this).size_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
-        (*this).size_executable_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
-        (*this).lowest_not_executable_ever_allocated_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(usize::MAX);
-        (*this).highest_not_executable_ever_allocated_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(kNullAddress);
-        (*this).lowest_executable_ever_allocated_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(usize::MAX);
-        (*this).highest_executable_ever_allocated_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(kNullAddress);
+        (*this).size_ = atomic_usize::__Cr_new_T_c444d(0);
+        (*this).size_executable_ = atomic_usize::__Cr_new_T_c444d(0);
+        (*this).lowest_not_executable_ever_allocated_ = atomic_usize::__Cr_new_T_c444d(usize::MAX);
+        (*this).highest_not_executable_ever_allocated_ = atomic_usize::__Cr_new_T_c444d(kNullAddress);
+        (*this).lowest_executable_ever_allocated_ = atomic_usize::__Cr_new_T_c444d(usize::MAX);
+        (*this).highest_executable_ever_allocated_ = atomic_usize::__Cr_new_T_c444d(kNullAddress);
         (*this).reserved_chunk_at_virtual_memory_limit_ =
             __Cr_optional_695cf::<VirtualMemory, __optional_move_base_VirtualMemory_0>::__Cr_new_5e35f();
         (*this).pool_ = page_pool;
@@ -621,7 +617,7 @@ impl MemoryAllocator {
         {
             return std::ptr::null_mut::<NormalPage>();
         }
-        let mut trusted_flags = Flags::<MemoryChunk_Flag, usize>::base_new_c3c67();
+        let mut trusted_flags = <Flags<MemoryChunk_Flag>>::base_new_c3c67();
         if (*__Cr_optional_695cf::<
             MemoryAllocator_MemoryChunkAllocationResult,
             __optional_move_base_MemoryChunkAllocationResult_0,
@@ -849,7 +845,7 @@ impl MemoryAllocator {
         {
             return std::ptr::null_mut::<LargePage>();
         }
-        let mut trusted_flags = Flags::<MemoryChunk_Flag, usize>::base_new_c3c67();
+        let mut trusted_flags = <Flags<MemoryChunk_Flag>>::base_new_c3c67();
         if (*__Cr_optional_695cf::<
             MemoryAllocator_MemoryChunkAllocationResult,
             __optional_move_base_MemoryChunkAllocationResult_0,
@@ -1256,24 +1252,24 @@ impl MemoryAllocator {
         let mut ptr: usize = 0;
         match executable {
             NOT_EXECUTABLE => {
-                ptr = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                ptr = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                     &raw const (*this).lowest_not_executable_ever_allocated_.base.base,
                     memory_order_relaxed,
                 );
                 while low < ptr
-                    && !__atomic_base_usize_0::compare_exchange_weak(
+                    && !<__Cr___atomic_base_65f19<usize>>::compare_exchange_weak(
                         &raw mut (*this).lowest_not_executable_ever_allocated_.base.base,
                         &raw mut ptr,
                         low,
                         memory_order_acq_rel,
                     )
                 {}
-                ptr = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                ptr = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                     &raw const (*this).highest_not_executable_ever_allocated_.base.base,
                     memory_order_relaxed,
                 );
                 while high > ptr
-                    && !__atomic_base_usize_0::compare_exchange_weak(
+                    && !<__Cr___atomic_base_65f19<usize>>::compare_exchange_weak(
                         &raw mut (*this).highest_not_executable_ever_allocated_.base.base,
                         &raw mut ptr,
                         high,
@@ -1282,24 +1278,24 @@ impl MemoryAllocator {
                 {}
             }
             EXECUTABLE => {
-                ptr = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                ptr = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                     &raw const (*this).lowest_executable_ever_allocated_.base.base,
                     memory_order_relaxed,
                 );
                 while low < ptr
-                    && !__atomic_base_usize_0::compare_exchange_weak(
+                    && !<__Cr___atomic_base_65f19<usize>>::compare_exchange_weak(
                         &raw mut (*this).lowest_executable_ever_allocated_.base.base,
                         &raw mut ptr,
                         low,
                         memory_order_acq_rel,
                     )
                 {}
-                ptr = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                ptr = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                     &raw const (*this).highest_executable_ever_allocated_.base.base,
                     memory_order_relaxed,
                 );
                 while high > ptr
-                    && !__atomic_base_usize_0::compare_exchange_weak(
+                    && !<__Cr___atomic_base_65f19<usize>>::compare_exchange_weak(
                         &raw mut (*this).highest_executable_ever_allocated_.base.base,
                         &raw mut ptr,
                         high,
@@ -1340,9 +1336,9 @@ pub struct MemoryAllocator {
     /// Maximum space size in bytes.
     pub capacity_: usize,
     /// Allocated space size in bytes.
-    pub size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub size_: atomic_usize,
     /// Allocated executable space size in bytes.
-    pub size_executable_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub size_executable_: atomic_usize,
     /// We keep the lowest and highest addresses allocated as a quick way
     /// of determining that pointers are outside the heap. The estimate is
     /// conservative, i.e. not all addresses in 'allocated' space are allocated
@@ -1350,10 +1346,10 @@ pub struct MemoryAllocator {
     /// and exclusive on the high end. Addresses are distinguished between
     /// executable and not-executable, as they may generally be placed in distinct
     /// areas of the heap.
-    pub lowest_not_executable_ever_allocated_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub highest_not_executable_ever_allocated_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub lowest_executable_ever_allocated_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub highest_executable_ever_allocated_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub lowest_not_executable_ever_allocated_: atomic_usize,
+    pub highest_not_executable_ever_allocated_: atomic_usize,
+    pub lowest_executable_ever_allocated_: atomic_usize,
+    pub highest_executable_ever_allocated_: atomic_usize,
     pub reserved_chunk_at_virtual_memory_limit_:
         __Cr_optional_695cf<VirtualMemory, __optional_move_base_VirtualMemory_0>,
     pub pool_: *mut MemoryPool,
@@ -1429,13 +1425,13 @@ impl MemoryAllocator {
     /// Returns allocated spaces in bytes.
     #[inline]
     pub unsafe fn Size(this: *const Self) -> usize {
-        __atomic_base_usize_0::to_usize(&raw const (*this).size_.base.base)
+        <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).size_.base.base)
     }
 
     /// Returns allocated executable spaces in bytes.
     #[inline]
     pub unsafe fn SizeExecutable(this: *const Self) -> usize {
-        __atomic_base_usize_0::to_usize(&raw const (*this).size_executable_.base.base)
+        <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).size_executable_.base.base)
     }
 
     /// Returns the maximum available bytes of heaps.
@@ -1465,19 +1461,21 @@ impl MemoryAllocator {
         match executable {
             NOT_EXECUTABLE => {
                 return address
-                    < __atomic_base_usize_0::to_usize(
+                    < <__Cr___atomic_base_65f19<usize>>::to_usize(
                         &raw const (*this).lowest_not_executable_ever_allocated_.base.base,
                     )
                     || address
-                        >= __atomic_base_usize_0::to_usize(
+                        >= <__Cr___atomic_base_65f19<usize>>::to_usize(
                             &raw const (*this).highest_not_executable_ever_allocated_.base.base,
                         );
             }
             EXECUTABLE => {
                 return address
-                    < __atomic_base_usize_0::to_usize(&raw const (*this).lowest_executable_ever_allocated_.base.base)
+                    < <__Cr___atomic_base_65f19<usize>>::to_usize(
+                        &raw const (*this).lowest_executable_ever_allocated_.base.base,
+                    )
                     || address
-                        >= __atomic_base_usize_0::to_usize(
+                        >= <__Cr___atomic_base_65f19<usize>>::to_usize(
                             &raw const (*this).highest_executable_ever_allocated_.base.base,
                         );
             }

@@ -6,13 +6,13 @@
 
 use crate::lib::__vector::vector::vector_u16;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::{string, u16string};
+use crate::lib::string::{basic_string, u16string};
 
 // This file is V8 specific. It's not rolled from the upstream project.
 
 // This file is V8 specific. It's not rolled from the upstream project.
 
-pub unsafe fn UTF16ToUTF8(ret: *mut string, in_: __Cr_span_af3c9<u16, *const u16>) {
+pub unsafe fn UTF16ToUTF8(ret: *mut basic_string<i8>, in_: __Cr_span_af3c9<u16, *const u16>) {
     crate::src::inspector::v8_string_conversions::UTF16ToUTF8(ret, in_.data(), in_.size());
 }
 

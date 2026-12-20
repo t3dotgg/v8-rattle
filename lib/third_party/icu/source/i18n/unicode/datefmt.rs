@@ -224,7 +224,7 @@ impl DateFormat {
     pub const kLong: DateFormat_EStyle = 1;
     pub const kMedium: DateFormat_EStyle = 2;
     pub const kShort: DateFormat_EStyle = 3;
-    pub const kDateOffset: DateFormat_EStyle = DateFormat::kShort + 1;
+    pub const kDateOffset: DateFormat_EStyle = Self::kShort + 1;
     // kFull   + kDateOffset = 4
     // kLong   + kDateOffset = 5
     // kMedium + kDateOffset = 6
@@ -233,7 +233,7 @@ impl DateFormat {
     pub const kDateTime: DateFormat_EStyle = 8;
     // Default DateTime
 
-    pub const kDateTimeOffset: DateFormat_EStyle = DateFormat::kDateTime + 1;
+    pub const kDateTimeOffset: DateFormat_EStyle = Self::kDateTime + 1;
     // kFull   + kDateTimeOffset = 9
     // kLong   + kDateTimeOffset = 10
     // kMedium + kDateTimeOffset = 11
@@ -241,20 +241,20 @@ impl DateFormat {
 
     /// relative dates
     pub const kRelative: DateFormat_EStyle = 1 << 7;
-    pub const kFullRelative: DateFormat_EStyle = DateFormat::kFull | DateFormat::kRelative;
-    pub const kLongRelative: DateFormat_EStyle = DateFormat::kLong | DateFormat::kRelative;
-    pub const kMediumRelative: DateFormat_EStyle = DateFormat::kMedium | DateFormat::kRelative;
-    pub const kShortRelative: DateFormat_EStyle = DateFormat::kShort | DateFormat::kRelative;
-    pub const kDefault: DateFormat_EStyle = DateFormat::kMedium;
+    pub const kFullRelative: DateFormat_EStyle = Self::kFull | Self::kRelative;
+    pub const kLongRelative: DateFormat_EStyle = Self::kLong | Self::kRelative;
+    pub const kMediumRelative: DateFormat_EStyle = Self::kMedium | Self::kRelative;
+    pub const kShortRelative: DateFormat_EStyle = Self::kShort | Self::kRelative;
+    pub const kDefault: DateFormat_EStyle = Self::kMedium;
     /// *
     /// These constants are provided for backwards compatibility only.
     /// Please use the C++ style constants defined above.
-    pub const FULL: DateFormat_EStyle = DateFormat::kFull;
-    pub const LONG: DateFormat_EStyle = DateFormat::kLong;
-    pub const MEDIUM: DateFormat_EStyle = DateFormat::kMedium;
-    pub const SHORT: DateFormat_EStyle = DateFormat::kShort;
-    pub const DEFAULT: DateFormat_EStyle = DateFormat::kDefault;
-    pub const DATE_OFFSET: DateFormat_EStyle = DateFormat::kDateOffset;
-    pub const NONE: DateFormat_EStyle = DateFormat::kNone;
-    pub const DATE_TIME: DateFormat_EStyle = DateFormat::kDateTime;
+    pub const FULL: DateFormat_EStyle = Self::kFull;
+    pub const LONG: DateFormat_EStyle = Self::kLong;
+    pub const MEDIUM: DateFormat_EStyle = Self::kMedium;
+    pub const SHORT: DateFormat_EStyle = Self::kShort;
+    pub const DEFAULT: DateFormat_EStyle = Self::kDefault;
+    pub const DATE_OFFSET: DateFormat_EStyle = Self::kDateOffset;
+    pub const NONE: DateFormat_EStyle = Self::kNone;
+    pub const DATE_TIME: DateFormat_EStyle = Self::kDateTime;
 }

@@ -11,7 +11,7 @@
 
 use crate::lib::__functional::identity::__identity;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __wrap_iter};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::torque::copies::lib::__algorithm::find_if::{
     __find_if_345d, __find_if_733b, __find_if_a270, __find_if_d98d,
 };
@@ -53,12 +53,12 @@ pub unsafe fn __any_of_43e1(
 
 #[inline]
 pub unsafe fn __any_of_ae99(
-    __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
+    __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
     __pred: *mut ReportAllUnusedMacros_Lambda,
     __proj: *mut __identity,
 ) -> bool {
-    !__Cr_op_eq_T_T_bc68b::<string>(__find_if_d98d(__first, __last, __pred, __proj), __last)
+    !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(__find_if_d98d(__first, __last, __pred, __proj), __last)
 }
 
 #[inline]
@@ -73,8 +73,8 @@ pub unsafe fn any_of___wrap_iter_const_i8_ptr_Lambda(
 
 #[inline]
 pub unsafe fn any_of___wrap_iter_string_ptr_Lambda(
-    __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
+    __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
     mut __pred: ReportAllUnusedMacros_Lambda,
 ) -> bool {
     let mut proj = rt::room!(__identity);

@@ -179,6 +179,8 @@ pub struct Locale {
     /// discriminator or on any padding, and to copy any heap allocated object.
     pub payload: Locale_Payload,
 }
+const _: () = assert!(size_of::<Locale_Nest>() == Locale_Nest::SIZE);
+const _: () = assert!(size_of::<Locale_Heap>() <= size_of::<Locale_Nest>());
 
 #[repr(C)]
 #[derive(Clone, Copy)]

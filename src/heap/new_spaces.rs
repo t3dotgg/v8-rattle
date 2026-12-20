@@ -6,7 +6,7 @@
 
 use crate::include::v8_internal::{KB, kNullAddress};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::__atomic_base_usize_0;
+use crate::lib::__atomic::atomic::__Cr___atomic_base_65f19;
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
 use crate::lib::__iterator::wrap_iter::{
     __Cr_op_eq_T_T_bc68b, __wrap_iter_const_pair_i32_usize_ptr, __wrap_iter_pair_i32_usize_ptr,
@@ -179,14 +179,14 @@ impl SemiSpace {
         let mut begin_1 = Self::begin_const(this);
         let end_1 = Self::end_const(this);
         while begin_1.internal_op_ne_T_const_fff1b(end_1) {
-            let page = PageIteratorImpl::<NormalPage, *const NormalPage>::op_deref(&raw mut begin_1);
+            let page = <PageIteratorImpl<NormalPage>>::op_deref(&raw mut begin_1);
             if page as *const BasePage
                 == BasePage::FromAddress_Isolate_ptr(Heap::isolate(BaseSpace::heap(this as *const BaseSpace)), address)
                     as *const BasePage
             {
                 return true;
             }
-            PageIteratorImpl::<NormalPage, *const NormalPage>::internal_op_inc_91afd(&raw mut begin_1);
+            <PageIteratorImpl<NormalPage>>::internal_op_inc_91afd(&raw mut begin_1);
         }
         false
     }
@@ -332,19 +332,19 @@ impl SemiSpace {
             &raw mut (*to).committed_physical_memory_,
         );
         // Swap committed atomic counters.
-        let to_commited = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        let to_commited = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*to).base.base.committed_.base.base,
             memory_order_seq_cst,
         );
-        __atomic_base_usize_0::store(
+        <__Cr___atomic_base_65f19<usize>>::store(
             &raw mut (*to).base.base.committed_.base.base,
-            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*from).base.base.committed_.base.base,
                 memory_order_seq_cst,
             ),
             memory_order_seq_cst,
         );
-        __atomic_base_usize_0::store(
+        <__Cr___atomic_base_65f19<usize>>::store(
             &raw mut (*from).base.base.committed_.base.base,
             to_commited,
             memory_order_seq_cst,
@@ -1214,13 +1214,13 @@ impl SemiSpace {
     }
 
     #[inline]
-    pub unsafe fn begin_const(this: *const Self) -> PageIteratorImpl<NormalPage, *const NormalPage> {
-        PageIteratorImpl::<NormalPage, *const NormalPage>::new(Self::first_page_const(this))
+    pub unsafe fn begin_const(this: *const Self) -> PageIteratorImpl<NormalPage> {
+        <PageIteratorImpl<NormalPage>>::new(Self::first_page_const(this))
     }
 
     #[inline]
-    pub unsafe fn end_const(this: *const Self) -> PageIteratorImpl<NormalPage, *const NormalPage> {
-        PageIteratorImpl::<NormalPage, *const NormalPage>::new(std::ptr::null::<NormalPage>())
+    pub unsafe fn end_const(this: *const Self) -> PageIteratorImpl<NormalPage> {
+        <PageIteratorImpl<NormalPage>>::new(std::ptr::null::<NormalPage>())
     }
 }
 
@@ -1292,8 +1292,8 @@ pub struct NewSpace_vtable {
     pub MakeIterable: unsafe fn(*mut NewSpace),
     pub begin: unsafe fn(*mut NewSpace) -> PageIteratorImpl<NormalPage, *mut NormalPage>,
     pub end: unsafe fn(*mut NewSpace) -> PageIteratorImpl<NormalPage, *mut NormalPage>,
-    pub begin_2: unsafe fn(*const NewSpace) -> PageIteratorImpl<NormalPage, *const NormalPage>,
-    pub end_2: unsafe fn(*const NewSpace) -> PageIteratorImpl<NormalPage, *const NormalPage>,
+    pub begin_2: unsafe fn(*const NewSpace) -> PageIteratorImpl<NormalPage>,
+    pub end_2: unsafe fn(*const NewSpace) -> PageIteratorImpl<NormalPage>,
     pub first_allocatable_address: unsafe fn(*const NewSpace) -> usize,
     pub GarbageCollectionPrologue: unsafe fn(*mut NewSpace),
     pub GarbageCollectionEpilogue: unsafe fn(*mut NewSpace),
@@ -1409,8 +1409,8 @@ pub struct SemiSpaceNewSpace_vtable {
     pub MakeIterable: unsafe fn(*mut SemiSpaceNewSpace),
     pub begin: unsafe fn(*mut SemiSpaceNewSpace) -> PageIteratorImpl<NormalPage, *mut NormalPage>,
     pub end: unsafe fn(*mut SemiSpaceNewSpace) -> PageIteratorImpl<NormalPage, *mut NormalPage>,
-    pub begin_2: unsafe fn(*const SemiSpaceNewSpace) -> PageIteratorImpl<NormalPage, *const NormalPage>,
-    pub end_2: unsafe fn(*const SemiSpaceNewSpace) -> PageIteratorImpl<NormalPage, *const NormalPage>,
+    pub begin_2: unsafe fn(*const SemiSpaceNewSpace) -> PageIteratorImpl<NormalPage>,
+    pub end_2: unsafe fn(*const SemiSpaceNewSpace) -> PageIteratorImpl<NormalPage>,
     pub first_allocatable_address: unsafe fn(*const SemiSpaceNewSpace) -> usize,
     pub GarbageCollectionPrologue: unsafe fn(*mut SemiSpaceNewSpace),
     pub GarbageCollectionEpilogue: unsafe fn(*mut SemiSpaceNewSpace),
@@ -1587,12 +1587,12 @@ impl SemiSpaceNewSpace {
     }
 
     #[inline]
-    pub unsafe fn begin_const(this: *const Self) -> PageIteratorImpl<NormalPage, *const NormalPage> {
+    pub unsafe fn begin_const(this: *const Self) -> PageIteratorImpl<NormalPage> {
         SemiSpace::begin_const(&raw const (*this).to_space_)
     }
 
     #[inline]
-    pub unsafe fn end_const(this: *const Self) -> PageIteratorImpl<NormalPage, *const NormalPage> {
+    pub unsafe fn end_const(this: *const Self) -> PageIteratorImpl<NormalPage> {
         SemiSpace::end_const(&raw const (*this).to_space_)
     }
 
@@ -1804,8 +1804,8 @@ pub struct PagedNewSpace_vtable {
     pub MakeIterable: unsafe fn(*mut PagedNewSpace),
     pub begin: unsafe fn(*mut PagedNewSpace) -> PageIteratorImpl<NormalPage, *mut NormalPage>,
     pub end: unsafe fn(*mut PagedNewSpace) -> PageIteratorImpl<NormalPage, *mut NormalPage>,
-    pub begin_2: unsafe fn(*const PagedNewSpace) -> PageIteratorImpl<NormalPage, *const NormalPage>,
-    pub end_2: unsafe fn(*const PagedNewSpace) -> PageIteratorImpl<NormalPage, *const NormalPage>,
+    pub begin_2: unsafe fn(*const PagedNewSpace) -> PageIteratorImpl<NormalPage>,
+    pub end_2: unsafe fn(*const PagedNewSpace) -> PageIteratorImpl<NormalPage>,
     pub first_allocatable_address: unsafe fn(*const PagedNewSpace) -> usize,
     pub GarbageCollectionPrologue: unsafe fn(*mut PagedNewSpace),
     pub GarbageCollectionEpilogue: unsafe fn(*mut PagedNewSpace),
@@ -1988,12 +1988,12 @@ impl PagedNewSpace {
     }
 
     #[inline]
-    pub unsafe fn begin_const(this: *const Self) -> PageIteratorImpl<NormalPage, *const NormalPage> {
+    pub unsafe fn begin_const(this: *const Self) -> PageIteratorImpl<NormalPage> {
         PagedSpaceBase::begin_const(&raw const (*this).paged_space_.base)
     }
 
     #[inline]
-    pub unsafe fn end_const(this: *const Self) -> PageIteratorImpl<NormalPage, *const NormalPage> {
+    pub unsafe fn end_const(this: *const Self) -> PageIteratorImpl<NormalPage> {
         PagedSpaceBase::end_const(&raw const (*this).paged_space_.base)
     }
 

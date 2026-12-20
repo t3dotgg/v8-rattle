@@ -26,8 +26,6 @@ use crate::lib::third_party::abseil_cpp::absl::types::source_location::{SourceLo
 use crate::opaque::SharedFlagTag;
 use crate::third_party::abseil_cpp::absl::status::status::{OkStatus, Status};
 #[cfg(feature = "unittests")]
-use crate::lib::__vector::vector::vector_SharedFlag;
-#[cfg(feature = "unittests")]
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
 #[cfg(feature = "unittests")]
 use crate::lib::third_party::abseil_cpp::absl::random::distributions::Uniform_usize_BitGenRef_ref;
@@ -52,14 +50,14 @@ pub type ElementOfImplCorpusType = usize;
 #[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ElementOfImpl<T, U> {
+pub struct ElementOfImpl<T, U = __Cr_vector_a38e9<T, allocator<T>>> {
     pub base: DomainBase<ElementOfImpl<T, U>, T, ElementOfImplCorpusType, vector_ElementOfImplCorpusType, U>,
     pub values_: U,
     pub _of: std::marker::PhantomData<T>,
 }
 
 #[cfg(feature = "unittests")]
-pub type ElementOfImpl_SharedFlag = ElementOfImpl<StrongAlias<SharedFlagTag, bool>, vector_SharedFlag>;
+pub type ElementOfImpl_SharedFlag = ElementOfImpl<StrongAlias<SharedFlagTag, bool>>;
 
 #[cfg(feature = "unittests")]
 impl<T: Copy> ElementOfImpl<T, __Cr_vector_a38e9<T, allocator<T>>> {
@@ -106,18 +104,6 @@ impl<T: Copy> ElementOfImpl<T, __Cr_vector_a38e9<T, allocator<T>>> {
     }
 
     #[inline]
-    pub unsafe fn internal_FromValue_T_const_a3af7(this: *const Self, v: *const T) -> __Cr_optional_15d95<usize> {
-        // For simple scalar types we try to find them in the list.
-        // Otherwise, we fail unconditionally because we might not be able to
-        // effectively compare the values.
-        // Checking for `operator==` is not enough. You will have false positives
-        // where `operator==` exists but it either doens't compile or it gives the
-        // wrong answer.
-        // TODO(b/298068402): Improve this.
-        __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt)
-    }
-
-    #[inline]
     pub unsafe fn internal_FromValue_T_const_b36cf(this: *const Self, v: T) -> __Cr_optional_15d95<usize> {
         // For simple scalar types we try to find them in the list.
         // Otherwise, we fail unconditionally because we might not be able to
@@ -139,16 +125,6 @@ impl<T: Copy> ElementOfImpl<T, __Cr_vector_a38e9<T, allocator<T>>> {
                 __Cr_vector_a38e9::<T, allocator<T>>::begin_const(&raw const (*this).values_),
             ) as ElementOfImplCorpusType)
         }
-    }
-
-    #[inline]
-    pub unsafe fn internal_GetPrinter_const_deb33(this: *const Self) -> UnknownPrinter {
-        internal_AutodetectTypePrinter_658_d6e31()
-    }
-
-    #[inline]
-    pub unsafe fn internal_GetPrinter_const_717d1(this: *const Self) -> AutodetectAggregatePrinter {
-        internal_AutodetectTypePrinter_658_c09b9()
     }
 
     #[inline]
@@ -178,12 +154,7 @@ impl<T: Copy> ElementOfImpl<T, __Cr_vector_a38e9<T, allocator<T>>> {
 }
 
 #[cfg(feature = "unittests")]
-impl<T: Copy>
-    ElementOfImpl<
-        __Cr_vector_a38e9<T, allocator<T>>,
-        __Cr_vector_a38e9<__Cr_vector_a38e9<T, allocator<T>>, allocator<__Cr_vector_a38e9<T, allocator<T>>>>,
-    >
-{
+impl<T: Copy> ElementOfImpl<__Cr_vector_a38e9<T, allocator<T>>> {
     #[inline]
     pub unsafe fn internal_GetValue_ElementOfImplCorpusType_const_2afcb(
         ret: *mut __Cr_vector_a38e9<T, allocator<T>>,
@@ -193,6 +164,31 @@ impl<T: Copy>
         vector__ConstructTransaction<T, allocator<T>, __Cr_vector_a38e9<T, allocator<T>>>: rt::Destroy,
     {
         __Cr_vector_a38e9::<T, allocator<T>>::__Cr_ctor_T_b7b0f(ret, __Cr_vector_a38e9::<__Cr_vector_a38e9<T, allocator<T>>, allocator<__Cr_vector_a38e9<T, allocator<T>>>>::op_index_const(&raw const (*this).values_, value));
+    }
+}
+
+#[cfg(feature = "unittests")]
+impl<T: Copy> ElementOfImpl<T> {
+    #[inline]
+    pub unsafe fn internal_FromValue_T_const_a3af7(this: *const Self, v: *const T) -> __Cr_optional_15d95<usize> {
+        // For simple scalar types we try to find them in the list.
+        // Otherwise, we fail unconditionally because we might not be able to
+        // effectively compare the values.
+        // Checking for `operator==` is not enough. You will have false positives
+        // where `operator==` exists but it either doens't compile or it gives the
+        // wrong answer.
+        // TODO(b/298068402): Improve this.
+        __Cr_optional_15d95::<usize>::__Cr_new_nullopt_t_17fdb(nullopt)
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetPrinter_const_deb33(this: *const Self) -> UnknownPrinter {
+        internal_AutodetectTypePrinter_658_d6e31()
+    }
+
+    #[inline]
+    pub unsafe fn internal_GetPrinter_const_717d1(this: *const Self) -> AutodetectAggregatePrinter {
+        internal_AutodetectTypePrinter_658_c09b9()
     }
 }
 

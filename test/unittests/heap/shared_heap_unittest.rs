@@ -32,7 +32,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{
     vector_1232, vector_1f53, vector_8754, vector_Handle_FixedArray, vector_c4de, vector_e6d1, vector_f8b4, vector_f940,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::{HeapObjectSizeTag, SharedFlagTag};
 use crate::src::api::api::Utils;
@@ -66,12 +66,12 @@ use crate::src::libplatform::default_platform::PumpMessageLoop;
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::casting::internal_Cast_Tagged_Object_SourceLocation_520_19179;
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, TrustedFixedArray, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, TrustedFixedArray, kDefaultMode};
 use crate::src::objects::fixed_array_base::{FixedArrayBase, TrustedFixedArrayBase};
 use crate::src::objects::fixed_primitive_array::TrustedByteArray;
 use crate::src::objects::heap_object::IsTrustedByteArray_Tagged_HeapObject;
-use crate::src::objects::objects::kVariableSizeSentinel;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::objects::{Object, kVariableSizeSentinel};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::sandbox::sandboxable_thread::SandboxableThread;
 use crate::src::wasm::canonical_types::TypeCanonicalizer;
@@ -89,13 +89,10 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
     GetTypeId_0a85, GetTypeId_8589, GetTypeId_SharedHeapNoClientsTest, GetTypeId_TestJSSharedMemoryWithIsolate,
     GetTypeId_af5f, GetTypeId_cf03, GetTypeId_d391, GetTypeId_f95c,
 };
-use crate::test_::unittests::heap::heap_utils::{
-    InvokeMajorGC, InvokeMinorGC, ManualGCScope, WithHeapInternals_TestJSSharedMemoryWithIsolate,
-};
+use crate::test_::unittests::heap::heap_utils::{InvokeMajorGC, InvokeMinorGC, ManualGCScope, WithHeapInternals};
 use crate::test_::unittests::test_utils::{
-    IsolateWrapper, TestJSSharedMemoryWithNativeContext, WithDefaultPlatformMixin, WithInternalIsolateMixin,
-    WithIsolateMixin_SharedHeapEmptyTestPlatform, WithIsolateMixin_TestJSSharedMemoryWithPlatform,
-    WithIsolateScopeMixin, WithJSSharedMemoryFeatureFlagsMixin_Test, kNoCounters,
+    IsolateWrapper, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateScopeMixin_3d84,
+    WithIsolateScopeMixin_d3d0, WithJSSharedMemoryFeatureFlagsMixin_Test, kNoCounters,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -110,9 +107,8 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     DeathTest, DeathTest_ReturnSentinel, DeathTest_vtable, MakeDeathTestMatcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, SuiteApiResolver_280e, SuiteApiResolver_49f8, SuiteApiResolver_65dd,
-    SuiteApiResolver_6d26, SuiteApiResolver_TestJSSharedMemoryWithIsolate, SuiteApiResolver_e031, TestFactoryBase,
-    TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, SuiteApiResolver_280e, SuiteApiResolver_49f8, SuiteApiResolver_6d26,
+    SuiteApiResolver_e031, SuiteApiResolver_f313, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     AlwaysTrue, GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo,
@@ -394,7 +390,7 @@ impl SharedOldSpaceAllocationThread_Run_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
 }
 
 #[repr(C)]
@@ -431,18 +427,18 @@ pub static SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test_VTABLE: rt::
 impl SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_ctor_10ddf(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         LocalIsolate::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_56db0(
-            Isolate::main_thread_local_isolate(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-                ),
-            ),
+            Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
+                this as *const WithIsolateScopeMixin_d3d0,
+            )),
             SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test_TestBody_Lambda { _empty: 0 },
         );
     }
@@ -453,54 +449,30 @@ pub static SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test_test_info_: 
 
 pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test_test_info_() {
     *SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c440);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"ConcurrentAllocationInSharedOldSpace".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    91,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                91,
-            ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                91,
-            ),
-            unique_ptr_c440::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test>>(
-                    TestFactoryImpl::<SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test>::internal_new_ad051(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"ConcurrentAllocationInSharedOldSpace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 91);
+            t_2.live()
+        }, GetTypeId_TestJSSharedMemoryWithIsolate(), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 91), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 91), unique_ptr_c440::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test>>(TestFactoryImpl::<SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test>::internal_new_ad051());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_dtor_526f5(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
     }
 }
 
@@ -529,7 +501,7 @@ impl SharedHeapTest_ConcurrentAllocationInSharedOldSpace_Test_TestBody_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestWithInternals_AllocationGCInSharedTrustedSpaceOnMainIsolate_Test {
-    pub base: WithHeapInternals_TestJSSharedMemoryWithIsolate,
+    pub base: WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>,
 }
 
 #[repr(C)]
@@ -566,8 +538,8 @@ pub static SharedHeapTestWithInternals_AllocationGCInSharedTrustedSpaceOnMainIso
 impl SharedHeapTestWithInternals_AllocationGCInSharedTrustedSpaceOnMainIsolate_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithHeapInternals_TestJSSharedMemoryWithIsolate::internal_ctor_447a8(
-            this as *mut WithHeapInternals_TestJSSharedMemoryWithIsolate,
+        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_ctor_447a8(
+            this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>,
         );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestWithInternals_AllocationGCInSharedTrustedSpaceOnMainIsolate_Test_VTABLE.0.0.slots
@@ -576,39 +548,35 @@ impl SharedHeapTestWithInternals_AllocationGCInSharedTrustedSpaceOnMainIsolate_T
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::check!(
-            Isolate::is_shared_space_isolate(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>
-                )
-            ),
+            Isolate::is_shared_space_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
+                this as *const WithIsolateScopeMixin_d3d0
+            )),
             V8_Fatal,
             c"i_isolate()->is_shared_space_isolate()"
         );
         rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(
             manual_gc_scope,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-            ),
+            WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0),
         );
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        WithHeapInternals_TestJSSharedMemoryWithIsolate::SimulateFullSpace(Heap::shared_trusted_space(
-            WithHeapInternals_TestJSSharedMemoryWithIsolate::heap(
-                this as *const WithHeapInternals_TestJSSharedMemoryWithIsolate,
-            ),
-        ) as *mut PagedSpace);
-        WithHeapInternals_TestJSSharedMemoryWithIsolate::SetForceGCOnNextAllocation(
-            this as *mut WithHeapInternals_TestJSSharedMemoryWithIsolate,
+        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::SimulateFullSpace(
+            Heap::shared_trusted_space(WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::heap(
+                this as *const WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>,
+            )) as *mut PagedSpace,
+        );
+        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::SetForceGCOnNextAllocation(
+            this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>,
             true,
         );
-        let initial_gc_count = Heap::gc_count(WithHeapInternals_TestJSSharedMemoryWithIsolate::heap(
-            this as *const WithHeapInternals_TestJSSharedMemoryWithIsolate,
-        ));
+        let initial_gc_count =
+            Heap::gc_count(WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::heap(
+                this as *const WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>,
+            ));
         let array = DirectHandle::<TrustedByteArray>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewTrustedByteArray_u32_AllocationType_a67e0(
-                Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-                )) as *mut FactoryBase<Factory>,
+                Isolate::factory(WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0))
+                    as *mut FactoryBase<Factory>,
                 16,
                 allocation_type::kSharedTrusted,
             ),
@@ -630,8 +598,8 @@ impl SharedHeapTestWithInternals_AllocationGCInSharedTrustedSpaceOnMainIsolate_T
                 &raw mut gtest_ar,
                 c"heap()->gc_count()".as_ptr(),
                 c"initial_gc_count".as_ptr(),
-                &Heap::gc_count(WithHeapInternals_TestJSSharedMemoryWithIsolate::heap(
-                    this as *const WithHeapInternals_TestJSSharedMemoryWithIsolate,
+                &Heap::gc_count(WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::heap(
+                    this as *const WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>,
                 )),
                 &raw const initial_gc_count,
             );
@@ -662,29 +630,57 @@ pub static SharedHeapTestWithInternals_AllocationGCInSharedTrustedSpaceOnMainIso
 
 pub unsafe fn start_SharedHeapTestWithInternals_AllocationGCInSharedTrustedSpaceOnMainIsolate_Test_test_info_() {
     *SharedHeapTestWithInternals_AllocationGCInSharedTrustedSpaceOnMainIsolate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5237);
-        string::ctor_0(t_1.p(), c"SharedHeapTestWithInternals".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"AllocationGCInSharedTrustedSpaceOnMainIsolate".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 108);
-            t_2.live()
-        }, GetTypeId_cf03(), SuiteApiResolver::<WithHeapInternals_TestJSSharedMemoryWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 108), SuiteApiResolver::<WithHeapInternals_TestJSSharedMemoryWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 108), unique_ptr_5237::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTestWithInternals_AllocationGCInSharedTrustedSpaceOnMainIsolate_Test>>(TestFactoryImpl::<SharedHeapTestWithInternals_AllocationGCInSharedTrustedSpaceOnMainIsolate_Test>::internal_new_5327b());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedHeapTestWithInternals".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"AllocationGCInSharedTrustedSpaceOnMainIsolate".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    108,
+                );
+                t_2.live()
+            },
+            GetTypeId_cf03(),
+            SuiteApiResolver_f313::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
+                108,
+            ),
+            SuiteApiResolver_f313::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
+                108,
+            ),
+            unique_ptr_5237::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<SharedHeapTestWithInternals_AllocationGCInSharedTrustedSpaceOnMainIsolate_Test>,
+                >(TestFactoryImpl::<
+                    SharedHeapTestWithInternals_AllocationGCInSharedTrustedSpaceOnMainIsolate_Test,
+                >::internal_new_5327b());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl SharedHeapTestWithInternals_AllocationGCInSharedTrustedSpaceOnMainIsolate_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithHeapInternals_TestJSSharedMemoryWithIsolate::internal_dtor_61e9f(
-            this as *mut WithHeapInternals_TestJSSharedMemoryWithIsolate,
+        WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_dtor_61e9f(
+            this as *mut WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>,
         );
     }
 }
@@ -773,7 +769,7 @@ impl SharedTrustedSpaceAllocationThread_Run_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
 }
 
 #[repr(C)]
@@ -810,7 +806,9 @@ pub static SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test_VTABLE: 
 impl SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_ctor_10ddf(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -818,11 +816,9 @@ impl SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         LocalIsolate::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_b244c(
-            Isolate::main_thread_local_isolate(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-                ),
-            ),
+            Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
+                this as *const WithIsolateScopeMixin_d3d0,
+            )),
             SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test_TestBody_Lambda { _empty: 0 },
         );
     }
@@ -833,56 +829,30 @@ pub static SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test_test_inf
 
 pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test_test_info_() {
     *SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8434);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"ConcurrentAllocationInSharedTrustedSpace".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    151,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                151,
-            ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                151,
-            ),
-            unique_ptr_8434::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test>,
-                >(TestFactoryImpl::<
-                    SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test,
-                >::internal_new_479a5());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"ConcurrentAllocationInSharedTrustedSpace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 151);
+            t_2.live()
+        }, GetTypeId_TestJSSharedMemoryWithIsolate(), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 151), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 151), unique_ptr_8434::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test>>(TestFactoryImpl::<SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test>::internal_new_479a5());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl SharedHeapTest_ConcurrentAllocationInSharedTrustedSpace_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_dtor_526f5(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
     }
 }
 
@@ -1005,7 +975,7 @@ impl SharedLargeOldSpaceAllocationThread_Run_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
 }
 
 #[repr(C)]
@@ -1042,7 +1012,9 @@ pub static SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test_VTABLE:
 impl SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_ctor_10ddf(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1050,11 +1022,9 @@ impl SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         LocalIsolate::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_5016b(
-            Isolate::main_thread_local_isolate(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-                ),
-            ),
+            Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
+                this as *const WithIsolateScopeMixin_d3d0,
+            )),
             SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test_TestBody_Lambda { _empty: 0 },
         );
     }
@@ -1065,56 +1035,30 @@ pub static SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test_test_in
 
 pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test_test_info_() {
     *SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0ebf);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"ConcurrentAllocationInSharedLargeOldSpace".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    200,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                200,
-            ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                200,
-            ),
-            unique_ptr_0ebf::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test>,
-                >(TestFactoryImpl::<
-                    SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test,
-                >::internal_new_1c34d());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"ConcurrentAllocationInSharedLargeOldSpace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 200);
+            t_2.live()
+        }, GetTypeId_TestJSSharedMemoryWithIsolate(), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 200), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 200), unique_ptr_0ebf::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test>>(TestFactoryImpl::<SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test>::internal_new_1c34d());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl SharedHeapTest_ConcurrentAllocationInSharedLargeOldSpace_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_dtor_526f5(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
     }
 }
 
@@ -1236,7 +1180,7 @@ impl SharedTrustedLargeObjectSpaceAllocationThread_Run_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
 }
 
 #[repr(C)]
@@ -1273,7 +1217,9 @@ pub static SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Te
 impl SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_ctor_10ddf(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1281,11 +1227,9 @@ impl SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         LocalIsolate::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_8fe7b(
-            Isolate::main_thread_local_isolate(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-                ),
-            ),
+            Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
+                this as *const WithIsolateScopeMixin_d3d0,
+            )),
             SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test_TestBody_Lambda { _empty: 0 },
         );
     }
@@ -1296,56 +1240,30 @@ pub static SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Te
 
 pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test_test_info_() {
     *SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_72bc);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"ConcurrentAllocationInSharedTrustedLargeObjectSpace".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    249,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                249,
-            ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                249,
-            ),
-            unique_ptr_72bc::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test>,
-                >(TestFactoryImpl::<
-                    SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test,
-                >::internal_new_1378d());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"ConcurrentAllocationInSharedTrustedLargeObjectSpace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 249);
+            t_2.live()
+        }, GetTypeId_TestJSSharedMemoryWithIsolate(), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 249), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 249), unique_ptr_72bc::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test>>(TestFactoryImpl::<SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test>::internal_new_1378d());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_dtor_526f5(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
     }
 }
 
@@ -1374,7 +1292,7 @@ impl SharedHeapTest_ConcurrentAllocationInSharedTrustedLargeObjectSpace_Test_Tes
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_TrustedToSharedTrustedPointer_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
 }
 
 #[repr(C)]
@@ -1410,15 +1328,15 @@ pub static SharedHeapTest_TrustedToSharedTrustedPointer_Test_VTABLE: rt::Const<(
 impl SharedHeapTest_TrustedToSharedTrustedPointer_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_ctor_10ddf(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_TrustedToSharedTrustedPointer_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-        );
+        let isolate = WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0);
         let factory = Isolate::factory(isolate);
         let constant_pool = DirectHandle::<TrustedFixedArray>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
@@ -1465,11 +1383,9 @@ impl SharedHeapTest_TrustedToSharedTrustedPointer_Test {
         // be published (be sandbox-accessible), causing the GC to be surprised. We
         // use a no-op verifier here since this test uses invalid bytecode.
         NoOpBytecodeVerifier::Verify(
-            IsolateForSandbox::new_Isolate(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-                ),
-            ),
+            IsolateForSandbox::new_Isolate(WithIsolateScopeMixin_d3d0::i_isolate(
+                this as *const WithIsolateScopeMixin_d3d0,
+            )),
             bc,
         );
         let _cmp = base_CmpEQImpl_T_T_424_cba87(
@@ -1483,10 +1399,7 @@ impl SharedHeapTest_TrustedToSharedTrustedPointer_Test {
             V8_Fatal,
             c"MemoryChunk::FromHeapObject(*bc)->Metadata()->owner()->identity() == TRUSTED_SPACE"
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-            isolate,
-        );
+        WithIsolateScopeMixin_d3d0::InvokeMajorGC(this as *mut WithIsolateScopeMixin_d3d0, isolate);
     }
 }
 
@@ -1494,54 +1407,30 @@ pub static SharedHeapTest_TrustedToSharedTrustedPointer_Test_test_info_: rt::Lat
 
 pub unsafe fn start_SharedHeapTest_TrustedToSharedTrustedPointer_Test_test_info_() {
     *SharedHeapTest_TrustedToSharedTrustedPointer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e90c_ae90c);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"TrustedToSharedTrustedPointer".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    268,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                268,
-            ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                268,
-            ),
-            __Cr_unique_ptr_e90c_ae90c::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_TrustedToSharedTrustedPointer_Test>>(
-                    TestFactoryImpl::<SharedHeapTest_TrustedToSharedTrustedPointer_Test>::internal_new_9c75c(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"TrustedToSharedTrustedPointer".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 268);
+            t_2.live()
+        }, GetTypeId_TestJSSharedMemoryWithIsolate(), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 268), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 268), __Cr_unique_ptr_e90c_ae90c::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_TrustedToSharedTrustedPointer_Test>>(TestFactoryImpl::<SharedHeapTest_TrustedToSharedTrustedPointer_Test>::internal_new_9c75c());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl SharedHeapTest_TrustedToSharedTrustedPointer_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_dtor_526f5(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
     }
 }
 
@@ -1699,7 +1588,7 @@ pub static TrustedToSharedTrustedPointerOnClient_Run_Lambda_call_kRawBytes: rt::
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
 }
 
 #[repr(C)]
@@ -1736,7 +1625,9 @@ pub static SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test_VTABLE: rt:
 impl SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_ctor_10ddf(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1757,19 +1648,15 @@ impl SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test {
             rt::check!(Thread::Start(&raw mut (*thread.op_arrow()).base.base.base), V8_Fatal, c"thread->Start()");
             vector_1f53::__Cr_push_back_T_73067(&raw mut threads, &raw mut thread);
         }
-        let local_isolate = Isolate::main_thread_local_isolate(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestJSSharedMemoryWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+        let local_isolate = Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
+            this as *const WithIsolateScopeMixin_d3d0,
         ));
         for _ in 0..kThreads {
             ParkingSemaphore::ParkedWait_LocalIsolate_ptr(sema_ready, local_isolate);
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-            ),
+        WithIsolateScopeMixin_d3d0::InvokeMajorGC(
+            this as *mut WithIsolateScopeMixin_d3d0,
+            WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0),
         );
         for _ in 0..kThreads {
             Semaphore::Signal(sema_done as *mut Semaphore);
@@ -1783,56 +1670,30 @@ pub static SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test_test_info_:
 
 pub unsafe fn start_SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test_test_info_() {
     *SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3c41);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"TrustedToSharedTrustedPointerOnClient".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    364,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                364,
-            ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                364,
-            ),
-            unique_ptr_3c41::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test>,
-                >(TestFactoryImpl::<
-                    SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test,
-                >::internal_new_fcdcf());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"TrustedToSharedTrustedPointerOnClient".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 364);
+            t_2.live()
+        }, GetTypeId_TestJSSharedMemoryWithIsolate(), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 364), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 364), unique_ptr_3c41::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test>>(TestFactoryImpl::<SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test>::internal_new_fcdcf());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl SharedHeapTest_TrustedToSharedTrustedPointerOnClient_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_dtor_526f5(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
     }
 }
 
@@ -1922,7 +1783,7 @@ impl SharedMapSpaceAllocationThread_Run_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
 }
 
 #[repr(C)]
@@ -1959,18 +1820,18 @@ pub static SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test_VTABLE: rt::
 impl SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_ctor_10ddf(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         LocalIsolate::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_b183a(
-            Isolate::main_thread_local_isolate(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-                ),
-            ),
+            Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
+                this as *const WithIsolateScopeMixin_d3d0,
+            )),
             SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test_TestBody_Lambda { _empty: 0 },
         );
     }
@@ -1981,54 +1842,30 @@ pub static SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test_test_info_: 
 
 pub unsafe fn start_SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test_test_info_() {
     *SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_30fb);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"ConcurrentAllocationInSharedMapSpace".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    419,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                419,
-            ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                419,
-            ),
-            unique_ptr_30fb::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test>>(
-                    TestFactoryImpl::<SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test>::internal_new_b1397(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"ConcurrentAllocationInSharedMapSpace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 419);
+            t_2.live()
+        }, GetTypeId_TestJSSharedMemoryWithIsolate(), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 419), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 419), unique_ptr_30fb::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test>>(TestFactoryImpl::<SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test>::internal_new_b1397());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl SharedHeapTest_ConcurrentAllocationInSharedMapSpace_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_dtor_526f5(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
     }
 }
 
@@ -2116,11 +1953,11 @@ pub static SharedHeapNoClientsTest_SharedCollectionWithoutClients_Test_test_info
 
 pub unsafe fn start_SharedHeapNoClientsTest_SharedCollectionWithoutClients_Test_test_info_() {
     *SharedHeapNoClientsTest_SharedCollectionWithoutClients_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2ab6);
-        string::ctor_0(t_1.p(), c"SharedHeapNoClientsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedHeapNoClientsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SharedCollectionWithoutClients".as_ptr(),
@@ -2130,7 +1967,7 @@ pub unsafe fn start_SharedHeapNoClientsTest_SharedCollectionWithoutClients_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2216,9 +2053,9 @@ impl AllocateInSharedHeap_Lambda {
             if i < kKeptAliveInHeap {
                 // Keep some of those arrays alive across GCs through client heap
                 // references.
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     arrays_in_heap.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     i as u32,
                     Tagged_Object::new_TaggedImpl_1_usize(array.internal_op_deref_const_a21ff().base.base),
                     kDefaultMode,
@@ -2246,9 +2083,9 @@ impl AllocateInSharedHeap_Lambda {
         }
         for i in 0..kKeptAliveInHeap {
             let array = internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     arrays_in_heap.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     i as u32,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -2267,7 +2104,7 @@ impl AllocateInSharedHeap_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_SharedCollectionWithOneClient_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
 }
 
 #[repr(C)]
@@ -2303,7 +2140,9 @@ pub static SharedHeapTest_SharedCollectionWithOneClient_Test_VTABLE: rt::Const<(
 impl SharedHeapTest_SharedCollectionWithOneClient_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_ctor_10ddf(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_SharedCollectionWithOneClient_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2311,11 +2150,9 @@ impl SharedHeapTest_SharedCollectionWithOneClient_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<usize>::Set_usize(&raw mut (*v8_flags.p()).max_old_space_size, 8);
         LocalIsolate::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_78234(
-            Isolate::main_thread_local_isolate(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-                ),
-            ),
+            Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
+                this as *const WithIsolateScopeMixin_d3d0,
+            )),
             SharedHeapTest_SharedCollectionWithOneClient_Test_TestBody_Lambda { _empty: 0 },
         );
     }
@@ -2325,54 +2162,30 @@ pub static SharedHeapTest_SharedCollectionWithOneClient_Test_test_info_: rt::Lat
 
 pub unsafe fn start_SharedHeapTest_SharedCollectionWithOneClient_Test_test_info_() {
     *SharedHeapTest_SharedCollectionWithOneClient_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0a4d);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SharedCollectionWithOneClient".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    482,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                482,
-            ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                482,
-            ),
-            unique_ptr_0a4d::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_SharedCollectionWithOneClient_Test>>(
-                    TestFactoryImpl::<SharedHeapTest_SharedCollectionWithOneClient_Test>::internal_new_f185e(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"SharedCollectionWithOneClient".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 482);
+            t_2.live()
+        }, GetTypeId_TestJSSharedMemoryWithIsolate(), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 482), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 482), unique_ptr_0a4d::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_SharedCollectionWithOneClient_Test>>(TestFactoryImpl::<SharedHeapTest_SharedCollectionWithOneClient_Test>::internal_new_f185e());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl SharedHeapTest_SharedCollectionWithOneClient_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_dtor_526f5(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
     }
 }
 
@@ -2440,7 +2253,7 @@ impl SharedFixedArrayAllocationThread {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_SharedCollectionWithMultipleClients_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
 }
 
 #[repr(C)]
@@ -2477,7 +2290,9 @@ pub static SharedHeapTest_SharedCollectionWithMultipleClients_Test_VTABLE: rt::C
 impl SharedHeapTest_SharedCollectionWithMultipleClients_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_ctor_10ddf(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_SharedCollectionWithMultipleClients_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2485,11 +2300,9 @@ impl SharedHeapTest_SharedCollectionWithMultipleClients_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<usize>::Set_usize(&raw mut (*v8_flags.p()).max_old_space_size, 8);
         LocalIsolate::internal_ExecuteMainThreadWhileParked_Lambda_Lambda_53_69526(
-            Isolate::main_thread_local_isolate(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-                ),
-            ),
+            Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
+                this as *const WithIsolateScopeMixin_d3d0,
+            )),
             SharedHeapTest_SharedCollectionWithMultipleClients_Test_TestBody_Lambda { _empty: 0 },
         );
     }
@@ -2500,54 +2313,30 @@ pub static SharedHeapTest_SharedCollectionWithMultipleClients_Test_test_info_: r
 
 pub unsafe fn start_SharedHeapTest_SharedCollectionWithMultipleClients_Test_test_info_() {
     *SharedHeapTest_SharedCollectionWithMultipleClients_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c13a);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SharedCollectionWithMultipleClients".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    499,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                499,
-            ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                499,
-            ),
-            unique_ptr_c13a::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_SharedCollectionWithMultipleClients_Test>>(
-                    TestFactoryImpl::<SharedHeapTest_SharedCollectionWithMultipleClients_Test>::internal_new_0c015(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"SharedCollectionWithMultipleClients".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 499);
+            t_2.live()
+        }, GetTypeId_TestJSSharedMemoryWithIsolate(), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 499), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 499), unique_ptr_c13a::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_SharedCollectionWithMultipleClients_Test>>(TestFactoryImpl::<SharedHeapTest_SharedCollectionWithMultipleClients_Test>::internal_new_0c015());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl SharedHeapTest_SharedCollectionWithMultipleClients_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_dtor_526f5(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
     }
 }
 
@@ -2862,7 +2651,7 @@ impl<State: Copy> ConcurrentThread<State> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTestBase<State, const WAIT_WHILE_PARKED: bool> {
-    pub base: TestJSSharedMemoryWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_d3d0>>,
     pub state_: *mut State,
     pub thread_: __Cr_unique_ptr_3dab3<ConcurrentThread<State>, __Cr_default_delete_b7b17<ConcurrentThread<State>>>,
     pub sema_ready_: Semaphore,
@@ -2912,12 +2701,16 @@ impl SharedHeapTestBase<StateWithHandle, false> {
         Semaphore::dtor(&raw mut (*this).sema_execute_start_);
         Semaphore::dtor(&raw mut (*this).sema_ready_);
         unique_ptr_ConcurrentThread_StateWithHandle::__Cr_dtor_798ef(&raw mut (*this).thread_);
-        TestJSSharedMemoryWithNativeContext::internal_dtor_4ca7a(this as *mut TestJSSharedMemoryWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_d3d0>>::internal_dtor_4ca7a(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_d3d0>>,
+        );
     }
 
     #[inline]
     pub unsafe fn local_ctor_d353d(this: *mut Self) {
-        TestJSSharedMemoryWithNativeContext::internal_ctor_0fb5c(this as *mut TestJSSharedMemoryWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_d3d0>>::internal_ctor_0fb5c(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_d3d0>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithHandleUnparked_VTABLE.0.0.slots as *const rt::Table;
         (*this).state_ = std::ptr::null_mut::<StateWithHandle>();
@@ -2964,12 +2757,16 @@ impl SharedHeapTestBase<StateWithHandle, true> {
         Semaphore::dtor(&raw mut (*this).sema_execute_start_);
         Semaphore::dtor(&raw mut (*this).sema_ready_);
         unique_ptr_ConcurrentThread_StateWithHandle::__Cr_dtor_798ef(&raw mut (*this).thread_);
-        TestJSSharedMemoryWithNativeContext::internal_dtor_4ca7a(this as *mut TestJSSharedMemoryWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_d3d0>>::internal_dtor_4ca7a(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_d3d0>>,
+        );
     }
 
     #[inline]
     pub unsafe fn local_ctor_0f9e6(this: *mut Self) {
-        TestJSSharedMemoryWithNativeContext::internal_ctor_0fb5c(this as *mut TestJSSharedMemoryWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_d3d0>>::internal_ctor_0fb5c(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_d3d0>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithHandleParked_VTABLE.0.0.slots as *const rt::Table;
         (*this).state_ = std::ptr::null_mut::<StateWithHandle>();
@@ -3016,12 +2813,16 @@ impl SharedHeapTestBase<StateWithRawPointer, false> {
         Semaphore::dtor(&raw mut (*this).sema_execute_start_);
         Semaphore::dtor(&raw mut (*this).sema_ready_);
         unique_ptr_3047::__Cr_dtor_798ef(&raw mut (*this).thread_);
-        TestJSSharedMemoryWithNativeContext::internal_dtor_4ca7a(this as *mut TestJSSharedMemoryWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_d3d0>>::internal_dtor_4ca7a(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_d3d0>>,
+        );
     }
 
     #[inline]
     pub unsafe fn local_ctor_be650(this: *mut Self) {
-        TestJSSharedMemoryWithNativeContext::internal_ctor_0fb5c(this as *mut TestJSSharedMemoryWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_d3d0>>::internal_ctor_0fb5c(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_d3d0>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithRawPointerUnparked_VTABLE.0.0.slots as *const rt::Table;
         (*this).state_ = std::ptr::null_mut::<StateWithRawPointer>();
@@ -3068,12 +2869,16 @@ impl SharedHeapTestBase<StateWithRawPointer, true> {
         Semaphore::dtor(&raw mut (*this).sema_execute_start_);
         Semaphore::dtor(&raw mut (*this).sema_ready_);
         unique_ptr_3047::__Cr_dtor_798ef(&raw mut (*this).thread_);
-        TestJSSharedMemoryWithNativeContext::internal_dtor_4ca7a(this as *mut TestJSSharedMemoryWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_d3d0>>::internal_dtor_4ca7a(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_d3d0>>,
+        );
     }
 
     #[inline]
     pub unsafe fn local_ctor_c7e1b(this: *mut Self) {
-        TestJSSharedMemoryWithNativeContext::internal_ctor_0fb5c(this as *mut TestJSSharedMemoryWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<WithIsolateScopeMixin_d3d0>>::internal_ctor_0fb5c(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<WithIsolateScopeMixin_d3d0>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTestStateWithRawPointerParked_VTABLE.0.0.slots as *const rt::Table;
         (*this).state_ = std::ptr::null_mut::<StateWithRawPointer>();
@@ -3116,11 +2921,9 @@ impl<const WAIT_WHILE_PARKED: bool> SharedHeapTestBase<StateWithHandle, WAIT_WHI
         }
         ParkingThread::ParkedJoin_LocalIsolate_ptr(
             Self::thread(this) as *mut ParkingThread,
-            Isolate::main_thread_local_isolate(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-                ),
-            ),
+            Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
+                this as *const WithIsolateScopeMixin_d3d0,
+            )),
         );
         if (*this).teardown_callback_.is_some() {
             rt::known((*this).teardown_callback_)(this);
@@ -3152,11 +2955,9 @@ impl<const WAIT_WHILE_PARKED: bool> SharedHeapTestBase<StateWithRawPointer, WAIT
         }
         ParkingThread::ParkedJoin_LocalIsolate_ptr(
             Self::thread(this) as *mut ParkingThread,
-            Isolate::main_thread_local_isolate(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-                ),
-            ),
+            Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
+                this as *const WithIsolateScopeMixin_d3d0,
+            )),
         );
         if (*this).teardown_callback_.is_some() {
             rt::known((*this).teardown_callback_)(this);
@@ -4072,9 +3873,7 @@ impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
     #[inline]
     pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestBase<StateWithHandle, N>) {
         AllocateWithHandle::<10, ALLOCATION>(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                test as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-            ),
+            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
             SharedHeapTestBase::<StateWithHandle, N>::state(test),
         );
     }
@@ -4567,12 +4366,7 @@ impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
 {
     #[inline]
     pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestBase<StateWithHandle, N>) {
-        InvokeGC(
-            SPACE,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                test as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-            ),
-        );
+        InvokeGC(SPACE, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
     }
 }
 
@@ -5072,7 +4866,7 @@ impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -5085,7 +4879,7 @@ impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
                             _of: std::marker::PhantomData,
                         },
                         770,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5355,7 +5149,7 @@ impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -5368,7 +5162,7 @@ impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
                             _of: std::marker::PhantomData,
                         },
                         775,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5633,12 +5427,7 @@ impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
         __Cr___optional_destruct_base_85709::<HandleScope>::__Cr_reset_39bc5(
             &raw mut (*SharedHeapTestBase::<StateWithHandle, N>::state(test)).scope.base.base.base.base.base.base,
         ); // Deallocate the handle scope.
-        InvokeGC(
-            SPACE,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                test as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-            ),
-        );
+        InvokeGC(SPACE, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
     }
 }
 
@@ -5796,11 +5585,15 @@ pub static SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldOld_Test_test_in
 
 pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldOld_Test_test_info_() {
     *SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldOld_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d842);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleParked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithHandleParked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnOldOld".as_ptr(),
@@ -5810,7 +5603,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldOld_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5909,11 +5702,15 @@ pub static SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldYoung_Test_test_
 
 pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldYoung_Test_test_info_() {
     *SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldYoung_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4f26);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleParked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithHandleParked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnOldYoung".as_ptr(),
@@ -5923,7 +5720,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnOldYoung_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6022,11 +5819,15 @@ pub static SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedOld_Test_test
 
 pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedOld_Test_test_info_() {
     *SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedOld_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e443);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleParked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithHandleParked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnSharedOld".as_ptr(),
@@ -6036,7 +5837,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedOld_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6135,11 +5936,15 @@ pub static SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedYoung_Test_te
 
 pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedYoung_Test_test_info_() {
     *SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedYoung_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4899);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleParked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithHandleParked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnSharedYoung".as_ptr(),
@@ -6149,7 +5954,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnSharedYoun
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6248,11 +6053,15 @@ pub static SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungOld_Test_test_
 
 pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungOld_Test_test_info_() {
     *SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungOld_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cdea);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleParked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithHandleParked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnYoungOld".as_ptr(),
@@ -6262,7 +6071,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungOld_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6361,11 +6170,15 @@ pub static SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungYoung_Test_tes
 
 pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungYoung_Test_test_info_() {
     *SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungYoung_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7f43);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleParked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithHandleParked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnYoungYoung".as_ptr(),
@@ -6375,7 +6188,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleParked_ToEachTheirOwnYoungYoung
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6474,11 +6287,15 @@ pub static SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldOld_Test_test_
 
 pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldOld_Test_test_info_() {
     *SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldOld_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8a6f);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithHandleUnparked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnOldOld".as_ptr(),
@@ -6488,7 +6305,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldOld_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6587,11 +6404,15 @@ pub static SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldYoung_Test_tes
 
 pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldYoung_Test_test_info_() {
     *SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldYoung_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d8df);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithHandleUnparked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnOldYoung".as_ptr(),
@@ -6601,7 +6422,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnOldYoung
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6700,11 +6521,15 @@ pub static SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedOld_Test_te
 
 pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedOld_Test_test_info_() {
     *SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedOld_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9ef7);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithHandleUnparked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnSharedOld".as_ptr(),
@@ -6714,7 +6539,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedOl
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6813,11 +6638,15 @@ pub static SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedYoung_Test_
 
 pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedYoung_Test_test_info_() {
     *SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedYoung_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a019_aa019);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithHandleUnparked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnSharedYoung".as_ptr(),
@@ -6827,7 +6656,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnSharedYo
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6926,11 +6755,15 @@ pub static SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungOld_Test_tes
 
 pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungOld_Test_test_info_() {
     *SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungOld_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_88b0);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithHandleUnparked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnYoungOld".as_ptr(),
@@ -6940,7 +6773,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungOld
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7039,11 +6872,15 @@ pub static SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungYoung_Test_t
 
 pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungYoung_Test_test_info_() {
     *SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungYoung_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f234);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithHandleUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithHandleUnparked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnYoungYoung".as_ptr(),
@@ -7053,7 +6890,7 @@ pub unsafe fn start_SharedHeapTestStateWithHandleUnparked_ToEachTheirOwnYoungYou
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7910,9 +7747,7 @@ impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
     #[inline]
     pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestBase<StateWithRawPointer, N>) {
         AllocateWithRawPointer::<10, ALLOCATION>(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                test as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-            ),
+            WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0),
             SharedHeapTestBase::<StateWithRawPointer, N>::state(test),
         );
     }
@@ -8405,12 +8240,7 @@ impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
 {
     #[inline]
     pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestBase<StateWithRawPointer, N>) {
-        InvokeGC(
-            SPACE,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                test as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-            ),
-        );
+        InvokeGC(SPACE, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
     }
 }
 
@@ -8911,7 +8741,7 @@ impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -8924,7 +8754,7 @@ impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
                             _of: std::marker::PhantomData,
                         },
                         850,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9195,7 +9025,7 @@ impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -9208,7 +9038,7 @@ impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
                             _of: std::marker::PhantomData,
                         },
                         856,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9467,12 +9297,7 @@ impl<const N: bool, const ALLOCATION: u8, const SPACE: u32>
 {
     #[inline]
     pub unsafe fn call(this: *const Self, test: *mut SharedHeapTestBase<StateWithRawPointer, N>) {
-        InvokeGC(
-            SPACE,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                test as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-            ),
-        );
+        InvokeGC(SPACE, WithIsolateScopeMixin_d3d0::i_isolate(test as *const WithIsolateScopeMixin_d3d0));
     }
 }
 
@@ -9630,11 +9455,15 @@ pub static SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldOld_Test_tes
 
 pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldOld_Test_test_info_() {
     *SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldOld_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a42a);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerParked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithRawPointerParked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnOldOld".as_ptr(),
@@ -9644,7 +9473,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldOld
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9743,11 +9572,15 @@ pub static SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldYoung_Test_t
 
 pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldYoung_Test_test_info_() {
     *SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldYoung_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3ce9);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerParked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithRawPointerParked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnOldYoung".as_ptr(),
@@ -9757,7 +9590,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnOldYou
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9856,11 +9689,15 @@ pub static SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnSharedOld_Test_
 
 pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnSharedOld_Test_test_info_() {
     *SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnSharedOld_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3034);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerParked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithRawPointerParked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnSharedOld".as_ptr(),
@@ -9870,7 +9707,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnShared
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9969,11 +9806,15 @@ pub static SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnSharedYoung_Tes
 
 pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnSharedYoung_Test_test_info_() {
     *SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnSharedYoung_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_15a4);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerParked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithRawPointerParked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnSharedYoung".as_ptr(),
@@ -9983,7 +9824,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnShared
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10082,11 +9923,15 @@ pub static SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungOld_Test_t
 
 pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungOld_Test_test_info_() {
     *SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungOld_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0d4a);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerParked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithRawPointerParked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnYoungOld".as_ptr(),
@@ -10096,7 +9941,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungO
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10195,11 +10040,15 @@ pub static SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungYoung_Test
 
 pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungYoung_Test_test_info_() {
     *SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungYoung_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b19a);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerParked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithRawPointerParked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnYoungYoung".as_ptr(),
@@ -10209,7 +10058,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerParked_ToEachTheirOwnYoungY
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10308,11 +10157,15 @@ pub static SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldOld_Test_t
 
 pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldOld_Test_test_info_() {
     *SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldOld_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0d3f);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnOldOld".as_ptr(),
@@ -10322,7 +10175,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldO
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10421,11 +10274,15 @@ pub static SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldYoung_Test
 
 pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldYoung_Test_test_info_() {
     *SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldYoung_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5b32);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnOldYoung".as_ptr(),
@@ -10435,7 +10292,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnOldY
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10534,11 +10391,15 @@ pub static SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnSharedOld_Tes
 
 pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnSharedOld_Test_test_info_() {
     *SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnSharedOld_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6e48);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnSharedOld".as_ptr(),
@@ -10548,7 +10409,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnShar
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10648,11 +10509,15 @@ pub static SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnSharedYoung_T
 
 pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnSharedYoung_Test_test_info_() {
     *SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnSharedYoung_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2d2c);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnSharedYoung".as_ptr(),
@@ -10662,7 +10527,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnShar
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10761,11 +10626,15 @@ pub static SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoungOld_Test
 
 pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoungOld_Test_test_info_() {
     *SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoungOld_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6433_f6433);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnYoungOld".as_ptr(),
@@ -10775,7 +10644,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoun
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10874,11 +10743,15 @@ pub static SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoungYoung_Te
 
 pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoungYoung_Test_test_info_() {
     *SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoungYoung_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bc58);
-        string::ctor_0(t_1.p(), c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"SharedHeapTestStateWithRawPointerUnparked".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToEachTheirOwnYoungYoung".as_ptr(),
@@ -10888,7 +10761,7 @@ pub unsafe fn start_SharedHeapTestStateWithRawPointerUnparked_ToEachTheirOwnYoun
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11027,7 +10900,7 @@ pub const UpdateExternalMemoryWorkerThread_Run_kAllocatedSize: isize = GB as isi
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
 }
 
 #[repr(C)]
@@ -11064,7 +10937,9 @@ pub static SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test_VTABLE: rt::Con
 impl SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_ctor_10ddf(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -11076,10 +10951,8 @@ impl SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test {
         let mut thread = make_unique_26d5(sema_done);
         let _thread = rt::guard(&raw mut thread);
         rt::check!(Thread::Start(&raw mut (*thread.op_arrow()).base.base.base), V8_Fatal, c"thread->Start()");
-        let local_isolate = Isolate::main_thread_local_isolate(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestJSSharedMemoryWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+        let local_isolate = Isolate::main_thread_local_isolate(WithIsolateScopeMixin_d3d0::i_isolate(
+            this as *const WithIsolateScopeMixin_d3d0,
         ));
         ParkingSemaphore::ParkedWait_LocalIsolate_ptr(sema_done, local_isolate);
         ParkingThread::ParkedJoin_LocalIsolate_ptr(thread.op_arrow() as *mut ParkingThread, local_isolate);
@@ -11091,61 +10964,37 @@ pub static SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test_test_info_: rt:
 
 pub unsafe fn start_SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test_test_info_() {
     *SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_109b);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"UpdateExternalMemoryWorkerIsolate".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    908,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                908,
-            ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                908,
-            ),
-            unique_ptr_109b::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test>>(
-                    TestFactoryImpl::<SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test>::internal_new_18a71(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"UpdateExternalMemoryWorkerIsolate".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 908);
+            t_2.live()
+        }, GetTypeId_TestJSSharedMemoryWithIsolate(), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 908), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 908), unique_ptr_109b::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test>>(TestFactoryImpl::<SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test>::internal_new_18a71());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl SharedHeapTest_UpdateExternalMemoryWorkerIsolate_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_dtor_526f5(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
 }
 
 #[repr(C)]
@@ -11182,15 +11031,15 @@ pub static SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_VTABLE: rt
 impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_ctor_10ddf(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-        );
+        let isolate = WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0);
         rt::local!(manual_gc_scope, ManualGCScope);
         ManualGCScope::ctor(manual_gc_scope, isolate);
         let _manual_gc_scope = rt::guard(manual_gc_scope);
@@ -11210,7 +11059,7 @@ impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test {
         // Start incremental marking (shared GC) on the main isolate.
         Heap::StartIncrementalMarking(
             Isolate::heap(isolate),
-            Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
             garbage_collection_reason::kTesting,
             kNoGCCallbackFlags,
             garbage_collector::MARK_COMPACTOR,
@@ -11223,10 +11072,7 @@ impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test {
                 raw_value: value.internal_op_deref_const_a21ff(),
             },
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-            isolate,
-        );
+        WithIsolateScopeMixin_d3d0::InvokeMajorGC(this as *mut WithIsolateScopeMixin_d3d0, isolate);
     }
 }
 
@@ -11235,64 +11081,38 @@ pub static SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_test_info_
 
 pub unsafe fn start_SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_test_info_() {
     *SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b65d);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"WriteBarrierForRange_SharedHeapMarking".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    919,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                919,
-            ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                919,
-            ),
-            unique_ptr_b65d::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test>,
-                >(TestFactoryImpl::<
-                    SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test,
-                >::internal_new_eb2be());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"WriteBarrierForRange_SharedHeapMarking".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 919);
+            t_2.live()
+        }, GetTypeId_TestJSSharedMemoryWithIsolate(), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 919), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 919), unique_ptr_b65d::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test>>(TestFactoryImpl::<SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test>::internal_new_eb2be());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_dtor_526f5(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda {
-    pub raw_source: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-    pub raw_value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    pub raw_source: internal_Tagged_c3d49<FixedArray>,
+    pub raw_value: internal_Tagged_c3d49<FixedArray>,
 }
 
 impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda {
@@ -11304,8 +11124,8 @@ impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda 
     ) {
         let _scope = rt::scoped(HandleScope::new(i_client_isolate));
         // Perform a raw store. The write barrier will be triggered manually.
-        let slot = TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
-            (*this).raw_source.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let slot = <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
+            (*this).raw_source.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             0,
         );
         slot.store(Tagged_Object::new_TaggedImpl_1_usize((*this).raw_value.base.base));
@@ -11323,7 +11143,7 @@ impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda 
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -11336,7 +11156,7 @@ impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda 
                             _of: std::marker::PhantomData,
                         },
                         945,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11364,7 +11184,7 @@ impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda 
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -11377,7 +11197,7 @@ impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda 
                             _of: std::marker::PhantomData,
                         },
                         947,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11413,7 +11233,7 @@ impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda 
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -11426,7 +11246,7 @@ impl SharedHeapTest_WriteBarrierForRange_SharedHeapMarking_Test_TestBody_Lambda 
                             _of: std::marker::PhantomData,
                         },
                         954,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11604,7 +11424,7 @@ impl DeadlockWatchdogThread {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
 }
 
 #[repr(C)]
@@ -11641,7 +11461,9 @@ pub static SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test_VTABLE:
 impl SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_ctor_10ddf(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -11653,9 +11475,7 @@ impl SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-        );
+        let isolate = WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0);
         rt::check!(Isolate::is_shared_space_isolate(isolate), V8_Fatal, c"isolate->is_shared_space_isolate()");
         let local_isolate = Isolate::main_thread_local_isolate(isolate);
         // Grow the shared rtts array once, so that the background thread's request
@@ -11702,56 +11522,30 @@ pub static SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test_test_in
 
 pub unsafe fn start_SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test_test_info_() {
     *SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2f17);
-        string::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"SharedCanonicalTypesMutexIsSafepointAware".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1024,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                1024,
-            ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                1024,
-            ),
-            unique_ptr_2f17::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test>,
-                >(TestFactoryImpl::<
-                    SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test,
-                >::internal_new_a5f0e());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"SharedCanonicalTypesMutexIsSafepointAware".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1024);
+            t_2.live()
+        }, GetTypeId_TestJSSharedMemoryWithIsolate(), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 1024), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 1024), unique_ptr_2f17::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test>>(TestFactoryImpl::<SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test>::internal_new_a5f0e());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl SharedHeapTest_SharedCanonicalTypesMutexIsSafepointAware_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_dtor_526f5(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
     }
 }
 
@@ -11805,7 +11599,7 @@ impl WithEmptySharedHeapFlagsMixin_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapEmptyTest_FlagImplications_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin_3d84>,
 }
 
 #[repr(C)]
@@ -11840,7 +11634,9 @@ pub static SharedHeapEmptyTest_FlagImplications_Test_VTABLE: rt::Const<(
 impl SharedHeapEmptyTest_FlagImplications_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>::internal_ctor_b6621(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_3d84>::internal_ctor_b6621(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_3d84>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapEmptyTest_FlagImplications_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -11855,7 +11651,7 @@ impl SharedHeapEmptyTest_FlagImplications_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -11868,7 +11664,7 @@ impl SharedHeapEmptyTest_FlagImplications_Test {
                             _of: std::marker::PhantomData,
                         },
                         1074,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11892,7 +11688,7 @@ impl SharedHeapEmptyTest_FlagImplications_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -11905,7 +11701,7 @@ impl SharedHeapEmptyTest_FlagImplications_Test {
                             _of: std::marker::PhantomData,
                         },
                         1075,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11929,7 +11725,7 @@ impl SharedHeapEmptyTest_FlagImplications_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -11942,7 +11738,7 @@ impl SharedHeapEmptyTest_FlagImplications_Test {
                             _of: std::marker::PhantomData,
                         },
                         1076,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -11963,63 +11759,38 @@ impl SharedHeapEmptyTest_FlagImplications_Test {
 pub static SharedHeapEmptyTest_FlagImplications_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_SharedHeapEmptyTest_FlagImplications_Test_test_info_() {
-    *SharedHeapEmptyTest_FlagImplications_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_29e9);
-            string::ctor_0(t_1.p(), c"SharedHeapEmptyTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"FlagImplications".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            string::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        1073,
-                    );
-                    t_2.live()
-                },
-                GetTypeId_af5f(),
-                SuiteApiResolver_65dd::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                    1073,
-                ),
-                SuiteApiResolver_65dd::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                    1073,
-                ),
-                unique_ptr_29e9::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapEmptyTest_FlagImplications_Test>>(
-                        TestFactoryImpl::<SharedHeapEmptyTest_FlagImplications_Test>::internal_new_f60a5(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+    *SharedHeapEmptyTest_FlagImplications_Test_test_info_.start() = {
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_29e9);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedHeapEmptyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"FlagImplications".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1073);
+            t_2.live()
+        }, GetTypeId_af5f(), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_3d84>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 1073), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_3d84>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 1073), unique_ptr_29e9::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapEmptyTest_FlagImplications_Test>>(TestFactoryImpl::<SharedHeapEmptyTest_FlagImplications_Test>::internal_new_f60a5());
+            t_4.live()
+        }) as *mut TestFactoryBase)
+    };
 }
 
 impl SharedHeapEmptyTest_FlagImplications_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>::internal_dtor_57407(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_3d84>::internal_dtor_57407(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_3d84>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapEmptyTest_EmptySharedHeapPasses_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin_3d84>,
 }
 
 #[repr(C)]
@@ -12055,33 +11826,31 @@ pub static SharedHeapEmptyTest_EmptySharedHeapPasses_Test_VTABLE: rt::Const<(
 impl SharedHeapEmptyTest_EmptySharedHeapPasses_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>::internal_ctor_b6621(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_3d84>::internal_ctor_b6621(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_3d84>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapEmptyTest_EmptySharedHeapPasses_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_SharedHeapEmptyTestPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>,
-            )) as *mut FactoryBase<Factory>,
+            Isolate::factory(WithIsolateScopeMixin_3d84::i_isolate(this as *const WithIsolateScopeMixin_3d84))
+                as *mut FactoryBase<Factory>,
             10,
             allocation_type::kYoung,
             AllocationHint::new(),
         );
         FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_SharedHeapEmptyTestPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>,
-            )) as *mut FactoryBase<Factory>,
+            Isolate::factory(WithIsolateScopeMixin_3d84::i_isolate(this as *const WithIsolateScopeMixin_3d84))
+                as *mut FactoryBase<Factory>,
             10,
             allocation_type::kOld,
             AllocationHint::new(),
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_SharedHeapEmptyTestPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>,
-            WithIsolateScopeMixin::<WithIsolateMixin_SharedHeapEmptyTestPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>,
-            ),
+        WithIsolateScopeMixin_3d84::InvokeMajorGC(
+            this as *mut WithIsolateScopeMixin_3d84,
+            WithIsolateScopeMixin_3d84::i_isolate(this as *const WithIsolateScopeMixin_3d84),
         );
     }
 }
@@ -12090,61 +11859,37 @@ pub static SharedHeapEmptyTest_EmptySharedHeapPasses_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_SharedHeapEmptyTest_EmptySharedHeapPasses_Test_test_info_() {
     *SharedHeapEmptyTest_EmptySharedHeapPasses_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a44f);
-        string::ctor_0(t_1.p(), c"SharedHeapEmptyTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"EmptySharedHeapPasses".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1079,
-                );
-                t_2.live()
-            },
-            GetTypeId_af5f(),
-            SuiteApiResolver_65dd::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                1079,
-            ),
-            SuiteApiResolver_65dd::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                1079,
-            ),
-            unique_ptr_a44f::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapEmptyTest_EmptySharedHeapPasses_Test>>(
-                    TestFactoryImpl::<SharedHeapEmptyTest_EmptySharedHeapPasses_Test>::internal_new_2843c(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedHeapEmptyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"EmptySharedHeapPasses".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1079);
+            t_2.live()
+        }, GetTypeId_af5f(), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_3d84>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 1079), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_3d84>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 1079), unique_ptr_a44f::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapEmptyTest_EmptySharedHeapPasses_Test>>(TestFactoryImpl::<SharedHeapEmptyTest_EmptySharedHeapPasses_Test>::internal_new_2843c());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl SharedHeapEmptyTest_EmptySharedHeapPasses_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>::internal_dtor_57407(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_3d84>::internal_dtor_57407(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_3d84>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SharedHeapEmptyTest_EmptySharedHeapCrashes_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin_3d84>,
 }
 
 #[repr(C)]
@@ -12180,7 +11925,9 @@ pub static SharedHeapEmptyTest_EmptySharedHeapCrashes_Test_VTABLE: rt::Const<(
 impl SharedHeapEmptyTest_EmptySharedHeapCrashes_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>::internal_ctor_b6621(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_3d84>::internal_ctor_b6621(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_3d84>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const SharedHeapEmptyTest_EmptySharedHeapCrashes_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -12216,24 +11963,16 @@ impl SharedHeapEmptyTest_EmptySharedHeapCrashes_Test {
                             let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
                                 FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-                                    Isolate::factory(WithIsolateScopeMixin::<
-                                        WithIsolateMixin_SharedHeapEmptyTestPlatform,
-                                    >::i_isolate(
-                                        this as *const WithIsolateScopeMixin<
-                                            WithIsolateMixin_SharedHeapEmptyTestPlatform,
-                                        >,
+                                    Isolate::factory(WithIsolateScopeMixin_3d84::i_isolate(
+                                        this as *const WithIsolateScopeMixin_3d84,
                                     )) as *mut FactoryBase<Factory>,
                                     10,
                                     allocation_type::kSharedOld,
                                     AllocationHint::new(),
                                 );
-                                WithIsolateScopeMixin::<WithIsolateMixin_SharedHeapEmptyTestPlatform>::InvokeMajorGC(
-                                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>,
-                                    WithIsolateScopeMixin::<WithIsolateMixin_SharedHeapEmptyTestPlatform>::i_isolate(
-                                        this as *const WithIsolateScopeMixin<
-                                            WithIsolateMixin_SharedHeapEmptyTestPlatform,
-                                        >,
-                                    ),
+                                WithIsolateScopeMixin_3d84::InvokeMajorGC(
+                                    this as *mut WithIsolateScopeMixin_3d84,
+                                    WithIsolateScopeMixin_3d84::i_isolate(this as *const WithIsolateScopeMixin_3d84),
                                 );
                             }
                             DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
@@ -12267,53 +12006,29 @@ pub static SharedHeapEmptyTest_EmptySharedHeapCrashes_Test_test_info_: rt::Late<
 
 pub unsafe fn start_SharedHeapEmptyTest_EmptySharedHeapCrashes_Test_test_info_() {
     *SharedHeapEmptyTest_EmptySharedHeapCrashes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d50d);
-        string::ctor_0(t_1.p(), c"SharedHeapEmptyTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"EmptySharedHeapCrashes".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1085,
-                );
-                t_2.live()
-            },
-            GetTypeId_af5f(),
-            SuiteApiResolver_65dd::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                1085,
-            ),
-            SuiteApiResolver_65dd::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(),
-                1085,
-            ),
-            unique_ptr_d50d::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapEmptyTest_EmptySharedHeapCrashes_Test>>(
-                    TestFactoryImpl::<SharedHeapEmptyTest_EmptySharedHeapCrashes_Test>::internal_new_42296(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SharedHeapEmptyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"EmptySharedHeapCrashes".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1085);
+            t_2.live()
+        }, GetTypeId_af5f(), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_3d84>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 1085), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_3d84>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/shared-heap-unittest.cc".as_ptr(), 1085), unique_ptr_d50d::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<SharedHeapEmptyTest_EmptySharedHeapCrashes_Test>>(TestFactoryImpl::<SharedHeapEmptyTest_EmptySharedHeapCrashes_Test>::internal_new_42296());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl SharedHeapEmptyTest_EmptySharedHeapCrashes_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>::internal_dtor_57407(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_SharedHeapEmptyTestPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_3d84>::internal_dtor_57407(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_3d84>,
+        );
     }
 }

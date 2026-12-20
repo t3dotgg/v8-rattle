@@ -16,7 +16,6 @@
 
 use crate::lib::__functional::operations::__Cr_equal_to_7c429;
 use crate::lib::__utility::pair::pair;
-use crate::lib::string::string;
 use crate::src::base::hashing::hash;
 use crate::src::common::globals::WasmCodePointer;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type;
@@ -28,8 +27,6 @@ use crate::third_party::abseil_cpp::absl::hash::internal::hash::Hash;
 use crate::experimental::redline::fast::ast::Node;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::fast::scope::Scope;
-#[cfg(feature = "unittests")]
-use crate::lib::__memory::unique_ptr::unique_ptr_MoveOnlyAny;
 #[cfg(feature = "unittests")]
 use crate::lib::__vector::vector::vector_ASTNode_ptr;
 #[cfg(feature = "unittests")]
@@ -49,7 +46,8 @@ use crate::lib::__memory::unique_ptr::unique_ptr_TypedSlots;
 #[cfg(feature = "v8")]
 use crate::lib::__utility::pair::{
     pair_1028, pair_BasicBlock_ptr_MaybeSnapshot, pair_DeoptFrame_ptr_pair_Register_i32, pair_NodeBase_ptr_Snapshot,
-    pair_const_BlockIndex_035c, pair_const_OpIndex_ZoneVector_OpIndex, pair_const_V_String__c781, pair_const_i32_9ae8,
+    pair_Phi_ptr_13cd, pair_const_BlockIndex_035c, pair_const_OpIndex_0ba2, pair_const_OpIndex_22af,
+    pair_const_OpIndex_54da, pair_const_OpIndex_ZoneVector_OpIndex, pair_const_V_String__c781, pair_const_i32_9ae8,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__vector::vector::{vector_PooledPage, vector_PooledVirtualMemory};
@@ -68,11 +66,7 @@ use crate::src::compiler::turboshaft::late_load_elimination_reducer::{BaseData, 
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::operations::AllocateOp;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::snapshot_table::{
-    Key, SnapshotTableKey_MapMaskAndOr_NoKeyData, SnapshotTableKey_ValueNode_ptr_NoKeyData,
-    SnapshotTableKey_ValueType_NoKeyData, SnapshotTableKey_bool_NoKeyData,
-    turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
-};
+use crate::src::compiler::turboshaft::snapshot_table::{Key, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776};
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::string_escape_analysis_reducer::StringEscapeAnalysisReducer_6c3f_Deduplicator;
 #[cfg(feature = "v8")]
@@ -106,13 +100,12 @@ use crate::src::wasm::turboshaft_graph_interface::TurboshaftGraphBuildingInterfa
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_allocator::{
     ZoneAllocator, ZoneAllocator_1b93, ZoneAllocator_2516, ZoneAllocator_3338, ZoneAllocator_3628, ZoneAllocator_3672,
-    ZoneAllocator_40c4, ZoneAllocator_4cc7, ZoneAllocator_5449, ZoneAllocator_5e4d, ZoneAllocator_6244,
-    ZoneAllocator_6e76, ZoneAllocator_7189, ZoneAllocator_93c7, ZoneAllocator_9cbb, ZoneAllocator_eebc,
-    ZoneAllocator_f68d, ZoneAllocator_pair_const_AllocateOp_ptr_u32, ZoneAllocator_pair_const_AstRawString_ptr_i32,
-    ZoneAllocator_pair_const_Block_ptr_BlockPhis, ZoneAllocator_pair_const_ObjectField_Key,
-    ZoneAllocator_pair_const_OpIndex_BlockIndex, ZoneAllocator_pair_const_Phi_ptr_Phi_ptr,
-    ZoneAllocator_pair_const_ValueNode_ptr_isize, ZoneAllocator_pair_const_u32_u32,
-    internal_ZoneAllocator_pair_const_OpIndex_BaseData_9e3c9,
+    ZoneAllocator_40c4, ZoneAllocator_4cc7, ZoneAllocator_5449, ZoneAllocator_6e76, ZoneAllocator_7189,
+    ZoneAllocator_93c7, ZoneAllocator_eebc, ZoneAllocator_pair_const_AllocateOp_ptr_u32,
+    ZoneAllocator_pair_const_AstRawString_ptr_i32, ZoneAllocator_pair_const_Block_ptr_BlockPhis,
+    ZoneAllocator_pair_const_ObjectField_Key, ZoneAllocator_pair_const_OpIndex_BlockIndex,
+    ZoneAllocator_pair_const_Phi_ptr_Phi_ptr, ZoneAllocator_pair_const_ValueNode_ptr_isize,
+    ZoneAllocator_pair_const_u32_u32, internal_ZoneAllocator_pair_const_OpIndex_BaseData_9e3c9,
 };
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_containers::ZoneVector_pair_Phi_ptr_Key;
@@ -120,7 +113,8 @@ use crate::src::zone::zone_containers::ZoneVector_pair_Phi_ptr_Key;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
     FlatHashMapPolicy, FlatHashMapPolicyBase, FlatHashMapPolicy_BasicBlock_ptr_MaybeSnapshot,
     FlatHashMapPolicy_BlockIndex_6995, FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32,
-    FlatHashMapPolicy_NodeBase_ptr_Snapshot, FlatHashMapPolicy_OpIndex_ZoneVector_OpIndex,
+    FlatHashMapPolicy_NodeBase_ptr_Snapshot, FlatHashMapPolicy_OpIndex_2593, FlatHashMapPolicy_OpIndex_259d,
+    FlatHashMapPolicy_OpIndex_6535, FlatHashMapPolicy_OpIndex_ZoneVector_OpIndex, FlatHashMapPolicy_Phi_ptr_04f0,
     FlatHashMapPolicy_V_String__6c52, FlatHashMapPolicy_i32_2a0c, FlatHashMapPolicy_pair_OpIndex_i32_b5c0,
 };
 #[cfg(feature = "v8")]
@@ -311,16 +305,6 @@ pub type raw_hash_map_e356 = container_internal_raw_hash_map_064a1<
     ZoneAllocator<pair_1028>,
 >;
 
-#[cfg(feature = "unittests")]
-pub type raw_hash_map_FlatHashMapPolicy_string_string =
-    container_internal_raw_hash_map_b3e01<FlatHashMapPolicy<string, string>>;
-
-#[cfg(feature = "unittests")]
-pub type raw_hash_map_bef9 = container_internal_raw_hash_map_b3e01<FlatHashMapPolicy<string, unique_ptr_MoveOnlyAny>>;
-
-#[cfg(feature = "v8")]
-pub type raw_hash_map_e786 = container_internal_raw_hash_map_b3e01<FlatHashMapPolicy<string, *mut HeapEntry>>;
-
 #[cfg(feature = "v8")]
 pub type raw_hash_map_171c = container_internal_raw_hash_map_064a1<
     FlatHashMapPolicy<u32, u32>,
@@ -410,26 +394,26 @@ pub type raw_hash_map_6d5e = container_internal_raw_hash_map_064a1<
 
 #[cfg(feature = "v8")]
 pub type raw_hash_map_6ad4 = container_internal_raw_hash_map_064a1<
-    FlatHashMapPolicy<OpIndex, SnapshotTableKey_bool_NoKeyData>,
+    FlatHashMapPolicy_OpIndex_259d,
     Hash<OpIndex>,
     __Cr_equal_to_7c429<OpIndex>,
-    ZoneAllocator_5e4d,
+    ZoneAllocator<pair_const_OpIndex_22af>,
 >;
 
 #[cfg(feature = "v8")]
 pub type raw_hash_map_e44a = container_internal_raw_hash_map_064a1<
-    FlatHashMapPolicy<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>,
+    FlatHashMapPolicy_OpIndex_2593,
     Hash<OpIndex>,
     __Cr_equal_to_7c429<OpIndex>,
-    ZoneAllocator_9cbb,
+    ZoneAllocator<pair_const_OpIndex_0ba2>,
 >;
 
 #[cfg(feature = "v8")]
 pub type raw_hash_map_23c6 = container_internal_raw_hash_map_064a1<
-    FlatHashMapPolicy<OpIndex, SnapshotTableKey_ValueType_NoKeyData>,
+    FlatHashMapPolicy_OpIndex_6535,
     Hash<OpIndex>,
     __Cr_equal_to_7c429<OpIndex>,
-    ZoneAllocator_6244,
+    ZoneAllocator<pair_const_OpIndex_54da>,
 >;
 
 #[cfg(feature = "v8")]
@@ -522,10 +506,10 @@ pub type raw_hash_map_9532 = container_internal_raw_hash_map_064a1<
 
 #[cfg(feature = "v8")]
 pub type raw_hash_map_408a = container_internal_raw_hash_map_064a1<
-    FlatHashMapPolicy<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>,
+    FlatHashMapPolicy_Phi_ptr_04f0,
     HashEq_Hash<*mut Phi>,
     HashEq_Eq<*mut Phi>,
-    ZoneAllocator_f68d,
+    ZoneAllocator<pair_Phi_ptr_13cd>,
 >;
 
 #[cfg(feature = "v8")]

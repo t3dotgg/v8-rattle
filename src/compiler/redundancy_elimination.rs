@@ -17,7 +17,7 @@ use crate::src::compiler::operator::Operator;
 use crate::src::compiler::simplified_operator::{
     CheckBoundsParameters, CheckBoundsParametersOf, CheckMinusZeroParameters, CheckMinusZeroParametersOf,
     CheckTaggedInputParameters, CheckTaggedInputParametersOf, NumberOperationHintOf, check_bounds_flag,
-    number_operation_hint,
+    check_tagged_input_mode, number_operation_hint,
 };
 use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::turbofan_types::Type;
@@ -336,6 +336,10 @@ pub unsafe fn CheckSubsumes(a: *const Node, b: *const Node, machine: *mut Machin
                     let bp = CheckTaggedInputParametersOf(Node::op(b));
                     // {a} subsumes {b} if the modes are either the same, or {a} is
                     // a stricter check.
+                    const { assert!(check_tagged_input_mode::kAdditiveSafeInteger as i32 == 0) };
+                    const { assert!(check_tagged_input_mode::kNumber as i32 == 1) };
+                    const { assert!(check_tagged_input_mode::kNumberOrBoolean as i32 == 2) };
+                    const { assert!(check_tagged_input_mode::kNumberOrOddball as i32 == 3) };
                     if CheckTaggedInputParameters::mode(ap) > CheckTaggedInputParameters::mode(bp) {
                         return Subsumption::None_();
                     }

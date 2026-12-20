@@ -149,7 +149,7 @@ impl IncrementalMarking {
         );
         Mutex::ctor(&raw mut (*this).background_live_bytes_mutex_);
         (*this).background_live_bytes_ = unordered_map_MutablePage_ptr_55cf::new();
-        (*this).schedule_ = shared_ptr::<IncrementalMarkingSchedule, *mut IncrementalMarkingSchedule>::__Cr_new_2f63b();
+        (*this).schedule_ = <shared_ptr<IncrementalMarkingSchedule>>::__Cr_new_2f63b();
         (*this).current_trace_id_ = __Cr_optional_15d95::<usize>::__Cr_new_2e22f();
     }
 
@@ -342,7 +342,7 @@ impl IncrementalMarking {
             mark_compact_collector_start_compaction_mode::kIncremental,
         );
         // The schedule is acquired for CppHeap as well. Initialize it early.
-        shared_ptr::<IncrementalMarkingSchedule, *mut IncrementalMarkingSchedule>::op_assign_24fa(
+        <shared_ptr<IncrementalMarkingSchedule>>::op_assign_24fa(
             &raw mut (*this).schedule_,
             &mut rt::scoped(IncrementalMarkingSchedule::Create((*v8_flags.p()).predictable.to_bool())).0,
         );
@@ -350,14 +350,12 @@ impl IncrementalMarking {
         if (*v8_flags.p()).incremental_marking_unified_schedule.to_bool() {
             MarkCompactCollector::StartMarking(
                 (*this).major_collector_,
-                shared_ptr::<IncrementalMarkingSchedule, *mut IncrementalMarkingSchedule>::__Cr_new_T_d58d3(
-                    (*this).schedule_,
-                ),
+                <shared_ptr<IncrementalMarkingSchedule>>::__Cr_new_T_d58d3((*this).schedule_),
             );
         } else {
             MarkCompactCollector::StartMarking(
                 (*this).major_collector_,
-                shared_ptr::<IncrementalMarkingSchedule, *mut IncrementalMarkingSchedule>::__Cr_new_2f63b(),
+                <shared_ptr<IncrementalMarkingSchedule>>::__Cr_new_2f63b(),
             );
         }
         (*this).current_local_marking_worklists_ =
@@ -698,7 +696,7 @@ impl IncrementalMarking {
             __hash_map_iterator::<__hash_iterator<*mut __hash_node_013d>>::op_inc(&raw mut begin_1);
         }
         unordered_map_MutablePage_ptr_55cf::__Cr_clear_8a585(&raw mut (*this).background_live_bytes_);
-        shared_ptr::<IncrementalMarkingSchedule, *mut IncrementalMarkingSchedule>::reset(&raw mut (*this).schedule_);
+        <shared_ptr<IncrementalMarkingSchedule>>::reset(&raw mut (*this).schedule_);
         true
     }
 
@@ -1096,14 +1094,14 @@ pub struct IncrementalMarking {
     pub old_generation_observer_: IncrementalMarking_Observer,
     pub background_live_bytes_mutex_: Mutex,
     pub background_live_bytes_: unordered_map_MutablePage_ptr_55cf,
-    pub schedule_: shared_ptr<IncrementalMarkingSchedule, *mut IncrementalMarkingSchedule>,
+    pub schedule_: shared_ptr<IncrementalMarkingSchedule>,
     pub current_trace_id_: __Cr_optional_15d95<usize>,
 }
 
 impl IncrementalMarking {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<IncrementalMarkingSchedule, *mut IncrementalMarkingSchedule>::dtor(&raw mut (*this).schedule_);
+        <shared_ptr<IncrementalMarkingSchedule>>::dtor(&raw mut (*this).schedule_);
         unordered_map_MutablePage_ptr_55cf::__Cr_dtor_0fbf7(&raw mut (*this).background_live_bytes_);
         Mutex::dtor(&raw mut (*this).background_live_bytes_mutex_);
         IncrementalMarking_Observer::dtor(&raw mut (*this).old_generation_observer_);

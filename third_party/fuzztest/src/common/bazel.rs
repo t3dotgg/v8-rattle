@@ -20,7 +20,7 @@ use crate::imports::{
 };
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::check_op::{Check_EQImpl, Check_GTImpl};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
@@ -227,8 +227,8 @@ pub unsafe fn VerifyBazelHasEnoughTimeToRunTest(
         OkStatus(ret);
         return;
     }
-    rt::local!(error, string);
-    string::ctor_0(
+    rt::local!(error, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(
         error,
         c"Cannot fuzz a fuzz test within the given timeout. Please ".as_ptr(),
         rt::zeroed!(allocator<i8>),
@@ -346,7 +346,7 @@ pub unsafe fn VerifyBazelHasEnoughTimeToRunTest(
     );
     ResourceExhaustedError(
         ret,
-        string::to_string_view(error),
+        <basic_string<i8>>::to_string_view(error),
         SourceLocation::current(
             rt::zeroed!(SourceLocation_PrivateTag),
             126,

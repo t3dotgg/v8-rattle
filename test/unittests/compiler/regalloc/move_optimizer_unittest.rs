@@ -13,7 +13,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__ostream::basic_ostream::{op_shl_StdoutStream_04b7, op_shl_i8_array_ref};
 use crate::lib::__tree::__tree_iterator_02cb;
 use crate::lib::map::{__map_iterator, map_b801};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{CmpEQImpl_i32_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::codegen::machine_type::{MachineRepresentation, machine_representation};
 use crate::src::codegen::x64::register_x64::kFPAliasing;
@@ -34,7 +34,7 @@ use crate::test_::unittests::compiler::backend::instruction_sequence_unittest::{
 };
 use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_b641, CmpNEImpl_2600};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_MoveOptimizerTest;
-use crate::test_::unittests::test_utils::TestWithIsolateAndZone;
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -141,7 +141,9 @@ impl MoveOptimizerTest {
         let parallel_move = Instruction::GetOrCreateParallelMove(
             instr,
             pos,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
         );
         ParallelMove::AddMove(parallel_move, &Self::ConvertMoveArg(this, from), &Self::ConvertMoveArg(this, to));
     }
@@ -206,7 +208,9 @@ impl MoveOptimizerTest {
         rt::local!(move_optimizer, MoveOptimizer);
         MoveOptimizer::ctor(
             move_optimizer,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
         );
         MoveOptimizer::Run(move_optimizer);
@@ -426,11 +430,11 @@ pub static MoveOptimizerTest_RemovesRedundant_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_MoveOptimizerTest_RemovesRedundant_Test_test_info_() {
     *MoveOptimizerTest_RemovesRedundant_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_d343);
-            string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RemovesRedundant".as_ptr(),
@@ -440,7 +444,7 @@ pub unsafe fn start_MoveOptimizerTest_RemovesRedundant_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -611,11 +615,11 @@ pub static MoveOptimizerTest_SplitsConstants_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_MoveOptimizerTest_SplitsConstants_Test_test_info_() {
     *MoveOptimizerTest_SplitsConstants_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_0032);
-            string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SplitsConstants".as_ptr(),
@@ -625,7 +629,7 @@ pub unsafe fn start_MoveOptimizerTest_SplitsConstants_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -767,11 +771,11 @@ pub static MoveOptimizerTest_KeepsCheapConstantsIndependent_Test_test_info_: rt:
 
 pub unsafe fn start_MoveOptimizerTest_KeepsCheapConstantsIndependent_Test_test_info_() {
     *MoveOptimizerTest_KeepsCheapConstantsIndependent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1689);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"KeepsCheapConstantsIndependent".as_ptr(),
@@ -781,7 +785,7 @@ pub unsafe fn start_MoveOptimizerTest_KeepsCheapConstantsIndependent_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -923,11 +927,11 @@ pub static MoveOptimizerTest_GroupsExpensiveConstants_Test_test_info_: rt::Late<
 
 pub unsafe fn start_MoveOptimizerTest_GroupsExpensiveConstants_Test_test_info_() {
     *MoveOptimizerTest_GroupsExpensiveConstants_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_15a3);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GroupsExpensiveConstants".as_ptr(),
@@ -937,7 +941,7 @@ pub unsafe fn start_MoveOptimizerTest_GroupsExpensiveConstants_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1164,11 +1168,11 @@ pub static MoveOptimizerTest_SimpleMerge_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_MoveOptimizerTest_SimpleMerge_Test_test_info_() {
     *MoveOptimizerTest_SimpleMerge_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1ea5);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleMerge".as_ptr(),
@@ -1178,7 +1182,7 @@ pub unsafe fn start_MoveOptimizerTest_SimpleMerge_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1507,11 +1511,11 @@ pub static MoveOptimizerTest_SimpleMergeCycle_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_MoveOptimizerTest_SimpleMergeCycle_Test_test_info_() {
     *MoveOptimizerTest_SimpleMergeCycle_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_edbc);
-            string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SimpleMergeCycle".as_ptr(),
@@ -1521,7 +1525,7 @@ pub unsafe fn start_MoveOptimizerTest_SimpleMergeCycle_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1681,11 +1685,11 @@ pub static MoveOptimizerTest_GapsCanMoveOverInstruction_Test_test_info_: rt::Lat
 
 pub unsafe fn start_MoveOptimizerTest_GapsCanMoveOverInstruction_Test_test_info_() {
     *MoveOptimizerTest_GapsCanMoveOverInstruction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c0f5);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GapsCanMoveOverInstruction".as_ptr(),
@@ -1695,7 +1699,7 @@ pub unsafe fn start_MoveOptimizerTest_GapsCanMoveOverInstruction_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1901,11 +1905,11 @@ pub static MoveOptimizerTest_SubsetMovesMerge_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_MoveOptimizerTest_SubsetMovesMerge_Test_test_info_() {
     *MoveOptimizerTest_SubsetMovesMerge_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_3823);
-            string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SubsetMovesMerge".as_ptr(),
@@ -1915,7 +1919,7 @@ pub unsafe fn start_MoveOptimizerTest_SubsetMovesMerge_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2140,11 +2144,11 @@ pub static MoveOptimizerTest_GapConflictSubsetMovesDoNotMerge_Test_test_info_: r
 
 pub unsafe fn start_MoveOptimizerTest_GapConflictSubsetMovesDoNotMerge_Test_test_info_() {
     *MoveOptimizerTest_GapConflictSubsetMovesDoNotMerge_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_105d);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GapConflictSubsetMovesDoNotMerge".as_ptr(),
@@ -2154,7 +2158,7 @@ pub unsafe fn start_MoveOptimizerTest_GapConflictSubsetMovesDoNotMerge_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2278,11 +2282,11 @@ pub static MoveOptimizerTest_ClobberedDestinationsAreEliminated_Test_test_info_:
 
 pub unsafe fn start_MoveOptimizerTest_ClobberedDestinationsAreEliminated_Test_test_info_() {
     *MoveOptimizerTest_ClobberedDestinationsAreEliminated_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3049);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClobberedDestinationsAreEliminated".as_ptr(),
@@ -2292,7 +2296,7 @@ pub unsafe fn start_MoveOptimizerTest_ClobberedDestinationsAreEliminated_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2437,11 +2441,11 @@ pub static MoveOptimizerTest_ClobberedFPDestinationsAreEliminated_Test_test_info
 
 pub unsafe fn start_MoveOptimizerTest_ClobberedFPDestinationsAreEliminated_Test_test_info_() {
     *MoveOptimizerTest_ClobberedFPDestinationsAreEliminated_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b502);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClobberedFPDestinationsAreEliminated".as_ptr(),
@@ -2451,7 +2455,7 @@ pub unsafe fn start_MoveOptimizerTest_ClobberedFPDestinationsAreEliminated_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2616,11 +2620,11 @@ pub static MoveOptimizerTest_CompressesMultiSlotStackDestinationOverMultipleNarr
 
 pub unsafe fn start_MoveOptimizerTest_CompressesMultiSlotStackDestinationOverMultipleNarrowSlots_Test_test_info_() {
     *MoveOptimizerTest_CompressesMultiSlotStackDestinationOverMultipleNarrowSlots_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dd50);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompressesMultiSlotStackDestinationOverMultipleNarrowSlots".as_ptr(),
@@ -2630,7 +2634,7 @@ pub unsafe fn start_MoveOptimizerTest_CompressesMultiSlotStackDestinationOverMul
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2760,11 +2764,11 @@ pub static MoveOptimizerTest_ClobberedMultiSlotStackDestinationsAreEliminated_Te
 
 pub unsafe fn start_MoveOptimizerTest_ClobberedMultiSlotStackDestinationsAreEliminated_Test_test_info_() {
     *MoveOptimizerTest_ClobberedMultiSlotStackDestinationsAreEliminated_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9567);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClobberedMultiSlotStackDestinationsAreEliminated".as_ptr(),
@@ -2774,7 +2778,7 @@ pub unsafe fn start_MoveOptimizerTest_ClobberedMultiSlotStackDestinationsAreElim
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2919,11 +2923,11 @@ pub static MoveOptimizerTest_MultiSlotStackWriteBlocksOverlappingReadMigration_T
 
 pub unsafe fn start_MoveOptimizerTest_MultiSlotStackWriteBlocksOverlappingReadMigration_Test_test_info_() {
     *MoveOptimizerTest_MultiSlotStackWriteBlocksOverlappingReadMigration_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9889);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultiSlotStackWriteBlocksOverlappingReadMigration".as_ptr(),
@@ -2933,7 +2937,7 @@ pub unsafe fn start_MoveOptimizerTest_MultiSlotStackWriteBlocksOverlappingReadMi
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3123,11 +3127,11 @@ pub static MoveOptimizerTest_MergeConflictWithOverlappingMultiSlotStackMove_Test
 
 pub unsafe fn start_MoveOptimizerTest_MergeConflictWithOverlappingMultiSlotStackMove_Test_test_info_() {
     *MoveOptimizerTest_MergeConflictWithOverlappingMultiSlotStackMove_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4cab);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeConflictWithOverlappingMultiSlotStackMove".as_ptr(),
@@ -3137,7 +3141,7 @@ pub unsafe fn start_MoveOptimizerTest_MergeConflictWithOverlappingMultiSlotStack
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3234,7 +3238,9 @@ impl MoveOptimizerTest_VerifierDropsOverlappingMultiSlotStackAssessments_Test {
         rt::local!(assessments, BlockAssessments);
         BlockAssessments::ctor(
             assessments,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             0,
             InstructionSequenceTest::sequence(this as *mut InstructionSequenceTest),
         );
@@ -3264,8 +3270,12 @@ impl MoveOptimizerTest_VerifierDropsOverlappingMultiSlotStackAssessments_Test {
         }
         // Overwriting with a multi-slot move must drop all covered narrower slots.
         let wide_pm = Zone::internal_New_T_102_41a51::<ParallelMove>(
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            ParallelMove::new(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            ParallelMove::new(WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            )),
         );
         ParallelMove::AddMove(wide_pm, &raw const q0, &raw const wide_slot);
         BlockAssessments::PerformParallelMoves(assessments, wide_pm);
@@ -3293,8 +3303,12 @@ impl MoveOptimizerTest_VerifierDropsOverlappingMultiSlotStackAssessments_Test {
         // Subsequently writing a narrower overlapping slot (index 0) must drop the
         // wider assessment anchored at index kSimd128Slots - 1.
         let narrow_pm = Zone::internal_New_T_102_41a51::<ParallelMove>(
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            ParallelMove::new(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone)),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            ParallelMove::new(WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            )),
         );
         ParallelMove::AddMove(narrow_pm, &raw const r0, &raw const slot0);
         BlockAssessments::PerformParallelMoves(assessments, narrow_pm);
@@ -3328,11 +3342,11 @@ pub static MoveOptimizerTest_VerifierDropsOverlappingMultiSlotStackAssessments_T
 
 pub unsafe fn start_MoveOptimizerTest_VerifierDropsOverlappingMultiSlotStackAssessments_Test_test_info_() {
     *MoveOptimizerTest_VerifierDropsOverlappingMultiSlotStackAssessments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d2c);
-        string::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MoveOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierDropsOverlappingMultiSlotStackAssessments".as_ptr(),
@@ -3342,7 +3356,7 @@ pub unsafe fn start_MoveOptimizerTest_VerifierDropsOverlappingMultiSlotStackAsse
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/move-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

@@ -16,7 +16,7 @@ use crate::src::base::vector::base_Vector_d161b;
 /// scope.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ScopedList<T, TBacking> {
+pub struct ScopedList<T, TBacking = *mut rt::c_void> {
     pub buffer_: *mut __Cr_vector_a38e9<TBacking, allocator<TBacking>>,
     pub start_: usize,
     pub end_: usize,
@@ -26,11 +26,9 @@ pub struct ScopedList<T, TBacking> {
 pub type ScopedList_pair_VariableProxy_ptr_i32 =
     ScopedList<pair<*mut VariableProxy, i32>, pair<*mut VariableProxy, i32>>;
 
-impl<T: Copy> rt::Destroy for ScopedList<*mut T, *mut rt::c_void> {
+impl<T: Copy> rt::Destroy for ScopedList<*mut T> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ScopedList<*mut T, *mut rt::c_void>) {
-        ScopedList::<*mut T, *mut rt::c_void>::internal_dtor_f7d9b(this)
-    }
+    unsafe fn destroy(this: *mut ScopedList<*mut T>) { <ScopedList<*mut T>>::internal_dtor_f7d9b(this) }
 }
 
 impl<T: Copy, TBacking: Copy> ScopedList<T, TBacking> {
@@ -93,7 +91,7 @@ impl ScopedList_pair_VariableProxy_ptr_i32 {
     }
 }
 
-impl<T: Copy> ScopedList<*mut T, *mut rt::c_void> {
+impl<T: Copy> ScopedList<*mut T> {
     #[inline]
     pub unsafe fn internal_dtor_f7d9b(this: *mut Self) { Self::internal_Rewind_i32_ffcaf(this, 0); }
 
@@ -122,7 +120,7 @@ impl<T: Copy> ScopedList<*mut T, *mut rt::c_void> {
     }
 }
 
-impl ScopedList<*mut Expression, *mut rt::c_void> {
+impl ScopedList<*mut Expression> {
     #[inline]
     pub unsafe fn at_const(this: *const Self, i: i32) -> *const *mut Expression {
         let index = (*this).start_.wrapping_add(i as usize);

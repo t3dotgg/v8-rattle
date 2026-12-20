@@ -28,7 +28,7 @@ use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::visitors::{Root, RootVisitor, RootVisitor_vtable, VisitorSynchronization_SyncTag, root};
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex};
-use crate::src::snapshot::references::SnapshotSpace;
+use crate::src::snapshot::references::{SnapshotSpace, kNumberOfSnapshotSpaces};
 
 pub unsafe fn IterateObjectCache(
     isolate: *mut Isolate,
@@ -135,6 +135,11 @@ impl SerializerDeserializer {
 pub struct SerializerDeserializer {
     pub base: RootVisitor,
 }
+// clang-format on
+// The static assert below will trigger when the number of preallocated spaces
+// changed. If that happens, update the kNewObject and kBackref bytecode
+// ranges in the comments below.
+const _: () = assert!(4 == kNumberOfSnapshotSpaces);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -405,20 +410,18 @@ pub struct SerializerDeserializer_BytecodeValueEncoder<
     const kBytecode: u8,
     const kMinValue: i32,
     const kMaxValue: i32,
-    TValue,
+    TValue = i32,
 > {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<TValue>,
 }
 
 pub type SerializerDeserializer_BytecodeValueEncoder_128_0_127 =
-    SerializerDeserializer_BytecodeValueEncoder<128, 0, 127, i32>;
+    SerializerDeserializer_BytecodeValueEncoder<128, 0, 127>;
 
-pub type SerializerDeserializer_BytecodeValueEncoder_96_1_32 =
-    SerializerDeserializer_BytecodeValueEncoder<96, 1, 32, i32>;
+pub type SerializerDeserializer_BytecodeValueEncoder_96_1_32 = SerializerDeserializer_BytecodeValueEncoder<96, 1, 32>;
 
-pub type SerializerDeserializer_BytecodeValueEncoder_48_2_17 =
-    SerializerDeserializer_BytecodeValueEncoder<48, 2, 17, i32>;
+pub type SerializerDeserializer_BytecodeValueEncoder_48_2_17 = SerializerDeserializer_BytecodeValueEncoder<48, 2, 17>;
 
 pub type SerializerDeserializer_BytecodeValueEncoder_0_0_3_SnapshotSpace =
     SerializerDeserializer_BytecodeValueEncoder<0, 0, 3, SnapshotSpace>;
@@ -435,7 +438,7 @@ impl SerializerDeserializer_BytecodeValueEncoder_128_0_127 {
 }
 
 impl<const kBytecode: u8, const kMinValue: i32, const kMaxValue: i32>
-    SerializerDeserializer_BytecodeValueEncoder<kBytecode, kMinValue, kMaxValue, i32>
+    SerializerDeserializer_BytecodeValueEncoder<kBytecode, kMinValue, kMaxValue>
 {
     #[inline]
     pub unsafe fn internal_Encode_i32_c2fe7<const N: i32>(value: i32) -> u8 {

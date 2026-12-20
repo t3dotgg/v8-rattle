@@ -11,7 +11,7 @@ use crate::include::v8_platform::{
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__algorithm::find::__Cr_find_T_T_T_232_a6d55;
 use crate::lib::__algorithm::sort::sort_6e4c;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_bool_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, atomic_usize};
 use crate::lib::__atomic::atomic_ref::atomic_ref;
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed, memory_order_release};
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
@@ -74,7 +74,7 @@ use crate::src::heap::zapping::ShouldZapGarbage;
 use crate::src::init::v8::V8;
 use crate::src::objects::casting::SbxCast_LargePage_MutablePage;
 use crate::src::objects::compressed_slots::{CompressedMaybeObjectSlot, CompressedObjectSlot};
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::free_space::FreeSpace;
 use crate::src::objects::hash_table::{
     EphemeronHashTable, EphemeronHashTableShape, HashTable, HashTableBase, ObjectHashTableBase, kElementsStartIndex,
@@ -85,11 +85,9 @@ use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::js_array_buffer::{ArrayBufferExtension, JSArrayBuffer};
 use crate::src::objects::map::{Map, object_fields};
+use crate::src::objects::objects::Object;
 use crate::src::objects::objects_body_descriptors::EphemeronHashTable_BodyDescriptor;
-use crate::src::objects::slots::{
-    ExternalPointerSlot, SlotBase_CompressedMaybeObjectSlot_u32_4, SlotBase_CompressedObjectSlot_u32_4,
-    TrustedPointerSlot, internal_kSlotDataSize_4d82c,
-};
+use crate::src::objects::slots::{ExternalPointerSlot, SlotBase, TrustedPointerSlot, internal_kSlotDataSize_4d82c};
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::visitors::{ObjectVisitor, ObjectVisitorWithCageBases};
@@ -99,6 +97,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::con
 /// Atomically zap the specified area.
 #[inline(always)]
 pub unsafe fn AtomicZapBlock(addr: usize, size_in_bytes: usize) {
+    const { assert!(size_of::<u32>() == kTaggedSize as usize) };
     let size_in_tagged = size_in_bytes / kTaggedSize as usize;
     let mut current_addr = addr as *mut u32;
     for _ in 0..size_in_tagged {
@@ -243,13 +242,11 @@ impl Sweeper_MajorSweeperJob {
             trace_id_: 0,
         };
         this.base.vptr = &raw const Sweeper_MajorSweeperJob_VTABLE.0.0.slots as *const rt::Table;
-        this.concurrent_sweepers = Sweeper_SweepingState::<1, Sweeper_ConcurrentMajorSweeper>::concurrent_sweepers(
-            &raw mut (*this.sweeper_).major_sweeping_state_,
-        );
+        this.concurrent_sweepers =
+            <Sweeper_SweepingState<1>>::concurrent_sweepers(&raw mut (*this.sweeper_).major_sweeping_state_);
         this.tracer_ = Heap::tracer(Isolate::heap(isolate));
-        this.trace_id_ = Sweeper_SweepingState::<1, Sweeper_ConcurrentMajorSweeper>::background_trace_id(
-            &raw const (*this.sweeper_).major_sweeping_state_,
-        );
+        this.trace_id_ =
+            <Sweeper_SweepingState<1>>::background_trace_id(&raw const (*this.sweeper_).major_sweeping_state_);
         this
     }
 
@@ -450,7 +447,7 @@ impl Sweeper_MinorSweeperJob {
 impl<const SCOPE: i32, T: Copy> Sweeper_SweepingState<SCOPE, T> {
     pub unsafe fn ctor(this: *mut Self, sweeper: *mut Sweeper) {
         (*this).sweeper_ = sweeper;
-        (*this).in_progress_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).in_progress_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         (*this).job_handle_ = unique_ptr_JobHandle::new_157();
         (*this).concurrent_sweepers_ = __Cr_vector_a38e9::<T, allocator<T>>::new();
         (*this).trace_id_ = 0;
@@ -493,7 +490,7 @@ impl<const SCOPE: i32, T: Copy> Sweeper_SweepingState<SCOPE, T> {
     }
 
     pub unsafe fn StartSweeping(this: *mut Self) {
-        __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(&raw mut (*this).in_progress_, true);
+        <__Cr_atomic_d82f7<bool>>::op_assign(&raw mut (*this).in_progress_, true);
     }
 
     pub unsafe fn JoinSweeping(this: *mut Self) {
@@ -506,12 +503,12 @@ impl<const SCOPE: i32, T: Copy> Sweeper_SweepingState<SCOPE, T> {
     pub unsafe fn FinishSweeping(this: *mut Self) {
         // Sweeping jobs were already joined.
         __Cr_vector_a38e9::<T, allocator<T>>::__Cr_clear_b473f(&raw mut (*this).concurrent_sweepers_);
-        __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(&raw mut (*this).in_progress_, false);
+        <__Cr_atomic_d82f7<bool>>::op_assign(&raw mut (*this).in_progress_, false);
     }
 
     #[inline]
     pub unsafe fn in_progress(this: *const Self) -> bool {
-        __atomic_base_bool_0::to_bool(&raw const (*this).in_progress_.base)
+        <__Cr___atomic_base_65f19<bool>>::to_bool(&raw const (*this).in_progress_.base)
     }
 
     #[inline]
@@ -526,7 +523,7 @@ impl<const SCOPE: i32, T: Copy> Sweeper_SweepingState<SCOPE, T> {
     pub unsafe fn background_trace_id(this: *const Self) -> usize { (*this).background_trace_id_ }
 }
 
-impl Sweeper_SweepingState<1, Sweeper_ConcurrentMajorSweeper> {
+impl Sweeper_SweepingState<1> {
     pub unsafe fn internal_StartConcurrentSweeping_11bd3(this: *mut Self) {
         if (*v8_flags.p()).concurrent_sweeping.to_bool()
             && !(*(*(*this).sweeper_).heap_).delay_sweeper_tasks_for_testing_
@@ -702,7 +699,7 @@ impl Sweeper_LocalSweeper {
                 if identity == NEW_SPACE {
                     false
                 } else {
-                    Sweeper_SweepingState::<1, Sweeper_ConcurrentMajorSweeper>::should_reduce_memory(
+                    <Sweeper_SweepingState<1>>::should_reduce_memory(
                         &raw const (*(*this).sweeper_).major_sweeping_state_,
                     )
                 },
@@ -1150,8 +1147,8 @@ impl PromotedPageRecordMigratedSlotVisitor {
     #[inline(always)]
     pub unsafe fn VisitJSArrayBuffer(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        object: internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        object: internal_Tagged_c3d49<JSArrayBuffer>,
         maybe_object_size: MaybeObjectSize,
     ) -> usize {
         let extension = JSArrayBuffer::extension(object.op_arrow());
@@ -1169,8 +1166,8 @@ impl PromotedPageRecordMigratedSlotVisitor {
     #[inline(always)]
     pub unsafe fn VisitEphemeronHashTable(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        table: internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
+        table: internal_Tagged_c3d49<EphemeronHashTable>,
         p3: MaybeObjectSize,
     ) -> usize {
         HeapVisitor::<Self>::internal_VisitMapPointerIfNeeded_Tagged_HeapObject_221_517d3(
@@ -1185,13 +1182,13 @@ impl PromotedPageRecordMigratedSlotVisitor {
         while begin_1.op_ne(end_1) {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
-                let value_slot = TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
-                    table.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let value_slot = <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
+                    table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::EntryToValueIndex(i) as u32,
                 );
                 Self::VisitPointer(this, table.base, value_slot);
-                let key_slot = TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
-                    table.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let key_slot = <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
+                    table.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     HashTable::<EphemeronHashTable, EphemeronHashTableShape>::EntryToIndex::<
                         { kEntrySize },
                         { kElementsStartIndex },
@@ -1234,7 +1231,7 @@ impl PromotedPageRecordMigratedSlotVisitor {
     #[inline]
     pub unsafe fn VisitExternalReference(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
     }
@@ -1242,7 +1239,7 @@ impl PromotedPageRecordMigratedSlotVisitor {
     #[inline]
     pub unsafe fn VisitInternalReference(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
     }
@@ -1254,7 +1251,7 @@ impl PromotedPageRecordMigratedSlotVisitor {
     pub unsafe fn VisitObjectImpl_Tagged_Map(
         this: *mut Self,
         host: Tagged_HeapObject,
-        object: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        object: internal_Tagged_c3d49<Map>,
         slot: usize,
     ) {
         let mut value_heap_object = Tagged_HeapObject::new();
@@ -1359,8 +1356,8 @@ impl PromotedPageRecordMigratedSlotVisitor {
             let target =
                 slot.Relaxed_Load(ObjectVisitorWithCageBases::cage_base(&raw const (*this).base.base.base.base));
             Self::VisitObjectImpl_Tagged_MaybeObject(this, host, target, slot.base.address());
-            SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase_CompressedMaybeObjectSlot_u32_4,
+            <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase<CompressedMaybeObjectSlot, u32>,
             );
         }
     }
@@ -1378,8 +1375,8 @@ impl PromotedPageRecordMigratedSlotVisitor {
                 &raw const (*this).base.base.base.base,
             ));
             Self::VisitObjectImpl_Tagged_Object(this, host, target, slot.base.address());
-            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut slot as *mut SlotBase_CompressedObjectSlot_u32_4,
+            <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut slot as *mut SlotBase<CompressedObjectSlot, u32>,
             );
         }
     }
@@ -1489,39 +1486,37 @@ impl Sweeper {
             |e_2| *e_2 = __Cr_vector_NormalPage_ptr_f8e8a::new(),
         );
         (*this).has_sweeping_work_ = [
-            __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false),
-            __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_19f88(),
-            __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_19f88(),
-            __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_19f88(),
-            __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_19f88(),
-            __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_19f88(),
+            <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false),
+            <__Cr_atomic_d82f7<bool>>::__Cr_new_19f88(),
+            <__Cr_atomic_d82f7<bool>>::__Cr_new_19f88(),
+            <__Cr_atomic_d82f7<bool>>::__Cr_new_19f88(),
+            <__Cr_atomic_d82f7<bool>>::__Cr_new_19f88(),
+            <__Cr_atomic_d82f7<bool>>::__Cr_new_19f88(),
         ];
         (*this).has_swept_pages_ = [
-            __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false),
-            __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_19f88(),
-            __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_19f88(),
-            __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_19f88(),
-            __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_19f88(),
-            __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_19f88(),
+            <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false),
+            <__Cr_atomic_d82f7<bool>>::__Cr_new_19f88(),
+            <__Cr_atomic_d82f7<bool>>::__Cr_new_19f88(),
+            <__Cr_atomic_d82f7<bool>>::__Cr_new_19f88(),
+            <__Cr_atomic_d82f7<bool>>::__Cr_new_19f88(),
+            <__Cr_atomic_d82f7<bool>>::__Cr_new_19f88(),
         ];
         (*this).sweeping_list_for_promoted_page_iteration_ = vector_MutablePage_ptr::new();
         (*this).main_thread_local_sweeper_ = Sweeper_LocalSweeper::new(this);
-        Sweeper_SweepingState::<1, Sweeper_ConcurrentMajorSweeper>::ctor(&raw mut (*this).major_sweeping_state_, this);
+        <Sweeper_SweepingState<1>>::ctor(&raw mut (*this).major_sweeping_state_, this);
         Sweeper_SweepingState::<0, Sweeper_ConcurrentMinorSweeper>::ctor(&raw mut (*this).minor_sweeping_state_, this);
         (*this).promoted_pages_for_iteration_count_ = 0;
-        (*this).iterated_promoted_pages_count_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).iterated_promoted_pages_count_ = atomic_usize::__Cr_new_T_c444d(0);
         Mutex::ctor(&raw mut (*this).promoted_pages_iteration_notification_mutex_);
         ConditionVariable::ctor(&raw mut (*this).promoted_pages_iteration_notification_variable_);
-        (*this).promoted_page_iteration_in_progress_ =
-            __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).promoted_page_iteration_in_progress_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
     }
 
     pub unsafe fn dtor(this: *mut Self) {
         ConditionVariable::dtor(&raw mut (*this).promoted_pages_iteration_notification_variable_);
         Mutex::dtor(&raw mut (*this).promoted_pages_iteration_notification_mutex_);
         Sweeper_SweepingState::<0, Sweeper_ConcurrentMinorSweeper>::dtor(&raw mut (*this).minor_sweeping_state_);
-        Sweeper_SweepingState::<1, Sweeper_ConcurrentMajorSweeper>::dtor(&raw mut (*this).major_sweeping_state_);
+        <Sweeper_SweepingState<1>>::dtor(&raw mut (*this).major_sweeping_state_);
         vector_MutablePage_ptr::__Cr_dtor_6810b(&raw mut (*this).sweeping_list_for_promoted_page_iteration_);
         rt::destroy_array(
             &raw mut (*this).sweeping_list_ as *mut __Cr_vector_NormalPage_ptr_f8e8a,
@@ -1539,15 +1534,11 @@ impl Sweeper {
         Sweeper_SweepingState::<0, Sweeper_ConcurrentMinorSweeper>::StopConcurrentSweeping(
             &raw mut (*this).minor_sweeping_state_,
         );
-        Sweeper_SweepingState::<1, Sweeper_ConcurrentMajorSweeper>::StopConcurrentSweeping(
-            &raw mut (*this).major_sweeping_state_,
-        );
+        <Sweeper_SweepingState<1>>::StopConcurrentSweeping(&raw mut (*this).major_sweeping_state_);
     }
 
     pub unsafe fn InitializeMajorSweeping(this: *mut Self) {
-        Sweeper_SweepingState::<1, Sweeper_ConcurrentMajorSweeper>::InitializeSweeping(
-            &raw mut (*this).major_sweeping_state_,
-        );
+        <Sweeper_SweepingState<1>>::InitializeSweeping(&raw mut (*this).major_sweeping_state_);
     }
 
     pub unsafe fn InitializeMinorSweeping(this: *mut Self) {
@@ -1577,9 +1568,7 @@ impl Sweeper {
     /// and the main thread can sweep lazily, but the background sweeper tasks
     /// are not running yet.
     pub unsafe fn StartMajorSweeping(this: *mut Self) {
-        Sweeper_SweepingState::<1, Sweeper_ConcurrentMajorSweeper>::StartSweeping(
-            &raw mut (*this).major_sweeping_state_,
-        );
+        <Sweeper_SweepingState<1>>::StartSweeping(&raw mut (*this).major_sweeping_state_);
         Self::internal_ForAllSweepingSpaces_Lambda_Lambda_const_210_19752(
             this,
             Sweeper_StartMajorSweeping_Lambda { this_: this },
@@ -1658,9 +1647,7 @@ pub unsafe fn ShouldUpdateRememberedSets(heap: *mut Heap) -> bool {
 
 impl Sweeper {
     pub unsafe fn StartMajorSweeperTasks(this: *mut Self) {
-        Sweeper_SweepingState::<1, Sweeper_ConcurrentMajorSweeper>::internal_StartConcurrentSweeping_11bd3(
-            &raw mut (*this).major_sweeping_state_,
-        );
+        <Sweeper_SweepingState<1>>::internal_StartConcurrentSweeping_11bd3(&raw mut (*this).major_sweeping_state_);
     }
 }
 
@@ -1702,7 +1689,7 @@ impl Sweeper {
         let _promoted_pages_for_clearing = rt::guard(&raw mut promoted_pages_for_clearing);
         if (*this).promoted_pages_for_iteration_count_ > 0 {
             if ShouldUpdateRememberedSets((*this).heap_) {
-                __atomic_base_bool_0::store(
+                <__Cr___atomic_base_65f19<bool>>::store(
                     &raw mut (*this).promoted_page_iteration_in_progress_.base,
                     true,
                     memory_order_release,
@@ -1737,10 +1724,10 @@ impl Sweeper {
             __Cr_vector_NormalPage_ptr_f8e8a::__Cr_pop_back_a6347(list);
         }
         if __Cr_vector_NormalPage_ptr_f8e8a::empty(list) {
-            __atomic_base_bool_0::store(
-                (&raw mut (*this).has_swept_pages_ as *mut __Cr_atomic_d82f7<bool, __atomic_base_bool_0>)
+            <__Cr___atomic_base_65f19<bool>>::store(
+                (&raw mut (*this).has_swept_pages_ as *mut __Cr_atomic_d82f7<bool>)
                     .offset(Self::GetSweepSpaceIndex(BaseSpace::identity(space as *const BaseSpace)) as isize)
-                    as *mut __atomic_base_bool_0,
+                    as *mut __Cr___atomic_base_65f19<bool>,
                 false,
                 memory_order_release,
             );
@@ -1761,10 +1748,10 @@ impl Sweeper {
             (&raw mut (*this).swept_list_ as *mut __Cr_vector_NormalPage_ptr_f8e8a)
                 .offset(Self::GetSweepSpaceIndex(BaseSpace::identity(space as *const BaseSpace)) as isize),
         );
-        __atomic_base_bool_0::store(
-            (&raw mut (*this).has_swept_pages_ as *mut __Cr_atomic_d82f7<bool, __atomic_base_bool_0>)
+        <__Cr___atomic_base_65f19<bool>>::store(
+            (&raw mut (*this).has_swept_pages_ as *mut __Cr_atomic_d82f7<bool>)
                 .offset(Self::GetSweepSpaceIndex(BaseSpace::identity(space as *const BaseSpace)) as isize)
-                as *mut __atomic_base_bool_0,
+                as *mut __Cr___atomic_base_65f19<bool>,
             false,
             memory_order_release,
         );
@@ -1789,9 +1776,7 @@ impl Sweeper {
             );
         }
         // Join all concurrent tasks.
-        Sweeper_SweepingState::<1, Sweeper_ConcurrentMajorSweeper>::JoinSweeping(
-            &raw mut (*this).major_sweeping_state_,
-        );
+        <Sweeper_SweepingState<1>>::JoinSweeping(&raw mut (*this).major_sweeping_state_);
         // All jobs are done but we still remain in sweeping state here.
         Self::internal_ForAllSweepingSpaces_Lambda_Lambda_const_210_230c9(
             this,
@@ -1871,15 +1856,11 @@ impl Sweeper {
                 thread_kind::kMain,
             ));
             // Discard all pooled pages on memory-reducing GCs.
-            if Sweeper_SweepingState::<1, Sweeper_ConcurrentMajorSweeper>::should_reduce_memory(
-                &raw const (*this).major_sweeping_state_,
-            ) {
+            if <Sweeper_SweepingState<1>>::should_reduce_memory(&raw const (*this).major_sweeping_state_) {
                 MemoryAllocator::ReleasePooledChunksImmediately(Heap::memory_allocator((*this).heap_));
             }
             Self::FinishMajorJobs(this);
-            Sweeper_SweepingState::<1, Sweeper_ConcurrentMajorSweeper>::FinishSweeping(
-                &raw mut (*this).major_sweeping_state_,
-            );
+            <Sweeper_SweepingState<1>>::FinishSweeping(&raw mut (*this).major_sweeping_state_);
             // Sweeping should not add pages to the pool.
         }
     }
@@ -1944,10 +1925,7 @@ impl Sweeper {
             &raw mut (*this).minor_sweeping_state_,
         );
         (*this).promoted_pages_for_iteration_count_ = 0;
-        __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(
-            &raw mut (*this).iterated_promoted_pages_count_,
-            0,
-        );
+        atomic_usize::op_assign(&raw mut (*this).iterated_promoted_pages_count_, 0);
     }
 
     pub unsafe fn AreMinorSweeperTasksRunning(this: *const Self) -> bool {
@@ -1957,15 +1935,11 @@ impl Sweeper {
     }
 
     pub unsafe fn AreMajorSweeperTasksRunning(this: *const Self) -> bool {
-        Sweeper_SweepingState::<1, Sweeper_ConcurrentMajorSweeper>::HasActiveJob(
-            &raw const (*this).major_sweeping_state_,
-        )
+        <Sweeper_SweepingState<1>>::HasActiveJob(&raw const (*this).major_sweeping_state_)
     }
 
     pub unsafe fn UsingMajorSweeperTasks(this: *const Self) -> bool {
-        Sweeper_SweepingState::<1, Sweeper_ConcurrentMajorSweeper>::HasValidJob(
-            &raw const (*this).major_sweeping_state_,
-        )
+        <Sweeper_SweepingState<1>>::HasValidJob(&raw const (*this).major_sweeping_state_)
     }
 
     /// Helper function for RawSweep. Depending on the FreeListRebuildingMode and
@@ -2403,7 +2377,7 @@ impl Sweeper_RawSweep_Lambda {
 
 impl Sweeper {
     pub unsafe fn IsIteratingPromotedPages(this: *const Self) -> bool {
-        __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).promoted_page_iteration_in_progress_.base,
             memory_order_acquire,
         )
@@ -2426,7 +2400,7 @@ impl Sweeper {
 
     pub unsafe fn NotifyPromotedPagesIterationFinished(this: *mut Self) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).promoted_pages_iteration_notification_mutex_));
-        __atomic_base_bool_0::store(
+        <__Cr___atomic_base_65f19<bool>>::store(
             &raw mut (*this).promoted_page_iteration_in_progress_.base,
             false,
             memory_order_release,
@@ -2536,9 +2510,10 @@ impl Sweeper {
             __wrap_iter::<*const *mut NormalPage>::new_T_56(position),
         );
         if __Cr_vector_NormalPage_ptr_f8e8a::empty(sweeping_list) {
-            __atomic_base_bool_0::store(
-                (&raw mut (*this).has_sweeping_work_ as *mut __Cr_atomic_d82f7<bool, __atomic_base_bool_0>)
-                    .offset(Self::GetSweepSpaceIndex(space) as isize) as *mut __atomic_base_bool_0,
+            <__Cr___atomic_base_65f19<bool>>::store(
+                (&raw mut (*this).has_sweeping_work_ as *mut __Cr_atomic_d82f7<bool>)
+                    .offset(Self::GetSweepSpaceIndex(space) as isize)
+                    as *mut __Cr___atomic_base_65f19<bool>,
                 false,
                 memory_order_release,
             );
@@ -2585,9 +2560,9 @@ impl Sweeper {
                 .offset(Self::GetSweepSpaceIndex(space) as isize),
             page,
         );
-        __atomic_base_bool_0::store(
-            (&raw mut (*this).has_sweeping_work_ as *mut __Cr_atomic_d82f7<bool, __atomic_base_bool_0>)
-                .offset(Self::GetSweepSpaceIndex(space) as isize) as *mut __atomic_base_bool_0,
+        <__Cr___atomic_base_65f19<bool>>::store(
+            (&raw mut (*this).has_sweeping_work_ as *mut __Cr_atomic_d82f7<bool>)
+                .offset(Self::GetSweepSpaceIndex(space) as isize) as *mut __Cr___atomic_base_65f19<bool>,
             true,
             memory_order_release,
         );
@@ -2664,9 +2639,10 @@ impl Sweeper {
             __Cr_vector_NormalPage_ptr_f8e8a::__Cr_pop_back_a6347(sweeping_list);
         }
         if __Cr_vector_NormalPage_ptr_f8e8a::empty(sweeping_list) {
-            __atomic_base_bool_0::store(
-                (&raw mut (*this).has_sweeping_work_ as *mut __Cr_atomic_d82f7<bool, __atomic_base_bool_0>)
-                    .offset(Self::GetSweepSpaceIndex(space) as isize) as *mut __atomic_base_bool_0,
+            <__Cr___atomic_base_65f19<bool>>::store(
+                (&raw mut (*this).has_sweeping_work_ as *mut __Cr_atomic_d82f7<bool>)
+                    .offset(Self::GetSweepSpaceIndex(space) as isize)
+                    as *mut __Cr___atomic_base_65f19<bool>,
                 false,
                 memory_order_release,
             );
@@ -2700,9 +2676,9 @@ impl Sweeper {
     }
 
     pub unsafe fn IsSweepingDoneForSpace(this: *const Self, space: AllocationSpace) -> bool {
-        !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
-            (&raw const (*this).has_sweeping_work_ as *const __Cr_atomic_d82f7<bool, __atomic_base_bool_0>)
-                .offset(Self::GetSweepSpaceIndex(space) as isize) as *const __atomic_base_bool_0,
+        !<__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
+            (&raw const (*this).has_sweeping_work_ as *const __Cr_atomic_d82f7<bool>)
+                .offset(Self::GetSweepSpaceIndex(space) as isize) as *const __Cr___atomic_base_65f19<bool>,
             memory_order_acquire,
         )
     }
@@ -2718,9 +2694,9 @@ impl Sweeper {
                 .offset(Self::GetSweepSpaceIndex(identity) as isize),
             page,
         );
-        __atomic_base_bool_0::store(
-            (&raw mut (*this).has_swept_pages_ as *mut __Cr_atomic_d82f7<bool, __atomic_base_bool_0>)
-                .offset(Self::GetSweepSpaceIndex(identity) as isize) as *mut __atomic_base_bool_0,
+        <__Cr___atomic_base_65f19<bool>>::store(
+            (&raw mut (*this).has_swept_pages_ as *mut __Cr_atomic_d82f7<bool>)
+                .offset(Self::GetSweepSpaceIndex(identity) as isize) as *mut __Cr___atomic_base_65f19<bool>,
             true,
             memory_order_release,
         );
@@ -2728,9 +2704,9 @@ impl Sweeper {
     }
 
     pub unsafe fn ShouldRefillFreelistForSpace(this: *const Self, space: AllocationSpace) -> bool {
-        __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
-            (&raw const (*this).has_swept_pages_ as *const __Cr_atomic_d82f7<bool, __atomic_base_bool_0>)
-                .offset(Self::GetSweepSpaceIndex(space) as isize) as *const __atomic_base_bool_0,
+        <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
+            (&raw const (*this).has_swept_pages_ as *const __Cr_atomic_d82f7<bool>)
+                .offset(Self::GetSweepSpaceIndex(space) as isize) as *const __Cr___atomic_base_65f19<bool>,
             memory_order_acquire,
         )
     }
@@ -2773,16 +2749,12 @@ impl Sweeper_PauseMajorSweepingScope {
     pub unsafe fn ctor(this: *mut Self, sweeper: *mut Sweeper) {
         (*this).sweeper_ = sweeper;
         (*this).resume_on_exit_ = Sweeper::AreMajorSweeperTasksRunning(sweeper);
-        Sweeper_SweepingState::<1, Sweeper_ConcurrentMajorSweeper>::Pause(
-            &raw mut (*(*this).sweeper_).major_sweeping_state_,
-        );
+        <Sweeper_SweepingState<1>>::Pause(&raw mut (*(*this).sweeper_).major_sweeping_state_);
     }
 
     pub unsafe fn dtor(this: *mut Self) {
         if (*this).resume_on_exit_ {
-            Sweeper_SweepingState::<1, Sweeper_ConcurrentMajorSweeper>::Resume(
-                &raw mut (*(*this).sweeper_).major_sweeping_state_,
-            );
+            <Sweeper_SweepingState<1>>::Resume(&raw mut (*(*this).sweeper_).major_sweeping_state_);
         }
     }
 }
@@ -2794,9 +2766,7 @@ impl Sweeper {
                 &raw const (*this).minor_sweeping_state_,
             )
         } else {
-            Sweeper_SweepingState::<1, Sweeper_ConcurrentMajorSweeper>::trace_id(
-                &raw const (*this).major_sweeping_state_,
-            )
+            <Sweeper_SweepingState<1>>::trace_id(&raw const (*this).major_sweeping_state_)
         }
     }
 }
@@ -2816,19 +2786,19 @@ pub struct Sweeper {
     pub cv_page_swept_: ConditionVariable,
     pub swept_list_: [__Cr_vector_NormalPage_ptr_f8e8a; Sweeper::kNumberOfSweepingSpaces as usize],
     pub sweeping_list_: [__Cr_vector_NormalPage_ptr_f8e8a; Sweeper::kNumberOfSweepingSpaces as usize],
-    pub has_sweeping_work_: [__Cr_atomic_d82f7<bool, __atomic_base_bool_0>; Sweeper::kNumberOfSweepingSpaces as usize],
-    pub has_swept_pages_: [__Cr_atomic_d82f7<bool, __atomic_base_bool_0>; Sweeper::kNumberOfSweepingSpaces as usize],
+    pub has_sweeping_work_: [__Cr_atomic_d82f7<bool>; Sweeper::kNumberOfSweepingSpaces as usize],
+    pub has_swept_pages_: [__Cr_atomic_d82f7<bool>; Sweeper::kNumberOfSweepingSpaces as usize],
     pub sweeping_list_for_promoted_page_iteration_: vector_MutablePage_ptr,
     pub main_thread_local_sweeper_: Sweeper_LocalSweeper,
-    pub major_sweeping_state_: Sweeper_SweepingState<1, Sweeper_ConcurrentMajorSweeper>,
+    pub major_sweeping_state_: Sweeper_SweepingState<1>,
     pub minor_sweeping_state_: Sweeper_SweepingState<0, Sweeper_ConcurrentMinorSweeper>,
     /// The following fields are used for maintaining an order between iterating
     /// promoted pages and sweeping array buffer extensions.
     pub promoted_pages_for_iteration_count_: usize,
-    pub iterated_promoted_pages_count_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub iterated_promoted_pages_count_: atomic_usize,
     pub promoted_pages_iteration_notification_mutex_: Mutex,
     pub promoted_pages_iteration_notification_variable_: ConditionVariable,
-    pub promoted_page_iteration_in_progress_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub promoted_page_iteration_in_progress_: __Cr_atomic_d82f7<bool>,
 }
 
 /// When the scope is entered, the concurrent sweeping tasks
@@ -2878,9 +2848,7 @@ impl Sweeper_LocalSweeper {
 impl Sweeper {
     #[inline]
     pub unsafe fn major_sweeping_in_progress(this: *const Self) -> bool {
-        Sweeper_SweepingState::<1, Sweeper_ConcurrentMajorSweeper>::in_progress(
-            &raw const (*this).major_sweeping_state_,
-        )
+        <Sweeper_SweepingState<1>>::in_progress(&raw const (*this).major_sweeping_state_)
     }
 
     #[inline]
@@ -2964,12 +2932,12 @@ pub mod sweeper_sweeping_scope {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct Sweeper_SweepingState<const SCOPE: i32, T> {
+pub struct Sweeper_SweepingState<const SCOPE: i32, T = Sweeper_ConcurrentMajorSweeper> {
     pub sweeper_: *mut Sweeper,
     /// Main thread can finalize sweeping, while background threads allocation
     /// slow path checks this flag to see whether it could support concurrent
     /// sweeping.
-    pub in_progress_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub in_progress_: __Cr_atomic_d82f7<bool>,
     pub job_handle_: unique_ptr_JobHandle,
     pub concurrent_sweepers_: __Cr_vector_a38e9<T, allocator<T>>,
     pub trace_id_: usize,

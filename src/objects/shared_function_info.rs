@@ -10,15 +10,13 @@ use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr,
 use crate::include::v8_internal::TagRange;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_Flags_0_f7ff6, __Cr_atomic_d82f7, __atomic_base_i32_0, __atomic_base_u16_0, atomic_i32,
+    __Cr___atomic_base_65f19, __Cr___atomic_base_Flags_0_f7ff6, __Cr_atomic_d82f7, __atomic_base_u16_0, atomic_i32,
     atomic_u16,
 };
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__functional::function::__Cr_function_fn_667c0;
 use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
-use crate::lib::__optional::optional::{
-    __Cr_optional_695cf, __optional_move_base_ExceptionScope_0, optional_Tagged_DebugInfo,
-};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_ExceptionScope_0};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_WasmFunction;
 use crate::lib::string_view::basic_string_view;
@@ -51,10 +49,11 @@ use crate::src::codegen::bailout_reason::{
 use crate::src::codegen::compiler::Compiler;
 use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::{
-    AcquireLoadTag, CachedTieringDecision, JSParameterCount, LanguageMode, RelaxedLoadTag, RelaxedStoreTag,
-    ReleaseStoreTag, allocation_type, construct_language_mode, is_sloppy, is_strict, kAcquireLoad, kByteSize,
-    kDontAdaptArgumentsSentinel, kDontThrow, kFunctionLiteralIdTopLevel, kInvalidInfoId, kJSArgcReceiverSlots,
-    kMaxUInt16, kMaxUInt8, kNoSourcePosition, kRelaxedLoad, kRelaxedStore, kReleaseStore, kTaggedSize,
+    AcquireLoadTag, CachedTieringDecision, JSParameterCount, LanguageMode, LanguageModeSize, RelaxedLoadTag,
+    RelaxedStoreTag, ReleaseStoreTag, allocation_type, construct_language_mode, is_sloppy, is_strict, kAcquireLoad,
+    kByteSize, kDontAdaptArgumentsSentinel, kDontThrow, kFunctionLiteralIdTopLevel, kInvalidInfoId,
+    kJSArgcReceiverSlots, kMaxUInt16, kMaxUInt8, kNoSourcePosition, kRelaxedLoad, kRelaxedStore, kReleaseStore,
+    kTaggedSize,
 };
 use crate::src::copies::base::hashing::hash_combine_i32_i32;
 use crate::src::copies::base::logging::CmpEQImpl_CodeKind_CodeKind;
@@ -95,10 +94,7 @@ use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::debug_objects::{CoverageInfo, DebugInfo};
 use crate::src::objects::feedback_vector::FeedbackMetadata;
-use crate::src::objects::fixed_array::{
-    FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_WeakFixedArray_MaybeObject, WeakFixedArray,
-    kDefaultMode,
-};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, WeakFixedArray, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::fixed_primitive_array::ByteArray;
 use crate::src::objects::function_kind::{
@@ -113,6 +109,7 @@ use crate::src::objects::heap_object::{
     IsWasmExportedFunctionData, IsWasmFunctionData, IsWasmResumeData,
 };
 use crate::src::objects::hole::TheHole;
+use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::objects::{
     Object, SKIP_WRITE_BARRIER, ShortPrint__IO_FILE_ptr, UPDATE_WRITE_BARRIER, WriteBarrierMode,
@@ -128,16 +125,12 @@ use crate::src::objects::tagged::{
     MakeWeak, Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, Tagged_Smi, Tagged_Union_ScopeInfo_TheHole,
     Tagged_Union_Smi_String_, Tagged_Union_Smi_TrustedObject, internal_Tagged_351e1, internal_Tagged_c3d49,
 };
-use crate::src::objects::tagged_field::{
-    TaggedMember_92bb, TaggedMember_ByteArray, TaggedMember_BytecodeArray_baf2, TaggedMember_Code_144a,
-    TaggedMember_HeapObject, TaggedMember_Object, TaggedMember_PreparseData, TaggedMember_SharedFunctionInfo,
-    TaggedMember_Smi, TaggedMember_String_, TaggedMember_Union_Smi_String__ScopeInfo,
-};
+use crate::src::objects::tagged_field::{TaggedMember, TaggedMember_BytecodeArray_baf2, TaggedMember_Code_144a};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::trusted_object::{ExposedTrustedObject, TrustedObject};
 use crate::src::objects::union::{
-    Union_BytecodeArray_0e2d, Union_ScopeInfo_5fcd, Union_Smi_String__ScopeInfo, internal_Union_e13b5,
+    MaybeObject, Union_BytecodeArray_0e2d, Union_ScopeInfo_5fcd, Union_Smi_String__ScopeInfo, internal_Union_e13b5,
 };
 use crate::src::parsing::preparse_data::ProducedPreparseData_vtable;
 use crate::src::roots::roots::{GetReadOnlyRoots, ReadOnlyRoots};
@@ -176,7 +169,7 @@ impl PreparseData {
     pub unsafe fn SizeFor(data_length: i32, children_length: i32) -> i32 {
         Self::OffsetOfDataStart_PreparseData()
             .wrapping_add(Self::ChildrenOffsetInData(data_length))
-            .wrapping_add(children_length.wrapping_mul(size_of::<TaggedMember_PreparseData>() as i32))
+            .wrapping_add(children_length.wrapping_mul(size_of::<TaggedMember<Self>>() as i32))
     }
 
     #[inline]
@@ -212,18 +205,13 @@ impl PreparseData {
     }
 
     #[inline]
-    pub unsafe fn get_child(this: *const Self, index: i32) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
-        TaggedMember_PreparseData::internal_Relaxed_Load_const_4fbeb(Self::children_const(this).offset(index as isize))
+    pub unsafe fn get_child(this: *const Self, index: i32) -> internal_Tagged_c3d49<Self> {
+        <TaggedMember<Self>>::internal_Relaxed_Load_const_4fbeb(Self::children_const(this).offset(index as isize))
     }
 
     #[inline]
-    pub unsafe fn set_child(
-        this: *mut Self,
-        index: i32,
-        value: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_PreparseData::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_c13ad(
+    pub unsafe fn set_child(this: *mut Self, index: i32, value: internal_Tagged_c3d49<Self>, mode: WriteBarrierMode) {
+        <TaggedMember<Self>>::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_c13ad(
             Self::children(this).offset(index as isize),
             this as *mut HeapObject,
             value,
@@ -234,17 +222,13 @@ impl PreparseData {
 
 impl UncompiledData {
     #[inline]
-    pub unsafe fn inferred_name(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn inferred_name(this: *const Self) -> internal_Tagged_c3d49<String_> {
         (*this).inferred_name_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_inferred_name(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_inferred_name(this: *mut Self, value: internal_Tagged_c3d49<String_>, mode: WriteBarrierMode) {
+        <TaggedMember<String_>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).inferred_name_,
             &raw mut (*this).base.base.base,
             value,
@@ -255,17 +239,17 @@ impl UncompiledData {
 
 impl UncompiledDataWithPreparseData {
     #[inline]
-    pub unsafe fn preparse_data(this: *const Self) -> internal_Tagged_c3d49<PreparseData, Tagged_HeapObject> {
+    pub unsafe fn preparse_data(this: *const Self) -> internal_Tagged_c3d49<PreparseData> {
         (*this).preparse_data_.internal_load_const_2c95f()
     }
 
     #[inline]
     pub unsafe fn set_preparse_data(
         this: *mut Self,
-        value: internal_Tagged_c3d49<PreparseData, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<PreparseData>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_PreparseData::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<PreparseData>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).preparse_data_,
             &raw mut (*this).base.base.base.base,
             value,
@@ -276,14 +260,14 @@ impl UncompiledDataWithPreparseData {
 
 impl InterpreterData {
     #[inline]
-    pub unsafe fn bytecode_array(this: *const Self) -> internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject> {
+    pub unsafe fn bytecode_array(this: *const Self) -> internal_Tagged_c3d49<BytecodeArray> {
         (*this).bytecode_array_.internal_load_const_c9841()
     }
 
     #[inline]
     pub unsafe fn set_bytecode_array(
         this: *mut Self,
-        value: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<BytecodeArray>,
         mode: WriteBarrierMode,
     ) {
         TaggedMember_BytecodeArray_baf2::internal_store_HeapObject_ptr_T_WriteBarrierMode_ee807(
@@ -295,14 +279,14 @@ impl InterpreterData {
     }
 
     #[inline]
-    pub unsafe fn interpreter_trampoline(this: *const Self) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+    pub unsafe fn interpreter_trampoline(this: *const Self) -> internal_Tagged_c3d49<Code> {
         (*this).interpreter_trampoline_.internal_load_const_c9841()
     }
 
     #[inline]
     pub unsafe fn set_interpreter_trampoline(
         this: *mut Self,
-        value: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<Code>,
         mode: WriteBarrierMode,
     ) {
         TaggedMember_Code_144a::internal_store_HeapObject_ptr_T_WriteBarrierMode_ee807(
@@ -322,7 +306,7 @@ impl SharedFunctionInfo {
         this: *const Self,
         p1: AcquireLoadTag,
     ) -> internal_Tagged_351e1<Union_Smi_String__ScopeInfo, Tagged_Object> {
-        TaggedMember_Union_Smi_String__ScopeInfo::internal_Acquire_Load_const_749db(
+        <TaggedMember<Union_Smi_String__ScopeInfo>>::internal_Acquire_Load_const_749db(
             &raw const (*this).name_or_scope_info_,
         )
     }
@@ -336,7 +320,7 @@ impl SharedFunctionInfo {
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_Union_Smi_String__ScopeInfo::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_b31c3(
+        <TaggedMember<Union_Smi_String__ScopeInfo>>::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_b31c3(
             &raw mut (*this).name_or_scope_info_,
             this as *mut HeapObject,
             value,
@@ -347,13 +331,13 @@ impl SharedFunctionInfo {
     /// [script]: the Script from which the function originates, or undefined.
     #[inline]
     pub unsafe fn script_AcquireLoadTag(this: *const Self, p1: AcquireLoadTag) -> Tagged_HeapObject {
-        TaggedMember_HeapObject::internal_Acquire_Load_const_a54b7(&raw const (*this).script_)
+        <TaggedMember<HeapObject>>::internal_Acquire_Load_const_a54b7(&raw const (*this).script_)
     }
 
     /// [script]: the Script from which the function originates, or undefined.
     #[inline]
     pub unsafe fn set_script(this: *mut Self, value: Tagged_HeapObject, p2: ReleaseStoreTag, mode: WriteBarrierMode) {
-        TaggedMember_HeapObject::Release_Store_Tagged_HeapObject(
+        <TaggedMember<HeapObject>>::Release_Store_Tagged_HeapObject(
             &raw mut (*this).script_,
             this as *mut HeapObject,
             value,
@@ -367,7 +351,7 @@ impl SharedFunctionInfo {
     #[inline]
     pub unsafe fn raw_script(this: *const Self, p1: AcquireLoadTag) -> Tagged_Object {
         Tagged_Object::new_TaggedImpl_1_usize(
-            TaggedMember_HeapObject::internal_Acquire_Load_const_a54b7(&raw const (*this).script_).base,
+            <TaggedMember<HeapObject>>::internal_Acquire_Load_const_a54b7(&raw const (*this).script_).base,
         )
     }
 
@@ -391,7 +375,7 @@ impl SharedFunctionInfo {
     #[inline]
     pub unsafe fn SetTrustedData(
         this: *mut Self,
-        value: internal_Tagged_c3d49<ExposedTrustedObject, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<ExposedTrustedObject>,
         mode: WriteBarrierMode,
     ) {
         TrustedPointerMember::<ExposedTrustedObject>::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_c3407::<
@@ -403,7 +387,7 @@ impl SharedFunctionInfo {
         // value allows HasBuiltinId to become quite simple, as it can just check if
         // the untrusted data is a Smi containing a valid builtin ID.
         let kClearedUntrustedFunctionDataValue: i32 = -1;
-        TaggedMember_Object::Release_Store_Tagged_Object(
+        <TaggedMember<Object>>::Release_Store_Tagged_Object(
             &raw mut (*this).untrusted_function_data_,
             this as *mut HeapObject,
             Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(kClearedUntrustedFunctionDataValue).base),
@@ -413,7 +397,7 @@ impl SharedFunctionInfo {
 
     #[inline]
     pub unsafe fn SetUntrustedData(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::Release_Store_Tagged_Object(
+        <TaggedMember<Object>>::Release_Store_Tagged_Object(
             &raw mut (*this).untrusted_function_data_,
             this as *mut HeapObject,
             value,
@@ -447,7 +431,7 @@ impl SharedFunctionInfo {
     pub unsafe fn internal_GetTrustedData_IsolateForSandbox_const_219_a25f1<T: Copy, const N: u16>(
         this: *const Self,
         isolate: IsolateForSandbox,
-    ) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<T> {
         internal_Cast_T_SourceLocation_520_d1ea1::<T, T>(
             TrustedPointerField::internal_ReadTrustedPointerField_Tagged_HeapObject_usize_IsolateForSandbox_Acqui_9e837::<
                 T,
@@ -466,7 +450,7 @@ impl SharedFunctionInfo {
     pub unsafe fn internal_GetTrustedData_IsolateForSandbox_const_219_4f84b<T: Copy, const N: u16>(
         this: *const Self,
         isolate: IsolateForSandbox,
-    ) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<T> {
         internal_Cast_T_SourceLocation_520_d1ea1::<T, T>(
             TrustedPointerField::internal_ReadTrustedPointerField_Tagged_HeapObject_usize_IsolateForSandbox_Acqui_ad783::<
                 T,
@@ -485,7 +469,7 @@ impl SharedFunctionInfo {
     pub unsafe fn GetTrustedData_WasmFunctionData_8_9(
         this: *const Self,
         isolate: IsolateForSandbox,
-    ) -> internal_Tagged_c3d49<WasmFunctionData, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<WasmFunctionData> {
         internal_Cast_T_SourceLocation_520_d1ea1::<WasmFunctionData, WasmFunctionData>(
             TrustedPointerField::ReadTrustedPointerField_8_9(
                 Tagged_HeapObject::new_HeapObject_ptr(this as *const HeapObject),
@@ -499,7 +483,7 @@ impl SharedFunctionInfo {
 
     #[inline]
     pub unsafe fn GetUntrustedData(this: *const Self) -> Tagged_Object {
-        TaggedMember_Object::internal_Acquire_Load_const_917a3(&raw const (*this).untrusted_function_data_)
+        <TaggedMember<Object>>::internal_Acquire_Load_const_917a3(&raw const (*this).untrusted_function_data_)
     }
 
     /// TODO(jgruber): Remove these overloads and pass the kAcquireLoad tag
@@ -515,17 +499,17 @@ impl SharedFunctionInfo {
     #[inline]
     pub unsafe fn outer_scope_info_or_feedback_metadata(
         this: *const Self,
-    ) -> internal_Tagged_351e1<Union_ScopeInfo_5fcd, Tagged_HeapObject> {
+    ) -> internal_Tagged_351e1<Union_ScopeInfo_5fcd> {
         (*this).outer_scope_info_or_feedback_metadata_.internal_load_const_f543d()
     }
 
     #[inline]
     pub unsafe fn set_outer_scope_info_or_feedback_metadata(
         this: *mut Self,
-        value: internal_Tagged_351e1<Union_ScopeInfo_5fcd, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<Union_ScopeInfo_5fcd>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_92bb::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
+        <TaggedMember<Union_ScopeInfo_5fcd>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
             &raw mut (*this).outer_scope_info_or_feedback_metadata_,
             this as *mut HeapObject,
             value,
@@ -538,7 +522,7 @@ impl SharedFunctionInfo {
     #[inline]
     pub unsafe fn raw_outer_scope_info_or_feedback_metadata(
         this: *const Self,
-    ) -> internal_Tagged_351e1<Union_ScopeInfo_5fcd, Tagged_HeapObject> {
+    ) -> internal_Tagged_351e1<Union_ScopeInfo_5fcd> {
         Self::outer_scope_info_or_feedback_metadata(this)
     }
 
@@ -547,7 +531,7 @@ impl SharedFunctionInfo {
     #[inline]
     pub unsafe fn set_raw_outer_scope_info_or_feedback_metadata(
         this: *mut Self,
-        value: internal_Tagged_351e1<Union_ScopeInfo_5fcd, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<Union_ScopeInfo_5fcd>,
         mode: WriteBarrierMode,
     ) {
         Self::set_outer_scope_info_or_feedback_metadata(this, value, mode);
@@ -557,8 +541,10 @@ impl SharedFunctionInfo {
     pub unsafe fn raw_outer_scope_info_or_feedback_metadata_AcquireLoadTag(
         this: *const Self,
         p1: AcquireLoadTag,
-    ) -> internal_Tagged_351e1<Union_ScopeInfo_5fcd, Tagged_HeapObject> {
-        TaggedMember_92bb::internal_Acquire_Load_const_f16c1(&raw const (*this).outer_scope_info_or_feedback_metadata_)
+    ) -> internal_Tagged_351e1<Union_ScopeInfo_5fcd> {
+        <TaggedMember<Union_ScopeInfo_5fcd>>::internal_Acquire_Load_const_f16c1(
+            &raw const (*this).outer_scope_info_or_feedback_metadata_,
+        )
     }
 
     /// Primitive header accessors.
@@ -625,7 +611,7 @@ impl SharedFunctionInfo {
 
     #[inline]
     pub unsafe fn CanOnlyAccessFixedFormalParameters(this: *const Self) -> bool {
-        let mut info = internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new();
+        let mut info = <internal_Tagged_c3d49<ScopeInfo>>::new();
         if TryCast_ScopeInfo_651f(Self::name_or_scope_info(this, kAcquireLoad), &raw mut info) {
             return ScopeInfo::CanOnlyAccessFixedFormalParameters(info.op_arrow());
         }
@@ -690,7 +676,7 @@ impl SharedFunctionInfo {
 
     #[inline]
     pub unsafe fn function_literal_id(this: *const Self, p1: RelaxedLoadTag) -> i32 {
-        __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).function_literal_id_.base.base,
             memory_order_relaxed,
         )
@@ -698,7 +684,11 @@ impl SharedFunctionInfo {
 
     #[inline]
     pub unsafe fn set_function_literal_id(this: *mut Self, value: i32, p2: RelaxedStoreTag) {
-        __atomic_base_i32_0::store(&raw mut (*this).function_literal_id_.base.base, value, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<i32>>::store(
+            &raw mut (*this).function_literal_id_.base.base,
+            value,
+            memory_order_relaxed,
+        );
     }
 
     /// For ease of use of the BITFIELD macro.
@@ -734,9 +724,9 @@ impl SharedFunctionInfo {
 
     /// [name]: Returns shared name if it exists or an empty string otherwise.
     #[inline]
-    pub unsafe fn Name(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn Name(this: *const Self) -> internal_Tagged_c3d49<String_> {
         if !Self::HasSharedName(this) {
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 GetReadOnlyRoots().empty_string(),
             );
         }
@@ -760,7 +750,7 @@ impl SharedFunctionInfo {
                     SourceLocation::CurrentIfDebug(),
                 );
             }
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 GetReadOnlyRoots().empty_string(),
             );
         }
@@ -768,7 +758,7 @@ impl SharedFunctionInfo {
     }
 
     #[inline]
-    pub unsafe fn SetName(this: *mut Self, name: internal_Tagged_c3d49<String_, Tagged_HeapObject>) {
+    pub unsafe fn SetName(this: *mut Self, name: internal_Tagged_c3d49<String_>) {
         let maybe_scope_info = Self::name_or_scope_info(this, kAcquireLoad).base;
         if IsScopeInfo(maybe_scope_info) {
             ScopeInfo::SetFunctionName(
@@ -804,10 +794,7 @@ impl SharedFunctionInfo {
     /// Get the abstract code associated with the function, which will either be
     /// a Code object or a BytecodeArray.
     #[inline]
-    pub unsafe fn abstract_code(
-        this: *mut Self,
-        isolate: *mut Isolate,
-    ) -> internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject> {
+    pub unsafe fn abstract_code(this: *mut Self, isolate: *mut Isolate) -> internal_Tagged_c3d49<AbstractCode> {
         // TODO(v8:11429): Decide if this return bytecode or baseline code, when the
         // latter is present.
         if Self::HasBytecodeArray(this) {
@@ -1161,11 +1148,13 @@ impl SharedFunctionInfo {
     /// Indicates the language mode.
     #[inline]
     pub unsafe fn language_mode(this: *const Self) -> LanguageMode {
+        const { assert!(LanguageModeSize == 2) };
         construct_language_mode(Self::flags(this, kRelaxedLoad).is_strict())
     }
 
     #[inline]
     pub unsafe fn set_language_mode(this: *mut Self, language_mode: LanguageMode) {
+        const { assert!(LanguageModeSize == 2) };
         // We only allow language mode transitions that set the same language mode
         // again or go up in the chain:
         Self::set_flags(this, Self::flags(this, kRelaxedLoad).with_is_strict(is_strict(language_mode)), kRelaxedStore);
@@ -1303,7 +1292,7 @@ impl SharedFunctionInfo {
     pub unsafe fn scope_info_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<ScopeInfo> {
         let maybe_scope_info = Self::name_or_scope_info(this, tag).base;
         if IsScopeInfo(maybe_scope_info) {
             return internal_Cast_Tagged_Object_SourceLocation_520_19179::<ScopeInfo>(
@@ -1311,23 +1300,17 @@ impl SharedFunctionInfo {
                 SourceLocation::CurrentIfDebug(),
             );
         }
-        internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::internal_new_T_768_ad19d::<ScopeInfo>(
-            GetReadOnlyRoots().empty_scope_info(),
-        )
+        <internal_Tagged_c3d49<ScopeInfo>>::internal_new_T_768_ad19d::<ScopeInfo>(GetReadOnlyRoots().empty_scope_info())
     }
 
     /// Deprecated, use the ACQUIRE version instead.
     #[inline]
-    pub unsafe fn scope_info(this: *const Self) -> internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject> {
+    pub unsafe fn scope_info(this: *const Self) -> internal_Tagged_c3d49<ScopeInfo> {
         Self::scope_info_AcquireLoadTag(this, kAcquireLoad)
     }
 
     #[inline]
-    pub unsafe fn SetScopeInfo(
-        this: *mut Self,
-        scope_info: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
+    pub unsafe fn SetScopeInfo(this: *mut Self, scope_info: internal_Tagged_c3d49<ScopeInfo>, mode: WriteBarrierMode) {
         // Move the existing name onto the ScopeInfo.
         let name_or_scope_info = Self::name_or_scope_info(this, kAcquireLoad);
         let name: Tagged_Union_Smi_String_ = if IsScopeInfo(name_or_scope_info.base) {
@@ -1374,10 +1357,10 @@ impl SharedFunctionInfo {
     #[inline]
     pub unsafe fn set_raw_scope_info(
         this: *mut Self,
-        scope_info: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
+        scope_info: internal_Tagged_c3d49<ScopeInfo>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_Union_Smi_String__ScopeInfo::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
+        <TaggedMember<Union_Smi_String__ScopeInfo>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
             &raw mut (*this).name_or_scope_info_,
             this as *mut HeapObject,
             internal_Tagged_351e1::<Union_Smi_String__ScopeInfo, Tagged_Object>::internal_new_T_674_97d97::<ScopeInfo>(
@@ -1400,7 +1383,7 @@ impl SharedFunctionInfo {
     /// Get the outer scope info whether this function is compiled or not.
     #[inline]
     pub unsafe fn HasOuterScopeInfo(this: *const Self) -> bool {
-        let mut info = internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new();
+        let mut info = <internal_Tagged_c3d49<ScopeInfo>>::new();
         if TryCast_ScopeInfo_651f(Self::name_or_scope_info(this, kAcquireLoad), &raw mut info) {
             return ScopeInfo::HasOuterScopeInfo(info.op_arrow());
         }
@@ -1415,8 +1398,8 @@ impl SharedFunctionInfo {
     }
 
     #[inline]
-    pub unsafe fn GetOuterScopeInfo(this: *const Self) -> internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject> {
-        let mut info = internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new();
+    pub unsafe fn GetOuterScopeInfo(this: *const Self) -> internal_Tagged_c3d49<ScopeInfo> {
+        let mut info = <internal_Tagged_c3d49<ScopeInfo>>::new();
         if TryCast_ScopeInfo_651f(Self::name_or_scope_info(this, kAcquireLoad), &raw mut info) {
             return ScopeInfo::OuterScopeInfo(info.op_arrow());
         }
@@ -1427,7 +1410,7 @@ impl SharedFunctionInfo {
     }
 
     #[inline]
-    pub unsafe fn TryGetScopeInfoForMerge(this: *const Self) -> internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject> {
+    pub unsafe fn TryGetScopeInfoForMerge(this: *const Self) -> internal_Tagged_c3d49<ScopeInfo> {
         let maybe_scope_info = Self::name_or_scope_info(this, kAcquireLoad).base;
         if IsScopeInfo(maybe_scope_info) {
             return internal_Cast_Tagged_Object_SourceLocation_520_19179::<ScopeInfo>(
@@ -1444,19 +1427,17 @@ impl SharedFunctionInfo {
                 SourceLocation::CurrentIfDebug(),
             );
         }
-        internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::internal_new_T_768_ad19d::<ScopeInfo>(
-            GetReadOnlyRoots().empty_scope_info(),
-        )
+        <internal_Tagged_c3d49<ScopeInfo>>::internal_new_T_768_ad19d::<ScopeInfo>(GetReadOnlyRoots().empty_scope_info())
     }
 
     #[inline]
-    pub unsafe fn TryGetOuterScopeInfo(this: *const Self) -> internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject> {
-        let mut scope_info = internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new();
+    pub unsafe fn TryGetOuterScopeInfo(this: *const Self) -> internal_Tagged_c3d49<ScopeInfo> {
+        let mut scope_info = <internal_Tagged_c3d49<ScopeInfo>>::new();
         if TryCast_ScopeInfo_651f(Self::name_or_scope_info(this, kAcquireLoad), &raw mut scope_info) {
             if ScopeInfo::HasOuterScopeInfo(scope_info.op_arrow()) {
                 return ScopeInfo::OuterScopeInfo(scope_info.op_arrow());
             }
-            return internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::internal_new_T_768_ad19d::<ScopeInfo>(
+            return <internal_Tagged_c3d49<ScopeInfo>>::internal_new_T_768_ad19d::<ScopeInfo>(
                 GetReadOnlyRoots().empty_scope_info(),
             );
         }
@@ -1468,16 +1449,14 @@ impl SharedFunctionInfo {
                 _of: std::marker::PhantomData,
             },
         );
-        let mut outer_scope_info = internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new();
+        let mut outer_scope_info = <internal_Tagged_c3d49<ScopeInfo>>::new();
         if TryCast_ScopeInfo_1f02(
             Self::raw_outer_scope_info_or_feedback_metadata_AcquireLoadTag(this, kAcquireLoad),
             &raw mut outer_scope_info,
         ) {
             return outer_scope_info;
         }
-        internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::internal_new_T_768_ad19d::<ScopeInfo>(
-            GetReadOnlyRoots().empty_scope_info(),
-        )
+        <internal_Tagged_c3d49<ScopeInfo>>::internal_new_T_768_ad19d::<ScopeInfo>(GetReadOnlyRoots().empty_scope_info())
     }
 
     /// [outer scope info] The outer scope info, needed to lazily parse this
@@ -1486,7 +1465,7 @@ impl SharedFunctionInfo {
     pub unsafe fn set_outer_scope_info(this: *mut Self, value: Tagged_Union_ScopeInfo_TheHole, mode: WriteBarrierMode) {
         Self::set_raw_outer_scope_info_or_feedback_metadata(
             this,
-            internal_Tagged_351e1::<Union_ScopeInfo_5fcd, Tagged_HeapObject>::internal_new_T_674_03053::<
+            <internal_Tagged_351e1<Union_ScopeInfo_5fcd>>::internal_new_T_674_03053::<
                 internal_Union_e13b5<ScopeInfo, TheHole>,
             >(value),
             mode,
@@ -1502,7 +1481,7 @@ impl SharedFunctionInfo {
     }
 
     #[inline]
-    pub unsafe fn feedback_metadata(this: *const Self) -> internal_Tagged_c3d49<FeedbackMetadata, Tagged_HeapObject> {
+    pub unsafe fn feedback_metadata(this: *const Self) -> internal_Tagged_c3d49<FeedbackMetadata> {
         internal_Cast_T_SourceLocation_520_31341::<Union_ScopeInfo_5fcd, FeedbackMetadata>(
             Self::raw_outer_scope_info_or_feedback_metadata(this),
             SourceLocation::CurrentIfDebug(),
@@ -1513,9 +1492,9 @@ impl SharedFunctionInfo {
     pub unsafe fn feedback_metadata_AcquireLoadTag(
         this: *const Self,
         p1: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<FeedbackMetadata, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<FeedbackMetadata> {
         let value = internal_Cast_T_SourceLocation_520_31341::<Union_ScopeInfo_5fcd, FeedbackMetadata>(
-            TaggedMember_92bb::internal_Acquire_Load_const_f16c1(
+            <TaggedMember<Union_ScopeInfo_5fcd>>::internal_Acquire_Load_const_f16c1(
                 &raw const (*this).outer_scope_info_or_feedback_metadata_,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -1526,16 +1505,14 @@ impl SharedFunctionInfo {
     #[inline]
     pub unsafe fn set_feedback_metadata(
         this: *mut Self,
-        value: internal_Tagged_c3d49<FeedbackMetadata, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<FeedbackMetadata>,
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_92bb::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_3a5b3(
+        <TaggedMember<Union_ScopeInfo_5fcd>>::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_3a5b3(
             &raw mut (*this).outer_scope_info_or_feedback_metadata_,
             this as *mut HeapObject,
-            internal_Tagged_351e1::<Union_ScopeInfo_5fcd, Tagged_HeapObject>::internal_new_T_674_418ab::<
-                FeedbackMetadata,
-            >(value),
+            <internal_Tagged_351e1<Union_ScopeInfo_5fcd>>::internal_new_T_674_418ab::<FeedbackMetadata>(value),
             mode,
         );
     }
@@ -1555,16 +1532,13 @@ impl SharedFunctionInfo {
     /// held.
     #[inline]
     pub unsafe fn is_compiled_scope_Isolate(this: *const Self, isolate: *mut Isolate) -> IsCompiledScope {
-        IsCompiledScope::new_Tagged_SharedFunctionInfo(
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
-            isolate,
-        )
+        IsCompiledScope::new_Tagged_SharedFunctionInfo(<internal_Tagged_c3d49<Self>>::new_T(this), isolate)
     }
 
     #[inline]
     pub unsafe fn is_compiled_scope_LocalIsolate(this: *const Self, isolate: *mut LocalIsolate) -> IsCompiledScope {
         rt::local!(v_1, IsCompiledScope);
-        IsCompiledScope::ctor(v_1, internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this), isolate);
+        IsCompiledScope::ctor(v_1, <internal_Tagged_c3d49<Self>>::new_T(this), isolate);
         *v_1
     }
 }
@@ -1572,13 +1546,13 @@ impl SharedFunctionInfo {
 impl IsCompiledScope {
     #[inline]
     pub unsafe fn new_Tagged_SharedFunctionInfo(
-        shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        shared: internal_Tagged_c3d49<SharedFunctionInfo>,
         isolate: *mut Isolate,
     ) -> Self {
         let mut this = Self { retain_code_: MaybeHandle::<HeapObject>::new(), is_compiled_: false };
         let mut data_obj =
             SharedFunctionInfo::GetTrustedData(shared.op_arrow(), IsolateForSandbox::new_Isolate(isolate));
-        let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+        let mut code = <internal_Tagged_c3d49<Code>>::new();
         if TryCast_Tagged_Code_ptr::<TrustedObject>(data_obj, &raw mut code) {
             Tagged_Union_Smi_TrustedObject::op_assign_232c(
                 &raw mut data_obj,
@@ -1588,7 +1562,7 @@ impl IsCompiledScope {
         // Unlike GetBytecodeArray, we don't bother checking for DebugInfo here. If
         // there is DebugInfo, then it will hold both the debug and original
         // BytecodeArray strongly, so it doesn't matter which of those we hold.
-        let mut bytecode = internal_Tagged_c3d49::<BytecodeArray, Tagged_HeapObject>::new();
+        let mut bytecode = <internal_Tagged_c3d49<BytecodeArray>>::new();
         if TryCast_BytecodeArray_732f(data_obj, &raw mut bytecode) {
             this.retain_code_ =
                 MaybeHandle::<HeapObject>::new_T_39::<BytecodeArray>(internal_handle_T_Isolate_ptr_72_3c72b::<
@@ -1596,7 +1570,7 @@ impl IsCompiledScope {
                 >(bytecode, isolate));
             this.is_compiled_ = true;
         } else {
-            let mut interpreter_data = internal_Tagged_c3d49::<InterpreterData, Tagged_HeapObject>::new();
+            let mut interpreter_data = <internal_Tagged_c3d49<InterpreterData>>::new();
             if TryCast_InterpreterData_8c70(data_obj, &raw mut interpreter_data) {
                 this.retain_code_ =
                     MaybeHandle::<HeapObject>::new_T_39::<BytecodeArray>(internal_handle_T_Isolate_ptr_72_3c72b::<
@@ -1618,19 +1592,15 @@ impl IsCompiledScope {
     }
 
     #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-        isolate: *mut LocalIsolate,
-    ) {
+    pub unsafe fn ctor(this: *mut Self, shared: internal_Tagged_c3d49<SharedFunctionInfo>, isolate: *mut LocalIsolate) {
         (*this).retain_code_ = MaybeHandle::<HeapObject>::new();
         (*this).is_compiled_ = false;
         let mut data_obj =
             SharedFunctionInfo::GetTrustedData(shared.op_arrow(), IsolateForSandbox::new_LocalIsolate(isolate));
         let Default_ = IsCompiledScope_ctor_Lambda { this_: this, shared: &raw const shared };
-        let mut data = internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::new();
+        let mut data = <internal_Tagged_c3d49<TrustedObject>>::new();
         if TryCast_TrustedObject_f079(data_obj, &raw mut data) {
-            let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+            let mut code = <internal_Tagged_c3d49<Code>>::new();
             if TryCast_Code_TrustedObject_Tagged(data, &raw mut code) {
                 Tagged_Union_Smi_TrustedObject::op_assign_232c(
                     &raw mut data_obj,
@@ -1640,7 +1610,7 @@ impl IsCompiledScope {
             // Unlike GetBytecodeArray, we don't bother checking for DebugInfo here. If
             // there is DebugInfo, then it will hold both the debug and original
             // BytecodeArray strongly, so it doesn't matter which of those we hold.
-            let mut bytecode = internal_Tagged_c3d49::<BytecodeArray, Tagged_HeapObject>::new();
+            let mut bytecode = <internal_Tagged_c3d49<BytecodeArray>>::new();
             if TryCast_BytecodeArray_b73f(data, &raw mut bytecode) {
                 (*this).retain_code_ = MaybeHandle::<HeapObject>::new_T_39::<BytecodeArray>(
                     LocalHeap::internal_NewPersistentHandle_T_91_692fb::<BytecodeArray>(
@@ -1650,7 +1620,7 @@ impl IsCompiledScope {
                 );
                 (*this).is_compiled_ = true;
             } else {
-                let mut interpreter_data = internal_Tagged_c3d49::<InterpreterData, Tagged_HeapObject>::new();
+                let mut interpreter_data = <internal_Tagged_c3d49<InterpreterData>>::new();
                 if TryCast_InterpreterData_3adc(data, &raw mut interpreter_data) {
                     (*this).retain_code_ = MaybeHandle::<HeapObject>::new_T_39::<BytecodeArray>(
                         LocalHeap::internal_NewPersistentHandle_T_91_692fb::<BytecodeArray>(
@@ -1676,7 +1646,7 @@ impl IsCompiledScope {
 #[derive(Clone, Copy)]
 pub struct IsCompiledScope_ctor_Lambda {
     pub this_: *mut IsCompiledScope,
-    pub shared: *const internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    pub shared: *const internal_Tagged_c3d49<SharedFunctionInfo>,
 }
 
 impl IsCompiledScope_ctor_Lambda {
@@ -1689,13 +1659,10 @@ impl IsCompiledScope_ctor_Lambda {
 
 impl IsBaselineCompiledScope {
     #[inline]
-    pub unsafe fn new(
-        shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-        isolate: *mut Isolate,
-    ) -> Self {
+    pub unsafe fn new(shared: internal_Tagged_c3d49<SharedFunctionInfo>, isolate: *mut Isolate) -> Self {
         let mut this = Self { retain_code_: MaybeHandle::<Code>::new(), is_compiled_: false };
         let data_obj = SharedFunctionInfo::GetTrustedData(shared.op_arrow(), IsolateForSandbox::new_Isolate(isolate));
-        let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+        let mut code = <internal_Tagged_c3d49<Code>>::new();
         if TryCast_Tagged_Code_ptr::<TrustedObject>(data_obj, &raw mut code) {
             this.retain_code_ =
                 MaybeHandle::<Code>::new_T_39::<Code>(internal_handle_T_Isolate_ptr_72_3c72b::<Code>(code, isolate));
@@ -1729,7 +1696,7 @@ impl SharedFunctionInfo {
     pub unsafe fn IsApiFunction(this: *const Self) -> bool { IsFunctionTemplateInfo(Self::GetUntrustedData(this)) }
 
     #[inline]
-    pub unsafe fn api_func_data(this: *const Self) -> internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject> {
+    pub unsafe fn api_func_data(this: *const Self) -> internal_Tagged_c3d49<FunctionTemplateInfo> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<FunctionTemplateInfo>(
             Self::GetUntrustedData(this),
             SourceLocation::CurrentIfDebug(),
@@ -1750,7 +1717,7 @@ impl SharedFunctionInfo {
     pub unsafe fn GetBytecodeArray_Isolate(
         this: *const Self,
         isolate: *mut Isolate,
-    ) -> internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<BytecodeArray> {
         let main_isolate = Isolate::GetMainThreadIsolateUnsafe(isolate);
         Self::GetBytecodeArrayInternal(this, main_isolate)
     }
@@ -1759,7 +1726,7 @@ impl SharedFunctionInfo {
     pub unsafe fn GetBytecodeArray_LocalIsolate(
         this: *const Self,
         isolate: *mut LocalIsolate,
-    ) -> internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<BytecodeArray> {
         rt::local!(mutex_guard, MutexGuardIfOffThread_LocalIsolate);
         MutexGuardIfOffThread_LocalIsolate::ctor(
             mutex_guard,
@@ -1775,7 +1742,7 @@ impl SharedFunctionInfo {
     pub unsafe fn GetBytecodeArrayForGC(
         this: *const Self,
         isolate: *mut Isolate,
-    ) -> internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<BytecodeArray> {
         // Can only be used during GC when all threads are halted.
         Self::GetBytecodeArrayInternal(this, isolate)
     }
@@ -1785,17 +1752,20 @@ impl SharedFunctionInfo {
         let mut debug_info = Self::TryGetDebugInfo(this, isolate);
         if debug_info.base.base.base.base.base.__Cr_has_value_const_bef97()
             && DebugInfo::HasInstrumentedBytecodeArray(
-                (*optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut debug_info)).op_arrow(),
+                (*__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_f7c19(&raw mut debug_info))
+                    .op_arrow(),
             )
         {
             return {
                 rt::local!(v_1, SharedFunctionInfo_BytecodeArrays);
                 *(*v_1).original() = DebugInfo::OriginalBytecodeArray(
-                    (*optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut debug_info)).op_arrow(),
+                    (*__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_f7c19(&raw mut debug_info))
+                        .op_arrow(),
                     isolate,
                 );
                 *(*v_1).active() = DebugInfo::DebugBytecodeArray(
-                    (*optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut debug_info)).op_arrow(),
+                    (*__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_f7c19(&raw mut debug_info))
+                        .op_arrow(),
                     isolate,
                 );
                 *v_1
@@ -1814,7 +1784,7 @@ impl SharedFunctionInfo {
     pub unsafe fn GetBytecodeArrayInternal(
         this: *const Self,
         isolate: *mut Isolate,
-    ) -> internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<BytecodeArray> {
         Self::GetBytecodeArrays(this, isolate).original().read_unaligned()
     }
 
@@ -1822,16 +1792,16 @@ impl SharedFunctionInfo {
     pub unsafe fn GetActiveBytecodeArray(
         this: *const Self,
         isolate: *mut Isolate,
-    ) -> internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<BytecodeArray> {
         let mut data = Self::GetTrustedData(this, IsolateForSandbox::new_Isolate(isolate));
-        let mut baseline_code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+        let mut baseline_code = <internal_Tagged_c3d49<Code>>::new();
         if TryCast_Tagged_Code_ptr::<TrustedObject>(data, &raw mut baseline_code) {
             Tagged_Union_Smi_TrustedObject::op_assign_232c(
                 &raw mut data,
                 Code::bytecode_or_interpreter_data(baseline_code.op_arrow()),
             );
         }
-        let mut bytecode_array = internal_Tagged_c3d49::<BytecodeArray, Tagged_HeapObject>::new();
+        let mut bytecode_array = <internal_Tagged_c3d49<BytecodeArray>>::new();
         if TryCast_BytecodeArray_732f(data, &raw mut bytecode_array) {
             return bytecode_array;
         }
@@ -1841,7 +1811,7 @@ impl SharedFunctionInfo {
     #[inline]
     pub unsafe fn SetActiveBytecodeArray(
         this: *mut Self,
-        bytecode: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        bytecode: internal_Tagged_c3d49<BytecodeArray>,
         isolate: IsolateForSandbox,
     ) {
         // We don't allow setting the active bytecode array on baseline-optimized
@@ -1861,46 +1831,33 @@ impl SharedFunctionInfo {
     /// yet been compiled or if it has been "uncompiled", or in other words when
     /// there is no existing bytecode yet.
     #[inline]
-    pub unsafe fn set_bytecode_array(
-        this: *mut Self,
-        bytecode: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_bytecode_array(this: *mut Self, bytecode: internal_Tagged_c3d49<BytecodeArray>) {
         Self::SetTrustedData(
             this,
-            internal_Tagged_c3d49::<ExposedTrustedObject, Tagged_HeapObject>::internal_new_T_768_2b277::<BytecodeArray>(
-                bytecode,
-            ),
+            <internal_Tagged_c3d49<ExposedTrustedObject>>::internal_new_T_768_2b277::<BytecodeArray>(bytecode),
             UPDATE_WRITE_BARRIER,
         );
     }
 
     /// Like set_bytecode_array but allows overwriting existing bytecode.
     #[inline]
-    pub unsafe fn overwrite_bytecode_array(
-        this: *mut Self,
-        bytecode: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn overwrite_bytecode_array(this: *mut Self, bytecode: internal_Tagged_c3d49<BytecodeArray>) {
         Self::SetTrustedData(
             this,
-            internal_Tagged_c3d49::<ExposedTrustedObject, Tagged_HeapObject>::internal_new_T_768_2b277::<BytecodeArray>(
-                bytecode,
-            ),
+            <internal_Tagged_c3d49<ExposedTrustedObject>>::internal_new_T_768_2b277::<BytecodeArray>(bytecode),
             UPDATE_WRITE_BARRIER,
         );
     }
 
     #[inline]
-    pub unsafe fn InterpreterTrampoline(
-        this: *const Self,
-        isolate: IsolateForSandbox,
-    ) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+    pub unsafe fn InterpreterTrampoline(this: *const Self, isolate: IsolateForSandbox) -> internal_Tagged_c3d49<Code> {
         InterpreterData::interpreter_trampoline(Self::interpreter_data(this, isolate).op_arrow())
     }
 
     #[inline]
     pub unsafe fn HasInterpreterData(this: *const Self, isolate: IsolateForSandbox) -> bool {
         let mut data = Self::GetTrustedData(this, isolate);
-        let mut baseline_code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+        let mut baseline_code = <internal_Tagged_c3d49<Code>>::new();
         if TryCast_Tagged_Code_ptr::<TrustedObject>(data, &raw mut baseline_code) {
             Tagged_Union_Smi_TrustedObject::op_assign_232c(
                 &raw mut data,
@@ -1914,9 +1871,9 @@ impl SharedFunctionInfo {
     pub unsafe fn interpreter_data(
         this: *const Self,
         isolate: IsolateForSandbox,
-    ) -> internal_Tagged_c3d49<InterpreterData, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<InterpreterData> {
         let mut data = Self::GetTrustedData(this, isolate);
-        let mut baseline_code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+        let mut baseline_code = <internal_Tagged_c3d49<Code>>::new();
         if TryCast_Tagged_Code_ptr::<TrustedObject>(data, &raw mut baseline_code) {
             Tagged_Union_Smi_TrustedObject::op_assign_232c(
                 &raw mut data,
@@ -1930,12 +1887,12 @@ impl SharedFunctionInfo {
     pub unsafe fn set_interpreter_data(
         this: *mut Self,
         isolate: *mut Isolate,
-        interpreter_data: internal_Tagged_c3d49<InterpreterData, Tagged_HeapObject>,
+        interpreter_data: internal_Tagged_c3d49<InterpreterData>,
         mode: WriteBarrierMode,
     ) {
         Self::SetTrustedData(
             this,
-            internal_Tagged_c3d49::<ExposedTrustedObject, Tagged_HeapObject>::internal_new_T_768_2b277::<InterpreterData>(
+            <internal_Tagged_c3d49<ExposedTrustedObject>>::internal_new_T_768_2b277::<InterpreterData>(
                 interpreter_data,
             ),
             mode,
@@ -1945,7 +1902,7 @@ impl SharedFunctionInfo {
     #[inline]
     pub unsafe fn HasBaselineCode(this: *const Self) -> bool {
         let data = Self::GetTrustedData(this, GetCurrentIsolateForSandbox());
-        let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+        let mut code = <internal_Tagged_c3d49<Code>>::new();
         if TryCast_Tagged_Code_ptr::<TrustedObject>(data, &raw mut code) {
             return true;
         }
@@ -1953,10 +1910,7 @@ impl SharedFunctionInfo {
     }
 
     #[inline]
-    pub unsafe fn baseline_code(
-        this: *const Self,
-        tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+    pub unsafe fn baseline_code(this: *const Self, tag: AcquireLoadTag) -> internal_Tagged_c3d49<Code> {
         let isolate = GetCurrentIsolateForSandbox();
         let code = Self::internal_GetTrustedData_IsolateForSandbox_const_219_a25f1::<Code, 13>(this, isolate);
         let _cmp = CmpEQImpl_CodeKind_CodeKind(Code::kind(code.op_arrow()), code_kind::BASELINE);
@@ -1967,15 +1921,13 @@ impl SharedFunctionInfo {
     #[inline]
     pub unsafe fn set_baseline_code(
         this: *mut Self,
-        baseline_code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        baseline_code: internal_Tagged_c3d49<Code>,
         tag: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
         Self::SetTrustedData(
             this,
-            internal_Tagged_c3d49::<ExposedTrustedObject, Tagged_HeapObject>::internal_new_T_768_2b277::<Code>(
-                baseline_code,
-            ),
+            <internal_Tagged_c3d49<ExposedTrustedObject>>::internal_new_T_768_2b277::<Code>(baseline_code),
             mode,
         );
     }
@@ -1983,7 +1935,7 @@ impl SharedFunctionInfo {
     #[inline]
     pub unsafe fn FlushBaselineCode(this: *mut Self) {
         let new_data =
-            internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::internal_new_T_768_847ed::<
+            <internal_Tagged_c3d49<TrustedObject>>::internal_new_T_768_847ed::<
                 internal_Union_e13b5<BytecodeArray, InterpreterData>,
             >(Code::bytecode_or_interpreter_data(Self::baseline_code(this, kAcquireLoad).op_arrow()));
         Self::SetTrustedData(
@@ -2018,7 +1970,7 @@ impl SharedFunctionInfo {
     /// again, you must assume that it might have been swapped out e.g. by a
     /// concurrently running worker.
     #[inline]
-    pub unsafe fn wasm_function_data(this: *const Self) -> internal_Tagged_c3d49<WasmFunctionData, Tagged_HeapObject> {
+    pub unsafe fn wasm_function_data(this: *const Self) -> internal_Tagged_c3d49<WasmFunctionData> {
         // TODO(saelo): It would be nicer if the caller provided an
         // IsolateForSandbox.
         let isolate = GetCurrentIsolateForSandbox();
@@ -2026,17 +1978,13 @@ impl SharedFunctionInfo {
     }
 
     #[inline]
-    pub unsafe fn wasm_exported_function_data(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<WasmExportedFunctionData, Tagged_HeapObject> {
+    pub unsafe fn wasm_exported_function_data(this: *const Self) -> internal_Tagged_c3d49<WasmExportedFunctionData> {
         let isolate = GetCurrentIsolateForSandbox();
         Self::internal_GetTrustedData_IsolateForSandbox_const_219_a25f1::<WasmExportedFunctionData, 8>(this, isolate)
     }
 
     #[inline]
-    pub unsafe fn wasm_capi_function_data(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<WasmCapiFunctionData, Tagged_HeapObject> {
+    pub unsafe fn wasm_capi_function_data(this: *const Self) -> internal_Tagged_c3d49<WasmCapiFunctionData> {
         let isolate = GetCurrentIsolateForSandbox();
         Self::internal_GetTrustedData_IsolateForSandbox_const_219_4f84b::<
             WasmCapiFunctionData,
@@ -2045,7 +1993,7 @@ impl SharedFunctionInfo {
     }
 
     #[inline]
-    pub unsafe fn wasm_resume_data(this: *const Self) -> internal_Tagged_c3d49<WasmResumeData, Tagged_HeapObject> {
+    pub unsafe fn wasm_resume_data(this: *const Self) -> internal_Tagged_c3d49<WasmResumeData> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmResumeData>(
             Self::GetUntrustedData(this),
             SourceLocation::CurrentIfDebug(),
@@ -2087,7 +2035,7 @@ impl SharedFunctionInfo {
     pub unsafe fn uncompiled_data(
         this: *const Self,
         isolate: IsolateForSandbox,
-    ) -> internal_Tagged_c3d49<UncompiledData, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<UncompiledData> {
         Self::internal_GetTrustedData_IsolateForSandbox_const_219_4f84b::<
             UncompiledData,
             { kUncompiledDataTrustedPointerTag },
@@ -2097,14 +2045,12 @@ impl SharedFunctionInfo {
     #[inline]
     pub unsafe fn set_uncompiled_data(
         this: *mut Self,
-        uncompiled_data: internal_Tagged_c3d49<UncompiledData, Tagged_HeapObject>,
+        uncompiled_data: internal_Tagged_c3d49<UncompiledData>,
         mode: WriteBarrierMode,
     ) {
         Self::SetTrustedData(
             this,
-            internal_Tagged_c3d49::<ExposedTrustedObject, Tagged_HeapObject>::internal_new_T_768_2b277::<UncompiledData>(
-                uncompiled_data,
-            ),
+            <internal_Tagged_c3d49<ExposedTrustedObject>>::internal_new_T_768_2b277::<UncompiledData>(uncompiled_data),
             mode,
         );
     }
@@ -2118,7 +2064,7 @@ impl SharedFunctionInfo {
     pub unsafe fn uncompiled_data_with_preparse_data(
         this: *const Self,
         isolate: IsolateForSandbox,
-    ) -> internal_Tagged_c3d49<UncompiledDataWithPreparseData, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<UncompiledDataWithPreparseData> {
         let data = Self::uncompiled_data(this, isolate);
         // TODO(saelo): this SBXCHECK is needed because our type tags don't currently
         // support type hierarchies.
@@ -2149,6 +2095,8 @@ impl SharedFunctionInfo {
             StrongAlias::<InvalidateExternalPointerSlotsTag, bool>::base_new_T_68e01(false),
             0,
         );
+        const { assert!(size_of::<UncompiledDataWithoutPreparseData>() < size_of::<UncompiledDataWithPreparseData>()) };
+        const { assert!(size_of::<UncompiledDataWithoutPreparseData>() == size_of::<UncompiledData>()) };
         // Fill the remaining space with filler and clear slots in the trimmed area.
         let old_size = HeapObject::Size(data.op_arrow() as *const HeapObject);
         Heap::NotifyObjectSizeChange(
@@ -2162,7 +2110,7 @@ impl SharedFunctionInfo {
         HeapObject::set_map_T_Tagged_Map_ReleaseStoreTag_34::<Isolate>(
             data.op_arrow() as *mut HeapObject,
             Heap::isolate(heap),
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                 GetReadOnlyRoots().uncompiled_data_without_preparse_data_map(),
             ),
             kReleaseStore,
@@ -2176,7 +2124,7 @@ impl UncompiledData {
     pub unsafe fn InitAfterBytecodeFlush(
         this: *mut Self,
         isolate: *mut Isolate,
-        inferred_name: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        inferred_name: internal_Tagged_c3d49<String_>,
         start_position: i32,
         end_position: i32,
         gc_notify_updated_slot: *mut __Cr_function_fn_667c0,
@@ -2217,7 +2165,7 @@ impl SharedFunctionInfo {
     }
 
     #[inline]
-    pub unsafe fn inferred_name(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn inferred_name(this: *const Self) -> internal_Tagged_c3d49<String_> {
         let maybe_scope_info = Self::name_or_scope_info(this, kAcquireLoad).base;
         if IsScopeInfo(maybe_scope_info) {
             let scope_info = internal_Cast_Tagged_Object_SourceLocation_520_19179::<ScopeInfo>(
@@ -2239,7 +2187,7 @@ impl SharedFunctionInfo {
                 return UncompiledData::inferred_name(Self::uncompiled_data(this, isolate).op_arrow());
             }
         }
-        internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+        <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
             GetReadOnlyRoots().empty_string(),
         )
     }
@@ -2274,15 +2222,14 @@ impl SharedFunctionInfo {
     #[inline]
     pub unsafe fn CanDiscardCompiled(
         this: *const Self,
-        out_data: *mut internal_Tagged_351e1<Union_BytecodeArray_0e2d, Tagged_HeapObject>,
+        out_data: *mut internal_Tagged_351e1<Union_BytecodeArray_0e2d>,
     ) -> bool {
         let data = Self::GetTrustedData(this, GetCurrentIsolateForSandbox());
         // If the SFI has no trusted data, GetTrustedData() will return Smi::zero().
         if HeapObject::IsSmi::<internal_Union_e13b5<Smi, TrustedObject>>(data) {
             return false;
         }
-        let mut discardable_data =
-            internal_Tagged_351e1::<Union_BytecodeArray_0e2d, Tagged_HeapObject>::internal_new_2bde7();
+        let mut discardable_data = <internal_Tagged_351e1<Union_BytecodeArray_0e2d>>::internal_new_2bde7();
         if !TryCast_f874(data, &raw mut discardable_data) {
             return false;
         }
@@ -2315,17 +2262,17 @@ impl SharedFunctionInfo {
 
 impl SharedFunctionInfoWrapper {
     #[inline]
-    pub unsafe fn shared_info(this: *const Self) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    pub unsafe fn shared_info(this: *const Self) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         (*this).shared_info_.internal_load_const_2c95f()
     }
 
     #[inline]
     pub unsafe fn set_shared_info(
         this: *mut Self,
-        value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<SharedFunctionInfo>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_SharedFunctionInfo::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<SharedFunctionInfo>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).shared_info_,
             &raw mut (*this).base.base,
             value,
@@ -2336,17 +2283,13 @@ impl SharedFunctionInfoWrapper {
 
 impl OnHeapBasicBlockProfilerData {
     #[inline]
-    pub unsafe fn block_ids(this: *const Self) -> internal_Tagged_c3d49<ByteArray, Tagged_HeapObject> {
+    pub unsafe fn block_ids(this: *const Self) -> internal_Tagged_c3d49<ByteArray> {
         (*this).block_ids_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_block_ids(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_ByteArray::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_block_ids(this: *mut Self, value: internal_Tagged_c3d49<ByteArray>, mode: WriteBarrierMode) {
+        <TaggedMember<ByteArray>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).block_ids_,
             this as *mut HeapObject,
             value,
@@ -2355,17 +2298,13 @@ impl OnHeapBasicBlockProfilerData {
     }
 
     #[inline]
-    pub unsafe fn counts(this: *const Self) -> internal_Tagged_c3d49<ByteArray, Tagged_HeapObject> {
+    pub unsafe fn counts(this: *const Self) -> internal_Tagged_c3d49<ByteArray> {
         (*this).counts_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_counts(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_ByteArray::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_counts(this: *mut Self, value: internal_Tagged_c3d49<ByteArray>, mode: WriteBarrierMode) {
+        <TaggedMember<ByteArray>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).counts_,
             this as *mut HeapObject,
             value,
@@ -2374,17 +2313,13 @@ impl OnHeapBasicBlockProfilerData {
     }
 
     #[inline]
-    pub unsafe fn branches(this: *const Self) -> internal_Tagged_c3d49<ByteArray, Tagged_HeapObject> {
+    pub unsafe fn branches(this: *const Self) -> internal_Tagged_c3d49<ByteArray> {
         (*this).branches_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_branches(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_ByteArray::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_branches(this: *mut Self, value: internal_Tagged_c3d49<ByteArray>, mode: WriteBarrierMode) {
+        <TaggedMember<ByteArray>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).branches_,
             this as *mut HeapObject,
             value,
@@ -2393,17 +2328,13 @@ impl OnHeapBasicBlockProfilerData {
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn name(this: *const Self) -> internal_Tagged_c3d49<String_> {
         (*this).name_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_name(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_name(this: *mut Self, value: internal_Tagged_c3d49<String_>, mode: WriteBarrierMode) {
+        <TaggedMember<String_>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).name_,
             this as *mut HeapObject,
             value,
@@ -2412,17 +2343,13 @@ impl OnHeapBasicBlockProfilerData {
     }
 
     #[inline]
-    pub unsafe fn schedule(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn schedule(this: *const Self) -> internal_Tagged_c3d49<String_> {
         (*this).schedule_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_schedule(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_schedule(this: *mut Self, value: internal_Tagged_c3d49<String_>, mode: WriteBarrierMode) {
+        <TaggedMember<String_>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).schedule_,
             this as *mut HeapObject,
             value,
@@ -2431,17 +2358,13 @@ impl OnHeapBasicBlockProfilerData {
     }
 
     #[inline]
-    pub unsafe fn code(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn code(this: *const Self) -> internal_Tagged_c3d49<String_> {
         (*this).code_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_code(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_code(this: *mut Self, value: internal_Tagged_c3d49<String_>, mode: WriteBarrierMode) {
+        <TaggedMember<String_>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).code_,
             this as *mut HeapObject,
             value,
@@ -2454,7 +2377,12 @@ impl OnHeapBasicBlockProfilerData {
 
     #[inline]
     pub unsafe fn set_hash(this: *mut Self, value: Tagged_Smi) {
-        TaggedMember_Smi::store_Tagged_Smi(&raw mut (*this).hash_, this as *mut HeapObject, value, SKIP_WRITE_BARRIER);
+        <TaggedMember<Smi>>::store_Tagged_Smi(
+            &raw mut (*this).hash_,
+            this as *mut HeapObject,
+            value,
+            SKIP_WRITE_BARRIER,
+        );
     }
 }
 
@@ -2495,19 +2423,19 @@ impl SharedFunctionInfo {
     pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, unique_id: i32) {
         HeapObject::ctor(this as *mut HeapObject, AllocationWitness::roots(witness).shared_function_info_map());
         (*this).trusted_function_data_ = TrustedPointerMember::<ExposedTrustedObject>::new();
-        TaggedMember_Object::internal_ctor_Tagged_Smi_5efba(
+        <TaggedMember<Object>>::internal_ctor_Tagged_Smi_5efba(
             &raw mut (*this).untrusted_function_data_,
             Smi::internal_FromEnum_T_92_7a213(builtin::Illegal),
         );
-        TaggedMember_Union_Smi_String__ScopeInfo::internal_ctor_Tagged_Smi_111e7(
+        <TaggedMember<Union_Smi_String__ScopeInfo>>::internal_ctor_Tagged_Smi_111e7(
             &raw mut (*this).name_or_scope_info_,
             Self::kNoSharedNameSentinel,
         );
-        TaggedMember_92bb::internal_ctor_T_77_b5e59::<TheHole>(
+        <TaggedMember<Union_ScopeInfo_5fcd>>::internal_ctor_T_77_b5e59::<TheHole>(
             &raw mut (*this).outer_scope_info_or_feedback_metadata_,
             AllocationWitness::roots(witness).the_hole_value(),
         );
-        TaggedMember_HeapObject::internal_ctor_Undefined_Tagged_ReadOnly_Undefined_77_5d383(
+        <TaggedMember<HeapObject>>::internal_ctor_Undefined_Tagged_ReadOnly_Undefined_77_5d383(
             &raw mut (*this).script_,
             AllocationWitness::roots(witness).undefined_value(),
         );
@@ -2530,21 +2458,21 @@ impl SharedFunctionInfo {
     pub unsafe fn ctor_Tagged_SharedFunctionInfo(
         this: *mut Self,
         witness: *const AllocationWitness,
-        other: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        other: internal_Tagged_c3d49<Self>,
         isolate: IsolateForSandbox,
     ) {
         HeapObject::ctor(this as *mut HeapObject, AllocationWitness::roots(witness).shared_function_info_map());
         (*this).trusted_function_data_ = TrustedPointerMember::<ExposedTrustedObject>::new();
-        TaggedMember_Object::internal_ctor_Tagged_Smi_5efba(
+        <TaggedMember<Object>>::internal_ctor_Tagged_Smi_5efba(
             &raw mut (*this).untrusted_function_data_,
             Smi::internal_FromEnum_T_92_7a213(builtin::Illegal),
         );
-        TaggedMember_Union_Smi_String__ScopeInfo::internal_ctor_Tagged_Smi_111e7(
+        <TaggedMember<Union_Smi_String__ScopeInfo>>::internal_ctor_Tagged_Smi_111e7(
             &raw mut (*this).name_or_scope_info_,
             Self::kNoSharedNameSentinel,
         );
-        (*this).outer_scope_info_or_feedback_metadata_ = TaggedMember_92bb::new();
-        (*this).script_ = TaggedMember_HeapObject::new();
+        (*this).outer_scope_info_or_feedback_metadata_ = <TaggedMember<Union_ScopeInfo_5fcd>>::new();
+        (*this).script_ = <TaggedMember<HeapObject>>::new();
         (*this).length_ = 0;
         (*this).formal_parameter_count_ = JSParameterCount(0) as u16;
         (*this).function_token_offset_ = 0;
@@ -2561,14 +2489,14 @@ impl SharedFunctionInfo {
     }
 
     /// LINT.IfChange(GetSharedFunctionInfoCode)
-    pub unsafe fn GetCode(this: *const Self, isolate: *mut Isolate) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+    pub unsafe fn GetCode(this: *const Self, isolate: *mut Isolate) -> internal_Tagged_c3d49<Code> {
         if Self::HasTrustedData(this) {
             let trusted_data = Self::GetTrustedData(this, IsolateForSandbox::new_Isolate(isolate));
             if IsBytecodeArray(trusted_data.base) {
                 // Having a bytecode array means we are a compiled, interpreted function.
                 return Builtins::code(Isolate::builtins(isolate), builtin::InterpreterEntryTrampoline);
             }
-            let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+            let mut code = <internal_Tagged_c3d49<Code>>::new();
             if TryCast_Tagged_Code_ptr::<TrustedObject>(trusted_data, &raw mut code) {
                 // Having baseline Code means we are a compiled, baseline function.
                 let _cmp = CmpEQImpl_CodeKind_CodeKind(Code::kind(code.op_arrow()), code_kind::BASELINE);
@@ -2620,11 +2548,7 @@ impl SharedFunctionInfo {
 impl SharedFunctionInfo_ScriptIterator {
     // LINT.ThenChange(/src/codegen/code-stub-assembler.cc:GetSharedFunctionInfoCode)
 
-    pub unsafe fn ctor_Isolate_ptr(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn ctor_Isolate_ptr(this: *mut Self, isolate: *mut Isolate, script: internal_Tagged_c3d49<Script>) {
         Self::ctor(
             this,
             internal_handle_T_Isolate_ptr_72_3c72b::<WeakFixedArray>(Script::infos(script.op_arrow()), isolate),
@@ -2636,14 +2560,14 @@ impl SharedFunctionInfo_ScriptIterator {
         (*this).index_ = 0;
     }
 
-    pub unsafe fn Next(this: *mut Self) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    pub unsafe fn Next(this: *mut Self) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         let infos_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
             (*this).infos_.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         ));
         while (*this).index_ < infos_len {
-            let raw = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+            let raw = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                 (*this).infos_.internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 {
                     let v_1 = (*this).index_;
                     (*this).index_ = v_1.wrapping_add(1);
@@ -2665,15 +2589,11 @@ impl SharedFunctionInfo_ScriptIterator {
                 SourceLocation::CurrentIfDebug(),
             );
         }
-        internal_Tagged_c3d49::<SharedFunctionInfo, Tagged_HeapObject>::new()
+        <internal_Tagged_c3d49<SharedFunctionInfo>>::new()
     }
 
     /// Reset the iterator to run on |script|.
-    pub unsafe fn Reset(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn Reset(this: *mut Self, isolate: *mut Isolate, script: internal_Tagged_c3d49<Script>) {
         (*this).infos_ =
             internal_handle_T_Isolate_ptr_72_3c72b::<WeakFixedArray>(Script::infos(script.op_arrow()), isolate);
         (*this).index_ = 0;
@@ -2708,7 +2628,7 @@ impl SharedFunctionInfo {
             // Release-store: this SFI was just allocated and initialised; the infos()
             // array is read concurrently by
             // BackgroundMergeTask::BeginMergeInBackground.
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_ReleaseStoreTag_WriteBar_6ede2(list.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject, function_literal_id as u32, Tagged_MaybeObject::internal_new_T_674_249b7::<Self>(MakeWeak::<Self>(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this))), kReleaseStore, kDefaultMode);
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_ReleaseStoreTag_WriteBar_6ede2(list.op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, function_literal_id as u32, Tagged_MaybeObject::internal_new_T_674_249b7::<Self>(MakeWeak::<Self>(<internal_Tagged_c3d49<Self>>::new_T(this))), kReleaseStore, kDefaultMode);
         } else {
             // Remove shared function info from old script's list.
             let old_script = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
@@ -2716,8 +2636,8 @@ impl SharedFunctionInfo {
                 SourceLocation::CurrentIfDebug(),
             );
             let list = Script::infos(old_script.op_arrow());
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-                list.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+                list.op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 function_literal_id as u32,
                 Tagged_MaybeObject::internal_new_T_674_a92d7::<Undefined>(roots.undefined_value()),
                 kDefaultMode,
@@ -2730,11 +2650,7 @@ impl SharedFunctionInfo {
     /// Copy the data from another SharedFunctionInfo. Used for copying data into
     /// and out of a placeholder SharedFunctionInfo, for off-thread compilation
     /// which is not allowed to touch a main-thread-visible SharedFunctionInfo.
-    pub unsafe fn CopyFrom(
-        this: *mut Self,
-        other: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
-        isolate: IsolateForSandbox,
-    ) {
+    pub unsafe fn CopyFrom(this: *mut Self, other: internal_Tagged_c3d49<Self>, isolate: IsolateForSandbox) {
         Self::set_name_or_scope_info(
             this,
             Self::name_or_scope_info(other.op_arrow(), kAcquireLoad),
@@ -2781,7 +2697,7 @@ impl SharedFunctionInfo {
     /// All DebugInfo accessors forward to the Debug object which stores DebugInfo
     /// objects in a sidetable.
     pub unsafe fn HasDebugInfo(this: *const Self, isolate: *mut Isolate) -> bool {
-        Debug::HasDebugInfo(Isolate::debug(isolate), internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this))
+        Debug::HasDebugInfo(Isolate::debug(isolate), <internal_Tagged_c3d49<Self>>::new_T(this))
     }
 
     /// Needs to be kept in sync with Scope::UniqueIdInScript and
@@ -2802,36 +2718,33 @@ impl SharedFunctionInfo {
         Self::StartPosition(this).wrapping_add(IsDefaultConstructor(Self::kind(this)) as i32)
     }
 
-    pub unsafe fn GetDebugInfo(
-        this: *const Self,
-        isolate: *mut Isolate,
-    ) -> internal_Tagged_c3d49<DebugInfo, Tagged_HeapObject> {
-        *optional_Tagged_DebugInfo::__Cr_value_35947(&mut Debug::TryGetDebugInfo(
+    pub unsafe fn GetDebugInfo(this: *const Self, isolate: *mut Isolate) -> internal_Tagged_c3d49<DebugInfo> {
+        *__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_35947(&mut Debug::TryGetDebugInfo(
             Isolate::debug(isolate),
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
         ))
     }
 
-    pub unsafe fn TryGetDebugInfo(this: *const Self, isolate: *mut Isolate) -> optional_Tagged_DebugInfo {
-        Debug::TryGetDebugInfo(Isolate::debug(isolate), internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this))
+    pub unsafe fn TryGetDebugInfo(
+        this: *const Self,
+        isolate: *mut Isolate,
+    ) -> __Cr_optional_15d95<internal_Tagged_c3d49<DebugInfo>> {
+        Debug::TryGetDebugInfo(Isolate::debug(isolate), <internal_Tagged_c3d49<Self>>::new_T(this))
     }
 
     pub unsafe fn HasBreakInfo(this: *const Self, isolate: *mut Isolate) -> bool {
-        Debug::HasBreakInfo(Isolate::debug(isolate), internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this))
+        Debug::HasBreakInfo(Isolate::debug(isolate), <internal_Tagged_c3d49<Self>>::new_T(this))
     }
 
     pub unsafe fn BreakAtEntry(this: *const Self, isolate: *mut Isolate) -> bool {
-        Debug::BreakAtEntry(Isolate::debug(isolate), internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this))
+        Debug::BreakAtEntry(Isolate::debug(isolate), <internal_Tagged_c3d49<Self>>::new_T(this))
     }
 
     pub unsafe fn HasCoverageInfo(this: *const Self, isolate: *mut Isolate) -> bool {
-        Debug::HasCoverageInfo(Isolate::debug(isolate), internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this))
+        Debug::HasCoverageInfo(Isolate::debug(isolate), <internal_Tagged_c3d49<Self>>::new_T(this))
     }
 
-    pub unsafe fn GetCoverageInfo(
-        this: *const Self,
-        isolate: *mut Isolate,
-    ) -> internal_Tagged_c3d49<CoverageInfo, Tagged_HeapObject> {
+    pub unsafe fn GetCoverageInfo(this: *const Self, isolate: *mut Isolate) -> internal_Tagged_c3d49<CoverageInfo> {
         internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<CoverageInfo, Undefined>, CoverageInfo>(
             DebugInfo::coverage_info(Self::GetDebugInfo(this, isolate).op_arrow()),
             SourceLocation::CurrentIfDebug(),
@@ -2967,9 +2880,9 @@ impl SharedFunctionInfo {
                 // task of decompiling.
                 Self::set_raw_outer_scope_info_or_feedback_metadata(
                     this,
-                    internal_Tagged_351e1::<Union_ScopeInfo_5fcd, Tagged_HeapObject>::internal_new_T_674_418ab::<
-                        ScopeInfo,
-                    >(outer_scope_info),
+                    <internal_Tagged_351e1<Union_ScopeInfo_5fcd>>::internal_new_T_674_418ab::<ScopeInfo>(
+                        outer_scope_info,
+                    ),
                     UPDATE_WRITE_BARRIER,
                 );
                 __Cr_function_fn_667c0::__Cr_call_T_T_T_const_7be6d(
@@ -2986,7 +2899,7 @@ impl SharedFunctionInfo {
                 // task of decompiling.
                 Self::set_raw_outer_scope_info_or_feedback_metadata(
                     this,
-                    internal_Tagged_351e1::<Union_ScopeInfo_5fcd, Tagged_HeapObject>::internal_new_T_674_75701::<TheHole>(
+                    <internal_Tagged_351e1<Union_ScopeInfo_5fcd>>::internal_new_T_674_75701::<TheHole>(
                         ReadOnlyRoots::new_Isolate_ptr(isolate).the_hole_value(),
                     ),
                     UPDATE_WRITE_BARRIER,
@@ -3044,9 +2957,9 @@ impl SharedFunctionInfo {
             // checks, since we're performing the unusual task of decompiling.
             Self::SetTrustedData(
                 shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                internal_Tagged_c3d49::<ExposedTrustedObject, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                    UncompiledData,
-                >(data.ToHandleChecked().internal_op_deref_const_6bcd5()),
+                <internal_Tagged_c3d49<ExposedTrustedObject>>::internal_new_T_768_2b277::<UncompiledData>(
+                    data.ToHandleChecked().internal_op_deref_const_6bcd5(),
+                ),
                 UPDATE_WRITE_BARRIER,
             );
         }
@@ -3142,9 +3055,9 @@ impl SharedFunctionInfo {
                 builder,
                 DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
                     internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             args.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const TaggedArrayBase_FixedArray_Object,
+                                as *const TaggedArrayBase<FixedArray, Object>,
                             i,
                         ),
                         SourceLocation::CurrentIfDebug(),
@@ -3233,10 +3146,7 @@ impl SharedFunctionInfo {
         Logger::CodeDisableOptEvent(
             Isolate::logger(isolate),
             internal_direct_handle_T_Isolate_ptr_140_6c2a3::<AbstractCode>(Self::abstract_code(this, isolate), isolate),
-            internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Self>(
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
-                isolate,
-            ),
+            internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Self>(<internal_Tagged_c3d49<Self>>::new_T(this), isolate),
         );
         if (*v8_flags.p()).trace_opt.to_bool() {
             let mut scope = CodeTracer_Scope::new(Isolate::GetCodeTracer(isolate));
@@ -3474,6 +3384,7 @@ impl SharedFunctionInfo {
     pub unsafe fn UpdateExpectedNofPropertiesFromEstimate(this: *mut Self, literal: *mut FunctionLiteral) {
         // Limit actual estimate to fit in a 8 bit field, we will never allocate
         // more than this in any case.
+        const { assert!(JSObject::kMaxInObjectProperties <= kMaxUInt8) };
         let estimate = Self::get_property_estimate_from_literal(this, literal) as i32;
         Self::set_expected_nof_properties(this, estimate.min(kMaxUInt8) as u8);
     }
@@ -3490,6 +3401,7 @@ impl SharedFunctionInfo {
         }
         // Limit actual estimate to fit in a 8 bit field, we will never allocate
         // more than this in any case.
+        const { assert!(JSObject::kMaxInObjectProperties <= kMaxUInt8) };
         estimate = estimate.min(kMaxUInt8);
         Self::set_expected_nof_properties(this, estimate as u8);
         Self::set_are_properties_final(this, true);
@@ -3510,7 +3422,7 @@ impl SharedFunctionInfo {
     }
 
     pub unsafe fn StartPosition(this: *const Self) -> i32 {
-        let mut info = internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new();
+        let mut info = <internal_Tagged_c3d49<ScopeInfo>>::new();
         if TryCast_ScopeInfo_651f(Self::name_or_scope_info(this, kAcquireLoad), &raw mut info) {
             return ScopeInfo::StartPosition(info.op_arrow());
         }
@@ -3548,7 +3460,7 @@ impl SharedFunctionInfo {
     }
 
     pub unsafe fn EndPosition(this: *const Self) -> i32 {
-        let mut info = internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new();
+        let mut info = <internal_Tagged_c3d49<ScopeInfo>>::new();
         if TryCast_ScopeInfo_651f(Self::name_or_scope_info(this, kAcquireLoad), &raw mut info) {
             return ScopeInfo::EndPosition(info.op_arrow());
         }
@@ -3663,10 +3575,7 @@ impl SharedFunctionInfo {
 
     /// Removes the debug bytecode and restores the original bytecode to be
     /// returned by following calls to GetActiveBytecodeArray.
-    pub unsafe fn UninstallDebugBytecode(
-        shared: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
-        isolate: *mut Isolate,
-    ) {
+    pub unsafe fn UninstallDebugBytecode(shared: internal_Tagged_c3d49<Self>, isolate: *mut Isolate) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(Isolate::shared_function_info_access(isolate)));
         let debug_info = Self::GetDebugInfo(shared.op_arrow(), isolate);
         let original_bytecode_array = DebugInfo::OriginalBytecodeArray(debug_info.op_arrow(), isolate);
@@ -3679,7 +3588,7 @@ impl SharedFunctionInfo {
         DebugInfo::clear_debug_bytecode_array(debug_info.op_arrow());
     }
 
-    pub unsafe fn EnsureOldForTesting(sfi: internal_Tagged_c3d49<Self, Tagged_HeapObject>) {
+    pub unsafe fn EnsureOldForTesting(sfi: internal_Tagged_c3d49<Self>) {
         Self::set_age(sfi.op_arrow(), Self::kMaxAge);
     }
 }
@@ -3746,16 +3655,15 @@ impl PreparseData {
     pub unsafe fn data_const(this: *const Self) -> *const u8 { Self::data_and_children_const(this) as *const u8 }
 
     #[inline]
-    pub unsafe fn children(this: *mut Self) -> *mut TaggedMember_PreparseData {
+    pub unsafe fn children(this: *mut Self) -> *mut TaggedMember<Self> {
         (Self::data_and_children(this) as *mut i8).offset(Self::ChildrenOffsetInData(Self::data_length(this)) as isize)
-            as *mut TaggedMember_PreparseData
+            as *mut TaggedMember<Self>
     }
 
     #[inline]
-    pub unsafe fn children_const(this: *const Self) -> *const TaggedMember_PreparseData {
+    pub unsafe fn children_const(this: *const Self) -> *const TaggedMember<Self> {
         (Self::data_and_children_const(this) as *const i8)
-            .offset(Self::ChildrenOffsetInData(Self::data_length(this)) as isize)
-            as *const TaggedMember_PreparseData
+            .offset(Self::ChildrenOffsetInData(Self::data_length(this)) as isize) as *const TaggedMember<Self>
     }
 
     #[inline]
@@ -3774,7 +3682,7 @@ impl PreparseData {
 #[derive(Clone, Copy)]
 pub struct UncompiledData {
     pub base: ExposedTrustedObject,
-    pub inferred_name_: TaggedMember_String_,
+    pub inferred_name_: TaggedMember<String_>,
     pub start_position_: i32,
     pub end_position_: i32,
 }
@@ -3803,7 +3711,7 @@ pub struct UncompiledDataWithoutPreparseData {
 #[derive(Clone, Copy)]
 pub struct UncompiledDataWithPreparseData {
     pub base: UncompiledData,
-    pub preparse_data_: TaggedMember_PreparseData,
+    pub preparse_data_: TaggedMember<PreparseData>,
 }
 
 #[repr(C)]
@@ -3862,11 +3770,11 @@ pub struct SharedFunctionInfo {
     /// Set the function data to the "illegal" builtin by default. Ideally we'd use
     /// some sort of "uninitialized" marker here, but it's cheaper to use a valid
     /// builtin and avoid having to do uninitialized checks elsewhere.
-    pub untrusted_function_data_: TaggedMember_Object,
+    pub untrusted_function_data_: TaggedMember<Object>,
     /// Set the name to the no-name sentinel, this can be updated later.
-    pub name_or_scope_info_: TaggedMember_Union_Smi_String__ScopeInfo,
-    pub outer_scope_info_or_feedback_metadata_: TaggedMember_92bb,
-    pub script_: TaggedMember_HeapObject,
+    pub name_or_scope_info_: TaggedMember<Union_Smi_String__ScopeInfo>,
+    pub outer_scope_info_or_feedback_metadata_: TaggedMember<Union_ScopeInfo_5fcd>,
+    pub script_: TaggedMember<HeapObject>,
     pub length_: u16,
     pub formal_parameter_count_: u16,
     pub function_token_offset_: u16,
@@ -3880,6 +3788,8 @@ pub struct SharedFunctionInfo {
     pub age_: atomic_u16,
     pub feedback_slot_: atomic_u16,
 }
+const _: () =
+    assert!(SharedFunctionInfo::kMaximumFunctionTokenOffset + 1 == SharedFunctionInfo::kFunctionTokenOutOfRange as i32);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4001,13 +3911,13 @@ pub struct SharedFunctionInfo_BytecodeArrays {
 
 impl SharedFunctionInfo_BytecodeArrays {
     #[inline(always)]
-    pub unsafe fn original(&self) -> *mut internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject> {
-        &raw const *self as *mut internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>
+    pub unsafe fn original(&self) -> *mut internal_Tagged_c3d49<BytecodeArray> {
+        &raw const *self as *mut internal_Tagged_c3d49<BytecodeArray>
     }
 
     #[inline(always)]
-    pub unsafe fn active(&self) -> *mut internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject> {
-        (&raw const *self as *mut u8).add(8) as *mut internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>
+    pub unsafe fn active(&self) -> *mut internal_Tagged_c3d49<BytecodeArray> {
+        (&raw const *self as *mut u8).add(8) as *mut internal_Tagged_c3d49<BytecodeArray>
     }
 }
 
@@ -4054,7 +3964,7 @@ impl SharedFunctionInfo {
 #[derive(Clone, Copy)]
 pub struct SharedFunctionInfoWrapper {
     pub base: TrustedObject,
-    pub shared_info_: TaggedMember_SharedFunctionInfo,
+    pub shared_info_: TaggedMember<SharedFunctionInfo>,
 }
 
 impl SharedFunctionInfoWrapper {
@@ -4065,13 +3975,13 @@ impl SharedFunctionInfoWrapper {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourceCodeOf {
-    pub value: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    pub value: internal_Tagged_c3d49<SharedFunctionInfo>,
     pub max_length: i32,
 }
 
 impl SourceCodeOf {
     #[inline]
-    pub unsafe fn new(v: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>, max: i32) -> Self {
+    pub unsafe fn new(v: internal_Tagged_c3d49<SharedFunctionInfo>, max: i32) -> Self {
         Self { value: v, max_length: max }
     }
 }
@@ -4115,13 +4025,13 @@ pub struct IsBaselineCompiledScope {
 #[derive(Clone, Copy)]
 pub struct OnHeapBasicBlockProfilerData {
     pub base: HeapObject,
-    pub block_ids_: TaggedMember_ByteArray,
-    pub counts_: TaggedMember_ByteArray,
-    pub branches_: TaggedMember_ByteArray,
-    pub name_: TaggedMember_String_,
-    pub schedule_: TaggedMember_String_,
-    pub code_: TaggedMember_String_,
-    pub hash_: TaggedMember_Smi,
+    pub block_ids_: TaggedMember<ByteArray>,
+    pub counts_: TaggedMember<ByteArray>,
+    pub branches_: TaggedMember<ByteArray>,
+    pub name_: TaggedMember<String_>,
+    pub schedule_: TaggedMember<String_>,
+    pub code_: TaggedMember<String_>,
+    pub hash_: TaggedMember<Smi>,
 }
 
 impl OnHeapBasicBlockProfilerData {

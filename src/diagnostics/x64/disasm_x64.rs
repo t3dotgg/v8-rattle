@@ -29,10 +29,10 @@ pub const BYTE_SIZE_OPERAND_FLAG: OperandType = 4;
 pub const BYTE_REG_OPER_OP_ORDER: OperandType = REG_OPER_OP_ORDER | BYTE_SIZE_OPERAND_FLAG;
 pub const BYTE_OPER_REG_OP_ORDER: OperandType = OPER_REG_OP_ORDER | BYTE_SIZE_OPERAND_FLAG;
 /// XMM registers/operands can be mixed with normal operands.
-pub const OPER_XMMREG_OP_ORDER: OperandType = 7;
-pub const XMMREG_OPER_OP_ORDER: OperandType = 8;
-pub const XMMREG_XMMOPER_OP_ORDER: OperandType = 9;
-pub const XMMOPER_XMMREG_OP_ORDER: OperandType = 10;
+pub const OPER_XMMREG_OP_ORDER: OperandType = BYTE_OPER_REG_OP_ORDER + 1;
+pub const XMMREG_OPER_OP_ORDER: OperandType = OPER_XMMREG_OP_ORDER + 1;
+pub const XMMREG_XMMOPER_OP_ORDER: OperandType = XMMREG_OPER_OP_ORDER + 1;
+pub const XMMOPER_XMMREG_OP_ORDER: OperandType = XMMREG_XMMOPER_OP_ORDER + 1;
 
 /// ------------------------------------------------------------------
 /// Tables
@@ -913,11 +913,8 @@ impl DisassemblerX64 {
             base_VectorOf_T_256_59981::<i8, 128>(&raw mut (*this).tmp_buffer_).op_add((*this).tmp_buffer_pos_ as usize);
         let mut args = rt::room!([__va_list_tag; 1]);
         rt::va_start(&raw mut args as *mut rt::VaList, va_);
-        let result = VSNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buf),
-            format,
-            &raw mut args as *mut __va_list_tag,
-        );
+        let result =
+            VSNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buf), format, &raw mut args as *mut __va_list_tag);
         (*this).tmp_buffer_pos_ = (*this).tmp_buffer_pos_.wrapping_add(result as u32);
     }
 
@@ -6402,7 +6399,7 @@ impl DisassemblerX64 {
         let mut bp = instr;
         while bp < data {
             outp = outp.wrapping_add(SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(out_buffer.op_add(outp as usize)),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(out_buffer.op_add(outp as usize)),
                 c"%02x".as_ptr(),
                 rt::va!(*bp as i32),
             ));
@@ -6412,13 +6409,13 @@ impl DisassemblerX64 {
         // 10-byte mov is (probably) the largest we emit.
         while outp < 20 {
             outp = outp.wrapping_add(SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(out_buffer.op_add(outp as usize)),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(out_buffer.op_add(outp as usize)),
                 c"  ".as_ptr(),
                 rt::va!(),
             ));
         }
         outp = outp.wrapping_add(SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(out_buffer.op_add(outp as usize)),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(out_buffer.op_add(outp as usize)),
             c" %s".as_ptr(),
             rt::va!(__Cr_array_b7f31::<i8, 128>::data(&raw mut (*this).tmp_buffer_)),
         ));
@@ -6574,7 +6571,7 @@ pub static zmm_regs: rt::Const<[*const i8; 32]> = rt::Const::new([
 impl NameConverter {
     pub unsafe fn NameOfAddress(this: *const Self, addr: *mut u8) -> *const i8 {
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<128>(&raw mut (*(this as *mut Self)).tmp_buffer_),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<128>(&raw mut (*(this as *mut Self)).tmp_buffer_),
             c"%p".as_ptr(),
             rt::va!(addr as *mut rt::c_void),
         );

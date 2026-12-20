@@ -11,7 +11,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_c7e7, unique_ptr_c8fc,
 };
 use crate::lib::__vector::vector::vector_JsType;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::vlq::{VLQDecode, VLQDecodeUnsigned_u8_ptr, VLQEncodeUnsigned_allocator_u8};
 use crate::test_::unittests::copies::src::base::vlq::VLQEncode_allocator_u8;
@@ -277,11 +277,11 @@ pub static VLQ_Unsigned_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zer
 
 pub unsafe fn start_VLQ_Unsigned_Test_test_info_() {
     *VLQ_Unsigned_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_97e7);
-        string::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Unsigned".as_ptr(),
@@ -291,7 +291,7 @@ pub unsafe fn start_VLQ_Unsigned_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -382,11 +382,11 @@ pub static VLQ_Positive_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zer
 
 pub unsafe fn start_VLQ_Positive_Test_test_info_() {
     *VLQ_Positive_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8bc4);
-        string::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Positive".as_ptr(),
@@ -396,7 +396,7 @@ pub unsafe fn start_VLQ_Positive_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -486,11 +486,11 @@ pub static VLQ_Negative_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zer
 
 pub unsafe fn start_VLQ_Negative_Test_test_info_() {
     *VLQ_Negative_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c8fc);
-        string::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Negative".as_ptr(),
@@ -500,7 +500,7 @@ pub unsafe fn start_VLQ_Negative_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -592,11 +592,11 @@ pub static VLQ_LimitsUnsigned_Test_test_info_: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_VLQ_LimitsUnsigned_Test_test_info_() {
     *VLQ_LimitsUnsigned_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c7e7);
-        string::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LimitsUnsigned".as_ptr(),
@@ -606,7 +606,7 @@ pub unsafe fn start_VLQ_LimitsUnsigned_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -707,11 +707,11 @@ pub static VLQ_LimitsSigned_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_VLQ_LimitsSigned_Test_test_info_() {
     *VLQ_LimitsSigned_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9451);
-        string::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LimitsSigned".as_ptr(),
@@ -721,7 +721,7 @@ pub unsafe fn start_VLQ_LimitsSigned_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -813,11 +813,11 @@ pub static VLQ_Random_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroe
 
 pub unsafe fn start_VLQ_Random_Test_test_info_() {
     *VLQ_Random_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_TestFactoryImpl_VLQ_Random_Test);
-        string::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VLQ".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Random".as_ptr(),
@@ -827,7 +827,7 @@ pub unsafe fn start_VLQ_Random_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/vlq-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

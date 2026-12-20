@@ -4,7 +4,7 @@
 //
 // From src/heap/base/incremental-marking-schedule.cc, src/heap/base/incremental-marking-schedule.h
 
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__memory::unique_ptr::unique_ptr_IncrementalMarkingSchedule;
 use crate::lib::__optional::optional::{__Cr___optional_destruct_base_48189, __Cr_optional_15d95};
@@ -33,8 +33,7 @@ impl IncrementalMarkingSchedule {
     pub unsafe fn ctor(this: *mut Self, min_marked_bytes_per_step: usize, predictable_schedule: bool) {
         (*this).incremental_marking_start_time_ = TimeTicks::new();
         (*this).mutator_thread_marked_bytes_ = 0;
-        (*this).concurrently_marked_bytes_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).concurrently_marked_bytes_ = atomic_usize::__Cr_new_T_c444d(0);
         (*this).last_estimated_live_bytes_ = 0;
         (*this).ephemeron_pairs_flushing_ratio_target_ = 0.25;
         (*this).current_step_ = IncrementalMarkingSchedule_StepInfo::new();
@@ -96,7 +95,7 @@ impl IncrementalMarkingSchedule {
     /// Returns the reported concurrently marked bytes. Only as accurate as
     /// `AddConcurrentlyMarkedBytes()` is.
     pub unsafe fn GetConcurrentlyMarkedBytes(this: *const Self) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).concurrently_marked_bytes_.base.base,
             memory_order_relaxed,
         )
@@ -220,7 +219,7 @@ impl IncrementalMarkingSchedule {
 pub struct IncrementalMarkingSchedule {
     pub incremental_marking_start_time_: TimeTicks,
     pub mutator_thread_marked_bytes_: usize,
-    pub concurrently_marked_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub concurrently_marked_bytes_: atomic_usize,
     pub last_estimated_live_bytes_: usize,
     pub ephemeron_pairs_flushing_ratio_target_: f64,
     pub current_step_: IncrementalMarkingSchedule_StepInfo,

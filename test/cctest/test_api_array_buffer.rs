@@ -31,7 +31,7 @@ use crate::include::v8_typed_array::{
     Uint8ClampedArray,
 };
 use crate::include::v8_value::Value;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
 use crate::lib::__memory::shared_ptr::{shared_ptr, weak_ptr};
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_BackingStore_0847e, unique_ptr_Allocator};
@@ -100,7 +100,7 @@ pub unsafe fn CheckIsDetached(ta: Local<TypedArray>) {
 pub unsafe fn CheckIsTypedArrayVarDetached(name: *const i8) {
     rt::local!(source, __Cr_array_b7f31<i8, 1024>);
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(source),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(source),
         c"%s.byteLength == 0 && %s.byteOffset == 0 && %s.length == 0".as_ptr(),
         rt::va!(name, name, name),
     );
@@ -344,7 +344,7 @@ pub unsafe fn CreateAndCheck_Uint8ClampedArray_1(
     ta
 }
 
-pub unsafe fn Externalize(ab: Local<ArrayBuffer>) -> shared_ptr<BackingStore, *mut BackingStore> {
+pub unsafe fn Externalize(ab: Local<ArrayBuffer>) -> shared_ptr<BackingStore> {
     let mut backing_store =
         ArrayBufferBase::GetBackingStore(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase);
     let _backing_store = rt::guard(&raw mut backing_store);
@@ -352,9 +352,7 @@ pub unsafe fn Externalize(ab: Local<ArrayBuffer>) -> shared_ptr<BackingStore, *m
     backing_store
 }
 
-pub unsafe fn Externalize_Local_SharedArrayBuffer(
-    ab: Local<SharedArrayBuffer>,
-) -> shared_ptr<BackingStore, *mut BackingStore> {
+pub unsafe fn Externalize_Local_SharedArrayBuffer(ab: Local<SharedArrayBuffer>) -> shared_ptr<BackingStore> {
     let mut backing_store =
         ArrayBufferBase::GetBackingStore(Local::<SharedArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase);
     let _backing_store = rt::guard(&raw mut backing_store);
@@ -694,7 +692,7 @@ pub unsafe fn start_register_test_ArrayBuffer_MaxSize() {
 pub struct TotalAllocator {
     pub base: ArrayBuffer_Allocator,
     pub limit_: usize,
-    pub remaining_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub remaining_: atomic_usize,
     pub underlying_allocator_: *mut ArrayBuffer_Allocator,
 }
 
@@ -738,7 +736,7 @@ impl TotalAllocator {
         let mut this = Self {
             base: ArrayBuffer_Allocator::new(),
             limit_: limit,
-            remaining_: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(limit),
+            remaining_: atomic_usize::__Cr_new_T_c444d(limit),
             underlying_allocator_: ArrayBuffer_Allocator::NewDefaultAllocator(),
         };
         this.base.vptr = &raw const TotalAllocator_VTABLE.0.0.slots as *const rt::Table;
@@ -748,7 +746,7 @@ impl TotalAllocator {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         rt::check!(
-            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).remaining_.base.base,
                 memory_order_seq_cst
             ) == (*this).limit_,
@@ -766,7 +764,7 @@ impl TotalAllocator {
     #[inline]
     pub unsafe fn Allocate(this: *mut Self, length: usize) -> *mut rt::c_void {
         if length
-            > __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            > <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).remaining_.base.base,
                 memory_order_seq_cst,
             )
@@ -783,7 +781,7 @@ impl TotalAllocator {
     #[inline]
     pub unsafe fn AllocateUninitialized(this: *mut Self, length: usize) -> *mut rt::c_void {
         if length
-            > __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            > <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).remaining_.base.base,
                 memory_order_seq_cst,
             )
@@ -813,12 +811,12 @@ impl TotalAllocator {
     #[inline]
     pub unsafe fn Update(this: *mut Self, difference: isize) {
         loop {
-            let mut previous = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            let mut previous = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).remaining_.base.base,
                 memory_order_seq_cst,
             );
             let next = previous.wrapping_add(difference as usize);
-            let success = __atomic_base_usize_0::compare_exchange_weak(
+            let success = <__Cr___atomic_base_65f19<usize>>::compare_exchange_weak(
                 &raw mut (*this).remaining_.base.base,
                 &raw mut previous,
                 next,
@@ -1146,7 +1144,7 @@ pub unsafe fn TestArrayBuffer_DetachingApi() {
         ArrayBufferView::ByteLength(Local::<DataView>::op_arrow(&raw const dv) as *mut ArrayBufferView),
     );
     rt::check!(_cmp, V8_Fatal, c"1023 == dv->ByteLength()");
-    &mut rt::scoped(Externalize(buffer)).0 as *mut shared_ptr<BackingStore, *mut BackingStore>;
+    &mut rt::scoped(Externalize(buffer)).0 as *mut shared_ptr<BackingStore>;
     ArrayBuffer::Detach_Local_Value(Local::<ArrayBuffer>::op_arrow(&raw const buffer), Local::<Value>::new()).Check();
     let _cmp = CmpEQImpl_i32_usize(
         0,
@@ -1205,7 +1203,7 @@ pub unsafe fn TestArrayBuffer_DetachingScript() {
     CompileRun(c"var ab = new ArrayBuffer(1024);var u8a = new Uint8Array(ab, 1, 1023);var u8c = new Uint8ClampedArray(ab, 1, 1023);var i8a = new Int8Array(ab, 1, 1023);var u16a = new Uint16Array(ab, 2, 511);var i16a = new Int16Array(ab, 2, 511);var u32a = new Uint32Array(ab, 4, 255);var i32a = new Int32Array(ab, 4, 255);var f32a = new Float32Array(ab, 4, 255);var f64a = new Float64Array(ab, 8, 127);var dv = new DataView(ab, 1, 1023);".as_ptr());
     let ab = CompileRun(c"ab".as_ptr()).v8_As_const_432_fa655::<ArrayBuffer>();
     let dv = CompileRun(c"dv".as_ptr()).v8_As_const_432_fa655::<DataView>();
-    &mut rt::scoped(Externalize(ab)).0 as *mut shared_ptr<BackingStore, *mut BackingStore>;
+    &mut rt::scoped(Externalize(ab)).0 as *mut shared_ptr<BackingStore>;
     ArrayBuffer::Detach_Local_Value(Local::<ArrayBuffer>::op_arrow(&raw const ab), Local::<Value>::new()).Check();
     let _cmp = CmpEQImpl_i32_usize(
         0,
@@ -1689,10 +1687,7 @@ pub unsafe fn TestSkipArrayBufferBackingStoreDuringGC() {
     );
     let _backing_store = rt::guard(&raw mut backing_store);
     // Create ArrayBuffer with pointer-that-cannot-be-visited in the backing store
-    let ab = ArrayBuffer::New(
-        isolate,
-        shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(&raw mut backing_store),
-    );
+    let ab = ArrayBuffer::New(isolate, <shared_ptr<BackingStore>>::new_BackingStore_1b9f(&raw mut backing_store));
     // Should not crash
     EmptyNewSpaceUsingGC(CcTest::heap());
     InvokeMajorGC(CcTest::heap());
@@ -1788,10 +1783,7 @@ pub unsafe fn TestSkipArrayBufferDuringScavenge() {
     let _backing_store = rt::guard(&raw mut backing_store);
     InvokeMinorGC(CcTest::heap());
     // Create ArrayBuffer with pointer-that-cannot-be-visited in the backing store
-    let ab = ArrayBuffer::New(
-        isolate,
-        shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(&raw mut backing_store),
-    );
+    let ab = ArrayBuffer::New(isolate, <shared_ptr<BackingStore>>::new_BackingStore_1b9f(&raw mut backing_store));
     // Should not crash,
     // i.e. backing store pointer should not be treated as a heap object pointer
     EmptyNewSpaceUsingGC(CcTest::heap());
@@ -1910,7 +1902,7 @@ pub unsafe fn TestArrayBuffer_NewBackingStore() {
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut backing_store = shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(
+    let mut backing_store = <shared_ptr<BackingStore>>::new_BackingStore_1b9f(
         &mut rt::scoped(ArrayBuffer::NewBackingStore_Isolate_ptr(
             isolate,
             100,
@@ -1926,7 +1918,7 @@ pub unsafe fn TestArrayBuffer_NewBackingStore() {
         V8_Fatal,
         c"!backing_store->IsResizableByUserJavaScript()"
     );
-    let ab = ArrayBuffer::New(isolate, shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_d58d3(backing_store));
+    let ab = ArrayBuffer::New(isolate, <shared_ptr<BackingStore>>::__Cr_new_T_d58d3(backing_store));
     let _cmp = base_CmpEQImpl_T_T_424_5d25d::<BackingStore>(
         backing_store.get(),
         rt::scoped(ArrayBufferBase::GetBackingStore(
@@ -1980,7 +1972,7 @@ pub unsafe fn TestArrayBuffer_NewResizableBackingStore() {
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut backing_store = shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(
+    let mut backing_store = <shared_ptr<BackingStore>>::new_BackingStore_1b9f(
         &mut rt::scoped(ArrayBuffer::NewResizableBackingStore(32, 1024)).0,
     );
     let _backing_store = rt::guard(&raw mut backing_store);
@@ -1992,7 +1984,7 @@ pub unsafe fn TestArrayBuffer_NewResizableBackingStore() {
     );
     let _cmp = CmpEQImpl_i32_usize(1024, BackingStore::MaxByteLength(backing_store.op_arrow()));
     rt::check!(_cmp, V8_Fatal, c"1024 == backing_store->MaxByteLength()");
-    let ab = ArrayBuffer::New(isolate, shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_d58d3(backing_store));
+    let ab = ArrayBuffer::New(isolate, <shared_ptr<BackingStore>>::__Cr_new_T_d58d3(backing_store));
     let _cmp = base_CmpEQImpl_T_T_424_5d25d::<BackingStore>(
         backing_store.get(),
         rt::scoped(ArrayBufferBase::GetBackingStore(
@@ -2051,7 +2043,7 @@ pub unsafe fn TestSharedArrayBuffer_NewBackingStore() {
     let _env = rt::guard(env);
     let isolate = LocalContext::isolate(env);
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
-    let mut backing_store = shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(
+    let mut backing_store = <shared_ptr<BackingStore>>::new_BackingStore_1b9f(
         &mut rt::scoped(SharedArrayBuffer::NewBackingStore_Isolate_ptr(
             isolate,
             100,
@@ -2067,8 +2059,7 @@ pub unsafe fn TestSharedArrayBuffer_NewBackingStore() {
         V8_Fatal,
         c"!backing_store->IsResizableByUserJavaScript()"
     );
-    let ab =
-        SharedArrayBuffer::New(isolate, shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_d58d3(backing_store));
+    let ab = SharedArrayBuffer::New(isolate, <shared_ptr<BackingStore>>::__Cr_new_T_d58d3(backing_store));
     let _cmp = base_CmpEQImpl_T_T_424_5d25d::<BackingStore>(
         backing_store.get(),
         rt::scoped(ArrayBufferBase::GetBackingStore(
@@ -2314,10 +2305,7 @@ pub unsafe fn TestArrayBuffer_NewBackingStore_EmptyDeleter() {
     let _backing_store = rt::guard(&raw mut backing_store);
     let external_memory_before =
         ExternalMemoryAccounter::GetTotalAmountOfExternalAllocatedMemoryForTesting(isolate) as usize;
-    ArrayBuffer::New(
-        isolate,
-        shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(&raw mut backing_store),
-    );
+    ArrayBuffer::New(isolate, <shared_ptr<BackingStore>>::new_BackingStore_1b9f(&raw mut backing_store));
     let external_memory_after =
         ExternalMemoryAccounter::GetTotalAmountOfExternalAllocatedMemoryForTesting(isolate) as usize;
     // The ArrayBuffer constructor does not increase the external memory counter.
@@ -2367,10 +2355,7 @@ pub unsafe fn TestSharedArrayBuffer_NewBackingStore_EmptyDeleter() {
     let _backing_store = rt::guard(&raw mut backing_store);
     let external_memory_before =
         ExternalMemoryAccounter::GetTotalAmountOfExternalAllocatedMemoryForTesting(isolate) as usize;
-    SharedArrayBuffer::New(
-        isolate,
-        shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(&raw mut backing_store),
-    );
+    SharedArrayBuffer::New(isolate, <shared_ptr<BackingStore>>::new_BackingStore_1b9f(&raw mut backing_store));
     let external_memory_after =
         ExternalMemoryAccounter::GetTotalAmountOfExternalAllocatedMemoryForTesting(isolate) as usize;
     // The SharedArrayBuffer constructor does not increase the external memory
@@ -2559,10 +2544,7 @@ pub unsafe fn TestArrayBuffer_NewBackingStore_NullData() {
         std::ptr::null_mut::<rt::c_void>(),
     );
     let _backing_store = rt::guard(&raw mut backing_store);
-    let buffer = ArrayBuffer::New(
-        isolate,
-        shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(&raw mut backing_store),
-    );
+    let buffer = ArrayBuffer::New(isolate, <shared_ptr<BackingStore>>::new_BackingStore_1b9f(&raw mut backing_store));
     rt::check!(
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
             Local::<Object>::op_arrow(&Context::Global(LocalContext::op_arrow(env))),
@@ -2700,16 +2682,14 @@ pub unsafe fn TestBackingStore_HoldAllocatorAlive_UntilIsolateShutdown() {
     rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
-    shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::op_assign_466::<DummyAllocator>(
+    <shared_ptr<ArrayBuffer_Allocator>>::op_assign_466::<DummyAllocator>(
         &raw mut (*create_params).array_buffer_allocator_shared,
         allocator,
     );
     let isolate = Isolate::New(create_params);
     Isolate::Enter(isolate);
-    shared_ptr::<DummyAllocator, *mut DummyAllocator>::reset(&raw mut allocator);
-    shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::reset(
-        &raw mut (*create_params).array_buffer_allocator_shared,
-    );
+    <shared_ptr<DummyAllocator>>::reset(&raw mut allocator);
+    <shared_ptr<ArrayBuffer_Allocator>>::reset(&raw mut (*create_params).array_buffer_allocator_shared);
     rt::check!(!allocator_weak.expired(), V8_Fatal, c"!allocator_weak.expired()");
     let _cmp = CmpEQImpl_usize_i32(
         DummyAllocator::allocation_count(
@@ -2779,16 +2759,14 @@ pub unsafe fn TestBackingStore_HoldAllocatorAlive_AfterIsolateShutdown() {
     rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
-    shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::op_assign_466::<DummyAllocator>(
+    <shared_ptr<ArrayBuffer_Allocator>>::op_assign_466::<DummyAllocator>(
         &raw mut (*create_params).array_buffer_allocator_shared,
         allocator,
     );
     let isolate = Isolate::New(create_params);
     Isolate::Enter(isolate);
-    shared_ptr::<DummyAllocator, *mut DummyAllocator>::reset(&raw mut allocator);
-    shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::reset(
-        &raw mut (*create_params).array_buffer_allocator_shared,
-    );
+    <shared_ptr<DummyAllocator>>::reset(&raw mut allocator);
+    <shared_ptr<ArrayBuffer_Allocator>>::reset(&raw mut (*create_params).array_buffer_allocator_shared);
     rt::check!(!allocator_weak.expired(), V8_Fatal, c"!allocator_weak.expired()");
     let _cmp = CmpEQImpl_usize_i32(
         DummyAllocator::allocation_count(
@@ -2797,7 +2775,7 @@ pub unsafe fn TestBackingStore_HoldAllocatorAlive_AfterIsolateShutdown() {
         0,
     );
     rt::check!(_cmp, V8_Fatal, c"allocator_weak.lock()->allocation_count() == 0");
-    let mut backing_store = shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_2f63b();
+    let mut backing_store = <shared_ptr<BackingStore>>::__Cr_new_2f63b();
     let _backing_store = rt::guard(&raw mut backing_store);
     {
         // Create an ArrayBuffer and do not garbage collect it. This should make
@@ -2819,7 +2797,7 @@ pub unsafe fn TestBackingStore_HoldAllocatorAlive_AfterIsolateShutdown() {
         );
         let _context_scope = rt::guard(context_scope);
         let ab = ArrayBuffer::New_usize(isolate, 8, backing_store_initialization_mode::kZeroInitialized);
-        shared_ptr::<BackingStore, *mut BackingStore>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<BackingStore>>::__Cr_op_assign_T_9eac1(
             &raw mut backing_store,
             &mut rt::scoped(ArrayBufferBase::GetBackingStore(
                 Local::<ArrayBuffer>::op_arrow(&raw const ab) as *mut ArrayBufferBase
@@ -2837,7 +2815,7 @@ pub unsafe fn TestBackingStore_HoldAllocatorAlive_AfterIsolateShutdown() {
         1,
     );
     rt::check!(_cmp, V8_Fatal, c"allocator_weak.lock()->allocation_count() == 1");
-    shared_ptr::<BackingStore, *mut BackingStore>::reset(&raw mut backing_store);
+    <shared_ptr<BackingStore>>::reset(&raw mut backing_store);
     rt::check!(allocator_weak.expired(), V8_Fatal, c"allocator_weak.expired()");
 }
 
@@ -2933,19 +2911,17 @@ pub unsafe fn TestBackingStore_ReleaseAllocator_NullptrBackingStore() {
     rt::local!(create_params, Isolate_CreateParams);
     Isolate_CreateParams::ctor(create_params);
     let _create_params = rt::guard(create_params);
-    shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::op_assign_466::<NullptrAllocator>(
+    <shared_ptr<ArrayBuffer_Allocator>>::op_assign_466::<NullptrAllocator>(
         &raw mut (*create_params).array_buffer_allocator_shared,
         allocator,
     );
     let isolate = Isolate::New(create_params);
     Isolate::Enter(isolate);
-    shared_ptr::<NullptrAllocator, *mut NullptrAllocator>::reset(&raw mut allocator);
-    shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::reset(
-        &raw mut (*create_params).array_buffer_allocator_shared,
-    );
+    <shared_ptr<NullptrAllocator>>::reset(&raw mut allocator);
+    <shared_ptr<ArrayBuffer_Allocator>>::reset(&raw mut (*create_params).array_buffer_allocator_shared);
     rt::check!(!allocator_weak.expired(), V8_Fatal, c"!allocator_weak.expired()");
     {
-        let mut backing_store = shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(
+        let mut backing_store = <shared_ptr<BackingStore>>::new_BackingStore_1b9f(
             &mut rt::scoped(ArrayBuffer::NewBackingStore_Isolate_ptr(
                 isolate,
                 0,
@@ -2957,7 +2933,7 @@ pub unsafe fn TestBackingStore_ReleaseAllocator_NullptrBackingStore() {
         let _backing_store = rt::guard(&raw mut backing_store);
         // This should release a reference to the allocator, even though the
         // buffer is empty/nullptr.
-        shared_ptr::<BackingStore, *mut BackingStore>::reset(&raw mut backing_store);
+        <shared_ptr<BackingStore>>::reset(&raw mut backing_store);
     }
     Isolate::Exit(isolate);
     Isolate::Dispose(isolate);
@@ -3218,10 +3194,7 @@ pub unsafe fn TestArrayBuffer_DataApiWithEmptyExternal() {
     let mut backing_store =
         ArrayBuffer::NewBackingStore(buffer, 0, Some(BackingStore::EmptyDeleter), std::ptr::null_mut::<rt::c_void>());
     let _backing_store = rt::guard(&raw mut backing_store);
-    let ab2 = ArrayBuffer::New(
-        isolate,
-        shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(&raw mut backing_store),
-    );
+    let ab2 = ArrayBuffer::New(isolate, <shared_ptr<BackingStore>>::new_BackingStore_1b9f(&raw mut backing_store));
     let _cmp = CmpEQImpl_void_ptr_void_ptr(
         buffer,
         ArrayBufferBase::Data(Local::<ArrayBuffer>::op_arrow(&raw const ab2) as *const ArrayBufferBase),
@@ -3273,7 +3246,7 @@ pub unsafe fn TestArrayBufferViewGetContent(source: *const i8, expected: *mut rt
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
     let view = Local::<ArrayBufferView>::v8_Cast_T_416_d5435::<Value>(CompileRun(source));
     rt::local!(buffer, [u8; JSTypedArray::kMaxSizeInHeap]);
-    let mut storage = __Cr_span_af3c9::<u8, *mut u8>::__Cr_new_T_452_e3f5f::<64>(buffer);
+    let mut storage = <__Cr_span_af3c9<u8>>::__Cr_new_T_452_e3f5f::<64>(buffer);
     storage = ArrayBufferView::GetContents(Local::<ArrayBufferView>::op_arrow(&raw const view), storage);
     let _cmp = CmpEQImpl_usize_usize(
         ArrayBufferView::ByteLength(Local::<ArrayBufferView>::op_arrow(&raw const view)),
@@ -3672,13 +3645,9 @@ pub unsafe fn TestArrayBuffer_ImmutableBackingStore() {
         V8_Fatal,
         c"i_backing_store->is_immutable()"
     );
-    let mut shared_backing_store =
-        shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(&raw mut backing_store);
+    let mut shared_backing_store = <shared_ptr<BackingStore>>::new_BackingStore_1b9f(&raw mut backing_store);
     let _shared_backing_store = rt::guard(&raw mut shared_backing_store);
-    let ab = ArrayBuffer::New(
-        isolate,
-        shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_d58d3(shared_backing_store),
-    );
+    let ab = ArrayBuffer::New(isolate, <shared_ptr<BackingStore>>::__Cr_new_T_d58d3(shared_backing_store));
     rt::check!(
         ArrayBufferBase::IsImmutable(Local::<ArrayBuffer>::op_arrow(&raw const ab) as *const ArrayBufferBase),
         V8_Fatal,
@@ -3836,13 +3805,9 @@ pub unsafe fn TestArrayBuffer_CopyArrayBufferBytes() {
         V8_Fatal,
         c"i_backing_store->is_immutable()"
     );
-    let mut shared_backing_store =
-        shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_1b9f(&raw mut backing_store);
+    let mut shared_backing_store = <shared_ptr<BackingStore>>::new_BackingStore_1b9f(&raw mut backing_store);
     let _shared_backing_store = rt::guard(&raw mut shared_backing_store);
-    let ab3 = ArrayBuffer::New(
-        isolate,
-        shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_d58d3(shared_backing_store),
-    );
+    let ab3 = ArrayBuffer::New(isolate, <shared_ptr<BackingStore>>::__Cr_new_T_d58d3(shared_backing_store));
     rt::check!(
         ArrayBufferBase::IsImmutable(Local::<ArrayBuffer>::op_arrow(&raw const ab3) as *const ArrayBufferBase),
         V8_Fatal,

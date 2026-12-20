@@ -77,8 +77,9 @@ use crate::src::objects::elements_kind::{
     PACKED_SMI_ELEMENTS,
 };
 use crate::src::objects::feedback_cell::FeedbackCell;
+use crate::src::objects::feedback_vector::ClosureFeedbackCellArray;
 use crate::src::objects::field_index::FieldIndex;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_ebc1};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use crate::src::objects::heap_number::HeapNumber;
@@ -120,7 +121,7 @@ use crate::src::objects::string::{
 use crate::src::objects::tagged::{
     Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, Tagged_Smi, internal_Tagged_351e1, internal_Tagged_c3d49,
 };
-use crate::src::objects::tagged_field::TaggedField_JSAny;
+use crate::src::objects::tagged_field::TaggedField;
 use crate::src::objects::union::{JSAny, Union_Smi_HeapNumber_64fc};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -391,6 +392,7 @@ impl JsonStringifier {
         if length > Self::kMaxPartLength {
             return false;
         }
+        const { assert!(Self::kMaxPartLength <= (String_::kMaxLength >> 3) as usize) };
         // This shift will not overflow because length is already less than the
         // maximum part length.
         Self::CurrentPartCanFit(this, length << 3)
@@ -399,7 +401,7 @@ impl JsonStringifier {
     #[inline]
     pub unsafe fn AppendStringByCopy(
         this: *mut Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         length: usize,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) {
@@ -715,7 +717,7 @@ impl JsonStringifier_SimplePropertyKeyCache {
     }
 
     #[inline]
-    pub unsafe fn TryInsert(this: *mut Self, string: internal_Tagged_c3d49<String_, Tagged_HeapObject>) {
+    pub unsafe fn TryInsert(this: *mut Self, string: internal_Tagged_c3d49<String_>) {
         let roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
         if HeapObject::map(string.op_arrow() as *const HeapObject)
             .base
@@ -727,19 +729,19 @@ impl JsonStringifier_SimplePropertyKeyCache {
     }
 
     #[inline]
-    pub unsafe fn Contains(this: *mut Self, string: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> bool {
+    pub unsafe fn Contains(this: *mut Self, string: internal_Tagged_c3d49<String_>) -> bool {
         *(&raw mut (*this).keys_ as *mut u32).add(Self::GetIndex(this, string)) == Self::MaybeCompress(this, string)
     }
 
     #[inline]
-    pub unsafe fn GetIndex(this: *mut Self, string: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> usize {
+    pub unsafe fn GetIndex(this: *mut Self, string: internal_Tagged_c3d49<String_>) -> usize {
         // Short strings are 16 bytes long in pointer-compression builds, so the
         // lower four bits of the pointer may not provide much entropy.
         (string.base.base.ptr() >> 4) & Self::kIndexMask
     }
 
     #[inline]
-    pub unsafe fn MaybeCompress(this: *mut Self, string: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> u32 {
+    pub unsafe fn MaybeCompress(this: *mut Self, string: internal_Tagged_c3d49<String_>) -> u32 {
         V8HeapCompressionSchemeImpl::<MainCage>::CompressObject(string.base.base.ptr())
     }
 
@@ -891,7 +893,7 @@ pub unsafe fn DoNotEscape_u8_u8_ptr(
 pub const DoNotEscape_u8_stride: usize = size_of::<u32>();
 
 pub unsafe fn IsFastKey(
-    key: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    key: internal_Tagged_c3d49<String_>,
     no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
 ) -> bool {
     let mut length = String_::length(key.op_arrow());
@@ -918,7 +920,7 @@ pub struct IsFastKey_Lambda_582 {
 
 impl IsFastKey_Lambda_582 {
     #[inline]
-    pub unsafe fn call(this: *const Self, str_: internal_Tagged_c3d49<SeqOneByteString, Tagged_HeapObject>) -> bool {
+    pub unsafe fn call(this: *const Self, str_: internal_Tagged_c3d49<SeqOneByteString>) -> bool {
         let chars = SeqOneByteString::GetChars(str_.op_arrow(), *(*this).no_gc) as *const u8;
         DoNotEscape_u8_u8_ptr(chars, *(*this).length as usize, *(*this).no_gc)
     }
@@ -933,10 +935,7 @@ pub struct IsFastKey_Lambda_586 {
 
 impl IsFastKey_Lambda_586 {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        str_: internal_Tagged_c3d49<ExternalOneByteString, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn call(this: *const Self, str_: internal_Tagged_c3d49<ExternalOneByteString>) -> bool {
         let chars = ExternalOneByteString::GetChars(str_.op_arrow());
         DoNotEscape_u8_u8_ptr(chars, *(*this).length as usize, *(*this).no_gc)
     }
@@ -950,13 +949,10 @@ pub struct IsFastKey_Lambda_590 {
 
 impl IsFastKey_Lambda_590 {
     #[inline]
-    pub unsafe fn call(this: *const Self, str_: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> bool { false }
+    pub unsafe fn call(this: *const Self, str_: internal_Tagged_c3d49<String_>) -> bool { false }
 }
 
-pub unsafe fn CanFastSerializeJSArray(
-    isolate: *mut Isolate,
-    object: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn CanFastSerializeJSArray(isolate: *mut Isolate, object: internal_Tagged_c3d49<JSArray>) -> bool {
     // If the no elements protector is intact, Array.prototype and
     // Object.prototype are guaranteed to not have elements in any native context.
     if !Protectors::IsNoElementsIntact(isolate) {
@@ -971,10 +967,7 @@ pub unsafe fn CanFastSerializeJSArray(
 }
 
 #[inline(always)]
-pub unsafe fn CanFastSerializeJSObject(
-    raw_object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    isolate: *mut Isolate,
-) -> bool {
+pub unsafe fn CanFastSerializeJSObject(raw_object: internal_Tagged_c3d49<JSObject>, isolate: *mut Isolate) -> bool {
     if IsCustomElementsReceiverMap(HeapObject::map(raw_object.op_arrow() as *const HeapObject)) {
         return false;
     }
@@ -1528,6 +1521,8 @@ impl CircularStructureMessageBuilder {
 
     #[inline]
     pub unsafe fn AppendSmi(this: *mut Self, smi: Tagged_Smi) {
+        const { assert!(Smi::kMaxValue <= i32::MAX) };
+        const { assert!(Smi::kMinValue as isize >= -2147483648) };
         // sizeof(string) includes \0.
         rt::local!(chars, [i8; (size_of::<[i8; 12]>() - 1) as u32 as usize]);
         let buffer = base_Vector_02473::<i8>::new_T_usize(
@@ -1615,10 +1610,7 @@ impl JsonStringifier {
     }
 }
 
-pub unsafe fn MayHaveInterestingProperties(
-    isolate: *mut Isolate,
-    object: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn MayHaveInterestingProperties(isolate: *mut Isolate, object: internal_Tagged_c3d49<JSReceiver>) -> bool {
     {
         rt::local!(iter, PrototypeIterator);
         PrototypeIterator::ctor(iter, isolate, object, kStartAtReceiver, PrototypeIterator::END_AT_NULL);
@@ -2209,6 +2201,8 @@ impl JsonStringifier {
     }
 
     pub unsafe fn SerializeSmi(this: *mut Self, object: Tagged_Smi) -> JsonStringifier_Result_ {
+        const { assert!(Smi::kMaxValue <= i32::MAX) };
+        const { assert!(Smi::kMinValue as isize >= -2147483648) };
         // sizeof(string) includes \0.
         rt::local!(chars, [i8; (size_of::<[i8; 12]>() - 1) as u32 as usize]);
         let buffer =
@@ -2567,12 +2561,12 @@ impl JsonStringifier {
                 *slow_path_index = i;
                 return Self::UNCHANGED;
             }
-            let current_element = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            let current_element = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
                     JSObject::elements(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSObject),
                     SourceLocation::CurrentIfDebug(),
                 )
-                .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             );
             if is_holey && IsTheHole(current_element) {
@@ -2637,12 +2631,12 @@ impl JsonStringifier {
                 *slow_path_index = i;
                 return Self::UNCHANGED;
             }
-            let current_element = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            let current_element = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
                     JSObject::elements(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSObject),
                     SourceLocation::CurrentIfDebug(),
                 )
-                .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             );
             if is_holey && IsTheHole(current_element) {
@@ -2682,9 +2676,9 @@ impl JsonStringifier {
     #[inline(always)]
     pub unsafe fn SerializeFixedArrayElement_5_FixedDoubleArray(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedDoubleArray, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedDoubleArray>,
         i: u32,
-        array: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
+        array: internal_Tagged_c3d49<JSArray>,
         bailout_on_hole: bool,
     ) -> JsonStringifier_Result_ {
         if FixedDoubleArray::is_the_hole_Isolate_ptr(elements.op_arrow(), (*this).isolate_, i) {
@@ -2703,9 +2697,9 @@ impl JsonStringifier {
     #[inline(always)]
     pub unsafe fn SerializeFixedArrayElement_1_FixedArray(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArray>,
         i: u32,
-        array: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
+        array: internal_Tagged_c3d49<JSArray>,
         bailout_on_hole: bool,
     ) -> JsonStringifier_Result_ {
         if FixedArray::is_the_hole(elements.op_arrow(), (*this).isolate_, i) {
@@ -2720,8 +2714,8 @@ impl JsonStringifier {
         Self::SerializeSmi(
             this,
             Cast_Smi_Object_Tagged(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -2733,9 +2727,9 @@ impl JsonStringifier {
     #[inline(always)]
     pub unsafe fn SerializeFixedArrayElement_4_FixedDoubleArray(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedDoubleArray, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedDoubleArray>,
         i: u32,
-        array: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
+        array: internal_Tagged_c3d49<JSArray>,
         bailout_on_hole: bool,
     ) -> JsonStringifier_Result_ {
         Self::Separator(this, i == 0);
@@ -2746,17 +2740,17 @@ impl JsonStringifier {
     #[inline(always)]
     pub unsafe fn SerializeFixedArrayElement_0_FixedArray(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArray>,
         i: u32,
-        array: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
+        array: internal_Tagged_c3d49<JSArray>,
         bailout_on_hole: bool,
     ) -> JsonStringifier_Result_ {
         Self::Separator(this, i == 0);
         Self::SerializeSmi(
             this,
             Cast_Smi_Object_Tagged(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -2938,16 +2932,16 @@ impl JsonStringifier {
                 // Handle Lazy Closures
                 let mut shared = Handle::<SharedFunctionInfo>::new();
                 if TryCast_SharedFunctionInfo_JSAny_Handle(property, &raw mut shared) {
-                    let mut closure_infos =
-                        internal_Tagged_c3d49::<PrototypeSharedClosureInfo, Tagged_HeapObject>::new();
+                    let mut closure_infos = <internal_Tagged_c3d49<PrototypeSharedClosureInfo>>::new();
                     if Map::TryGetPrototypeSharedClosureInfo(
                         map.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                         &raw mut closure_infos,
                     ) {
                         let feedback_cell = DirectHandle::<FeedbackCell>::internal_new_T_Isolate_ptr_439a9(
-                            TaggedArrayBase_ebc1::internal_get_u32_const_9340b(
+                            <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::internal_get_u32_const_9340b(
                                 PrototypeSharedClosureInfo::closure_feedback_cell_array(closure_infos.op_arrow())
-                                    .op_arrow() as *const TaggedArrayBase_ebc1,
+                                    .op_arrow()
+                                    as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
                                 SharedFunctionInfo::feedback_slot(shared.internal_op_arrow_const_e867b().op_arrow())
                                     as u32,
                             ),
@@ -3025,9 +3019,9 @@ impl JsonStringifier {
         for i in 0..contents_len {
             let key = Handle::<String_>::internal_new_T_Isolate_ptr_8d6f3(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         contents.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -3489,7 +3483,7 @@ impl JsonStringifier {
     #[inline(always)]
     pub unsafe fn SerializeString__u8_u8_0(
         this: *mut Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> bool {
         let mut required_escaping = false;
@@ -3572,7 +3566,7 @@ impl JsonStringifier {
     #[inline(always)]
     pub unsafe fn SerializeString__u8_u8_1(
         this: *mut Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> bool {
         let mut required_escaping = false;
@@ -3601,7 +3595,7 @@ impl JsonStringifier {
     #[inline(always)]
     pub unsafe fn SerializeString__u8_u16_0(
         this: *mut Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> bool {
         let mut required_escaping = false;
@@ -3684,7 +3678,7 @@ impl JsonStringifier {
     #[inline(always)]
     pub unsafe fn SerializeString__u8_u16_1(
         this: *mut Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> bool {
         let mut required_escaping = false;
@@ -3713,7 +3707,7 @@ impl JsonStringifier {
     #[inline(always)]
     pub unsafe fn SerializeString__u16_u16_0(
         this: *mut Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> bool {
         let mut required_escaping = false;
@@ -3796,7 +3790,7 @@ impl JsonStringifier {
     #[inline(always)]
     pub unsafe fn SerializeString__u16_u16_1(
         this: *mut Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> bool {
         let mut required_escaping = false;
@@ -3826,7 +3820,7 @@ impl JsonStringifier {
     /// it was successful.
     pub unsafe fn TrySerializeSimplePropertyKey_u8(
         this: *mut Self,
-        key: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        key: internal_Tagged_c3d49<String_>,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> bool {
         let roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
@@ -3884,7 +3878,7 @@ impl JsonStringifier {
 
     pub unsafe fn TrySerializeSimplePropertyKey_u16(
         this: *mut Self,
-        key: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        key: internal_Tagged_c3d49<String_>,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> bool {
         let roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
@@ -4540,7 +4534,7 @@ impl ContinuationRecord {
 
     #[inline]
     pub unsafe fn ForJSArrayResume<const N: u32>(
-        obj: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<FixedArrayBase>,
         index: u32,
         length: u32,
     ) -> Self {
@@ -4561,7 +4555,7 @@ impl ContinuationRecord {
         nof_descriptors: u16,
         in_object_properties: u8,
         in_object_properties_start: u8,
-        descriptors: internal_Tagged_c3d49<DescriptorArray, Tagged_HeapObject>,
+        descriptors: internal_Tagged_c3d49<DescriptorArray>,
     ) -> Self {
         let mut type_: ContinuationRecord_Type = 0;
         match FAST_ITERABLE_STATE as DescriptorArray_FastIterableState {
@@ -4596,12 +4590,12 @@ impl ContinuationRecord {
             0,
             0,
             0,
-            internal_Tagged_c3d49::<DescriptorArray, Tagged_HeapObject>::new(),
+            <internal_Tagged_c3d49<DescriptorArray>>::new(),
         )
     }
 
     #[inline]
-    pub unsafe fn ForObjectKey(key: internal_Tagged_c3d49<String_, Tagged_HeapObject>, comma: bool) -> Self {
+    pub unsafe fn ForObjectKey(key: internal_Tagged_c3d49<String_>, comma: bool) -> Self {
         Self::new(
             Self::kObjectKey,
             internal_Tagged_351e1::<Union_Smi_HeapNumber_64fc, Tagged_Object>::internal_new_T_674_97d97::<String_>(key),
@@ -4626,7 +4620,7 @@ impl ContinuationRecord {
     }
 
     #[inline]
-    pub unsafe fn js_array(this: *const Self) -> internal_Tagged_c3d49<JSArray, Tagged_HeapObject> {
+    pub unsafe fn js_array(this: *const Self) -> internal_Tagged_c3d49<JSArray> {
         internal_Cast_T_SourceLocation_520_7b03b::<Union_Smi_HeapNumber_64fc, JSArray>(
             (*this).object_,
             SourceLocation::CurrentIfDebug(),
@@ -4634,7 +4628,7 @@ impl ContinuationRecord {
     }
 
     #[inline]
-    pub unsafe fn array_elements(this: *const Self) -> internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject> {
+    pub unsafe fn array_elements(this: *const Self) -> internal_Tagged_c3d49<FixedArrayBase> {
         internal_Cast_T_SourceLocation_520_7b03b::<Union_Smi_HeapNumber_64fc, FixedArrayBase>(
             (*this).object_,
             SourceLocation::CurrentIfDebug(),
@@ -4642,7 +4636,7 @@ impl ContinuationRecord {
     }
 
     #[inline]
-    pub unsafe fn js_object(this: *const Self) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    pub unsafe fn js_object(this: *const Self) -> internal_Tagged_c3d49<JSObject> {
         internal_Cast_T_SourceLocation_520_7b03b::<Union_Smi_HeapNumber_64fc, JSObject>(
             (*this).object_,
             SourceLocation::CurrentIfDebug(),
@@ -4650,7 +4644,7 @@ impl ContinuationRecord {
     }
 
     #[inline]
-    pub unsafe fn object_key(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn object_key(this: *const Self) -> internal_Tagged_c3d49<String_> {
         internal_Cast_T_SourceLocation_520_7b03b::<Union_Smi_HeapNumber_64fc, String_>(
             (*this).object_,
             SourceLocation::CurrentIfDebug(),
@@ -4678,7 +4672,7 @@ impl ContinuationRecord {
     }
 
     #[inline]
-    pub unsafe fn object_descriptors(this: *const Self) -> internal_Tagged_c3d49<DescriptorArray, Tagged_HeapObject> {
+    pub unsafe fn object_descriptors(this: *const Self) -> internal_Tagged_c3d49<DescriptorArray> {
         (*(*this).js_object_()).descriptors
     }
 
@@ -4705,7 +4699,7 @@ impl ContinuationRecord {
         nof_descriptors: u16,
         in_object_properties: u8,
         in_object_properties_start: u8,
-        descriptors: internal_Tagged_c3d49<DescriptorArray, Tagged_HeapObject>,
+        descriptors: internal_Tagged_c3d49<DescriptorArray>,
     ) -> Self {
         let mut this = Self { type_, object_: obj, bytes: [0; 2] };
         *this.js_object_() = ContinuationRecord_Union_Struct_2190 {
@@ -4731,6 +4725,8 @@ impl ContinuationRecord {
 
     #[inline]
     pub unsafe fn ContinuationTypeFromResult(result: FastJsonStringifierResult) -> ContinuationRecord_Type {
+        const { assert!(JS_OBJECT as i32 - 1 == Self::kObject as i32) };
+        const { assert!(JS_ARRAY as i32 - 1 == Self::kArray as i32) };
         result.wrapping_sub(1)
     }
 }
@@ -4749,7 +4745,7 @@ pub struct ContinuationRecord_Union_Struct_2190 {
     pub nof_descriptors: u16,
     pub in_object_properties: u8,
     pub in_object_properties_start: u8,
-    pub descriptors: internal_Tagged_c3d49<DescriptorArray, Tagged_HeapObject>,
+    pub descriptors: internal_Tagged_c3d49<DescriptorArray>,
 }
 
 #[repr(C)]
@@ -4941,7 +4937,7 @@ impl FastJsonStringifier<u8> {
 
     pub unsafe fn internal_SerializeObjectKey_0_Tagged_String__bool_DisallowGarbageCollection_r_c594d(
         this: *mut Self,
-        key: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        key: internal_Tagged_c3d49<String_>,
         comma: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierObjectKeyResult {
@@ -4964,7 +4960,7 @@ impl FastJsonStringifier<u8> {
 
     pub unsafe fn internal_SerializeObjectKey_1_Tagged_String__bool_DisallowGarbageCollection_r_9c26b(
         this: *mut Self,
-        key: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        key: internal_Tagged_c3d49<String_>,
         comma: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierObjectKeyResult {
@@ -4987,7 +4983,7 @@ impl FastJsonStringifier<u8> {
 
     pub unsafe fn internal_SerializeObjectKey_ExternalOneByteString_0_Tagged_String__bool_DisallowGarbageCollection_r_24840(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<String_>,
         comma: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierObjectKeyResult {
@@ -5022,7 +5018,7 @@ impl FastJsonStringifier<u8> {
 
     pub unsafe fn internal_SerializeObjectKey_ExternalOneByteString_1_Tagged_String__bool_DisallowGarbageCollection_r_8f6a0(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<String_>,
         comma: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierObjectKeyResult {
@@ -5053,7 +5049,7 @@ impl FastJsonStringifier<u8> {
 
     pub unsafe fn internal_SerializeObjectKey_SeqOneByteString_0_Tagged_String__bool_DisallowGarbageCollection_r_c1d16(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<String_>,
         comma: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierObjectKeyResult {
@@ -5088,7 +5084,7 @@ impl FastJsonStringifier<u8> {
 
     pub unsafe fn internal_SerializeObjectKey_SeqOneByteString_1_Tagged_String__bool_DisallowGarbageCollection_r_c0be3(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<String_>,
         comma: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierObjectKeyResult {
@@ -5193,7 +5189,7 @@ impl FastJsonStringifier<u8> {
             instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE | instance_types::SEQ_ONE_BYTE_STRING_TYPE => Self::internal_SerializeString_SeqOneByteString_Tagged_HeapObject_DisallowGarbageCollection_ref_cafc5(this, obj, &raw const no_gc),
             instance_types::EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE | instance_types::UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE | instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE | instance_types::UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => Self::internal_SerializeString_ExternalOneByteString_Tagged_HeapObject_DisallowGarbageCollection_ref_ff46c(this, obj, &raw const no_gc),
             instance_types::THIN_ONE_BYTE_STRING_TYPE => {
-                let actual = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(ThinString::actual(internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<ThinString>(obj, SourceLocation::CurrentIfDebug()).op_arrow()));
+                let actual = <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(ThinString::actual(internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<ThinString>(obj, SourceLocation::CurrentIfDebug()).op_arrow()));
                 if IsExternalString_Tagged_HeapObject(actual.base) { Self::internal_SerializeString_ExternalOneByteString_Tagged_HeapObject_DisallowGarbageCollection_ref_ff46c(this, actual.base, &raw const no_gc) } else { Self::internal_SerializeString_SeqOneByteString_Tagged_HeapObject_DisallowGarbageCollection_ref_cafc5(this, actual.base, &raw const no_gc) }
             }
             instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE | instance_types::SEQ_TWO_BYTE_STRING_TYPE => Self::SerializeString(this, obj, no_gc),
@@ -5229,14 +5225,14 @@ impl FastJsonStringifier<u8> {
     #[inline(never)]
     pub unsafe fn internal_SerializeJSPrimitiveWrapper_Tagged_JSPrimitiveWrapper_DisallowGarbageCollec_48908(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<JSPrimitiveWrapper, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<JSPrimitiveWrapper>,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierResult {
         // TODO(pthier): Consider extending IsStringWrapperToPrimitive to also cover
         // toString() and all JSPrimitiveWrappers to avoid some of the checks here.
         if MayHaveInterestingProperties(
             (*this).isolate_,
-            internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<JSPrimitiveWrapper>(obj),
+            <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSPrimitiveWrapper>(obj),
         ) {
             return SLOW_PATH;
         }
@@ -5270,9 +5266,7 @@ impl FastJsonStringifier<u8> {
             // Check that toString() on the prototype chain is the expected builtin.
             if GetBuiltin(
                 (*this).isolate_,
-                internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSPrimitiveWrapper>(
-                    obj,
-                ),
+                <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSPrimitiveWrapper>(obj),
                 DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
                     FactoryBase::<Factory>::internal_toString_string_ccdce(
                         Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>
@@ -5316,9 +5310,7 @@ impl FastJsonStringifier<u8> {
             // Check that valueOf() on the prototype chain is the expected builtin.
             if GetBuiltin(
                 (*this).isolate_,
-                internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSPrimitiveWrapper>(
-                    obj,
-                ),
+                <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSPrimitiveWrapper>(obj),
                 DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
                     FactoryBase::<Factory>::internal_valueOf_string_2e04c(
                         Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>
@@ -5368,7 +5360,7 @@ impl FastJsonStringifier<u8> {
     #[inline(always)]
     pub unsafe fn internal_SerializeJSObject_Tagged_JSObject_DisallowGarbageCollection_ref_6fdf7(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<JSObject>,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierResult {
         let map = HeapObject::map(obj.op_arrow() as *const HeapObject);
@@ -5429,12 +5421,12 @@ impl FastJsonStringifier<u8> {
     #[inline(always)]
     pub unsafe fn internal_ResumeJSObject_0_Tagged_JSObject_u16_u16_u8_u8_Tagged_Descriptor_3db8c(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<JSObject>,
         start_descriptor_idx: u16,
         nof_descriptors: u16,
         in_object_properties: u8,
         in_object_properties_start: u8,
-        descriptors: internal_Tagged_c3d49<DescriptorArray, Tagged_HeapObject>,
+        descriptors: internal_Tagged_c3d49<DescriptorArray>,
         mut comma: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierResult {
@@ -5455,7 +5447,7 @@ impl FastJsonStringifier<u8> {
                 let property: internal_Tagged_351e1<JSAny, Tagged_Object> = if is_inobject {
                     let offset =
                         (in_object_properties_start as i32).wrapping_add(property_index).wrapping_mul(kTaggedSize);
-                    TaggedField_JSAny::internal_Relaxed_Load_Tagged_HeapObject_i32_a9f93(obj.base, offset)
+                    <TaggedField<JSAny>>::internal_Relaxed_Load_Tagged_HeapObject_i32_a9f93(obj.base, offset)
                 } else {
                     property_index = property_index.wrapping_sub(in_object_properties as i32);
                     internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<JSAny>(
@@ -5536,12 +5528,12 @@ impl FastJsonStringifier<u8> {
     #[inline(always)]
     pub unsafe fn internal_ResumeJSObject_1_Tagged_JSObject_u16_u16_u8_u8_Tagged_Descriptor_b69b4(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<JSObject>,
         start_descriptor_idx: u16,
         nof_descriptors: u16,
         in_object_properties: u8,
         in_object_properties_start: u8,
-        descriptors: internal_Tagged_c3d49<DescriptorArray, Tagged_HeapObject>,
+        descriptors: internal_Tagged_c3d49<DescriptorArray>,
         mut comma: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierResult {
@@ -5575,7 +5567,7 @@ impl FastJsonStringifier<u8> {
                     storage = JSReceiver::property_array(obj.op_arrow() as *const JSReceiver).base;
                 }
                 let offset = (details.field_offset() as i32).wrapping_mul(kTaggedSize);
-                let property = TaggedField_JSAny::internal_Relaxed_Load_Tagged_HeapObject_i32_a9f93(storage, offset);
+                let property = <TaggedField<JSAny>>::internal_Relaxed_Load_Tagged_HeapObject_i32_a9f93(storage, offset);
                 let key_name =
                     internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(name, SourceLocation::CurrentIfDebug());
                 if IsUndefined(property.base) || IsSymbol(property.base) {
@@ -5691,12 +5683,12 @@ impl FastJsonStringifier<u8> {
     #[inline(always)]
     pub unsafe fn internal_ResumeJSObject_3_Tagged_JSObject_u16_u16_u8_u8_Tagged_Descriptor_96fbe(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<JSObject>,
         start_descriptor_idx: u16,
         nof_descriptors: u16,
         in_object_properties: u8,
         in_object_properties_start: u8,
-        descriptors: internal_Tagged_c3d49<DescriptorArray, Tagged_HeapObject>,
+        descriptors: internal_Tagged_c3d49<DescriptorArray>,
         mut comma: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierResult {
@@ -5738,7 +5730,7 @@ impl FastJsonStringifier<u8> {
                     storage = JSReceiver::property_array(obj.op_arrow() as *const JSReceiver).base;
                 }
                 let offset = (details.field_offset() as i32).wrapping_mul(kTaggedSize);
-                let property = TaggedField_JSAny::internal_Relaxed_Load_Tagged_HeapObject_i32_a9f93(storage, offset);
+                let property = <TaggedField<JSAny>>::internal_Relaxed_Load_Tagged_HeapObject_i32_a9f93(storage, offset);
                 let key_name =
                     internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(name, SourceLocation::CurrentIfDebug());
                 if IsUndefined(property.base) || IsSymbol(property.base) {
@@ -5868,7 +5860,7 @@ impl FastJsonStringifier<u8> {
 
     pub unsafe fn internal_SerializeJSArray_Tagged_JSArray_da665(
         this: *mut Self,
-        array: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
+        array: internal_Tagged_c3d49<JSArray>,
     ) -> FastJsonStringifierResult {
         if !CanFastSerializeJSArrayFastPath(array, (*this).initial_jsarray_proto_, (*this).isolate_) {
             return SLOW_PATH;
@@ -5958,7 +5950,7 @@ impl FastJsonStringifier<u8> {
 
     pub unsafe fn internal_SerializeFixedArrayWithInterruptCheck_5_Tagged_FixedArrayBase_u32_u32_3039_01128(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -6003,7 +5995,7 @@ impl FastJsonStringifier<u8> {
 
     pub unsafe fn internal_SerializeFixedArrayWithInterruptCheck_3_Tagged_FixedArrayBase_u32_u32_3039_c2639(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -6049,7 +6041,7 @@ impl FastJsonStringifier<u8> {
 
     pub unsafe fn internal_SerializeFixedArrayWithInterruptCheck_1_Tagged_FixedArrayBase_u32_u32_3039_f4d77(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -6094,7 +6086,7 @@ impl FastJsonStringifier<u8> {
 
     pub unsafe fn internal_SerializeFixedArrayWithInterruptCheck_4_Tagged_FixedArrayBase_u32_u32_3039_f998b(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -6139,7 +6131,7 @@ impl FastJsonStringifier<u8> {
 
     pub unsafe fn internal_SerializeFixedArrayWithInterruptCheck_2_Tagged_FixedArrayBase_u32_u32_3039_1bafc(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -6185,7 +6177,7 @@ impl FastJsonStringifier<u8> {
 
     pub unsafe fn internal_SerializeFixedArrayWithInterruptCheck_0_Tagged_FixedArrayBase_u32_u32_3039_dab88(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -6231,7 +6223,7 @@ impl FastJsonStringifier<u8> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArray_5_Tagged_FixedArrayBase_u32_u32_3083_9a805(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -6256,7 +6248,7 @@ impl FastJsonStringifier<u8> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArray_3_Tagged_FixedArrayBase_u32_u32_3083_a452b(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -6281,7 +6273,7 @@ impl FastJsonStringifier<u8> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArray_1_Tagged_FixedArrayBase_u32_u32_3083_10f0b(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -6306,7 +6298,7 @@ impl FastJsonStringifier<u8> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArray_4_Tagged_FixedArrayBase_u32_u32_3083_74bf9(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -6331,7 +6323,7 @@ impl FastJsonStringifier<u8> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArray_2_Tagged_FixedArrayBase_u32_u32_3083_c5745(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -6356,7 +6348,7 @@ impl FastJsonStringifier<u8> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArray_0_Tagged_FixedArrayBase_u32_u32_3083_5b84e(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -6381,7 +6373,7 @@ impl FastJsonStringifier<u8> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArrayElement_3_0_FixedArray_Tagged_FixedArray_u32_u32_3099_d543e(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArray>,
         i: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -6399,8 +6391,8 @@ impl FastJsonStringifier<u8> {
         }
         Self::internal_Separator_bool_80c51(this, i > 0);
         let obj = internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<JSAny>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -6420,9 +6412,7 @@ impl FastJsonStringifier<u8> {
                 SmallVector_ContinuationRecord_16::push_back(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume_Holey }>(
-                        internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                            FixedArray,
-                        >(elements),
+                        <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
                         i.wrapping_add(1),
                         length,
                     ),
@@ -6437,9 +6427,7 @@ impl FastJsonStringifier<u8> {
                 SmallVector_ContinuationRecord_16::push_back(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume_Holey }>(
-                        internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                            FixedArray,
-                        >(elements),
+                        <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
                         i.wrapping_add(1),
                         length,
                     ),
@@ -6475,7 +6463,7 @@ impl FastJsonStringifier<u8> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArrayElement_3_1_FixedArray_Tagged_FixedArray_u32_u32_3099_9c0cd(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArray>,
         i: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -6493,8 +6481,8 @@ impl FastJsonStringifier<u8> {
         }
         Self::internal_Separator_bool_80c51(this, i > 0);
         let obj = internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<JSAny>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -6514,9 +6502,7 @@ impl FastJsonStringifier<u8> {
                 SmallVector_ContinuationRecord_16::push_back(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume_Holey_WithInterrupts }>(
-                        internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                            FixedArray,
-                        >(elements),
+                        <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
                         i.wrapping_add(1),
                         length,
                     ),
@@ -6531,9 +6517,7 @@ impl FastJsonStringifier<u8> {
                 SmallVector_ContinuationRecord_16::push_back(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume_Holey_WithInterrupts }>(
-                        internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                            FixedArray,
-                        >(elements),
+                        <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
                         i.wrapping_add(1),
                         length,
                     ),
@@ -6553,14 +6537,14 @@ impl FastJsonStringifier<u8> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArrayElement_2_0_FixedArray_Tagged_FixedArray_u32_u32_3099_2c28f(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArray>,
         i: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
         Self::internal_Separator_bool_80c51(this, i > 0);
         let obj = internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<JSAny>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -6580,9 +6564,7 @@ impl FastJsonStringifier<u8> {
                 SmallVector_ContinuationRecord_16::push_back(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume }>(
-                        internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                            FixedArray,
-                        >(elements),
+                        <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
                         i.wrapping_add(1),
                         length,
                     ),
@@ -6597,9 +6579,7 @@ impl FastJsonStringifier<u8> {
                 SmallVector_ContinuationRecord_16::push_back(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume }>(
-                        internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                            FixedArray,
-                        >(elements),
+                        <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
                         i.wrapping_add(1),
                         length,
                     ),
@@ -6635,14 +6615,14 @@ impl FastJsonStringifier<u8> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArrayElement_2_1_FixedArray_Tagged_FixedArray_u32_u32_3099_24d36(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArray>,
         i: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
         Self::internal_Separator_bool_80c51(this, i > 0);
         let obj = internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<JSAny>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -6662,9 +6642,7 @@ impl FastJsonStringifier<u8> {
                 SmallVector_ContinuationRecord_16::push_back(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume_WithInterrupts }>(
-                        internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                            FixedArray,
-                        >(elements),
+                        <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
                         i.wrapping_add(1),
                         length,
                     ),
@@ -6679,9 +6657,7 @@ impl FastJsonStringifier<u8> {
                 SmallVector_ContinuationRecord_16::push_back(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume_WithInterrupts }>(
-                        internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                            FixedArray,
-                        >(elements),
+                        <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
                         i.wrapping_add(1),
                         length,
                     ),
@@ -7182,7 +7158,7 @@ impl FastJsonStringifier<u16> {
 
     pub unsafe fn internal_SerializeObjectKey_0_Tagged_String__bool_DisallowGarbageCollection_r_2341c(
         this: *mut Self,
-        key: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        key: internal_Tagged_c3d49<String_>,
         comma: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierObjectKeyResult {
@@ -7207,7 +7183,7 @@ impl FastJsonStringifier<u16> {
 
     pub unsafe fn internal_SerializeObjectKey_1_Tagged_String__bool_DisallowGarbageCollection_r_e1c61(
         this: *mut Self,
-        key: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        key: internal_Tagged_c3d49<String_>,
         comma: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierObjectKeyResult {
@@ -7232,7 +7208,7 @@ impl FastJsonStringifier<u16> {
 
     pub unsafe fn internal_SerializeObjectKey_ExternalOneByteString_0_Tagged_String__bool_DisallowGarbageCollection_r_4baa8(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<String_>,
         comma: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierObjectKeyResult {
@@ -7267,7 +7243,7 @@ impl FastJsonStringifier<u16> {
 
     pub unsafe fn internal_SerializeObjectKey_ExternalOneByteString_1_Tagged_String__bool_DisallowGarbageCollection_r_9556b(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<String_>,
         comma: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierObjectKeyResult {
@@ -7298,7 +7274,7 @@ impl FastJsonStringifier<u16> {
 
     pub unsafe fn SerializeObjectKey_ExternalTwoByteString_0(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<String_>,
         comma: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierObjectKeyResult {
@@ -7328,7 +7304,7 @@ impl FastJsonStringifier<u16> {
 
     pub unsafe fn SerializeObjectKey_ExternalTwoByteString_1(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<String_>,
         comma: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierObjectKeyResult {
@@ -7354,7 +7330,7 @@ impl FastJsonStringifier<u16> {
 
     pub unsafe fn internal_SerializeObjectKey_SeqOneByteString_0_Tagged_String__bool_DisallowGarbageCollection_r_5919c(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<String_>,
         comma: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierObjectKeyResult {
@@ -7389,7 +7365,7 @@ impl FastJsonStringifier<u16> {
 
     pub unsafe fn internal_SerializeObjectKey_SeqOneByteString_1_Tagged_String__bool_DisallowGarbageCollection_r_79c10(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<String_>,
         comma: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierObjectKeyResult {
@@ -7420,7 +7396,7 @@ impl FastJsonStringifier<u16> {
 
     pub unsafe fn SerializeObjectKey_SeqTwoByteString_0(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<String_>,
         comma: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierObjectKeyResult {
@@ -7450,7 +7426,7 @@ impl FastJsonStringifier<u16> {
 
     pub unsafe fn SerializeObjectKey_SeqTwoByteString_1(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<String_>,
         comma: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierObjectKeyResult {
@@ -7596,13 +7572,13 @@ impl FastJsonStringifier<u16> {
             instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE | instance_types::SEQ_ONE_BYTE_STRING_TYPE => Self::internal_SerializeString_SeqOneByteString_Tagged_HeapObject_DisallowGarbageCollection_ref_45ea3(this, obj, &raw const no_gc),
             instance_types::EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE | instance_types::UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE | instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE | instance_types::UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => Self::internal_SerializeString_ExternalOneByteString_Tagged_HeapObject_DisallowGarbageCollection_ref_f8660(this, obj, &raw const no_gc),
             instance_types::THIN_ONE_BYTE_STRING_TYPE => {
-                let actual = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(ThinString::actual(internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<ThinString>(obj, SourceLocation::CurrentIfDebug()).op_arrow()));
+                let actual = <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(ThinString::actual(internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<ThinString>(obj, SourceLocation::CurrentIfDebug()).op_arrow()));
                 if IsExternalString_Tagged_HeapObject(actual.base) { Self::internal_SerializeString_ExternalOneByteString_Tagged_HeapObject_DisallowGarbageCollection_ref_f8660(this, actual.base, &raw const no_gc) } else { Self::internal_SerializeString_SeqOneByteString_Tagged_HeapObject_DisallowGarbageCollection_ref_45ea3(this, actual.base, &raw const no_gc) }
             }
             instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE | instance_types::SEQ_TWO_BYTE_STRING_TYPE => Self::SerializeString_SeqTwoByteString(this, obj, &raw const no_gc),
             instance_types::EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE | instance_types::UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE | instance_types::EXTERNAL_TWO_BYTE_STRING_TYPE | instance_types::UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => Self::SerializeString_ExternalTwoByteString(this, obj, &raw const no_gc),
             instance_types::THIN_TWO_BYTE_STRING_TYPE => {
-                let actual = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(ThinString::actual(internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<ThinString>(obj, SourceLocation::CurrentIfDebug()).op_arrow()));
+                let actual = <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(ThinString::actual(internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<ThinString>(obj, SourceLocation::CurrentIfDebug()).op_arrow()));
                 if IsExternalString_Tagged_HeapObject(actual.base) { Self::SerializeString_ExternalTwoByteString(this, actual.base, &raw const no_gc) } else { Self::SerializeString_SeqTwoByteString(this, actual.base, &raw const no_gc) }
             }
             instance_types::HEAP_NUMBER_TYPE => {
@@ -7635,14 +7611,14 @@ impl FastJsonStringifier<u16> {
     #[inline(never)]
     pub unsafe fn internal_SerializeJSPrimitiveWrapper_Tagged_JSPrimitiveWrapper_DisallowGarbageCollec_834b8(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<JSPrimitiveWrapper, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<JSPrimitiveWrapper>,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierResult {
         // TODO(pthier): Consider extending IsStringWrapperToPrimitive to also cover
         // toString() and all JSPrimitiveWrappers to avoid some of the checks here.
         if MayHaveInterestingProperties(
             (*this).isolate_,
-            internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<JSPrimitiveWrapper>(obj),
+            <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSPrimitiveWrapper>(obj),
         ) {
             return SLOW_PATH;
         }
@@ -7676,9 +7652,7 @@ impl FastJsonStringifier<u16> {
             // Check that toString() on the prototype chain is the expected builtin.
             if GetBuiltin(
                 (*this).isolate_,
-                internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSPrimitiveWrapper>(
-                    obj,
-                ),
+                <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSPrimitiveWrapper>(obj),
                 DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
                     FactoryBase::<Factory>::internal_toString_string_ccdce(
                         Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>
@@ -7722,9 +7696,7 @@ impl FastJsonStringifier<u16> {
             // Check that valueOf() on the prototype chain is the expected builtin.
             if GetBuiltin(
                 (*this).isolate_,
-                internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSPrimitiveWrapper>(
-                    obj,
-                ),
+                <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSPrimitiveWrapper>(obj),
                 DirectHandle::<Name>::internal_new_T_674_84c5b::<InternalizedString>(
                     FactoryBase::<Factory>::internal_valueOf_string_2e04c(
                         Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>
@@ -7774,7 +7746,7 @@ impl FastJsonStringifier<u16> {
     #[inline(always)]
     pub unsafe fn internal_SerializeJSObject_Tagged_JSObject_DisallowGarbageCollection_ref_53f43(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<JSObject>,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierResult {
         let map = HeapObject::map(obj.op_arrow() as *const HeapObject);
@@ -7835,12 +7807,12 @@ impl FastJsonStringifier<u16> {
     #[inline(always)]
     pub unsafe fn internal_ResumeJSObject_0_Tagged_JSObject_u16_u16_u8_u8_Tagged_Descriptor_9732e(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<JSObject>,
         start_descriptor_idx: u16,
         nof_descriptors: u16,
         in_object_properties: u8,
         in_object_properties_start: u8,
-        descriptors: internal_Tagged_c3d49<DescriptorArray, Tagged_HeapObject>,
+        descriptors: internal_Tagged_c3d49<DescriptorArray>,
         mut comma: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierResult {
@@ -7861,7 +7833,7 @@ impl FastJsonStringifier<u16> {
                 let property: internal_Tagged_351e1<JSAny, Tagged_Object> = if is_inobject {
                     let offset =
                         (in_object_properties_start as i32).wrapping_add(property_index).wrapping_mul(kTaggedSize);
-                    TaggedField_JSAny::internal_Relaxed_Load_Tagged_HeapObject_i32_a9f93(obj.base, offset)
+                    <TaggedField<JSAny>>::internal_Relaxed_Load_Tagged_HeapObject_i32_a9f93(obj.base, offset)
                 } else {
                     property_index = property_index.wrapping_sub(in_object_properties as i32);
                     internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<JSAny>(
@@ -7925,12 +7897,12 @@ impl FastJsonStringifier<u16> {
     #[inline(always)]
     pub unsafe fn internal_ResumeJSObject_1_Tagged_JSObject_u16_u16_u8_u8_Tagged_Descriptor_0c635(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<JSObject>,
         start_descriptor_idx: u16,
         nof_descriptors: u16,
         in_object_properties: u8,
         in_object_properties_start: u8,
-        descriptors: internal_Tagged_c3d49<DescriptorArray, Tagged_HeapObject>,
+        descriptors: internal_Tagged_c3d49<DescriptorArray>,
         mut comma: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierResult {
@@ -7964,7 +7936,7 @@ impl FastJsonStringifier<u16> {
                     storage = JSReceiver::property_array(obj.op_arrow() as *const JSReceiver).base;
                 }
                 let offset = (details.field_offset() as i32).wrapping_mul(kTaggedSize);
-                let property = TaggedField_JSAny::internal_Relaxed_Load_Tagged_HeapObject_i32_a9f93(storage, offset);
+                let property = <TaggedField<JSAny>>::internal_Relaxed_Load_Tagged_HeapObject_i32_a9f93(storage, offset);
                 let key_name =
                     internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(name, SourceLocation::CurrentIfDebug());
                 if IsUndefined(property.base) || IsSymbol(property.base) {
@@ -8027,12 +7999,12 @@ impl FastJsonStringifier<u16> {
     #[inline(always)]
     pub unsafe fn internal_ResumeJSObject_3_Tagged_JSObject_u16_u16_u8_u8_Tagged_Descriptor_e3286(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<JSObject>,
         start_descriptor_idx: u16,
         nof_descriptors: u16,
         in_object_properties: u8,
         in_object_properties_start: u8,
-        descriptors: internal_Tagged_c3d49<DescriptorArray, Tagged_HeapObject>,
+        descriptors: internal_Tagged_c3d49<DescriptorArray>,
         mut comma: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> FastJsonStringifierResult {
@@ -8074,7 +8046,7 @@ impl FastJsonStringifier<u16> {
                     storage = JSReceiver::property_array(obj.op_arrow() as *const JSReceiver).base;
                 }
                 let offset = (details.field_offset() as i32).wrapping_mul(kTaggedSize);
-                let property = TaggedField_JSAny::internal_Relaxed_Load_Tagged_HeapObject_i32_a9f93(storage, offset);
+                let property = <TaggedField<JSAny>>::internal_Relaxed_Load_Tagged_HeapObject_i32_a9f93(storage, offset);
                 let key_name =
                     internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(name, SourceLocation::CurrentIfDebug());
                 if IsUndefined(property.base) || IsSymbol(property.base) {
@@ -8151,7 +8123,7 @@ impl FastJsonStringifier<u16> {
 
     pub unsafe fn internal_SerializeJSArray_Tagged_JSArray_3cd91(
         this: *mut Self,
-        array: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
+        array: internal_Tagged_c3d49<JSArray>,
     ) -> FastJsonStringifierResult {
         if !CanFastSerializeJSArrayFastPath(array, (*this).initial_jsarray_proto_, (*this).isolate_) {
             return SLOW_PATH;
@@ -8241,7 +8213,7 @@ impl FastJsonStringifier<u16> {
 
     pub unsafe fn internal_SerializeFixedArrayWithInterruptCheck_5_Tagged_FixedArrayBase_u32_u32_3039_3432e(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -8286,7 +8258,7 @@ impl FastJsonStringifier<u16> {
 
     pub unsafe fn internal_SerializeFixedArrayWithInterruptCheck_3_Tagged_FixedArrayBase_u32_u32_3039_f1bcc(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -8332,7 +8304,7 @@ impl FastJsonStringifier<u16> {
 
     pub unsafe fn internal_SerializeFixedArrayWithInterruptCheck_1_Tagged_FixedArrayBase_u32_u32_3039_48d86(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -8377,7 +8349,7 @@ impl FastJsonStringifier<u16> {
 
     pub unsafe fn internal_SerializeFixedArrayWithInterruptCheck_4_Tagged_FixedArrayBase_u32_u32_3039_f67f9(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -8422,7 +8394,7 @@ impl FastJsonStringifier<u16> {
 
     pub unsafe fn internal_SerializeFixedArrayWithInterruptCheck_2_Tagged_FixedArrayBase_u32_u32_3039_152a4(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -8468,7 +8440,7 @@ impl FastJsonStringifier<u16> {
 
     pub unsafe fn internal_SerializeFixedArrayWithInterruptCheck_0_Tagged_FixedArrayBase_u32_u32_3039_a7915(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -8514,7 +8486,7 @@ impl FastJsonStringifier<u16> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArray_5_Tagged_FixedArrayBase_u32_u32_3083_e6bdb(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -8539,7 +8511,7 @@ impl FastJsonStringifier<u16> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArray_3_Tagged_FixedArrayBase_u32_u32_3083_406ae(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -8564,7 +8536,7 @@ impl FastJsonStringifier<u16> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArray_1_Tagged_FixedArrayBase_u32_u32_3083_543af(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -8589,7 +8561,7 @@ impl FastJsonStringifier<u16> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArray_4_Tagged_FixedArrayBase_u32_u32_3083_cb8d2(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -8614,7 +8586,7 @@ impl FastJsonStringifier<u16> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArray_2_Tagged_FixedArrayBase_u32_u32_3083_d3cc3(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -8639,7 +8611,7 @@ impl FastJsonStringifier<u16> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArray_0_Tagged_FixedArrayBase_u32_u32_3083_b7f7b(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
         start_index: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -8664,7 +8636,7 @@ impl FastJsonStringifier<u16> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArrayElement_3_0_FixedArray_Tagged_FixedArray_u32_u32_3099_9710e(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArray>,
         i: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -8682,8 +8654,8 @@ impl FastJsonStringifier<u16> {
         }
         Self::internal_Separator_bool_aa642(this, i > 0);
         let obj = internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<JSAny>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -8706,9 +8678,7 @@ impl FastJsonStringifier<u16> {
                 SmallVector_ContinuationRecord_16::push_back(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume_Holey }>(
-                        internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                            FixedArray,
-                        >(elements),
+                        <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
                         i.wrapping_add(1),
                         length,
                     ),
@@ -8744,7 +8714,7 @@ impl FastJsonStringifier<u16> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArrayElement_3_1_FixedArray_Tagged_FixedArray_u32_u32_3099_f8fe4(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArray>,
         i: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -8762,8 +8732,8 @@ impl FastJsonStringifier<u16> {
         }
         Self::internal_Separator_bool_aa642(this, i > 0);
         let obj = internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<JSAny>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -8786,9 +8756,7 @@ impl FastJsonStringifier<u16> {
                 SmallVector_ContinuationRecord_16::push_back(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume_Holey_WithInterrupts }>(
-                        internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                            FixedArray,
-                        >(elements),
+                        <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
                         i.wrapping_add(1),
                         length,
                     ),
@@ -8808,14 +8776,14 @@ impl FastJsonStringifier<u16> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArrayElement_2_0_FixedArray_Tagged_FixedArray_u32_u32_3099_e7445(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArray>,
         i: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
         Self::internal_Separator_bool_aa642(this, i > 0);
         let obj = internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<JSAny>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -8838,9 +8806,7 @@ impl FastJsonStringifier<u16> {
                 SmallVector_ContinuationRecord_16::push_back(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume }>(
-                        internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                            FixedArray,
-                        >(elements),
+                        <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
                         i.wrapping_add(1),
                         length,
                     ),
@@ -8876,14 +8842,14 @@ impl FastJsonStringifier<u16> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArrayElement_2_1_FixedArray_Tagged_FixedArray_u32_u32_3099_478c4(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArray>,
         i: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
         Self::internal_Separator_bool_aa642(this, i > 0);
         let obj = internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<JSAny>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -8906,9 +8872,7 @@ impl FastJsonStringifier<u16> {
                 SmallVector_ContinuationRecord_16::push_back(
                     &raw mut (*this).stack_,
                     ContinuationRecord::ForJSArrayResume::<{ ContinuationRecord::kArrayResume_WithInterrupts }>(
-                        internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                            FixedArray,
-                        >(elements),
+                        <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements),
                         i.wrapping_add(1),
                         length,
                     ),
@@ -9531,7 +9495,7 @@ impl FastJsonStringifier<u8> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArrayElement_Tagged_FixedDoubleArray_u32_u32_3099_03c57(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedDoubleArray, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedDoubleArray>,
         i: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -9558,7 +9522,7 @@ impl FastJsonStringifier<u8> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArrayElement_Tagged_FixedArray_u32_u32_3099_0542d(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArray>,
         i: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -9578,8 +9542,8 @@ impl FastJsonStringifier<u8> {
         FastJsonStringifier::<u8>::internal_SerializeSmi_Tagged_Smi_8f083(
             this,
             Cast_Smi_Object_Tagged(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -9591,7 +9555,7 @@ impl FastJsonStringifier<u8> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArrayElement_Tagged_FixedDoubleArray_u32_u32_3099_f6345(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedDoubleArray, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedDoubleArray>,
         i: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -9606,7 +9570,7 @@ impl FastJsonStringifier<u8> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArrayElement_Tagged_FixedArray_u32_u32_3099_96d85(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArray>,
         i: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -9614,8 +9578,8 @@ impl FastJsonStringifier<u8> {
         FastJsonStringifier::<u8>::internal_SerializeSmi_Tagged_Smi_8f083(
             this,
             Cast_Smi_Object_Tagged(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -9651,7 +9615,7 @@ impl FastJsonStringifier<u16> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArrayElement_Tagged_FixedDoubleArray_u32_u32_3099_47e69(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedDoubleArray, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedDoubleArray>,
         i: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -9678,7 +9642,7 @@ impl FastJsonStringifier<u16> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArrayElement_Tagged_FixedArray_u32_u32_3099_8caaf(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArray>,
         i: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -9698,8 +9662,8 @@ impl FastJsonStringifier<u16> {
         FastJsonStringifier::<u16>::internal_SerializeSmi_Tagged_Smi_57a3b(
             this,
             Cast_Smi_Object_Tagged(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -9711,7 +9675,7 @@ impl FastJsonStringifier<u16> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArrayElement_Tagged_FixedDoubleArray_u32_u32_3099_c7bc1(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedDoubleArray, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedDoubleArray>,
         i: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -9726,7 +9690,7 @@ impl FastJsonStringifier<u16> {
     #[inline(always)]
     pub unsafe fn internal_SerializeFixedArrayElement_Tagged_FixedArray_u32_u32_3099_94125(
         this: *mut Self,
-        elements: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<FixedArray>,
         i: u32,
         length: u32,
     ) -> FastJsonStringifierResult {
@@ -9734,8 +9698,8 @@ impl FastJsonStringifier<u16> {
         FastJsonStringifier::<u16>::internal_SerializeSmi_Tagged_Smi_57a3b(
             this,
             Cast_Smi_Object_Tagged(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -9751,7 +9715,7 @@ pub const kArrayInterruptLength: u32 = 4000;
 
 #[inline(always)]
 pub unsafe fn CanFastSerializeJSArrayFastPath(
-    object: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<JSArray>,
     initial_proto: Tagged_HeapObject,
     isolate: *mut Isolate,
 ) -> bool {
@@ -9769,9 +9733,9 @@ pub unsafe fn CanFastSerializeJSArrayFastPath(
 
 #[inline(always)]
 pub unsafe fn CanFastSerializeJSObjectFastPath(
-    object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<JSObject>,
     initial_proto: Tagged_HeapObject,
-    map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    map: internal_Tagged_c3d49<Map>,
     isolate: *mut Isolate,
 ) -> bool {
     if IsCustomElementsReceiverMap(map) {
@@ -9807,7 +9771,7 @@ pub unsafe fn MaxEscapedStringLength(length: usize) -> usize { length << 3 }
 
 pub unsafe fn GetBuiltin(
     isolate: *mut Isolate,
-    obj: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+    obj: internal_Tagged_c3d49<JSObject>,
     name: DirectHandle<Name>,
 ) -> Builtin {
     let _handle_scope = rt::scoped(HandleScope::new(isolate));
@@ -9858,7 +9822,7 @@ impl FastJsonStringifier_SerializeJSPrimitiveWrapper_Lambda_2745<u8> {
     #[inline]
     pub unsafe fn internal_call_Tagged_SeqOneByteString_const_bac4b(
         this: *const Self,
-        str_: internal_Tagged_c3d49<SeqOneByteString, Tagged_HeapObject>,
+        str_: internal_Tagged_c3d49<SeqOneByteString>,
     ) -> FastJsonStringifierResult {
         FastJsonStringifier::<u8>::internal_SerializeString_SeqOneByteString_Tagged_HeapObject_DisallowGarbageCollection_ref_cafc5((*this).this_, str_.base, (*this).no_gc)
     }
@@ -9868,7 +9832,7 @@ impl FastJsonStringifier_SerializeJSPrimitiveWrapper_Lambda_2745<u16> {
     #[inline]
     pub unsafe fn internal_call_Tagged_SeqOneByteString_const_911f5(
         this: *const Self,
-        str_: internal_Tagged_c3d49<SeqOneByteString, Tagged_HeapObject>,
+        str_: internal_Tagged_c3d49<SeqOneByteString>,
     ) -> FastJsonStringifierResult {
         FastJsonStringifier::<u16>::internal_SerializeString_SeqOneByteString_Tagged_HeapObject_DisallowGarbageCollection_ref_45ea3((*this).this_, str_.base, (*this).no_gc)
     }
@@ -9885,7 +9849,7 @@ impl FastJsonStringifier_SerializeJSPrimitiveWrapper_Lambda_2748<u8> {
     #[inline]
     pub unsafe fn internal_call_Tagged_SeqTwoByteString_const_493b1(
         this: *const Self,
-        str_: internal_Tagged_c3d49<SeqTwoByteString, Tagged_HeapObject>,
+        str_: internal_Tagged_c3d49<SeqTwoByteString>,
     ) -> FastJsonStringifierResult {
         FastJsonStringifier::<u8>::SerializeString((*this).this_, str_.base, *(*this).no_gc)
     }
@@ -9895,7 +9859,7 @@ impl FastJsonStringifier_SerializeJSPrimitiveWrapper_Lambda_2748<u16> {
     #[inline]
     pub unsafe fn internal_call_Tagged_SeqTwoByteString_const_2a1a9(
         this: *const Self,
-        str_: internal_Tagged_c3d49<SeqTwoByteString, Tagged_HeapObject>,
+        str_: internal_Tagged_c3d49<SeqTwoByteString>,
     ) -> FastJsonStringifierResult {
         FastJsonStringifier::<u16>::SerializeString_SeqTwoByteString((*this).this_, str_.base, (*this).no_gc)
     }
@@ -9912,7 +9876,7 @@ impl FastJsonStringifier_SerializeJSPrimitiveWrapper_Lambda_2751<u8> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ExternalOneByteString_const_6241e(
         this: *const Self,
-        str_: internal_Tagged_c3d49<ExternalOneByteString, Tagged_HeapObject>,
+        str_: internal_Tagged_c3d49<ExternalOneByteString>,
     ) -> FastJsonStringifierResult {
         FastJsonStringifier::<u8>::internal_SerializeString_ExternalOneByteString_Tagged_HeapObject_DisallowGarbageCollection_ref_ff46c((*this).this_, str_.base, (*this).no_gc)
     }
@@ -9922,7 +9886,7 @@ impl FastJsonStringifier_SerializeJSPrimitiveWrapper_Lambda_2751<u16> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ExternalOneByteString_const_7e36c(
         this: *const Self,
-        str_: internal_Tagged_c3d49<ExternalOneByteString, Tagged_HeapObject>,
+        str_: internal_Tagged_c3d49<ExternalOneByteString>,
     ) -> FastJsonStringifierResult {
         FastJsonStringifier::<u16>::internal_SerializeString_ExternalOneByteString_Tagged_HeapObject_DisallowGarbageCollection_ref_f8660((*this).this_, str_.base, (*this).no_gc)
     }
@@ -9939,7 +9903,7 @@ impl FastJsonStringifier_SerializeJSPrimitiveWrapper_Lambda_2754<u8> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ExternalTwoByteString_const_117e5(
         this: *const Self,
-        str_: internal_Tagged_c3d49<ExternalTwoByteString, Tagged_HeapObject>,
+        str_: internal_Tagged_c3d49<ExternalTwoByteString>,
     ) -> FastJsonStringifierResult {
         FastJsonStringifier::<u8>::SerializeString((*this).this_, str_.base, *(*this).no_gc)
     }
@@ -9949,7 +9913,7 @@ impl FastJsonStringifier_SerializeJSPrimitiveWrapper_Lambda_2754<u16> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ExternalTwoByteString_const_9830b(
         this: *const Self,
-        str_: internal_Tagged_c3d49<ExternalTwoByteString, Tagged_HeapObject>,
+        str_: internal_Tagged_c3d49<ExternalTwoByteString>,
     ) -> FastJsonStringifierResult {
         FastJsonStringifier::<u16>::SerializeString_ExternalTwoByteString((*this).this_, str_.base, (*this).no_gc)
     }
@@ -9958,17 +9922,14 @@ impl FastJsonStringifier_SerializeJSPrimitiveWrapper_Lambda_2754<u16> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FastJsonStringifier_SerializeJSPrimitiveWrapper_Lambda_2757<Char> {
-    pub string: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    pub string: *mut internal_Tagged_c3d49<String_>,
     pub _of: std::marker::PhantomData<Char>,
 }
 
 impl<Char: Copy> FastJsonStringifier_SerializeJSPrimitiveWrapper_Lambda_2757<Char> {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        str_: internal_Tagged_c3d49<ThinString, Tagged_HeapObject>,
-    ) -> FastJsonStringifierResult {
-        internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_op_assign_T_758_80109::<InternalizedString>(
+    pub unsafe fn call(this: *const Self, str_: internal_Tagged_c3d49<ThinString>) -> FastJsonStringifierResult {
+        <internal_Tagged_c3d49<String_>>::internal_op_assign_T_758_80109::<InternalizedString>(
             (*this).string,
             ThinString::actual(str_.op_arrow()),
         );
@@ -9987,10 +9948,7 @@ pub struct FastJsonStringifier_SerializeJSPrimitiveWrapper_Lambda_2763<Char> {
 
 impl<Char: Copy> FastJsonStringifier_SerializeJSPrimitiveWrapper_Lambda_2763<Char> {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        str_: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
-    ) -> FastJsonStringifierResult {
+    pub unsafe fn call(this: *const Self, str_: internal_Tagged_c3d49<ConsString>) -> FastJsonStringifierResult {
         SLOW_PATH
     }
 }
@@ -10004,10 +9962,7 @@ pub struct FastJsonStringifier_SerializeJSPrimitiveWrapper_Lambda_2764<Char> {
 
 impl<Char: Copy> FastJsonStringifier_SerializeJSPrimitiveWrapper_Lambda_2764<Char> {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        str_: internal_Tagged_c3d49<SlicedString, Tagged_HeapObject>,
-    ) -> FastJsonStringifierResult {
+    pub unsafe fn call(this: *const Self, str_: internal_Tagged_c3d49<SlicedString>) -> FastJsonStringifierResult {
         SLOW_PATH
     }
 }

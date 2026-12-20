@@ -10,15 +10,16 @@
 
 use crate::copies::lib::__utility::priority_tag::__priority_tag_1;
 use crate::lib::__hash_table::{
-    __hash_table_e7d0___emplace_unique_4d26_Lambda_792, __hash_table_e7d0___emplace_unique_4d26_Lambda_841,
+    __hash_iterator_97db, __hash_table_e7d0___emplace_unique_4d26_Lambda_792,
+    __hash_table_e7d0___emplace_unique_4d26_Lambda_841,
 };
 use crate::lib::__tree::{
     __tree_4a9c___emplace_unique_pair_pair_usize_usize_bool_Lambda_1078,
     __tree_4a9c___emplace_unique_pair_pair_usize_usize_bool_Lambda_1090, __tree_iterator_8f1b,
 };
-use crate::lib::__utility::pair::{pair, pair_9709, pair_const_pair_usize_usize_bool};
+use crate::lib::__utility::pair::{pair, pair_const_pair_usize_usize_bool};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_get_T_1086_dd313, __Cr_tuple_39ed7, __Cr_tuple_ae173};
 
 pub unsafe fn __try_key_extraction_impl_pair_usize_usize_04a4(
@@ -39,12 +40,12 @@ pub unsafe fn __try_key_extraction_impl_string_519f(
     __with_key: __hash_table_e7d0___emplace_unique_4d26_Lambda_792,
     p3: __hash_table_e7d0___emplace_unique_4d26_Lambda_841,
     __pc: *const piecewise_construct_t,
-    __tuple1: *mut __Cr_tuple_39ed7<*const string>,
+    __tuple1: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __tuple2: *mut __Cr_tuple_ae173,
-) -> pair_9709 {
+) -> pair<__hash_iterator_97db, bool> {
     __hash_table_e7d0___emplace_unique_4d26_Lambda_792::__Cr_call_string_ref_piecewise_construct_t_ref_tuple_stri_9f590(
         &raw const __with_key,
-        __Cr_get_T_1086_dd313::<*const string>(__tuple1),
+        __Cr_get_T_1086_dd313::<*const basic_string<i8>>(__tuple1),
         __pc,
         __tuple1,
         __tuple2,
@@ -68,9 +69,9 @@ pub unsafe fn __try_key_extraction_string_Lambda_1a69(
     __with_key: __hash_table_e7d0___emplace_unique_4d26_Lambda_792,
     __without_key: __hash_table_e7d0___emplace_unique_4d26_Lambda_841,
     __args: *const piecewise_construct_t,
-    __args_4: *mut __Cr_tuple_39ed7<*const string>,
+    __args_4: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: *mut __Cr_tuple_ae173,
-) -> pair_9709 {
+) -> pair<__hash_iterator_97db, bool> {
     __try_key_extraction_impl_string_519f(
         rt::zeroed!(__priority_tag_1),
         __with_key,

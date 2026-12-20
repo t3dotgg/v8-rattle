@@ -23,7 +23,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::pair::{pair, pair_const_string_view_Binding_ptr};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::lib::x86_64_linux_gnu::bits::string_fortified::memcpy;
@@ -438,7 +438,7 @@ impl EqualElement_string_StringEq {
         lhs: basic_string_view<i8, char_traits_i8>,
         p2: *mut basic_string_view<i8, char_traits_i8>,
     ) -> bool {
-        StringEq { _empty: 0 }.call(lhs, string::to_string_view((*this).rhs))
+        StringEq { _empty: 0 }.call(lhs, <basic_string<i8>>::to_string_view((*this).rhs))
     }
 }
 

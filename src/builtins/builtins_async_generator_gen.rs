@@ -75,9 +75,8 @@ use crate::src::codegen::tnode::{
 use crate::src::common::globals::{branch_hint, goto_hint};
 use crate::src::common::message_template::message_template;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable,
-    CodeAssembler_CheckedNode_HeapObject_1, CodeAssembler_CheckedNode_Object_1, ScopedExceptionHandler,
-    TypedCodeAssemblerVariable,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable, CodeAssembler_CheckedNode,
+    ScopedExceptionHandler, TypedCodeAssemblerVariable,
 };
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::heap_object::HeapObject;
@@ -302,7 +301,7 @@ impl AsyncGeneratorBuiltinsAssembler {
             &raw mut (*this).base.base.base.base_CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::HasInstanceType(
                 &raw mut (*this).base.base.base,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base.base.base_CodeAssembler,
                     receiver,
                     rt::EMPTY.as_ptr(),
@@ -320,7 +319,7 @@ impl AsyncGeneratorBuiltinsAssembler {
                 CodeAssemblerLabel::kNonDeferred,
             );
             let _done = rt::guard(done);
-            let generator = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAsyncGeneratorObject(
+            let generator = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAsyncGeneratorObject(
                 &mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base.base.base_CodeAssembler,
                     receiver,
@@ -385,7 +384,7 @@ impl AsyncGeneratorBuiltinsAssembler {
         let request = CodeStubAssembler::Allocate(
             &raw mut (*this).base.base.base,
             size_of::<AsyncGeneratorRequest>() as i32,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         CodeStubAssembler::StoreMapNoWriteBarrier(
             &raw mut (*this).base.base.base,
@@ -428,13 +427,13 @@ impl AsyncGeneratorBuiltinsAssembler {
             offset_of!(AsyncGeneratorRequest, next_) as i32,
             root_index::kUndefinedValue,
         );
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_AsyncGeneratorRequest(
-            &mut CodeAssembler::Cast_T::<HeapObject>(
-                &raw mut (*this).base.base.base.base_CodeAssembler,
-                request,
-                rt::EMPTY.as_ptr(),
-            ),
-        )
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_AsyncGeneratorRequest(&mut CodeAssembler::Cast_T::<
+            HeapObject,
+        >(
+            &raw mut (*this).base.base.base.base_CodeAssembler,
+            request,
+            rt::EMPTY.as_ptr(),
+        ))
     }
 
     pub unsafe fn CallResumeGeneratorTrampolineAndCatch(
@@ -546,7 +545,9 @@ impl AsyncGeneratorBuiltinsAssembler {
         resume_mode: JSGeneratorObject_ResumeMode,
     ) {
         let async_generator_object =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAsyncGeneratorObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAsyncGeneratorObject(&mut CodeAssembler::Cast_T::<
+                Object,
+            >(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base.base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -576,17 +577,16 @@ impl AsyncGeneratorBuiltinsAssembler {
             AsyncGeneratorAwaitDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_4c715.p() }),
         );
-        let request =
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_AsyncGeneratorRequest(&mut CodeAssembler::Cast_T::<
-                HeapObject,
-            >(
+        let request = <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_AsyncGeneratorRequest(
+            &mut CodeAssembler::Cast_T::<HeapObject>(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 Self::LoadFirstAsyncGeneratorRequestFromQueue(
                     this,
                     TNode::<JSGeneratorObject>::new_T::<JSAsyncGeneratorObject>(async_generator_object),
                 ),
                 rt::EMPTY.as_ptr(),
-            ));
+            ),
+        );
         let outer_promise = CodeStubAssembler::LoadObjectField_JSPromise(
             &raw mut (*this).base.base.base,
             TNode::<HeapObject>::new_T::<AsyncGeneratorRequest>(request),
@@ -691,14 +691,13 @@ impl AsyncGeneratorBuiltinsAssembler {
                 CodeAssemblerLabel::kNonDeferred,
             );
             let _next_empty = rt::guard(next_empty);
-            let current =
-                CodeAssembler_CheckedNode_HeapObject_1::to_TNode_AsyncGeneratorRequest(&mut CodeAssembler::Cast_T::<
-                    HeapObject,
-                >(
+            let current = <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_AsyncGeneratorRequest(
+                &mut CodeAssembler::Cast_T::<HeapObject>(
                     &raw mut (*this).base.base.base.base_CodeAssembler,
                     TypedCodeAssemblerVariable::<HeapObject>::value(var_current),
                     rt::EMPTY.as_ptr(),
-                ));
+                ),
+            );
             let next = CodeStubAssembler::LoadObjectField_HeapObject(
                 &raw mut (*this).base.base.base,
                 TNode::<HeapObject>::new_T::<AsyncGeneratorRequest>(current),
@@ -1385,14 +1384,13 @@ impl AsyncGeneratorResumeNextAssembler {
                 &raw mut (*this).base.base.base.base,
             )),
         );
-        let next =
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_AsyncGeneratorRequest(&mut CodeAssembler::Cast_T::<
-                HeapObject,
-            >(
+        let next = <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_AsyncGeneratorRequest(
+            &mut CodeAssembler::Cast_T::<HeapObject>(
                 &raw mut (*this).base.base.base.base.base_CodeAssembler,
                 TypedCodeAssemblerVariable::<HeapObject>::value(var_next),
                 rt::EMPTY.as_ptr(),
-            ));
+            ),
+        );
         let resume_type = AsyncGeneratorBuiltinsAssembler::LoadResumeTypeFromAsyncGeneratorRequest(
             this as *mut AsyncGeneratorBuiltinsAssembler,
             next,
@@ -1710,9 +1708,9 @@ impl AsyncGeneratorResolveAssembler {
         let iter_result = CodeStubAssembler::Allocate(
             &raw mut (*this).base.base.base.base,
             JSIteratorResult::kSize as i32,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
-        let map = CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
+        let map = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base.base.base.base_CodeAssembler,
             TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                 &raw mut (*this).base.base.base.base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -2032,17 +2030,16 @@ impl AsyncGeneratorYieldWithAwaitAssembler {
             AsyncGeneratorYieldWithAwaitDescriptor::kContext,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_515c2.p() }),
         );
-        let request =
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_AsyncGeneratorRequest(&mut CodeAssembler::Cast_T::<
-                HeapObject,
-            >(
+        let request = <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_AsyncGeneratorRequest(
+            &mut CodeAssembler::Cast_T::<HeapObject>(
                 &raw mut (*this).base.base.base.base.base_CodeAssembler,
                 AsyncGeneratorBuiltinsAssembler::LoadFirstAsyncGeneratorRequestFromQueue(
                     this as *mut AsyncGeneratorBuiltinsAssembler,
                     generator,
                 ),
                 rt::EMPTY.as_ptr(),
-            ));
+            ),
+        );
         let outer_promise = AsyncGeneratorBuiltinsAssembler::LoadPromiseFromAsyncGeneratorRequest(
             this as *mut AsyncGeneratorBuiltinsAssembler,
             request,
@@ -2077,7 +2074,7 @@ impl AsyncGeneratorYieldWithAwaitAssembler {
         let task = CodeStubAssembler::Allocate(
             &raw mut (*this).base.base.base.base,
             size_of::<AsyncResumeTask>() as i32,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         CodeStubAssembler::StoreMapNoWriteBarrier(
             &raw mut (*this).base.base.base.base,
@@ -2230,7 +2227,9 @@ impl AsyncGeneratorYieldWithAwaitResolveClosureAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_8aa2b.p() }),
         );
         let generator =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAsyncGeneratorObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAsyncGeneratorObject(&mut CodeAssembler::Cast_T::<
+                Object,
+            >(
                 &raw mut (*this).base.base.base.base.base_CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base.base.base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -2357,16 +2356,16 @@ impl AsyncGeneratorReturnAssembler {
             AsyncGeneratorReturnDescriptor::kValue,
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_7ae18.p() }),
         );
-        let req = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_AsyncGeneratorRequest(&mut CodeAssembler::Cast_T::<
-            HeapObject,
-        >(
-            &raw mut (*this).base.base.base.base.base_CodeAssembler,
-            AsyncGeneratorBuiltinsAssembler::LoadFirstAsyncGeneratorRequestFromQueue(
-                this as *mut AsyncGeneratorBuiltinsAssembler,
-                TNode::<JSGeneratorObject>::new_T::<JSAsyncGeneratorObject>(generator),
+        let req = <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_AsyncGeneratorRequest(
+            &mut CodeAssembler::Cast_T::<HeapObject>(
+                &raw mut (*this).base.base.base.base.base_CodeAssembler,
+                AsyncGeneratorBuiltinsAssembler::LoadFirstAsyncGeneratorRequestFromQueue(
+                    this as *mut AsyncGeneratorBuiltinsAssembler,
+                    TNode::<JSGeneratorObject>::new_T::<JSAsyncGeneratorObject>(generator),
+                ),
+                rt::EMPTY.as_ptr(),
             ),
-            rt::EMPTY.as_ptr(),
-        ));
+        );
         let state = AsyncGeneratorBuiltinsAssembler::LoadGeneratorState(
             this as *mut AsyncGeneratorBuiltinsAssembler,
             TNode::<JSGeneratorObject>::new_T::<JSAsyncGeneratorObject>(generator),
@@ -2775,7 +2774,9 @@ impl AsyncGeneratorReturnClosedResolveClosureAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_3adb9.p() }),
         );
         let generator =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAsyncGeneratorObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAsyncGeneratorObject(&mut CodeAssembler::Cast_T::<
+                Object,
+            >(
                 &raw mut (*this).base.base.base.base.base_CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base.base.base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -2897,7 +2898,9 @@ impl AsyncGeneratorReturnClosedRejectClosureAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_30a44.p() }),
         );
         let generator =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAsyncGeneratorObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAsyncGeneratorObject(&mut CodeAssembler::Cast_T::<
+                Object,
+            >(
                 &raw mut (*this).base.base.base.base.base_CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base.base.base.base_TorqueGeneratedExportedMacrosAssembler,

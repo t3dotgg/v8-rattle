@@ -81,7 +81,7 @@ use crate::lib::__vector::vector::{
     vector_unique_ptr_ScriptCoverage, vector_unique_ptr_ScriptPosition,
 };
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_3740, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_3740};
 use crate::src::copies::lib::__memory::unique_ptr::{make_unique_1a11, make_unique_5151, make_unique_72f4};
 use crate::src::inspector::string_16::String16;
 use crate::src::inspector::string_util::{Binary, ProtocolTypeTraits_Binary, ProtocolTypeTraits_String16};
@@ -135,14 +135,22 @@ impl DeserializerState {
 
     /// Produces an error message considering |tokenizer.Status()|,
     /// status_, and field_path_.
-    pub unsafe fn ErrorMessage(ret: *mut string, this: *const Self, message_name: __Cr_span_af3c9<i8, *const i8>) {
-        string::ctor_0(ret, c"Failed to deserialize ".as_ptr(), rt::zeroed!(allocator<i8>));
+    pub unsafe fn ErrorMessage(
+        ret: *mut basic_string<i8>,
+        this: *const Self,
+        message_name: __Cr_span_af3c9<i8, *const i8>,
+    ) {
+        <basic_string<i8>>::ctor_0(ret, c"Failed to deserialize ".as_ptr(), rt::zeroed!(allocator<i8>));
         let _msg = rt::guard(ret);
-        string::append___wrap_iter_const_i8_ptr_0(ret, message_name.begin(), message_name.__Cr_end_const_2c54d());
+        <basic_string<i8>>::append___wrap_iter_const_i8_ptr_0(
+            ret,
+            message_name.begin(),
+            message_name.__Cr_end_const_2c54d(),
+        );
         let mut field = (vector_span_const_i8::size(&raw const (*this).field_path_) as i32).wrapping_sub(1);
         while field >= 0 {
-            string::append(ret, c".".as_ptr());
-            string::append___wrap_iter_const_i8_ptr_0(
+            <basic_string<i8>>::append(ret, c".".as_ptr());
+            <basic_string<i8>>::append___wrap_iter_const_i8_ptr_0(
                 ret,
                 (*vector_span_const_i8::op_index_const(&raw const (*this).field_path_, field as usize)).begin(),
                 (*vector_span_const_i8::op_index_const(&raw const (*this).field_path_, field as usize))
@@ -153,13 +161,13 @@ impl DeserializerState {
         let s = Self::status(this);
         if !s.ok() {
             {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c" - ".as_ptr(), {
                     Status::ToASCIIString(t_2.p(), &raw const s);
                     t_2.live()
                 });
-                string::op_add_assign_string_ref(ret, t_1.live());
+                <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
             }
         }
         core::mem::forget(_msg);

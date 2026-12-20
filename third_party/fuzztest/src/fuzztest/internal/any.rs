@@ -22,13 +22,12 @@ use crate::imports::{Json_ctor_Value_ref_6eaf1, Json_dtor_2e845, ctor_i8_ptr_i32
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::exchange::{__Cr_exchange_T_mutrtcvoid_ref_42_9923b, __Cr_exchange_T_mutrtcvoid_ref_42_f4029};
 use crate::lib::__utility::in_place::{
-    in_place, in_place_t, in_place_type_t, in_place_type_t_8362, in_place_type_t_Flags, in_place_type_t_SharedFlag,
-    in_place_type_t_array_Simd128_2, in_place_type_t_array_Simd128_3, in_place_type_t_array_Simd128_4,
-    in_place_type_t_array_i32_4, in_place_type_t_array_u8_16, in_place_type_t_c315, in_place_type_t_pair_string_Value,
-    in_place_type_t_tuple_CopyableAny_CopyableAny, in_place_type_t_tuple_tuple_CopyableAny,
-    in_place_type_t_tuple_u8_ElementOfImplCorpusType,
+    in_place, in_place_t, in_place_type_t, in_place_type_t_SharedFlag, in_place_type_t_array_Simd128_2,
+    in_place_type_t_array_Simd128_3, in_place_type_t_array_Simd128_4, in_place_type_t_array_i32_4,
+    in_place_type_t_array_u8_16, in_place_type_t_c315, in_place_type_t_tuple_string,
+    in_place_type_t_tuple_tuple_CopyableAny,
 };
-use crate::lib::__utility::pair::pair;
+use crate::lib::__utility::pair::pair_const_string_Value;
 use crate::lib::__vector::vector::{
     __Cr_vector_Edge_d92ad, __Cr_vector_Value_e452e, vector_DriverActionSpec, vector_EdgeSpec, vector_FieldType,
     vector_FuzzBinopOp, vector_JsType, vector_Module, vector_RecursionGroup, vector_SourceModuleSpec, vector_StmtSpec,
@@ -43,23 +42,23 @@ use crate::lib::list::{
 };
 use crate::lib::map::map_string_Value;
 use crate::lib::set::set_i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::tuple::{
-    __Cr_tuple_273e7, __Cr_tuple_39ed7, tuple_1705, tuple_225c, tuple_292b, tuple_4b37, tuple_59c5, tuple_5abf,
-    tuple_5bd2, tuple_7018, tuple_7caf, tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny,
-    tuple_CopyableAny_7dda, tuple_CopyableAny_aefe, tuple_ElementOfImplCorpusType_u8, tuple_WasmOpcode_25df,
+    __Cr_tuple_39ed7, tuple_1705, tuple_225c, tuple_292b, tuple_4b37, tuple_59c5, tuple_5abf, tuple_5bd2, tuple_7018,
+    tuple_7caf, tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda,
+    tuple_CopyableAny_CopyableAny, tuple_CopyableAny_aefe, tuple_ElementOfImplCorpusType_u8, tuple_WasmOpcode_25df,
     tuple_WasmOpcode_7741, tuple_WasmOpcode_913c, tuple_WasmOpcode_Float32, tuple_WasmOpcode_Float32_Float32,
     tuple_WasmOpcode_ca5a, tuple_array_Simd128_4_a123, tuple_array_i32_4, tuple_b38f, tuple_c20e, tuple_cefd,
     tuple_d73d, tuple_f893, tuple_fff1, tuple_i32_i32_tuple_i32, tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool,
     tuple_list_i32_list_i32, tuple_set_i32_set_i32, tuple_string_CopyableAny, tuple_string_Flags_vector_u16,
-    tuple_string_Flags_vector_u8, tuple_string_string, tuple_vector_i32_i32,
+    tuple_string_Flags_vector_u8, tuple_string_string, tuple_u8_ElementOfImplCorpusType, tuple_vector_i32_i32,
 };
 use crate::lib::variant::{
-    __Cr_variant_38731, __union_0_0_ElementOfImplCorpusType_i32, variant_00fe, variant_37e9, variant_CopyableAny_dc04,
-    variant_CopyableAny_f486, variant_ElementOfImplCorpusType_u32, variant_ExitCodeT_SignalT,
+    variant_00fe, variant_37e9, variant_CopyableAny_dc04, variant_CopyableAny_f486,
+    variant_ElementOfImplCorpusType_i32, variant_ElementOfImplCorpusType_u32, variant_ExitCodeT_SignalT,
     variant_FunctionType_a37b, variant_GenericKind_u32, variant_d3fa, variant_e1d0, variant_ede0,
     variant_i8_ElementOfImplCorpusType,
 };
@@ -72,7 +71,6 @@ use crate::src::utils::boxed_float::Float32;
 use crate::src::wasm::value_type::{GenericKind, Nullability, ValueType};
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
 use crate::test_::unittests::copies::lib::list::list_24c3;
-use crate::test_::unittests::copies::lib::tuple::{__tuple_impl_2842, __tuple_impl_d752};
 use crate::test_::unittests::copies::lib::variant::{variant_09ab, variant_1f78, variant_NumType_RefType};
 use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::{FuzzBinopOp, FuzzExtMulPairwiseTree};
 use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{
@@ -277,7 +275,7 @@ impl AnyBase {
     }
 
     #[inline]
-    pub unsafe fn new_string(p1: in_place_t, p2: integral_constant<bool>, value: *mut string) -> Self {
+    pub unsafe fn new_string(p1: in_place_t, p2: integral_constant<bool>, value: *mut basic_string<i8>) -> Self {
         Self { vtable_: AnyBase_new_string_kVTable_36.p(), value_: value as *mut rt::c_void }
     }
 
@@ -318,7 +316,7 @@ impl AnyBase {
     pub unsafe fn new_tuple_CopyableAny_CopyableAny(
         p1: in_place_t,
         p2: integral_constant<bool>,
-        value: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+        value: *mut tuple_CopyableAny_CopyableAny,
     ) -> Self {
         Self { vtable_: AnyBase_new_tuple_CopyableAny_CopyableAny_kVTable.p(), value_: value as *mut rt::c_void }
     }
@@ -536,7 +534,7 @@ impl AnyBase {
     pub unsafe fn new_tuple_string(
         p1: in_place_t,
         p2: integral_constant<bool>,
-        value: *mut __Cr_tuple_39ed7<string>,
+        value: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     ) -> Self {
         Self { vtable_: AnyBase_new_tuple_string_kVTable_36.p(), value_: value as *mut rt::c_void }
     }
@@ -637,7 +635,7 @@ impl AnyBase {
     pub unsafe fn new_tuple_u8_ElementOfImplCorpusType(
         p1: in_place_t,
         p2: integral_constant<bool>,
-        value: *mut __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
+        value: *mut tuple_u8_ElementOfImplCorpusType,
     ) -> Self {
         Self { vtable_: AnyBase_new_tuple_u8_ElementOfImplCorpusType_kVTable.p(), value_: value as *mut rt::c_void }
     }
@@ -679,7 +677,7 @@ impl AnyBase {
     pub unsafe fn new_ebb0(
         p1: in_place_t,
         p2: integral_constant<bool>,
-        value: *mut __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+        value: *mut variant_ElementOfImplCorpusType_i32,
     ) -> Self {
         Self { vtable_: AnyBase_new_ebb0_kVTable.p(), value_: value as *mut rt::c_void }
     }
@@ -1443,7 +1441,7 @@ impl AnyBase {
     pub unsafe fn new_pair_string_Value(
         p1: in_place_t,
         p2: integral_constant<bool>,
-        value: *mut pair<string, Value>,
+        value: *mut pair_const_string_Value,
     ) -> Self {
         Self { vtable_: AnyBase_new_pair_string_Value_kVTable.p(), value_: value as *mut rt::c_void }
     }
@@ -1454,7 +1452,11 @@ impl AnyBase {
     }
 
     #[inline]
-    pub unsafe fn new_string_false_type(p1: in_place_t, p2: integral_constant<bool>, value: *mut string) -> Self {
+    pub unsafe fn new_string_false_type(
+        p1: in_place_t,
+        p2: integral_constant<bool>,
+        value: *mut basic_string<i8>,
+    ) -> Self {
         Self { vtable_: AnyBase_new_string_kVTable_42.p(), value_: value as *mut rt::c_void }
     }
 
@@ -1534,7 +1536,7 @@ impl AnyBase {
     pub unsafe fn new_tuple_string_false_type(
         p1: in_place_t,
         p2: integral_constant<bool>,
-        value: *mut __Cr_tuple_39ed7<string>,
+        value: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     ) -> Self {
         Self { vtable_: AnyBase_new_tuple_string_kVTable_42.p(), value_: value as *mut rt::c_void }
     }
@@ -1855,7 +1857,7 @@ impl AnyBase {
     }
 
     #[inline]
-    pub unsafe fn new_Flags(p1: in_place_t, p2: integral_constant<bool>, value: *mut Flags<i32, i32>) -> Self {
+    pub unsafe fn new_Flags(p1: in_place_t, p2: integral_constant<bool>, value: *mut Flags<i32>) -> Self {
         Self { vtable_: AnyBase_new_Flags_kVTable.p(), value_: value as *mut rt::c_void }
     }
 
@@ -4046,7 +4048,7 @@ impl AnyBase {
     }
 
     #[inline]
-    pub unsafe fn GetAs_string(this: *mut Self) -> *mut string {
+    pub unsafe fn GetAs_string(this: *mut Self) -> *mut basic_string<i8> {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !Self::has_value(this) {
@@ -4083,7 +4085,7 @@ impl AnyBase {
                 ));
             }
         }
-        (*this).value_ as *mut string
+        (*this).value_ as *mut basic_string<i8>
     }
 
     #[inline]
@@ -4292,9 +4294,7 @@ impl AnyBase {
     }
 
     #[inline]
-    pub unsafe fn GetAs_tuple_CopyableAny_CopyableAny(
-        this: *mut Self,
-    ) -> *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752> {
+    pub unsafe fn GetAs_tuple_CopyableAny_CopyableAny(this: *mut Self) -> *mut tuple_CopyableAny_CopyableAny {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !Self::has_value(this) {
@@ -4331,7 +4331,7 @@ impl AnyBase {
                 ));
             }
         }
-        (*this).value_ as *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>
+        (*this).value_ as *mut tuple_CopyableAny_CopyableAny
     }
 
     #[inline]
@@ -5688,7 +5688,7 @@ impl AnyBase {
     }
 
     #[inline]
-    pub unsafe fn GetAs_tuple_string(this: *mut Self) -> *mut __Cr_tuple_39ed7<string> {
+    pub unsafe fn GetAs_tuple_string(this: *mut Self) -> *mut __Cr_tuple_39ed7<basic_string<i8>> {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !Self::has_value(this) {
@@ -5725,7 +5725,7 @@ impl AnyBase {
                 ));
             }
         }
-        (*this).value_ as *mut __Cr_tuple_39ed7<string>
+        (*this).value_ as *mut __Cr_tuple_39ed7<basic_string<i8>>
     }
 
     #[inline]
@@ -6264,9 +6264,7 @@ impl AnyBase {
     }
 
     #[inline]
-    pub unsafe fn GetAs_tuple_u8_ElementOfImplCorpusType(
-        this: *mut Self,
-    ) -> *mut __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842> {
+    pub unsafe fn GetAs_tuple_u8_ElementOfImplCorpusType(this: *mut Self) -> *mut tuple_u8_ElementOfImplCorpusType {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !Self::has_value(this) {
@@ -6303,7 +6301,7 @@ impl AnyBase {
                 ));
             }
         }
-        (*this).value_ as *mut __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>
+        (*this).value_ as *mut tuple_u8_ElementOfImplCorpusType
     }
 
     #[inline]
@@ -6799,9 +6797,7 @@ impl AnyBase {
     }
 
     #[inline]
-    pub unsafe fn GetAs_bdbc(
-        this: *mut Self,
-    ) -> *mut __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32> {
+    pub unsafe fn GetAs_bdbc(this: *mut Self) -> *mut variant_ElementOfImplCorpusType_i32 {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !Self::has_value(this) {
@@ -6838,7 +6834,7 @@ impl AnyBase {
                 ));
             }
         }
-        (*this).value_ as *mut __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>
+        (*this).value_ as *mut variant_ElementOfImplCorpusType_i32
     }
 
     #[inline]
@@ -8441,7 +8437,7 @@ impl AnyBase {
     }
 
     #[inline]
-    pub unsafe fn GetAs_string_const(this: *const Self) -> *const string {
+    pub unsafe fn GetAs_string_const(this: *const Self) -> *const basic_string<i8> {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !Self::has_value(this) {
@@ -8478,7 +8474,7 @@ impl AnyBase {
                 ));
             }
         }
-        (*this).value_ as *const string
+        (*this).value_ as *const basic_string<i8>
     }
 
     #[inline]
@@ -8687,9 +8683,7 @@ impl AnyBase {
     }
 
     #[inline]
-    pub unsafe fn GetAs_tuple_CopyableAny_CopyableAny_const(
-        this: *const Self,
-    ) -> *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752> {
+    pub unsafe fn GetAs_tuple_CopyableAny_CopyableAny_const(this: *const Self) -> *const tuple_CopyableAny_CopyableAny {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !Self::has_value(this) {
@@ -8726,7 +8720,7 @@ impl AnyBase {
                 ));
             }
         }
-        (*this).value_ as *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>
+        (*this).value_ as *const tuple_CopyableAny_CopyableAny
     }
 
     #[inline]
@@ -9921,7 +9915,7 @@ impl AnyBase {
     }
 
     #[inline]
-    pub unsafe fn GetAs_tuple_string_const(this: *const Self) -> *const __Cr_tuple_39ed7<string> {
+    pub unsafe fn GetAs_tuple_string_const(this: *const Self) -> *const __Cr_tuple_39ed7<basic_string<i8>> {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !Self::has_value(this) {
@@ -9958,7 +9952,7 @@ impl AnyBase {
                 ));
             }
         }
-        (*this).value_ as *const __Cr_tuple_39ed7<string>
+        (*this).value_ as *const __Cr_tuple_39ed7<basic_string<i8>>
     }
 
     #[inline]
@@ -10460,7 +10454,7 @@ impl AnyBase {
     #[inline]
     pub unsafe fn GetAs_tuple_u8_ElementOfImplCorpusType_const(
         this: *const Self,
-    ) -> *const __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842> {
+    ) -> *const tuple_u8_ElementOfImplCorpusType {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !Self::has_value(this) {
@@ -10497,7 +10491,7 @@ impl AnyBase {
                 ));
             }
         }
-        (*this).value_ as *const __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>
+        (*this).value_ as *const tuple_u8_ElementOfImplCorpusType
     }
 
     #[inline]
@@ -10706,9 +10700,7 @@ impl AnyBase {
     }
 
     #[inline]
-    pub unsafe fn GetAs_367c(
-        this: *const Self,
-    ) -> *const __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32> {
+    pub unsafe fn GetAs_367c(this: *const Self) -> *const variant_ElementOfImplCorpusType_i32 {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !Self::has_value(this) {
@@ -10745,8 +10737,7 @@ impl AnyBase {
                 ));
             }
         }
-        (*this).value_
-            as *const __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>
+        (*this).value_ as *const variant_ElementOfImplCorpusType_i32
     }
 
     #[inline]
@@ -11711,8 +11702,8 @@ impl AnyBase {
 
     #[inline]
     pub unsafe fn DestroyImpl_pair_string_Value(p: *mut rt::c_void) {
-        if !(p as *mut pair<string, Value>).is_null() {
-            pair::<string, Value>::__Cr_dtor_5a50b(p as *mut pair<string, Value>);
+        if !(p as *mut pair_const_string_Value).is_null() {
+            pair_const_string_Value::__Cr_dtor_5a50b(p as *mut pair_const_string_Value);
             rt::operator_delete(p);
         }
     }
@@ -11727,8 +11718,8 @@ impl AnyBase {
 
     #[inline]
     pub unsafe fn DestroyImpl_string(p: *mut rt::c_void) {
-        if !(p as *mut string).is_null() {
-            string::__Cr_dtor_8796b(p as *mut string);
+        if !(p as *mut basic_string<i8>).is_null() {
+            <basic_string<i8>>::__Cr_dtor_8796b(p as *mut basic_string<i8>);
             rt::operator_delete(p);
         }
     }
@@ -11772,10 +11763,8 @@ impl AnyBase {
 
     #[inline]
     pub unsafe fn DestroyImpl_tuple_CopyableAny_CopyableAny(p: *mut rt::c_void) {
-        if !(p as *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>).is_null() {
-            __Cr_tuple_273e7::<CopyableAny, CopyableAny, __tuple_impl_d752>::__Cr_dtor_abd5e(
-                p as *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-            );
+        if !(p as *mut tuple_CopyableAny_CopyableAny).is_null() {
+            tuple_CopyableAny_CopyableAny::__Cr_dtor_abd5e(p as *mut tuple_CopyableAny_CopyableAny);
             rt::operator_delete(p);
         }
     }
@@ -12039,8 +12028,8 @@ impl AnyBase {
 
     #[inline]
     pub unsafe fn DestroyImpl_tuple_string(p: *mut rt::c_void) {
-        if !(p as *mut __Cr_tuple_39ed7<string>).is_null() {
-            __Cr_tuple_39ed7::<string>::__Cr_dtor_2d73a(p as *mut __Cr_tuple_39ed7<string>);
+        if !(p as *mut __Cr_tuple_39ed7<basic_string<i8>>).is_null() {
+            __Cr_tuple_39ed7::<basic_string<i8>>::__Cr_dtor_2d73a(p as *mut __Cr_tuple_39ed7<basic_string<i8>>);
             rt::operator_delete(p);
         }
     }
@@ -12146,7 +12135,7 @@ impl AnyBase {
 
     #[inline]
     pub unsafe fn DestroyImpl_tuple_u8_ElementOfImplCorpusType(p: *mut rt::c_void) {
-        if !(p as *mut __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>).is_null() {
+        if !(p as *mut tuple_u8_ElementOfImplCorpusType).is_null() {
             rt::operator_delete(p);
         }
     }
@@ -12241,9 +12230,7 @@ impl AnyBase {
 
     #[inline]
     pub unsafe fn DestroyImpl_db20(p: *mut rt::c_void) {
-        if !(p as *mut __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>)
-            .is_null()
-        {
+        if !(p as *mut variant_ElementOfImplCorpusType_i32).is_null() {
             rt::operator_delete(p);
         }
     }
@@ -12574,7 +12561,7 @@ impl AnyBase {
 
     #[inline]
     pub unsafe fn DestroyImpl_Flags(p: *mut rt::c_void) {
-        if !(p as *mut Flags<i32, i32>).is_null() {
+        if !(p as *mut Flags<i32>).is_null() {
             rt::operator_delete(p);
         }
     }
@@ -12897,8 +12884,8 @@ impl AnyBase {
 
     #[inline]
     pub unsafe fn CopyImpl_string(p: *mut rt::c_void) -> *mut rt::c_void {
-        let p_1 = rt::operator_new(size_of::<string>()) as *mut string;
-        string::__Cr_ctor_string_ref_366d5(p_1, p as *const string);
+        let p_1 = rt::operator_new(size_of::<basic_string<i8>>()) as *mut basic_string<i8>;
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(p_1, p as *const basic_string<i8>);
         p_1 as *mut rt::c_void
     }
 
@@ -12944,7 +12931,12 @@ impl AnyBase {
 
     #[inline]
     pub unsafe fn CopyImpl_tuple_CopyableAny_CopyableAny(p: *mut rt::c_void) -> *mut rt::c_void {
-        rt::new_at(rt::operator_new(size_of::<__Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>>()) as *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>, __Cr_tuple_273e7::<CopyableAny, CopyableAny, __tuple_impl_d752>::__Cr_new_tuple_CopyableAny_CopyableAny_ref_02ceb(p as *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>)) as *mut rt::c_void
+        rt::new_at(
+            rt::operator_new(size_of::<tuple_CopyableAny_CopyableAny>()) as *mut tuple_CopyableAny_CopyableAny,
+            tuple_CopyableAny_CopyableAny::__Cr_new_tuple_CopyableAny_CopyableAny_ref_02ceb(
+                p as *const tuple_CopyableAny_CopyableAny,
+            ),
+        ) as *mut rt::c_void
     }
 
     #[inline]
@@ -13180,8 +13172,12 @@ impl AnyBase {
 
     #[inline]
     pub unsafe fn CopyImpl_tuple_string(p: *mut rt::c_void) -> *mut rt::c_void {
-        let p_1 = rt::operator_new(size_of::<__Cr_tuple_39ed7<string>>()) as *mut __Cr_tuple_39ed7<string>;
-        __Cr_tuple_39ed7::<string>::__Cr_ctor_tuple_string_ref_07300(p_1, p as *const __Cr_tuple_39ed7<string>);
+        let p_1 = rt::operator_new(size_of::<__Cr_tuple_39ed7<basic_string<i8>>>())
+            as *mut __Cr_tuple_39ed7<basic_string<i8>>;
+        __Cr_tuple_39ed7::<basic_string<i8>>::__Cr_ctor_tuple_string_ref_07300(
+            p_1,
+            p as *const __Cr_tuple_39ed7<basic_string<i8>>,
+        );
         p_1 as *mut rt::c_void
     }
 
@@ -13283,9 +13279,8 @@ impl AnyBase {
     #[inline]
     pub unsafe fn CopyImpl_tuple_u8_ElementOfImplCorpusType(p: *mut rt::c_void) -> *mut rt::c_void {
         rt::new_at(
-            rt::operator_new(size_of::<__Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>>())
-                as *mut __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
-            *(p as *mut __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>),
+            rt::operator_new(size_of::<tuple_u8_ElementOfImplCorpusType>()) as *mut tuple_u8_ElementOfImplCorpusType,
+            *(p as *mut tuple_u8_ElementOfImplCorpusType),
         ) as *mut rt::c_void
     }
 
@@ -13335,11 +13330,9 @@ impl AnyBase {
     #[inline]
     pub unsafe fn CopyImpl_c111(p: *mut rt::c_void) -> *mut rt::c_void {
         rt::new_at(
-            rt::operator_new(size_of::<
-                __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
-            >())
-                as *mut __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
-            *(p as *mut __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>),
+            rt::operator_new(size_of::<variant_ElementOfImplCorpusType_i32>())
+                as *mut variant_ElementOfImplCorpusType_i32,
+            *(p as *mut variant_ElementOfImplCorpusType_i32),
         ) as *mut rt::c_void
     }
 
@@ -13650,14 +13643,14 @@ impl MoveOnlyAny {
     }
 
     #[inline]
-    pub unsafe fn new_ac6f(p1: in_place_type_t_pair_string_Value, args: *mut pair<string, Value>) -> Self {
+    pub unsafe fn new_ac6f(p1: in_place_type_t<pair_const_string_Value>, args: *mut pair_const_string_Value) -> Self {
         Self {
             base: AnyBase::new_pair_string_Value(
                 in_place,
                 integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
                 {
-                    let p_1 = rt::operator_new(size_of::<pair<string, Value>>()) as *mut pair<string, Value>;
-                    pair::<string, Value>::ctor_pair_string_Value_ref(p_1, args);
+                    let p_1 = rt::operator_new(size_of::<pair_const_string_Value>()) as *mut pair_const_string_Value;
+                    pair_const_string_Value::ctor_pair_string_Value_ref(p_1, args);
                     p_1
                 },
             ),
@@ -13680,14 +13673,14 @@ impl MoveOnlyAny {
     }
 
     #[inline]
-    pub unsafe fn new_string_string(p1: in_place_type_t<string>, args: *mut string) -> Self {
+    pub unsafe fn new_string_string(p1: in_place_type_t<basic_string<i8>>, args: *mut basic_string<i8>) -> Self {
         Self {
             base: AnyBase::new_string_false_type(
                 in_place,
                 integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
                 {
-                    let p_1 = rt::operator_new(size_of::<string>()) as *mut string;
-                    string::__Cr_ctor_string_ref_c350e(p_1, args);
+                    let p_1 = rt::operator_new(size_of::<basic_string<i8>>()) as *mut basic_string<i8>;
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(p_1, args);
                     p_1
                 },
             ),
@@ -13826,16 +13819,17 @@ impl MoveOnlyAny {
 
     #[inline]
     pub unsafe fn new_tuple_string_tuple_string(
-        p1: in_place_type_t<__Cr_tuple_39ed7<string>>,
-        args: *mut __Cr_tuple_39ed7<string>,
+        p1: in_place_type_t_tuple_string,
+        args: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     ) -> Self {
         Self {
             base: AnyBase::new_tuple_string_false_type(
                 in_place,
                 integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
                 {
-                    let p_1 = rt::operator_new(size_of::<__Cr_tuple_39ed7<string>>()) as *mut __Cr_tuple_39ed7<string>;
-                    __Cr_tuple_39ed7::<string>::__Cr_ctor_tuple_string_ref_0aaaf(p_1, args);
+                    let p_1 = rt::operator_new(size_of::<__Cr_tuple_39ed7<basic_string<i8>>>())
+                        as *mut __Cr_tuple_39ed7<basic_string<i8>>;
+                    __Cr_tuple_39ed7::<basic_string<i8>>::__Cr_ctor_tuple_string_ref_0aaaf(p_1, args);
                     p_1
                 },
             ),
@@ -14438,12 +14432,12 @@ impl MoveOnlyAny {
     }
 
     #[inline]
-    pub unsafe fn new_Flags_Flags(p1: in_place_type_t_Flags, args: Flags<i32, i32>) -> Self {
+    pub unsafe fn new_Flags_Flags(p1: in_place_type_t<Flags<i32>>, args: Flags<i32>) -> Self {
         Self {
             base: AnyBase::new_Flags(
                 in_place,
                 integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
-                rt::new_at(rt::operator_new(size_of::<Flags<i32, i32>>()) as *mut Flags<i32, i32>, args),
+                rt::new_at(rt::operator_new(size_of::<Flags<i32>>()) as *mut Flags<i32>, args),
             ),
         }
     }
@@ -15058,14 +15052,14 @@ impl CopyableAny {
     }
 
     #[inline]
-    pub unsafe fn new_string_string(p1: in_place_type_t<string>, args: *mut string) -> Self {
+    pub unsafe fn new_string_string(p1: in_place_type_t<basic_string<i8>>, args: *mut basic_string<i8>) -> Self {
         Self {
             base: AnyBase::new_string(
                 in_place,
                 integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
                 {
-                    let p_1 = rt::operator_new(size_of::<string>()) as *mut string;
-                    string::__Cr_ctor_string_ref_c350e(p_1, args);
+                    let p_1 = rt::operator_new(size_of::<basic_string<i8>>()) as *mut basic_string<i8>;
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(p_1, args);
                     p_1
                 },
             ),
@@ -15141,19 +15135,16 @@ impl CopyableAny {
 
     #[inline]
     pub unsafe fn new_d189(
-        p1: in_place_type_t_tuple_CopyableAny_CopyableAny,
-        args: *mut __Cr_tuple_273e7<Self, Self, __tuple_impl_d752>,
+        p1: in_place_type_t<tuple_CopyableAny_CopyableAny>,
+        args: *mut tuple_CopyableAny_CopyableAny,
     ) -> Self {
         Self {
             base: AnyBase::new_tuple_CopyableAny_CopyableAny(
                 in_place,
                 integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
                 rt::new_at(
-                    rt::operator_new(size_of::<__Cr_tuple_273e7<Self, Self, __tuple_impl_d752>>())
-                        as *mut __Cr_tuple_273e7<Self, Self, __tuple_impl_d752>,
-                    __Cr_tuple_273e7::<Self, Self, __tuple_impl_d752>::__Cr_new_tuple_CopyableAny_CopyableAny_ref_93e4a(
-                        args,
-                    ),
+                    rt::operator_new(size_of::<tuple_CopyableAny_CopyableAny>()) as *mut tuple_CopyableAny_CopyableAny,
+                    tuple_CopyableAny_CopyableAny::__Cr_new_tuple_CopyableAny_CopyableAny_ref_93e4a(args),
                 ),
             ),
         }
@@ -15597,16 +15588,17 @@ impl CopyableAny {
 
     #[inline]
     pub unsafe fn new_tuple_string_tuple_string(
-        p1: in_place_type_t<__Cr_tuple_39ed7<string>>,
-        args: *mut __Cr_tuple_39ed7<string>,
+        p1: in_place_type_t_tuple_string,
+        args: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     ) -> Self {
         Self {
             base: AnyBase::new_tuple_string(
                 in_place,
                 integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
                 {
-                    let p_1 = rt::operator_new(size_of::<__Cr_tuple_39ed7<string>>()) as *mut __Cr_tuple_39ed7<string>;
-                    __Cr_tuple_39ed7::<string>::__Cr_ctor_tuple_string_ref_0aaaf(p_1, args);
+                    let p_1 = rt::operator_new(size_of::<__Cr_tuple_39ed7<basic_string<i8>>>())
+                        as *mut __Cr_tuple_39ed7<basic_string<i8>>;
+                    __Cr_tuple_39ed7::<basic_string<i8>>::__Cr_ctor_tuple_string_ref_0aaaf(p_1, args);
                     p_1
                 },
             ),
@@ -15803,16 +15795,16 @@ impl CopyableAny {
 
     #[inline]
     pub unsafe fn new_2eb0(
-        p1: in_place_type_t_tuple_u8_ElementOfImplCorpusType,
-        args: __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
+        p1: in_place_type_t<tuple_u8_ElementOfImplCorpusType>,
+        args: tuple_u8_ElementOfImplCorpusType,
     ) -> Self {
         Self {
             base: AnyBase::new_tuple_u8_ElementOfImplCorpusType(
                 in_place,
                 integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
                 rt::new_at(
-                    rt::operator_new(size_of::<__Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>>())
-                        as *mut __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
+                    rt::operator_new(size_of::<tuple_u8_ElementOfImplCorpusType>())
+                        as *mut tuple_u8_ElementOfImplCorpusType,
                     args,
                 ),
             ),
@@ -15894,22 +15886,16 @@ impl CopyableAny {
 
     #[inline]
     pub unsafe fn new_7184(
-        p1: in_place_type_t_8362,
-        args: __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+        p1: in_place_type_t<variant_ElementOfImplCorpusType_i32>,
+        args: variant_ElementOfImplCorpusType_i32,
     ) -> Self {
         Self {
             base: AnyBase::new_ebb0(
                 in_place,
                 integral_constant::<bool> { _empty: 0, _of: std::marker::PhantomData },
                 rt::new_at(
-                    rt::operator_new(size_of::<
-                        __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
-                    >())
-                        as *mut __Cr_variant_38731<
-                            ElementOfImplCorpusType,
-                            i32,
-                            __union_0_0_ElementOfImplCorpusType_i32,
-                        >,
+                    rt::operator_new(size_of::<variant_ElementOfImplCorpusType_i32>())
+                        as *mut variant_ElementOfImplCorpusType_i32,
                     args,
                 ),
             ),

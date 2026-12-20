@@ -17,7 +17,7 @@ use crate::lib::__tree::{__Cr___tree_node_51565, __Cr_op_ne_T_T_76893, __tree_co
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::vector_pair_i32_i32;
 use crate::lib::set::set_i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::codegen::machine_type::machine_representation;
@@ -122,9 +122,9 @@ impl TestRangeBuilder {
             TopLevelLiveRange::AddUseInterval(range, start, end, (*this).zone_);
             i = i.wrapping_sub(1);
         }
-        let mut begin_1 = set_i32::__Cr_begin_23251::<__Cr___tree_node_51565<i32, i32>>(&raw mut (*this).uses_);
-        let end_1 = set_i32::__Cr_end_f4c17::<__Cr___tree_node_51565<i32, i32>>(&raw mut (*this).uses_);
-        while __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32, i32>>(begin_1, end_1) {
+        let mut begin_1 = set_i32::__Cr_begin_23251::<__Cr___tree_node_51565<i32>>(&raw mut (*this).uses_);
+        let end_1 = set_i32::__Cr_end_f4c17::<__Cr___tree_node_51565<i32>>(&raw mut (*this).uses_);
+        while __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32>>(begin_1, end_1) {
             let pos = *__tree_const_iterator_i32_50d3::__Cr_op_deref_const_d92db(&raw const begin_1);
             let use_position = Zone::New_UsePosition(
                 (*this).zone_,
@@ -317,11 +317,11 @@ pub static LiveRangeUnitTest_InvalidConstruction_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_LiveRangeUnitTest_InvalidConstruction_Test_test_info_() {
     *LiveRangeUnitTest_InvalidConstruction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a8ee);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidConstruction".as_ptr(),
@@ -331,7 +331,7 @@ pub unsafe fn start_LiveRangeUnitTest_InvalidConstruction_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -490,11 +490,11 @@ pub static LiveRangeUnitTest_SplitInvalidStart_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_LiveRangeUnitTest_SplitInvalidStart_Test_test_info_() {
     *LiveRangeUnitTest_SplitInvalidStart_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_a476);
-            string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SplitInvalidStart".as_ptr(),
@@ -504,7 +504,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitInvalidStart_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -663,11 +663,11 @@ pub static LiveRangeUnitTest_DISABLED_InvalidSplitEnd_Test_test_info_: rt::Late<
 
 pub unsafe fn start_LiveRangeUnitTest_DISABLED_InvalidSplitEnd_Test_test_info_() {
     *LiveRangeUnitTest_DISABLED_InvalidSplitEnd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_06fa);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DISABLED_InvalidSplitEnd".as_ptr(),
@@ -677,7 +677,7 @@ pub unsafe fn start_LiveRangeUnitTest_DISABLED_InvalidSplitEnd_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -837,11 +837,11 @@ pub static LiveRangeUnitTest_DISABLED_SplitInvalidPreStart_Test_test_info_: rt::
 
 pub unsafe fn start_LiveRangeUnitTest_DISABLED_SplitInvalidPreStart_Test_test_info_() {
     *LiveRangeUnitTest_DISABLED_SplitInvalidPreStart_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c963);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DISABLED_SplitInvalidPreStart".as_ptr(),
@@ -851,7 +851,7 @@ pub unsafe fn start_LiveRangeUnitTest_DISABLED_SplitInvalidPreStart_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1010,11 +1010,11 @@ pub static LiveRangeUnitTest_DISABLED_SplitInvalidPostEnd_Test_test_info_: rt::L
 
 pub unsafe fn start_LiveRangeUnitTest_DISABLED_SplitInvalidPostEnd_Test_test_info_() {
     *LiveRangeUnitTest_DISABLED_SplitInvalidPostEnd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c26a);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DISABLED_SplitInvalidPostEnd".as_ptr(),
@@ -1024,7 +1024,7 @@ pub unsafe fn start_LiveRangeUnitTest_DISABLED_SplitInvalidPostEnd_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1201,7 +1201,7 @@ impl LiveRangeUnitTest_SplitSingleIntervalNoUsePositions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -1214,7 +1214,7 @@ impl LiveRangeUnitTest_SplitSingleIntervalNoUsePositions_Test {
                             _of: std::marker::PhantomData,
                         },
                         159,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1242,7 +1242,7 @@ impl LiveRangeUnitTest_SplitSingleIntervalNoUsePositions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -1255,7 +1255,7 @@ impl LiveRangeUnitTest_SplitSingleIntervalNoUsePositions_Test {
                             _of: std::marker::PhantomData,
                         },
                         160,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1278,11 +1278,11 @@ pub static LiveRangeUnitTest_SplitSingleIntervalNoUsePositions_Test_test_info_: 
 
 pub unsafe fn start_LiveRangeUnitTest_SplitSingleIntervalNoUsePositions_Test_test_info_() {
     *LiveRangeUnitTest_SplitSingleIntervalNoUsePositions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ef2e);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitSingleIntervalNoUsePositions".as_ptr(),
@@ -1292,7 +1292,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitSingleIntervalNoUsePositions_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1472,7 +1472,7 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsBetween_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -1485,7 +1485,7 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsBetween_Test {
                             _of: std::marker::PhantomData,
                         },
                         173,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1513,7 +1513,7 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsBetween_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -1526,7 +1526,7 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsBetween_Test {
                             _of: std::marker::PhantomData,
                         },
                         174,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1549,11 +1549,11 @@ pub static LiveRangeUnitTest_SplitManyIntervalNoUsePositionsBetween_Test_test_in
 
 pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalNoUsePositionsBetween_Test_test_info_() {
     *LiveRangeUnitTest_SplitManyIntervalNoUsePositionsBetween_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_634c);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitManyIntervalNoUsePositionsBetween".as_ptr(),
@@ -1563,7 +1563,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalNoUsePositionsBetween_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1745,7 +1745,7 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsFront_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -1758,7 +1758,7 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsFront_Test {
                             _of: std::marker::PhantomData,
                         },
                         188,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1786,7 +1786,7 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsFront_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -1799,7 +1799,7 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsFront_Test {
                             _of: std::marker::PhantomData,
                         },
                         189,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1822,11 +1822,11 @@ pub static LiveRangeUnitTest_SplitManyIntervalNoUsePositionsFront_Test_test_info
 
 pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalNoUsePositionsFront_Test_test_info_() {
     *LiveRangeUnitTest_SplitManyIntervalNoUsePositionsFront_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_25d2);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitManyIntervalNoUsePositionsFront".as_ptr(),
@@ -1836,7 +1836,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalNoUsePositionsFront_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2018,7 +2018,7 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsAfter_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -2031,7 +2031,7 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsAfter_Test {
                             _of: std::marker::PhantomData,
                         },
                         203,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2059,7 +2059,7 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsAfter_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -2072,7 +2072,7 @@ impl LiveRangeUnitTest_SplitManyIntervalNoUsePositionsAfter_Test {
                             _of: std::marker::PhantomData,
                         },
                         204,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2095,11 +2095,11 @@ pub static LiveRangeUnitTest_SplitManyIntervalNoUsePositionsAfter_Test_test_info
 
 pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalNoUsePositionsAfter_Test_test_info_() {
     *LiveRangeUnitTest_SplitManyIntervalNoUsePositionsAfter_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3a57_83a57);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitManyIntervalNoUsePositionsAfter".as_ptr(),
@@ -2109,7 +2109,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalNoUsePositionsAfter_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2295,7 +2295,7 @@ impl LiveRangeUnitTest_SplitSingleIntervalUsePositions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -2308,7 +2308,7 @@ impl LiveRangeUnitTest_SplitSingleIntervalUsePositions_Test {
                             _of: std::marker::PhantomData,
                         },
                         220,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2336,7 +2336,7 @@ impl LiveRangeUnitTest_SplitSingleIntervalUsePositions_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -2349,7 +2349,7 @@ impl LiveRangeUnitTest_SplitSingleIntervalUsePositions_Test {
                             _of: std::marker::PhantomData,
                         },
                         221,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2372,11 +2372,11 @@ pub static LiveRangeUnitTest_SplitSingleIntervalUsePositions_Test_test_info_: rt
 
 pub unsafe fn start_LiveRangeUnitTest_SplitSingleIntervalUsePositions_Test_test_info_() {
     *LiveRangeUnitTest_SplitSingleIntervalUsePositions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c0fa);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitSingleIntervalUsePositions".as_ptr(),
@@ -2386,7 +2386,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitSingleIntervalUsePositions_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2571,7 +2571,7 @@ impl LiveRangeUnitTest_SplitSingleIntervalUsePositionsAtPos_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -2584,7 +2584,7 @@ impl LiveRangeUnitTest_SplitSingleIntervalUsePositionsAtPos_Test {
                             _of: std::marker::PhantomData,
                         },
                         236,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2612,7 +2612,7 @@ impl LiveRangeUnitTest_SplitSingleIntervalUsePositionsAtPos_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -2625,7 +2625,7 @@ impl LiveRangeUnitTest_SplitSingleIntervalUsePositionsAtPos_Test {
                             _of: std::marker::PhantomData,
                         },
                         237,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2648,11 +2648,11 @@ pub static LiveRangeUnitTest_SplitSingleIntervalUsePositionsAtPos_Test_test_info
 
 pub unsafe fn start_LiveRangeUnitTest_SplitSingleIntervalUsePositionsAtPos_Test_test_info_() {
     *LiveRangeUnitTest_SplitSingleIntervalUsePositionsAtPos_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_81e2_b81e2);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitSingleIntervalUsePositionsAtPos".as_ptr(),
@@ -2662,7 +2662,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitSingleIntervalUsePositionsAtPos_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2848,7 +2848,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsBetween_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -2861,7 +2861,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsBetween_Test {
                             _of: std::marker::PhantomData,
                         },
                         252,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2889,7 +2889,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsBetween_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -2902,7 +2902,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsBetween_Test {
                             _of: std::marker::PhantomData,
                         },
                         253,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2925,11 +2925,11 @@ pub static LiveRangeUnitTest_SplitManyIntervalUsePositionsBetween_Test_test_info
 
 pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalUsePositionsBetween_Test_test_info_() {
     *LiveRangeUnitTest_SplitManyIntervalUsePositionsBetween_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a863);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitManyIntervalUsePositionsBetween".as_ptr(),
@@ -2939,7 +2939,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalUsePositionsBetween_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3126,7 +3126,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsAtInterval_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -3139,7 +3139,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsAtInterval_Test {
                             _of: std::marker::PhantomData,
                         },
                         268,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3167,7 +3167,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsAtInterval_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -3180,7 +3180,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsAtInterval_Test {
                             _of: std::marker::PhantomData,
                         },
                         269,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3203,11 +3203,11 @@ pub static LiveRangeUnitTest_SplitManyIntervalUsePositionsAtInterval_Test_test_i
 
 pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalUsePositionsAtInterval_Test_test_info_() {
     *LiveRangeUnitTest_SplitManyIntervalUsePositionsAtInterval_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_93af);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitManyIntervalUsePositionsAtInterval".as_ptr(),
@@ -3217,7 +3217,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalUsePositionsAtInterval_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3405,7 +3405,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsFront_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -3418,7 +3418,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsFront_Test {
                             _of: std::marker::PhantomData,
                         },
                         284,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3446,7 +3446,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsFront_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -3459,7 +3459,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsFront_Test {
                             _of: std::marker::PhantomData,
                         },
                         285,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3482,11 +3482,11 @@ pub static LiveRangeUnitTest_SplitManyIntervalUsePositionsFront_Test_test_info_:
 
 pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalUsePositionsFront_Test_test_info_() {
     *LiveRangeUnitTest_SplitManyIntervalUsePositionsFront_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f556);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitManyIntervalUsePositionsFront".as_ptr(),
@@ -3496,7 +3496,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalUsePositionsFront_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3683,7 +3683,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsAfter_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -3696,7 +3696,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsAfter_Test {
                             _of: std::marker::PhantomData,
                         },
                         299,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3724,7 +3724,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsAfter_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -3737,7 +3737,7 @@ impl LiveRangeUnitTest_SplitManyIntervalUsePositionsAfter_Test {
                             _of: std::marker::PhantomData,
                         },
                         300,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3760,11 +3760,11 @@ pub static LiveRangeUnitTest_SplitManyIntervalUsePositionsAfter_Test_test_info_:
 
 pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalUsePositionsAfter_Test_test_info_() {
     *LiveRangeUnitTest_SplitManyIntervalUsePositionsAfter_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_64d9_c64d9);
-        string::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiveRangeUnitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitManyIntervalUsePositionsAfter".as_ptr(),
@@ -3774,7 +3774,7 @@ pub unsafe fn start_LiveRangeUnitTest_SplitManyIntervalUsePositionsAfter_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4032,11 +4032,11 @@ pub static DoubleEndedSplitVectorTest_PushFront_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_DoubleEndedSplitVectorTest_PushFront_Test_test_info_() {
     *DoubleEndedSplitVectorTest_PushFront_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_f597);
-            string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"PushFront".as_ptr(),
@@ -4046,7 +4046,7 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_PushFront_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4203,11 +4203,11 @@ pub static DoubleEndedSplitVectorTest_PopFront_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_DoubleEndedSplitVectorTest_PopFront_Test_test_info_() {
     *DoubleEndedSplitVectorTest_PopFront_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2853);
-            string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"PopFront".as_ptr(),
@@ -4217,7 +4217,7 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_PopFront_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4375,11 +4375,11 @@ pub static DoubleEndedSplitVectorTest_Insert_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_DoubleEndedSplitVectorTest_Insert_Test_test_info_() {
     *DoubleEndedSplitVectorTest_Insert_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_a7e8);
-            string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Insert".as_ptr(),
@@ -4389,7 +4389,7 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_Insert_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4540,11 +4540,11 @@ pub static DoubleEndedSplitVectorTest_InsertFront_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_DoubleEndedSplitVectorTest_InsertFront_Test_test_info_() {
     *DoubleEndedSplitVectorTest_InsertFront_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_da76_3da76);
-        string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InsertFront".as_ptr(),
@@ -4554,7 +4554,7 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_InsertFront_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4721,11 +4721,11 @@ pub static DoubleEndedSplitVectorTest_SplitAtBegin_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_DoubleEndedSplitVectorTest_SplitAtBegin_Test_test_info_() {
     *DoubleEndedSplitVectorTest_SplitAtBegin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4d9b);
-        string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitAtBegin".as_ptr(),
@@ -4735,7 +4735,7 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_SplitAtBegin_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4902,11 +4902,11 @@ pub static DoubleEndedSplitVectorTest_SplitAtEnd_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_DoubleEndedSplitVectorTest_SplitAtEnd_Test_test_info_() {
     *DoubleEndedSplitVectorTest_SplitAtEnd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f0df);
-        string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitAtEnd".as_ptr(),
@@ -4916,7 +4916,7 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_SplitAtEnd_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5166,11 +5166,11 @@ pub static DoubleEndedSplitVectorTest_SplitAtMiddle_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_DoubleEndedSplitVectorTest_SplitAtMiddle_Test_test_info_() {
     *DoubleEndedSplitVectorTest_SplitAtMiddle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e469);
-        string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitAtMiddle".as_ptr(),
@@ -5180,7 +5180,7 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_SplitAtMiddle_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5418,11 +5418,11 @@ pub static DoubleEndedSplitVectorTest_AppendCheap_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_DoubleEndedSplitVectorTest_AppendCheap_Test_test_info_() {
     *DoubleEndedSplitVectorTest_AppendCheap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bfa5);
-        string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AppendCheap".as_ptr(),
@@ -5432,7 +5432,7 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_AppendCheap_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5634,11 +5634,11 @@ pub static DoubleEndedSplitVectorTest_AppendGeneralCase_Test_test_info_: rt::Lat
 
 pub unsafe fn start_DoubleEndedSplitVectorTest_AppendGeneralCase_Test_test_info_() {
     *DoubleEndedSplitVectorTest_AppendGeneralCase_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_56ae);
-        string::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DoubleEndedSplitVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AppendGeneralCase".as_ptr(),
@@ -5648,7 +5648,7 @@ pub unsafe fn start_DoubleEndedSplitVectorTest_AppendGeneralCase_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/regalloc/live-range-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

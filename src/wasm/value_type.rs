@@ -15,7 +15,7 @@ use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::ios::{dec, hex};
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_3740, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_3740};
 use crate::opaque::SharedFlagTag;
 use crate::src::base::bit_field::{
     BitField_FastIterableState_0_2, BitField_SharedFlag_5_1, BitField_bool_0_1, BitField_bool_1_1, BitField_bool_2_1,
@@ -92,7 +92,7 @@ impl ValueTypeBase {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn generic_heaptype_name(ret: *mut string, this: *const Self) {
+    pub unsafe fn generic_heaptype_name(ret: *mut basic_string<i8>, this: *const Self) {
         rt::local!(buf, ostringstream);
         ostringstream::ctor(buf);
         let _buf = rt::guard(buf);
@@ -225,39 +225,39 @@ impl ValueTypeBase {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn name(ret: *mut string, this: *const Self) {
+    pub unsafe fn name(ret: *mut basic_string<i8>, this: *const Self) {
         if (*this).is_numeric() {
             match (*this).numeric_kind() {
                 numeric_kind::kI32 => {
-                    string::ctor_0(ret, c"i32".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(ret, c"i32".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 numeric_kind::kI64 => {
-                    string::ctor_0(ret, c"i64".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(ret, c"i64".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 numeric_kind::kF32 => {
-                    string::ctor_0(ret, c"f32".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(ret, c"f32".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 numeric_kind::kF64 => {
-                    string::ctor_0(ret, c"f64".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(ret, c"f64".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 numeric_kind::kS128 => {
-                    string::ctor_0(ret, c"v128".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(ret, c"v128".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 numeric_kind::kI8 => {
-                    string::ctor_0(ret, c"i8".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(ret, c"i8".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 numeric_kind::kI16 => {
-                    string::ctor_0(ret, c"i16".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(ret, c"i16".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 numeric_kind::kF16 => {
-                    string::ctor_0(ret, c"f16".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(ret, c"f16".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
                 _ => {}
@@ -288,7 +288,7 @@ impl ValueTypeBase {
                 if kind == generic_kind::kNone {
                     // The code below would produce "noneref", and we need to keep it
                     // that way for "(ref none)", so we need this special case.
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         ret,
                         if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&(*this).is_shared()) {
                             c"(shared nullref)".as_ptr()
@@ -299,7 +299,7 @@ impl ValueTypeBase {
                     );
                     return;
                 } else if kind == generic_kind::kNoExn {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         ret,
                         if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&(*this).is_shared()) {
                             c"(shared nullexnref)".as_ptr()
@@ -310,7 +310,7 @@ impl ValueTypeBase {
                     );
                     return;
                 } else if kind == generic_kind::kNoExtern {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         ret,
                         if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&(*this).is_shared()) {
                             c"(shared nullexternref)".as_ptr()
@@ -321,7 +321,7 @@ impl ValueTypeBase {
                     );
                     return;
                 } else if kind == generic_kind::kNoFunc {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         ret,
                         if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&(*this).is_shared()) {
                             c"(shared nullfuncref)".as_ptr()
@@ -332,7 +332,7 @@ impl ValueTypeBase {
                     );
                     return;
                 } else if kind == generic_kind::kNoCont {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         ret,
                         if *StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&(*this).is_shared()) {
                             c"(shared nullcontref)".as_ptr()
@@ -354,7 +354,7 @@ impl ValueTypeBase {
                 op_shl_char_traits_i8_i8_ptr(buf as *mut ostream, c"null ".as_ptr());
             }
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 Self::generic_heaptype_name(t_1.p(), this);
                 op_shl_i8_char_traits_i8_allocator_i8(buf as *mut ostream, t_1.live());
             }
@@ -718,6 +718,7 @@ pub mod numeric_kind {
 #[inline]
 pub unsafe fn ToZeroBasedIndex(kind: NumericKind) -> u32 {
     // Inside {StandardType}, generic types come first.
+    const { assert!(standard_type::kI32 as u32 >= kNumberOfGenericKinds) };
     let raw = BitField_u32_9_21::base_decode_u32_f0a0f::<{ BitField_u32_9_21::base_kMask_acbe7 }, { base_kShift_2d3a5 }>(
         kind,
     );
@@ -1088,6 +1089,7 @@ pub static ValueTypeBase_short_name_kNumericShortName: rt::Const<[i8; 8]> = rt::
 impl ValueTypeBase {
     #[inline]
     pub unsafe fn is_valid(self) -> bool {
+        const { assert!(standard_type::kI32 as i32 > standard_type::kAny as i32) };
         let payload = BitField_u32_9_21::base_decode_u32_f0a0f::<
             { BitField_u32_9_21::base_kMask_acbe7 },
             { base_kShift_2d3a5 },
@@ -1368,11 +1370,11 @@ impl HeapType {
 
     /// ***************************** Pretty-printing ****************************
     #[inline]
-    pub unsafe fn name(ret: *mut string, this: *const Self) {
+    pub unsafe fn name(ret: *mut basic_string<i8>, this: *const Self) {
         if (*this).base.has_index() {
             if (*this).base.is_exact() {
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_3740(ret, c"exact ".as_ptr(), {
                         to_string_u32(t_1.p(), (*this).base.raw_index().index);
                         t_1.live()
@@ -1783,7 +1785,7 @@ pub unsafe fn unpacked(kind: ValueKind) -> ValueKind {
 /// Output operator, useful for DCHECKS and others.
 #[inline]
 pub unsafe fn op_shl_ValueType(oss: *mut ostream, type_: ValueType) -> *mut ostream {
-    rt::temp!(t_1, string);
+    rt::temp!(t_1, basic_string<i8>);
     ValueTypeBase::name(t_1.p(), &raw const type_.base);
     ostream::__Cr_op_shl_fn_912af(
         op_shl_char_traits_i8_i8_ptr(

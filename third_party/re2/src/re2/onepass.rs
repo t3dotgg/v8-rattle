@@ -8,7 +8,7 @@ use crate::imports::{ctor_i8_ptr_i32_ErrorTag, ctor_i8_ptr_i32_LogSeverity, op_s
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::map::map_i32_i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::kLogDebugFatal;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::LogMessage;
@@ -20,7 +20,7 @@ use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bi
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::str_format::{
     StrFormat_i32, StrFormat_i32_i32, StrFormat_i32_i32_u32, StrFormat_i32_u32_u32_i32,
 };
-use crate::third_party::abseil_cpp::absl::container::fixed_array::{FixedArray_InstCond_64, FixedArray_i32_128};
+use crate::third_party::abseil_cpp::absl::container::fixed_array::FixedArray;
 use crate::third_party::abseil_cpp::absl::container::inlined_vector::InlinedVector_u8_2048;
 use crate::third_party::re2::src::re2::pod_array::PODArray;
 use crate::third_party::re2::src::re2::prog::{
@@ -198,7 +198,9 @@ pub const kImpossible: u32 = kEmptyWordBoundary | kEmptyNonWordBoundary;
 /// Check, at compile time, that prog.h agrees with math above.
 /// This function is never called.
 pub unsafe fn OnePass_Checks() {
+    const { assert!((1 << kEmptyShift) - 1 == kEmptyAllFlags as i32, "kEmptyShift disagrees with kEmptyAllFlags") };
     // kMaxCap counts pointers, kMaxOnePassCapture counts pairs.
+    const { assert!(kMaxCap == Prog::kMaxOnePassCapture * 2, "kMaxCap disagrees with kMaxOnePassCapture") };
 }
 
 pub unsafe fn Satisfy(cond: u32, context: basic_string_view<i8, char_traits_i8>, p: *const i8) -> bool {
@@ -454,15 +456,15 @@ impl Prog {
             .wrapping_add(Self::inst_count(this, kInstEmptyWidth))
             .wrapping_add(Self::inst_count(this, kInstNop))
             .wrapping_add(1); // + 1 for start inst
-        rt::local!(stack_storage, FixedArray_InstCond_64);
-        FixedArray_InstCond_64::ctor(stack_storage, stacksize as usize, rt::zeroed!(allocator<InstCond>));
+        rt::local!(stack_storage, FixedArray<InstCond, 64>);
+        <FixedArray<InstCond, 64>>::ctor(stack_storage, stacksize as usize, rt::zeroed!(allocator<InstCond>));
         let _stack_storage = rt::guard(stack_storage);
-        let stack = FixedArray_InstCond_64::data(stack_storage);
+        let stack = <FixedArray<InstCond, 64>>::data(stack_storage);
         let size = Self::size(this);
-        rt::local!(nodebyid_storage, FixedArray_i32_128);
-        FixedArray_i32_128::ctor_i32_ref(nodebyid_storage, size as usize, &-1, rt::zeroed!(allocator<i32>));
+        rt::local!(nodebyid_storage, FixedArray<i32>);
+        <FixedArray<i32>>::ctor_i32_ref(nodebyid_storage, size as usize, &-1, rt::zeroed!(allocator<i32>));
         let _nodebyid_storage = rt::guard(nodebyid_storage); // indexed by ip
-        let nodebyid = FixedArray_i32_128::data(nodebyid_storage);
+        let nodebyid = <FixedArray<i32>>::data(nodebyid_storage);
         // Originally, nodes was a uint8_t[maxnodes*statesize], but that was
         // unnecessarily optimistic: why allocate a large amount of memory
         // upfront for a large program when it is unlikely to be one-pass?
@@ -523,7 +525,7 @@ impl Prog {
                                             {
                                                 rt::temp!(t_3, LogMessage);
                                                 let mut t_5 = rt::room!(str_format_internal_FormatSpecTemplate_9b98b<655355, 655355>);
-                                                rt::temp!(t_4, string);
+                                                rt::temp!(t_4, basic_string<i8>);
                                                 ctor_i8_ptr_i32_ErrorTag(
                                                     t_3.p(),
                                                     c"../../third_party/re2/src/re2/onepass.cc".as_ptr(),
@@ -593,7 +595,7 @@ impl Prog {
                                             {
                                                 rt::temp!(t_6, LogMessage);
                                                 let mut t_8 = rt::room!(str_format_internal_FormatSpecTemplate_9b98b<655355, 655355>);
-                                                rt::temp!(t_7, string);
+                                                rt::temp!(t_7, basic_string<i8>);
                                                 ctor_i8_ptr_i32_ErrorTag(
                                                     t_6.p(),
                                                     c"../../third_party/re2/src/re2/onepass.cc".as_ptr(),
@@ -659,7 +661,7 @@ impl Prog {
                                                 {
                                                     rt::temp!(t_9, LogMessage);
                                                     let mut t_11 = rt::room!(str_format_internal_FormatSpecTemplate_9b98b<655355, 655355>);
-                                                    rt::temp!(t_10, string);
+                                                    rt::temp!(t_10, basic_string<i8>);
                                                     ctor_i8_ptr_i32_ErrorTag(
                                                         t_9.p(),
                                                         c"../../third_party/re2/src/re2/onepass.cc".as_ptr(),
@@ -720,7 +722,7 @@ impl Prog {
                                             let mut t_15 =
                                                 rt::room!(str_format_internal_FormatSpecTemplate_9b98b<655355, 655355>);
                                             let mut t_16 = rt::room!(i32);
-                                            rt::temp!(t_14, string);
+                                            rt::temp!(t_14, basic_string<i8>);
                                             ctor_i8_ptr_i32_ErrorTag(
                                                 t_13.p(),
                                                 c"../../third_party/re2/src/re2/onepass.cc".as_ptr(),
@@ -764,7 +766,7 @@ impl Prog {
                                             rt::temp!(t_17, LogMessage);
                                             let mut t_19 =
                                                 rt::room!(str_format_internal_FormatSpecTemplate_19611<655355>);
-                                            rt::temp!(t_18, string);
+                                            rt::temp!(t_18, basic_string<i8>);
                                             ctor_i8_ptr_i32_ErrorTag(
                                                 t_17.p(),
                                                 c"../../third_party/re2/src/re2/onepass.cc".as_ptr(),
@@ -820,7 +822,7 @@ impl Prog {
                 // For debugging, dump one-pass NFA to ABSL_LOG(ERROR).
                 {
                     rt::temp!(t_20, LogMessage);
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_21, basic_string<i8>);
                     ctor_i8_ptr_i32_ErrorTag(t_20.p(), c"../../third_party/re2/src/re2/onepass.cc".as_ptr(), 585);
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
                         LogMessage::op_shl_i8_array_ref::<10>(
@@ -835,7 +837,7 @@ impl Prog {
                 }
                 {
                     rt::temp!(t_22, LogMessage);
-                    rt::temp!(t_23, string);
+                    rt::temp!(t_23, basic_string<i8>);
                     ctor_i8_ptr_i32_ErrorTag(t_22.p(), c"../../third_party/re2/src/re2/onepass.cc".as_ptr(), 586);
                     rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(
                         LogMessage::op_shl_i8_array_ref::<7>(
@@ -856,8 +858,8 @@ impl Prog {
                         *map_i32_i32::__Cr_op_index_i32_ref_5e3bc(idmap, nodebyid.offset(i as isize)) = i;
                     }
                 }
-                rt::local!(dump, string);
-                string::ctor(dump);
+                rt::local!(dump, basic_string<i8>);
+                <basic_string<i8>>::ctor(dump);
                 let _dump = rt::guard(dump);
                 let mut it = SparseSet::begin(&raw mut tovisit);
                 while it != SparseSet::end(&raw mut tovisit) {
@@ -870,7 +872,7 @@ impl Prog {
                         let mut node = IndexToNode(InlinedVector_u8_2048::absl_data_95da2(nodes), statesize, nodeindex);
                         {
                             let mut t_25 = rt::room!(FormatSpecTemplate_655355_655355_655355);
-                            rt::temp!(t_24, string);
+                            rt::temp!(t_24, basic_string<i8>);
                             StrFormat_i32_i32_u32(
                                 t_24.p(),
                                 {
@@ -883,7 +885,7 @@ impl Prog {
                                 &raw const id,
                                 &raw const (*node).matchcond,
                             );
-                            string::op_add_assign_string_ref(dump, t_24.live());
+                            <basic_string<i8>>::op_add_assign_string_ref(dump, t_24.live());
                         }
                         let mut i: i32 = 0;
                         while i < (*this).bytemap_range_ {
@@ -898,7 +900,7 @@ impl Prog {
                                     let mut t_28 = rt::room!(u32);
                                     let mut t_29 = rt::room!(u32);
                                     let mut t_30 = rt::room!(i32);
-                                    rt::temp!(t_26, string);
+                                    rt::temp!(t_26, basic_string<i8>);
                                     StrFormat_i32_u32_u32_i32(
                                         t_26.p(),
                                         {
@@ -924,7 +926,7 @@ impl Prog {
                                             &raw mut t_30
                                         }),
                                     );
-                                    string::op_add_assign_string_ref(dump, t_26.live());
+                                    <basic_string<i8>>::op_add_assign_string_ref(dump, t_26.live());
                                 }
                             }
                             i = i.wrapping_add(1);

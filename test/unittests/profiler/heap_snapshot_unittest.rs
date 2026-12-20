@@ -39,9 +39,9 @@ use crate::lib::deque::{__Cr_deque_04573, __Cr_op_eq_T_T_4611b, __deque_iterator
 use crate::lib::json::reader::{CharReaderBuilder, CharReader_vtable};
 use crate::lib::json::value::{Value, nullValue};
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734,
 };
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::SharedFlagTag;
@@ -79,7 +79,7 @@ use crate::src::objects::script::script_compilation_state;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::String_;
 use crate::src::objects::tagged::Tagged_Object;
-use crate::src::objects::tagged_field::TaggedField_Object;
+use crate::src::objects::tagged_field::TaggedField;
 use crate::src::objects::visitors::root;
 use crate::src::profiler::heap_profiler::HeapProfiler;
 use crate::src::profiler::heap_snapshot_generator::{HeapEntry, HeapGraphEdge, HeapObjectsMap, HeapSnapshot};
@@ -104,9 +104,8 @@ use crate::test_::unittests::profiler::heap_snapshot_utils::{
     FindFirstEdgeTo, GetBoolEdge, GetEntryByName, GetEntryFor_Tagged_HeapObject, GetIntEdge, GetNamedEdge, HasNamedEdge,
 };
 use crate::test_::unittests::test_utils::{
-    IsolateWrapper, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
-    WithIsolateMixin_TestJSSharedMemoryWithPlatform, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-    kNoCounters,
+    IsolateWrapper, TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+    WithIsolateMixin, WithIsolateScopeMixin_d3d0, WithJSSharedMemoryFeatureFlagsMixin_Test, kNoCounters,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -119,7 +118,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, SuiteApiResolver_TestJSSharedMemoryWithIsolate, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     CmpHelperSTREQ, CmpHelperSTRNE, GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo,
@@ -129,7 +128,7 @@ use crate::third_party::libc__::src::src::string::to_string_u32;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapSnapshotTest {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -162,25 +161,19 @@ pub static HeapSnapshotTest_VTABLE: rt::Const<(rt::VTable<HeapSnapshotTest_vtabl
 impl HeapSnapshotTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const HeapSnapshotTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 
     #[inline]
     pub unsafe fn TakeHeapSnapshot(this: *mut Self) -> *mut HeapSnapshot {
         let heap_profiler =
-            Heap::heap_profiler(Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+            Heap::heap_profiler(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         let options = HeapProfiler_HeapSnapshotOptions::new();
         HeapProfiler::TakeSnapshot(heap_profiler, options)
     }
@@ -188,11 +181,9 @@ impl HeapSnapshotTest {
     #[inline]
     pub unsafe fn TakeHeapSnapshotJson(ret: *mut Value, this: *mut Self) {
         let heap_profiler =
-            Heap::heap_profiler(Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+            Heap::heap_profiler(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         let options = HeapProfiler_HeapSnapshotOptions::new();
-        rt::local!(raw_json, string);
+        rt::local!(raw_json, basic_string<i8>);
         HeapProfiler::TakeSnapshotToString(raw_json, heap_profiler, options);
         let _raw_json = rt::guard(raw_json);
         ctor_ValueType(ret, nullValue);
@@ -206,10 +197,11 @@ impl HeapSnapshotTest {
         rt::check!(
             ((**(this_1 as *const *const CharReader_vtable)).parse)(
                 this_1,
-                string::__Cr_c_str_const_e0295(raw_json),
-                string::__Cr_c_str_const_e0295(raw_json).add(string::__Cr_size_const_a6eef(raw_json)),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(raw_json),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(raw_json)
+                    .add(<basic_string<i8>>::__Cr_size_const_a6eef(raw_json)),
                 ret,
-                std::ptr::null_mut::<string>()
+                std::ptr::null_mut::<basic_string<i8>>()
             ),
             V8_Fatal,
             c"reader->parse(raw_json.c_str(), raw_json.c_str() + raw_json.size(), &root, nullptr)"
@@ -283,11 +275,11 @@ pub static HeapSnapshotTest_Empty_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_HeapSnapshotTest_Empty_Test_test_info_() {
     *HeapSnapshotTest_Empty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_353a);
-        string::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty".as_ptr(),
@@ -297,7 +289,7 @@ pub unsafe fn start_HeapSnapshotTest_Empty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -475,11 +467,11 @@ pub static HeapSnapshotTest_StringTableRootsAreWeak_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_HeapSnapshotTest_StringTableRootsAreWeak_Test_test_info_() {
     *HeapSnapshotTest_StringTableRootsAreWeak_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_75a5);
-        string::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StringTableRootsAreWeak".as_ptr(),
@@ -489,7 +481,7 @@ pub unsafe fn start_HeapSnapshotTest_StringTableRootsAreWeak_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -569,7 +561,7 @@ impl HeapSnapshotTest_PositionOnSharedFunctionInfo_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"globalThis.lazy = function lazy(x) { return x - 1; }\nglobalThis.compiled = function compiled(x) { ()=>x; return x + 1; }\ncompiled(1)".as_ptr());
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"globalThis.lazy = function lazy(x) { return x - 1; }\nglobalThis.compiled = function compiled(x) { ()=>x; return x + 1; }\ncompiled(1)".as_ptr());
         let snapshot = HeapSnapshotTest::TakeHeapSnapshot(this as *mut HeapSnapshotTest);
         let mut compiled: *const HeapEntry = std::ptr::null::<HeapEntry>();
         let mut lazy: *const HeapEntry = std::ptr::null::<HeapEntry>();
@@ -609,7 +601,7 @@ impl HeapSnapshotTest_PositionOnSharedFunctionInfo_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -622,7 +614,7 @@ impl HeapSnapshotTest_PositionOnSharedFunctionInfo_Test {
                             _of: std::marker::PhantomData,
                         },
                         111,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -676,7 +668,7 @@ impl HeapSnapshotTest_PositionOnSharedFunctionInfo_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -689,7 +681,7 @@ impl HeapSnapshotTest_PositionOnSharedFunctionInfo_Test {
                             _of: std::marker::PhantomData,
                         },
                         115,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -743,7 +735,7 @@ impl HeapSnapshotTest_PositionOnSharedFunctionInfo_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -756,7 +748,7 @@ impl HeapSnapshotTest_PositionOnSharedFunctionInfo_Test {
                             _of: std::marker::PhantomData,
                         },
                         120,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -810,7 +802,7 @@ impl HeapSnapshotTest_PositionOnSharedFunctionInfo_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -823,7 +815,7 @@ impl HeapSnapshotTest_PositionOnSharedFunctionInfo_Test {
                             _of: std::marker::PhantomData,
                         },
                         124,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -872,11 +864,11 @@ pub static HeapSnapshotTest_PositionOnSharedFunctionInfo_Test_test_info_: rt::La
 
 pub unsafe fn start_HeapSnapshotTest_PositionOnSharedFunctionInfo_Test_test_info_() {
     *HeapSnapshotTest_PositionOnSharedFunctionInfo_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a44e);
-        string::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PositionOnSharedFunctionInfo".as_ptr(),
@@ -886,7 +878,7 @@ pub unsafe fn start_HeapSnapshotTest_PositionOnSharedFunctionInfo_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -966,7 +958,7 @@ impl HeapSnapshotTest_ContextGroupingByScopeInfo_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function factory() {\n  let x = 1;\n  return function closure() { return x; };\n}\nglobalThis.f1 = factory();\nglobalThis.f2 = factory();\n".as_ptr());
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"function factory() {\n  let x = 1;\n  return function closure() { return x; };\n}\nglobalThis.f1 = factory();\nglobalThis.f2 = factory();\n".as_ptr());
         let snapshot = HeapSnapshotTest::TakeHeapSnapshot(this as *mut HeapSnapshotTest);
         let mut closure: *const HeapEntry = std::ptr::null::<HeapEntry>();
         let range_1 = HeapSnapshot::entries(snapshot);
@@ -1116,11 +1108,11 @@ pub static HeapSnapshotTest_ContextGroupingByScopeInfo_Test_test_info_: rt::Late
 
 pub unsafe fn start_HeapSnapshotTest_ContextGroupingByScopeInfo_Test_test_info_() {
     *HeapSnapshotTest_ContextGroupingByScopeInfo_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_78ad_078ad);
-        string::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ContextGroupingByScopeInfo".as_ptr(),
@@ -1130,7 +1122,7 @@ pub unsafe fn start_HeapSnapshotTest_ContextGroupingByScopeInfo_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1209,7 +1201,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"globalThis.f = function f_func(a, b) {\n  let x = a + b;\n  globalThis.g = function g_func(p1) { return x + p1; };\n}\nf(1, 2);\ng(3);".as_ptr());
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"globalThis.f = function f_func(a, b) {\n  let x = a + b;\n  globalThis.g = function g_func(p1) { return x + p1; };\n}\nf(1, 2);\ng(3);".as_ptr());
         let snapshot = HeapSnapshotTest::TakeHeapSnapshot(this as *mut HeapSnapshotTest);
         let mut g_closure: *const HeapEntry = std::ptr::null::<HeapEntry>();
         let mut f_closure: *const HeapEntry = std::ptr::null::<HeapEntry>();
@@ -1356,7 +1348,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -1369,7 +1361,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         206,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1480,7 +1472,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_26, Message);
-                    rt::temp!(t_29, string);
+                    rt::temp!(t_29, basic_string<i8>);
                     rt::temp!(t_28, AssertHelper);
                     Message::ctor(t_26.p());
                     let a_27 = t_26.live() as *const Message;
@@ -1493,7 +1485,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         215,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_29.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1550,7 +1542,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -1563,7 +1555,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         222,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1618,7 +1610,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_40, Message);
-                    rt::temp!(t_43, string);
+                    rt::temp!(t_43, basic_string<i8>);
                     rt::temp!(t_42, AssertHelper);
                     Message::ctor(t_40.p());
                     let a_41 = t_40.live() as *const Message;
@@ -1631,7 +1623,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         227,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_43.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1686,7 +1678,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_47, Message);
-                    rt::temp!(t_50, string);
+                    rt::temp!(t_50, basic_string<i8>);
                     rt::temp!(t_49, AssertHelper);
                     Message::ctor(t_47.p());
                     let a_48 = t_47.live() as *const Message;
@@ -1699,7 +1691,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         231,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_50.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1754,7 +1746,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_54, Message);
-                    rt::temp!(t_57, string);
+                    rt::temp!(t_57, basic_string<i8>);
                     rt::temp!(t_56, AssertHelper);
                     Message::ctor(t_54.p());
                     let a_55 = t_54.live() as *const Message;
@@ -1767,7 +1759,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         236,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_57.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1972,7 +1964,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_76, Message);
-                    rt::temp!(t_79, string);
+                    rt::temp!(t_79, basic_string<i8>);
                     rt::temp!(t_78, AssertHelper);
                     Message::ctor(t_76.p());
                     let a_77 = t_76.live() as *const Message;
@@ -1985,7 +1977,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         263,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_79.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2096,7 +2088,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_89, Message);
-                    rt::temp!(t_92, string);
+                    rt::temp!(t_92, basic_string<i8>);
                     rt::temp!(t_91, AssertHelper);
                     Message::ctor(t_89.p());
                     let a_90 = t_89.live() as *const Message;
@@ -2109,7 +2101,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         272,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_92.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2166,7 +2158,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_96, Message);
-                    rt::temp!(t_99, string);
+                    rt::temp!(t_99, basic_string<i8>);
                     rt::temp!(t_98, AssertHelper);
                     Message::ctor(t_96.p());
                     let a_97 = t_96.live() as *const Message;
@@ -2179,7 +2171,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         279,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_99.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2234,7 +2226,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_103, Message);
-                    rt::temp!(t_106, string);
+                    rt::temp!(t_106, basic_string<i8>);
                     rt::temp!(t_105, AssertHelper);
                     Message::ctor(t_103.p());
                     let a_104 = t_103.live() as *const Message;
@@ -2247,7 +2239,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         284,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_106.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2302,7 +2294,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_110, Message);
-                    rt::temp!(t_113, string);
+                    rt::temp!(t_113, basic_string<i8>);
                     rt::temp!(t_112, AssertHelper);
                     Message::ctor(t_110.p());
                     let a_111 = t_110.live() as *const Message;
@@ -2315,7 +2307,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         288,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_113.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2370,7 +2362,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_117, Message);
-                    rt::temp!(t_120, string);
+                    rt::temp!(t_120, basic_string<i8>);
                     rt::temp!(t_119, AssertHelper);
                     Message::ctor(t_117.p());
                     let a_118 = t_117.live() as *const Message;
@@ -2383,7 +2375,7 @@ impl HeapSnapshotTest_ScopeInfoProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         293,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_120.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2407,11 +2399,11 @@ pub static HeapSnapshotTest_ScopeInfoProperties_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_HeapSnapshotTest_ScopeInfoProperties_Test_test_info_() {
     *HeapSnapshotTest_ScopeInfoProperties_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_bdf9);
-            string::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ScopeInfoProperties".as_ptr(),
@@ -2421,7 +2413,7 @@ pub unsafe fn start_HeapSnapshotTest_ScopeInfoProperties_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2506,41 +2498,27 @@ impl HeapSnapshotTest_RemovedObjectIsDroppedFromHeapObjectsMapOnGC_Test {
         FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).heap_snapshot_on_gc, 0);
         FlagValue::<*const i8>::Set_i8_ptr(&raw mut (*v8_flags.p()).heap_snapshot_path, c"/dev/null".as_ptr());
         let heap_profiler =
-            Heap::heap_profiler(Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+            Heap::heap_profiler(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
             no_stack_scanning,
-            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
         let tracked_address: usize;
         let tracked_id: u32;
         {
-            let _scope =
-                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )));
+            let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
             let tracked = Factory::NewJSObject(
                 factory,
                 DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 allocation_type::kYoung,
                 new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
             );
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                std::ptr::null_mut::<Isolate>(),
-            );
+            TestWithIsolate::InvokeMajorGC(this as *mut TestWithIsolate, std::ptr::null_mut::<Isolate>());
             tracked_address =
                 HeapObject::address(tracked.internal_op_arrow_const_e867b().op_arrow() as *const HeapObject);
             tracked_id = HeapProfiler::GetSnapshotObjectId_DirectHandle_Object(
@@ -2602,10 +2580,7 @@ impl HeapSnapshotTest_RemovedObjectIsDroppedFromHeapObjectsMapOnGC_Test {
                 }
             }
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            std::ptr::null_mut::<Isolate>(),
-        );
+        TestWithIsolate::InvokeMajorGC(this as *mut TestWithIsolate, std::ptr::null_mut::<Isolate>());
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapObjectsMap::ContainsEntryWithIdForTesting(
@@ -2618,7 +2593,7 @@ impl HeapSnapshotTest_RemovedObjectIsDroppedFromHeapObjectsMapOnGC_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -2631,7 +2606,7 @@ impl HeapSnapshotTest_RemovedObjectIsDroppedFromHeapObjectsMapOnGC_Test {
                             _of: std::marker::PhantomData,
                         },
                         324,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2682,11 +2657,11 @@ pub static HeapSnapshotTest_RemovedObjectIsDroppedFromHeapObjectsMapOnGC_Test_te
 
 pub unsafe fn start_HeapSnapshotTest_RemovedObjectIsDroppedFromHeapObjectsMapOnGC_Test_test_info_() {
     *HeapSnapshotTest_RemovedObjectIsDroppedFromHeapObjectsMapOnGC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d600);
-        string::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RemovedObjectIsDroppedFromHeapObjectsMapOnGC".as_ptr(),
@@ -2696,7 +2671,7 @@ pub unsafe fn start_HeapSnapshotTest_RemovedObjectIsDroppedFromHeapObjectsMapOnG
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2781,33 +2756,22 @@ impl HeapSnapshotTest_RemovedObjectIsDroppedFromHeapObjectsMapOnTakeHeapSnapshot
 
     pub unsafe fn TestBody(this: *mut Self) {
         let heap_profiler =
-            Heap::heap_profiler(Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+            Heap::heap_profiler(Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
             no_stack_scanning,
-            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
         let tracked_address: usize;
         let tracked_id: u32;
         {
-            let _scope =
-                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )));
+            let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
             let tracked = Factory::NewJSObject(
                 factory,
                 DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 allocation_type::kYoung,
                 new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
@@ -2887,7 +2851,7 @@ impl HeapSnapshotTest_RemovedObjectIsDroppedFromHeapObjectsMapOnTakeHeapSnapshot
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -2900,7 +2864,7 @@ impl HeapSnapshotTest_RemovedObjectIsDroppedFromHeapObjectsMapOnTakeHeapSnapshot
                             _of: std::marker::PhantomData,
                         },
                         354,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2952,11 +2916,11 @@ pub static HeapSnapshotTest_RemovedObjectIsDroppedFromHeapObjectsMapOnTakeHeapSn
 
 pub unsafe fn start_HeapSnapshotTest_RemovedObjectIsDroppedFromHeapObjectsMapOnTakeHeapSnapshot_Test_test_info_() {
     *HeapSnapshotTest_RemovedObjectIsDroppedFromHeapObjectsMapOnTakeHeapSnapshot_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_efa2);
-        string::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RemovedObjectIsDroppedFromHeapObjectsMapOnTakeHeapSnapshot".as_ptr(),
@@ -2966,7 +2930,7 @@ pub unsafe fn start_HeapSnapshotTest_RemovedObjectIsDroppedFromHeapObjectsMapOnT
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3049,18 +3013,11 @@ impl HeapSnapshotTest_StringProperties_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<u32>::Set_u32(&raw mut (*v8_flags.p()).heap_snapshot_string_limit, 512);
         // Re-initialize StringsStorage to pick up the new flag value.
-        HeapProfiler::DeleteAllSnapshots(Heap::heap_profiler(Isolate::heap(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        HeapProfiler::DeleteAllSnapshots(Heap::heap_profiler(Isolate::heap(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         ))));
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
-        let _scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         let one_byte_str = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
             factory as *mut FactoryBase<Factory>,
             c"abc".as_ptr(),
@@ -3117,37 +3074,27 @@ impl HeapSnapshotTest_StringProperties_Test {
         );
         let snapshot = HeapSnapshotTest::TakeHeapSnapshot(this as *mut HeapSnapshotTest);
         let one_byte = GetEntryFor_Tagged_HeapObject(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             snapshot,
             one_byte_str.internal_op_deref_const_a21ff().base,
         );
         let two_byte = GetEntryFor_Tagged_HeapObject(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             snapshot,
             two_byte_str.internal_op_deref_const_a21ff().base,
         );
         let truncated = GetEntryFor_Tagged_HeapObject(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             snapshot,
             truncated_str.internal_op_deref_const_a21ff().base,
         );
         let cons = GetEntryFor_Tagged_HeapObject(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             snapshot,
             cons_str.internal_op_deref_const_a21ff().base,
         );
         let sliced = GetEntryFor_Tagged_HeapObject(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             snapshot,
             sliced_str.internal_op_deref_const_a21ff().base,
         );
@@ -3217,7 +3164,7 @@ impl HeapSnapshotTest_StringProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -3230,7 +3177,7 @@ impl HeapSnapshotTest_StringProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         413,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3256,7 +3203,7 @@ impl HeapSnapshotTest_StringProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
+                    rt::temp!(t_14, basic_string<i8>);
                     rt::temp!(t_13, AssertHelper);
                     Message::ctor(t_11.p());
                     let a_12 = t_11.live() as *const Message;
@@ -3269,7 +3216,7 @@ impl HeapSnapshotTest_StringProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         414,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3301,7 +3248,7 @@ impl HeapSnapshotTest_StringProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -3314,7 +3261,7 @@ impl HeapSnapshotTest_StringProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         415,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3395,7 +3342,7 @@ impl HeapSnapshotTest_StringProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -3408,7 +3355,7 @@ impl HeapSnapshotTest_StringProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         419,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3434,7 +3381,7 @@ impl HeapSnapshotTest_StringProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -3447,7 +3394,7 @@ impl HeapSnapshotTest_StringProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         420,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3528,7 +3475,7 @@ impl HeapSnapshotTest_StringProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_39, Message);
-                    rt::temp!(t_42, string);
+                    rt::temp!(t_42, basic_string<i8>);
                     rt::temp!(t_41, AssertHelper);
                     Message::ctor(t_39.p());
                     let a_40 = t_39.live() as *const Message;
@@ -3541,7 +3488,7 @@ impl HeapSnapshotTest_StringProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         424,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_42.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3568,7 +3515,7 @@ impl HeapSnapshotTest_StringProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_43, Message);
-                    rt::temp!(t_46, string);
+                    rt::temp!(t_46, basic_string<i8>);
                     rt::temp!(t_45, AssertHelper);
                     Message::ctor(t_43.p());
                     let a_44 = t_43.live() as *const Message;
@@ -3581,7 +3528,7 @@ impl HeapSnapshotTest_StringProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         426,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_46.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3716,7 +3663,7 @@ impl HeapSnapshotTest_StringProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_59, Message);
-                    rt::temp!(t_62, string);
+                    rt::temp!(t_62, basic_string<i8>);
                     rt::temp!(t_61, AssertHelper);
                     Message::ctor(t_59.p());
                     let a_60 = t_59.live() as *const Message;
@@ -3729,7 +3676,7 @@ impl HeapSnapshotTest_StringProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         432,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_62.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3780,7 +3727,7 @@ impl HeapSnapshotTest_StringProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_66, Message);
-                    rt::temp!(t_69, string);
+                    rt::temp!(t_69, basic_string<i8>);
                     rt::temp!(t_68, AssertHelper);
                     Message::ctor(t_66.p());
                     let a_67 = t_66.live() as *const Message;
@@ -3793,7 +3740,7 @@ impl HeapSnapshotTest_StringProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         434,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_69.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3817,7 +3764,7 @@ impl HeapSnapshotTest_StringProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_70, Message);
-                    rt::temp!(t_73, string);
+                    rt::temp!(t_73, basic_string<i8>);
                     rt::temp!(t_72, AssertHelper);
                     Message::ctor(t_70.p());
                     let a_71 = t_70.live() as *const Message;
@@ -3830,7 +3777,7 @@ impl HeapSnapshotTest_StringProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         435,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_73.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3911,7 +3858,7 @@ impl HeapSnapshotTest_StringProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_80, Message);
-                    rt::temp!(t_83, string);
+                    rt::temp!(t_83, basic_string<i8>);
                     rt::temp!(t_82, AssertHelper);
                     Message::ctor(t_80.p());
                     let a_81 = t_80.live() as *const Message;
@@ -3924,7 +3871,7 @@ impl HeapSnapshotTest_StringProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         439,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_83.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3975,7 +3922,7 @@ impl HeapSnapshotTest_StringProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_87, Message);
-                    rt::temp!(t_90, string);
+                    rt::temp!(t_90, basic_string<i8>);
                     rt::temp!(t_89, AssertHelper);
                     Message::ctor(t_87.p());
                     let a_88 = t_87.live() as *const Message;
@@ -3988,7 +3935,7 @@ impl HeapSnapshotTest_StringProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         441,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_90.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4011,11 +3958,11 @@ pub static HeapSnapshotTest_StringProperties_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_HeapSnapshotTest_StringProperties_Test_test_info_() {
     *HeapSnapshotTest_StringProperties_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_14ff);
-            string::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"StringProperties".as_ptr(),
@@ -4025,7 +3972,7 @@ pub unsafe fn start_HeapSnapshotTest_StringProperties_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4107,13 +4054,8 @@ impl HeapSnapshotTest_SlicedStringOffset_Test {
         if !FlagValues::string_slices.to_bool() {
             return;
         }
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
-        let _scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         let parent = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
             factory as *mut FactoryBase<Factory>,
             c"abcdefghijklmnopqrstuvwxyz".as_ptr(),
@@ -4125,9 +4067,7 @@ impl HeapSnapshotTest_SlicedStringOffset_Test {
         // The value of a sliced string can be reconstructed from its parent, offset
         // and length.
         let entry = GetEntryFor_Tagged_HeapObject(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             snapshot,
             sliced.internal_op_deref_const_a21ff().base,
         );
@@ -4195,7 +4135,7 @@ impl HeapSnapshotTest_SlicedStringOffset_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -4208,7 +4148,7 @@ impl HeapSnapshotTest_SlicedStringOffset_Test {
                             _of: std::marker::PhantomData,
                         },
                         460,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4285,11 +4225,11 @@ pub static HeapSnapshotTest_SlicedStringOffset_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_HeapSnapshotTest_SlicedStringOffset_Test_test_info_() {
     *HeapSnapshotTest_SlicedStringOffset_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_115f);
-            string::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SlicedStringOffset".as_ptr(),
@@ -4299,7 +4239,7 @@ pub unsafe fn start_HeapSnapshotTest_SlicedStringOffset_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4377,33 +4317,20 @@ impl HeapSnapshotTest_ScriptName_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
-        ));
-        let context =
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>);
+        let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(<WithIsolateMixin<
+            WithDefaultPlatformMixin<Test>,
+        >>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        )));
+        let context = WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+            this as *const WithContextMixin<TestWithIsolate>,
+        );
         // 1. Anonymous script
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"const anonymous_script_var = 1;".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"const anonymous_script_var = 1;".as_ptr());
         // 2. Named script
-        let source = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"const named_script_var = 2;".as_ptr(),
-        );
-        let origin_url = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"foo.js".as_ptr(),
-        );
-        let v8_script = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::CompileWithOrigin(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            source,
-            origin_url,
-            false,
-        );
+        let source = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"const named_script_var = 2;".as_ptr());
+        let origin_url = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"foo.js".as_ptr());
+        let v8_script = TestWithIsolate::CompileWithOrigin(this as *mut TestWithIsolate, source, origin_url, false);
         __ignore_type::op_assign::<MaybeLocal<crate::include::v8_value::Value>>(
             ignore_.p(),
             &Script::Run(Local::<Script>::op_arrow(&raw const v8_script), context),
@@ -4423,7 +4350,7 @@ impl HeapSnapshotTest_ScriptName_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4436,7 +4363,7 @@ impl HeapSnapshotTest_ScriptName_Test {
                             _of: std::marker::PhantomData,
                         },
                         482,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4459,9 +4386,7 @@ impl HeapSnapshotTest_ScriptName_Test {
         let snapshot = HeapSnapshotTest::TakeHeapSnapshot(this as *mut HeapSnapshotTest);
         // Verify the named Script entry in the snapshot.
         let entry = GetEntryFor_Tagged_HeapObject(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             snapshot,
             script.base,
         );
@@ -4615,11 +4540,11 @@ pub static HeapSnapshotTest_ScriptName_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_HeapSnapshotTest_ScriptName_Test_test_info_() {
     *HeapSnapshotTest_ScriptName_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8ec5);
-        string::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ScriptName".as_ptr(),
@@ -4629,7 +4554,7 @@ pub unsafe fn start_HeapSnapshotTest_ScriptName_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4709,39 +4634,35 @@ impl HeapSnapshotTest_LongScriptName_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
-        ));
-        let context =
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>);
+        let _scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(<WithIsolateMixin<
+            WithDefaultPlatformMixin<Test>,
+        >>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        )));
+        let context = WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+            this as *const WithContextMixin<TestWithIsolate>,
+        );
         // Set string limit to unlimited to allow very long names.
         FlagValue::<u32>::Set_u32(&raw mut (*v8_flags.p()).heap_snapshot_string_limit, 0);
         // Re-initialize StringsStorage to pick up the new flag value.
-        HeapProfiler::DeleteAllSnapshots(Heap::heap_profiler(Isolate::heap(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        HeapProfiler::DeleteAllSnapshots(Heap::heap_profiler(Isolate::heap(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         ))));
         // Create a 5000-character script name.
-        rt::local!(long_name_str, string);
-        string::ctor_0_usize_i8_allocator_i8_ref_1051(long_name_str, 5000, b'a' as i8, rt::zeroed!(allocator<i8>));
+        rt::local!(long_name_str, basic_string<i8>);
+        <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
+            long_name_str,
+            5000,
+            b'a' as i8,
+            rt::zeroed!(allocator<i8>),
+        );
         let _long_name_str = rt::guard(long_name_str);
-        let source = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"const long_script_var = 3;".as_ptr(),
+        let source = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"const long_script_var = 3;".as_ptr());
+        let origin_url = TestWithIsolate::NewString(
+            this as *mut TestWithIsolate,
+            <basic_string<i8>>::__Cr_c_str_const_e0295(long_name_str),
         );
-        let origin_url = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            string::__Cr_c_str_const_e0295(long_name_str),
-        );
-        let v8_script = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::CompileWithOrigin(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            source,
-            origin_url,
-            false,
-        );
+        let v8_script = TestWithIsolate::CompileWithOrigin(this as *mut TestWithIsolate, source, origin_url, false);
         __ignore_type::op_assign::<MaybeLocal<crate::include::v8_value::Value>>(
             ignore_.p(),
             &Script::Run(Local::<Script>::op_arrow(&raw const v8_script), context),
@@ -4761,7 +4682,7 @@ impl HeapSnapshotTest_LongScriptName_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4774,7 +4695,7 @@ impl HeapSnapshotTest_LongScriptName_Test {
                             _of: std::marker::PhantomData,
                         },
                         520,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4797,9 +4718,7 @@ impl HeapSnapshotTest_LongScriptName_Test {
         let snapshot = HeapSnapshotTest::TakeHeapSnapshot(this as *mut HeapSnapshotTest);
         // Verify the Script entry in the snapshot.
         let entry = GetEntryFor_Tagged_HeapObject(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             snapshot,
             script.base,
         );
@@ -4859,8 +4778,8 @@ impl HeapSnapshotTest_LongScriptName_Test {
             }
         }
         // The name should start with the prefix, but be truncated to 4095 characters.
-        rt::local!(expected_prefix, string);
-        string::ctor_0(expected_prefix, c"system / Script / ".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(expected_prefix, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(expected_prefix, c"system / Script / ".as_ptr(), rt::zeroed!(allocator<i8>));
         let _expected_prefix = rt::guard(expected_prefix);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -4871,8 +4790,8 @@ impl HeapSnapshotTest_LongScriptName_Test {
                 &0,
                 &strncmp(
                     HeapEntry::name(entry),
-                    string::__Cr_c_str_const_e0295(expected_prefix),
-                    string::__Cr_length_const_f9999(expected_prefix),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(expected_prefix),
+                    <basic_string<i8>>::__Cr_length_const_f9999(expected_prefix),
                 ),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -4955,11 +4874,11 @@ pub static HeapSnapshotTest_LongScriptName_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_HeapSnapshotTest_LongScriptName_Test_test_info_() {
     *HeapSnapshotTest_LongScriptName_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_58c6);
-        string::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LongScriptName".as_ptr(),
@@ -4969,7 +4888,7 @@ pub unsafe fn start_HeapSnapshotTest_LongScriptName_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5050,22 +4969,13 @@ impl HeapSnapshotTest_EphemeronHashTableEdges_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
-        let weak_map_val = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"const weak_map = new WeakMap(); weak_map".as_ptr(),
-        );
-        let key_val = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"const key = {name: 'my_key'}; key".as_ptr(),
-        );
-        let val_val = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"const val = {name: 'my_val'}; val".as_ptr(),
-        );
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
+        let weak_map_val =
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"const weak_map = new WeakMap(); weak_map".as_ptr());
+        let key_val =
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"const key = {name: 'my_key'}; key".as_ptr());
+        let val_val =
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"const val = {name: 'my_val'}; val".as_ptr());
         let weak_map = internal_Cast_T_SourceLocation_520_d4b93::<Object, JSWeakMap>(
             Utils::OpenHandle_Data_ptr(
                 Local::<crate::include::v8_value::Value>::op_deref(&raw const weak_map_val) as *const Data,
@@ -5087,29 +4997,20 @@ impl HeapSnapshotTest_EphemeronHashTableEdges_Test {
             ),
             SourceLocation::CurrentIfDebug(),
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"weak_map.set(key, val);".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"weak_map.set(key, val);".as_ptr());
         let snapshot = HeapSnapshotTest::TakeHeapSnapshot(this as *mut HeapSnapshotTest);
         let weak_map_entry = GetEntryFor_Tagged_HeapObject(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             snapshot,
             weak_map.internal_op_deref_const_a21ff().base,
         );
         let key_entry = GetEntryFor_Tagged_HeapObject(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             snapshot,
             key.internal_op_deref_const_a21ff().base,
         );
         let val_entry = GetEntryFor_Tagged_HeapObject(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             snapshot,
             val.internal_op_deref_const_a21ff().base,
         );
@@ -5284,9 +5185,7 @@ impl HeapSnapshotTest_EphemeronHashTableEdges_Test {
             SourceLocation::CurrentIfDebug(),
         );
         let table_entry = GetEntryFor_Tagged_HeapObject(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             snapshot,
             table.base,
         );
@@ -5376,22 +5275,22 @@ impl HeapSnapshotTest_EphemeronHashTableEdges_Test {
                 }
             }
         }
-        let mut expected_name = rt::room!(string);
+        let mut expected_name = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_37, string);
-            rt::temp!(t_36, string);
-            rt::temp!(t_35, string);
-            rt::temp!(t_38, string);
-            rt::temp!(t_34, string);
-            rt::temp!(t_33, string);
-            rt::temp!(t_39, string);
-            rt::temp!(t_32, string);
-            rt::temp!(t_31, string);
-            rt::temp!(t_40, string);
-            rt::temp!(t_30, string);
-            rt::temp!(t_29, string);
-            rt::temp!(t_41, string);
-            rt::temp!(t_28, string);
+            rt::temp!(t_37, basic_string<i8>);
+            rt::temp!(t_36, basic_string<i8>);
+            rt::temp!(t_35, basic_string<i8>);
+            rt::temp!(t_38, basic_string<i8>);
+            rt::temp!(t_34, basic_string<i8>);
+            rt::temp!(t_33, basic_string<i8>);
+            rt::temp!(t_39, basic_string<i8>);
+            rt::temp!(t_32, basic_string<i8>);
+            rt::temp!(t_31, basic_string<i8>);
+            rt::temp!(t_40, basic_string<i8>);
+            rt::temp!(t_30, basic_string<i8>);
+            rt::temp!(t_29, basic_string<i8>);
+            rt::temp!(t_41, basic_string<i8>);
+            rt::temp!(t_28, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_28.p(),
                 {
@@ -5413,7 +5312,7 @@ impl HeapSnapshotTest_EphemeronHashTableEdges_Test {
                                                             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(t_34.p(), {
                                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_35.p(), {
                                             op_add_i8_char_traits_i8_allocator_i8_3740(t_36.p(), c" / part of key (".as_ptr(), {
-                                                string::ctor_0(t_37.p(), HeapEntry::name(key_entry), rt::zeroed!(allocator<i8>));
+                                                <basic_string<i8>>::ctor_0(t_37.p(), HeapEntry::name(key_entry), rt::zeroed!(allocator<i8>));
                                                 t_37.live()
                                             });
                                             t_36.live()
@@ -5430,7 +5329,7 @@ impl HeapSnapshotTest_EphemeronHashTableEdges_Test {
                                                     t_33.live()
                                                 },
                                                 {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_39.p(),
                                                         HeapEntry::name(val_entry),
                                                         rt::zeroed!(allocator<i8>),
@@ -5530,7 +5429,7 @@ impl HeapSnapshotTest_EphemeronHashTableEdges_Test {
                     basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(HeapGraphEdge::name(
                         table_to_val_edge,
                     ))
-                    .ends_with_string_view(string::to_string_view(&raw const expected_name)),
+                    .ends_with_string_view(<basic_string<i8>>::to_string_view(&raw const expected_name)),
                 ),
                 expected_result: true,
             };
@@ -5538,7 +5437,7 @@ impl HeapSnapshotTest_EphemeronHashTableEdges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_48, Message);
-                    rt::temp!(t_51, string);
+                    rt::temp!(t_51, basic_string<i8>);
                     rt::temp!(t_50, AssertHelper);
                     Message::ctor(t_48.p());
                     let a_49 = t_48.live() as *const Message;
@@ -5551,7 +5450,7 @@ impl HeapSnapshotTest_EphemeronHashTableEdges_Test {
                             _of: std::marker::PhantomData,
                         },
                         596,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_51.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5629,7 +5528,7 @@ impl HeapSnapshotTest_EphemeronHashTableEdges_Test {
                     basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(HeapGraphEdge::name(
                         key_to_val_edge,
                     ))
-                    .ends_with_string_view(string::to_string_view(&raw const expected_name)),
+                    .ends_with_string_view(<basic_string<i8>>::to_string_view(&raw const expected_name)),
                 ),
                 expected_result: true,
             };
@@ -5637,7 +5536,7 @@ impl HeapSnapshotTest_EphemeronHashTableEdges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_58, Message);
-                    rt::temp!(t_61, string);
+                    rt::temp!(t_61, basic_string<i8>);
                     rt::temp!(t_60, AssertHelper);
                     Message::ctor(t_58.p());
                     let a_59 = t_58.live() as *const Message;
@@ -5650,7 +5549,7 @@ impl HeapSnapshotTest_EphemeronHashTableEdges_Test {
                             _of: std::marker::PhantomData,
                         },
                         604,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_61.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5672,11 +5571,11 @@ pub static HeapSnapshotTest_EphemeronHashTableEdges_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_HeapSnapshotTest_EphemeronHashTableEdges_Test_test_info_() {
     *HeapSnapshotTest_EphemeronHashTableEdges_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2d8f);
-        string::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EphemeronHashTableEdges".as_ptr(),
@@ -5686,7 +5585,7 @@ pub unsafe fn start_HeapSnapshotTest_EphemeronHashTableEdges_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5724,7 +5623,7 @@ impl HeapSnapshotTest_EphemeronHashTableEdges_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapSnapshotSharedHeapTest_ClientIsolateSnapshot_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
 }
 
 #[repr(C)]
@@ -5761,7 +5660,9 @@ pub static HeapSnapshotSharedHeapTest_ClientIsolateSnapshot_Test_VTABLE: rt::Con
 impl HeapSnapshotSharedHeapTest_ClientIsolateSnapshot_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_ctor_10ddf(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const HeapSnapshotSharedHeapTest_ClientIsolateSnapshot_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -5781,7 +5682,7 @@ impl HeapSnapshotSharedHeapTest_ClientIsolateSnapshot_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -5794,7 +5695,7 @@ impl HeapSnapshotSharedHeapTest_ClientIsolateSnapshot_Test {
                             _of: std::marker::PhantomData,
                         },
                         614,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5896,61 +5797,37 @@ pub static HeapSnapshotSharedHeapTest_ClientIsolateSnapshot_Test_test_info_: rt:
 
 pub unsafe fn start_HeapSnapshotSharedHeapTest_ClientIsolateSnapshot_Test_test_info_() {
     *HeapSnapshotSharedHeapTest_ClientIsolateSnapshot_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f7da);
-        string::ctor_0(t_1.p(), c"HeapSnapshotSharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"ClientIsolateSnapshot".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    610,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
-                610,
-            ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
-                610,
-            ),
-            unique_ptr_f7da::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotSharedHeapTest_ClientIsolateSnapshot_Test>>(
-                    TestFactoryImpl::<HeapSnapshotSharedHeapTest_ClientIsolateSnapshot_Test>::internal_new_8b6fe(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotSharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"ClientIsolateSnapshot".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 610);
+            t_2.live()
+        }, GetTypeId_TestJSSharedMemoryWithIsolate(), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(), 610), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(), 610), unique_ptr_f7da::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotSharedHeapTest_ClientIsolateSnapshot_Test>>(TestFactoryImpl::<HeapSnapshotSharedHeapTest_ClientIsolateSnapshot_Test>::internal_new_8b6fe());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl HeapSnapshotSharedHeapTest_ClientIsolateSnapshot_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_dtor_526f5(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HeapSnapshotSharedHeapTest_MainIsolateSnapshot_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
+    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
 }
 
 #[repr(C)]
@@ -5986,7 +5863,9 @@ pub static HeapSnapshotSharedHeapTest_MainIsolateSnapshot_Test_VTABLE: rt::Const
 impl HeapSnapshotSharedHeapTest_MainIsolateSnapshot_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_ctor_10ddf(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const HeapSnapshotSharedHeapTest_MainIsolateSnapshot_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -5995,9 +5874,7 @@ impl HeapSnapshotSharedHeapTest_MainIsolateSnapshot_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Isolate::is_shared_space_isolate(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-                    ),
+                    WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0),
                 )),
                 expected_result: true,
             };
@@ -6005,7 +5882,7 @@ impl HeapSnapshotSharedHeapTest_MainIsolateSnapshot_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -6018,7 +5895,7 @@ impl HeapSnapshotSharedHeapTest_MainIsolateSnapshot_Test {
                             _of: std::marker::PhantomData,
                         },
                         632,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6033,14 +5910,12 @@ impl HeapSnapshotSharedHeapTest_MainIsolateSnapshot_Test {
                 }
             }
         }
-        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestJSSharedMemoryWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+        let _handle_scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin_d3d0::i_isolate(
+            this as *const WithIsolateScopeMixin_d3d0,
         )));
         let context = Context::New(
-            WithIsolateMixin_TestJSSharedMemoryWithPlatform::v8_isolate(
-                this as *const WithIsolateMixin_TestJSSharedMemoryWithPlatform,
+            <WithIsolateMixin<WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<WithJSSharedMemoryFeatureFlagsMixin_Test>>,
             ),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
@@ -6054,17 +5929,14 @@ impl HeapSnapshotSharedHeapTest_MainIsolateSnapshot_Test {
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
         FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestJSSharedMemoryWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
-            )) as *mut FactoryBase<Factory>,
+            Isolate::factory(WithIsolateScopeMixin_d3d0::i_isolate(this as *const WithIsolateScopeMixin_d3d0))
+                as *mut FactoryBase<Factory>,
             10,
             allocation_type::kSharedOld,
             AllocationHint::new(),
         );
-        let heap_profiler = Heap::heap_profiler(Isolate::heap(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestJSSharedMemoryWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>,
+        let heap_profiler = Heap::heap_profiler(Isolate::heap(WithIsolateScopeMixin_d3d0::i_isolate(
+            this as *const WithIsolateScopeMixin_d3d0,
         )));
         let options = HeapProfiler_HeapSnapshotOptions::new();
         let snapshot = HeapProfiler::TakeSnapshot(heap_profiler, options);
@@ -6130,54 +6002,30 @@ pub static HeapSnapshotSharedHeapTest_MainIsolateSnapshot_Test_test_info_: rt::L
 
 pub unsafe fn start_HeapSnapshotSharedHeapTest_MainIsolateSnapshot_Test_test_info_() {
     *HeapSnapshotSharedHeapTest_MainIsolateSnapshot_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e1bb_de1bb);
-        string::ctor_0(t_1.p(), c"HeapSnapshotSharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"MainIsolateSnapshot".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    631,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestJSSharedMemoryWithIsolate(),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
-                631,
-            ),
-            SuiteApiResolver_TestJSSharedMemoryWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
-                631,
-            ),
-            __Cr_unique_ptr_e1bb_de1bb::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotSharedHeapTest_MainIsolateSnapshot_Test>>(
-                    TestFactoryImpl::<HeapSnapshotSharedHeapTest_MainIsolateSnapshot_Test>::internal_new_cd092(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotSharedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"MainIsolateSnapshot".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 631);
+            t_2.live()
+        }, GetTypeId_TestJSSharedMemoryWithIsolate(), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(), 631), SuiteApiResolver::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(), 631), __Cr_unique_ptr_e1bb_de1bb::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<HeapSnapshotSharedHeapTest_MainIsolateSnapshot_Test>>(TestFactoryImpl::<HeapSnapshotSharedHeapTest_MainIsolateSnapshot_Test>::internal_new_cd092());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl HeapSnapshotSharedHeapTest_MainIsolateSnapshot_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_dtor_526f5(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
     }
 }
 
@@ -6225,22 +6073,18 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _handle_scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
-        ));
+        let _handle_scope = rt::scoped(crate::include::v8_local_handle::HandleScope::new(<WithIsolateMixin<
+            WithDefaultPlatformMixin<Test>,
+        >>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        )));
         // Compile a script.
-        let source = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"var a = 1;".as_ptr(),
-        );
+        let source = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"var a = 1;".as_ptr());
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
             Local::<crate::include::v8_value::Value>::new_T_373::<crate::include::v8_primitive::String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"test-script.js".as_ptr(),
-                ),
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, c"test-script.js".as_ptr()),
             ),
             0,
             0,
@@ -6253,17 +6097,17 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
             Local::<Data>::new(),
         );
         let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             source,
             origin,
         ));
         MaybeLocal::<crate::include::v8_value::Value>::ToLocalChecked(&mut Script::Run(
             Local::<Script>::op_arrow(&raw const script),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         // Get internal Script object.
         let fun = internal_Cast_T_SourceLocation_520_cef79::<JSFunction, JSFunction>(
@@ -6277,9 +6121,7 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
                 ),
                 SourceLocation::CurrentIfDebug(),
             ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let bool_edges: [*const i8; 8] = [
             c"is_repl_mode".as_ptr(),
@@ -6294,9 +6136,7 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
         // 1. Verify default values (mostly false, state is compiled).
         let snapshot = HeapSnapshotTest::TakeHeapSnapshot(this as *mut HeapSnapshotTest);
         let script_entry = GetEntryFor_Tagged_HeapObject(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             snapshot,
             i_script.internal_op_deref_const_6bcd5().base,
         );
@@ -6341,7 +6181,7 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -6354,7 +6194,7 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
                             _of: std::marker::PhantomData,
                         },
                         689,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6429,13 +6269,13 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_14, string);
+                rt::temp!(t_14, basic_string<i8>);
                 EqHelper::Compare_string_const_i8_ptr(
                     &raw mut gtest_ar,
                     c"std::string(\"compiled\")".as_ptr(),
                     c"state_name_edge->to()->name()".as_ptr(),
                     {
-                        string::ctor_0(t_14.p(), c"compiled".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_14.p(), c"compiled".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_14.live()
                     },
                     &HeapEntry::name(HeapGraphEdge::to(state_name_edge)),
@@ -6473,7 +6313,7 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_18, Message);
-                        rt::temp!(t_21, string);
+                        rt::temp!(t_21, basic_string<i8>);
                         rt::temp!(t_20, AssertHelper);
                         Message::ctor(t_18.p());
                         let a_19 = Message::op_shl_const_i8(
@@ -6492,7 +6332,7 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
                                 _of: std::marker::PhantomData,
                             },
                             701,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_21.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -6519,7 +6359,7 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_22, Message);
-                        rt::temp!(t_25, string);
+                        rt::temp!(t_25, basic_string<i8>);
                         rt::temp!(t_24, AssertHelper);
                         Message::ctor(t_22.p());
                         let a_23 = Message::op_shl_const_i8(
@@ -6538,7 +6378,7 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
                                 _of: std::marker::PhantomData,
                             },
                             702,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_25.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -6582,9 +6422,7 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
         // 2. Verify modified values (true, state is initial).
         let snapshot = HeapSnapshotTest::TakeHeapSnapshot(this as *mut HeapSnapshotTest);
         let script_entry = GetEntryFor_Tagged_HeapObject(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             snapshot,
             i_script.internal_op_deref_const_6bcd5().base,
         );
@@ -6629,7 +6467,7 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -6642,7 +6480,7 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
                             _of: std::marker::PhantomData,
                         },
                         726,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6717,13 +6555,13 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_39, string);
+                rt::temp!(t_39, basic_string<i8>);
                 EqHelper::Compare_string_const_i8_ptr(
                     &raw mut gtest_ar,
                     c"std::string(\"initial\")".as_ptr(),
                     c"state_name_edge->to()->name()".as_ptr(),
                     {
-                        string::ctor_0(t_39.p(), c"initial".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_39.p(), c"initial".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_39.live()
                     },
                     &HeapEntry::name(HeapGraphEdge::to(state_name_edge)),
@@ -6761,7 +6599,7 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_43, Message);
-                        rt::temp!(t_46, string);
+                        rt::temp!(t_46, basic_string<i8>);
                         rt::temp!(t_45, AssertHelper);
                         Message::ctor(t_43.p());
                         let a_44 = Message::op_shl_const_i8(
@@ -6780,7 +6618,7 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
                                 _of: std::marker::PhantomData,
                             },
                             738,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_46.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -6807,7 +6645,7 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_47, Message);
-                        rt::temp!(t_50, string);
+                        rt::temp!(t_50, basic_string<i8>);
                         rt::temp!(t_49, AssertHelper);
                         Message::ctor(t_47.p());
                         let a_48 = Message::op_shl_const_i8(
@@ -6826,7 +6664,7 @@ impl HeapSnapshotTest_ScriptMetadata_Test {
                                 _of: std::marker::PhantomData,
                             },
                             739,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_50.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -6849,11 +6687,11 @@ pub static HeapSnapshotTest_ScriptMetadata_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_HeapSnapshotTest_ScriptMetadata_Test_test_info_() {
     *HeapSnapshotTest_ScriptMetadata_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d0e6);
-        string::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ScriptMetadata".as_ptr(),
@@ -6863,7 +6701,7 @@ pub unsafe fn start_HeapSnapshotTest_ScriptMetadata_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6949,7 +6787,7 @@ impl HeapSnapshotTest_InstructionStreamReferences_Test {
             return;
         }
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function bar(x) { return x.a + 1; }\nfunction foo(obj) { return bar(obj) + 'constant_string'; }\nlet obj = {a: 1};\n%NeverOptimizeFunction(bar);\n%PrepareFunctionForOptimization(foo);\nbar(obj);\nfoo(obj);\n%OptimizeFunctionOnNextCall(foo);\nfoo(obj);\n".as_ptr());
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"function bar(x) { return x.a + 1; }\nfunction foo(obj) { return bar(obj) + 'constant_string'; }\nlet obj = {a: 1};\n%NeverOptimizeFunction(bar);\n%PrepareFunctionForOptimization(foo);\nbar(obj);\nfoo(obj);\n%OptimizeFunctionOnNextCall(foo);\nfoo(obj);\n".as_ptr());
         let snapshot = HeapSnapshotTest::TakeHeapSnapshot(this as *mut HeapSnapshotTest);
         let foo_entry = GetEntryByName(
             snapshot,
@@ -7471,7 +7309,7 @@ impl HeapSnapshotTest_InstructionStreamReferences_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_52, Message);
-                        rt::temp!(t_55, string);
+                        rt::temp!(t_55, basic_string<i8>);
                         rt::temp!(t_54, AssertHelper);
                         Message::ctor(t_52.p());
                         let a_53 = t_52.live() as *const Message;
@@ -7484,7 +7322,7 @@ impl HeapSnapshotTest_InstructionStreamReferences_Test {
                                 _of: std::marker::PhantomData,
                             },
                             816,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(t_55.p(), &raw const gtest_are_.assertion_result, c"edge->type() == HeapGraphEdge::kInternal || edge->type() == HeapGraphEdge::kHidden || edge->type() == HeapGraphEdge::kWeak".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_55.live()
                             }),
@@ -7561,11 +7399,11 @@ pub static HeapSnapshotTest_InstructionStreamReferences_Test_test_info_: rt::Lat
 
 pub unsafe fn start_HeapSnapshotTest_InstructionStreamReferences_Test_test_info_() {
     *HeapSnapshotTest_InstructionStreamReferences_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0e81);
-        string::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InstructionStreamReferences".as_ptr(),
@@ -7575,7 +7413,7 @@ pub unsafe fn start_HeapSnapshotTest_InstructionStreamReferences_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7930,7 +7768,7 @@ impl HeapSnapshotTest_FunctionContextVariables_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function factory() {\n  let func_var = { name: 'function_scope_object' };\n  return function closure() { return func_var; };\n}\nglobalThis.f = factory();".as_ptr());
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"function factory() {\n  let func_var = { name: 'function_scope_object' };\n  return function closure() { return func_var; };\n}\nglobalThis.f = factory();".as_ptr());
         let snapshot = HeapSnapshotTest::TakeHeapSnapshot(this as *mut HeapSnapshotTest);
         let func_context_entry = GetClosureContext(snapshot, c"closure".as_ptr());
         AssertContextType(
@@ -8003,11 +7841,11 @@ pub static HeapSnapshotTest_FunctionContextVariables_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_HeapSnapshotTest_FunctionContextVariables_Test_test_info_() {
     *HeapSnapshotTest_FunctionContextVariables_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f4e9_3f4e9);
-        string::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FunctionContextVariables".as_ptr(),
@@ -8017,7 +7855,7 @@ pub unsafe fn start_HeapSnapshotTest_FunctionContextVariables_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8096,7 +7934,7 @@ impl HeapSnapshotTest_BlockContextVariables_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function factory() {\n  {\n    let block_var = { name: 'block_scope_object' };\n    return function closure() { return block_var; };\n  }\n}\nglobalThis.f = factory();".as_ptr());
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"function factory() {\n  {\n    let block_var = { name: 'block_scope_object' };\n    return function closure() { return block_var; };\n  }\n}\nglobalThis.f = factory();".as_ptr());
         let snapshot = HeapSnapshotTest::TakeHeapSnapshot(this as *mut HeapSnapshotTest);
         let block_context_entry = GetClosureContext(snapshot, c"closure".as_ptr());
         AssertContextType(
@@ -8169,11 +8007,11 @@ pub static HeapSnapshotTest_BlockContextVariables_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_HeapSnapshotTest_BlockContextVariables_Test_test_info_() {
     *HeapSnapshotTest_BlockContextVariables_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_398a);
-        string::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BlockContextVariables".as_ptr(),
@@ -8183,7 +8021,7 @@ pub unsafe fn start_HeapSnapshotTest_BlockContextVariables_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8262,7 +8100,7 @@ impl HeapSnapshotTest_CatchContextVariables_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function factory() {\n  try {\n    throw { name: 'catch_scope_object' };\n  } catch (catch_var) {\n    return function closure() { return catch_var; };\n  }\n}\nglobalThis.f = factory();".as_ptr());
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"function factory() {\n  try {\n    throw { name: 'catch_scope_object' };\n  } catch (catch_var) {\n    return function closure() { return catch_var; };\n  }\n}\nglobalThis.f = factory();".as_ptr());
         let snapshot = HeapSnapshotTest::TakeHeapSnapshot(this as *mut HeapSnapshotTest);
         let catch_context_entry = GetClosureContext(snapshot, c"closure".as_ptr());
         AssertContextType(
@@ -8335,11 +8173,11 @@ pub static HeapSnapshotTest_CatchContextVariables_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_HeapSnapshotTest_CatchContextVariables_Test_test_info_() {
     *HeapSnapshotTest_CatchContextVariables_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ce0a);
-        string::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CatchContextVariables".as_ptr(),
@@ -8349,7 +8187,7 @@ pub unsafe fn start_HeapSnapshotTest_CatchContextVariables_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8429,7 +8267,7 @@ impl HeapSnapshotTest_SloppyEvalContextVariables_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function factory() {\n  return eval('let eval_var = { name: \"eval_scope_object\" }; function closure() { return eval_var; }; closure;');\n}\nglobalThis.f = factory();".as_ptr());
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"function factory() {\n  return eval('let eval_var = { name: \"eval_scope_object\" }; function closure() { return eval_var; }; closure;');\n}\nglobalThis.f = factory();".as_ptr());
         let snapshot = HeapSnapshotTest::TakeHeapSnapshot(this as *mut HeapSnapshotTest);
         let eval_context_entry = GetClosureContext(snapshot, c"closure".as_ptr());
         AssertContextType(
@@ -8502,11 +8340,11 @@ pub static HeapSnapshotTest_SloppyEvalContextVariables_Test_test_info_: rt::Late
 
 pub unsafe fn start_HeapSnapshotTest_SloppyEvalContextVariables_Test_test_info_() {
     *HeapSnapshotTest_SloppyEvalContextVariables_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ba9f_5ba9f);
-        string::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SloppyEvalContextVariables".as_ptr(),
@@ -8516,7 +8354,7 @@ pub unsafe fn start_HeapSnapshotTest_SloppyEvalContextVariables_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8596,7 +8434,7 @@ impl HeapSnapshotTest_ForOfLoopBlockContextVariables_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function factory() {\n  const closures = [];\n  for (let item of [{ name: 'item_1' }, { name: 'item_2' }]) {\n    closures.push(function closure() { return item; });\n  }\n  return closures;\n}\nglobalThis.closures = factory();".as_ptr());
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"function factory() {\n  const closures = [];\n  for (let item of [{ name: 'item_1' }, { name: 'item_2' }]) {\n    closures.push(function closure() { return item; });\n  }\n  return closures;\n}\nglobalThis.closures = factory();".as_ptr());
         let snapshot = HeapSnapshotTest::TakeHeapSnapshot(this as *mut HeapSnapshotTest);
         let block_context_entry = GetClosureContext(snapshot, c"closure".as_ptr());
         AssertContextType(
@@ -8670,11 +8508,11 @@ pub static HeapSnapshotTest_ForOfLoopBlockContextVariables_Test_test_info_: rt::
 
 pub unsafe fn start_HeapSnapshotTest_ForOfLoopBlockContextVariables_Test_test_info_() {
     *HeapSnapshotTest_ForOfLoopBlockContextVariables_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d7d0);
-        string::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForOfLoopBlockContextVariables".as_ptr(),
@@ -8684,7 +8522,7 @@ pub unsafe fn start_HeapSnapshotTest_ForOfLoopBlockContextVariables_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8764,8 +8602,8 @@ impl HeapSnapshotTest_NativeContextGlobalVariable_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::RunJS(
+            this as *mut TestWithIsolate,
             c"var global_var = { name: 'global_var_object' };".as_ptr(),
         );
         let snapshot = HeapSnapshotTest::TakeHeapSnapshot(this as *mut HeapSnapshotTest);
@@ -8902,11 +8740,11 @@ pub static HeapSnapshotTest_NativeContextGlobalVariable_Test_test_info_: rt::Lat
 
 pub unsafe fn start_HeapSnapshotTest_NativeContextGlobalVariable_Test_test_info_() {
     *HeapSnapshotTest_NativeContextGlobalVariable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_48e3);
-        string::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NativeContextGlobalVariable".as_ptr(),
@@ -8916,7 +8754,7 @@ pub unsafe fn start_HeapSnapshotTest_NativeContextGlobalVariable_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8995,7 +8833,7 @@ impl HeapSnapshotTest_ScriptContextVariables_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"let script_let_var = { name: 'script_let_object' };\nconst script_const_var = { name: 'script_const_object' };\nglobalThis.closure = function closure() {\n  return [script_let_var, script_const_var];\n};".as_ptr());
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"let script_let_var = { name: 'script_let_object' };\nconst script_const_var = { name: 'script_const_object' };\nglobalThis.closure = function closure() {\n  return [script_let_var, script_const_var];\n};".as_ptr());
         let snapshot = HeapSnapshotTest::TakeHeapSnapshot(this as *mut HeapSnapshotTest);
         let script_context_entry = GetClosureContext(snapshot, c"closure".as_ptr());
         AssertContextType(
@@ -9161,11 +8999,11 @@ pub static HeapSnapshotTest_ScriptContextVariables_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_HeapSnapshotTest_ScriptContextVariables_Test_test_info_() {
     *HeapSnapshotTest_ScriptContextVariables_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b7c0);
-        string::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ScriptContextVariables".as_ptr(),
@@ -9175,7 +9013,7 @@ pub unsafe fn start_HeapSnapshotTest_ScriptContextVariables_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9255,15 +9093,15 @@ impl HeapSnapshotTest_ScriptSourceStringsUntruncated_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut script_source = rt::room!(string);
+        let mut script_source = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(
                 t_1.p(),
                 c"function very_long_function_name() { /* ".as_ptr(),
                 {
-                    string::ctor_0_usize_i8_allocator_i8_ref_1051(
+                    <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
                         t_2.p(),
                         1500,
                         b'x' as i8,
@@ -9279,17 +9117,22 @@ impl HeapSnapshotTest_ScriptSourceStringsUntruncated_Test {
             );
         }
         let _script_source = rt::guard(&raw mut script_source);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            string::__Cr_c_str_const_e0295(&raw const script_source),
+        TestWithIsolate::RunJS(
+            this as *mut TestWithIsolate,
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const script_source),
         );
         // Also test a dynamically constructed ConsString script source via eval.
-        let mut eval_script_source = rt::room!(string);
+        let mut eval_script_source = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(t_3.p(), c"function cons_script_func() { /* ".as_ptr(), {
-                string::ctor_0_usize_i8_allocator_i8_ref_1051(t_4.p(), 1500, b'z' as i8, rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
+                    t_4.p(),
+                    1500,
+                    b'z' as i8,
+                    rt::zeroed!(allocator<i8>),
+                );
                 t_4.live()
             });
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
@@ -9299,16 +9142,21 @@ impl HeapSnapshotTest_ScriptSourceStringsUntruncated_Test {
             );
         }
         let _eval_script_source = rt::guard(&raw mut eval_script_source);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::RunJS(
+            this as *mut TestWithIsolate,
             c"eval('function cons_script_func() { /* ' + 'z'.repeat(1500) + ' */ }');".as_ptr(),
         );
-        rt::local!(regular_content, string);
-        string::ctor_0_usize_i8_allocator_i8_ref_1051(regular_content, 1500, b'y' as i8, rt::zeroed!(allocator<i8>));
+        rt::local!(regular_content, basic_string<i8>);
+        <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
+            regular_content,
+            1500,
+            b'y' as i8,
+            rt::zeroed!(allocator<i8>),
+        );
         let _regular_content = rt::guard(regular_content);
         {
-            rt::temp!(t_6, string);
-            rt::temp!(t_5, string);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_5.p(),
                 {
@@ -9321,15 +9169,15 @@ impl HeapSnapshotTest_ScriptSourceStringsUntruncated_Test {
                 },
                 c"';".as_ptr(),
             );
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                string::__Cr_c_str_const_e0295(t_5.live()),
+            TestWithIsolate::RunJS(
+                this as *mut TestWithIsolate,
+                <basic_string<i8>>::__Cr_c_str_const_e0295(t_5.live()),
             );
         }
         let snapshot = HeapSnapshotTest::TakeHeapSnapshot(this as *mut HeapSnapshotTest);
         let script_source_entry = GetEntryByName(
             snapshot,
-            string::__Cr_c_str_const_e0295(&raw const script_source),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const script_source),
             __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kString),
         );
         {
@@ -9366,7 +9214,7 @@ impl HeapSnapshotTest_ScriptSourceStringsUntruncated_Test {
                 &raw mut gtest_ar,
                 c"script_source.c_str()".as_ptr(),
                 c"script_source_entry->name()".as_ptr(),
-                string::__Cr_c_str_const_e0295(&raw const script_source),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const script_source),
                 HeapEntry::name(script_source_entry),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -9400,7 +9248,7 @@ impl HeapSnapshotTest_ScriptSourceStringsUntruncated_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -9413,7 +9261,7 @@ impl HeapSnapshotTest_ScriptSourceStringsUntruncated_Test {
                             _of: std::marker::PhantomData,
                         },
                         1048,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9431,7 +9279,7 @@ impl HeapSnapshotTest_ScriptSourceStringsUntruncated_Test {
         // ConsString script source should also not be truncated.
         let eval_source_entry = GetEntryByName(
             snapshot,
-            string::__Cr_c_str_const_e0295(&raw const eval_script_source),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const eval_script_source),
             __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kString),
         );
         {
@@ -9468,7 +9316,7 @@ impl HeapSnapshotTest_ScriptSourceStringsUntruncated_Test {
                 &raw mut gtest_ar,
                 c"eval_script_source.c_str()".as_ptr(),
                 c"eval_source_entry->name()".as_ptr(),
-                string::__Cr_c_str_const_e0295(&raw const eval_script_source),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const eval_script_source),
                 HeapEntry::name(eval_source_entry),
             );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
@@ -9501,7 +9349,7 @@ impl HeapSnapshotTest_ScriptSourceStringsUntruncated_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_23, Message);
-                    rt::temp!(t_26, string);
+                    rt::temp!(t_26, basic_string<i8>);
                     rt::temp!(t_25, AssertHelper);
                     Message::ctor(t_23.p());
                     let a_24 = t_23.live() as *const Message;
@@ -9514,7 +9362,7 @@ impl HeapSnapshotTest_ScriptSourceStringsUntruncated_Test {
                             _of: std::marker::PhantomData,
                         },
                         1057,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_26.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9530,12 +9378,17 @@ impl HeapSnapshotTest_ScriptSourceStringsUntruncated_Test {
             }
         }
         // Regular long string should be truncated to 1024 characters.
-        let mut expected_truncated_regular = rt::room!(string);
-        string::__Cr_substr_usize_usize_const_bd081(&raw mut expected_truncated_regular, regular_content, 0, 1024);
+        let mut expected_truncated_regular = rt::room!(basic_string<i8>);
+        <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
+            &raw mut expected_truncated_regular,
+            regular_content,
+            0,
+            1024,
+        );
         let _expected_truncated_regular = rt::guard(&raw mut expected_truncated_regular);
         let regular_string_entry = GetEntryByName(
             snapshot,
-            string::__Cr_c_str_const_e0295(&raw const expected_truncated_regular),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const expected_truncated_regular),
             __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(HeapEntry::kString),
         );
         {
@@ -9578,7 +9431,7 @@ impl HeapSnapshotTest_ScriptSourceStringsUntruncated_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_30, Message);
-                    rt::temp!(t_33, string);
+                    rt::temp!(t_33, basic_string<i8>);
                     rt::temp!(t_32, AssertHelper);
                     Message::ctor(t_30.p());
                     let a_31 = t_30.live() as *const Message;
@@ -9591,7 +9444,7 @@ impl HeapSnapshotTest_ScriptSourceStringsUntruncated_Test {
                             _of: std::marker::PhantomData,
                         },
                         1067,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_33.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9618,7 +9471,7 @@ impl HeapSnapshotTest_ScriptSourceStringsUntruncated_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_34, Message);
-                    rt::temp!(t_37, string);
+                    rt::temp!(t_37, basic_string<i8>);
                     rt::temp!(t_36, AssertHelper);
                     Message::ctor(t_34.p());
                     let a_35 = t_34.live() as *const Message;
@@ -9631,7 +9484,7 @@ impl HeapSnapshotTest_ScriptSourceStringsUntruncated_Test {
                             _of: std::marker::PhantomData,
                         },
                         1068,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_37.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9654,11 +9507,11 @@ pub static HeapSnapshotTest_ScriptSourceStringsUntruncated_Test_test_info_: rt::
 
 pub unsafe fn start_HeapSnapshotTest_ScriptSourceStringsUntruncated_Test_test_info_() {
     *HeapSnapshotTest_ScriptSourceStringsUntruncated_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0d04);
-        string::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ScriptSourceStringsUntruncated".as_ptr(),
@@ -9668,7 +9521,7 @@ pub unsafe fn start_HeapSnapshotTest_ScriptSourceStringsUntruncated_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9756,13 +9609,8 @@ impl HeapSnapshotTest_WasmStructAndCustomMapReferences_Test {
             true,
         );
         let _merged_descriptors = rt::guard(merged_descriptors);
-        let _scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         rt::local!(module, WasmModule);
         WasmModule::ctor(module);
         let _module = rt::guard(module);
@@ -9828,18 +9676,14 @@ impl HeapSnapshotTest_WasmStructAndCustomMapReferences_Test {
             WasmModule::canonical_type_id(module, ModuleTypeIndex { base: TypeIndex { index: 0 } });
         let desc_canon_index = WasmModule::canonical_type_id(module, ModuleTypeIndex { base: TypeIndex { index: 1 } });
         let struct_map = CreateStructMap(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             struct_canon_index,
             DirectHandle::<Map>::new(),
             0,
             DirectHandle::<NativeContext>::new(),
         );
         let desc_map = CreateStructMap(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             desc_canon_index,
             DirectHandle::<Map>::new(),
             0,
@@ -9866,7 +9710,7 @@ impl HeapSnapshotTest_WasmStructAndCustomMapReferences_Test {
         );
         let ref_offset = WasmCustomMap::kHeaderSize
             .wrapping_add(StructTypeBase::field_offset(desc_type as *const StructTypeBase, 1) as i32);
-        TaggedField_Object::store_Tagged_HeapObject_i32_Tagged_Object(
+        <TaggedField<Object>>::store_Tagged_HeapObject_i32_Tagged_Object(
             custom_map.internal_op_deref_const_a21ff().base,
             ref_offset,
             Tagged_Object::new_TaggedImpl_1_usize(desc_ref_target.internal_op_deref_const_a21ff().base.base),
@@ -9896,9 +9740,7 @@ impl HeapSnapshotTest_WasmStructAndCustomMapReferences_Test {
         let snapshot = HeapSnapshotTest::TakeHeapSnapshot(this as *mut HeapSnapshotTest);
         // Verify WasmStruct entry and its field edges.
         let struct_entry = GetEntryFor_Tagged_HeapObject(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             snapshot,
             wasm_struct.internal_op_deref_const_6bcd5().base,
         );
@@ -10041,9 +9883,7 @@ impl HeapSnapshotTest_WasmStructAndCustomMapReferences_Test {
             }
         }
         let struct_ref_entry = GetEntryFor_Tagged_HeapObject(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             snapshot,
             struct_ref_target.internal_op_deref_const_a21ff().base,
         );
@@ -10160,9 +10000,7 @@ impl HeapSnapshotTest_WasmStructAndCustomMapReferences_Test {
         }
         // Verify WasmCustomMap entry and its field edges.
         let custom_map_entry = GetEntryFor_Tagged_HeapObject(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             snapshot,
             custom_map.internal_op_deref_const_a21ff().base,
         );
@@ -10305,9 +10143,7 @@ impl HeapSnapshotTest_WasmStructAndCustomMapReferences_Test {
             }
         }
         let desc_ref_entry = GetEntryFor_Tagged_HeapObject(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             snapshot,
             desc_ref_target.internal_op_deref_const_a21ff().base,
         );
@@ -10430,11 +10266,11 @@ pub static HeapSnapshotTest_WasmStructAndCustomMapReferences_Test_test_info_: rt
 
 pub unsafe fn start_HeapSnapshotTest_WasmStructAndCustomMapReferences_Test_test_info_() {
     *HeapSnapshotTest_WasmStructAndCustomMapReferences_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8b6f);
-        string::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapSnapshotTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WasmStructAndCustomMapReferences".as_ptr(),
@@ -10444,7 +10280,7 @@ pub unsafe fn start_HeapSnapshotTest_WasmStructAndCustomMapReferences_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/heap-snapshot-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

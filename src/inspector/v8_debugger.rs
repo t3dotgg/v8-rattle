@@ -51,7 +51,7 @@ use crate::lib::deque::{__Cr_op_eq_T_T_74c59, deque_pair_i32_V8StackTraceId};
 use crate::lib::list::list_shared_ptr_AsyncStackTrace;
 use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_i32_unordered_set_i32};
 use crate::lib::source_location::{__Cr_source_location___impl_value_e822c, source_location};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_map::{
     __Cr_op_eq_T_T_7a4cb, __Cr_op_eq_T_T_95895, __Cr_unordered_map_1adad, __hash_map_const_iterator,
     __hash_map_iterator, unordered_map_V8DebuggerAgentImpl_ptr_i32, unordered_map_V8RuntimeAgentImpl_ptr_i32,
@@ -107,7 +107,6 @@ pub unsafe fn cleanupExpiredWeakPointers<T: Copy, U: Copy, V: Copy, W: Copy>(
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>,
         __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>>>,
-        __hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>,
     >: rt::Destroy,
 {
     let mut it = __Cr_unordered_map_1adad::<T, weak_ptr<U>, V, W>::begin(map);
@@ -666,12 +665,12 @@ impl V8Debugger {
         if !(*this).m_terminateExecutionReported {
             if callback.to_bool() {
                 {
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_3, basic_string<i8>);
                     rt::temp!(t_2, DispatchResponse);
                     let this_1 = callback.op_arrow();
                     TerminateExecutionCallbackImpl::sendFailure(this_1 as *mut TerminateExecutionCallbackImpl, {
                         DispatchResponse::ServerError(t_2.p(), {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"There is current termination request in progress".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -822,8 +821,12 @@ impl V8Debugger {
             DispatchResponse::Success(ret);
         } else {
             {
-                rt::temp!(t_3, string);
-                string::ctor_0(t_3.p(), c"Cannot continue to specified location".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_3, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_3.p(),
+                    c"Cannot continue to specified location".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_3.live());
             }
         }
@@ -1598,15 +1601,13 @@ impl V8Debugger {
         }
     }
 
-    pub unsafe fn currentAsyncParent(this: *mut Self) -> shared_ptr<AsyncStackTrace, *mut AsyncStackTrace> {
+    pub unsafe fn currentAsyncParent(this: *mut Self) -> shared_ptr<AsyncStackTrace> {
         if vector_shared_ptr_AsyncStackTrace::empty(&raw const (*this).m_currentAsyncParent) {
-            shared_ptr::<AsyncStackTrace, *mut AsyncStackTrace>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<
-                rt::c_void,
-            >())
+            <shared_ptr<AsyncStackTrace>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>())
         } else {
-            shared_ptr::<AsyncStackTrace, *mut AsyncStackTrace>::__Cr_new_T_d58d3(
-                *vector_shared_ptr_AsyncStackTrace::back(&raw mut (*this).m_currentAsyncParent),
-            )
+            <shared_ptr<AsyncStackTrace>>::__Cr_new_T_d58d3(*vector_shared_ptr_AsyncStackTrace::back(
+                &raw mut (*this).m_currentAsyncParent,
+            ))
         }
     }
 
@@ -2294,7 +2295,7 @@ impl V8Debugger {
     pub unsafe fn asyncParentFor(
         this: *const Self,
         stackTraceId: i32,
-        asyncParent: *mut shared_ptr<AsyncStackTrace, *mut AsyncStackTrace>,
+        asyncParent: *mut shared_ptr<AsyncStackTrace>,
         externalParent: *mut V8StackTraceId,
     ) {
         let it = unordered_map_i32_weak_ptr_AsyncStackTrace::__Cr_find_i32_ref_const_38bc7(
@@ -2305,12 +2306,12 @@ impl V8Debugger {
             it,
             unordered_map_i32_weak_ptr_AsyncStackTrace::end_const(&raw const (*this).m_asyncParents),
         ) {
-            shared_ptr::<AsyncStackTrace, *mut AsyncStackTrace>::__Cr_op_assign_T_9eac1(
+            <shared_ptr<AsyncStackTrace>>::__Cr_op_assign_T_9eac1(
                 asyncParent,
                 &mut rt::scoped(weak_ptr::<AsyncStackTrace>::lock(&raw const (*it.op_arrow()).second)).0,
             );
             if (*asyncParent).__Cr_to_bool_const_8afed() && AsyncStackTrace::isEmpty((*asyncParent).op_arrow()) {
-                shared_ptr::<AsyncStackTrace, *mut AsyncStackTrace>::__Cr_op_assign_T_9eac1(
+                <shared_ptr<AsyncStackTrace>>::__Cr_op_assign_T_9eac1(
                     asyncParent,
                     &mut rt::scoped(weak_ptr::<AsyncStackTrace>::lock(
                         &rt::scoped(AsyncStackTrace::parent((*asyncParent).op_arrow())).0,
@@ -2352,14 +2353,12 @@ impl V8Debugger {
         this: *mut Self,
         contextGroupId: i32,
         id: *const V8StackTraceId,
-    ) -> shared_ptr<AsyncStackTrace, *mut AsyncStackTrace> {
+    ) -> shared_ptr<AsyncStackTrace> {
         if !op_eq_isize_isize_isize_isize(
             V8DebuggerId::pair(&Self::debuggerIdFor(this, contextGroupId)),
             (*id).debugger_id,
         ) {
-            return shared_ptr::<AsyncStackTrace, *mut AsyncStackTrace>::__Cr_new_mutrtcvoid_870db(
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            return <shared_ptr<AsyncStackTrace>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>());
         }
         let it = unordered_map_usize_weak_ptr_AsyncStackTrace::__Cr_find_usize_ref_d1561(
             &raw mut (*this).m_storedStackTraces,
@@ -2369,9 +2368,7 @@ impl V8Debugger {
             it,
             unordered_map_usize_weak_ptr_AsyncStackTrace::end(&raw mut (*this).m_storedStackTraces),
         ) {
-            return shared_ptr::<AsyncStackTrace, *mut AsyncStackTrace>::__Cr_new_mutrtcvoid_870db(
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            return <shared_ptr<AsyncStackTrace>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>());
         }
         weak_ptr::<AsyncStackTrace>::lock(&raw const (*it.op_arrow()).second)
     }
@@ -2394,7 +2391,7 @@ impl V8Debugger {
             };
         }
         let kDontSkipFrames: i32 = 0;
-        let mut asyncStack: shared_ptr<AsyncStackTrace, *mut AsyncStackTrace> = {
+        let mut asyncStack: shared_ptr<AsyncStackTrace> = {
             rt::temp!(t_3, String16);
             toString16(t_3.p(), description);
             AsyncStackTrace::capture(this, t_3.live(), kDontSkipFrames)
@@ -2407,10 +2404,7 @@ impl V8Debugger {
                 *v_4
             };
         }
-        let id = AsyncStackTrace::store(
-            this,
-            shared_ptr::<AsyncStackTrace, *mut AsyncStackTrace>::__Cr_new_T_d58d3(asyncStack),
-        );
+        let id = AsyncStackTrace::store(this, <shared_ptr<AsyncStackTrace>>::__Cr_new_T_d58d3(asyncStack));
         list_shared_ptr_AsyncStackTrace::push_back_shared_ptr_AsyncStackTrace_ref(
             &raw mut (*this).m_allAsyncStacks,
             &raw mut asyncStack,
@@ -2437,10 +2431,7 @@ impl V8Debugger {
         }
     }
 
-    pub unsafe fn storeStackTrace(
-        this: *mut Self,
-        mut asyncStack: shared_ptr<AsyncStackTrace, *mut AsyncStackTrace>,
-    ) -> usize {
+    pub unsafe fn storeStackTrace(this: *mut Self, mut asyncStack: shared_ptr<AsyncStackTrace>) -> usize {
         let _asyncStack = rt::guard(&raw mut asyncStack);
         (*this).m_lastStackTraceId = (*this).m_lastStackTraceId.wrapping_add(1);
         let id = (*this).m_lastStackTraceId;
@@ -2529,7 +2520,7 @@ impl V8Debugger {
             return;
         }
         let _scope = rt::scoped(HandleScope::new((*this).m_isolate));
-        let mut asyncStack: shared_ptr<AsyncStackTrace, *mut AsyncStackTrace> = {
+        let mut asyncStack: shared_ptr<AsyncStackTrace> = {
             rt::temp!(t_1, String16);
             toString16(t_1.p(), taskName);
             AsyncStackTrace::capture(this, t_1.live(), skipFrameCount)
@@ -2578,8 +2569,7 @@ impl V8Debugger {
             unordered_map_void_ptr_c863::end(&raw mut (*this).m_asyncTaskStacks),
         ) && !(*stackIt.op_arrow()).second.expired()
         {
-            let mut stack =
-                shared_ptr::<AsyncStackTrace, *mut AsyncStackTrace>::new_T_424((*stackIt.op_arrow()).second);
+            let mut stack = <shared_ptr<AsyncStackTrace>>::new_T_424((*stackIt.op_arrow()).second);
             let _stack = rt::guard(&raw mut stack);
             vector_shared_ptr_AsyncStackTrace::__Cr_push_back_T_83bbd(
                 &raw mut (*this).m_currentAsyncParent,
@@ -2793,7 +2783,7 @@ impl V8Debugger {
     pub unsafe fn symbolize(
         this: *mut Self,
         v8Frame: Local<crate::include::v8_debug::StackFrame>,
-    ) -> shared_ptr<StackFrame, *mut StackFrame> {
+    ) -> shared_ptr<StackFrame> {
         let scriptId = crate::include::v8_debug::StackFrame::GetScriptId(
             Local::<crate::include::v8_debug::StackFrame>::op_arrow(&raw const v8Frame),
         );
@@ -2813,12 +2803,12 @@ impl V8Debugger {
         );
         let _functionName = rt::guard(functionName);
         let it = unordered_map_b4ef::find_CachedStackFrameKey_ref(&raw mut (*this).m_cachedStackFrames, &raw const key);
-        let mut stackFrame = shared_ptr::<StackFrame, *mut StackFrame>::__Cr_new_2f63b();
+        let mut stackFrame = <shared_ptr<StackFrame>>::__Cr_new_2f63b();
         let _stackFrame = rt::guard(&raw mut stackFrame);
         if !__Cr_op_eq_T_T_95895::<V8Debugger_CachedStackFrameKey, weak_ptr<StackFrame>>(
             it,
             unordered_map_b4ef::end(&raw mut (*this).m_cachedStackFrames),
-        ) && (*shared_ptr::<StackFrame, *mut StackFrame>::__Cr_op_assign_T_9eac1(
+        ) && (*<shared_ptr<StackFrame>>::__Cr_op_assign_T_9eac1(
             &raw mut stackFrame,
             &mut rt::scoped(weak_ptr::<StackFrame>::lock(&raw const (*it.op_arrow()).second)).0,
         ))
@@ -2849,7 +2839,7 @@ impl V8Debugger {
         let a_7 = crate::include::v8_debug::StackFrame::IsScriptOpaque(
             Local::<crate::include::v8_debug::StackFrame>::op_arrow(&raw const v8Frame),
         );
-        shared_ptr::<StackFrame, *mut StackFrame>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<StackFrame>>::__Cr_op_assign_T_9eac1(
             &raw mut stackFrame,
             &mut rt::scoped(make_shared_StackFrame_3693(
                 functionName,

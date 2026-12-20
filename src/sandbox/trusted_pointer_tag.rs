@@ -59,31 +59,32 @@ pub const kTrustedPointerNullTag: TrustedPointerTag = 0;
 /// shared trusted pointer table associated with that Isolate.
 pub const kFirstSharedTrustedPointerTag: TrustedPointerTag = 1;
 pub const kSharedWasmTrustedInstanceDataTrustedPointerTag: TrustedPointerTag = kFirstSharedTrustedPointerTag;
-pub const kSharedWasmDispatchTableTrustedPointerTag: TrustedPointerTag = 2;
+pub const kSharedWasmDispatchTableTrustedPointerTag: TrustedPointerTag =
+    kSharedWasmTrustedInstanceDataTrustedPointerTag + 1;
 pub const kLastSharedTrustedPointerTag: TrustedPointerTag = kSharedWasmDispatchTableTrustedPointerTag;
 /// Trusted pointers using these tags are kept in a per-Isolate trusted
 /// pointer table and can only be accessed when this Isolate is active.
-pub const kFirstPerIsolateTrustedPointerTag: TrustedPointerTag = 3;
+pub const kFirstPerIsolateTrustedPointerTag: TrustedPointerTag = kLastSharedTrustedPointerTag + 1;
 pub const kWasmInternalFunctionTrustedPointerTag: TrustedPointerTag = kFirstPerIsolateTrustedPointerTag;
 /// Untagging performance matters for this tag, so it should be "fast".
 /// 4
-pub const kWasmTrustedInstanceDataTrustedPointerTag: TrustedPointerTag = 4;
-pub const kWasmDispatchTableTrustedPointerTag: TrustedPointerTag = 5;
-pub const kWasmSuspenderTrustedPointerTag: TrustedPointerTag = 6;
-pub const kRegExpDataTrustedPointerTag: TrustedPointerTag = 7;
-pub const kFirstSFITrustedDataTag: TrustedPointerTag = 8;
+pub const kWasmTrustedInstanceDataTrustedPointerTag: TrustedPointerTag = kWasmInternalFunctionTrustedPointerTag + 1;
+pub const kWasmDispatchTableTrustedPointerTag: TrustedPointerTag = kWasmTrustedInstanceDataTrustedPointerTag + 1;
+pub const kWasmSuspenderTrustedPointerTag: TrustedPointerTag = kWasmDispatchTableTrustedPointerTag + 1;
+pub const kRegExpDataTrustedPointerTag: TrustedPointerTag = kWasmSuspenderTrustedPointerTag + 1;
+pub const kFirstSFITrustedDataTag: TrustedPointerTag = kRegExpDataTrustedPointerTag + 1;
 /// Untagging performance matters for this tag, so it should be "fast".
 /// 8
 pub const kWasmExportedFunctionDataTrustedPointerTag: TrustedPointerTag = kFirstSFITrustedDataTag;
-pub const kWasmCapiFunctionDataTrustedPointerTag: TrustedPointerTag = 9;
-pub const kInterpreterDataTrustedPointerTag: TrustedPointerTag = 10;
-pub const kUncompiledDataTrustedPointerTag: TrustedPointerTag = 11;
-pub const kBytecodeArrayTrustedPointerTag: TrustedPointerTag = 12;
+pub const kWasmCapiFunctionDataTrustedPointerTag: TrustedPointerTag = kWasmExportedFunctionDataTrustedPointerTag + 1;
+pub const kInterpreterDataTrustedPointerTag: TrustedPointerTag = kWasmCapiFunctionDataTrustedPointerTag + 1;
+pub const kUncompiledDataTrustedPointerTag: TrustedPointerTag = kInterpreterDataTrustedPointerTag + 1;
+pub const kBytecodeArrayTrustedPointerTag: TrustedPointerTag = kUncompiledDataTrustedPointerTag + 1;
 /// All code pointers share the same tag (pointing to Code objects). Their
 /// instruction stream start is guarded by another tag (CodeEntrypointTag).
-pub const kCodeTrustedPointerTag: TrustedPointerTag = 13;
+pub const kCodeTrustedPointerTag: TrustedPointerTag = kBytecodeArrayTrustedPointerTag + 1;
 pub const kLastSFITrustedDataTag: TrustedPointerTag = kCodeTrustedPointerTag;
-pub const kDebugInfoTrustedPointerTag: TrustedPointerTag = 14;
+pub const kDebugInfoTrustedPointerTag: TrustedPointerTag = kLastSFITrustedDataTag + 1;
 pub const kLastPerIsolateTrustedPointerTag: TrustedPointerTag = kDebugInfoTrustedPointerTag;
 /// The maximum tag in kAllTrustedPointerTags. Padded to a (pow2-1) to enable
 /// fast, single-instruction bitwise untagging (see

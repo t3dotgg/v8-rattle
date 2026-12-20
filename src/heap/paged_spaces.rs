@@ -6,7 +6,7 @@
 
 use crate::include::v8_internal::{KB, kNullAddress};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__memory::unique_ptr::{unique_ptr_FreeList, unique_ptr_ObjectIterator};
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_CompactionSpace_0, optional_MutexGuard};
@@ -265,13 +265,9 @@ impl PagedSpaceObjectIterator {
         if (*this).current_page_.op_eq(ConstPageRange::end(&raw mut (*this).page_range_)) {
             return false;
         }
-        let cur_page = PageIteratorImpl::<NormalPage, *const NormalPage>::op_deref(&mut PageIteratorImpl::<
-            NormalPage,
-            *const NormalPage,
-        >::internal_op_post_inc_i32_32e5e(
-            &raw mut (*this).current_page_,
-            0,
-        ));
+        let cur_page = <PageIteratorImpl<NormalPage>>::op_deref(
+            &mut <PageIteratorImpl<NormalPage>>::internal_op_post_inc_i32_32e5e(&raw mut (*this).current_page_, 0),
+        );
         let mut heap_objects = HeapObjectRange::new(cur_page);
         (*this).cur_ = HeapObjectRange::begin(&raw mut heap_objects);
         (*this).end_ = HeapObjectRange::end(&raw mut heap_objects);
@@ -303,8 +299,7 @@ impl PagedSpaceBase {
         (*this).compaction_space_kind_ = compaction_space_kind;
         AllocationStats::ctor(&raw mut (*this).accounting_stats_);
         Mutex::ctor(&raw mut (*this).space_mutex_);
-        (*this).committed_physical_memory_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).committed_physical_memory_ = atomic_usize::__Cr_new_T_c444d(0);
         (*this).size_at_last_gc_ = 0;
         (*this).area_size_ = MemoryChunkLayout::AllocatableMemoryInMemoryChunk(space);
         AllocationStats::Clear(&raw mut (*this).accounting_stats_);
@@ -423,11 +418,11 @@ impl PagedSpaceBase {
         let mut begin_1 = Self::begin_const(this);
         let end_1 = Self::end_const(this);
         while begin_1.internal_op_ne_T_const_fff1b(end_1) {
-            let page = PageIteratorImpl::<NormalPage, *const NormalPage>::op_deref(&raw mut begin_1);
+            let page = <PageIteratorImpl<NormalPage>>::op_deref(&raw mut begin_1);
             if BasePage::Chunk_const(page as *const BasePage) == chunk as *const MemoryChunk {
                 return true;
             }
-            PageIteratorImpl::<NormalPage, *const NormalPage>::internal_op_inc_91afd(&raw mut begin_1);
+            <PageIteratorImpl<NormalPage>>::internal_op_inc_91afd(&raw mut begin_1);
         }
         false
     }
@@ -905,7 +900,7 @@ pub struct PagedSpaceObjectIterator {
     pub end_: HeapObjectRange_iterator,
     pub space_: *const PagedSpaceBase,
     pub page_range_: ConstPageRange,
-    pub current_page_: PageIteratorImpl<NormalPage, *const NormalPage>,
+    pub current_page_: PageIteratorImpl<NormalPage>,
 }
 
 #[repr(C)]
@@ -980,7 +975,7 @@ pub struct PagedSpaceBase {
     pub accounting_stats_: AllocationStats,
     /// Mutex guarding any concurrent access to the space.
     pub space_mutex_: Mutex,
-    pub committed_physical_memory_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub committed_physical_memory_: atomic_usize,
     /// Used for tracking bytes allocated since last gc in new space.
     pub size_at_last_gc_: usize,
 }
@@ -1125,13 +1120,13 @@ impl PagedSpaceBase {
     }
 
     #[inline]
-    pub unsafe fn begin_const(this: *const Self) -> PageIteratorImpl<NormalPage, *const NormalPage> {
-        PageIteratorImpl::<NormalPage, *const NormalPage>::new(Self::first_page_const(this))
+    pub unsafe fn begin_const(this: *const Self) -> PageIteratorImpl<NormalPage> {
+        <PageIteratorImpl<NormalPage>>::new(Self::first_page_const(this))
     }
 
     #[inline]
-    pub unsafe fn end_const(this: *const Self) -> PageIteratorImpl<NormalPage, *const NormalPage> {
-        PageIteratorImpl::<NormalPage, *const NormalPage>::new(std::ptr::null::<NormalPage>())
+    pub unsafe fn end_const(this: *const Self) -> PageIteratorImpl<NormalPage> {
+        <PageIteratorImpl<NormalPage>>::new(std::ptr::null::<NormalPage>())
     }
 
     #[inline]
@@ -1148,7 +1143,7 @@ impl PagedSpaceBase {
 
     #[inline]
     pub unsafe fn committed_physical_memory(this: *const Self) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).committed_physical_memory_.base.base,
             memory_order_relaxed,
         )

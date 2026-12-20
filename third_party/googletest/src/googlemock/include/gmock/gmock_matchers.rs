@@ -46,7 +46,7 @@ use crate::lib::__vector::vector::{
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{
     __Cr_get_T_1094_2d401, __Cr_make_tuple_T_1148_b019b, __Cr_tuple_273e7, __Cr_tuple_39ed7, __Cr_tuple_ae173,
     make_tuple_i8_array_ref_1148, tuple_Node_ptr_Node_ptr, tuple_i32_i32,
@@ -60,11 +60,12 @@ use crate::src::copies::lib::tuple::{__tuple_impl_8f24, __tuple_impl_cd0d};
 use crate::src::objects::contexts::Context;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::swiss_hash_table_helpers::{BitMask_u32_16, BitMask_usize_8_3};
+use crate::src::objects::swiss_hash_table_helpers::{BitMask, BitMask_usize_8_3};
 use crate::src::tasks::cancelable_task::TryAbortResult;
 use crate::src::zone::zone_containers::ZoneVector;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
-    EqMatcher, MakePolymorphicMatcher, MatchResultListener, Matcher, MatcherBase, MatcherInterface, PolymorphicMatcher,
+    EqMatcher, MakePolymorphicMatcher, MatchResultListener, Matcher, MatcherBase, MatcherInterface, Matcher_string_ref,
+    PolymorphicMatcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_printers::{
@@ -88,12 +89,12 @@ use crate::test_::unittests::copies::lib::tuple::{__tuple_impl_6f1a, __tuple_imp
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     ContainsMatcher_Node_ptr, EndsWithMatcher_string, FloatingEqMatcher_f64, HasSubstrMatcher_string,
-    StartsWithMatcher_string, StrEqualityMatcher_string,
+    StartsWithMatcher_string, StrEqualityMatcher_string, UnorderedElementsAreMatcherImpl_map_UseCounterFeature_i32_ref,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
     MakePolymorphicMatcher_EndsWithMatcher_string, MakePolymorphicMatcher_HasSubstrMatcher_string,
-    MakePolymorphicMatcher_StrEqualityMatcher_string, Matcher_i32_ref,
+    MakePolymorphicMatcher_StrEqualityMatcher_string, Matcher_TryAbortResult_ref, Matcher_i32_ref,
 };
 #[cfg(feature = "unittests")]
 use crate::testing::gmock_support::{BitEqMatcherP, IsInt32MatcherP_i32, IsStringMatcherP_const_i8_ptr, IsUndefinedMatcher};
@@ -164,7 +165,9 @@ impl StringMatchResultListener {
 
     /// Returns the explanation accumulated so far.
     #[inline]
-    pub unsafe fn str_(ret: *mut string, this: *const Self) { stringstream::str__const(ret, &raw const (*this).ss_); }
+    pub unsafe fn str_(ret: *mut basic_string<i8>, this: *const Self) {
+        stringstream::str__const(ret, &raw const (*this).ss_);
+    }
 }
 
 // Anything inside the 'internal' namespace IS INTERNAL IMPLEMENTATION
@@ -206,33 +209,39 @@ pub type MatcherCastImpl_ef3a =
     internal_MatcherCastImpl_81c93<*const __Cr_span_af3c9<i32, *const i32>, ElementsAreMatcher<tuple_i32_i32>>;
 
 pub type MatcherCastImpl_span_i32_ref_eb94 =
-    internal_MatcherCastImpl_81c93<*const __Cr_span_af3c9<i32, *mut i32>, ElementsAreArrayMatcher<i32>>;
+    internal_MatcherCastImpl_81c93<*const __Cr_span_af3c9<i32>, ElementsAreArrayMatcher<i32>>;
 
 #[cfg(feature = "unittests")]
 pub type MatcherCastImpl_span_i32_ref_37e3 =
-    internal_MatcherCastImpl_81c93<*const __Cr_span_af3c9<i32, *mut i32>, ElementsAreMatcher<tuple_i32_i32_i32>>;
+    internal_MatcherCastImpl_81c93<*const __Cr_span_af3c9<i32>, ElementsAreMatcher<tuple_i32_i32_i32>>;
 
 pub type MatcherCastImpl_span_i32_ref_60ec =
-    internal_MatcherCastImpl_81c93<*const __Cr_span_af3c9<i32, *mut i32>, ElementsAreMatcher<tuple_i32_i32>>;
+    internal_MatcherCastImpl_81c93<*const __Cr_span_af3c9<i32>, ElementsAreMatcher<tuple_i32_i32>>;
 
 pub type MatcherCastImpl_span_i32_ref_76b0 =
-    internal_MatcherCastImpl_81c93<*const __Cr_span_af3c9<i32, *mut i32>, ElementsAreMatcher<__Cr_tuple_39ed7<i32>>>;
+    internal_MatcherCastImpl_81c93<*const __Cr_span_af3c9<i32>, ElementsAreMatcher<__Cr_tuple_39ed7<i32>>>;
+
+pub type MatcherCastImpl_string_ref_const_i8_ptr = internal_MatcherCastImpl_81c93<*const basic_string<i8>, *const i8>;
+
+pub type MatcherCastImpl_string_ref_string = internal_MatcherCastImpl_81c93<*const basic_string<i8>, basic_string<i8>>;
 
 #[cfg(feature = "unittests")]
 pub type MatcherCastImpl_string_ref_232c =
-    internal_MatcherCastImpl_81c93<*const string, PolymorphicMatcher<EndsWithMatcher_string>>;
+    internal_MatcherCastImpl_81c93<*const basic_string<i8>, PolymorphicMatcher<EndsWithMatcher_string>>;
 
 #[cfg(feature = "unittests")]
 pub type MatcherCastImpl_string_ref_485b =
-    internal_MatcherCastImpl_81c93<*const string, PolymorphicMatcher<HasSubstrMatcher_string>>;
+    internal_MatcherCastImpl_81c93<*const basic_string<i8>, PolymorphicMatcher<HasSubstrMatcher_string>>;
 
 #[cfg(feature = "unittests")]
 pub type MatcherCastImpl_string_ref_72f2 =
-    internal_MatcherCastImpl_81c93<*const string, PolymorphicMatcher<StartsWithMatcher_string>>;
+    internal_MatcherCastImpl_81c93<*const basic_string<i8>, PolymorphicMatcher<StartsWithMatcher_string>>;
 
-pub type MatcherCastImpl_string_ref_1c4b = internal_MatcherCastImpl_81c93<*const string, EqMatcher<*const i8>>;
+pub type MatcherCastImpl_string_ref_1c4b =
+    internal_MatcherCastImpl_81c93<*const basic_string<i8>, EqMatcher<*const i8>>;
 
-pub type MatcherCastImpl_string_ref_EqMatcher_string = internal_MatcherCastImpl_81c93<*const string, EqMatcher<string>>;
+pub type MatcherCastImpl_string_ref_EqMatcher_string =
+    internal_MatcherCastImpl_81c93<*const basic_string<i8>, EqMatcher<basic_string<i8>>>;
 
 pub type MatcherCastImpl_b1d1 =
     internal_MatcherCastImpl_81c93<*const __Cr_unique_ptr_Task_abff1, PolymorphicMatcher<IsNullMatcher>>;
@@ -371,21 +380,21 @@ pub type MatcherCastImpl_Uses_ref_4e4a =
     internal_MatcherCastImpl_81c93<*const Node_Uses, UnorderedElementsAreMatcher<__Cr_tuple_39ed7<*mut Node>>>;
 
 pub type MatcherCastImpl_d5fb =
-    internal_MatcherCastImpl_81c93<*const BitMask_u32_16, ElementsAreMatcher<__Cr_tuple_ae173>>;
+    internal_MatcherCastImpl_81c93<*const BitMask<u32, 16>, ElementsAreMatcher<__Cr_tuple_ae173>>;
 
 #[cfg(feature = "unittests")]
 pub type MatcherCastImpl_aa8b =
-    internal_MatcherCastImpl_81c93<*const BitMask_u32_16, ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_i32>>;
+    internal_MatcherCastImpl_81c93<*const BitMask<u32, 16>, ElementsAreMatcher<tuple_i32_i32_i32_i32_i32_i32>>;
 
 #[cfg(feature = "unittests")]
 pub type MatcherCastImpl_71a8 =
-    internal_MatcherCastImpl_81c93<*const BitMask_u32_16, ElementsAreMatcher<tuple_i32_i32_i32>>;
+    internal_MatcherCastImpl_81c93<*const BitMask<u32, 16>, ElementsAreMatcher<tuple_i32_i32_i32>>;
 
 pub type MatcherCastImpl_abf7 =
-    internal_MatcherCastImpl_81c93<*const BitMask_u32_16, ElementsAreMatcher<tuple_i32_i32>>;
+    internal_MatcherCastImpl_81c93<*const BitMask<u32, 16>, ElementsAreMatcher<tuple_i32_i32>>;
 
 pub type MatcherCastImpl_5f3d =
-    internal_MatcherCastImpl_81c93<*const BitMask_u32_16, ElementsAreMatcher<__Cr_tuple_39ed7<i32>>>;
+    internal_MatcherCastImpl_81c93<*const BitMask<u32, 16>, ElementsAreMatcher<__Cr_tuple_39ed7<i32>>>;
 
 pub type MatcherCastImpl_0e51 =
     internal_MatcherCastImpl_81c93<*const BitMask_usize_8_3, ElementsAreMatcher<__Cr_tuple_ae173>>;
@@ -420,28 +429,27 @@ pub struct internal_MatcherCastImpl_787f9<T, M> {
     pub _of: std::marker::PhantomData<(T, M)>,
 }
 
-pub type MatcherCastImpl_a6ab = internal_MatcherCastImpl_787f9<*const TNode<Context>, Matcher<*mut Node, *mut Node>>;
+pub type MatcherCastImpl_a6ab = internal_MatcherCastImpl_787f9<*const TNode<Context>, Matcher<*mut Node>>;
 
 pub type MatcherCastImpl_TNode_Int32T_ref_3515 =
-    internal_MatcherCastImpl_787f9<*const TNode<Int32T>, Matcher<*mut Node, *mut Node>>;
+    internal_MatcherCastImpl_787f9<*const TNode<Int32T>, Matcher<*mut Node>>;
 
-pub type MatcherCastImpl_f366 = internal_MatcherCastImpl_787f9<*const TNode<IntPtrT>, Matcher<*mut Node, *mut Node>>;
+pub type MatcherCastImpl_f366 = internal_MatcherCastImpl_787f9<*const TNode<IntPtrT>, Matcher<*mut Node>>;
 
 pub type MatcherCastImpl_TNode_Object_ref_239f =
-    internal_MatcherCastImpl_787f9<*const TNode<Object>, Matcher<*mut Node, *mut Node>>;
+    internal_MatcherCastImpl_787f9<*const TNode<Object>, Matcher<*mut Node>>;
 
 pub type MatcherCastImpl_TNode_Smi_ref_Matcher_Node_ptr =
-    internal_MatcherCastImpl_787f9<*const TNode<Smi>, Matcher<*mut Node, *mut Node>>;
+    internal_MatcherCastImpl_787f9<*const TNode<Smi>, Matcher<*mut Node>>;
 
-pub type MatcherCastImpl_5c36 = internal_MatcherCastImpl_787f9<*const TNode<Uint32T>, Matcher<*mut Node, *mut Node>>;
+pub type MatcherCastImpl_5c36 = internal_MatcherCastImpl_787f9<*const TNode<Uint32T>, Matcher<*mut Node>>;
 
-pub type MatcherCastImpl_5863 = internal_MatcherCastImpl_787f9<*const TNode<UintPtrT>, Matcher<*mut Node, *mut Node>>;
+pub type MatcherCastImpl_5863 = internal_MatcherCastImpl_787f9<*const TNode<UintPtrT>, Matcher<*mut Node>>;
 
-pub type MatcherCastImpl_Status_ref_Matcher_Status =
-    internal_MatcherCastImpl_787f9<*const Status, Matcher<Status, Status>>;
+pub type MatcherCastImpl_Status_ref_Matcher_Status = internal_MatcherCastImpl_787f9<*const Status, Matcher<Status>>;
 
 pub type MatcherCastImpl_Node_ptr_ref_Matcher_Node_ptr =
-    internal_MatcherCastImpl_787f9<*const *mut Node, Matcher<*mut Node, *mut Node>>;
+    internal_MatcherCastImpl_787f9<*const *mut Node, Matcher<*mut Node>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -451,7 +459,7 @@ pub struct MatcherCastImpl_Impl<T, M> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type MatcherCastImpl_a6ab_Impl = MatcherCastImpl_Impl<*const TNode<Context>, Matcher<*mut Node, *mut Node>>;
+pub type MatcherCastImpl_a6ab_Impl = MatcherCastImpl_Impl<*const TNode<Context>, Matcher<*mut Node>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -463,52 +471,46 @@ pub struct MatcherCastImpl_Impl_vtable<T, M> {
     pub MatchAndExplain: unsafe fn(*const MatcherCastImpl_Impl<T, M>, T, *mut MatchResultListener) -> bool,
 }
 
-pub type MatcherCastImpl_a6ab_Impl_vtable =
-    MatcherCastImpl_Impl_vtable<*const TNode<Context>, Matcher<*mut Node, *mut Node>>;
+pub type MatcherCastImpl_a6ab_Impl_vtable = MatcherCastImpl_Impl_vtable<*const TNode<Context>, Matcher<*mut Node>>;
 
-pub type MatcherCastImpl_TNode_Int32T_ref_3515_Impl =
-    MatcherCastImpl_Impl<*const TNode<Int32T>, Matcher<*mut Node, *mut Node>>;
+pub type MatcherCastImpl_TNode_Int32T_ref_3515_Impl = MatcherCastImpl_Impl<*const TNode<Int32T>, Matcher<*mut Node>>;
 
 pub type MatcherCastImpl_TNode_Int32T_ref_3515_Impl_vtable =
-    MatcherCastImpl_Impl_vtable<*const TNode<Int32T>, Matcher<*mut Node, *mut Node>>;
+    MatcherCastImpl_Impl_vtable<*const TNode<Int32T>, Matcher<*mut Node>>;
 
-pub type MatcherCastImpl_f366_Impl = MatcherCastImpl_Impl<*const TNode<IntPtrT>, Matcher<*mut Node, *mut Node>>;
+pub type MatcherCastImpl_f366_Impl = MatcherCastImpl_Impl<*const TNode<IntPtrT>, Matcher<*mut Node>>;
 
-pub type MatcherCastImpl_f366_Impl_vtable =
-    MatcherCastImpl_Impl_vtable<*const TNode<IntPtrT>, Matcher<*mut Node, *mut Node>>;
+pub type MatcherCastImpl_f366_Impl_vtable = MatcherCastImpl_Impl_vtable<*const TNode<IntPtrT>, Matcher<*mut Node>>;
 
-pub type MatcherCastImpl_TNode_Object_ref_239f_Impl =
-    MatcherCastImpl_Impl<*const TNode<Object>, Matcher<*mut Node, *mut Node>>;
+pub type MatcherCastImpl_TNode_Object_ref_239f_Impl = MatcherCastImpl_Impl<*const TNode<Object>, Matcher<*mut Node>>;
 
 pub type MatcherCastImpl_TNode_Object_ref_239f_Impl_vtable =
-    MatcherCastImpl_Impl_vtable<*const TNode<Object>, Matcher<*mut Node, *mut Node>>;
+    MatcherCastImpl_Impl_vtable<*const TNode<Object>, Matcher<*mut Node>>;
 
 pub type MatcherCastImpl_TNode_Smi_ref_Matcher_Node_ptr_Impl =
-    MatcherCastImpl_Impl<*const TNode<Smi>, Matcher<*mut Node, *mut Node>>;
+    MatcherCastImpl_Impl<*const TNode<Smi>, Matcher<*mut Node>>;
 
 pub type MatcherCastImpl_TNode_Smi_ref_Matcher_Node_ptr_Impl_vtable =
-    MatcherCastImpl_Impl_vtable<*const TNode<Smi>, Matcher<*mut Node, *mut Node>>;
+    MatcherCastImpl_Impl_vtable<*const TNode<Smi>, Matcher<*mut Node>>;
 
-pub type MatcherCastImpl_5c36_Impl = MatcherCastImpl_Impl<*const TNode<Uint32T>, Matcher<*mut Node, *mut Node>>;
+pub type MatcherCastImpl_5c36_Impl = MatcherCastImpl_Impl<*const TNode<Uint32T>, Matcher<*mut Node>>;
 
-pub type MatcherCastImpl_5c36_Impl_vtable =
-    MatcherCastImpl_Impl_vtable<*const TNode<Uint32T>, Matcher<*mut Node, *mut Node>>;
+pub type MatcherCastImpl_5c36_Impl_vtable = MatcherCastImpl_Impl_vtable<*const TNode<Uint32T>, Matcher<*mut Node>>;
 
-pub type MatcherCastImpl_5863_Impl = MatcherCastImpl_Impl<*const TNode<UintPtrT>, Matcher<*mut Node, *mut Node>>;
+pub type MatcherCastImpl_5863_Impl = MatcherCastImpl_Impl<*const TNode<UintPtrT>, Matcher<*mut Node>>;
 
-pub type MatcherCastImpl_5863_Impl_vtable =
-    MatcherCastImpl_Impl_vtable<*const TNode<UintPtrT>, Matcher<*mut Node, *mut Node>>;
+pub type MatcherCastImpl_5863_Impl_vtable = MatcherCastImpl_Impl_vtable<*const TNode<UintPtrT>, Matcher<*mut Node>>;
 
-pub type MatcherCastImpl_Status_ref_Matcher_Status_Impl = MatcherCastImpl_Impl<*const Status, Matcher<Status, Status>>;
+pub type MatcherCastImpl_Status_ref_Matcher_Status_Impl = MatcherCastImpl_Impl<*const Status, Matcher<Status>>;
 
 pub type MatcherCastImpl_Status_ref_Matcher_Status_Impl_vtable =
-    MatcherCastImpl_Impl_vtable<*const Status, Matcher<Status, Status>>;
+    MatcherCastImpl_Impl_vtable<*const Status, Matcher<Status>>;
 
 pub type MatcherCastImpl_Node_ptr_ref_Matcher_Node_ptr_Impl =
-    MatcherCastImpl_Impl<*const *mut Node, Matcher<*mut Node, *mut Node>>;
+    MatcherCastImpl_Impl<*const *mut Node, Matcher<*mut Node>>;
 
 pub type MatcherCastImpl_Node_ptr_ref_Matcher_Node_ptr_Impl_vtable =
-    MatcherCastImpl_Impl_vtable<*const *mut Node, Matcher<*mut Node, *mut Node>>;
+    MatcherCastImpl_Impl_vtable<*const *mut Node, Matcher<*mut Node>>;
 
 /// This even more specialized version is used for efficiently casting
 /// a matcher to its own type.
@@ -519,6 +521,9 @@ pub struct internal_MatcherCastImpl_26539<T, M> {
     pub _of: std::marker::PhantomData<(T, M)>,
 }
 
+pub type MatcherCastImpl_string_ref_Matcher_string_ref =
+    internal_MatcherCastImpl_26539<*const basic_string<i8>, Matcher_string_ref>;
+
 pub type MatcherCastImpl_u8_ref_Matcher_u8_ref = internal_MatcherCastImpl_26539<*const u8, Matcher<*const u8, u8>>;
 
 pub type MatcherCastImpl_u32_ref_Matcher_u32_ref = internal_MatcherCastImpl_26539<*const u32, Matcher<*const u32, u32>>;
@@ -526,8 +531,7 @@ pub type MatcherCastImpl_u32_ref_Matcher_u32_ref = internal_MatcherCastImpl_2653
 pub type MatcherCastImpl_ba74 =
     internal_MatcherCastImpl_26539<*const *mut BasicBlock, Matcher<*const *mut BasicBlock, *mut BasicBlock>>;
 
-pub type MatcherCastImpl_Node_ptr_Matcher_Node_ptr =
-    internal_MatcherCastImpl_26539<*mut Node, Matcher<*mut Node, *mut Node>>;
+pub type MatcherCastImpl_Node_ptr_Matcher_Node_ptr = internal_MatcherCastImpl_26539<*mut Node, Matcher<*mut Node>>;
 
 pub type MatcherCastImpl_Node_ptr_ref_8e49 =
     internal_MatcherCastImpl_26539<*const *mut Node, Matcher<*const *mut Node, *mut Node>>;
@@ -543,7 +547,7 @@ pub struct internal_MatcherBaseImpl_cad89<Derived> {
 /// Template specialization for Matcher with parameters.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_MatcherBaseImpl_30369<Derived, T> {
+pub struct internal_MatcherBaseImpl_30369<Derived, T = *const i8> {
     pub params_: __Cr_tuple_39ed7<T>,
     pub _of: std::marker::PhantomData<Derived>,
 }
@@ -565,8 +569,8 @@ impl<Derived: Copy, T: Copy> internal_MatcherBaseImpl_30369<Derived, T> {
 
 /// If the explanation is not empty, prints it to the ostream.
 #[inline]
-pub unsafe fn PrintIfNotEmpty(explanation: *const string, os: *mut ostream) {
-    if !string::__Cr_empty_const_672c8(explanation) && !os.is_null() {
+pub unsafe fn PrintIfNotEmpty(explanation: *const basic_string<i8>, os: *mut ostream) {
+    if !<basic_string<i8>>::__Cr_empty_const_672c8(explanation) && !os.is_null() {
         op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c", ".as_ptr()), explanation);
     }
 }
@@ -596,7 +600,7 @@ pub unsafe fn internal_MatchPrintAndExplain_T_T_MatchResultListener_ptr_636_9b89
     );
     internal_UniversalPrint_T_ostream_ptr_1190_6190b::<Value>(value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -626,7 +630,7 @@ pub unsafe fn internal_MatchPrintAndExplain_T_T_MatchResultListener_ptr_636_ed53
     );
     internal_UniversalPrint_T_ostream_ptr_1190_793d5::<T>(*value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -656,7 +660,7 @@ pub unsafe fn internal_MatchPrintAndExplain_T_T_MatchResultListener_ptr_636_7711
     );
     internal_UniversalPrint_T_ostream_ptr_1190_789cb::<T>(value, MatchResultListener::stream(listener));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StringMatchResultListener::str_(t_1.p(), inner_listener);
         PrintIfNotEmpty(t_1.live(), MatchResultListener::stream(listener));
     }
@@ -677,14 +681,14 @@ impl TuplePrefix<1> {
     /// the first N fields of value_tuple, respectively.
     #[inline]
     pub unsafe fn Matches<T: Copy>(
-        matcher_tuple: *const __Cr_tuple_39ed7<Matcher<T, T>>,
+        matcher_tuple: *const __Cr_tuple_39ed7<Matcher<T>>,
         value_tuple: *const __Cr_tuple_39ed7<T>,
     ) -> bool {
-        TuplePrefix_0::Matches::<*const __Cr_tuple_39ed7<Matcher<T, T>>, *const __Cr_tuple_39ed7<T>>(
+        TuplePrefix_0::Matches::<*const __Cr_tuple_39ed7<Matcher<T>>, *const __Cr_tuple_39ed7<T>>(
             matcher_tuple,
             value_tuple,
-        ) && MatcherBase::<T, T>::Matches(
-            __Cr_get_T_1094_2d401::<Matcher<T, T>>(matcher_tuple) as *const MatcherBase<T, T>,
+        ) && <MatcherBase<T>>::Matches(
+            __Cr_get_T_1094_2d401::<Matcher<T>>(matcher_tuple) as *const MatcherBase<T>,
             __Cr_get_T_1094_2d401::<T>(value_tuple),
         )
     }
@@ -708,7 +712,7 @@ impl TuplePrefix_0 {
 /// value_tuple have different number of fields or incompatible field
 /// types.
 pub unsafe fn TupleMatches<T: Copy>(
-    matcher_tuple: *const __Cr_tuple_39ed7<Matcher<T, T>>,
+    matcher_tuple: *const __Cr_tuple_39ed7<Matcher<T>>,
     value_tuple: *const __Cr_tuple_39ed7<T>,
 ) -> bool {
     // Makes sure that matcher_tuple and value_tuple have the same
@@ -730,7 +734,7 @@ pub struct TransformTupleValuesHelper<Tuple, Func, OutIter> {
 #[cfg(feature = "unittests")]
 pub type TransformTupleValuesHelper_7e70 = TransformTupleValuesHelper<
     __Cr_tuple_39ed7<*const i8>,
-    CastAndAppendTransform<*const string>,
+    CastAndAppendTransform<*const basic_string<i8>>,
     back_insert_iterator<vector_Matcher_string_ref>,
 >;
 
@@ -865,7 +869,7 @@ pub struct internal_TransformTupleValuesHelper_IterateOverTuple_0eaf9<Tuple, Fun
 pub type TransformTupleValuesHelper_7e70_IterateOverTuple_tuple_const_i8_ptr_1 =
     internal_TransformTupleValuesHelper_IterateOverTuple_0eaf9<
         __Cr_tuple_39ed7<*const i8>,
-        CastAndAppendTransform<*const string>,
+        CastAndAppendTransform<*const basic_string<i8>>,
         back_insert_iterator<vector_Matcher_string_ref>,
         1,
     >;
@@ -1367,7 +1371,7 @@ pub struct internal_TransformTupleValuesHelper_IterateOverTuple_3d225<Tuple, Fun
 pub type TransformTupleValuesHelper_7e70_IterateOverTuple_tuple_const_i8_ptr_0 =
     internal_TransformTupleValuesHelper_IterateOverTuple_3d225<
         __Cr_tuple_39ed7<*const i8>,
-        CastAndAppendTransform<*const string>,
+        CastAndAppendTransform<*const basic_string<i8>>,
         back_insert_iterator<vector_Matcher_string_ref>,
     >;
 
@@ -1587,7 +1591,7 @@ pub struct VariadicMatcher<Args0, T> {
 }
 
 #[cfg(feature = "unittests")]
-pub type VariadicMatcher_AllOfMatcherImpl_b64e = VariadicMatcher<Matcher<*mut Node, *mut Node>, __tuple_impl_aaf5>;
+pub type VariadicMatcher_AllOfMatcherImpl_b64e = VariadicMatcher<Matcher<*mut Node>, __tuple_impl_aaf5>;
 
 #[cfg(feature = "unittests")]
 pub type VariadicMatcher_AnyOfMatcherImpl_211b =
@@ -1600,17 +1604,19 @@ pub type VariadicMatcher_AnyOfMatcherImpl_3442 = VariadicMatcher<EqMatcher<i32>,
 /// T.  We do not nest it inside the AnyOfMatcher class template, as
 /// that will prevent different instantiations of AnyOfMatcher from
 /// sharing the same EitherOfMatcherImpl<T> class.
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AnyOfMatcherImpl<T, U> {
+pub struct AnyOfMatcherImpl<T, U = Matcher_TryAbortResult_ref> {
     pub base: MatcherInterface<T>,
     pub matchers_: __Cr_vector_a38e9<U, allocator<U>>,
     pub _of: std::marker::PhantomData<T>,
 }
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct AnyOfMatcherImpl_vtable<T, U> {
+pub struct AnyOfMatcherImpl_vtable<T, U = Matcher_TryAbortResult_ref> {
     pub destroy: unsafe fn(*mut AnyOfMatcherImpl<T, U>),
     pub delete: unsafe fn(*mut AnyOfMatcherImpl<T, U>),
     pub DescribeTo: unsafe fn(*const AnyOfMatcherImpl<T, U>, *mut ostream),
@@ -1618,8 +1624,16 @@ pub struct AnyOfMatcherImpl_vtable<T, U> {
     pub MatchAndExplain: unsafe fn(*const AnyOfMatcherImpl<T, U>, T, *mut MatchResultListener) -> bool,
 }
 
+#[cfg(feature = "unittests")]
+pub type AnyOfMatcherImpl_string_ref = AnyOfMatcherImpl<*const basic_string<i8>, Matcher_string_ref>;
+
+#[cfg(feature = "unittests")]
+pub type AnyOfMatcherImpl_string_ref_vtable = AnyOfMatcherImpl_vtable<*const basic_string<i8>, Matcher_string_ref>;
+
+#[cfg(feature = "unittests")]
 pub type AnyOfMatcherImpl_Node_ptr_ref = AnyOfMatcherImpl<*const *mut Node, Matcher<*const *mut Node, *mut Node>>;
 
+#[cfg(feature = "unittests")]
 pub type AnyOfMatcherImpl_Node_ptr_ref_vtable =
     AnyOfMatcherImpl_vtable<*const *mut Node, Matcher<*const *mut Node, *mut Node>>;
 
@@ -1630,10 +1644,6 @@ pub type AnyOfMatcherImpl_Node_ptr_ref_vtable =
 pub struct PredicateFormatterFromMatcher<M> {
     pub matcher_: M,
 }
-
-pub type PredicateFormatterFromMatcher_Matcher_Node_ptr = PredicateFormatterFromMatcher<Matcher<*mut Node, *mut Node>>;
-
-pub type PredicateFormatterFromMatcher_Matcher_Status = PredicateFormatterFromMatcher<Matcher<Status, Status>>;
 
 impl<T: Copy> PredicateFormatterFromMatcher<ElementsAreArrayMatcher<T>> {
     #[inline]
@@ -1664,6 +1674,8 @@ pub type PredicateFormatterFromMatcher_f3f0 =
 
 pub type PredicateFormatterFromMatcher_3f99 =
     PredicateFormatterFromMatcher<ElementsAreMatcher<__Cr_tuple_39ed7<*mut Node>>>;
+
+pub type PredicateFormatterFromMatcher_EqMatcher_string = PredicateFormatterFromMatcher<EqMatcher<basic_string<i8>>>;
 
 pub type PredicateFormatterFromMatcher_ee2c =
     PredicateFormatterFromMatcher<UnorderedElementsAreMatcher<__Cr_tuple_39ed7<*mut Node>>>;
@@ -1771,21 +1783,22 @@ pub struct ContainsMatcherImpl_vtable<Container> {
 }
 
 /// Implements ElementsAre() and ElementsAreArray().
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ElementsAreMatcherImpl<Container, T> {
+pub struct ElementsAreMatcherImpl<Container, T = Matcher_i32_ref> {
     pub base: MatcherInterface<Container>,
     pub matchers_: __Cr_vector_a38e9<T, allocator<T>>,
     pub _of: std::marker::PhantomData<Container>,
 }
 
 #[cfg(feature = "unittests")]
-pub type ElementsAreMatcherImpl_span_const_i32_ref =
-    ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32, *const i32>, Matcher_i32_ref>;
+pub type ElementsAreMatcherImpl_span_const_i32_ref = ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32, *const i32>>;
 
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ElementsAreMatcherImpl_vtable<Container, T> {
+pub struct ElementsAreMatcherImpl_vtable<Container, T = Matcher_i32_ref> {
     pub destroy: unsafe fn(*mut ElementsAreMatcherImpl<Container, T>),
     pub delete: unsafe fn(*mut ElementsAreMatcherImpl<Container, T>),
     pub DescribeTo: unsafe fn(*const ElementsAreMatcherImpl<Container, T>, *mut ostream),
@@ -1796,70 +1809,68 @@ pub struct ElementsAreMatcherImpl_vtable<Container, T> {
 
 #[cfg(feature = "unittests")]
 pub type ElementsAreMatcherImpl_span_const_i32_ref_vtable =
-    ElementsAreMatcherImpl_vtable<*const __Cr_span_af3c9<i32, *const i32>, Matcher_i32_ref>;
+    ElementsAreMatcherImpl_vtable<*const __Cr_span_af3c9<i32, *const i32>>;
 
 #[cfg(feature = "unittests")]
-pub type ElementsAreMatcherImpl_span_i32_ref =
-    ElementsAreMatcherImpl<*const __Cr_span_af3c9<i32, *mut i32>, Matcher_i32_ref>;
-
-#[cfg(feature = "unittests")]
-pub type ElementsAreMatcherImpl_span_i32_ref_vtable =
-    ElementsAreMatcherImpl_vtable<*const __Cr_span_af3c9<i32, *mut i32>, Matcher_i32_ref>;
-
 pub type ElementsAreMatcherImpl_vector_u8_ref = ElementsAreMatcherImpl<*const vector_JsType, Matcher<*const u8, u8>>;
 
+#[cfg(feature = "unittests")]
 pub type ElementsAreMatcherImpl_vector_u8_ref_vtable =
     ElementsAreMatcherImpl_vtable<*const vector_JsType, Matcher<*const u8, u8>>;
 
+#[cfg(feature = "unittests")]
 pub type ElementsAreMatcherImpl_vector_u16_ref = ElementsAreMatcherImpl<*const vector_u16, Matcher<*const u16, u16>>;
 
+#[cfg(feature = "unittests")]
 pub type ElementsAreMatcherImpl_vector_u16_ref_vtable =
     ElementsAreMatcherImpl_vtable<*const vector_u16, Matcher<*const u16, u16>>;
 
+#[cfg(feature = "unittests")]
 pub type ElementsAreMatcherImpl_u32_array_ref = ElementsAreMatcherImpl<*const [u32; 4], Matcher<*const u32, u32>>;
 
+#[cfg(feature = "unittests")]
 pub type ElementsAreMatcherImpl_u32_array_ref_vtable =
     ElementsAreMatcherImpl_vtable<*const [u32; 4], Matcher<*const u32, u32>>;
 
 #[cfg(feature = "unittests")]
-pub type ElementsAreMatcherImpl_Vector_const_i32_ref =
-    ElementsAreMatcherImpl<*const base_Vector_d161b<i32>, Matcher_i32_ref>;
-
-#[cfg(feature = "unittests")]
-pub type ElementsAreMatcherImpl_Vector_const_i32_ref_vtable =
-    ElementsAreMatcherImpl_vtable<*const base_Vector_d161b<i32>, Matcher_i32_ref>;
-
-#[cfg(feature = "unittests")]
-pub type ElementsAreMatcherImpl_Vector_i32_ref = ElementsAreMatcherImpl<*const base_Vector_02473<i32>, Matcher_i32_ref>;
-
-#[cfg(feature = "unittests")]
-pub type ElementsAreMatcherImpl_Vector_i32_ref_vtable =
-    ElementsAreMatcherImpl_vtable<*const base_Vector_02473<i32>, Matcher_i32_ref>;
-
 pub type ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref =
     ElementsAreMatcherImpl<*const ZoneVector<*mut BasicBlock>, Matcher<*const *mut BasicBlock, *mut BasicBlock>>;
 
+#[cfg(feature = "unittests")]
 pub type ElementsAreMatcherImpl_ZoneVector_BasicBlock_ptr_ref_vtable =
     ElementsAreMatcherImpl_vtable<*const ZoneVector<*mut BasicBlock>, Matcher<*const *mut BasicBlock, *mut BasicBlock>>;
 
+#[cfg(feature = "unittests")]
 pub type ElementsAreMatcherImpl_BasicBlock_ref =
     ElementsAreMatcherImpl<*const BasicBlock, Matcher<*const *mut Node, *mut Node>>;
 
+#[cfg(feature = "unittests")]
 pub type ElementsAreMatcherImpl_BasicBlock_ref_vtable =
     ElementsAreMatcherImpl_vtable<*const BasicBlock, Matcher<*const *mut Node, *mut Node>>;
 
+#[cfg(feature = "unittests")]
 pub type ElementsAreMatcherImpl_Inputs_ref =
     ElementsAreMatcherImpl<*const Node_Inputs, Matcher<*const *mut Node, *mut Node>>;
 
+#[cfg(feature = "unittests")]
 pub type ElementsAreMatcherImpl_Inputs_ref_vtable =
     ElementsAreMatcherImpl_vtable<*const Node_Inputs, Matcher<*const *mut Node, *mut Node>>;
 
+#[cfg(feature = "unittests")]
 pub type ElementsAreMatcherImpl_Uses_ref =
     ElementsAreMatcherImpl<*const Node_Uses, Matcher<*const *mut Node, *mut Node>>;
 
+#[cfg(feature = "unittests")]
 pub type ElementsAreMatcherImpl_Uses_ref_vtable =
     ElementsAreMatcherImpl_vtable<*const Node_Uses, Matcher<*const *mut Node, *mut Node>>;
 
+#[cfg(feature = "unittests")]
+pub type ElementsAreMatcherImpl_BitMask_u32_16_ref = ElementsAreMatcherImpl<*const BitMask<u32, 16>>;
+
+#[cfg(feature = "unittests")]
+pub type ElementsAreMatcherImpl_BitMask_u32_16_ref_vtable = ElementsAreMatcherImpl_vtable<*const BitMask<u32, 16>>;
+
+#[cfg(feature = "unittests")]
 impl<T: Copy, U: Copy> ElementsAreMatcherImpl<*const T, U> {
     #[inline]
     pub unsafe fn Elements(ret: *mut Message, count: usize) {
@@ -1947,8 +1958,7 @@ pub type UnorderedMatcherRequire_Flags = u32;
 impl UnorderedMatcherRequire {
     pub const Superset: UnorderedMatcherRequire_Flags = 1 << 0;
     pub const Subset: UnorderedMatcherRequire_Flags = 1 << 1;
-    pub const ExactMatch: UnorderedMatcherRequire_Flags =
-        UnorderedMatcherRequire::Superset | UnorderedMatcherRequire::Subset;
+    pub const ExactMatch: UnorderedMatcherRequire_Flags = Self::Superset | Self::Subset;
 }
 
 /// Untyped base class for implementing UnorderedElementsAre.  By
@@ -1996,9 +2006,13 @@ impl UnorderedElementsAreMatcherImplBase {
 
 /// Implements UnorderedElementsAre, UnorderedElementsAreArray, IsSubsetOf, and
 /// IsSupersetOf.
+#[cfg(feature = "unittests")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UnorderedElementsAreMatcherImpl_vtable<Container, T> {
+pub struct UnorderedElementsAreMatcherImpl_vtable<
+    Container,
+    T = UnorderedElementsAreMatcherImpl_map_UseCounterFeature_i32_ref,
+> {
     pub destroy: unsafe fn(*mut T),
     pub delete: unsafe fn(*mut T),
     pub DescribeTo: unsafe fn(*const T, *mut ostream),
@@ -2199,12 +2213,12 @@ pub unsafe fn NanSensitiveDoubleEq(rhs: f64) -> FloatingEqMatcher_f64 { Floating
 #[cfg(feature = "unittests")]
 pub unsafe fn StrEq<const N: usize>(ret: *mut PolymorphicMatcher<StrEqualityMatcher_string>, str_: *const [i8; N]) {
     {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, StrEqualityMatcher_string);
         StrEqualityMatcher_string::ctor_string(
             t_1.p(),
             {
-                string::ctor_0(t_2.p(), str_ as *const i8, rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), str_ as *const i8, rt::zeroed!(allocator<i8>));
                 t_2.live()
             },
             true,
@@ -2222,10 +2236,10 @@ pub unsafe fn HasSubstr<const N: usize>(
     substring: *const [i8; N],
 ) {
     {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, HasSubstrMatcher_string);
         HasSubstrMatcher_string::ctor(t_1.p(), {
-            string::ctor_0(t_2.p(), substring as *const i8, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), substring as *const i8, rt::zeroed!(allocator<i8>));
             t_2.live()
         });
         MakePolymorphicMatcher_HasSubstrMatcher_string(ret, t_1.live());
@@ -2236,10 +2250,10 @@ pub unsafe fn HasSubstr<const N: usize>(
 #[cfg(feature = "unittests")]
 pub unsafe fn EndsWith<const N: usize>(ret: *mut PolymorphicMatcher<EndsWithMatcher_string>, suffix: *const [i8; N]) {
     {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, EndsWithMatcher_string);
         EndsWithMatcher_string::ctor(t_1.p(), {
-            string::ctor_0(t_2.p(), suffix as *const i8, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), suffix as *const i8, rt::zeroed!(allocator<i8>));
             t_2.live()
         });
         MakePolymorphicMatcher_EndsWithMatcher_string(ret, t_1.live());

@@ -11,8 +11,8 @@
 use crate::lib::__algorithm::in_out_result::{
     __in_out_result, __in_out_result_47f3, __in_out_result_48cd, __in_out_result_52a0,
 };
-use crate::lib::__iterator::wrap_iter::__wrap_iter;
-use crate::lib::string::string;
+use crate::lib::__iterator::wrap_iter::{__wrap_iter, __wrap_iter_const_DictionaryEntry_string_ptr};
+use crate::lib::string::basic_string;
 use crate::test_::unittests::copies::lib::__algorithm::copy::{__copy_6d41, __copy_85d3, __copy_d04e, __copy_e32d};
 use crate::test_::unittests::wasm::type_canonicalization_fuzztest::FieldType;
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
@@ -45,9 +45,9 @@ pub unsafe fn __copy_n_cd0a(
 
 #[inline]
 pub unsafe fn __copy_n_47c3(
-    __first: __wrap_iter<*const DictionaryEntry<string>>,
+    __first: __wrap_iter_const_DictionaryEntry_string_ptr,
     __n: isize,
-    __result: *mut DictionaryEntry<string>,
+    __result: *mut DictionaryEntry<basic_string<i8>>,
 ) -> __in_out_result_52a0 {
     if __n <= 0 {
         return __in_out_result_52a0 { __in_: __first, __out_: __result };

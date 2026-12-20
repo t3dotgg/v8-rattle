@@ -11,7 +11,7 @@ use crate::imports::{GetCurrentTimeNanos, __errno_location, cerr, cout, strcmp, 
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_3dab3, unique_ptr_i8_array};
 use crate::lib::__utility::pair::__Cr_get_T_610_8d36b;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::bigint::bigint::{
     BitLength, Compare, CountLeadingZeros_usize, DefaultPlatform, Digits, DivideResultLength, FromStringAccumulator,
@@ -251,10 +251,10 @@ pub const kCharsPerDigit: i32 = kDigitBits / 4;
 
 pub static kConversionChars: rt::Const<[i8; 37]> = rt::Const::new(rt::chars(b"0123456789abcdefghijklmnopqrstuvwxyz"));
 
-pub unsafe fn FormatHex(ret: *mut string, mut X: Digits) {
+pub unsafe fn FormatHex(ret: *mut basic_string<i8>, mut X: Digits) {
     Digits::Normalize(&raw mut X);
     if Digits::len(&raw mut X) == 0 {
-        string::ctor_0(ret, c"0".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, c"0".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     let mut msd = Digits::msd(&raw mut X);
@@ -264,14 +264,14 @@ pub unsafe fn FormatHex(ret: *mut string, mut X: Digits) {
     let chars = (bit_length.wrapping_sub(1) / 4).wrapping_add(1);
     if chars > 100000 {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_4, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_1.p(),
                 {
-                    string::ctor_0(t_2.p(), c"<BigInt with ".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"<BigInt with ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 {
@@ -280,7 +280,7 @@ pub unsafe fn FormatHex(ret: *mut string, mut X: Digits) {
                 },
             );
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(ret, t_1.live(), {
-                string::ctor_0(t_4.p(), c" bits>".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_4.p(), c" bits>".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             });
         }
@@ -315,13 +315,13 @@ pub unsafe fn FormatHex(ret: *mut string, mut X: Digits) {
         msd = msd >> 4;
     }
     rt::check!(pos == -1, V8_Fatal, c"pos == -1");
-    string::ctor_i8_ptr(ret, result.get(), chars, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_i8_ptr(ret, result.get(), chars, rt::zeroed!(allocator<i8>));
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ThresholdRunner {
-    pub line_: string,
+    pub line_: basic_string<i8>,
     pub prev_pos_star_: i32,
     pub processor_: *mut ProcessorImpl,
     pub rng_: *mut RNG,
@@ -334,7 +334,7 @@ impl rt::Destroy for ThresholdRunner {
 
 impl ThresholdRunner {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).line_); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).line_); }
 }
 
 pub type ThresholdRunner_Which = u32;
@@ -350,7 +350,7 @@ impl ThresholdRunner {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, processor: *mut ProcessorImpl, rng: *mut RNG) {
-        string::ctor_0_usize_i8_allocator_i8_ref_1051(
+        <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
             &raw mut (*this).line_,
             101,
             b' ' as i8,
@@ -364,11 +364,11 @@ impl ThresholdRunner {
     #[inline]
     pub unsafe fn Measure(this: *mut Self, which: ThresholdRunner_Which) {
         let mut estimate: u32 = 0;
-        rt::local!(base_name, string);
-        string::ctor(base_name);
+        rt::local!(base_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(base_name);
         let _base_name = rt::guard(base_name);
-        rt::local!(other_name, string);
-        string::ctor(other_name);
+        rt::local!(other_name, basic_string<i8>);
+        <basic_string<i8>>::ctor(other_name);
         let _other_name = rt::guard(other_name);
         let mut base: Option<unsafe fn(*mut ProcessorImpl, RWDigits, Digits, Digits)> = None;
         let mut other: Option<unsafe fn(*mut ProcessorImpl, RWDigits, Digits, Digits)> = None;
@@ -378,55 +378,55 @@ impl ThresholdRunner {
                 estimate = kKaratsubaThreshold;
                 base = Some(Self::Schoolbook);
                 other = Some(Self::Karatsuba);
-                string::op_assign_i8_ptr(base_name, c"Schoolbook".as_ptr());
-                string::op_assign_i8_ptr(other_name, c"Karatsuba".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(base_name, c"Schoolbook".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(other_name, c"Karatsuba".as_ptr());
             }
             Self::kBurnikel => {
                 a_len_factor = 2;
                 estimate = kBurnikelThreshold;
                 base = Some(Self::DivideSchoolbook);
                 other = Some(Self::Burnikel);
-                string::op_assign_i8_ptr(base_name, c"Schoolbook".as_ptr());
-                string::op_assign_i8_ptr(other_name, c"Burnikel-Ziegler".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(base_name, c"Schoolbook".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(other_name, c"Burnikel-Ziegler".as_ptr());
             }
             Self::kToString => {
                 estimate = kToStringFastThreshold;
-                string::op_assign_i8_ptr(base_name, c"Classic".as_ptr());
-                string::op_assign_i8_ptr(other_name, c"Fast ToString".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(base_name, c"Classic".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(other_name, c"Fast ToString".as_ptr());
             }
             Self::kFromString => {
                 estimate = kFromStringLargeThreshold;
-                string::op_assign_i8_ptr(base_name, c"Classic".as_ptr());
-                string::op_assign_i8_ptr(other_name, c"Large FromString".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(base_name, c"Classic".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(other_name, c"Large FromString".as_ptr());
             }
             Self::kToom => {
                 estimate = kToomThreshold;
                 base = Some(Self::Karatsuba);
                 other = Some(Self::Toom);
-                string::op_assign_i8_ptr(base_name, c"Karatsuba".as_ptr());
-                string::op_assign_i8_ptr(other_name, c"Toom-Cook".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(base_name, c"Karatsuba".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(other_name, c"Toom-Cook".as_ptr());
             }
             Self::kFFT => {
                 estimate = kFftThreshold;
                 base = Some(Self::Toom);
                 other = Some(Self::FFT);
-                string::op_assign_i8_ptr(base_name, c"Toom-Cook".as_ptr());
-                string::op_assign_i8_ptr(other_name, c"FFT".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(base_name, c"Toom-Cook".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(other_name, c"FFT".as_ptr());
             }
             Self::kBarrett => {
                 a_len_factor = 2;
                 estimate = kBarrettThreshold;
                 base = Some(Self::Burnikel);
                 other = Some(Self::Barrett);
-                string::op_assign_i8_ptr(base_name, c"Burnikel-Ziegler".as_ptr());
-                string::op_assign_i8_ptr(other_name, c"Barrett".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(base_name, c"Burnikel-Ziegler".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(other_name, c"Barrett".as_ptr());
             }
             Self::kNewton => {
                 estimate = kNewtonInversionThreshold;
                 base = Some(Self::Invert);
                 other = Some(Self::Newton);
-                string::op_assign_i8_ptr(base_name, c"Invert".as_ptr());
-                string::op_assign_i8_ptr(other_name, c"Newton".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(base_name, c"Invert".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(other_name, c"Newton".as_ptr());
             }
             _ => {}
         }
@@ -748,9 +748,10 @@ impl ThresholdRunner {
         let pos_bar: i32 = 50;
         let mut pos_star = percent.wrapping_sub(50).max(0);
         pos_star = pos_star.min(100);
-        *string::__Cr_op_index_usize_7901d(&raw mut (*this).line_, (*this).prev_pos_star_ as usize) = b' ' as i8;
-        *string::__Cr_op_index_usize_7901d(&raw mut (*this).line_, pos_bar as usize) = b'|' as i8;
-        *string::__Cr_op_index_usize_7901d(&raw mut (*this).line_, pos_star as usize) = b'*' as i8;
+        *<basic_string<i8>>::__Cr_op_index_usize_7901d(&raw mut (*this).line_, (*this).prev_pos_star_ as usize) =
+            b' ' as i8;
+        *<basic_string<i8>>::__Cr_op_index_usize_7901d(&raw mut (*this).line_, pos_bar as usize) = b'|' as i8;
+        *<basic_string<i8>>::__Cr_op_index_usize_7901d(&raw mut (*this).line_, pos_star as usize) = b'*' as i8;
         (*this).prev_pos_star_ = pos_star;
     }
 }
@@ -842,7 +843,7 @@ impl Runner {
             return;
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Input 1:  ".as_ptr()),
@@ -855,7 +856,7 @@ impl Runner {
             );
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Input 2:  ".as_ptr()),
@@ -868,7 +869,7 @@ impl Runner {
             );
         }
         {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Expected: ".as_ptr()),
@@ -881,7 +882,7 @@ impl Runner {
             );
         }
         {
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Actual:   ".as_ptr()),
@@ -912,7 +913,7 @@ impl Runner {
             return;
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Input:    ".as_ptr()),
@@ -929,12 +930,17 @@ impl Runner {
             c"\n".as_ptr(),
         );
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Expected: ".as_ptr()),
                     {
-                        string::ctor_i8_ptr(t_2.p(), expected, expected_length as usize, rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_i8_ptr(
+                            t_2.p(),
+                            expected,
+                            expected_length as usize,
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_2.live()
                     },
                 ),
@@ -942,12 +948,17 @@ impl Runner {
             );
         }
         {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Actual:   ".as_ptr()),
                     {
-                        string::ctor_i8_ptr(t_3.p(), actual, actual_length as usize, rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_i8_ptr(
+                            t_3.p(),
+                            actual,
+                            actual_length as usize,
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_3.live()
                     },
                 ),
@@ -970,12 +981,17 @@ impl Runner {
             return;
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Input:    ".as_ptr()),
                     {
-                        string::ctor_i8_ptr(t_1.p(), input, input_length as usize, rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_i8_ptr(
+                            t_1.p(),
+                            input,
+                            input_length as usize,
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_1.live()
                     },
                 ),
@@ -987,7 +1003,7 @@ impl Runner {
             c"\n".as_ptr(),
         );
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Expected: ".as_ptr()),
@@ -1000,7 +1016,7 @@ impl Runner {
             );
         }
         {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Actual:   ".as_ptr()),

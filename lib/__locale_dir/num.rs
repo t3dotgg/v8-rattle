@@ -9,7 +9,7 @@
 // From third_party/libc++/src/include/__locale_dir/num.h
 
 use crate::lib::__locale_dir::locale::locale_facet;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -17,7 +17,7 @@ pub struct numpunct_i8 {
     pub base: locale_facet,
     pub __decimal_point_: i8,
     pub __thousands_sep_: i8,
-    pub __grouping_: string,
+    pub __grouping_: basic_string<i8>,
 }
 
 #[repr(C)]
@@ -28,9 +28,9 @@ pub struct numpunct_i8_vtable {
     pub __on_zero_shared: unsafe extern "C" fn(*mut numpunct_i8),
     pub do_decimal_point: unsafe extern "C" fn(*const numpunct_i8) -> i8,
     pub do_thousands_sep: unsafe extern "C" fn(*const numpunct_i8) -> i8,
-    pub do_grouping: unsafe extern "C" fn(*mut string, *const numpunct_i8),
-    pub do_truename: unsafe extern "C" fn(*mut string, *const numpunct_i8),
-    pub do_falsename: unsafe extern "C" fn(*mut string, *const numpunct_i8),
+    pub do_grouping: unsafe extern "C" fn(*mut basic_string<i8>, *const numpunct_i8),
+    pub do_truename: unsafe extern "C" fn(*mut basic_string<i8>, *const numpunct_i8),
+    pub do_falsename: unsafe extern "C" fn(*mut basic_string<i8>, *const numpunct_i8),
 }
 
 impl numpunct_i8 {
@@ -45,17 +45,17 @@ impl numpunct_i8 {
     }
 
     #[inline]
-    pub unsafe fn grouping(ret: *mut string, this: *const Self) {
+    pub unsafe fn grouping(ret: *mut basic_string<i8>, this: *const Self) {
         ((**(this as *const *const numpunct_i8_vtable)).do_grouping)(ret, this);
     }
 
     #[inline]
-    pub unsafe fn truename(ret: *mut string, this: *const Self) {
+    pub unsafe fn truename(ret: *mut basic_string<i8>, this: *const Self) {
         ((**(this as *const *const numpunct_i8_vtable)).do_truename)(ret, this);
     }
 
     #[inline]
-    pub unsafe fn falsename(ret: *mut string, this: *const Self) {
+    pub unsafe fn falsename(ret: *mut basic_string<i8>, this: *const Self) {
         ((**(this as *const *const numpunct_i8_vtable)).do_falsename)(ret, this);
     }
 }

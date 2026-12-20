@@ -48,8 +48,7 @@ use crate::src::compiler::node_matchers::{HeapObjectMatcher, ValueMatcher_Handle
 use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
 use crate::src::compiler::operator::{
-    OpParameter, Operator, Operator1_AtomicMemoryOrder, Operator_PrintVerbosity, compiler_OpEqualTo_686cf,
-    compiler_OpHash_b52b5, op_or,
+    OpParameter, Operator, Operator1, Operator_PrintVerbosity, compiler_OpEqualTo_686cf, compiler_OpHash_b52b5, op_or,
 };
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::copies::base::hashing::{
@@ -1438,14 +1437,14 @@ impl JSOperatorGlobalCache_AsyncFunctionAwaitOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSAsyncFunctionAwait as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoDeopt),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoDeopt),
             c"JSAsyncFunctionAwait".as_ptr(),
             2,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoDeopt)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoDeopt)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoDeopt)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoDeopt)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoDeopt)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoDeopt)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoDeopt)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoDeopt)),
         );
         (*this).base.vptr =
             &raw const JSOperatorGlobalCache_AsyncFunctionAwaitOperator_VTABLE.0.0.slots as *const rt::Table;
@@ -1495,14 +1494,14 @@ impl JSOperatorGlobalCache_AsyncFunctionEnterOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSAsyncFunctionEnter as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSAsyncFunctionEnter".as_ptr(),
             2,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
         );
         (*this).base.vptr =
             &raw const JSOperatorGlobalCache_AsyncFunctionEnterOperator_VTABLE.0.0.slots as *const rt::Table;
@@ -1675,14 +1674,14 @@ impl JSOperatorGlobalCache_CreateIterResultObjectOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSCreateIterResultObject as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
             c"JSCreateIterResultObject".as_ptr(),
             2,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable)),
         );
         (*this).base.vptr =
             &raw const JSOperatorGlobalCache_CreateIterResultObjectOperator_VTABLE.0.0.slots as *const rt::Table;
@@ -1735,14 +1734,14 @@ impl JSOperatorGlobalCache_CreateKeyValueArrayOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSCreateKeyValueArray as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
             c"JSCreateKeyValueArray".as_ptr(),
             2,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable)),
         );
         (*this).base.vptr =
             &raw const JSOperatorGlobalCache_CreateKeyValueArrayOperator_VTABLE.0.0.slots as *const rt::Table;
@@ -1792,14 +1791,14 @@ impl JSOperatorGlobalCache_CreateObjectOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSCreateObject as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSCreateObject".as_ptr(),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
         );
         (*this).base.vptr = &raw const JSOperatorGlobalCache_CreateObjectOperator_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1847,14 +1846,14 @@ impl JSOperatorGlobalCache_CreateOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSCreate as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSCreate".as_ptr(),
             2,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
         );
         (*this).base.vptr = &raw const JSOperatorGlobalCache_CreateOperator_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1903,14 +1902,14 @@ impl JSOperatorGlobalCache_CreatePromiseOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSCreatePromise as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
             c"JSCreatePromise".as_ptr(),
             0,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable)),
         );
         (*this).base.vptr = &raw const JSOperatorGlobalCache_CreatePromiseOperator_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1962,14 +1961,14 @@ impl JSOperatorGlobalCache_CreateStringIteratorOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSCreateStringIterator as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
             c"JSCreateStringIterator".as_ptr(),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable)),
         );
         (*this).base.vptr =
             &raw const JSOperatorGlobalCache_CreateStringIteratorOperator_VTABLE.0.0.slots as *const rt::Table;
@@ -2022,14 +2021,14 @@ impl JSOperatorGlobalCache_CreateStringWrapperOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSCreateStringWrapper as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
             c"JSCreateStringWrapper".as_ptr(),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable)),
         );
         (*this).base.vptr =
             &raw const JSOperatorGlobalCache_CreateStringWrapperOperator_VTABLE.0.0.slots as *const rt::Table;
@@ -2079,14 +2078,14 @@ impl JSOperatorGlobalCache_CreateTypedArrayOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSCreateTypedArray as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSCreateTypedArray".as_ptr(),
             5,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
         );
         (*this).base.vptr =
             &raw const JSOperatorGlobalCache_CreateTypedArrayOperator_VTABLE.0.0.slots as *const rt::Table;
@@ -2135,14 +2134,14 @@ impl JSOperatorGlobalCache_DebuggerOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSDebugger as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSDebugger".as_ptr(),
             0,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
             0,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
         );
         (*this).base.vptr = &raw const JSOperatorGlobalCache_DebuggerOperator_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2198,14 +2197,14 @@ impl JSOperatorGlobalCache_FindNonDefaultConstructorOrConstructOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSFindNonDefaultConstructorOrConstruct as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSFindNonDefaultConstructorOrConstruct".as_ptr(),
             2,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
             2,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
         );
         (*this).base.vptr =
             &raw const JSOperatorGlobalCache_FindNonDefaultConstructorOrConstructOperator_VTABLE.0.0.slots
@@ -2256,14 +2255,14 @@ impl JSOperatorGlobalCache_ForInEnumerateOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSForInEnumerate as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSForInEnumerate".as_ptr(),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
         );
         (*this).base.vptr =
             &raw const JSOperatorGlobalCache_ForInEnumerateOperator_VTABLE.0.0.slots as *const rt::Table;
@@ -2376,14 +2375,14 @@ impl JSOperatorGlobalCache_GeneratorRestoreContextNoCellOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSGeneratorRestoreContextNoCell as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
             c"JSGeneratorRestoreContextNoCell".as_ptr(),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow)),
         );
         (*this).base.vptr =
             &raw const JSOperatorGlobalCache_GeneratorRestoreContextNoCellOperator_VTABLE.0.0.slots as *const rt::Table;
@@ -2439,14 +2438,14 @@ impl JSOperatorGlobalCache_GeneratorRestoreContinuationOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSGeneratorRestoreContinuation as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
             c"JSGeneratorRestoreContinuation".as_ptr(),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow)),
         );
         (*this).base.vptr =
             &raw const JSOperatorGlobalCache_GeneratorRestoreContinuationOperator_VTABLE.0.0.slots as *const rt::Table;
@@ -2503,14 +2502,14 @@ impl JSOperatorGlobalCache_GeneratorRestoreInputOrDebugPosOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSGeneratorRestoreInputOrDebugPos as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
             c"JSGeneratorRestoreInputOrDebugPos".as_ptr(),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow)),
         );
         (*this).base.vptr = &raw const JSOperatorGlobalCache_GeneratorRestoreInputOrDebugPosOperator_VTABLE.0.0.slots
             as *const rt::Table;
@@ -2623,14 +2622,14 @@ impl JSOperatorGlobalCache_HasInPrototypeChainOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSHasInPrototypeChain as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSHasInPrototypeChain".as_ptr(),
             2,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
         );
         (*this).base.vptr =
             &raw const JSOperatorGlobalCache_HasInPrototypeChainOperator_VTABLE.0.0.slots as *const rt::Table;
@@ -2735,14 +2734,14 @@ impl JSOperatorGlobalCache_ObjectIsArrayOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSObjectIsArray as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSObjectIsArray".as_ptr(),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
         );
         (*this).base.vptr = &raw const JSOperatorGlobalCache_ObjectIsArrayOperator_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2794,14 +2793,14 @@ impl JSOperatorGlobalCache_OrdinaryHasInstanceOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSOrdinaryHasInstance as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSOrdinaryHasInstance".as_ptr(),
             2,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
         );
         (*this).base.vptr =
             &raw const JSOperatorGlobalCache_OrdinaryHasInstanceOperator_VTABLE.0.0.slots as *const rt::Table;
@@ -2850,14 +2849,14 @@ impl JSOperatorGlobalCache_ParseIntOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSParseInt as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSParseInt".as_ptr(),
             2,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
         );
         (*this).base.vptr = &raw const JSOperatorGlobalCache_ParseIntOperator_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2963,14 +2962,14 @@ impl JSOperatorGlobalCache_PromiseResolveOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSPromiseResolve as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSPromiseResolve".as_ptr(),
             2,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
         );
         (*this).base.vptr =
             &raw const JSOperatorGlobalCache_PromiseResolveOperator_VTABLE.0.0.slots as *const rt::Table;
@@ -3019,14 +3018,14 @@ impl JSOperatorGlobalCache_RegExpTestOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSRegExpTest as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSRegExpTest".as_ptr(),
             2,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
         );
         (*this).base.vptr = &raw const JSOperatorGlobalCache_RegExpTestOperator_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3247,14 +3246,14 @@ impl JSOperatorGlobalCache_ToBigIntConvertNumberOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSToBigIntConvertNumber as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSToBigIntConvertNumber".as_ptr(),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
         );
         (*this).base.vptr =
             &raw const JSOperatorGlobalCache_ToBigIntConvertNumberOperator_VTABLE.0.0.slots as *const rt::Table;
@@ -3303,14 +3302,14 @@ impl JSOperatorGlobalCache_ToBigIntOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSToBigInt as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSToBigInt".as_ptr(),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
         );
         (*this).base.vptr = &raw const JSOperatorGlobalCache_ToBigIntOperator_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3358,14 +3357,14 @@ impl JSOperatorGlobalCache_ToLengthOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSToLength as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSToLength".as_ptr(),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
         );
         (*this).base.vptr = &raw const JSOperatorGlobalCache_ToLengthOperator_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3413,14 +3412,14 @@ impl JSOperatorGlobalCache_ToNameOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSToName as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSToName".as_ptr(),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
         );
         (*this).base.vptr = &raw const JSOperatorGlobalCache_ToNameOperator_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3472,14 +3471,14 @@ impl JSOperatorGlobalCache_ToNumberConvertBigIntOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSToNumberConvertBigInt as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSToNumberConvertBigInt".as_ptr(),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
         );
         (*this).base.vptr =
             &raw const JSOperatorGlobalCache_ToNumberConvertBigIntOperator_VTABLE.0.0.slots as *const rt::Table;
@@ -3528,14 +3527,14 @@ impl JSOperatorGlobalCache_ToNumberOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSToNumber as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSToNumber".as_ptr(),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
         );
         (*this).base.vptr = &raw const JSOperatorGlobalCache_ToNumberOperator_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3583,14 +3582,14 @@ impl JSOperatorGlobalCache_ToNumericOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSToNumeric as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSToNumeric".as_ptr(),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
         );
         (*this).base.vptr = &raw const JSOperatorGlobalCache_ToNumericOperator_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3638,14 +3637,14 @@ impl JSOperatorGlobalCache_ToStringOperator {
         Operator::ctor(
             this as *mut Operator,
             IrOpcode::kJSToString as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSToString".as_ptr(),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfEliminatable(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfEliminatable(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
             1,
-            Operator::ZeroIfPure(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
-            Operator::ZeroIfNoThrow(Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfPure(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
+            Operator::ZeroIfNoThrow(<Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties)),
         );
         (*this).base.vptr = &raw const JSOperatorGlobalCache_ToStringOperator_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3657,7 +3656,7 @@ impl JSOperatorGlobalCache_ToStringOperator {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSOperatorGlobalCache_ToObjectOperator {
-    pub base: Operator1_AtomicMemoryOrder,
+    pub base: Operator1<u8>,
 }
 
 #[repr(C)]
@@ -3683,24 +3682,19 @@ pub static JSOperatorGlobalCache_ToObjectOperator_VTABLE: rt::Const<(
             ZoneObject::op_delete(p0 as *mut rt::c_void, size_of::<JSOperatorGlobalCache_ToObjectOperator>());
         },
         Equals: |p0, p1| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_Equals_Operator_ptr_const_ed5d3(
-                p0 as *const Operator1_AtomicMemoryOrder,
-                p1,
-            )
+            <Operator1<u8>>::compiler_Equals_Operator_ptr_const_ed5d3(p0 as *const Operator1<u8>, p1)
         },
-        HashCode: |p0| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_HashCode_const_7fc80(p0 as *const Operator1_AtomicMemoryOrder)
-        },
+        HashCode: |p0| unsafe { <Operator1<u8>>::compiler_HashCode_const_7fc80(p0 as *const Operator1<u8>) },
         PrintToImpl: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_82357(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintToImpl_ostream_ref_PrintVerbosity_const_82357(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
         },
         PrintParameter: |p0, p1, p2| unsafe {
-            Operator1_AtomicMemoryOrder::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_f3049(
-                p0 as *const Operator1_AtomicMemoryOrder,
+            <Operator1<u8>>::compiler_PrintParameter_ostream_ref_PrintVerbosity_const_f3049(
+                p0 as *const Operator1<u8>,
                 p1,
                 p2,
             )
@@ -3710,16 +3704,14 @@ pub static JSOperatorGlobalCache_ToObjectOperator_VTABLE: rt::Const<(
 
 impl JSOperatorGlobalCache_ToObjectOperator {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        Operator1_AtomicMemoryOrder::compiler_dtor_a54f9(this as *mut Operator1_AtomicMemoryOrder);
-    }
+    pub unsafe fn dtor(this: *mut Self) { <Operator1<u8>>::compiler_dtor_a54f9(this as *mut Operator1<u8>); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, mode: ToObjectMode) {
-        Operator1_AtomicMemoryOrder::ctor_ToObjectMode(
-            this as *mut Operator1_AtomicMemoryOrder,
+        <Operator1<u8>>::ctor_ToObjectMode(
+            this as *mut Operator1<u8>,
             IrOpcode::kJSToObject as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kFoldable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kFoldable),
             c"JSToObject".as_ptr(),
             1,
             1,
@@ -3922,7 +3914,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_EmbeddedHintParameter(
             Self::zone(this),
             IrOpcode::kJSBitwiseNot as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSBitwiseNot".as_ptr(),
             1,
             1,
@@ -3939,7 +3931,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_EmbeddedHintParameter(
             Self::zone(this),
             IrOpcode::kJSDecrement as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSDecrement".as_ptr(),
             1,
             1,
@@ -3956,7 +3948,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_EmbeddedHintParameter(
             Self::zone(this),
             IrOpcode::kJSIncrement as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSIncrement".as_ptr(),
             1,
             1,
@@ -3973,7 +3965,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_EmbeddedHintParameter(
             Self::zone(this),
             IrOpcode::kJSNegate as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"JSNegate".as_ptr(),
             1,
             1,
@@ -3986,43 +3978,43 @@ impl JSOperatorBuilder {
     }
 }
 
-pub const JSOperatorBuilder_ShiftRightLogical_kProperties_981: Flags<u8, u8> =
+pub const JSOperatorBuilder_ShiftRightLogical_kProperties_981: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_BitwiseAnd_kProperties_981: Flags<u8, u8> =
+pub const JSOperatorBuilder_BitwiseAnd_kProperties_981: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_Add_kProperties_981: Flags<u8, u8> =
+pub const JSOperatorBuilder_Add_kProperties_981: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_Subtract_kProperties_981: Flags<u8, u8> =
+pub const JSOperatorBuilder_Subtract_kProperties_981: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_Exponentiate_kProperties_981: Flags<u8, u8> =
+pub const JSOperatorBuilder_Exponentiate_kProperties_981: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_ShiftLeft_kProperties_981: Flags<u8, u8> =
+pub const JSOperatorBuilder_ShiftLeft_kProperties_981: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_Modulus_kProperties_981: Flags<u8, u8> =
+pub const JSOperatorBuilder_Modulus_kProperties_981: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_Divide_kProperties_981: Flags<u8, u8> =
+pub const JSOperatorBuilder_Divide_kProperties_981: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_ShiftRight_kProperties_981: Flags<u8, u8> =
+pub const JSOperatorBuilder_ShiftRight_kProperties_981: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_InstanceOf_kProperties: Flags<u8, u8> =
+pub const JSOperatorBuilder_InstanceOf_kProperties: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_BitwiseXor_kProperties_981: Flags<u8, u8> =
+pub const JSOperatorBuilder_BitwiseXor_kProperties_981: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_Multiply_kProperties_981: Flags<u8, u8> =
+pub const JSOperatorBuilder_Multiply_kProperties_981: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_BitwiseOr_kProperties_981: Flags<u8, u8> =
+pub const JSOperatorBuilder_BitwiseOr_kProperties_981: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
 impl JSOperatorBuilder {
@@ -4248,22 +4240,21 @@ impl JSOperatorBuilder {
     }
 }
 
-pub const JSOperatorBuilder_Equal_kProperties: Flags<u8, u8> =
+pub const JSOperatorBuilder_Equal_kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
+
+pub const JSOperatorBuilder_LessThan_kProperties: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_LessThan_kProperties: Flags<u8, u8> =
+pub const JSOperatorBuilder_LessThanOrEqual_kProperties: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_LessThanOrEqual_kProperties: Flags<u8, u8> =
+pub const JSOperatorBuilder_GreaterThanOrEqual_kProperties: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_GreaterThanOrEqual_kProperties: Flags<u8, u8> =
+pub const JSOperatorBuilder_GreaterThan_kProperties: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_GreaterThan_kProperties: Flags<u8, u8> =
-    Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
-
-pub const JSOperatorBuilder_StrictEqual_kProperties: Flags<u8, u8> =
+pub const JSOperatorBuilder_StrictEqual_kProperties: Flags<u8> =
     Flags::<u8, u8> { mask_: 124, _of: std::marker::PhantomData };
 
 impl JSOperatorBuilder {
@@ -4370,22 +4361,22 @@ impl JSOperatorBuilder {
     }
 }
 
-pub const JSOperatorBuilder_Modulus_kProperties_1003: Flags<u8, u8> =
+pub const JSOperatorBuilder_Modulus_kProperties_1003: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_Multiply_kProperties_1003: Flags<u8, u8> =
+pub const JSOperatorBuilder_Multiply_kProperties_1003: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_Subtract_kProperties_1003: Flags<u8, u8> =
+pub const JSOperatorBuilder_Subtract_kProperties_1003: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_Divide_kProperties_1003: Flags<u8, u8> =
+pub const JSOperatorBuilder_Divide_kProperties_1003: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_Add_kProperties_1003: Flags<u8, u8> =
+pub const JSOperatorBuilder_Add_kProperties_1003: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_Exponentiate_kProperties_1003: Flags<u8, u8> =
+pub const JSOperatorBuilder_Exponentiate_kProperties_1003: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
 impl JSOperatorBuilder {
@@ -4492,22 +4483,22 @@ impl JSOperatorBuilder {
     }
 }
 
-pub const JSOperatorBuilder_BitwiseXor_kProperties_1004: Flags<u8, u8> =
+pub const JSOperatorBuilder_BitwiseXor_kProperties_1004: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_BitwiseAnd_kProperties_1004: Flags<u8, u8> =
+pub const JSOperatorBuilder_BitwiseAnd_kProperties_1004: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_ShiftRight_kProperties_1004: Flags<u8, u8> =
+pub const JSOperatorBuilder_ShiftRight_kProperties_1004: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_BitwiseOr_kProperties_1004: Flags<u8, u8> =
+pub const JSOperatorBuilder_BitwiseOr_kProperties_1004: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_ShiftLeft_kProperties_1004: Flags<u8, u8> =
+pub const JSOperatorBuilder_ShiftLeft_kProperties_1004: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
-pub const JSOperatorBuilder_ShiftRightLogical_kProperties_1004: Flags<u8, u8> =
+pub const JSOperatorBuilder_ShiftRightLogical_kProperties_1004: Flags<u8> =
     Flags::<u8, u8> { mask_: 0, _of: std::marker::PhantomData };
 
 impl JSOperatorBuilder {
@@ -4622,7 +4613,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_FeedbackParameter(
             Self::zone(this),
             IrOpcode::kJSDefineKeyedOwnPropertyInLiteral as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
             c"JSDefineKeyedOwnPropertyInLiteral".as_ptr(),
             JSOperatorBuilder_DefineKeyedOwnPropertyInLiteral_kArity as usize,
             1,
@@ -4647,7 +4638,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_FeedbackParameter(
             Self::zone(this),
             IrOpcode::kJSStoreInArrayLiteral as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
             c"JSStoreInArrayLiteral".as_ptr(),
             JSOperatorBuilder_StoreInArrayLiteral_kArity as usize,
             1,
@@ -4672,7 +4663,7 @@ impl JSOperatorBuilder {
         Zone::New_a76e(
             Self::zone(this),
             IrOpcode::kJSCallForwardVarargs as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSCallForwardVarargs".as_ptr(),
             parameters.arity(),
             1,
@@ -4702,7 +4693,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_CallParameters(
             Self::zone(this),
             IrOpcode::kJSCall as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSCall".as_ptr(),
             CallParameters::arity(&raw const parameters),
             1,
@@ -4736,7 +4727,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_CallParameters(
             Self::zone(this),
             IrOpcode::kJSCallWithArrayLike as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSCallWithArrayLike".as_ptr(),
             CallParameters::arity(&raw const parameters),
             1,
@@ -4775,7 +4766,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_CallParameters(
             Self::zone(this),
             IrOpcode::kJSCallWithSpread as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSCallWithSpread".as_ptr(),
             CallParameters::arity(&raw const parameters),
             1,
@@ -4793,7 +4784,7 @@ impl JSOperatorBuilder {
             this,
             f,
             (*f).nargs as usize,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         )
     }
 
@@ -4801,7 +4792,7 @@ impl JSOperatorBuilder {
         this: *mut Self,
         id: Runtime_FunctionId,
         arity: usize,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
     ) -> *const Operator {
         let f = Runtime::FunctionForId(id);
         Self::CallRuntime_Function_ptr(this, f, arity, properties)
@@ -4811,7 +4802,7 @@ impl JSOperatorBuilder {
         this: *mut Self,
         f: *const Runtime_Function,
         arity: usize,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
     ) -> *const Operator {
         let parameters = CallRuntimeParameters::new((*f).function_id, arity);
         // --
@@ -4859,7 +4850,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_JSWasmCallParameters(
             this_1,
             IrOpcode::kJSWasmCall as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSWasmCall".as_ptr(),
             a_2 as usize,
             1,
@@ -4880,7 +4871,7 @@ impl JSOperatorBuilder {
         Zone::New_09b1(
             Self::zone(this),
             IrOpcode::kJSConstructForwardVarargs as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSConstructForwardVarargs".as_ptr(),
             parameters.arity(),
             1,
@@ -4908,7 +4899,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_ConstructParameters(
             Self::zone(this),
             IrOpcode::kJSConstruct as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSConstruct".as_ptr(),
             ConstructParameters::arity(&raw const parameters) as usize,
             1,
@@ -4938,7 +4929,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_ConstructParameters(
             Self::zone(this),
             IrOpcode::kJSConstructWithArrayLike as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             c"JSConstructWithArrayLike".as_ptr(),
             ConstructParameters::arity(&raw const parameters) as usize,
             1,
@@ -4968,7 +4959,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_ConstructParameters(
             Self::zone(this),
             IrOpcode::kJSConstructWithSpread as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSConstructWithSpread".as_ptr(),
             ConstructParameters::arity(&raw const parameters) as usize,
             1,
@@ -4996,7 +4987,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_ConstructParameters(
             Self::zone(this),
             IrOpcode::kJSConstructForwardAllArgs as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSConstructForwardAllArgs".as_ptr(),
             ConstructParameters::arity(&raw const parameters) as usize,
             1,
@@ -5017,7 +5008,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_NamedAccess(
             Self::zone(this),
             IrOpcode::kJSLoadNamed as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSLoadNamed".as_ptr(),
             JSOperatorBuilder_LoadNamed_kArity as usize,
             1,
@@ -5046,7 +5037,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_NamedAccess(
             Self::zone(this),
             IrOpcode::kJSLoadNamedFromSuper as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSLoadNamedFromSuper".as_ptr(),
             JSOperatorBuilder_LoadNamedFromSuper_kArity as usize,
             1,
@@ -5071,7 +5062,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_PropertyAccess(
             Self::zone(this),
             IrOpcode::kJSLoadProperty as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSLoadProperty".as_ptr(),
             3,
             1,
@@ -5096,7 +5087,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_GetIteratorParameters(
             Self::zone(this),
             IrOpcode::kJSGetIterator as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSGetIterator".as_ptr(),
             2,
             1,
@@ -5117,7 +5108,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_ForOfNextParameters(
             Self::zone(this),
             IrOpcode::kJSForOfNext as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSForOfNext".as_ptr(),
             3,
             1,
@@ -5138,7 +5129,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_PropertyAccess(
             Self::zone(this),
             IrOpcode::kJSHasProperty as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSHasProperty".as_ptr(),
             3,
             1,
@@ -5158,7 +5149,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_ForInParameters(
             Self::zone(this),
             IrOpcode::kJSForInNext as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSForInNext".as_ptr(),
             5,
             1,
@@ -5200,7 +5191,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_i32(
             Self::zone(this),
             IrOpcode::kJSGeneratorStore as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
             c"JSGeneratorStore".as_ptr(),
             3i32.wrapping_add(register_count) as usize,
             1,
@@ -5220,7 +5211,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_i32(
             Self::zone(this),
             IrOpcode::kJSDetachContextCell as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
             c"JSDetachContextCell".as_ptr(),
             2,
             1,
@@ -5251,7 +5242,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_i32(
             Self::zone(this),
             IrOpcode::kJSGeneratorRestoreRegister as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
             c"JSGeneratorRestoreRegister".as_ptr(),
             1,
             1,
@@ -5283,7 +5274,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_NamedAccess(
             Self::zone(this),
             IrOpcode::kJSSetNamedProperty as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSSetNamedProperty".as_ptr(),
             JSOperatorBuilder_SetNamedProperty_kArity as usize,
             1,
@@ -5312,7 +5303,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_PropertyAccess(
             Self::zone(this),
             IrOpcode::kJSSetKeyedProperty as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSSetKeyedProperty".as_ptr(),
             4,
             1,
@@ -5337,7 +5328,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_PropertyAccess(
             Self::zone(this),
             IrOpcode::kJSDefineKeyedOwnProperty as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSDefineKeyedOwnProperty".as_ptr(),
             5,
             1,
@@ -5363,7 +5354,7 @@ impl JSOperatorBuilder {
         Zone::New_9ca9(
             Self::zone(this),
             IrOpcode::kJSDefineNamedOwnProperty as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSDefineNamedOwnProperty".as_ptr(),
             JSOperatorBuilder_DefineNamedOwnProperty_kArity as usize,
             1,
@@ -5386,7 +5377,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kJSDeleteProperty as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSDeleteProperty".as_ptr(),
             3,
             1,
@@ -5406,7 +5397,7 @@ impl JSOperatorBuilder {
         Zone::New_658c(
             Self::zone(this),
             IrOpcode::kJSCreateGeneratorObject as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoThrow),
             c"JSCreateGeneratorObject".as_ptr(),
             2,
             1,
@@ -5432,7 +5423,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_LoadGlobalParameters(
             Self::zone(this),
             IrOpcode::kJSLoadGlobal as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSLoadGlobal".as_ptr(),
             JSOperatorBuilder_LoadGlobal_kArity as usize,
             1,
@@ -5462,7 +5453,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_StoreGlobalParameters(
             Self::zone(this),
             IrOpcode::kJSStoreGlobal as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSStoreGlobal".as_ptr(),
             JSOperatorBuilder_StoreGlobal_kArity as usize,
             1,
@@ -5620,7 +5611,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kJSGetImportMeta as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kNoProperties),
             c"JSGetImportMeta".as_ptr(),
             0,
             1,
@@ -5660,7 +5651,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_CreateArgumentsType(
             Self::zone(this),
             IrOpcode::kJSCreateArguments as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kEliminatable),
             c"JSCreateArguments".as_ptr(),
             1,
             1,
@@ -5688,7 +5679,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_CreateArrayParameters(
             Self::zone(this),
             IrOpcode::kJSCreateArray as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSCreateArray".as_ptr(),
             value_input_count as usize,
             1,
@@ -5709,7 +5700,7 @@ impl JSOperatorBuilder {
         Zone::New_a381(
             Self::zone(this),
             IrOpcode::kJSCreateArrayIterator as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kEliminatable),
             c"JSCreateArrayIterator".as_ptr(),
             1,
             1,
@@ -5730,7 +5721,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_i32(
             Self::zone(this),
             IrOpcode::kJSCreateAsyncFunctionObject as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* flags */ Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(/* flags */ Operator::kEliminatable),
             c"JSCreateAsyncFunctionObject".as_ptr(),
             3,
             1,
@@ -5751,7 +5742,7 @@ impl JSOperatorBuilder {
         Zone::New_0f05(
             Self::zone(this),
             IrOpcode::kJSCreateCollectionIterator as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
             c"JSCreateCollectionIterator".as_ptr(),
             1,
             1,
@@ -5774,7 +5765,7 @@ impl JSOperatorBuilder {
         Zone::New_1823(
             Self::zone(this),
             IrOpcode::kJSCreateBoundFunction as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kEliminatable),
             c"JSCreateBoundFunction".as_ptr(),
             value_input_count as usize,
             1,
@@ -5794,7 +5785,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_SharedFunctionInfoRef(
             Self::zone(this),
             IrOpcode::kJSCreateClosure as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kEliminatable),
             c"JSCreateClosure".as_ptr(),
             JSOperatorBuilder_CreateClosure_kArity as usize,
             1,
@@ -5834,7 +5825,7 @@ impl JSOperatorBuilder {
         Zone::New_cd96(
             Self::zone(this),
             IrOpcode::kJSCreateLiteralArray as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             c"JSCreateLiteralArray".as_ptr(),
             1,
             1,
@@ -5856,7 +5847,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_FeedbackParameter(
             Self::zone(this),
             IrOpcode::kJSCreateEmptyLiteralArray as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kEliminatable),
+            <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kEliminatable),
             c"JSCreateEmptyLiteralArray".as_ptr(),
             JSOperatorBuilder_CreateEmptyLiteralArray_kArity as usize,
             1,
@@ -5880,7 +5871,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kJSCreateArrayFromIterable as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             c"JSCreateArrayFromIterable".as_ptr(),
             1,
             1,
@@ -5912,7 +5903,7 @@ impl JSOperatorBuilder {
         Zone::New_cd96(
             Self::zone(this),
             IrOpcode::kJSCreateLiteralObject as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             c"JSCreateLiteralObject".as_ptr(),
             1,
             1,
@@ -5938,7 +5929,7 @@ impl JSOperatorBuilder {
         Zone::New_d5cb(
             Self::zone(this),
             IrOpcode::kJSSetPrototypeProperties as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             c"JSSetPrototypeProperties".as_ptr(),
             1,
             1,
@@ -5965,7 +5956,7 @@ impl JSOperatorBuilder {
         Zone::New_41e7(
             Self::zone(this),
             IrOpcode::kJSGetTemplateObject as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoThrow),
+            <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoThrow),
             c"JSGetTemplateObject".as_ptr(),
             1,
             1,
@@ -5987,7 +5978,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_CloneObjectParameters(
             Self::zone(this),
             IrOpcode::kJSCloneObject as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             c"JSCloneObject".as_ptr(),
             2,
             1,
@@ -6000,13 +5991,13 @@ impl JSOperatorBuilder {
     }
 
     pub unsafe fn StackCheck(this: *mut Self, kind: StackCheckKind) -> *const Operator {
-        let mut properties = Flags::<u8, u8>::base_new_c7c33();
+        let mut properties = <Flags<u8>>::base_new_c7c33();
         match kind {
             stack_check_kind::kJSFunctionEntry | stack_check_kind::kCodeStubAssembler | stack_check_kind::kWasm => {
-                properties = Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties);
+                properties = <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties);
             }
             stack_check_kind::kJSIterationBody => {
-                properties = Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoWrite);
+                properties = <Flags<u8>>::base_new_T_a7beb(Operator::kNoWrite);
             }
             _ => {}
         }
@@ -6039,7 +6030,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator(
             Self::zone(this),
             IrOpcode::kJSCreateEmptyLiteralObject as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             c"JSCreateEmptyLiteralObject".as_ptr(),
             0,
             1,
@@ -6065,7 +6056,7 @@ impl JSOperatorBuilder {
         Zone::New_cd96(
             Self::zone(this),
             IrOpcode::kJSCreateLiteralRegExp as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             c"JSCreateLiteralRegExp".as_ptr(),
             1,
             1,
@@ -6091,7 +6082,7 @@ impl JSOperatorBuilder {
         Zone::New_e473(
             Self::zone(this),
             IrOpcode::kJSCreateFunctionContext as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSCreateFunctionContext".as_ptr(),
             0,
             1,
@@ -6110,7 +6101,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_ScopeInfoRef(
             Self::zone(this),
             IrOpcode::kJSCreateCatchContext as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSCreateCatchContext".as_ptr(),
             1,
             1,
@@ -6129,7 +6120,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_ScopeInfoRef(
             Self::zone(this),
             IrOpcode::kJSCreateWithContext as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSCreateWithContext".as_ptr(),
             1,
             1,
@@ -6149,7 +6140,7 @@ impl JSOperatorBuilder {
         Zone::New_Operator1_ScopeInfoRef(
             Self::zone(this),
             IrOpcode::kJSCreateBlockContext as u16,
-            Flags::<u8, u8>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* opcode */ Operator::kNoProperties),
             c"JSCreateBlockContext".as_ptr(),
             0,
             1,
@@ -7309,6 +7300,8 @@ pub struct JSCallOrConstructNode {
     pub vptr: *const rt::Table,
     pub base: JSNodeWrapperBase,
 }
+const _: () = assert!(JSCallOrConstructNode::kExtraInputCount == CallParameters::kExtraCallInputCount);
+const _: () = assert!(JSCallOrConstructNode::kExtraInputCount == ConstructParameters::kExtraConstructInputCount);
 
 pub static JSCallOrConstructNode_VTABLE: rt::Const<(rt::VTable<JSCallOrConstructNode_vtable>,)> =
     rt::Const::new((rt::VTable {

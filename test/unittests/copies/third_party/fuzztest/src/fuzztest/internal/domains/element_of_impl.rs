@@ -57,14 +57,12 @@ use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
     IntegralPrinter, StringPrinter, internal_AutodetectTypePrinter_658_46841, internal_AutodetectTypePrinter_658_ad147,
 };
 
-impl rt::Destroy for ElementOfImpl<Value, __Cr_vector_Value_e452e> {
+impl rt::Destroy for ElementOfImpl<Value> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<Value, __Cr_vector_Value_e452e>) {
-        ElementOfImpl::<Value, __Cr_vector_Value_e452e>::internal_dtor_33eda(this)
-    }
+    unsafe fn destroy(this: *mut ElementOfImpl<Value>) { <ElementOfImpl<Value>>::internal_dtor_33eda(this) }
 }
 
-impl ElementOfImpl<Value, __Cr_vector_Value_e452e> {
+impl ElementOfImpl<Value> {
     #[inline]
     pub unsafe fn new_ElementOfImpl_Value_ref(p1: *mut Self) -> Self {
         Self {
@@ -281,14 +279,12 @@ impl ElementOfImpl<bool, vector_bool> {
     }
 }
 
-impl rt::Destroy for ElementOfImpl<i8, vector_i8> {
+impl rt::Destroy for ElementOfImpl<i8> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<i8, vector_i8>) {
-        ElementOfImpl::<i8, vector_i8>::internal_dtor_96ed9(this)
-    }
+    unsafe fn destroy(this: *mut ElementOfImpl<i8>) { <ElementOfImpl<i8>>::internal_dtor_96ed9(this) }
 }
 
-impl ElementOfImpl<i8, vector_i8> {
+impl ElementOfImpl<i8> {
     #[inline]
     pub unsafe fn new(p1: *mut Self) -> Self {
         Self {
@@ -377,14 +373,12 @@ impl ElementOfImpl<i8, vector_i8> {
     }
 }
 
-impl rt::Destroy for ElementOfImpl<i32, vector_i32> {
+impl rt::Destroy for ElementOfImpl<i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<i32, vector_i32>) {
-        ElementOfImpl::<i32, vector_i32>::internal_dtor_1602c(this)
-    }
+    unsafe fn destroy(this: *mut ElementOfImpl<i32>) { <ElementOfImpl<i32>>::internal_dtor_1602c(this) }
 }
 
-impl ElementOfImpl<i32, vector_i32> {
+impl ElementOfImpl<i32> {
     #[inline]
     pub unsafe fn new_ElementOfImpl_i32_ref(p1: *mut Self) -> Self {
         Self {
@@ -465,14 +459,14 @@ impl ElementOfImpl<i32, vector_i32> {
     }
 }
 
-impl rt::Destroy for ElementOfImpl<vector_JsType, vector_vector_u8> {
+impl rt::Destroy for ElementOfImpl<vector_JsType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<vector_JsType, vector_vector_u8>) {
-        ElementOfImpl::<vector_JsType, vector_vector_u8>::internal_dtor_9ff57(this)
+    unsafe fn destroy(this: *mut ElementOfImpl<vector_JsType>) {
+        <ElementOfImpl<vector_JsType>>::internal_dtor_9ff57(this)
     }
 }
 
-impl ElementOfImpl<vector_JsType, vector_vector_u8> {
+impl ElementOfImpl<vector_JsType> {
     #[inline]
     pub unsafe fn new_ElementOfImpl_vector_u8_ref(p1: *mut Self) -> Self {
         Self {
@@ -534,14 +528,12 @@ impl ElementOfImpl<vector_JsType, vector_vector_u8> {
     }
 }
 
-impl rt::Destroy for ElementOfImpl<vector_u16, vector_vector_u16> {
+impl rt::Destroy for ElementOfImpl<vector_u16> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<vector_u16, vector_vector_u16>) {
-        ElementOfImpl::<vector_u16, vector_vector_u16>::internal_dtor_b1154(this)
-    }
+    unsafe fn destroy(this: *mut ElementOfImpl<vector_u16>) { <ElementOfImpl<vector_u16>>::internal_dtor_b1154(this) }
 }
 
-impl ElementOfImpl<vector_u16, vector_vector_u16> {
+impl ElementOfImpl<vector_u16> {
     #[inline]
     pub unsafe fn new_ElementOfImpl_vector_u16_ref(p1: *mut Self) -> Self {
         Self {
@@ -1778,14 +1770,14 @@ impl ElementOfImpl_SharedFlag {
     }
 }
 
-impl rt::Destroy for ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree> {
+impl rt::Destroy for ElementOfImpl<FuzzExtMulPairwiseTree> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>) {
-        ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_dtor_0e97a(this)
+    unsafe fn destroy(this: *mut ElementOfImpl<FuzzExtMulPairwiseTree>) {
+        <ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_dtor_0e97a(this)
     }
 }
 
-impl ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree> {
+impl ElementOfImpl<FuzzExtMulPairwiseTree> {
     #[inline]
     pub unsafe fn new_ElementOfImpl_FuzzExtMulPairwiseTree_ref(p1: *mut Self) -> Self {
         Self {
@@ -2003,14 +1995,12 @@ impl ElementOfImpl_GenericKind {
     }
 }
 
-impl rt::Destroy for ElementOfImpl<Nullability, vector_Nullability> {
+impl rt::Destroy for ElementOfImpl<Nullability> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<Nullability, vector_Nullability>) {
-        ElementOfImpl::<Nullability, vector_Nullability>::internal_dtor_fe97c(this)
-    }
+    unsafe fn destroy(this: *mut ElementOfImpl<Nullability>) { <ElementOfImpl<Nullability>>::internal_dtor_fe97c(this) }
 }
 
-impl ElementOfImpl<Nullability, vector_Nullability> {
+impl ElementOfImpl<Nullability> {
     #[inline]
     pub unsafe fn new_ElementOfImpl_Nullability_ref(p1: *mut Self) -> Self {
         Self {
@@ -2067,14 +2057,12 @@ impl ElementOfImpl<Nullability, vector_Nullability> {
     }
 }
 
-impl rt::Destroy for ElementOfImpl<ValueType, vector_ValueType> {
+impl rt::Destroy for ElementOfImpl<ValueType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ElementOfImpl<ValueType, vector_ValueType>) {
-        ElementOfImpl::<ValueType, vector_ValueType>::internal_dtor_43919(this)
-    }
+    unsafe fn destroy(this: *mut ElementOfImpl<ValueType>) { <ElementOfImpl<ValueType>>::internal_dtor_43919(this) }
 }
 
-impl ElementOfImpl<ValueType, vector_ValueType> {
+impl ElementOfImpl<ValueType> {
     #[inline]
     pub unsafe fn new_ElementOfImpl_ValueType_ref(p1: *mut Self) -> Self {
         Self {

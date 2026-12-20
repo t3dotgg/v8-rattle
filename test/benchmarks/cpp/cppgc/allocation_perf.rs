@@ -7,7 +7,7 @@
 use crate::include::cppgc::heap_consistency::NoGarbageCollectionScope;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::unique_ptr_Benchmark;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::heap::cppgc_internal::globals::kLargeObjectSizeThreshold;
 use crate::src::heap::cppgc_internal::heap::Heap;
 use crate::test_::benchmarks::cpp::cppgc::benchmark_utils::BenchmarkWithHeap;
@@ -72,8 +72,8 @@ impl Allocate_Tiny_Benchmark {
         BenchmarkWithHeap::ctor(this as *mut BenchmarkWithHeap);
         *(this as *mut *const rt::Table) = &raw const Allocate_Tiny_Benchmark_VTABLE.0.0.slots as *const rt::Table;
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"Allocate/Tiny".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"Allocate/Tiny".as_ptr(), rt::zeroed!(allocator<i8>));
             Benchmark::SetName(this as *mut Benchmark, t_1.live());
         }
     }
@@ -163,8 +163,8 @@ impl Allocate_Large_Benchmark {
         BenchmarkWithHeap::ctor(this as *mut BenchmarkWithHeap);
         *(this as *mut *const rt::Table) = &raw const Allocate_Large_Benchmark_VTABLE.0.0.slots as *const rt::Table;
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"Allocate/Large".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"Allocate/Large".as_ptr(), rt::zeroed!(allocator<i8>));
             Benchmark::SetName(this as *mut Benchmark, t_1.live());
         }
     }

@@ -31,7 +31,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_ElementOfImplCorpusType, vector_MemoryRange, vector_ReadOnlyPage_ptr};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::{ClearFreedMemoryModeTag, HeapObjectSizeTag};
 use crate::src::base::address_region::AddressRegion;
@@ -1047,11 +1047,11 @@ pub static SpacesTest_CompactionSpaceMerge_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_SpacesTest_CompactionSpaceMerge_Test_test_info_() {
     *SpacesTest_CompactionSpaceMerge_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1409);
-        string::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompactionSpaceMerge".as_ptr(),
@@ -1061,7 +1061,7 @@ pub unsafe fn start_SpacesTest_CompactionSpaceMerge_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1204,7 +1204,7 @@ impl SpacesTest_WriteBarriers_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_4, Message);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = t_4.live() as *const Message;
@@ -1217,7 +1217,7 @@ impl SpacesTest_WriteBarriers_Test {
                                 _of: std::marker::PhantomData,
                             },
                             416,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_7.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1299,7 +1299,7 @@ impl SpacesTest_WriteBarriers_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_11, Message);
-                        rt::temp!(t_14, string);
+                        rt::temp!(t_14, basic_string<i8>);
                         rt::temp!(t_13, AssertHelper);
                         Message::ctor(t_11.p());
                         let a_12 = t_11.live() as *const Message;
@@ -1312,7 +1312,7 @@ impl SpacesTest_WriteBarriers_Test {
                                 _of: std::marker::PhantomData,
                             },
                             432,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_14.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1337,7 +1337,7 @@ impl SpacesTest_WriteBarriers_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_15, Message);
-                        rt::temp!(t_18, string);
+                        rt::temp!(t_18, basic_string<i8>);
                         rt::temp!(t_17, AssertHelper);
                         Message::ctor(t_15.p());
                         let a_16 = t_15.live() as *const Message;
@@ -1350,7 +1350,7 @@ impl SpacesTest_WriteBarriers_Test {
                                 _of: std::marker::PhantomData,
                             },
                             434,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_18.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1375,7 +1375,7 @@ impl SpacesTest_WriteBarriers_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_19, Message);
-                        rt::temp!(t_22, string);
+                        rt::temp!(t_22, basic_string<i8>);
                         rt::temp!(t_21, AssertHelper);
                         Message::ctor(t_19.p());
                         let a_20 = t_19.live() as *const Message;
@@ -1388,7 +1388,7 @@ impl SpacesTest_WriteBarriers_Test {
                                 _of: std::marker::PhantomData,
                             },
                             436,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_22.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1413,7 +1413,7 @@ impl SpacesTest_WriteBarriers_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_23, Message);
-                        rt::temp!(t_26, string);
+                        rt::temp!(t_26, basic_string<i8>);
                         rt::temp!(t_25, AssertHelper);
                         Message::ctor(t_23.p());
                         let a_24 = t_23.live() as *const Message;
@@ -1426,7 +1426,7 @@ impl SpacesTest_WriteBarriers_Test {
                                 _of: std::marker::PhantomData,
                             },
                             439,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_26.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1451,7 +1451,7 @@ impl SpacesTest_WriteBarriers_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_27, Message);
-                        rt::temp!(t_30, string);
+                        rt::temp!(t_30, basic_string<i8>);
                         rt::temp!(t_29, AssertHelper);
                         Message::ctor(t_27.p());
                         let a_28 = t_27.live() as *const Message;
@@ -1464,7 +1464,7 @@ impl SpacesTest_WriteBarriers_Test {
                                 _of: std::marker::PhantomData,
                             },
                             441,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_30.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1489,7 +1489,7 @@ impl SpacesTest_WriteBarriers_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_31, Message);
-                        rt::temp!(t_34, string);
+                        rt::temp!(t_34, basic_string<i8>);
                         rt::temp!(t_33, AssertHelper);
                         Message::ctor(t_31.p());
                         let a_32 = t_31.live() as *const Message;
@@ -1502,7 +1502,7 @@ impl SpacesTest_WriteBarriers_Test {
                                 _of: std::marker::PhantomData,
                             },
                             443,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_34.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1527,7 +1527,7 @@ impl SpacesTest_WriteBarriers_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_35, Message);
-                        rt::temp!(t_38, string);
+                        rt::temp!(t_38, basic_string<i8>);
                         rt::temp!(t_37, AssertHelper);
                         Message::ctor(t_35.p());
                         let a_36 = t_35.live() as *const Message;
@@ -1540,7 +1540,7 @@ impl SpacesTest_WriteBarriers_Test {
                                 _of: std::marker::PhantomData,
                             },
                             446,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_38.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1565,7 +1565,7 @@ impl SpacesTest_WriteBarriers_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_39, Message);
-                        rt::temp!(t_42, string);
+                        rt::temp!(t_42, basic_string<i8>);
                         rt::temp!(t_41, AssertHelper);
                         Message::ctor(t_39.p());
                         let a_40 = t_39.live() as *const Message;
@@ -1578,7 +1578,7 @@ impl SpacesTest_WriteBarriers_Test {
                                 _of: std::marker::PhantomData,
                             },
                             448,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_42.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1603,7 +1603,7 @@ impl SpacesTest_WriteBarriers_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_43, Message);
-                        rt::temp!(t_46, string);
+                        rt::temp!(t_46, basic_string<i8>);
                         rt::temp!(t_45, AssertHelper);
                         Message::ctor(t_43.p());
                         let a_44 = t_43.live() as *const Message;
@@ -1616,7 +1616,7 @@ impl SpacesTest_WriteBarriers_Test {
                                 _of: std::marker::PhantomData,
                             },
                             450,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_46.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1640,11 +1640,11 @@ pub static SpacesTest_WriteBarriers_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_SpacesTest_WriteBarriers_Test_test_info_() {
     *SpacesTest_WriteBarriers_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5f0b);
-        string::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WriteBarriers".as_ptr(),
@@ -1654,7 +1654,7 @@ pub unsafe fn start_SpacesTest_WriteBarriers_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1858,11 +1858,11 @@ pub static SpacesTest_CodeRangeAddressReuse_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_SpacesTest_CodeRangeAddressReuse_Test_test_info_() {
     *SpacesTest_CodeRangeAddressReuse_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1d5f);
-        string::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CodeRangeAddressReuse".as_ptr(),
@@ -1872,7 +1872,7 @@ pub unsafe fn start_SpacesTest_CodeRangeAddressReuse_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2188,11 +2188,11 @@ pub static SpacesTest_FreeListSelectFreeListCategoryType_Test_test_info_: rt::La
 
 pub unsafe fn start_SpacesTest_FreeListSelectFreeListCategoryType_Test_test_info_() {
     *SpacesTest_FreeListSelectFreeListCategoryType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ae16);
-        string::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FreeListSelectFreeListCategoryType".as_ptr(),
@@ -2202,7 +2202,7 @@ pub unsafe fn start_SpacesTest_FreeListSelectFreeListCategoryType_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2342,7 +2342,7 @@ impl SpacesTest_FreeListSelectFastAllocationFreeListCategoryType_Test {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t_1, Message);
-                                    rt::temp!(t_4, string);
+                                    rt::temp!(t_4, basic_string<i8>);
                                     rt::temp!(t_3, AssertHelper);
                                     Message::ctor(t_1.p());
                                     let a_2 = t_1.live() as *const Message;
@@ -2355,7 +2355,7 @@ impl SpacesTest_FreeListSelectFastAllocationFreeListCategoryType_Test {
                                             _of: std::marker::PhantomData,
                                         },
                                         563,
-                                        string::to_string_view({
+                                        <basic_string<i8>>::to_string_view({
                                             GetBoolAssertionFailureMessage(
                                                 t_4.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -2474,11 +2474,11 @@ pub static SpacesTest_FreeListSelectFastAllocationFreeListCategoryType_Test_test
 
 pub unsafe fn start_SpacesTest_FreeListSelectFastAllocationFreeListCategoryType_Test_test_info_() {
     *SpacesTest_FreeListSelectFastAllocationFreeListCategoryType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7521);
-        string::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FreeListSelectFastAllocationFreeListCategoryType".as_ptr(),
@@ -2488,7 +2488,7 @@ pub unsafe fn start_SpacesTest_FreeListSelectFastAllocationFreeListCategoryType_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2645,11 +2645,11 @@ pub static SpacesTest_AllocationObserver_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_SpacesTest_AllocationObserver_Test_test_info_() {
     *SpacesTest_AllocationObserver_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c24);
-        string::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocationObserver".as_ptr(),
@@ -2659,7 +2659,7 @@ pub unsafe fn start_SpacesTest_AllocationObserver_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2799,11 +2799,11 @@ pub static SpacesTest_InlineAllocationObserverCadence_Test_test_info_: rt::Late<
 
 pub unsafe fn start_SpacesTest_InlineAllocationObserverCadence_Test_test_info_() {
     *SpacesTest_InlineAllocationObserverCadence_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_63fb);
-        string::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InlineAllocationObserverCadence".as_ptr(),
@@ -2813,7 +2813,7 @@ pub unsafe fn start_SpacesTest_InlineAllocationObserverCadence_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3084,11 +3084,11 @@ pub static SpacesTest_TrustedSpaceNullPage_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_SpacesTest_TrustedSpaceNullPage_Test_test_info_() {
     *SpacesTest_TrustedSpaceNullPage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8319);
-        string::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TrustedSpaceNullPage".as_ptr(),
@@ -3098,7 +3098,7 @@ pub unsafe fn start_SpacesTest_TrustedSpaceNullPage_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3232,11 +3232,11 @@ pub static SpacesTest_MutablePage_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_SpacesTest_MutablePage_Test_test_info_() {
     *SpacesTest_MutablePage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b485);
-        string::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MutablePage".as_ptr(),
@@ -3246,7 +3246,7 @@ pub unsafe fn start_SpacesTest_MutablePage_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3438,11 +3438,11 @@ pub static SpacesTest_MemoryAllocator_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_SpacesTest_MemoryAllocator_Test_test_info_() {
     *SpacesTest_MemoryAllocator_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0d07);
-        string::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MemoryAllocator".as_ptr(),
@@ -3452,7 +3452,7 @@ pub unsafe fn start_SpacesTest_MemoryAllocator_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3628,11 +3628,11 @@ pub static SpacesTest_ComputeDiscardMemoryAreas_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_SpacesTest_ComputeDiscardMemoryAreas_Test_test_info_() {
     *SpacesTest_ComputeDiscardMemoryAreas_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_f187_df187);
-            string::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ComputeDiscardMemoryAreas".as_ptr(),
@@ -3642,7 +3642,7 @@ pub unsafe fn start_SpacesTest_ComputeDiscardMemoryAreas_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3792,11 +3792,11 @@ pub static SpacesTest_SemiSpaceNewSpace_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_SpacesTest_SemiSpaceNewSpace_Test_test_info_() {
     *SpacesTest_SemiSpaceNewSpace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c279);
-        string::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SemiSpaceNewSpace".as_ptr(),
@@ -3806,7 +3806,7 @@ pub unsafe fn start_SpacesTest_SemiSpaceNewSpace_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3957,11 +3957,11 @@ pub static SpacesTest_PagedNewSpace_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_SpacesTest_PagedNewSpace_Test_test_info_() {
     *SpacesTest_PagedNewSpace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d3aa);
-        string::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PagedNewSpace".as_ptr(),
@@ -3971,7 +3971,7 @@ pub unsafe fn start_SpacesTest_PagedNewSpace_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4111,11 +4111,11 @@ pub static SpacesTestWithSmallHeap_OldSpace_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_SpacesTestWithSmallHeap_OldSpace_Test_test_info_() {
     *SpacesTestWithSmallHeap_OldSpace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2ce2);
-        string::ctor_0(t_1.p(), c"SpacesTestWithSmallHeap".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpacesTestWithSmallHeap".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OldSpace".as_ptr(),
@@ -4125,7 +4125,7 @@ pub unsafe fn start_SpacesTestWithSmallHeap_OldSpace_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4218,7 +4218,7 @@ impl SpacesTestWithSmallHeap_OldLargeObjectSpace_Test {
         // Handles must not outlive the detached space they point into.
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let lo_size = NormalPage::kPageSize;
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).fixed_double_array_map(),
         );
         let mut successful_allocations: usize = 0;
@@ -4280,11 +4280,11 @@ pub static SpacesTestWithSmallHeap_OldLargeObjectSpace_Test_test_info_: rt::Late
 
 pub unsafe fn start_SpacesTestWithSmallHeap_OldLargeObjectSpace_Test_test_info_() {
     *SpacesTestWithSmallHeap_OldLargeObjectSpace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_356b);
-        string::ctor_0(t_1.p(), c"SpacesTestWithSmallHeap".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpacesTestWithSmallHeap".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OldLargeObjectSpace".as_ptr(),
@@ -4294,7 +4294,7 @@ pub unsafe fn start_SpacesTestWithSmallHeap_OldLargeObjectSpace_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4468,11 +4468,11 @@ pub static SpacesTest_SizeOfInitialHeap_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_SpacesTest_SizeOfInitialHeap_Test_test_info_() {
     *SpacesTest_SizeOfInitialHeap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a92a_5a92a);
-        string::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SizeOfInitialHeap".as_ptr(),
@@ -4482,7 +4482,7 @@ pub unsafe fn start_SpacesTest_SizeOfInitialHeap_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4656,11 +4656,11 @@ pub static SpacesTest_Regress777177_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_SpacesTest_Regress777177_Test_test_info_() {
     *SpacesTest_Regress777177_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_abfc_1abfc);
-        string::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regress777177".as_ptr(),
@@ -4670,7 +4670,7 @@ pub unsafe fn start_SpacesTest_Regress777177_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4829,11 +4829,11 @@ pub static SpacesTest_Regress791582_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_SpacesTest_Regress791582_Test_test_info_() {
     *SpacesTest_Regress791582_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9c54);
-        string::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regress791582".as_ptr(),
@@ -4843,7 +4843,7 @@ pub unsafe fn start_SpacesTest_Regress791582_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4957,11 +4957,11 @@ pub static SpacesTest_NoMemoryForNewPage_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_SpacesTest_NoMemoryForNewPage_Test_test_info_() {
     *SpacesTest_NoMemoryForNewPage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_07f1);
-        string::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoMemoryForNewPage".as_ptr(),
@@ -4971,7 +4971,7 @@ pub unsafe fn start_SpacesTest_NoMemoryForNewPage_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5101,11 +5101,11 @@ pub static SpacesTest_ReadOnlySpaceMetrics_OnePage_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_SpacesTest_ReadOnlySpaceMetrics_OnePage_Test_test_info_() {
     *SpacesTest_ReadOnlySpaceMetrics_OnePage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_be3c);
-        string::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadOnlySpaceMetrics_OnePage".as_ptr(),
@@ -5115,7 +5115,7 @@ pub unsafe fn start_SpacesTest_ReadOnlySpaceMetrics_OnePage_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5261,11 +5261,11 @@ pub static SpacesTest_ReadOnlySpaceMetrics_AlignedAllocations_Test_test_info_: r
 
 pub unsafe fn start_SpacesTest_ReadOnlySpaceMetrics_AlignedAllocations_Test_test_info_() {
     *SpacesTest_ReadOnlySpaceMetrics_AlignedAllocations_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0a48);
-        string::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadOnlySpaceMetrics_AlignedAllocations".as_ptr(),
@@ -5275,7 +5275,7 @@ pub unsafe fn start_SpacesTest_ReadOnlySpaceMetrics_AlignedAllocations_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5422,11 +5422,11 @@ pub static SpacesTest_ReadOnlySpaceMetrics_TwoPages_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_SpacesTest_ReadOnlySpaceMetrics_TwoPages_Test_test_info_() {
     *SpacesTest_ReadOnlySpaceMetrics_TwoPages_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ba53);
-        string::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadOnlySpaceMetrics_TwoPages".as_ptr(),
@@ -5436,7 +5436,7 @@ pub unsafe fn start_SpacesTest_ReadOnlySpaceMetrics_TwoPages_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5572,11 +5572,11 @@ pub static SpacesTest_EagerDiscardingInCollectAllAvailableGarbage_Test_test_info
 
 pub unsafe fn start_SpacesTest_EagerDiscardingInCollectAllAvailableGarbage_Test_test_info_() {
     *SpacesTest_EagerDiscardingInCollectAllAvailableGarbage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_683c);
-        string::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SpacesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EagerDiscardingInCollectAllAvailableGarbage".as_ptr(),
@@ -5586,7 +5586,7 @@ pub unsafe fn start_SpacesTest_EagerDiscardingInCollectAllAvailableGarbage_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/spaces-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

@@ -9,39 +9,35 @@
 //
 // From third_party/libc++/src/include/__memory/allocator_traits.h
 
-use crate::lib::__hash_table::__hash_node_e5e0;
-use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::allocator::{allocator, allocator_9bfc};
 use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_d2f5};
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_Block_484a5, unique_ptr_CodeAssemblerLabel, unique_ptr_Handler};
-use crate::lib::__utility::pair::pair;
+use crate::lib::__utility::pair::pair_const_string_757d;
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::list::__list_node;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::src::builtins::builtins_array_gen::ArrayBuiltinsAssembler;
 use crate::src::builtins::copies::lib::__memory::construct_at::{
     __construct_at_1077, __construct_at_c118, __destroy_at_6941, __destroy_at_CodeAssemblerLabel,
     __destroy_at_unique_ptr_Block, __destroy_at_unique_ptr_CodeAssemblerLabel, __destroy_at_unique_ptr_Handler,
 };
-use crate::src::builtins::profile_data_reader::ProfileDataFromFileInternal;
 use crate::src::compiler::code_assembler::CodeAssemblerLabel;
 
-impl allocator_traits<allocator<__hash_node_e5e0>> {
+impl allocator_traits<allocator_9bfc> {
     #[inline]
     pub unsafe fn construct_1cc8(
-        p1: allocator<__hash_node_e5e0>,
-        __p: *mut pair<string, ProfileDataFromFileInternal>,
+        p1: allocator_9bfc,
+        __p: *mut pair_const_string_757d,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_39ed7<*const string>,
+        __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
         __args_5: __Cr_tuple_ae173,
     ) {
         __construct_at_1077(__p, __args, __args_4, __args_5);
     }
 
     #[inline]
-    pub unsafe fn destroy_2546(p1: allocator<__hash_node_e5e0>, __p: *mut pair<string, ProfileDataFromFileInternal>) {
-        __destroy_at_6941(__p);
-    }
+    pub unsafe fn destroy_2546(p1: allocator_9bfc, __p: *mut pair_const_string_757d) { __destroy_at_6941(__p); }
 }
 
 impl allocator_traits_d2f5 {

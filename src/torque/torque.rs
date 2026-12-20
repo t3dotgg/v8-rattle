@@ -9,7 +9,9 @@ use crate::imports::cerr;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_SourceFileMap_0};
 use crate::lib::__vector::vector::{vector_TorqueMessage, vector_string};
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
+use crate::lib::string::{
+    basic_string, op_eq_i8_char_traits_i8_allocator_i8, op_eq_i8_char_traits_i8_allocator_i8_string_ref,
+};
 use crate::src::base::contextual::ContextualVariable_Scope;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::OS;
@@ -17,14 +19,14 @@ use crate::src::torque::source_positions::{PositionAsString, SourceFileMap, Sour
 use crate::src::torque::torque_compiler::{CompileTorque_vector_string_ref, TorqueCompilerOptions, TorqueCompilerResult};
 use crate::src::torque::utils::{StringEndsWith, TorqueMessage_Kind, torque_message_kind};
 
-pub unsafe fn ErrorPrefixFor(ret: *mut string, kind: TorqueMessage_Kind) {
+pub unsafe fn ErrorPrefixFor(ret: *mut basic_string<i8>, kind: TorqueMessage_Kind) {
     match kind {
         torque_message_kind::kError => {
-            string::ctor_0(ret, c"Torque Error".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"Torque Error".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         torque_message_kind::kLint => {
-            string::ctor_0(ret, c"Lint error".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"Lint error".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         _ => {}
@@ -44,18 +46,18 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
     while i < argc {
         {
             // Check for options
-            rt::local!(argument, string);
-            string::ctor_0(argument, *argv.offset(i as isize), rt::zeroed!(allocator<i8>));
+            rt::local!(argument, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(argument, *argv.offset(i as isize), rt::zeroed!(allocator<i8>));
             let _argument = rt::guard(argument);
             if op_eq_i8_char_traits_i8_allocator_i8(argument, c"-o".as_ptr()) {
                 i = i.wrapping_add(1);
-                string::op_assign_i8_ptr(&raw mut (*options).output_directory, *argv.offset(i as isize));
+                <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*options).output_directory, *argv.offset(i as isize));
             } else if op_eq_i8_char_traits_i8_allocator_i8(argument, c"-v8-root".as_ptr()) {
                 i = i.wrapping_add(1);
                 {
-                    rt::temp!(t_1, string);
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).v8_root, {
-                        string::ctor_0(t_1.p(), *argv.offset(i as isize), rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_1, basic_string<i8>);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*options).v8_root, {
+                        <basic_string<i8>>::ctor_0(t_1.p(), *argv.offset(i as isize), rt::zeroed!(allocator<i8>));
                         t_1.live()
                     });
                 }
@@ -64,10 +66,13 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
                 OS::Abort();
             } else if op_eq_i8_char_traits_i8_allocator_i8(argument, c"-layout-json".as_ptr()) {
                 i = i.wrapping_add(1);
-                string::op_assign_i8_ptr(&raw mut (*options).layout_json_path, *argv.offset(i as isize));
+                <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*options).layout_json_path, *argv.offset(i as isize));
             } else if op_eq_i8_char_traits_i8_allocator_i8(argument, c"-layout-positions".as_ptr()) {
                 i = i.wrapping_add(1);
-                string::op_assign_i8_ptr(&raw mut (*options).layout_positions_path, *argv.offset(i as isize));
+                <basic_string<i8>>::op_assign_i8_ptr(
+                    &raw mut (*options).layout_positions_path,
+                    *argv.offset(i as isize),
+                );
             } else if op_eq_i8_char_traits_i8_allocator_i8(argument, c"-use-cpp-layouts".as_ptr()) {
                 (*options).use_cpp_layouts = true;
             } else if op_eq_i8_char_traits_i8_allocator_i8(argument, c"-annotate-ir".as_ptr()) {
@@ -85,9 +90,9 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
             {
                 i = i.wrapping_add(1);
                 {
-                    rt::temp!(t_2, string);
-                    string::__Cr_op_assign_string_ref_7549b(&raw mut (*options).kythe_default_corpus, {
-                        string::ctor_0(t_2.p(), *argv.offset(i as isize), rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_2, basic_string<i8>);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*options).kythe_default_corpus, {
+                        <basic_string<i8>>::ctor_0(t_2.p(), *argv.offset(i as isize), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     });
                 }
@@ -95,15 +100,15 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
                 // Strip the v8-root in case it is a prefix of the file path itself.
                 // This is used when building in Google3.
                 if {
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_3, basic_string<i8>);
                     (*options).strip_v8_root
                         && op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                             {
-                                string::__Cr_substr_usize_usize_const_bd081(
+                                <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
                                     t_3.p(),
                                     argument,
                                     0,
-                                    string::__Cr_size_const_a6eef(&raw const (*options).v8_root),
+                                    <basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*options).v8_root),
                                 );
                                 t_3.live()
                             },
@@ -111,12 +116,13 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
                         )
                 } {
                     {
-                        rt::temp!(t_4, string);
-                        string::__Cr_op_assign_string_ref_7549b(argument, {
-                            string::__Cr_substr_usize_usize_const_bd081(
+                        rt::temp!(t_4, basic_string<i8>);
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(argument, {
+                            <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
                                 t_4.p(),
                                 argument,
-                                string::__Cr_size_const_a6eef(&raw const (*options).v8_root).wrapping_add(1),
+                                <basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*options).v8_root)
+                                    .wrapping_add(1),
                                 usize::MAX,
                             );
                             t_4.live()
@@ -126,9 +132,9 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
                 // Otherwise it's a .tq file. Remember it for compilation.
                 vector_string::__Cr_emplace_back_string_string_ref_1091_b6829(&raw mut files, argument);
                 if {
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     !StringEndsWith(vector_string::back(&raw mut files), {
-                        string::ctor_0(t_5.p(), c".tq".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_5.p(), c".tq".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     })
                 } {
@@ -170,7 +176,7 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
     ) {
         if __Cr_optional_15d95::<SourcePosition>::__Cr_to_bool_const_7821f(&raw const (*message).position) {
             {
-                rt::temp!(t_7, string);
+                rt::temp!(t_7, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(cerr.p(), {
                         PositionAsString(
@@ -186,7 +192,7 @@ pub unsafe fn WrappedMain(argc: i32, argv: *mut *const i8) -> i32 {
             }
         }
         {
-            rt::temp!(t_8, string);
+            rt::temp!(t_8, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(

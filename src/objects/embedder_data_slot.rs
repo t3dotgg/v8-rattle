@@ -8,7 +8,7 @@ use crate::include::cppgc::allocation::MakeGarbageCollected_3b84;
 use crate::include::v8_cppgc::CppHeap;
 use crate::include::v8_internal::{
     ExternalPointerTag, TagRange, kFirstEmbedderDataTag, kHeapObjectTag, kLastEmbedderDataTag, kNullAddress,
-    kNullCppHeapPointerHandle,
+    kNullCppHeapPointerHandle, kSmiShiftSize,
 };
 use crate::include::v8_sandbox::CppHeapPointerTag;
 use crate::include::v8_source_location::SourceLocation;
@@ -16,7 +16,7 @@ use crate::src::base::atomic_utils::AsAtomicImpl;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::memory::base_ReadUnalignedValue_usize_28_77a81;
 use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
-use crate::src::common::globals::kTaggedSize;
+use crate::src::common::globals::{kInt32Size, kTaggedSize};
 use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
 use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::DirectHandle;
@@ -28,7 +28,7 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
 use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
-use crate::src::objects::slots::{CppHeapPointerSlot, SlotBase_EmbedderDataSlot_usize_4};
+use crate::src::objects::slots::{CppHeapPointerSlot, SlotBase};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
 use crate::src::objects::union::Union_JSObject_bc8a;
@@ -43,11 +43,11 @@ impl EmbedderDataSlot {
 
     #[inline(always)]
     pub unsafe fn new_Tagged_EmbedderDataArray(
-        array: internal_Tagged_c3d49<EmbedderDataArray, Tagged_HeapObject>,
+        array: internal_Tagged_c3d49<EmbedderDataArray>,
         entry_index: i32,
     ) -> Self {
         Self {
-            base: SlotBase_EmbedderDataSlot_usize_4::new(
+            base: <SlotBase<Self, usize>>::new(
                 HeapObject::ptr(array.op_arrow() as *const HeapObject)
                     .wrapping_add(EmbedderDataArray::OffsetOfElementAt(entry_index) as usize)
                     .wrapping_sub(kHeapObjectTag as usize),
@@ -56,9 +56,9 @@ impl EmbedderDataSlot {
     }
 
     #[inline(always)]
-    pub unsafe fn new(object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>, embedder_field_index: i32) -> Self {
+    pub unsafe fn new(object: internal_Tagged_c3d49<JSObject>, embedder_field_index: i32) -> Self {
         Self {
-            base: SlotBase_EmbedderDataSlot_usize_4::new(
+            base: <SlotBase<Self, usize>>::new(
                 HeapObject::ptr(object.op_arrow() as *const HeapObject)
                     .wrapping_add(JSObject::GetEmbedderFieldOffset(object.op_arrow(), embedder_field_index) as usize)
                     .wrapping_sub(kHeapObjectTag as usize),
@@ -93,7 +93,7 @@ impl EmbedderDataSlot {
     /// functions also has the target object parameter.
     #[inline(always)]
     pub unsafe fn store_tagged_Tagged_EmbedderDataArray(
-        array: internal_Tagged_c3d49<EmbedderDataArray, Tagged_HeapObject>,
+        array: internal_Tagged_c3d49<EmbedderDataArray>,
         entry_index: i32,
         value: Tagged_Object,
     ) {
@@ -120,7 +120,7 @@ impl EmbedderDataSlot {
 
     #[inline(always)]
     pub unsafe fn store_tagged(
-        object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        object: internal_Tagged_c3d49<JSObject>,
         embedder_field_index: i32,
         value: Tagged_Object,
     ) {
@@ -393,6 +393,8 @@ impl EmbedderDataSlot {
         value: usize,
         no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) {
+        const { assert!(kSmiShiftSize == 0) };
+        const { assert!(kTaggedSize == kInt32Size) };
         // We have to do two 32-bit stores here because
         // 1) tagged part modifications must be atomic to be properly synchronized
         //    with the concurrent marker.
@@ -462,7 +464,7 @@ impl EmbedderDataSlotWrapper {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EmbedderDataSlot {
-    pub base: SlotBase_EmbedderDataSlot_usize_4,
+    pub base: SlotBase<EmbedderDataSlot, usize>,
 }
 
 impl EmbedderDataSlot {

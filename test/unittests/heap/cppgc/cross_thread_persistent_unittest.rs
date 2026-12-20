@@ -15,7 +15,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_22d2, unique_ptr_66ad, unique_ptr_e168};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::platform::platform::{Thread, Thread_Options};
 use crate::test_::unittests::copies::include::cppgc::allocation::cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_e5059;
@@ -264,7 +264,7 @@ impl CrossThreadPersistentTest_RetainStronglyOnDifferentThread_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_3, Message);
-                        rt::temp!(t_6, string);
+                        rt::temp!(t_6, basic_string<i8>);
                         rt::temp!(t_5, AssertHelper);
                         Message::ctor(t_3.p());
                         let a_4 = t_3.live() as *const Message;
@@ -278,7 +278,7 @@ impl CrossThreadPersistentTest_RetainStronglyOnDifferentThread_Test {
                                 _of: std::marker::PhantomData,
                             },
                             50,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_6.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -414,11 +414,11 @@ pub static CrossThreadPersistentTest_RetainStronglyOnDifferentThread_Test_test_i
 
 pub unsafe fn start_CrossThreadPersistentTest_RetainStronglyOnDifferentThread_Test_test_info_() {
     *CrossThreadPersistentTest_RetainStronglyOnDifferentThread_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_22d2);
-        string::ctor_0(t_1.p(), c"CrossThreadPersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CrossThreadPersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RetainStronglyOnDifferentThread".as_ptr(),
@@ -428,7 +428,7 @@ pub unsafe fn start_CrossThreadPersistentTest_RetainStronglyOnDifferentThread_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -589,7 +589,7 @@ impl CrossThreadPersistentTest_RetainWeaklyOnDifferentThread_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_3, Message);
-                        rt::temp!(t_6, string);
+                        rt::temp!(t_6, basic_string<i8>);
                         rt::temp!(t_5, AssertHelper);
                         Message::ctor(t_3.p());
                         let a_4 = t_3.live() as *const Message;
@@ -603,7 +603,7 @@ impl CrossThreadPersistentTest_RetainWeaklyOnDifferentThread_Test {
                                 _of: std::marker::PhantomData,
                             },
                             73,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_6.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -629,7 +629,7 @@ impl CrossThreadPersistentTest_RetainWeaklyOnDifferentThread_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_7, Message);
-                        rt::temp!(t_10, string);
+                        rt::temp!(t_10, basic_string<i8>);
                         rt::temp!(t_9, AssertHelper);
                         Message::ctor(t_7.p());
                         let a_8 = t_7.live() as *const Message;
@@ -643,7 +643,7 @@ impl CrossThreadPersistentTest_RetainWeaklyOnDifferentThread_Test {
                                 _of: std::marker::PhantomData,
                             },
                             74,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_10.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -756,7 +756,7 @@ impl CrossThreadPersistentTest_RetainWeaklyOnDifferentThread_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_20, Message);
-                    rt::temp!(t_23, string);
+                    rt::temp!(t_23, basic_string<i8>);
                     rt::temp!(t_22, AssertHelper);
                     Message::ctor(t_20.p());
                     let a_21 = t_20.live() as *const Message;
@@ -769,7 +769,7 @@ impl CrossThreadPersistentTest_RetainWeaklyOnDifferentThread_Test {
                             _of: std::marker::PhantomData,
                         },
                         84,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_23.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -792,11 +792,11 @@ pub static CrossThreadPersistentTest_RetainWeaklyOnDifferentThread_Test_test_inf
 
 pub unsafe fn start_CrossThreadPersistentTest_RetainWeaklyOnDifferentThread_Test_test_info_() {
     *CrossThreadPersistentTest_RetainWeaklyOnDifferentThread_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_66ad);
-        string::ctor_0(t_1.p(), c"CrossThreadPersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CrossThreadPersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RetainWeaklyOnDifferentThread".as_ptr(),
@@ -806,7 +806,7 @@ pub unsafe fn start_CrossThreadPersistentTest_RetainWeaklyOnDifferentThread_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -948,7 +948,7 @@ impl CrossThreadPersistentTest_DestroyRacingWithGC_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -961,7 +961,7 @@ impl CrossThreadPersistentTest_DestroyRacingWithGC_Test {
                             _of: std::marker::PhantomData,
                         },
                         93,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -990,7 +990,7 @@ impl CrossThreadPersistentTest_DestroyRacingWithGC_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1003,7 +1003,7 @@ impl CrossThreadPersistentTest_DestroyRacingWithGC_Test {
                             _of: std::marker::PhantomData,
                         },
                         97,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1025,11 +1025,11 @@ pub static CrossThreadPersistentTest_DestroyRacingWithGC_Test_test_info_: rt::La
 
 pub unsafe fn start_CrossThreadPersistentTest_DestroyRacingWithGC_Test_test_info_() {
     *CrossThreadPersistentTest_DestroyRacingWithGC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e168);
-        string::ctor_0(t_1.p(), c"CrossThreadPersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CrossThreadPersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DestroyRacingWithGC".as_ptr(),
@@ -1039,7 +1039,7 @@ pub unsafe fn start_CrossThreadPersistentTest_DestroyRacingWithGC_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/cross-thread-persistent-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

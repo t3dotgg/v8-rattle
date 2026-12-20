@@ -355,8 +355,8 @@ struct Line {
 
 /// The symbol of a function's part that isn't its first.
 fn part_symbol(of: Symbol, part: usize) -> Symbol {
-    // The linker takes what has the same id as one item, so it keeps the cold part with the function.
-    let id = if part == COLD { of.id } else { (of.id ^ part as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) };
+    // The linker takes what has the same id as one item, so it keeps the cold part with the function. A thunk with code of its own has its function's id.
+    let id = if part == COLD && of.kind == FUNCTION { of.id } else { (of.id ^ part as u64 ^ (of.kind as u64) << 8).wrapping_mul(0x9E37_79B9_7F4A_7C15) };
     Symbol { kind: STATIC, more: 0, id }
 }
 

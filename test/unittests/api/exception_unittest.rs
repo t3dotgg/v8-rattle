@@ -34,8 +34,8 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string,
-    strstr_i8_ptr_i8_ptr_f5909,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, strstr_i8_ptr_i8_ptr_f5909,
 };
 use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::ValidateCallbackInfo_Value;
@@ -47,7 +47,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     GetTypeId_APIExceptionTest, GetTypeId_TryCatchNestedTest,
 };
-use crate::test_::unittests::test_utils::{WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::TestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -67,7 +67,7 @@ use crate::third_party::libc__::src::src::string::to_string_i32;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct APIExceptionTest {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -100,18 +100,12 @@ pub static APIExceptionTest_VTABLE: rt::Const<(rt::VTable<APIExceptionTest_vtabl
 impl APIExceptionTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const APIExceptionTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 
     #[inline]
     pub unsafe fn CEvaluate(info: *const FunctionCallbackInfo<Value>) {
@@ -119,7 +113,7 @@ impl APIExceptionTest {
         let _scope = rt::scoped(HandleScope::new(FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
         >(info)));
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS_Isolate_ptr_Local_String_(
+        TestWithIsolate::TryRunJS_Isolate_ptr_Local_String_(
             FunctionCallbackInfo::<Value>::GetIsolate::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
             >(info),
@@ -158,7 +152,7 @@ impl APIExceptionTest {
             >(info),
         );
         let _try_catch = rt::guard(try_catch);
-        let result = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS_Isolate_ptr_Local_String_(
+        let result = TestWithIsolate::TryRunJS_Isolate_ptr_Local_String_(
             FunctionCallbackInfo::<Value>::GetIsolate::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
             >(info),
@@ -261,25 +255,16 @@ impl APIExceptionTest_ExceptionMessageDoesNotKeepContextAlive_Test {
         rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
         DisableConservativeStackScanningScopeForTesting::ctor(
             no_stack_scanning,
-            crate::src::execution::isolate::Isolate::heap(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            ),
+            crate::src::execution::isolate::Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
         let _no_stack_scanning = rt::guard(no_stack_scanning);
         let _expose_gc = rt::scoped(ScopedExposeGc::new());
         let mut weak_context = Persistent::<Context>::new();
         let _weak_context = rt::guard(&raw mut weak_context);
         {
-            let _handle_scope =
-                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )));
+            let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
             let context = Context::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 std::ptr::null_mut::<ExtensionConfiguration>(),
                 MaybeLocal::<ObjectTemplate>::new(),
                 MaybeLocal::<Value>::new(),
@@ -290,9 +275,7 @@ impl APIExceptionTest_ExceptionMessageDoesNotKeepContextAlive_Test {
             );
             PersistentBase::<Context>::v8_Reset_Isolate_ptr_T_465_379b9(
                 &raw mut weak_context.base,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw const context,
             );
             PersistentBase::<Context>::SetWeak(&raw mut weak_context.base);
@@ -300,28 +283,17 @@ impl APIExceptionTest_ExceptionMessageDoesNotKeepContextAlive_Test {
             Context_Scope::ctor(context_scope, context);
             let _context_scope = rt::guard(context_scope);
             rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(
-                try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _try_catch = rt::guard(try_catch);
             Isolate::ThrowException(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                Local::<Value>::new_T_373::<Primitive>(Undefined(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(
+                    this as *const TestWithIsolate,
                 ))),
             );
         }
         Isolate::RequestGarbageCollectionForTesting(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Isolate::kFullGarbageCollection,
         );
         {
@@ -333,7 +305,7 @@ impl APIExceptionTest_ExceptionMessageDoesNotKeepContextAlive_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -346,7 +318,7 @@ impl APIExceptionTest_ExceptionMessageDoesNotKeepContextAlive_Test {
                             _of: std::marker::PhantomData,
                         },
                         79,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -369,11 +341,11 @@ pub static APIExceptionTest_ExceptionMessageDoesNotKeepContextAlive_Test_test_in
 
 pub unsafe fn start_APIExceptionTest_ExceptionMessageDoesNotKeepContextAlive_Test_test_info_() {
     *APIExceptionTest_ExceptionMessageDoesNotKeepContextAlive_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_81fc);
-        string::ctor_0(t_1.p(), c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExceptionMessageDoesNotKeepContextAlive".as_ptr(),
@@ -383,7 +355,7 @@ pub unsafe fn start_APIExceptionTest_ExceptionMessageDoesNotKeepContextAlive_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/exception-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -464,13 +436,9 @@ impl APIExceptionTest_TryCatchCustomException_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -483,15 +451,10 @@ impl APIExceptionTest_TryCatchCustomException_Test {
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::TryRunJS(
+            this as *mut TestWithIsolate,
             c"function CustomError() { this.a = 'b'; }(function f() { throw new CustomError(); })();".as_ptr(),
         );
         {
@@ -503,7 +466,7 @@ impl APIExceptionTest_TryCatchCustomException_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -516,7 +479,7 @@ impl APIExceptionTest_TryCatchCustomException_Test {
                             _of: std::marker::PhantomData,
                         },
                         90,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -541,21 +504,17 @@ impl APIExceptionTest_TryCatchCustomException_Test {
                                 context,
                             ))),
                             context,
-                            Local::<Value>::new_T_373::<String_>(WithIsolateScopeMixin::<
-                                WithIsolateMixin_TestWithPlatform,
-                            >::NewString(
-                                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                                this as *mut TestWithIsolate,
                                 c"a".as_ptr(),
                             )),
                         ),
                     )),
                     context,
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"b".as_ptr(),
-                        ),
-                    ),
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"b".as_ptr(),
+                    )),
                 ))),
                 expected_result: true,
             };
@@ -563,7 +522,7 @@ impl APIExceptionTest_TryCatchCustomException_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -576,7 +535,7 @@ impl APIExceptionTest_TryCatchCustomException_Test {
                             _of: std::marker::PhantomData,
                         },
                         97,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_8.p(), &raw const gtest_are_.assertion_result, c"try_catch.Exception() ->ToObject(context) .ToLocalChecked() ->Get(context, NewString(\"a\")) .ToLocalChecked() ->Equals(context, NewString(\"b\")) .FromJust()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_8.live()
                         }),
@@ -592,11 +551,11 @@ pub static APIExceptionTest_TryCatchCustomException_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_APIExceptionTest_TryCatchCustomException_Test_test_info_() {
     *APIExceptionTest_TryCatchCustomException_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2da5);
-        string::ctor_0(t_1.p(), c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryCatchCustomException".as_ptr(),
@@ -606,7 +565,7 @@ pub unsafe fn start_APIExceptionTest_TryCatchCustomException_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/exception-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -644,7 +603,7 @@ impl APIExceptionTest_TryCatchCustomException_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TryCatchNestedTest {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -678,29 +637,18 @@ pub static TryCatchNestedTest_VTABLE: rt::Const<(rt::VTable<TryCatchNestedTest_v
 impl TryCatchNestedTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const TryCatchNestedTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 
     #[inline]
     pub unsafe fn TryCatchNested1Helper(this: *mut Self, depth: i32) {
         if depth > 0 {
             rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(
-                try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _try_catch = rt::guard(try_catch);
             TryCatch::SetVerbose(try_catch, true);
             Self::TryCatchNested1Helper(this, depth.wrapping_sub(1));
@@ -713,7 +661,7 @@ impl TryCatchNestedTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -726,7 +674,7 @@ impl TryCatchNestedTest {
                                 _of: std::marker::PhantomData,
                             },
                             107,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -744,15 +692,11 @@ impl TryCatchNestedTest {
             TryCatch::ReThrow(try_catch);
         } else {
             Isolate::ThrowException(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"E1".as_ptr(),
-                    ),
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"E1".as_ptr(),
+                )),
             );
         }
     }
@@ -761,12 +705,7 @@ impl TryCatchNestedTest {
     pub unsafe fn TryCatchNested2Helper(this: *mut Self, depth: i32) {
         if depth > 0 {
             rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(
-                try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _try_catch = rt::guard(try_catch);
             TryCatch::SetVerbose(try_catch, true);
             Self::TryCatchNested2Helper(this, depth.wrapping_sub(1));
@@ -779,7 +718,7 @@ impl TryCatchNestedTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -792,7 +731,7 @@ impl TryCatchNestedTest {
                                 _of: std::marker::PhantomData,
                             },
                             119,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -809,10 +748,7 @@ impl TryCatchNestedTest {
             }
             TryCatch::ReThrow(try_catch);
         } else {
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"throw 'E2';".as_ptr(),
-            );
+            TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"throw 'E2';".as_ptr());
         }
     }
 }
@@ -854,13 +790,9 @@ pub static TryCatchNestedTest_TryCatchNested_Test_VTABLE: rt::Const<(
 
 impl TryCatchNestedTest_TryCatchNested_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -875,12 +807,7 @@ impl TryCatchNestedTest_TryCatchNested_Test {
         {
             // Test nested try-catch with a native throw in the end.
             rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(
-                try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _try_catch = rt::guard(try_catch);
             TryCatchNestedTest::TryCatchNested1Helper(this as *mut TryCatchNestedTest, 5);
             {
@@ -892,7 +819,7 @@ impl TryCatchNestedTest_TryCatchNested_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -905,7 +832,7 @@ impl TryCatchNestedTest_TryCatchNested_Test {
                                 _of: std::marker::PhantomData,
                             },
                             136,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -933,9 +860,7 @@ impl TryCatchNestedTest_TryCatchNested_Test {
                             String__Utf8Value::op_deref({
                                 String__Utf8Value::ctor(
                                     t_5.p(),
-                                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    ),
+                                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                                     TryCatch::Exception(try_catch),
                                 );
                                 t_5.live()
@@ -966,12 +891,7 @@ impl TryCatchNestedTest_TryCatchNested_Test {
         {
             // Test nested try-catch with a JavaScript throw in the end.
             rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(
-                try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _try_catch_2 = rt::guard(try_catch);
             TryCatchNestedTest::TryCatchNested2Helper(this as *mut TryCatchNestedTest, 5);
             {
@@ -983,7 +903,7 @@ impl TryCatchNestedTest_TryCatchNested_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_9, Message);
-                        rt::temp!(t_12, string);
+                        rt::temp!(t_12, basic_string<i8>);
                         rt::temp!(t_11, AssertHelper);
                         Message::ctor(t_9.p());
                         let a_10 = t_9.live() as *const Message;
@@ -996,7 +916,7 @@ impl TryCatchNestedTest_TryCatchNested_Test {
                                 _of: std::marker::PhantomData,
                             },
                             146,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_12.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1024,9 +944,7 @@ impl TryCatchNestedTest_TryCatchNested_Test {
                             String__Utf8Value::op_deref({
                                 String__Utf8Value::ctor(
                                     t_13.p(),
-                                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    ),
+                                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                                     TryCatch::Exception(try_catch),
                                 );
                                 t_13.live()
@@ -1069,11 +987,11 @@ pub static TryCatchNestedTest_TryCatchNested_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_TryCatchNestedTest_TryCatchNested_Test_test_info_() {
     *TryCatchNestedTest_TryCatchNested_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_f42f);
-            string::ctor_0(t_1.p(), c"TryCatchNestedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TryCatchNestedTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TryCatchNested".as_ptr(),
@@ -1083,7 +1001,7 @@ pub unsafe fn start_TryCatchNestedTest_TryCatchNested_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/api/exception-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1164,13 +1082,9 @@ impl APIExceptionTest_TryCatchFinallyUsingTryCatchHandler_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -1183,17 +1097,9 @@ impl APIExceptionTest_TryCatchFinallyUsingTryCatchHandler_Test {
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"try { throw ''; } catch (e) {}".as_ptr(),
-        );
+        TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"try { throw ''; } catch (e) {}".as_ptr());
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(!TryCatch::HasCaught(try_catch)),
@@ -1203,7 +1109,7 @@ impl APIExceptionTest_TryCatchFinallyUsingTryCatchHandler_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1216,7 +1122,7 @@ impl APIExceptionTest_TryCatchFinallyUsingTryCatchHandler_Test {
                             _of: std::marker::PhantomData,
                         },
                         159,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1231,10 +1137,7 @@ impl APIExceptionTest_TryCatchFinallyUsingTryCatchHandler_Test {
                 }
             }
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"try { throw ''; } finally {}".as_ptr(),
-        );
+        TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"try { throw ''; } finally {}".as_ptr());
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
@@ -1244,7 +1147,7 @@ impl APIExceptionTest_TryCatchFinallyUsingTryCatchHandler_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1257,7 +1160,7 @@ impl APIExceptionTest_TryCatchFinallyUsingTryCatchHandler_Test {
                             _of: std::marker::PhantomData,
                         },
                         161,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1273,8 +1176,8 @@ impl APIExceptionTest_TryCatchFinallyUsingTryCatchHandler_Test {
             }
         }
         TryCatch::Reset(try_catch);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::TryRunJS(
+            this as *mut TestWithIsolate,
             c"(function() {try { throw ''; } finally { return; }})()".as_ptr(),
         );
         {
@@ -1286,7 +1189,7 @@ impl APIExceptionTest_TryCatchFinallyUsingTryCatchHandler_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -1299,7 +1202,7 @@ impl APIExceptionTest_TryCatchFinallyUsingTryCatchHandler_Test {
                             _of: std::marker::PhantomData,
                         },
                         167,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1314,8 +1217,8 @@ impl APIExceptionTest_TryCatchFinallyUsingTryCatchHandler_Test {
                 }
             }
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::TryRunJS(
+            this as *mut TestWithIsolate,
             c"(function()  { try { throw ''; } finally { throw 0; }})()".as_ptr(),
         );
         {
@@ -1327,7 +1230,7 @@ impl APIExceptionTest_TryCatchFinallyUsingTryCatchHandler_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -1340,7 +1243,7 @@ impl APIExceptionTest_TryCatchFinallyUsingTryCatchHandler_Test {
                             _of: std::marker::PhantomData,
                         },
                         172,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1363,11 +1266,11 @@ pub static APIExceptionTest_TryCatchFinallyUsingTryCatchHandler_Test_test_info_:
 
 pub unsafe fn start_APIExceptionTest_TryCatchFinallyUsingTryCatchHandler_Test_test_info_() {
     *APIExceptionTest_TryCatchFinallyUsingTryCatchHandler_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4328);
-        string::ctor_0(t_1.p(), c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryCatchFinallyUsingTryCatchHandler".as_ptr(),
@@ -1377,7 +1280,7 @@ pub unsafe fn start_APIExceptionTest_TryCatchFinallyUsingTryCatchHandler_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/exception-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1458,13 +1361,9 @@ impl APIExceptionTest_TryFinallyMessage_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -1481,19 +1380,11 @@ impl APIExceptionTest_TryFinallyMessage_Test {
             // recursive call into Javascript is done in the finally block, e.g. to
             // initialize an IC. (crbug.com/129171)
             rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(
-                try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _try_catch = rt::guard(try_catch);
             // Trigger an IC initialization here.
             let trigger_ic: *const i8 = c"try {                      \n  throw new Error('test'); \n} finally {                \n  var x = 0;               \n  x++;                     \n}                          \n".as_ptr();
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                trigger_ic,
-            );
+            TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, trigger_ic);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
@@ -1503,7 +1394,7 @@ impl APIExceptionTest_TryFinallyMessage_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -1516,7 +1407,7 @@ impl APIExceptionTest_TryFinallyMessage_Test {
                                 _of: std::marker::PhantomData,
                             },
                             192,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1541,7 +1432,7 @@ impl APIExceptionTest_TryFinallyMessage_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -1554,7 +1445,7 @@ impl APIExceptionTest_TryFinallyMessage_Test {
                                 _of: std::marker::PhantomData,
                             },
                             194,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1604,19 +1495,11 @@ impl APIExceptionTest_TryFinallyMessage_Test {
             // Test that the original exception message is indeed overwritten if
             // a new error is thrown in the finally block.
             rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(
-                try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _try_catch_2 = rt::guard(try_catch);
             // This is the new uncaught error.
             let throw_again: *const i8 = c"try {                       \n  throw new Error('test');  \n} finally {                 \n  var x = 0;                \n  x++;                      \n  throw new Error('again'); \n}                           \n".as_ptr();
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                throw_again,
-            );
+            TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, throw_again);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
@@ -1626,7 +1509,7 @@ impl APIExceptionTest_TryFinallyMessage_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_12, Message);
-                        rt::temp!(t_15, string);
+                        rt::temp!(t_15, basic_string<i8>);
                         rt::temp!(t_14, AssertHelper);
                         Message::ctor(t_12.p());
                         let a_13 = t_12.live() as *const Message;
@@ -1639,7 +1522,7 @@ impl APIExceptionTest_TryFinallyMessage_Test {
                                 _of: std::marker::PhantomData,
                             },
                             211,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_15.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1664,7 +1547,7 @@ impl APIExceptionTest_TryFinallyMessage_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_16, Message);
-                        rt::temp!(t_19, string);
+                        rt::temp!(t_19, basic_string<i8>);
                         rt::temp!(t_18, AssertHelper);
                         Message::ctor(t_16.p());
                         let a_17 = t_16.live() as *const Message;
@@ -1677,7 +1560,7 @@ impl APIExceptionTest_TryFinallyMessage_Test {
                                 _of: std::marker::PhantomData,
                             },
                             213,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_19.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1731,11 +1614,11 @@ pub static APIExceptionTest_TryFinallyMessage_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_APIExceptionTest_TryFinallyMessage_Test_test_info_() {
     *APIExceptionTest_TryFinallyMessage_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_2edf_62edf);
-            string::ctor_0(t_1.p(), c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TryFinallyMessage".as_ptr(),
@@ -1745,7 +1628,7 @@ pub unsafe fn start_APIExceptionTest_TryFinallyMessage_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/api/exception-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1838,25 +1721,17 @@ impl APIExceptionTest_TryCatchInTryFinally_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let templ = ObjectTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Local::<FunctionTemplate>::new(),
         );
         Template::Set_Isolate_ptr(
             Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             c"CCatcher".as_ptr(),
             Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 Some(APIExceptionTest::CCatcher),
                 Local::<Data>::new(),
                 Local::<Signature>::new(),
@@ -1871,9 +1746,7 @@ impl APIExceptionTest_TryCatchInTryFinally_Test {
             None_,
         );
         let context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(templ),
             MaybeLocal::<Value>::new(),
@@ -1885,8 +1758,8 @@ impl APIExceptionTest_TryCatchInTryFinally_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        let result = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let result = TestWithIsolate::RunJS(
+            this as *mut TestWithIsolate,
             c"try {  try {    CCatcher('throw 7;');  } finally {  }} catch (e) {}".as_ptr(),
         );
         {
@@ -1900,7 +1773,7 @@ impl APIExceptionTest_TryCatchInTryFinally_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1913,7 +1786,7 @@ impl APIExceptionTest_TryCatchInTryFinally_Test {
                             _of: std::marker::PhantomData,
                         },
                         240,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1935,11 +1808,11 @@ pub static APIExceptionTest_TryCatchInTryFinally_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_APIExceptionTest_TryCatchInTryFinally_Test_test_info_() {
     *APIExceptionTest_TryCatchInTryFinally_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_12af);
-        string::ctor_0(t_1.p(), c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryCatchInTryFinally".as_ptr(),
@@ -1949,7 +1822,7 @@ pub unsafe fn start_APIExceptionTest_TryCatchInTryFinally_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/exception-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2031,25 +1904,17 @@ impl APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let templ = ObjectTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Local::<FunctionTemplate>::new(),
         );
         Template::Set_Isolate_ptr(
             Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             c"CEvaluate".as_ptr(),
             Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 Some(APIExceptionTest::CEvaluate),
                 Local::<Data>::new(),
                 Local::<Signature>::new(),
@@ -2064,9 +1929,7 @@ impl APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test {
             None_,
         );
         let context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(templ),
             MaybeLocal::<Value>::new(),
@@ -2079,17 +1942,9 @@ impl APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test {
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"try {  CEvaluate('throw 1;');} finally {}".as_ptr(),
-        );
+        TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"try {  CEvaluate('throw 1;');} finally {}".as_ptr());
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
@@ -2099,7 +1954,7 @@ impl APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2112,7 +1967,7 @@ impl APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test {
                             _of: std::marker::PhantomData,
                         },
                         256,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2136,7 +1991,7 @@ impl APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2149,7 +2004,7 @@ impl APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test {
                             _of: std::marker::PhantomData,
                         },
                         257,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2167,9 +2022,7 @@ impl APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test {
         rt::local!(exception_value, String__Utf8Value);
         String__Utf8Value::ctor(
             exception_value,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             TryCatch::Exception(try_catch),
         );
         let _exception_value = rt::guard(exception_value);
@@ -2201,8 +2054,8 @@ impl APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test {
             }
         }
         TryCatch::Reset(try_catch);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::TryRunJS(
+            this as *mut TestWithIsolate,
             c"try {  CEvaluate('throw 1;');} finally {  throw 2;}".as_ptr(),
         );
         {
@@ -2214,7 +2067,7 @@ impl APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -2227,7 +2080,7 @@ impl APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test {
                             _of: std::marker::PhantomData,
                         },
                         267,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2251,7 +2104,7 @@ impl APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -2264,7 +2117,7 @@ impl APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test {
                             _of: std::marker::PhantomData,
                         },
                         268,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2282,9 +2135,7 @@ impl APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test {
         rt::local!(finally_exception_value, String__Utf8Value);
         String__Utf8Value::ctor(
             finally_exception_value,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             TryCatch::Exception(try_catch),
         );
         let _finally_exception_value = rt::guard(finally_exception_value);
@@ -2323,11 +2174,11 @@ pub static APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Tes
 
 pub unsafe fn start_APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test_test_info_() {
     *APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHandler_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8e01);
-        string::ctor_0(t_1.p(), c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryCatchFinallyStoresMessageUsingTryCatchHandler".as_ptr(),
@@ -2337,7 +2188,7 @@ pub unsafe fn start_APIExceptionTest_TryCatchFinallyStoresMessageUsingTryCatchHa
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/exception-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2386,7 +2237,7 @@ pub unsafe fn PrintStackCallback(info: *const FunctionCallbackInfo<Value>) {
         None,
     );
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         ReturnValue::<Value>::Set_T::<String_>(
             &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
                 { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReturnValueIndex },
@@ -2395,7 +2246,7 @@ pub unsafe fn PrintStackCallback(info: *const FunctionCallbackInfo<Value>) {
                 FunctionCallbackInfo::<Value>::GetIsolate::<
                     { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
                 >(info),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_1.p(), out);
                     t_1.live()
                 }),
@@ -2453,13 +2304,9 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -2472,10 +2319,10 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
         // Build a ConsString close to String::kMaxLength without flattening 512MB.
-        let mut make_name = rt::room!(string);
+        let mut make_name = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"'a'.repeat(".as_ptr(), {
                 to_string_i32(t_2.p(), String_::kMaxLength - 10);
                 t_2.live()
@@ -2483,9 +2330,9 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(&raw mut make_name, t_1.live(), c")".as_ptr());
         }
         let _make_name = rt::guard(&raw mut make_name);
-        let huge_name = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            string::__Cr_c_str_const_e0295(&raw const make_name),
+        let huge_name = TestWithIsolate::RunJS(
+            this as *mut TestWithIsolate,
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const make_name),
         )
         .v8_As_const_432_fa655::<String_>();
         // 1. Native/API JSFunction with an overflowing NativeCodeFunctionSourceString
@@ -2502,32 +2349,21 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
             Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const context))),
             context,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"apiFn".as_ptr(),
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"apiFn".as_ptr(),
+            )),
             Local::<Value>::new_T_373::<Function>(api_fn),
         ));
         // Function.prototype.toString throws RangeError.
         {
             rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(
-                try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _try_catch = rt::guard(try_catch);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"apiFn.toString()".as_ptr(),
-                        )
-                        .IsEmpty(),
+                        TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"apiFn.toString()".as_ptr()).IsEmpty(),
                     ),
                     expected_result: true,
                 };
@@ -2535,7 +2371,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_3, Message);
-                        rt::temp!(t_6, string);
+                        rt::temp!(t_6, basic_string<i8>);
                         rt::temp!(t_5, AssertHelper);
                         Message::ctor(t_3.p());
                         let a_4 = t_3.live() as *const Message;
@@ -2548,7 +2384,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                                 _of: std::marker::PhantomData,
                             },
                             304,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_6.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2572,7 +2408,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_7, Message);
-                        rt::temp!(t_10, string);
+                        rt::temp!(t_10, basic_string<i8>);
                         rt::temp!(t_9, AssertHelper);
                         Message::ctor(t_7.p());
                         let a_8 = t_7.live() as *const Message;
@@ -2585,7 +2421,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                                 _of: std::marker::PhantomData,
                             },
                             305,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_10.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2604,18 +2440,13 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
         // Object::NoSideEffectsToMaybeString falls back to "[object Function]".
         {
             rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(
-                try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _try_catch_2 = rt::guard(try_catch);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate::TryRunJS(
+                            this as *mut TestWithIsolate,
                             c"Promise.prototype.then.call(apiFn)".as_ptr(),
                         )
                         .IsEmpty(),
@@ -2626,7 +2457,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_11, Message);
-                        rt::temp!(t_14, string);
+                        rt::temp!(t_14, basic_string<i8>);
                         rt::temp!(t_13, AssertHelper);
                         Message::ctor(t_11.p());
                         let a_12 = t_11.live() as *const Message;
@@ -2639,7 +2470,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                                 _of: std::marker::PhantomData,
                             },
                             311,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_14.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2663,7 +2494,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_15, Message);
-                        rt::temp!(t_18, string);
+                        rt::temp!(t_18, basic_string<i8>);
                         rt::temp!(t_17, AssertHelper);
                         Message::ctor(t_15.p());
                         let a_16 = t_15.live() as *const Message;
@@ -2676,7 +2507,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                                 _of: std::marker::PhantomData,
                             },
                             312,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_18.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2694,9 +2525,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
             rt::local!(msg, String__Utf8Value);
             String__Utf8Value::ctor(
                 msg,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 TryCatch::Exception(try_catch),
             );
             let _msg = rt::guard(msg);
@@ -2734,9 +2563,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
         rt::local!(desc_utf8, String__Utf8Value);
         String__Utf8Value::ctor(
             desc_utf8,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Local::<Value>::new_T_373::<String_>(desc),
         );
         let _desc_utf8 = rt::guard(desc_utf8);
@@ -2786,32 +2613,24 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
         MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
             Local::<Script>::op_arrow(&MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 context,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
                     c"function evalFn(s) { return eval(s); }".as_ptr(),
                 ),
                 origin,
             ))),
             context,
         ));
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"Error.prepareStackTrace = (e, frames) => frames;globalThis.frames = evalFn('new Error().stack');Error.prepareStackTrace = undefined;".as_ptr());
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Error.prepareStackTrace = (e, frames) => frames;globalThis.frames = evalFn('new Error().stack');Error.prepareStackTrace = undefined;".as_ptr());
         {
             rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(
-                try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _try_catch_3 = rt::guard(try_catch);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"frames[0].getEvalOrigin()".as_ptr(),
-                        )
-                        .IsEmpty(),
+                        TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"frames[0].getEvalOrigin()".as_ptr())
+                            .IsEmpty(),
                     ),
                     expected_result: true,
                 };
@@ -2819,7 +2638,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_25, Message);
-                        rt::temp!(t_28, string);
+                        rt::temp!(t_28, basic_string<i8>);
                         rt::temp!(t_27, AssertHelper);
                         Message::ctor(t_25.p());
                         let a_26 = t_25.live() as *const Message;
@@ -2832,7 +2651,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                                 _of: std::marker::PhantomData,
                             },
                             339,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_28.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2856,7 +2675,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_29, Message);
-                        rt::temp!(t_32, string);
+                        rt::temp!(t_32, basic_string<i8>);
                         rt::temp!(t_31, AssertHelper);
                         Message::ctor(t_29.p());
                         let a_30 = t_29.live() as *const Message;
@@ -2869,7 +2688,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                                 _of: std::marker::PhantomData,
                             },
                             340,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_32.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2887,21 +2706,13 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
         }
         {
             rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(
-                try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _try_catch_4 = rt::guard(try_catch);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"frames[0].toString()".as_ptr(),
-                        )
-                        .IsEmpty(),
+                        TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"frames[0].toString()".as_ptr())
+                            .IsEmpty(),
                     ),
                     expected_result: true,
                 };
@@ -2909,7 +2720,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_33, Message);
-                        rt::temp!(t_36, string);
+                        rt::temp!(t_36, basic_string<i8>);
                         rt::temp!(t_35, AssertHelper);
                         Message::ctor(t_33.p());
                         let a_34 = t_33.live() as *const Message;
@@ -2922,7 +2733,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                                 _of: std::marker::PhantomData,
                             },
                             344,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_36.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2946,7 +2757,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_37, Message);
-                        rt::temp!(t_40, string);
+                        rt::temp!(t_40, basic_string<i8>);
                         rt::temp!(t_39, AssertHelper);
                         Message::ctor(t_37.p());
                         let a_38 = t_37.live() as *const Message;
@@ -2959,7 +2770,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                                 _of: std::marker::PhantomData,
                             },
                             345,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_40.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2977,18 +2788,13 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
         }
         {
             rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(
-                try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _try_catch_5 = rt::guard(try_catch);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate::TryRunJS(
+                            this as *mut TestWithIsolate,
                             c"Error.stackTraceLimit = 1; evalFn('new Error()').stack".as_ptr(),
                         )
                         .IsEmpty(),
@@ -2999,7 +2805,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_41, Message);
-                        rt::temp!(t_44, string);
+                        rt::temp!(t_44, basic_string<i8>);
                         rt::temp!(t_43, AssertHelper);
                         Message::ctor(t_41.p());
                         let a_42 = t_41.live() as *const Message;
@@ -3012,7 +2818,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                                 _of: std::marker::PhantomData,
                             },
                             351,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_44.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3037,7 +2843,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_45, Message);
-                        rt::temp!(t_48, string);
+                        rt::temp!(t_48, basic_string<i8>);
                         rt::temp!(t_47, AssertHelper);
                         Message::ctor(t_45.p());
                         let a_46 = t_45.live() as *const Message;
@@ -3050,7 +2856,7 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
                                 _of: std::marker::PhantomData,
                             },
                             352,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_48.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3068,17 +2874,12 @@ impl APIExceptionTest_HugeFunctionNameOverflow_Test {
         }
         // v8::Message::PrintCurrentStackTrace prints "<error>" for overflowing frames
         // without crashing or tripping DisallowExceptionsDebugOnly.
-        let printed = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"evalFn('apiFn()')".as_ptr(),
-        )
-        .v8_As_const_432_fa655::<String_>();
+        let printed = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"evalFn('apiFn()')".as_ptr())
+            .v8_As_const_432_fa655::<String_>();
         rt::local!(printed_utf8, String__Utf8Value);
         String__Utf8Value::ctor(
             printed_utf8,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Local::<Value>::new_T_373::<String_>(printed),
         );
         let _printed_utf8 = rt::guard(printed_utf8);
@@ -3116,11 +2917,11 @@ pub static APIExceptionTest_HugeFunctionNameOverflow_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_APIExceptionTest_HugeFunctionNameOverflow_Test_test_info_() {
     *APIExceptionTest_HugeFunctionNameOverflow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5656);
-        string::ctor_0(t_1.p(), c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"APIExceptionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HugeFunctionNameOverflow".as_ptr(),
@@ -3130,7 +2931,7 @@ pub unsafe fn start_APIExceptionTest_HugeFunctionNameOverflow_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/exception-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

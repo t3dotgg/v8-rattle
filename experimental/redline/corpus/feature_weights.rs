@@ -24,9 +24,9 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734,
 };
 use crate::lib::string_view::basic_string_view;
 
@@ -237,14 +237,14 @@ impl FeatureWeights {
 /// Also returns the number of code edges of the d8 that the file was made for
 /// (0 if the file does not say).
 pub unsafe fn ReadTargetsFile(
-    path: *const string,
+    path: *const basic_string<i8>,
     targets: *mut vector_pair_u32_f64,
     focus: *mut vector_pair_u32_u32,
     code_edges: *mut u32,
-    error: *mut string,
+    error: *mut basic_string<i8>,
 ) -> bool {
-    rt::local!(text, string);
-    string::ctor(text);
+    rt::local!(text, basic_string<i8>);
+    <basic_string<i8>>::ctor(text);
     let _text = rt::guard(text);
     if !ReadFileToString(path, text, error) {
         return false;
@@ -252,10 +252,10 @@ pub unsafe fn ReadTargetsFile(
     rt::local!(json, JsonValue);
     JsonValue::ctor(json);
     let _json = rt::guard(json);
-    if !JsonValue::Parse(string::to_string_view(text), json, error) {
+    if !JsonValue::Parse(<basic_string<i8>>::to_string_view(text), json, error) {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
                 {
@@ -264,7 +264,7 @@ pub unsafe fn ReadTargetsFile(
                 },
                 error,
             );
-            string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_1.live());
         }
         return false;
     }
@@ -287,13 +287,13 @@ pub unsafe fn ReadTargetsFile(
         ))
     {
         {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                 t_3.p(),
                 path,
                 c": not a targets file (version 1) of tools/change_targets.py".as_ptr(),
             );
-            string::__Cr_op_assign_string_ref_7549b(error, t_3.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_3.live());
         }
         return false;
     }
@@ -336,9 +336,9 @@ pub unsafe fn ReadTargetsFile(
         );
         if edge <= 0 || edge > 4294967295 || !isfinite_f64(weight) || weight < 0.0 {
             {
-                rt::temp!(t_5, string);
-                rt::temp!(t_6, string);
-                rt::temp!(t_4, string);
+                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t_6, basic_string<i8>);
+                rt::temp!(t_4, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                     t_4.p(),
                     {
@@ -354,7 +354,7 @@ pub unsafe fn ReadTargetsFile(
                         t_6.live()
                     },
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_4.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_4.live());
             }
             return false;
         }
@@ -380,9 +380,9 @@ pub unsafe fn ReadTargetsFile(
         for range in rt::each(vector_JsonValue::begin_const(range_2).__i_, vector_JsonValue::end_const(range_2).__i_) {
             if !JsonValue::is_array(range) || vector_JsonValue::size(JsonValue::as_array(range)) != 2 {
                 {
-                    rt::temp!(t_8, string);
-                    rt::temp!(t_9, string);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_8, basic_string<i8>);
+                    rt::temp!(t_9, basic_string<i8>);
+                    rt::temp!(t_7, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                         t_7.p(),
                         {
@@ -398,7 +398,7 @@ pub unsafe fn ReadTargetsFile(
                             t_9.live()
                         },
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_7.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_7.live());
                 }
                 return false;
             }
@@ -406,9 +406,9 @@ pub unsafe fn ReadTargetsFile(
             let last = JsonValue::as_int(vector_JsonValue::op_index_const(JsonValue::as_array(range), 1));
             if first <= 0 || last < first || last > 4294967295 {
                 {
-                    rt::temp!(t_11, string);
-                    rt::temp!(t_12, string);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_11, basic_string<i8>);
+                    rt::temp!(t_12, basic_string<i8>);
+                    rt::temp!(t_10, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                         t_10.p(),
                         {
@@ -424,7 +424,7 @@ pub unsafe fn ReadTargetsFile(
                             t_12.live()
                         },
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_10.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_10.live());
                 }
                 return false;
             }

@@ -27,7 +27,7 @@ use crate::src::base::small_vector::{
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::vector::base_VectorOf_T_256_5c07f;
 use crate::src::codegen::label::Label;
-use crate::src::common::globals::{allocation_type, kMinInt, kTaggedAligned};
+use crate::src::common::globals::{allocation_type, kInt64Size, kMinInt, kTaggedAligned};
 use crate::src::copies::base::bits::{CountLeadingZeros_u32_32, CountPopulation_u32, CountTrailingZeros_u32_32};
 use crate::src::copies::base::logging::CmpNEImpl_mutrtcvoid_Node_ptr;
 use crate::src::execution::isolate::{Isolate, StackLimitCheck};
@@ -36,7 +36,7 @@ use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase_ByteArray_u8};
+use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_regexp::{JSRegExp, RegExpData};
 use crate::src::objects::objects::Object;
@@ -228,6 +228,8 @@ impl NonAssertingLabel {
 
 #[inline]
 pub unsafe fn MaxCodeUnit(one_byte: bool) -> u32 {
+    const { assert!(String_::kMaxOneByteCharCodeU <= u16::MAX as u32) };
+    const { assert!(String_::kMaxUtf16CodeUnitU <= u16::MAX as u32) };
     if one_byte { String_::kMaxOneByteCharCodeU } else { String_::kMaxUtf16CodeUnitU }
 }
 
@@ -310,7 +312,7 @@ impl Compiler {
         isolate: *mut Isolate,
         zone: *mut Zone,
         capture_count: i32,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         one_byte: bool,
     ) {
         (*this).next_register_ = JSRegExp::RegistersForCaptureCount(capture_count);
@@ -1038,18 +1040,18 @@ impl GuardedAlternative {
 }
 
 impl ActionNode {
-    pub unsafe fn SetRegisterForLoop(reg: i32, val: i32, on_success: *mut Node, flags: Flags<i32, i32>) -> *mut Self {
+    pub unsafe fn SetRegisterForLoop(reg: i32, val: i32, on_success: *mut Node, flags: Flags<i32>) -> *mut Self {
         Zone::New_ActionNode(Node::zone(on_success), Self::SET_REGISTER_FOR_LOOP, on_success, flags, reg, reg, val)
     }
 
-    pub unsafe fn IncrementRegister(reg: i32, on_success: *mut Node, flags: Flags<i32, i32>) -> *mut Self {
+    pub unsafe fn IncrementRegister(reg: i32, on_success: *mut Node, flags: Flags<i32>) -> *mut Self {
         Zone::New_ActionNode(Node::zone(on_success), Self::INCREMENT_REGISTER, on_success, flags, reg, -1, 0)
     }
 
     pub unsafe fn StorePosition(
         reg: i32,
         on_success: *mut Node,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         capture: *const Capture,
     ) -> *mut Self {
         let node = Zone::New_ActionNode(Node::zone(on_success), Self::STORE_POSITION, on_success, flags, reg, -1, 0);
@@ -1063,11 +1065,11 @@ impl ActionNode {
             && Capture::is_backreferenced((*(*this).data_.u_simple()).capture)
     }
 
-    pub unsafe fn RestorePosition(reg: i32, on_success: *mut Node, flags: Flags<i32, i32>) -> *mut Self {
+    pub unsafe fn RestorePosition(reg: i32, on_success: *mut Node, flags: Flags<i32>) -> *mut Self {
         Zone::New_ActionNode(Node::zone(on_success), Self::RESTORE_POSITION, on_success, flags, reg, -1, 0)
     }
 
-    pub unsafe fn ClearCaptures(range: Interval, on_success: *mut Node, flags: Flags<i32, i32>) -> *mut Self {
+    pub unsafe fn ClearCaptures(range: Interval, on_success: *mut Node, flags: Flags<i32>) -> *mut Self {
         Zone::New_ActionNode(
             Node::zone(on_success),
             Self::CLEAR_CAPTURES,
@@ -1084,7 +1086,7 @@ impl ActionNode {
         position_reg: i32,
         body: *mut Node,
         success_node: *mut Self,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
     ) -> *mut Self {
         let result = Zone::internal_New_T_102_41a51::<Self>(
             Node::zone(body),
@@ -1100,7 +1102,7 @@ impl ActionNode {
         stack_reg: i32,
         position_reg: i32,
         on_success: *mut Node,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
     ) -> *mut Self {
         let result = Zone::internal_New_T_102_41a51::<Self>(
             Node::zone(on_success),
@@ -1117,7 +1119,7 @@ impl ActionNode {
         clear_register_count: i32,
         clear_register_from: i32,
         on_success: *mut Node,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
     ) -> *mut Self {
         let result = Zone::internal_New_T_102_41a51::<Self>(
             Node::zone(on_success),
@@ -1135,7 +1137,7 @@ impl ActionNode {
         repetition_register: i32,
         repetition_limit: i32,
         on_success: *mut Node,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
     ) -> *mut Self {
         let result = Zone::internal_New_T_102_41a51::<Self>(
             Node::zone(on_success),
@@ -1147,7 +1149,7 @@ impl ActionNode {
         result
     }
 
-    pub unsafe fn EatsAtLeast(characters: i32, on_success: *mut Node, flags: Flags<i32, i32>) -> *mut Self {
+    pub unsafe fn EatsAtLeast(characters: i32, on_success: *mut Node, flags: Flags<i32>) -> *mut Self {
         let result = Zone::internal_New_T_102_41a51::<Self>(
             Node::zone(on_success),
             Self::new(Self::EATS_AT_LEAST, on_success, flags),
@@ -1398,8 +1400,8 @@ pub unsafe fn EmitUseLookupTable(
         kTaggedAligned,
     );
     for i in 0..EmitUseLookupTable_kSize {
-        PrimitiveArrayBase_ByteArray_u8::set(
-            ba.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+        <PrimitiveArrayBase<ByteArray, u8>>::set(
+            ba.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>,
             i as i32,
             *(templ as *mut i8).offset(i as isize) as u8,
         );
@@ -3241,6 +3243,7 @@ impl AssertionNode {
         // If we've already checked that we are not at the start of input, it's okay
         // to load the previous character without bounds checks.
         let can_skip_bounds_check = !may_be_at_or_before_subject_string_start;
+        const { assert!(Trace::kCPOffsetSlack == 1) };
         RegExpMacroAssembler::LoadCurrentCharacter(
             assembler,
             Trace::cp_offset(&raw const new_trace).wrapping_sub(1),
@@ -3537,13 +3540,13 @@ impl TextNode {
         ranges: *mut ZoneList<CharacterRange>,
         read_backward: bool,
         on_success: *mut Node,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
     ) -> *mut Self {
         // TODO(jgruber): There's no fundamental need to create this
         // ClassRanges; we could refactor to avoid the allocation.
         Zone::New_TextNode(
             zone,
-            Zone::New_ClassRanges(zone, zone, ranges, Flags::<u32, u32>::base_new_fa6b1()),
+            Zone::New_ClassRanges(zone, zone, ranges, <Flags<u32>>::base_new_fa6b1()),
             read_backward,
             on_success,
             flags,
@@ -3558,7 +3561,7 @@ impl TextNode {
         trail_ranges: *mut ZoneList<CharacterRange>,
         read_backward: bool,
         on_success: *mut Node,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
     ) -> *mut Self {
         let elms =
             Zone::internal_New_T_102_41a51::<ZoneList<TextElement>>(zone, ZoneList::<TextElement>::new_i32(2, zone));
@@ -3578,7 +3581,7 @@ impl TextNode {
                     zone,
                     zone,
                     lead_ranges,
-                    Flags::<u32, u32>::base_new_fa6b1(),
+                    <Flags<u32>>::base_new_fa6b1(),
                 )),
                 zone,
             );
@@ -3589,7 +3592,7 @@ impl TextNode {
                 zone,
                 zone,
                 trail_ranges,
-                Flags::<u32, u32>::base_new_fa6b1(),
+                <Flags<u32>>::base_new_fa6b1(),
             )),
             zone,
         );
@@ -3602,7 +3605,7 @@ impl TextNode {
         trail: CharacterRange,
         read_backward: bool,
         on_success: *mut Node,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
     ) -> *mut Self {
         let trail_ranges = CharacterRange::List(zone, trail);
         let elms =
@@ -3613,7 +3616,7 @@ impl TextNode {
                 zone,
                 zone,
                 lead_ranges,
-                Flags::<u32, u32>::base_new_fa6b1(),
+                <Flags<u32>>::base_new_fa6b1(),
             )),
             zone,
         );
@@ -3623,7 +3626,7 @@ impl TextNode {
                 zone,
                 zone,
                 trail_ranges,
-                Flags::<u32, u32>::base_new_fa6b1(),
+                <Flags<u32>>::base_new_fa6b1(),
             )),
             zone,
         );
@@ -3662,6 +3665,7 @@ impl TextNode {
             Self::TextEmitPass(this, compiler, Self::NON_LATIN1_MATCH, false, trace, false, &raw mut dummy);
         }
         let mut first_elt_done = false;
+        const { assert!(Trace::kCPOffsetSlack == 1) };
         let mut bound_checked_to = Trace::cp_offset(trace).wrapping_sub(1);
         bound_checked_to = bound_checked_to.wrapping_add(Trace::bound_checked_up_to(trace));
         // If a character is preloaded into the current character register then
@@ -3746,6 +3750,7 @@ impl Trace {
         QuickCheckDetails::Advance(&raw mut (*this).quick_check_performed_, by, Compiler::one_byte(compiler));
         (*this).cp_offset_ = (*this).cp_offset_.wrapping_add(by);
         (*this).bound_checked_up_to_ = (*this).bound_checked_up_to_.wrapping_sub(by).max(0);
+        const { assert!(RegExpMacroAssembler::kMaxCPOffset == -RegExpMacroAssembler::kMinCPOffset) };
         if (*this).cp_offset_.wrapping_abs().wrapping_add(Self::kCPOffsetSlack) > RegExpMacroAssembler::kMaxCPOffset {
             Compiler::SetRegExpTooBig(compiler);
             (*this).cp_offset_ = 0;
@@ -4304,7 +4309,7 @@ impl AtomicLoopBodyAnalysis {
 pub unsafe fn AppendTextElementMatchSet(
     elm: *mut TextElement,
     node_zone: *mut Zone,
-    flags: Flags<i32, i32>,
+    flags: Flags<i32>,
     zone: *mut Zone,
     out: *mut ZoneList<CharacterRange>,
 ) -> bool {
@@ -4943,12 +4948,14 @@ pub unsafe fn AddRange(
 }
 
 pub unsafe fn BitsetFirstSetBit(bitset: bitset_128) -> i32 {
+    const { assert!(BoyerMoorePositionInfo::kMapSize == 2 * kInt64Size * crate::src::common::globals::kBitsPerByte) };
     // Slight fiddling is needed here, since the bitset is of length 128 while
     // CountTrailingZeros requires an integral type and std::bitset can only
     // convert to unsigned long long. So we handle the most- and least-significant
     // bits separately.
 
     let masked_bitset = op_and_128(bitset, BitsetFirstSetBit_mask.p());
+    const { assert!(kInt64Size as usize >= size_of::<u64>()) };
     let lsb = bitset_128::to_ullong(&raw const masked_bitset) as usize;
     if lsb != 0 {
         return CountTrailingZeros_usize_64(lsb) as i32;
@@ -5148,9 +5155,9 @@ impl BoyerMooreLookahead {
         let kSkipArrayEntry: i32 = 0;
         let kDontSkipArrayEntry: i32 = 1;
         rt::memset(
-            PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
+            <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
                 boolean_skip_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut PrimitiveArrayBase_ByteArray_u8,
+                    as *mut PrimitiveArrayBase<ByteArray, u8>,
             ) as *mut rt::c_void,
             kSkipArrayEntry,
             *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
@@ -5160,9 +5167,9 @@ impl BoyerMooreLookahead {
         let fill_nibble_table = !nibble_table.is_null();
         if fill_nibble_table {
             rt::memset(
-                PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
+                <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
                     nibble_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut PrimitiveArrayBase_ByteArray_u8,
+                        as *mut PrimitiveArrayBase<ByteArray, u8>,
                 ) as *mut rt::c_void,
                 0i32,
                 *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
@@ -5181,24 +5188,24 @@ impl BoyerMooreLookahead {
                 j
             } != -1
             {
-                PrimitiveArrayBase_ByteArray_u8::set(
+                <PrimitiveArrayBase<ByteArray, u8>>::set(
                     boolean_skip_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut PrimitiveArrayBase_ByteArray_u8,
+                        as *mut PrimitiveArrayBase<ByteArray, u8>,
                     j,
                     kDontSkipArrayEntry as u8,
                 );
                 if fill_nibble_table {
                     let lo_nibble = j & 0x0f;
                     let hi_nibble = (j >> 4) & 7;
-                    let mut row = PrimitiveArrayBase_ByteArray_u8::internal_get_i32_const_ed5bf(
+                    let mut row = <PrimitiveArrayBase<ByteArray, u8>>::internal_get_i32_const_ed5bf(
                         nibble_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const PrimitiveArrayBase_ByteArray_u8,
+                            as *const PrimitiveArrayBase<ByteArray, u8>,
                         lo_nibble,
                     ) as i32;
                     row |= 1i32.wrapping_shl(hi_nibble as u32);
-                    PrimitiveArrayBase_ByteArray_u8::set(
+                    <PrimitiveArrayBase<ByteArray, u8>>::set(
                         nibble_table.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut PrimitiveArrayBase_ByteArray_u8,
+                            as *mut PrimitiveArrayBase<ByteArray, u8>,
                         lo_nibble,
                         row as u8,
                     );
@@ -5848,7 +5855,7 @@ impl LoopChoiceNode {
 pub struct UniformTextSource {
     pub class_ranges: *mut ClassRanges,
     pub atom_char: u16,
-    pub flags: Flags<i32, i32>,
+    pub flags: Flags<i32>,
     pub is_atom: bool,
     pub is_empty: bool,
 }
@@ -5859,7 +5866,7 @@ impl UniformTextSource {
         Self {
             class_ranges: std::ptr::null_mut::<ClassRanges>(),
             atom_char: 0,
-            flags: Flags::<i32, i32>::base_new_c6769(),
+            flags: <Flags<i32>>::base_new_c6769(),
             is_atom: false,
             is_empty: true,
         }
@@ -6560,6 +6567,7 @@ pub unsafe fn BuildBitTableForClassPrefix(
     );
     let mut nibble_table = Handle::<ByteArray>::new();
     if want_nibble_table {
+        const { assert!(RegExpMacroAssembler::kTableSize == 128) };
         nibble_table = FactoryBase::<Factory>::internal_NewByteArray_u32_AllocationType_AllocationAlignment_c0cd6(
             factory as *mut FactoryBase<Factory>,
             (RegExpMacroAssembler::kTableSize / 8) as u32,
@@ -6568,8 +6576,8 @@ pub unsafe fn BuildBitTableForClassPrefix(
         );
     }
     rt::memset(
-        PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
-            table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8
+        <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
+            table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
         ) as *mut rt::c_void,
         0i32,
         *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
@@ -6579,8 +6587,8 @@ pub unsafe fn BuildBitTableForClassPrefix(
     let fill_nibble = !nibble_table.base.is_null();
     if fill_nibble {
         rt::memset(
-            PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
-                nibble_table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+            <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
+                nibble_table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>,
             ) as *mut rt::c_void,
             0i32,
             *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
@@ -6599,21 +6607,21 @@ pub unsafe fn BuildBitTableForClassPrefix(
         let mut c = lo;
         while c <= hi {
             let idx = c as i32 & BuildBitTableForClassPrefix_kMask;
-            PrimitiveArrayBase_ByteArray_u8::set(
-                table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+            <PrimitiveArrayBase<ByteArray, u8>>::set(
+                table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>,
                 idx,
                 1,
             );
             if fill_nibble {
                 let lo_nibble = idx & 0x0f;
                 let hi_nibble = (idx >> 4) & 7;
-                let mut row = PrimitiveArrayBase_ByteArray_u8::internal_get_i32_const_ed5bf(
-                    nibble_table.internal_op_arrow_const_e867b().op_arrow() as *const PrimitiveArrayBase_ByteArray_u8,
+                let mut row = <PrimitiveArrayBase<ByteArray, u8>>::internal_get_i32_const_ed5bf(
+                    nibble_table.internal_op_arrow_const_e867b().op_arrow() as *const PrimitiveArrayBase<ByteArray, u8>,
                     lo_nibble,
                 ) as i32;
                 row |= 1i32.wrapping_shl(hi_nibble as u32);
-                PrimitiveArrayBase_ByteArray_u8::set(
-                    nibble_table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+                <PrimitiveArrayBase<ByteArray, u8>>::set(
+                    nibble_table.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>,
                     lo_nibble,
                     row as u8,
                 );
@@ -8931,7 +8939,7 @@ pub const kMaxLookaheadForBoyerMoore: u32 = 8;
 pub const kPatternTooShortForBoyerMoore: u32 = 2;
 
 #[inline]
-pub unsafe fn NeedsUnicodeCaseEquivalents(flags: Flags<i32, i32>) -> bool {
+pub unsafe fn NeedsUnicodeCaseEquivalents(flags: Flags<i32>) -> bool {
     // Both unicode (or unicode sets) and ignore_case flags are set. We need to
     // use ICU to find the closure over case equivalents.
     IsEitherUnicode(flags) && IsIgnoreCase(flags)
@@ -9633,7 +9641,7 @@ pub struct Compiler {
     pub unicode_lookaround_position_register_: i32,
     pub work_list_: *mut ZoneVector<Compiler_WorkItem>,
     pub recursion_depth_: i32,
-    pub flags_: Flags<i32, i32>,
+    pub flags_: Flags<i32>,
     pub macro_assembler_: *mut RegExpMacroAssembler,
     pub one_byte_: bool,
     pub reg_exp_too_big_: bool,
@@ -9744,10 +9752,10 @@ impl Compiler {
     }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> Flags<i32, i32> { (*this).flags_ }
+    pub unsafe fn flags(this: *const Self) -> Flags<i32> { (*this).flags_ }
 
     #[inline]
-    pub unsafe fn set_flags(this: *mut Self, flags: Flags<i32, i32>) { (*this).flags_ = flags; }
+    pub unsafe fn set_flags(this: *mut Self, flags: Flags<i32>) { (*this).flags_ = flags; }
 
     #[inline]
     pub unsafe fn SetRegExpTooBig(this: *mut Self) { (*this).reg_exp_too_big_ = true; }

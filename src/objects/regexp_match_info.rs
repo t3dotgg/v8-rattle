@@ -16,14 +16,14 @@ use crate::src::handles::handles::DirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
-use crate::src::objects::fixed_array::TaggedArrayBase_RegExpMatchInfo_Smi;
+use crate::src::objects::fixed_array::TaggedArrayBase;
 use crate::src::objects::js_regexp::JSRegExp;
-use crate::src::objects::objects::{SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::objects::{Object, SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER, WriteBarrierMode};
 use crate::src::objects::slots::MemsetTagged_T;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49};
-use crate::src::objects::tagged_field::{TaggedMember_Object, TaggedMember_Smi, TaggedMember_String_};
+use crate::src::objects::tagged::{Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, root_index};
 use rt::offset_of;
 
@@ -42,7 +42,7 @@ impl RegExpMatchInfo {
 
     #[inline]
     pub unsafe fn set_number_of_capture_registers(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).number_of_capture_registers_,
             &raw mut (*this).base.base.base,
             Smi::FromInt(value),
@@ -52,17 +52,13 @@ impl RegExpMatchInfo {
 
     /// Returns the subject string of the last match.
     #[inline]
-    pub unsafe fn last_subject(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn last_subject(this: *const Self) -> internal_Tagged_c3d49<String_> {
         (*this).last_subject_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_last_subject(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_last_subject(this: *mut Self, value: internal_Tagged_c3d49<String_>, mode: WriteBarrierMode) {
+        <TaggedMember<String_>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).last_subject_,
             &raw mut (*this).base.base.base,
             value,
@@ -76,7 +72,7 @@ impl RegExpMatchInfo {
 
     #[inline]
     pub unsafe fn set_last_input(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store_Tagged_Object(
+        <TaggedMember<Object>>::store_Tagged_Object(
             &raw mut (*this).last_input_,
             &raw mut (*this).base.base.base,
             value,
@@ -86,8 +82,8 @@ impl RegExpMatchInfo {
 
     #[inline]
     pub unsafe fn capture(this: *const Self, index: i32) -> i32 {
-        TaggedArrayBase_RegExpMatchInfo_Smi::internal_get_u32_const_cf41a(
-            this as *const TaggedArrayBase_RegExpMatchInfo_Smi,
+        <TaggedArrayBase<Self, Smi>>::internal_get_u32_const_cf41a(
+            this as *const TaggedArrayBase<Self, Smi>,
             index as u32,
         )
         .value()
@@ -95,11 +91,11 @@ impl RegExpMatchInfo {
 
     #[inline]
     pub unsafe fn set_capture(this: *mut Self, index: i32, value: i32) {
-        TaggedArrayBase_RegExpMatchInfo_Smi::set(
-            this as *mut TaggedArrayBase_RegExpMatchInfo_Smi,
+        <TaggedArrayBase<Self, Smi>>::set(
+            this as *mut TaggedArrayBase<Self, Smi>,
             index as u32,
             Smi::FromInt(value),
-            TaggedArrayBase_RegExpMatchInfo_Smi::kDefaultMode,
+            <TaggedArrayBase<Self, Smi>>::kDefaultMode,
         );
     }
 
@@ -107,12 +103,11 @@ impl RegExpMatchInfo {
         // TODO(375937549): Convert capacity and capture_count to uint32_t.
         let capacity = JSRegExp::RegistersForCaptureCount(capture_count);
         let mut no_gc = __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_new_0c043();
-        let result = DirectHandle::<Self>::internal_new_T_674_f08ef(TaggedArrayBase_RegExpMatchInfo_Smi::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_15a24(isolate, capacity as u32, &raw mut no_gc, allocation, AllocationHint::new()));
+        let result = DirectHandle::<Self>::internal_new_T_674_f08ef(<TaggedArrayBase<Self, Smi>>::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_15a24(isolate, capacity as u32, &raw mut no_gc, allocation, AllocationHint::new()));
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         MemsetTagged_T::<CompressedObjectSlot>(
-            TaggedArrayBase_RegExpMatchInfo_Smi::internal_RawFieldOfFirstElement_const_24353(
-                result.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_RegExpMatchInfo_Smi,
+            <TaggedArrayBase<Self, Smi>>::internal_RawFieldOfFirstElement_const_24353(
+                result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<Self, Smi>,
             )
             .base,
             Tagged_MaybeObject::internal_new_Tagged_Smi_674_269b3(Smi::zero()),
@@ -121,7 +116,7 @@ impl RegExpMatchInfo {
         Self::set_number_of_capture_registers(result.op_arrow().internal_op_arrow_const_e867b().op_arrow(), capacity);
         Self::set_last_subject(
             result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
+            <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(
                 FactoryBase::<Factory>::internal_empty_string_2ea47(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )
@@ -144,21 +139,20 @@ impl RegExpMatchInfo {
     ) -> DirectHandle<Self> {
         let required_capacity = JSRegExp::RegistersForCaptureCount(capture_count);
         let cap = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
-            &mut TaggedArrayBase_RegExpMatchInfo_Smi::internal_capacity_const_1ff3a(
-                match_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_RegExpMatchInfo_Smi,
+            &mut <TaggedArrayBase<Self, Smi>>::internal_capacity_const_1ff3a(
+                match_info.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<Self, Smi>,
             ),
         );
         if required_capacity as u32 > cap {
             let new_info = Self::New(isolate, capture_count, allocation_type::kYoung);
-            TaggedArrayBase_RegExpMatchInfo_Smi::CopyElements_Tagged_RegExpMatchInfo(
+            <TaggedArrayBase<Self, Smi>>::CopyElements_Tagged_RegExpMatchInfo(
                 isolate,
                 new_info.internal_op_deref_const_6bcd5(),
                 0,
                 match_info.internal_op_deref_const_6bcd5(),
                 0,
                 cap,
-                TaggedArrayBase_RegExpMatchInfo_Smi::kDefaultMode,
+                <TaggedArrayBase<Self, Smi>>::kDefaultMode,
             );
             match_info = new_info;
         }
@@ -173,12 +167,12 @@ impl RegExpMatchInfo {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RegExpMatchInfo {
-    pub base: TaggedArrayBase_RegExpMatchInfo_Smi,
+    pub base: TaggedArrayBase<RegExpMatchInfo, Smi>,
     /// length_ / optional_padding_ live in FixedArrayBase.
-    pub number_of_capture_registers_: TaggedMember_Smi,
-    pub last_subject_: TaggedMember_String_,
-    pub last_input_: TaggedMember_Object,
-    pub flexible_array_member_data_: [TaggedMember_Smi; 0],
+    pub number_of_capture_registers_: TaggedMember<Smi>,
+    pub last_subject_: TaggedMember<String_>,
+    pub last_input_: TaggedMember<Object>,
+    pub flexible_array_member_data_: [TaggedMember<Smi>; 0],
 }
 
 impl RegExpMatchInfo {
@@ -196,12 +190,12 @@ impl RegExpMatchInfo {
     pub unsafe fn OffsetOfDataStart_RegExpMatchInfo() -> i32 { offset_of!(Self, flexible_array_member_data_) as i32 }
 
     #[inline]
-    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember_Smi; 0] {
+    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember<Smi>; 0] {
         &raw const (*this).flexible_array_member_data_
     }
 
     #[inline]
-    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember_Smi; 0] {
+    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<Smi>; 0] {
         &raw mut (*this).flexible_array_member_data_
     }
 }

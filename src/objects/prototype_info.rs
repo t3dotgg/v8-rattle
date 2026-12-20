@@ -30,8 +30,7 @@ use crate::src::objects::tagged::{
     internal_Tagged_351e1, internal_Tagged_c3d49,
 };
 use crate::src::objects::tagged_field::{
-    SmiBitFieldMember, TaggedMember_3116, TaggedMember_3610, TaggedMember_Smi,
-    TaggedMember_Union_Smi_FixedArray_Undefined, TaggedMember_Union_Smi_LoadHandler,
+    SmiBitFieldMember, TaggedMember, TaggedMember_3116, TaggedMember_3610, TaggedMember_Union_Smi_LoadHandler,
     TaggedMember_Union_Smi_WeakArrayList, TaggedMember_Union_WeakArrayList_Undefined,
 };
 use crate::src::objects::tagged_impl::TaggedImpl;
@@ -53,11 +52,11 @@ impl PrototypeInfo {
             &raw mut (*this).prototype_users_,
             Smi::zero(),
         );
-        TaggedMember_Union_Smi_FixedArray_Undefined::internal_ctor_T_77_4f343::<Undefined>(
+        <TaggedMember<Union_Smi_FixedArray_Undefined>>::internal_ctor_T_77_4f343::<Undefined>(
             &raw mut (*this).prototype_chain_enum_cache_,
             AllocationWitness::roots(witness).undefined_value(),
         );
-        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(
+        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(
             &raw mut (*this).registry_slot_,
             Smi::FromInt(Self::UNREGISTERED),
         );
@@ -130,7 +129,7 @@ impl PrototypeInfo {
         value: internal_Tagged_351e1<Union_Smi_FixedArray_Undefined, Tagged_Object>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_Union_Smi_FixedArray_Undefined::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
+        <TaggedMember<Union_Smi_FixedArray_Undefined>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
             &raw mut (*this).prototype_chain_enum_cache_,
             &raw mut (*this).base.base,
             value,
@@ -143,7 +142,7 @@ impl PrototypeInfo {
 
     #[inline]
     pub unsafe fn set_registry_slot(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).registry_slot_,
             &raw mut (*this).base.base,
             Smi::FromInt(value),
@@ -227,7 +226,7 @@ impl PrototypeInfo {
     #[inline]
     pub unsafe fn ObjectCreateMap_Tagged_Context(
         this: *mut Self,
-        accessing_context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
+        accessing_context: internal_Tagged_c3d49<Context>,
     ) -> Tagged_MaybeObject {
         let derived = Self::derived_maps(this);
         if IsUndefined_Tagged_HeapObject(derived.base) {
@@ -341,7 +340,7 @@ impl PrototypeInfo {
         // Index 0 is the map for object create
         for i in 1..derived_length {
             let el = WeakArrayList::Get(derived.op_arrow(), i);
-            let mut map_obj = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+            let mut map_obj = <internal_Tagged_c3d49<Map>>::new();
             if el.base.GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(
                 &raw mut map_obj as *mut Tagged_HeapObject,
             ) {
@@ -461,7 +460,7 @@ impl PrototypeInfo {
 impl PrototypeUsers {
     /// TODO(375937549): Convert index to uint32_t.
     #[inline]
-    pub unsafe fn MarkSlotEmpty(array: internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>, index: i32) {
+    pub unsafe fn MarkSlotEmpty(array: internal_Tagged_c3d49<WeakArrayList>, index: i32) {
         // Chain the empty slots into a linked list (each empty slot contains the
         // index of the next empty slot).
         WeakArrayList::Set(array.op_arrow(), index as u32, Self::empty_slot_index(array));
@@ -469,12 +468,12 @@ impl PrototypeUsers {
     }
 
     #[inline]
-    pub unsafe fn empty_slot_index(array: internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>) -> Tagged_Smi {
+    pub unsafe fn empty_slot_index(array: internal_Tagged_c3d49<WeakArrayList>) -> Tagged_Smi {
         WeakArrayList::Get(array.op_arrow(), Self::kEmptySlotIndex as u32).base.ToSmi()
     }
 
     #[inline]
-    pub unsafe fn set_empty_slot_index(array: internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>, index: i32) {
+    pub unsafe fn set_empty_slot_index(array: internal_Tagged_c3d49<WeakArrayList>, index: i32) {
         WeakArrayList::Set(array.op_arrow(), Self::kEmptySlotIndex as u32, Smi::FromInt(index));
     }
 }
@@ -485,8 +484,8 @@ pub struct PrototypeInfo {
     pub base: Struct,
     pub module_namespace_: TaggedMember_3610,
     pub prototype_users_: TaggedMember_Union_Smi_WeakArrayList,
-    pub prototype_chain_enum_cache_: TaggedMember_Union_Smi_FixedArray_Undefined,
-    pub registry_slot_: TaggedMember_Smi,
+    pub prototype_chain_enum_cache_: TaggedMember<Union_Smi_FixedArray_Undefined>,
+    pub registry_slot_: TaggedMember<Smi>,
     pub bit_field_: SmiBitFieldMember<PrototypeInfo_Flags>,
     pub derived_maps_: TaggedMember_Union_WeakArrayList_Undefined,
     pub prototype_shared_closure_info_: TaggedMember_3116,

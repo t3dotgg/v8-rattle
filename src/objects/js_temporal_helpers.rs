@@ -72,12 +72,11 @@ pub unsafe fn ToIntegerWithoutRounding(isolate: *mut Isolate, argument: DirectHa
     }
     // 3. If IsIntegralNumber(number) is false, throw a RangeError exception.
     if !IsIntegralNumber(isolate, DirectHandle::<Object>::new_T_669::<internal_Union_e13b5<Smi, HeapNumber>>(number)) {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<21>(
                         Isolate::factory(isolate),
@@ -378,12 +377,11 @@ impl TimeDurationRecord {
         // exception.
         let record = Self { days, hours, minutes, seconds, milliseconds, microseconds, nanoseconds };
         if !IsValidDuration(isolate, &DurationRecord { years: 0.0, months: 0.0, weeks: 0.0, time_duration: record }) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<18>(
                             Isolate::factory(isolate),
@@ -441,12 +439,11 @@ impl DurationRecord {
             },
         };
         if !IsValidDuration(isolate, &raw const record) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kTemporal,
                         Factory::NewStringFromStaticChars::<18>(
                             Isolate::factory(isolate),
@@ -481,12 +478,11 @@ pub unsafe fn ToDurationRecord(
     // 1. If Type(temporalDurationLike) is not Object, then
     if !IsJSReceiver(temporal_duration_like_obj.internal_op_deref_const_1a7e3()) {
         // a. Throw a TypeError exception.
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<37>(
                         Isolate::factory(isolate),
@@ -536,12 +532,11 @@ pub unsafe fn ToDurationRecord(
     // 5. If any is false, then
     if !any {
         // a. Throw a TypeError exception.
-        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate_3,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate_3),
+                    Isolate::factory(isolate),
                     message_template::kTemporal,
                     Factory::NewStringFromStaticChars::<61>(
                         Isolate::factory(isolate),

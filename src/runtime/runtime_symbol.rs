@@ -127,10 +127,9 @@ pub unsafe fn __RT_impl_Runtime_SymbolDescriptiveString(args: Arguments<0>, isol
     }
     IncrementalStringBuilder::AppendCharacter(builder, b')');
     let mut result = DirectHandle::<String_>::new();
-    let isolate_2 = isolate;
     if !IncrementalStringBuilder::Finish(builder, kThrowOnError).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)

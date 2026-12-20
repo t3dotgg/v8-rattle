@@ -10,7 +10,7 @@ use crate::lib::__memory::unique_ptr::{
     make_unique_T_712, unique_ptr_0488, unique_ptr_2163, unique_ptr_65ab, unique_ptr_6e7a, unique_ptr_f862,
 };
 use crate::lib::__vector::vector::__Cr_vector_Node_ptr_6063a;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
@@ -37,9 +37,7 @@ use crate::src::zone::zone::Zone;
 use crate::test_::common::code_assembler_tester::CodeAssemblerTester;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_RunTailCallsTest;
-use crate::test_::unittests::test_utils::{
-    TestWithContextAndZone, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -186,10 +184,10 @@ pub unsafe fn CreateDescriptorForStackArguments(zone: *mut Zone, param_slots: i3
         LinkageLocation::ForAnyRegister(MachineType::AnyTagged()),
         SignatureBuilder_8166::Get(&raw const locations),
         param_slots as usize,
-        Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+        <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
         kNoCalleeSaved,
         kNoCalleeSavedFp,
-        Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+        <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
         rt::EMPTY.as_ptr(),
         RegListBase::<Register>::new(),
         0,
@@ -201,7 +199,7 @@ pub unsafe fn CreateDescriptorForStackArguments(zone: *mut Zone, param_slots: i3
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunTailCallsTest {
-    pub base: TestWithContextAndZone,
+    pub base: WithZoneMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -234,26 +232,36 @@ pub static RunTailCallsTest_VTABLE: rt::Const<(rt::VTable<RunTailCallsTest_vtabl
 impl RunTailCallsTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContextAndZone::internal_ctor_b9332(this as *mut TestWithContextAndZone);
+        WithZoneMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_b9332(
+            this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const RunTailCallsTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithContextAndZone::internal_dtor_1aaf9(this as *mut TestWithContextAndZone);
+        WithZoneMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_1aaf9(
+            this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 
     /// Test a tail call from a caller with n parameters to a callee with m
     /// parameters. All parameters are pointer-sized.
     #[inline]
     pub unsafe fn TestHelper(this: *mut Self, n: i32, m: i32) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
+        let caller_descriptor = CreateDescriptorForStackArguments(
+            WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            n,
         );
-        let caller_descriptor =
-            CreateDescriptorForStackArguments(TestWithContextAndZone::zone(this as *mut TestWithContextAndZone), n);
-        let callee_descriptor =
-            CreateDescriptorForStackArguments(TestWithContextAndZone::zone(this as *mut TestWithContextAndZone), m);
+        let callee_descriptor = CreateDescriptorForStackArguments(
+            WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            m,
+        );
         let setup = BuildSetupFunction(isolate, caller_descriptor, callee_descriptor);
         rt::local!(ft, FunctionTester);
         FunctionTester::ctor_DirectHandle_Code(ft, isolate, setup, 0);
@@ -326,11 +334,11 @@ pub static RunTailCallsTest_CallerOddCalleeEven_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_RunTailCallsTest_CallerOddCalleeEven_Test_test_info_() {
     *RunTailCallsTest_CallerOddCalleeEven_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2163);
-            string::ctor_0(t_1.p(), c"RunTailCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunTailCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"CallerOddCalleeEven".as_ptr(),
@@ -340,7 +348,7 @@ pub unsafe fn start_RunTailCallsTest_CallerOddCalleeEven_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-tail-calls-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -431,11 +439,11 @@ pub static RunTailCallsTest_CallerOddCalleeOdd_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_RunTailCallsTest_CallerOddCalleeOdd_Test_test_info_() {
     *RunTailCallsTest_CallerOddCalleeOdd_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_65ab);
-            string::ctor_0(t_1.p(), c"RunTailCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunTailCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"CallerOddCalleeOdd".as_ptr(),
@@ -445,7 +453,7 @@ pub unsafe fn start_RunTailCallsTest_CallerOddCalleeOdd_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-tail-calls-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -535,11 +543,11 @@ pub static RunTailCallsTest_CallerEvenCalleeEven_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_RunTailCallsTest_CallerEvenCalleeEven_Test_test_info_() {
     *RunTailCallsTest_CallerEvenCalleeEven_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0488);
-        string::ctor_0(t_1.p(), c"RunTailCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunTailCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CallerEvenCalleeEven".as_ptr(),
@@ -549,7 +557,7 @@ pub unsafe fn start_RunTailCallsTest_CallerEvenCalleeEven_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-tail-calls-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -640,11 +648,11 @@ pub static RunTailCallsTest_CallerEvenCalleeOdd_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_RunTailCallsTest_CallerEvenCalleeOdd_Test_test_info_() {
     *RunTailCallsTest_CallerEvenCalleeOdd_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_f862);
-            string::ctor_0(t_1.p(), c"RunTailCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunTailCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"CallerEvenCalleeOdd".as_ptr(),
@@ -654,7 +662,7 @@ pub unsafe fn start_RunTailCallsTest_CallerEvenCalleeOdd_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-tail-calls-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -735,10 +743,7 @@ impl RunTailCallsTest_FuzzStackParamCount_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let kNumTests: i32 = 20;
         let kMaxSlots: i32 = 30;
-        let rng =
-            Isolate::random_number_generator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+        let rng = Isolate::random_number_generator(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         for _ in 0..kNumTests {
             let n = RandomNumberGenerator::NextInt_i32(rng, kMaxSlots);
             let m = RandomNumberGenerator::NextInt_i32(rng, kMaxSlots);
@@ -752,11 +757,11 @@ pub static RunTailCallsTest_FuzzStackParamCount_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_RunTailCallsTest_FuzzStackParamCount_Test_test_info_() {
     *RunTailCallsTest_FuzzStackParamCount_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_6e7a);
-            string::ctor_0(t_1.p(), c"RunTailCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunTailCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"FuzzStackParamCount".as_ptr(),
@@ -766,7 +771,7 @@ pub unsafe fn start_RunTailCallsTest_FuzzStackParamCount_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-tail-calls-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

@@ -11,6 +11,7 @@ use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::src::base::memory::Memory;
 use crate::src::base::platform::time::{TimeDelta, TimeTicks};
 use crate::src::codegen::external_reference::ExternalReference;
+use crate::src::common::globals::kBitsPerByte;
 use crate::src::execution::embedder_state::EmbedderState;
 use crate::src::execution::frame_constants::{InterpreterFrameConstants, UnoptimizedFrameConstants};
 use crate::src::execution::frames::{InterpretedFrame, StackFrame, StackFrameIteratorBase, StackFrameIteratorForProfiler};
@@ -410,6 +411,7 @@ impl TickSample {
         (&raw const *self as *mut u8).add(8) as *mut *mut rt::c_void
     }
 }
+const _: () = assert!(size_of::<u16>() * kBitsPerByte as usize >= TickSample::kMaxFramesCountLog2 as usize);
 
 /// Internal profiling (with --prof + tools/$OS-tick-processor) wants to
 /// include the runtime function we're calling. Externally exposed tick

@@ -7,7 +7,7 @@
 use crate::include::v8_platform::{Task, TaskRunner};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_93441, __atomic_base_f64_0, __atomic_base_i32_0, atomic_i32,
+    __Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_93441, __atomic_base_f64_0, atomic_i32,
 };
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
 use crate::lib::__functional::function::__Cr_function_fn_d0930;
@@ -19,7 +19,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_i32;
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::platform::thread_priority;
@@ -321,11 +321,15 @@ pub static DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_test_info_:
 
 pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_test_info_() {
     *DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1b34);
-        string::ctor_0(t_1.p(), c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PostTaskOrder".as_ptr(),
@@ -335,7 +339,7 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrder_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -534,7 +538,7 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test {
         // tasks are guaranteed to be dispatched to workers in the input order, but
         // the workers are different threads and can be scheduled arbitrarily. Just
         // check that all of the tasks were run once.
-        while __atomic_base_i32_0::to_i32(&raw const count.base.base) != 5 {}
+        while <__Cr___atomic_base_65f19<i32>>::to_i32(&raw const count.base.base) != 5 {}
         DefaultWorkerThreadsTaskRunner::Terminate(runner);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -713,11 +717,15 @@ pub static DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_T
 
 pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_test_info_() {
     *DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultipleWorkers_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ba70);
-        string::ctor_0(t_1.p(), c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PostTaskOrderMultipleWorkers".as_ptr(),
@@ -727,7 +735,7 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostTaskOrderMultiple
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1214,11 +1222,15 @@ pub static DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_test
 
 pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_test_info_() {
     *DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5324);
-        string::ctor_0(t_1.p(), c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PostDelayedTaskOrder".as_ptr(),
@@ -1228,7 +1240,7 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1674,11 +1686,15 @@ pub static DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_tes
 
 pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_test_info_() {
     *DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6f70);
-        string::ctor_0(t_1.p(), c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PostDelayedTaskOrder2".as_ptr(),
@@ -1688,7 +1704,7 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostDelayedTaskOrder2
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1934,7 +1950,7 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -1948,7 +1964,7 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test {
                             _of: std::marker::PhantomData,
                         },
                         260,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2035,7 +2051,7 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -2049,7 +2065,7 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test {
                             _of: std::marker::PhantomData,
                         },
                         266,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2129,11 +2145,15 @@ pub static DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_test_i
 
 pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_test_info_() {
     *DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9293_89293);
-        string::ctor_0(t_1.p(), c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PostAfterTerminate".as_ptr(),
@@ -2143,7 +2163,7 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_PostAfterTerminate_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2283,7 +2303,7 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2297,7 +2317,7 @@ impl DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test {
                             _of: std::marker::PhantomData,
                         },
                         274,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2322,11 +2342,15 @@ pub static DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test_test_info_: r
 
 pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test_test_info_() {
     *DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_284e);
-        string::ctor_0(t_1.p(), c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"DefaultWorkerThreadsTaskRunnerUnittest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoIdleTasks".as_ptr(),
@@ -2336,7 +2360,7 @@ pub unsafe fn start_DefaultWorkerThreadsTaskRunnerUnittest_NoIdleTasks_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libplatform/default-worker-threads-task-runner-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

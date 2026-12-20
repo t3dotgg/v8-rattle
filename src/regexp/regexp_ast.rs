@@ -626,7 +626,7 @@ impl ClassRanges {
         this: *mut Self,
         zone: *mut Zone,
         ranges: *mut ZoneList<CharacterRange>,
-        class_ranges_flags: Flags<u32, u32>,
+        class_ranges_flags: Flags<u32>,
     ) {
         *(this as *mut Tree) = Tree::new();
         (*this).base.vptr = &raw const ClassRanges_VTABLE.0.0.slots as *const rt::Table;
@@ -635,7 +635,7 @@ impl ClassRanges {
         // Convert the empty set of ranges to the negated Everything() range.
         if ZoneList::<CharacterRange>::is_empty(ranges) {
             ZoneList::<CharacterRange>::internal_Add_T_Zone_ptr_a1ac3(ranges, &CharacterRange::Everything(), zone);
-            Flags::<u32, u32>::base_op_xor_assign_T_8c923(&raw mut (*this).class_ranges_flags_, Self::NEGATED);
+            <Flags<u32>>::base_op_xor_assign_T_8c923(&raw mut (*this).class_ranges_flags_, Self::NEGATED);
         }
         if !Self::is_negated(this) && !Self::is_certainly_two_code_points(this) && Self::no_case_folding_needed(this) {
             // Perhaps we can detect that it is always two code points.
@@ -647,7 +647,7 @@ impl ClassRanges {
                 }
             }
             if !found_basic_plane {
-                Flags::<u32, u32>::base_op_or_assign_T_1775b(
+                <Flags<u32>>::base_op_or_assign_T_1775b(
                     &raw mut (*this).class_ranges_flags_,
                     Self::IS_CERTAINLY_TWO_CODE_POINTS,
                 );
@@ -1405,7 +1405,7 @@ impl CharacterSet {
 pub struct ClassRanges {
     pub base: Tree,
     pub set_: CharacterSet,
-    pub class_ranges_flags_: Flags<u32, u32>,
+    pub class_ranges_flags_: Flags<u32>,
 }
 
 #[repr(C)]
@@ -1525,7 +1525,7 @@ impl ClassRanges {
         let mut this = Self {
             base: Tree::new(),
             set_: CharacterSet::new(standard_set_type),
-            class_ranges_flags_: Flags::<u32, u32>::base_new_fa6b1(),
+            class_ranges_flags_: <Flags<u32>>::base_new_fa6b1(),
         };
         this.base.vptr = &raw const ClassRanges_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -2514,7 +2514,7 @@ impl Capture {
 pub struct Group {
     pub base: Tree,
     pub body_: *mut Tree,
-    pub flags_: Flags<i32, i32>,
+    pub flags_: Flags<i32>,
     pub min_match_: i32,
     pub max_match_: i32,
 }
@@ -2617,7 +2617,7 @@ impl Group {
     pub unsafe fn dtor(this: *mut Self) { Tree::dtor(this as *mut Tree); }
 
     #[inline]
-    pub unsafe fn new(body: *mut Tree, flags: Flags<i32, i32>) -> Self {
+    pub unsafe fn new(body: *mut Tree, flags: Flags<i32>) -> Self {
         let mut this = Self {
             base: Tree::new(),
             body_: body,
@@ -2661,7 +2661,7 @@ impl Group {
     pub unsafe fn body(this: *const Self) -> *mut Tree { (*this).body_ }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> Flags<i32, i32> { (*this).flags_ }
+    pub unsafe fn flags(this: *const Self) -> Flags<i32> { (*this).flags_ }
 }
 
 #[repr(C)]

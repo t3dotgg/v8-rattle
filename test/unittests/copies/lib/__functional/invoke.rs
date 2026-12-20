@@ -16,7 +16,7 @@ use crate::lib::__optional::optional::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__type_traits::invoke::{__Cr___invoke_fn_ref_T_T_88_d2513, __invoke_member_ref};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::fast_type_id::FastTypeIdType;
 use crate::lib::third_party::abseil_cpp::absl::functional::any_invocable::AnyInvocable;
@@ -232,7 +232,7 @@ pub unsafe fn invoke_Lambda_ref_9b20(
     __f: *mut FuzzTestFuzzerImpl_ForEachInput_Lambda,
     __args: basic_string_view<i8, char_traits_i8>,
     __args_3: __Cr_optional_15d95<i32>,
-    __args_4: *mut string,
+    __args_4: *mut basic_string<i8>,
 ) {
     __invoke_Lambda_ref_7d26(ret, __f, __args, __args_3, __args_4);
 }
@@ -575,7 +575,7 @@ pub unsafe fn __Cr_invoke_Lambda_ref_FuzzTest_ref_Lambda_ref_FuzzTest_ref_28_a0d
 pub unsafe fn invoke_Lambda_ref_6f9b(
     __f: *const Runtime_ctor_Lambda_244,
     __args: basic_string_view<i8, char_traits_i8>,
-    __args_3: Span<string, *const string>,
+    __args_3: Span<basic_string<i8>>,
 ) {
     __invoke_Lambda_ref_ac3f(__f, __args, __args_3);
 }
@@ -584,7 +584,7 @@ pub unsafe fn invoke_Lambda_ref_6f9b(
 pub unsafe fn invoke_5cd5(
     __f: *const AnyInvocable<Impl<CoreImpl_0_void_ce91>>,
     __args: basic_string_view<i8, char_traits_i8>,
-    __args_3: Span<string, *const string>,
+    __args_3: Span<basic_string<i8>>,
 ) {
     __invoke_358e(__f, __args, __args_3);
 }

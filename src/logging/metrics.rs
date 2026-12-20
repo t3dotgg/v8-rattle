@@ -24,7 +24,7 @@ use crate::src::init::v8::V8;
 #[derive(Clone, Copy)]
 pub struct Recorder_Task {
     pub base: Task,
-    pub recorder_: shared_ptr<Recorder, *mut Recorder>,
+    pub recorder_: shared_ptr<Recorder>,
 }
 
 #[repr(C)]
@@ -52,14 +52,13 @@ impl Recorder_Task {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const Recorder_Task_VTABLE.0.0.slots as *const rt::Table;
-        shared_ptr::<Recorder, *mut Recorder>::dtor(&raw mut (*this).recorder_);
+        <shared_ptr<Recorder>>::dtor(&raw mut (*this).recorder_);
         Task::dtor(this as *mut Task);
     }
 
     #[inline]
-    pub unsafe fn new(recorder: shared_ptr<Recorder, *mut Recorder>) -> Self {
-        let mut this =
-            Self { base: Task::new(), recorder_: shared_ptr::<Recorder, *mut Recorder>::__Cr_new_T_d58d3(recorder) };
+    pub unsafe fn new(recorder: shared_ptr<Recorder>) -> Self {
+        let mut this = Self { base: Task::new(), recorder_: <shared_ptr<Recorder>>::__Cr_new_T_d58d3(recorder) };
         this.base.vptr = &raw const Recorder_Task_VTABLE.0.0.slots as *const rt::Table;
         this
     }
@@ -88,12 +87,9 @@ impl Recorder {
     pub unsafe fn SetEmbedderRecorder(
         this: *mut Self,
         isolate: *mut Isolate,
-        embedder_recorder: *const shared_ptr<
-            crate::include::v8_metrics::Recorder,
-            *mut crate::include::v8_metrics::Recorder,
-        >,
+        embedder_recorder: *const shared_ptr<crate::include::v8_metrics::Recorder>,
     ) {
-        shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<TaskRunner>>::__Cr_op_assign_T_9eac1(
             &raw mut (*this).foreground_task_runner_,
             &mut rt::scoped(Platform::GetForegroundTaskRunner(
                 V8::GetCurrentPlatform(),
@@ -109,7 +105,10 @@ impl Recorder {
             V8_Fatal,
             c"(embedder_recorder_) == nullptr"
         );
-        shared_ptr::<crate::include::v8_metrics::Recorder, *mut crate::include::v8_metrics::Recorder>::__Cr_op_assign_T_ad9e7(&raw mut (*this).embedder_recorder_, *embedder_recorder);
+        <shared_ptr<crate::include::v8_metrics::Recorder>>::__Cr_op_assign_T_ad9e7(
+            &raw mut (*this).embedder_recorder_,
+            *embedder_recorder,
+        );
     }
 
     pub unsafe fn HasEmbedderRecorder(this: *const Self) -> bool { !(*this).embedder_recorder_.get().is_null() }
@@ -149,8 +148,8 @@ impl Recorder {
 pub struct Recorder {
     pub base: enable_shared_from_this<Recorder>,
     pub lock_: Mutex,
-    pub foreground_task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
-    pub embedder_recorder_: shared_ptr<crate::include::v8_metrics::Recorder, *mut crate::include::v8_metrics::Recorder>,
+    pub foreground_task_runner_: shared_ptr<TaskRunner>,
+    pub embedder_recorder_: shared_ptr<crate::include::v8_metrics::Recorder>,
     pub delayed_events_: queue_unique_ptr_DelayedEventBase,
 }
 
@@ -159,21 +158,16 @@ impl Recorder {
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut enable_shared_from_this<Self>) = enable_shared_from_this::<Self>::new();
         Mutex::ctor(&raw mut (*this).lock_);
-        (*this).foreground_task_runner_ = shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_2f63b();
-        (*this).embedder_recorder_ = shared_ptr::<
-            crate::include::v8_metrics::Recorder,
-            *mut crate::include::v8_metrics::Recorder,
-        >::__Cr_new_2f63b();
+        (*this).foreground_task_runner_ = <shared_ptr<TaskRunner>>::__Cr_new_2f63b();
+        (*this).embedder_recorder_ = <shared_ptr<crate::include::v8_metrics::Recorder>>::__Cr_new_2f63b();
         (*this).delayed_events_ = queue_unique_ptr_DelayedEventBase::new();
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         queue_unique_ptr_DelayedEventBase::__Cr_dtor_00890(&raw mut (*this).delayed_events_);
-        shared_ptr::<crate::include::v8_metrics::Recorder, *mut crate::include::v8_metrics::Recorder>::dtor(
-            &raw mut (*this).embedder_recorder_,
-        );
-        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).foreground_task_runner_);
+        <shared_ptr<crate::include::v8_metrics::Recorder>>::dtor(&raw mut (*this).embedder_recorder_);
+        <shared_ptr<TaskRunner>>::dtor(&raw mut (*this).foreground_task_runner_);
         Mutex::dtor(&raw mut (*this).lock_);
         enable_shared_from_this::<Self>::dtor(this as *mut enable_shared_from_this<Self>);
     }
@@ -314,7 +308,7 @@ impl Recorder {
 pub struct Recorder_DelayedEventBase_vtable {
     pub destroy: unsafe fn(*mut Recorder_DelayedEventBase),
     pub delete: unsafe fn(*mut Recorder_DelayedEventBase),
-    pub Run: unsafe fn(*mut Recorder_DelayedEventBase, *const shared_ptr<Recorder, *mut Recorder>),
+    pub Run: unsafe fn(*mut Recorder_DelayedEventBase, *const shared_ptr<Recorder>),
 }
 
 #[repr(C)]
@@ -360,7 +354,7 @@ pub struct Recorder_DelayedEvent<T> {
 pub struct Recorder_DelayedEvent_vtable<T> {
     pub destroy: unsafe fn(*mut Recorder_DelayedEvent<T>),
     pub delete: unsafe fn(*mut Recorder_DelayedEvent<T>),
-    pub Run: unsafe fn(*mut Recorder_DelayedEvent<T>, *const shared_ptr<Recorder, *mut Recorder>),
+    pub Run: unsafe fn(*mut Recorder_DelayedEvent<T>, *const shared_ptr<Recorder>),
 }
 
 pub static Recorder_DelayedEvent_WasmModuleCompiled_VTABLE: rt::Const<(
@@ -392,10 +386,7 @@ impl Recorder_DelayedEvent<WasmModuleCompiled> {
     }
 
     #[inline]
-    pub unsafe fn metrics_Run_shared_ptr_Recorder_ref_b1275(
-        this: *mut Self,
-        recorder: *const shared_ptr<Recorder, *mut Recorder>,
-    ) {
+    pub unsafe fn metrics_Run_shared_ptr_Recorder_ref_b1275(this: *mut Self, recorder: *const shared_ptr<Recorder>) {
         Recorder::AddMainThreadEvent_WasmModuleCompiled((*recorder).op_arrow(), &raw const (*this).event_, (*this).id_);
     }
 }
@@ -429,10 +420,7 @@ impl Recorder_DelayedEvent<WasmModuleInstantiated> {
     }
 
     #[inline]
-    pub unsafe fn metrics_Run_shared_ptr_Recorder_ref_982ce(
-        this: *mut Self,
-        recorder: *const shared_ptr<Recorder, *mut Recorder>,
-    ) {
+    pub unsafe fn metrics_Run_shared_ptr_Recorder_ref_982ce(this: *mut Self, recorder: *const shared_ptr<Recorder>) {
         Recorder::AddMainThreadEvent_WasmModuleInstantiated(
             (*recorder).op_arrow(),
             &raw const (*this).event_,

@@ -11,7 +11,7 @@ use crate::include::v8_platform::{
     ThreadIsolatedAllocator, TracingController,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__memory::shared_ptr::{shared_ptr, weak_ptr};
 use crate::lib::__memory::unique_ptr::{
@@ -37,7 +37,7 @@ use crate::src::libplatform::default_platform::NewDefaultJobHandle;
 #[derive(Clone, Copy)]
 pub struct PredictablePlatform {
     pub base: Platform,
-    pub synthetic_time_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub synthetic_time_: atomic_usize,
     pub platform_: __Cr_unique_ptr_Platform_41566,
 }
 
@@ -52,7 +52,7 @@ pub struct PredictablePlatform_vtable {
     pub OnCriticalMemoryPressure: unsafe fn(*mut PredictablePlatform),
     pub NumberOfWorkerThreads: unsafe fn(*mut PredictablePlatform) -> i32,
     pub GetForegroundTaskRunner:
-        unsafe fn(*mut PredictablePlatform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner, *mut TaskRunner>,
+        unsafe fn(*mut PredictablePlatform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner>,
     pub IdleTasksEnabled: unsafe fn(*mut PredictablePlatform, *mut Isolate) -> bool,
     pub CreateBoostablePriorityScope: unsafe fn(*mut PredictablePlatform) -> unique_ptr_ScopedBoostablePriority,
     pub CreateBlockingScope: unsafe fn(*mut PredictablePlatform, BlockingType) -> unique_ptr_ScopedBlockingCall,
@@ -127,7 +127,7 @@ impl PredictablePlatform {
         let _platform = rt::guard(&raw mut platform);
         let mut this = Self {
             base: Platform::new(),
-            synthetic_time_: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
+            synthetic_time_: atomic_usize::__Cr_new_T_c444d(0),
             platform_: __Cr_unique_ptr_Platform_41566::new(&raw mut platform),
         };
         this.base.vptr = &raw const PredictablePlatform_VTABLE.0.0.slots as *const rt::Table;
@@ -151,7 +151,7 @@ impl PredictablePlatform {
         this: *mut Self,
         isolate: *mut Isolate,
         priority: TaskPriority,
-    ) -> shared_ptr<TaskRunner, *mut TaskRunner> {
+    ) -> shared_ptr<TaskRunner> {
         let this_1 = (*this).platform_.op_arrow();
         ((**(this_1 as *const *const Platform_vtable)).GetForegroundTaskRunner)(this_1, isolate, priority)
     }
@@ -299,7 +299,7 @@ pub struct DelayedTasksPlatform_vtable {
     pub OnCriticalMemoryPressure: unsafe fn(*mut DelayedTasksPlatform),
     pub NumberOfWorkerThreads: unsafe fn(*mut DelayedTasksPlatform) -> i32,
     pub GetForegroundTaskRunner:
-        unsafe fn(*mut DelayedTasksPlatform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner, *mut TaskRunner>,
+        unsafe fn(*mut DelayedTasksPlatform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner>,
     pub IdleTasksEnabled: unsafe fn(*mut DelayedTasksPlatform, *mut Isolate) -> bool,
     pub CreateBoostablePriorityScope: unsafe fn(*mut DelayedTasksPlatform) -> unique_ptr_ScopedBoostablePriority,
     pub CreateBlockingScope: unsafe fn(*mut DelayedTasksPlatform, BlockingType) -> unique_ptr_ScopedBlockingCall,
@@ -411,9 +411,9 @@ impl DelayedTasksPlatform {
         this: *mut Self,
         isolate: *mut Isolate,
         priority: TaskPriority,
-    ) -> shared_ptr<TaskRunner, *mut TaskRunner> {
+    ) -> shared_ptr<TaskRunner> {
         let this_1 = (*this).platform_.op_arrow();
-        let mut runner: shared_ptr<TaskRunner, *mut TaskRunner> =
+        let mut runner: shared_ptr<TaskRunner> =
             ((**(this_1 as *const *const Platform_vtable)).GetForegroundTaskRunner)(this_1, isolate, priority);
         let _runner = rt::guard(&raw mut runner);
         let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
@@ -426,10 +426,13 @@ impl DelayedTasksPlatform {
         let _delayed_runner = rt::guard(&raw mut delayed_runner);
         if !delayed_runner.__Cr_to_bool_const_8afed() {
             // Create a new {DelayedTaskRunner} and keep a weak reference in our map.
-            shared_ptr::<DelayedTasksPlatform_DelayedTaskRunner, *mut DelayedTasksPlatform_DelayedTaskRunner>::__Cr_op_assign_T_9eac1(&raw mut delayed_runner, &mut rt::scoped(make_shared_9017(runner, &mut { this })).0);
+            <shared_ptr<DelayedTasksPlatform_DelayedTaskRunner>>::__Cr_op_assign_T_9eac1(
+                &raw mut delayed_runner,
+                &mut rt::scoped(make_shared_9017(runner, &mut { this })).0,
+            );
             weak_ptr::<DelayedTasksPlatform_DelayedTaskRunner>::op_assign_1228(weak_delayed_runner, delayed_runner);
         }
-        shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_T_418_2498b::<DelayedTasksPlatform_DelayedTaskRunner>(
+        <shared_ptr<TaskRunner>>::__Cr_new_T_418_2498b::<DelayedTasksPlatform_DelayedTaskRunner>(
             &raw mut delayed_runner,
         )
     }
@@ -544,7 +547,7 @@ pub struct DelayedTasksPlatform_DelayedTaskRunner_vtable {
 #[derive(Clone, Copy)]
 pub struct DelayedTasksPlatform_DelayedTaskRunner {
     pub base: TaskRunner,
-    pub task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub task_runner_: shared_ptr<TaskRunner>,
     pub platform_: *mut DelayedTasksPlatform,
 }
 
@@ -582,14 +585,11 @@ pub static DelayedTasksPlatform_DelayedTaskRunner_VTABLE: rt::Const<(
 
 impl DelayedTasksPlatform_DelayedTaskRunner {
     #[inline]
-    pub unsafe fn new(
-        mut task_runner: shared_ptr<TaskRunner, *mut TaskRunner>,
-        platform: *mut DelayedTasksPlatform,
-    ) -> Self {
+    pub unsafe fn new(mut task_runner: shared_ptr<TaskRunner>, platform: *mut DelayedTasksPlatform) -> Self {
         let _task_runner = rt::guard(&raw mut task_runner);
         let mut this = Self {
             base: TaskRunner::new(),
-            task_runner_: shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_T_d58d3(task_runner),
+            task_runner_: <shared_ptr<TaskRunner>>::__Cr_new_T_d58d3(task_runner),
             platform_: platform,
         };
         this.base.vptr = &raw const DelayedTasksPlatform_DelayedTaskRunner_VTABLE.0.0.slots as *const rt::Table;
@@ -617,7 +617,7 @@ impl DelayedTasksPlatform_DelayedTaskRunner {
                 unordered_map_TaskRunner_ptr_f88f::__Cr_erase_T_d10a5(delayed_task_runners, it);
             }
         }
-        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).task_runner_);
+        <shared_ptr<TaskRunner>>::dtor(&raw mut (*this).task_runner_);
         TaskRunner::dtor(this as *mut TaskRunner);
     }
 

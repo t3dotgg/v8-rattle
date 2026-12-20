@@ -150,8 +150,8 @@ impl<DerivedDescriptor: Copy> StaticCallInterfaceDescriptor<DerivedDescriptor> {
     // ===========================================================================
 
     #[inline]
-    pub unsafe fn flags<const N: bool, const M: bool, const K: bool, const L: bool>() -> Flags<u32, u32> {
-        Flags::<u32, u32>::base_new_T_8f479(
+    pub unsafe fn flags<const N: bool, const M: bool, const K: bool, const L: bool>() -> Flags<u32> {
+        <Flags<u32>>::base_new_T_8f479(
             (if N { CallInterfaceDescriptorData::kNoContext as i32 } else { 0i32 }
                 | if M { CallInterfaceDescriptorData::kAllowVarArgs as i32 } else { 0 }
                 | if K { CallInterfaceDescriptorData::kNoStackScan as i32 } else { 0 }
@@ -14367,7 +14367,7 @@ impl CallInterfaceDescriptorData {
     /// be in a static local.
     pub unsafe fn InitializeRegisters(
         this: *mut Self,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
         tag: CodeEntrypointTag,
         sandboxing_mode: CodeSandboxingMode,
         return_count: i32,
@@ -23916,7 +23916,7 @@ impl DefaultDescriptor {
         let data = CallDescriptors::call_descriptor_data(key);
         CallInterfaceDescriptorData::InitializeRegisters(
             data,
-            Flags::<u32, u32>::base_new_T_a7beb(if has_context {
+            <Flags<u32>>::base_new_T_a7beb(if has_context {
                 CallInterfaceDescriptorData::kNoFlags
             } else {
                 CallInterfaceDescriptorData::kNoContext
@@ -23984,7 +23984,7 @@ pub struct CallInterfaceDescriptorData {
     pub register_param_count_: i32,
     pub return_count_: i32,
     pub param_count_: i32,
-    pub flags_: Flags<u32, u32>,
+    pub flags_: Flags<u32>,
     pub tag_: CodeEntrypointTag,
     pub sandboxing_mode_: CodeSandboxingMode,
     pub stack_order_: StackArgumentOrder,
@@ -24020,7 +24020,7 @@ impl CallInterfaceDescriptorData {
     pub const kCalleeSaveRegisters: CallInterfaceDescriptorData_Flag = 1 << 3;
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> Flags<u32, u32> { (*this).flags_ }
+    pub unsafe fn flags(this: *const Self) -> Flags<u32> { (*this).flags_ }
 
     #[inline]
     pub unsafe fn tag(this: *const Self) -> CodeEntrypointTag { (*this).tag_ }
@@ -24121,7 +24121,7 @@ impl CallInterfaceDescriptor {
     pub unsafe fn new(key: CallDescriptors_Key) -> Self { Self { data_: CallDescriptors::call_descriptor_data(key) } }
 
     #[inline]
-    pub unsafe fn flags(self) -> Flags<u32, u32> { CallInterfaceDescriptorData::flags(self.data()) }
+    pub unsafe fn flags(self) -> Flags<u32> { CallInterfaceDescriptorData::flags(self.data()) }
 
     #[inline]
     pub unsafe fn tag(self) -> CodeEntrypointTag { CallInterfaceDescriptorData::tag(self.data()) }
@@ -24369,12 +24369,18 @@ pub type VoidDescriptor_ParameterIndices = i32;
 impl VoidDescriptor {
     pub const __dummy: VoidDescriptor_ParameterIndices = -1;
     pub const kParameterCount: VoidDescriptor_ParameterIndices = 0;
-    pub const kContext: VoidDescriptor_ParameterIndices = VoidDescriptor::kParameterCount;
+    pub const kContext: VoidDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize == rt::len(VoidDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             VoidDescriptor_kMachineTypes.p() as *const MachineType,
@@ -24410,12 +24416,18 @@ pub type JSEntryDescriptor_ParameterIndices = i32;
 impl JSEntryDescriptor {
     pub const __dummy: JSEntryDescriptor_ParameterIndices = -1;
     pub const kParameterCount: JSEntryDescriptor_ParameterIndices = 0;
-    pub const kContext: JSEntryDescriptor_ParameterIndices = JSEntryDescriptor::kParameterCount;
+    pub const kContext: JSEntryDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize == rt::len(JSEntryDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             JSEntryDescriptor_kMachineTypes.p() as *const MachineType,
@@ -24452,12 +24464,19 @@ pub type CEntryDummyDescriptor_ParameterIndices = i32;
 impl CEntryDummyDescriptor {
     pub const __dummy: CEntryDummyDescriptor_ParameterIndices = -1;
     pub const kParameterCount: CEntryDummyDescriptor_ParameterIndices = 0;
-    pub const kContext: CEntryDummyDescriptor_ParameterIndices = CEntryDummyDescriptor::kParameterCount;
+    pub const kContext: CEntryDummyDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CEntryDummyDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CEntryDummyDescriptor_kMachineTypes.p() as *const MachineType,
@@ -24494,12 +24513,18 @@ pub type WasmDummyDescriptor_ParameterIndices = i32;
 impl WasmDummyDescriptor {
     pub const __dummy: WasmDummyDescriptor_ParameterIndices = -1;
     pub const kParameterCount: WasmDummyDescriptor_ParameterIndices = 0;
-    pub const kContext: WasmDummyDescriptor_ParameterIndices = WasmDummyDescriptor::kParameterCount;
+    pub const kContext: WasmDummyDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize == rt::len(WasmDummyDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmDummyDescriptor_kMachineTypes.p() as *const MachineType,
@@ -24537,8 +24562,7 @@ impl WasmHandleStackOverflowDescriptor {
     pub const kGap: WasmHandleStackOverflowDescriptor_ParameterIndices = 1;
     pub const kParameterSlotsSize: WasmHandleStackOverflowDescriptor_ParameterIndices = 2;
     pub const kParameterCount: WasmHandleStackOverflowDescriptor_ParameterIndices = 3;
-    pub const kContext: WasmHandleStackOverflowDescriptor_ParameterIndices =
-        WasmHandleStackOverflowDescriptor::kParameterCount;
+    pub const kContext: WasmHandleStackOverflowDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -24551,6 +24575,13 @@ impl WasmHandleStackOverflowDescriptor {
         // result
         // kFrameBase
         // kGap
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(WasmHandleStackOverflowDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmHandleStackOverflowDescriptor_kMachineTypes.p() as *const MachineType,
@@ -24588,7 +24619,7 @@ impl AllocateDescriptor {
     pub const __dummy: AllocateDescriptor_ParameterIndices = -1;
     pub const kRequestedSize: AllocateDescriptor_ParameterIndices = 0;
     pub const kParameterCount: AllocateDescriptor_ParameterIndices = 1;
-    pub const kContext: AllocateDescriptor_ParameterIndices = AllocateDescriptor::kParameterCount;
+    pub const kContext: AllocateDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -24599,6 +24630,12 @@ impl AllocateDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kRequestedSize
         // result 1
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize == rt::len(AllocateDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             AllocateDescriptor_kMachineTypes.p() as *const MachineType,
@@ -24635,7 +24672,7 @@ impl WasmAllocateSharedDescriptor {
     pub const kRequestedSize: WasmAllocateSharedDescriptor_ParameterIndices = 0;
     pub const kAlignment: WasmAllocateSharedDescriptor_ParameterIndices = 1;
     pub const kParameterCount: WasmAllocateSharedDescriptor_ParameterIndices = 2;
-    pub const kContext: WasmAllocateSharedDescriptor_ParameterIndices = WasmAllocateSharedDescriptor::kParameterCount;
+    pub const kContext: WasmAllocateSharedDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -24647,6 +24684,13 @@ impl WasmAllocateSharedDescriptor {
         // kAlignment
         // result 1
         // kRequestedSize
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(WasmAllocateSharedDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmAllocateSharedDescriptor_kMachineTypes.p() as *const MachineType,
@@ -24684,7 +24728,7 @@ impl WasmFXResumeDescriptor {
     pub const kTargetStack: WasmFXResumeDescriptor_ParameterIndices = 0;
     pub const kArgBuffer: WasmFXResumeDescriptor_ParameterIndices = 1;
     pub const kParameterCount: WasmFXResumeDescriptor_ParameterIndices = 2;
-    pub const kContext: WasmFXResumeDescriptor_ParameterIndices = WasmFXResumeDescriptor::kParameterCount;
+    pub const kContext: WasmFXResumeDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -24696,6 +24740,13 @@ impl WasmFXResumeDescriptor {
         // Param 1: arg buffer.
         // Return: result buffer.
         // Param 0: target stack.
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(WasmFXResumeDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmFXResumeDescriptor_kMachineTypes.p() as *const MachineType,
@@ -24737,7 +24788,7 @@ impl WasmFXResumeThrowDescriptor {
     pub const kException: WasmFXResumeThrowDescriptor_ParameterIndices = 2;
     pub const kInstance: WasmFXResumeThrowDescriptor_ParameterIndices = 3;
     pub const kParameterCount: WasmFXResumeThrowDescriptor_ParameterIndices = 4;
-    pub const kContext: WasmFXResumeThrowDescriptor_ParameterIndices = WasmFXResumeThrowDescriptor::kParameterCount;
+    pub const kContext: WasmFXResumeThrowDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -24751,6 +24802,13 @@ impl WasmFXResumeThrowDescriptor {
         // Param 0: target stack.
         // Param 1: tag.
         // Param 2: array.
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(WasmFXResumeThrowDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmFXResumeThrowDescriptor_kMachineTypes.p() as *const MachineType,
@@ -24792,8 +24850,7 @@ impl WasmFXResumeThrowRefDescriptor {
     pub const kTargetStack: WasmFXResumeThrowRefDescriptor_ParameterIndices = 0;
     pub const kExnRef: WasmFXResumeThrowRefDescriptor_ParameterIndices = 1;
     pub const kParameterCount: WasmFXResumeThrowRefDescriptor_ParameterIndices = 2;
-    pub const kContext: WasmFXResumeThrowRefDescriptor_ParameterIndices =
-        WasmFXResumeThrowRefDescriptor::kParameterCount;
+    pub const kContext: WasmFXResumeThrowRefDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -24805,6 +24862,13 @@ impl WasmFXResumeThrowRefDescriptor {
         // Param 1: exnref.
         // Return: result buffer.
         // Param 0: target stack.
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(WasmFXResumeThrowRefDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmFXResumeThrowRefDescriptor_kMachineTypes.p() as *const MachineType,
@@ -24846,7 +24910,7 @@ impl WasmFXSuspendDescriptor {
     pub const kArgBuffer: WasmFXSuspendDescriptor_ParameterIndices = 2;
     pub const kSig: WasmFXSuspendDescriptor_ParameterIndices = 3;
     pub const kParameterCount: WasmFXSuspendDescriptor_ParameterIndices = 4;
-    pub const kContext: WasmFXSuspendDescriptor_ParameterIndices = WasmFXSuspendDescriptor::kParameterCount;
+    pub const kContext: WasmFXSuspendDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -24858,6 +24922,13 @@ impl WasmFXSuspendDescriptor {
         // Param 0: tag.
         // Param 1: continuation.
         // Param 2: arg buffer.
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(WasmFXSuspendDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmFXSuspendDescriptor_kMachineTypes.p() as *const MachineType,
@@ -24904,7 +24975,7 @@ impl WasmFXSwitchDescriptor {
     pub const kArgBuffer: WasmFXSwitchDescriptor_ParameterIndices = 3;
     pub const kSig: WasmFXSwitchDescriptor_ParameterIndices = 4;
     pub const kParameterCount: WasmFXSwitchDescriptor_ParameterIndices = 5;
-    pub const kContext: WasmFXSwitchDescriptor_ParameterIndices = WasmFXSwitchDescriptor::kParameterCount;
+    pub const kContext: WasmFXSwitchDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -24917,6 +24988,13 @@ impl WasmFXSwitchDescriptor {
         // Param 1: continuation.
         // Param 2: target stack.
         // Param 3: arg buffer.
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(WasmFXSwitchDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmFXSwitchDescriptor_kMachineTypes.p() as *const MachineType,
@@ -24960,7 +25038,7 @@ impl WasmFXReturnDescriptor {
     pub const __dummy: WasmFXReturnDescriptor_ParameterIndices = -1;
     pub const kArgBuffer: WasmFXReturnDescriptor_ParameterIndices = 0;
     pub const kParameterCount: WasmFXReturnDescriptor_ParameterIndices = 1;
-    pub const kContext: WasmFXReturnDescriptor_ParameterIndices = WasmFXReturnDescriptor::kParameterCount;
+    pub const kContext: WasmFXReturnDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -24968,6 +25046,13 @@ impl WasmFXReturnDescriptor {
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(WasmFXReturnDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmFXReturnDescriptor_kMachineTypes.p() as *const MachineType,
@@ -25005,7 +25090,7 @@ impl NewHeapNumberDescriptor {
     pub const __dummy: NewHeapNumberDescriptor_ParameterIndices = -1;
     pub const kValue: NewHeapNumberDescriptor_ParameterIndices = 0;
     pub const kParameterCount: NewHeapNumberDescriptor_ParameterIndices = 1;
-    pub const kContext: NewHeapNumberDescriptor_ParameterIndices = NewHeapNumberDescriptor::kParameterCount;
+    pub const kContext: NewHeapNumberDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -25016,6 +25101,13 @@ impl NewHeapNumberDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kValue
         // Result
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(NewHeapNumberDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             NewHeapNumberDescriptor_kMachineTypes.p() as *const MachineType,
@@ -25058,7 +25150,7 @@ impl JSTrampolineDescriptor {
     pub const kActualArgumentsCount: JSTrampolineDescriptor_ParameterIndices = 2;
     pub const kDispatchHandle: JSTrampolineDescriptor_ParameterIndices = 3;
     pub const kParameterCount: JSTrampolineDescriptor_ParameterIndices = 4;
-    pub const kContext: JSTrampolineDescriptor_ParameterIndices = JSTrampolineDescriptor::kParameterCount;
+    pub const kContext: JSTrampolineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kAllowVarArgs: bool = true;
 
@@ -25068,6 +25160,13 @@ impl JSTrampolineDescriptor {
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount as i32) as usize
+                    == rt::len(JSTrampolineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             JSTrampolineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -25107,12 +25206,19 @@ pub type RegExpTrampolineDescriptor_ParameterIndices = i32;
 impl RegExpTrampolineDescriptor {
     pub const __dummy: RegExpTrampolineDescriptor_ParameterIndices = -1;
     pub const kParameterCount: RegExpTrampolineDescriptor_ParameterIndices = 0;
-    pub const kContext: RegExpTrampolineDescriptor_ParameterIndices = RegExpTrampolineDescriptor::kParameterCount;
+    pub const kContext: RegExpTrampolineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(RegExpTrampolineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             RegExpTrampolineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -25147,12 +25253,19 @@ pub type ContextOnlyDescriptor_ParameterIndices = i32;
 impl ContextOnlyDescriptor {
     pub const __dummy: ContextOnlyDescriptor_ParameterIndices = -1;
     pub const kParameterCount: ContextOnlyDescriptor_ParameterIndices = 0;
-    pub const kContext: ContextOnlyDescriptor_ParameterIndices = ContextOnlyDescriptor::kParameterCount;
+    pub const kContext: ContextOnlyDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(ContextOnlyDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ContextOnlyDescriptor_kMachineTypes.p() as *const MachineType,
@@ -25187,7 +25300,7 @@ pub type NoContextDescriptor_ParameterIndices = i32;
 impl NoContextDescriptor {
     pub const __dummy: NoContextDescriptor_ParameterIndices = -1;
     pub const kParameterCount: NoContextDescriptor_ParameterIndices = 0;
-    pub const kContext: NoContextDescriptor_ParameterIndices = NoContextDescriptor::kParameterCount;
+    pub const kContext: NoContextDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -25195,6 +25308,12 @@ impl NoContextDescriptor {
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize == rt::len(NoContextDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             NoContextDescriptor_kMachineTypes.p() as *const MachineType,
@@ -25233,7 +25352,7 @@ impl LoadDescriptor {
     pub const kName: LoadDescriptor_ParameterIndices = 1;
     pub const kSlot: LoadDescriptor_ParameterIndices = 2;
     pub const kParameterCount: LoadDescriptor_ParameterIndices = 3;
-    pub const kContext: LoadDescriptor_ParameterIndices = LoadDescriptor::kParameterCount;
+    pub const kContext: LoadDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -25243,6 +25362,12 @@ impl LoadDescriptor {
         // kSlot
         // kReceiver
         // kName
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize == rt::len(LoadDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LoadDescriptor_kMachineTypes.p() as *const MachineType,
@@ -25284,7 +25409,7 @@ impl LoadBaselineDescriptor {
     pub const kName: LoadBaselineDescriptor_ParameterIndices = 1;
     pub const kSlot: LoadBaselineDescriptor_ParameterIndices = 2;
     pub const kParameterCount: LoadBaselineDescriptor_ParameterIndices = 3;
-    pub const kContext: LoadBaselineDescriptor_ParameterIndices = LoadBaselineDescriptor::kParameterCount;
+    pub const kContext: LoadBaselineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -25296,6 +25421,13 @@ impl LoadBaselineDescriptor {
         // kSlot
         // kReceiver
         // kName
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(LoadBaselineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LoadBaselineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -25334,8 +25466,7 @@ impl LoadGlobalNoFeedbackDescriptor {
     pub const kName: LoadGlobalNoFeedbackDescriptor_ParameterIndices = 0;
     pub const kICKind: LoadGlobalNoFeedbackDescriptor_ParameterIndices = 1;
     pub const kParameterCount: LoadGlobalNoFeedbackDescriptor_ParameterIndices = 2;
-    pub const kContext: LoadGlobalNoFeedbackDescriptor_ParameterIndices =
-        LoadGlobalNoFeedbackDescriptor::kParameterCount;
+    pub const kContext: LoadGlobalNoFeedbackDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -25344,6 +25475,13 @@ impl LoadGlobalNoFeedbackDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kICKind
         // kName
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(LoadGlobalNoFeedbackDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LoadGlobalNoFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
@@ -25382,7 +25520,7 @@ impl LoadNoFeedbackDescriptor {
     pub const kName: LoadNoFeedbackDescriptor_ParameterIndices = 1;
     pub const kICKind: LoadNoFeedbackDescriptor_ParameterIndices = 2;
     pub const kParameterCount: LoadNoFeedbackDescriptor_ParameterIndices = 3;
-    pub const kContext: LoadNoFeedbackDescriptor_ParameterIndices = LoadNoFeedbackDescriptor::kParameterCount;
+    pub const kContext: LoadNoFeedbackDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -25392,6 +25530,13 @@ impl LoadNoFeedbackDescriptor {
         // kICKind
         // kReceiver
         // kName
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(LoadNoFeedbackDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LoadNoFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
@@ -25430,7 +25575,7 @@ impl LoadGlobalDescriptor {
     pub const kName: LoadGlobalDescriptor_ParameterIndices = 0;
     pub const kSlot: LoadGlobalDescriptor_ParameterIndices = 1;
     pub const kParameterCount: LoadGlobalDescriptor_ParameterIndices = 2;
-    pub const kContext: LoadGlobalDescriptor_ParameterIndices = LoadGlobalDescriptor::kParameterCount;
+    pub const kContext: LoadGlobalDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -25439,6 +25584,13 @@ impl LoadGlobalDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kSlot
         // kName
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(LoadGlobalDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LoadGlobalDescriptor_kMachineTypes.p() as *const MachineType,
@@ -25476,7 +25628,7 @@ impl LoadGlobalBaselineDescriptor {
     pub const kName: LoadGlobalBaselineDescriptor_ParameterIndices = 0;
     pub const kSlot: LoadGlobalBaselineDescriptor_ParameterIndices = 1;
     pub const kParameterCount: LoadGlobalBaselineDescriptor_ParameterIndices = 2;
-    pub const kContext: LoadGlobalBaselineDescriptor_ParameterIndices = LoadGlobalBaselineDescriptor::kParameterCount;
+    pub const kContext: LoadGlobalBaselineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -25487,6 +25639,13 @@ impl LoadGlobalBaselineDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kSlot
         // kName
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(LoadGlobalBaselineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LoadGlobalBaselineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -25526,8 +25685,7 @@ impl AddStringConstantInternalizeWithVectorDescriptor {
     pub const kSlot: AddStringConstantInternalizeWithVectorDescriptor_ParameterIndices = 2;
     pub const kVector: AddStringConstantInternalizeWithVectorDescriptor_ParameterIndices = 3;
     pub const kParameterCount: AddStringConstantInternalizeWithVectorDescriptor_ParameterIndices = 4;
-    pub const kContext: AddStringConstantInternalizeWithVectorDescriptor_ParameterIndices =
-        AddStringConstantInternalizeWithVectorDescriptor::kParameterCount;
+    pub const kContext: AddStringConstantInternalizeWithVectorDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -25538,6 +25696,13 @@ impl AddStringConstantInternalizeWithVectorDescriptor {
         // kLeft
         // kRight
         // kSlot
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(AddStringConstantInternalizeWithVectorDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             AddStringConstantInternalizeWithVectorDescriptor_kMachineTypes.p() as *const MachineType,
@@ -25579,8 +25744,7 @@ impl AddStringConstantInternalizeTrampolineDescriptor {
     pub const kRight: AddStringConstantInternalizeTrampolineDescriptor_ParameterIndices = 1;
     pub const kSlot: AddStringConstantInternalizeTrampolineDescriptor_ParameterIndices = 2;
     pub const kParameterCount: AddStringConstantInternalizeTrampolineDescriptor_ParameterIndices = 3;
-    pub const kContext: AddStringConstantInternalizeTrampolineDescriptor_ParameterIndices =
-        AddStringConstantInternalizeTrampolineDescriptor::kParameterCount;
+    pub const kContext: AddStringConstantInternalizeTrampolineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -25590,6 +25754,13 @@ impl AddStringConstantInternalizeTrampolineDescriptor {
         // kSlot
         // kLeft
         // kRight
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(AddStringConstantInternalizeTrampolineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             AddStringConstantInternalizeTrampolineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -25631,7 +25802,7 @@ impl LookupWithVectorDescriptor {
     pub const kSlot: LookupWithVectorDescriptor_ParameterIndices = 2;
     pub const kVector: LookupWithVectorDescriptor_ParameterIndices = 3;
     pub const kParameterCount: LookupWithVectorDescriptor_ParameterIndices = 4;
-    pub const kContext: LookupWithVectorDescriptor_ParameterIndices = LookupWithVectorDescriptor::kParameterCount;
+    pub const kContext: LookupWithVectorDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -25642,6 +25813,13 @@ impl LookupWithVectorDescriptor {
         // kName
         // kDepth
         // kSlot
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(LookupWithVectorDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LookupWithVectorDescriptor_kMachineTypes.p() as *const MachineType,
@@ -25682,7 +25860,7 @@ impl LookupTrampolineDescriptor {
     pub const kDepth: LookupTrampolineDescriptor_ParameterIndices = 1;
     pub const kSlot: LookupTrampolineDescriptor_ParameterIndices = 2;
     pub const kParameterCount: LookupTrampolineDescriptor_ParameterIndices = 3;
-    pub const kContext: LookupTrampolineDescriptor_ParameterIndices = LookupTrampolineDescriptor::kParameterCount;
+    pub const kContext: LookupTrampolineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -25692,6 +25870,13 @@ impl LookupTrampolineDescriptor {
         // kSlot
         // kName
         // kDepth
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(LookupTrampolineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LookupTrampolineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -25731,7 +25916,7 @@ impl LookupBaselineDescriptor {
     pub const kDepth: LookupBaselineDescriptor_ParameterIndices = 1;
     pub const kSlot: LookupBaselineDescriptor_ParameterIndices = 2;
     pub const kParameterCount: LookupBaselineDescriptor_ParameterIndices = 3;
-    pub const kContext: LookupBaselineDescriptor_ParameterIndices = LookupBaselineDescriptor::kParameterCount;
+    pub const kContext: LookupBaselineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -25743,6 +25928,13 @@ impl LookupBaselineDescriptor {
         // kSlot
         // kName
         // kDepth
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(LookupBaselineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LookupBaselineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -25783,7 +25975,7 @@ impl MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor {
     pub const kTemporary: MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor_ParameterIndices = 2;
     pub const kParameterCount: MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor_ParameterIndices = 3;
     pub const kContext: MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor_ParameterIndices =
-        MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor::kParameterCount;
+        Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -25795,6 +25987,13 @@ impl MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor {
         // kTemporary
         // kFlags
         // kFeedbackVector
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             MaglevOptimizeCodeOrTailCallOptimizedCodeSlotDescriptor_kMachineTypes.p() as *const MachineType,
@@ -25836,7 +26035,7 @@ impl StoreDescriptor {
     pub const kValue: StoreDescriptor_ParameterIndices = 2;
     pub const kSlot: StoreDescriptor_ParameterIndices = 3;
     pub const kParameterCount: StoreDescriptor_ParameterIndices = 4;
-    pub const kContext: StoreDescriptor_ParameterIndices = StoreDescriptor::kParameterCount;
+    pub const kContext: StoreDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -25847,6 +26046,12 @@ impl StoreDescriptor {
         // kReceiver
         // kName
         // kValue
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize == rt::len(StoreDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             StoreDescriptor_kMachineTypes.p() as *const MachineType,
@@ -25887,7 +26092,7 @@ impl StoreNoFeedbackDescriptor {
     pub const kName: StoreNoFeedbackDescriptor_ParameterIndices = 1;
     pub const kValue: StoreNoFeedbackDescriptor_ParameterIndices = 2;
     pub const kParameterCount: StoreNoFeedbackDescriptor_ParameterIndices = 3;
-    pub const kContext: StoreNoFeedbackDescriptor_ParameterIndices = StoreNoFeedbackDescriptor::kParameterCount;
+    pub const kContext: StoreNoFeedbackDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -25897,6 +26102,13 @@ impl StoreNoFeedbackDescriptor {
         // kValue
         // kReceiver
         // kName
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(StoreNoFeedbackDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             StoreNoFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
@@ -25937,7 +26149,7 @@ impl StoreBaselineDescriptor {
     pub const kValue: StoreBaselineDescriptor_ParameterIndices = 2;
     pub const kSlot: StoreBaselineDescriptor_ParameterIndices = 3;
     pub const kParameterCount: StoreBaselineDescriptor_ParameterIndices = 4;
-    pub const kContext: StoreBaselineDescriptor_ParameterIndices = StoreBaselineDescriptor::kParameterCount;
+    pub const kContext: StoreBaselineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -25950,6 +26162,13 @@ impl StoreBaselineDescriptor {
         // kReceiver
         // kName
         // kValue
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(StoreBaselineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             StoreBaselineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -25993,7 +26212,7 @@ impl StoreTransitionDescriptor {
     pub const kSlot: StoreTransitionDescriptor_ParameterIndices = 4;
     pub const kVector: StoreTransitionDescriptor_ParameterIndices = 5;
     pub const kParameterCount: StoreTransitionDescriptor_ParameterIndices = 6;
-    pub const kContext: StoreTransitionDescriptor_ParameterIndices = StoreTransitionDescriptor::kParameterCount;
+    pub const kContext: StoreTransitionDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -26006,6 +26225,13 @@ impl StoreTransitionDescriptor {
         // kMap
         // kValue
         // kSlot
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(StoreTransitionDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             StoreTransitionDescriptor_kMachineTypes.p() as *const MachineType,
@@ -26050,7 +26276,7 @@ impl StoreWithVectorDescriptor {
     pub const kSlot: StoreWithVectorDescriptor_ParameterIndices = 3;
     pub const kVector: StoreWithVectorDescriptor_ParameterIndices = 4;
     pub const kParameterCount: StoreWithVectorDescriptor_ParameterIndices = 5;
-    pub const kContext: StoreWithVectorDescriptor_ParameterIndices = StoreWithVectorDescriptor::kParameterCount;
+    pub const kContext: StoreWithVectorDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -26062,6 +26288,13 @@ impl StoreWithVectorDescriptor {
         // kName
         // kValue
         // kSlot
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(StoreWithVectorDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             StoreWithVectorDescriptor_kMachineTypes.p() as *const MachineType,
@@ -26103,7 +26336,7 @@ impl StoreGlobalDescriptor {
     pub const kValue: StoreGlobalDescriptor_ParameterIndices = 1;
     pub const kSlot: StoreGlobalDescriptor_ParameterIndices = 2;
     pub const kParameterCount: StoreGlobalDescriptor_ParameterIndices = 3;
-    pub const kContext: StoreGlobalDescriptor_ParameterIndices = StoreGlobalDescriptor::kParameterCount;
+    pub const kContext: StoreGlobalDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -26113,6 +26346,13 @@ impl StoreGlobalDescriptor {
         // kSlot
         // kName
         // kValue
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(StoreGlobalDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             StoreGlobalDescriptor_kMachineTypes.p() as *const MachineType,
@@ -26152,7 +26392,7 @@ impl StoreGlobalBaselineDescriptor {
     pub const kValue: StoreGlobalBaselineDescriptor_ParameterIndices = 1;
     pub const kSlot: StoreGlobalBaselineDescriptor_ParameterIndices = 2;
     pub const kParameterCount: StoreGlobalBaselineDescriptor_ParameterIndices = 3;
-    pub const kContext: StoreGlobalBaselineDescriptor_ParameterIndices = StoreGlobalBaselineDescriptor::kParameterCount;
+    pub const kContext: StoreGlobalBaselineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -26164,6 +26404,13 @@ impl StoreGlobalBaselineDescriptor {
         // kSlot
         // kName
         // kValue
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(StoreGlobalBaselineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             StoreGlobalBaselineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -26204,8 +26451,7 @@ impl StoreGlobalWithVectorDescriptor {
     pub const kSlot: StoreGlobalWithVectorDescriptor_ParameterIndices = 2;
     pub const kVector: StoreGlobalWithVectorDescriptor_ParameterIndices = 3;
     pub const kParameterCount: StoreGlobalWithVectorDescriptor_ParameterIndices = 4;
-    pub const kContext: StoreGlobalWithVectorDescriptor_ParameterIndices =
-        StoreGlobalWithVectorDescriptor::kParameterCount;
+    pub const kContext: StoreGlobalWithVectorDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -26216,6 +26462,13 @@ impl StoreGlobalWithVectorDescriptor {
         // kName
         // kValue
         // kSlot
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(StoreGlobalWithVectorDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             StoreGlobalWithVectorDescriptor_kMachineTypes.p() as *const MachineType,
@@ -26258,7 +26511,7 @@ impl DefineKeyedOwnDescriptor {
     pub const kFlags: DefineKeyedOwnDescriptor_ParameterIndices = 3;
     pub const kSlot: DefineKeyedOwnDescriptor_ParameterIndices = 4;
     pub const kParameterCount: DefineKeyedOwnDescriptor_ParameterIndices = 5;
-    pub const kContext: DefineKeyedOwnDescriptor_ParameterIndices = DefineKeyedOwnDescriptor::kParameterCount;
+    pub const kContext: DefineKeyedOwnDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -26270,6 +26523,13 @@ impl DefineKeyedOwnDescriptor {
         // kName
         // kValue
         // kFlags
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(DefineKeyedOwnDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             DefineKeyedOwnDescriptor_kMachineTypes.p() as *const MachineType,
@@ -26313,8 +26573,7 @@ impl DefineKeyedOwnBaselineDescriptor {
     pub const kFlags: DefineKeyedOwnBaselineDescriptor_ParameterIndices = 3;
     pub const kSlot: DefineKeyedOwnBaselineDescriptor_ParameterIndices = 4;
     pub const kParameterCount: DefineKeyedOwnBaselineDescriptor_ParameterIndices = 5;
-    pub const kContext: DefineKeyedOwnBaselineDescriptor_ParameterIndices =
-        DefineKeyedOwnBaselineDescriptor::kParameterCount;
+    pub const kContext: DefineKeyedOwnBaselineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -26328,6 +26587,13 @@ impl DefineKeyedOwnBaselineDescriptor {
         // kName
         // kValue
         // kFlags
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(DefineKeyedOwnBaselineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             DefineKeyedOwnBaselineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -26374,8 +26640,7 @@ impl DefineKeyedOwnWithVectorDescriptor {
     /// stack argument
     pub const kVector: DefineKeyedOwnWithVectorDescriptor_ParameterIndices = 5;
     pub const kParameterCount: DefineKeyedOwnWithVectorDescriptor_ParameterIndices = 6;
-    pub const kContext: DefineKeyedOwnWithVectorDescriptor_ParameterIndices =
-        DefineKeyedOwnWithVectorDescriptor::kParameterCount;
+    pub const kContext: DefineKeyedOwnWithVectorDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -26388,6 +26653,13 @@ impl DefineKeyedOwnWithVectorDescriptor {
         // kValue
         // kFlags
         // kSlot
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(DefineKeyedOwnWithVectorDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             DefineKeyedOwnWithVectorDescriptor_kMachineTypes.p() as *const MachineType,
@@ -26439,7 +26711,7 @@ impl LoadWithVectorDescriptor {
     pub const kParameterCount: LoadWithVectorDescriptor_ParameterIndices = 4;
     /// TODO(v8:9497): Revert the Machine type for kSlot to the
     /// TaggedSigned once Torque can emit better call descriptors
-    pub const kContext: LoadWithVectorDescriptor_ParameterIndices = LoadWithVectorDescriptor::kParameterCount;
+    pub const kContext: LoadWithVectorDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -26450,6 +26722,13 @@ impl LoadWithVectorDescriptor {
         // kReceiver
         // kName
         // kSlot
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(LoadWithVectorDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LoadWithVectorDescriptor_kMachineTypes.p() as *const MachineType,
@@ -26490,7 +26769,7 @@ impl KeyedLoadBaselineDescriptor {
     pub const kName: KeyedLoadBaselineDescriptor_ParameterIndices = 1;
     pub const kSlot: KeyedLoadBaselineDescriptor_ParameterIndices = 2;
     pub const kParameterCount: KeyedLoadBaselineDescriptor_ParameterIndices = 3;
-    pub const kContext: KeyedLoadBaselineDescriptor_ParameterIndices = KeyedLoadBaselineDescriptor::kParameterCount;
+    pub const kContext: KeyedLoadBaselineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -26502,6 +26781,13 @@ impl KeyedLoadBaselineDescriptor {
         // kSlot
         // kReceiver
         // kName
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(KeyedLoadBaselineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             KeyedLoadBaselineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -26541,7 +26827,7 @@ impl KeyedLoadDescriptor {
     pub const kName: KeyedLoadDescriptor_ParameterIndices = 1;
     pub const kSlot: KeyedLoadDescriptor_ParameterIndices = 2;
     pub const kParameterCount: KeyedLoadDescriptor_ParameterIndices = 3;
-    pub const kContext: KeyedLoadDescriptor_ParameterIndices = KeyedLoadDescriptor::kParameterCount;
+    pub const kContext: KeyedLoadDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -26551,6 +26837,12 @@ impl KeyedLoadDescriptor {
         // kSlot
         // kReceiver
         // kName
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize == rt::len(KeyedLoadDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             KeyedLoadDescriptor_kMachineTypes.p() as *const MachineType,
@@ -26591,7 +26883,7 @@ impl KeyedLoadWithVectorDescriptor {
     pub const kSlot: KeyedLoadWithVectorDescriptor_ParameterIndices = 2;
     pub const kVector: KeyedLoadWithVectorDescriptor_ParameterIndices = 3;
     pub const kParameterCount: KeyedLoadWithVectorDescriptor_ParameterIndices = 4;
-    pub const kContext: KeyedLoadWithVectorDescriptor_ParameterIndices = KeyedLoadWithVectorDescriptor::kParameterCount;
+    pub const kContext: KeyedLoadWithVectorDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -26602,6 +26894,13 @@ impl KeyedLoadWithVectorDescriptor {
         // kReceiver
         // kName
         // kSlot
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(KeyedLoadWithVectorDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             KeyedLoadWithVectorDescriptor_kMachineTypes.p() as *const MachineType,
@@ -26644,8 +26943,7 @@ impl EnumeratedKeyedLoadBaselineDescriptor {
     pub const kCacheType: EnumeratedKeyedLoadBaselineDescriptor_ParameterIndices = 3;
     pub const kSlot: EnumeratedKeyedLoadBaselineDescriptor_ParameterIndices = 4;
     pub const kParameterCount: EnumeratedKeyedLoadBaselineDescriptor_ParameterIndices = 5;
-    pub const kContext: EnumeratedKeyedLoadBaselineDescriptor_ParameterIndices =
-        EnumeratedKeyedLoadBaselineDescriptor::kParameterCount;
+    pub const kContext: EnumeratedKeyedLoadBaselineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -26659,6 +26957,13 @@ impl EnumeratedKeyedLoadBaselineDescriptor {
         // kName
         // kEnumIndex
         // kCacheType
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(EnumeratedKeyedLoadBaselineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             EnumeratedKeyedLoadBaselineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -26703,7 +27008,7 @@ impl EnumeratedKeyedLoadDescriptor {
     pub const kSlot: EnumeratedKeyedLoadDescriptor_ParameterIndices = 4;
     pub const kVector: EnumeratedKeyedLoadDescriptor_ParameterIndices = 5;
     pub const kParameterCount: EnumeratedKeyedLoadDescriptor_ParameterIndices = 6;
-    pub const kContext: EnumeratedKeyedLoadDescriptor_ParameterIndices = EnumeratedKeyedLoadDescriptor::kParameterCount;
+    pub const kContext: EnumeratedKeyedLoadDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -26716,6 +27021,13 @@ impl EnumeratedKeyedLoadDescriptor {
         // kEnumIndex
         // kCacheType
         // kSlot
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(EnumeratedKeyedLoadDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             EnumeratedKeyedLoadDescriptor_kMachineTypes.p() as *const MachineType,
@@ -26758,7 +27070,7 @@ impl KeyedHasICBaselineDescriptor {
     pub const kName: KeyedHasICBaselineDescriptor_ParameterIndices = 1;
     pub const kSlot: KeyedHasICBaselineDescriptor_ParameterIndices = 2;
     pub const kParameterCount: KeyedHasICBaselineDescriptor_ParameterIndices = 3;
-    pub const kContext: KeyedHasICBaselineDescriptor_ParameterIndices = KeyedHasICBaselineDescriptor::kParameterCount;
+    pub const kContext: KeyedHasICBaselineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -26770,6 +27082,13 @@ impl KeyedHasICBaselineDescriptor {
         // kSlot
         // kReceiver
         // kName
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(KeyedHasICBaselineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             KeyedHasICBaselineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -26810,8 +27129,7 @@ impl KeyedHasICWithVectorDescriptor {
     pub const kSlot: KeyedHasICWithVectorDescriptor_ParameterIndices = 2;
     pub const kVector: KeyedHasICWithVectorDescriptor_ParameterIndices = 3;
     pub const kParameterCount: KeyedHasICWithVectorDescriptor_ParameterIndices = 4;
-    pub const kContext: KeyedHasICWithVectorDescriptor_ParameterIndices =
-        KeyedHasICWithVectorDescriptor::kParameterCount;
+    pub const kContext: KeyedHasICWithVectorDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -26822,6 +27140,13 @@ impl KeyedHasICWithVectorDescriptor {
         // kReceiver
         // kName
         // kSlot
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(KeyedHasICWithVectorDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             KeyedHasICWithVectorDescriptor_kMachineTypes.p() as *const MachineType,
@@ -26875,8 +27200,7 @@ impl LoadWithReceiverAndVectorDescriptor {
     pub const kParameterCount: LoadWithReceiverAndVectorDescriptor_ParameterIndices = 5;
     /// TODO(v8:9497): Revert the Machine type for kSlot to the
     /// TaggedSigned once Torque can emit better call descriptors
-    pub const kContext: LoadWithReceiverAndVectorDescriptor_ParameterIndices =
-        LoadWithReceiverAndVectorDescriptor::kParameterCount;
+    pub const kContext: LoadWithReceiverAndVectorDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -26888,6 +27212,13 @@ impl LoadWithReceiverAndVectorDescriptor {
         // kLookupStartObject
         // kName
         // kSlot
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(LoadWithReceiverAndVectorDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LoadWithReceiverAndVectorDescriptor_kMachineTypes.p() as *const MachineType,
@@ -26938,8 +27269,7 @@ impl LoadWithReceiverBaselineDescriptor {
     pub const kParameterCount: LoadWithReceiverBaselineDescriptor_ParameterIndices = 4;
     /// TODO(v8:9497): Revert the Machine type for kSlot to the
     /// TaggedSigned once Torque can emit better call descriptors
-    pub const kContext: LoadWithReceiverBaselineDescriptor_ParameterIndices =
-        LoadWithReceiverBaselineDescriptor::kParameterCount;
+    pub const kContext: LoadWithReceiverBaselineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -26952,6 +27282,13 @@ impl LoadWithReceiverBaselineDescriptor {
         // kReceiver
         // kLookupStartObject
         // kName
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(LoadWithReceiverBaselineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LoadWithReceiverBaselineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -26992,8 +27329,7 @@ impl LoadGlobalWithVectorDescriptor {
     pub const kSlot: LoadGlobalWithVectorDescriptor_ParameterIndices = 1;
     pub const kVector: LoadGlobalWithVectorDescriptor_ParameterIndices = 2;
     pub const kParameterCount: LoadGlobalWithVectorDescriptor_ParameterIndices = 3;
-    pub const kContext: LoadGlobalWithVectorDescriptor_ParameterIndices =
-        LoadGlobalWithVectorDescriptor::kParameterCount;
+    pub const kContext: LoadGlobalWithVectorDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -27003,6 +27339,13 @@ impl LoadGlobalWithVectorDescriptor {
         // kVector
         // kName
         // kSlot
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(LoadGlobalWithVectorDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             LoadGlobalWithVectorDescriptor_kMachineTypes.p() as *const MachineType,
@@ -27041,7 +27384,7 @@ impl FastNewObjectDescriptor {
     pub const kTarget: FastNewObjectDescriptor_ParameterIndices = 0;
     pub const kNewTarget: FastNewObjectDescriptor_ParameterIndices = 1;
     pub const kParameterCount: FastNewObjectDescriptor_ParameterIndices = 2;
-    pub const kContext: FastNewObjectDescriptor_ParameterIndices = FastNewObjectDescriptor::kParameterCount;
+    pub const kContext: FastNewObjectDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -27050,6 +27393,13 @@ impl FastNewObjectDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kNewTarget
         // kTarget
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(FastNewObjectDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             FastNewObjectDescriptor_kMachineTypes.p() as *const MachineType,
@@ -27088,7 +27438,7 @@ impl WriteBarrierDescriptor {
     pub const kObject: WriteBarrierDescriptor_ParameterIndices = 0;
     pub const kSlotAddress: WriteBarrierDescriptor_ParameterIndices = 1;
     pub const kParameterCount: WriteBarrierDescriptor_ParameterIndices = 2;
-    pub const kContext: WriteBarrierDescriptor_ParameterIndices = WriteBarrierDescriptor::kParameterCount;
+    pub const kContext: WriteBarrierDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -27099,6 +27449,13 @@ impl WriteBarrierDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kSlotAddress
         // kObject
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(WriteBarrierDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WriteBarrierDescriptor_kMachineTypes.p() as *const MachineType,
@@ -27144,8 +27501,7 @@ impl TrustedPointerWriteBarrierDescriptor {
     pub const kSlotAddress: TrustedPointerWriteBarrierDescriptor_ParameterIndices = 1;
     pub const kTrustedPointerTag: TrustedPointerWriteBarrierDescriptor_ParameterIndices = 2;
     pub const kParameterCount: TrustedPointerWriteBarrierDescriptor_ParameterIndices = 3;
-    pub const kContext: TrustedPointerWriteBarrierDescriptor_ParameterIndices =
-        TrustedPointerWriteBarrierDescriptor::kParameterCount;
+    pub const kContext: TrustedPointerWriteBarrierDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -27157,6 +27513,13 @@ impl TrustedPointerWriteBarrierDescriptor {
         // kTrustedPointerTag
         // kObject
         // kSlotAddress
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(TrustedPointerWriteBarrierDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             TrustedPointerWriteBarrierDescriptor_kMachineTypes.p() as *const MachineType,
@@ -27198,12 +27561,19 @@ impl TypeConversionDescriptor {
     pub const __dummy: TypeConversionDescriptor_ParameterIndices = -1;
     pub const kArgument: TypeConversionDescriptor_ParameterIndices = 0;
     pub const kParameterCount: TypeConversionDescriptor_ParameterIndices = 1;
-    pub const kContext: TypeConversionDescriptor_ParameterIndices = TypeConversionDescriptor::kParameterCount;
+    pub const kContext: TypeConversionDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(TypeConversionDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             TypeConversionDescriptor_kMachineTypes.p() as *const MachineType,
@@ -27239,8 +27609,7 @@ impl TypeConversionNoContextDescriptor {
     pub const __dummy: TypeConversionNoContextDescriptor_ParameterIndices = -1;
     pub const kArgument: TypeConversionNoContextDescriptor_ParameterIndices = 0;
     pub const kParameterCount: TypeConversionNoContextDescriptor_ParameterIndices = 1;
-    pub const kContext: TypeConversionNoContextDescriptor_ParameterIndices =
-        TypeConversionNoContextDescriptor::kParameterCount;
+    pub const kContext: TypeConversionNoContextDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -27248,6 +27617,13 @@ impl TypeConversionNoContextDescriptor {
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(TypeConversionNoContextDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             TypeConversionNoContextDescriptor_kMachineTypes.p() as *const MachineType,
@@ -27284,8 +27660,7 @@ impl TypeConversion_BaselineDescriptor {
     pub const kArgument: TypeConversion_BaselineDescriptor_ParameterIndices = 0;
     pub const kSlot: TypeConversion_BaselineDescriptor_ParameterIndices = 1;
     pub const kParameterCount: TypeConversion_BaselineDescriptor_ParameterIndices = 2;
-    pub const kContext: TypeConversion_BaselineDescriptor_ParameterIndices =
-        TypeConversion_BaselineDescriptor::kParameterCount;
+    pub const kContext: TypeConversion_BaselineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -27293,6 +27668,13 @@ impl TypeConversion_BaselineDescriptor {
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(TypeConversion_BaselineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             TypeConversion_BaselineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -27329,13 +27711,19 @@ impl SingleParameterOnStackDescriptor {
     pub const __dummy: SingleParameterOnStackDescriptor_ParameterIndices = -1;
     pub const kArgument: SingleParameterOnStackDescriptor_ParameterIndices = 0;
     pub const kParameterCount: SingleParameterOnStackDescriptor_ParameterIndices = 1;
-    pub const kContext: SingleParameterOnStackDescriptor_ParameterIndices =
-        SingleParameterOnStackDescriptor::kParameterCount;
+    pub const kContext: SingleParameterOnStackDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(SingleParameterOnStackDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             SingleParameterOnStackDescriptor_kMachineTypes.p() as *const MachineType,
@@ -27372,13 +27760,19 @@ impl AsyncFunctionStackParameterDescriptor {
     pub const kPromise: AsyncFunctionStackParameterDescriptor_ParameterIndices = 0;
     pub const kResult: AsyncFunctionStackParameterDescriptor_ParameterIndices = 1;
     pub const kParameterCount: AsyncFunctionStackParameterDescriptor_ParameterIndices = 2;
-    pub const kContext: AsyncFunctionStackParameterDescriptor_ParameterIndices =
-        AsyncFunctionStackParameterDescriptor::kParameterCount;
+    pub const kContext: AsyncFunctionStackParameterDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(AsyncFunctionStackParameterDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             AsyncFunctionStackParameterDescriptor_kMachineTypes.p() as *const MachineType,
@@ -27418,13 +27812,19 @@ impl GetIteratorStackParameterDescriptor {
     pub const kFeedback: GetIteratorStackParameterDescriptor_ParameterIndices = 2;
     pub const kResult: GetIteratorStackParameterDescriptor_ParameterIndices = 3;
     pub const kParameterCount: GetIteratorStackParameterDescriptor_ParameterIndices = 4;
-    pub const kContext: GetIteratorStackParameterDescriptor_ParameterIndices =
-        GetIteratorStackParameterDescriptor::kParameterCount;
+    pub const kContext: GetIteratorStackParameterDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(GetIteratorStackParameterDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             GetIteratorStackParameterDescriptor_kMachineTypes.p() as *const MachineType,
@@ -27466,7 +27866,7 @@ impl ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor {
     pub const kTrapResult: ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor_ParameterIndices = 2;
     pub const kParameterCount: ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor_ParameterIndices = 3;
     pub const kContext: ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor_ParameterIndices =
-        ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor::kParameterCount;
+        Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -27477,6 +27877,13 @@ impl ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor {
         // result value
         // kTarget
         // kKey
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ProxyGetPropertyTrapResultLazyDeoptContinuationDescriptor_kMachineTypes.p() as *const MachineType,
@@ -27520,7 +27927,7 @@ impl ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor {
     pub const kTrapResult: ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor_ParameterIndices = 4;
     pub const kParameterCount: ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor_ParameterIndices = 5;
     pub const kContext: ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor_ParameterIndices =
-        ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor::kParameterCount;
+        Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -27533,6 +27940,13 @@ impl ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor {
         // kKey
         // kValue
         // kLanguageMode
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ProxySetPropertyTrapResultLazyDeoptContinuationDescriptor_kMachineTypes.p() as *const MachineType,
@@ -27573,8 +27987,7 @@ impl ForOfNextResultDeoptContinuationDescriptor {
     pub const __dummy: ForOfNextResultDeoptContinuationDescriptor_ParameterIndices = -1;
     pub const kResultObject: ForOfNextResultDeoptContinuationDescriptor_ParameterIndices = 0;
     pub const kParameterCount: ForOfNextResultDeoptContinuationDescriptor_ParameterIndices = 1;
-    pub const kContext: ForOfNextResultDeoptContinuationDescriptor_ParameterIndices =
-        ForOfNextResultDeoptContinuationDescriptor::kParameterCount;
+    pub const kContext: ForOfNextResultDeoptContinuationDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -27583,6 +27996,13 @@ impl ForOfNextResultDeoptContinuationDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kResultObject
         // result value
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(ForOfNextResultDeoptContinuationDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ForOfNextResultDeoptContinuationDescriptor_kMachineTypes.p() as *const MachineType,
@@ -27619,8 +28039,7 @@ impl ForOfNextLoadDoneLazyDeoptContinuationDescriptor {
     pub const kResultObject: ForOfNextLoadDoneLazyDeoptContinuationDescriptor_ParameterIndices = 0;
     pub const kDone: ForOfNextLoadDoneLazyDeoptContinuationDescriptor_ParameterIndices = 1;
     pub const kParameterCount: ForOfNextLoadDoneLazyDeoptContinuationDescriptor_ParameterIndices = 2;
-    pub const kContext: ForOfNextLoadDoneLazyDeoptContinuationDescriptor_ParameterIndices =
-        ForOfNextLoadDoneLazyDeoptContinuationDescriptor::kParameterCount;
+    pub const kContext: ForOfNextLoadDoneLazyDeoptContinuationDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -27630,6 +28049,13 @@ impl ForOfNextLoadDoneLazyDeoptContinuationDescriptor {
         // kDone
         // result value
         // kResultObject
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(ForOfNextLoadDoneLazyDeoptContinuationDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ForOfNextLoadDoneLazyDeoptContinuationDescriptor_kMachineTypes.p() as *const MachineType,
@@ -27667,8 +28093,7 @@ impl ForOfNextLoadValueEagerDeoptContinuationDescriptor {
     pub const __dummy: ForOfNextLoadValueEagerDeoptContinuationDescriptor_ParameterIndices = -1;
     pub const kResultObject: ForOfNextLoadValueEagerDeoptContinuationDescriptor_ParameterIndices = 0;
     pub const kParameterCount: ForOfNextLoadValueEagerDeoptContinuationDescriptor_ParameterIndices = 1;
-    pub const kContext: ForOfNextLoadValueEagerDeoptContinuationDescriptor_ParameterIndices =
-        ForOfNextLoadValueEagerDeoptContinuationDescriptor::kParameterCount;
+    pub const kContext: ForOfNextLoadValueEagerDeoptContinuationDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -27677,6 +28102,13 @@ impl ForOfNextLoadValueEagerDeoptContinuationDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kResultObject
         // result value
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(ForOfNextLoadValueEagerDeoptContinuationDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ForOfNextLoadValueEagerDeoptContinuationDescriptor_kMachineTypes.p() as *const MachineType,
@@ -27713,8 +28145,7 @@ impl ForOfNextLoadValueLazyDeoptContinuationDescriptor {
     pub const __dummy: ForOfNextLoadValueLazyDeoptContinuationDescriptor_ParameterIndices = -1;
     pub const kValue: ForOfNextLoadValueLazyDeoptContinuationDescriptor_ParameterIndices = 0;
     pub const kParameterCount: ForOfNextLoadValueLazyDeoptContinuationDescriptor_ParameterIndices = 1;
-    pub const kContext: ForOfNextLoadValueLazyDeoptContinuationDescriptor_ParameterIndices =
-        ForOfNextLoadValueLazyDeoptContinuationDescriptor::kParameterCount;
+    pub const kContext: ForOfNextLoadValueLazyDeoptContinuationDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -27723,6 +28154,13 @@ impl ForOfNextLoadValueLazyDeoptContinuationDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kValue
         // result value
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(ForOfNextLoadValueLazyDeoptContinuationDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ForOfNextLoadValueLazyDeoptContinuationDescriptor_kMachineTypes.p() as *const MachineType,
@@ -27760,7 +28198,7 @@ impl GetPropertyDescriptor {
     pub const kObject: GetPropertyDescriptor_ParameterIndices = 0;
     pub const kKey: GetPropertyDescriptor_ParameterIndices = 1;
     pub const kParameterCount: GetPropertyDescriptor_ParameterIndices = 2;
-    pub const kContext: GetPropertyDescriptor_ParameterIndices = GetPropertyDescriptor::kParameterCount;
+    pub const kContext: GetPropertyDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -27787,7 +28225,7 @@ impl TypeofDescriptor {
     pub const __dummy: TypeofDescriptor_ParameterIndices = -1;
     pub const kObject: TypeofDescriptor_ParameterIndices = 0;
     pub const kParameterCount: TypeofDescriptor_ParameterIndices = 1;
-    pub const kContext: TypeofDescriptor_ParameterIndices = TypeofDescriptor::kParameterCount;
+    pub const kContext: TypeofDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -27795,6 +28233,12 @@ impl TypeofDescriptor {
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize == rt::len(TypeofDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             TypeofDescriptor_kMachineTypes.p() as *const MachineType,
@@ -27831,7 +28275,7 @@ impl CallTrampolineDescriptor {
     pub const kFunction: CallTrampolineDescriptor_ParameterIndices = 0;
     pub const kActualArgumentsCount: CallTrampolineDescriptor_ParameterIndices = 1;
     pub const kParameterCount: CallTrampolineDescriptor_ParameterIndices = 2;
-    pub const kContext: CallTrampolineDescriptor_ParameterIndices = CallTrampolineDescriptor::kParameterCount;
+    pub const kContext: CallTrampolineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kAllowVarArgs: bool = true;
 
@@ -27844,6 +28288,13 @@ impl CallTrampolineDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kActualArgumentsCount
         // kFunction
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CallTrampolineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallTrampolineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -27881,8 +28332,7 @@ impl CopyDataPropertiesWithExcludedPropertiesDescriptor {
     pub const kSource: CopyDataPropertiesWithExcludedPropertiesDescriptor_ParameterIndices = 0;
     pub const kExcludedPropertyCount: CopyDataPropertiesWithExcludedPropertiesDescriptor_ParameterIndices = 1;
     pub const kParameterCount: CopyDataPropertiesWithExcludedPropertiesDescriptor_ParameterIndices = 2;
-    pub const kContext: CopyDataPropertiesWithExcludedPropertiesDescriptor_ParameterIndices =
-        CopyDataPropertiesWithExcludedPropertiesDescriptor::kParameterCount;
+    pub const kContext: CopyDataPropertiesWithExcludedPropertiesDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kAllowVarArgs: bool = true;
 
@@ -27895,6 +28345,13 @@ impl CopyDataPropertiesWithExcludedPropertiesDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kExcludedPropertyCount
         // kSource
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CopyDataPropertiesWithExcludedPropertiesDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CopyDataPropertiesWithExcludedPropertiesDescriptor_kMachineTypes.p() as *const MachineType,
@@ -27935,7 +28392,7 @@ impl CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor {
     pub const kExcludedPropertyBase: CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor_ParameterIndices = 2;
     pub const kParameterCount: CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor_ParameterIndices = 3;
     pub const kContext: CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor_ParameterIndices =
-        CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor::kParameterCount;
+        Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -27944,6 +28401,13 @@ impl CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kExcludedPropertyCount
         // kSource
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CopyDataPropertiesWithExcludedPropertiesOnStackDescriptor_kMachineTypes.p() as *const MachineType,
@@ -27985,7 +28449,7 @@ impl CallVarargsDescriptor {
     pub const kArgumentsLength: CallVarargsDescriptor_ParameterIndices = 2;
     pub const kArgumentsList: CallVarargsDescriptor_ParameterIndices = 3;
     pub const kParameterCount: CallVarargsDescriptor_ParameterIndices = 4;
-    pub const kContext: CallVarargsDescriptor_ParameterIndices = CallVarargsDescriptor::kParameterCount;
+    pub const kContext: CallVarargsDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kAllowVarArgs: bool = true;
 
@@ -28000,6 +28464,13 @@ impl CallVarargsDescriptor {
         // kTarget
         // kActualArgumentsCount
         // kArgumentsLength
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CallVarargsDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallVarargsDescriptor_kMachineTypes.p() as *const MachineType,
@@ -28040,7 +28511,7 @@ impl CallForwardVarargsDescriptor {
     pub const kActualArgumentsCount: CallForwardVarargsDescriptor_ParameterIndices = 1;
     pub const kStartIndex: CallForwardVarargsDescriptor_ParameterIndices = 2;
     pub const kParameterCount: CallForwardVarargsDescriptor_ParameterIndices = 3;
-    pub const kContext: CallForwardVarargsDescriptor_ParameterIndices = CallForwardVarargsDescriptor::kParameterCount;
+    pub const kContext: CallForwardVarargsDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kAllowVarArgs: bool = true;
 
@@ -28054,6 +28525,13 @@ impl CallForwardVarargsDescriptor {
         // kStartIndex
         // kTarget
         // kActualArgumentsCount
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CallForwardVarargsDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallForwardVarargsDescriptor_kMachineTypes.p() as *const MachineType,
@@ -28092,8 +28570,7 @@ impl CallFunctionTemplateDescriptor {
     pub const kFunctionTemplateInfo: CallFunctionTemplateDescriptor_ParameterIndices = 0;
     pub const kArgumentsCount: CallFunctionTemplateDescriptor_ParameterIndices = 1;
     pub const kParameterCount: CallFunctionTemplateDescriptor_ParameterIndices = 2;
-    pub const kContext: CallFunctionTemplateDescriptor_ParameterIndices =
-        CallFunctionTemplateDescriptor::kParameterCount;
+    pub const kContext: CallFunctionTemplateDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kAllowVarArgs: bool = true;
 
@@ -28106,6 +28583,13 @@ impl CallFunctionTemplateDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kArgumentsCount
         // kFunctionTemplateInfo
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CallFunctionTemplateDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallFunctionTemplateDescriptor_kMachineTypes.p() as *const MachineType,
@@ -28144,8 +28628,7 @@ impl CallFunctionTemplateGenericDescriptor {
     pub const kArgumentsCount: CallFunctionTemplateGenericDescriptor_ParameterIndices = 1;
     pub const kTopmostScriptHavingContext: CallFunctionTemplateGenericDescriptor_ParameterIndices = 2;
     pub const kParameterCount: CallFunctionTemplateGenericDescriptor_ParameterIndices = 3;
-    pub const kContext: CallFunctionTemplateGenericDescriptor_ParameterIndices =
-        CallFunctionTemplateGenericDescriptor::kParameterCount;
+    pub const kContext: CallFunctionTemplateGenericDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kAllowVarArgs: bool = true;
 
@@ -28159,6 +28642,13 @@ impl CallFunctionTemplateGenericDescriptor {
         // kTopmostScriptHavingContext
         // kFunctionTemplateInfo
         // kArgumentsCount
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CallFunctionTemplateGenericDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallFunctionTemplateGenericDescriptor_kMachineTypes.p() as *const MachineType,
@@ -28198,7 +28688,7 @@ impl CallWithSpreadDescriptor {
     pub const kArgumentsCount: CallWithSpreadDescriptor_ParameterIndices = 1;
     pub const kSpread: CallWithSpreadDescriptor_ParameterIndices = 2;
     pub const kParameterCount: CallWithSpreadDescriptor_ParameterIndices = 3;
-    pub const kContext: CallWithSpreadDescriptor_ParameterIndices = CallWithSpreadDescriptor::kParameterCount;
+    pub const kContext: CallWithSpreadDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kAllowVarArgs: bool = true;
 
@@ -28212,6 +28702,13 @@ impl CallWithSpreadDescriptor {
         // kSpread
         // kTarget
         // kArgumentsCount
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CallWithSpreadDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallWithSpreadDescriptor_kMachineTypes.p() as *const MachineType,
@@ -28252,8 +28749,7 @@ impl CallWithSpread_BaselineDescriptor {
     pub const kSpread: CallWithSpread_BaselineDescriptor_ParameterIndices = 2;
     pub const kSlot: CallWithSpread_BaselineDescriptor_ParameterIndices = 3;
     pub const kParameterCount: CallWithSpread_BaselineDescriptor_ParameterIndices = 4;
-    pub const kContext: CallWithSpread_BaselineDescriptor_ParameterIndices =
-        CallWithSpread_BaselineDescriptor::kParameterCount;
+    pub const kContext: CallWithSpread_BaselineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kAllowVarArgs: bool = true;
 
@@ -28270,6 +28766,13 @@ impl CallWithSpread_BaselineDescriptor {
         // kTarget
         // kArgumentsCount
         // kSpread
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CallWithSpread_BaselineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallWithSpread_BaselineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -28313,8 +28816,7 @@ impl CallWithSpread_WithFeedbackDescriptor {
     pub const kFeedbackVector: CallWithSpread_WithFeedbackDescriptor_ParameterIndices = 4;
     pub const kReceiver: CallWithSpread_WithFeedbackDescriptor_ParameterIndices = 5;
     pub const kParameterCount: CallWithSpread_WithFeedbackDescriptor_ParameterIndices = 6;
-    pub const kContext: CallWithSpread_WithFeedbackDescriptor_ParameterIndices =
-        CallWithSpread_WithFeedbackDescriptor::kParameterCount;
+    pub const kContext: CallWithSpread_WithFeedbackDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kAllowVarArgs: bool = true;
 
@@ -28331,6 +28833,13 @@ impl CallWithSpread_WithFeedbackDescriptor {
         // kSpread
         // kSlot
         // kFeedbackVector
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CallWithSpread_WithFeedbackDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallWithSpread_WithFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
@@ -28372,7 +28881,7 @@ impl CallWithArrayLikeDescriptor {
     pub const kTarget: CallWithArrayLikeDescriptor_ParameterIndices = 0;
     pub const kArgumentsList: CallWithArrayLikeDescriptor_ParameterIndices = 1;
     pub const kParameterCount: CallWithArrayLikeDescriptor_ParameterIndices = 2;
-    pub const kContext: CallWithArrayLikeDescriptor_ParameterIndices = CallWithArrayLikeDescriptor::kParameterCount;
+    pub const kContext: CallWithArrayLikeDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -28381,6 +28890,13 @@ impl CallWithArrayLikeDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kArgumentsList
         // kTarget
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CallWithArrayLikeDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallWithArrayLikeDescriptor_kMachineTypes.p() as *const MachineType,
@@ -28421,8 +28937,7 @@ impl CallWithArrayLike_WithFeedbackDescriptor {
     pub const kFeedbackVector: CallWithArrayLike_WithFeedbackDescriptor_ParameterIndices = 3;
     pub const kReceiver: CallWithArrayLike_WithFeedbackDescriptor_ParameterIndices = 4;
     pub const kParameterCount: CallWithArrayLike_WithFeedbackDescriptor_ParameterIndices = 5;
-    pub const kContext: CallWithArrayLike_WithFeedbackDescriptor_ParameterIndices =
-        CallWithArrayLike_WithFeedbackDescriptor::kParameterCount;
+    pub const kContext: CallWithArrayLike_WithFeedbackDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -28434,6 +28949,13 @@ impl CallWithArrayLike_WithFeedbackDescriptor {
         // kArgumentsList
         // kSlot
         // kFeedbackVector
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CallWithArrayLike_WithFeedbackDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallWithArrayLike_WithFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
@@ -28475,7 +28997,7 @@ impl ConstructStubDescriptor {
     pub const kNewTarget: ConstructStubDescriptor_ParameterIndices = 1;
     pub const kActualArgumentsCount: ConstructStubDescriptor_ParameterIndices = 2;
     pub const kParameterCount: ConstructStubDescriptor_ParameterIndices = 3;
-    pub const kContext: ConstructStubDescriptor_ParameterIndices = ConstructStubDescriptor::kParameterCount;
+    pub const kContext: ConstructStubDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kAllowVarArgs: bool = true;
 
@@ -28485,6 +29007,13 @@ impl ConstructStubDescriptor {
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount as i32) as usize
+                    == rt::len(ConstructStubDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ConstructStubDescriptor_kMachineTypes.p() as *const MachineType,
@@ -28526,7 +29055,7 @@ impl ConstructVarargsDescriptor {
     pub const kArgumentsLength: ConstructVarargsDescriptor_ParameterIndices = 3;
     pub const kArgumentsList: ConstructVarargsDescriptor_ParameterIndices = 4;
     pub const kParameterCount: ConstructVarargsDescriptor_ParameterIndices = 5;
-    pub const kContext: ConstructVarargsDescriptor_ParameterIndices = ConstructVarargsDescriptor::kParameterCount;
+    pub const kContext: ConstructVarargsDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kAllowVarArgs: bool = true;
 
@@ -28539,6 +29068,13 @@ impl ConstructVarargsDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kArgumentsList
         // kArgumentsLength
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount as i32) as usize
+                    == rt::len(ConstructVarargsDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ConstructVarargsDescriptor_kMachineTypes.p() as *const MachineType,
@@ -28580,8 +29116,7 @@ impl ConstructForwardVarargsDescriptor {
     pub const kActualArgumentsCount: ConstructForwardVarargsDescriptor_ParameterIndices = 2;
     pub const kStartIndex: ConstructForwardVarargsDescriptor_ParameterIndices = 3;
     pub const kParameterCount: ConstructForwardVarargsDescriptor_ParameterIndices = 4;
-    pub const kContext: ConstructForwardVarargsDescriptor_ParameterIndices =
-        ConstructForwardVarargsDescriptor::kParameterCount;
+    pub const kContext: ConstructForwardVarargsDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kAllowVarArgs: bool = true;
 
@@ -28591,6 +29126,13 @@ impl ConstructForwardVarargsDescriptor {
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount as i32) as usize
+                    == rt::len(ConstructForwardVarargsDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ConstructForwardVarargsDescriptor_kMachineTypes.p() as *const MachineType,
@@ -28631,7 +29173,7 @@ impl ConstructWithSpreadDescriptor {
     pub const kActualArgumentsCount: ConstructWithSpreadDescriptor_ParameterIndices = 2;
     pub const kSpread: ConstructWithSpreadDescriptor_ParameterIndices = 3;
     pub const kParameterCount: ConstructWithSpreadDescriptor_ParameterIndices = 4;
-    pub const kContext: ConstructWithSpreadDescriptor_ParameterIndices = ConstructWithSpreadDescriptor::kParameterCount;
+    pub const kContext: ConstructWithSpreadDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kAllowVarArgs: bool = true;
 
@@ -28641,6 +29183,13 @@ impl ConstructWithSpreadDescriptor {
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount as i32) as usize
+                    == rt::len(ConstructWithSpreadDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ConstructWithSpreadDescriptor_kMachineTypes.p() as *const MachineType,
@@ -28696,6 +29245,13 @@ impl ConstructWithSpread_BaselineDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kSlot
         // kSpread
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount as i32) as usize
+                    == rt::len(ConstructWithSpread_BaselineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ConstructWithSpread_BaselineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -28739,8 +29295,7 @@ impl ConstructWithSpread_WithFeedbackDescriptor {
     pub const kSlot: ConstructWithSpread_WithFeedbackDescriptor_ParameterIndices = 4;
     pub const kVector: ConstructWithSpread_WithFeedbackDescriptor_ParameterIndices = 5;
     pub const kParameterCount: ConstructWithSpread_WithFeedbackDescriptor_ParameterIndices = 6;
-    pub const kContext: ConstructWithSpread_WithFeedbackDescriptor_ParameterIndices =
-        ConstructWithSpread_WithFeedbackDescriptor::kParameterCount;
+    pub const kContext: ConstructWithSpread_WithFeedbackDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kAllowVarArgs: bool = true;
 
@@ -28754,6 +29309,13 @@ impl ConstructWithSpread_WithFeedbackDescriptor {
         // kVector
         // kSpread
         // kSlot
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount as i32) as usize
+                    == rt::len(ConstructWithSpread_WithFeedbackDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ConstructWithSpread_WithFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
@@ -28796,8 +29358,7 @@ impl ConstructWithArrayLikeDescriptor {
     pub const kNewTarget: ConstructWithArrayLikeDescriptor_ParameterIndices = 1;
     pub const kArgumentsList: ConstructWithArrayLikeDescriptor_ParameterIndices = 2;
     pub const kParameterCount: ConstructWithArrayLikeDescriptor_ParameterIndices = 3;
-    pub const kContext: ConstructWithArrayLikeDescriptor_ParameterIndices =
-        ConstructWithArrayLikeDescriptor::kParameterCount;
+    pub const kContext: ConstructWithArrayLikeDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -28807,6 +29368,13 @@ impl ConstructWithArrayLikeDescriptor {
         // kArgumentsList
         // kTarget
         // kNewTarget
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(ConstructWithArrayLikeDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ConstructWithArrayLikeDescriptor_kMachineTypes.p() as *const MachineType,
@@ -28845,8 +29413,7 @@ impl ConstructForwardAllArgsDescriptor {
     pub const kConstructor: ConstructForwardAllArgsDescriptor_ParameterIndices = 0;
     pub const kNewTarget: ConstructForwardAllArgsDescriptor_ParameterIndices = 1;
     pub const kParameterCount: ConstructForwardAllArgsDescriptor_ParameterIndices = 2;
-    pub const kContext: ConstructForwardAllArgsDescriptor_ParameterIndices =
-        ConstructForwardAllArgsDescriptor::kParameterCount;
+    pub const kContext: ConstructForwardAllArgsDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -28855,6 +29422,13 @@ impl ConstructForwardAllArgsDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kNewTarget
         // kConstructor
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(ConstructForwardAllArgsDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ConstructForwardAllArgsDescriptor_kMachineTypes.p() as *const MachineType,
@@ -28893,8 +29467,7 @@ impl ConstructForwardAllArgs_BaselineDescriptor {
     pub const kNewTarget: ConstructForwardAllArgs_BaselineDescriptor_ParameterIndices = 1;
     pub const kSlot: ConstructForwardAllArgs_BaselineDescriptor_ParameterIndices = 2;
     pub const kParameterCount: ConstructForwardAllArgs_BaselineDescriptor_ParameterIndices = 3;
-    pub const kContext: ConstructForwardAllArgs_BaselineDescriptor_ParameterIndices =
-        ConstructForwardAllArgs_BaselineDescriptor::kParameterCount;
+    pub const kContext: ConstructForwardAllArgs_BaselineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -28904,6 +29477,13 @@ impl ConstructForwardAllArgs_BaselineDescriptor {
         // kSlot
         // kTarget
         // kNewTarget
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(ConstructForwardAllArgs_BaselineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ConstructForwardAllArgs_BaselineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -28944,8 +29524,7 @@ impl ConstructForwardAllArgs_WithFeedbackDescriptor {
     pub const kSlot: ConstructForwardAllArgs_WithFeedbackDescriptor_ParameterIndices = 2;
     pub const kVector: ConstructForwardAllArgs_WithFeedbackDescriptor_ParameterIndices = 3;
     pub const kParameterCount: ConstructForwardAllArgs_WithFeedbackDescriptor_ParameterIndices = 4;
-    pub const kContext: ConstructForwardAllArgs_WithFeedbackDescriptor_ParameterIndices =
-        ConstructForwardAllArgs_WithFeedbackDescriptor::kParameterCount;
+    pub const kContext: ConstructForwardAllArgs_WithFeedbackDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -28956,6 +29535,13 @@ impl ConstructForwardAllArgs_WithFeedbackDescriptor {
         // kTarget
         // kNewTarget
         // kSlot
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(ConstructForwardAllArgs_WithFeedbackDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ConstructForwardAllArgs_WithFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
@@ -28995,7 +29581,7 @@ impl AbortDescriptor {
     pub const __dummy: AbortDescriptor_ParameterIndices = -1;
     pub const kMessageOrMessageId: AbortDescriptor_ParameterIndices = 0;
     pub const kParameterCount: AbortDescriptor_ParameterIndices = 1;
-    pub const kContext: AbortDescriptor_ParameterIndices = AbortDescriptor::kParameterCount;
+    pub const kContext: AbortDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -29003,6 +29589,12 @@ impl AbortDescriptor {
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize == rt::len(AbortDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             AbortDescriptor_kMachineTypes.p() as *const MachineType,
@@ -29040,7 +29632,7 @@ impl ArrayConstructorDescriptor {
     pub const kActualArgumentsCount: ArrayConstructorDescriptor_ParameterIndices = 2;
     pub const kAllocationSite: ArrayConstructorDescriptor_ParameterIndices = 3;
     pub const kParameterCount: ArrayConstructorDescriptor_ParameterIndices = 4;
-    pub const kContext: ArrayConstructorDescriptor_ParameterIndices = ArrayConstructorDescriptor::kParameterCount;
+    pub const kContext: ArrayConstructorDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kAllowVarArgs: bool = true;
 
@@ -29050,6 +29642,13 @@ impl ArrayConstructorDescriptor {
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount as i32) as usize
+                    == rt::len(ArrayConstructorDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ArrayConstructorDescriptor_kMachineTypes.p() as *const MachineType,
@@ -29106,8 +29705,7 @@ impl ArrayNArgumentsConstructorDescriptor {
     /// of JS arguments stay on the expression stack.
     /// The ArrayNArgumentsConstructor builtin does not access stack arguments
     /// directly it just forwards them to the runtime function.
-    pub const kContext: ArrayNArgumentsConstructorDescriptor_ParameterIndices =
-        ArrayNArgumentsConstructorDescriptor::kParameterCount;
+    pub const kContext: ArrayNArgumentsConstructorDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -29117,6 +29715,13 @@ impl ArrayNArgumentsConstructorDescriptor {
         // kActualArgumentsCount
         // kFunction,
         // kAllocationSite
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(ArrayNArgumentsConstructorDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ArrayNArgumentsConstructorDescriptor_kMachineTypes.p() as *const MachineType,
@@ -29169,8 +29774,7 @@ impl ArrayNoArgumentConstructorDescriptor {
     /// This descriptor declares same register arguments as the parent
     /// ArrayNArgumentsConstructorDescriptor and it declares indices for
     /// JS arguments passed on the expression stack.
-    pub const kContext: ArrayNoArgumentConstructorDescriptor_ParameterIndices =
-        ArrayNoArgumentConstructorDescriptor::kParameterCount;
+    pub const kContext: ArrayNoArgumentConstructorDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -29181,6 +29785,13 @@ impl ArrayNoArgumentConstructorDescriptor {
         // kFunction
         // kAllocationSite
         // kActualArgumentsCount
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(ArrayNoArgumentConstructorDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ArrayNoArgumentConstructorDescriptor_kMachineTypes.p() as *const MachineType,
@@ -29235,8 +29846,7 @@ impl ArraySingleArgumentConstructorDescriptor {
     /// This descriptor declares same register arguments as the parent
     /// ArrayNArgumentsConstructorDescriptor and it declares indices for
     /// JS arguments passed on the expression stack.
-    pub const kContext: ArraySingleArgumentConstructorDescriptor_ParameterIndices =
-        ArraySingleArgumentConstructorDescriptor::kParameterCount;
+    pub const kContext: ArraySingleArgumentConstructorDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -29249,6 +29859,13 @@ impl ArraySingleArgumentConstructorDescriptor {
         // kActualArgumentsCount
         // JS arguments on the stack
         // kArraySizeSmiParameter
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(ArraySingleArgumentConstructorDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ArraySingleArgumentConstructorDescriptor_kMachineTypes.p() as *const MachineType,
@@ -29289,7 +29906,7 @@ impl CompareDescriptor {
     pub const kLeft: CompareDescriptor_ParameterIndices = 0;
     pub const kRight: CompareDescriptor_ParameterIndices = 1;
     pub const kParameterCount: CompareDescriptor_ParameterIndices = 2;
-    pub const kContext: CompareDescriptor_ParameterIndices = CompareDescriptor::kParameterCount;
+    pub const kContext: CompareDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -29315,7 +29932,7 @@ impl CompareNoContextDescriptor {
     pub const kLeft: CompareNoContextDescriptor_ParameterIndices = 0;
     pub const kRight: CompareNoContextDescriptor_ParameterIndices = 1;
     pub const kParameterCount: CompareNoContextDescriptor_ParameterIndices = 2;
-    pub const kContext: CompareNoContextDescriptor_ParameterIndices = CompareNoContextDescriptor::kParameterCount;
+    pub const kContext: CompareNoContextDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -29344,7 +29961,7 @@ impl StringEqualDescriptor {
     pub const kRight: StringEqualDescriptor_ParameterIndices = 1;
     pub const kLength: StringEqualDescriptor_ParameterIndices = 2;
     pub const kParameterCount: StringEqualDescriptor_ParameterIndices = 3;
-    pub const kContext: StringEqualDescriptor_ParameterIndices = StringEqualDescriptor::kParameterCount;
+    pub const kContext: StringEqualDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -29356,6 +29973,13 @@ impl StringEqualDescriptor {
         // kLength
         // kLeft
         // kRight
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(StringEqualDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             StringEqualDescriptor_kMachineTypes.p() as *const MachineType,
@@ -29396,7 +30020,7 @@ impl BinaryOpDescriptor {
     pub const kLeft: BinaryOpDescriptor_ParameterIndices = 0;
     pub const kRight: BinaryOpDescriptor_ParameterIndices = 1;
     pub const kParameterCount: BinaryOpDescriptor_ParameterIndices = 2;
-    pub const kContext: BinaryOpDescriptor_ParameterIndices = BinaryOpDescriptor::kParameterCount;
+    pub const kContext: BinaryOpDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -29423,7 +30047,7 @@ impl BinaryOp_BaselineDescriptor {
     pub const kRight: BinaryOp_BaselineDescriptor_ParameterIndices = 1;
     pub const kSlot: BinaryOp_BaselineDescriptor_ParameterIndices = 2;
     pub const kParameterCount: BinaryOp_BaselineDescriptor_ParameterIndices = 3;
-    pub const kContext: BinaryOp_BaselineDescriptor_ParameterIndices = BinaryOp_BaselineDescriptor::kParameterCount;
+    pub const kContext: BinaryOp_BaselineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -29435,6 +30059,13 @@ impl BinaryOp_BaselineDescriptor {
         // kSlot
         // kLeft
         // kRight
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(BinaryOp_BaselineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             BinaryOp_BaselineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -29473,7 +30104,7 @@ impl StringAtAsStringDescriptor {
     pub const kReceiver: StringAtAsStringDescriptor_ParameterIndices = 0;
     pub const kPosition: StringAtAsStringDescriptor_ParameterIndices = 1;
     pub const kParameterCount: StringAtAsStringDescriptor_ParameterIndices = 2;
-    pub const kContext: StringAtAsStringDescriptor_ParameterIndices = StringAtAsStringDescriptor::kParameterCount;
+    pub const kContext: StringAtAsStringDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -29487,6 +30118,13 @@ impl StringAtAsStringDescriptor {
         // TODO(turbofan): Return untagged value here.
         // result string
         // kReceiver
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(StringAtAsStringDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             StringAtAsStringDescriptor_kMachineTypes.p() as *const MachineType,
@@ -29525,7 +30163,7 @@ impl StringSubstringDescriptor {
     pub const kFrom: StringSubstringDescriptor_ParameterIndices = 1;
     pub const kTo: StringSubstringDescriptor_ParameterIndices = 2;
     pub const kParameterCount: StringSubstringDescriptor_ParameterIndices = 3;
-    pub const kContext: StringSubstringDescriptor_ParameterIndices = StringSubstringDescriptor::kParameterCount;
+    pub const kContext: StringSubstringDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -29537,6 +30175,13 @@ impl StringSubstringDescriptor {
         // kTo
         // kString
         // kFrom
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(StringSubstringDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             StringSubstringDescriptor_kMachineTypes.p() as *const MachineType,
@@ -29577,7 +30222,7 @@ impl CppBuiltinAdaptorDescriptor {
     pub const kActualArgumentsCount: CppBuiltinAdaptorDescriptor_ParameterIndices = 2;
     pub const kCFunction: CppBuiltinAdaptorDescriptor_ParameterIndices = 3;
     pub const kParameterCount: CppBuiltinAdaptorDescriptor_ParameterIndices = 4;
-    pub const kContext: CppBuiltinAdaptorDescriptor_ParameterIndices = CppBuiltinAdaptorDescriptor::kParameterCount;
+    pub const kContext: CppBuiltinAdaptorDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kAllowVarArgs: bool = true;
 
@@ -29587,6 +30232,13 @@ impl CppBuiltinAdaptorDescriptor {
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount as i32) as usize
+                    == rt::len(CppBuiltinAdaptorDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CppBuiltinAdaptorDescriptor_kMachineTypes.p() as *const MachineType,
@@ -29626,8 +30278,7 @@ impl CreateFromSlowBoilerplateHelperDescriptor {
     pub const kAllocationSite: CreateFromSlowBoilerplateHelperDescriptor_ParameterIndices = 0;
     pub const kBoilerplate: CreateFromSlowBoilerplateHelperDescriptor_ParameterIndices = 1;
     pub const kParameterCount: CreateFromSlowBoilerplateHelperDescriptor_ParameterIndices = 2;
-    pub const kContext: CreateFromSlowBoilerplateHelperDescriptor_ParameterIndices =
-        CreateFromSlowBoilerplateHelperDescriptor::kParameterCount;
+    pub const kContext: CreateFromSlowBoilerplateHelperDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 2;
 
@@ -29638,6 +30289,13 @@ impl CreateFromSlowBoilerplateHelperDescriptor {
         // result 1 (object)
         // result 2 (allocation site)
         // kAllocationSite
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CreateFromSlowBoilerplateHelperDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CreateFromSlowBoilerplateHelperDescriptor_kMachineTypes.p() as *const MachineType,
@@ -29690,7 +30348,7 @@ impl CEntryForCPPBuiltinDescriptor {
     /// sp[2]
     pub const kParameterCount: CEntryForCPPBuiltinDescriptor_ParameterIndices = 5;
     /// sp[2]
-    pub const kContext: CEntryForCPPBuiltinDescriptor_ParameterIndices = CEntryForCPPBuiltinDescriptor::kParameterCount;
+    pub const kContext: CEntryForCPPBuiltinDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -29702,6 +30360,13 @@ impl CEntryForCPPBuiltinDescriptor {
         // kCFunction
         // kNewTargetCopy
         // kTargetCopy
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CEntryForCPPBuiltinDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CEntryForCPPBuiltinDescriptor_kMachineTypes.p() as *const MachineType,
@@ -29743,8 +30408,7 @@ impl CallApiCallbackOptimizedDescriptor {
     pub const kActualArgumentsCount: CallApiCallbackOptimizedDescriptor_ParameterIndices = 1;
     pub const kFunctionTemplateInfo: CallApiCallbackOptimizedDescriptor_ParameterIndices = 2;
     pub const kParameterCount: CallApiCallbackOptimizedDescriptor_ParameterIndices = 3;
-    pub const kContext: CallApiCallbackOptimizedDescriptor_ParameterIndices =
-        CallApiCallbackOptimizedDescriptor::kParameterCount;
+    pub const kContext: CallApiCallbackOptimizedDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kAllowVarArgs: bool = true;
 
@@ -29762,6 +30426,13 @@ impl CallApiCallbackOptimizedDescriptor {
         //                           argv are implicit stack arguments [2, 2 + kArgc[
         // kApiFunctionAddress
         // kActualArgumentsCount
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CallApiCallbackOptimizedDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallApiCallbackOptimizedDescriptor_kMachineTypes.p() as *const MachineType,
@@ -29801,8 +30472,7 @@ impl CallApiCallbackGenericDescriptor {
     pub const kTopmostScriptHavingContext: CallApiCallbackGenericDescriptor_ParameterIndices = 1;
     pub const kFunctionTemplateInfo: CallApiCallbackGenericDescriptor_ParameterIndices = 2;
     pub const kParameterCount: CallApiCallbackGenericDescriptor_ParameterIndices = 3;
-    pub const kContext: CallApiCallbackGenericDescriptor_ParameterIndices =
-        CallApiCallbackGenericDescriptor::kParameterCount;
+    pub const kContext: CallApiCallbackGenericDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kAllowVarArgs: bool = true;
 
@@ -29820,6 +30490,13 @@ impl CallApiCallbackGenericDescriptor {
         //                           argv are implicit stack arguments [2, 2 + kArgc[
         // kActualArgumentsCount
         // kTopmostScriptHavingContext
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CallApiCallbackGenericDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallApiCallbackGenericDescriptor_kMachineTypes.p() as *const MachineType,
@@ -29892,7 +30569,7 @@ impl CallApiGetterDescriptor {
     ///                               |  Non-arm64   |    arm64
     ///                               +--------------+--------------
     /// |  sp[0]       |    sp[1]
-    pub const kContext: CallApiGetterDescriptor_ParameterIndices = CallApiGetterDescriptor::kParameterCount;
+    pub const kContext: CallApiGetterDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -29902,6 +30579,13 @@ impl CallApiGetterDescriptor {
         // kHolder
         // kName
         // kCallback
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CallApiGetterDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallApiGetterDescriptor_kMachineTypes.p() as *const MachineType,
@@ -29982,7 +30666,7 @@ impl CallApiSetterDescriptor {
     ///                                         |  Non-arm64   |    arm64
     ///                                         +--------------+--------------
     /// |  sp[2]       |    sp[3]
-    pub const kContext: CallApiSetterDescriptor_ParameterIndices = CallApiSetterDescriptor::kParameterCount;
+    pub const kContext: CallApiSetterDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -29994,6 +30678,13 @@ impl CallApiSetterDescriptor {
         // kCallback
         // kHolder
         // kShouldThrowOnError
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CallApiSetterDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallApiSetterDescriptor_kMachineTypes.p() as *const MachineType,
@@ -30035,7 +30726,7 @@ impl GrowArrayElementsDescriptor {
     pub const kObject: GrowArrayElementsDescriptor_ParameterIndices = 0;
     pub const kKey: GrowArrayElementsDescriptor_ParameterIndices = 1;
     pub const kParameterCount: GrowArrayElementsDescriptor_ParameterIndices = 2;
-    pub const kContext: GrowArrayElementsDescriptor_ParameterIndices = GrowArrayElementsDescriptor::kParameterCount;
+    pub const kContext: GrowArrayElementsDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -30046,6 +30737,13 @@ impl GrowArrayElementsDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kKey
         // kObject
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(GrowArrayElementsDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             GrowArrayElementsDescriptor_kMachineTypes.p() as *const MachineType,
@@ -30087,8 +30785,7 @@ impl BaselineOutOfLinePrologueDescriptor {
     pub const kJavaScriptCallNewTarget: BaselineOutOfLinePrologueDescriptor_ParameterIndices = 4;
     pub const kInterpreterBytecodeArray: BaselineOutOfLinePrologueDescriptor_ParameterIndices = 5;
     pub const kParameterCount: BaselineOutOfLinePrologueDescriptor_ParameterIndices = 6;
-    pub const kContext: BaselineOutOfLinePrologueDescriptor_ParameterIndices =
-        BaselineOutOfLinePrologueDescriptor::kParameterCount;
+    pub const kContext: BaselineOutOfLinePrologueDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -30103,6 +30800,13 @@ impl BaselineOutOfLinePrologueDescriptor {
         // kJavaScriptCallArgCount
         // kStackFrameSize
         // kJavaScriptCallNewTarget
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(BaselineOutOfLinePrologueDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             BaselineOutOfLinePrologueDescriptor_kMachineTypes.p() as *const MachineType,
@@ -30147,7 +30851,7 @@ impl BaselineLeaveFrameDescriptor {
     pub const kParamsSize: BaselineLeaveFrameDescriptor_ParameterIndices = 0;
     pub const kWeight: BaselineLeaveFrameDescriptor_ParameterIndices = 1;
     pub const kParameterCount: BaselineLeaveFrameDescriptor_ParameterIndices = 2;
-    pub const kContext: BaselineLeaveFrameDescriptor_ParameterIndices = BaselineLeaveFrameDescriptor::kParameterCount;
+    pub const kContext: BaselineLeaveFrameDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -30158,6 +30862,13 @@ impl BaselineLeaveFrameDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kWeight
         // kParamsSize
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(BaselineLeaveFrameDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             BaselineLeaveFrameDescriptor_kMachineTypes.p() as *const MachineType,
@@ -30195,7 +30906,7 @@ impl OnStackReplacementDescriptor {
     pub const kMaybeTargetCode: OnStackReplacementDescriptor_ParameterIndices = 0;
     pub const kExpectedParameterCount: OnStackReplacementDescriptor_ParameterIndices = 1;
     pub const kParameterCount: OnStackReplacementDescriptor_ParameterIndices = 2;
-    pub const kContext: OnStackReplacementDescriptor_ParameterIndices = OnStackReplacementDescriptor::kParameterCount;
+    pub const kContext: OnStackReplacementDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -30204,6 +30915,13 @@ impl OnStackReplacementDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kExpectedParameterCount
         // kMaybeTargetCode
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(OnStackReplacementDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             OnStackReplacementDescriptor_kMachineTypes.p() as *const MachineType,
@@ -30243,7 +30961,7 @@ impl InterpreterDispatchDescriptor {
     pub const kBytecodeArray: InterpreterDispatchDescriptor_ParameterIndices = 2;
     pub const kDispatchTable: InterpreterDispatchDescriptor_ParameterIndices = 3;
     pub const kParameterCount: InterpreterDispatchDescriptor_ParameterIndices = 4;
-    pub const kContext: InterpreterDispatchDescriptor_ParameterIndices = InterpreterDispatchDescriptor::kParameterCount;
+    pub const kContext: InterpreterDispatchDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -30254,6 +30972,13 @@ impl InterpreterDispatchDescriptor {
         // kAccumulator
         // kBytecodeOffset
         // kBytecodeArray
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(InterpreterDispatchDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             InterpreterDispatchDescriptor_kMachineTypes.p() as *const MachineType,
@@ -30294,8 +31019,7 @@ impl InterpreterPushArgsThenCallDescriptor {
     pub const kFirstArgument: InterpreterPushArgsThenCallDescriptor_ParameterIndices = 1;
     pub const kFunction: InterpreterPushArgsThenCallDescriptor_ParameterIndices = 2;
     pub const kParameterCount: InterpreterPushArgsThenCallDescriptor_ParameterIndices = 3;
-    pub const kContext: InterpreterPushArgsThenCallDescriptor_ParameterIndices =
-        InterpreterPushArgsThenCallDescriptor::kParameterCount;
+    pub const kContext: InterpreterPushArgsThenCallDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -30305,6 +31029,13 @@ impl InterpreterPushArgsThenCallDescriptor {
         // kFunction
         // kNumberOfArguments
         // kFirstArgument
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(InterpreterPushArgsThenCallDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             InterpreterPushArgsThenCallDescriptor_kMachineTypes.p() as *const MachineType,
@@ -30346,8 +31077,7 @@ impl InterpreterPushArgsThenConstructDescriptor {
     pub const kNewTarget: InterpreterPushArgsThenConstructDescriptor_ParameterIndices = 3;
     pub const kFeedbackElement: InterpreterPushArgsThenConstructDescriptor_ParameterIndices = 4;
     pub const kParameterCount: InterpreterPushArgsThenConstructDescriptor_ParameterIndices = 5;
-    pub const kContext: InterpreterPushArgsThenConstructDescriptor_ParameterIndices =
-        InterpreterPushArgsThenConstructDescriptor::kParameterCount;
+    pub const kContext: InterpreterPushArgsThenConstructDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -30359,6 +31089,13 @@ impl InterpreterPushArgsThenConstructDescriptor {
         // kFirstArgument
         // kConstructor
         // kNewTarget
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(InterpreterPushArgsThenConstructDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             InterpreterPushArgsThenConstructDescriptor_kMachineTypes.p() as *const MachineType,
@@ -30400,7 +31137,7 @@ impl InterpreterCEntry1Descriptor {
     pub const kFirstArgument: InterpreterCEntry1Descriptor_ParameterIndices = 1;
     pub const kFunctionEntry: InterpreterCEntry1Descriptor_ParameterIndices = 2;
     pub const kParameterCount: InterpreterCEntry1Descriptor_ParameterIndices = 3;
-    pub const kContext: InterpreterCEntry1Descriptor_ParameterIndices = InterpreterCEntry1Descriptor::kParameterCount;
+    pub const kContext: InterpreterCEntry1Descriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -30411,6 +31148,13 @@ impl InterpreterCEntry1Descriptor {
         // result 1
         // kNumberOfArguments
         // kFirstArgument
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(InterpreterCEntry1Descriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             InterpreterCEntry1Descriptor_kMachineTypes.p() as *const MachineType,
@@ -30450,7 +31194,7 @@ impl InterpreterCEntry2Descriptor {
     pub const kFirstArgument: InterpreterCEntry2Descriptor_ParameterIndices = 1;
     pub const kFunctionEntry: InterpreterCEntry2Descriptor_ParameterIndices = 2;
     pub const kParameterCount: InterpreterCEntry2Descriptor_ParameterIndices = 3;
-    pub const kContext: InterpreterCEntry2Descriptor_ParameterIndices = InterpreterCEntry2Descriptor::kParameterCount;
+    pub const kContext: InterpreterCEntry2Descriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 2;
 
@@ -30462,6 +31206,13 @@ impl InterpreterCEntry2Descriptor {
         // result 2
         // kNumberOfArguments
         // kFirstArgument
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(InterpreterCEntry2Descriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             InterpreterCEntry2Descriptor_kMachineTypes.p() as *const MachineType,
@@ -30501,8 +31252,7 @@ impl FindNonDefaultConstructorOrConstructDescriptor {
     pub const kThisFunction: FindNonDefaultConstructorOrConstructDescriptor_ParameterIndices = 0;
     pub const kNewTarget: FindNonDefaultConstructorOrConstructDescriptor_ParameterIndices = 1;
     pub const kParameterCount: FindNonDefaultConstructorOrConstructDescriptor_ParameterIndices = 2;
-    pub const kContext: FindNonDefaultConstructorOrConstructDescriptor_ParameterIndices =
-        FindNonDefaultConstructorOrConstructDescriptor::kParameterCount;
+    pub const kContext: FindNonDefaultConstructorOrConstructDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 2;
 
@@ -30513,6 +31263,13 @@ impl FindNonDefaultConstructorOrConstructDescriptor {
         // result 1 (true / false)
         // result 2 (constructor_or_instance)
         // kThisFunction
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(FindNonDefaultConstructorOrConstructDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             FindNonDefaultConstructorOrConstructDescriptor_kMachineTypes.p() as *const MachineType,
@@ -30553,7 +31310,7 @@ impl ForInPrepareDescriptor {
     pub const kVectorIndex: ForInPrepareDescriptor_ParameterIndices = 1;
     pub const kFeedbackVector: ForInPrepareDescriptor_ParameterIndices = 2;
     pub const kParameterCount: ForInPrepareDescriptor_ParameterIndices = 3;
-    pub const kContext: ForInPrepareDescriptor_ParameterIndices = ForInPrepareDescriptor::kParameterCount;
+    pub const kContext: ForInPrepareDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 2;
 
@@ -30565,6 +31322,13 @@ impl ForInPrepareDescriptor {
         // result 2 (cache length)
         // kEnumerator
         // kVectorIndex
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(ForInPrepareDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ForInPrepareDescriptor_kMachineTypes.p() as *const MachineType,
@@ -30604,7 +31368,7 @@ impl ResumeGeneratorDescriptor {
     pub const kValue: ResumeGeneratorDescriptor_ParameterIndices = 0;
     pub const kGenerator: ResumeGeneratorDescriptor_ParameterIndices = 1;
     pub const kParameterCount: ResumeGeneratorDescriptor_ParameterIndices = 2;
-    pub const kContext: ResumeGeneratorDescriptor_ParameterIndices = ResumeGeneratorDescriptor::kParameterCount;
+    pub const kContext: ResumeGeneratorDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -30613,6 +31377,13 @@ impl ResumeGeneratorDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kGenerator
         // kValue
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(ResumeGeneratorDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ResumeGeneratorDescriptor_kMachineTypes.p() as *const MachineType,
@@ -30650,8 +31421,7 @@ impl ResumeGeneratorBaselineDescriptor {
     pub const kGeneratorObject: ResumeGeneratorBaselineDescriptor_ParameterIndices = 0;
     pub const kRegisterCount: ResumeGeneratorBaselineDescriptor_ParameterIndices = 1;
     pub const kParameterCount: ResumeGeneratorBaselineDescriptor_ParameterIndices = 2;
-    pub const kContext: ResumeGeneratorBaselineDescriptor_ParameterIndices =
-        ResumeGeneratorBaselineDescriptor::kParameterCount;
+    pub const kContext: ResumeGeneratorBaselineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -30662,6 +31432,13 @@ impl ResumeGeneratorBaselineDescriptor {
         // return type
         // kGeneratorObject
         // kRegisterCount
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(ResumeGeneratorBaselineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             ResumeGeneratorBaselineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -30701,8 +31478,7 @@ impl SuspendGeneratorBaselineDescriptor {
     pub const kBytecodeOffset: SuspendGeneratorBaselineDescriptor_ParameterIndices = 2;
     pub const kRegisterCount: SuspendGeneratorBaselineDescriptor_ParameterIndices = 3;
     pub const kParameterCount: SuspendGeneratorBaselineDescriptor_ParameterIndices = 4;
-    pub const kContext: SuspendGeneratorBaselineDescriptor_ParameterIndices =
-        SuspendGeneratorBaselineDescriptor::kParameterCount;
+    pub const kContext: SuspendGeneratorBaselineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -30714,6 +31490,13 @@ impl SuspendGeneratorBaselineDescriptor {
         // kSuspendId
         // kBytecodeOffset
         // kRegisterCount
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(SuspendGeneratorBaselineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             SuspendGeneratorBaselineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -30751,8 +31534,7 @@ pub type RestartFrameTrampolineDescriptor_ParameterIndices = i32;
 impl RestartFrameTrampolineDescriptor {
     pub const __dummy: RestartFrameTrampolineDescriptor_ParameterIndices = -1;
     pub const kParameterCount: RestartFrameTrampolineDescriptor_ParameterIndices = 0;
-    pub const kContext: RestartFrameTrampolineDescriptor_ParameterIndices =
-        RestartFrameTrampolineDescriptor::kParameterCount;
+    pub const kContext: RestartFrameTrampolineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -30792,6 +31574,13 @@ impl RunMicrotasksEntryDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kMicrotaskQueue
         // kRootRegisterValue
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(RunMicrotasksEntryDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             RunMicrotasksEntryDescriptor_kMachineTypes.p() as *const MachineType,
@@ -30828,12 +31617,19 @@ impl RunMicrotasksDescriptor {
     pub const __dummy: RunMicrotasksDescriptor_ParameterIndices = -1;
     pub const kMicrotaskQueue: RunMicrotasksDescriptor_ParameterIndices = 0;
     pub const kParameterCount: RunMicrotasksDescriptor_ParameterIndices = 1;
-    pub const kContext: RunMicrotasksDescriptor_ParameterIndices = RunMicrotasksDescriptor::kParameterCount;
+    pub const kContext: RunMicrotasksDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(RunMicrotasksDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             RunMicrotasksDescriptor_kMachineTypes.p() as *const MachineType,
@@ -30869,7 +31665,7 @@ impl Float64ToStringDescriptor {
     pub const __dummy: Float64ToStringDescriptor_ParameterIndices = -1;
     pub const kInput: Float64ToStringDescriptor_ParameterIndices = 0;
     pub const kParameterCount: Float64ToStringDescriptor_ParameterIndices = 1;
-    pub const kContext: Float64ToStringDescriptor_ParameterIndices = Float64ToStringDescriptor::kParameterCount;
+    pub const kContext: Float64ToStringDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -30880,6 +31676,13 @@ impl Float64ToStringDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // value
         // result
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(Float64ToStringDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             Float64ToStringDescriptor_kMachineTypes.p() as *const MachineType,
@@ -30915,7 +31718,7 @@ impl WasmFloat32ToNumberDescriptor {
     pub const __dummy: WasmFloat32ToNumberDescriptor_ParameterIndices = -1;
     pub const kValue: WasmFloat32ToNumberDescriptor_ParameterIndices = 0;
     pub const kParameterCount: WasmFloat32ToNumberDescriptor_ParameterIndices = 1;
-    pub const kContext: WasmFloat32ToNumberDescriptor_ParameterIndices = WasmFloat32ToNumberDescriptor::kParameterCount;
+    pub const kContext: WasmFloat32ToNumberDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -30926,6 +31729,13 @@ impl WasmFloat32ToNumberDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // value
         // result
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(WasmFloat32ToNumberDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmFloat32ToNumberDescriptor_kMachineTypes.p() as *const MachineType,
@@ -30961,7 +31771,7 @@ impl WasmFloat64ToTaggedDescriptor {
     pub const __dummy: WasmFloat64ToTaggedDescriptor_ParameterIndices = -1;
     pub const kValue: WasmFloat64ToTaggedDescriptor_ParameterIndices = 0;
     pub const kParameterCount: WasmFloat64ToTaggedDescriptor_ParameterIndices = 1;
-    pub const kContext: WasmFloat64ToTaggedDescriptor_ParameterIndices = WasmFloat64ToTaggedDescriptor::kParameterCount;
+    pub const kContext: WasmFloat64ToTaggedDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -30972,6 +31782,13 @@ impl WasmFloat64ToTaggedDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // value
         // result
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(WasmFloat64ToTaggedDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmFloat64ToTaggedDescriptor_kMachineTypes.p() as *const MachineType,
@@ -31009,7 +31826,7 @@ impl WasmJSToWasmWrapperDescriptor {
     pub const kInstance: WasmJSToWasmWrapperDescriptor_ParameterIndices = 1;
     pub const kResultJSArray: WasmJSToWasmWrapperDescriptor_ParameterIndices = 2;
     pub const kParameterCount: WasmJSToWasmWrapperDescriptor_ParameterIndices = 3;
-    pub const kContext: WasmJSToWasmWrapperDescriptor_ParameterIndices = WasmJSToWasmWrapperDescriptor::kParameterCount;
+    pub const kContext: WasmJSToWasmWrapperDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -31022,6 +31839,13 @@ impl WasmJSToWasmWrapperDescriptor {
         // result
         // ParamBuffer
         // Instance
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(WasmJSToWasmWrapperDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmJSToWasmWrapperDescriptor_kMachineTypes.p() as *const MachineType,
@@ -31061,7 +31885,7 @@ impl WasmToJSWrapperDescriptor {
     pub const __dummy: WasmToJSWrapperDescriptor_ParameterIndices = -1;
     pub const kWasmImportData: WasmToJSWrapperDescriptor_ParameterIndices = 0;
     pub const kParameterCount: WasmToJSWrapperDescriptor_ParameterIndices = 1;
-    pub const kContext: WasmToJSWrapperDescriptor_ParameterIndices = WasmToJSWrapperDescriptor::kParameterCount;
+    pub const kContext: WasmToJSWrapperDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -31075,6 +31899,13 @@ impl WasmToJSWrapperDescriptor {
         // GP return 2
         // FP return 1
         // FP return 2
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(WasmToJSWrapperDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmToJSWrapperDescriptor_kMachineTypes.p() as *const MachineType,
@@ -31115,7 +31946,7 @@ impl WasmSuspendDescriptor {
     pub const __dummy: WasmSuspendDescriptor_ParameterIndices = -1;
     pub const kArg0: WasmSuspendDescriptor_ParameterIndices = 0;
     pub const kParameterCount: WasmSuspendDescriptor_ParameterIndices = 1;
-    pub const kContext: WasmSuspendDescriptor_ParameterIndices = WasmSuspendDescriptor::kParameterCount;
+    pub const kContext: WasmSuspendDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -31126,6 +31957,13 @@ impl WasmSuspendDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // value
         // result
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(WasmSuspendDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             WasmSuspendDescriptor_kMachineTypes.p() as *const MachineType,
@@ -31161,7 +31999,7 @@ impl I64ToBigIntDescriptor {
     pub const __dummy: I64ToBigIntDescriptor_ParameterIndices = -1;
     pub const kArgument: I64ToBigIntDescriptor_ParameterIndices = 0;
     pub const kParameterCount: I64ToBigIntDescriptor_ParameterIndices = 1;
-    pub const kContext: I64ToBigIntDescriptor_ParameterIndices = I64ToBigIntDescriptor::kParameterCount;
+    pub const kContext: I64ToBigIntDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -31171,6 +32009,13 @@ impl I64ToBigIntDescriptor {
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kArgument
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(I64ToBigIntDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             I64ToBigIntDescriptor_kMachineTypes.p() as *const MachineType,
@@ -31208,7 +32053,7 @@ impl I32PairToBigIntDescriptor {
     pub const kLow: I32PairToBigIntDescriptor_ParameterIndices = 0;
     pub const kHigh: I32PairToBigIntDescriptor_ParameterIndices = 1;
     pub const kParameterCount: I32PairToBigIntDescriptor_ParameterIndices = 2;
-    pub const kContext: I32PairToBigIntDescriptor_ParameterIndices = I32PairToBigIntDescriptor::kParameterCount;
+    pub const kContext: I32PairToBigIntDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -31219,6 +32064,13 @@ impl I32PairToBigIntDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kHigh
         // kLow
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(I32PairToBigIntDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             I32PairToBigIntDescriptor_kMachineTypes.p() as *const MachineType,
@@ -31255,7 +32107,7 @@ impl BigIntToI64Descriptor {
     pub const __dummy: BigIntToI64Descriptor_ParameterIndices = -1;
     pub const kArgument: BigIntToI64Descriptor_ParameterIndices = 0;
     pub const kParameterCount: BigIntToI64Descriptor_ParameterIndices = 1;
-    pub const kContext: BigIntToI64Descriptor_ParameterIndices = BigIntToI64Descriptor::kParameterCount;
+    pub const kContext: BigIntToI64Descriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -31264,6 +32116,13 @@ impl BigIntToI64Descriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kArgument
         // result 1
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(BigIntToI64Descriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             BigIntToI64Descriptor_kMachineTypes.p() as *const MachineType,
@@ -31299,7 +32158,7 @@ impl BigIntToI32PairDescriptor {
     pub const __dummy: BigIntToI32PairDescriptor_ParameterIndices = -1;
     pub const kArgument: BigIntToI32PairDescriptor_ParameterIndices = 0;
     pub const kParameterCount: BigIntToI32PairDescriptor_ParameterIndices = 1;
-    pub const kContext: BigIntToI32PairDescriptor_ParameterIndices = BigIntToI32PairDescriptor::kParameterCount;
+    pub const kContext: BigIntToI32PairDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 2;
 
@@ -31309,6 +32168,13 @@ impl BigIntToI32PairDescriptor {
         // kArgument
         // result 1
         // result 2
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(BigIntToI32PairDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             BigIntToI32PairDescriptor_kMachineTypes.p() as *const MachineType,
@@ -31348,8 +32214,7 @@ impl CloneObjectWithVectorDescriptor {
     pub const kSlot: CloneObjectWithVectorDescriptor_ParameterIndices = 2;
     pub const kVector: CloneObjectWithVectorDescriptor_ParameterIndices = 3;
     pub const kParameterCount: CloneObjectWithVectorDescriptor_ParameterIndices = 4;
-    pub const kContext: CloneObjectWithVectorDescriptor_ParameterIndices =
-        CloneObjectWithVectorDescriptor::kParameterCount;
+    pub const kContext: CloneObjectWithVectorDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -31361,6 +32226,13 @@ impl CloneObjectWithVectorDescriptor {
         // kSource
         // kFlags
         // kSlot
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CloneObjectWithVectorDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CloneObjectWithVectorDescriptor_kMachineTypes.p() as *const MachineType,
@@ -31401,7 +32273,7 @@ impl CloneObjectBaselineDescriptor {
     pub const kFlags: CloneObjectBaselineDescriptor_ParameterIndices = 1;
     pub const kSlot: CloneObjectBaselineDescriptor_ParameterIndices = 2;
     pub const kParameterCount: CloneObjectBaselineDescriptor_ParameterIndices = 3;
-    pub const kContext: CloneObjectBaselineDescriptor_ParameterIndices = CloneObjectBaselineDescriptor::kParameterCount;
+    pub const kContext: CloneObjectBaselineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -31413,6 +32285,13 @@ impl CloneObjectBaselineDescriptor {
         // kSlot
         // kSource
         // kFlags
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CloneObjectBaselineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CloneObjectBaselineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -31453,8 +32332,7 @@ impl BinaryOp_WithFeedbackDescriptor {
     pub const kSlot: BinaryOp_WithFeedbackDescriptor_ParameterIndices = 2;
     pub const kFeedbackVector: BinaryOp_WithFeedbackDescriptor_ParameterIndices = 3;
     pub const kParameterCount: BinaryOp_WithFeedbackDescriptor_ParameterIndices = 4;
-    pub const kContext: BinaryOp_WithFeedbackDescriptor_ParameterIndices =
-        BinaryOp_WithFeedbackDescriptor::kParameterCount;
+    pub const kContext: BinaryOp_WithFeedbackDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -31465,6 +32343,13 @@ impl BinaryOp_WithFeedbackDescriptor {
         // kLeft
         // kRight
         // kSlot
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(BinaryOp_WithFeedbackDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             BinaryOp_WithFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
@@ -31506,8 +32391,7 @@ impl BinaryOp_WithEmbeddedFeedbackDescriptor {
     pub const kFeedbackOffset: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices = 2;
     pub const kBytecodeArray: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices = 3;
     pub const kParameterCount: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices = 4;
-    pub const kContext: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices =
-        BinaryOp_WithEmbeddedFeedbackDescriptor::kParameterCount;
+    pub const kContext: BinaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -31518,6 +32402,13 @@ impl BinaryOp_WithEmbeddedFeedbackDescriptor {
         // kLeft
         // kRight
         // kFeedbackOffset
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(BinaryOp_WithEmbeddedFeedbackDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             BinaryOp_WithEmbeddedFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
@@ -31558,8 +32449,7 @@ impl BinaryOp_WithEmbeddedFeedbackOffsetDescriptor {
     pub const kRight: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices = 1;
     pub const kFeedbackOffset: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices = 2;
     pub const kParameterCount: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices = 3;
-    pub const kContext: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices =
-        BinaryOp_WithEmbeddedFeedbackOffsetDescriptor::kParameterCount;
+    pub const kContext: BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -31571,6 +32461,13 @@ impl BinaryOp_WithEmbeddedFeedbackOffsetDescriptor {
         // kFeedbackOffset
         // kLeft
         // kRight
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             BinaryOp_WithEmbeddedFeedbackOffsetDescriptor_kMachineTypes.p() as *const MachineType,
@@ -31627,8 +32524,7 @@ impl CallTrampoline_Baseline_CompactDescriptor {
     pub const kFunction: CallTrampoline_Baseline_CompactDescriptor_ParameterIndices = 0;
     pub const kBitField: CallTrampoline_Baseline_CompactDescriptor_ParameterIndices = 1;
     pub const kParameterCount: CallTrampoline_Baseline_CompactDescriptor_ParameterIndices = 2;
-    pub const kContext: CallTrampoline_Baseline_CompactDescriptor_ParameterIndices =
-        CallTrampoline_Baseline_CompactDescriptor::kParameterCount;
+    pub const kContext: CallTrampoline_Baseline_CompactDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kAllowVarArgs: bool = true;
 
@@ -31643,6 +32539,13 @@ impl CallTrampoline_Baseline_CompactDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kBitField = ArgumentCountField | SlotField
         // kFunction
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CallTrampoline_Baseline_CompactDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallTrampoline_Baseline_CompactDescriptor_kMachineTypes.p() as *const MachineType,
@@ -31681,8 +32584,7 @@ impl CallTrampoline_BaselineDescriptor {
     pub const kActualArgumentsCount: CallTrampoline_BaselineDescriptor_ParameterIndices = 1;
     pub const kSlot: CallTrampoline_BaselineDescriptor_ParameterIndices = 2;
     pub const kParameterCount: CallTrampoline_BaselineDescriptor_ParameterIndices = 3;
-    pub const kContext: CallTrampoline_BaselineDescriptor_ParameterIndices =
-        CallTrampoline_BaselineDescriptor::kParameterCount;
+    pub const kContext: CallTrampoline_BaselineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kAllowVarArgs: bool = true;
 
@@ -31698,6 +32600,13 @@ impl CallTrampoline_BaselineDescriptor {
         // kSlot
         // kFunction
         // kActualArgumentsCount
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CallTrampoline_BaselineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallTrampoline_BaselineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -31739,8 +32648,7 @@ impl CallTrampoline_WithFeedbackDescriptor {
     pub const kFeedbackVector: CallTrampoline_WithFeedbackDescriptor_ParameterIndices = 3;
     pub const kReceiver: CallTrampoline_WithFeedbackDescriptor_ParameterIndices = 4;
     pub const kParameterCount: CallTrampoline_WithFeedbackDescriptor_ParameterIndices = 5;
-    pub const kContext: CallTrampoline_WithFeedbackDescriptor_ParameterIndices =
-        CallTrampoline_WithFeedbackDescriptor::kParameterCount;
+    pub const kContext: CallTrampoline_WithFeedbackDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kAllowVarArgs: bool = true;
 
@@ -31756,6 +32664,13 @@ impl CallTrampoline_WithFeedbackDescriptor {
         // kActualArgumentsCount
         // kSlot
         // kFeedbackVector
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CallTrampoline_WithFeedbackDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CallTrampoline_WithFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
@@ -31798,8 +32713,7 @@ impl Compare_WithFeedbackDescriptor {
     pub const kSlot: Compare_WithFeedbackDescriptor_ParameterIndices = 2;
     pub const kFeedbackVector: Compare_WithFeedbackDescriptor_ParameterIndices = 3;
     pub const kParameterCount: Compare_WithFeedbackDescriptor_ParameterIndices = 4;
-    pub const kContext: Compare_WithFeedbackDescriptor_ParameterIndices =
-        Compare_WithFeedbackDescriptor::kParameterCount;
+    pub const kContext: Compare_WithFeedbackDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -31810,6 +32724,13 @@ impl Compare_WithFeedbackDescriptor {
         // kLeft
         // kRight
         // kSlot
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(Compare_WithFeedbackDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             Compare_WithFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
@@ -31851,8 +32772,7 @@ impl Compare_WithEmbeddedFeedbackDescriptor {
     pub const kFeedbackOffset: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices = 2;
     pub const kBytecodeArray: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices = 3;
     pub const kParameterCount: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices = 4;
-    pub const kContext: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices =
-        Compare_WithEmbeddedFeedbackDescriptor::kParameterCount;
+    pub const kContext: Compare_WithEmbeddedFeedbackDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -31863,6 +32783,13 @@ impl Compare_WithEmbeddedFeedbackDescriptor {
         // kLeft
         // kRight
         // kFeedbackOffset
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(Compare_WithEmbeddedFeedbackDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             Compare_WithEmbeddedFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
@@ -31903,7 +32830,7 @@ impl Compare_BaselineDescriptor {
     pub const kRight: Compare_BaselineDescriptor_ParameterIndices = 1;
     pub const kSlot: Compare_BaselineDescriptor_ParameterIndices = 2;
     pub const kParameterCount: Compare_BaselineDescriptor_ParameterIndices = 3;
-    pub const kContext: Compare_BaselineDescriptor_ParameterIndices = Compare_BaselineDescriptor::kParameterCount;
+    pub const kContext: Compare_BaselineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -31915,6 +32842,13 @@ impl Compare_BaselineDescriptor {
         // kSlot
         // kLeft
         // kRight
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(Compare_BaselineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             Compare_BaselineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -31955,8 +32889,7 @@ impl CompareAndTryPatchCodeDescriptor {
     pub const kCurrentFeedback: CompareAndTryPatchCodeDescriptor_ParameterIndices = 2;
     pub const kFeedbackOffset: CompareAndTryPatchCodeDescriptor_ParameterIndices = 3;
     pub const kParameterCount: CompareAndTryPatchCodeDescriptor_ParameterIndices = 4;
-    pub const kContext: CompareAndTryPatchCodeDescriptor_ParameterIndices =
-        CompareAndTryPatchCodeDescriptor::kParameterCount;
+    pub const kContext: CompareAndTryPatchCodeDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -31969,6 +32902,13 @@ impl CompareAndTryPatchCodeDescriptor {
         // kLeft
         // kRight
         // kCurrentFeedback
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CompareAndTryPatchCodeDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CompareAndTryPatchCodeDescriptor_kMachineTypes.p() as *const MachineType,
@@ -32010,8 +32950,7 @@ impl BinaryOpAndTryPatchCodeDescriptor {
     pub const kCurrentFeedback: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices = 2;
     pub const kFeedbackOffset: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices = 3;
     pub const kParameterCount: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices = 4;
-    pub const kContext: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices =
-        BinaryOpAndTryPatchCodeDescriptor::kParameterCount;
+    pub const kContext: BinaryOpAndTryPatchCodeDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -32024,6 +32963,13 @@ impl BinaryOpAndTryPatchCodeDescriptor {
         // kLeft
         // kRight
         // kCurrentFeedback
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(BinaryOpAndTryPatchCodeDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             BinaryOpAndTryPatchCodeDescriptor_kMachineTypes.p() as *const MachineType,
@@ -32064,8 +33010,7 @@ impl UnaryOpAndTryPatchCodeDescriptor {
     pub const kCurrentFeedback: UnaryOpAndTryPatchCodeDescriptor_ParameterIndices = 1;
     pub const kFeedbackOffset: UnaryOpAndTryPatchCodeDescriptor_ParameterIndices = 2;
     pub const kParameterCount: UnaryOpAndTryPatchCodeDescriptor_ParameterIndices = 3;
-    pub const kContext: UnaryOpAndTryPatchCodeDescriptor_ParameterIndices =
-        UnaryOpAndTryPatchCodeDescriptor::kParameterCount;
+    pub const kContext: UnaryOpAndTryPatchCodeDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -32077,6 +33022,13 @@ impl UnaryOpAndTryPatchCodeDescriptor {
         // kFeedbackOffset
         // kValue
         // kCurrentFeedback
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(UnaryOpAndTryPatchCodeDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             UnaryOpAndTryPatchCodeDescriptor_kMachineTypes.p() as *const MachineType,
@@ -32116,8 +33068,7 @@ impl Compare_WithEmbeddedFeedbackOffsetDescriptor {
     pub const kRight: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices = 1;
     pub const kFeedbackOffset: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices = 2;
     pub const kParameterCount: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices = 3;
-    pub const kContext: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices =
-        Compare_WithEmbeddedFeedbackOffsetDescriptor::kParameterCount;
+    pub const kContext: Compare_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -32129,6 +33080,13 @@ impl Compare_WithEmbeddedFeedbackOffsetDescriptor {
         // kFeedbackOffset
         // kLeft
         // kRight
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(Compare_WithEmbeddedFeedbackOffsetDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             Compare_WithEmbeddedFeedbackOffsetDescriptor_kMachineTypes.p() as *const MachineType,
@@ -32181,6 +33139,13 @@ impl Construct_BaselineDescriptor {
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kSlot
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount as i32) as usize
+                    == rt::len(Construct_BaselineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             Construct_BaselineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -32228,8 +33193,7 @@ impl Construct_WithFeedbackDescriptor {
     /// kSlot is passed in a register, kFeedbackVector on the stack.
     pub const kParameterCount: Construct_WithFeedbackDescriptor_ParameterIndices = 5;
     /// kSlot is passed in a register, kFeedbackVector on the stack.
-    pub const kContext: Construct_WithFeedbackDescriptor_ParameterIndices =
-        Construct_WithFeedbackDescriptor::kParameterCount;
+    pub const kContext: Construct_WithFeedbackDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kAllowVarArgs: bool = true;
 
@@ -32242,6 +33206,13 @@ impl Construct_WithFeedbackDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kFeedbackVector
         // kSlot
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount as i32) as usize
+                    == rt::len(Construct_WithFeedbackDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             Construct_WithFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
@@ -32283,8 +33254,7 @@ impl UnaryOp_WithEmbeddedFeedbackDescriptor {
     pub const kFeedbackOffset: UnaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices = 1;
     pub const kBytecodeArray: UnaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices = 2;
     pub const kParameterCount: UnaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices = 3;
-    pub const kContext: UnaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices =
-        UnaryOp_WithEmbeddedFeedbackDescriptor::kParameterCount;
+    pub const kContext: UnaryOp_WithEmbeddedFeedbackDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
@@ -32294,6 +33264,13 @@ impl UnaryOp_WithEmbeddedFeedbackDescriptor {
         // kBytecodeArray
         // kValue
         // kFeedbackOffset
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(UnaryOp_WithEmbeddedFeedbackDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             UnaryOp_WithEmbeddedFeedbackDescriptor_kMachineTypes.p() as *const MachineType,
@@ -32332,7 +33309,7 @@ impl UnaryOp_BaselineDescriptor {
     pub const kValue: UnaryOp_BaselineDescriptor_ParameterIndices = 0;
     pub const kSlot: UnaryOp_BaselineDescriptor_ParameterIndices = 1;
     pub const kParameterCount: UnaryOp_BaselineDescriptor_ParameterIndices = 2;
-    pub const kContext: UnaryOp_BaselineDescriptor_ParameterIndices = UnaryOp_BaselineDescriptor::kParameterCount;
+    pub const kContext: UnaryOp_BaselineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -32343,6 +33320,13 @@ impl UnaryOp_BaselineDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kSlot
         // kValue
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(UnaryOp_BaselineDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             UnaryOp_BaselineDescriptor_kMachineTypes.p() as *const MachineType,
@@ -32380,8 +33364,7 @@ impl UnaryOp_WithEmbeddedFeedbackOffsetDescriptor {
     pub const kValue: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices = 0;
     pub const kFeedbackOffset: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices = 1;
     pub const kParameterCount: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices = 2;
-    pub const kContext: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices =
-        UnaryOp_WithEmbeddedFeedbackOffsetDescriptor::kParameterCount;
+    pub const kContext: UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 
@@ -32392,6 +33375,13 @@ impl UnaryOp_WithEmbeddedFeedbackOffsetDescriptor {
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
         // kFeedbackOffset
         // kValue
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             UnaryOp_WithEmbeddedFeedbackOffsetDescriptor_kMachineTypes.p() as *const MachineType,
@@ -32430,13 +33420,19 @@ impl CheckTurboshaftFloat32TypeDescriptor {
     pub const kExpectedType: CheckTurboshaftFloat32TypeDescriptor_ParameterIndices = 1;
     pub const kNodeId: CheckTurboshaftFloat32TypeDescriptor_ParameterIndices = 2;
     pub const kParameterCount: CheckTurboshaftFloat32TypeDescriptor_ParameterIndices = 3;
-    pub const kContext: CheckTurboshaftFloat32TypeDescriptor_ParameterIndices =
-        CheckTurboshaftFloat32TypeDescriptor::kParameterCount;
+    pub const kContext: CheckTurboshaftFloat32TypeDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CheckTurboshaftFloat32TypeDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CheckTurboshaftFloat32TypeDescriptor_kMachineTypes.p() as *const MachineType,
@@ -32478,13 +33474,19 @@ impl CheckTurboshaftFloat64TypeDescriptor {
     pub const kExpectedType: CheckTurboshaftFloat64TypeDescriptor_ParameterIndices = 1;
     pub const kNodeId: CheckTurboshaftFloat64TypeDescriptor_ParameterIndices = 2;
     pub const kParameterCount: CheckTurboshaftFloat64TypeDescriptor_ParameterIndices = 3;
-    pub const kContext: CheckTurboshaftFloat64TypeDescriptor_ParameterIndices =
-        CheckTurboshaftFloat64TypeDescriptor::kParameterCount;
+    pub const kContext: CheckTurboshaftFloat64TypeDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kReturnCount: i32 = 1;
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(CheckTurboshaftFloat64TypeDescriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             CheckTurboshaftFloat64TypeDescriptor_kMachineTypes.p() as *const MachineType,
@@ -32519,6 +33521,13 @@ impl DebugPrintWord32Descriptor {
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(DebugPrintWord32Descriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             DebugPrintWord32Descriptor_kMachineTypes.p() as *const MachineType,
@@ -32533,7 +33542,7 @@ impl DebugPrintWord32Descriptor {
     pub const kPrefix: DebugPrintWord32Descriptor_ParameterIndices = 0;
     pub const kValue: DebugPrintWord32Descriptor_ParameterIndices = 1;
     pub const kParameterCount: DebugPrintWord32Descriptor_ParameterIndices = 2;
-    pub const kContext: DebugPrintWord32Descriptor_ParameterIndices = DebugPrintWord32Descriptor::kParameterCount;
+    pub const kContext: DebugPrintWord32Descriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kEntrypointTag: CodeEntrypointTag = kInvalidEntrypointTag;
 }
@@ -32564,6 +33573,13 @@ impl DebugPrintWord64Descriptor {
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(DebugPrintWord64Descriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             DebugPrintWord64Descriptor_kMachineTypes.p() as *const MachineType,
@@ -32578,7 +33594,7 @@ impl DebugPrintWord64Descriptor {
     pub const kPrefix: DebugPrintWord64Descriptor_ParameterIndices = 0;
     pub const kValue: DebugPrintWord64Descriptor_ParameterIndices = 1;
     pub const kParameterCount: DebugPrintWord64Descriptor_ParameterIndices = 2;
-    pub const kContext: DebugPrintWord64Descriptor_ParameterIndices = DebugPrintWord64Descriptor::kParameterCount;
+    pub const kContext: DebugPrintWord64Descriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kEntrypointTag: CodeEntrypointTag = kInvalidEntrypointTag;
 }
@@ -32609,6 +33625,13 @@ impl DebugPrintFloat32Descriptor {
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(DebugPrintFloat32Descriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             DebugPrintFloat32Descriptor_kMachineTypes.p() as *const MachineType,
@@ -32623,7 +33646,7 @@ impl DebugPrintFloat32Descriptor {
     pub const kPrefix: DebugPrintFloat32Descriptor_ParameterIndices = 0;
     pub const kValue: DebugPrintFloat32Descriptor_ParameterIndices = 1;
     pub const kParameterCount: DebugPrintFloat32Descriptor_ParameterIndices = 2;
-    pub const kContext: DebugPrintFloat32Descriptor_ParameterIndices = DebugPrintFloat32Descriptor::kParameterCount;
+    pub const kContext: DebugPrintFloat32Descriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kEntrypointTag: CodeEntrypointTag = kInvalidEntrypointTag;
 }
@@ -32654,6 +33677,13 @@ impl DebugPrintFloat64Descriptor {
 
     #[inline]
     pub unsafe fn InitializeTypes(data: *mut CallInterfaceDescriptorData) {
+        const {
+            assert!(
+                (Self::kReturnCount + Self::kParameterCount) as usize
+                    == rt::len(DebugPrintFloat64Descriptor_kMachineTypes.p()),
+                "Parameter names definition is not consistent with parameter types"
+            )
+        };
         CallInterfaceDescriptorData::InitializeTypes(
             data,
             DebugPrintFloat64Descriptor_kMachineTypes.p() as *const MachineType,
@@ -32668,7 +33698,7 @@ impl DebugPrintFloat64Descriptor {
     pub const kPrefix: DebugPrintFloat64Descriptor_ParameterIndices = 0;
     pub const kValue: DebugPrintFloat64Descriptor_ParameterIndices = 1;
     pub const kParameterCount: DebugPrintFloat64Descriptor_ParameterIndices = 2;
-    pub const kContext: DebugPrintFloat64Descriptor_ParameterIndices = DebugPrintFloat64Descriptor::kParameterCount;
+    pub const kContext: DebugPrintFloat64Descriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kEntrypointTag: CodeEntrypointTag = kInvalidEntrypointTag;
 }
@@ -32704,8 +33734,7 @@ impl ArrayIncludesHoleyDoublesDescriptor {
     pub const kLength: ArrayIncludesHoleyDoublesDescriptor_ParameterIndices = 2;
     pub const kFromIndex: ArrayIncludesHoleyDoublesDescriptor_ParameterIndices = 3;
     pub const kParameterCount: ArrayIncludesHoleyDoublesDescriptor_ParameterIndices = 4;
-    pub const kContext: ArrayIncludesHoleyDoublesDescriptor_ParameterIndices =
-        ArrayIncludesHoleyDoublesDescriptor::kParameterCount;
+    pub const kContext: ArrayIncludesHoleyDoublesDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -32725,8 +33754,7 @@ impl ArrayIncludesPackedDoublesDescriptor {
     pub const kLength: ArrayIncludesPackedDoublesDescriptor_ParameterIndices = 2;
     pub const kFromIndex: ArrayIncludesPackedDoublesDescriptor_ParameterIndices = 3;
     pub const kParameterCount: ArrayIncludesPackedDoublesDescriptor_ParameterIndices = 4;
-    pub const kContext: ArrayIncludesPackedDoublesDescriptor_ParameterIndices =
-        ArrayIncludesPackedDoublesDescriptor::kParameterCount;
+    pub const kContext: ArrayIncludesPackedDoublesDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -32746,7 +33774,7 @@ impl ArrayIncludesSmiDescriptor {
     pub const kLength: ArrayIncludesSmiDescriptor_ParameterIndices = 2;
     pub const kFromIndex: ArrayIncludesSmiDescriptor_ParameterIndices = 3;
     pub const kParameterCount: ArrayIncludesSmiDescriptor_ParameterIndices = 4;
-    pub const kContext: ArrayIncludesSmiDescriptor_ParameterIndices = ArrayIncludesSmiDescriptor::kParameterCount;
+    pub const kContext: ArrayIncludesSmiDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -32766,8 +33794,7 @@ impl ArrayIncludesSmiOrObjectDescriptor {
     pub const kLength: ArrayIncludesSmiOrObjectDescriptor_ParameterIndices = 2;
     pub const kFromIndex: ArrayIncludesSmiOrObjectDescriptor_ParameterIndices = 3;
     pub const kParameterCount: ArrayIncludesSmiOrObjectDescriptor_ParameterIndices = 4;
-    pub const kContext: ArrayIncludesSmiOrObjectDescriptor_ParameterIndices =
-        ArrayIncludesSmiOrObjectDescriptor::kParameterCount;
+    pub const kContext: ArrayIncludesSmiOrObjectDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -32787,8 +33814,7 @@ impl ArrayIndexOfHoleyDoublesDescriptor {
     pub const kLength: ArrayIndexOfHoleyDoublesDescriptor_ParameterIndices = 2;
     pub const kFromIndex: ArrayIndexOfHoleyDoublesDescriptor_ParameterIndices = 3;
     pub const kParameterCount: ArrayIndexOfHoleyDoublesDescriptor_ParameterIndices = 4;
-    pub const kContext: ArrayIndexOfHoleyDoublesDescriptor_ParameterIndices =
-        ArrayIndexOfHoleyDoublesDescriptor::kParameterCount;
+    pub const kContext: ArrayIndexOfHoleyDoublesDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -32808,8 +33834,7 @@ impl ArrayIndexOfPackedDoublesDescriptor {
     pub const kLength: ArrayIndexOfPackedDoublesDescriptor_ParameterIndices = 2;
     pub const kFromIndex: ArrayIndexOfPackedDoublesDescriptor_ParameterIndices = 3;
     pub const kParameterCount: ArrayIndexOfPackedDoublesDescriptor_ParameterIndices = 4;
-    pub const kContext: ArrayIndexOfPackedDoublesDescriptor_ParameterIndices =
-        ArrayIndexOfPackedDoublesDescriptor::kParameterCount;
+    pub const kContext: ArrayIndexOfPackedDoublesDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -32829,7 +33854,7 @@ impl ArrayIndexOfSmiDescriptor {
     pub const kLength: ArrayIndexOfSmiDescriptor_ParameterIndices = 2;
     pub const kFromIndex: ArrayIndexOfSmiDescriptor_ParameterIndices = 3;
     pub const kParameterCount: ArrayIndexOfSmiDescriptor_ParameterIndices = 4;
-    pub const kContext: ArrayIndexOfSmiDescriptor_ParameterIndices = ArrayIndexOfSmiDescriptor::kParameterCount;
+    pub const kContext: ArrayIndexOfSmiDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -32849,8 +33874,7 @@ impl ArrayIndexOfSmiOrObjectDescriptor {
     pub const kLength: ArrayIndexOfSmiOrObjectDescriptor_ParameterIndices = 2;
     pub const kFromIndex: ArrayIndexOfSmiOrObjectDescriptor_ParameterIndices = 3;
     pub const kParameterCount: ArrayIndexOfSmiOrObjectDescriptor_ParameterIndices = 4;
-    pub const kContext: ArrayIndexOfSmiOrObjectDescriptor_ParameterIndices =
-        ArrayIndexOfSmiOrObjectDescriptor::kParameterCount;
+    pub const kContext: ArrayIndexOfSmiOrObjectDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[repr(C)]
@@ -32865,7 +33889,7 @@ impl AsyncFunctionAwaitDescriptor {
     pub const kAsyncFunctionObject: AsyncFunctionAwaitDescriptor_ParameterIndices = 0;
     pub const kValue: AsyncFunctionAwaitDescriptor_ParameterIndices = 1;
     pub const kParameterCount: AsyncFunctionAwaitDescriptor_ParameterIndices = 2;
-    pub const kContext: AsyncFunctionAwaitDescriptor_ParameterIndices = AsyncFunctionAwaitDescriptor::kParameterCount;
+    pub const kContext: AsyncFunctionAwaitDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 
@@ -32884,7 +33908,7 @@ impl AsyncFunctionEnterDescriptor {
     pub const kClosure: AsyncFunctionEnterDescriptor_ParameterIndices = 0;
     pub const kReceiver: AsyncFunctionEnterDescriptor_ParameterIndices = 1;
     pub const kParameterCount: AsyncFunctionEnterDescriptor_ParameterIndices = 2;
-    pub const kContext: AsyncFunctionEnterDescriptor_ParameterIndices = AsyncFunctionEnterDescriptor::kParameterCount;
+    pub const kContext: AsyncFunctionEnterDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 
@@ -32903,7 +33927,7 @@ impl AsyncFunctionRejectDescriptor {
     pub const kAsyncFunctionObject: AsyncFunctionRejectDescriptor_ParameterIndices = 0;
     pub const kReason: AsyncFunctionRejectDescriptor_ParameterIndices = 1;
     pub const kParameterCount: AsyncFunctionRejectDescriptor_ParameterIndices = 2;
-    pub const kContext: AsyncFunctionRejectDescriptor_ParameterIndices = AsyncFunctionRejectDescriptor::kParameterCount;
+    pub const kContext: AsyncFunctionRejectDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 
@@ -32922,8 +33946,7 @@ impl AsyncFunctionResolveDescriptor {
     pub const kAsyncFunctionObject: AsyncFunctionResolveDescriptor_ParameterIndices = 0;
     pub const kValue: AsyncFunctionResolveDescriptor_ParameterIndices = 1;
     pub const kParameterCount: AsyncFunctionResolveDescriptor_ParameterIndices = 2;
-    pub const kContext: AsyncFunctionResolveDescriptor_ParameterIndices =
-        AsyncFunctionResolveDescriptor::kParameterCount;
+    pub const kContext: AsyncFunctionResolveDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 
@@ -32942,7 +33965,7 @@ impl AsyncGeneratorAwaitDescriptor {
     pub const kAsyncGeneratorObject: AsyncGeneratorAwaitDescriptor_ParameterIndices = 0;
     pub const kValue: AsyncGeneratorAwaitDescriptor_ParameterIndices = 1;
     pub const kParameterCount: AsyncGeneratorAwaitDescriptor_ParameterIndices = 2;
-    pub const kContext: AsyncGeneratorAwaitDescriptor_ParameterIndices = AsyncGeneratorAwaitDescriptor::kParameterCount;
+    pub const kContext: AsyncGeneratorAwaitDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 
@@ -32961,8 +33984,7 @@ impl AsyncGeneratorRejectDescriptor {
     pub const kGenerator: AsyncGeneratorRejectDescriptor_ParameterIndices = 0;
     pub const kValue: AsyncGeneratorRejectDescriptor_ParameterIndices = 1;
     pub const kParameterCount: AsyncGeneratorRejectDescriptor_ParameterIndices = 2;
-    pub const kContext: AsyncGeneratorRejectDescriptor_ParameterIndices =
-        AsyncGeneratorRejectDescriptor::kParameterCount;
+    pub const kContext: AsyncGeneratorRejectDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 
@@ -32982,8 +34004,7 @@ impl AsyncGeneratorResolveDescriptor {
     pub const kValue: AsyncGeneratorResolveDescriptor_ParameterIndices = 1;
     pub const kDone: AsyncGeneratorResolveDescriptor_ParameterIndices = 2;
     pub const kParameterCount: AsyncGeneratorResolveDescriptor_ParameterIndices = 3;
-    pub const kContext: AsyncGeneratorResolveDescriptor_ParameterIndices =
-        AsyncGeneratorResolveDescriptor::kParameterCount;
+    pub const kContext: AsyncGeneratorResolveDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 
@@ -33004,8 +34025,7 @@ impl AsyncGeneratorResumeNextDescriptor {
     pub const __dummy: AsyncGeneratorResumeNextDescriptor_ParameterIndices = -1;
     pub const kGenerator: AsyncGeneratorResumeNextDescriptor_ParameterIndices = 0;
     pub const kParameterCount: AsyncGeneratorResumeNextDescriptor_ParameterIndices = 1;
-    pub const kContext: AsyncGeneratorResumeNextDescriptor_ParameterIndices =
-        AsyncGeneratorResumeNextDescriptor::kParameterCount;
+    pub const kContext: AsyncGeneratorResumeNextDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33023,8 +34043,7 @@ impl AsyncGeneratorReturnDescriptor {
     pub const kGenerator: AsyncGeneratorReturnDescriptor_ParameterIndices = 0;
     pub const kValue: AsyncGeneratorReturnDescriptor_ParameterIndices = 1;
     pub const kParameterCount: AsyncGeneratorReturnDescriptor_ParameterIndices = 2;
-    pub const kContext: AsyncGeneratorReturnDescriptor_ParameterIndices =
-        AsyncGeneratorReturnDescriptor::kParameterCount;
+    pub const kContext: AsyncGeneratorReturnDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[repr(C)]
@@ -33039,8 +34058,7 @@ impl AsyncGeneratorYieldWithAwaitDescriptor {
     pub const kGenerator: AsyncGeneratorYieldWithAwaitDescriptor_ParameterIndices = 0;
     pub const kValue: AsyncGeneratorYieldWithAwaitDescriptor_ParameterIndices = 1;
     pub const kParameterCount: AsyncGeneratorYieldWithAwaitDescriptor_ParameterIndices = 2;
-    pub const kContext: AsyncGeneratorYieldWithAwaitDescriptor_ParameterIndices =
-        AsyncGeneratorYieldWithAwaitDescriptor::kParameterCount;
+    pub const kContext: AsyncGeneratorYieldWithAwaitDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 
@@ -33059,7 +34077,7 @@ impl CheckMaglevTypeDescriptor {
     pub const kObject: CheckMaglevTypeDescriptor_ParameterIndices = 0;
     pub const kType: CheckMaglevTypeDescriptor_ParameterIndices = 1;
     pub const kParameterCount: CheckMaglevTypeDescriptor_ParameterIndices = 2;
-    pub const kContext: CheckMaglevTypeDescriptor_ParameterIndices = CheckMaglevTypeDescriptor::kParameterCount;
+    pub const kContext: CheckMaglevTypeDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 }
@@ -33078,7 +34096,7 @@ impl CloneFastJSArrayDescriptor {
     pub const __dummy: CloneFastJSArrayDescriptor_ParameterIndices = -1;
     pub const kSource: CloneFastJSArrayDescriptor_ParameterIndices = 0;
     pub const kParameterCount: CloneFastJSArrayDescriptor_ParameterIndices = 1;
-    pub const kContext: CloneFastJSArrayDescriptor_ParameterIndices = CloneFastJSArrayDescriptor::kParameterCount;
+    pub const kContext: CloneFastJSArrayDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33095,8 +34113,7 @@ impl CloneFastJSArrayFillingHolesDescriptor {
     pub const __dummy: CloneFastJSArrayFillingHolesDescriptor_ParameterIndices = -1;
     pub const kSource: CloneFastJSArrayFillingHolesDescriptor_ParameterIndices = 0;
     pub const kParameterCount: CloneFastJSArrayFillingHolesDescriptor_ParameterIndices = 1;
-    pub const kContext: CloneFastJSArrayFillingHolesDescriptor_ParameterIndices =
-        CloneFastJSArrayFillingHolesDescriptor::kParameterCount;
+    pub const kContext: CloneFastJSArrayFillingHolesDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[repr(C)]
@@ -33111,7 +34128,7 @@ impl CopyDataPropertiesDescriptor {
     pub const kTarget: CopyDataPropertiesDescriptor_ParameterIndices = 0;
     pub const kSource: CopyDataPropertiesDescriptor_ParameterIndices = 1;
     pub const kParameterCount: CopyDataPropertiesDescriptor_ParameterIndices = 2;
-    pub const kContext: CopyDataPropertiesDescriptor_ParameterIndices = CopyDataPropertiesDescriptor::kParameterCount;
+    pub const kContext: CopyDataPropertiesDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 
@@ -33129,8 +34146,7 @@ impl CopyFastSmiOrObjectElementsDescriptor {
     pub const __dummy: CopyFastSmiOrObjectElementsDescriptor_ParameterIndices = -1;
     pub const kObject: CopyFastSmiOrObjectElementsDescriptor_ParameterIndices = 0;
     pub const kParameterCount: CopyFastSmiOrObjectElementsDescriptor_ParameterIndices = 1;
-    pub const kContext: CopyFastSmiOrObjectElementsDescriptor_ParameterIndices =
-        CopyFastSmiOrObjectElementsDescriptor::kParameterCount;
+    pub const kContext: CopyFastSmiOrObjectElementsDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[repr(C)]
@@ -33147,8 +34163,7 @@ impl CreateArrayFromSlowBoilerplateDescriptor {
     pub const kBoilerplateDescriptor: CreateArrayFromSlowBoilerplateDescriptor_ParameterIndices = 2;
     pub const kFlags: CreateArrayFromSlowBoilerplateDescriptor_ParameterIndices = 3;
     pub const kParameterCount: CreateArrayFromSlowBoilerplateDescriptor_ParameterIndices = 4;
-    pub const kContext: CreateArrayFromSlowBoilerplateDescriptor_ParameterIndices =
-        CreateArrayFromSlowBoilerplateDescriptor::kParameterCount;
+    pub const kContext: CreateArrayFromSlowBoilerplateDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = false;
 }
@@ -33169,7 +34184,7 @@ impl CreateDataPropertyDescriptor {
     pub const kKey: CreateDataPropertyDescriptor_ParameterIndices = 1;
     pub const kValue: CreateDataPropertyDescriptor_ParameterIndices = 2;
     pub const kParameterCount: CreateDataPropertyDescriptor_ParameterIndices = 3;
-    pub const kContext: CreateDataPropertyDescriptor_ParameterIndices = CreateDataPropertyDescriptor::kParameterCount;
+    pub const kContext: CreateDataPropertyDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[repr(C)]
@@ -33184,8 +34199,7 @@ impl CreateGeneratorObjectDescriptor {
     pub const kClosure: CreateGeneratorObjectDescriptor_ParameterIndices = 0;
     pub const kReceiver: CreateGeneratorObjectDescriptor_ParameterIndices = 1;
     pub const kParameterCount: CreateGeneratorObjectDescriptor_ParameterIndices = 2;
-    pub const kContext: CreateGeneratorObjectDescriptor_ParameterIndices =
-        CreateGeneratorObjectDescriptor::kParameterCount;
+    pub const kContext: CreateGeneratorObjectDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 
@@ -33204,8 +34218,7 @@ impl CreateIterResultObjectDescriptor {
     pub const kValue: CreateIterResultObjectDescriptor_ParameterIndices = 0;
     pub const kDone: CreateIterResultObjectDescriptor_ParameterIndices = 1;
     pub const kParameterCount: CreateIterResultObjectDescriptor_ParameterIndices = 2;
-    pub const kContext: CreateIterResultObjectDescriptor_ParameterIndices =
-        CreateIterResultObjectDescriptor::kParameterCount;
+    pub const kContext: CreateIterResultObjectDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 
@@ -33226,8 +34239,7 @@ impl CreateObjectFromSlowBoilerplateDescriptor {
     pub const kBoilerplateDescriptor: CreateObjectFromSlowBoilerplateDescriptor_ParameterIndices = 2;
     pub const kFlags: CreateObjectFromSlowBoilerplateDescriptor_ParameterIndices = 3;
     pub const kParameterCount: CreateObjectFromSlowBoilerplateDescriptor_ParameterIndices = 4;
-    pub const kContext: CreateObjectFromSlowBoilerplateDescriptor_ParameterIndices =
-        CreateObjectFromSlowBoilerplateDescriptor::kParameterCount;
+    pub const kContext: CreateObjectFromSlowBoilerplateDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = false;
 }
@@ -33245,7 +34257,7 @@ impl DeletePropertyDescriptor {
     pub const kKey: DeletePropertyDescriptor_ParameterIndices = 1;
     pub const kLanguageMode: DeletePropertyDescriptor_ParameterIndices = 2;
     pub const kParameterCount: DeletePropertyDescriptor_ParameterIndices = 3;
-    pub const kContext: DeletePropertyDescriptor_ParameterIndices = DeletePropertyDescriptor::kParameterCount;
+    pub const kContext: DeletePropertyDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 
@@ -33266,7 +34278,7 @@ impl EnqueueMicrotaskDescriptor {
     pub const __dummy: EnqueueMicrotaskDescriptor_ParameterIndices = -1;
     pub const kMicrotask: EnqueueMicrotaskDescriptor_ParameterIndices = 0;
     pub const kParameterCount: EnqueueMicrotaskDescriptor_ParameterIndices = 1;
-    pub const kContext: EnqueueMicrotaskDescriptor_ParameterIndices = EnqueueMicrotaskDescriptor::kParameterCount;
+    pub const kContext: EnqueueMicrotaskDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33285,7 +34297,7 @@ impl ExtractFastJSArrayDescriptor {
     pub const kBegin: ExtractFastJSArrayDescriptor_ParameterIndices = 1;
     pub const kCount: ExtractFastJSArrayDescriptor_ParameterIndices = 2;
     pub const kParameterCount: ExtractFastJSArrayDescriptor_ParameterIndices = 3;
-    pub const kContext: ExtractFastJSArrayDescriptor_ParameterIndices = ExtractFastJSArrayDescriptor::kParameterCount;
+    pub const kContext: ExtractFastJSArrayDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[repr(C)]
@@ -33300,7 +34312,7 @@ impl FastNewClosureDescriptor {
     pub const kSharedFunctionInfo: FastNewClosureDescriptor_ParameterIndices = 0;
     pub const kFeedbackCell: FastNewClosureDescriptor_ParameterIndices = 1;
     pub const kParameterCount: FastNewClosureDescriptor_ParameterIndices = 2;
-    pub const kContext: FastNewClosureDescriptor_ParameterIndices = FastNewClosureDescriptor::kParameterCount;
+    pub const kContext: FastNewClosureDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 }
@@ -33320,8 +34332,7 @@ impl FindOrderedHashMapEntryDescriptor {
     pub const kTable: FindOrderedHashMapEntryDescriptor_ParameterIndices = 0;
     pub const kKey: FindOrderedHashMapEntryDescriptor_ParameterIndices = 1;
     pub const kParameterCount: FindOrderedHashMapEntryDescriptor_ParameterIndices = 2;
-    pub const kContext: FindOrderedHashMapEntryDescriptor_ParameterIndices =
-        FindOrderedHashMapEntryDescriptor::kParameterCount;
+    pub const kContext: FindOrderedHashMapEntryDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33339,8 +34350,7 @@ impl FindOrderedHashSetEntryDescriptor {
     pub const kTable: FindOrderedHashSetEntryDescriptor_ParameterIndices = 0;
     pub const kKey: FindOrderedHashSetEntryDescriptor_ParameterIndices = 1;
     pub const kParameterCount: FindOrderedHashSetEntryDescriptor_ParameterIndices = 2;
-    pub const kContext: FindOrderedHashSetEntryDescriptor_ParameterIndices =
-        FindOrderedHashSetEntryDescriptor::kParameterCount;
+    pub const kContext: FindOrderedHashSetEntryDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[repr(C)]
@@ -33354,7 +34364,7 @@ impl ForInEnumerateDescriptor {
     pub const __dummy: ForInEnumerateDescriptor_ParameterIndices = -1;
     pub const kReceiver: ForInEnumerateDescriptor_ParameterIndices = 0;
     pub const kParameterCount: ForInEnumerateDescriptor_ParameterIndices = 1;
-    pub const kContext: ForInEnumerateDescriptor_ParameterIndices = ForInEnumerateDescriptor::kParameterCount;
+    pub const kContext: ForInEnumerateDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = false;
 }
@@ -33374,7 +34384,7 @@ impl ForInFilterDescriptor {
     pub const kKey: ForInFilterDescriptor_ParameterIndices = 0;
     pub const kObject: ForInFilterDescriptor_ParameterIndices = 1;
     pub const kParameterCount: ForInFilterDescriptor_ParameterIndices = 2;
-    pub const kContext: ForInFilterDescriptor_ParameterIndices = ForInFilterDescriptor::kParameterCount;
+    pub const kContext: ForInFilterDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33392,8 +34402,7 @@ impl GetOwnPropertyDescriptorDescriptor {
     pub const kReceiver: GetOwnPropertyDescriptorDescriptor_ParameterIndices = 0;
     pub const kKey: GetOwnPropertyDescriptorDescriptor_ParameterIndices = 1;
     pub const kParameterCount: GetOwnPropertyDescriptorDescriptor_ParameterIndices = 2;
-    pub const kContext: GetOwnPropertyDescriptorDescriptor_ParameterIndices =
-        GetOwnPropertyDescriptorDescriptor::kParameterCount;
+    pub const kContext: GetOwnPropertyDescriptorDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33413,8 +34422,7 @@ impl GetPropertyWithReceiverDescriptor {
     pub const kReceiver: GetPropertyWithReceiverDescriptor_ParameterIndices = 2;
     pub const kOnNonExistent: GetPropertyWithReceiverDescriptor_ParameterIndices = 3;
     pub const kParameterCount: GetPropertyWithReceiverDescriptor_ParameterIndices = 4;
-    pub const kContext: GetPropertyWithReceiverDescriptor_ParameterIndices =
-        GetPropertyWithReceiverDescriptor::kParameterCount;
+    pub const kContext: GetPropertyWithReceiverDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33432,7 +34440,7 @@ impl HasPropertyDescriptor {
     pub const kObject: HasPropertyDescriptor_ParameterIndices = 0;
     pub const kKey: HasPropertyDescriptor_ParameterIndices = 1;
     pub const kParameterCount: HasPropertyDescriptor_ParameterIndices = 2;
-    pub const kContext: HasPropertyDescriptor_ParameterIndices = HasPropertyDescriptor::kParameterCount;
+    pub const kContext: HasPropertyDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33450,8 +34458,7 @@ impl IterableToFixedArrayDescriptor {
     pub const kIterable: IterableToFixedArrayDescriptor_ParameterIndices = 0;
     pub const kIteratorFn: IterableToFixedArrayDescriptor_ParameterIndices = 1;
     pub const kParameterCount: IterableToFixedArrayDescriptor_ParameterIndices = 2;
-    pub const kContext: IterableToFixedArrayDescriptor_ParameterIndices =
-        IterableToFixedArrayDescriptor::kParameterCount;
+    pub const kContext: IterableToFixedArrayDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[repr(C)]
@@ -33471,8 +34478,7 @@ impl IterableToFixedArrayForWasmDescriptor {
     pub const kIterable: IterableToFixedArrayForWasmDescriptor_ParameterIndices = 0;
     pub const kExpectedLength: IterableToFixedArrayForWasmDescriptor_ParameterIndices = 1;
     pub const kParameterCount: IterableToFixedArrayForWasmDescriptor_ParameterIndices = 2;
-    pub const kContext: IterableToFixedArrayForWasmDescriptor_ParameterIndices =
-        IterableToFixedArrayForWasmDescriptor::kParameterCount;
+    pub const kContext: IterableToFixedArrayForWasmDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33489,8 +34495,7 @@ impl IterableToFixedArrayWithSymbolLookupSlowDescriptor {
     pub const __dummy: IterableToFixedArrayWithSymbolLookupSlowDescriptor_ParameterIndices = -1;
     pub const kIterable: IterableToFixedArrayWithSymbolLookupSlowDescriptor_ParameterIndices = 0;
     pub const kParameterCount: IterableToFixedArrayWithSymbolLookupSlowDescriptor_ParameterIndices = 1;
-    pub const kContext: IterableToFixedArrayWithSymbolLookupSlowDescriptor_ParameterIndices =
-        IterableToFixedArrayWithSymbolLookupSlowDescriptor::kParameterCount;
+    pub const kContext: IterableToFixedArrayWithSymbolLookupSlowDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33508,8 +34513,7 @@ impl IterableToListConvertHolesDescriptor {
     pub const kIterable: IterableToListConvertHolesDescriptor_ParameterIndices = 0;
     pub const kIteratorFn: IterableToListConvertHolesDescriptor_ParameterIndices = 1;
     pub const kParameterCount: IterableToListConvertHolesDescriptor_ParameterIndices = 2;
-    pub const kContext: IterableToListConvertHolesDescriptor_ParameterIndices =
-        IterableToListConvertHolesDescriptor::kParameterCount;
+    pub const kContext: IterableToListConvertHolesDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33527,7 +34531,7 @@ impl IterableToListDescriptor {
     pub const kIterable: IterableToListDescriptor_ParameterIndices = 0;
     pub const kIteratorFn: IterableToListDescriptor_ParameterIndices = 1;
     pub const kParameterCount: IterableToListDescriptor_ParameterIndices = 2;
-    pub const kContext: IterableToListDescriptor_ParameterIndices = IterableToListDescriptor::kParameterCount;
+    pub const kContext: IterableToListDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33545,8 +34549,7 @@ impl IterableToListMayPreserveHolesDescriptor {
     pub const kIterable: IterableToListMayPreserveHolesDescriptor_ParameterIndices = 0;
     pub const kIteratorFn: IterableToListMayPreserveHolesDescriptor_ParameterIndices = 1;
     pub const kParameterCount: IterableToListMayPreserveHolesDescriptor_ParameterIndices = 2;
-    pub const kContext: IterableToListMayPreserveHolesDescriptor_ParameterIndices =
-        IterableToListMayPreserveHolesDescriptor::kParameterCount;
+    pub const kContext: IterableToListMayPreserveHolesDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[repr(C)]
@@ -33560,8 +34563,7 @@ impl IterableToListWithSymbolLookupDescriptor {
     pub const __dummy: IterableToListWithSymbolLookupDescriptor_ParameterIndices = -1;
     pub const kIterable: IterableToListWithSymbolLookupDescriptor_ParameterIndices = 0;
     pub const kParameterCount: IterableToListWithSymbolLookupDescriptor_ParameterIndices = 1;
-    pub const kContext: IterableToListWithSymbolLookupDescriptor_ParameterIndices =
-        IterableToListWithSymbolLookupDescriptor::kParameterCount;
+    pub const kContext: IterableToListWithSymbolLookupDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = false;
 }
@@ -33580,7 +34582,7 @@ impl MapIteratorToListDescriptor {
     pub const __dummy: MapIteratorToListDescriptor_ParameterIndices = -1;
     pub const kSource: MapIteratorToListDescriptor_ParameterIndices = 0;
     pub const kParameterCount: MapIteratorToListDescriptor_ParameterIndices = 1;
-    pub const kContext: MapIteratorToListDescriptor_ParameterIndices = MapIteratorToListDescriptor::kParameterCount;
+    pub const kContext: MapIteratorToListDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33597,7 +34599,7 @@ impl ObjectToStringDescriptor {
     pub const __dummy: ObjectToStringDescriptor_ParameterIndices = -1;
     pub const kReceiver: ObjectToStringDescriptor_ParameterIndices = 0;
     pub const kParameterCount: ObjectToStringDescriptor_ParameterIndices = 1;
-    pub const kContext: ObjectToStringDescriptor_ParameterIndices = ObjectToStringDescriptor::kParameterCount;
+    pub const kContext: ObjectToStringDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33615,8 +34617,7 @@ impl OrderedHashTableHealIndexDescriptor {
     pub const kTable: OrderedHashTableHealIndexDescriptor_ParameterIndices = 0;
     pub const kIndex: OrderedHashTableHealIndexDescriptor_ParameterIndices = 1;
     pub const kParameterCount: OrderedHashTableHealIndexDescriptor_ParameterIndices = 2;
-    pub const kContext: OrderedHashTableHealIndexDescriptor_ParameterIndices =
-        OrderedHashTableHealIndexDescriptor::kParameterCount;
+    pub const kContext: OrderedHashTableHealIndexDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33634,8 +34635,7 @@ impl OrdinaryGetOwnPropertyDescriptorDescriptor {
     pub const kReceiver: OrdinaryGetOwnPropertyDescriptorDescriptor_ParameterIndices = 0;
     pub const kKey: OrdinaryGetOwnPropertyDescriptorDescriptor_ParameterIndices = 1;
     pub const kParameterCount: OrdinaryGetOwnPropertyDescriptorDescriptor_ParameterIndices = 2;
-    pub const kContext: OrdinaryGetOwnPropertyDescriptorDescriptor_ParameterIndices =
-        OrdinaryGetOwnPropertyDescriptorDescriptor::kParameterCount;
+    pub const kContext: OrdinaryGetOwnPropertyDescriptorDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33655,8 +34655,7 @@ impl ProxyGetPropertyFastPathDescriptor {
     pub const kReceiver: ProxyGetPropertyFastPathDescriptor_ParameterIndices = 2;
     pub const kHandler: ProxyGetPropertyFastPathDescriptor_ParameterIndices = 3;
     pub const kParameterCount: ProxyGetPropertyFastPathDescriptor_ParameterIndices = 4;
-    pub const kContext: ProxyGetPropertyFastPathDescriptor_ParameterIndices =
-        ProxyGetPropertyFastPathDescriptor::kParameterCount;
+    pub const kContext: ProxyGetPropertyFastPathDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33676,7 +34675,7 @@ impl RegExpExecAtomDescriptor {
     pub const kLastIndex: RegExpExecAtomDescriptor_ParameterIndices = 2;
     pub const kMatchInfo: RegExpExecAtomDescriptor_ParameterIndices = 3;
     pub const kParameterCount: RegExpExecAtomDescriptor_ParameterIndices = 4;
-    pub const kContext: RegExpExecAtomDescriptor_ParameterIndices = RegExpExecAtomDescriptor::kParameterCount;
+    pub const kContext: RegExpExecAtomDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33694,7 +34693,7 @@ impl SetDataPropertiesDescriptor {
     pub const kTarget: SetDataPropertiesDescriptor_ParameterIndices = 0;
     pub const kSource: SetDataPropertiesDescriptor_ParameterIndices = 1;
     pub const kParameterCount: SetDataPropertiesDescriptor_ParameterIndices = 2;
-    pub const kContext: SetDataPropertiesDescriptor_ParameterIndices = SetDataPropertiesDescriptor::kParameterCount;
+    pub const kContext: SetDataPropertiesDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33711,8 +34710,7 @@ impl SetOrSetIteratorToListDescriptor {
     pub const __dummy: SetOrSetIteratorToListDescriptor_ParameterIndices = -1;
     pub const kSource: SetOrSetIteratorToListDescriptor_ParameterIndices = 0;
     pub const kParameterCount: SetOrSetIteratorToListDescriptor_ParameterIndices = 1;
-    pub const kContext: SetOrSetIteratorToListDescriptor_ParameterIndices =
-        SetOrSetIteratorToListDescriptor::kParameterCount;
+    pub const kContext: SetOrSetIteratorToListDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33731,7 +34729,7 @@ impl SetPropertyDescriptor {
     pub const kKey: SetPropertyDescriptor_ParameterIndices = 1;
     pub const kValue: SetPropertyDescriptor_ParameterIndices = 2;
     pub const kParameterCount: SetPropertyDescriptor_ParameterIndices = 3;
-    pub const kContext: SetPropertyDescriptor_ParameterIndices = SetPropertyDescriptor::kParameterCount;
+    pub const kContext: SetPropertyDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33750,8 +34748,7 @@ impl ShadowRealmGetWrappedValueDescriptor {
     pub const kTargetContext: ShadowRealmGetWrappedValueDescriptor_ParameterIndices = 1;
     pub const kValue: ShadowRealmGetWrappedValueDescriptor_ParameterIndices = 2;
     pub const kParameterCount: ShadowRealmGetWrappedValueDescriptor_ParameterIndices = 3;
-    pub const kContext: ShadowRealmGetWrappedValueDescriptor_ParameterIndices =
-        ShadowRealmGetWrappedValueDescriptor::kParameterCount;
+    pub const kContext: ShadowRealmGetWrappedValueDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[repr(C)]
@@ -33766,8 +34763,7 @@ impl StringAdd_NoMapCheckDescriptor {
     pub const kLeft: StringAdd_NoMapCheckDescriptor_ParameterIndices = 0;
     pub const kRight: StringAdd_NoMapCheckDescriptor_ParameterIndices = 1;
     pub const kParameterCount: StringAdd_NoMapCheckDescriptor_ParameterIndices = 2;
-    pub const kContext: StringAdd_NoMapCheckDescriptor_ParameterIndices =
-        StringAdd_NoMapCheckDescriptor::kParameterCount;
+    pub const kContext: StringAdd_NoMapCheckDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33784,8 +34780,7 @@ impl StringListFromIterableDescriptor {
     pub const __dummy: StringListFromIterableDescriptor_ParameterIndices = -1;
     pub const kIterable: StringListFromIterableDescriptor_ParameterIndices = 0;
     pub const kParameterCount: StringListFromIterableDescriptor_ParameterIndices = 1;
-    pub const kContext: StringListFromIterableDescriptor_ParameterIndices =
-        StringListFromIterableDescriptor::kParameterCount;
+    pub const kContext: StringListFromIterableDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33802,8 +34797,7 @@ impl StringToLowerCaseIntlDescriptor {
     pub const __dummy: StringToLowerCaseIntlDescriptor_ParameterIndices = -1;
     pub const kString: StringToLowerCaseIntlDescriptor_ParameterIndices = 0;
     pub const kParameterCount: StringToLowerCaseIntlDescriptor_ParameterIndices = 1;
-    pub const kContext: StringToLowerCaseIntlDescriptor_ParameterIndices =
-        StringToLowerCaseIntlDescriptor::kParameterCount;
+    pub const kContext: StringToLowerCaseIntlDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33822,7 +34816,7 @@ impl SubStringDescriptor {
     pub const kFrom: SubStringDescriptor_ParameterIndices = 1;
     pub const kTo: SubStringDescriptor_ParameterIndices = 2;
     pub const kParameterCount: SubStringDescriptor_ParameterIndices = 3;
-    pub const kContext: SubStringDescriptor_ParameterIndices = SubStringDescriptor::kParameterCount;
+    pub const kContext: SubStringDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33840,7 +34834,7 @@ impl WasmGetOwnPropertyDescriptor {
     pub const kObject: WasmGetOwnPropertyDescriptor_ParameterIndices = 0;
     pub const kSymbol: WasmGetOwnPropertyDescriptor_ParameterIndices = 1;
     pub const kParameterCount: WasmGetOwnPropertyDescriptor_ParameterIndices = 2;
-    pub const kContext: WasmGetOwnPropertyDescriptor_ParameterIndices = WasmGetOwnPropertyDescriptor::kParameterCount;
+    pub const kContext: WasmGetOwnPropertyDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33858,8 +34852,7 @@ impl WasmStringAdd_NoMapCheckDescriptor {
     pub const kLeft: WasmStringAdd_NoMapCheckDescriptor_ParameterIndices = 0;
     pub const kRight: WasmStringAdd_NoMapCheckDescriptor_ParameterIndices = 1;
     pub const kParameterCount: WasmStringAdd_NoMapCheckDescriptor_ParameterIndices = 2;
-    pub const kContext: WasmStringAdd_NoMapCheckDescriptor_ParameterIndices =
-        WasmStringAdd_NoMapCheckDescriptor::kParameterCount;
+    pub const kContext: WasmStringAdd_NoMapCheckDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33876,8 +34869,7 @@ impl WasmStringToLowerCaseIntlDescriptor {
     pub const __dummy: WasmStringToLowerCaseIntlDescriptor_ParameterIndices = -1;
     pub const kString: WasmStringToLowerCaseIntlDescriptor_ParameterIndices = 0;
     pub const kParameterCount: WasmStringToLowerCaseIntlDescriptor_ParameterIndices = 1;
-    pub const kContext: WasmStringToLowerCaseIntlDescriptor_ParameterIndices =
-        WasmStringToLowerCaseIntlDescriptor::kParameterCount;
+    pub const kContext: WasmStringToLowerCaseIntlDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33895,8 +34887,7 @@ impl WeakCollectionDeleteDescriptor {
     pub const kCollection: WeakCollectionDeleteDescriptor_ParameterIndices = 0;
     pub const kKey: WeakCollectionDeleteDescriptor_ParameterIndices = 1;
     pub const kParameterCount: WeakCollectionDeleteDescriptor_ParameterIndices = 2;
-    pub const kContext: WeakCollectionDeleteDescriptor_ParameterIndices =
-        WeakCollectionDeleteDescriptor::kParameterCount;
+    pub const kContext: WeakCollectionDeleteDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33915,7 +34906,7 @@ impl WeakCollectionSetDescriptor {
     pub const kKey: WeakCollectionSetDescriptor_ParameterIndices = 1;
     pub const kValue: WeakCollectionSetDescriptor_ParameterIndices = 2;
     pub const kParameterCount: WeakCollectionSetDescriptor_ParameterIndices = 3;
-    pub const kContext: WeakCollectionSetDescriptor_ParameterIndices = WeakCollectionSetDescriptor::kParameterCount;
+    pub const kContext: WeakCollectionSetDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[cfg(feature = "builtins")]
@@ -33933,8 +34924,7 @@ impl WeakMapLookupHashIndexDescriptor {
     pub const kTable: WeakMapLookupHashIndexDescriptor_ParameterIndices = 0;
     pub const kKey: WeakMapLookupHashIndexDescriptor_ParameterIndices = 1;
     pub const kParameterCount: WeakMapLookupHashIndexDescriptor_ParameterIndices = 2;
-    pub const kContext: WeakMapLookupHashIndexDescriptor_ParameterIndices =
-        WeakMapLookupHashIndexDescriptor::kParameterCount;
+    pub const kContext: WeakMapLookupHashIndexDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 impl AbortDescriptor {

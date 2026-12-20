@@ -14,8 +14,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::string::string;
-use crate::lib::tuple::tuple_Matcher_GCConfig;
+use crate::lib::string::basic_string;
 use crate::src::base::functional::function_ref::FunctionRef;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::heap::cppgc_internal::garbage_collector::GarbageCollector;
@@ -28,7 +27,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googlemock::i
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::unused__;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{
-    FunctionMocker, Mock, MockSpec, UntypedFunctionMockerBase, internal_TypedExpectation_fn_a107c,
+    FunctionMocker, Mock, UntypedFunctionMockerBase, internal_MockSpec_fn_a2b42, internal_TypedExpectation_fn_a107c,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::WithoutMatchers;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -224,9 +223,9 @@ impl MockGarbageCollector {
 
     #[inline]
     pub unsafe fn gmock_CollectGarbage(
-        ret: *mut MockSpec<tuple_Matcher_GCConfig>,
+        ret: *mut internal_MockSpec_fn_a2b42,
         this: *mut Self,
-        gmock_a0: *const Matcher<GCConfig, GCConfig>,
+        gmock_a0: *const Matcher<GCConfig>,
     ) {
         UntypedFunctionMockerBase::RegisterOwner(
             &raw mut (*this).gmock01_CollectGarbage_61.base,
@@ -235,7 +234,7 @@ impl MockGarbageCollector {
         FunctionMocker::With_Matcher_GCConfig(
             ret,
             &raw mut (*this).gmock01_CollectGarbage_61,
-            &mut rt::scoped(Matcher::<GCConfig, GCConfig>::testing_new_Matcher_GCConfig_ref_d6235(gmock_a0)).0,
+            &mut rt::scoped(<Matcher<GCConfig>>::testing_new_Matcher_GCConfig_ref_d6235(gmock_a0)).0,
         );
     }
 
@@ -251,9 +250,9 @@ impl MockGarbageCollector {
 
     #[inline]
     pub unsafe fn gmock_StartIncrementalGarbageCollection(
-        ret: *mut MockSpec<tuple_Matcher_GCConfig>,
+        ret: *mut internal_MockSpec_fn_a2b42,
         this: *mut Self,
-        gmock_a0: *const Matcher<GCConfig, GCConfig>,
+        gmock_a0: *const Matcher<GCConfig>,
     ) {
         UntypedFunctionMockerBase::RegisterOwner(
             &raw mut (*this).gmock01_StartIncrementalGarbageCollection_62.base,
@@ -262,7 +261,7 @@ impl MockGarbageCollector {
         FunctionMocker::With_Matcher_GCConfig(
             ret,
             &raw mut (*this).gmock01_StartIncrementalGarbageCollection_62,
-            &mut rt::scoped(Matcher::<GCConfig, GCConfig>::testing_new_Matcher_GCConfig_ref_d6235(gmock_a0)).0,
+            &mut rt::scoped(<Matcher<GCConfig>>::testing_new_Matcher_GCConfig_ref_d6235(gmock_a0)).0,
         );
     }
 
@@ -398,8 +397,8 @@ impl HeapGrowingTest_ConservativeGCInvoked_Test {
         let _growing = rt::guard(growing);
         {
             rt::temp!(t_3, PolymorphicMatcher<FieldMatcher_GCConfig_EmbedderStackState>);
-            rt::temp!(t_2, Matcher<GCConfig, GCConfig>);
-            rt::temp!(t_1, MockSpec<tuple_Matcher_GCConfig>);
+            rt::temp!(t_2, Matcher<GCConfig>);
+            rt::temp!(t_1, internal_MockSpec_fn_a2b42);
             MockGarbageCollector::gmock_CollectGarbage(t_1.p(), gc, {
                 PolymorphicMatcher::<FieldMatcher_GCConfig_EmbedderStackState>::to_Matcher_GCConfig_GCConfig(
                     t_2.p(),
@@ -410,8 +409,8 @@ impl HeapGrowingTest_ConservativeGCInvoked_Test {
                 );
                 t_2.live()
             });
-            MockSpec::<tuple_Matcher_GCConfig>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_8c6a6(
-                MockSpec::<tuple_Matcher_GCConfig>::call(
+            internal_MockSpec_fn_a2b42::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_8c6a6(
+                internal_MockSpec_fn_a2b42::call(
                     t_1.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
@@ -431,11 +430,11 @@ pub static HeapGrowingTest_ConservativeGCInvoked_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_HeapGrowingTest_ConservativeGCInvoked_Test_test_info_() {
     *HeapGrowingTest_ConservativeGCInvoked_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ac48);
-        string::ctor_0(t_1.p(), c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConservativeGCInvoked".as_ptr(),
@@ -445,7 +444,7 @@ pub unsafe fn start_HeapGrowingTest_ConservativeGCInvoked_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -546,8 +545,8 @@ impl HeapGrowingTest_InitialHeapSize_Test {
         FakeAllocate(stats_collector, 10 * HeapGrowing::kMinLimitIncrease - 1);
         {
             rt::temp!(t_3, PolymorphicMatcher<FieldMatcher_GCConfig_EmbedderStackState>);
-            rt::temp!(t_2, Matcher<GCConfig, GCConfig>);
-            rt::temp!(t_1, MockSpec<tuple_Matcher_GCConfig>);
+            rt::temp!(t_2, Matcher<GCConfig>);
+            rt::temp!(t_1, internal_MockSpec_fn_a2b42);
             MockGarbageCollector::gmock_CollectGarbage(t_1.p(), gc, {
                 PolymorphicMatcher::<FieldMatcher_GCConfig_EmbedderStackState>::to_Matcher_GCConfig_GCConfig(
                     t_2.p(),
@@ -558,8 +557,8 @@ impl HeapGrowingTest_InitialHeapSize_Test {
                 );
                 t_2.live()
             });
-            MockSpec::<tuple_Matcher_GCConfig>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_8c6a6(
-                MockSpec::<tuple_Matcher_GCConfig>::call(
+            internal_MockSpec_fn_a2b42::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_8c6a6(
+                internal_MockSpec_fn_a2b42::call(
                     t_1.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
@@ -579,11 +578,11 @@ pub static HeapGrowingTest_InitialHeapSize_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_HeapGrowingTest_InitialHeapSize_Test_test_info_() {
     *HeapGrowingTest_InitialHeapSize_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2467);
-        string::ctor_0(t_1.p(), c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InitialHeapSize".as_ptr(),
@@ -593,7 +592,7 @@ pub unsafe fn start_HeapGrowingTest_InitialHeapSize_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -782,11 +781,11 @@ pub static HeapGrowingTest_ConstantGrowingFactor_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_HeapGrowingTest_ConstantGrowingFactor_Test_test_info_() {
     *HeapGrowingTest_ConstantGrowingFactor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_09b4_fe3265cce8b209b4);
-        string::ctor_0(t_1.p(), c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstantGrowingFactor".as_ptr(),
@@ -796,7 +795,7 @@ pub unsafe fn start_HeapGrowingTest_ConstantGrowingFactor_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -983,11 +982,11 @@ pub static HeapGrowingTest_SmallHeapGrowing_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_HeapGrowingTest_SmallHeapGrowing_Test_test_info_() {
     *HeapGrowingTest_SmallHeapGrowing_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d7fe);
-        string::ctor_0(t_1.p(), c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SmallHeapGrowing".as_ptr(),
@@ -997,7 +996,7 @@ pub unsafe fn start_HeapGrowingTest_SmallHeapGrowing_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1096,8 +1095,8 @@ impl HeapGrowingTest_IncrementalGCStarted_Test {
         let _growing = rt::guard(growing);
         {
             rt::temp!(t_3, PolymorphicMatcher<FieldMatcher_GCConfig_EmbedderStackState>);
-            rt::temp!(t_2, Matcher<GCConfig, GCConfig>);
-            rt::temp!(t_1, MockSpec<tuple_Matcher_GCConfig>);
+            rt::temp!(t_2, Matcher<GCConfig>);
+            rt::temp!(t_1, internal_MockSpec_fn_a2b42);
             MockGarbageCollector::gmock_CollectGarbage(t_1.p(), gc, {
                 PolymorphicMatcher::<FieldMatcher_GCConfig_EmbedderStackState>::to_Matcher_GCConfig_GCConfig(
                     t_2.p(),
@@ -1109,8 +1108,8 @@ impl HeapGrowingTest_IncrementalGCStarted_Test {
                 t_2.live()
             });
             internal_TypedExpectation_fn_a107c::Times(
-                MockSpec::<tuple_Matcher_GCConfig>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_8c6a6(
-                    MockSpec::<tuple_Matcher_GCConfig>::call(
+                internal_MockSpec_fn_a2b42::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_8c6a6(
+                    internal_MockSpec_fn_a2b42::call(
                         t_1.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -1125,17 +1124,17 @@ impl HeapGrowingTest_IncrementalGCStarted_Test {
             );
         }
         {
-            rt::temp!(t_6, Matcher<GCConfig, GCConfig>);
-            rt::temp!(t_5, MockSpec<tuple_Matcher_GCConfig>);
+            rt::temp!(t_6, Matcher<GCConfig>);
+            rt::temp!(t_5, internal_MockSpec_fn_a2b42);
             MockGarbageCollector::gmock_StartIncrementalGarbageCollection(t_5.p(), gc, {
-                Matcher::<GCConfig, GCConfig>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_dbceb(
+                <Matcher<GCConfig>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_dbceb(
                     t_6.p(),
                     unused__.p(),
                 );
                 t_6.live()
             });
-            MockSpec::<tuple_Matcher_GCConfig>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_8c6a6(
-                MockSpec::<tuple_Matcher_GCConfig>::call(
+            internal_MockSpec_fn_a2b42::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_8c6a6(
+                internal_MockSpec_fn_a2b42::call(
                     t_5.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
@@ -1156,11 +1155,11 @@ pub static HeapGrowingTest_IncrementalGCStarted_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_HeapGrowingTest_IncrementalGCStarted_Test_test_info_() {
     *HeapGrowingTest_IncrementalGCStarted_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_87dc);
-            string::ctor_0(t_1.p(), c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IncrementalGCStarted".as_ptr(),
@@ -1170,7 +1169,7 @@ pub unsafe fn start_HeapGrowingTest_IncrementalGCStarted_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1267,8 +1266,8 @@ impl HeapGrowingTest_IncrementalGCFinalized_Test {
         let _growing = rt::guard(growing);
         {
             rt::temp!(t_3, PolymorphicMatcher<FieldMatcher_GCConfig_EmbedderStackState>);
-            rt::temp!(t_2, Matcher<GCConfig, GCConfig>);
-            rt::temp!(t_1, MockSpec<tuple_Matcher_GCConfig>);
+            rt::temp!(t_2, Matcher<GCConfig>);
+            rt::temp!(t_1, internal_MockSpec_fn_a2b42);
             MockGarbageCollector::gmock_CollectGarbage(t_1.p(), gc, {
                 PolymorphicMatcher::<FieldMatcher_GCConfig_EmbedderStackState>::to_Matcher_GCConfig_GCConfig(
                     t_2.p(),
@@ -1280,8 +1279,8 @@ impl HeapGrowingTest_IncrementalGCFinalized_Test {
                 t_2.live()
             });
             internal_TypedExpectation_fn_a107c::Times(
-                MockSpec::<tuple_Matcher_GCConfig>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_8c6a6(
-                    MockSpec::<tuple_Matcher_GCConfig>::call(
+                internal_MockSpec_fn_a2b42::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_8c6a6(
+                    internal_MockSpec_fn_a2b42::call(
                         t_1.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -1296,17 +1295,17 @@ impl HeapGrowingTest_IncrementalGCFinalized_Test {
             );
         }
         {
-            rt::temp!(t_6, Matcher<GCConfig, GCConfig>);
-            rt::temp!(t_5, MockSpec<tuple_Matcher_GCConfig>);
+            rt::temp!(t_6, Matcher<GCConfig>);
+            rt::temp!(t_5, internal_MockSpec_fn_a2b42);
             MockGarbageCollector::gmock_StartIncrementalGarbageCollection(t_5.p(), gc, {
-                Matcher::<GCConfig, GCConfig>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_dbceb(
+                <Matcher<GCConfig>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_dbceb(
                     t_6.p(),
                     unused__.p(),
                 );
                 t_6.live()
             });
-            MockSpec::<tuple_Matcher_GCConfig>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_8c6a6(
-                MockSpec::<tuple_Matcher_GCConfig>::call(
+            internal_MockSpec_fn_a2b42::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_8c6a6(
+                internal_MockSpec_fn_a2b42::call(
                     t_5.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
@@ -1323,8 +1322,8 @@ impl HeapGrowingTest_IncrementalGCFinalized_Test {
         Mock::VerifyAndClearExpectations(gc as *mut rt::c_void);
         {
             rt::temp!(t_10, PolymorphicMatcher<FieldMatcher_GCConfig_EmbedderStackState>);
-            rt::temp!(t_9, Matcher<GCConfig, GCConfig>);
-            rt::temp!(t_8, MockSpec<tuple_Matcher_GCConfig>);
+            rt::temp!(t_9, Matcher<GCConfig>);
+            rt::temp!(t_8, internal_MockSpec_fn_a2b42);
             MockGarbageCollector::gmock_CollectGarbage(t_8.p(), gc, {
                 PolymorphicMatcher::<FieldMatcher_GCConfig_EmbedderStackState>::to_Matcher_GCConfig_GCConfig(
                     t_9.p(),
@@ -1335,8 +1334,8 @@ impl HeapGrowingTest_IncrementalGCFinalized_Test {
                 );
                 t_9.live()
             });
-            MockSpec::<tuple_Matcher_GCConfig>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_8c6a6(
-                MockSpec::<tuple_Matcher_GCConfig>::call(
+            internal_MockSpec_fn_a2b42::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_8c6a6(
+                internal_MockSpec_fn_a2b42::call(
                     t_8.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
@@ -1349,18 +1348,18 @@ impl HeapGrowingTest_IncrementalGCFinalized_Test {
             );
         }
         {
-            rt::temp!(t_13, Matcher<GCConfig, GCConfig>);
-            rt::temp!(t_12, MockSpec<tuple_Matcher_GCConfig>);
+            rt::temp!(t_13, Matcher<GCConfig>);
+            rt::temp!(t_12, internal_MockSpec_fn_a2b42);
             MockGarbageCollector::gmock_StartIncrementalGarbageCollection(t_12.p(), gc, {
-                Matcher::<GCConfig, GCConfig>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_dbceb(
+                <Matcher<GCConfig>>::testing_ctor_AnythingMatcher_ref_void_AnythingMatcher_ref_475_dbceb(
                     t_13.p(),
                     unused__.p(),
                 );
                 t_13.live()
             });
             internal_TypedExpectation_fn_a107c::Times(
-                MockSpec::<tuple_Matcher_GCConfig>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_8c6a6(
-                    MockSpec::<tuple_Matcher_GCConfig>::call(
+                internal_MockSpec_fn_a2b42::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_8c6a6(
+                    internal_MockSpec_fn_a2b42::call(
                         t_12.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -1382,11 +1381,11 @@ pub static HeapGrowingTest_IncrementalGCFinalized_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_HeapGrowingTest_IncrementalGCFinalized_Test_test_info_() {
     *HeapGrowingTest_IncrementalGCFinalized_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_347c);
-        string::ctor_0(t_1.p(), c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapGrowingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IncrementalGCFinalized".as_ptr(),
@@ -1396,7 +1395,7 @@ pub unsafe fn start_HeapGrowingTest_IncrementalGCFinalized_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-growing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

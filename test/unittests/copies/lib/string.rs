@@ -22,12 +22,12 @@ use crate::lib::__utility::exception_guard::{
     __exception_guard_noexceptions,
 };
 use crate::lib::string::{
-    __init_with_sentinel_tag, basic_string___init_with_sentinel_Lambda, npos, string, string___annotation_guard,
-    string___init_with_size_5457_Lambda, string___rep,
+    __init_with_sentinel_tag, basic_string, basic_string___annotation_guard, basic_string___init_with_sentinel_Lambda,
+    basic_string___rep, npos, string___init_with_size_5457_Lambda,
 };
 use crate::test_::unittests::copies::lib::__string::char_traits::__str_find_last_not_of_i8_usize_2c3e;
 
-impl string {
+impl basic_string<i8> {
     #[inline]
     pub unsafe fn ctor_7c3b(
         this: *mut Self,
@@ -175,7 +175,7 @@ impl string {
         mut __first: __wrap_iter<*const i16>,
         __last: __wrap_iter<*const i16>,
     ) {
-        (*this).__rep_ = rt::zeroed!(string___rep);
+        (*this).__rep_ = rt::zeroed!(basic_string___rep<i8>);
         let mut guard = rt::room!(__Cr___exception_guard_noexceptions_Lambda_318ee);
         __Cr___make_exception_guard_T_135_366b1::<basic_string___init_with_sentinel_Lambda<__wrap_iter<*const i16>>>(
             &raw mut guard,
@@ -335,8 +335,8 @@ impl string {
         let cap = Self::__get_long_cap(this);
         // We're a long string and we're shrinking into the small buffer.
         if Self::__fits_in_sso::<{ Self::string_Enum___min_cap }>(size) {
-            rt::local!(g, string___annotation_guard);
-            string___annotation_guard::ctor(g, this);
+            rt::local!(g, basic_string___annotation_guard<i8>);
+            <basic_string___annotation_guard<i8>>::ctor(g, this);
             let _g = rt::guard(g);
             Self::__Cr___set_short_size_usize_87f44(this, size);
             char_traits_i8::__Cr_copy_i8_ptr_i8_ptr_usize_78697(
@@ -350,8 +350,8 @@ impl string {
         if Self::__Cr___align_allocation_size_usize_64001::<16, { Self::string_Enum___min_cap }>(size) == cap {
             return;
         }
-        rt::local!(g_2, string___annotation_guard);
-        string___annotation_guard::ctor(g_2, this);
+        rt::local!(g_2, basic_string___annotation_guard<i8>);
+        <basic_string___annotation_guard<i8>>::ctor(g_2, this);
         let _g_2 = rt::guard(g_2);
         let buffer = Self::__allocate_long_buffer(this as *mut allocator<i8>, size);
         // The Standard mandates shrink_to_fit() does not increase the capacity.
@@ -370,7 +370,7 @@ impl string {
             Self::__get_long_pointer(this),
             size.wrapping_add(1),
         );
-        Self::__Cr___reset_internal_buffer___rep_d0a54(this, string___rep::new(buffer));
+        Self::__Cr___reset_internal_buffer___rep_d0a54(this, <basic_string___rep<i8>>::new(buffer));
     }
 }
 

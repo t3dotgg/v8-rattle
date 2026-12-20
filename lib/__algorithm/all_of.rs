@@ -14,7 +14,7 @@ use crate::lib::__functional::identity::__identity;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__type_traits::invoke::__Cr___invoke_Lambda_ref_i8_ref_Lambda_ref_i8_ref_88_bd2cc;
 use crate::lib::__vector::vector::vector_JsType;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::virtual_address_space::IsValidMappingName_Lambda;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::generators::members::IsIndexName_Lambda;
@@ -225,7 +225,8 @@ pub type __all_of_5988_Lambda = __all_of_Lambda<__wrap_iter<*mut *mut WasmCode>,
 pub type __all_of_const_i32_ptr_e180_Lambda = __all_of_Lambda<*const i32, AllResultsEqual_Lambda<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __all_of_590e_Lambda = __all_of_Lambda<__wrap_iter<*const u8>, JSONEncoder_HandleString8_Lambda<string>>;
+pub type __all_of_590e_Lambda =
+    __all_of_Lambda<__wrap_iter<*const u8>, JSONEncoder_HandleString8_Lambda<basic_string<i8>>>;
 
 #[cfg(feature = "v8")]
 pub type __all_of_const_iterator_b186_Lambda = __all_of_Lambda<

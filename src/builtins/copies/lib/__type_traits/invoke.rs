@@ -331,7 +331,7 @@ use crate::src::codegen::tnode::{
 };
 use crate::src::codegen::turboshaft_builtins_assembler::BuiltinsReducer_3ab1_TaggedToWord32OrBigIntImpl_1_Lambda;
 use crate::src::compiler::code_assembler::{
-    CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode_Number_1, CodeAssembler_CheckedNode_Object_1,
+    CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode, CodeAssembler_CheckedNode_Number_1,
     TypedCodeAssemblerVariable,
 };
 use crate::src::compiler::turboshaft::assembler::{ResolveAll_be5b_Lambda, ResolveAll_cd98_Lambda};
@@ -1257,7 +1257,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_TNode_Object_Lambda_ref_TNode_Object_ref_
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_b4a8c(
     __args: *mut MicrotaskQueueBuiltinsAssembler_RunPromiseHook_Lambda_742,
-) -> CodeAssembler_CheckedNode_Object_1 {
+) -> CodeAssembler_CheckedNode<Object, true> {
     MicrotaskQueueBuiltinsAssembler_RunPromiseHook_Lambda_742::call(__args)
 }
 
@@ -2094,14 +2094,14 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_5dee8(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_82610(
     __args: *mut CodeStubAssembler_ToNumber_Inline_Lambda_10361,
-) -> CodeAssembler_CheckedNode_Object_1 {
+) -> CodeAssembler_CheckedNode<Object, true> {
     CodeStubAssembler_ToNumber_Inline_Lambda_10361::call(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_31c29(
     __args: *mut CodeStubAssembler_ToNumber_Inline_Lambda_10362,
-) -> CodeAssembler_CheckedNode_Object_1 {
+) -> CodeAssembler_CheckedNode<Object, true> {
     CodeStubAssembler_ToNumber_Inline_Lambda_10362::call(__args)
 }
 
@@ -2115,7 +2115,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_bbf89(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_da104(
     __args: *mut CodeStubAssembler_ToLength_Inline_Lambda_10750,
-) -> CodeAssembler_CheckedNode_Object_1 {
+) -> CodeAssembler_CheckedNode<Object, true> {
     CodeStubAssembler_ToLength_Inline_Lambda_10750::call(__args)
 }
 
@@ -2393,14 +2393,14 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_439cb(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_9f1d8(
     __args: *mut CodeStubAssembler_CallIteratorNext_Lambda,
-) -> CodeAssembler_CheckedNode_Object_1 {
+) -> CodeAssembler_CheckedNode<Object, true> {
     CodeStubAssembler_CallIteratorNext_Lambda::call(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_7b7b5(
     __args: *mut CodeStubAssembler_ForOfNextHelper_Lambda,
-) -> CodeAssembler_CheckedNode_Object_1 {
+) -> CodeAssembler_CheckedNode<Object, true> {
     CodeStubAssembler_ForOfNextHelper_Lambda::call(__args)
 }
 
@@ -2525,7 +2525,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_05e9d(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_9aca4(
     __args: *mut CodeStubAssembler_LoadFastProperties_Lambda_2518,
-) -> CodeAssembler_CheckedNode_Object_1 {
+) -> CodeAssembler_CheckedNode<Object, true> {
     CodeStubAssembler_LoadFastProperties_Lambda_2518::call(__args)
 }
 
@@ -3129,7 +3129,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_d60bb(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_95cf3(
     __args: *mut AccessorAssembler_LoadIC_Field_Lambda_3606,
-) -> CodeAssembler_CheckedNode_Object_1 {
+) -> CodeAssembler_CheckedNode<Object, true> {
     AccessorAssembler_LoadIC_Field_Lambda_3606::call(__args)
 }
 
@@ -3496,7 +3496,7 @@ pub unsafe fn __invoke_Lambda_ref_4914(
     __args: *mut UnaryOpAssemblerImpl_Negate_Lambda_106,
     __args_2: TNode<Context>,
     __args_3: TNode<HeapObject>,
-) -> CodeAssembler_CheckedNode_Object_1 {
+) -> CodeAssembler_CheckedNode<Object, true> {
     UnaryOpAssemblerImpl_Negate_Lambda_106::call(__args, __args_2, __args_3)
 }
 
@@ -3532,7 +3532,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_973e3(__args: *mut Interpre
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_4506d(
     __args: *mut InterpreterAssembler_CallJSWithSpreadAndDispatch_Lambda,
-) -> CodeAssembler_CheckedNode_Object_1 {
+) -> CodeAssembler_CheckedNode<Object, true> {
     InterpreterAssembler_CallJSWithSpreadAndDispatch_Lambda::call(__args)
 }
 
@@ -3631,7 +3631,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_7e954(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_0cb54(
     __args: *mut GetNamedPropertyAssembler_GenerateImpl_Lambda_620,
-) -> CodeAssembler_CheckedNode_Object_1 {
+) -> CodeAssembler_CheckedNode<Object, true> {
     GetNamedPropertyAssembler_GenerateImpl_Lambda_620::call(__args)
 }
 
@@ -4749,9 +4749,9 @@ impl __invoke_void_return_wrapper<TNode<HeapObject>> {
     pub unsafe fn __Cr___call_Lambda_ref_Lambda_ref_341_d3b4a(
         __args: *mut MicrotaskQueueBuiltinsAssembler_RunPromiseHook_Lambda_742,
     ) -> TNode<HeapObject> {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut __Cr___invoke_Lambda_ref_Lambda_ref_88_b4a8c(
-            __args,
-        ))
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+            &mut __Cr___invoke_Lambda_ref_Lambda_ref_88_b4a8c(__args),
+        )
     }
 
     #[inline]
@@ -4842,9 +4842,9 @@ impl __invoke_void_return_wrapper<TNode<HeapObject>> {
     pub unsafe fn __Cr___call_Lambda_ref_Lambda_ref_341_94925(
         __args: *mut CodeStubAssembler_LoadFastProperties_Lambda_2518,
     ) -> TNode<HeapObject> {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut __Cr___invoke_Lambda_ref_Lambda_ref_88_9aca4(
-            __args,
-        ))
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+            &mut __Cr___invoke_Lambda_ref_Lambda_ref_88_9aca4(__args),
+        )
     }
 
     #[inline]
@@ -4895,9 +4895,9 @@ impl __invoke_void_return_wrapper<TNode<HeapObject>> {
     pub unsafe fn __Cr___call_Lambda_ref_Lambda_ref_341_d38c7(
         __args: *mut AccessorAssembler_LoadIC_Field_Lambda_3606,
     ) -> TNode<HeapObject> {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut __Cr___invoke_Lambda_ref_Lambda_ref_88_95cf3(
-            __args,
-        ))
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+            &mut __Cr___invoke_Lambda_ref_Lambda_ref_88_95cf3(__args),
+        )
     }
 
     #[inline]
@@ -4927,7 +4927,7 @@ impl __invoke_void_return_wrapper<TNode<HeapObject>> {
         __args_2: TNode<Context>,
         __args_3: TNode<HeapObject>,
     ) -> TNode<HeapObject> {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut __invoke_Lambda_ref_4914(
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut __invoke_Lambda_ref_4914(
             __args, __args_2, __args_3,
         ))
     }
@@ -5095,7 +5095,9 @@ impl __invoke_void_return_wrapper<TNode<Name>> {
     pub unsafe fn __Cr___call_Lambda_ref_Lambda_ref_341_b2136(
         __args: *mut GetNamedPropertyAssembler_GenerateImpl_Lambda_620,
     ) -> TNode<Name> {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_Name(&mut __Cr___invoke_Lambda_ref_Lambda_ref_88_0cb54(__args))
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Name(&mut __Cr___invoke_Lambda_ref_Lambda_ref_88_0cb54(
+            __args,
+        ))
     }
 }
 
@@ -5648,21 +5650,27 @@ impl __invoke_void_return_wrapper<TNode<JSAny>> {
     pub unsafe fn __Cr___call_Lambda_ref_Lambda_ref_341_de19d(
         __args: *mut CodeStubAssembler_CallIteratorNext_Lambda,
     ) -> TNode<JSAny> {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut __Cr___invoke_Lambda_ref_Lambda_ref_88_9f1d8(__args))
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut __Cr___invoke_Lambda_ref_Lambda_ref_88_9f1d8(
+            __args,
+        ))
     }
 
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_Lambda_ref_341_18437(
         __args: *mut CodeStubAssembler_ForOfNextHelper_Lambda,
     ) -> TNode<JSAny> {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut __Cr___invoke_Lambda_ref_Lambda_ref_88_7b7b5(__args))
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut __Cr___invoke_Lambda_ref_Lambda_ref_88_7b7b5(
+            __args,
+        ))
     }
 
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_Lambda_ref_341_d508b(
         __args: *mut InterpreterAssembler_CallJSWithSpreadAndDispatch_Lambda,
     ) -> TNode<JSAny> {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut __Cr___invoke_Lambda_ref_Lambda_ref_88_4506d(__args))
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut __Cr___invoke_Lambda_ref_Lambda_ref_88_4506d(
+            __args,
+        ))
     }
 
     #[inline]
@@ -5709,14 +5717,18 @@ impl __invoke_void_return_wrapper<TNode_Number> {
     pub unsafe fn __Cr___call_Lambda_ref_Lambda_ref_341_df39b(
         __args: *mut CodeStubAssembler_ToNumber_Inline_Lambda_10361,
     ) -> TNode_Number {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_Number(&mut __Cr___invoke_Lambda_ref_Lambda_ref_88_82610(__args))
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Number(&mut __Cr___invoke_Lambda_ref_Lambda_ref_88_82610(
+            __args,
+        ))
     }
 
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_Lambda_ref_341_a3a1c(
         __args: *mut CodeStubAssembler_ToNumber_Inline_Lambda_10362,
     ) -> TNode_Number {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_Number(&mut __Cr___invoke_Lambda_ref_Lambda_ref_88_31c29(__args))
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Number(&mut __Cr___invoke_Lambda_ref_Lambda_ref_88_31c29(
+            __args,
+        ))
     }
 
     #[inline]
@@ -5730,7 +5742,9 @@ impl __invoke_void_return_wrapper<TNode_Number> {
     pub unsafe fn __Cr___call_Lambda_ref_Lambda_ref_341_b1057(
         __args: *mut CodeStubAssembler_ToLength_Inline_Lambda_10750,
     ) -> TNode_Number {
-        CodeAssembler_CheckedNode_Object_1::to_TNode_Number(&mut __Cr___invoke_Lambda_ref_Lambda_ref_88_da104(__args))
+        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Number(&mut __Cr___invoke_Lambda_ref_Lambda_ref_88_da104(
+            __args,
+        ))
     }
 
     #[inline]

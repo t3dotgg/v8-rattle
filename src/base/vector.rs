@@ -31,7 +31,7 @@ use crate::lib::__vector::vector::__Cr_vector_a38e9;
 use crate::lib::array::{__Cr_array_8103f, __Cr_array_b7f31};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::base::algorithm::Copy_;
@@ -45,13 +45,12 @@ use crate::src::compiler::bytecode_analysis::LoopInfo;
 use crate::src::compiler::heap_refs::MapRef;
 use crate::src::compiler::turboshaft::branch_elimination_reducer::BranchEliminationReducer_KnownCondition;
 use crate::src::compiler::turboshaft::index::{Any, FloatWithBits, OpIndex, V, WordWithBits};
-use crate::src::compiler::turboshaft::late_load_elimination_reducer::{KeyData, MapMaskAndOr};
+use crate::src::compiler::turboshaft::late_load_elimination_reducer::KeyData;
 use crate::src::compiler::turboshaft::layered_hash_map::LayeredHashMap_Entry;
 use crate::src::compiler::turboshaft::operations::VariableData;
 use crate::src::compiler::turboshaft::representations::{MaybeRegisterRepresentation, RegisterRepresentation};
-use crate::src::compiler::turboshaft::snapshot_table::{NoKeyData, SnapshotTable_LogEntry, SnapshotTable_Snapshot};
+use crate::src::compiler::turboshaft::snapshot_table::{SnapshotTable_LogEntry, SnapshotTable_Snapshot};
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::{MaybeRedundantStoresKeyData, StoreObservability};
-use crate::src::compiler::turboshaft::types::Type;
 use crate::src::copies::base::logging::CmpGEImpl_i32_usize;
 use crate::src::copies::lib::__algorithm::equal::{equal_777b, equal_MachineType_ptr_MachineType_ptr, equal_b95a};
 use crate::src::copies::lib::__iterator::size::{
@@ -85,7 +84,8 @@ use crate::test_::unittests::compiler::turboshaft::snapshot_table_unittest::Snap
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct base_Vector_02473<T> {
-    pub span_: __Cr_span_af3c9<T, *mut T>,
+    pub span_: __Cr_span_af3c9<T>,
+    pub _of: std::marker::PhantomData<T>,
 }
 
 #[repr(C)]
@@ -99,14 +99,6 @@ pub type base_Vector_const_Snapshot_1e005 = base_Vector_d161b<
     SnapshotTable_Snapshot<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
 >;
 
-pub type base_Vector_const_Snapshot_16db9 = base_Vector_d161b<SnapshotTable_Snapshot<bool, NoKeyData>>;
-
-pub type base_Vector_const_Snapshot_08047 = base_Vector_d161b<SnapshotTable_Snapshot<*const ValueNode, NoKeyData>>;
-
-pub type base_Vector_const_Snapshot_da176 = base_Vector_d161b<SnapshotTable_Snapshot<i32, NoKeyData>>;
-
-pub type base_Vector_const_Snapshot_413f4 = base_Vector_d161b<SnapshotTable_Snapshot<MapMaskAndOr, NoKeyData>>;
-
 pub type base_Vector_const_Snapshot_e95c6 = base_Vector_d161b<SnapshotTable_Snapshot<OpIndex, KeyData>>;
 
 pub type base_Vector_const_Snapshot_d349a = base_Vector_d161b<SnapshotTable_Snapshot<OpIndex, VariableData>>;
@@ -118,13 +110,7 @@ pub type base_Vector_const_Snapshot_c0b00 = base_Vector_d161b<
 pub type base_Vector_const_Snapshot_7996d =
     base_Vector_d161b<SnapshotTable_Snapshot<StoreObservability, MaybeRedundantStoresKeyData>>;
 
-pub type base_Vector_const_Snapshot_dcefe = base_Vector_d161b<SnapshotTable_Snapshot<Type, NoKeyData>>;
-
-pub type base_Vector_const_Snapshot_f9634 = base_Vector_d161b<SnapshotTable_Snapshot<*mut ValueNode, NoKeyData>>;
-
 pub type base_Vector_const_Snapshot_df2df = base_Vector_d161b<SnapshotTable_Snapshot<*mut ValueNode, ObjectField>>;
-
-pub type base_Vector_const_Snapshot_215e4 = base_Vector_d161b<SnapshotTable_Snapshot<ValueType, NoKeyData>>;
 
 pub type Vector_const_V_Word32 = base_Vector_d161b<V<WordWithBits<32>>>;
 
@@ -133,12 +119,6 @@ pub type Vector_pair_ValueNode_ptr_InputLocation = base_Vector_02473<pair<*mut V
 #[cfg(feature = "unittests")]
 pub type Vector_Entry =
     base_Vector_02473<LayeredHashMap_Entry<BranchEliminationReducer_KnownCondition<EmitProjectionReducer_a72d>>>;
-
-pub type base_Vector_Snapshot_39308 = base_Vector_02473<SnapshotTable_Snapshot<bool, NoKeyData>>;
-
-pub type base_Vector_Snapshot_e525a = base_Vector_02473<SnapshotTable_Snapshot<*const ValueNode, NoKeyData>>;
-
-pub type base_Vector_Snapshot_4ef60 = base_Vector_02473<SnapshotTable_Snapshot<MapMaskAndOr, NoKeyData>>;
 
 pub type base_Vector_Snapshot_3fbed = base_Vector_02473<SnapshotTable_Snapshot<OpIndex, KeyData>>;
 
@@ -151,13 +131,7 @@ pub type base_Vector_Snapshot_d45b5 = base_Vector_02473<
 pub type base_Vector_Snapshot_d75dc =
     base_Vector_02473<SnapshotTable_Snapshot<StoreObservability, MaybeRedundantStoresKeyData>>;
 
-pub type base_Vector_Snapshot_cdd58 = base_Vector_02473<SnapshotTable_Snapshot<Type, NoKeyData>>;
-
-pub type base_Vector_Snapshot_ce224 = base_Vector_02473<SnapshotTable_Snapshot<*mut ValueNode, NoKeyData>>;
-
 pub type base_Vector_Snapshot_169c0 = base_Vector_02473<SnapshotTable_Snapshot<*mut ValueNode, ObjectField>>;
-
-pub type base_Vector_Snapshot_8b07d = base_Vector_02473<SnapshotTable_Snapshot<ValueType, NoKeyData>>;
 
 pub type Vector_V_Float64 = base_Vector_02473<V<FloatWithBits<64>>>;
 
@@ -169,19 +143,21 @@ pub type Vector_HAMT_ValueNode_ptr_Range = base_Vector_02473<HAMT<*mut ValueNode
 
 impl<T: Copy> base_Vector_02473<T> {
     #[inline]
-    pub unsafe fn new() -> Self { Self { span_: __Cr_span_af3c9::<T, *mut T>::__Cr_new_eeca1() } }
-
-    #[inline]
-    pub unsafe fn new_T_usize(data: *mut T, length: usize) -> Self {
-        Self { span_: __Cr_span_af3c9::<T, *mut T>::__Cr_new_T_usize_439_06eeb(data, length) }
+    pub unsafe fn new() -> Self {
+        Self { span_: <__Cr_span_af3c9<T>>::__Cr_new_eeca1(), _of: std::marker::PhantomData }
     }
 
     #[inline]
-    pub unsafe fn new_T_59(span: __Cr_span_af3c9<T, *mut T>) -> Self { Self { span_: span } }
+    pub unsafe fn new_T_usize(data: *mut T, length: usize) -> Self {
+        Self { span_: <__Cr_span_af3c9<T>>::__Cr_new_T_usize_439_06eeb(data, length), _of: std::marker::PhantomData }
+    }
+
+    #[inline]
+    pub unsafe fn new_T_59(span: __Cr_span_af3c9<T>) -> Self { Self { span_: span, _of: std::marker::PhantomData } }
 
     #[inline]
     pub unsafe fn new_T_64<const N: usize>(arr: *mut __Cr_array_b7f31<T, N>) -> Self {
-        Self { span_: __Cr_span_af3c9::<T, *mut T>::__Cr_new_T_456_04e8d::<N>(arr) }
+        Self { span_: <__Cr_span_af3c9<T>>::__Cr_new_T_456_04e8d::<N>(arr), _of: std::marker::PhantomData }
     }
 
     /// Returns a vector using the same backing storage as this one,
@@ -277,7 +253,7 @@ impl<T: Copy> base_Vector_d161b<T> {
     pub unsafe fn base_new_T_59_857cb(span: __Cr_span_af3c9<T, *const T>) -> Self { Self { span_: span } }
 
     #[inline]
-    pub unsafe fn base_new_T_59_166bb(span: __Cr_span_af3c9<T, *mut T>) -> Self {
+    pub unsafe fn base_new_T_59_166bb(span: __Cr_span_af3c9<T>) -> Self {
         Self { span_: __Cr_span_af3c9::<T, *const T>::__Cr_new_T_468_fc02b(span) }
     }
 
@@ -705,7 +681,7 @@ pub unsafe fn base_VectorOf_T_usize_249_128b5<T: Copy>(start: *const T, size: us
 /// Construct a Vector from anything compatible with std::data and std::size (ie,
 /// an array, or a container providing a {data()} and {size()} accessor).
 #[inline]
-pub unsafe fn base_VectorOf_T_256_a7b35<T: Copy>(c: __Cr_array_8103f<T, 1>) -> base_Vector_d161b<T> {
+pub unsafe fn base_VectorOf_T_256_a7b35<T: Copy>(c: __Cr_array_8103f<T>) -> base_Vector_d161b<T> {
     base_VectorOf_T_usize_249_128b5::<T>(__Cr_data_T_31_2a697::<T>(c), __Cr_size_T_29_0350b::<T>(c))
 }
 
@@ -727,7 +703,7 @@ pub unsafe fn base_VectorOf_T_256_83507<const N: usize>(
 }
 
 #[inline]
-pub unsafe fn base_VectorOf_string_ref_string_ref_256_1bdf2(c: *const string) -> base_Vector_d161b<i8> {
+pub unsafe fn base_VectorOf_string_ref_string_ref_256_1bdf2(c: *const basic_string<i8>) -> base_Vector_d161b<i8> {
     base_VectorOf_T_usize_249_128b5::<i8>(data_string_31(c), size_string(c))
 }
 
@@ -764,7 +740,7 @@ pub unsafe fn VectorOf_4b45(
 }
 
 #[inline]
-pub unsafe fn VectorOf_UniqueArray_u32_ref(c: *const UniqueArray<u32, *mut u32>) -> base_Vector_02473<u32> {
+pub unsafe fn VectorOf_UniqueArray_u32_ref(c: *const UniqueArray<u32>) -> base_Vector_02473<u32> {
     base_VectorOf_T_usize_249_a1b3f::<u32>(
         __Cr_data_T_31_670ef::<u32, *mut u32>(c),
         __Cr_size_T_29_4e249::<u32, *mut u32>(c),
@@ -824,7 +800,7 @@ pub unsafe fn VectorOf_span_const_u8_ref(c: __Cr_span_af3c9<u8, *const u8>) -> b
 }
 
 #[inline]
-pub unsafe fn base_VectorOf_string_ref_string_ref_256_4704a(c: *mut string) -> base_Vector_02473<i8> {
+pub unsafe fn base_VectorOf_string_ref_string_ref_256_4704a(c: *mut basic_string<i8>) -> base_Vector_02473<i8> {
     base_VectorOf_T_usize_249_a1b3f::<i8>(data_string(c), size_string(c))
 }
 
@@ -855,7 +831,7 @@ pub unsafe fn VectorOf_UniqueArray_const_u8_ref(c: *mut UniqueArray<u8, *const u
 
 #[inline]
 pub unsafe fn VectorOf_UniqueArray_WasmDeoptEntry_ref(
-    c: *mut UniqueArray<WasmDeoptEntry, *mut WasmDeoptEntry>,
+    c: *mut UniqueArray<WasmDeoptEntry>,
 ) -> base_Vector_02473<WasmDeoptEntry> {
     base_VectorOf_T_usize_249_a1b3f::<WasmDeoptEntry>(
         __Cr_data_T_25_cb493::<WasmDeoptEntry, *mut WasmDeoptEntry>(c),

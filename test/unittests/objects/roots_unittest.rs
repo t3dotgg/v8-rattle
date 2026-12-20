@@ -7,7 +7,7 @@
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_181a, unique_ptr_4119, unique_ptr_4318};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{
     CmpEQImpl_bool_bool, V8_Fatal, base_CmpEQImpl_T_T_424_cba87, base_CmpEQImpl_Tagged_Object_ref_T_424_497c1,
     base_CmpNEImpl_T_T_425_954ef,
@@ -47,14 +47,12 @@ use crate::src::roots::roots::{ReadOnlyRoots, op_inc, root_index};
 use crate::src::wasm::wasm_objects::WasmDispatchTable;
 use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_d221;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::internal_GetTypeId_TestWithIsolate_417_06a64;
-use crate::test_::unittests::test_utils::{
-    WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithDefaultPlatformMixin, WithInternalIsolateMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithIsolate, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -72,7 +70,7 @@ pub unsafe fn GetSpaceFromObject(object: Tagged_Object) -> AllocationSpace {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RootsTest_TestReadOnlyRoots_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -106,8 +104,8 @@ pub static RootsTest_TestReadOnlyRoots_Test_VTABLE: rt::Const<(rt::VTable<RootsT
 impl RootsTest_TestReadOnlyRoots_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RootsTest_TestReadOnlyRoots_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -116,10 +114,7 @@ impl RootsTest_TestReadOnlyRoots_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let roots =
-            ReadOnlyRoots::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+        let roots = ReadOnlyRoots::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let undefined_value = roots.undefined_value().base.base;
         let _cmp = base_CmpEQImpl_T_T_424_cba87(
             RO_SPACE,
@@ -6349,56 +6344,29 @@ pub static RootsTest_TestReadOnlyRoots_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_RootsTest_TestReadOnlyRoots_Test_test_info_() {
     *RootsTest_TestReadOnlyRoots_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4318);
-        string::ctor_0(t_1.p(), c"RootsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"TestReadOnlyRoots".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/objects/roots-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    35,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/objects/roots-unittest.cc".as_ptr(),
-                35,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/objects/roots-unittest.cc".as_ptr(),
-                35,
-            ),
-            unique_ptr_4318::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RootsTest_TestReadOnlyRoots_Test>>(TestFactoryImpl::<
-                    RootsTest_TestReadOnlyRoots_Test,
-                >::internal_new_645ec(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RootsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"TestReadOnlyRoots".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/roots-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 35);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/objects/roots-unittest.cc".as_ptr(), 35), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/objects/roots-unittest.cc".as_ptr(), 35), unique_ptr_4318::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RootsTest_TestReadOnlyRoots_Test>>(TestFactoryImpl::<RootsTest_TestReadOnlyRoots_Test>::internal_new_645ec());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RootsTest_TestReadOnlyRoots_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -6484,7 +6452,7 @@ pub unsafe fn IsUninitializedHole(object: DirectHandle<Object>) -> bool {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RootsTest_TestHeapRootsNotReadOnly_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -6519,8 +6487,8 @@ pub static RootsTest_TestHeapRootsNotReadOnly_Test_VTABLE: rt::Const<(
 impl RootsTest_TestHeapRootsNotReadOnly_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RootsTest_TestHeapRootsNotReadOnly_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -6530,12 +6498,8 @@ impl RootsTest_TestHeapRootsNotReadOnly_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
-        let heap = Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
+        let heap = Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let arguments_iterator_accessor =
             Handle::<Object>::new_T_172::<AccessorInfo>(Factory::arguments_iterator_accessor(factory));
         let _cmp = base_CmpEQImpl_Tagged_Object_ref_T_424_497c1::<AccessorInfo>(
@@ -9548,57 +9512,30 @@ impl RootsTest_TestHeapRootsNotReadOnly_Test {
 pub static RootsTest_TestHeapRootsNotReadOnly_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_RootsTest_TestHeapRootsNotReadOnly_Test_test_info_() {
-    *RootsTest_TestHeapRootsNotReadOnly_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_4119);
-            string::ctor_0(t_1.p(), c"RootsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"TestHeapRootsNotReadOnly".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            string::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/objects/roots-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        105,
-                    );
-                    t_2.live()
-                },
-                internal_GetTypeId_TestWithIsolate_417_06a64(),
-                SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/objects/roots-unittest.cc".as_ptr(),
-                    105,
-                ),
-                SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/objects/roots-unittest.cc".as_ptr(),
-                    105,
-                ),
-                unique_ptr_4119::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<RootsTest_TestHeapRootsNotReadOnly_Test>>(
-                        TestFactoryImpl::<RootsTest_TestHeapRootsNotReadOnly_Test>::internal_new_6d122(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+    *RootsTest_TestHeapRootsNotReadOnly_Test_test_info_.start() = {
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_4119);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RootsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"TestHeapRootsNotReadOnly".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/roots-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 105);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/objects/roots-unittest.cc".as_ptr(), 105), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/objects/roots-unittest.cc".as_ptr(), 105), unique_ptr_4119::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RootsTest_TestHeapRootsNotReadOnly_Test>>(TestFactoryImpl::<RootsTest_TestHeapRootsNotReadOnly_Test>::internal_new_6d122());
+            t_4.live()
+        }) as *mut TestFactoryBase)
+    };
 }
 
 impl RootsTest_TestHeapRootsNotReadOnly_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -9606,7 +9543,7 @@ impl RootsTest_TestHeapRootsNotReadOnly_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RootsTest_TestHeapNumberList_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -9641,19 +9578,18 @@ pub static RootsTest_TestHeapNumberList_Test_VTABLE: rt::Const<
 impl RootsTest_TestHeapNumberList_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const RootsTest_TestHeapNumberList_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let roots = ReadOnlyRoots::new_Isolate_ptr(WithInternalIsolateMixin::<
-            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-            this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        ));
+        let roots = ReadOnlyRoots::new_Isolate_ptr(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(this as *const WithInternalIsolateMixin<TestWithIsolate>));
         let mut pos = root_index::kFirstReadOnlyRoot;
         while pos <= root_index::kLastReadOnlyRoot {
             'next: {
@@ -9674,56 +9610,29 @@ pub static RootsTest_TestHeapNumberList_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_RootsTest_TestHeapNumberList_Test_test_info_() {
     *RootsTest_TestHeapNumberList_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_181a);
-        string::ctor_0(t_1.p(), c"RootsTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"TestHeapNumberList".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/objects/roots-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    112,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/objects/roots-unittest.cc".as_ptr(),
-                112,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/objects/roots-unittest.cc".as_ptr(),
-                112,
-            ),
-            unique_ptr_181a::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<RootsTest_TestHeapNumberList_Test>>(TestFactoryImpl::<
-                    RootsTest_TestHeapNumberList_Test,
-                >::internal_new_a6c38(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RootsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"TestHeapNumberList".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/roots-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 112);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/objects/roots-unittest.cc".as_ptr(), 112), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/objects/roots-unittest.cc".as_ptr(), 112), unique_ptr_181a::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<RootsTest_TestHeapNumberList_Test>>(TestFactoryImpl::<RootsTest_TestHeapNumberList_Test>::internal_new_a6c38());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl RootsTest_TestHeapNumberList_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }

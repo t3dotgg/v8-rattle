@@ -5,7 +5,7 @@
 // From src/torque/constants.h
 
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8};
 use crate::lib::string_view::basic_string_view;
 use crate::src::torque::copies::lib::string_view::op_eq_i8_char_traits_i8_1;
 
@@ -212,18 +212,18 @@ pub unsafe fn IsConstexprName(name: basic_string_view<i8, char_traits_i8>) -> bo
 }
 
 #[inline]
-pub unsafe fn GetNonConstexprName(ret: *mut string, name: *const string) {
-    if !IsConstexprName(string::to_string_view(name)) {
-        string::__Cr_ctor_string_ref_366d5(ret, name);
+pub unsafe fn GetNonConstexprName(ret: *mut basic_string<i8>, name: *const basic_string<i8>) {
+    if !IsConstexprName(<basic_string<i8>>::to_string_view(name)) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, name);
         return;
     }
-    string::__Cr_substr_usize_usize_const_bd081(ret, name, 10, usize::MAX);
+    <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(ret, name, 10, usize::MAX);
 }
 
 #[inline]
-pub unsafe fn GetConstexprName(ret: *mut string, name: *const string) {
-    if IsConstexprName(string::to_string_view(name)) {
-        string::__Cr_ctor_string_ref_366d5(ret, name);
+pub unsafe fn GetConstexprName(ret: *mut basic_string<i8>, name: *const basic_string<i8>) {
+    if IsConstexprName(<basic_string<i8>>::to_string_view(name)) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, name);
         return;
     }
     op_add_i8_char_traits_i8_allocator_i8(ret, *CONSTEXPR_TYPE_PREFIX.p(), name);

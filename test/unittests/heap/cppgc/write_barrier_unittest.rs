@@ -29,7 +29,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_HeapObjectHeader_ptr, vector_pair_HeapObjectHeader_ptr_bool, vector_void_ptr};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::copies::lib::__memory::unique_ptr::make_unique_Marker_0;
 use crate::src::heap::base::worklist::Worklist_Local;
@@ -133,7 +133,7 @@ impl ExpectWriteBarrierFires {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -146,7 +146,7 @@ impl ExpectWriteBarrierFires {
                             _of: std::marker::PhantomData,
                         },
                         58,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -172,7 +172,7 @@ impl ExpectWriteBarrierFires {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -185,7 +185,7 @@ impl ExpectWriteBarrierFires {
                             _of: std::marker::PhantomData,
                         },
                         59,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -216,7 +216,7 @@ impl ExpectWriteBarrierFires {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_9, Message);
-                        rt::temp!(t_12, string);
+                        rt::temp!(t_12, basic_string<i8>);
                         rt::temp!(t_11, AssertHelper);
                         Message::ctor(t_9.p());
                         let a_10 = t_9.live() as *const Message;
@@ -229,7 +229,7 @@ impl ExpectWriteBarrierFires {
                                 _of: std::marker::PhantomData,
                             },
                             62,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_12.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -303,7 +303,7 @@ impl ExpectWriteBarrierFires {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -316,7 +316,7 @@ impl ExpectWriteBarrierFires {
                             _of: std::marker::PhantomData,
                         },
                         91,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -344,7 +344,7 @@ impl ExpectWriteBarrierFires {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -357,7 +357,7 @@ impl ExpectWriteBarrierFires {
                                 _of: std::marker::PhantomData,
                             },
                             93,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -385,7 +385,7 @@ impl ExpectWriteBarrierFires {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -398,7 +398,7 @@ impl ExpectWriteBarrierFires {
                             _of: std::marker::PhantomData,
                         },
                         96,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -424,7 +424,7 @@ impl ExpectWriteBarrierFires {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -437,7 +437,7 @@ impl ExpectWriteBarrierFires {
                             _of: std::marker::PhantomData,
                         },
                         97,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -494,7 +494,7 @@ impl ExpectNoWriteBarrierFires {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -507,7 +507,7 @@ impl ExpectNoWriteBarrierFires {
                             _of: std::marker::PhantomData,
                         },
                         119,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -533,7 +533,7 @@ impl ExpectNoWriteBarrierFires {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -546,7 +546,7 @@ impl ExpectNoWriteBarrierFires {
                             _of: std::marker::PhantomData,
                         },
                         120,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -585,7 +585,7 @@ impl ExpectNoWriteBarrierFires {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -598,7 +598,7 @@ impl ExpectNoWriteBarrierFires {
                             _of: std::marker::PhantomData,
                         },
                         128,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -624,7 +624,7 @@ impl ExpectNoWriteBarrierFires {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -637,7 +637,7 @@ impl ExpectNoWriteBarrierFires {
                             _of: std::marker::PhantomData,
                         },
                         129,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -767,7 +767,7 @@ impl WriteBarrierTest {
         *(this as *mut *const rt::Table) = &raw const WriteBarrierTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).internal_heap_ = Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(this as *const TestWithHeap));
         {
-            rt::temp!(t_4, shared_ptr<TestPlatform, *mut TestPlatform>);
+            rt::temp!(t_4, shared_ptr<TestPlatform>);
             rt::temp!(t_5, unique_ptr_Marker);
             let p_1 = (*this).internal_heap_;
             *t_4.p() = TestWithPlatform::GetPlatformHandle(&raw const (*this).base.base);
@@ -901,7 +901,7 @@ impl WriteBarrierTest_EnableDisableIncrementalMarking_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -914,7 +914,7 @@ impl WriteBarrierTest_EnableDisableIncrementalMarking_Test {
                                 _of: std::marker::PhantomData,
                             },
                             194,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -948,11 +948,11 @@ pub static WriteBarrierTest_EnableDisableIncrementalMarking_Test_test_info_: rt:
 
 pub unsafe fn start_WriteBarrierTest_EnableDisableIncrementalMarking_Test_test_info_() {
     *WriteBarrierTest_EnableDisableIncrementalMarking_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_45df);
-        string::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EnableDisableIncrementalMarking".as_ptr(),
@@ -962,7 +962,7 @@ pub unsafe fn start_WriteBarrierTest_EnableDisableIncrementalMarking_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1060,7 +1060,7 @@ impl WriteBarrierTest_TriggersWhenMarkingIsOn_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -1073,7 +1073,7 @@ impl WriteBarrierTest_TriggersWhenMarkingIsOn_Test {
                                 _of: std::marker::PhantomData,
                             },
                             203,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1098,7 +1098,7 @@ impl WriteBarrierTest_TriggersWhenMarkingIsOn_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -1111,7 +1111,7 @@ impl WriteBarrierTest_TriggersWhenMarkingIsOn_Test {
                                 _of: std::marker::PhantomData,
                             },
                             205,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1141,11 +1141,11 @@ pub static WriteBarrierTest_TriggersWhenMarkingIsOn_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_WriteBarrierTest_TriggersWhenMarkingIsOn_Test_test_info_() {
     *WriteBarrierTest_TriggersWhenMarkingIsOn_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d6e0);
-        string::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TriggersWhenMarkingIsOn".as_ptr(),
@@ -1155,7 +1155,7 @@ pub unsafe fn start_WriteBarrierTest_TriggersWhenMarkingIsOn_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1250,7 +1250,7 @@ impl NoWriteBarrierTest_BailoutWhenMarkingIsOff_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1263,7 +1263,7 @@ impl NoWriteBarrierTest_BailoutWhenMarkingIsOff_Test {
                             _of: std::marker::PhantomData,
                         },
                         212,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1288,7 +1288,7 @@ impl NoWriteBarrierTest_BailoutWhenMarkingIsOff_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1301,7 +1301,7 @@ impl NoWriteBarrierTest_BailoutWhenMarkingIsOff_Test {
                             _of: std::marker::PhantomData,
                         },
                         214,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1323,11 +1323,11 @@ pub static NoWriteBarrierTest_BailoutWhenMarkingIsOff_Test_test_info_: rt::Late<
 
 pub unsafe fn start_NoWriteBarrierTest_BailoutWhenMarkingIsOff_Test_test_info_() {
     *NoWriteBarrierTest_BailoutWhenMarkingIsOff_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3079);
-        string::ctor_0(t_1.p(), c"NoWriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NoWriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BailoutWhenMarkingIsOff".as_ptr(),
@@ -1337,7 +1337,7 @@ pub unsafe fn start_NoWriteBarrierTest_BailoutWhenMarkingIsOff_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1426,7 +1426,7 @@ impl WriteBarrierTest_BailoutIfMarked_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1439,7 +1439,7 @@ impl WriteBarrierTest_BailoutIfMarked_Test {
                             _of: std::marker::PhantomData,
                         },
                         220,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1481,11 +1481,11 @@ pub static WriteBarrierTest_BailoutIfMarked_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_WriteBarrierTest_BailoutIfMarked_Test_test_info_() {
     *WriteBarrierTest_BailoutIfMarked_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6288);
-        string::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BailoutIfMarked".as_ptr(),
@@ -1495,7 +1495,7 @@ pub unsafe fn start_WriteBarrierTest_BailoutIfMarked_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1599,7 +1599,7 @@ impl WriteBarrierTest_MemberInitializingStoreNoBarrier_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -1612,7 +1612,7 @@ impl WriteBarrierTest_MemberInitializingStoreNoBarrier_Test {
                                 _of: std::marker::PhantomData,
                             },
                             233,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1643,11 +1643,11 @@ pub static WriteBarrierTest_MemberInitializingStoreNoBarrier_Test_test_info_: rt
 
 pub unsafe fn start_WriteBarrierTest_MemberInitializingStoreNoBarrier_Test_test_info_() {
     *WriteBarrierTest_MemberInitializingStoreNoBarrier_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_7161_a7161);
-        string::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MemberInitializingStoreNoBarrier".as_ptr(),
@@ -1657,7 +1657,7 @@ pub unsafe fn start_WriteBarrierTest_MemberInitializingStoreNoBarrier_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1766,11 +1766,11 @@ pub static WriteBarrierTest_MemberReferenceAssignMember_Test_test_info_: rt::Lat
 
 pub unsafe fn start_WriteBarrierTest_MemberReferenceAssignMember_Test_test_info_() {
     *WriteBarrierTest_MemberReferenceAssignMember_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_570a);
-        string::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MemberReferenceAssignMember".as_ptr(),
@@ -1780,7 +1780,7 @@ pub unsafe fn start_WriteBarrierTest_MemberReferenceAssignMember_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1883,11 +1883,11 @@ pub static WriteBarrierTest_MemberSetSentinelValueNoBarrier_Test_test_info_: rt:
 
 pub unsafe fn start_WriteBarrierTest_MemberSetSentinelValueNoBarrier_Test_test_info_() {
     *WriteBarrierTest_MemberSetSentinelValueNoBarrier_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a2bb);
-        string::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MemberSetSentinelValueNoBarrier".as_ptr(),
@@ -1897,7 +1897,7 @@ pub unsafe fn start_WriteBarrierTest_MemberSetSentinelValueNoBarrier_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2004,11 +2004,11 @@ pub static WriteBarrierTest_MemberCopySentinelValueNoBarrier_Test_test_info_: rt
 
 pub unsafe fn start_WriteBarrierTest_MemberCopySentinelValueNoBarrier_Test_test_info_() {
     *WriteBarrierTest_MemberCopySentinelValueNoBarrier_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6e96);
-        string::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MemberCopySentinelValueNoBarrier".as_ptr(),
@@ -2018,7 +2018,7 @@ pub unsafe fn start_WriteBarrierTest_MemberCopySentinelValueNoBarrier_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2315,11 +2315,11 @@ pub static WriteBarrierTest_WriteBarrierOnUnmarkedMixinApplication_Test_test_inf
 
 pub unsafe fn start_WriteBarrierTest_WriteBarrierOnUnmarkedMixinApplication_Test_test_info_() {
     *WriteBarrierTest_WriteBarrierOnUnmarkedMixinApplication_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7549);
-        string::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WriteBarrierOnUnmarkedMixinApplication".as_ptr(),
@@ -2329,7 +2329,7 @@ pub unsafe fn start_WriteBarrierTest_WriteBarrierOnUnmarkedMixinApplication_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2422,7 +2422,7 @@ impl WriteBarrierTest_NoWriteBarrierOnMarkedMixinApplication_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2435,7 +2435,7 @@ impl WriteBarrierTest_NoWriteBarrierOnMarkedMixinApplication_Test {
                             _of: std::marker::PhantomData,
                         },
                         332,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2508,11 +2508,11 @@ pub static WriteBarrierTest_NoWriteBarrierOnMarkedMixinApplication_Test_test_inf
 
 pub unsafe fn start_WriteBarrierTest_NoWriteBarrierOnMarkedMixinApplication_Test_test_info_() {
     *WriteBarrierTest_NoWriteBarrierOnMarkedMixinApplication_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2584);
-        string::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoWriteBarrierOnMarkedMixinApplication".as_ptr(),
@@ -2522,7 +2522,7 @@ pub unsafe fn start_WriteBarrierTest_NoWriteBarrierOnMarkedMixinApplication_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2621,7 +2621,7 @@ impl NoWriteBarrierTest_WriteBarrierBailoutWhenMarkingIsOff_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2634,7 +2634,7 @@ impl NoWriteBarrierTest_WriteBarrierBailoutWhenMarkingIsOff_Test {
                             _of: std::marker::PhantomData,
                         },
                         353,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2688,7 +2688,7 @@ impl NoWriteBarrierTest_WriteBarrierBailoutWhenMarkingIsOff_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -2701,7 +2701,7 @@ impl NoWriteBarrierTest_WriteBarrierBailoutWhenMarkingIsOff_Test {
                             _of: std::marker::PhantomData,
                         },
                         362,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2724,11 +2724,11 @@ pub static NoWriteBarrierTest_WriteBarrierBailoutWhenMarkingIsOff_Test_test_info
 
 pub unsafe fn start_NoWriteBarrierTest_WriteBarrierBailoutWhenMarkingIsOff_Test_test_info_() {
     *NoWriteBarrierTest_WriteBarrierBailoutWhenMarkingIsOff_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5b34);
-        string::ctor_0(t_1.p(), c"NoWriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NoWriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WriteBarrierBailoutWhenMarkingIsOff".as_ptr(),
@@ -2738,7 +2738,7 @@ pub unsafe fn start_NoWriteBarrierTest_WriteBarrierBailoutWhenMarkingIsOff_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2841,7 +2841,7 @@ impl WriteBarrierTest_DijkstraWriteBarrierTriggersWhenMarkingIsOn_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -2854,7 +2854,7 @@ impl WriteBarrierTest_DijkstraWriteBarrierTriggersWhenMarkingIsOn_Test {
                                 _of: std::marker::PhantomData,
                             },
                             371,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2904,7 +2904,7 @@ impl WriteBarrierTest_DijkstraWriteBarrierTriggersWhenMarkingIsOn_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_8, Message);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         rt::temp!(t_10, AssertHelper);
                         Message::ctor(t_8.p());
                         let a_9 = t_8.live() as *const Message;
@@ -2917,7 +2917,7 @@ impl WriteBarrierTest_DijkstraWriteBarrierTriggersWhenMarkingIsOn_Test {
                                 _of: std::marker::PhantomData,
                             },
                             378,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_11.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2949,11 +2949,11 @@ pub static WriteBarrierTest_DijkstraWriteBarrierTriggersWhenMarkingIsOn_Test_tes
 
 pub unsafe fn start_WriteBarrierTest_DijkstraWriteBarrierTriggersWhenMarkingIsOn_Test_test_info_() {
     *WriteBarrierTest_DijkstraWriteBarrierTriggersWhenMarkingIsOn_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2f2d);
-        string::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DijkstraWriteBarrierTriggersWhenMarkingIsOn".as_ptr(),
@@ -2963,7 +2963,7 @@ pub unsafe fn start_WriteBarrierTest_DijkstraWriteBarrierTriggersWhenMarkingIsOn
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3057,7 +3057,7 @@ impl WriteBarrierTest_DijkstraWriteBarrierBailoutIfMarked_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3070,7 +3070,7 @@ impl WriteBarrierTest_DijkstraWriteBarrierBailoutIfMarked_Test {
                             _of: std::marker::PhantomData,
                         },
                         385,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3138,11 +3138,11 @@ pub static WriteBarrierTest_DijkstraWriteBarrierBailoutIfMarked_Test_test_info_:
 
 pub unsafe fn start_WriteBarrierTest_DijkstraWriteBarrierBailoutIfMarked_Test_test_info_() {
     *WriteBarrierTest_DijkstraWriteBarrierBailoutIfMarked_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_32c4);
-        string::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DijkstraWriteBarrierBailoutIfMarked".as_ptr(),
@@ -3152,7 +3152,7 @@ pub unsafe fn start_WriteBarrierTest_DijkstraWriteBarrierBailoutIfMarked_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3298,7 +3298,7 @@ impl WriteBarrierTest_DijkstraWriteBarrierRangeTriggersWhenMarkingIsOn_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -3311,7 +3311,7 @@ impl WriteBarrierTest_DijkstraWriteBarrierRangeTriggersWhenMarkingIsOn_Test {
                                 _of: std::marker::PhantomData,
                             },
                             432,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3364,7 +3364,7 @@ impl WriteBarrierTest_DijkstraWriteBarrierRangeTriggersWhenMarkingIsOn_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_8, Message);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         rt::temp!(t_10, AssertHelper);
                         Message::ctor(t_8.p());
                         let a_9 = t_8.live() as *const Message;
@@ -3377,7 +3377,7 @@ impl WriteBarrierTest_DijkstraWriteBarrierRangeTriggersWhenMarkingIsOn_Test {
                                 _of: std::marker::PhantomData,
                             },
                             442,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_11.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3409,11 +3409,11 @@ pub static WriteBarrierTest_DijkstraWriteBarrierRangeTriggersWhenMarkingIsOn_Tes
 
 pub unsafe fn start_WriteBarrierTest_DijkstraWriteBarrierRangeTriggersWhenMarkingIsOn_Test_test_info_() {
     *WriteBarrierTest_DijkstraWriteBarrierRangeTriggersWhenMarkingIsOn_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3fd5);
-        string::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DijkstraWriteBarrierRangeTriggersWhenMarkingIsOn".as_ptr(),
@@ -3423,7 +3423,7 @@ pub unsafe fn start_WriteBarrierTest_DijkstraWriteBarrierRangeTriggersWhenMarkin
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3530,7 +3530,7 @@ impl WriteBarrierTest_DijkstraWriteBarrierRangeBailoutIfMarked_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3543,7 +3543,7 @@ impl WriteBarrierTest_DijkstraWriteBarrierRangeBailoutIfMarked_Test {
                             _of: std::marker::PhantomData,
                         },
                         450,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3615,11 +3615,11 @@ pub static WriteBarrierTest_DijkstraWriteBarrierRangeBailoutIfMarked_Test_test_i
 
 pub unsafe fn start_WriteBarrierTest_DijkstraWriteBarrierRangeBailoutIfMarked_Test_test_info_() {
     *WriteBarrierTest_DijkstraWriteBarrierRangeBailoutIfMarked_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9a3d_69a3d);
-        string::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DijkstraWriteBarrierRangeBailoutIfMarked".as_ptr(),
@@ -3629,7 +3629,7 @@ pub unsafe fn start_WriteBarrierTest_DijkstraWriteBarrierRangeBailoutIfMarked_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3747,7 +3747,7 @@ impl WriteBarrierTest_SteeleWriteBarrierTriggersWhenMarkingIsOn_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -3760,7 +3760,7 @@ impl WriteBarrierTest_SteeleWriteBarrierTriggersWhenMarkingIsOn_Test {
                                 _of: std::marker::PhantomData,
                             },
                             470,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3829,11 +3829,11 @@ pub static WriteBarrierTest_SteeleWriteBarrierTriggersWhenMarkingIsOn_Test_test_
 
 pub unsafe fn start_WriteBarrierTest_SteeleWriteBarrierTriggersWhenMarkingIsOn_Test_test_info_() {
     *WriteBarrierTest_SteeleWriteBarrierTriggersWhenMarkingIsOn_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4dab_14dab);
-        string::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SteeleWriteBarrierTriggersWhenMarkingIsOn".as_ptr(),
@@ -3843,7 +3843,7 @@ pub unsafe fn start_WriteBarrierTest_SteeleWriteBarrierTriggersWhenMarkingIsOn_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3991,11 +3991,11 @@ pub static WriteBarrierTest_SteeleWriteBarrierTriggersEvenIfNotMarked_Test_test_
 
 pub unsafe fn start_WriteBarrierTest_SteeleWriteBarrierTriggersEvenIfNotMarked_Test_test_info_() {
     *WriteBarrierTest_SteeleWriteBarrierTriggersEvenIfNotMarked_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c7b);
-        string::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WriteBarrierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SteeleWriteBarrierTriggersEvenIfNotMarked".as_ptr(),
@@ -4005,7 +4005,7 @@ pub unsafe fn start_WriteBarrierTest_SteeleWriteBarrierTriggersEvenIfNotMarked_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/write-barrier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

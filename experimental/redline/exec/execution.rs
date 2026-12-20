@@ -8,7 +8,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::ctype::isalnum;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 pub unsafe fn OutcomeName(outcome: Outcome) -> *const i8 {
@@ -45,21 +45,23 @@ impl Execution {
     /// "TypeError: Cannot read properties of undefined (reading 'length')"
     /// (the first "<Name>Error: <message>" line of the output, without the
     /// "file:line:" prefix). Empty if no such line was captured.
-    pub unsafe fn ExceptionSignature(ret: *mut string, this: *const Self) {
+    pub unsafe fn ExceptionSignature(ret: *mut basic_string<i8>, this: *const Self) {
         {
-            let mut t_1 = rt::room!([*const string; 2]);
-            *(&raw mut t_1 as *mut *const string) = &raw const (*this).stdout_output;
-            *(&raw mut t_1 as *mut *const string).add(1) = &raw const (*this).stderr_output;
-            let range_1 =
-                initializer_list::<*const string> { __begin_: &raw mut t_1 as *const *const string, __size_: 2 };
+            let mut t_1 = rt::room!([*const basic_string<i8>; 2]);
+            *(&raw mut t_1 as *mut *const basic_string<i8>) = &raw const (*this).stdout_output;
+            *(&raw mut t_1 as *mut *const basic_string<i8>).add(1) = &raw const (*this).stderr_output;
+            let range_1 = initializer_list::<*const basic_string<i8>> {
+                __begin_: &raw mut t_1 as *const *const basic_string<i8>,
+                __size_: 2,
+            };
             for output in rt::values(range_1.begin(), range_1.end()) {
-                let mut rest = string::to_string_view(output);
+                let mut rest = <basic_string<i8>>::to_string_view(output);
                 while !rest.empty() {
                     let newline = rest.find(b'\n' as i8, 0);
                     let line = rest.__Cr_substr_usize_usize_const_620df(0, newline);
                     let error = ErrorIn(line);
                     if !error.empty() {
-                        string::ctor_string_view_0(ret, error, rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_string_view_0(ret, error, rt::zeroed!(allocator<i8>));
                         return;
                     }
                     if newline == usize::MAX {
@@ -69,7 +71,7 @@ impl Execution {
                 }
             }
         }
-        string::ctor(ret);
+        <basic_string<i8>>::ctor(ret);
     }
 
     /// True if the target rejected the script itself as invalid JavaScript:
@@ -80,20 +82,22 @@ impl Execution {
         if (*this).outcome != outcome::kFailed {
             return false;
         }
-        rt::local!(signature, string);
+        rt::local!(signature, basic_string<i8>);
         Self::ExceptionSignature(signature, this);
         let _signature = rt::guard(signature);
-        if !string::to_string_view(signature).__Cr_starts_with_i8_ptr_const_e23b3(c"SyntaxError".as_ptr()) {
+        if !<basic_string<i8>>::to_string_view(signature).__Cr_starts_with_i8_ptr_const_e23b3(c"SyntaxError".as_ptr()) {
             return false;
         }
         {
-            let mut t_1 = rt::room!([*const string; 2]);
-            *(&raw mut t_1 as *mut *const string) = &raw const (*this).stdout_output;
-            *(&raw mut t_1 as *mut *const string).add(1) = &raw const (*this).stderr_output;
-            let range_1 =
-                initializer_list::<*const string> { __begin_: &raw mut t_1 as *const *const string, __size_: 2 };
+            let mut t_1 = rt::room!([*const basic_string<i8>; 2]);
+            *(&raw mut t_1 as *mut *const basic_string<i8>) = &raw const (*this).stdout_output;
+            *(&raw mut t_1 as *mut *const basic_string<i8>).add(1) = &raw const (*this).stderr_output;
+            let range_1 = initializer_list::<*const basic_string<i8>> {
+                __begin_: &raw mut t_1 as *const *const basic_string<i8>,
+                __size_: 2,
+            };
             for output in rt::values(range_1.begin(), range_1.end()) {
-                if string::find_i8_ptr_usize_const(output, c"\n    at ".as_ptr(), 0) != usize::MAX {
+                if <basic_string<i8>>::find_i8_ptr_usize_const(output, c"\n    at ".as_ptr(), 0) != usize::MAX {
                     return false;
                 }
             }
@@ -130,9 +134,9 @@ pub struct Execution {
     /// Output produced by the target during this execution. The "fuzzout"
     /// channel is what redline('REDLINE_PRINT', ...) writes to. stdout and
     /// stderr are only captured when enabled on the ReprlChild.
-    pub fuzzout: string,
-    pub stdout_output: string,
-    pub stderr_output: string,
+    pub fuzzout: basic_string<i8>,
+    pub stdout_output: basic_string<i8>,
+    pub stderr_output: basic_string<i8>,
 }
 
 impl rt::Destroy for Execution {
@@ -147,9 +151,9 @@ impl Execution {
         (*this).exit_code = 0;
         (*this).signal = 0;
         (*this).exec_time_us = 0;
-        string::ctor(&raw mut (*this).fuzzout);
-        string::ctor(&raw mut (*this).stdout_output);
-        string::ctor(&raw mut (*this).stderr_output);
+        <basic_string<i8>>::ctor(&raw mut (*this).fuzzout);
+        <basic_string<i8>>::ctor(&raw mut (*this).stdout_output);
+        <basic_string<i8>>::ctor(&raw mut (*this).stderr_output);
     }
 
     #[inline]
@@ -158,17 +162,23 @@ impl Execution {
         (*this).exit_code = (*p1).exit_code;
         (*this).signal = (*p1).signal;
         (*this).exec_time_us = (*p1).exec_time_us;
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).fuzzout, &raw mut (*p1).fuzzout);
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).stdout_output, &raw mut (*p1).stdout_output);
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).stderr_output, &raw mut (*p1).stderr_output);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).fuzzout, &raw mut (*p1).fuzzout);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+            &raw mut (*this).stdout_output,
+            &raw mut (*p1).stdout_output,
+        );
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+            &raw mut (*this).stderr_output,
+            &raw mut (*p1).stderr_output,
+        );
         this
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).stderr_output);
-        string::__Cr_dtor_8796b(&raw mut (*this).stdout_output);
-        string::__Cr_dtor_8796b(&raw mut (*this).fuzzout);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).stderr_output);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).stdout_output);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).fuzzout);
     }
 
     #[inline]

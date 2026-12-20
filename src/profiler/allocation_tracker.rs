@@ -43,7 +43,7 @@ use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object;
 use crate::src::objects::script::{Script, Script_PositionInfo, script_offset_flag};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::profiler::heap_snapshot_generator::{
     HeapObjectsMap, heap_objects_map_is_native_object, heap_objects_map_mark_entry_accessed,
 };
@@ -378,7 +378,7 @@ pub unsafe fn SnapshotObjectIdHash(id: u32) -> u32 { hash32(id) }
 impl AllocationTracker_ScriptData {
     pub unsafe fn ctor(
         this: *mut Self,
-        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
+        script: internal_Tagged_c3d49<Script>,
         isolate: *mut Isolate,
         tracker: *mut AllocationTracker,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
@@ -412,8 +412,8 @@ impl AllocationTracker_ScriptData {
         Global::<crate::src::debug::debug_interface::Script>::dtor(&raw mut (*this).script_);
     }
 
-    pub unsafe fn HandleWeakScript(data: *const WeakCallbackInfo<Self, Self>) {
-        let script_data = WeakCallbackInfo::<Self, Self>::GetParameter(data);
+    pub unsafe fn HandleWeakScript(data: *const WeakCallbackInfo<Self>) {
+        let script_data = <WeakCallbackInfo<Self>>::GetParameter(data);
         PersistentBase::<crate::src::debug::debug_interface::Script>::ClearWeak(&raw mut (*script_data).script_.base);
         PersistentBase::<crate::src::debug::debug_interface::Script>::Reset(&raw mut (*script_data).script_.base);
         unordered_map_i32_ScriptData::__Cr_erase_i32_ref_04f3d(
@@ -426,7 +426,7 @@ impl AllocationTracker_ScriptData {
 impl AllocationTracker {
     pub unsafe fn GetOrCreateLineEnds(
         this: *mut Self,
-        mut script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
+        mut script: internal_Tagged_c3d49<Script>,
         mut isolate: *mut Isolate,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> *mut SmallVector_i32_32 {
@@ -455,7 +455,7 @@ impl AllocationTracker {
 
     pub unsafe fn GetScriptPositionInfo(
         this: *mut Self,
-        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
+        script: internal_Tagged_c3d49<Script>,
         isolate: *mut Isolate,
         start: i32,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
@@ -477,7 +477,7 @@ impl AllocationTracker {
 
     pub unsafe fn AddFunctionInfo(
         this: *mut Self,
-        shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        shared: internal_Tagged_c3d49<SharedFunctionInfo>,
         id: u32,
         isolate: *mut Isolate,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,

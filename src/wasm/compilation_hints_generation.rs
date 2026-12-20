@@ -117,17 +117,13 @@ pub unsafe fn EmitCompilationHintsToBuffer(buffer: *mut ZoneBuffer, native_modul
             let feedback_for_function = &raw mut (*it.op_arrow()).second;
             ZoneBuffer::write_u32v(
                 buffer,
-                UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::size(
-                    &raw const (*feedback_for_function).feedback_vector,
-                ) as u32,
+                <UniqueArray<CallSiteFeedback>>::size(&raw const (*feedback_for_function).feedback_vector) as u32,
             );
             let mut slot_index: usize = 0;
             while slot_index
-                < UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::size(
-                    &raw const (*feedback_for_function).feedback_vector,
-                )
+                < <UniqueArray<CallSiteFeedback>>::size(&raw const (*feedback_for_function).feedback_vector)
             {
-                let slot = UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::base_op_index_usize_const_a2667(
+                let slot = <UniqueArray<CallSiteFeedback>>::base_op_index_usize_const_a2667(
                     &raw const (*feedback_for_function).feedback_vector,
                     slot_index,
                 );
@@ -187,16 +183,14 @@ pub unsafe fn EmitCompilationHintsToBuffer(buffer: *mut ZoneBuffer, native_modul
             let num_hints_offset = ZoneBuffer::reserve_u32v(buffer);
             let mut slot_index: usize = 0;
             while slot_index
-                < UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::size(
-                    &raw const (*feedback_for_function).feedback_vector,
-                )
+                < <UniqueArray<CallSiteFeedback>>::size(&raw const (*feedback_for_function).feedback_vector)
             {
                 'next2: {
-                    if *UniqueArray::<u32, *mut u32>::base_op_index_usize_const_9276d(
+                    if *<UniqueArray<u32>>::base_op_index_usize_const_9276d(
                         &raw const (*feedback_for_function).call_targets,
                         slot_index,
                     ) != FunctionTypeFeedback::kCallIndirect
-                        && *UniqueArray::<u32, *mut u32>::base_op_index_usize_const_9276d(
+                        && *<UniqueArray<u32>>::base_op_index_usize_const_9276d(
                             &raw const (*feedback_for_function).call_targets,
                             slot_index,
                         ) != FunctionTypeFeedback::kCallRef
@@ -204,7 +198,7 @@ pub unsafe fn EmitCompilationHintsToBuffer(buffer: *mut ZoneBuffer, native_modul
                         // Direct call, do not emit call targets.
                         break 'next2;
                     }
-                    let slot = UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::base_op_index_usize_const_a2667(
+                    let slot = <UniqueArray<CallSiteFeedback>>::base_op_index_usize_const_a2667(
                         &raw const (*feedback_for_function).feedback_vector,
                         slot_index,
                     );
@@ -263,11 +257,11 @@ pub unsafe fn WriteCompilationHintsToFile(buffer: *mut ZoneBuffer, native_module
     let hash = GetWireBytesHash(NativeModule::wire_bytes(native_module)) as u32;
     rt::local!(filename, __Cr_array_b7f31<i8, 48>);
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<48>(filename),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<48>(filename),
         c"compilation-hints-wasm-%08x.wasm-no-header".as_ptr(),
         rt::va!(hash),
     );
-    let mut data = rt::room!(UniqueArray<u8, *mut u8>);
+    let mut data = rt::room!(UniqueArray<u8>);
     UniqueCopyOf_ZoneBuffer(&raw mut data, buffer);
     let _data = rt::guard(&raw mut data);
     let file = OS::FOpen(__Cr_array_b7f31::<i8, 48>::data(filename), c"wb".as_ptr());
@@ -277,12 +271,12 @@ pub unsafe fn WriteCompilationHintsToFile(buffer: *mut ZoneBuffer, native_module
             rt::va!(__Cr_array_b7f31::<i8, 48>::data(filename)),
         );
         let written = fwrite(
-            UniqueArray::<u8, *mut u8>::begin(&raw const data) as *const rt::c_void,
+            <UniqueArray<u8>>::begin(&raw const data) as *const rt::c_void,
             1,
-            UniqueArray::<u8, *mut u8>::size(&raw const data),
+            <UniqueArray<u8>>::size(&raw const data),
             file,
         );
-        let _cmp = CmpEQImpl_usize_usize(written, UniqueArray::<u8, *mut u8>::size(&raw const data));
+        let _cmp = CmpEQImpl_usize_usize(written, <UniqueArray<u8>>::size(&raw const data));
         rt::check!(_cmp, V8_Fatal, c"written == data.size()");
         Fclose(file);
     }

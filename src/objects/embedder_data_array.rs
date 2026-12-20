@@ -15,7 +15,7 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
 use crate::src::objects::slots::CppHeapPointerSlot;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged_field::TaggedMember_Smi;
+use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
 
 impl EmbedderDataArray {
@@ -28,7 +28,7 @@ impl EmbedderDataArray {
 
     #[inline]
     pub unsafe fn set_length(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).length_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -79,7 +79,7 @@ impl EmbedderDataArray {
 #[derive(Clone, Copy)]
 pub struct EmbedderDataArray {
     pub base: HeapObject,
-    pub length_: TaggedMember_Smi,
+    pub length_: TaggedMember<Smi>,
     pub flexible_array_member_data__bytes: [u8; 0],
 }
 
@@ -99,6 +99,8 @@ impl EmbedderDataArray {
     /// declared below the class body.
     #[inline]
     pub unsafe fn SizeFor(length: i32) -> i32 {
+        const { assert!(kEmbedderDataSlotSize as usize >= size_of::<usize>()) };
+        const { assert!(kEmbedderDataSlotSize as usize % size_of::<usize>() == 0) };
         Self::OffsetOfDataStart_EmbedderDataArray().wrapping_add(length.wrapping_mul(kEmbedderDataSlotSize))
     }
 

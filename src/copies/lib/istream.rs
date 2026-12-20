@@ -18,15 +18,15 @@ use crate::lib::__type_traits::make_unsigned::__to_unsigned_like_isize;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::istream::{istream, istream_sentry};
 use crate::lib::streambuf::streambuf;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
-pub unsafe fn op_shr_i8_char_traits_i8_allocator_i8(__is: *mut istream, __str: *mut string) -> *mut istream {
+pub unsafe fn op_shr_i8_char_traits_i8_allocator_i8(__is: *mut istream, __str: *mut basic_string<i8>) -> *mut istream {
     let mut state = ios_base::goodbit;
     let sen = istream_sentry::new(__is, false);
     if istream_sentry::to_bool(&raw const sen) {
-        string::clear(__str);
+        <basic_string<i8>>::clear(__str);
         let width = ios_base::width(rt::virtual_base_const::<istream, ios_base>(__is, -3));
-        let max_size = string::__Cr_max_size_const_cb217(__str);
+        let max_size = <basic_string<i8>>::__Cr_max_size_const_cb217(__str);
         let n: usize = if width <= 0 {
             max_size
         } else if __to_unsigned_like_isize(width) < max_size {
@@ -50,7 +50,7 @@ pub unsafe fn op_shr_i8_char_traits_i8_allocator_i8(__is: *mut istream, __str: *
             if ctype_i8::is(ct, ctype_base::space, ch) {
                 break;
             }
-            string::push_back(__str, ch);
+            <basic_string<i8>>::push_back(__str, ch);
             c = c.wrapping_add(1);
             streambuf::sbumpc(ios::rdbuf(rt::virtual_base_const::<istream, ios>(__is, -3)));
         }

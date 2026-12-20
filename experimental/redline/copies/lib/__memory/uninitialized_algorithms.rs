@@ -31,8 +31,8 @@ use crate::lib::__algorithm::unwrap_range::{
     __Cr___unwrap_range_T_T_35_4158b, __Cr___unwrap_range_T_T_35_8a49b, __Cr___unwrap_range_T_T_35_8c377,
 };
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
-use crate::lib::__memory::allocator::{__Cr_allocator_pair_string_JsonValue_bb81d, allocator};
-use crate::lib::__memory::allocator_traits::allocator_traits;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_allocator_string};
 use crate::lib::__memory::uninitialized_algorithms::{
     _AllocatorDestroyRangeReverse_12e7, _AllocatorDestroyRangeReverse_4647, _AllocatorDestroyRangeReverse_4a8e,
     _AllocatorDestroyRangeReverse_56d6, _AllocatorDestroyRangeReverse_5dd3, _AllocatorDestroyRangeReverse_6b5a,
@@ -47,9 +47,9 @@ use crate::lib::__memory::uninitialized_algorithms::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__thread::thread::thread;
 use crate::lib::__utility::exception_guard::{__Cr___make_exception_guard_T_135_366b1, __exception_guard_noexceptions};
-use crate::lib::__utility::pair::pair;
+use crate::lib::__utility::pair::pair_string_JsonValue;
 use crate::lib::deque::{__Cr_op_eq_T_T_4611b, __deque_iterator_string_8526};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::copies::lib::__memory::uninitialized_algorithms::__uninitialized_allocator_copy_impl_allocator_string_74e9;
 
@@ -224,11 +224,11 @@ pub unsafe fn __uninitialized_allocator_copy_impl_1c0a(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_impl_80c3(
-    __alloc: *mut __Cr_allocator_pair_string_JsonValue_bb81d,
-    mut __first1: *const pair<string, JsonValue>,
-    __last1: *const pair<string, JsonValue>,
-    mut __first2: *mut pair<string, JsonValue>,
-) -> *mut pair<string, JsonValue> {
+    __alloc: *mut allocator<pair_string_JsonValue>,
+    mut __first1: *const pair_string_JsonValue,
+    __last1: *const pair_string_JsonValue,
+    mut __first2: *mut pair_string_JsonValue,
+) -> *mut pair_string_JsonValue {
     let mut destruct_first = __first2;
     let mut guard = rt::room!(__exception_guard_noexceptions<_AllocatorDestroyRangeReverse_e3d9>);
     __Cr___make_exception_guard_T_135_366b1::<_AllocatorDestroyRangeReverse_e3d9>(
@@ -236,7 +236,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_80c3(
         _AllocatorDestroyRangeReverse_e3d9::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
     while __first1 != __last1 {
-        allocator_traits::<__Cr_allocator_pair_string_JsonValue_bb81d>::construct_429a(*__alloc, __first2, __first1);
+        allocator_traits::<allocator<pair_string_JsonValue>>::construct_429a(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
@@ -246,11 +246,11 @@ pub unsafe fn __uninitialized_allocator_copy_impl_80c3(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_impl_allocator_string_7174(
-    __alloc: *mut allocator<string>,
+    __alloc: *mut allocator<basic_string<i8>>,
     mut __first1: __deque_iterator_string_8526,
     __last1: __deque_iterator_string_8526,
-    mut __first2: *mut string,
-) -> *mut string {
+    mut __first2: *mut basic_string<i8>,
+) -> *mut basic_string<i8> {
     let mut destruct_first = __first2;
     let mut guard =
         rt::room!(__exception_guard_noexceptions<_AllocatorDestroyRangeReverse_allocator_string_string_ptr>);
@@ -262,8 +262,8 @@ pub unsafe fn __uninitialized_allocator_copy_impl_allocator_string_7174(
             &raw mut __first2,
         ),
     );
-    while !__Cr_op_eq_T_T_4611b::<string>(__first1, __last1) {
-        allocator_traits::<allocator<string>>::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_19ab0(*__alloc, __first2, __first1.op_deref());
+    while !__Cr_op_eq_T_T_4611b::<basic_string<i8>>(__first1, __last1) {
+        allocator_traits_allocator_string::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_19ab0(*__alloc, __first2, __first1.op_deref());
         __deque_iterator_string_8526::__Cr_op_inc_f0405::<21>(&raw mut __first1);
         __first2 = __first2.add(1);
     }
@@ -275,11 +275,11 @@ pub unsafe fn __uninitialized_allocator_copy_impl_allocator_string_7174(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_impl_allocator_string_74df(
-    __alloc: *mut allocator<string>,
-    mut __first1: *mut string,
-    __last1: *mut string,
-    mut __first2: *mut string,
-) -> *mut string {
+    __alloc: *mut allocator<basic_string<i8>>,
+    mut __first1: *mut basic_string<i8>,
+    __last1: *mut basic_string<i8>,
+    mut __first2: *mut basic_string<i8>,
+) -> *mut basic_string<i8> {
     let mut destruct_first = __first2;
     let mut guard =
         rt::room!(__exception_guard_noexceptions<_AllocatorDestroyRangeReverse_allocator_string_string_ptr>);
@@ -292,7 +292,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_allocator_string_74df(
         ),
     );
     while __first1 != __last1 {
-        allocator_traits::<allocator<string>>::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_19ab0(*__alloc, __first2, __first1);
+        allocator_traits_allocator_string::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_19ab0(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
@@ -423,71 +423,71 @@ pub unsafe fn __uninitialized_allocator_copy_d72d(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_d9af(
-    __alloc: *mut __Cr_allocator_pair_string_JsonValue_bb81d,
-    __first1: *const pair<string, JsonValue>,
-    __last1: *const pair<string, JsonValue>,
-    __first2: *mut pair<string, JsonValue>,
-) -> *mut pair<string, JsonValue> {
-    let unwrapped_range = __Cr___unwrap_range_T_T_35_8c377::<*const pair<string, JsonValue>>(__first1, __last1);
+    __alloc: *mut allocator<pair_string_JsonValue>,
+    __first1: *const pair_string_JsonValue,
+    __last1: *const pair_string_JsonValue,
+    __first2: *mut pair_string_JsonValue,
+) -> *mut pair_string_JsonValue {
+    let unwrapped_range = __Cr___unwrap_range_T_T_35_8c377::<*const pair_string_JsonValue>(__first1, __last1);
     let result = __uninitialized_allocator_copy_impl_80c3(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut pair<string, JsonValue>>(__first2),
+        __Cr___unwrap_iter_T_62_5a597::<*mut pair_string_JsonValue>(__first2),
     );
-    __Cr___rewrap_iter_T_T_75_3dc93::<pair<string, JsonValue>>(__first2, result)
+    __Cr___rewrap_iter_T_T_75_3dc93::<pair_string_JsonValue>(__first2, result)
 }
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_allocator_string_d88b(
-    __alloc: *mut allocator<string>,
+    __alloc: *mut allocator<basic_string<i8>>,
     __first1: *const basic_string_view<i8, char_traits_i8>,
     __last1: *const basic_string_view<i8, char_traits_i8>,
-    __first2: *mut string,
-) -> *mut string {
+    __first2: *mut basic_string<i8>,
+) -> *mut basic_string<i8> {
     let unwrapped_range =
         __Cr___unwrap_range_T_T_35_8c377::<*const basic_string_view<i8, char_traits_i8>>(__first1, __last1);
     let result = __uninitialized_allocator_copy_impl_allocator_string_74e9(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut string>(__first2),
+        __Cr___unwrap_iter_T_62_5a597::<*mut basic_string<i8>>(__first2),
     );
-    __Cr___rewrap_iter_T_T_75_3dc93::<string>(__first2, result)
+    __Cr___rewrap_iter_T_T_75_3dc93::<basic_string<i8>>(__first2, result)
 }
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_allocator_string_3df8(
-    __alloc: *mut allocator<string>,
+    __alloc: *mut allocator<basic_string<i8>>,
     __first1: __deque_iterator_string_8526,
     __last1: __deque_iterator_string_8526,
-    __first2: *mut string,
-) -> *mut string {
+    __first2: *mut basic_string<i8>,
+) -> *mut basic_string<i8> {
     let unwrapped_range = __Cr___unwrap_range_T_T_35_8a49b::<__deque_iterator_string_8526>(__first1, __last1);
     let result = __uninitialized_allocator_copy_impl_allocator_string_7174(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut string>(__first2),
+        __Cr___unwrap_iter_T_62_5a597::<*mut basic_string<i8>>(__first2),
     );
-    __Cr___rewrap_iter_T_T_75_3dc93::<string>(__first2, result)
+    __Cr___rewrap_iter_T_T_75_3dc93::<basic_string<i8>>(__first2, result)
 }
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_allocator_string_623a(
-    __alloc: *mut allocator<string>,
-    __first1: __wrap_iter<*mut string>,
-    __last1: __wrap_iter<*mut string>,
-    __first2: *mut string,
-) -> *mut string {
-    let unwrapped_range = __Cr___unwrap_range_T_T_35_4158b::<*mut string>(__first1, __last1);
+    __alloc: *mut allocator<basic_string<i8>>,
+    __first1: __wrap_iter<*mut basic_string<i8>>,
+    __last1: __wrap_iter<*mut basic_string<i8>>,
+    __first2: *mut basic_string<i8>,
+) -> *mut basic_string<i8> {
+    let unwrapped_range = __Cr___unwrap_range_T_T_35_4158b::<*mut basic_string<i8>>(__first1, __last1);
     let result = __uninitialized_allocator_copy_impl_allocator_string_74df(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut string>(__first2),
+        __Cr___unwrap_iter_T_62_5a597::<*mut basic_string<i8>>(__first2),
     );
-    __Cr___rewrap_iter_T_T_75_3dc93::<string>(__first2, result)
+    __Cr___rewrap_iter_T_T_75_3dc93::<basic_string<i8>>(__first2, result)
 }
 
 /// __uninitialized_allocator_relocate relocates the objects in [__first, __last) into __result.
@@ -859,10 +859,10 @@ pub unsafe fn __uninitialized_allocator_relocate_30df(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_relocate_3c60(
-    __alloc: *mut __Cr_allocator_pair_string_JsonValue_bb81d,
-    __first: *mut pair<string, JsonValue>,
-    __last: *mut pair<string, JsonValue>,
-    mut __result: *mut pair<string, JsonValue>,
+    __alloc: *mut allocator<pair_string_JsonValue>,
+    __first: *mut pair_string_JsonValue,
+    __last: *mut pair_string_JsonValue,
+    mut __result: *mut pair_string_JsonValue,
 ) {
     {
         let mut destruct_first = __result;
@@ -873,7 +873,7 @@ pub unsafe fn __uninitialized_allocator_relocate_3c60(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits::<__Cr_allocator_pair_string_JsonValue_bb81d>::construct_4761(*__alloc, __result, iter);
+            allocator_traits::<allocator<pair_string_JsonValue>>::construct_4761(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }

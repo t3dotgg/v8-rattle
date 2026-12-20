@@ -17,7 +17,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::copies::lib::__memory::unique_ptr::make_unique_Stack_0;
@@ -148,7 +148,7 @@ impl GCStackTest_IsOnStackForStackValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -161,7 +161,7 @@ impl GCStackTest_IsOnStackForStackValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         43,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -184,11 +184,11 @@ pub static GCStackTest_IsOnStackForStackValue_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_GCStackTest_IsOnStackForStackValue_Test_test_info_() {
     *GCStackTest_IsOnStackForStackValue_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_457e);
-            string::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IsOnStackForStackValue".as_ptr(),
@@ -198,7 +198,7 @@ pub unsafe fn start_GCStackTest_IsOnStackForStackValue_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -287,7 +287,7 @@ impl GCStackTest_IsOnStackForHeapValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -300,7 +300,7 @@ impl GCStackTest_IsOnStackForHeapValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         49,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -323,11 +323,11 @@ pub static GCStackTest_IsOnStackForHeapValue_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_GCStackTest_IsOnStackForHeapValue_Test_test_info_() {
     *GCStackTest_IsOnStackForHeapValue_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_326c);
-            string::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IsOnStackForHeapValue".as_ptr(),
@@ -337,7 +337,7 @@ pub unsafe fn start_GCStackTest_IsOnStackForHeapValue_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -520,7 +520,7 @@ impl GCStackTest_IteratePointersFindsOnStackValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -533,7 +533,7 @@ impl GCStackTest_IteratePointersFindsOnStackValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         88,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -555,11 +555,11 @@ pub static GCStackTest_IteratePointersFindsOnStackValue_Test_test_info_: rt::Lat
 
 pub unsafe fn start_GCStackTest_IteratePointersFindsOnStackValue_Test_test_info_() {
     *GCStackTest_IteratePointersFindsOnStackValue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e36e);
-        string::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IteratePointersFindsOnStackValue".as_ptr(),
@@ -569,7 +569,7 @@ pub unsafe fn start_GCStackTest_IteratePointersFindsOnStackValue_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -670,7 +670,7 @@ impl GCStackTest_IteratePointersFindsOnStackValuePotentiallyUnaligned_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -683,7 +683,7 @@ impl GCStackTest_IteratePointersFindsOnStackValuePotentiallyUnaligned_Test {
                             _of: std::marker::PhantomData,
                         },
                         103,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -706,11 +706,11 @@ pub static GCStackTest_IteratePointersFindsOnStackValuePotentiallyUnaligned_Test
 
 pub unsafe fn start_GCStackTest_IteratePointersFindsOnStackValuePotentiallyUnaligned_Test_test_info_() {
     *GCStackTest_IteratePointersFindsOnStackValuePotentiallyUnaligned_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3f84);
-        string::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IteratePointersFindsOnStackValuePotentiallyUnaligned".as_ptr(),
@@ -720,7 +720,7 @@ pub unsafe fn start_GCStackTest_IteratePointersFindsOnStackValuePotentiallyUnali
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1074,7 +1074,7 @@ impl GCStackTest_IteratePointersFindsParameterNesting0_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -1087,7 +1087,7 @@ impl GCStackTest_IteratePointersFindsParameterNesting0_Test {
                             _of: std::marker::PhantomData,
                         },
                         205,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1110,11 +1110,11 @@ pub static GCStackTest_IteratePointersFindsParameterNesting0_Test_test_info_: rt
 
 pub unsafe fn start_GCStackTest_IteratePointersFindsParameterNesting0_Test_test_info_() {
     *GCStackTest_IteratePointersFindsParameterNesting0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4df1_04df1);
-        string::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IteratePointersFindsParameterNesting0".as_ptr(),
@@ -1124,7 +1124,7 @@ pub unsafe fn start_GCStackTest_IteratePointersFindsParameterNesting0_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1249,7 +1249,7 @@ impl GCStackTest_IteratePointersFindsParameterNesting1_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -1262,7 +1262,7 @@ impl GCStackTest_IteratePointersFindsParameterNesting1_Test {
                             _of: std::marker::PhantomData,
                         },
                         213,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1285,11 +1285,11 @@ pub static GCStackTest_IteratePointersFindsParameterNesting1_Test_test_info_: rt
 
 pub unsafe fn start_GCStackTest_IteratePointersFindsParameterNesting1_Test_test_info_() {
     *GCStackTest_IteratePointersFindsParameterNesting1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7a74);
-        string::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IteratePointersFindsParameterNesting1".as_ptr(),
@@ -1299,7 +1299,7 @@ pub unsafe fn start_GCStackTest_IteratePointersFindsParameterNesting1_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1424,7 +1424,7 @@ impl GCStackTest_IteratePointersFindsParameterNesting2_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -1437,7 +1437,7 @@ impl GCStackTest_IteratePointersFindsParameterNesting2_Test {
                             _of: std::marker::PhantomData,
                         },
                         221,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1460,11 +1460,11 @@ pub static GCStackTest_IteratePointersFindsParameterNesting2_Test_test_info_: rt
 
 pub unsafe fn start_GCStackTest_IteratePointersFindsParameterNesting2_Test_test_info_() {
     *GCStackTest_IteratePointersFindsParameterNesting2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f988);
-        string::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IteratePointersFindsParameterNesting2".as_ptr(),
@@ -1474,7 +1474,7 @@ pub unsafe fn start_GCStackTest_IteratePointersFindsParameterNesting2_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1599,7 +1599,7 @@ impl GCStackTest_IteratePointersFindsParameterNesting3_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -1612,7 +1612,7 @@ impl GCStackTest_IteratePointersFindsParameterNesting3_Test {
                             _of: std::marker::PhantomData,
                         },
                         229,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1635,11 +1635,11 @@ pub static GCStackTest_IteratePointersFindsParameterNesting3_Test_test_info_: rt
 
 pub unsafe fn start_GCStackTest_IteratePointersFindsParameterNesting3_Test_test_info_() {
     *GCStackTest_IteratePointersFindsParameterNesting3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c1f);
-        string::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IteratePointersFindsParameterNesting3".as_ptr(),
@@ -1649,7 +1649,7 @@ pub unsafe fn start_GCStackTest_IteratePointersFindsParameterNesting3_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1774,7 +1774,7 @@ impl GCStackTest_IteratePointersFindsParameterNesting4_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -1787,7 +1787,7 @@ impl GCStackTest_IteratePointersFindsParameterNesting4_Test {
                             _of: std::marker::PhantomData,
                         },
                         237,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1810,11 +1810,11 @@ pub static GCStackTest_IteratePointersFindsParameterNesting4_Test_test_info_: rt
 
 pub unsafe fn start_GCStackTest_IteratePointersFindsParameterNesting4_Test_test_info_() {
     *GCStackTest_IteratePointersFindsParameterNesting4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_090e);
-        string::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IteratePointersFindsParameterNesting4".as_ptr(),
@@ -1824,7 +1824,7 @@ pub unsafe fn start_GCStackTest_IteratePointersFindsParameterNesting4_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1949,7 +1949,7 @@ impl GCStackTest_IteratePointersFindsParameterNesting5_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -1962,7 +1962,7 @@ impl GCStackTest_IteratePointersFindsParameterNesting5_Test {
                             _of: std::marker::PhantomData,
                         },
                         245,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1985,11 +1985,11 @@ pub static GCStackTest_IteratePointersFindsParameterNesting5_Test_test_info_: rt
 
 pub unsafe fn start_GCStackTest_IteratePointersFindsParameterNesting5_Test_test_info_() {
     *GCStackTest_IteratePointersFindsParameterNesting5_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fcfd);
-        string::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IteratePointersFindsParameterNesting5".as_ptr(),
@@ -1999,7 +1999,7 @@ pub unsafe fn start_GCStackTest_IteratePointersFindsParameterNesting5_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2124,7 +2124,7 @@ impl GCStackTest_IteratePointersFindsParameterNesting6_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -2137,7 +2137,7 @@ impl GCStackTest_IteratePointersFindsParameterNesting6_Test {
                             _of: std::marker::PhantomData,
                         },
                         253,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2160,11 +2160,11 @@ pub static GCStackTest_IteratePointersFindsParameterNesting6_Test_test_info_: rt
 
 pub unsafe fn start_GCStackTest_IteratePointersFindsParameterNesting6_Test_test_info_() {
     *GCStackTest_IteratePointersFindsParameterNesting6_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1f1f);
-        string::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IteratePointersFindsParameterNesting6".as_ptr(),
@@ -2174,7 +2174,7 @@ pub unsafe fn start_GCStackTest_IteratePointersFindsParameterNesting6_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2299,7 +2299,7 @@ impl GCStackTest_IteratePointersFindsParameterNesting7_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -2312,7 +2312,7 @@ impl GCStackTest_IteratePointersFindsParameterNesting7_Test {
                             _of: std::marker::PhantomData,
                         },
                         261,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2335,11 +2335,11 @@ pub static GCStackTest_IteratePointersFindsParameterNesting7_Test_test_info_: rt
 
 pub unsafe fn start_GCStackTest_IteratePointersFindsParameterNesting7_Test_test_info_() {
     *GCStackTest_IteratePointersFindsParameterNesting7_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cd84);
-        string::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IteratePointersFindsParameterNesting7".as_ptr(),
@@ -2349,7 +2349,7 @@ pub unsafe fn start_GCStackTest_IteratePointersFindsParameterNesting7_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2477,7 +2477,7 @@ impl GCStackTest_IteratePointersFindsParameterNesting8_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -2490,7 +2490,7 @@ impl GCStackTest_IteratePointersFindsParameterNesting8_Test {
                             _of: std::marker::PhantomData,
                         },
                         271,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2513,11 +2513,11 @@ pub static GCStackTest_IteratePointersFindsParameterNesting8_Test_test_info_: rt
 
 pub unsafe fn start_GCStackTest_IteratePointersFindsParameterNesting8_Test_test_info_() {
     *GCStackTest_IteratePointersFindsParameterNesting8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c403);
-        string::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IteratePointersFindsParameterNesting8".as_ptr(),
@@ -2527,7 +2527,7 @@ pub unsafe fn start_GCStackTest_IteratePointersFindsParameterNesting8_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2639,7 +2639,7 @@ impl GCStackTest_IteratePointersFindsCalleeSavedRegisters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = Message::op_shl(
@@ -2661,7 +2661,7 @@ impl GCStackTest_IteratePointersFindsCalleeSavedRegisters_Test {
                             _of: std::marker::PhantomData,
                         },
                         377,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2692,7 +2692,7 @@ impl GCStackTest_IteratePointersFindsCalleeSavedRegisters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = Message::op_shl(
@@ -2714,7 +2714,7 @@ impl GCStackTest_IteratePointersFindsCalleeSavedRegisters_Test {
                             _of: std::marker::PhantomData,
                         },
                         377,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2745,7 +2745,7 @@ impl GCStackTest_IteratePointersFindsCalleeSavedRegisters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = Message::op_shl(
@@ -2767,7 +2767,7 @@ impl GCStackTest_IteratePointersFindsCalleeSavedRegisters_Test {
                             _of: std::marker::PhantomData,
                         },
                         377,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2798,7 +2798,7 @@ impl GCStackTest_IteratePointersFindsCalleeSavedRegisters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = Message::op_shl(
@@ -2820,7 +2820,7 @@ impl GCStackTest_IteratePointersFindsCalleeSavedRegisters_Test {
                             _of: std::marker::PhantomData,
                         },
                         377,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2851,7 +2851,7 @@ impl GCStackTest_IteratePointersFindsCalleeSavedRegisters_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = Message::op_shl(
@@ -2873,7 +2873,7 @@ impl GCStackTest_IteratePointersFindsCalleeSavedRegisters_Test {
                             _of: std::marker::PhantomData,
                         },
                         377,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2896,11 +2896,11 @@ pub static GCStackTest_IteratePointersFindsCalleeSavedRegisters_Test_test_info_:
 
 pub unsafe fn start_GCStackTest_IteratePointersFindsCalleeSavedRegisters_Test_test_info_() {
     *GCStackTest_IteratePointersFindsCalleeSavedRegisters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6583);
-        string::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IteratePointersFindsCalleeSavedRegisters".as_ptr(),
@@ -2910,7 +2910,7 @@ pub unsafe fn start_GCStackTest_IteratePointersFindsCalleeSavedRegisters_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3149,11 +3149,11 @@ pub static GCStackTest_StackAlignment_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_GCStackTest_StackAlignment_Test_test_info_() {
     *GCStackTest_StackAlignment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3671);
-        string::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StackAlignment".as_ptr(),
@@ -3163,7 +3163,7 @@ pub unsafe fn start_GCStackTest_StackAlignment_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stack-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

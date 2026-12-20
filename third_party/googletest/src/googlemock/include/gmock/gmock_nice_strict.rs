@@ -241,28 +241,25 @@ impl StrictMock<MockReducer> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct StrictMock_vtable<MockClass, T> {
+pub struct StrictMock_vtable<MockClass, T = unsafe fn(*mut StrictMock<MockClass>)> {
     pub destroy: unsafe fn(*mut StrictMock<MockClass>),
     pub delete: unsafe fn(*mut StrictMock<MockClass>),
     pub Run: T,
 }
 
-pub type testing_StrictMock_MockTask_vtable_b4bc2 = StrictMock_vtable<MockTask, unsafe fn(*mut StrictMock<MockTask>)>;
-
-pub static testing_StrictMock_MockTask_VTABLE_80f81: rt::Const<
-    (rt::VTable<testing_StrictMock_MockTask_vtable_b4bc2>,),
-> = rt::Const::new((rt::VTable {
-    offset_to_top: 0,
-    type_info: std::ptr::null(),
-    slots: testing_StrictMock_MockTask_vtable_b4bc2 {
-        destroy: StrictMock::<MockTask>::testing_dtor_e5574,
-        delete: |p0| unsafe {
-            StrictMock::<MockTask>::testing_dtor_e5574(p0);
-            rt::operator_delete(p0 as *mut rt::c_void);
+pub static testing_StrictMock_MockTask_VTABLE_80f81: rt::Const<(rt::VTable<StrictMock_vtable<MockTask>>,)> =
+    rt::Const::new((rt::VTable {
+        offset_to_top: 0,
+        type_info: std::ptr::null(),
+        slots: StrictMock_vtable::<MockTask, unsafe fn(*mut StrictMock<MockTask>)> {
+            destroy: StrictMock::<MockTask>::testing_dtor_e5574,
+            delete: |p0| unsafe {
+                StrictMock::<MockTask>::testing_dtor_e5574(p0);
+                rt::operator_delete(p0 as *mut rt::c_void);
+            },
+            Run: |p0| unsafe { MockTask::Run(p0 as *mut MockTask) },
         },
-        Run: |p0| unsafe { MockTask::Run(p0 as *mut MockTask) },
-    },
-},));
+    },));
 
 impl StrictMock<MockTask> {
     #[inline]
@@ -313,17 +310,15 @@ impl StrictMock<MockIdleTask> {
     }
 }
 
-pub type testing_StrictMock_MockTask_vtable_e9f5c = StrictMock_vtable<
-    crate::test_::unittests::libplatform::default_platform_unittest::MockTask,
-    unsafe fn(*mut StrictMock<crate::test_::unittests::libplatform::default_platform_unittest::MockTask>),
->;
-
-pub static testing_StrictMock_MockTask_VTABLE_fe0f1: rt::Const<
-    (rt::VTable<testing_StrictMock_MockTask_vtable_e9f5c>,),
-> = rt::Const::new((rt::VTable {
+pub static testing_StrictMock_MockTask_VTABLE_fe0f1: rt::Const<(
+    rt::VTable<StrictMock_vtable<crate::test_::unittests::libplatform::default_platform_unittest::MockTask>>,
+)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: testing_StrictMock_MockTask_vtable_e9f5c {
+    slots: StrictMock_vtable::<
+        crate::test_::unittests::libplatform::default_platform_unittest::MockTask,
+        unsafe fn(*mut StrictMock<crate::test_::unittests::libplatform::default_platform_unittest::MockTask>),
+    > {
         destroy:
             StrictMock::<crate::test_::unittests::libplatform::default_platform_unittest::MockTask>::testing_dtor_d3411,
         delete: |p0| unsafe {
@@ -365,14 +360,11 @@ impl StrictMock<crate::test_::unittests::libplatform::default_platform_unittest:
     }
 }
 
-pub type StrictMock_TestBackgroundTask_vtable =
-    StrictMock_vtable<TestBackgroundTask, unsafe fn(*mut StrictMock<TestBackgroundTask>)>;
-
-pub static StrictMock_TestBackgroundTask_VTABLE: rt::Const<(rt::VTable<StrictMock_TestBackgroundTask_vtable>,)> =
+pub static StrictMock_TestBackgroundTask_VTABLE: rt::Const<(rt::VTable<StrictMock_vtable<TestBackgroundTask>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: StrictMock_TestBackgroundTask_vtable {
+        slots: StrictMock_vtable::<TestBackgroundTask, unsafe fn(*mut StrictMock<TestBackgroundTask>)> {
             destroy: StrictMock::<TestBackgroundTask>::testing_dtor_a293e,
             delete: |p0| unsafe {
                 StrictMock::<TestBackgroundTask>::testing_dtor_a293e(p0);

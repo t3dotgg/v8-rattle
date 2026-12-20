@@ -115,7 +115,7 @@ use crate::lib::map::{
 use crate::lib::source_location::{
     __Cr_source_location___impl_value_2daee, __Cr_source_location___impl_value_60f21, source_location,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_map::{
     __Cr_op_eq_T_T_7a4cb, __Cr_op_eq_T_T_95895, __hash_map_const_iterator, __hash_map_iterator, unordered_map_i32_8315,
     unordered_map_i32_8649, unordered_map_i32_e97c, unordered_map_i32_i32,
@@ -503,7 +503,7 @@ impl V8InspectorImpl {
         state: StringView,
         client_trust_level: V8Inspector_ClientTrustLevel,
         pause_state: V8Inspector_SessionPauseState,
-    ) -> shared_ptr<V8InspectorSession, *mut V8InspectorSession> {
+    ) -> shared_ptr<V8InspectorSession> {
         let wrappedChannel = MakeGarbageCollected_ChannelWrapper_Channel_ptr_ref(
             CppHeap::GetAllocationHandle(Isolate::GetCppHeap((*this).m_isolate)),
             &raw mut channel,
@@ -527,19 +527,16 @@ impl V8InspectorImpl {
         client_trust_level: V8Inspector_ClientTrustLevel,
         pause_state: V8Inspector_SessionPauseState,
         embedder_state: *mut V8EmbedderState,
-    ) -> shared_ptr<V8InspectorSession, *mut V8InspectorSession> {
-        let mut session =
-            shared_ptr::<V8InspectorSessionImpl, *mut V8InspectorSessionImpl>::new_V8InspectorSessionImpl_0(
-                Self::connectImpl(
-                    this,
-                    contextGroupId,
-                    channel,
-                    state,
-                    client_trust_level,
-                    pause_state,
-                    &mut rt::scoped(V8EmbedderState::new_V8EmbedderState_ref(embedder_state)).0,
-                ),
-            );
+    ) -> shared_ptr<V8InspectorSession> {
+        let mut session = <shared_ptr<V8InspectorSessionImpl>>::new_V8InspectorSessionImpl_0(Self::connectImpl(
+            this,
+            contextGroupId,
+            channel,
+            state,
+            client_trust_level,
+            pause_state,
+            &mut rt::scoped(V8EmbedderState::new_V8EmbedderState_ref(embedder_state)).0,
+        ));
         let _session = rt::guard(&raw mut session);
         // TODO(crbug.com/40071155): Move to V8InspectorSessionImpl::create once the
         // unique_ptr version is no longer required.
@@ -547,9 +544,7 @@ impl V8InspectorImpl {
             session.op_arrow(),
             weak_ptr::<V8InspectorSessionImpl>::new_T_1172(session),
         );
-        shared_ptr::<V8InspectorSession, *mut V8InspectorSession>::__Cr_new_T_418_2498b::<V8InspectorSessionImpl>(
-            &raw mut session,
-        )
+        <shared_ptr<V8InspectorSession>>::__Cr_new_T_418_2498b::<V8InspectorSessionImpl>(&raw mut session)
     }
 
     pub unsafe fn connectImpl(
@@ -563,7 +558,7 @@ impl V8InspectorImpl {
     ) -> *mut V8InspectorSessionImpl {
         (*this).m_lastSessionId = (*this).m_lastSessionId.wrapping_add(1);
         let sessionId = (*this).m_lastSessionId;
-        let mut debuggerBarrier = shared_ptr::<V8DebuggerBarrier, *mut V8DebuggerBarrier>::__Cr_new_2f63b();
+        let mut debuggerBarrier = <shared_ptr<V8DebuggerBarrier>>::__Cr_new_2f63b();
         let _debuggerBarrier = rt::guard(&raw mut debuggerBarrier);
         if pause_state == V8Inspector::kWaitingForDebugger {
             let it = unordered_map_i32_weak_ptr_V8DebuggerBarrier::__Cr_find_i32_ref_9cb8f(
@@ -577,12 +572,12 @@ impl V8InspectorImpl {
                 // Note this will be empty in case a pre-existent barrier is already
                 // released. This is by design, as a released throttle is no longer
                 // efficient.
-                shared_ptr::<V8DebuggerBarrier, *mut V8DebuggerBarrier>::__Cr_op_assign_T_9eac1(
+                <shared_ptr<V8DebuggerBarrier>>::__Cr_op_assign_T_9eac1(
                     &raw mut debuggerBarrier,
                     &mut rt::scoped(weak_ptr::<V8DebuggerBarrier>::lock(&raw const (*it.op_arrow()).second)).0,
                 );
             } else {
-                shared_ptr::<V8DebuggerBarrier, *mut V8DebuggerBarrier>::__Cr_op_assign_T_9eac1(
+                <shared_ptr<V8DebuggerBarrier>>::__Cr_op_assign_T_9eac1(
                     &raw mut debuggerBarrier,
                     &mut rt::scoped(make_shared_9805((*this).m_client, contextGroupId)).0,
                 );
@@ -600,7 +595,7 @@ impl V8InspectorImpl {
             channel,
             state,
             client_trust_level,
-            shared_ptr::<V8DebuggerBarrier, *mut V8DebuggerBarrier>::__Cr_new_T_8c1f9(&raw mut debuggerBarrier),
+            <shared_ptr<V8DebuggerBarrier>>::__Cr_new_T_8c1f9(&raw mut debuggerBarrier),
             &mut rt::scoped(V8EmbedderState::new_V8EmbedderState_ref(embedder_state)).0,
         );
         *map_i32_V8InspectorSessionImpl_ptr::__Cr_op_index_i32_ref_77987(
@@ -629,15 +624,9 @@ impl V8InspectorImpl {
         }
     }
 
-    pub unsafe fn getContext_i32(
-        this: *const Self,
-        groupId: i32,
-        contextId: i32,
-    ) -> shared_ptr<InspectedContext, *mut InspectedContext> {
+    pub unsafe fn getContext_i32(this: *const Self, groupId: i32, contextId: i32) -> shared_ptr<InspectedContext> {
         if groupId == 0 || contextId == 0 {
-            return shared_ptr::<InspectedContext, *mut InspectedContext>::__Cr_new_mutrtcvoid_870db(
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            return <shared_ptr<InspectedContext>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>());
         }
         let contextGroupIt =
             unordered_map_i32_e97c::__Cr_find_i32_ref_const_65ce9(&raw const (*this).m_contexts, &raw const groupId);
@@ -645,26 +634,22 @@ impl V8InspectorImpl {
             contextGroupIt,
             unordered_map_i32_e97c::end_const(&raw const (*this).m_contexts),
         ) {
-            return shared_ptr::<InspectedContext, *mut InspectedContext>::__Cr_new_mutrtcvoid_870db(
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            return <shared_ptr<InspectedContext>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>());
         }
         let contextIt = unordered_map_i32_shared_ptr_InspectedContext::__Cr_find_i32_ref_9cb8f(
             (*contextGroupIt.op_arrow()).second.op_arrow(),
             &raw const contextId,
         );
-        if __Cr_op_eq_T_T_95895::<i32, shared_ptr<InspectedContext, *mut InspectedContext>>(
+        if __Cr_op_eq_T_T_95895::<i32, shared_ptr<InspectedContext>>(
             contextIt,
             unordered_map_i32_shared_ptr_InspectedContext::end((*contextGroupIt.op_arrow()).second.op_arrow()),
         ) {
-            return shared_ptr::<InspectedContext, *mut InspectedContext>::__Cr_new_mutrtcvoid_870db(
-                std::ptr::null_mut::<rt::c_void>(),
-            );
+            return <shared_ptr<InspectedContext>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>());
         }
-        shared_ptr::<InspectedContext, *mut InspectedContext>::__Cr_new_T_d58d3((*contextIt.op_arrow()).second)
+        <shared_ptr<InspectedContext>>::__Cr_new_T_d58d3((*contextIt.op_arrow()).second)
     }
 
-    pub unsafe fn getContext(this: *const Self, contextId: i32) -> shared_ptr<InspectedContext, *mut InspectedContext> {
+    pub unsafe fn getContext(this: *const Self, contextId: i32) -> shared_ptr<InspectedContext> {
         Self::getContext_i32(this, Self::contextGroupId(this, contextId), contextId)
     }
 
@@ -735,7 +720,7 @@ impl V8InspectorImpl {
             }
         }
         let contextById = &raw const (*contextIt.op_arrow()).second;
-        shared_ptr::<InspectedContext, *mut InspectedContext>::reset_InspectedContext_0(
+        <shared_ptr<InspectedContext>>::reset_InspectedContext_0(
             unordered_map_i32_shared_ptr_InspectedContext::__Cr_op_index_i32_ref_40bc1(
                 (*contextById).op_deref(),
                 &raw const contextId,
@@ -818,7 +803,7 @@ impl V8InspectorImpl {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct V8InspectorImpl_contextCollected_Lambda {
-    pub inspectedContext: *mut shared_ptr<InspectedContext, *mut InspectedContext>,
+    pub inspectedContext: *mut shared_ptr<InspectedContext>,
 }
 
 impl V8InspectorImpl_contextCollected_Lambda {
@@ -851,7 +836,7 @@ impl V8InspectorImpl {
             let range_1 = (*contextsIt.op_arrow()).second.op_deref();
             let mut begin_1 = unordered_map_i32_shared_ptr_InspectedContext::begin(range_1);
             let end_1 = unordered_map_i32_shared_ptr_InspectedContext::end(range_1);
-            while !__Cr_op_eq_T_T_95895::<i32, shared_ptr<InspectedContext, *mut InspectedContext>>(begin_1, end_1) {
+            while !__Cr_op_eq_T_T_95895::<i32, shared_ptr<InspectedContext>>(begin_1, end_1) {
                 let map_entry = begin_1.op_deref() as *const pair_const_i32_6dc7;
                 map_pair_isize_isize_i32::erase_pair_isize_isize_ref(
                     &raw mut (*this).m_uniqueIdToContextId,
@@ -1161,7 +1146,7 @@ impl V8InspectorImpl {
         let range_1 = (*it.op_arrow()).second.op_deref();
         let mut begin_1 = unordered_map_i32_shared_ptr_InspectedContext::begin(range_1);
         let end_1 = unordered_map_i32_shared_ptr_InspectedContext::end(range_1);
-        while !__Cr_op_eq_T_T_95895::<i32, shared_ptr<InspectedContext, *mut InspectedContext>>(begin_1, end_1) {
+        while !__Cr_op_eq_T_T_95895::<i32, shared_ptr<InspectedContext>>(begin_1, end_1) {
             let contextIt = begin_1.op_deref();
             vector_i32::__Cr_push_back_T_7444b(&raw mut ids, (*contextIt).first);
             __hash_map_iterator::<__hash_iterator_4d51>::op_inc(&raw mut begin_1);
@@ -1180,7 +1165,7 @@ impl V8InspectorImpl {
                 (*it.op_arrow()).second.op_arrow(),
                 contextId,
             );
-            if !__Cr_op_eq_T_T_95895::<i32, shared_ptr<InspectedContext, *mut InspectedContext>>(
+            if !__Cr_op_eq_T_T_95895::<i32, shared_ptr<InspectedContext>>(
                 contextIt,
                 unordered_map_i32_shared_ptr_InspectedContext::end((*it.op_arrow()).second.op_arrow()),
             ) {
@@ -1265,10 +1250,7 @@ impl V8InspectorImpl_EvaluateScope {
     pub unsafe fn ctor(this: *mut Self, scope: *const InjectedScript_Scope) {
         (*this).m_scope = scope;
         (*this).m_isolate = V8InspectorImpl::isolate(InjectedScript_Scope::inspector(scope));
-        (*this).m_cancelToken = shared_ptr::<
-            V8InspectorImpl_EvaluateScope_CancelToken,
-            *mut V8InspectorImpl_EvaluateScope_CancelToken,
-        >::__Cr_new_2f63b();
+        (*this).m_cancelToken = <shared_ptr<V8InspectorImpl_EvaluateScope_CancelToken>>::__Cr_new_2f63b();
     }
 }
 
@@ -1300,9 +1282,7 @@ impl V8InspectorImpl_EvaluateScope {
             (*(*this).m_cancelToken.op_arrow()).m_canceled = true;
             Isolate::CancelTerminateExecution((*this).m_isolate);
         }
-        shared_ptr::<V8InspectorImpl_EvaluateScope_CancelToken, *mut V8InspectorImpl_EvaluateScope_CancelToken>::dtor(
-            &raw mut (*this).m_cancelToken,
-        );
+        <shared_ptr<V8InspectorImpl_EvaluateScope_CancelToken>>::dtor(&raw mut (*this).m_cancelToken);
     }
 }
 
@@ -1311,7 +1291,7 @@ impl V8InspectorImpl_EvaluateScope {
 pub struct V8InspectorImpl_EvaluateScope_TerminateTask {
     pub base: Task,
     pub m_isolate: *mut Isolate,
-    pub m_token: shared_ptr<V8InspectorImpl_EvaluateScope_CancelToken, *mut V8InspectorImpl_EvaluateScope_CancelToken>,
+    pub m_token: shared_ptr<V8InspectorImpl_EvaluateScope_CancelToken>,
 }
 
 #[repr(C)]
@@ -1341,28 +1321,17 @@ impl V8InspectorImpl_EvaluateScope_TerminateTask {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const V8InspectorImpl_EvaluateScope_TerminateTask_VTABLE.0.0.slots as *const rt::Table;
-        shared_ptr::<V8InspectorImpl_EvaluateScope_CancelToken, *mut V8InspectorImpl_EvaluateScope_CancelToken>::dtor(
-            &raw mut (*this).m_token,
-        );
+        <shared_ptr<V8InspectorImpl_EvaluateScope_CancelToken>>::dtor(&raw mut (*this).m_token);
         Task::dtor(this as *mut Task);
     }
 
     #[inline]
-    pub unsafe fn new(
-        isolate: *mut Isolate,
-        mut token: shared_ptr<
-            V8InspectorImpl_EvaluateScope_CancelToken,
-            *mut V8InspectorImpl_EvaluateScope_CancelToken,
-        >,
-    ) -> Self {
+    pub unsafe fn new(isolate: *mut Isolate, mut token: shared_ptr<V8InspectorImpl_EvaluateScope_CancelToken>) -> Self {
         let _token = rt::guard(&raw mut token);
         let mut this = Self {
             base: Task::new(),
             m_isolate: isolate,
-            m_token: shared_ptr::<
-                V8InspectorImpl_EvaluateScope_CancelToken,
-                *mut V8InspectorImpl_EvaluateScope_CancelToken,
-            >::__Cr_new_T_8c1f9(&raw mut token),
+            m_token: <shared_ptr<V8InspectorImpl_EvaluateScope_CancelToken>>::__Cr_new_T_8c1f9(&raw mut token),
         };
         this.base.vptr = &raw const V8InspectorImpl_EvaluateScope_TerminateTask_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -1384,8 +1353,8 @@ impl V8InspectorImpl_EvaluateScope {
     pub unsafe fn setTimeout(ret: *mut DispatchResponse, this: *mut Self, timeout: f64) {
         if Isolate::IsExecutionTerminating((*this).m_isolate) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -1394,7 +1363,10 @@ impl V8InspectorImpl_EvaluateScope {
             as *mut V8InspectorImpl_EvaluateScope_CancelToken;
         *p_2 = rt::zeroed!(V8InspectorImpl_EvaluateScope_CancelToken);
         V8InspectorImpl_EvaluateScope_CancelToken::ctor(p_2);
-        shared_ptr::<V8InspectorImpl_EvaluateScope_CancelToken, *mut V8InspectorImpl_EvaluateScope_CancelToken>::reset_CancelToken_0(&raw mut (*this).m_cancelToken, p_2);
+        <shared_ptr<V8InspectorImpl_EvaluateScope_CancelToken>>::reset_CancelToken_0(
+            &raw mut (*this).m_cancelToken,
+            p_2,
+        );
         Platform::PostDelayedTaskOnWorkerThread(
             GetCurrentPlatform(),
             task_priority::kUserVisible,
@@ -1611,7 +1583,7 @@ pub struct V8InspectorImpl_vtable {
         StringView,
         V8Inspector_ClientTrustLevel,
         V8Inspector_SessionPauseState,
-    ) -> shared_ptr<V8InspectorSession, *mut V8InspectorSession>,
+    ) -> shared_ptr<V8InspectorSession>,
     pub connectShared_2: unsafe fn(
         *mut V8InspectorImpl,
         i32,
@@ -1620,7 +1592,7 @@ pub struct V8InspectorImpl_vtable {
         V8Inspector_ClientTrustLevel,
         V8Inspector_SessionPauseState,
         *mut V8EmbedderState,
-    ) -> shared_ptr<V8InspectorSession, *mut V8InspectorSession>,
+    ) -> shared_ptr<V8InspectorSession>,
     pub createStackTrace: unsafe fn(*mut V8InspectorImpl, usize) -> unique_ptr_V8StackTrace,
     pub captureStackTrace: unsafe fn(*mut V8InspectorImpl, bool) -> unique_ptr_V8StackTrace,
 }
@@ -1709,8 +1681,7 @@ impl V8InspectorImpl {
 pub struct V8InspectorImpl_EvaluateScope {
     pub m_scope: *const InjectedScript_Scope,
     pub m_isolate: *mut Isolate,
-    pub m_cancelToken:
-        shared_ptr<V8InspectorImpl_EvaluateScope_CancelToken, *mut V8InspectorImpl_EvaluateScope_CancelToken>,
+    pub m_cancelToken: shared_ptr<V8InspectorImpl_EvaluateScope_CancelToken>,
 }
 
 impl rt::Destroy for V8InspectorImpl_EvaluateScope {

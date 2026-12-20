@@ -18,68 +18,65 @@ use crate::include::v8_platform::{
     ScopedBoostablePriority, Task, TracingController, TracingController_TraceStateObserver, VirtualAddressSpace,
     VirtualAddressSpace_vtable,
 };
-use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_WaitState_0, __atomic_base_bool_0,
-};
+use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, atomic_u32, atomic_usize};
 use crate::lib::__functional::function::__Cr_function_fn_d0930;
 use crate::lib::__functional::operations::__Cr_less_755af;
 use crate::lib::__hash_table::{
-    __Cr___bucket_list_deallocator_1fa3d, __Cr___bucket_list_deallocator_7690f, __bucket_list_deallocator_0820,
-    __bucket_list_deallocator_0932, __bucket_list_deallocator_1612, __bucket_list_deallocator_287b,
-    __bucket_list_deallocator_29b2, __bucket_list_deallocator_3929, __bucket_list_deallocator_3c9e,
-    __bucket_list_deallocator_4a10, __bucket_list_deallocator_6f60, __bucket_list_deallocator_7b59,
-    __bucket_list_deallocator_83c1, __bucket_list_deallocator_89fc, __bucket_list_deallocator_9073,
-    __bucket_list_deallocator_a69a, __bucket_list_deallocator_abf2, __bucket_list_deallocator_b206,
-    __bucket_list_deallocator_b6cf, __bucket_list_deallocator_b972, __bucket_list_deallocator_beda,
-    __bucket_list_deallocator_c1eb, __bucket_list_deallocator_c614, __bucket_list_deallocator_cd25,
-    __bucket_list_deallocator_eaa5, __bucket_list_deallocator_f609, __bucket_list_deallocator_fa99,
-    __bucket_list_deallocator_fb24, __bucket_list_deallocator_fde4, __hash_node, __hash_node_08ec, __hash_node_0dda,
-    __hash_node_18d6, __hash_node_3016, __hash_node_3a4c, __hash_node_425e, __hash_node_459f, __hash_node_4e92,
-    __hash_node_54df, __hash_node_590e, __hash_node_5bed, __hash_node_5cec, __hash_node_5ff8, __hash_node_6bfd,
-    __hash_node_7495, __hash_node_7511, __hash_node_7615, __hash_node_9506, __hash_node_9648, __hash_node_98e3,
-    __hash_node_b13c, __hash_node_base, __hash_node_base_5dc5, __hash_node_base_7968,
+    __Cr___bucket_list_deallocator_1fa3d, __Cr___bucket_list_deallocator_7690f, __bucket_list_deallocator_0095,
+    __bucket_list_deallocator_0820, __bucket_list_deallocator_0932, __bucket_list_deallocator_1612,
+    __bucket_list_deallocator_287b, __bucket_list_deallocator_29b2, __bucket_list_deallocator_3929,
+    __bucket_list_deallocator_3c9e, __bucket_list_deallocator_4a10, __bucket_list_deallocator_6f60,
+    __bucket_list_deallocator_7b59, __bucket_list_deallocator_83c1, __bucket_list_deallocator_89fc,
+    __bucket_list_deallocator_abf2, __bucket_list_deallocator_b206, __bucket_list_deallocator_b972,
+    __bucket_list_deallocator_beda, __bucket_list_deallocator_c1eb, __bucket_list_deallocator_c614,
+    __bucket_list_deallocator_eaa5, __bucket_list_deallocator_f609, __bucket_list_deallocator_fde4, __hash_node,
+    __hash_node_08ec, __hash_node_18d6, __hash_node_3a4c, __hash_node_425e, __hash_node_4e92, __hash_node_54df,
+    __hash_node_5bed, __hash_node_5cec, __hash_node_6bfd, __hash_node_7511, __hash_node_7615, __hash_node_9506,
+    __hash_node_9648, __hash_node_98e3, __hash_node_b13c, __hash_node_base, __hash_node_base_0efd,
+    __hash_node_base_5dc5, __hash_node_base_5e66, __hash_node_base_5ed9, __hash_node_base_779f, __hash_node_base_7968,
     __hash_node_base___hash_node_i32_ptr_void_ptr_ptr, __hash_node_base___hash_node_i32_void_ptr_ptr,
-    __hash_node_base___hash_node_isize_void_ptr_ptr, __hash_node_base___hash_node_string_void_ptr_ptr,
-    __hash_node_base___hash_node_u32_void_ptr_ptr, __hash_node_base___hash_node_usize_void_ptr_ptr,
-    __hash_node_base_a077, __hash_node_base_f4a0, __hash_node_bd3b, __hash_node_c957, __hash_node_d24d,
-    __hash_node_d669, __hash_node_destructor, __hash_node_e3c2, __hash_node_f514,
+    __hash_node_base___hash_node_isize_void_ptr_ptr, __hash_node_base___hash_node_u32_void_ptr_ptr,
+    __hash_node_base___hash_node_usize_void_ptr_ptr, __hash_node_base_a077, __hash_node_base_db03,
+    __hash_node_base_f4a0, __hash_node_base_fafc, __hash_node_bd3b, __hash_node_c957, __hash_node_d24d,
+    __hash_node_d669, __hash_node_destructor, __hash_node_e3c2, __hash_node_f514, __hash_node_string_void_ptr,
 };
 use crate::lib::__memory::allocator::{
-    allocator, allocator_3ee4, allocator_5811, allocator_67ed, allocator_88ad, allocator_954f, allocator_9b4d,
-    allocator___hash_node_i32_ptr_void_ptr, allocator___hash_node_i32_void_ptr, allocator___hash_node_isize_void_ptr,
-    allocator___hash_node_string_void_ptr, allocator___hash_node_u32_void_ptr, allocator___hash_node_usize_void_ptr,
-    allocator___hash_node_void_ptr_void_ptr, allocator___tree_node_Region_ptr_void_ptr,
-    allocator___tree_node_f32_void_ptr, allocator___tree_node_f64_void_ptr, allocator___tree_node_i16_void_ptr,
-    allocator___tree_node_i32_void_ptr, allocator___tree_node_i64_void_ptr, allocator___tree_node_i8_void_ptr,
-    allocator___tree_node_isize_void_ptr, allocator___tree_node_string_void_ptr, allocator___tree_node_u16_void_ptr,
-    allocator___tree_node_u32_void_ptr, allocator___tree_node_u64_void_ptr, allocator___tree_node_u8_void_ptr,
-    allocator___tree_node_usize_void_ptr, allocator___tree_node_void_ptr_void_ptr, allocator_adf0, allocator_ae49,
-    allocator_ce6d, allocator_pair_usize_usize,
+    allocator, allocator_0548, allocator_0e5e, allocator_2146, allocator_28b7, allocator_37d1, allocator_3ee4,
+    allocator_56ca, allocator_5811, allocator_5c83, allocator_67ed, allocator_88ad, allocator_9476, allocator_954f,
+    allocator_9b15, allocator_9b4d, allocator_9f89, allocator___hash_node_i32_ptr_void_ptr,
+    allocator___hash_node_i32_void_ptr, allocator___hash_node_isize_void_ptr, allocator___hash_node_u32_void_ptr,
+    allocator___hash_node_usize_void_ptr, allocator___hash_node_void_ptr_void_ptr,
+    allocator___tree_node_Region_ptr_void_ptr, allocator___tree_node_f64_void_ptr, allocator___tree_node_i64_void_ptr,
+    allocator___tree_node_isize_void_ptr, allocator___tree_node_u64_void_ptr, allocator___tree_node_usize_void_ptr,
+    allocator___tree_node_void_ptr_void_ptr, allocator_a10f, allocator_adf0, allocator_ae49, allocator_c820,
+    allocator_ce6d, allocator_d23a, allocator_dcd4, allocator_ef50, allocator_pair_usize_usize,
 };
-use crate::lib::__memory::allocator_destructor::__allocator_destructor;
+use crate::lib::__memory::allocator_destructor::{__allocator_destructor, __allocator_destructor_allocator_string};
 use crate::lib::__memory::destruct_n::__destruct_n;
 use crate::lib::__memory::shared_count::__shared_count;
 use crate::lib::__memory::shared_ptr::{shared_ptr, weak_ptr};
 use crate::lib::__memory::unique_temporary_buffer::{__temporary_buffer_deleter, __temporary_buffer_deleter_pair_usize_i32};
 use crate::lib::__tree::{
-    __Cr___tree_node_51565, __Cr___tree_node_c55ed, __tree_2d39___tree_deleter, __tree_32b9___tree_deleter,
-    __tree_9077___tree_deleter, __tree___tree_deleter, __tree_b4ae___tree_deleter, __tree_f4a3___tree_deleter,
-    __tree_i32_less_i32_allocator_i32___tree_deleter, __tree_node_0184, __tree_node_1f21, __tree_node_2ade,
-    __tree_node_2f8d, __tree_node_5714, __tree_node_60e9, __tree_node_6122, __tree_node_84b9,
-    __tree_node___value_type_f64_u32_void_ptr, __tree_node___value_type_i32_i32_void_ptr,
-    __tree_node___value_type_i32_string_void_ptr, __tree_node___value_type_i32_u32_void_ptr,
-    __tree_node___value_type_i32_usize_void_ptr, __tree_node___value_type_string_i32_void_ptr,
-    __tree_node___value_type_u32_bool_void_ptr, __tree_node___value_type_u32_i32_void_ptr,
-    __tree_node___value_type_u32_string_void_ptr, __tree_node___value_type_u32_u32_void_ptr,
+    __Cr___tree_node_51565, __Cr___tree_node_c55ed, __tree_2d39___tree_deleter, __tree_9077___tree_deleter,
+    __tree___tree_deleter, __tree_i32_less_i32_allocator_i32___tree_deleter, __tree_node_0184, __tree_node_2f8d,
+    __tree_node_5714, __tree_node_84b9, __tree_node___value_type_f64_u32_void_ptr,
+    __tree_node___value_type_i32_i32_void_ptr, __tree_node___value_type_i32_u32_void_ptr,
+    __tree_node___value_type_i32_usize_void_ptr, __tree_node___value_type_u32_bool_void_ptr,
+    __tree_node___value_type_u32_i32_void_ptr, __tree_node___value_type_u32_u32_void_ptr,
     __tree_node___value_type_u8_u8_void_ptr, __tree_node___value_type_usize_bool_void_ptr,
     __tree_node___value_type_usize_i32_void_ptr, __tree_node___value_type_usize_u32_void_ptr, __tree_node_a66a,
-    __tree_node_baff, __tree_node_c255, __tree_node_d3eb, __tree_node_destructor, __tree_node_f348,
-    __tree_node_string_view_void_ptr, __tree_string_f36e___tree_deleter,
-    __tree_u16_less_u16_allocator_u16___tree_deleter, __tree_usize_less_usize_allocator_usize___tree_deleter,
+    __tree_node_c255, __tree_node_d3eb, __tree_node_destructor, __tree_node_destructor_4aa8,
+    __tree_node_destructor_4b8f, __tree_node_destructor_7eb3, __tree_node_destructor_8489, __tree_node_destructor_c7c3,
+    __tree_node_destructor_cd4c, __tree_node_destructor_ec89, __tree_node_string_view_void_ptr,
+    __tree_node_string_void_ptr, __tree_u16_less_u16_allocator_u16___tree_deleter,
+    __tree_usize_less_usize_allocator_usize___tree_deleter,
 };
 use crate::lib::__utility::pair::{
-    pair, pair_const_pair_i32_i32_i32, pair_const_pair_isize_isize_i32, pair_const_pair_usize_usize_bool,
-    pair_const_pair_usize_usize_u32, pair_const_string_pair_usize_usize, pair_const_string_view_i32,
+    pair, pair_const_i32_string, pair_const_pair_i32_i32_i32, pair_const_pair_isize_isize_i32,
+    pair_const_pair_usize_usize_bool, pair_const_pair_usize_usize_u32, pair_const_string_4bbf, pair_const_string_9b1d,
+    pair_const_string_TimeTicks, pair_const_string_bool, pair_const_string_const_string, pair_const_string_f64,
+    pair_const_string_i32, pair_const_string_map_string_usize, pair_const_string_pair_usize_usize,
+    pair_const_string_usize, pair_const_string_view_i32, pair_const_u32_string, pair_const_usize_string,
     pair_span_const_u8_span_const_u8,
 };
 use crate::lib::__utility::private_constructor_tag::__private_constructor_tag;
@@ -87,24 +84,31 @@ use crate::lib::__utility::swap::{__Cr_swap_T_T_41_18827, __Cr_swap_T_T_41_4e003
 use crate::lib::__vector::vector::{
     __Cr_vector_a38e9, vector_ElementOfImplCorpusType, vector_JsType, vector_MemoryRegion, vector_i32, vector_u16,
 };
-use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::array::{__Cr_array_b7f31, array_string_3};
 use crate::lib::fstream::ofstream;
 use crate::lib::map::{__map_value_compare, map_string_i32};
 use crate::lib::set::set_i32;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::tuple::{__Cr_tuple_273e7, __Cr_tuple_39ed7};
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
 use crate::opaque::{
-    LogMessage_LogMessageData, SharedFlagTag, __hash_value_type, __hash_value_type_pair_i32_i32_i32, __value_type,
-    __value_type_pair_isize_isize_i32, __value_type_pair_usize_usize_bool, __value_type_pair_usize_usize_u32,
-    __value_type_string_pair_usize_usize, __value_type_string_view_i32,
+    LogMessage_LogMessageData, SharedFlagTag, __hash_value_type, __hash_value_type_pair_i32_i32_i32,
+    __hash_value_type_string_bool, __hash_value_type_string_f64, __hash_value_type_string_i32,
+    __hash_value_type_string_string, __hash_value_type_string_usize, __hash_value_type_usize_string, __value_type,
+    __value_type_const_string_const_string, __value_type_i32_string, __value_type_pair_isize_isize_i32,
+    __value_type_pair_usize_usize_bool, __value_type_pair_usize_usize_u32, __value_type_string_TimeTicks,
+    __value_type_string_i32, __value_type_string_map_string_usize, __value_type_string_pair_usize_usize,
+    __value_type_string_unique_ptr_SyncPointState, __value_type_string_unique_ptr_vector_i32,
+    __value_type_string_usize, __value_type_string_view_i32, __value_type_u32_string,
 };
 use crate::src::base::address_region::AddressRegion;
 use crate::src::base::bounded_page_allocator::BoundedPageAllocator;
 use crate::src::base::emulated_virtual_address_subspace::EmulatedVirtualAddressSubspace;
+use crate::src::base::flags::Flags;
 use crate::src::base::free_deleter::FreeDeleter;
 use crate::src::base::page_allocator::{SharedMemory, SharedMemoryMapping, SharedMemoryMapping_vtable, SharedMemory_vtable};
 use crate::src::base::platform::mutex::Mutex;
@@ -114,19 +118,20 @@ use crate::src::base::synchronization_point_support::SynchronizationPointSupport
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::base::virtual_address_space_page_allocator::VirtualAddressSpacePageAllocator;
 use crate::src::common::globals::WasmCodePointer;
-use crate::third_party::abseil_cpp::absl::container::inlined_vector::Payloads;
+use crate::third_party::abseil_cpp::absl::container::inlined_vector::InlinedVector;
+use crate::third_party::abseil_cpp::absl::status::internal::status_internal::Payload;
 use crate::third_party::abseil_cpp::absl::status::status::Status;
 use crate::third_party::abseil_cpp::absl::status::status_builder::StatusBuilder_Rep;
 #[cfg(feature = "benchmarks")]
-use crate::lib::__memory::allocator::allocator_e322;
+use crate::lib::__memory::allocator::{allocator_2dd9, allocator_c034, allocator_e322};
 #[cfg(feature = "benchmarks")]
-use crate::lib::__tree::{__tree_b5b3___tree_deleter, __tree_node_3459, __tree_node_8d61, __tree_node_d867};
+use crate::lib::__tree::{__tree_b5b3___tree_deleter, __tree_node_d867};
 #[cfg(feature = "benchmarks")]
-use crate::lib::__utility::pair::pair_6126;
+use crate::lib::__utility::pair::{pair_6126, pair_const_string_Counter, pair_const_string_CounterStat};
 #[cfg(feature = "benchmarks")]
 use crate::lib::tuple::tuple_1a69;
 #[cfg(feature = "benchmarks")]
-use crate::opaque::__value_type_d5ee;
+use crate::opaque::{__value_type_d5ee, __value_type_string_Counter, __value_type_string_CounterStat};
 #[cfg(feature = "benchmarks")]
 use crate::test_::benchmarks::cpp::bindings::{
     ManagedBindings_AccessorReturningSmi_Benchmark, ManagedBindings_AccessorReturningWrapper_Benchmark,
@@ -149,13 +154,25 @@ use crate::third_party::google_benchmark_chrome::src::src::benchmark_runner::Thr
 #[cfg(feature = "benchmarks")]
 use crate::third_party::google_benchmark_chrome::src::src::thread_manager::ThreadManager;
 #[cfg(feature = "builtins")]
-use crate::lib::__hash_table::{__bucket_list_deallocator_073a, __hash_node_e5e0};
+use crate::lib::__hash_table::__hash_node_base_df3f;
+#[cfg(feature = "builtins")]
+use crate::lib::__memory::allocator::allocator_9bfc;
+#[cfg(feature = "builtins")]
+use crate::lib::__utility::pair::pair_const_string_757d;
+#[cfg(feature = "builtins")]
+use crate::opaque::__hash_value_type_string_67a5;
 #[cfg(feature = "builtins")]
 use crate::src::builtins::torque_runtime::Handler;
 #[cfg(feature = "cctest")]
-use crate::lib::__hash_table::{__bucket_list_deallocator_1b41, __hash_node_4061};
+use crate::lib::__hash_table::__hash_node_base_fbd4;
 #[cfg(feature = "cctest")]
-use crate::lib::__tree::{__tree_node_0b6a, __tree_node_5fd7, __tree_node_98ed};
+use crate::lib::__memory::allocator::{allocator_0ea3, allocator_ba38};
+#[cfg(feature = "cctest")]
+use crate::lib::__tree::__tree_node_5fd7;
+#[cfg(feature = "cctest")]
+use crate::lib::__utility::pair::{pair_const_string_CcTest_ptr, pair_const_string_SymbolInfo};
+#[cfg(feature = "cctest")]
+use crate::opaque::{__value_type_string_CcTest_ptr, __value_type_string_SymbolInfo};
 #[cfg(feature = "cctest")]
 use crate::test_::cctest::cctest::{ApiTestFuzzer, InitializedHandleScopeImpl, TestPlatform};
 #[cfg(feature = "cctest")]
@@ -312,21 +329,21 @@ use crate::experimental::redline::mutators::mutators::{
 use crate::experimental::redline::mutators::probing::ProbingMutator;
 #[cfg(feature = "redline")]
 use crate::lib::__hash_table::{
-    __bucket_list_deallocator_2f14, __hash_node_2135, __hash_node_base_022f, __hash_node_base_04d4,
-    __hash_node_base_95dd, __hash_node_base_b30a,
+    __hash_node_base_022f, __hash_node_base_04d4, __hash_node_base_7f0f, __hash_node_base_95dd, __hash_node_base_b30a,
 };
 #[cfg(feature = "redline")]
 use crate::lib::__memory::allocator::{
     allocator_2a07, allocator_2a65, allocator_2a91, allocator_4725, allocator_5b20, allocator_6a3b, allocator_a2b0,
+    allocator_e372, allocator_e982,
 };
 #[cfg(feature = "redline")]
 use crate::lib::__memory::unique_temporary_buffer::__temporary_buffer_deleter_pair_Slot_Statement_ptr;
 #[cfg(feature = "redline")]
-use crate::lib::__tree::{__tree_node_2050, __tree_node_87f1};
+use crate::lib::__tree::__tree_node_87f1;
 #[cfg(feature = "redline")]
 use crate::lib::__utility::pair::{
     __Cr_pair_const_string_Entry_2a43b, __Cr_pair_const_string_Entry_90ce0, __Cr_pair_const_string_Entry_cdd78,
-    pair_const_string_view_BindingInfo,
+    pair_const_string_Action, pair_const_string_vector_Hit, pair_const_string_view_BindingInfo,
 };
 #[cfg(feature = "redline")]
 use crate::lib::__vector::vector::{__Cr_vector_Statement_ptr_35b77, vector_ArgSpec};
@@ -335,25 +352,27 @@ use crate::lib::tuple::{tuple_96ed, tuple_b298};
 #[cfg(feature = "redline")]
 use crate::opaque::{
     __Cr___value_type_string_Entry_88e92, __Cr___value_type_string_Entry_94c25, __Cr___value_type_string_Entry_b9584,
-    __hash_value_type_string_view_BindingInfo,
+    __hash_value_type_string_Action, __hash_value_type_string_view_BindingInfo, __value_type_string_vector_Hit,
 };
 #[cfg(feature = "shell")]
 use crate::lib::__hash_table::{
-    __bucket_list_deallocator_6448, __bucket_list_deallocator_f82e, __hash_node_53bb, __hash_node_base_256c,
-    __hash_node_base_327d, __hash_node_base_683f, __hash_node_shared_ptr_Worker_void_ptr,
+    __bucket_list_deallocator_f82e, __hash_node_base_256c, __hash_node_base_327d, __hash_node_base_683f,
+    __hash_node_base_aa4e, __hash_node_shared_ptr_Worker_void_ptr,
 };
 #[cfg(feature = "shell")]
 use crate::lib::__memory::allocator::{
-    allocator_1706, allocator_3778, allocator_6ad8, allocator_c5a5, allocator_d320, allocator_dd20, allocator_ebb0,
+    allocator_1706, allocator_3778, allocator_8adb, allocator_c5a5, allocator_d320, allocator_dd20, allocator_ebb0,
 };
 #[cfg(feature = "shell")]
-use crate::lib::__tree::{__tree_node_c5ae, __tree_node_shared_ptr_Worker_void_ptr};
+use crate::lib::__tree::{__tree_node_6a53, __tree_node_c5ae, __tree_node_shared_ptr_Worker_void_ptr};
 #[cfg(feature = "shell")]
-use crate::lib::__utility::pair::{pair_4c43, pair_9589, pair_b085, pair_const_Global_Module_string, pair_ef31, pair_f574};
+use crate::lib::__utility::pair::{
+    pair_4c43, pair_9589, pair_b085, pair_const_Global_Module_string, pair_const_string_Counter_ptr, pair_ef31,
+};
 #[cfg(feature = "shell")]
 use crate::opaque::{
-    __hash_value_type_Global_Module_string, __hash_value_type_TaskRunner_ptr_c9b3, __value_type_0e08,
-    __value_type_1711, __value_type_4569, __value_type_73d7,
+    __hash_value_type_Global_Module_string, __hash_value_type_TaskRunner_ptr_c9b3,
+    __hash_value_type_string_Counter_ptr, __value_type_0e08, __value_type_1711, __value_type_73d7,
 };
 #[cfg(feature = "shell")]
 use crate::src::d8::async_hooks_wrapper::AsyncContext;
@@ -370,23 +389,27 @@ use crate::src::d8::d8_platforms::{
 #[cfg(feature = "testing")]
 use crate::lib::__filesystem::path::path;
 #[cfg(feature = "testing")]
-use crate::lib::__hash_table::{
-    __bucket_list_deallocator_021f, __bucket_list_deallocator_c657, __hash_node_06fd, __hash_node_b3e6,
-};
+use crate::lib::__hash_table::{__bucket_list_deallocator_021f, __hash_node_06fd, __hash_node_base_1805};
 #[cfg(feature = "testing")]
 use crate::lib::__memory::allocator::{
-    allocator_1d31, allocator___tree_node_Expectation_void_ptr, allocator_a564, allocator_ce09,
+    allocator_1d31, allocator_6714, allocator_9645, allocator___tree_node_Expectation_void_ptr, allocator_a564,
+    allocator_ce09,
 };
 #[cfg(feature = "testing")]
-use crate::lib::__tree::{__tree_node_050a, __tree_node_4bde, __tree_node_505a, __tree_node_ae30};
+use crate::lib::__tree::{__tree_node_4bde, __tree_node_505a, __tree_node_ae30};
 #[cfg(feature = "testing")]
-use crate::lib::__utility::pair::{pair_const_i32_deb7, pair_const_vector_u16_Global_Module};
+use crate::lib::__utility::pair::{
+    pair_const_i32_deb7, pair_const_string_TestSuite_ptr, pair_const_string_fc4f, pair_const_vector_u16_Global_Module,
+};
 #[cfg(feature = "testing")]
 use crate::lib::__vector::vector::vector_TraceInfo;
 #[cfg(feature = "testing")]
 use crate::lib::tuple::tuple_b790;
 #[cfg(feature = "testing")]
-use crate::opaque::{__value_type_i32_fd3b, __value_type_vector_u16_Global_Module};
+use crate::opaque::{
+    __hash_value_type_string_TestSuite_ptr, __value_type_i32_fd3b, __value_type_string_2407,
+    __value_type_vector_u16_Global_Module,
+};
 #[cfg(feature = "testing")]
 use crate::test_::common::wasm::wasm_run_utils::WasmFunctionCompiler;
 #[cfg(feature = "testing")]
@@ -516,32 +539,34 @@ use crate::third_party::wasm_api::wasm::{
 use crate::test_::common::streaming_helper::TestSourceStream;
 #[cfg(feature = "torque_base")]
 use crate::lib::__hash_table::{
-    __bucket_list_deallocator_08a7, __bucket_list_deallocator_191f, __bucket_list_deallocator_290e,
-    __bucket_list_deallocator_84da, __bucket_list_deallocator_b756, __bucket_list_deallocator_d691,
-    __bucket_list_deallocator_e82d, __bucket_list_deallocator_e918, __bucket_list_deallocator_f97e,
-    __bucket_list_deallocator_f992, __hash_node_0053, __hash_node_0906, __hash_node_0f90, __hash_node_2dd3,
-    __hash_node_30c1, __hash_node_3120, __hash_node_57fd, __hash_node_base_0385, __hash_node_base_57c6,
-    __hash_node_base_6e6e, __hash_node_base_889a, __hash_node_base_9947, __hash_node_base_d60a, __hash_node_base_e817,
-    __hash_node_d4ca, __hash_node_ed6e, __hash_node_f7c6,
+    __bucket_list_deallocator_08a7, __bucket_list_deallocator_191f, __bucket_list_deallocator_84da,
+    __bucket_list_deallocator_b756, __bucket_list_deallocator_d691, __bucket_list_deallocator_e82d,
+    __bucket_list_deallocator_e918, __bucket_list_deallocator_f97e, __bucket_list_deallocator_f992, __hash_node_0053,
+    __hash_node_0906, __hash_node_0f90, __hash_node_2dd3, __hash_node_30c1, __hash_node_3120, __hash_node_57fd,
+    __hash_node_base_0385, __hash_node_base_1db0, __hash_node_base_57c6, __hash_node_base_6e6e, __hash_node_base_889a,
+    __hash_node_base_9947, __hash_node_base_d60a, __hash_node_base_e817, __hash_node_ed6e, __hash_node_f7c6,
 };
 #[cfg(feature = "torque_base")]
 use crate::lib::__memory::allocator::{
-    allocator_299f, allocator_3a15, allocator_5322, allocator_574c, allocator_617b, allocator_9202, allocator_9929,
-    allocator___hash_node_Block_ptr_void_ptr, allocator___hash_node_UnionType_void_ptr,
-    allocator___tree_node_CppInclude_void_ptr, allocator___tree_node_SourceId_void_ptr, allocator_aeae, allocator_cbad,
-    allocator_e4eb,
+    allocator_143e, allocator_200e, allocator_299f, allocator_3112, allocator_3a15, allocator_4721, allocator_4b7e,
+    allocator_4e6e, allocator_5322, allocator_574c, allocator_617b, allocator_8968, allocator_9202, allocator_9528,
+    allocator_9929, allocator___hash_node_Block_ptr_void_ptr, allocator___hash_node_UnionType_void_ptr,
+    allocator___tree_node_CppInclude_void_ptr, allocator_aeae, allocator_b8d9, allocator_c36b, allocator_cbad,
+    allocator_cbf4, allocator_d05e, allocator_e28e, allocator_e4eb, allocator_eb67, allocator_f9d7,
 };
 #[cfg(feature = "torque_base")]
 use crate::lib::__tree::{
-    __tree_const_Type_ptr_5ef6___tree_deleter, __tree_node_0463, __tree_node_087f, __tree_node_0a9b, __tree_node_154f,
-    __tree_node_327a, __tree_node_5506, __tree_node_626b, __tree_node_6fc0, __tree_node_81d5, __tree_node_9539,
-    __tree_node_a8af, __tree_node_c194, __tree_node_c5c5, __tree_node_c7d7, __tree_node_d861, __tree_node_dac4,
-    __tree_node_db3d, __tree_node_e12c, __tree_node_e233, __tree_node_ebfa, __tree_node_f607,
+    __tree_const_Type_ptr_5ef6___tree_deleter, __tree_node_087f, __tree_node_327a, __tree_node_81d5, __tree_node_c5c5,
+    __tree_node_db3d, __tree_node_destructor_ee89, __tree_node_ebfa, __tree_node_f607,
 };
 #[cfg(feature = "torque_base")]
 use crate::lib::__utility::pair::{
-    pair_const_SourceId_4ea1, pair_const_fn_Symbol, pair_const_string_0af9, pair_const_string_5287,
-    pair_const_string_ab2a,
+    pair_const_DefinitionLocation_string, pair_const_ExternMacro_ptr_string, pair_const_SourceId_4ea1,
+    pair_const_fn_Symbol, pair_const_string_0af9, pair_const_string_2a2a, pair_const_string_3e97,
+    pair_const_string_5287, pair_const_string_61c3, pair_const_string_7ce9, pair_const_string_8989,
+    pair_const_string_JsonValue, pair_const_string_LocalValue, pair_const_string_SourceId,
+    pair_const_string_SourcePosition, pair_const_string_Symbol, pair_const_string_VisitResult, pair_const_string_ab2a,
+    pair_const_string_b4f6, pair_const_string_const_ClassType_ptr,
 };
 #[cfg(feature = "torque_base")]
 use crate::lib::__vector::vector::{JsonArray, vector_const_Type_ptr};
@@ -549,8 +574,13 @@ use crate::lib::__vector::vector::{JsonArray, vector_const_Type_ptr};
 use crate::lib::map::JsonObject;
 #[cfg(feature = "torque_base")]
 use crate::opaque::{
-    __hash_value_type_string_0be9, __hash_value_type_string_9645, __value_type_SourceId_e699, __value_type_fn_Symbol,
-    __value_type_string_5731,
+    __hash_value_type_string_0be9, __hash_value_type_string_9645, __hash_value_type_string_vector_Declarable_ptr,
+    __value_type_DefinitionLocation_string, __value_type_SourceId_e699, __value_type_const_ExternMacro_ptr_string,
+    __value_type_fn_Symbol, __value_type_string_2034, __value_type_string_3e33, __value_type_string_5731,
+    __value_type_string_JsonValue, __value_type_string_LocalValue, __value_type_string_SourceId,
+    __value_type_string_SourcePosition, __value_type_string_Symbol, __value_type_string_VisitResult,
+    __value_type_string_const_AggregateType_ptr, __value_type_string_const_ClassType_ptr,
+    __value_type_string_const_JsonObject_ptr, __value_type_string_map_string_SourcePosition,
 };
 #[cfg(feature = "torque_base")]
 use crate::src::torque::ast::{
@@ -598,32 +628,34 @@ use crate::experimental::fuzztests::modules_fuzztest::{
 };
 #[cfg(feature = "unittests")]
 use crate::lib::__hash_table::{
-    __bucket_list_deallocator_b97f, __bucket_list_deallocator_e942, __hash_node_55b8, __hash_node_base_8d7a,
-    __hash_node_base_b491, __hash_node_base_f396, __hash_node_base_f664, __hash_node_e83b,
+    __hash_node_base_1b82, __hash_node_base_8d7a, __hash_node_base_b491, __hash_node_base_f396, __hash_node_base_f664,
+    __hash_node_base_ff68,
 };
 #[cfg(feature = "unittests")]
 use crate::lib::__memory::allocator::{
-    __Cr_allocator___tree_node_Node_ptr_void_ptr_9bac4, allocator_0d14, allocator_154b, allocator_1c61, allocator_29d9,
-    allocator_570f, allocator_5891, allocator_7a9c, allocator_94d0, allocator___hash_node_OpIndex_void_ptr,
-    allocator___tree_node_OpIndex_void_ptr, allocator___tree_node_RuneRange_void_ptr,
+    __Cr_allocator___tree_node_Node_ptr_void_ptr_9bac4, allocator_0d14, allocator_1011, allocator_154b, allocator_176d,
+    allocator_1c61, allocator_29d9, allocator_36cd, allocator_3e41, allocator_5354, allocator_570f, allocator_5891,
+    allocator_7a9c, allocator_856a, allocator_94d0, allocator___hash_node_OpIndex_void_ptr,
     allocator___tree_node_Tagged_Smi_void_ptr, allocator_b59d, allocator_b7cd, allocator_bf54, allocator_c995,
-    allocator_e324, allocator_e69c, allocator_e7c9,
+    allocator_e324, allocator_e69c, allocator_e7c9, allocator_f882,
 };
 #[cfg(feature = "unittests")]
 use crate::lib::__memory::allocator_destructor::{
-    __allocator_destructor_0651, __allocator_destructor_allocator_WalkState_Frag,
+    __allocator_destructor_0651, __allocator_destructor_5ca7, __allocator_destructor_allocator_WalkState_Frag,
     __allocator_destructor_allocator_WalkState_Info_ptr, __allocator_destructor_allocator_WalkState_Regexp_ptr,
     __allocator_destructor_allocator_WalkState_bool, __allocator_destructor_allocator_WalkState_i32,
 };
 #[cfg(feature = "unittests")]
 use crate::lib::__tree::{
-    __tree_2a69___tree_deleter, __tree_d0de___tree_deleter, __tree_node_0594, __tree_node_1bd3, __tree_node_24d6,
-    __tree_node_40e4, __tree_node_4573, __tree_node_54d3, __tree_node_5996, __tree_node_7ddf, __tree_node_977d,
-    __tree_node___value_type_Key_Key_void_ptr, __tree_node_caf4, __tree_node_ce73, __tree_node_e372,
+    __tree_node_0594, __tree_node_1bd3, __tree_node_24d6, __tree_node_4573, __tree_node_54d3, __tree_node_5996,
+    __tree_node___value_type_Key_Key_void_ptr, __tree_node_caf4, __tree_node_destructor_67a6,
+    __tree_node_destructor_86c0, __tree_node_destructor_f0c8,
 };
 #[cfg(feature = "unittests")]
 use crate::lib::__utility::pair::{
-    pair_const_ShuffleKey_6bb4, pair_const_i32_MoveOnlyType_i32, pair_const_string_Global_Module,
+    pair_const_ShuffleKey_6bb4, pair_const_i32_MoveOnlyType_i32, pair_const_string_5cdf, pair_const_string_CachedKey,
+    pair_const_string_CanonicalTypeIndex, pair_const_string_CapturedOperation, pair_const_string_ExportSnapshot,
+    pair_const_string_Global_Module, pair_const_string_Value, pair_const_string_unique_ptr_Entry,
     pair_const_usize_MoveOnlyType_usize,
 };
 #[cfg(feature = "unittests")]
@@ -652,7 +684,10 @@ use crate::lib::tuple::{
 use crate::lib::variant::variant_FunctionType_a37b;
 #[cfg(feature = "unittests")]
 use crate::opaque::{
-    __value_type_ShuffleKey_const_array_i8_16, __value_type_i32_MoveOnlyType_i32, __value_type_string_Global_Module,
+    __hash_value_type_string_CachedKey, __hash_value_type_string_unique_ptr_Entry,
+    __value_type_ShuffleKey_const_array_i8_16, __value_type_i32_MoveOnlyType_i32,
+    __value_type_string_CanonicalTypeIndex, __value_type_string_CapturedOperation, __value_type_string_ExportSnapshot,
+    __value_type_string_Global_Module, __value_type_string_Value, __value_type_string_unique_ptr_GcHistogram,
     __value_type_usize_MoveOnlyType_usize,
 };
 #[cfg(feature = "unittests")]
@@ -7886,8 +7921,8 @@ use crate::third_party::fuzztest::src::fuzztest::domain_core::{
 use crate::third_party::fuzztest::src::fuzztest::internal::any::MoveOnlyAny;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
-    AggregateOfImpl_0700, AggregateOfImpl_0be6, AggregateOfImpl_0eec, AggregateOfImpl_501d, AggregateOfImpl_6a30,
-    AggregateOfImpl_85b5, AggregateOfImpl_860a, AggregateOfImpl_ArrayType_1_e6c3,
+    AggregateOfImpl_0700, AggregateOfImpl_0be6, AggregateOfImpl_0eec, AggregateOfImpl_22b7, AggregateOfImpl_501d,
+    AggregateOfImpl_6a30, AggregateOfImpl_85b5, AggregateOfImpl_860a, AggregateOfImpl_ArrayType_1_e6c3,
     AggregateOfImpl_DriverActionSpec_3f17, AggregateOfImpl_EdgeSpec_1_4dbe, AggregateOfImpl_FieldType_1_661c,
     AggregateOfImpl_FunctionType_1_8b68, AggregateOfImpl_ModuleGraphSpec_b23a, AggregateOfImpl_Module_1_7774,
     AggregateOfImpl_NumType_1_7ad2, AggregateOfImpl_RecursionGroup_1_5817, AggregateOfImpl_SourceModuleSpec_d111,
@@ -7903,21 +7938,19 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_im
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::bit_flag_combination_of_impl::BitFlagCombinationOfImpl_Flag;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    AssociativeContainerOfImpl_map_string_Value_0029, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32,
-    SequenceContainerOfImpl_0fef, SequenceContainerOfImpl_4edc, SequenceContainerOfImpl_6df2,
-    SequenceContainerOfImpl_a678, SequenceContainerOfImpl_cccd, SequenceContainerOfImpl_string_ArbitraryImpl_i8,
-    SequenceContainerOfImpl_string_InRangeImpl_i8, SequenceContainerOfImpl_vector_EdgeSpec_0b25,
-    SequenceContainerOfImpl_vector_FieldType_ad7d, SequenceContainerOfImpl_vector_Module_Domain_Module,
-    SequenceContainerOfImpl_vector_StmtSpec_3667, SequenceContainerOfImpl_vector_SubType_db79,
-    SequenceContainerOfImpl_vector_ValType_dc8a, SequenceContainerOfImpl_vector_Value_Domain_Value,
-    SequenceContainerOfImpl_vector_i32_InRangeImpl_i32, SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16,
-    SequenceContainerOfImpl_vector_u16_fa3a, SequenceContainerOfImpl_vector_u16_fd77,
-    SequenceContainerOfImpl_vector_u8_7bbb, SequenceContainerOfImpl_vector_u8_8317,
-    SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
+    AssociativeContainerOfImpl_set_i32_InRangeImpl_i32, SequenceContainerOfImpl_0fef, SequenceContainerOfImpl_4edc,
+    SequenceContainerOfImpl_6df2, SequenceContainerOfImpl_a678, SequenceContainerOfImpl_cccd,
+    SequenceContainerOfImpl_vector_EdgeSpec_0b25, SequenceContainerOfImpl_vector_FieldType_ad7d,
+    SequenceContainerOfImpl_vector_Module_Domain_Module, SequenceContainerOfImpl_vector_StmtSpec_3667,
+    SequenceContainerOfImpl_vector_SubType_db79, SequenceContainerOfImpl_vector_ValType_dc8a,
+    SequenceContainerOfImpl_vector_Value_Domain_Value, SequenceContainerOfImpl_vector_i32_InRangeImpl_i32,
+    SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16, SequenceContainerOfImpl_vector_u16_fa3a,
+    SequenceContainerOfImpl_vector_u16_fd77, SequenceContainerOfImpl_vector_u8_7bbb,
+    SequenceContainerOfImpl_vector_u8_8317, SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
 };
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{
-    DomainModel, DomainModel_007d, DomainModel_0b4c, DomainModel_114c, DomainModel_48b4, DomainModel_590e,
+    DomainModel, DomainModel_007d, DomainModel_10b8, DomainModel_114c, DomainModel_48b4, DomainModel_590e,
     DomainModel_6656, DomainModel_6ad8, DomainModel_7451, DomainModel_7b95, DomainModel_898a,
     DomainModel_ArbitraryImpl_i32, DomainModel_ArbitraryImpl_i8, DomainModel_ArbitraryImpl_u16,
     DomainModel_ArbitraryImpl_u32, DomainModel_ArbitraryImpl_u8, DomainModel_ElementOfImpl_DefaultExportKind,
@@ -7925,23 +7958,20 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_
     DomainModel_ElementOfImpl_ValueType, DomainModel_ElementOfImpl_bool, DomainModel_ElementOfImpl_i32,
     DomainModel_ElementOfImpl_i8, DomainModel_ElementOfImpl_u32, DomainModel_ElementOfImpl_vector_u16,
     DomainModel_ElementOfImpl_vector_u8, DomainModel_FilterImpl_Flags, DomainModel_FilterImpl_vector_FuzzBinopOp,
-    DomainModel_InRangeImpl_i32, DomainModel_InRangeImpl_i8, DomainModel_InRangeImpl_u32, DomainModel_InRangeImpl_u8,
-    DomainModel_b4be, DomainModel_c559, DomainModel_f683, DomainModel_vtable, TypedDomainConcept,
-    TypedDomainConcept_Flags, TypedDomainConcept_SharedFlag, TypedDomainConcept_array_Simd128_2,
-    TypedDomainConcept_array_Simd128_3, TypedDomainConcept_array_Simd128_4, TypedDomainConcept_array_i32_4,
-    TypedDomainConcept_array_u8_16, TypedDomainConcept_pair_string_Value, TypedDomainConcept_vtable,
-    UntypedDomainConcept,
+    DomainModel_InGrammarImpl_PatternNode, DomainModel_InRangeImpl_i32, DomainModel_InRangeImpl_i8,
+    DomainModel_InRangeImpl_u32, DomainModel_InRangeImpl_u8, DomainModel_InRegexpImpl,
+    DomainModel_MapImpl_fn_Domain_Value, DomainModel_b4be, DomainModel_c2e2, DomainModel_c559, DomainModel_f511,
+    DomainModel_f683, DomainModel_vtable, TypedDomainConcept, TypedDomainConcept_SharedFlag,
+    TypedDomainConcept_array_Simd128_2, TypedDomainConcept_array_Simd128_3, TypedDomainConcept_array_Simd128_4,
+    TypedDomainConcept_array_i32_4, TypedDomainConcept_array_u8_16, TypedDomainConcept_tuple_string,
+    TypedDomainConcept_vtable, UntypedDomainConcept,
 };
-#[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::InGrammarImpl_PatternNode;
-#[cfg(feature = "unittests")]
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_regexp_impl::InRegexpImpl;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{
     MapImpl_Lambda_06ff, MapImpl_Lambda_3383, MapImpl_Lambda_3ac6, MapImpl_Lambda_4042, MapImpl_Lambda_5faa,
     MapImpl_Lambda_8872, MapImpl_Lambda_ArbitraryImpl_bool, MapImpl_Lambda_ArbitraryImpl_f64,
     MapImpl_Lambda_ArbitraryImpl_string, MapImpl_Lambda_InRangeImpl_i32, MapImpl_Lambda_e246, MapImpl_Lambda_e38c,
-    MapImpl_fn_9d1d, MapImpl_fn_Domain_Value, MapImpl_fn_fb3d, ReversibleMapImpl_Lambda_Lambda_6b8c,
+    MapImpl_fn_9d1d, MapImpl_fn_fb3d, ReversibleMapImpl_Lambda_Lambda_6b8c,
     ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, internal_MapImpl_Lambda_InRangeImpl_i8_69b67,
     internal_MapImpl_Lambda_InRangeImpl_i8_ff510,
 };
@@ -7958,7 +7988,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::variant_of_i
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::fixture_driver::{
     FixtureDriverImpl_095c, FixtureDriverImpl_15de, FixtureDriverImpl_72ec, FixtureDriverImpl_8556,
-    FixtureDriverImpl_Domain_tuple_i32_2a76, FixtureDriverImpl_ae27, FixtureDriverImpl_b29e, UntypedFixtureDriver,
+    FixtureDriverImpl_Domain_tuple_i32_2a76, FixtureDriverImpl_b29e, UntypedFixtureDriver,
     internal_FixtureDriverImpl_62b41, internal_FixtureDriverImpl_8bc2b, internal_FixtureDriverImpl_vtable_42f97,
     internal_FixtureDriverImpl_vtable_fcd1f,
 };
@@ -8208,77 +8238,79 @@ use crate::lib::__hash_table::{
     __bucket_list_deallocator_2b1e, __bucket_list_deallocator_2c01, __bucket_list_deallocator_31aa,
     __bucket_list_deallocator_3c2e, __bucket_list_deallocator_3e58, __bucket_list_deallocator_3eb4,
     __bucket_list_deallocator_4004, __bucket_list_deallocator_417e, __bucket_list_deallocator_4279,
-    __bucket_list_deallocator_4605, __bucket_list_deallocator_4611, __bucket_list_deallocator_488d,
-    __bucket_list_deallocator_48c2, __bucket_list_deallocator_4b0b, __bucket_list_deallocator_4b4b,
-    __bucket_list_deallocator_4e66, __bucket_list_deallocator_5648, __bucket_list_deallocator_5668,
-    __bucket_list_deallocator_5949, __bucket_list_deallocator_597b, __bucket_list_deallocator_5b75,
-    __bucket_list_deallocator_5bbf, __bucket_list_deallocator_5bc1, __bucket_list_deallocator_5fec,
-    __bucket_list_deallocator_616b, __bucket_list_deallocator_64dc, __bucket_list_deallocator_678b,
-    __bucket_list_deallocator_67d2, __bucket_list_deallocator_697a, __bucket_list_deallocator_6b51,
-    __bucket_list_deallocator_71ae, __bucket_list_deallocator_722e, __bucket_list_deallocator_7236,
-    __bucket_list_deallocator_72d1, __bucket_list_deallocator_74c4, __bucket_list_deallocator_7962,
-    __bucket_list_deallocator_809a, __bucket_list_deallocator_843e, __bucket_list_deallocator_8996,
-    __bucket_list_deallocator_8af0, __bucket_list_deallocator_8b9a, __bucket_list_deallocator_8cf8,
-    __bucket_list_deallocator_92a1, __bucket_list_deallocator_93dd, __bucket_list_deallocator_94a0,
-    __bucket_list_deallocator_966a, __bucket_list_deallocator_a097, __bucket_list_deallocator_a108,
-    __bucket_list_deallocator_a2a5, __bucket_list_deallocator_a744, __bucket_list_deallocator_b477,
-    __bucket_list_deallocator_b7a0, __bucket_list_deallocator_b7ed, __bucket_list_deallocator_ba6b,
-    __bucket_list_deallocator_be2f, __bucket_list_deallocator_c1ca, __bucket_list_deallocator_c303,
-    __bucket_list_deallocator_c475, __bucket_list_deallocator_d064, __bucket_list_deallocator_d0c5,
+    __bucket_list_deallocator_4611, __bucket_list_deallocator_488d, __bucket_list_deallocator_48c2,
+    __bucket_list_deallocator_4b0b, __bucket_list_deallocator_4b4b, __bucket_list_deallocator_4e66,
+    __bucket_list_deallocator_5648, __bucket_list_deallocator_5668, __bucket_list_deallocator_5949,
+    __bucket_list_deallocator_597b, __bucket_list_deallocator_5b75, __bucket_list_deallocator_5bbf,
+    __bucket_list_deallocator_5bc1, __bucket_list_deallocator_5fec, __bucket_list_deallocator_616b,
+    __bucket_list_deallocator_64dc, __bucket_list_deallocator_678b, __bucket_list_deallocator_67d2,
+    __bucket_list_deallocator_697a, __bucket_list_deallocator_6b51, __bucket_list_deallocator_71ae,
+    __bucket_list_deallocator_722e, __bucket_list_deallocator_7236, __bucket_list_deallocator_72d1,
+    __bucket_list_deallocator_74c4, __bucket_list_deallocator_7962, __bucket_list_deallocator_809a,
+    __bucket_list_deallocator_843e, __bucket_list_deallocator_8996, __bucket_list_deallocator_8af0,
+    __bucket_list_deallocator_8b9a, __bucket_list_deallocator_8cf8, __bucket_list_deallocator_92a1,
+    __bucket_list_deallocator_93dd, __bucket_list_deallocator_94a0, __bucket_list_deallocator_966a,
+    __bucket_list_deallocator_a097, __bucket_list_deallocator_a108, __bucket_list_deallocator_a2a5,
+    __bucket_list_deallocator_a744, __bucket_list_deallocator_b477, __bucket_list_deallocator_b7a0,
+    __bucket_list_deallocator_b7ed, __bucket_list_deallocator_ba6b, __bucket_list_deallocator_be2f,
+    __bucket_list_deallocator_c1ca, __bucket_list_deallocator_c303, __bucket_list_deallocator_c475,
+    __bucket_list_deallocator_ca6d, __bucket_list_deallocator_d064, __bucket_list_deallocator_d0c5,
     __bucket_list_deallocator_d0df, __bucket_list_deallocator_d38c, __bucket_list_deallocator_d432,
-    __bucket_list_deallocator_d482, __bucket_list_deallocator_d816, __bucket_list_deallocator_dcf3,
-    __bucket_list_deallocator_ddc3, __bucket_list_deallocator_e196, __bucket_list_deallocator_e8c5,
-    __bucket_list_deallocator_e991, __bucket_list_deallocator_ea56, __bucket_list_deallocator_ee76,
-    __bucket_list_deallocator_f00d, __bucket_list_deallocator_f54e, __bucket_list_deallocator_f9b0,
-    __bucket_list_deallocator_faa2, __bucket_list_deallocator_faf1, __hash_node_013d, __hash_node_057e,
-    __hash_node_0605, __hash_node_0ddd, __hash_node_0e35, __hash_node_105c, __hash_node_1443, __hash_node_1ab5,
-    __hash_node_203f, __hash_node_29fa, __hash_node_2a22, __hash_node_2e31, __hash_node_2ed0, __hash_node_301c,
-    __hash_node_3796, __hash_node_3bf9, __hash_node_3fde, __hash_node_4254, __hash_node_4776, __hash_node_4798,
-    __hash_node_4a64, __hash_node_4a94, __hash_node_4d2b, __hash_node_5227, __hash_node_54bb, __hash_node_5591,
-    __hash_node_55d5, __hash_node_5af7, __hash_node_604b, __hash_node_6213, __hash_node_639c, __hash_node_63f1,
-    __hash_node_63ff, __hash_node_65cb, __hash_node_67c9, __hash_node_6e32, __hash_node_6f99, __hash_node_7449,
-    __hash_node_7906, __hash_node_7c43, __hash_node_7c4a, __hash_node_7fb2, __hash_node_88a8, __hash_node_8ab7,
-    __hash_node_8afb, __hash_node_8ce2, __hash_node_8e58, __hash_node_9076, __hash_node_9117, __hash_node_911d,
-    __hash_node_922c, __hash_node_92b2, __hash_node_9a30, __hash_node_9a32, __hash_node_9eb7,
-    __hash_node_Handle_HeapObject_void_ptr, __hash_node_Handle_Module_void_ptr, __hash_node_Handle_String__void_ptr,
-    __hash_node_Tagged_NativeContext_void_ptr, __hash_node_Tagged_SourceTextModule_void_ptr, __hash_node_a67a,
-    __hash_node_a6ad, __hash_node_a7c8, __hash_node_a7e2, __hash_node_aab3, __hash_node_ab28, __hash_node_ada3,
-    __hash_node_b561, __hash_node_b5c9, __hash_node_b6b4, __hash_node_b983, __hash_node_baea, __hash_node_base_03cf,
+    __bucket_list_deallocator_d482, __bucket_list_deallocator_d816, __bucket_list_deallocator_e196,
+    __bucket_list_deallocator_e8c5, __bucket_list_deallocator_e991, __bucket_list_deallocator_ea56,
+    __bucket_list_deallocator_ee76, __bucket_list_deallocator_f00d, __bucket_list_deallocator_f54e,
+    __bucket_list_deallocator_f9b0, __bucket_list_deallocator_faa2, __bucket_list_deallocator_faf1, __hash_node_013d,
+    __hash_node_057e, __hash_node_0605, __hash_node_0ddd, __hash_node_0e35, __hash_node_105c, __hash_node_1443,
+    __hash_node_1ab5, __hash_node_29fa, __hash_node_2e31, __hash_node_2ed0, __hash_node_301c, __hash_node_3bf9,
+    __hash_node_3fde, __hash_node_4254, __hash_node_4776, __hash_node_4798, __hash_node_4a64, __hash_node_4a94,
+    __hash_node_4d2b, __hash_node_5227, __hash_node_54bb, __hash_node_5591, __hash_node_55d5, __hash_node_5af7,
+    __hash_node_604b, __hash_node_6213, __hash_node_639c, __hash_node_63f1, __hash_node_63ff, __hash_node_65cb,
+    __hash_node_67c9, __hash_node_6e32, __hash_node_6f99, __hash_node_7449, __hash_node_7906, __hash_node_7c43,
+    __hash_node_7c4a, __hash_node_7fb2, __hash_node_88a8, __hash_node_8ab7, __hash_node_8afb, __hash_node_8ce2,
+    __hash_node_8e58, __hash_node_9076, __hash_node_9117, __hash_node_911d, __hash_node_922c, __hash_node_92b2,
+    __hash_node_9a30, __hash_node_9a32, __hash_node_9eb7, __hash_node_Handle_HeapObject_void_ptr,
+    __hash_node_Handle_Module_void_ptr, __hash_node_Handle_String__void_ptr, __hash_node_Tagged_NativeContext_void_ptr,
+    __hash_node_Tagged_SourceTextModule_void_ptr, __hash_node_a67a, __hash_node_a6ad, __hash_node_a7c8,
+    __hash_node_a7e2, __hash_node_aab3, __hash_node_ab28, __hash_node_ada3, __hash_node_b561, __hash_node_b5c9,
+    __hash_node_b6b4, __hash_node_b983, __hash_node_baea, __hash_node_base_03cf, __hash_node_base_075a,
     __hash_node_base_1d6a, __hash_node_base_216b, __hash_node_base_222c, __hash_node_base_279e, __hash_node_base_336e,
-    __hash_node_base_347d, __hash_node_base_39ca, __hash_node_base_3cb5, __hash_node_base_3f41, __hash_node_base_4107,
-    __hash_node_base_4466, __hash_node_base_4589, __hash_node_base_4850, __hash_node_base_4974, __hash_node_base_4a58,
-    __hash_node_base_4c23, __hash_node_base_4fdb, __hash_node_base_50f7, __hash_node_base_575d, __hash_node_base_576a,
-    __hash_node_base_6dec, __hash_node_base_7111, __hash_node_base_751e, __hash_node_base_7b51, __hash_node_base_7ba7,
-    __hash_node_base_7c32, __hash_node_base_7ca1, __hash_node_base_8480, __hash_node_base_8610, __hash_node_base_86ab,
-    __hash_node_base_90ec, __hash_node_base_91b8, __hash_node_base_920d, __hash_node_base_949c,
+    __hash_node_base_343e, __hash_node_base_347d, __hash_node_base_39ca, __hash_node_base_3cb5, __hash_node_base_3f41,
+    __hash_node_base_4107, __hash_node_base_4466, __hash_node_base_4589, __hash_node_base_4850, __hash_node_base_4974,
+    __hash_node_base_4a58, __hash_node_base_4c23, __hash_node_base_4fdb, __hash_node_base_50f7, __hash_node_base_575d,
+    __hash_node_base_576a, __hash_node_base_6dec, __hash_node_base_7111, __hash_node_base_751e, __hash_node_base_7b51,
+    __hash_node_base_7ba7, __hash_node_base_7c32, __hash_node_base_7ca1, __hash_node_base_8480, __hash_node_base_8610,
+    __hash_node_base_86ab, __hash_node_base_90ec, __hash_node_base_91b8, __hash_node_base_920d, __hash_node_base_949c,
     __hash_node_base___hash_node_OpIndex_void_ptr_ptr, __hash_node_base_a8e8, __hash_node_base_ab82,
     __hash_node_base_b21d, __hash_node_base_b790, __hash_node_base_b91b, __hash_node_base_b990, __hash_node_base_bf86,
-    __hash_node_base_c07d, __hash_node_base_c0bd, __hash_node_base_c8a3, __hash_node_base_c997, __hash_node_base_c9f8,
-    __hash_node_base_ce89, __hash_node_base_d106, __hash_node_base_d668, __hash_node_base_ddde, __hash_node_base_e0f6,
-    __hash_node_base_e37f, __hash_node_base_e528, __hash_node_base_eb0c, __hash_node_base_edbe, __hash_node_bd3e,
+    __hash_node_base_c07d, __hash_node_base_c0bd, __hash_node_base_c997, __hash_node_base_c9f8, __hash_node_base_ce89,
+    __hash_node_base_d106, __hash_node_base_d668, __hash_node_base_ddde, __hash_node_base_e0f6, __hash_node_base_e37f,
+    __hash_node_base_e528, __hash_node_base_eb0c, __hash_node_base_ecac, __hash_node_base_edbe, __hash_node_bd3e,
     __hash_node_be0e, __hash_node_c253, __hash_node_c54d, __hash_node_c5af, __hash_node_d457, __hash_node_d494,
-    __hash_node_d9d0, __hash_node_df8d, __hash_node_e118, __hash_node_e137, __hash_node_e151, __hash_node_e6c1,
-    __hash_node_e6e8, __hash_node_eaaf, __hash_node_ebb4, __hash_node_f2e5, __hash_node_f43b, __hash_node_f869,
+    __hash_node_d8d5, __hash_node_d9d0, __hash_node_df8d, __hash_node_e118, __hash_node_e137, __hash_node_e151,
+    __hash_node_e6c1, __hash_node_e6e8, __hash_node_eaaf, __hash_node_ebb4, __hash_node_f2e5, __hash_node_f43b,
+    __hash_node_f869,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__memory::allocator::{
-    __Cr_allocator___tree_node_Node_ptr_void_ptr_26553, allocator_0145, allocator_0606, allocator_0e29, allocator_1141,
-    allocator_15da, allocator_1a66, allocator_2b16, allocator_2c80, allocator_3048, allocator_3772, allocator_38c6,
-    allocator_4deb, allocator_55cf, allocator_602c, allocator_6b4e, allocator_6c1c, allocator_723c, allocator_780a,
-    allocator_7c32, allocator_86cf, allocator_8a49, allocator_8d01, allocator_8d95, allocator_8da9, allocator_929f,
-    allocator_94f0, allocator_9dc1, allocator___hash_node_Isolate_ptr_void_ptr,
+    __Cr_allocator___tree_node_Node_ptr_void_ptr_26553, allocator_0066, allocator_0145, allocator_0606, allocator_0e29,
+    allocator_1141, allocator_15da, allocator_1a66, allocator_2b16, allocator_2c80, allocator_3048, allocator_3772,
+    allocator_38c6, allocator_4deb, allocator_54da, allocator_55cf, allocator_602c, allocator_6b4e, allocator_6c1c,
+    allocator_723c, allocator_780a, allocator_7c32, allocator_86cf, allocator_8a49, allocator_8d01, allocator_8d95,
+    allocator_8da9, allocator_929f, allocator_94f0, allocator_9dc1, allocator___hash_node_Isolate_ptr_void_ptr,
     allocator___hash_node_Node_ptr_void_ptr, allocator___hash_node_String16_void_ptr,
-    allocator___hash_node_WeakPtr_ptr_void_ptr, allocator___tree_node_RpoNumber_void_ptr,
-    allocator___tree_node_String16_void_ptr, allocator_a487, allocator_ac0c, allocator_ac9b, allocator_b5d0,
-    allocator_b665, allocator_c189, allocator_c2e5, allocator_c69d, allocator_c8f4, allocator_ce01, allocator_d2d2,
-    allocator_de0f, allocator_e916, allocator_edc7, allocator_f04b, allocator_f4fb, allocator_f69e, allocator_fb1f,
-    allocator_fc35, allocator_fc6c, allocator_fe2d, allocator_pair_Nestability_unique_ptr_Task,
-    allocator_pair_i32_V8StackTraceId,
+    allocator___hash_node_WeakPtr_ptr_void_ptr, allocator___tree_node_String16_void_ptr, allocator_a487,
+    allocator_ac0c, allocator_ac9b, allocator_b5d0, allocator_b665, allocator_beea, allocator_c189, allocator_c2e5,
+    allocator_c69d, allocator_c6d6, allocator_c8f4, allocator_ce01, allocator_d2d2, allocator_dbf3, allocator_de0f,
+    allocator_e3d5, allocator_e916, allocator_ecf5, allocator_edc7, allocator_f04b, allocator_f4fb, allocator_f69e,
+    allocator_f909, allocator_fb1f, allocator_fc35, allocator_fc6c, allocator_fe2d,
+    allocator_pair_Nestability_unique_ptr_Task, allocator_pair_i32_V8StackTraceId,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__memory::allocator_destructor::{
-    __allocator_destructor_015f, __allocator_destructor_2c8c, __allocator_destructor_3196, __allocator_destructor_3577,
-    __allocator_destructor_76dc, __allocator_destructor_80b7, __allocator_destructor_8e95, __allocator_destructor_99a7,
+    __allocator_destructor_015f, __allocator_destructor_187c, __allocator_destructor_2c8c, __allocator_destructor_3196,
+    __allocator_destructor_3577, __allocator_destructor_6776, __allocator_destructor_76dc, __allocator_destructor_80b7,
+    __allocator_destructor_8e95, __allocator_destructor_8fc2, __allocator_destructor_953a, __allocator_destructor_99a7,
+    __allocator_destructor_9ea0, __allocator_destructor_f2ce,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__memory::array_cookie::__get_array_cookie;
@@ -8289,26 +8321,26 @@ use crate::lib::__thread::thread::__thread_struct;
 #[cfg(feature = "v8")]
 use crate::lib::__tree::{
     __Cr___tree_node_Segment_void_ptr_06d8a, __Cr___tree_node_Segment_void_ptr_0e26b,
-    __Cr___tree_node_Segment_void_ptr_9b7e3, __Cr___tree_node_Segment_void_ptr_b157e, __tree_1115___tree_deleter,
-    __tree_23e5___tree_deleter, __tree_3bfc___tree_deleter, __tree_52ea___tree_deleter, __tree_6390___tree_deleter,
-    __tree_6b46___tree_deleter, __tree_af6c___tree_deleter, __tree_b651___tree_deleter, __tree_bccf___tree_deleter,
+    __Cr___tree_node_Segment_void_ptr_9b7e3, __Cr___tree_node_Segment_void_ptr_b157e, __tree_23e5___tree_deleter,
+    __tree_3bfc___tree_deleter, __tree_6b46___tree_deleter, __tree_bccf___tree_deleter,
     __tree_const_Block_ptr_46e2___tree_deleter, __tree_d801___tree_deleter, __tree_e423___tree_deleter,
     __tree_node_00c2, __tree_node_020e, __tree_node_05fb, __tree_node_084e, __tree_node_0f1e, __tree_node_117c,
     __tree_node_11e7, __tree_node_1ad7, __tree_node_1af7, __tree_node_24fd, __tree_node_2807, __tree_node_2b94,
     __tree_node_2cbb, __tree_node_3004, __tree_node_3428, __tree_node_36ca, __tree_node_3baf, __tree_node_3bdf,
     __tree_node_3e1f, __tree_node_43a7, __tree_node_44d3, __tree_node_47d6, __tree_node_47e4, __tree_node_48d6,
-    __tree_node_4a0d, __tree_node_4ae9, __tree_node_53ab, __tree_node_5666, __tree_node_59ea, __tree_node_5e68,
-    __tree_node_6270, __tree_node_651f, __tree_node_66eb, __tree_node_732c, __tree_node_73e4, __tree_node_73f1,
-    __tree_node_77c2, __tree_node_817c, __tree_node_8291, __tree_node_8293, __tree_node_8b9f, __tree_node_8be6,
-    __tree_node_8e2d, __tree_node_8e5b, __tree_node_8f77, __tree_node_93b1, __tree_node_954c, __tree_node_97ae,
-    __tree_node_97bc, __tree_node_9c0f, __tree_node_9f1a, __tree_node_Handle_SourceTextModule_void_ptr,
-    __tree_node_StoreLoadInfo_StoreOp_void_ptr, __tree_node_Tagged_AccessorPair_void_ptr, __tree_node_a021,
-    __tree_node_a0cb, __tree_node_a2d9, __tree_node_a337, __tree_node_adf4, __tree_node_b09d, __tree_node_b1f7,
-    __tree_node_b2bc, __tree_node_b6a4, __tree_node_b798, __tree_node_ba8e, __tree_node_bafa, __tree_node_bb96,
-    __tree_node_bc6c, __tree_node_bd7b, __tree_node_c9a1, __tree_node_cc8f, __tree_node_d1cc, __tree_node_d314,
-    __tree_node_d317, __tree_node_d506, __tree_node_daaa, __tree_node_dafc, __tree_node_e1ab, __tree_node_e851,
-    __tree_node_eb0c, __tree_node_ebeb, __tree_node_efc7, __tree_node_f711, __tree_node_f713, __tree_node_f73a,
-    __tree_node_fa79, __tree_node_shared_ptr_NativeModule_void_ptr,
+    __tree_node_4a0d, __tree_node_4ae9, __tree_node_53ab, __tree_node_5666, __tree_node_5e68, __tree_node_6270,
+    __tree_node_651f, __tree_node_66eb, __tree_node_732c, __tree_node_73e4, __tree_node_73f1, __tree_node_77c2,
+    __tree_node_817c, __tree_node_8291, __tree_node_8293, __tree_node_8be6, __tree_node_8e5b, __tree_node_93b1,
+    __tree_node_954c, __tree_node_97ae, __tree_node_97bc, __tree_node_9c0f, __tree_node_9f1a,
+    __tree_node_Handle_SourceTextModule_void_ptr, __tree_node_StoreLoadInfo_StoreOp_void_ptr,
+    __tree_node_Tagged_AccessorPair_void_ptr, __tree_node_a021, __tree_node_a2d9, __tree_node_a337, __tree_node_adf4,
+    __tree_node_b09d, __tree_node_b1f7, __tree_node_b2bc, __tree_node_b6a4, __tree_node_b798, __tree_node_ba8e,
+    __tree_node_bafa, __tree_node_bb96, __tree_node_bc6c, __tree_node_bd7b, __tree_node_c9a1, __tree_node_cc8f,
+    __tree_node_d1cc, __tree_node_d314, __tree_node_d317, __tree_node_d506, __tree_node_daaa,
+    __tree_node_destructor_6c3a, __tree_node_destructor_75ef, __tree_node_destructor_bd64, __tree_node_destructor_c3ed,
+    __tree_node_destructor_ee23, __tree_node_e1ab, __tree_node_e851, __tree_node_eb0c, __tree_node_ebeb,
+    __tree_node_f711, __tree_node_f713, __tree_node_f73a, __tree_node_fa79,
+    __tree_node_shared_ptr_NativeModule_void_ptr,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__utility::pair::{
@@ -8318,13 +8350,16 @@ use crate::lib::__utility::pair::{
     pair_const_MapRef_ZoneVector_MapRef, pair_const_Node_ptr_e8ba, pair_const_OpIndex_99ac, pair_const_OpIndex_dd4e,
     pair_const_RpoNumber_2ac4, pair_const_String16_041c, pair_const_Tagged_Map_7408,
     pair_const_Vector_const_u32_Tree_ptr, pair_const_i32_3936, pair_const_i32_3b35, pair_const_i32_534b,
-    pair_const_i32_6dc7, pair_const_i32_71f1, pair_const_i32_Global_Value, pair_const_i32_Handle_Object,
-    pair_const_i32_Handle_ScopeInfo, pair_const_i32_Handle_Script, pair_const_i32_Tagged_ScopeInfo,
-    pair_const_i32_Variable, pair_const_i32_cecd, pair_const_i32_f71e, pair_const_pair_i32_String16_f64,
+    pair_const_i32_5ad5, pair_const_i32_5d17, pair_const_i32_6dc7, pair_const_i32_71f1, pair_const_i32_Global_Value,
+    pair_const_i32_Handle_Object, pair_const_i32_Handle_ScopeInfo, pair_const_i32_Handle_Script,
+    pair_const_i32_Tagged_ScopeInfo, pair_const_i32_cecd, pair_const_i32_f71e, pair_const_pair_i32_String16_f64,
     pair_const_pair_i32_String16_i32, pair_const_pair_i32_i8_Node_ptr, pair_const_pair_isize_i8_Node_ptr,
-    pair_const_u32_4915, pair_const_u32_NameMap, pair_const_u32_acfb, pair_const_u32_e47d, pair_const_usize_0dee,
-    pair_const_usize_418c, pair_const_usize_Global_Context, pair_const_void_ptr_43a2, pair_const_void_ptr_c98d,
-    pair_d290, pair_d8d8, pair_e2bc, pair_fa6c, pair_span_const_u8_f2cd,
+    pair_const_string_InstanceType, pair_const_string_MeasureUnit, pair_const_string_OrderedStats,
+    pair_const_string_PhaseStats, pair_const_string_d470, pair_const_string_efc8,
+    pair_const_string_unique_ptr_Calendar, pair_const_string_vector_Flag_ptr, pair_const_u32_4915,
+    pair_const_u32_NameMap, pair_const_u32_acfb, pair_const_u32_e47d, pair_const_usize_0dee, pair_const_usize_418c,
+    pair_const_usize_Global_Context, pair_const_void_ptr_43a2, pair_const_void_ptr_c98d, pair_d290, pair_d8d8,
+    pair_e2bc, pair_fa6c, pair_span_const_u8_f2cd,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__vector::vector::{
@@ -8409,19 +8444,22 @@ use crate::opaque::{
     __hash_value_type_a458, __hash_value_type_c768, __hash_value_type_const_void_ptr_38e5, __hash_value_type_ebdf,
     __hash_value_type_eca0, __hash_value_type_i32_948b, __hash_value_type_i32_Global_Value,
     __hash_value_type_i32_Handle_Object, __hash_value_type_i32_Handle_ScopeInfo,
-    __hash_value_type_i32_Tagged_ScopeInfo, __hash_value_type_i32_Variable,
+    __hash_value_type_i32_Tagged_ScopeInfo, __hash_value_type_i32_f312,
     __hash_value_type_i32_shared_ptr_InjectedScript, __hash_value_type_i32_shared_ptr_InspectedContext,
     __hash_value_type_i32_shared_ptr_WasmWrapperHandle, __hash_value_type_i32_weak_ptr_AsyncStackTrace,
     __hash_value_type_i32_weak_ptr_V8DebuggerBarrier, __hash_value_type_pair_i32_i8_Node_ptr,
-    __hash_value_type_pair_isize_i8_Node_ptr, __hash_value_type_u32_ZoneList_CharacterRange_ptr,
+    __hash_value_type_pair_isize_i8_Node_ptr, __hash_value_type_string_InstanceType,
+    __hash_value_type_string_vector_Flag_ptr, __hash_value_type_u32_ZoneList_CharacterRange_ptr,
     __hash_value_type_usize_Global_Context, __hash_value_type_usize_weak_ptr_AsyncStackTrace,
     __hash_value_type_void_ptr_106d, __value_type_5775, __value_type_9c3c, __value_type_Capture_ptr_ZoneList_i32_ptr,
     __value_type_Isolate_ptr_b0c6, __value_type_MapRef_ZoneVector_MapRef, __value_type_Node_ptr_1ca8,
     __value_type_Node_ptr_ZoneCompactSet_MapRef, __value_type_Node_ptr_ZoneVector_Node_ptr,
-    __value_type_Vector_const_u32_Tree_ptr, __value_type_a3a9, __value_type_i32_216e, __value_type_i32_Handle_Script,
+    __value_type_Vector_const_u32_Tree_ptr, __value_type_a3a9, __value_type_const_string_MeasureUnit,
+    __value_type_i32_216e, __value_type_i32_47e8, __value_type_i32_Handle_Script,
     __value_type_pair_Node_ptr_usize_NodeWithType, __value_type_pair_i32_String16_f64,
-    __value_type_pair_i32_String16_i32, __value_type_u32_NameMap, __value_type_u32_Vector_InliningTree_ptr,
-    __value_type_u32_f1ab, __value_type_usize_f017,
+    __value_type_pair_i32_String16_i32, __value_type_string_43e6, __value_type_string_800c,
+    __value_type_string_OrderedStats, __value_type_string_PhaseStats, __value_type_string_unique_ptr_Calendar,
+    __value_type_u32_NameMap, __value_type_u32_Vector_InliningTree_ptr, __value_type_u32_f1ab, __value_type_usize_f017,
 };
 #[cfg(feature = "v8")]
 use crate::src::ast::ast_value_factory::AstValueFactory;
@@ -8537,7 +8575,7 @@ use crate::src::compiler::turboshaft::operations::{Operation, SwitchOp_Case, Var
 use crate::src::compiler::turboshaft::phase::PipelineData;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::snapshot_table::{
-    NoKeyData, SnapshotTable_SnapshotData, turboshaft_SnapshotTableEntry_0c7b9, turboshaft_SnapshotTableEntry_13633,
+    SnapshotTable_SnapshotData, turboshaft_SnapshotTableEntry_0c7b9, turboshaft_SnapshotTableEntry_13633,
 };
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::{MaybeRedundantStoresKeyData, StoreObservability};
@@ -8650,7 +8688,7 @@ use crate::src::heap::cppgc_internal::heap_growing::HeapGrowing_HeapGrowingImpl;
 #[cfg(feature = "v8")]
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 #[cfg(feature = "v8")]
-use crate::src::heap::cppgc_internal::heap_page::{BasePage, BasePage_SlotSetDeleter};
+use crate::src::heap::cppgc_internal::heap_page::BasePage;
 #[cfg(feature = "v8")]
 use crate::src::heap::cppgc_internal::heap_space::{BaseSpace, LargePageSpace, NormalPageSpace};
 #[cfg(feature = "v8")]
@@ -8671,8 +8709,6 @@ use crate::src::heap::cppgc_internal::page_memory::{PageBackend, PageMemoryRegio
 use crate::src::heap::cppgc_internal::platform::FatalOutOfMemoryHandler;
 #[cfg(feature = "v8")]
 use crate::src::heap::cppgc_internal::prefinalizer_handler::PreFinalizerHandler;
-#[cfg(feature = "v8")]
-use crate::src::heap::cppgc_internal::remembered_set::SlotSet;
 #[cfg(feature = "v8")]
 use crate::src::heap::cppgc_internal::stats_collector::StatsCollector;
 #[cfg(feature = "v8")]
@@ -8897,6 +8933,8 @@ use crate::src::objects::module::Module_InState_SourceTextModule_5_6;
 #[cfg(feature = "v8")]
 use crate::src::objects::objects::Object;
 #[cfg(feature = "v8")]
+use crate::src::objects::shared_function_info::PreparseData;
+#[cfg(feature = "v8")]
 use crate::src::objects::smi::Smi;
 #[cfg(feature = "v8")]
 use crate::src::objects::string_forwarding_table::{
@@ -8905,7 +8943,7 @@ use crate::src::objects::string_forwarding_table::{
 #[cfg(feature = "v8")]
 use crate::src::objects::string_table::{StringTable, StringTable_Data};
 #[cfg(feature = "v8")]
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Smi};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
 #[cfg(feature = "v8")]
 use crate::src::objects::trusted_object::TrustedObject;
 #[cfg(feature = "v8")]
@@ -8918,8 +8956,7 @@ use crate::src::parsing::parser_base::ParserBase_BlockState;
 use crate::src::parsing::preparse_data::ConsumedPreparseData;
 #[cfg(feature = "v8")]
 use crate::src::parsing::preparse_data_impl::{
-    BaseConsumedPreparseData_ByteData, BaseConsumedPreparseData_Tagged_PreparseData_ByteData,
-    OnHeapConsumedPreparseData, ZoneConsumedPreparseData, ZoneVectorWrapper,
+    BaseConsumedPreparseData_ByteData, OnHeapConsumedPreparseData, ZoneConsumedPreparseData, ZoneVectorWrapper,
 };
 #[cfg(feature = "v8")]
 use crate::src::parsing::preparser::PreParser;
@@ -9053,25 +9090,19 @@ use crate::src::zone::zone::Zone;
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_allocator::{
     RecyclingZoneAllocator, RecyclingZoneAllocator_120f, RecyclingZoneAllocator_60cc, RecyclingZoneAllocator_6d78,
-    RecyclingZoneAllocator___tree_node_i32_void_ptr, RecyclingZoneAllocator_ba6a, RecyclingZoneAllocator_f1a1,
-    RecyclingZoneAllocator_f760, ZoneAllocator, ZoneAllocator_0bbb, ZoneAllocator_1244, ZoneAllocator_1438,
-    ZoneAllocator_1476, ZoneAllocator_17cb, ZoneAllocator_19d4, ZoneAllocator_1edb, ZoneAllocator_2195,
-    ZoneAllocator_256d, ZoneAllocator_2a6a, ZoneAllocator_2b9a, ZoneAllocator_3017, ZoneAllocator_3cfb,
-    ZoneAllocator_4ad9, ZoneAllocator_65ab, ZoneAllocator_722a, ZoneAllocator_7cd5, ZoneAllocator_87f0,
-    ZoneAllocator_8810, ZoneAllocator_8b22, ZoneAllocator_92ec, ZoneAllocator_93a8, ZoneAllocator_9d05,
-    ZoneAllocator___hash_node_Node_ptr_void_ptr, ZoneAllocator___hash_node_OpIndex_void_ptr,
-    ZoneAllocator___tree_node_Candidate_void_ptr, ZoneAllocator___tree_node_Impl_ptr_void_ptr,
-    ZoneAllocator___tree_node_Node_ptr_void_ptr, ZoneAllocator___tree_node_OpIndex_void_ptr,
-    ZoneAllocator___tree_node_PropertyKey_void_ptr, ZoneAllocator___tree_node_RpoNumber_void_ptr,
-    ZoneAllocator___tree_node_i32_void_ptr, ZoneAllocator___tree_node_u32_void_ptr, ZoneAllocator_a2fb,
-    ZoneAllocator_a534, ZoneAllocator_a6c9, ZoneAllocator_a8b5, ZoneAllocator_b107, ZoneAllocator_beba,
-    ZoneAllocator_d8d9, ZoneAllocator_db9e, ZoneAllocator_ddaf, ZoneAllocator_eed1, ZoneAllocator_f300,
-    ZoneAllocator_f9a1, internal_RecyclingZoneAllocator_SnapshotData_2b7b6,
-    internal_RecyclingZoneAllocator_SnapshotData_2f703, internal_RecyclingZoneAllocator_SnapshotData_4ef00,
+    RecyclingZoneAllocator_ba6a, RecyclingZoneAllocator_f1a1, RecyclingZoneAllocator_f760, ZoneAllocator,
+    ZoneAllocator_0bbb, ZoneAllocator_1244, ZoneAllocator_1438, ZoneAllocator_1476, ZoneAllocator_17cb,
+    ZoneAllocator_19d4, ZoneAllocator_1edb, ZoneAllocator_2195, ZoneAllocator_256d, ZoneAllocator_2a6a,
+    ZoneAllocator_2b9a, ZoneAllocator_3017, ZoneAllocator_3cfb, ZoneAllocator_4ad9, ZoneAllocator_65ab,
+    ZoneAllocator_722a, ZoneAllocator_7cd5, ZoneAllocator_8638, ZoneAllocator_87f0, ZoneAllocator_8810,
+    ZoneAllocator_92ec, ZoneAllocator_93a8, ZoneAllocator_9d05, ZoneAllocator___hash_node_Node_ptr_void_ptr,
+    ZoneAllocator___hash_node_OpIndex_void_ptr, ZoneAllocator___tree_node_Candidate_void_ptr,
+    ZoneAllocator___tree_node_Impl_ptr_void_ptr, ZoneAllocator___tree_node_Node_ptr_void_ptr,
+    ZoneAllocator___tree_node_PropertyKey_void_ptr, ZoneAllocator_a2fb, ZoneAllocator_a534, ZoneAllocator_a6c9,
+    ZoneAllocator_a8b5, ZoneAllocator_b107, ZoneAllocator_beba, ZoneAllocator_d8d9, ZoneAllocator_db9e,
+    ZoneAllocator_ddaf, ZoneAllocator_e4fe, ZoneAllocator_eed1, ZoneAllocator_f300, ZoneAllocator_f9a1,
     internal_RecyclingZoneAllocator_SnapshotData_79755, internal_RecyclingZoneAllocator_SnapshotData_8f521,
-    internal_RecyclingZoneAllocator_SnapshotData_b67b5, internal_RecyclingZoneAllocator_SnapshotData_c3ea9,
-    internal_RecyclingZoneAllocator_SnapshotData_c9ef4, internal_RecyclingZoneAllocator_SnapshotData_d42ce,
-    internal_RecyclingZoneAllocator_SnapshotData_dcdaa, internal_RecyclingZoneAllocator_SnapshotData_de640,
+    internal_RecyclingZoneAllocator_SnapshotData_b67b5, internal_RecyclingZoneAllocator_SnapshotData_de640,
     internal_RecyclingZoneAllocator_SnapshotData_faffd,
 };
 #[cfg(feature = "v8")]
@@ -9099,6 +9130,14 @@ pub struct __Cr_default_delete_b7b17<_Tp> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<_Tp>,
 }
+
+pub type default_delete_Payloads = __Cr_default_delete_b7b17<InlinedVector<Payload, 1>>;
+
+#[cfg(feature = "unittests")]
+pub type default_delete_e75a = __Cr_default_delete_b7b17<MatcherInterface<*const __Cr_span_af3c9<i32>>>;
+
+#[cfg(feature = "unittests")]
+pub type default_delete_88c2 = __Cr_default_delete_b7b17<MatcherInterface<*const basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type default_delete_68a4 = __Cr_default_delete_b7b17<MatcherInterface<*const [u32; 4]>>;
@@ -9149,6 +9188,9 @@ pub type default_delete_DomainModel_IndirectDomain_Value =
 #[cfg(feature = "unittests")]
 pub type default_delete_DomainModel_OwningDomain_Value =
     __Cr_default_delete_b7b17<DomainModel<DomainBuilder_OwningDomain_Value, crate::lib::json::value::Value>>;
+
+#[cfg(feature = "unittests")]
+pub type default_delete_cfdd = __Cr_default_delete_b7b17<DomainModel<AggregateOfImpl_22b7, pair_const_string_Value>>;
 
 #[cfg(feature = "unittests")]
 pub type default_delete_3671 =
@@ -9249,18 +9291,11 @@ pub type default_delete_DomainModel_ArbitraryImpl_bool =
 pub type default_delete_DomainModel_ArbitraryImpl_f64 = __Cr_default_delete_b7b17<DomainModel<ArbitraryImpl_f64, f64>>;
 
 #[cfg(feature = "unittests")]
-pub type default_delete_160c =
-    __Cr_default_delete_b7b17<DomainModel<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>>;
-
-#[cfg(feature = "unittests")]
 pub type default_delete_2742 =
     __Cr_default_delete_b7b17<DomainModel<AssociativeContainerOfImpl_set_i32_InRangeImpl_i32, set_i32>>;
 
 #[cfg(feature = "unittests")]
 pub type default_delete_3371 = __Cr_default_delete_b7b17<DomainModel<BitFlagCombinationOfImpl_Flag, Flag>>;
-
-#[cfg(feature = "unittests")]
-pub type default_delete_DomainModel_InRegexpImpl = __Cr_default_delete_b7b17<DomainModel<InRegexpImpl, string>>;
 
 #[cfg(feature = "unittests")]
 pub type default_delete_25b0 =
@@ -9315,9 +9350,6 @@ pub type default_delete_c051 = __Cr_default_delete_b7b17<DomainModel<MapImpl_fn_
 pub type default_delete_ad98 = __Cr_default_delete_b7b17<DomainModel<MapImpl_fn_fb3d, crate::lib::json::value::Value>>;
 
 #[cfg(feature = "unittests")]
-pub type default_delete_96a4 = __Cr_default_delete_b7b17<DomainModel<MapImpl_fn_Domain_Value, string>>;
-
-#[cfg(feature = "unittests")]
 pub type default_delete_d733 =
     __Cr_default_delete_b7b17<DomainModel<OneOfImpl_Domain_Value_566e, crate::lib::json::value::Value>>;
 
@@ -9358,14 +9390,6 @@ pub type default_delete_5f3a =
 
 #[cfg(feature = "unittests")]
 pub type default_delete_f739 = __Cr_default_delete_b7b17<DomainModel<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128>>;
-
-#[cfg(feature = "unittests")]
-pub type default_delete_c896 =
-    __Cr_default_delete_b7b17<DomainModel<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>>;
-
-#[cfg(feature = "unittests")]
-pub type default_delete_d9fa =
-    __Cr_default_delete_b7b17<DomainModel<SequenceContainerOfImpl_string_InRangeImpl_i8, string>>;
 
 #[cfg(feature = "unittests")]
 pub type default_delete_aed2 =
@@ -9451,9 +9475,6 @@ pub type default_delete_e647 = __Cr_default_delete_b7b17<DomainModel<VariantOfIm
 pub type default_delete_634e = __Cr_default_delete_b7b17<DomainModel<VariantOfImpl_8c94, variant_NumType_RefType>>;
 
 #[cfg(feature = "unittests")]
-pub type default_delete_b791 = __Cr_default_delete_b7b17<DomainModel<InGrammarImpl_PatternNode, string>>;
-
-#[cfg(feature = "unittests")]
 pub type default_delete_e406 =
     __Cr_default_delete_b7b17<internal_FixtureDriverImpl_8bc2b<ModuleGenerationTest, tuple_i32_i32_vector_u8_bool>>;
 
@@ -9477,6 +9498,10 @@ pub type default_delete_c882 =
 #[cfg(feature = "unittests")]
 pub type default_delete_fea0 =
     __Cr_default_delete_b7b17<internal_FixtureDriverImpl_8bc2b<RegExpTwoByteTest, tuple_string_Flags_vector_u16>>;
+
+#[cfg(feature = "unittests")]
+pub type default_delete_9511 =
+    __Cr_default_delete_b7b17<internal_FixtureDriverImpl_62b41<Option<unsafe fn(*mut basic_string<i8>)>>>;
 
 #[cfg(feature = "unittests")]
 pub type default_delete_46af = __Cr_default_delete_b7b17<
@@ -9509,18 +9534,20 @@ pub type default_delete_eb0b = __Cr_default_delete_b7b17<
 >;
 
 #[cfg(feature = "unittests")]
-pub type default_delete_TypedDomainConcept_tuple_i32 =
-    __Cr_default_delete_b7b17<TypedDomainConcept<__Cr_tuple_39ed7<i32>>>;
+pub type default_delete_TypedDomainConcept_string = __Cr_default_delete_b7b17<TypedDomainConcept<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
-pub type default_delete_TypedDomainConcept_tuple_string =
-    __Cr_default_delete_b7b17<TypedDomainConcept<__Cr_tuple_39ed7<string>>>;
+pub type default_delete_TypedDomainConcept_tuple_i32 =
+    __Cr_default_delete_b7b17<TypedDomainConcept<__Cr_tuple_39ed7<i32>>>;
 
 #[cfg(feature = "unittests")]
 pub type default_delete_5a13 = __Cr_default_delete_b7b17<TypedDomainConcept<__Cr_tuple_39ed7<vector_Module>>>;
 
 #[cfg(feature = "unittests")]
 pub type default_delete_65de = __Cr_default_delete_b7b17<TypedDomainConcept<__Cr_tuple_39ed7<ModuleGraphSpec>>>;
+
+#[cfg(feature = "unittests")]
+pub type default_delete_TypedDomainConcept_Flags = __Cr_default_delete_b7b17<TypedDomainConcept<Flags<i32>>>;
 
 #[cfg(feature = "v8")]
 pub type default_delete_Local = __Cr_default_delete_b7b17<Worklist_Local<*mut *const rt::c_void, 256>>;
@@ -9530,8 +9557,6 @@ pub type default_delete_Worklist_Tagged_HeapObject_64 = __Cr_default_delete_b7b1
 
 #[cfg(feature = "v8")]
 pub type default_delete_array_PersistentNode_256 = __Cr_default_delete_b7b17<__Cr_array_b7f31<PersistentNode, 256>>;
-
-pub type default_delete_array_string_3 = __Cr_default_delete_b7b17<__Cr_array_b7f31<string, 3>>;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_default_delete_TestInfo_c4ad7 =
@@ -9695,6 +9720,10 @@ pub type default_delete_State = __Cr_default_delete_b7b17<ReturnAction_Impl_Stat
 #[cfg(feature = "unittests")]
 pub type default_delete_6fa1 = __Cr_default_delete_b7b17<ContainerBackgroundThread<DirectHandleVector<HeapNumber>>>;
 
+#[cfg(feature = "v8")]
+pub type default_delete_ByteData =
+    __Cr_default_delete_b7b17<BaseConsumedPreparseData_ByteData<internal_Tagged_c3d49<PreparseData>>>;
+
 impl<_Tp: Copy> __Cr_default_delete_b7b17<_Tp> {
     #[inline]
     pub unsafe fn new<_Up: Copy>(p1: __Cr_default_delete_b7b17<_Up>) -> Self {
@@ -9724,11 +9753,11 @@ impl<_Tp: Copy> __Cr_default_delete_b7b17<_Tp> {
     }
 }
 
-impl __Cr_default_delete_b7b17<Payloads> {
+impl default_delete_Payloads {
     #[inline]
-    pub unsafe fn call_Payloads_ptr(self, __ptr: *mut Payloads) {
+    pub unsafe fn call_Payloads_ptr(self, __ptr: *mut InlinedVector<Payload, 1>) {
         if !__ptr.is_null() {
-            Payloads::absl_dtor_8cc93(__ptr);
+            <InlinedVector<Payload, 1>>::absl_dtor_8cc93(__ptr);
             rt::operator_delete(__ptr as *mut rt::c_void);
         }
     }
@@ -10040,17 +10069,9 @@ pub struct __Cr_default_delete_c09b7<_Tp> {
     pub _of: std::marker::PhantomData<_Tp>,
 }
 
-pub type default_delete_atomic_bool_array =
-    __Cr_default_delete_c09b7<[__Cr_atomic_d82f7<bool, __atomic_base_bool_0>; 0]>;
+pub type default_delete_atomic_bool_array = __Cr_default_delete_c09b7<[__Cr_atomic_d82f7<bool>; 0]>;
 
-pub type default_delete_atomic_u32_array =
-    __Cr_default_delete_c09b7<[__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>; 0]>;
-
-pub type default_delete_atomic_usize_array =
-    __Cr_default_delete_c09b7<[__Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>; 0]>;
-
-pub type default_delete_atomic_WellKnownImport_array =
-    __Cr_default_delete_c09b7<[__Cr_atomic_d82f7<u8, __atomic_base_WaitState_0>; 0]>;
+pub type default_delete_atomic_WellKnownImport_array = __Cr_default_delete_c09b7<[__Cr_atomic_d82f7<u8>; 0]>;
 
 #[cfg(feature = "testing")]
 pub type default_delete_9fe3 = __Cr_default_delete_c09b7<[__Cr_unique_ptr_3dab3<ExportType, destroyer>; 0]>;
@@ -10279,7 +10300,7 @@ pub type unique_ptr_NativeFunctionExtension =
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __Cr_unique_ptr_b539b<_Tp, _Dp, T> {
+pub struct __Cr_unique_ptr_b539b<_Tp, _Dp, T = _Tp> {
     pub __ptr_: *mut T,
     pub __deleter_: _Dp,
     pub _of: std::marker::PhantomData<_Tp>,
@@ -10318,14 +10339,14 @@ pub type unique_ptr_WeakData = __Cr_unique_ptr_3dab3<
     __Cr_default_delete_b7b17<TestHeapSnapshotDeleteDuringTakeSnapshot_WeakData>,
 >;
 
-pub type unique_ptr__IO_FILE_fn = __Cr_unique_ptr_b539b<_IO_FILE, Option<unsafe fn(*mut _IO_FILE) -> i32>, _IO_FILE>;
+pub type unique_ptr__IO_FILE_fn = __Cr_unique_ptr_b539b<_IO_FILE, Option<unsafe fn(*mut _IO_FILE) -> i32>>;
 
 impl rt::Destroy for unique_ptr__IO_FILE_fn {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr__IO_FILE_fn) { unique_ptr__IO_FILE_fn::__Cr_dtor_86ebf(this) }
 }
 
-pub type unique_ptr_Payloads = __Cr_unique_ptr_3dab3<Payloads, __Cr_default_delete_b7b17<Payloads>>;
+pub type unique_ptr_Payloads = __Cr_unique_ptr_3dab3<InlinedVector<Payload, 1>, default_delete_Payloads>;
 
 impl rt::Destroy for unique_ptr_Payloads {
     #[inline(always)]
@@ -10391,6 +10412,12 @@ pub struct __Cr_unique_ptr_b9cf3<_Tp> {
 }
 
 #[cfg(feature = "unittests")]
+pub type unique_ptr_5eb2 = __Cr_unique_ptr_b9cf3<MatcherInterface<*const __Cr_span_af3c9<i32>>>;
+
+#[cfg(feature = "unittests")]
+pub type unique_ptr_17cf = __Cr_unique_ptr_b9cf3<MatcherInterface<*const basic_string<i8>>>;
+
+#[cfg(feature = "unittests")]
 pub type unique_ptr_715f = __Cr_unique_ptr_b9cf3<MatcherInterface<*const [u32; 4]>>;
 
 #[cfg(feature = "unittests")]
@@ -10433,11 +10460,7 @@ pub type unique_ptr_f038 = __Cr_unique_ptr_b9cf3<MatcherInterface<*const ZoneVec
 pub type unique_ptr_const_SharedFlag = __Cr_unique_ptr_b9cf3<StrongAlias<SharedFlagTag, bool>>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_b6ac = __Cr_unique_ptr_b539b<*const ExternMacro, *mut __destruct_n, *const ExternMacro>;
-
-#[cfg(feature = "torque_base")]
-pub type unique_ptr_40bb =
-    __Cr_unique_ptr_b539b<*const ExternMacro, __temporary_buffer_deleter<*const ExternMacro>, *const ExternMacro>;
+pub type unique_ptr_40bb = __Cr_unique_ptr_b539b<*const ExternMacro, __temporary_buffer_deleter<*const ExternMacro>>;
 
 pub type unique_ptr_const_void_ptr =
     __Cr_unique_ptr_3dab3<*const rt::c_void, __Cr_default_delete_b7b17<*const rt::c_void>>;
@@ -10621,9 +10644,6 @@ pub type unique_ptr_PreFinalizerHandler =
     __Cr_unique_ptr_3dab3<PreFinalizerHandler, __Cr_default_delete_b7b17<PreFinalizerHandler>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_SlotSet_SlotSetDeleter = __Cr_unique_ptr_b539b<SlotSet, BasePage_SlotSetDeleter, SlotSet>;
-
-#[cfg(feature = "v8")]
 pub type unique_ptr_StatsCollector = __Cr_unique_ptr_3dab3<StatsCollector, __Cr_default_delete_b7b17<StatsCollector>>;
 
 #[cfg(feature = "v8")]
@@ -10696,7 +10716,8 @@ pub type unique_ptr_4114 = __Cr_unique_ptr_3dab3<DomainModel_7b95, __Cr_default_
 pub type unique_ptr_f662 = __Cr_unique_ptr_3dab3<DomainModel_6656, __Cr_default_delete_b7b17<DomainModel_6656>>;
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_066c = __Cr_unique_ptr_3dab3<DomainModel_0b4c, __Cr_default_delete_b7b17<DomainModel_0b4c>>;
+pub type unique_ptr_066c =
+    __Cr_unique_ptr_3dab3<DomainModel<AggregateOfImpl_22b7, pair_const_string_Value>, default_delete_cfdd>;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_69bc =
@@ -10850,10 +10871,7 @@ pub type unique_ptr_DomainModel_ArbitraryImpl_u16 =
     __Cr_unique_ptr_3dab3<DomainModel_ArbitraryImpl_u16, __Cr_default_delete_b7b17<DomainModel_ArbitraryImpl_u16>>;
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_e480 = __Cr_unique_ptr_3dab3<
-    DomainModel<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>,
-    default_delete_160c,
->;
+pub type unique_ptr_e480 = __Cr_unique_ptr_3dab3<DomainModel_f511, __Cr_default_delete_b7b17<DomainModel_f511>>;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_0d9f = __Cr_unique_ptr_3dab3<
@@ -10952,7 +10970,7 @@ pub type unique_ptr_DomainModel_InRangeImpl_u32 =
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_DomainModel_InRegexpImpl =
-    __Cr_unique_ptr_3dab3<DomainModel<InRegexpImpl, string>, default_delete_DomainModel_InRegexpImpl>;
+    __Cr_unique_ptr_3dab3<DomainModel_InRegexpImpl, __Cr_default_delete_b7b17<DomainModel_InRegexpImpl>>;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_7487 = __Cr_unique_ptr_3dab3<
@@ -11024,7 +11042,10 @@ pub type __Cr_unique_ptr_9157_f9157 =
     __Cr_unique_ptr_3dab3<DomainModel<MapImpl_fn_fb3d, crate::lib::json::value::Value>, default_delete_ad98>;
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_e8e9 = __Cr_unique_ptr_3dab3<DomainModel<MapImpl_fn_Domain_Value, string>, default_delete_96a4>;
+pub type unique_ptr_e8e9 = __Cr_unique_ptr_3dab3<
+    DomainModel_MapImpl_fn_Domain_Value,
+    __Cr_default_delete_b7b17<DomainModel_MapImpl_fn_Domain_Value>,
+>;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_a469 = __Cr_unique_ptr_3dab3<
@@ -11077,12 +11098,10 @@ pub type unique_ptr_abd6 =
     __Cr_unique_ptr_3dab3<DomainModel<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128>, default_delete_f739>;
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_e61a =
-    __Cr_unique_ptr_3dab3<DomainModel<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>, default_delete_c896>;
+pub type unique_ptr_e61a = __Cr_unique_ptr_3dab3<DomainModel_c2e2, __Cr_default_delete_b7b17<DomainModel_c2e2>>;
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_8256 =
-    __Cr_unique_ptr_3dab3<DomainModel<SequenceContainerOfImpl_string_InRangeImpl_i8, string>, default_delete_d9fa>;
+pub type unique_ptr_8256 = __Cr_unique_ptr_3dab3<DomainModel_10b8, __Cr_default_delete_b7b17<DomainModel_10b8>>;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_unique_ptr_7078_07078 = __Cr_unique_ptr_3dab3<
@@ -11193,7 +11212,10 @@ pub type unique_ptr_c2d7 =
     __Cr_unique_ptr_3dab3<DomainModel<VariantOfImpl_8c94, variant_NumType_RefType>, default_delete_634e>;
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_194a = __Cr_unique_ptr_3dab3<DomainModel<InGrammarImpl_PatternNode, string>, default_delete_b791>;
+pub type unique_ptr_194a = __Cr_unique_ptr_3dab3<
+    DomainModel_InGrammarImpl_PatternNode,
+    __Cr_default_delete_b7b17<DomainModel_InGrammarImpl_PatternNode>,
+>;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_fb80 = __Cr_unique_ptr_3dab3<
@@ -11242,8 +11264,10 @@ pub type unique_ptr_9c87 = __Cr_unique_ptr_3dab3<
 >;
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_fc99 =
-    __Cr_unique_ptr_3dab3<FixtureDriverImpl_ae27, __Cr_default_delete_b7b17<FixtureDriverImpl_ae27>>;
+pub type unique_ptr_fc99 = __Cr_unique_ptr_3dab3<
+    internal_FixtureDriverImpl_62b41<Option<unsafe fn(*mut basic_string<i8>)>>,
+    default_delete_9511,
+>;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_0973 =
@@ -11374,8 +11398,8 @@ pub type unique_ptr_3101 = __Cr_unique_ptr_3dab3<
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_3fe1 = __Cr_unique_ptr_3dab3<
-    TypedDomainConcept_pair_string_Value,
-    __Cr_default_delete_b7b17<TypedDomainConcept_pair_string_Value>,
+    TypedDomainConcept<pair_const_string_Value>,
+    __Cr_default_delete_b7b17<TypedDomainConcept<pair_const_string_Value>>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -11384,7 +11408,7 @@ pub type unique_ptr_TypedDomainConcept_set_i32 =
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_TypedDomainConcept_string =
-    __Cr_unique_ptr_3dab3<TypedDomainConcept<string>, __Cr_default_delete_b7b17<TypedDomainConcept<string>>>;
+    __Cr_unique_ptr_3dab3<TypedDomainConcept<basic_string<i8>>, default_delete_TypedDomainConcept_string>;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_unique_ptr_a4bc_da4bc = __Cr_unique_ptr_3dab3<
@@ -11434,7 +11458,7 @@ pub type unique_ptr_426e = __Cr_unique_ptr_3dab3<
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_TypedDomainConcept_tuple_string =
-    __Cr_unique_ptr_3dab3<TypedDomainConcept<__Cr_tuple_39ed7<string>>, default_delete_TypedDomainConcept_tuple_string>;
+    __Cr_unique_ptr_3dab3<TypedDomainConcept_tuple_string, __Cr_default_delete_b7b17<TypedDomainConcept_tuple_string>>;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_2046 = __Cr_unique_ptr_3dab3<
@@ -11630,7 +11654,7 @@ pub type __Cr_unique_ptr_25a5_c25a5 = __Cr_unique_ptr_3dab3<
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_TypedDomainConcept_Flags =
-    __Cr_unique_ptr_3dab3<TypedDomainConcept_Flags, __Cr_default_delete_b7b17<TypedDomainConcept_Flags>>;
+    __Cr_unique_ptr_3dab3<TypedDomainConcept<Flags<i32>>, default_delete_TypedDomainConcept_Flags>;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_TypedDomainConcept_SharedFlag =
@@ -11729,7 +11753,6 @@ pub type __Cr_unique_ptr_Local_73533 =
 pub type unique_ptr_Segment_fn = __Cr_unique_ptr_b539b<
     Worklist_Segment<*mut SomeObject, 64>,
     Option<unsafe fn(*mut Worklist_Segment<*mut SomeObject, 64>)>,
-    Worklist_Segment<*mut SomeObject, 64>,
 >;
 
 #[cfg(feature = "v8")]
@@ -12039,53 +12062,34 @@ pub type unique_ptr_Tree = __Cr_unique_ptr_3dab3<Tree, __Cr_default_delete_b7b17
 pub type unique_ptr___empty_state_i8 =
     __Cr_unique_ptr_3dab3<__empty_state_i8, __Cr_default_delete_b7b17<__empty_state_i8>>;
 
-pub type unique_ptr_bdc0 = __Cr_unique_ptr_b539b<
-    __hash_node<*const i8, *const i8>,
-    __hash_node_destructor<allocator_3ee4>,
-    __hash_node<*const i8, *const i8>,
->;
+pub type unique_ptr_bdc0 =
+    __Cr_unique_ptr_b539b<__hash_node<*const i8, *const i8>, __hash_node_destructor<allocator_3ee4>>;
 
 #[cfg(feature = "redline")]
-pub type unique_ptr_63d1 = __Cr_unique_ptr_b539b<
-    __hash_node<*const Identifier, *const Identifier>,
-    __hash_node_destructor<allocator_2a07>,
-    __hash_node<*const Identifier, *const Identifier>,
->;
+pub type unique_ptr_63d1 =
+    __Cr_unique_ptr_b539b<__hash_node<*const Identifier, *const Identifier>, __hash_node_destructor<allocator_2a07>>;
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_7e6d = __Cr_unique_ptr_b539b<
-    __hash_node<*const HeapEntry, *const HeapEntry>,
-    __hash_node_destructor<allocator_c995>,
-    __hash_node<*const HeapEntry, *const HeapEntry>,
->;
+pub type unique_ptr_7e6d =
+    __Cr_unique_ptr_b539b<__hash_node<*const HeapEntry, *const HeapEntry>, __hash_node_destructor<allocator_c995>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_56e7 = __Cr_unique_ptr_b539b<
-    __hash_node<*const MemoryChunk, *const MemoryChunk>,
-    __hash_node_destructor<allocator_0e29>,
-    __hash_node<*const MemoryChunk, *const MemoryChunk>,
->;
+pub type unique_ptr_56e7 =
+    __Cr_unique_ptr_b539b<__hash_node<*const MemoryChunk, *const MemoryChunk>, __hash_node_destructor<allocator_0e29>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_unique_ptr_4ed7_04ed7 = __Cr_unique_ptr_b539b<
-    __hash_node<*const Zone, *const Zone>,
-    __hash_node_destructor<allocator_1141>,
-    __hash_node<*const Zone, *const Zone>,
->;
+pub type __Cr_unique_ptr_4ed7_04ed7 =
+    __Cr_unique_ptr_b539b<__hash_node<*const Zone, *const Zone>, __hash_node_destructor<allocator_1141>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_8323_98323 = __Cr_unique_ptr_b539b<
     __hash_node<*const CompilationDependency, *const CompilationDependency>,
     __hash_node_destructor<ZoneAllocator_8810>,
-    __hash_node<*const CompilationDependency, *const CompilationDependency>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_d8fc = __Cr_unique_ptr_b539b<
-    __hash_node<*const Operation, *const Operation>,
-    __hash_node_destructor<ZoneAllocator_a6c9>,
-    __hash_node<*const Operation, *const Operation>,
->;
+pub type unique_ptr_d8fc =
+    __Cr_unique_ptr_b539b<__hash_node<*const Operation, *const Operation>, __hash_node_destructor<ZoneAllocator_a6c9>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_2343_02343 = __Cr_unique_ptr_b539b<
@@ -12094,355 +12098,294 @@ pub type __Cr_unique_ptr_2343_02343 = __Cr_unique_ptr_b539b<
         *const crate::src::maglev::maglev_basic_block::BasicBlock,
     >,
     __hash_node_destructor<allocator_94f0>,
-    __hash_node<
-        *const crate::src::maglev::maglev_basic_block::BasicBlock,
-        *const crate::src::maglev::maglev_basic_block::BasicBlock,
-    >,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_65c0 = __Cr_unique_ptr_b539b<
-    __hash_node<*const DeoptFrame, *const DeoptFrame>,
-    __hash_node_destructor<allocator_8d95>,
-    __hash_node<*const DeoptFrame, *const DeoptFrame>,
->;
+pub type unique_ptr_65c0 =
+    __Cr_unique_ptr_b539b<__hash_node<*const DeoptFrame, *const DeoptFrame>, __hash_node_destructor<allocator_8d95>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_5a5c = __Cr_unique_ptr_b539b<
     __hash_node<*const VirtualObject, *const VirtualObject>,
     __hash_node_destructor<allocator_fc6c>,
-    __hash_node<*const VirtualObject, *const VirtualObject>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_6e55 = __Cr_unique_ptr_b539b<
-    __hash_node<*const ClassType, *const ClassType>,
-    __hash_node_destructor<allocator_5322>,
-    __hash_node<*const ClassType, *const ClassType>,
->;
+pub type unique_ptr_6e55 =
+    __Cr_unique_ptr_b539b<__hash_node<*const ClassType, *const ClassType>, __hash_node_destructor<allocator_5322>>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_fa59 = __Cr_unique_ptr_b539b<
-    __hash_node<*const Macro, *const Macro>,
-    __hash_node_destructor<allocator_aeae>,
-    __hash_node<*const Macro, *const Macro>,
->;
+pub type unique_ptr_fa59 =
+    __Cr_unique_ptr_b539b<__hash_node<*const Macro, *const Macro>, __hash_node_destructor<allocator_aeae>>;
 
 pub type unique_ptr_e485 = __Cr_unique_ptr_b539b<
     __hash_node<*mut i32, *mut i32>,
     __hash_node_destructor<allocator___hash_node_i32_ptr_void_ptr>,
-    __hash_node<*mut i32, *mut i32>,
 >;
 
-pub type unique_ptr_566b = __Cr_unique_ptr_b539b<
-    __hash_node<i32, i32>,
-    __hash_node_destructor<allocator___hash_node_i32_void_ptr>,
-    __hash_node<i32, i32>,
->;
+pub type unique_ptr_566b =
+    __Cr_unique_ptr_b539b<__hash_node<i32, i32>, __hash_node_destructor<allocator___hash_node_i32_void_ptr>>;
 
-pub type unique_ptr_07b3 = __Cr_unique_ptr_b539b<
-    __hash_node<isize, isize>,
-    __hash_node_destructor<allocator___hash_node_isize_void_ptr>,
-    __hash_node<isize, isize>,
->;
+pub type unique_ptr_07b3 =
+    __Cr_unique_ptr_b539b<__hash_node<isize, isize>, __hash_node_destructor<allocator___hash_node_isize_void_ptr>>;
 
 #[cfg(feature = "redline")]
-pub type unique_ptr_9e5e = __Cr_unique_ptr_b539b<
-    __hash_node<*mut Statement, *mut Statement>,
-    __hash_node_destructor<allocator_a2b0>,
-    __hash_node<*mut Statement, *mut Statement>,
->;
+pub type unique_ptr_9e5e =
+    __Cr_unique_ptr_b539b<__hash_node<*mut Statement, *mut Statement>, __hash_node_destructor<allocator_a2b0>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_0189 =
-    __Cr_unique_ptr_b539b<__hash_node_c253, __hash_node_destructor<ZoneAllocator<__hash_node_c253>>, __hash_node_c253>;
+    __Cr_unique_ptr_b539b<__hash_node_c253, __hash_node_destructor<ZoneAllocator<__hash_node_c253>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_d1e6 =
-    __Cr_unique_ptr_b539b<__hash_node_e6c1, __hash_node_destructor<ZoneAllocator<__hash_node_e6c1>>, __hash_node_e6c1>;
+    __Cr_unique_ptr_b539b<__hash_node_e6c1, __hash_node_destructor<ZoneAllocator<__hash_node_e6c1>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_eb5a =
-    __Cr_unique_ptr_b539b<__hash_node_4d2b, __hash_node_destructor<ZoneAllocator<__hash_node_4d2b>>, __hash_node_4d2b>;
+    __Cr_unique_ptr_b539b<__hash_node_4d2b, __hash_node_destructor<ZoneAllocator<__hash_node_4d2b>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_15a5 =
-    __Cr_unique_ptr_b539b<__hash_node_8e58, __hash_node_destructor<ZoneAllocator<__hash_node_8e58>>, __hash_node_8e58>;
+    __Cr_unique_ptr_b539b<__hash_node_8e58, __hash_node_destructor<ZoneAllocator<__hash_node_8e58>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_fd45 =
-    __Cr_unique_ptr_b539b<__hash_node_a7e2, __hash_node_destructor<allocator<__hash_node_a7e2>>, __hash_node_a7e2>;
+pub type unique_ptr_fd45 = __Cr_unique_ptr_b539b<__hash_node_a7e2, __hash_node_destructor<allocator<__hash_node_a7e2>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_fccb =
-    __Cr_unique_ptr_b539b<__hash_node_a67a, __hash_node_destructor<allocator<__hash_node_a67a>>, __hash_node_a67a>;
+pub type unique_ptr_fccb = __Cr_unique_ptr_b539b<__hash_node_a67a, __hash_node_destructor<allocator<__hash_node_a67a>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_0ac8 =
-    __Cr_unique_ptr_b539b<__hash_node_a7c8, __hash_node_destructor<allocator<__hash_node_a7c8>>, __hash_node_a7c8>;
+pub type unique_ptr_0ac8 = __Cr_unique_ptr_b539b<__hash_node_a7c8, __hash_node_destructor<allocator<__hash_node_a7c8>>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_66d9_766d9 =
-    __Cr_unique_ptr_b539b<__hash_node_9eb7, __hash_node_destructor<ZoneAllocator<__hash_node_9eb7>>, __hash_node_9eb7>;
+    __Cr_unique_ptr_b539b<__hash_node_9eb7, __hash_node_destructor<ZoneAllocator<__hash_node_9eb7>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_bec8 =
-    __Cr_unique_ptr_b539b<__hash_node_639c, __hash_node_destructor<allocator<__hash_node_639c>>, __hash_node_639c>;
+pub type unique_ptr_bec8 = __Cr_unique_ptr_b539b<__hash_node_639c, __hash_node_destructor<allocator<__hash_node_639c>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_d2a7 =
-    __Cr_unique_ptr_b539b<__hash_node_ada3, __hash_node_destructor<allocator<__hash_node_ada3>>, __hash_node_ada3>;
+pub type unique_ptr_d2a7 = __Cr_unique_ptr_b539b<__hash_node_ada3, __hash_node_destructor<allocator<__hash_node_ada3>>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_c12b_0c12b =
-    __Cr_unique_ptr_b539b<__hash_node_b561, __hash_node_destructor<ZoneAllocator<__hash_node_b561>>, __hash_node_b561>;
+    __Cr_unique_ptr_b539b<__hash_node_b561, __hash_node_destructor<ZoneAllocator<__hash_node_b561>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_776d =
-    __Cr_unique_ptr_b539b<__hash_node_aab3, __hash_node_destructor<allocator<__hash_node_aab3>>, __hash_node_aab3>;
+pub type unique_ptr_776d = __Cr_unique_ptr_b539b<__hash_node_aab3, __hash_node_destructor<allocator<__hash_node_aab3>>>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_c752 =
-    __Cr_unique_ptr_b539b<__hash_node_2dd3, __hash_node_destructor<allocator<__hash_node_2dd3>>, __hash_node_2dd3>;
+pub type unique_ptr_c752 = __Cr_unique_ptr_b539b<__hash_node_2dd3, __hash_node_destructor<allocator<__hash_node_2dd3>>>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_0f00 =
-    __Cr_unique_ptr_b539b<__hash_node_3120, __hash_node_destructor<allocator<__hash_node_3120>>, __hash_node_3120>;
+pub type unique_ptr_0f00 = __Cr_unique_ptr_b539b<__hash_node_3120, __hash_node_destructor<allocator<__hash_node_3120>>>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_a644 =
-    __Cr_unique_ptr_b539b<__hash_node_f7c6, __hash_node_destructor<allocator<__hash_node_f7c6>>, __hash_node_f7c6>;
+pub type unique_ptr_a644 = __Cr_unique_ptr_b539b<__hash_node_f7c6, __hash_node_destructor<allocator<__hash_node_f7c6>>>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_ccda =
-    __Cr_unique_ptr_b539b<__hash_node_0053, __hash_node_destructor<allocator<__hash_node_0053>>, __hash_node_0053>;
+pub type unique_ptr_ccda = __Cr_unique_ptr_b539b<__hash_node_0053, __hash_node_destructor<allocator<__hash_node_0053>>>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_91e8 =
-    __Cr_unique_ptr_b539b<__hash_node_0f90, __hash_node_destructor<allocator<__hash_node_0f90>>, __hash_node_0f90>;
+pub type unique_ptr_91e8 = __Cr_unique_ptr_b539b<__hash_node_0f90, __hash_node_destructor<allocator<__hash_node_0f90>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_522f =
-    __Cr_unique_ptr_b539b<__hash_node_a6ad, __hash_node_destructor<allocator<__hash_node_a6ad>>, __hash_node_a6ad>;
+pub type unique_ptr_522f = __Cr_unique_ptr_b539b<__hash_node_a6ad, __hash_node_destructor<allocator<__hash_node_a6ad>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_4fc3 = __Cr_unique_ptr_b539b<
-    __hash_node<__hash_value_type_a458, pair_3afd>,
-    __hash_node_destructor<allocator_6b4e>,
-    __hash_node<__hash_value_type_a458, pair_3afd>,
->;
+pub type unique_ptr_4fc3 =
+    __Cr_unique_ptr_b539b<__hash_node<__hash_value_type_a458, pair_3afd>, __hash_node_destructor<allocator_6b4e>>;
 
-pub type unique_ptr_77ae =
-    __Cr_unique_ptr_b539b<__hash_node_c957, __hash_node_destructor<allocator<__hash_node_c957>>, __hash_node_c957>;
+pub type unique_ptr_77ae = __Cr_unique_ptr_b539b<__hash_node_c957, __hash_node_destructor<allocator<__hash_node_c957>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_1bac = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_const_void_ptr_38e5, pair_const_void_ptr_c98d>,
     __hash_node_destructor<allocator_86cf>,
-    __hash_node<__hash_value_type_const_void_ptr_38e5, pair_const_void_ptr_c98d>,
 >;
 
-pub type unique_ptr_f396 =
-    __Cr_unique_ptr_b539b<__hash_node_9648, __hash_node_destructor<allocator<__hash_node_9648>>, __hash_node_9648>;
+pub type unique_ptr_f396 = __Cr_unique_ptr_b539b<__hash_node_9648, __hash_node_destructor<allocator<__hash_node_9648>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_18b4 =
-    __Cr_unique_ptr_b539b<__hash_node_df8d, __hash_node_destructor<allocator<__hash_node_df8d>>, __hash_node_df8d>;
+pub type unique_ptr_18b4 = __Cr_unique_ptr_b539b<__hash_node_df8d, __hash_node_destructor<allocator<__hash_node_df8d>>>;
 
-pub type unique_ptr_b30e =
-    __Cr_unique_ptr_b539b<__hash_node_54df, __hash_node_destructor<allocator<__hash_node_54df>>, __hash_node_54df>;
+pub type unique_ptr_b30e = __Cr_unique_ptr_b539b<__hash_node_54df, __hash_node_destructor<allocator<__hash_node_54df>>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_bb24_fbb24 =
-    __Cr_unique_ptr_b539b<__hash_node_5227, __hash_node_destructor<allocator<__hash_node_5227>>, __hash_node_5227>;
+    __Cr_unique_ptr_b539b<__hash_node_5227, __hash_node_destructor<allocator<__hash_node_5227>>>;
 
-pub type unique_ptr_4897 =
-    __Cr_unique_ptr_b539b<__hash_node_bd3b, __hash_node_destructor<allocator<__hash_node_bd3b>>, __hash_node_bd3b>;
+pub type unique_ptr_4897 = __Cr_unique_ptr_b539b<__hash_node_bd3b, __hash_node_destructor<allocator<__hash_node_bd3b>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_f7c5 = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_i32_shared_ptr_WasmWrapperHandle, pair_const_i32_f71e>,
     __hash_node_destructor<allocator_3772>,
-    __hash_node<__hash_value_type_i32_shared_ptr_WasmWrapperHandle, pair_const_i32_f71e>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_06b5 = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_i32_shared_ptr_InjectedScript, pair_const_i32_3936>,
     __hash_node_destructor<allocator_edc7>,
-    __hash_node<__hash_value_type_i32_shared_ptr_InjectedScript, pair_const_i32_3936>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_99d5 = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_i32_shared_ptr_InspectedContext, pair_const_i32_6dc7>,
     __hash_node_destructor<allocator_0145>,
-    __hash_node<__hash_value_type_i32_shared_ptr_InspectedContext, pair_const_i32_6dc7>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_1996 =
-    __Cr_unique_ptr_b539b<__hash_node_6f99, __hash_node_destructor<allocator<__hash_node_6f99>>, __hash_node_6f99>;
+pub type unique_ptr_1996 = __Cr_unique_ptr_b539b<__hash_node_6f99, __hash_node_destructor<allocator<__hash_node_6f99>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_0ee4 =
-    __Cr_unique_ptr_b539b<__hash_node_2ed0, __hash_node_destructor<allocator<__hash_node_2ed0>>, __hash_node_2ed0>;
+pub type unique_ptr_0ee4 = __Cr_unique_ptr_b539b<__hash_node_2ed0, __hash_node_destructor<allocator<__hash_node_2ed0>>>;
 
-pub type unique_ptr_77d9 =
-    __Cr_unique_ptr_b539b<__hash_node_5bed, __hash_node_destructor<allocator<__hash_node_5bed>>, __hash_node_5bed>;
+pub type unique_ptr_77d9 = __Cr_unique_ptr_b539b<__hash_node_5bed, __hash_node_destructor<allocator<__hash_node_5bed>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_d675 =
-    __Cr_unique_ptr_b539b<__hash_node_e6e8, __hash_node_destructor<allocator<__hash_node_e6e8>>, __hash_node_e6e8>;
+pub type unique_ptr_d675 = __Cr_unique_ptr_b539b<__hash_node_e6e8, __hash_node_destructor<allocator<__hash_node_e6e8>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_78c7 =
-    __Cr_unique_ptr_b539b<__hash_node_e118, __hash_node_destructor<allocator<__hash_node_e118>>, __hash_node_e118>;
+pub type unique_ptr_78c7 = __Cr_unique_ptr_b539b<__hash_node_e118, __hash_node_destructor<allocator<__hash_node_e118>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_0aaa = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_i32_weak_ptr_AsyncStackTrace, pair_const_i32_3b35>,
     __hash_node_destructor<allocator_602c>,
-    __hash_node<__hash_value_type_i32_weak_ptr_AsyncStackTrace, pair_const_i32_3b35>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_899c = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_i32_weak_ptr_V8DebuggerBarrier, pair_const_i32_534b>,
     __hash_node_destructor<allocator_ac9b>,
-    __hash_node<__hash_value_type_i32_weak_ptr_V8DebuggerBarrier, pair_const_i32_534b>,
 >;
 
-pub type unique_ptr_225d =
-    __Cr_unique_ptr_b539b<__hash_node_3a4c, __hash_node_destructor<allocator<__hash_node_3a4c>>, __hash_node_3a4c>;
+pub type unique_ptr_225d = __Cr_unique_ptr_b539b<__hash_node_3a4c, __hash_node_destructor<allocator<__hash_node_3a4c>>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_4763_94763 = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_i32_Global_Value, pair_const_i32_Global_Value>,
     __hash_node_destructor<allocator_fb1f>,
-    __hash_node<__hash_value_type_i32_Global_Value, pair_const_i32_Global_Value>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_d8f8 = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_i32_948b, pair_const_i32_71f1>,
     __hash_node_destructor<ZoneAllocator_f9a1>,
-    __hash_node<__hash_value_type_i32_948b, pair_const_i32_71f1>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_b348 =
-    __Cr_unique_ptr_b539b<__hash_node_8ab7, __hash_node_destructor<allocator<__hash_node_8ab7>>, __hash_node_8ab7>;
+pub type unique_ptr_b348 = __Cr_unique_ptr_b539b<__hash_node_8ab7, __hash_node_destructor<allocator<__hash_node_8ab7>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_8c99 =
-    __Cr_unique_ptr_b539b<__hash_node_0e35, __hash_node_destructor<allocator<__hash_node_0e35>>, __hash_node_0e35>;
+pub type unique_ptr_8c99 = __Cr_unique_ptr_b539b<__hash_node_0e35, __hash_node_destructor<allocator<__hash_node_0e35>>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_997c_f997c = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_i32_Handle_Object, pair_const_i32_Handle_Object>,
     __hash_node_destructor<allocator_d2d2>,
-    __hash_node<__hash_value_type_i32_Handle_Object, pair_const_i32_Handle_Object>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_7d93_a7d93 = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_i32_Handle_ScopeInfo, pair_const_i32_Handle_ScopeInfo>,
     __hash_node_destructor<allocator_8a49>,
-    __hash_node<__hash_value_type_i32_Handle_ScopeInfo, pair_const_i32_Handle_ScopeInfo>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_54b9 = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_i32_Tagged_ScopeInfo, pair_const_i32_Tagged_ScopeInfo>,
     __hash_node_destructor<allocator_fe2d>,
-    __hash_node<__hash_value_type_i32_Tagged_ScopeInfo, pair_const_i32_Tagged_ScopeInfo>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_4ab5 =
-    __Cr_unique_ptr_b539b<__hash_node_baea, __hash_node_destructor<ZoneAllocator<__hash_node_baea>>, __hash_node_baea>;
+    __Cr_unique_ptr_b539b<__hash_node_baea, __hash_node_destructor<ZoneAllocator<__hash_node_baea>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_b541 =
-    __Cr_unique_ptr_b539b<__hash_node_9076, __hash_node_destructor<ZoneAllocator<__hash_node_9076>>, __hash_node_9076>;
+    __Cr_unique_ptr_b539b<__hash_node_9076, __hash_node_destructor<ZoneAllocator<__hash_node_9076>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_5676 =
-    __Cr_unique_ptr_b539b<__hash_node_7449, __hash_node_destructor<ZoneAllocator<__hash_node_7449>>, __hash_node_7449>;
+    __Cr_unique_ptr_b539b<__hash_node_7449, __hash_node_destructor<ZoneAllocator<__hash_node_7449>>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_unique_ptr_71ee_771ee =
-    __Cr_unique_ptr_b539b<__hash_node_3796, __hash_node_destructor<ZoneAllocator<__hash_node_3796>>, __hash_node_3796>;
-
-#[cfg(feature = "v8")]
-pub type unique_ptr_50f4 = __Cr_unique_ptr_b539b<
-    __hash_node<__hash_value_type_i32_Variable, pair_const_i32_Variable>,
-    __hash_node_destructor<ZoneAllocator_8b22>,
-    __hash_node<__hash_value_type_i32_Variable, pair_const_i32_Variable>,
+pub type __Cr_unique_ptr_71ee_771ee = __Cr_unique_ptr_b539b<
+    __hash_node<__hash_value_type_i32_f312, pair_const_i32_5d17>,
+    __hash_node_destructor<ZoneAllocator_e4fe>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_cc8b =
-    __Cr_unique_ptr_b539b<__hash_node_5591, __hash_node_destructor<allocator<__hash_node_5591>>, __hash_node_5591>;
+pub type unique_ptr_50f4 =
+    __Cr_unique_ptr_b539b<__hash_node_d8d5, __hash_node_destructor<ZoneAllocator<__hash_node_d8d5>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_c6e8 =
-    __Cr_unique_ptr_b539b<__hash_node_4254, __hash_node_destructor<allocator<__hash_node_4254>>, __hash_node_4254>;
+pub type unique_ptr_cc8b = __Cr_unique_ptr_b539b<__hash_node_5591, __hash_node_destructor<allocator<__hash_node_5591>>>;
+
+#[cfg(feature = "v8")]
+pub type unique_ptr_c6e8 = __Cr_unique_ptr_b539b<__hash_node_4254, __hash_node_destructor<allocator<__hash_node_4254>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_43da =
-    __Cr_unique_ptr_b539b<__hash_node_b983, __hash_node_destructor<ZoneAllocator<__hash_node_b983>>, __hash_node_b983>;
+    __Cr_unique_ptr_b539b<__hash_node_b983, __hash_node_destructor<ZoneAllocator<__hash_node_b983>>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_51e6_851e6 = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_pair_i32_i8_Node_ptr, pair_const_pair_i32_i8_Node_ptr>,
     __hash_node_destructor<ZoneAllocator_2a6a>,
-    __hash_node<__hash_value_type_pair_i32_i8_Node_ptr, pair_const_pair_i32_i8_Node_ptr>,
 >;
 
 pub type unique_ptr_c40c = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_pair_i32_i32_i32, pair_const_pair_i32_i32_i32>,
     __hash_node_destructor<allocator_adf0>,
-    __hash_node<__hash_value_type_pair_i32_i32_i32, pair_const_pair_i32_i32_i32>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_41e5 = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_pair_isize_i8_Node_ptr, pair_const_pair_isize_i8_Node_ptr>,
     __hash_node_destructor<ZoneAllocator_9d05>,
-    __hash_node<__hash_value_type_pair_isize_i8_Node_ptr, pair_const_pair_isize_i8_Node_ptr>,
 >;
 
-pub type __Cr_unique_ptr_1e5d_31e5d =
-    __Cr_unique_ptr_b539b<__hash_node_0dda, __hash_node_destructor<allocator<__hash_node_0dda>>, __hash_node_0dda>;
+pub type __Cr_unique_ptr_1e5d_31e5d = __Cr_unique_ptr_b539b<
+    __hash_node<__hash_value_type_string_bool, pair_const_string_bool>,
+    __hash_node_destructor<allocator_a10f>,
+>;
 
-pub type unique_ptr_2abc =
-    __Cr_unique_ptr_b539b<__hash_node_590e, __hash_node_destructor<allocator<__hash_node_590e>>, __hash_node_590e>;
+pub type unique_ptr_2abc = __Cr_unique_ptr_b539b<
+    __hash_node<__hash_value_type_string_f64, pair_const_string_f64>,
+    __hash_node_destructor<allocator_dcd4>,
+>;
 
-pub type unique_ptr_6316 =
-    __Cr_unique_ptr_b539b<__hash_node_7495, __hash_node_destructor<allocator<__hash_node_7495>>, __hash_node_7495>;
+pub type unique_ptr_6316 = __Cr_unique_ptr_b539b<
+    __hash_node<__hash_value_type_string_i32, pair_const_string_i32>,
+    __hash_node_destructor<allocator_5c83>,
+>;
 
 #[cfg(feature = "redline")]
-pub type unique_ptr_5867 =
-    __Cr_unique_ptr_b539b<__hash_node_2135, __hash_node_destructor<allocator<__hash_node_2135>>, __hash_node_2135>;
+pub type unique_ptr_5867 = __Cr_unique_ptr_b539b<
+    __hash_node<__hash_value_type_string_Action, pair_const_string_Action>,
+    __hash_node_destructor<allocator_e982>,
+>;
 
 #[cfg(feature = "torque_base")]
 pub type unique_ptr_dba7 = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_string_9645, pair_const_string_5287>,
     __hash_node_destructor<allocator_617b>,
-    __hash_node<__hash_value_type_string_9645, pair_const_string_5287>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type unique_ptr_b2ad = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_string_0be9, pair_const_string_0af9>,
     __hash_node_destructor<allocator_e4eb>,
-    __hash_node<__hash_value_type_string_0be9, pair_const_string_0af9>,
 >;
 
-pub type unique_ptr_2c64 =
-    __Cr_unique_ptr_b539b<__hash_node_459f, __hash_node_destructor<allocator<__hash_node_459f>>, __hash_node_459f>;
+pub type unique_ptr_2c64 = __Cr_unique_ptr_b539b<
+    __hash_node<__hash_value_type_string_string, pair_const_string_const_string>,
+    __hash_node_destructor<allocator_0e5e>,
+>;
 
 impl rt::Destroy for unique_ptr_2c64 {
     #[inline(always)]
@@ -12450,131 +12393,132 @@ impl rt::Destroy for unique_ptr_2c64 {
 }
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_4317 =
-    __Cr_unique_ptr_b539b<__hash_node_e83b, __hash_node_destructor<allocator<__hash_node_e83b>>, __hash_node_e83b>;
+pub type unique_ptr_4317 = __Cr_unique_ptr_b539b<
+    __hash_node<__hash_value_type_string_unique_ptr_Entry, pair_const_string_unique_ptr_Entry>,
+    __hash_node_destructor<allocator_5354>,
+>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_b081 =
-    __Cr_unique_ptr_b539b<__hash_node_203f, __hash_node_destructor<allocator<__hash_node_203f>>, __hash_node_203f>;
+pub type unique_ptr_b081 = __Cr_unique_ptr_b539b<
+    __hash_node<__hash_value_type_string_vector_Flag_ptr, pair_const_string_vector_Flag_ptr>,
+    __hash_node_destructor<allocator_e3d5>,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_2438 =
-    __Cr_unique_ptr_b539b<__hash_node_d4ca, __hash_node_destructor<allocator<__hash_node_d4ca>>, __hash_node_d4ca>;
+pub type unique_ptr_2438 = __Cr_unique_ptr_b539b<
+    __hash_node<__hash_value_type_string_vector_Declarable_ptr, pair_const_string_b4f6>,
+    __hash_node_destructor<allocator_d05e>,
+>;
 
 #[cfg(feature = "testing")]
-pub type __Cr_unique_ptr_4823_c4823 =
-    __Cr_unique_ptr_b539b<__hash_node_b3e6, __hash_node_destructor<allocator<__hash_node_b3e6>>, __hash_node_b3e6>;
+pub type __Cr_unique_ptr_4823_c4823 = __Cr_unique_ptr_b539b<
+    __hash_node<__hash_value_type_string_TestSuite_ptr, pair_const_string_TestSuite_ptr>,
+    __hash_node_destructor<allocator_9645>,
+>;
 
-pub type unique_ptr_297a =
-    __Cr_unique_ptr_b539b<__hash_node_5ff8, __hash_node_destructor<allocator<__hash_node_5ff8>>, __hash_node_5ff8>;
+pub type unique_ptr_297a = __Cr_unique_ptr_b539b<
+    __hash_node<__hash_value_type_string_usize, pair_const_string_usize>,
+    __hash_node_destructor<allocator_9476>,
+>;
 
 #[cfg(feature = "shell")]
-pub type __Cr_unique_ptr_b95d_cb95d =
-    __Cr_unique_ptr_b539b<__hash_node_53bb, __hash_node_destructor<allocator<__hash_node_53bb>>, __hash_node_53bb>;
+pub type __Cr_unique_ptr_b95d_cb95d = __Cr_unique_ptr_b539b<
+    __hash_node<__hash_value_type_string_Counter_ptr, pair_const_string_Counter_ptr>,
+    __hash_node_destructor<allocator_8adb>,
+>;
 
 #[cfg(feature = "builtins")]
-pub type unique_ptr_9f69 =
-    __Cr_unique_ptr_b539b<__hash_node_e5e0, __hash_node_destructor<allocator<__hash_node_e5e0>>, __hash_node_e5e0>;
+pub type unique_ptr_9f69 = __Cr_unique_ptr_b539b<
+    __hash_node<__hash_value_type_string_67a5, pair_const_string_757d>,
+    __hash_node_destructor<allocator_9bfc>,
+>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_a459 =
-    __Cr_unique_ptr_b539b<__hash_node_2a22, __hash_node_destructor<allocator<__hash_node_2a22>>, __hash_node_2a22>;
+pub type unique_ptr_a459 = __Cr_unique_ptr_b539b<
+    __hash_node<__hash_value_type_string_InstanceType, pair_const_string_InstanceType>,
+    __hash_node_destructor<allocator_0066>,
+>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_unique_ptr_4c80_24c80 =
-    __Cr_unique_ptr_b539b<__hash_node_55b8, __hash_node_destructor<allocator<__hash_node_55b8>>, __hash_node_55b8>;
+pub type __Cr_unique_ptr_4c80_24c80 = __Cr_unique_ptr_b539b<
+    __hash_node<__hash_value_type_string_CachedKey, pair_const_string_CachedKey>,
+    __hash_node_destructor<allocator_1011>,
+>;
 
 #[cfg(feature = "redline")]
 pub type unique_ptr_9338 = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_string_view_BindingInfo, pair_const_string_view_BindingInfo>,
     __hash_node_destructor<allocator_5b20>,
-    __hash_node<__hash_value_type_string_view_BindingInfo, pair_const_string_view_BindingInfo>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_946e =
-    __Cr_unique_ptr_b539b<__hash_node_4a64, __hash_node_destructor<ZoneAllocator<__hash_node_4a64>>, __hash_node_4a64>;
+    __Cr_unique_ptr_b539b<__hash_node_4a64, __hash_node_destructor<ZoneAllocator<__hash_node_4a64>>>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_5458 =
-    __Cr_unique_ptr_b539b<__hash_node_57fd, __hash_node_destructor<allocator<__hash_node_57fd>>, __hash_node_57fd>;
+pub type unique_ptr_5458 = __Cr_unique_ptr_b539b<__hash_node_57fd, __hash_node_destructor<allocator<__hash_node_57fd>>>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_48ba =
-    __Cr_unique_ptr_b539b<__hash_node_0906, __hash_node_destructor<allocator<__hash_node_0906>>, __hash_node_0906>;
+pub type unique_ptr_48ba = __Cr_unique_ptr_b539b<__hash_node_0906, __hash_node_destructor<allocator<__hash_node_0906>>>;
 
-pub type unique_ptr_a91a =
-    __Cr_unique_ptr_b539b<__hash_node_425e, __hash_node_destructor<allocator<__hash_node_425e>>, __hash_node_425e>;
+pub type unique_ptr_a91a = __Cr_unique_ptr_b539b<__hash_node_425e, __hash_node_destructor<allocator<__hash_node_425e>>>;
 
-pub type unique_ptr_597c =
-    __Cr_unique_ptr_b539b<__hash_node_7615, __hash_node_destructor<allocator<__hash_node_7615>>, __hash_node_7615>;
+pub type unique_ptr_597c = __Cr_unique_ptr_b539b<__hash_node_7615, __hash_node_destructor<allocator<__hash_node_7615>>>;
 
-pub type unique_ptr_dc03 =
-    __Cr_unique_ptr_b539b<__hash_node_b13c, __hash_node_destructor<allocator<__hash_node_b13c>>, __hash_node_b13c>;
+pub type unique_ptr_dc03 = __Cr_unique_ptr_b539b<__hash_node_b13c, __hash_node_destructor<allocator<__hash_node_b13c>>>;
 
-pub type unique_ptr_968b =
-    __Cr_unique_ptr_b539b<__hash_node_6bfd, __hash_node_destructor<allocator<__hash_node_6bfd>>, __hash_node_6bfd>;
+pub type unique_ptr_968b = __Cr_unique_ptr_b539b<__hash_node_6bfd, __hash_node_destructor<allocator<__hash_node_6bfd>>>;
 
-pub type unique_ptr_8e08 =
-    __Cr_unique_ptr_b539b<__hash_node_4e92, __hash_node_destructor<allocator<__hash_node_4e92>>, __hash_node_4e92>;
+pub type unique_ptr_8e08 = __Cr_unique_ptr_b539b<__hash_node_4e92, __hash_node_destructor<allocator<__hash_node_4e92>>>;
 
-pub type unique_ptr_aadf =
-    __Cr_unique_ptr_b539b<__hash_node_18d6, __hash_node_destructor<allocator<__hash_node_18d6>>, __hash_node_18d6>;
+pub type unique_ptr_aadf = __Cr_unique_ptr_b539b<__hash_node_18d6, __hash_node_destructor<allocator<__hash_node_18d6>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_516c =
-    __Cr_unique_ptr_b539b<__hash_node_e137, __hash_node_destructor<ZoneAllocator<__hash_node_e137>>, __hash_node_e137>;
+    __Cr_unique_ptr_b539b<__hash_node_e137, __hash_node_destructor<ZoneAllocator<__hash_node_e137>>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_1e5d_51e5d = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_u32_ZoneList_CharacterRange_ptr, pair_const_u32_acfb>,
     __hash_node_destructor<ZoneAllocator_65ab>,
-    __hash_node<__hash_value_type_u32_ZoneList_CharacterRange_ptr, pair_const_u32_acfb>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_4a08 =
-    __Cr_unique_ptr_b539b<__hash_node_8ce2, __hash_node_destructor<ZoneAllocator<__hash_node_8ce2>>, __hash_node_8ce2>;
+    __Cr_unique_ptr_b539b<__hash_node_8ce2, __hash_node_destructor<ZoneAllocator<__hash_node_8ce2>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_581d =
-    __Cr_unique_ptr_b539b<__hash_node_922c, __hash_node_destructor<ZoneAllocator<__hash_node_922c>>, __hash_node_922c>;
+    __Cr_unique_ptr_b539b<__hash_node_922c, __hash_node_destructor<ZoneAllocator<__hash_node_922c>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_6590 =
-    __Cr_unique_ptr_b539b<__hash_node_54bb, __hash_node_destructor<allocator<__hash_node_54bb>>, __hash_node_54bb>;
+pub type unique_ptr_6590 = __Cr_unique_ptr_b539b<__hash_node_54bb, __hash_node_destructor<allocator<__hash_node_54bb>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_3ffe =
-    __Cr_unique_ptr_b539b<__hash_node_d494, __hash_node_destructor<allocator<__hash_node_d494>>, __hash_node_d494>;
+pub type unique_ptr_3ffe = __Cr_unique_ptr_b539b<__hash_node_d494, __hash_node_destructor<allocator<__hash_node_d494>>>;
 
-pub type unique_ptr_6f2d =
-    __Cr_unique_ptr_b539b<__hash_node_5cec, __hash_node_destructor<allocator<__hash_node_5cec>>, __hash_node_5cec>;
+pub type unique_ptr_6f2d = __Cr_unique_ptr_b539b<__hash_node_5cec, __hash_node_destructor<allocator<__hash_node_5cec>>>;
 
-pub type unique_ptr_c12f =
-    __Cr_unique_ptr_b539b<__hash_node_d669, __hash_node_destructor<allocator<__hash_node_d669>>, __hash_node_d669>;
+pub type unique_ptr_c12f = __Cr_unique_ptr_b539b<__hash_node_d669, __hash_node_destructor<allocator<__hash_node_d669>>>;
 
-pub type __Cr_unique_ptr_6409_76409 =
-    __Cr_unique_ptr_b539b<__hash_node_3016, __hash_node_destructor<allocator<__hash_node_3016>>, __hash_node_3016>;
+pub type __Cr_unique_ptr_6409_76409 = __Cr_unique_ptr_b539b<
+    __hash_node<__hash_value_type_usize_string, pair_const_usize_string>,
+    __hash_node_destructor<allocator_9b15>,
+>;
 
-pub type unique_ptr_cc48 =
-    __Cr_unique_ptr_b539b<__hash_node_08ec, __hash_node_destructor<allocator<__hash_node_08ec>>, __hash_node_08ec>;
+pub type unique_ptr_cc48 = __Cr_unique_ptr_b539b<__hash_node_08ec, __hash_node_destructor<allocator<__hash_node_08ec>>>;
 
-pub type unique_ptr_e462 =
-    __Cr_unique_ptr_b539b<__hash_node_7511, __hash_node_destructor<allocator<__hash_node_7511>>, __hash_node_7511>;
+pub type unique_ptr_e462 = __Cr_unique_ptr_b539b<__hash_node_7511, __hash_node_destructor<allocator<__hash_node_7511>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_e59c = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_usize_weak_ptr_AsyncStackTrace, pair_const_usize_418c>,
     __hash_node_destructor<allocator_2c80>,
-    __hash_node<__hash_value_type_usize_weak_ptr_AsyncStackTrace, pair_const_usize_418c>,
 >;
 
-pub type unique_ptr_c59f =
-    __Cr_unique_ptr_b539b<__hash_node_e3c2, __hash_node_destructor<allocator<__hash_node_e3c2>>, __hash_node_e3c2>;
+pub type unique_ptr_c59f = __Cr_unique_ptr_b539b<__hash_node_e3c2, __hash_node_destructor<allocator<__hash_node_e3c2>>>;
 
-pub type unique_ptr_ab0b =
-    __Cr_unique_ptr_b539b<__hash_node_9506, __hash_node_destructor<allocator<__hash_node_9506>>, __hash_node_9506>;
+pub type unique_ptr_ab0b = __Cr_unique_ptr_b539b<__hash_node_9506, __hash_node_destructor<allocator<__hash_node_9506>>>;
 
 impl rt::Destroy for unique_ptr_ab0b {
     #[inline(always)]
@@ -12585,374 +12529,298 @@ impl rt::Destroy for unique_ptr_ab0b {
 pub type unique_ptr_b065 = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_usize_Global_Context, pair_const_usize_Global_Context>,
     __hash_node_destructor<allocator_2b16>,
-    __hash_node<__hash_value_type_usize_Global_Context, pair_const_usize_Global_Context>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_e8c8_7e8c8 =
-    __Cr_unique_ptr_b539b<__hash_node_6213, __hash_node_destructor<allocator<__hash_node_6213>>, __hash_node_6213>;
+    __Cr_unique_ptr_b539b<__hash_node_6213, __hash_node_destructor<allocator<__hash_node_6213>>>;
 
-pub type unique_ptr_3910 =
-    __Cr_unique_ptr_b539b<__hash_node_98e3, __hash_node_destructor<allocator<__hash_node_98e3>>, __hash_node_98e3>;
+pub type unique_ptr_3910 = __Cr_unique_ptr_b539b<__hash_node_98e3, __hash_node_destructor<allocator<__hash_node_98e3>>>;
 
 #[cfg(feature = "shell")]
 pub type unique_ptr_9b41 = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_Global_Module_string, pair_const_Global_Module_string>,
     __hash_node_destructor<allocator_c5a5>,
-    __hash_node<__hash_value_type_Global_Module_string, pair_const_Global_Module_string>,
 >;
 
 #[cfg(feature = "shell")]
 pub type unique_ptr_28c0 = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_TaskRunner_ptr_c9b3, pair_b085>,
     __hash_node_destructor<allocator_dd20>,
-    __hash_node<__hash_value_type_TaskRunner_ptr_c9b3, pair_b085>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_e94c = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_JSDispatchHandle_u32, pair_const_JSDispatchHandle_u32>,
     __hash_node_destructor<allocator_ce01>,
-    __hash_node<__hash_value_type_JSDispatchHandle_u32, pair_const_JSDispatchHandle_u32>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_cb6c =
-    __Cr_unique_ptr_b539b<__hash_node_7fb2, __hash_node_destructor<allocator<__hash_node_7fb2>>, __hash_node_7fb2>;
+pub type unique_ptr_cb6c = __Cr_unique_ptr_b539b<__hash_node_7fb2, __hash_node_destructor<allocator<__hash_node_7fb2>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_3bf1 =
-    __Cr_unique_ptr_b539b<__hash_node_7c4a, __hash_node_destructor<allocator<__hash_node_7c4a>>, __hash_node_7c4a>;
+pub type unique_ptr_3bf1 = __Cr_unique_ptr_b539b<__hash_node_7c4a, __hash_node_destructor<allocator<__hash_node_7c4a>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_5884 =
-    __Cr_unique_ptr_b539b<__hash_node_c54d, __hash_node_destructor<allocator<__hash_node_c54d>>, __hash_node_c54d>;
+pub type unique_ptr_5884 = __Cr_unique_ptr_b539b<__hash_node_c54d, __hash_node_destructor<allocator<__hash_node_c54d>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_09f2 =
-    __Cr_unique_ptr_b539b<__hash_node_eaaf, __hash_node_destructor<allocator<__hash_node_eaaf>>, __hash_node_eaaf>;
+pub type unique_ptr_09f2 = __Cr_unique_ptr_b539b<__hash_node_eaaf, __hash_node_destructor<allocator<__hash_node_eaaf>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_6359 =
-    __Cr_unique_ptr_b539b<__hash_node_301c, __hash_node_destructor<allocator<__hash_node_301c>>, __hash_node_301c>;
+pub type unique_ptr_6359 = __Cr_unique_ptr_b539b<__hash_node_301c, __hash_node_destructor<allocator<__hash_node_301c>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_f618 =
-    __Cr_unique_ptr_b539b<__hash_node_8afb, __hash_node_destructor<allocator<__hash_node_8afb>>, __hash_node_8afb>;
+pub type unique_ptr_f618 = __Cr_unique_ptr_b539b<__hash_node_8afb, __hash_node_destructor<allocator<__hash_node_8afb>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_ce7e =
-    __Cr_unique_ptr_b539b<__hash_node_2e31, __hash_node_destructor<allocator<__hash_node_2e31>>, __hash_node_2e31>;
+pub type unique_ptr_ce7e = __Cr_unique_ptr_b539b<__hash_node_2e31, __hash_node_destructor<allocator<__hash_node_2e31>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_b7b0 =
-    __Cr_unique_ptr_b539b<__hash_node_9a32, __hash_node_destructor<allocator<__hash_node_9a32>>, __hash_node_9a32>;
+pub type unique_ptr_b7b0 = __Cr_unique_ptr_b539b<__hash_node_9a32, __hash_node_destructor<allocator<__hash_node_9a32>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_8ecb = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_Handle_HeapObject_usize, pair_const_Handle_HeapObject_usize>,
     __hash_node_destructor<allocator_de0f>,
-    __hash_node<__hash_value_type_Handle_HeapObject_usize, pair_const_Handle_HeapObject_usize>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_1240 = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_Handle_Module_a137, pair_0776>,
     __hash_node_destructor<ZoneAllocator_722a>,
-    __hash_node<__hash_value_type_Handle_Module_a137, pair_0776>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_9c46 = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_Handle_String__Handle_Object, pair_1640>,
     __hash_node_destructor<ZoneAllocator_19d4>,
-    __hash_node<__hash_value_type_Handle_String__Handle_Object, pair_1640>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_f025 =
-    __Cr_unique_ptr_b539b<__hash_node_55d5, __hash_node_destructor<allocator<__hash_node_55d5>>, __hash_node_55d5>;
+pub type unique_ptr_f025 = __Cr_unique_ptr_b539b<__hash_node_55d5, __hash_node_destructor<allocator<__hash_node_55d5>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_676a =
-    __Cr_unique_ptr_b539b<__hash_node_d457, __hash_node_destructor<allocator<__hash_node_d457>>, __hash_node_d457>;
+pub type unique_ptr_676a = __Cr_unique_ptr_b539b<__hash_node_d457, __hash_node_destructor<allocator<__hash_node_d457>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_7715 =
-    __Cr_unique_ptr_b539b<__hash_node_3fde, __hash_node_destructor<allocator<__hash_node_3fde>>, __hash_node_3fde>;
+pub type unique_ptr_7715 = __Cr_unique_ptr_b539b<__hash_node_3fde, __hash_node_destructor<allocator<__hash_node_3fde>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_bc70 =
-    __Cr_unique_ptr_b539b<__hash_node_63ff, __hash_node_destructor<allocator<__hash_node_63ff>>, __hash_node_63ff>;
+pub type unique_ptr_bc70 = __Cr_unique_ptr_b539b<__hash_node_63ff, __hash_node_destructor<allocator<__hash_node_63ff>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_43ca =
-    __Cr_unique_ptr_b539b<__hash_node_ebb4, __hash_node_destructor<allocator<__hash_node_ebb4>>, __hash_node_ebb4>;
+pub type unique_ptr_43ca = __Cr_unique_ptr_b539b<__hash_node_ebb4, __hash_node_destructor<allocator<__hash_node_ebb4>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_7f9d =
-    __Cr_unique_ptr_b539b<__hash_node_3bf9, __hash_node_destructor<allocator<__hash_node_3bf9>>, __hash_node_3bf9>;
+pub type unique_ptr_7f9d = __Cr_unique_ptr_b539b<__hash_node_3bf9, __hash_node_destructor<allocator<__hash_node_3bf9>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_763f =
-    __Cr_unique_ptr_b539b<__hash_node_013d, __hash_node_destructor<allocator<__hash_node_013d>>, __hash_node_013d>;
+pub type unique_ptr_763f = __Cr_unique_ptr_b539b<__hash_node_013d, __hash_node_destructor<allocator<__hash_node_013d>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_0af6 =
-    __Cr_unique_ptr_b539b<__hash_node_6e32, __hash_node_destructor<allocator<__hash_node_6e32>>, __hash_node_6e32>;
+pub type unique_ptr_0af6 = __Cr_unique_ptr_b539b<__hash_node_6e32, __hash_node_destructor<allocator<__hash_node_6e32>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_9847 =
-    __Cr_unique_ptr_b539b<__hash_node_0605, __hash_node_destructor<allocator<__hash_node_0605>>, __hash_node_0605>;
+pub type unique_ptr_9847 = __Cr_unique_ptr_b539b<__hash_node_0605, __hash_node_destructor<allocator<__hash_node_0605>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_e32c =
-    __Cr_unique_ptr_b539b<__hash_node_4798, __hash_node_destructor<allocator<__hash_node_4798>>, __hash_node_4798>;
+pub type unique_ptr_e32c = __Cr_unique_ptr_b539b<__hash_node_4798, __hash_node_destructor<allocator<__hash_node_4798>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_609d = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_FunctionSig_ModuleTypeIndex, pair_82de>,
     __hash_node_destructor<ZoneAllocator_3017>,
-    __hash_node<__hash_value_type_FunctionSig_ModuleTypeIndex, pair_82de>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_c024 = __Cr_unique_ptr_b539b<
-    __hash_node<__hash_value_type_c768, pair_0cf4>,
-    __hash_node_destructor<allocator_fc35>,
-    __hash_node<__hash_value_type_c768, pair_0cf4>,
->;
+pub type unique_ptr_c024 =
+    __Cr_unique_ptr_b539b<__hash_node<__hash_value_type_c768, pair_0cf4>, __hash_node_destructor<allocator_fc35>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_e8c8_fe8c8 =
-    __Cr_unique_ptr_b539b<__hash_node_105c, __hash_node_destructor<allocator<__hash_node_105c>>, __hash_node_105c>;
+    __Cr_unique_ptr_b539b<__hash_node_105c, __hash_node_destructor<allocator<__hash_node_105c>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_43f6 =
-    __Cr_unique_ptr_b539b<__hash_node_0ddd, __hash_node_destructor<allocator<__hash_node_0ddd>>, __hash_node_0ddd>;
+pub type unique_ptr_43f6 = __Cr_unique_ptr_b539b<__hash_node_0ddd, __hash_node_destructor<allocator<__hash_node_0ddd>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_182b = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_Tagged_HeapObject_Tagged_Map, pair_b12d>,
     __hash_node_destructor<allocator_929f>,
-    __hash_node<__hash_value_type_Tagged_HeapObject_Tagged_Map, pair_b12d>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_c76d =
-    __Cr_unique_ptr_b539b<__hash_node_be0e, __hash_node_destructor<allocator<__hash_node_be0e>>, __hash_node_be0e>;
+pub type unique_ptr_c76d = __Cr_unique_ptr_b539b<__hash_node_be0e, __hash_node_destructor<allocator<__hash_node_be0e>>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_8618_28618 = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_Tagged_Map_JSObjectFieldStats, pair_const_Tagged_Map_7408>,
     __hash_node_destructor<allocator_723c>,
-    __hash_node<__hash_value_type_Tagged_Map_JSObjectFieldStats, pair_const_Tagged_Map_7408>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_9534 =
-    __Cr_unique_ptr_b539b<__hash_node_1ab5, __hash_node_destructor<ZoneAllocator<__hash_node_1ab5>>, __hash_node_1ab5>;
+    __Cr_unique_ptr_b539b<__hash_node_1ab5, __hash_node_destructor<ZoneAllocator<__hash_node_1ab5>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_1f56 =
-    __Cr_unique_ptr_b539b<__hash_node_e151, __hash_node_destructor<ZoneAllocator<__hash_node_e151>>, __hash_node_e151>;
+    __Cr_unique_ptr_b539b<__hash_node_e151, __hash_node_destructor<ZoneAllocator<__hash_node_e151>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_81a5 =
-    __Cr_unique_ptr_b539b<__hash_node_f43b, __hash_node_destructor<ZoneAllocator<__hash_node_f43b>>, __hash_node_f43b>;
+    __Cr_unique_ptr_b539b<__hash_node_f43b, __hash_node_destructor<ZoneAllocator<__hash_node_f43b>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_6bb9 = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_Node_ptr_ZoneVector_Node_ptr, pair_const_Node_ptr_e8ba>,
     __hash_node_destructor<ZoneAllocator_f300>,
-    __hash_node<__hash_value_type_Node_ptr_ZoneVector_Node_ptr, pair_const_Node_ptr_e8ba>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_6fe7_d6fe7 =
-    __Cr_unique_ptr_b539b<__hash_node_f869, __hash_node_destructor<ZoneAllocator<__hash_node_f869>>, __hash_node_f869>;
+    __Cr_unique_ptr_b539b<__hash_node_f869, __hash_node_destructor<ZoneAllocator<__hash_node_f869>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_2284 = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_RpoNumber_ZoneVector_Record, pair_const_RpoNumber_2ac4>,
     __hash_node_destructor<ZoneAllocator_0bbb>,
-    __hash_node<__hash_value_type_RpoNumber_ZoneVector_Record, pair_const_RpoNumber_2ac4>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_5fbc = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_OpIndex_ZoneVector_PackNode_ptr, pair_const_OpIndex_99ac>,
     __hash_node_destructor<ZoneAllocator_1438>,
-    __hash_node<__hash_value_type_OpIndex_ZoneVector_PackNode_ptr, pair_const_OpIndex_99ac>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_4ef3 = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_OpIndex_6812, pair_const_OpIndex_dd4e>,
     __hash_node_destructor<ZoneAllocator_93a8>,
-    __hash_node<__hash_value_type_OpIndex_6812, pair_const_OpIndex_dd4e>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_2a27 =
-    __Cr_unique_ptr_b539b<__hash_node_604b, __hash_node_destructor<ZoneAllocator<__hash_node_604b>>, __hash_node_604b>;
+    __Cr_unique_ptr_b539b<__hash_node_604b, __hash_node_destructor<ZoneAllocator<__hash_node_604b>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_c470 =
-    __Cr_unique_ptr_b539b<__hash_node_63f1, __hash_node_destructor<ZoneAllocator<__hash_node_63f1>>, __hash_node_63f1>;
+    __Cr_unique_ptr_b539b<__hash_node_63f1, __hash_node_destructor<ZoneAllocator<__hash_node_63f1>>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_c792_2c792 =
-    __Cr_unique_ptr_b539b<__hash_node_4776, __hash_node_destructor<ZoneAllocator<__hash_node_4776>>, __hash_node_4776>;
+    __Cr_unique_ptr_b539b<__hash_node_4776, __hash_node_destructor<ZoneAllocator<__hash_node_4776>>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_f4b7_5f4b7 =
-    __Cr_unique_ptr_b539b<__hash_node_b6b4, __hash_node_destructor<ZoneAllocator<__hash_node_b6b4>>, __hash_node_b6b4>;
+    __Cr_unique_ptr_b539b<__hash_node_b6b4, __hash_node_destructor<ZoneAllocator<__hash_node_b6b4>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_098d =
-    __Cr_unique_ptr_b539b<__hash_node_7906, __hash_node_destructor<ZoneAllocator<__hash_node_7906>>, __hash_node_7906>;
+    __Cr_unique_ptr_b539b<__hash_node_7906, __hash_node_destructor<ZoneAllocator<__hash_node_7906>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_c0d7 =
-    __Cr_unique_ptr_b539b<__hash_node_bd3e, __hash_node_destructor<allocator<__hash_node_bd3e>>, __hash_node_bd3e>;
+pub type unique_ptr_c0d7 = __Cr_unique_ptr_b539b<__hash_node_bd3e, __hash_node_destructor<allocator<__hash_node_bd3e>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_9774 =
-    __Cr_unique_ptr_b539b<__hash_node_057e, __hash_node_destructor<allocator<__hash_node_057e>>, __hash_node_057e>;
+pub type unique_ptr_9774 = __Cr_unique_ptr_b539b<__hash_node_057e, __hash_node_destructor<allocator<__hash_node_057e>>>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_479e =
-    __Cr_unique_ptr_b539b<__hash_node_30c1, __hash_node_destructor<allocator<__hash_node_30c1>>, __hash_node_30c1>;
+pub type unique_ptr_479e = __Cr_unique_ptr_b539b<__hash_node_30c1, __hash_node_destructor<allocator<__hash_node_30c1>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_65db =
-    __Cr_unique_ptr_b539b<__hash_node_5af7, __hash_node_destructor<allocator<__hash_node_5af7>>, __hash_node_5af7>;
+pub type unique_ptr_65db = __Cr_unique_ptr_b539b<__hash_node_5af7, __hash_node_destructor<allocator<__hash_node_5af7>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_c243 = __Cr_unique_ptr_b539b<
-    __hash_node<__hash_value_type_9ecf, pair_9265>,
-    __hash_node_destructor<allocator_c8f4>,
-    __hash_node<__hash_value_type_9ecf, pair_9265>,
->;
+pub type unique_ptr_c243 =
+    __Cr_unique_ptr_b539b<__hash_node<__hash_value_type_9ecf, pair_9265>, __hash_node_destructor<allocator_c8f4>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_5729 =
-    __Cr_unique_ptr_b539b<__hash_node_c5af, __hash_node_destructor<allocator<__hash_node_c5af>>, __hash_node_c5af>;
+pub type unique_ptr_5729 = __Cr_unique_ptr_b539b<__hash_node_c5af, __hash_node_destructor<allocator<__hash_node_c5af>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_585b =
-    __Cr_unique_ptr_b539b<__hash_node_9a30, __hash_node_destructor<allocator<__hash_node_9a30>>, __hash_node_9a30>;
+pub type unique_ptr_585b = __Cr_unique_ptr_b539b<__hash_node_9a30, __hash_node_destructor<allocator<__hash_node_9a30>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_1496 =
-    __Cr_unique_ptr_b539b<__hash_node_65cb, __hash_node_destructor<allocator<__hash_node_65cb>>, __hash_node_65cb>;
+pub type unique_ptr_1496 = __Cr_unique_ptr_b539b<__hash_node_65cb, __hash_node_destructor<allocator<__hash_node_65cb>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_abbd =
-    __Cr_unique_ptr_b539b<__hash_node_911d, __hash_node_destructor<allocator<__hash_node_911d>>, __hash_node_911d>;
+pub type unique_ptr_abbd = __Cr_unique_ptr_b539b<__hash_node_911d, __hash_node_destructor<allocator<__hash_node_911d>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_86e3 = __Cr_unique_ptr_b539b<
-    __hash_node<__hash_value_type_eca0, pair_90cb>,
-    __hash_node_destructor<allocator_1a66>,
-    __hash_node<__hash_value_type_eca0, pair_90cb>,
->;
+pub type unique_ptr_86e3 =
+    __Cr_unique_ptr_b539b<__hash_node<__hash_value_type_eca0, pair_90cb>, __hash_node_destructor<allocator_1a66>>;
 
 #[cfg(feature = "testing")]
-pub type unique_ptr_9164 =
-    __Cr_unique_ptr_b539b<__hash_node_06fd, __hash_node_destructor<allocator<__hash_node_06fd>>, __hash_node_06fd>;
+pub type unique_ptr_9164 = __Cr_unique_ptr_b539b<__hash_node_06fd, __hash_node_destructor<allocator<__hash_node_06fd>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_ebb4 = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_String16_716b, pair_const_String16_041c>,
     __hash_node_destructor<allocator_6c1c>,
-    __hash_node<__hash_value_type_String16_716b, pair_const_String16_041c>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_083d =
-    __Cr_unique_ptr_b539b<__hash_node_1443, __hash_node_destructor<allocator<__hash_node_1443>>, __hash_node_1443>;
+pub type unique_ptr_083d = __Cr_unique_ptr_b539b<__hash_node_1443, __hash_node_destructor<allocator<__hash_node_1443>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_91b0 =
-    __Cr_unique_ptr_b539b<__hash_node_f2e5, __hash_node_destructor<allocator<__hash_node_f2e5>>, __hash_node_f2e5>;
+pub type unique_ptr_91b0 = __Cr_unique_ptr_b539b<__hash_node_f2e5, __hash_node_destructor<allocator<__hash_node_f2e5>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_fcf1 =
-    __Cr_unique_ptr_b539b<__hash_node_67c9, __hash_node_destructor<allocator<__hash_node_67c9>>, __hash_node_67c9>;
+pub type unique_ptr_fcf1 = __Cr_unique_ptr_b539b<__hash_node_67c9, __hash_node_destructor<allocator<__hash_node_67c9>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_f20b =
-    __Cr_unique_ptr_b539b<__hash_node_9117, __hash_node_destructor<allocator<__hash_node_9117>>, __hash_node_9117>;
+pub type unique_ptr_f20b = __Cr_unique_ptr_b539b<__hash_node_9117, __hash_node_destructor<allocator<__hash_node_9117>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_2b6c =
-    __Cr_unique_ptr_b539b<__hash_node_7c43, __hash_node_destructor<allocator<__hash_node_7c43>>, __hash_node_7c43>;
+pub type unique_ptr_2b6c = __Cr_unique_ptr_b539b<__hash_node_7c43, __hash_node_destructor<allocator<__hash_node_7c43>>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_9154_09154 =
-    __Cr_unique_ptr_b539b<__hash_node_4a94, __hash_node_destructor<allocator<__hash_node_4a94>>, __hash_node_4a94>;
+    __Cr_unique_ptr_b539b<__hash_node_4a94, __hash_node_destructor<allocator<__hash_node_4a94>>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_unique_ptr_cc2b_1cc2b = __Cr_unique_ptr_b539b<
-    __hash_node<__hash_value_type_ebdf, pair_d8d8>,
-    __hash_node_destructor<allocator_c69d>,
-    __hash_node<__hash_value_type_ebdf, pair_d8d8>,
->;
+pub type __Cr_unique_ptr_cc2b_1cc2b =
+    __Cr_unique_ptr_b539b<__hash_node<__hash_value_type_ebdf, pair_d8d8>, __hash_node_destructor<allocator_c69d>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_c293 =
-    __Cr_unique_ptr_b539b<__hash_node_92b2, __hash_node_destructor<allocator<__hash_node_92b2>>, __hash_node_92b2>;
+pub type unique_ptr_c293 = __Cr_unique_ptr_b539b<__hash_node_92b2, __hash_node_destructor<allocator<__hash_node_92b2>>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_3555_b991b97f56513555 =
-    __Cr_unique_ptr_b539b<__hash_node_d9d0, __hash_node_destructor<allocator<__hash_node_d9d0>>, __hash_node_d9d0>;
+    __Cr_unique_ptr_b539b<__hash_node_d9d0, __hash_node_destructor<allocator<__hash_node_d9d0>>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_c12b_1c12b = __Cr_unique_ptr_b539b<
     __hash_node<__hash_value_type_void_ptr_106d, pair_const_void_ptr_43a2>,
     __hash_node_destructor<allocator_8da9>,
-    __hash_node<__hash_value_type_void_ptr_106d, pair_const_void_ptr_43a2>,
 >;
 
-pub type unique_ptr_2f64 =
-    __Cr_unique_ptr_b539b<__hash_node_d24d, __hash_node_destructor<allocator<__hash_node_d24d>>, __hash_node_d24d>;
+pub type unique_ptr_2f64 = __Cr_unique_ptr_b539b<__hash_node_d24d, __hash_node_destructor<allocator<__hash_node_d24d>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_5b10 =
-    __Cr_unique_ptr_b539b<__hash_node_b5c9, __hash_node_destructor<allocator<__hash_node_b5c9>>, __hash_node_b5c9>;
+pub type unique_ptr_5b10 = __Cr_unique_ptr_b539b<__hash_node_b5c9, __hash_node_destructor<allocator<__hash_node_b5c9>>>;
 
-pub type unique_ptr_e2e3 =
-    __Cr_unique_ptr_b539b<__hash_node_f514, __hash_node_destructor<allocator<__hash_node_f514>>, __hash_node_f514>;
+pub type unique_ptr_e2e3 = __Cr_unique_ptr_b539b<__hash_node_f514, __hash_node_destructor<allocator<__hash_node_f514>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_038d = __Cr_unique_ptr_b539b<
-    __hash_node<pair_d290, pair_d290>,
-    __hash_node_destructor<allocator_15da>,
-    __hash_node<pair_d290, pair_d290>,
->;
+pub type unique_ptr_038d =
+    __Cr_unique_ptr_b539b<__hash_node<pair_d290, pair_d290>, __hash_node_destructor<allocator_15da>>;
 
 #[cfg(feature = "shell")]
 pub type unique_ptr_a01d = __Cr_unique_ptr_b539b<
     __hash_node_shared_ptr_Worker_void_ptr,
     __hash_node_destructor<allocator<__hash_node_shared_ptr_Worker_void_ptr>>,
-    __hash_node_shared_ptr_Worker_void_ptr,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_a416 =
-    __Cr_unique_ptr_b539b<__hash_node_29fa, __hash_node_destructor<allocator<__hash_node_29fa>>, __hash_node_29fa>;
+pub type unique_ptr_a416 = __Cr_unique_ptr_b539b<__hash_node_29fa, __hash_node_destructor<allocator<__hash_node_29fa>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_f2c8 =
-    __Cr_unique_ptr_b539b<__hash_node_ab28, __hash_node_destructor<allocator<__hash_node_ab28>>, __hash_node_ab28>;
+pub type unique_ptr_f2c8 = __Cr_unique_ptr_b539b<__hash_node_ab28, __hash_node_destructor<allocator<__hash_node_ab28>>>;
 
-pub type unique_ptr_3daf = __Cr_unique_ptr_b539b<
-    __hash_node<string, string>,
-    __hash_node_destructor<allocator___hash_node_string_void_ptr>,
-    __hash_node<string, string>,
->;
+pub type unique_ptr_3daf =
+    __Cr_unique_ptr_b539b<__hash_node_string_void_ptr, __hash_node_destructor<allocator<__hash_node_string_void_ptr>>>;
 
 impl rt::Destroy for unique_ptr_3daf {
     #[inline(always)]
@@ -12963,20 +12831,13 @@ impl rt::Destroy for unique_ptr_3daf {
 pub type unique_ptr_523b = __Cr_unique_ptr_b539b<
     __hash_node<*mut __Cr_vector_Statement_ptr_35b77, *mut __Cr_vector_Statement_ptr_35b77>,
     __hash_node_destructor<allocator_2a91>,
-    __hash_node<*mut __Cr_vector_Statement_ptr_35b77, *mut __Cr_vector_Statement_ptr_35b77>,
 >;
 
-pub type unique_ptr_2781 = __Cr_unique_ptr_b539b<
-    __hash_node<u32, u32>,
-    __hash_node_destructor<allocator___hash_node_u32_void_ptr>,
-    __hash_node<u32, u32>,
->;
+pub type unique_ptr_2781 =
+    __Cr_unique_ptr_b539b<__hash_node<u32, u32>, __hash_node_destructor<allocator___hash_node_u32_void_ptr>>;
 
-pub type unique_ptr_8e8c = __Cr_unique_ptr_b539b<
-    __hash_node<usize, usize>,
-    __hash_node_destructor<allocator___hash_node_usize_void_ptr>,
-    __hash_node<usize, usize>,
->;
+pub type unique_ptr_8e8c =
+    __Cr_unique_ptr_b539b<__hash_node<usize, usize>, __hash_node_destructor<allocator___hash_node_usize_void_ptr>>;
 
 impl rt::Destroy for unique_ptr_8e8c {
     #[inline(always)]
@@ -12987,139 +12848,111 @@ impl rt::Destroy for unique_ptr_8e8c {
 pub type __Cr_unique_ptr_4ffa_a4ffa = __Cr_unique_ptr_b539b<
     __hash_node<*mut crate::src::d8::d8::DynamicImportData, *mut crate::src::d8::d8::DynamicImportData>,
     __hash_node_destructor<allocator_3778>,
-    __hash_node<*mut crate::src::d8::d8::DynamicImportData, *mut crate::src::d8::d8::DynamicImportData>,
 >;
 
 pub type unique_ptr_2d4b = __Cr_unique_ptr_b539b<
     __hash_node<*mut TracingController_TraceStateObserver, *mut TracingController_TraceStateObserver>,
     __hash_node_destructor<allocator_5811>,
-    __hash_node<*mut TracingController_TraceStateObserver, *mut TracingController_TraceStateObserver>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_c2b7 = __Cr_unique_ptr_b539b<
     __hash_node<*mut AllocationObserver, *mut AllocationObserver>,
     __hash_node_destructor<allocator_b665>,
-    __hash_node<*mut AllocationObserver, *mut AllocationObserver>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_5944 = __Cr_unique_ptr_b539b<
-    __hash_node<*mut CodeEntry, *mut CodeEntry>,
-    __hash_node_destructor<allocator_0606>,
-    __hash_node<*mut CodeEntry, *mut CodeEntry>,
->;
+pub type unique_ptr_5944 =
+    __Cr_unique_ptr_b539b<__hash_node<*mut CodeEntry, *mut CodeEntry>, __hash_node_destructor<allocator_0606>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_81ab_a81ab = __Cr_unique_ptr_b539b<
     __hash_node_Handle_HeapObject_void_ptr,
     __hash_node_destructor<allocator<__hash_node_Handle_HeapObject_void_ptr>>,
-    __hash_node_Handle_HeapObject_void_ptr,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_a811 = __Cr_unique_ptr_b539b<
     __hash_node_Handle_Module_void_ptr,
     __hash_node_destructor<ZoneAllocator<__hash_node_Handle_Module_void_ptr>>,
-    __hash_node_Handle_Module_void_ptr,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_f73d = __Cr_unique_ptr_b539b<
     __hash_node_Handle_String__void_ptr,
     __hash_node_destructor<ZoneAllocator<__hash_node_Handle_String__void_ptr>>,
-    __hash_node_Handle_String__void_ptr,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_27b9 = __Cr_unique_ptr_b539b<
     __hash_node<*mut Isolate, *mut Isolate>,
     __hash_node_destructor<allocator___hash_node_Isolate_ptr_void_ptr>,
-    __hash_node<*mut Isolate, *mut Isolate>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __Cr_unique_ptr_178b_4178b = __Cr_unique_ptr_b539b<
-    __hash_node<Tagged_HeapObject, Tagged_HeapObject>,
-    __hash_node_destructor<allocator_3048>,
-    __hash_node<Tagged_HeapObject, Tagged_HeapObject>,
->;
+pub type __Cr_unique_ptr_178b_4178b =
+    __Cr_unique_ptr_b539b<__hash_node<Tagged_HeapObject, Tagged_HeapObject>, __hash_node_destructor<allocator_3048>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_6f32 = __Cr_unique_ptr_b539b<
-    __hash_node<Tagged_Object, Tagged_Object>,
-    __hash_node_destructor<allocator_a487>,
-    __hash_node<Tagged_Object, Tagged_Object>,
->;
+pub type unique_ptr_6f32 =
+    __Cr_unique_ptr_b539b<__hash_node<Tagged_Object, Tagged_Object>, __hash_node_destructor<allocator_a487>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_9f0a = __Cr_unique_ptr_b539b<
     __hash_node_Tagged_SourceTextModule_void_ptr,
     __hash_node_destructor<ZoneAllocator<__hash_node_Tagged_SourceTextModule_void_ptr>>,
-    __hash_node_Tagged_SourceTextModule_void_ptr,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_67e3 = __Cr_unique_ptr_b539b<
     __hash_node<*mut Node, *mut Node>,
     __hash_node_destructor<allocator___hash_node_Node_ptr_void_ptr>,
-    __hash_node<*mut Node, *mut Node>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_c88d = __Cr_unique_ptr_b539b<
     __hash_node<*mut Node, *mut Node>,
     __hash_node_destructor<ZoneAllocator___hash_node_Node_ptr_void_ptr>,
-    __hash_node<*mut Node, *mut Node>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_9e86 = __Cr_unique_ptr_b539b<
     __hash_node<OpIndex, OpIndex>,
     __hash_node_destructor<allocator___hash_node_OpIndex_void_ptr>,
-    __hash_node<OpIndex, OpIndex>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_759c_e759c = __Cr_unique_ptr_b539b<
     __hash_node<OpIndex, OpIndex>,
     __hash_node_destructor<ZoneAllocator___hash_node_OpIndex_void_ptr>,
-    __hash_node<OpIndex, OpIndex>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_fe83 = __Cr_unique_ptr_b539b<
     __hash_node<*mut InlinedAllocation, *mut InlinedAllocation>,
     __hash_node_destructor<ZoneAllocator_a534>,
-    __hash_node<*mut InlinedAllocation, *mut InlinedAllocation>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type unique_ptr_e2be = __Cr_unique_ptr_b539b<
     __hash_node<*mut Block, *mut Block>,
     __hash_node_destructor<allocator___hash_node_Block_ptr_void_ptr>,
-    __hash_node<*mut Block, *mut Block>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type __Cr_unique_ptr_c8ee_3c8ee = __Cr_unique_ptr_b539b<
-    __hash_node<BuiltinPointerType, BuiltinPointerType>,
-    __hash_node_destructor<allocator_9202>,
-    __hash_node<BuiltinPointerType, BuiltinPointerType>,
->;
+pub type __Cr_unique_ptr_c8ee_3c8ee =
+    __Cr_unique_ptr_b539b<__hash_node<BuiltinPointerType, BuiltinPointerType>, __hash_node_destructor<allocator_9202>>;
 
 #[cfg(feature = "torque_base")]
 pub type __Cr_unique_ptr_8f75_a8f75 = __Cr_unique_ptr_b539b<
     __hash_node<UnionType, UnionType>,
     __hash_node_destructor<allocator___hash_node_UnionType_void_ptr>,
-    __hash_node<UnionType, UnionType>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_3bde = __Cr_unique_ptr_b539b<
     __hash_node<*mut MockPlatform_MockJobHandle, *mut MockPlatform_MockJobHandle>,
     __hash_node_destructor<allocator_e69c>,
-    __hash_node<*mut MockPlatform_MockJobHandle, *mut MockPlatform_MockJobHandle>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -13129,65 +12962,47 @@ pub type __Cr_unique_ptr_8b0b_18b0b = __Cr_unique_ptr_b539b<
         *mut crate::test_::unittests::wasm::streaming_compilation_unittest::MockPlatform_MockJobHandle,
     >,
     __hash_node_destructor<allocator_bf54>,
-    __hash_node<
-        *mut crate::test_::unittests::wasm::streaming_compilation_unittest::MockPlatform_MockJobHandle,
-        *mut crate::test_::unittests::wasm::streaming_compilation_unittest::MockPlatform_MockJobHandle,
-    >,
 >;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_unique_ptr_1f5f_81f5f = __Cr_unique_ptr_b539b<
-    __hash_node<CanonicalTypeIndex, CanonicalTypeIndex>,
-    __hash_node_destructor<allocator_29d9>,
-    __hash_node<CanonicalTypeIndex, CanonicalTypeIndex>,
->;
+pub type __Cr_unique_ptr_1f5f_81f5f =
+    __Cr_unique_ptr_b539b<__hash_node<CanonicalTypeIndex, CanonicalTypeIndex>, __hash_node_destructor<allocator_29d9>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_unique_ptr_b617_2b617 = __Cr_unique_ptr_b539b<
-    __hash_node<*mut NativeModule, *mut NativeModule>,
-    __hash_node_destructor<allocator_780a>,
-    __hash_node<*mut NativeModule, *mut NativeModule>,
->;
+pub type __Cr_unique_ptr_b617_2b617 =
+    __Cr_unique_ptr_b539b<__hash_node<*mut NativeModule, *mut NativeModule>, __hash_node_destructor<allocator_780a>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_9f2c = __Cr_unique_ptr_b539b<
     __hash_node<TypeCanonicalizer_CanonicalGroup, TypeCanonicalizer_CanonicalGroup>,
     __hash_node_destructor<allocator_7c32>,
-    __hash_node<TypeCanonicalizer_CanonicalGroup, TypeCanonicalizer_CanonicalGroup>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_0abd = __Cr_unique_ptr_b539b<
     __hash_node<TypeCanonicalizer_CanonicalSingletonGroup, TypeCanonicalizer_CanonicalSingletonGroup>,
     __hash_node_destructor<allocator_f04b>,
-    __hash_node<TypeCanonicalizer_CanonicalSingletonGroup, TypeCanonicalizer_CanonicalSingletonGroup>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_f93d = __Cr_unique_ptr_b539b<
-    __hash_node<*mut WasmCode, *mut WasmCode>,
-    __hash_node_destructor<allocator_f69e>,
-    __hash_node<*mut WasmCode, *mut WasmCode>,
->;
+pub type unique_ptr_f93d =
+    __Cr_unique_ptr_b539b<__hash_node<*mut WasmCode, *mut WasmCode>, __hash_node_destructor<allocator_f69e>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_d86b = __Cr_unique_ptr_b539b<
     __hash_node<*mut DomainDispatcher_WeakPtr, *mut DomainDispatcher_WeakPtr>,
     __hash_node_destructor<allocator___hash_node_WeakPtr_ptr_void_ptr>,
-    __hash_node<*mut DomainDispatcher_WeakPtr, *mut DomainDispatcher_WeakPtr>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_fbee = __Cr_unique_ptr_b539b<
     __hash_node<String16, String16>,
     __hash_node_destructor<allocator___hash_node_String16_void_ptr>,
-    __hash_node<String16, String16>,
 >;
 
 pub type unique_ptr_1719 = __Cr_unique_ptr_b539b<
     __hash_node<*mut rt::c_void, *mut rt::c_void>,
     __hash_node_destructor<allocator___hash_node_void_ptr_void_ptr>,
-    __hash_node<*mut rt::c_void, *mut rt::c_void>,
 >;
 
 #[cfg(feature = "v8")]
@@ -13204,44 +13019,33 @@ pub type unique_ptr___state_i8_ptr_3d8a =
 pub type unique_ptr___thread_struct =
     __Cr_unique_ptr_3dab3<__thread_struct, __Cr_default_delete_b7b17<__thread_struct>>;
 
-pub type unique_ptr_2a29 = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_51565<u16, u16>,
-    __tree_u16_less_u16_allocator_u16___tree_deleter,
-    __Cr___tree_node_51565<u16, u16>,
->;
+pub type unique_ptr_2a29 =
+    __Cr_unique_ptr_b539b<__Cr___tree_node_51565<u16>, __tree_u16_less_u16_allocator_u16___tree_deleter>;
 
-pub type unique_ptr_bdbe = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_51565<u16, u16>,
-    __tree_node_destructor<allocator___tree_node_u16_void_ptr>,
-    __Cr___tree_node_51565<u16, u16>,
->;
+pub type unique_ptr_bdbe = __Cr_unique_ptr_b539b<__Cr___tree_node_51565<u16>, __tree_node_destructor_cd4c>;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_c5d8 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<*const CopyAssignable, *const CopyAssignable>,
     __tree_node_destructor<allocator_7a9c>,
-    __Cr___tree_node_c55ed<*const CopyAssignable, *const CopyAssignable>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_d35e = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<*const MemoryChunk, *const MemoryChunk>,
     __tree_node_destructor<allocator_c189>,
-    __Cr___tree_node_c55ed<*const MemoryChunk, *const MemoryChunk>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_63f3 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<*const MoveAssignable, *const MoveAssignable>,
     __tree_node_destructor<allocator_154b>,
-    __Cr___tree_node_c55ed<*const MoveAssignable, *const MoveAssignable>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_f47b = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<*const NotAssignable, *const NotAssignable>,
     __tree_node_destructor<allocator_0d14>,
-    __Cr___tree_node_c55ed<*const NotAssignable, *const NotAssignable>,
 >;
 
 #[cfg(feature = "v8")]
@@ -13251,10 +13055,6 @@ pub type unique_ptr_9d21 = __Cr_unique_ptr_b539b<
         *const SourceTextModuleDescriptor_AstModuleRequest,
     >,
     __tree_node_destructor<ZoneAllocator_1edb>,
-    __Cr___tree_node_c55ed<
-        *const SourceTextModuleDescriptor_AstModuleRequest,
-        *const SourceTextModuleDescriptor_AstModuleRequest,
-    >,
 >;
 
 #[cfg(feature = "v8")]
@@ -13264,10 +13064,6 @@ pub type __Cr_unique_ptr_c0e9_8c0e9 = __Cr_unique_ptr_b539b<
         *const crate::src::compiler::turboshaft::graph::Block,
     >,
     __tree_const_Block_ptr_46e2___tree_deleter,
-    __Cr___tree_node_c55ed<
-        *const crate::src::compiler::turboshaft::graph::Block,
-        *const crate::src::compiler::turboshaft::graph::Block,
-    >,
 >;
 
 #[cfg(feature = "v8")]
@@ -13277,552 +13073,446 @@ pub type unique_ptr_c2de = __Cr_unique_ptr_b539b<
         *const crate::src::compiler::turboshaft::graph::Block,
     >,
     __tree_node_destructor<ZoneAllocator_1476>,
-    __Cr___tree_node_c55ed<
-        *const crate::src::compiler::turboshaft::graph::Block,
-        *const crate::src::compiler::turboshaft::graph::Block,
-    >,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_0b15 = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_c55ed<*const Item, *const Item>,
-    __tree_node_destructor<allocator_299f>,
-    __Cr___tree_node_c55ed<*const Item, *const Item>,
->;
+pub type unique_ptr_0b15 =
+    __Cr_unique_ptr_b539b<__Cr___tree_node_c55ed<*const Item, *const Item>, __tree_node_destructor<allocator_299f>>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_85cb = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_c55ed<*const Type, *const Type>,
-    __tree_const_Type_ptr_5ef6___tree_deleter,
-    __Cr___tree_node_c55ed<*const Type, *const Type>,
->;
+pub type unique_ptr_85cb =
+    __Cr_unique_ptr_b539b<__Cr___tree_node_c55ed<*const Type, *const Type>, __tree_const_Type_ptr_5ef6___tree_deleter>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_676c = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_c55ed<*const Type, *const Type>,
-    __tree_node_destructor<allocator_cbad>,
-    __Cr___tree_node_c55ed<*const Type, *const Type>,
->;
+pub type unique_ptr_676c =
+    __Cr_unique_ptr_b539b<__Cr___tree_node_c55ed<*const Type, *const Type>, __tree_node_destructor<allocator_cbad>>;
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_6edf = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_c55ed<*mut BasePage, *mut BasePage>,
-    __tree_node_destructor<allocator_1c61>,
-    __Cr___tree_node_c55ed<*mut BasePage, *mut BasePage>,
->;
+pub type unique_ptr_6edf =
+    __Cr_unique_ptr_b539b<__Cr___tree_node_c55ed<*mut BasePage, *mut BasePage>, __tree_node_destructor<allocator_1c61>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_4d60 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<*mut HeapObjectHeader, *mut HeapObjectHeader>,
     __tree_node_destructor<allocator_8d01>,
-    __Cr___tree_node_c55ed<*mut HeapObjectHeader, *mut HeapObjectHeader>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_19c8 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<MarkingWorklists_WeakCallbackItem, MarkingWorklists_WeakCallbackItem>,
     __tree_node_destructor<allocator_9dc1>,
-    __Cr___tree_node_c55ed<MarkingWorklists_WeakCallbackItem, MarkingWorklists_WeakCallbackItem>,
 >;
 
-pub type unique_ptr_d316 = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_c55ed<f64, f64>,
-    __tree_node_destructor<allocator___tree_node_f64_void_ptr>,
-    __Cr___tree_node_c55ed<f64, f64>,
->;
+pub type unique_ptr_d316 =
+    __Cr_unique_ptr_b539b<__Cr___tree_node_c55ed<f64, f64>, __tree_node_destructor<allocator___tree_node_f64_void_ptr>>;
 
-pub type unique_ptr_3676 = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_51565<f32, f32>,
-    __tree_node_destructor<allocator___tree_node_f32_void_ptr>,
-    __Cr___tree_node_51565<f32, f32>,
->;
+pub type unique_ptr_3676 = __Cr_unique_ptr_b539b<__Cr___tree_node_51565<f32>, __tree_node_destructor_4b8f>;
 
-pub type unique_ptr_2ea0 = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_51565<i32, i32>,
-    __tree_i32_less_i32_allocator_i32___tree_deleter,
-    __Cr___tree_node_51565<i32, i32>,
->;
+pub type unique_ptr_2ea0 =
+    __Cr_unique_ptr_b539b<__Cr___tree_node_51565<i32>, __tree_i32_less_i32_allocator_i32___tree_deleter>;
 
-pub type unique_ptr_8cd4 = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_51565<i32, i32>,
-    __tree_node_destructor<allocator___tree_node_i32_void_ptr>,
-    __Cr___tree_node_51565<i32, i32>,
->;
+pub type unique_ptr_8cd4 = __Cr_unique_ptr_b539b<__Cr___tree_node_51565<i32>, __tree_node_destructor_8489>;
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_5aa9 = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_51565<i32, i32>,
-    __tree_node_destructor<RecyclingZoneAllocator___tree_node_i32_void_ptr>,
-    __Cr___tree_node_51565<i32, i32>,
->;
+pub type unique_ptr_5aa9 = __Cr_unique_ptr_b539b<__Cr___tree_node_51565<i32>, __tree_node_destructor_67a6>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_d598 = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_51565<i32, i32>,
-    __tree_node_destructor<ZoneAllocator___tree_node_i32_void_ptr>,
-    __Cr___tree_node_51565<i32, i32>,
->;
+pub type unique_ptr_d598 = __Cr_unique_ptr_b539b<__Cr___tree_node_51565<i32>, __tree_node_destructor_bd64>;
 
-pub type unique_ptr_01a6 = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_c55ed<i64, i64>,
-    __tree_node_destructor<allocator___tree_node_i64_void_ptr>,
-    __Cr___tree_node_c55ed<i64, i64>,
->;
+pub type unique_ptr_01a6 =
+    __Cr_unique_ptr_b539b<__Cr___tree_node_c55ed<i64, i64>, __tree_node_destructor<allocator___tree_node_i64_void_ptr>>;
 
 pub type unique_ptr_f89a = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<isize, isize>,
     __tree_node_destructor<allocator___tree_node_isize_void_ptr>,
-    __Cr___tree_node_c55ed<isize, isize>,
 >;
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_34e0 = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_51565<RuneRange, RuneRange>,
-    __tree_node_destructor<allocator___tree_node_RuneRange_void_ptr>,
-    __Cr___tree_node_51565<RuneRange, RuneRange>,
->;
+pub type unique_ptr_34e0 = __Cr_unique_ptr_b539b<__Cr___tree_node_51565<RuneRange>, __tree_node_destructor_f0c8>;
 
-pub type unique_ptr_0702 = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_51565<i16, i16>,
-    __tree_node_destructor<allocator___tree_node_i16_void_ptr>,
-    __Cr___tree_node_51565<i16, i16>,
->;
+pub type unique_ptr_0702 = __Cr_unique_ptr_b539b<__Cr___tree_node_51565<i16>, __tree_node_destructor_c7c3>;
 
-pub type __Cr_unique_ptr_cc60_ccc60 = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_51565<i8, i8>,
-    __tree_node_destructor<allocator___tree_node_i8_void_ptr>,
-    __Cr___tree_node_51565<i8, i8>,
->;
+pub type __Cr_unique_ptr_cc60_ccc60 = __Cr_unique_ptr_b539b<__Cr___tree_node_51565<i8>, __tree_node_destructor_4aa8>;
 
 #[cfg(feature = "benchmarks")]
-pub type unique_ptr_305c = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_c55ed<__value_type_d5ee, pair_6126>,
-    __tree_node_destructor<allocator_e322>,
-    __Cr___tree_node_c55ed<__value_type_d5ee, pair_6126>,
->;
+pub type unique_ptr_305c =
+    __Cr_unique_ptr_b539b<__Cr___tree_node_c55ed<__value_type_d5ee, pair_6126>, __tree_node_destructor<allocator_e322>>;
 
 #[cfg(feature = "torque_base")]
 pub type unique_ptr_cc69 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_fn_Symbol, pair_const_fn_Symbol>,
     __tree_node_destructor<allocator_574c>,
-    __Cr___tree_node_c55ed<__value_type_fn_Symbol, pair_const_fn_Symbol>,
 >;
 
-pub type unique_ptr_82cb = __Cr_unique_ptr_b539b<__tree_node_1f21, __tree_9077___tree_deleter, __tree_node_1f21>;
+pub type unique_ptr_82cb = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+    __tree_9077___tree_deleter,
+>;
 
-pub type __Cr_unique_ptr_8b37_18b37 =
-    __Cr_unique_ptr_b539b<__tree_node_1f21, __tree_node_destructor<allocator<__tree_node_1f21>>, __tree_node_1f21>;
+pub type __Cr_unique_ptr_8b37_18b37 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+    __tree_node_destructor<allocator_37d1>,
+>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_f057 =
-    __Cr_unique_ptr_b539b<__tree_node_8e2d, __tree_node_destructor<allocator<__tree_node_8e2d>>, __tree_node_8e2d>;
+pub type unique_ptr_f057 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_const_string_MeasureUnit, pair_const_string_MeasureUnit>,
+    __tree_node_destructor<allocator_dbf3>,
+>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_ddfa =
-    __Cr_unique_ptr_b539b<__tree_node_b1f7, __tree_node_destructor<allocator<__tree_node_b1f7>>, __tree_node_b1f7>;
+pub type unique_ptr_ddfa = __Cr_unique_ptr_b539b<__tree_node_b1f7, __tree_node_destructor<allocator<__tree_node_b1f7>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_03cb =
-    __Cr_unique_ptr_b539b<__tree_node_c9a1, __tree_node_destructor<ZoneAllocator<__tree_node_c9a1>>, __tree_node_c9a1>;
+    __Cr_unique_ptr_b539b<__tree_node_c9a1, __tree_node_destructor<ZoneAllocator<__tree_node_c9a1>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_295d = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_9c3c, pair_e2bc>,
     __tree_node_destructor<ZoneAllocator_d8d9>,
-    __Cr___tree_node_c55ed<__value_type_9c3c, pair_e2bc>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_28d4 =
-    __Cr_unique_ptr_b539b<__tree_node_a337, __tree_node_destructor<ZoneAllocator<__tree_node_a337>>, __tree_node_a337>;
+    __Cr_unique_ptr_b539b<__tree_node_a337, __tree_node_destructor<ZoneAllocator<__tree_node_a337>>>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_b209 =
-    __Cr_unique_ptr_b539b<__tree_node_626b, __tree_node_destructor<allocator<__tree_node_626b>>, __tree_node_626b>;
+pub type unique_ptr_b209 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_const_ExternMacro_ptr_string, pair_const_ExternMacro_ptr_string>,
+    __tree_node_destructor<allocator_143e>,
+>;
 
-pub type unique_ptr_500e =
-    __Cr_unique_ptr_b539b<__tree_node_a66a, __tree_node_destructor<allocator<__tree_node_a66a>>, __tree_node_a66a>;
+pub type unique_ptr_500e = __Cr_unique_ptr_b539b<__tree_node_a66a, __tree_node_destructor<allocator<__tree_node_a66a>>>;
 
 #[cfg(feature = "cctest")]
-pub type unique_ptr_aa5e =
-    __Cr_unique_ptr_b539b<__tree_node_5fd7, __tree_node_destructor<allocator<__tree_node_5fd7>>, __tree_node_5fd7>;
+pub type unique_ptr_aa5e = __Cr_unique_ptr_b539b<__tree_node_5fd7, __tree_node_destructor<allocator<__tree_node_5fd7>>>;
 
 #[cfg(feature = "testing")]
 pub type __Cr_unique_ptr_141e_5141e =
-    __Cr_unique_ptr_b539b<__tree_node_ae30, __tree_node_destructor<allocator<__tree_node_ae30>>, __tree_node_ae30>;
+    __Cr_unique_ptr_b539b<__tree_node_ae30, __tree_node_destructor<allocator<__tree_node_ae30>>>;
 
-pub type unique_ptr_34a6 =
-    __Cr_unique_ptr_b539b<__tree_node_d3eb, __tree_node_destructor<allocator<__tree_node_d3eb>>, __tree_node_d3eb>;
+pub type unique_ptr_34a6 = __Cr_unique_ptr_b539b<__tree_node_d3eb, __tree_node_destructor<allocator<__tree_node_d3eb>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_5b85 = __Cr_unique_ptr_b539b<
     __tree_node___value_type_f64_u32_void_ptr,
     __tree_node_destructor<ZoneAllocator<__tree_node___value_type_f64_u32_void_ptr>>,
-    __tree_node___value_type_f64_u32_void_ptr,
 >;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_017f_9017f =
-    __Cr_unique_ptr_b539b<__tree_node_53ab, __tree_node_destructor<ZoneAllocator<__tree_node_53ab>>, __tree_node_53ab>;
+    __Cr_unique_ptr_b539b<__tree_node_53ab, __tree_node_destructor<ZoneAllocator<__tree_node_53ab>>>;
 
 #[cfg(feature = "benchmarks")]
-pub type unique_ptr_fd72 =
-    __Cr_unique_ptr_b539b<__tree_node_d867, __tree_node_destructor<allocator<__tree_node_d867>>, __tree_node_d867>;
+pub type unique_ptr_fd72 = __Cr_unique_ptr_b539b<__tree_node_d867, __tree_node_destructor<allocator<__tree_node_d867>>>;
 
 #[cfg(feature = "testing")]
 pub type unique_ptr_c0bd = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_i32_fd3b, pair_const_i32_deb7>,
     __tree_node_destructor<allocator_a564>,
-    __Cr___tree_node_c55ed<__value_type_i32_fd3b, pair_const_i32_deb7>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_a31d =
-    __Cr_unique_ptr_b539b<__tree_node_cc8f, __tree_node_destructor<allocator<__tree_node_cc8f>>, __tree_node_cc8f>;
-
-pub type unique_ptr_199f = __Cr_unique_ptr_b539b<
-    __tree_node___value_type_i32_i32_void_ptr,
-    __tree_b4ae___tree_deleter,
-    __tree_node___value_type_i32_i32_void_ptr,
->;
-
-#[cfg(feature = "unittests")]
-pub type unique_ptr_93b7 = __Cr_unique_ptr_b539b<
-    __tree_node___value_type_i32_i32_void_ptr,
-    __tree_6390___tree_deleter,
-    __tree_node___value_type_i32_i32_void_ptr,
->;
+pub type unique_ptr_a31d = __Cr_unique_ptr_b539b<__tree_node_cc8f, __tree_node_destructor<allocator<__tree_node_cc8f>>>;
 
 pub type unique_ptr_cba8 = __Cr_unique_ptr_b539b<
     __tree_node___value_type_i32_i32_void_ptr,
     __tree_node_destructor<allocator<__tree_node___value_type_i32_i32_void_ptr>>,
-    __tree_node___value_type_i32_i32_void_ptr,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_1328 = __Cr_unique_ptr_b539b<
     __tree_node___value_type_i32_i32_void_ptr,
     __tree_node_destructor<ZoneAllocator<__tree_node___value_type_i32_i32_void_ptr>>,
-    __tree_node___value_type_i32_i32_void_ptr,
 >;
 
 pub type __Cr_unique_ptr_db01_cdb01 = __Cr_unique_ptr_b539b<
-    __tree_node___value_type_i32_string_void_ptr,
-    __tree_node_destructor<allocator<__tree_node___value_type_i32_string_void_ptr>>,
-    __tree_node___value_type_i32_string_void_ptr,
+    __Cr___tree_node_c55ed<__value_type_i32_string, pair_const_i32_string>,
+    __tree_node_destructor<allocator_d23a>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_3e87 =
-    __Cr_unique_ptr_b539b<__tree_node_f607, __tree_node_destructor<allocator<__tree_node_f607>>, __tree_node_f607>;
+pub type unique_ptr_3e87 = __Cr_unique_ptr_b539b<__tree_node_f607, __tree_node_destructor<allocator<__tree_node_f607>>>;
 
-pub type unique_ptr_1a91 =
-    __Cr_unique_ptr_b539b<__tree_node_84b9, __tree_node_destructor<allocator<__tree_node_84b9>>, __tree_node_84b9>;
+pub type unique_ptr_1a91 = __Cr_unique_ptr_b539b<__tree_node_84b9, __tree_node_destructor<allocator<__tree_node_84b9>>>;
 
 #[cfg(feature = "testing")]
-pub type unique_ptr_0368 =
-    __Cr_unique_ptr_b539b<__tree_node_505a, __tree_node_destructor<allocator<__tree_node_505a>>, __tree_node_505a>;
-
-#[cfg(feature = "unittests")]
-pub type unique_ptr_0901 = __Cr_unique_ptr_b539b<
-    __tree_node___value_type_i32_u32_void_ptr,
-    __tree_d0de___tree_deleter,
-    __tree_node___value_type_i32_u32_void_ptr,
->;
+pub type unique_ptr_0368 = __Cr_unique_ptr_b539b<__tree_node_505a, __tree_node_destructor<allocator<__tree_node_505a>>>;
 
 pub type unique_ptr_32a6 = __Cr_unique_ptr_b539b<
     __tree_node___value_type_i32_u32_void_ptr,
     __tree_node_destructor<allocator<__tree_node___value_type_i32_u32_void_ptr>>,
-    __tree_node___value_type_i32_u32_void_ptr,
 >;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_985a = __Cr_unique_ptr_b539b<
     __tree_node___value_type_i32_u32_void_ptr,
     __tree_node_destructor<ZoneAllocator<__tree_node___value_type_i32_u32_void_ptr>>,
-    __tree_node___value_type_i32_u32_void_ptr,
 >;
 
 pub type unique_ptr_9bdb = __Cr_unique_ptr_b539b<
     __tree_node___value_type_i32_usize_void_ptr,
     __tree_node_destructor<allocator<__tree_node___value_type_i32_usize_void_ptr>>,
-    __tree_node___value_type_i32_usize_void_ptr,
 >;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_cbc0 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_51565<__value_type_i32_MoveOnlyType_i32, pair_const_i32_MoveOnlyType_i32>,
     __tree_node_destructor<allocator_e7c9>,
-    __Cr___tree_node_51565<__value_type_i32_MoveOnlyType_i32, pair_const_i32_MoveOnlyType_i32>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_6925 =
-    __Cr_unique_ptr_b539b<__tree_node_11e7, __tree_node_destructor<allocator<__tree_node_11e7>>, __tree_node_11e7>;
+pub type unique_ptr_6925 = __Cr_unique_ptr_b539b<__tree_node_11e7, __tree_node_destructor<allocator<__tree_node_11e7>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_375e = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_i32_Handle_Script, pair_const_i32_Handle_Script>,
     __tree_node_destructor<allocator_e916>,
-    __Cr___tree_node_c55ed<__value_type_i32_Handle_Script, pair_const_i32_Handle_Script>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_4346 =
-    __Cr_unique_ptr_b539b<__tree_node_f713, __tree_node_destructor<allocator<__tree_node_f713>>, __tree_node_f713>;
+pub type unique_ptr_4346 = __Cr_unique_ptr_b539b<__tree_node_f713, __tree_node_destructor<allocator<__tree_node_f713>>>;
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_220b =
-    __Cr_unique_ptr_b539b<__tree_node_24d6, __tree_node_destructor<allocator<__tree_node_24d6>>, __tree_node_24d6>;
+pub type unique_ptr_220b = __Cr_unique_ptr_b539b<__tree_node_24d6, __tree_node_destructor<allocator<__tree_node_24d6>>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_unique_ptr_8429_28429 =
-    __Cr_unique_ptr_b539b<__tree_node_59ea, __tree_node_destructor<ZoneAllocator<__tree_node_59ea>>, __tree_node_59ea>;
+pub type __Cr_unique_ptr_8429_28429 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_i32_47e8, pair_const_i32_5ad5>,
+    __tree_node_destructor<ZoneAllocator_8638>,
+>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_342a =
-    __Cr_unique_ptr_b539b<__tree_node_ebeb, __tree_node_destructor<ZoneAllocator<__tree_node_ebeb>>, __tree_node_ebeb>;
+    __Cr_unique_ptr_b539b<__tree_node_ebeb, __tree_node_destructor<ZoneAllocator<__tree_node_ebeb>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_4812 =
-    __Cr_unique_ptr_b539b<__tree_node_b798, __tree_node_destructor<ZoneAllocator<__tree_node_b798>>, __tree_node_b798>;
+    __Cr_unique_ptr_b539b<__tree_node_b798, __tree_node_destructor<ZoneAllocator<__tree_node_b798>>>;
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_da7d =
-    __Cr_unique_ptr_b539b<__tree_node_caf4, __tree_node_destructor<allocator<__tree_node_caf4>>, __tree_node_caf4>;
+pub type unique_ptr_da7d = __Cr_unique_ptr_b539b<__tree_node_caf4, __tree_node_destructor<allocator<__tree_node_caf4>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_b609 =
-    __Cr_unique_ptr_b539b<__tree_node_3004, __tree_node_destructor<ZoneAllocator<__tree_node_3004>>, __tree_node_3004>;
+    __Cr_unique_ptr_b539b<__tree_node_3004, __tree_node_destructor<ZoneAllocator<__tree_node_3004>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_7d60 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_i32_216e, pair_const_i32_cecd>,
     __tree_e423___tree_deleter,
-    __Cr___tree_node_c55ed<__value_type_i32_216e, pair_const_i32_cecd>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_6888_a6888 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_i32_216e, pair_const_i32_cecd>,
     __tree_node_destructor<ZoneAllocator_3cfb>,
-    __Cr___tree_node_c55ed<__value_type_i32_216e, pair_const_i32_cecd>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_7dab =
-    __Cr_unique_ptr_b539b<__tree_node_48d6, __tree_node_destructor<ZoneAllocator<__tree_node_48d6>>, __tree_node_48d6>;
+    __Cr_unique_ptr_b539b<__tree_node_48d6, __tree_node_destructor<ZoneAllocator<__tree_node_48d6>>>;
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_462c =
-    __Cr_unique_ptr_b539b<__tree_node_54d3, __tree_node_destructor<allocator<__tree_node_54d3>>, __tree_node_54d3>;
+pub type unique_ptr_462c = __Cr_unique_ptr_b539b<__tree_node_54d3, __tree_node_destructor<allocator<__tree_node_54d3>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_c33c =
-    __Cr_unique_ptr_b539b<__tree_node_732c, __tree_node_destructor<ZoneAllocator<__tree_node_732c>>, __tree_node_732c>;
+    __Cr_unique_ptr_b539b<__tree_node_732c, __tree_node_destructor<ZoneAllocator<__tree_node_732c>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_2874 =
-    __Cr_unique_ptr_b539b<__tree_node_5666, __tree_node_destructor<ZoneAllocator<__tree_node_5666>>, __tree_node_5666>;
+    __Cr_unique_ptr_b539b<__tree_node_5666, __tree_node_destructor<ZoneAllocator<__tree_node_5666>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_3ac5 =
-    __Cr_unique_ptr_b539b<__tree_node_24fd, __tree_node_destructor<ZoneAllocator<__tree_node_24fd>>, __tree_node_24fd>;
+    __Cr_unique_ptr_b539b<__tree_node_24fd, __tree_node_destructor<ZoneAllocator<__tree_node_24fd>>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_6eb9_f6eb9 =
-    __Cr_unique_ptr_b539b<__tree_node_8be6, __tree_node_destructor<ZoneAllocator<__tree_node_8be6>>, __tree_node_8be6>;
+    __Cr_unique_ptr_b539b<__tree_node_8be6, __tree_node_destructor<ZoneAllocator<__tree_node_8be6>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_cd43 =
-    __Cr_unique_ptr_b539b<__tree_node_1ad7, __tree_node_destructor<allocator<__tree_node_1ad7>>, __tree_node_1ad7>;
+pub type unique_ptr_cd43 = __Cr_unique_ptr_b539b<__tree_node_1ad7, __tree_node_destructor<allocator<__tree_node_1ad7>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_f336 =
-    __Cr_unique_ptr_b539b<__tree_node_9c0f, __tree_node_destructor<allocator<__tree_node_9c0f>>, __tree_node_9c0f>;
+pub type unique_ptr_f336 = __Cr_unique_ptr_b539b<__tree_node_9c0f, __tree_node_destructor<allocator<__tree_node_9c0f>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_0e3c =
-    __Cr_unique_ptr_b539b<__tree_node_05fb, __tree_node_destructor<allocator<__tree_node_05fb>>, __tree_node_05fb>;
+pub type unique_ptr_0e3c = __Cr_unique_ptr_b539b<__tree_node_05fb, __tree_node_destructor<allocator<__tree_node_05fb>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_3936 =
-    __Cr_unique_ptr_b539b<__tree_node_4ae9, __tree_node_destructor<ZoneAllocator<__tree_node_4ae9>>, __tree_node_4ae9>;
+    __Cr_unique_ptr_b539b<__tree_node_4ae9, __tree_node_destructor<ZoneAllocator<__tree_node_4ae9>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_f795 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_pair_i32_String16_f64, pair_const_pair_i32_String16_f64>,
     __tree_node_destructor<allocator_c2e5>,
-    __Cr___tree_node_c55ed<__value_type_pair_i32_String16_f64, pair_const_pair_i32_String16_f64>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_905f_f905f = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_pair_i32_String16_i32, pair_const_pair_i32_String16_i32>,
     __tree_node_destructor<allocator_55cf>,
-    __Cr___tree_node_c55ed<__value_type_pair_i32_String16_i32, pair_const_pair_i32_String16_i32>,
 >;
 
 pub type unique_ptr_5eac = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_pair_isize_isize_i32, pair_const_pair_isize_isize_i32>,
     __tree_node_destructor<allocator_954f>,
-    __Cr___tree_node_c55ed<__value_type_pair_isize_isize_i32, pair_const_pair_isize_isize_i32>,
 >;
 
 #[cfg(feature = "shell")]
-pub type __Cr_unique_ptr_4622_94622 = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_c55ed<__value_type_73d7, pair_9589>,
-    __tree_node_destructor<allocator_ebb0>,
-    __Cr___tree_node_c55ed<__value_type_73d7, pair_9589>,
->;
+pub type __Cr_unique_ptr_4622_94622 =
+    __Cr_unique_ptr_b539b<__Cr___tree_node_c55ed<__value_type_73d7, pair_9589>, __tree_node_destructor<allocator_ebb0>>;
 
 #[cfg(feature = "shell")]
-pub type unique_ptr_474e = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_c55ed<__value_type_0e08, pair_4c43>,
-    __tree_node_destructor<allocator_d320>,
-    __Cr___tree_node_c55ed<__value_type_0e08, pair_4c43>,
->;
+pub type unique_ptr_474e =
+    __Cr_unique_ptr_b539b<__Cr___tree_node_c55ed<__value_type_0e08, pair_4c43>, __tree_node_destructor<allocator_d320>>;
 
 #[cfg(feature = "shell")]
-pub type unique_ptr_60e4 = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_c55ed<__value_type_4569, pair_f574>,
-    __tree_node_destructor<allocator_6ad8>,
-    __Cr___tree_node_c55ed<__value_type_4569, pair_f574>,
->;
+pub type unique_ptr_60e4 = __Cr_unique_ptr_b539b<__tree_node_6a53, __tree_node_destructor<allocator<__tree_node_6a53>>>;
 
 pub type unique_ptr_fa8e = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_pair_usize_usize_bool, pair_const_pair_usize_usize_bool>,
     __tree_node_destructor<allocator_88ad>,
-    __Cr___tree_node_c55ed<__value_type_pair_usize_usize_bool, pair_const_pair_usize_usize_bool>,
 >;
 
 pub type unique_ptr_047b = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_pair_usize_usize_u32, pair_const_pair_usize_usize_u32>,
     __tree_node_destructor<allocator_9b4d>,
-    __Cr___tree_node_c55ed<__value_type_pair_usize_usize_u32, pair_const_pair_usize_usize_u32>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_8457 = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_c55ed<__value_type_a3a9, pair_265f>,
-    __tree_bccf___tree_deleter,
-    __Cr___tree_node_c55ed<__value_type_a3a9, pair_265f>,
->;
+pub type unique_ptr_8457 =
+    __Cr_unique_ptr_b539b<__Cr___tree_node_c55ed<__value_type_a3a9, pair_265f>, __tree_bccf___tree_deleter>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_4061_b7728be979bb4061 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_a3a9, pair_265f>,
     __tree_node_destructor<ZoneAllocator_17cb>,
-    __Cr___tree_node_c55ed<__value_type_a3a9, pair_265f>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_73f7_c73f7 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_pair_Node_ptr_usize_NodeWithType, pair_a2f2>,
     __tree_23e5___tree_deleter,
-    __Cr___tree_node_c55ed<__value_type_pair_Node_ptr_usize_NodeWithType, pair_a2f2>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_0274 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_pair_Node_ptr_usize_NodeWithType, pair_a2f2>,
     __tree_node_destructor<ZoneAllocator_a8b5>,
-    __Cr___tree_node_c55ed<__value_type_pair_Node_ptr_usize_NodeWithType, pair_a2f2>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_0eaf = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_5775, pair_fa6c>,
     __tree_node_destructor<ZoneAllocator_1244>,
-    __Cr___tree_node_c55ed<__value_type_5775, pair_fa6c>,
 >;
 
 #[cfg(feature = "shell")]
-pub type unique_ptr_24fd = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_c55ed<__value_type_1711, pair_ef31>,
-    __tree_node_destructor<allocator_1706>,
-    __Cr___tree_node_c55ed<__value_type_1711, pair_ef31>,
->;
+pub type unique_ptr_24fd =
+    __Cr_unique_ptr_b539b<__Cr___tree_node_c55ed<__value_type_1711, pair_ef31>, __tree_node_destructor<allocator_1706>>;
 
 #[cfg(feature = "cctest")]
-pub type unique_ptr_204b =
-    __Cr_unique_ptr_b539b<__tree_node_0b6a, __tree_node_destructor<allocator<__tree_node_0b6a>>, __tree_node_0b6a>;
+pub type unique_ptr_204b = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_CcTest_ptr, pair_const_string_CcTest_ptr>,
+    __tree_node_destructor<allocator_0ea3>,
+>;
 
 #[cfg(feature = "benchmarks")]
-pub type __Cr_unique_ptr_7dd3_27dd3 =
-    __Cr_unique_ptr_b539b<__tree_node_3459, __tree_node_destructor<allocator<__tree_node_3459>>, __tree_node_3459>;
+pub type __Cr_unique_ptr_7dd3_27dd3 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_CounterStat, pair_const_string_CounterStat>,
+    __tree_node_destructor<allocator_c034>,
+>;
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_a692 =
-    __Cr_unique_ptr_b539b<__tree_node_40e4, __tree_node_destructor<allocator<__tree_node_40e4>>, __tree_node_40e4>;
+pub type unique_ptr_a692 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_Value, pair_const_string_Value>,
+    __tree_node_destructor<allocator_856a>,
+>;
 
 #[cfg(feature = "benchmarks")]
-pub type unique_ptr_3582 = __Cr_unique_ptr_b539b<__tree_node_8d61, __tree_b5b3___tree_deleter, __tree_node_8d61>;
+pub type unique_ptr_3582 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
+    __tree_b5b3___tree_deleter,
+>;
 
 #[cfg(feature = "benchmarks")]
-pub type unique_ptr_4e76 =
-    __Cr_unique_ptr_b539b<__tree_node_8d61, __tree_node_destructor<allocator<__tree_node_8d61>>, __tree_node_8d61>;
+pub type unique_ptr_4e76 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>,
+    __tree_node_destructor<allocator_2dd9>,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_5400 =
-    __Cr_unique_ptr_b539b<__tree_node_dac4, __tree_node_destructor<allocator<__tree_node_dac4>>, __tree_node_dac4>;
+pub type unique_ptr_5400 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_const_JsonObject_ptr, pair_const_string_8989>,
+    __tree_node_destructor<allocator_4721>,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_b64e =
-    __Cr_unique_ptr_b539b<__tree_node_e233, __tree_node_destructor<allocator<__tree_node_e233>>, __tree_node_e233>;
+pub type unique_ptr_b64e = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_const_AggregateType_ptr, pair_const_string_61c3>,
+    __tree_node_destructor<allocator_c36b>,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_43c3 =
-    __Cr_unique_ptr_b539b<__tree_node_9539, __tree_node_destructor<allocator<__tree_node_9539>>, __tree_node_9539>;
+pub type unique_ptr_43c3 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_const_ClassType_ptr, pair_const_string_const_ClassType_ptr>,
+    __tree_node_destructor<allocator_9528>,
+>;
 
 pub type unique_ptr_039c = __Cr_unique_ptr_b539b<
-    __tree_node___value_type_string_i32_void_ptr,
-    __tree_node_destructor<allocator<__tree_node___value_type_string_i32_void_ptr>>,
-    __tree_node___value_type_string_i32_void_ptr,
+    __Cr___tree_node_c55ed<__value_type_string_i32, pair_const_string_i32>,
+    __tree_node_destructor<allocator_ef50>,
 >;
 
 #[cfg(feature = "redline")]
 pub type __Cr_unique_ptr_6a19_f6a19 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__Cr___value_type_string_Entry_b9584, __Cr_pair_const_string_Entry_2a43b>,
     __tree_node_destructor<allocator_4725>,
-    __Cr___tree_node_c55ed<__Cr___value_type_string_Entry_b9584, __Cr_pair_const_string_Entry_2a43b>,
 >;
 
 #[cfg(feature = "redline")]
 pub type unique_ptr_75e2 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__Cr___value_type_string_Entry_94c25, __Cr_pair_const_string_Entry_cdd78>,
     __tree_node_destructor<allocator_6a3b>,
-    __Cr___tree_node_c55ed<__Cr___value_type_string_Entry_94c25, __Cr_pair_const_string_Entry_cdd78>,
 >;
 
 #[cfg(feature = "redline")]
 pub type unique_ptr_f24d = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__Cr___value_type_string_Entry_88e92, __Cr_pair_const_string_Entry_90ce0>,
     __tree_node_destructor<allocator_2a65>,
-    __Cr___tree_node_c55ed<__Cr___value_type_string_Entry_88e92, __Cr_pair_const_string_Entry_90ce0>,
 >;
 
-pub type unique_ptr_67ba =
-    __Cr_unique_ptr_b539b<__tree_node_baff, __tree_node_destructor<allocator<__tree_node_baff>>, __tree_node_baff>;
+pub type unique_ptr_67ba = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_map_string_usize, pair_const_string_map_string_usize>,
+    __tree_node_destructor<allocator_2146>,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_2ec0 =
-    __Cr_unique_ptr_b539b<__tree_node_e12c, __tree_node_destructor<allocator<__tree_node_e12c>>, __tree_node_e12c>;
+pub type unique_ptr_2ec0 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_map_string_SourcePosition, pair_const_string_2a2a>,
+    __tree_node_destructor<allocator_200e>,
+>;
 
 pub type unique_ptr_426b = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_string_pair_usize_usize, pair_const_string_pair_usize_usize>,
     __tree_node_destructor<allocator_ce6d>,
-    __Cr___tree_node_c55ed<__value_type_string_pair_usize_usize, pair_const_string_pair_usize_usize>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type __Cr_unique_ptr_5f73_65f73 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_string_5731, pair_const_string_ab2a>,
     __tree_node_destructor<allocator_9929>,
-    __Cr___tree_node_c55ed<__value_type_string_5731, pair_const_string_ab2a>,
 >;
 
-pub type unique_ptr_adb2 = __Cr_unique_ptr_b539b<__tree_node_1f21, __tree_2d39___tree_deleter, __tree_node_1f21>;
+pub type unique_ptr_adb2 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+    __tree_2d39___tree_deleter,
+>;
 
 impl rt::Destroy for unique_ptr_adb2 {
     #[inline(always)]
@@ -13832,8 +13522,8 @@ impl rt::Destroy for unique_ptr_adb2 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __Cr_unique_ptr_473f_6473f {
-    pub __ptr_: *mut __tree_node_1f21,
-    pub __deleter_: __tree_node_destructor<allocator<__tree_node_1f21>>,
+    pub __ptr_: *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+    pub __deleter_: __tree_node_destructor<allocator_37d1>,
 }
 
 impl rt::Destroy for __Cr_unique_ptr_473f_6473f {
@@ -13842,22 +13532,32 @@ impl rt::Destroy for __Cr_unique_ptr_473f_6473f {
 }
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_c716 =
-    __Cr_unique_ptr_b539b<__tree_node_dafc, __tree_node_destructor<allocator<__tree_node_dafc>>, __tree_node_dafc>;
+pub type unique_ptr_c716 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_unique_ptr_Calendar, pair_const_string_unique_ptr_Calendar>,
+    __tree_node_destructor<allocator_ecf5>,
+>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_c5dc =
-    __Cr_unique_ptr_b539b<__tree_node_efc7, __tree_node_destructor<allocator<__tree_node_efc7>>, __tree_node_efc7>;
+pub type unique_ptr_c5dc = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_43e6, pair_const_string_d470>,
+    __tree_node_destructor<allocator_54da>,
+>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_a515 =
-    __Cr_unique_ptr_b539b<__tree_node_8f77, __tree_node_destructor<allocator<__tree_node_8f77>>, __tree_node_8f77>;
+pub type unique_ptr_a515 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_800c, pair_const_string_efc8>,
+    __tree_node_destructor<allocator_beea>,
+>;
 
-pub type unique_ptr_a332 =
-    __Cr_unique_ptr_b539b<__tree_node_f348, __tree_node_destructor<allocator<__tree_node_f348>>, __tree_node_f348>;
+pub type unique_ptr_a332 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_unique_ptr_vector_i32, pair_const_string_9b1d>,
+    __tree_node_destructor<allocator_c820>,
+>;
 
-pub type __Cr_unique_ptr_83a8_c83a8 =
-    __Cr_unique_ptr_b539b<__tree_node_6122, __tree_node_destructor<allocator<__tree_node_6122>>, __tree_node_6122>;
+pub type __Cr_unique_ptr_83a8_c83a8 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_unique_ptr_SyncPointState, pair_const_string_4bbf>,
+    __tree_node_destructor<allocator_9f89>,
+>;
 
 impl rt::Destroy for __Cr_unique_ptr_83a8_c83a8 {
     #[inline(always)]
@@ -13865,23 +13565,33 @@ impl rt::Destroy for __Cr_unique_ptr_83a8_c83a8 {
 }
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_4190 =
-    __Cr_unique_ptr_b539b<__tree_node_e372, __tree_node_destructor<allocator<__tree_node_e372>>, __tree_node_e372>;
+pub type unique_ptr_4190 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_unique_ptr_GcHistogram, pair_const_string_5cdf>,
+    __tree_node_destructor<allocator_176d>,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_bf15 =
-    __Cr_unique_ptr_b539b<__tree_node_0a9b, __tree_node_destructor<allocator<__tree_node_0a9b>>, __tree_node_0a9b>;
+pub type unique_ptr_bf15 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_3e33, pair_const_string_7ce9>,
+    __tree_node_destructor<allocator_8968>,
+>;
 
 #[cfg(feature = "redline")]
-pub type unique_ptr_c19f =
-    __Cr_unique_ptr_b539b<__tree_node_2050, __tree_node_destructor<allocator<__tree_node_2050>>, __tree_node_2050>;
+pub type unique_ptr_c19f = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_vector_Hit, pair_const_string_vector_Hit>,
+    __tree_node_destructor<allocator_e372>,
+>;
 
 #[cfg(feature = "testing")]
-pub type unique_ptr_1b56 =
-    __Cr_unique_ptr_b539b<__tree_node_050a, __tree_node_destructor<allocator<__tree_node_050a>>, __tree_node_050a>;
+pub type unique_ptr_1b56 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_2407, pair_const_string_fc4f>,
+    __tree_node_destructor<allocator_6714>,
+>;
 
-pub type unique_ptr_f3c8 =
-    __Cr_unique_ptr_b539b<__tree_node_2ade, __tree_node_destructor<allocator<__tree_node_2ade>>, __tree_node_2ade>;
+pub type unique_ptr_f3c8 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_usize, pair_const_string_usize>,
+    __tree_node_destructor<allocator_28b7>,
+>;
 
 impl rt::Destroy for unique_ptr_f3c8 {
     #[inline(always)]
@@ -13889,617 +13599,535 @@ impl rt::Destroy for unique_ptr_f3c8 {
 }
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_3ef1 =
-    __Cr_unique_ptr_b539b<__tree_node_7ddf, __tree_node_destructor<allocator<__tree_node_7ddf>>, __tree_node_7ddf>;
+pub type unique_ptr_3ef1 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_ExportSnapshot, pair_const_string_ExportSnapshot>,
+    __tree_node_destructor<allocator_3e41>,
+>;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_983b = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_string_Global_Module, pair_const_string_Global_Module>,
     __tree_node_destructor<allocator_5891>,
-    __Cr___tree_node_c55ed<__value_type_string_Global_Module, pair_const_string_Global_Module>,
 >;
 
-pub type __Cr_unique_ptr_996c_f996c =
-    __Cr_unique_ptr_b539b<__tree_node_60e9, __tree_node_destructor<allocator<__tree_node_60e9>>, __tree_node_60e9>;
+pub type __Cr_unique_ptr_996c_f996c = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_TimeTicks, pair_const_string_TimeTicks>,
+    __tree_node_destructor<allocator_0548>,
+>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_73d9 =
-    __Cr_unique_ptr_b539b<__tree_node_8b9f, __tree_node_destructor<allocator<__tree_node_8b9f>>, __tree_node_8b9f>;
+pub type unique_ptr_73d9 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_OrderedStats, pair_const_string_OrderedStats>,
+    __tree_node_destructor<allocator_c6d6>,
+>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_111b =
-    __Cr_unique_ptr_b539b<__tree_node_a0cb, __tree_node_destructor<allocator<__tree_node_a0cb>>, __tree_node_a0cb>;
+pub type unique_ptr_111b = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_PhaseStats, pair_const_string_PhaseStats>,
+    __tree_node_destructor<allocator_f909>,
+>;
 
 #[cfg(feature = "cctest")]
-pub type unique_ptr_9ce7 =
-    __Cr_unique_ptr_b539b<__tree_node_98ed, __tree_node_destructor<allocator<__tree_node_98ed>>, __tree_node_98ed>;
+pub type unique_ptr_9ce7 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_SymbolInfo, pair_const_string_SymbolInfo>,
+    __tree_node_destructor<allocator_ba38>,
+>;
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_3fa0 =
-    __Cr_unique_ptr_b539b<__tree_node_977d, __tree_node_destructor<allocator<__tree_node_977d>>, __tree_node_977d>;
+pub type unique_ptr_3fa0 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_CapturedOperation, pair_const_string_CapturedOperation>,
+    __tree_node_destructor<allocator_f882>,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_985e =
-    __Cr_unique_ptr_b539b<__tree_node_5506, __tree_node_destructor<allocator<__tree_node_5506>>, __tree_node_5506>;
+pub type unique_ptr_985e = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_2034, pair_const_string_3e97>,
+    __tree_node_destructor<allocator_eb67>,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type __Cr_unique_ptr_a1da_1a1da =
-    __Cr_unique_ptr_b539b<__tree_node_c194, __tree_node_destructor<allocator<__tree_node_c194>>, __tree_node_c194>;
+pub type __Cr_unique_ptr_a1da_1a1da = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_LocalValue, pair_const_string_LocalValue>,
+    __tree_node_destructor<allocator_f9d7>,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_94b1 =
-    __Cr_unique_ptr_b539b<__tree_node_0463, __tree_node_destructor<allocator<__tree_node_0463>>, __tree_node_0463>;
+pub type unique_ptr_94b1 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_SourceId, pair_const_string_SourceId>,
+    __tree_node_destructor<allocator_3112>,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_f4d1 =
-    __Cr_unique_ptr_b539b<__tree_node_6fc0, __tree_node_destructor<allocator<__tree_node_6fc0>>, __tree_node_6fc0>;
+pub type unique_ptr_f4d1 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_SourcePosition, pair_const_string_SourcePosition>,
+    __tree_node_destructor<allocator_4b7e>,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type __Cr_unique_ptr_8dbc_18dbc =
-    __Cr_unique_ptr_b539b<__tree_node_a8af, __tree_node_destructor<allocator<__tree_node_a8af>>, __tree_node_a8af>;
+pub type __Cr_unique_ptr_8dbc_18dbc = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_Symbol, pair_const_string_Symbol>,
+    __tree_node_destructor<allocator_e28e>,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_88b4 =
-    __Cr_unique_ptr_b539b<__tree_node_d861, __tree_node_destructor<allocator<__tree_node_d861>>, __tree_node_d861>;
+pub type unique_ptr_88b4 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_VisitResult, pair_const_string_VisitResult>,
+    __tree_node_destructor<allocator_b8d9>,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type __Cr_unique_ptr_cd7f_7cd7f =
-    __Cr_unique_ptr_b539b<__tree_node_c7d7, __tree_node_destructor<allocator<__tree_node_c7d7>>, __tree_node_c7d7>;
+pub type __Cr_unique_ptr_cd7f_7cd7f = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue>,
+    __tree_node_destructor<allocator_4e6e>,
+>;
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_5028 =
-    __Cr_unique_ptr_b539b<__tree_node_ce73, __tree_node_destructor<allocator<__tree_node_ce73>>, __tree_node_ce73>;
+pub type unique_ptr_5028 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_string_CanonicalTypeIndex, pair_const_string_CanonicalTypeIndex>,
+    __tree_node_destructor<allocator_36cd>,
+>;
 
 pub type unique_ptr_4fde = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_string_view_i32, pair_const_string_view_i32>,
     __tree_node_destructor<allocator_ae49>,
-    __Cr___tree_node_c55ed<__value_type_string_view_i32, pair_const_string_view_i32>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_6601 =
-    __Cr_unique_ptr_b539b<__tree_node_73e4, __tree_node_destructor<ZoneAllocator<__tree_node_73e4>>, __tree_node_73e4>;
+    __Cr_unique_ptr_b539b<__tree_node_73e4, __tree_node_destructor<ZoneAllocator<__tree_node_73e4>>>;
 
 #[cfg(feature = "testing")]
 pub type unique_ptr_abc7 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_vector_u16_Global_Module, pair_const_vector_u16_Global_Module>,
     __tree_node_destructor<allocator_ce09>,
-    __Cr___tree_node_c55ed<__value_type_vector_u16_Global_Module, pair_const_vector_u16_Global_Module>,
 >;
 
 pub type unique_ptr_e32e = __Cr_unique_ptr_b539b<
     __tree_node___value_type_u8_u8_void_ptr,
     __tree_node_destructor<allocator<__tree_node___value_type_u8_u8_void_ptr>>,
-    __tree_node___value_type_u8_u8_void_ptr,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_4861 = __Cr_unique_ptr_b539b<
     __tree_node___value_type_u32_bool_void_ptr,
     __tree_node_destructor<ZoneAllocator<__tree_node___value_type_u32_bool_void_ptr>>,
-    __tree_node___value_type_u32_bool_void_ptr,
->;
-
-pub type unique_ptr_730a = __Cr_unique_ptr_b539b<
-    __tree_node___value_type_u32_i32_void_ptr,
-    __tree_f4a3___tree_deleter,
-    __tree_node___value_type_u32_i32_void_ptr,
 >;
 
 pub type unique_ptr_a777 = __Cr_unique_ptr_b539b<
     __tree_node___value_type_u32_i32_void_ptr,
     __tree_node_destructor<allocator<__tree_node___value_type_u32_i32_void_ptr>>,
-    __tree_node___value_type_u32_i32_void_ptr,
 >;
 
 #[cfg(feature = "mksnapshot")]
-pub type unique_ptr_abec =
-    __Cr_unique_ptr_b539b<__tree_node_8a31, __tree_node_destructor<allocator<__tree_node_8a31>>, __tree_node_8a31>;
+pub type unique_ptr_abec = __Cr_unique_ptr_b539b<__tree_node_8a31, __tree_node_destructor<allocator<__tree_node_8a31>>>;
 
 pub type unique_ptr_7662 = __Cr_unique_ptr_b539b<
-    __tree_node___value_type_u32_string_void_ptr,
-    __tree_node_destructor<allocator<__tree_node___value_type_u32_string_void_ptr>>,
-    __tree_node___value_type_u32_string_void_ptr,
+    __Cr___tree_node_c55ed<__value_type_u32_string, pair_const_u32_string>,
+    __tree_node_destructor<allocator_56ca>,
 >;
 
-pub type unique_ptr_6526 =
-    __Cr_unique_ptr_b539b<__tree_node_0184, __tree_node_destructor<allocator<__tree_node_0184>>, __tree_node_0184>;
+pub type unique_ptr_6526 = __Cr_unique_ptr_b539b<__tree_node_0184, __tree_node_destructor<allocator<__tree_node_0184>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_a821 =
-    __Cr_unique_ptr_b539b<__tree_node_9f1a, __tree_node_destructor<allocator<__tree_node_9f1a>>, __tree_node_9f1a>;
+pub type unique_ptr_a821 = __Cr_unique_ptr_b539b<__tree_node_9f1a, __tree_node_destructor<allocator<__tree_node_9f1a>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_477b =
-    __Cr_unique_ptr_b539b<__tree_node_0f1e, __tree_node_destructor<allocator<__tree_node_0f1e>>, __tree_node_0f1e>;
-
-pub type unique_ptr_179b = __Cr_unique_ptr_b539b<
-    __tree_node___value_type_u32_u32_void_ptr,
-    __tree_32b9___tree_deleter,
-    __tree_node___value_type_u32_u32_void_ptr,
->;
+pub type unique_ptr_477b = __Cr_unique_ptr_b539b<__tree_node_0f1e, __tree_node_destructor<allocator<__tree_node_0f1e>>>;
 
 pub type __Cr_unique_ptr_8323_18323 = __Cr_unique_ptr_b539b<
     __tree_node___value_type_u32_u32_void_ptr,
     __tree_node_destructor<allocator<__tree_node___value_type_u32_u32_void_ptr>>,
-    __tree_node___value_type_u32_u32_void_ptr,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_7944 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_u32_Vector_InliningTree_ptr, pair_const_u32_e47d>,
     __tree_node_destructor<ZoneAllocator_7cd5>,
-    __Cr___tree_node_c55ed<__value_type_u32_Vector_InliningTree_ptr, pair_const_u32_e47d>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_c3a5 =
-    __Cr_unique_ptr_b539b<__tree_node_3baf, __tree_node_destructor<ZoneAllocator<__tree_node_3baf>>, __tree_node_3baf>;
+    __Cr_unique_ptr_b539b<__tree_node_3baf, __tree_node_destructor<ZoneAllocator<__tree_node_3baf>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_d16c = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_u32_f1ab, pair_const_u32_4915>,
     __tree_3bfc___tree_deleter,
-    __Cr___tree_node_c55ed<__value_type_u32_f1ab, pair_const_u32_4915>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_6581 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_u32_f1ab, pair_const_u32_4915>,
     __tree_node_destructor<ZoneAllocator_87f0>,
-    __Cr___tree_node_c55ed<__value_type_u32_f1ab, pair_const_u32_4915>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_b471 =
-    __Cr_unique_ptr_b539b<__tree_node_36ca, __tree_node_destructor<ZoneAllocator<__tree_node_36ca>>, __tree_node_36ca>;
+    __Cr_unique_ptr_b539b<__tree_node_36ca, __tree_node_destructor<ZoneAllocator<__tree_node_36ca>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_bd73 =
-    __Cr_unique_ptr_b539b<__tree_node_97ae, __tree_node_destructor<ZoneAllocator<__tree_node_97ae>>, __tree_node_97ae>;
+    __Cr_unique_ptr_b539b<__tree_node_97ae, __tree_node_destructor<ZoneAllocator<__tree_node_97ae>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_b46c = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_u32_NameMap, pair_const_u32_NameMap>,
     __tree_node_destructor<allocator_4deb>,
-    __Cr___tree_node_c55ed<__value_type_u32_NameMap, pair_const_u32_NameMap>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_7f6c =
-    __Cr_unique_ptr_b539b<__tree_node_fa79, __tree_node_destructor<allocator<__tree_node_fa79>>, __tree_node_fa79>;
+pub type unique_ptr_7f6c = __Cr_unique_ptr_b539b<__tree_node_fa79, __tree_node_destructor<allocator<__tree_node_fa79>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_7544 =
-    __Cr_unique_ptr_b539b<__tree_node_e1ab, __tree_node_destructor<allocator<__tree_node_e1ab>>, __tree_node_e1ab>;
+pub type unique_ptr_7544 = __Cr_unique_ptr_b539b<__tree_node_e1ab, __tree_node_destructor<allocator<__tree_node_e1ab>>>;
 
 pub type __Cr_unique_ptr_6153_26153 = __Cr_unique_ptr_b539b<
     __tree_node___value_type_usize_bool_void_ptr,
     __tree_node_destructor<allocator<__tree_node___value_type_usize_bool_void_ptr>>,
-    __tree_node___value_type_usize_bool_void_ptr,
 >;
 
 pub type unique_ptr_50b2 = __Cr_unique_ptr_b539b<
     __tree_node___value_type_usize_i32_void_ptr,
     __tree_node_destructor<allocator<__tree_node___value_type_usize_i32_void_ptr>>,
-    __tree_node___value_type_usize_i32_void_ptr,
 >;
 
 #[cfg(feature = "redline")]
-pub type unique_ptr_b877 =
-    __Cr_unique_ptr_b539b<__tree_node_87f1, __tree_node_destructor<allocator<__tree_node_87f1>>, __tree_node_87f1>;
+pub type unique_ptr_b877 = __Cr_unique_ptr_b539b<__tree_node_87f1, __tree_node_destructor<allocator<__tree_node_87f1>>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_d73f_6d73f = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_usize_f017, pair_const_usize_0dee>,
     __tree_node_destructor<allocator_ac0c>,
-    __Cr___tree_node_c55ed<__value_type_usize_f017, pair_const_usize_0dee>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_1365 =
-    __Cr_unique_ptr_b539b<__tree_node_43a7, __tree_node_destructor<allocator<__tree_node_43a7>>, __tree_node_43a7>;
+pub type unique_ptr_1365 = __Cr_unique_ptr_b539b<__tree_node_43a7, __tree_node_destructor<allocator<__tree_node_43a7>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_aae5 =
-    __Cr_unique_ptr_b539b<__tree_node_f73a, __tree_node_destructor<allocator<__tree_node_f73a>>, __tree_node_f73a>;
+pub type unique_ptr_aae5 = __Cr_unique_ptr_b539b<__tree_node_f73a, __tree_node_destructor<allocator<__tree_node_f73a>>>;
 
 pub type __Cr_unique_ptr_a730_aa730 =
-    __Cr_unique_ptr_b539b<__tree_node_2f8d, __tree_node_destructor<allocator<__tree_node_2f8d>>, __tree_node_2f8d>;
+    __Cr_unique_ptr_b539b<__tree_node_2f8d, __tree_node_destructor<allocator<__tree_node_2f8d>>>;
 
 pub type unique_ptr_778c = __Cr_unique_ptr_b539b<
     __tree_node___value_type_usize_u32_void_ptr,
     __tree_node_destructor<allocator<__tree_node___value_type_usize_u32_void_ptr>>,
-    __tree_node___value_type_usize_u32_void_ptr,
 >;
 
 pub type __Cr_unique_ptr_9ae0_79ae0 =
-    __Cr_unique_ptr_b539b<__tree_node_5714, __tree_node_destructor<allocator<__tree_node_5714>>, __tree_node_5714>;
+    __Cr_unique_ptr_b539b<__tree_node_5714, __tree_node_destructor<allocator<__tree_node_5714>>>;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_cbb3 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_usize_MoveOnlyType_usize, pair_const_usize_MoveOnlyType_usize>,
     __tree_node_destructor<allocator_94d0>,
-    __Cr___tree_node_c55ed<__value_type_usize_MoveOnlyType_usize, pair_const_usize_MoveOnlyType_usize>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_b3ae =
-    __Cr_unique_ptr_b539b<__tree_node_66eb, __tree_node_destructor<allocator<__tree_node_66eb>>, __tree_node_66eb>;
+pub type unique_ptr_b3ae = __Cr_unique_ptr_b539b<__tree_node_66eb, __tree_node_destructor<allocator<__tree_node_66eb>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_3472 =
-    __Cr_unique_ptr_b539b<__tree_node_b2bc, __tree_node_destructor<allocator<__tree_node_b2bc>>, __tree_node_b2bc>;
+pub type unique_ptr_3472 = __Cr_unique_ptr_b539b<__tree_node_b2bc, __tree_node_destructor<allocator<__tree_node_b2bc>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_85d2 = __Cr_unique_ptr_b539b<
-    __tree_node_8e5b,
-    __tree_node_destructor<ThreadIsolation_StlAllocator<__tree_node_8e5b>>,
-    __tree_node_8e5b,
->;
+pub type unique_ptr_85d2 =
+    __Cr_unique_ptr_b539b<__tree_node_8e5b, __tree_node_destructor<ThreadIsolation_StlAllocator<__tree_node_8e5b>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_969b = __Cr_unique_ptr_b539b<
-    __tree_node_93b1,
-    __tree_node_destructor<ThreadIsolation_StlAllocator<__tree_node_93b1>>,
-    __tree_node_93b1,
->;
+pub type unique_ptr_969b =
+    __Cr_unique_ptr_b539b<__tree_node_93b1, __tree_node_destructor<ThreadIsolation_StlAllocator<__tree_node_93b1>>>;
 
-pub type unique_ptr_25a2 =
-    __Cr_unique_ptr_b539b<__tree_node_c255, __tree_node_destructor<allocator<__tree_node_c255>>, __tree_node_c255>;
+pub type unique_ptr_25a2 = __Cr_unique_ptr_b539b<__tree_node_c255, __tree_node_destructor<allocator<__tree_node_c255>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_a639 =
-    __Cr_unique_ptr_b539b<__tree_node_bafa, __tree_node_destructor<ZoneAllocator<__tree_node_bafa>>, __tree_node_bafa>;
+    __Cr_unique_ptr_b539b<__tree_node_bafa, __tree_node_destructor<ZoneAllocator<__tree_node_bafa>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_1007 =
-    __Cr_unique_ptr_b539b<__tree_node_117c, __tree_node_destructor<ZoneAllocator<__tree_node_117c>>, __tree_node_117c>;
+    __Cr_unique_ptr_b539b<__tree_node_117c, __tree_node_destructor<ZoneAllocator<__tree_node_117c>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_0e62 =
-    __Cr_unique_ptr_b539b<__tree_node_6270, __tree_node_destructor<ZoneAllocator<__tree_node_6270>>, __tree_node_6270>;
+    __Cr_unique_ptr_b539b<__tree_node_6270, __tree_node_destructor<ZoneAllocator<__tree_node_6270>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_e57e =
-    __Cr_unique_ptr_b539b<__tree_node_77c2, __tree_node_destructor<allocator<__tree_node_77c2>>, __tree_node_77c2>;
+pub type unique_ptr_e57e = __Cr_unique_ptr_b539b<__tree_node_77c2, __tree_node_destructor<allocator<__tree_node_77c2>>>;
 
 #[cfg(feature = "shell")]
 pub type __Cr_unique_ptr_1a9f_01a9f =
-    __Cr_unique_ptr_b539b<__tree_node_c5ae, __tree_node_destructor<allocator<__tree_node_c5ae>>, __tree_node_c5ae>;
+    __Cr_unique_ptr_b539b<__tree_node_c5ae, __tree_node_destructor<allocator<__tree_node_c5ae>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_33c8 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_Isolate_ptr_b0c6, pair_Isolate_ptr_3e0a>,
     __tree_node_destructor<allocator_f4fb>,
-    __Cr___tree_node_c55ed<__value_type_Isolate_ptr_b0c6, pair_Isolate_ptr_3e0a>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_9537 =
-    __Cr_unique_ptr_b539b<__tree_node_adf4, __tree_node_destructor<allocator<__tree_node_adf4>>, __tree_node_adf4>;
+pub type unique_ptr_9537 = __Cr_unique_ptr_b539b<__tree_node_adf4, __tree_node_destructor<allocator<__tree_node_adf4>>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_a04f_ba04f = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_Vector_const_u32_Tree_ptr, pair_const_Vector_const_u32_Tree_ptr>,
     __tree_node_destructor<ZoneAllocator_2195>,
-    __Cr___tree_node_c55ed<__value_type_Vector_const_u32_Tree_ptr, pair_const_Vector_const_u32_Tree_ptr>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_e8d0 =
-    __Cr_unique_ptr_b539b<__tree_node_eb0c, __tree_node_destructor<allocator<__tree_node_eb0c>>, __tree_node_eb0c>;
+pub type unique_ptr_e8d0 = __Cr_unique_ptr_b539b<__tree_node_eb0c, __tree_node_destructor<allocator<__tree_node_eb0c>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_5875 =
-    __Cr_unique_ptr_b539b<__tree_node_651f, __tree_node_destructor<allocator<__tree_node_651f>>, __tree_node_651f>;
+pub type unique_ptr_5875 = __Cr_unique_ptr_b539b<__tree_node_651f, __tree_node_destructor<allocator<__tree_node_651f>>>;
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_d67b =
-    __Cr_unique_ptr_b539b<__tree_node_1bd3, __tree_node_destructor<allocator<__tree_node_1bd3>>, __tree_node_1bd3>;
+pub type unique_ptr_d67b = __Cr_unique_ptr_b539b<__tree_node_1bd3, __tree_node_destructor<allocator<__tree_node_1bd3>>>;
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_6c22 =
-    __Cr_unique_ptr_b539b<__tree_node_0594, __tree_node_destructor<allocator<__tree_node_0594>>, __tree_node_0594>;
+pub type unique_ptr_6c22 = __Cr_unique_ptr_b539b<__tree_node_0594, __tree_node_destructor<allocator<__tree_node_0594>>>;
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_c849 =
-    __Cr_unique_ptr_b539b<__tree_node_5996, __tree_node_destructor<allocator<__tree_node_5996>>, __tree_node_5996>;
+pub type unique_ptr_c849 = __Cr_unique_ptr_b539b<__tree_node_5996, __tree_node_destructor<allocator<__tree_node_5996>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_0a24 =
-    __Cr_unique_ptr_b539b<__tree_node_44d3, __tree_node_destructor<ZoneAllocator<__tree_node_44d3>>, __tree_node_44d3>;
+    __Cr_unique_ptr_b539b<__tree_node_44d3, __tree_node_destructor<ZoneAllocator<__tree_node_44d3>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_d0c5 =
-    __Cr_unique_ptr_b539b<__tree_node_954c, __tree_node_destructor<ZoneAllocator<__tree_node_954c>>, __tree_node_954c>;
+    __Cr_unique_ptr_b539b<__tree_node_954c, __tree_node_destructor<ZoneAllocator<__tree_node_954c>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_34c8 =
-    __Cr_unique_ptr_b539b<__tree_node_73f1, __tree_node_destructor<allocator<__tree_node_73f1>>, __tree_node_73f1>;
+pub type unique_ptr_34c8 = __Cr_unique_ptr_b539b<__tree_node_73f1, __tree_node_destructor<allocator<__tree_node_73f1>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_5794 =
-    __Cr_unique_ptr_b539b<__tree_node_3bdf, __tree_node_destructor<ZoneAllocator<__tree_node_3bdf>>, __tree_node_3bdf>;
+    __Cr_unique_ptr_b539b<__tree_node_3bdf, __tree_node_destructor<ZoneAllocator<__tree_node_3bdf>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_3180 =
-    __Cr_unique_ptr_b539b<__tree_node_ba8e, __tree_node_destructor<ZoneAllocator<__tree_node_ba8e>>, __tree_node_ba8e>;
+    __Cr_unique_ptr_b539b<__tree_node_ba8e, __tree_node_destructor<ZoneAllocator<__tree_node_ba8e>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_759b =
-    __Cr_unique_ptr_b539b<__tree_node_5e68, __tree_node_destructor<ZoneAllocator<__tree_node_5e68>>, __tree_node_5e68>;
+    __Cr_unique_ptr_b539b<__tree_node_5e68, __tree_node_destructor<ZoneAllocator<__tree_node_5e68>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_3498 =
-    __Cr_unique_ptr_b539b<__tree_node_a021, __tree_node_destructor<ZoneAllocator<__tree_node_a021>>, __tree_node_a021>;
+    __Cr_unique_ptr_b539b<__tree_node_a021, __tree_node_destructor<ZoneAllocator<__tree_node_a021>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_fae6 =
-    __Cr_unique_ptr_b539b<__tree_node_3428, __tree_node_destructor<allocator<__tree_node_3428>>, __tree_node_3428>;
+pub type unique_ptr_fae6 = __Cr_unique_ptr_b539b<__tree_node_3428, __tree_node_destructor<allocator<__tree_node_3428>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_f3ae =
-    __Cr_unique_ptr_b539b<__tree_node_bd7b, __tree_node_destructor<allocator<__tree_node_bd7b>>, __tree_node_bd7b>;
+pub type unique_ptr_f3ae = __Cr_unique_ptr_b539b<__tree_node_bd7b, __tree_node_destructor<allocator<__tree_node_bd7b>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_e003 =
-    __Cr_unique_ptr_b539b<__tree_node_47e4, __tree_node_destructor<ZoneAllocator<__tree_node_47e4>>, __tree_node_47e4>;
+    __Cr_unique_ptr_b539b<__tree_node_47e4, __tree_node_destructor<ZoneAllocator<__tree_node_47e4>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_de10 =
-    __Cr_unique_ptr_b539b<__tree_node_2807, __tree_node_destructor<ZoneAllocator<__tree_node_2807>>, __tree_node_2807>;
+    __Cr_unique_ptr_b539b<__tree_node_2807, __tree_node_destructor<ZoneAllocator<__tree_node_2807>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_5f38 =
-    __Cr_unique_ptr_b539b<__tree_node_d1cc, __tree_node_destructor<ZoneAllocator<__tree_node_d1cc>>, __tree_node_d1cc>;
+    __Cr_unique_ptr_b539b<__tree_node_d1cc, __tree_node_destructor<ZoneAllocator<__tree_node_d1cc>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_6e9b =
-    __Cr_unique_ptr_b539b<__tree_node_2cbb, __tree_node_destructor<ZoneAllocator<__tree_node_2cbb>>, __tree_node_2cbb>;
+    __Cr_unique_ptr_b539b<__tree_node_2cbb, __tree_node_destructor<ZoneAllocator<__tree_node_2cbb>>>;
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_16b0 =
-    __Cr_unique_ptr_b539b<__tree_node_4573, __tree_node_destructor<allocator<__tree_node_4573>>, __tree_node_4573>;
+pub type unique_ptr_16b0 = __Cr_unique_ptr_b539b<__tree_node_4573, __tree_node_destructor<allocator<__tree_node_4573>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_1716 =
-    __Cr_unique_ptr_b539b<__tree_node_084e, __tree_node_destructor<ZoneAllocator<__tree_node_084e>>, __tree_node_084e>;
+    __Cr_unique_ptr_b539b<__tree_node_084e, __tree_node_destructor<ZoneAllocator<__tree_node_084e>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_b35b = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_MapRef_ZoneVector_MapRef, pair_const_MapRef_ZoneVector_MapRef>,
     __tree_node_destructor<ZoneAllocator_256d>,
-    __Cr___tree_node_c55ed<__value_type_MapRef_ZoneVector_MapRef, pair_const_MapRef_ZoneVector_MapRef>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_863b = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_Node_ptr_ZoneCompactSet_MapRef, pair_Node_ptr_ZoneCompactSet_MapRef>,
     __tree_d801___tree_deleter,
-    __Cr___tree_node_c55ed<__value_type_Node_ptr_ZoneCompactSet_MapRef, pair_Node_ptr_ZoneCompactSet_MapRef>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_9452 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_Node_ptr_ZoneCompactSet_MapRef, pair_Node_ptr_ZoneCompactSet_MapRef>,
     __tree_node_destructor<ZoneAllocator_92ec>,
-    __Cr___tree_node_c55ed<__value_type_Node_ptr_ZoneCompactSet_MapRef, pair_Node_ptr_ZoneCompactSet_MapRef>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_ea6c = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_Node_ptr_ZoneVector_Node_ptr, pair_const_Node_ptr_e8ba>,
     __tree_node_destructor<ZoneAllocator_db9e>,
-    __Cr___tree_node_c55ed<__value_type_Node_ptr_ZoneVector_Node_ptr, pair_const_Node_ptr_e8ba>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_4d67 = __Cr_unique_ptr_b539b<__tree_node_00c2, __tree_b651___tree_deleter, __tree_node_00c2>;
-
-#[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_fea1_5fea1 =
-    __Cr_unique_ptr_b539b<__tree_node_00c2, __tree_node_destructor<ZoneAllocator<__tree_node_00c2>>, __tree_node_00c2>;
-
-#[cfg(feature = "v8")]
-pub type unique_ptr_c771 = __Cr_unique_ptr_b539b<__tree_node_f711, __tree_52ea___tree_deleter, __tree_node_f711>;
+    __Cr_unique_ptr_b539b<__tree_node_00c2, __tree_node_destructor<ZoneAllocator<__tree_node_00c2>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_faec =
-    __Cr_unique_ptr_b539b<__tree_node_f711, __tree_node_destructor<ZoneAllocator<__tree_node_f711>>, __tree_node_f711>;
+    __Cr_unique_ptr_b539b<__tree_node_f711, __tree_node_destructor<ZoneAllocator<__tree_node_f711>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_c17f = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_Node_ptr_1ca8, pair_Node_ptr_b17a>,
     __tree_6b46___tree_deleter,
-    __Cr___tree_node_c55ed<__value_type_Node_ptr_1ca8, pair_Node_ptr_b17a>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_b5a4 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_Node_ptr_1ca8, pair_Node_ptr_b17a>,
     __tree_node_destructor<ZoneAllocator_beba>,
-    __Cr___tree_node_c55ed<__value_type_Node_ptr_1ca8, pair_Node_ptr_b17a>,
 >;
-
-#[cfg(feature = "v8")]
-pub type unique_ptr_b193 = __Cr_unique_ptr_b539b<__tree_node_47d6, __tree_1115___tree_deleter, __tree_node_47d6>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_bef6 =
-    __Cr_unique_ptr_b539b<__tree_node_47d6, __tree_node_destructor<ZoneAllocator<__tree_node_47d6>>, __tree_node_47d6>;
+    __Cr_unique_ptr_b539b<__tree_node_47d6, __tree_node_destructor<ZoneAllocator<__tree_node_47d6>>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_4b0b_34b0b =
-    __Cr_unique_ptr_b539b<__tree_node_d317, __tree_node_destructor<ZoneAllocator<__tree_node_d317>>, __tree_node_d317>;
+    __Cr_unique_ptr_b539b<__tree_node_d317, __tree_node_destructor<ZoneAllocator<__tree_node_d317>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_afa1 =
-    __Cr_unique_ptr_b539b<__tree_node_d506, __tree_node_destructor<ZoneAllocator<__tree_node_d506>>, __tree_node_d506>;
+    __Cr_unique_ptr_b539b<__tree_node_d506, __tree_node_destructor<ZoneAllocator<__tree_node_d506>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_f043 =
-    __Cr_unique_ptr_b539b<__tree_node_8291, __tree_node_destructor<ZoneAllocator<__tree_node_8291>>, __tree_node_8291>;
+    __Cr_unique_ptr_b539b<__tree_node_8291, __tree_node_destructor<ZoneAllocator<__tree_node_8291>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_d557 =
-    __Cr_unique_ptr_b539b<__tree_node_b09d, __tree_node_destructor<ZoneAllocator<__tree_node_b09d>>, __tree_node_b09d>;
+    __Cr_unique_ptr_b539b<__tree_node_b09d, __tree_node_destructor<ZoneAllocator<__tree_node_b09d>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_89d4 =
-    __Cr_unique_ptr_b539b<__tree_node_bb96, __tree_node_destructor<ZoneAllocator<__tree_node_bb96>>, __tree_node_bb96>;
+    __Cr_unique_ptr_b539b<__tree_node_bb96, __tree_node_destructor<ZoneAllocator<__tree_node_bb96>>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_6213_26213 =
-    __Cr_unique_ptr_b539b<__tree_node_8293, __tree_node_destructor<ZoneAllocator<__tree_node_8293>>, __tree_node_8293>;
-
-#[cfg(feature = "v8")]
-pub type unique_ptr_3c9f = __Cr_unique_ptr_b539b<__tree_node_1af7, __tree_af6c___tree_deleter, __tree_node_1af7>;
+    __Cr_unique_ptr_b539b<__tree_node_8293, __tree_node_destructor<ZoneAllocator<__tree_node_8293>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_44a9 =
-    __Cr_unique_ptr_b539b<__tree_node_1af7, __tree_node_destructor<ZoneAllocator<__tree_node_1af7>>, __tree_node_1af7>;
-
-#[cfg(feature = "unittests")]
-pub type unique_ptr_1a09 = __Cr_unique_ptr_b539b<
-    __tree_node___value_type_Key_Key_void_ptr,
-    __tree_2a69___tree_deleter,
-    __tree_node___value_type_Key_Key_void_ptr,
->;
+    __Cr_unique_ptr_b539b<__tree_node_1af7, __tree_node_destructor<ZoneAllocator<__tree_node_1af7>>>;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_d00f = __Cr_unique_ptr_b539b<
     __tree_node___value_type_Key_Key_void_ptr,
     __tree_node_destructor<allocator<__tree_node___value_type_Key_Key_void_ptr>>,
-    __tree_node___value_type_Key_Key_void_ptr,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_cd51 =
-    __Cr_unique_ptr_b539b<__tree_node_817c, __tree_node_destructor<ZoneAllocator<__tree_node_817c>>, __tree_node_817c>;
+    __Cr_unique_ptr_b539b<__tree_node_817c, __tree_node_destructor<ZoneAllocator<__tree_node_817c>>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_794c_e794c =
-    __Cr_unique_ptr_b539b<__tree_node_97bc, __tree_node_destructor<allocator<__tree_node_97bc>>, __tree_node_97bc>;
+    __Cr_unique_ptr_b539b<__tree_node_97bc, __tree_node_destructor<allocator<__tree_node_97bc>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_f40c =
-    __Cr_unique_ptr_b539b<__tree_node_bc6c, __tree_node_destructor<allocator<__tree_node_bc6c>>, __tree_node_bc6c>;
+pub type unique_ptr_f40c = __Cr_unique_ptr_b539b<__tree_node_bc6c, __tree_node_destructor<allocator<__tree_node_bc6c>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_d6de =
-    __Cr_unique_ptr_b539b<__tree_node_4a0d, __tree_node_destructor<ZoneAllocator<__tree_node_4a0d>>, __tree_node_4a0d>;
+    __Cr_unique_ptr_b539b<__tree_node_4a0d, __tree_node_destructor<ZoneAllocator<__tree_node_4a0d>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_3e55 =
-    __Cr_unique_ptr_b539b<__tree_node_daaa, __tree_node_destructor<ZoneAllocator<__tree_node_daaa>>, __tree_node_daaa>;
+    __Cr_unique_ptr_b539b<__tree_node_daaa, __tree_node_destructor<ZoneAllocator<__tree_node_daaa>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_5f82 =
-    __Cr_unique_ptr_b539b<__tree_node_d314, __tree_node_destructor<allocator<__tree_node_d314>>, __tree_node_d314>;
+pub type unique_ptr_5f82 = __Cr_unique_ptr_b539b<__tree_node_d314, __tree_node_destructor<allocator<__tree_node_d314>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_2b1c =
-    __Cr_unique_ptr_b539b<__tree_node_a2d9, __tree_node_destructor<ZoneAllocator<__tree_node_a2d9>>, __tree_node_a2d9>;
+    __Cr_unique_ptr_b539b<__tree_node_a2d9, __tree_node_destructor<ZoneAllocator<__tree_node_a2d9>>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_67c2 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
     __tree_node_destructor<ZoneAllocator_2b9a>,
-    __Cr___tree_node_c55ed<__value_type_Capture_ptr_ZoneList_i32_ptr, pair_6a94>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_959c =
-    __Cr_unique_ptr_b539b<__tree_node_087f, __tree_node_destructor<allocator<__tree_node_087f>>, __tree_node_087f>;
+pub type unique_ptr_959c = __Cr_unique_ptr_b539b<__tree_node_087f, __tree_node_destructor<allocator<__tree_node_087f>>>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_d980 =
-    __Cr_unique_ptr_b539b<__tree_node_154f, __tree_node_destructor<allocator<__tree_node_154f>>, __tree_node_154f>;
+pub type unique_ptr_d980 = __Cr_unique_ptr_b539b<
+    __Cr___tree_node_c55ed<__value_type_DefinitionLocation_string, pair_const_DefinitionLocation_string>,
+    __tree_node_destructor<allocator_cbf4>,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_2e4f =
-    __Cr_unique_ptr_b539b<__tree_node_ebfa, __tree_node_destructor<allocator<__tree_node_ebfa>>, __tree_node_ebfa>;
+pub type unique_ptr_2e4f = __Cr_unique_ptr_b539b<__tree_node_ebfa, __tree_node_destructor<allocator<__tree_node_ebfa>>>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_6a27 =
-    __Cr_unique_ptr_b539b<__tree_node_db3d, __tree_node_destructor<allocator<__tree_node_db3d>>, __tree_node_db3d>;
+pub type unique_ptr_6a27 = __Cr_unique_ptr_b539b<__tree_node_db3d, __tree_node_destructor<allocator<__tree_node_db3d>>>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_6d76 =
-    __Cr_unique_ptr_b539b<__tree_node_81d5, __tree_node_destructor<allocator<__tree_node_81d5>>, __tree_node_81d5>;
+pub type unique_ptr_6d76 = __Cr_unique_ptr_b539b<__tree_node_81d5, __tree_node_destructor<allocator<__tree_node_81d5>>>;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_e913 =
-    __Cr_unique_ptr_b539b<__tree_node_327a, __tree_node_destructor<allocator<__tree_node_327a>>, __tree_node_327a>;
+pub type unique_ptr_e913 = __Cr_unique_ptr_b539b<__tree_node_327a, __tree_node_destructor<allocator<__tree_node_327a>>>;
 
 #[cfg(feature = "torque_base")]
 pub type unique_ptr_5aab = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<__value_type_SourceId_e699, pair_const_SourceId_4ea1>,
     __tree_node_destructor<allocator_3a15>,
-    __Cr___tree_node_c55ed<__value_type_SourceId_e699, pair_const_SourceId_4ea1>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_0dca =
-    __Cr_unique_ptr_b539b<__tree_node_e851, __tree_node_destructor<allocator<__tree_node_e851>>, __tree_node_e851>;
+pub type unique_ptr_0dca = __Cr_unique_ptr_b539b<__tree_node_e851, __tree_node_destructor<allocator<__tree_node_e851>>>;
 
 #[cfg(feature = "testing")]
-pub type unique_ptr_2de0 =
-    __Cr_unique_ptr_b539b<__tree_node_4bde, __tree_node_destructor<allocator<__tree_node_4bde>>, __tree_node_4bde>;
+pub type unique_ptr_2de0 = __Cr_unique_ptr_b539b<__tree_node_4bde, __tree_node_destructor<allocator<__tree_node_4bde>>>;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_0361 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_51565<__value_type_ShuffleKey_const_array_i8_16, pair_const_ShuffleKey_6bb4>,
     __tree_node_destructor<allocator_e324>,
-    __Cr___tree_node_51565<__value_type_ShuffleKey_const_array_i8_16, pair_const_ShuffleKey_6bb4>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_67ac =
-    __Cr_unique_ptr_b539b<__tree_node_b6a4, __tree_node_destructor<allocator<__tree_node_b6a4>>, __tree_node_b6a4>;
+pub type unique_ptr_67ac = __Cr_unique_ptr_b539b<__tree_node_b6a4, __tree_node_destructor<allocator<__tree_node_b6a4>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_2497 =
-    __Cr_unique_ptr_b539b<__tree_node_2b94, __tree_node_destructor<allocator<__tree_node_2b94>>, __tree_node_2b94>;
+pub type unique_ptr_2497 = __Cr_unique_ptr_b539b<__tree_node_2b94, __tree_node_destructor<allocator<__tree_node_2b94>>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_b0cd =
-    __Cr_unique_ptr_b539b<__tree_node_3e1f, __tree_node_destructor<allocator<__tree_node_3e1f>>, __tree_node_3e1f>;
+pub type unique_ptr_b0cd = __Cr_unique_ptr_b539b<__tree_node_3e1f, __tree_node_destructor<allocator<__tree_node_3e1f>>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_51e6_151e6 =
-    __Cr_unique_ptr_b539b<__tree_node_020e, __tree_node_destructor<allocator<__tree_node_020e>>, __tree_node_020e>;
+    __Cr_unique_ptr_b539b<__tree_node_020e, __tree_node_destructor<allocator<__tree_node_020e>>>;
 
 #[cfg(feature = "torque_base")]
 pub type __Cr_unique_ptr_3252_73252 =
-    __Cr_unique_ptr_b539b<__tree_node_c5c5, __tree_node_destructor<allocator<__tree_node_c5c5>>, __tree_node_c5c5>;
+    __Cr_unique_ptr_b539b<__tree_node_c5c5, __tree_node_destructor<allocator<__tree_node_c5c5>>>;
 
 #[cfg(feature = "shell")]
 pub type unique_ptr_4c1c = __Cr_unique_ptr_b539b<
     __tree_node_shared_ptr_Worker_void_ptr,
     __tree_node_destructor<allocator<__tree_node_shared_ptr_Worker_void_ptr>>,
-    __tree_node_shared_ptr_Worker_void_ptr,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_be3d = __Cr_unique_ptr_b539b<
     __tree_node_shared_ptr_NativeModule_void_ptr,
     __tree_node_destructor<allocator<__tree_node_shared_ptr_NativeModule_void_ptr>>,
-    __tree_node_shared_ptr_NativeModule_void_ptr,
 >;
 
-pub type unique_ptr_a860 = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_c55ed<string, string>,
-    __tree_string_f36e___tree_deleter,
-    __Cr___tree_node_c55ed<string, string>,
->;
-
-pub type unique_ptr_23fa = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_c55ed<string, string>,
-    __tree_node_destructor<allocator___tree_node_string_void_ptr>,
-    __Cr___tree_node_c55ed<string, string>,
->;
+pub type unique_ptr_23fa =
+    __Cr_unique_ptr_b539b<__tree_node_string_void_ptr, __tree_node_destructor<allocator<__tree_node_string_void_ptr>>>;
 
 impl rt::Destroy for unique_ptr_23fa {
     #[inline(always)]
@@ -14509,83 +14137,55 @@ impl rt::Destroy for unique_ptr_23fa {
 pub type unique_ptr_717e = __Cr_unique_ptr_b539b<
     __tree_node_string_view_void_ptr,
     __tree_node_destructor<allocator<__tree_node_string_view_void_ptr>>,
-    __tree_node_string_view_void_ptr,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_2770 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<tuple_ValueNode_ptr_i32, tuple_ValueNode_ptr_i32>,
     __tree_node_destructor<ZoneAllocator_a2fb>,
-    __Cr___tree_node_c55ed<tuple_ValueNode_ptr_i32, tuple_ValueNode_ptr_i32>,
 >;
 
 #[cfg(feature = "testing")]
 pub type unique_ptr_53e9 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<Expectation, Expectation>,
     __tree_node_destructor<allocator___tree_node_Expectation_void_ptr>,
-    __Cr___tree_node_c55ed<Expectation, Expectation>,
 >;
 
 #[cfg(feature = "testing")]
 pub type unique_ptr_e074 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<*mut UntypedFunctionMockerBase, *mut UntypedFunctionMockerBase>,
     __tree_node_destructor<allocator_1d31>,
-    __Cr___tree_node_c55ed<*mut UntypedFunctionMockerBase, *mut UntypedFunctionMockerBase>,
 >;
 
-pub type unique_ptr_9a34 = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_51565<u8, u8>,
-    __tree_node_destructor<allocator___tree_node_u8_void_ptr>,
-    __Cr___tree_node_51565<u8, u8>,
->;
+pub type unique_ptr_9a34 = __Cr_unique_ptr_b539b<__Cr___tree_node_51565<u8>, __tree_node_destructor_ec89>;
 
-pub type unique_ptr_7285 = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_51565<u32, u32>,
-    __tree_node_destructor<allocator___tree_node_u32_void_ptr>,
-    __Cr___tree_node_51565<u32, u32>,
->;
+pub type unique_ptr_7285 = __Cr_unique_ptr_b539b<__Cr___tree_node_51565<u32>, __tree_node_destructor_7eb3>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_0c3a = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_51565<u32, u32>,
-    __tree_node_destructor<ZoneAllocator___tree_node_u32_void_ptr>,
-    __Cr___tree_node_51565<u32, u32>,
->;
+pub type unique_ptr_0c3a = __Cr_unique_ptr_b539b<__Cr___tree_node_51565<u32>, __tree_node_destructor_ee23>;
 
-pub type unique_ptr_ec4c = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_c55ed<u64, u64>,
-    __tree_node_destructor<allocator___tree_node_u64_void_ptr>,
-    __Cr___tree_node_c55ed<u64, u64>,
->;
+pub type unique_ptr_ec4c =
+    __Cr_unique_ptr_b539b<__Cr___tree_node_c55ed<u64, u64>, __tree_node_destructor<allocator___tree_node_u64_void_ptr>>;
 
-pub type unique_ptr_9896 = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_c55ed<usize, usize>,
-    __tree_usize_less_usize_allocator_usize___tree_deleter,
-    __Cr___tree_node_c55ed<usize, usize>,
->;
+pub type unique_ptr_9896 =
+    __Cr_unique_ptr_b539b<__Cr___tree_node_c55ed<usize, usize>, __tree_usize_less_usize_allocator_usize___tree_deleter>;
 
 pub type unique_ptr_242f = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<usize, usize>,
     __tree_node_destructor<allocator___tree_node_usize_void_ptr>,
-    __Cr___tree_node_c55ed<usize, usize>,
 >;
 
 pub type unique_ptr_f048 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<usize, usize>,
     __tree_node_destructor<StrongRootAllocator___tree_node_usize_void_ptr>,
-    __Cr___tree_node_c55ed<usize, usize>,
 >;
 
-pub type unique_ptr_dc55 = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_c55ed<AddressRegion, AddressRegion>,
-    __tree_node_destructor<allocator_67ed>,
-    __Cr___tree_node_c55ed<AddressRegion, AddressRegion>,
->;
+pub type unique_ptr_dc55 =
+    __Cr_unique_ptr_b539b<__Cr___tree_node_c55ed<AddressRegion, AddressRegion>, __tree_node_destructor<allocator_67ed>>;
 
 pub type unique_ptr_f54b = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
     __tree_node_destructor<allocator___tree_node_Region_ptr_void_ptr>,
-    __Cr___tree_node_c55ed<*mut RegionAllocator_Region, *mut RegionAllocator_Region>,
 >;
 
 impl rt::Destroy for unique_ptr_f54b {
@@ -14597,154 +14197,118 @@ impl rt::Destroy for unique_ptr_f54b {
 pub type unique_ptr_62dd = __Cr_unique_ptr_b539b<
     __tree_node_Handle_SourceTextModule_void_ptr,
     __tree_node_destructor<ZoneAllocator<__tree_node_Handle_SourceTextModule_void_ptr>>,
-    __tree_node_Handle_SourceTextModule_void_ptr,
 >;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_f771 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<*mut NormalPage, *mut NormalPage>,
     __tree_node_destructor<allocator_b59d>,
-    __Cr___tree_node_c55ed<*mut NormalPage, *mut NormalPage>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_f2a4 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<PositionTableEntry, PositionTableEntry>,
     __tree_node_destructor<allocator_b7cd>,
-    __Cr___tree_node_c55ed<PositionTableEntry, PositionTableEntry>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_a57f = __Cr_unique_ptr_b539b<
     __Cr___tree_node_Segment_void_ptr_06d8a,
     __tree_node_destructor<allocator<__Cr___tree_node_Segment_void_ptr_06d8a>>,
-    __Cr___tree_node_Segment_void_ptr_06d8a,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_156b = __Cr_unique_ptr_b539b<
     __Cr___tree_node_Segment_void_ptr_b157e,
     __tree_node_destructor<allocator<__Cr___tree_node_Segment_void_ptr_b157e>>,
-    __Cr___tree_node_Segment_void_ptr_b157e,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_e4f0 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_Segment_void_ptr_9b7e3,
     __tree_node_destructor<allocator<__Cr___tree_node_Segment_void_ptr_9b7e3>>,
-    __Cr___tree_node_Segment_void_ptr_9b7e3,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_bb90 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_Segment_void_ptr_0e26b,
     __tree_node_destructor<allocator<__Cr___tree_node_Segment_void_ptr_0e26b>>,
-    __Cr___tree_node_Segment_void_ptr_0e26b,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_f54d = __Cr_unique_ptr_b539b<
     __tree_node_Tagged_AccessorPair_void_ptr,
     __tree_node_destructor<allocator<__tree_node_Tagged_AccessorPair_void_ptr>>,
-    __tree_node_Tagged_AccessorPair_void_ptr,
 >;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_cde2 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<Tagged_Smi, Tagged_Smi>,
     __tree_node_destructor<allocator___tree_node_Tagged_Smi_void_ptr>,
-    __Cr___tree_node_c55ed<Tagged_Smi, Tagged_Smi>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_9839 = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_c55ed<*mut Variable, *mut Variable>,
-    __tree_node_destructor<allocator_b5d0>,
-    __Cr___tree_node_c55ed<*mut Variable, *mut Variable>,
->;
+pub type unique_ptr_9839 =
+    __Cr_unique_ptr_b539b<__Cr___tree_node_c55ed<*mut Variable, *mut Variable>, __tree_node_destructor<allocator_b5d0>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_f7b4 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<*mut CodeAssemblerVariable_Impl, *mut CodeAssemblerVariable_Impl>,
     __tree_node_destructor<ZoneAllocator___tree_node_Impl_ptr_void_ptr>,
-    __Cr___tree_node_c55ed<*mut CodeAssemblerVariable_Impl, *mut CodeAssemblerVariable_Impl>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_42a6 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<InstructionOperand, InstructionOperand>,
     __tree_node_destructor<allocator_570f>,
-    __Cr___tree_node_c55ed<InstructionOperand, InstructionOperand>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_d5b1 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<InstructionOperand, InstructionOperand>,
     __tree_node_destructor<ZoneAllocator_ddaf>,
-    __Cr___tree_node_c55ed<InstructionOperand, InstructionOperand>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_e039 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<JSInliningHeuristic_Candidate, JSInliningHeuristic_Candidate>,
     __tree_node_destructor<ZoneAllocator___tree_node_Candidate_void_ptr>,
-    __Cr___tree_node_c55ed<JSInliningHeuristic_Candidate, JSInliningHeuristic_Candidate>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_a96e_7a96e = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<*mut LiveRange, *mut LiveRange>,
     __tree_node_destructor<ZoneAllocator_eed1>,
-    __Cr___tree_node_c55ed<*mut LiveRange, *mut LiveRange>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_ebe8 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<*mut Node, *mut Node>,
     __tree_node_destructor<__Cr_allocator___tree_node_Node_ptr_void_ptr_26553>,
-    __Cr___tree_node_c55ed<*mut Node, *mut Node>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_fca2 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<*mut Node, *mut Node>,
     __tree_node_destructor<ZoneAllocator___tree_node_Node_ptr_void_ptr>,
-    __Cr___tree_node_c55ed<*mut Node, *mut Node>,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_6bcb = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_51565<RpoNumber, RpoNumber>,
-    __tree_node_destructor<allocator___tree_node_RpoNumber_void_ptr>,
-    __Cr___tree_node_51565<RpoNumber, RpoNumber>,
->;
+pub type unique_ptr_6bcb = __Cr_unique_ptr_b539b<__Cr___tree_node_51565<RpoNumber>, __tree_node_destructor_c3ed>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_7f10 = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_51565<RpoNumber, RpoNumber>,
-    __tree_node_destructor<ZoneAllocator___tree_node_RpoNumber_void_ptr>,
-    __Cr___tree_node_51565<RpoNumber, RpoNumber>,
->;
+pub type unique_ptr_7f10 = __Cr_unique_ptr_b539b<__Cr___tree_node_51565<RpoNumber>, __tree_node_destructor_6c3a>;
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_f80f = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_51565<OpIndex, OpIndex>,
-    __tree_node_destructor<allocator___tree_node_OpIndex_void_ptr>,
-    __Cr___tree_node_51565<OpIndex, OpIndex>,
->;
+pub type unique_ptr_f80f = __Cr_unique_ptr_b539b<__Cr___tree_node_51565<OpIndex>, __tree_node_destructor_86c0>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_7df9 = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_51565<OpIndex, OpIndex>,
-    __tree_node_destructor<ZoneAllocator___tree_node_OpIndex_void_ptr>,
-    __Cr___tree_node_51565<OpIndex, OpIndex>,
->;
+pub type unique_ptr_7df9 = __Cr_unique_ptr_b539b<__Cr___tree_node_51565<OpIndex>, __tree_node_destructor_75ef>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_7e73 = __Cr_unique_ptr_b539b<
     __tree_node_StoreLoadInfo_StoreOp_void_ptr,
     __tree_node_destructor<ZoneAllocator<__tree_node_StoreLoadInfo_StoreOp_void_ptr>>,
-    __tree_node_StoreLoadInfo_StoreOp_void_ptr,
 >;
 
 #[cfg(feature = "v8")]
@@ -14754,72 +14318,57 @@ pub type unique_ptr_a127 = __Cr_unique_ptr_b539b<
         *mut crate::src::maglev::maglev_basic_block::BasicBlock,
     >,
     __tree_node_destructor<allocator_38c6>,
-    __Cr___tree_node_c55ed<
-        *mut crate::src::maglev::maglev_basic_block::BasicBlock,
-        *mut crate::src::maglev::maglev_basic_block::BasicBlock,
-    >,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_da18 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<*mut InlinedAllocation, *mut InlinedAllocation>,
     __tree_node_destructor<ZoneAllocator_4ad9>,
-    __Cr___tree_node_c55ed<*mut InlinedAllocation, *mut InlinedAllocation>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_e764 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<PropertyKey, PropertyKey>,
     __tree_node_destructor<ZoneAllocator___tree_node_PropertyKey_void_ptr>,
-    __Cr___tree_node_c55ed<PropertyKey, PropertyKey>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_e533_5e533 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<*mut ValueNode, *mut ValueNode>,
     __tree_node_destructor<ZoneAllocator_b107>,
-    __Cr___tree_node_c55ed<*mut ValueNode, *mut ValueNode>,
 >;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_eef6 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<*mut crate::src::regexp::regexp_nodes::Node, *mut crate::src::regexp::regexp_nodes::Node>,
     __tree_node_destructor<__Cr_allocator___tree_node_Node_ptr_void_ptr_9bac4>,
-    __Cr___tree_node_c55ed<*mut crate::src::regexp::regexp_nodes::Node, *mut crate::src::regexp::regexp_nodes::Node>,
 >;
 
 #[cfg(feature = "torque_base")]
 pub type unique_ptr_eec5 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<CppInclude, CppInclude>,
     __tree_node_destructor<allocator___tree_node_CppInclude_void_ptr>,
-    __Cr___tree_node_c55ed<CppInclude, CppInclude>,
 >;
 
 #[cfg(feature = "torque_base")]
-pub type unique_ptr_addd = __Cr_unique_ptr_b539b<
-    __Cr___tree_node_51565<SourceId, SourceId>,
-    __tree_node_destructor<allocator___tree_node_SourceId_void_ptr>,
-    __Cr___tree_node_51565<SourceId, SourceId>,
->;
+pub type unique_ptr_addd = __Cr_unique_ptr_b539b<__Cr___tree_node_51565<SourceId>, __tree_node_destructor_ee89>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_0150 = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<String16, String16>,
     __tree_node_destructor<allocator___tree_node_String16_void_ptr>,
-    __Cr___tree_node_c55ed<String16, String16>,
 >;
 
 pub type unique_ptr_8cde = __Cr_unique_ptr_b539b<
     __Cr___tree_node_c55ed<*mut rt::c_void, *mut rt::c_void>,
     __tree_node_destructor<allocator___tree_node_void_ptr_void_ptr>,
-    __Cr___tree_node_c55ed<*mut rt::c_void, *mut rt::c_void>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_array_PersistentNode_256 =
     __Cr_unique_ptr_3dab3<__Cr_array_b7f31<PersistentNode, 256>, default_delete_array_PersistentNode_256>;
 
-pub type unique_ptr_array_string_3 = __Cr_unique_ptr_3dab3<__Cr_array_b7f31<string, 3>, default_delete_array_string_3>;
+pub type unique_ptr_array_string_3 = __Cr_unique_ptr_3dab3<array_string_3, __Cr_default_delete_b7b17<array_string_3>>;
 
 pub type unique_ptr_function_fn =
     __Cr_unique_ptr_3dab3<__Cr_function_fn_d0930, __Cr_default_delete_b7b17<__Cr_function_fn_d0930>>;
@@ -14849,17 +14398,13 @@ pub type unique_ptr_74b1 = __Cr_unique_ptr_b539b<
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_cee4 = __Cr_unique_ptr_b539b<
-    pair<i32, *mut crate::src::maglev::maglev_ir::Node>,
-    *mut __destruct_n,
-    pair<i32, *mut crate::src::maglev::maglev_ir::Node>,
->;
+pub type unique_ptr_cee4 =
+    __Cr_unique_ptr_b539b<pair<i32, *mut crate::src::maglev::maglev_ir::Node>, *mut __destruct_n>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_557f = __Cr_unique_ptr_b539b<
     pair<i32, *mut crate::src::maglev::maglev_ir::Node>,
     __temporary_buffer_deleter_pair_i32_Node_ptr,
-    pair<i32, *mut crate::src::maglev::maglev_ir::Node>,
 >;
 
 #[cfg(feature = "v8")]
@@ -14870,40 +14415,25 @@ pub type unique_ptr_6c9e = __Cr_unique_ptr_b539b<
 >;
 
 #[cfg(feature = "redline")]
-pub type unique_ptr_1363 =
-    __Cr_unique_ptr_b539b<pair<Builder_Slot, *mut Statement>, *mut __destruct_n, pair<Builder_Slot, *mut Statement>>;
+pub type unique_ptr_1363 = __Cr_unique_ptr_b539b<pair<Builder_Slot, *mut Statement>, *mut __destruct_n>;
 
 #[cfg(feature = "redline")]
-pub type unique_ptr_84a4 = __Cr_unique_ptr_b539b<
-    pair<Builder_Slot, *mut Statement>,
-    __temporary_buffer_deleter_pair_Slot_Statement_ptr,
-    pair<Builder_Slot, *mut Statement>,
->;
-
-pub type __Cr_unique_ptr_6111_66111 =
-    __Cr_unique_ptr_b539b<pair_span_const_u8_span_const_u8, *mut __destruct_n, pair_span_const_u8_span_const_u8>;
+pub type unique_ptr_84a4 =
+    __Cr_unique_ptr_b539b<pair<Builder_Slot, *mut Statement>, __temporary_buffer_deleter_pair_Slot_Statement_ptr>;
 
 pub type unique_ptr_7d83 = __Cr_unique_ptr_b539b<
     pair_span_const_u8_span_const_u8,
     __temporary_buffer_deleter<pair_span_const_u8_span_const_u8>,
-    pair_span_const_u8_span_const_u8,
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_3e17 = __Cr_unique_ptr_b539b<pair_span_const_u8_f2cd, *mut __destruct_n, pair_span_const_u8_f2cd>;
+pub type unique_ptr_ccbe =
+    __Cr_unique_ptr_b539b<pair_span_const_u8_f2cd, __temporary_buffer_deleter<pair_span_const_u8_f2cd>>;
 
-#[cfg(feature = "v8")]
-pub type unique_ptr_ccbe = __Cr_unique_ptr_b539b<
-    pair_span_const_u8_f2cd,
-    __temporary_buffer_deleter<pair_span_const_u8_f2cd>,
-    pair_span_const_u8_f2cd,
->;
-
-pub type unique_ptr_pair_usize_i32___destruct_n_ref =
-    __Cr_unique_ptr_b539b<pair<usize, i32>, *mut __destruct_n, pair<usize, i32>>;
+pub type unique_ptr_pair_usize_i32___destruct_n_ref = __Cr_unique_ptr_b539b<pair<usize, i32>, *mut __destruct_n>;
 
 pub type unique_ptr_pair_usize_i32_8c0d =
-    __Cr_unique_ptr_b539b<pair<usize, i32>, __temporary_buffer_deleter_pair_usize_i32, pair<usize, i32>>;
+    __Cr_unique_ptr_b539b<pair<usize, i32>, __temporary_buffer_deleter_pair_usize_i32>;
 
 pub type unique_ptr_0868 = __Cr_unique_ptr_b539b<
     *mut pair<usize, usize>,
@@ -14933,14 +14463,14 @@ pub type unique_ptr_5217 = __Cr_unique_ptr_b539b<
 >;
 
 pub type unique_ptr_string_ptr_7010 =
-    __Cr_unique_ptr_b539b<*mut string, __allocator_destructor<allocator<string>>, string>;
+    __Cr_unique_ptr_b539b<*mut basic_string<i8>, __allocator_destructor_allocator_string, basic_string<i8>>;
 
 impl rt::Destroy for unique_ptr_string_ptr_7010 {
     #[inline(always)]
     unsafe fn destroy(this: *mut unique_ptr_string_ptr_7010) { unique_ptr_string_ptr_7010::__Cr_dtor_c98e5(this) }
 }
 
-pub type unique_ptr_string = __Cr_unique_ptr_3dab3<string, __Cr_default_delete_b7b17<string>>;
+pub type unique_ptr_string = __Cr_unique_ptr_3dab3<basic_string<i8>, __Cr_default_delete_b7b17<basic_string<i8>>>;
 
 pub type unique_ptr_stringstream = __Cr_unique_ptr_3dab3<stringstream, __Cr_default_delete_b7b17<stringstream>>;
 
@@ -15223,12 +14753,7 @@ pub type unique_ptr_StrictMock_MockTask =
     __Cr_unique_ptr_3dab3<StrictMock<MockTask>, __Cr_default_delete_b7b17<StrictMock<MockTask>>>;
 
 #[cfg(feature = "testing")]
-pub type unique_ptr_TestInfo_ptr___destruct_n_ref =
-    __Cr_unique_ptr_b539b<*mut TestInfo, *mut __destruct_n, *mut TestInfo>;
-
-#[cfg(feature = "testing")]
-pub type unique_ptr_TestInfo_ptr_da0a =
-    __Cr_unique_ptr_b539b<*mut TestInfo, __temporary_buffer_deleter<*mut TestInfo>, *mut TestInfo>;
+pub type unique_ptr_TestInfo_ptr_da0a = __Cr_unique_ptr_b539b<*mut TestInfo, __temporary_buffer_deleter<*mut TestInfo>>;
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_DeathTest = __Cr_unique_ptr_3dab3<DeathTest, __Cr_default_delete_b7b17<DeathTest>>;
@@ -50132,7 +49657,7 @@ pub type unique_ptr_4ab9 = __Cr_unique_ptr_3dab3<
 >;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_unique_ptr_6111_a6111 = __Cr_unique_ptr_3dab3<
+pub type unique_ptr_6111 = __Cr_unique_ptr_3dab3<
     TestFactoryImpl<StringsTest_CountBreakIterator_Test>,
     __Cr_default_delete_b7b17<TestFactoryImpl<StringsTest_CountBreakIterator_Test>>,
 >;
@@ -76531,9 +76056,7 @@ pub type __Cr_unique_ptr_TypedExpectation_fn_b61f6 = __Cr_unique_ptr_3dab3<
     __Cr_default_delete_b7b17<internal_TypedExpectation_fn_2d598>,
 >;
 
-pub type unique_ptr_u32___destruct_n_ref = __Cr_unique_ptr_b539b<u32, *mut __destruct_n, u32>;
-
-pub type unique_ptr_u32_181a = __Cr_unique_ptr_b539b<u32, __temporary_buffer_deleter<u32>, u32>;
+pub type unique_ptr_u32_181a = __Cr_unique_ptr_b539b<u32, __temporary_buffer_deleter<u32>>;
 
 pub type unique_ptr_u32 = __Cr_unique_ptr_3dab3<u32, __Cr_default_delete_b7b17<u32>>;
 
@@ -77251,8 +76774,8 @@ pub type unique_ptr_BackingStoreBase =
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_ByteData_512b4 = __Cr_unique_ptr_3dab3<
-    BaseConsumedPreparseData_Tagged_PreparseData_ByteData,
-    __Cr_default_delete_b7b17<BaseConsumedPreparseData_Tagged_PreparseData_ByteData>,
+    BaseConsumedPreparseData_ByteData<internal_Tagged_c3d49<PreparseData>>,
+    default_delete_ByteData,
 >;
 
 #[cfg(feature = "v8")]
@@ -78183,10 +77706,7 @@ pub type unique_ptr_5ddf = __Cr_unique_ptr_b539b<
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_CaseInfo___destruct_n_ref = __Cr_unique_ptr_b539b<CaseInfo, *mut __destruct_n, CaseInfo>;
-
-#[cfg(feature = "v8")]
-pub type unique_ptr_CaseInfo_0ab5 = __Cr_unique_ptr_b539b<CaseInfo, __temporary_buffer_deleter<CaseInfo>, CaseInfo>;
+pub type unique_ptr_CaseInfo_0ab5 = __Cr_unique_ptr_b539b<CaseInfo, __temporary_buffer_deleter<CaseInfo>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_CodeAssemblerCompilationJob =
@@ -78338,16 +77858,16 @@ pub type unique_ptr_SnapshotData_ptr_53c1 = __Cr_unique_ptr_b539b<
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_SnapshotData_ptr_7608 = __Cr_unique_ptr_b539b<
-    *mut SnapshotTable_SnapshotData<bool, NoKeyData>,
-    __allocator_destructor<internal_RecyclingZoneAllocator_SnapshotData_d42ce>,
-    SnapshotTable_SnapshotData<bool, NoKeyData>,
+    *mut SnapshotTable_SnapshotData<bool>,
+    __allocator_destructor_9ea0,
+    SnapshotTable_SnapshotData<bool>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_SnapshotData_ptr_01fa = __Cr_unique_ptr_b539b<
-    *mut SnapshotTable_SnapshotData<*const ValueNode, NoKeyData>,
-    __allocator_destructor<internal_RecyclingZoneAllocator_SnapshotData_4ef00>,
-    SnapshotTable_SnapshotData<*const ValueNode, NoKeyData>,
+    *mut SnapshotTable_SnapshotData<*const ValueNode>,
+    __allocator_destructor_953a,
+    SnapshotTable_SnapshotData<*const ValueNode>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -78359,16 +77879,16 @@ pub type unique_ptr_SnapshotData_ptr_8e8b = __Cr_unique_ptr_b539b<
 
 #[cfg(feature = "unittests")]
 pub type unique_ptr_SnapshotData_ptr_cb3c = __Cr_unique_ptr_b539b<
-    *mut SnapshotTable_SnapshotData<i32, NoKeyData>,
-    __allocator_destructor<internal_RecyclingZoneAllocator_SnapshotData_c3ea9>,
-    SnapshotTable_SnapshotData<i32, NoKeyData>,
+    *mut SnapshotTable_SnapshotData<i32>,
+    __allocator_destructor_5ca7,
+    SnapshotTable_SnapshotData<i32>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_SnapshotData_ptr_30e8 = __Cr_unique_ptr_b539b<
-    *mut SnapshotTable_SnapshotData<MapMaskAndOr, NoKeyData>,
-    __allocator_destructor<internal_RecyclingZoneAllocator_SnapshotData_dcdaa>,
-    SnapshotTable_SnapshotData<MapMaskAndOr, NoKeyData>,
+    *mut SnapshotTable_SnapshotData<MapMaskAndOr>,
+    __allocator_destructor_6776,
+    SnapshotTable_SnapshotData<MapMaskAndOr>,
 >;
 
 #[cfg(feature = "v8")]
@@ -78401,16 +77921,16 @@ pub type unique_ptr_SnapshotData_ptr_2831 = __Cr_unique_ptr_b539b<
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_SnapshotData_ptr_058a = __Cr_unique_ptr_b539b<
-    *mut SnapshotTable_SnapshotData<crate::src::compiler::turboshaft::types::Type, NoKeyData>,
-    __allocator_destructor<internal_RecyclingZoneAllocator_SnapshotData_2b7b6>,
-    SnapshotTable_SnapshotData<crate::src::compiler::turboshaft::types::Type, NoKeyData>,
+    *mut SnapshotTable_SnapshotData<crate::src::compiler::turboshaft::types::Type>,
+    __allocator_destructor_f2ce,
+    SnapshotTable_SnapshotData<crate::src::compiler::turboshaft::types::Type>,
 >;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_SnapshotData_ptr_383d = __Cr_unique_ptr_b539b<
-    *mut SnapshotTable_SnapshotData<*mut ValueNode, NoKeyData>,
-    __allocator_destructor<internal_RecyclingZoneAllocator_SnapshotData_2f703>,
-    SnapshotTable_SnapshotData<*mut ValueNode, NoKeyData>,
+    *mut SnapshotTable_SnapshotData<*mut ValueNode>,
+    __allocator_destructor_8fc2,
+    SnapshotTable_SnapshotData<*mut ValueNode>,
 >;
 
 #[cfg(feature = "v8")]
@@ -78422,9 +77942,9 @@ pub type unique_ptr_SnapshotData_ptr_8d53 = __Cr_unique_ptr_b539b<
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_SnapshotData_ptr_6ae2 = __Cr_unique_ptr_b539b<
-    *mut SnapshotTable_SnapshotData<ValueType, NoKeyData>,
-    __allocator_destructor<internal_RecyclingZoneAllocator_SnapshotData_c9ef4>,
-    SnapshotTable_SnapshotData<ValueType, NoKeyData>,
+    *mut SnapshotTable_SnapshotData<ValueType>,
+    __allocator_destructor_187c,
+    SnapshotTable_SnapshotData<ValueType>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -78532,11 +78052,7 @@ pub type unique_ptr_08d0 = __Cr_unique_ptr_b539b<
 >;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_Case___destruct_n_ref = __Cr_unique_ptr_b539b<SwitchOp_Case, *mut __destruct_n, SwitchOp_Case>;
-
-#[cfg(feature = "v8")]
-pub type unique_ptr_Case_21d1 =
-    __Cr_unique_ptr_b539b<SwitchOp_Case, __temporary_buffer_deleter<SwitchOp_Case>, SwitchOp_Case>;
+pub type unique_ptr_Case_21d1 = __Cr_unique_ptr_b539b<SwitchOp_Case, __temporary_buffer_deleter<SwitchOp_Case>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_TurboshaftCompilationJob =
@@ -79623,17 +79139,9 @@ pub type unique_ptr_RegExpMacroAssembler =
     __Cr_unique_ptr_3dab3<RegExpMacroAssembler, __Cr_default_delete_b7b17<RegExpMacroAssembler>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_Tree_ptr___destruct_n_ref = __Cr_unique_ptr_b539b<
-    *mut crate::src::regexp::regexp_ast::Tree,
-    *mut __destruct_n,
-    *mut crate::src::regexp::regexp_ast::Tree,
->;
-
-#[cfg(feature = "v8")]
 pub type unique_ptr_Tree_ptr_79af = __Cr_unique_ptr_b539b<
     *mut crate::src::regexp::regexp_ast::Tree,
     __temporary_buffer_deleter<*mut crate::src::regexp::regexp_ast::Tree>,
-    *mut crate::src::regexp::regexp_ast::Tree,
 >;
 
 #[cfg(feature = "unittests")]
@@ -80266,11 +79774,7 @@ pub type unique_ptr_NativeModuleInfo =
     __Cr_unique_ptr_3dab3<WasmEngine_NativeModuleInfo, __Cr_default_delete_b7b17<WasmEngine_NativeModuleInfo>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_WasmExport___destruct_n_ref = __Cr_unique_ptr_b539b<WasmExport, *mut __destruct_n, WasmExport>;
-
-#[cfg(feature = "v8")]
-pub type unique_ptr_WasmExport_8839 =
-    __Cr_unique_ptr_b539b<WasmExport, __temporary_buffer_deleter<WasmExport>, WasmExport>;
+pub type unique_ptr_WasmExport_8839 = __Cr_unique_ptr_b539b<WasmExport, __temporary_buffer_deleter<WasmExport>>;
 
 #[cfg(feature = "testing")]
 pub type unique_ptr_WasmFunctionCompiler =
@@ -81015,7 +80519,7 @@ impl<_Tp: Copy> __Cr_unique_ptr_b9cf3<_Tp> {
     }
 }
 
-impl<_Tp: Copy> __Cr_unique_ptr_b539b<_Tp, __temporary_buffer_deleter<_Tp>, _Tp> {
+impl<_Tp: Copy> __Cr_unique_ptr_b539b<_Tp, __temporary_buffer_deleter<_Tp>> {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
@@ -81045,7 +80549,7 @@ impl<_Tp: Copy> __Cr_unique_ptr_b539b<_Tp, __temporary_buffer_deleter<_Tp>, _Tp>
     }
 }
 
-impl<_Tp: Copy> __Cr_unique_ptr_b539b<_Tp, *mut __destruct_n, _Tp> {
+impl<_Tp: Copy> __Cr_unique_ptr_b539b<_Tp, *mut __destruct_n> {
     #[inline]
     pub unsafe fn new_T___destruct_n_ref_170(__p: *mut _Tp, __d: *mut __destruct_n) -> Self {
         Self { __ptr_: __p, __deleter_: __d, _of: std::marker::PhantomData }
@@ -81074,40 +80578,62 @@ impl<_Tp: Copy, _Dp: Copy, T: Copy> __Cr_unique_ptr_b539b<_Tp, _Dp, T> {
 
 impl __Cr_unique_ptr_473f_6473f {
     #[inline]
-    pub unsafe fn new(__p: *mut __tree_node_1f21, __d: __tree_node_destructor<allocator<__tree_node_1f21>>) -> Self {
+    pub unsafe fn new(
+        __p: *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+        __d: __tree_node_destructor<allocator_37d1>,
+    ) -> Self {
         Self { __ptr_: __p, __deleter_: __d }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { Self::reset(this, std::ptr::null_mut::<__tree_node_1f21>()); }
+    pub unsafe fn dtor(this: *mut Self) {
+        Self::reset(
+            this,
+            std::ptr::null_mut::<
+                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            >(),
+        );
+    }
 
     #[inline]
-    pub unsafe fn op_deref(this: *const Self) -> *mut __tree_node_1f21 { (*this).__ptr_ }
+    pub unsafe fn op_deref(
+        this: *const Self,
+    ) -> *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string> {
+        (*this).__ptr_
+    }
 
     #[inline]
-    pub unsafe fn get(this: *const Self) -> *mut __tree_node_1f21 { (*this).__ptr_ }
+    pub unsafe fn get(
+        this: *const Self,
+    ) -> *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string> {
+        (*this).__ptr_
+    }
 
     #[inline]
-    pub unsafe fn get_deleter(this: *mut Self) -> *mut __tree_node_destructor<allocator<__tree_node_1f21>> {
+    pub unsafe fn get_deleter(this: *mut Self) -> *mut __tree_node_destructor<allocator_37d1> {
         &raw mut (*this).__deleter_
     }
 
     #[inline]
-    pub unsafe fn release(this: *mut Self) -> *mut __tree_node_1f21 {
+    pub unsafe fn release(
+        this: *mut Self,
+    ) -> *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string> {
         let t = (*this).__ptr_;
-        (*this).__ptr_ = std::ptr::null_mut::<__tree_node_1f21>();
+        (*this).__ptr_ = std::ptr::null_mut::<
+            __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+        >();
         t
     }
 
     #[inline]
-    pub unsafe fn reset(this: *mut Self, __p: *mut __tree_node_1f21) {
+    pub unsafe fn reset(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__tree_node_1f21>>::call___tree_node_7f6d_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __tree_node_destructor::<allocator_37d1>::call___tree_node_7f6d_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -81260,14 +80786,16 @@ impl unique_ptr_Payloads {
     }
 
     #[inline]
-    pub unsafe fn __Cr_dtor_1f589(this: *mut Self) { Self::reset_Payloads_ptr(this, std::ptr::null_mut::<Payloads>()); }
+    pub unsafe fn __Cr_dtor_1f589(this: *mut Self) {
+        Self::reset_Payloads_ptr(this, std::ptr::null_mut::<InlinedVector<Payload, 1>>());
+    }
 
     #[inline]
-    pub unsafe fn reset_Payloads_ptr(this: *mut Self, __p: *mut Payloads) {
+    pub unsafe fn reset_Payloads_ptr(this: *mut Self, __p: *mut InlinedVector<Payload, 1>) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __Cr_default_delete_b7b17::<Payloads> { _empty: 0, _of: std::marker::PhantomData }.call_Payloads_ptr(tmp);
+            default_delete_Payloads { _empty: 0, _of: std::marker::PhantomData }.call_Payloads_ptr(tmp);
         }
     }
 }
@@ -81504,7 +81032,7 @@ impl<_Tp: Copy> __Cr_unique_ptr_3dab3<_Tp, FreeDeleter> {
     }
 }
 
-impl<_Tp: Copy, _Dp: Copy> __Cr_unique_ptr_b539b<_Tp, _Dp, _Tp> {
+impl<_Tp: Copy, _Dp: Copy> __Cr_unique_ptr_b539b<_Tp, _Dp> {
     #[inline]
     pub unsafe fn __Cr_dtor_7edc1(this: *mut Self) { Self::__Cr_reset_T_d00ff(this, std::ptr::null_mut::<_Tp>()); }
 
@@ -81679,9 +81207,7 @@ impl<_Tp: Copy> __Cr_unique_ptr_3dab3<_Tp, __release_shared_count> {
     }
 }
 
-impl<T: Copy, U: Copy>
-    __Cr_unique_ptr_b539b<__hash_node<T, U>, __hash_node_destructor<allocator<__hash_node<T, U>>>, __hash_node<T, U>>
-{
+impl<T: Copy, U: Copy> __Cr_unique_ptr_b539b<__hash_node<T, U>, __hash_node_destructor<allocator<__hash_node<T, U>>>> {
     #[inline]
     pub unsafe fn __Cr_dtor_2c3a9(this: *mut Self) {
         Self::__Cr_reset_T_613ad(this, std::ptr::null_mut::<__hash_node<T, U>>());
@@ -81725,10 +81251,6 @@ impl<T: Copy, U: Copy>
                 >,
             >,
         >,
-        __hash_node<
-            __hash_value_type<T, __Cr_vector_a38e9<U, allocator<U>>>,
-            pair<T, __Cr_vector_a38e9<U, allocator<U>>>,
-        >,
     >
 {
     #[inline]
@@ -81771,7 +81293,6 @@ impl<T: Copy, U: Copy>
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>,
         __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>>>,
-        __hash_node<__hash_value_type<T, weak_ptr<U>>, pair<T, weak_ptr<U>>>,
     >
 {
     #[inline]
@@ -81797,33 +81318,28 @@ impl<T: Copy, U: Copy>
 
 impl<T: Copy>
     __Cr_unique_ptr_b539b<
-        __hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>>,
-        __hash_node_destructor<
-            allocator<__hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>>>,
-        >,
-        __hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>>,
+        __hash_node<__hash_value_type<i32, shared_ptr<T>>, pair<i32, shared_ptr<T>>>,
+        __hash_node_destructor<allocator<__hash_node<__hash_value_type<i32, shared_ptr<T>>, pair<i32, shared_ptr<T>>>>>,
     >
 {
     #[inline]
     pub unsafe fn __Cr_dtor_dd411(this: *mut Self) {
         Self::__Cr_reset_T_d0827(
             this,
-            std::ptr::null_mut::<
-                __hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>>,
-            >(),
+            std::ptr::null_mut::<__hash_node<__hash_value_type<i32, shared_ptr<T>>, pair<i32, shared_ptr<T>>>>(),
         );
     }
 
     #[inline]
     pub unsafe fn __Cr_reset_T_d0827(
         this: *mut Self,
-        __p: *mut __hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>>,
+        __p: *mut __hash_node<__hash_value_type<i32, shared_ptr<T>>, pair<i32, shared_ptr<T>>>,
     ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
             __hash_node_destructor::<
-                allocator<__hash_node<__hash_value_type<i32, shared_ptr<T, *mut T>>, pair<i32, shared_ptr<T, *mut T>>>>,
+                allocator<__hash_node<__hash_value_type<i32, shared_ptr<T>>, pair<i32, shared_ptr<T>>>>,
             >::__Cr_call_T_47339(&raw mut (*this).__deleter_, tmp);
         }
     }
@@ -81834,7 +81350,6 @@ impl<T: Copy, U: Copy>
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<T, Global<U>>, pair<T, Global<U>>>,
         __hash_node_destructor<allocator<__hash_node<__hash_value_type<T, Global<U>>, pair<T, Global<U>>>>>,
-        __hash_node<__hash_value_type<T, Global<U>>, pair<T, Global<U>>>,
     >
 {
     #[inline]
@@ -81860,16 +81375,17 @@ impl<T: Copy, U: Copy>
 
 impl<T: Copy>
     __Cr_unique_ptr_b539b<
-        __hash_node<__hash_value_type<string, T>, pair<string, T>>,
-        __hash_node_destructor<allocator<__hash_node<__hash_value_type<string, T>, pair<string, T>>>>,
-        __hash_node<__hash_value_type<string, T>, pair<string, T>>,
+        __hash_node<__hash_value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
+        __hash_node_destructor<
+            allocator<__hash_node<__hash_value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>,
+        >,
     >
 {
     #[inline]
     pub unsafe fn __Cr_dtor_f3667(this: *mut Self) {
         Self::__Cr_reset_T_275a3(
             this,
-            std::ptr::null_mut::<__hash_node<__hash_value_type<string, T>, pair<string, T>>>(),
+            std::ptr::null_mut::<__hash_node<__hash_value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>(),
         );
     }
 
@@ -81877,31 +81393,35 @@ impl<T: Copy>
     pub unsafe fn __Cr_dtor_b6919(this: *mut Self) {
         Self::__Cr_reset_T_ad5fd(
             this,
-            std::ptr::null_mut::<__hash_node<__hash_value_type<string, T>, pair<string, T>>>(),
+            std::ptr::null_mut::<__hash_node<__hash_value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>(),
         );
     }
 
     #[inline]
     pub unsafe fn __Cr_reset_T_275a3(
         this: *mut Self,
-        __p: *mut __hash_node<__hash_value_type<string, T>, pair<string, T>>,
+        __p: *mut __hash_node<__hash_value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
     ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __hash_node_destructor::<allocator<__hash_node<__hash_value_type<string, T>, pair<string, T>>>>::__Cr_call_T_b9c61(&raw mut (*this).__deleter_, tmp);
+            __hash_node_destructor::<
+                allocator<__hash_node<__hash_value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>,
+            >::__Cr_call_T_b9c61(&raw mut (*this).__deleter_, tmp);
         }
     }
 
     #[inline]
     pub unsafe fn __Cr_reset_T_ad5fd(
         this: *mut Self,
-        __p: *mut __hash_node<__hash_value_type<string, T>, pair<string, T>>,
+        __p: *mut __hash_node<__hash_value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
     ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __hash_node_destructor::<allocator<__hash_node<__hash_value_type<string, T>, pair<string, T>>>>::__Cr_call_T_a2bdd(&raw mut (*this).__deleter_, tmp);
+            __hash_node_destructor::<
+                allocator<__hash_node<__hash_value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>,
+            >::__Cr_call_T_a2bdd(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -81909,18 +81429,21 @@ impl<T: Copy>
 impl unique_ptr_2c64 {
     #[inline]
     pub unsafe fn __Cr_dtor_b656c(this: *mut Self) {
-        Self::reset___hash_node_459f_ptr(this, std::ptr::null_mut::<__hash_node_459f>());
+        Self::reset___hash_node_459f_ptr(
+            this,
+            std::ptr::null_mut::<__hash_node<__hash_value_type_string_string, pair_const_string_const_string>>(),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___hash_node_459f_ptr(this: *mut Self, __p: *mut __hash_node_459f) {
+    pub unsafe fn reset___hash_node_459f_ptr(
+        this: *mut Self,
+        __p: *mut __hash_node<__hash_value_type_string_string, pair_const_string_const_string>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __hash_node_destructor::<allocator<__hash_node_459f>>::call___hash_node_459f_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __hash_node_destructor::<allocator_0e5e>::call___hash_node_459f_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -81932,7 +81455,6 @@ impl<T: Copy>
         __hash_node_destructor<
             allocator<__hash_node<__hash_value_type<vector_const_Type_ptr, T>, pair<vector_const_Type_ptr, T>>>,
         >,
-        __hash_node<__hash_value_type<vector_const_Type_ptr, T>, pair<vector_const_Type_ptr, T>>,
     >
 {
     #[inline]
@@ -81965,7 +81487,6 @@ impl<T: Copy, U: Copy>
     __Cr_unique_ptr_b539b<
         __hash_node<__hash_value_type<T, U>, pair<T, U>>,
         __hash_node_destructor<ZoneAllocator<__hash_node<__hash_value_type<T, U>, pair<T, U>>>>,
-        __hash_node<__hash_value_type<T, U>, pair<T, U>>,
     >
 {
     #[inline]
@@ -81997,10 +81518,6 @@ impl<T: Copy>
                     pair<String16, __Cr_vector_a38e9<T, allocator<T>>>,
                 >,
             >,
-        >,
-        __hash_node<
-            __hash_value_type<String16, __Cr_vector_a38e9<T, allocator<T>>>,
-            pair<String16, __Cr_vector_a38e9<T, allocator<T>>>,
         >,
     >
 {
@@ -82042,28 +81559,24 @@ impl<T: Copy>
 
 impl<T: Copy>
     __Cr_unique_ptr_b539b<
-        __hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
-        __hash_node_destructor<allocator<__hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>>,
-        __hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
+        __hash_node<shared_ptr<T>, shared_ptr<T>>,
+        __hash_node_destructor<allocator<__hash_node<shared_ptr<T>, shared_ptr<T>>>>,
     >
 {
     #[inline]
     pub unsafe fn __Cr_dtor_c5ae3(this: *mut Self) {
-        Self::__Cr_reset_T_48da5(
-            this,
-            std::ptr::null_mut::<__hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>(),
-        );
+        Self::__Cr_reset_T_48da5(this, std::ptr::null_mut::<__hash_node<shared_ptr<T>, shared_ptr<T>>>());
     }
 
     #[inline]
-    pub unsafe fn __Cr_reset_T_48da5(
-        this: *mut Self,
-        __p: *mut __hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
-    ) {
+    pub unsafe fn __Cr_reset_T_48da5(this: *mut Self, __p: *mut __hash_node<shared_ptr<T>, shared_ptr<T>>) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __hash_node_destructor::<allocator<__hash_node<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>>::__Cr_call_T_7a6b5(&raw mut (*this).__deleter_, tmp);
+            __hash_node_destructor::<allocator<__hash_node<shared_ptr<T>, shared_ptr<T>>>>::__Cr_call_T_7a6b5(
+                &raw mut (*this).__deleter_,
+                tmp,
+            );
         }
     }
 }
@@ -82071,15 +81584,15 @@ impl<T: Copy>
 impl unique_ptr_3daf {
     #[inline]
     pub unsafe fn __Cr_dtor_4fc6f(this: *mut Self) {
-        Self::reset___hash_node_string_void_ptr_ptr(this, std::ptr::null_mut::<__hash_node<string, string>>());
+        Self::reset___hash_node_string_void_ptr_ptr(this, std::ptr::null_mut::<__hash_node_string_void_ptr>());
     }
 
     #[inline]
-    pub unsafe fn reset___hash_node_string_void_ptr_ptr(this: *mut Self, __p: *mut __hash_node<string, string>) {
+    pub unsafe fn reset___hash_node_string_void_ptr_ptr(this: *mut Self, __p: *mut __hash_node_string_void_ptr) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __hash_node_destructor::<allocator___hash_node_string_void_ptr>::call___hash_node_string_void_ptr_ptr(
+            __hash_node_destructor::<allocator<__hash_node_string_void_ptr>>::call___hash_node_string_void_ptr_ptr(
                 &raw mut (*this).__deleter_,
                 tmp,
             );
@@ -82091,7 +81604,6 @@ impl<T: Copy, U: Copy, V: Copy>
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_51565<T, U>,
         __tree___tree_deleter<T, V, allocator<U>, allocator<__Cr___tree_node_51565<T, U>>>,
-        __Cr___tree_node_51565<T, U>,
     >
 {
     #[inline]
@@ -82112,7 +81624,7 @@ impl<T: Copy, U: Copy, V: Copy>
     }
 }
 
-impl<_Tp: Copy> __Cr_unique_ptr_b539b<_Tp, __tree_node_destructor<allocator<_Tp>>, _Tp> {
+impl<_Tp: Copy> __Cr_unique_ptr_b539b<_Tp, __tree_node_destructor<allocator<_Tp>>> {
     #[inline]
     pub unsafe fn __Cr_dtor_7add3(this: *mut Self) { Self::__Cr_reset_T_0b86f(this, std::ptr::null_mut::<_Tp>()); }
 
@@ -82143,7 +81655,6 @@ impl<T: Copy, U: Copy, V: Copy>
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<T, U>,
         __tree___tree_deleter<T, V, ZoneAllocator<U>, ZoneAllocator<__Cr___tree_node_c55ed<T, U>>>,
-        __Cr___tree_node_c55ed<T, U>,
     >
 {
     #[inline]
@@ -82163,16 +81674,18 @@ impl<T: Copy, U: Copy, V: Copy>
 
 impl<T: Copy>
     __Cr_unique_ptr_b539b<
-        __Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>>,
-        __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>>>>,
-        __Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>>,
+        __Cr___tree_node_c55ed<__value_type<T, basic_string<i8>>, pair<T, basic_string<i8>>>,
+        __tree_node_destructor<
+            allocator<__Cr___tree_node_c55ed<__value_type<T, basic_string<i8>>, pair<T, basic_string<i8>>>>,
+        >,
     >
 {
     #[inline]
     pub unsafe fn __Cr_dtor_43a83(this: *mut Self) {
         Self::__Cr_reset_T_a4823(
             this,
-            std::ptr::null_mut::<__Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>>>(),
+            std::ptr::null_mut::<__Cr___tree_node_c55ed<__value_type<T, basic_string<i8>>, pair<T, basic_string<i8>>>>(
+            ),
         );
     }
 
@@ -82180,31 +81693,36 @@ impl<T: Copy>
     pub unsafe fn __Cr_dtor_21ec5(this: *mut Self) {
         Self::__Cr_reset_T_0d169(
             this,
-            std::ptr::null_mut::<__Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>>>(),
+            std::ptr::null_mut::<__Cr___tree_node_c55ed<__value_type<T, basic_string<i8>>, pair<T, basic_string<i8>>>>(
+            ),
         );
     }
 
     #[inline]
     pub unsafe fn __Cr_reset_T_a4823(
         this: *mut Self,
-        __p: *mut __Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>>,
+        __p: *mut __Cr___tree_node_c55ed<__value_type<T, basic_string<i8>>, pair<T, basic_string<i8>>>,
     ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>>>>::__Cr_call_T_b2e7d(&raw mut (*this).__deleter_, tmp);
+            __tree_node_destructor::<
+                allocator<__Cr___tree_node_c55ed<__value_type<T, basic_string<i8>>, pair<T, basic_string<i8>>>>,
+            >::__Cr_call_T_b2e7d(&raw mut (*this).__deleter_, tmp);
         }
     }
 
     #[inline]
     pub unsafe fn __Cr_reset_T_0d169(
         this: *mut Self,
-        __p: *mut __Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>>,
+        __p: *mut __Cr___tree_node_c55ed<__value_type<T, basic_string<i8>>, pair<T, basic_string<i8>>>,
     ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__Cr___tree_node_c55ed<__value_type<T, string>, pair<T, string>>>>::__Cr_call_T_7dc6b(&raw mut (*this).__deleter_, tmp);
+            __tree_node_destructor::<
+                allocator<__Cr___tree_node_c55ed<__value_type<T, basic_string<i8>>, pair<T, basic_string<i8>>>>,
+            >::__Cr_call_T_7dc6b(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -82219,7 +81737,6 @@ impl<T: Copy>
             ZoneAllocator<pair<i32, T>>,
             ZoneAllocator<__Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>>,
         >,
-        __Cr___tree_node_51565<__value_type<i32, T>, pair<i32, T>>,
     >
 {
     #[cfg(feature = "unittests")]
@@ -82262,7 +81779,6 @@ impl<T: Copy>
                 >,
             >,
         >,
-        __Cr___tree_node_c55ed<__value_type<T, unique_ptr_InstanceTypeTree>, pair<T, unique_ptr_InstanceTypeTree>>,
     >
 {
     #[inline]
@@ -82308,7 +81824,6 @@ impl<T: Copy>
         __tree_node_destructor<
             allocator<__Cr___tree_node_c55ed<__value_type<pair<i32, String16>, T>, pair<pair<i32, String16>, T>>>,
         >,
-        __Cr___tree_node_c55ed<__value_type<pair<i32, String16>, T>, pair<pair<i32, String16>, T>>,
     >
 {
     #[inline]
@@ -82339,13 +81854,15 @@ impl<T: Copy>
 #[cfg(feature = "v8")]
 impl<T: Copy>
     __Cr_unique_ptr_b539b<
-        __Cr___tree_node_c55ed<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>>,
+        __Cr___tree_node_c55ed<__value_type<pair_const_string_i32, Global<T>>, pair<pair_const_string_i32, Global<T>>>,
         __tree_node_destructor<
             allocator<
-                __Cr___tree_node_c55ed<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>>,
+                __Cr___tree_node_c55ed<
+                    __value_type<pair_const_string_i32, Global<T>>,
+                    pair<pair_const_string_i32, Global<T>>,
+                >,
             >,
         >,
-        __Cr___tree_node_c55ed<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>>,
     >
 {
     #[cfg(feature = "shell")]
@@ -82354,7 +81871,10 @@ impl<T: Copy>
         Self::__Cr_reset_T_d0e79(
             this,
             std::ptr::null_mut::<
-                __Cr___tree_node_c55ed<__value_type<pair<string, i32>, Global<T>>, pair<pair<string, i32>, Global<T>>>,
+                __Cr___tree_node_c55ed<
+                    __value_type<pair_const_string_i32, Global<T>>,
+                    pair<pair_const_string_i32, Global<T>>,
+                >,
             >(),
         );
     }
@@ -82364,8 +81884,8 @@ impl<T: Copy>
     pub unsafe fn __Cr_reset_T_d0e79(
         this: *mut Self,
         __p: *mut __Cr___tree_node_c55ed<
-            __value_type<pair<string, i32>, Global<T>>,
-            pair<pair<string, i32>, Global<T>>,
+            __value_type<pair_const_string_i32, Global<T>>,
+            pair<pair_const_string_i32, Global<T>>,
         >,
     ) {
         let tmp = (*this).__ptr_;
@@ -82374,8 +81894,8 @@ impl<T: Copy>
             __tree_node_destructor::<
                 allocator<
                     __Cr___tree_node_c55ed<
-                        __value_type<pair<string, i32>, Global<T>>,
-                        pair<pair<string, i32>, Global<T>>,
+                        __value_type<pair_const_string_i32, Global<T>>,
+                        pair<pair_const_string_i32, Global<T>>,
                     >,
                 >,
             >::__Cr_call_T_f8a4f(&raw mut (*this).__deleter_, tmp);
@@ -82385,16 +81905,18 @@ impl<T: Copy>
 
 impl<T: Copy>
     __Cr_unique_ptr_b539b<
-        __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
-        __tree_node_destructor<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>>,
-        __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
+        __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
+        __tree_node_destructor<
+            allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>,
+        >,
     >
 {
     #[inline]
     pub unsafe fn __Cr_dtor_c1fd1(this: *mut Self) {
         Self::__Cr_reset_T_a68b1(
             this,
-            std::ptr::null_mut::<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>(),
+            std::ptr::null_mut::<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>(
+            ),
         );
     }
 
@@ -82402,31 +81924,36 @@ impl<T: Copy>
     pub unsafe fn __Cr_dtor_70e0b(this: *mut Self) {
         Self::__Cr_reset_T_a0c99(
             this,
-            std::ptr::null_mut::<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>(),
+            std::ptr::null_mut::<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>(
+            ),
         );
     }
 
     #[inline]
     pub unsafe fn __Cr_reset_T_a68b1(
         this: *mut Self,
-        __p: *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
+        __p: *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
     ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>>::__Cr_call_T_31537(&raw mut (*this).__deleter_, tmp);
+            __tree_node_destructor::<
+                allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>,
+            >::__Cr_call_T_31537(&raw mut (*this).__deleter_, tmp);
         }
     }
 
     #[inline]
     pub unsafe fn __Cr_reset_T_a0c99(
         this: *mut Self,
-        __p: *mut __Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>,
+        __p: *mut __Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>,
     ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__Cr___tree_node_c55ed<__value_type<string, T>, pair<string, T>>>>::__Cr_call_T_b3565(&raw mut (*this).__deleter_, tmp);
+            __tree_node_destructor::<
+                allocator<__Cr___tree_node_c55ed<__value_type<basic_string<i8>, T>, pair<basic_string<i8>, T>>>,
+            >::__Cr_call_T_b3565(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -82435,20 +81962,16 @@ impl<T: Copy>
 impl<T: Copy>
     __Cr_unique_ptr_b539b<
         __Cr___tree_node_c55ed<
-            __value_type<string, SelectorRegistry_Entry<T>>,
-            pair<string, SelectorRegistry_Entry<T>>,
+            __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+            pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
         >,
         __tree_node_destructor<
             allocator<
                 __Cr___tree_node_c55ed<
-                    __value_type<string, SelectorRegistry_Entry<T>>,
-                    pair<string, SelectorRegistry_Entry<T>>,
+                    __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                    pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
                 >,
             >,
-        >,
-        __Cr___tree_node_c55ed<
-            __value_type<string, SelectorRegistry_Entry<T>>,
-            pair<string, SelectorRegistry_Entry<T>>,
         >,
     >
 {
@@ -82458,8 +81981,8 @@ impl<T: Copy>
             this,
             std::ptr::null_mut::<
                 __Cr___tree_node_c55ed<
-                    __value_type<string, SelectorRegistry_Entry<T>>,
-                    pair<string, SelectorRegistry_Entry<T>>,
+                    __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                    pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
                 >,
             >(),
         );
@@ -82469,8 +81992,8 @@ impl<T: Copy>
     pub unsafe fn __Cr_reset_T_09051(
         this: *mut Self,
         __p: *mut __Cr___tree_node_c55ed<
-            __value_type<string, SelectorRegistry_Entry<T>>,
-            pair<string, SelectorRegistry_Entry<T>>,
+            __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+            pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
         >,
     ) {
         let tmp = (*this).__ptr_;
@@ -82479,8 +82002,8 @@ impl<T: Copy>
             __tree_node_destructor::<
                 allocator<
                     __Cr___tree_node_c55ed<
-                        __value_type<string, SelectorRegistry_Entry<T>>,
-                        pair<string, SelectorRegistry_Entry<T>>,
+                        __value_type<basic_string<i8>, SelectorRegistry_Entry<T>>,
+                        pair<basic_string<i8>, SelectorRegistry_Entry<T>>,
                     >,
                 >,
             >::__Cr_call_T_bad1b(&raw mut (*this).__deleter_, tmp);
@@ -82491,11 +82014,19 @@ impl<T: Copy>
 impl unique_ptr_adb2 {
     #[inline]
     pub unsafe fn __Cr_dtor_fc4b2(this: *mut Self) {
-        Self::reset___tree_node_7f6d_ptr(this, std::ptr::null_mut::<__tree_node_1f21>());
+        Self::reset___tree_node_7f6d_ptr(
+            this,
+            std::ptr::null_mut::<
+                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            >(),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___tree_node_7f6d_ptr(this: *mut Self, __p: *mut __tree_node_1f21) {
+    pub unsafe fn reset___tree_node_7f6d_ptr(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
@@ -82507,18 +82038,23 @@ impl unique_ptr_adb2 {
 impl __Cr_unique_ptr_83a8_c83a8 {
     #[inline]
     pub unsafe fn __Cr_dtor_35570(this: *mut Self) {
-        Self::reset___tree_node_6122_ptr(this, std::ptr::null_mut::<__tree_node_6122>());
+        Self::reset___tree_node_6122_ptr(
+            this,
+            std::ptr::null_mut::<
+                __Cr___tree_node_c55ed<__value_type_string_unique_ptr_SyncPointState, pair_const_string_4bbf>,
+            >(),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___tree_node_6122_ptr(this: *mut Self, __p: *mut __tree_node_6122) {
+    pub unsafe fn reset___tree_node_6122_ptr(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<__value_type_string_unique_ptr_SyncPointState, pair_const_string_4bbf>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__tree_node_6122>>::call___tree_node_6122_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __tree_node_destructor::<allocator_9f89>::call___tree_node_6122_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -82536,10 +82072,6 @@ impl<T: Copy, U: Copy>
                     pair<T, __Cr_vector_a38e9<U, allocator<U>>>,
                 >,
             >,
-        >,
-        __Cr___tree_node_c55ed<
-            __value_type<T, __Cr_vector_a38e9<U, allocator<U>>>,
-            pair<T, __Cr_vector_a38e9<U, allocator<U>>>,
         >,
     >
 {
@@ -82586,7 +82118,6 @@ impl<T: Copy>
         __tree_node_destructor<
             ThreadIsolation_StlAllocator<__Cr___tree_node_c55ed<__value_type<usize, T>, pair<usize, T>>>,
         >,
-        __Cr___tree_node_c55ed<__value_type<usize, T>, pair<usize, T>>,
     >
 {
     #[inline]
@@ -82626,10 +82157,6 @@ impl<T: Copy>
                     pair<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
                 >,
             >,
-        >,
-        __Cr___tree_node_c55ed<
-            __value_type<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
-            pair<SourceId, __Cr_vector_a38e9<T, allocator<T>>>,
         >,
     >
 {
@@ -82671,28 +82198,21 @@ impl<T: Copy>
 
 impl<T: Copy>
     __Cr_unique_ptr_b539b<
-        __Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
-        __tree_node_destructor<allocator<__Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>>,
-        __Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
+        __Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>,
+        __tree_node_destructor<allocator<__Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>>>,
     >
 {
     #[inline]
     pub unsafe fn __Cr_dtor_f9d8b(this: *mut Self) {
-        Self::__Cr_reset_T_075bd(
-            this,
-            std::ptr::null_mut::<__Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>(),
-        );
+        Self::__Cr_reset_T_075bd(this, std::ptr::null_mut::<__Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>>());
     }
 
     #[inline]
-    pub unsafe fn __Cr_reset_T_075bd(
-        this: *mut Self,
-        __p: *mut __Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>,
-    ) {
+    pub unsafe fn __Cr_reset_T_075bd(this: *mut Self, __p: *mut __Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__Cr___tree_node_c55ed<shared_ptr<T, *mut T>, shared_ptr<T, *mut T>>>>::__Cr_call_T_aad29(&raw mut (*this).__deleter_, tmp);
+            __tree_node_destructor::<allocator<__Cr___tree_node_c55ed<shared_ptr<T>, shared_ptr<T>>>>::__Cr_call_T_aad29(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -82702,19 +82222,19 @@ impl unique_ptr_23fa {
     pub unsafe fn __Cr_dtor_870d5(this: *mut Self) {
         Self::__Cr_reset___tree_node_string_void_ptr_ptr_9ad8e(
             this,
-            std::ptr::null_mut::<__Cr___tree_node_c55ed<string, string>>(),
+            std::ptr::null_mut::<__tree_node_string_void_ptr>(),
         );
     }
 
     #[inline]
     pub unsafe fn __Cr_reset___tree_node_string_void_ptr_ptr_9ad8e(
         this: *mut Self,
-        __p: *mut __Cr___tree_node_c55ed<string, string>,
+        __p: *mut __tree_node_string_void_ptr,
     ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator___tree_node_string_void_ptr>::call___tree_node_string_void_ptr_ptr(
+            __tree_node_destructor::<allocator<__tree_node_string_void_ptr>>::call___tree_node_string_void_ptr_ptr(
                 &raw mut (*this).__deleter_,
                 tmp,
             );
@@ -83560,14 +83080,14 @@ pub type unique_ptr_670d =
     __Cr_unique_ptr_5c72d<__bucket_list_deallocator_0d80, *mut __hash_node_base<*mut __hash_node_7449>>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_63ce =
-    __Cr_unique_ptr_5c72d<__bucket_list_deallocator_4605, *mut __hash_node_base<*mut __hash_node_3796>>;
+pub type unique_ptr_63ce = __Cr_unique_ptr_5c72d<
+    __Cr___bucket_list_deallocator_7690f<ZoneAllocator<*mut __hash_node_base_343e>>,
+    *mut __hash_node_base_343e,
+>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_b3cf = __Cr_unique_ptr_5c72d<
-    __Cr___bucket_list_deallocator_7690f<ZoneAllocator<*mut __hash_node_base_c8a3>>,
-    *mut __hash_node_base_c8a3,
->;
+pub type unique_ptr_b3cf =
+    __Cr_unique_ptr_5c72d<__bucket_list_deallocator_ca6d, *mut __hash_node_base<*mut __hash_node_d8d5>>;
 
 #[cfg(feature = "v8")]
 pub type unique_ptr_232c =
@@ -83599,21 +83119,31 @@ pub type unique_ptr_2673 = __Cr_unique_ptr_5c72d<
 >;
 
 #[cfg(feature = "cctest")]
-pub type __Cr_unique_ptr_6245_56245 =
-    __Cr_unique_ptr_5c72d<__bucket_list_deallocator_1b41, *mut __hash_node_base<*mut __hash_node_4061>>;
+pub type __Cr_unique_ptr_6245_56245 = __Cr_unique_ptr_5c72d<
+    __Cr___bucket_list_deallocator_1fa3d<allocator<*mut __hash_node_base_fbd4>>,
+    *mut __hash_node_base_fbd4,
+>;
 
-pub type __Cr_unique_ptr_6821_16821 =
-    __Cr_unique_ptr_5c72d<__bucket_list_deallocator_a69a, *mut __hash_node_base<*mut __hash_node_0dda>>;
+pub type __Cr_unique_ptr_6821_16821 = __Cr_unique_ptr_5c72d<
+    __Cr___bucket_list_deallocator_1fa3d<allocator<*mut __hash_node_base_5ed9>>,
+    *mut __hash_node_base_5ed9,
+>;
 
-pub type unique_ptr_55a1 =
-    __Cr_unique_ptr_5c72d<__bucket_list_deallocator_cd25, *mut __hash_node_base<*mut __hash_node_590e>>;
+pub type unique_ptr_55a1 = __Cr_unique_ptr_5c72d<
+    __Cr___bucket_list_deallocator_1fa3d<allocator<*mut __hash_node_base_779f>>,
+    *mut __hash_node_base_779f,
+>;
 
-pub type unique_ptr_c200 =
-    __Cr_unique_ptr_5c72d<__bucket_list_deallocator_fa99, *mut __hash_node_base<*mut __hash_node_7495>>;
+pub type unique_ptr_c200 = __Cr_unique_ptr_5c72d<
+    __Cr___bucket_list_deallocator_1fa3d<allocator<*mut __hash_node_base_fafc>>,
+    *mut __hash_node_base_fafc,
+>;
 
 #[cfg(feature = "redline")]
-pub type unique_ptr_d00c =
-    __Cr_unique_ptr_5c72d<__bucket_list_deallocator_2f14, *mut __hash_node_base<*mut __hash_node_2135>>;
+pub type unique_ptr_d00c = __Cr_unique_ptr_5c72d<
+    __Cr___bucket_list_deallocator_1fa3d<allocator<*mut __hash_node_base_7f0f>>,
+    *mut __hash_node_base_7f0f,
+>;
 
 #[cfg(feature = "torque_base")]
 pub type unique_ptr_2608 = __Cr_unique_ptr_5c72d<
@@ -83627,43 +83157,63 @@ pub type __Cr_unique_ptr_7e8e_37e8e = __Cr_unique_ptr_5c72d<
     *mut __hash_node_base_57c6,
 >;
 
-pub type unique_ptr_d3c8 =
-    __Cr_unique_ptr_5c72d<__bucket_list_deallocator_fb24, *mut __hash_node_base<*mut __hash_node_459f>>;
+pub type unique_ptr_d3c8 = __Cr_unique_ptr_5c72d<
+    __Cr___bucket_list_deallocator_1fa3d<allocator<*mut __hash_node_base_db03>>,
+    *mut __hash_node_base_db03,
+>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_unique_ptr_9516_a9516 =
-    __Cr_unique_ptr_5c72d<__bucket_list_deallocator_b97f, *mut __hash_node_base<*mut __hash_node_e83b>>;
+pub type __Cr_unique_ptr_9516_a9516 = __Cr_unique_ptr_5c72d<
+    __Cr___bucket_list_deallocator_1fa3d<allocator<*mut __hash_node_base_ff68>>,
+    *mut __hash_node_base_ff68,
+>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_unique_ptr_bd72_7bd72 =
-    __Cr_unique_ptr_5c72d<__bucket_list_deallocator_ddc3, *mut __hash_node_base<*mut __hash_node_203f>>;
+pub type __Cr_unique_ptr_bd72_7bd72 = __Cr_unique_ptr_5c72d<
+    __Cr___bucket_list_deallocator_1fa3d<allocator<*mut __hash_node_base_075a>>,
+    *mut __hash_node_base_075a,
+>;
 
 #[cfg(feature = "torque_base")]
-pub type __Cr_unique_ptr_1e64_b1e64 =
-    __Cr_unique_ptr_5c72d<__bucket_list_deallocator_290e, *mut __hash_node_base<*mut __hash_node_d4ca>>;
+pub type __Cr_unique_ptr_1e64_b1e64 = __Cr_unique_ptr_5c72d<
+    __Cr___bucket_list_deallocator_1fa3d<allocator<*mut __hash_node_base_1db0>>,
+    *mut __hash_node_base_1db0,
+>;
 
 #[cfg(feature = "testing")]
-pub type unique_ptr_cfe2 =
-    __Cr_unique_ptr_5c72d<__bucket_list_deallocator_c657, *mut __hash_node_base<*mut __hash_node_b3e6>>;
+pub type unique_ptr_cfe2 = __Cr_unique_ptr_5c72d<
+    __Cr___bucket_list_deallocator_1fa3d<allocator<*mut __hash_node_base_1805>>,
+    *mut __hash_node_base_1805,
+>;
 
-pub type unique_ptr_ff13 =
-    __Cr_unique_ptr_5c72d<__bucket_list_deallocator_b6cf, *mut __hash_node_base<*mut __hash_node_5ff8>>;
+pub type unique_ptr_ff13 = __Cr_unique_ptr_5c72d<
+    __Cr___bucket_list_deallocator_1fa3d<allocator<*mut __hash_node_base_5e66>>,
+    *mut __hash_node_base_5e66,
+>;
 
 #[cfg(feature = "shell")]
-pub type unique_ptr_6688 =
-    __Cr_unique_ptr_5c72d<__bucket_list_deallocator_6448, *mut __hash_node_base<*mut __hash_node_53bb>>;
+pub type unique_ptr_6688 = __Cr_unique_ptr_5c72d<
+    __Cr___bucket_list_deallocator_1fa3d<allocator<*mut __hash_node_base_aa4e>>,
+    *mut __hash_node_base_aa4e,
+>;
 
 #[cfg(feature = "builtins")]
-pub type unique_ptr_b670 =
-    __Cr_unique_ptr_5c72d<__bucket_list_deallocator_073a, *mut __hash_node_base<*mut __hash_node_e5e0>>;
+pub type unique_ptr_b670 = __Cr_unique_ptr_5c72d<
+    __Cr___bucket_list_deallocator_1fa3d<allocator<*mut __hash_node_base_df3f>>,
+    *mut __hash_node_base_df3f,
+>;
 
 #[cfg(feature = "v8")]
-pub type unique_ptr_c8db =
-    __Cr_unique_ptr_5c72d<__bucket_list_deallocator_dcf3, *mut __hash_node_base<*mut __hash_node_2a22>>;
+pub type unique_ptr_c8db = __Cr_unique_ptr_5c72d<
+    __Cr___bucket_list_deallocator_1fa3d<allocator<*mut __hash_node_base_ecac>>,
+    *mut __hash_node_base_ecac,
+>;
 
 #[cfg(feature = "unittests")]
-pub type unique_ptr_294b =
-    __Cr_unique_ptr_5c72d<__bucket_list_deallocator_e942, *mut __hash_node_base<*mut __hash_node_55b8>>;
+pub type unique_ptr_294b = __Cr_unique_ptr_5c72d<
+    __Cr___bucket_list_deallocator_1fa3d<allocator<*mut __hash_node_base_1b82>>,
+    *mut __hash_node_base_1b82,
+>;
 
 #[cfg(feature = "redline")]
 pub type unique_ptr_bb82 = __Cr_unique_ptr_5c72d<
@@ -83737,8 +83287,10 @@ pub type __Cr_unique_ptr_9b52_b9b52 =
 pub type unique_ptr_4aa5 =
     __Cr_unique_ptr_5c72d<__bucket_list_deallocator_fde4, *mut __hash_node_base<*mut __hash_node_d669>>;
 
-pub type unique_ptr_1310 =
-    __Cr_unique_ptr_5c72d<__bucket_list_deallocator_9073, *mut __hash_node_base<*mut __hash_node_3016>>;
+pub type unique_ptr_1310 = __Cr_unique_ptr_5c72d<
+    __Cr___bucket_list_deallocator_1fa3d<allocator<*mut __hash_node_base_0efd>>,
+    *mut __hash_node_base_0efd,
+>;
 
 pub type unique_ptr_abdc =
     __Cr_unique_ptr_5c72d<__bucket_list_deallocator_0820, *mut __hash_node_base<*mut __hash_node_08ec>>;
@@ -84107,10 +83659,8 @@ pub type unique_ptr_2bf3 =
 pub type unique_ptr_a626 =
     __Cr_unique_ptr_5c72d<__bucket_list_deallocator_b7ed, *mut __hash_node_base<*mut __hash_node_ab28>>;
 
-pub type unique_ptr_f517 = __Cr_unique_ptr_5c72d<
-    __Cr___bucket_list_deallocator_1fa3d<allocator<*mut __hash_node_base___hash_node_string_void_ptr_ptr>>,
-    *mut __hash_node_base___hash_node_string_void_ptr_ptr,
->;
+pub type unique_ptr_f517 =
+    __Cr_unique_ptr_5c72d<__bucket_list_deallocator_0095, *mut __hash_node_base<*mut __hash_node_string_void_ptr>>;
 
 #[cfg(feature = "redline")]
 pub type unique_ptr_1ee2 = __Cr_unique_ptr_5c72d<
@@ -84306,25 +83856,15 @@ pub type unique_ptr_b75c = __Cr_unique_ptr_5c72d<
     *mut __hash_node_base_5dc5,
 >;
 
-pub type unique_ptr_atomic_bool_array = __Cr_unique_ptr_80a71<
-    [__Cr_atomic_d82f7<bool, __atomic_base_bool_0>; 0],
-    *mut __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
->;
+pub type unique_ptr_atomic_bool_array =
+    __Cr_unique_ptr_80a71<[__Cr_atomic_d82f7<bool>; 0], *mut __Cr_atomic_d82f7<bool>>;
 
-pub type unique_ptr_atomic_u32_array = __Cr_unique_ptr_80a71<
-    [__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>; 0],
-    *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
->;
+pub type unique_ptr_atomic_u32_array = __Cr_unique_ptr_80a71<[atomic_u32; 0], *mut atomic_u32>;
 
-pub type unique_ptr_atomic_usize_array = __Cr_unique_ptr_80a71<
-    [__Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>; 0],
-    *mut __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
->;
+pub type unique_ptr_atomic_usize_array = __Cr_unique_ptr_80a71<[atomic_usize; 0], *mut atomic_usize>;
 
-pub type unique_ptr_atomic_WellKnownImport_array = __Cr_unique_ptr_80a71<
-    [__Cr_atomic_d82f7<u8, __atomic_base_WaitState_0>; 0],
-    *mut __Cr_atomic_d82f7<u8, __atomic_base_WaitState_0>,
->;
+pub type unique_ptr_atomic_WellKnownImport_array =
+    __Cr_unique_ptr_80a71<[__Cr_atomic_d82f7<u8>; 0], *mut __Cr_atomic_d82f7<u8>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_unique_ptr_55b7_f55b7 =
@@ -84900,9 +84440,9 @@ pub unsafe fn make_unique_T_712<_Tp: Copy>(value: _Tp) -> __Cr_unique_ptr_3dab3<
 }
 
 #[inline]
-pub unsafe fn make_unique_Payloads_0(other: *const Payloads) -> unique_ptr_Payloads {
-    let p_1 = rt::operator_new(size_of::<Payloads>()) as *mut Payloads;
-    Payloads::ctor_Payloads_ref(p_1, other);
+pub unsafe fn make_unique_Payloads_0(other: *const InlinedVector<Payload, 1>) -> unique_ptr_Payloads {
+    let p_1 = rt::operator_new(size_of::<InlinedVector<Payload, 1>>()) as *mut InlinedVector<Payload, 1>;
+    <InlinedVector<Payload, 1>>::ctor_Payloads_ref(p_1, other);
     unique_ptr_Payloads::new_165(p_1)
 }
 
@@ -84928,9 +84468,9 @@ pub unsafe fn make_unique_i8_array_ref_fn_ref_712<const N: usize>(
         unsafe fn(*mut crate::third_party::google_benchmark_chrome::src::include::benchmark::state::State),
     >,
 ) -> unique_ptr_FunctionBenchmark {
-    rt::temp!(t_2, string);
+    rt::temp!(t_2, basic_string<i8>);
     let p_1 = rt::operator_new(size_of::<FunctionBenchmark>()) as *mut FunctionBenchmark;
-    string::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
     FunctionBenchmark::ctor(p_1, t_2.live(), *__args_2);
     unique_ptr_FunctionBenchmark::new_165(p_1)
 }
@@ -85009,16 +84549,16 @@ pub unsafe fn __Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_d
     __args_6: *mut vector_unique_ptr_StructProperty,
     __args_7: *mut PropertyKind,
 ) -> unique_ptr_ObjectProperty {
-    rt::temp!(t_2, string);
-    rt::temp!(t_3, string);
+    rt::temp!(t_2, basic_string<i8>);
+    rt::temp!(t_3, basic_string<i8>);
     rt::temp!(t_4, vector_unique_ptr_StructProperty);
     let p_1 = rt::operator_new(size_of::<ObjectProperty>()) as *mut ObjectProperty;
-    string::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
     ObjectProperty::ctor(
         p_1,
         t_2.live(),
         {
-            string::ctor_0(t_3.p(), __args_2 as *const i8, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_3.p(), __args_2 as *const i8, rt::zeroed!(allocator<i8>));
             t_3.live()
         },
         *__args_3,
@@ -85044,16 +84584,16 @@ pub unsafe fn __Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_b
     __args_6: *mut vector_unique_ptr_StructProperty,
     __args_7: *mut PropertyKind,
 ) -> unique_ptr_ObjectProperty {
-    rt::temp!(t_2, string);
-    rt::temp!(t_3, string);
+    rt::temp!(t_2, basic_string<i8>);
+    rt::temp!(t_3, basic_string<i8>);
     rt::temp!(t_4, vector_unique_ptr_StructProperty);
     let p_1 = rt::operator_new(size_of::<ObjectProperty>()) as *mut ObjectProperty;
-    string::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
     ObjectProperty::ctor(
         p_1,
         t_2.live(),
         {
-            string::ctor_0(t_3.p(), *__args_2, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_3.p(), *__args_2, rt::zeroed!(allocator<i8>));
             t_3.live()
         },
         *__args_3,
@@ -85079,16 +84619,16 @@ pub unsafe fn make_unique_i8_array_ref_i8_ptr_ref_usize_ref_isize_ref_i32<const 
     __args_6: *mut vector_unique_ptr_StructProperty,
     __args_7: *mut PropertyKind,
 ) -> unique_ptr_ObjectProperty {
-    rt::temp!(t_2, string);
-    rt::temp!(t_3, string);
+    rt::temp!(t_2, basic_string<i8>);
+    rt::temp!(t_3, basic_string<i8>);
     rt::temp!(t_4, vector_unique_ptr_StructProperty);
     let p_1 = rt::operator_new(size_of::<ObjectProperty>()) as *mut ObjectProperty;
-    string::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
     ObjectProperty::ctor(
         p_1,
         t_2.live(),
         {
-            string::ctor_0(t_3.p(), *__args_2, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_3.p(), *__args_2, rt::zeroed!(allocator<i8>));
             t_3.live()
         },
         *__args_3,
@@ -85114,16 +84654,16 @@ pub unsafe fn make_unique_i8_array_ref_i8_array_ref_usize_ref_isize_ref_i<const 
     __args_6: *mut vector_unique_ptr_StructProperty,
     __args_7: *mut PropertyKind,
 ) -> unique_ptr_ObjectProperty {
-    rt::temp!(t_2, string);
-    rt::temp!(t_3, string);
+    rt::temp!(t_2, basic_string<i8>);
+    rt::temp!(t_3, basic_string<i8>);
     rt::temp!(t_4, vector_unique_ptr_StructProperty);
     let p_1 = rt::operator_new(size_of::<ObjectProperty>()) as *mut ObjectProperty;
-    string::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
     ObjectProperty::ctor(
         p_1,
         t_2.live(),
         {
-            string::ctor_0(t_3.p(), __args_2 as *const i8, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_3.p(), __args_2 as *const i8, rt::zeroed!(allocator<i8>));
             t_3.live()
         },
         *__args_3,
@@ -85149,16 +84689,16 @@ pub unsafe fn __Cr_make_unique_i8_array_ref_i8_array_ref_usize_ref_i32_ref_i32_5
     __args_6: *mut vector_unique_ptr_StructProperty,
     __args_7: *mut PropertyKind,
 ) -> unique_ptr_ObjectProperty {
-    rt::temp!(t_2, string);
-    rt::temp!(t_3, string);
+    rt::temp!(t_2, basic_string<i8>);
+    rt::temp!(t_3, basic_string<i8>);
     rt::temp!(t_4, vector_unique_ptr_StructProperty);
     let p_1 = rt::operator_new(size_of::<ObjectProperty>()) as *mut ObjectProperty;
-    string::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
     ObjectProperty::ctor(
         p_1,
         t_2.live(),
         {
-            string::ctor_0(t_3.p(), __args_2 as *const i8, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_3.p(), __args_2 as *const i8, rt::zeroed!(allocator<i8>));
             t_3.live()
         },
         *__args_3,
@@ -85184,16 +84724,16 @@ pub unsafe fn __Cr_make_unique_i8_array_ref_i8_ptr_ref_usize_ref_i32_ref_i32_r_4
     __args_6: *mut vector_unique_ptr_StructProperty,
     __args_7: *mut PropertyKind,
 ) -> unique_ptr_ObjectProperty {
-    rt::temp!(t_2, string);
-    rt::temp!(t_3, string);
+    rt::temp!(t_2, basic_string<i8>);
+    rt::temp!(t_3, basic_string<i8>);
     rt::temp!(t_4, vector_unique_ptr_StructProperty);
     let p_1 = rt::operator_new(size_of::<ObjectProperty>()) as *mut ObjectProperty;
-    string::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
     ObjectProperty::ctor(
         p_1,
         t_2.live(),
         {
-            string::ctor_0(t_3.p(), *__args_2, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_3.p(), *__args_2, rt::zeroed!(allocator<i8>));
             t_3.live()
         },
         *__args_3,
@@ -85217,15 +84757,15 @@ pub unsafe fn make_unique_i8_array_ref_i8_ptr_ref_i32_ref_i32_ref_i32_ref<const 
     __args_4: *mut i32,
     __args_5: *mut i32,
 ) -> unique_ptr_StructProperty {
-    rt::temp!(t_2, string);
-    rt::temp!(t_3, string);
+    rt::temp!(t_2, basic_string<i8>);
+    rt::temp!(t_3, basic_string<i8>);
     let p_1 = rt::operator_new(size_of::<StructProperty>()) as *mut StructProperty;
-    string::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
     StructProperty::ctor(
         p_1,
         t_2.live(),
         {
-            string::ctor_0(t_3.p(), *__args_2, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_3.p(), *__args_2, rt::zeroed!(allocator<i8>));
             t_3.live()
         },
         *__args_3 as usize,
@@ -85244,15 +84784,15 @@ pub unsafe fn make_unique_i8_array_ref_i8_array_ref_i32_ref_i32_ref_i32_r<const 
     __args_4: *mut i32,
     __args_5: *mut i32,
 ) -> unique_ptr_StructProperty {
-    rt::temp!(t_2, string);
-    rt::temp!(t_3, string);
+    rt::temp!(t_2, basic_string<i8>);
+    rt::temp!(t_3, basic_string<i8>);
     let p_1 = rt::operator_new(size_of::<StructProperty>()) as *mut StructProperty;
-    string::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
     StructProperty::ctor(
         p_1,
         t_2.live(),
         {
-            string::ctor_0(t_3.p(), __args_2 as *const i8, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_3.p(), __args_2 as *const i8, rt::zeroed!(allocator<i8>));
             t_3.live()
         },
         *__args_3 as usize,

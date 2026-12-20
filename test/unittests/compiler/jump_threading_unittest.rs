@@ -15,7 +15,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_c1a1, unique_ptr_c2a6, unique_ptr_c84f, unique_ptr_c8da, unique_ptr_dc40, unique_ptr_dc52,
     unique_ptr_dea0, unique_ptr_eb83, unique_ptr_ff34,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::bit_field::{FlagsConditionField, FlagsModeField, base_kShift_28f21, base_kShift_c9e3a};
 use crate::src::base::logging::{CmpEQImpl_bool_bool, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_d44c1};
 use crate::src::codegen::machine_type::machine_representation;
@@ -32,14 +32,12 @@ use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithIsolateAndZone;
-use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver_TestWithIsolateAndZone, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -381,7 +379,7 @@ pub unsafe fn VerifyForwarding(code: *mut TestCode, count: i32, expected: *mut i
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwEmpty1_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -415,7 +413,9 @@ pub static JumpThreadingTest_FwEmpty1_Test_VTABLE: rt::Const<(rt::VTable<JumpThr
 impl JumpThreadingTest_FwEmpty1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwEmpty1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -425,10 +425,10 @@ impl JumpThreadingTest_FwEmpty1_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -446,11 +446,11 @@ pub static JumpThreadingTest_FwEmpty1_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_JumpThreadingTest_FwEmpty1_Test_test_info_() {
     *JumpThreadingTest_FwEmpty1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_69d5);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwEmpty1".as_ptr(),
@@ -460,7 +460,7 @@ pub unsafe fn start_JumpThreadingTest_FwEmpty1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -472,11 +472,11 @@ pub unsafe fn start_JumpThreadingTest_FwEmpty1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 183,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 183,
             ),
@@ -494,7 +494,9 @@ pub unsafe fn start_JumpThreadingTest_FwEmpty1_Test_test_info_() {
 impl JumpThreadingTest_FwEmpty1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -503,7 +505,7 @@ pub static JumpThreadingTest_FwEmpty1_Test_TestBody_expected: rt::Global<[i32; 3
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwEmptyN_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -537,7 +539,9 @@ pub static JumpThreadingTest_FwEmptyN_Test_VTABLE: rt::Const<(rt::VTable<JumpThr
 impl JumpThreadingTest_FwEmptyN_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwEmptyN_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -548,10 +552,10 @@ impl JumpThreadingTest_FwEmptyN_Test {
             rt::local!(code, TestCode);
             TestCode::ctor(
                 code,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                 kBlockCount,
             );
             let _code = rt::guard(code);
@@ -577,11 +581,11 @@ pub static JumpThreadingTest_FwEmptyN_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_JumpThreadingTest_FwEmptyN_Test_test_info_() {
     *JumpThreadingTest_FwEmptyN_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2956);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwEmptyN".as_ptr(),
@@ -591,7 +595,7 @@ pub unsafe fn start_JumpThreadingTest_FwEmptyN_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -603,11 +607,11 @@ pub unsafe fn start_JumpThreadingTest_FwEmptyN_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 198,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 198,
             ),
@@ -625,7 +629,9 @@ pub unsafe fn start_JumpThreadingTest_FwEmptyN_Test_test_info_() {
 impl JumpThreadingTest_FwEmptyN_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -634,7 +640,7 @@ pub static JumpThreadingTest_FwEmptyN_Test_TestBody_expected: rt::Global<[i32; 3
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwNone1_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -668,7 +674,9 @@ pub static JumpThreadingTest_FwNone1_Test_VTABLE: rt::Const<(rt::VTable<JumpThre
 impl JumpThreadingTest_FwNone1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwNone1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -678,10 +686,10 @@ impl JumpThreadingTest_FwNone1_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -695,11 +703,11 @@ pub static JumpThreadingTest_FwNone1_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_JumpThreadingTest_FwNone1_Test_test_info_() {
     *JumpThreadingTest_FwNone1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_561e);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwNone1".as_ptr(),
@@ -709,7 +717,7 @@ pub unsafe fn start_JumpThreadingTest_FwNone1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -721,11 +729,11 @@ pub unsafe fn start_JumpThreadingTest_FwNone1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 216,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 216,
             ),
@@ -743,7 +751,9 @@ pub unsafe fn start_JumpThreadingTest_FwNone1_Test_test_info_() {
 impl JumpThreadingTest_FwNone1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -752,7 +762,7 @@ pub static JumpThreadingTest_FwNone1_Test_TestBody_expected: rt::Global<[i32; 1]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwMoves1_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -786,7 +796,9 @@ pub static JumpThreadingTest_FwMoves1_Test_VTABLE: rt::Const<(rt::VTable<JumpThr
 impl JumpThreadingTest_FwMoves1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwMoves1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -796,10 +808,10 @@ impl JumpThreadingTest_FwMoves1_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -814,11 +826,11 @@ pub static JumpThreadingTest_FwMoves1_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_JumpThreadingTest_FwMoves1_Test_test_info_() {
     *JumpThreadingTest_FwMoves1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_371d);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwMoves1".as_ptr(),
@@ -828,7 +840,7 @@ pub unsafe fn start_JumpThreadingTest_FwMoves1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -840,11 +852,11 @@ pub unsafe fn start_JumpThreadingTest_FwMoves1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 227,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 227,
             ),
@@ -862,7 +874,9 @@ pub unsafe fn start_JumpThreadingTest_FwMoves1_Test_test_info_() {
 impl JumpThreadingTest_FwMoves1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -871,7 +885,7 @@ pub static JumpThreadingTest_FwMoves1_Test_TestBody_expected: rt::Global<[i32; 1
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwMoves2_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -905,7 +919,9 @@ pub static JumpThreadingTest_FwMoves2_Test_VTABLE: rt::Const<(rt::VTable<JumpThr
 impl JumpThreadingTest_FwMoves2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwMoves2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -915,10 +931,10 @@ impl JumpThreadingTest_FwMoves2_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -935,11 +951,11 @@ pub static JumpThreadingTest_FwMoves2_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_JumpThreadingTest_FwMoves2_Test_test_info_() {
     *JumpThreadingTest_FwMoves2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7cf9);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwMoves2".as_ptr(),
@@ -949,7 +965,7 @@ pub unsafe fn start_JumpThreadingTest_FwMoves2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -961,11 +977,11 @@ pub unsafe fn start_JumpThreadingTest_FwMoves2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 239,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 239,
             ),
@@ -983,7 +999,9 @@ pub unsafe fn start_JumpThreadingTest_FwMoves2_Test_test_info_() {
 impl JumpThreadingTest_FwMoves2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -992,7 +1010,7 @@ pub static JumpThreadingTest_FwMoves2_Test_TestBody_expected: rt::Global<[i32; 2
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwMoves2b_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1026,7 +1044,9 @@ pub static JumpThreadingTest_FwMoves2b_Test_VTABLE: rt::Const<(rt::VTable<JumpTh
 impl JumpThreadingTest_FwMoves2b_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwMoves2b_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1036,10 +1056,10 @@ impl JumpThreadingTest_FwMoves2b_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -1056,11 +1076,11 @@ pub static JumpThreadingTest_FwMoves2b_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_JumpThreadingTest_FwMoves2b_Test_test_info_() {
     *JumpThreadingTest_FwMoves2b_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_05f2);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwMoves2b".as_ptr(),
@@ -1070,7 +1090,7 @@ pub unsafe fn start_JumpThreadingTest_FwMoves2b_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1082,11 +1102,11 @@ pub unsafe fn start_JumpThreadingTest_FwMoves2b_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 253,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 253,
             ),
@@ -1104,7 +1124,9 @@ pub unsafe fn start_JumpThreadingTest_FwMoves2b_Test_test_info_() {
 impl JumpThreadingTest_FwMoves2b_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -1113,7 +1135,7 @@ pub static JumpThreadingTest_FwMoves2b_Test_TestBody_expected: rt::Global<[i32; 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwMoves3a_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1147,7 +1169,9 @@ pub static JumpThreadingTest_FwMoves3a_Test_VTABLE: rt::Const<(rt::VTable<JumpTh
 impl JumpThreadingTest_FwMoves3a_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwMoves3a_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1157,10 +1181,10 @@ impl JumpThreadingTest_FwMoves3a_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -1180,11 +1204,11 @@ pub static JumpThreadingTest_FwMoves3a_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_JumpThreadingTest_FwMoves3a_Test_test_info_() {
     *JumpThreadingTest_FwMoves3a_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_174b_a174b);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwMoves3a".as_ptr(),
@@ -1194,7 +1218,7 @@ pub unsafe fn start_JumpThreadingTest_FwMoves3a_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1206,11 +1230,11 @@ pub unsafe fn start_JumpThreadingTest_FwMoves3a_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 267,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 267,
             ),
@@ -1228,7 +1252,9 @@ pub unsafe fn start_JumpThreadingTest_FwMoves3a_Test_test_info_() {
 impl JumpThreadingTest_FwMoves3a_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -1237,7 +1263,7 @@ pub static JumpThreadingTest_FwMoves3a_Test_TestBody_expected: rt::Global<[i32; 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwMoves3b_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1271,7 +1297,9 @@ pub static JumpThreadingTest_FwMoves3b_Test_VTABLE: rt::Const<(rt::VTable<JumpTh
 impl JumpThreadingTest_FwMoves3b_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwMoves3b_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1281,10 +1309,10 @@ impl JumpThreadingTest_FwMoves3b_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -1310,11 +1338,11 @@ pub static JumpThreadingTest_FwMoves3b_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_JumpThreadingTest_FwMoves3b_Test_test_info_() {
     *JumpThreadingTest_FwMoves3b_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_104d);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwMoves3b".as_ptr(),
@@ -1324,7 +1352,7 @@ pub unsafe fn start_JumpThreadingTest_FwMoves3b_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1336,11 +1364,11 @@ pub unsafe fn start_JumpThreadingTest_FwMoves3b_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 284,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 284,
             ),
@@ -1358,7 +1386,9 @@ pub unsafe fn start_JumpThreadingTest_FwMoves3b_Test_test_info_() {
 impl JumpThreadingTest_FwMoves3b_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -1368,7 +1398,7 @@ pub static JumpThreadingTest_FwMoves3b_Test_TestBody_expected: rt::Global<[i32; 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwOther2_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1402,7 +1432,9 @@ pub static JumpThreadingTest_FwOther2_Test_VTABLE: rt::Const<(rt::VTable<JumpThr
 impl JumpThreadingTest_FwOther2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwOther2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1412,10 +1444,10 @@ impl JumpThreadingTest_FwOther2_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -1432,11 +1464,11 @@ pub static JumpThreadingTest_FwOther2_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_JumpThreadingTest_FwOther2_Test_test_info_() {
     *JumpThreadingTest_FwOther2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c8da);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwOther2".as_ptr(),
@@ -1446,7 +1478,7 @@ pub unsafe fn start_JumpThreadingTest_FwOther2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1458,11 +1490,11 @@ pub unsafe fn start_JumpThreadingTest_FwOther2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 307,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 307,
             ),
@@ -1480,7 +1512,9 @@ pub unsafe fn start_JumpThreadingTest_FwOther2_Test_test_info_() {
 impl JumpThreadingTest_FwOther2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -1489,7 +1523,7 @@ pub static JumpThreadingTest_FwOther2_Test_TestBody_expected: rt::Global<[i32; 2
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwNone2a_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1523,7 +1557,9 @@ pub static JumpThreadingTest_FwNone2a_Test_VTABLE: rt::Const<(rt::VTable<JumpThr
 impl JumpThreadingTest_FwNone2a_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwNone2a_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1533,10 +1569,10 @@ impl JumpThreadingTest_FwNone2a_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -1552,11 +1588,11 @@ pub static JumpThreadingTest_FwNone2a_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_JumpThreadingTest_FwNone2a_Test_test_info_() {
     *JumpThreadingTest_FwNone2a_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1c4d_01c4d);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwNone2a".as_ptr(),
@@ -1566,7 +1602,7 @@ pub unsafe fn start_JumpThreadingTest_FwNone2a_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1578,11 +1614,11 @@ pub unsafe fn start_JumpThreadingTest_FwNone2a_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 321,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 321,
             ),
@@ -1600,7 +1636,9 @@ pub unsafe fn start_JumpThreadingTest_FwNone2a_Test_test_info_() {
 impl JumpThreadingTest_FwNone2a_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -1609,7 +1647,7 @@ pub static JumpThreadingTest_FwNone2a_Test_TestBody_expected: rt::Global<[i32; 2
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwNone2b_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1643,7 +1681,9 @@ pub static JumpThreadingTest_FwNone2b_Test_VTABLE: rt::Const<(rt::VTable<JumpThr
 impl JumpThreadingTest_FwNone2b_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwNone2b_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1653,10 +1693,10 @@ impl JumpThreadingTest_FwNone2b_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -1672,11 +1712,11 @@ pub static JumpThreadingTest_FwNone2b_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_JumpThreadingTest_FwNone2b_Test_test_info_() {
     *JumpThreadingTest_FwNone2b_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c83);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwNone2b".as_ptr(),
@@ -1686,7 +1726,7 @@ pub unsafe fn start_JumpThreadingTest_FwNone2b_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1698,11 +1738,11 @@ pub unsafe fn start_JumpThreadingTest_FwNone2b_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 334,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 334,
             ),
@@ -1720,7 +1760,9 @@ pub unsafe fn start_JumpThreadingTest_FwNone2b_Test_test_info_() {
 impl JumpThreadingTest_FwNone2b_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -1729,7 +1771,7 @@ pub static JumpThreadingTest_FwNone2b_Test_TestBody_expected: rt::Global<[i32; 2
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwLoop1_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1763,7 +1805,9 @@ pub static JumpThreadingTest_FwLoop1_Test_VTABLE: rt::Const<(rt::VTable<JumpThre
 impl JumpThreadingTest_FwLoop1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwLoop1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1773,10 +1817,10 @@ impl JumpThreadingTest_FwLoop1_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -1790,11 +1834,11 @@ pub static JumpThreadingTest_FwLoop1_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_JumpThreadingTest_FwLoop1_Test_test_info_() {
     *JumpThreadingTest_FwLoop1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2adb);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwLoop1".as_ptr(),
@@ -1804,7 +1848,7 @@ pub unsafe fn start_JumpThreadingTest_FwLoop1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1816,11 +1860,11 @@ pub unsafe fn start_JumpThreadingTest_FwLoop1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 347,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 347,
             ),
@@ -1838,7 +1882,9 @@ pub unsafe fn start_JumpThreadingTest_FwLoop1_Test_test_info_() {
 impl JumpThreadingTest_FwLoop1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -1847,7 +1893,7 @@ pub static JumpThreadingTest_FwLoop1_Test_TestBody_expected: rt::Global<[i32; 1]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwLoop2_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1881,7 +1927,9 @@ pub static JumpThreadingTest_FwLoop2_Test_VTABLE: rt::Const<(rt::VTable<JumpThre
 impl JumpThreadingTest_FwLoop2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwLoop2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1891,10 +1939,10 @@ impl JumpThreadingTest_FwLoop2_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -1911,11 +1959,11 @@ pub static JumpThreadingTest_FwLoop2_Test_test_info_: rt::Late<*mut TestInfo> = 
 pub unsafe fn start_JumpThreadingTest_FwLoop2_Test_test_info_() {
     *JumpThreadingTest_FwLoop2_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_c84f);
-            string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"FwLoop2".as_ptr(),
@@ -1925,7 +1973,7 @@ pub unsafe fn start_JumpThreadingTest_FwLoop2_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1937,11 +1985,11 @@ pub unsafe fn start_JumpThreadingTest_FwLoop2_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithIsolateAndZone(),
-                SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     358,
                 ),
-                SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     358,
                 ),
@@ -1958,7 +2006,9 @@ pub unsafe fn start_JumpThreadingTest_FwLoop2_Test_test_info_() {
 impl JumpThreadingTest_FwLoop2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -1967,7 +2017,7 @@ pub static JumpThreadingTest_FwLoop2_Test_TestBody_expected: rt::Global<[i32; 2]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwLoop3_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -2001,7 +2051,9 @@ pub static JumpThreadingTest_FwLoop3_Test_VTABLE: rt::Const<(rt::VTable<JumpThre
 impl JumpThreadingTest_FwLoop3_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwLoop3_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2011,10 +2063,10 @@ impl JumpThreadingTest_FwLoop3_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -2032,11 +2084,11 @@ pub static JumpThreadingTest_FwLoop3_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_JumpThreadingTest_FwLoop3_Test_test_info_() {
     *JumpThreadingTest_FwLoop3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7119);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwLoop3".as_ptr(),
@@ -2046,7 +2098,7 @@ pub unsafe fn start_JumpThreadingTest_FwLoop3_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2058,11 +2110,11 @@ pub unsafe fn start_JumpThreadingTest_FwLoop3_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 371,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 371,
             ),
@@ -2080,7 +2132,9 @@ pub unsafe fn start_JumpThreadingTest_FwLoop3_Test_test_info_() {
 impl JumpThreadingTest_FwLoop3_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -2089,7 +2143,7 @@ pub static JumpThreadingTest_FwLoop3_Test_TestBody_expected: rt::Global<[i32; 3]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwLoop1b_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -2123,7 +2177,9 @@ pub static JumpThreadingTest_FwLoop1b_Test_VTABLE: rt::Const<(rt::VTable<JumpThr
 impl JumpThreadingTest_FwLoop1b_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwLoop1b_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2133,10 +2189,10 @@ impl JumpThreadingTest_FwLoop1b_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -2152,11 +2208,11 @@ pub static JumpThreadingTest_FwLoop1b_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_JumpThreadingTest_FwLoop1b_Test_test_info_() {
     *JumpThreadingTest_FwLoop1b_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4d2e);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwLoop1b".as_ptr(),
@@ -2166,7 +2222,7 @@ pub unsafe fn start_JumpThreadingTest_FwLoop1b_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2178,11 +2234,11 @@ pub unsafe fn start_JumpThreadingTest_FwLoop1b_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 386,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 386,
             ),
@@ -2200,7 +2256,9 @@ pub unsafe fn start_JumpThreadingTest_FwLoop1b_Test_test_info_() {
 impl JumpThreadingTest_FwLoop1b_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -2209,7 +2267,7 @@ pub static JumpThreadingTest_FwLoop1b_Test_TestBody_expected: rt::Global<[i32; 2
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwLoop2b_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -2243,7 +2301,9 @@ pub static JumpThreadingTest_FwLoop2b_Test_VTABLE: rt::Const<(rt::VTable<JumpThr
 impl JumpThreadingTest_FwLoop2b_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwLoop2b_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2253,10 +2313,10 @@ impl JumpThreadingTest_FwLoop2b_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -2274,11 +2334,11 @@ pub static JumpThreadingTest_FwLoop2b_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_JumpThreadingTest_FwLoop2b_Test_test_info_() {
     *JumpThreadingTest_FwLoop2b_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c0ce);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwLoop2b".as_ptr(),
@@ -2288,7 +2348,7 @@ pub unsafe fn start_JumpThreadingTest_FwLoop2b_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2300,11 +2360,11 @@ pub unsafe fn start_JumpThreadingTest_FwLoop2b_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 399,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 399,
             ),
@@ -2322,7 +2382,9 @@ pub unsafe fn start_JumpThreadingTest_FwLoop2b_Test_test_info_() {
 impl JumpThreadingTest_FwLoop2b_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -2331,7 +2393,7 @@ pub static JumpThreadingTest_FwLoop2b_Test_TestBody_expected: rt::Global<[i32; 3
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwLoop3b_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -2365,7 +2427,9 @@ pub static JumpThreadingTest_FwLoop3b_Test_VTABLE: rt::Const<(rt::VTable<JumpThr
 impl JumpThreadingTest_FwLoop3b_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwLoop3b_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2375,10 +2439,10 @@ impl JumpThreadingTest_FwLoop3b_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -2398,11 +2462,11 @@ pub static JumpThreadingTest_FwLoop3b_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_JumpThreadingTest_FwLoop3b_Test_test_info_() {
     *JumpThreadingTest_FwLoop3b_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dc40);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwLoop3b".as_ptr(),
@@ -2412,7 +2476,7 @@ pub unsafe fn start_JumpThreadingTest_FwLoop3b_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2424,11 +2488,11 @@ pub unsafe fn start_JumpThreadingTest_FwLoop3b_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 414,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 414,
             ),
@@ -2446,7 +2510,9 @@ pub unsafe fn start_JumpThreadingTest_FwLoop3b_Test_test_info_() {
 impl JumpThreadingTest_FwLoop3b_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -2455,7 +2521,7 @@ pub static JumpThreadingTest_FwLoop3b_Test_TestBody_expected: rt::Global<[i32; 4
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwLoop2_1a_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -2490,7 +2556,9 @@ pub static JumpThreadingTest_FwLoop2_1a_Test_VTABLE: rt::Const<
 impl JumpThreadingTest_FwLoop2_1a_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwLoop2_1a_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2500,10 +2568,10 @@ impl JumpThreadingTest_FwLoop2_1a_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -2525,11 +2593,11 @@ pub static JumpThreadingTest_FwLoop2_1a_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_JumpThreadingTest_FwLoop2_1a_Test_test_info_() {
     *JumpThreadingTest_FwLoop2_1a_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8a62_d8a62);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwLoop2_1a".as_ptr(),
@@ -2539,7 +2607,7 @@ pub unsafe fn start_JumpThreadingTest_FwLoop2_1a_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2551,11 +2619,11 @@ pub unsafe fn start_JumpThreadingTest_FwLoop2_1a_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 431,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 431,
             ),
@@ -2573,7 +2641,9 @@ pub unsafe fn start_JumpThreadingTest_FwLoop2_1a_Test_test_info_() {
 impl JumpThreadingTest_FwLoop2_1a_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -2582,7 +2652,7 @@ pub static JumpThreadingTest_FwLoop2_1a_Test_TestBody_expected: rt::Global<[i32;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwLoop2_1b_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -2617,7 +2687,9 @@ pub static JumpThreadingTest_FwLoop2_1b_Test_VTABLE: rt::Const<
 impl JumpThreadingTest_FwLoop2_1b_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwLoop2_1b_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2627,10 +2699,10 @@ impl JumpThreadingTest_FwLoop2_1b_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -2652,11 +2724,11 @@ pub static JumpThreadingTest_FwLoop2_1b_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_JumpThreadingTest_FwLoop2_1b_Test_test_info_() {
     *JumpThreadingTest_FwLoop2_1b_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dc52);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwLoop2_1b".as_ptr(),
@@ -2666,7 +2738,7 @@ pub unsafe fn start_JumpThreadingTest_FwLoop2_1b_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2678,11 +2750,11 @@ pub unsafe fn start_JumpThreadingTest_FwLoop2_1b_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 450,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 450,
             ),
@@ -2700,7 +2772,9 @@ pub unsafe fn start_JumpThreadingTest_FwLoop2_1b_Test_test_info_() {
 impl JumpThreadingTest_FwLoop2_1b_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -2709,7 +2783,7 @@ pub static JumpThreadingTest_FwLoop2_1b_Test_TestBody_expected: rt::Global<[i32;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwLoop2_1c_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -2744,7 +2818,9 @@ pub static JumpThreadingTest_FwLoop2_1c_Test_VTABLE: rt::Const<
 impl JumpThreadingTest_FwLoop2_1c_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwLoop2_1c_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2754,10 +2830,10 @@ impl JumpThreadingTest_FwLoop2_1c_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -2779,11 +2855,11 @@ pub static JumpThreadingTest_FwLoop2_1c_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_JumpThreadingTest_FwLoop2_1c_Test_test_info_() {
     *JumpThreadingTest_FwLoop2_1c_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4b09);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwLoop2_1c".as_ptr(),
@@ -2793,7 +2869,7 @@ pub unsafe fn start_JumpThreadingTest_FwLoop2_1c_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2805,11 +2881,11 @@ pub unsafe fn start_JumpThreadingTest_FwLoop2_1c_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 469,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 469,
             ),
@@ -2827,7 +2903,9 @@ pub unsafe fn start_JumpThreadingTest_FwLoop2_1c_Test_test_info_() {
 impl JumpThreadingTest_FwLoop2_1c_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -2836,7 +2914,7 @@ pub static JumpThreadingTest_FwLoop2_1c_Test_TestBody_expected: rt::Global<[i32;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwLoop2_1d_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -2871,7 +2949,9 @@ pub static JumpThreadingTest_FwLoop2_1d_Test_VTABLE: rt::Const<
 impl JumpThreadingTest_FwLoop2_1d_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwLoop2_1d_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2881,10 +2961,10 @@ impl JumpThreadingTest_FwLoop2_1d_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -2906,11 +2986,11 @@ pub static JumpThreadingTest_FwLoop2_1d_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_JumpThreadingTest_FwLoop2_1d_Test_test_info_() {
     *JumpThreadingTest_FwLoop2_1d_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9bd1);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwLoop2_1d".as_ptr(),
@@ -2920,7 +3000,7 @@ pub unsafe fn start_JumpThreadingTest_FwLoop2_1d_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2932,11 +3012,11 @@ pub unsafe fn start_JumpThreadingTest_FwLoop2_1d_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 488,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 488,
             ),
@@ -2954,7 +3034,9 @@ pub unsafe fn start_JumpThreadingTest_FwLoop2_1d_Test_test_info_() {
 impl JumpThreadingTest_FwLoop2_1d_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -2963,7 +3045,7 @@ pub static JumpThreadingTest_FwLoop2_1d_Test_TestBody_expected: rt::Global<[i32;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwLoop3_1a_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -2998,7 +3080,9 @@ pub static JumpThreadingTest_FwLoop3_1a_Test_VTABLE: rt::Const<
 impl JumpThreadingTest_FwLoop3_1a_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwLoop3_1a_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3008,10 +3092,10 @@ impl JumpThreadingTest_FwLoop3_1a_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -3035,11 +3119,11 @@ pub static JumpThreadingTest_FwLoop3_1a_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_JumpThreadingTest_FwLoop3_1a_Test_test_info_() {
     *JumpThreadingTest_FwLoop3_1a_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ace6);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwLoop3_1a".as_ptr(),
@@ -3049,7 +3133,7 @@ pub unsafe fn start_JumpThreadingTest_FwLoop3_1a_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3061,11 +3145,11 @@ pub unsafe fn start_JumpThreadingTest_FwLoop3_1a_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 507,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 507,
             ),
@@ -3083,7 +3167,9 @@ pub unsafe fn start_JumpThreadingTest_FwLoop3_1a_Test_test_info_() {
 impl JumpThreadingTest_FwLoop3_1a_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -3093,7 +3179,7 @@ pub static JumpThreadingTest_FwLoop3_1a_Test_TestBody_expected: rt::Global<[i32;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwLoop4a_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -3127,7 +3213,9 @@ pub static JumpThreadingTest_FwLoop4a_Test_VTABLE: rt::Const<(rt::VTable<JumpThr
 impl JumpThreadingTest_FwLoop4a_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwLoop4a_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3137,10 +3225,10 @@ impl JumpThreadingTest_FwLoop4a_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -3156,11 +3244,11 @@ pub static JumpThreadingTest_FwLoop4a_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_JumpThreadingTest_FwLoop4a_Test_test_info_() {
     *JumpThreadingTest_FwLoop4a_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b361);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwLoop4a".as_ptr(),
@@ -3170,7 +3258,7 @@ pub unsafe fn start_JumpThreadingTest_FwLoop4a_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3182,11 +3270,11 @@ pub unsafe fn start_JumpThreadingTest_FwLoop4a_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 528,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 528,
             ),
@@ -3204,7 +3292,9 @@ pub unsafe fn start_JumpThreadingTest_FwLoop4a_Test_test_info_() {
 impl JumpThreadingTest_FwLoop4a_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -3213,7 +3303,7 @@ pub static JumpThreadingTest_FwLoop4a_Test_TestBody_expected: rt::Global<[i32; 2
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwLoop4b_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -3247,7 +3337,9 @@ pub static JumpThreadingTest_FwLoop4b_Test_VTABLE: rt::Const<(rt::VTable<JumpThr
 impl JumpThreadingTest_FwLoop4b_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwLoop4b_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3257,10 +3349,10 @@ impl JumpThreadingTest_FwLoop4b_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -3280,11 +3372,11 @@ pub static JumpThreadingTest_FwLoop4b_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_JumpThreadingTest_FwLoop4b_Test_test_info_() {
     *JumpThreadingTest_FwLoop4b_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dea0);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwLoop4b".as_ptr(),
@@ -3294,7 +3386,7 @@ pub unsafe fn start_JumpThreadingTest_FwLoop4b_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3306,11 +3398,11 @@ pub unsafe fn start_JumpThreadingTest_FwLoop4b_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 541,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 541,
             ),
@@ -3328,7 +3420,9 @@ pub unsafe fn start_JumpThreadingTest_FwLoop4b_Test_test_info_() {
 impl JumpThreadingTest_FwLoop4b_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -3337,7 +3431,7 @@ pub static JumpThreadingTest_FwLoop4b_Test_TestBody_expected: rt::Global<[i32; 4
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwDiamonds_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -3372,7 +3466,9 @@ pub static JumpThreadingTest_FwDiamonds_Test_VTABLE: rt::Const<
 impl JumpThreadingTest_FwDiamonds_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwDiamonds_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3384,10 +3480,10 @@ impl JumpThreadingTest_FwDiamonds_Test {
                 rt::local!(code, TestCode);
                 TestCode::ctor(
                     code,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     kBlockCount,
                 );
                 let _code = rt::guard(code);
@@ -3416,11 +3512,11 @@ pub static JumpThreadingTest_FwDiamonds_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_JumpThreadingTest_FwDiamonds_Test_test_info_() {
     *JumpThreadingTest_FwDiamonds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8d16);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwDiamonds".as_ptr(),
@@ -3430,7 +3526,7 @@ pub unsafe fn start_JumpThreadingTest_FwDiamonds_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3442,11 +3538,11 @@ pub unsafe fn start_JumpThreadingTest_FwDiamonds_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 558,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 558,
             ),
@@ -3464,14 +3560,16 @@ pub unsafe fn start_JumpThreadingTest_FwDiamonds_Test_test_info_() {
 impl JumpThreadingTest_FwDiamonds_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwDiamonds2_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -3506,7 +3604,9 @@ pub static JumpThreadingTest_FwDiamonds2_Test_VTABLE: rt::Const<(
 impl JumpThreadingTest_FwDiamonds2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwDiamonds2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3519,10 +3619,10 @@ impl JumpThreadingTest_FwDiamonds2_Test {
                     rt::local!(code, TestCode);
                     TestCode::ctor(
                         code,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                         ),
-                        TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                         kBlockCount,
                     );
                     let _code = rt::guard(code);
@@ -3559,11 +3659,11 @@ pub static JumpThreadingTest_FwDiamonds2_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_JumpThreadingTest_FwDiamonds2_Test_test_info_() {
     *JumpThreadingTest_FwDiamonds2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5e27);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FwDiamonds2".as_ptr(),
@@ -3573,7 +3673,7 @@ pub unsafe fn start_JumpThreadingTest_FwDiamonds2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3585,11 +3685,11 @@ pub unsafe fn start_JumpThreadingTest_FwDiamonds2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 581,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 581,
             ),
@@ -3607,14 +3707,16 @@ pub unsafe fn start_JumpThreadingTest_FwDiamonds2_Test_test_info_() {
 impl JumpThreadingTest_FwDiamonds2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwDoubleDiamonds_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -3649,7 +3751,9 @@ pub static JumpThreadingTest_FwDoubleDiamonds_Test_VTABLE: rt::Const<(
 impl JumpThreadingTest_FwDoubleDiamonds_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwDoubleDiamonds_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3663,10 +3767,10 @@ impl JumpThreadingTest_FwDoubleDiamonds_Test {
                         rt::local!(code, TestCode);
                         TestCode::ctor(
                             code,
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                             ),
-                            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                             kBlockCount,
                         );
                         let _code = rt::guard(code);
@@ -3718,11 +3822,11 @@ pub static JumpThreadingTest_FwDoubleDiamonds_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_JumpThreadingTest_FwDoubleDiamonds_Test_test_info_() {
     *JumpThreadingTest_FwDoubleDiamonds_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_eb83);
-            string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"FwDoubleDiamonds".as_ptr(),
@@ -3732,7 +3836,7 @@ pub unsafe fn start_JumpThreadingTest_FwDoubleDiamonds_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3744,11 +3848,11 @@ pub unsafe fn start_JumpThreadingTest_FwDoubleDiamonds_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithIsolateAndZone(),
-                SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     609,
                 ),
-                SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     609,
                 ),
@@ -3765,7 +3869,9 @@ pub unsafe fn start_JumpThreadingTest_FwDoubleDiamonds_Test_test_info_() {
 impl JumpThreadingTest_FwDoubleDiamonds_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -3896,7 +4002,7 @@ pub unsafe fn RunPermutedChain(isolate: *mut Isolate, zone: *mut Zone, permutati
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwPermuted_chain_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -3931,31 +4037,33 @@ pub static JumpThreadingTest_FwPermuted_chain_Test_VTABLE: rt::Const<(
 impl JumpThreadingTest_FwPermuted_chain_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwPermuted_chain_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         RunAllPermutations::<3, 3>(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Some(RunPermutedChain),
         );
         RunAllPermutations::<4, 4>(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Some(RunPermutedChain),
         );
         RunAllPermutations_5(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Some(RunPermutedChain),
         );
     }
@@ -3966,11 +4074,11 @@ pub static JumpThreadingTest_FwPermuted_chain_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_JumpThreadingTest_FwPermuted_chain_Test_test_info_() {
     *JumpThreadingTest_FwPermuted_chain_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_5538_05538);
-            string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"FwPermuted_chain".as_ptr(),
@@ -3980,7 +4088,7 @@ pub unsafe fn start_JumpThreadingTest_FwPermuted_chain_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3992,11 +4100,11 @@ pub unsafe fn start_JumpThreadingTest_FwPermuted_chain_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithIsolateAndZone(),
-                SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     704,
                 ),
-                SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     704,
                 ),
@@ -4013,7 +4121,9 @@ pub unsafe fn start_JumpThreadingTest_FwPermuted_chain_Test_test_info_() {
 impl JumpThreadingTest_FwPermuted_chain_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -4054,7 +4164,7 @@ pub unsafe fn RunPermutedDiamond(isolate: *mut Isolate, zone: *mut Zone, permuta
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_FwPermuted_diamond_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -4089,17 +4199,19 @@ pub static JumpThreadingTest_FwPermuted_diamond_Test_VTABLE: rt::Const<(
 impl JumpThreadingTest_FwPermuted_diamond_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_FwPermuted_diamond_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         RunAllPermutations::<4, 4>(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             Some(RunPermutedDiamond),
         );
     }
@@ -4110,11 +4222,11 @@ pub static JumpThreadingTest_FwPermuted_diamond_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_JumpThreadingTest_FwPermuted_diamond_Test_test_info_() {
     *JumpThreadingTest_FwPermuted_diamond_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_5c60);
-            string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"FwPermuted_diamond".as_ptr(),
@@ -4124,7 +4236,7 @@ pub unsafe fn start_JumpThreadingTest_FwPermuted_diamond_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4136,11 +4248,11 @@ pub unsafe fn start_JumpThreadingTest_FwPermuted_diamond_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithIsolateAndZone(),
-                SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     740,
                 ),
-                SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     740,
                 ),
@@ -4157,7 +4269,9 @@ pub unsafe fn start_JumpThreadingTest_FwPermuted_diamond_Test_test_info_() {
 impl JumpThreadingTest_FwPermuted_diamond_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -4259,7 +4373,7 @@ pub unsafe fn CheckAssemblyOrder(code: *mut TestCode, size: i32, expected: *mut 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_Rewire1_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -4293,7 +4407,9 @@ pub static JumpThreadingTest_Rewire1_Test_VTABLE: rt::Const<(rt::VTable<JumpThre
 impl JumpThreadingTest_Rewire1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_Rewire1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4303,10 +4419,10 @@ impl JumpThreadingTest_Rewire1_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -4327,11 +4443,11 @@ pub static JumpThreadingTest_Rewire1_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_JumpThreadingTest_Rewire1_Test_test_info_() {
     *JumpThreadingTest_Rewire1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a4cd);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Rewire1".as_ptr(),
@@ -4341,7 +4457,7 @@ pub unsafe fn start_JumpThreadingTest_Rewire1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4353,11 +4469,11 @@ pub unsafe fn start_JumpThreadingTest_Rewire1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 800,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 800,
             ),
@@ -4375,7 +4491,9 @@ pub unsafe fn start_JumpThreadingTest_Rewire1_Test_test_info_() {
 impl JumpThreadingTest_Rewire1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -4386,7 +4504,7 @@ pub static JumpThreadingTest_Rewire1_Test_TestBody_assembly: rt::Global<[i32; 3]
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_Rewire1_deferred_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -4421,7 +4539,9 @@ pub static JumpThreadingTest_Rewire1_deferred_Test_VTABLE: rt::Const<(
 impl JumpThreadingTest_Rewire1_deferred_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_Rewire1_deferred_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4431,10 +4551,10 @@ impl JumpThreadingTest_Rewire1_deferred_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -4468,11 +4588,11 @@ pub static JumpThreadingTest_Rewire1_deferred_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_JumpThreadingTest_Rewire1_deferred_Test_test_info_() {
     *JumpThreadingTest_Rewire1_deferred_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_c1a1);
-            string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Rewire1_deferred".as_ptr(),
@@ -4482,7 +4602,7 @@ pub unsafe fn start_JumpThreadingTest_Rewire1_deferred_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4494,11 +4614,11 @@ pub unsafe fn start_JumpThreadingTest_Rewire1_deferred_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithIsolateAndZone(),
-                SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     820,
                 ),
-                SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     820,
                 ),
@@ -4515,7 +4635,9 @@ pub unsafe fn start_JumpThreadingTest_Rewire1_deferred_Test_test_info_() {
 impl JumpThreadingTest_Rewire1_deferred_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -4528,7 +4650,7 @@ pub static JumpThreadingTest_Rewire1_deferred_Test_TestBody_assembly: rt::Global
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_Rewire2_deferred_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -4563,7 +4685,9 @@ pub static JumpThreadingTest_Rewire2_deferred_Test_VTABLE: rt::Const<(
 impl JumpThreadingTest_Rewire2_deferred_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_Rewire2_deferred_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4573,10 +4697,10 @@ impl JumpThreadingTest_Rewire2_deferred_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -4611,11 +4735,11 @@ pub static JumpThreadingTest_Rewire2_deferred_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_JumpThreadingTest_Rewire2_deferred_Test_test_info_() {
     *JumpThreadingTest_Rewire2_deferred_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_9dd8);
-            string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Rewire2_deferred".as_ptr(),
@@ -4625,7 +4749,7 @@ pub unsafe fn start_JumpThreadingTest_Rewire2_deferred_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4637,11 +4761,11 @@ pub unsafe fn start_JumpThreadingTest_Rewire2_deferred_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithIsolateAndZone(),
-                SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     844,
                 ),
-                SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     844,
                 ),
@@ -4658,7 +4782,9 @@ pub unsafe fn start_JumpThreadingTest_Rewire2_deferred_Test_test_info_() {
 impl JumpThreadingTest_Rewire2_deferred_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -4671,7 +4797,7 @@ pub static JumpThreadingTest_Rewire2_deferred_Test_TestBody_assembly: rt::Global
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_Rewire_deferred_diamond_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -4707,7 +4833,9 @@ pub static JumpThreadingTest_Rewire_deferred_diamond_Test_VTABLE: rt::Const<(
 impl JumpThreadingTest_Rewire_deferred_diamond_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_Rewire_deferred_diamond_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4717,10 +4845,10 @@ impl JumpThreadingTest_Rewire_deferred_diamond_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -4757,11 +4885,11 @@ pub static JumpThreadingTest_Rewire_deferred_diamond_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_JumpThreadingTest_Rewire_deferred_diamond_Test_test_info_() {
     *JumpThreadingTest_Rewire_deferred_diamond_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c2ff_dc2ff);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Rewire_deferred_diamond".as_ptr(),
@@ -4771,7 +4899,7 @@ pub unsafe fn start_JumpThreadingTest_Rewire_deferred_diamond_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4783,11 +4911,11 @@ pub unsafe fn start_JumpThreadingTest_Rewire_deferred_diamond_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 869,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 869,
             ),
@@ -4804,7 +4932,9 @@ pub unsafe fn start_JumpThreadingTest_Rewire_deferred_diamond_Test_test_info_() 
 impl JumpThreadingTest_Rewire_deferred_diamond_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -4817,7 +4947,7 @@ pub static JumpThreadingTest_Rewire_deferred_diamond_Test_TestBody_assembly: rt:
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_Rewire_diamond_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -4852,7 +4982,9 @@ pub static JumpThreadingTest_Rewire_diamond_Test_VTABLE: rt::Const<(
 impl JumpThreadingTest_Rewire_diamond_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_Rewire_diamond_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4864,10 +4996,10 @@ impl JumpThreadingTest_Rewire_diamond_Test {
                 rt::local!(code, TestCode);
                 TestCode::ctor(
                     code,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                     ),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
                     kBlockCount,
                 );
                 let _code = rt::guard(code);
@@ -4918,11 +5050,11 @@ pub static JumpThreadingTest_Rewire_diamond_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_JumpThreadingTest_Rewire_diamond_Test_test_info_() {
     *JumpThreadingTest_Rewire_diamond_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c2a6);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Rewire_diamond".as_ptr(),
@@ -4932,7 +5064,7 @@ pub unsafe fn start_JumpThreadingTest_Rewire_diamond_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4944,11 +5076,11 @@ pub unsafe fn start_JumpThreadingTest_Rewire_diamond_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 893,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 893,
             ),
@@ -4967,14 +5099,16 @@ pub unsafe fn start_JumpThreadingTest_Rewire_diamond_Test_test_info_() {
 impl JumpThreadingTest_Rewire_diamond_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_RewireRet_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -5008,7 +5142,9 @@ pub static JumpThreadingTest_RewireRet_Test_VTABLE: rt::Const<(rt::VTable<JumpTh
 impl JumpThreadingTest_RewireRet_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_RewireRet_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -5018,10 +5154,10 @@ impl JumpThreadingTest_RewireRet_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -5045,11 +5181,11 @@ pub static JumpThreadingTest_RewireRet_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_JumpThreadingTest_RewireRet_Test_test_info_() {
     *JumpThreadingTest_RewireRet_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_889a_2889a);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RewireRet".as_ptr(),
@@ -5059,7 +5195,7 @@ pub unsafe fn start_JumpThreadingTest_RewireRet_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5071,11 +5207,11 @@ pub unsafe fn start_JumpThreadingTest_RewireRet_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 936,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 936,
             ),
@@ -5093,14 +5229,16 @@ pub unsafe fn start_JumpThreadingTest_RewireRet_Test_test_info_() {
 impl JumpThreadingTest_RewireRet_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_RewireRet1_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -5135,7 +5273,9 @@ pub static JumpThreadingTest_RewireRet1_Test_VTABLE: rt::Const<
 impl JumpThreadingTest_RewireRet1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_RewireRet1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -5145,10 +5285,10 @@ impl JumpThreadingTest_RewireRet1_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -5172,11 +5312,11 @@ pub static JumpThreadingTest_RewireRet1_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_JumpThreadingTest_RewireRet1_Test_test_info_() {
     *JumpThreadingTest_RewireRet1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4d18);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RewireRet1".as_ptr(),
@@ -5186,7 +5326,7 @@ pub unsafe fn start_JumpThreadingTest_RewireRet1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5198,11 +5338,11 @@ pub unsafe fn start_JumpThreadingTest_RewireRet1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 957,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 957,
             ),
@@ -5220,14 +5360,16 @@ pub unsafe fn start_JumpThreadingTest_RewireRet1_Test_test_info_() {
 impl JumpThreadingTest_RewireRet1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_RewireRet2_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -5262,7 +5404,9 @@ pub static JumpThreadingTest_RewireRet2_Test_VTABLE: rt::Const<
 impl JumpThreadingTest_RewireRet2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_RewireRet2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -5272,10 +5416,10 @@ impl JumpThreadingTest_RewireRet2_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -5299,11 +5443,11 @@ pub static JumpThreadingTest_RewireRet2_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_JumpThreadingTest_RewireRet2_Test_test_info_() {
     *JumpThreadingTest_RewireRet2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ff34);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RewireRet2".as_ptr(),
@@ -5313,7 +5457,7 @@ pub unsafe fn start_JumpThreadingTest_RewireRet2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5325,11 +5469,11 @@ pub unsafe fn start_JumpThreadingTest_RewireRet2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 978,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 978,
             ),
@@ -5347,14 +5491,16 @@ pub unsafe fn start_JumpThreadingTest_RewireRet2_Test_test_info_() {
 impl JumpThreadingTest_RewireRet2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_DifferentSizeRet_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -5389,7 +5535,9 @@ pub static JumpThreadingTest_DifferentSizeRet_Test_VTABLE: rt::Const<(
 impl JumpThreadingTest_DifferentSizeRet_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_DifferentSizeRet_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -5399,10 +5547,10 @@ impl JumpThreadingTest_DifferentSizeRet_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -5427,11 +5575,11 @@ pub static JumpThreadingTest_DifferentSizeRet_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_JumpThreadingTest_DifferentSizeRet_Test_test_info_() {
     *JumpThreadingTest_DifferentSizeRet_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_5c12);
-            string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"DifferentSizeRet".as_ptr(),
@@ -5441,7 +5589,7 @@ pub unsafe fn start_JumpThreadingTest_DifferentSizeRet_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -5453,11 +5601,11 @@ pub unsafe fn start_JumpThreadingTest_DifferentSizeRet_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithIsolateAndZone(),
-                SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     999,
                 ),
-                SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                     999,
                 ),
@@ -5474,14 +5622,16 @@ pub unsafe fn start_JumpThreadingTest_DifferentSizeRet_Test_test_info_() {
 impl JumpThreadingTest_DifferentSizeRet_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_RewireGapJump1_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -5516,7 +5666,9 @@ pub static JumpThreadingTest_RewireGapJump1_Test_VTABLE: rt::Const<(
 impl JumpThreadingTest_RewireGapJump1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_RewireGapJump1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -5526,10 +5678,10 @@ impl JumpThreadingTest_RewireGapJump1_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -5559,11 +5711,11 @@ pub static JumpThreadingTest_RewireGapJump1_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_JumpThreadingTest_RewireGapJump1_Test_test_info_() {
     *JumpThreadingTest_RewireGapJump1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6c35);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RewireGapJump1".as_ptr(),
@@ -5573,7 +5725,7 @@ pub unsafe fn start_JumpThreadingTest_RewireGapJump1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5585,11 +5737,11 @@ pub unsafe fn start_JumpThreadingTest_RewireGapJump1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 1020,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 1020,
             ),
@@ -5608,7 +5760,9 @@ pub unsafe fn start_JumpThreadingTest_RewireGapJump1_Test_test_info_() {
 impl JumpThreadingTest_RewireGapJump1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -5618,7 +5772,7 @@ pub static JumpThreadingTest_RewireGapJump1_Test_TestBody_assembly: rt::Global<[
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_RewireGapJump2_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -5653,7 +5807,9 @@ pub static JumpThreadingTest_RewireGapJump2_Test_VTABLE: rt::Const<(
 impl JumpThreadingTest_RewireGapJump2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_RewireGapJump2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -5663,10 +5819,10 @@ impl JumpThreadingTest_RewireGapJump2_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -5703,11 +5859,11 @@ pub static JumpThreadingTest_RewireGapJump2_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_JumpThreadingTest_RewireGapJump2_Test_test_info_() {
     *JumpThreadingTest_RewireGapJump2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2e16);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RewireGapJump2".as_ptr(),
@@ -5717,7 +5873,7 @@ pub unsafe fn start_JumpThreadingTest_RewireGapJump2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5729,11 +5885,11 @@ pub unsafe fn start_JumpThreadingTest_RewireGapJump2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 1044,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 1044,
             ),
@@ -5752,7 +5908,9 @@ pub unsafe fn start_JumpThreadingTest_RewireGapJump2_Test_test_info_() {
 impl JumpThreadingTest_RewireGapJump2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -5762,7 +5920,7 @@ pub static JumpThreadingTest_RewireGapJump2_Test_TestBody_assembly: rt::Global<[
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JumpThreadingTest_PropagateSwitchTarget_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -5797,7 +5955,9 @@ pub static JumpThreadingTest_PropagateSwitchTarget_Test_VTABLE: rt::Const<(
 impl JumpThreadingTest_PropagateSwitchTarget_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const JumpThreadingTest_PropagateSwitchTarget_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -5807,10 +5967,10 @@ impl JumpThreadingTest_PropagateSwitchTarget_Test {
         rt::local!(code, TestCode);
         TestCode::ctor(
             code,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             kBlockCount,
         );
         let _code = rt::guard(code);
@@ -5858,11 +6018,11 @@ pub static JumpThreadingTest_PropagateSwitchTarget_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_JumpThreadingTest_PropagateSwitchTarget_Test_test_info_() {
     *JumpThreadingTest_PropagateSwitchTarget_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6f46);
-        string::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JumpThreadingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PropagateSwitchTarget".as_ptr(),
@@ -5872,7 +6032,7 @@ pub unsafe fn start_JumpThreadingTest_PropagateSwitchTarget_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5884,11 +6044,11 @@ pub unsafe fn start_JumpThreadingTest_PropagateSwitchTarget_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 1075,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/jump-threading-unittest.cc".as_ptr(),
                 1075,
             ),
@@ -5905,7 +6065,9 @@ pub unsafe fn start_JumpThreadingTest_PropagateSwitchTarget_Test_test_info_() {
 impl JumpThreadingTest_PropagateSwitchTarget_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 

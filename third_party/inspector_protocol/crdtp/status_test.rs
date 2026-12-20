@@ -6,9 +6,9 @@
 
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_1036, unique_ptr_208d};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::MakePredicateFormatterFromMatcher_Matcher_Status;
-use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::PredicateFormatterFromMatcher_Matcher_Status;
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::PredicateFormatterFromMatcher;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -77,7 +77,7 @@ impl StatusTest_StatusToASCIIString_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<3>(
                     &raw mut gtest_ar,
                     c"\"OK\"".as_ptr(),
@@ -111,7 +111,7 @@ impl StatusTest_StatusToASCIIString_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, string);
+                rt::temp!(t_5, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<36>(
                     &raw mut gtest_ar,
                     c"\"JSON: colon expected at position 42\"".as_ptr(),
@@ -145,7 +145,7 @@ impl StatusTest_StatusToASCIIString_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_9, string);
+                rt::temp!(t_9, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<35>(
                     &raw mut gtest_ar,
                     c"\"CBOR: trailing junk at position 21\"".as_ptr(),
@@ -182,11 +182,11 @@ pub static StatusTest_StatusToASCIIString_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_StatusTest_StatusToASCIIString_Test_test_info_() {
     *StatusTest_StatusToASCIIString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_208d);
-        string::ctor_0(t_1.p(), c"StatusTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StatusTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StatusToASCIIString".as_ptr(),
@@ -196,7 +196,7 @@ pub unsafe fn start_StatusTest_StatusToASCIIString_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -280,13 +280,13 @@ impl StatusTest_StatusTestSupport_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_2, Matcher<Status, Status>);
-                rt::temp!(t_1, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_2, Matcher<Status>);
+                rt::temp!(t_1, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_1.p(), {
                     StatusIsOk(t_2.p());
                     t_2.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_1.live(),
                     c"ok_status".as_ptr(),
@@ -315,13 +315,13 @@ impl StatusTest_StatusTestSupport_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_7, Matcher<Status, Status>);
-                rt::temp!(t_6, PredicateFormatterFromMatcher_Matcher_Status);
+                rt::temp!(t_7, Matcher<Status>);
+                rt::temp!(t_6, PredicateFormatterFromMatcher<Matcher<Status>>);
                 MakePredicateFormatterFromMatcher_Matcher_Status(t_6.p(), {
                     StatusIs(t_7.p(), error::JSON_PARSER_COLON_EXPECTED, 42);
                     t_7.live()
                 });
-                PredicateFormatterFromMatcher_Matcher_Status::call_Status(
+                PredicateFormatterFromMatcher::<Matcher<Status>>::call_Status(
                     &raw mut gtest_ar,
                     t_6.live(),
                     c"json_error".as_ptr(),
@@ -353,11 +353,11 @@ pub static StatusTest_StatusTestSupport_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_StatusTest_StatusTestSupport_Test_test_info_() {
     *StatusTest_StatusTestSupport_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1036);
-        string::ctor_0(t_1.p(), c"StatusTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StatusTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StatusTestSupport".as_ptr(),
@@ -367,7 +367,7 @@ pub unsafe fn start_StatusTest_StatusTestSupport_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/status_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

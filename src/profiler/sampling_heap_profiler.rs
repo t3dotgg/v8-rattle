@@ -21,11 +21,10 @@ use crate::include::v8_unwinder::{
 };
 use crate::include::v8_value::Value;
 use crate::include::v8_weak_callback_info::{WeakCallbackInfo, weak_callback_type};
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__hash_table::{__hash_const_iterator, __hash_node_0605};
-use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_5f9c1, reverse_iterator};
-use crate::lib::__iterator::wrap_iter::__wrap_iter_Tagged_SharedFunctionInfo_ptr;
+use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_5f9c1, reverse_iterator_a57e};
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_AllocationNode, unique_ptr_Sample};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::{
@@ -79,7 +78,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::script::{Script, Script_Iterator_, Script_PositionInfo, script_offset_flag};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::InternalizedString;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::profiler::strings_storage::StringsStorage;
 
 impl SamplingHeapProfiler_Observer {
@@ -154,11 +153,11 @@ impl SamplingHeapProfiler {
         );
         (*this).samples_ = unordered_map_Sample_ptr_unique_ptr_Sample::new();
         (*this).stack_depth_ = stack_depth;
-        (*this).interval_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(rate);
+        (*this).interval_ = atomic_usize::__Cr_new_T_c444d(rate);
         (*this).flags_ = flags;
         (*this).sample_context_extractor_ = sample_context_extractor;
         let _cmp = CmpGTImpl_usize_u32(
-            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).interval_.base.base,
                 memory_order_relaxed,
             ),
@@ -196,7 +195,7 @@ impl SamplingHeapProfiler {
         let loc = Local::<Value>::FromSlot(obj.base.location());
         // Record the current sampling interval so that this sample is scaled
         // with the exact weight in effect at draw time.
-        let interval_at_sample = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        let interval_at_sample = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).interval_.base.base,
             memory_order_relaxed,
         );
@@ -234,15 +233,12 @@ impl SamplingHeapProfiler {
         );
     }
 
-    pub unsafe fn OnWeakCallback(
-        data: *const WeakCallbackInfo<SamplingHeapProfiler_Sample, SamplingHeapProfiler_Sample>,
-    ) {
-        let sample = WeakCallbackInfo::<SamplingHeapProfiler_Sample, SamplingHeapProfiler_Sample>::GetParameter(data);
-        let heap = crate::src::execution::isolate::Isolate::heap(WeakCallbackInfo::<
-            SamplingHeapProfiler_Sample,
-            SamplingHeapProfiler_Sample,
-        >::GetIsolate(data)
-            as *mut crate::src::execution::isolate::Isolate);
+    pub unsafe fn OnWeakCallback(data: *const WeakCallbackInfo<SamplingHeapProfiler_Sample>) {
+        let sample = <WeakCallbackInfo<SamplingHeapProfiler_Sample>>::GetParameter(data);
+        let heap = crate::src::execution::isolate::Isolate::heap(
+            <WeakCallbackInfo<SamplingHeapProfiler_Sample>>::GetIsolate(data)
+                as *mut crate::src::execution::isolate::Isolate,
+        );
         let is_minor_gc = Heap::IsYoungGenerationCollector(Heap::current_or_last_garbage_collector(heap));
         let should_keep_sample = if is_minor_gc {
             ((*(*sample).profiler).flags_ & HeapProfiler::kSamplingIncludeObjectsCollectedByMinorGC) as i32
@@ -382,11 +378,10 @@ impl SamplingHeapProfiler {
         }
         // We need to process the stack in reverse order as the top of the stack is
         // the first element in the list.
-        let range_1 =
-            base_Reversed_T_104_3096f::<internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>>(&raw mut stack);
+        let range_1 = base_Reversed_T_104_3096f::<internal_Tagged_c3d49<SharedFunctionInfo>>(&raw mut stack);
         let mut begin_1 = range_1.base_begin_const_9c209();
         let end_1 = range_1.base_end_const_3780d();
-        while __Cr_op_ne_T_T_222_5f9c1::<internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>>(begin_1, end_1) {
+        while __Cr_op_ne_T_T_222_5f9c1::<internal_Tagged_c3d49<SharedFunctionInfo>>(begin_1, end_1) {
             let shared = *begin_1.__Cr_op_deref_const_390b9();
             let mut name = StringsStorage::GetCopy(
                 Self::names(this),
@@ -407,7 +402,7 @@ impl SamplingHeapProfiler {
                 script_id,
                 SharedFunctionInfo::StartPosition(shared.op_arrow()),
             );
-            reverse_iterator::<__wrap_iter_Tagged_SharedFunctionInfo_ptr>::__Cr_op_inc_993af(&raw mut begin_1);
+            reverse_iterator_a57e::__Cr_op_inc_993af(&raw mut begin_1);
         }
         if found_arguments_marker_frames {
             node = Self::FindOrAddChildNode(this, node, c"(deopt)".as_ptr(), UnboundScript::kNoScriptId, 0);
@@ -492,9 +487,7 @@ impl SamplingHeapProfiler {
                         basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
                             StringsStorage::GetName_Tagged_Name(
                                 (*this).names_,
-                                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<Symbol>(
-                                    symbol,
-                                ),
+                                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<Symbol>(symbol),
                             ),
                         ),
                     )));
@@ -595,7 +588,7 @@ impl SamplingHeapProfiler {
         if ((*this).flags_ & HeapProfiler::kSamplingForceGC) as i32 != 0 {
             Heap::CollectAllGarbage(
                 crate::src::execution::isolate::Isolate::heap((*this).isolate_),
-                Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
+                <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
                 garbage_collection_reason::kSamplingProfiler,
                 kNoGCCallbackFlags,
                 StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
@@ -663,7 +656,7 @@ impl SamplingHeapProfiler {
         if ((*this).flags_ & HeapProfiler::kSamplingForceGC) as i32 != 0 {
             Heap::CollectAllGarbage(
                 crate::src::execution::isolate::Isolate::heap((*this).isolate_),
-                Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
+                <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
                 garbage_collection_reason::kSamplingProfiler,
                 kNoGCCallbackFlags,
                 StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
@@ -675,7 +668,11 @@ impl SamplingHeapProfiler {
     pub unsafe fn SetSamplingInterval(this: *mut Self, sample_interval: usize) {
         let _cmp = CmpGTImpl_usize_u32(sample_interval, 0);
         rt::check!(_cmp, V8_Fatal, c"sample_interval > 0u");
-        __atomic_base_usize_0::store(&raw mut (*this).interval_.base.base, sample_interval, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<usize>>::store(
+            &raw mut (*this).interval_.base.base,
+            sample_interval,
+            memory_order_relaxed,
+        );
     }
 }
 
@@ -758,7 +755,7 @@ pub struct SamplingHeapProfiler {
     pub profile_root_: SamplingHeapProfiler_AllocationNode,
     pub samples_: unordered_map_Sample_ptr_unique_ptr_Sample,
     pub stack_depth_: i32,
-    pub interval_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub interval_: atomic_usize,
     pub flags_: HeapProfiler_SamplingFlags,
     pub sample_context_extractor_: Option<unsafe fn(*mut Isolate) -> *mut rt::c_void>,
 }
@@ -958,7 +955,7 @@ impl SamplingHeapProfiler_Observer {
     pub unsafe fn GetNextStepSize(this: *mut Self) -> isize {
         Self::GetNextSampleInterval(
             this,
-            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*(*this).profiler_).interval_.base.base,
                 memory_order_relaxed,
             ),

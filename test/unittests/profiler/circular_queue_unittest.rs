@@ -6,7 +6,7 @@
 
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_1100, unique_ptr_46cd};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_a67a9, base_CmpNEImpl_T_T_425_71631};
 use crate::src::base::platform::platform::{Thread, Thread_Options};
 use crate::src::base::platform::semaphore::Semaphore;
@@ -131,11 +131,11 @@ pub static CircularQueueTest_SamplingCircularQueue_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_CircularQueueTest_SamplingCircularQueue_Test_test_info_() {
     *CircularQueueTest_SamplingCircularQueue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_46cd);
-        string::ctor_0(t_1.p(), c"CircularQueueTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CircularQueueTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SamplingCircularQueue".as_ptr(),
@@ -145,7 +145,7 @@ pub unsafe fn start_CircularQueueTest_SamplingCircularQueue_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/circular-queue-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -371,11 +371,11 @@ pub static CircularQueueTest_SamplingCircularQueueMultithreading_Test_test_info_
 
 pub unsafe fn start_CircularQueueTest_SamplingCircularQueueMultithreading_Test_test_info_() {
     *CircularQueueTest_SamplingCircularQueueMultithreading_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1100);
-        string::ctor_0(t_1.p(), c"CircularQueueTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CircularQueueTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SamplingCircularQueueMultithreading".as_ptr(),
@@ -385,7 +385,7 @@ pub unsafe fn start_CircularQueueTest_SamplingCircularQueueMultithreading_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/profiler/circular-queue-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

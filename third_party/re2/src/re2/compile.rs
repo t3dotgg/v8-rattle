@@ -6,7 +6,7 @@
 
 use crate::imports::ctor_i8_ptr_i32_LogSeverity;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::kLogDebugFatal;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::LogMessage;
@@ -1348,8 +1348,8 @@ impl Compiler {
         Prog::Flatten((*this).prog_);
         Prog::ComputeByteMap((*this).prog_);
         if !Prog::reversed((*this).prog_) {
-            rt::local!(prefix, string);
-            string::ctor(prefix);
+            rt::local!(prefix, basic_string<i8>);
+            <basic_string<i8>>::ctor(prefix);
             let _prefix = rt::guard(prefix);
             let mut prefix_foldcase = false;
             if Regexp::RequiredPrefixForAccel(re, prefix, &raw mut prefix_foldcase) {

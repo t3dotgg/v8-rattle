@@ -30,7 +30,7 @@ use crate::lib::__vector::vector::vector_JsType;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{CmpLEImpl_i32_i32, CmpLTImpl_i32_i32, V8_Fatal};
 use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
@@ -102,7 +102,7 @@ pub unsafe fn CreateJSSelector(sig: *mut Signature<ValueType>, which: i32) -> Ma
     rt::local!(source, __Cr_array_b7f31<i8, 256>);
     let param = (b'a' as i32).wrapping_add(which) as i8;
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(source),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<256>(source),
         c"(function(%s) { return %c; })".as_ptr(),
         rt::va!(
             *(CreateJSSelector_formals.p() as *mut *const i8).add(Signature::<ValueType>::parameter_count(sig)),
@@ -189,11 +189,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_Int32Sub_jswrapped_Test_test_info_: 
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_Int32Sub_jswrapped_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_Int32Sub_jswrapped_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_63e4);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_Int32Sub_jswrapped".as_ptr(),
@@ -203,7 +203,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_Int32Sub_jswrapped_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -291,11 +291,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_Int32Sub_jswrapped_Test_test_info_:
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_Int32Sub_jswrapped_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_Int32Sub_jswrapped_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1d3c);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_Int32Sub_jswrapped".as_ptr(),
@@ -305,7 +305,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_Int32Sub_jswrapped_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -416,11 +416,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_Float32Div_jswrapped_Test_test_info_
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_Float32Div_jswrapped_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_Float32Div_jswrapped_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9e28);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_Float32Div_jswrapped".as_ptr(),
@@ -430,7 +430,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_Float32Div_jswrapped_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -520,11 +520,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_Float32Div_jswrapped_Test_test_info
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_Float32Div_jswrapped_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_Float32Div_jswrapped_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_444a);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_Float32Div_jswrapped".as_ptr(),
@@ -534,7 +534,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_Float32Div_jswrapped_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -640,11 +640,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_Float64Add_jswrapped_Test_test_info_
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_Float64Add_jswrapped_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_Float64Add_jswrapped_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c2ff_ac2ff);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_Float64Add_jswrapped".as_ptr(),
@@ -654,7 +654,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_Float64Add_jswrapped_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -744,11 +744,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_Float64Add_jswrapped_Test_test_info
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_Float64Add_jswrapped_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_Float64Add_jswrapped_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7389);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_Float64Add_jswrapped".as_ptr(),
@@ -758,7 +758,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_Float64Add_jswrapped_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -864,11 +864,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_I32Popcount_jswrapped_Test_test_info
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_I32Popcount_jswrapped_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_I32Popcount_jswrapped_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3ae5);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_I32Popcount_jswrapped".as_ptr(),
@@ -878,7 +878,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_I32Popcount_jswrapped_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -969,11 +969,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_I32Popcount_jswrapped_Test_test_inf
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_I32Popcount_jswrapped_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_I32Popcount_jswrapped_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2f35);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_I32Popcount_jswrapped".as_ptr(),
@@ -983,7 +983,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_I32Popcount_jswrapped_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1089,11 +1089,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_CallJS_Add_jswrapped_Test_test_info_
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_CallJS_Add_jswrapped_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_CallJS_Add_jswrapped_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_09a6);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_CallJS_Add_jswrapped".as_ptr(),
@@ -1103,7 +1103,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_CallJS_Add_jswrapped_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1193,11 +1193,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_CallJS_Add_jswrapped_Test_test_info
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_CallJS_Add_jswrapped_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_CallJS_Add_jswrapped_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8958);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_CallJS_Add_jswrapped".as_ptr(),
@@ -1207,7 +1207,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_CallJS_Add_jswrapped_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1394,11 +1394,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_0_Test_test_info_: rt::Late
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_0_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_722d);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelect_0".as_ptr(),
@@ -1408,7 +1408,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_0_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1494,11 +1494,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_0_Test_test_info_: rt::Lat
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_0_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_730c);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelect_0".as_ptr(),
@@ -1508,7 +1508,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_0_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1599,11 +1599,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_1_Test_test_info_: rt::Late
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_1_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7651);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelect_1".as_ptr(),
@@ -1613,7 +1613,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_1_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1699,11 +1699,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_1_Test_test_info_: rt::Lat
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_1_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fe9b);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelect_1".as_ptr(),
@@ -1713,7 +1713,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_1_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1804,11 +1804,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_2_Test_test_info_: rt::Late
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_2_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a042_4a042);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelect_2".as_ptr(),
@@ -1818,7 +1818,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_2_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1904,11 +1904,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_2_Test_test_info_: rt::Lat
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_2_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4ea3_44ea3);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelect_2".as_ptr(),
@@ -1918,7 +1918,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_2_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2009,11 +2009,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_3_Test_test_info_: rt::Late
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_3_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fd07);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelect_3".as_ptr(),
@@ -2023,7 +2023,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_3_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2109,11 +2109,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_3_Test_test_info_: rt::Lat
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_3_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b5d6);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelect_3".as_ptr(),
@@ -2123,7 +2123,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_3_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2214,11 +2214,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_4_Test_test_info_: rt::Late
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_4_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_40cc_540cc);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelect_4".as_ptr(),
@@ -2228,7 +2228,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_4_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2314,11 +2314,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_4_Test_test_info_: rt::Lat
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_4_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9aa9);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelect_4".as_ptr(),
@@ -2328,7 +2328,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_4_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2419,11 +2419,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_5_Test_test_info_: rt::Late
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_5_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_5_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e96b);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelect_5".as_ptr(),
@@ -2433,7 +2433,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_5_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2519,11 +2519,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_5_Test_test_info_: rt::Lat
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_5_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_5_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c572);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelect_5".as_ptr(),
@@ -2533,7 +2533,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_5_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2624,11 +2624,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_6_Test_test_info_: rt::Late
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_6_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_6_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d5a5);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelect_6".as_ptr(),
@@ -2638,7 +2638,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_6_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2724,11 +2724,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_6_Test_test_info_: rt::Lat
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_6_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_6_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cc3a);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelect_6".as_ptr(),
@@ -2738,7 +2738,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_6_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2829,11 +2829,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_7_Test_test_info_: rt::Late
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_7_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_7_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_cf9d_3cf9d);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelect_7".as_ptr(),
@@ -2843,7 +2843,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelect_7_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2929,11 +2929,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_7_Test_test_info_: rt::Lat
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_7_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_7_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_565b);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelect_7".as_ptr(),
@@ -2943,7 +2943,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelect_7_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3116,11 +3116,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_0_Test_test_info_: rt::La
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_0_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0f56);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelect_0".as_ptr(),
@@ -3130,7 +3130,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_0_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3216,11 +3216,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_0_Test_test_info_: rt::L
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_0_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0345);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelect_0".as_ptr(),
@@ -3230,7 +3230,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_0_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3321,11 +3321,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_1_Test_test_info_: rt::La
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_1_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_06e5);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelect_1".as_ptr(),
@@ -3335,7 +3335,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_1_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3421,11 +3421,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_1_Test_test_info_: rt::L
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_1_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dc7a);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelect_1".as_ptr(),
@@ -3435,7 +3435,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_1_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3526,11 +3526,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_2_Test_test_info_: rt::La
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_2_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a9b4_ca9b4);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelect_2".as_ptr(),
@@ -3540,7 +3540,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_2_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3626,11 +3626,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_2_Test_test_info_: rt::L
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_2_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e1eb);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelect_2".as_ptr(),
@@ -3640,7 +3640,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_2_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3731,11 +3731,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_3_Test_test_info_: rt::La
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_3_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_75de);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelect_3".as_ptr(),
@@ -3745,7 +3745,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_3_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3831,11 +3831,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_3_Test_test_info_: rt::L
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_3_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1696_71696);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelect_3".as_ptr(),
@@ -3845,7 +3845,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_3_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3936,11 +3936,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_4_Test_test_info_: rt::La
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_4_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eda5);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelect_4".as_ptr(),
@@ -3950,7 +3950,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_4_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4036,11 +4036,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_4_Test_test_info_: rt::L
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_4_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d74a_ed74a);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelect_4".as_ptr(),
@@ -4050,7 +4050,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_4_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4141,11 +4141,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_5_Test_test_info_: rt::La
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_5_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_5_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3552);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelect_5".as_ptr(),
@@ -4155,7 +4155,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_5_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4241,11 +4241,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_5_Test_test_info_: rt::L
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_5_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_5_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_0431_c0431);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelect_5".as_ptr(),
@@ -4255,7 +4255,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_5_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4346,11 +4346,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_6_Test_test_info_: rt::La
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_6_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_6_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a872);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelect_6".as_ptr(),
@@ -4360,7 +4360,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_6_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4446,11 +4446,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_6_Test_test_info_: rt::L
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_6_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_6_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_47cc);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelect_6".as_ptr(),
@@ -4460,7 +4460,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_6_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4551,11 +4551,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_7_Test_test_info_: rt::La
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_7_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_7_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f03d_3f03d);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelect_7".as_ptr(),
@@ -4565,7 +4565,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelect_7_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4651,11 +4651,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_7_Test_test_info_: rt::L
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_7_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_7_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e18e);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelect_7".as_ptr(),
@@ -4665,7 +4665,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelect_7_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4852,11 +4852,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_0_Test_test_info_: r
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_0_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f586);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelectAlign_0".as_ptr(),
@@ -4866,7 +4866,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_0_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4954,11 +4954,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_0_Test_test_info_: 
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_0_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2134);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelectAlign_0".as_ptr(),
@@ -4968,7 +4968,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_0_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5062,11 +5062,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_1_Test_test_info_: r
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_1_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9d63);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelectAlign_1".as_ptr(),
@@ -5076,7 +5076,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_1_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5164,11 +5164,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_1_Test_test_info_: 
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_1_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7bb7);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelectAlign_1".as_ptr(),
@@ -5178,7 +5178,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_1_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5272,11 +5272,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_2_Test_test_info_: r
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_2_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_139b);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelectAlign_2".as_ptr(),
@@ -5286,7 +5286,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_2_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5374,11 +5374,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_2_Test_test_info_: 
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_2_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_61c1);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelectAlign_2".as_ptr(),
@@ -5388,7 +5388,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_2_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5482,11 +5482,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_3_Test_test_info_: r
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_3_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ebf0);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelectAlign_3".as_ptr(),
@@ -5496,7 +5496,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_3_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5584,11 +5584,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_3_Test_test_info_: 
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_3_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_aacf_4aacf);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelectAlign_3".as_ptr(),
@@ -5598,7 +5598,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_3_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5692,11 +5692,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_4_Test_test_info_: r
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_4_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_657e_e657e);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelectAlign_4".as_ptr(),
@@ -5706,7 +5706,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_4_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5794,11 +5794,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_4_Test_test_info_: 
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_4_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b696);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelectAlign_4".as_ptr(),
@@ -5808,7 +5808,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_4_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5902,11 +5902,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_7_Test_test_info_: r
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_7_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_7_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eca5);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelectAlign_7".as_ptr(),
@@ -5916,7 +5916,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_7_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6004,11 +6004,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_7_Test_test_info_: 
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_7_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_7_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a23b);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelectAlign_7".as_ptr(),
@@ -6018,7 +6018,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_7_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6113,11 +6113,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_8_Test_test_info_: r
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_8_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b9d0);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelectAlign_8".as_ptr(),
@@ -6127,7 +6127,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_8_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6215,11 +6215,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_8_Test_test_info_: 
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_8_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e36a_ce36a);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelectAlign_8".as_ptr(),
@@ -6229,7 +6229,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_8_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6325,11 +6325,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_9_Test_test_info_: r
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_9_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_9_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8c9f);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelectAlign_9".as_ptr(),
@@ -6339,7 +6339,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_9_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6427,11 +6427,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_9_Test_test_info_: 
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_9_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_9_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_76dd);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelectAlign_9".as_ptr(),
@@ -6441,7 +6441,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_9_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6537,11 +6537,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_10_Test_test_info_: 
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_10_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_10_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6385);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_WASMSelectAlign_10".as_ptr(),
@@ -6551,7 +6551,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_WASMSelectAlign_10_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6639,11 +6639,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_10_Test_test_info_:
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_10_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_10_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_013c);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_WASMSelectAlign_10".as_ptr(),
@@ -6653,7 +6653,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_WASMSelectAlign_10_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6875,11 +6875,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_0_Test_test_info_: rt:
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_0_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e441);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelectAlign_0".as_ptr(),
@@ -6889,7 +6889,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_0_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6977,11 +6977,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_0_Test_test_info_: rt
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_0_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7b08);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelectAlign_0".as_ptr(),
@@ -6991,7 +6991,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_0_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7085,11 +7085,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_1_Test_test_info_: rt:
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_1_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a449);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelectAlign_1".as_ptr(),
@@ -7099,7 +7099,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_1_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7187,11 +7187,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_1_Test_test_info_: rt
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_1_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4b1a);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelectAlign_1".as_ptr(),
@@ -7201,7 +7201,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_1_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7295,11 +7295,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_2_Test_test_info_: rt:
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_2_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dc7e);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelectAlign_2".as_ptr(),
@@ -7309,7 +7309,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_2_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7397,11 +7397,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_2_Test_test_info_: rt
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_2_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6205);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelectAlign_2".as_ptr(),
@@ -7411,7 +7411,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_2_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7505,11 +7505,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_3_Test_test_info_: rt:
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_3_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_903e);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelectAlign_3".as_ptr(),
@@ -7519,7 +7519,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_3_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7607,11 +7607,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_3_Test_test_info_: rt
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_3_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d982);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelectAlign_3".as_ptr(),
@@ -7621,7 +7621,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_3_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7715,11 +7715,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_4_Test_test_info_: rt:
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_4_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1606);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelectAlign_4".as_ptr(),
@@ -7729,7 +7729,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_4_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7817,11 +7817,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_4_Test_test_info_: rt
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_4_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a88e_6a88e);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelectAlign_4".as_ptr(),
@@ -7831,7 +7831,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_4_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7925,11 +7925,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_7_Test_test_info_: rt:
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_7_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_7_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0dfa);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelectAlign_7".as_ptr(),
@@ -7939,7 +7939,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_7_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8027,11 +8027,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_7_Test_test_info_: rt
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_7_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_7_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ca64);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelectAlign_7".as_ptr(),
@@ -8041,7 +8041,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_7_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8137,11 +8137,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_8_Test_test_info_: rt:
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_8_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e770);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelectAlign_8".as_ptr(),
@@ -8151,7 +8151,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_8_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8239,11 +8239,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_8_Test_test_info_: rt
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_8_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_801e);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelectAlign_8".as_ptr(),
@@ -8253,7 +8253,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_8_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8349,11 +8349,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_9_Test_test_info_: rt:
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_9_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_9_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4ca8);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelectAlign_9".as_ptr(),
@@ -8363,7 +8363,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_9_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8451,11 +8451,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_9_Test_test_info_: rt
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_9_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_9_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c036);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelectAlign_9".as_ptr(),
@@ -8465,7 +8465,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_9_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8561,11 +8561,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_10_Test_test_info_: rt
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_10_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_10_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c653);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_JSSelectAlign_10".as_ptr(),
@@ -8575,7 +8575,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_JSSelectAlign_10_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8663,11 +8663,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_10_Test_test_info_: r
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_10_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_10_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9a5b);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_JSSelectAlign_10".as_ptr(),
@@ -8677,7 +8677,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_JSSelectAlign_10_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8896,11 +8896,11 @@ pub static RunWasmJsTest_RunWasmLiftoff_Run_ReturnCallImportedFunction_Test_test
 
 pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_ReturnCallImportedFunction_Test_test_info_() {
     *RunWasmJsTest_RunWasmLiftoff_Run_ReturnCallImportedFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1e66);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Run_ReturnCallImportedFunction".as_ptr(),
@@ -8910,7 +8910,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmLiftoff_Run_ReturnCallImportedFunction_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9001,11 +9001,11 @@ pub static RunWasmJsTest_RunWasmTurbofan_Run_ReturnCallImportedFunction_Test_tes
 
 pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_ReturnCallImportedFunction_Test_test_info_() {
     *RunWasmJsTest_RunWasmTurbofan_Run_ReturnCallImportedFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_78c6);
-        string::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmJsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Run_ReturnCallImportedFunction".as_ptr(),
@@ -9015,7 +9015,7 @@ pub unsafe fn start_RunWasmJsTest_RunWasmTurbofan_Run_ReturnCallImportedFunction
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-js-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

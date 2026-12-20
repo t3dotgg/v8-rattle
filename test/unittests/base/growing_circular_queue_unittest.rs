@@ -10,7 +10,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_i32,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::growing_circular_queue::{
     base_GrowingCircularQueue_213cd, base_GrowingCircularQueue_a8fd5, kInitialCapacity,
@@ -92,7 +92,7 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -105,7 +105,7 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
                             _of: std::marker::PhantomData,
                         },
                         15,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -186,7 +186,7 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
+                    rt::temp!(t_14, basic_string<i8>);
                     rt::temp!(t_13, AssertHelper);
                     Message::ctor(t_11.p());
                     let a_12 = t_11.live() as *const Message;
@@ -199,7 +199,7 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
                             _of: std::marker::PhantomData,
                         },
                         20,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -306,7 +306,7 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_24, Message);
-                    rt::temp!(t_27, string);
+                    rt::temp!(t_27, basic_string<i8>);
                     rt::temp!(t_26, AssertHelper);
                     Message::ctor(t_24.p());
                     let a_25 = t_24.live() as *const Message;
@@ -319,7 +319,7 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
                             _of: std::marker::PhantomData,
                         },
                         24,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_27.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -511,7 +511,7 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_46, Message);
-                    rt::temp!(t_49, string);
+                    rt::temp!(t_49, basic_string<i8>);
                     rt::temp!(t_48, AssertHelper);
                     Message::ctor(t_46.p());
                     let a_47 = t_46.live() as *const Message;
@@ -524,7 +524,7 @@ impl GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test {
                             _of: std::marker::PhantomData,
                         },
                         36,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_49.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -547,11 +547,11 @@ pub static GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test_test_info_: rt::
 
 pub unsafe fn start_GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test_test_info_() {
     *GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cfb6);
-        string::ctor_0(t_1.p(), c"GrowingCircularQueueTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GrowingCircularQueueTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptyAndEnqueueDequeue".as_ptr(),
@@ -561,7 +561,7 @@ pub unsafe fn start_GrowingCircularQueueTest_EmptyAndEnqueueDequeue_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -939,7 +939,7 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_31, Message);
-                        rt::temp!(t_34, string);
+                        rt::temp!(t_34, basic_string<i8>);
                         rt::temp!(t_33, AssertHelper);
                         Message::ctor(t_31.p());
                         let a_32 = t_31.live() as *const Message;
@@ -952,7 +952,7 @@ impl GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test {
                                 _of: std::marker::PhantomData,
                             },
                             66,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_34.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1003,11 +1003,11 @@ pub static GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test_test_info_: rt
 
 pub unsafe fn start_GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test_test_info_() {
     *GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0372);
-        string::ctor_0(t_1.p(), c"GrowingCircularQueueTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GrowingCircularQueueTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WrapAroundWithoutGrowing".as_ptr(),
@@ -1017,7 +1017,7 @@ pub unsafe fn start_GrowingCircularQueueTest_WrapAroundWithoutGrowing_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1201,7 +1201,7 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_10, Message);
-                        rt::temp!(t_13, string);
+                        rt::temp!(t_13, basic_string<i8>);
                         rt::temp!(t_12, AssertHelper);
                         Message::ctor(t_10.p());
                         let a_11 = t_10.live() as *const Message;
@@ -1214,7 +1214,7 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
                                 _of: std::marker::PhantomData,
                             },
                             83,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_13.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1277,7 +1277,7 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_17, Message);
-                        rt::temp!(t_20, string);
+                        rt::temp!(t_20, basic_string<i8>);
                         rt::temp!(t_19, AssertHelper);
                         Message::ctor(t_17.p());
                         let a_18 = t_17.live() as *const Message;
@@ -1290,7 +1290,7 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
                                 _of: std::marker::PhantomData,
                             },
                             97,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_20.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1376,7 +1376,7 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_27, Message);
-                        rt::temp!(t_30, string);
+                        rt::temp!(t_30, basic_string<i8>);
                         rt::temp!(t_29, AssertHelper);
                         Message::ctor(t_27.p());
                         let a_28 = t_27.live() as *const Message;
@@ -1389,7 +1389,7 @@ impl GrowingCircularQueueTest_GrowContiguousAndWrapped_Test {
                                 _of: std::marker::PhantomData,
                             },
                             107,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_30.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1413,11 +1413,11 @@ pub static GrowingCircularQueueTest_GrowContiguousAndWrapped_Test_test_info_: rt
 
 pub unsafe fn start_GrowingCircularQueueTest_GrowContiguousAndWrapped_Test_test_info_() {
     *GrowingCircularQueueTest_GrowContiguousAndWrapped_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fb4c);
-        string::ctor_0(t_1.p(), c"GrowingCircularQueueTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GrowingCircularQueueTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GrowContiguousAndWrapped".as_ptr(),
@@ -1427,7 +1427,7 @@ pub unsafe fn start_GrowingCircularQueueTest_GrowContiguousAndWrapped_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1559,7 +1559,7 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -1572,7 +1572,7 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
                             _of: std::marker::PhantomData,
                         },
                         119,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1771,7 +1771,7 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_26, Message);
-                    rt::temp!(t_29, string);
+                    rt::temp!(t_29, basic_string<i8>);
                     rt::temp!(t_28, AssertHelper);
                     Message::ctor(t_26.p());
                     let a_27 = t_26.live() as *const Message;
@@ -1784,7 +1784,7 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
                             _of: std::marker::PhantomData,
                         },
                         132,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_29.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1898,7 +1898,7 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_39, Message);
-                    rt::temp!(t_42, string);
+                    rt::temp!(t_42, basic_string<i8>);
                     rt::temp!(t_41, AssertHelper);
                     Message::ctor(t_39.p());
                     let a_40 = t_39.live() as *const Message;
@@ -1911,7 +1911,7 @@ impl GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test {
                             _of: std::marker::PhantomData,
                         },
                         139,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_42.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1934,11 +1934,11 @@ pub static GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test_test_info_: rt
 
 pub unsafe fn start_GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test_test_info_() {
     *GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b3b3);
-        string::ctor_0(t_1.p(), c"GrowingCircularQueueTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GrowingCircularQueueTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MoveOnlyElementsAndClear".as_ptr(),
@@ -1948,7 +1948,7 @@ pub unsafe fn start_GrowingCircularQueueTest_MoveOnlyElementsAndClear_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2180,11 +2180,11 @@ pub static GrowingCircularQueueTest_CustomAllocator_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_GrowingCircularQueueTest_CustomAllocator_Test_test_info_() {
     *GrowingCircularQueueTest_CustomAllocator_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0a8e);
-        string::ctor_0(t_1.p(), c"GrowingCircularQueueTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GrowingCircularQueueTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomAllocator".as_ptr(),
@@ -2194,7 +2194,7 @@ pub unsafe fn start_GrowingCircularQueueTest_CustomAllocator_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/growing-circular-queue-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

@@ -41,11 +41,11 @@ use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::ios_base;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734,
 };
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::contextual::ContextualVariable_Scope;
@@ -92,18 +92,18 @@ use crate::third_party::libc__::src::src::string::to_string_i32;
 /// small.
 pub static kTestTorquePrelude: rt::Const<*const i8> = rt::Const::new(c"\ntype void;\ntype never;\n\ntype IntegerLiteral constexpr 'IntegerLiteral';\n\nnamespace torque_internal {\n  struct Reference<T: type> {\n    const object: HeapObject;\n    const offset: intptr;\n  }\n  type ConstReference<T : type> extends Reference<T>;\n  type MutableReference<T : type> extends ConstReference<T>;\n\n  type UninitializedHeapObject extends HeapObject;\n  macro DownCastForTorqueClass<T : type extends HeapObject>(o: HeapObject):\n      T labels _CastError {\n    return %RawDownCast<T>(o);\n  }\n  macro IsWithContext<T : type extends HeapObject>(o: HeapObject): bool {\n    return false;\n  }\n}\n\nnamespace torque_internal {\n  intrinsic %SizeOf<T: type>(): constexpr int31;\n  macro TimesSizeOf<T: type>(i: intptr): intptr {\n    return i * %SizeOf<T>();\n  }\n  struct Slice<T: type, Reference: type> {\n    macro AtIndex(index: intptr): Reference {\n      return unsafe::NewReference<T>(\n          this.object, this.offset + TimesSizeOf<T>(index));\n    }\n    const object: HeapObject;\n    const offset: intptr;\n    const length: intptr;\n  }\n  namespace unsafe {\n    macro NewReference<T: type>(object: HeapObject, offset: intptr): &T {\n      return %RawDownCast<&T>(Reference<T>{object: object, offset: offset});\n    }\n    macro NewMutableSlice<T: type>(\n        object: HeapObject, offset: intptr, length: intptr): MutableSlice<T> {\n      return %RawDownCast<MutableSlice<T>>(\n          Slice<T, &T>{object: object, offset: offset, length: length});\n    }\n    macro NewConstSlice<T: type>(\n        object: HeapObject, offset: intptr, length: intptr): ConstSlice<T> {\n      return %RawDownCast<ConstSlice<T>>(\n          Slice<T, const &T>{object: object, offset: offset, length: length});\n    }\n  }\n  intrinsic %IndexedFieldLength<T: type>(o: T, f: constexpr string): intptr;\n  intrinsic %FieldSlice<T: type, TSlice: type>(o: T, f: constexpr string):\n      TSlice;\n}\ntype MutableSlice<T : type> extends torque_internal::Slice<T, &T>;\ntype ConstSlice<T : type> extends torque_internal::Slice<T, const &T>;\n\ntype Tagged generates 'TNode<MaybeObject>' constexpr 'MaybeObject';\ntype StrongTagged extends Tagged\n    generates 'TNode<Object>' constexpr 'Object';\ntype Smi extends StrongTagged generates 'TNode<Smi>' constexpr 'Smi';\ntype WeakHeapObject extends Tagged;\ntype Weak<T : type extends HeapObject> extends WeakHeapObject;\ntype TaggedIndex extends StrongTagged;\ntype TaggedZeroPattern extends TaggedIndex;\n\n@abstract\n@doNotGenerateCppClass\nextern class HeapObject extends StrongTagged {\n  map: Map;\n}\ntype Map extends HeapObject generates 'TNode<Map>';\ntype Object = Smi | HeapObject;\ntype Number = Smi|HeapNumber;\ntype JSReceiver extends HeapObject generates 'TNode<JSReceiver>';\ntype JSObject extends JSReceiver generates 'TNode<JSObject>';\ntype int32 generates 'TNode<Int32T>' constexpr 'int32_t';\ntype uint32 generates 'TNode<Uint32T>' constexpr 'uint32_t';\ntype int31 extends int32\n    generates 'TNode<Int32T>' constexpr 'int31_t';\ntype uint31 extends uint32\n    generates 'TNode<Uint32T>' constexpr 'uint31_t';\ntype int16 extends int31\n    generates 'TNode<Int16T>' constexpr 'int16_t';\ntype uint16 extends uint31\n    generates 'TNode<Uint16T>' constexpr 'uint16_t';\ntype int8 extends int16 generates 'TNode<Int8T>' constexpr 'int8_t';\ntype uint8 extends uint16\n    generates 'TNode<Uint8T>' constexpr 'uint8_t';\ntype int64 generates 'TNode<Int64T>' constexpr 'int64_t';\ntype uint64 generates 'TNode<UInt64T>' constexpr 'uint64_t';\ntype intptr generates 'TNode<IntPtrT>' constexpr 'intptr_t';\ntype uintptr generates 'TNode<UintPtrT>' constexpr 'uintptr_t';\ntype float32 generates 'TNode<Float32T>' constexpr 'float';\ntype float64 generates 'TNode<Float64T>' constexpr 'double';\ntype bool generates 'TNode<BoolT>' constexpr 'bool';\ntype bint generates 'TNode<BInt>' constexpr 'BInt';\ntype string constexpr 'const char*';\ntype RawPtr generates 'TNode<RawPtrT>' constexpr 'void*';\ntype ExternalPointer\n    generates 'TNode<ExternalPointerT>' constexpr 'ExternalPointer_t';\ntype CppHeapPointer\n    generates 'TNode<CppHeapPointerT>' constexpr 'CppHeapPointer_t';\ntype TrustedPointer\n    generates 'TNode<TrustedPointerT>' constexpr 'TrustedPointer_t';\ntype ProtectedPointer extends Tagged;\ntype InstructionStream extends HeapObject generates 'TNode<InstructionStream>';\ntype BuiltinPtr extends Smi generates 'TNode<BuiltinPtr>';\ntype Context extends HeapObject generates 'TNode<Context>';\ntype NativeContext extends Context;\ntype SmiTagged<T : type extends uint31> extends Smi;\ntype String extends HeapObject;\ntype HeapNumber extends HeapObject;\ntype FixedArrayBase extends HeapObject;\ntype Lazy<T: type>;\n\nstruct float64_or_undefined_or_hole {\n  is_undefined: bool;\n  is_hole: bool;\n  value: float64;\n}\n\nextern operator '+' macro IntPtrAdd(intptr, intptr): intptr;\nextern operator '*' macro IntPtrMul(intptr, intptr): intptr;\nextern operator '!' macro Word32BinaryNot(bool): bool;\nextern operator '==' macro Word32Equal(int32, int32): bool;\n\nintrinsic %FromConstexpr<To: type, From: type>(b: From): To;\nmacro Convert<To: type, From: type>(i: From): To;\nextern macro SmiUntag(Smi): intptr;\nConvert<intptr, Smi>(s: Smi): intptr {\n  return SmiUntag(s);\n}\nConvert<intptr, intptr>(i: intptr): intptr {\n  return i;\n}\nConvert<intptr, constexpr int31>(i: constexpr int31): intptr {\n  return %FromConstexpr<intptr>(i);\n}\nintrinsic %RawDownCast<To: type, From: type>(x: From): To;\nintrinsic %RawConstexprCast<To: type, From: type>(f: From): To;\nextern macro SmiConstant(constexpr Smi): Smi;\nextern macro TaggedToSmi(Object): Smi\n    labels CastError;\nextern macro TaggedToHeapObject(Object): HeapObject\n    labels CastError;\nextern macro Float64SilenceNaN(float64): float64;\n\nextern macro IntPtrConstant(constexpr int31): intptr;\nextern macro ConstexprIntegerLiteralToInt32(constexpr IntegerLiteral): constexpr int32;\nextern macro SmiFromInt32(int32): Smi;\n\nmacro FromConstexpr<To: type, From: type>(o: From): To;\nFromConstexpr<Smi, constexpr Smi>(s: constexpr Smi): Smi {\n  return SmiConstant(s);\n}\nFromConstexpr<Smi, constexpr int31>(s: constexpr int31): Smi {\n  return %FromConstexpr<Smi>(s);\n}\nFromConstexpr<intptr, constexpr int31>(i: constexpr int31): intptr {\n  return IntPtrConstant(i);\n}\nFromConstexpr<intptr, constexpr intptr>(i: constexpr intptr): intptr {\n  return %FromConstexpr<intptr>(i);\n}\nFromConstexpr<intptr, constexpr IntegerLiteral>(\n    i: constexpr IntegerLiteral): intptr {\n  return %FromConstexpr<intptr>(i);\n}\nextern macro BoolConstant(constexpr bool): bool;\nFromConstexpr<bool, constexpr bool>(b: constexpr bool): bool {\n  return BoolConstant(b);\n}\nFromConstexpr<int32, constexpr int31>(i: constexpr int31): int32 {\n  return %FromConstexpr<int32>(i);\n}\nFromConstexpr<int32, constexpr int32>(i: constexpr int32): int32 {\n  return %FromConstexpr<int32>(i);\n}\nFromConstexpr<int32, constexpr IntegerLiteral>(i: constexpr IntegerLiteral): int32 {\n  return FromConstexpr<int32>(ConstexprIntegerLiteralToInt32(i));\n}\nFromConstexpr<Smi, constexpr IntegerLiteral>(i: constexpr IntegerLiteral): Smi {\n  return SmiFromInt32(FromConstexpr<int32>(i));\n}\n\nmacro Cast<A : type extends Object>(implicit context: Context)(o: Object): A\n    labels CastError {\n  return Cast<A>(TaggedToHeapObject(o) otherwise CastError)\n      otherwise CastError;\n}\nmacro Cast<A : type extends HeapObject>(o: HeapObject): A\n    labels CastError;\nCast<Smi>(o: Object): Smi\n    labels CastError {\n  return TaggedToSmi(o) otherwise CastError;\n}\n".as_ptr());
 
-pub unsafe fn TestCompileTorque(ret: *mut TorqueCompilerResult, source: *mut string) {
+pub unsafe fn TestCompileTorque(ret: *mut TorqueCompilerResult, source: *mut basic_string<i8>) {
     rt::local!(options, TorqueCompilerOptions);
     TorqueCompilerOptions::ctor(options);
     let _options = rt::guard(options);
-    string::op_assign_i8_ptr(&raw mut (*options).output_directory, rt::EMPTY.as_ptr());
+    <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*options).output_directory, rt::EMPTY.as_ptr());
     (*options).collect_language_server_data = false;
     (*options).force_assert_statements = false;
-    string::op_assign_i8_ptr(&raw mut (*options).v8_root, c".".as_ptr());
+    <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*options).v8_root, c".".as_ptr());
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8(t_1.p(), *kTestTorquePrelude.p(), source);
-        string::__Cr_op_assign_string_ref_7549b(source, t_1.live());
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(source, t_1.live());
     }
     {
         rt::temp!(t_2, TorqueCompilerOptions);
@@ -112,11 +112,11 @@ pub unsafe fn TestCompileTorque(ret: *mut TorqueCompilerResult, source: *mut str
     }
 }
 
-pub unsafe fn ExpectSuccessfulCompilation(source: *mut string) {
+pub unsafe fn ExpectSuccessfulCompilation(source: *mut basic_string<i8>) {
     rt::local!(result, TorqueCompilerResult);
     {
-        rt::temp!(t_1, string);
-        string::__Cr_ctor_string_ref_c350e(t_1.p(), source);
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), source);
         TestCompileTorque(result, t_1.live());
     }
     let _result = rt::guard(result);
@@ -158,13 +158,13 @@ pub unsafe fn ExpectSuccessfulCompilation(source: *mut string) {
 }
 
 pub unsafe fn ExpectFailingCompilation_HasSubstrMatcher_string(
-    source: *mut string,
+    source: *mut basic_string<i8>,
     message_patterns: *mut vector_542c,
 ) {
     rt::local!(result, TorqueCompilerResult);
     {
-        rt::temp!(t_1, string);
-        string::__Cr_ctor_string_ref_c350e(t_1.p(), source);
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), source);
         TestCompileTorque(result, t_1.live());
     }
     let _result = rt::guard(result);
@@ -177,7 +177,7 @@ pub unsafe fn ExpectFailingCompilation_HasSubstrMatcher_string(
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_2, Message);
-                rt::temp!(t_5, string);
+                rt::temp!(t_5, basic_string<i8>);
                 rt::temp!(t_4, AssertHelper);
                 Message::ctor(t_2.p());
                 let a_3 = t_2.live() as *const Message;
@@ -190,7 +190,7 @@ pub unsafe fn ExpectFailingCompilation_HasSubstrMatcher_string(
                         _of: std::marker::PhantomData,
                     },
                     254,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_5.p(),
                             &raw const gtest_are_.assertion_result,
@@ -282,7 +282,7 @@ pub unsafe fn ExpectFailingCompilation_HasSubstrMatcher_string(
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_14, Message);
-                        rt::temp!(t_17, string);
+                        rt::temp!(t_17, basic_string<i8>);
                         rt::temp!(t_16, AssertHelper);
                         Message::ctor(t_14.p());
                         let a_15 = t_14.live() as *const Message;
@@ -295,7 +295,7 @@ pub unsafe fn ExpectFailingCompilation_HasSubstrMatcher_string(
                                 _of: std::marker::PhantomData,
                             },
                             264,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_17.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -342,15 +342,15 @@ pub unsafe fn ExpectFailingCompilation_HasSubstrMatcher_string(
 }
 
 pub unsafe fn ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(
-    source: *mut string,
+    source: *mut basic_string<i8>,
     message_pattern: *mut PolymorphicMatcher<HasSubstrMatcher_string>,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         let mut t_5 = rt::room!(LineAndColumn);
         rt::temp!(t_3, [pair_3bd7; 1]);
         rt::temp!(t_2, vector_542c);
-        string::__Cr_ctor_string_ref_366d5(t_1.p(), source);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), source);
         ExpectFailingCompilation_HasSubstrMatcher_string(t_1.live(), {
             vector_542c::ctor_initializer_list_7ed4(
                 t_2.p(),
@@ -375,11 +375,14 @@ pub unsafe fn ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatche
 
 pub unsafe fn CountPreludeLines() -> i32 {
     if *CountPreludeLines_result.p() == -1 {
-        rt::local!(prelude, string);
-        string::ctor_0(prelude, *kTestTorquePrelude.p(), rt::zeroed!(allocator<i8>));
+        rt::local!(prelude, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(prelude, *kTestTorquePrelude.p(), rt::zeroed!(allocator<i8>));
         let _prelude = rt::guard(prelude);
-        *CountPreludeLines_result.p() =
-            count___wrap_iter_i8_ptr_i8(string::__Cr_begin_97e26(prelude), string::end(prelude), &(b'\n' as i8)) as i32;
+        *CountPreludeLines_result.p() = count___wrap_iter_i8_ptr_i8(
+            <basic_string<i8>>::__Cr_begin_97e26(prelude),
+            <basic_string<i8>>::end(prelude),
+            &(b'\n' as i8),
+        ) as i32;
     }
     *CountPreludeLines_result.p()
 }
@@ -390,7 +393,7 @@ pub static CountPreludeLines_result: rt::Global<i32> = rt::Global::new(-1);
 // because it causes an 'unused function' exception upon buidling gn
 // Ticket: https://crbug.com/1028617
 
-pub unsafe fn SubstrTester(ret: *mut pair_3bd7, message: *const string, line: i32, col: i32) {
+pub unsafe fn SubstrTester(ret: *mut pair_3bd7, message: *const basic_string<i8>, line: i32, col: i32) {
     // Change line and column from 1-based to 0-based.
     {
         rt::temp!(t_1, PolymorphicMatcher<HasSubstrMatcher_string>);
@@ -443,8 +446,8 @@ pub static Torque_Prelude_Test_VTABLE: rt::Const<(rt::VTable<Torque_Prelude_Test
 impl Torque_Prelude_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
     }
@@ -460,11 +463,11 @@ pub static Torque_Prelude_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::z
 
 pub unsafe fn start_Torque_Prelude_Test_test_info_() {
     *Torque_Prelude_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5572_25572);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Prelude".as_ptr(),
@@ -474,7 +477,7 @@ pub unsafe fn start_Torque_Prelude_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -569,7 +572,7 @@ impl Torque_StackDeleteRange_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -582,7 +585,7 @@ impl Torque_StackDeleteRange_Test {
                             _of: std::marker::PhantomData,
                         },
                         318,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -611,11 +614,11 @@ pub static Torque_StackDeleteRange_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_Torque_StackDeleteRange_Test_test_info_() {
     *Torque_StackDeleteRange_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c56a);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StackDeleteRange".as_ptr(),
@@ -625,7 +628,7 @@ pub unsafe fn start_Torque_StackDeleteRange_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -699,9 +702,13 @@ pub static Torque_TypeNamingConventionLintError_Test_VTABLE: rt::Const<(
 impl Torque_TypeNamingConventionLintError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(t_1.p(), c"\n    type foo generates 'TNode<Foo>';\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                t_1.p(),
+                c"\n    type foo generates 'TNode<Foo>';\n  ".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
                 HasSubstr::<6>(t_2.p(), c"\"foo\"".as_ptr() as *const [i8; 6]);
                 t_2.live()
@@ -721,11 +728,11 @@ pub static Torque_TypeNamingConventionLintError_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_Torque_TypeNamingConventionLintError_Test_test_info_() {
     *Torque_TypeNamingConventionLintError_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_a174);
-            string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TypeNamingConventionLintError".as_ptr(),
@@ -735,7 +742,7 @@ pub unsafe fn start_Torque_TypeNamingConventionLintError_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -808,9 +815,9 @@ pub static Torque_StructNamingConventionLintError_Test_VTABLE: rt::Const<(
 impl Torque_StructNamingConventionLintError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(t_1.p(), c"\n    struct foo {}\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"\n    struct foo {}\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
                 HasSubstr::<6>(t_2.p(), c"\"foo\"".as_ptr() as *const [i8; 6]);
                 t_2.live()
@@ -829,11 +836,11 @@ pub static Torque_StructNamingConventionLintError_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_Torque_StructNamingConventionLintError_Test_test_info_() {
     *Torque_StructNamingConventionLintError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f19b);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StructNamingConventionLintError".as_ptr(),
@@ -843,7 +850,7 @@ pub unsafe fn start_Torque_StructNamingConventionLintError_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -915,8 +922,8 @@ pub static Torque_ClassDefinition_Test_VTABLE: rt::Const<(rt::VTable<Torque_Clas
 impl Torque_ClassDefinition_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n    extern class TestClassWithAllTypes extends HeapObject {\n      a: int8;\n      b: uint8;\n      b2: uint8;\n      b3: uint8;\n      c: int16;\n      d: uint16;\n      e: int32;\n      f: uint32;\n      g: RawPtr;\n      h: intptr;\n      i: uintptr;\n    }\n\n    @export\n    macro TestClassWithAllTypesLoadsAndStores(\n        t: TestClassWithAllTypes, r: RawPtr, v1: int8, v2: uint8, v3: int16,\n        v4: uint16, v5: int32, v6: uint32, v7: intptr, v8: uintptr): void {\n      t.a = v1;\n      t.b = v2;\n      t.c = v3;\n      t.d = v4;\n      t.e = v5;\n      t.f = v6;\n      t.g = r;\n      t.h = v7;\n      t.i = v8;\n      t.a = t.a;\n      t.b = t.b;\n      t.c = t.c;\n      t.d = t.d;\n      t.e = t.e;\n      t.f = t.f;\n      t.g = t.g;\n      t.h = t.h;\n      t.i = t.i;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"\n    extern class TestClassWithAllTypes extends HeapObject {\n      a: int8;\n      b: uint8;\n      b2: uint8;\n      b3: uint8;\n      c: int16;\n      d: uint16;\n      e: int32;\n      f: uint32;\n      g: RawPtr;\n      h: intptr;\n      i: uintptr;\n    }\n\n    @export\n    macro TestClassWithAllTypesLoadsAndStores(\n        t: TestClassWithAllTypes, r: RawPtr, v1: int8, v2: uint8, v3: int16,\n        v4: uint16, v5: int32, v6: uint32, v7: intptr, v8: uintptr): void {\n      t.a = v1;\n      t.b = v2;\n      t.c = v3;\n      t.d = v4;\n      t.e = v5;\n      t.f = v6;\n      t.g = r;\n      t.h = v7;\n      t.i = v8;\n      t.a = t.a;\n      t.b = t.b;\n      t.c = t.c;\n      t.d = t.d;\n      t.e = t.e;\n      t.f = t.f;\n      t.g = t.g;\n      t.h = t.h;\n      t.i = t.i;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
     }
@@ -932,11 +939,11 @@ pub static Torque_ClassDefinition_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_Torque_ClassDefinition_Test_test_info_() {
     *Torque_ClassDefinition_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ea6d_2ea6d);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassDefinition".as_ptr(),
@@ -946,7 +953,7 @@ pub unsafe fn start_Torque_ClassDefinition_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1019,8 +1026,8 @@ pub static Torque_TypeDeclarationOrder_Test_VTABLE: rt::Const<(rt::VTable<Torque
 impl Torque_TypeDeclarationOrder_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n    type Baztype = Foo | FooType;\n\n    @abstract\n    extern class Foo extends HeapObject {\n      fooField: FooType;\n    }\n\n    extern class Bar extends Foo {\n      barField: Bartype;\n      bazfield: Baztype;\n    }\n\n    type Bartype = FooType;\n\n    type FooType = Smi | Bar;\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"\n    type Baztype = Foo | FooType;\n\n    @abstract\n    extern class Foo extends HeapObject {\n      fooField: FooType;\n    }\n\n    extern class Bar extends Foo {\n      barField: Bartype;\n      bazfield: Baztype;\n    }\n\n    type Bartype = FooType;\n\n    type FooType = Smi | Bar;\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
     }
@@ -1036,11 +1043,11 @@ pub static Torque_TypeDeclarationOrder_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_Torque_TypeDeclarationOrder_Test_test_info_() {
     *Torque_TypeDeclarationOrder_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2cd6);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeDeclarationOrder".as_ptr(),
@@ -1050,7 +1057,7 @@ pub unsafe fn start_Torque_TypeDeclarationOrder_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1129,14 +1136,14 @@ impl Torque_ConditionalFields_Test {
         // This class should throw alignment errors if @if decorators aren't
         // working.
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n  extern class PreprocessingTest extends HeapObject {\n    @if(FALSE_FOR_TESTING) a: int8;\n    @if(TRUE_FOR_TESTING) a: int16;\n    b: int16;\n    d: int32;\n    @ifnot(TRUE_FOR_TESTING) e: int8;\n    @ifnot(FALSE_FOR_TESTING) f: int16;\n    g: int16;\n    h: int32;\n  }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"\n  extern class PreprocessingTest extends HeapObject {\n    @if(FALSE_FOR_TESTING) a: int8;\n    @if(TRUE_FOR_TESTING) a: int16;\n    b: int16;\n    d: int32;\n    @ifnot(TRUE_FOR_TESTING) e: int8;\n    @ifnot(FALSE_FOR_TESTING) f: int16;\n    g: int16;\n    h: int32;\n  }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_3, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(t_2.p(), c"\n  extern class PreprocessingTest extends HeapObject {\n    @if(TRUE_FOR_TESTING) a: int8;\n    @if(FALSE_FOR_TESTING) a: int16;\n    b: int16;\n    d: int32;\n    @ifnot(FALSE_FOR_TESTING) e: int8;\n    @ifnot(TRUE_FOR_TESTING) f: int16;\n    g: int16;\n    h: int32;\n  }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), c"\n  extern class PreprocessingTest extends HeapObject {\n    @if(TRUE_FOR_TESTING) a: int8;\n    @if(FALSE_FOR_TESTING) a: int16;\n    b: int16;\n    d: int32;\n    @ifnot(FALSE_FOR_TESTING) e: int8;\n    @ifnot(TRUE_FOR_TESTING) f: int16;\n    g: int16;\n    h: int32;\n  }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_2.live(), {
                 HasSubstr::<8>(t_3.p(), c"aligned".as_ptr() as *const [i8; 8]);
                 t_3.live()
@@ -1158,11 +1165,11 @@ pub static Torque_ConditionalFields_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_Torque_ConditionalFields_Test_test_info_() {
     *Torque_ConditionalFields_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5bb3);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConditionalFields".as_ptr(),
@@ -1172,7 +1179,7 @@ pub unsafe fn start_Torque_ConditionalFields_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1246,9 +1253,9 @@ pub static Torque_ConstexprLetBindingDoesNotCrash_Test_VTABLE: rt::Const<(
 impl Torque_ConstexprLetBindingDoesNotCrash_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 c"@export macro FooBar(): void { let foo = 0; check(foo >= 0); }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -1274,11 +1281,11 @@ pub static Torque_ConstexprLetBindingDoesNotCrash_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_Torque_ConstexprLetBindingDoesNotCrash_Test_test_info_() {
     *Torque_ConstexprLetBindingDoesNotCrash_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fc54);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstexprLetBindingDoesNotCrash".as_ptr(),
@@ -1288,7 +1295,7 @@ pub unsafe fn start_Torque_ConstexprLetBindingDoesNotCrash_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1363,9 +1370,9 @@ pub static Torque_FailedImplicitCastFromConstexprDoesNotCrash_Test_VTABLE: rt::C
 impl Torque_FailedImplicitCastFromConstexprDoesNotCrash_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(t_1.p(), c"\n    extern enum SomeEnum {\n      kValue,\n      ...\n    }\n    macro Foo(): void {\n      Bar(SomeEnum::kValue);\n    }\n    macro Bar<T: type>(value: T): void {}\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"\n    extern enum SomeEnum {\n      kValue,\n      ...\n    }\n    macro Foo(): void {\n      Bar(SomeEnum::kValue);\n    }\n    macro Bar<T: type>(value: T): void {}\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
                 HasSubstr::<65>(
                     t_2.p(),
@@ -1389,11 +1396,11 @@ pub static Torque_FailedImplicitCastFromConstexprDoesNotCrash_Test_test_info_: r
 
 pub unsafe fn start_Torque_FailedImplicitCastFromConstexprDoesNotCrash_Test_test_info_() {
     *Torque_FailedImplicitCastFromConstexprDoesNotCrash_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3ec0);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FailedImplicitCastFromConstexprDoesNotCrash".as_ptr(),
@@ -1403,7 +1410,7 @@ pub unsafe fn start_Torque_FailedImplicitCastFromConstexprDoesNotCrash_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1478,9 +1485,9 @@ pub static Torque_DoubleUnderScorePrefixIllegalForIdentifiers_Test_VTABLE: rt::C
 impl Torque_DoubleUnderScorePrefixIllegalForIdentifiers_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 c"\n    @export macro Foo(): void {\n      let __x;\n    }\n  ".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -1505,11 +1512,11 @@ pub static Torque_DoubleUnderScorePrefixIllegalForIdentifiers_Test_test_info_: r
 
 pub unsafe fn start_Torque_DoubleUnderScorePrefixIllegalForIdentifiers_Test_test_info_() {
     *Torque_DoubleUnderScorePrefixIllegalForIdentifiers_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dde7);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoubleUnderScorePrefixIllegalForIdentifiers".as_ptr(),
@@ -1519,7 +1526,7 @@ pub unsafe fn start_Torque_DoubleUnderScorePrefixIllegalForIdentifiers_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1592,9 +1599,9 @@ pub static Torque_UnusedLetBindingLintError_Test_VTABLE: rt::Const<(
 impl Torque_UnusedLetBindingLintError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 c"\n    @export macro Foo(y: Smi): void {\n      let x: Smi = y;\n    }\n  ".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -1617,11 +1624,11 @@ pub static Torque_UnusedLetBindingLintError_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_Torque_UnusedLetBindingLintError_Test_test_info_() {
     *Torque_UnusedLetBindingLintError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f03c);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnusedLetBindingLintError".as_ptr(),
@@ -1631,7 +1638,7 @@ pub unsafe fn start_Torque_UnusedLetBindingLintError_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1707,8 +1714,8 @@ pub static Torque_UnderscorePrefixSilencesUnusedWarning_Test_VTABLE: rt::Const<(
 impl Torque_UnderscorePrefixSilencesUnusedWarning_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 c"\n    @export macro Foo(y: Smi): void {\n      let _x: Smi = y;\n    }\n  ".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -1729,11 +1736,11 @@ pub static Torque_UnderscorePrefixSilencesUnusedWarning_Test_test_info_: rt::Lat
 
 pub unsafe fn start_Torque_UnderscorePrefixSilencesUnusedWarning_Test_test_info_() {
     *Torque_UnderscorePrefixSilencesUnusedWarning_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f5e1);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnderscorePrefixSilencesUnusedWarning".as_ptr(),
@@ -1743,7 +1750,7 @@ pub unsafe fn start_Torque_UnderscorePrefixSilencesUnusedWarning_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1821,9 +1828,9 @@ pub static Torque_UsingUnderscorePrefixedIdentifierError_Test_VTABLE: rt::Const<
 impl Torque_UsingUnderscorePrefixedIdentifierError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 c"\n    @export macro Foo(y: Smi): void {\n      let _x: Smi = y;\n      check(_x == y);\n    }\n  "
                     .as_ptr(),
@@ -1851,11 +1858,11 @@ pub static Torque_UsingUnderscorePrefixedIdentifierError_Test_test_info_: rt::La
 
 pub unsafe fn start_Torque_UsingUnderscorePrefixedIdentifierError_Test_test_info_() {
     *Torque_UsingUnderscorePrefixedIdentifierError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bd7f);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UsingUnderscorePrefixedIdentifierError".as_ptr(),
@@ -1865,7 +1872,7 @@ pub unsafe fn start_Torque_UsingUnderscorePrefixedIdentifierError_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1938,9 +1945,9 @@ pub static Torque_UnusedArgumentLintError_Test_VTABLE: rt::Const<(
 impl Torque_UnusedArgumentLintError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 c"\n    @export macro Foo(x: Smi): void {}\n  ".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -1963,11 +1970,11 @@ pub static Torque_UnusedArgumentLintError_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_Torque_UnusedArgumentLintError_Test_test_info_() {
     *Torque_UnusedArgumentLintError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1a82_01a82);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnusedArgumentLintError".as_ptr(),
@@ -1977,7 +1984,7 @@ pub unsafe fn start_Torque_UnusedArgumentLintError_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2054,8 +2061,8 @@ pub static Torque_UsingUnderscorePrefixedArgumentSilencesWarning_Test_VTABLE: rt
 impl Torque_UsingUnderscorePrefixedArgumentSilencesWarning_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 c"\n    @export macro Foo(_y: Smi): void {}\n  ".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -2077,11 +2084,11 @@ pub static Torque_UsingUnderscorePrefixedArgumentSilencesWarning_Test_test_info_
 
 pub unsafe fn start_Torque_UsingUnderscorePrefixedArgumentSilencesWarning_Test_test_info_() {
     *Torque_UsingUnderscorePrefixedArgumentSilencesWarning_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7b42);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UsingUnderscorePrefixedArgumentSilencesWarning".as_ptr(),
@@ -2091,7 +2098,7 @@ pub unsafe fn start_Torque_UsingUnderscorePrefixedArgumentSilencesWarning_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2165,9 +2172,9 @@ pub static Torque_UnusedLabelLintError_Test_VTABLE: rt::Const<(rt::VTable<Torque
 impl Torque_UnusedLabelLintError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 c"\n    @export macro Foo(): void labels Bar {}\n  ".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -2190,11 +2197,11 @@ pub static Torque_UnusedLabelLintError_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_Torque_UnusedLabelLintError_Test_test_info_() {
     *Torque_UnusedLabelLintError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_080a);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnusedLabelLintError".as_ptr(),
@@ -2204,7 +2211,7 @@ pub unsafe fn start_Torque_UnusedLabelLintError_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2280,8 +2287,8 @@ pub static Torque_UsingUnderScorePrefixLabelSilencesWarning_Test_VTABLE: rt::Con
 impl Torque_UsingUnderScorePrefixLabelSilencesWarning_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 c"\n    @export macro Foo(): void labels _Bar {}\n  ".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -2303,11 +2310,11 @@ pub static Torque_UsingUnderScorePrefixLabelSilencesWarning_Test_test_info_: rt:
 
 pub unsafe fn start_Torque_UsingUnderScorePrefixLabelSilencesWarning_Test_test_info_() {
     *Torque_UsingUnderScorePrefixLabelSilencesWarning_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_dc0a_3dc0a);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UsingUnderScorePrefixLabelSilencesWarning".as_ptr(),
@@ -2317,7 +2324,7 @@ pub unsafe fn start_Torque_UsingUnderScorePrefixLabelSilencesWarning_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2391,8 +2398,8 @@ pub static Torque_NoUnusedWarningForImplicitArguments_Test_VTABLE: rt::Const<(
 impl Torque_NoUnusedWarningForImplicitArguments_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 c"\n    @export macro Foo(implicit c: Context, r: JSReceiver)(): void {}\n  ".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -2413,11 +2420,11 @@ pub static Torque_NoUnusedWarningForImplicitArguments_Test_test_info_: rt::Late<
 
 pub unsafe fn start_Torque_NoUnusedWarningForImplicitArguments_Test_test_info_() {
     *Torque_NoUnusedWarningForImplicitArguments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bed0);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoUnusedWarningForImplicitArguments".as_ptr(),
@@ -2427,7 +2434,7 @@ pub unsafe fn start_Torque_NoUnusedWarningForImplicitArguments_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2502,8 +2509,8 @@ pub static Torque_NoUnusedWarningForVariablesOnlyUsedInDchecks_Test_VTABLE: rt::
 impl Torque_NoUnusedWarningForVariablesOnlyUsedInDchecks_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 c"\n    @export macro Foo(x: bool): void {\n      dcheck(x);\n    }\n  ".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -2525,11 +2532,11 @@ pub static Torque_NoUnusedWarningForVariablesOnlyUsedInDchecks_Test_test_info_: 
 
 pub unsafe fn start_Torque_NoUnusedWarningForVariablesOnlyUsedInDchecks_Test_test_info_() {
     *Torque_NoUnusedWarningForVariablesOnlyUsedInDchecks_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e9fd);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoUnusedWarningForVariablesOnlyUsedInDchecks".as_ptr(),
@@ -2539,7 +2546,7 @@ pub unsafe fn start_Torque_NoUnusedWarningForVariablesOnlyUsedInDchecks_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2616,9 +2623,9 @@ pub static Torque_ImportNonExistentFile_Test_VTABLE: rt::Const<
 impl Torque_ImportNonExistentFile_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(t_1.p(), c"import \"foo/bar.tq\"".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"import \"foo/bar.tq\"".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
                 HasSubstr::<29>(t_2.p(), c"File 'foo/bar.tq' not found.".as_ptr() as *const [i8; 29]);
                 t_2.live()
@@ -2640,11 +2647,11 @@ pub static Torque_ImportNonExistentFile_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_Torque_ImportNonExistentFile_Test_test_info_() {
     *Torque_ImportNonExistentFile_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_83fb);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportNonExistentFile".as_ptr(),
@@ -2654,7 +2661,7 @@ pub unsafe fn start_Torque_ImportNonExistentFile_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2728,9 +2735,9 @@ pub static Torque_LetShouldBeConstLintError_Test_VTABLE: rt::Const<(
 impl Torque_LetShouldBeConstLintError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 c"\n    @export macro Foo(y: Smi): Smi {\n      let x: Smi = y;\n      return x;\n    }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -2753,11 +2760,11 @@ pub static Torque_LetShouldBeConstLintError_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_Torque_LetShouldBeConstLintError_Test_test_info_() {
     *Torque_LetShouldBeConstLintError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ec38);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LetShouldBeConstLintError".as_ptr(),
@@ -2767,7 +2774,7 @@ pub unsafe fn start_Torque_LetShouldBeConstLintError_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2843,8 +2850,8 @@ pub static Torque_LetShouldBeConstIsSkippedForStructs_Test_VTABLE: rt::Const<(
 impl Torque_LetShouldBeConstIsSkippedForStructs_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n    struct Foo{ a: Smi; }\n    @export macro Bar(x: Smi): Foo {\n      let foo = Foo{a: x};\n      return foo;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"\n    struct Foo{ a: Smi; }\n    @export macro Bar(x: Smi): Foo {\n      let foo = Foo{a: x};\n      return foo;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
     }
@@ -2861,11 +2868,11 @@ pub static Torque_LetShouldBeConstIsSkippedForStructs_Test_test_info_: rt::Late<
 
 pub unsafe fn start_Torque_LetShouldBeConstIsSkippedForStructs_Test_test_info_() {
     *Torque_LetShouldBeConstIsSkippedForStructs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ccc7);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LetShouldBeConstIsSkippedForStructs".as_ptr(),
@@ -2875,7 +2882,7 @@ pub unsafe fn start_Torque_LetShouldBeConstIsSkippedForStructs_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2951,23 +2958,23 @@ pub static Torque_GenericAbstractType_Test_VTABLE: rt::Const<(rt::VTable<Torque_
 impl Torque_GenericAbstractType_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n    type Foo<T: type> extends HeapObject;\n    extern macro F1(HeapObject): void;\n    macro F2<T: type>(x: Foo<T>): void {\n      F1(x);\n    }\n    @export\n    macro F3(a: Foo<Smi>, b: Foo<HeapObject>): void {\n      F2(a);\n      F2(b);\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"\n    type Foo<T: type> extends HeapObject;\n    extern macro F1(HeapObject): void;\n    macro F2<T: type>(x: Foo<T>): void {\n      F1(x);\n    }\n    @export\n    macro F3(a: Foo<Smi>, b: Foo<HeapObject>): void {\n      F2(a);\n      F2(b);\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_3, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(t_2.p(), c"\n    type Foo<T: type> extends HeapObject;\n    macro F1<T: type>(x: Foo<T>): void {}\n    @export\n    macro F2(a: Foo<Smi>): void {\n      F1<HeapObject>(a);\n    }".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), c"\n    type Foo<T: type> extends HeapObject;\n    macro F1<T: type>(x: Foo<T>): void {}\n    @export\n    macro F2(a: Foo<Smi>): void {\n      F1<HeapObject>(a);\n    }".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_2.live(), {
                 HasSubstr::<30>(t_3.p(), c"cannot find suitable callable".as_ptr() as *const [i8; 30]);
                 t_3.live()
             });
         }
         {
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             rt::temp!(t_5, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(t_4.p(), c"\n    type Foo<T: type> extends HeapObject;\n    extern macro F1(Foo<HeapObject>): void;\n    @export\n    macro F2(a: Foo<Smi>): void {\n      F1(a);\n    }".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), c"\n    type Foo<T: type> extends HeapObject;\n    extern macro F1(Foo<HeapObject>): void;\n    @export\n    macro F2(a: Foo<Smi>): void {\n      F1(a);\n    }".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_4.live(), {
                 HasSubstr::<30>(t_5.p(), c"cannot find suitable callable".as_ptr() as *const [i8; 30]);
                 t_5.live()
@@ -2989,11 +2996,11 @@ pub static Torque_GenericAbstractType_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_Torque_GenericAbstractType_Test_test_info_() {
     *Torque_GenericAbstractType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6cbb);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GenericAbstractType".as_ptr(),
@@ -3003,7 +3010,7 @@ pub unsafe fn start_Torque_GenericAbstractType_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3077,20 +3084,20 @@ pub static Torque_SpecializationRequesters_Test_VTABLE: rt::Const<(
 impl Torque_SpecializationRequesters_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_7, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
             rt::temp!(t_3, [pair_3bd7; 3]);
             rt::temp!(t_2, vector_542c);
-            string::ctor_0(t_1.p(), c"\n    macro A<T: type extends HeapObject>(): void {}\n    macro B<T: type>(): void {\n      A<T>();\n    }\n    macro C<T: type>(): void {\n      B<T>();\n    }\n    macro D(): void {\n      C<Smi>();\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"\n    macro A<T: type extends HeapObject>(): void {}\n    macro B<T: type>(): void {\n      A<T>();\n    }\n    macro C<T: type>(): void {\n      B<T>();\n    }\n    macro D(): void {\n      C<Smi>();\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string(t_1.live(), {
                 vector_542c::ctor_initializer_list_7ed4(
                     t_2.p(),
                     initializer_list::<pair_3bd7> {
                         __begin_: {
                             let a_4 = t_3.p() as *mut pair_3bd7;
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_5.p(),
                                 c"cannot find suitable callable".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3099,7 +3106,7 @@ impl Torque_SpecializationRequesters_Test {
                             SubstrTester(
                                 a_4.add(1),
                                 {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_6.p(),
                                         c"Note: in specialization B<Smi> requested here".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
@@ -3112,7 +3119,7 @@ impl Torque_SpecializationRequesters_Test {
                             SubstrTester(
                                 a_4.add(2),
                                 {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_7.p(),
                                         c"Note: in specialization C<Smi> requested here".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
@@ -3131,20 +3138,20 @@ impl Torque_SpecializationRequesters_Test {
             });
         }
         {
-            rt::temp!(t_8, string);
-            rt::temp!(t_12, string);
-            rt::temp!(t_13, string);
-            rt::temp!(t_14, string);
+            rt::temp!(t_8, basic_string<i8>);
+            rt::temp!(t_12, basic_string<i8>);
+            rt::temp!(t_13, basic_string<i8>);
+            rt::temp!(t_14, basic_string<i8>);
             rt::temp!(t_10, [pair_3bd7; 3]);
             rt::temp!(t_9, vector_542c);
-            string::ctor_0(t_8.p(), c"\n    extern macro RetVal(): Object;\n    builtin A<T: type extends HeapObject>(implicit context: Context)(): Object {\n      return RetVal();\n    }\n    builtin B<T: type>(implicit context: Context)(): Object {\n      return A<T>();\n    }\n    builtin C<T: type>(implicit context: Context)(): Object {\n      return B<T>();\n    }\n    builtin D(implicit context: Context)(): Object {\n      return C<Smi>();\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_8.p(), c"\n    extern macro RetVal(): Object;\n    builtin A<T: type extends HeapObject>(implicit context: Context)(): Object {\n      return RetVal();\n    }\n    builtin B<T: type>(implicit context: Context)(): Object {\n      return A<T>();\n    }\n    builtin C<T: type>(implicit context: Context)(): Object {\n      return B<T>();\n    }\n    builtin D(implicit context: Context)(): Object {\n      return C<Smi>();\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string(t_8.live(), {
                 vector_542c::ctor_initializer_list_7ed4(
                     t_9.p(),
                     initializer_list::<pair_3bd7> {
                         __begin_: {
                             let a_11 = t_10.p() as *mut pair_3bd7;
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_12.p(),
                                 c"cannot find suitable callable".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3153,7 +3160,7 @@ impl Torque_SpecializationRequesters_Test {
                             SubstrTester(
                                 a_11.add(1),
                                 {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_13.p(),
                                         c"Note: in specialization B<Smi> requested here".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
@@ -3166,7 +3173,7 @@ impl Torque_SpecializationRequesters_Test {
                             SubstrTester(
                                 a_11.add(2),
                                 {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_14.p(),
                                         c"Note: in specialization C<Smi> requested here".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
@@ -3185,20 +3192,20 @@ impl Torque_SpecializationRequesters_Test {
             });
         }
         {
-            rt::temp!(t_15, string);
-            rt::temp!(t_19, string);
-            rt::temp!(t_20, string);
-            rt::temp!(t_21, string);
+            rt::temp!(t_15, basic_string<i8>);
+            rt::temp!(t_19, basic_string<i8>);
+            rt::temp!(t_20, basic_string<i8>);
+            rt::temp!(t_21, basic_string<i8>);
             rt::temp!(t_17, [pair_3bd7; 3]);
             rt::temp!(t_16, vector_542c);
-            string::ctor_0(t_15.p(), c"\n    struct A<T: type extends HeapObject> {}\n    struct B<T: type> {\n      a: A<T>;\n    }\n    struct C<T: type> {\n      b: B<T>;\n    }\n    struct D {\n      c: C<Smi>;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_15.p(), c"\n    struct A<T: type extends HeapObject> {}\n    struct B<T: type> {\n      a: A<T>;\n    }\n    struct C<T: type> {\n      b: B<T>;\n    }\n    struct D {\n      c: C<Smi>;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string(t_15.live(), {
                 vector_542c::ctor_initializer_list_7ed4(
                     t_16.p(),
                     initializer_list::<pair_3bd7> {
                         __begin_: {
                             let a_18 = t_17.p() as *mut pair_3bd7;
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_19.p(),
                                 c"Could not instantiate generic".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3207,7 +3214,7 @@ impl Torque_SpecializationRequesters_Test {
                             SubstrTester(
                                 a_18.add(1),
                                 {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_20.p(),
                                         c"Note: in specialization B<Smi> requested here".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
@@ -3220,7 +3227,7 @@ impl Torque_SpecializationRequesters_Test {
                             SubstrTester(
                                 a_18.add(2),
                                 {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_21.p(),
                                         c"Note: in specialization C<Smi> requested here".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
@@ -3239,20 +3246,20 @@ impl Torque_SpecializationRequesters_Test {
             });
         }
         {
-            rt::temp!(t_22, string);
-            rt::temp!(t_26, string);
-            rt::temp!(t_27, string);
-            rt::temp!(t_28, string);
+            rt::temp!(t_22, basic_string<i8>);
+            rt::temp!(t_26, basic_string<i8>);
+            rt::temp!(t_27, basic_string<i8>);
+            rt::temp!(t_28, basic_string<i8>);
             rt::temp!(t_24, [pair_3bd7; 3]);
             rt::temp!(t_23, vector_542c);
-            string::ctor_0(t_22.p(), c"\n    macro A<T: type extends HeapObject>(): void {}\n    macro B<T: type>(): void {\n      A<T>();\n    }\n    struct C<T: type> {\n      macro Method(): void {\n        B<T>();\n      }\n    }\n    macro D(_b: C<Smi>): void {}\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_22.p(), c"\n    macro A<T: type extends HeapObject>(): void {}\n    macro B<T: type>(): void {\n      A<T>();\n    }\n    struct C<T: type> {\n      macro Method(): void {\n        B<T>();\n      }\n    }\n    macro D(_b: C<Smi>): void {}\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string(t_22.live(), {
                 vector_542c::ctor_initializer_list_7ed4(
                     t_23.p(),
                     initializer_list::<pair_3bd7> {
                         __begin_: {
                             let a_25 = t_24.p() as *mut pair_3bd7;
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_26.p(),
                                 c"cannot find suitable callable".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3261,7 +3268,7 @@ impl Torque_SpecializationRequesters_Test {
                             SubstrTester(
                                 a_25.add(1),
                                 {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_27.p(),
                                         c"Note: in specialization B<Smi> requested here".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
@@ -3274,7 +3281,7 @@ impl Torque_SpecializationRequesters_Test {
                             SubstrTester(
                                 a_25.add(2),
                                 {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_28.p(),
                                         c"Note: in specialization C<Smi> requested here".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
@@ -3305,11 +3312,11 @@ pub static Torque_SpecializationRequesters_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_Torque_SpecializationRequesters_Test_test_info_() {
     *Torque_SpecializationRequesters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f3e2);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpecializationRequesters".as_ptr(),
@@ -3319,7 +3326,7 @@ pub unsafe fn start_Torque_SpecializationRequesters_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3393,14 +3400,18 @@ pub static Torque_Enums_Test_VTABLE: rt::Const<(rt::VTable<Torque_Enums_Test_vta
 impl Torque_Enums_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n    extern enum MyEnum {\n      kValue0,\n      kValue1,\n      @sameEnumValueAs(kValue0) kValue2,\n      kValue3\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"\n    extern enum MyEnum {\n      kValue0,\n      kValue1,\n      @sameEnumValueAs(kValue0) kValue2,\n      kValue3\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_3, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(t_2.p(), c"\n    extern enum MyEmptyEnum {\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                t_2.p(),
+                c"\n    extern enum MyEmptyEnum {\n    }\n  ".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_2.live(), {
                 HasSubstr::<21>(t_3.p(), c"unexpected token \"}\"".as_ptr() as *const [i8; 21]);
                 t_3.live()
@@ -3419,11 +3430,11 @@ pub static Torque_Enums_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zer
 
 pub unsafe fn start_Torque_Enums_Test_test_info_() {
     *Torque_Enums_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f21c);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Enums".as_ptr(),
@@ -3433,7 +3444,7 @@ pub unsafe fn start_Torque_Enums_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3505,18 +3516,18 @@ pub static Torque_EnumInTypeswitch_Test_VTABLE: rt::Const<(rt::VTable<Torque_Enu
 impl Torque_EnumInTypeswitch_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n    extern enum MyEnum extends Smi {\n      kA,\n      kB,\n      kC\n    }\n\n    @export\n    macro Test(implicit context: Context)(v : MyEnum): Smi {\n      typeswitch(v) {\n        case (MyEnum::kA | MyEnum::kB): {\n          return 1;\n        }\n        case (MyEnum::kC): {\n          return 2;\n        }\n      }\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"\n    extern enum MyEnum extends Smi {\n      kA,\n      kB,\n      kC\n    }\n\n    @export\n    macro Test(implicit context: Context)(v : MyEnum): Smi {\n      typeswitch(v) {\n        case (MyEnum::kA | MyEnum::kB): {\n          return 1;\n        }\n        case (MyEnum::kC): {\n          return 2;\n        }\n      }\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
         {
-            rt::temp!(t_2, string);
-            string::ctor_0(t_2.p(), c"\n    extern enum MyEnum extends Smi {\n      kA,\n      kB,\n      kC,\n      ...\n    }\n\n    @export\n    macro Test(implicit context: Context)(v : MyEnum): Smi {\n      typeswitch(v) {\n         case (MyEnum::kC): {\n          return 2;\n        }\n        case (MyEnum::kA | MyEnum::kB): {\n          return 1;\n        }\n       case (MyEnum): {\n          return 0;\n        }\n      }\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_2.p(), c"\n    extern enum MyEnum extends Smi {\n      kA,\n      kB,\n      kC,\n      ...\n    }\n\n    @export\n    macro Test(implicit context: Context)(v : MyEnum): Smi {\n      typeswitch(v) {\n         case (MyEnum::kC): {\n          return 2;\n        }\n        case (MyEnum::kA | MyEnum::kB): {\n          return 1;\n        }\n       case (MyEnum): {\n          return 0;\n        }\n      }\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_2.live());
         }
         {
-            rt::temp!(t_3, string);
-            string::ctor_0(t_3.p(), c"\n  extern enum MyEnum extends Smi {\n    kA,\n    kB,\n    kC,\n    ...\n  }\n\n  @export\n  macro Test(implicit context: Context)(b: bool): Smi {\n    return b ? MyEnum::kB : MyEnum::kA;\n  }\n".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_3, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_3.p(), c"\n  extern enum MyEnum extends Smi {\n    kA,\n    kB,\n    kC,\n    ...\n  }\n\n  @export\n  macro Test(implicit context: Context)(b: bool): Smi {\n    return b ? MyEnum::kB : MyEnum::kA;\n  }\n".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_3.live());
         }
     }
@@ -3532,11 +3543,11 @@ pub static Torque_EnumInTypeswitch_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_Torque_EnumInTypeswitch_Test_test_info_() {
     *Torque_EnumInTypeswitch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7afc);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EnumInTypeswitch".as_ptr(),
@@ -3546,7 +3557,7 @@ pub unsafe fn start_Torque_EnumInTypeswitch_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3619,8 +3630,8 @@ pub static Torque_EnumTypeAnnotations_Test_VTABLE: rt::Const<(rt::VTable<Torque_
 impl Torque_EnumTypeAnnotations_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n    type Type1 extends intptr;\n    type Type2 extends intptr;\n    extern enum MyEnum extends intptr {\n      kValue1: Type1,\n      kValue2: Type2,\n      kValue3\n    }\n    @export macro Foo(): void {\n      const _a: Type1 = MyEnum::kValue1;\n      const _b: Type2 = MyEnum::kValue2;\n      const _c: intptr = MyEnum::kValue3;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"\n    type Type1 extends intptr;\n    type Type2 extends intptr;\n    extern enum MyEnum extends intptr {\n      kValue1: Type1,\n      kValue2: Type2,\n      kValue3\n    }\n    @export macro Foo(): void {\n      const _a: Type1 = MyEnum::kValue1;\n      const _b: Type2 = MyEnum::kValue2;\n      const _c: intptr = MyEnum::kValue3;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
     }
@@ -3636,11 +3647,11 @@ pub static Torque_EnumTypeAnnotations_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_Torque_EnumTypeAnnotations_Test_test_info_() {
     *Torque_EnumTypeAnnotations_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2622);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EnumTypeAnnotations".as_ptr(),
@@ -3650,7 +3661,7 @@ pub unsafe fn start_Torque_EnumTypeAnnotations_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3723,37 +3734,37 @@ pub static Torque_ConstClassFields_Test_VTABLE: rt::Const<(rt::VTable<Torque_Con
 impl Torque_ConstClassFields_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n    class Foo extends HeapObject {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      const _x: int32 = o.x;\n      o.y = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"\n    class Foo extends HeapObject {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      const _x: int32 = o.x;\n      o.y = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_3, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(t_2.p(), c"\n    class Foo extends HeapObject {\n      const x: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      o.x = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), c"\n    class Foo extends HeapObject {\n      const x: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      o.x = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_2.live(), {
                 HasSubstr::<29>(t_3.p(), c"cannot assign to const value".as_ptr() as *const [i8; 29]);
                 t_3.live()
             });
         }
         {
-            rt::temp!(t_4, string);
-            string::ctor_0(t_4.p(), c"\n    class Foo extends HeapObject {\n      s: Bar;\n    }\n    struct Bar {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      const _x: int32 = o.s.x;\n      // Assigning a struct as a value is OK, even when the struct contains\n      // const fields.\n      o.s = Bar{x: n, y: n};\n      o.s.y = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_4, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_4.p(), c"\n    class Foo extends HeapObject {\n      s: Bar;\n    }\n    struct Bar {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      const _x: int32 = o.s.x;\n      // Assigning a struct as a value is OK, even when the struct contains\n      // const fields.\n      o.s = Bar{x: n, y: n};\n      o.s.y = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_4.live());
         }
         {
-            rt::temp!(t_5, string);
+            rt::temp!(t_5, basic_string<i8>);
             rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(t_5.p(), c"\n    class Foo extends HeapObject {\n      const s: Bar;\n    }\n    struct Bar {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      o.s.y = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_5.p(), c"\n    class Foo extends HeapObject {\n      const s: Bar;\n    }\n    struct Bar {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      o.s.y = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_5.live(), {
                 HasSubstr::<29>(t_6.p(), c"cannot assign to const value".as_ptr() as *const [i8; 29]);
                 t_6.live()
             });
         }
         {
-            rt::temp!(t_7, string);
+            rt::temp!(t_7, basic_string<i8>);
             rt::temp!(t_8, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(t_7.p(), c"\n    class Foo extends HeapObject {\n      s: Bar;\n    }\n    struct Bar {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      o.s.x = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_7.p(), c"\n    class Foo extends HeapObject {\n      s: Bar;\n    }\n    struct Bar {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      o.s.x = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_7.live(), {
                 HasSubstr::<29>(t_8.p(), c"cannot assign to const value".as_ptr() as *const [i8; 29]);
                 t_8.live()
@@ -3772,11 +3783,11 @@ pub static Torque_ConstClassFields_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_Torque_ConstClassFields_Test_test_info_() {
     *Torque_ConstClassFields_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a2da);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstClassFields".as_ptr(),
@@ -3786,7 +3797,7 @@ pub unsafe fn start_Torque_ConstClassFields_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3859,14 +3870,14 @@ pub static Torque_References_Test_VTABLE: rt::Const<(rt::VTable<Torque_Reference
 impl Torque_References_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n    class Foo extends HeapObject {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      const constRefX: const &int32 = &o.x;\n      const refY: &int32 = &o.y;\n      const constRefY: const &int32 = refY;\n      const _x: int32 = *constRefX;\n      const _y1: int32 = *refY;\n      const _y2: int32 = *constRefY;\n      *refY = n;\n      let r: const &int32 = constRefX;\n      r = constRefY;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"\n    class Foo extends HeapObject {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      const constRefX: const &int32 = &o.x;\n      const refY: &int32 = &o.y;\n      const constRefY: const &int32 = refY;\n      const _x: int32 = *constRefX;\n      const _y1: int32 = *refY;\n      const _y2: int32 = *constRefY;\n      *refY = n;\n      let r: const &int32 = constRefX;\n      r = constRefY;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_3, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(t_2.p(), c"\n    class Foo extends HeapObject {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo): void {\n      const _refX: &int32 = &o.x;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), c"\n    class Foo extends HeapObject {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo): void {\n      const _refX: &int32 = &o.x;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_2.live(), {
                 HasSubstr::<69>(
                     t_3.p(),
@@ -3876,9 +3887,9 @@ impl Torque_References_Test {
             });
         }
         {
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             rt::temp!(t_5, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(t_4.p(), c"\n    class Foo extends HeapObject {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      const constRefX: const &int32 = &o.x;\n      *constRefX = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), c"\n    class Foo extends HeapObject {\n      const x: int32;\n      y: int32;\n    }\n\n    @export\n    macro Test(implicit context: Context)(o: Foo, n: int32): void {\n      const constRefX: const &int32 = &o.x;\n      *constRefX = n;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_4.live(), {
                 HasSubstr::<29>(t_5.p(), c"cannot assign to const value".as_ptr() as *const [i8; 29]);
                 t_5.live()
@@ -3897,11 +3908,11 @@ pub static Torque_References_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late
 
 pub unsafe fn start_Torque_References_Test_test_info_() {
     *Torque_References_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0306);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"References".as_ptr(),
@@ -3911,7 +3922,7 @@ pub unsafe fn start_Torque_References_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3984,9 +3995,9 @@ pub static Torque_CatchFirstHandler_Test_VTABLE: rt::Const<(rt::VTable<Torque_Ca
 impl Torque_CatchFirstHandler_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(t_1.p(), c"\n    @export\n    macro Test(): void {\n      try {\n      } label Foo {\n      } catch (_e, _m) {}\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"\n    @export\n    macro Test(): void {\n      try {\n      } label Foo {\n      } catch (_e, _m) {}\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
                 HasSubstr::<63>(
                     t_2.p(),
@@ -4008,11 +4019,11 @@ pub static Torque_CatchFirstHandler_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_Torque_CatchFirstHandler_Test_test_info_() {
     *Torque_CatchFirstHandler_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fe84_5fe84);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CatchFirstHandler".as_ptr(),
@@ -4022,7 +4033,7 @@ pub unsafe fn start_Torque_CatchFirstHandler_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4095,13 +4106,13 @@ pub static Torque_OverlappingBitFieldInitializers_Test_VTABLE: rt::Const<(
 
 impl Torque_OverlappingBitFieldInitializers_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(source, string);
-        string::ctor_0(source, c"\n    extern macro Unsigned(int32): uint32;\n    bitfield struct S extends uint32 {\n      a: uint32: 3 bit;\n      b: uint32: 3 bit at 2;\n    }\n    @export\n    macro Test(a: uint32, b: uint32): S {\n      return S{a: a, b: b};\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(source, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(source, c"\n    extern macro Unsigned(int32): uint32;\n    bitfield struct S extends uint32 {\n      a: uint32: 3 bit;\n      b: uint32: 3 bit at 2;\n    }\n    @export\n    macro Test(a: uint32, b: uint32): S {\n      return S{a: a, b: b};\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
         let _source = rt::guard(source);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::__Cr_ctor_string_ref_366d5(t_1.p(), source);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), source);
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
                 HasSubstr::<36>(t_2.p(), c"Overlapping bitfield initializer: b".as_ptr() as *const [i8; 36]);
                 t_2.live()
@@ -4120,11 +4131,11 @@ pub static Torque_OverlappingBitFieldInitializers_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_Torque_OverlappingBitFieldInitializers_Test_test_info_() {
     *Torque_OverlappingBitFieldInitializers_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3a4d);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OverlappingBitFieldInitializers".as_ptr(),
@@ -4134,7 +4145,7 @@ pub unsafe fn start_Torque_OverlappingBitFieldInitializers_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4205,18 +4216,18 @@ pub static Torque_BitFieldLogicalAnd_Test_VTABLE: rt::Const<(rt::VTable<Torque_B
 
 impl Torque_BitFieldLogicalAnd_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(prelude, string);
-        string::ctor_0(prelude, c"\n    bitfield struct S extends uint32 {\n      a: bool: 1 bit;\n      b: bool: 1 bit;\n      c: int32: 5 bit;\n    }\n    macro Test(s: S): bool { return\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(prelude, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(prelude, c"\n    bitfield struct S extends uint32 {\n      a: bool: 1 bit;\n      b: bool: 1 bit;\n      c: int32: 5 bit;\n    }\n    macro Test(s: S): bool { return\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
         let _prelude = rt::guard(prelude);
-        rt::local!(postlude, string);
-        string::ctor_0(postlude, c";}".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(postlude, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(postlude, c";}".as_ptr(), rt::zeroed!(allocator<i8>));
         let _postlude = rt::guard(postlude);
-        rt::local!(message, string);
-        string::ctor_0(message, c"use & rather than &&".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(message, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(message, c"use & rather than &&".as_ptr(), rt::zeroed!(allocator<i8>));
         let _message = rt::guard(message);
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             rt::temp!(t_3, PolymorphicMatcher<HasSubstrMatcher_string>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
@@ -4236,8 +4247,8 @@ impl Torque_BitFieldLogicalAnd_Test {
             });
         }
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
             rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_4.p(),
@@ -4257,8 +4268,8 @@ impl Torque_BitFieldLogicalAnd_Test {
             });
         }
         {
-            rt::temp!(t_8, string);
-            rt::temp!(t_7, string);
+            rt::temp!(t_8, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
             rt::temp!(t_9, PolymorphicMatcher<HasSubstrMatcher_string>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_7.p(),
@@ -4290,11 +4301,11 @@ pub static Torque_BitFieldLogicalAnd_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_Torque_BitFieldLogicalAnd_Test_test_info_() {
     *Torque_BitFieldLogicalAnd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3343);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BitFieldLogicalAnd".as_ptr(),
@@ -4304,7 +4315,7 @@ pub unsafe fn start_Torque_BitFieldLogicalAnd_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4378,9 +4389,9 @@ pub static Torque_FieldAccessOnNonClassType_Test_VTABLE: rt::Const<(
 impl Torque_FieldAccessOnNonClassType_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 c"\n    @export\n    macro Test(x: Number): Map {\n      return x.map;\n    }\n  ".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -4403,11 +4414,11 @@ pub static Torque_FieldAccessOnNonClassType_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_Torque_FieldAccessOnNonClassType_Test_test_info_() {
     *Torque_FieldAccessOnNonClassType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8dd9_b8dd9);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FieldAccessOnNonClassType".as_ptr(),
@@ -4417,7 +4428,7 @@ pub unsafe fn start_Torque_FieldAccessOnNonClassType_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4491,37 +4502,37 @@ pub static Torque_UnusedImplicit_Test_VTABLE: rt::Const<(rt::VTable<Torque_Unuse
 impl Torque_UnusedImplicit_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n    @export\n    macro Test1(implicit c: Smi)(a: Object): Object { return a; }\n    @export\n    macro Test2(b: Object): void { Test1(b);  }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"\n    @export\n    macro Test1(implicit c: Smi)(a: Object): Object { return a; }\n    @export\n    macro Test2(b: Object): void { Test1(b);  }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_3, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(t_2.p(), c"\n    macro Test1(implicit c: Smi)(_a: Object): Smi { return c; }\n    @export\n    macro Test2(b: Smi): void { Test1(b);  }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), c"\n    macro Test1(implicit c: Smi)(_a: Object): Smi { return c; }\n    @export\n    macro Test2(b: Smi): void { Test1(b);  }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_2.live(), {
                 HasSubstr::<99>(t_3.p(), c"undefined expression of type Smi: the implicit parameter 'c' is not defined when invoking Test1 at".as_ptr() as *const [i8; 99]);
                 t_3.live()
             });
         }
         {
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             rt::temp!(t_5, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(t_4.p(), c"\n    extern macro Test3(implicit c: Smi)(Object): Smi;\n    @export\n    macro Test4(b: Smi): void { Test3(b);  }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), c"\n    extern macro Test3(implicit c: Smi)(Object): Smi;\n    @export\n    macro Test4(b: Smi): void { Test3(b);  }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_4.live(), {
                 HasSubstr::<141>(t_5.p(), c"unititialized implicit parameters can only be passed to Torque-defined macros: the implicit parameter 'c' is not defined when invoking Test3".as_ptr() as *const [i8; 141]);
                 t_5.live()
             });
         }
         {
-            rt::temp!(t_6, string);
-            string::ctor_0(t_6.p(), c"\n    macro Test7<T: type>(implicit c: Smi)(o: T): Smi;\n    Test7<Smi>(implicit c: Smi)(o: Smi): Smi { return o; }\n    @export\n    macro Test8(b: Smi): void { Test7(b); }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_6, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_6.p(), c"\n    macro Test7<T: type>(implicit c: Smi)(o: T): Smi;\n    Test7<Smi>(implicit c: Smi)(o: Smi): Smi { return o; }\n    @export\n    macro Test8(b: Smi): void { Test7(b); }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_6.live());
         }
         {
-            rt::temp!(t_7, string);
+            rt::temp!(t_7, basic_string<i8>);
             rt::temp!(t_8, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(t_7.p(), c"\n    macro Test6<T: type>(_o: T): T;\n    macro Test6<T: type>(implicit c: T)(_o: T): T {\n      return c;\n    }\n    macro Test7<T: type>(o: T): Smi;\n    Test7<Smi>(o: Smi): Smi { return Test6<Smi>(o); }\n    @export\n    macro Test8(b: Smi): void { Test7(b); }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_7.p(), c"\n    macro Test6<T: type>(_o: T): T;\n    macro Test6<T: type>(implicit c: T)(_o: T): T {\n      return c;\n    }\n    macro Test7<T: type>(o: T): Smi;\n    Test7<Smi>(o: Smi): Smi { return Test6<Smi>(o); }\n    @export\n    macro Test8(b: Smi): void { Test7(b); }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_7.live(), {
                 HasSubstr::<102>(t_8.p(), c"\nambiguous callable : \n  Test6(Smi)\ncandidates are:\n  Test6(Smi): Smi\n  Test6(implicit Smi)(Smi): Smi".as_ptr() as *const [i8; 102]);
                 t_8.live()
@@ -4540,11 +4551,11 @@ pub static Torque_UnusedImplicit_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_Torque_UnusedImplicit_Test_test_info_() {
     *Torque_UnusedImplicit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8515);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnusedImplicit".as_ptr(),
@@ -4554,7 +4565,7 @@ pub unsafe fn start_Torque_UnusedImplicit_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4629,23 +4640,23 @@ pub static Torque_ImplicitTemplateParameterInference_Test_VTABLE: rt::Const<(
 impl Torque_ImplicitTemplateParameterInference_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"\n    macro Foo(_x: Map): void {}\n    macro Foo(_x: Smi): void {}\n    macro GenericMacro<T: type>(implicit x: T)(): void {\n      Foo(x);\n    }\n    @export\n    macro Test1(implicit x: Smi)(): void { GenericMacro(); }\n    @export\n    macro Test2(implicit x: Map)(): void { GenericMacro();  }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"\n    macro Foo(_x: Map): void {}\n    macro Foo(_x: Smi): void {}\n    macro GenericMacro<T: type>(implicit x: T)(): void {\n      Foo(x);\n    }\n    @export\n    macro Test1(implicit x: Smi)(): void { GenericMacro(); }\n    @export\n    macro Test2(implicit x: Map)(): void { GenericMacro();  }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_1.live());
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_3, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(t_2.p(), c"\n    // Wrap in namespace to avoid redeclaration error.\n    namespace foo {\n    macro Foo(implicit x: Map)(): void {}\n    }\n    macro Foo(implicit x: Smi)(): void {}\n    namespace foo{\n    @export\n    macro Test(implicit x: Smi)(): void { Foo(); }\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), c"\n    // Wrap in namespace to avoid redeclaration error.\n    namespace foo {\n    macro Foo(implicit x: Map)(): void {}\n    }\n    macro Foo(implicit x: Smi)(): void {}\n    namespace foo{\n    @export\n    macro Test(implicit x: Smi)(): void { Foo(); }\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_2.live(), {
                 HasSubstr::<19>(t_3.p(), c"ambiguous callable".as_ptr() as *const [i8; 19]);
                 t_3.live()
             });
         }
         {
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             rt::temp!(t_5, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(t_4.p(), c"\n    // Wrap in namespace to avoid redeclaration error.\n    namespace foo {\n    macro Foo(implicit x: Map)(): void {}\n    }\n    macro Foo(implicit x: Smi)(): void {}\n    namespace foo{\n    @export\n    macro Test(implicit x: Map)(): void { Foo(); }\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), c"\n    // Wrap in namespace to avoid redeclaration error.\n    namespace foo {\n    macro Foo(implicit x: Map)(): void {}\n    }\n    macro Foo(implicit x: Smi)(): void {}\n    namespace foo{\n    @export\n    macro Test(implicit x: Map)(): void { Foo(); }\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_4.live(), {
                 HasSubstr::<19>(t_5.p(), c"ambiguous callable".as_ptr() as *const [i8; 19]);
                 t_5.live()
@@ -4665,11 +4676,11 @@ pub static Torque_ImplicitTemplateParameterInference_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_Torque_ImplicitTemplateParameterInference_Test_test_info_() {
     *Torque_ImplicitTemplateParameterInference_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d4a6);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImplicitTemplateParameterInference".as_ptr(),
@@ -4679,7 +4690,7 @@ pub unsafe fn start_Torque_ImplicitTemplateParameterInference_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4751,9 +4762,9 @@ pub static Torque_BuiltinReturnsNever_Test_VTABLE: rt::Const<(rt::VTable<Torque_
 impl Torque_BuiltinReturnsNever_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             rt::temp!(t_2, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(t_1.p(), c"builtin Never(): never {}".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"builtin Never(): never {}".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_1.live(), {
                 HasSubstr::<59>(
                     t_2.p(),
@@ -4763,9 +4774,13 @@ impl Torque_BuiltinReturnsNever_Test {
             });
         }
         {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_4, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(t_3.p(), c"builtin Never(): never { return 1; }".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                t_3.p(),
+                c"builtin Never(): never { return 1; }".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_3.live(), {
                 HasSubstr::<53>(
                     t_4.p(),
@@ -4775,17 +4790,17 @@ impl Torque_BuiltinReturnsNever_Test {
             });
         }
         {
-            rt::temp!(t_5, string);
+            rt::temp!(t_5, basic_string<i8>);
             rt::temp!(t_6, PolymorphicMatcher<HasSubstrMatcher_string>);
-            string::ctor_0(t_5.p(), c"\n    extern macro Throw(): never;\n    builtin Never(): never {\n      Throw();\n    }\n    builtin CallsNever(): Smi {\n      Never();\n      return 1;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_5.p(), c"\n    extern macro Throw(): never;\n    builtin Never(): never {\n      Throw();\n    }\n    builtin CallsNever(): Smi {\n      Never();\n      return 1;\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectFailingCompilation_HasSubstrMatcher_string_PolymorphicMatcher_HasSubstrMatcher_string(t_5.live(), {
                 HasSubstr::<40>(t_6.p(), c"statement after non-returning statement".as_ptr() as *const [i8; 40]);
                 t_6.live()
             });
         }
         {
-            rt::temp!(t_7, string);
-            string::ctor_0(
+            rt::temp!(t_7, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 t_7.p(),
                 c"extern macro Throw(): never;builtin Never(): never { Throw(); }".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -4793,8 +4808,8 @@ impl Torque_BuiltinReturnsNever_Test {
             ExpectSuccessfulCompilation(t_7.live());
         }
         {
-            rt::temp!(t_8, string);
-            string::ctor_0(t_8.p(), c"\n    extern macro Throw(): never;\n    builtin Never(implicit c: Context, a: int32)(): never {\n      if(a == 1) {\n        Throw();\n      } else {\n        Throw();\n      }\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_8, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_8.p(), c"\n    extern macro Throw(): never;\n    builtin Never(implicit c: Context, a: int32)(): never {\n      if(a == 1) {\n        Throw();\n      } else {\n        Throw();\n      }\n    }\n  ".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulCompilation(t_8.live());
         }
     }
@@ -4810,11 +4825,11 @@ pub static Torque_BuiltinReturnsNever_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_Torque_BuiltinReturnsNever_Test_test_info_() {
     *Torque_BuiltinReturnsNever_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9b6b_c9b6b);
-        string::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Torque".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BuiltinReturnsNever".as_ptr(),
@@ -4824,7 +4839,7 @@ pub unsafe fn start_Torque_BuiltinReturnsNever_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4863,7 +4878,7 @@ impl Torque_BuiltinReturnsNever_Test {
 /// The build configuration every layout JSON carries. The loader checks it
 /// against TargetArchitecture, which under the test options resolves to
 /// the host build's sizes.
-pub unsafe fn TestConfig(ret: *mut string) {
+pub unsafe fn TestConfig(ret: *mut basic_string<i8>) {
     rt::local!(s, stringstream);
     stringstream::ctor(s);
     let _s = rt::guard(s);
@@ -4918,7 +4933,7 @@ pub static kTestLayoutBodyLessClass: rt::Const<*const i8> =
 /// The layout JSON record matching kTestLayoutClass, with the variations
 /// the failure tests need.
 pub unsafe fn TestLayoutJson(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     schema_version: i32,
     offset_b_delta: usize,
     type_b: *const i8,
@@ -4932,7 +4947,7 @@ pub unsafe fn TestLayoutJson(
     stringstream::ctor(s);
     let _s = rt::guard(s);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c"{\"schema_version\": ".as_ptr()), schema_version), c", ".as_ptr()), {
             TestConfig(t_1.p());
             t_1.live()
@@ -4987,17 +5002,17 @@ pub unsafe fn TestLayoutJson(
 
 pub unsafe fn TestCompileTorqueWithLayout(
     ret: *mut TorqueCompilerResult,
-    source: *mut string,
-    layout_json: *const string,
+    source: *mut basic_string<i8>,
+    layout_json: *const basic_string<i8>,
     use_cpp_layouts: bool,
     positions: *const i8,
 ) {
     // Parallel test runners share TempDir; the test name keys the file.
-    let mut path = rt::room!(string);
+    let mut path = rt::room!(basic_string<i8>);
     {
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
             t_1.p(),
             {
@@ -5025,14 +5040,14 @@ pub unsafe fn TestCompileTorqueWithLayout(
     rt::local!(options, TorqueCompilerOptions);
     TorqueCompilerOptions::ctor(options);
     let _options = rt::guard(options);
-    string::op_assign_i8_ptr(&raw mut (*options).output_directory, rt::EMPTY.as_ptr());
+    <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*options).output_directory, rt::EMPTY.as_ptr());
     (*options).collect_language_server_data = false;
     (*options).force_assert_statements = false;
-    string::op_assign_i8_ptr(&raw mut (*options).v8_root, c".".as_ptr());
-    string::__Cr_op_assign_string_ref_d0e05(&raw mut (*options).layout_json_path, &raw const path);
+    <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*options).v8_root, c".".as_ptr());
+    <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*options).layout_json_path, &raw const path);
     (*options).use_cpp_layouts = use_cpp_layouts;
     if !positions.is_null() {
-        let mut positions_path = rt::room!(string);
+        let mut positions_path = rt::room!(basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
             &raw mut positions_path,
             &raw const path,
@@ -5043,12 +5058,15 @@ pub unsafe fn TestCompileTorqueWithLayout(
         ofstream::ctor_string_ref(out, &raw const positions_path, ios_base::out);
         let _out_2 = rt::guard(out);
         op_shl_char_traits_i8_i8_ptr(out as *mut ostream, positions);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*options).layout_positions_path, &raw const positions_path);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
+            &raw mut (*options).layout_positions_path,
+            &raw const positions_path,
+        );
     }
     {
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8(t_4.p(), *kTestTorquePrelude.p(), source);
-        string::__Cr_op_assign_string_ref_7549b(source, t_4.live());
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(source, t_4.live());
     }
     {
         rt::temp!(t_5, TorqueCompilerOptions);
@@ -5058,14 +5076,14 @@ pub unsafe fn TestCompileTorqueWithLayout(
 }
 
 pub unsafe fn ExpectSuccessfulLayoutCompilation(
-    source: *const string,
-    layout_json: *const string,
+    source: *const basic_string<i8>,
+    layout_json: *const basic_string<i8>,
     use_cpp_layouts: bool,
 ) {
     rt::local!(result, TorqueCompilerResult);
     {
-        rt::temp!(t_1, string);
-        string::__Cr_ctor_string_ref_366d5(t_1.p(), source);
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), source);
         TestCompileTorqueWithLayout(result, t_1.live(), layout_json, use_cpp_layouts, std::ptr::null::<i8>());
     }
     let _result = rt::guard(result);
@@ -5107,15 +5125,15 @@ pub unsafe fn ExpectSuccessfulLayoutCompilation(
 }
 
 pub unsafe fn ExpectFailingLayoutCompilation(
-    source: *const string,
-    layout_json: *const string,
+    source: *const basic_string<i8>,
+    layout_json: *const basic_string<i8>,
     use_cpp_layouts: bool,
-    expected_substring: *const string,
+    expected_substring: *const basic_string<i8>,
 ) {
     rt::local!(result, TorqueCompilerResult);
     {
-        rt::temp!(t_1, string);
-        string::__Cr_ctor_string_ref_366d5(t_1.p(), source);
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), source);
         TestCompileTorqueWithLayout(result, t_1.live(), layout_json, use_cpp_layouts, std::ptr::null::<i8>());
     }
     let _result = rt::guard(result);
@@ -5128,7 +5146,7 @@ pub unsafe fn ExpectFailingLayoutCompilation(
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_2, Message);
-                rt::temp!(t_5, string);
+                rt::temp!(t_5, basic_string<i8>);
                 rt::temp!(t_4, AssertHelper);
                 Message::ctor(t_2.p());
                 let a_3 = t_2.live() as *const Message;
@@ -5141,7 +5159,7 @@ pub unsafe fn ExpectFailingLayoutCompilation(
                         _of: std::marker::PhantomData,
                     },
                     1203,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_5.p(),
                             &raw const gtest_are_.assertion_result,
@@ -5228,9 +5246,9 @@ pub static TorqueLayoutLoader_VerifierAcceptsMatchingRecord_Test_VTABLE: rt::Con
 impl TorqueLayoutLoader_VerifierAcceptsMatchingRecord_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -5255,11 +5273,11 @@ pub static TorqueLayoutLoader_VerifierAcceptsMatchingRecord_Test_test_info_: rt:
 
 pub unsafe fn start_TorqueLayoutLoader_VerifierAcceptsMatchingRecord_Test_test_info_() {
     *TorqueLayoutLoader_VerifierAcceptsMatchingRecord_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_73dc);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierAcceptsMatchingRecord".as_ptr(),
@@ -5269,7 +5287,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierAcceptsMatchingRecord_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5344,10 +5362,10 @@ pub static TorqueLayoutLoader_VerifierRejectsOffsetMismatch_Test_VTABLE: rt::Con
 impl TorqueLayoutLoader_VerifierRejectsOffsetMismatch_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            string::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(
                 t_1.live(),
                 {
@@ -5363,7 +5381,7 @@ impl TorqueLayoutLoader_VerifierRejectsOffsetMismatch_Test {
                 },
                 /* use_cpp_layouts= */ false,
                 {
-                    string::ctor_0(t_3.p(), c"offset is".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"offset is".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
             );
@@ -5383,11 +5401,11 @@ pub static TorqueLayoutLoader_VerifierRejectsOffsetMismatch_Test_test_info_: rt:
 
 pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsOffsetMismatch_Test_test_info_() {
     *TorqueLayoutLoader_VerifierRejectsOffsetMismatch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8429_c8429);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierRejectsOffsetMismatch".as_ptr(),
@@ -5397,7 +5415,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsOffsetMismatch_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5471,10 +5489,10 @@ pub static TorqueLayoutLoader_SchemaVersionMismatchAborts_Test_VTABLE: rt::Const
 impl TorqueLayoutLoader_SchemaVersionMismatchAborts_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            string::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(
                 t_1.live(),
                 {
@@ -5483,7 +5501,11 @@ impl TorqueLayoutLoader_SchemaVersionMismatchAborts_Test {
                 },
                 /* use_cpp_layouts= */ false,
                 {
-                    string::ctor_0(t_3.p(), c"unsupported schema version".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_3.p(),
+                        c"unsupported schema version".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_3.live()
                 },
             );
@@ -5502,11 +5524,11 @@ pub static TorqueLayoutLoader_SchemaVersionMismatchAborts_Test_test_info_: rt::L
 
 pub unsafe fn start_TorqueLayoutLoader_SchemaVersionMismatchAborts_Test_test_info_() {
     *TorqueLayoutLoader_SchemaVersionMismatchAborts_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6487);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SchemaVersionMismatchAborts".as_ptr(),
@@ -5516,7 +5538,7 @@ pub unsafe fn start_TorqueLayoutLoader_SchemaVersionMismatchAborts_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5594,19 +5616,19 @@ impl TorqueLayoutLoader_RejectsAMismatchedBuildConfiguration_Test {
         // this Torque run does not target. While the .tq field blocks exist a
         // mismatch also shows up as a field mismatch; once they are gone this
         // check is all that catches a stale layout JSON.
-        rt::local!(layout_json, string);
+        rt::local!(layout_json, basic_string<i8>);
         TestLayoutJson(layout_json, 1, 0, c"Map".as_ptr(), c"Smi".as_ptr(), std::ptr::null::<i8>());
         let _layout_json = rt::guard(layout_json);
-        let mut tagged = rt::room!(string);
+        let mut tagged = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut tagged, c"\"tagged_size\": ".as_ptr(), {
                 to_string_i32(t_1.p(), kTaggedSize);
                 t_1.live()
             });
         }
         let _tagged = rt::guard(&raw mut tagged);
-        let pos = string::find_string_ref(layout_json, &raw const tagged, 0);
+        let pos = <basic_string<i8>>::find_string_ref(layout_json, &raw const tagged, 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_1477_f75db(
@@ -5636,12 +5658,12 @@ impl TorqueLayoutLoader_RejectsAMismatchedBuildConfiguration_Test {
             }
         }
         {
-            rt::temp!(t_6, string);
-            rt::temp!(t_5, string);
-            string::replace_usize_usize_string_ref(
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            <basic_string<i8>>::replace_usize_usize_string_ref(
                 layout_json,
                 pos,
-                string::__Cr_size_const_a6eef(&raw const tagged),
+                <basic_string<i8>>::__Cr_size_const_a6eef(&raw const tagged),
                 {
                     op_add_i8_char_traits_i8_allocator_i8_3740(t_5.p(), c"\"tagged_size\": ".as_ptr(), {
                         to_string_i32(t_6.p(), kTaggedSize * 2);
@@ -5652,11 +5674,11 @@ impl TorqueLayoutLoader_RejectsAMismatchedBuildConfiguration_Test {
             );
         }
         {
-            rt::temp!(t_7, string);
-            rt::temp!(t_8, string);
-            string::ctor_0(t_7.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_7.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(t_7.live(), layout_json, /* use_cpp_layouts= */ false, {
-                string::ctor_0(
+                <basic_string<i8>>::ctor_0(
                     t_8.p(),
                     c"does not match this build configuration".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -5679,11 +5701,11 @@ pub static TorqueLayoutLoader_RejectsAMismatchedBuildConfiguration_Test_test_inf
 
 pub unsafe fn start_TorqueLayoutLoader_RejectsAMismatchedBuildConfiguration_Test_test_info_() {
     *TorqueLayoutLoader_RejectsAMismatchedBuildConfiguration_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c666);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsAMismatchedBuildConfiguration".as_ptr(),
@@ -5693,7 +5715,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsAMismatchedBuildConfiguration_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5769,11 +5791,11 @@ pub static TorqueLayoutLoader_RejectsALayoutJsonWithoutAConfig_Test_VTABLE: rt::
 
 impl TorqueLayoutLoader_RejectsALayoutJsonWithoutAConfig_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(layout_json, string);
+        rt::local!(layout_json, basic_string<i8>);
         TestLayoutJson(layout_json, 1, 0, c"Map".as_ptr(), c"Smi".as_ptr(), std::ptr::null::<i8>());
         let _layout_json = rt::guard(layout_json);
-        let start = string::find_i8_ptr_usize_const(layout_json, c"\"config\": {".as_ptr(), 0);
-        let end = string::find_i8_ptr_usize_const(layout_json, c"\"classes\"".as_ptr(), 0);
+        let start = <basic_string<i8>>::find_i8_ptr_usize_const(layout_json, c"\"config\": {".as_ptr(), 0);
+        let end = <basic_string<i8>>::find_i8_ptr_usize_const(layout_json, c"\"classes\"".as_ptr(), 0);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             internal_CmpHelperNE_usize_usize_i8_ptr_i8_ptr_usize_ref_usize_ref_1477_f75db(
@@ -5830,13 +5852,13 @@ impl TorqueLayoutLoader_RejectsALayoutJsonWithoutAConfig_Test {
                 return;
             }
         }
-        string::erase_usize(layout_json, start, end.wrapping_sub(start));
+        <basic_string<i8>>::erase_usize(layout_json, start, end.wrapping_sub(start));
         {
-            rt::temp!(t_7, string);
-            rt::temp!(t_8, string);
-            string::ctor_0(t_7.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_7.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(t_7.live(), layout_json, /* use_cpp_layouts= */ false, {
-                string::ctor_0(t_8.p(), c"missing key \"config\"".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_8.p(), c"missing key \"config\"".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_8.live()
             });
         }
@@ -5855,11 +5877,11 @@ pub static TorqueLayoutLoader_RejectsALayoutJsonWithoutAConfig_Test_test_info_: 
 
 pub unsafe fn start_TorqueLayoutLoader_RejectsALayoutJsonWithoutAConfig_Test_test_info_() {
     *TorqueLayoutLoader_RejectsALayoutJsonWithoutAConfig_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c33);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsALayoutJsonWithoutAConfig".as_ptr(),
@@ -5869,7 +5891,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsALayoutJsonWithoutAConfig_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5945,9 +5967,9 @@ impl TorqueLayoutLoader_RecordsWithoutConsumerAreSkipped_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // No TestLayout class in the source at all; the record is unconsumed.
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -5972,11 +5994,11 @@ pub static TorqueLayoutLoader_RecordsWithoutConsumerAreSkipped_Test_test_info_: 
 
 pub unsafe fn start_TorqueLayoutLoader_RecordsWithoutConsumerAreSkipped_Test_test_info_() {
     *TorqueLayoutLoader_RecordsWithoutConsumerAreSkipped_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_98fa);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RecordsWithoutConsumerAreSkipped".as_ptr(),
@@ -5986,7 +6008,7 @@ pub unsafe fn start_TorqueLayoutLoader_RecordsWithoutConsumerAreSkipped_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6062,9 +6084,9 @@ impl TorqueLayoutLoader_ImporterImportsBodyLessClass_Test {
         // Import builds the fields from the record; the verifier then
         // cross-checks the computed layout against the same record.
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutBodyLessClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), *kTestLayoutBodyLessClass.p(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -6089,11 +6111,11 @@ pub static TorqueLayoutLoader_ImporterImportsBodyLessClass_Test_test_info_: rt::
 
 pub unsafe fn start_TorqueLayoutLoader_ImporterImportsBodyLessClass_Test_test_info_() {
     *TorqueLayoutLoader_ImporterImportsBodyLessClass_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c872);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterImportsBodyLessClass".as_ptr(),
@@ -6103,7 +6125,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterImportsBodyLessClass_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6178,12 +6200,12 @@ pub static TorqueLayoutLoader_ImporterRequiresRecordForBodyLessClass_Test_VTABLE
 impl TorqueLayoutLoader_ImporterRequiresRecordForBodyLessClass_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_5, string);
-            string::ctor_0(t_1.p(), *kTestLayoutBodyLessClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), *kTestLayoutBodyLessClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(
                 t_1.live(),
                 {
@@ -6206,7 +6228,7 @@ impl TorqueLayoutLoader_ImporterRequiresRecordForBodyLessClass_Test {
                 },
                 /* use_cpp_layouts= */ true,
                 {
-                    string::ctor_0(t_5.p(), c"has no layout record".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_5.p(), c"has no layout record".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
                 },
             );
@@ -6226,11 +6248,11 @@ pub static TorqueLayoutLoader_ImporterRequiresRecordForBodyLessClass_Test_test_i
 
 pub unsafe fn start_TorqueLayoutLoader_ImporterRequiresRecordForBodyLessClass_Test_test_info_() {
     *TorqueLayoutLoader_ImporterRequiresRecordForBodyLessClass_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f12f_8f12f);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterRequiresRecordForBodyLessClass".as_ptr(),
@@ -6240,7 +6262,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRequiresRecordForBodyLessClass_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6317,9 +6339,9 @@ pub static TorqueLayoutLoader_ImporterReplacesMatchingTqFieldBlock_Test_VTABLE: 
 impl TorqueLayoutLoader_ImporterReplacesMatchingTqFieldBlock_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -6344,11 +6366,11 @@ pub static TorqueLayoutLoader_ImporterReplacesMatchingTqFieldBlock_Test_test_inf
 
 pub unsafe fn start_TorqueLayoutLoader_ImporterReplacesMatchingTqFieldBlock_Test_test_info_() {
     *TorqueLayoutLoader_ImporterReplacesMatchingTqFieldBlock_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b4e9);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterReplacesMatchingTqFieldBlock".as_ptr(),
@@ -6358,7 +6380,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterReplacesMatchingTqFieldBlock_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6438,9 +6460,9 @@ impl TorqueLayoutLoader_ClassTemplateArgumentIsTypedByItsBase_Test {
         // instantiations, since Torque has no generic class types.
         let kSource: *const i8 = c"\n    extern class CppGCManagedBase extends HeapObject;\n    @cppObjectLayoutDefinition\n    extern class TestLayout extends HeapObject {\n      a: Smi;\n      b: CppGCManagedBase;\n    }\n  ".as_ptr();
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), kSource, rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), kSource, rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -6472,11 +6494,11 @@ pub static TorqueLayoutLoader_ClassTemplateArgumentIsTypedByItsBase_Test_test_in
 
 pub unsafe fn start_TorqueLayoutLoader_ClassTemplateArgumentIsTypedByItsBase_Test_test_info_() {
     *TorqueLayoutLoader_ClassTemplateArgumentIsTypedByItsBase_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a29e_ea29e);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassTemplateArgumentIsTypedByItsBase".as_ptr(),
@@ -6486,7 +6508,7 @@ pub unsafe fn start_TorqueLayoutLoader_ClassTemplateArgumentIsTypedByItsBase_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6565,10 +6587,10 @@ impl TorqueLayoutLoader_ImporterRejectsMismatchedTqFieldBlock_Test {
         // The record has b: Smi, the .tq field block b: Map. The strict
         // comparison must fail rather than silently replace the block.
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            string::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(
                 t_1.live(),
                 {
@@ -6584,7 +6606,7 @@ impl TorqueLayoutLoader_ImporterRejectsMismatchedTqFieldBlock_Test {
                 },
                 /* use_cpp_layouts= */ true,
                 {
-                    string::ctor_0(t_3.p(), c"differs from C++ field".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"differs from C++ field".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
             );
@@ -6604,11 +6626,11 @@ pub static TorqueLayoutLoader_ImporterRejectsMismatchedTqFieldBlock_Test_test_in
 
 pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsMismatchedTqFieldBlock_Test_test_info_() {
     *TorqueLayoutLoader_ImporterRejectsMismatchedTqFieldBlock_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_67d6);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterRejectsMismatchedTqFieldBlock".as_ptr(),
@@ -6618,7 +6640,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsMismatchedTqFieldBlock_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6698,9 +6720,9 @@ impl TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test {
         // stopping at the first.
         rt::local!(result, TorqueCompilerResult);
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), *kTestLayoutClass.p(), rt::zeroed!(allocator<i8>));
             TestCompileTorqueWithLayout(
                 result,
                 t_1.live(),
@@ -6726,8 +6748,11 @@ impl TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test {
             vector_TorqueMessage::begin(&raw mut (*result).messages).__i_,
             vector_TorqueMessage::end(&raw mut (*result).messages).__i_,
         ) {
-            if string::find_i8_ptr_usize_const(&raw const (*message).message, c"differs from C++ field".as_ptr(), 0)
-                != usize::MAX
+            if <basic_string<i8>>::find_i8_ptr_usize_const(
+                &raw const (*message).message,
+                c"differs from C++ field".as_ptr(),
+                0,
+            ) != usize::MAX
             {
                 vector_string::__Cr_push_back_string_ref_ccded(&raw mut mismatches, &raw const (*message).message);
             }
@@ -6891,11 +6916,11 @@ pub static TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test_test_info
 
 pub unsafe fn start_TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test_test_info_() {
     *TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5e30_75e30);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterReportsEveryMismatchedField".as_ptr(),
@@ -6905,7 +6930,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterReportsEveryMismatchedField_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6949,13 +6974,13 @@ pub static kTestLayoutTailClass: rt::Const<*const i8> = rt::Const::new(c"\n  @cp
 pub static kTestLayoutTailBodyLessClass: rt::Const<*const i8> =
     rt::Const::new(c"\n  @cppObjectLayoutDefinition\n  extern class TestBlob extends HeapObject;\n".as_ptr());
 
-pub unsafe fn TestTailJson(ret: *mut string, length_field: *const i8, no_tail: bool) {
+pub unsafe fn TestTailJson(ret: *mut basic_string<i8>, length_field: *const i8, no_tail: bool) {
     let t = kTaggedSize as usize;
     rt::local!(s, stringstream);
     stringstream::ctor(s);
     let _s = rt::guard(s);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c"{\"schema_version\": 1, ".as_ptr()), {
             TestConfig(t_1.p());
             t_1.live()
@@ -6988,13 +7013,13 @@ pub unsafe fn TestTailJson(ret: *mut string, length_field: *const i8, no_tail: b
 /// constant name.
 pub static kTestLayoutNamedExtentClass: rt::Const<*const i8> = rt::Const::new(c"\n  const kTestExtent: constexpr int31 generates '2';\n  @cppObjectLayoutDefinition\n  extern class TestExtent extends HeapObject {\n    a[kTestExtent]: Smi;\n  }\n".as_ptr());
 
-pub unsafe fn TestNamedExtentJson(ret: *mut string) {
+pub unsafe fn TestNamedExtentJson(ret: *mut basic_string<i8>) {
     let t = kTaggedSize as usize;
     rt::local!(s, stringstream);
     stringstream::ctor(s);
     let _s = rt::guard(s);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr((s as *mut u8).add(16) as *mut ostream, c"{\"schema_version\": 1, ".as_ptr()), {
             TestConfig(t_1.p());
             t_1.live()
@@ -7010,17 +7035,17 @@ pub static kTestLayoutOverrideClass: rt::Const<*const i8> = rt::Const::new(c"\n 
 /// only input the Torque type is derived from, so declaring the class
 /// with the expected type turns the strict comparison into an assertion
 /// on the derivation.
-pub unsafe fn TestScalarClass(ret: *mut string, field: *const string) {
+pub unsafe fn TestScalarClass(ret: *mut basic_string<i8>, field: *const basic_string<i8>) {
     // "T" names a field called value of type T; "n: T" names it n.
-    let mut spelled = rt::room!(string);
-    if string::find(field, b':' as i8, 0) == usize::MAX {
+    let mut spelled = rt::room!(basic_string<i8>);
+    if <basic_string<i8>>::find(field, b':' as i8, 0) == usize::MAX {
         op_add_i8_char_traits_i8_allocator_i8(&raw mut spelled, c"value: ".as_ptr(), field);
     } else {
-        string::__Cr_ctor_string_ref_366d5(&raw mut spelled, field);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut spelled, field);
     }
     let _spelled = rt::guard(&raw mut spelled);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8(
             t_1.p(),
             c"@cppObjectLayoutDefinition\nextern class TestScalar extends HeapObject {\n  ".as_ptr(),
@@ -7030,13 +7055,18 @@ pub unsafe fn TestScalarClass(ret: *mut string, field: *const string) {
     }
 }
 
-pub unsafe fn TestScalarJson(ret: *mut string, storage: *const string, size: usize, annotations: *const i8) {
+pub unsafe fn TestScalarJson(
+    ret: *mut basic_string<i8>,
+    storage: *const basic_string<i8>,
+    size: usize,
+    annotations: *const i8,
+) {
     let t = kTaggedSize as usize;
     rt::local!(s, stringstream);
     stringstream::ctor(s);
     let _s = rt::guard(s);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_shl_i8_char_traits_i8_allocator_i8(
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_usize(
@@ -7109,9 +7139,9 @@ pub unsafe fn TestScalarJson(ret: *mut string, storage: *const string, size: usi
 
 /// A "bitfield" storage named Test::BitFields; by default one bit followed by a
 /// three-bit field.
-pub unsafe fn TestBitFieldStorage(ret: *mut string, bits: *const string) {
+pub unsafe fn TestBitFieldStorage(ret: *mut basic_string<i8>, bits: *const basic_string<i8>) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8(
             t_1.p(),
             c"{\"kind\": \"bitfield\", \"name\": \"Test::BitFields\", \"width\": 1, \"bits\": [".as_ptr(),
@@ -7126,7 +7156,7 @@ pub static kTestLayoutPositions: rt::Const<*const i8> = rt::Const::new(c"{\"sche
 
 /// The same layout, with the class omitting its tail (V8_TQ_NO_TAIL)
 /// instead of indexing it: only the fixed header becomes Torque fields.
-pub unsafe fn TestNoTailJson(ret: *mut string, also_index_the_tail: bool) {
+pub unsafe fn TestNoTailJson(ret: *mut basic_string<i8>, also_index_the_tail: bool) {
     TestTailJson(
         ret,
         if also_index_the_tail { c"length".as_ptr() } else { std::ptr::null::<i8>() },
@@ -7182,9 +7212,9 @@ pub static TorqueLayoutLoader_ImportsATailWithAnExpressionLength_Test_VTABLE: rt
 impl TorqueLayoutLoader_ImportsATailWithAnExpressionLength_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutExpressionTailClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), *kTestLayoutExpressionTailClass.p(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -7209,11 +7239,11 @@ pub static TorqueLayoutLoader_ImportsATailWithAnExpressionLength_Test_test_info_
 
 pub unsafe fn start_TorqueLayoutLoader_ImportsATailWithAnExpressionLength_Test_test_info_() {
     *TorqueLayoutLoader_ImportsATailWithAnExpressionLength_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_33c2);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportsATailWithAnExpressionLength".as_ptr(),
@@ -7223,7 +7253,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImportsATailWithAnExpressionLength_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7300,9 +7330,9 @@ pub static TorqueLayoutLoader_ImportsABodyLessTailWithAnExpressionLength_Test_VT
 impl TorqueLayoutLoader_ImportsABodyLessTailWithAnExpressionLength_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutTailBodyLessClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), *kTestLayoutTailBodyLessClass.p(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -7328,11 +7358,11 @@ pub static TorqueLayoutLoader_ImportsABodyLessTailWithAnExpressionLength_Test_te
 
 pub unsafe fn start_TorqueLayoutLoader_ImportsABodyLessTailWithAnExpressionLength_Test_test_info_() {
     *TorqueLayoutLoader_ImportsABodyLessTailWithAnExpressionLength_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f484);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportsABodyLessTailWithAnExpressionLength".as_ptr(),
@@ -7342,7 +7372,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImportsABodyLessTailWithAnExpressionLengt
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7421,10 +7451,10 @@ impl TorqueLayoutLoader_RejectsAComplexExtentThatDiffers_Test {
         // A compound extent must compare on its structure. Mapping every
         // unsupported expression to one placeholder would let these two match.
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            string::ctor_0(t_1.p(), *kTestLayoutExpressionTailClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), *kTestLayoutExpressionTailClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(
                 t_1.live(),
                 {
@@ -7433,7 +7463,11 @@ impl TorqueLayoutLoader_RejectsAComplexExtentThatDiffers_Test {
                 },
                 /* use_cpp_layouts= */ true,
                 {
-                    string::ctor_0(t_3.p(), c"(Convert<intptr>(length) * 4)".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_3.p(),
+                        c"(Convert<intptr>(length) * 4)".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_3.live()
                 },
             );
@@ -7453,11 +7487,11 @@ pub static TorqueLayoutLoader_RejectsAComplexExtentThatDiffers_Test_test_info_: 
 
 pub unsafe fn start_TorqueLayoutLoader_RejectsAComplexExtentThatDiffers_Test_test_info_() {
     *TorqueLayoutLoader_RejectsAComplexExtentThatDiffers_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_704b);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsAComplexExtentThatDiffers".as_ptr(),
@@ -7467,7 +7501,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsAComplexExtentThatDiffers_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7542,10 +7576,10 @@ pub static TorqueLayoutLoader_VerifierRejectsAComplexExtentThatDiffers_Test_VTAB
 impl TorqueLayoutLoader_VerifierRejectsAComplexExtentThatDiffers_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            string::ctor_0(t_1.p(), *kTestLayoutExpressionTailClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), *kTestLayoutExpressionTailClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(
                 t_1.live(),
                 {
@@ -7554,7 +7588,7 @@ impl TorqueLayoutLoader_VerifierRejectsAComplexExtentThatDiffers_Test {
                 },
                 /* use_cpp_layouts= */ false,
                 {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_3.p(),
                         c"Torque uses a different index expression".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -7578,11 +7612,11 @@ pub static TorqueLayoutLoader_VerifierRejectsAComplexExtentThatDiffers_Test_test
 
 pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsAComplexExtentThatDiffers_Test_test_info_() {
     *TorqueLayoutLoader_VerifierRejectsAComplexExtentThatDiffers_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e120);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierRejectsAComplexExtentThatDiffers".as_ptr(),
@@ -7592,7 +7626,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsAComplexExtentThatDiffers_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7668,10 +7702,10 @@ pub static TorqueLayoutLoader_RejectsAMalformedTailLength_Test_VTABLE: rt::Const
 impl TorqueLayoutLoader_RejectsAMalformedTailLength_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            string::ctor_0(t_1.p(), *kTestLayoutTailClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), *kTestLayoutTailClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(
                 t_1.live(),
                 {
@@ -7680,7 +7714,11 @@ impl TorqueLayoutLoader_RejectsAMalformedTailLength_Test {
                 },
                 /* use_cpp_layouts= */ true,
                 {
-                    string::ctor_0(t_3.p(), c"unexpected end of input".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_3.p(),
+                        c"unexpected end of input".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_3.live()
                 },
             );
@@ -7699,11 +7737,11 @@ pub static TorqueLayoutLoader_RejectsAMalformedTailLength_Test_test_info_: rt::L
 
 pub unsafe fn start_TorqueLayoutLoader_RejectsAMalformedTailLength_Test_test_info_() {
     *TorqueLayoutLoader_RejectsAMalformedTailLength_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bdcd);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsAMalformedTailLength".as_ptr(),
@@ -7713,7 +7751,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsAMalformedTailLength_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7789,9 +7827,9 @@ impl TorqueLayoutLoader_ImportsFixedHeaderWithNoTail_Test {
         // V8_TQ_NO_TAIL: the C++ class has a flexible array member Torque
         // does not model, so the fields stop at the fixed header.
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutNoTailClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), *kTestLayoutNoTailClass.p(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -7816,11 +7854,11 @@ pub static TorqueLayoutLoader_ImportsFixedHeaderWithNoTail_Test_test_info_: rt::
 
 pub unsafe fn start_TorqueLayoutLoader_ImportsFixedHeaderWithNoTail_Test_test_info_() {
     *TorqueLayoutLoader_ImportsFixedHeaderWithNoTail_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_33c0);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportsFixedHeaderWithNoTail".as_ptr(),
@@ -7830,7 +7868,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImportsFixedHeaderWithNoTail_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7905,10 +7943,10 @@ pub static TorqueLayoutLoader_RejectsATailThatIsBothIndexedAndOmitted_Test_VTABL
 impl TorqueLayoutLoader_RejectsATailThatIsBothIndexedAndOmitted_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            string::ctor_0(t_1.p(), *kTestLayoutNoTailClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), *kTestLayoutNoTailClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(
                 t_1.live(),
                 {
@@ -7917,7 +7955,7 @@ impl TorqueLayoutLoader_RejectsATailThatIsBothIndexedAndOmitted_Test {
                 },
                 /* use_cpp_layouts= */ true,
                 {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_3.p(),
                         c"V8_TQ_TAIL_LENGTH and V8_TQ_NO_TAIL are exclusive".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -7941,11 +7979,11 @@ pub static TorqueLayoutLoader_RejectsATailThatIsBothIndexedAndOmitted_Test_test_
 
 pub unsafe fn start_TorqueLayoutLoader_RejectsATailThatIsBothIndexedAndOmitted_Test_test_info_() {
     *TorqueLayoutLoader_RejectsATailThatIsBothIndexedAndOmitted_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e2cd);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsATailThatIsBothIndexedAndOmitted".as_ptr(),
@@ -7955,7 +7993,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsATailThatIsBothIndexedAndOmitted_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8034,10 +8072,10 @@ impl TorqueLayoutLoader_OmittedTailStillRejectsAnIndexedField_Test {
         // The tail contributes no field, so a Torque class that does declare
         // one no longer matches the record.
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            string::ctor_0(t_1.p(), *kTestLayoutTailClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), *kTestLayoutTailClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(
                 t_1.live(),
                 {
@@ -8046,7 +8084,11 @@ impl TorqueLayoutLoader_OmittedTailStillRejectsAnIndexedField_Test {
                 },
                 /* use_cpp_layouts= */ true,
                 {
-                    string::ctor_0(t_3.p(), c".tq declares 2 field(s), C++ 1".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_3.p(),
+                        c".tq declares 2 field(s), C++ 1".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_3.live()
                 },
             );
@@ -8066,11 +8108,11 @@ pub static TorqueLayoutLoader_OmittedTailStillRejectsAnIndexedField_Test_test_in
 
 pub unsafe fn start_TorqueLayoutLoader_OmittedTailStillRejectsAnIndexedField_Test_test_info_() {
     *TorqueLayoutLoader_OmittedTailStillRejectsAnIndexedField_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_33e6);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OmittedTailStillRejectsAnIndexedField".as_ptr(),
@@ -8080,7 +8122,7 @@ pub unsafe fn start_TorqueLayoutLoader_OmittedTailStillRejectsAnIndexedField_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8156,9 +8198,9 @@ pub static TorqueLayoutLoader_VerifierAcceptsTailedRecord_Test_VTABLE: rt::Const
 impl TorqueLayoutLoader_VerifierAcceptsTailedRecord_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutTailClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), *kTestLayoutTailClass.p(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -8182,11 +8224,11 @@ pub static TorqueLayoutLoader_VerifierAcceptsTailedRecord_Test_test_info_: rt::L
 
 pub unsafe fn start_TorqueLayoutLoader_VerifierAcceptsTailedRecord_Test_test_info_() {
     *TorqueLayoutLoader_VerifierAcceptsTailedRecord_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_015b);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierAcceptsTailedRecord".as_ptr(),
@@ -8196,7 +8238,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierAcceptsTailedRecord_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8271,10 +8313,10 @@ pub static TorqueLayoutLoader_VerifierRejectsTailIndexMismatch_Test_VTABLE: rt::
 impl TorqueLayoutLoader_VerifierRejectsTailIndexMismatch_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            string::ctor_0(t_1.p(), *kTestLayoutTailClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), *kTestLayoutTailClass.p(), rt::zeroed!(allocator<i8>));
             ExpectFailingLayoutCompilation(
                 t_1.live(),
                 {
@@ -8283,7 +8325,7 @@ impl TorqueLayoutLoader_VerifierRejectsTailIndexMismatch_Test {
                 },
                 /* use_cpp_layouts= */ false,
                 {
-                    string::ctor_0(t_3.p(), c"indexed by".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"indexed by".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
             );
@@ -8303,11 +8345,11 @@ pub static TorqueLayoutLoader_VerifierRejectsTailIndexMismatch_Test_test_info_: 
 
 pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsTailIndexMismatch_Test_test_info_() {
     *TorqueLayoutLoader_VerifierRejectsTailIndexMismatch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d786);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierRejectsTailIndexMismatch".as_ptr(),
@@ -8317,7 +8359,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsTailIndexMismatch_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8394,9 +8436,9 @@ impl TorqueLayoutLoader_ImporterImportsTailedBodyLessClass_Test {
         // Import builds the indexed field from the tail record; the
         // verifier then cross-checks element size, index, and header size.
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutTailBodyLessClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), *kTestLayoutTailBodyLessClass.p(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -8421,11 +8463,11 @@ pub static TorqueLayoutLoader_ImporterImportsTailedBodyLessClass_Test_test_info_
 
 pub unsafe fn start_TorqueLayoutLoader_ImporterImportsTailedBodyLessClass_Test_test_info_() {
     *TorqueLayoutLoader_ImporterImportsTailedBodyLessClass_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_76f0);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterImportsTailedBodyLessClass".as_ptr(),
@@ -8435,7 +8477,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterImportsTailedBodyLessClass_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8513,9 +8555,9 @@ impl TorqueLayoutLoader_ImporterAppliesTypeOverride_Test {
         // The type derived from the record's storage is Smi; only the
         // V8_TQ_TYPE override makes the strict comparison pass.
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutOverrideClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), *kTestLayoutOverrideClass.p(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -8546,11 +8588,11 @@ pub static TorqueLayoutLoader_ImporterAppliesTypeOverride_Test_test_info_: rt::L
 
 pub unsafe fn start_TorqueLayoutLoader_ImporterAppliesTypeOverride_Test_test_info_() {
     *TorqueLayoutLoader_ImporterAppliesTypeOverride_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6e66);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterAppliesTypeOverride".as_ptr(),
@@ -8560,7 +8602,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterAppliesTypeOverride_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8638,9 +8680,9 @@ impl TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test {
         // JSON the error points at the annotation's C++ header.
         rt::local!(result, TorqueCompilerResult);
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutOverrideClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), *kTestLayoutOverrideClass.p(), rt::zeroed!(allocator<i8>));
             TestCompileTorqueWithLayout(
                 result,
                 t_1.live(),
@@ -8671,7 +8713,7 @@ impl TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_3, Message);
-                    rt::temp!(t_6, string);
+                    rt::temp!(t_6, basic_string<i8>);
                     rt::temp!(t_5, AssertHelper);
                     Message::ctor(t_3.p());
                     let a_4 = t_3.live() as *const Message;
@@ -8684,7 +8726,7 @@ impl TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test {
                             _of: std::marker::PhantomData,
                         },
                         1572,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_6.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8743,7 +8785,7 @@ impl TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -8756,7 +8798,7 @@ impl TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test {
                             _of: std::marker::PhantomData,
                         },
                         1575,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8825,11 +8867,11 @@ pub static TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test_test_inf
 
 pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test_test_info_() {
     *TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_92da);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterRejectsMalformedTypeOverride".as_ptr(),
@@ -8839,7 +8881,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsMalformedTypeOverride_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8919,9 +8961,9 @@ impl TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test {
         // declaration.
         rt::local!(result, TorqueCompilerResult);
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutOverrideClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), *kTestLayoutOverrideClass.p(), rt::zeroed!(allocator<i8>));
             TestCompileTorqueWithLayout(
                 result,
                 t_1.live(),
@@ -8952,7 +8994,7 @@ impl TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_3, Message);
-                    rt::temp!(t_6, string);
+                    rt::temp!(t_6, basic_string<i8>);
                     rt::temp!(t_5, AssertHelper);
                     Message::ctor(t_3.p());
                     let a_4 = t_3.live() as *const Message;
@@ -8965,7 +9007,7 @@ impl TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test {
                             _of: std::marker::PhantomData,
                         },
                         1588,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_6.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9024,7 +9066,7 @@ impl TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -9037,7 +9079,7 @@ impl TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test {
                             _of: std::marker::PhantomData,
                         },
                         1591,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9105,11 +9147,11 @@ pub static TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test_test_info_: 
 
 pub unsafe fn start_TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test_test_info_() {
     *TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a539_4a539);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterFallsBackToClassPosition".as_ptr(),
@@ -9119,7 +9161,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterFallsBackToClassPosition_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9194,12 +9236,12 @@ pub static TorqueLayoutLoader_DerivesIntTypeFromWidthAndSign_Test_VTABLE: rt::Co
 impl TorqueLayoutLoader_DerivesIntTypeFromWidthAndSign_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectSuccessfulLayoutCompilation(
@@ -9208,7 +9250,7 @@ impl TorqueLayoutLoader_DerivesIntTypeFromWidthAndSign_Test {
                     TestScalarJson(
                         t_3.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_4.p(),
                                 c"{\"kind\": \"int\", \"width\": 4, \"signed\": false}".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -9224,12 +9266,12 @@ impl TorqueLayoutLoader_DerivesIntTypeFromWidthAndSign_Test {
             );
         }
         {
-            rt::temp!(t_6, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_8, string);
-            rt::temp!(t_7, string);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
             TestScalarClass(t_5.p(), {
-                string::ctor_0(t_6.p(), c"int32".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_6.p(), c"int32".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_6.live()
             });
             ExpectSuccessfulLayoutCompilation(
@@ -9238,7 +9280,7 @@ impl TorqueLayoutLoader_DerivesIntTypeFromWidthAndSign_Test {
                     TestScalarJson(
                         t_7.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_8.p(),
                                 c"{\"kind\": \"int\", \"width\": 4, \"signed\": true}".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -9268,11 +9310,11 @@ pub static TorqueLayoutLoader_DerivesIntTypeFromWidthAndSign_Test_test_info_: rt
 
 pub unsafe fn start_TorqueLayoutLoader_DerivesIntTypeFromWidthAndSign_Test_test_info_() {
     *TorqueLayoutLoader_DerivesIntTypeFromWidthAndSign_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a521);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DerivesIntTypeFromWidthAndSign".as_ptr(),
@@ -9282,7 +9324,7 @@ pub unsafe fn start_TorqueLayoutLoader_DerivesIntTypeFromWidthAndSign_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9360,14 +9402,14 @@ impl TorqueLayoutLoader_DerivesPointerWidthAliasAsUintptr_Test {
         // alias, and the loader maps it to a Torque type. The width alone
         // would give uint64 here and uint32 on a 32-bit target.
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"uintptr".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"uintptr".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectSuccessfulLayoutCompilation(
@@ -9416,11 +9458,11 @@ pub static TorqueLayoutLoader_DerivesPointerWidthAliasAsUintptr_Test_test_info_:
 
 pub unsafe fn start_TorqueLayoutLoader_DerivesPointerWidthAliasAsUintptr_Test_test_info_() {
     *TorqueLayoutLoader_DerivesPointerWidthAliasAsUintptr_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fc9e_5fc9e);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DerivesPointerWidthAliasAsUintptr".as_ptr(),
@@ -9430,7 +9472,7 @@ pub unsafe fn start_TorqueLayoutLoader_DerivesPointerWidthAliasAsUintptr_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9509,15 +9551,15 @@ impl TorqueLayoutLoader_PointerSizedIntIsNotItsFixedWidthType_Test {
         // The same storage without the alias would derive uint64, so
         // declaring uint64 must be rejected.
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_7, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"uint64".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"uint64".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectFailingLayoutCompilation(
@@ -9550,7 +9592,7 @@ impl TorqueLayoutLoader_PointerSizedIntIsNotItsFixedWidthType_Test {
                 },
                 /* use_cpp_layouts= */ true,
                 {
-                    string::ctor_0(t_7.p(), c"differs from C++ field".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_7.p(), c"differs from C++ field".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_7.live()
                 },
             );
@@ -9570,11 +9612,11 @@ pub static TorqueLayoutLoader_PointerSizedIntIsNotItsFixedWidthType_Test_test_in
 
 pub unsafe fn start_TorqueLayoutLoader_PointerSizedIntIsNotItsFixedWidthType_Test_test_info_() {
     *TorqueLayoutLoader_PointerSizedIntIsNotItsFixedWidthType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5e79);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PointerSizedIntIsNotItsFixedWidthType".as_ptr(),
@@ -9584,7 +9626,7 @@ pub unsafe fn start_TorqueLayoutLoader_PointerSizedIntIsNotItsFixedWidthType_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9661,12 +9703,12 @@ impl TorqueLayoutLoader_DerivesVoidForZeroSizedField_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // The zero-length-array padding idiom.
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"void".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"void".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectSuccessfulLayoutCompilation(
@@ -9675,7 +9717,7 @@ impl TorqueLayoutLoader_DerivesVoidForZeroSizedField_Test {
                     TestScalarJson(
                         t_3.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_4.p(),
                                 c"{\"kind\": \"int\", \"width\": 1, \"signed\": true}".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -9705,11 +9747,11 @@ pub static TorqueLayoutLoader_DerivesVoidForZeroSizedField_Test_test_info_: rt::
 
 pub unsafe fn start_TorqueLayoutLoader_DerivesVoidForZeroSizedField_Test_test_info_() {
     *TorqueLayoutLoader_DerivesVoidForZeroSizedField_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3a35);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DerivesVoidForZeroSizedField".as_ptr(),
@@ -9719,7 +9761,7 @@ pub unsafe fn start_TorqueLayoutLoader_DerivesVoidForZeroSizedField_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9794,12 +9836,12 @@ pub static TorqueLayoutLoader_DerivesNamedTypeForEnumStorage_Test_VTABLE: rt::Co
 impl TorqueLayoutLoader_DerivesNamedTypeForEnumStorage_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"uint8".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"uint8".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectSuccessfulLayoutCompilation(
@@ -9808,7 +9850,7 @@ impl TorqueLayoutLoader_DerivesNamedTypeForEnumStorage_Test {
                     TestScalarJson(
                         t_3.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_4.p(),
                                 c"{\"kind\": \"enum\", \"name\": \"uint8\", \"width\": 1, \"signed\": false}".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -9838,11 +9880,11 @@ pub static TorqueLayoutLoader_DerivesNamedTypeForEnumStorage_Test_test_info_: rt
 
 pub unsafe fn start_TorqueLayoutLoader_DerivesNamedTypeForEnumStorage_Test_test_info_() {
     *TorqueLayoutLoader_DerivesNamedTypeForEnumStorage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_efeb);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DerivesNamedTypeForEnumStorage".as_ptr(),
@@ -9852,7 +9894,7 @@ pub unsafe fn start_TorqueLayoutLoader_DerivesNamedTypeForEnumStorage_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9889,9 +9931,9 @@ impl TorqueLayoutLoader_DerivesNamedTypeForEnumStorage_Test {
 
 /// A .tq declaration matching TestBitFieldStorage(), with a configurable
 /// second field.
-pub unsafe fn TestBitFieldStruct(ret: *mut string, bar: *const string) {
+pub unsafe fn TestBitFieldStruct(ret: *mut basic_string<i8>, bar: *const basic_string<i8>) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"\n  @cppScope('TestScalar::Bits')\n  bitfield struct TestBitFields extends uint8 {\n    is_foo: bool: 1 bit;\n    ".as_ptr(), bar);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(ret, t_1.live(), c"\n  }\n".as_ptr());
     }
@@ -9937,13 +9979,13 @@ pub static TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromRecord_Test_VTAB
 impl TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromRecord_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectSuccessfulLayoutCompilation(
@@ -9953,7 +9995,7 @@ impl TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromRecord_Test {
                         t_3.p(),
                         {
                             TestBitFieldStorage(t_4.p(), {
-                                string::ctor_0(t_5.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_5.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_5.live()
                             });
                             t_4.live()
@@ -9981,11 +10023,11 @@ pub static TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromRecord_Test_test
 
 pub unsafe fn start_TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromRecord_Test_test_info_() {
     *TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromRecord_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8736_78736);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterDeclaresBitFieldStructFromRecord".as_ptr(),
@@ -9995,7 +10037,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromRecord_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10072,26 +10114,26 @@ pub static TorqueLayoutLoader_ImporterReplacesMatchingBitFieldStruct_Test_VTABLE
 impl TorqueLayoutLoader_ImporterReplacesMatchingBitFieldStruct_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_8, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_1.p(),
                 {
                     TestBitFieldStruct(t_2.p(), {
-                        string::ctor_0(t_3.p(), c"bar: uint8: 3 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"bar: uint8: 3 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     });
                     t_4.live()
@@ -10104,7 +10146,7 @@ impl TorqueLayoutLoader_ImporterReplacesMatchingBitFieldStruct_Test {
                         t_6.p(),
                         {
                             TestBitFieldStorage(t_7.p(), {
-                                string::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_8.live()
                             });
                             t_7.live()
@@ -10132,11 +10174,11 @@ pub static TorqueLayoutLoader_ImporterReplacesMatchingBitFieldStruct_Test_test_i
 
 pub unsafe fn start_TorqueLayoutLoader_ImporterReplacesMatchingBitFieldStruct_Test_test_info_() {
     *TorqueLayoutLoader_ImporterReplacesMatchingBitFieldStruct_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f876);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterReplacesMatchingBitFieldStruct".as_ptr(),
@@ -10146,7 +10188,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterReplacesMatchingBitFieldStruct_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10223,27 +10265,27 @@ pub static TorqueLayoutLoader_ImporterRejectsMismatchedBitFieldStruct_Test_VTABL
 impl TorqueLayoutLoader_ImporterRejectsMismatchedBitFieldStruct_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_8, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_9, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_9, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_1.p(),
                 {
                     TestBitFieldStruct(t_2.p(), {
-                        string::ctor_0(t_3.p(), c"bar: uint8: 2 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"bar: uint8: 2 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     });
                     t_4.live()
@@ -10256,7 +10298,7 @@ impl TorqueLayoutLoader_ImporterRejectsMismatchedBitFieldStruct_Test {
                         t_6.p(),
                         {
                             TestBitFieldStorage(t_7.p(), {
-                                string::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_8.live()
                             });
                             t_7.live()
@@ -10268,7 +10310,7 @@ impl TorqueLayoutLoader_ImporterRejectsMismatchedBitFieldStruct_Test {
                 },
                 /* use_cpp_layouts= */ true,
                 {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_9.p(),
                         c".tq field \"bar: uint8: 2 bit at 1\" differs from C++ field \"bar: uint8: 3 bit at 1\""
                             .as_ptr(),
@@ -10293,11 +10335,11 @@ pub static TorqueLayoutLoader_ImporterRejectsMismatchedBitFieldStruct_Test_test_
 
 pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsMismatchedBitFieldStruct_Test_test_info_() {
     *TorqueLayoutLoader_ImporterRejectsMismatchedBitFieldStruct_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_872d);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterRejectsMismatchedBitFieldStruct".as_ptr(),
@@ -10307,7 +10349,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsMismatchedBitFieldStruct_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10384,26 +10426,26 @@ pub static TorqueLayoutLoader_VerifierAcceptsMatchingBitFieldStruct_Test_VTABLE:
 impl TorqueLayoutLoader_VerifierAcceptsMatchingBitFieldStruct_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_8, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_1.p(),
                 {
                     TestBitFieldStruct(t_2.p(), {
-                        string::ctor_0(t_3.p(), c"bar: uint8: 3 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"bar: uint8: 3 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     });
                     t_4.live()
@@ -10416,7 +10458,7 @@ impl TorqueLayoutLoader_VerifierAcceptsMatchingBitFieldStruct_Test {
                         t_6.p(),
                         {
                             TestBitFieldStorage(t_7.p(), {
-                                string::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_8.live()
                             });
                             t_7.live()
@@ -10444,11 +10486,11 @@ pub static TorqueLayoutLoader_VerifierAcceptsMatchingBitFieldStruct_Test_test_in
 
 pub unsafe fn start_TorqueLayoutLoader_VerifierAcceptsMatchingBitFieldStruct_Test_test_info_() {
     *TorqueLayoutLoader_VerifierAcceptsMatchingBitFieldStruct_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0532);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierAcceptsMatchingBitFieldStruct".as_ptr(),
@@ -10458,7 +10500,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierAcceptsMatchingBitFieldStruct_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10535,27 +10577,27 @@ pub static TorqueLayoutLoader_VerifierRejectsBitFieldCountMismatch_Test_VTABLE: 
 impl TorqueLayoutLoader_VerifierRejectsBitFieldCountMismatch_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_8, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_9, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_9, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_1.p(),
                 {
                     TestBitFieldStruct(t_2.p(), {
-                        string::ctor_0(t_3.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     });
                     t_4.live()
@@ -10568,7 +10610,7 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldCountMismatch_Test {
                         t_6.p(),
                         {
                             TestBitFieldStorage(t_7.p(), {
-                                string::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_8.live()
                             });
                             t_7.live()
@@ -10580,7 +10622,7 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldCountMismatch_Test {
                 },
                 /* use_cpp_layouts= */ false,
                 {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_9.p(),
                         c"C++ declares 2 bit field(s), Torque has 1".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -10604,11 +10646,11 @@ pub static TorqueLayoutLoader_VerifierRejectsBitFieldCountMismatch_Test_test_inf
 
 pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsBitFieldCountMismatch_Test_test_info_() {
     *TorqueLayoutLoader_VerifierRejectsBitFieldCountMismatch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_83ff_b83ff);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierRejectsBitFieldCountMismatch".as_ptr(),
@@ -10618,7 +10660,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsBitFieldCountMismatch_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10695,27 +10737,27 @@ pub static TorqueLayoutLoader_VerifierRejectsBitFieldNameMismatch_Test_VTABLE: r
 impl TorqueLayoutLoader_VerifierRejectsBitFieldNameMismatch_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_8, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_9, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_9, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_1.p(),
                 {
                     TestBitFieldStruct(t_2.p(), {
-                        string::ctor_0(t_3.p(), c"baz: uint8: 3 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"baz: uint8: 3 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     });
                     t_4.live()
@@ -10728,7 +10770,7 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldNameMismatch_Test {
                         t_6.p(),
                         {
                             TestBitFieldStorage(t_7.p(), {
-                                string::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_8.live()
                             });
                             t_7.live()
@@ -10740,7 +10782,7 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldNameMismatch_Test {
                 },
                 /* use_cpp_layouts= */ false,
                 {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_9.p(),
                         c"C++ bit field 1 is bar, Torque declares baz".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -10764,11 +10806,11 @@ pub static TorqueLayoutLoader_VerifierRejectsBitFieldNameMismatch_Test_test_info
 
 pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsBitFieldNameMismatch_Test_test_info_() {
     *TorqueLayoutLoader_VerifierRejectsBitFieldNameMismatch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c060);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierRejectsBitFieldNameMismatch".as_ptr(),
@@ -10778,7 +10820,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsBitFieldNameMismatch_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10855,27 +10897,27 @@ pub static TorqueLayoutLoader_VerifierRejectsBitFieldWidthMismatch_Test_VTABLE: 
 impl TorqueLayoutLoader_VerifierRejectsBitFieldWidthMismatch_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_8, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_9, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_9, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_1.p(),
                 {
                     TestBitFieldStruct(t_2.p(), {
-                        string::ctor_0(t_3.p(), c"bar: uint8: 2 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"bar: uint8: 2 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     });
                     t_4.live()
@@ -10888,7 +10930,7 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldWidthMismatch_Test {
                         t_6.p(),
                         {
                             TestBitFieldStorage(t_7.p(), {
-                                string::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_8.live()
                             });
                             t_7.live()
@@ -10900,7 +10942,7 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldWidthMismatch_Test {
                 },
                 /* use_cpp_layouts= */ false,
                 {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_9.p(),
                         c"3 bit(s) at 1 in C++, 2 at 1 in Torque".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -10924,11 +10966,11 @@ pub static TorqueLayoutLoader_VerifierRejectsBitFieldWidthMismatch_Test_test_inf
 
 pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsBitFieldWidthMismatch_Test_test_info_() {
     *TorqueLayoutLoader_VerifierRejectsBitFieldWidthMismatch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f1ec);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierRejectsBitFieldWidthMismatch".as_ptr(),
@@ -10938,7 +10980,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsBitFieldWidthMismatch_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11016,14 +11058,14 @@ impl TorqueLayoutLoader_VerifierRejectsNonBitFieldTorqueType_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Same size and category, but the Torque field is a plain integer.
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_6, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"uint8".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"uint8".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectFailingLayoutCompilation(
@@ -11033,7 +11075,7 @@ impl TorqueLayoutLoader_VerifierRejectsNonBitFieldTorqueType_Test {
                         t_3.p(),
                         {
                             TestBitFieldStorage(t_4.p(), {
-                                string::ctor_0(t_5.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_5.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_5.live()
                             });
                             t_4.live()
@@ -11045,7 +11087,7 @@ impl TorqueLayoutLoader_VerifierRejectsNonBitFieldTorqueType_Test {
                 },
                 /* use_cpp_layouts= */ false,
                 {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_6.p(),
                         c"a bit field group in C++, uint8 in Torque".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -11069,11 +11111,11 @@ pub static TorqueLayoutLoader_VerifierRejectsNonBitFieldTorqueType_Test_test_inf
 
 pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsNonBitFieldTorqueType_Test_test_info_() {
     *TorqueLayoutLoader_VerifierRejectsNonBitFieldTorqueType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_496f);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierRejectsNonBitFieldTorqueType".as_ptr(),
@@ -11083,7 +11125,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsNonBitFieldTorqueType_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11161,19 +11203,19 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldStructNameMismatch_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // The Torque struct is not named after the C++ group (MapBits1 for
         // Map::Bits1).
-        let mut source = rt::room!(string);
+        let mut source = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             TestBitFieldStruct(t_1.p(), {
-                string::ctor_0(t_2.p(), c"bar: uint8: 3 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"bar: uint8: 3 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(&raw mut source, t_1.live(), {
                 TestScalarClass(t_3.p(), {
-                    string::ctor_0(t_4.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_4.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 });
                 t_3.live()
@@ -11182,17 +11224,17 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldStructNameMismatch_Test {
         let _source = rt::guard(&raw mut source);
         let mut pos: usize = 0;
         while {
-            pos = string::find_i8_ptr_usize_const(&raw const source, c"TestBitFields".as_ptr(), 0);
+            pos = <basic_string<i8>>::find_i8_ptr_usize_const(&raw const source, c"TestBitFields".as_ptr(), 0);
             pos
         } != usize::MAX
         {
             {
-                rt::temp!(t_5, string);
-                string::replace(
+                rt::temp!(t_5, basic_string<i8>);
+                <basic_string<i8>>::replace(
                     &raw mut source,
                     pos,
-                    string::__Cr_size_const_a6eef({
-                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::__Cr_size_const_a6eef({
+                        <basic_string<i8>>::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     }),
                     c"OtherBits".as_ptr(),
@@ -11200,15 +11242,15 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldStructNameMismatch_Test {
             }
         }
         {
-            rt::temp!(t_8, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_9, string);
+            rt::temp!(t_8, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_9, basic_string<i8>);
             TestScalarJson(
                 t_6.p(),
                 {
                     TestBitFieldStorage(t_7.p(), {
-                        string::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_8.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_8.live()
                     });
                     t_7.live()
@@ -11217,7 +11259,7 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldStructNameMismatch_Test {
                 std::ptr::null::<i8>(),
             );
             ExpectFailingLayoutCompilation(&raw const source, t_6.live(), /* use_cpp_layouts= */ false, {
-                string::ctor_0(
+                <basic_string<i8>>::ctor_0(
                     t_9.p(),
                     c"the C++ bit field group is Test::BitFields, Torque uses OtherBits".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -11241,11 +11283,11 @@ pub static TorqueLayoutLoader_VerifierRejectsBitFieldStructNameMismatch_Test_tes
 
 pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsBitFieldStructNameMismatch_Test_test_info_() {
     *TorqueLayoutLoader_VerifierRejectsBitFieldStructNameMismatch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1e64_d1e64);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierRejectsBitFieldStructNameMismatch".as_ptr(),
@@ -11255,7 +11297,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsBitFieldStructNameMismatch
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11294,9 +11336,9 @@ impl TorqueLayoutLoader_VerifierRejectsBitFieldStructNameMismatch_Test {
 
 /// The class-scoped enum TestScalar::Mode, named in Torque by dropping the
 /// "::".
-pub unsafe fn TestModeEnum(ret: *mut string, name: *const string) {
+pub unsafe fn TestModeEnum(ret: *mut basic_string<i8>, name: *const basic_string<i8>) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"extern enum ".as_ptr(), name);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
             ret,
@@ -11307,10 +11349,10 @@ pub unsafe fn TestModeEnum(ret: *mut string, name: *const string) {
 }
 
 /// TestBitFieldStorage() with a bit of type TestScalar::Mode in place of bar.
-pub unsafe fn TestModeBitFieldStorage(ret: *mut string) {
+pub unsafe fn TestModeBitFieldStorage(ret: *mut basic_string<i8>) {
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"ModeBit\", \"type\": \"TestScalar::Mode\", \"offset\": 1, \"num_bits\": 1}".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"ModeBit\", \"type\": \"TestScalar::Mode\", \"offset\": 1, \"num_bits\": 1}".as_ptr(), rt::zeroed!(allocator<i8>));
         TestBitFieldStorage(ret, t_1.live());
     }
 }
@@ -11355,25 +11397,25 @@ pub static TorqueLayoutLoader_ImporterDerivesClassScopedEnumBitFieldType_Test_VT
 impl TorqueLayoutLoader_ImporterDerivesClassScopedEnumBitFieldType_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_1.p(),
                 {
                     TestModeEnum(t_2.p(), {
-                        string::ctor_0(t_3.p(), c"TestScalarMode".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"TestScalarMode".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     });
                     t_4.live()
@@ -11412,11 +11454,11 @@ pub static TorqueLayoutLoader_ImporterDerivesClassScopedEnumBitFieldType_Test_te
 
 pub unsafe fn start_TorqueLayoutLoader_ImporterDerivesClassScopedEnumBitFieldType_Test_test_info_() {
     *TorqueLayoutLoader_ImporterDerivesClassScopedEnumBitFieldType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b8d1);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterDerivesClassScopedEnumBitFieldType".as_ptr(),
@@ -11426,7 +11468,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterDerivesClassScopedEnumBitFieldTyp
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11503,16 +11545,16 @@ pub static TorqueLayoutLoader_ImporterReplacesBitFieldStructWithClassScopedEnum_
 impl TorqueLayoutLoader_ImporterReplacesBitFieldStructWithClassScopedEnum_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_8, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_10, string);
-            rt::temp!(t_9, string);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_10, basic_string<i8>);
+            rt::temp!(t_9, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_1.p(),
                 {
@@ -11520,14 +11562,18 @@ impl TorqueLayoutLoader_ImporterReplacesBitFieldStructWithClassScopedEnum_Test {
                         t_2.p(),
                         {
                             TestModeEnum(t_3.p(), {
-                                string::ctor_0(t_4.p(), c"TestScalarMode".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    t_4.p(),
+                                    c"TestScalarMode".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_4.live()
                             });
                             t_3.live()
                         },
                         {
                             TestBitFieldStruct(t_5.p(), {
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     t_6.p(),
                                     c"mode: TestScalarMode: 1 bit;".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
@@ -11541,7 +11587,7 @@ impl TorqueLayoutLoader_ImporterReplacesBitFieldStructWithClassScopedEnum_Test {
                 },
                 {
                     TestScalarClass(t_7.p(), {
-                        string::ctor_0(t_8.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_8.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_8.live()
                     });
                     t_7.live()
@@ -11581,11 +11627,11 @@ pub static TorqueLayoutLoader_ImporterReplacesBitFieldStructWithClassScopedEnum_
 
 pub unsafe fn start_TorqueLayoutLoader_ImporterReplacesBitFieldStructWithClassScopedEnum_Test_test_info_() {
     *TorqueLayoutLoader_ImporterReplacesBitFieldStructWithClassScopedEnum_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_de7f);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterReplacesBitFieldStructWithClassScopedEnum".as_ptr(),
@@ -11595,7 +11641,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterReplacesBitFieldStructWithClassSc
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11672,26 +11718,26 @@ pub static TorqueLayoutLoader_ImporterRejectsEnumNotNamedAfterCppType_Test_VTABL
 impl TorqueLayoutLoader_ImporterRejectsEnumNotNamedAfterCppType_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_1.p(),
                 {
                     TestModeEnum(t_2.p(), {
-                        string::ctor_0(t_3.p(), c"TestMode".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"TestMode".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_5.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     });
                     t_4.live()
@@ -11713,7 +11759,11 @@ impl TorqueLayoutLoader_ImporterRejectsEnumNotNamedAfterCppType_Test {
                 },
                 /* use_cpp_layouts= */ true,
                 {
-                    string::ctor_0(t_8.p(), c"cannot find \"TestScalarMode\"".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_8.p(),
+                        c"cannot find \"TestScalarMode\"".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_8.live()
                 },
             );
@@ -11733,11 +11783,11 @@ pub static TorqueLayoutLoader_ImporterRejectsEnumNotNamedAfterCppType_Test_test_
 
 pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsEnumNotNamedAfterCppType_Test_test_info_() {
     *TorqueLayoutLoader_ImporterRejectsEnumNotNamedAfterCppType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b225_1b225);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterRejectsEnumNotNamedAfterCppType".as_ptr(),
@@ -11747,7 +11797,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsEnumNotNamedAfterCppType_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11829,26 +11879,34 @@ impl TorqueLayoutLoader_AcceptsBitFieldNamedType_Test {
             let range_1 = initializer_list::<bool> { __begin_: &raw mut t_1 as *const bool, __size_: 2 };
             for use_cpp_layouts in rt::values(range_1.begin(), range_1.end()) {
                 {
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_6, string);
-                    rt::temp!(t_5, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_9, string);
-                    rt::temp!(t_8, string);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_6, basic_string<i8>);
+                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_9, basic_string<i8>);
+                    rt::temp!(t_8, basic_string<i8>);
+                    rt::temp!(t_7, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                         t_2.p(),
                         {
                             TestBitFieldStruct(t_3.p(), {
-                                string::ctor_0(t_4.p(), c"type: uint8: 3 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    t_4.p(),
+                                    c"type: uint8: 3 bit;".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_4.live()
                             });
                             t_3.live()
                         },
                         {
                             TestScalarClass(t_5.p(), {
-                                string::ctor_0(t_6.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    t_6.p(),
+                                    c"TestBitFields".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_6.live()
                             });
                             t_5.live()
@@ -11861,7 +11919,7 @@ impl TorqueLayoutLoader_AcceptsBitFieldNamedType_Test {
                                 t_7.p(),
                                 {
                                     TestBitFieldStorage(t_8.p(), {
-                                        string::ctor_0(t_9.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"TypeBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
+                                        <basic_string<i8>>::ctor_0(t_9.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"TypeBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                                         t_9.live()
                                     });
                                     t_8.live()
@@ -11890,11 +11948,11 @@ pub static TorqueLayoutLoader_AcceptsBitFieldNamedType_Test_test_info_: rt::Late
 
 pub unsafe fn start_TorqueLayoutLoader_AcceptsBitFieldNamedType_Test_test_info_() {
     *TorqueLayoutLoader_AcceptsBitFieldNamedType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9571);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AcceptsBitFieldNamedType".as_ptr(),
@@ -11904,7 +11962,7 @@ pub unsafe fn start_TorqueLayoutLoader_AcceptsBitFieldNamedType_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11985,24 +12043,24 @@ impl TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromCppOnlyBase_Test {
         stringstream::ctor(json);
         let _json = rt::guard(json);
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(ostream::op_shl_usize(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr((json as *mut u8).add(16) as *mut ostream, c"{\"schema_version\": 1, ".as_ptr()), {
                 TestConfig(t_1.p());
                 t_1.live()
             }), c"\"classes\": [".as_ptr()), c"{\"cpp_name\": \"v8::internal::TestBase\", ".as_ptr()), c"\"base\": \"v8::internal::HeapObject\", \"base_size\": ".as_ptr()), t), c", \"size\": ".as_ptr()), t.wrapping_add(1)), c", \"alignment\": ".as_ptr()), t), c", \"fields\": [{\"cpp_name\": \"value_\", \"offset\": ".as_ptr()), t), c", \"size\": 1, \"storage\": ".as_ptr()), {
                 TestBitFieldStorage(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 1, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 });
                 t_2.live()
             }), c"}]}, ".as_ptr()), c"{\"cpp_name\": \"v8::internal::TestScalar\", ".as_ptr()), c"\"base\": \"v8::internal::TestBase\", \"base_size\": ".as_ptr()), t.wrapping_add(1)), c", \"size\": ".as_ptr()), t.wrapping_add(2)), c", \"alignment\": ".as_ptr()), t), c", \"fields\": [{\"cpp_name\": \"other_\", \"offset\": ".as_ptr()), t.wrapping_add(1)), c", \"size\": 1, \"storage\": {\"kind\": \"int\", \"width\": 1, ".as_ptr()), c"\"signed\": false}}]}]}".as_ptr());
         }
         {
-            rt::temp!(t_4, string);
-            rt::temp!(t_5, string);
-            string::ctor_0(t_4.p(), c"\n  @cppObjectLayoutDefinition\n  extern class TestScalar extends HeapObject {\n    value: TestBitFields;\n    other: uint8;\n  }\n".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_4.p(), c"\n  @cppObjectLayoutDefinition\n  extern class TestScalar extends HeapObject {\n    value: TestBitFields;\n    other: uint8;\n  }\n".as_ptr(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_4.live(),
                 {
@@ -12028,11 +12086,11 @@ pub static TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromCppOnlyBase_Test
 
 pub unsafe fn start_TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromCppOnlyBase_Test_test_info_() {
     *TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromCppOnlyBase_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8eea);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterDeclaresBitFieldStructFromCppOnlyBase".as_ptr(),
@@ -12042,7 +12100,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromCppOnly
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12079,13 +12137,13 @@ impl TorqueLayoutLoader_ImporterDeclaresBitFieldStructFromCppOnlyBase_Test {
     pub unsafe fn dtor(this: *mut Self) { Test::dtor(this as *mut Test); }
 }
 
-pub unsafe fn TestSmiBitFieldStorage(ret: *mut string) {
-    string::ctor_0(ret, c"{\"kind\": \"smi_bitfield\", \"name\": \"TestFlags\", \"bits\": [{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"CountBits\", \"type\": \"uint32_t\", \"offset\": 1, \"num_bits\": 30}]}".as_ptr(), rt::zeroed!(allocator<i8>));
+pub unsafe fn TestSmiBitFieldStorage(ret: *mut basic_string<i8>) {
+    <basic_string<i8>>::ctor_0(ret, c"{\"kind\": \"smi_bitfield\", \"name\": \"TestFlags\", \"bits\": [{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"CountBits\", \"type\": \"uint32_t\", \"offset\": 1, \"num_bits\": 30}]}".as_ptr(), rt::zeroed!(allocator<i8>));
 }
 
-pub unsafe fn TestSmiBitFieldStruct(ret: *mut string, count: *const string) {
+pub unsafe fn TestSmiBitFieldStruct(ret: *mut basic_string<i8>, count: *const basic_string<i8>) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"\n  @cppScope('TestScalar::Flags')\n  bitfield struct TestFlags extends uint31 {\n    is_foo: bool: 1 bit;\n    ".as_ptr(), count);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(ret, t_1.live(), c"\n  }\n".as_ptr());
     }
@@ -12131,12 +12189,12 @@ pub static TorqueLayoutLoader_ImporterDeclaresSmiBitFieldStructFromRecord_Test_V
 impl TorqueLayoutLoader_ImporterDeclaresSmiBitFieldStructFromRecord_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"SmiTagged<TestFlags>".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"SmiTagged<TestFlags>".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectSuccessfulLayoutCompilation(
@@ -12172,11 +12230,11 @@ pub static TorqueLayoutLoader_ImporterDeclaresSmiBitFieldStructFromRecord_Test_t
 
 pub unsafe fn start_TorqueLayoutLoader_ImporterDeclaresSmiBitFieldStructFromRecord_Test_test_info_() {
     *TorqueLayoutLoader_ImporterDeclaresSmiBitFieldStructFromRecord_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_89a5);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterDeclaresSmiBitFieldStructFromRecord".as_ptr(),
@@ -12186,7 +12244,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterDeclaresSmiBitFieldStructFromReco
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12263,25 +12321,33 @@ pub static TorqueLayoutLoader_ImporterReplacesMatchingSmiBitFieldStruct_Test_VTA
 impl TorqueLayoutLoader_ImporterReplacesMatchingSmiBitFieldStruct_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_1.p(),
                 {
                     TestSmiBitFieldStruct(t_2.p(), {
-                        string::ctor_0(t_3.p(), c"count: uint32: 30 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"count: uint32: 30 bit;".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"SmiTagged<TestFlags>".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_5.p(),
+                            c"SmiTagged<TestFlags>".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_5.live()
                     });
                     t_4.live()
@@ -12320,11 +12386,11 @@ pub static TorqueLayoutLoader_ImporterReplacesMatchingSmiBitFieldStruct_Test_tes
 
 pub unsafe fn start_TorqueLayoutLoader_ImporterReplacesMatchingSmiBitFieldStruct_Test_test_info_() {
     *TorqueLayoutLoader_ImporterReplacesMatchingSmiBitFieldStruct_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e800);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterReplacesMatchingSmiBitFieldStruct".as_ptr(),
@@ -12334,7 +12400,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterReplacesMatchingSmiBitFieldStruct
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12410,27 +12476,27 @@ pub static TorqueLayoutLoader_ImporterRejectsSmiBitFieldStructWithWrongParent_Te
 
 impl TorqueLayoutLoader_ImporterRejectsSmiBitFieldStructWithWrongParent_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(source, string);
+        rt::local!(source, basic_string<i8>);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"count: uint32: 30 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"count: uint32: 30 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
             TestSmiBitFieldStruct(source, t_1.live());
         }
         let _source = rt::guard(source);
-        let pos = string::find_i8_ptr_usize_const(source, c"uint31".as_ptr(), 0);
+        let pos = <basic_string<i8>>::find_i8_ptr_usize_const(source, c"uint31".as_ptr(), 0);
         let _cmp = CmpNEImpl_usize_usize(pos, usize::MAX);
         rt::check!(_cmp, V8_Fatal, c"pos != std::string::npos");
-        string::replace(source, pos, 6, c"uint32".as_ptr());
+        <basic_string<i8>>::replace(source, pos, 6, c"uint32".as_ptr());
         {
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_7, string);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref(t_2.p(), source, {
                 TestScalarClass(t_3.p(), {
-                    string::ctor_0(t_4.p(), c"SmiTagged<TestFlags>".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_4.p(), c"SmiTagged<TestFlags>".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 });
                 t_3.live()
@@ -12451,7 +12517,11 @@ impl TorqueLayoutLoader_ImporterRejectsSmiBitFieldStructWithWrongParent_Test {
                 },
                 /* use_cpp_layouts= */ true,
                 {
-                    string::ctor_0(t_7.p(), c".tq extends uint32, C++ uint31".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_7.p(),
+                        c".tq extends uint32, C++ uint31".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_7.live()
                 },
             );
@@ -12472,11 +12542,11 @@ pub static TorqueLayoutLoader_ImporterRejectsSmiBitFieldStructWithWrongParent_Te
 
 pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsSmiBitFieldStructWithWrongParent_Test_test_info_() {
     *TorqueLayoutLoader_ImporterRejectsSmiBitFieldStructWithWrongParent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8c8c_f8c8c);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterRejectsSmiBitFieldStructWithWrongParent".as_ptr(),
@@ -12486,7 +12556,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterRejectsSmiBitFieldStructWithWrong
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12563,25 +12633,33 @@ pub static TorqueLayoutLoader_VerifierAcceptsMatchingSmiBitFieldStruct_Test_VTAB
 impl TorqueLayoutLoader_VerifierAcceptsMatchingSmiBitFieldStruct_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_1.p(),
                 {
                     TestSmiBitFieldStruct(t_2.p(), {
-                        string::ctor_0(t_3.p(), c"count: uint32: 30 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"count: uint32: 30 bit;".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"SmiTagged<TestFlags>".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_5.p(),
+                            c"SmiTagged<TestFlags>".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_5.live()
                     });
                     t_4.live()
@@ -12619,11 +12697,11 @@ pub static TorqueLayoutLoader_VerifierAcceptsMatchingSmiBitFieldStruct_Test_test
 
 pub unsafe fn start_TorqueLayoutLoader_VerifierAcceptsMatchingSmiBitFieldStruct_Test_test_info_() {
     *TorqueLayoutLoader_VerifierAcceptsMatchingSmiBitFieldStruct_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_728c_f728c);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierAcceptsMatchingSmiBitFieldStruct".as_ptr(),
@@ -12633,7 +12711,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierAcceptsMatchingSmiBitFieldStruct_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12710,26 +12788,34 @@ pub static TorqueLayoutLoader_VerifierRejectsSmiBitFieldWidthMismatch_Test_VTABL
 impl TorqueLayoutLoader_VerifierRejectsSmiBitFieldWidthMismatch_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_1.p(),
                 {
                     TestSmiBitFieldStruct(t_2.p(), {
-                        string::ctor_0(t_3.p(), c"count: uint32: 29 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"count: uint32: 29 bit;".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"SmiTagged<TestFlags>".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_5.p(),
+                            c"SmiTagged<TestFlags>".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_5.live()
                     });
                     t_4.live()
@@ -12751,7 +12837,7 @@ impl TorqueLayoutLoader_VerifierRejectsSmiBitFieldWidthMismatch_Test {
                 },
                 /* use_cpp_layouts= */ false,
                 {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_8.p(),
                         c"30 bit(s) at 1 in C++, 29 at 1 in Torque".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -12775,11 +12861,11 @@ pub static TorqueLayoutLoader_VerifierRejectsSmiBitFieldWidthMismatch_Test_test_
 
 pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsSmiBitFieldWidthMismatch_Test_test_info_() {
     *TorqueLayoutLoader_VerifierRejectsSmiBitFieldWidthMismatch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9579);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierRejectsSmiBitFieldWidthMismatch".as_ptr(),
@@ -12789,7 +12875,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsSmiBitFieldWidthMismatch_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12866,26 +12952,30 @@ pub static TorqueLayoutLoader_VerifierRejectsSmiBitFieldWithoutSmiTagged_Test_VT
 impl TorqueLayoutLoader_VerifierRejectsSmiBitFieldWithoutSmiTagged_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_1.p(),
                 {
                     TestSmiBitFieldStruct(t_2.p(), {
-                        string::ctor_0(t_3.p(), c"count: uint32: 30 bit;".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"count: uint32: 30 bit;".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_3.live()
                     });
                     t_2.live()
                 },
                 {
                     TestScalarClass(t_4.p(), {
-                        string::ctor_0(t_5.p(), c"Smi".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_5.p(), c"Smi".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_5.live()
                     });
                     t_4.live()
@@ -12907,7 +12997,7 @@ impl TorqueLayoutLoader_VerifierRejectsSmiBitFieldWithoutSmiTagged_Test {
                 },
                 /* use_cpp_layouts= */ false,
                 {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_8.p(),
                         c"a bit field group in a Smi in C++, Smi in Torque".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -12932,11 +13022,11 @@ pub static TorqueLayoutLoader_VerifierRejectsSmiBitFieldWithoutSmiTagged_Test_te
 
 pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsSmiBitFieldWithoutSmiTagged_Test_test_info_() {
     *TorqueLayoutLoader_VerifierRejectsSmiBitFieldWithoutSmiTagged_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ad0d);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VerifierRejectsSmiBitFieldWithoutSmiTagged".as_ptr(),
@@ -12946,7 +13036,7 @@ pub unsafe fn start_TorqueLayoutLoader_VerifierRejectsSmiBitFieldWithoutSmiTagge
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13021,13 +13111,13 @@ pub static TorqueLayoutLoader_AcceptsBitFieldGap_Test_VTABLE: rt::Const<(
 impl TorqueLayoutLoader_AcceptsBitFieldGap_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectSuccessfulLayoutCompilation(
@@ -13037,7 +13127,7 @@ impl TorqueLayoutLoader_AcceptsBitFieldGap_Test {
                         t_3.p(),
                         {
                             TestBitFieldStorage(t_4.p(), {
-                                string::ctor_0(t_5.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 2, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_5.p(), c"{\"cpp_name\": \"IsFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}, {\"cpp_name\": \"BarBits\", \"type\": \"uint8_t\", \"offset\": 2, \"num_bits\": 3}".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_5.live()
                             });
                             t_4.live()
@@ -13063,11 +13153,11 @@ pub static TorqueLayoutLoader_AcceptsBitFieldGap_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_TorqueLayoutLoader_AcceptsBitFieldGap_Test_test_info_() {
     *TorqueLayoutLoader_AcceptsBitFieldGap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1006_51006);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AcceptsBitFieldGap".as_ptr(),
@@ -13077,7 +13167,7 @@ pub unsafe fn start_TorqueLayoutLoader_AcceptsBitFieldGap_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13153,14 +13243,14 @@ impl TorqueLayoutLoader_RejectsBitFieldNameThatDoesNotRoundTrip_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // The C++ alias name must be one Torque's naming rule can produce.
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_6, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectFailingLayoutCompilation(
@@ -13170,7 +13260,7 @@ impl TorqueLayoutLoader_RejectsBitFieldNameThatDoesNotRoundTrip_Test {
                         t_3.p(),
                         {
                             TestBitFieldStorage(t_4.p(), {
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     t_5.p(),
                                     c"{\"cpp_name\": \"isFooBit\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}"
                                         .as_ptr(),
@@ -13187,7 +13277,7 @@ impl TorqueLayoutLoader_RejectsBitFieldNameThatDoesNotRoundTrip_Test {
                 },
                 /* use_cpp_layouts= */ true,
                 {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_6.p(),
                         c"cannot be derived from a Torque field name".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -13211,11 +13301,11 @@ pub static TorqueLayoutLoader_RejectsBitFieldNameThatDoesNotRoundTrip_Test_test_
 
 pub unsafe fn start_TorqueLayoutLoader_RejectsBitFieldNameThatDoesNotRoundTrip_Test_test_info_() {
     *TorqueLayoutLoader_RejectsBitFieldNameThatDoesNotRoundTrip_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7a0a);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsBitFieldNameThatDoesNotRoundTrip".as_ptr(),
@@ -13225,7 +13315,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsBitFieldNameThatDoesNotRoundTrip_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13303,14 +13393,14 @@ impl TorqueLayoutLoader_RejectsBitFieldNameWithoutTheExpectedSuffix_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // "Bits" suffix on a single bit.
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_6, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"TestBitFields".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectFailingLayoutCompilation(
@@ -13320,7 +13410,7 @@ impl TorqueLayoutLoader_RejectsBitFieldNameWithoutTheExpectedSuffix_Test {
                         t_3.p(),
                         {
                             TestBitFieldStorage(t_4.p(), {
-                                string::ctor_0(t_5.p(), c"{\"cpp_name\": \"IsFooBits\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_5.p(), c"{\"cpp_name\": \"IsFooBits\", \"type\": \"bool\", \"offset\": 0, \"num_bits\": 1}".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_5.live()
                             });
                             t_4.live()
@@ -13332,7 +13422,11 @@ impl TorqueLayoutLoader_RejectsBitFieldNameWithoutTheExpectedSuffix_Test {
                 },
                 /* use_cpp_layouts= */ true,
                 {
-                    string::ctor_0(t_6.p(), c"does not end in \"Bit\"".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_6.p(),
+                        c"does not end in \"Bit\"".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_6.live()
                 },
             );
@@ -13353,11 +13447,11 @@ pub static TorqueLayoutLoader_RejectsBitFieldNameWithoutTheExpectedSuffix_Test_t
 
 pub unsafe fn start_TorqueLayoutLoader_RejectsBitFieldNameWithoutTheExpectedSuffix_Test_test_info_() {
     *TorqueLayoutLoader_RejectsBitFieldNameWithoutTheExpectedSuffix_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cf3d);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsBitFieldNameWithoutTheExpectedSuffix".as_ptr(),
@@ -13367,7 +13461,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsBitFieldNameWithoutTheExpectedSuff
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13443,12 +13537,12 @@ pub static TorqueLayoutLoader_DerivesWrappedPointerTypes_Test_VTABLE: rt::Const<
 impl TorqueLayoutLoader_DerivesWrappedPointerTypes_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"ExternalPointer".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"ExternalPointer".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectSuccessfulLayoutCompilation(
@@ -13457,7 +13551,7 @@ impl TorqueLayoutLoader_DerivesWrappedPointerTypes_Test {
                     TestScalarJson(
                         t_3.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_4.p(),
                                 c"{\"kind\": \"external_pointer\", \"tag\": \"kTestTag\"}".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -13486,11 +13580,11 @@ pub static TorqueLayoutLoader_DerivesWrappedPointerTypes_Test_test_info_: rt::La
 
 pub unsafe fn start_TorqueLayoutLoader_DerivesWrappedPointerTypes_Test_test_info_() {
     *TorqueLayoutLoader_DerivesWrappedPointerTypes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d99c);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DerivesWrappedPointerTypes".as_ptr(),
@@ -13500,7 +13594,7 @@ pub unsafe fn start_TorqueLayoutLoader_DerivesWrappedPointerTypes_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13574,13 +13668,13 @@ pub static TorqueLayoutLoader_RejectsUnknownStorageKind_Test_VTABLE: rt::Const<(
 impl TorqueLayoutLoader_RejectsUnknownStorageKind_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_5, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectFailingLayoutCompilation(
@@ -13589,7 +13683,11 @@ impl TorqueLayoutLoader_RejectsUnknownStorageKind_Test {
                     TestScalarJson(
                         t_3.p(),
                         {
-                            string::ctor_0(t_4.p(), c"{\"kind\": \"quantum\"}".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                t_4.p(),
+                                c"{\"kind\": \"quantum\"}".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_4.live()
                         },
                         4,
@@ -13599,7 +13697,7 @@ impl TorqueLayoutLoader_RejectsUnknownStorageKind_Test {
                 },
                 /* use_cpp_layouts= */ true,
                 {
-                    string::ctor_0(t_5.p(), c"unknown storage kind".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_5.p(), c"unknown storage kind".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
                 },
             );
@@ -13618,11 +13716,11 @@ pub static TorqueLayoutLoader_RejectsUnknownStorageKind_Test_test_info_: rt::Lat
 
 pub unsafe fn start_TorqueLayoutLoader_RejectsUnknownStorageKind_Test_test_info_() {
     *TorqueLayoutLoader_RejectsUnknownStorageKind_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2e0e_72e0e);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsUnknownStorageKind".as_ptr(),
@@ -13632,7 +13730,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsUnknownStorageKind_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13706,13 +13804,13 @@ pub static TorqueLayoutLoader_RejectsUnknownAnnotation_Test_VTABLE: rt::Const<(
 impl TorqueLayoutLoader_RejectsUnknownAnnotation_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_5, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectFailingLayoutCompilation(
@@ -13721,7 +13819,7 @@ impl TorqueLayoutLoader_RejectsUnknownAnnotation_Test {
                     TestScalarJson(
                         t_3.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_4.p(),
                                 c"{\"kind\": \"int\", \"width\": 4, \"signed\": false}".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -13735,7 +13833,11 @@ impl TorqueLayoutLoader_RejectsUnknownAnnotation_Test {
                 },
                 /* use_cpp_layouts= */ true,
                 {
-                    string::ctor_0(t_5.p(), c"unknown annotation V8_TQ_BOGUS".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_5.p(),
+                        c"unknown annotation V8_TQ_BOGUS".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_5.live()
                 },
             );
@@ -13754,11 +13856,11 @@ pub static TorqueLayoutLoader_RejectsUnknownAnnotation_Test_test_info_: rt::Late
 
 pub unsafe fn start_TorqueLayoutLoader_RejectsUnknownAnnotation_Test_test_info_() {
     *TorqueLayoutLoader_RejectsUnknownAnnotation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_35f9);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsUnknownAnnotation".as_ptr(),
@@ -13768,7 +13870,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsUnknownAnnotation_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13843,13 +13945,13 @@ pub static TorqueLayoutLoader_RejectsAnnotationWithWrongArity_Test_VTABLE: rt::C
 impl TorqueLayoutLoader_RejectsAnnotationWithWrongArity_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_5, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectFailingLayoutCompilation(
@@ -13858,7 +13960,7 @@ impl TorqueLayoutLoader_RejectsAnnotationWithWrongArity_Test {
                     TestScalarJson(
                         t_3.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_4.p(),
                                 c"{\"kind\": \"int\", \"width\": 4, \"signed\": false}".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -13872,19 +13974,23 @@ impl TorqueLayoutLoader_RejectsAnnotationWithWrongArity_Test {
                 },
                 /* use_cpp_layouts= */ true,
                 {
-                    string::ctor_0(t_5.p(), c"V8_TQ_CONST takes no argument".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_5.p(),
+                        c"V8_TQ_CONST takes no argument".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_5.live()
                 },
             );
         }
         {
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_9, string);
-            rt::temp!(t_8, string);
-            rt::temp!(t_10, string);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_9, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
+            rt::temp!(t_10, basic_string<i8>);
             TestScalarClass(t_6.p(), {
-                string::ctor_0(t_7.p(), c"uint32".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_7.p(), c"uint32".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_7.live()
             });
             ExpectFailingLayoutCompilation(
@@ -13893,7 +13999,7 @@ impl TorqueLayoutLoader_RejectsAnnotationWithWrongArity_Test {
                     TestScalarJson(
                         t_8.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_9.p(),
                                 c"{\"kind\": \"int\", \"width\": 4, \"signed\": false}".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -13907,7 +14013,11 @@ impl TorqueLayoutLoader_RejectsAnnotationWithWrongArity_Test {
                 },
                 /* use_cpp_layouts= */ true,
                 {
-                    string::ctor_0(t_10.p(), c"V8_TQ_NAME needs an argument".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_10.p(),
+                        c"V8_TQ_NAME needs an argument".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_10.live()
                 },
             );
@@ -13927,11 +14037,11 @@ pub static TorqueLayoutLoader_RejectsAnnotationWithWrongArity_Test_test_info_: r
 
 pub unsafe fn start_TorqueLayoutLoader_RejectsAnnotationWithWrongArity_Test_test_info_() {
     *TorqueLayoutLoader_RejectsAnnotationWithWrongArity_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8be2);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsAnnotationWithWrongArity".as_ptr(),
@@ -13941,7 +14051,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsAnnotationWithWrongArity_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14017,13 +14127,13 @@ impl TorqueLayoutLoader_RejectsAnnotationOnTheWrongDeclaration_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // Tail length annotations belong on the class, not on a field.
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_5, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectFailingLayoutCompilation(
@@ -14032,7 +14142,7 @@ impl TorqueLayoutLoader_RejectsAnnotationOnTheWrongDeclaration_Test {
                     TestScalarJson(
                         t_3.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_4.p(),
                                 c"{\"kind\": \"int\", \"width\": 4, \"signed\": false}".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -14046,7 +14156,7 @@ impl TorqueLayoutLoader_RejectsAnnotationOnTheWrongDeclaration_Test {
                 },
                 /* use_cpp_layouts= */ true,
                 {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_5.p(),
                         c"V8_TQ_TAIL_LENGTH is not allowed here".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -14070,11 +14180,11 @@ pub static TorqueLayoutLoader_RejectsAnnotationOnTheWrongDeclaration_Test_test_i
 
 pub unsafe fn start_TorqueLayoutLoader_RejectsAnnotationOnTheWrongDeclaration_Test_test_info_() {
     *TorqueLayoutLoader_RejectsAnnotationOnTheWrongDeclaration_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_671d);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsAnnotationOnTheWrongDeclaration".as_ptr(),
@@ -14084,7 +14194,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsAnnotationOnTheWrongDeclaration_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14161,13 +14271,13 @@ pub static TorqueLayoutLoader_RejectsConflictingSynchronizationAnnotations_Test_
 impl TorqueLayoutLoader_RejectsConflictingSynchronizationAnnotations_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_5, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"uint32".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectFailingLayoutCompilation(
@@ -14176,7 +14286,7 @@ impl TorqueLayoutLoader_RejectsConflictingSynchronizationAnnotations_Test {
                     TestScalarJson(
                         t_3.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_4.p(),
                                 c"{\"kind\": \"int\", \"width\": 4, \"signed\": false}".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -14190,7 +14300,7 @@ impl TorqueLayoutLoader_RejectsConflictingSynchronizationAnnotations_Test {
                 },
                 /* use_cpp_layouts= */ true,
                 {
-                    string::ctor_0(t_5.p(), c"on the same member".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_5.p(), c"on the same member".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_5.live()
                 },
             );
@@ -14211,11 +14321,11 @@ pub static TorqueLayoutLoader_RejectsConflictingSynchronizationAnnotations_Test_
 
 pub unsafe fn start_TorqueLayoutLoader_RejectsConflictingSynchronizationAnnotations_Test_test_info_() {
     *TorqueLayoutLoader_RejectsConflictingSynchronizationAnnotations_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_badf);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RejectsConflictingSynchronizationAnnotations".as_ptr(),
@@ -14225,7 +14335,7 @@ pub unsafe fn start_TorqueLayoutLoader_RejectsConflictingSynchronizationAnnotati
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14301,12 +14411,12 @@ pub static TorqueLayoutLoader_AppliesFieldNameAnnotation_Test_VTABLE: rt::Const<
 impl TorqueLayoutLoader_AppliesFieldNameAnnotation_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             TestScalarClass(t_1.p(), {
-                string::ctor_0(t_2.p(), c"renamed: uint32".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"renamed: uint32".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             ExpectSuccessfulLayoutCompilation(
@@ -14315,7 +14425,7 @@ impl TorqueLayoutLoader_AppliesFieldNameAnnotation_Test {
                     TestScalarJson(
                         t_3.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_4.p(),
                                 c"{\"kind\": \"int\", \"width\": 4, \"signed\": false}".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -14344,11 +14454,11 @@ pub static TorqueLayoutLoader_AppliesFieldNameAnnotation_Test_test_info_: rt::La
 
 pub unsafe fn start_TorqueLayoutLoader_AppliesFieldNameAnnotation_Test_test_info_() {
     *TorqueLayoutLoader_AppliesFieldNameAnnotation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6974);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AppliesFieldNameAnnotation".as_ptr(),
@@ -14358,7 +14468,7 @@ pub unsafe fn start_TorqueLayoutLoader_AppliesFieldNameAnnotation_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14435,9 +14545,9 @@ impl TorqueLayoutLoader_ImporterAppliesNamedExtent_Test {
         // expression parser; the class size stays dynamic in Torque, so the
         // verifier checks that the array spans from the header to sizeof.
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), *kTestLayoutNamedExtentClass.p(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), *kTestLayoutNamedExtentClass.p(), rt::zeroed!(allocator<i8>));
             ExpectSuccessfulLayoutCompilation(
                 t_1.live(),
                 {
@@ -14461,11 +14571,11 @@ pub static TorqueLayoutLoader_ImporterAppliesNamedExtent_Test_test_info_: rt::La
 
 pub unsafe fn start_TorqueLayoutLoader_ImporterAppliesNamedExtent_Test_test_info_() {
     *TorqueLayoutLoader_ImporterAppliesNamedExtent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3b91);
-        string::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueLayoutLoader".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImporterAppliesNamedExtent".as_ptr(),
@@ -14475,7 +14585,7 @@ pub unsafe fn start_TorqueLayoutLoader_ImporterAppliesNamedExtent_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

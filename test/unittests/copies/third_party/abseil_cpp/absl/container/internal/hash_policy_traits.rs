@@ -16,38 +16,42 @@
 
 use crate::lib::__utility::pair::{pair, pair_FastTypeIdType_fn, pair_const_string_pair_fn_fn};
 use crate::lib::__vector::vector::{vector_JsType, vector_i32, vector_u16};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::{SnapshotScopeId, SnapshotSourceScopeData};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
     FlatHashMapPolicyBase, FlatHashMapPolicy_FastTypeIdType_fn, FlatHashMapPolicy_string_pair_fn_fn,
 };
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
+    FlatHashSetPolicy, FlatHashSetPolicy_DictionaryEntry_string,
+};
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    EqualElement_5e64, EqualElement_FastTypeIdType_9acc, EqualElement_Prefilter_ptr_PrefilterEqual,
-    EqualElement_SnapshotScopeId_b327, EqualElement_State_ptr_StateEqual, EqualElement_i32_equal_to_u32,
-    EqualElement_i8_equal_to_u8, EqualElement_string_StringEq, EqualElement_string_view_StringEq,
-    EqualElement_u16_equal_to_u16, EqualElement_u8_equal_to_u8, HashElement_583b,
+    EqualElement, EqualElement_5e64, EqualElement_FastTypeIdType_9acc, EqualElement_SnapshotScopeId_b327,
+    EqualElement_i32_equal_to_u32, EqualElement_i8_equal_to_u8, EqualElement_string_StringEq,
+    EqualElement_string_view_StringEq, EqualElement_u16_equal_to_u16, EqualElement_u8_equal_to_u8, HashElement_583b,
     HashElement_Hash_DictionaryEntry_string_1_0, HashElement_Hash_FastTypeIdType_1_0,
     HashElement_Hash_SnapshotScopeId_1_0, HashElement_Hash_u16_1_0, HashElement_Hash_u8_1_0,
     HashElement_PrefilterHash_0_8, HashElement_StateHash_0_8, HashElement_StringHash_1_0,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::{
     hash_policy_traits, hash_policy_traits_0297, hash_policy_traits_0bb6, hash_policy_traits_357f,
-    hash_policy_traits_5e0d, hash_policy_traits_9e87, hash_policy_traits_FlatHashMapPolicy_State_ptr_i32,
+    hash_policy_traits_9e87, hash_policy_traits_FlatHashMapPolicy_State_ptr_i32,
+    hash_policy_traits_FlatHashSetPolicy_string,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
-    container_internal_raw_hash_set_EmplaceDecomposable_fa565, raw_hash_set_2a54_EmplaceDecomposable,
-    raw_hash_set_2a54_iterator, raw_hash_set_3b56_EmplaceDecomposable, raw_hash_set_3b56_iterator,
-    raw_hash_set_939e_EmplaceDecomposable, raw_hash_set_939e_iterator, raw_hash_set_9456_EmplaceDecomposable,
-    raw_hash_set_9456_iterator, raw_hash_set_FlatHashMapPolicy_State_ptr_i32_EmplaceDecomposable,
-    raw_hash_set_FlatHashMapPolicy_State_ptr_i32_iterator, raw_hash_set_FlatHashSetPolicy_string_iterator,
-    raw_hash_set_FlatHashSetPolicy_u16_iterator, raw_hash_set_FlatHashSetPolicy_u32_iterator,
-    raw_hash_set_FlatHashSetPolicy_u8_iterator, raw_hash_set_dc7d_EmplaceDecomposable, raw_hash_set_dc7d_iterator,
-    raw_hash_set_ea0c_EmplaceDecomposable, raw_hash_set_ea0c_iterator,
+    container_internal_raw_hash_set_EmplaceDecomposable_fa565, raw_hash_set_2a54_iterator,
+    raw_hash_set_3b56_EmplaceDecomposable, raw_hash_set_3b56_iterator, raw_hash_set_939e_EmplaceDecomposable,
+    raw_hash_set_939e_iterator, raw_hash_set_9456_EmplaceDecomposable, raw_hash_set_9456_iterator,
+    raw_hash_set_FlatHashMapPolicy_State_ptr_i32_EmplaceDecomposable,
+    raw_hash_set_FlatHashMapPolicy_State_ptr_i32_iterator, raw_hash_set_FlatHashSetPolicy_string_EmplaceDecomposable,
+    raw_hash_set_FlatHashSetPolicy_string_iterator, raw_hash_set_FlatHashSetPolicy_u16_iterator,
+    raw_hash_set_FlatHashSetPolicy_u32_iterator, raw_hash_set_FlatHashSetPolicy_u8_iterator,
+    raw_hash_set_dc7d_EmplaceDecomposable, raw_hash_set_dc7d_iterator, raw_hash_set_ea0c_EmplaceDecomposable,
+    raw_hash_set_ea0c_iterator,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
-use crate::third_party::re2::src::re2::dfa::DFA_State;
+use crate::third_party::re2::src::re2::dfa::{DFA_State, DFA_StateEqual};
 use crate::third_party::re2::src::re2::prefilter::Prefilter;
+use crate::third_party::re2::src::re2::prefilter_tree::PrefilterTree_PrefilterEqual;
 
 impl hash_policy_traits<FlatHashMapPolicy_FastTypeIdType_fn> {
     /// Provides generalized access to the key for elements, both for elements in
@@ -126,26 +130,26 @@ impl hash_policy_traits_357f {
     }
 }
 
-impl hash_policy_traits_5e0d {
+impl hash_policy_traits<FlatHashSetPolicy_DictionaryEntry_string> {
     #[inline]
-    pub unsafe fn apply_aa01(f: *mut EqualElement_5e64, ts: *mut DictionaryEntry<string>) -> bool {
-        FlatHashSetPolicy::<DictionaryEntry<string>>::apply_454b(f, ts)
+    pub unsafe fn apply_aa01(f: *mut EqualElement_5e64, ts: *mut DictionaryEntry<basic_string<i8>>) -> bool {
+        FlatHashSetPolicy_DictionaryEntry_string::apply_454b(f, ts)
     }
 
     #[inline]
     pub unsafe fn apply_979e(
         f: *mut HashElement_Hash_DictionaryEntry_string_1_0,
-        ts: *mut DictionaryEntry<string>,
+        ts: *mut DictionaryEntry<basic_string<i8>>,
     ) -> usize {
-        FlatHashSetPolicy::<DictionaryEntry<string>>::apply_2a9c(f, ts)
+        FlatHashSetPolicy_DictionaryEntry_string::apply_2a9c(f, ts)
     }
 
     #[inline]
     pub unsafe fn apply_a19b(
-        f: *mut raw_hash_set_2a54_EmplaceDecomposable,
-        ts: *const DictionaryEntry<string>,
+        f: *mut container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashSetPolicy_DictionaryEntry_string>,
+        ts: *const DictionaryEntry<basic_string<i8>>,
     ) -> pair<raw_hash_set_2a54_iterator, bool> {
-        FlatHashSetPolicy::<DictionaryEntry<string>>::apply_7ca8(f, ts)
+        FlatHashSetPolicy_DictionaryEntry_string::apply_7ca8(f, ts)
     }
 }
 
@@ -186,7 +190,7 @@ impl hash_policy_traits_0bb6 {
 
 impl hash_policy_traits<FlatHashSetPolicy<*mut DFA_State>> {
     #[inline]
-    pub unsafe fn apply_251c(f: EqualElement_State_ptr_StateEqual, ts: *mut *mut DFA_State) -> bool {
+    pub unsafe fn apply_251c(f: EqualElement<*mut DFA_State, DFA_StateEqual>, ts: *mut *mut DFA_State) -> bool {
         FlatHashSetPolicy::<*mut DFA_State>::apply_dada(f, ts)
     }
 
@@ -206,7 +210,10 @@ impl hash_policy_traits<FlatHashSetPolicy<*mut DFA_State>> {
 
 impl hash_policy_traits<FlatHashSetPolicy<*mut Prefilter>> {
     #[inline]
-    pub unsafe fn apply_e9f2(f: EqualElement_Prefilter_ptr_PrefilterEqual, ts: *mut *mut Prefilter) -> bool {
+    pub unsafe fn apply_e9f2(
+        f: EqualElement<*mut Prefilter, PrefilterTree_PrefilterEqual>,
+        ts: *mut *mut Prefilter,
+    ) -> bool {
         FlatHashSetPolicy::<*mut Prefilter>::apply_7166(f, ts)
     }
 
@@ -224,28 +231,28 @@ impl hash_policy_traits<FlatHashSetPolicy<*mut Prefilter>> {
     }
 }
 
-impl hash_policy_traits<FlatHashSetPolicy<string>> {
+impl hash_policy_traits_FlatHashSetPolicy_string {
     #[inline]
-    pub unsafe fn apply_bbaf(f: *mut EqualElement_string_StringEq, ts: *mut string) -> bool {
-        FlatHashSetPolicy::<string>::apply_d1e1(f, ts)
+    pub unsafe fn apply_bbaf(f: *mut EqualElement_string_StringEq, ts: *mut basic_string<i8>) -> bool {
+        FlatHashSetPolicy::<basic_string<i8>>::apply_d1e1(f, ts)
     }
 
     #[inline]
-    pub unsafe fn apply_f64c(f: EqualElement_string_view_StringEq, ts: *mut string) -> bool {
-        FlatHashSetPolicy::<string>::apply_28b7(f, ts)
+    pub unsafe fn apply_f64c(f: EqualElement_string_view_StringEq, ts: *mut basic_string<i8>) -> bool {
+        FlatHashSetPolicy::<basic_string<i8>>::apply_28b7(f, ts)
     }
 
     #[inline]
-    pub unsafe fn apply_bcd7(f: *mut HashElement_StringHash_1_0, ts: *mut string) -> usize {
-        FlatHashSetPolicy::<string>::apply_656f(f, ts)
+    pub unsafe fn apply_bcd7(f: *mut HashElement_StringHash_1_0, ts: *mut basic_string<i8>) -> usize {
+        FlatHashSetPolicy::<basic_string<i8>>::apply_656f(f, ts)
     }
 
     #[inline]
     pub unsafe fn apply_f361(
-        f: *mut container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashSetPolicy<string>>,
-        ts: *mut string,
+        f: *mut raw_hash_set_FlatHashSetPolicy_string_EmplaceDecomposable,
+        ts: *mut basic_string<i8>,
     ) -> pair<raw_hash_set_FlatHashSetPolicy_string_iterator, bool> {
-        FlatHashSetPolicy::<string>::apply_EmplaceDecomposable_string_ref(f, ts)
+        FlatHashSetPolicy::<basic_string<i8>>::apply_EmplaceDecomposable_string_ref(f, ts)
     }
 }
 

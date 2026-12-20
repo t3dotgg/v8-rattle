@@ -7,7 +7,7 @@
 use crate::include::cppgc::cross_thread_persistent::BasicCrossThreadPersistent;
 use crate::include::cppgc::internal::member_storage::{CompressedPointer, RawPointer};
 use crate::include::cppgc::internal::pointer_policies::{
-    DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, StrongPersistentPolicy, WeakPersistentPolicy,
+    DijkstraWriteBarrierPolicy, StrongPersistentPolicy, WeakPersistentPolicy,
 };
 use crate::include::cppgc::liveness_broker::LivenessBroker;
 use crate::include::cppgc::member::{
@@ -31,16 +31,16 @@ use crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EphemeronPair<K, V> {
-    pub key: BasicMember<K, WeakMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>,
-    pub value: BasicMember<V, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>,
+    pub key: BasicMember<K, WeakMemberTag, DijkstraWriteBarrierPolicy>,
+    pub value: BasicMember<V, StrongMemberTag, DijkstraWriteBarrierPolicy>,
     pub _of: std::marker::PhantomData<(K, V)>,
 }
 
 impl<K: Copy, V: Copy> EphemeronPair<K, V> {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, k: *mut K, v: *mut V) {
-        BasicMember::<K, WeakMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(&raw mut (*this).key, k);
-        BasicMember::<V, StrongMemberTag, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(&raw mut (*this).value, v);
+        <BasicMember<K, WeakMemberTag, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(&raw mut (*this).key, k);
+        <BasicMember<V, StrongMemberTag, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(&raw mut (*this).value, v);
     }
 }
 
@@ -144,21 +144,10 @@ impl Visitor {
     #[inline]
     pub unsafe fn Trace<T: Copy>(
         this: *mut Self,
-        member: *const BasicMember<
-            T,
-            StrongMemberTag,
-            DijkstraWriteBarrierPolicy,
-            DisabledCheckingPolicy,
-            CompressedPointer,
-        >,
+        member: *const BasicMember<T, StrongMemberTag, DijkstraWriteBarrierPolicy>,
     ) {
-        let value = BasicMember::<
-            T,
-            StrongMemberTag,
-            DijkstraWriteBarrierPolicy,
-            DisabledCheckingPolicy,
-            CompressedPointer,
-        >::internal_GetAtomic_const_35b4d(member);
+        let value =
+            <BasicMember<T, StrongMemberTag, DijkstraWriteBarrierPolicy>>::internal_GetAtomic_const_35b4d(member);
         Self::TraceImpl::<T>(this, value);
     }
 

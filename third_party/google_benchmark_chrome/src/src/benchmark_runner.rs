@@ -21,7 +21,7 @@ use crate::lib::__memory::unique_ptr::{unique_ptr_ThreadManager, unique_ptr_Thre
 use crate::lib::__thread::thread::thread;
 use crate::lib::__vector::vector::{vector_Run, vector_thread};
 use crate::lib::map::UserCounters;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::test_::benchmarks::cpp::copies::lib::__memory::unique_ptr::make_unique_ThreadRunnerDefault_0;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::benchmark_api::{
     ThreadRunnerBase, kDefaultMinTimeStr,
@@ -82,8 +82,14 @@ pub unsafe fn CreateRunReport(
     (*ret).family_index = BenchmarkInstance::family_index(b) as isize;
     (*ret).per_family_instance_index = BenchmarkInstance::per_family_instance_index(b) as isize;
     (*ret).skipped = (*results).skipped_;
-    string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).skip_message, &raw const (*results).skip_message_);
-    string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).report_label, &raw const (*results).report_label_);
+    <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
+        &raw mut (*ret).skip_message,
+        &raw const (*results).skip_message_,
+    );
+    <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
+        &raw mut (*ret).report_label,
+        &raw const (*results).report_label_,
+    );
     // This is the total iterations across all threads.
     (*ret).iterations = (*results).iterations;
     (*ret).time_unit = BenchmarkInstance::time_unit(b);
@@ -155,8 +161,8 @@ pub unsafe fn RunInThread(
     let _st = rt::guard(st);
     if !(State::skipped(st) || State::iterations(st) >= (*st).max_iterations) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"The benchmark didn't run, nor was it explicitly skipped. Please call 'SkipWithXXX` in your benchmark as appropriate.".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"The benchmark didn't run, nor was it explicitly skipped. Please call 'SkipWithXXX` in your benchmark as appropriate.".as_ptr(), rt::zeroed!(allocator<i8>));
             State::SkipWithError(st, t_1.live());
         }
     }
@@ -285,18 +291,18 @@ pub unsafe fn GetThreadRunner(
     }
 }
 
-pub unsafe fn ParseBenchMinTime(value: *const string) -> BenchTimeType {
+pub unsafe fn ParseBenchMinTime(value: *const basic_string<i8>) -> BenchTimeType {
     let mut ret_ = BenchTimeType { tag: 0, iters: 0 };
-    if string::__Cr_empty_const_672c8(value) {
+    if <basic_string<i8>>::__Cr_empty_const_672c8(value) {
         ret_.tag = BenchTimeType::TIME;
         *ret_.time() = 0.0;
         return ret_;
     }
-    if *string::back_const(value) as u8 == b'x' {
+    if *<basic_string<i8>>::back_const(value) as u8 == b'x' {
         let mut p_end: *mut i8 = std::ptr::null_mut::<i8>();
         // Reset errno before it's changed by strtol.
         *__errno_location() = 0;
-        let num_iters = strtol(string::__Cr_c_str_const_e0295(value), &raw mut p_end, 10);
+        let num_iters = strtol(<basic_string<i8>>::__Cr_c_str_const_e0295(value), &raw mut p_end, 10);
         // After a valid parse, p_end should have been set to
         // point to the 'x' suffix.
         op_shl::<45>(
@@ -313,7 +319,7 @@ pub unsafe fn ParseBenchMinTime(value: *const string) -> BenchTimeType {
         ret_.iters = num_iters;
         return ret_;
     }
-    let has_suffix = *string::back_const(value) as u8 == b's';
+    let has_suffix = *<basic_string<i8>>::back_const(value) as u8 == b's';
     if !has_suffix {
         op_shl::<86>(
             op_shl::<4>(
@@ -327,7 +333,7 @@ pub unsafe fn ParseBenchMinTime(value: *const string) -> BenchTimeType {
     let mut p_end: *mut i8 = std::ptr::null_mut::<i8>();
     // Reset errno before it's changed by strtod.
     *__errno_location() = 0;
-    let min_time = strtod(string::__Cr_c_str_const_e0295(value), &raw mut p_end);
+    let min_time = strtod(<basic_string<i8>>::__Cr_c_str_const_e0295(value), &raw mut p_end);
     // After a successful parse, p_end should point to the suffix 's',
     // or the end of the string if the suffix was omitted.
     op_shl::<43>(
@@ -409,7 +415,7 @@ impl BenchmarkRunner {
 
     pub unsafe fn DoNIterations(ret: *mut BenchmarkRunner_IterationResults, this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl::<2>(
                 op_shl_isize(
                     op_shl::<6>(

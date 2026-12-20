@@ -6,7 +6,7 @@
 
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__vector::vector::vector_u16;
-use crate::lib::string::{string, u16string};
+use crate::lib::string::{basic_string, u16string};
 
 pub unsafe fn isASCII(c: u16) -> bool { (c as i32 & !0x7F) == 0 }
 
@@ -427,9 +427,9 @@ pub unsafe fn putUTF8Triple(buffer: *mut *mut i8, ch: u16) {
     *v_3 = ((ch & 0x3F) | 0x80) as i8;
 }
 
-pub unsafe fn UTF16ToUTF8(ret: *mut string, stringStart: *const u16, length: usize) {
+pub unsafe fn UTF16ToUTF8(ret: *mut basic_string<i8>, stringStart: *const u16, length: usize) {
     if stringStart.is_null() || length == 0 {
-        string::ctor(ret);
+        <basic_string<i8>>::ctor(ret);
         return;
     }
     // Allocate a buffer big enough to hold all the characters
@@ -443,17 +443,22 @@ pub unsafe fn UTF16ToUTF8(ret: *mut string, stringStart: *const u16, length: usi
     //    have a good chance of being able to write the string into the
     //    buffer without reallocing (say, 1.5 x length).
     if length > (u32::MAX / 3) as usize {
-        string::ctor(ret);
+        <basic_string<i8>>::ctor(ret);
         return;
     }
-    string::ctor_0_usize_i8_allocator_i8_ref_1051(ret, length.wrapping_mul(3), 0, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
+        ret,
+        length.wrapping_mul(3),
+        0,
+        rt::zeroed!(allocator<i8>),
+    );
     let _output = rt::guard(ret);
     let mut characters = stringStart;
     let characters_end = characters.add(length);
-    let mut buffer = string::__Cr_begin_97e26(ret).op_deref();
+    let mut buffer = <basic_string<i8>>::__Cr_begin_97e26(ret).op_deref();
     // Dereferencing output.end() is not allowed in some STL libraries, like
     // Microsoft STL. Compute the end pointer without dereferencing.
-    let buffer_end = buffer.add(string::__Cr_size_const_a6eef(ret));
+    let buffer_end = buffer.add(<basic_string<i8>>::__Cr_size_const_a6eef(ret));
     while characters < characters_end {
         // Use strict conversion to detect unpaired surrogates.
         let result = convertUTF16ToUTF8(
@@ -473,7 +478,10 @@ pub unsafe fn UTF16ToUTF8(ret: *mut string, stringStart: *const u16, length: usi
             characters = characters.add(1);
         }
     }
-    string::__Cr_resize_usize_e5ae4(ret, rt::ptr_diff(buffer, string::__Cr_data_2ff9e(ret)) as usize);
+    <basic_string<i8>>::__Cr_resize_usize_e5ae4(
+        ret,
+        rt::ptr_diff(buffer, <basic_string<i8>>::__Cr_data_2ff9e(ret)) as usize,
+    );
     core::mem::forget(_output);
 }
 

@@ -14,7 +14,7 @@ use crate::src::base::bit_field::{BitField_u32_2_30, base_kMask_faa4e, base_kShi
 use crate::src::base::bits::RotateLeft32;
 use crate::src::base::hashmap::{
     CustomMatcherTemplateHashMapImpl, DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_97a1,
-    TemplateHashMapImpl_void_ptr_97a1_Impl, kDefaultHashMapCapacity,
+    kDefaultHashMapCapacity,
 };
 use crate::src::base::hashmap_entry::TemplateHashMapEntry;
 use crate::src::base::numerics::safe_conversions::checked_cast_u32_CheckOnFailure_usize;
@@ -29,7 +29,7 @@ use crate::src::objects::heap_object::{IsString_Tagged_HeapObject, IsSymbol_Tagg
 use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::strings::string_hasher::StringHasher;
 use crate::src::strings::unicode::Utf8;
@@ -41,7 +41,12 @@ impl StringsStorage {
     }
 
     pub unsafe fn ctor(this: *mut Self, string_limit: u32) {
-        CustomMatcherTemplateHashMapImpl::<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_97a1_Impl>::ctor_DefaultAllocationPolicy(&raw mut (*this).names_, Some(Self::StringsMatch), kDefaultHashMapCapacity, rt::zeroed!(DefaultAllocationPolicy));
+        <CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy>>::ctor_DefaultAllocationPolicy(
+            &raw mut (*this).names_,
+            Some(Self::StringsMatch),
+            kDefaultHashMapCapacity,
+            rt::zeroed!(DefaultAllocationPolicy),
+        );
         Mutex::ctor(&raw mut (*this).mutex_);
         (*this).string_size_ = 0;
         (*this).string_limit_ = string_limit;
@@ -57,9 +62,7 @@ impl StringsStorage {
             );
         }
         Mutex::dtor(&raw mut (*this).mutex_);
-        CustomMatcherTemplateHashMapImpl::<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_97a1_Impl>::dtor(
-            &raw mut (*this).names_,
-        );
+        <CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy>>::dtor(&raw mut (*this).names_);
     }
 
     /// Copies the given c-string and stores it, returning the stored copy, or just
@@ -69,13 +72,13 @@ impl StringsStorage {
         let len = rt::strlen(src) as i32;
         let entry = Self::GetEntry(this, src, len as usize);
         if (*entry).value.is_null() {
-            let mut dst = rt::room!(UniqueArray<i8, *mut i8>);
-            UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(&raw mut dst, len.wrapping_add(1) as usize);
+            let mut dst = rt::room!(UniqueArray<i8>);
+            <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(&raw mut dst, len.wrapping_add(1) as usize);
             let _dst = rt::guard(&raw mut dst);
-            StrNCpy(UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(&raw const dst), src, len as u32);
-            *UniqueArray::<i8, *mut i8>::base_op_index_usize_const_9276d(&raw const dst, len as usize) = 0;
+            StrNCpy(<UniqueArray<i8>>::base_as_span_const_05b4d(&raw const dst), src, len as u32);
+            *<UniqueArray<i8>>::base_op_index_usize_const_9276d(&raw const dst, len as usize) = 0;
             (*entry).key = unique_ptr_i8_array::__Cr_release_abd2b(
-                &mut rt::scoped(UniqueArray::<i8, *mut i8>::base_ReleaseData_a075d(&raw mut dst)).0,
+                &mut rt::scoped(<UniqueArray<i8>>::base_ReleaseData_a075d(&raw mut dst)).0,
             ) as *mut rt::c_void;
             (*this).string_size_ = (*this).string_size_.wrapping_add(len as usize);
         }
@@ -122,17 +125,17 @@ impl StringsStorage {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let entry = Self::GetEntry(this, SmallVector_i8_128::data(utf8_buffer), bytes_written);
         if (*entry).value.is_null() {
-            let mut dst = rt::room!(UniqueArray<i8, *mut i8>);
-            UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(&raw mut dst, bytes_written.wrapping_add(1));
+            let mut dst = rt::room!(UniqueArray<i8>);
+            <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(&raw mut dst, bytes_written.wrapping_add(1));
             let _dst = rt::guard(&raw mut dst);
             StrNCpy(
-                UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(&raw const dst),
+                <UniqueArray<i8>>::base_as_span_const_05b4d(&raw const dst),
                 SmallVector_i8_128::data(utf8_buffer),
                 checked_cast_u32_CheckOnFailure_usize(bytes_written),
             );
-            *UniqueArray::<i8, *mut i8>::base_op_index_usize_const_9276d(&raw const dst, bytes_written) = 0;
+            *<UniqueArray<i8>>::base_op_index_usize_const_9276d(&raw const dst, bytes_written) = 0;
             (*entry).key = unique_ptr_i8_array::__Cr_release_abd2b(
-                &mut rt::scoped(UniqueArray::<i8, *mut i8>::base_ReleaseData_a075d(&raw mut dst)).0,
+                &mut rt::scoped(<UniqueArray<i8>>::base_ReleaseData_a075d(&raw mut dst)).0,
             ) as *mut rt::c_void;
             (*this).string_size_ = (*this).string_size_.wrapping_add(bytes_written);
         }
@@ -165,22 +168,22 @@ impl StringsStorage {
     }
 
     pub unsafe fn GetVFormatted(this: *mut Self, format: *const i8, args: *mut __va_list_tag) -> *const i8 {
-        let mut str_ = rt::room!(UniqueArray<i8, *mut i8>);
-        UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(&raw mut str_, 4096);
+        let mut str_ = rt::room!(UniqueArray<i8>);
+        <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(&raw mut str_, 4096);
         let _str = rt::guard(&raw mut str_);
-        let len = VSNPrintF(UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(&raw const str_), format, args);
+        let len = VSNPrintF(<UniqueArray<i8>>::base_as_span_const_05b4d(&raw const str_), format, args);
         let str_len: usize =
-            if len == -1 { rt::strlen(UniqueArray::<i8, *mut i8>::begin(&raw const str_)) } else { len as usize };
+            if len == -1 { rt::strlen(<UniqueArray<i8>>::begin(&raw const str_)) } else { len as usize };
         Self::AddOrDisposeString(
             this,
             unique_ptr_i8_array::__Cr_release_abd2b(
-                &mut rt::scoped(UniqueArray::<i8, *mut i8>::base_ReleaseData_a075d(&raw mut str_)).0,
+                &mut rt::scoped(<UniqueArray<i8>>::base_ReleaseData_a075d(&raw mut str_)).0,
             ),
             str_len,
         )
     }
 
-    pub unsafe fn GetSymbol(this: *mut Self, sym: internal_Tagged_c3d49<Symbol, Tagged_HeapObject>) -> *const i8 {
+    pub unsafe fn GetSymbol(this: *mut Self, sym: internal_Tagged_c3d49<Symbol>) -> *const i8 {
         if !IsString_Tagged_HeapObject(Symbol::description(sym.op_arrow()).base) {
             return c"<symbol>".as_ptr();
         }
@@ -202,10 +205,7 @@ impl StringsStorage {
     }
 
     /// Returns a stored string resulting from name, or "<symbol>" for a symbol.
-    pub unsafe fn GetName_Tagged_Name(
-        this: *mut Self,
-        name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
-    ) -> *const i8 {
+    pub unsafe fn GetName_Tagged_Name(this: *mut Self, name: internal_Tagged_c3d49<Name>) -> *const i8 {
         if IsString_Tagged_HeapObject(name.base) {
             let str_ =
                 internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(name, SourceLocation::CurrentIfDebug());
@@ -224,10 +224,7 @@ impl StringsStorage {
     }
 
     /// Returns a stored string resulting from string without truncation.
-    pub unsafe fn GetUntruncated(
-        this: *mut Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-    ) -> *const i8 {
+    pub unsafe fn GetUntruncated(this: *mut Self, string: internal_Tagged_c3d49<String_>) -> *const i8 {
         let mut data_length: usize = 0;
         let mut data = String_::ToCString(string.op_arrow(), &raw mut data_length);
         let _data = rt::guard(&raw mut data);
@@ -241,11 +238,7 @@ impl StringsStorage {
 
     /// Appends string resulting from name to prefix, then returns the stored
     /// result.
-    pub unsafe fn GetConsName(
-        this: *mut Self,
-        prefix: *const i8,
-        name: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
-    ) -> *const i8 {
+    pub unsafe fn GetConsName(this: *mut Self, prefix: *const i8, name: internal_Tagged_c3d49<Name>) -> *const i8 {
         if IsString_Tagged_HeapObject(name.base) {
             let str_ =
                 internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(name, SourceLocation::CurrentIfDebug());
@@ -355,7 +348,7 @@ impl StringsStorage {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringsStorage {
-    pub names_: CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_97a1_Impl>,
+    pub names_: CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy>,
     pub mutex_: Mutex,
     pub string_size_: usize,
     pub string_limit_: u32,

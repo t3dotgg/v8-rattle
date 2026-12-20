@@ -644,6 +644,7 @@ pub unsafe fn GetCacheRegList(rc: RegClass) -> LiftoffRegList {
     if kHasIndependentSimd128Regs && rc == kSimd128Reg {
         return kSimd128CacheRegList;
     }
+    const { assert!(kGpReg as i32 == 0 && kFpReg as i32 == 1) };
     *(GetCacheRegList_kRegLists.p() as *const LiftoffRegList).offset(rc as isize)
 }
 

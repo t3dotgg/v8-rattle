@@ -124,13 +124,13 @@ impl HeapObjectAndSlotPOD<ProtectedMaybeObjectSlot> {
 #[derive(Clone, Copy)]
 pub struct HeapObjectAndCode {
     pub heap_object: Tagged_HeapObject,
-    pub code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+    pub code: internal_Tagged_c3d49<Code>,
 }
 
 impl HeapObjectAndCode {
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { heap_object: Tagged_HeapObject::new(), code: internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new() }
+        Self { heap_object: Tagged_HeapObject::new(), code: <internal_Tagged_c3d49<Code>>::new() }
     }
 }
 
@@ -138,7 +138,7 @@ impl HeapObjectAndCode {
 #[derive(Clone, Copy)]
 pub struct DispatchHandleAndCode {
     pub dispatch_handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
-    pub code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+    pub code: internal_Tagged_c3d49<Code>,
 }
 
 impl DispatchHandleAndCode {
@@ -146,7 +146,7 @@ impl DispatchHandleAndCode {
     pub unsafe fn new() -> Self {
         Self {
             dispatch_handle: rt::zeroed!(StrongAlias<JSDispatchHandleAliasTag, u32>),
-            code: internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new(),
+            code: <internal_Tagged_c3d49<Code>>::new(),
         }
     }
 }

@@ -11,7 +11,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_fb9c, unique_ptr_ff85,
 };
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_d0d1d};
 use crate::src::codegen::cpu_features::CpuFeatures;
 use crate::src::codegen::machine_type::{MachineType, machine_representation};
@@ -24,14 +24,12 @@ use crate::test_::common::call_tester::CallHelper;
 use crate::test_::unittests::compiler::turboshaft_codegen_tester::RawMachineAssemblerTester_i32;
 use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_i16_i16;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithIsolateAndZone;
-use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver_TestWithIsolateAndZone, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -41,7 +39,7 @@ pub unsafe fn SimdIsSupported() -> bool { CpuFeatures::SupportsSimd128() }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftMaxImmediate_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -83,10 +81,10 @@ impl TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftMaxImmediate_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Pointer(),
             MachineType::Pointer(),
         );
@@ -149,7 +147,9 @@ impl TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftMaxImmediate_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftMaxImmediate_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -162,11 +162,11 @@ pub static TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftMaxImmediate_Test_te
 
 pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftMaxImmediate_Test_test_info_() {
     *TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftMaxImmediate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3c43);
-        string::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimdShift_I8x16ShrS_ShiftMaxImmediate".as_ptr(),
@@ -176,7 +176,7 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftMaxImmediat
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -188,11 +188,11 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftMaxImmediat
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 26,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 26,
             ),
@@ -211,14 +211,16 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftMaxImmediat
 impl TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftMaxImmediate_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftNonMaxImmediate_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -260,10 +262,10 @@ impl TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftNonMaxImmediate_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Pointer(),
             MachineType::Pointer(),
         );
@@ -326,7 +328,9 @@ impl TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftNonMaxImmediate_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftNonMaxImmediate_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -338,11 +342,11 @@ pub static TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftNonMaxImmediate_Test
 
 pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftNonMaxImmediate_Test_test_info_() {
     *TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftNonMaxImmediate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7543);
-        string::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimdShift_I8x16ShrS_ShiftNonMaxImmediate".as_ptr(),
@@ -352,7 +356,7 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftNonMaxImmed
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -364,11 +368,11 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftNonMaxImmed
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 55,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 55,
             ),
@@ -387,14 +391,16 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftNonMaxImmed
 impl TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_ShiftNonMaxImmediate_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_VariableShift_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -436,10 +442,10 @@ impl TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_VariableShift_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_376f(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Pointer(),
             MachineType::Pointer(),
             MachineType::Int32(),
@@ -508,7 +514,9 @@ impl TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_VariableShift_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_VariableShift_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -520,11 +528,11 @@ pub static TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_VariableShift_Test_test_i
 
 pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_VariableShift_Test_test_info_() {
     *TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_VariableShift_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fb9c);
-        string::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimdShift_I8x16ShrS_VariableShift".as_ptr(),
@@ -534,7 +542,7 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_VariableShift_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -546,11 +554,11 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_VariableShift_Te
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 84,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 84,
             ),
@@ -569,7 +577,9 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_VariableShift_Te
 impl TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_VariableShift_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -577,7 +587,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I8x16ShrS_VariableShift_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftMaxImmediate_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -619,10 +629,10 @@ impl TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftMaxImmediate_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Pointer(),
             MachineType::Pointer(),
         );
@@ -685,7 +695,9 @@ impl TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftMaxImmediate_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftMaxImmediate_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -698,11 +710,11 @@ pub static TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftMaxImmediate_Test_te
 
 pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftMaxImmediate_Test_test_info_() {
     *TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftMaxImmediate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ff85);
-        string::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimdShift_I16x8ShrS_ShiftMaxImmediate".as_ptr(),
@@ -712,7 +724,7 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftMaxImmediat
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -724,11 +736,11 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftMaxImmediat
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 118,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 118,
             ),
@@ -747,14 +759,16 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftMaxImmediat
 impl TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftMaxImmediate_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftNonMaxImmediate_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -796,10 +810,10 @@ impl TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftNonMaxImmediate_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Pointer(),
             MachineType::Pointer(),
         );
@@ -862,7 +876,9 @@ impl TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftNonMaxImmediate_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftNonMaxImmediate_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -874,11 +890,11 @@ pub static TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftNonMaxImmediate_Test
 
 pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftNonMaxImmediate_Test_test_info_() {
     *TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftNonMaxImmediate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_64d4);
-        string::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimdShift_I16x8ShrS_ShiftNonMaxImmediate".as_ptr(),
@@ -888,7 +904,7 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftNonMaxImmed
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -900,11 +916,11 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftNonMaxImmed
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 146,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 146,
             ),
@@ -923,14 +939,16 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftNonMaxImmed
 impl TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_ShiftNonMaxImmediate_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_VariableShift_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -972,10 +990,10 @@ impl TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_VariableShift_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_376f(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Pointer(),
             MachineType::Pointer(),
             MachineType::Int32(),
@@ -1045,7 +1063,9 @@ impl TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_VariableShift_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_VariableShift_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1057,11 +1077,11 @@ pub static TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_VariableShift_Test_test_i
 
 pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_VariableShift_Test_test_info_() {
     *TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_VariableShift_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_440e);
-        string::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimdShift_I16x8ShrS_VariableShift".as_ptr(),
@@ -1071,7 +1091,7 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_VariableShift_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1083,11 +1103,11 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_VariableShift_Te
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 174,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 174,
             ),
@@ -1106,7 +1126,9 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_VariableShift_Te
 impl TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_VariableShift_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -1114,7 +1136,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I16x8ShrS_VariableShift_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftMaxImmediate_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1156,10 +1178,10 @@ impl TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftMaxImmediate_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Pointer(),
             MachineType::Pointer(),
         );
@@ -1222,7 +1244,9 @@ impl TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftMaxImmediate_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftMaxImmediate_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1235,11 +1259,11 @@ pub static TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftMaxImmediate_Test_te
 
 pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftMaxImmediate_Test_test_info_() {
     *TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftMaxImmediate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_59fa_e59fa);
-        string::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimdShift_I32x4ShrS_ShiftMaxImmediate".as_ptr(),
@@ -1249,7 +1273,7 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftMaxImmediat
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1261,11 +1285,11 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftMaxImmediat
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 207,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 207,
             ),
@@ -1284,14 +1308,16 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftMaxImmediat
 impl TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftMaxImmediate_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftNonMaxImmediate_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1333,10 +1359,10 @@ impl TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftNonMaxImmediate_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Pointer(),
             MachineType::Pointer(),
         );
@@ -1399,7 +1425,9 @@ impl TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftNonMaxImmediate_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftNonMaxImmediate_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1411,11 +1439,11 @@ pub static TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftNonMaxImmediate_Test
 
 pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftNonMaxImmediate_Test_test_info_() {
     *TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftNonMaxImmediate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_54d9);
-        string::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimdShift_I32x4ShrS_ShiftNonMaxImmediate".as_ptr(),
@@ -1425,7 +1453,7 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftNonMaxImmed
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1437,11 +1465,11 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftNonMaxImmed
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 235,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 235,
             ),
@@ -1460,14 +1488,16 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftNonMaxImmed
 impl TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_ShiftNonMaxImmediate_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_VariableShift_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1509,10 +1539,10 @@ impl TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_VariableShift_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_376f(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Pointer(),
             MachineType::Pointer(),
             MachineType::Int32(),
@@ -1581,7 +1611,9 @@ impl TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_VariableShift_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_VariableShift_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1593,11 +1625,11 @@ pub static TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_VariableShift_Test_test_i
 
 pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_VariableShift_Test_test_info_() {
     *TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_VariableShift_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_19bf_919bf);
-        string::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimdShift_I32x4ShrS_VariableShift".as_ptr(),
@@ -1607,7 +1639,7 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_VariableShift_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1619,11 +1651,11 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_VariableShift_Te
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 263,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 263,
             ),
@@ -1642,7 +1674,9 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_VariableShift_Te
 impl TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_VariableShift_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -1650,7 +1684,7 @@ impl TurboshaftSimdShiftTest_SimdShift_I32x4ShrS_VariableShift_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftMaxImmediate_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1692,10 +1726,10 @@ impl TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftMaxImmediate_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Pointer(),
             MachineType::Pointer(),
         );
@@ -1758,7 +1792,9 @@ impl TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftMaxImmediate_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftMaxImmediate_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1771,11 +1807,11 @@ pub static TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftMaxImmediate_Test_te
 
 pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftMaxImmediate_Test_test_info_() {
     *TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftMaxImmediate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_58a7);
-        string::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimdShift_I64x2ShrS_ShiftMaxImmediate".as_ptr(),
@@ -1785,7 +1821,7 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftMaxImmediat
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1797,11 +1833,11 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftMaxImmediat
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 296,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 296,
             ),
@@ -1820,14 +1856,16 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftMaxImmediat
 impl TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftMaxImmediate_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftNonMaxImmediate_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1869,10 +1907,10 @@ impl TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftNonMaxImmediate_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_MachineType(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Pointer(),
             MachineType::Pointer(),
         );
@@ -1935,7 +1973,9 @@ impl TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftNonMaxImmediate_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftNonMaxImmediate_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1947,11 +1987,11 @@ pub static TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftNonMaxImmediate_Test
 
 pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftNonMaxImmediate_Test_test_info_() {
     *TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftNonMaxImmediate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_de1d);
-        string::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimdShift_I64x2ShrS_ShiftNonMaxImmediate".as_ptr(),
@@ -1961,7 +2001,7 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftNonMaxImmed
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1973,11 +2013,11 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftNonMaxImmed
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 325,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 325,
             ),
@@ -1996,14 +2036,16 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftNonMaxImmed
 impl TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_ShiftNonMaxImmediate_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_VariableShift_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -2045,10 +2087,10 @@ impl TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_VariableShift_Test {
         rt::local!(m, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor_MachineType_376f(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineType::Pointer(),
             MachineType::Pointer(),
             MachineType::Int32(),
@@ -2117,7 +2159,9 @@ impl TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_VariableShift_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_VariableShift_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -2129,11 +2173,11 @@ pub static TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_VariableShift_Test_test_i
 
 pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_VariableShift_Test_test_info_() {
     *TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_VariableShift_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_416b);
-        string::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TurboshaftSimdShiftTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimdShift_I64x2ShrS_VariableShift".as_ptr(),
@@ -2143,7 +2187,7 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_VariableShift_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2155,11 +2199,11 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_VariableShift_Te
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 354,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/turboshaft-simd-shift-unittest.cc".as_ptr(),
                 354,
             ),
@@ -2178,6 +2222,8 @@ pub unsafe fn start_TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_VariableShift_Te
 impl TurboshaftSimdShiftTest_SimdShift_I64x2ShrS_VariableShift_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }

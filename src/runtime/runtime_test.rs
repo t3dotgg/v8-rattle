@@ -27,8 +27,7 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Signature, constructor_behavior};
 use crate::include::v8_value::Value;
 use crate::lib::__functional::function::__Cr_function_fn_667c0;
-use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_5f9c1, reverse_iterator};
-use crate::lib::__iterator::wrap_iter::__wrap_iter_Tagged_SharedFunctionInfo_ptr;
+use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_5f9c1, reverse_iterator_a57e};
 use crate::lib::__math::traits::{isnan, isnan_f64};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::shared_ptr::shared_ptr;
@@ -36,14 +35,14 @@ use crate::lib::__memory::unique_ptr::{unique_ptr_CachedData, unique_ptr_ostream
 use crate::lib::__optional::comparison::__Cr_op_eq_T_T_206_ee55d;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{
-    __Cr___optional_move_base_function_fn_0_1039c, __Cr_optional_15d95, __Cr_optional_695cf, optional_Flags_Flag_u32,
+    __Cr___optional_move_base_function_fn_0_1039c, __Cr_optional_15d95, __Cr_optional_695cf,
 };
 use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_JsType, vector_Tagged_SharedFunctionInfo, vector_u16};
 use crate::lib::iomanip::{__Cr_setprecision_i32_62ece, op_shl___iom_t5_ref};
 use crate::lib::ios::{dec, hex, ios_base};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
 use crate::opaque::{
@@ -167,7 +166,7 @@ use crate::src::objects::string::{
     ConsString, InternalizedString, StringCharacterStream, String_, String__FlatContent, ThinString,
 };
 use crate::src::objects::tagged::{
-    Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, Tagged_Smi, internal_Tagged_351e1, internal_Tagged_c3d49,
+    Tagged_MaybeObject, Tagged_Object, Tagged_Smi, internal_Tagged_351e1, internal_Tagged_c3d49,
 };
 use crate::src::objects::tagged_impl::{ShortPrint__IO_FILE_ptr, TaggedImpl};
 use crate::src::objects::union::{JSAny, Union_BytecodeArray_0e2d, internal_Union_e13b5};
@@ -189,7 +188,7 @@ use crate::src::zone::zone::Zone;
 
 pub unsafe fn CheckMarkedForManualOptimization(
     isolate: *mut Isolate,
-    function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    function: internal_Tagged_c3d49<JSFunction>,
 ) -> bool {
     if !ManualOptimizationTable::IsMarkedForManualOptimization(isolate, function) {
         PrintF(c"Error: Function ".as_ptr(), rt::va!());
@@ -685,12 +684,11 @@ pub unsafe fn __RT_impl_Runtime_RuntimeEvaluateREPL(args: Arguments<0>, isolate:
     }
     let source = args.at::<String_>(0);
     let mut result = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !DebugEvaluate::Global(isolate, source, evaluate_global_mode::kDefault, repl_mode::kYes)
         .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_1a7e3()
@@ -2168,7 +2166,7 @@ pub unsafe fn __RT_impl_Runtime_ForceFlush(args: Arguments<0>, isolate: *mut Iso
     // Don't try to flush functions that cannot be flushed.
     if !SharedFunctionInfo::CanDiscardCompiled(
         sfi.op_arrow(),
-        std::ptr::null_mut::<internal_Tagged_351e1<Union_BytecodeArray_0e2d, Tagged_HeapObject>>(),
+        std::ptr::null_mut::<internal_Tagged_351e1<Union_BytecodeArray_0e2d>>(),
     ) {
         if (*v8_flags.p()).fuzzing.to_bool() {
             return Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().undefined_value().base.base.base);
@@ -2186,14 +2184,10 @@ pub unsafe fn __RT_impl_Runtime_ForceFlush(args: Arguments<0>, isolate: *mut Iso
                 let _infos = rt::guard(&raw mut infos);
                 let this_1 = JavaScriptStackFrameIterator::frame(frame_it) as *const JavaScriptFrame;
                 ((**(this_1 as *const *const JavaScriptFrame_vtable)).GetFunctions)(this_1, &raw mut infos);
-                let range_1 = base_Reversed_T_104_3096f::<internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>>(
-                    &raw mut infos,
-                );
+                let range_1 = base_Reversed_T_104_3096f::<internal_Tagged_c3d49<SharedFunctionInfo>>(&raw mut infos);
                 let mut begin_1 = range_1.base_begin_const_9c209();
                 let end_1 = range_1.base_end_const_3780d();
-                while __Cr_op_ne_T_T_222_5f9c1::<internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>>(
-                    begin_1, end_1,
-                ) {
+                while __Cr_op_ne_T_T_222_5f9c1::<internal_Tagged_c3d49<SharedFunctionInfo>>(begin_1, end_1) {
                     let info = *begin_1.__Cr_op_deref_const_390b9();
                     if !info.base.base.op_ne::<1>(sfi.base.base) {
                         if (*v8_flags.p()).fuzzing.to_bool() {
@@ -2204,7 +2198,7 @@ pub unsafe fn __RT_impl_Runtime_ForceFlush(args: Arguments<0>, isolate: *mut Iso
                             V8_Fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"info != sfi".as_ptr()));
                         }
                     }
-                    reverse_iterator::<__wrap_iter_Tagged_SharedFunctionInfo_ptr>::__Cr_op_inc_993af(&raw mut begin_1);
+                    reverse_iterator_a57e::__Cr_op_inc_993af(&raw mut begin_1);
                 }
             }
             JavaScriptStackFrameIterator::Advance(frame_it);
@@ -2652,8 +2646,8 @@ pub unsafe fn __RT_impl_Runtime_TakeHeapSnapshot(args: Arguments<0>, isolate: *m
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
         );
     }
-    rt::local!(filename, string);
-    string::ctor_0(filename, c"heap.heapsnapshot".as_ptr(), rt::zeroed!(allocator<i8>));
+    rt::local!(filename, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(filename, c"heap.heapsnapshot".as_ptr(), rt::zeroed!(allocator<i8>));
     let _filename = rt::guard(filename);
     if args.length() >= 1 {
         let _hs = rt::scoped(HandleScope::new(isolate));
@@ -2664,19 +2658,19 @@ pub unsafe fn __RT_impl_Runtime_TakeHeapSnapshot(args: Arguments<0>, isolate: *m
         );
         let _buffer = rt::guard(&raw mut buffer);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), buffer.get(), rt::zeroed!(allocator<i8>));
-            string::__Cr_op_assign_string_ref_7549b(filename, t_1.live());
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), buffer.get(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(filename, t_1.live());
         }
     }
     let heap_profiler = Heap::heap_profiler(Isolate::heap(isolate));
     {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         HeapProfiler::TakeSnapshotToFile(
             heap_profiler,
             HeapProfiler::GetDefaultHeapSnapshotOptionsForTestingUsage(),
             {
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), filename);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), filename);
                 t_2.live()
             },
         );
@@ -5343,23 +5337,23 @@ impl __RT_impl_Runtime_EnableCodeLoggingForTesting_NoopListener {
         this: *mut Self,
         code: DirectHandle<AbstractCode>,
         source: DirectHandle<String_>,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
     ) {
     }
 
     #[inline]
     pub unsafe fn CodeMoveEvent(
         this: *mut Self,
-        from: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<InstructionStream>,
+        to: internal_Tagged_c3d49<InstructionStream>,
     ) {
     }
 
     #[inline]
     pub unsafe fn BytecodeMoveEvent(
         this: *mut Self,
-        from: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<BytecodeArray>,
+        to: internal_Tagged_c3d49<BytecodeArray>,
     ) {
     }
 
@@ -5393,8 +5387,8 @@ impl __RT_impl_Runtime_EnableCodeLoggingForTesting_NoopListener {
     #[inline]
     pub unsafe fn CodeDependencyChangeEvent(
         this: *mut Self,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
-        shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
+        shared: internal_Tagged_c3d49<SharedFunctionInfo>,
         reason: *const i8,
     ) {
     }
@@ -5473,12 +5467,11 @@ pub unsafe fn __RT_impl_Runtime_NewRegExpWithBacktrackLimit(
             V8_Fatal(c"Check failed: %s.".as_ptr(), rt::va!(c"maybe_flags.has_value()".as_ptr()));
         }
     }
-    let flags = *optional_Flags_Flag_u32::__Cr_value_f7c19(&raw mut maybe_flags);
+    let flags = *__Cr_optional_15d95::<Flags<u32>>::__Cr_value_f7c19(&raw mut maybe_flags);
     let mut result = DirectHandle::<JSRegExp>::new();
-    let isolate_2 = isolate;
     if !JSRegExp::New(isolate, pattern, flags, backtrack_limit as u32).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)
@@ -6532,7 +6525,6 @@ pub unsafe fn __RT_impl_Runtime_GetBytecode(args: Arguments<0>, isolate: *mut Is
             ),
             isolate,
         );
-        let isolate_2 = isolate;
         if Object::SetElement(
             isolate,
             DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSArray>(constant_pool_array),
@@ -6543,7 +6535,7 @@ pub unsafe fn __RT_impl_Runtime_GetBytecode(args: Arguments<0>, isolate: *mut Is
         .IsEmpty()
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
     }
@@ -7051,7 +7043,7 @@ pub unsafe fn __RT_impl_Runtime_GetCodeCache(args: Arguments<0>, isolate: *mut I
         CppGCManaged::<CodeCacheForTesting>::Create_shared_ptr_CodeCacheForTesting(
             isolate,
             estimated_size,
-            shared_ptr::<CodeCacheForTesting, *mut CodeCacheForTesting>::__Cr_new_T_8c1f9(&raw mut entry),
+            <shared_ptr<CodeCacheForTesting>>::__Cr_new_T_8c1f9(&raw mut entry),
             allocation_type::kYoung,
         ),
     );
@@ -7209,7 +7201,6 @@ pub unsafe fn __RT_impl_Runtime_ConsumeCodeCache(args: Arguments<0>, isolate: *m
         DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Factory_JSFunctionBuilder::Build(t_1))
     };
     let mut result = Handle::<Object>::new();
-    let isolate_2 = isolate;
     if !Execution::CallScript(
         isolate,
         function,
@@ -7223,7 +7214,7 @@ pub unsafe fn __RT_impl_Runtime_ConsumeCodeCache(args: Arguments<0>, isolate: *m
     .internal_To_T_const_80_722a3(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_2e33d()
@@ -7316,7 +7307,7 @@ pub unsafe fn __RT_impl_Runtime_BlockAt(args: Arguments<0>, isolate: *mut Isolat
     let phase_name = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
     let timeout = TimeDelta::FromMilliseconds(args.smi_value_at(1) as isize);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         SynchronizationPointSupport::RequestBlockAt(
             SynchronizationPointSupport::Get(),
             {
@@ -7362,10 +7353,10 @@ pub unsafe fn __RT_impl_Runtime_Resume(args: Arguments<0>, isolate: *mut Isolate
     }
     let phase_name = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
     let success: bool = {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         SynchronizationPointSupport::Resume(
             SynchronizationPointSupport::Get(),
-            string::to_string_view({
+            <basic_string<i8>>::to_string_view({
                 String_::ToStdString(t_1.p(), phase_name.op_arrow().internal_op_arrow_const_e867b().op_arrow());
                 t_1.live()
             }),
@@ -7416,7 +7407,7 @@ pub unsafe fn __RT_impl_Runtime_WaitUntilBlocked(args: Arguments<0>, isolate: *m
     }
     let phase_name = DirectHandle::<String_>::internal_new_T_674_f08ef(args.at::<String_>(0));
     let mut timeout = TimeDelta::FromMilliseconds(args.smi_value_at(1) as isize);
-    rt::local!(phase_name_str, string);
+    rt::local!(phase_name_str, basic_string<i8>);
     String_::ToStdString(phase_name_str, phase_name.op_arrow().internal_op_arrow_const_e867b().op_arrow());
     let _phase_name_str = rt::guard(phase_name_str);
     let mut success = false;
@@ -7435,7 +7426,7 @@ pub unsafe fn __RT_impl_Runtime_WaitUntilBlocked(args: Arguments<0>, isolate: *m
 #[derive(Clone, Copy)]
 pub struct __RT_impl_Runtime_WaitUntilBlocked_Lambda {
     pub success: *mut bool,
-    pub phase_name_str: *mut string,
+    pub phase_name_str: *mut basic_string<i8>,
     pub timeout: *mut TimeDelta,
 }
 
@@ -7444,7 +7435,7 @@ impl __RT_impl_Runtime_WaitUntilBlocked_Lambda {
     pub unsafe fn call(this: *const Self) {
         *(*this).success = SynchronizationPointSupport::WaitUntilBlocked(
             SynchronizationPointSupport::Get(),
-            string::to_string_view((*this).phase_name_str),
+            <basic_string<i8>>::to_string_view((*this).phase_name_str),
             *(*this).timeout,
         );
     }

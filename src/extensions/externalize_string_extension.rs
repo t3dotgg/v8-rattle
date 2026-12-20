@@ -54,7 +54,7 @@ pub const kMinTwoByteCachedLength: i32 =
 
 impl ExternalizeStringExtension {
     pub unsafe fn BuildSource(buf: *mut i8, size: usize) -> *const i8 {
-        SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(base_VectorOf_T_usize_249_a1b3f::<i8>(buf, size)), c"native function externalizeString();native function createExternalizableString();native function createExternalizableTwoByteString();native function isOneByteString();let kExternalStringMinOneByteLength = %d;let kExternalStringMinTwoByteLength = %d;let kExternalStringMinOneByteCachedLength = %d;let kExternalStringMinTwoByteCachedLength = %d;".as_ptr(), rt::va!(kMinOneByteLength, kMinTwoByteLength, kMinOneByteCachedLength, kMinTwoByteCachedLength));
+        SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(base_VectorOf_T_usize_249_a1b3f::<i8>(buf, size)), c"native function externalizeString();native function createExternalizableString();native function createExternalizableTwoByteString();native function isOneByteString();let kExternalStringMinOneByteLength = %d;let kExternalStringMinTwoByteLength = %d;let kExternalStringMinOneByteCachedLength = %d;let kExternalStringMinTwoByteCachedLength = %d;".as_ptr(), rt::va!(kMinOneByteLength, kMinTwoByteLength, kMinOneByteCachedLength, kMinTwoByteCachedLength));
         buf
     }
 

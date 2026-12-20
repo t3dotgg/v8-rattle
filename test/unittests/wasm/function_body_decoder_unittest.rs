@@ -86,10 +86,10 @@ use crate::lib::__vector::vector::{
 use crate::lib::initializer_list::{initializer_list, initializer_list_pair_ValueType_bool};
 use crate::lib::sstream::{ostringstream, stringstream};
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734,
 };
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{
@@ -125,7 +125,7 @@ use crate::src::wasm::function_body_decoder::{
 };
 use crate::src::wasm::function_body_decoder_impl::{
     BranchTableImmediate, BranchTableIterator, SimdLaneImmediate, ValueBase_FullValidationTag, WasmDecoder,
-    WasmFullDecoder_c1a8, read_heap_type_FullValidationTag,
+    WasmFullDecoder, read_heap_type_FullValidationTag,
 };
 use crate::src::wasm::leb_helper::LEBHelper;
 use crate::src::wasm::local_decl_encoder::LocalDeclEncoder;
@@ -287,12 +287,12 @@ use crate::test_::common::wasm::wasm_macro_gen::{
     ExtractPrefixedOpcodeBytes, LoadStoreOpcodeOf, ToByte, ToByte_ModuleTypeIndex, ToByte_ValueTypeCode,
 };
 use crate::test_::unittests::copies::lib::tuple::{
-    __tuple_impl_1de0, __tuple_impl_fff3, get_0_HeapType_HeapType, get_0_HeapType_HeapType_bool,
-    get_0_ValueType_SharedFlag, get_0_ValueType_SharedFlag_1110, get_0_ValueType_bool_SharedFlag_1110,
-    get_1_HeapType_HeapType, get_1_HeapType_HeapType_bool, get_1_ValueType_SharedFlag, get_1_ValueType_SharedFlag_1110,
-    get_1_ValueType_bool_SharedFlag_1110, get_2_HeapType_HeapType_bool, get_2_ValueType_bool_SharedFlag_1110,
-    make_tuple_1dde, make_tuple_7f83, make_tuple_HeapType_ref_HeapType_ref, make_tuple_HeapType_ref_HeapType_ref_bool,
-    make_tuple_HeapType_ref_c488, make_tuple_a3dc, make_tuple_c73e,
+    get_0_HeapType_HeapType, get_0_HeapType_HeapType_bool, get_0_ValueType_SharedFlag, get_0_ValueType_SharedFlag_1110,
+    get_0_ValueType_bool_SharedFlag_1110, get_1_HeapType_HeapType, get_1_HeapType_HeapType_bool,
+    get_1_ValueType_SharedFlag, get_1_ValueType_SharedFlag_1110, get_1_ValueType_bool_SharedFlag_1110,
+    get_2_HeapType_HeapType_bool, get_2_ValueType_bool_SharedFlag_1110, make_tuple_1dde, make_tuple_7f83,
+    make_tuple_HeapType_ref_HeapType_ref, make_tuple_HeapType_ref_HeapType_ref_bool, make_tuple_HeapType_ref_c488,
+    make_tuple_a3dc, make_tuple_c73e,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     HasSubstrMatcher_string, HasSubstr_const_i8_ptr, MakePredicateFormatterFromMatcher_6e65,
@@ -327,9 +327,9 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
-    CartesianProductHolder_4bcd, ParamGenerator, ParameterizedTestSuiteInfo, ParameterizedTestSuiteRegistry,
-    TestMetaFactory, TestMetaFactoryBase, TestParamInfo, ValueArray_1235, internal_CartesianProductHolder_9a64f,
-    internal_ValueArray_a8cdf,
+    CartesianProductHolder_0963, CartesianProductHolder_4bcd, ParamGenerator, ParameterizedTestSuiteInfo,
+    ParameterizedTestSuiteRegistry, TestMetaFactory, TestMetaFactoryBase, TestParamInfo,
+    internal_CartesianProductHolder_9a64f, internal_ValueArray_a8cdf,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -912,7 +912,7 @@ impl FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>> {
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_3 = Message::op_shl_string(t_1.live(), {
@@ -1022,7 +1022,7 @@ impl FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>> {
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_3 = Message::op_shl_string(t_1.live(), {
@@ -1132,7 +1132,7 @@ impl FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>> {
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_3 = Message::op_shl_string(t_1.live(), {
@@ -1504,7 +1504,7 @@ impl FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_Va
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_3 = Message::op_shl_string(t_1.live(), {
@@ -1729,7 +1729,7 @@ impl FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_tuple_Va
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_3 = Message::op_shl_string(t_1.live(), {
@@ -1958,7 +1958,7 @@ impl FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<TestWithParam_AddressT
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_3 = Message::op_shl_string(t_1.live(), {
@@ -2091,7 +2091,7 @@ impl FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>> {
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_3 = Message::op_shl_string(t_1.live(), {
@@ -2197,7 +2197,7 @@ impl FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>> {
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_3 = Message::op_shl_string(t_1.live(), {
@@ -2372,11 +2372,11 @@ pub static FunctionBodyDecoderTest_Int32Const1_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_Int32Const1_Test_test_info_() {
     *FunctionBodyDecoderTest_Int32Const1_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_f5c1);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Int32Const1".as_ptr(),
@@ -2386,7 +2386,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Int32Const1_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2487,11 +2487,11 @@ pub static FunctionBodyDecoderTest_RefFunc_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_FunctionBodyDecoderTest_RefFunc_Test_test_info_() {
     *FunctionBodyDecoderTest_RefFunc_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d431);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RefFunc".as_ptr(),
@@ -2501,7 +2501,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_RefFunc_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2603,11 +2603,11 @@ pub static FunctionBodyDecoderTest_EmptyFunction_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_FunctionBodyDecoderTest_EmptyFunction_Test_test_info_() {
     *FunctionBodyDecoderTest_EmptyFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1e8c);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptyFunction".as_ptr(),
@@ -2617,7 +2617,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_EmptyFunction_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2712,11 +2712,11 @@ pub static FunctionBodyDecoderTest_IncompleteIf1_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_FunctionBodyDecoderTest_IncompleteIf1_Test_test_info_() {
     *FunctionBodyDecoderTest_IncompleteIf1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8aac);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IncompleteIf1".as_ptr(),
@@ -2726,7 +2726,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IncompleteIf1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2829,11 +2829,11 @@ pub static FunctionBodyDecoderTest_Int32Const_fallthru_Test_test_info_: rt::Late
 
 pub unsafe fn start_FunctionBodyDecoderTest_Int32Const_fallthru_Test_test_info_() {
     *FunctionBodyDecoderTest_Int32Const_fallthru_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_132a);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32Const_fallthru".as_ptr(),
@@ -2843,7 +2843,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Int32Const_fallthru_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2937,11 +2937,11 @@ pub static FunctionBodyDecoderTest_Int32Const_fallthru2_Test_test_info_: rt::Lat
 
 pub unsafe fn start_FunctionBodyDecoderTest_Int32Const_fallthru2_Test_test_info_() {
     *FunctionBodyDecoderTest_Int32Const_fallthru2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_10a6);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32Const_fallthru2".as_ptr(),
@@ -2951,7 +2951,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Int32Const_fallthru2_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3067,11 +3067,11 @@ pub static FunctionBodyDecoderTest_Int32Const_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_FunctionBodyDecoderTest_Int32Const_Test_test_info_() {
     *FunctionBodyDecoderTest_Int32Const_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_08ea);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Int32Const".as_ptr(),
@@ -3081,7 +3081,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Int32Const_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3201,11 +3201,11 @@ pub static FunctionBodyDecoderTest_Int64Const_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_FunctionBodyDecoderTest_Int64Const_Test_test_info_() {
     *FunctionBodyDecoderTest_Int64Const_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_e9d0);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Int64Const".as_ptr(),
@@ -3215,7 +3215,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Int64Const_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3314,11 +3314,11 @@ pub static FunctionBodyDecoderTest_Float32Const_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_FunctionBodyDecoderTest_Float32Const_Test_test_info_() {
     *FunctionBodyDecoderTest_Float32Const_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_c3ed);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Float32Const".as_ptr(),
@@ -3328,7 +3328,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Float32Const_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3427,11 +3427,11 @@ pub static FunctionBodyDecoderTest_Float64Const_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_FunctionBodyDecoderTest_Float64Const_Test_test_info_() {
     *FunctionBodyDecoderTest_Float64Const_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_fda2_afda2);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Float64Const".as_ptr(),
@@ -3441,7 +3441,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Float64Const_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3554,11 +3554,11 @@ pub static FunctionBodyDecoderTest_Int32Const_off_end_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FunctionBodyDecoderTest_Int32Const_off_end_Test_test_info_() {
     *FunctionBodyDecoderTest_Int32Const_off_end_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_76bc);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32Const_off_end".as_ptr(),
@@ -3568,7 +3568,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Int32Const_off_end_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3661,11 +3661,11 @@ pub static FunctionBodyDecoderTest_GetLocal0_param_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_GetLocal0_param_Test_test_info_() {
     *FunctionBodyDecoderTest_GetLocal0_param_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f3a2);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetLocal0_param".as_ptr(),
@@ -3675,7 +3675,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_GetLocal0_param_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3773,11 +3773,11 @@ pub static FunctionBodyDecoderTest_GetLocal0_local_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_GetLocal0_local_Test_test_info_() {
     *FunctionBodyDecoderTest_GetLocal0_local_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_41b7);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetLocal0_local".as_ptr(),
@@ -3787,7 +3787,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_GetLocal0_local_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3885,11 +3885,11 @@ pub static FunctionBodyDecoderTest_TooManyLocals_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_FunctionBodyDecoderTest_TooManyLocals_Test_test_info_() {
     *FunctionBodyDecoderTest_TooManyLocals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4ae3);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TooManyLocals".as_ptr(),
@@ -3899,7 +3899,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_TooManyLocals_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4006,11 +4006,11 @@ pub static FunctionBodyDecoderTest_GetLocal0_param_n_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_FunctionBodyDecoderTest_GetLocal0_param_n_Test_test_info_() {
     *FunctionBodyDecoderTest_GetLocal0_param_n_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_de5d);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetLocal0_param_n".as_ptr(),
@@ -4020,7 +4020,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_GetLocal0_param_n_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4122,11 +4122,11 @@ pub static FunctionBodyDecoderTest_GetLocalN_local_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_GetLocalN_local_Test_test_info_() {
     *FunctionBodyDecoderTest_GetLocalN_local_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_66e9);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetLocalN_local".as_ptr(),
@@ -4136,7 +4136,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_GetLocalN_local_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4232,11 +4232,11 @@ pub static FunctionBodyDecoderTest_GetLocal0_fail_no_params_Test_test_info_: rt:
 
 pub unsafe fn start_FunctionBodyDecoderTest_GetLocal0_fail_no_params_Test_test_info_() {
     *FunctionBodyDecoderTest_GetLocal0_fail_no_params_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_57d6);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetLocal0_fail_no_params".as_ptr(),
@@ -4246,7 +4246,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_GetLocal0_fail_no_params_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4342,11 +4342,11 @@ pub static FunctionBodyDecoderTest_GetLocal1_fail_no_locals_Test_test_info_: rt:
 
 pub unsafe fn start_FunctionBodyDecoderTest_GetLocal1_fail_no_locals_Test_test_info_() {
     *FunctionBodyDecoderTest_GetLocal1_fail_no_locals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f5aa_9f5aa);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetLocal1_fail_no_locals".as_ptr(),
@@ -4356,7 +4356,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_GetLocal1_fail_no_locals_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4449,11 +4449,11 @@ pub static FunctionBodyDecoderTest_GetLocal_off_end_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_FunctionBodyDecoderTest_GetLocal_off_end_Test_test_info_() {
     *FunctionBodyDecoderTest_GetLocal_off_end_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_48e5);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetLocal_off_end".as_ptr(),
@@ -4463,7 +4463,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_GetLocal_off_end_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4568,11 +4568,11 @@ pub static FunctionBodyDecoderTest_NumLocalBelowLimit_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FunctionBodyDecoderTest_NumLocalBelowLimit_Test_test_info_() {
     *FunctionBodyDecoderTest_NumLocalBelowLimit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dcf3);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NumLocalBelowLimit".as_ptr(),
@@ -4582,7 +4582,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_NumLocalBelowLimit_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4686,11 +4686,11 @@ pub static FunctionBodyDecoderTest_NumLocalAtLimit_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_NumLocalAtLimit_Test_test_info_() {
     *FunctionBodyDecoderTest_NumLocalAtLimit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0e47);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NumLocalAtLimit".as_ptr(),
@@ -4700,7 +4700,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_NumLocalAtLimit_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4799,11 +4799,11 @@ pub static FunctionBodyDecoderTest_NumLocalAboveLimit_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FunctionBodyDecoderTest_NumLocalAboveLimit_Test_test_info_() {
     *FunctionBodyDecoderTest_NumLocalAboveLimit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ae30);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NumLocalAboveLimit".as_ptr(),
@@ -4813,7 +4813,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_NumLocalAboveLimit_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5019,11 +5019,11 @@ pub static FunctionBodyDecoderTest_GetLocal_varint_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_GetLocal_varint_Test_test_info_() {
     *FunctionBodyDecoderTest_GetLocal_varint_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bcb0);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetLocal_varint".as_ptr(),
@@ -5033,7 +5033,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_GetLocal_varint_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5146,11 +5146,11 @@ pub static FunctionBodyDecoderTest_GetLocal_toomany_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_FunctionBodyDecoderTest_GetLocal_toomany_Test_test_info_() {
     *FunctionBodyDecoderTest_GetLocal_toomany_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9ffd_79ffd);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetLocal_toomany".as_ptr(),
@@ -5160,7 +5160,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_GetLocal_toomany_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5274,11 +5274,11 @@ pub static FunctionBodyDecoderTest_Binops_off_end_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FunctionBodyDecoderTest_Binops_off_end_Test_test_info_() {
     *FunctionBodyDecoderTest_Binops_off_end_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eb72);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Binops_off_end".as_ptr(),
@@ -5288,7 +5288,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Binops_off_end_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5382,11 +5382,11 @@ pub static FunctionBodyDecoderTest_BinopsAcrossBlock1_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FunctionBodyDecoderTest_BinopsAcrossBlock1_Test_test_info_() {
     *FunctionBodyDecoderTest_BinopsAcrossBlock1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8447);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BinopsAcrossBlock1".as_ptr(),
@@ -5396,7 +5396,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BinopsAcrossBlock1_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5490,11 +5490,11 @@ pub static FunctionBodyDecoderTest_BinopsAcrossBlock2_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FunctionBodyDecoderTest_BinopsAcrossBlock2_Test_test_info_() {
     *FunctionBodyDecoderTest_BinopsAcrossBlock2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6a53);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BinopsAcrossBlock2".as_ptr(),
@@ -5504,7 +5504,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BinopsAcrossBlock2_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5598,11 +5598,11 @@ pub static FunctionBodyDecoderTest_BinopsAcrossBlock3_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FunctionBodyDecoderTest_BinopsAcrossBlock3_Test_test_info_() {
     *FunctionBodyDecoderTest_BinopsAcrossBlock3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_57f1);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BinopsAcrossBlock3".as_ptr(),
@@ -5612,7 +5612,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BinopsAcrossBlock3_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5710,11 +5710,11 @@ pub static FunctionBodyDecoderTest_Nop_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_FunctionBodyDecoderTest_Nop_Test_test_info_() {
     *FunctionBodyDecoderTest_Nop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6a34);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Nop".as_ptr(),
@@ -5724,7 +5724,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Nop_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5818,11 +5818,11 @@ pub static FunctionBodyDecoderTest_SetLocal0_void_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FunctionBodyDecoderTest_SetLocal0_void_Test_test_info_() {
     *FunctionBodyDecoderTest_SetLocal0_void_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_493b);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SetLocal0_void".as_ptr(),
@@ -5832,7 +5832,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_SetLocal0_void_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5927,11 +5927,11 @@ pub static FunctionBodyDecoderTest_SetLocal0_param_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_SetLocal0_param_Test_test_info_() {
     *FunctionBodyDecoderTest_SetLocal0_param_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dfac);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SetLocal0_param".as_ptr(),
@@ -5941,7 +5941,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_SetLocal0_param_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6036,11 +6036,11 @@ pub static FunctionBodyDecoderTest_TeeLocal0_param_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_TeeLocal0_param_Test_test_info_() {
     *FunctionBodyDecoderTest_TeeLocal0_param_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d69e_3d69e);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TeeLocal0_param".as_ptr(),
@@ -6050,7 +6050,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_TeeLocal0_param_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6151,11 +6151,11 @@ pub static FunctionBodyDecoderTest_SetLocal0_local_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_SetLocal0_local_Test_test_info_() {
     *FunctionBodyDecoderTest_SetLocal0_local_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a5ed);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SetLocal0_local".as_ptr(),
@@ -6165,7 +6165,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_SetLocal0_local_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6264,11 +6264,11 @@ pub static FunctionBodyDecoderTest_TeeLocal0_local_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_TeeLocal0_local_Test_test_info_() {
     *FunctionBodyDecoderTest_TeeLocal0_local_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ede3_8ede3);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TeeLocal0_local".as_ptr(),
@@ -6278,7 +6278,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_TeeLocal0_local_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6381,11 +6381,11 @@ pub static FunctionBodyDecoderTest_TeeLocalN_local_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_TeeLocalN_local_Test_test_info_() {
     *FunctionBodyDecoderTest_TeeLocalN_local_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1498);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TeeLocalN_local".as_ptr(),
@@ -6395,7 +6395,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_TeeLocalN_local_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6504,11 +6504,11 @@ pub static FunctionBodyDecoderTest_BlockN_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_FunctionBodyDecoderTest_BlockN_Test_test_info_() {
     *FunctionBodyDecoderTest_BlockN_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bff6);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BlockN".as_ptr(),
@@ -6518,7 +6518,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BlockN_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6623,11 +6623,11 @@ pub static FunctionBodyDecoderTest_Block0_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_FunctionBodyDecoderTest_Block0_Test_test_info_() {
     *FunctionBodyDecoderTest_Block0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b7fd_7b7fd);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Block0".as_ptr(),
@@ -6637,7 +6637,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Block0_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6743,11 +6743,11 @@ pub static FunctionBodyDecoderTest_Block0_fallthru1_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_FunctionBodyDecoderTest_Block0_fallthru1_Test_test_info_() {
     *FunctionBodyDecoderTest_Block0_fallthru1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_36a5_936a5);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Block0_fallthru1".as_ptr(),
@@ -6757,7 +6757,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Block0_fallthru1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6862,11 +6862,11 @@ pub static FunctionBodyDecoderTest_Block0Block0_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_FunctionBodyDecoderTest_Block0Block0_Test_test_info_() {
     *FunctionBodyDecoderTest_Block0Block0_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_fa45);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Block0Block0".as_ptr(),
@@ -6876,7 +6876,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Block0Block0_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -6970,11 +6970,11 @@ pub static FunctionBodyDecoderTest_Block0_end_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_FunctionBodyDecoderTest_Block0_end_Test_test_info_() {
     *FunctionBodyDecoderTest_Block0_end_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_cb0b);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Block0_end".as_ptr(),
@@ -6984,7 +6984,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Block0_end_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -7082,11 +7082,11 @@ pub static FunctionBodyDecoderTest_Block1_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_FunctionBodyDecoderTest_Block1_Test_test_info_() {
     *FunctionBodyDecoderTest_Block1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8d55);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Block1".as_ptr(),
@@ -7096,7 +7096,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Block1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7196,11 +7196,11 @@ pub static FunctionBodyDecoderTest_Block1_i_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FunctionBodyDecoderTest_Block1_i_Test_test_info_() {
     *FunctionBodyDecoderTest_Block1_i_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ccc8);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Block1_i".as_ptr(),
@@ -7210,7 +7210,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Block1_i_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7318,11 +7318,11 @@ pub static FunctionBodyDecoderTest_Block1_f_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FunctionBodyDecoderTest_Block1_f_Test_test_info_() {
     *FunctionBodyDecoderTest_Block1_f_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_30f8);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Block1_f".as_ptr(),
@@ -7332,7 +7332,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Block1_f_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7437,11 +7437,11 @@ pub static FunctionBodyDecoderTest_Block1_continue_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_Block1_continue_Test_test_info_() {
     *FunctionBodyDecoderTest_Block1_continue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7b86);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Block1_continue".as_ptr(),
@@ -7451,7 +7451,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Block1_continue_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7567,11 +7567,11 @@ pub static FunctionBodyDecoderTest_Block1_br_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_Block1_br_Test_test_info_() {
     *FunctionBodyDecoderTest_Block1_br_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_c906);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Block1_br".as_ptr(),
@@ -7581,7 +7581,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Block1_br_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -7707,11 +7707,11 @@ pub static FunctionBodyDecoderTest_Block2_br_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_Block2_br_Test_test_info_() {
     *FunctionBodyDecoderTest_Block2_br_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_7526);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Block2_br".as_ptr(),
@@ -7721,7 +7721,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Block2_br_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -7850,11 +7850,11 @@ pub static FunctionBodyDecoderTest_Block2_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_FunctionBodyDecoderTest_Block2_Test_test_info_() {
     *FunctionBodyDecoderTest_Block2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_514d_c662021119ad514d);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Block2".as_ptr(),
@@ -7864,7 +7864,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Block2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7970,11 +7970,11 @@ pub static FunctionBodyDecoderTest_Block2b_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_FunctionBodyDecoderTest_Block2b_Test_test_info_() {
     *FunctionBodyDecoderTest_Block2b_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fd11_6fd11);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Block2b".as_ptr(),
@@ -7984,7 +7984,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Block2b_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8102,11 +8102,11 @@ pub static FunctionBodyDecoderTest_Block2_fallthru_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_Block2_fallthru_Test_test_info_() {
     *FunctionBodyDecoderTest_Block2_fallthru_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4ad4);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Block2_fallthru".as_ptr(),
@@ -8116,7 +8116,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Block2_fallthru_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8232,11 +8232,11 @@ pub static FunctionBodyDecoderTest_Block3_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_FunctionBodyDecoderTest_Block3_Test_test_info_() {
     *FunctionBodyDecoderTest_Block3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b48f);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Block3".as_ptr(),
@@ -8246,7 +8246,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Block3_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8345,11 +8345,11 @@ pub static FunctionBodyDecoderTest_Block5_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_FunctionBodyDecoderTest_Block5_Test_test_info_() {
     *FunctionBodyDecoderTest_Block5_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2501);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Block5".as_ptr(),
@@ -8359,7 +8359,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Block5_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8498,11 +8498,11 @@ pub static FunctionBodyDecoderTest_BlockType_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_BlockType_Test_test_info_() {
     *FunctionBodyDecoderTest_BlockType_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_e390);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"BlockType".as_ptr(),
@@ -8512,7 +8512,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BlockType_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -8616,11 +8616,11 @@ pub static FunctionBodyDecoderTest_BlockType_fail_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FunctionBodyDecoderTest_BlockType_fail_Test_test_info_() {
     *FunctionBodyDecoderTest_BlockType_fail_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_130b);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BlockType_fail".as_ptr(),
@@ -8630,7 +8630,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BlockType_fail_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8725,11 +8725,11 @@ pub static FunctionBodyDecoderTest_BlockF32_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FunctionBodyDecoderTest_BlockF32_Test_test_info_() {
     *FunctionBodyDecoderTest_BlockF32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a618);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BlockF32".as_ptr(),
@@ -8739,7 +8739,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BlockF32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8864,11 +8864,11 @@ pub static FunctionBodyDecoderTest_BlockN_off_end_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FunctionBodyDecoderTest_BlockN_off_end_Test_test_info_() {
     *FunctionBodyDecoderTest_BlockN_off_end_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fa71);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BlockN_off_end".as_ptr(),
@@ -8878,7 +8878,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BlockN_off_end_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8993,11 +8993,11 @@ pub static FunctionBodyDecoderTest_Block2_continue_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_Block2_continue_Test_test_info_() {
     *FunctionBodyDecoderTest_Block2_continue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ff4a);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Block2_continue".as_ptr(),
@@ -9007,7 +9007,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Block2_continue_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9160,11 +9160,11 @@ pub static FunctionBodyDecoderTest_Block3_continue_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_Block3_continue_Test_test_info_() {
     *FunctionBodyDecoderTest_Block3_continue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_feb2);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Block3_continue".as_ptr(),
@@ -9174,7 +9174,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Block3_continue_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9289,11 +9289,11 @@ pub static FunctionBodyDecoderTest_NestedBlock_return_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FunctionBodyDecoderTest_NestedBlock_return_Test_test_info_() {
     *FunctionBodyDecoderTest_NestedBlock_return_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_818b);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NestedBlock_return".as_ptr(),
@@ -9303,7 +9303,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_NestedBlock_return_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9417,11 +9417,11 @@ pub static FunctionBodyDecoderTest_BlockBrBinop_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_FunctionBodyDecoderTest_BlockBrBinop_Test_test_info_() {
     *FunctionBodyDecoderTest_BlockBrBinop_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_1773);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"BlockBrBinop".as_ptr(),
@@ -9431,7 +9431,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BlockBrBinop_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -9605,11 +9605,11 @@ pub static FunctionBodyDecoderTest_VoidBlockTypeVariants_Test_test_info_: rt::La
 
 pub unsafe fn start_FunctionBodyDecoderTest_VoidBlockTypeVariants_Test_test_info_() {
     *FunctionBodyDecoderTest_VoidBlockTypeVariants_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b856_8b856);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VoidBlockTypeVariants".as_ptr(),
@@ -9619,7 +9619,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_VoidBlockTypeVariants_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9728,11 +9728,11 @@ pub static FunctionBodyDecoderTest_If_empty1_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_If_empty1_Test_test_info_() {
     *FunctionBodyDecoderTest_If_empty1_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b92e);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"If_empty1".as_ptr(),
@@ -9742,7 +9742,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_If_empty1_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -9852,11 +9852,11 @@ pub static FunctionBodyDecoderTest_If_empty2_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_If_empty2_Test_test_info_() {
     *FunctionBodyDecoderTest_If_empty2_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_f2c1);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"If_empty2".as_ptr(),
@@ -9866,7 +9866,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_If_empty2_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -9978,11 +9978,11 @@ pub static FunctionBodyDecoderTest_If_empty3_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_If_empty3_Test_test_info_() {
     *FunctionBodyDecoderTest_If_empty3_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_e162_de162);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"If_empty3".as_ptr(),
@@ -9992,7 +9992,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_If_empty3_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -10104,11 +10104,11 @@ pub static FunctionBodyDecoderTest_If_empty4_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_If_empty4_Test_test_info_() {
     *FunctionBodyDecoderTest_If_empty4_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_02cf);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"If_empty4".as_ptr(),
@@ -10118,7 +10118,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_If_empty4_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -10213,11 +10213,11 @@ pub static FunctionBodyDecoderTest_If_empty_stack_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FunctionBodyDecoderTest_If_empty_stack_Test_test_info_() {
     *FunctionBodyDecoderTest_If_empty_stack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_bad1_dbad1);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"If_empty_stack".as_ptr(),
@@ -10227,7 +10227,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_If_empty_stack_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10322,11 +10322,11 @@ pub static FunctionBodyDecoderTest_If_incomplete1_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FunctionBodyDecoderTest_If_incomplete1_Test_test_info_() {
     *FunctionBodyDecoderTest_If_incomplete1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3efc);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"If_incomplete1".as_ptr(),
@@ -10336,7 +10336,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_If_incomplete1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10431,11 +10431,11 @@ pub static FunctionBodyDecoderTest_If_incomplete2_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FunctionBodyDecoderTest_If_incomplete2_Test_test_info_() {
     *FunctionBodyDecoderTest_If_incomplete2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6baf);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"If_incomplete2".as_ptr(),
@@ -10445,7 +10445,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_If_incomplete2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10542,11 +10542,11 @@ pub static FunctionBodyDecoderTest_If_else_else_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_FunctionBodyDecoderTest_If_else_else_Test_test_info_() {
     *FunctionBodyDecoderTest_If_else_else_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_d0f2);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"If_else_else".as_ptr(),
@@ -10556,7 +10556,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_If_else_else_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -10659,11 +10659,11 @@ pub static FunctionBodyDecoderTest_IfEmpty_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_FunctionBodyDecoderTest_IfEmpty_Test_test_info_() {
     *FunctionBodyDecoderTest_IfEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0226);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IfEmpty".as_ptr(),
@@ -10673,7 +10673,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IfEmpty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10809,11 +10809,11 @@ pub static FunctionBodyDecoderTest_IfSet_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_FunctionBodyDecoderTest_IfSet_Test_test_info_() {
     *FunctionBodyDecoderTest_IfSet_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_587d_e587d);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IfSet".as_ptr(),
@@ -10823,7 +10823,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IfSet_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10947,11 +10947,11 @@ pub static FunctionBodyDecoderTest_IfElseEmpty_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_IfElseEmpty_Test_test_info_() {
     *FunctionBodyDecoderTest_IfElseEmpty_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_edaa);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IfElseEmpty".as_ptr(),
@@ -10961,7 +10961,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IfElseEmpty_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -11094,11 +11094,11 @@ pub static FunctionBodyDecoderTest_IfElseUnreachable1_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FunctionBodyDecoderTest_IfElseUnreachable1_Test_test_info_() {
     *FunctionBodyDecoderTest_IfElseUnreachable1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eadf);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IfElseUnreachable1".as_ptr(),
@@ -11108,7 +11108,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IfElseUnreachable1_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11211,11 +11211,11 @@ pub static FunctionBodyDecoderTest_IfElseUnreachable2_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FunctionBodyDecoderTest_IfElseUnreachable2_Test_test_info_() {
     *FunctionBodyDecoderTest_IfElseUnreachable2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9a85);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IfElseUnreachable2".as_ptr(),
@@ -11225,7 +11225,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IfElseUnreachable2_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11343,11 +11343,11 @@ pub static FunctionBodyDecoderTest_OneArmedIfWithArity_Test_test_info_: rt::Late
 
 pub unsafe fn start_FunctionBodyDecoderTest_OneArmedIfWithArity_Test_test_info_() {
     *FunctionBodyDecoderTest_OneArmedIfWithArity_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4a37);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OneArmedIfWithArity".as_ptr(),
@@ -11357,7 +11357,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_OneArmedIfWithArity_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11477,11 +11477,11 @@ pub static FunctionBodyDecoderTest_IfBreak_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_FunctionBodyDecoderTest_IfBreak_Test_test_info_() {
     *FunctionBodyDecoderTest_IfBreak_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f459);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IfBreak".as_ptr(),
@@ -11491,7 +11491,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IfBreak_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11627,11 +11627,11 @@ pub static FunctionBodyDecoderTest_IfElseBreak_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_IfElseBreak_Test_test_info_() {
     *FunctionBodyDecoderTest_IfElseBreak_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_f84b);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IfElseBreak".as_ptr(),
@@ -11641,7 +11641,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IfElseBreak_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -11737,11 +11737,11 @@ pub static FunctionBodyDecoderTest_Block_else_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_FunctionBodyDecoderTest_Block_else_Test_test_info_() {
     *FunctionBodyDecoderTest_Block_else_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_d7e5);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Block_else".as_ptr(),
@@ -11751,7 +11751,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Block_else_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -11873,11 +11873,11 @@ pub static FunctionBodyDecoderTest_IfNop_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_FunctionBodyDecoderTest_IfNop_Test_test_info_() {
     *FunctionBodyDecoderTest_IfNop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8e3d);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IfNop".as_ptr(),
@@ -11887,7 +11887,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IfNop_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11992,11 +11992,11 @@ pub static FunctionBodyDecoderTest_If_end_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_FunctionBodyDecoderTest_If_end_Test_test_info_() {
     *FunctionBodyDecoderTest_If_end_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1f20);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"If_end".as_ptr(),
@@ -12006,7 +12006,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_If_end_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12104,11 +12104,11 @@ pub static FunctionBodyDecoderTest_If_falloff1_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_If_falloff1_Test_test_info_() {
     *FunctionBodyDecoderTest_If_falloff1_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2421);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"If_falloff1".as_ptr(),
@@ -12118,7 +12118,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_If_falloff1_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -12233,11 +12233,11 @@ pub static FunctionBodyDecoderTest_IfElseNop_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_IfElseNop_Test_test_info_() {
     *FunctionBodyDecoderTest_IfElseNop_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_95d5);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IfElseNop".as_ptr(),
@@ -12247,7 +12247,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IfElseNop_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -12364,11 +12364,11 @@ pub static FunctionBodyDecoderTest_IfBlock1_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FunctionBodyDecoderTest_IfBlock1_Test_test_info_() {
     *FunctionBodyDecoderTest_IfBlock1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9a97);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IfBlock1".as_ptr(),
@@ -12378,7 +12378,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IfBlock1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12496,11 +12496,11 @@ pub static FunctionBodyDecoderTest_IfBlock1b_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_IfBlock1b_Test_test_info_() {
     *FunctionBodyDecoderTest_IfBlock1b_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_5530_65530);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IfBlock1b".as_ptr(),
@@ -12510,7 +12510,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IfBlock1b_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -12630,11 +12630,11 @@ pub static FunctionBodyDecoderTest_IfBlock2a_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_IfBlock2a_Test_test_info_() {
     *FunctionBodyDecoderTest_IfBlock2a_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_9276);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IfBlock2a".as_ptr(),
@@ -12644,7 +12644,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IfBlock2a_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -12766,11 +12766,11 @@ pub static FunctionBodyDecoderTest_IfBlock2b_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_IfBlock2b_Test_test_info_() {
     *FunctionBodyDecoderTest_IfBlock2b_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_5bfb);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IfBlock2b".as_ptr(),
@@ -12780,7 +12780,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IfBlock2b_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -12898,11 +12898,11 @@ pub static FunctionBodyDecoderTest_IfElseSet_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_IfElseSet_Test_test_info_() {
     *FunctionBodyDecoderTest_IfElseSet_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_1897_f1897);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IfElseSet".as_ptr(),
@@ -12912,7 +12912,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IfElseSet_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -13014,11 +13014,11 @@ pub static FunctionBodyDecoderTest_Loop0_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_FunctionBodyDecoderTest_Loop0_Test_test_info_() {
     *FunctionBodyDecoderTest_Loop0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_60cc);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Loop0".as_ptr(),
@@ -13028,7 +13028,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Loop0_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13136,11 +13136,11 @@ pub static FunctionBodyDecoderTest_Loop1_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_FunctionBodyDecoderTest_Loop1_Test_test_info_() {
     *FunctionBodyDecoderTest_Loop1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3de9);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Loop1".as_ptr(),
@@ -13150,7 +13150,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Loop1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13269,11 +13269,11 @@ pub static FunctionBodyDecoderTest_Loop2_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_FunctionBodyDecoderTest_Loop2_Test_test_info_() {
     *FunctionBodyDecoderTest_Loop2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2d1e);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Loop2".as_ptr(),
@@ -13283,7 +13283,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Loop2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13387,11 +13387,11 @@ pub static FunctionBodyDecoderTest_Loop1_continue_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FunctionBodyDecoderTest_Loop1_continue_Test_test_info_() {
     *FunctionBodyDecoderTest_Loop1_continue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d06b);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Loop1_continue".as_ptr(),
@@ -13401,7 +13401,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Loop1_continue_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13505,11 +13505,11 @@ pub static FunctionBodyDecoderTest_Loop1_break_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_Loop1_break_Test_test_info_() {
     *FunctionBodyDecoderTest_Loop1_break_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b1bc);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Loop1_break".as_ptr(),
@@ -13519,7 +13519,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Loop1_break_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -13631,11 +13631,11 @@ pub static FunctionBodyDecoderTest_Loop2_continue_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FunctionBodyDecoderTest_Loop2_continue_Test_test_info_() {
     *FunctionBodyDecoderTest_Loop2_continue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f269);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Loop2_continue".as_ptr(),
@@ -13645,7 +13645,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Loop2_continue_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13758,11 +13758,11 @@ pub static FunctionBodyDecoderTest_Loop2_break_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_Loop2_break_Test_test_info_() {
     *FunctionBodyDecoderTest_Loop2_break_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_97bb);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Loop2_break".as_ptr(),
@@ -13772,7 +13772,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Loop2_break_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -13918,11 +13918,11 @@ pub static FunctionBodyDecoderTest_InfiniteLoop1_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_FunctionBodyDecoderTest_InfiniteLoop1_Test_test_info_() {
     *FunctionBodyDecoderTest_InfiniteLoop1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_20d0);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InfiniteLoop1".as_ptr(),
@@ -13932,7 +13932,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_InfiniteLoop1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14025,11 +14025,11 @@ pub static FunctionBodyDecoderTest_InfiniteLoop2_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_FunctionBodyDecoderTest_InfiniteLoop2_Test_test_info_() {
     *FunctionBodyDecoderTest_InfiniteLoop2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bab7);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InfiniteLoop2".as_ptr(),
@@ -14039,7 +14039,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_InfiniteLoop2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14143,11 +14143,11 @@ pub static FunctionBodyDecoderTest_Loop2_unreachable_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_FunctionBodyDecoderTest_Loop2_unreachable_Test_test_info_() {
     *FunctionBodyDecoderTest_Loop2_unreachable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_62c2);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Loop2_unreachable".as_ptr(),
@@ -14157,7 +14157,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Loop2_unreachable_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14293,11 +14293,11 @@ pub static FunctionBodyDecoderTest_LoopType_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FunctionBodyDecoderTest_LoopType_Test_test_info_() {
     *FunctionBodyDecoderTest_LoopType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0af3);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopType".as_ptr(),
@@ -14307,7 +14307,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_LoopType_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14405,11 +14405,11 @@ pub static FunctionBodyDecoderTest_LoopType_void_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_FunctionBodyDecoderTest_LoopType_void_Test_test_info_() {
     *FunctionBodyDecoderTest_LoopType_void_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c0c);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopType_void".as_ptr(),
@@ -14419,7 +14419,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_LoopType_void_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14523,11 +14523,11 @@ pub static FunctionBodyDecoderTest_LoopType_fail_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_FunctionBodyDecoderTest_LoopType_fail_Test_test_info_() {
     *FunctionBodyDecoderTest_LoopType_fail_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3748);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopType_fail".as_ptr(),
@@ -14537,7 +14537,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_LoopType_fail_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14633,11 +14633,11 @@ pub static FunctionBodyDecoderTest_ReturnVoid1_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_ReturnVoid1_Test_test_info_() {
     *FunctionBodyDecoderTest_ReturnVoid1_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_5da8_b5da8);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ReturnVoid1".as_ptr(),
@@ -14647,7 +14647,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_ReturnVoid1_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -14746,11 +14746,11 @@ pub static FunctionBodyDecoderTest_ReturnVoid2_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_ReturnVoid2_Test_test_info_() {
     *FunctionBodyDecoderTest_ReturnVoid2_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_60c1);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ReturnVoid2".as_ptr(),
@@ -14760,7 +14760,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_ReturnVoid2_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -14863,11 +14863,11 @@ pub static FunctionBodyDecoderTest_ReturnVoid3_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_ReturnVoid3_Test_test_info_() {
     *FunctionBodyDecoderTest_ReturnVoid3_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_d8bb);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ReturnVoid3".as_ptr(),
@@ -14877,7 +14877,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_ReturnVoid3_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -14998,11 +14998,11 @@ pub static FunctionBodyDecoderTest_Unreachable1_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_FunctionBodyDecoderTest_Unreachable1_Test_test_info_() {
     *FunctionBodyDecoderTest_Unreachable1_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_587d_2587d);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Unreachable1".as_ptr(),
@@ -15012,7 +15012,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Unreachable1_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -15107,11 +15107,11 @@ pub static FunctionBodyDecoderTest_Unreachable2_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_FunctionBodyDecoderTest_Unreachable2_Test_test_info_() {
     *FunctionBodyDecoderTest_Unreachable2_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_e8d3_ce8d3);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Unreachable2".as_ptr(),
@@ -15121,7 +15121,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Unreachable2_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -15237,11 +15237,11 @@ pub static FunctionBodyDecoderTest_UnreachableLoop1_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_FunctionBodyDecoderTest_UnreachableLoop1_Test_test_info_() {
     *FunctionBodyDecoderTest_UnreachableLoop1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4e7a);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnreachableLoop1".as_ptr(),
@@ -15251,7 +15251,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_UnreachableLoop1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15374,11 +15374,11 @@ pub static FunctionBodyDecoderTest_Unreachable_binop1_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FunctionBodyDecoderTest_Unreachable_binop1_Test_test_info_() {
     *FunctionBodyDecoderTest_Unreachable_binop1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d660);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Unreachable_binop1".as_ptr(),
@@ -15388,7 +15388,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Unreachable_binop1_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15500,11 +15500,11 @@ pub static FunctionBodyDecoderTest_Unreachable_binop2_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FunctionBodyDecoderTest_Unreachable_binop2_Test_test_info_() {
     *FunctionBodyDecoderTest_Unreachable_binop2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1dc1);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Unreachable_binop2".as_ptr(),
@@ -15514,7 +15514,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Unreachable_binop2_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15658,11 +15658,11 @@ pub static FunctionBodyDecoderTest_Unreachable_select1_Test_test_info_: rt::Late
 
 pub unsafe fn start_FunctionBodyDecoderTest_Unreachable_select1_Test_test_info_() {
     *FunctionBodyDecoderTest_Unreachable_select1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_12f9);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Unreachable_select1".as_ptr(),
@@ -15672,7 +15672,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Unreachable_select1_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15787,11 +15787,11 @@ pub static FunctionBodyDecoderTest_Unreachable_select2_Test_test_info_: rt::Late
 
 pub unsafe fn start_FunctionBodyDecoderTest_Unreachable_select2_Test_test_info_() {
     *FunctionBodyDecoderTest_Unreachable_select2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7c0e);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Unreachable_select2".as_ptr(),
@@ -15801,7 +15801,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Unreachable_select2_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16321,11 +16321,11 @@ pub static FunctionBodyDecoderTest_UnreachableRefTypes_Test_test_info_: rt::Late
 
 pub unsafe fn start_FunctionBodyDecoderTest_UnreachableRefTypes_Test_test_info_() {
     *FunctionBodyDecoderTest_UnreachableRefTypes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_05a2);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnreachableRefTypes".as_ptr(),
@@ -16335,7 +16335,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_UnreachableRefTypes_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16489,11 +16489,11 @@ pub static FunctionBodyDecoderTest_If1_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_FunctionBodyDecoderTest_If1_Test_test_info_() {
     *FunctionBodyDecoderTest_If1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1a52);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"If1".as_ptr(),
@@ -16503,7 +16503,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_If1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16621,11 +16621,11 @@ pub static FunctionBodyDecoderTest_If_off_end_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_FunctionBodyDecoderTest_If_off_end_Test_test_info_() {
     *FunctionBodyDecoderTest_If_off_end_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_e09c);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"If_off_end".as_ptr(),
@@ -16635,7 +16635,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_If_off_end_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -16759,11 +16759,11 @@ pub static FunctionBodyDecoderTest_If_type1_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FunctionBodyDecoderTest_If_type1_Test_test_info_() {
     *FunctionBodyDecoderTest_If_type1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ccf1);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"If_type1".as_ptr(),
@@ -16773,7 +16773,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_If_type1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16891,11 +16891,11 @@ pub static FunctionBodyDecoderTest_If_type2_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FunctionBodyDecoderTest_If_type2_Test_test_info_() {
     *FunctionBodyDecoderTest_If_type2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_81d1);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"If_type2".as_ptr(),
@@ -16905,7 +16905,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_If_type2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17022,11 +17022,11 @@ pub static FunctionBodyDecoderTest_If_type3_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FunctionBodyDecoderTest_If_type3_Test_test_info_() {
     *FunctionBodyDecoderTest_If_type3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2b44);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"If_type3".as_ptr(),
@@ -17036,7 +17036,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_If_type3_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17153,11 +17153,11 @@ pub static FunctionBodyDecoderTest_If_type4_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FunctionBodyDecoderTest_If_type4_Test_test_info_() {
     *FunctionBodyDecoderTest_If_type4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b5eb);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"If_type4".as_ptr(),
@@ -17167,7 +17167,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_If_type4_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17284,11 +17284,11 @@ pub static FunctionBodyDecoderTest_If_type5_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FunctionBodyDecoderTest_If_type5_Test_test_info_() {
     *FunctionBodyDecoderTest_If_type5_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4b72);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"If_type5".as_ptr(),
@@ -17298,7 +17298,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_If_type5_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17398,11 +17398,11 @@ pub static FunctionBodyDecoderTest_Int64Local_param_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_FunctionBodyDecoderTest_Int64Local_param_Test_test_info_() {
     *FunctionBodyDecoderTest_Int64Local_param_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7c16);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int64Local_param".as_ptr(),
@@ -17412,7 +17412,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Int64Local_param_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17515,11 +17515,11 @@ pub static FunctionBodyDecoderTest_Int64Locals_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_Int64Locals_Test_test_info_() {
     *FunctionBodyDecoderTest_Int64Locals_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_39c1);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Int64Locals".as_ptr(),
@@ -17529,7 +17529,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Int64Locals_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -17712,11 +17712,11 @@ pub static FunctionBodyDecoderTest_Int32Binops_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_Int32Binops_Test_test_info_() {
     *FunctionBodyDecoderTest_Int32Binops_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_674a);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Int32Binops".as_ptr(),
@@ -17726,7 +17726,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Int32Binops_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -17854,11 +17854,11 @@ pub static FunctionBodyDecoderTest_DoubleBinops_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_FunctionBodyDecoderTest_DoubleBinops_Test_test_info_() {
     *FunctionBodyDecoderTest_DoubleBinops_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_6707);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"DoubleBinops".as_ptr(),
@@ -17868,7 +17868,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_DoubleBinops_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -17996,11 +17996,11 @@ pub static FunctionBodyDecoderTest_FloatBinops_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_FloatBinops_Test_test_info_() {
     *FunctionBodyDecoderTest_FloatBinops_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_70c2);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"FloatBinops".as_ptr(),
@@ -18010,7 +18010,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_FloatBinops_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -18162,11 +18162,11 @@ pub static FunctionBodyDecoderTest_TypeConversions_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_TypeConversions_Test_test_info_() {
     *FunctionBodyDecoderTest_TypeConversions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e0ca);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeConversions".as_ptr(),
@@ -18176,7 +18176,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_TypeConversions_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18373,11 +18373,11 @@ pub static FunctionBodyDecoderTest_MacrosVoid_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_FunctionBodyDecoderTest_MacrosVoid_Test_test_info_() {
     *FunctionBodyDecoderTest_MacrosVoid_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_d377);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MacrosVoid".as_ptr(),
@@ -18387,7 +18387,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_MacrosVoid_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -18490,11 +18490,11 @@ pub static FunctionBodyDecoderTest_MacrosContinue_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FunctionBodyDecoderTest_MacrosContinue_Test_test_info_() {
     *FunctionBodyDecoderTest_MacrosContinue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0577);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MacrosContinue".as_ptr(),
@@ -18504,7 +18504,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_MacrosContinue_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18640,11 +18640,11 @@ pub static FunctionBodyDecoderTest_MacrosVariadic_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FunctionBodyDecoderTest_MacrosVariadic_Test_test_info_() {
     *FunctionBodyDecoderTest_MacrosVariadic_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e9cf);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MacrosVariadic".as_ptr(),
@@ -18654,7 +18654,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_MacrosVariadic_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18814,11 +18814,11 @@ pub static FunctionBodyDecoderTest_MacrosNestedBlocks_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FunctionBodyDecoderTest_MacrosNestedBlocks_Test_test_info_() {
     *FunctionBodyDecoderTest_MacrosNestedBlocks_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d071);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MacrosNestedBlocks".as_ptr(),
@@ -18828,7 +18828,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_MacrosNestedBlocks_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18966,11 +18966,11 @@ pub static FunctionBodyDecoderTest_MultipleReturn_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FunctionBodyDecoderTest_MultipleReturn_Test_test_info_() {
     *FunctionBodyDecoderTest_MultipleReturn_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_430f);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultipleReturn".as_ptr(),
@@ -18980,7 +18980,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_MultipleReturn_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19127,11 +19127,11 @@ pub static FunctionBodyDecoderTest_MultipleReturn_fallthru_Test_test_info_: rt::
 
 pub unsafe fn start_FunctionBodyDecoderTest_MultipleReturn_fallthru_Test_test_info_() {
     *FunctionBodyDecoderTest_MultipleReturn_fallthru_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_0820_e0820);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultipleReturn_fallthru".as_ptr(),
@@ -19141,7 +19141,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_MultipleReturn_fallthru_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19643,11 +19643,11 @@ pub static FunctionBodyDecoderTest_MacrosInt32_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_MacrosInt32_Test_test_info_() {
     *FunctionBodyDecoderTest_MacrosInt32_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_f4c0);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MacrosInt32".as_ptr(),
@@ -19657,7 +19657,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_MacrosInt32_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -20150,11 +20150,11 @@ pub static FunctionBodyDecoderTest_MacrosInt64_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_MacrosInt64_Test_test_info_() {
     *FunctionBodyDecoderTest_MacrosInt64_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_da5e);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MacrosInt64".as_ptr(),
@@ -20164,7 +20164,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_MacrosInt64_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -21979,11 +21979,11 @@ pub static FunctionBodyDecoderTest_AllSimpleExpressions_Test_test_info_: rt::Lat
 
 pub unsafe fn start_FunctionBodyDecoderTest_AllSimpleExpressions_Test_test_info_() {
     *FunctionBodyDecoderTest_AllSimpleExpressions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_51c8);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllSimpleExpressions".as_ptr(),
@@ -21993,7 +21993,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_AllSimpleExpressions_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22090,11 +22090,11 @@ pub static FunctionBodyDecoderTest_MemorySize_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_FunctionBodyDecoderTest_MemorySize_Test_test_info_() {
     *FunctionBodyDecoderTest_MemorySize_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_be1d_abe1d);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MemorySize".as_ptr(),
@@ -22104,7 +22104,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_MemorySize_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -22205,11 +22205,11 @@ pub static FunctionBodyDecoderTest_LoadMemOffset_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_FunctionBodyDecoderTest_LoadMemOffset_Test_test_info_() {
     *FunctionBodyDecoderTest_LoadMemOffset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9c1b);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadMemOffset".as_ptr(),
@@ -22219,7 +22219,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_LoadMemOffset_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22405,11 +22405,11 @@ pub static FunctionBodyDecoderTest_LoadMemAlignment_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_FunctionBodyDecoderTest_LoadMemAlignment_Test_test_info_() {
     *FunctionBodyDecoderTest_LoadMemAlignment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c5a3);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadMemAlignment".as_ptr(),
@@ -22419,7 +22419,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_LoadMemAlignment_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22535,11 +22535,11 @@ pub static FunctionBodyDecoderTest_StoreMemOffset_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FunctionBodyDecoderTest_StoreMemOffset_Test_test_info_() {
     *FunctionBodyDecoderTest_StoreMemOffset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7414);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StoreMemOffset".as_ptr(),
@@ -22549,7 +22549,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_StoreMemOffset_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22644,11 +22644,11 @@ pub static FunctionBodyDecoderTest_StoreMemOffset_void_Test_test_info_: rt::Late
 
 pub unsafe fn start_FunctionBodyDecoderTest_StoreMemOffset_void_Test_test_info_() {
     *FunctionBodyDecoderTest_StoreMemOffset_void_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7e71);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StoreMemOffset_void".as_ptr(),
@@ -22658,7 +22658,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_StoreMemOffset_void_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22822,11 +22822,11 @@ pub static FunctionBodyDecoderTest_LoadMemOffset_varint_Test_test_info_: rt::Lat
 
 pub unsafe fn start_FunctionBodyDecoderTest_LoadMemOffset_varint_Test_test_info_() {
     *FunctionBodyDecoderTest_LoadMemOffset_varint_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_83e7);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadMemOffset_varint".as_ptr(),
@@ -22836,7 +22836,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_LoadMemOffset_varint_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23008,11 +23008,11 @@ pub static FunctionBodyDecoderTest_StoreMemOffset_varint_Test_test_info_: rt::La
 
 pub unsafe fn start_FunctionBodyDecoderTest_StoreMemOffset_varint_Test_test_info_() {
     *FunctionBodyDecoderTest_StoreMemOffset_varint_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7a43);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StoreMemOffset_varint".as_ptr(),
@@ -23022,7 +23022,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_StoreMemOffset_varint_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23137,11 +23137,11 @@ pub static FunctionBodyDecoderTest_AllLoadMemCombinations_Test_test_info_: rt::L
 
 pub unsafe fn start_FunctionBodyDecoderTest_AllLoadMemCombinations_Test_test_info_() {
     *FunctionBodyDecoderTest_AllLoadMemCombinations_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b894);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllLoadMemCombinations".as_ptr(),
@@ -23151,7 +23151,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_AllLoadMemCombinations_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23269,11 +23269,11 @@ pub static FunctionBodyDecoderTest_AllStoreMemCombinations_Test_test_info_: rt::
 
 pub unsafe fn start_FunctionBodyDecoderTest_AllStoreMemCombinations_Test_test_info_() {
     *FunctionBodyDecoderTest_AllStoreMemCombinations_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_cc01_5cc01);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllStoreMemCombinations".as_ptr(),
@@ -23283,7 +23283,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_AllStoreMemCombinations_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23419,11 +23419,11 @@ pub static FunctionBodyDecoderTest_SimpleCalls_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_SimpleCalls_Test_test_info_() {
     *FunctionBodyDecoderTest_SimpleCalls_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2e0c);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SimpleCalls".as_ptr(),
@@ -23433,7 +23433,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_SimpleCalls_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -23535,11 +23535,11 @@ pub static FunctionBodyDecoderTest_CallsWithTooFewArguments_Test_test_info_: rt:
 
 pub unsafe fn start_FunctionBodyDecoderTest_CallsWithTooFewArguments_Test_test_info_() {
     *FunctionBodyDecoderTest_CallsWithTooFewArguments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_926e);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CallsWithTooFewArguments".as_ptr(),
@@ -23549,7 +23549,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_CallsWithTooFewArguments_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23649,11 +23649,11 @@ pub static FunctionBodyDecoderTest_CallsWithMismatchedSigs2_Test_test_info_: rt:
 
 pub unsafe fn start_FunctionBodyDecoderTest_CallsWithMismatchedSigs2_Test_test_info_() {
     *FunctionBodyDecoderTest_CallsWithMismatchedSigs2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9ebd);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CallsWithMismatchedSigs2".as_ptr(),
@@ -23663,7 +23663,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_CallsWithMismatchedSigs2_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23767,11 +23767,11 @@ pub static FunctionBodyDecoderTest_CallsWithMismatchedSigs3_Test_test_info_: rt:
 
 pub unsafe fn start_FunctionBodyDecoderTest_CallsWithMismatchedSigs3_Test_test_info_() {
     *FunctionBodyDecoderTest_CallsWithMismatchedSigs3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_465b);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CallsWithMismatchedSigs3".as_ptr(),
@@ -23781,7 +23781,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_CallsWithMismatchedSigs3_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23914,11 +23914,11 @@ pub static FunctionBodyDecoderTest_SimpleReturnCalls_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_FunctionBodyDecoderTest_SimpleReturnCalls_Test_test_info_() {
     *FunctionBodyDecoderTest_SimpleReturnCalls_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d79f);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleReturnCalls".as_ptr(),
@@ -23928,7 +23928,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_SimpleReturnCalls_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24030,11 +24030,11 @@ pub static FunctionBodyDecoderTest_ReturnCallsWithTooFewArguments_Test_test_info
 
 pub unsafe fn start_FunctionBodyDecoderTest_ReturnCallsWithTooFewArguments_Test_test_info_() {
     *FunctionBodyDecoderTest_ReturnCallsWithTooFewArguments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6dec_26dec);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReturnCallsWithTooFewArguments".as_ptr(),
@@ -24044,7 +24044,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_ReturnCallsWithTooFewArguments_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24158,11 +24158,11 @@ pub static FunctionBodyDecoderTest_ReturnCallWithSubtype_Test_test_info_: rt::La
 
 pub unsafe fn start_FunctionBodyDecoderTest_ReturnCallWithSubtype_Test_test_info_() {
     *FunctionBodyDecoderTest_ReturnCallWithSubtype_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_42df);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReturnCallWithSubtype".as_ptr(),
@@ -24172,7 +24172,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_ReturnCallWithSubtype_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24276,11 +24276,11 @@ pub static FunctionBodyDecoderTest_ReturnCallsWithMismatchedSigs_Test_test_info_
 
 pub unsafe fn start_FunctionBodyDecoderTest_ReturnCallsWithMismatchedSigs_Test_test_info_() {
     *FunctionBodyDecoderTest_ReturnCallsWithMismatchedSigs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_df88);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReturnCallsWithMismatchedSigs".as_ptr(),
@@ -24290,7 +24290,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_ReturnCallsWithMismatchedSigs_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24454,11 +24454,11 @@ pub static FunctionBodyDecoderTest_SimpleIndirectReturnCalls_Test_test_info_: rt
 
 pub unsafe fn start_FunctionBodyDecoderTest_SimpleIndirectReturnCalls_Test_test_info_() {
     *FunctionBodyDecoderTest_SimpleIndirectReturnCalls_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7de2);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleIndirectReturnCalls".as_ptr(),
@@ -24468,7 +24468,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_SimpleIndirectReturnCalls_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24611,11 +24611,11 @@ pub static FunctionBodyDecoderTest_IndirectReturnCallsOutOfBounds_Test_test_info
 
 pub unsafe fn start_FunctionBodyDecoderTest_IndirectReturnCallsOutOfBounds_Test_test_info_() {
     *FunctionBodyDecoderTest_IndirectReturnCallsOutOfBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_30fa);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IndirectReturnCallsOutOfBounds".as_ptr(),
@@ -24625,7 +24625,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IndirectReturnCallsOutOfBounds_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24736,11 +24736,11 @@ pub static FunctionBodyDecoderTest_IndirectReturnCallsWithMismatchedSigs3_Test_t
 
 pub unsafe fn start_FunctionBodyDecoderTest_IndirectReturnCallsWithMismatchedSigs3_Test_test_info_() {
     *FunctionBodyDecoderTest_IndirectReturnCallsWithMismatchedSigs3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_06af);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IndirectReturnCallsWithMismatchedSigs3".as_ptr(),
@@ -24750,7 +24750,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IndirectReturnCallsWithMismatchedSig
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24855,11 +24855,11 @@ pub static FunctionBodyDecoderTest_IndirectReturnCallsWithoutTableCrash_Test_tes
 
 pub unsafe fn start_FunctionBodyDecoderTest_IndirectReturnCallsWithoutTableCrash_Test_test_info_() {
     *FunctionBodyDecoderTest_IndirectReturnCallsWithoutTableCrash_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aec8);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IndirectReturnCallsWithoutTableCrash".as_ptr(),
@@ -24869,7 +24869,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IndirectReturnCallsWithoutTableCrash
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24977,11 +24977,11 @@ pub static FunctionBodyDecoderTest_IncompleteIndirectReturnCall_Test_test_info_:
 
 pub unsafe fn start_FunctionBodyDecoderTest_IncompleteIndirectReturnCall_Test_test_info_() {
     *FunctionBodyDecoderTest_IncompleteIndirectReturnCall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_44b6);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IncompleteIndirectReturnCall".as_ptr(),
@@ -24991,7 +24991,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IncompleteIndirectReturnCall_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -25125,11 +25125,11 @@ pub static FunctionBodyDecoderTest_MultiReturn_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_MultiReturn_Test_test_info_() {
     *FunctionBodyDecoderTest_MultiReturn_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_8962_08962);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MultiReturn".as_ptr(),
@@ -25139,7 +25139,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_MultiReturn_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -25278,11 +25278,11 @@ pub static FunctionBodyDecoderTest_MultiReturnType_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_MultiReturnType_Test_test_info_() {
     *FunctionBodyDecoderTest_MultiReturnType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4ef7);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultiReturnType".as_ptr(),
@@ -25292,7 +25292,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_MultiReturnType_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -25452,11 +25452,11 @@ pub static FunctionBodyDecoderTest_SimpleIndirectCalls_Test_test_info_: rt::Late
 
 pub unsafe fn start_FunctionBodyDecoderTest_SimpleIndirectCalls_Test_test_info_() {
     *FunctionBodyDecoderTest_SimpleIndirectCalls_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_447b);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleIndirectCalls".as_ptr(),
@@ -25466,7 +25466,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_SimpleIndirectCalls_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -25604,11 +25604,11 @@ pub static FunctionBodyDecoderTest_IndirectCallsOutOfBounds_Test_test_info_: rt:
 
 pub unsafe fn start_FunctionBodyDecoderTest_IndirectCallsOutOfBounds_Test_test_info_() {
     *FunctionBodyDecoderTest_IndirectCallsOutOfBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b5bc);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IndirectCallsOutOfBounds".as_ptr(),
@@ -25618,7 +25618,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IndirectCallsOutOfBounds_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -25727,11 +25727,11 @@ pub static FunctionBodyDecoderTest_IndirectCallsWithMismatchedSigs1_Test_test_in
 
 pub unsafe fn start_FunctionBodyDecoderTest_IndirectCallsWithMismatchedSigs1_Test_test_info_() {
     *FunctionBodyDecoderTest_IndirectCallsWithMismatchedSigs1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_261c);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IndirectCallsWithMismatchedSigs1".as_ptr(),
@@ -25741,7 +25741,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IndirectCallsWithMismatchedSigs1_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -25893,11 +25893,11 @@ pub static FunctionBodyDecoderTest_IndirectCallsWithMismatchedSigs2_Test_test_in
 
 pub unsafe fn start_FunctionBodyDecoderTest_IndirectCallsWithMismatchedSigs2_Test_test_info_() {
     *FunctionBodyDecoderTest_IndirectCallsWithMismatchedSigs2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_badb);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IndirectCallsWithMismatchedSigs2".as_ptr(),
@@ -25907,7 +25907,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IndirectCallsWithMismatchedSigs2_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26154,11 +26154,11 @@ pub static FunctionBodyDecoderTest_TablesWithFunctionSubtyping_Test_test_info_: 
 
 pub unsafe fn start_FunctionBodyDecoderTest_TablesWithFunctionSubtyping_Test_test_info_() {
     *FunctionBodyDecoderTest_TablesWithFunctionSubtyping_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_80ce);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TablesWithFunctionSubtyping".as_ptr(),
@@ -26168,7 +26168,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_TablesWithFunctionSubtyping_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26270,11 +26270,11 @@ pub static FunctionBodyDecoderTest_IndirectCallsWithoutTableCrash_Test_test_info
 
 pub unsafe fn start_FunctionBodyDecoderTest_IndirectCallsWithoutTableCrash_Test_test_info_() {
     *FunctionBodyDecoderTest_IndirectCallsWithoutTableCrash_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_46a7);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IndirectCallsWithoutTableCrash".as_ptr(),
@@ -26284,7 +26284,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IndirectCallsWithoutTableCrash_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26390,11 +26390,11 @@ pub static FunctionBodyDecoderTest_IncompleteIndirectCall_Test_test_info_: rt::L
 
 pub unsafe fn start_FunctionBodyDecoderTest_IncompleteIndirectCall_Test_test_info_() {
     *FunctionBodyDecoderTest_IncompleteIndirectCall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_409c);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IncompleteIndirectCall".as_ptr(),
@@ -26404,7 +26404,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IncompleteIndirectCall_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26509,11 +26509,11 @@ pub static FunctionBodyDecoderTest_IncompleteStore_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_IncompleteStore_Test_test_info_() {
     *FunctionBodyDecoderTest_IncompleteStore_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_219c);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IncompleteStore".as_ptr(),
@@ -26523,7 +26523,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IncompleteStore_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26631,11 +26631,11 @@ pub static FunctionBodyDecoderTest_IncompleteI8x16Shuffle_Test_test_info_: rt::L
 
 pub unsafe fn start_FunctionBodyDecoderTest_IncompleteI8x16Shuffle_Test_test_info_() {
     *FunctionBodyDecoderTest_IncompleteI8x16Shuffle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7a90);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IncompleteI8x16Shuffle".as_ptr(),
@@ -26645,7 +26645,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IncompleteI8x16Shuffle_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26784,11 +26784,11 @@ pub static FunctionBodyDecoderTest_SimpleImportCalls_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_FunctionBodyDecoderTest_SimpleImportCalls_Test_test_info_() {
     *FunctionBodyDecoderTest_SimpleImportCalls_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_454e);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleImportCalls".as_ptr(),
@@ -26798,7 +26798,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_SimpleImportCalls_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26904,11 +26904,11 @@ pub static FunctionBodyDecoderTest_ImportCallsWithMismatchedSigs3_Test_test_info
 
 pub unsafe fn start_FunctionBodyDecoderTest_ImportCallsWithMismatchedSigs3_Test_test_info_() {
     *FunctionBodyDecoderTest_ImportCallsWithMismatchedSigs3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1df6);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImportCallsWithMismatchedSigs3".as_ptr(),
@@ -26918,7 +26918,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_ImportCallsWithMismatchedSigs3_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27040,11 +27040,11 @@ pub static FunctionBodyDecoderTest_Int32Globals_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_FunctionBodyDecoderTest_Int32Globals_Test_test_info_() {
     *FunctionBodyDecoderTest_Int32Globals_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_207b);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Int32Globals".as_ptr(),
@@ -27054,7 +27054,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Int32Globals_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -27161,11 +27161,11 @@ pub static FunctionBodyDecoderTest_ImmutableGlobal_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_ImmutableGlobal_Test_test_info_() {
     *FunctionBodyDecoderTest_ImmutableGlobal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_deec);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImmutableGlobal".as_ptr(),
@@ -27175,7 +27175,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_ImmutableGlobal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27281,11 +27281,11 @@ pub static FunctionBodyDecoderTest_Int32Globals_fail_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_FunctionBodyDecoderTest_Int32Globals_fail_Test_test_info_() {
     *FunctionBodyDecoderTest_Int32Globals_fail_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b9f3);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Int32Globals_fail".as_ptr(),
@@ -27295,7 +27295,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Int32Globals_fail_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27427,11 +27427,11 @@ pub static FunctionBodyDecoderTest_Int64Globals_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_FunctionBodyDecoderTest_Int64Globals_Test_test_info_() {
     *FunctionBodyDecoderTest_Int64Globals_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_7fff);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Int64Globals".as_ptr(),
@@ -27441,7 +27441,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Int64Globals_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -27553,11 +27553,11 @@ pub static FunctionBodyDecoderTest_Float32Globals_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FunctionBodyDecoderTest_Float32Globals_Test_test_info_() {
     *FunctionBodyDecoderTest_Float32Globals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b8ae_fb8ae);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float32Globals".as_ptr(),
@@ -27567,7 +27567,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Float32Globals_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27679,11 +27679,11 @@ pub static FunctionBodyDecoderTest_Float64Globals_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FunctionBodyDecoderTest_Float64Globals_Test_test_info_() {
     *FunctionBodyDecoderTest_Float64Globals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_313d);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Float64Globals".as_ptr(),
@@ -27693,7 +27693,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Float64Globals_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27824,11 +27824,11 @@ pub static FunctionBodyDecoderTest_NullRefGlobals_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FunctionBodyDecoderTest_NullRefGlobals_Test_test_info_() {
     *FunctionBodyDecoderTest_NullRefGlobals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5d93);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NullRefGlobals".as_ptr(),
@@ -27838,7 +27838,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_NullRefGlobals_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27973,11 +27973,11 @@ pub static FunctionBodyDecoderTest_NullExternRefGlobals_Test_test_info_: rt::Lat
 
 pub unsafe fn start_FunctionBodyDecoderTest_NullExternRefGlobals_Test_test_info_() {
     *FunctionBodyDecoderTest_NullExternRefGlobals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aa0c);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NullExternRefGlobals".as_ptr(),
@@ -27987,7 +27987,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_NullExternRefGlobals_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28122,11 +28122,11 @@ pub static FunctionBodyDecoderTest_NullFuncRefGlobals_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FunctionBodyDecoderTest_NullFuncRefGlobals_Test_test_info_() {
     *FunctionBodyDecoderTest_NullFuncRefGlobals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_38fd);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NullFuncRefGlobals".as_ptr(),
@@ -28136,7 +28136,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_NullFuncRefGlobals_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28271,11 +28271,11 @@ pub static FunctionBodyDecoderTest_NullExnRefGlobals_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_FunctionBodyDecoderTest_NullExnRefGlobals_Test_test_info_() {
     *FunctionBodyDecoderTest_NullExnRefGlobals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e4b4);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NullExnRefGlobals".as_ptr(),
@@ -28285,7 +28285,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_NullExnRefGlobals_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28399,11 +28399,11 @@ pub static FunctionBodyDecoderTest_AllGetGlobalCombinations_Test_test_info_: rt:
 
 pub unsafe fn start_FunctionBodyDecoderTest_AllGetGlobalCombinations_Test_test_info_() {
     *FunctionBodyDecoderTest_AllGetGlobalCombinations_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dd01);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllGetGlobalCombinations".as_ptr(),
@@ -28413,7 +28413,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_AllGetGlobalCombinations_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28527,11 +28527,11 @@ pub static FunctionBodyDecoderTest_AllSetGlobalCombinations_Test_test_info_: rt:
 
 pub unsafe fn start_FunctionBodyDecoderTest_AllSetGlobalCombinations_Test_test_info_() {
     *FunctionBodyDecoderTest_AllSetGlobalCombinations_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5b96);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllSetGlobalCombinations".as_ptr(),
@@ -28541,7 +28541,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_AllSetGlobalCombinations_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28825,11 +28825,11 @@ pub static FunctionBodyDecoderTest_TableSet_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FunctionBodyDecoderTest_TableSet_Test_test_info_() {
     *FunctionBodyDecoderTest_TableSet_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c4d4);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TableSet".as_ptr(),
@@ -28839,7 +28839,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_TableSet_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29145,11 +29145,11 @@ pub static FunctionBodyDecoderTest_TableGet_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FunctionBodyDecoderTest_TableGet_Test_test_info_() {
     *FunctionBodyDecoderTest_TableGet_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c37e);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TableGet".as_ptr(),
@@ -29159,7 +29159,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_TableGet_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29287,11 +29287,11 @@ pub static FunctionBodyDecoderTest_MultiTableCallIndirect_Test_test_info_: rt::L
 
 pub unsafe fn start_FunctionBodyDecoderTest_MultiTableCallIndirect_Test_test_info_() {
     *FunctionBodyDecoderTest_MultiTableCallIndirect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_42de);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultiTableCallIndirect".as_ptr(),
@@ -29301,7 +29301,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_MultiTableCallIndirect_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29397,11 +29397,11 @@ pub static FunctionBodyDecoderTest_WasmMemoryGrow_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FunctionBodyDecoderTest_WasmMemoryGrow_Test_test_info_() {
     *FunctionBodyDecoderTest_WasmMemoryGrow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e8bf);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WasmMemoryGrow".as_ptr(),
@@ -29411,7 +29411,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_WasmMemoryGrow_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29545,11 +29545,11 @@ pub static FunctionBodyDecoderTest_BreakEnd_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FunctionBodyDecoderTest_BreakEnd_Test_test_info_() {
     *FunctionBodyDecoderTest_BreakEnd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_64a7);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BreakEnd".as_ptr(),
@@ -29559,7 +29559,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BreakEnd_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29724,11 +29724,11 @@ pub static FunctionBodyDecoderTest_BreakIfBinop_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_FunctionBodyDecoderTest_BreakIfBinop_Test_test_info_() {
     *FunctionBodyDecoderTest_BreakIfBinop_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_9411);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"BreakIfBinop".as_ptr(),
@@ -29738,7 +29738,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BreakIfBinop_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -29833,11 +29833,11 @@ pub static FunctionBodyDecoderTest_BreakIfBinop_fail_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_FunctionBodyDecoderTest_BreakIfBinop_fail_Test_test_info_() {
     *FunctionBodyDecoderTest_BreakIfBinop_fail_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_db8c_ddb8c);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BreakIfBinop_fail".as_ptr(),
@@ -29847,7 +29847,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BreakIfBinop_fail_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29940,11 +29940,11 @@ pub static FunctionBodyDecoderTest_BreakIfUnrNarrow_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_FunctionBodyDecoderTest_BreakIfUnrNarrow_Test_test_info_() {
     *FunctionBodyDecoderTest_BreakIfUnrNarrow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_885e);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BreakIfUnrNarrow".as_ptr(),
@@ -29954,7 +29954,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BreakIfUnrNarrow_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30073,11 +30073,11 @@ pub static FunctionBodyDecoderTest_BreakNesting1_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_FunctionBodyDecoderTest_BreakNesting1_Test_test_info_() {
     *FunctionBodyDecoderTest_BreakNesting1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1d91);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BreakNesting1".as_ptr(),
@@ -30087,7 +30087,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BreakNesting1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30198,11 +30198,11 @@ pub static FunctionBodyDecoderTest_BreakNesting2_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_FunctionBodyDecoderTest_BreakNesting2_Test_test_info_() {
     *FunctionBodyDecoderTest_BreakNesting2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a165);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BreakNesting2".as_ptr(),
@@ -30212,7 +30212,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BreakNesting2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30326,11 +30326,11 @@ pub static FunctionBodyDecoderTest_BreakNesting3_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_FunctionBodyDecoderTest_BreakNesting3_Test_test_info_() {
     *FunctionBodyDecoderTest_BreakNesting3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_13e7);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BreakNesting3".as_ptr(),
@@ -30340,7 +30340,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BreakNesting3_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30507,11 +30507,11 @@ pub static FunctionBodyDecoderTest_BreaksWithMultipleTypes_Test_test_info_: rt::
 
 pub unsafe fn start_FunctionBodyDecoderTest_BreaksWithMultipleTypes_Test_test_info_() {
     *FunctionBodyDecoderTest_BreaksWithMultipleTypes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e916_9e916);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BreaksWithMultipleTypes".as_ptr(),
@@ -30521,7 +30521,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BreaksWithMultipleTypes_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30653,11 +30653,11 @@ pub static FunctionBodyDecoderTest_BreakNesting_6_levels_Test_test_info_: rt::La
 
 pub unsafe fn start_FunctionBodyDecoderTest_BreakNesting_6_levels_Test_test_info_() {
     *FunctionBodyDecoderTest_BreakNesting_6_levels_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_83cc);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BreakNesting_6_levels".as_ptr(),
@@ -30667,7 +30667,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BreakNesting_6_levels_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30846,11 +30846,11 @@ pub static FunctionBodyDecoderTest_Break_TypeCheck_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_Break_TypeCheck_Test_test_info_() {
     *FunctionBodyDecoderTest_Break_TypeCheck_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0aec);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Break_TypeCheck".as_ptr(),
@@ -30860,7 +30860,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Break_TypeCheck_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30988,11 +30988,11 @@ pub static FunctionBodyDecoderTest_Break_TypeCheckAll1_Test_test_info_: rt::Late
 
 pub unsafe fn start_FunctionBodyDecoderTest_Break_TypeCheckAll1_Test_test_info_() {
     *FunctionBodyDecoderTest_Break_TypeCheckAll1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3c7d);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Break_TypeCheckAll1".as_ptr(),
@@ -31002,7 +31002,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Break_TypeCheckAll1_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -31130,11 +31130,11 @@ pub static FunctionBodyDecoderTest_Break_TypeCheckAll2_Test_test_info_: rt::Late
 
 pub unsafe fn start_FunctionBodyDecoderTest_Break_TypeCheckAll2_Test_test_info_() {
     *FunctionBodyDecoderTest_Break_TypeCheckAll2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bd41);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Break_TypeCheckAll2".as_ptr(),
@@ -31144,7 +31144,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Break_TypeCheckAll2_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -31272,11 +31272,11 @@ pub static FunctionBodyDecoderTest_Break_TypeCheckAll3_Test_test_info_: rt::Late
 
 pub unsafe fn start_FunctionBodyDecoderTest_Break_TypeCheckAll3_Test_test_info_() {
     *FunctionBodyDecoderTest_Break_TypeCheckAll3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8b9a);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Break_TypeCheckAll3".as_ptr(),
@@ -31286,7 +31286,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Break_TypeCheckAll3_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -31407,11 +31407,11 @@ pub static FunctionBodyDecoderTest_Break_Unify_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_Break_Unify_Test_test_info_() {
     *FunctionBodyDecoderTest_Break_Unify_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_9e7f);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Break_Unify".as_ptr(),
@@ -31421,7 +31421,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Break_Unify_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -31542,11 +31542,11 @@ pub static FunctionBodyDecoderTest_BreakIf_cond_type_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_FunctionBodyDecoderTest_BreakIf_cond_type_Test_test_info_() {
     *FunctionBodyDecoderTest_BreakIf_cond_type_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5313);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BreakIf_cond_type".as_ptr(),
@@ -31556,7 +31556,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BreakIf_cond_type_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -31680,11 +31680,11 @@ pub static FunctionBodyDecoderTest_BreakIf_val_type_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_FunctionBodyDecoderTest_BreakIf_val_type_Test_test_info_() {
     *FunctionBodyDecoderTest_BreakIf_val_type_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a0b5);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BreakIf_val_type".as_ptr(),
@@ -31694,7 +31694,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BreakIf_val_type_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -31812,11 +31812,11 @@ pub static FunctionBodyDecoderTest_BreakIf_Unify_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_FunctionBodyDecoderTest_BreakIf_Unify_Test_test_info_() {
     *FunctionBodyDecoderTest_BreakIf_Unify_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bb1d);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BreakIf_Unify".as_ptr(),
@@ -31826,7 +31826,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BreakIf_Unify_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -31919,11 +31919,11 @@ pub static FunctionBodyDecoderTest_BrTable0_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FunctionBodyDecoderTest_BrTable0_Test_test_info_() {
     *FunctionBodyDecoderTest_BrTable0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f06e);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrTable0".as_ptr(),
@@ -31933,7 +31933,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrTable0_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -32030,11 +32030,11 @@ pub static FunctionBodyDecoderTest_BrTable0b_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_BrTable0b_Test_test_info_() {
     *FunctionBodyDecoderTest_BrTable0b_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_edb2);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"BrTable0b".as_ptr(),
@@ -32044,7 +32044,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrTable0b_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -32142,11 +32142,11 @@ pub static FunctionBodyDecoderTest_BrTable0c_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_BrTable0c_Test_test_info_() {
     *FunctionBodyDecoderTest_BrTable0c_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_01f4);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"BrTable0c".as_ptr(),
@@ -32156,7 +32156,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrTable0c_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -32272,11 +32272,11 @@ pub static FunctionBodyDecoderTest_BrTable1a_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_BrTable1a_Test_test_info_() {
     *FunctionBodyDecoderTest_BrTable1a_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_4e1f_54e1f);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"BrTable1a".as_ptr(),
@@ -32286,7 +32286,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrTable1a_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -32396,11 +32396,11 @@ pub static FunctionBodyDecoderTest_BrTable1b_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_BrTable1b_Test_test_info_() {
     *FunctionBodyDecoderTest_BrTable1b_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_1372_a1372);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"BrTable1b".as_ptr(),
@@ -32410,7 +32410,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrTable1b_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -32528,11 +32528,11 @@ pub static FunctionBodyDecoderTest_BrTable2a_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_BrTable2a_Test_test_info_() {
     *FunctionBodyDecoderTest_BrTable2a_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_da4c);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"BrTable2a".as_ptr(),
@@ -32542,7 +32542,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrTable2a_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -32659,11 +32659,11 @@ pub static FunctionBodyDecoderTest_BrTable2b_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_BrTable2b_Test_test_info_() {
     *FunctionBodyDecoderTest_BrTable2b_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_11de);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"BrTable2b".as_ptr(),
@@ -32673,7 +32673,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrTable2b_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -32851,11 +32851,11 @@ pub static FunctionBodyDecoderTest_BrTableSubtyping_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_FunctionBodyDecoderTest_BrTableSubtyping_Test_test_info_() {
     *FunctionBodyDecoderTest_BrTableSubtyping_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_78b3);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrTableSubtyping".as_ptr(),
@@ -32865,7 +32865,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrTableSubtyping_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -32979,11 +32979,11 @@ pub static FunctionBodyDecoderTest_BrTable_off_end_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_BrTable_off_end_Test_test_info_() {
     *FunctionBodyDecoderTest_BrTable_off_end_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0ebd);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrTable_off_end".as_ptr(),
@@ -32993,7 +32993,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrTable_off_end_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33110,11 +33110,11 @@ pub static FunctionBodyDecoderTest_BrTable_invalid_br1_Test_test_info_: rt::Late
 
 pub unsafe fn start_FunctionBodyDecoderTest_BrTable_invalid_br1_Test_test_info_() {
     *FunctionBodyDecoderTest_BrTable_invalid_br1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7d78);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrTable_invalid_br1".as_ptr(),
@@ -33124,7 +33124,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrTable_invalid_br1_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33230,11 +33230,11 @@ pub static FunctionBodyDecoderTest_BrTable_invalid_br2_Test_test_info_: rt::Late
 
 pub unsafe fn start_FunctionBodyDecoderTest_BrTable_invalid_br2_Test_test_info_() {
     *FunctionBodyDecoderTest_BrTable_invalid_br2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_63da);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrTable_invalid_br2".as_ptr(),
@@ -33244,7 +33244,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrTable_invalid_br2_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33339,11 +33339,11 @@ pub static FunctionBodyDecoderTest_BrTable_arity_mismatch1_Test_test_info_: rt::
 
 pub unsafe fn start_FunctionBodyDecoderTest_BrTable_arity_mismatch1_Test_test_info_() {
     *FunctionBodyDecoderTest_BrTable_arity_mismatch1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_76fa);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrTable_arity_mismatch1".as_ptr(),
@@ -33353,7 +33353,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrTable_arity_mismatch1_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33448,11 +33448,11 @@ pub static FunctionBodyDecoderTest_BrTable_arity_mismatch2_Test_test_info_: rt::
 
 pub unsafe fn start_FunctionBodyDecoderTest_BrTable_arity_mismatch2_Test_test_info_() {
     *FunctionBodyDecoderTest_BrTable_arity_mismatch2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_38b9);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrTable_arity_mismatch2".as_ptr(),
@@ -33462,7 +33462,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrTable_arity_mismatch2_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33558,11 +33558,11 @@ pub static FunctionBodyDecoderTest_BrTable_arity_mismatch_loop1_Test_test_info_:
 
 pub unsafe fn start_FunctionBodyDecoderTest_BrTable_arity_mismatch_loop1_Test_test_info_() {
     *FunctionBodyDecoderTest_BrTable_arity_mismatch_loop1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_bab3_fbab3);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrTable_arity_mismatch_loop1".as_ptr(),
@@ -33572,7 +33572,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrTable_arity_mismatch_loop1_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33670,11 +33670,11 @@ pub static FunctionBodyDecoderTest_BrTable_arity_mismatch_loop2_Test_test_info_:
 
 pub unsafe fn start_FunctionBodyDecoderTest_BrTable_arity_mismatch_loop2_Test_test_info_() {
     *FunctionBodyDecoderTest_BrTable_arity_mismatch_loop2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0814);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrTable_arity_mismatch_loop2".as_ptr(),
@@ -33684,7 +33684,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrTable_arity_mismatch_loop2_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33804,11 +33804,11 @@ pub static FunctionBodyDecoderTest_BrTable_loop_block_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FunctionBodyDecoderTest_BrTable_loop_block_Test_test_info_() {
     *FunctionBodyDecoderTest_BrTable_loop_block_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_460c);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrTable_loop_block".as_ptr(),
@@ -33818,7 +33818,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrTable_loop_block_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33936,11 +33936,11 @@ pub static FunctionBodyDecoderTest_BrTable_block_loop_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FunctionBodyDecoderTest_BrTable_block_loop_Test_test_info_() {
     *FunctionBodyDecoderTest_BrTable_block_loop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b2a7_db2a7);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrTable_block_loop".as_ptr(),
@@ -33950,7 +33950,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrTable_block_loop_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34044,11 +34044,11 @@ pub static FunctionBodyDecoderTest_BrTable_type_mismatch1_Test_test_info_: rt::L
 
 pub unsafe fn start_FunctionBodyDecoderTest_BrTable_type_mismatch1_Test_test_info_() {
     *FunctionBodyDecoderTest_BrTable_type_mismatch1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4c72);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrTable_type_mismatch1".as_ptr(),
@@ -34058,7 +34058,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrTable_type_mismatch1_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34152,11 +34152,11 @@ pub static FunctionBodyDecoderTest_BrTable_type_mismatch2_Test_test_info_: rt::L
 
 pub unsafe fn start_FunctionBodyDecoderTest_BrTable_type_mismatch2_Test_test_info_() {
     *FunctionBodyDecoderTest_BrTable_type_mismatch2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9602);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrTable_type_mismatch2".as_ptr(),
@@ -34166,7 +34166,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrTable_type_mismatch2_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34261,11 +34261,11 @@ pub static FunctionBodyDecoderTest_BrTable_type_mismatch_unreachable_Test_test_i
 
 pub unsafe fn start_FunctionBodyDecoderTest_BrTable_type_mismatch_unreachable_Test_test_info_() {
     *FunctionBodyDecoderTest_BrTable_type_mismatch_unreachable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e1a2);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrTable_type_mismatch_unreachable".as_ptr(),
@@ -34275,7 +34275,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrTable_type_mismatch_unreachable_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34380,11 +34380,11 @@ pub static FunctionBodyDecoderTest_BrUnreachable1_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FunctionBodyDecoderTest_BrUnreachable1_Test_test_info_() {
     *FunctionBodyDecoderTest_BrUnreachable1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d797);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrUnreachable1".as_ptr(),
@@ -34394,7 +34394,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrUnreachable1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34504,11 +34504,11 @@ pub static FunctionBodyDecoderTest_BrUnreachable2_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FunctionBodyDecoderTest_BrUnreachable2_Test_test_info_() {
     *FunctionBodyDecoderTest_BrUnreachable2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_89cc);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrUnreachable2".as_ptr(),
@@ -34518,7 +34518,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrUnreachable2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34649,11 +34649,11 @@ pub static FunctionBodyDecoderTest_Brv1_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_FunctionBodyDecoderTest_Brv1_Test_test_info_() {
     *FunctionBodyDecoderTest_Brv1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_71d5);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Brv1".as_ptr(),
@@ -34663,7 +34663,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Brv1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34801,11 +34801,11 @@ pub static FunctionBodyDecoderTest_Brv1_type_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_Brv1_type_Test_test_info_() {
     *FunctionBodyDecoderTest_Brv1_type_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_6986);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Brv1_type".as_ptr(),
@@ -34815,7 +34815,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Brv1_type_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -34910,11 +34910,11 @@ pub static FunctionBodyDecoderTest_Brv1_type_n_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_Brv1_type_n_Test_test_info_() {
     *FunctionBodyDecoderTest_Brv1_type_n_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_9875_09875);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Brv1_type_n".as_ptr(),
@@ -34924,7 +34924,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Brv1_type_n_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -35036,11 +35036,11 @@ pub static FunctionBodyDecoderTest_BrvIf1_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_FunctionBodyDecoderTest_BrvIf1_Test_test_info_() {
     *FunctionBodyDecoderTest_BrvIf1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ca27_2ca27);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrvIf1".as_ptr(),
@@ -35050,7 +35050,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrvIf1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35225,11 +35225,11 @@ pub static FunctionBodyDecoderTest_BrvIf1_type_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_BrvIf1_type_Test_test_info_() {
     *FunctionBodyDecoderTest_BrvIf1_type_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_9a9b_c9a9b);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"BrvIf1_type".as_ptr(),
@@ -35239,7 +35239,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrvIf1_type_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -35333,11 +35333,11 @@ pub static FunctionBodyDecoderTest_BrvIf1_type_n_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_FunctionBodyDecoderTest_BrvIf1_type_n_Test_test_info_() {
     *FunctionBodyDecoderTest_BrvIf1_type_n_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1e3d);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrvIf1_type_n".as_ptr(),
@@ -35347,7 +35347,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrvIf1_type_n_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35531,11 +35531,11 @@ pub static FunctionBodyDecoderTest_Select_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_FunctionBodyDecoderTest_Select_Test_test_info_() {
     *FunctionBodyDecoderTest_Select_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4e1f_74e1f);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Select".as_ptr(),
@@ -35545,7 +35545,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Select_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35643,11 +35643,11 @@ pub static FunctionBodyDecoderTest_Select_needs_value_type_Test_test_info_: rt::
 
 pub unsafe fn start_FunctionBodyDecoderTest_Select_needs_value_type_Test_test_info_() {
     *FunctionBodyDecoderTest_Select_needs_value_type_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c365_8c365);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Select_needs_value_type".as_ptr(),
@@ -35657,7 +35657,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Select_needs_value_type_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35751,11 +35751,11 @@ pub static FunctionBodyDecoderTest_Select_fail1_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_FunctionBodyDecoderTest_Select_fail1_Test_test_info_() {
     *FunctionBodyDecoderTest_Select_fail1_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_4ca2);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Select_fail1".as_ptr(),
@@ -35765,7 +35765,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Select_fail1_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -35878,11 +35878,11 @@ pub static FunctionBodyDecoderTest_Select_fail2_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_FunctionBodyDecoderTest_Select_fail2_Test_test_info_() {
     *FunctionBodyDecoderTest_Select_fail2_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_7018);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Select_fail2".as_ptr(),
@@ -35892,7 +35892,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Select_fail2_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -35987,11 +35987,11 @@ pub static FunctionBodyDecoderTest_Select_TypeCheck_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_FunctionBodyDecoderTest_Select_TypeCheck_Test_test_info_() {
     *FunctionBodyDecoderTest_Select_TypeCheck_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6dec_a6dec);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Select_TypeCheck".as_ptr(),
@@ -36001,7 +36001,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Select_TypeCheck_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36233,11 +36233,11 @@ pub static FunctionBodyDecoderTest_SelectWithType_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FunctionBodyDecoderTest_SelectWithType_Test_test_info_() {
     *FunctionBodyDecoderTest_SelectWithType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f58c);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SelectWithType".as_ptr(),
@@ -36247,7 +36247,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_SelectWithType_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36370,11 +36370,11 @@ pub static FunctionBodyDecoderTest_SelectWithType_fail_Test_test_info_: rt::Late
 
 pub unsafe fn start_FunctionBodyDecoderTest_SelectWithType_fail_Test_test_info_() {
     *FunctionBodyDecoderTest_SelectWithType_fail_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8b37_28b37);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SelectWithType_fail".as_ptr(),
@@ -36384,7 +36384,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_SelectWithType_fail_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36533,11 +36533,11 @@ pub static FunctionBodyDecoderTest_Throw_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_FunctionBodyDecoderTest_Throw_Test_test_info_() {
     *FunctionBodyDecoderTest_Throw_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e289);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Throw".as_ptr(),
@@ -36547,7 +36547,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Throw_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36684,11 +36684,11 @@ pub static FunctionBodyDecoderTest_ThrowUnreachable_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_FunctionBodyDecoderTest_ThrowUnreachable_Test_test_info_() {
     *FunctionBodyDecoderTest_ThrowUnreachable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a0a1_8e478bee783ba0a1);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ThrowUnreachable".as_ptr(),
@@ -36698,7 +36698,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_ThrowUnreachable_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36831,11 +36831,11 @@ pub static FunctionBodyDecoderTest_TryCatch_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FunctionBodyDecoderTest_TryCatch_Test_test_info_() {
     *FunctionBodyDecoderTest_TryCatch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c70);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryCatch".as_ptr(),
@@ -36845,7 +36845,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_TryCatch_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -36958,11 +36958,11 @@ pub static FunctionBodyDecoderTest_Rethrow_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_FunctionBodyDecoderTest_Rethrow_Test_test_info_() {
     *FunctionBodyDecoderTest_Rethrow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8127);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Rethrow".as_ptr(),
@@ -36972,7 +36972,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Rethrow_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37170,11 +37170,11 @@ pub static FunctionBodyDecoderTest_TryDelegate_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_TryDelegate_Test_test_info_() {
     *FunctionBodyDecoderTest_TryDelegate_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2cc5);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TryDelegate".as_ptr(),
@@ -37184,7 +37184,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_TryDelegate_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -37311,11 +37311,11 @@ pub static FunctionBodyDecoderTest_ThrowRef_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FunctionBodyDecoderTest_ThrowRef_Test_test_info_() {
     *FunctionBodyDecoderTest_ThrowRef_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7156);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ThrowRef".as_ptr(),
@@ -37325,7 +37325,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_ThrowRef_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37621,11 +37621,11 @@ pub static FunctionBodyDecoderTest_TryTable_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FunctionBodyDecoderTest_TryTable_Test_test_info_() {
     *FunctionBodyDecoderTest_TryTable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9f00_c9f00);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TryTable".as_ptr(),
@@ -37635,7 +37635,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_TryTable_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -37757,11 +37757,11 @@ pub static FunctionBodyDecoderTest_BadTryTable_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_BadTryTable_Test_test_info_() {
     *FunctionBodyDecoderTest_BadTryTable_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_8610);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"BadTryTable".as_ptr(),
@@ -37771,7 +37771,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BadTryTable_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -37889,11 +37889,11 @@ pub static FunctionBodyDecoderTest_MultiValBlock1_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FunctionBodyDecoderTest_MultiValBlock1_Test_test_info_() {
     *FunctionBodyDecoderTest_MultiValBlock1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4155);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultiValBlock1".as_ptr(),
@@ -37903,7 +37903,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_MultiValBlock1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38021,11 +38021,11 @@ pub static FunctionBodyDecoderTest_MultiValBlock2_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FunctionBodyDecoderTest_MultiValBlock2_Test_test_info_() {
     *FunctionBodyDecoderTest_MultiValBlock2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f99b);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultiValBlock2".as_ptr(),
@@ -38035,7 +38035,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_MultiValBlock2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38150,11 +38150,11 @@ pub static FunctionBodyDecoderTest_MultiValBlockBr_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_MultiValBlockBr_Test_test_info_() {
     *FunctionBodyDecoderTest_MultiValBlockBr_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6888_d6888);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultiValBlockBr".as_ptr(),
@@ -38164,7 +38164,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_MultiValBlockBr_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38280,11 +38280,11 @@ pub static FunctionBodyDecoderTest_MultiValLoop1_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_FunctionBodyDecoderTest_MultiValLoop1_Test_test_info_() {
     *FunctionBodyDecoderTest_MultiValLoop1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_29bc);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultiValLoop1".as_ptr(),
@@ -38294,7 +38294,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_MultiValLoop1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -38480,11 +38480,11 @@ pub static FunctionBodyDecoderTest_MultiValIf_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_FunctionBodyDecoderTest_MultiValIf_Test_test_info_() {
     *FunctionBodyDecoderTest_MultiValIf_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_bb59);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MultiValIf".as_ptr(),
@@ -38494,7 +38494,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_MultiValIf_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -38657,11 +38657,11 @@ pub static FunctionBodyDecoderTest_BlockParam_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_FunctionBodyDecoderTest_BlockParam_Test_test_info_() {
     *FunctionBodyDecoderTest_BlockParam_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_8fee);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"BlockParam".as_ptr(),
@@ -38671,7 +38671,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BlockParam_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -38834,11 +38834,11 @@ pub static FunctionBodyDecoderTest_LoopParam_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_LoopParam_Test_test_info_() {
     *FunctionBodyDecoderTest_LoopParam_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_be2f);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LoopParam".as_ptr(),
@@ -38848,7 +38848,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_LoopParam_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -39024,11 +39024,11 @@ pub static FunctionBodyDecoderTest_LoopParamBr_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_LoopParamBr_Test_test_info_() {
     *FunctionBodyDecoderTest_LoopParamBr_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_c5ec);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LoopParamBr".as_ptr(),
@@ -39038,7 +39038,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_LoopParamBr_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -39257,11 +39257,11 @@ pub static FunctionBodyDecoderTest_IfParam_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_FunctionBodyDecoderTest_IfParam_Test_test_info_() {
     *FunctionBodyDecoderTest_IfParam_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e75e);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IfParam".as_ptr(),
@@ -39271,7 +39271,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_IfParam_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -39409,11 +39409,11 @@ pub static FunctionBodyDecoderTest_Regression709741_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_FunctionBodyDecoderTest_Regression709741_Test_test_info_() {
     *FunctionBodyDecoderTest_Regression709741_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_95d1);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regression709741".as_ptr(),
@@ -39423,7 +39423,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Regression709741_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -39540,11 +39540,11 @@ pub static FunctionBodyDecoderTest_MemoryInit_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_FunctionBodyDecoderTest_MemoryInit_Test_test_info_() {
     *FunctionBodyDecoderTest_MemoryInit_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_3ae8);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MemoryInit".as_ptr(),
@@ -39554,7 +39554,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_MemoryInit_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -39674,11 +39674,11 @@ pub static FunctionBodyDecoderTest_MemoryInitInvalid_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_FunctionBodyDecoderTest_MemoryInitInvalid_Test_test_info_() {
     *FunctionBodyDecoderTest_MemoryInitInvalid_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_417b_7417b);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MemoryInitInvalid".as_ptr(),
@@ -39688,7 +39688,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_MemoryInitInvalid_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -39794,11 +39794,11 @@ pub static FunctionBodyDecoderTest_DataDrop_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FunctionBodyDecoderTest_DataDrop_Test_test_info_() {
     *FunctionBodyDecoderTest_DataDrop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_41a0);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DataDrop".as_ptr(),
@@ -39808,7 +39808,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_DataDrop_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -39941,11 +39941,11 @@ pub static FunctionBodyDecoderTest_DataSegmentIndexUnsigned_Test_test_info_: rt:
 
 pub unsafe fn start_FunctionBodyDecoderTest_DataSegmentIndexUnsigned_Test_test_info_() {
     *FunctionBodyDecoderTest_DataSegmentIndexUnsigned_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_27f0);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DataSegmentIndexUnsigned".as_ptr(),
@@ -39955,7 +39955,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_DataSegmentIndexUnsigned_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40070,11 +40070,11 @@ pub static FunctionBodyDecoderTest_MemoryCopy_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_FunctionBodyDecoderTest_MemoryCopy_Test_test_info_() {
     *FunctionBodyDecoderTest_MemoryCopy_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_6940);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MemoryCopy".as_ptr(),
@@ -40084,7 +40084,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_MemoryCopy_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -40198,11 +40198,11 @@ pub static FunctionBodyDecoderTest_MemoryFill_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_FunctionBodyDecoderTest_MemoryFill_Test_test_info_() {
     *FunctionBodyDecoderTest_MemoryFill_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_410b);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MemoryFill".as_ptr(),
@@ -40212,7 +40212,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_MemoryFill_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -40310,11 +40310,11 @@ pub static FunctionBodyDecoderTest_BulkMemoryOpsWithoutMemory_Test_test_info_: r
 
 pub unsafe fn start_FunctionBodyDecoderTest_BulkMemoryOpsWithoutMemory_Test_test_info_() {
     *FunctionBodyDecoderTest_BulkMemoryOpsWithoutMemory_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_462d);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BulkMemoryOpsWithoutMemory".as_ptr(),
@@ -40324,7 +40324,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BulkMemoryOpsWithoutMemory_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40445,11 +40445,11 @@ pub static FunctionBodyDecoderTest_TableInit_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_TableInit_Test_test_info_() {
     *FunctionBodyDecoderTest_TableInit_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_5285);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TableInit".as_ptr(),
@@ -40459,7 +40459,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_TableInit_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -40562,11 +40562,11 @@ pub static FunctionBodyDecoderTest_TableInitWrongType_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FunctionBodyDecoderTest_TableInitWrongType_Test_test_info_() {
     *FunctionBodyDecoderTest_TableInitWrongType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a624);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TableInitWrongType".as_ptr(),
@@ -40576,7 +40576,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_TableInitWrongType_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40699,11 +40699,11 @@ pub static FunctionBodyDecoderTest_TableInitInvalid_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_FunctionBodyDecoderTest_TableInitInvalid_Test_test_info_() {
     *FunctionBodyDecoderTest_TableInitInvalid_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f05a);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TableInitInvalid".as_ptr(),
@@ -40713,7 +40713,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_TableInitInvalid_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40823,11 +40823,11 @@ pub static FunctionBodyDecoderTest_ElemDrop_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FunctionBodyDecoderTest_ElemDrop_Test_test_info_() {
     *FunctionBodyDecoderTest_ElemDrop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7a19);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ElemDrop".as_ptr(),
@@ -40837,7 +40837,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_ElemDrop_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40965,11 +40965,11 @@ pub static FunctionBodyDecoderTest_TableInitDeclarativeElem_Test_test_info_: rt:
 
 pub unsafe fn start_FunctionBodyDecoderTest_TableInitDeclarativeElem_Test_test_info_() {
     *FunctionBodyDecoderTest_TableInitDeclarativeElem_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0f3c);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TableInitDeclarativeElem".as_ptr(),
@@ -40979,7 +40979,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_TableInitDeclarativeElem_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41090,11 +41090,11 @@ pub static FunctionBodyDecoderTest_DeclarativeElemDrop_Test_test_info_: rt::Late
 
 pub unsafe fn start_FunctionBodyDecoderTest_DeclarativeElemDrop_Test_test_info_() {
     *FunctionBodyDecoderTest_DeclarativeElemDrop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_44fc_e44fc);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeclarativeElemDrop".as_ptr(),
@@ -41104,7 +41104,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_DeclarativeElemDrop_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41207,11 +41207,11 @@ pub static FunctionBodyDecoderTest_RefFuncDeclared_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_RefFuncDeclared_Test_test_info_() {
     *FunctionBodyDecoderTest_RefFuncDeclared_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3668);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RefFuncDeclared".as_ptr(),
@@ -41221,7 +41221,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_RefFuncDeclared_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41317,11 +41317,11 @@ pub static FunctionBodyDecoderTest_RefFuncUndeclared_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_FunctionBodyDecoderTest_RefFuncUndeclared_Test_test_info_() {
     *FunctionBodyDecoderTest_RefFuncUndeclared_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e83b);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RefFuncUndeclared".as_ptr(),
@@ -41331,7 +41331,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_RefFuncUndeclared_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41471,11 +41471,11 @@ pub static FunctionBodyDecoderTest_ElemSegmentIndexUnsigned_Test_test_info_: rt:
 
 pub unsafe fn start_FunctionBodyDecoderTest_ElemSegmentIndexUnsigned_Test_test_info_() {
     *FunctionBodyDecoderTest_ElemSegmentIndexUnsigned_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_901d_2901d);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ElemSegmentIndexUnsigned".as_ptr(),
@@ -41485,7 +41485,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_ElemSegmentIndexUnsigned_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41604,11 +41604,11 @@ pub static FunctionBodyDecoderTest_TableCopy_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_TableCopy_Test_test_info_() {
     *FunctionBodyDecoderTest_TableCopy_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_9aaa);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TableCopy".as_ptr(),
@@ -41618,7 +41618,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_TableCopy_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -41722,11 +41722,11 @@ pub static FunctionBodyDecoderTest_TableCopyWrongType_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FunctionBodyDecoderTest_TableCopyWrongType_Test_test_info_() {
     *FunctionBodyDecoderTest_TableCopyWrongType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5a9d);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TableCopyWrongType".as_ptr(),
@@ -41736,7 +41736,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_TableCopyWrongType_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -41887,11 +41887,11 @@ pub static FunctionBodyDecoderTest_TableGrow_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_TableGrow_Test_test_info_() {
     *FunctionBodyDecoderTest_TableGrow_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_6881);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TableGrow".as_ptr(),
@@ -41901,7 +41901,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_TableGrow_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -42013,11 +42013,11 @@ pub static FunctionBodyDecoderTest_TableSize_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_TableSize_Test_test_info_() {
     *FunctionBodyDecoderTest_TableSize_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_ded5);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TableSize".as_ptr(),
@@ -42027,7 +42027,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_TableSize_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -42182,11 +42182,11 @@ pub static FunctionBodyDecoderTest_TableFill_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_TableFill_Test_test_info_() {
     *FunctionBodyDecoderTest_TableFill_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_783f_5783f);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TableFill".as_ptr(),
@@ -42196,7 +42196,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_TableFill_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -42295,11 +42295,11 @@ pub static FunctionBodyDecoderTest_TableOpsWithoutTable_Test_test_info_: rt::Lat
 
 pub unsafe fn start_FunctionBodyDecoderTest_TableOpsWithoutTable_Test_test_info_() {
     *FunctionBodyDecoderTest_TableOpsWithoutTable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fcf0);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TableOpsWithoutTable".as_ptr(),
@@ -42309,7 +42309,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_TableOpsWithoutTable_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -42542,11 +42542,11 @@ pub static FunctionBodyDecoderTest_TableCopyMultiTable_Test_test_info_: rt::Late
 
 pub unsafe fn start_FunctionBodyDecoderTest_TableCopyMultiTable_Test_test_info_() {
     *FunctionBodyDecoderTest_TableCopyMultiTable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4385);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TableCopyMultiTable".as_ptr(),
@@ -42556,7 +42556,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_TableCopyMultiTable_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -42759,11 +42759,11 @@ pub static FunctionBodyDecoderTest_TableInitMultiTable_Test_test_info_: rt::Late
 
 pub unsafe fn start_FunctionBodyDecoderTest_TableInitMultiTable_Test_test_info_() {
     *FunctionBodyDecoderTest_TableInitMultiTable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_85c9_b85c9);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TableInitMultiTable".as_ptr(),
@@ -42773,7 +42773,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_TableInitMultiTable_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -42976,11 +42976,11 @@ pub static FunctionBodyDecoderTest_UnpackPackedTypes_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_FunctionBodyDecoderTest_UnpackPackedTypes_Test_test_info_() {
     *FunctionBodyDecoderTest_UnpackPackedTypes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a508);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnpackPackedTypes".as_ptr(),
@@ -42990,7 +42990,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_UnpackPackedTypes_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -43228,11 +43228,11 @@ pub static FunctionBodyDecoderTest_StructOrArrayNewDefault_Test_test_info_: rt::
 
 pub unsafe fn start_FunctionBodyDecoderTest_StructOrArrayNewDefault_Test_test_info_() {
     *FunctionBodyDecoderTest_StructOrArrayNewDefault_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2a96);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StructOrArrayNewDefault".as_ptr(),
@@ -43242,7 +43242,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_StructOrArrayNewDefault_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -43346,11 +43346,11 @@ pub static FunctionBodyDecoderTest_DefaultableLocal_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_FunctionBodyDecoderTest_DefaultableLocal_Test_test_info_() {
     *FunctionBodyDecoderTest_DefaultableLocal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f93f);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DefaultableLocal".as_ptr(),
@@ -43360,7 +43360,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_DefaultableLocal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -43625,11 +43625,11 @@ pub static FunctionBodyDecoderTest_NonDefaultableLocals_Test_test_info_: rt::Lat
 
 pub unsafe fn start_FunctionBodyDecoderTest_NonDefaultableLocals_Test_test_info_() {
     *FunctionBodyDecoderTest_NonDefaultableLocals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f514);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NonDefaultableLocals".as_ptr(),
@@ -43639,7 +43639,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_NonDefaultableLocals_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -43793,11 +43793,11 @@ pub static FunctionBodyDecoderTest_RefEq_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_FunctionBodyDecoderTest_RefEq_Test_test_info_() {
     *FunctionBodyDecoderTest_RefEq_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6fe7_a6fe7);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RefEq".as_ptr(),
@@ -43807,7 +43807,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_RefEq_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -43971,11 +43971,11 @@ pub static FunctionBodyDecoderTest_RefAsNonNull_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_FunctionBodyDecoderTest_RefAsNonNull_Test_test_info_() {
     *FunctionBodyDecoderTest_RefAsNonNull_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_1281);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RefAsNonNull".as_ptr(),
@@ -43985,7 +43985,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_RefAsNonNull_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -44122,11 +44122,11 @@ pub static FunctionBodyDecoderTest_RefNull_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_FunctionBodyDecoderTest_RefNull_Test_test_info_() {
     *FunctionBodyDecoderTest_RefNull_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4eb0_c4eb0);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RefNull".as_ptr(),
@@ -44136,7 +44136,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_RefNull_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -44285,11 +44285,11 @@ pub static FunctionBodyDecoderTest_ExactHeapTypeEncoding_Test_test_info_: rt::La
 
 pub unsafe fn start_FunctionBodyDecoderTest_ExactHeapTypeEncoding_Test_test_info_() {
     *FunctionBodyDecoderTest_ExactHeapTypeEncoding_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1ce5);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExactHeapTypeEncoding".as_ptr(),
@@ -44299,7 +44299,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_ExactHeapTypeEncoding_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -44458,11 +44458,11 @@ pub static FunctionBodyDecoderTest_RefIsNull_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_RefIsNull_Test_test_info_() {
     *FunctionBodyDecoderTest_RefIsNull_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_e668);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RefIsNull".as_ptr(),
@@ -44472,7 +44472,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_RefIsNull_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -44647,11 +44647,11 @@ pub static FunctionBodyDecoderTest_BrOnNull_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FunctionBodyDecoderTest_BrOnNull_Test_test_info_() {
     *FunctionBodyDecoderTest_BrOnNull_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0ead);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrOnNull".as_ptr(),
@@ -44661,7 +44661,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrOnNull_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -44801,10 +44801,10 @@ impl FunctionBodyDecoderTest_BrOnNonNull_Test {
             );
             // Wrong branch type.
             {
-                rt::temp!(t_3, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
-                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code, kExprLocalGet as u8, 0, kExprBrOnNonNull as u8, 0, kExprLocalGet as u8, 0, kExprRefAsNonNull as u8, kExprReturn as u8, kExprEnd as u8] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, string::__Cr_c_str_const_e0295({
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
+                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const sig, initializer_list::<u8> { __begin_: &[kExprBlock as u8, kI32Code, kExprLocalGet as u8, 0, kExprBrOnNonNull as u8, 0, kExprLocalGet as u8, 0, kExprRefAsNonNull as u8, kExprReturn as u8, kExprEnd as u8] as *const [u8; 11] as *const u8, __size_: 11 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_1.p(), {
                         op_add_i8_char_traits_i8_allocator_i8_3740(t_2.p(), c"type error in branch[0] (expected i32, got ".as_ptr(), {
                             ValueTypeBase::name(t_3.p(), &raw const reps[0].base);
@@ -44828,11 +44828,11 @@ pub static FunctionBodyDecoderTest_BrOnNonNull_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_BrOnNonNull_Test_test_info_() {
     *FunctionBodyDecoderTest_BrOnNonNull_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_98c9);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"BrOnNonNull".as_ptr(),
@@ -44842,7 +44842,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrOnNonNull_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -45141,11 +45141,11 @@ pub static FunctionBodyDecoderTest_GCStruct_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_FunctionBodyDecoderTest_GCStruct_Test_test_info_() {
     *FunctionBodyDecoderTest_GCStruct_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3963);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GCStruct".as_ptr(),
@@ -45155,7 +45155,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_GCStruct_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -45572,11 +45572,11 @@ pub static FunctionBodyDecoderTest_GCArray_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_FunctionBodyDecoderTest_GCArray_Test_test_info_() {
     *FunctionBodyDecoderTest_GCArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a43e);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GCArray".as_ptr(),
@@ -45586,7 +45586,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_GCArray_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -45952,11 +45952,11 @@ pub static FunctionBodyDecoderTest_PackedFields_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_FunctionBodyDecoderTest_PackedFields_Test_test_info_() {
     *FunctionBodyDecoderTest_PackedFields_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b194);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"PackedFields".as_ptr(),
@@ -45966,7 +45966,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_PackedFields_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -46065,11 +46065,11 @@ pub static FunctionBodyDecoderTest_PackedTypesAsLocals_Test_test_info_: rt::Late
 
 pub unsafe fn start_FunctionBodyDecoderTest_PackedTypesAsLocals_Test_test_info_() {
     *FunctionBodyDecoderTest_PackedTypesAsLocals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_77ba);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PackedTypesAsLocals".as_ptr(),
@@ -46079,7 +46079,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_PackedTypesAsLocals_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -46236,11 +46236,11 @@ impl FunctionBodyDecoderTest_RefTestCast_Test {
             let should_pass = get_2_HeapType_HeapType_bool(&raw mut parts);
             rt::local!(gtest_trace_4428, ScopedTrace);
             {
-                rt::temp!(t_4, string);
-                rt::temp!(t_3, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_5, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 ScopedTrace::ctor_string_ref(
                     gtest_trace_4428,
                     c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
@@ -46286,13 +46286,13 @@ impl FunctionBodyDecoderTest_RefTestCast_Test {
                 FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const test_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefTestNull as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
                 FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::ExpectValidates_initializer_list_const_u8(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const cast_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefCastNull as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, std::ptr::null::<i8>());
             } else {
-                let mut error_message = rt::room!(string);
+                let mut error_message = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_8, string);
-                    rt::temp!(t_7, string);
-                    rt::temp!(t_6, string);
+                    rt::temp!(t_8, basic_string<i8>);
+                    rt::temp!(t_7, basic_string<i8>);
+                    rt::temp!(t_6, basic_string<i8>);
                     let mut t_10 = rt::room!(ValueType);
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_6.p(),
                         {
@@ -46318,29 +46318,29 @@ impl FunctionBodyDecoderTest_RefTestCast_Test {
                 }
                 let _error_message = rt::guard(&raw mut error_message);
                 {
-                    rt::temp!(t_11, string);
-                    FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const test_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefTest as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, string::__Cr_c_str_const_e0295({
+                    rt::temp!(t_11, basic_string<i8>);
+                    FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const test_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefTest as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
                         op_add_i8_char_traits_i8_allocator_i8(t_11.p(), c"Invalid types for ref.test: ".as_ptr(), &raw const error_message);
                         t_11.live()
                     }));
                 }
                 {
-                    rt::temp!(t_12, string);
-                    FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const cast_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefCast as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, string::__Cr_c_str_const_e0295({
+                    rt::temp!(t_12, basic_string<i8>);
+                    FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const cast_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefCast as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
                         op_add_i8_char_traits_i8_allocator_i8(t_12.p(), c"Invalid types for ref.cast: ".as_ptr(), &raw const error_message);
                         t_12.live()
                     }));
                 }
                 {
-                    rt::temp!(t_13, string);
-                    FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const test_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefTestNull as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, string::__Cr_c_str_const_e0295({
+                    rt::temp!(t_13, basic_string<i8>);
+                    FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const test_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefTestNull as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
                         op_add_i8_char_traits_i8_allocator_i8(t_13.p(), c"Invalid types for ref.test null: ".as_ptr(), &raw const error_message);
                         t_13.live()
                     }));
                 }
                 {
-                    rt::temp!(t_14, string);
-                    FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const cast_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefCastNull as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, string::__Cr_c_str_const_e0295({
+                    rt::temp!(t_14, basic_string<i8>);
+                    FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const cast_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefCastNull as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
                         op_add_i8_char_traits_i8_allocator_i8(t_14.p(), c"Invalid types for ref.cast null: ".as_ptr(), &raw const error_message);
                         t_14.live()
                     }));
@@ -46371,11 +46371,11 @@ impl FunctionBodyDecoderTest_RefTestCast_Test {
             let to_heap = get_1_HeapType_HeapType(&raw mut parts_2);
             rt::local!(gtest_trace_4498, ScopedTrace);
             {
-                rt::temp!(t_18, string);
-                rt::temp!(t_17, string);
-                rt::temp!(t_16, string);
-                rt::temp!(t_19, string);
-                rt::temp!(t_15, string);
+                rt::temp!(t_18, basic_string<i8>);
+                rt::temp!(t_17, basic_string<i8>);
+                rt::temp!(t_16, basic_string<i8>);
+                rt::temp!(t_19, basic_string<i8>);
+                rt::temp!(t_15, basic_string<i8>);
                 ScopedTrace::ctor_string_ref(
                     gtest_trace_4498,
                     c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
@@ -46415,33 +46415,33 @@ impl FunctionBodyDecoderTest_RefTestCast_Test {
             let test_sig = Signature::<ValueType>::new(1, 1, &raw mut test_reps as *const ValueType);
             let mut cast_reps: [ValueType; 2] = [ValueType::RefNull(*to_heap), ValueType::RefNull(*from_heap)];
             let cast_sig = Signature::<ValueType>::new(1, 1, &raw mut cast_reps as *const ValueType);
-            rt::local!(error_message, string);
-            string::ctor_0(error_message, c"may not cast".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::local!(error_message, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(error_message, c"may not cast".as_ptr(), rt::zeroed!(allocator<i8>));
             let _error_message_2 = rt::guard(error_message);
             {
-                rt::temp!(t_20, string);
-                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const test_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefTest as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, string::__Cr_c_str_const_e0295({
+                rt::temp!(t_20, basic_string<i8>);
+                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const test_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefTest as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
                     op_add_i8_char_traits_i8_allocator_i8(t_20.p(), c"Invalid type for ref.test: ".as_ptr(), error_message);
                     t_20.live()
                 }));
             }
             {
-                rt::temp!(t_21, string);
-                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const cast_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefCast as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, string::__Cr_c_str_const_e0295({
+                rt::temp!(t_21, basic_string<i8>);
+                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const cast_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefCast as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
                     op_add_i8_char_traits_i8_allocator_i8(t_21.p(), c"Invalid type for ref.cast: ".as_ptr(), error_message);
                     t_21.live()
                 }));
             }
             {
-                rt::temp!(t_22, string);
-                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const test_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefTestNull as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, string::__Cr_c_str_const_e0295({
+                rt::temp!(t_22, basic_string<i8>);
+                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const test_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefTestNull as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
                     op_add_i8_char_traits_i8_allocator_i8(t_22.p(), c"Invalid type for ref.test null: ".as_ptr(), error_message);
                     t_22.live()
                 }));
             }
             {
-                rt::temp!(t_23, string);
-                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const cast_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefCastNull as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, string::__Cr_c_str_const_e0295({
+                rt::temp!(t_23, basic_string<i8>);
+                FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_ExpectFailure_initializer_list_const_u8_FunctionSig_ptr_initializer_list_const_u8_ref_A_85107(this as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, &raw const cast_sig, initializer_list::<u8> { __begin_: &[kExprLocalGet as u8, 0, kGCPrefix as u8, kExprRefCastNull as u8, ToByte((HeapType::code(to_heap) & 0x7f) as u8 as i32)] as *const [u8; 5] as *const u8, __size_: 5 }, kAppendEnd, <basic_string<i8>>::__Cr_c_str_const_e0295({
                     op_add_i8_char_traits_i8_allocator_i8(t_23.p(), c"Invalid type for ref.cast null: ".as_ptr(), error_message);
                     t_23.live()
                 }));
@@ -46455,11 +46455,11 @@ pub static FunctionBodyDecoderTest_RefTestCast_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_RefTestCast_Test_test_info_() {
     *FunctionBodyDecoderTest_RefTestCast_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_e038_3e038);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RefTestCast".as_ptr(),
@@ -46469,7 +46469,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_RefTestCast_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -46774,11 +46774,11 @@ pub static FunctionBodyDecoderTest_BrOnCastOrCastFail_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FunctionBodyDecoderTest_BrOnCastOrCastFail_Test_test_info_() {
     *FunctionBodyDecoderTest_BrOnCastOrCastFail_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6f96);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrOnCastOrCastFail".as_ptr(),
@@ -46788,7 +46788,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrOnCastOrCastFail_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47026,11 +47026,11 @@ pub static FunctionBodyDecoderTest_BrOnAbstractType_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_FunctionBodyDecoderTest_BrOnAbstractType_Test_test_info_() {
     *FunctionBodyDecoderTest_BrOnAbstractType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a22e);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrOnAbstractType".as_ptr(),
@@ -47040,7 +47040,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrOnAbstractType_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47200,11 +47200,11 @@ pub static FunctionBodyDecoderTest_BrWithBottom_Test_test_info_: rt::Late<*mut T
 
 pub unsafe fn start_FunctionBodyDecoderTest_BrWithBottom_Test_test_info_() {
     *FunctionBodyDecoderTest_BrWithBottom_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8c00);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BrWithBottom".as_ptr(),
@@ -47214,7 +47214,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_BrWithBottom_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47320,11 +47320,11 @@ pub static FunctionBodyDecoderTest_LocalTeeTyping_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_FunctionBodyDecoderTest_LocalTeeTyping_Test_test_info_() {
     *FunctionBodyDecoderTest_LocalTeeTyping_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4a6f);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LocalTeeTyping".as_ptr(),
@@ -47334,7 +47334,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_LocalTeeTyping_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47468,11 +47468,11 @@ pub static FunctionBodyDecoderTest_MergeNullableTypes_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FunctionBodyDecoderTest_MergeNullableTypes_Test_test_info_() {
     *FunctionBodyDecoderTest_MergeNullableTypes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c7ac);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeNullableTypes".as_ptr(),
@@ -47482,7 +47482,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_MergeNullableTypes_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47589,11 +47589,11 @@ pub static FunctionBodyDecoderTest_Regress_1154439_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_Regress_1154439_Test_test_info_() {
     *FunctionBodyDecoderTest_Regress_1154439_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6f89);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regress_1154439".as_ptr(),
@@ -47603,7 +47603,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Regress_1154439_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47719,11 +47719,11 @@ pub static FunctionBodyDecoderTest_DropOnEmptyStack_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_FunctionBodyDecoderTest_DropOnEmptyStack_Test_test_info_() {
     *FunctionBodyDecoderTest_DropOnEmptyStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e6e3);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DropOnEmptyStack".as_ptr(),
@@ -47733,7 +47733,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_DropOnEmptyStack_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -47899,11 +47899,11 @@ pub static FunctionBodyDecoderTest_AnyConvertExtern_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_FunctionBodyDecoderTest_AnyConvertExtern_Test_test_info_() {
     *FunctionBodyDecoderTest_AnyConvertExtern_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fb0e);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AnyConvertExtern".as_ptr(),
@@ -47913,7 +47913,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_AnyConvertExtern_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -48079,11 +48079,11 @@ pub static FunctionBodyDecoderTest_ExternConvertAny_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_FunctionBodyDecoderTest_ExternConvertAny_Test_test_info_() {
     *FunctionBodyDecoderTest_ExternConvertAny_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_92c3);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExternConvertAny".as_ptr(),
@@ -48093,7 +48093,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_ExternConvertAny_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -48228,11 +48228,11 @@ pub static FunctionBodyDecoderTest_AtomicMemoryOrderValid_Test_test_info_: rt::L
 
 pub unsafe fn start_FunctionBodyDecoderTest_AtomicMemoryOrderValid_Test_test_info_() {
     *FunctionBodyDecoderTest_AtomicMemoryOrderValid_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9051);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AtomicMemoryOrderValid".as_ptr(),
@@ -48242,7 +48242,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_AtomicMemoryOrderValid_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -48369,11 +48369,11 @@ pub static FunctionBodyDecoderTest_AtomicMemoryOrderSeqCstImplicit_Test_test_inf
 
 pub unsafe fn start_FunctionBodyDecoderTest_AtomicMemoryOrderSeqCstImplicit_Test_test_info_() {
     *FunctionBodyDecoderTest_AtomicMemoryOrderSeqCstImplicit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0501);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AtomicMemoryOrderSeqCstImplicit".as_ptr(),
@@ -48383,7 +48383,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_AtomicMemoryOrderSeqCstImplicit_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -48521,11 +48521,11 @@ pub static FunctionBodyDecoderTest_AtomicMemoryOrderInvalid_Test_test_info_: rt:
 
 pub unsafe fn start_FunctionBodyDecoderTest_AtomicMemoryOrderInvalid_Test_test_info_() {
     *FunctionBodyDecoderTest_AtomicMemoryOrderInvalid_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_36d3);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AtomicMemoryOrderInvalid".as_ptr(),
@@ -48535,7 +48535,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_AtomicMemoryOrderInvalid_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -48673,11 +48673,11 @@ pub static FunctionBodyDecoderTest_AtomicMemoryOrderInvalidImmediate_Test_test_i
 
 pub unsafe fn start_FunctionBodyDecoderTest_AtomicMemoryOrderInvalidImmediate_Test_test_info_() {
     *FunctionBodyDecoderTest_AtomicMemoryOrderInvalidImmediate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fab9);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AtomicMemoryOrderInvalidImmediate".as_ptr(),
@@ -48687,7 +48687,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_AtomicMemoryOrderInvalidImmediate_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -48782,7 +48782,7 @@ impl FunctionBodyDecoderTest_AtomicMemoryOrderAcqRelFeatureGated_Test {
             wasm_enabled_feature::shared,
             true,
         ));
-        EnumSet::<i32, i32>::Remove_WasmEnabledFeature(
+        <EnumSet<i32>>::Remove_WasmEnabledFeature(
             &raw mut (*this).base.enabled_features_.base,
             wasm_enabled_feature::acquire_release,
         );
@@ -48817,11 +48817,11 @@ pub static FunctionBodyDecoderTest_AtomicMemoryOrderAcqRelFeatureGated_Test_test
 
 pub unsafe fn start_FunctionBodyDecoderTest_AtomicMemoryOrderAcqRelFeatureGated_Test_test_info_() {
     *FunctionBodyDecoderTest_AtomicMemoryOrderAcqRelFeatureGated_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_611c);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AtomicMemoryOrderAcqRelFeatureGated".as_ptr(),
@@ -48831,7 +48831,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_AtomicMemoryOrderAcqRelFeatureGated_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -48956,11 +48956,11 @@ pub static FunctionBodyDecoderTest_AtomicFenceValidation_Test_test_info_: rt::La
 
 pub unsafe fn start_FunctionBodyDecoderTest_AtomicFenceValidation_Test_test_info_() {
     *FunctionBodyDecoderTest_AtomicFenceValidation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_317d);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AtomicFenceValidation".as_ptr(),
@@ -48970,7 +48970,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_AtomicFenceValidation_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -49317,11 +49317,11 @@ pub static FunctionBodyDecoderTest_AtomicMemoryOrderInvalidOnNonAtomic_Test_test
 
 pub unsafe fn start_FunctionBodyDecoderTest_AtomicMemoryOrderInvalidOnNonAtomic_Test_test_info_() {
     *FunctionBodyDecoderTest_AtomicMemoryOrderInvalidOnNonAtomic_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3903);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AtomicMemoryOrderInvalidOnNonAtomic".as_ptr(),
@@ -49331,7 +49331,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_AtomicMemoryOrderInvalidOnNonAtomic_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -49511,11 +49511,11 @@ pub static FunctionBodyDecoderTest_AtomicRMWMemoryOrderValid_Test_test_info_: rt
 
 pub unsafe fn start_FunctionBodyDecoderTest_AtomicRMWMemoryOrderValid_Test_test_info_() {
     *FunctionBodyDecoderTest_AtomicRMWMemoryOrderValid_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9b51);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AtomicRMWMemoryOrderValid".as_ptr(),
@@ -49525,7 +49525,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_AtomicRMWMemoryOrderValid_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -49633,11 +49633,11 @@ pub static FunctionBodyDecoderTest_AtomicRMWMemoryOrderSeqCstImplicit_Test_test_
 
 pub unsafe fn start_FunctionBodyDecoderTest_AtomicRMWMemoryOrderSeqCstImplicit_Test_test_info_() {
     *FunctionBodyDecoderTest_AtomicRMWMemoryOrderSeqCstImplicit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bdfe);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AtomicRMWMemoryOrderSeqCstImplicit".as_ptr(),
@@ -49647,7 +49647,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_AtomicRMWMemoryOrderSeqCstImplicit_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -49787,11 +49787,11 @@ pub static FunctionBodyDecoderTest_AtomicRMWMemoryOrderInvalid_Test_test_info_: 
 
 pub unsafe fn start_FunctionBodyDecoderTest_AtomicRMWMemoryOrderInvalid_Test_test_info_() {
     *FunctionBodyDecoderTest_AtomicRMWMemoryOrderInvalid_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6d1b);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AtomicRMWMemoryOrderInvalid".as_ptr(),
@@ -49801,7 +49801,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_AtomicRMWMemoryOrderInvalid_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -49927,11 +49927,11 @@ pub static FunctionBodyDecoderTest_AtomicRMWMemoryOrderInvalidImmediate_Test_tes
 
 pub unsafe fn start_FunctionBodyDecoderTest_AtomicRMWMemoryOrderInvalidImmediate_Test_test_info_() {
     *FunctionBodyDecoderTest_AtomicRMWMemoryOrderInvalidImmediate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f32c);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AtomicRMWMemoryOrderInvalidImmediate".as_ptr(),
@@ -49941,7 +49941,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_AtomicRMWMemoryOrderInvalidImmediate
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -50036,7 +50036,7 @@ impl FunctionBodyDecoderTest_AtomicRMWMemoryOrderAcqRelFeatureGated_Test {
             wasm_enabled_feature::shared,
             true,
         ));
-        EnumSet::<i32, i32>::Remove_WasmEnabledFeature(
+        <EnumSet<i32>>::Remove_WasmEnabledFeature(
             &raw mut (*this).base.enabled_features_.base,
             wasm_enabled_feature::acquire_release,
         );
@@ -50068,11 +50068,11 @@ pub static FunctionBodyDecoderTest_AtomicRMWMemoryOrderAcqRelFeatureGated_Test_t
 
 pub unsafe fn start_FunctionBodyDecoderTest_AtomicRMWMemoryOrderAcqRelFeatureGated_Test_test_info_() {
     *FunctionBodyDecoderTest_AtomicRMWMemoryOrderAcqRelFeatureGated_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6153_36153);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AtomicRMWMemoryOrderAcqRelFeatureGated".as_ptr(),
@@ -50082,7 +50082,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_AtomicRMWMemoryOrderAcqRelFeatureGat
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -50222,7 +50222,7 @@ impl BranchTableIteratorTest {
                     TestPartResult::kNonFatalFailure,
                     c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                     5181,
-                    string::__Cr_c_str_const_e0295(WasmError::message(Decoder::error(decoder))),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(Decoder::error(decoder))),
                 );
                 AssertHelper::op_assign(t_6.live(), a_5);
             }
@@ -50249,7 +50249,7 @@ impl BranchTableIteratorTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -50262,7 +50262,7 @@ impl BranchTableIteratorTest {
                             _of: std::marker::PhantomData,
                         },
                         5189,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -50371,11 +50371,11 @@ pub static BranchTableIteratorTest_count0_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_BranchTableIteratorTest_count0_Test_test_info_() {
     *BranchTableIteratorTest_count0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6727);
-        string::ctor_0(t_1.p(), c"BranchTableIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BranchTableIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"count0".as_ptr(),
@@ -50385,7 +50385,7 @@ pub unsafe fn start_BranchTableIteratorTest_count0_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -50563,11 +50563,11 @@ pub static BranchTableIteratorTest_count1_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_BranchTableIteratorTest_count1_Test_test_info_() {
     *BranchTableIteratorTest_count1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d3c4);
-        string::ctor_0(t_1.p(), c"BranchTableIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BranchTableIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"count1".as_ptr(),
@@ -50577,7 +50577,7 @@ pub unsafe fn start_BranchTableIteratorTest_count1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -50743,11 +50743,11 @@ pub static BranchTableIteratorTest_error0_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_BranchTableIteratorTest_error0_Test_test_info_() {
     *BranchTableIteratorTest_error0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b18d);
-        string::ctor_0(t_1.p(), c"BranchTableIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BranchTableIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"error0".as_ptr(),
@@ -50757,7 +50757,7 @@ pub unsafe fn start_BranchTableIteratorTest_error0_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -51865,8 +51865,8 @@ impl WasmOpcodeLengthTest {
     ) {
         let code: [u8; 14] = [bytes as u8, bytes_2, bytes_3, bytes_4, bytes_5, bytes_6, 0, 0, 0, 0, 0, 0, 0, 0];
         let mut detected_features = WasmDetectedFeatures::new();
-        rt::local!(decoder, WasmDecoder<Decoder_FullValidationTag, 0>);
-        WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_75e10(
+        rt::local!(decoder, WasmDecoder<Decoder_FullValidationTag>);
+        <WasmDecoder<Decoder_FullValidationTag>>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_75e10(
             decoder,
             WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
                 this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
@@ -51880,7 +51880,7 @@ impl WasmOpcodeLengthTest {
             0,
         );
         let _decoder = rt::guard(decoder);
-        WasmDecoder::<Decoder_FullValidationTag, 0>::OpcodeLength_WasmDecoder_FullValidationTag_ptr(
+        <WasmDecoder<Decoder_FullValidationTag>>::OpcodeLength_WasmDecoder_FullValidationTag_ptr(
             decoder,
             &raw const code as *const u8,
         );
@@ -51893,7 +51893,7 @@ impl WasmOpcodeLengthTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -51906,7 +51906,7 @@ impl WasmOpcodeLengthTest {
                             _of: std::marker::PhantomData,
                         },
                         5287,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -51934,8 +51934,8 @@ impl WasmOpcodeLengthTest {
     ) {
         let code: [u8; 13] = [bytes as u8, bytes_2, bytes_3, bytes_4, bytes_5, 0, 0, 0, 0, 0, 0, 0, 0];
         let mut detected_features = WasmDetectedFeatures::new();
-        rt::local!(decoder, WasmDecoder<Decoder_FullValidationTag, 0>);
-        WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_75e10(
+        rt::local!(decoder, WasmDecoder<Decoder_FullValidationTag>);
+        <WasmDecoder<Decoder_FullValidationTag>>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_75e10(
             decoder,
             WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
                 this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
@@ -51949,7 +51949,7 @@ impl WasmOpcodeLengthTest {
             0,
         );
         let _decoder = rt::guard(decoder);
-        WasmDecoder::<Decoder_FullValidationTag, 0>::OpcodeLength_WasmDecoder_FullValidationTag_ptr(
+        <WasmDecoder<Decoder_FullValidationTag>>::OpcodeLength_WasmDecoder_FullValidationTag_ptr(
             decoder,
             &raw const code as *const u8,
         );
@@ -51962,7 +51962,7 @@ impl WasmOpcodeLengthTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -51975,7 +51975,7 @@ impl WasmOpcodeLengthTest {
                             _of: std::marker::PhantomData,
                         },
                         5287,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -52011,8 +52011,8 @@ impl WasmOpcodeLengthTest {
             }
         }
         let mut detected = WasmDetectedFeatures::new();
-        rt::local!(decoder, WasmDecoder<Decoder_FullValidationTag, 0>);
-        WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_75e10(
+        rt::local!(decoder, WasmDecoder<Decoder_FullValidationTag>);
+        <WasmDecoder<Decoder_FullValidationTag>>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_75e10(
             decoder,
             WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
                 this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
@@ -52026,7 +52026,7 @@ impl WasmOpcodeLengthTest {
             0,
         );
         let _decoder = rt::guard(decoder);
-        WasmDecoder::<Decoder_FullValidationTag, 0>::OpcodeLength_WasmDecoder_FullValidationTag_ptr(
+        <WasmDecoder<Decoder_FullValidationTag>>::OpcodeLength_WasmDecoder_FullValidationTag_ptr(
             decoder,
             &raw mut bytes as *const u8,
         );
@@ -52039,7 +52039,7 @@ impl WasmOpcodeLengthTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_3 = Message::op_shl_string(
@@ -52064,7 +52064,7 @@ impl WasmOpcodeLengthTest {
                             _of: std::marker::PhantomData,
                         },
                         5312,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -52836,11 +52836,11 @@ pub static WasmOpcodeLengthTest_AllOpcodesImplemented_Test_test_info_: rt::Late<
 
 pub unsafe fn start_WasmOpcodeLengthTest_AllOpcodesImplemented_Test_test_info_() {
     *WasmOpcodeLengthTest_AllOpcodesImplemented_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f4e9_cf4e9);
-        string::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllOpcodesImplemented".as_ptr(),
@@ -52850,7 +52850,7 @@ pub unsafe fn start_WasmOpcodeLengthTest_AllOpcodesImplemented_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -52950,11 +52950,11 @@ pub static WasmOpcodeLengthTest_Statements_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_WasmOpcodeLengthTest_Statements_Test_test_info_() {
     *WasmOpcodeLengthTest_Statements_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ac65);
-        string::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Statements".as_ptr(),
@@ -52964,7 +52964,7 @@ pub unsafe fn start_WasmOpcodeLengthTest_Statements_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -53069,11 +53069,11 @@ pub static WasmOpcodeLengthTest_MiscExpressions_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_WasmOpcodeLengthTest_MiscExpressions_Test_test_info_() {
     *WasmOpcodeLengthTest_MiscExpressions_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_fc13);
-            string::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MiscExpressions".as_ptr(),
@@ -53083,7 +53083,7 @@ pub unsafe fn start_WasmOpcodeLengthTest_MiscExpressions_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -53209,11 +53209,11 @@ pub static WasmOpcodeLengthTest_I32Const_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_WasmOpcodeLengthTest_I32Const_Test_test_info_() {
     *WasmOpcodeLengthTest_I32Const_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_18d3_218d3);
-        string::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"I32Const".as_ptr(),
@@ -53223,7 +53223,7 @@ pub unsafe fn start_WasmOpcodeLengthTest_I32Const_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -53400,11 +53400,11 @@ pub static WasmOpcodeLengthTest_I64Const_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_WasmOpcodeLengthTest_I64Const_Test_test_info_() {
     *WasmOpcodeLengthTest_I64Const_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_16eb);
-        string::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"I64Const".as_ptr(),
@@ -53414,7 +53414,7 @@ pub unsafe fn start_WasmOpcodeLengthTest_I64Const_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -53707,11 +53707,11 @@ pub static WasmOpcodeLengthTest_VariableLength_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_WasmOpcodeLengthTest_VariableLength_Test_test_info_() {
     *WasmOpcodeLengthTest_VariableLength_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_9d19_f9d19);
-            string::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"VariableLength".as_ptr(),
@@ -53721,7 +53721,7 @@ pub unsafe fn start_WasmOpcodeLengthTest_VariableLength_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -53831,11 +53831,11 @@ pub static WasmOpcodeLengthTest_LoadsAndStores_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_WasmOpcodeLengthTest_LoadsAndStores_Test_test_info_() {
     *WasmOpcodeLengthTest_LoadsAndStores_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_8015);
-            string::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LoadsAndStores".as_ptr(),
@@ -53845,7 +53845,7 @@ pub unsafe fn start_WasmOpcodeLengthTest_LoadsAndStores_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -53933,11 +53933,11 @@ pub static WasmOpcodeLengthTest_MiscMemExpressions_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_WasmOpcodeLengthTest_MiscMemExpressions_Test_test_info_() {
     *WasmOpcodeLengthTest_MiscMemExpressions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_976c_0976c);
-        string::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MiscMemExpressions".as_ptr(),
@@ -53947,7 +53947,7 @@ pub unsafe fn start_WasmOpcodeLengthTest_MiscMemExpressions_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -54036,11 +54036,11 @@ pub static WasmOpcodeLengthTest_SimpleExpressions_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_WasmOpcodeLengthTest_SimpleExpressions_Test_test_info_() {
     *WasmOpcodeLengthTest_SimpleExpressions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_43e6);
-        string::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleExpressions".as_ptr(),
@@ -54050,7 +54050,7 @@ pub unsafe fn start_WasmOpcodeLengthTest_SimpleExpressions_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -54446,11 +54446,11 @@ pub static WasmOpcodeLengthTest_SimdExpressions_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_WasmOpcodeLengthTest_SimdExpressions_Test_test_info_() {
     *WasmOpcodeLengthTest_SimdExpressions_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_4696);
-            string::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SimdExpressions".as_ptr(),
@@ -54460,7 +54460,7 @@ pub unsafe fn start_WasmOpcodeLengthTest_SimdExpressions_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -54563,11 +54563,11 @@ pub static WasmOpcodeLengthTest_IllegalRefIndices_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_WasmOpcodeLengthTest_IllegalRefIndices_Test_test_info_() {
     *WasmOpcodeLengthTest_IllegalRefIndices_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5cca);
-        string::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IllegalRefIndices".as_ptr(),
@@ -54577,7 +54577,7 @@ pub unsafe fn start_WasmOpcodeLengthTest_IllegalRefIndices_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -54684,11 +54684,11 @@ pub static WasmOpcodeLengthTest_GCOpcodes_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_WasmOpcodeLengthTest_GCOpcodes_Test_test_info_() {
     *WasmOpcodeLengthTest_GCOpcodes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3836_13836);
-        string::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GCOpcodes".as_ptr(),
@@ -54698,7 +54698,7 @@ pub unsafe fn start_WasmOpcodeLengthTest_GCOpcodes_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -54809,11 +54809,11 @@ pub static WasmOpcodeLengthTest_PrefixedOpcodesLEB_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_WasmOpcodeLengthTest_PrefixedOpcodesLEB_Test_test_info_() {
     *WasmOpcodeLengthTest_PrefixedOpcodesLEB_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_db6f);
-        string::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PrefixedOpcodesLEB".as_ptr(),
@@ -54823,7 +54823,7 @@ pub unsafe fn start_WasmOpcodeLengthTest_PrefixedOpcodesLEB_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -54960,11 +54960,11 @@ pub static WasmOpcodeLengthTest_Atomics_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_WasmOpcodeLengthTest_Atomics_Test_test_info_() {
     *WasmOpcodeLengthTest_Atomics_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0267);
-        string::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmOpcodeLengthTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Atomics".as_ptr(),
@@ -54974,7 +54974,7 @@ pub unsafe fn start_WasmOpcodeLengthTest_Atomics_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -55467,11 +55467,11 @@ pub static TypeReaderTest_HeapTypeDecodingTest_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_TypeReaderTest_HeapTypeDecodingTest_Test_test_info_() {
     *TypeReaderTest_HeapTypeDecodingTest_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_0d46);
-            string::ctor_0(t_1.p(), c"TypeReaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TypeReaderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"HeapTypeDecodingTest".as_ptr(),
@@ -55481,7 +55481,7 @@ pub unsafe fn start_TypeReaderTest_HeapTypeDecodingTest_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -55725,7 +55725,7 @@ impl LocalDeclDecoderTest_EmptyLocals_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -55738,7 +55738,7 @@ impl LocalDeclDecoderTest_EmptyLocals_Test {
                             _of: std::marker::PhantomData,
                         },
                         5625,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -55760,11 +55760,11 @@ pub static LocalDeclDecoderTest_EmptyLocals_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_LocalDeclDecoderTest_EmptyLocals_Test_test_info_() {
     *LocalDeclDecoderTest_EmptyLocals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f8b3);
-        string::ctor_0(t_1.p(), c"LocalDeclDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LocalDeclDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptyLocals".as_ptr(),
@@ -55774,7 +55774,7 @@ pub unsafe fn start_LocalDeclDecoderTest_EmptyLocals_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -55871,7 +55871,7 @@ impl LocalDeclDecoderTest_NoLocals_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -55884,7 +55884,7 @@ impl LocalDeclDecoderTest_NoLocals_Test {
                             _of: std::marker::PhantomData,
                         },
                         5632,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -55933,11 +55933,11 @@ pub static LocalDeclDecoderTest_NoLocals_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_LocalDeclDecoderTest_NoLocals_Test_test_info_() {
     *LocalDeclDecoderTest_NoLocals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6c36);
-        string::ctor_0(t_1.p(), c"LocalDeclDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LocalDeclDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoLocals".as_ptr(),
@@ -55947,7 +55947,7 @@ pub unsafe fn start_LocalDeclDecoderTest_NoLocals_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -56046,7 +56046,7 @@ impl LocalDeclDecoderTest_WrongLocalDeclsCount1_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -56059,7 +56059,7 @@ impl LocalDeclDecoderTest_WrongLocalDeclsCount1_Test {
                             _of: std::marker::PhantomData,
                         },
                         5640,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -56081,11 +56081,11 @@ pub static LocalDeclDecoderTest_WrongLocalDeclsCount1_Test_test_info_: rt::Late<
 
 pub unsafe fn start_LocalDeclDecoderTest_WrongLocalDeclsCount1_Test_test_info_() {
     *LocalDeclDecoderTest_WrongLocalDeclsCount1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a88a);
-        string::ctor_0(t_1.p(), c"LocalDeclDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LocalDeclDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WrongLocalDeclsCount1".as_ptr(),
@@ -56095,7 +56095,7 @@ pub unsafe fn start_LocalDeclDecoderTest_WrongLocalDeclsCount1_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -56198,7 +56198,7 @@ impl LocalDeclDecoderTest_WrongLocalDeclsCount2_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -56211,7 +56211,7 @@ impl LocalDeclDecoderTest_WrongLocalDeclsCount2_Test {
                             _of: std::marker::PhantomData,
                         },
                         5648,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -56233,11 +56233,11 @@ pub static LocalDeclDecoderTest_WrongLocalDeclsCount2_Test_test_info_: rt::Late<
 
 pub unsafe fn start_LocalDeclDecoderTest_WrongLocalDeclsCount2_Test_test_info_() {
     *LocalDeclDecoderTest_WrongLocalDeclsCount2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6b88);
-        string::ctor_0(t_1.p(), c"LocalDeclDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LocalDeclDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WrongLocalDeclsCount2".as_ptr(),
@@ -56247,7 +56247,7 @@ pub unsafe fn start_LocalDeclDecoderTest_WrongLocalDeclsCount2_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -56352,7 +56352,7 @@ impl LocalDeclDecoderTest_OneLocal_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -56365,7 +56365,7 @@ impl LocalDeclDecoderTest_OneLocal_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 5657,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -56444,11 +56444,11 @@ pub static LocalDeclDecoderTest_OneLocal_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_LocalDeclDecoderTest_OneLocal_Test_test_info_() {
     *LocalDeclDecoderTest_OneLocal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4a29);
-        string::ctor_0(t_1.p(), c"LocalDeclDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LocalDeclDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OneLocal".as_ptr(),
@@ -56458,7 +56458,7 @@ pub unsafe fn start_LocalDeclDecoderTest_OneLocal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -56559,7 +56559,7 @@ impl LocalDeclDecoderTest_FiveLocals_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -56572,7 +56572,7 @@ impl LocalDeclDecoderTest_FiveLocals_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 5670,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -56652,11 +56652,11 @@ pub static LocalDeclDecoderTest_FiveLocals_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_LocalDeclDecoderTest_FiveLocals_Test_test_info_() {
     *LocalDeclDecoderTest_FiveLocals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_615f_3615f);
-        string::ctor_0(t_1.p(), c"LocalDeclDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LocalDeclDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FiveLocals".as_ptr(),
@@ -56666,7 +56666,7 @@ pub unsafe fn start_LocalDeclDecoderTest_FiveLocals_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -56768,7 +56768,7 @@ impl LocalDeclDecoderTest_MixedLocals_Test {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t_1, Message);
-                                    rt::temp!(t_4, string);
+                                    rt::temp!(t_4, basic_string<i8>);
                                     rt::temp!(t_3, AssertHelper);
                                     Message::ctor(t_1.p());
                                     let a_2 = t_1.live() as *const Message;
@@ -56782,7 +56782,7 @@ impl LocalDeclDecoderTest_MixedLocals_Test {
                                             _of: std::marker::PhantomData,
                                         },
                                         5686,
-                                        string::to_string_view({
+                                        <basic_string<i8>>::to_string_view({
                                             GetBoolAssertionFailureMessage(
                                                 t_4.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -56891,11 +56891,11 @@ pub static LocalDeclDecoderTest_MixedLocals_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_LocalDeclDecoderTest_MixedLocals_Test_test_info_() {
     *LocalDeclDecoderTest_MixedLocals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0227);
-        string::ctor_0(t_1.p(), c"LocalDeclDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LocalDeclDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MixedLocals".as_ptr(),
@@ -56905,7 +56905,7 @@ pub unsafe fn start_LocalDeclDecoderTest_MixedLocals_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -57017,7 +57017,7 @@ impl LocalDeclDecoderTest_UseEncoder_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -57030,7 +57030,7 @@ impl LocalDeclDecoderTest_UseEncoder_Test {
                             _of: std::marker::PhantomData,
                         },
                         5716,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -57101,11 +57101,11 @@ pub static LocalDeclDecoderTest_UseEncoder_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_LocalDeclDecoderTest_UseEncoder_Test_test_info_() {
     *LocalDeclDecoderTest_UseEncoder_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ed0f);
-        string::ctor_0(t_1.p(), c"LocalDeclDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LocalDeclDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UseEncoder".as_ptr(),
@@ -57115,7 +57115,7 @@ pub unsafe fn start_LocalDeclDecoderTest_UseEncoder_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -57212,7 +57212,7 @@ impl LocalDeclDecoderTest_ExnRef_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -57225,7 +57225,7 @@ impl LocalDeclDecoderTest_ExnRef_Test {
                             _of: std::marker::PhantomData,
                         },
                         5730,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -57301,11 +57301,11 @@ pub static LocalDeclDecoderTest_ExnRef_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_LocalDeclDecoderTest_ExnRef_Test_test_info_() {
     *LocalDeclDecoderTest_ExnRef_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_367b);
-        string::ctor_0(t_1.p(), c"LocalDeclDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LocalDeclDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExnRef".as_ptr(),
@@ -57315,7 +57315,7 @@ pub unsafe fn start_LocalDeclDecoderTest_ExnRef_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -57424,7 +57424,7 @@ impl LocalDeclDecoderTest_InvalidTypeIndex_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -57437,7 +57437,7 @@ impl LocalDeclDecoderTest_InvalidTypeIndex_Test {
                             _of: std::marker::PhantomData,
                         },
                         5745,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -57459,11 +57459,11 @@ pub static LocalDeclDecoderTest_InvalidTypeIndex_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_LocalDeclDecoderTest_InvalidTypeIndex_Test_test_info_() {
     *LocalDeclDecoderTest_InvalidTypeIndex_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ab41);
-        string::ctor_0(t_1.p(), c"LocalDeclDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LocalDeclDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidTypeIndex".as_ptr(),
@@ -57473,7 +57473,7 @@ pub unsafe fn start_LocalDeclDecoderTest_InvalidTypeIndex_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -57636,7 +57636,7 @@ impl BytecodeIteratorTest_SimpleForeach_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -57649,7 +57649,7 @@ impl BytecodeIteratorTest_SimpleForeach_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 5758,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -57734,11 +57734,11 @@ pub static BytecodeIteratorTest_SimpleForeach_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_BytecodeIteratorTest_SimpleForeach_Test_test_info_() {
     *BytecodeIteratorTest_SimpleForeach_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_fd87);
-            string::ctor_0(t_1.p(), c"BytecodeIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SimpleForeach".as_ptr(),
@@ -57748,7 +57748,7 @@ pub unsafe fn start_BytecodeIteratorTest_SimpleForeach_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -57910,11 +57910,11 @@ pub static BytecodeIteratorTest_ForeachTwice_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_BytecodeIteratorTest_ForeachTwice_Test_test_info_() {
     *BytecodeIteratorTest_ForeachTwice_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_4c80_e4c80);
-            string::ctor_0(t_1.p(), c"BytecodeIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ForeachTwice".as_ptr(),
@@ -57924,7 +57924,7 @@ pub unsafe fn start_BytecodeIteratorTest_ForeachTwice_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -58086,11 +58086,11 @@ pub static BytecodeIteratorTest_ForeachOffset_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_BytecodeIteratorTest_ForeachOffset_Test_test_info_() {
     *BytecodeIteratorTest_ForeachOffset_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_a2fb);
-            string::ctor_0(t_1.p(), c"BytecodeIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ForeachOffset".as_ptr(),
@@ -58100,7 +58100,7 @@ pub unsafe fn start_BytecodeIteratorTest_ForeachOffset_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -58263,7 +58263,7 @@ impl BytecodeIteratorTest_WithLocalDecls_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -58276,7 +58276,7 @@ impl BytecodeIteratorTest_WithLocalDecls_Test {
                             _of: std::marker::PhantomData,
                         },
                         5813,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -58328,7 +58328,7 @@ impl BytecodeIteratorTest_WithLocalDecls_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -58341,7 +58341,7 @@ impl BytecodeIteratorTest_WithLocalDecls_Test {
                             _of: std::marker::PhantomData,
                         },
                         5816,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -58393,7 +58393,7 @@ impl BytecodeIteratorTest_WithLocalDecls_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -58406,7 +58406,7 @@ impl BytecodeIteratorTest_WithLocalDecls_Test {
                             _of: std::marker::PhantomData,
                         },
                         5819,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -58429,11 +58429,11 @@ pub static BytecodeIteratorTest_WithLocalDecls_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_BytecodeIteratorTest_WithLocalDecls_Test_test_info_() {
     *BytecodeIteratorTest_WithLocalDecls_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_a3ca);
-            string::ctor_0(t_1.p(), c"BytecodeIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeIteratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"WithLocalDecls".as_ptr(),
@@ -58443,7 +58443,7 @@ pub unsafe fn start_BytecodeIteratorTest_WithLocalDecls_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -58568,12 +58568,12 @@ impl FunctionBodyDecoderTestOnBothMemoryTypes {
     }
 }
 
-pub unsafe fn PrintAddressType(ret: *mut string, info: TestParamInfo<AddressType>) {
-    string::ctor_0(ret, AddressTypeToStr(info.param), rt::zeroed!(allocator<i8>));
+pub unsafe fn PrintAddressType(ret: *mut basic_string<i8>, info: TestParamInfo<AddressType>) {
+    <basic_string<i8>>::ctor_0(ret, AddressTypeToStr(info.param), rt::zeroed!(allocator<i8>));
 }
 
 pub unsafe fn gtest_MemoryTypesFunctionBodyDecoderTestOnBothMemoryTypes_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<AddressType>,
 ) {
     AlwaysFalse();
@@ -58591,15 +58591,15 @@ pub static gtest_MemoryTypesFunctionBodyDecoderTestOnBothMemoryTypes_dummy_: rt:
 
 pub unsafe fn start_gtest_MemoryTypesFunctionBodyDecoderTestOnBothMemoryTypes_dummy_() {
     *gtest_MemoryTypesFunctionBodyDecoderTestOnBothMemoryTypes_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestOnBothMemoryTypes, AddressType>::AddTestSuiteInstantiation(
             ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_b072(
                 UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                 {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_1.p(),
                         c"FunctionBodyDecoderTestOnBothMemoryTypes".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -58610,7 +58610,7 @@ pub unsafe fn start_gtest_MemoryTypesFunctionBodyDecoderTestOnBothMemoryTypes_du
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -58623,7 +58623,7 @@ pub unsafe fn start_gtest_MemoryTypesFunctionBodyDecoderTestOnBothMemoryTypes_du
                 },
             ),
             {
-                string::ctor_0(t_4.p(), c"MemoryTypes".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_4.p(), c"MemoryTypes".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             },
             Some(gtest_MemoryTypesFunctionBodyDecoderTestOnBothMemoryTypes_EvalGenerator_),
@@ -58696,23 +58696,23 @@ impl FunctionBodyDecoderTestOnBothMemoryTypes_AddressTypes_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestOnBothMemoryTypes, AddressType>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_AddressType_p_acf79(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_b072(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestOnBothMemoryTypes".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestOnBothMemoryTypes".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 5843);
                 t_2.live()
             }), c"FunctionBodyDecoderTestOnBothMemoryTypes".as_ptr(), c"AddressTypes".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddressType>>()) as *mut TestMetaFactory<Self, AddressType>, TestMetaFactory::<Self, AddressType>::internal_new_1a50e()) as *mut TestMetaFactoryBase<AddressType>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 5843);
                 t_5.live()
@@ -58818,23 +58818,23 @@ impl FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory32_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestOnBothMemoryTypes, AddressType>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_AddressType_p_acf79(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_b072(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestOnBothMemoryTypes".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestOnBothMemoryTypes".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 5855);
                 t_2.live()
             }), c"FunctionBodyDecoderTestOnBothMemoryTypes".as_ptr(), c"64BitOffsetOnMemory32".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddressType>>()) as *mut TestMetaFactory<Self, AddressType>, TestMetaFactory::<Self, AddressType>::internal_new_b80b1()) as *mut TestMetaFactoryBase<AddressType>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 5855);
                 t_5.live()
@@ -58948,23 +58948,23 @@ impl FunctionBodyDecoderTestOnBothMemoryTypes_64BitOffsetOnMemory64_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestOnBothMemoryTypes, AddressType>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_AddressType_p_acf79(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_b072(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestOnBothMemoryTypes".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestOnBothMemoryTypes".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 5882);
                 t_2.live()
             }), c"FunctionBodyDecoderTestOnBothMemoryTypes".as_ptr(), c"64BitOffsetOnMemory64".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddressType>>()) as *mut TestMetaFactory<Self, AddressType>, TestMetaFactory::<Self, AddressType>::internal_new_6d1de()) as *mut TestMetaFactoryBase<AddressType>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 5882);
                 t_5.live()
@@ -59078,23 +59078,23 @@ impl FunctionBodyDecoderTestOnBothMemoryTypes_MemorySize_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestOnBothMemoryTypes, AddressType>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_AddressType_p_acf79(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_b072(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestOnBothMemoryTypes".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestOnBothMemoryTypes".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 5911);
                 t_2.live()
             }), c"FunctionBodyDecoderTestOnBothMemoryTypes".as_ptr(), c"MemorySize".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddressType>>()) as *mut TestMetaFactory<Self, AddressType>, TestMetaFactory::<Self, AddressType>::internal_new_869c2()) as *mut TestMetaFactoryBase<AddressType>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 5911);
                 t_5.live()
@@ -59201,23 +59201,23 @@ impl FunctionBodyDecoderTestOnBothMemoryTypes_MemoryGrow_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestOnBothMemoryTypes, AddressType>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_AddressType_p_acf79(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_b072(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestOnBothMemoryTypes".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestOnBothMemoryTypes".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 5921);
                 t_2.live()
             }), c"FunctionBodyDecoderTestOnBothMemoryTypes".as_ptr(), c"MemoryGrow".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddressType>>()) as *mut TestMetaFactory<Self, AddressType>, TestMetaFactory::<Self, AddressType>::internal_new_168a7()) as *mut TestMetaFactoryBase<AddressType>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 5921);
                 t_5.live()
@@ -59338,23 +59338,23 @@ impl FunctionBodyDecoderTestOnBothMemoryTypes_CopyDifferentMemTypes_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestOnBothMemoryTypes, AddressType>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_AddressType_p_acf79(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_b072(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestOnBothMemoryTypes".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestOnBothMemoryTypes".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 5934);
                 t_2.live()
             }), c"FunctionBodyDecoderTestOnBothMemoryTypes".as_ptr(), c"CopyDifferentMemTypes".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddressType>>()) as *mut TestMetaFactory<Self, AddressType>, TestMetaFactory::<Self, AddressType>::internal_new_c30da()) as *mut TestMetaFactoryBase<AddressType>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 5934);
                 t_5.live()
@@ -59545,11 +59545,11 @@ pub static FunctionBodyDecoderTest_ExtendedMemoryAccessImmediate_Test_test_info_
 
 pub unsafe fn start_FunctionBodyDecoderTest_ExtendedMemoryAccessImmediate_Test_test_info_() {
     *FunctionBodyDecoderTest_ExtendedMemoryAccessImmediate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5238);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExtendedMemoryAccessImmediate".as_ptr(),
@@ -59559,7 +59559,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_ExtendedMemoryAccessImmediate_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -59687,7 +59687,7 @@ impl FunctionBodyDecoderTestTable64 {
 }
 
 pub unsafe fn gtest_Table64TestsFunctionBodyDecoderTestTable64_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<AddressType>,
 ) {
     AlwaysFalse();
@@ -59705,22 +59705,26 @@ pub static gtest_Table64TestsFunctionBodyDecoderTestTable64_dummy_: rt::Global<i
 
 pub unsafe fn start_gtest_Table64TestsFunctionBodyDecoderTestTable64_dummy_() {
     *gtest_Table64TestsFunctionBodyDecoderTestTable64_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestTable64, AddressType>::AddTestSuiteInstantiation(
             ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_FunctionBodyDecoderTestTable64(
                 UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                 {
-                    string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestTable64".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_1.p(),
+                        c"FunctionBodyDecoderTestTable64".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 },
                 {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -59733,7 +59737,7 @@ pub unsafe fn start_gtest_Table64TestsFunctionBodyDecoderTestTable64_dummy_() {
                 },
             ),
             {
-                string::ctor_0(t_4.p(), c"Table64Tests".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_4.p(), c"Table64Tests".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             },
             Some(gtest_Table64TestsFunctionBodyDecoderTestTable64_EvalGenerator_),
@@ -59805,23 +59809,23 @@ impl FunctionBodyDecoderTestTable64_Table64Set_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestTable64, AddressType>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_AddressType_p_32634(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_FunctionBodyDecoderTestTable64(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestTable64".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestTable64".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 6013);
                 t_2.live()
             }), c"FunctionBodyDecoderTestTable64".as_ptr(), c"Table64Set".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddressType>>()) as *mut TestMetaFactory<Self, AddressType>, TestMetaFactory::<Self, AddressType>::internal_new_03729()) as *mut TestMetaFactoryBase<AddressType>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 6013);
                 t_5.live()
@@ -59942,23 +59946,23 @@ impl FunctionBodyDecoderTestTable64_Table64Get_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestTable64, AddressType>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_AddressType_p_32634(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_FunctionBodyDecoderTestTable64(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestTable64".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestTable64".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 6032);
                 t_2.live()
             }), c"FunctionBodyDecoderTestTable64".as_ptr(), c"Table64Get".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddressType>>()) as *mut TestMetaFactory<Self, AddressType>, TestMetaFactory::<Self, AddressType>::internal_new_dda9c()) as *mut TestMetaFactoryBase<AddressType>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 6032);
                 t_5.live()
@@ -60080,23 +60084,23 @@ impl FunctionBodyDecoderTestTable64_Table64CallIndirect_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestTable64, AddressType>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_AddressType_p_32634(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_FunctionBodyDecoderTestTable64(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestTable64".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestTable64".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 6051);
                 t_2.live()
             }), c"FunctionBodyDecoderTestTable64".as_ptr(), c"Table64CallIndirect".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddressType>>()) as *mut TestMetaFactory<Self, AddressType>, TestMetaFactory::<Self, AddressType>::internal_new_ff211()) as *mut TestMetaFactoryBase<AddressType>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 6051);
                 t_5.live()
@@ -60214,23 +60218,23 @@ impl FunctionBodyDecoderTestTable64_Table64ReturnCallIndirect_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestTable64, AddressType>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_AddressType_p_32634(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_FunctionBodyDecoderTestTable64(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestTable64".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestTable64".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 6068);
                 t_2.live()
             }), c"FunctionBodyDecoderTestTable64".as_ptr(), c"Table64ReturnCallIndirect".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddressType>>()) as *mut TestMetaFactory<Self, AddressType>, TestMetaFactory::<Self, AddressType>::internal_new_27018()) as *mut TestMetaFactoryBase<AddressType>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 6068);
                 t_5.live()
@@ -60349,23 +60353,23 @@ impl FunctionBodyDecoderTestTable64_Table64Grow_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestTable64, AddressType>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_AddressType_p_32634(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_FunctionBodyDecoderTestTable64(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestTable64".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestTable64".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 6085);
                 t_2.live()
             }), c"FunctionBodyDecoderTestTable64".as_ptr(), c"Table64Grow".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddressType>>()) as *mut TestMetaFactory<Self, AddressType>, TestMetaFactory::<Self, AddressType>::internal_new_2daf8()) as *mut TestMetaFactoryBase<AddressType>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 6085);
                 t_5.live()
@@ -60482,23 +60486,23 @@ impl FunctionBodyDecoderTestTable64_Table64Size_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestTable64, AddressType>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_AddressType_p_32634(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_FunctionBodyDecoderTestTable64(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestTable64".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestTable64".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 6099);
                 t_2.live()
             }), c"FunctionBodyDecoderTestTable64".as_ptr(), c"Table64Size".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddressType>>()) as *mut TestMetaFactory<Self, AddressType>, TestMetaFactory::<Self, AddressType>::internal_new_e0aa5()) as *mut TestMetaFactoryBase<AddressType>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 6099);
                 t_5.live()
@@ -60606,23 +60610,23 @@ impl FunctionBodyDecoderTestTable64_Table64Fill_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestTable64, AddressType>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_AddressType_p_32634(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_FunctionBodyDecoderTestTable64(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestTable64".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestTable64".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 6105);
                 t_2.live()
             }), c"FunctionBodyDecoderTestTable64".as_ptr(), c"Table64Fill".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddressType>>()) as *mut TestMetaFactory<Self, AddressType>, TestMetaFactory::<Self, AddressType>::internal_new_d874b()) as *mut TestMetaFactoryBase<AddressType>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 6105);
                 t_5.live()
@@ -60739,23 +60743,23 @@ impl FunctionBodyDecoderTestTable64_Table64Init_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestTable64, AddressType>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_AddressType_p_32634(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_FunctionBodyDecoderTestTable64(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestTable64".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestTable64".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 6118);
                 t_2.live()
             }), c"FunctionBodyDecoderTestTable64".as_ptr(), c"Table64Init".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddressType>>()) as *mut TestMetaFactory<Self, AddressType>, TestMetaFactory::<Self, AddressType>::internal_new_4e6d6()) as *mut TestMetaFactoryBase<AddressType>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 6118);
                 t_5.live()
@@ -60864,23 +60868,23 @@ impl FunctionBodyDecoderTestTable64_Table64Copy_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestTable64, AddressType>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_AddressType_p_32634(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_FunctionBodyDecoderTestTable64(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestTable64".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestTable64".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 6128);
                 t_2.live()
             }), c"FunctionBodyDecoderTestTable64".as_ptr(), c"Table64Copy".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddressType>>()) as *mut TestMetaFactory<Self, AddressType>, TestMetaFactory::<Self, AddressType>::internal_new_da58a()) as *mut TestMetaFactoryBase<AddressType>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 6128);
                 t_5.live()
@@ -60986,23 +60990,23 @@ impl FunctionBodyDecoderTestTable64_Table64CopyDifferentTypes_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestTable64, AddressType>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_AddressType_p_32634(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_FunctionBodyDecoderTestTable64(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestTable64".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestTable64".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 6137);
                 t_2.live()
             }), c"FunctionBodyDecoderTestTable64".as_ptr(), c"Table64CopyDifferentTypes".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, AddressType>>()) as *mut TestMetaFactory<Self, AddressType>, TestMetaFactory::<Self, AddressType>::internal_new_5610c()) as *mut TestMetaFactoryBase<AddressType>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 6137);
                 t_5.live()
@@ -61160,11 +61164,11 @@ pub static FunctionBodyDecoderTest_WasmContNew_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_WasmContNew_Test_test_info_() {
     *FunctionBodyDecoderTest_WasmContNew_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_f009);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"WasmContNew".as_ptr(),
@@ -61174,7 +61178,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_WasmContNew_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -61324,11 +61328,11 @@ pub static FunctionBodyDecoderTest_WasmContBind_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_FunctionBodyDecoderTest_WasmContBind_Test_test_info_() {
     *FunctionBodyDecoderTest_WasmContBind_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_cff2);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"WasmContBind".as_ptr(),
@@ -61338,7 +61342,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_WasmContBind_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -61483,11 +61487,11 @@ pub static FunctionBodyDecoderTest_WasmContBindNegative_Test_test_info_: rt::Lat
 
 pub unsafe fn start_FunctionBodyDecoderTest_WasmContBindNegative_Test_test_info_() {
     *FunctionBodyDecoderTest_WasmContBindNegative_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9135);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WasmContBindNegative".as_ptr(),
@@ -61497,7 +61501,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_WasmContBindNegative_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -61773,11 +61777,11 @@ pub static FunctionBodyDecoderTest_WasmResume_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_FunctionBodyDecoderTest_WasmResume_Test_test_info_() {
     *FunctionBodyDecoderTest_WasmResume_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_8017);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"WasmResume".as_ptr(),
@@ -61787,7 +61791,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_WasmResume_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -62124,11 +62128,11 @@ pub static FunctionBodyDecoderTest_WasmResumeNegative_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FunctionBodyDecoderTest_WasmResumeNegative_Test_test_info_() {
     *FunctionBodyDecoderTest_WasmResumeNegative_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a71e);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WasmResumeNegative".as_ptr(),
@@ -62138,7 +62142,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_WasmResumeNegative_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -62417,11 +62421,11 @@ pub static FunctionBodyDecoderTest_WasmResumeThrow_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_FunctionBodyDecoderTest_WasmResumeThrow_Test_test_info_() {
     *FunctionBodyDecoderTest_WasmResumeThrow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8e0d);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WasmResumeThrow".as_ptr(),
@@ -62431,7 +62435,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_WasmResumeThrow_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -62697,11 +62701,11 @@ pub static FunctionBodyDecoderTest_WasmResumeThrowRef_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FunctionBodyDecoderTest_WasmResumeThrowRef_Test_test_info_() {
     *FunctionBodyDecoderTest_WasmResumeThrowRef_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4ce9_34ce9);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WasmResumeThrowRef".as_ptr(),
@@ -62711,7 +62715,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_WasmResumeThrowRef_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -62950,11 +62954,11 @@ pub static FunctionBodyDecoderTest_WasmResumeThrowNegative_Test_test_info_: rt::
 
 pub unsafe fn start_FunctionBodyDecoderTest_WasmResumeThrowNegative_Test_test_info_() {
     *FunctionBodyDecoderTest_WasmResumeThrowNegative_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e12e);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WasmResumeThrowNegative".as_ptr(),
@@ -62964,7 +62968,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_WasmResumeThrowNegative_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -63154,11 +63158,11 @@ pub static FunctionBodyDecoderTest_WasmResumeThrowRefNegative_Test_test_info_: r
 
 pub unsafe fn start_FunctionBodyDecoderTest_WasmResumeThrowRefNegative_Test_test_info_() {
     *FunctionBodyDecoderTest_WasmResumeThrowRefNegative_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c712);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WasmResumeThrowRefNegative".as_ptr(),
@@ -63168,7 +63172,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_WasmResumeThrowRefNegative_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -63322,11 +63326,11 @@ pub static FunctionBodyDecoderTest_WasmSuspend_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_WasmSuspend_Test_test_info_() {
     *FunctionBodyDecoderTest_WasmSuspend_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_ce91);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"WasmSuspend".as_ptr(),
@@ -63336,7 +63340,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_WasmSuspend_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -63488,11 +63492,11 @@ pub static FunctionBodyDecoderTest_WasmSwitch_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_FunctionBodyDecoderTest_WasmSwitch_Test_test_info_() {
     *FunctionBodyDecoderTest_WasmSwitch_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_1626);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"WasmSwitch".as_ptr(),
@@ -63502,7 +63506,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_WasmSwitch_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -63678,11 +63682,11 @@ pub static FunctionBodyDecoderTest_WasmSwitchNegative_Test_test_info_: rt::Late<
 
 pub unsafe fn start_FunctionBodyDecoderTest_WasmSwitchNegative_Test_test_info_() {
     *FunctionBodyDecoderTest_WasmSwitchNegative_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b92d);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WasmSwitchNegative".as_ptr(),
@@ -63692,7 +63696,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_WasmSwitchNegative_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -63794,11 +63798,11 @@ pub static FunctionBodyDecoderTest_WasmNoWasmFx_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_FunctionBodyDecoderTest_WasmNoWasmFx_Test_test_info_() {
     *FunctionBodyDecoderTest_WasmNoWasmFx_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_ac56);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"WasmNoWasmFx".as_ptr(),
@@ -63808,7 +63812,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_WasmNoWasmFx_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -63919,12 +63923,15 @@ impl FunctionBodyDecoderTestAtomicInvalid {
     }
 }
 
-pub unsafe fn PrintAtomicGetInvalidParams(ret: *mut string, info: TestParamInfo<tuple_ValueType_bool_SharedFlag>) {
+pub unsafe fn PrintAtomicGetInvalidParams(
+    ret: *mut basic_string<i8>,
+    info: TestParamInfo<tuple_ValueType_bool_SharedFlag>,
+) {
     let parts = info.param;
     let element_type = get_0_ValueType_bool_SharedFlag_1110(&raw const parts);
     let mutability = get_1_ValueType_bool_SharedFlag_1110(&raw const parts);
     let shared = get_2_ValueType_bool_SharedFlag_1110(&raw const parts);
-    let mut elem_type_name = rt::room!(string);
+    let mut elem_type_name = rt::room!(basic_string<i8>);
     if (*element_type).base.is_ref() {
         ValueTypeBase::generic_heaptype_name(&raw mut elem_type_name, element_type as *const ValueTypeBase);
     } else {
@@ -63932,18 +63939,18 @@ pub unsafe fn PrintAtomicGetInvalidParams(ret: *mut string, info: TestParamInfo<
     }
     let _elem_type_name = rt::guard(&raw mut elem_type_name);
     replace(
-        string::__Cr_begin_97e26(&raw mut elem_type_name),
-        string::end(&raw mut elem_type_name),
+        <basic_string<i8>>::__Cr_begin_97e26(&raw mut elem_type_name),
+        <basic_string<i8>>::end(&raw mut elem_type_name),
         &(b' ' as i8),
         &(b'_' as i8),
     );
     {
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
             t_1.p(),
             {
-                string::ctor_0(
+                <basic_string<i8>>::ctor_0(
                     t_2.p(),
                     if *mutability { c"mutable_".as_ptr() } else { c"immutable_".as_ptr() },
                     rt::zeroed!(allocator<i8>),
@@ -63961,7 +63968,7 @@ pub unsafe fn PrintAtomicGetInvalidParams(ret: *mut string, info: TestParamInfo<
 }
 
 pub unsafe fn gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicInvalid_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<tuple_ValueType_bool_SharedFlag>,
 ) {
     AlwaysFalse();
@@ -63971,28 +63978,28 @@ pub unsafe fn gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicInvalid_EvalGe
 pub unsafe fn gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicInvalid_EvalGenerator_(
     ret: *mut ParamGenerator<tuple_ValueType_bool_SharedFlag>,
 ) {
-    internal_CartesianProductHolder_9a64f::<ValueArray_1235, __tuple_impl_1de0>::internal_to_ParamGenerator_tuple_ValueType_bool_SharedFlag_ValueType_bool_SharedFlag_const_948_cf5f6(ret, &Combine_301a(&Values_bc6a(kWasmF32, kWasmF64, kWasmS128, kWasmI8, kWasmI16, IndependentHeapType::new_GenericKind(generic_kind::kExtern, kNullable, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)), IndependentHeapType::new_GenericKind(generic_kind::kFunc, kNullable, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)), IndependentHeapType::new_GenericKind(generic_kind::kNoCont, kNullable, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)), IndependentHeapType::new_GenericKind(generic_kind::kExn, kNonNullable, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true))), Values_bool_bool(true, false), Values_bool_bool(true, false)));
+    CartesianProductHolder_0963::internal_to_ParamGenerator_tuple_ValueType_bool_SharedFlag_ValueType_bool_SharedFlag_const_948_cf5f6(ret, &Combine_301a(&Values_bc6a(kWasmF32, kWasmF64, kWasmS128, kWasmI8, kWasmI16, IndependentHeapType::new_GenericKind(generic_kind::kExtern, kNullable, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)), IndependentHeapType::new_GenericKind(generic_kind::kFunc, kNullable, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)), IndependentHeapType::new_GenericKind(generic_kind::kNoCont, kNullable, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)), IndependentHeapType::new_GenericKind(generic_kind::kExn, kNonNullable, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true))), Values_bool_bool(true, false), Values_bool_bool(true, false)));
 }
 
 pub static gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicInvalid_dummy_: rt::Global<i32> = rt::Global::zeroed();
 
 pub unsafe fn start_gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicInvalid_dummy_() {
     *gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicInvalid_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestAtomicInvalid, tuple_ValueType_bool_SharedFlag>::AddTestSuiteInstantiation(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_1ad8(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestAtomicInvalid".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestAtomicInvalid".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }, {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 6833);
             t_2.live()
         }), {
-            string::ctor_0(t_4.p(), c"SharedAtomicsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), c"SharedAtomicsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_4.live()
         }, Some(gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicInvalid_EvalGenerator_), Some(gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicInvalid_EvalGenerateName_), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), 6833)
     };
@@ -64059,23 +64066,23 @@ impl FunctionBodyDecoderTestAtomicInvalid_Struct_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestAtomicInvalid, tuple_ValueType_bool_SharedFlag>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_tuple_ValueTy_0cc84(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_1ad8(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestAtomicInvalid".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestAtomicInvalid".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 6835);
                 t_2.live()
             }), c"FunctionBodyDecoderTestAtomicInvalid".as_ptr(), c"Struct".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, tuple_ValueType_bool_SharedFlag>>()) as *mut TestMetaFactory<Self, tuple_ValueType_bool_SharedFlag>, TestMetaFactory::<Self, tuple_ValueType_bool_SharedFlag>::internal_new_fb0b1()) as *mut TestMetaFactoryBase<tuple_ValueType_bool_SharedFlag>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 6835);
                 t_5.live()
@@ -64221,23 +64228,23 @@ impl FunctionBodyDecoderTestAtomicInvalid_Array_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestAtomicInvalid, tuple_ValueType_bool_SharedFlag>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_tuple_ValueTy_0cc84(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_1ad8(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestAtomicInvalid".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestAtomicInvalid".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 6869);
                 t_2.live()
             }), c"FunctionBodyDecoderTestAtomicInvalid".as_ptr(), c"Array".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, tuple_ValueType_bool_SharedFlag>>()) as *mut TestMetaFactory<Self, tuple_ValueType_bool_SharedFlag>, TestMetaFactory::<Self, tuple_ValueType_bool_SharedFlag>::internal_new_83572()) as *mut TestMetaFactoryBase<tuple_ValueType_bool_SharedFlag>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 6869);
                 t_5.live()
@@ -64387,11 +64394,14 @@ impl FunctionBodyDecoderTestAtomicInvalidPacked {
     }
 }
 
-pub unsafe fn PrintAtomicGetPackedInvalidParams(ret: *mut string, info: TestParamInfo<tuple_ValueType_SharedFlag>) {
+pub unsafe fn PrintAtomicGetPackedInvalidParams(
+    ret: *mut basic_string<i8>,
+    info: TestParamInfo<tuple_ValueType_SharedFlag>,
+) {
     let parts = info.param;
     let element_type = get_0_ValueType_SharedFlag_1110(&raw const parts);
     let shared = get_1_ValueType_SharedFlag_1110(&raw const parts);
-    let mut elem_type_name = rt::room!(string);
+    let mut elem_type_name = rt::room!(basic_string<i8>);
     if (*element_type).base.is_ref() {
         ValueTypeBase::generic_heaptype_name(&raw mut elem_type_name, element_type as *const ValueTypeBase);
     } else {
@@ -64399,8 +64409,8 @@ pub unsafe fn PrintAtomicGetPackedInvalidParams(ret: *mut string, info: TestPara
     }
     let _elem_type_name = rt::guard(&raw mut elem_type_name);
     replace(
-        string::__Cr_begin_97e26(&raw mut elem_type_name),
-        string::end(&raw mut elem_type_name),
+        <basic_string<i8>>::__Cr_begin_97e26(&raw mut elem_type_name),
+        <basic_string<i8>>::end(&raw mut elem_type_name),
         &(b' ' as i8),
         &(b'_' as i8),
     );
@@ -64416,7 +64426,7 @@ pub unsafe fn PrintAtomicGetPackedInvalidParams(ret: *mut string, info: TestPara
 }
 
 pub unsafe fn gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicInvalidPacked_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<tuple_ValueType_SharedFlag>,
 ) {
     AlwaysFalse();
@@ -64479,21 +64489,21 @@ pub static gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicInvalidPacked_dum
 
 pub unsafe fn start_gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicInvalidPacked_dummy_() {
     *gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicInvalidPacked_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestAtomicInvalidPacked, tuple_ValueType_SharedFlag>::AddTestSuiteInstantiation(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_ab9d(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestAtomicInvalidPacked".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestAtomicInvalidPacked".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }, {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 6933);
             t_2.live()
         }), {
-            string::ctor_0(t_4.p(), c"SharedAtomicsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), c"SharedAtomicsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_4.live()
         }, Some(gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicInvalidPacked_EvalGenerator_), Some(gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicInvalidPacked_EvalGenerateName_), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), 6933)
     };
@@ -64561,23 +64571,23 @@ impl FunctionBodyDecoderTestAtomicInvalidPacked_Struct_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestAtomicInvalidPacked, tuple_ValueType_SharedFlag>::AddTestPattern_TestMetaFactoryBase_tuple_ValueType_SharedFlag_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_ab9d(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestAtomicInvalidPacked".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestAtomicInvalidPacked".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 6935);
                 t_2.live()
             }), c"FunctionBodyDecoderTestAtomicInvalidPacked".as_ptr(), c"Struct".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, tuple_ValueType_SharedFlag>>()) as *mut TestMetaFactory<Self, tuple_ValueType_SharedFlag>, TestMetaFactory::<Self, tuple_ValueType_SharedFlag>::internal_new_cb53d()) as *mut TestMetaFactoryBase<tuple_ValueType_SharedFlag>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 6935);
                 t_5.live()
@@ -64711,23 +64721,23 @@ impl FunctionBodyDecoderTestAtomicInvalidPacked_Array_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestAtomicInvalidPacked, tuple_ValueType_SharedFlag>::AddTestPattern_TestMetaFactoryBase_tuple_ValueType_SharedFlag_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_ab9d(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestAtomicInvalidPacked".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestAtomicInvalidPacked".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 6957);
                 t_2.live()
             }), c"FunctionBodyDecoderTestAtomicInvalidPacked".as_ptr(), c"Array".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, tuple_ValueType_SharedFlag>>()) as *mut TestMetaFactory<Self, tuple_ValueType_SharedFlag>, TestMetaFactory::<Self, tuple_ValueType_SharedFlag>::internal_new_f086c()) as *mut TestMetaFactoryBase<tuple_ValueType_SharedFlag>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 6957);
                 t_5.live()
@@ -64864,7 +64874,7 @@ impl FunctionBodyDecoderTestAtomicRMWInvalid {
 }
 
 pub unsafe fn gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicRMWInvalid_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<tuple_ValueType_bool_SharedFlag>,
 ) {
     AlwaysFalse();
@@ -64874,7 +64884,7 @@ pub unsafe fn gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicRMWInvalid_Eva
 pub unsafe fn gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicRMWInvalid_EvalGenerator_(
     ret: *mut ParamGenerator<tuple_ValueType_bool_SharedFlag>,
 ) {
-    internal_CartesianProductHolder_9a64f::<ValueArray_fb8a, __tuple_impl_fff3>::internal_to_ParamGenerator_tuple_ValueType_bool_SharedFlag_ValueType_bool_SharedFlag_const_948_db9b8(ret, &Combine_a77a(&Values_f850(kWasmF32, kWasmF64, kWasmS128, kWasmI8, kWasmI16, IndependentHeapType::new_GenericKind(generic_kind::kExtern, kNullable, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)), IndependentHeapType::new_GenericKind(generic_kind::kEq, kNonNullable, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)), IndependentHeapType::new_GenericKind(generic_kind::kAny, kNullable, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)), IndependentHeapType::new_GenericKind(generic_kind::kFunc, kNullable, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)), IndependentHeapType::new_GenericKind(generic_kind::kNoCont, kNullable, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)), IndependentHeapType::new_GenericKind(generic_kind::kExn, kNullable, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)), IndependentHeapType::new_GenericKind(generic_kind::kI31, kNullable, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true))), Values_bool_bool(true, false), Values_bool_bool(true, false)));
+    <internal_CartesianProductHolder_9a64f<ValueArray_fb8a>>::internal_to_ParamGenerator_tuple_ValueType_bool_SharedFlag_ValueType_bool_SharedFlag_const_948_db9b8(ret, &Combine_a77a(&Values_f850(kWasmF32, kWasmF64, kWasmS128, kWasmI8, kWasmI16, IndependentHeapType::new_GenericKind(generic_kind::kExtern, kNullable, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)), IndependentHeapType::new_GenericKind(generic_kind::kEq, kNonNullable, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)), IndependentHeapType::new_GenericKind(generic_kind::kAny, kNullable, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)), IndependentHeapType::new_GenericKind(generic_kind::kFunc, kNullable, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)), IndependentHeapType::new_GenericKind(generic_kind::kNoCont, kNullable, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)), IndependentHeapType::new_GenericKind(generic_kind::kExn, kNullable, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true)), IndependentHeapType::new_GenericKind(generic_kind::kI31, kNullable, StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(true))), Values_bool_bool(true, false), Values_bool_bool(true, false)));
 }
 
 pub static gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicRMWInvalid_dummy_: rt::Global<i32> =
@@ -64882,21 +64892,21 @@ pub static gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicRMWInvalid_dummy_
 
 pub unsafe fn start_gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicRMWInvalid_dummy_() {
     *gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicRMWInvalid_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestAtomicRMWInvalid, tuple_ValueType_bool_SharedFlag>::AddTestSuiteInstantiation(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_4d6f(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestAtomicRMWInvalid".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestAtomicRMWInvalid".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }, {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 7001);
             t_2.live()
         }), {
-            string::ctor_0(t_4.p(), c"SharedAtomicsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), c"SharedAtomicsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_4.live()
         }, Some(gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicRMWInvalid_EvalGenerator_), Some(gtest_SharedAtomicsTestFunctionBodyDecoderTestAtomicRMWInvalid_EvalGenerateName_), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), 7001)
     };
@@ -64963,23 +64973,23 @@ impl FunctionBodyDecoderTestAtomicRMWInvalid_Struct_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestAtomicRMWInvalid, tuple_ValueType_bool_SharedFlag>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_tuple_ValueTy_a99f9(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_4d6f(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestAtomicRMWInvalid".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestAtomicRMWInvalid".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 7003);
                 t_2.live()
             }), c"FunctionBodyDecoderTestAtomicRMWInvalid".as_ptr(), c"Struct".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, tuple_ValueType_bool_SharedFlag>>()) as *mut TestMetaFactory<Self, tuple_ValueType_bool_SharedFlag>, TestMetaFactory::<Self, tuple_ValueType_bool_SharedFlag>::internal_new_8134f()) as *mut TestMetaFactoryBase<tuple_ValueType_bool_SharedFlag>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 7003);
                 t_5.live()
@@ -65144,23 +65154,23 @@ impl FunctionBodyDecoderTestAtomicRMWInvalid_Array_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<FunctionBodyDecoderTestAtomicRMWInvalid, tuple_ValueType_bool_SharedFlag>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_tuple_ValueTy_a99f9(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_4d6f(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"FunctionBodyDecoderTestAtomicRMWInvalid".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTestAtomicRMWInvalid".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 7058);
                 t_2.live()
             }), c"FunctionBodyDecoderTestAtomicRMWInvalid".as_ptr(), c"Array".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, tuple_ValueType_bool_SharedFlag>>()) as *mut TestMetaFactory<Self, tuple_ValueType_bool_SharedFlag>, TestMetaFactory::<Self, tuple_ValueType_bool_SharedFlag>::internal_new_33b4a()) as *mut TestMetaFactoryBase<tuple_ValueType_bool_SharedFlag>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 7058);
                 t_5.live()
@@ -65443,7 +65453,7 @@ impl FunctionBodyDecoderTest_MemoryOrder_Test {
             );
             rt::local!(gtest_trace_7158, ScopedTrace);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 ScopedTrace::ctor_string_ref(
                     gtest_trace_7158,
                     c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
@@ -65501,11 +65511,11 @@ pub static FunctionBodyDecoderTest_MemoryOrder_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FunctionBodyDecoderTest_MemoryOrder_Test_test_info_() {
     *FunctionBodyDecoderTest_MemoryOrder_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b41f);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MemoryOrder".as_ptr(),
@@ -65515,7 +65525,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_MemoryOrder_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -65632,11 +65642,11 @@ pub static FunctionBodyDecoderTest_Waitqueue_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_FunctionBodyDecoderTest_Waitqueue_Test_test_info_() {
     *FunctionBodyDecoderTest_Waitqueue_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_c375);
-            string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Waitqueue".as_ptr(),
@@ -65646,7 +65656,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Waitqueue_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -65695,7 +65705,7 @@ impl EmptyInterfaceBase_PublishTrackingInterface {
     #[inline]
     pub unsafe fn SimdLaneOp(
         this: *mut Self,
-        decoder: *mut WasmFullDecoder_c1a8,
+        decoder: *mut WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>,
         opcode: WasmOpcode,
         imm: *const SimdLaneImmediate,
         inputs: base_Vector_d161b<ValueBase_FullValidationTag>,
@@ -65717,7 +65727,7 @@ impl PublishTrackingInterface {
     #[inline]
     pub unsafe fn Publish(
         this: *mut Self,
-        decoder: *mut WasmFullDecoder_c1a8,
+        decoder: *mut WasmFullDecoder<Decoder_FullValidationTag, Self>,
         value: *const ValueBase_FullValidationTag,
     ) {
         (*this).publish_called = true;
@@ -65845,7 +65855,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -65858,7 +65868,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                             _of: std::marker::PhantomData,
                         },
                         7392,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -65887,7 +65897,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -65900,7 +65910,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                             _of: std::marker::PhantomData,
                         },
                         7393,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -65929,7 +65939,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -65942,7 +65952,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                             _of: std::marker::PhantomData,
                         },
                         7395,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -65971,7 +65981,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -65984,7 +65994,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                             _of: std::marker::PhantomData,
                         },
                         7396,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -66013,7 +66023,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -66026,7 +66036,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                             _of: std::marker::PhantomData,
                         },
                         7398,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -66056,7 +66066,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -66069,7 +66079,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                             _of: std::marker::PhantomData,
                         },
                         7401,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -66103,7 +66113,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -66116,7 +66126,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                             _of: std::marker::PhantomData,
                         },
                         7405,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -66150,7 +66160,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -66163,7 +66173,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                             _of: std::marker::PhantomData,
                         },
                         7407,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -66198,7 +66208,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -66211,7 +66221,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                             _of: std::marker::PhantomData,
                         },
                         7411,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -66245,7 +66255,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -66258,7 +66268,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                             _of: std::marker::PhantomData,
                         },
                         7413,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -66293,7 +66303,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -66306,7 +66316,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                             _of: std::marker::PhantomData,
                         },
                         7417,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_44.p(), &raw const gtest_are_.assertion_result, c"TestPublish(ValueType::Generic(GenericKind::kStruct, kNonNullable, SharedFlag{true}))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_44.live()
                         }),
@@ -66333,7 +66343,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -66346,7 +66356,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                             _of: std::marker::PhantomData,
                         },
                         7419,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_48.p(), &raw const gtest_are_.assertion_result, c"TestPublish(ValueType::Generic( GenericKind::kStruct, kNonNullable, SharedFlag{false}))".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_48.live()
                         }),
@@ -66374,7 +66384,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -66387,7 +66397,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                             _of: std::marker::PhantomData,
                         },
                         7423,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_52.p(), &raw const gtest_are_.assertion_result, c"TestPublish( ValueType::Generic(GenericKind::kArray, kNonNullable, SharedFlag{true}))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_52.live()
                         }),
@@ -66414,7 +66424,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_53, Message);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_56, basic_string<i8>);
                     rt::temp!(t_55, AssertHelper);
                     Message::ctor(t_53.p());
                     let a_54 = t_53.live() as *const Message;
@@ -66427,7 +66437,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                             _of: std::marker::PhantomData,
                         },
                         7425,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_56.p(), &raw const gtest_are_.assertion_result, c"TestPublish(ValueType::Generic(GenericKind::kArray, kNonNullable, SharedFlag{false}))".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_56.live()
                         }),
@@ -66455,7 +66465,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -66468,7 +66478,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                             _of: std::marker::PhantomData,
                         },
                         7429,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -66502,7 +66512,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_61, Message);
-                    rt::temp!(t_64, string);
+                    rt::temp!(t_64, basic_string<i8>);
                     rt::temp!(t_63, AssertHelper);
                     Message::ctor(t_61.p());
                     let a_62 = t_61.live() as *const Message;
@@ -66515,7 +66525,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                             _of: std::marker::PhantomData,
                         },
                         7431,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_64.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -66550,7 +66560,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_65, Message);
-                    rt::temp!(t_68, string);
+                    rt::temp!(t_68, basic_string<i8>);
                     rt::temp!(t_67, AssertHelper);
                     Message::ctor(t_65.p());
                     let a_66 = t_65.live() as *const Message;
@@ -66563,7 +66573,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                             _of: std::marker::PhantomData,
                         },
                         7435,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_68.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -66597,7 +66607,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_69, Message);
-                    rt::temp!(t_72, string);
+                    rt::temp!(t_72, basic_string<i8>);
                     rt::temp!(t_71, AssertHelper);
                     Message::ctor(t_69.p());
                     let a_70 = t_69.live() as *const Message;
@@ -66610,7 +66620,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                             _of: std::marker::PhantomData,
                         },
                         7437,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_72.p(), &raw const gtest_are_.assertion_result, c"TestPublish( ValueType::Generic(GenericKind::kNone, kNonNullable, SharedFlag{false}))".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_72.live()
                         }),
@@ -66638,7 +66648,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_73, Message);
-                    rt::temp!(t_76, string);
+                    rt::temp!(t_76, basic_string<i8>);
                     rt::temp!(t_75, AssertHelper);
                     Message::ctor(t_73.p());
                     let a_74 = t_73.live() as *const Message;
@@ -66651,7 +66661,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                             _of: std::marker::PhantomData,
                         },
                         7441,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_76.p(), &raw const gtest_are_.assertion_result, c"TestPublish(ValueType::Generic(GenericKind::kExtern, kNonNullable, SharedFlag{true}))".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_76.live()
                         }),
@@ -66678,7 +66688,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_77, Message);
-                    rt::temp!(t_80, string);
+                    rt::temp!(t_80, basic_string<i8>);
                     rt::temp!(t_79, AssertHelper);
                     Message::ctor(t_77.p());
                     let a_78 = t_77.live() as *const Message;
@@ -66691,7 +66701,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                             _of: std::marker::PhantomData,
                         },
                         7443,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_80.p(), &raw const gtest_are_.assertion_result, c"TestPublish(ValueType::Generic( GenericKind::kExtern, kNonNullable, SharedFlag{false}))".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_80.live()
                         }),
@@ -66724,7 +66734,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_81, Message);
-                    rt::temp!(t_84, string);
+                    rt::temp!(t_84, basic_string<i8>);
                     rt::temp!(t_83, AssertHelper);
                     Message::ctor(t_81.p());
                     let a_82 = t_81.live() as *const Message;
@@ -66737,7 +66747,7 @@ impl FunctionBodyDecoderTest_Publish_Test {
                             _of: std::marker::PhantomData,
                         },
                         7448,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_84.p(), &raw const gtest_are_.assertion_result, c"ExpectPublish(sigs.v_v(), {kExprUnreachable, kAtomicPrefix, static_cast<uint8_t>(kExprPublish), kExprDrop})".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_84.live()
                         }),
@@ -66753,11 +66763,11 @@ pub static FunctionBodyDecoderTest_Publish_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_FunctionBodyDecoderTest_Publish_Test_test_info_() {
     *FunctionBodyDecoderTest_Publish_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3b85_53b85);
-        string::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FunctionBodyDecoderTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Publish".as_ptr(),
@@ -66767,7 +66777,7 @@ pub unsafe fn start_FunctionBodyDecoderTest_Publish_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/function-body-decoder-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -66820,19 +66830,10 @@ impl FunctionBodyDecoderTest_Publish_Test_TestBody_Lambda_7360 {
         let code = FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::wasm_PrepareBytecode_Vector_const_u8_AppendEnd_a8558((*this).this_ as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, FunctionBodyDecoderTestBase::<WithDefaultPlatformMixin<Test>>::CodeToVector_initializer_list_const_u8_ref((*this).this_ as *mut FunctionBodyDecoderTestBase<WithDefaultPlatformMixin<Test>>, raw_code), kAppendEnd);
         let body = FunctionBody::new(sig, 0, code.begin(), code.end());
         let mut detected_features = WasmDetectedFeatures::new();
-        rt::local!(decoder, WasmFullDecoder_c1a8);
-        WasmFullDecoder_c1a8::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_cda61(
-            decoder,
-            WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
-                (*this).this_ as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
-            ),
-            (*(*this).this_).base.module,
-            (*(*this).this_).base.enabled_features_,
-            &raw mut detected_features,
-            &raw const body,
-        );
+        rt::local!(decoder, WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>);
+        <WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_cda61(decoder, WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone((*this).this_ as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>), (*(*this).this_).base.module, (*(*this).this_).base.enabled_features_, &raw mut detected_features, &raw const body);
         let _decoder = rt::guard(decoder);
-        WasmFullDecoder_c1a8::wasm_Decode_92239(decoder);
+        <WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::wasm_Decode_92239(decoder);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Decoder::ok(decoder as *const Decoder)),
@@ -66842,7 +66843,7 @@ impl FunctionBodyDecoderTest_Publish_Test_TestBody_Lambda_7360 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -66855,7 +66856,7 @@ impl FunctionBodyDecoderTest_Publish_Test_TestBody_Lambda_7360 {
                             _of: std::marker::PhantomData,
                         },
                         7370,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -66870,7 +66871,7 @@ impl FunctionBodyDecoderTest_Publish_Test_TestBody_Lambda_7360 {
                 }
             }
         }
-        (*WasmFullDecoder_c1a8::interface(decoder)).publish_called
+        (*<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::interface(decoder)).publish_called
     }
 }
 

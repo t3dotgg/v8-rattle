@@ -17,7 +17,7 @@ use crate::lib::__memory::unique_ptr::unique_ptr_array_PersistentNode_256;
 use crate::lib::__vector::vector::vector_c341;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::source_location::{__Cr_source_location___impl_value_238e8, source_location};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::copies::lib::__algorithm::remove_if::remove_if_6f48;
 use crate::src::copies::lib::__memory::unique_ptr::make_unique_array_PersistentNode_256_0;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase_vtable;
@@ -91,11 +91,11 @@ impl PersistentRegionBase {
         let _node_slots = rt::guard(&raw mut node_slots);
         if node_slots.get().is_null() {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 FatalOutOfMemoryHandler::call(
                     (*this).oom_handler_,
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_1.p(),
                             c"Oilpan: PersistentRegionBase::RefillFreeList()".as_ptr(),
                             rt::zeroed!(allocator<i8>),

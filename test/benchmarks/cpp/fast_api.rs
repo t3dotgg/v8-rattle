@@ -25,7 +25,7 @@ use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Signature, T
 use crate::include::v8_value::Value;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::unique_ptr_Benchmark;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::test_::benchmarks::cpp::benchmark_utils::BenchmarkWithIsolate;
 use crate::test_::benchmarks::cpp::copies::lib::__memory::unique_ptr::{
     make_unique_001e, make_unique_276c, make_unique_49cc, make_unique_4f48, make_unique_5121,
@@ -431,8 +431,12 @@ impl FastApiBenchmark_FastCallToEmptyCallback_Benchmark {
         *(this as *mut *const rt::Table) =
             &raw const FastApiBenchmark_FastCallToEmptyCallback_Benchmark_VTABLE.0.0.slots as *const rt::Table;
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"FastApiBenchmark/FastCallToEmptyCallback".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
+                t_1.p(),
+                c"FastApiBenchmark/FastCallToEmptyCallback".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             Benchmark::SetName(this as *mut Benchmark, t_1.live());
         }
     }
@@ -518,8 +522,8 @@ impl FastApiBenchmark_RegularCallToEmptyCallback_Benchmark {
         *(this as *mut *const rt::Table) =
             &raw const FastApiBenchmark_RegularCallToEmptyCallback_Benchmark_VTABLE.0.0.slots as *const rt::Table;
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 c"FastApiBenchmark/RegularCallToEmptyCallback".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -609,8 +613,12 @@ impl FastApiBenchmark_FastOneByteString_Benchmark {
         *(this as *mut *const rt::Table) =
             &raw const FastApiBenchmark_FastOneByteString_Benchmark_VTABLE.0.0.slots as *const rt::Table;
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"FastApiBenchmark/FastOneByteString".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
+                t_1.p(),
+                c"FastApiBenchmark/FastOneByteString".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             Benchmark::SetName(this as *mut Benchmark, t_1.live());
         }
     }
@@ -696,8 +704,12 @@ impl FastApiBenchmark_FastStringValueView_Benchmark {
         *(this as *mut *const rt::Table) =
             &raw const FastApiBenchmark_FastStringValueView_Benchmark_VTABLE.0.0.slots as *const rt::Table;
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"FastApiBenchmark/FastStringValueView".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
+                t_1.p(),
+                c"FastApiBenchmark/FastStringValueView".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             Benchmark::SetName(this as *mut Benchmark, t_1.live());
         }
     }
@@ -783,8 +795,8 @@ impl FastApiBenchmark_RegularString_Benchmark {
         *(this as *mut *const rt::Table) =
             &raw const FastApiBenchmark_RegularString_Benchmark_VTABLE.0.0.slots as *const rt::Table;
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"FastApiBenchmark/RegularString".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FastApiBenchmark/RegularString".as_ptr(), rt::zeroed!(allocator<i8>));
             Benchmark::SetName(this as *mut Benchmark, t_1.live());
         }
     }

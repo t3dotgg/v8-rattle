@@ -23,9 +23,7 @@ use crate::src::objects::fixed_primitive_array::{ByteArray, FixedDoubleArray};
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::pod_array::{PodArray, PodArrayBase};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{
-    Tagged_HeapObject, Tagged_Object, Tagged_Union_Undefined_FixedDoubleArray, internal_Tagged_c3d49,
-};
+use crate::src::objects::tagged::{Tagged_Object, Tagged_Union_Undefined_FixedDoubleArray, internal_Tagged_c3d49};
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::roots::roots::ReadOnlyRoots;
 
@@ -40,7 +38,7 @@ impl MathRandom {
         );
         Context::set_math_random_state(
             native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_c3d49::<ByteArray, Tagged_HeapObject>::internal_new_T_768_2b277::<PodArray<MathRandom_State>>(
+            <internal_Tagged_c3d49<ByteArray>>::internal_new_T_768_2b277::<PodArray<MathRandom_State>>(
                 pod.internal_op_deref_const_6bcd5(),
             ),
         );
@@ -73,7 +71,7 @@ impl MathRandom {
         }
     }
 
-    pub unsafe fn ResetContext(native_context: internal_Tagged_c3d49<Context, Tagged_HeapObject>) {
+    pub unsafe fn ResetContext(native_context: internal_Tagged_c3d49<Context>) {
         Context::set_math_random_index(native_context.op_arrow(), Smi::zero());
         let state = MathRandom_State { s0: 0, s1: 0 };
         PodArrayBase::<MathRandom_State, ByteArray>::internal_set_u32_T_1f921(

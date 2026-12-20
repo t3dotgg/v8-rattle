@@ -17,7 +17,7 @@ use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base
 use crate::lib::__utility::pair::{__Cr_get_T_598_adfe9, __Cr_get_T_598_ee0ff, pair};
 use crate::src::base::functional::function_ref::base_FunctionRef_fn_a95f1;
 use crate::src::base::logging::{V8_Fatal, base_CmpNEImpl_T_T_425_a9825};
-use crate::src::base::threaded_list::{ThreadedListBase_Phi_EmptyBase, ThreadedListBase_Phi_EmptyBase_Iterator_};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::base::vector::base_Vector_02473;
 use crate::src::compiler::heap_refs::{JSFunctionRef, OptionalRef};
 use crate::src::copies::lib::tuple::{
@@ -2757,15 +2757,15 @@ impl MaglevLoopPeeler {
         ) {
             if !BasicBlock::is_loop(block) && BasicBlock::has_phi(block) {
                 let range_2 = BasicBlock::phis(block);
-                let mut begin_2 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_2);
-                let end_2 = ThreadedListBase_Phi_EmptyBase::end(range_2);
+                let mut begin_2 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_2);
+                let end_2 = <ThreadedListBase<Phi>>::end(range_2);
                 while !begin_2.op_eq(end_2) {
-                    let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_2);
+                    let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_2);
                     raw_hash_set_80a2::container_internal_insert_Phi_ptr_0_Phi_ptr_ref_3121_ed8a0(
                         &raw mut (*loop_).body_values.base.base,
                         &raw const phi,
                     );
-                    ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_2);
+                    <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_2);
                 }
             }
             let range_3 = BasicBlock::nodes(block);
@@ -3245,13 +3245,13 @@ impl MaglevLoopPeeler {
         // Header phis resolve to their pre-header input.
         if BasicBlock::has_phi(MaglevLoopPeeler_LoopInfo::header((*ctx).loop_)) {
             let range_1 = BasicBlock::phis(MaglevLoopPeeler_LoopInfo::header((*ctx).loop_));
-            let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
-            let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
+            let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
+            let end_1 = <ThreadedListBase<Phi>>::end(range_1);
             while !begin_1.op_eq(end_1) {
-                let mut phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+                let mut phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
                 *raw_hash_map_d3fc::op_index_Phi_ptr_ref_8bae(&raw mut (*ctx).value_map.base.base, &raw mut phi) =
                     Phi::forward_edge(phi);
-                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
             }
         }
         // Allocate one cloned block per body block, in RPO order.
@@ -3319,10 +3319,10 @@ impl MaglevLoopPeeler {
             // Clone phis at internal merge blocks.
             if block != MaglevLoopPeeler_LoopInfo::header((*ctx).loop_) && BasicBlock::has_phi(block) {
                 let range_4 = BasicBlock::phis(block);
-                let mut begin_4 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_4);
-                let end_4 = ThreadedListBase_Phi_EmptyBase::end(range_4);
+                let mut begin_4 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_4);
+                let end_4 = <ThreadedListBase<Phi>>::end(range_4);
                 while !begin_4.op_eq(end_4) {
-                    let mut phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_4);
+                    let mut phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_4);
                     let input_count = NodeBase::input_count(&raw const (*phi).base.base);
                     let clone_phi = NodeBase::maglev_New_Zone_ptr_usize_MergePointInterpreterFrameState__57a71(
                         Self::zone(this),
@@ -3338,14 +3338,14 @@ impl MaglevLoopPeeler {
                             Remap(&raw const (*ctx).value_map, NodeBase::input(&raw mut (*phi).base.base, i).node()),
                         );
                     }
-                    ThreadedListBase_Phi_EmptyBase::Add(
+                    <ThreadedListBase<Phi>>::Add(
                         MergePointInterpreterFrameState::phis(BasicBlock::state(dst_block)),
                         clone_phi,
                     );
                     *raw_hash_map_d3fc::op_index_Phi_ptr_ref_8bae(&raw mut (*ctx).value_map.base.base, &raw mut phi) =
                         clone_phi as *mut ValueNode;
                     RegisterClonedNode((*this).graph_, &raw mut (*clone_phi).base.base, &raw const (*phi).base.base);
-                    ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_4);
+                    <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_4);
                 }
             }
             ZoneVector::<*mut Node>::internal_reserve_usize_5e1d3(
@@ -3528,10 +3528,10 @@ impl MaglevLoopPeeler {
         (*ctx).pem_pred_id = if BasicBlock::has_state((*ctx).exit_target) { pem_pred_id } else { 0 };
         if BasicBlock::has_phi(MaglevLoopPeeler_LoopInfo::header((*ctx).loop_)) {
             let range_1 = BasicBlock::phis(MaglevLoopPeeler_LoopInfo::header((*ctx).loop_));
-            let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
-            let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
+            let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
+            let end_1 = <ThreadedListBase<Phi>>::end(range_1);
             while !begin_1.op_eq(end_1) {
-                let mut phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+                let mut phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
                 // The peeled-path value of a header phi is its pre-header input — exactly
                 // what CloneBodySubgraph seeds into value_map for the header phis.
                 let pem_phi = NodeBase::maglev_New_Zone_ptr_usize_MergePointInterpreterFrameState__57a71(
@@ -3549,13 +3549,13 @@ impl MaglevLoopPeeler {
                         phi as *mut ValueNode,
                     );
                 }
-                ThreadedListBase_Phi_EmptyBase::Add(MergePointInterpreterFrameState::phis(pem_state), pem_phi);
+                <ThreadedListBase<Phi>>::Add(MergePointInterpreterFrameState::phis(pem_state), pem_phi);
                 RegisterIfLabelled((*this).graph_, &raw mut (*pem_phi).base.base);
                 *raw_hash_map_9039::op_index_Phi_ptr_ref_0490(
                     &raw mut (*ctx).header_phi_to_pem_phi.base.base,
                     &raw mut phi,
                 ) = pem_phi;
-                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
             }
         }
     }
@@ -4375,7 +4375,7 @@ impl MaglevLoopPeeler {
         }
         // Every header phi is being replaced, so drop them all at once rather than
         // removing each one individually (which would be O(n^2)).
-        ThreadedListBase_Phi_EmptyBase::Clear(MergePointInterpreterFrameState::phis(BasicBlock::state(
+        <ThreadedListBase<Phi>>::Clear(MergePointInterpreterFrameState::phis(BasicBlock::state(
             MaglevLoopPeeler_LoopInfo::header((*ctx).loop_),
         )));
         // Finalize each rewire: redirect the PEM phi, turn the old header phi into

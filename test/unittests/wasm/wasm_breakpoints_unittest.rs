@@ -23,7 +23,7 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::array::{__Cr_array_389e5, __Cr_array_b7f31};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::enum_set::EnumSet;
 use crate::src::base::logging::{
@@ -705,8 +705,8 @@ pub unsafe fn wasmVec(ret: *mut vector_WasmValue) {
         __Cr_array_389e5::<WasmValue, 20> { __elems_: [__empty { _empty: 0 }; 20], _of: std::marker::PhantomData };
     vector_WasmValue::__Cr_ctor_T_T_211_53e97(
         ret,
-        __Cr_array_389e5::<WasmValue, 20>::begin(&raw mut arr),
-        __Cr_array_389e5::<WasmValue, 20>::end(&raw mut arr),
+        <__Cr_array_389e5<WasmValue>>::begin(&raw mut arr),
+        <__Cr_array_389e5<WasmValue>>::end(&raw mut arr),
     );
 }
 
@@ -1025,11 +1025,11 @@ pub static WasmBreakpointsTest_RunWasmLiftoff_WasmCollectPossibleBreakpoints_Tes
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmCollectPossibleBreakpoints_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmLiftoff_WasmCollectPossibleBreakpoints_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c6c5);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_WasmCollectPossibleBreakpoints".as_ptr(),
@@ -1039,7 +1039,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmCollectPossibleBreakp
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1130,11 +1130,11 @@ pub static WasmBreakpointsTest_RunWasmTurbofan_WasmCollectPossibleBreakpoints_Te
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmCollectPossibleBreakpoints_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmTurbofan_WasmCollectPossibleBreakpoints_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9249);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_WasmCollectPossibleBreakpoints".as_ptr(),
@@ -1144,7 +1144,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmCollectPossibleBreak
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1293,11 +1293,11 @@ pub static WasmBreakpointsTest_RunWasmLiftoff_WasmSimpleBreak_Test_test_info_: r
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmSimpleBreak_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmLiftoff_WasmSimpleBreak_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5c13);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_WasmSimpleBreak".as_ptr(),
@@ -1307,7 +1307,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmSimpleBreak_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1395,11 +1395,11 @@ pub static WasmBreakpointsTest_RunWasmTurbofan_WasmSimpleBreak_Test_test_info_: 
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmSimpleBreak_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmTurbofan_WasmSimpleBreak_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aabc);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_WasmSimpleBreak".as_ptr(),
@@ -1409,7 +1409,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmSimpleBreak_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1555,11 +1555,11 @@ pub static WasmBreakpointsTest_RunWasmLiftoff_WasmNonBreakablePosition_Test_test
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmNonBreakablePosition_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmLiftoff_WasmNonBreakablePosition_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b3f1);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_WasmNonBreakablePosition".as_ptr(),
@@ -1569,7 +1569,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmNonBreakablePosition_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1660,11 +1660,11 @@ pub static WasmBreakpointsTest_RunWasmTurbofan_WasmNonBreakablePosition_Test_tes
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmNonBreakablePosition_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmTurbofan_WasmNonBreakablePosition_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4bd0);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_WasmNonBreakablePosition".as_ptr(),
@@ -1674,7 +1674,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmNonBreakablePosition
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1829,11 +1829,11 @@ pub static WasmBreakpointsTest_RunWasmLiftoff_WasmSimpleStepping_Test_test_info_
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmSimpleStepping_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmLiftoff_WasmSimpleStepping_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4b89);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_WasmSimpleStepping".as_ptr(),
@@ -1843,7 +1843,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmSimpleStepping_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1933,11 +1933,11 @@ pub static WasmBreakpointsTest_RunWasmTurbofan_WasmSimpleStepping_Test_test_info
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmSimpleStepping_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmTurbofan_WasmSimpleStepping_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1668);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_WasmSimpleStepping".as_ptr(),
@@ -1947,7 +1947,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmSimpleStepping_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2138,11 +2138,11 @@ pub static WasmBreakpointsTest_RunWasmLiftoff_WasmStepInAndOut_Test_test_info_: 
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmStepInAndOut_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmLiftoff_WasmStepInAndOut_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8021);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_WasmStepInAndOut".as_ptr(),
@@ -2152,7 +2152,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmStepInAndOut_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2240,11 +2240,11 @@ pub static WasmBreakpointsTest_RunWasmTurbofan_WasmStepInAndOut_Test_test_info_:
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmStepInAndOut_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmTurbofan_WasmStepInAndOut_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f7d0);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_WasmStepInAndOut".as_ptr(),
@@ -2254,7 +2254,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmStepInAndOut_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2481,11 +2481,11 @@ pub static WasmBreakpointsTest_RunWasmLiftoff_WasmGetLocalsAndStack_Test_test_in
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmGetLocalsAndStack_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmLiftoff_WasmGetLocalsAndStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2a73);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_WasmGetLocalsAndStack".as_ptr(),
@@ -2495,7 +2495,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmGetLocalsAndStack_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2586,11 +2586,11 @@ pub static WasmBreakpointsTest_RunWasmTurbofan_WasmGetLocalsAndStack_Test_test_i
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmGetLocalsAndStack_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmTurbofan_WasmGetLocalsAndStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e55d);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_WasmGetLocalsAndStack".as_ptr(),
@@ -2600,7 +2600,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmGetLocalsAndStack_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2777,11 +2777,11 @@ pub static WasmBreakpointsTest_RunWasmLiftoff_WasmRemoveBreakPoint_Test_test_inf
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmRemoveBreakPoint_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmLiftoff_WasmRemoveBreakPoint_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6767);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_WasmRemoveBreakPoint".as_ptr(),
@@ -2791,7 +2791,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmRemoveBreakPoint_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2882,11 +2882,11 @@ pub static WasmBreakpointsTest_RunWasmTurbofan_WasmRemoveBreakPoint_Test_test_in
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmRemoveBreakPoint_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmTurbofan_WasmRemoveBreakPoint_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f87f);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_WasmRemoveBreakPoint".as_ptr(),
@@ -2896,7 +2896,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmRemoveBreakPoint_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3085,11 +3085,11 @@ pub static WasmBreakpointsTest_RunWasmLiftoff_WasmRemoveLastBreakPoint_Test_test
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmRemoveLastBreakPoint_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmLiftoff_WasmRemoveLastBreakPoint_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6f59_16f59);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_WasmRemoveLastBreakPoint".as_ptr(),
@@ -3099,7 +3099,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmRemoveLastBreakPoint_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3190,11 +3190,11 @@ pub static WasmBreakpointsTest_RunWasmTurbofan_WasmRemoveLastBreakPoint_Test_tes
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmRemoveLastBreakPoint_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmTurbofan_WasmRemoveLastBreakPoint_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_87d9);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_WasmRemoveLastBreakPoint".as_ptr(),
@@ -3204,7 +3204,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmRemoveLastBreakPoint
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3391,11 +3391,11 @@ pub static WasmBreakpointsTest_RunWasmLiftoff_WasmRemoveAllBreakPoint_Test_test_
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmRemoveAllBreakPoint_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmLiftoff_WasmRemoveAllBreakPoint_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7035);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_WasmRemoveAllBreakPoint".as_ptr(),
@@ -3405,7 +3405,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmRemoveAllBreakPoint_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3496,11 +3496,11 @@ pub static WasmBreakpointsTest_RunWasmTurbofan_WasmRemoveAllBreakPoint_Test_test
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmRemoveAllBreakPoint_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmTurbofan_WasmRemoveAllBreakPoint_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f4cb);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_WasmRemoveAllBreakPoint".as_ptr(),
@@ -3510,7 +3510,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmRemoveAllBreakPoint_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3704,11 +3704,11 @@ pub static WasmBreakpointsTest_RunWasmLiftoff_WasmBreakInPostMVP_Test_test_info_
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmBreakInPostMVP_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmLiftoff_WasmBreakInPostMVP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f835);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_WasmBreakInPostMVP".as_ptr(),
@@ -3718,7 +3718,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmBreakInPostMVP_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3808,11 +3808,11 @@ pub static WasmBreakpointsTest_RunWasmTurbofan_WasmBreakInPostMVP_Test_test_info
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmBreakInPostMVP_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmTurbofan_WasmBreakInPostMVP_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e412_de412);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_WasmBreakInPostMVP".as_ptr(),
@@ -3822,7 +3822,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmBreakInPostMVP_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3933,11 +3933,11 @@ pub static WasmBreakpointsTest_RunWasmLiftoff_Regress10889_Test_test_info_: rt::
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_Regress10889_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmLiftoff_Regress10889_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f0ca);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_Regress10889".as_ptr(),
@@ -3947,7 +3947,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_Regress10889_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4035,11 +4035,11 @@ pub static WasmBreakpointsTest_RunWasmTurbofan_Regress10889_Test_test_info_: rt:
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_Regress10889_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmTurbofan_Regress10889_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_26f9);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_Regress10889".as_ptr(),
@@ -4049,7 +4049,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_Regress10889_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4299,11 +4299,11 @@ pub static WasmBreakpointsTest_RunWasmLiftoff_WasmBreakpointMultipleScripts_Test
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmBreakpointMultipleScripts_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmLiftoff_WasmBreakpointMultipleScripts_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eb23);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_WasmBreakpointMultipleScripts".as_ptr(),
@@ -4313,7 +4313,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmBreakpointMultipleScr
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4404,11 +4404,11 @@ pub static WasmBreakpointsTest_RunWasmTurbofan_WasmBreakpointMultipleScripts_Tes
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmBreakpointMultipleScripts_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmTurbofan_WasmBreakpointMultipleScripts_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a175);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_WasmBreakpointMultipleScripts".as_ptr(),
@@ -4418,7 +4418,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmBreakpointMultipleSc
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4757,11 +4757,11 @@ pub static WasmBreakpointsTest_RunWasmLiftoff_WasmSteppingWithSkipListHitsBreakp
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmSteppingWithSkipListHitsBreakpoint_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmLiftoff_WasmSteppingWithSkipListHitsBreakpoint_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_266e);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_WasmSteppingWithSkipListHitsBreakpoint".as_ptr(),
@@ -4771,7 +4771,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmLiftoff_WasmSteppingWithSkipListH
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4865,11 +4865,11 @@ pub static WasmBreakpointsTest_RunWasmTurbofan_WasmSteppingWithSkipListHitsBreak
 
 pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmSteppingWithSkipListHitsBreakpoint_Test_test_info_() {
     *WasmBreakpointsTest_RunWasmTurbofan_WasmSteppingWithSkipListHitsBreakpoint_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8f9f_48f9f);
-        string::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmBreakpointsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_WasmSteppingWithSkipListHitsBreakpoint".as_ptr(),
@@ -4879,7 +4879,7 @@ pub unsafe fn start_WasmBreakpointsTest_RunWasmTurbofan_WasmSteppingWithSkipList
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-breakpoints-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

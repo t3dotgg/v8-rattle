@@ -18,7 +18,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::codegen::cpu_features::CpuFeatures;
 use crate::src::codegen::signature::Signature;
@@ -120,11 +120,11 @@ pub static RunWasmSimdLiftoffTest_S128Local_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunWasmSimdLiftoffTest_S128Local_Test_test_info_() {
     *RunWasmSimdLiftoffTest_S128Local_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ae48);
-        string::ctor_0(t_1.p(), c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"S128Local".as_ptr(),
@@ -134,7 +134,7 @@ pub unsafe fn start_RunWasmSimdLiftoffTest_S128Local_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -270,11 +270,11 @@ pub static RunWasmSimdLiftoffTest_S128Global_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_RunWasmSimdLiftoffTest_S128Global_Test_test_info_() {
     *RunWasmSimdLiftoffTest_S128Global_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_64af);
-            string::ctor_0(t_1.p(), c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"S128Global".as_ptr(),
@@ -284,7 +284,7 @@ pub unsafe fn start_RunWasmSimdLiftoffTest_S128Global_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -406,11 +406,11 @@ pub static RunWasmSimdLiftoffTest_S128Param_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunWasmSimdLiftoffTest_S128Param_Test_test_info_() {
     *RunWasmSimdLiftoffTest_S128Param_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_90ff);
-        string::ctor_0(t_1.p(), c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"S128Param".as_ptr(),
@@ -420,7 +420,7 @@ pub unsafe fn start_RunWasmSimdLiftoffTest_S128Param_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -544,11 +544,11 @@ pub static RunWasmSimdLiftoffTest_S128Return_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_RunWasmSimdLiftoffTest_S128Return_Test_test_info_() {
     *RunWasmSimdLiftoffTest_S128Return_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_e083);
-            string::ctor_0(t_1.p(), c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"S128Return".as_ptr(),
@@ -558,7 +558,7 @@ pub unsafe fn start_RunWasmSimdLiftoffTest_S128Return_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -703,11 +703,11 @@ pub static RunWasmSimdLiftoffTest_REGRESS_1088273_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_RunWasmSimdLiftoffTest_REGRESS_1088273_Test_test_info_() {
     *RunWasmSimdLiftoffTest_REGRESS_1088273_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b565);
-        string::ctor_0(t_1.p(), c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"REGRESS_1088273".as_ptr(),
@@ -717,7 +717,7 @@ pub unsafe fn start_RunWasmSimdLiftoffTest_REGRESS_1088273_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -914,11 +914,11 @@ pub static RunWasmSimdLiftoffTest_I8x16Shuffle_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_RunWasmSimdLiftoffTest_I8x16Shuffle_Test_test_info_() {
     *RunWasmSimdLiftoffTest_I8x16Shuffle_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_3641_f3641);
-            string::ctor_0(t_1.p(), c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"I8x16Shuffle".as_ptr(),
@@ -928,7 +928,7 @@ pub unsafe fn start_RunWasmSimdLiftoffTest_I8x16Shuffle_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1102,11 +1102,11 @@ pub static RunWasmSimdLiftoffTest_I8x16Shuffle_SingleOperand_Test_test_info_: rt
 
 pub unsafe fn start_RunWasmSimdLiftoffTest_I8x16Shuffle_SingleOperand_Test_test_info_() {
     *RunWasmSimdLiftoffTest_I8x16Shuffle_SingleOperand_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d44c);
-        string::ctor_0(t_1.p(), c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"I8x16Shuffle_SingleOperand".as_ptr(),
@@ -1116,7 +1116,7 @@ pub unsafe fn start_RunWasmSimdLiftoffTest_I8x16Shuffle_SingleOperand_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1310,11 +1310,11 @@ pub static RunWasmSimdLiftoffTest_FillStackSlotsWithZero_CheckStartOffset_Test_t
 
 pub unsafe fn start_RunWasmSimdLiftoffTest_FillStackSlotsWithZero_CheckStartOffset_Test_test_info_() {
     *RunWasmSimdLiftoffTest_FillStackSlotsWithZero_CheckStartOffset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e448);
-        string::ctor_0(t_1.p(), c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmSimdLiftoffTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FillStackSlotsWithZero_CheckStartOffset".as_ptr(),
@@ -1324,7 +1324,7 @@ pub unsafe fn start_RunWasmSimdLiftoffTest_FillStackSlotsWithZero_CheckStartOffs
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-simd-liftoff-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

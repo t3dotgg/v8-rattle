@@ -10,7 +10,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_b587, unique_ptr_ece1, unique_ptr_fe76,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::codegen::machine_type::{MachineType, machine_representation};
 use crate::src::common::globals::branch_hint;
@@ -27,7 +27,7 @@ use crate::src::compiler::turbofan_graph::TFGraph;
 use crate::src::compiler::write_barrier_kind::kNoWriteBarrier;
 use crate::test_::unittests::compiler::graph_unittest::GraphTest;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_NodeMatcherTest;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithZoneMixin};
+use crate::test_::unittests::test_utils::TestWithNativeContextAndZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -82,7 +82,7 @@ impl NodeMatcherTest {
         *(this as *mut *const rt::Table) = &raw const NodeMatcherTest_VTABLE.0.0.slots as *const rt::Table;
         MachineOperatorBuilder::ctor(
             &raw mut (*this).machine_,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             MachineType::PointerRepresentation(),
             MachineOperatorBuilder::kNoFlags,
             MachineOperatorBuilder_AlignmentRequirements::FullUnalignedAccessSupport(),
@@ -123,7 +123,7 @@ pub unsafe fn CheckBaseWithIndexAndDisplacement<
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -136,7 +136,7 @@ pub unsafe fn CheckBaseWithIndexAndDisplacement<
                         _of: std::marker::PhantomData,
                     },
                     35,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -392,7 +392,7 @@ impl NodeMatcherTest_ScaledWithOffset32Matcher_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -405,7 +405,7 @@ impl NodeMatcherTest_ScaledWithOffset32Matcher_Test {
                             _of: std::marker::PhantomData,
                         },
                         146,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3838,11 +3838,11 @@ pub static NodeMatcherTest_ScaledWithOffset32Matcher_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_NodeMatcherTest_ScaledWithOffset32Matcher_Test_test_info_() {
     *NodeMatcherTest_ScaledWithOffset32Matcher_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ece1);
-        string::ctor_0(t_1.p(), c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ScaledWithOffset32Matcher".as_ptr(),
@@ -3852,7 +3852,7 @@ pub unsafe fn start_NodeMatcherTest_ScaledWithOffset32Matcher_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4015,7 +4015,7 @@ impl NodeMatcherTest_ScaledWithOffset64Matcher_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4028,7 +4028,7 @@ impl NodeMatcherTest_ScaledWithOffset64Matcher_Test {
                             _of: std::marker::PhantomData,
                         },
                         1097,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7571,11 +7571,11 @@ pub static NodeMatcherTest_ScaledWithOffset64Matcher_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_NodeMatcherTest_ScaledWithOffset64Matcher_Test_test_info_() {
     *NodeMatcherTest_ScaledWithOffset64Matcher_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b587);
-        string::ctor_0(t_1.p(), c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ScaledWithOffset64Matcher".as_ptr(),
@@ -7585,7 +7585,7 @@ pub unsafe fn start_NodeMatcherTest_ScaledWithOffset64Matcher_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7700,7 +7700,7 @@ impl NodeMatcherTest_BranchMatcher_match_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -7713,7 +7713,7 @@ impl NodeMatcherTest_BranchMatcher_match_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2021,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -7842,7 +7842,7 @@ impl NodeMatcherTest_BranchMatcher_match_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_14, Message);
-                        rt::temp!(t_17, string);
+                        rt::temp!(t_17, basic_string<i8>);
                         rt::temp!(t_16, AssertHelper);
                         Message::ctor(t_14.p());
                         let a_15 = t_14.live() as *const Message;
@@ -7855,7 +7855,7 @@ impl NodeMatcherTest_BranchMatcher_match_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2032,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_17.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -7989,7 +7989,7 @@ impl NodeMatcherTest_BranchMatcher_match_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_27, Message);
-                        rt::temp!(t_30, string);
+                        rt::temp!(t_30, basic_string<i8>);
                         rt::temp!(t_29, AssertHelper);
                         Message::ctor(t_27.p());
                         let a_28 = t_27.live() as *const Message;
@@ -8002,7 +8002,7 @@ impl NodeMatcherTest_BranchMatcher_match_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2044,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_30.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8107,11 +8107,11 @@ pub static NodeMatcherTest_BranchMatcher_match_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_NodeMatcherTest_BranchMatcher_match_Test_test_info_() {
     *NodeMatcherTest_BranchMatcher_match_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_ac74_8ac74);
-            string::ctor_0(t_1.p(), c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"BranchMatcher_match".as_ptr(),
@@ -8121,7 +8121,7 @@ pub unsafe fn start_NodeMatcherTest_BranchMatcher_match_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -8231,7 +8231,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -8244,7 +8244,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2060,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8287,7 +8287,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -8300,7 +8300,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2068,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8328,7 +8328,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_9, Message);
-                        rt::temp!(t_12, string);
+                        rt::temp!(t_12, basic_string<i8>);
                         rt::temp!(t_11, AssertHelper);
                         Message::ctor(t_9.p());
                         let a_10 = t_9.live() as *const Message;
@@ -8341,7 +8341,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2074,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_12.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8390,7 +8390,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -8403,7 +8403,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
                             _of: std::marker::PhantomData,
                         },
                         2081,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8431,7 +8431,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
+                    rt::temp!(t_22, basic_string<i8>);
                     rt::temp!(t_21, AssertHelper);
                     Message::ctor(t_19.p());
                     let a_20 = t_19.live() as *const Message;
@@ -8444,7 +8444,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
                             _of: std::marker::PhantomData,
                         },
                         2082,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8472,7 +8472,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_24, Message);
-                    rt::temp!(t_27, string);
+                    rt::temp!(t_27, basic_string<i8>);
                     rt::temp!(t_26, AssertHelper);
                     Message::ctor(t_24.p());
                     let a_25 = t_24.live() as *const Message;
@@ -8485,7 +8485,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
                             _of: std::marker::PhantomData,
                         },
                         2083,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_27.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8529,7 +8529,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -8542,7 +8542,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
                             _of: std::marker::PhantomData,
                         },
                         2090,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8570,7 +8570,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_34, Message);
-                    rt::temp!(t_37, string);
+                    rt::temp!(t_37, basic_string<i8>);
                     rt::temp!(t_36, AssertHelper);
                     Message::ctor(t_34.p());
                     let a_35 = t_34.live() as *const Message;
@@ -8583,7 +8583,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
                             _of: std::marker::PhantomData,
                         },
                         2091,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_37.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8611,7 +8611,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_39, Message);
-                    rt::temp!(t_42, string);
+                    rt::temp!(t_42, basic_string<i8>);
                     rt::temp!(t_41, AssertHelper);
                     Message::ctor(t_39.p());
                     let a_40 = t_39.live() as *const Message;
@@ -8624,7 +8624,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
                             _of: std::marker::PhantomData,
                         },
                         2092,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_42.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8671,7 +8671,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_43, Message);
-                        rt::temp!(t_46, string);
+                        rt::temp!(t_46, basic_string<i8>);
                         rt::temp!(t_45, AssertHelper);
                         Message::ctor(t_43.p());
                         let a_44 = t_43.live() as *const Message;
@@ -8684,7 +8684,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2100,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_46.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8712,7 +8712,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_48, Message);
-                        rt::temp!(t_51, string);
+                        rt::temp!(t_51, basic_string<i8>);
                         rt::temp!(t_50, AssertHelper);
                         Message::ctor(t_48.p());
                         let a_49 = t_48.live() as *const Message;
@@ -8725,7 +8725,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2101,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_51.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8753,7 +8753,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_53, Message);
-                        rt::temp!(t_56, string);
+                        rt::temp!(t_56, basic_string<i8>);
                         rt::temp!(t_55, AssertHelper);
                         Message::ctor(t_53.p());
                         let a_54 = t_53.live() as *const Message;
@@ -8766,7 +8766,7 @@ impl NodeMatcherTest_BranchMatcher_fail_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2102,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_56.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8790,11 +8790,11 @@ pub static NodeMatcherTest_BranchMatcher_fail_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_NodeMatcherTest_BranchMatcher_fail_Test_test_info_() {
     *NodeMatcherTest_BranchMatcher_fail_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_7b31_c7b31);
-            string::ctor_0(t_1.p(), c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"BranchMatcher_fail".as_ptr(),
@@ -8804,7 +8804,7 @@ pub unsafe fn start_NodeMatcherTest_BranchMatcher_fail_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -8925,7 +8925,7 @@ impl NodeMatcherTest_DiamondMatcher_match_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -8938,7 +8938,7 @@ impl NodeMatcherTest_DiamondMatcher_match_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2116,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9100,7 +9100,7 @@ impl NodeMatcherTest_DiamondMatcher_match_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_17, Message);
-                        rt::temp!(t_20, string);
+                        rt::temp!(t_20, basic_string<i8>);
                         rt::temp!(t_19, AssertHelper);
                         Message::ctor(t_17.p());
                         let a_18 = t_17.live() as *const Message;
@@ -9113,7 +9113,7 @@ impl NodeMatcherTest_DiamondMatcher_match_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2129,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_20.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9275,7 +9275,7 @@ impl NodeMatcherTest_DiamondMatcher_match_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_33, Message);
-                        rt::temp!(t_36, string);
+                        rt::temp!(t_36, basic_string<i8>);
                         rt::temp!(t_35, AssertHelper);
                         Message::ctor(t_33.p());
                         let a_34 = t_33.live() as *const Message;
@@ -9288,7 +9288,7 @@ impl NodeMatcherTest_DiamondMatcher_match_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2142,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_36.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9420,11 +9420,11 @@ pub static NodeMatcherTest_DiamondMatcher_match_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_NodeMatcherTest_DiamondMatcher_match_Test_test_info_() {
     *NodeMatcherTest_DiamondMatcher_match_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_2cad_e2cad);
-            string::ctor_0(t_1.p(), c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"DiamondMatcher_match".as_ptr(),
@@ -9434,7 +9434,7 @@ pub unsafe fn start_NodeMatcherTest_DiamondMatcher_match_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -9555,7 +9555,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -9568,7 +9568,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2160,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9622,7 +9622,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -9635,7 +9635,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2169,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9689,7 +9689,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_9, Message);
-                        rt::temp!(t_12, string);
+                        rt::temp!(t_12, basic_string<i8>);
                         rt::temp!(t_11, AssertHelper);
                         Message::ctor(t_9.p());
                         let a_10 = t_9.live() as *const Message;
@@ -9702,7 +9702,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2178,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_12.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9838,7 +9838,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_26, Message);
-                        rt::temp!(t_29, string);
+                        rt::temp!(t_29, basic_string<i8>);
                         rt::temp!(t_28, AssertHelper);
                         Message::ctor(t_26.p());
                         let a_27 = t_26.live() as *const Message;
@@ -9851,7 +9851,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2184,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_29.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9879,7 +9879,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_31, Message);
-                        rt::temp!(t_34, string);
+                        rt::temp!(t_34, basic_string<i8>);
                         rt::temp!(t_33, AssertHelper);
                         Message::ctor(t_31.p());
                         let a_32 = t_31.live() as *const Message;
@@ -9892,7 +9892,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2185,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_34.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9920,7 +9920,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_36, Message);
-                        rt::temp!(t_39, string);
+                        rt::temp!(t_39, basic_string<i8>);
                         rt::temp!(t_38, AssertHelper);
                         Message::ctor(t_36.p());
                         let a_37 = t_36.live() as *const Message;
@@ -9933,7 +9933,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2186,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_39.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9988,7 +9988,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_40, Message);
-                        rt::temp!(t_43, string);
+                        rt::temp!(t_43, basic_string<i8>);
                         rt::temp!(t_42, AssertHelper);
                         Message::ctor(t_40.p());
                         let a_41 = t_40.live() as *const Message;
@@ -10001,7 +10001,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2196,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_43.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -10051,7 +10051,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_44, Message);
-                        rt::temp!(t_47, string);
+                        rt::temp!(t_47, basic_string<i8>);
                         rt::temp!(t_46, AssertHelper);
                         Message::ctor(t_44.p());
                         let a_45 = t_44.live() as *const Message;
@@ -10064,7 +10064,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2205,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_47.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -10114,7 +10114,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_48, Message);
-                        rt::temp!(t_51, string);
+                        rt::temp!(t_51, basic_string<i8>);
                         rt::temp!(t_50, AssertHelper);
                         Message::ctor(t_48.p());
                         let a_49 = t_48.live() as *const Message;
@@ -10127,7 +10127,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2214,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_51.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -10191,7 +10191,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_52, Message);
-                        rt::temp!(t_55, string);
+                        rt::temp!(t_55, basic_string<i8>);
                         rt::temp!(t_54, AssertHelper);
                         Message::ctor(t_52.p());
                         let a_53 = t_52.live() as *const Message;
@@ -10204,7 +10204,7 @@ impl NodeMatcherTest_DiamondMatcher_fail_Test {
                                 _of: std::marker::PhantomData,
                             },
                             2226,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_55.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -10228,11 +10228,11 @@ pub static NodeMatcherTest_DiamondMatcher_fail_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_NodeMatcherTest_DiamondMatcher_fail_Test_test_info_() {
     *NodeMatcherTest_DiamondMatcher_fail_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_fe76);
-            string::ctor_0(t_1.p(), c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"NodeMatcherTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"DiamondMatcher_fail".as_ptr(),
@@ -10242,7 +10242,7 @@ pub unsafe fn start_NodeMatcherTest_DiamondMatcher_fail_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/node-matchers-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

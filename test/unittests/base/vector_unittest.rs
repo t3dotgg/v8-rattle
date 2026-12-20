@@ -12,8 +12,8 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::span::{__Cr_span_af3c9, span_i32_3};
-use crate::lib::string::string;
+use crate::lib::span::{__Cr_span_a3ba1, __Cr_span_af3c9};
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{tuple_i32_i32, tuple_i32_i32_i32};
 use crate::src::base::vector::{
@@ -340,11 +340,11 @@ pub static VectorTest_Factories_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_VectorTest_Factories_Test_test_info_() {
     *VectorTest_Factories_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_672d);
-        string::ctor_0(t_1.p(), c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Factories".as_ptr(),
@@ -354,7 +354,7 @@ pub unsafe fn start_VectorTest_Factories_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -552,7 +552,7 @@ impl VectorTest_Equals_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -565,7 +565,7 @@ impl VectorTest_Equals_Test {
                             _of: std::marker::PhantomData,
                         },
                         59,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -589,7 +589,7 @@ impl VectorTest_Equals_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -602,7 +602,7 @@ impl VectorTest_Equals_Test {
                             _of: std::marker::PhantomData,
                         },
                         60,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -626,7 +626,7 @@ impl VectorTest_Equals_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -639,7 +639,7 @@ impl VectorTest_Equals_Test {
                             _of: std::marker::PhantomData,
                         },
                         61,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -663,7 +663,7 @@ impl VectorTest_Equals_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -676,7 +676,7 @@ impl VectorTest_Equals_Test {
                             _of: std::marker::PhantomData,
                         },
                         62,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -700,7 +700,7 @@ impl VectorTest_Equals_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -713,7 +713,7 @@ impl VectorTest_Equals_Test {
                             _of: std::marker::PhantomData,
                         },
                         63,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -737,7 +737,7 @@ impl VectorTest_Equals_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -750,7 +750,7 @@ impl VectorTest_Equals_Test {
                             _of: std::marker::PhantomData,
                         },
                         64,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -779,11 +779,11 @@ pub static VectorTest_Equals_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late
 
 pub unsafe fn start_VectorTest_Equals_Test_test_info_() {
     *VectorTest_Equals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_46b1);
-        string::ctor_0(t_1.p(), c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Equals".as_ptr(),
@@ -793,7 +793,7 @@ pub unsafe fn start_VectorTest_Equals_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -931,11 +931,11 @@ pub static VectorTest_ConstexprFactories_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_VectorTest_ConstexprFactories_Test_test_info_() {
     *VectorTest_ConstexprFactories_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c266);
-        string::ctor_0(t_1.p(), c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstexprFactories".as_ptr(),
@@ -945,7 +945,7 @@ pub unsafe fn start_VectorTest_ConstexprFactories_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1038,8 +1038,8 @@ pub static VectorTest_SpanConversion_Test_VTABLE: rt::Const<(rt::VTable<VectorTe
 impl VectorTest_SpanConversion_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut arr: [i32; 3] = [1, 2, 3];
-        let static_span = span_i32_3::__Cr_new_T_dfc59(&raw mut arr);
-        let dynamic_span = __Cr_span_af3c9::<i32, *mut i32>::__Cr_new_T_452_e3f5f::<3>(&raw mut arr);
+        let static_span = <__Cr_span_a3ba1<i32, 3>>::__Cr_new_T_dfc59(&raw mut arr);
+        let dynamic_span = <__Cr_span_af3c9<i32>>::__Cr_new_T_452_e3f5f::<3>(&raw mut arr);
         let vec_from_static = base_Vector_02473::<i32>::new_i32_3(static_span);
         let vec_from_dynamic = base_Vector_02473::<i32>::new_T_59(dynamic_span);
         let const_vec_from_mutable_span = base_Vector_d161b::<i32>::base_new_T_59_166bb(dynamic_span);
@@ -1097,13 +1097,13 @@ impl VectorTest_SpanConversion_Test {
                 }
             }
         }
-        let span_from_vec = __Cr_span_af3c9::<i32, *mut i32>::__Cr_new_T_465_20c53(vec_from_dynamic);
+        let span_from_vec = <__Cr_span_af3c9<i32>>::__Cr_new_T_465_20c53(vec_from_dynamic);
         let const_span_from_vec = __Cr_span_af3c9::<i32, *const i32>::__Cr_new_T_465_db797(vec_from_dynamic);
-        let explicit_span_from_vec = __Cr_span_af3c9::<i32, *mut i32>::__Cr_new_T_465_20c53(vec_from_dynamic);
+        let explicit_span_from_vec = <__Cr_span_af3c9<i32>>::__Cr_new_T_465_20c53(vec_from_dynamic);
         let explicit_const_span_from_vec = __Cr_span_af3c9::<i32, *const i32>::__Cr_new_T_465_db797(vec_from_dynamic);
-        let s = __Cr_span_af3c9::<i32, *mut i32>::__Cr_new_T_465_20c53(vec_from_dynamic);
+        let s = <__Cr_span_af3c9<i32>>::__Cr_new_T_465_20c53(vec_from_dynamic);
         let const_vec_of_mutable = base_Vector_02473::<i32>::new_T_59(dynamic_span);
-        let span_from_const_vec = __Cr_span_af3c9::<i32, *mut i32>::__Cr_new_T_465_20c53(const_vec_of_mutable);
+        let span_from_const_vec = <__Cr_span_af3c9<i32>>::__Cr_new_T_465_20c53(const_vec_of_mutable);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_ptr_i32_array(
@@ -1435,11 +1435,11 @@ pub static VectorTest_SpanConversion_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_VectorTest_SpanConversion_Test_test_info_() {
     *VectorTest_SpanConversion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8a2a);
-        string::ctor_0(t_1.p(), c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpanConversion".as_ptr(),
@@ -1449,7 +1449,7 @@ pub unsafe fn start_VectorTest_SpanConversion_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1581,7 +1581,7 @@ impl VectorTest_SpanCompatibleMethods_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -1594,7 +1594,7 @@ impl VectorTest_SpanCompatibleMethods_Test {
                             _of: std::marker::PhantomData,
                         },
                         127,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1668,7 +1668,7 @@ impl VectorTest_SpanCompatibleMethods_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -1681,7 +1681,7 @@ impl VectorTest_SpanCompatibleMethods_Test {
                             _of: std::marker::PhantomData,
                         },
                         135,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1755,7 +1755,7 @@ impl VectorTest_SpanCompatibleMethods_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_27, Message);
-                    rt::temp!(t_30, string);
+                    rt::temp!(t_30, basic_string<i8>);
                     rt::temp!(t_29, AssertHelper);
                     Message::ctor(t_27.p());
                     let a_28 = t_27.live() as *const Message;
@@ -1768,7 +1768,7 @@ impl VectorTest_SpanCompatibleMethods_Test {
                             _of: std::marker::PhantomData,
                         },
                         143,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_30.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1842,7 +1842,7 @@ impl VectorTest_SpanCompatibleMethods_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -1855,7 +1855,7 @@ impl VectorTest_SpanCompatibleMethods_Test {
                             _of: std::marker::PhantomData,
                         },
                         151,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1881,7 +1881,7 @@ impl VectorTest_SpanCompatibleMethods_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -1894,7 +1894,7 @@ impl VectorTest_SpanCompatibleMethods_Test {
                             _of: std::marker::PhantomData,
                         },
                         152,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1918,7 +1918,7 @@ impl VectorTest_SpanCompatibleMethods_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -1931,7 +1931,7 @@ impl VectorTest_SpanCompatibleMethods_Test {
                             _of: std::marker::PhantomData,
                         },
                         153,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2022,11 +2022,11 @@ pub static VectorTest_SpanCompatibleMethods_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_VectorTest_SpanCompatibleMethods_Test_test_info_() {
     *VectorTest_SpanCompatibleMethods_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e6c3);
-        string::ctor_0(t_1.p(), c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpanCompatibleMethods".as_ptr(),
@@ -2036,7 +2036,7 @@ pub unsafe fn start_VectorTest_SpanCompatibleMethods_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2397,11 +2397,11 @@ pub static VectorTest_ArrayConversion_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_VectorTest_ArrayConversion_Test_test_info_() {
     *VectorTest_ArrayConversion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ad17_dad17);
-        string::ctor_0(t_1.p(), c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ArrayConversion".as_ptr(),
@@ -2411,7 +2411,7 @@ pub unsafe fn start_VectorTest_ArrayConversion_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

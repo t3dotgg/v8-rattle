@@ -6,13 +6,14 @@
 
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::imports::cout;
+use crate::include::v8_internal::kSmiMaxValue;
 use crate::lib::__algorithm::any_of::any_of_85ab;
 use crate::lib::__functional::function::__Cr_function_7c2b3;
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_3dab3, op_eq};
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::set::{set_0747, set_3e82, set_PropertyKey_060a, set_ValueNode_ptr_02b1};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::tuple_ValueNode_ptr_i32;
 use crate::src::base::bit_field::{
     BitField_bool_2_1, BitField_bool_3_1, BitField_bool_4_1, BitField_i32_0_2, base_kShift_148a0, base_kShift_185f4,
@@ -20,10 +21,7 @@ use crate::src::base::bit_field::{
 };
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::pointer_with_payload::RegisterState;
-use crate::src::base::threaded_list::{
-    ThreadedListBase_Alternatives_EmptyBase, ThreadedListBase_Alternatives_EmptyBase_Iterator_,
-    ThreadedListBase_Phi_EmptyBase, ThreadedListBase_Phi_EmptyBase_Iterator_,
-};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::codegen::reglist_base::RegListBase_Iterator_;
 use crate::src::codegen::x64::register_x64::XMMRegister;
 use crate::src::compiler::bytecode_analysis::{BytecodeLoopAssignments, LoopInfo};
@@ -64,8 +62,9 @@ use crate::src::maglev::maglev_graph_serializer::{
     JSONMaglevGraphWriter_PrintEdgesForDeoptFrame_Lambda_549, JSONMaglevGraphWriter_PrintEdgesForDeoptFrame_Lambda_555,
 };
 use crate::src::maglev::maglev_ir::{
-    CallKnownJSFunction, DeoptFrame, EagerDeoptInfo, Input, Int32Constant, LazyDeoptInfo, Node, NodeBase, Phi,
-    UnconditionalControlNode, ValueNode, VirtualObjectList, number_conversion_mode, value_representation,
+    CallKnownJSFunction, DeoptFrame, EagerDeoptInfo, InlinedAllocation, Input, Int32Constant, LazyDeoptInfo, Node,
+    NodeBase, Phi, PropertyKey, UnconditionalControlNode, ValueNode, VirtualObjectList, number_conversion_mode,
+    value_representation,
 };
 use crate::src::maglev::maglev_known_node_aspects::{
     KnownNodeAspects, KnownNodeAspects_Deleter, NodeInfo, NodeInfo_AlternativeNodes,
@@ -105,11 +104,9 @@ use crate::src::maglev::turbolev_escape_analysis::{
     UpdateInterpretedFrame_Lambda,
 };
 use crate::src::objects::smi::Smi;
+use crate::src::objects::string::String_;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{
-    ZoneSet_InlinedAllocation_ptr, ZoneSet_PropertyKey, ZoneSet_ValueNode_ptr, ZoneSet_tuple_ValueNode_ptr_i32,
-    ZoneVector,
-};
+use crate::src::zone::zone_containers::{ZoneSet, ZoneVector};
 
 impl InterpreterFrameState {
     pub unsafe fn CopyFrom(
@@ -242,8 +239,8 @@ impl MergePointInterpreterFrameState_New_Lambda {
         // representations of the node.
         let per_predecessor_alternatives =
             (**(*this).merge_state).per_predecessor_alternatives_.offset(*(*this).i as isize);
-        ThreadedListBase_Alternatives_EmptyBase::ctor(per_predecessor_alternatives);
-        ThreadedListBase_Alternatives_EmptyBase::Add_Alternatives_ptr(
+        <ThreadedListBase<MergePointInterpreterFrameState_Alternatives>>::ctor(per_predecessor_alternatives);
+        <ThreadedListBase<MergePointInterpreterFrameState_Alternatives>>::Add_Alternatives_ptr(
             per_predecessor_alternatives,
             Zone::internal_New_T_102_41a51::<MergePointInterpreterFrameState_Alternatives>(
                 MaglevCompilationUnit::zone((*this).info),
@@ -411,7 +408,7 @@ impl MergePointInterpreterFrameState_NewForLoop_Lambda_158 {
                 reg.ToParameterIndex() as usize,
             );
             // Initialise the alternatives list for this value.
-            ThreadedListBase_Alternatives_EmptyBase::ctor(
+            <ThreadedListBase<MergePointInterpreterFrameState_Alternatives>>::ctor(
                 (**(*this).state).base.per_predecessor_alternatives_.offset(*(*this).i as isize),
             );
         }
@@ -571,7 +568,7 @@ impl MergePointInterpreterFrameState {
             ));
         (*this).merge_offset_ = merge_offset;
         (*this).predecessors_ = predecessors;
-        ThreadedListBase_Phi_EmptyBase::ctor(&raw mut (*this).phis_);
+        <ThreadedListBase<Phi>>::ctor(&raw mut (*this).phis_);
         (*this).frame_state_ = CompactInterpreterFrameState::new(info, liveness);
         (*this).known_node_aspects_ =
             __Cr_unique_ptr_3dab3::<KnownNodeAspects, KnownNodeAspects_Deleter>::new_mutrtcvoid(std::ptr::null_mut::<
@@ -582,9 +579,9 @@ impl MergePointInterpreterFrameState {
             == merge_point_interpreter_frame_state_basic_block_type::kExceptionHandlerStart
             || type_ == merge_point_interpreter_frame_state_basic_block_type::kUnusedExceptionHandlerStart
         {
-            std::ptr::null_mut::<ThreadedListBase_Alternatives_EmptyBase>()
+            std::ptr::null_mut::<ThreadedListBase<MergePointInterpreterFrameState_Alternatives>>()
         } else {
-            Zone::AllocateArray::<ThreadedListBase_Alternatives_EmptyBase>(
+            Zone::AllocateArray::<ThreadedListBase<MergePointInterpreterFrameState_Alternatives>>(
                 MaglevCompilationUnit::zone(info),
                 CompactInterpreterFrameState::size(&raw const (*this).frame_state_, info),
             )
@@ -612,7 +609,7 @@ pub unsafe fn PrintBeforeMerge(
     }
     let _logger = rt::guard(logger);
     {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         TraceLogger::op_shl_i8_array_ref::<2>(
             TraceLogger::op_shl_PrintNodeLabel(
                 TraceLogger::op_shl_i8_array_ref::<3>(
@@ -817,12 +814,12 @@ impl MergePointInterpreterFrameState {
     }
 
     pub unsafe fn InitializeWithBasicBlock(this: *mut Self, block: *mut BasicBlock) {
-        let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(&raw mut (*this).phis_);
-        let end_1 = ThreadedListBase_Phi_EmptyBase::end(&raw mut (*this).phis_);
+        let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(&raw mut (*this).phis_);
+        let end_1 = <ThreadedListBase<Phi>>::end(&raw mut (*this).phis_);
         while !begin_1.op_eq(end_1) {
-            let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
             NodeBase::set_owner(&raw mut (*phi).base.base, block);
-            ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
         }
     }
 
@@ -1261,7 +1258,7 @@ impl MergePointInterpreterFrameState {
             known_node_aspects,
             *context,
             (*handler_frame).get(*(*this).catch_block_context_register_()),
-            std::ptr::null_mut::<ThreadedListBase_Alternatives_EmptyBase>(),
+            std::ptr::null_mut::<ThreadedListBase<MergePointInterpreterFrameState_Alternatives>>(),
             false,
         );
         PrintAfterMerge(graph, is_tracing, *context, (*this).known_node_aspects_.get());
@@ -1297,7 +1294,7 @@ impl MergePointInterpreterFrameState_MergeThrow_Lambda_529 {
             (*this).known_node_aspects,
             *value,
             (*(*this).handler_frame).get(reg),
-            std::ptr::null_mut::<ThreadedListBase_Alternatives_EmptyBase>(),
+            std::ptr::null_mut::<ThreadedListBase<MergePointInterpreterFrameState_Alternatives>>(),
             false,
         );
         PrintAfterMerge(*(*this).graph, *(*this).is_tracing, *value, (*(*this).this_).known_node_aspects_.get());
@@ -1332,7 +1329,7 @@ impl MergePointInterpreterFrameState_MergeThrow_Lambda_537 {
             (*this).known_node_aspects,
             *value,
             (*(*this).handler_frame).get(reg),
-            std::ptr::null_mut::<ThreadedListBase_Alternatives_EmptyBase>(),
+            std::ptr::null_mut::<ThreadedListBase<MergePointInterpreterFrameState_Alternatives>>(),
             false,
         );
         PrintAfterMerge(*(*this).graph, *(*this).is_tracing, *value, (*(*this).this_).known_node_aspects_.get());
@@ -1354,6 +1351,7 @@ pub unsafe fn FromInt32ToTagged(
     let tagged: *mut ValueNode = if NodeBase::Is::<{ NodeBase::opcode_of_StringLength }>(&raw const (*value).base.base)
         || NodeBase::Is::<{ NodeBase::opcode_of_fc53 }>(&raw const (*value).base.base)
     {
+        const { assert!(String_::kMaxLength <= kSmiMaxValue as u32, "String length must fit into a Smi") };
         NodeBase::New_UnsafeSmiTagInt32_initializer_list_ValueNode_ptr(
             Graph::zone(graph),
             initializer_list::<*mut ValueNode> {
@@ -1551,7 +1549,7 @@ impl MergePointInterpreterFrameState {
         unmerged_aspects: *const KnownNodeAspects,
         merged: *mut ValueNode,
         mut unmerged: *mut ValueNode,
-        per_predecessor_alternatives: *mut ThreadedListBase_Alternatives_EmptyBase,
+        per_predecessor_alternatives: *mut ThreadedListBase<MergePointInterpreterFrameState_Alternatives>,
         mut optimistic_loop_phis: bool,
     ) -> *mut ValueNode {
         // If the merged node is null, this is a pre-created loop header merge
@@ -1560,8 +1558,8 @@ impl MergePointInterpreterFrameState {
             // Initialise the alternatives list and cache the alternative
             // representations of the node.
             if !per_predecessor_alternatives.is_null() {
-                ThreadedListBase_Alternatives_EmptyBase::ctor(per_predecessor_alternatives);
-                ThreadedListBase_Alternatives_EmptyBase::Add_Alternatives_ptr(
+                <ThreadedListBase<MergePointInterpreterFrameState_Alternatives>>::ctor(per_predecessor_alternatives);
+                <ThreadedListBase<MergePointInterpreterFrameState_Alternatives>>::Add_Alternatives_ptr(
                     per_predecessor_alternatives,
                     Zone::internal_New_T_102_41a51::<MergePointInterpreterFrameState_Alternatives>(
                         Graph::zone(graph),
@@ -1613,7 +1611,7 @@ impl MergePointInterpreterFrameState {
         if merged == unmerged {
             // Cache the alternative representations of the unmerged node.
             if !per_predecessor_alternatives.is_null() {
-                ThreadedListBase_Alternatives_EmptyBase::Add_Alternatives_ptr(
+                <ThreadedListBase<MergePointInterpreterFrameState_Alternatives>>::Add_Alternatives_ptr(
                     per_predecessor_alternatives,
                     Zone::internal_New_T_102_41a51::<MergePointInterpreterFrameState_Alternatives>(
                         Graph::zone(graph),
@@ -1666,15 +1664,21 @@ impl MergePointInterpreterFrameState {
         let merged_type = ValueNode::GetStaticType(merged, Graph::broker(graph));
         let mut type_ = IntersectType(
             merged_type,
-            Self::AlternativeType(this, ThreadedListBase_Alternatives_EmptyBase::first(per_predecessor_alternatives)),
+            Self::AlternativeType(
+                this,
+                <ThreadedListBase<MergePointInterpreterFrameState_Alternatives>>::first(per_predecessor_alternatives),
+            ),
         );
         let is_tagged = ValueNode::is_tagged(merged);
         let mut i: i32 = 0;
-        let mut begin_1 = ThreadedListBase_Alternatives_EmptyBase::base_begin_1acd5(per_predecessor_alternatives);
-        let end_1 = ThreadedListBase_Alternatives_EmptyBase::end(per_predecessor_alternatives);
+        let mut begin_1 = <ThreadedListBase<MergePointInterpreterFrameState_Alternatives>>::base_begin_1acd5(
+            per_predecessor_alternatives,
+        );
+        let end_1 = <ThreadedListBase<MergePointInterpreterFrameState_Alternatives>>::end(per_predecessor_alternatives);
         while !begin_1.op_eq(end_1) {
-            let alt = *ThreadedListBase_Alternatives_EmptyBase_Iterator_::op_deref(&raw mut begin_1)
-                as *const MergePointInterpreterFrameState_Alternatives;
+            let alt =
+                *<ThreadedListBase_Iterator_<MergePointInterpreterFrameState_Alternatives>>::op_deref(&raw mut begin_1)
+                    as *const MergePointInterpreterFrameState_Alternatives;
             let mut tagged: *mut ValueNode =
                 if is_tagged { merged } else { MergePointInterpreterFrameState_Alternatives::tagged_alternative(alt) };
             if tagged.is_null() {
@@ -1688,7 +1692,9 @@ impl MergePointInterpreterFrameState {
             NodeBase::set_input(&raw mut (*result).base.base, i, tagged);
             type_ = UnionType(type_, IntersectType(merged_type, Self::AlternativeType(this, alt)));
             i = i.wrapping_add(1);
-            ThreadedListBase_Alternatives_EmptyBase_Iterator_::base_op_inc_b0751(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<MergePointInterpreterFrameState_Alternatives>>::base_op_inc_b0751(
+                &raw mut begin_1,
+            );
         }
         // Note: it's better to call GetType on {unmerged} before updating it with
         // EnsureTagged, since untagged nodes have a higher chance of having a
@@ -1706,7 +1712,7 @@ impl MergePointInterpreterFrameState {
         } else {
             Phi::set_type(result, UnionType(type_, unmerged_type));
         }
-        ThreadedListBase_Phi_EmptyBase::Add(&raw mut (*this).phis_, result);
+        <ThreadedListBase<Phi>>::Add(&raw mut (*this).phis_, result);
         result as *mut ValueNode
     }
 }
@@ -1812,15 +1818,15 @@ impl MergePointInterpreterFrameState {
                 i = i.wrapping_add(1);
             }
         }
-        ThreadedListBase_Phi_EmptyBase::Add(&raw mut (*this).phis_, result);
+        <ThreadedListBase<Phi>>::Add(&raw mut (*this).phis_, result);
         result as *mut ValueNode
     }
 
     pub unsafe fn ReducePhiPredecessorCount(this: *mut Self, num: u32) {
-        let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(&raw mut (*this).phis_);
-        let end_1 = ThreadedListBase_Phi_EmptyBase::end(&raw mut (*this).phis_);
+        let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(&raw mut (*this).phis_);
+        let end_1 = <ThreadedListBase<Phi>>::end(&raw mut (*this).phis_);
         while !begin_1.op_eq(end_1) {
-            let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
             NodeBase::reduce_input_count(&raw mut (*phi).base.base, num as i32);
             if (*this).predecessors_so_far_ == (*this).predecessor_count_.wrapping_sub(1)
                 && (*this).predecessor_count_ > 1
@@ -1828,7 +1834,7 @@ impl MergePointInterpreterFrameState {
             {
                 Phi::promote_post_loop_type(phi);
             }
-            ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
         }
     }
 
@@ -1870,10 +1876,10 @@ impl MergePointInterpreterFrameState {
         }
         // Remove Phi input of index predecessor_id.
         let range_1 = Self::phis(this);
-        let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
-        let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
+        let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
+        let end_1 = <ThreadedListBase<Phi>>::end(range_1);
         while !begin_1.op_eq(end_1) {
-            let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
             if !NodeBase::input(&raw mut (*phi).base.base, predecessor_id).node().is_null() {
                 Input::clear(&mut NodeBase::input(&raw mut (*phi).base.base, predecessor_id));
             }
@@ -1885,7 +1891,7 @@ impl MergePointInterpreterFrameState {
                 i = i.wrapping_add(1);
             }
             NodeBase::reduce_input_count(&raw mut (*phi).base.base, 1);
-            ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
         }
         (*this).predecessor_count_ = (*this).predecessor_count_.wrapping_sub(1);
         (*this).predecessors_so_far_ = (*this).predecessors_so_far_.wrapping_sub(1);
@@ -5341,13 +5347,13 @@ pub struct MergePointInterpreterFrameState {
     pub bitfield_: u32,
     pub merge_offset_: i32,
     pub predecessors_: *mut *mut BasicBlock,
-    pub phis_: ThreadedListBase_Phi_EmptyBase,
+    pub phis_: ThreadedListBase<Phi>,
     pub frame_state_: CompactInterpreterFrameState,
     pub known_node_aspects_: __Cr_unique_ptr_3dab3<KnownNodeAspects, KnownNodeAspects_Deleter>,
     pub context_scope_info_: ContextScopeInfo,
     /// {pre_predecessor_alternatives_} is used to keep track of the alternatives
     /// of Phi inputs. Once the block has been merged, it's not used anymore.
-    pub per_predecessor_alternatives_: *mut ThreadedListBase_Alternatives_EmptyBase,
+    pub per_predecessor_alternatives_: *mut ThreadedListBase<MergePointInterpreterFrameState_Alternatives>,
     /// Set by the register allocator, which only publishes it here once it is
     /// fully initialized. Never set when the Maglev graph is only used as
     /// Turbolev's frontend.
@@ -5469,12 +5475,10 @@ impl MergePointInterpreterFrameState {
     }
 
     #[inline]
-    pub unsafe fn has_phi(this: *const Self) -> bool {
-        !ThreadedListBase_Phi_EmptyBase::is_empty(&raw const (*this).phis_)
-    }
+    pub unsafe fn has_phi(this: *const Self) -> bool { !<ThreadedListBase<Phi>>::is_empty(&raw const (*this).phis_) }
 
     #[inline]
-    pub unsafe fn phis(this: *mut Self) -> *mut ThreadedListBase_Phi_EmptyBase { &raw mut (*this).phis_ }
+    pub unsafe fn phis(this: *mut Self) -> *mut ThreadedListBase<Phi> { &raw mut (*this).phis_ }
 
     /// Takes ownership of the phis of {from}, reparenting them to this merge
     /// state so that Phi::merge_state() stays consistent with the block they now
@@ -5482,14 +5486,14 @@ impl MergePointInterpreterFrameState {
     #[inline]
     pub unsafe fn TakePhisFrom(this: *mut Self, from: *mut Self) {
         let range_1 = Self::phis(from);
-        let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
-        let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
+        let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
+        let end_1 = <ThreadedListBase<Phi>>::end(range_1);
         while !begin_1.op_eq(end_1) {
-            let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
             (*phi).merge_state_ = this;
-            ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
         }
-        ThreadedListBase_Phi_EmptyBase::Append(&raw mut (*this).phis_, Self::phis(from));
+        <ThreadedListBase<Phi>>::Append(&raw mut (*this).phis_, Self::phis(from));
     }
 
     #[inline]
@@ -5615,7 +5619,7 @@ impl MergePointInterpreterFrameState {
             &mut { this },
             &raw mut reg,
         );
-        ThreadedListBase_Phi_EmptyBase::Add(&raw mut (*this).phis_, result);
+        <ThreadedListBase<Phi>>::Add(&raw mut (*this).phis_, result);
         result as *mut ValueNode
     }
 }
@@ -5729,10 +5733,10 @@ impl MergePointInterpreterFrameState {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LoopEffects {
-    pub context_slot_written: ZoneSet_tuple_ValueNode_ptr_i32,
-    pub objects_written: ZoneSet_ValueNode_ptr,
-    pub keys_cleared: ZoneSet_PropertyKey,
-    pub allocations: ZoneSet_InlinedAllocation_ptr,
+    pub context_slot_written: ZoneSet<tuple_ValueNode_ptr_i32>,
+    pub objects_written: ZoneSet<*mut ValueNode>,
+    pub keys_cleared: ZoneSet<PropertyKey>,
+    pub allocations: ZoneSet<*mut InlinedAllocation>,
     pub unstable_aspects_cleared: bool,
     pub elements_kind_transitioned: bool,
     pub may_have_aliasing_contexts: bool,
@@ -5741,10 +5745,10 @@ pub struct LoopEffects {
 impl LoopEffects {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, loop_header: i32, zone: *mut Zone) {
-        ZoneSet_tuple_ValueNode_ptr_i32::ctor(&raw mut (*this).context_slot_written, zone);
-        ZoneSet_ValueNode_ptr::ctor(&raw mut (*this).objects_written, zone);
-        ZoneSet_PropertyKey::ctor(&raw mut (*this).keys_cleared, zone);
-        ZoneSet_InlinedAllocation_ptr::ctor(&raw mut (*this).allocations, zone);
+        <ZoneSet<tuple_ValueNode_ptr_i32>>::ctor(&raw mut (*this).context_slot_written, zone);
+        <ZoneSet<*mut ValueNode>>::ctor(&raw mut (*this).objects_written, zone);
+        <ZoneSet<PropertyKey>>::ctor(&raw mut (*this).keys_cleared, zone);
+        <ZoneSet<*mut InlinedAllocation>>::ctor(&raw mut (*this).allocations, zone);
         (*this).unstable_aspects_cleared = false;
         (*this).elements_kind_transitioned = false;
         (*this).may_have_aliasing_contexts = false;

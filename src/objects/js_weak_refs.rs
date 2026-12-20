@@ -43,9 +43,7 @@ use crate::src::objects::tagged::{
     internal_Tagged_351e1, internal_Tagged_c3d49,
 };
 use crate::src::objects::tagged_field::{
-    SmiBitFieldMember, TaggedMember_6f09, TaggedMember_JSAny, TaggedMember_JSCallable,
-    TaggedMember_JSFinalizationRegistry, TaggedMember_NativeContext, TaggedMember_Object,
-    TaggedMember_Union_WeakCell_Undefined, TaggedMember_fc43,
+    SmiBitFieldMember, TaggedMember, TaggedMember_Union_WeakCell_Undefined, TaggedMember_fc43,
 };
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::union::{JSAny, JSCallable, Union_Symbol_JSReceiver_Undefined, internal_Union_e13b5};
@@ -58,17 +56,17 @@ impl JSFinalizationRegistry {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn native_context(this: *const Self) -> internal_Tagged_c3d49<NativeContext, Tagged_HeapObject> {
+    pub unsafe fn native_context(this: *const Self) -> internal_Tagged_c3d49<NativeContext> {
         (*this).native_context_.internal_load_const_2c95f()
     }
 
     #[inline]
     pub unsafe fn set_native_context(
         this: *mut Self,
-        value: internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<NativeContext>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_NativeContext::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<NativeContext>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).native_context_,
             &raw mut (*this).base.base.base,
             value,
@@ -77,17 +75,13 @@ impl JSFinalizationRegistry {
     }
 
     #[inline]
-    pub unsafe fn cleanup(this: *const Self) -> internal_Tagged_351e1<JSCallable, Tagged_HeapObject> {
+    pub unsafe fn cleanup(this: *const Self) -> internal_Tagged_351e1<JSCallable> {
         (*this).cleanup_.internal_load_const_f543d()
     }
 
     #[inline]
-    pub unsafe fn set_cleanup(
-        this: *mut Self,
-        value: internal_Tagged_351e1<JSCallable, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_JSCallable::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
+    pub unsafe fn set_cleanup(this: *mut Self, value: internal_Tagged_351e1<JSCallable>, mode: WriteBarrierMode) {
+        <TaggedMember<JSCallable>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
             &raw mut (*this).cleanup_,
             &raw mut (*this).base.base.base,
             value,
@@ -130,7 +124,7 @@ impl JSFinalizationRegistry {
 
     #[inline]
     pub unsafe fn set_key_map(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store_Tagged_Object(
+        <TaggedMember<Object>>::store_Tagged_Object(
             &raw mut (*this).key_map_,
             &raw mut (*this).base.base.base,
             value,
@@ -174,19 +168,17 @@ impl JSFinalizationRegistry {
 
 impl JSWeakRef {
     #[inline]
-    pub unsafe fn target(
-        this: *const Self,
-    ) -> internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined, Tagged_HeapObject> {
+    pub unsafe fn target(this: *const Self) -> internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined> {
         (*this).target_.internal_load_const_f543d()
     }
 
     #[inline]
     pub unsafe fn set_target(
         this: *mut Self,
-        value: internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_6f09::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
+        <TaggedMember<Union_Symbol_JSReceiver_Undefined>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
             &raw mut (*this).target_,
             &raw mut (*this).base.base.base,
             value,
@@ -349,7 +341,7 @@ impl JSFinalizationRegistry {
             entry,
         );
         let mut was_present = false;
-        let undefined = internal_Tagged_c3d49::<Undefined, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Undefined>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
         );
         let mut new_key_list_head = Tagged_Union_Undefined_WeakCell::internal_new_T_674_418ab::<Undefined>(undefined);
@@ -375,7 +367,13 @@ impl JSFinalizationRegistry {
                     _ => {}
                 }
                 // Clear unregister token-related fields.
-                WeakCell::set_unregister_token(weak_cell.op_arrow(), internal_Tagged_351e1::<Union_Symbol_JSReceiver_Undefined, Tagged_HeapObject>::internal_new_T_674_418ab::<Undefined>(undefined), SKIP_WRITE_BARRIER);
+                WeakCell::set_unregister_token(
+                    weak_cell.op_arrow(),
+                    <internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined>>::internal_new_T_674_418ab::<Undefined>(
+                        undefined,
+                    ),
+                    SKIP_WRITE_BARRIER,
+                );
                 WeakCell::set_key_list_prev(
                     weak_cell.op_arrow(),
                     Tagged_Union_WeakCell_Undefined::internal_new_T_674_418ab::<Undefined>(undefined),
@@ -523,7 +521,7 @@ impl JSFinalizationRegistry {
             entry,
         );
         let mut was_present = false;
-        let undefined = internal_Tagged_c3d49::<Undefined, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Undefined>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
         );
         let mut new_key_list_head = Tagged_Union_Undefined_WeakCell::internal_new_T_674_418ab::<Undefined>(undefined);
@@ -549,7 +547,13 @@ impl JSFinalizationRegistry {
                     _ => {}
                 }
                 // Clear unregister token-related fields.
-                WeakCell::set_unregister_token(weak_cell.op_arrow(), internal_Tagged_351e1::<Union_Symbol_JSReceiver_Undefined, Tagged_HeapObject>::internal_new_T_674_418ab::<Undefined>(undefined), SKIP_WRITE_BARRIER);
+                WeakCell::set_unregister_token(
+                    weak_cell.op_arrow(),
+                    <internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined>>::internal_new_T_674_418ab::<Undefined>(
+                        undefined,
+                    ),
+                    SKIP_WRITE_BARRIER,
+                );
                 WeakCell::set_key_list_prev(
                     weak_cell.op_arrow(),
                     Tagged_Union_WeakCell_Undefined::internal_new_T_674_418ab::<Undefined>(undefined),
@@ -697,7 +701,7 @@ impl JSFinalizationRegistry {
             entry,
         );
         let mut was_present = false;
-        let undefined = internal_Tagged_c3d49::<Undefined, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Undefined>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
         );
         let mut new_key_list_head = Tagged_Union_Undefined_WeakCell::internal_new_T_674_418ab::<Undefined>(undefined);
@@ -723,7 +727,13 @@ impl JSFinalizationRegistry {
                     _ => {}
                 }
                 // Clear unregister token-related fields.
-                WeakCell::set_unregister_token(weak_cell.op_arrow(), internal_Tagged_351e1::<Union_Symbol_JSReceiver_Undefined, Tagged_HeapObject>::internal_new_T_674_418ab::<Undefined>(undefined), SKIP_WRITE_BARRIER);
+                WeakCell::set_unregister_token(
+                    weak_cell.op_arrow(),
+                    <internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined>>::internal_new_T_674_418ab::<Undefined>(
+                        undefined,
+                    ),
+                    SKIP_WRITE_BARRIER,
+                );
                 WeakCell::set_key_list_prev(
                     weak_cell.op_arrow(),
                     Tagged_Union_WeakCell_Undefined::internal_new_T_674_418ab::<Undefined>(undefined),
@@ -802,9 +812,7 @@ impl JSFinalizationRegistry {
 
 impl WeakCell {
     #[inline]
-    pub unsafe fn finalization_registry(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSFinalizationRegistry, Tagged_HeapObject> {
+    pub unsafe fn finalization_registry(this: *const Self) -> internal_Tagged_c3d49<JSFinalizationRegistry> {
         (*this).finalization_registry_.internal_load_const_2c95f()
     }
 
@@ -814,22 +822,20 @@ impl WeakCell {
     }
 
     #[inline]
-    pub unsafe fn target(
-        this: *const Self,
-    ) -> internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined, Tagged_HeapObject> {
+    pub unsafe fn target(this: *const Self) -> internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined> {
         (*this).target_.internal_load_const_f543d()
     }
 
     #[inline]
     pub unsafe fn set_target(
         this: *mut Self,
-        value: internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined>,
         mode: WriteBarrierMode,
     ) {
         // `target_` is set once during initialization to a non-undefined object.
         // After that, it can only be set to Undefined or for updating pointers to a
         // forwarding address.
-        TaggedMember_6f09::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
+        <TaggedMember<Union_Symbol_JSReceiver_Undefined>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
             &raw mut (*this).target_,
             this as *mut HeapObject,
             value,
@@ -838,22 +844,20 @@ impl WeakCell {
     }
 
     #[inline]
-    pub unsafe fn unregister_token(
-        this: *const Self,
-    ) -> internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined, Tagged_HeapObject> {
+    pub unsafe fn unregister_token(this: *const Self) -> internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined> {
         (*this).unregister_token_.internal_load_const_f543d()
     }
 
     #[inline]
     pub unsafe fn set_unregister_token(
         this: *mut Self,
-        value: internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined>,
         mode: WriteBarrierMode,
     ) {
         // `unregister_token_` is set once during initialization to a non-undefined
         // object. After that, it can only be set to Undefined or for updating
         // pointers to a forwarding address.
-        TaggedMember_6f09::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
+        <TaggedMember<Union_Symbol_JSReceiver_Undefined>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
             &raw mut (*this).unregister_token_,
             this as *mut HeapObject,
             value,
@@ -924,13 +928,17 @@ impl WeakCell {
     /// Provide relaxed load access to target field.
     #[inline]
     pub unsafe fn relaxed_target(this: *const Self) -> Tagged_HeapObject {
-        TaggedMember_6f09::internal_Relaxed_Load_const_b762b(&raw const (*this).target_).base
+        <TaggedMember<Union_Symbol_JSReceiver_Undefined>>::internal_Relaxed_Load_const_b762b(&raw const (*this).target_)
+            .base
     }
 
     /// Provide relaxed load access to the unregister token field.
     #[inline]
     pub unsafe fn relaxed_unregister_token(this: *const Self) -> Tagged_HeapObject {
-        TaggedMember_6f09::internal_Relaxed_Load_const_b762b(&raw const (*this).unregister_token_).base
+        <TaggedMember<Union_Symbol_JSReceiver_Undefined>>::internal_Relaxed_Load_const_b762b(
+            &raw const (*this).unregister_token_,
+        )
+        .base
     }
 
     /// Nullify is called during GC and it modifies the pointers in WeakCell and
@@ -953,9 +961,9 @@ impl WeakCell {
         // for unregistered WeakCells by checking that the target is not undefined.)
         Self::set_target(
             this,
-            internal_Tagged_351e1::<Union_Symbol_JSReceiver_Undefined, Tagged_HeapObject>::internal_new_T_674_75701::<
-                Undefined,
-            >(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value()),
+            <internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined>>::internal_new_T_674_75701::<Undefined>(
+                ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
+            ),
             SKIP_WRITE_BARRIER,
         );
         let fr = internal_Cast_T_SourceLocation_520_d1ea1::<JSFinalizationRegistry, JSFinalizationRegistry>(
@@ -1020,10 +1028,9 @@ impl WeakCell {
             >(cleared_head, SourceLocation::CurrentIfDebug());
             Self::set_prev(
                 cleared_head_cell.op_arrow(),
-                Tagged_Union_WeakCell_Undefined::internal_new_T_674_418ab::<Self>(internal_Tagged_c3d49::<
-                    Self,
-                    Tagged_HeapObject,
-                >::new_T(this)),
+                Tagged_Union_WeakCell_Undefined::internal_new_T_674_418ab::<Self>(
+                    <internal_Tagged_c3d49<Self>>::new_T(this),
+                ),
                 SKIP_WRITE_BARRIER_FOR_GC,
             );
             MarkCompactCollector_ProcessJSWeakRefs_Lambda::call(
@@ -1050,10 +1057,9 @@ impl WeakCell {
         );
         JSFinalizationRegistry::set_cleared_cells(
             fr.op_arrow(),
-            Tagged_Union_WeakCell_Undefined::internal_new_T_674_418ab::<Self>(internal_Tagged_c3d49::<
-                Self,
-                Tagged_HeapObject,
-            >::new_T(this)),
+            Tagged_Union_WeakCell_Undefined::internal_new_T_674_418ab::<Self>(<internal_Tagged_c3d49<Self>>::new_T(
+                this,
+            )),
             SKIP_WRITE_BARRIER_FOR_GC,
         );
         MarkCompactCollector_ProcessJSWeakRefs_Lambda::call(
@@ -1083,9 +1089,9 @@ impl WeakCell {
         // for unregistered WeakCells by checking that the target is not undefined.)
         Self::set_target(
             this,
-            internal_Tagged_351e1::<Union_Symbol_JSReceiver_Undefined, Tagged_HeapObject>::internal_new_T_674_75701::<
-                Undefined,
-            >(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value()),
+            <internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined>>::internal_new_T_674_75701::<Undefined>(
+                ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
+            ),
             SKIP_WRITE_BARRIER,
         );
         let fr = internal_Cast_T_SourceLocation_520_d1ea1::<JSFinalizationRegistry, JSFinalizationRegistry>(
@@ -1150,10 +1156,9 @@ impl WeakCell {
             >(cleared_head, SourceLocation::CurrentIfDebug());
             Self::set_prev(
                 cleared_head_cell.op_arrow(),
-                Tagged_Union_WeakCell_Undefined::internal_new_T_674_418ab::<Self>(internal_Tagged_c3d49::<
-                    Self,
-                    Tagged_HeapObject,
-                >::new_T(this)),
+                Tagged_Union_WeakCell_Undefined::internal_new_T_674_418ab::<Self>(
+                    <internal_Tagged_c3d49<Self>>::new_T(this),
+                ),
                 SKIP_WRITE_BARRIER_FOR_GC,
             );
             ScavengerWeakObjectsProcessor_ProcessWeakCells_Lambda_222::call(
@@ -1180,10 +1185,9 @@ impl WeakCell {
         );
         JSFinalizationRegistry::set_cleared_cells(
             fr.op_arrow(),
-            Tagged_Union_WeakCell_Undefined::internal_new_T_674_418ab::<Self>(internal_Tagged_c3d49::<
-                Self,
-                Tagged_HeapObject,
-            >::new_T(this)),
+            Tagged_Union_WeakCell_Undefined::internal_new_T_674_418ab::<Self>(<internal_Tagged_c3d49<Self>>::new_T(
+                this,
+            )),
             SKIP_WRITE_BARRIER_FOR_GC,
         );
         ScavengerWeakObjectsProcessor_ProcessWeakCells_Lambda_222::call(
@@ -1206,9 +1210,9 @@ impl WeakCell {
         // call Nullify (which assumes that the WeakCell is in active_cells).
         Self::set_target(
             this,
-            internal_Tagged_351e1::<Union_Symbol_JSReceiver_Undefined, Tagged_HeapObject>::internal_new_T_674_75701::<
-                Undefined,
-            >(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value()),
+            <internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined>>::internal_new_T_674_75701::<Undefined>(
+                ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
+            ),
             SKIP_WRITE_BARRIER,
         );
         let fr = internal_Cast_T_SourceLocation_520_d1ea1::<JSFinalizationRegistry, JSFinalizationRegistry>(
@@ -1261,8 +1265,8 @@ impl JSFinalizationRegistry {
         this: *mut Self,
         isolate: *mut Isolate,
         key_map_may_need_shrink: *mut bool,
-    ) -> internal_Tagged_c3d49<WeakCell, Tagged_HeapObject> {
-        let undefined = internal_Tagged_c3d49::<Undefined, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+    ) -> internal_Tagged_c3d49<WeakCell> {
+        let undefined = <internal_Tagged_c3d49<Undefined>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
         );
         let head = internal_Cast_T_SourceLocation_520_31341::<internal_Union_e13b5<WeakCell, Undefined>, WeakCell>(
@@ -1390,9 +1394,9 @@ impl JSFinalizationRegistry {
     pub unsafe fn RemoveCellFromUnregisterTokenMap(
         this: *mut Self,
         isolate: *mut Isolate,
-        weak_cell: internal_Tagged_c3d49<WeakCell, Tagged_HeapObject>,
+        weak_cell: internal_Tagged_c3d49<WeakCell>,
     ) {
-        let undefined = internal_Tagged_c3d49::<Undefined, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Undefined>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
         );
         // Remove weak_cell from the linked list of other WeakCells with the same
@@ -1476,9 +1480,9 @@ impl JSFinalizationRegistry {
         // unregister token-related fields.
         WeakCell::set_unregister_token(
             weak_cell.op_arrow(),
-            internal_Tagged_351e1::<Union_Symbol_JSReceiver_Undefined, Tagged_HeapObject>::internal_new_T_674_418ab::<
-                Undefined,
-            >(undefined),
+            <internal_Tagged_351e1<Union_Symbol_JSReceiver_Undefined>>::internal_new_T_674_418ab::<Undefined>(
+                undefined,
+            ),
             SKIP_WRITE_BARRIER,
         );
         WeakCell::set_key_list_prev(
@@ -1498,11 +1502,11 @@ impl JSFinalizationRegistry {
 #[derive(Clone, Copy)]
 pub struct JSFinalizationRegistry {
     pub base: JSObject,
-    pub native_context_: TaggedMember_NativeContext,
-    pub cleanup_: TaggedMember_JSCallable,
+    pub native_context_: TaggedMember<NativeContext>,
+    pub cleanup_: TaggedMember<JSCallable>,
     pub active_cells_: TaggedMember_Union_WeakCell_Undefined,
     pub cleared_cells_: TaggedMember_Union_WeakCell_Undefined,
-    pub key_map_: TaggedMember_Object,
+    pub key_map_: TaggedMember<Object>,
     pub next_dirty_: TaggedMember_fc43,
     pub flags_: SmiBitFieldMember<JSFinalizationRegistry_Flags>,
 }
@@ -1534,10 +1538,10 @@ impl JSFinalizationRegistry {
 #[derive(Clone, Copy)]
 pub struct WeakCell {
     pub base: HeapObject,
-    pub finalization_registry_: TaggedMember_JSFinalizationRegistry,
-    pub holdings_: TaggedMember_JSAny,
-    pub target_: TaggedMember_6f09,
-    pub unregister_token_: TaggedMember_6f09,
+    pub finalization_registry_: TaggedMember<JSFinalizationRegistry>,
+    pub holdings_: TaggedMember<JSAny>,
+    pub target_: TaggedMember<Union_Symbol_JSReceiver_Undefined>,
+    pub unregister_token_: TaggedMember<Union_Symbol_JSReceiver_Undefined>,
     pub prev_: TaggedMember_Union_WeakCell_Undefined,
     pub next_: TaggedMember_Union_WeakCell_Undefined,
     pub key_list_prev_: TaggedMember_Union_WeakCell_Undefined,
@@ -1548,5 +1552,5 @@ pub struct WeakCell {
 #[derive(Clone, Copy)]
 pub struct JSWeakRef {
     pub base: JSObject,
-    pub target_: TaggedMember_6f09,
+    pub target_: TaggedMember<Union_Symbol_JSReceiver_Undefined>,
 }

@@ -6,12 +6,10 @@
 
 use crate::lib::__math::traits::isnan_f64;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::tuple::__Cr___tuple_impl_babb9;
 use crate::lib::variant::{
     __Cr_get_T_1362_67a97, __Cr_get_T_1362_781e7, __Cr_get_T_1362_7a9d7, __Cr_get_T_1362_ec1bf, __Cr_get_T_1362_ef615,
-    __Cr_variant_8a68b, __Cr_variant_f03ad, __variant_detail___base_0c6d9, __variant_detail___base_30e35,
-    __variant_detail___copy_assignment_acfc9, __variant_detail___traits_205bf, __variant_detail___traits_3951b,
-    __variant_detail___union_7b3af, __variant_detail___union_a5a5b, __variant_detail___union_ee079,
+    __Cr_variant_8a68b, __Cr_variant_f03ad, __variant_detail___base_30e35, __variant_detail___copy_assignment_acfc9,
+    __variant_detail___traits_205bf, __variant_detail___union_7b3af, __variant_detail___union_ee079,
     variant_Wildcard_OpIndex_OpIndex_ptr, variant_Wildcard_OpIndex_OpIndex_ptr_u32,
 };
 use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
@@ -39,28 +37,10 @@ use crate::src::utils::boxed_float::{Float32, Float64};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ValueMatch<T, U> {
-    pub v_: __Cr_variant_f03ad<
-        ValueMatch_Wildcard<T>,
-        OpIndex,
-        *mut OpIndex,
-        U,
-        __variant_detail___copy_assignment_acfc9<
-            __variant_detail___traits_3951b<ValueMatch_Wildcard<T>, OpIndex, *mut OpIndex, U>,
-            __variant_detail___base_0c6d9<
-                0,
-                ValueMatch_Wildcard<T>,
-                OpIndex,
-                *mut OpIndex,
-                U,
-                __variant_detail___union_a5a5b<ValueMatch_Wildcard<T>, U>,
-            >,
-        >,
-    >,
+pub struct ValueMatch<T, U = f32> {
+    pub v_: __Cr_variant_f03ad<ValueMatch_Wildcard<T>, OpIndex, *mut OpIndex, U>,
     pub _of: std::marker::PhantomData<(T, U)>,
 }
-
-pub type ValueMatch_Float32_1 = ValueMatch<FloatWithBits<32>, f32>;
 
 pub type ValueMatch_Word32_1 = ValueMatch<WordWithBits<32>, u32>;
 
@@ -78,23 +58,7 @@ impl<T: Copy, U: Copy> ValueMatch<T, U> {
     #[inline]
     pub unsafe fn new(index: *mut V<T>) -> Self {
         Self {
-            v_: __Cr_variant_f03ad::<
-                ValueMatch_Wildcard<T>,
-                OpIndex,
-                *mut OpIndex,
-                U,
-                __variant_detail___copy_assignment_acfc9<
-                    __variant_detail___traits_3951b<ValueMatch_Wildcard<T>, OpIndex, *mut OpIndex, U>,
-                    __variant_detail___base_0c6d9<
-                        0,
-                        ValueMatch_Wildcard<T>,
-                        OpIndex,
-                        *mut OpIndex,
-                        U,
-                        __variant_detail___union_a5a5b<ValueMatch_Wildcard<T>, U>,
-                    >,
-                >,
-            >::new(index),
+            v_: <__Cr_variant_f03ad<ValueMatch_Wildcard<T>, OpIndex, *mut OpIndex, U>>::new(index),
             _of: std::marker::PhantomData,
         }
     }
@@ -204,7 +168,7 @@ pub struct OptionMatch<T> {
                     OptionMatch_Wildcard<T>,
                     T,
                     *mut T,
-                    __variant_detail___union_ee079<1, T, *mut T, 2, 3>,
+                    __variant_detail___union_ee079<1, T, *mut T>,
                 >,
             >,
         >,
@@ -238,7 +202,7 @@ impl<T: Copy> OptionMatch<T> {
                             OptionMatch_Wildcard<T>,
                             T,
                             *mut T,
-                            __variant_detail___union_ee079<1, T, *mut T, 2, 3>,
+                            __variant_detail___union_ee079<1, T, *mut T>,
                         >,
                     >,
                 >,
@@ -266,7 +230,7 @@ impl<T: Copy> OptionMatch<T> {
                             OptionMatch_Wildcard<T>,
                             T,
                             *mut T,
-                            __variant_detail___union_ee079<1, T, *mut T, 2, 3>,
+                            __variant_detail___union_ee079<1, T, *mut T>,
                         >,
                     >,
                 >,
@@ -294,7 +258,7 @@ impl<T: Copy> OptionMatch<T> {
                             OptionMatch_Wildcard<T>,
                             T,
                             *mut T,
-                            __variant_detail___union_ee079<1, T, *mut T, 2, 3>,
+                            __variant_detail___union_ee079<1, T, *mut T>,
                         >,
                     >,
                 >,
@@ -588,7 +552,7 @@ impl OperationMatcher {
         }
         if !op_eq(
             (*op).kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &constant_op_kind::kHeapObject,
                 &constant_op_kind::kCompressedHeapObject,
             ),
@@ -769,7 +733,7 @@ impl OperationMatcher {
     pub unsafe fn MatchChange_Float32(
         this: *const Self,
         matched: V<Any>,
-        mut input: ValueMatch_Float32_1,
+        mut input: ValueMatch<FloatWithBits<32>>,
         mut kind: OptionMatch<u8>,
         mut assumption: OptionMatch<u8>,
         mut from: OptionMatch<RegisterRepresentation>,
@@ -779,7 +743,7 @@ impl OperationMatcher {
         if op.is_null() {
             return false;
         }
-        if ValueMatch_Float32_1::detail_matches_OpIndex_OperationMatcher_ptr_0ef45(
+        if <ValueMatch<FloatWithBits<32>>>::detail_matches_OpIndex_OperationMatcher_ptr_0ef45(
             &raw mut input,
             ChangeOp::input::<UntaggedUnion<Word, Float>>(op).base,
             this,
@@ -794,7 +758,11 @@ impl OperationMatcher {
                 &raw const (*op).to,
             )
         {
-            ValueMatch_Float32_1::bind(&raw mut input, ChangeOp::input::<UntaggedUnion<Word, Float>>(op).base, this);
+            <ValueMatch<FloatWithBits<32>>>::bind(
+                &raw mut input,
+                ChangeOp::input::<UntaggedUnion<Word, Float>>(op).base,
+                this,
+            );
             OptionMatch::<u8>::bind(&raw mut kind, &raw const (*op).kind);
             OptionMatch::<u8>::bind(&raw mut assumption, &raw const (*op).assumption);
             OptionMatch::<RegisterRepresentation>::bind(&raw mut from, &raw const (*op).from);
@@ -1371,7 +1339,7 @@ impl OperationMatcher {
     }
 }
 
-impl ValueMatch_Float32_1 {
+impl ValueMatch<FloatWithBits<32>> {
     #[inline]
     pub unsafe fn detail_matches_OpIndex_OperationMatcher_ptr_0ef45(
         this: *mut Self,

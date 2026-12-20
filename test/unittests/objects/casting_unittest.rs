@@ -13,7 +13,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::builtins::copies::src::objects::casting::Cast_Object_HeapObject_Tagged;
 use crate::src::common::globals::{AllocationHint, allocation_type, kTaggedAligned, new_js_object_type};
@@ -510,7 +510,9 @@ use crate::test_::unittests::copies::src::objects::casting::{
     UncheckedCast_Object_Smi, UncheckedCast_ReadOnly_HeapObject_Smi, UncheckedCast_Weak_HeapObject_Smi,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithNativeContext;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin};
+use crate::test_::unittests::test_utils::{
+    TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, ScopedTrace, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -524,7 +526,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     DeathTest, DeathTest_ReturnSentinel, DeathTest_vtable, MakeDeathTestMatcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver_TestWithNativeContext, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{
     AlwaysTrue, GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo,
@@ -545,10 +547,7 @@ pub struct Expected {
     pub read_only: bool,
 }
 
-pub unsafe fn CheckCast_ByteArray_ByteArray(
-    value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_ByteArray_ByteArray(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::ByteArray, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -969,10 +968,7 @@ pub unsafe fn CheckCast_ByteArray_ClearedWeakValue(value: Tagged_ClearedWeakValu
     }
 }
 
-pub unsafe fn CheckCast_ByteArray_FixedArray(
-    value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_ByteArray_FixedArray(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::ByteArray, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -3248,7 +3244,7 @@ pub unsafe fn CheckCast_ByteArray_HeapObjectReference(value: Tagged_HeapObjectRe
 }
 
 pub unsafe fn CheckCast_ByteArray_73e7(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
     expected: bool,
 ) {
     rt::local!(gtest_trace_29, ScopedTrace);
@@ -5347,10 +5343,7 @@ pub unsafe fn CheckCast_ByteArray_Weak_HeapObject(value: Tagged_Weak_HeapObject,
     }
 }
 
-pub unsafe fn CheckCast_ClearedWeakValue_ByteArray(
-    value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_ClearedWeakValue_ByteArray(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::ClearedWeakValue, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -5754,10 +5747,7 @@ pub unsafe fn CheckCast_ClearedWeakValue_c95d(value: Tagged_ClearedWeakValue, ex
     }
 }
 
-pub unsafe fn CheckCast_ClearedWeakValue_FixedArray(
-    value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_ClearedWeakValue_FixedArray(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::ClearedWeakValue, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -8010,7 +8000,7 @@ pub unsafe fn CheckCast_ClearedWeakValue_8522(value: Tagged_HeapObjectReference,
 }
 
 pub unsafe fn CheckCast_ClearedWeakValue_ab79(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
     expected: bool,
 ) {
     rt::local!(gtest_trace_29, ScopedTrace);
@@ -10493,10 +10483,7 @@ pub unsafe fn CheckCast_FieldType_Union_Smi_Map_Weak_Map(value: Tagged_Union_Smi
     }
 }
 
-pub unsafe fn CheckCast_FixedArray_ByteArray(
-    value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_FixedArray_ByteArray(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::FixedArray, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -10917,10 +10904,7 @@ pub unsafe fn CheckCast_FixedArray_ClearedWeakValue(value: Tagged_ClearedWeakVal
     }
 }
 
-pub unsafe fn CheckCast_FixedArray_FixedArray(
-    value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_FixedArray_FixedArray(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::FixedArray, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -13196,7 +13180,7 @@ pub unsafe fn CheckCast_FixedArray_HeapObjectReference(value: Tagged_HeapObjectR
 }
 
 pub unsafe fn CheckCast_FixedArray_ea20(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
     expected: bool,
 ) {
     rt::local!(gtest_trace_29, ScopedTrace);
@@ -15295,10 +15279,7 @@ pub unsafe fn CheckCast_FixedArray_Weak_HeapObject(value: Tagged_Weak_HeapObject
     }
 }
 
-pub unsafe fn CheckCast_HeapObject_ByteArray(
-    value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_HeapObject_ByteArray(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::HeapObject, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -15702,10 +15683,7 @@ pub unsafe fn CheckCast_HeapObject_ClearedWeakValue(value: Tagged_ClearedWeakVal
     }
 }
 
-pub unsafe fn CheckCast_HeapObject_FixedArray(
-    value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_HeapObject_FixedArray(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::HeapObject, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -17941,7 +17919,7 @@ pub unsafe fn CheckCast_HeapObject_HeapObjectReference(value: Tagged_HeapObjectR
 }
 
 pub unsafe fn CheckCast_HeapObject_fd63(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
     expected: bool,
 ) {
     rt::local!(gtest_trace_29, ScopedTrace);
@@ -20023,7 +20001,7 @@ pub unsafe fn CheckCast_HeapObject_Weak_HeapObject(value: Tagged_Weak_HeapObject
     }
 }
 
-pub unsafe fn CheckCast_Object_ByteArray(value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_Object_ByteArray(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Object, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -20427,7 +20405,7 @@ pub unsafe fn CheckCast_Object_ClearedWeakValue(value: Tagged_ClearedWeakValue, 
     }
 }
 
-pub unsafe fn CheckCast_Object_FixedArray(value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_Object_FixedArray(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Object, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -22652,10 +22630,7 @@ pub unsafe fn CheckCast_Object_HeapObjectReference(value: Tagged_HeapObjectRefer
     }
 }
 
-pub unsafe fn CheckCast_Object_de0c(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_Object_de0c(value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Object, From = v8::internal::Union<v8::internal::ReadOnly<v8::internal::FixedArray>, v8::internal::ByteArray>]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -24716,10 +24691,7 @@ pub unsafe fn CheckCast_Object_Weak_HeapObject(value: Tagged_Weak_HeapObject, ex
     }
 }
 
-pub unsafe fn CheckCast_ReadOnly_ByteArray_ByteArray(
-    value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_ReadOnly_ByteArray_ByteArray(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::ReadOnly<v8::internal::ByteArray>, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -25144,10 +25116,7 @@ pub unsafe fn CheckCast_be77(value: Tagged_ClearedWeakValue, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_ReadOnly_ByteArray_FixedArray(
-    value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_ReadOnly_ByteArray_FixedArray(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::ReadOnly<v8::internal::ByteArray>, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -27440,10 +27409,7 @@ pub unsafe fn CheckCast_a1a2(value: Tagged_HeapObjectReference, expected: bool) 
     }
 }
 
-pub unsafe fn CheckCast_a049(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_a049(value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::ReadOnly<v8::internal::ByteArray>, From = v8::internal::Union<v8::internal::ReadOnly<v8::internal::FixedArray>, v8::internal::ByteArray>]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -29550,10 +29516,7 @@ pub unsafe fn CheckCast_d585(value: Tagged_Weak_HeapObject, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_ReadOnly_FixedArray_ByteArray(
-    value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_ReadOnly_FixedArray_ByteArray(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::ReadOnly<v8::internal::FixedArray>, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -29978,10 +29941,7 @@ pub unsafe fn CheckCast_91c1(value: Tagged_ClearedWeakValue, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_ReadOnly_FixedArray_FixedArray(
-    value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_ReadOnly_FixedArray_FixedArray(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::ReadOnly<v8::internal::FixedArray>, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -32270,10 +32230,7 @@ pub unsafe fn CheckCast_ab82(value: Tagged_HeapObjectReference, expected: bool) 
     }
 }
 
-pub unsafe fn CheckCast_aaf8(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_aaf8(value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::ReadOnly<v8::internal::FixedArray>, From = v8::internal::Union<v8::internal::ReadOnly<v8::internal::FixedArray>, v8::internal::ByteArray>]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -34383,10 +34340,7 @@ pub unsafe fn CheckCast_65c6(value: Tagged_Weak_HeapObject, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_ReadOnly_HeapObject_ByteArray(
-    value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_ReadOnly_HeapObject_ByteArray(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::ReadOnly<v8::internal::HeapObject>, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -34792,10 +34746,7 @@ pub unsafe fn CheckCast_9b89(value: Tagged_ClearedWeakValue, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_ReadOnly_HeapObject_FixedArray(
-    value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_ReadOnly_HeapObject_FixedArray(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::ReadOnly<v8::internal::HeapObject>, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -37028,10 +36979,7 @@ pub unsafe fn CheckCast_0501(value: Tagged_HeapObjectReference, expected: bool) 
     }
 }
 
-pub unsafe fn CheckCast_517f(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_517f(value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::ReadOnly<v8::internal::HeapObject>, From = v8::internal::Union<v8::internal::ReadOnly<v8::internal::FixedArray>, v8::internal::ByteArray>]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -39101,7 +39049,7 @@ pub unsafe fn CheckCast_6731(value: Tagged_Weak_HeapObject, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_Smi_ByteArray(value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_Smi_ByteArray(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Smi, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -39505,7 +39453,7 @@ pub unsafe fn CheckCast_Smi_ClearedWeakValue(value: Tagged_ClearedWeakValue, exp
     }
 }
 
-pub unsafe fn CheckCast_Smi_FixedArray(value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_Smi_FixedArray(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Smi, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -41749,10 +41697,7 @@ pub unsafe fn CheckCast_Smi_HeapObjectReference(value: Tagged_HeapObjectReferenc
     }
 }
 
-pub unsafe fn CheckCast_Smi_7e48(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_Smi_7e48(value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Smi, From = v8::internal::Union<v8::internal::ReadOnly<v8::internal::FixedArray>, v8::internal::ByteArray>]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -43827,7 +43772,7 @@ pub unsafe fn CheckCast_Smi_Weak_HeapObject(value: Tagged_Weak_HeapObject, expec
     }
 }
 
-pub unsafe fn CheckCast_b606(value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_b606(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::FixedArray, v8::internal::ByteArray>, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -44248,7 +44193,7 @@ pub unsafe fn CheckCast_56c5(value: Tagged_ClearedWeakValue, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_184e(value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_184e(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::FixedArray, v8::internal::ByteArray>, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -46512,10 +46457,7 @@ pub unsafe fn CheckCast_c503(value: Tagged_HeapObjectReference, expected: bool) 
     }
 }
 
-pub unsafe fn CheckCast_1a24(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_1a24(value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::FixedArray, v8::internal::ByteArray>, From = v8::internal::Union<v8::internal::ReadOnly<v8::internal::FixedArray>, v8::internal::ByteArray>]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -48617,7 +48559,7 @@ pub unsafe fn CheckCast_1d8f(value: Tagged_Weak_HeapObject, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_a4cf(value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_a4cf(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::FixedArray, v8::internal::Weak<v8::internal::ByteArray>>, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -49033,7 +48975,7 @@ pub unsafe fn CheckCast_9cd7(value: Tagged_ClearedWeakValue, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_3ca5(value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_3ca5(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::FixedArray, v8::internal::Weak<v8::internal::ByteArray>>, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -51339,10 +51281,7 @@ pub unsafe fn CheckCast_cbc2(value: Tagged_HeapObjectReference, expected: bool) 
     }
 }
 
-pub unsafe fn CheckCast_41b4(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_41b4(value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::FixedArray, v8::internal::Weak<v8::internal::ByteArray>>, From = v8::internal::Union<v8::internal::ReadOnly<v8::internal::FixedArray>, v8::internal::ByteArray>]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -53418,7 +53357,7 @@ pub unsafe fn CheckCast_5808(value: Tagged_Weak_HeapObject, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_4269(value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_4269(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::FixedArray, v8::internal::Weak<v8::internal::FixedArray>>, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -53834,7 +53773,7 @@ pub unsafe fn CheckCast_bb30(value: Tagged_ClearedWeakValue, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_21ac(value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_21ac(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::FixedArray, v8::internal::Weak<v8::internal::FixedArray>>, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -56140,10 +56079,7 @@ pub unsafe fn CheckCast_4907(value: Tagged_HeapObjectReference, expected: bool) 
     }
 }
 
-pub unsafe fn CheckCast_0520(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_0520(value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::FixedArray, v8::internal::Weak<v8::internal::FixedArray>>, From = v8::internal::Union<v8::internal::ReadOnly<v8::internal::FixedArray>, v8::internal::ByteArray>]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -58219,7 +58155,7 @@ pub unsafe fn CheckCast_25fb(value: Tagged_Weak_HeapObject, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_a2bf(value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_a2bf(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::ReadOnly<v8::internal::FixedArray>, v8::internal::ByteArray>, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -58636,7 +58572,7 @@ pub unsafe fn CheckCast_ef1a(value: Tagged_ClearedWeakValue, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_d56d(value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_d56d(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::ReadOnly<v8::internal::FixedArray>, v8::internal::ByteArray>, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -60899,10 +60835,7 @@ pub unsafe fn CheckCast_cc6d(value: Tagged_HeapObjectReference, expected: bool) 
     }
 }
 
-pub unsafe fn CheckCast_b1d3(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_b1d3(value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::ReadOnly<v8::internal::FixedArray>, v8::internal::ByteArray>, From = v8::internal::Union<v8::internal::ReadOnly<v8::internal::FixedArray>, v8::internal::ByteArray>]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -62984,7 +62917,7 @@ pub unsafe fn CheckCast_6891(value: Tagged_Weak_HeapObject, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_6d18(value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_6d18(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::ReadOnly<v8::internal::FixedArray>, v8::internal::Weak<v8::internal::ByteArray>>, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -63382,7 +63315,7 @@ pub unsafe fn CheckCast_cc55(value: Tagged_ClearedWeakValue, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_aefd(value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_aefd(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::ReadOnly<v8::internal::FixedArray>, v8::internal::Weak<v8::internal::ByteArray>>, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -65641,10 +65574,7 @@ pub unsafe fn CheckCast_9aa0(value: Tagged_HeapObjectReference, expected: bool) 
     }
 }
 
-pub unsafe fn CheckCast_8f6c(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_8f6c(value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::ReadOnly<v8::internal::FixedArray>, v8::internal::Weak<v8::internal::ByteArray>>, From = v8::internal::Union<v8::internal::ReadOnly<v8::internal::FixedArray>, v8::internal::ByteArray>]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -67690,10 +67620,7 @@ pub unsafe fn CheckCast_14c2(value: Tagged_Weak_HeapObject, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_Union_Smi_FixedArray_ByteArray(
-    value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_Union_Smi_FixedArray_ByteArray(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Smi, v8::internal::FixedArray>, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -68102,10 +68029,7 @@ pub unsafe fn CheckCast_c72b(value: Tagged_ClearedWeakValue, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_Union_Smi_FixedArray_FixedArray(
-    value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_Union_Smi_FixedArray_FixedArray(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Smi, v8::internal::FixedArray>, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -70365,10 +70289,7 @@ pub unsafe fn CheckCast_7aac(value: Tagged_HeapObjectReference, expected: bool) 
     }
 }
 
-pub unsafe fn CheckCast_5779(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_5779(value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Smi, v8::internal::FixedArray>, From = v8::internal::Union<v8::internal::ReadOnly<v8::internal::FixedArray>, v8::internal::ByteArray>]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -72451,7 +72372,7 @@ pub unsafe fn CheckCast_7dc8(value: Tagged_Weak_HeapObject, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_JSAny_ByteArray(value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_JSAny_ByteArray(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Smi, v8::internal::HeapNumber, v8::internal::BigInt, v8::internal::String, v8::internal::Symbol, v8::internal::Boolean, v8::internal::Null, v8::internal::Undefined, v8::internal::JSReceiver>, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -72857,7 +72778,7 @@ pub unsafe fn CheckCast_JSAny_ClearedWeakValue(value: Tagged_ClearedWeakValue, e
     }
 }
 
-pub unsafe fn CheckCast_JSAny_FixedArray(value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_JSAny_FixedArray(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Smi, v8::internal::HeapNumber, v8::internal::BigInt, v8::internal::String, v8::internal::Symbol, v8::internal::Boolean, v8::internal::Null, v8::internal::Undefined, v8::internal::JSReceiver>, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -75112,10 +75033,7 @@ pub unsafe fn CheckCast_JSAny_HeapObjectReference(value: Tagged_HeapObjectRefere
     }
 }
 
-pub unsafe fn CheckCast_JSAny_1268(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_JSAny_1268(value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Smi, v8::internal::HeapNumber, v8::internal::BigInt, v8::internal::String, v8::internal::Symbol, v8::internal::Boolean, v8::internal::Null, v8::internal::Undefined, v8::internal::JSReceiver>, From = v8::internal::Union<v8::internal::ReadOnly<v8::internal::FixedArray>, v8::internal::ByteArray>]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -77200,10 +77118,7 @@ pub unsafe fn CheckCast_JSAny_Weak_HeapObject(value: Tagged_Weak_HeapObject, exp
     }
 }
 
-pub unsafe fn CheckCast_JSPrimitive_ByteArray(
-    value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_JSPrimitive_ByteArray(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Smi, v8::internal::HeapNumber, v8::internal::BigInt, v8::internal::String, v8::internal::Symbol, v8::internal::Boolean, v8::internal::Null, v8::internal::Undefined>, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -77612,10 +77527,7 @@ pub unsafe fn CheckCast_JSPrimitive_ClearedWeakValue(value: Tagged_ClearedWeakVa
     }
 }
 
-pub unsafe fn CheckCast_JSPrimitive_FixedArray(
-    value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_JSPrimitive_FixedArray(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Smi, v8::internal::HeapNumber, v8::internal::BigInt, v8::internal::String, v8::internal::Symbol, v8::internal::Boolean, v8::internal::Null, v8::internal::Undefined>, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -79891,7 +79803,7 @@ pub unsafe fn CheckCast_JSPrimitive_HeapObjectReference(value: Tagged_HeapObject
 }
 
 pub unsafe fn CheckCast_JSPrimitive_8acd(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
     expected: bool,
 ) {
     rt::local!(gtest_trace_29, ScopedTrace);
@@ -81992,7 +81904,7 @@ pub unsafe fn CheckCast_JSPrimitive_Weak_HeapObject(value: Tagged_Weak_HeapObjec
     }
 }
 
-pub unsafe fn CheckCast_Number_ByteArray(value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_Number_ByteArray(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Smi, v8::internal::HeapNumber>, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -82401,7 +82313,7 @@ pub unsafe fn CheckCast_Number_ClearedWeakValue(value: Tagged_ClearedWeakValue, 
     }
 }
 
-pub unsafe fn CheckCast_Number_FixedArray(value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_Number_FixedArray(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Smi, v8::internal::HeapNumber>, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -82610,7 +82522,7 @@ pub unsafe fn CheckCast_Number_FixedArray(value: internal_Tagged_c3d49<FixedArra
     }
 }
 
-pub unsafe fn CheckCast_Number_HeapNumber(value: internal_Tagged_c3d49<HeapNumber, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_Number_HeapNumber(value: internal_Tagged_c3d49<HeapNumber>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Smi, v8::internal::HeapNumber>, From = v8::internal::HeapNumber]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -84878,10 +84790,7 @@ pub unsafe fn CheckCast_Number_HeapObjectReference(value: Tagged_HeapObjectRefer
     }
 }
 
-pub unsafe fn CheckCast_Number_07fa(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_Number_07fa(value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Smi, v8::internal::HeapNumber>, From = v8::internal::Union<v8::internal::ReadOnly<v8::internal::FixedArray>, v8::internal::ByteArray>]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -87169,10 +87078,7 @@ pub unsafe fn CheckCast_Number_Weak_HeapObject(value: Tagged_Weak_HeapObject, ex
     }
 }
 
-pub unsafe fn CheckCast_MaybeObject_ByteArray(
-    value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_MaybeObject_ByteArray(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Smi, v8::internal::HeapObject, v8::internal::Weak<v8::internal::HeapObject>>, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -87570,10 +87476,7 @@ pub unsafe fn CheckCast_MaybeObject_ClearedWeakValue(value: Tagged_ClearedWeakVa
     }
 }
 
-pub unsafe fn CheckCast_MaybeObject_FixedArray(
-    value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_MaybeObject_FixedArray(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Smi, v8::internal::HeapObject, v8::internal::Weak<v8::internal::HeapObject>>, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -89801,7 +89704,7 @@ pub unsafe fn CheckCast_MaybeObject_HeapObjectReference(value: Tagged_HeapObject
 }
 
 pub unsafe fn CheckCast_MaybeObject_b1d1(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
     expected: bool,
 ) {
     rt::local!(gtest_trace_29, ScopedTrace);
@@ -91852,7 +91755,7 @@ pub unsafe fn CheckCast_MaybeObject_Weak_HeapObject(value: Tagged_Weak_HeapObjec
     }
 }
 
-pub unsafe fn CheckCast_80e6(value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_80e6(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Smi, v8::internal::ReadOnly<v8::internal::FixedArray>>, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -92269,7 +92172,7 @@ pub unsafe fn CheckCast_f1e2(value: Tagged_ClearedWeakValue, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_e10e(value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_e10e(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Smi, v8::internal::ReadOnly<v8::internal::FixedArray>>, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -94542,10 +94445,7 @@ pub unsafe fn CheckCast_941e(value: Tagged_HeapObjectReference, expected: bool) 
     }
 }
 
-pub unsafe fn CheckCast_ae94(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_ae94(value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Smi, v8::internal::ReadOnly<v8::internal::FixedArray>>, From = v8::internal::Union<v8::internal::ReadOnly<v8::internal::FixedArray>, v8::internal::ByteArray>]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -96648,7 +96548,7 @@ pub unsafe fn CheckCast_d632(value: Tagged_Weak_HeapObject, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_6eb6(value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_6eb6(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Smi, v8::internal::Weak<v8::internal::FixedArray>>, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -97061,7 +96961,7 @@ pub unsafe fn CheckCast_8a45(value: Tagged_ClearedWeakValue, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_2cf6(value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_2cf6(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Smi, v8::internal::Weak<v8::internal::FixedArray>>, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -99309,10 +99209,7 @@ pub unsafe fn CheckCast_781f(value: Tagged_HeapObjectReference, expected: bool) 
     }
 }
 
-pub unsafe fn CheckCast_ce4c(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_ce4c(value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Smi, v8::internal::Weak<v8::internal::FixedArray>>, From = v8::internal::Union<v8::internal::ReadOnly<v8::internal::FixedArray>, v8::internal::ByteArray>]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -101396,7 +101293,7 @@ pub unsafe fn CheckCast_e78f(value: Tagged_Weak_HeapObject, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_8b9e(value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_8b9e(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Weak<v8::internal::FixedArray>, v8::internal::ByteArray>, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -101807,7 +101704,7 @@ pub unsafe fn CheckCast_8733(value: Tagged_ClearedWeakValue, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_2631(value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_2631(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Weak<v8::internal::FixedArray>, v8::internal::ByteArray>, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -104067,10 +103964,7 @@ pub unsafe fn CheckCast_97b1(value: Tagged_HeapObjectReference, expected: bool) 
     }
 }
 
-pub unsafe fn CheckCast_6c53(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_6c53(value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Weak<v8::internal::FixedArray>, v8::internal::ByteArray>, From = v8::internal::Union<v8::internal::ReadOnly<v8::internal::FixedArray>, v8::internal::ByteArray>]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -106136,7 +106030,7 @@ pub unsafe fn CheckCast_0e65(value: Tagged_Weak_HeapObject, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_c47c(value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_c47c(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Weak<v8::internal::FixedArray>, v8::internal::Weak<v8::internal::ByteArray>>, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -106147,7 +106041,7 @@ pub unsafe fn CheckCast_c47c(value: internal_Tagged_c3d49<ByteArray, Tagged_Heap
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_4e93d::<internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, false>(value),
+            &internal_Is_T_202_4e93d::<internal_Tagged_c3d49<ByteArray>, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -106175,7 +106069,7 @@ pub unsafe fn CheckCast_c47c(value: internal_Tagged_c3d49<ByteArray, Tagged_Heap
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
             &internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_Weak_ByteArray>::internal_AllowFrom_T_622_3cd15::<
-                internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+                internal_Tagged_c3d49<ByteArray>,
                 false,
             >(value),
         );
@@ -106554,7 +106448,7 @@ pub unsafe fn CheckCast_9e2b(value: Tagged_ClearedWeakValue, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_bf2c(value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, expected: bool) {
+pub unsafe fn CheckCast_bf2c(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Weak<v8::internal::FixedArray>, v8::internal::Weak<v8::internal::ByteArray>>, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -106565,7 +106459,7 @@ pub unsafe fn CheckCast_bf2c(value: internal_Tagged_c3d49<FixedArray, Tagged_Hea
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_4e93d::<internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, false>(value),
+            &internal_Is_T_202_4e93d::<internal_Tagged_c3d49<FixedArray>, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -106593,7 +106487,7 @@ pub unsafe fn CheckCast_bf2c(value: internal_Tagged_c3d49<FixedArray, Tagged_Hea
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
             &internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_Weak_ByteArray>::internal_AllowFrom_T_622_3cd15::<
-                internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+                internal_Tagged_c3d49<FixedArray>,
                 false,
             >(value),
         );
@@ -108839,10 +108733,7 @@ pub unsafe fn CheckCast_4b6d(value: Tagged_HeapObjectReference, expected: bool) 
     }
 }
 
-pub unsafe fn CheckCast_bcd5(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_bcd5(value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Union<v8::internal::Weak<v8::internal::FixedArray>, v8::internal::Weak<v8::internal::ByteArray>>, From = v8::internal::Union<v8::internal::ReadOnly<v8::internal::FixedArray>, v8::internal::ByteArray>]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -108853,10 +108744,7 @@ pub unsafe fn CheckCast_bcd5(
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_4e93d::<
-                internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
-                false,
-            >(value),
+            &internal_Is_T_202_4e93d::<internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -108884,7 +108772,7 @@ pub unsafe fn CheckCast_bcd5(
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
             &internal_CastTraitsImpl_6e083::<Union_Weak_FixedArray_Weak_ByteArray>::internal_AllowFrom_T_622_3cd15::<
-                internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+                internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
                 false,
             >(value),
         );
@@ -110930,10 +110818,7 @@ pub unsafe fn CheckCast_3a30(value: Tagged_Weak_HeapObject, expected: bool) {
     }
 }
 
-pub unsafe fn CheckCast_Weak_ByteArray_ByteArray(
-    value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_Weak_ByteArray_ByteArray(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Weak<v8::internal::ByteArray>, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -110944,7 +110829,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_ByteArray(
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, ByteArray, false>(value),
+            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<ByteArray>, ByteArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -110972,7 +110857,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_ByteArray(
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<ByteArray>>::internal_AllowFrom_T_596_618a5::<
-                internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+                internal_Tagged_c3d49<ByteArray>,
                 false,
             >(value),
         );
@@ -111363,10 +111248,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_ClearedWeakValue(value: Tagged_ClearedWea
     }
 }
 
-pub unsafe fn CheckCast_Weak_ByteArray_FixedArray(
-    value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_Weak_ByteArray_FixedArray(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Weak<v8::internal::ByteArray>, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -111377,7 +111259,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_FixedArray(
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, ByteArray, false>(value),
+            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<FixedArray>, ByteArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -111405,7 +111287,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_FixedArray(
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<ByteArray>>::internal_AllowFrom_T_596_618a5::<
-                internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+                internal_Tagged_c3d49<FixedArray>,
                 false,
             >(value),
         );
@@ -113716,7 +113598,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_0612(value: Tagged_HeapObjectReference, e
 }
 
 pub unsafe fn CheckCast_Weak_ByteArray_4859(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
     expected: bool,
 ) {
     rt::local!(gtest_trace_29, ScopedTrace);
@@ -113729,11 +113611,9 @@ pub unsafe fn CheckCast_Weak_ByteArray_4859(
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<
-                internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
-                ByteArray,
-                false,
-            >(value),
+            &internal_Is_T_202_67b8d::<internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>, ByteArray, false>(
+                value,
+            ),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -113761,7 +113641,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_4859(
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<ByteArray>>::internal_AllowFrom_T_596_618a5::<
-                internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+                internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
                 false,
             >(value),
         );
@@ -115841,10 +115721,7 @@ pub unsafe fn CheckCast_Weak_ByteArray_Weak_HeapObject(value: Tagged_Weak_HeapOb
     }
 }
 
-pub unsafe fn CheckCast_Weak_FixedArray_ByteArray(
-    value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_Weak_FixedArray_ByteArray(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Weak<v8::internal::FixedArray>, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -115855,7 +115732,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_ByteArray(
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, FixedArray, false>(value),
+            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<ByteArray>, FixedArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -115883,7 +115760,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_ByteArray(
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<FixedArray>>::internal_AllowFrom_T_596_618a5::<
-                internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+                internal_Tagged_c3d49<ByteArray>,
                 false,
             >(value),
         );
@@ -116274,10 +116151,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_ClearedWeakValue(value: Tagged_ClearedWe
     }
 }
 
-pub unsafe fn CheckCast_Weak_FixedArray_FixedArray(
-    value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_Weak_FixedArray_FixedArray(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Weak<v8::internal::FixedArray>, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -116288,7 +116162,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_FixedArray(
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, FixedArray, false>(value),
+            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<FixedArray>, FixedArray, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -116316,7 +116190,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_FixedArray(
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<FixedArray>>::internal_AllowFrom_T_596_618a5::<
-                internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+                internal_Tagged_c3d49<FixedArray>,
                 false,
             >(value),
         );
@@ -118628,7 +118502,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_8945(value: Tagged_HeapObjectReference, 
 }
 
 pub unsafe fn CheckCast_Weak_FixedArray_1816(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
     expected: bool,
 ) {
     rt::local!(gtest_trace_29, ScopedTrace);
@@ -118641,11 +118515,9 @@ pub unsafe fn CheckCast_Weak_FixedArray_1816(
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<
-                internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
-                FixedArray,
-                false,
-            >(value),
+            &internal_Is_T_202_67b8d::<internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>, FixedArray, false>(
+                value,
+            ),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -118673,7 +118545,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_1816(
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<FixedArray>>::internal_AllowFrom_T_596_618a5::<
-                internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+                internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
                 false,
             >(value),
         );
@@ -120756,10 +120628,7 @@ pub unsafe fn CheckCast_Weak_FixedArray_Weak_HeapObject(value: Tagged_Weak_HeapO
     }
 }
 
-pub unsafe fn CheckCast_Weak_HeapObject_ByteArray(
-    value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_Weak_HeapObject_ByteArray(value: internal_Tagged_c3d49<ByteArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Weak<v8::internal::HeapObject>, From = v8::internal::ByteArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -120770,7 +120639,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_ByteArray(
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, HeapObject, false>(value),
+            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<ByteArray>, HeapObject, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -120798,7 +120667,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_ByteArray(
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<HeapObject>>::internal_AllowFrom_T_596_618a5::<
-                internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
+                internal_Tagged_c3d49<ByteArray>,
                 false,
             >(value),
         );
@@ -121169,10 +121038,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_ClearedWeakValue(value: Tagged_ClearedWe
     }
 }
 
-pub unsafe fn CheckCast_Weak_HeapObject_FixedArray(
-    value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-    expected: bool,
-) {
+pub unsafe fn CheckCast_Weak_HeapObject_FixedArray(value: internal_Tagged_c3d49<FixedArray>, expected: bool) {
     rt::local!(gtest_trace_29, ScopedTrace);
     ScopedTrace::ctor(gtest_trace_29, c"../../test/unittests/objects/casting-unittest.cc".as_ptr(), 29, c"void v8::internal::(anonymous namespace)::CheckCast(Tagged<From>, bool) [To = v8::internal::Weak<v8::internal::HeapObject>, From = v8::internal::FixedArray]".as_ptr());
     let _gtest_trace_29 = rt::guard(gtest_trace_29);
@@ -121183,7 +121049,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_FixedArray(
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, HeapObject, false>(value),
+            &internal_Is_T_202_67b8d::<internal_Tagged_c3d49<FixedArray>, HeapObject, false>(value),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -121211,7 +121077,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_FixedArray(
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<HeapObject>>::internal_AllowFrom_T_596_618a5::<
-                internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+                internal_Tagged_c3d49<FixedArray>,
                 false,
             >(value),
         );
@@ -123438,7 +123304,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_7c41(value: Tagged_HeapObjectReference, 
 }
 
 pub unsafe fn CheckCast_Weak_HeapObject_7bc6(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
     expected: bool,
 ) {
     rt::local!(gtest_trace_29, ScopedTrace);
@@ -123451,11 +123317,9 @@ pub unsafe fn CheckCast_Weak_HeapObject_7bc6(
             c"expected".as_ptr(),
             c"Is<To>(value)".as_ptr(),
             &raw const expected,
-            &internal_Is_T_202_67b8d::<
-                internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
-                HeapObject,
-                false,
-            >(value),
+            &internal_Is_T_202_67b8d::<internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>, HeapObject, false>(
+                value,
+            ),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -123483,7 +123347,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_7bc6(
             c"CastTraitsImpl<To>::AllowFrom(value)".as_ptr(),
             &raw const expected,
             &internal_CastTraitsImpl_c5fcf::<Weak<HeapObject>>::internal_AllowFrom_T_596_618a5::<
-                internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
+                internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>,
                 false,
             >(value),
         );
@@ -125521,7 +125385,7 @@ pub unsafe fn CheckCast_Weak_HeapObject_Weak_HeapObject(value: Tagged_Weak_HeapO
     }
 }
 
-pub unsafe fn CheckTargets_ByteArray(value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>, e: Expected) {
+pub unsafe fn CheckTargets_ByteArray(value: internal_Tagged_c3d49<ByteArray>, e: Expected) {
     CheckCast_Smi_ByteArray(value, e.smi);
     CheckCast_Number_ByteArray(value, e.smi);
     CheckCast_FixedArray_ByteArray(value, e.fixed_array);
@@ -125579,7 +125443,7 @@ pub unsafe fn CheckTargets_ClearedWeakValue(value: Tagged_ClearedWeakValue, e: E
     CheckCast_JSAny_ClearedWeakValue(value, e.smi);
 }
 
-pub unsafe fn CheckTargets_FixedArray(value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>, e: Expected) {
+pub unsafe fn CheckTargets_FixedArray(value: internal_Tagged_c3d49<FixedArray>, e: Expected) {
     CheckCast_Smi_FixedArray(value, e.smi);
     CheckCast_Number_FixedArray(value, e.smi);
     CheckCast_FixedArray_FixedArray(value, e.fixed_array);
@@ -125901,10 +125765,7 @@ pub unsafe fn CheckTargets_HeapObjectReference(value: Tagged_HeapObjectReference
     CheckCast_JSAny_HeapObjectReference(value, e.smi);
 }
 
-pub unsafe fn CheckTargets_415f(
-    value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>,
-    e: Expected,
-) {
+pub unsafe fn CheckTargets_415f(value: internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>, e: Expected) {
     CheckCast_Smi_7e48(value, e.smi);
     CheckCast_Number_07fa(value, e.smi);
     CheckCast_FixedArray_ea20(value, e.fixed_array);
@@ -126194,10 +126055,7 @@ pub unsafe fn CheckTargets_Weak_HeapObject(value: Tagged_Weak_HeapObject, e: Exp
     CheckCast_JSAny_Weak_HeapObject(value, e.smi);
 }
 
-pub unsafe fn CheckSourceTypes_ByteArray(
-    mut value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>,
-    mut expected: Expected,
-) {
+pub unsafe fn CheckSourceTypes_ByteArray(mut value: internal_Tagged_c3d49<ByteArray>, mut expected: Expected) {
     CheckTargets_ByteArray(value, expected);
     let check = CheckSourceTypes_ByteArray_Lambda {
         value: &raw mut value,
@@ -126233,10 +126091,7 @@ pub unsafe fn CheckSourceTypes_ClearedWeakValue(mut value: Tagged_ClearedWeakVal
     CheckSourceTypes_Lambda::<ClearedWeakValue, Tagged_ClearedWeakValue>::call_393f(&raw const check);
 }
 
-pub unsafe fn CheckSourceTypes_FixedArray(
-    mut value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-    mut expected: Expected,
-) {
+pub unsafe fn CheckSourceTypes_FixedArray(mut value: internal_Tagged_c3d49<FixedArray>, mut expected: Expected) {
     CheckTargets_FixedArray(value, expected);
     let check = CheckSourceTypes_FixedArray_Lambda {
         value: &raw mut value,
@@ -126316,17 +126171,19 @@ pub unsafe fn CheckSourceTypes_Weak_ByteArray(
     mut expected: Expected,
 ) {
     CheckTargets_Weak_ByteArray(value, expected);
-    let check = CheckSourceTypes_Weak_ByteArray_Lambda {
+    let check = CheckSourceTypes_Lambda::<Weak<ByteArray>, internal_Tagged_91371<Weak<ByteArray>>> {
         value: &raw mut value,
         expected: &raw mut expected,
         _of: std::marker::PhantomData,
     };
-    CheckSourceTypes_Weak_ByteArray_Lambda::local_call_const_87_7ba2d(&raw const check);
-    CheckSourceTypes_Weak_ByteArray_Lambda::local_call_const_87_80a9f(&raw const check);
-    CheckSourceTypes_Weak_ByteArray_Lambda::local_call_const_87_f355d(&raw const check);
-    CheckSourceTypes_Weak_ByteArray_Lambda::local_call_Union_FixedArray_Weak_ByteArray_const_87_70aa1(&raw const check);
-    CheckSourceTypes_Weak_ByteArray_Lambda::local_call_const_87_e74b9(&raw const check);
-    CheckSourceTypes_Weak_ByteArray_Lambda::call_9e93(&raw const check);
+    <CheckSourceTypes_Lambda<Weak<ByteArray>>>::local_call_const_87_7ba2d(&raw const check);
+    <CheckSourceTypes_Lambda<Weak<ByteArray>>>::local_call_const_87_80a9f(&raw const check);
+    <CheckSourceTypes_Lambda<Weak<ByteArray>>>::local_call_const_87_f355d(&raw const check);
+    <CheckSourceTypes_Lambda<Weak<ByteArray>>>::local_call_Union_FixedArray_Weak_ByteArray_const_87_70aa1(
+        &raw const check,
+    );
+    <CheckSourceTypes_Lambda<Weak<ByteArray>>>::local_call_const_87_e74b9(&raw const check);
+    <CheckSourceTypes_Lambda<Weak<ByteArray>>>::call_9e93(&raw const check);
 }
 
 pub unsafe fn CheckSourceTypes_Weak_FixedArray(
@@ -126334,51 +126191,43 @@ pub unsafe fn CheckSourceTypes_Weak_FixedArray(
     mut expected: Expected,
 ) {
     CheckTargets_Weak_FixedArray(value, expected);
-    let check = CheckSourceTypes_Weak_FixedArray_Lambda {
+    let check = CheckSourceTypes_Lambda::<Weak<FixedArray>, internal_Tagged_91371<Weak<FixedArray>>> {
         value: &raw mut value,
         expected: &raw mut expected,
         _of: std::marker::PhantomData,
     };
-    CheckSourceTypes_Weak_FixedArray_Lambda::local_call_const_87_7ba2d(&raw const check);
-    CheckSourceTypes_Weak_FixedArray_Lambda::local_call_const_87_80a9f(&raw const check);
-    CheckSourceTypes_Weak_FixedArray_Lambda::local_call_const_87_f355d(&raw const check);
-    CheckSourceTypes_Weak_FixedArray_Lambda::local_call_Union_FixedArray_Weak_FixedArray_const_87_5ca5e(
+    <CheckSourceTypes_Lambda<Weak<FixedArray>>>::local_call_const_87_7ba2d(&raw const check);
+    <CheckSourceTypes_Lambda<Weak<FixedArray>>>::local_call_const_87_80a9f(&raw const check);
+    <CheckSourceTypes_Lambda<Weak<FixedArray>>>::local_call_const_87_f355d(&raw const check);
+    <CheckSourceTypes_Lambda<Weak<FixedArray>>>::local_call_Union_FixedArray_Weak_FixedArray_const_87_5ca5e(
         &raw const check,
     );
-    CheckSourceTypes_Weak_FixedArray_Lambda::local_call_Union_Weak_FixedArray_ByteArray_const_87_80683(
+    <CheckSourceTypes_Lambda<Weak<FixedArray>>>::local_call_Union_Weak_FixedArray_ByteArray_const_87_80683(
         &raw const check,
     );
-    CheckSourceTypes_Weak_FixedArray_Lambda::local_call_const_87_e74b9(&raw const check);
-    CheckSourceTypes_Weak_FixedArray_Lambda::local_call_Union_Smi_Weak_FixedArray_const_87_f6c27(&raw const check);
+    <CheckSourceTypes_Lambda<Weak<FixedArray>>>::local_call_const_87_e74b9(&raw const check);
+    <CheckSourceTypes_Lambda<Weak<FixedArray>>>::local_call_Union_Smi_Weak_FixedArray_const_87_f6c27(&raw const check);
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct CheckSourceTypes_Lambda<From, T> {
+pub struct CheckSourceTypes_Lambda<From, T = internal_Tagged_91371<From>> {
     pub value: *mut T,
     pub expected: *mut Expected,
     pub _of: std::marker::PhantomData<From>,
 }
 
-pub type CheckSourceTypes_Weak_FixedArray_Lambda =
-    CheckSourceTypes_Lambda<Weak<FixedArray>, internal_Tagged_91371<Weak<FixedArray>>>;
-
 pub type CheckSourceTypes_ReadOnly_FixedArray_Lambda =
     CheckSourceTypes_Lambda<ReadOnly<FixedArray>, Tagged_ReadOnly_FixedArray>;
 
-pub type CheckSourceTypes_ByteArray_Lambda =
-    CheckSourceTypes_Lambda<ByteArray, internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>>;
+pub type CheckSourceTypes_ByteArray_Lambda = CheckSourceTypes_Lambda<ByteArray, internal_Tagged_c3d49<ByteArray>>;
 
-pub type CheckSourceTypes_FixedArray_Lambda =
-    CheckSourceTypes_Lambda<FixedArray, internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>>;
-
-pub type CheckSourceTypes_Weak_ByteArray_Lambda =
-    CheckSourceTypes_Lambda<Weak<ByteArray>, internal_Tagged_91371<Weak<ByteArray>>>;
+pub type CheckSourceTypes_FixedArray_Lambda = CheckSourceTypes_Lambda<FixedArray, internal_Tagged_c3d49<FixedArray>>;
 
 pub type CheckSourceTypes_ReadOnly_ByteArray_Lambda =
     CheckSourceTypes_Lambda<ReadOnly<ByteArray>, Tagged_ReadOnly_ByteArray>;
 
-impl<From: Copy> CheckSourceTypes_Lambda<From, internal_Tagged_c3d49<From, Tagged_HeapObject>> {
+impl<From: Copy> CheckSourceTypes_Lambda<From, internal_Tagged_c3d49<From>> {
     #[inline]
     pub unsafe fn local_call_const_87_82517(this: *const Self) {
         CheckTargets_HeapObject((*(*this).value).base, *(*this).expected);
@@ -126418,9 +126267,9 @@ impl CheckSourceTypes_ByteArray_Lambda {
     #[inline]
     pub unsafe fn call_4b97(this: *const Self) {
         CheckTargets_415f(
-            internal_Tagged_351e1::<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>::internal_new_T_674_418ab::<
-                ByteArray,
-            >(*(*this).value),
+            <internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>>::internal_new_T_674_418ab::<ByteArray>(
+                *(*this).value,
+            ),
             *(*this).expected,
         );
     }
@@ -126522,12 +126371,7 @@ impl CheckSourceTypes_FixedArray_Lambda {
     }
 }
 
-impl<T: Copy>
-    CheckSourceTypes_Lambda<
-        ReadOnly<T>,
-        internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T, Tagged_HeapObject>>,
-    >
-{
+impl<T: Copy> CheckSourceTypes_Lambda<ReadOnly<T>, internal_Tagged_c7fbf<ReadOnly<T>, internal_Tagged_c3d49<T>>> {
     #[inline]
     pub unsafe fn local_call_const_87_38937(this: *const Self) {
         CheckTargets_HeapObject((*(*this).value).base.base, *(*this).expected);
@@ -126565,9 +126409,7 @@ impl<T: Copy>
     #[inline]
     pub unsafe fn local_call_const_87_514bf(this: *const Self) {
         CheckTargets_415f(
-            internal_Tagged_351e1::<Union_ReadOnly_FixedArray_ByteArray, Tagged_HeapObject>::internal_new_T_674_75701::<
-                T,
-            >(*(*this).value),
+            <internal_Tagged_351e1<Union_ReadOnly_FixedArray_ByteArray>>::internal_new_T_674_75701::<T>(*(*this).value),
             *(*this).expected,
         );
     }
@@ -126660,7 +126502,7 @@ impl CheckSourceTypes_Lambda<Smi, Tagged_Smi> {
     }
 }
 
-impl CheckSourceTypes_Weak_ByteArray_Lambda {
+impl CheckSourceTypes_Lambda<Weak<ByteArray>> {
     #[inline]
     pub unsafe fn local_call_Union_FixedArray_Weak_ByteArray_const_87_70aa1(this: *const Self) {
         CheckTargets_Union_FixedArray_Weak_ByteArray(
@@ -126675,7 +126517,7 @@ impl CheckSourceTypes_Weak_ByteArray_Lambda {
     }
 }
 
-impl<T: Copy> CheckSourceTypes_Lambda<Weak<T>, internal_Tagged_91371<Weak<T>>> {
+impl<T: Copy> CheckSourceTypes_Lambda<Weak<T>> {
     #[inline]
     pub unsafe fn local_call_const_87_f355d(this: *const Self) {
         CheckTargets_HeapObjectReference(
@@ -126700,7 +126542,7 @@ impl<T: Copy> CheckSourceTypes_Lambda<Weak<T>, internal_Tagged_91371<Weak<T>>> {
     }
 }
 
-impl CheckSourceTypes_Weak_FixedArray_Lambda {
+impl CheckSourceTypes_Lambda<Weak<FixedArray>> {
     #[inline]
     pub unsafe fn local_call_Union_FixedArray_Weak_FixedArray_const_87_5ca5e(this: *const Self) {
         CheckTargets_Union_FixedArray_Weak_FixedArray(
@@ -126729,7 +126571,7 @@ impl CheckSourceTypes_Weak_FixedArray_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CastingTest_StrongFixedArray_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -126764,16 +126606,24 @@ pub static CastingTest_StrongFixedArray_Test_VTABLE: rt::Const<
 impl CastingTest_StrongFixedArray_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const CastingTest_StrongFixedArray_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let value = FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(Isolate::factory(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-        ) as *mut FactoryBase<Factory>)
-        .internal_op_deref_const_a21ff();
+        let value =
+            FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(Isolate::factory(WithInternalIsolateMixin::<
+                WithContextMixin<TestWithIsolate>,
+            >::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            )) as *mut FactoryBase<Factory>)
+            .internal_op_deref_const_a21ff();
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapLayout::InReadOnlySpace(value.base)),
@@ -126783,7 +126633,7 @@ impl CastingTest_StrongFixedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -126796,7 +126646,7 @@ impl CastingTest_StrongFixedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         113,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -126833,11 +126683,11 @@ pub static CastingTest_StrongFixedArray_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_CastingTest_StrongFixedArray_Test_test_info_() {
     *CastingTest_StrongFixedArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d5bc);
-        string::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StrongFixedArray".as_ptr(),
@@ -126847,7 +126697,7 @@ pub unsafe fn start_CastingTest_StrongFixedArray_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -126859,11 +126709,11 @@ pub unsafe fn start_CastingTest_StrongFixedArray_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 111,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 111,
             ),
@@ -126881,14 +126731,16 @@ pub unsafe fn start_CastingTest_StrongFixedArray_Test_test_info_() {
 impl CastingTest_StrongFixedArray_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CastingTest_MutableFixedArray_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -126923,16 +126775,20 @@ pub static CastingTest_MutableFixedArray_Test_VTABLE: rt::Const<(
 impl CastingTest_MutableFixedArray_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const CastingTest_MutableFixedArray_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let value = FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
-            Isolate::factory(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const TestWithNativeContext,
-            )) as *mut FactoryBase<Factory>,
+            Isolate::factory(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>))
+                as *mut FactoryBase<Factory>,
             1,
             allocation_type::kYoung,
             AllocationHint::new(),
@@ -126947,7 +126803,7 @@ impl CastingTest_MutableFixedArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -126960,7 +126816,7 @@ impl CastingTest_MutableFixedArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         121,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -126995,11 +126851,11 @@ pub static CastingTest_MutableFixedArray_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_CastingTest_MutableFixedArray_Test_test_info_() {
     *CastingTest_MutableFixedArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c5f);
-        string::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MutableFixedArray".as_ptr(),
@@ -127009,7 +126865,7 @@ pub unsafe fn start_CastingTest_MutableFixedArray_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -127021,11 +126877,11 @@ pub unsafe fn start_CastingTest_MutableFixedArray_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 119,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 119,
             ),
@@ -127043,14 +126899,16 @@ pub unsafe fn start_CastingTest_MutableFixedArray_Test_test_info_() {
 impl CastingTest_MutableFixedArray_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CastingTest_ReadOnlyByteArray_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -127085,16 +126943,22 @@ pub static CastingTest_ReadOnlyByteArray_Test_VTABLE: rt::Const<(
 impl CastingTest_ReadOnlyByteArray_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const CastingTest_ReadOnlyByteArray_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let value = ReadOnlyRoots::new_Isolate_ptr(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-        )
-        .empty_byte_array();
+        let value =
+            ReadOnlyRoots::new_Isolate_ptr(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ))
+            .empty_byte_array();
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(HeapLayout::InReadOnlySpace(value.base.base)),
@@ -127104,7 +126968,7 @@ impl CastingTest_ReadOnlyByteArray_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -127117,7 +126981,7 @@ impl CastingTest_ReadOnlyByteArray_Test {
                             _of: std::marker::PhantomData,
                         },
                         127,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -127154,11 +127018,11 @@ pub static CastingTest_ReadOnlyByteArray_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_CastingTest_ReadOnlyByteArray_Test_test_info_() {
     *CastingTest_ReadOnlyByteArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8819);
-        string::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadOnlyByteArray".as_ptr(),
@@ -127168,7 +127032,7 @@ pub unsafe fn start_CastingTest_ReadOnlyByteArray_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -127180,11 +127044,11 @@ pub unsafe fn start_CastingTest_ReadOnlyByteArray_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 125,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 125,
             ),
@@ -127202,14 +127066,16 @@ pub unsafe fn start_CastingTest_ReadOnlyByteArray_Test_test_info_() {
 impl CastingTest_ReadOnlyByteArray_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CastingTest_WeakFixedArray_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -127243,7 +127109,9 @@ pub static CastingTest_WeakFixedArray_Test_VTABLE: rt::Const<(rt::VTable<Casting
 impl CastingTest_WeakFixedArray_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const CastingTest_WeakFixedArray_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -127251,11 +127119,14 @@ impl CastingTest_WeakFixedArray_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         CheckSourceTypes_Weak_FixedArray(
             MakeWeak::<FixedArray>(
-                FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(Isolate::factory(
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    ),
-                )
+                FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(Isolate::factory(WithInternalIsolateMixin::<
+                    WithContextMixin<TestWithIsolate>,
+                >::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                ))
                     as *mut FactoryBase<Factory>)
                 .internal_op_deref_const_a21ff(),
             ),
@@ -127276,11 +127147,11 @@ pub static CastingTest_WeakFixedArray_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_CastingTest_WeakFixedArray_Test_test_info_() {
     *CastingTest_WeakFixedArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e067);
-        string::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WeakFixedArray".as_ptr(),
@@ -127290,7 +127161,7 @@ pub unsafe fn start_CastingTest_WeakFixedArray_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -127302,11 +127173,11 @@ pub unsafe fn start_CastingTest_WeakFixedArray_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 133,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 133,
             ),
@@ -127324,14 +127195,16 @@ pub unsafe fn start_CastingTest_WeakFixedArray_Test_test_info_() {
 impl CastingTest_WeakFixedArray_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CastingTest_StrongByteArray_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -127365,7 +127238,9 @@ pub static CastingTest_StrongByteArray_Test_VTABLE: rt::Const<(rt::VTable<Castin
 impl CastingTest_StrongByteArray_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const CastingTest_StrongByteArray_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -127373,8 +127248,11 @@ impl CastingTest_StrongByteArray_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         CheckSourceTypes_ByteArray(
             FactoryBase::<Factory>::internal_NewByteArray_u32_AllocationType_AllocationAlignment_c0cd6(
-                Isolate::factory(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext,
+                Isolate::factory(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
                 )) as *mut FactoryBase<Factory>,
                 1,
                 allocation_type::kYoung,
@@ -127398,11 +127276,11 @@ pub static CastingTest_StrongByteArray_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_CastingTest_StrongByteArray_Test_test_info_() {
     *CastingTest_StrongByteArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_75bf);
-        string::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StrongByteArray".as_ptr(),
@@ -127412,7 +127290,7 @@ pub unsafe fn start_CastingTest_StrongByteArray_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -127424,11 +127302,11 @@ pub unsafe fn start_CastingTest_StrongByteArray_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 138,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 138,
             ),
@@ -127446,14 +127324,16 @@ pub unsafe fn start_CastingTest_StrongByteArray_Test_test_info_() {
 impl CastingTest_StrongByteArray_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CastingTest_WeakByteArray_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -127487,7 +127367,9 @@ pub static CastingTest_WeakByteArray_Test_VTABLE: rt::Const<(rt::VTable<CastingT
 impl CastingTest_WeakByteArray_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const CastingTest_WeakByteArray_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -127496,8 +127378,11 @@ impl CastingTest_WeakByteArray_Test {
         CheckSourceTypes_Weak_ByteArray(
             MakeWeak::<ByteArray>(
                 FactoryBase::<Factory>::internal_NewByteArray_u32_AllocationType_AllocationAlignment_c0cd6(
-                    Isolate::factory(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
+                    Isolate::factory(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(
+                        this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
                     )) as *mut FactoryBase<Factory>,
                     1,
                     allocation_type::kYoung,
@@ -127522,11 +127407,11 @@ pub static CastingTest_WeakByteArray_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_CastingTest_WeakByteArray_Test_test_info_() {
     *CastingTest_WeakByteArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_224d);
-        string::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WeakByteArray".as_ptr(),
@@ -127536,7 +127421,7 @@ pub unsafe fn start_CastingTest_WeakByteArray_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -127548,11 +127433,11 @@ pub unsafe fn start_CastingTest_WeakByteArray_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 143,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 143,
             ),
@@ -127570,14 +127455,16 @@ pub unsafe fn start_CastingTest_WeakByteArray_Test_test_info_() {
 impl CastingTest_WeakByteArray_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CastingTest_Smi_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -127611,7 +127498,9 @@ pub static CastingTest_Smi_Test_VTABLE: rt::Const<(rt::VTable<CastingTest_Smi_Te
 impl CastingTest_Smi_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const CastingTest_Smi_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -127644,11 +127533,11 @@ pub static CastingTest_Smi_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::
 
 pub unsafe fn start_CastingTest_Smi_Test_test_info_() {
     *CastingTest_Smi_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_709b);
-        string::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Smi".as_ptr(),
@@ -127658,7 +127547,7 @@ pub unsafe fn start_CastingTest_Smi_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -127670,11 +127559,11 @@ pub unsafe fn start_CastingTest_Smi_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 148,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 148,
             ),
@@ -127692,14 +127581,16 @@ pub unsafe fn start_CastingTest_Smi_Test_test_info_() {
 impl CastingTest_Smi_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CastingTest_Cleared_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -127733,7 +127624,9 @@ pub static CastingTest_Cleared_Test_VTABLE: rt::Const<(rt::VTable<CastingTest_Cl
 impl CastingTest_Cleared_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const CastingTest_Cleared_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -127757,11 +127650,11 @@ pub static CastingTest_Cleared_Test_test_info_: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_CastingTest_Cleared_Test_test_info_() {
     *CastingTest_Cleared_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_77b6);
-        string::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Cleared".as_ptr(),
@@ -127771,7 +127664,7 @@ pub unsafe fn start_CastingTest_Cleared_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -127783,11 +127676,11 @@ pub unsafe fn start_CastingTest_Cleared_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 155,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 155,
             ),
@@ -127805,14 +127698,16 @@ pub unsafe fn start_CastingTest_Cleared_Test_test_info_() {
 impl CastingTest_Cleared_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CastingTest_Number_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -127846,15 +127741,19 @@ pub static CastingTest_Number_Test_VTABLE: rt::Const<(rt::VTable<CastingTest_Num
 impl CastingTest_Number_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const CastingTest_Number_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let number = FactoryBase::<Factory>::NewHeapNumber::<0>(
-            Isolate::factory(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const TestWithNativeContext,
-            )) as *mut FactoryBase<Factory>,
+            Isolate::factory(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>))
+                as *mut FactoryBase<Factory>,
             1.5,
         )
         .internal_op_deref_const_a21ff();
@@ -127873,11 +127772,11 @@ pub static CastingTest_Number_Test_test_info_: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_CastingTest_Number_Test_test_info_() {
     *CastingTest_Number_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a74a);
-        string::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Number".as_ptr(),
@@ -127887,7 +127786,7 @@ pub unsafe fn start_CastingTest_Number_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -127899,11 +127798,11 @@ pub unsafe fn start_CastingTest_Number_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 160,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 160,
             ),
@@ -127921,7 +127820,9 @@ pub unsafe fn start_CastingTest_Number_Test_test_info_() {
 impl CastingTest_Number_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -127931,7 +127832,7 @@ impl CastingTest_Number_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CastingTest_FieldType_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -127965,7 +127866,9 @@ pub static CastingTest_FieldType_Test_VTABLE: rt::Const<(rt::VTable<CastingTest_
 impl CastingTest_FieldType_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const CastingTest_FieldType_Test_VTABLE.0.0.slots as *const rt::Table;
         // FieldType's predicate depends on the Smi value, so it detects Smi payload
         // corruption when stripping strength from maybe-weak sources (Any() is Smi(1),
@@ -127973,9 +127876,12 @@ impl CastingTest_FieldType_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-            ReadOnlyRoots::new_Isolate_ptr(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const TestWithNativeContext,
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
+            ReadOnlyRoots::new_Isolate_ptr(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
             ))
             .fixed_array_map(),
         );
@@ -128017,11 +127923,11 @@ pub static CastingTest_FieldType_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_CastingTest_FieldType_Test_test_info_() {
     *CastingTest_FieldType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7b06);
-        string::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FieldType".as_ptr(),
@@ -128031,7 +127937,7 @@ pub unsafe fn start_CastingTest_FieldType_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -128043,11 +127949,11 @@ pub unsafe fn start_CastingTest_FieldType_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 172,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 172,
             ),
@@ -128065,7 +127971,9 @@ pub unsafe fn start_CastingTest_FieldType_Test_test_info_() {
 impl CastingTest_FieldType_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -128092,7 +128000,7 @@ impl CastingTest_FieldType_Test_TestBody_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CastingTest_JSUnionPredicates_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -128127,16 +128035,22 @@ pub static CastingTest_JSUnionPredicates_Test_VTABLE: rt::Const<(
 impl CastingTest_JSUnionPredicates_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const CastingTest_JSUnionPredicates_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let check = CastingTest_JSUnionPredicates_Test_TestBody_Lambda { _empty: 0 };
-        let roots = ReadOnlyRoots::new_Isolate_ptr(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-        );
+        let roots =
+            ReadOnlyRoots::new_Isolate_ptr(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ));
         {
             rt::local!(gtest_trace_209, ScopedTrace);
             ScopedTrace::ctor(
@@ -142603,12 +142517,18 @@ impl CastingTest_JSUnionPredicates_Test {
             &raw const check,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewJSObject(
-                    Isolate::factory(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
+                    Isolate::factory(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(
+                        this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
                     )),
                     DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(
-                        TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                            this as *const TestWithNativeContext,
+                        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                            WithDefaultPlatformMixin<Test>,
+                            0,
+                        >(
+                            this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
                         ),
                     )),
                     allocation_type::kYoung,
@@ -142626,11 +142546,11 @@ pub static CastingTest_JSUnionPredicates_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_CastingTest_JSUnionPredicates_Test_test_info_() {
     *CastingTest_JSUnionPredicates_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0258);
-        string::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JSUnionPredicates".as_ptr(),
@@ -142640,7 +142560,7 @@ pub unsafe fn start_CastingTest_JSUnionPredicates_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -142652,11 +142572,11 @@ pub unsafe fn start_CastingTest_JSUnionPredicates_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 186,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 186,
             ),
@@ -142674,7 +142594,9 @@ pub unsafe fn start_CastingTest_JSUnionPredicates_Test_test_info_() {
 impl CastingTest_JSUnionPredicates_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -142713,7 +142635,7 @@ impl CastingTest_JSUnionPredicates_Test_TestBody_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CastingTest_SbxCastAndOutsideSandboxCast_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -142748,7 +142670,9 @@ pub static CastingTest_SbxCastAndOutsideSandboxCast_Test_VTABLE: rt::Const<(
 impl CastingTest_SbxCastAndOutsideSandboxCast_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const CastingTest_SbxCastAndOutsideSandboxCast_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -142756,9 +142680,11 @@ impl CastingTest_SbxCastAndOutsideSandboxCast_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
         let trusted = FactoryBase::<Factory>::internal_NewTrustedByteArray_u32_AllocationType_a67e0(
-            Isolate::factory(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const TestWithNativeContext,
-            )) as *mut FactoryBase<Factory>,
+            Isolate::factory(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>))
+                as *mut FactoryBase<Factory>,
             4,
             allocation_type::kTrusted,
         );
@@ -143131,7 +143057,7 @@ impl CastingTest_SbxCastAndOutsideSandboxCast_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -143144,7 +143070,7 @@ impl CastingTest_SbxCastAndOutsideSandboxCast_Test {
                             _of: std::marker::PhantomData,
                         },
                         252,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -143171,7 +143097,7 @@ impl CastingTest_SbxCastAndOutsideSandboxCast_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -143184,7 +143110,7 @@ impl CastingTest_SbxCastAndOutsideSandboxCast_Test {
                             _of: std::marker::PhantomData,
                         },
                         254,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -143213,7 +143139,7 @@ impl CastingTest_SbxCastAndOutsideSandboxCast_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -143226,7 +143152,7 @@ impl CastingTest_SbxCastAndOutsideSandboxCast_Test {
                             _of: std::marker::PhantomData,
                         },
                         256,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -143254,7 +143180,7 @@ impl CastingTest_SbxCastAndOutsideSandboxCast_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -143267,7 +143193,7 @@ impl CastingTest_SbxCastAndOutsideSandboxCast_Test {
                             _of: std::marker::PhantomData,
                         },
                         258,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -143296,7 +143222,7 @@ impl CastingTest_SbxCastAndOutsideSandboxCast_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_53, Message);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_56, basic_string<i8>);
                     rt::temp!(t_55, AssertHelper);
                     Message::ctor(t_53.p());
                     let a_54 = t_53.live() as *const Message;
@@ -143309,7 +143235,7 @@ impl CastingTest_SbxCastAndOutsideSandboxCast_Test {
                             _of: std::marker::PhantomData,
                         },
                         261,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_56.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -143336,7 +143262,7 @@ impl CastingTest_SbxCastAndOutsideSandboxCast_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -143349,7 +143275,7 @@ impl CastingTest_SbxCastAndOutsideSandboxCast_Test {
                             _of: std::marker::PhantomData,
                         },
                         263,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -143378,7 +143304,7 @@ impl CastingTest_SbxCastAndOutsideSandboxCast_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_61, Message);
-                    rt::temp!(t_64, string);
+                    rt::temp!(t_64, basic_string<i8>);
                     rt::temp!(t_63, AssertHelper);
                     Message::ctor(t_61.p());
                     let a_62 = t_61.live() as *const Message;
@@ -143391,7 +143317,7 @@ impl CastingTest_SbxCastAndOutsideSandboxCast_Test {
                             _of: std::marker::PhantomData,
                         },
                         266,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_64.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -143419,7 +143345,7 @@ impl CastingTest_SbxCastAndOutsideSandboxCast_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_65, Message);
-                    rt::temp!(t_68, string);
+                    rt::temp!(t_68, basic_string<i8>);
                     rt::temp!(t_67, AssertHelper);
                     Message::ctor(t_65.p());
                     let a_66 = t_65.live() as *const Message;
@@ -143432,7 +143358,7 @@ impl CastingTest_SbxCastAndOutsideSandboxCast_Test {
                             _of: std::marker::PhantomData,
                         },
                         269,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_68.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -143449,8 +143375,11 @@ impl CastingTest_SbxCastAndOutsideSandboxCast_Test {
         }
         let in_sandbox = Handle::<HeapObject>::new_T_172::<ByteArray>(
             FactoryBase::<Factory>::internal_NewByteArray_u32_AllocationType_AllocationAlignment_c0cd6(
-                Isolate::factory(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext,
+                Isolate::factory(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
                 )) as *mut FactoryBase<Factory>,
                 4,
                 allocation_type::kYoung,
@@ -143589,11 +143518,11 @@ pub static CastingTest_SbxCastAndOutsideSandboxCast_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_CastingTest_SbxCastAndOutsideSandboxCast_Test_test_info_() {
     *CastingTest_SbxCastAndOutsideSandboxCast_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_28fe);
-        string::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SbxCastAndOutsideSandboxCast".as_ptr(),
@@ -143603,7 +143532,7 @@ pub unsafe fn start_CastingTest_SbxCastAndOutsideSandboxCast_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -143615,11 +143544,11 @@ pub unsafe fn start_CastingTest_SbxCastAndOutsideSandboxCast_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 214,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/casting-unittest.cc".as_ptr(),
                 214,
             ),
@@ -143636,6 +143565,8 @@ pub unsafe fn start_CastingTest_SbxCastAndOutsideSandboxCast_Test_test_info_() {
 impl CastingTest_SbxCastAndOutsideSandboxCast_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }

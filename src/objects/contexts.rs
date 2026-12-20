@@ -12,7 +12,7 @@ use crate::imports::stdout;
 use crate::include::v8_internal::kHeapObjectTag;
 use crate::include::v8_maybe::{Maybe, kNullMaybe, v8_Just_T_148_b0ff5, v8_Nothing_135_f3b17};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_i32_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7};
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_release};
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::opaque::HeapObjectSizeTag;
@@ -93,10 +93,7 @@ use crate::src::objects::tagged::{
     Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, Tagged_Smi, Tagged_Union_Smi_Undefined,
     Tagged_Union_Undefined_FixedDoubleArray, internal_Tagged_351e1, internal_Tagged_c3d49,
 };
-use crate::src::objects::tagged_field::{
-    TaggedMember_Context, TaggedMember_DependentCode, TaggedMember_JSAny, TaggedMember_NameToIndexHashTable,
-    TaggedMember_Object, TaggedMember_Smi, UnalignedDoubleMember,
-};
+use crate::src::objects::tagged_field::{TaggedMember, UnalignedDoubleMember};
 use crate::src::objects::tagged_impl::ShortPrint__IO_FILE_ptr;
 use crate::src::objects::templates::ObjectTemplateInfo;
 use crate::src::objects::union::{JSAny, Union_JSObject_bc8a, internal_Union_e13b5};
@@ -124,19 +121,17 @@ impl ScriptContextTable {
     }
 
     #[inline]
-    pub unsafe fn names_to_context_index(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<NameToIndexHashTable, Tagged_HeapObject> {
+    pub unsafe fn names_to_context_index(this: *const Self) -> internal_Tagged_c3d49<NameToIndexHashTable> {
         (*this).names_to_context_index_.internal_load_const_2c95f()
     }
 
     #[inline]
     pub unsafe fn set_names_to_context_index(
         this: *mut Self,
-        value: internal_Tagged_c3d49<NameToIndexHashTable, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<NameToIndexHashTable>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_NameToIndexHashTable::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<NameToIndexHashTable>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).names_to_context_index_,
             &raw mut (*this).base.base,
             value,
@@ -145,16 +140,12 @@ impl ScriptContextTable {
     }
 
     #[inline]
-    pub unsafe fn get(this: *const Self, i: u32) -> internal_Tagged_c3d49<Context, Tagged_HeapObject> {
+    pub unsafe fn get(this: *const Self, i: u32) -> internal_Tagged_c3d49<Context> {
         TaggedArrayBase_442b::internal_get_u32_const_6bb79(this as *const TaggedArrayBase_442b, i)
     }
 
     #[inline]
-    pub unsafe fn get_AcquireLoadTag(
-        this: *const Self,
-        i: u32,
-        tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Context, Tagged_HeapObject> {
+    pub unsafe fn get_AcquireLoadTag(this: *const Self, i: u32, tag: AcquireLoadTag) -> internal_Tagged_c3d49<Context> {
         TaggedArrayBase_442b::internal_get_u32_AcquireLoadTag_const_7cef6(this as *const TaggedArrayBase_442b, i, tag)
     }
 }
@@ -170,12 +161,12 @@ impl Context {
 
     #[inline]
     pub unsafe fn set_length(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_no_write_barrier_Tagged_Smi(&raw mut (*this).length_, Smi::FromInt(value));
+        <TaggedMember<Smi>>::store_no_write_barrier_Tagged_Smi(&raw mut (*this).length_, Smi::FromInt(value));
     }
 
     #[inline]
     pub unsafe fn length_RelaxedLoadTag(this: *const Self, p1: RelaxedLoadTag) -> i32 {
-        TaggedMember_Smi::internal_Relaxed_Load_const_d857f(&raw const (*this).length_).value()
+        <TaggedMember<Smi>>::internal_Relaxed_Load_const_d857f(&raw const (*this).length_).value()
     }
 
     #[inline(always)]
@@ -231,15 +222,15 @@ impl Context {
     /// Setter and getter for elements (relaxed / acquire-release variants).
     #[inline(always)]
     pub unsafe fn get_RelaxedLoadTag(this: *const Self, index: i32, p2: RelaxedLoadTag) -> Tagged_Object {
-        TaggedMember_Object::internal_Relaxed_Load_const_40312(
-            (Self::elements_const(this) as *const TaggedMember_Object).offset(index as isize),
+        <TaggedMember<Object>>::internal_Relaxed_Load_const_40312(
+            (Self::elements_const(this) as *const TaggedMember<Object>).offset(index as isize),
         )
     }
 
     #[inline(always)]
     pub unsafe fn get(this: *const Self, index: i32, p2: AcquireLoadTag) -> Tagged_Object {
-        TaggedMember_Object::internal_Acquire_Load_const_917a3(
-            (Self::elements_const(this) as *const TaggedMember_Object).offset(index as isize),
+        <TaggedMember<Object>>::internal_Acquire_Load_const_917a3(
+            (Self::elements_const(this) as *const TaggedMember<Object>).offset(index as isize),
         )
     }
 
@@ -256,8 +247,8 @@ impl Context {
         mode: WriteBarrierMode,
         p4: RelaxedStoreTag,
     ) {
-        TaggedMember_Object::Relaxed_Store_Tagged_Object(
-            (Self::elements(this) as *mut TaggedMember_Object).offset(index as isize),
+        <TaggedMember<Object>>::Relaxed_Store_Tagged_Object(
+            (Self::elements(this) as *mut TaggedMember<Object>).offset(index as isize),
             this as *mut HeapObject,
             value,
             mode,
@@ -272,8 +263,8 @@ impl Context {
         mode: WriteBarrierMode,
         p4: ReleaseStoreTag,
     ) {
-        TaggedMember_Object::Release_Store_Tagged_Object(
-            (Self::elements(this) as *mut TaggedMember_Object).offset(index as isize),
+        <TaggedMember<Object>>::Release_Store_Tagged_Object(
+            (Self::elements(this) as *mut TaggedMember<Object>).offset(index as isize),
             this as *mut HeapObject,
             value,
             mode,
@@ -291,9 +282,9 @@ impl NativeContext {
 impl Context {
     /// Direct slot access.
     #[inline]
-    pub unsafe fn scope_info(this: *const Self) -> internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject> {
+    pub unsafe fn scope_info(this: *const Self) -> internal_Tagged_c3d49<ScopeInfo> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<ScopeInfo>(
-            (*(Self::elements_const(this) as *const TaggedMember_Object).offset(Self::SCOPE_INFO_INDEX as isize))
+            (*(Self::elements_const(this) as *const TaggedMember<Object>).offset(Self::SCOPE_INFO_INDEX as isize))
                 .internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
@@ -301,13 +292,9 @@ impl Context {
 
     /// Direct slot access.
     #[inline]
-    pub unsafe fn set_scope_info(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_Object::store_Tagged_Object(
-            (Self::elements(this) as *mut TaggedMember_Object).offset(Self::SCOPE_INFO_INDEX as isize),
+    pub unsafe fn set_scope_info(this: *mut Self, value: internal_Tagged_c3d49<ScopeInfo>, mode: WriteBarrierMode) {
+        <TaggedMember<Object>>::store_Tagged_Object(
+            (Self::elements(this) as *mut TaggedMember<Object>).offset(Self::SCOPE_INFO_INDEX as isize),
             this as *mut HeapObject,
             Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
             mode,
@@ -320,17 +307,13 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn previous(this: *const Self) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
+    pub unsafe fn previous(this: *const Self) -> internal_Tagged_c3d49<Self> {
         let result = Self::get_RelaxedLoadTag(this, Self::PREVIOUS_INDEX as i32, kRelaxedLoad);
         internal_UncheckedCast_Tagged_Object_244_56155::<Self>(result)
     }
 
     #[inline]
-    pub unsafe fn set_previous(
-        this: *mut Self,
-        context: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
+    pub unsafe fn set_previous(this: *mut Self, context: internal_Tagged_c3d49<Self>, mode: WriteBarrierMode) {
         Self::set(this, Self::PREVIOUS_INDEX as i32, Tagged_Object::new_TaggedImpl_1_usize(context.base.base), mode);
     }
 
@@ -360,17 +343,17 @@ impl Context {
 
     /// Compute the native context.
     #[inline]
-    pub unsafe fn native_context(this: *const Self) -> internal_Tagged_c3d49<NativeContext, Tagged_HeapObject> {
+    pub unsafe fn native_context(this: *const Self) -> internal_Tagged_c3d49<NativeContext> {
         Map::native_context(HeapObject::map(this as *const HeapObject).op_arrow())
     }
 
     #[inline]
-    pub unsafe fn global_object(this: *const Self) -> internal_Tagged_c3d49<JSGlobalObject, Tagged_HeapObject> {
+    pub unsafe fn global_object(this: *const Self) -> internal_Tagged_c3d49<JSGlobalObject> {
         NativeContext::global_object(Self::native_context(this).op_arrow())
     }
 
     #[inline]
-    pub unsafe fn global_proxy(this: *const Self) -> internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject> {
+    pub unsafe fn global_proxy(this: *const Self) -> internal_Tagged_c3d49<JSGlobalProxy> {
         NativeContext::global_proxy(Self::native_context(this).op_arrow())
     }
 
@@ -424,9 +407,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn abstract_module_source_function(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn abstract_module_source_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::ABSTRACT_MODULE_SOURCE_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -434,9 +415,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn abstract_module_source_prototype(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    pub unsafe fn abstract_module_source_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
             Self::get_RelaxedLoadTag(this, Self::ABSTRACT_MODULE_SOURCE_PROTOTYPE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -444,7 +423,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn accessor_property_descriptor_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn accessor_property_descriptor_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::ACCESSOR_PROPERTY_DESCRIPTOR_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -452,7 +431,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn aggregate_error_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn aggregate_error_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::AGGREGATE_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -468,7 +447,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn array_buffer_fun(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn array_buffer_fun(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::ARRAY_BUFFER_FUN_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -476,7 +455,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn array_entries_iterator(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn array_entries_iterator(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::ARRAY_ENTRIES_ITERATOR_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -484,7 +463,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn array_for_each_iterator(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn array_for_each_iterator(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::ARRAY_FOR_EACH_ITERATOR_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -492,7 +471,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn array_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn array_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::ARRAY_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -503,7 +482,7 @@ impl Context {
     pub unsafe fn array_function_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get(this, Self::ARRAY_FUNCTION_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -511,7 +490,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn array_keys_iterator(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn array_keys_iterator(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::ARRAY_KEYS_ITERATOR_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -519,7 +498,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn array_values_iterator(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn array_values_iterator(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::ARRAY_VALUES_ITERATOR_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -527,7 +506,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn async_from_sync_iterator_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn async_from_sync_iterator_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::ASYNC_FROM_SYNC_ITERATOR_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -535,7 +514,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn async_function_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn async_function_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::ASYNC_FUNCTION_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -543,10 +522,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn async_function_object_map(
-        this: *const Self,
-        tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn async_function_object_map(this: *const Self, tag: AcquireLoadTag) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::ASYNC_FUNCTION_OBJECT_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -554,7 +530,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn async_function_with_name_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn async_function_with_name_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::ASYNC_FUNCTION_WITH_NAME_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -562,7 +538,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn async_generator_function_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn async_generator_function_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::ASYNC_GENERATOR_FUNCTION_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -570,9 +546,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn async_generator_function_with_name_map(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn async_generator_function_with_name_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::ASYNC_GENERATOR_FUNCTION_WITH_NAME_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -580,9 +554,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn async_generator_object_prototype_map(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn async_generator_object_prototype_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::ASYNC_GENERATOR_OBJECT_PROTOTYPE_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -590,9 +562,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn async_module_evaluate_internal(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn async_module_evaluate_internal(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::ASYNC_MODULE_EVALUATE_INTERNAL as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -600,9 +570,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn atomics_waitasync_promises(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<OrderedHashSet, Tagged_HeapObject> {
+    pub unsafe fn atomics_waitasync_promises(this: *const Self) -> internal_Tagged_c3d49<OrderedHashSet> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<OrderedHashSet>(
             Self::get_RelaxedLoadTag(this, Self::ATOMICS_WAITASYNC_PROMISES as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -610,7 +578,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn bigint_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn bigint_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::BIGINT_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -621,7 +589,7 @@ impl Context {
     pub unsafe fn bigint_function_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get(this, Self::BIGINT_FUNCTION_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -629,7 +597,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn block_context_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn block_context_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::BLOCK_CONTEXT_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -640,7 +608,7 @@ impl Context {
     pub unsafe fn block_context_map_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::BLOCK_CONTEXT_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -648,7 +616,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn boolean_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn boolean_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::BOOLEAN_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -659,7 +627,7 @@ impl Context {
     pub unsafe fn boolean_function_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get(this, Self::BOOLEAN_FUNCTION_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -667,9 +635,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn bound_function_with_constructor_map(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn bound_function_with_constructor_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::BOUND_FUNCTION_WITH_CONSTRUCTOR_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -680,7 +646,7 @@ impl Context {
     pub unsafe fn bound_function_with_constructor_map_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::BOUND_FUNCTION_WITH_CONSTRUCTOR_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -688,9 +654,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn bound_function_without_constructor_map(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn bound_function_without_constructor_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::BOUND_FUNCTION_WITHOUT_CONSTRUCTOR_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -701,7 +665,7 @@ impl Context {
     pub unsafe fn bound_function_without_constructor_map_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::BOUND_FUNCTION_WITHOUT_CONSTRUCTOR_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -709,7 +673,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn callsite_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn callsite_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::CALLSITE_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -717,7 +681,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn catch_context_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn catch_context_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::CATCH_CONTEXT_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -728,7 +692,7 @@ impl Context {
     pub unsafe fn catch_context_map_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::CATCH_CONTEXT_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -736,7 +700,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn class_function_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn class_function_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::CLASS_FUNCTION_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -744,9 +708,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn context_extension_function(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn context_extension_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::CONTEXT_EXTENSION_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -754,7 +716,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn data_property_descriptor_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn data_property_descriptor_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::DATA_PROPERTY_DESCRIPTOR_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -762,7 +724,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn data_view_fun(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn data_view_fun(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::DATA_VIEW_FUN_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -770,7 +732,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn date_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn date_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::DATE_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -786,7 +748,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn debug_evaluate_context_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn debug_evaluate_context_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::DEBUG_EVALUATE_CONTEXT_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -802,7 +764,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn empty_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn empty_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::EMPTY_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -810,7 +772,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn error_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn error_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -834,7 +796,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn error_to_string(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn error_to_string(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::ERROR_TO_STRING as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -850,7 +812,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn eval_context_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn eval_context_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::EVAL_CONTEXT_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -861,7 +823,7 @@ impl Context {
     pub unsafe fn eval_context_map_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::EVAL_CONTEXT_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -869,7 +831,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn eval_error_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn eval_error_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::EVAL_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -877,7 +839,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn extras_binding_object(this: *const Self) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    pub unsafe fn extras_binding_object(this: *const Self) -> internal_Tagged_c3d49<JSObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
             Self::get_RelaxedLoadTag(this, Self::EXTRAS_BINDING_OBJECT_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -885,7 +847,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn fast_aliased_arguments_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn fast_aliased_arguments_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::FAST_ALIASED_ARGUMENTS_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -896,7 +858,7 @@ impl Context {
     pub unsafe fn fast_aliased_arguments_map_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::FAST_ALIASED_ARGUMENTS_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -904,9 +866,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn fast_template_instantiations_cache(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn fast_template_instantiations_cache(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
             Self::get_RelaxedLoadTag(this, Self::FAST_TEMPLATE_INSTANTIATIONS_CACHE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -914,7 +874,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn function_context_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn function_context_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::FUNCTION_CONTEXT_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -925,7 +885,7 @@ impl Context {
     pub unsafe fn function_context_map_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::FUNCTION_CONTEXT_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -933,7 +893,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn function_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn function_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::FUNCTION_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -941,7 +901,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn function_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn function_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::FUNCTION_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -949,7 +909,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn function_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    pub unsafe fn function_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
             Self::get_RelaxedLoadTag(this, Self::FUNCTION_PROTOTYPE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -957,7 +917,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn function_prototype_apply(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn function_prototype_apply(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::FUNCTION_PROTOTYPE_APPLY_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -968,7 +928,7 @@ impl Context {
     pub unsafe fn function_prototype_apply_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get(this, Self::FUNCTION_PROTOTYPE_APPLY_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -976,7 +936,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn function_to_string(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn function_to_string(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::FUNCTION_TO_STRING_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -984,7 +944,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn function_with_name_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn function_with_name_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::FUNCTION_WITH_NAME_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -992,9 +952,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn function_with_readonly_prototype_map(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn function_with_readonly_prototype_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::FUNCTION_WITH_READONLY_PROTOTYPE_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1002,7 +960,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn function_without_prototype_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn function_without_prototype_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::FUNCTION_WITHOUT_PROTOTYPE_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1010,7 +968,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn generator_function_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn generator_function_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::GENERATOR_FUNCTION_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1018,7 +976,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn generator_function_with_name_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn generator_function_with_name_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::GENERATOR_FUNCTION_WITH_NAME_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1026,7 +984,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn generator_next_internal(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn generator_next_internal(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::GENERATOR_NEXT_INTERNAL as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1034,7 +992,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn generator_object_prototype_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn generator_object_prototype_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::GENERATOR_OBJECT_PROTOTYPE_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1042,7 +1000,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn global_eval_fun(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn global_eval_fun(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::GLOBAL_EVAL_FUN_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1050,7 +1008,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn global_parse_float_fun(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn global_parse_float_fun(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::GLOBAL_PARSE_FLOAT_FUN_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1058,7 +1016,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn global_parse_int_fun(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn global_parse_int_fun(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::GLOBAL_PARSE_INT_FUN_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1066,7 +1024,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn global_proxy_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn global_proxy_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::GLOBAL_PROXY_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1074,7 +1032,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn global_proxy_object(this: *const Self) -> internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject> {
+    pub unsafe fn global_proxy_object(this: *const Self) -> internal_Tagged_c3d49<JSGlobalProxy> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSGlobalProxy>(
             Self::get_RelaxedLoadTag(this, Self::GLOBAL_PROXY_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1085,7 +1043,7 @@ impl Context {
     pub unsafe fn global_proxy_object_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<JSGlobalProxy> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSGlobalProxy>(
             Self::get(this, Self::GLOBAL_PROXY_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -1093,7 +1051,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn initial_array_iterator_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn initial_array_iterator_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::INITIAL_ARRAY_ITERATOR_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1104,7 +1062,7 @@ impl Context {
     pub unsafe fn initial_array_iterator_map_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::INITIAL_ARRAY_ITERATOR_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -1112,9 +1070,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn initial_array_iterator_prototype(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    pub unsafe fn initial_array_iterator_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
             Self::get_RelaxedLoadTag(this, Self::INITIAL_ARRAY_ITERATOR_PROTOTYPE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1122,7 +1078,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn initial_array_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    pub unsafe fn initial_array_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
             Self::get_RelaxedLoadTag(this, Self::INITIAL_ARRAY_PROTOTYPE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1133,7 +1089,7 @@ impl Context {
     pub unsafe fn initial_array_prototype_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<JSObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
             Self::get(this, Self::INITIAL_ARRAY_PROTOTYPE_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -1141,9 +1097,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn initial_async_generator_prototype(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    pub unsafe fn initial_async_generator_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
             Self::get_RelaxedLoadTag(this, Self::INITIAL_ASYNC_GENERATOR_PROTOTYPE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1151,9 +1105,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn initial_async_iterator_prototype(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    pub unsafe fn initial_async_iterator_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
             Self::get_RelaxedLoadTag(this, Self::INITIAL_ASYNC_ITERATOR_PROTOTYPE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1161,7 +1113,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn initial_error_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    pub unsafe fn initial_error_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
             Self::get_RelaxedLoadTag(this, Self::INITIAL_ERROR_PROTOTYPE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1169,7 +1121,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn initial_generator_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    pub unsafe fn initial_generator_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
             Self::get_RelaxedLoadTag(this, Self::INITIAL_GENERATOR_PROTOTYPE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1177,7 +1129,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn initial_iterator_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn initial_iterator_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::INITIAL_ITERATOR_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1185,9 +1137,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn initial_iterator_helper_prototype(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    pub unsafe fn initial_iterator_helper_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
             Self::get_RelaxedLoadTag(this, Self::INITIAL_ITERATOR_HELPER_PROTOTYPE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1195,7 +1145,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn initial_iterator_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    pub unsafe fn initial_iterator_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
             Self::get_RelaxedLoadTag(this, Self::INITIAL_ITERATOR_PROTOTYPE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1203,9 +1153,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn initial_map_iterator_prototype(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    pub unsafe fn initial_map_iterator_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
             Self::get_RelaxedLoadTag(this, Self::INITIAL_MAP_ITERATOR_PROTOTYPE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1213,7 +1161,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn initial_object_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    pub unsafe fn initial_object_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
             Self::get_RelaxedLoadTag(this, Self::INITIAL_OBJECT_PROTOTYPE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1224,7 +1172,7 @@ impl Context {
     pub unsafe fn initial_object_prototype_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<JSObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
             Self::get(this, Self::INITIAL_OBJECT_PROTOTYPE_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -1232,9 +1180,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn initial_set_iterator_prototype(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    pub unsafe fn initial_set_iterator_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
             Self::get_RelaxedLoadTag(this, Self::INITIAL_SET_ITERATOR_PROTOTYPE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1242,7 +1188,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn initial_string_iterator_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn initial_string_iterator_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::INITIAL_STRING_ITERATOR_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1253,7 +1199,7 @@ impl Context {
     pub unsafe fn initial_string_iterator_map_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::INITIAL_STRING_ITERATOR_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -1261,7 +1207,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn initial_string_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    pub unsafe fn initial_string_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
             Self::get_RelaxedLoadTag(this, Self::INITIAL_STRING_PROTOTYPE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1269,7 +1215,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn intl_collator_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn intl_collator_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::INTL_COLLATOR_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1277,9 +1223,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn intl_date_time_format_function(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn intl_date_time_format_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::INTL_DATE_TIME_FORMAT_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1287,9 +1231,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn intl_duration_format_function(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn intl_duration_format_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::INTL_DURATION_FORMAT_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1297,7 +1239,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn intl_locale_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn intl_locale_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::INTL_LOCALE_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1305,9 +1247,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn intl_number_format_function(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn intl_number_format_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::INTL_NUMBER_FORMAT_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1315,7 +1255,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn intl_segment_data_object_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn intl_segment_data_object_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::INTL_SEGMENT_DATA_OBJECT_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1323,9 +1263,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn intl_segment_data_object_wordlike_map(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn intl_segment_data_object_wordlike_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::INTL_SEGMENT_DATA_OBJECT_WORDLIKE_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1333,7 +1271,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn intl_segment_iterator_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn intl_segment_iterator_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::INTL_SEGMENT_ITERATOR_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1341,7 +1279,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn intl_segments_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn intl_segments_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::INTL_SEGMENTS_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1349,10 +1287,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn is_initial_array_prototype(
-        this: *const Self,
-        value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn is_initial_array_prototype(this: *const Self, value: internal_Tagged_c3d49<JSObject>) -> bool {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
             Self::get_RelaxedLoadTag(this, Self::INITIAL_ARRAY_PROTOTYPE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1365,7 +1300,7 @@ impl Context {
     #[inline]
     pub unsafe fn is_js_array_template_literal_object_map(
         this: *const Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<Map>,
     ) -> bool {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::JS_ARRAY_TEMPLATE_LITERAL_OBJECT_MAP as i32, kRelaxedLoad),
@@ -1393,7 +1328,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn iterator_result_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn iterator_result_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::ITERATOR_RESULT_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1404,7 +1339,7 @@ impl Context {
     pub unsafe fn iterator_result_map_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::ITERATOR_RESULT_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -1415,7 +1350,7 @@ impl Context {
     pub unsafe fn js_array_holey_double_elements_map(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::JS_ARRAY_HOLEY_DOUBLE_ELEMENTS_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -1423,10 +1358,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn js_array_holey_elements_map(
-        this: *const Self,
-        tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn js_array_holey_elements_map(this: *const Self, tag: AcquireLoadTag) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::JS_ARRAY_HOLEY_ELEMENTS_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -1437,7 +1369,7 @@ impl Context {
     pub unsafe fn js_array_holey_smi_elements_map(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::JS_ARRAY_HOLEY_SMI_ELEMENTS_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -1448,7 +1380,7 @@ impl Context {
     pub unsafe fn js_array_packed_double_elements_map(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::JS_ARRAY_PACKED_DOUBLE_ELEMENTS_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -1456,10 +1388,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn js_array_packed_elements_map(
-        this: *const Self,
-        tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn js_array_packed_elements_map(this: *const Self, tag: AcquireLoadTag) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::JS_ARRAY_PACKED_ELEMENTS_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -1470,7 +1399,7 @@ impl Context {
     pub unsafe fn js_array_packed_smi_elements_map(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::JS_ARRAY_PACKED_SMI_ELEMENTS_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -1478,9 +1407,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn js_array_template_literal_object_map(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn js_array_template_literal_object_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::JS_ARRAY_TEMPLATE_LITERAL_OBJECT_MAP as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1488,7 +1415,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn js_deferred_module_namespace_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn js_deferred_module_namespace_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::JS_DEFERRED_MODULE_NAMESPACE_MAP as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1496,7 +1423,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn js_disposable_stack_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn js_disposable_stack_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::JS_DISPOSABLE_STACK_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1504,7 +1431,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn js_map_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn js_map_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::JS_MAP_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1512,7 +1439,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn js_module_namespace_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn js_module_namespace_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::JS_MODULE_NAMESPACE_MAP as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1520,7 +1447,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn js_rab_gsab_data_view_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn js_rab_gsab_data_view_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::JS_RAB_GSAB_DATA_VIEW_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1528,7 +1455,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn js_raw_json_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn js_raw_json_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::JS_RAW_JSON_MAP as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1536,7 +1463,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn js_set_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn js_set_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::JS_SET_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1544,7 +1471,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn js_weak_map_fun(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn js_weak_map_fun(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::JS_WEAK_MAP_FUN_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1560,7 +1487,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn map_delete(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn map_delete(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::MAP_DELETE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1568,7 +1495,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn map_get(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn map_get(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::MAP_GET_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1576,7 +1503,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn map_has(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn map_has(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::MAP_HAS_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1584,10 +1511,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn map_key_iterator_map(
-        this: *const Self,
-        tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn map_key_iterator_map(this: *const Self, tag: AcquireLoadTag) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::MAP_KEY_ITERATOR_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -1595,10 +1519,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn map_key_value_iterator_map(
-        this: *const Self,
-        tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn map_key_value_iterator_map(this: *const Self, tag: AcquireLoadTag) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::MAP_KEY_VALUE_ITERATOR_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -1606,7 +1527,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn map_set(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn map_set(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::MAP_SET_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1614,10 +1535,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn map_value_iterator_map(
-        this: *const Self,
-        tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn map_value_iterator_map(this: *const Self, tag: AcquireLoadTag) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::MAP_VALUE_ITERATOR_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -1633,7 +1551,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn math_random_state(this: *const Self) -> internal_Tagged_c3d49<ByteArray, Tagged_HeapObject> {
+    pub unsafe fn math_random_state(this: *const Self) -> internal_Tagged_c3d49<ByteArray> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<ByteArray>(
             Self::get_RelaxedLoadTag(this, Self::MATH_RANDOM_STATE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1641,7 +1559,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn meta_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn meta_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::META_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1649,10 +1567,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn meta_map_AcquireLoadTag(
-        this: *const Self,
-        tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn meta_map_AcquireLoadTag(this: *const Self, tag: AcquireLoadTag) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::META_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -1660,7 +1575,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn module_context_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn module_context_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::MODULE_CONTEXT_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1676,7 +1591,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn number_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn number_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::NUMBER_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1687,7 +1602,7 @@ impl Context {
     pub unsafe fn number_function_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get(this, Self::NUMBER_FUNCTION_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -1695,7 +1610,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn object_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn object_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::OBJECT_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1706,7 +1621,7 @@ impl Context {
     pub unsafe fn object_function_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get(this, Self::OBJECT_FUNCTION_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -1714,7 +1629,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn object_function_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    pub unsafe fn object_function_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
             Self::get_RelaxedLoadTag(this, Self::OBJECT_FUNCTION_PROTOTYPE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1722,7 +1637,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn object_function_prototype_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn object_function_prototype_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::OBJECT_FUNCTION_PROTOTYPE_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1730,7 +1645,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn object_to_string(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn object_to_string(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::OBJECT_TO_STRING as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1738,7 +1653,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn object_value_of_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn object_value_of_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::OBJECT_VALUE_OF_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1746,7 +1661,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn perform_promise_then(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn perform_promise_then(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::PERFORM_PROMISE_THEN_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1754,7 +1669,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn promise_all(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn promise_all(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::PROMISE_ALL_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1762,7 +1677,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn promise_all_settled(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn promise_all_settled(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::PROMISE_ALL_SETTLED_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1770,7 +1685,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn promise_any(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn promise_any(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::PROMISE_ANY_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1778,7 +1693,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn promise_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn promise_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::PROMISE_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1789,7 +1704,7 @@ impl Context {
     pub unsafe fn promise_function_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get(this, Self::PROMISE_FUNCTION_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -1797,10 +1712,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn promise_prototype(
-        this: *const Self,
-        tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    pub unsafe fn promise_prototype(this: *const Self, tag: AcquireLoadTag) -> internal_Tagged_c3d49<JSObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
             Self::get(this, Self::PROMISE_PROTOTYPE_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -1808,7 +1720,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn promise_resolve(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn promise_resolve(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::PROMISE_RESOLVE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1816,7 +1728,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn promise_then(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn promise_then(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::PROMISE_THEN_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1827,7 +1739,7 @@ impl Context {
     pub unsafe fn promise_then_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get(this, Self::PROMISE_THEN_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -1835,7 +1747,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn proxy_callable_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn proxy_callable_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::PROXY_CALLABLE_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1843,7 +1755,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn proxy_constructor_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn proxy_constructor_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::PROXY_CONSTRUCTOR_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1851,7 +1763,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn proxy_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn proxy_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::PROXY_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1859,7 +1771,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn range_error_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn range_error_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::RANGE_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1875,7 +1787,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn reference_error_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn reference_error_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::REFERENCE_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1883,7 +1795,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn regexp_exec_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn regexp_exec_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::REGEXP_EXEC_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1894,7 +1806,7 @@ impl Context {
     pub unsafe fn regexp_exec_function_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get(this, Self::REGEXP_EXEC_FUNCTION_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -1902,7 +1814,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn regexp_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn regexp_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::REGEXP_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1913,7 +1825,7 @@ impl Context {
     pub unsafe fn regexp_function_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get(this, Self::REGEXP_FUNCTION_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -1921,9 +1833,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn regexp_last_match_info(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<RegExpMatchInfo, Tagged_HeapObject> {
+    pub unsafe fn regexp_last_match_info(this: *const Self) -> internal_Tagged_c3d49<RegExpMatchInfo> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<RegExpMatchInfo>(
             Self::get_RelaxedLoadTag(this, Self::REGEXP_LAST_MATCH_INFO_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1931,7 +1841,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn regexp_prototype_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn regexp_prototype_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::REGEXP_PROTOTYPE_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1939,7 +1849,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn regexp_result_indices_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn regexp_result_indices_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::REGEXP_RESULT_INDICES_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1955,7 +1865,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn script_context_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn script_context_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::SCRIPT_CONTEXT_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1963,9 +1873,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn script_context_table(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<ScriptContextTable, Tagged_HeapObject> {
+    pub unsafe fn script_context_table(this: *const Self) -> internal_Tagged_c3d49<ScriptContextTable> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<ScriptContextTable>(
             Self::get_RelaxedLoadTag(this, Self::SCRIPT_CONTEXT_TABLE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -1976,7 +1884,7 @@ impl Context {
     pub unsafe fn script_context_table_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<ScriptContextTable, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<ScriptContextTable> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<ScriptContextTable>(
             Self::get(this, Self::SCRIPT_CONTEXT_TABLE_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -2008,10 +1916,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_abstract_module_source_function(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_abstract_module_source_function(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ABSTRACT_MODULE_SOURCE_FUNCTION_INDEX as i32,
@@ -2022,10 +1927,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_abstract_module_source_prototype(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_abstract_module_source_prototype(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ABSTRACT_MODULE_SOURCE_PROTOTYPE_INDEX as i32,
@@ -2036,10 +1938,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_accessor_property_descriptor_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_accessor_property_descriptor_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ACCESSOR_PROPERTY_DESCRIPTOR_MAP_INDEX as i32,
@@ -2050,7 +1949,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_add(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn set_add(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::SET_ADD_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -2069,7 +1968,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_array_buffer_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_array_buffer_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ARRAY_BUFFER_MAP_INDEX as i32,
@@ -2080,10 +1979,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_array_buffer_noinit_fun(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_array_buffer_noinit_fun(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ARRAY_BUFFER_NOINIT_FUN_INDEX as i32,
@@ -2094,10 +1990,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_array_entries_iterator(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_array_entries_iterator(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ARRAY_ENTRIES_ITERATOR_INDEX as i32,
@@ -2108,10 +2001,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_array_for_each_iterator(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_array_for_each_iterator(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ARRAY_FOR_EACH_ITERATOR_INDEX as i32,
@@ -2133,10 +2023,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_array_keys_iterator(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_array_keys_iterator(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ARRAY_KEYS_ITERATOR_INDEX as i32,
@@ -2147,10 +2034,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_array_values_iterator(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_array_values_iterator(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ARRAY_VALUES_ITERATOR_INDEX as i32,
@@ -2161,10 +2045,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_async_from_sync_iterator_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_async_from_sync_iterator_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ASYNC_FROM_SYNC_ITERATOR_MAP_INDEX as i32,
@@ -2175,10 +2056,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_async_function_constructor(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_async_function_constructor(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ASYNC_FUNCTION_FUNCTION_INDEX as i32,
@@ -2189,7 +2067,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_async_function_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_async_function_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ASYNC_FUNCTION_MAP_INDEX as i32,
@@ -2200,7 +2078,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_async_function_object_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_async_function_object_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ASYNC_FUNCTION_OBJECT_MAP_INDEX as i32,
@@ -2211,10 +2089,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_async_function_with_name_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_async_function_with_name_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ASYNC_FUNCTION_WITH_NAME_MAP_INDEX as i32,
@@ -2225,10 +2100,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_async_generator_function_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_async_generator_function_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ASYNC_GENERATOR_FUNCTION_MAP_INDEX as i32,
@@ -2239,10 +2111,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_async_generator_function_with_name_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_async_generator_function_with_name_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ASYNC_GENERATOR_FUNCTION_WITH_NAME_MAP_INDEX as i32,
@@ -2253,10 +2122,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_async_generator_object_prototype_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_async_generator_object_prototype_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ASYNC_GENERATOR_OBJECT_PROTOTYPE_MAP_INDEX as i32,
@@ -2267,10 +2133,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_async_module_evaluate_internal(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_async_module_evaluate_internal(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ASYNC_MODULE_EVALUATE_INTERNAL as i32,
@@ -2281,10 +2144,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_atomics_waitasync_promises(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<OrderedHashSet, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_atomics_waitasync_promises(this: *mut Self, value: internal_Tagged_c3d49<OrderedHashSet>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ATOMICS_WAITASYNC_PROMISES as i32,
@@ -2295,7 +2155,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_await_context_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_await_context_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::AWAIT_CONTEXT_MAP_INDEX as i32,
@@ -2306,7 +2166,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_block_context_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_block_context_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::BLOCK_CONTEXT_MAP_INDEX as i32,
@@ -2317,10 +2177,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_bound_function_with_constructor_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_bound_function_with_constructor_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::BOUND_FUNCTION_WITH_CONSTRUCTOR_MAP_INDEX as i32,
@@ -2331,10 +2188,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_bound_function_without_constructor_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_bound_function_without_constructor_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::BOUND_FUNCTION_WITHOUT_CONSTRUCTOR_MAP_INDEX as i32,
@@ -2345,10 +2199,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_call_as_constructor_delegate(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_call_as_constructor_delegate(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::CALL_AS_CONSTRUCTOR_DELEGATE_INDEX as i32,
@@ -2359,10 +2210,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_call_as_function_delegate(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_call_as_function_delegate(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::CALL_AS_FUNCTION_DELEGATE_INDEX as i32,
@@ -2373,7 +2221,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_callsite_function(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_callsite_function(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::CALLSITE_FUNCTION_INDEX as i32,
@@ -2384,7 +2232,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_catch_context_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_catch_context_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::CATCH_CONTEXT_MAP_INDEX as i32,
@@ -2395,7 +2243,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_class_function_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_class_function_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::CLASS_FUNCTION_MAP_INDEX as i32,
@@ -2406,10 +2254,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_context_extension_function(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_context_extension_function(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::CONTEXT_EXTENSION_FUNCTION_INDEX as i32,
@@ -2420,10 +2265,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_data_property_descriptor_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_data_property_descriptor_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::DATA_PROPERTY_DESCRIPTOR_MAP_INDEX as i32,
@@ -2445,10 +2287,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_debug_evaluate_context_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_debug_evaluate_context_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::DEBUG_EVALUATE_CONTEXT_MAP_INDEX as i32,
@@ -2459,7 +2298,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_delete(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn set_delete(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::SET_DELETE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -2478,7 +2317,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_empty_function(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_empty_function(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::EMPTY_FUNCTION_INDEX as i32,
@@ -2511,7 +2350,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_error_to_string(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_error_to_string(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ERROR_TO_STRING as i32,
@@ -2533,7 +2372,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_eval_context_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_eval_context_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::EVAL_CONTEXT_MAP_INDEX as i32,
@@ -2544,10 +2383,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_extras_binding_object(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_extras_binding_object(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::EXTRAS_BINDING_OBJECT_INDEX as i32,
@@ -2558,10 +2394,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_fast_aliased_arguments_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_fast_aliased_arguments_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::FAST_ALIASED_ARGUMENTS_MAP_INDEX as i32,
@@ -2572,10 +2405,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_fast_template_instantiations_cache(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_fast_template_instantiations_cache(this: *mut Self, value: internal_Tagged_c3d49<FixedArray>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::FAST_TEMPLATE_INSTANTIATIONS_CACHE_INDEX as i32,
@@ -2586,7 +2416,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_function_context_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_function_context_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::FUNCTION_CONTEXT_MAP_INDEX as i32,
@@ -2597,10 +2427,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_function_has_instance(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_function_has_instance(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::FUNCTION_HAS_INSTANCE_INDEX as i32,
@@ -2611,7 +2438,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_function_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_function_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::FUNCTION_MAP_INDEX as i32,
@@ -2622,7 +2449,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_function_prototype(this: *mut Self, value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>) {
+    pub unsafe fn set_function_prototype(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::FUNCTION_PROTOTYPE_INDEX as i32,
@@ -2633,10 +2460,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_function_prototype_apply(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_function_prototype_apply(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::FUNCTION_PROTOTYPE_APPLY_INDEX as i32,
@@ -2647,7 +2471,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_function_to_string(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_function_to_string(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::FUNCTION_TO_STRING_INDEX as i32,
@@ -2658,7 +2482,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_function_with_name_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_function_with_name_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::FUNCTION_WITH_NAME_MAP_INDEX as i32,
@@ -2669,10 +2493,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_function_with_readonly_prototype_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_function_with_readonly_prototype_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::FUNCTION_WITH_READONLY_PROTOTYPE_MAP_INDEX as i32,
@@ -2683,10 +2504,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_function_without_prototype_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_function_without_prototype_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::FUNCTION_WITHOUT_PROTOTYPE_MAP_INDEX as i32,
@@ -2697,7 +2515,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_generator_function_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_generator_function_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::GENERATOR_FUNCTION_MAP_INDEX as i32,
@@ -2708,10 +2526,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_generator_function_with_name_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_generator_function_with_name_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::GENERATOR_FUNCTION_WITH_NAME_MAP_INDEX as i32,
@@ -2722,10 +2537,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_generator_next_internal(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_generator_next_internal(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::GENERATOR_NEXT_INTERNAL as i32,
@@ -2736,10 +2548,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_generator_object_prototype_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_generator_object_prototype_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::GENERATOR_OBJECT_PROTOTYPE_MAP_INDEX as i32,
@@ -2750,7 +2559,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_global_eval_fun(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_global_eval_fun(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::GLOBAL_EVAL_FUN_INDEX as i32,
@@ -2761,10 +2570,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_global_parse_float_fun(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_global_parse_float_fun(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::GLOBAL_PARSE_FLOAT_FUN_INDEX as i32,
@@ -2775,10 +2581,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_global_parse_int_fun(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_global_parse_int_fun(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::GLOBAL_PARSE_INT_FUN_INDEX as i32,
@@ -2789,10 +2592,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_global_proxy_function(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_global_proxy_function(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::GLOBAL_PROXY_FUNCTION_INDEX as i32,
@@ -2803,10 +2603,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_global_proxy_object(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_global_proxy_object(this: *mut Self, value: internal_Tagged_c3d49<JSGlobalProxy>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::GLOBAL_PROXY_INDEX as i32,
@@ -2817,7 +2614,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_has(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn set_has(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::SET_HAS_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -2825,10 +2622,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_initial_array_iterator_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_initial_array_iterator_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INITIAL_ARRAY_ITERATOR_MAP_INDEX as i32,
@@ -2839,10 +2633,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_initial_array_iterator_prototype(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_initial_array_iterator_prototype(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INITIAL_ARRAY_ITERATOR_PROTOTYPE_INDEX as i32,
@@ -2853,10 +2644,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_initial_array_prototype(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_initial_array_prototype(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INITIAL_ARRAY_PROTOTYPE_INDEX as i32,
@@ -2867,10 +2655,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_initial_array_prototype_validity_cell(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Cell, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_initial_array_prototype_validity_cell(this: *mut Self, value: internal_Tagged_c3d49<Cell>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INITIAL_ARRAY_PROTOTYPE_VALIDITY_CELL_INDEX as i32,
@@ -2881,10 +2666,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_initial_async_generator_prototype(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_initial_async_generator_prototype(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INITIAL_ASYNC_GENERATOR_PROTOTYPE_INDEX as i32,
@@ -2895,10 +2677,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_initial_async_iterator_prototype(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_initial_async_iterator_prototype(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INITIAL_ASYNC_ITERATOR_PROTOTYPE_INDEX as i32,
@@ -2909,10 +2688,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_initial_error_prototype(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_initial_error_prototype(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INITIAL_ERROR_PROTOTYPE_INDEX as i32,
@@ -2923,10 +2699,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_initial_generator_prototype(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_initial_generator_prototype(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INITIAL_GENERATOR_PROTOTYPE_INDEX as i32,
@@ -2937,10 +2710,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_initial_iterator_function(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_initial_iterator_function(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INITIAL_ITERATOR_FUNCTION_INDEX as i32,
@@ -2951,10 +2721,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_initial_iterator_helper_prototype(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_initial_iterator_helper_prototype(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INITIAL_ITERATOR_HELPER_PROTOTYPE_INDEX as i32,
@@ -2965,10 +2732,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_initial_iterator_prototype(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_initial_iterator_prototype(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INITIAL_ITERATOR_PROTOTYPE_INDEX as i32,
@@ -2979,10 +2743,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_initial_map_iterator_prototype(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_initial_map_iterator_prototype(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INITIAL_MAP_ITERATOR_PROTOTYPE_INDEX as i32,
@@ -2993,7 +2754,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_initial_map_prototype_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_initial_map_prototype_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INITIAL_MAP_PROTOTYPE_MAP_INDEX as i32,
@@ -3004,10 +2765,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_initial_object_prototype(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_initial_object_prototype(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INITIAL_OBJECT_PROTOTYPE_INDEX as i32,
@@ -3018,10 +2776,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_initial_regexp_string_iterator_prototype_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_initial_regexp_string_iterator_prototype_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INITIAL_REGEXP_STRING_ITERATOR_PROTOTYPE_MAP_INDEX as i32,
@@ -3032,10 +2787,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_initial_set_iterator_prototype(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_initial_set_iterator_prototype(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INITIAL_SET_ITERATOR_PROTOTYPE_INDEX as i32,
@@ -3046,10 +2798,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_initial_set_prototype(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_initial_set_prototype(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INITIAL_SET_PROTOTYPE_INDEX as i32,
@@ -3060,7 +2809,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_initial_set_prototype_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_initial_set_prototype_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INITIAL_SET_PROTOTYPE_MAP_INDEX as i32,
@@ -3071,10 +2820,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_initial_string_iterator_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_initial_string_iterator_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INITIAL_STRING_ITERATOR_MAP_INDEX as i32,
@@ -3085,10 +2831,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_initial_string_iterator_prototype(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_initial_string_iterator_prototype(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INITIAL_STRING_ITERATOR_PROTOTYPE_INDEX as i32,
@@ -3099,10 +2842,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_initial_string_prototype(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_initial_string_prototype(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INITIAL_STRING_PROTOTYPE_INDEX as i32,
@@ -3113,10 +2853,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_initial_weakmap_prototype_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_initial_weakmap_prototype_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INITIAL_WEAKMAP_PROTOTYPE_MAP_INDEX as i32,
@@ -3127,10 +2864,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_initial_weakset_prototype_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_initial_weakset_prototype_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INITIAL_WEAKSET_PROTOTYPE_MAP_INDEX as i32,
@@ -3141,10 +2875,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_intl_segment_data_object_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_intl_segment_data_object_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INTL_SEGMENT_DATA_OBJECT_MAP_INDEX as i32,
@@ -3155,10 +2886,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_intl_segment_data_object_wordlike_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_intl_segment_data_object_wordlike_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INTL_SEGMENT_DATA_OBJECT_WORDLIKE_MAP_INDEX as i32,
@@ -3169,7 +2897,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_intl_segment_iterator_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_intl_segment_iterator_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INTL_SEGMENT_ITERATOR_MAP_INDEX as i32,
@@ -3180,7 +2908,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_intl_segments_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_intl_segments_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::INTL_SEGMENTS_MAP_INDEX as i32,
@@ -3213,10 +2941,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_iterator_concat_helper_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_iterator_concat_helper_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ITERATOR_CONCAT_HELPER_MAP_INDEX as i32,
@@ -3227,7 +2952,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_iterator_drop_helper_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_iterator_drop_helper_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ITERATOR_DROP_HELPER_MAP_INDEX as i32,
@@ -3238,10 +2963,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_iterator_filter_helper_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_iterator_filter_helper_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ITERATOR_FILTER_HELPER_MAP_INDEX as i32,
@@ -3252,10 +2974,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_iterator_flatMap_helper_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_iterator_flatMap_helper_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ITERATOR_FLAT_MAP_HELPER_MAP_INDEX as i32,
@@ -3266,7 +2985,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_iterator_map_helper_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_iterator_map_helper_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ITERATOR_MAP_HELPER_MAP_INDEX as i32,
@@ -3277,7 +2996,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_iterator_result_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_iterator_result_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ITERATOR_RESULT_MAP_INDEX as i32,
@@ -3288,7 +3007,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_iterator_take_helper_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_iterator_take_helper_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ITERATOR_TAKE_HELPER_MAP_INDEX as i32,
@@ -3299,7 +3018,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_iterator_zip_helper_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_iterator_zip_helper_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ITERATOR_ZIP_HELPER_MAP_INDEX as i32,
@@ -3310,10 +3029,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_iterator_zip_keyed_helper_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_iterator_zip_keyed_helper_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::ITERATOR_ZIP_KEYED_HELPER_MAP_INDEX as i32,
@@ -3324,10 +3040,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_js_array_template_literal_object_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_js_array_template_literal_object_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::JS_ARRAY_TEMPLATE_LITERAL_OBJECT_MAP as i32,
@@ -3338,10 +3051,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_js_deferred_module_namespace_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_js_deferred_module_namespace_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::JS_DEFERRED_MODULE_NAMESPACE_MAP as i32,
@@ -3352,7 +3062,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_js_disposable_stack_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_js_disposable_stack_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::JS_DISPOSABLE_STACK_MAP_INDEX as i32,
@@ -3363,7 +3073,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_js_map_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_js_map_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::JS_MAP_MAP_INDEX as i32,
@@ -3374,7 +3084,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_js_module_namespace_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_js_module_namespace_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::JS_MODULE_NAMESPACE_MAP as i32,
@@ -3385,7 +3095,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_js_rab_gsab_data_view_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_js_rab_gsab_data_view_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::JS_RAB_GSAB_DATA_VIEW_MAP_INDEX as i32,
@@ -3396,7 +3106,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_js_raw_json_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_js_raw_json_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::JS_RAW_JSON_MAP as i32,
@@ -3407,7 +3117,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_js_set_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_js_set_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::JS_SET_MAP_INDEX as i32,
@@ -3418,7 +3128,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_json_object(this: *mut Self, value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>) {
+    pub unsafe fn set_json_object(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::JSON_OBJECT as i32,
@@ -3429,10 +3139,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_key_value_iterator_map(
-        this: *const Self,
-        tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn set_key_value_iterator_map(this: *const Self, tag: AcquireLoadTag) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::SET_KEY_VALUE_ITERATOR_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -3445,7 +3152,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_map_delete(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_map_delete(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::MAP_DELETE_INDEX as i32,
@@ -3456,7 +3163,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_map_get(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_map_get(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::MAP_GET_INDEX as i32,
@@ -3467,7 +3174,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_map_has(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_map_has(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::MAP_HAS_INDEX as i32,
@@ -3478,7 +3185,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_map_key_iterator_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_map_key_iterator_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::MAP_KEY_ITERATOR_MAP_INDEX as i32,
@@ -3489,10 +3196,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_map_key_value_iterator_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_map_key_value_iterator_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::MAP_KEY_VALUE_ITERATOR_MAP_INDEX as i32,
@@ -3503,7 +3207,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_map_set(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_map_set(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::MAP_SET_INDEX as i32,
@@ -3514,7 +3218,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_map_value_iterator_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_map_value_iterator_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::MAP_VALUE_ITERATOR_MAP_INDEX as i32,
@@ -3547,7 +3251,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_math_random_state(this: *mut Self, value: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>) {
+    pub unsafe fn set_math_random_state(this: *mut Self, value: internal_Tagged_c3d49<ByteArray>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::MATH_RANDOM_STATE_INDEX as i32,
@@ -3558,7 +3262,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_meta_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_meta_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::META_MAP_INDEX as i32,
@@ -3569,7 +3273,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_method_with_name_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_method_with_name_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::METHOD_WITH_NAME_MAP_INDEX as i32,
@@ -3580,7 +3284,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_module_context_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_module_context_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::MODULE_CONTEXT_MAP_INDEX as i32,
@@ -3602,7 +3306,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_object_function(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_object_function(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::OBJECT_FUNCTION_INDEX as i32,
@@ -3613,10 +3317,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_object_function_prototype(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_object_function_prototype(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::OBJECT_FUNCTION_PROTOTYPE_INDEX as i32,
@@ -3627,10 +3328,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_object_function_prototype_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_object_function_prototype_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::OBJECT_FUNCTION_PROTOTYPE_MAP_INDEX as i32,
@@ -3641,7 +3339,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_object_to_string(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_object_to_string(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::OBJECT_TO_STRING as i32,
@@ -3652,10 +3350,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_object_value_of_function(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_object_value_of_function(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::OBJECT_VALUE_OF_FUNCTION_INDEX as i32,
@@ -3666,10 +3361,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_perform_promise_then(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_perform_promise_then(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::PERFORM_PROMISE_THEN_INDEX as i32,
@@ -3680,7 +3372,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_promise_all(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_promise_all(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::PROMISE_ALL_INDEX as i32,
@@ -3691,10 +3383,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_promise_all_settled(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_promise_all_settled(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::PROMISE_ALL_SETTLED_INDEX as i32,
@@ -3705,7 +3394,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_promise_any(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_promise_any(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::PROMISE_ANY_INDEX as i32,
@@ -3716,7 +3405,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_promise_prototype(this: *mut Self, value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>) {
+    pub unsafe fn set_promise_prototype(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::PROMISE_PROTOTYPE_INDEX as i32,
@@ -3727,7 +3416,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_promise_resolve(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_promise_resolve(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::PROMISE_RESOLVE_INDEX as i32,
@@ -3738,7 +3427,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_promise_then(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_promise_then(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::PROMISE_THEN_INDEX as i32,
@@ -3749,10 +3438,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_promise_withresolvers_result_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_promise_withresolvers_result_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::PROMISE_WITHRESOLVERS_RESULT_MAP_INDEX as i32,
@@ -3763,7 +3449,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_proxy_callable_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_proxy_callable_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::PROXY_CALLABLE_MAP_INDEX as i32,
@@ -3774,7 +3460,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_proxy_constructor_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_proxy_constructor_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::PROXY_CONSTRUCTOR_MAP_INDEX as i32,
@@ -3785,7 +3471,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_proxy_function(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_proxy_function(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::PROXY_FUNCTION_INDEX as i32,
@@ -3796,7 +3482,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_proxy_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_proxy_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::PROXY_MAP_INDEX as i32,
@@ -3807,10 +3493,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_proxy_revocable_result_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_proxy_revocable_result_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::PROXY_REVOCABLE_RESULT_MAP_INDEX as i32,
@@ -3826,7 +3509,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_reflect_apply(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_reflect_apply(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::REFLECT_APPLY_INDEX as i32,
@@ -3837,7 +3520,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_reflect_construct(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_reflect_construct(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::REFLECT_CONSTRUCT_INDEX as i32,
@@ -3848,10 +3531,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_regexp_exec_function(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_regexp_exec_function(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::REGEXP_EXEC_FUNCTION_INDEX as i32,
@@ -3862,10 +3542,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_regexp_last_match_info(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<RegExpMatchInfo, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_regexp_last_match_info(this: *mut Self, value: internal_Tagged_c3d49<RegExpMatchInfo>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::REGEXP_LAST_MATCH_INFO_INDEX as i32,
@@ -3876,10 +3553,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_regexp_match_all_function(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_regexp_match_all_function(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::REGEXP_MATCH_ALL_FUNCTION_INDEX as i32,
@@ -3890,10 +3564,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_regexp_match_function(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_regexp_match_function(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::REGEXP_MATCH_FUNCTION_INDEX as i32,
@@ -3904,7 +3575,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_regexp_prototype(this: *mut Self, value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>) {
+    pub unsafe fn set_regexp_prototype(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::REGEXP_PROTOTYPE_INDEX as i32,
@@ -3915,7 +3586,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_regexp_prototype_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_regexp_prototype_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::REGEXP_PROTOTYPE_MAP_INDEX as i32,
@@ -3926,10 +3597,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_regexp_replace_function(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_regexp_replace_function(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::REGEXP_REPLACE_FUNCTION_INDEX as i32,
@@ -3940,7 +3608,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_regexp_result_indices_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_regexp_result_indices_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::REGEXP_RESULT_INDICES_MAP_INDEX as i32,
@@ -3951,7 +3619,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_regexp_result_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_regexp_result_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::REGEXP_RESULT_MAP_INDEX as i32,
@@ -3962,10 +3630,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_regexp_result_with_indices_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_regexp_result_with_indices_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::REGEXP_RESULT_WITH_INDICES_MAP_INDEX as i32,
@@ -3976,10 +3641,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_regexp_search_function(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_regexp_search_function(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::REGEXP_SEARCH_FUNCTION_INDEX as i32,
@@ -3990,10 +3652,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_regexp_split_function(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_regexp_split_function(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::REGEXP_SPLIT_FUNCTION_INDEX as i32,
@@ -4009,7 +3668,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_script_context_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_script_context_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::SCRIPT_CONTEXT_MAP_INDEX as i32,
@@ -4020,10 +3679,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_script_context_table(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<ScriptContextTable, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_script_context_table(this: *mut Self, value: internal_Tagged_c3d49<ScriptContextTable>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::SCRIPT_CONTEXT_TABLE_INDEX as i32,
@@ -4061,7 +3717,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_set_add(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_set_add(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::SET_ADD_INDEX as i32,
@@ -4072,7 +3728,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_set_delete(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_set_delete(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::SET_DELETE_INDEX as i32,
@@ -4083,7 +3739,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_set_has(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_set_has(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::SET_HAS_INDEX as i32,
@@ -4094,10 +3750,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_set_key_value_iterator_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_set_key_value_iterator_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::SET_KEY_VALUE_ITERATOR_MAP_INDEX as i32,
@@ -4108,10 +3761,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_set_unit8_array_result_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_set_unit8_array_result_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::SET_UINT8_ARRAY_RESULT_MAP as i32,
@@ -4122,7 +3772,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_set_value_iterator_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_set_value_iterator_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::SET_VALUE_ITERATOR_MAP_INDEX as i32,
@@ -4133,10 +3783,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_shadow_realm_import_value_rejected(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_shadow_realm_import_value_rejected(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::SHADOW_REALM_IMPORT_VALUE_REJECTED_INDEX as i32,
@@ -4147,7 +3794,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_sloppy_arguments_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_sloppy_arguments_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::SLOPPY_ARGUMENTS_MAP_INDEX as i32,
@@ -4158,10 +3805,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_slow_aliased_arguments_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_slow_aliased_arguments_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::SLOW_ALIASED_ARGUMENTS_MAP_INDEX as i32,
@@ -4172,10 +3816,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_slow_object_with_null_prototype_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_slow_object_with_null_prototype_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::SLOW_OBJECT_WITH_NULL_PROTOTYPE_MAP as i32,
@@ -4186,10 +3827,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_slow_object_with_object_prototype_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_slow_object_with_object_prototype_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::SLOW_OBJECT_WITH_OBJECT_PROTOTYPE_MAP as i32,
@@ -4202,7 +3840,7 @@ impl Context {
     #[inline]
     pub unsafe fn set_slow_template_instantiations_cache(
         this: *mut Self,
-        value: internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<EphemeronHashTable>,
     ) {
         Self::set_ReleaseStoreTag(
             this,
@@ -4214,7 +3852,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_strict_arguments_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_strict_arguments_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::STRICT_ARGUMENTS_MAP_INDEX as i32,
@@ -4225,10 +3863,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_string_function_prototype_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_string_function_prototype_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::STRING_FUNCTION_PROTOTYPE_MAP_INDEX as i32,
@@ -4239,7 +3874,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_symbol_function(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_symbol_function(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::SYMBOL_FUNCTION_INDEX as i32,
@@ -4283,10 +3918,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_typed_array_function(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_typed_array_function(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::TYPED_ARRAY_FUN_INDEX as i32,
@@ -4297,10 +3929,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_typed_array_prototype(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_typed_array_prototype(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::TYPED_ARRAY_PROTOTYPE_INDEX as i32,
@@ -4311,7 +3940,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_unit8_array_result_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn set_unit8_array_result_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::SET_UINT8_ARRAY_RESULT_MAP as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4319,10 +3948,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_valid_iterator_wrapper_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_valid_iterator_wrapper_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::VALID_ITERATOR_WRAPPER_MAP_INDEX as i32,
@@ -4333,10 +3959,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_value_iterator_map(
-        this: *const Self,
-        tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn set_value_iterator_map(this: *const Self, tag: AcquireLoadTag) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::SET_VALUE_ITERATOR_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -4344,7 +3967,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_wasm_debug_maps(this: *mut Self, value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>) {
+    pub unsafe fn set_wasm_debug_maps(this: *mut Self, value: internal_Tagged_c3d49<FixedArray>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::WASM_DEBUG_MAPS as i32,
@@ -4355,10 +3978,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_wasm_exported_function_map(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_wasm_exported_function_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::WASM_EXPORTED_FUNCTION_MAP_INDEX as i32,
@@ -4369,7 +3989,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_wasm_js_tag(this: *mut Self, value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>) {
+    pub unsafe fn set_wasm_js_tag(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::WASM_JS_TAG_INDEX as i32,
@@ -4382,7 +4002,7 @@ impl Context {
     #[inline]
     pub unsafe fn set_wasm_memory_map_descriptor_constructor(
         this: *mut Self,
-        value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<JSFunction>,
     ) {
         Self::set_ReleaseStoreTag(
             this,
@@ -4396,7 +4016,7 @@ impl Context {
     #[inline]
     pub unsafe fn set_wasm_memory_map_descriptor_template(
         this: *mut Self,
-        value: internal_Tagged_c3d49<ObjectTemplateInfo, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<ObjectTemplateInfo>,
     ) {
         Self::set_ReleaseStoreTag(
             this,
@@ -4408,10 +4028,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_wasm_webassembly_object(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_wasm_webassembly_object(this: *mut Self, value: internal_Tagged_c3d49<JSObject>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::WASM_WEBASSEMBLY_OBJECT_INDEX as i32,
@@ -4422,7 +4039,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_weakmap_delete(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_weakmap_delete(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::WEAKMAP_DELETE_INDEX as i32,
@@ -4433,7 +4050,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_weakmap_get(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_weakmap_get(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::WEAKMAP_GET_INDEX as i32,
@@ -4444,7 +4061,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_weakmap_set(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_weakmap_set(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::WEAKMAP_SET_INDEX as i32,
@@ -4455,7 +4072,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_weakset_add(this: *mut Self, value: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+    pub unsafe fn set_weakset_add(this: *mut Self, value: internal_Tagged_c3d49<JSFunction>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::WEAKSET_ADD_INDEX as i32,
@@ -4466,7 +4083,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_with_context_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_with_context_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::WITH_CONTEXT_MAP_INDEX as i32,
@@ -4477,7 +4094,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn set_wrapped_function_map(this: *mut Self, value: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn set_wrapped_function_map(this: *mut Self, value: internal_Tagged_c3d49<Map>) {
         Self::set_ReleaseStoreTag(
             this,
             Self::WRAPPED_FUNCTION_MAP_INDEX as i32,
@@ -4488,7 +4105,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn shared_array_buffer_fun(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn shared_array_buffer_fun(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::SHARED_ARRAY_BUFFER_FUN_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4496,7 +4113,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn sloppy_arguments_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn sloppy_arguments_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::SLOPPY_ARGUMENTS_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4507,7 +4124,7 @@ impl Context {
     pub unsafe fn sloppy_arguments_map_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::SLOPPY_ARGUMENTS_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -4515,7 +4132,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn slow_aliased_arguments_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn slow_aliased_arguments_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::SLOW_ALIASED_ARGUMENTS_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4523,9 +4140,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn slow_object_with_null_prototype_map(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn slow_object_with_null_prototype_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::SLOW_OBJECT_WITH_NULL_PROTOTYPE_MAP as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4536,7 +4151,7 @@ impl Context {
     pub unsafe fn slow_object_with_null_prototype_map_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::SLOW_OBJECT_WITH_NULL_PROTOTYPE_MAP as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -4544,9 +4159,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn slow_object_with_object_prototype_map(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn slow_object_with_object_prototype_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::SLOW_OBJECT_WITH_OBJECT_PROTOTYPE_MAP as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4554,9 +4167,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn slow_template_instantiations_cache(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject> {
+    pub unsafe fn slow_template_instantiations_cache(this: *const Self) -> internal_Tagged_c3d49<EphemeronHashTable> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<EphemeronHashTable>(
             Self::get_RelaxedLoadTag(this, Self::SLOW_TEMPLATE_INSTANTIATIONS_CACHE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4564,7 +4175,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn strict_arguments_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn strict_arguments_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::STRICT_ARGUMENTS_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4575,7 +4186,7 @@ impl Context {
     pub unsafe fn strict_arguments_map_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::STRICT_ARGUMENTS_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -4583,7 +4194,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn string_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn string_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::STRING_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4594,7 +4205,7 @@ impl Context {
     pub unsafe fn string_function_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get(this, Self::STRING_FUNCTION_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -4602,7 +4213,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn suppressed_error_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn suppressed_error_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::SUPPRESSED_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4610,10 +4221,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn symbol_function(
-        this: *const Self,
-        tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn symbol_function(this: *const Self, tag: AcquireLoadTag) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get(this, Self::SYMBOL_FUNCTION_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -4621,7 +4229,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn syntax_error_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn syntax_error_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::SYNTAX_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4637,9 +4245,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn temporal_duration_function(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn temporal_duration_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::JS_TEMPORAL_DURATION_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4655,7 +4261,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn temporal_instant_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn temporal_instant_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::JS_TEMPORAL_INSTANT_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4671,9 +4277,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn temporal_plain_date_function(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn temporal_plain_date_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::JS_TEMPORAL_PLAIN_DATE_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4681,9 +4285,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn temporal_plain_date_time_function(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn temporal_plain_date_time_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::JS_TEMPORAL_PLAIN_DATE_TIME_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4691,9 +4293,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn temporal_plain_month_day_function(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn temporal_plain_month_day_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::JS_TEMPORAL_PLAIN_MONTH_DAY_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4701,9 +4301,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn temporal_plain_time_function(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn temporal_plain_time_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::JS_TEMPORAL_PLAIN_TIME_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4711,9 +4309,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn temporal_plain_year_month_function(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn temporal_plain_year_month_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::JS_TEMPORAL_PLAIN_YEAR_MONTH_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4721,9 +4317,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn temporal_zoned_date_time_function(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn temporal_zoned_date_time_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::JS_TEMPORAL_ZONED_DATE_TIME_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4731,7 +4325,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn type_error_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn type_error_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::TYPE_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4739,7 +4333,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn typed_array_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn typed_array_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::TYPED_ARRAY_FUN_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4747,7 +4341,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn typed_array_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    pub unsafe fn typed_array_prototype(this: *const Self) -> internal_Tagged_c3d49<JSObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
             Self::get_RelaxedLoadTag(this, Self::TYPED_ARRAY_PROTOTYPE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4755,7 +4349,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn uri_error_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn uri_error_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::URI_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4763,9 +4357,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn wasm_compile_error_function(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn wasm_compile_error_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::WASM_COMPILE_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4773,7 +4365,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn wasm_debug_maps(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn wasm_debug_maps(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
             Self::get_RelaxedLoadTag(this, Self::WASM_DEBUG_MAPS as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4781,9 +4373,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn wasm_exception_constructor(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn wasm_exception_constructor(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::WASM_EXCEPTION_CONSTRUCTOR_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4791,7 +4381,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn wasm_exported_function_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn wasm_exported_function_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::WASM_EXPORTED_FUNCTION_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4799,7 +4389,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn wasm_global_constructor(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn wasm_global_constructor(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::WASM_GLOBAL_CONSTRUCTOR_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4807,7 +4397,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn wasm_instance_constructor(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn wasm_instance_constructor(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::WASM_INSTANCE_CONSTRUCTOR_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4815,7 +4405,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn wasm_js_tag(this: *const Self) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    pub unsafe fn wasm_js_tag(this: *const Self) -> internal_Tagged_c3d49<JSObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
             Self::get_RelaxedLoadTag(this, Self::WASM_JS_TAG_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4823,7 +4413,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn wasm_link_error_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn wasm_link_error_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::WASM_LINK_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4831,7 +4421,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn wasm_memory_constructor(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn wasm_memory_constructor(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::WASM_MEMORY_CONSTRUCTOR_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4839,9 +4429,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn wasm_memory_map_descriptor_template(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<ObjectTemplateInfo, Tagged_HeapObject> {
+    pub unsafe fn wasm_memory_map_descriptor_template(this: *const Self) -> internal_Tagged_c3d49<ObjectTemplateInfo> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<ObjectTemplateInfo>(
             Self::get_RelaxedLoadTag(this, Self::WASM_MEMORY_MAP_DESCRIPTOR_TEMPLATE_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4849,7 +4437,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn wasm_module_constructor(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn wasm_module_constructor(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::WASM_MODULE_CONSTRUCTOR_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4857,9 +4445,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn wasm_runtime_error_function(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn wasm_runtime_error_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::WASM_RUNTIME_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4867,9 +4453,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn wasm_suspend_error_function(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn wasm_suspend_error_function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::WASM_SUSPEND_ERROR_FUNCTION_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4877,9 +4461,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn wasm_suspending_constructor(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn wasm_suspending_constructor(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::WASM_SUSPENDING_CONSTRUCTOR_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4887,7 +4469,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn wasm_table_constructor(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn wasm_table_constructor(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::WASM_TABLE_CONSTRUCTOR_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4895,7 +4477,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn wasm_tag_constructor(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn wasm_tag_constructor(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             Self::get_RelaxedLoadTag(this, Self::WASM_TAG_CONSTRUCTOR_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4903,7 +4485,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn wasm_webassembly_object(this: *const Self) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    pub unsafe fn wasm_webassembly_object(this: *const Self) -> internal_Tagged_c3d49<JSObject> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
             Self::get_RelaxedLoadTag(this, Self::WASM_WEBASSEMBLY_OBJECT_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4911,7 +4493,7 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn with_context_map(this: *const Self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn with_context_map(this: *const Self) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get_RelaxedLoadTag(this, Self::WITH_CONTEXT_MAP_INDEX as i32, kRelaxedLoad),
             SourceLocation::CurrentIfDebug(),
@@ -4922,7 +4504,7 @@ impl Context {
     pub unsafe fn with_context_map_AcquireLoadTag(
         this: *const Self,
         tag: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Map> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
             Self::get(this, Self::WITH_CONTEXT_MAP_INDEX as i32, tag),
             SourceLocation::CurrentIfDebug(),
@@ -4930,12 +4512,9 @@ impl Context {
     }
 
     #[inline]
-    pub unsafe fn GetInitialJSArrayMap(
-        this: *const Self,
-        kind: ElementsKind,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn GetInitialJSArrayMap(this: *const Self, kind: ElementsKind) -> internal_Tagged_c3d49<Map> {
         if !IsFastElementsKind(kind) {
-            return internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+            return <internal_Tagged_c3d49<Map>>::new();
         }
         let initial_js_array_map = Self::get_RelaxedLoadTag(this, Self::ArrayMapIndex(kind), kRelaxedLoad);
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
@@ -4978,8 +4557,8 @@ impl NativeContext {
             kMicrotaskQueueTag,
         );
         WriteBarrier::ForCppHeapPointer(
-            internal_Tagged_351e1::<Union_JSObject_bc8a, Tagged_HeapObject>::internal_new_T_674_418ab::<Self>(
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<Self>(
+                <internal_Tagged_c3d49<Self>>::new_T(this),
             ),
             HeapObject::RawCppHeapPointerField(&raw const (*this).base.base, Self::kMicrotaskQueueOffset as i32),
             queue as *mut rt::c_void,
@@ -5004,10 +4583,7 @@ impl NativeContext {
     // TODO(neis): Move some stuff from Context here.
 
     #[inline]
-    pub unsafe fn HasSameSecurityTokenAs(
-        this: *const Self,
-        that: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn HasSameSecurityTokenAs(this: *const Self, that: internal_Tagged_c3d49<Self>) -> bool {
         op_eq(&raw const (*this).base.base, that.base.base)
             || Context::security_token(this as *const Context)
                 .base
@@ -5015,7 +4591,7 @@ impl NativeContext {
     }
 
     #[inline]
-    pub unsafe fn global_proxy(this: *const Self) -> internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject> {
+    pub unsafe fn global_proxy(this: *const Self) -> internal_Tagged_c3d49<JSGlobalProxy> {
         Context::global_proxy_object(this as *const Context)
     }
 
@@ -5026,7 +4602,7 @@ impl NativeContext {
     }
 
     #[inline]
-    pub unsafe fn global_object(this: *const Self) -> internal_Tagged_c3d49<JSGlobalObject, Tagged_HeapObject> {
+    pub unsafe fn global_object(this: *const Self) -> internal_Tagged_c3d49<JSGlobalObject> {
         internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSGlobalObject>(
             Context::extension(this as *const Context),
             SourceLocation::CurrentIfDebug(),
@@ -5043,14 +4619,14 @@ impl NativeContext {
     pub unsafe fn global_object_AcquireLoadTag(
         this: *const Self,
         p1: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<JSGlobalObject, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<JSGlobalObject> {
         Self::global_object(this)
     }
 
     #[inline]
     pub unsafe fn synchronized_set_script_context_table(
         this: *mut Self,
-        script_context_table: internal_Tagged_c3d49<ScriptContextTable, Tagged_HeapObject>,
+        script_context_table: internal_Tagged_c3d49<ScriptContextTable>,
     ) {
         Self::set(
             this,
@@ -5062,9 +4638,7 @@ impl NativeContext {
     }
 
     #[inline]
-    pub unsafe fn synchronized_script_context_table(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<ScriptContextTable, Tagged_HeapObject> {
+    pub unsafe fn synchronized_script_context_table(this: *const Self) -> internal_Tagged_c3d49<ScriptContextTable> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<ScriptContextTable>(
             Context::get(this as *const Context, Context::SCRIPT_CONTEXT_TABLE_INDEX as i32, kAcquireLoad),
             SourceLocation::CurrentIfDebug(),
@@ -5075,7 +4649,7 @@ impl NativeContext {
     pub unsafe fn TypedArrayElementsKindToCtorMap(
         this: *const Self,
         element_kind: ElementsKind,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Map> {
         let ctor_index = Context::FIRST_FIXED_TYPED_ARRAY_FUN_INDEX
             .wrapping_add(element_kind as i32)
             .wrapping_sub(FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32);
@@ -5096,7 +4670,7 @@ impl NativeContext {
     pub unsafe fn TypedArrayElementsKindToRabGsabCtorMap(
         this: *const Self,
         element_kind: ElementsKind,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<Map> {
         let ctor_index = Context::FIRST_RAB_GSAB_TYPED_ARRAY_MAP_INDEX
             .wrapping_add(element_kind as i32)
             .wrapping_sub(FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32);
@@ -5134,26 +4708,29 @@ pub unsafe fn op_shl(os: *mut ostream, state: ContextCell_State) -> *mut ostream
 impl ContextCell {
     #[inline]
     pub unsafe fn state(this: *const Self) -> ContextCell_State {
-        __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).state_.base, memory_order_acquire)
+        <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).state_.base,
+            memory_order_acquire,
+        )
     }
 
     #[inline]
     pub unsafe fn set_state(this: *mut Self, state: ContextCell_State) {
-        __atomic_base_i32_0::store(&raw mut (*this).state_.base, state, memory_order_release);
+        <__Cr___atomic_base_65f19<i32>>::store(&raw mut (*this).state_.base, state, memory_order_release);
     }
 
     #[inline]
-    pub unsafe fn dependent_code(this: *const Self) -> internal_Tagged_c3d49<DependentCode, Tagged_HeapObject> {
+    pub unsafe fn dependent_code(this: *const Self) -> internal_Tagged_c3d49<DependentCode> {
         (*this).dependent_code_.internal_load_const_2c95f()
     }
 
     #[inline]
     pub unsafe fn set_dependent_code(
         this: *mut Self,
-        value: internal_Tagged_c3d49<DependentCode, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<DependentCode>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_DependentCode::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<DependentCode>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).dependent_code_,
             this as *mut HeapObject,
             value,
@@ -5163,7 +4740,7 @@ impl ContextCell {
 
     #[inline]
     pub unsafe fn tagged_value(this: *const Self) -> internal_Tagged_351e1<JSAny, Tagged_Object> {
-        TaggedMember_JSAny::internal_Relaxed_Load_const_9bd37(&raw const (*this).tagged_value_)
+        <TaggedMember<JSAny>>::internal_Relaxed_Load_const_9bd37(&raw const (*this).tagged_value_)
     }
 
     #[inline]
@@ -5172,7 +4749,7 @@ impl ContextCell {
         value: internal_Tagged_351e1<JSAny, Tagged_Object>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_JSAny::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_b1fd5(
+        <TaggedMember<JSAny>>::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_b1fd5(
             &raw mut (*this).tagged_value_,
             this as *mut HeapObject,
             value,
@@ -5182,7 +4759,7 @@ impl ContextCell {
 
     #[inline]
     pub unsafe fn set_smi_value(this: *mut Self, value: Tagged_Smi) {
-        TaggedMember_JSAny::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_b1fd5(
+        <TaggedMember<JSAny>>::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_b1fd5(
             &raw mut (*this).tagged_value_,
             this as *mut HeapObject,
             internal_Tagged_351e1::<JSAny, Tagged_Object>::internal_new_Tagged_Smi_674_36c61(value),
@@ -5278,7 +4855,7 @@ pub unsafe fn AddLocalNamesFromContext(
         'next: {
             let it = ScopeInfo_LocalNamesRange_Iterator_::<DirectHandle<ScopeInfo>>::op_deref(&raw const begin_1);
             let name = DirectHandle::<Name>::internal_new_T_Isolate_ptr_439a9(
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                     ScopeInfo_LocalNamesRange_Iterator_::<DirectHandle<ScopeInfo>>::internal_name_const_f27d8(it),
                 ),
                 isolate,
@@ -5374,16 +4951,35 @@ impl Context {
             return Self::CLASS_FUNCTION_MAP_INDEX as i32;
         }
         let base: i32 = if IsGeneratorFunction(kind) {
+            const {
+                assert!(
+                    Self::GENERATOR_FUNCTION_MAP_INDEX as i32 + 1
+                        == Self::GENERATOR_FUNCTION_WITH_NAME_MAP_INDEX as i32
+                )
+            };
+            const {
+                assert!(
+                    Self::ASYNC_GENERATOR_FUNCTION_MAP_INDEX as i32 + 1
+                        == Self::ASYNC_GENERATOR_FUNCTION_WITH_NAME_MAP_INDEX as i32
+                )
+            };
             (if IsAsyncFunction(kind) {
                 Self::ASYNC_GENERATOR_FUNCTION_MAP_INDEX
             } else {
                 Self::GENERATOR_FUNCTION_MAP_INDEX
             }) as i32
         } else if IsAsyncFunction(kind) || IsModuleWithTopLevelAwait(kind) {
+            const { assert!(Self::ASYNC_FUNCTION_MAP_INDEX as i32 + 1 == Self::ASYNC_FUNCTION_WITH_NAME_MAP_INDEX as i32) };
             Self::ASYNC_FUNCTION_MAP_INDEX as i32
         } else if IsFunctionWithoutPrototype(kind) {
+            const {
+                assert!(
+                    Self::FUNCTION_WITHOUT_PROTOTYPE_MAP_INDEX as i32 + 1 == Self::METHOD_WITH_NAME_MAP_INDEX as i32
+                )
+            };
             Self::FUNCTION_WITHOUT_PROTOTYPE_MAP_INDEX as i32
         } else {
+            const { assert!(Self::FUNCTION_MAP_INDEX as i32 + 1 == Self::FUNCTION_WITH_NAME_MAP_INDEX as i32) };
             Self::FUNCTION_MAP_INDEX as i32
         };
         let offset = !has_shared_name as i32;
@@ -5420,9 +5016,7 @@ impl ScriptContextTable {
     pub unsafe fn Lookup(this: *mut Self, name: DirectHandle<String_>, result: *mut VariableLookupResult) -> bool {
         let int_index = NameToIndexHashTable::Lookup(
             Self::names_to_context_index(this).op_arrow(),
-            internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
-                name.internal_op_deref_const_6bcd5(),
-            ),
+            <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(name.internal_op_deref_const_6bcd5()),
         );
         if int_index == -1 {
             return false;
@@ -5463,8 +5057,8 @@ impl Context {
 
     /// Get the context where var declarations will be hoisted to, which
     /// may be the context itself.
-    pub unsafe fn declaration_context(this: *const Self) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
-        let mut current = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this);
+    pub unsafe fn declaration_context(this: *const Self) -> internal_Tagged_c3d49<Self> {
+        let mut current = <internal_Tagged_c3d49<Self>>::new_T(this);
         while !Self::is_declaration_context(current.op_arrow()) {
             current = Self::previous(current.op_arrow());
         }
@@ -5472,8 +5066,8 @@ impl Context {
     }
 
     /// Get the next closure's context on the context chain.
-    pub unsafe fn closure_context(this: *const Self) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
-        let mut current = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this);
+    pub unsafe fn closure_context(this: *const Self) -> internal_Tagged_c3d49<Self> {
+        let mut current = <internal_Tagged_c3d49<Self>>::new_T(this);
         while !Self::IsFunctionContext(current.op_arrow())
             && !Self::IsScriptContext(current.op_arrow())
             && !Self::IsModuleContext(current.op_arrow())
@@ -5485,31 +5079,29 @@ impl Context {
         current
     }
 
-    pub unsafe fn extension_object(this: *const Self) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
+    pub unsafe fn extension_object(this: *const Self) -> internal_Tagged_c3d49<JSObject> {
         let object = Self::extension(this);
         if IsUndefined_Tagged_HeapObject(object) {
-            return internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::new();
+            return <internal_Tagged_c3d49<JSObject>>::new();
         }
         internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSObject>(object, SourceLocation::CurrentIfDebug())
     }
 
-    pub unsafe fn extension_receiver(this: *const Self) -> internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject> {
+    pub unsafe fn extension_receiver(this: *const Self) -> internal_Tagged_c3d49<JSReceiver> {
         if Self::IsWithContext(this) {
             internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<JSReceiver>(
                 Self::extension(this),
                 SourceLocation::CurrentIfDebug(),
             )
         } else {
-            internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<JSObject>(
-                Self::extension_object(this),
-            )
+            <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSObject>(Self::extension_object(this))
         }
     }
 
     /// Find the module context (assuming there is one) and return the associated
     /// module object.
-    pub unsafe fn module(this: *const Self) -> internal_Tagged_c3d49<SourceTextModule, Tagged_HeapObject> {
-        let mut current = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this);
+    pub unsafe fn module(this: *const Self) -> internal_Tagged_c3d49<SourceTextModule> {
+        let mut current = <internal_Tagged_c3d49<Self>>::new_T(this);
         while !Self::IsModuleContext(current.op_arrow()) {
             current = Self::previous(current.op_arrow());
         }
@@ -5520,8 +5112,8 @@ impl Context {
     }
 
     /// Get the script context by traversing the context chain.
-    pub unsafe fn script_context(this: *const Self) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
-        let mut current = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this);
+    pub unsafe fn script_context(this: *const Self) -> internal_Tagged_c3d49<Self> {
+        let mut current = <internal_Tagged_c3d49<Self>>::new_T(this);
         while !Self::IsScriptContext(current.op_arrow()) {
             current = Self::previous(current.op_arrow());
         }
@@ -6030,10 +5622,7 @@ pub unsafe fn DoubleFitsInInt32(value: f64) -> __Cr_optional_15d95<i32> {
 }
 
 #[inline(always)]
-pub unsafe fn IsEmptyDependentCode(
-    value: internal_Tagged_c3d49<DependentCode, Tagged_HeapObject>,
-    isolate: *mut Isolate,
-) -> bool {
+pub unsafe fn IsEmptyDependentCode(value: internal_Tagged_c3d49<DependentCode>, isolate: *mut Isolate) -> bool {
     value.base.base.op_eq::<1>(DependentCode::empty_dependent_code(&ReadOnlyRoots::new_Isolate_ptr(isolate)).base.base)
 }
 
@@ -6046,14 +5635,14 @@ pub unsafe fn NotifyContextCellStateWillChange(cell: DirectHandle<ContextCell>, 
         DependentCode::DeoptimizeDependencyGroups_ContextCell(
             isolate,
             cell.internal_op_deref_const_6bcd5(),
-            Flags::<u32, u32>::base_new_T_a7beb(DependentCode::kContextCellChangedGroup),
+            <Flags<u32>>::base_new_T_a7beb(DependentCode::kContextCellChangedGroup),
         );
     }
 }
 
 #[inline(always)]
 pub unsafe fn TransitionContextCellToUntagged(
-    number: internal_Tagged_c3d49<HeapNumber, Tagged_HeapObject>,
+    number: internal_Tagged_c3d49<HeapNumber>,
     cell: DirectHandle<ContextCell>,
 ) {
     let double_value = HeapNumber::value(number.op_arrow());
@@ -6423,10 +6012,7 @@ impl Context {
 }
 
 impl NativeContext {
-    pub unsafe fn HasTemplateLiteralObject(
-        this: *mut Self,
-        array: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn HasTemplateLiteralObject(this: *mut Self, array: internal_Tagged_c3d49<JSArray>) -> bool {
         HeapObject::map(array.op_arrow() as *const HeapObject)
             .base
             .base
@@ -6493,8 +6079,8 @@ pub const FOLLOW_CHAINS: ContextLookupFlags = FOLLOW_CONTEXT_CHAIN | FOLLOW_PROT
 #[derive(Clone, Copy)]
 pub struct Context {
     pub base: HeapObject,
-    pub length_: TaggedMember_Smi,
-    pub flexible_array_member_data_: [TaggedMember_Object; 0],
+    pub length_: TaggedMember<Smi>,
+    pub flexible_array_member_data_: [TaggedMember<Object>; 0],
 }
 
 /// TODO(ishell): eventually migrate to the offset based access instead of
@@ -7411,15 +6997,15 @@ impl Context {
     pub const NEXT_CONTEXT_LINK: Context_Field = 302;
     /// Total number of slots.
     pub const NATIVE_CONTEXT_SLOTS: Context_Field = 303;
-    pub const FIRST_WEAK_SLOT: Context_Field = Context::NEXT_CONTEXT_LINK;
-    pub const FIRST_JS_ARRAY_MAP_SLOT: Context_Field = Context::JS_ARRAY_PACKED_SMI_ELEMENTS_MAP_INDEX;
+    pub const FIRST_WEAK_SLOT: Context_Field = Self::NEXT_CONTEXT_LINK;
+    pub const FIRST_JS_ARRAY_MAP_SLOT: Context_Field = Self::JS_ARRAY_PACKED_SMI_ELEMENTS_MAP_INDEX;
     /// TODO(shell): Remove, once it becomes zero
-    pub const MIN_CONTEXT_SLOTS: Context_Field = Context::EXTENSION_INDEX;
-    pub const MIN_CONTEXT_EXTENDED_SLOTS: Context_Field = (Context::EXTENSION_INDEX as i32 + 1) as u32;
+    pub const MIN_CONTEXT_SLOTS: Context_Field = Self::EXTENSION_INDEX;
+    pub const MIN_CONTEXT_EXTENDED_SLOTS: Context_Field = (Self::EXTENSION_INDEX as i32 + 1) as u32;
     /// This slot holds the thrown value in catch contexts.
-    pub const THROWN_OBJECT_INDEX: Context_Field = Context::MIN_CONTEXT_SLOTS;
+    pub const THROWN_OBJECT_INDEX: Context_Field = Self::MIN_CONTEXT_SLOTS;
     /// These slots hold values in debug evaluate contexts.
-    pub const WRAPPED_CONTEXT_INDEX: Context_Field = Context::MIN_CONTEXT_EXTENDED_SLOTS;
+    pub const WRAPPED_CONTEXT_INDEX: Context_Field = Self::MIN_CONTEXT_EXTENDED_SLOTS;
 
     /// A region of native context entries containing maps for functions created
     /// by Builtin::kFastNewClosure.
@@ -7442,12 +7028,12 @@ impl Context {
     pub unsafe fn OffsetOfDataStart_Context() -> i32 { offset_of!(Self, flexible_array_member_data_) as i32 }
 
     #[inline]
-    pub unsafe fn elements_const(this: *const Self) -> *const [TaggedMember_Object; 0] {
+    pub unsafe fn elements_const(this: *const Self) -> *const [TaggedMember<Object>; 0] {
         &raw const (*this).flexible_array_member_data_
     }
 
     #[inline]
-    pub unsafe fn elements(this: *mut Self) -> *mut [TaggedMember_Object; 0] {
+    pub unsafe fn elements(this: *mut Self) -> *mut [TaggedMember<Object>; 0] {
         &raw mut (*this).flexible_array_member_data_
     }
 
@@ -7548,32 +7134,29 @@ impl NativeContext {
 pub type NativeContext_Enum = u32;
 impl NativeContext {
     pub const NATIVE_CONTEXT_FIELDS_DEF_StartOffset: NativeContext_Enum = (Context::kExtendedHeaderSize - 1) as u32;
-    pub const kStartOfNativeContextFieldsOffset: NativeContext_Enum = 20;
-    pub const kStartOfNativeContextFieldsOffsetEnd: NativeContext_Enum =
-        (NativeContext::kStartOfNativeContextFieldsOffset as i32
-            + (Context::FIRST_WEAK_SLOT as i32 - Context::MIN_CONTEXT_EXTENDED_SLOTS as i32) * kTaggedSize
-            - 1) as u32;
-    pub const kEndOfStrongFieldsOffset: NativeContext_Enum = 1216;
-    pub const kEndOfStrongFieldsOffsetEnd: NativeContext_Enum =
-        (NativeContext::kEndOfStrongFieldsOffset as i32 + 0 - 1) as u32;
-    pub const kStartOfWeakFieldsOffset: NativeContext_Enum = 1216;
-    pub const kStartOfWeakFieldsOffsetEnd: NativeContext_Enum = (NativeContext::kStartOfWeakFieldsOffset as i32
+    pub const kStartOfNativeContextFieldsOffset: NativeContext_Enum = Self::NATIVE_CONTEXT_FIELDS_DEF_StartOffset + 1;
+    pub const kStartOfNativeContextFieldsOffsetEnd: NativeContext_Enum = (Self::kStartOfNativeContextFieldsOffset
+        as i32
+        + (Context::FIRST_WEAK_SLOT as i32 - Context::MIN_CONTEXT_EXTENDED_SLOTS as i32) * kTaggedSize
+        - 1) as u32;
+    pub const kEndOfStrongFieldsOffset: NativeContext_Enum = Self::kStartOfNativeContextFieldsOffsetEnd + 1;
+    pub const kEndOfStrongFieldsOffsetEnd: NativeContext_Enum = (Self::kEndOfStrongFieldsOffset as i32 + 0 - 1) as u32;
+    pub const kStartOfWeakFieldsOffset: NativeContext_Enum = Self::kEndOfStrongFieldsOffsetEnd + 1;
+    pub const kStartOfWeakFieldsOffsetEnd: NativeContext_Enum = (Self::kStartOfWeakFieldsOffset as i32
         + (Context::NATIVE_CONTEXT_SLOTS as i32 - Context::FIRST_WEAK_SLOT as i32) * kTaggedSize
         - 1) as u32;
-    pub const kEndOfWeakFieldsOffset: NativeContext_Enum = 1220;
-    pub const kEndOfWeakFieldsOffsetEnd: NativeContext_Enum =
-        (NativeContext::kEndOfWeakFieldsOffset as i32 + 0 - 1) as u32;
-    pub const kEndOfNativeContextFieldsOffset: NativeContext_Enum = 1220;
+    pub const kEndOfWeakFieldsOffset: NativeContext_Enum = Self::kStartOfWeakFieldsOffsetEnd + 1;
+    pub const kEndOfWeakFieldsOffsetEnd: NativeContext_Enum = (Self::kEndOfWeakFieldsOffset as i32 + 0 - 1) as u32;
+    pub const kEndOfNativeContextFieldsOffset: NativeContext_Enum = Self::kEndOfWeakFieldsOffsetEnd + 1;
     pub const kEndOfNativeContextFieldsOffsetEnd: NativeContext_Enum =
-        (NativeContext::kEndOfNativeContextFieldsOffset as i32 + 0 - 1) as u32;
-    pub const kEndOfTaggedFieldsOffset: NativeContext_Enum = 1220;
-    pub const kEndOfTaggedFieldsOffsetEnd: NativeContext_Enum =
-        (NativeContext::kEndOfTaggedFieldsOffset as i32 + 0 - 1) as u32;
-    pub const kMicrotaskQueueOffset: NativeContext_Enum = 1220;
+        (Self::kEndOfNativeContextFieldsOffset as i32 + 0 - 1) as u32;
+    pub const kEndOfTaggedFieldsOffset: NativeContext_Enum = Self::kEndOfNativeContextFieldsOffsetEnd + 1;
+    pub const kEndOfTaggedFieldsOffsetEnd: NativeContext_Enum = (Self::kEndOfTaggedFieldsOffset as i32 + 0 - 1) as u32;
+    pub const kMicrotaskQueueOffset: NativeContext_Enum = Self::kEndOfTaggedFieldsOffsetEnd + 1;
     pub const kMicrotaskQueueOffsetEnd: NativeContext_Enum =
-        (NativeContext::kMicrotaskQueueOffset as i32 + NativeContext::kMicrotaskQueueSlotSize - 1) as u32;
-    pub const kSize: NativeContext_Enum = 1224;
-    pub const kSizeEnd: NativeContext_Enum = (NativeContext::kSize as i32 + 0 - 1) as u32;
+        (Self::kMicrotaskQueueOffset as i32 + Self::kMicrotaskQueueSlotSize - 1) as u32;
+    pub const kSize: NativeContext_Enum = Self::kMicrotaskQueueOffsetEnd + 1;
+    pub const kSizeEnd: NativeContext_Enum = (Self::kSize as i32 + 0 - 1) as u32;
 }
 
 #[repr(C)]
@@ -7582,8 +7165,8 @@ pub struct ScriptContextTable {
     pub base: TaggedArrayBase_442b,
     pub capacity_: u32,
     pub length_: u32,
-    pub names_to_context_index_: TaggedMember_NameToIndexHashTable,
-    pub flexible_array_member_data_: [TaggedMember_Context; 0],
+    pub names_to_context_index_: TaggedMember<NameToIndexHashTable>,
+    pub flexible_array_member_data_: [TaggedMember<Context>; 0],
 }
 
 impl ScriptContextTable {
@@ -7593,12 +7176,12 @@ impl ScriptContextTable {
     pub unsafe fn OffsetOfDataStart_ScriptContextTable() -> i32 { offset_of!(Self, flexible_array_member_data_) as i32 }
 
     #[inline]
-    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember_Context; 0] {
+    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember<Context>; 0] {
         &raw const (*this).flexible_array_member_data_
     }
 
     #[inline]
-    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember_Context; 0] {
+    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<Context>; 0] {
         &raw mut (*this).flexible_array_member_data_
     }
 }
@@ -7607,9 +7190,9 @@ impl ScriptContextTable {
 #[derive(Clone, Copy)]
 pub struct ContextCell {
     pub base: HeapObject,
-    pub tagged_value_: TaggedMember_JSAny,
-    pub dependent_code_: TaggedMember_DependentCode,
-    pub state_: __Cr_atomic_d82f7<i32, __atomic_base_i32_0>,
+    pub tagged_value_: TaggedMember<JSAny>,
+    pub dependent_code_: TaggedMember<DependentCode>,
+    pub state_: __Cr_atomic_d82f7<i32>,
     pub double_value_: UnalignedDoubleMember,
 }
 

@@ -16,6 +16,7 @@ use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::{
     AllocationHint, AllocationType, ReleaseStoreTag, USE_DEFAULT_MINIMUM_CAPACITY, allocation_type, kReleaseStore,
+    kTaggedSize,
 };
 use crate::src::copies::base::logging::CmpLEImpl_u32_u32;
 use crate::src::execution::isolate::Isolate;
@@ -42,15 +43,13 @@ use crate::src::objects::dictionary::{
 };
 use crate::src::objects::elements_kind::{ElementsKind, ElementsKindToString};
 use crate::src::objects::feedback_vector::ClosureFeedbackCellArray;
-use crate::src::objects::fixed_array::{
-    FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_bc34, kDefaultMode, kMaxCapacity,
-};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode, kMaxCapacity};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::hash_table::HashTable;
 use crate::src::objects::heap_object::{AllocationWitness, HeapObject, IsAccessorInfo, IsAccessorPair};
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::js_objects::JSObject;
-use crate::src::objects::js_regexp::RegExpData;
+use crate::src::objects::js_regexp::{JSRegExp, RegExpData};
 use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
 use crate::src::objects::objects::{
@@ -68,12 +67,9 @@ use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::objects::struct_::{AccessorPair, ClassPositions, Struct};
 use crate::src::objects::swiss_name_dictionary::SwissNameDictionary;
 use crate::src::objects::tagged::{
-    Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, Tagged_Smi, internal_Tagged_351e1, internal_Tagged_c3d49,
+    Tagged_MaybeObject, Tagged_Object, Tagged_Smi, internal_Tagged_351e1, internal_Tagged_c3d49,
 };
-use crate::src::objects::tagged_field::{
-    TaggedMember_ClosureFeedbackCellArray, TaggedMember_Context, TaggedMember_FixedArray, TaggedMember_FixedArrayBase,
-    TaggedMember_Object, TaggedMember_ObjectBoilerplateDescription, TaggedMember_Smi,
-};
+use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::objects::union::Union_Smi_d88a;
 use crate::src::roots::roots::{ReadOnlyRoots, RootIndex, root_index};
 use crate::src::sandbox::isolate::{GetCurrentIsolateForSandbox, IsolateForSandbox};
@@ -106,21 +102,12 @@ impl ObjectBoilerplateDescription {
         // even on empty descriptions.
 
         let mut no_gc = __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_new_0c043();
-        let result = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(
-            TaggedArrayBase_bc34::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_1daf7(
-                isolate,
-                capacity,
-                &raw mut no_gc,
-                allocation,
-                AllocationHint::new(),
-            ),
-            SourceLocation::CurrentIfDebug(),
-        );
+        let result = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(<TaggedArrayBase<Self, Object>>::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_1daf7(isolate, capacity, &raw mut no_gc, allocation, AllocationHint::new()), SourceLocation::CurrentIfDebug());
         Self::set_flags(result.internal_op_arrow_const_e867b().op_arrow(), 0);
         Self::set_backing_store_size(result.internal_op_arrow_const_e867b().op_arrow(), backing_store_size as i32);
         MemsetTagged_T::<CompressedObjectSlot>(
-            TaggedArrayBase_bc34::internal_RawFieldOfFirstElement_const_0d451(
-                result.internal_op_deref_const_a21ff().op_arrow() as *const TaggedArrayBase_bc34,
+            <TaggedArrayBase<Self, Object>>::internal_RawFieldOfFirstElement_const_0d451(
+                result.internal_op_deref_const_a21ff().op_arrow() as *const TaggedArrayBase<Self, Object>,
             )
             .base,
             Tagged_MaybeObject::internal_new_T_674_a92d7::<Undefined>(
@@ -146,21 +133,12 @@ impl ObjectBoilerplateDescription {
         // even on empty descriptions.
 
         let mut no_gc = __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_new_0c043();
-        let result = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(
-            TaggedArrayBase_bc34::internal_Allocate_LocalIsolate_LocalIsolate_ptr_u32_optional_DisallowGarbageCo_3635b(
-                isolate,
-                capacity,
-                &raw mut no_gc,
-                allocation,
-                AllocationHint::new(),
-            ),
-            SourceLocation::CurrentIfDebug(),
-        );
+        let result = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(<TaggedArrayBase<Self, Object>>::internal_Allocate_LocalIsolate_LocalIsolate_ptr_u32_optional_DisallowGarbageCo_3635b(isolate, capacity, &raw mut no_gc, allocation, AllocationHint::new()), SourceLocation::CurrentIfDebug());
         Self::set_flags(result.internal_op_arrow_const_e867b().op_arrow(), 0);
         Self::set_backing_store_size(result.internal_op_arrow_const_e867b().op_arrow(), backing_store_size as i32);
         MemsetTagged_T::<CompressedObjectSlot>(
-            TaggedArrayBase_bc34::internal_RawFieldOfFirstElement_const_0d451(
-                result.internal_op_deref_const_a21ff().op_arrow() as *const TaggedArrayBase_bc34,
+            <TaggedArrayBase<Self, Object>>::internal_RawFieldOfFirstElement_const_0d451(
+                result.internal_op_deref_const_a21ff().op_arrow() as *const TaggedArrayBase<Self, Object>,
             )
             .base,
             Tagged_MaybeObject::internal_new_T_674_a92d7::<Undefined>(
@@ -179,7 +157,7 @@ impl ObjectBoilerplateDescription {
 
     #[inline]
     pub unsafe fn set_backing_store_size(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).backing_store_size_,
             &raw mut (*this).base.base.base,
             Smi::FromInt(value),
@@ -193,7 +171,7 @@ impl ObjectBoilerplateDescription {
 
     #[inline]
     pub unsafe fn set_flags(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).flags_,
             &raw mut (*this).base.base.base,
             Smi::FromInt(value),
@@ -204,8 +182,8 @@ impl ObjectBoilerplateDescription {
     #[inline]
     pub unsafe fn name(this: *const Self, index: i32) -> internal_Tagged_351e1<Union_Smi_d88a, Tagged_Object> {
         internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<Union_Smi_d88a>(
-            TaggedArrayBase_bc34::internal_get_u32_const_e474e(
-                this as *const TaggedArrayBase_bc34,
+            <TaggedArrayBase<Self, Object>>::internal_get_u32_const_e474e(
+                this as *const TaggedArrayBase<Self, Object>,
                 Self::NameIndex(index) as u32,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -214,8 +192,8 @@ impl ObjectBoilerplateDescription {
 
     #[inline]
     pub unsafe fn value(this: *const Self, index: i32) -> Tagged_Object {
-        TaggedArrayBase_bc34::internal_get_u32_const_e474e(
-            this as *const TaggedArrayBase_bc34,
+        <TaggedArrayBase<Self, Object>>::internal_get_u32_const_e474e(
+            this as *const TaggedArrayBase<Self, Object>,
             Self::ValueIndex(index) as u32,
         )
     }
@@ -227,14 +205,14 @@ impl ObjectBoilerplateDescription {
         key: internal_Tagged_351e1<Union_Smi_d88a, Tagged_Object>,
         value: Tagged_Object,
     ) {
-        TaggedArrayBase_bc34::internal_set_u32_Tagged_Object_WriteBarrierMode_06527(
-            this as *mut TaggedArrayBase_bc34,
+        <TaggedArrayBase<Self, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_06527(
+            this as *mut TaggedArrayBase<Self, Object>,
             Self::NameIndex(index) as u32,
             key.base,
             kDefaultMode,
         );
-        TaggedArrayBase_bc34::internal_set_u32_Tagged_Object_WriteBarrierMode_06527(
-            this as *mut TaggedArrayBase_bc34,
+        <TaggedArrayBase<Self, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_06527(
+            this as *mut TaggedArrayBase<Self, Object>,
             Self::ValueIndex(index) as u32,
             value,
             kDefaultMode,
@@ -243,8 +221,8 @@ impl ObjectBoilerplateDescription {
 
     #[inline]
     pub unsafe fn set_value(this: *mut Self, index: i32, value: Tagged_Object) {
-        TaggedArrayBase_bc34::internal_set_u32_Tagged_Object_WriteBarrierMode_06527(
-            this as *mut TaggedArrayBase_bc34,
+        <TaggedArrayBase<Self, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_06527(
+            this as *mut TaggedArrayBase<Self, Object>,
             Self::ValueIndex(index) as u32,
             value,
             kDefaultMode,
@@ -255,7 +233,9 @@ impl ObjectBoilerplateDescription {
     #[inline]
     pub unsafe fn boilerplate_properties_count(this: *const Self) -> i32 {
         let cap = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
-            &mut TaggedArrayBase_bc34::internal_capacity_const_fcddd(this as *const TaggedArrayBase_bc34),
+            &mut <TaggedArrayBase<Self, Object>>::internal_capacity_const_fcddd(
+                this as *const TaggedArrayBase<Self, Object>,
+            ),
         );
         (cap / Self::kElementsPerEntry as u32) as i32
     }
@@ -273,42 +253,42 @@ impl ClassBoilerplate {
         arguments_count: i32,
         static_properties_template: Tagged_Object,
         static_elements_template: Tagged_Object,
-        static_computed_properties: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        static_computed_properties: internal_Tagged_c3d49<FixedArray>,
         instance_properties_template: Tagged_Object,
         instance_elements_template: Tagged_Object,
-        instance_computed_properties: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        instance_computed_properties: internal_Tagged_c3d49<FixedArray>,
     ) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).class_boilerplate_map());
-        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(
+        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(
             &raw mut (*this).arguments_count_,
             Smi::FromInt(arguments_count),
         );
-        TaggedMember_Object::ctor_AllocationWitness_ref_Tagged_Object(
+        <TaggedMember<Object>>::ctor_AllocationWitness_ref_Tagged_Object(
             &raw mut (*this).static_properties_template_,
             witness,
             static_properties_template,
         );
-        TaggedMember_Object::ctor_AllocationWitness_ref_Tagged_Object(
+        <TaggedMember<Object>>::ctor_AllocationWitness_ref_Tagged_Object(
             &raw mut (*this).static_elements_template_,
             witness,
             static_elements_template,
         );
-        TaggedMember_FixedArray::internal_ctor_AllocationWitness_ref_T_b078b(
+        <TaggedMember<FixedArray>>::internal_ctor_AllocationWitness_ref_T_b078b(
             &raw mut (*this).static_computed_properties_,
             witness,
             static_computed_properties,
         );
-        TaggedMember_Object::ctor_AllocationWitness_ref_Tagged_Object(
+        <TaggedMember<Object>>::ctor_AllocationWitness_ref_Tagged_Object(
             &raw mut (*this).instance_properties_template_,
             witness,
             instance_properties_template,
         );
-        TaggedMember_Object::ctor_AllocationWitness_ref_Tagged_Object(
+        <TaggedMember<Object>>::ctor_AllocationWitness_ref_Tagged_Object(
             &raw mut (*this).instance_elements_template_,
             witness,
             instance_elements_template,
         );
-        TaggedMember_FixedArray::internal_ctor_AllocationWitness_ref_T_b078b(
+        <TaggedMember<FixedArray>>::internal_ctor_AllocationWitness_ref_T_b078b(
             &raw mut (*this).instance_computed_properties_,
             witness,
             instance_computed_properties,
@@ -326,9 +306,7 @@ impl ClassBoilerplate {
     }
 
     #[inline]
-    pub unsafe fn static_computed_properties(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn static_computed_properties(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         (*this).static_computed_properties_.internal_load_const_2c95f()
     }
 
@@ -343,9 +321,7 @@ impl ClassBoilerplate {
     }
 
     #[inline]
-    pub unsafe fn instance_computed_properties(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn instance_computed_properties(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         (*this).instance_computed_properties_.internal_load_const_2c95f()
     }
 }
@@ -360,11 +336,14 @@ impl ArrayBoilerplateDescription {
         this: *mut Self,
         witness: *const AllocationWitness,
         elements_kind: ElementsKind,
-        constant_values: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        constant_values: internal_Tagged_c3d49<FixedArrayBase>,
     ) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).array_boilerplate_description_map());
-        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).flags_, Smi::FromInt(elements_kind as i32));
-        TaggedMember_FixedArrayBase::internal_ctor_AllocationWitness_ref_T_b078b(
+        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(
+            &raw mut (*this).flags_,
+            Smi::FromInt(elements_kind as i32),
+        );
+        <TaggedMember<FixedArrayBase>>::internal_ctor_AllocationWitness_ref_T_b078b(
             &raw mut (*this).constant_elements_,
             witness,
             constant_values,
@@ -375,7 +354,7 @@ impl ArrayBoilerplateDescription {
     pub unsafe fn flags(this: *const Self) -> Tagged_Smi { (*this).flags_.internal_load_const_f32e3() }
 
     #[inline]
-    pub unsafe fn constant_elements(this: *const Self) -> internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject> {
+    pub unsafe fn constant_elements(this: *const Self) -> internal_Tagged_c3d49<FixedArrayBase> {
         (*this).constant_elements_.internal_load_const_2c95f()
     }
 
@@ -392,7 +371,7 @@ impl RegExpBoilerplateDescription {
     pub unsafe fn ctor(
         this: *mut Self,
         witness: *const AllocationWitness,
-        data: internal_Tagged_c3d49<RegExpData, Tagged_HeapObject>,
+        data: internal_Tagged_c3d49<RegExpData>,
         flags: Tagged_Smi,
     ) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).regexp_boilerplate_description_map());
@@ -401,14 +380,11 @@ impl RegExpBoilerplateDescription {
             witness,
             data,
         );
-        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).flags_, flags);
+        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).flags_, flags);
     }
 
     #[inline]
-    pub unsafe fn data(
-        this: *const Self,
-        isolate: IsolateForSandbox,
-    ) -> internal_Tagged_c3d49<RegExpData, Tagged_HeapObject> {
+    pub unsafe fn data(this: *const Self, isolate: IsolateForSandbox) -> internal_Tagged_c3d49<RegExpData> {
         TrustedPointerMember::<RegExpData>::internal_load_IsolateForSandbox_const_10bbf::<
             { kRegExpDataTrustedPointerTag },
         >(&raw const (*this).data_, isolate)
@@ -423,40 +399,40 @@ impl PrototypeSharedClosureInfo {
     pub unsafe fn ctor(
         this: *mut Self,
         witness: *const AllocationWitness,
-        boilerplate_description: internal_Tagged_c3d49<ObjectBoilerplateDescription, Tagged_HeapObject>,
-        closure_feedback_cell_array: internal_Tagged_c3d49<ClosureFeedbackCellArray, Tagged_HeapObject>,
-        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
+        boilerplate_description: internal_Tagged_c3d49<ObjectBoilerplateDescription>,
+        closure_feedback_cell_array: internal_Tagged_c3d49<ClosureFeedbackCellArray>,
+        context: internal_Tagged_c3d49<Context>,
     ) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).prototype_shared_closure_info_map());
-        TaggedMember_ObjectBoilerplateDescription::internal_ctor_AllocationWitness_ref_T_b078b(
+        <TaggedMember<ObjectBoilerplateDescription>>::internal_ctor_AllocationWitness_ref_T_b078b(
             &raw mut (*this).boilerplate_description_,
             witness,
             boilerplate_description,
         );
-        TaggedMember_ClosureFeedbackCellArray::internal_ctor_AllocationWitness_ref_T_b078b(
+        <TaggedMember<ClosureFeedbackCellArray>>::internal_ctor_AllocationWitness_ref_T_b078b(
             &raw mut (*this).closure_feedback_cell_array_,
             witness,
             closure_feedback_cell_array,
         );
-        TaggedMember_Context::internal_ctor_AllocationWitness_ref_T_b078b(&raw mut (*this).context_, witness, context);
+        <TaggedMember<Context>>::internal_ctor_AllocationWitness_ref_T_b078b(
+            &raw mut (*this).context_,
+            witness,
+            context,
+        );
     }
 
     #[inline]
-    pub unsafe fn boilerplate_description(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<ObjectBoilerplateDescription, Tagged_HeapObject> {
+    pub unsafe fn boilerplate_description(this: *const Self) -> internal_Tagged_c3d49<ObjectBoilerplateDescription> {
         (*this).boilerplate_description_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn closure_feedback_cell_array(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<ClosureFeedbackCellArray, Tagged_HeapObject> {
+    pub unsafe fn closure_feedback_cell_array(this: *const Self) -> internal_Tagged_c3d49<ClosureFeedbackCellArray> {
         (*this).closure_feedback_cell_array_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn context(this: *const Self) -> internal_Tagged_c3d49<Context, Tagged_HeapObject> {
+    pub unsafe fn context(this: *const Self) -> internal_Tagged_c3d49<Context> {
         (*this).context_.internal_load_const_2c95f()
     }
 }
@@ -476,7 +452,7 @@ pub unsafe fn EncodeComputedEntry(value_kind: ClassBoilerplate_ValueKind, key_in
 }
 
 pub unsafe fn SetAccessorPlaceholderIndices(
-    pair: internal_Tagged_c3d49<AccessorPair, Tagged_HeapObject>,
+    pair: internal_Tagged_c3d49<AccessorPair>,
     value_kind: ClassBoilerplate_ValueKind,
     index: Tagged_Smi,
 ) {
@@ -517,7 +493,7 @@ pub unsafe fn SetAccessorPlaceholderIndices(
 }
 
 pub unsafe fn SetAccessorPlaceholderIndices_ReleaseStoreTag(
-    pair: internal_Tagged_c3d49<AccessorPair, Tagged_HeapObject>,
+    pair: internal_Tagged_c3d49<AccessorPair>,
     value_kind: ClassBoilerplate_ValueKind,
     index: Tagged_Smi,
     tag: ReleaseStoreTag,
@@ -620,7 +596,7 @@ pub unsafe fn AddToDescriptorArrayTemplate_Isolate(
                 descriptor_array_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 entry,
             );
-            let pair: internal_Tagged_c3d49<AccessorPair, Tagged_HeapObject> = if IsAccessorPair(raw_accessor) {
+            let pair: internal_Tagged_c3d49<AccessorPair> = if IsAccessorPair(raw_accessor) {
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorPair>(
                     raw_accessor,
                     SourceLocation::CurrentIfDebug(),
@@ -712,7 +688,7 @@ pub unsafe fn AddToDescriptorArrayTemplate_LocalIsolate(
                 descriptor_array_template.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 entry,
             );
-            let pair: internal_Tagged_c3d49<AccessorPair, Tagged_HeapObject> = if IsAccessorPair(raw_accessor) {
+            let pair: internal_Tagged_c3d49<AccessorPair> = if IsAccessorPair(raw_accessor) {
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorPair>(
                     raw_accessor,
                     SourceLocation::CurrentIfDebug(),
@@ -2688,9 +2664,9 @@ impl<IsolateT: Copy> ObjectDescriptor<IsolateT> {
         let value_index = key_index.wrapping_add(1);
         Self::UpdateNextEnumerationIndex(this, value_index);
         let flags = EncodeComputedEntry(value_kind, key_index as u32);
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
             (*this).computed_properties_.internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase_FixedArray_Object,
+                as *mut TaggedArrayBase<FixedArray, Object>,
             {
                 let v_1 = (*this).current_computed_index_;
                 (*this).current_computed_index_ = v_1.wrapping_add(1);
@@ -3474,6 +3450,9 @@ impl RegExpBoilerplateDescription {
     /// Dispatched behavior.
     pub unsafe fn BriefPrintDetails(this: *mut Self, os: *mut ostream) {
         // Note: keep boilerplate layout synced with JSRegExp layout.
+        const { assert!(offset_of!(JSRegExp, data_) == JSObject::kHeaderSize as usize) };
+        const { assert!(offset_of!(JSRegExp, flags_) == offset_of!(JSRegExp, data_) + kTaggedSize as usize) };
+        const { assert!(JSRegExp::kHeaderSize as usize == offset_of!(JSRegExp, flags_) + kTaggedSize as usize) };
         let isolate = GetCurrentIsolateForSandbox();
         ostream::op_shl_i32(
             op_shl_char_traits_i8_i8_ptr(
@@ -3492,19 +3471,19 @@ impl RegExpBoilerplateDescription {
 #[derive(Clone, Copy)]
 pub struct PrototypeSharedClosureInfo {
     pub base: Struct,
-    pub boilerplate_description_: TaggedMember_ObjectBoilerplateDescription,
-    pub closure_feedback_cell_array_: TaggedMember_ClosureFeedbackCellArray,
-    pub context_: TaggedMember_Context,
+    pub boilerplate_description_: TaggedMember<ObjectBoilerplateDescription>,
+    pub closure_feedback_cell_array_: TaggedMember<ClosureFeedbackCellArray>,
+    pub context_: TaggedMember<Context>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectBoilerplateDescription {
-    pub base: TaggedArrayBase_bc34,
+    pub base: TaggedArrayBase<ObjectBoilerplateDescription, Object>,
     /// length_ / optional_padding_ live in FixedArrayBase.
-    pub backing_store_size_: TaggedMember_Smi,
-    pub flags_: TaggedMember_Smi,
-    pub flexible_array_member_data_: [TaggedMember_Object; 0],
+    pub backing_store_size_: TaggedMember<Smi>,
+    pub flags_: TaggedMember<Smi>,
+    pub flexible_array_member_data_: [TaggedMember<Object>; 0],
 }
 
 impl ObjectBoilerplateDescription {
@@ -3524,12 +3503,12 @@ impl ObjectBoilerplateDescription {
     }
 
     #[inline]
-    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember_Object; 0] {
+    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember<Object>; 0] {
         &raw const (*this).flexible_array_member_data_
     }
 
     #[inline]
-    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember_Object; 0] {
+    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<Object>; 0] {
         &raw mut (*this).flexible_array_member_data_
     }
 }
@@ -3538,8 +3517,8 @@ impl ObjectBoilerplateDescription {
 #[derive(Clone, Copy)]
 pub struct ArrayBoilerplateDescription {
     pub base: Struct,
-    pub flags_: TaggedMember_Smi,
-    pub constant_elements_: TaggedMember_FixedArrayBase,
+    pub flags_: TaggedMember<Smi>,
+    pub constant_elements_: TaggedMember<FixedArrayBase>,
 }
 
 #[repr(C)]
@@ -3547,20 +3526,20 @@ pub struct ArrayBoilerplateDescription {
 pub struct RegExpBoilerplateDescription {
     pub base: Struct,
     pub data_: TrustedPointerMember<RegExpData>,
-    pub flags_: TaggedMember_Smi,
+    pub flags_: TaggedMember<Smi>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClassBoilerplate {
     pub base: Struct,
-    pub arguments_count_: TaggedMember_Smi,
-    pub static_properties_template_: TaggedMember_Object,
-    pub static_elements_template_: TaggedMember_Object,
-    pub static_computed_properties_: TaggedMember_FixedArray,
-    pub instance_properties_template_: TaggedMember_Object,
-    pub instance_elements_template_: TaggedMember_Object,
-    pub instance_computed_properties_: TaggedMember_FixedArray,
+    pub arguments_count_: TaggedMember<Smi>,
+    pub static_properties_template_: TaggedMember<Object>,
+    pub static_elements_template_: TaggedMember<Object>,
+    pub static_computed_properties_: TaggedMember<FixedArray>,
+    pub instance_properties_template_: TaggedMember<Object>,
+    pub instance_elements_template_: TaggedMember<Object>,
+    pub instance_computed_properties_: TaggedMember<FixedArray>,
 }
 
 pub type ClassBoilerplate_ValueKind = u32;

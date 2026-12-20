@@ -44,7 +44,7 @@ use crate::lib::__vector::vector::vector_TraceInfo;
 use crate::lib::ctype::{isalnum, isalpha, isdigit, islower, isspace, isupper, isxdigit, tolower, toupper};
 use crate::lib::pthread::pthread_equal;
 use crate::lib::regex::regex;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::x86_64_linux_gnu::bits::pthreadtypes::{pthread_mutex_t, pthread_mutexattr_t};
 use crate::lib::x86_64_linux_gnu::bits::stat::stat;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
@@ -58,7 +58,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::IsTrue;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RE {
-    pub pattern_: string,
+    pub pattern_: basic_string<i8>,
     pub is_valid_: bool,
     pub regex_: regex,
 }
@@ -67,16 +67,16 @@ impl RE {
     /// Constructs an RE from a string.
     /// NOLINT
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, regex: *const string) {
-        string::ctor(&raw mut (*this).pattern_);
+    pub unsafe fn ctor(this: *mut Self, regex: *const basic_string<i8>) {
+        <basic_string<i8>>::ctor(&raw mut (*this).pattern_);
         regex::ctor(&raw mut (*this).regex_);
-        Self::Init(this, string::__Cr_c_str_const_e0295(regex));
+        Self::Init(this, <basic_string<i8>>::__Cr_c_str_const_e0295(regex));
     }
 
     /// Returns the string representation of the regex.
     #[inline]
     pub unsafe fn pattern(this: *const Self) -> *const i8 {
-        string::__Cr_c_str_const_e0295(&raw const (*this).pattern_)
+        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).pattern_)
     }
 
     /// FullMatch(str, re) returns true if and only if regular expression re
@@ -84,13 +84,13 @@ impl RE {
     /// PartialMatch(str, re) returns true if and only if regular expression re
     /// matches a substring of str (including str itself).
     #[inline]
-    pub unsafe fn FullMatch_string_ref(str_: *const string, re: *const Self) -> bool {
-        Self::FullMatch(string::__Cr_c_str_const_e0295(str_), re)
+    pub unsafe fn FullMatch_string_ref(str_: *const basic_string<i8>, re: *const Self) -> bool {
+        Self::FullMatch(<basic_string<i8>>::__Cr_c_str_const_e0295(str_), re)
     }
 
     #[inline]
-    pub unsafe fn PartialMatch_string_ref(str_: *const string, re: *const Self) -> bool {
-        Self::PartialMatch(string::__Cr_c_str_const_e0295(str_), re)
+    pub unsafe fn PartialMatch_string_ref(str_: *const basic_string<i8>, re: *const Self) -> bool {
+        Self::PartialMatch(<basic_string<i8>>::__Cr_c_str_const_e0295(str_), re)
     }
 }
 
@@ -1158,14 +1158,14 @@ pub unsafe fn ToLower(ch: i8) -> i8 { tolower(ch as u8 as i32) as i8 }
 pub unsafe fn ToUpper(ch: i8) -> i8 { toupper(ch as u8 as i32) as i8 }
 
 #[inline]
-pub unsafe fn StripTrailingSpaces(ret: *mut string, str_: *mut string) {
-    let mut it = string::end(str_);
-    while !__Cr_op_eq_T_T_bc68b::<i8>(it, string::__Cr_begin_97e26(str_))
+pub unsafe fn StripTrailingSpaces(ret: *mut basic_string<i8>, str_: *mut basic_string<i8>) {
+    let mut it = <basic_string<i8>>::end(str_);
+    while !__Cr_op_eq_T_T_bc68b::<i8>(it, <basic_string<i8>>::__Cr_begin_97e26(str_))
         && IsSpace(*(*__wrap_iter::<*mut i8>::__Cr_op_dec_62b7f(&raw mut it)).op_deref())
     {
-        it = string::erase(str_, __wrap_iter::<*const i8>::new_T_56(it));
+        it = <basic_string<i8>>::erase(str_, __wrap_iter::<*const i8>::new_T_56(it));
     }
-    string::__Cr_ctor_string_ref_c350e(ret, str_);
+    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, str_);
 }
 
 #[inline]

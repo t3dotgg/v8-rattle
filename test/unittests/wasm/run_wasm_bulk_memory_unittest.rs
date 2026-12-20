@@ -23,7 +23,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__vector::vector::vector_JsType;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::SharedFlagTag;
 use crate::src::base::logging::{
     CmpLEImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_16181, base_CmpEQImpl_T_T_424_88ed3,
@@ -36,7 +36,7 @@ use crate::src::handles::handles::{DirectHandle, HandleScope, internal_handle_T_
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::casting::internal_Cast_Tagged_Object_SourceLocation_520_19179;
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
@@ -158,11 +158,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryInit_Test_test_info_: rt::
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryInit_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryInit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ff1e_8ff1e);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_MemoryInit".as_ptr(),
@@ -172,7 +172,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryInit_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -260,11 +260,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryInit_Test_test_info_: rt:
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryInit_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryInit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d0ff);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_MemoryInit".as_ptr(),
@@ -274,7 +274,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryInit_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -494,11 +494,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryInitOutOfBoundsData_Test_t
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryInitOutOfBoundsData_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryInitOutOfBoundsData_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0a9a);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_MemoryInitOutOfBoundsData".as_ptr(),
@@ -508,7 +508,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryInitOutOfBoundsDa
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -599,11 +599,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryInitOutOfBoundsData_Test_
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryInitOutOfBoundsData_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryInitOutOfBoundsData_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4502);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_MemoryInitOutOfBoundsData".as_ptr(),
@@ -613,7 +613,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryInitOutOfBoundsD
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -795,11 +795,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryInitOutOfBounds_Test_test_
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryInitOutOfBounds_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryInitOutOfBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b705);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_MemoryInitOutOfBounds".as_ptr(),
@@ -809,7 +809,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryInitOutOfBounds_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -900,11 +900,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryInitOutOfBounds_Test_test
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryInitOutOfBounds_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryInitOutOfBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ff9f);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_MemoryInitOutOfBounds".as_ptr(),
@@ -914,7 +914,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryInitOutOfBounds_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1133,11 +1133,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryCopy_Test_test_info_: rt::
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryCopy_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryCopy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2bd5);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_MemoryCopy".as_ptr(),
@@ -1147,7 +1147,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryCopy_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1235,11 +1235,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryCopy_Test_test_info_: rt:
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryCopy_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryCopy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_76b9);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_MemoryCopy".as_ptr(),
@@ -1249,7 +1249,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryCopy_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1445,11 +1445,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryCopyOverlapping_Test_test_
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryCopyOverlapping_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryCopyOverlapping_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5f5a);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_MemoryCopyOverlapping".as_ptr(),
@@ -1459,7 +1459,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryCopyOverlapping_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1550,11 +1550,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryCopyOverlapping_Test_test
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryCopyOverlapping_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryCopyOverlapping_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_23b9);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_MemoryCopyOverlapping".as_ptr(),
@@ -1564,7 +1564,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryCopyOverlapping_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1743,11 +1743,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryCopyOutOfBoundsData_Test_t
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryCopyOutOfBoundsData_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryCopyOutOfBoundsData_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9716);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_MemoryCopyOutOfBoundsData".as_ptr(),
@@ -1757,7 +1757,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryCopyOutOfBoundsDa
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1848,11 +1848,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryCopyOutOfBoundsData_Test_
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryCopyOutOfBoundsData_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryCopyOutOfBoundsData_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ff1e_9ff1e);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_MemoryCopyOutOfBoundsData".as_ptr(),
@@ -1862,7 +1862,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryCopyOutOfBoundsD
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2100,11 +2100,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryCopyOutOfBounds_Test_test_
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryCopyOutOfBounds_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryCopyOutOfBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_da41);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_MemoryCopyOutOfBounds".as_ptr(),
@@ -2114,7 +2114,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryCopyOutOfBounds_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2205,11 +2205,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryCopyOutOfBounds_Test_test
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryCopyOutOfBounds_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryCopyOutOfBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9972);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_MemoryCopyOutOfBounds".as_ptr(),
@@ -2219,7 +2219,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryCopyOutOfBounds_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2441,11 +2441,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryFill_Test_test_info_: rt::
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryFill_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryFill_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9039);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_MemoryFill".as_ptr(),
@@ -2455,7 +2455,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryFill_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2543,11 +2543,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryFill_Test_test_info_: rt:
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryFill_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryFill_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c038);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_MemoryFill".as_ptr(),
@@ -2557,7 +2557,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryFill_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2756,11 +2756,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryFillValueWrapsToByte_Test_
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryFillValueWrapsToByte_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryFillValueWrapsToByte_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d7e9_0d7e9);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_MemoryFillValueWrapsToByte".as_ptr(),
@@ -2770,7 +2770,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryFillValueWrapsToB
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2861,11 +2861,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryFillValueWrapsToByte_Test
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryFillValueWrapsToByte_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryFillValueWrapsToByte_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0e98);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_MemoryFillValueWrapsToByte".as_ptr(),
@@ -2875,7 +2875,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryFillValueWrapsTo
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3021,11 +3021,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryFillOutOfBoundsData_Test_t
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryFillOutOfBoundsData_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryFillOutOfBoundsData_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1dfb);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_MemoryFillOutOfBoundsData".as_ptr(),
@@ -3035,7 +3035,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryFillOutOfBoundsDa
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3126,11 +3126,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryFillOutOfBoundsData_Test_
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryFillOutOfBoundsData_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryFillOutOfBoundsData_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fc12);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_MemoryFillOutOfBoundsData".as_ptr(),
@@ -3140,7 +3140,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryFillOutOfBoundsD
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3291,11 +3291,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryFillOutOfBounds_Test_test_
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryFillOutOfBounds_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryFillOutOfBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0c99);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_MemoryFillOutOfBounds".as_ptr(),
@@ -3305,7 +3305,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_MemoryFillOutOfBounds_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3396,11 +3396,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryFillOutOfBounds_Test_test
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryFillOutOfBounds_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryFillOutOfBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6fae);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_MemoryFillOutOfBounds".as_ptr(),
@@ -3410,7 +3410,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_MemoryFillOutOfBounds_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3581,11 +3581,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_DataDropTwice_Test_test_info_: r
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_DataDropTwice_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_DataDropTwice_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4585);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_DataDropTwice".as_ptr(),
@@ -3595,7 +3595,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_DataDropTwice_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3683,11 +3683,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_DataDropTwice_Test_test_info_: 
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_DataDropTwice_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_DataDropTwice_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4e6b);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_DataDropTwice".as_ptr(),
@@ -3697,7 +3697,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_DataDropTwice_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3828,11 +3828,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_DataDropThenMemoryInit_Test_test
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_DataDropThenMemoryInit_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_DataDropThenMemoryInit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6870);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_DataDropThenMemoryInit".as_ptr(),
@@ -3842,7 +3842,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_DataDropThenMemoryInit_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3933,11 +3933,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_DataDropThenMemoryInit_Test_tes
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_DataDropThenMemoryInit_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_DataDropThenMemoryInit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3923);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_DataDropThenMemoryInit".as_ptr(),
@@ -3947,7 +3947,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_DataDropThenMemoryInit
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4140,11 +4140,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyInboundsFrom0To0_Test_t
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyInboundsFrom0To0_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyInboundsFrom0To0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1863_21863);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TableCopyInboundsFrom0To0".as_ptr(),
@@ -4154,7 +4154,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyInboundsFrom0T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4245,11 +4245,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyInboundsFrom0To0_Test_
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyInboundsFrom0To0_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyInboundsFrom0To0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e4ac);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TableCopyInboundsFrom0To0".as_ptr(),
@@ -4259,7 +4259,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyInboundsFrom0
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4354,11 +4354,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyInboundsFrom3To0_Test_t
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyInboundsFrom3To0_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyInboundsFrom3To0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_12ec);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TableCopyInboundsFrom3To0".as_ptr(),
@@ -4368,7 +4368,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyInboundsFrom3T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4459,11 +4459,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyInboundsFrom3To0_Test_
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyInboundsFrom3To0_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyInboundsFrom3To0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4ecc);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TableCopyInboundsFrom3To0".as_ptr(),
@@ -4473,7 +4473,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyInboundsFrom3
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4568,11 +4568,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyInboundsFrom5To9_Test_t
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyInboundsFrom5To9_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyInboundsFrom5To9_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a814);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TableCopyInboundsFrom5To9".as_ptr(),
@@ -4582,7 +4582,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyInboundsFrom5T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4673,11 +4673,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyInboundsFrom5To9_Test_
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyInboundsFrom5To9_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyInboundsFrom5To9_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fb13);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TableCopyInboundsFrom5To9".as_ptr(),
@@ -4687,7 +4687,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyInboundsFrom5
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4782,11 +4782,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyInboundsFrom6To6_Test_t
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyInboundsFrom6To6_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyInboundsFrom6To6_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c2d6);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TableCopyInboundsFrom6To6".as_ptr(),
@@ -4796,7 +4796,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyInboundsFrom6T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4887,11 +4887,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyInboundsFrom6To6_Test_
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyInboundsFrom6To6_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyInboundsFrom6To6_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4b5f);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TableCopyInboundsFrom6To6".as_ptr(),
@@ -4901,7 +4901,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyInboundsFrom6
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5057,14 +5057,14 @@ pub unsafe fn TestTableCopyElems(execution_tier: TestExecutionTier, table_dst: i
     TestingModuleBuilder::InitializeWrapperCache(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     let table = internal_handle_T_Isolate_ptr_72_3c72b::<WasmTableObject>(
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmTableObject>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 WasmTrustedInstanceData::tables(
                     TestingModuleBuilder::trusted_instance_data(WasmRunnerBase::builder(r as *mut WasmRunnerBase))
                         .op_arrow()
                         .internal_op_arrow_const_e867b()
                         .op_arrow(),
                 )
-                .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 table_dst as u32,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -5154,11 +5154,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyElemsFrom0To0_Test_test
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyElemsFrom0To0_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyElemsFrom0To0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fda2_5fda2);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TableCopyElemsFrom0To0".as_ptr(),
@@ -5168,7 +5168,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyElemsFrom0To0_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5259,11 +5259,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyElemsFrom0To0_Test_tes
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyElemsFrom0To0_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyElemsFrom0To0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_709c);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TableCopyElemsFrom0To0".as_ptr(),
@@ -5273,7 +5273,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyElemsFrom0To0
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5368,11 +5368,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyElemsFrom3To0_Test_test
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyElemsFrom3To0_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyElemsFrom3To0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3ac6);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TableCopyElemsFrom3To0".as_ptr(),
@@ -5382,7 +5382,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyElemsFrom3To0_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5473,11 +5473,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyElemsFrom3To0_Test_tes
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyElemsFrom3To0_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyElemsFrom3To0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_51f7_251f7);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TableCopyElemsFrom3To0".as_ptr(),
@@ -5487,7 +5487,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyElemsFrom3To0
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5582,11 +5582,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyElemsFrom5To9_Test_test
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyElemsFrom5To9_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyElemsFrom5To9_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c7c3);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TableCopyElemsFrom5To9".as_ptr(),
@@ -5596,7 +5596,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyElemsFrom5To9_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5687,11 +5687,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyElemsFrom5To9_Test_tes
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyElemsFrom5To9_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyElemsFrom5To9_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c55a);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TableCopyElemsFrom5To9".as_ptr(),
@@ -5701,7 +5701,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyElemsFrom5To9
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5796,11 +5796,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyElemsFrom6To6_Test_test
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyElemsFrom6To6_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyElemsFrom6To6_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c1be);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TableCopyElemsFrom6To6".as_ptr(),
@@ -5810,7 +5810,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyElemsFrom6To6_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5901,11 +5901,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyElemsFrom6To6_Test_tes
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyElemsFrom6To6_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyElemsFrom6To6_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_adaf);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TableCopyElemsFrom6To6".as_ptr(),
@@ -5915,7 +5915,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyElemsFrom6To6
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6024,14 +6024,14 @@ pub unsafe fn TestTableCopyCalls(execution_tier: TestExecutionTier, table_dst: i
     );
     let table = internal_handle_T_Isolate_ptr_72_3c72b::<WasmTableObject>(
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmTableObject>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 WasmTrustedInstanceData::tables(
                     TestingModuleBuilder::trusted_instance_data(WasmRunnerBase::builder(r as *mut WasmRunnerBase))
                         .op_arrow()
                         .internal_op_arrow_const_e867b()
                         .op_arrow(),
                 )
-                .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 table_dst as u32,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -6191,11 +6191,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyCallsTo0From0_Test_test
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyCallsTo0From0_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyCallsTo0From0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_09f8);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TableCopyCallsTo0From0".as_ptr(),
@@ -6205,7 +6205,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyCallsTo0From0_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6296,11 +6296,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyCallsTo0From0_Test_tes
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyCallsTo0From0_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyCallsTo0From0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0a49);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TableCopyCallsTo0From0".as_ptr(),
@@ -6310,7 +6310,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyCallsTo0From0
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6405,11 +6405,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyCallsTo3From0_Test_test
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyCallsTo3From0_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyCallsTo3From0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c175);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TableCopyCallsTo3From0".as_ptr(),
@@ -6419,7 +6419,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyCallsTo3From0_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6510,11 +6510,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyCallsTo3From0_Test_tes
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyCallsTo3From0_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyCallsTo3From0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f583);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TableCopyCallsTo3From0".as_ptr(),
@@ -6524,7 +6524,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyCallsTo3From0
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6619,11 +6619,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyCallsTo5From9_Test_test
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyCallsTo5From9_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyCallsTo5From9_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_017f_b017f);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TableCopyCallsTo5From9".as_ptr(),
@@ -6633,7 +6633,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyCallsTo5From9_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6724,11 +6724,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyCallsTo5From9_Test_tes
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyCallsTo5From9_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyCallsTo5From9_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5942);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TableCopyCallsTo5From9".as_ptr(),
@@ -6738,7 +6738,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyCallsTo5From9
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6833,11 +6833,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyCallsTo6From6_Test_test
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyCallsTo6From6_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyCallsTo6From6_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9ca7);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TableCopyCallsTo6From6".as_ptr(),
@@ -6847,7 +6847,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyCallsTo6From6_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6938,11 +6938,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyCallsTo6From6_Test_tes
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyCallsTo6From6_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyCallsTo6From6_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d519_7d519);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TableCopyCallsTo6From6".as_ptr(),
@@ -6952,7 +6952,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyCallsTo6From6
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7047,14 +7047,14 @@ pub unsafe fn TestTableCopyOobWrites(execution_tier: TestExecutionTier, table_ds
     TestingModuleBuilder::InitializeWrapperCache(WasmRunnerBase::builder(r as *mut WasmRunnerBase));
     let table = internal_handle_T_Isolate_ptr_72_3c72b::<WasmTableObject>(
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmTableObject>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 WasmTrustedInstanceData::tables(
                     TestingModuleBuilder::trusted_instance_data(WasmRunnerBase::builder(r as *mut WasmRunnerBase))
                         .op_arrow()
                         .internal_op_arrow_const_e867b()
                         .op_arrow(),
                 )
-                .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 table_dst as u32,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -7146,11 +7146,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOobWritesFrom0To0_Test_
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOobWritesFrom0To0_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOobWritesFrom0To0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e102);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TableCopyOobWritesFrom0To0".as_ptr(),
@@ -7160,7 +7160,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOobWritesFrom0
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7251,11 +7251,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOobWritesFrom0To0_Test
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOobWritesFrom0To0_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOobWritesFrom0To0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1711);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TableCopyOobWritesFrom0To0".as_ptr(),
@@ -7265,7 +7265,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOobWritesFrom
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7360,11 +7360,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOobWritesFrom3To0_Test_
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOobWritesFrom3To0_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOobWritesFrom3To0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4560);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TableCopyOobWritesFrom3To0".as_ptr(),
@@ -7374,7 +7374,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOobWritesFrom3
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7465,11 +7465,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOobWritesFrom3To0_Test
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOobWritesFrom3To0_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOobWritesFrom3To0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dfc8);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TableCopyOobWritesFrom3To0".as_ptr(),
@@ -7479,7 +7479,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOobWritesFrom
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7574,11 +7574,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOobWritesFrom5To9_Test_
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOobWritesFrom5To9_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOobWritesFrom5To9_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a050);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TableCopyOobWritesFrom5To9".as_ptr(),
@@ -7588,7 +7588,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOobWritesFrom5
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7679,11 +7679,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOobWritesFrom5To9_Test
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOobWritesFrom5To9_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOobWritesFrom5To9_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3d2a_b3d2a);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TableCopyOobWritesFrom5To9".as_ptr(),
@@ -7693,7 +7693,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOobWritesFrom
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7788,11 +7788,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOobWritesFrom6To6_Test_
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOobWritesFrom6To6_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOobWritesFrom6To6_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8493);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TableCopyOobWritesFrom6To6".as_ptr(),
@@ -7802,7 +7802,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOobWritesFrom6
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7893,11 +7893,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOobWritesFrom6To6_Test
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOobWritesFrom6To6_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOobWritesFrom6To6_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1304);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TableCopyOobWritesFrom6To6".as_ptr(),
@@ -7907,7 +7907,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOobWritesFrom
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8125,11 +8125,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOob1From0To0_Test_test_
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOob1From0To0_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOob1From0To0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5d32_15d32);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TableCopyOob1From0To0".as_ptr(),
@@ -8139,7 +8139,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOob1From0To0_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8230,11 +8230,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOob1From0To0_Test_test
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOob1From0To0_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOob1From0To0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a371);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TableCopyOob1From0To0".as_ptr(),
@@ -8244,7 +8244,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOob1From0To0_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8339,11 +8339,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOob1From3To0_Test_test_
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOob1From3To0_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOob1From3To0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5dad);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TableCopyOob1From3To0".as_ptr(),
@@ -8353,7 +8353,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOob1From3To0_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8444,11 +8444,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOob1From3To0_Test_test
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOob1From3To0_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOob1From3To0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a5f6);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TableCopyOob1From3To0".as_ptr(),
@@ -8458,7 +8458,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOob1From3To0_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8553,11 +8553,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOob1From5To9_Test_test_
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOob1From5To9_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOob1From5To9_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1083);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TableCopyOob1From5To9".as_ptr(),
@@ -8567,7 +8567,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOob1From5To9_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8658,11 +8658,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOob1From5To9_Test_test
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOob1From5To9_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOob1From5To9_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4272);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TableCopyOob1From5To9".as_ptr(),
@@ -8672,7 +8672,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOob1From5To9_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8767,11 +8767,11 @@ pub static RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOob1From6To6_Test_test_
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOob1From6To6_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOob1From6To6_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c192);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_TableCopyOob1From6To6".as_ptr(),
@@ -8781,7 +8781,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmLiftoff_TableCopyOob1From6To6_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8872,11 +8872,11 @@ pub static RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOob1From6To6_Test_test
 
 pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOob1From6To6_Test_test_info_() {
     *RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOob1From6To6_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_559c);
-        string::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmBulkMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_TableCopyOob1From6To6".as_ptr(),
@@ -8886,7 +8886,7 @@ pub unsafe fn start_RunWasmBulkMemoryTest_RunWasmTurbofan_TableCopyOob1From6To6_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-bulk-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

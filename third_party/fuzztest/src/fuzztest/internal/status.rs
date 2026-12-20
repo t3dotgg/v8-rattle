@@ -2,7 +2,7 @@
 
 use crate::imports::StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::absl_FunctionRef_fn_99a9d;
 use crate::lib::third_party::abseil_cpp::absl::strings::cord::Cord;
@@ -57,7 +57,7 @@ pub unsafe fn Prefix(ret: *mut Status, status: *const Status, prefix: basic_stri
         let mut t_2 = rt::room!(AlphaNum);
         let mut t_3 = rt::room!(AlphaNum);
         let mut t_4 = rt::room!(AlphaNum);
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref(
             t_1.p(),
             {
@@ -73,7 +73,7 @@ pub unsafe fn Prefix(ret: *mut Status, status: *const Status, prefix: basic_stri
                 &raw const t_4
             },
         );
-        SetMessage(ret, status, string::to_string_view(t_1.live()));
+        SetMessage(ret, status, <basic_string<i8>>::to_string_view(t_1.live()));
     }
 }
 
@@ -87,7 +87,7 @@ pub unsafe fn Postfix(ret: *mut Status, status: *const Status, postfix: basic_st
         let mut t_2 = rt::room!(AlphaNum);
         let mut t_3 = rt::room!(AlphaNum);
         let mut t_4 = rt::room!(AlphaNum);
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref(
             t_1.p(),
             {
@@ -103,6 +103,6 @@ pub unsafe fn Postfix(ret: *mut Status, status: *const Status, postfix: basic_st
                 &raw const t_4
             },
         );
-        SetMessage(ret, status, string::to_string_view(t_1.live()));
+        SetMessage(ret, status, <basic_string<i8>>::to_string_view(t_1.live()));
     }
 }

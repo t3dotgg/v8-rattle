@@ -39,7 +39,7 @@ use crate::src::objects::property_details::property_constness;
 use crate::src::objects::regexp_match_info::RegExpMatchInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::union::{JSAny, internal_Union_e13b5};
 
 impl Utils {
@@ -101,10 +101,7 @@ impl Utils {
 
     /// Checks if the capture group referred to by index |capture| is part of the
     /// match.
-    pub unsafe fn IsMatchedCapture(
-        match_info: internal_Tagged_c3d49<RegExpMatchInfo, Tagged_HeapObject>,
-        capture: i32,
-    ) -> bool {
+    pub unsafe fn IsMatchedCapture(match_info: internal_Tagged_c3d49<RegExpMatchInfo>, capture: i32) -> bool {
         // Sentinel used as failure indicator in other functions.
         if capture == -1 {
             return false;
@@ -121,10 +118,7 @@ impl Utils {
 }
 
 #[inline(always)]
-pub unsafe fn HasInitialRegExpMap(
-    isolate: *mut Isolate,
-    recv: internal_Tagged_c3d49<JSReceiver, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn HasInitialRegExpMap(isolate: *mut Isolate, recv: internal_Tagged_c3d49<JSReceiver>) -> bool {
     HeapObject::map(recv.op_arrow() as *const HeapObject).base.base.op_eq::<1>(
         JSFunction::initial_map(Isolate::regexp_function(isolate).internal_op_arrow_const_e867b().op_arrow()).base.base,
     )
@@ -241,11 +235,10 @@ impl Utils {
             if !IsJSReceiver(result.internal_op_deref_const_8c205().base)
                 && !IsNull(result.internal_op_deref_const_8c205().base)
             {
-                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate_2,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kInvalidRegExpExecResult)
+                        Factory::NewTypeError(Isolate::factory(isolate), message_template::kInvalidRegExpExecResult)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -258,12 +251,11 @@ impl Utils {
             return MaybeDirectHandle::<JSAny>::new_T_259::<JSAny>(result);
         }
         if !IsJSRegExp_Tagged_HeapObject(regexp.internal_op_deref_const_6bcd5().base) {
-            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate_3,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_T_1094_12479::<String_, JSReceiver>(
-                        Isolate::factory(isolate_3),
+                        Isolate::factory(isolate),
                         message_template::kIncompatibleMethodReceiver,
                         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -360,11 +352,7 @@ impl Utils {
 
     /// https://tc39.es/ecma262/#sec-advancestringindex
     /// AdvanceStringIndex ( S, index, unicode )
-    pub unsafe fn AdvanceStringIndex(
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        index: usize,
-        unicode: bool,
-    ) -> usize {
+    pub unsafe fn AdvanceStringIndex(string: internal_Tagged_c3d49<String_>, index: usize, unicode: bool) -> usize {
         let string_length = String_::length(string.op_arrow()) as usize;
         if unicode && index < string_length {
             let first = String_::Get(string.op_arrow(), index as u32);

@@ -13,16 +13,16 @@ use crate::lib::__functional::operations::{__Cr_equal_to_ba65a, not_equal_to};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__type_traits::invoke::__Cr___invoke_Lambda_ref_T_88_500c7;
 use crate::lib::__utility::in_place::{in_place, in_place_index_t, in_place_t};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::variant::{
     __Cr___farray_fn_2_6a247, __Cr___farray_fn_2_92062, __Cr___farray_fn_2_a8916, __access___base, __access___union,
-    __access___variant, __alt, __assignment___traits_i32_string, __base_1_i32_string, __convert_to_bool,
-    __copy_assignment___traits_i32_string_1, __copy_constructor___traits_i32_string_1, __ctor___traits_i32_string,
-    __dtor___traits_i32_string_1, __dtor___traits_i32_string_1___destroy_Lambda, __impl_i32_string,
-    __move_assignment___traits_i32_string_1, __move_constructor___traits_i32_string_1, __throw_bad_variant_access,
-    __union_1_0_i32_string, __union_1_1_string, __variant___value_visitor, __variant_detail___traits_1b87b,
-    __visitation___base, __visitation___base___dispatcher_0b739, __visitation___base___dispatcher_281e9,
-    __visitation___variant, variant_i32_string,
+    __access___variant, __alt, __alt_1_string, __assignment___traits_i32_string, __base_1_i32_string,
+    __convert_to_bool, __copy_assignment___traits_i32_string_1, __ctor___traits_i32_string, __dtor___destroy_Lambda,
+    __impl_i32_string, __move_assignment___traits_i32_string_1, __throw_bad_variant_access, __traits_i32_string,
+    __union_1_0_i32_string, __union_1_1_string, __variant___value_visitor, __variant_detail___copy_constructor_f4995,
+    __variant_detail___dtor_ec50d, __variant_detail___move_constructor_0d429, __visitation___base,
+    __visitation___base___dispatcher_0b739, __visitation___base___dispatcher_281e9, __visitation___variant,
+    variant_i32_string,
 };
 use crate::src::copies::lib::__utility::in_place::{in_place_index_0, in_place_index_1};
 use crate::test_::fuzzer::copies::lib::__memory::construct_at::{__construct_at_5e3b, __construct_at_a22f};
@@ -35,7 +35,7 @@ use crate::test_::fuzzer::wasm::deopt::op_shl_Lambda;
 impl __access___base {
     #[inline]
     pub unsafe fn __get_alt_0___base_1_i32_string_ref(__v: *const __base_1_i32_string) -> *const __alt<0, i32> {
-        __access___union::__access___get_alt_T_in_place_index_t_0_476_8b5db::<0, i32, string, 1, 2>(
+        __access___union::__access___get_alt_T_in_place_index_t_0_476_8b5db::<0, i32, basic_string<i8>, 1, 2>(
             &raw const (*__v).__data,
             in_place_index_0,
         )
@@ -45,7 +45,7 @@ impl __access___base {
     pub unsafe fn __access___get_alt_0___impl_i32_string_ref___impl_i32_string_ref_488_a1737(
         __v: *const __impl_i32_string,
     ) -> *const __alt<0, i32> {
-        __access___union::__access___get_alt_T_in_place_index_t_0_476_8b5db::<0, i32, string, 1, 2>(
+        __access___union::__access___get_alt_T_in_place_index_t_0_476_8b5db::<0, i32, basic_string<i8>, 1, 2>(
             &raw const (*__v).base.base.base.base.base.base.base.base.__data,
             in_place_index_0,
         )
@@ -53,7 +53,7 @@ impl __access___base {
 
     #[inline]
     pub unsafe fn __get_alt_0_88bf(__v: *mut __assignment___traits_i32_string) -> *mut __alt<0, i32> {
-        __access___union::__access___get_alt_T_in_place_index_t_0_476_bc319::<0, i32, string, 1, 2>(
+        __access___union::__access___get_alt_T_in_place_index_t_0_476_bc319::<0, i32, basic_string<i8>, 1, 2>(
             &raw mut (*__v).base.base.base.base.base.__data,
             in_place_index_0,
         )
@@ -63,7 +63,7 @@ impl __access___base {
     pub unsafe fn __access___get_alt_0___impl_i32_string_ref___impl_i32_string_ref_488_7dfa9(
         __v: *mut __impl_i32_string,
     ) -> *mut __alt<0, i32> {
-        __access___union::__access___get_alt_T_in_place_index_t_0_476_bc319::<0, i32, string, 1, 2>(
+        __access___union::__access___get_alt_T_in_place_index_t_0_476_bc319::<0, i32, basic_string<i8>, 1, 2>(
             &raw mut (*__v).base.base.base.base.base.base.base.base.__data,
             in_place_index_0,
         )
@@ -72,8 +72,8 @@ impl __access___base {
     #[inline]
     pub unsafe fn __access___get_alt_1___base_1_i32_string_ref___base_1_i32_string_ref_488_00d3d(
         __v: *const __base_1_i32_string,
-    ) -> *const __alt<1, string> {
-        __access___union::__access___get_alt_T_in_place_index_t_1_481_f9879::<0, i32, string, 1, 2>(
+    ) -> *const __alt_1_string {
+        __access___union::__access___get_alt_T_in_place_index_t_1_481_f9879::<0, i32, basic_string<i8>, 1, 2>(
             &raw const (*__v).__data,
             in_place_index_1,
         )
@@ -82,16 +82,16 @@ impl __access___base {
     #[inline]
     pub unsafe fn __access___get_alt_1___impl_i32_string_ref___impl_i32_string_ref_488_69800(
         __v: *const __impl_i32_string,
-    ) -> *const __alt<1, string> {
-        __access___union::__access___get_alt_T_in_place_index_t_1_481_f9879::<0, i32, string, 1, 2>(
+    ) -> *const __alt_1_string {
+        __access___union::__access___get_alt_T_in_place_index_t_1_481_f9879::<0, i32, basic_string<i8>, 1, 2>(
             &raw const (*__v).base.base.base.base.base.base.base.base.__data,
             in_place_index_1,
         )
     }
 
     #[inline]
-    pub unsafe fn __get_alt_1_00c9(__v: *mut __assignment___traits_i32_string) -> *mut __alt<1, string> {
-        __access___union::__access___get_alt_T_in_place_index_t_1_481_ff86b::<0, i32, string, 1, 2>(
+    pub unsafe fn __get_alt_1_00c9(__v: *mut __assignment___traits_i32_string) -> *mut __alt_1_string {
+        __access___union::__access___get_alt_T_in_place_index_t_1_481_ff86b::<0, i32, basic_string<i8>, 1, 2>(
             &raw mut (*__v).base.base.base.base.base.__data,
             in_place_index_1,
         )
@@ -100,8 +100,8 @@ impl __access___base {
     #[inline]
     pub unsafe fn __access___get_alt_1___base_1_i32_string_ref___base_1_i32_string_ref_488_6cb05(
         __v: *mut __base_1_i32_string,
-    ) -> *mut __alt<1, string> {
-        __access___union::__access___get_alt_T_in_place_index_t_1_481_ff86b::<0, i32, string, 1, 2>(
+    ) -> *mut __alt_1_string {
+        __access___union::__access___get_alt_T_in_place_index_t_1_481_ff86b::<0, i32, basic_string<i8>, 1, 2>(
             &raw mut (*__v).__data,
             in_place_index_1,
         )
@@ -110,8 +110,8 @@ impl __access___base {
     #[inline]
     pub unsafe fn __access___get_alt_1___impl_i32_string_ref___impl_i32_string_ref_488_7dc11(
         __v: *mut __impl_i32_string,
-    ) -> *mut __alt<1, string> {
-        __access___union::__access___get_alt_T_in_place_index_t_1_481_ff86b::<0, i32, string, 1, 2>(
+    ) -> *mut __alt_1_string {
+        __access___union::__access___get_alt_T_in_place_index_t_1_481_ff86b::<0, i32, basic_string<i8>, 1, 2>(
             &raw mut (*__v).base.base.base.base.base.base.base.base.__data,
             in_place_index_1,
         )
@@ -127,7 +127,7 @@ impl __access___variant {
     }
 
     #[inline]
-    pub unsafe fn __get_alt_1_variant_i32_string_ref(__v: *const variant_i32_string) -> *const __alt<1, string> {
+    pub unsafe fn __get_alt_1_variant_i32_string_ref(__v: *const variant_i32_string) -> *const __alt_1_string {
         __access___base::__access___get_alt_1___impl_i32_string_ref___impl_i32_string_ref_488_69800(
             &raw const (*__v).__impl_,
         )
@@ -211,10 +211,10 @@ pub static __base___visit_alt_at_0b07___fdiagonal: rt::Const<__Cr___farray_fn_2_
 impl __visitation___base {
     #[inline]
     pub unsafe fn __visit_alt_Lambda_c071(
-        __visitor: *mut __dtor___traits_i32_string_1___destroy_Lambda,
-        __vs: *mut __dtor___traits_i32_string_1,
+        __visitor: *mut __dtor___destroy_Lambda<__traits_i32_string>,
+        __vs: *mut __variant_detail___dtor_ec50d<__traits_i32_string, __base_1_i32_string>,
     ) {
-        rt::known(*Self::__at::<__variant_detail___traits_1b87b<i32, string>, __base_1_i32_string, 2>(
+        rt::known(*Self::__at::<__traits_i32_string, __base_1_i32_string, 2>(
             __base___visit_alt_Lambda_c071___fmatrix.p(),
             __base_1_i32_string::__variant_detail_index_const_ed213(__vs as *const __base_1_i32_string),
         ))(__visitor, __base_1_i32_string::__variant_detail___as_base_a5827(__vs as *mut __base_1_i32_string));
@@ -226,11 +226,11 @@ pub static __base___visit_alt_Lambda_c071___fmatrix: rt::Const<__Cr___farray_fn_
         __buf_: [
             Some(
                 __visitation___base___dispatcher_0b739::<0>::__dispatch_Lambda_ref_7c46
-                    as unsafe fn(*mut __dtor___traits_i32_string_1___destroy_Lambda, *mut __base_1_i32_string),
+                    as unsafe fn(*mut __dtor___destroy_Lambda<__traits_i32_string>, *mut __base_1_i32_string),
             ),
             Some(
                 __visitation___base___dispatcher_0b739::<1>::__dispatch_Lambda_ref_1230
-                    as unsafe fn(*mut __dtor___traits_i32_string_1___destroy_Lambda, *mut __base_1_i32_string),
+                    as unsafe fn(*mut __dtor___destroy_Lambda<__traits_i32_string>, *mut __base_1_i32_string),
             ),
         ],
     });
@@ -266,7 +266,7 @@ impl __visitation___base___dispatcher_281e9<0> {
 impl __visitation___base___dispatcher_0b739<0> {
     #[inline]
     pub unsafe fn __dispatch_Lambda_ref_7c46(
-        __f: *mut __dtor___traits_i32_string_1___destroy_Lambda,
+        __f: *mut __dtor___destroy_Lambda<__traits_i32_string>,
         __vs: *mut __base_1_i32_string,
     ) {
     }
@@ -303,10 +303,10 @@ impl __visitation___base___dispatcher_281e9<1> {
 impl __visitation___base___dispatcher_0b739<1> {
     #[inline]
     pub unsafe fn __dispatch_Lambda_ref_1230(
-        __f: *mut __dtor___traits_i32_string_1___destroy_Lambda,
+        __f: *mut __dtor___destroy_Lambda<__traits_i32_string>,
         __vs: *mut __base_1_i32_string,
     ) {
-        __Cr___invoke_Lambda_ref_T_88_500c7::<__variant_detail___traits_1b87b<i32, string>, 1>(
+        __Cr___invoke_Lambda_ref_T_88_500c7::<__traits_i32_string, 1>(
             __f,
             __access___base::__access___get_alt_1___base_1_i32_string_ref___base_1_i32_string_ref_488_6cb05(__vs),
         );
@@ -381,11 +381,7 @@ impl __variant___value_visitor<__convert_to_bool<__Cr_equal_to_ba65a>> {
     }
 
     #[inline]
-    pub unsafe fn call_bc80(
-        this: *const Self,
-        __alts: *const __alt<1, string>,
-        __alts_2: *const __alt<1, string>,
-    ) -> bool {
+    pub unsafe fn call_bc80(this: *const Self, __alts: *const __alt_1_string, __alts_2: *const __alt_1_string) -> bool {
         __invoke_3c38(*(*this).__visitor, &raw const (*__alts).__value, &raw const (*__alts_2).__value)
     }
 }
@@ -401,11 +397,7 @@ impl __variant___value_visitor<__convert_to_bool<not_equal_to>> {
     }
 
     #[inline]
-    pub unsafe fn call_4fa4(
-        this: *const Self,
-        __alts: *const __alt<1, string>,
-        __alts_2: *const __alt<1, string>,
-    ) -> bool {
+    pub unsafe fn call_4fa4(this: *const Self, __alts: *const __alt_1_string, __alts_2: *const __alt_1_string) -> bool {
         __invoke_0e16(*(*this).__visitor, &raw const (*__alts).__value, &raw const (*__alts_2).__value)
     }
 }
@@ -415,10 +407,10 @@ impl __alt<0, i32> {
     pub unsafe fn __variant_detail_new_in_place_t_684_6b184(p1: in_place_t) -> Self { Self { __value: 0 } }
 }
 
-impl __alt<1, string> {
+impl __alt_1_string {
     #[inline]
     pub unsafe fn ctor_const_i8_ptr(this: *mut Self, p1: in_place_t, __args: *const i8) {
-        string::ctor_0(&raw mut (*this).__value, __args, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut (*this).__value, __args, rt::zeroed!(allocator<i8>));
     }
 }
 
@@ -429,7 +421,7 @@ impl __union_1_0_i32_string {
     }
 
     #[inline]
-    pub unsafe fn ctor_1_string(this: *mut Self, p1: in_place_index_t<1>, __args: *mut string) {
+    pub unsafe fn ctor_1_string(this: *mut Self, p1: in_place_index_t<1>, __args: *mut basic_string<i8>) {
         __union_1_1_string::ctor_string(&raw mut (*this).__tail, in_place_index_0, __args);
     }
 
@@ -454,12 +446,12 @@ impl __union_1_0_i32_string {
 impl __union_1_1_string {
     #[inline]
     pub unsafe fn ctor_const_i8_ptr(this: *mut Self, p1: in_place_index_t<0>, __args: *const i8) {
-        __alt::<1, string>::ctor_const_i8_ptr(&raw mut (*this).__head, in_place, __args);
+        __alt_1_string::ctor_const_i8_ptr(&raw mut (*this).__head, in_place, __args);
     }
 
     #[inline]
-    pub unsafe fn ctor_string(this: *mut Self, p1: in_place_index_t<0>, __args: *mut string) {
-        __alt::<1, string>::ctor_in_place_t_string_ref_684(&raw mut (*this).__head, in_place, __args);
+    pub unsafe fn ctor_string(this: *mut Self, p1: in_place_index_t<0>, __args: *mut basic_string<i8>) {
+        __alt_1_string::ctor_in_place_t_string_ref_684(&raw mut (*this).__head, in_place, __args);
     }
 }
 
@@ -490,7 +482,7 @@ impl __base_1_i32_string {
     }
 }
 
-impl __dtor___traits_i32_string_1 {
+impl __variant_detail___dtor_ec50d<__traits_i32_string, __base_1_i32_string> {
     #[inline]
     pub unsafe fn __variant_detail_new_in_place_index_t_0_9117f(p1: in_place_index_t<0>) -> Self {
         Self { base: __base_1_i32_string::new_0(p1), _of: std::marker::PhantomData }
@@ -511,7 +503,7 @@ impl __dtor___traits_i32_string_1 {
         if !__base_1_i32_string::__variant_detail_valueless_by_exception_const_45167(this as *const __base_1_i32_string)
         {
             __visitation___base::__visit_alt_Lambda_c071(
-                &mut __dtor___traits_i32_string_1___destroy_Lambda { _empty: 0, _of: std::marker::PhantomData },
+                &mut __dtor___destroy_Lambda::<__traits_i32_string> { _empty: 0, _of: std::marker::PhantomData },
                 this,
             );
         }
@@ -528,32 +520,32 @@ impl __dtor___traits_i32_string_1 {
 impl __ctor___traits_i32_string {
     #[inline]
     pub unsafe fn __variant_detail_new_in_place_index_t_0_06569(p1: in_place_index_t<0>) -> Self {
-        Self {
-            base: __dtor___traits_i32_string_1::__variant_detail_new_in_place_index_t_0_9117f(p1),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: __variant_detail___dtor_ec50d::<__traits_i32_string, __base_1_i32_string>::__variant_detail_new_in_place_index_t_0_9117f(p1), _of: std::marker::PhantomData }
     }
 
     #[inline]
     pub unsafe fn new_in_place_index_t_0_i32_ref(p1: in_place_index_t<0>, p2: i32) -> Self {
-        Self {
-            base: __dtor___traits_i32_string_1::new_in_place_index_t_0_i32_ref(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: __variant_detail___dtor_ec50d::<__traits_i32_string, __base_1_i32_string>::new_in_place_index_t_0_i32_ref(p1, p2), _of: std::marker::PhantomData }
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: in_place_index_t<1>, p2: *const i8) {
-        __dtor___traits_i32_string_1::ctor(this as *mut __dtor___traits_i32_string_1, p1, p2);
+        __variant_detail___dtor_ec50d::<__traits_i32_string, __base_1_i32_string>::ctor(
+            this as *mut __variant_detail___dtor_ec50d<__traits_i32_string, __base_1_i32_string>,
+            p1,
+            p2,
+        );
     }
 
     #[inline]
     pub unsafe fn __variant_detail_dtor_42fea(this: *mut Self) {
-        __dtor___traits_i32_string_1::__variant_detail_dtor_2e642(this as *mut __dtor___traits_i32_string_1);
+        __variant_detail___dtor_ec50d::<__traits_i32_string, __base_1_i32_string>::__variant_detail_dtor_2e642(
+            this as *mut __variant_detail___dtor_ec50d<__traits_i32_string, __base_1_i32_string>,
+        );
     }
 }
 
-impl __move_constructor___traits_i32_string_1 {
+impl __variant_detail___move_constructor_0d429<__traits_i32_string, __base_1_i32_string> {
     #[inline]
     pub unsafe fn __variant_detail_new_in_place_index_t_0_6bbc9(p1: in_place_index_t<0>) -> Self {
         Self {
@@ -578,84 +570,64 @@ impl __move_constructor___traits_i32_string_1 {
     }
 }
 
-impl __copy_constructor___traits_i32_string_1 {
+impl __variant_detail___copy_constructor_f4995<__traits_i32_string, __base_1_i32_string> {
     #[inline]
     pub unsafe fn __variant_detail_new_in_place_index_t_0_bbc74(p1: in_place_index_t<0>) -> Self {
-        Self {
-            base: __move_constructor___traits_i32_string_1::__variant_detail_new_in_place_index_t_0_6bbc9(p1),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: __variant_detail___move_constructor_0d429::<__traits_i32_string, __base_1_i32_string>::__variant_detail_new_in_place_index_t_0_6bbc9(p1), _of: std::marker::PhantomData }
     }
 
     #[inline]
     pub unsafe fn new_in_place_index_t_0_i32_ref(p1: in_place_index_t<0>, p2: i32) -> Self {
-        Self {
-            base: __move_constructor___traits_i32_string_1::new_in_place_index_t_0_i32_ref(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: __variant_detail___move_constructor_0d429::<__traits_i32_string, __base_1_i32_string>::new_in_place_index_t_0_i32_ref(p1, p2), _of: std::marker::PhantomData }
     }
 
     #[inline]
     pub unsafe fn ctor_in_place_index_t_1_i8_ptr_ref(this: *mut Self, p1: in_place_index_t<1>, p2: *const i8) {
-        __move_constructor___traits_i32_string_1::ctor_in_place_index_t_1_i8_ptr_ref(
-            this as *mut __move_constructor___traits_i32_string_1,
-            p1,
-            p2,
-        );
+        __variant_detail___move_constructor_0d429::<__traits_i32_string, __base_1_i32_string>::ctor_in_place_index_t_1_i8_ptr_ref(this as *mut __variant_detail___move_constructor_0d429<__traits_i32_string, __base_1_i32_string>, p1, p2);
     }
 
     #[inline]
     pub unsafe fn __variant_detail_dtor_b8f57(this: *mut Self) {
-        __move_constructor___traits_i32_string_1::__variant_detail_dtor_63036(
-            this as *mut __move_constructor___traits_i32_string_1,
-        );
+        __variant_detail___move_constructor_0d429::<__traits_i32_string, __base_1_i32_string>::__variant_detail_dtor_63036(this as *mut __variant_detail___move_constructor_0d429<__traits_i32_string, __base_1_i32_string>);
     }
 }
 
 impl __assignment___traits_i32_string {
     #[inline]
     pub unsafe fn __variant_detail_new_in_place_index_t_0_41a77(p1: in_place_index_t<0>) -> Self {
-        Self {
-            base: __copy_constructor___traits_i32_string_1::__variant_detail_new_in_place_index_t_0_bbc74(p1),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: __variant_detail___copy_constructor_f4995::<__traits_i32_string, __base_1_i32_string>::__variant_detail_new_in_place_index_t_0_bbc74(p1), _of: std::marker::PhantomData }
     }
 
     #[inline]
     pub unsafe fn new_i32_ref(p1: in_place_index_t<0>, p2: i32) -> Self {
-        Self {
-            base: __copy_constructor___traits_i32_string_1::new_in_place_index_t_0_i32_ref(p1, p2),
-            _of: std::marker::PhantomData,
-        }
+        Self { base: __variant_detail___copy_constructor_f4995::<__traits_i32_string, __base_1_i32_string>::new_in_place_index_t_0_i32_ref(p1, p2), _of: std::marker::PhantomData }
     }
 
     #[inline]
     pub unsafe fn ctor_in_place_index_t_1_i8_ptr_ref(this: *mut Self, p1: in_place_index_t<1>, p2: *const i8) {
-        __copy_constructor___traits_i32_string_1::ctor_in_place_index_t_1_i8_ptr_ref(
-            this as *mut __copy_constructor___traits_i32_string_1,
-            p1,
-            p2,
-        );
+        __variant_detail___copy_constructor_f4995::<__traits_i32_string, __base_1_i32_string>::ctor_in_place_index_t_1_i8_ptr_ref(this as *mut __variant_detail___copy_constructor_f4995<__traits_i32_string, __base_1_i32_string>, p1, p2);
     }
 
     #[inline]
     pub unsafe fn __variant_detail_dtor_fea10(this: *mut Self) {
-        __copy_constructor___traits_i32_string_1::__variant_detail_dtor_b8f57(
-            this as *mut __copy_constructor___traits_i32_string_1,
-        );
+        __variant_detail___copy_constructor_f4995::<__traits_i32_string, __base_1_i32_string>::__variant_detail_dtor_b8f57(this as *mut __variant_detail___copy_constructor_f4995<__traits_i32_string, __base_1_i32_string>);
     }
 
     #[inline]
     pub unsafe fn __emplace_0_i32_ref(this: *mut Self, __args: *mut i32) -> *mut i32 {
-        __dtor___traits_i32_string_1::__variant_detail___destroy_1f6c4(&raw mut (*this).base.base.base.base);
+        __variant_detail___dtor_ec50d::<__traits_i32_string, __base_1_i32_string>::__variant_detail___destroy_1f6c4(
+            &raw mut (*this).base.base.base.base,
+        );
         __construct_at_a22f(&raw mut (*this).base.base.base.base.base.__data, in_place_index_0, *__args);
         (*this).base.base.base.base.base.__index = 0;
         &raw mut (*__access___base::__get_alt_0_88bf(this)).__value
     }
 
     #[inline]
-    pub unsafe fn __emplace_1_string(this: *mut Self, __args: *mut string) -> *mut string {
-        __dtor___traits_i32_string_1::__variant_detail___destroy_1f6c4(&raw mut (*this).base.base.base.base);
+    pub unsafe fn __emplace_1_string(this: *mut Self, __args: *mut basic_string<i8>) -> *mut basic_string<i8> {
+        __variant_detail___dtor_ec50d::<__traits_i32_string, __base_1_i32_string>::__variant_detail___destroy_1f6c4(
+            &raw mut (*this).base.base.base.base,
+        );
         __construct_at_5e3b(&raw mut (*this).base.base.base.base.base.__data, in_place_index_1, __args);
         (*this).base.base.base.base.base.__index = 1;
         &raw mut (*__access___base::__get_alt_1_00c9(this)).__value
@@ -671,13 +643,13 @@ impl __assignment___traits_i32_string {
     }
 
     #[inline]
-    pub unsafe fn __assign_alt_1_string_const_i8_ptr(this: *mut Self, __a: *mut __alt<1, string>, __arg: *const i8) {
+    pub unsafe fn __assign_alt_1_string_const_i8_ptr(this: *mut Self, __a: *mut __alt_1_string, __arg: *const i8) {
         if __base_1_i32_string::__variant_detail_index_const_ed213(&raw const (*this).base.base.base.base.base) == 1 {
-            string::op_assign_i8_ptr(&raw mut (*__a).__value, __arg);
+            <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*__a).__value, __arg);
         } else {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), __arg, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), __arg, rt::zeroed!(allocator<i8>));
                 Self::__emplace_1_string(this, t_1.live());
             }
         }
@@ -855,8 +827,8 @@ impl __convert_to_bool<__Cr_equal_to_ba65a> {
     #[inline]
     pub unsafe fn __Cr_call_string_ref_string_ref_string_ref_string_ref_const_1453_c8b2b(
         self,
-        __t1: *const string,
-        __t2: *const string,
+        __t1: *const basic_string<i8>,
+        __t2: *const basic_string<i8>,
     ) -> bool {
         __Cr_equal_to_ba65a { _empty: 0 }.call_string_ref_string_ref(__t1, __t2)
     }
@@ -871,8 +843,8 @@ impl __convert_to_bool<not_equal_to> {
     #[inline]
     pub unsafe fn __Cr_call_string_ref_string_ref_string_ref_string_ref_const_1453_0ef40(
         self,
-        __t1: *const string,
-        __t2: *const string,
+        __t1: *const basic_string<i8>,
+        __t2: *const basic_string<i8>,
     ) -> bool {
         not_equal_to { _empty: 0 }.call_string_ref_string_ref(__t1, __t2)
     }

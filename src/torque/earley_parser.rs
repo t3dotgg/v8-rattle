@@ -15,14 +15,17 @@ use crate::lib::__memory::unique_ptr::{unique_ptr_ParseResultHolderBase, unique_
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{
     __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_AnnotationParameter_0,
-    __optional_move_base_ImplicitParameters_0, __optional_move_base_ParseResult_0, __optional_move_base_string_0,
-    __optional_move_base_vector_TypeExpression_ptr_0,
+    __optional_move_base_ImplicitParameters_0, __optional_move_base_ParseResult_0,
+    __optional_move_base_vector_TypeExpression_ptr_0, optional_string,
 };
 use crate::lib::__tree::{
     __Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_const_Item_ptr_8a12, __tree_iterator_a6cf,
     __tree_iterator_b180,
 };
-use crate::lib::__utility::pair::{__Cr_get_T_598_adfe9, __Cr_get_T_598_ee0ff, pair, pair_const_fn_Symbol};
+use crate::lib::__utility::pair::{
+    __Cr_get_T_598_adfe9, __Cr_get_T_598_ee0ff, pair, pair_const_fn_Symbol, pair_const_string_JsonValue,
+    pair_const_string_Symbol,
+};
 use crate::lib::__vector::swap::swap;
 use crate::lib::__vector::vector::{
     GenericParameters, JsonArray, LabelAndTypesVector, __Cr_vector_Expression_ptr_8aae8,
@@ -38,9 +41,8 @@ use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_fn_Symbol, map_s
 use crate::lib::set::set_const_Item_ptr;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, op_eq_i8_char_traits_i8_allocator_i8_string_ref,
-    string,
 };
 use crate::opaque::__value_type_fn_Symbol;
 use crate::src::base::contextual::{ContextualVariable, ContextualVariable_Scope};
@@ -215,7 +217,7 @@ impl Item {
     }
 
     /// The matched input separated according to the next branching AST level.
-    pub unsafe fn SplitByChildren(ret: *mut string, this: *const Self, tokens: *const LexerResult) {
+    pub unsafe fn SplitByChildren(ret: *mut basic_string<i8>, this: *const Self, tokens: *const LexerResult) {
         if vector_Symbol_ptr::size(Self::right(this)) == 1 {
             let child: *const Self = {
                 rt::temp!(t_1, vector_const_Item_ptr);
@@ -250,7 +252,7 @@ impl Item {
                 }
                 {
                     let mut t_3 = rt::room!(MatchedInput);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     op_shl_i8_char_traits_i8_allocator_i8((s as *mut u8).add(16) as *mut ostream, {
                         MatchedInput::ToString(t_2.p(), {
                             t_3 = Self::GetMatchedInput(item, tokens);
@@ -273,9 +275,9 @@ impl Item {
             let _s = rt::guard(s);
             {
                 let mut t_4 = rt::room!(MatchedInput);
-                rt::temp!(t_1, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_3, string);
+                rt::temp!(t_1, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_i8_char_traits_i8_allocator_i8(
@@ -309,7 +311,7 @@ impl Item {
                 );
             }
             {
-                rt::temp!(t_5, string);
+                rt::temp!(t_5, basic_string<i8>);
                 {
                     ReportError_string({
                         stringstream::str__const(t_5.p(), s);
@@ -325,9 +327,9 @@ impl Item {
             let _s_2 = rt::guard(s);
             {
                 let mut t_9 = rt::room!(MatchedInput);
-                rt::temp!(t_6, string);
-                rt::temp!(t_7, string);
-                rt::temp!(t_8, string);
+                rt::temp!(t_6, basic_string<i8>);
+                rt::temp!(t_7, basic_string<i8>);
+                rt::temp!(t_8, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(
                         op_shl_char_traits_i8_i8_ptr(
@@ -364,7 +366,7 @@ impl Item {
                 );
             }
             {
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 {
                     ReportError_string({
                         stringstream::str__const(t_10.p(), s);
@@ -378,7 +380,7 @@ impl Item {
 }
 
 impl Lexer {
-    pub unsafe fn RunLexer(ret: *mut LexerResult, this: *mut Self, input: *const string) {
+    pub unsafe fn RunLexer(ret: *mut LexerResult, this: *mut Self, input: *const basic_string<i8>) {
         let zero = LineAndColumn { offset: 0, line: 0, column: 0 };
         rt::ok!(Self::RunLexer_SourcePosition(
             ret,
@@ -395,13 +397,13 @@ impl Lexer {
     pub unsafe fn RunLexer_SourcePosition(
         ret: *mut LexerResult,
         this: *mut Self,
-        input: *const string,
+        input: *const basic_string<i8>,
         origin: SourcePosition,
     ) {
         *ret = LexerResult::new();
         let _result = rt::guard(ret);
-        let begin: *const i8 = string::__Cr_c_str_const_e0295(input);
-        let end = begin.add(string::__Cr_size_const_a6eef(input));
+        let begin: *const i8 = <basic_string<i8>>::__Cr_c_str_const_e0295(input);
+        let end = begin.add(<basic_string<i8>>::__Cr_size_const_a6eef(input));
         let mut pos = begin;
         let mut token_start = pos;
         let mut line_column_tracker =
@@ -421,9 +423,9 @@ impl Lexer {
                 );
                 let _pos_scope = rt::guard(pos_scope);
                 {
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
                     {
                         ReportError_string({
                             op_add_i8_char_traits_i8_allocator_i8_3740(
@@ -431,7 +433,7 @@ impl Lexer {
                                 c"Lexer Error: unknown token ".as_ptr(),
                                 {
                                     StringLiteralQuote(t_2.p(), {
-                                        string::ctor_const_i8_ptr_0(
+                                        <basic_string<i8>>::ctor_const_i8_ptr_0(
                                             t_3.p(),
                                             token_start,
                                             token_start.offset(rt::ptr_diff(end, token_start).min(10)),
@@ -504,26 +506,26 @@ impl Lexer {
         let end_2: reverse_iterator<__map_iterator<__tree_iterator_a6cf>> = range_2.base_end_const_3780d();
         while op_ne_e639(begin_2, end_2) {
             'next: {
-                let parts: *mut pair<string, Symbol> = begin_2.__Cr_op_deref_const_b306b();
-                let keyword: *const string = __Cr_get_T_598_adfe9::<string, Symbol>(parts);
-                let keyword_symbol: *mut Symbol = __Cr_get_T_598_ee0ff::<string, Symbol>(parts);
-                if (rt::ptr_diff(end, token_start) as usize) < string::__Cr_size_const_a6eef(keyword) {
+                let parts: *mut pair_const_string_Symbol = begin_2.__Cr_op_deref_const_b306b();
+                let keyword: *const basic_string<i8> = __Cr_get_T_598_adfe9::<basic_string<i8>, Symbol>(parts);
+                let keyword_symbol: *mut Symbol = __Cr_get_T_598_ee0ff::<basic_string<i8>, Symbol>(parts);
+                if (rt::ptr_diff(end, token_start) as usize) < <basic_string<i8>>::__Cr_size_const_a6eef(keyword) {
                     break 'next;
                 }
                 if {
-                    rt::temp!(t_1, string);
-                    string::__Cr_size_const_a6eef(keyword) >= pattern_size
+                    rt::temp!(t_1, basic_string<i8>);
+                    <basic_string<i8>>::__Cr_size_const_a6eef(keyword) >= pattern_size
                         && op_eq_i8_char_traits_i8_allocator_i8_string_ref(keyword, {
-                            string::ctor_const_i8_ptr_0(
+                            <basic_string<i8>>::ctor_const_i8_ptr_0(
                                 t_1.p(),
                                 token_start,
-                                token_start.add(string::__Cr_size_const_a6eef(keyword)),
+                                token_start.add(<basic_string<i8>>::__Cr_size_const_a6eef(keyword)),
                                 rt::zeroed!(allocator<i8>),
                             );
                             t_1.live()
                         })
                 } {
-                    *pos = token_start.add(string::__Cr_size_const_a6eef(keyword));
+                    *pos = token_start.add(<basic_string<i8>>::__Cr_size_const_a6eef(keyword));
                     return keyword_symbol;
                 }
             }
@@ -725,21 +727,21 @@ pub unsafe fn RunEarleyAlgorithm(
             )
         };
     }
-    rt::local!(reason, string);
-    string::ctor(reason);
+    rt::local!(reason, basic_string<i8>);
+    <basic_string<i8>>::ctor(reason);
     let _reason = rt::guard(reason);
     let last_item = *vector_const_Item_ptr::back(&raw mut debug_trace);
     if Item::pos(last_item) < vector_Symbol_ptr::size(&raw const (*tokens).token_symbols) {
-        let mut next_token = rt::room!(string);
+        let mut next_token = rt::room!(basic_string<i8>);
         MatchedInput::ToString(
             &raw mut next_token,
             vector_MatchedInput::op_index_const(&raw const (*tokens).token_contents, Item::pos(last_item)),
         );
         let _next_token = rt::guard(&raw mut next_token);
         {
-            rt::temp!(t_6, string);
-            rt::temp!(t_5, string);
-            string::__Cr_op_assign_string_ref_7549b(reason, {
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(reason, {
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_5.p(),
                     {
@@ -756,10 +758,10 @@ pub unsafe fn RunEarleyAlgorithm(
             });
         }
     } else {
-        string::op_assign_i8_ptr(reason, c"unexpected end of input".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(reason, c"unexpected end of input".as_ptr());
     }
     {
-        rt::temp!(t_7, string);
+        rt::temp!(t_7, basic_string<i8>);
         {
             ReportError_string({
                 op_add_i8_char_traits_i8_allocator_i8(t_7.p(), c"Parser Error: ".as_ptr(), reason);
@@ -1254,7 +1256,7 @@ pub static ParseResultHolder_JsonValue_TYPE_INFO: rt::Const<rt::TypeInfo<*const 
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ParseResultHolder_vtable<T, U> {
+pub struct ParseResultHolder_vtable<T, U = torque_ParseResultHolder_f5c2d<T>> {
     pub destroy: unsafe fn(*mut U),
     pub delete: unsafe fn(*mut U),
     pub _of: std::marker::PhantomData<T>,
@@ -1305,13 +1307,11 @@ pub struct torque_ParseResultHolder_f5c2d<T> {
     pub value_: T,
 }
 
-pub type ParseResultHolder_f64_vtable = ParseResultHolder_vtable<f64, torque_ParseResultHolder_f5c2d<f64>>;
-
-pub static ParseResultHolder_f64_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_f64_vtable>,)> =
+pub static ParseResultHolder_f64_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<f64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ParseResultHolder_f64_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_f64_vtable {
+        slots: ParseResultHolder_vtable::<f64, torque_ParseResultHolder_f5c2d<f64>> {
             destroy: torque_ParseResultHolder_f5c2d::<f64>::torque_dtor_b9660,
             delete: |p0| unsafe {
                 torque_ParseResultHolder_f5c2d::<f64>::torque_dtor_b9660(p0);
@@ -1411,49 +1411,35 @@ impl torque_ParseResultHolder_96bfb<__Cr_optional_15d95<i32>> {
     }
 }
 
-pub type ParseResultHolder_optional_string =
-    torque_ParseResultHolder_f5c2d<__Cr_optional_695cf<string, __optional_move_base_string_0>>;
-
-pub type ParseResultHolder_optional_string_vtable = ParseResultHolder_vtable<
-    __Cr_optional_695cf<string, __optional_move_base_string_0>,
-    ParseResultHolder_optional_string,
->;
-
-pub static ParseResultHolder_optional_string_VTABLE: rt::Const<
-    (rt::VTable<ParseResultHolder_optional_string_vtable>,),
-> = rt::Const::new((rt::VTable {
+pub static ParseResultHolder_optional_string_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolder_vtable<optional_string>>,
+)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_optional_string_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_optional_string_vtable {
-        destroy: ParseResultHolder_optional_string::torque_dtor_f3d42,
+    slots: ParseResultHolder_vtable::<optional_string, torque_ParseResultHolder_f5c2d<optional_string>> {
+        destroy: torque_ParseResultHolder_f5c2d::<optional_string>::torque_dtor_f3d42,
         delete: |p0| unsafe {
-            ParseResultHolder_optional_string::torque_dtor_f3d42(p0);
+            torque_ParseResultHolder_f5c2d::<optional_string>::torque_dtor_f3d42(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl ParseResultHolder_optional_string {
+impl torque_ParseResultHolder_f5c2d<optional_string> {
     #[inline]
     pub unsafe fn torque_dtor_f3d42(this: *mut Self) {
         (*this).base.vptr = &raw const ParseResultHolder_optional_string_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_dtor_32709(&raw mut (*this).value_);
+        optional_string::__Cr_dtor_32709(&raw mut (*this).value_);
         ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
     }
 
     #[inline]
-    pub unsafe fn ctor_optional_string(
-        this: *mut Self,
-        value: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-    ) {
+    pub unsafe fn ctor_optional_string(this: *mut Self, value: *mut optional_string) {
         ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_optional_string_id.p());
 
         (*this).base.vptr = &raw const ParseResultHolder_optional_string_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-            &raw mut (*this).value_,
-            value,
-        );
+        optional_string::__Cr_ctor_optional_string_ref_aba3b(&raw mut (*this).value_, value);
     }
 }
 
@@ -1463,7 +1449,6 @@ pub type ParseResultHolder_f7b6 = torque_ParseResultHolder_f5c2d<
 
 pub type ParseResultHolder_f7b6_vtable = ParseResultHolder_vtable<
     __Cr_optional_695cf<vector_TypeExpression_ptr, __optional_move_base_vector_TypeExpression_ptr_0>,
-    ParseResultHolder_f7b6,
 >;
 
 pub static ParseResultHolder_f7b6_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_f7b6_vtable>,)> =
@@ -1504,10 +1489,8 @@ pub type ParseResultHolder_optional_AnnotationParameter = torque_ParseResultHold
     __Cr_optional_695cf<AnnotationParameter, __optional_move_base_AnnotationParameter_0>,
 >;
 
-pub type ParseResultHolder_optional_AnnotationParameter_vtable = ParseResultHolder_vtable<
-    __Cr_optional_695cf<AnnotationParameter, __optional_move_base_AnnotationParameter_0>,
-    ParseResultHolder_optional_AnnotationParameter,
->;
+pub type ParseResultHolder_optional_AnnotationParameter_vtable =
+    ParseResultHolder_vtable<__Cr_optional_695cf<AnnotationParameter, __optional_move_base_AnnotationParameter_0>>;
 
 pub static ParseResultHolder_optional_AnnotationParameter_VTABLE: rt::Const<(
     rt::VTable<ParseResultHolder_optional_AnnotationParameter_vtable>,
@@ -1551,17 +1534,15 @@ impl ParseResultHolder_optional_AnnotationParameter {
     }
 }
 
-pub type ParseResultHolder_optional_ClassBody_ptr_vtable = ParseResultHolder_vtable<
-    __Cr_optional_15d95<*mut ClassBody>,
-    torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut ClassBody>>,
->;
-
 pub static ParseResultHolder_optional_ClassBody_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_optional_ClassBody_ptr_vtable>,
+    rt::VTable<ParseResultHolder_vtable<__Cr_optional_15d95<*mut ClassBody>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_optional_ClassBody_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_optional_ClassBody_ptr_vtable {
+    slots: ParseResultHolder_vtable::<
+        __Cr_optional_15d95<*mut ClassBody>,
+        torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut ClassBody>>,
+    > {
         destroy: torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut ClassBody>>::torque_dtor_5a237,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut ClassBody>>::torque_dtor_5a237(p0);
@@ -1588,17 +1569,15 @@ impl torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut ClassBody>> {
     }
 }
 
-pub type ParseResultHolder_optional_Expression_ptr_vtable = ParseResultHolder_vtable<
-    __Cr_optional_15d95<*mut Expression>,
-    torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Expression>>,
->;
-
 pub static ParseResultHolder_optional_Expression_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_optional_Expression_ptr_vtable>,
+    rt::VTable<ParseResultHolder_vtable<__Cr_optional_15d95<*mut Expression>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_optional_Expression_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_optional_Expression_ptr_vtable {
+    slots: ParseResultHolder_vtable::<
+        __Cr_optional_15d95<*mut Expression>,
+        torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Expression>>,
+    > {
         destroy: torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut Expression>>::torque_dtor_656b5,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut Expression>>::torque_dtor_656b5(p0);
@@ -1625,17 +1604,15 @@ impl torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Expression>> {
     }
 }
 
-pub type ParseResultHolder_optional_Identifier_ptr_vtable = ParseResultHolder_vtable<
-    __Cr_optional_15d95<*mut Identifier>,
-    torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Identifier>>,
->;
-
 pub static ParseResultHolder_optional_Identifier_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_optional_Identifier_ptr_vtable>,
+    rt::VTable<ParseResultHolder_vtable<__Cr_optional_15d95<*mut Identifier>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_optional_Identifier_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_optional_Identifier_ptr_vtable {
+    slots: ParseResultHolder_vtable::<
+        __Cr_optional_15d95<*mut Identifier>,
+        torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Identifier>>,
+    > {
         destroy: torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut Identifier>>::torque_dtor_c84f9,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut Identifier>>::torque_dtor_c84f9(p0);
@@ -1665,10 +1642,8 @@ impl torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Identifier>> {
 pub type ParseResultHolder_optional_ImplicitParameters =
     torque_ParseResultHolder_f5c2d<__Cr_optional_695cf<ImplicitParameters, __optional_move_base_ImplicitParameters_0>>;
 
-pub type ParseResultHolder_optional_ImplicitParameters_vtable = ParseResultHolder_vtable<
-    __Cr_optional_695cf<ImplicitParameters, __optional_move_base_ImplicitParameters_0>,
-    ParseResultHolder_optional_ImplicitParameters,
->;
+pub type ParseResultHolder_optional_ImplicitParameters_vtable =
+    ParseResultHolder_vtable<__Cr_optional_695cf<ImplicitParameters, __optional_move_base_ImplicitParameters_0>>;
 
 pub static ParseResultHolder_optional_ImplicitParameters_VTABLE: rt::Const<(
     rt::VTable<ParseResultHolder_optional_ImplicitParameters_vtable>,
@@ -1712,17 +1687,15 @@ impl ParseResultHolder_optional_ImplicitParameters {
     }
 }
 
-pub type ParseResultHolder_optional_Statement_ptr_vtable = ParseResultHolder_vtable<
-    __Cr_optional_15d95<*mut Statement>,
-    torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Statement>>,
->;
-
 pub static ParseResultHolder_optional_Statement_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_optional_Statement_ptr_vtable>,
+    rt::VTable<ParseResultHolder_vtable<__Cr_optional_15d95<*mut Statement>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_optional_Statement_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_optional_Statement_ptr_vtable {
+    slots: ParseResultHolder_vtable::<
+        __Cr_optional_15d95<*mut Statement>,
+        torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Statement>>,
+    > {
         destroy: torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut Statement>>::torque_dtor_051a8,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut Statement>>::torque_dtor_051a8(p0);
@@ -1749,17 +1722,15 @@ impl torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut Statement>> {
     }
 }
 
-pub type ParseResultHolder_optional_TypeExpression_ptr_vtable = ParseResultHolder_vtable<
-    __Cr_optional_15d95<*mut TypeExpression>,
-    torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut TypeExpression>>,
->;
-
 pub static ParseResultHolder_optional_TypeExpression_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_optional_TypeExpression_ptr_vtable>,
+    rt::VTable<ParseResultHolder_vtable<__Cr_optional_15d95<*mut TypeExpression>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_optional_TypeExpression_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_optional_TypeExpression_ptr_vtable {
+    slots: ParseResultHolder_vtable::<
+        __Cr_optional_15d95<*mut TypeExpression>,
+        torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut TypeExpression>>,
+    > {
         destroy: torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut TypeExpression>>::torque_dtor_d691b,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<__Cr_optional_15d95<*mut TypeExpression>>::torque_dtor_d691b(p0);
@@ -1787,90 +1758,84 @@ impl torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut TypeExpression>> {
     }
 }
 
-pub type ParseResultHolder_pair_string_JsonValue = torque_ParseResultHolder_f5c2d<pair<string, JsonValue>>;
-
-pub type ParseResultHolder_pair_string_JsonValue_vtable =
-    ParseResultHolder_vtable<pair<string, JsonValue>, ParseResultHolder_pair_string_JsonValue>;
-
 pub static ParseResultHolder_pair_string_JsonValue_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_pair_string_JsonValue_vtable>,
+    rt::VTable<ParseResultHolder_vtable<pair_const_string_JsonValue>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_pair_string_JsonValue_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_pair_string_JsonValue_vtable {
-        destroy: ParseResultHolder_pair_string_JsonValue::torque_dtor_25aad,
+    slots: ParseResultHolder_vtable::<
+        pair_const_string_JsonValue,
+        torque_ParseResultHolder_f5c2d<pair_const_string_JsonValue>,
+    > {
+        destroy: torque_ParseResultHolder_f5c2d::<pair_const_string_JsonValue>::torque_dtor_25aad,
         delete: |p0| unsafe {
-            ParseResultHolder_pair_string_JsonValue::torque_dtor_25aad(p0);
+            torque_ParseResultHolder_f5c2d::<pair_const_string_JsonValue>::torque_dtor_25aad(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         _of: std::marker::PhantomData,
     },
 },));
 
-impl ParseResultHolder_pair_string_JsonValue {
+impl torque_ParseResultHolder_f5c2d<pair_const_string_JsonValue> {
     #[inline]
     pub unsafe fn torque_dtor_25aad(this: *mut Self) {
         (*this).base.vptr = &raw const ParseResultHolder_pair_string_JsonValue_VTABLE.0.0.slots as *const rt::Table;
-        pair::<string, JsonValue>::__Cr_dtor_3f12b(&raw mut (*this).value_);
+        pair_const_string_JsonValue::__Cr_dtor_3f12b(&raw mut (*this).value_);
         ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
     }
 
     #[inline]
-    pub unsafe fn ctor_pair_string_JsonValue(this: *mut Self, value: *mut pair<string, JsonValue>) {
+    pub unsafe fn ctor_pair_string_JsonValue(this: *mut Self, value: *mut pair_const_string_JsonValue) {
         ParseResultHolderBase::ctor(
             this as *mut ParseResultHolderBase,
             *ParseResultHolder_pair_string_JsonValue_id.p(),
         );
 
         (*this).base.vptr = &raw const ParseResultHolder_pair_string_JsonValue_VTABLE.0.0.slots as *const rt::Table;
-        pair::<string, JsonValue>::__Cr_ctor_pair_string_JsonValue_ref_eccc6(&raw mut (*this).value_, value);
+        pair_const_string_JsonValue::__Cr_ctor_pair_string_JsonValue_ref_eccc6(&raw mut (*this).value_, value);
     }
 }
 
-pub type ParseResultHolder_string_vtable = ParseResultHolder_vtable<string, torque_ParseResultHolder_f5c2d<string>>;
-
-pub static ParseResultHolder_string_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_string_vtable>,)> =
+pub static ParseResultHolder_string_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<basic_string<i8>>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ParseResultHolder_string_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_string_vtable {
-            destroy: torque_ParseResultHolder_f5c2d::<string>::torque_dtor_d7512,
+        slots: ParseResultHolder_vtable::<basic_string<i8>, torque_ParseResultHolder_f5c2d<basic_string<i8>>> {
+            destroy: torque_ParseResultHolder_f5c2d::<basic_string<i8>>::torque_dtor_d7512,
             delete: |p0| unsafe {
-                torque_ParseResultHolder_f5c2d::<string>::torque_dtor_d7512(p0);
+                torque_ParseResultHolder_f5c2d::<basic_string<i8>>::torque_dtor_d7512(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
             _of: std::marker::PhantomData,
         },
     },));
 
-impl torque_ParseResultHolder_f5c2d<string> {
+impl torque_ParseResultHolder_f5c2d<basic_string<i8>> {
     #[inline]
     pub unsafe fn torque_dtor_d7512(this: *mut Self) {
         (*this).base.vptr = &raw const ParseResultHolder_string_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_dtor_8796b(&raw mut (*this).value_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).value_);
         ParseResultHolderBase::dtor(this as *mut ParseResultHolderBase);
     }
 
     #[inline]
-    pub unsafe fn ctor_string(this: *mut Self, value: *mut string) {
+    pub unsafe fn ctor_string(this: *mut Self, value: *mut basic_string<i8>) {
         ParseResultHolderBase::ctor(this as *mut ParseResultHolderBase, *ParseResultHolder_string_id.p());
 
         (*this).base.vptr = &raw const ParseResultHolder_string_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).value_, value);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).value_, value);
     }
 }
 
-pub type ParseResultHolder_vector_pair_string_JsonValue_vtable = ParseResultHolder_vtable<
-    __Cr_vector_pair_string_JsonValue_37168,
-    torque_ParseResultHolder_f5c2d<__Cr_vector_pair_string_JsonValue_37168>,
->;
-
 pub static ParseResultHolder_vector_pair_string_JsonValue_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vector_pair_string_JsonValue_vtable>,
+    rt::VTable<ParseResultHolder_vtable<__Cr_vector_pair_string_JsonValue_37168>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_vector_pair_string_JsonValue_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vector_pair_string_JsonValue_vtable {
+    slots: ParseResultHolder_vtable::<
+        __Cr_vector_pair_string_JsonValue_37168,
+        torque_ParseResultHolder_f5c2d<__Cr_vector_pair_string_JsonValue_37168>,
+    > {
         destroy: torque_ParseResultHolder_f5c2d::<__Cr_vector_pair_string_JsonValue_37168>::torque_dtor_b2c39,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<__Cr_vector_pair_string_JsonValue_37168>::torque_dtor_b2c39(p0);
@@ -1905,14 +1870,11 @@ impl torque_ParseResultHolder_f5c2d<__Cr_vector_pair_string_JsonValue_37168> {
     }
 }
 
-pub type ParseResultHolder_vector_string_vtable =
-    ParseResultHolder_vtable<vector_string, torque_ParseResultHolder_f5c2d<vector_string>>;
-
-pub static ParseResultHolder_vector_string_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vector_string_vtable>,)> =
+pub static ParseResultHolder_vector_string_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<vector_string>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ParseResultHolder_vector_string_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_vector_string_vtable {
+        slots: ParseResultHolder_vtable::<vector_string, torque_ParseResultHolder_f5c2d<vector_string>> {
             destroy: torque_ParseResultHolder_f5c2d::<vector_string>::torque_dtor_66d58,
             delete: |p0| unsafe {
                 torque_ParseResultHolder_f5c2d::<vector_string>::torque_dtor_66d58(p0);
@@ -1939,17 +1901,15 @@ impl torque_ParseResultHolder_f5c2d<vector_string> {
     }
 }
 
-pub type ParseResultHolder_vector_vector_Declaration_ptr_vtable = ParseResultHolder_vtable<
-    vector_vector_Declaration_ptr,
-    torque_ParseResultHolder_f5c2d<vector_vector_Declaration_ptr>,
->;
-
 pub static ParseResultHolder_vector_vector_Declaration_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vector_vector_Declaration_ptr_vtable>,
+    rt::VTable<ParseResultHolder_vtable<vector_vector_Declaration_ptr>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_vector_vector_Declaration_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vector_vector_Declaration_ptr_vtable {
+    slots: ParseResultHolder_vtable::<
+        vector_vector_Declaration_ptr,
+        torque_ParseResultHolder_f5c2d<vector_vector_Declaration_ptr>,
+    > {
         destroy: torque_ParseResultHolder_f5c2d::<vector_vector_Declaration_ptr>::torque_dtor_ac951,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<vector_vector_Declaration_ptr>::torque_dtor_ac951(p0);
@@ -1981,15 +1941,12 @@ impl torque_ParseResultHolder_f5c2d<vector_vector_Declaration_ptr> {
     }
 }
 
-pub type ParseResultHolder_vector_Annotation_vtable =
-    ParseResultHolder_vtable<vector_Annotation, torque_ParseResultHolder_f5c2d<vector_Annotation>>;
-
 pub static ParseResultHolder_vector_Annotation_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vector_Annotation_vtable>,
+    rt::VTable<ParseResultHolder_vtable<vector_Annotation>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_vector_Annotation_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vector_Annotation_vtable {
+    slots: ParseResultHolder_vtable::<vector_Annotation, torque_ParseResultHolder_f5c2d<vector_Annotation>> {
         destroy: torque_ParseResultHolder_f5c2d::<vector_Annotation>::torque_dtor_ed900,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<vector_Annotation>::torque_dtor_ed900(p0);
@@ -2016,15 +1973,15 @@ impl torque_ParseResultHolder_f5c2d<vector_Annotation> {
     }
 }
 
-pub type ParseResultHolder_vector_BitFieldDeclaration_vtable =
-    ParseResultHolder_vtable<vector_BitFieldDeclaration, torque_ParseResultHolder_f5c2d<vector_BitFieldDeclaration>>;
-
 pub static ParseResultHolder_vector_BitFieldDeclaration_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vector_BitFieldDeclaration_vtable>,
+    rt::VTable<ParseResultHolder_vtable<vector_BitFieldDeclaration>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_vector_BitFieldDeclaration_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vector_BitFieldDeclaration_vtable {
+    slots: ParseResultHolder_vtable::<
+        vector_BitFieldDeclaration,
+        torque_ParseResultHolder_f5c2d<vector_BitFieldDeclaration>,
+    > {
         destroy: torque_ParseResultHolder_f5c2d::<vector_BitFieldDeclaration>::torque_dtor_c3e2e,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<vector_BitFieldDeclaration>::torque_dtor_c3e2e(p0);
@@ -2056,15 +2013,15 @@ impl torque_ParseResultHolder_f5c2d<vector_BitFieldDeclaration> {
     }
 }
 
-pub type ParseResultHolder_vector_ClassFieldExpression_vtable =
-    ParseResultHolder_vtable<vector_ClassFieldExpression, torque_ParseResultHolder_f5c2d<vector_ClassFieldExpression>>;
-
 pub static ParseResultHolder_vector_ClassFieldExpression_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vector_ClassFieldExpression_vtable>,
+    rt::VTable<ParseResultHolder_vtable<vector_ClassFieldExpression>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_vector_ClassFieldExpression_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vector_ClassFieldExpression_vtable {
+    slots: ParseResultHolder_vtable::<
+        vector_ClassFieldExpression,
+        torque_ParseResultHolder_f5c2d<vector_ClassFieldExpression>,
+    > {
         destroy: torque_ParseResultHolder_f5c2d::<vector_ClassFieldExpression>::torque_dtor_d597b,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<vector_ClassFieldExpression>::torque_dtor_d597b(p0);
@@ -2096,15 +2053,12 @@ impl torque_ParseResultHolder_f5c2d<vector_ClassFieldExpression> {
     }
 }
 
-pub type ParseResultHolder_vector_Declaration_ptr_vtable =
-    ParseResultHolder_vtable<vector_Declaration_ptr, torque_ParseResultHolder_f5c2d<vector_Declaration_ptr>>;
-
 pub static ParseResultHolder_vector_Declaration_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vector_Declaration_ptr_vtable>,
+    rt::VTable<ParseResultHolder_vtable<vector_Declaration_ptr>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_vector_Declaration_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vector_Declaration_ptr_vtable {
+    slots: ParseResultHolder_vtable::<vector_Declaration_ptr, torque_ParseResultHolder_f5c2d<vector_Declaration_ptr>> {
         destroy: torque_ParseResultHolder_f5c2d::<vector_Declaration_ptr>::torque_dtor_55752,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<vector_Declaration_ptr>::torque_dtor_55752(p0);
@@ -2134,15 +2088,12 @@ impl torque_ParseResultHolder_f5c2d<vector_Declaration_ptr> {
     }
 }
 
-pub type ParseResultHolder_vector_EnumEntry_vtable =
-    ParseResultHolder_vtable<vector_EnumEntry, torque_ParseResultHolder_f5c2d<vector_EnumEntry>>;
-
 pub static ParseResultHolder_vector_EnumEntry_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vector_EnumEntry_vtable>,
+    rt::VTable<ParseResultHolder_vtable<vector_EnumEntry>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_vector_EnumEntry_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vector_EnumEntry_vtable {
+    slots: ParseResultHolder_vtable::<vector_EnumEntry, torque_ParseResultHolder_f5c2d<vector_EnumEntry>> {
         destroy: torque_ParseResultHolder_f5c2d::<vector_EnumEntry>::torque_dtor_e361a,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<vector_EnumEntry>::torque_dtor_e361a(p0);
@@ -2169,17 +2120,15 @@ impl torque_ParseResultHolder_f5c2d<vector_EnumEntry> {
     }
 }
 
-pub type ParseResultHolder_vector_Expression_ptr_vtable = ParseResultHolder_vtable<
-    __Cr_vector_Expression_ptr_8aae8,
-    torque_ParseResultHolder_f5c2d<__Cr_vector_Expression_ptr_8aae8>,
->;
-
 pub static ParseResultHolder_vector_Expression_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vector_Expression_ptr_vtable>,
+    rt::VTable<ParseResultHolder_vtable<__Cr_vector_Expression_ptr_8aae8>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_vector_Expression_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vector_Expression_ptr_vtable {
+    slots: ParseResultHolder_vtable::<
+        __Cr_vector_Expression_ptr_8aae8,
+        torque_ParseResultHolder_f5c2d<__Cr_vector_Expression_ptr_8aae8>,
+    > {
         destroy: torque_ParseResultHolder_f5c2d::<__Cr_vector_Expression_ptr_8aae8>::torque_dtor_c1fa9,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<__Cr_vector_Expression_ptr_8aae8>::torque_dtor_c1fa9(p0);
@@ -2209,15 +2158,12 @@ impl torque_ParseResultHolder_f5c2d<__Cr_vector_Expression_ptr_8aae8> {
     }
 }
 
-pub type ParseResultHolder_GenericParameters_vtable =
-    ParseResultHolder_vtable<GenericParameters, torque_ParseResultHolder_f5c2d<GenericParameters>>;
-
 pub static ParseResultHolder_GenericParameters_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_GenericParameters_vtable>,
+    rt::VTable<ParseResultHolder_vtable<GenericParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_GenericParameters_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_GenericParameters_vtable {
+    slots: ParseResultHolder_vtable::<GenericParameters, torque_ParseResultHolder_f5c2d<GenericParameters>> {
         destroy: torque_ParseResultHolder_f5c2d::<GenericParameters>::torque_dtor_03772,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<GenericParameters>::torque_dtor_03772(p0);
@@ -2244,15 +2190,12 @@ impl torque_ParseResultHolder_f5c2d<GenericParameters> {
     }
 }
 
-pub type ParseResultHolder_LabelAndTypesVector_vtable =
-    ParseResultHolder_vtable<LabelAndTypesVector, torque_ParseResultHolder_f5c2d<LabelAndTypesVector>>;
-
 pub static ParseResultHolder_LabelAndTypesVector_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_LabelAndTypesVector_vtable>,
+    rt::VTable<ParseResultHolder_vtable<LabelAndTypesVector>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_LabelAndTypesVector_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_LabelAndTypesVector_vtable {
+    slots: ParseResultHolder_vtable::<LabelAndTypesVector, torque_ParseResultHolder_f5c2d<LabelAndTypesVector>> {
         destroy: torque_ParseResultHolder_f5c2d::<LabelAndTypesVector>::torque_dtor_ecbe8,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<LabelAndTypesVector>::torque_dtor_ecbe8(p0);
@@ -2279,15 +2222,15 @@ impl torque_ParseResultHolder_f5c2d<LabelAndTypesVector> {
     }
 }
 
-pub type ParseResultHolder_vector_NameAndExpression_vtable =
-    ParseResultHolder_vtable<vector_NameAndExpression, torque_ParseResultHolder_f5c2d<vector_NameAndExpression>>;
-
 pub static ParseResultHolder_vector_NameAndExpression_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vector_NameAndExpression_vtable>,
+    rt::VTable<ParseResultHolder_vtable<vector_NameAndExpression>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_vector_NameAndExpression_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vector_NameAndExpression_vtable {
+    slots: ParseResultHolder_vtable::<
+        vector_NameAndExpression,
+        torque_ParseResultHolder_f5c2d<vector_NameAndExpression>,
+    > {
         destroy: torque_ParseResultHolder_f5c2d::<vector_NameAndExpression>::torque_dtor_6d70c,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<vector_NameAndExpression>::torque_dtor_6d70c(p0);
@@ -2317,17 +2260,15 @@ impl torque_ParseResultHolder_f5c2d<vector_NameAndExpression> {
     }
 }
 
-pub type ParseResultHolder_vector_NameAndTypeExpression_vtable = ParseResultHolder_vtable<
-    vector_NameAndTypeExpression,
-    torque_ParseResultHolder_f5c2d<vector_NameAndTypeExpression>,
->;
-
 pub static ParseResultHolder_vector_NameAndTypeExpression_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vector_NameAndTypeExpression_vtable>,
+    rt::VTable<ParseResultHolder_vtable<vector_NameAndTypeExpression>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_vector_NameAndTypeExpression_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vector_NameAndTypeExpression_vtable {
+    slots: ParseResultHolder_vtable::<
+        vector_NameAndTypeExpression,
+        torque_ParseResultHolder_f5c2d<vector_NameAndTypeExpression>,
+    > {
         destroy: torque_ParseResultHolder_f5c2d::<vector_NameAndTypeExpression>::torque_dtor_9d5b2,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<vector_NameAndTypeExpression>::torque_dtor_9d5b2(p0);
@@ -2359,17 +2300,15 @@ impl torque_ParseResultHolder_f5c2d<vector_NameAndTypeExpression> {
     }
 }
 
-pub type ParseResultHolder_vector_Statement_ptr_vtable = ParseResultHolder_vtable<
-    __Cr_vector_Statement_ptr_8e4f4,
-    torque_ParseResultHolder_f5c2d<__Cr_vector_Statement_ptr_8e4f4>,
->;
-
 pub static ParseResultHolder_vector_Statement_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vector_Statement_ptr_vtable>,
+    rt::VTable<ParseResultHolder_vtable<__Cr_vector_Statement_ptr_8e4f4>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_vector_Statement_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vector_Statement_ptr_vtable {
+    slots: ParseResultHolder_vtable::<
+        __Cr_vector_Statement_ptr_8e4f4,
+        torque_ParseResultHolder_f5c2d<__Cr_vector_Statement_ptr_8e4f4>,
+    > {
         destroy: torque_ParseResultHolder_f5c2d::<__Cr_vector_Statement_ptr_8e4f4>::torque_dtor_d3a40,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<__Cr_vector_Statement_ptr_8e4f4>::torque_dtor_d3a40(p0);
@@ -2396,17 +2335,15 @@ impl torque_ParseResultHolder_f5c2d<__Cr_vector_Statement_ptr_8e4f4> {
     }
 }
 
-pub type ParseResultHolder_vector_StructFieldExpression_vtable = ParseResultHolder_vtable<
-    vector_StructFieldExpression,
-    torque_ParseResultHolder_f5c2d<vector_StructFieldExpression>,
->;
-
 pub static ParseResultHolder_vector_StructFieldExpression_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vector_StructFieldExpression_vtable>,
+    rt::VTable<ParseResultHolder_vtable<vector_StructFieldExpression>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_vector_StructFieldExpression_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vector_StructFieldExpression_vtable {
+    slots: ParseResultHolder_vtable::<
+        vector_StructFieldExpression,
+        torque_ParseResultHolder_f5c2d<vector_StructFieldExpression>,
+    > {
         destroy: torque_ParseResultHolder_f5c2d::<vector_StructFieldExpression>::torque_dtor_23eac,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<vector_StructFieldExpression>::torque_dtor_23eac(p0);
@@ -2438,15 +2375,12 @@ impl torque_ParseResultHolder_f5c2d<vector_StructFieldExpression> {
     }
 }
 
-pub type ParseResultHolder_vector_TryHandler_ptr_vtable =
-    ParseResultHolder_vtable<vector_TryHandler_ptr, torque_ParseResultHolder_f5c2d<vector_TryHandler_ptr>>;
-
 pub static ParseResultHolder_vector_TryHandler_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vector_TryHandler_ptr_vtable>,
+    rt::VTable<ParseResultHolder_vtable<vector_TryHandler_ptr>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_vector_TryHandler_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vector_TryHandler_ptr_vtable {
+    slots: ParseResultHolder_vtable::<vector_TryHandler_ptr, torque_ParseResultHolder_f5c2d<vector_TryHandler_ptr>> {
         destroy: torque_ParseResultHolder_f5c2d::<vector_TryHandler_ptr>::torque_dtor_08d2d,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<vector_TryHandler_ptr>::torque_dtor_08d2d(p0);
@@ -2476,15 +2410,15 @@ impl torque_ParseResultHolder_f5c2d<vector_TryHandler_ptr> {
     }
 }
 
-pub type ParseResultHolder_vector_TypeExpression_ptr_vtable =
-    ParseResultHolder_vtable<vector_TypeExpression_ptr, torque_ParseResultHolder_f5c2d<vector_TypeExpression_ptr>>;
-
 pub static ParseResultHolder_vector_TypeExpression_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vector_TypeExpression_ptr_vtable>,
+    rt::VTable<ParseResultHolder_vtable<vector_TypeExpression_ptr>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_vector_TypeExpression_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vector_TypeExpression_ptr_vtable {
+    slots: ParseResultHolder_vtable::<
+        vector_TypeExpression_ptr,
+        torque_ParseResultHolder_f5c2d<vector_TypeExpression_ptr>,
+    > {
         destroy: torque_ParseResultHolder_f5c2d::<vector_TypeExpression_ptr>::torque_dtor_8ce17,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<vector_TypeExpression_ptr>::torque_dtor_8ce17(p0);
@@ -2514,15 +2448,12 @@ impl torque_ParseResultHolder_f5c2d<vector_TypeExpression_ptr> {
     }
 }
 
-pub type ParseResultHolder_vector_TypeswitchCase_vtable =
-    ParseResultHolder_vtable<vector_TypeswitchCase, torque_ParseResultHolder_f5c2d<vector_TypeswitchCase>>;
-
 pub static ParseResultHolder_vector_TypeswitchCase_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_vector_TypeswitchCase_vtable>,
+    rt::VTable<ParseResultHolder_vtable<vector_TypeswitchCase>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_vector_TypeswitchCase_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_vector_TypeswitchCase_vtable {
+    slots: ParseResultHolder_vtable::<vector_TypeswitchCase, torque_ParseResultHolder_f5c2d<vector_TypeswitchCase>> {
         destroy: torque_ParseResultHolder_f5c2d::<vector_TypeswitchCase>::torque_dtor_87ab2,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<vector_TypeswitchCase>::torque_dtor_87ab2(p0);
@@ -2552,14 +2483,11 @@ impl torque_ParseResultHolder_f5c2d<vector_TypeswitchCase> {
     }
 }
 
-pub type ParseResultHolder_JsonArray_vtable =
-    ParseResultHolder_vtable<JsonArray, torque_ParseResultHolder_f5c2d<JsonArray>>;
-
-pub static ParseResultHolder_JsonArray_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_JsonArray_vtable>,)> =
+pub static ParseResultHolder_JsonArray_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<JsonArray>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ParseResultHolder_JsonArray_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_JsonArray_vtable {
+        slots: ParseResultHolder_vtable::<JsonArray, torque_ParseResultHolder_f5c2d<JsonArray>> {
             destroy: torque_ParseResultHolder_f5c2d::<JsonArray>::torque_dtor_2bc12,
             delete: |p0| unsafe {
                 torque_ParseResultHolder_f5c2d::<JsonArray>::torque_dtor_2bc12(p0);
@@ -2586,14 +2514,11 @@ impl torque_ParseResultHolder_f5c2d<JsonArray> {
     }
 }
 
-pub type ParseResultHolder_IntegerLiteral_vtable =
-    ParseResultHolder_vtable<IntegerLiteral, torque_ParseResultHolder_f5c2d<IntegerLiteral>>;
-
-pub static ParseResultHolder_IntegerLiteral_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_IntegerLiteral_vtable>,)> =
+pub static ParseResultHolder_IntegerLiteral_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<IntegerLiteral>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ParseResultHolder_IntegerLiteral_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_IntegerLiteral_vtable {
+        slots: ParseResultHolder_vtable::<IntegerLiteral, torque_ParseResultHolder_f5c2d<IntegerLiteral>> {
             destroy: torque_ParseResultHolder_f5c2d::<IntegerLiteral>::torque_dtor_c41b4,
             delete: |p0| unsafe {
                 torque_ParseResultHolder_f5c2d::<IntegerLiteral>::torque_dtor_c41b4(p0);
@@ -2617,14 +2542,11 @@ impl torque_ParseResultHolder_f5c2d<IntegerLiteral> {
     }
 }
 
-pub type ParseResultHolder_Annotation_vtable =
-    ParseResultHolder_vtable<Annotation, torque_ParseResultHolder_f5c2d<Annotation>>;
-
-pub static ParseResultHolder_Annotation_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_Annotation_vtable>,)> =
+pub static ParseResultHolder_Annotation_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<Annotation>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ParseResultHolder_Annotation_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_Annotation_vtable {
+        slots: ParseResultHolder_vtable::<Annotation, torque_ParseResultHolder_f5c2d<Annotation>> {
             destroy: torque_ParseResultHolder_f5c2d::<Annotation>::torque_dtor_882cd,
             delete: |p0| unsafe {
                 torque_ParseResultHolder_f5c2d::<Annotation>::torque_dtor_882cd(p0);
@@ -2651,15 +2573,12 @@ impl torque_ParseResultHolder_f5c2d<Annotation> {
     }
 }
 
-pub type ParseResultHolder_AnnotationParameter_vtable =
-    ParseResultHolder_vtable<AnnotationParameter, torque_ParseResultHolder_f5c2d<AnnotationParameter>>;
-
 pub static ParseResultHolder_AnnotationParameter_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_AnnotationParameter_vtable>,
+    rt::VTable<ParseResultHolder_vtable<AnnotationParameter>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_AnnotationParameter_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_AnnotationParameter_vtable {
+    slots: ParseResultHolder_vtable::<AnnotationParameter, torque_ParseResultHolder_f5c2d<AnnotationParameter>> {
         destroy: torque_ParseResultHolder_f5c2d::<AnnotationParameter>::torque_dtor_b6217,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<AnnotationParameter>::torque_dtor_b6217(p0);
@@ -2686,15 +2605,12 @@ impl torque_ParseResultHolder_f5c2d<AnnotationParameter> {
     }
 }
 
-pub type ParseResultHolder_BitFieldDeclaration_vtable =
-    ParseResultHolder_vtable<BitFieldDeclaration, torque_ParseResultHolder_f5c2d<BitFieldDeclaration>>;
-
 pub static ParseResultHolder_BitFieldDeclaration_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_BitFieldDeclaration_vtable>,
+    rt::VTable<ParseResultHolder_vtable<BitFieldDeclaration>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_BitFieldDeclaration_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_BitFieldDeclaration_vtable {
+    slots: ParseResultHolder_vtable::<BitFieldDeclaration, torque_ParseResultHolder_f5c2d<BitFieldDeclaration>> {
         destroy: torque_ParseResultHolder_f5c2d::<BitFieldDeclaration>::torque_dtor_12bdf,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<BitFieldDeclaration>::torque_dtor_12bdf(p0);
@@ -2718,15 +2634,12 @@ impl torque_ParseResultHolder_f5c2d<BitFieldDeclaration> {
     }
 }
 
-pub type ParseResultHolder_ClassFieldExpression_vtable =
-    ParseResultHolder_vtable<ClassFieldExpression, torque_ParseResultHolder_f5c2d<ClassFieldExpression>>;
-
 pub static ParseResultHolder_ClassFieldExpression_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_ClassFieldExpression_vtable>,
+    rt::VTable<ParseResultHolder_vtable<ClassFieldExpression>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_ClassFieldExpression_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_ClassFieldExpression_vtable {
+    slots: ParseResultHolder_vtable::<ClassFieldExpression, torque_ParseResultHolder_f5c2d<ClassFieldExpression>> {
         destroy: torque_ParseResultHolder_f5c2d::<ClassFieldExpression>::torque_dtor_d599c,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<ClassFieldExpression>::torque_dtor_d599c(p0);
@@ -2753,15 +2666,12 @@ impl torque_ParseResultHolder_f5c2d<ClassFieldExpression> {
     }
 }
 
-pub type ParseResultHolder_Declaration_ptr_vtable =
-    ParseResultHolder_vtable<*mut Declaration, torque_ParseResultHolder_f5c2d<*mut Declaration>>;
-
-pub static ParseResultHolder_Declaration_ptr_VTABLE: rt::Const<
-    (rt::VTable<ParseResultHolder_Declaration_ptr_vtable>,),
-> = rt::Const::new((rt::VTable {
+pub static ParseResultHolder_Declaration_ptr_VTABLE: rt::Const<(
+    rt::VTable<ParseResultHolder_vtable<*mut Declaration>>,
+)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_Declaration_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_Declaration_ptr_vtable {
+    slots: ParseResultHolder_vtable::<*mut Declaration, torque_ParseResultHolder_f5c2d<*mut Declaration>> {
         destroy: torque_ParseResultHolder_f5c2d::<*mut Declaration>::torque_dtor_76fb2,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<*mut Declaration>::torque_dtor_76fb2(p0);
@@ -2785,14 +2695,11 @@ impl torque_ParseResultHolder_f5c2d<*mut Declaration> {
     }
 }
 
-pub type ParseResultHolder_EnumEntry_vtable =
-    ParseResultHolder_vtable<EnumEntry, torque_ParseResultHolder_f5c2d<EnumEntry>>;
-
-pub static ParseResultHolder_EnumEntry_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_EnumEntry_vtable>,)> =
+pub static ParseResultHolder_EnumEntry_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<EnumEntry>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ParseResultHolder_EnumEntry_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_EnumEntry_vtable {
+        slots: ParseResultHolder_vtable::<EnumEntry, torque_ParseResultHolder_f5c2d<EnumEntry>> {
             destroy: torque_ParseResultHolder_f5c2d::<EnumEntry>::torque_dtor_c11b5,
             delete: |p0| unsafe {
                 torque_ParseResultHolder_f5c2d::<EnumEntry>::torque_dtor_c11b5(p0);
@@ -2819,22 +2726,20 @@ impl torque_ParseResultHolder_f5c2d<EnumEntry> {
     }
 }
 
-pub type ParseResultHolder_Expression_ptr_vtable =
-    ParseResultHolder_vtable<*mut Expression, torque_ParseResultHolder_f5c2d<*mut Expression>>;
-
-pub static ParseResultHolder_Expression_ptr_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_Expression_ptr_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: ParseResultHolder_Expression_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_Expression_ptr_vtable {
-            destroy: torque_ParseResultHolder_f5c2d::<*mut Expression>::torque_dtor_a614d,
-            delete: |p0| unsafe {
-                torque_ParseResultHolder_f5c2d::<*mut Expression>::torque_dtor_a614d(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
+pub static ParseResultHolder_Expression_ptr_VTABLE: rt::Const<
+    (rt::VTable<ParseResultHolder_vtable<*mut Expression>>,),
+> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: ParseResultHolder_Expression_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolder_vtable::<*mut Expression, torque_ParseResultHolder_f5c2d<*mut Expression>> {
+        destroy: torque_ParseResultHolder_f5c2d::<*mut Expression>::torque_dtor_a614d,
+        delete: |p0| unsafe {
+            torque_ParseResultHolder_f5c2d::<*mut Expression>::torque_dtor_a614d(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        _of: std::marker::PhantomData,
+    },
+},));
 
 impl torque_ParseResultHolder_f5c2d<*mut Expression> {
     #[inline]
@@ -2850,15 +2755,12 @@ impl torque_ParseResultHolder_f5c2d<*mut Expression> {
     }
 }
 
-pub type ParseResultHolder_ExpressionWithSource_vtable =
-    ParseResultHolder_vtable<ExpressionWithSource, torque_ParseResultHolder_f5c2d<ExpressionWithSource>>;
-
 pub static ParseResultHolder_ExpressionWithSource_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_ExpressionWithSource_vtable>,
+    rt::VTable<ParseResultHolder_vtable<ExpressionWithSource>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_ExpressionWithSource_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_ExpressionWithSource_vtable {
+    slots: ParseResultHolder_vtable::<ExpressionWithSource, torque_ParseResultHolder_f5c2d<ExpressionWithSource>> {
         destroy: torque_ParseResultHolder_f5c2d::<ExpressionWithSource>::torque_dtor_37571,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<ExpressionWithSource>::torque_dtor_37571(p0);
@@ -2885,15 +2787,12 @@ impl torque_ParseResultHolder_f5c2d<ExpressionWithSource> {
     }
 }
 
-pub type ParseResultHolder_GenericParameter_vtable =
-    ParseResultHolder_vtable<GenericParameter, torque_ParseResultHolder_f5c2d<GenericParameter>>;
-
 pub static ParseResultHolder_GenericParameter_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_GenericParameter_vtable>,
+    rt::VTable<ParseResultHolder_vtable<GenericParameter>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_GenericParameter_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_GenericParameter_vtable {
+    slots: ParseResultHolder_vtable::<GenericParameter, torque_ParseResultHolder_f5c2d<GenericParameter>> {
         destroy: torque_ParseResultHolder_f5c2d::<GenericParameter>::torque_dtor_48dcd,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<GenericParameter>::torque_dtor_48dcd(p0);
@@ -2917,22 +2816,20 @@ impl torque_ParseResultHolder_f5c2d<GenericParameter> {
     }
 }
 
-pub type ParseResultHolder_Identifier_ptr_vtable =
-    ParseResultHolder_vtable<*mut Identifier, torque_ParseResultHolder_f5c2d<*mut Identifier>>;
-
-pub static ParseResultHolder_Identifier_ptr_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_Identifier_ptr_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: ParseResultHolder_Identifier_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_Identifier_ptr_vtable {
-            destroy: torque_ParseResultHolder_f5c2d::<*mut Identifier>::torque_dtor_8fc2e,
-            delete: |p0| unsafe {
-                torque_ParseResultHolder_f5c2d::<*mut Identifier>::torque_dtor_8fc2e(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
+pub static ParseResultHolder_Identifier_ptr_VTABLE: rt::Const<
+    (rt::VTable<ParseResultHolder_vtable<*mut Identifier>>,),
+> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: ParseResultHolder_Identifier_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolder_vtable::<*mut Identifier, torque_ParseResultHolder_f5c2d<*mut Identifier>> {
+        destroy: torque_ParseResultHolder_f5c2d::<*mut Identifier>::torque_dtor_8fc2e,
+        delete: |p0| unsafe {
+            torque_ParseResultHolder_f5c2d::<*mut Identifier>::torque_dtor_8fc2e(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        _of: std::marker::PhantomData,
+    },
+},));
 
 impl torque_ParseResultHolder_f5c2d<*mut Identifier> {
     #[inline]
@@ -2948,15 +2845,12 @@ impl torque_ParseResultHolder_f5c2d<*mut Identifier> {
     }
 }
 
-pub type ParseResultHolder_ImplicitParameters_vtable =
-    ParseResultHolder_vtable<ImplicitParameters, torque_ParseResultHolder_f5c2d<ImplicitParameters>>;
-
 pub static ParseResultHolder_ImplicitParameters_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_ImplicitParameters_vtable>,
+    rt::VTable<ParseResultHolder_vtable<ImplicitParameters>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_ImplicitParameters_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_ImplicitParameters_vtable {
+    slots: ParseResultHolder_vtable::<ImplicitParameters, torque_ParseResultHolder_f5c2d<ImplicitParameters>> {
         destroy: torque_ParseResultHolder_f5c2d::<ImplicitParameters>::torque_dtor_b2822,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<ImplicitParameters>::torque_dtor_b2822(p0);
@@ -2997,14 +2891,11 @@ pub static ParseResultHolder_IncrementDecrementOperator_VTABLE: rt::Const<(rt::V
         },
     },));
 
-pub type ParseResultHolder_LabelAndTypes_vtable =
-    ParseResultHolder_vtable<LabelAndTypes, torque_ParseResultHolder_f5c2d<LabelAndTypes>>;
-
-pub static ParseResultHolder_LabelAndTypes_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_LabelAndTypes_vtable>,)> =
+pub static ParseResultHolder_LabelAndTypes_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<LabelAndTypes>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ParseResultHolder_LabelAndTypes_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_LabelAndTypes_vtable {
+        slots: ParseResultHolder_vtable::<LabelAndTypes, torque_ParseResultHolder_f5c2d<LabelAndTypes>> {
             destroy: torque_ParseResultHolder_f5c2d::<LabelAndTypes>::torque_dtor_fd87a,
             delete: |p0| unsafe {
                 torque_ParseResultHolder_f5c2d::<LabelAndTypes>::torque_dtor_fd87a(p0);
@@ -3031,15 +2922,12 @@ impl torque_ParseResultHolder_f5c2d<LabelAndTypes> {
     }
 }
 
-pub type ParseResultHolder_NameAndExpression_vtable =
-    ParseResultHolder_vtable<NameAndExpression, torque_ParseResultHolder_f5c2d<NameAndExpression>>;
-
 pub static ParseResultHolder_NameAndExpression_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_NameAndExpression_vtable>,
+    rt::VTable<ParseResultHolder_vtable<NameAndExpression>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_NameAndExpression_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_NameAndExpression_vtable {
+    slots: ParseResultHolder_vtable::<NameAndExpression, torque_ParseResultHolder_f5c2d<NameAndExpression>> {
         destroy: torque_ParseResultHolder_f5c2d::<NameAndExpression>::torque_dtor_04a2a,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<NameAndExpression>::torque_dtor_04a2a(p0);
@@ -3063,15 +2951,12 @@ impl torque_ParseResultHolder_f5c2d<NameAndExpression> {
     }
 }
 
-pub type ParseResultHolder_NameAndTypeExpression_vtable =
-    ParseResultHolder_vtable<NameAndTypeExpression, torque_ParseResultHolder_f5c2d<NameAndTypeExpression>>;
-
 pub static ParseResultHolder_NameAndTypeExpression_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_NameAndTypeExpression_vtable>,
+    rt::VTable<ParseResultHolder_vtable<NameAndTypeExpression>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_NameAndTypeExpression_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_NameAndTypeExpression_vtable {
+    slots: ParseResultHolder_vtable::<NameAndTypeExpression, torque_ParseResultHolder_f5c2d<NameAndTypeExpression>> {
         destroy: torque_ParseResultHolder_f5c2d::<NameAndTypeExpression>::torque_dtor_b72e1,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<NameAndTypeExpression>::torque_dtor_b72e1(p0);
@@ -3098,14 +2983,11 @@ impl torque_ParseResultHolder_f5c2d<NameAndTypeExpression> {
     }
 }
 
-pub type ParseResultHolder_ParameterList_vtable =
-    ParseResultHolder_vtable<ParameterList, torque_ParseResultHolder_f5c2d<ParameterList>>;
-
-pub static ParseResultHolder_ParameterList_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_ParameterList_vtable>,)> =
+pub static ParseResultHolder_ParameterList_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<ParameterList>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ParseResultHolder_ParameterList_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_ParameterList_vtable {
+        slots: ParseResultHolder_vtable::<ParameterList, torque_ParseResultHolder_f5c2d<ParameterList>> {
             destroy: torque_ParseResultHolder_f5c2d::<ParameterList>::torque_dtor_24a32,
             delete: |p0| unsafe {
                 torque_ParseResultHolder_f5c2d::<ParameterList>::torque_dtor_24a32(p0);
@@ -3132,14 +3014,11 @@ impl torque_ParseResultHolder_f5c2d<ParameterList> {
     }
 }
 
-pub type ParseResultHolder_Statement_ptr_vtable =
-    ParseResultHolder_vtable<*mut Statement, torque_ParseResultHolder_f5c2d<*mut Statement>>;
-
-pub static ParseResultHolder_Statement_ptr_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_Statement_ptr_vtable>,)> =
+pub static ParseResultHolder_Statement_ptr_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<*mut Statement>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ParseResultHolder_Statement_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_Statement_ptr_vtable {
+        slots: ParseResultHolder_vtable::<*mut Statement, torque_ParseResultHolder_f5c2d<*mut Statement>> {
             destroy: torque_ParseResultHolder_f5c2d::<*mut Statement>::torque_dtor_01e19,
             delete: |p0| unsafe {
                 torque_ParseResultHolder_f5c2d::<*mut Statement>::torque_dtor_01e19(p0);
@@ -3163,15 +3042,12 @@ impl torque_ParseResultHolder_f5c2d<*mut Statement> {
     }
 }
 
-pub type ParseResultHolder_StructFieldExpression_vtable =
-    ParseResultHolder_vtable<StructFieldExpression, torque_ParseResultHolder_f5c2d<StructFieldExpression>>;
-
 pub static ParseResultHolder_StructFieldExpression_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_StructFieldExpression_vtable>,
+    rt::VTable<ParseResultHolder_vtable<StructFieldExpression>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_StructFieldExpression_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_StructFieldExpression_vtable {
+    slots: ParseResultHolder_vtable::<StructFieldExpression, torque_ParseResultHolder_f5c2d<StructFieldExpression>> {
         destroy: torque_ParseResultHolder_f5c2d::<StructFieldExpression>::torque_dtor_0bf00,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<StructFieldExpression>::torque_dtor_0bf00(p0);
@@ -3198,22 +3074,20 @@ impl torque_ParseResultHolder_f5c2d<StructFieldExpression> {
     }
 }
 
-pub type ParseResultHolder_TryHandler_ptr_vtable =
-    ParseResultHolder_vtable<*mut TryHandler, torque_ParseResultHolder_f5c2d<*mut TryHandler>>;
-
-pub static ParseResultHolder_TryHandler_ptr_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_TryHandler_ptr_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: ParseResultHolder_TryHandler_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_TryHandler_ptr_vtable {
-            destroy: torque_ParseResultHolder_f5c2d::<*mut TryHandler>::torque_dtor_3d54e,
-            delete: |p0| unsafe {
-                torque_ParseResultHolder_f5c2d::<*mut TryHandler>::torque_dtor_3d54e(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            _of: std::marker::PhantomData,
+pub static ParseResultHolder_TryHandler_ptr_VTABLE: rt::Const<
+    (rt::VTable<ParseResultHolder_vtable<*mut TryHandler>>,),
+> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: ParseResultHolder_TryHandler_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
+    slots: ParseResultHolder_vtable::<*mut TryHandler, torque_ParseResultHolder_f5c2d<*mut TryHandler>> {
+        destroy: torque_ParseResultHolder_f5c2d::<*mut TryHandler>::torque_dtor_3d54e,
+        delete: |p0| unsafe {
+            torque_ParseResultHolder_f5c2d::<*mut TryHandler>::torque_dtor_3d54e(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        _of: std::marker::PhantomData,
+    },
+},));
 
 impl torque_ParseResultHolder_f5c2d<*mut TryHandler> {
     #[inline]
@@ -3229,15 +3103,12 @@ impl torque_ParseResultHolder_f5c2d<*mut TryHandler> {
     }
 }
 
-pub type ParseResultHolder_TypeExpression_ptr_vtable =
-    ParseResultHolder_vtable<*mut TypeExpression, torque_ParseResultHolder_f5c2d<*mut TypeExpression>>;
-
 pub static ParseResultHolder_TypeExpression_ptr_VTABLE: rt::Const<(
-    rt::VTable<ParseResultHolder_TypeExpression_ptr_vtable>,
+    rt::VTable<ParseResultHolder_vtable<*mut TypeExpression>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: ParseResultHolder_TypeExpression_ptr_TYPE_INFO.p() as *const rt::TypeInfo,
-    slots: ParseResultHolder_TypeExpression_ptr_vtable {
+    slots: ParseResultHolder_vtable::<*mut TypeExpression, torque_ParseResultHolder_f5c2d<*mut TypeExpression>> {
         destroy: torque_ParseResultHolder_f5c2d::<*mut TypeExpression>::torque_dtor_18b60,
         delete: |p0| unsafe {
             torque_ParseResultHolder_f5c2d::<*mut TypeExpression>::torque_dtor_18b60(p0);
@@ -3261,14 +3132,11 @@ impl torque_ParseResultHolder_f5c2d<*mut TypeExpression> {
     }
 }
 
-pub type ParseResultHolder_TypeswitchCase_vtable =
-    ParseResultHolder_vtable<TypeswitchCase, torque_ParseResultHolder_f5c2d<TypeswitchCase>>;
-
-pub static ParseResultHolder_TypeswitchCase_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_TypeswitchCase_vtable>,)> =
+pub static ParseResultHolder_TypeswitchCase_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<TypeswitchCase>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ParseResultHolder_TypeswitchCase_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_TypeswitchCase_vtable {
+        slots: ParseResultHolder_vtable::<TypeswitchCase, torque_ParseResultHolder_f5c2d<TypeswitchCase>> {
             destroy: torque_ParseResultHolder_f5c2d::<TypeswitchCase>::torque_dtor_8ae41,
             delete: |p0| unsafe {
                 torque_ParseResultHolder_f5c2d::<TypeswitchCase>::torque_dtor_8ae41(p0);
@@ -3292,14 +3160,11 @@ impl torque_ParseResultHolder_f5c2d<TypeswitchCase> {
     }
 }
 
-pub type ParseResultHolder_JsonValue_vtable =
-    ParseResultHolder_vtable<JsonValue, torque_ParseResultHolder_f5c2d<JsonValue>>;
-
-pub static ParseResultHolder_JsonValue_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_JsonValue_vtable>,)> =
+pub static ParseResultHolder_JsonValue_VTABLE: rt::Const<(rt::VTable<ParseResultHolder_vtable<JsonValue>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: ParseResultHolder_JsonValue_TYPE_INFO.p() as *const rt::TypeInfo,
-        slots: ParseResultHolder_JsonValue_vtable {
+        slots: ParseResultHolder_vtable::<JsonValue, torque_ParseResultHolder_f5c2d<JsonValue>> {
             destroy: torque_ParseResultHolder_f5c2d::<JsonValue>::torque_dtor_6182a,
             delete: |p0| unsafe {
                 torque_ParseResultHolder_f5c2d::<JsonValue>::torque_dtor_6182a(p0);
@@ -3351,12 +3216,10 @@ impl ParseResultHolderBase {
         &raw mut (*(this as *mut torque_ParseResultHolder_96bfb<__Cr_optional_15d95<i32>>)).value_
     }
 
-    pub unsafe fn Cast_optional_string(
-        this: *mut Self,
-    ) -> *mut __Cr_optional_695cf<string, __optional_move_base_string_0> {
+    pub unsafe fn Cast_optional_string(this: *mut Self) -> *mut optional_string {
         let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_optional_string_id.p(), (*this).type_id_);
         rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut ParseResultHolder_optional_string)).value_
+        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<optional_string>)).value_
     }
 
     pub unsafe fn Cast_optional_AnnotationParameter(
@@ -3408,16 +3271,16 @@ impl ParseResultHolderBase {
         &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<__Cr_optional_15d95<*mut TypeExpression>>)).value_
     }
 
-    pub unsafe fn Cast_pair_string_JsonValue(this: *mut Self) -> *mut pair<string, JsonValue> {
+    pub unsafe fn Cast_pair_string_JsonValue(this: *mut Self) -> *mut pair_const_string_JsonValue {
         let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_pair_string_JsonValue_id.p(), (*this).type_id_);
         rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut ParseResultHolder_pair_string_JsonValue)).value_
+        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<pair_const_string_JsonValue>)).value_
     }
 
-    pub unsafe fn Cast_string(this: *mut Self) -> *mut string {
+    pub unsafe fn Cast_string(this: *mut Self) -> *mut basic_string<i8> {
         let _cmp: bool = CmpEQImpl_TypeId_TypeId(*ParseResultHolder_string_id.p(), (*this).type_id_);
         rt::check!(_cmp, V8_Fatal, c"ParseResultHolder<T>::id == type_id_");
-        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<string>)).value_
+        &raw mut (*(this as *mut torque_ParseResultHolder_f5c2d<basic_string<i8>>)).value_
     }
 
     pub unsafe fn Cast_vector_pair_string_JsonValue(this: *mut Self) -> *mut __Cr_vector_pair_string_JsonValue_37168 {
@@ -3753,16 +3616,16 @@ impl ParseResult {
     }
 
     #[inline]
-    pub unsafe fn new_optional_string(x: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>) -> Self {
+    pub unsafe fn new_optional_string(x: *mut optional_string) -> Self {
         Self {
             value_: {
-                rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_2, optional_string);
                 unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<ParseResultHolder_optional_string>())
-                        as *mut ParseResultHolder_optional_string;
+                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<optional_string>>())
+                        as *mut torque_ParseResultHolder_f5c2d<optional_string>;
 
-                    ParseResultHolder_optional_string::ctor_optional_string(p_1, {
-                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(t_2.p(), x);
+                    torque_ParseResultHolder_f5c2d::<optional_string>::ctor_optional_string(p_1, {
+                        optional_string::__Cr_ctor_optional_string_ref_aba3b(t_2.p(), x);
                         t_2.live()
                     });
                     p_1
@@ -3916,16 +3779,16 @@ impl ParseResult {
     }
 
     #[inline]
-    pub unsafe fn new_pair_string_JsonValue(x: *mut pair<string, JsonValue>) -> Self {
+    pub unsafe fn new_pair_string_JsonValue(x: *mut pair_const_string_JsonValue) -> Self {
         Self {
             value_: {
-                rt::temp!(t_2, pair<string, JsonValue>);
+                rt::temp!(t_2, pair_const_string_JsonValue);
                 unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<ParseResultHolder_pair_string_JsonValue>())
-                        as *mut ParseResultHolder_pair_string_JsonValue;
+                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<pair_const_string_JsonValue>>())
+                        as *mut torque_ParseResultHolder_f5c2d<pair_const_string_JsonValue>;
 
-                    ParseResultHolder_pair_string_JsonValue::ctor_pair_string_JsonValue(p_1, {
-                        pair::<string, JsonValue>::__Cr_ctor_pair_string_JsonValue_ref_eccc6(t_2.p(), x);
+                    torque_ParseResultHolder_f5c2d::<pair_const_string_JsonValue>::ctor_pair_string_JsonValue(p_1, {
+                        pair_const_string_JsonValue::__Cr_ctor_pair_string_JsonValue_ref_eccc6(t_2.p(), x);
                         t_2.live()
                     });
                     p_1
@@ -3935,16 +3798,16 @@ impl ParseResult {
     }
 
     #[inline]
-    pub unsafe fn new_string(x: *mut string) -> Self {
+    pub unsafe fn new_string(x: *mut basic_string<i8>) -> Self {
         Self {
             value_: {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 unique_ptr_ParseResultHolderBase::new_165({
-                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<string>>())
-                        as *mut torque_ParseResultHolder_f5c2d<string>;
+                    let p_1 = rt::operator_new(size_of::<torque_ParseResultHolder_f5c2d<basic_string<i8>>>())
+                        as *mut torque_ParseResultHolder_f5c2d<basic_string<i8>>;
 
-                    torque_ParseResultHolder_f5c2d::<string>::ctor_string(p_1, {
-                        string::__Cr_ctor_string_ref_c350e(t_2.p(), x);
+                    torque_ParseResultHolder_f5c2d::<basic_string<i8>>::ctor_string(p_1, {
+                        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), x);
                         t_2.live()
                     });
                     p_1
@@ -4715,9 +4578,7 @@ impl ParseResult {
     }
 
     #[inline]
-    pub unsafe fn Cast_optional_string(
-        this: *mut Self,
-    ) -> *mut __Cr_optional_695cf<string, __optional_move_base_string_0> {
+    pub unsafe fn Cast_optional_string(this: *mut Self) -> *mut optional_string {
         ParseResultHolderBase::Cast_optional_string((*this).value_.op_arrow())
     }
 
@@ -4761,12 +4622,12 @@ impl ParseResult {
     }
 
     #[inline]
-    pub unsafe fn Cast_pair_string_JsonValue(this: *mut Self) -> *mut pair<string, JsonValue> {
+    pub unsafe fn Cast_pair_string_JsonValue(this: *mut Self) -> *mut pair_const_string_JsonValue {
         ParseResultHolderBase::Cast_pair_string_JsonValue((*this).value_.op_arrow())
     }
 
     #[inline]
-    pub unsafe fn Cast_string_144(this: *mut Self) -> *mut string {
+    pub unsafe fn Cast_string_144(this: *mut Self) -> *mut basic_string<i8> {
         ParseResultHolderBase::Cast_string((*this).value_.op_arrow())
     }
 
@@ -4994,8 +4855,8 @@ impl MatchedInput {
     pub unsafe fn new(begin: *const i8, end: *const i8, pos: SourcePosition) -> Self { Self { begin, end, pos } }
 
     #[inline]
-    pub unsafe fn ToString(ret: *mut string, this: *const Self) {
-        string::ctor_const_i8_ptr_0(ret, (*this).begin, (*this).end, rt::zeroed!(allocator<i8>));
+    pub unsafe fn ToString(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::ctor_const_i8_ptr_0(ret, (*this).begin, (*this).end, rt::zeroed!(allocator<i8>));
     }
 }
 
@@ -5047,11 +4908,8 @@ impl ParseResultIterator {
     }
 
     #[inline]
-    pub unsafe fn NextAs_optional_string(
-        ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-        this: *mut Self,
-    ) {
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
+    pub unsafe fn NextAs_optional_string(ret: *mut optional_string, this: *mut Self) {
+        optional_string::__Cr_ctor_optional_string_ref_aba3b(
             ret,
             ParseResult::Cast_optional_string(&mut rt::scoped(Self::Next(this)).0),
         );
@@ -5099,16 +4957,19 @@ impl ParseResultIterator {
     }
 
     #[inline]
-    pub unsafe fn NextAs_pair_string_JsonValue(ret: *mut pair<string, JsonValue>, this: *mut Self) {
-        pair::<string, JsonValue>::__Cr_ctor_pair_string_JsonValue_ref_eccc6(
+    pub unsafe fn NextAs_pair_string_JsonValue(ret: *mut pair_const_string_JsonValue, this: *mut Self) {
+        pair_const_string_JsonValue::__Cr_ctor_pair_string_JsonValue_ref_eccc6(
             ret,
             ParseResult::Cast_pair_string_JsonValue(&mut rt::scoped(Self::Next(this)).0),
         );
     }
 
     #[inline]
-    pub unsafe fn NextAs_string(ret: *mut string, this: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(ret, ParseResult::Cast_string_144(&mut rt::scoped(Self::Next(this)).0));
+    pub unsafe fn NextAs_string(ret: *mut basic_string<i8>, this: *mut Self) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
+            ret,
+            ParseResult::Cast_string_144(&mut rt::scoped(Self::Next(this)).0),
+        );
     }
 
     #[inline]
@@ -6217,7 +6078,7 @@ impl Lexer {
     }
 
     #[inline]
-    pub unsafe fn Token(this: *mut Self, keyword: *const string) -> *mut Symbol {
+    pub unsafe fn Token(this: *mut Self, keyword: *const basic_string<i8>) -> *mut Symbol {
         map_string_Symbol::__Cr_op_index_string_ref_0a4ad(&raw mut (*this).keywords_, keyword)
     }
 }
@@ -6274,7 +6135,7 @@ impl Grammar {
     pub unsafe fn Parse(
         ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
         this: *mut Self,
-        input: *const string,
+        input: *const basic_string<i8>,
     ) {
         rt::local!(tokens, LexerResult);
         rt::ok!(Lexer::RunLexer(tokens, Self::lexer(this), input));
@@ -6287,7 +6148,7 @@ impl Grammar {
         ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
         this: *mut Self,
         start: *mut Symbol,
-        input: *const string,
+        input: *const basic_string<i8>,
         origin: SourcePosition,
     ) {
         rt::local!(tokens, LexerResult);
@@ -6297,7 +6158,9 @@ impl Grammar {
     }
 
     #[inline]
-    pub unsafe fn Token(this: *mut Self, s: *const string) -> *mut Symbol { Lexer::Token(&raw mut (*this).lexer_, s) }
+    pub unsafe fn Token(this: *mut Self, s: *const basic_string<i8>) -> *mut Symbol {
+        Lexer::Token(&raw mut (*this).lexer_, s)
+    }
 
     #[inline]
     pub unsafe fn Pattern(this: *mut Self, pattern: Option<unsafe fn(*mut *const i8) -> bool>) -> *mut Symbol {
@@ -6328,7 +6191,7 @@ impl Grammar {
         child_results: *mut ParseResultIterator,
     ) {
         *ret = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             rt::temp!(t_2, ParseResult);
             __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
                 *t_2.p() = ParseResult::new_string({
@@ -6424,10 +6287,8 @@ impl Grammar {
     ) {
         *ret = {
             __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref(
-                &mut rt::scoped(ParseResult::new_optional_string(
-                    &mut rt::scoped(__Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_5e35f()).0,
-                ))
-                .0,
+                &mut rt::scoped(ParseResult::new_optional_string(&mut rt::scoped(optional_string::__Cr_new_5e35f()).0))
+                    .0,
             )
         };
     }
@@ -6825,7 +6686,7 @@ impl Grammar {
                         (*v_2).implicit_kind_pos = SourcePosition::Invalid();
                         (*v_2).implicit_count = 0;
                         (*v_2).has_varargs = false;
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             &raw mut (*v_2).arguments_variable,
                             rt::EMPTY.as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6857,24 +6718,21 @@ impl Grammar {
         ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
         child_results: *mut ParseResultIterator,
     ) {
-        rt::local!(result, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+        rt::local!(result, optional_string);
         {
-            rt::temp!(t_1, string);
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(result, {
+            rt::temp!(t_1, basic_string<i8>);
+            optional_string::__Cr_ctor_string_ref_389_f6363(result, {
                 ParseResultIterator::NextAs_string(t_1.p(), child_results);
                 t_1.live()
             });
         }
         let _result = rt::guard(result);
         *ret = {
-            rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_2, optional_string);
             rt::temp!(t_3, ParseResult);
             __Cr_optional_695cf::<ParseResult, __optional_move_base_ParseResult_0>::new_ParseResult_ref({
                 *t_3.p() = ParseResult::new_optional_string({
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-                        t_2.p(),
-                        result,
-                    );
+                    optional_string::__Cr_ctor_optional_string_ref_aba3b(t_2.p(), result);
                     t_2.live()
                 });
                 t_3.live()
@@ -8493,7 +8351,7 @@ impl Grammar {
         ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
         child_results: *mut ParseResultIterator,
     ) {
-        let mut x = rt::room!(pair<string, JsonValue>);
+        let mut x = rt::room!(pair_const_string_JsonValue);
         ParseResultIterator::NextAs_pair_string_JsonValue(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
         let mut result: __Cr_vector_pair_string_JsonValue_37168 = __Cr_vector_pair_string_JsonValue_37168::new();
@@ -8514,7 +8372,7 @@ impl Grammar {
         ret: *mut __Cr_optional_695cf<ParseResult, __optional_move_base_ParseResult_0>,
         child_results: *mut ParseResultIterator,
     ) {
-        let mut x = rt::room!(string);
+        let mut x = rt::room!(basic_string<i8>);
         ParseResultIterator::NextAs_string(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
         let mut result: vector_string = vector_string::new();
@@ -8795,7 +8653,7 @@ impl Grammar {
         let mut l = rt::room!(__Cr_vector_pair_string_JsonValue_37168);
         ParseResultIterator::NextAs_vector_pair_string_JsonValue(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
-        let mut x = rt::room!(pair<string, JsonValue>);
+        let mut x = rt::room!(pair_const_string_JsonValue);
         ParseResultIterator::NextAs_pair_string_JsonValue(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
         __Cr_vector_pair_string_JsonValue_37168::push_back_pair_string_JsonValue_ref(&raw mut l, &raw mut x);
@@ -8817,7 +8675,7 @@ impl Grammar {
         let mut l = rt::room!(vector_string);
         ParseResultIterator::NextAs_vector_string(&raw mut l, child_results);
         let _l = rt::guard(&raw mut l);
-        let mut x = rt::room!(string);
+        let mut x = rt::room!(basic_string<i8>);
         ParseResultIterator::NextAs_string(&raw mut x, child_results);
         let _x = rt::guard(&raw mut x);
         vector_string::__Cr_push_back_string_ref_dcb97(&raw mut l, &raw mut x);

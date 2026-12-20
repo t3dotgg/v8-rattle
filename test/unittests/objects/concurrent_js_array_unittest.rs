@@ -15,7 +15,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_Handle_JSArray;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
@@ -45,7 +45,7 @@ use crate::src::objects::tagged::Tagged_Object;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperNE_Tagged_Map_Tagged_ReadOnly_Map;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
-use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -55,7 +55,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -208,7 +208,7 @@ impl BackgroundThread {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -221,7 +221,7 @@ impl BackgroundThread {
                                     _of: std::marker::PhantomData,
                                 },
                                 76,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -253,7 +253,7 @@ pub const BackgroundThread_Run_kIndex: i32 = 1;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentJsArrayTest_ArrayWithCowElements_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -289,37 +289,29 @@ pub static ConcurrentJsArrayTest_ArrayWithCowElements_Test_VTABLE: rt::Const<(
 impl ConcurrentJsArrayTest_ArrayWithCowElements_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentJsArrayTest_ArrayWithCowElements_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut ph =
-            Isolate::NewPersistentHandles(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+        let mut ph = Isolate::NewPersistentHandles(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _ph = rt::guard(&raw mut ph);
         let mut handles = vector_Handle_JSArray::new();
         let _handles = rt::guard(&raw mut handles);
         let mut persistent_handles = vector_Handle_JSArray::new();
         let _persistent_handles = rt::guard(&raw mut persistent_handles);
-        let _handle_scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         // Create kNumArrays arrays with COW backing stores.
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::RunJS(
+            this as *mut TestWithIsolate,
             c"function f() { return [0,1,2,3,4]; }\nconst xs = [];\nlet i = 0;\n".as_ptr(),
         );
         for _ in 0..kNumArrays {
             let x = internal_Cast_T_SourceLocation_520_d4b93::<Object, JSArray>(
                 Utils::OpenHandle_Data_ptr(
-                    Local::<Value>::op_deref(&WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    Local::<Value>::op_deref(&TestWithIsolate::RunJS(
+                        this as *mut TestWithIsolate,
                         c"xs[i++] = f();".as_ptr(),
                     )) as *const Data,
                     false,
@@ -336,12 +328,8 @@ impl ConcurrentJsArrayTest_ArrayWithCowElements_Test {
                         JSObject::elements(x.internal_op_arrow_const_e867b().op_arrow() as *const JSObject).op_arrow()
                             as *const HeapObject,
                     ),
-                    &ReadOnlyRoots::new_Isolate_ptr(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    )
-                    .fixed_cow_array_map(),
+                    &ReadOnlyRoots::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        .fixed_cow_array_map(),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -376,9 +364,7 @@ impl ConcurrentJsArrayTest_ArrayWithCowElements_Test {
             let p_4 = rt::operator_new(size_of::<BackgroundThread>()) as *mut BackgroundThread;
             BackgroundThread::ctor(
                 p_4,
-                Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
+                Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 {
                     vector_Handle_JSArray::__Cr_ctor_T_b7b0f(t_5.p(), &raw const persistent_handles);
                     t_5.live()
@@ -398,7 +384,7 @@ impl ConcurrentJsArrayTest_ArrayWithCowElements_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     Message::ctor(t_6.p());
                     let a_7 = t_6.live() as *const Message;
@@ -411,7 +397,7 @@ impl ConcurrentJsArrayTest_ArrayWithCowElements_Test {
                             _of: std::marker::PhantomData,
                         },
                         116,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -431,8 +417,8 @@ impl ConcurrentJsArrayTest_ArrayWithCowElements_Test {
         // store.
         let mut i = kNumArrays - 1;
         while i >= 0 {
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::RunJS(
+                this as *mut TestWithIsolate,
                 *(ConcurrentJsArrayTest_ArrayWithCowElements_Test_TestBody_kMutators.p() as *const *const i8)
                     .offset((i % ConcurrentJsArrayTest_ArrayWithCowElements_Test_TestBody_kNumMutators) as isize),
             );
@@ -450,12 +436,8 @@ impl ConcurrentJsArrayTest_ArrayWithCowElements_Test {
                         )
                         .op_arrow() as *const HeapObject,
                     ),
-                    &ReadOnlyRoots::new_Isolate_ptr(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    )
-                    .fixed_cow_array_map(),
+                    &ReadOnlyRoots::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                        .fixed_cow_array_map(),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -485,11 +467,11 @@ pub static ConcurrentJsArrayTest_ArrayWithCowElements_Test_test_info_: rt::Late<
 
 pub unsafe fn start_ConcurrentJsArrayTest_ArrayWithCowElements_Test_test_info_() {
     *ConcurrentJsArrayTest_ArrayWithCowElements_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cfb3);
-        string::ctor_0(t_1.p(), c"ConcurrentJsArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentJsArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ArrayWithCowElements".as_ptr(),
@@ -499,7 +481,7 @@ pub unsafe fn start_ConcurrentJsArrayTest_ArrayWithCowElements_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/concurrent-js-array-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -511,11 +493,11 @@ pub unsafe fn start_ConcurrentJsArrayTest_ArrayWithCowElements_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/concurrent-js-array-unittest.cc".as_ptr(),
                 89,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/concurrent-js-array-unittest.cc".as_ptr(),
                 89,
             ),
@@ -532,9 +514,7 @@ pub unsafe fn start_ConcurrentJsArrayTest_ArrayWithCowElements_Test_test_info_()
 impl ConcurrentJsArrayTest_ArrayWithCowElements_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 

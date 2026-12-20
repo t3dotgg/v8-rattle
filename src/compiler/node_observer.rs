@@ -4,7 +4,7 @@
 //
 // From src/compiler/node-observer.cc, src/compiler/node-observer.h
 
-use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7};
 use crate::lib::__tree::{__tree_iterator_f943, __tree_node_3baf};
 use crate::lib::map::{__Cr_op_eq_T_T_414b9, __map_iterator, map_u32_7b37};
 use crate::src::compiler::node::Node;
@@ -12,7 +12,7 @@ use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::turbofan_types::Type;
 use crate::src::zone::zone::{Zone, ZoneObject};
-use crate::src::zone::zone_containers::ZoneMap_u32_NodeObservation_ptr;
+use crate::src::zone::zone_containers::internal_ZoneMap_b5bd3;
 
 impl ObservableNodeState {
     pub unsafe fn ctor(this: *mut Self, node: *const Node, zone: *mut Zone) {
@@ -111,7 +111,7 @@ pub struct NodeObserver_vtable {
 #[derive(Clone, Copy)]
 pub struct NodeObserver {
     pub vptr: *const rt::Table,
-    pub has_observed_changes_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub has_observed_changes_: __Cr_atomic_d82f7<bool>,
 }
 
 pub static NodeObserver_VTABLE: rt::Const<(rt::VTable<NodeObserver_vtable>,)> = rt::Const::new((rt::VTable {
@@ -139,7 +139,7 @@ impl NodeObserver {
     pub unsafe fn new() -> Self {
         Self {
             vptr: &raw const NodeObserver_VTABLE.0.0.slots as *const rt::Table,
-            has_observed_changes_: __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false),
+            has_observed_changes_: <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false),
         }
     }
 
@@ -160,12 +160,12 @@ impl NodeObserver {
 
     #[inline]
     pub unsafe fn set_has_observed_changes(this: *mut Self) {
-        __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(&raw mut (*this).has_observed_changes_, true);
+        <__Cr_atomic_d82f7<bool>>::op_assign(&raw mut (*this).has_observed_changes_, true);
     }
 
     #[inline]
     pub unsafe fn has_observed_changes(this: *const Self) -> bool {
-        __atomic_base_bool_0::to_bool(&raw const (*this).has_observed_changes_.base)
+        <__Cr___atomic_base_65f19<bool>>::to_bool(&raw const (*this).has_observed_changes_.base)
     }
 
     #[inline]
@@ -191,14 +191,14 @@ impl NodeObservation {
 #[derive(Clone, Copy)]
 pub struct ObserveNodeManager {
     pub zone_: *mut Zone,
-    pub observations_: ZoneMap_u32_NodeObservation_ptr,
+    pub observations_: internal_ZoneMap_b5bd3<u32, *mut NodeObservation>,
 }
 
 impl ObserveNodeManager {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone) {
         (*this).zone_ = zone;
-        ZoneMap_u32_NodeObservation_ptr::ctor(&raw mut (*this).observations_, zone);
+        <internal_ZoneMap_b5bd3<u32, *mut NodeObservation>>::ctor(&raw mut (*this).observations_, zone);
     }
 }
 

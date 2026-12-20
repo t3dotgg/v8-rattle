@@ -10,9 +10,7 @@ use crate::imports::{
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_unwinder::RegisterState;
 use crate::lib::__algorithm::find::__Cr_find_T_T_T_232_a6d55;
-use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_bool_0, __atomic_base_i32_0, atomic_i32,
-};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, atomic_i32};
 use crate::lib::__atomic::memory_order::{
     memory_order_acquire, memory_order_relaxed, memory_order_release, memory_order_seq_cst,
 };
@@ -36,15 +34,15 @@ impl AtomicGuard {
     /// determines whether we will block to obtain the lock, or only make one
     /// attempt to gain the lock and then stop. If we fail to gain the lock,
     /// is_success will be false.
-    pub unsafe fn ctor(this: *mut Self, atomic: *mut __Cr_atomic_d82f7<bool, __atomic_base_bool_0>, is_blocking: bool) {
+    pub unsafe fn ctor(this: *mut Self, atomic: *mut __Cr_atomic_d82f7<bool>, is_blocking: bool) {
         (*this).atomic_ = atomic;
         (*this).is_success_ = false;
         loop {
             let mut expected = false;
             // We have to use the strong version here for the case where is_blocking
             // is false, and we will only attempt the exchange once.
-            (*this).is_success_ = __atomic_base_bool_0::compare_exchange_strong(
-                atomic as *mut __atomic_base_bool_0,
+            (*this).is_success_ = <__Cr___atomic_base_65f19<bool>>::compare_exchange_strong(
+                atomic as *mut __Cr___atomic_base_65f19<bool>,
                 &raw mut expected,
                 true,
                 memory_order_seq_cst,
@@ -60,7 +58,11 @@ impl AtomicGuard {
         if !(*this).is_success_ {
             return;
         }
-        __atomic_base_bool_0::store((*this).atomic_ as *mut __atomic_base_bool_0, false, memory_order_seq_cst);
+        <__Cr___atomic_base_65f19<bool>>::store(
+            (*this).atomic_ as *mut __Cr___atomic_base_65f19<bool>,
+            false,
+            memory_order_seq_cst,
+        );
     }
 
     /// Whether the lock was successfully obtained in the constructor. This will
@@ -84,14 +86,14 @@ impl AtomicGuard {
 /// 2. HandleProfilerSignal (running on the target thread) can access
 ///    signal_pending_on_thread directly without locking or lazy TLS
 ///    initialization inside the signal handler.
-rt::thread_local! { pub static signal_pending_on_thread: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>; }
+rt::thread_local! { pub static signal_pending_on_thread: __Cr_atomic_d82f7<bool>; }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Sampler_PlatformData {
     pub vm_tid_: i32,
     pub vm_tself_: usize,
-    pub signal_pending_: *mut __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub signal_pending_: *mut __Cr_atomic_d82f7<bool>,
 }
 
 impl Sampler_PlatformData {
@@ -111,9 +113,7 @@ impl Sampler_PlatformData {
     pub unsafe fn vm_tself(this: *const Self) -> usize { (*this).vm_tself_ }
 
     #[inline]
-    pub unsafe fn signal_pending(this: *const Self) -> *mut __Cr_atomic_d82f7<bool, __atomic_base_bool_0> {
-        (*this).signal_pending_
-    }
+    pub unsafe fn signal_pending(this: *const Self) -> *mut __Cr_atomic_d82f7<bool> { (*this).signal_pending_ }
 }
 
 impl SamplerManager {
@@ -249,7 +249,7 @@ impl SignalHandler {
         // handler is never restored while our SIGPROF is pending (SIG_DFL would
         // kill the process, https://crbug.com/573397777). Flushing via SIG_IGN is
         // not an option on macOS (https://crbug.com/575305420).
-        while __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+        while <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*SignalHandler_pending_signals_.p()).base.base,
             memory_order_acquire,
         ) > 0
@@ -272,10 +272,7 @@ impl SignalHandler {
     }
 
     #[inline]
-    pub unsafe fn SendProfilingSignal(
-        thread: usize,
-        signal_pending: *mut __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
-    ) {
+    pub unsafe fn SendProfilingSignal(thread: usize, signal_pending: *mut __Cr_atomic_d82f7<bool>) {
         // Only send SIGPROF if no signal is already in flight for this target
         // thread. This prevents the kernel from coalescing multiple SIGPROF signals
         // into one delivery, keeping pending_signals_ accurate. Because the caller
@@ -284,8 +281,8 @@ impl SignalHandler {
         // record_sample_, an already in-flight signal is guaranteed to observe
         // record_sample_.
         let mut expected = false;
-        if !__atomic_base_bool_0::compare_exchange_strong(
-            signal_pending as *mut __atomic_base_bool_0,
+        if !<__Cr___atomic_base_65f19<bool>>::compare_exchange_strong(
+            signal_pending as *mut __Cr___atomic_base_65f19<bool>,
             &raw mut expected,
             true,
             memory_order_seq_cst,
@@ -298,8 +295,11 @@ impl SignalHandler {
             memory_order_relaxed,
         );
         if pthread_kill(thread, 27) != 0 {
-            if __atomic_base_bool_0::exchange(signal_pending as *mut __atomic_base_bool_0, false, memory_order_seq_cst)
-            {
+            if <__Cr___atomic_base_65f19<bool>>::exchange(
+                signal_pending as *mut __Cr___atomic_base_65f19<bool>,
+                false,
+                memory_order_seq_cst,
+            ) {
                 __Cr___atomic_base_b8bb1::<i32>::fetch_sub(
                     SignalHandler_pending_signals_.p() as *mut __Cr___atomic_base_b8bb1<i32>,
                     1,
@@ -360,8 +360,8 @@ impl SignalHandler {
         // DoSample() consumes record_sample_ so that any concurrent Sampler::
         // DoSample() call that sets record_sample_ after DoSample() has checked this
         // sampler will see signal_pending_on_thread == false and send a new SIGPROF.
-        let was_pending = __atomic_base_bool_0::exchange(
-            signal_pending_on_thread.p() as *mut __atomic_base_bool_0,
+        let was_pending = <__Cr___atomic_base_65f19<bool>>::exchange(
+            signal_pending_on_thread.p() as *mut __Cr___atomic_base_65f19<bool>,
             false,
             memory_order_seq_cst,
         );
@@ -402,8 +402,8 @@ impl Sampler {
         (*this).js_sample_count_ = 0;
         (*this).external_sample_count_ = 0;
         (*this).isolate_ = isolate;
-        (*this).active_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
-        (*this).record_sample_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).active_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
+        (*this).record_sample_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         (*this).data_ = make_unique_T_712::<Sampler_PlatformData>(Sampler_PlatformData::new());
         // Abseil's deadlock detection uses locks. If we end up taking a sample absl
         // internally holds this lock, we can end up deadlocking.
@@ -475,8 +475,8 @@ pub struct Sampler {
     pub js_sample_count_: u32,
     pub external_sample_count_: u32,
     pub isolate_: *mut Isolate,
-    pub active_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
-    pub record_sample_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub active_: __Cr_atomic_d82f7<bool>,
+    pub record_sample_: __Cr_atomic_d82f7<bool>,
     /// Platform specific data.
     pub data_: unique_ptr_PlatformData,
 }
@@ -505,7 +505,10 @@ impl Sampler {
     /// Whether the sampler is running (start has been called).
     #[inline]
     pub unsafe fn IsActive(this: *const Self) -> bool {
-        __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).active_.base, memory_order_relaxed)
+        <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).active_.base,
+            memory_order_relaxed,
+        )
     }
 
     /// Returns true and consumes the pending sample bit if a sample should be
@@ -515,7 +518,7 @@ impl Sampler {
     /// record_sample_.
     #[inline]
     pub unsafe fn ShouldRecordSample(this: *mut Self) -> bool {
-        __atomic_base_bool_0::exchange(&raw mut (*this).record_sample_.base, false, memory_order_seq_cst)
+        <__Cr___atomic_base_65f19<bool>>::exchange(&raw mut (*this).record_sample_.base, false, memory_order_seq_cst)
     }
 
     /// Used in tests to make sure that stack sampling is performed.
@@ -537,7 +540,7 @@ impl Sampler {
 
     #[inline]
     pub unsafe fn SetActive(this: *mut Self, value: bool) {
-        __atomic_base_bool_0::store(&raw mut (*this).active_.base, value, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).active_.base, value, memory_order_relaxed);
     }
 
     /// Uses seq_cst to pair with signal_pending_on_thread in sampler.cc so that
@@ -545,7 +548,7 @@ impl Sampler {
     /// whether a SIGPROF is already in flight for the target thread.
     #[inline]
     pub unsafe fn SetShouldRecordSample(this: *mut Self) {
-        __atomic_base_bool_0::store(&raw mut (*this).record_sample_.base, true, memory_order_seq_cst);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).record_sample_.base, true, memory_order_seq_cst);
     }
 }
 
@@ -554,7 +557,7 @@ impl Sampler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AtomicGuard {
-    pub atomic_: *mut __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub atomic_: *mut __Cr_atomic_d82f7<bool>,
     pub is_success_: bool,
 }
 
@@ -569,7 +572,7 @@ impl rt::Destroy for AtomicGuard {
 #[derive(Clone, Copy)]
 pub struct SamplerManager {
     pub sampler_map_: unordered_map_i32_vector_Sampler_ptr,
-    pub samplers_access_counter_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub samplers_access_counter_: __Cr_atomic_d82f7<bool>,
 }
 
 impl SamplerManager {
@@ -577,7 +580,7 @@ impl SamplerManager {
     pub unsafe fn new() -> Self {
         Self {
             sampler_map_: unordered_map_i32_vector_Sampler_ptr::new(),
-            samplers_access_counter_: __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false),
+            samplers_access_counter_: <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false),
         }
     }
 }

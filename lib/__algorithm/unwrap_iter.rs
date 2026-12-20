@@ -8,7 +8,7 @@
 //
 // From third_party/libc++/src/include/__algorithm/unwrap_iter.h
 
-use crate::lib::__hash_table::{__hash_const_iterator___hash_node_string_void_ptr_ptr, __hash_iterator};
+use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
 use crate::lib::__iterator::move_iterator::move_iterator;
 use crate::lib::__iterator::reverse_iterator::reverse_iterator;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
@@ -19,37 +19,24 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::{pair, pair_span_const_u8_span_const_u8};
 use crate::lib::__vector::vector::{vector_JsType, vector_i32, vector_u16};
 use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::{__Cr_tuple_273e7, __Cr_tuple_39ed7};
-use crate::lib::unordered_map::__hash_map_iterator;
-use crate::lib::unordered_set::unordered_set_string;
+use crate::lib::tuple::__Cr_tuple_39ed7;
 use crate::opaque::SharedFlagTag;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
-#[cfg(feature = "redline")]
-use crate::experimental::redline::base::json_parser::JsonValue;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::core_::builder::Builder_Slot;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::core_::program::Program;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::fast::ast::Statement;
-#[cfg(feature = "shell")]
-use crate::lib::__hash_table::__hash_node_53bb;
-#[cfg(feature = "shell")]
-use crate::src::d8::d8::Counter;
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::TestInfo;
-#[cfg(feature = "testing")]
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 #[cfg(feature = "torque_base")]
-use crate::src::torque::declarable::{ExternMacro, GenericCallable};
+use crate::src::torque::declarable::ExternMacro;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::turboshaft::snapshot_table_unittest::{
     SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData, SnapshotTableTest_KeyData_Test_TestBody_Data,
 };
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::lib::tuple::{__tuple_impl_2842, __tuple_impl_d752};
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 #[cfg(feature = "unittests")]
@@ -61,15 +48,19 @@ use crate::include::cppgc::persistent::BasicPersistent;
 #[cfg(feature = "v8")]
 use crate::include::v8_array_buffer::ArrayBuffer;
 #[cfg(feature = "v8")]
+use crate::include::v8_context::Context;
+#[cfg(feature = "v8")]
 use crate::include::v8_inspector::V8StackTraceId;
 #[cfg(feature = "v8")]
 use crate::include::v8_persistent_handle::Global;
 #[cfg(feature = "v8")]
-use crate::lib::__iterator::insert_iterator::insert_iterator;
+use crate::include::v8_value::Value;
+#[cfg(feature = "v8")]
+use crate::lib::__bit_reference::__bit_iterator;
 #[cfg(feature = "v8")]
 use crate::lib::__utility::pair::pair_span_const_u8_f2cd;
 #[cfg(feature = "v8")]
-use crate::lib::variant::{__Cr_variant_38731, __union_0_0_ElementOfImplCorpusType_i32};
+use crate::lib::__vector::vector_bool::vector_bool;
 #[cfg(feature = "v8")]
 use crate::src::base::strong_alias::StrongAlias;
 #[cfg(feature = "v8")]
@@ -81,25 +72,19 @@ use crate::src::compiler::heap_refs::MapRef;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::index::OpIndex;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::late_load_elimination_reducer::{KeyData, MapMaskAndOr};
+use crate::src::compiler::turboshaft::late_load_elimination_reducer::KeyData;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::operations::VariableData;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::snapshot_table::{
-    NoKeyData, SnapshotTable_SnapshotData, turboshaft_SnapshotTableEntry_13633,
-};
+use crate::src::compiler::turboshaft::snapshot_table::{SnapshotTable_SnapshotData, turboshaft_SnapshotTableEntry_13633};
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::{MaybeRedundantStoresKeyData, StoreObservability};
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::types::Type;
 #[cfg(feature = "v8")]
 use crate::src::execution::microtask_queue::MicrotaskQueue;
 #[cfg(feature = "v8")]
 use crate::src::handles::handles::Handle;
 #[cfg(feature = "v8")]
 use crate::src::heap::memory_pool::{MemoryPool_PooledVirtualMemory, PooledPage};
-#[cfg(feature = "v8")]
-use crate::src::inspector::v8_stack_trace_impl::StackFrame;
 #[cfg(feature = "v8")]
 use crate::src::libplatform::default_foreground_task_runner::DefaultForegroundTaskRunner_Nestability;
 #[cfg(feature = "v8")]
@@ -113,15 +98,9 @@ use crate::src::maglev::turbolev_escape_analysis::ObjectField;
 #[cfg(feature = "v8")]
 use crate::src::objects::backing_store::BackingStore;
 #[cfg(feature = "v8")]
-use crate::src::objects::contexts::{Context, NativeContext};
-#[cfg(feature = "v8")]
 use crate::src::objects::fixed_array::FixedArray;
 #[cfg(feature = "v8")]
 use crate::src::objects::instance_type::InstanceType;
-#[cfg(feature = "v8")]
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
-#[cfg(feature = "v8")]
-use crate::src::wasm::value_type::ValueType;
 #[cfg(feature = "v8")]
 use crate::src::wasm::wasm_code_manager::UnpublishedWasmCode;
 #[cfg(feature = "v8")]
@@ -146,14 +125,12 @@ pub struct __Cr___unwrap_iter_impl_e5975<_Iter> {
     pub _of: std::marker::PhantomData<_Iter>,
 }
 
-#[cfg(feature = "shell")]
-pub type __unwrap_iter_impl_d95f =
-    __Cr___unwrap_iter_impl_e5975<__hash_map_iterator<__hash_iterator<*mut __hash_node_53bb>>>;
+#[cfg(feature = "unittests")]
+pub type __unwrap_iter_impl___bit_iterator_vector_bool_1_0 =
+    __Cr___unwrap_iter_impl_e5975<__bit_iterator<vector_bool, true>>;
 
-#[cfg(feature = "testing")]
-pub type __unwrap_iter_impl_e239 = __Cr___unwrap_iter_impl_e5975<
-    insert_iterator<unordered_set_string, __hash_const_iterator___hash_node_string_void_ptr_ptr>,
->;
+pub type __unwrap_iter_impl_back_insert_iterator_string_0 =
+    __Cr___unwrap_iter_impl_e5975<back_insert_iterator<basic_string<i8>>>;
 
 pub type __unwrap_iter_impl_66d0 =
     __Cr___unwrap_iter_impl_e5975<move_iterator<__wrap_iter<*mut __Cr_unique_ptr_Task_abff1>>>;
@@ -181,8 +158,6 @@ pub type __unwrap_iter_impl_b679 =
 #[cfg(feature = "v8")]
 pub type __unwrap_iter_impl_2b42 =
     __Cr___unwrap_iter_impl_e5975<reverse_iterator<__wrap_iter<*mut pair_span_const_u8_f2cd>>>;
-
-pub type __unwrap_iter_impl_8f30 = __Cr___unwrap_iter_impl_e5975<reverse_iterator<__wrap_iter<*mut string>>>;
 
 #[cfg(feature = "testing")]
 pub type __unwrap_iter_impl_277b = __Cr___unwrap_iter_impl_e5975<reverse_iterator<__wrap_iter<*mut *mut TestInfo>>>;
@@ -243,11 +218,6 @@ pub type __unwrap_iter_impl_const_array_u16_16_ptr_1 = __Cr___unwrap_iter_impl_5
 
 pub type __unwrap_iter_impl_const_pair_i32_i32_ptr_1 = __Cr___unwrap_iter_impl_55043<*const pair<i32, i32>>;
 
-#[cfg(feature = "redline")]
-pub type __unwrap_iter_impl_bd05 = __Cr___unwrap_iter_impl_55043<*const pair<string, JsonValue>>;
-
-pub type __unwrap_iter_impl_const_pair_string_string_ptr_1 = __Cr___unwrap_iter_impl_55043<*const pair<string, string>>;
-
 pub type __unwrap_iter_impl_const_pair_u32_u32_ptr_1 = __Cr___unwrap_iter_impl_55043<*const pair<u32, u32>>;
 
 pub type __unwrap_iter_impl_ae46 = __Cr___unwrap_iter_impl_55043<*const pair<usize, *const i8>>;
@@ -256,24 +226,16 @@ pub type __unwrap_iter_impl_const_string_view_ptr_1 =
     __Cr___unwrap_iter_impl_55043<*const basic_string_view<i8, char_traits_i8>>;
 
 #[cfg(feature = "unittests")]
-pub type __unwrap_iter_impl_edd2 = __Cr___unwrap_iter_impl_55043<
-    *const __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
->;
-
-#[cfg(feature = "unittests")]
 pub type __unwrap_iter_impl_const_SharedFlag_ptr_1 =
     __Cr___unwrap_iter_impl_55043<*const StrongAlias<SharedFlagTag, bool>>;
-
-#[cfg(feature = "v8")]
-pub type __unwrap_iter_impl_const_Tagged_Context_ptr_1 =
-    __Cr___unwrap_iter_impl_55043<*const internal_Tagged_c3d49<Context, Tagged_HeapObject>>;
 
 #[cfg(feature = "v8")]
 pub type __unwrap_iter_impl_3ef4 =
     __Cr___unwrap_iter_impl_55043<*mut BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>>;
 
 #[cfg(feature = "unittests")]
-pub type __unwrap_iter_impl_cdd6 = __Cr___unwrap_iter_impl_55043<__wrap_iter<*const DictionaryEntry<string>>>;
+pub type __unwrap_iter_impl_DictionaryEntry_string_ptr_1 =
+    __Cr___unwrap_iter_impl_55043<*mut DictionaryEntry<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type __unwrap_iter_impl_7104 = __Cr___unwrap_iter_impl_55043<__wrap_iter<*const DictionaryEntry<vector_i32>>>;
@@ -284,16 +246,21 @@ pub type __unwrap_iter_impl_18a7 = __Cr___unwrap_iter_impl_55043<__wrap_iter<*co
 #[cfg(feature = "unittests")]
 pub type __unwrap_iter_impl_ea68 = __Cr___unwrap_iter_impl_55043<__wrap_iter<*const DictionaryEntry<vector_u16>>>;
 
+pub type __unwrap_iter_impl___wrap_iter_const_string_ptr_1 =
+    __Cr___unwrap_iter_impl_55043<__wrap_iter<*const basic_string<i8>>>;
+
 #[cfg(feature = "v8")]
-pub type __unwrap_iter_impl_fccb =
-    __Cr___unwrap_iter_impl_55043<__wrap_iter<*mut shared_ptr<BackingStore, *mut BackingStore>>>;
+pub type __unwrap_iter_impl_fccb = __Cr___unwrap_iter_impl_55043<__wrap_iter<*mut shared_ptr<BackingStore>>>;
+
+pub type __unwrap_iter_impl___wrap_iter_string_ptr_1 =
+    __Cr___unwrap_iter_impl_55043<__wrap_iter<*mut basic_string<i8>>>;
 
 #[cfg(feature = "shell")]
 pub type __unwrap_iter_impl_e07f = __Cr___unwrap_iter_impl_55043<__wrap_iter<*mut Global<ArrayBuffer>>>;
 
 #[cfg(feature = "testing")]
 pub type __unwrap_iter_impl___wrap_iter_Global_Context_ptr_1 =
-    __Cr___unwrap_iter_impl_55043<__wrap_iter<*mut Global<crate::include::v8_context::Context>>>;
+    __Cr___unwrap_iter_impl_55043<__wrap_iter<*mut Global<Context>>>;
 
 #[cfg(feature = "unittests")]
 pub type __unwrap_iter_impl_1ba9 = __Cr___unwrap_iter_impl_55043<__wrap_iter<*mut Handle<FixedArray>>>;
@@ -347,17 +314,6 @@ pub type __unwrap_iter_impl_15d1 = __Cr___unwrap_iter_impl_55043<*mut *mut pair<
 pub type __unwrap_iter_impl_pair_Slot_Statement_ptr_ptr_1 =
     __Cr___unwrap_iter_impl_55043<*mut pair<Builder_Slot, *mut Statement>>;
 
-#[cfg(feature = "redline")]
-pub type __unwrap_iter_impl_pair_string_JsonValue_ptr_1 = __Cr___unwrap_iter_impl_55043<*mut pair<string, JsonValue>>;
-
-pub type __unwrap_iter_impl_pair_string_string_ptr_1 = __Cr___unwrap_iter_impl_55043<*mut pair<string, string>>;
-
-pub type __unwrap_iter_impl_pair_string_usize_ptr_1 = __Cr___unwrap_iter_impl_55043<*mut pair<string, usize>>;
-
-#[cfg(feature = "shell")]
-pub type __unwrap_iter_impl_pair_string_Counter_ptr_ptr_1 =
-    __Cr___unwrap_iter_impl_55043<*mut pair<string, *mut Counter>>;
-
 pub type __unwrap_iter_impl_pair_vector_i32_vector_i32_ptr_1 =
     __Cr___unwrap_iter_impl_55043<*mut pair<vector_i32, vector_i32>>;
 
@@ -375,9 +331,6 @@ pub type __unwrap_iter_impl_pair_usize_usize_ptr_ptr_1 = __Cr___unwrap_iter_impl
 pub type __unwrap_iter_impl_pair_InstanceType_MapRef_ptr_1 =
     __Cr___unwrap_iter_impl_55043<*mut pair<InstanceType, MapRef>>;
 
-#[cfg(feature = "torque_base")]
-pub type __unwrap_iter_impl_17c2 = __Cr___unwrap_iter_impl_55043<*mut pair<*mut GenericCallable, string>>;
-
 #[cfg(feature = "testing")]
 pub type __unwrap_iter_impl_pair_WasmValue_WasmValue_ptr_1 =
     __Cr___unwrap_iter_impl_55043<*mut pair<WasmValue, WasmValue>>;
@@ -393,21 +346,14 @@ pub type __unwrap_iter_impl_5f66 =
 #[cfg(feature = "redline")]
 pub type __unwrap_iter_impl_ProgramPtr_ptr_1 = __Cr___unwrap_iter_impl_55043<*mut shared_ptr<Program, *const Program>>;
 
-#[cfg(feature = "shell")]
-pub type __unwrap_iter_impl_shared_ptr_BackingStore_ptr_1 = __Cr___unwrap_iter_impl_55043<
-    *mut shared_ptr<crate::include::v8_array_buffer::BackingStore, *mut crate::include::v8_array_buffer::BackingStore>,
->;
-
 #[cfg(feature = "v8")]
-pub type __unwrap_iter_impl_shared_ptr_StackFrame_ptr_1 =
-    __Cr___unwrap_iter_impl_55043<*mut shared_ptr<StackFrame, *mut StackFrame>>;
+pub type __unwrap_iter_impl_shared_ptr_Global_Value_ptr_1 =
+    __Cr___unwrap_iter_impl_55043<*mut shared_ptr<Global<Value>>>;
 
 pub type __unwrap_iter_impl_string_view_ptr_1 =
     __Cr___unwrap_iter_impl_55043<*mut basic_string_view<i8, char_traits_i8>>;
 
-#[cfg(feature = "unittests")]
-pub type __unwrap_iter_impl_c449 =
-    __Cr___unwrap_iter_impl_55043<*mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>>;
+pub type __unwrap_iter_impl_tuple_string_ptr_1 = __Cr___unwrap_iter_impl_55043<*mut __Cr_tuple_39ed7<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type __unwrap_iter_impl_tuple_tuple_CopyableAny_ptr_1 =
@@ -416,55 +362,17 @@ pub type __unwrap_iter_impl_tuple_tuple_CopyableAny_ptr_1 =
 pub type __unwrap_iter_impl_2c2c = __Cr___unwrap_iter_impl_55043<*mut __Cr_tuple_39ed7<__Cr_tuple_39ed7<usize>>>;
 
 #[cfg(feature = "unittests")]
-pub type __unwrap_iter_impl_6b40 =
-    __Cr___unwrap_iter_impl_55043<*mut __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>>;
-
-#[cfg(feature = "unittests")]
-pub type __unwrap_iter_impl_db64 = __Cr___unwrap_iter_impl_55043<
-    *mut __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
->;
-
-#[cfg(feature = "unittests")]
-pub type __unwrap_iter_impl_Matcher_Node_ptr_ptr_1 = __Cr___unwrap_iter_impl_55043<
-    *mut Matcher<*mut crate::src::compiler::node::Node, *mut crate::src::compiler::node::Node>,
->;
-
-#[cfg(feature = "unittests")]
 pub type __unwrap_iter_impl_SharedFlag_ptr_1 = __Cr___unwrap_iter_impl_55043<*mut StrongAlias<SharedFlagTag, bool>>;
-
-#[cfg(feature = "v8")]
-pub type __unwrap_iter_impl_Tagged_Context_ptr_1 =
-    __Cr___unwrap_iter_impl_55043<*mut internal_Tagged_c3d49<Context, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type __unwrap_iter_impl_Tagged_NativeContext_ptr_1 =
-    __Cr___unwrap_iter_impl_55043<*mut internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>>;
 
 #[cfg(feature = "unittests")]
 pub type __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_75536 = __Cr___unwrap_iter_impl_55043<
     *mut *mut SnapshotTable_SnapshotData<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
 >;
 
-#[cfg(feature = "v8")]
-pub type __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_50ad9 =
-    __Cr___unwrap_iter_impl_55043<*mut *mut SnapshotTable_SnapshotData<bool, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_ec3e0 =
-    __Cr___unwrap_iter_impl_55043<*mut *mut SnapshotTable_SnapshotData<*const ValueNode, NoKeyData>>;
-
 #[cfg(feature = "unittests")]
 pub type __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_07b3b = __Cr___unwrap_iter_impl_55043<
     *mut *mut SnapshotTable_SnapshotData<i32, SnapshotTableTest_KeyData_Test_TestBody_Data>,
 >;
-
-#[cfg(feature = "unittests")]
-pub type __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_b8e1a =
-    __Cr___unwrap_iter_impl_55043<*mut *mut SnapshotTable_SnapshotData<i32, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_dbea7 =
-    __Cr___unwrap_iter_impl_55043<*mut *mut SnapshotTable_SnapshotData<MapMaskAndOr, NoKeyData>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_1eaed =
@@ -488,20 +396,8 @@ pub type __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_5a67d = __Cr___unwrap_it
 >;
 
 #[cfg(feature = "v8")]
-pub type __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_bc1c9 =
-    __Cr___unwrap_iter_impl_55043<*mut *mut SnapshotTable_SnapshotData<Type, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_7db84 =
-    __Cr___unwrap_iter_impl_55043<*mut *mut SnapshotTable_SnapshotData<*mut ValueNode, NoKeyData>>;
-
-#[cfg(feature = "v8")]
 pub type __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_78915 =
     __Cr___unwrap_iter_impl_55043<*mut *mut SnapshotTable_SnapshotData<*mut ValueNode, ObjectField>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr___unwrap_iter_impl_SnapshotData_ptr_ptr_1_db897 =
-    __Cr___unwrap_iter_impl_55043<*mut *mut SnapshotTable_SnapshotData<ValueType, NoKeyData>>;
 
 #[cfg(feature = "unittests")]
 pub type __unwrap_iter_impl_158b = __Cr___unwrap_iter_impl_55043<

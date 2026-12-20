@@ -6,7 +6,7 @@
 
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 impl UnsafeJsonEmitter {
     pub unsafe fn object_start(this: *mut Self) -> *mut Self {
@@ -20,7 +20,7 @@ impl UnsafeJsonEmitter {
         this
     }
 
-    pub unsafe fn ToString(ret: *mut string, this: *mut Self) {
+    pub unsafe fn ToString(ret: *mut basic_string<i8>, this: *mut Self) {
         stringstream::str__const(ret, &raw const (*this).out_);
     }
 

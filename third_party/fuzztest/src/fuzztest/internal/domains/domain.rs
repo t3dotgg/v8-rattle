@@ -28,11 +28,11 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_CopyableAny_0};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::{__Cr_vector_Value_e452e, vector_FuzzBinopOp, vector_JsType, vector_Module, vector_u16};
+use crate::lib::__vector::vector::{vector_FuzzBinopOp, vector_JsType, vector_Module, vector_u16};
 use crate::lib::json::value::Value;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
-use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef;
+use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::absl_FunctionRef_fn_60d35;
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_format::FormatRawSink;
 use crate::lib::tuple::{
@@ -56,7 +56,7 @@ use crate::test_::unittests::copies::lib::__memory::unique_ptr::{
 use crate::test_::unittests::wasm::simd_cross_compiler_determinism_fuzztest::{FuzzBinopOp, FuzzExtMulPairwiseTree};
 use crate::test_::unittests::wasm::type_canonicalization_fuzztest::Module;
 use crate::third_party::abseil_cpp::absl::status::status::Status;
-use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr_CopyableAny;
+use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr;
 use crate::third_party::fuzztest::src::fuzztest::domain_core::{
     DomainBuilder_IndirectDomain_Value, DomainBuilder_OwningDomain_Value,
 };
@@ -81,11 +81,11 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base:
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{
     DomainModel, DomainModel_007d, DomainModel_114c, DomainModel_6ad8, DomainModel_898a,
     DomainModel_ElementOfImpl_Value, DomainModel_FilterImpl_Flags, DomainModel_b4be, DomainModel_f683,
-    TypedDomainConcept, TypedDomainConcept_Flags, TypedDomainConcept_vtable, UntypedDomainConcept,
+    TypedDomainConcept, TypedDomainConcept_tuple_string, TypedDomainConcept_vtable, UntypedDomainConcept,
     UntypedDomainConcept_vtable,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImpl;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl::FilterImpl_Flags;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl::FilterImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::map_impl::{
     MapImpl_Lambda_1679, MapImpl_Lambda_8872, MapImpl_Lambda_ArbitraryImpl_bool, MapImpl_Lambda_ArbitraryImpl_f64,
     MapImpl_Lambda_ArbitraryImpl_string, ReversibleMapImpl_Lambda_Lambda_6b8c,
@@ -130,7 +130,7 @@ impl GenericPrinter {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         ((**((*this).domain as *const *const UntypedDomainConcept_vtable)).UntypedPrintFormattedAggregateValue)(
             (*this).domain,
@@ -218,7 +218,7 @@ impl<T: Copy> Domain<T> {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<Self>,
@@ -302,14 +302,7 @@ impl<T: Copy> Domain<T> {
         corpus_value: *const CopyableAny,
     ) -> T {
         let this_1 = (*this).inner_.op_arrow() as *const TypedDomainConcept<T>;
-        ((**(this_1
-            as *const *const TypedDomainConcept_vtable<
-                T,
-                __Cr_unique_ptr_3dab3<TypedDomainConcept<T>, __Cr_default_delete_b7b17<TypedDomainConcept<T>>>,
-                unsafe fn(*mut TypedDomainConcept<T>, BitGenRef) -> T,
-                unsafe fn(*const TypedDomainConcept<T>, *const CopyableAny) -> T,
-            >))
-            .TypedGetValue)(this_1, corpus_value)
+        ((**(this_1 as *const *const TypedDomainConcept_vtable<T>)).TypedGetValue)(this_1, corpus_value)
     }
 
     /// Turns `user_value` back to a corpus value **without validation**.
@@ -523,14 +516,16 @@ impl rt::Destroy for Domain<tuple_string_Flags_vector_u16> {
     }
 }
 
-impl rt::Destroy for Domain<__Cr_tuple_39ed7<string>> {
+pub type Domain_tuple_string = Domain<__Cr_tuple_39ed7<basic_string<i8>>>;
+
+impl rt::Destroy for Domain_tuple_string {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain<__Cr_tuple_39ed7<string>>) {
-        Domain::<__Cr_tuple_39ed7<string>>::dtor::<
-            unsafe fn(*mut __Cr_tuple_39ed7<string>, *mut TypedDomainConcept<__Cr_tuple_39ed7<string>>, BitGenRef),
+    unsafe fn destroy(this: *mut Domain_tuple_string) {
+        Domain_tuple_string::dtor::<
+            unsafe fn(*mut __Cr_tuple_39ed7<basic_string<i8>>, *mut TypedDomainConcept_tuple_string, BitGenRef),
             unsafe fn(
-                *mut __Cr_tuple_39ed7<string>,
-                *const TypedDomainConcept<__Cr_tuple_39ed7<string>>,
+                *mut __Cr_tuple_39ed7<basic_string<i8>>,
+                *const TypedDomainConcept_tuple_string,
                 *const CopyableAny,
             ),
         >(this)
@@ -682,14 +677,12 @@ impl rt::Destroy for Domain<vector_FuzzBinopOp> {
     }
 }
 
-pub type Domain_Flags = Domain<Flags<i32, i32>>;
-
-impl rt::Destroy for Domain_Flags {
+impl rt::Destroy for Domain<Flags<i32>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Domain_Flags) {
-        Domain_Flags::dtor::<
-            unsafe fn(*mut TypedDomainConcept_Flags, BitGenRef) -> Flags<i32, i32>,
-            unsafe fn(*const TypedDomainConcept_Flags, *const CopyableAny) -> Flags<i32, i32>,
+    unsafe fn destroy(this: *mut Domain<Flags<i32>>) {
+        Domain::<Flags<i32>>::dtor::<
+            unsafe fn(*mut TypedDomainConcept<Flags<i32>>, BitGenRef) -> Flags<i32>,
+            unsafe fn(*const TypedDomainConcept<Flags<i32>>, *const CopyableAny) -> Flags<i32>,
         >(this)
     }
 }
@@ -787,9 +780,7 @@ impl Domain<Value> {
             inner_: {
                 unique_ptr_TypedDomainConcept_Value::__Cr_new_T_192_5224d::<DomainModel_ElementOfImpl_Value>(
                     &mut rt::scoped(make_unique_T_712::<DomainModel_ElementOfImpl_Value>(
-                        DomainModel_ElementOfImpl_Value::new(
-                            inner as *mut ElementOfImpl<Value, __Cr_vector_Value_e452e>,
-                        ),
+                        DomainModel_ElementOfImpl_Value::new(inner as *mut ElementOfImpl<Value>),
                     ))
                     .0,
                 )
@@ -1248,7 +1239,7 @@ impl Domain<tuple_string_Flags_vector_u16> {
     }
 }
 
-impl Domain<__Cr_tuple_39ed7<string>> {
+impl Domain_tuple_string {
     #[inline]
     pub unsafe fn new_a3ca(inner: *mut DomainBase_7be0) -> Self {
         Self {
@@ -1768,13 +1759,13 @@ impl Domain<vector_FuzzBinopOp> {
     }
 }
 
-impl Domain_Flags {
+impl Domain<Flags<i32>> {
     #[inline]
     pub unsafe fn new_FilterImpl_Flags_CopyableAny(inner: *mut DomainBase_FilterImpl_Flags_f0f9) -> Self {
         Self {
             inner_: {
                 unique_ptr_TypedDomainConcept_Flags::__Cr_new_T_192_5224d::<DomainModel_FilterImpl_Flags>(
-                    &mut rt::scoped(make_unique_DomainModel_FilterImpl_Flags_0(inner as *mut FilterImpl_Flags)).0,
+                    &mut rt::scoped(make_unique_DomainModel_FilterImpl_Flags_0(inner as *mut FilterImpl<Flags<i32>>)).0,
                 )
             },
             _of: std::marker::PhantomData,
@@ -1835,7 +1826,7 @@ impl Domain<Float32> {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_Domain_Float32(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<Domain<Float32>>,
@@ -1977,7 +1968,7 @@ impl Domain<Simd128> {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_Domain_Simd128(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<Domain<Simd128>>,
@@ -2118,7 +2109,7 @@ impl Domain<FuzzBinopOp> {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_Domain_FuzzBinopOp(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<Domain<FuzzBinopOp>>,
@@ -2296,7 +2287,7 @@ impl Domain<Module> {
 
     #[inline]
     pub unsafe fn InitWithTraversalCtx_InitTraversalContext_Domain_Module(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<Domain<Module>>,
@@ -2501,12 +2492,8 @@ impl UntypedDomain {
     }
 
     #[inline]
-    pub unsafe fn new_tuple_string(domain: *const Domain<__Cr_tuple_39ed7<string>>) -> Self {
-        Self {
-            inner_: TypedDomainConcept::<__Cr_tuple_39ed7<string>>::internal_UntypedClone_const_b8fd5(
-                (*domain).inner_.op_arrow(),
-            ),
-        }
+    pub unsafe fn new_tuple_string(domain: *const Domain_tuple_string) -> Self {
+        Self { inner_: TypedDomainConcept_tuple_string::internal_UntypedClone_const_b8fd5((*domain).inner_.op_arrow()) }
     }
 
     #[inline]

@@ -11,7 +11,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_5ad5, unique_ptr_7142, unique_ptr_9f6c, unique_ptr_c865, unique_ptr_e10f, unique_ptr_e4d8,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::{CmpEQImpl_i32_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_a67a9};
 use crate::src::base::threaded_list::{
@@ -402,11 +402,11 @@ pub static ThreadedListTest_Add_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_ThreadedListTest_Add_Test_test_info_() {
     *ThreadedListTest_Add_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7142);
-        string::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Add".as_ptr(),
@@ -416,7 +416,7 @@ pub unsafe fn start_ThreadedListTest_Add_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -562,11 +562,11 @@ pub static ThreadedListTest_AddFront_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_ThreadedListTest_AddFront_Test_test_info_() {
     *ThreadedListTest_AddFront_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5ad5);
-        string::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AddFront".as_ptr(),
@@ -576,7 +576,7 @@ pub unsafe fn start_ThreadedListTest_AddFront_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -695,11 +695,11 @@ pub static ThreadedListTest_DropHead_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_ThreadedListTest_DropHead_Test_test_info_() {
     *ThreadedListTest_DropHead_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9f6c);
-        string::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DropHead".as_ptr(),
@@ -709,7 +709,7 @@ pub unsafe fn start_ThreadedListTest_DropHead_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -849,11 +849,11 @@ pub static ThreadedListTest_Append_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_ThreadedListTest_Append_Test_test_info_() {
     *ThreadedListTest_Append_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e4d8);
-        string::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Append".as_ptr(),
@@ -863,7 +863,7 @@ pub unsafe fn start_ThreadedListTest_Append_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -993,11 +993,11 @@ pub static ThreadedListTest_AppendOutOfScope_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_ThreadedListTest_AppendOutOfScope_Test_test_info_() {
     *ThreadedListTest_AppendOutOfScope_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_a757_ca757);
-            string::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"AppendOutOfScope".as_ptr(),
@@ -1007,7 +1007,7 @@ pub unsafe fn start_ThreadedListTest_AppendOutOfScope_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1145,11 +1145,11 @@ pub static ThreadedListTest_Prepend_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_ThreadedListTest_Prepend_Test_test_info_() {
     *ThreadedListTest_Prepend_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c865);
-        string::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Prepend".as_ptr(),
@@ -1159,7 +1159,7 @@ pub unsafe fn start_ThreadedListTest_Prepend_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1267,11 +1267,11 @@ pub static ThreadedListTest_Clear_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_ThreadedListTest_Clear_Test_test_info_() {
     *ThreadedListTest_Clear_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5e8d_95e8d);
-        string::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Clear".as_ptr(),
@@ -1281,7 +1281,7 @@ pub unsafe fn start_ThreadedListTest_Clear_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1420,11 +1420,11 @@ pub static ThreadedListTest_MoveAssign_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_ThreadedListTest_MoveAssign_Test_test_info_() {
     *ThreadedListTest_MoveAssign_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_0924_90924);
-        string::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MoveAssign".as_ptr(),
@@ -1434,7 +1434,7 @@ pub unsafe fn start_ThreadedListTest_MoveAssign_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1573,11 +1573,11 @@ pub static ThreadedListTest_MoveCtor_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_ThreadedListTest_MoveCtor_Test_test_info_() {
     *ThreadedListTest_MoveCtor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_22c7_a713317dbf1322c7);
-        string::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MoveCtor".as_ptr(),
@@ -1587,7 +1587,7 @@ pub unsafe fn start_ThreadedListTest_MoveCtor_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1802,11 +1802,11 @@ pub static ThreadedListTest_Remove_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_ThreadedListTest_Remove_Test_test_info_() {
     *ThreadedListTest_Remove_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_26d7);
-        string::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Remove".as_ptr(),
@@ -1816,7 +1816,7 @@ pub unsafe fn start_ThreadedListTest_Remove_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1969,11 +1969,11 @@ pub static ThreadedListTest_Rewind_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_ThreadedListTest_Rewind_Test_test_info_() {
     *ThreadedListTest_Rewind_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e10f);
-        string::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Rewind".as_ptr(),
@@ -1983,7 +1983,7 @@ pub unsafe fn start_ThreadedListTest_Rewind_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2091,11 +2091,11 @@ pub static ThreadedListTest_IterComp_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_ThreadedListTest_IterComp_Test_test_info_() {
     *ThreadedListTest_IterComp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3da9);
-        string::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IterComp".as_ptr(),
@@ -2105,7 +2105,7 @@ pub unsafe fn start_ThreadedListTest_IterComp_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2213,11 +2213,11 @@ pub static ThreadedListTest_ConstIterComp_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_ThreadedListTest_ConstIterComp_Test_test_info_() {
     *ThreadedListTest_ConstIterComp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3450);
-        string::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstIterComp".as_ptr(),
@@ -2227,7 +2227,7 @@ pub unsafe fn start_ThreadedListTest_ConstIterComp_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2466,7 +2466,7 @@ impl ThreadedListTest_RemoveAt_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -2479,7 +2479,7 @@ impl ThreadedListTest_RemoveAt_Test {
                             _of: std::marker::PhantomData,
                         },
                         330,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2580,7 +2580,7 @@ impl ThreadedListTest_RemoveAt_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_26, Message);
-                    rt::temp!(t_29, string);
+                    rt::temp!(t_29, basic_string<i8>);
                     rt::temp!(t_28, AssertHelper);
                     Message::ctor(t_26.p());
                     let a_27 = t_26.live() as *const Message;
@@ -2593,7 +2593,7 @@ impl ThreadedListTest_RemoveAt_Test {
                             _of: std::marker::PhantomData,
                         },
                         339,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_29.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2748,7 +2748,7 @@ impl ThreadedListTest_RemoveAt_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_42, Message);
-                    rt::temp!(t_45, string);
+                    rt::temp!(t_45, basic_string<i8>);
                     rt::temp!(t_44, AssertHelper);
                     Message::ctor(t_42.p());
                     let a_43 = t_42.live() as *const Message;
@@ -2761,7 +2761,7 @@ impl ThreadedListTest_RemoveAt_Test {
                             _of: std::marker::PhantomData,
                         },
                         350,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_45.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2848,11 +2848,11 @@ pub static ThreadedListTest_RemoveAt_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_ThreadedListTest_RemoveAt_Test_test_info_() {
     *ThreadedListTest_RemoveAt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_47ab);
-        string::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RemoveAt".as_ptr(),
@@ -2862,7 +2862,7 @@ pub unsafe fn start_ThreadedListTest_RemoveAt_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/threaded-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

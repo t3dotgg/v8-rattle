@@ -8,8 +8,8 @@ use crate::src::ast::ast::{
     ArrayLiteral, Assignment, AstNode, AstVisitor, AutoAccessorGetterBody, AutoAccessorInfo, AutoAccessorSetterBody,
     Await, BinaryOperation, Block, BreakStatement, Call, CallBase, CallNew, CallRuntime, CaseClause, ClassLiteral,
     ClassLiteralProperty, ClassLiteralStaticElement, CompareOperation, CompoundAssignment, Conditional,
-    ConditionalChain, ContinueStatement, CountOperation, DebuggerStatement, DoWhileStatement, EmptyParentheses,
-    Expression, ExpressionStatement, ForEachStatement, ForInStatement, ForOfStatement, ForStatement,
+    ConditionalChain, ContinueStatement, CountOperation, DebuggerStatement, Declaration, DoWhileStatement,
+    EmptyParentheses, Expression, ExpressionStatement, ForEachStatement, ForInStatement, ForOfStatement, ForStatement,
     FunctionDeclaration, FunctionLiteral, GetTemplateObject, IfStatement, ImportCallExpression,
     InitializeClassMembersStatement, InitializeClassStaticElementsStatement, Literal, NaryOperation,
     NativeFunctionLiteral, ObjectLiteral, ObjectLiteralProperty, OptionalChain, Property, RegExpLiteral,
@@ -22,9 +22,7 @@ use crate::src::ast::ast_function_literal_id_reindexer::AstFunctionLiteralIdRein
 use crate::src::ast::scopes::{DeclarationScope, Scope};
 use crate::src::ast::source_range_ast_visitor::SourceRangeAstVisitor;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::threaded_list::{
-    ThreadedListBase_Declaration_EmptyBase, ThreadedListBase_Declaration_EmptyBase_Iterator_,
-};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::utils::utils::GetCurrentStackPosition;
 use crate::src::zone::zone_list::ZoneList;
 
@@ -515,12 +513,12 @@ impl AstTraversalVisitor<SourceRangeAstVisitor> {
     /// Iteration left-to-right.
     pub unsafe fn internal_VisitDeclarations_ThreadedListBase_Declaration_EmptyBase_ptr_8257e(
         this: *mut Self,
-        decls: *mut ThreadedListBase_Declaration_EmptyBase,
+        decls: *mut ThreadedListBase<Declaration>,
     ) {
-        let mut begin_1 = ThreadedListBase_Declaration_EmptyBase::base_begin_1acd5(decls);
-        let end_1 = ThreadedListBase_Declaration_EmptyBase::end(decls);
+        let mut begin_1 = <ThreadedListBase<Declaration>>::base_begin_1acd5(decls);
+        let end_1 = <ThreadedListBase<Declaration>>::end(decls);
         while !begin_1.op_eq(end_1) {
-            let decl = *ThreadedListBase_Declaration_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            let decl = *<ThreadedListBase_Iterator_<Declaration>>::op_deref(&raw mut begin_1);
             Self::internal_Visit_AstNode_ptr_18ed1(
                 AstVisitor::<SourceRangeAstVisitor>::impl_(this as *mut AstVisitor<SourceRangeAstVisitor>) as *mut Self,
                 decl as *mut AstNode,
@@ -528,7 +526,7 @@ impl AstTraversalVisitor<SourceRangeAstVisitor> {
             if Self::HasStackOverflow(this) {
                 return;
             }
-            ThreadedListBase_Declaration_EmptyBase_Iterator_::base_op_inc_7d594(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Declaration>>::base_op_inc_7d594(&raw mut begin_1);
         }
     }
 
@@ -2456,12 +2454,12 @@ impl AstTraversalVisitor<AstFunctionLiteralIdReindexer> {
 
     pub unsafe fn internal_VisitDeclarations_ThreadedListBase_Declaration_EmptyBase_ptr_fe1b7(
         this: *mut Self,
-        decls: *mut ThreadedListBase_Declaration_EmptyBase,
+        decls: *mut ThreadedListBase<Declaration>,
     ) {
-        let mut begin_1 = ThreadedListBase_Declaration_EmptyBase::base_begin_1acd5(decls);
-        let end_1 = ThreadedListBase_Declaration_EmptyBase::end(decls);
+        let mut begin_1 = <ThreadedListBase<Declaration>>::base_begin_1acd5(decls);
+        let end_1 = <ThreadedListBase<Declaration>>::end(decls);
         while !begin_1.op_eq(end_1) {
-            let decl = *ThreadedListBase_Declaration_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            let decl = *<ThreadedListBase_Iterator_<Declaration>>::op_deref(&raw mut begin_1);
             Self::internal_Visit_AstNode_ptr_3db46(
                 AstVisitor::<AstFunctionLiteralIdReindexer>::impl_(
                     this as *mut AstVisitor<AstFunctionLiteralIdReindexer>,
@@ -2471,7 +2469,7 @@ impl AstTraversalVisitor<AstFunctionLiteralIdReindexer> {
             if Self::HasStackOverflow(this) {
                 return;
             }
-            ThreadedListBase_Declaration_EmptyBase_Iterator_::base_op_inc_7d594(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Declaration>>::base_op_inc_7d594(&raw mut begin_1);
         }
     }
 

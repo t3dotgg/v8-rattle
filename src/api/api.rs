@@ -164,7 +164,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::optional::{
     __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_EmbedderStackStateScope_0,
     __optional_move_base_ScriptDetails_1, __optional_move_base_ScriptOrigin_1, __optional_storage_base_ErrorInfo,
-    __optional_storage_base_ScriptOrigin, optional_Tagged_NativeContext,
+    __optional_storage_base_ScriptOrigin,
 };
 use crate::lib::__ostream::basic_ostream::{op_shl, op_shl_i8_ptr_ref, op_shl_u32_ref};
 use crate::lib::__string::char_traits::{char_traits_i8, char_traits_u16};
@@ -176,9 +176,9 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::array::array_pair_Builtin_JSEntryStub_ptr_3;
 use crate::lib::deque::__Cr_deque_04573;
-use crate::lib::span::{__Cr_span_af3c9, span_MaybeLocal_Value, span_const_Local_String_, span_const_string_view};
+use crate::lib::span::{__Cr_span_af3c9, span_const_Local_String_, span_const_string_view};
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::{strchr_i8_ptr_i32_64851, string};
+use crate::lib::string::{basic_string, strchr_i8_ptr_i32_64851};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::unordered_set::unordered_set_Tagged_Object_Hasher;
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
@@ -348,7 +348,7 @@ use crate::src::objects::elements_kind::{
 use crate::src::objects::embedder_data_array::{EmbedderDataArray, kEmbedderDataArrayMaxLength};
 use crate::src::objects::embedder_data_slot::EmbedderDataSlot;
 use crate::src::objects::fixed_array::{
-    ArrayList, FixedArray, TaggedArrayBase_ArrayList_Object_HeapObject, TaggedArrayBase_FixedArray_Object, kDefaultMode,
+    ArrayList, FixedArray, TaggedArrayBase, TaggedArrayBase_ArrayList_Object_HeapObject, kDefaultMode,
 };
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
@@ -419,15 +419,10 @@ use crate::src::objects::property_details::{
     ABSENT, DONT_ENUM, FROZEN, NONE, PropertyAttributes, PropertyDetails, SEALED, property_cell_type,
 };
 use crate::src::objects::prototype::PrototypeIterator;
-use crate::src::objects::scope_info::{
-    ScopeInfo, ScopeInfo_LocalNamesRange_Tagged_ScopeInfo, ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_, op_ne,
-};
+use crate::src::objects::scope_info::{ScopeInfo, ScopeInfo_LocalNamesRange, ScopeInfo_LocalNamesRange_Iterator_, op_ne};
 use crate::src::objects::script::{Script, Script_PositionInfo, script_offset_flag, script_type};
 use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionInfo};
-use crate::src::objects::slots::{
-    ExternalPointerSlot, SlotBase_CompressedMaybeObjectSlot_u32_4, SlotBase_CompressedObjectSlot_u32_4,
-    TrustedPointerSlot, internal_kSlotDataSize_4d82c,
-};
+use crate::src::objects::slots::{ExternalPointerSlot, SlotBase, TrustedPointerSlot, internal_kSlotDataSize_4d82c};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::source_text_module::{SourceTextModule, SourceTextModuleInfo};
 use crate::src::objects::string::{
@@ -1890,7 +1885,12 @@ impl CallDepthScope<false> {
         ThreadLocalTop::IncrementCallDepth_0_CallDepthScope_0(Isolate::thread_local_top((*this).isolate_), this);
         let env = Utils::OpenDirectHandle_Context_ptr(Local::<Context>::op_deref(&raw const context), false)
             .internal_op_deref_const_6bcd5();
-        Isolate::set_context(isolate, internal_Tagged_c3d49::<crate::src::objects::contexts::Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(env));
+        Isolate::set_context(
+            isolate,
+            <internal_Tagged_c3d49<crate::src::objects::contexts::Context>>::internal_new_T_768_2b277::<NativeContext>(
+                env,
+            ),
+        );
     }
 
     #[inline]
@@ -1934,7 +1934,12 @@ impl CallDepthScope<true> {
         ThreadLocalTop::IncrementCallDepth_1_CallDepthScope_1(Isolate::thread_local_top((*this).isolate_), this);
         let env = Utils::OpenDirectHandle_Context_ptr(Local::<Context>::op_deref(&raw const context), false)
             .internal_op_deref_const_6bcd5();
-        Isolate::set_context(isolate, internal_Tagged_c3d49::<crate::src::objects::contexts::Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(env));
+        Isolate::set_context(
+            isolate,
+            <internal_Tagged_c3d49<crate::src::objects::contexts::Context>>::internal_new_T_768_2b277::<NativeContext>(
+                env,
+            ),
+        );
         Isolate::FireBeforeCallEnteredCallback((*this).isolate_);
     }
 
@@ -2550,12 +2555,12 @@ impl PrepareForDebugInterfaceExecutionScope {
 pub unsafe fn CopySmiElementsToTypedBuffer_f64(
     dst: *mut f64,
     length: u32,
-    elements: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    elements: internal_Tagged_c3d49<FixedArray>,
 ) {
     for i in 0..length {
         let value = Object::NumberValue(Cast_Smi_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -2569,12 +2574,12 @@ pub unsafe fn CopySmiElementsToTypedBuffer_f64(
 pub unsafe fn CopySmiElementsToTypedBuffer_f32(
     dst: *mut f32,
     length: u32,
-    elements: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    elements: internal_Tagged_c3d49<FixedArray>,
 ) {
     for i in 0..length {
         let value = Object::NumberValue(Cast_Smi_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -2588,12 +2593,12 @@ pub unsafe fn CopySmiElementsToTypedBuffer_f32(
 pub unsafe fn CopySmiElementsToTypedBuffer_i32(
     dst: *mut i32,
     length: u32,
-    elements: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    elements: internal_Tagged_c3d49<FixedArray>,
 ) {
     for i in 0..length {
         let value = Object::NumberValue(Cast_Smi_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -2607,12 +2612,12 @@ pub unsafe fn CopySmiElementsToTypedBuffer_i32(
 pub unsafe fn CopySmiElementsToTypedBuffer_u32(
     dst: *mut u32,
     length: u32,
-    elements: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    elements: internal_Tagged_c3d49<FixedArray>,
 ) {
     for i in 0..length {
         let value = Object::NumberValue(Cast_Smi_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -2626,7 +2631,7 @@ pub unsafe fn CopySmiElementsToTypedBuffer_u32(
 pub unsafe fn CopyDoubleElementsToTypedBuffer_f64(
     dst: *mut f64,
     length: u32,
-    elements: internal_Tagged_c3d49<FixedDoubleArray, Tagged_HeapObject>,
+    elements: internal_Tagged_c3d49<FixedDoubleArray>,
 ) {
     for i in 0..length {
         let value = FixedDoubleArray::get_scalar(elements.op_arrow(), i);
@@ -2639,7 +2644,7 @@ pub unsafe fn CopyDoubleElementsToTypedBuffer_f64(
 pub unsafe fn CopyDoubleElementsToTypedBuffer_f32(
     dst: *mut f32,
     length: u32,
-    elements: internal_Tagged_c3d49<FixedDoubleArray, Tagged_HeapObject>,
+    elements: internal_Tagged_c3d49<FixedDoubleArray>,
 ) {
     for i in 0..length {
         let value = FixedDoubleArray::get_scalar(elements.op_arrow(), i);
@@ -2652,7 +2657,7 @@ pub unsafe fn CopyDoubleElementsToTypedBuffer_f32(
 pub unsafe fn CopyDoubleElementsToTypedBuffer_i32(
     dst: *mut i32,
     length: u32,
-    elements: internal_Tagged_c3d49<FixedDoubleArray, Tagged_HeapObject>,
+    elements: internal_Tagged_c3d49<FixedDoubleArray>,
 ) {
     for i in 0..length {
         let value = FixedDoubleArray::get_scalar(elements.op_arrow(), i);
@@ -2665,7 +2670,7 @@ pub unsafe fn CopyDoubleElementsToTypedBuffer_i32(
 pub unsafe fn CopyDoubleElementsToTypedBuffer_u32(
     dst: *mut u32,
     length: u32,
-    elements: internal_Tagged_c3d49<FixedDoubleArray, Tagged_HeapObject>,
+    elements: internal_Tagged_c3d49<FixedDoubleArray>,
 ) {
     for i in 0..length {
         let value = FixedDoubleArray::get_scalar(elements.op_arrow(), i);
@@ -3821,7 +3826,12 @@ impl Context {
         let impl_ = Isolate::handle_scope_implementer(i_isolate);
         HandleScopeImplementer::EnterContext(impl_, env);
         HandleScopeImplementer::SaveContext(impl_, Isolate::context(i_isolate));
-        Isolate::set_context(i_isolate, internal_Tagged_c3d49::<crate::src::objects::contexts::Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(env));
+        Isolate::set_context(
+            i_isolate,
+            <internal_Tagged_c3d49<crate::src::objects::contexts::Context>>::internal_new_T_768_2b277::<NativeContext>(
+                env,
+            ),
+        );
     }
 
     /// *
@@ -4632,9 +4642,9 @@ impl FunctionTemplate {
                     c_function as usize,
                     allocation_type::kYoung,
                 ));
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     function_overloads.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     i,
                     Tagged_Object::new_TaggedImpl_1_usize(overload.internal_op_deref_const_6bcd5().base.base),
                     kDefaultMode,
@@ -5049,7 +5059,7 @@ pub unsafe fn CreateInterceptorInfo_1_fn_fn_fn_fn_fn_fn_fn(
     enumerator: Option<unsafe fn(*const PropertyCallbackInfo<Array>)>,
     definer: Option<unsafe fn(u32, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
     mut data: Local<Data>,
-    flags: Flags<i32, i32>,
+    flags: Flags<i32>,
 ) -> DirectHandle<InterceptorInfo> {
     // TODO(saelo): instead of an in-sandbox struct with a lot of external
     // pointers (with different tags), consider creating an object in trusted
@@ -5143,7 +5153,7 @@ pub unsafe fn CreateInterceptorInfo_0_fn_fn_fn_fn_fn_fn_fn(
     enumerator: Option<unsafe fn(*const PropertyCallbackInfo<Array>)>,
     definer: Option<unsafe fn(usize, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
     mut data: Local<Data>,
-    flags: Flags<i32, i32>,
+    flags: Flags<i32>,
 ) -> DirectHandle<InterceptorInfo> {
     // TODO(saelo): instead of an in-sandbox struct with a lot of external
     // pointers (with different tags), consider creating an object in trusted
@@ -5237,7 +5247,7 @@ pub unsafe fn CreateNamedInterceptorInfo_fn_fn_fn_fn_fn_fn_fn(
     enumerator: Option<unsafe fn(*const PropertyCallbackInfo<Array>)>,
     definer: Option<unsafe fn(usize, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
     data: Local<Data>,
-    flags: Flags<i32, i32>,
+    flags: Flags<i32>,
 ) -> DirectHandle<InterceptorInfo> {
     let interceptor = CreateInterceptorInfo_0_fn_fn_fn_fn_fn_fn_fn(
         i_isolate, getter, setter, query, descriptor, remover, enumerator, definer, data, flags,
@@ -5255,7 +5265,7 @@ pub unsafe fn CreateIndexedInterceptorInfo_fn_fn_fn_fn_fn_fn_fn(
     enumerator: Option<unsafe fn(*const PropertyCallbackInfo<Array>)>,
     definer: Option<unsafe fn(u32, *const PropertyDescriptor, *const PropertyCallbackInfo<Boolean>) -> Intercepted>,
     data: Local<Data>,
-    flags: Flags<i32, i32>,
+    flags: Flags<i32>,
 ) -> DirectHandle<InterceptorInfo> {
     let interceptor = CreateInterceptorInfo_1_fn_fn_fn_fn_fn_fn_fn(
         i_isolate, getter, setter, query, descriptor, remover, enumerator, definer, data, flags,
@@ -5290,7 +5300,7 @@ pub unsafe fn ObjectTemplateSetNamedPropertyHandler_fn_fn_fn_fn_fn_fn_fn(
         enumerator,
         definer,
         data,
-        Flags::<i32, i32>::base_new_T_a7beb(flags),
+        <Flags<i32>>::base_new_T_a7beb(flags),
     );
     FunctionTemplateInfo::SetNamedPropertyHandler(
         i_isolate,
@@ -5422,7 +5432,7 @@ impl ObjectTemplate {
             (*named_handler).enumerator,
             (*named_handler).definer,
             (*named_handler).data,
-            Flags::<i32, i32>::base_new_T_a7beb((*named_handler).flags),
+            <Flags<i32>>::base_new_T_a7beb((*named_handler).flags),
         );
         AccessCheckInfo::set_named_interceptor(
             info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -5441,7 +5451,7 @@ impl ObjectTemplate {
             (*indexed_handler).enumerator,
             (*indexed_handler).definer,
             (*indexed_handler).data,
-            Flags::<i32, i32>::base_new_T_a7beb((*indexed_handler).flags),
+            <Flags<i32>>::base_new_T_a7beb((*indexed_handler).flags),
         );
         if (*indexed_handler).index_of.is_some() {
             InterceptorInfo::set_indexed_index_of(
@@ -5511,7 +5521,7 @@ impl ObjectTemplate {
             (*config).enumerator,
             (*config).definer,
             (*config).data,
-            Flags::<i32, i32>::base_new_T_a7beb((*config).flags),
+            <Flags<i32>>::base_new_T_a7beb((*config).flags),
         );
         if (*config).index_of.is_some() {
             InterceptorInfo::set_indexed_index_of(
@@ -5682,7 +5692,7 @@ impl DictionaryTemplate {
     pub unsafe fn NewInstance(
         this: *mut Self,
         context: Local<Context>,
-        property_values: span_MaybeLocal_Value,
+        property_values: __Cr_span_af3c9<MaybeLocal<Value>>,
     ) -> Local<crate::include::v8_object::Object> {
         let i_isolate = Isolate::Current();
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
@@ -6298,8 +6308,8 @@ impl PrimitiveArray {
             c"v8::PrimitiveArray::Set".as_ptr(),
             c"index must be greater than or equal to 0 and less than the array length".as_ptr(),
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             index as u32,
             Utils::OpenDirectHandle_Primitive_ptr(Local::<Primitive>::op_deref(&raw const item), false)
                 .internal_op_deref_const_1a7e3(),
@@ -6325,8 +6335,9 @@ impl PrimitiveArray {
             c"index must be greater than or equal to 0 and less than the array length".as_ptr(),
         );
         ToApiHandle::<Primitive>(direct_handle_Object(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 index as u32,
             ),
             i_isolate,
@@ -6352,8 +6363,9 @@ impl crate::include::v8_data::FixedArray {
         let self_ = Utils::OpenDirectHandle_FixedArray_ptr(this, false);
         let i_isolate = Isolate::Current();
         ToApiHandle::<Data>(direct_handle_Object(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                self_.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                self_.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 i as u32,
             ),
             i_isolate,
@@ -6937,9 +6949,9 @@ impl crate::include::v8_script::Module {
                     false,
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 i_export_names.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 Tagged_Object::new_TaggedImpl_1_usize(str_.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
@@ -7459,8 +7471,8 @@ impl ScriptCompiler {
             if !String_::IsIdentifier(i_isolate, argument) {
                 return MaybeLocal::<Function>::new();
             }
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                arguments_list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                arguments_list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(argument.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
@@ -8375,9 +8387,9 @@ impl ScriptOrigin {
         ));
         for i in 0..options_len {
             Utils::ApiCheck(
-                IsPrimitive(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                IsPrimitive(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     options.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 )),
                 c"ScriptOrigin()".as_ptr(),
@@ -8723,15 +8735,12 @@ impl StackTrace {
     ///
     pub unsafe fn CurrentScriptIdsAndContexts(
         v8_isolate: *mut crate::include::v8_isolate::Isolate,
-        frame_data: __Cr_span_af3c9<StackTrace_ScriptIdAndContext, *mut StackTrace_ScriptIdAndContext>,
-    ) -> __Cr_span_af3c9<StackTrace_ScriptIdAndContext, *mut StackTrace_ScriptIdAndContext> {
+        frame_data: __Cr_span_af3c9<StackTrace_ScriptIdAndContext>,
+    ) -> __Cr_span_af3c9<StackTrace_ScriptIdAndContext> {
         let i_isolate = v8_isolate as *mut Isolate;
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
         let written = Isolate::CurrentScriptIdsAndContexts(i_isolate, frame_data);
-        __Cr_span_af3c9::<StackTrace_ScriptIdAndContext, *mut StackTrace_ScriptIdAndContext>::__Cr_new_T_usize_439_06eeb(
-            frame_data.data(),
-            written,
-        )
+        <__Cr_span_af3c9<StackTrace_ScriptIdAndContext>>::__Cr_new_T_usize_439_06eeb(frame_data.data(), written)
     }
 
     /// *
@@ -8748,15 +8757,12 @@ impl StackTrace {
     /// implementation may change frequently.
     pub unsafe fn CurrentScriptData(
         v8_isolate: *mut crate::include::v8_isolate::Isolate,
-        frame_data: __Cr_span_af3c9<StackTrace_ScriptData, *mut StackTrace_ScriptData>,
-    ) -> __Cr_span_af3c9<StackTrace_ScriptData, *mut StackTrace_ScriptData> {
+        frame_data: __Cr_span_af3c9<StackTrace_ScriptData>,
+    ) -> __Cr_span_af3c9<StackTrace_ScriptData> {
         let i_isolate = v8_isolate as *mut Isolate;
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
         let written = Isolate::CurrentScriptData(i_isolate, frame_data);
-        __Cr_span_af3c9::<StackTrace_ScriptData, *mut StackTrace_ScriptData>::__Cr_new_T_usize_439_06eeb(
-            frame_data.data(),
-            written,
-        )
+        <__Cr_span_af3c9<StackTrace_ScriptData>>::__Cr_new_T_usize_439_06eeb(frame_data.data(), written)
     }
 }
 
@@ -8876,7 +8882,7 @@ impl StackFrame {
             return Local::<crate::include::v8_primitive::String_>::new();
         }
         let source = DirectHandle::<PrimitiveHeapObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<PrimitiveHeapObject, Tagged_HeapObject>::internal_new_T_768_847ed::<
+            <internal_Tagged_c3d49<PrimitiveHeapObject>>::internal_new_T_768_847ed::<
                 internal_Union_e13b5<String_, crate::src::objects::oddball::Undefined>,
             >(Script::source(
                 StackFrameInfo::script(self_.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
@@ -9149,12 +9155,11 @@ impl ValueSerializer_Delegate {
         object: Local<crate::include::v8_object::Object>,
     ) -> Maybe<bool> {
         let i_isolate = v8_isolate as *mut Isolate;
-        let isolate = i_isolate;
         Isolate::Throw(
-            isolate,
+            i_isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewError_DirectHandle_JSFunction_MessageTemplate_T_1052::<JSReceiver>(
-                    Isolate::factory(isolate),
+                    Isolate::factory(i_isolate),
                     DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::error_function(i_isolate)),
                     message_template::kDataCloneError,
                     Utils::OpenDirectHandle_Object_ptr(
@@ -9415,8 +9420,7 @@ impl crate::include::v8_value_serializer::ValueSerializer {
             __Cr_vector_shared_ptr_BackingStore_ac584::begin(&raw mut i_stores).__i_,
             __Cr_vector_shared_ptr_BackingStore_ac584::end(&raw mut i_stores).__i_,
         ) {
-            let mut bs_base =
-                shared_ptr::<BackingStoreBase, *mut BackingStoreBase>::__Cr_new_T_407_d4e4d::<BackingStore>(*bs);
+            let mut bs_base = <shared_ptr<BackingStoreBase>>::__Cr_new_T_407_d4e4d::<BackingStore>(*bs);
             let _bs_base = rt::guard(&raw mut bs_base);
             __Cr_vector_shared_ptr_BackingStore_3182a::__Cr_push_back_T_8df2d(
                 ret,
@@ -9785,7 +9789,7 @@ impl crate::include::v8_value_serializer::ValueDeserializer {
             __Cr_vector_shared_ptr_BackingStore_3182a::begin(backing_stores).__i_,
             __Cr_vector_shared_ptr_BackingStore_3182a::end(backing_stores).__i_,
         ) {
-            let mut bs_base = shared_ptr::<BackingStoreBase, *mut BackingStoreBase>::__Cr_new_T_407_d4e4d::<
+            let mut bs_base = <shared_ptr<BackingStoreBase>>::__Cr_new_T_407_d4e4d::<
                 crate::include::v8_array_buffer::BackingStore,
             >(*bs);
             let _bs_base = rt::guard(&raw mut bs_base);
@@ -10915,8 +10919,8 @@ impl crate::include::v8_array_buffer::BackingStore {
 
     /// *
     /// Returns the contents of this backing store as a span of bytes.
-    pub unsafe fn ByteSpan(this: *const Self) -> __Cr_span_af3c9<u8, *mut u8> {
-        __Cr_span_af3c9::<u8, *mut u8>::__Cr_new_T_usize_439_06eeb(Self::Data(this) as *mut u8, Self::ByteLength(this))
+    pub unsafe fn ByteSpan(this: *const Self) -> __Cr_span_af3c9<u8> {
+        <__Cr_span_af3c9<u8>>::__Cr_new_T_usize_439_06eeb(Self::Data(this) as *mut u8, Self::ByteLength(this))
     }
 
     /// *
@@ -10974,16 +10978,13 @@ impl ArrayBufferBase {
     ///
     /// The returned shared pointer will not be empty, even if the ArrayBuffer has
     /// been detached. Use |WasDetached| to tell if it has been detached instead.
-    pub unsafe fn GetBackingStore(
-        this: *mut Self,
-    ) -> shared_ptr<crate::include::v8_array_buffer::BackingStore, *mut crate::include::v8_array_buffer::BackingStore>
-    {
+    pub unsafe fn GetBackingStore(this: *mut Self) -> shared_ptr<crate::include::v8_array_buffer::BackingStore> {
         let self_ = Utils::OpenDirectHandle_ArrayBufferBase_ptr(this, false);
         let mut backing_store =
             JSArrayBuffer::GetBackingStore(self_.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         let _backing_store = rt::guard(&raw mut backing_store);
         if !backing_store.__Cr_to_bool_const_8afed() {
-            shared_ptr::<BackingStore, *mut BackingStore>::op_assign_BackingStore_4c23(
+            <shared_ptr<BackingStore>>::op_assign_BackingStore_4c23(
                 &raw mut backing_store,
                 &mut rt::scoped(BackingStore::EmptyBackingStore(JSArrayBuffer::is_shared(
                     self_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -10991,8 +10992,7 @@ impl ArrayBufferBase {
                 .0,
             );
         }
-        let mut bs_base =
-            shared_ptr::<BackingStoreBase, *mut BackingStoreBase>::__Cr_new_T_407_d4e4d::<BackingStore>(backing_store);
+        let mut bs_base = <shared_ptr<BackingStoreBase>>::__Cr_new_T_407_d4e4d::<BackingStore>(backing_store);
         let _bs_base = rt::guard(&raw mut bs_base);
         static_pointer_cast_shared_ptr_BackingStoreBase_ref::<crate::include::v8_array_buffer::BackingStore>(bs_base)
     }
@@ -13584,9 +13584,9 @@ pub unsafe fn GetAlignedPointerFromEmbedderDataInCreationContextImpl_CppHeapPoin
     let location: *const i8 = c"v8::Object::GetAlignedPointerFromEmbedderDataInCreationContext()".as_ptr();
     let mut maybe_context =
         JSReceiver::GetCreationContext(object.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-    let native_context: internal_Tagged_c3d49<NativeContext, Tagged_HeapObject> =
+    let native_context: internal_Tagged_c3d49<NativeContext> =
         if maybe_context.base.base.base.base.base.__Cr_has_value_const_bef97() {
-            *optional_Tagged_NativeContext::__Cr_value_f7c19(&raw mut maybe_context)
+            *__Cr_optional_15d95::<internal_Tagged_c3d49<NativeContext>>::__Cr_value_f7c19(&raw mut maybe_context)
         } else {
             // This happens when we're accessing a global property but passed its (now
             // detached) global proxy as holder. If the global proxy is detached because
@@ -13642,9 +13642,9 @@ pub unsafe fn GetAlignedPointerFromEmbedderDataInCreationContextImpl_ExternalPoi
     let location: *const i8 = c"v8::Object::GetAlignedPointerFromEmbedderDataInCreationContext()".as_ptr();
     let mut maybe_context =
         JSReceiver::GetCreationContext(object.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-    let native_context: internal_Tagged_c3d49<NativeContext, Tagged_HeapObject> =
+    let native_context: internal_Tagged_c3d49<NativeContext> =
         if maybe_context.base.base.base.base.base.__Cr_has_value_const_bef97() {
-            *optional_Tagged_NativeContext::__Cr_value_f7c19(&raw mut maybe_context)
+            *__Cr_optional_15d95::<internal_Tagged_c3d49<NativeContext>>::__Cr_value_f7c19(&raw mut maybe_context)
         } else {
             // This happens when we're accessing a global property but passed its (now
             // detached) global proxy as holder. If the global proxy is detached because
@@ -14521,7 +14521,7 @@ impl ContainsOnlyOneByteHelper {
     pub unsafe fn new() -> Self { Self { is_one_byte_: true } }
 
     #[inline]
-    pub unsafe fn Check(this: *mut Self, string: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> bool {
+    pub unsafe fn Check(this: *mut Self, string: internal_Tagged_c3d49<String_>) -> bool {
         let cons_string = String_::VisitFlat_ContainsOnlyOneByteHelper(this, string, 0);
         if cons_string.base.is_null() {
             return (*this).is_one_byte_;
@@ -14540,10 +14540,7 @@ impl ContainsOnlyOneByteHelper {
     }
 
     #[inline]
-    pub unsafe fn CheckCons(
-        this: *mut Self,
-        mut cons_string: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn CheckCons(this: *mut Self, mut cons_string: internal_Tagged_c3d49<ConsString>) -> bool {
         loop {
             // Check left side if flat.
             let left = ConsString::first(cons_string.op_arrow());
@@ -14708,24 +14705,24 @@ impl crate::include::v8_primitive::String_ {
         let str_ = Utils::OpenDirectHandle_String__ptr(this, false);
         let i_isolate = v8_isolate as *mut Isolate;
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
-        let mut i_flags = Flags::<i32, i32>::base_new_c6769();
+        let mut i_flags = <Flags<i32>>::base_new_c6769();
         if (flags & String__WriteFlags::kNullTerminate as i32) != 0 {
-            Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut i_flags, string__utf8_encoding_flag::kNullTerminate);
+            <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut i_flags, string__utf8_encoding_flag::kNullTerminate);
         }
         if (flags & String__WriteFlags::kReplaceInvalidUtf8 as i32) != 0 {
-            Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut i_flags, string__utf8_encoding_flag::kReplaceInvalid);
+            <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut i_flags, string__utf8_encoding_flag::kReplaceInvalid);
         }
         String_::WriteUtf8(i_isolate, str_, buffer, capacity, i_flags, processed_characters_return)
     }
 }
 
-pub unsafe fn HasExternalStringResource(string: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> bool {
+pub unsafe fn HasExternalStringResource(string: internal_Tagged_c3d49<String_>) -> bool {
     StringShape::new_Tagged_String_(string).IsExternal()
         || Name::HasExternalForwardingIndex(string.op_arrow() as *const Name, kAcquireLoad)
 }
 
 pub unsafe fn GetExternalResourceFromForwardingTable(
-    string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    string: internal_Tagged_c3d49<String_>,
     raw_hash: u32,
     is_one_byte: *mut bool,
 ) -> *mut String__ExternalStringResourceBase {
@@ -14824,7 +14821,7 @@ impl crate::include::v8_primitive::String_ {
     ) {
         let mut str_ = Utils::OpenDirectHandle_String__ptr(this, false).internal_op_deref_const_6bcd5();
         if IsThinString_Tagged_HeapObject(str_.base) {
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_op_assign_T_758_80109::<InternalizedString>(
+            <internal_Tagged_c3d49<String_>>::internal_op_assign_T_758_80109::<InternalizedString>(
                 &raw mut str_,
                 ThinString::actual(
                     internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
@@ -14910,7 +14907,7 @@ impl crate::include::v8_primitive::String_ {
             std::ptr::null_mut::<String__ExternalStringResourceBase>();
         let mut str_ = Utils::OpenDirectHandle_String__ptr(this, false).internal_op_deref_const_6bcd5();
         if IsThinString_Tagged_HeapObject(str_.base) {
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_op_assign_T_758_80109::<InternalizedString>(
+            <internal_Tagged_c3d49<String_>>::internal_op_assign_T_758_80109::<InternalizedString>(
                 &raw mut str_,
                 ThinString::actual(
                     internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
@@ -15688,11 +15685,11 @@ impl crate::include::v8_initialization::V8 {
     ///
     /// This must be invoked after V8 is initialized but before the first Isolate
     /// is created.
-    pub unsafe fn SetInSandboxAllocator(mut allocator: shared_ptr<Allocator, *mut Allocator>) {
+    pub unsafe fn SetInSandboxAllocator(mut allocator: shared_ptr<Allocator>) {
         let _allocator = rt::guard(&raw mut allocator);
         Sandbox::set_in_sandbox_allocator(
             Sandbox::current(),
-            shared_ptr::<Allocator, *mut Allocator>::__Cr_new_T_8c1f9(&raw mut allocator),
+            <shared_ptr<Allocator>>::__Cr_new_T_8c1f9(&raw mut allocator),
         );
     }
 
@@ -16709,7 +16706,7 @@ impl ObjectVisitorDeepFreezer {
     #[inline]
     pub unsafe fn VisitInstructionStreamPointer(
         this: *mut Self,
-        host: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<Code>,
         slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
     ) {
     }
@@ -16750,8 +16747,8 @@ impl ObjectVisitorDeepFreezer {
                     return;
                 }
             }
-            SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut current as *mut SlotBase_CompressedMaybeObjectSlot_u32_4,
+            <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut current as *mut SlotBase<CompressedMaybeObjectSlot, u32>,
             );
         }
     }
@@ -16774,8 +16771,8 @@ impl ObjectVisitorDeepFreezer {
                     return;
                 }
             }
-            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut current as *mut SlotBase_CompressedObjectSlot_u32_4,
+            <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut current as *mut SlotBase<CompressedObjectSlot, u32>,
             );
         }
     }
@@ -16867,28 +16864,28 @@ impl ObjectVisitorDeepFreezer {
                 .op_arrow(),
             );
             let range_1 = ScopeInfo::IterateLocalNames_Tagged_ScopeInfo(scope_info, no_gc);
-            let mut begin_1 =
-                ScopeInfo_LocalNamesRange_Tagged_ScopeInfo::internal_begin_const_c7128(&raw const range_1);
-            let end_1 = ScopeInfo_LocalNamesRange_Tagged_ScopeInfo::internal_end_const_ca820(&raw const range_1);
-            while op_ne::<internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>>(begin_1, end_1) {
-                let it = ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_::op_deref(&raw const begin_1);
+            let mut begin_1 = ScopeInfo_LocalNamesRange::<internal_Tagged_c3d49<ScopeInfo>>::internal_begin_const_c7128(
+                &raw const range_1,
+            );
+            let end_1 = ScopeInfo_LocalNamesRange::<internal_Tagged_c3d49<ScopeInfo>>::internal_end_const_ca820(
+                &raw const range_1,
+            );
+            while op_ne::<internal_Tagged_c3d49<ScopeInfo>>(begin_1, end_1) {
+                let it = ScopeInfo_LocalNamesRange_Iterator_::<internal_Tagged_c3d49<ScopeInfo>>::op_deref(
+                    &raw const begin_1,
+                );
                 if !IsImmutableLexicalVariableMode(ScopeInfo::ContextLocalMode(
                     scope_info.op_arrow(),
-                    ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_::internal_index_const_c7829(it),
+                    ScopeInfo_LocalNamesRange_Iterator_::<internal_Tagged_c3d49<ScopeInfo>>::internal_index_const_c7829(
+                        it,
+                    ),
                 )) {
-                    __Cr_optional_15d95::<ObjectVisitorDeepFreezer_ErrorInfo>::__Cr_op_assign_T_444_c0b3f(
-                        &raw mut (*this).error_,
-                        ObjectVisitorDeepFreezer_ErrorInfo {
-                            msg_id: message_template::kCannotDeepFreezeValue,
-                            name: internal_direct_handle_T_Isolate_ptr_140_6c2a3::<String_>(
-                                ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_::internal_name_const_4e7b9(it),
-                                (*this).isolate_,
-                            ),
-                        },
-                    );
+                    __Cr_optional_15d95::<ObjectVisitorDeepFreezer_ErrorInfo>::__Cr_op_assign_T_444_c0b3f(&raw mut (*this).error_, ObjectVisitorDeepFreezer_ErrorInfo { msg_id: message_template::kCannotDeepFreezeValue, name: internal_direct_handle_T_Isolate_ptr_140_6c2a3::<String_>(ScopeInfo_LocalNamesRange_Iterator_::<internal_Tagged_c3d49<ScopeInfo>>::internal_name_const_4e7b9(it), (*this).isolate_) });
                     return false;
                 }
-                ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_::internal_op_inc_9a0ba(&raw mut begin_1);
+                ScopeInfo_LocalNamesRange_Iterator_::<internal_Tagged_c3d49<ScopeInfo>>::internal_op_inc_9a0ba(
+                    &raw mut begin_1,
+                );
             }
         } else if IsJSReceiver_InstanceType(obj_type) {
             let receiver = DirectHandle::<JSReceiver>::internal_new_T_Isolate_ptr_439a9(
@@ -17117,9 +17114,9 @@ impl Context {
         let context = Utils::OpenDirectHandle_Context_ptr(this, false);
         let i_isolate = Isolate::Current();
         let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalProxy>(
-                NativeContext::global_proxy(context.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            ),
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalProxy>(NativeContext::global_proxy(
+                context.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
+            )),
             i_isolate,
         );
         Utils::ToLocal_DirectHandle_JSObject(global)
@@ -17352,7 +17349,7 @@ impl LongTaskStats {
 
 pub unsafe fn GetSerializedDataFromFixedArray(
     i_isolate: *mut Isolate,
-    list: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    list: internal_Tagged_c3d49<FixedArray>,
     index: usize,
 ) -> *mut usize {
     let list_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
@@ -17360,8 +17357,8 @@ pub unsafe fn GetSerializedDataFromFixedArray(
     ));
     if index < list_len as usize {
         let uint_index = index as u32;
-        let object = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            list.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let object = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            list.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             uint_index,
         );
         if !IsTheHole(object) {
@@ -18616,7 +18613,7 @@ impl RegExp {
                     Local::<crate::include::v8_primitive::String_>::op_deref(&raw const pattern),
                     false,
                 ),
-                Flags::<u32, u32>::base_new_T_8f479(flags),
+                <Flags<u32>>::base_new_T_8f479(flags),
                 JSRegExp::kNoBacktrackLimit,
             ),
         )
@@ -18654,7 +18651,7 @@ impl RegExp {
                     Local::<crate::include::v8_primitive::String_>::op_deref(&raw const pattern),
                     false,
                 ),
-                Flags::<u32, u32>::base_new_T_8f479(flags),
+                <Flags<u32>>::base_new_T_8f479(flags),
                 backtrack_limit,
             ),
         )
@@ -18797,8 +18794,9 @@ impl Array {
                 Local::<Value>::op_deref(elements.offset(i as isize)) as *const Data,
                 false,
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 element.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -18852,8 +18850,9 @@ impl Array {
                 rt::check!(Isolate::has_exception(i_isolate), V8_Fatal, c"i_isolate->has_exception()");
                 return MaybeLocal::<Self>::new();
             }
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                backing.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                backing.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 Utils::OpenDirectHandle_Data_ptr(Local::<Value>::op_deref(&raw const value) as *const Data, false)
                     .internal_op_deref_const_1a7e3(),
@@ -18873,7 +18872,7 @@ impl Array {
     }
 }
 
-pub unsafe fn GetLength(array: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>) -> u32 {
+pub unsafe fn GetLength(array: internal_Tagged_c3d49<JSArray>) -> u32 {
     let length = JSArray::length(array.op_arrow());
     if IsSmi_Tagged_Object(length.base) {
         return Smi::ToInt(length.base) as u32;
@@ -18897,7 +18896,7 @@ pub unsafe fn CanUseFastIteration(isolate: *mut Isolate, array: DirectHandle<JSA
         JSObject::GetElementsAccessor(array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSObject);
     if ((**(this_1 as *const *const ElementsAccessor_vtable)).HasAccessors)(
         this_1,
-        rt::same_bytes(internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArray>(
+        rt::same_bytes(<internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSArray>(
             array.internal_op_deref_const_6bcd5(),
         )),
     ) {
@@ -18905,9 +18904,7 @@ pub unsafe fn CanUseFastIteration(isolate: *mut Isolate, array: DirectHandle<JSA
     }
     if !JSObject::PrototypeHasNoElements(
         isolate,
-        internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArray>(
-            array.internal_op_deref_const_6bcd5(),
-        ),
+        <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSArray>(array.internal_op_deref_const_6bcd5()),
     ) {
         return false;
     }
@@ -18953,7 +18950,6 @@ pub unsafe fn FastIterateArray(
                 ),
                 isolate,
             );
-            let for_with_handle_isolate = isolate;
             let mut i: u32 = 0;
             let mut should_exit = i >= length;
             let mut for_with_handle_limit = i.wrapping_add(1024);
@@ -18962,7 +18958,7 @@ pub unsafe fn FastIterateArray(
                 true
             } {
                 {
-                    let _loop_scope = rt::scoped(HandleScope::new(for_with_handle_isolate));
+                    let _loop_scope = rt::scoped(HandleScope::new(isolate));
                     while i < length
                         && (i < for_with_handle_limit || {
                             should_exit = false;
@@ -18970,9 +18966,9 @@ pub unsafe fn FastIterateArray(
                         })
                     {
                         let element = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                 elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                    as *const TaggedArrayBase_FixedArray_Object,
+                                    as *const TaggedArrayBase<FixedArray, Object>,
                                 i,
                             ),
                             isolate,
@@ -19004,7 +19000,6 @@ pub unsafe fn FastIterateArray(
                 ),
                 isolate,
             );
-            let for_with_handle_isolate = isolate;
             let mut i: u32 = 0;
             let mut should_exit = i >= length;
             let mut for_with_handle_limit = i.wrapping_add(1024);
@@ -19013,7 +19008,7 @@ pub unsafe fn FastIterateArray(
                 true
             } {
                 {
-                    let _loop_scope_2 = rt::scoped(HandleScope::new(for_with_handle_isolate));
+                    let _loop_scope_2 = rt::scoped(HandleScope::new(isolate));
                     while i < length
                         && (i < for_with_handle_limit || {
                             should_exit = false;
@@ -19021,9 +19016,9 @@ pub unsafe fn FastIterateArray(
                         })
                     {
                         let element = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                 elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                    as *const TaggedArrayBase_FixedArray_Object,
+                                    as *const TaggedArrayBase<FixedArray, Object>,
                                 i,
                             ),
                             isolate,
@@ -19060,7 +19055,6 @@ pub unsafe fn FastIterateArray(
                 ),
                 isolate,
             );
-            let for_with_handle_isolate = isolate;
             let mut i: u32 = 0;
             let mut should_exit = i >= length;
             let mut for_with_handle_limit = i.wrapping_add(1024);
@@ -19069,7 +19063,7 @@ pub unsafe fn FastIterateArray(
                 true
             } {
                 {
-                    let _loop_scope_3 = rt::scoped(HandleScope::new(for_with_handle_isolate));
+                    let _loop_scope_3 = rt::scoped(HandleScope::new(isolate));
                     while i < length
                         && (i < for_with_handle_limit || {
                             should_exit = false;
@@ -19173,7 +19167,6 @@ pub unsafe fn FastIterateArray(
                 __Cr_vector_Entry_7506d::end(&raw mut sorted),
                 FastIterateArray_Lambda { _empty: 0 },
             );
-            let for_with_handle_isolate = isolate;
             let mut i: usize = 0;
             let mut should_exit = i >= __Cr_vector_Entry_7506d::size(&raw const sorted);
             let mut for_with_handle_limit = i.wrapping_add(1024);
@@ -19182,7 +19175,7 @@ pub unsafe fn FastIterateArray(
                 true
             } {
                 {
-                    let _loop_scope_4 = rt::scoped(HandleScope::new(for_with_handle_isolate));
+                    let _loop_scope_4 = rt::scoped(HandleScope::new(isolate));
                     while i < __Cr_vector_Entry_7506d::size(&raw const sorted)
                         && (i < for_with_handle_limit || {
                             should_exit = false;
@@ -19554,7 +19547,7 @@ pub unsafe fn MapAsArray(
         ),
     );
     let mut result_index: u32 = 0;
-    let hash_table_hole = internal_Tagged_c3d49::<Hole, Tagged_HeapObject>::internal_new_T_768_ad19d::<HashTableHole>(
+    let hash_table_hole = <internal_Tagged_c3d49<Hole>>::internal_new_T_768_ad19d::<HashTableHole>(
         ReadOnlyRoots::new_Isolate_ptr(i_isolate).hash_table_hole_value(),
     );
     for i in offset..capacity {
@@ -19570,8 +19563,9 @@ pub unsafe fn MapAsArray(
             continue;
         }
         if collect_keys {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 result_index,
                 key,
                 kDefaultMode,
@@ -19579,8 +19573,9 @@ pub unsafe fn MapAsArray(
             result_index = result_index.wrapping_add(1);
         }
         if collect_values {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 result_index,
                 OrderedHashMap::ValueAt(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), entry),
                 kDefaultMode,
@@ -19805,7 +19800,7 @@ pub unsafe fn SetAsArray(
         ),
     );
     let mut result_index: u32 = 0;
-    let hash_table_hole = internal_Tagged_c3d49::<Hole, Tagged_HeapObject>::internal_new_T_768_ad19d::<HashTableHole>(
+    let hash_table_hole = <internal_Tagged_c3d49<Hole>>::internal_new_T_768_ad19d::<HashTableHole>(
         ReadOnlyRoots::new_Isolate_ptr(i_isolate).hash_table_hole_value(),
     );
     for i in offset..capacity {
@@ -19820,16 +19815,17 @@ pub unsafe fn SetAsArray(
         if key.base.op_eq::<1>(hash_table_hole.base.base) {
             continue;
         }
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             result_index,
             key,
             kDefaultMode,
         );
         result_index = result_index.wrapping_add(1);
         if collect_key_values {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 result_index,
                 key,
                 kDefaultMode,
@@ -20124,7 +20120,7 @@ impl Promise {
     /// Returns true if the promise has at least one derived promise, and
     /// therefore resolve/reject handlers (including default handler).
     pub unsafe fn HasHandler(this: *const Self) -> bool {
-        let promise = internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<JSPromise>(
+        let promise = <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSPromise>(
             Utils::OpenDirectHandle_Promise_ptr(this, false).internal_op_deref_const_6bcd5(),
         );
         let i_isolate = Isolate::Current();
@@ -20269,13 +20265,12 @@ impl Proxy {
 impl CompiledWasmModule {
     pub unsafe fn ctor_shared_ptr_NativeModule(
         this: *mut Self,
-        mut native_module: shared_ptr<NativeModule, *mut NativeModule>,
-        source_url: *mut string,
+        mut native_module: shared_ptr<NativeModule>,
+        source_url: *mut basic_string<i8>,
     ) {
         let _native_module = rt::guard(&raw mut native_module);
-        (*this).native_module_ =
-            shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_8c1f9(&raw mut native_module);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).source_url_, source_url);
+        (*this).native_module_ = <shared_ptr<NativeModule>>::__Cr_new_T_8c1f9(&raw mut native_module);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).source_url_, source_url);
         rt::check!(
             !__Cr_op_eq_T_mutrtcvoid_1005_5d793::<NativeModule>(
                 (*this).native_module_,
@@ -20330,12 +20325,12 @@ impl CompiledWasmModule {
         WasmSerializer::ctor(wasm_serializer, (*this).native_module_.get());
         let _wasm_serializer = rt::guard(wasm_serializer);
         let buffer_size = WasmSerializer::GetSerializedNativeModuleSize(wasm_serializer);
-        let mut buffer = rt::room!(UniqueArray<u8, *mut u8>);
-        UniqueArray::<u8, *mut u8>::base_NewForOverwrite_usize_e4919(&raw mut buffer, buffer_size);
+        let mut buffer = rt::room!(UniqueArray<u8>);
+        <UniqueArray<u8>>::base_NewForOverwrite_usize_e4919(&raw mut buffer, buffer_size);
         let _buffer = rt::guard(&raw mut buffer);
         if !WasmSerializer::SerializeNativeModule(
             wasm_serializer,
-            base_Vector_02473::<u8>::new_T_59(UniqueArray::<u8, *mut u8>::base_as_span_const_05b4d(&raw const buffer)),
+            base_Vector_02473::<u8>::new_T_59(<UniqueArray<u8>>::base_as_span_const_05b4d(&raw const buffer)),
         ) {
             *ret = OwnedBuffer::new();
             return;
@@ -20343,7 +20338,7 @@ impl CompiledWasmModule {
         *ret = {
             OwnedBuffer::new_unique_ptr_const_u8_array(
                 unique_ptr_const_u8_array::new_u8_array_4f44(
-                    &mut rt::scoped(UniqueArray::<u8, *mut u8>::base_ReleaseData_a075d(&raw mut buffer)).0,
+                    &mut rt::scoped(<UniqueArray<u8>>::base_ReleaseData_a075d(&raw mut buffer)).0,
                 ),
                 buffer_size,
             )
@@ -20402,13 +20397,13 @@ impl crate::include::v8_wasm::WasmModuleObject {
         let _cstring = rt::guard(&raw mut cstring);
         {
             rt::temp!(t_2, CppGCManaged_Ptr<NativeModule>);
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             *t_2.p() = WasmModuleObject::native_module(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow());
             CompiledWasmModule::ctor_shared_ptr_NativeModule(
                 ret,
                 CppGCManaged_Ptr::<NativeModule>::internal_as_shared_ptr_8cdcb(t_2.live()),
                 {
-                    string::ctor_i8_ptr(t_1.p(), cstring.get(), length, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_i8_ptr(t_1.p(), cstring.get(), length, rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
             );
@@ -20426,8 +20421,8 @@ impl crate::include::v8_wasm::WasmModuleObject {
         let module_object = WasmEngine::ImportNativeModule(
             GetWasmEngine(),
             i_isolate,
-            shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_d58d3((*compiled_module).native_module_),
-            string::to_string_view(CompiledWasmModule::source_url(compiled_module)),
+            <shared_ptr<NativeModule>>::__Cr_new_T_d58d3((*compiled_module).native_module_),
+            <basic_string<i8>>::to_string_view(CompiledWasmModule::source_url(compiled_module)),
         );
         MaybeLocal::<Self>::v8_new_T_741_65e77(Utils::ToLocal_DirectHandle_WasmModuleObject(module_object))
     }
@@ -20462,7 +20457,7 @@ impl crate::include::v8_wasm::WasmModuleObject {
         let _compile_imports = rt::guard(compile_imports);
         rt::local!(bytes, UniqueArray<u8, *const u8>);
         {
-            rt::temp!(t_1, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_1, UniqueArray<u8>);
             base_UniqueCopyOf_T_189_66395::<u8>(t_1.p(), wire_bytes);
             UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(bytes, t_1.live());
         }
@@ -20685,8 +20680,8 @@ impl ArrayBufferBase {
 }
 
 pub unsafe fn ToInternal_shared_ptr_BackingStoreBase(
-    mut backing_store: shared_ptr<BackingStoreBase, *mut BackingStoreBase>,
-) -> shared_ptr<BackingStore, *mut BackingStore> {
+    mut backing_store: shared_ptr<BackingStoreBase>,
+) -> shared_ptr<BackingStore> {
     let _backing_store = rt::guard(&raw mut backing_store);
     static_pointer_cast_shared_ptr_BackingStoreBase_ref::<BackingStore>(backing_store)
 }
@@ -20869,10 +20864,7 @@ impl ArrayBuffer {
     /// to the externalized state using Externalize(backing_store).
     pub unsafe fn New(
         v8_isolate: *mut crate::include::v8_isolate::Isolate,
-        mut backing_store: shared_ptr<
-            crate::include::v8_array_buffer::BackingStore,
-            *mut crate::include::v8_array_buffer::BackingStore,
-        >,
+        mut backing_store: shared_ptr<crate::include::v8_array_buffer::BackingStore>,
     ) -> Local<Self> {
         let _backing_store = rt::guard(&raw mut backing_store);
         rt::check!(
@@ -20883,12 +20875,10 @@ impl ArrayBuffer {
         );
         let i_isolate = v8_isolate as *mut Isolate;
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
-        let mut i_backing_store = ToInternal_shared_ptr_BackingStoreBase(shared_ptr::<
-            BackingStoreBase,
-            *mut BackingStoreBase,
-        >::__Cr_new_T_418_2498b::<
-            crate::include::v8_array_buffer::BackingStore,
-        >(&raw mut backing_store));
+        let mut i_backing_store =
+            ToInternal_shared_ptr_BackingStoreBase(<shared_ptr<BackingStoreBase>>::__Cr_new_T_418_2498b::<
+                crate::include::v8_array_buffer::BackingStore,
+            >(&raw mut backing_store));
         let _i_backing_store = rt::guard(&raw mut i_backing_store);
         Utils::ApiCheck(
             !*StrongAlias::<SharedFlagTag, bool>::to_bool_ref(&BackingStore::is_shared(i_backing_store.op_arrow())),
@@ -20897,7 +20887,7 @@ impl ArrayBuffer {
         );
         let obj = DirectHandle::<JSArrayBuffer>::internal_new_T_674_f08ef(Factory::NewJSArrayBuffer(
             Isolate::factory(i_isolate),
-            shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_8c1f9(&raw mut i_backing_store),
+            <shared_ptr<BackingStore>>::__Cr_new_T_8c1f9(&raw mut i_backing_store),
             allocation_type::kYoung,
         ));
         if !JSArrayBuffer::backing_store(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow()).is_null()
@@ -20987,7 +20977,7 @@ impl crate::include::v8_isolate::IsolateGroup {
     /// *
     /// Sets the allocator used for allocations inside this group's sandbox.
     /// This must be called before the first Isolate is created in the group.
-    pub unsafe fn SetInSandboxAllocator(this: *mut Self, mut allocator: shared_ptr<Allocator, *mut Allocator>) {
+    pub unsafe fn SetInSandboxAllocator(this: *mut Self, mut allocator: shared_ptr<Allocator>) {
         let _allocator = rt::guard(&raw mut allocator);
         Utils::ApiCheck(
             IsolateGroup::GetIsolateCount((*this).isolate_group_) == 0,
@@ -20996,7 +20986,7 @@ impl crate::include::v8_isolate::IsolateGroup {
         );
         Sandbox::set_in_sandbox_allocator(
             IsolateGroup::sandbox((*this).isolate_group_),
-            shared_ptr::<Allocator, *mut Allocator>::__Cr_new_T_8c1f9(&raw mut allocator),
+            <shared_ptr<Allocator>>::__Cr_new_T_8c1f9(&raw mut allocator),
         );
     }
 }
@@ -21213,10 +21203,10 @@ impl ArrayBufferView {
     /// should be at least as large as the maximum on-heap size of a TypedArray,
     /// was defined in gn with `typed_array_max_size_in_heap`. The default value is
     /// 64 bytes.
-    pub unsafe fn GetContents(this: *mut Self, storage: __Cr_span_af3c9<u8, *mut u8>) -> __Cr_span_af3c9<u8, *mut u8> {
+    pub unsafe fn GetContents(this: *mut Self, storage: __Cr_span_af3c9<u8>) -> __Cr_span_af3c9<u8> {
         let self_ = Utils::OpenDirectHandle_ArrayBufferView_ptr(this, false);
         if JSArrayBufferView::IsDetachedOrOutOfBounds(self_.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-            return __Cr_span_af3c9::<u8, *mut u8>::__Cr_new_eeca1();
+            return <__Cr_span_af3c9<u8>>::__Cr_new_eeca1();
         }
         if IsJSTypedArray_Tagged_HeapObject(self_.internal_op_deref_const_6bcd5().base) {
             let typed_array = internal_Cast_T_SourceLocation_520_d1ea1::<JSArrayBufferView, JSTypedArray>(
@@ -21232,10 +21222,10 @@ impl ArrayBufferView {
                 rt::check!(_cmp, V8_Fatal, c"bytes_to_copy <= storage.size()");
                 let source = JSTypedArray::DataPtr(typed_array.op_arrow()) as *const u8;
                 rt::memcpy(storage.data() as *mut rt::c_void, source as *const rt::c_void, bytes_to_copy);
-                return __Cr_span_af3c9::<u8, *mut u8>::__Cr_new_T_usize_439_06eeb(storage.data(), bytes_to_copy);
+                return <__Cr_span_af3c9<u8>>::__Cr_new_T_usize_439_06eeb(storage.data(), bytes_to_copy);
             }
             // The TypedArray already has off-heap storage, just return a view on it.
-            return __Cr_span_af3c9::<u8, *mut u8>::__Cr_new_T_usize_439_06eeb(
+            return <__Cr_span_af3c9<u8>>::__Cr_new_T_usize_439_06eeb(
                 JSTypedArray::DataPtr(typed_array.op_arrow()) as *mut u8,
                 JSTypedArray::GetByteLength(typed_array.op_arrow()),
             );
@@ -21245,7 +21235,7 @@ impl ArrayBufferView {
                 self_.internal_op_deref_const_6bcd5(),
                 SourceLocation::CurrentIfDebug(),
             );
-            return __Cr_span_af3c9::<u8, *mut u8>::__Cr_new_T_usize_439_06eeb(
+            return <__Cr_span_af3c9<u8>>::__Cr_new_T_usize_439_06eeb(
                 JSDataViewOrRabGsabDataView::data_pointer(data_view.op_arrow() as *const JSDataViewOrRabGsabDataView)
                     as *mut u8,
                 JSArrayBufferView::byte_length(data_view.op_arrow() as *const JSArrayBufferView),
@@ -21256,7 +21246,7 @@ impl ArrayBufferView {
             self_.internal_op_deref_const_6bcd5(),
             SourceLocation::CurrentIfDebug(),
         );
-        __Cr_span_af3c9::<u8, *mut u8>::__Cr_new_T_usize_439_06eeb(
+        <__Cr_span_af3c9<u8>>::__Cr_new_T_usize_439_06eeb(
             JSDataViewOrRabGsabDataView::data_pointer(data_view.op_arrow() as *const JSDataViewOrRabGsabDataView)
                 as *mut u8,
             JSRabGsabDataView::GetByteLength(data_view.op_arrow()),
@@ -21710,7 +21700,7 @@ impl SharedArrayBuffer {
         }
         let obj = DirectHandle::<JSArrayBuffer>::internal_new_T_674_f08ef(Factory::NewJSSharedArrayBuffer(
             Isolate::factory(i_isolate),
-            shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_f7ca(&raw mut backing_store),
+            <shared_ptr<BackingStore>>::new_BackingStore_f7ca(&raw mut backing_store),
         ));
         Utils::ToLocalShared(obj)
     }
@@ -21740,7 +21730,7 @@ impl SharedArrayBuffer {
         }
         let obj = DirectHandle::<JSArrayBuffer>::internal_new_T_674_f08ef(Factory::NewJSSharedArrayBuffer(
             Isolate::factory(i_isolate),
-            shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_f7ca(&raw mut backing_store),
+            <shared_ptr<BackingStore>>::new_BackingStore_f7ca(&raw mut backing_store),
         ));
         MaybeLocal::<Self>::v8_new_T_741_65e77(Utils::ToLocalShared(obj))
     }
@@ -21758,10 +21748,7 @@ impl SharedArrayBuffer {
     /// to the externalized state using Externalize(backing_store).
     pub unsafe fn New(
         v8_isolate: *mut crate::include::v8_isolate::Isolate,
-        mut backing_store: shared_ptr<
-            crate::include::v8_array_buffer::BackingStore,
-            *mut crate::include::v8_array_buffer::BackingStore,
-        >,
+        mut backing_store: shared_ptr<crate::include::v8_array_buffer::BackingStore>,
     ) -> Local<Self> {
         let _backing_store = rt::guard(&raw mut backing_store);
         rt::check!(
@@ -21772,12 +21759,10 @@ impl SharedArrayBuffer {
         );
         let i_isolate = v8_isolate as *mut Isolate;
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
-        let mut i_backing_store = ToInternal_shared_ptr_BackingStoreBase(shared_ptr::<
-            BackingStoreBase,
-            *mut BackingStoreBase,
-        >::__Cr_new_T_407_d4e4d::<
-            crate::include::v8_array_buffer::BackingStore,
-        >(backing_store));
+        let mut i_backing_store =
+            ToInternal_shared_ptr_BackingStoreBase(<shared_ptr<BackingStoreBase>>::__Cr_new_T_407_d4e4d::<
+                crate::include::v8_array_buffer::BackingStore,
+            >(backing_store));
         let _i_backing_store = rt::guard(&raw mut i_backing_store);
         Utils::ApiCheck(
             *StrongAlias::<SharedFlagTag, bool>::base_value_c69e5(&mut BackingStore::is_shared(
@@ -21788,7 +21773,7 @@ impl SharedArrayBuffer {
         );
         let obj = DirectHandle::<JSArrayBuffer>::internal_new_T_674_f08ef(Factory::NewJSSharedArrayBuffer(
             Isolate::factory(i_isolate),
-            shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_8c1f9(&raw mut i_backing_store),
+            <shared_ptr<BackingStore>>::__Cr_new_T_8c1f9(&raw mut i_backing_store),
         ));
         Utils::ToLocalShared(obj)
     }
@@ -22805,7 +22790,7 @@ impl crate::include::v8_isolate::Isolate {
         } else {
             Heap::PreciseCollectAllGarbage(
                 Isolate::heap(this as *mut Isolate),
-                Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
+                <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
                 garbage_collection_reason::kTesting,
                 kGCCallbackFlagForced,
             );
@@ -22905,8 +22890,7 @@ impl Isolate_CreateParams {
         (*this).create_histogram_callback = None;
         (*this).add_histogram_sample_callback = None;
         (*this).array_buffer_allocator = std::ptr::null_mut::<ArrayBuffer_Allocator>();
-        (*this).array_buffer_allocator_shared =
-            shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::__Cr_new_2f63b();
+        (*this).array_buffer_allocator_shared = <shared_ptr<ArrayBuffer_Allocator>>::__Cr_new_2f63b();
         (*this).external_references = std::ptr::null::<isize>();
         (*this).allow_atomics_wait = true;
         (*this).fatal_error_callback = None;
@@ -22915,9 +22899,7 @@ impl Isolate_CreateParams {
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::dtor(
-            &raw mut (*this).array_buffer_allocator_shared,
-        );
+        <shared_ptr<ArrayBuffer_Allocator>>::dtor(&raw mut (*this).array_buffer_allocator_shared);
     }
 }
 
@@ -22929,9 +22911,8 @@ impl crate::include::v8_isolate::Isolate {
     pub unsafe fn Initialize(v8_isolate: *mut Self, params: *const Isolate_CreateParams) {
         let i_isolate = v8_isolate as *mut Isolate;
         {
-            let mut allocator = shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::__Cr_new_T_d58d3(
-                (*params).array_buffer_allocator_shared,
-            );
+            let mut allocator =
+                <shared_ptr<ArrayBuffer_Allocator>>::__Cr_new_T_d58d3((*params).array_buffer_allocator_shared);
             let _allocator = rt::guard(&raw mut allocator);
             if allocator.__Cr_to_bool_const_8afed() {
                 rt::check!(
@@ -22942,9 +22923,7 @@ impl crate::include::v8_isolate::Isolate {
                 Isolate::set_array_buffer_allocator(i_isolate, allocator.get());
                 Isolate::set_array_buffer_allocator_shared(
                     i_isolate,
-                    shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::__Cr_new_T_8c1f9(
-                        &raw mut allocator,
-                    ),
+                    <shared_ptr<ArrayBuffer_Allocator>>::__Cr_new_T_8c1f9(&raw mut allocator),
                 );
             } else {
                 rt::check!(
@@ -23011,7 +22990,7 @@ impl crate::include::v8_isolate::Isolate {
             Self::SetJitCodeEventHandler(v8_isolate, kJitCodeEventEnumExisting, code_event_handler);
         }
         if {
-            rt::temp!(t_2, shared_ptr<TaskRunner, *mut TaskRunner>);
+            rt::temp!(t_2, shared_ptr<TaskRunner>);
             *t_2.p() = Platform::GetForegroundTaskRunner(V8::GetCurrentPlatform(), v8_isolate);
             let this_1 = (*t_2.live()).op_arrow() as *const TaskRunner;
             !((**(this_1 as *const *const TaskRunner_vtable)).NonNestableTasksEnabled)(this_1)
@@ -23851,7 +23830,7 @@ impl crate::include::v8_isolate::Isolate {
     /// Recorder base class defined there.
     /// This method can only be called once per isolate and must happen during
     /// isolate initialization before background threads are spawned.
-    pub unsafe fn SetMetricsRecorder(this: *mut Self, metrics_recorder: *const shared_ptr<Recorder, *mut Recorder>) {
+    pub unsafe fn SetMetricsRecorder(this: *mut Self, metrics_recorder: *const shared_ptr<Recorder>) {
         let i_isolate = this as *mut Isolate;
         crate::src::logging::metrics::Recorder::SetEmbedderRecorder(
             (*Isolate::metrics_recorder(i_isolate)).op_arrow(),
@@ -23864,7 +23843,7 @@ impl crate::include::v8_isolate::Isolate {
     /// Enables the host application to provide a mechanism for recording a
     /// predefined set of data as crash keys to be used in postmortem debugging in
     /// case of a crash.
-    pub unsafe fn SetAddCrashKeyCallback(this: *mut Self, p1: Option<unsafe fn(CrashKeyId, *const string)>) {
+    pub unsafe fn SetAddCrashKeyCallback(this: *mut Self, p1: Option<unsafe fn(CrashKeyId, *const basic_string<i8>)>) {
         // Deprecated no-op.
     }
 
@@ -24561,14 +24540,14 @@ impl crate::include::v8_isolate::Isolate {
             DirectHandle::<Object>::new_T_669::<internal_Union_e13b5<Smi, Foreign>>(FromCData::<usize, 85>(
                 i_isolate, callback,
             ));
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            listener.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            listener.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             0,
             callback_obj.internal_op_deref_const_1a7e3(),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            listener.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            listener.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             1,
             if data.base.base.IsEmpty() {
                 Tagged_Object::new_TaggedImpl_1_usize(
@@ -24580,8 +24559,8 @@ impl crate::include::v8_isolate::Isolate {
             },
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            listener.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            listener.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             2,
             Smi::FromInt(message_levels),
         );
@@ -24622,8 +24601,8 @@ impl crate::include::v8_isolate::Isolate {
                 );
                 let cur_callback = v8_ToCData_Isolate_ptr_Tagged_Object_25_a85df::<usize, { kMessageListenerTag }>(
                     i_isolate,
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        listener.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        listener.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         0,
                     ),
                 );
@@ -24718,10 +24697,10 @@ impl crate::include::v8_isolate::Isolate {
     /// *
     /// Returns the default locale in a string if Intl support is enabled.
     /// Otherwise returns an empty string.
-    pub unsafe fn GetDefaultLocale(ret: *mut string, this: *mut Self) {
+    pub unsafe fn GetDefaultLocale(ret: *mut basic_string<i8>, this: *mut Self) {
         let i_isolate = this as *mut Isolate;
         let _api_scope = rt::scoped(EnterV8NoScriptNoExceptionScope::new(i_isolate));
-        string::__Cr_ctor_string_ref_366d5(ret, Isolate::DefaultLocale(i_isolate));
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, Isolate::DefaultLocale(i_isolate));
     }
 
     /// *
@@ -24736,7 +24715,7 @@ impl crate::include::v8_isolate::Isolate {
     /// https://tc39.es/ecma402/#sec-isstructurallyvalidlanguagetag
     /// https://tc39.es/ecma402/#sec-canonicalizeunicodelocaleid
     pub unsafe fn ValidateAndCanonicalizeUnicodeLocaleId(
-        ret: *mut Maybe<string>,
+        ret: *mut Maybe<basic_string<i8>>,
         this: *mut Self,
         tag: basic_string_view<i8, char_traits_i8>,
     ) {
@@ -27114,7 +27093,7 @@ pub unsafe fn InvokeNamedInterceptorSetterCallback(
 #[inline]
 pub unsafe fn GetTargetFunctionTemplateInfo(
     info: *const FunctionCallbackInfo<Value>,
-) -> internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<FunctionTemplateInfo> {
     let target = FunctionCallbackArguments::GetTarget_Value(info);
     rt::check!(IsFunctionTemplateInfo(target), V8_Fatal, c"IsFunctionTemplateInfo(target)");
     internal_Cast_Tagged_Object_SourceLocation_520_19179::<FunctionTemplateInfo>(
@@ -27593,9 +27572,9 @@ impl SourceLocation {
     /// Returns a human-readable string representing this object.
     ///
     /// \returns a human-readable string representing source location information.
-    pub unsafe fn ToString(ret: *mut string, this: *const Self) {
+    pub unsafe fn ToString(ret: *mut basic_string<i8>, this: *const Self) {
         if !(*this).to_bool() {
-            string::ctor(ret);
+            <basic_string<i8>>::ctor(ret);
             return;
         }
         {

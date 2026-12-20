@@ -6,7 +6,7 @@
 
 use crate::include::v8_internal::{KB, kNullAddress};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__memory::unique_ptr::unique_ptr_FreeList;
 use crate::src::base::logging::{CmpGTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_5d25d};
@@ -24,7 +24,7 @@ use crate::src::objects::casting::internal_Cast_Tagged_HeapObject_SourceLocation
 use crate::src::objects::free_space::FreeSpace;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::map::Map;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::utils::utils::PrintF;
 
@@ -74,7 +74,7 @@ impl FreeListCategory {
     /// Resets all the fields of the category.
     pub unsafe fn Reset(this: *mut Self, owner: *mut FreeList) {
         Self::Unlink(this, owner);
-        Self::set_top(this, internal_Tagged_c3d49::<FreeSpace, Tagged_HeapObject>::new());
+        Self::set_top(this, <internal_Tagged_c3d49<FreeSpace>>::new());
         (*this).available_ = 0;
     }
 
@@ -82,7 +82,7 @@ impl FreeListCategory {
         this: *mut Self,
         minimum_size: usize,
         node_size: *mut usize,
-    ) -> internal_Tagged_c3d49<FreeSpace, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<FreeSpace> {
         let node = Self::top(this);
         let size = FreeSpace::Size(node.op_arrow());
         let _cmp = CmpGTImpl_i32_i32(size, 0);
@@ -98,7 +98,7 @@ impl FreeListCategory {
         );
         if (size as usize) < minimum_size {
             *node_size = 0;
-            return internal_Tagged_c3d49::<FreeSpace, Tagged_HeapObject>::new();
+            return <internal_Tagged_c3d49<FreeSpace>>::new();
         }
         Self::set_top(this, FreeSpace::next(node.op_arrow()));
         *node_size = size as usize;
@@ -113,8 +113,8 @@ impl FreeListCategory {
         heap: *const Heap,
         minimum_size: usize,
         node_size: *mut usize,
-    ) -> internal_Tagged_c3d49<FreeSpace, Tagged_HeapObject> {
-        let mut prev_non_evac_node = internal_Tagged_c3d49::<FreeSpace, Tagged_HeapObject>::new();
+    ) -> internal_Tagged_c3d49<FreeSpace> {
+        let mut prev_non_evac_node = <internal_Tagged_c3d49<FreeSpace>>::new();
         let mut cur_node = Self::top(this);
         while !cur_node.base.is_null() {
             let node_size_int = FreeSpace::size(cur_node.op_arrow(), kRelaxedLoad);
@@ -184,7 +184,7 @@ impl FreeListCategory {
             prev_non_evac_node = cur_node;
             cur_node = FreeSpace::next(cur_node.op_arrow());
         }
-        internal_Tagged_c3d49::<FreeSpace, Tagged_HeapObject>::new()
+        <internal_Tagged_c3d49<FreeSpace>>::new()
     }
 
     pub unsafe fn Free(
@@ -212,9 +212,8 @@ impl FreeListCategory {
     }
 
     pub unsafe fn RepairFreeList(this: *mut Self, heap: *mut Heap) {
-        let free_space_map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-            ReadOnlyRoots::new(heap).free_space_map(),
-        );
+        let free_space_map =
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(ReadOnlyRoots::new(heap).free_space_map());
         let mut n = Self::top(this);
         while !n.base.is_null() {
             let map_slot = HeapObject::map_slot(n.op_arrow() as *const HeapObject);
@@ -239,7 +238,7 @@ impl FreeList {
         (*this).small_blocks_mode_ = small_blocks_mode;
         (*this).categories_ = [std::ptr::null_mut::<FreeListCategory>(); Self::kNumberOfCategories as usize];
         (*this).available_ = 0;
-        (*this).wasted_bytes_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).wasted_bytes_ = atomic_usize::__Cr_new_T_c444d(0);
         if (*this).small_blocks_mode_ == free_list_small_blocks_mode::kProhibit {
             (*this).min_block_size_ =
                 if (*v8_flags.p()).minor_ms.to_bool() && (*v8_flags.p()).minor_ms_min_lab_size_kb.to_usize() > 0 {
@@ -269,10 +268,10 @@ impl FreeList {
         type_: i32,
         minimum_size: usize,
         node_size: *mut usize,
-    ) -> internal_Tagged_c3d49<FreeSpace, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<FreeSpace> {
         let category = *(&raw mut (*this).categories_ as *mut *mut FreeListCategory).offset(type_ as isize);
         if category.is_null() {
-            return internal_Tagged_c3d49::<FreeSpace, Tagged_HeapObject>::new();
+            return <internal_Tagged_c3d49<FreeSpace>>::new();
         }
         let node = FreeListCategory::PickNodeFromList(category, minimum_size, node_size);
         if !node.base.is_null() {
@@ -291,9 +290,9 @@ impl FreeList {
         type_: i32,
         minimum_size: usize,
         node_size: *mut usize,
-    ) -> internal_Tagged_c3d49<FreeSpace, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<FreeSpace> {
         let mut it = FreeList_FreeListCategoryIterator::new(this, type_);
-        let mut node = internal_Tagged_c3d49::<FreeSpace, Tagged_HeapObject>::new();
+        let mut node = <internal_Tagged_c3d49<FreeSpace>>::new();
         while it.HasNext() {
             let current = FreeList_FreeListCategoryIterator::Next(&raw mut it);
             node = FreeListCategory::SearchForNodeInList(current, heap, minimum_size, node_size);
@@ -372,8 +371,8 @@ impl FreeList {
         size_in_bytes: usize,
         node_size: *mut usize,
         origin: AllocationOrigin,
-    ) -> internal_Tagged_c3d49<FreeSpace, Tagged_HeapObject> {
-        let mut node = internal_Tagged_c3d49::<FreeSpace, Tagged_HeapObject>::new();
+    ) -> internal_Tagged_c3d49<FreeSpace> {
+        let mut node = <internal_Tagged_c3d49<FreeSpace>>::new();
         let mut type_: i32;
         if origin == allocation_origin::kGC {
             type_ = Self::SelectFreeListCategoryType(this, size_in_bytes);
@@ -458,7 +457,7 @@ impl FreeList {
             *(&raw mut (*this).categories_ as *mut *mut FreeListCategory).offset(i as isize) =
                 std::ptr::null_mut::<FreeListCategory>();
         }
-        __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(&raw mut (*this).wasted_bytes_, 0);
+        atomic_usize::op_assign(&raw mut (*this).wasted_bytes_, 0);
         (*this).available_ = 0;
     }
 }
@@ -487,7 +486,7 @@ impl FreeList {
             *(&raw mut (*this).categories_ as *mut *mut FreeListCategory).offset(i as isize) =
                 std::ptr::null_mut::<FreeListCategory>();
         }
-        __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(&raw mut (*this).wasted_bytes_, 0);
+        atomic_usize::op_assign(&raw mut (*this).wasted_bytes_, 0);
         (*this).available_ = 0;
     }
 }
@@ -663,7 +662,7 @@ pub struct FreeListCategory {
     /// category.
     pub available_: u32,
     /// |top_|: Points to the top FreeSpace in the free list category.
-    pub top_: internal_Tagged_c3d49<FreeSpace, Tagged_HeapObject>,
+    pub top_: internal_Tagged_c3d49<FreeSpace>,
     pub prev_: *mut FreeListCategory,
     pub next_: *mut FreeListCategory,
 }
@@ -674,7 +673,7 @@ impl FreeListCategory {
         Self {
             type_: kInvalidCategory,
             available_: 0,
-            top_: internal_Tagged_c3d49::<FreeSpace, Tagged_HeapObject>::new(),
+            top_: <internal_Tagged_c3d49<FreeSpace>>::new(),
             prev_: std::ptr::null_mut::<Self>(),
             next_: std::ptr::null_mut::<Self>(),
         }
@@ -695,12 +694,10 @@ impl FreeListCategory {
     pub unsafe fn available(this: *const Self) -> u32 { (*this).available_ }
 
     #[inline]
-    pub unsafe fn top(this: *mut Self) -> internal_Tagged_c3d49<FreeSpace, Tagged_HeapObject> { (*this).top_ }
+    pub unsafe fn top(this: *mut Self) -> internal_Tagged_c3d49<FreeSpace> { (*this).top_ }
 
     #[inline]
-    pub unsafe fn set_top(this: *mut Self, top: internal_Tagged_c3d49<FreeSpace, Tagged_HeapObject>) {
-        (*this).top_ = top;
-    }
+    pub unsafe fn set_top(this: *mut Self, top: internal_Tagged_c3d49<FreeSpace>) { (*this).top_ = top; }
 
     #[inline]
     pub unsafe fn prev(this: *mut Self) -> *mut Self { (*this).prev_ }
@@ -756,7 +753,7 @@ pub struct FreeList {
     pub available_: usize,
     /// Number of wasted bytes in this free list that are not available for
     /// allocation.
-    pub wasted_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub wasted_bytes_: atomic_usize,
 }
 
 pub type FreeList_SmallBlocksMode = i32;
@@ -783,7 +780,7 @@ impl FreeList {
 
     #[inline]
     pub unsafe fn wasted_bytes(this: *const Self) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).wasted_bytes_.base.base,
             memory_order_relaxed,
         )

@@ -8,25 +8,25 @@
 //
 // From third_party/libc++/src/include/__utility/pair.h
 
-use crate::lib::__utility::pair::pair;
-use crate::lib::string::string;
+use crate::lib::__utility::pair::{pair, pair_const_string_SymbolInfo};
+use crate::lib::string::basic_string;
 use crate::test_::cctest::test_disasm_regex_helper::RegexParser_SymbolInfo;
 use crate::test_::cctest::test_sampler_api::SamplingTestHelper_CodeEventEntry;
 
-impl pair<string, RegexParser_SymbolInfo> {
+impl pair_const_string_SymbolInfo {
     #[inline]
     pub unsafe fn __Cr_dtor_03500(this: *mut Self) {
         RegexParser_SymbolInfo::dtor(&raw mut (*this).second);
-        string::__Cr_dtor_8796b(&raw mut (*this).first);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).first);
     }
 
     #[inline]
     pub unsafe fn ctor_string_ref_SymbolInfo_0(
         this: *mut Self,
-        __u1: *const string,
+        __u1: *const basic_string<i8>,
         __u2: *mut RegexParser_SymbolInfo,
     ) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, __u1);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, __u1);
         RegexParser_SymbolInfo::ctor_SymbolInfo_ref(&raw mut (*this).second, __u2);
     }
 }

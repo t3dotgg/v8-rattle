@@ -568,7 +568,7 @@ pub struct internal_IdentityMap_03147<V, AllocationPolicy> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IdentityMap_vtable<V, AllocationPolicy, T> {
+pub struct IdentityMap_vtable<V, AllocationPolicy, T = internal_IdentityMap_03147<V, AllocationPolicy>> {
     pub destroy: unsafe fn(*mut T),
     pub delete: unsafe fn(*mut T),
     pub Iterate: unsafe fn(*mut T, *mut RootVisitor),
@@ -578,11 +578,8 @@ pub struct IdentityMap_vtable<V, AllocationPolicy, T> {
     pub _of: std::marker::PhantomData<(V, AllocationPolicy)>,
 }
 
-pub type IdentityMap_i32_DefaultAllocationPolicy_vtable =
-    IdentityMap_vtable<i32, DefaultAllocationPolicy, internal_IdentityMap_03147<i32, DefaultAllocationPolicy>>;
-
-pub static IdentityMap_i32_DefaultAllocationPolicy_VTABLE: rt::Const<(rt::VTable<IdentityMap_i32_DefaultAllocationPolicy_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: IdentityMap_i32_DefaultAllocationPolicy_vtable { destroy: internal_IdentityMap_03147::<i32, DefaultAllocationPolicy>::internal_dtor_bdd96, delete: |p0| unsafe {
+pub static IdentityMap_i32_DefaultAllocationPolicy_VTABLE: rt::Const<(rt::VTable<IdentityMap_vtable<i32, DefaultAllocationPolicy>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: IdentityMap_vtable::<i32, DefaultAllocationPolicy, internal_IdentityMap_03147<i32, DefaultAllocationPolicy>> { destroy: internal_IdentityMap_03147::<i32, DefaultAllocationPolicy>::internal_dtor_bdd96, delete: |p0| unsafe {
         internal_IdentityMap_03147::<i32, DefaultAllocationPolicy>::internal_dtor_bdd96(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, Iterate: |p0, p1| unsafe { IdentityMapBase::Iterate(p0 as *mut IdentityMapBase, p1) }, GCEpilogueInSafepoint: |p0, p1| unsafe { IdentityMapBase::GCEpilogueInSafepoint(p0 as *mut IdentityMapBase, p1) }, NewPointerArray: internal_IdentityMap_03147::<i32, DefaultAllocationPolicy>::internal_NewPointerArray_usize_usize_eacf7, DeletePointerArray: internal_IdentityMap_03147::<i32, DefaultAllocationPolicy>::internal_DeletePointerArray_usize_ptr_usize_a258e, _of: std::marker::PhantomData } },
@@ -599,24 +596,15 @@ pub struct internal_IdentityMap_77165<V> {
 pub type IdentityMap_i32_ZoneAllocationPolicy_vtable =
     IdentityMap_vtable<i32, ZoneAllocationPolicy, internal_IdentityMap_77165<i32>>;
 
-pub type IdentityMap_vector_i32_ptr_8be8_vtable = IdentityMap_vtable<
-    *mut vector_i32,
-    DefaultAllocationPolicy,
-    internal_IdentityMap_03147<*mut vector_i32, DefaultAllocationPolicy>,
->;
-
-pub static IdentityMap_vector_i32_ptr_8be8_VTABLE: rt::Const<(rt::VTable<IdentityMap_vector_i32_ptr_8be8_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: IdentityMap_vector_i32_ptr_8be8_vtable { destroy: internal_IdentityMap_03147::<*mut vector_i32, DefaultAllocationPolicy>::internal_dtor_fed32, delete: |p0| unsafe {
+pub static IdentityMap_vector_i32_ptr_8be8_VTABLE: rt::Const<(rt::VTable<IdentityMap_vtable<*mut vector_i32, DefaultAllocationPolicy>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: IdentityMap_vtable::<*mut vector_i32, DefaultAllocationPolicy, internal_IdentityMap_03147<*mut vector_i32, DefaultAllocationPolicy>> { destroy: internal_IdentityMap_03147::<*mut vector_i32, DefaultAllocationPolicy>::internal_dtor_fed32, delete: |p0| unsafe {
         internal_IdentityMap_03147::<*mut vector_i32, DefaultAllocationPolicy>::internal_dtor_fed32(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, Iterate: |p0, p1| unsafe { IdentityMapBase::Iterate(p0 as *mut IdentityMapBase, p1) }, GCEpilogueInSafepoint: |p0, p1| unsafe { IdentityMapBase::GCEpilogueInSafepoint(p0 as *mut IdentityMapBase, p1) }, NewPointerArray: internal_IdentityMap_03147::<*mut vector_i32, DefaultAllocationPolicy>::internal_NewPointerArray_usize_usize_b0e57, DeletePointerArray: internal_IdentityMap_03147::<*mut vector_i32, DefaultAllocationPolicy>::internal_DeletePointerArray_usize_ptr_usize_0a3bd, _of: std::marker::PhantomData } },
 ));
 
-pub type IdentityMap_u32_FreeStoreAllocationPolicy_vtable =
-    IdentityMap_vtable<u32, FreeStoreAllocationPolicy, internal_IdentityMap_03147<u32, FreeStoreAllocationPolicy>>;
-
-pub static IdentityMap_u32_FreeStoreAllocationPolicy_VTABLE: rt::Const<(rt::VTable<IdentityMap_u32_FreeStoreAllocationPolicy_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: IdentityMap_u32_FreeStoreAllocationPolicy_vtable { destroy: internal_IdentityMap_03147::<u32, FreeStoreAllocationPolicy>::internal_dtor_9f51f, delete: |p0| unsafe {
+pub static IdentityMap_u32_FreeStoreAllocationPolicy_VTABLE: rt::Const<(rt::VTable<IdentityMap_vtable<u32, FreeStoreAllocationPolicy>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: IdentityMap_vtable::<u32, FreeStoreAllocationPolicy, internal_IdentityMap_03147<u32, FreeStoreAllocationPolicy>> { destroy: internal_IdentityMap_03147::<u32, FreeStoreAllocationPolicy>::internal_dtor_9f51f, delete: |p0| unsafe {
         internal_IdentityMap_03147::<u32, FreeStoreAllocationPolicy>::internal_dtor_9f51f(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, Iterate: |p0, p1| unsafe { IdentityMapBase::Iterate(p0 as *mut IdentityMapBase, p1) }, GCEpilogueInSafepoint: |p0, p1| unsafe { IdentityMapBase::GCEpilogueInSafepoint(p0 as *mut IdentityMapBase, p1) }, NewPointerArray: internal_IdentityMap_03147::<u32, FreeStoreAllocationPolicy>::internal_NewPointerArray_usize_usize_4b3c0, DeletePointerArray: internal_IdentityMap_03147::<u32, FreeStoreAllocationPolicy>::internal_DeletePointerArray_usize_ptr_usize_f8d10, _of: std::marker::PhantomData } },
@@ -670,14 +658,8 @@ pub static CanonicalHandlesMap_VTABLE: rt::Const<(rt::VTable<CanonicalHandlesMap
         },
     },));
 
-pub type IdentityMap_7bba_vtable = IdentityMap_vtable<
-    SerializerReference,
-    DefaultAllocationPolicy,
-    internal_IdentityMap_03147<SerializerReference, DefaultAllocationPolicy>,
->;
-
-pub static IdentityMap_7bba_VTABLE: rt::Const<(rt::VTable<IdentityMap_7bba_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: IdentityMap_7bba_vtable { destroy: internal_IdentityMap_03147::<SerializerReference, DefaultAllocationPolicy>::internal_dtor_d39d3, delete: |p0| unsafe {
+pub static IdentityMap_7bba_VTABLE: rt::Const<(rt::VTable<IdentityMap_vtable<SerializerReference, DefaultAllocationPolicy>>, )> = rt::Const::new((
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: IdentityMap_vtable::<SerializerReference, DefaultAllocationPolicy, internal_IdentityMap_03147<SerializerReference, DefaultAllocationPolicy>> { destroy: internal_IdentityMap_03147::<SerializerReference, DefaultAllocationPolicy>::internal_dtor_d39d3, delete: |p0| unsafe {
         internal_IdentityMap_03147::<SerializerReference, DefaultAllocationPolicy>::internal_dtor_d39d3(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
     }, Iterate: |p0, p1| unsafe { IdentityMapBase::Iterate(p0 as *mut IdentityMapBase, p1) }, GCEpilogueInSafepoint: |p0, p1| unsafe { IdentityMapBase::GCEpilogueInSafepoint(p0 as *mut IdentityMapBase, p1) }, NewPointerArray: internal_IdentityMap_03147::<SerializerReference, DefaultAllocationPolicy>::internal_NewPointerArray_usize_usize_544a7, DeletePointerArray: internal_IdentityMap_03147::<SerializerReference, DefaultAllocationPolicy>::internal_DeletePointerArray_usize_ptr_usize_726ba, _of: std::marker::PhantomData } },
@@ -1062,17 +1044,11 @@ impl<V: Copy> internal_IdentityMap_77165<V> {
 /// must be live for the duration of the iteration.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IdentityMap_Iterator_<V, AllocationPolicy, T> {
+pub struct IdentityMap_Iterator_<V, AllocationPolicy, T = internal_IdentityMap_03147<V, AllocationPolicy>> {
     pub map_: *mut T,
     pub index_: i32,
     pub _of: std::marker::PhantomData<(V, AllocationPolicy)>,
 }
-
-pub type IdentityMap_i32_DefaultAllocationPolicy_Iterator_ =
-    IdentityMap_Iterator_<i32, DefaultAllocationPolicy, internal_IdentityMap_03147<i32, DefaultAllocationPolicy>>;
-
-pub type IdentityMap_u32_FreeStoreAllocationPolicy_Iterator_ =
-    IdentityMap_Iterator_<u32, FreeStoreAllocationPolicy, internal_IdentityMap_03147<u32, FreeStoreAllocationPolicy>>;
 
 pub type IdentityMap_void_ptr_ZoneAllocationPolicy_Iterator_ =
     IdentityMap_Iterator_<*mut rt::c_void, ZoneAllocationPolicy, internal_IdentityMap_77165<*mut rt::c_void>>;
@@ -1098,9 +1074,7 @@ impl<V: Copy, AllocationPolicy: Copy, T: Copy> IdentityMap_Iterator_<V, Allocati
     }
 }
 
-impl<V: Copy, AllocationPolicy: Copy>
-    IdentityMap_Iterator_<V, AllocationPolicy, internal_IdentityMap_03147<V, AllocationPolicy>>
-{
+impl<V: Copy, AllocationPolicy: Copy> IdentityMap_Iterator_<V, AllocationPolicy> {
     #[inline]
     pub unsafe fn key(self) -> Tagged_Object {
         Tagged_Object::new_usize(IdentityMapBase::KeyAtIndex(self.map_ as *const IdentityMapBase, self.index_))
@@ -1109,13 +1083,10 @@ impl<V: Copy, AllocationPolicy: Copy>
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct IdentityMap_IteratableScope<V, AllocationPolicy, T> {
+pub struct IdentityMap_IteratableScope<V, AllocationPolicy, T = internal_IdentityMap_03147<V, AllocationPolicy>> {
     pub map_: *mut T,
     pub _of: std::marker::PhantomData<(V, AllocationPolicy)>,
 }
-
-pub type IdentityMap_i32_DefaultAllocationPolicy_IteratableScope =
-    IdentityMap_IteratableScope<i32, DefaultAllocationPolicy, internal_IdentityMap_03147<i32, DefaultAllocationPolicy>>;
 
 impl<V: Copy, AllocationPolicy: Copy, T: Copy> rt::Destroy for IdentityMap_IteratableScope<V, AllocationPolicy, T> {
     #[inline(always)]
@@ -1123,12 +1094,6 @@ impl<V: Copy, AllocationPolicy: Copy, T: Copy> rt::Destroy for IdentityMap_Itera
         IdentityMap_IteratableScope::<V, AllocationPolicy, T>::dtor(this)
     }
 }
-
-pub type IdentityMap_u32_FreeStoreAllocationPolicy_IteratableScope = IdentityMap_IteratableScope<
-    u32,
-    FreeStoreAllocationPolicy,
-    internal_IdentityMap_03147<u32, FreeStoreAllocationPolicy>,
->;
 
 pub type IdentityMap_void_ptr_ZoneAllocationPolicy_IteratableScope =
     IdentityMap_IteratableScope<*mut rt::c_void, ZoneAllocationPolicy, internal_IdentityMap_77165<*mut rt::c_void>>;

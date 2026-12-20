@@ -34,9 +34,9 @@ use crate::src::objects::casting::{
 use crate::src::objects::contexts::Context;
 use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::field_index::FieldIndex;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase_ByteArray_u8};
+use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase};
 use crate::src::objects::heap_object::{
     HeapObject, IsByteArray_Tagged_HeapObject, IsFixedArray_Tagged_HeapObject, IsJSArray_Tagged_HeapObject, IsJSObject,
     IsJSObject_Tagged_HeapObject, IsJSPrimitiveWrapper_Tagged_HeapObject, IsJSProxy, IsOddball, IsString, IsWasmObject,
@@ -54,7 +54,7 @@ use crate::src::objects::property_details::property_location;
 use crate::src::objects::prototype::PrototypeIterator;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::{StringCharacterStream, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49};
 use crate::src::objects::union::JSAny;
 use crate::src::utils::allocation::{NewArray, internal_DeleteArray_T_63_f1433};
 use crate::src::utils::memcopy::MemCopy;
@@ -221,7 +221,7 @@ impl StringStream {
                     let value = *current.data_.u_int_();
                     rt::local!(formatted, __Cr_array_b7f31<i8, 24>);
                     let length = SNPrintF(
-                        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<24>(formatted),
+                        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<24>(formatted),
                         __Cr_array_b7f31::<i8, 24>::data(temp),
                         rt::va!(value),
                     );
@@ -264,7 +264,7 @@ impl StringStream {
                     } else {
                         rt::local!(formatted, __Cr_array_b7f31<i8, 28>);
                         SNPrintF(
-                            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<28>(formatted),
+                            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<28>(formatted),
                             __Cr_array_b7f31::<i8, 24>::data(temp),
                             rt::va!(value),
                         );
@@ -280,7 +280,7 @@ impl StringStream {
                     let value = *current.data_.u_pointer_();
                     rt::local!(formatted, __Cr_array_b7f31<i8, 20>);
                     SNPrintF(
-                        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<20>(formatted),
+                        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<20>(formatted),
                         __Cr_array_b7f31::<i8, 24>::data(temp),
                         rt::va!(value),
                     );
@@ -425,13 +425,13 @@ impl StringStream {
         vector_Handle_HeapObject::__Cr_clear_b473f(Isolate::string_stream_debug_object_cache(isolate));
     }
 
-    pub unsafe fn Put_Tagged_String_(this: *mut Self, str_: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> bool {
+    pub unsafe fn Put_Tagged_String_(this: *mut Self, str_: internal_Tagged_c3d49<String_>) -> bool {
         Self::Put_Tagged_String__i32_i32(this, str_, 0, String_::length(str_.op_arrow()) as i32)
     }
 
     pub unsafe fn Put_Tagged_String__i32_i32(
         this: *mut Self,
-        str_: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        str_: internal_Tagged_c3d49<String_>,
         start: i32,
         end: i32,
     ) -> bool {
@@ -483,11 +483,7 @@ impl StringStream {
         }
     }
 
-    pub unsafe fn PrintUsingMap(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        js_object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn PrintUsingMap(this: *mut Self, isolate: *mut Isolate, js_object: internal_Tagged_c3d49<JSObject>) {
         let map = HeapObject::map(js_object.op_arrow() as *const HeapObject);
         if Map::is_dictionary_map(map.op_arrow()) {
             return;
@@ -552,16 +548,12 @@ impl StringStream {
         }
     }
 
-    pub unsafe fn PrintFixedArray(
-        this: *mut Self,
-        array: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-        limit: u32,
-    ) {
+    pub unsafe fn PrintFixedArray(this: *mut Self, array: internal_Tagged_c3d49<FixedArray>, limit: u32) {
         let mut i: u32 = 0;
         while i < 10 && i < limit {
             'next: {
-                let element = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let element = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 if IsTheHole(element) {
@@ -578,8 +570,8 @@ impl StringStream {
                         _of: std::marker::PhantomData,
                     },
                     i,
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                 );
@@ -598,14 +590,14 @@ impl StringStream {
         }
     }
 
-    pub unsafe fn PrintByteArray(this: *mut Self, byte_array: internal_Tagged_c3d49<ByteArray, Tagged_HeapObject>) {
+    pub unsafe fn PrintByteArray(this: *mut Self, byte_array: internal_Tagged_c3d49<ByteArray>) {
         let limit = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
             byte_array.op_arrow() as *const FixedArrayBase,
         ));
         let mut i: u32 = 0;
         while i < 10 && i < limit {
-            let b = PrimitiveArrayBase_ByteArray_u8::internal_get_i32_const_ed5bf(
-                byte_array.op_arrow() as *const PrimitiveArrayBase_ByteArray_u8,
+            let b = <PrimitiveArrayBase<ByteArray, u8>>::internal_get_i32_const_ed5bf(
+                byte_array.op_arrow() as *const PrimitiveArrayBase<ByteArray, u8>,
                 i as i32,
             );
             Self::Add_u32_u8_u8(
@@ -808,7 +800,7 @@ impl StringStream {
     pub unsafe fn PrintSecurityTokenIfChanged(
         this: *mut Self,
         isolate: *mut Isolate,
-        fun: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+        fun: internal_Tagged_c3d49<JSFunction>,
     ) {
         let token = Context::security_token(JSFunction::native_context(fun.op_arrow()).op_arrow() as *const Context);
         // Use SafeEquals because the cached token might be a stale pointer.
@@ -829,7 +821,7 @@ impl StringStream {
     pub unsafe fn PrintFunction(
         this: *mut Self,
         isolate: *mut Isolate,
-        fun: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+        fun: internal_Tagged_c3d49<JSFunction>,
         receiver: Tagged_Object,
     ) {
         Self::PrintPrototype(this, isolate, fun, receiver);
@@ -838,7 +830,7 @@ impl StringStream {
     pub unsafe fn PrintPrototype(
         this: *mut Self,
         isolate: *mut Isolate,
-        fun: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+        fun: internal_Tagged_c3d49<JSFunction>,
         mut receiver: Tagged_Object,
     ) {
         let mut name = Tagged_Object::new_TaggedImpl_1_usize(
@@ -859,7 +851,7 @@ impl StringStream {
                 PrototypeIterator::ctor(
                     iter,
                     isolate,
-                    internal_Tagged_c3d49::<JSReceiver, Tagged_HeapObject>::internal_new_T_768_2b277::<JSObject>(
+                    <internal_Tagged_c3d49<JSReceiver>>::internal_new_T_768_2b277::<JSObject>(
                         internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
                             receiver,
                             SourceLocation::CurrentIfDebug(),
@@ -1183,7 +1175,7 @@ impl StringStream_FmtElm {
     }
 
     #[inline]
-    pub unsafe fn new_T<T: Copy>(value: internal_Tagged_c3d49<T, Tagged_HeapObject>) -> Self {
+    pub unsafe fn new_T<T: Copy>(value: internal_Tagged_c3d49<T>) -> Self {
         let mut this = Self::new_Type(Self::OBJ);
         // NOLINT
         *this.data_.u_obj_() = value.base.base.ptr();
@@ -1387,7 +1379,7 @@ impl StringStream {
         this: *mut Self,
         format: basic_string_view<i8, char_traits_i8>,
         args: *const i8,
-        args_3: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        args_3: internal_Tagged_c3d49<Map>,
     ) {
         let elems: [StringStream_FmtElm; 2] =
             [StringStream_FmtElm::new_i8_ptr(args), StringStream_FmtElm::new_T::<Map>(args_3)];
@@ -1651,7 +1643,7 @@ impl StringStream {
     pub unsafe fn Add_Tagged_JSFunction(
         this: *mut Self,
         format: basic_string_view<i8, char_traits_i8>,
-        args: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+        args: internal_Tagged_c3d49<JSFunction>,
     ) {
         let elems: [StringStream_FmtElm; 1] = [StringStream_FmtElm::new_T::<JSFunction>(args)];
         Self::Add_span_const_FmtElm(
@@ -1668,7 +1660,7 @@ impl StringStream {
         this: *mut Self,
         format: basic_string_view<i8, char_traits_i8>,
         args: Tagged_Object,
-        args_3: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
+        args_3: internal_Tagged_c3d49<Name>,
     ) {
         let elems: [StringStream_FmtElm; 2] =
             [StringStream_FmtElm::new_Object(args), StringStream_FmtElm::new_T::<Name>(args_3)];

@@ -30,7 +30,7 @@ use crate::lib::__vector::vector::{
     __Cr_vector_Expression_ptr_1a37f, __Cr_vector_Node_ptr_bfb49, __Cr_vector_Statement_ptr_35b77, vector_NodeSpan,
     vector_SwitchCase_ptr, vector_TemplateElement_ptr, vector_VariableDeclarator_ptr,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::src::base::vector::base_Vector_02473;
 use crate::src::copies::lib::__math::traits::signbit_void_f64;
@@ -83,7 +83,7 @@ pub unsafe fn IsAllDigits(text: basic_string_view<i8, char_traits_i8>) -> bool {
 pub struct Printer {
     pub options_: *const PrintOptions,
     pub spans_: *mut vector_NodeSpan,
-    pub out_: string,
+    pub out_: basic_string<i8>,
     pub indent_: i32,
     pub no_in_: bool,
 }
@@ -95,20 +95,20 @@ impl rt::Destroy for Printer {
 
 impl Printer {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).out_); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).out_); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, options: *const PrintOptions, spans: *mut vector_NodeSpan) {
         (*this).options_ = options;
         (*this).spans_ = spans;
-        string::ctor(&raw mut (*this).out_);
+        <basic_string<i8>>::ctor(&raw mut (*this).out_);
         (*this).indent_ = 0;
         (*this).no_in_ = false;
     }
 
     #[inline]
-    pub unsafe fn Finish(ret: *mut string, this: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(ret, &raw mut (*this).out_);
+    pub unsafe fn Finish(ret: *mut basic_string<i8>, this: *mut Self) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, &raw mut (*this).out_);
     }
 
     #[inline]
@@ -177,7 +177,7 @@ impl Printer_SpanScope {
         Self {
             printer_: printer,
             node_: node,
-            start_: string::__Cr_size_const_a6eef(&raw const (*printer).out_) as i32,
+            start_: <basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*printer).out_) as i32,
         }
     }
 
@@ -189,7 +189,7 @@ impl Printer_SpanScope {
                 NodeSpan {
                     node_id: (*(*this).node_).id,
                     start: (*this).start_,
-                    end: string::__Cr_size_const_a6eef(&raw const (*(*this).printer_).out_) as i32,
+                    end: <basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*(*this).printer_).out_) as i32,
                 },
             );
         }
@@ -224,11 +224,11 @@ impl Printer_AllowIn {
 impl Printer {
     #[inline]
     pub unsafe fn Emit_string_view(this: *mut Self, text: basic_string_view<i8, char_traits_i8>) {
-        string::append_string_view_0(&raw mut (*this).out_, text);
+        <basic_string<i8>>::append_string_view_0(&raw mut (*this).out_, text);
     }
 
     #[inline]
-    pub unsafe fn Emit(this: *mut Self, c: i8) { string::push_back(&raw mut (*this).out_, c); }
+    pub unsafe fn Emit(this: *mut Self, c: i8) { <basic_string<i8>>::push_back(&raw mut (*this).out_, c); }
 
     #[inline]
     pub unsafe fn Newline(this: *mut Self) {
@@ -273,9 +273,9 @@ impl Printer {
     pub unsafe fn EmitLeadingNodeId(this: *mut Self, node: *const Node) {
         if (*(*this).options_).node_ids && !Self::IsSimpleStatement((*node).kind) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringPrintf(t_1.p(), c"/*n%u*/ ".as_ptr(), rt::va!((*node).id));
-                Self::Emit_string_view(this, string::to_string_view(t_1.live()));
+                Self::Emit_string_view(this, <basic_string<i8>>::to_string_view(t_1.live()));
             }
         }
     }
@@ -284,9 +284,9 @@ impl Printer {
     pub unsafe fn EmitTrailingNodeId(this: *mut Self, node: *const Node) {
         if (*(*this).options_).node_ids && Self::IsSimpleStatement((*node).kind) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringPrintf(t_1.p(), c"  // n%u".as_ptr(), rt::va!((*node).id));
-                Self::Emit_string_view(this, string::to_string_view(t_1.live()));
+                Self::Emit_string_view(this, <basic_string<i8>>::to_string_view(t_1.live()));
             }
         }
     }
@@ -2293,9 +2293,9 @@ impl Printer {
             Self::Emit_string_view(this, (*s).raw);
         } else {
             {
-                rt::temp!(t_1, string);
-                QuoteJsString(t_1.p(), string::to_string_view(&raw const (*s).value));
-                Self::Emit_string_view(this, string::to_string_view(t_1.live()));
+                rt::temp!(t_1, basic_string<i8>);
+                QuoteJsString(t_1.p(), <basic_string<i8>>::to_string_view(&raw const (*s).value));
+                Self::Emit_string_view(this, <basic_string<i8>>::to_string_view(t_1.live()));
             }
         }
     }
@@ -2306,25 +2306,25 @@ impl Printer {
             Self::Emit_string_view(this, (*n).raw);
             return;
         }
-        rt::local!(text, string);
+        rt::local!(text, basic_string<i8>);
         NumberToJs(text, (*n).value);
         let _text = rt::guard(text);
-        if *string::__Cr_op_index_usize_7901d(text, 0) as u8 == b'-' && allow_parens {
+        if *<basic_string<i8>>::__Cr_op_index_usize_7901d(text, 0) as u8 == b'-' && allow_parens {
             Self::Emit(this, b'(' as i8);
-            Self::Emit_string_view(this, string::to_string_view(text));
+            Self::Emit_string_view(this, <basic_string<i8>>::to_string_view(text));
             Self::Emit(this, b')' as i8);
         } else {
-            Self::Emit_string_view(this, string::to_string_view(text));
+            Self::Emit_string_view(this, <basic_string<i8>>::to_string_view(text));
         }
     }
 }
 
 /// Quotes a cooked (WTF-8) string as a double-quoted JS string literal.
-pub unsafe fn QuoteJsString(ret: *mut string, value: basic_string_view<i8, char_traits_i8>) {
-    string::ctor(ret);
+pub unsafe fn QuoteJsString(ret: *mut basic_string<i8>, value: basic_string_view<i8, char_traits_i8>) {
+    <basic_string<i8>>::ctor(ret);
     let _out = rt::guard(ret);
-    string::__Cr_reserve_usize_7eeac(ret, value.size().wrapping_add(2));
-    string::push_back(ret, b'"' as i8);
+    <basic_string<i8>>::__Cr_reserve_usize_7eeac(ret, value.size().wrapping_add(2));
+    <basic_string<i8>>::push_back(ret, b'"' as i8);
     let mut pos: usize = 0;
     while pos < value.size() {
         let mut length: usize = 0;
@@ -2332,60 +2332,60 @@ pub unsafe fn QuoteJsString(ret: *mut string, value: basic_string_view<i8, char_
         pos = pos.wrapping_add(length);
         match c {
             34 /* '"' */ => {
-                string::op_add_assign_i8_ptr(ret, c"\\\"".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\\"".as_ptr());
             }
             92 /* '\\' */ => {
-                string::op_add_assign_i8_ptr(ret, c"\\\\".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\\\".as_ptr());
             }
             10 /* '\n' */ => {
-                string::op_add_assign_i8_ptr(ret, c"\\n".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\n".as_ptr());
             }
             13 /* '\r' */ => {
-                string::op_add_assign_i8_ptr(ret, c"\\r".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\r".as_ptr());
             }
             9 /* '\t' */ => {
-                string::op_add_assign_i8_ptr(ret, c"\\t".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\t".as_ptr());
             }
             8 => {
-                string::op_add_assign_i8_ptr(ret, c"\\b".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\b".as_ptr());
             }
             12 => {
-                string::op_add_assign_i8_ptr(ret, c"\\f".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\f".as_ptr());
             }
             11 => {
-                string::op_add_assign_i8_ptr(ret, c"\\v".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\v".as_ptr());
             }
             0 => {
-                string::op_add_assign_i8_ptr(ret, c"\\0".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\0".as_ptr());
             }
             8232 => {
-                string::op_add_assign_i8_ptr(ret, c"\\u2028".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\u2028".as_ptr());
             }
             8233 => {
-                string::op_add_assign_i8_ptr(ret, c"\\u2029".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"\\u2029".as_ptr());
             }
             _ => {
                 if c < 0x20 || c == 0x7F {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         StringPrintf(t_1.p(), c"\\x%02X".as_ptr(), rt::va!(c));
-                        string::op_add_assign_string_ref(ret, t_1.live());
+                        <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
                     }
                 } else if c >= 0xD800 && c <= 0xDFFF {
                     // Lone surrogate (WTF-8): must be escaped.
                     {
-                        rt::temp!(t_2, string);
+                        rt::temp!(t_2, basic_string<i8>);
                         StringPrintf(t_2.p(), c"\\u%04X".as_ptr(), rt::va!(c));
-                        string::op_add_assign_string_ref(ret, t_2.live());
+                        <basic_string<i8>>::op_add_assign_string_ref(ret, t_2.live());
                     }
                 } else if c < 0x80 {
-                    string::push_back(ret, c as i8);
+                    <basic_string<i8>>::push_back(ret, c as i8);
                 } else if c == 0xFFFD && length == 1 {
                     // Malformed input byte; escape it so the output is valid UTF-8.
                     {
-                        rt::temp!(t_3, string);
+                        rt::temp!(t_3, basic_string<i8>);
                         StringPrintf(t_3.p(), c"\\x%02X".as_ptr(), rt::va!(*value.op_index(pos.wrapping_sub(1)) as u8 as u32));
-                        string::op_add_assign_string_ref(ret, t_3.live());
+                        <basic_string<i8>>::op_add_assign_string_ref(ret, t_3.live());
                     }
                 } else {
                     AppendUtf8(ret, c);
@@ -2393,19 +2393,19 @@ pub unsafe fn QuoteJsString(ret: *mut string, value: basic_string_view<i8, char_
             }
         }
     }
-    string::push_back(ret, b'"' as i8);
+    <basic_string<i8>>::push_back(ret, b'"' as i8);
     core::mem::forget(_out);
 }
 
 /// Shortest round-trip representation of a double as a JS numeric literal
 /// (negative values get a leading '-').
-pub unsafe fn NumberToJs(ret: *mut string, value: f64) {
+pub unsafe fn NumberToJs(ret: *mut basic_string<i8>, value: f64) {
     if isnan_f64(value) {
-        string::ctor_0(ret, c"NaN".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, c"NaN".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     if isinf_f64(value) {
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             ret,
             if value < 0.0 { c"-Infinity".as_ptr() } else { c"Infinity".as_ptr() },
             rt::zeroed!(allocator<i8>),
@@ -2413,7 +2413,7 @@ pub unsafe fn NumberToJs(ret: *mut string, value: f64) {
         return;
     }
     if value == 0.0 {
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             ret,
             if signbit_void_f64(value) { c"-0".as_ptr() } else { c"0".as_ptr() },
             rt::zeroed!(allocator<i8>),
@@ -2428,18 +2428,18 @@ pub unsafe fn NumberToJs(ret: *mut string, value: f64) {
             size_of::<[i8; kDoubleToStringMinBufferSize as usize]>(),
         ),
     );
-    string::ctor_string_view_0(ret, text, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_string_view_0(ret, text, rt::zeroed!(allocator<i8>));
 }
 
 /// Prints a FAST subtree as JavaScript source. The output re-parses to a tree
 /// with identical semantics (parentheses are derived from precedence, ASI
 /// hazards are avoided by always emitting semicolons).
-pub unsafe fn Print(ret: *mut string, node: *const Node, options: *const PrintOptions) {
+pub unsafe fn Print(ret: *mut basic_string<i8>, node: *const Node, options: *const PrintOptions) {
     Print_vector_NodeSpan_ptr(ret, node, options, std::ptr::null_mut::<vector_NodeSpan>());
 }
 
 pub unsafe fn Print_vector_NodeSpan_ptr(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     node: *const Node,
     options: *const PrintOptions,
     spans: *mut vector_NodeSpan,

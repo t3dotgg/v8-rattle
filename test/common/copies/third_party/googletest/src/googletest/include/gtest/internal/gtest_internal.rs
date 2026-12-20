@@ -184,7 +184,7 @@ impl FloatingPoint<f64, usize> {
     }
 }
 
-impl FloatingPoint<f32, u32> {
+impl FloatingPoint<f32> {
     pub const internal_kBitCount_16e1f: usize = 8 * size_of::<f32>();
 
     pub const internal_kFractionBitCount_aa87f: usize = 24 - 1;

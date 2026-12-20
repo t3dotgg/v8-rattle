@@ -21,7 +21,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_JsType, vector_UnicodeString, vector_string};
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
@@ -327,37 +327,39 @@ impl Maybe_pair_MeasureUnit_MeasureUnit {
 
 pub type Maybe_ce25 = Maybe<pair<usize, usize>>;
 
-impl rt::Destroy for Maybe<string> {
+pub type Maybe_span_const_u8 = Maybe<__Cr_span_af3c9<u8, *const u8>>;
+
+impl rt::Destroy for Maybe<basic_string<i8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Maybe<string>) { Maybe::<string>::v8_dtor_5fab7(this) }
+    unsafe fn destroy(this: *mut Maybe<basic_string<i8>>) { Maybe::<basic_string<i8>>::v8_dtor_5fab7(this) }
 }
 
-impl Maybe<string> {
+impl Maybe<basic_string<i8>> {
     #[inline]
     pub unsafe fn ctor_Maybe_string_ref(this: *mut Self, p1: *mut Self) {
         (*this).has_value_ = (*p1).has_value_;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).value_, &raw mut (*p1).value_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).value_, &raw mut (*p1).value_);
     }
 
     #[inline]
-    pub unsafe fn v8_dtor_5fab7(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).value_); }
+    pub unsafe fn v8_dtor_5fab7(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).value_); }
 
     #[inline]
     pub unsafe fn v8_ctor_90cc3(this: *mut Self) {
         (*this).has_value_ = false;
-        string::ctor(&raw mut (*this).value_);
+        <basic_string<i8>>::ctor(&raw mut (*this).value_);
     }
 
     #[inline(always)]
     pub unsafe fn v8_ctor_NullMaybeType_95a19(this: *mut Self, p1: NullMaybeType) {
         (*this).has_value_ = false;
-        string::ctor(&raw mut (*this).value_);
+        <basic_string<i8>>::ctor(&raw mut (*this).value_);
     }
 
     #[inline(always)]
-    pub unsafe fn To_string_ptr(this: *const Self, out: *mut string) -> bool {
+    pub unsafe fn To_string_ptr(this: *const Self, out: *mut basic_string<i8>) -> bool {
         if Self::v8_IsJust_const_781cf(this) {
-            string::__Cr_op_assign_string_ref_d0e05(out, &raw const (*this).value_);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(out, &raw const (*this).value_);
         }
         Self::v8_IsJust_const_781cf(this)
     }
@@ -367,39 +369,39 @@ impl Maybe<string> {
     /// Maybe<> is nothing (empty), |false| is returned and |out| is left
     /// untouched.
     #[inline(always)]
-    pub unsafe fn MoveTo_string_ptr(this: *mut Self, out: *mut string) -> bool {
+    pub unsafe fn MoveTo_string_ptr(this: *mut Self, out: *mut basic_string<i8>) -> bool {
         if Self::v8_IsJust_const_781cf(this) {
-            string::__Cr_op_assign_string_ref_7549b(out, &raw mut (*this).value_);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(out, &raw mut (*this).value_);
         }
         Self::v8_IsJust_const_781cf(this)
     }
 
     #[inline(always)]
-    pub unsafe fn v8_FromJust_const_731d2(ret: *mut string, this: *const Self) {
+    pub unsafe fn v8_FromJust_const_731d2(ret: *mut basic_string<i8>, this: *const Self) {
         if !Self::v8_IsJust_const_781cf(this) {
             FromJustIsNothing();
         }
-        string::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).value_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).value_);
     }
 
     #[inline(always)]
-    pub unsafe fn v8_FromJust_7221e(ret: *mut string, this: *mut Self) {
+    pub unsafe fn v8_FromJust_7221e(ret: *mut basic_string<i8>, this: *mut Self) {
         if !Self::v8_IsJust_const_781cf(this) {
             FromJustIsNothing();
         }
-        string::__Cr_ctor_string_ref_c350e(ret, &raw mut (*this).value_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, &raw mut (*this).value_);
     }
 
     #[inline]
-    pub unsafe fn v8_ctor_string_ref_9822c(this: *mut Self, t: *const string) {
+    pub unsafe fn v8_ctor_string_ref_9822c(this: *mut Self, t: *const basic_string<i8>) {
         (*this).has_value_ = true;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).value_, t);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).value_, t);
     }
 
     #[inline]
-    pub unsafe fn v8_ctor_string_ref_828d6(this: *mut Self, t: *mut string) {
+    pub unsafe fn v8_ctor_string_ref_828d6(this: *mut Self, t: *mut basic_string<i8>) {
         (*this).has_value_ = true;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).value_, t);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).value_, t);
     }
 }
 
@@ -948,7 +950,7 @@ impl Maybe_ce25 {
     }
 }
 
-impl Maybe<__Cr_span_af3c9<u8, *const u8>> {
+impl Maybe_span_const_u8 {
     #[inline]
     pub unsafe fn v8_new_def0c() -> Self {
         Self { has_value_: false, value_: __Cr_span_af3c9::<u8, *const u8>::__Cr_new_3936d() }
@@ -1420,7 +1422,7 @@ pub unsafe fn Nothing_pair_MeasureUnit_MeasureUnit(ret: *mut Maybe_pair_MeasureU
 pub unsafe fn Nothing_3cc5() -> Maybe_ce25 { Maybe_ce25::v8_new_91875() }
 
 #[inline]
-pub unsafe fn Nothing_string(ret: *mut Maybe<string>) { Maybe::<string>::v8_ctor_90cc3(ret); }
+pub unsafe fn Nothing_string(ret: *mut Maybe<basic_string<i8>>) { Maybe::<basic_string<i8>>::v8_ctor_90cc3(ret); }
 
 #[inline]
 pub unsafe fn Nothing_string_view() -> Maybe_string_view { Maybe_string_view::v8_new_28597() }
@@ -1548,8 +1550,8 @@ pub unsafe fn Just_pair_MeasureUnit_MeasureUnit(
 }
 
 #[inline]
-pub unsafe fn Just_string(ret: *mut Maybe<string>, t: *const string) {
-    Maybe::<string>::v8_ctor_string_ref_9822c(ret, t);
+pub unsafe fn Just_string(ret: *mut Maybe<basic_string<i8>>, t: *const basic_string<i8>) {
+    Maybe::<basic_string<i8>>::v8_ctor_string_ref_9822c(ret, t);
 }
 
 #[inline]
@@ -1604,8 +1606,8 @@ pub unsafe fn Just_FormattedNumberRange(ret: *mut Maybe<FormattedNumberRange>, t
 }
 
 #[inline]
-pub unsafe fn Just_string_148(ret: *mut Maybe<string>, t: *mut string) {
-    Maybe::<string>::v8_ctor_string_ref_828d6(ret, t);
+pub unsafe fn Just_string_148(ret: *mut Maybe<basic_string<i8>>, t: *mut basic_string<i8>) {
+    Maybe::<basic_string<i8>>::v8_ctor_string_ref_828d6(ret, t);
 }
 
 #[inline]

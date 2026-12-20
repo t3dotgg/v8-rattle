@@ -31,7 +31,7 @@ use crate::lib::array::{__Cr_array_389e5, __Cr_array_b7f31};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::stack::stack;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::{CmpLTImpl, V8_Fatal};
 use crate::src::base::small_vector::{
@@ -610,7 +610,7 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_7, Message);
-                        rt::temp!(t_10, string);
+                        rt::temp!(t_10, basic_string<i8>);
                         rt::temp!(t_9, AssertHelper);
                         Message::ctor(t_7.p());
                         let a_8 = t_7.live() as *const Message;
@@ -623,7 +623,7 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             41,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_10.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -707,7 +707,7 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_17, Message);
-                        rt::temp!(t_20, string);
+                        rt::temp!(t_20, basic_string<i8>);
                         rt::temp!(t_19, AssertHelper);
                         Message::ctor(t_17.p());
                         let a_18 = t_17.live() as *const Message;
@@ -720,7 +720,7 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             49,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_20.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -804,7 +804,7 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_27, Message);
-                        rt::temp!(t_30, string);
+                        rt::temp!(t_30, basic_string<i8>);
                         rt::temp!(t_29, AssertHelper);
                         Message::ctor(t_27.p());
                         let a_28 = t_27.live() as *const Message;
@@ -817,7 +817,7 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             57,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_30.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -901,7 +901,7 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_37, Message);
-                        rt::temp!(t_40, string);
+                        rt::temp!(t_40, basic_string<i8>);
                         rt::temp!(t_39, AssertHelper);
                         Message::ctor(t_37.p());
                         let a_38 = t_37.live() as *const Message;
@@ -914,7 +914,7 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             65,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_40.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -998,7 +998,7 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_47, Message);
-                        rt::temp!(t_50, string);
+                        rt::temp!(t_50, basic_string<i8>);
                         rt::temp!(t_49, AssertHelper);
                         Message::ctor(t_47.p());
                         let a_48 = t_47.live() as *const Message;
@@ -1011,7 +1011,7 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             73,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_50.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1095,7 +1095,7 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_57, Message);
-                        rt::temp!(t_60, string);
+                        rt::temp!(t_60, basic_string<i8>);
                         rt::temp!(t_59, AssertHelper);
                         Message::ctor(t_57.p());
                         let a_58 = t_57.live() as *const Message;
@@ -1108,7 +1108,7 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             81,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_60.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1219,7 +1219,7 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_70, Message);
-                        rt::temp!(t_73, string);
+                        rt::temp!(t_73, basic_string<i8>);
                         rt::temp!(t_72, AssertHelper);
                         Message::ctor(t_70.p());
                         let a_71 = t_70.live() as *const Message;
@@ -1232,7 +1232,7 @@ impl SmallVectorTest_SimpleConstructTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             90,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_73.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1282,11 +1282,11 @@ pub static SmallVectorTest_SimpleConstructTrivial_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_SmallVectorTest_SimpleConstructTrivial_Test_test_info_() {
     *SmallVectorTest_SimpleConstructTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d85e);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleConstructTrivial".as_ptr(),
@@ -1296,7 +1296,7 @@ pub unsafe fn start_SmallVectorTest_SimpleConstructTrivial_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1447,7 +1447,7 @@ impl SmallVectorTest_ConstructFromListTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_7, Message);
-                        rt::temp!(t_10, string);
+                        rt::temp!(t_10, basic_string<i8>);
                         rt::temp!(t_9, AssertHelper);
                         Message::ctor(t_7.p());
                         let a_8 = t_7.live() as *const Message;
@@ -1460,7 +1460,7 @@ impl SmallVectorTest_ConstructFromListTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             101,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_10.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1575,7 +1575,7 @@ impl SmallVectorTest_ConstructFromListTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_20, Message);
-                        rt::temp!(t_23, string);
+                        rt::temp!(t_23, basic_string<i8>);
                         rt::temp!(t_22, AssertHelper);
                         Message::ctor(t_20.p());
                         let a_21 = t_20.live() as *const Message;
@@ -1588,7 +1588,7 @@ impl SmallVectorTest_ConstructFromListTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             110,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_23.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1665,11 +1665,11 @@ pub static SmallVectorTest_ConstructFromListTrivial_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_SmallVectorTest_ConstructFromListTrivial_Test_test_info_() {
     *SmallVectorTest_ConstructFromListTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_177d);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstructFromListTrivial".as_ptr(),
@@ -1679,7 +1679,7 @@ pub unsafe fn start_SmallVectorTest_ConstructFromListTrivial_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1831,7 +1831,7 @@ impl SmallVectorTest_ConstructFromVectorTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_7, Message);
-                        rt::temp!(t_10, string);
+                        rt::temp!(t_10, basic_string<i8>);
                         rt::temp!(t_9, AssertHelper);
                         Message::ctor(t_7.p());
                         let a_8 = t_7.live() as *const Message;
@@ -1844,7 +1844,7 @@ impl SmallVectorTest_ConstructFromVectorTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             122,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_10.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1959,7 +1959,7 @@ impl SmallVectorTest_ConstructFromVectorTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_20, Message);
-                        rt::temp!(t_23, string);
+                        rt::temp!(t_23, basic_string<i8>);
                         rt::temp!(t_22, AssertHelper);
                         Message::ctor(t_20.p());
                         let a_21 = t_20.live() as *const Message;
@@ -1972,7 +1972,7 @@ impl SmallVectorTest_ConstructFromVectorTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             131,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_23.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2049,11 +2049,11 @@ pub static SmallVectorTest_ConstructFromVectorTrivial_Test_test_info_: rt::Late<
 
 pub unsafe fn start_SmallVectorTest_ConstructFromVectorTrivial_Test_test_info_() {
     *SmallVectorTest_ConstructFromVectorTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_197d);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstructFromVectorTrivial".as_ptr(),
@@ -2063,7 +2063,7 @@ pub unsafe fn start_SmallVectorTest_ConstructFromVectorTrivial_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2216,7 +2216,7 @@ impl SmallVectorTest_CopyConstructTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_7, Message);
-                        rt::temp!(t_10, string);
+                        rt::temp!(t_10, basic_string<i8>);
                         rt::temp!(t_9, AssertHelper);
                         Message::ctor(t_7.p());
                         let a_8 = t_7.live() as *const Message;
@@ -2229,7 +2229,7 @@ impl SmallVectorTest_CopyConstructTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             144,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_10.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2334,7 +2334,7 @@ impl SmallVectorTest_CopyConstructTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_20, Message);
-                        rt::temp!(t_23, string);
+                        rt::temp!(t_23, basic_string<i8>);
                         rt::temp!(t_22, AssertHelper);
                         Message::ctor(t_20.p());
                         let a_21 = t_20.live() as *const Message;
@@ -2347,7 +2347,7 @@ impl SmallVectorTest_CopyConstructTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             148,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_23.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2465,7 +2465,7 @@ impl SmallVectorTest_CopyConstructTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_33, Message);
-                        rt::temp!(t_36, string);
+                        rt::temp!(t_36, basic_string<i8>);
                         rt::temp!(t_35, AssertHelper);
                         Message::ctor(t_33.p());
                         let a_34 = t_33.live() as *const Message;
@@ -2478,7 +2478,7 @@ impl SmallVectorTest_CopyConstructTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             158,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_36.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2610,7 +2610,7 @@ impl SmallVectorTest_CopyConstructTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_49, Message);
-                        rt::temp!(t_52, string);
+                        rt::temp!(t_52, basic_string<i8>);
                         rt::temp!(t_51, AssertHelper);
                         Message::ctor(t_49.p());
                         let a_50 = t_49.live() as *const Message;
@@ -2623,7 +2623,7 @@ impl SmallVectorTest_CopyConstructTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             163,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_52.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2701,11 +2701,11 @@ pub static SmallVectorTest_CopyConstructTrivial_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_SmallVectorTest_CopyConstructTrivial_Test_test_info_() {
     *SmallVectorTest_CopyConstructTrivial_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_e6f9);
-            string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"CopyConstructTrivial".as_ptr(),
@@ -2715,7 +2715,7 @@ pub unsafe fn start_SmallVectorTest_CopyConstructTrivial_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2868,7 +2868,7 @@ impl SmallVectorTest_MoveConstructTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_7, Message);
-                        rt::temp!(t_10, string);
+                        rt::temp!(t_10, basic_string<i8>);
                         rt::temp!(t_9, AssertHelper);
                         Message::ctor(t_7.p());
                         let a_8 = t_7.live() as *const Message;
@@ -2881,7 +2881,7 @@ impl SmallVectorTest_MoveConstructTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             176,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_10.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2959,7 +2959,7 @@ impl SmallVectorTest_MoveConstructTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_17, Message);
-                        rt::temp!(t_20, string);
+                        rt::temp!(t_20, basic_string<i8>);
                         rt::temp!(t_19, AssertHelper);
                         Message::ctor(t_17.p());
                         let a_18 = t_17.live() as *const Message;
@@ -2972,7 +2972,7 @@ impl SmallVectorTest_MoveConstructTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             179,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_20.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3090,7 +3090,7 @@ impl SmallVectorTest_MoveConstructTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_30, Message);
-                        rt::temp!(t_33, string);
+                        rt::temp!(t_33, basic_string<i8>);
                         rt::temp!(t_32, AssertHelper);
                         Message::ctor(t_30.p());
                         let a_31 = t_30.live() as *const Message;
@@ -3103,7 +3103,7 @@ impl SmallVectorTest_MoveConstructTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             189,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_33.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3181,7 +3181,7 @@ impl SmallVectorTest_MoveConstructTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_40, Message);
-                        rt::temp!(t_43, string);
+                        rt::temp!(t_43, basic_string<i8>);
                         rt::temp!(t_42, AssertHelper);
                         Message::ctor(t_40.p());
                         let a_41 = t_40.live() as *const Message;
@@ -3194,7 +3194,7 @@ impl SmallVectorTest_MoveConstructTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             192,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_43.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3272,11 +3272,11 @@ pub static SmallVectorTest_MoveConstructTrivial_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_SmallVectorTest_MoveConstructTrivial_Test_test_info_() {
     *SmallVectorTest_MoveConstructTrivial_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_7316);
-            string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MoveConstructTrivial".as_ptr(),
@@ -3286,7 +3286,7 @@ pub unsafe fn start_SmallVectorTest_MoveConstructTrivial_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3401,7 +3401,7 @@ pub unsafe fn TestAssignTrivial_0_0_0() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -3414,7 +3414,7 @@ pub unsafe fn TestAssignTrivial_0_0_0() {
                         _of: std::marker::PhantomData,
                     },
                     207,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3519,7 +3519,7 @@ pub unsafe fn TestAssignTrivial_0_0_0() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -3532,7 +3532,7 @@ pub unsafe fn TestAssignTrivial_0_0_0() {
                         _of: std::marker::PhantomData,
                     },
                     211,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3687,7 +3687,7 @@ pub unsafe fn TestAssignTrivial_0_0_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -3700,7 +3700,7 @@ pub unsafe fn TestAssignTrivial_0_0_17() {
                         _of: std::marker::PhantomData,
                     },
                     207,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3805,7 +3805,7 @@ pub unsafe fn TestAssignTrivial_0_0_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -3818,7 +3818,7 @@ pub unsafe fn TestAssignTrivial_0_0_17() {
                         _of: std::marker::PhantomData,
                     },
                     211,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3973,7 +3973,7 @@ pub unsafe fn TestAssignTrivial_0_17_0() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -3986,7 +3986,7 @@ pub unsafe fn TestAssignTrivial_0_17_0() {
                         _of: std::marker::PhantomData,
                     },
                     207,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -4091,7 +4091,7 @@ pub unsafe fn TestAssignTrivial_0_17_0() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -4104,7 +4104,7 @@ pub unsafe fn TestAssignTrivial_0_17_0() {
                         _of: std::marker::PhantomData,
                     },
                     211,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -4264,7 +4264,7 @@ where
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -4277,7 +4277,7 @@ where
                         _of: std::marker::PhantomData,
                     },
                     207,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -4384,7 +4384,7 @@ where
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -4397,7 +4397,7 @@ where
                         _of: std::marker::PhantomData,
                     },
                     211,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -4552,7 +4552,7 @@ pub unsafe fn TestAssignTrivial_0_7_5() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -4565,7 +4565,7 @@ pub unsafe fn TestAssignTrivial_0_7_5() {
                         _of: std::marker::PhantomData,
                     },
                     207,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -4670,7 +4670,7 @@ pub unsafe fn TestAssignTrivial_0_7_5() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -4683,7 +4683,7 @@ pub unsafe fn TestAssignTrivial_0_7_5() {
                         _of: std::marker::PhantomData,
                     },
                     211,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -4843,7 +4843,7 @@ where
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -4856,7 +4856,7 @@ where
                         _of: std::marker::PhantomData,
                     },
                     207,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -4963,7 +4963,7 @@ where
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -4976,7 +4976,7 @@ where
                         _of: std::marker::PhantomData,
                     },
                     211,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -5131,7 +5131,7 @@ pub unsafe fn TestAssignTrivial_10_15_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -5144,7 +5144,7 @@ pub unsafe fn TestAssignTrivial_10_15_17() {
                         _of: std::marker::PhantomData,
                     },
                     207,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -5249,7 +5249,7 @@ pub unsafe fn TestAssignTrivial_10_15_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -5262,7 +5262,7 @@ pub unsafe fn TestAssignTrivial_10_15_17() {
                         _of: std::marker::PhantomData,
                     },
                     211,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -5417,7 +5417,7 @@ pub unsafe fn TestAssignTrivial_10_17_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -5430,7 +5430,7 @@ pub unsafe fn TestAssignTrivial_10_17_17() {
                         _of: std::marker::PhantomData,
                     },
                     207,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -5535,7 +5535,7 @@ pub unsafe fn TestAssignTrivial_10_17_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -5548,7 +5548,7 @@ pub unsafe fn TestAssignTrivial_10_17_17() {
                         _of: std::marker::PhantomData,
                     },
                     211,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -5703,7 +5703,7 @@ pub unsafe fn TestAssignTrivial_10_17_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -5716,7 +5716,7 @@ pub unsafe fn TestAssignTrivial_10_17_7() {
                         _of: std::marker::PhantomData,
                     },
                     207,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -5821,7 +5821,7 @@ pub unsafe fn TestAssignTrivial_10_17_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -5834,7 +5834,7 @@ pub unsafe fn TestAssignTrivial_10_17_7() {
                         _of: std::marker::PhantomData,
                     },
                     211,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -5989,7 +5989,7 @@ pub unsafe fn TestAssignTrivial_10_19_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -6002,7 +6002,7 @@ pub unsafe fn TestAssignTrivial_10_19_17() {
                         _of: std::marker::PhantomData,
                     },
                     207,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -6107,7 +6107,7 @@ pub unsafe fn TestAssignTrivial_10_19_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -6120,7 +6120,7 @@ pub unsafe fn TestAssignTrivial_10_19_17() {
                         _of: std::marker::PhantomData,
                     },
                     211,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -6275,7 +6275,7 @@ pub unsafe fn TestAssignTrivial_10_7_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -6288,7 +6288,7 @@ pub unsafe fn TestAssignTrivial_10_7_17() {
                         _of: std::marker::PhantomData,
                     },
                     207,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -6393,7 +6393,7 @@ pub unsafe fn TestAssignTrivial_10_7_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -6406,7 +6406,7 @@ pub unsafe fn TestAssignTrivial_10_7_17() {
                         _of: std::marker::PhantomData,
                     },
                     211,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -6561,7 +6561,7 @@ pub unsafe fn TestAssignTrivial_10_9_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -6574,7 +6574,7 @@ pub unsafe fn TestAssignTrivial_10_9_7() {
                         _of: std::marker::PhantomData,
                     },
                     207,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -6679,7 +6679,7 @@ pub unsafe fn TestAssignTrivial_10_9_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -6692,7 +6692,7 @@ pub unsafe fn TestAssignTrivial_10_9_7() {
                         _of: std::marker::PhantomData,
                     },
                     211,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -6835,11 +6835,11 @@ pub static SmallVectorTest_AssignTrivial_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_SmallVectorTest_AssignTrivial_Test_test_info_() {
     *SmallVectorTest_AssignTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3f63);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssignTrivial".as_ptr(),
@@ -6849,7 +6849,7 @@ pub unsafe fn start_SmallVectorTest_AssignTrivial_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6965,7 +6965,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_0() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -6978,7 +6978,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_0() {
                         _of: std::marker::PhantomData,
                     },
                     249,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -7083,7 +7083,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_0() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -7096,7 +7096,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_0() {
                         _of: std::marker::PhantomData,
                     },
                     253,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -7224,7 +7224,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -7237,7 +7237,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_17() {
                         _of: std::marker::PhantomData,
                     },
                     249,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -7342,7 +7342,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -7355,7 +7355,7 @@ pub unsafe fn TestMoveAssignTrivial_0_0_17() {
                         _of: std::marker::PhantomData,
                     },
                     253,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -7483,7 +7483,7 @@ pub unsafe fn TestMoveAssignTrivial_0_17_0() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -7496,7 +7496,7 @@ pub unsafe fn TestMoveAssignTrivial_0_17_0() {
                         _of: std::marker::PhantomData,
                     },
                     249,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -7601,7 +7601,7 @@ pub unsafe fn TestMoveAssignTrivial_0_17_0() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -7614,7 +7614,7 @@ pub unsafe fn TestMoveAssignTrivial_0_17_0() {
                         _of: std::marker::PhantomData,
                     },
                     253,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -7742,7 +7742,7 @@ pub unsafe fn TestMoveAssignTrivial_0_5_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -7755,7 +7755,7 @@ pub unsafe fn TestMoveAssignTrivial_0_5_7() {
                         _of: std::marker::PhantomData,
                     },
                     249,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -7860,7 +7860,7 @@ pub unsafe fn TestMoveAssignTrivial_0_5_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -7873,7 +7873,7 @@ pub unsafe fn TestMoveAssignTrivial_0_5_7() {
                         _of: std::marker::PhantomData,
                     },
                     253,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -8001,7 +8001,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_5() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -8014,7 +8014,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_5() {
                         _of: std::marker::PhantomData,
                     },
                     249,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -8119,7 +8119,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_5() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -8132,7 +8132,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_5() {
                         _of: std::marker::PhantomData,
                     },
                     253,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -8260,7 +8260,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -8273,7 +8273,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_7() {
                         _of: std::marker::PhantomData,
                     },
                     249,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -8378,7 +8378,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -8391,7 +8391,7 @@ pub unsafe fn TestMoveAssignTrivial_0_7_7() {
                         _of: std::marker::PhantomData,
                     },
                     253,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -8519,7 +8519,7 @@ pub unsafe fn TestMoveAssignTrivial_10_15_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -8532,7 +8532,7 @@ pub unsafe fn TestMoveAssignTrivial_10_15_17() {
                         _of: std::marker::PhantomData,
                     },
                     249,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -8637,7 +8637,7 @@ pub unsafe fn TestMoveAssignTrivial_10_15_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -8650,7 +8650,7 @@ pub unsafe fn TestMoveAssignTrivial_10_15_17() {
                         _of: std::marker::PhantomData,
                     },
                     253,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -8778,7 +8778,7 @@ pub unsafe fn TestMoveAssignTrivial_10_17_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -8791,7 +8791,7 @@ pub unsafe fn TestMoveAssignTrivial_10_17_17() {
                         _of: std::marker::PhantomData,
                     },
                     249,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -8896,7 +8896,7 @@ pub unsafe fn TestMoveAssignTrivial_10_17_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -8909,7 +8909,7 @@ pub unsafe fn TestMoveAssignTrivial_10_17_17() {
                         _of: std::marker::PhantomData,
                     },
                     253,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -9037,7 +9037,7 @@ pub unsafe fn TestMoveAssignTrivial_10_17_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -9050,7 +9050,7 @@ pub unsafe fn TestMoveAssignTrivial_10_17_7() {
                         _of: std::marker::PhantomData,
                     },
                     249,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -9155,7 +9155,7 @@ pub unsafe fn TestMoveAssignTrivial_10_17_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -9168,7 +9168,7 @@ pub unsafe fn TestMoveAssignTrivial_10_17_7() {
                         _of: std::marker::PhantomData,
                     },
                     253,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -9296,7 +9296,7 @@ pub unsafe fn TestMoveAssignTrivial_10_19_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -9309,7 +9309,7 @@ pub unsafe fn TestMoveAssignTrivial_10_19_17() {
                         _of: std::marker::PhantomData,
                     },
                     249,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -9414,7 +9414,7 @@ pub unsafe fn TestMoveAssignTrivial_10_19_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -9427,7 +9427,7 @@ pub unsafe fn TestMoveAssignTrivial_10_19_17() {
                         _of: std::marker::PhantomData,
                     },
                     253,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -9555,7 +9555,7 @@ pub unsafe fn TestMoveAssignTrivial_10_5_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -9568,7 +9568,7 @@ pub unsafe fn TestMoveAssignTrivial_10_5_7() {
                         _of: std::marker::PhantomData,
                     },
                     249,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -9673,7 +9673,7 @@ pub unsafe fn TestMoveAssignTrivial_10_5_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -9686,7 +9686,7 @@ pub unsafe fn TestMoveAssignTrivial_10_5_7() {
                         _of: std::marker::PhantomData,
                     },
                     253,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -9814,7 +9814,7 @@ pub unsafe fn TestMoveAssignTrivial_10_7_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -9827,7 +9827,7 @@ pub unsafe fn TestMoveAssignTrivial_10_7_17() {
                         _of: std::marker::PhantomData,
                     },
                     249,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -9932,7 +9932,7 @@ pub unsafe fn TestMoveAssignTrivial_10_7_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -9945,7 +9945,7 @@ pub unsafe fn TestMoveAssignTrivial_10_7_17() {
                         _of: std::marker::PhantomData,
                     },
                     253,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -10073,7 +10073,7 @@ pub unsafe fn TestMoveAssignTrivial_10_7_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -10086,7 +10086,7 @@ pub unsafe fn TestMoveAssignTrivial_10_7_7() {
                         _of: std::marker::PhantomData,
                     },
                     249,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -10191,7 +10191,7 @@ pub unsafe fn TestMoveAssignTrivial_10_7_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -10204,7 +10204,7 @@ pub unsafe fn TestMoveAssignTrivial_10_7_7() {
                         _of: std::marker::PhantomData,
                     },
                     253,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -10332,7 +10332,7 @@ pub unsafe fn TestMoveAssignTrivial_10_9_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -10345,7 +10345,7 @@ pub unsafe fn TestMoveAssignTrivial_10_9_7() {
                         _of: std::marker::PhantomData,
                     },
                     249,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -10450,7 +10450,7 @@ pub unsafe fn TestMoveAssignTrivial_10_9_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -10463,7 +10463,7 @@ pub unsafe fn TestMoveAssignTrivial_10_9_7() {
                         _of: std::marker::PhantomData,
                     },
                     253,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -10580,11 +10580,11 @@ pub static SmallVectorTest_MoveAssignTrivial_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_SmallVectorTest_MoveAssignTrivial_Test_test_info_() {
     *SmallVectorTest_MoveAssignTrivial_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_fed4);
-            string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MoveAssignTrivial".as_ptr(),
@@ -10594,7 +10594,7 @@ pub unsafe fn start_SmallVectorTest_MoveAssignTrivial_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -13659,11 +13659,11 @@ pub static SmallVectorTest_CopySeparation_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_SmallVectorTest_CopySeparation_Test_test_info_() {
     *SmallVectorTest_CopySeparation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_dd64_4dd64);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CopySeparation".as_ptr(),
@@ -13673,7 +13673,7 @@ pub unsafe fn start_SmallVectorTest_CopySeparation_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16111,11 +16111,11 @@ pub static SmallVectorTest_IteratorsTrivial_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_SmallVectorTest_IteratorsTrivial_Test_test_info_() {
     *SmallVectorTest_IteratorsTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3b53);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IteratorsTrivial".as_ptr(),
@@ -16125,7 +16125,7 @@ pub unsafe fn start_SmallVectorTest_IteratorsTrivial_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17761,11 +17761,11 @@ pub static SmallVectorTest_AccessorsTrivial_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_SmallVectorTest_AccessorsTrivial_Test_test_info_() {
     *SmallVectorTest_AccessorsTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d692);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AccessorsTrivial".as_ptr(),
@@ -17775,7 +17775,7 @@ pub unsafe fn start_SmallVectorTest_AccessorsTrivial_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18137,7 +18137,7 @@ pub unsafe fn local_TestPushPopTrivial_468_0e1ff<const N: i32, const ADDED: usiz
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_34, Message);
-                rt::temp!(t_37, string);
+                rt::temp!(t_37, basic_string<i8>);
                 rt::temp!(t_36, AssertHelper);
                 Message::ctor(t_34.p());
                 let a_35 = t_34.live() as *const Message;
@@ -18150,7 +18150,7 @@ pub unsafe fn local_TestPushPopTrivial_468_0e1ff<const N: i32, const ADDED: usiz
                         _of: std::marker::PhantomData,
                     },
                     499,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_37.p(),
                             &raw const gtest_are_.assertion_result,
@@ -18574,7 +18574,7 @@ pub unsafe fn TestPushPopTrivial_10_10_2() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_37, Message);
-                rt::temp!(t_40, string);
+                rt::temp!(t_40, basic_string<i8>);
                 rt::temp!(t_39, AssertHelper);
                 Message::ctor(t_37.p());
                 let a_38 = t_37.live() as *const Message;
@@ -18587,7 +18587,7 @@ pub unsafe fn TestPushPopTrivial_10_10_2() {
                         _of: std::marker::PhantomData,
                     },
                     499,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_40.p(),
                             &raw const gtest_are_.assertion_result,
@@ -19011,7 +19011,7 @@ pub unsafe fn TestPushPopTrivial_10_17_2() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_37, Message);
-                rt::temp!(t_40, string);
+                rt::temp!(t_40, basic_string<i8>);
                 rt::temp!(t_39, AssertHelper);
                 Message::ctor(t_37.p());
                 let a_38 = t_37.live() as *const Message;
@@ -19024,7 +19024,7 @@ pub unsafe fn TestPushPopTrivial_10_17_2() {
                         _of: std::marker::PhantomData,
                     },
                     499,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_40.p(),
                             &raw const gtest_are_.assertion_result,
@@ -19448,7 +19448,7 @@ pub unsafe fn local_TestPushPopTrivial_468_072fb<const N: i32, const ADDED: usiz
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_37, Message);
-                rt::temp!(t_40, string);
+                rt::temp!(t_40, basic_string<i8>);
                 rt::temp!(t_39, AssertHelper);
                 Message::ctor(t_37.p());
                 let a_38 = t_37.live() as *const Message;
@@ -19461,7 +19461,7 @@ pub unsafe fn local_TestPushPopTrivial_468_072fb<const N: i32, const ADDED: usiz
                         _of: std::marker::PhantomData,
                     },
                     499,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_40.p(),
                             &raw const gtest_are_.assertion_result,
@@ -19589,11 +19589,11 @@ pub static SmallVectorTest_PushPopTrivial_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_SmallVectorTest_PushPopTrivial_Test_test_info_() {
     *SmallVectorTest_PushPopTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8d9d);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PushPopTrivial".as_ptr(),
@@ -19603,7 +19603,7 @@ pub unsafe fn start_SmallVectorTest_PushPopTrivial_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19965,7 +19965,7 @@ pub unsafe fn local_TestEmplacePopTrivial_517_95f49<const N: i32, const ADDED: u
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_34, Message);
-                rt::temp!(t_37, string);
+                rt::temp!(t_37, basic_string<i8>);
                 rt::temp!(t_36, AssertHelper);
                 Message::ctor(t_34.p());
                 let a_35 = t_34.live() as *const Message;
@@ -19978,7 +19978,7 @@ pub unsafe fn local_TestEmplacePopTrivial_517_95f49<const N: i32, const ADDED: u
                         _of: std::marker::PhantomData,
                     },
                     548,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_37.p(),
                             &raw const gtest_are_.assertion_result,
@@ -20402,7 +20402,7 @@ pub unsafe fn TestEmplacePopTrivial_10_10_2() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_37, Message);
-                rt::temp!(t_40, string);
+                rt::temp!(t_40, basic_string<i8>);
                 rt::temp!(t_39, AssertHelper);
                 Message::ctor(t_37.p());
                 let a_38 = t_37.live() as *const Message;
@@ -20415,7 +20415,7 @@ pub unsafe fn TestEmplacePopTrivial_10_10_2() {
                         _of: std::marker::PhantomData,
                     },
                     548,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_40.p(),
                             &raw const gtest_are_.assertion_result,
@@ -20839,7 +20839,7 @@ pub unsafe fn TestEmplacePopTrivial_10_17_2() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_37, Message);
-                rt::temp!(t_40, string);
+                rt::temp!(t_40, basic_string<i8>);
                 rt::temp!(t_39, AssertHelper);
                 Message::ctor(t_37.p());
                 let a_38 = t_37.live() as *const Message;
@@ -20852,7 +20852,7 @@ pub unsafe fn TestEmplacePopTrivial_10_17_2() {
                         _of: std::marker::PhantomData,
                     },
                     548,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_40.p(),
                             &raw const gtest_are_.assertion_result,
@@ -21276,7 +21276,7 @@ pub unsafe fn local_TestEmplacePopTrivial_517_6ce87<const N: i32, const ADDED: u
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_37, Message);
-                rt::temp!(t_40, string);
+                rt::temp!(t_40, basic_string<i8>);
                 rt::temp!(t_39, AssertHelper);
                 Message::ctor(t_37.p());
                 let a_38 = t_37.live() as *const Message;
@@ -21289,7 +21289,7 @@ pub unsafe fn local_TestEmplacePopTrivial_517_6ce87<const N: i32, const ADDED: u
                         _of: std::marker::PhantomData,
                     },
                     548,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_40.p(),
                             &raw const gtest_are_.assertion_result,
@@ -21417,11 +21417,11 @@ pub static SmallVectorTest_EmplacePopTrivial_Test_test_info_: rt::Late<*mut Test
 
 pub unsafe fn start_SmallVectorTest_EmplacePopTrivial_Test_test_info_() {
     *SmallVectorTest_EmplacePopTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e1fe);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmplacePopTrivial".as_ptr(),
@@ -21431,7 +21431,7 @@ pub unsafe fn start_SmallVectorTest_EmplacePopTrivial_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22155,11 +22155,11 @@ pub static SmallVectorTest_InsertSimpleTrivial_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_SmallVectorTest_InsertSimpleTrivial_Test_test_info_() {
     *SmallVectorTest_InsertSimpleTrivial_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_d0f9);
-            string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InsertSimpleTrivial".as_ptr(),
@@ -22169,7 +22169,7 @@ pub unsafe fn start_SmallVectorTest_InsertSimpleTrivial_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -22905,11 +22905,11 @@ pub static SmallVectorTest_InsertMultipleTrivial_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_SmallVectorTest_InsertMultipleTrivial_Test_test_info_() {
     *SmallVectorTest_InsertMultipleTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9489);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InsertMultipleTrivial".as_ptr(),
@@ -22919,7 +22919,7 @@ pub unsafe fn start_SmallVectorTest_InsertMultipleTrivial_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23961,11 +23961,11 @@ pub static SmallVectorTest_InsertListTrivial_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_SmallVectorTest_InsertListTrivial_Test_test_info_() {
     *SmallVectorTest_InsertListTrivial_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_0072);
-            string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InsertListTrivial".as_ptr(),
@@ -23975,7 +23975,7 @@ pub unsafe fn start_SmallVectorTest_InsertListTrivial_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -25061,11 +25061,11 @@ pub static SmallVectorTest_InsertIterTrivial_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_SmallVectorTest_InsertIterTrivial_Test_test_info_() {
     *SmallVectorTest_InsertIterTrivial_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_4aab);
-            string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InsertIterTrivial".as_ptr(),
@@ -25075,7 +25075,7 @@ pub unsafe fn start_SmallVectorTest_InsertIterTrivial_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -25570,11 +25570,11 @@ pub static SmallVectorTest_EraseTrivial_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_SmallVectorTest_EraseTrivial_Test_test_info_() {
     *SmallVectorTest_EraseTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5892);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EraseTrivial".as_ptr(),
@@ -25584,7 +25584,7 @@ pub unsafe fn start_SmallVectorTest_EraseTrivial_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26225,11 +26225,11 @@ pub static SmallVectorTest_EraseOneTrivial_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_SmallVectorTest_EraseOneTrivial_Test_test_info_() {
     *SmallVectorTest_EraseOneTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9d53);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EraseOneTrivial".as_ptr(),
@@ -26239,7 +26239,7 @@ pub unsafe fn start_SmallVectorTest_EraseOneTrivial_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27659,11 +27659,11 @@ pub static SmallVectorTest_EraseRangeTrivial_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_SmallVectorTest_EraseRangeTrivial_Test_test_info_() {
     *SmallVectorTest_EraseRangeTrivial_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2d44);
-            string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"EraseRangeTrivial".as_ptr(),
@@ -27673,7 +27673,7 @@ pub unsafe fn start_SmallVectorTest_EraseRangeTrivial_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -28172,11 +28172,11 @@ pub static SmallVectorTest_ResizeTrivial_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_SmallVectorTest_ResizeTrivial_Test_test_info_() {
     *SmallVectorTest_ResizeTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f6cf);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ResizeTrivial".as_ptr(),
@@ -28186,7 +28186,7 @@ pub unsafe fn start_SmallVectorTest_ResizeTrivial_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28774,11 +28774,11 @@ pub static SmallVectorTest_ResizeInitTrivial_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_SmallVectorTest_ResizeInitTrivial_Test_test_info_() {
     *SmallVectorTest_ResizeInitTrivial_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_473e);
-            string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ResizeInitTrivial".as_ptr(),
@@ -28788,7 +28788,7 @@ pub unsafe fn start_SmallVectorTest_ResizeInitTrivial_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -29277,11 +29277,11 @@ pub static SmallVectorTest_ReserveTrivial_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_SmallVectorTest_ReserveTrivial_Test_test_info_() {
     *SmallVectorTest_ReserveTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9a7a);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReserveTrivial".as_ptr(),
@@ -29291,7 +29291,7 @@ pub unsafe fn start_SmallVectorTest_ReserveTrivial_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29401,7 +29401,7 @@ pub unsafe fn TestClearTrivial_0_0() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -29414,7 +29414,7 @@ pub unsafe fn TestClearTrivial_0_0() {
                         _of: std::marker::PhantomData,
                     },
                     956,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -29561,7 +29561,7 @@ where
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -29574,7 +29574,7 @@ where
                         _of: std::marker::PhantomData,
                     },
                     956,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -29718,7 +29718,7 @@ pub unsafe fn TestClearTrivial_10_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -29731,7 +29731,7 @@ pub unsafe fn TestClearTrivial_10_17() {
                         _of: std::marker::PhantomData,
                     },
                     956,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -29856,11 +29856,11 @@ pub static SmallVectorTest_ClearTrivial_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_SmallVectorTest_ClearTrivial_Test_test_info_() {
     *SmallVectorTest_ClearTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b468);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClearTrivial".as_ptr(),
@@ -29870,7 +29870,7 @@ pub unsafe fn start_SmallVectorTest_ClearTrivial_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29920,8 +29920,8 @@ pub const kMoveAssignment: CounterType = 6;
 pub const kSize: CounterType = 7;
 /// The rest is derived counters.
 pub const kAll: CounterType = kSize;
-pub const kConstructor: CounterType = 8;
-pub const kAssignment: CounterType = 9;
+pub const kConstructor: CounterType = kAll + 1;
+pub const kAssignment: CounterType = kConstructor + 1;
 
 /// A class representing non-trivial object, that count the total number of
 /// constructor, destructor, and assignment operator calls.
@@ -29982,7 +29982,7 @@ impl NonTrivial_i32 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -29995,7 +29995,7 @@ impl NonTrivial_i32 {
                             _of: std::marker::PhantomData,
                         },
                         1012,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30026,7 +30026,7 @@ impl NonTrivial_i32 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -30039,7 +30039,7 @@ impl NonTrivial_i32 {
                             _of: std::marker::PhantomData,
                         },
                         1018,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30071,7 +30071,7 @@ impl NonTrivial_i32 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -30084,7 +30084,7 @@ impl NonTrivial_i32 {
                             _of: std::marker::PhantomData,
                         },
                         1025,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30117,7 +30117,7 @@ impl NonTrivial_i32 {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -30130,7 +30130,7 @@ impl NonTrivial_i32 {
                             _of: std::marker::PhantomData,
                         },
                         1039,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30667,7 +30667,7 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_13, Message);
-                        rt::temp!(t_16, string);
+                        rt::temp!(t_16, basic_string<i8>);
                         rt::temp!(t_15, AssertHelper);
                         Message::ctor(t_13.p());
                         let a_14 = t_13.live() as *const Message;
@@ -30680,7 +30680,7 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1101,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_16.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -30792,7 +30792,7 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_26, Message);
-                        rt::temp!(t_29, string);
+                        rt::temp!(t_29, basic_string<i8>);
                         rt::temp!(t_28, AssertHelper);
                         Message::ctor(t_26.p());
                         let a_27 = t_26.live() as *const Message;
@@ -30805,7 +30805,7 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1111,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_29.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -30921,7 +30921,7 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_39, Message);
-                        rt::temp!(t_42, string);
+                        rt::temp!(t_42, basic_string<i8>);
                         rt::temp!(t_41, AssertHelper);
                         Message::ctor(t_39.p());
                         let a_40 = t_39.live() as *const Message;
@@ -30934,7 +30934,7 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1121,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_42.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -31050,7 +31050,7 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_52, Message);
-                        rt::temp!(t_55, string);
+                        rt::temp!(t_55, basic_string<i8>);
                         rt::temp!(t_54, AssertHelper);
                         Message::ctor(t_52.p());
                         let a_53 = t_52.live() as *const Message;
@@ -31063,7 +31063,7 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1131,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_55.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -31233,7 +31233,7 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_71, Message);
-                        rt::temp!(t_74, string);
+                        rt::temp!(t_74, basic_string<i8>);
                         rt::temp!(t_73, AssertHelper);
                         Message::ctor(t_71.p());
                         let a_72 = t_71.live() as *const Message;
@@ -31246,7 +31246,7 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1143,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_74.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -31417,7 +31417,7 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_90, Message);
-                        rt::temp!(t_93, string);
+                        rt::temp!(t_93, basic_string<i8>);
                         rt::temp!(t_92, AssertHelper);
                         Message::ctor(t_90.p());
                         let a_91 = t_90.live() as *const Message;
@@ -31430,7 +31430,7 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1155,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_93.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -31628,7 +31628,7 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_112, Message);
-                        rt::temp!(t_115, string);
+                        rt::temp!(t_115, basic_string<i8>);
                         rt::temp!(t_114, AssertHelper);
                         Message::ctor(t_112.p());
                         let a_113 = t_112.live() as *const Message;
@@ -31641,7 +31641,7 @@ impl SmallVectorTest_SimpleConstructNonTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1168,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_115.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -31773,11 +31773,11 @@ pub static SmallVectorTest_SimpleConstructNonTrivial_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_SmallVectorTest_SimpleConstructNonTrivial_Test_test_info_() {
     *SmallVectorTest_SimpleConstructNonTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5f2b);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleConstructNonTrivial".as_ptr(),
@@ -31787,7 +31787,7 @@ pub unsafe fn start_SmallVectorTest_SimpleConstructNonTrivial_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -32023,7 +32023,7 @@ impl SmallVectorTest_ConstructFromListNonTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_15, Message);
-                        rt::temp!(t_18, string);
+                        rt::temp!(t_18, basic_string<i8>);
                         rt::temp!(t_17, AssertHelper);
                         Message::ctor(t_15.p());
                         let a_16 = t_15.live() as *const Message;
@@ -32036,7 +32036,7 @@ impl SmallVectorTest_ConstructFromListNonTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1196,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_18.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -32233,7 +32233,7 @@ impl SmallVectorTest_ConstructFromListNonTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_37, Message);
-                        rt::temp!(t_40, string);
+                        rt::temp!(t_40, basic_string<i8>);
                         rt::temp!(t_39, AssertHelper);
                         Message::ctor(t_37.p());
                         let a_38 = t_37.live() as *const Message;
@@ -32246,7 +32246,7 @@ impl SmallVectorTest_ConstructFromListNonTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1209,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_40.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -32405,11 +32405,11 @@ pub static SmallVectorTest_ConstructFromListNonTrivial_Test_test_info_: rt::Late
 
 pub unsafe fn start_SmallVectorTest_ConstructFromListNonTrivial_Test_test_info_() {
     *SmallVectorTest_ConstructFromListNonTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f87d_6f87d);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstructFromListNonTrivial".as_ptr(),
@@ -32419,7 +32419,7 @@ pub unsafe fn start_SmallVectorTest_ConstructFromListNonTrivial_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -32634,7 +32634,7 @@ impl SmallVectorTest_ConstructFromVectorNonTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_13, Message);
-                        rt::temp!(t_16, string);
+                        rt::temp!(t_16, basic_string<i8>);
                         rt::temp!(t_15, AssertHelper);
                         Message::ctor(t_13.p());
                         let a_14 = t_13.live() as *const Message;
@@ -32647,7 +32647,7 @@ impl SmallVectorTest_ConstructFromVectorNonTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1231,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_16.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -32849,7 +32849,7 @@ impl SmallVectorTest_ConstructFromVectorNonTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_35, Message);
-                        rt::temp!(t_38, string);
+                        rt::temp!(t_38, basic_string<i8>);
                         rt::temp!(t_37, AssertHelper);
                         Message::ctor(t_35.p());
                         let a_36 = t_35.live() as *const Message;
@@ -32862,7 +32862,7 @@ impl SmallVectorTest_ConstructFromVectorNonTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1244,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_38.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -33021,11 +33021,11 @@ pub static SmallVectorTest_ConstructFromVectorNonTrivial_Test_test_info_: rt::La
 
 pub unsafe fn start_SmallVectorTest_ConstructFromVectorNonTrivial_Test_test_info_() {
     *SmallVectorTest_ConstructFromVectorNonTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_de2e);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstructFromVectorNonTrivial".as_ptr(),
@@ -33035,7 +33035,7 @@ pub unsafe fn start_SmallVectorTest_ConstructFromVectorNonTrivial_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -33307,7 +33307,7 @@ impl SmallVectorTest_CopyConstructNonTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_19, Message);
-                        rt::temp!(t_22, string);
+                        rt::temp!(t_22, basic_string<i8>);
                         rt::temp!(t_21, AssertHelper);
                         Message::ctor(t_19.p());
                         let a_20 = t_19.live() as *const Message;
@@ -33320,7 +33320,7 @@ impl SmallVectorTest_CopyConstructNonTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1271,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_22.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -33425,7 +33425,7 @@ impl SmallVectorTest_CopyConstructNonTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_32, Message);
-                        rt::temp!(t_35, string);
+                        rt::temp!(t_35, basic_string<i8>);
                         rt::temp!(t_34, AssertHelper);
                         Message::ctor(t_32.p());
                         let a_33 = t_32.live() as *const Message;
@@ -33438,7 +33438,7 @@ impl SmallVectorTest_CopyConstructNonTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1275,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_35.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -33698,7 +33698,7 @@ impl SmallVectorTest_CopyConstructNonTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_60, Message);
-                        rt::temp!(t_63, string);
+                        rt::temp!(t_63, basic_string<i8>);
                         rt::temp!(t_62, AssertHelper);
                         Message::ctor(t_60.p());
                         let a_61 = t_60.live() as *const Message;
@@ -33711,7 +33711,7 @@ impl SmallVectorTest_CopyConstructNonTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1293,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_63.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -33843,7 +33843,7 @@ impl SmallVectorTest_CopyConstructNonTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_76, Message);
-                        rt::temp!(t_79, string);
+                        rt::temp!(t_79, basic_string<i8>);
                         rt::temp!(t_78, AssertHelper);
                         Message::ctor(t_76.p());
                         let a_77 = t_76.live() as *const Message;
@@ -33856,7 +33856,7 @@ impl SmallVectorTest_CopyConstructNonTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1298,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_79.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -34015,11 +34015,11 @@ pub static SmallVectorTest_CopyConstructNonTrivial_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_SmallVectorTest_CopyConstructNonTrivial_Test_test_info_() {
     *SmallVectorTest_CopyConstructNonTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_494c);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CopyConstructNonTrivial".as_ptr(),
@@ -34029,7 +34029,7 @@ pub unsafe fn start_SmallVectorTest_CopyConstructNonTrivial_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -34301,7 +34301,7 @@ impl SmallVectorTest_MoveConstructNonTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_19, Message);
-                        rt::temp!(t_22, string);
+                        rt::temp!(t_22, basic_string<i8>);
                         rt::temp!(t_21, AssertHelper);
                         Message::ctor(t_19.p());
                         let a_20 = t_19.live() as *const Message;
@@ -34314,7 +34314,7 @@ impl SmallVectorTest_MoveConstructNonTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1325,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_22.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -34392,7 +34392,7 @@ impl SmallVectorTest_MoveConstructNonTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_29, Message);
-                        rt::temp!(t_32, string);
+                        rt::temp!(t_32, basic_string<i8>);
                         rt::temp!(t_31, AssertHelper);
                         Message::ctor(t_29.p());
                         let a_30 = t_29.live() as *const Message;
@@ -34405,7 +34405,7 @@ impl SmallVectorTest_MoveConstructNonTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1328,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_32.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -34665,7 +34665,7 @@ impl SmallVectorTest_MoveConstructNonTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_57, Message);
-                        rt::temp!(t_60, string);
+                        rt::temp!(t_60, basic_string<i8>);
                         rt::temp!(t_59, AssertHelper);
                         Message::ctor(t_57.p());
                         let a_58 = t_57.live() as *const Message;
@@ -34678,7 +34678,7 @@ impl SmallVectorTest_MoveConstructNonTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1346,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_60.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -34756,7 +34756,7 @@ impl SmallVectorTest_MoveConstructNonTrivial_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_67, Message);
-                        rt::temp!(t_70, string);
+                        rt::temp!(t_70, basic_string<i8>);
                         rt::temp!(t_69, AssertHelper);
                         Message::ctor(t_67.p());
                         let a_68 = t_67.live() as *const Message;
@@ -34769,7 +34769,7 @@ impl SmallVectorTest_MoveConstructNonTrivial_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1349,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_70.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -34928,11 +34928,11 @@ pub static SmallVectorTest_MoveConstructNonTrivial_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_SmallVectorTest_MoveConstructNonTrivial_Test_test_info_() {
     *SmallVectorTest_MoveConstructNonTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b2ff);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MoveConstructNonTrivial".as_ptr(),
@@ -34942,7 +34942,7 @@ pub unsafe fn start_SmallVectorTest_MoveConstructNonTrivial_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -35065,7 +35065,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_0() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -35078,7 +35078,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_0() {
                         _of: std::marker::PhantomData,
                     },
                     1376,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -35183,7 +35183,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_0() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -35196,7 +35196,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_0() {
                         _of: std::marker::PhantomData,
                     },
                     1380,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -35465,7 +35465,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -35478,7 +35478,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_17() {
                         _of: std::marker::PhantomData,
                     },
                     1376,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -35583,7 +35583,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -35596,7 +35596,7 @@ pub unsafe fn TestAssignNonTrivial_0_0_17() {
                         _of: std::marker::PhantomData,
                     },
                     1380,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -35865,7 +35865,7 @@ pub unsafe fn TestAssignNonTrivial_0_17_0() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -35878,7 +35878,7 @@ pub unsafe fn TestAssignNonTrivial_0_17_0() {
                         _of: std::marker::PhantomData,
                     },
                     1376,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -35983,7 +35983,7 @@ pub unsafe fn TestAssignNonTrivial_0_17_0() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -35996,7 +35996,7 @@ pub unsafe fn TestAssignNonTrivial_0_17_0() {
                         _of: std::marker::PhantomData,
                     },
                     1380,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -36241,7 +36241,7 @@ pub unsafe fn TestAssignNonTrivial_0_5_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -36254,7 +36254,7 @@ pub unsafe fn TestAssignNonTrivial_0_5_7() {
                         _of: std::marker::PhantomData,
                     },
                     1376,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -36359,7 +36359,7 @@ pub unsafe fn TestAssignNonTrivial_0_5_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -36372,7 +36372,7 @@ pub unsafe fn TestAssignNonTrivial_0_5_7() {
                         _of: std::marker::PhantomData,
                     },
                     1380,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -36617,7 +36617,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_5() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -36630,7 +36630,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_5() {
                         _of: std::marker::PhantomData,
                     },
                     1376,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -36735,7 +36735,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_5() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -36748,7 +36748,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_5() {
                         _of: std::marker::PhantomData,
                     },
                     1380,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -36993,7 +36993,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -37006,7 +37006,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_7() {
                         _of: std::marker::PhantomData,
                     },
                     1376,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -37111,7 +37111,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -37124,7 +37124,7 @@ pub unsafe fn TestAssignNonTrivial_0_7_7() {
                         _of: std::marker::PhantomData,
                     },
                     1380,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -37369,7 +37369,7 @@ pub unsafe fn TestAssignNonTrivial_10_15_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -37382,7 +37382,7 @@ pub unsafe fn TestAssignNonTrivial_10_15_17() {
                         _of: std::marker::PhantomData,
                     },
                     1376,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -37489,7 +37489,7 @@ pub unsafe fn TestAssignNonTrivial_10_15_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -37502,7 +37502,7 @@ pub unsafe fn TestAssignNonTrivial_10_15_17() {
                         _of: std::marker::PhantomData,
                     },
                     1380,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -37747,7 +37747,7 @@ pub unsafe fn TestAssignNonTrivial_10_17_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -37760,7 +37760,7 @@ pub unsafe fn TestAssignNonTrivial_10_17_17() {
                         _of: std::marker::PhantomData,
                     },
                     1376,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -37867,7 +37867,7 @@ pub unsafe fn TestAssignNonTrivial_10_17_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -37880,7 +37880,7 @@ pub unsafe fn TestAssignNonTrivial_10_17_17() {
                         _of: std::marker::PhantomData,
                     },
                     1380,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -38125,7 +38125,7 @@ pub unsafe fn TestAssignNonTrivial_10_17_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -38138,7 +38138,7 @@ pub unsafe fn TestAssignNonTrivial_10_17_7() {
                         _of: std::marker::PhantomData,
                     },
                     1376,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -38245,7 +38245,7 @@ pub unsafe fn TestAssignNonTrivial_10_17_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -38258,7 +38258,7 @@ pub unsafe fn TestAssignNonTrivial_10_17_7() {
                         _of: std::marker::PhantomData,
                     },
                     1380,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -38503,7 +38503,7 @@ pub unsafe fn TestAssignNonTrivial_10_19_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -38516,7 +38516,7 @@ pub unsafe fn TestAssignNonTrivial_10_19_17() {
                         _of: std::marker::PhantomData,
                     },
                     1376,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -38623,7 +38623,7 @@ pub unsafe fn TestAssignNonTrivial_10_19_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -38636,7 +38636,7 @@ pub unsafe fn TestAssignNonTrivial_10_19_17() {
                         _of: std::marker::PhantomData,
                     },
                     1380,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -38881,7 +38881,7 @@ pub unsafe fn TestAssignNonTrivial_10_5_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -38894,7 +38894,7 @@ pub unsafe fn TestAssignNonTrivial_10_5_7() {
                         _of: std::marker::PhantomData,
                     },
                     1376,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -39001,7 +39001,7 @@ pub unsafe fn TestAssignNonTrivial_10_5_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -39014,7 +39014,7 @@ pub unsafe fn TestAssignNonTrivial_10_5_7() {
                         _of: std::marker::PhantomData,
                     },
                     1380,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -39286,7 +39286,7 @@ pub unsafe fn TestAssignNonTrivial_10_7_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -39299,7 +39299,7 @@ pub unsafe fn TestAssignNonTrivial_10_7_17() {
                         _of: std::marker::PhantomData,
                     },
                     1376,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -39406,7 +39406,7 @@ pub unsafe fn TestAssignNonTrivial_10_7_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -39419,7 +39419,7 @@ pub unsafe fn TestAssignNonTrivial_10_7_17() {
                         _of: std::marker::PhantomData,
                     },
                     1380,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -39691,7 +39691,7 @@ pub unsafe fn TestAssignNonTrivial_10_7_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -39704,7 +39704,7 @@ pub unsafe fn TestAssignNonTrivial_10_7_7() {
                         _of: std::marker::PhantomData,
                     },
                     1376,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -39811,7 +39811,7 @@ pub unsafe fn TestAssignNonTrivial_10_7_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -39824,7 +39824,7 @@ pub unsafe fn TestAssignNonTrivial_10_7_7() {
                         _of: std::marker::PhantomData,
                     },
                     1380,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -40096,7 +40096,7 @@ pub unsafe fn TestAssignNonTrivial_10_9_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -40109,7 +40109,7 @@ pub unsafe fn TestAssignNonTrivial_10_9_7() {
                         _of: std::marker::PhantomData,
                     },
                     1376,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -40216,7 +40216,7 @@ pub unsafe fn TestAssignNonTrivial_10_9_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -40229,7 +40229,7 @@ pub unsafe fn TestAssignNonTrivial_10_9_7() {
                         _of: std::marker::PhantomData,
                     },
                     1380,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -40475,11 +40475,11 @@ pub static SmallVectorTest_AssignNonTrivial_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_SmallVectorTest_AssignNonTrivial_Test_test_info_() {
     *SmallVectorTest_AssignNonTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b504_4b504);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssignNonTrivial".as_ptr(),
@@ -40489,7 +40489,7 @@ pub unsafe fn start_SmallVectorTest_AssignNonTrivial_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -40614,7 +40614,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_0() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -40627,7 +40627,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_0() {
                         _of: std::marker::PhantomData,
                     },
                     1440,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -40732,7 +40732,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_0() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -40745,7 +40745,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_0() {
                         _of: std::marker::PhantomData,
                     },
                     1444,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -40987,7 +40987,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -41000,7 +41000,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_17() {
                         _of: std::marker::PhantomData,
                     },
                     1440,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -41105,7 +41105,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -41118,7 +41118,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_0_17() {
                         _of: std::marker::PhantomData,
                     },
                     1444,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -41360,7 +41360,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_17_0() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -41373,7 +41373,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_17_0() {
                         _of: std::marker::PhantomData,
                     },
                     1440,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -41478,7 +41478,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_17_0() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -41491,7 +41491,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_17_0() {
                         _of: std::marker::PhantomData,
                     },
                     1444,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -41709,7 +41709,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_5_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -41722,7 +41722,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_5_7() {
                         _of: std::marker::PhantomData,
                     },
                     1440,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -41827,7 +41827,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_5_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -41840,7 +41840,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_5_7() {
                         _of: std::marker::PhantomData,
                     },
                     1444,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -42058,7 +42058,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_5() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -42071,7 +42071,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_5() {
                         _of: std::marker::PhantomData,
                     },
                     1440,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -42176,7 +42176,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_5() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -42189,7 +42189,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_5() {
                         _of: std::marker::PhantomData,
                     },
                     1444,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -42407,7 +42407,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -42420,7 +42420,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_7() {
                         _of: std::marker::PhantomData,
                     },
                     1440,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -42525,7 +42525,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -42538,7 +42538,7 @@ pub unsafe fn TestMoveAssignNonTrivial_0_7_7() {
                         _of: std::marker::PhantomData,
                     },
                     1444,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -42756,7 +42756,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_15_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -42769,7 +42769,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_15_17() {
                         _of: std::marker::PhantomData,
                     },
                     1440,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -42874,7 +42874,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_15_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -42887,7 +42887,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_15_17() {
                         _of: std::marker::PhantomData,
                     },
                     1444,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -43105,7 +43105,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_17_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -43118,7 +43118,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_17_17() {
                         _of: std::marker::PhantomData,
                     },
                     1440,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -43223,7 +43223,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_17_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -43236,7 +43236,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_17_17() {
                         _of: std::marker::PhantomData,
                     },
                     1444,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -43454,7 +43454,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_17_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -43467,7 +43467,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_17_7() {
                         _of: std::marker::PhantomData,
                     },
                     1440,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -43572,7 +43572,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_17_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -43585,7 +43585,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_17_7() {
                         _of: std::marker::PhantomData,
                     },
                     1444,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -43803,7 +43803,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_19_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -43816,7 +43816,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_19_17() {
                         _of: std::marker::PhantomData,
                     },
                     1440,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -43921,7 +43921,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_19_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -43934,7 +43934,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_19_17() {
                         _of: std::marker::PhantomData,
                     },
                     1444,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -44152,7 +44152,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_5_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -44165,7 +44165,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_5_7() {
                         _of: std::marker::PhantomData,
                     },
                     1440,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -44270,7 +44270,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_5_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -44283,7 +44283,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_5_7() {
                         _of: std::marker::PhantomData,
                     },
                     1444,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -44528,7 +44528,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_7_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -44541,7 +44541,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_7_17() {
                         _of: std::marker::PhantomData,
                     },
                     1440,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -44646,7 +44646,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_7_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -44659,7 +44659,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_7_17() {
                         _of: std::marker::PhantomData,
                     },
                     1444,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -44904,7 +44904,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_7_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -44917,7 +44917,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_7_7() {
                         _of: std::marker::PhantomData,
                     },
                     1440,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -45022,7 +45022,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_7_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -45035,7 +45035,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_7_7() {
                         _of: std::marker::PhantomData,
                     },
                     1444,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -45280,7 +45280,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_9_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -45293,7 +45293,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_9_7() {
                         _of: std::marker::PhantomData,
                     },
                     1440,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -45398,7 +45398,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_9_7() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_20, Message);
-                rt::temp!(t_23, string);
+                rt::temp!(t_23, basic_string<i8>);
                 rt::temp!(t_22, AssertHelper);
                 Message::ctor(t_20.p());
                 let a_21 = t_20.live() as *const Message;
@@ -45411,7 +45411,7 @@ pub unsafe fn TestMoveAssignNonTrivial_10_9_7() {
                         _of: std::marker::PhantomData,
                     },
                     1444,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_23.p(),
                             &raw const gtest_are_.assertion_result,
@@ -45631,11 +45631,11 @@ pub static SmallVectorTest_MoveAssignNonTrivial_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_SmallVectorTest_MoveAssignNonTrivial_Test_test_info_() {
     *SmallVectorTest_MoveAssignNonTrivial_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_665f_5665f);
-            string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MoveAssignNonTrivial".as_ptr(),
@@ -45645,7 +45645,7 @@ pub unsafe fn start_SmallVectorTest_MoveAssignNonTrivial_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -48966,11 +48966,11 @@ pub static SmallVectorTest_IteratorsNonTrivial_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_SmallVectorTest_IteratorsNonTrivial_Test_test_info_() {
     *SmallVectorTest_IteratorsNonTrivial_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_031a);
-            string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IteratorsNonTrivial".as_ptr(),
@@ -48980,7 +48980,7 @@ pub unsafe fn start_SmallVectorTest_IteratorsNonTrivial_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -51759,11 +51759,11 @@ pub static SmallVectorTest_AccessorsNonTrivial_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_SmallVectorTest_AccessorsNonTrivial_Test_test_info_() {
     *SmallVectorTest_AccessorsNonTrivial_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_ec2b);
-            string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"AccessorsNonTrivial".as_ptr(),
@@ -51773,7 +51773,7 @@ pub unsafe fn start_SmallVectorTest_AccessorsNonTrivial_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -52278,7 +52278,7 @@ pub unsafe fn local_TestPushPopNonTrivial_1656_a2037<const N: i32, const ADDED: 
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_49, Message);
-                rt::temp!(t_52, string);
+                rt::temp!(t_52, basic_string<i8>);
                 rt::temp!(t_51, AssertHelper);
                 Message::ctor(t_49.p());
                 let a_50 = t_49.live() as *const Message;
@@ -52291,7 +52291,7 @@ pub unsafe fn local_TestPushPopNonTrivial_1656_a2037<const N: i32, const ADDED: 
                         _of: std::marker::PhantomData,
                     },
                     1708,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_52.p(),
                             &raw const gtest_are_.assertion_result,
@@ -52917,7 +52917,7 @@ pub unsafe fn TestPushPopNonTrivial_10_10_2() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_52, Message);
-                rt::temp!(t_55, string);
+                rt::temp!(t_55, basic_string<i8>);
                 rt::temp!(t_54, AssertHelper);
                 Message::ctor(t_52.p());
                 let a_53 = t_52.live() as *const Message;
@@ -52930,7 +52930,7 @@ pub unsafe fn TestPushPopNonTrivial_10_10_2() {
                         _of: std::marker::PhantomData,
                     },
                     1708,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_55.p(),
                             &raw const gtest_are_.assertion_result,
@@ -53556,7 +53556,7 @@ pub unsafe fn TestPushPopNonTrivial_10_17_2() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_52, Message);
-                rt::temp!(t_55, string);
+                rt::temp!(t_55, basic_string<i8>);
                 rt::temp!(t_54, AssertHelper);
                 Message::ctor(t_52.p());
                 let a_53 = t_52.live() as *const Message;
@@ -53569,7 +53569,7 @@ pub unsafe fn TestPushPopNonTrivial_10_17_2() {
                         _of: std::marker::PhantomData,
                     },
                     1708,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_55.p(),
                             &raw const gtest_are_.assertion_result,
@@ -54222,7 +54222,7 @@ pub unsafe fn local_TestPushPopNonTrivial_1656_0c013<const N: i32, const ADDED: 
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_55, Message);
-                rt::temp!(t_58, string);
+                rt::temp!(t_58, basic_string<i8>);
                 rt::temp!(t_57, AssertHelper);
                 Message::ctor(t_55.p());
                 let a_56 = t_55.live() as *const Message;
@@ -54235,7 +54235,7 @@ pub unsafe fn local_TestPushPopNonTrivial_1656_0c013<const N: i32, const ADDED: 
                         _of: std::marker::PhantomData,
                     },
                     1708,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_58.p(),
                             &raw const gtest_are_.assertion_result,
@@ -54861,7 +54861,7 @@ pub unsafe fn TestPushPopNonTrivial_10_7_5() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_52, Message);
-                rt::temp!(t_55, string);
+                rt::temp!(t_55, basic_string<i8>);
                 rt::temp!(t_54, AssertHelper);
                 Message::ctor(t_52.p());
                 let a_53 = t_52.live() as *const Message;
@@ -54874,7 +54874,7 @@ pub unsafe fn TestPushPopNonTrivial_10_7_5() {
                         _of: std::marker::PhantomData,
                     },
                     1708,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_55.p(),
                             &raw const gtest_are_.assertion_result,
@@ -55058,11 +55058,11 @@ pub static SmallVectorTest_PushPopNonTrivial_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_SmallVectorTest_PushPopNonTrivial_Test_test_info_() {
     *SmallVectorTest_PushPopNonTrivial_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_89ff);
-            string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"PushPopNonTrivial".as_ptr(),
@@ -55072,7 +55072,7 @@ pub unsafe fn start_SmallVectorTest_PushPopNonTrivial_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -55520,7 +55520,7 @@ pub unsafe fn local_TestEmplacePopNonTrivial_1730_95135<const N: i32, const ADDE
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_43, Message);
-                rt::temp!(t_46, string);
+                rt::temp!(t_46, basic_string<i8>);
                 rt::temp!(t_45, AssertHelper);
                 Message::ctor(t_43.p());
                 let a_44 = t_43.live() as *const Message;
@@ -55533,7 +55533,7 @@ pub unsafe fn local_TestEmplacePopNonTrivial_1730_95135<const N: i32, const ADDE
                         _of: std::marker::PhantomData,
                     },
                     1777,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_46.p(),
                             &raw const gtest_are_.assertion_result,
@@ -56102,7 +56102,7 @@ pub unsafe fn TestEmplacePopNonTrivial_10_10_2() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_46, Message);
-                rt::temp!(t_49, string);
+                rt::temp!(t_49, basic_string<i8>);
                 rt::temp!(t_48, AssertHelper);
                 Message::ctor(t_46.p());
                 let a_47 = t_46.live() as *const Message;
@@ -56115,7 +56115,7 @@ pub unsafe fn TestEmplacePopNonTrivial_10_10_2() {
                         _of: std::marker::PhantomData,
                     },
                     1777,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_49.p(),
                             &raw const gtest_are_.assertion_result,
@@ -56684,7 +56684,7 @@ pub unsafe fn TestEmplacePopNonTrivial_10_17_2() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_46, Message);
-                rt::temp!(t_49, string);
+                rt::temp!(t_49, basic_string<i8>);
                 rt::temp!(t_48, AssertHelper);
                 Message::ctor(t_46.p());
                 let a_47 = t_46.live() as *const Message;
@@ -56697,7 +56697,7 @@ pub unsafe fn TestEmplacePopNonTrivial_10_17_2() {
                         _of: std::marker::PhantomData,
                     },
                     1777,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_49.p(),
                             &raw const gtest_are_.assertion_result,
@@ -57293,7 +57293,7 @@ pub unsafe fn local_TestEmplacePopNonTrivial_1730_fbecd<const N: i32, const ADDE
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_49, Message);
-                rt::temp!(t_52, string);
+                rt::temp!(t_52, basic_string<i8>);
                 rt::temp!(t_51, AssertHelper);
                 Message::ctor(t_49.p());
                 let a_50 = t_49.live() as *const Message;
@@ -57306,7 +57306,7 @@ pub unsafe fn local_TestEmplacePopNonTrivial_1730_fbecd<const N: i32, const ADDE
                         _of: std::marker::PhantomData,
                     },
                     1777,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_52.p(),
                             &raw const gtest_are_.assertion_result,
@@ -57875,7 +57875,7 @@ pub unsafe fn TestEmplacePopNonTrivial_10_7_5() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_46, Message);
-                rt::temp!(t_49, string);
+                rt::temp!(t_49, basic_string<i8>);
                 rt::temp!(t_48, AssertHelper);
                 Message::ctor(t_46.p());
                 let a_47 = t_46.live() as *const Message;
@@ -57888,7 +57888,7 @@ pub unsafe fn TestEmplacePopNonTrivial_10_7_5() {
                         _of: std::marker::PhantomData,
                     },
                     1777,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_49.p(),
                             &raw const gtest_are_.assertion_result,
@@ -58072,11 +58072,11 @@ pub static SmallVectorTest_EmplacePopNonTrivial_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_SmallVectorTest_EmplacePopNonTrivial_Test_test_info_() {
     *SmallVectorTest_EmplacePopNonTrivial_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_458b);
-            string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"EmplacePopNonTrivial".as_ptr(),
@@ -58086,7 +58086,7 @@ pub unsafe fn start_SmallVectorTest_EmplacePopNonTrivial_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -60274,11 +60274,11 @@ pub static SmallVectorTest_InsertSimpleNonTrivial_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_SmallVectorTest_InsertSimpleNonTrivial_Test_test_info_() {
     *SmallVectorTest_InsertSimpleNonTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_134e);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InsertSimpleNonTrivial".as_ptr(),
@@ -60288,7 +60288,7 @@ pub unsafe fn start_SmallVectorTest_InsertSimpleNonTrivial_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -62493,11 +62493,11 @@ pub static SmallVectorTest_InsertMultipleNonTrivial_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_SmallVectorTest_InsertMultipleNonTrivial_Test_test_info_() {
     *SmallVectorTest_InsertMultipleNonTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_06d6);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InsertMultipleNonTrivial".as_ptr(),
@@ -62507,7 +62507,7 @@ pub unsafe fn start_SmallVectorTest_InsertMultipleNonTrivial_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -64516,11 +64516,11 @@ pub static SmallVectorTest_InsertListNonTrivial_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_SmallVectorTest_InsertListNonTrivial_Test_test_info_() {
     *SmallVectorTest_InsertListNonTrivial_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_faa6);
-            string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InsertListNonTrivial".as_ptr(),
@@ -64530,7 +64530,7 @@ pub unsafe fn start_SmallVectorTest_InsertListNonTrivial_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -67311,11 +67311,11 @@ pub static SmallVectorTest_InsertIterNonTrivial_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_SmallVectorTest_InsertIterNonTrivial_Test_test_info_() {
     *SmallVectorTest_InsertIterNonTrivial_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_3e80);
-            string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InsertIterNonTrivial".as_ptr(),
@@ -67325,7 +67325,7 @@ pub unsafe fn start_SmallVectorTest_InsertIterNonTrivial_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -68077,11 +68077,11 @@ pub static SmallVectorTest_EraseNonTrivial_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_SmallVectorTest_EraseNonTrivial_Test_test_info_() {
     *SmallVectorTest_EraseNonTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_64c2);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EraseNonTrivial".as_ptr(),
@@ -68091,7 +68091,7 @@ pub unsafe fn start_SmallVectorTest_EraseNonTrivial_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -69174,11 +69174,11 @@ pub static SmallVectorTest_ResizeNonTrivial_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_SmallVectorTest_ResizeNonTrivial_Test_test_info_() {
     *SmallVectorTest_ResizeNonTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3bcd);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ResizeNonTrivial".as_ptr(),
@@ -69188,7 +69188,7 @@ pub unsafe fn start_SmallVectorTest_ResizeNonTrivial_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -70512,11 +70512,11 @@ pub static SmallVectorTest_ResizeInitNonTrivial_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_SmallVectorTest_ResizeInitNonTrivial_Test_test_info_() {
     *SmallVectorTest_ResizeInitNonTrivial_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_39ff);
-            string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ResizeInitNonTrivial".as_ptr(),
@@ -70526,7 +70526,7 @@ pub unsafe fn start_SmallVectorTest_ResizeInitNonTrivial_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -71367,11 +71367,11 @@ pub static SmallVectorTest_ReserveNonTrivial_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_SmallVectorTest_ReserveNonTrivial_Test_test_info_() {
     *SmallVectorTest_ReserveNonTrivial_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_e4c0);
-            string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ReserveNonTrivial".as_ptr(),
@@ -71381,7 +71381,7 @@ pub unsafe fn start_SmallVectorTest_ReserveNonTrivial_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -71494,7 +71494,7 @@ pub unsafe fn TestClearNonTrivial_0_0() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -71507,7 +71507,7 @@ pub unsafe fn TestClearNonTrivial_0_0() {
                         _of: std::marker::PhantomData,
                     },
                     2310,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -71719,7 +71719,7 @@ where
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -71732,7 +71732,7 @@ where
                         _of: std::marker::PhantomData,
                     },
                     2310,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -71939,7 +71939,7 @@ pub unsafe fn TestClearNonTrivial_10_17() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_7, Message);
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 rt::temp!(t_9, AssertHelper);
                 Message::ctor(t_7.p());
                 let a_8 = t_7.live() as *const Message;
@@ -71952,7 +71952,7 @@ pub unsafe fn TestClearNonTrivial_10_17() {
                         _of: std::marker::PhantomData,
                     },
                     2310,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_10.p(),
                             &raw const gtest_are_.assertion_result,
@@ -72132,11 +72132,11 @@ pub static SmallVectorTest_ClearNonTrivial_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_SmallVectorTest_ClearNonTrivial_Test_test_info_() {
     *SmallVectorTest_ClearNonTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3630);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClearNonTrivial".as_ptr(),
@@ -72146,7 +72146,7 @@ pub unsafe fn start_SmallVectorTest_ClearNonTrivial_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -72979,11 +72979,11 @@ pub static SmallVectorTest_NoAssign_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_SmallVectorTest_NoAssign_Test_test_info_() {
     *SmallVectorTest_NoAssign_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_02b1);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoAssign".as_ptr(),
@@ -72993,7 +72993,7 @@ pub unsafe fn start_SmallVectorTest_NoAssign_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -73277,11 +73277,11 @@ pub static SmallVectorTest_Stack_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_SmallVectorTest_Stack_Test_test_info_() {
     *SmallVectorTest_Stack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6cc2);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Stack".as_ptr(),
@@ -73291,7 +73291,7 @@ pub unsafe fn start_SmallVectorTest_Stack_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -73632,11 +73632,11 @@ pub static SmallVectorTest_ImplicitLifetimeNonTrivialConstructor_Test_test_info_
 
 pub unsafe fn start_SmallVectorTest_ImplicitLifetimeNonTrivialConstructor_Test_test_info_() {
     *SmallVectorTest_ImplicitLifetimeNonTrivialConstructor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3666);
-        string::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmallVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImplicitLifetimeNonTrivialConstructor".as_ptr(),
@@ -73646,7 +73646,7 @@ pub unsafe fn start_SmallVectorTest_ImplicitLifetimeNonTrivialConstructor_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/small-vector-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

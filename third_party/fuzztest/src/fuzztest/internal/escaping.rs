@@ -18,15 +18,15 @@ use crate::imports::{StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref, StrReplaceAl
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::pair_string_view_string_view;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_cat::AlphaNum;
 
 /// Returns a Bourne shell string literal to be expanded into `s`
-pub unsafe fn ShellEscape(ret: *mut string, s: basic_string_view<i8, char_traits_i8>) {
+pub unsafe fn ShellEscape(ret: *mut basic_string<i8>, s: basic_string_view<i8, char_traits_i8>) {
     {
         let mut t_2 = rt::room!([pair_string_view_string_view; 1]);
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref(
             ret,
             &AlphaNum::new(c"'".as_ptr()),

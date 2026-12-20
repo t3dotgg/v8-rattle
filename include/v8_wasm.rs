@@ -11,7 +11,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::copies::lib::__utility::exchange::exchange_usize_i32;
 use crate::src::wasm::wasm_code_manager::NativeModule;
@@ -75,8 +75,8 @@ impl OwnedBuffer {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompiledWasmModule {
-    pub native_module_: shared_ptr<NativeModule, *mut NativeModule>,
-    pub source_url_: string,
+    pub native_module_: shared_ptr<NativeModule>,
+    pub source_url_: basic_string<i8>,
 }
 
 impl rt::Destroy for CompiledWasmModule {
@@ -87,18 +87,18 @@ impl rt::Destroy for CompiledWasmModule {
 impl CompiledWasmModule {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        (*this).native_module_ = shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_d58d3((*p1).native_module_);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).source_url_, &raw const (*p1).source_url_);
+        (*this).native_module_ = <shared_ptr<NativeModule>>::__Cr_new_T_d58d3((*p1).native_module_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).source_url_, &raw const (*p1).source_url_);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).source_url_);
-        shared_ptr::<NativeModule, *mut NativeModule>::dtor(&raw mut (*this).native_module_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).source_url_);
+        <shared_ptr<NativeModule>>::dtor(&raw mut (*this).native_module_);
     }
 
     #[inline]
-    pub unsafe fn source_url(this: *const Self) -> *const string { &raw const (*this).source_url_ }
+    pub unsafe fn source_url(this: *const Self) -> *const basic_string<i8> { &raw const (*this).source_url_ }
 }
 
 /// An instance of WebAssembly.Memory.

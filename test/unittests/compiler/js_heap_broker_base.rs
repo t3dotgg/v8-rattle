@@ -15,7 +15,7 @@ use crate::src::handles::handles::{Handle, Handle_Number};
 use crate::src::handles::persistent_handles::PersistentHandlesScope;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Number, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Number, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::utils::identity_map::internal_IdentityMap_77165;
 use crate::src::zone::zone::{Zone, ZoneAllocationPolicy};
@@ -52,7 +52,7 @@ impl CanonicalHandles {
     }
 
     #[inline]
-    pub unsafe fn Create<T: Copy>(this: *mut Self, object: internal_Tagged_c3d49<T, Tagged_HeapObject>) -> Handle<T> {
+    pub unsafe fn Create<T: Copy>(this: *mut Self, object: internal_Tagged_c3d49<T>) -> Handle<T> {
         rt::check!(
             !op_eq::<
                 internal_IdentityMap_77165<*mut usize>,
@@ -151,10 +151,7 @@ impl JSHeapBrokerTestBase {
     pub unsafe fn broker(this: *mut Self) -> *mut JSHeapBroker { &raw mut (*this).broker_ }
 
     #[inline]
-    pub unsafe fn CanonicalHandle<T: Copy>(
-        this: *mut Self,
-        object: internal_Tagged_c3d49<T, Tagged_HeapObject>,
-    ) -> Handle<T> {
+    pub unsafe fn CanonicalHandle<T: Copy>(this: *mut Self, object: internal_Tagged_c3d49<T>) -> Handle<T> {
         JSHeapBroker::compiler_CanonicalPersistentHandle_T_293_084a3::<T>(Self::broker(this), object)
     }
 

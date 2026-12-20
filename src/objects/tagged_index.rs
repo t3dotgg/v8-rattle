@@ -32,6 +32,7 @@ use crate::src::objects::tagged::Tagged_TaggedIndex;
 pub struct TaggedIndex {
     pub _empty: u8,
 }
+const _: () = assert!(kSmiTagSize == 1);
 
 impl TaggedIndex {
     /// Convert a value to a TaggedIndex object.

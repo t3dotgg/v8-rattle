@@ -33,7 +33,7 @@ use crate::lib::__iterator::wrap_iter::{__Cr_op_sub_T_T_218_cf9af, __wrap_iter};
 use crate::lib::__memory::unique_ptr::unique_ptr_WasmCode;
 use crate::lib::__utility::pair::pair;
 use crate::lib::deque::{__Cr_op_sub_T_T_f510f, __deque_iterator_31f5, __deque_iterator_933d};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::api::api::{FastIterateArray_Entry, FastIterateArray_Lambda};
 use crate::src::ast::variables::Variable;
 use crate::src::base::hashmap_entry::TemplateHashMapEntry_d008;
@@ -66,11 +66,11 @@ use crate::src::objects::dictionary::{EnumIndexComparator, GlobalDictionary, Nam
 use crate::src::objects::elements::SortIndices_Lambda;
 use crate::src::objects::module::Module_GetModuleNamespace_Lambda;
 use crate::src::objects::slots::{
-    SlotBase_AtomicSlot_u32_4, SlotBase_UnalignedSlot_f32_f32_1, SlotBase_UnalignedSlot_f64_f64_1,
-    SlotBase_UnalignedSlot_i16_i16_1, SlotBase_UnalignedSlot_i32_i32_1, SlotBase_UnalignedSlot_i8_i8_1,
-    SlotBase_UnalignedSlot_isize_isize_1, SlotBase_UnalignedSlot_u16_u16_1, SlotBase_UnalignedSlot_u32_u32_1,
-    SlotBase_UnalignedSlot_u8_u8_1, SlotBase_UnalignedSlot_usize_usize_1, UnalignedSlot, internal_kSlotDataSize_4d82c,
-    internal_kSlotDataSize_e5c4a, internal_op_sub_T_T_030b3, internal_op_sub_T_T_db621,
+    SlotBase, SlotBase_UnalignedSlot_f32_f32_1, SlotBase_UnalignedSlot_f64_f64_1, SlotBase_UnalignedSlot_i16_i16_1,
+    SlotBase_UnalignedSlot_i32_i32_1, SlotBase_UnalignedSlot_i8_i8_1, SlotBase_UnalignedSlot_isize_isize_1,
+    SlotBase_UnalignedSlot_u16_u16_1, SlotBase_UnalignedSlot_u32_u32_1, SlotBase_UnalignedSlot_u8_u8_1,
+    SlotBase_UnalignedSlot_usize_usize_1, UnalignedSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
+    internal_op_sub_T_T_030b3, internal_op_sub_T_T_db621,
 };
 use crate::src::objects::slots_atomic::{AtomicSlot, op_sub};
 use crate::src::objects::string::String_;
@@ -254,8 +254,8 @@ pub unsafe fn __sort_heap_a666(__first: AtomicSlot, mut __last: AtomicSlot, __co
     let mut n = op_sub(__last, __first);
     while n > 1 {
         __pop_heap_81af(__first, __last, comp_ref, n);
-        SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
         );
         n = n.wrapping_sub(1);
     }
@@ -792,7 +792,11 @@ pub unsafe fn __sort_heap_e6c1(
 }
 
 #[inline]
-pub unsafe fn __sort_heap_d706(__first: *mut string, mut __last: *mut string, __comp: *mut __Cr___less_9257e) {
+pub unsafe fn __sort_heap_d706(
+    __first: *mut basic_string<i8>,
+    mut __last: *mut basic_string<i8>,
+    __comp: *mut __Cr___less_9257e,
+) {
     let comp_ref = __comp;
     let mut n: isize = rt::ptr_diff(__last, __first);
     while n > 1 {
@@ -1027,8 +1031,8 @@ pub unsafe fn __sort_heap_0b7b(
     let mut n = op_sub(__last, __first);
     while n > 1 {
         __pop_heap_a2b7(__first, __last, comp_ref, n);
-        SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
         );
         n = n.wrapping_sub(1);
     }
@@ -1044,8 +1048,8 @@ pub unsafe fn __sort_heap_ba0e(
     let mut n = op_sub(__last, __first);
     while n > 1 {
         __pop_heap_cbf4(__first, __last, comp_ref, n);
-        SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
         );
         n = n.wrapping_sub(1);
     }

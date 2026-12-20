@@ -26,7 +26,7 @@ use crate::experimental::redline::generators::members::{
 use crate::lib::__algorithm::all_of::__all_of_4965_Lambda;
 use crate::lib::__functional::identity::__identity;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __wrap_iter};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 #[inline]
 pub unsafe fn __any_of_const_i8_ptr_ptr_54a3(
@@ -100,12 +100,12 @@ pub unsafe fn __any_of_4052(
 
 #[inline]
 pub unsafe fn __any_of_47a3(
-    __first: __wrap_iter<*const string>,
-    __last: __wrap_iter<*const string>,
+    __first: __wrap_iter<*const basic_string<i8>>,
+    __last: __wrap_iter<*const basic_string<i8>>,
     __pred: *mut ContainsFlag_Lambda,
     __proj: __identity,
 ) -> bool {
-    !__Cr_op_eq_T_T_1f82b::<string>(__find_if_7d4d(__first, __last, __pred, __proj), __last)
+    !__Cr_op_eq_T_T_1f82b::<basic_string<i8>>(__find_if_7d4d(__first, __last, __pred, __proj), __last)
 }
 
 #[inline]
@@ -130,12 +130,12 @@ pub unsafe fn __any_of_ba8d(
 
 #[inline]
 pub unsafe fn __any_of_399c(
-    __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
+    __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
     __pred: *mut SanitizeD8Flags_Lambda_477,
     __proj: *mut __identity,
 ) -> bool {
-    !__Cr_op_eq_T_T_bc68b::<string>(__find_if_90f2(__first, __last, __pred, __proj), __last)
+    !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(__find_if_90f2(__first, __last, __pred, __proj), __last)
 }
 
 #[inline]
@@ -180,8 +180,8 @@ pub unsafe fn any_of_33c8(
 
 #[inline]
 pub unsafe fn any_of_ce63(
-    __first: __wrap_iter<*const string>,
-    __last: __wrap_iter<*const string>,
+    __first: __wrap_iter<*const basic_string<i8>>,
+    __last: __wrap_iter<*const basic_string<i8>>,
     mut __pred: ContainsFlag_Lambda,
 ) -> bool {
     let proj = rt::room!(__identity);
@@ -200,8 +200,8 @@ pub unsafe fn any_of_166b(
 
 #[inline]
 pub unsafe fn any_of___wrap_iter_string_ptr_Lambda(
-    __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
+    __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
     mut __pred: SanitizeD8Flags_Lambda_477,
 ) -> bool {
     let mut proj = rt::room!(__identity);

@@ -45,8 +45,9 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734,
 };
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::opaque::HeapObjectSizeTag;
@@ -78,10 +79,7 @@ use crate::src::objects::casting::{
     internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15, internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
 use crate::src::objects::feedback_vector::FeedbackMetadata;
-use crate::src::objects::fixed_array::{
-    FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_WeakFixedArray_MaybeObject, WeakFixedArray,
-    kDefaultMode,
-};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, WeakFixedArray, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{IsSeqOneByteString, IsSeqString, IsSlicedString, IsString};
 use crate::src::objects::js_function::JSFunction;
@@ -94,7 +92,7 @@ use crate::src::objects::tagged::{
 };
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::trusted_object::TrustedObject;
-use crate::src::objects::union::internal_Union_e13b5;
+use crate::src::objects::union::{MaybeObject, internal_Union_e13b5};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::test_::common::flag_utils::FlagScope;
@@ -391,11 +389,11 @@ pub static DeserializeTest_Deserialize_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_DeserializeTest_Deserialize_Test_test_info_() {
     *DeserializeTest_Deserialize_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1b23);
-        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Deserialize".as_ptr(),
@@ -405,7 +403,7 @@ pub unsafe fn start_DeserializeTest_Deserialize_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -571,11 +569,11 @@ pub static DeserializeTest_DeserializeRejectsDifferentSource_Test_test_info_: rt
 
 pub unsafe fn start_DeserializeTest_DeserializeRejectsDifferentSource_Test_test_info_() {
     *DeserializeTest_DeserializeRejectsDifferentSource_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f167);
-        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeserializeRejectsDifferentSource".as_ptr(),
@@ -585,7 +583,7 @@ pub unsafe fn start_DeserializeTest_DeserializeRejectsDifferentSource_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -823,11 +821,11 @@ pub static DeserializeTest_OffThreadDeserialize_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_DeserializeTest_OffThreadDeserialize_Test_test_info_() {
     *DeserializeTest_OffThreadDeserialize_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_96d5_c96d5);
-            string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"OffThreadDeserialize".as_ptr(),
@@ -837,7 +835,7 @@ pub unsafe fn start_DeserializeTest_OffThreadDeserialize_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -872,7 +870,7 @@ impl DeserializeTest_OffThreadDeserialize_Test {
     pub unsafe fn dtor(this: *mut Self) { DeserializeTest::dtor(this as *mut DeserializeTest); }
 }
 
-pub unsafe fn LongMagicCommentValue(ret: *mut string) {
+pub unsafe fn LongMagicCommentValue(ret: *mut basic_string<i8>) {
     format_i8_array_ref(
         ret,
         basic_format_string_i8_i8_array_ref {
@@ -886,9 +884,9 @@ pub unsafe fn LongMagicCommentValue(ret: *mut string) {
     );
 }
 
-pub unsafe fn SourceWithLongMagicComments(ret: *mut string, mut body: basic_string_view<i8, char_traits_i8>) {
+pub unsafe fn SourceWithLongMagicComments(ret: *mut basic_string<i8>, mut body: basic_string_view<i8, char_traits_i8>) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         format_string_view_ref_string(
             ret,
             basic_format_string_i8_string_view_ref_string {
@@ -931,7 +929,7 @@ pub unsafe fn CheckLongMagicCommentValues(isolate: *mut Isolate, script: Local<S
         ),
         i_isolate,
     );
-    rt::local!(value, string);
+    rt::local!(value, basic_string<i8>);
     LongMagicCommentValue(value);
     let _value = rt::guard(value);
     // The source URL and debug ID are always sequential strings.
@@ -960,7 +958,10 @@ pub unsafe fn CheckLongMagicCommentValues(isolate: *mut Isolate, script: Local<S
                     SourceLocation::CurrentIfDebug()
                 )
                 .op_arrow(),
-                OneByteVector_usize(string::__Cr_data_2ff9e(value), string::__Cr_size_const_a6eef(value))
+                OneByteVector_usize(
+                    <basic_string<i8>>::__Cr_data_2ff9e(value),
+                    <basic_string<i8>>::__Cr_size_const_a6eef(value)
+                )
             ),
             V8_Fatal,
             c"i::Cast<i::String>(field)->IsEqualTo( base::OneByteVector(value.data(), value.size()))"
@@ -991,7 +992,10 @@ pub unsafe fn CheckLongMagicCommentValues(isolate: *mut Isolate, script: Local<S
                 SourceLocation::CurrentIfDebug()
             )
             .op_arrow(),
-            OneByteVector_usize(string::__Cr_data_2ff9e(value), string::__Cr_size_const_a6eef(value))
+            OneByteVector_usize(
+                <basic_string<i8>>::__Cr_data_2ff9e(value),
+                <basic_string<i8>>::__Cr_size_const_a6eef(value)
+            )
         ),
         V8_Fatal,
         c"i::Cast<i::String>(source_mapping_url) ->IsEqualTo(base::OneByteVector(value.data(), value.size()))"
@@ -1045,7 +1049,7 @@ impl DeserializeTest_DeserializeLongMagicComments_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut cached_data = unique_ptr_CachedData::new_157();
         let _cached_data = rt::guard(&raw mut cached_data);
-        rt::local!(source_text, string);
+        rt::local!(source_text, basic_string<i8>);
         SourceWithLongMagicComments(
             source_text,
             basic_string_view::<i8, char_traits_i8> {
@@ -1061,7 +1065,10 @@ impl DeserializeTest_DeserializeLongMagicComments_Test {
             let _scope = rt::guard(scope);
             let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
-                DeserializeTest::NewString(this as *mut DeserializeTest, string::__Cr_c_str_const_e0295(source_text)),
+                DeserializeTest::NewString(
+                    this as *mut DeserializeTest,
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source_text),
+                ),
                 std::ptr::null_mut::<ScriptOrigin>(),
             ));
             CheckLongMagicCommentValues(DeserializeTest::isolate(this as *mut DeserializeTest), script, true);
@@ -1075,7 +1082,10 @@ impl DeserializeTest_DeserializeLongMagicComments_Test {
             DeserializeTest_IsolateAndContextScope::ctor(scope, this as *mut DeserializeTest);
             let _scope_2 = rt::guard(scope);
             let mut source = ScriptCompiler_Source::new(
-                DeserializeTest::NewString(this as *mut DeserializeTest, string::__Cr_c_str_const_e0295(source_text)),
+                DeserializeTest::NewString(
+                    this as *mut DeserializeTest,
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source_text),
+                ),
                 unique_ptr_CachedData::release(&raw mut cached_data),
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
@@ -1114,11 +1124,11 @@ pub static DeserializeTest_DeserializeLongMagicComments_Test_test_info_: rt::Lat
 
 pub unsafe fn start_DeserializeTest_DeserializeLongMagicComments_Test_test_info_() {
     *DeserializeTest_DeserializeLongMagicComments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a102);
-        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeserializeLongMagicComments".as_ptr(),
@@ -1128,7 +1138,7 @@ pub unsafe fn start_DeserializeTest_DeserializeLongMagicComments_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1211,7 +1221,7 @@ impl DeserializeTest_OffThreadDeserializeLongMagicComments_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut cached_data = unique_ptr_CachedData::new_157();
         let _cached_data = rt::guard(&raw mut cached_data);
-        rt::local!(source_text, string);
+        rt::local!(source_text, basic_string<i8>);
         SourceWithLongMagicComments(
             source_text,
             basic_string_view::<i8, char_traits_i8> {
@@ -1227,7 +1237,10 @@ impl DeserializeTest_OffThreadDeserializeLongMagicComments_Test {
             let _scope = rt::guard(scope);
             let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
-                DeserializeTest::NewString(this as *mut DeserializeTest, string::__Cr_c_str_const_e0295(source_text)),
+                DeserializeTest::NewString(
+                    this as *mut DeserializeTest,
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source_text),
+                ),
                 std::ptr::null_mut::<ScriptOrigin>(),
             ));
             CheckLongMagicCommentValues(DeserializeTest::isolate(this as *mut DeserializeTest), script, true);
@@ -1256,7 +1269,10 @@ impl DeserializeTest_OffThreadDeserializeLongMagicComments_Test {
             rt::check!(Thread::Start(deserialize_thread as *mut Thread), V8_Fatal, c"deserialize_thread.Start()");
             Thread::Join(deserialize_thread as *mut Thread);
             let mut source = ScriptCompiler_Source::new(
-                DeserializeTest::NewString(this as *mut DeserializeTest, string::__Cr_c_str_const_e0295(source_text)),
+                DeserializeTest::NewString(
+                    this as *mut DeserializeTest,
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source_text),
+                ),
                 unique_ptr_CachedData::release(&raw mut cached_data),
                 unique_ptr_ConsumeCodeCacheTask::release(
                     &mut rt::scoped(DeserializeThread::TakeTask(deserialize_thread)).0,
@@ -1298,11 +1314,11 @@ pub static DeserializeTest_OffThreadDeserializeLongMagicComments_Test_test_info_
 
 pub unsafe fn start_DeserializeTest_OffThreadDeserializeLongMagicComments_Test_test_info_() {
     *DeserializeTest_OffThreadDeserializeLongMagicComments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f6b2);
-        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OffThreadDeserializeLongMagicComments".as_ptr(),
@@ -1312,7 +1328,7 @@ pub unsafe fn start_DeserializeTest_OffThreadDeserializeLongMagicComments_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1401,7 +1417,7 @@ impl DeserializeTest_DeserializeLongMagicCommentsFromTwoByteSource_Test {
         // deserialized) as one-byte strings.
         let mut cached_data = unique_ptr_CachedData::new_157();
         let _cached_data = rt::guard(&raw mut cached_data);
-        rt::local!(source_text, string);
+        rt::local!(source_text, basic_string<i8>);
         SourceWithLongMagicComments(
             source_text,
             basic_string_view::<i8, char_traits_i8> {
@@ -1417,7 +1433,10 @@ impl DeserializeTest_DeserializeLongMagicCommentsFromTwoByteSource_Test {
             let _scope = rt::guard(scope);
             let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(this as *mut DeserializeTest),
-                DeserializeTest::NewString(this as *mut DeserializeTest, string::__Cr_c_str_const_e0295(source_text)),
+                DeserializeTest::NewString(
+                    this as *mut DeserializeTest,
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(source_text),
+                ),
                 std::ptr::null_mut::<ScriptOrigin>(),
             ));
             CheckLongMagicCommentValues(DeserializeTest::isolate(this as *mut DeserializeTest), script, true);
@@ -1507,7 +1526,7 @@ impl DeserializeTest_DeserializeLongMagicCommentsFromTwoByteSource_Test {
                 let mut source = ScriptCompiler_Source::new(
                     DeserializeTest::NewString(
                         this as *mut DeserializeTest,
-                        string::__Cr_c_str_const_e0295(source_text),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(source_text),
                     ),
                     unique_ptr_CachedData::release(&raw mut data),
                     unique_ptr_ConsumeCodeCacheTask::release(&raw mut task),
@@ -1575,11 +1594,11 @@ pub static DeserializeTest_DeserializeLongMagicCommentsFromTwoByteSource_Test_te
 
 pub unsafe fn start_DeserializeTest_DeserializeLongMagicCommentsFromTwoByteSource_Test_test_info_() {
     *DeserializeTest_DeserializeLongMagicCommentsFromTwoByteSource_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_743f);
-        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeserializeLongMagicCommentsFromTwoByteSource".as_ptr(),
@@ -1589,7 +1608,7 @@ pub unsafe fn start_DeserializeTest_DeserializeLongMagicCommentsFromTwoByteSourc
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1673,7 +1692,7 @@ impl DeserializeTest_DeserializeKeepsApiSourceMapURL_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut cached_data = unique_ptr_CachedData::new_157();
         let _cached_data = rt::guard(&raw mut cached_data);
-        rt::local!(source_text, string);
+        rt::local!(source_text, basic_string<i8>);
         SourceWithLongMagicComments(
             source_text,
             basic_string_view::<i8, char_traits_i8> {
@@ -1714,11 +1733,11 @@ pub static DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_test_info_: rt::
 
 pub unsafe fn start_DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_test_info_() {
     *DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_986f);
-        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeserializeKeepsApiSourceMapURL".as_ptr(),
@@ -1728,7 +1747,7 @@ pub unsafe fn start_DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1767,7 +1786,7 @@ impl DeserializeTest_DeserializeKeepsApiSourceMapURL_Test {
 #[derive(Clone, Copy)]
 pub struct DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_TestBody_Lambda {
     pub this_: *mut DeserializeTest_DeserializeKeepsApiSourceMapURL_Test,
-    pub source_text: *mut string,
+    pub source_text: *mut basic_string<i8>,
 }
 
 impl DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_TestBody_Lambda {
@@ -1796,7 +1815,7 @@ impl DeserializeTest_DeserializeKeepsApiSourceMapURL_Test_TestBody_Lambda {
         let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
             DeserializeTest::NewString(
                 (*this).this_ as *mut DeserializeTest,
-                string::__Cr_c_str_const_e0295((*this).source_text),
+                <basic_string<i8>>::__Cr_c_str_const_e0295((*this).source_text),
             ),
             origin,
             data,
@@ -1975,11 +1994,11 @@ pub static DeserializeTest_OffThreadDeserializeRejectsDifferentSource_Test_test_
 
 pub unsafe fn start_DeserializeTest_OffThreadDeserializeRejectsDifferentSource_Test_test_info_() {
     *DeserializeTest_OffThreadDeserializeRejectsDifferentSource_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2b6f_b2b6f);
-        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OffThreadDeserializeRejectsDifferentSource".as_ptr(),
@@ -1989,7 +2008,7 @@ pub unsafe fn start_DeserializeTest_OffThreadDeserializeRejectsDifferentSource_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2277,11 +2296,11 @@ pub static DeserializeTest_OffThreadDeserializeStartedFromBackgroundThread_Test_
 
 pub unsafe fn start_DeserializeTest_OffThreadDeserializeStartedFromBackgroundThread_Test_test_info_() {
     *DeserializeTest_OffThreadDeserializeStartedFromBackgroundThread_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_25d4);
-        string::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeserializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OffThreadDeserializeStartedFromBackgroundThread".as_ptr(),
@@ -2291,7 +2310,7 @@ pub unsafe fn start_DeserializeTest_OffThreadDeserializeStartedFromBackgroundThr
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2450,46 +2469,38 @@ impl MergeDeserializedCodeTest {
 pub type MergeDeserializedCodeTest_ScriptObjectFlag = u32;
 impl MergeDeserializedCodeTest {
     pub const kNone: MergeDeserializedCodeTest_ScriptObjectFlag = 0;
-    pub const kScriptFlag: MergeDeserializedCodeTest_ScriptObjectFlag =
-        (1i32 << MergeDeserializedCodeTest::kScript as i32) as u32;
-    pub const kToplevelSfiFlag: MergeDeserializedCodeTest_ScriptObjectFlag =
-        (1i32 << MergeDeserializedCodeTest::kToplevelSfi as i32) as u32;
+    pub const kScriptFlag: MergeDeserializedCodeTest_ScriptObjectFlag = (1i32 << Self::kScript as i32) as u32;
+    pub const kToplevelSfiFlag: MergeDeserializedCodeTest_ScriptObjectFlag = (1i32 << Self::kToplevelSfi as i32) as u32;
     pub const kToplevelFunctionDataFlag: MergeDeserializedCodeTest_ScriptObjectFlag =
-        (1i32 << MergeDeserializedCodeTest::kToplevelFunctionData as i32) as u32;
+        (1i32 << Self::kToplevelFunctionData as i32) as u32;
     pub const kToplevelFeedbackMetadataFlag: MergeDeserializedCodeTest_ScriptObjectFlag =
-        (1i32 << MergeDeserializedCodeTest::kToplevelFeedbackMetadata as i32) as u32;
-    pub const kEagerSfiFlag: MergeDeserializedCodeTest_ScriptObjectFlag =
-        (1i32 << MergeDeserializedCodeTest::kEagerSfi as i32) as u32;
+        (1i32 << Self::kToplevelFeedbackMetadata as i32) as u32;
+    pub const kEagerSfiFlag: MergeDeserializedCodeTest_ScriptObjectFlag = (1i32 << Self::kEagerSfi as i32) as u32;
     pub const kEagerFunctionDataFlag: MergeDeserializedCodeTest_ScriptObjectFlag =
-        (1i32 << MergeDeserializedCodeTest::kEagerFunctionData as i32) as u32;
+        (1i32 << Self::kEagerFunctionData as i32) as u32;
     pub const kEagerFeedbackMetadataFlag: MergeDeserializedCodeTest_ScriptObjectFlag =
-        (1i32 << MergeDeserializedCodeTest::kEagerFeedbackMetadata as i32) as u32;
-    pub const kIifeSfiFlag: MergeDeserializedCodeTest_ScriptObjectFlag =
-        (1i32 << MergeDeserializedCodeTest::kIifeSfi as i32) as u32;
+        (1i32 << Self::kEagerFeedbackMetadata as i32) as u32;
+    pub const kIifeSfiFlag: MergeDeserializedCodeTest_ScriptObjectFlag = (1i32 << Self::kIifeSfi as i32) as u32;
     pub const kIifeFunctionDataFlag: MergeDeserializedCodeTest_ScriptObjectFlag =
-        (1i32 << MergeDeserializedCodeTest::kIifeFunctionData as i32) as u32;
+        (1i32 << Self::kIifeFunctionData as i32) as u32;
     pub const kIifeFeedbackMetadataFlag: MergeDeserializedCodeTest_ScriptObjectFlag =
-        (1i32 << MergeDeserializedCodeTest::kIifeFeedbackMetadata as i32) as u32;
-    pub const kLazySfiFlag: MergeDeserializedCodeTest_ScriptObjectFlag =
-        (1i32 << MergeDeserializedCodeTest::kLazySfi as i32) as u32;
+        (1i32 << Self::kIifeFeedbackMetadata as i32) as u32;
+    pub const kLazySfiFlag: MergeDeserializedCodeTest_ScriptObjectFlag = (1i32 << Self::kLazySfi as i32) as u32;
     pub const kAllScriptObjects: MergeDeserializedCodeTest_ScriptObjectFlag =
-        ((1i32 << MergeDeserializedCodeTest::kScriptObjectsCount as i32) - 1) as u32;
-    pub const kAllCompiledSfis: MergeDeserializedCodeTest_ScriptObjectFlag = MergeDeserializedCodeTest::kToplevelSfiFlag
-        | MergeDeserializedCodeTest::kEagerSfiFlag
-        | MergeDeserializedCodeTest::kIifeSfiFlag;
-    pub const kAllSfis: MergeDeserializedCodeTest_ScriptObjectFlag =
-        MergeDeserializedCodeTest::kAllCompiledSfis | MergeDeserializedCodeTest::kLazySfiFlag;
-    pub const kEagerAndLazy: MergeDeserializedCodeTest_ScriptObjectFlag =
-        MergeDeserializedCodeTest::kLazySfiFlag | MergeDeserializedCodeTest::kEagerSfiFlag;
+        ((1i32 << Self::kScriptObjectsCount as i32) - 1) as u32;
+    pub const kAllCompiledSfis: MergeDeserializedCodeTest_ScriptObjectFlag =
+        Self::kToplevelSfiFlag | Self::kEagerSfiFlag | Self::kIifeSfiFlag;
+    pub const kAllSfis: MergeDeserializedCodeTest_ScriptObjectFlag = Self::kAllCompiledSfis | Self::kLazySfiFlag;
+    pub const kEagerAndLazy: MergeDeserializedCodeTest_ScriptObjectFlag = Self::kLazySfiFlag | Self::kEagerSfiFlag;
     pub const kToplevelEagerAndLazy: MergeDeserializedCodeTest_ScriptObjectFlag =
-        MergeDeserializedCodeTest::kToplevelSfiFlag | MergeDeserializedCodeTest::kEagerAndLazy;
+        Self::kToplevelSfiFlag | Self::kEagerAndLazy;
     pub const kToplevelAndEager: MergeDeserializedCodeTest_ScriptObjectFlag =
-        MergeDeserializedCodeTest::kToplevelSfiFlag | MergeDeserializedCodeTest::kEagerSfiFlag;
+        Self::kToplevelSfiFlag | Self::kEagerSfiFlag;
 
     #[inline]
     pub unsafe fn GetSharedFunctionInfo_Function(
         function_or_script: Local<Function>,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         let i_function = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSFunction>(
             Utils::OpenDirectHandle_Function_ptr(Local::<Function>::op_deref(&raw const function_or_script), false),
             SourceLocation::CurrentIfDebug(),
@@ -2500,7 +2511,7 @@ impl MergeDeserializedCodeTest {
     #[inline]
     pub unsafe fn GetSharedFunctionInfo_Script(
         function_or_script: Local<Script>,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         let i_function = internal_Cast_T_SourceLocation_520_cef79::<JSFunction, JSFunction>(
             Utils::v8_OpenDirectHandle_Script_ptr_bool_c5fad(
                 Local::<Script>::op_deref(&raw const function_or_script),
@@ -2513,14 +2524,14 @@ impl MergeDeserializedCodeTest {
 
     #[inline]
     pub unsafe fn ExtractSharedFunctionInfoData(
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo>,
         i_isolate: *mut crate::src::execution::isolate::Isolate,
     ) -> Tagged_Object {
         let data = SharedFunctionInfo::GetTrustedData(sfi.op_arrow(), IsolateForSandbox::new_Isolate(i_isolate));
         // BytecodeArrays live in trusted space and so cannot be referenced through
         // tagged/compressed pointers from e.g. a FixedArray. Instead, we need to
         // use their in-sandbox wrapper object for that purpose.
-        let mut bytes = internal_Tagged_c3d49::<BytecodeArray, Tagged_HeapObject>::new();
+        let mut bytes = <internal_Tagged_c3d49<BytecodeArray>>::new();
         if TryCast_BytecodeArray_732f(data, &raw mut bytes) {
             return Tagged_Object::new_TaggedImpl_1_usize(BytecodeArray::wrapper(bytes.op_arrow()).base.base);
         }
@@ -2530,29 +2541,29 @@ impl MergeDeserializedCodeTest {
     #[inline]
     pub unsafe fn ValidateStandaloneGraphAndPopulateArray(
         this: *mut Self,
-        toplevel_sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-        array: internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject>,
+        toplevel_sfi: internal_Tagged_c3d49<SharedFunctionInfo>,
+        array: internal_Tagged_c3d49<WeakFixedArray>,
         i_isolate: *mut crate::src::execution::isolate::Isolate,
         lazy_should_be_compiled: bool,
         eager_should_be_compiled: bool,
     ) {
         rt::check!(SharedFunctionInfo::is_compiled(toplevel_sfi.op_arrow()), V8_Fatal, c"toplevel_sfi->is_compiled()");
-        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-            array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+            array.op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
             Self::kToplevelSfi,
             Tagged_MaybeObject::internal_new_T_674_249b7::<SharedFunctionInfo>(MakeWeak::<SharedFunctionInfo>(
                 toplevel_sfi,
             )),
             kDefaultMode,
         );
-        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-            array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+            array.op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
             Self::kToplevelFunctionData,
             MakeWeakOrSmi_Object(Self::ExtractSharedFunctionInfoData(toplevel_sfi, i_isolate)),
             kDefaultMode,
         );
-        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-            array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+            array.op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
             Self::kToplevelFeedbackMetadata,
             Tagged_MaybeObject::internal_new_T_674_249b7::<FeedbackMetadata>(MakeWeak::<FeedbackMetadata>(
                 SharedFunctionInfo::feedback_metadata(toplevel_sfi.op_arrow()),
@@ -2563,8 +2574,8 @@ impl MergeDeserializedCodeTest {
             SharedFunctionInfo::script(toplevel_sfi.op_arrow()),
             SourceLocation::CurrentIfDebug(),
         );
-        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-            array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+            array.op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
             Self::kScript,
             Tagged_MaybeObject::internal_new_T_674_249b7::<crate::src::objects::script::Script>(MakeWeak::<
                 crate::src::objects::script::Script,
@@ -2580,16 +2591,16 @@ impl MergeDeserializedCodeTest {
         );
         rt::check!(_cmp, V8_Fatal, c"sfis->length().value() == 4");
         let _cmp = CmpEQImpl_Tagged_MaybeObject_ref::<SharedFunctionInfo>(
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
-                sfis.op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
+                sfis.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 0,
             ),
             MakeWeak::<SharedFunctionInfo>(toplevel_sfi),
         );
         rt::check!(_cmp, V8_Fatal, c"sfis->get(0) == MakeWeak(toplevel_sfi)");
         let eager = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
-                sfis.op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
+                sfis.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 1,
             )
             .base
@@ -2598,21 +2609,21 @@ impl MergeDeserializedCodeTest {
         );
         let _cmp = CmpEQImpl_bool_bool(SharedFunctionInfo::is_compiled(eager.op_arrow()), eager_should_be_compiled);
         rt::check!(_cmp, V8_Fatal, c"eager->is_compiled() == eager_should_be_compiled");
-        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-            array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+            array.op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
             Self::kEagerSfi,
             Tagged_MaybeObject::internal_new_T_674_249b7::<SharedFunctionInfo>(MakeWeak::<SharedFunctionInfo>(eager)),
             kDefaultMode,
         );
         if eager_should_be_compiled {
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-                array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+                array.op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 Self::kEagerFunctionData,
                 MakeWeakOrSmi_Object(Self::ExtractSharedFunctionInfoData(eager, i_isolate)),
                 kDefaultMode,
             );
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-                array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+                array.op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 Self::kEagerFeedbackMetadata,
                 Tagged_MaybeObject::internal_new_T_674_249b7::<FeedbackMetadata>(MakeWeak::<FeedbackMetadata>(
                     SharedFunctionInfo::feedback_metadata(eager.op_arrow()),
@@ -2620,8 +2631,8 @@ impl MergeDeserializedCodeTest {
                 kDefaultMode,
             );
             let iife = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
-                TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
-                    sfis.op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
+                    sfis.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                     2,
                 )
                 .base
@@ -2629,22 +2640,22 @@ impl MergeDeserializedCodeTest {
                 SourceLocation::CurrentIfDebug(),
             );
             rt::check!(SharedFunctionInfo::is_compiled(iife.op_arrow()), V8_Fatal, c"iife->is_compiled()");
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-                array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+                array.op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 Self::kIifeSfi,
                 Tagged_MaybeObject::internal_new_T_674_249b7::<SharedFunctionInfo>(MakeWeak::<SharedFunctionInfo>(
                     iife,
                 )),
                 kDefaultMode,
             );
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-                array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+                array.op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 Self::kIifeFunctionData,
                 MakeWeakOrSmi_Object(Self::ExtractSharedFunctionInfoData(iife, i_isolate)),
                 kDefaultMode,
             );
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-                array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+                array.op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 Self::kIifeFeedbackMetadata,
                 Tagged_MaybeObject::internal_new_T_674_249b7::<FeedbackMetadata>(MakeWeak::<FeedbackMetadata>(
                     SharedFunctionInfo::feedback_metadata(iife.op_arrow()),
@@ -2653,8 +2664,8 @@ impl MergeDeserializedCodeTest {
             );
         }
         let lazy = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
-                sfis.op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
+                sfis.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 3,
             )
             .base
@@ -2663,8 +2674,8 @@ impl MergeDeserializedCodeTest {
         );
         let _cmp = CmpEQImpl_bool_bool(SharedFunctionInfo::is_compiled(lazy.op_arrow()), lazy_should_be_compiled);
         rt::check!(_cmp, V8_Fatal, c"lazy->is_compiled() == lazy_should_be_compiled");
-        TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-            array.op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
+        <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
+            array.op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>,
             Self::kLazySfi,
             Tagged_MaybeObject::internal_new_T_674_249b7::<SharedFunctionInfo>(MakeWeak::<SharedFunctionInfo>(lazy)),
             kDefaultMode,
@@ -2681,9 +2692,9 @@ impl MergeDeserializedCodeTest {
         for index in 0..Self::kScriptObjectsCount as i32 {
             if (sfis_to_age as i32 & 1i32.wrapping_shl(index as u32)) == 1i32.wrapping_shl(index as u32) {
                 let sfi = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
-                    TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                    <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                         original_objects.internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                            as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                         index as u32,
                     )
                     .base
@@ -2761,14 +2772,14 @@ impl MergeDeserializedCodeTest {
     pub unsafe fn RetainObjects(
         this: *mut Self,
         to_retain: MergeDeserializedCodeTest_ScriptObjectFlag,
-        original_objects: internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject>,
-        retained_original_objects: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        original_objects: internal_Tagged_c3d49<WeakFixedArray>,
+        retained_original_objects: internal_Tagged_c3d49<FixedArray>,
         i_isolate: *mut crate::src::execution::isolate::Isolate,
     ) {
         for index in 0..Self::kScriptObjectsCount as i32 {
             if (to_retain as i32 & 1i32.wrapping_shl(index as u32)) == 1i32.wrapping_shl(index as u32) {
-                let maybe = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
-                    original_objects.op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                let maybe = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
+                    original_objects.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                     index as u32,
                 );
                 let mut heap_object = Tagged_HeapObject::new();
@@ -2776,23 +2787,11 @@ impl MergeDeserializedCodeTest {
                     .base
                     .GetHeapObjectIfWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>(&raw mut heap_object)
                 {
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        retained_original_objects.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
-                        index as u32,
-                        Tagged_Object::new_TaggedImpl_1_usize(heap_object.base),
-                        kDefaultMode,
-                    );
+                    <TaggedArrayBase<FixedArray, crate::src::objects::objects::Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(retained_original_objects.op_arrow() as *mut TaggedArrayBase<FixedArray, crate::src::objects::objects::Object>, index as u32, Tagged_Object::new_TaggedImpl_1_usize(heap_object.base), kDefaultMode);
                     continue;
                 }
             }
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                retained_original_objects.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
-                index as u32,
-                Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(i_isolate).undefined_value().base.base.base,
-                ),
-                kDefaultMode,
-            );
+            <TaggedArrayBase<FixedArray, crate::src::objects::objects::Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(retained_original_objects.op_arrow() as *mut TaggedArrayBase<FixedArray, crate::src::objects::objects::Object>, index as u32, Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(i_isolate).undefined_value().base.base.base), kDefaultMode);
         }
     }
 
@@ -3050,30 +3049,30 @@ impl MergeDeserializedCodeTest {
         // All tracked objects from the original Script should have been reused if
         // they're still alive.
         for index in 0..Self::kScriptObjectsCount as i32 {
-            if TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+            if <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                 original_objects.internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 index as u32,
             )
             .base
             .IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>()
-                && TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                && <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                     new_objects.internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                        as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                     index as u32,
                 )
                 .base
                 .IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>()
             {
                 let _cmp = CmpEQImpl_6299(
-                    TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                    <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                         original_objects.internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                            as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                         index as u32,
                     ),
-                    TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                    <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                         new_objects.internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                            as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                         index as u32,
                     ),
                 );
@@ -3165,11 +3164,11 @@ pub static MergeDeserializedCodeTest_NoMergeWhenAlreadyCompiled_Test_test_info_:
 
 pub unsafe fn start_MergeDeserializedCodeTest_NoMergeWhenAlreadyCompiled_Test_test_info_() {
     *MergeDeserializedCodeTest_NoMergeWhenAlreadyCompiled_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ad3e);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoMergeWhenAlreadyCompiled".as_ptr(),
@@ -3179,7 +3178,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_NoMergeWhenAlreadyCompiled_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3282,11 +3281,11 @@ pub static MergeDeserializedCodeTest_NoMergeWhenOriginalWasDiscarded_Test_test_i
 
 pub unsafe fn start_MergeDeserializedCodeTest_NoMergeWhenOriginalWasDiscarded_Test_test_info_() {
     *MergeDeserializedCodeTest_NoMergeWhenOriginalWasDiscarded_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2028);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoMergeWhenOriginalWasDiscarded".as_ptr(),
@@ -3296,7 +3295,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_NoMergeWhenOriginalWasDiscarded_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3400,11 +3399,11 @@ pub static MergeDeserializedCodeTest_NoMergeWhenOriginalWasDiscardedLate_Test_te
 
 pub unsafe fn start_MergeDeserializedCodeTest_NoMergeWhenOriginalWasDiscardedLate_Test_test_info_() {
     *MergeDeserializedCodeTest_NoMergeWhenOriginalWasDiscardedLate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7350);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoMergeWhenOriginalWasDiscardedLate".as_ptr(),
@@ -3414,7 +3413,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_NoMergeWhenOriginalWasDiscardedLat
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3514,11 +3513,11 @@ pub static MergeDeserializedCodeTest_MergeIntoFlushedSFIs_Test_test_info_: rt::L
 
 pub unsafe fn start_MergeDeserializedCodeTest_MergeIntoFlushedSFIs_Test_test_info_() {
     *MergeDeserializedCodeTest_MergeIntoFlushedSFIs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c32b);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeIntoFlushedSFIs".as_ptr(),
@@ -3528,7 +3527,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeIntoFlushedSFIs_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3627,11 +3626,11 @@ pub static MergeDeserializedCodeTest_MergeBasic_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_MergeDeserializedCodeTest_MergeBasic_Test_test_info_() {
     *MergeDeserializedCodeTest_MergeBasic_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2a46);
-            string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MergeBasic".as_ptr(),
@@ -3641,7 +3640,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeBasic_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3743,11 +3742,11 @@ pub static MergeDeserializedCodeTest_MergeBasicWithFlushing_Test_test_info_: rt:
 
 pub unsafe fn start_MergeDeserializedCodeTest_MergeBasicWithFlushing_Test_test_info_() {
     *MergeDeserializedCodeTest_MergeBasicWithFlushing_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d6ec);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeBasicWithFlushing".as_ptr(),
@@ -3757,7 +3756,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeBasicWithFlushing_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3860,11 +3859,11 @@ pub static MergeDeserializedCodeTest_MergeBasicWithLateFlushing_Test_test_info_:
 
 pub unsafe fn start_MergeDeserializedCodeTest_MergeBasicWithLateFlushing_Test_test_info_() {
     *MergeDeserializedCodeTest_MergeBasicWithLateFlushing_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1663);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeBasicWithLateFlushing".as_ptr(),
@@ -3874,7 +3873,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeBasicWithLateFlushing_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3979,11 +3978,11 @@ pub static MergeDeserializedCodeTest_RunScriptButNoReMergeNecessary_Test_test_in
 
 pub unsafe fn start_MergeDeserializedCodeTest_RunScriptButNoReMergeNecessary_Test_test_info_() {
     *MergeDeserializedCodeTest_RunScriptButNoReMergeNecessary_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_99e0_a99e0);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunScriptButNoReMergeNecessary".as_ptr(),
@@ -3993,7 +3992,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_RunScriptButNoReMergeNecessary_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4095,11 +4094,11 @@ pub static MergeDeserializedCodeTest_MainThreadReMerge_Test_test_info_: rt::Late
 
 pub unsafe fn start_MergeDeserializedCodeTest_MainThreadReMerge_Test_test_info_() {
     *MergeDeserializedCodeTest_MainThreadReMerge_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_62ef);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MainThreadReMerge".as_ptr(),
@@ -4109,7 +4108,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MainThreadReMerge_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4211,11 +4210,11 @@ pub static MergeDeserializedCodeTest_Regress1360024_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_MergeDeserializedCodeTest_Regress1360024_Test_test_info_() {
     *MergeDeserializedCodeTest_Regress1360024_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9973_99973);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regress1360024".as_ptr(),
@@ -4225,7 +4224,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_Regress1360024_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4465,11 +4464,11 @@ pub static MergeDeserializedCodeTest_MergeWithNoFollowUpWork_Test_test_info_: rt
 
 pub unsafe fn start_MergeDeserializedCodeTest_MergeWithNoFollowUpWork_Test_test_info_() {
     *MergeDeserializedCodeTest_MergeWithNoFollowUpWork_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2313);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeWithNoFollowUpWork".as_ptr(),
@@ -4479,7 +4478,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeWithNoFollowUpWork_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4749,11 +4748,11 @@ pub static MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test_test_inf
 
 pub unsafe fn start_MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test_test_info_() {
     *MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_63d5);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeThatCompilesLazyFunction".as_ptr(),
@@ -4763,7 +4762,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeThatCompilesLazyFunction_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4991,11 +4990,15 @@ impl MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_T
         // Request block at sync point before background thread reads outer scope
         // info.
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             SynchronizationPointSupport::RequestBlockAt(
                 SynchronizationPointSupport::Get(),
                 {
-                    string::ctor_0(t_1.p(), c"BeforeGetOuterScopeInfo".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_1.p(),
+                        c"BeforeGetOuterScopeInfo".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 },
                 TimeDelta::FromSeconds(10),
@@ -5077,11 +5080,11 @@ pub static MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScope
 
 pub unsafe fn start_MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_Test_test_info_() {
     *MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithOuterScopeInfo_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_845a);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeThatCompilesLazyFunctionWithOuterScopeInfo".as_ptr(),
@@ -5091,7 +5094,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeThatCompilesLazyFunctionWithO
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5237,14 +5240,14 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
         let kNumPad: i32 = 60;
         let kPadInner: i32 = 400;
         let kNumQuick: i32 = 200;
-        rt::local!(src, string);
-        string::ctor_0(src, c"var pad = [];\n".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(src, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(src, c"var pad = [];\n".as_ptr(), rt::zeroed!(allocator<i8>));
         let _src = rt::guard(src);
         for o in 0..kNumPad {
             {
-                rt::temp!(t_3, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_1.p(),
                     {
@@ -5256,16 +5259,16 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
                     },
                     c"] = function(){\n".as_ptr(),
                 );
-                string::op_add_assign_string_ref(src, t_1.live());
+                <basic_string<i8>>::op_add_assign_string_ref(src, t_1.live());
             }
             for j in 0..kPadInner {
                 {
-                    rt::temp!(t_8, string);
-                    rt::temp!(t_7, string);
-                    rt::temp!(t_6, string);
-                    rt::temp!(t_9, string);
-                    rt::temp!(t_5, string);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_8, basic_string<i8>);
+                    rt::temp!(t_7, basic_string<i8>);
+                    rt::temp!(t_6, basic_string<i8>);
+                    rt::temp!(t_9, basic_string<i8>);
+                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_4, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_4.p(),
                         {
@@ -5294,17 +5297,17 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
                         },
                         c";};\n".as_ptr(),
                     );
-                    string::op_add_assign_string_ref(src, t_4.live());
+                    <basic_string<i8>>::op_add_assign_string_ref(src, t_4.live());
                 }
             }
-            string::op_add_assign_i8_ptr(src, c"};\n".as_ptr());
+            <basic_string<i8>>::op_add_assign_i8_ptr(src, c"};\n".as_ptr());
         }
-        string::op_add_assign_i8_ptr(src, c"var quick = [];\n".as_ptr());
+        <basic_string<i8>>::op_add_assign_i8_ptr(src, c"var quick = [];\n".as_ptr());
         for q in 0..kNumQuick {
             {
-                rt::temp!(t_12, string);
-                rt::temp!(t_11, string);
-                rt::temp!(t_10, string);
+                rt::temp!(t_12, basic_string<i8>);
+                rt::temp!(t_11, basic_string<i8>);
+                rt::temp!(t_10, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_10.p(),
                     {
@@ -5316,7 +5319,7 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
                     },
                     c"] = function(){ let c=1; var i=function(){return c;}; };\n".as_ptr(),
                 );
-                string::op_add_assign_string_ref(src, t_10.live());
+                <basic_string<i8>>::op_add_assign_string_ref(src, t_10.live());
             }
         }
         let mut cached_data = unique_ptr_CachedData::new_157();
@@ -5343,7 +5346,7 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
             let mut origin = PersistentScriptOrigin::AsScriptOrigin(&raw const default_origin);
             let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
                 DeserializeTest::context(&raw mut (*this).base.base),
-                DeserializeTest::NewString(&raw mut (*this).base.base, string::__Cr_c_str_const_e0295(src)),
+                DeserializeTest::NewString(&raw mut (*this).base.base, <basic_string<i8>>::__Cr_c_str_const_e0295(src)),
                 &raw mut origin,
             ));
             rt::check!(
@@ -5382,9 +5385,9 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
             while k < *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
                 old_infos.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
             )) {
-                let mo = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                let mo = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                     old_infos.internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                        as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                     k,
                 );
                 let mut ho = Tagged_HeapObject::new();
@@ -5465,7 +5468,7 @@ impl MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMer
         ScriptCompiler_ConsumeCodeCacheTask::SourceTextAvailable(
             task.op_arrow(),
             DeserializeTest::isolate(&raw mut (*this).base.base),
-            DeserializeTest::NewString(&raw mut (*this).base.base, string::__Cr_c_str_const_e0295(src)),
+            DeserializeTest::NewString(&raw mut (*this).base.base, <basic_string<i8>>::__Cr_c_str_const_e0295(src)),
             &PersistentScriptOrigin::AsScriptOrigin(&raw const default_origin),
         );
         rt::check!(
@@ -5519,11 +5522,11 @@ pub static MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgro
 
 pub unsafe fn start_MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMerge_Test_test_info_() {
     *MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuringBackgroundMerge_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d7a7);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DISABLED_ConcurrentLazyCompileDuringBackgroundMerge".as_ptr(),
@@ -5533,7 +5536,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_DISABLED_ConcurrentLazyCompileDuri
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5828,11 +5831,11 @@ pub static MergeDeserializedCodeTest_MergeThatStartsButDoesNotFinish_Test_test_i
 
 pub unsafe fn start_MergeDeserializedCodeTest_MergeThatStartsButDoesNotFinish_Test_test_info_() {
     *MergeDeserializedCodeTest_MergeThatStartsButDoesNotFinish_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5d89);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergeThatStartsButDoesNotFinish".as_ptr(),
@@ -5842,7 +5845,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_MergeThatStartsButDoesNotFinish_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6217,11 +6220,11 @@ pub static MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test_test_
 
 pub unsafe fn start_MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test_test_info_() {
     *MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9be2);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ModuleCacheClassicScriptMismatch".as_ptr(),
@@ -6231,7 +6234,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_ModuleCacheClassicScriptMismatch_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6549,9 +6552,9 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
                         as *const FixedArrayBase,
                 )) {
                     let mut ho = Tagged_HeapObject::new();
-                    if TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                    if <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                         crate::src::objects::script::Script::infos(old_script.op_arrow()).op_arrow()
-                            as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                            as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                         k,
                     )
                     .base
@@ -6825,11 +6828,11 @@ pub static MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheS
 pub unsafe fn start_MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSerialization_Test_test_info_()
 {
     *MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSerialization_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2636);
-        string::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MergeDeserializedCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConcurrentScopeInfoMutationDuringCodeCacheSerialization".as_ptr(),
@@ -6839,7 +6842,7 @@ pub unsafe fn start_MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringC
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/deserialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6936,11 +6939,15 @@ impl MergeDeserializedCodeTest_ConcurrentScopeInfoMutationDuringCodeCacheSeriali
     #[inline]
     pub unsafe fn Run(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             SynchronizationPointSupport::RequestBlockAt(
                 SynchronizationPointSupport::Get(),
                 {
-                    string::ctor_0(t_1.p(), c"SerializerOutputRawDataScopeInfo".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_1.p(),
+                        c"SerializerOutputRawDataScopeInfo".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 },
                 TimeDelta::FromSeconds(10),

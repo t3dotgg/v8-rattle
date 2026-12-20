@@ -33,7 +33,7 @@ use crate::src::base::bit_field::{BitField_u8_48_2_usize, BitField_u8_50_1_usize
 use crate::src::base::logging::{CmpEQImpl_bool_bool, V8_Fatal};
 use crate::src::base::pointer_with_payload::RegisterState;
 use crate::src::base::small_vector::{SmallVector_ControlNode_ptr_16, base_kInlineSize_d7631};
-use crate::src::base::threaded_list::{ThreadedListBase_Phi_EmptyBase, ThreadedListBase_Phi_EmptyBase_Iterator_};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::codegen::machine_type::machine_representation;
 use crate::src::codegen::register_base::{RegisterBase, op_shl_Register_const_i8_ptr, op_shl_XMMRegister_const_i8_ptr};
 use crate::src::codegen::reglist_base::{RegListBase, RegListBase_Iterator_, op_shl_Register, op_shl_XMMRegister};
@@ -789,21 +789,21 @@ impl StraightForwardRegisterAllocator {
                 let phis = BasicBlock::phis(block);
                 // Firstly, make the phi live, and try to assign it to an input
                 // location.
-                let mut phi_it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+                let mut phi_it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
                 while !{
-                    let a_2 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                    let a_2 = <ThreadedListBase<Phi>>::end(phis);
                     phi_it.op_eq(a_2)
                 } {
-                    let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut phi_it);
+                    let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut phi_it);
                     if !ValueNode::has_valid_live_range(phi as *const ValueNode) {
                         // We might still have left over dead Phis, due to phis being kept
                         // alive by deopts that the representation analysis dropped. Clear
                         // them out now.
-                        phi_it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, phi_it);
+                        phi_it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, phi_it);
                     } else {
                         RegallocValueNodeInfo::SetNoSpill(ValueNode::regalloc_info(phi as *const ValueNode));
                         Self::TryAllocateToInput(this, phi);
-                        ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut phi_it);
+                        <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut phi_it);
                     }
                 }
                 if BasicBlock::is_exception_handler_block(block) {
@@ -811,10 +811,10 @@ impl StraightForwardRegisterAllocator {
                     // (the first one by default) that is marked with the
                     // virtual_accumulator and force kReturnRegister0. This corresponds to
                     // the exception message object.
-                    let mut begin_12 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
-                    let end_12 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                    let mut begin_12 = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
+                    let end_12 = <ThreadedListBase<Phi>>::end(phis);
                     while !begin_12.op_eq(end_12) {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_12);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_12);
                         if Phi::owner(phi)
                             .op_eq(crate::src::interpreter::bytecode_register::Register::virtual_accumulator())
                         {
@@ -846,15 +846,15 @@ impl StraightForwardRegisterAllocator {
                                 }
                             }
                         }
-                        ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_12);
+                        <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_12);
                     }
                 }
                 // Secondly try to assign the phi to a free register.
-                let mut begin_13 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
-                let end_13 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                let mut begin_13 = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
+                let end_13 = <ThreadedListBase<Phi>>::end(phis);
                 while !begin_13.op_eq(end_13) {
                     'next: {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_13);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_13);
                         if (*ValueLocation::operand(Node::result(phi as *mut Node))).IsAllocated() {
                             break 'next;
                         }
@@ -919,14 +919,14 @@ impl StraightForwardRegisterAllocator {
                             }
                         }
                     }
-                    ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_13);
+                    <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_13);
                 }
                 // Finally just use a stack slot.
-                let mut begin_14 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
-                let end_14 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                let mut begin_14 = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
+                let end_14 = <ThreadedListBase<Phi>>::end(phis);
                 while !begin_14.op_eq(end_14) {
                     'next: {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_14);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_14);
                         if (*ValueLocation::operand(Node::result(phi as *mut Node))).IsAllocated() {
                             break 'next;
                         }
@@ -956,7 +956,7 @@ impl StraightForwardRegisterAllocator {
                             );
                         }
                     }
-                    ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_14);
+                    <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_14);
                 }
                 if (*v8_flags.p()).trace_maglev_regalloc.to_bool() {
                     op_shl_char_traits_i8_i8_ptr(
@@ -1552,24 +1552,24 @@ impl StraightForwardRegisterAllocator {
         // emitting a series of serialised moves) but rather take 'old' register
         // state as the phi input.
         let phis = BasicBlock::phis(target);
-        let mut phi_it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+        let mut phi_it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
         while !{
-            let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+            let a_1 = <ThreadedListBase<Phi>>::end(phis);
             phi_it.op_eq(a_1)
         } {
-            let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut phi_it);
+            let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut phi_it);
             if !ValueNode::has_valid_live_range(phi as *const ValueNode) {
                 // We might still have left over dead Phis, due to phis being kept
                 // alive by deopts that the representation analysis dropped. Clear
                 // them out now.
-                phi_it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, phi_it);
+                phi_it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, phi_it);
             } else {
                 let input = NodeBase::input(&raw mut (*phi).base.base, predecessor_id);
                 ValueLocation::InjectLocation(
                     input.location() as *mut ValueLocation,
                     RegallocValueNodeInfo::allocation(ValueNode::regalloc_info(input.node())),
                 );
-                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut phi_it);
+                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut phi_it);
             }
         }
     }
@@ -1631,12 +1631,12 @@ impl StraightForwardRegisterAllocator {
                     Self::MergeRegisterValues(this, unconditional as *mut ControlNode, target, predecessor_id);
                     if BasicBlock::has_phi(target) {
                         let range_1 = BasicBlock::phis(target);
-                        let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
-                        let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
+                        let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
+                        let end_1 = <ThreadedListBase<Phi>>::end(range_1);
                         while !begin_1.op_eq(end_1) {
-                            let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+                            let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
                             Self::UpdateUse(this, NodeBase::input(&raw mut (*phi).base.base, predecessor_id));
-                            ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+                            <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
                         }
                     }
                 } else if BasicBlock::is_edge_split_block(target) {

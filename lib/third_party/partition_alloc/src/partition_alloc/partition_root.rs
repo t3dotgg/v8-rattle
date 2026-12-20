@@ -5,7 +5,7 @@
 // From third_party/partition_alloc/src/partition_alloc/partition_root.h
 
 use crate::imports::FreeInline_1;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
+use crate::lib::__atomic::atomic::atomic_usize;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::bucket_lookup::BucketDistribution;
 use crate::lib::third_party::partition_alloc::src::partition_alloc::partition_address_space::PoolOffsetLookup;
@@ -176,21 +176,21 @@ pub struct PartitionRoot {
     /// Invariant: max_size_of_allocated_bytes_ <= max_size_of_committed_pages_.
     /// Since all operations on the atomic variables have relaxed semantics, we
     /// don't check these invariants with DCHECKs.
-    pub total_size_of_committed_pages_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub max_size_of_committed_pages_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub total_size_of_super_pages_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub total_size_of_direct_mapped_pages_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub total_size_of_allocated_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub max_size_of_allocated_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub total_size_of_committed_pages_: atomic_usize,
+    pub max_size_of_committed_pages_: atomic_usize,
+    pub total_size_of_super_pages_: atomic_usize,
+    pub total_size_of_direct_mapped_pages_: atomic_usize,
+    pub total_size_of_allocated_bytes_: atomic_usize,
+    pub max_size_of_allocated_bytes_: atomic_usize,
     /// Atomic, because system calls can be made without the lock held.
-    pub syscall_count_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub syscall_total_time_ns_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub syscall_count_: atomic_usize,
+    pub syscall_total_time_ns_: atomic_usize,
     /// TODO(https://crbug.com/475729821): Remove PDFium reference to this variable
     /// and rename this to `total_size_of_brp_quarantined_bytes_`.
-    pub total_size_of_brp_quarantined_bytes: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub total_count_of_brp_quarantined_slots_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub cumulative_size_of_brp_quarantined_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub cumulative_count_of_brp_quarantined_slots_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub total_size_of_brp_quarantined_bytes: atomic_usize,
+    pub total_count_of_brp_quarantined_slots_: atomic_usize,
+    pub cumulative_size_of_brp_quarantined_bytes_: atomic_usize,
+    pub cumulative_count_of_brp_quarantined_slots_: atomic_usize,
     /// Slot span memory which has been provisioned, and is currently unused as
     /// it's part of an empty SlotSpan. This is not clean memory, since it has
     /// either been used for a memory allocation, and/or contains freelist
@@ -227,8 +227,8 @@ pub struct PartitionRoot {
     pub now_maybe_overridden_for_testing_: Option<unsafe extern "C" fn() -> usize>,
     pub next_root: *mut PartitionRoot,
     pub prev_root: *mut PartitionRoot,
-    pub intended_leak_size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub total_aligned_alloc_wasted_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub intended_leak_size_: atomic_usize,
+    pub total_aligned_alloc_wasted_bytes_: atomic_usize,
 }
 
 /// Root settings_ accessed on fast paths.

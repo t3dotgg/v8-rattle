@@ -7,8 +7,7 @@
 use crate::include::v8_internal::kWasmCodePointerTableReservationSize;
 use crate::lib::__algorithm::sort::sort___wrap_iter_u32_ptr;
 use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_FreelistHead_0_031f4, __Cr___atomic_base_b8bb1, __Cr_atomic_FreelistHead_69598,
-    __Cr_atomic_d82f7, __atomic_base_usize_0,
+    __Cr___atomic_base_65f19, __Cr___atomic_base_FreelistHead_0_031f4, __Cr_atomic_FreelistHead_69598, atomic_usize,
 };
 use crate::lib::__atomic::memory_order::{
     memory_order_acquire, memory_order_relaxed, memory_order_release, memory_order_seq_cst,
@@ -35,7 +34,11 @@ impl WasmCodePointerTableEntry {
     /// Set the entry to point to a given entrypoint.
     #[inline]
     pub unsafe fn MakeCodePointerEntry(this: *mut Self, entrypoint: usize, signature_hash: usize) {
-        __atomic_base_usize_0::store(&raw mut (*this).entrypoint_.base.base, entrypoint, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<usize>>::store(
+            &raw mut (*this).entrypoint_.base.base,
+            entrypoint,
+            memory_order_relaxed,
+        );
         (*this).signature_hash_ = signature_hash;
     }
 
@@ -43,13 +46,17 @@ impl WasmCodePointerTableEntry {
     pub unsafe fn UpdateCodePointerEntry(this: *mut Self, entrypoint: usize, signature_hash: usize) {
         let _cmp = CmpEQImpl_usize_usize((*this).signature_hash_, signature_hash);
         rt::check!(_cmp, V8_Fatal, c"signature_hash_ == signature_hash");
-        __atomic_base_usize_0::store(&raw mut (*this).entrypoint_.base.base, entrypoint, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<usize>>::store(
+            &raw mut (*this).entrypoint_.base.base,
+            entrypoint,
+            memory_order_relaxed,
+        );
     }
 
     /// Load code entrypoint pointer stored in this entry.
     #[inline]
     pub unsafe fn GetEntrypointWithoutSignatureCheck(this: *const Self) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).entrypoint_.base.base,
             memory_order_relaxed,
         )
@@ -59,7 +66,7 @@ impl WasmCodePointerTableEntry {
     /// on the freelist.
     #[inline]
     pub unsafe fn MakeFreelistEntry(this: *mut Self, next_entry_index: u32) {
-        __atomic_base_usize_0::store(
+        <__Cr___atomic_base_65f19<usize>>::store(
             &raw mut (*this).entrypoint_.base.base,
             next_entry_index as usize,
             memory_order_relaxed,
@@ -70,7 +77,7 @@ impl WasmCodePointerTableEntry {
     /// Get the index of the next entry on the freelist.
     #[inline]
     pub unsafe fn GetNextFreelistEntryIndex(this: *const Self) -> u32 {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).entrypoint_.base.base,
             memory_order_relaxed,
         ) as u32
@@ -576,7 +583,7 @@ impl WasmCodePointerTable {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmCodePointerTableEntry {
-    pub entrypoint_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub entrypoint_: atomic_usize,
     pub signature_hash_: usize,
 }
 
@@ -607,6 +614,8 @@ pub struct WasmCodePointerTable {
     pub native_function_map_mutex_: Mutex,
     pub native_function_map_: map_usize_WasmCodePointer,
 }
+const _: () =
+    assert!(WasmCodePointer::kWasmCodePointerTableEntrySize as usize == size_of::<WasmCodePointerTableEntry>());
 
 impl WasmCodePointerTable {
     #[inline]

@@ -17,7 +17,7 @@ use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_details::{FieldStorageLocation, PropertyDetails, Representation};
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::utils::utils::PrintF;
 
 impl FieldIndex {
@@ -30,7 +30,7 @@ impl FieldIndex {
 
     #[inline]
     pub unsafe fn ForPropertyIndex(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         mut property_index: i32,
         representation: Representation,
     ) -> Self {
@@ -74,10 +74,7 @@ impl FieldIndex {
     }
 
     #[inline]
-    pub unsafe fn ForDescriptor(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        descriptor_index: InternalIndex,
-    ) -> Self {
+    pub unsafe fn ForDescriptor(map: internal_Tagged_c3d49<Map>, descriptor_index: InternalIndex) -> Self {
         let details = DescriptorArray::GetDetails(
             Map::instance_descriptors_AcquireLoadTag(map.op_arrow(), kAcquireLoad).op_arrow(),
             descriptor_index,
@@ -86,7 +83,7 @@ impl FieldIndex {
     }
 
     #[inline]
-    pub unsafe fn ForDetails(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, details: PropertyDetails) -> Self {
+    pub unsafe fn ForDetails(map: internal_Tagged_c3d49<Map>, details: PropertyDetails) -> Self {
         let is_inobject = details.is_in_object();
         let offset = (details.field_offset() as i32).wrapping_mul(kTaggedSize);
         let encoding = Self::FieldEncoding(details.representation());

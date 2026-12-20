@@ -11,11 +11,11 @@
 use crate::lib::__bit::countl::__countl_zero_usize;
 use crate::lib::__random::mersenne_twister_engine::mt19937;
 use crate::lib::__random::uniform_int_distribution::{
-    __independent_bits_engine_mt19937_usize, uniform_int_distribution, uniform_int_distribution_param_type,
+    __independent_bits_engine, uniform_int_distribution, uniform_int_distribution_param_type,
 };
 use crate::lib::__type_traits::integral_constant::integral_constant;
 
-impl __independent_bits_engine_mt19937_usize {
+impl __independent_bits_engine<mt19937, usize> {
     /// generating functions
     #[inline]
     pub unsafe fn __Cr_call_5359d(this: *mut Self) -> usize {
@@ -76,20 +76,20 @@ impl uniform_int_distribution<isize> {
         let dt: usize = 64;
         if rp == 0 {
             return {
-                rt::local!(t_1, __independent_bits_engine_mt19937_usize);
-                __independent_bits_engine_mt19937_usize::ctor_mt19937_ref(t_1, __g, dt);
-                __independent_bits_engine_mt19937_usize::__Cr_call_5359d(t_1) as isize
+                rt::local!(t_1, __independent_bits_engine<mt19937, usize>);
+                <__independent_bits_engine<mt19937, usize>>::ctor_mt19937_ref(t_1, __g, dt);
+                <__independent_bits_engine<mt19937, usize>>::__Cr_call_5359d(t_1) as isize
             };
         }
         let mut w = dt.wrapping_sub(__countl_zero_usize(rp) as usize).wrapping_sub(1);
         if (rp & usize::MAX.wrapping_shr(dt.wrapping_sub(w) as u32)) != 0 {
             w = w.wrapping_add(1);
         }
-        rt::local!(e, __independent_bits_engine_mt19937_usize);
-        __independent_bits_engine_mt19937_usize::ctor_mt19937_ref(e, __g, w);
+        rt::local!(e, __independent_bits_engine<mt19937, usize>);
+        <__independent_bits_engine<mt19937, usize>>::ctor_mt19937_ref(e, __g, w);
         let mut u: usize = 0;
         loop {
-            u = __independent_bits_engine_mt19937_usize::__Cr_call_5359d(e);
+            u = <__independent_bits_engine<mt19937, usize>>::__Cr_call_5359d(e);
             if u < rp {
                 break;
             }

@@ -33,7 +33,7 @@ use crate::src::base::numerics::safe_conversions::{
     checked_cast_i32_CheckOnFailure_isize, checked_cast_i32_CheckOnFailure_usize, checked_cast_u32_CheckOnFailure_usize,
 };
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::threaded_list::{ThreadedListBase_Variable_EmptyBase, ThreadedListBase_Variable_EmptyBase_Iterator_};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::common::globals::{
     AllocationHint, BLOCK_SCOPE, CATCH_SCOPE, CLASS_SCOPE, CONTEXT, EVAL_SCOPE, FUNCTION_SCOPE, LanguageMode,
     MODULE_SCOPE, REPL_MODE_SCOPE, SCRIPT_SCOPE, ScopeType, VariableAllocationInfo, VariableLocation, VariableMode,
@@ -55,17 +55,18 @@ use crate::src::objects::casting::{
     internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
 use crate::src::objects::debug_objects::DebugScriptScopeInfo;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase_ByteArray_u8};
+use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase};
 use crate::src::objects::heap_object::{
     IsInternalizedString_Tagged_HeapObject, IsScript_Tagged_HeapObject, IsString_Tagged_HeapObject,
 };
+use crate::src::objects::objects::Object;
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::script::{Script, script_compilation_kind};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::InternalizedString;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::parsing::parse_info::{
     ParseInfo, ReusableUnoptimizedCompileState, UnoptimizedCompileFlags, UnoptimizedCompileState,
 };
@@ -185,23 +186,20 @@ pub unsafe fn DecodeAllocInfo(val: i32) -> pair<i32, i32> {
     pair::<i32, i32>::__Cr_new_T_T_155_a811d(val & 3, val.wrapping_shr(kAllocInfoIndexShift as u32))
 }
 
-pub unsafe fn GetScopeCount(info: internal_Tagged_c3d49<DebugScriptScopeInfo, Tagged_HeapObject>) -> i32 {
+pub unsafe fn GetScopeCount(info: internal_Tagged_c3d49<DebugScriptScopeInfo>) -> i32 {
     let bytes = DebugScriptScopeInfo::numeric_data(info.op_arrow());
-    base_ReadUnalignedValue_u8_ptr_48_e18b9::<i32>(PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
-        bytes.op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+    base_ReadUnalignedValue_u8_ptr_48_e18b9::<i32>(<PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
+        bytes.op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>,
     ))
 }
 
-pub unsafe fn GetScopeOffset(
-    info: internal_Tagged_c3d49<DebugScriptScopeInfo, Tagged_HeapObject>,
-    scope_index: i32,
-) -> u32 {
+pub unsafe fn GetScopeOffset(info: internal_Tagged_c3d49<DebugScriptScopeInfo>, scope_index: i32) -> u32 {
     let _cmp = CmpGEImpl_i32_i32(scope_index, 0);
     rt::check!(_cmp, V8_Fatal, c"scope_index >= 0");
     let _cmp = CmpLTImpl_i32_i32(scope_index, GetScopeCount(info));
     rt::check!(_cmp, V8_Fatal, c"scope_index < GetScopeCount(info)");
-    let ptr = PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
-        DebugScriptScopeInfo::numeric_data(info.op_arrow()).op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+    let ptr = <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
+        DebugScriptScopeInfo::numeric_data(info.op_arrow()).op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>,
     )
     .offset(kInt32Size as isize)
     .offset(scope_index.wrapping_mul(kUInt32Size) as isize) as *const u8;
@@ -242,9 +240,9 @@ impl ByteArrayWriter {
 
 impl DebugScriptScope {
     pub unsafe fn payload(this: *const Self) -> *const u8 {
-        PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
+        <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
             DebugScriptScopeInfo::numeric_data((*this).info_.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                .op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+                .op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>,
         )
         .offset((*this).offset_ as isize)
     }
@@ -514,12 +512,10 @@ impl DebugScriptScope {
         DecodeAllocInfo(base_ReadUnalignedValue_u8_ptr_48_e18b9::<i32>(ptr))
     }
 
-    pub unsafe fn function_variable_name(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject> {
+    pub unsafe fn function_variable_name(this: *const Self) -> internal_Tagged_c3d49<InternalizedString> {
         let ptr = Self::function_variable_payload(this);
         if ptr.is_null() {
-            return internal_Tagged_c3d49::<InternalizedString, Tagged_HeapObject>::new();
+            return <internal_Tagged_c3d49<InternalizedString>>::new();
         }
         let name_index = base_ReadUnalignedValue_u8_ptr_48_e18b9::<i32>(ptr.offset(kInt32Size as isize));
         let _cmp = CmpGEImpl_i32_i32(name_index, 0);
@@ -533,9 +529,9 @@ impl DebugScriptScope {
         );
         rt::check!(_cmp, V8_Fatal, c"static_cast<uint32_t>(name_index) < info_->string_table()->length().value()");
         CheckedCast_InternalizedString_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 DebugScriptScopeInfo::string_table((*this).info_.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                    .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 name_index as u32,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -574,9 +570,9 @@ impl DebugScriptScope {
             c"static_cast<uint32_t>(entry.name_index) < info_->string_table()->length().value()"
         );
         let name = CheckedCast_InternalizedString_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 DebugScriptScopeInfo::string_table((*this).info_.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                    .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 entry.name_index().read_unaligned() as u32,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -677,10 +673,11 @@ pub unsafe fn SerializeDebugScriptScopeInfo(
             total_size = total_size.wrapping_add((2 * kInt32Size) as usize);
         }
         let var_count = checked_cast_i32_CheckOnFailure_isize(__Cr_distance_Iterator__Iterator__Iterator__73_ad7c5(
-            ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(Scope::locals(
-                *__Cr_vector_Scope_ptr_7c8f0::op_index(&raw mut all_scopes, i),
-            )),
-            ThreadedListBase_Variable_EmptyBase::end(Scope::locals(*__Cr_vector_Scope_ptr_7c8f0::op_index(
+            <ThreadedListBase<Variable>>::base_begin_1acd5(Scope::locals(*__Cr_vector_Scope_ptr_7c8f0::op_index(
+                &raw mut all_scopes,
+                i,
+            ))),
+            <ThreadedListBase<Variable>>::end(Scope::locals(*__Cr_vector_Scope_ptr_7c8f0::op_index(
                 &raw mut all_scopes,
                 i,
             ))),
@@ -696,8 +693,8 @@ pub unsafe fn SerializeDebugScriptScopeInfo(
         allocation_type::kOld,
         kTaggedAligned,
     );
-    let mut header_writer = ByteArrayWriter::new(PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
-        byte_array.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+    let mut header_writer = ByteArrayWriter::new(<PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
+        byte_array.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>,
     ) as usize);
     ByteArrayWriter::Write::<i32>(
         &raw mut header_writer,
@@ -710,8 +707,8 @@ pub unsafe fn SerializeDebugScriptScopeInfo(
     }
     let mut i: usize = 0;
     while i < __Cr_vector_Scope_ptr_7c8f0::size(&raw const all_scopes) {
-        let record = (PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
-            byte_array.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+        let record = (<PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
+            byte_array.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>,
         ) as usize)
             .wrapping_add(*vector_BigO::op_index(&raw mut offsets, i) as usize);
         let scope = *__Cr_vector_Scope_ptr_7c8f0::op_index(&raw mut all_scopes, i);
@@ -786,8 +783,8 @@ pub unsafe fn SerializeDebugScriptScopeInfo(
             has_function_var,
         );
         let var_count = checked_cast_i32_CheckOnFailure_isize(__Cr_distance_Iterator__Iterator__Iterator__73_ad7c5(
-            ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(Scope::locals(scope)),
-            ThreadedListBase_Variable_EmptyBase::end(Scope::locals(scope)),
+            <ThreadedListBase<Variable>>::base_begin_1acd5(Scope::locals(scope)),
+            <ThreadedListBase<Variable>>::end(Scope::locals(scope)),
         ));
         let parent_scope_index =
             SerializeDebugScriptScopeInfo_Lambda_488::call(&raw const find_scope_index, Scope::outer_scope(scope));
@@ -844,10 +841,10 @@ pub unsafe fn SerializeDebugScriptScopeInfo(
             ByteArrayWriter::Write::<i32>(&raw mut writer, name_index);
         }
         let range_1 = Scope::locals(scope);
-        let mut begin_1 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(range_1);
-        let end_1 = ThreadedListBase_Variable_EmptyBase::end(range_1);
+        let mut begin_1 = <ThreadedListBase<Variable>>::base_begin_1acd5(range_1);
+        let end_1 = <ThreadedListBase<Variable>>::end(range_1);
         while !begin_1.op_eq(end_1) {
-            let var = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            let var = *<ThreadedListBase_Iterator_<Variable>>::op_deref(&raw mut begin_1);
             // Variables declared in locals() must be statically allocated (or
             // unallocated if unused). They must never require dynamic lookup against
             // an outer context (e.g. VariableLocation::LOOKUP), which would indicate
@@ -901,7 +898,7 @@ pub unsafe fn SerializeDebugScriptScopeInfo(
                 );
                 v_1
             });
-            ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Variable>>::base_op_inc_b3c1c(&raw mut begin_1);
         }
         let expected_size: usize = (if i.wrapping_add(1) < __Cr_vector_Scope_ptr_7c8f0::size(&raw const all_scopes) {
             *vector_BigO::op_index(&raw mut offsets, i.wrapping_add(1)) as usize
@@ -942,8 +939,8 @@ pub unsafe fn SerializeDebugScriptScopeInfo(
                     V8_Fatal,
                     c"IsInternalizedString(*str)"
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                    table.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    table.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     i,
                     Tagged_Object::new_TaggedImpl_1_usize(str_.internal_op_deref_const_6bcd5().base.base),
                     kDefaultMode,
@@ -1115,9 +1112,7 @@ pub unsafe fn EnsureDebugScriptScopeInfo(
     debug_info
 }
 
-pub unsafe fn DebugScriptScopeCount(info: internal_Tagged_c3d49<DebugScriptScopeInfo, Tagged_HeapObject>) -> i32 {
-    GetScopeCount(info)
-}
+pub unsafe fn DebugScriptScopeCount(info: internal_Tagged_c3d49<DebugScriptScopeInfo>) -> i32 { GetScopeCount(info) }
 
 pub unsafe fn FindClosureScope_i32(
     info: DirectHandle<DebugScriptScopeInfo>,
@@ -1143,7 +1138,7 @@ pub unsafe fn FindClosureScope_i32(
 
 pub unsafe fn FindClosureScope(
     info: DirectHandle<DebugScriptScopeInfo>,
-    shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    shared: internal_Tagged_c3d49<SharedFunctionInfo>,
 ) -> __Cr_optional_15d95<DebugScriptScope> {
     let scope_type = ScopeInfo::scope_type(SharedFunctionInfo::scope_info(shared.op_arrow()).op_arrow());
     if scope_type != FUNCTION_SCOPE {
@@ -1291,7 +1286,7 @@ pub unsafe fn IsDebuggerVisibleParent(child: *const DebugScriptScope, parent: *c
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugVariableInfo {
-    pub name: internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject>,
+    pub name: internal_Tagged_c3d49<InternalizedString>,
     pub location: VariableLocation,
     pub index: i32,
     pub mode: VariableMode,

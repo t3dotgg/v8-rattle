@@ -28,11 +28,10 @@
 //
 // From third_party/abseil-cpp/absl/flags/flag.h
 
-use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_string_0};
-use crate::lib::string::string;
+use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_string};
+use crate::lib::string::basic_string;
 use crate::lib::third_party::abseil_cpp::absl::flags::internal::flag::{
-    Flag, FlagImplPeer, FlagValue_usize_1, Flag_TimeBudgetType, Flag_bool, Flag_optional_bool, Flag_optional_string,
-    Flag_string, flags_internal_FlagValue_62d6b,
+    Flag, FlagImplPeer, FlagValue_usize_1, Flag_optional_string, Flag_string, flags_internal_FlagValue_62d6b,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::configuration::TimeBudgetType;
 
@@ -56,24 +55,21 @@ pub unsafe fn GetFlag<T: Copy>(flag: *const Flag<T, flags_internal_FlagValue_62d
     FlagImplPeer::InvokeGet::<T>(flag)
 }
 
-pub unsafe fn GetFlag_bool(flag: *const Flag_bool) -> bool { FlagImplPeer::InvokeGet_bool_Flag_bool(flag) }
+pub unsafe fn GetFlag_bool(flag: *const Flag<bool>) -> bool { FlagImplPeer::InvokeGet_bool_Flag_bool(flag) }
 
-pub unsafe fn GetFlag_TimeBudgetType(flag: *const Flag_TimeBudgetType) -> TimeBudgetType {
+pub unsafe fn GetFlag_TimeBudgetType(flag: *const Flag<TimeBudgetType>) -> TimeBudgetType {
     FlagImplPeer::InvokeGet_TimeBudgetType_23db(flag)
 }
 
-pub unsafe fn GetFlag_optional_bool(flag: *const Flag_optional_bool) -> __Cr_optional_15d95<bool> {
+pub unsafe fn GetFlag_optional_bool(flag: *const Flag<__Cr_optional_15d95<bool>>) -> __Cr_optional_15d95<bool> {
     FlagImplPeer::InvokeGet_optional_bool_Flag_optional_bool(flag)
 }
 
-pub unsafe fn GetFlag_optional_string(
-    ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-    flag: *const Flag_optional_string,
-) {
+pub unsafe fn GetFlag_optional_string(ret: *mut optional_string, flag: *const Flag_optional_string) {
     FlagImplPeer::InvokeGet_optional_string_6f18(ret, flag);
 }
 
-pub unsafe fn GetFlag_string(ret: *mut string, flag: *const Flag_string) {
+pub unsafe fn GetFlag_string(ret: *mut basic_string<i8>, flag: *const Flag_string) {
     FlagImplPeer::InvokeGet_string_Flag_string(ret, flag);
 }
 

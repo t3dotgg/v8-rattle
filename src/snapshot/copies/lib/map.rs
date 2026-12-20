@@ -11,15 +11,16 @@
 
 use crate::lib::__memory::pointer_traits::__Cr___static_fancy_pointer_cast_T_245_164bf;
 use crate::lib::__tree::{
-    __tree_5083, __tree_dd3b, __tree_end_node___tree_node_base_void_ptr_ptr, __tree_iterator_d758,
-    __tree_node___value_type_string_i32_void_ptr, __tree_node_base_void_ptr,
+    __Cr___tree_node_c55ed, __tree_5083, __tree_dd3b, __tree_end_node___tree_node_base_void_ptr_ptr,
+    __tree_iterator_d758, __tree_node_base_void_ptr,
 };
-use crate::lib::__utility::pair::{__Cr_get_T_610_df36d, pair, pair_a98b};
+use crate::lib::__utility::pair::{__Cr_get_T_610_df36d, pair, pair_a98b, pair_const_string_i32};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_;
 use crate::lib::list::list_RootIndex;
 use crate::lib::map::{map_string_i32, map_u32_list_RootIndex};
 use crate::lib::stdexcept::__Cr___throw_out_of_range_i8_ptr_e8486;
 use crate::lib::tuple::{__Cr_forward_as_tuple_T_1154_3845f, forward_as_tuple};
+use crate::opaque::__value_type_string_i32;
 
 impl map_u32_list_RootIndex {
     #[inline]
@@ -49,10 +50,10 @@ impl map_string_i32 {
         if (*child).is_null() {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"map::at:  key not found".as_ptr());
         }
-        &raw mut (*__tree_node___value_type_string_i32_void_ptr::__get_value(
+        &raw mut (*__Cr___tree_node_c55ed::<__value_type_string_i32, pair_const_string_i32>::__get_value(
             __Cr___static_fancy_pointer_cast_T_245_164bf::<
                 __tree_node_base_void_ptr,
-                __tree_node___value_type_string_i32_void_ptr,
+                __Cr___tree_node_c55ed<__value_type_string_i32, pair_const_string_i32>,
             >(*child),
         ))
         .second

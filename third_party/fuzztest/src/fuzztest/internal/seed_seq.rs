@@ -27,7 +27,7 @@ use crate::lib::__optional::optional::{
 use crate::lib::__random::seed_seq::seed_seq;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_BigO;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
@@ -115,8 +115,8 @@ pub unsafe fn GetFromEnvOrMakeSeedSeq(
     rt::local!(seed_material, vector_BigO);
     GetFromEnvOrMakeSeedMaterial(seed_material, env_var);
     let _seed_material = rt::guard(seed_material);
-    rt::local!(encoded_seed_material, string);
-    EncodeSeedMaterial(encoded_seed_material, Span::<u32, *const u32>::new_T_247(seed_material));
+    rt::local!(encoded_seed_material, basic_string<i8>);
+    EncodeSeedMaterial(encoded_seed_material, <Span<u32>>::new_T_247(seed_material));
     let _encoded_seed_material = rt::guard(encoded_seed_material);
     op_shl_char_traits_i8(
         op_shl_i8_char_traits_i8_allocator_i8(
@@ -136,7 +136,7 @@ pub unsafe fn GetFromEnvOrMakeSeedSeq(
 ///
 /// Note: This function is exported so that it can be used in unit tests. Client
 /// code should use `GetFromEnvOrMakeSeedSeq()` instead.
-pub unsafe fn EncodeSeedMaterial(ret: *mut string, seed_material: Span<u32, *const u32>) {
+pub unsafe fn EncodeSeedMaterial(ret: *mut basic_string<i8>, seed_material: Span<u32>) {
     WebSafeBase64Escape(
         ret,
         basic_string_view::<i8, char_traits_i8>::new_T(
@@ -156,8 +156,8 @@ pub unsafe fn DecodeSeedMaterial(
     ret: *mut __Cr_optional_695cf<vector_BigO, __optional_move_base_vector_u32_0>,
     seed_material: basic_string_view<i8, char_traits_i8>,
 ) {
-    rt::local!(unescaped, string);
-    string::ctor(unescaped);
+    rt::local!(unescaped, basic_string<i8>);
+    <basic_string<i8>>::ctor(unescaped);
     let _unescaped = rt::guard(unescaped);
     if !WebSafeBase64Unescape(seed_material, unescaped) {
         *ret = __Cr_optional_695cf::<vector_BigO, __optional_move_base_vector_u32_0>::__Cr_new_nullopt_t_77985(nullopt);
@@ -166,14 +166,16 @@ pub unsafe fn DecodeSeedMaterial(
     rt::local!(decoded_seed_material, vector_BigO);
     vector_BigO::__Cr_ctor_usize_44d9b(
         decoded_seed_material,
-        string::__Cr_size_const_a6eef(unescaped).wrapping_add(DecodeSeedMaterial_kBlockSize).wrapping_sub(1)
+        <basic_string<i8>>::__Cr_size_const_a6eef(unescaped)
+            .wrapping_add(DecodeSeedMaterial_kBlockSize)
+            .wrapping_sub(1)
             / DecodeSeedMaterial_kBlockSize,
     );
     let _decoded_seed_material = rt::guard(decoded_seed_material);
     rt::memcpy(
         vector_BigO::op_index(decoded_seed_material, 0) as *mut rt::c_void,
-        string::__Cr_data_2ff9e(unescaped) as *const rt::c_void,
-        string::__Cr_size_const_a6eef(unescaped),
+        <basic_string<i8>>::__Cr_data_2ff9e(unescaped) as *const rt::c_void,
+        <basic_string<i8>>::__Cr_size_const_a6eef(unescaped),
     );
     *ret = __Cr_optional_695cf::<vector_BigO, __optional_move_base_vector_u32_0>::__Cr_new_T_389_1142f(
         decoded_seed_material,

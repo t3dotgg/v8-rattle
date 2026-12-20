@@ -24,7 +24,7 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::set::set_i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::FormatSpecTemplate_524292_524292_692d;
@@ -92,7 +92,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of
     SequenceContainerOfImpl_vector_Module_Domain_Module, SequenceContainerOfImpl_vector_i32_InRangeImpl_i32,
     SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{Domain, Domain_Flags};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{Domain, Domain_tuple_string};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base::{
     DomainBase_04c2, DomainBase_052d, DomainBase_0ac7, DomainBase_10e0, DomainBase_2360, DomainBase_2799,
     DomainBase_29c2, DomainBase_4868, DomainBase_49a0, DomainBase_58c0, DomainBase_7be0, DomainBase_7ff8,
@@ -100,7 +100,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base:
     DomainBase_f3e1,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_type_erasure::{
-    TypedDomainConcept, TypedDomainConcept_Flags,
+    TypedDomainConcept, TypedDomainConcept_tuple_string,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl::FilterImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::InGrammarImpl_PatternNode;
@@ -122,9 +122,9 @@ use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BasicTestInfo {
-    pub suite_name: string,
-    pub test_name: string,
-    pub file: string,
+    pub suite_name: basic_string<i8>,
+    pub test_name: basic_string<i8>,
+    pub file: basic_string<i8>,
     pub line: i32,
     pub uses_fixture: bool,
 }
@@ -137,27 +137,27 @@ impl rt::Destroy for BasicTestInfo {
 impl BasicTestInfo {
     #[inline]
     pub unsafe fn internal_ctor_BasicTestInfo_ref_4de5b(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).suite_name, &raw const (*p1).suite_name);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).test_name, &raw const (*p1).test_name);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).file, &raw const (*p1).file);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).suite_name, &raw const (*p1).suite_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).test_name, &raw const (*p1).test_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).file, &raw const (*p1).file);
         (*this).line = (*p1).line;
         (*this).uses_fixture = (*p1).uses_fixture;
     }
 
     #[inline]
     pub unsafe fn internal_ctor_BasicTestInfo_ref_c7ff6(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).suite_name, &raw mut (*p1).suite_name);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_name, &raw mut (*p1).test_name);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).file, &raw mut (*p1).file);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).suite_name, &raw mut (*p1).suite_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).test_name, &raw mut (*p1).test_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).file, &raw mut (*p1).file);
         (*this).line = (*p1).line;
         (*this).uses_fixture = (*p1).uses_fixture;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).file);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_name);
-        string::__Cr_dtor_8796b(&raw mut (*this).suite_name);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).file);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_name);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).suite_name);
     }
 }
 
@@ -208,11 +208,14 @@ pub struct internal_DefaultRegistrationBase_3fa65<Args0, Args1> {
     pub _of: std::marker::PhantomData<(Args0, Args1)>,
 }
 
+pub type DefaultRegistrationBase_string_string =
+    internal_DefaultRegistrationBase_3fa65<basic_string<i8>, basic_string<i8>>;
+
 pub type DefaultRegistrationBase_string_Flags_vector_u8 =
-    internal_DefaultRegistrationBase_f3897<string, Flags<i32, i32>, vector_JsType>;
+    internal_DefaultRegistrationBase_f3897<basic_string<i8>, Flags<i32>, vector_JsType>;
 
 pub type DefaultRegistrationBase_string_Flags_vector_u16 =
-    internal_DefaultRegistrationBase_f3897<string, Flags<i32, i32>, vector_u16>;
+    internal_DefaultRegistrationBase_f3897<basic_string<i8>, Flags<i32>, vector_u16>;
 
 pub type DefaultRegistrationBase_WasmOpcode_abb0 =
     internal_DefaultRegistrationBase_1f0cb<WasmOpcode, __Cr_array_b7f31<Simd128, 3>, i32, bool>;
@@ -235,9 +238,9 @@ pub struct DefaultRegistrationBase_WasmOpcode_065f {
     pub _empty: u8,
 }
 
-impl internal_DefaultRegistrationBase_47789<string> {
+impl internal_DefaultRegistrationBase_47789<basic_string<i8>> {
     #[inline]
-    pub unsafe fn GetDomains(ret: *mut Domain<__Cr_tuple_39ed7<string>>, this: Self) {
+    pub unsafe fn GetDomains(ret: *mut Domain_tuple_string, this: Self) {
         *ret = {
             rt::temp!(t_2, ArbitraryImpl_string);
             rt::temp!(t_1, AggregateOfImpl_tuple_string_0_cf4a);
@@ -245,7 +248,7 @@ impl internal_DefaultRegistrationBase_47789<string> {
                 Arbitrary_string(t_2.p());
                 t_2.live()
             });
-            Domain::<__Cr_tuple_39ed7<string>>::new_a3ca(t_1.live() as *mut DomainBase_7be0)
+            Domain_tuple_string::new_a3ca(t_1.live() as *mut DomainBase_7be0)
         };
     }
 }
@@ -253,7 +256,7 @@ impl internal_DefaultRegistrationBase_47789<string> {
 /// A custom domain was specified.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_RegistrationWithDomainsBase_e9ac9<Args0, Args1, Args2, Args3, T> {
+pub struct internal_RegistrationWithDomainsBase_e9ac9<Args0, Args1, Args2, Args3, T = __tuple_impl_bc82> {
     pub domains_: Domain<__Cr_tuple_78ba7<Args0, Args1, Args2, Args3, T>>,
     pub _of: std::marker::PhantomData<(Args0, Args1, Args2, Args3, T)>,
 }
@@ -305,13 +308,13 @@ impl<Args0: Copy, Args1: Copy, Args2: Copy, Args3: Copy, T: Copy>
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_RegistrationWithDomainsBase_ef76f<Args0, Args1, Args2, T> {
+pub struct internal_RegistrationWithDomainsBase_ef76f<Args0, Args1, Args2, T = __tuple_impl_d4b5> {
     pub domains_: Domain<__Cr_tuple_5e5fd<Args0, Args1, Args2, T>>,
     pub _of: std::marker::PhantomData<(Args0, Args1, Args2, T)>,
 }
 
 pub type RegistrationWithDomainsBase_i32_i32_vector_u8 =
-    internal_RegistrationWithDomainsBase_ef76f<i32, i32, vector_JsType, __tuple_impl_d4b5>;
+    internal_RegistrationWithDomainsBase_ef76f<i32, i32, vector_JsType>;
 
 impl rt::Destroy for RegistrationWithDomainsBase_i32_i32_vector_u8 {
     #[inline(always)]
@@ -390,13 +393,8 @@ impl<Args0: Copy> internal_RegistrationWithDomainsBase_d3725<Args0> {
     }
 }
 
-pub type RegistrationWithDomainsBase_array_Simd128_4_dfa1 = internal_RegistrationWithDomainsBase_e9ac9<
-    __Cr_array_b7f31<Simd128, 4>,
-    FuzzExtMulPairwiseTree,
-    i32,
-    bool,
-    __tuple_impl_bc82,
->;
+pub type RegistrationWithDomainsBase_array_Simd128_4_dfa1 =
+    internal_RegistrationWithDomainsBase_e9ac9<__Cr_array_b7f31<Simd128, 4>, FuzzExtMulPairwiseTree, i32, bool>;
 
 impl rt::Destroy for RegistrationWithDomainsBase_array_Simd128_4_dfa1 {
     #[inline(always)]
@@ -423,7 +421,7 @@ impl RegistrationWithDomainsBase_array_Simd128_4_dfa1 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct internal_RegistrationWithDomainsBase_b6571<Args0, Args1, T> {
+pub struct internal_RegistrationWithDomainsBase_b6571<Args0, Args1, T = __tuple_impl_55a5> {
     pub domains_: Domain<__Cr_tuple_273e7<Args0, Args1, T>>,
     pub _of: std::marker::PhantomData<(Args0, Args1, T)>,
 }
@@ -464,7 +462,7 @@ impl<Args0: Copy, Args1: Copy, T: Copy> internal_RegistrationWithDomainsBase_b65
 }
 
 pub type RegistrationWithDomainsBase_string_string =
-    internal_RegistrationWithDomainsBase_b6571<string, string, __tuple_impl_188b>;
+    internal_RegistrationWithDomainsBase_b6571<basic_string<i8>, basic_string<i8>, __tuple_impl_188b>;
 
 impl rt::Destroy for RegistrationWithDomainsBase_string_string {
     #[inline(always)]
@@ -487,7 +485,7 @@ impl RegistrationWithDomainsBase_string_string {
 }
 
 pub type RegistrationWithDomainsBase_string_Flags_vector_u8 =
-    internal_RegistrationWithDomainsBase_ef76f<string, Flags<i32, i32>, vector_JsType, __tuple_impl_a0ce>;
+    internal_RegistrationWithDomainsBase_ef76f<basic_string<i8>, Flags<i32>, vector_JsType, __tuple_impl_a0ce>;
 
 impl rt::Destroy for RegistrationWithDomainsBase_string_Flags_vector_u8 {
     #[inline(always)]
@@ -518,7 +516,7 @@ impl RegistrationWithDomainsBase_string_Flags_vector_u8 {
 }
 
 pub type RegistrationWithDomainsBase_string_Flags_vector_u16 =
-    internal_RegistrationWithDomainsBase_ef76f<string, Flags<i32, i32>, vector_u16, __tuple_impl_d6b7>;
+    internal_RegistrationWithDomainsBase_ef76f<basic_string<i8>, Flags<i32>, vector_u16, __tuple_impl_d6b7>;
 
 impl rt::Destroy for RegistrationWithDomainsBase_string_Flags_vector_u16 {
     #[inline(always)]
@@ -548,48 +546,45 @@ impl RegistrationWithDomainsBase_string_Flags_vector_u16 {
     }
 }
 
-impl rt::Destroy for internal_RegistrationWithDomainsBase_d3725<string> {
+impl rt::Destroy for internal_RegistrationWithDomainsBase_d3725<basic_string<i8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut internal_RegistrationWithDomainsBase_d3725<string>) {
-        internal_RegistrationWithDomainsBase_d3725::<string>::dtor::<
-            unsafe fn(*mut __Cr_tuple_39ed7<string>, *mut TypedDomainConcept<__Cr_tuple_39ed7<string>>, BitGenRef),
+    unsafe fn destroy(this: *mut internal_RegistrationWithDomainsBase_d3725<basic_string<i8>>) {
+        internal_RegistrationWithDomainsBase_d3725::<basic_string<i8>>::dtor::<
+            unsafe fn(*mut __Cr_tuple_39ed7<basic_string<i8>>, *mut TypedDomainConcept_tuple_string, BitGenRef),
             unsafe fn(
-                *mut __Cr_tuple_39ed7<string>,
-                *const TypedDomainConcept<__Cr_tuple_39ed7<string>>,
+                *mut __Cr_tuple_39ed7<basic_string<i8>>,
+                *const TypedDomainConcept_tuple_string,
                 *const CopyableAny,
             ),
         >(this)
     }
 }
 
-impl internal_RegistrationWithDomainsBase_d3725<string> {
+impl internal_RegistrationWithDomainsBase_d3725<basic_string<i8>> {
     #[inline]
     pub unsafe fn ctor_RegistrationWithDomainsBase_string_ref(this: *mut Self, p1: *mut Self) {
-        Domain::<__Cr_tuple_39ed7<string>>::ctor::<
-            unsafe fn(*mut __Cr_tuple_39ed7<string>, *mut TypedDomainConcept<__Cr_tuple_39ed7<string>>, BitGenRef),
+        Domain_tuple_string::ctor::<
+            unsafe fn(*mut __Cr_tuple_39ed7<basic_string<i8>>, *mut TypedDomainConcept_tuple_string, BitGenRef),
             unsafe fn(
-                *mut __Cr_tuple_39ed7<string>,
-                *const TypedDomainConcept<__Cr_tuple_39ed7<string>>,
+                *mut __Cr_tuple_39ed7<basic_string<i8>>,
+                *const TypedDomainConcept_tuple_string,
                 *const CopyableAny,
             ),
         >(&raw mut (*this).domains_, &raw const (*p1).domains_);
     }
 }
 
-pub type RegistrationWithDomainsBase_vector_i32_i32 =
-    internal_RegistrationWithDomainsBase_b6571<vector_i32, i32, __tuple_impl_55a5>;
-
-impl rt::Destroy for RegistrationWithDomainsBase_vector_i32_i32 {
+impl rt::Destroy for internal_RegistrationWithDomainsBase_b6571<vector_i32, i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut RegistrationWithDomainsBase_vector_i32_i32) {
-        RegistrationWithDomainsBase_vector_i32_i32::dtor::<
+    unsafe fn destroy(this: *mut internal_RegistrationWithDomainsBase_b6571<vector_i32, i32>) {
+        <internal_RegistrationWithDomainsBase_b6571<vector_i32, i32>>::dtor::<
             unsafe fn(*mut tuple_vector_i32_i32, *mut TypedDomainConcept<tuple_vector_i32_i32>, BitGenRef),
             unsafe fn(*mut tuple_vector_i32_i32, *const TypedDomainConcept<tuple_vector_i32_i32>, *const CopyableAny),
         >(this)
     }
 }
 
-impl RegistrationWithDomainsBase_vector_i32_i32 {
+impl internal_RegistrationWithDomainsBase_b6571<vector_i32, i32> {
     #[inline]
     pub unsafe fn ctor_RegistrationWithDomainsBase_vector_i32_i32_ref(this: *mut Self, p1: *mut Self) {
         Domain::<tuple_vector_i32_i32>::ctor_Domain_tuple_vector_i32_i32_ref(
@@ -1033,8 +1028,8 @@ pub struct internal_Registration_c20e7<Fixture, TargetFunction, Base> {
 
 pub type Registration_NoFixture_fn_fcce = internal_Registration_c20e7<
     NoFixture,
-    Option<unsafe fn(*const string, *const string)>,
-    internal_DefaultRegistrationBase_3fa65<string, string>,
+    Option<unsafe fn(*const basic_string<i8>, *const basic_string<i8>)>,
+    DefaultRegistrationBase_string_string,
 >;
 
 impl<Fixture: Copy, TargetFunction: Copy, Base: Copy> rt::Destroy
@@ -1068,7 +1063,7 @@ pub struct internal_Registration_a6e4f<Fixture, TargetFunction, Base> {
 
 pub type Registration_NoFixture_fn_61b4 = internal_Registration_a6e4f<
     NoFixture,
-    Option<unsafe fn(*const string, *const string)>,
+    Option<unsafe fn(*const basic_string<i8>, *const basic_string<i8>)>,
     RegistrationWithDomainsBase_string_string,
 >;
 
@@ -1096,8 +1091,8 @@ impl<Fixture: Copy, TargetFunction: Copy, T: Copy, U: Copy, V: Copy>
 
 pub type Registration_NoFixture_fn_d06d = internal_Registration_c20e7<
     NoFixture,
-    Option<unsafe fn(*mut string)>,
-    internal_DefaultRegistrationBase_47789<string>,
+    Option<unsafe fn(*mut basic_string<i8>)>,
+    internal_DefaultRegistrationBase_47789<basic_string<i8>>,
 >;
 
 pub type Registration_NoFixture_fn_3dd7 = internal_Registration_c20e7<
@@ -1109,7 +1104,7 @@ pub type Registration_NoFixture_fn_3dd7 = internal_Registration_c20e7<
 pub type Registration_NoFixture_fn_204e = internal_Registration_a6e4f<
     NoFixture,
     Option<unsafe fn(*mut vector_i32, i32)>,
-    RegistrationWithDomainsBase_vector_i32_i32,
+    internal_RegistrationWithDomainsBase_b6571<vector_i32, i32>,
 >;
 
 impl rt::Destroy for Registration_NoFixture_fn_204e {
@@ -1123,19 +1118,19 @@ impl rt::Destroy for Registration_NoFixture_fn_204e {
 }
 
 pub type Registration_JSONTest_member_0a94 =
-    internal_Registration_c20e7<JSONTest, rt::MemberFn, internal_DefaultRegistrationBase_47789<string>>;
+    internal_Registration_c20e7<JSONTest, rt::MemberFn, internal_DefaultRegistrationBase_47789<basic_string<i8>>>;
 
 pub type Registration_JSONTest_member_1aff =
-    internal_Registration_a6e4f<JSONTest, rt::MemberFn, internal_RegistrationWithDomainsBase_d3725<string>>;
+    internal_Registration_a6e4f<JSONTest, rt::MemberFn, internal_RegistrationWithDomainsBase_d3725<basic_string<i8>>>;
 
 impl rt::Destroy for Registration_JSONTest_member_1aff {
     #[inline(always)]
     unsafe fn destroy(this: *mut Registration_JSONTest_member_1aff) {
         Registration_JSONTest_member_1aff::internal_dtor_8d929::<
-            unsafe fn(*mut __Cr_tuple_39ed7<string>, *mut TypedDomainConcept<__Cr_tuple_39ed7<string>>, BitGenRef),
+            unsafe fn(*mut __Cr_tuple_39ed7<basic_string<i8>>, *mut TypedDomainConcept_tuple_string, BitGenRef),
             unsafe fn(
-                *mut __Cr_tuple_39ed7<string>,
-                *const TypedDomainConcept<__Cr_tuple_39ed7<string>>,
+                *mut __Cr_tuple_39ed7<basic_string<i8>>,
+                *const TypedDomainConcept_tuple_string,
                 *const CopyableAny,
             ),
         >(this)
@@ -1341,7 +1336,7 @@ impl Registration_236f {
         status: *const Status,
     ) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             FPrintF_string_string_string_i32_string(
                 *stderr.p(),
                 &FormatSpecTemplate_524292_524292_692d::new(
@@ -1372,7 +1367,7 @@ impl Registration_236f {
     pub unsafe fn internal_WithSeeds_Span_const_tuple_WasmOpcode_Float32_1a378(
         ret: *mut Self,
         this: *mut Self,
-        seeds: Span<tuple_WasmOpcode_Float32, *const tuple_WasmOpcode_Float32>,
+        seeds: Span<tuple_WasmOpcode_Float32>,
     ) {
         let domains = RegistrationWithDomainsBase_WasmOpcode_Float32::GetDomains(
             this as *const RegistrationWithDomainsBase_WasmOpcode_Float32,
@@ -1504,7 +1499,7 @@ impl Registration_93e9 {
         status: *const Status,
     ) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             FPrintF_string_string_string_i32_string(
                 *stderr.p(),
                 &FormatSpecTemplate_524292_524292_692d::new(
@@ -1535,7 +1530,7 @@ impl Registration_93e9 {
     pub unsafe fn internal_WithSeeds_Span_53df_68a67(
         ret: *mut Self,
         this: *mut Self,
-        seeds: Span<tuple_WasmOpcode_Float32_Float32, *const tuple_WasmOpcode_Float32_Float32>,
+        seeds: Span<tuple_WasmOpcode_Float32_Float32>,
     ) {
         let domains = RegistrationWithDomainsBase_WasmOpcode_Float32_Float32::GetDomains(
             this as *const RegistrationWithDomainsBase_WasmOpcode_Float32_Float32,
@@ -1698,7 +1693,7 @@ impl Registration_230c {
         status: *const Status,
     ) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             FPrintF_string_string_string_i32_string(
                 *stderr.p(),
                 &FormatSpecTemplate_524292_524292_692d::new(
@@ -1729,7 +1724,7 @@ impl Registration_230c {
     pub unsafe fn internal_WithSeeds_Span_ece5_b9fb4(
         ret: *mut Self,
         this: *mut Self,
-        seeds: Span<tuple_WasmOpcode_7741, *const tuple_WasmOpcode_7741>,
+        seeds: Span<tuple_WasmOpcode_7741>,
     ) {
         let domains = RegistrationWithDomainsBase_WasmOpcode_dd45::GetDomains(
             this as *const RegistrationWithDomainsBase_WasmOpcode_dd45,
@@ -1905,7 +1900,7 @@ impl Registration_b262 {
     pub unsafe fn internal_WithSeeds_Span_29dd_ce632(
         ret: *mut Registration_c06f,
         this: *mut Self,
-        seeds: Span<tuple_WasmOpcode_25df, *const tuple_WasmOpcode_25df>,
+        seeds: Span<tuple_WasmOpcode_25df>,
     ) {
         {
             rt::temp!(t_2, BasicTestInfo);
@@ -1977,7 +1972,7 @@ impl Registration_c06f {
     #[inline]
     pub unsafe fn ReportBadSeed(this: *mut Self, seed: *const tuple_WasmOpcode_25df, status: *const Status) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             FPrintF_string_string_string_i32_string(
                 *stderr.p(),
                 &FormatSpecTemplate_524292_524292_692d::new(
@@ -2008,7 +2003,7 @@ impl Registration_c06f {
     pub unsafe fn internal_WithSeeds_Span_29dd_9e7ee(
         ret: *mut Self,
         this: *mut Self,
-        seeds: Span<tuple_WasmOpcode_25df, *const tuple_WasmOpcode_25df>,
+        seeds: Span<tuple_WasmOpcode_25df>,
     ) {
         let domains = RegistrationWithDomainsBase_WasmOpcode_4194::GetDomains(
             this as *const RegistrationWithDomainsBase_WasmOpcode_4194,
@@ -2187,7 +2182,7 @@ impl Registration_06c6 {
         status: *const Status,
     ) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             FPrintF_string_string_string_i32_string(
                 *stderr.p(),
                 &FormatSpecTemplate_524292_524292_692d::new(
@@ -2218,7 +2213,7 @@ impl Registration_06c6 {
     pub unsafe fn internal_WithSeeds_Span_14a1_bfeaa(
         ret: *mut Self,
         this: *mut Self,
-        seeds: Span<tuple_i32_i32_vector_u8_bool, *const tuple_i32_i32_vector_u8_bool>,
+        seeds: Span<tuple_i32_i32_vector_u8_bool>,
     ) {
         let domains = RegistrationWithDomainsBase_i32_i32_vector_u8_bool::GetDomains(
             this as *const RegistrationWithDomainsBase_i32_i32_vector_u8_bool,
@@ -2366,14 +2361,14 @@ impl Registration_NoFixture_fn_3dd7 {
     ) {
         {
             rt::temp!(t_1, BasicTestInfo);
-            rt::temp!(t_2, RegistrationWithDomainsBase_vector_i32_i32);
+            rt::temp!(t_2, internal_RegistrationWithDomainsBase_b6571<vector_i32, i32>);
             BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), &raw mut (*this).test_info_);
             Registration_NoFixture_fn_204e::ctor_BasicTestInfo_fn_RegistrationWithDomainsBase_ve(
                 ret,
                 t_1.live(),
                 (*this).target_function_,
                 {
-                    *t_2.p() = RegistrationWithDomainsBase_vector_i32_i32 {
+                    *t_2.p() = internal_RegistrationWithDomainsBase_b6571::<vector_i32, i32, __tuple_impl_55a5> {
                         domains_: Domain::<tuple_vector_i32_i32>::new_ffb7(domain as *mut DomainBase_052d),
                         _of: std::marker::PhantomData,
                     };
@@ -2419,15 +2414,15 @@ impl Registration_JSONTest_member_0a94 {
     ) {
         {
             rt::temp!(t_1, BasicTestInfo);
-            rt::temp!(t_2, internal_RegistrationWithDomainsBase_d3725<string>);
+            rt::temp!(t_2, internal_RegistrationWithDomainsBase_d3725<basic_string<i8>>);
             BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(t_1.p(), &raw mut (*this).test_info_);
             Registration_JSONTest_member_1aff::internal_ctor_BasicTestInfo_member_RegistrationWithDomainsBas_8927a(
                 ret,
                 t_1.live(),
                 (*this).target_function_,
                 {
-                    *t_2.p() = internal_RegistrationWithDomainsBase_d3725::<string> {
-                        domains_: Domain::<__Cr_tuple_39ed7<string>>::new_095a(domain as *mut DomainBase_0ac7),
+                    *t_2.p() = internal_RegistrationWithDomainsBase_d3725::<basic_string<i8>> {
+                        domains_: Domain_tuple_string::new_095a(domain as *mut DomainBase_0ac7),
                         _of: std::marker::PhantomData,
                     };
                     t_2.live()
@@ -2524,12 +2519,12 @@ impl Registration_8b3c {
         ret: *mut Registration_181a,
         this: *mut Self,
         domains: *mut InGrammarImpl_PatternNode,
-        domains_2: *mut Domain_Flags,
+        domains_2: *mut Domain<Flags<i32>>,
         domains_3: *mut Domain<vector_JsType>,
     ) {
         {
             rt::temp!(t_4, InGrammarImpl_PatternNode);
-            rt::temp!(t_2, Domain_Flags);
+            rt::temp!(t_2, Domain<Flags<i32>>);
             rt::temp!(t_3, Domain<vector_JsType>);
             rt::temp!(t_1, AggregateOfImpl_fd18);
             TupleOf_edb5(
@@ -2539,9 +2534,9 @@ impl Registration_8b3c {
                     t_4.live()
                 },
                 {
-                    Domain_Flags::ctor::<
-                        unsafe fn(*mut TypedDomainConcept_Flags, BitGenRef) -> Flags<i32, i32>,
-                        unsafe fn(*const TypedDomainConcept_Flags, *const CopyableAny) -> Flags<i32, i32>,
+                    Domain::<Flags<i32>>::ctor::<
+                        unsafe fn(*mut TypedDomainConcept<Flags<i32>>, BitGenRef) -> Flags<i32>,
+                        unsafe fn(*const TypedDomainConcept<Flags<i32>>, *const CopyableAny) -> Flags<i32>,
                     >(t_2.p(), domains_2);
                     t_2.live()
                 },
@@ -2585,12 +2580,12 @@ impl Registration_e905 {
         ret: *mut Registration_a721,
         this: *mut Self,
         domains: *mut InGrammarImpl_PatternNode,
-        domains_2: *mut Domain_Flags,
+        domains_2: *mut Domain<Flags<i32>>,
         domains_3: *mut Domain<vector_u16>,
     ) {
         {
             rt::temp!(t_4, InGrammarImpl_PatternNode);
-            rt::temp!(t_2, Domain_Flags);
+            rt::temp!(t_2, Domain<Flags<i32>>);
             rt::temp!(t_3, Domain<vector_u16>);
             rt::temp!(t_1, AggregateOfImpl_6a30);
             TupleOf_7fab(
@@ -2600,9 +2595,9 @@ impl Registration_e905 {
                     t_4.live()
                 },
                 {
-                    Domain_Flags::ctor::<
-                        unsafe fn(*mut TypedDomainConcept_Flags, BitGenRef) -> Flags<i32, i32>,
-                        unsafe fn(*const TypedDomainConcept_Flags, *const CopyableAny) -> Flags<i32, i32>,
+                    Domain::<Flags<i32>>::ctor::<
+                        unsafe fn(*mut TypedDomainConcept<Flags<i32>>, BitGenRef) -> Flags<i32>,
+                        unsafe fn(*const TypedDomainConcept<Flags<i32>>, *const CopyableAny) -> Flags<i32>,
                     >(t_2.p(), domains_2);
                     t_2.live()
                 },
@@ -3920,7 +3915,7 @@ impl Registration_97c5 {
     pub unsafe fn internal_WithSeeds_Span_const_tuple_WasmOpcode_Float32_9e072(
         ret: *mut Registration_236f,
         this: *mut Self,
-        seeds: Span<tuple_WasmOpcode_Float32, *const tuple_WasmOpcode_Float32>,
+        seeds: Span<tuple_WasmOpcode_Float32>,
     ) {
         {
             rt::temp!(t_2, BasicTestInfo);
@@ -3967,7 +3962,7 @@ impl Registration_3a70 {
     pub unsafe fn internal_WithSeeds_Span_53df_1714e(
         ret: *mut Registration_93e9,
         this: *mut Self,
-        seeds: Span<tuple_WasmOpcode_Float32_Float32, *const tuple_WasmOpcode_Float32_Float32>,
+        seeds: Span<tuple_WasmOpcode_Float32_Float32>,
     ) {
         {
             rt::temp!(t_2, BasicTestInfo);
@@ -4011,7 +4006,7 @@ impl Registration_2465 {
     pub unsafe fn internal_WithSeeds_Span_ece5_4ee11(
         ret: *mut Registration_230c,
         this: *mut Self,
-        seeds: Span<tuple_WasmOpcode_7741, *const tuple_WasmOpcode_7741>,
+        seeds: Span<tuple_WasmOpcode_7741>,
     ) {
         {
             rt::temp!(t_2, BasicTestInfo);
@@ -4058,7 +4053,7 @@ impl Registration_338b {
     pub unsafe fn internal_WithSeeds_Span_14a1_e670b(
         ret: *mut Registration_06c6,
         this: *mut Self,
-        seeds: Span<tuple_i32_i32_vector_u8_bool, *const tuple_i32_i32_vector_u8_bool>,
+        seeds: Span<tuple_i32_i32_vector_u8_bool>,
     ) {
         {
             rt::temp!(t_2, BasicTestInfo);
@@ -4130,7 +4125,7 @@ impl Registration_NoFixture_fn_61b4 {
     pub unsafe fn ctor_BasicTestInfo_fn_RegistrationWithDomainsBase_st(
         this: *mut Self,
         info: *mut BasicTestInfo,
-        target_function: Option<unsafe fn(*const string, *const string)>,
+        target_function: Option<unsafe fn(*const basic_string<i8>, *const basic_string<i8>)>,
         base: *mut RegistrationWithDomainsBase_string_string,
     ) {
         RegistrationWithDomainsBase_string_string::ctor(this as *mut RegistrationWithDomainsBase_string_string, base);
@@ -4145,12 +4140,9 @@ impl Registration_NoFixture_fn_204e {
         this: *mut Self,
         info: *mut BasicTestInfo,
         target_function: Option<unsafe fn(*mut vector_i32, i32)>,
-        base: *mut RegistrationWithDomainsBase_vector_i32_i32,
+        base: *mut internal_RegistrationWithDomainsBase_b6571<vector_i32, i32>,
     ) {
-        RegistrationWithDomainsBase_vector_i32_i32::ctor_RegistrationWithDomainsBase_vector_i32_i32_ref(
-            this as *mut RegistrationWithDomainsBase_vector_i32_i32,
-            base,
-        );
+        <internal_RegistrationWithDomainsBase_b6571<vector_i32, i32>>::ctor_RegistrationWithDomainsBase_vector_i32_i32_ref(this as *mut internal_RegistrationWithDomainsBase_b6571<vector_i32, i32>, base);
         BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(&raw mut (*this).test_info_, info);
         (*this).target_function_ = target_function;
     }
@@ -4162,10 +4154,10 @@ impl Registration_JSONTest_member_1aff {
         this: *mut Self,
         info: *mut BasicTestInfo,
         target_function: rt::MemberFn,
-        base: *mut internal_RegistrationWithDomainsBase_d3725<string>,
+        base: *mut internal_RegistrationWithDomainsBase_d3725<basic_string<i8>>,
     ) {
-        internal_RegistrationWithDomainsBase_d3725::<string>::ctor_RegistrationWithDomainsBase_string_ref(
-            this as *mut internal_RegistrationWithDomainsBase_d3725<string>,
+        internal_RegistrationWithDomainsBase_d3725::<basic_string<i8>>::ctor_RegistrationWithDomainsBase_string_ref(
+            this as *mut internal_RegistrationWithDomainsBase_d3725<basic_string<i8>>,
             base,
         );
         BasicTestInfo::internal_ctor_BasicTestInfo_ref_c7ff6(&raw mut (*this).test_info_, info);
@@ -4335,18 +4327,18 @@ impl Registration_78b3 {
 /// undefined behavior when it comes to test suite setup and teardown.
 pub unsafe fn GetRegistrationWithFixture<Fixture: Copy, T: Copy>(
     ret: *mut internal_Registration_c20e7<Fixture, rt::MemberFn, T>,
-    suite_name: *mut string,
-    test_name: *mut string,
-    file: *mut string,
+    suite_name: *mut basic_string<i8>,
+    test_name: *mut basic_string<i8>,
+    file: *mut basic_string<i8>,
     line: i32,
     target_function: rt::MemberFn,
 ) {
     {
         rt::temp!(t_1, BasicTestInfo);
         let v_2 = t_1.p();
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*v_2).suite_name, suite_name);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*v_2).test_name, test_name);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*v_2).file, file);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*v_2).suite_name, suite_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*v_2).test_name, test_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*v_2).file, file);
         (*v_2).line = line;
         (*v_2).uses_fixture = true;
         internal_Registration_c20e7::<Fixture, rt::MemberFn, T>::ctor(ret, t_1.live(), target_function);
@@ -4363,18 +4355,18 @@ pub unsafe fn GetRegistrationWithFixture<Fixture: Copy, T: Copy>(
 /// generated test names.
 pub unsafe fn GetRegistration<T: Copy, U: Copy>(
     ret: *mut internal_Registration_c20e7<NoFixture, Option<T>, U>,
-    suite_name: *mut string,
-    test_name: *mut string,
-    file: *mut string,
+    suite_name: *mut basic_string<i8>,
+    test_name: *mut basic_string<i8>,
+    file: *mut basic_string<i8>,
     line: i32,
     target_function: Option<T>,
 ) {
     {
         rt::temp!(t_1, BasicTestInfo);
         let v_2 = t_1.p();
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*v_2).suite_name, suite_name);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*v_2).test_name, test_name);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*v_2).file, file);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*v_2).suite_name, suite_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*v_2).test_name, test_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*v_2).file, file);
         (*v_2).line = line;
         (*v_2).uses_fixture = false;
         internal_Registration_c20e7::<NoFixture, Option<T>, U>::ctor(ret, t_1.live(), target_function);

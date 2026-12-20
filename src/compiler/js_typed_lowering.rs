@@ -924,7 +924,7 @@ impl JSTypedLowering {
                             t_1 = FeedbackSource::new();
                             &raw const t_1
                         },
-                        Flags::<u8, u8>::base_new_c7c33(),
+                        <Flags<u8>>::base_new_c7c33(),
                     ),
                     length,
                     JSGraph::ConstantNoHole(Self::jsgraph(this), (String_::kMaxLength + 1) as f64),
@@ -1242,7 +1242,7 @@ impl JSTypedLowering {
                 TFGraph::zone(Self::graph(this)),
                 &callable.descriptor(),
                 callable.descriptor().GetStackParameterCount(),
-                Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
+                <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
                 properties,
                 stub_call_mode::kCallCodeObject,
             );
@@ -2044,7 +2044,7 @@ impl JSTypedLowering {
             TFGraph::zone(Self::graph(this)),
             &callable.descriptor(),
             callable.descriptor().GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
             Operator::properties(Node::op(node)),
             stub_call_mode::kCallCodeObject,
         );
@@ -2695,6 +2695,8 @@ impl JSTypedLowering_ReduceJSLoadContext_Lambda_call_Lambda_1670 {
             &AccessBuilder::ForContextCellState(),
             heap_value,
         );
+        const { assert!(ContextCell::kConst == 0) };
+        const { assert!(ContextCell::kSmi == 1) };
         {
             rt::temp!(t_1, JSGraphAssembler_IfBuilder1<Object, Word32T>);
             rt::temp!(t_2, __Cr_function_7c2b3<TNode<Object>>);
@@ -3186,13 +3188,7 @@ impl JSTypedLowering {
     }
 }
 
-pub unsafe fn ReduceBuiltin(
-    jsgraph: *mut JSGraph,
-    node: *mut Node,
-    builtin: Builtin,
-    arity: i32,
-    flags: Flags<u32, u32>,
-) {
+pub unsafe fn ReduceBuiltin(jsgraph: *mut JSGraph, node: *mut Node, builtin: Builtin, arity: i32, flags: Flags<u32>) {
     // Patch {node} to a direct CEntry call.
     // ----------- A r g u m e n t s -----------
     // -- 0: CEntry
@@ -3255,10 +3251,13 @@ pub unsafe fn ReduceBuiltin(
     Node::ReplaceInput(node, 0, stub);
     let argc = arity.wrapping_add(BuiltinArguments::kNumExtraArgsWithReceiver);
     let argc_node = JSGraph::ConstantNoHole(jsgraph, argc as f64);
+    const { assert!(BuiltinArguments::kNewTargetIndex == 0) };
+    const { assert!(BuiltinArguments::kTargetIndex == 1) };
     Node::InsertInput(node, zone, 1, new_target);
     Node::InsertInput(node, zone, 2, target);
     Node::InsertInput(node, zone, 3, argc_node);
     // No padding required.
+    const { assert!(BuiltinArguments::kNumExtraArgs == 3) };
     let mut cursor = arity.wrapping_add(ReduceBuiltin_kStub).wrapping_add(BuiltinArguments::kNumExtraArgsWithReceiver);
     let entry = Builtins::CppEntryOf(builtin);
     let entry_ref = ExternalReference::Create_usize(entry, ExternalReference::BUILTIN_CALL);
@@ -3332,8 +3331,8 @@ impl JSTypedLowering {
                         TFGraph::zone(Self::graph(this)),
                         &callable.descriptor(),
                         arity.wrapping_add(1),
-                        Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
-                        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                        <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
+                        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                         stub_call_mode::kCallCodeObject,
                     ),
                 ),
@@ -3401,8 +3400,8 @@ impl JSTypedLowering {
                         TFGraph::zone(Self::graph(this)),
                         &callable.descriptor(),
                         1i32.wrapping_add(arity),
-                        Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
-                        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                        <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
+                        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                         stub_call_mode::kCallCodeObject,
                     ),
                 ),
@@ -3421,7 +3420,7 @@ impl JSTypedLowering {
         // Check if {target} is a directly callable JSFunction.
         if Type::Is(&raw const target_type, Type::CallableFunction()) {
             // Compute flags for the call.
-            let flags = Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState);
+            let flags = <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState);
             // Patch {node} to an indirect call via CallFunctionForwardVarargs.
             let callable = CodeFactory::CallFunctionForwardVarargs(Self::isolate(this));
             Node::InsertInput(
@@ -3454,7 +3453,7 @@ impl JSTypedLowering {
                         &callable.descriptor(),
                         arity.wrapping_add(1),
                         flags,
-                        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                         stub_call_mode::kCallCodeObject,
                     ),
                 ),
@@ -3623,7 +3622,7 @@ impl JSTypedLowering {
             // Update the effect dependency for the {node}.
             NodeProperties::ReplaceEffectInput(node, effect.base.to_Node_ptr(), 0);
             // Compute flags for the call.
-            let flags = Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState);
+            let flags = <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState);
             let new_target = JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr();
             // TODO(412398354): use the dispatch handle here to avoid a runtime check.
             let expected_formal_parameter_count =
@@ -3674,7 +3673,7 @@ impl JSTypedLowering {
                             JSParameterCount(formal_count),
                             expected_formal_parameter_count as u16,
                             flags,
-                            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                         ),
                     ),
                 );
@@ -3721,7 +3720,7 @@ impl JSTypedLowering {
                     &raw const descriptor,
                     1i32.wrapping_add(arity),
                     flags,
-                    Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                    <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                     stub_call_mode::kCallCodeObject,
                 );
                 let stub_code = JSGraph::HeapConstantNoHole(
@@ -3778,7 +3777,7 @@ impl JSTypedLowering {
                             JSParameterCount(arity),
                             expected_formal_parameter_count as u16,
                             flags,
-                            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                         ),
                     ),
                 );
@@ -3790,7 +3789,7 @@ impl JSTypedLowering {
             // The node will change operators, remove the feedback vector.
             Node::RemoveInput(node, JSCallOrConstructNode::FeedbackVectorIndex(&raw const n.base));
             // Compute flags for the call.
-            let flags = Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState);
+            let flags = <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState);
             // Patch {node} to an indirect call via the CallFunction builtin.
             let callable = CodeFactory::CallFunction(Self::isolate(this), convert_mode);
             Node::InsertInput(
@@ -3817,7 +3816,7 @@ impl JSTypedLowering {
                         &callable.descriptor(),
                         1i32.wrapping_add(arity),
                         flags,
-                        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                         stub_call_mode::kCallCodeObject,
                     ),
                 ),
@@ -3970,8 +3969,8 @@ impl JSTypedLowering {
                     TFGraph::zone(Self::graph(this)),
                     &callable.descriptor(),
                     callable.descriptor().GetStackParameterCount(),
-                    Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
-                    Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                    <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
+                    <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                     stub_call_mode::kCallCodeObject,
                 );
                 if_false = TFGraph::NewNode_Node_ptr_ca20(
@@ -4910,8 +4909,8 @@ impl JSTypedLowering {
             TFGraph::zone(Self::graph(this)),
             &callable.descriptor(),
             callable.descriptor().GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
         let stub_code =
@@ -4947,8 +4946,8 @@ impl JSTypedLowering {
             TFGraph::zone(Self::graph(this)),
             &await_callable.descriptor(),
             await_callable.descriptor().GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
         let await_code = JSGraph::HeapConstantNoHole(

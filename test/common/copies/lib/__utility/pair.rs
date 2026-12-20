@@ -14,12 +14,12 @@ use crate::include::v8_persistent_handle::Global;
 use crate::include::v8_script::Module;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__utility::integer_sequence::{__integer_sequence_usize, __integer_sequence_usize_0};
-use crate::lib::__utility::pair::{pair, pair_const_i32_deb7, pair_const_vector_u16_Global_Module};
+use crate::lib::__utility::pair::{pair, pair_const_i32_deb7, pair_const_string_fc4f, pair_const_vector_u16_Global_Module};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__vector::vector::{vector_Global_Context, vector_u16};
 use crate::lib::map::map_i32_u32;
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_get_T_1086_dd313, __Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
 use crate::src::wasm::wasm_value::WasmValue;
@@ -72,26 +72,26 @@ impl pair<i32, vector_Global_Context> {
     pub unsafe fn __Cr_dtor_bce84(this: *mut Self) { vector_Global_Context::__Cr_dtor_797b5(&raw mut (*this).second); }
 }
 
-impl pair<string, TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo> {
+impl pair_const_string_fc4f {
     #[inline]
     pub unsafe fn __Cr_dtor_b2f4d(this: *mut Self) {
         TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo::dtor(&raw mut (*this).second);
-        string::__Cr_dtor_8796b(&raw mut (*this).first);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).first);
     }
 
     #[inline]
     pub unsafe fn ctor_pair_const_string_fc4f_ref(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, &raw const (*p1).first);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, &raw const (*p1).first);
         TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo::internal_ctor_TypeParameterizedTestSuiteInfo_ref_2f68d(&raw mut (*this).second, &raw const (*p1).second);
     }
 
     #[inline]
     pub unsafe fn ctor_string_d851(
         this: *mut Self,
-        __u1: *mut string,
+        __u1: *mut basic_string<i8>,
         __u2: *mut TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo,
     ) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).first, __u1);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).first, __u1);
         TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo::internal_ctor_TypeParameterizedTestSuiteInfo_ref_4cca3(&raw mut (*this).second, __u2);
     }
 }

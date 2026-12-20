@@ -17,7 +17,7 @@ use crate::src::objects::heap_object::IsHeapNumber;
 use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Number, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Number, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
 use crate::src::objects::union::internal_Union_e13b5;
 
 impl Object {
@@ -42,7 +42,7 @@ impl Object {
     }
 
     #[inline]
-    pub unsafe fn NumberValue_Tagged_HeapNumber(obj: internal_Tagged_c3d49<HeapNumber, Tagged_HeapObject>) -> f64 {
+    pub unsafe fn NumberValue_Tagged_HeapNumber(obj: internal_Tagged_c3d49<HeapNumber>) -> f64 {
         Self::NumberValue_Tagged_Number(internal_UncheckedCast_T_244_e8afd::<
             HeapNumber,
             internal_Union_e13b5<Smi, HeapNumber>,

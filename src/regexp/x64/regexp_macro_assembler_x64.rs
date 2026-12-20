@@ -36,7 +36,8 @@ use crate::src::codegen::x64::register_x64::{
     ReassignRegister_XMMRegister, Register, XMMRegister, kCArgRegs, kScratchRegister, r10, r11, r12, r8, r9, rax, rbp,
     rbx, rcx, rdi, rdx, rsi, rsp, xmm0, xmm1, xmm10, xmm11, xmm2, xmm3, xmm4, xmm5, xmm6, xmm7, xmm8, xmm9,
 };
-use crate::src::common::globals::{kIntSize, kSystemPointerSize};
+use crate::src::common::globals::{kIntSize, kStackLimitSlackForDeoptimizationInBytes, kSystemPointerSize};
+use crate::src::execution::frame_constants::CommonFrameConstants;
 use crate::src::execution::frames::StackFrame;
 use crate::src::execution::isolate::Isolate;
 use crate::src::flags::flags::{FlagValues, v8_flags};
@@ -2525,6 +2526,8 @@ impl RegExpMacroAssemblerX64 {
     }
 
     pub unsafe fn Fail(this: *mut Self) {
+        // Return value for failure is zero.
+        const { assert!(NativeRegExpMacroAssembler::FAILURE == 0) };
         if !RegExpMacroAssembler::global(this as *const RegExpMacroAssembler) {
             MacroAssembler::Move_Register_isize(
                 &raw mut (*this).masm_,
@@ -2591,7 +2594,7 @@ impl RegExpMacroAssemblerX64 {
     pub unsafe fn GetCode(
         this: *mut Self,
         re_data: DirectHandle<RegExpData>,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
     ) -> DirectHandle<HeapObject> {
         let mut return_rax = Label::new();
         // Finalize code - write the entry point code now we know how many registers
@@ -2602,24 +2605,37 @@ impl RegExpMacroAssemblerX64 {
         let _scope = rt::scoped(FrameScope::new(&raw mut (*this).masm_, StackFrame::MANUAL, SourceLocation::new()));
         // Actually emit code to start a new stack frame. This pushes the frame type
         // marker into the stack slot at kFrameTypeOffset.
+        const { assert!(Self::kFrameTypeOffset == -1 * kSystemPointerSize) };
         MacroAssembler::EnterFrame(&raw mut (*this).masm_, StackFrame::IRREGEXP);
         // GCC passes arguments in rdi, rsi, rdx, rcx, r8, r9 (and then on stack).
         // Push register parameters on stack for reference.
+        const { assert!(Self::kInputStringOffset == -2 * kSystemPointerSize) };
+        const { assert!(Self::kStartIndexOffset == -3 * kSystemPointerSize) };
+        const { assert!(Self::kInputStartOffset == -4 * kSystemPointerSize) };
+        const { assert!(Self::kInputEndOffset == -5 * kSystemPointerSize) };
+        const { assert!(Self::kRegisterOutputOffset == -6 * kSystemPointerSize) };
+        const { assert!(Self::kNumOutputRegistersOffset == -7 * kSystemPointerSize) };
         Assembler::pushq_Register(&raw mut (*this).masm_ as *mut Assembler, (*kCArgRegs.p())[0]);
         Assembler::pushq_Register(&raw mut (*this).masm_ as *mut Assembler, (*kCArgRegs.p())[1]);
         Assembler::pushq_Register(&raw mut (*this).masm_ as *mut Assembler, (*kCArgRegs.p())[2]);
         Assembler::pushq_Register(&raw mut (*this).masm_ as *mut Assembler, (*kCArgRegs.p())[3]);
         Assembler::pushq_Register(&raw mut (*this).masm_ as *mut Assembler, r8);
         Assembler::pushq_Register(&raw mut (*this).masm_ as *mut Assembler, r9);
+        const { assert!(Self::kBackupRbxOffset == -8 * kSystemPointerSize) };
+        const { assert!(Self::kBackupR12Offset == -9 * kSystemPointerSize) };
         Assembler::pushq_Register(&raw mut (*this).masm_ as *mut Assembler, rbx);
         Assembler::pushq_Register(&raw mut (*this).masm_ as *mut Assembler, r12);
+        const { assert!(Self::kSuccessfulCapturesOffset == Self::kLastCalleeSaveRegister - kSystemPointerSize) };
         MacroAssembler::Push_Immediate(&raw mut (*this).masm_, Immediate::new(0)); // Number of successful matches in a global regexp.
+        const { assert!(Self::kStringStartMinusOneOffset == Self::kSuccessfulCapturesOffset - kSystemPointerSize) };
         MacroAssembler::Push_Immediate(&raw mut (*this).masm_, Immediate::new(0)); // Make room for "string start - 1" constant.
         // The body has been fully emitted, so backtrack_stack_used() is now final: it
         // is true iff some op pushed, popped, or transferred the backtrack stack
         // pointer. Patterns that never do skip the backtrack stack setup, the fail
         // label, and the teardown below. Either way these two slots follow "string
         // start - 1": the branch pushes them, the else reserves them.
+        const { assert!(Self::kBacktrackCountOffset == Self::kStringStartMinusOneOffset - kSystemPointerSize) };
+        const { assert!(Self::kRegExpStackBasePointerOffset == Self::kBacktrackCountOffset - kSystemPointerSize) };
         if RegExpMacroAssembler::backtrack_stack_used(this as *const RegExpMacroAssembler) {
             MacroAssembler::Push_Immediate(&raw mut (*this).masm_, Immediate::new(0)); // The backtrack counter.
             MacroAssembler::Push_Immediate(&raw mut (*this).masm_, Immediate::new(0)); // The regexp stack base ptr.
@@ -2650,6 +2666,7 @@ impl RegExpMacroAssemblerX64 {
         // on every match. This is the same slack that lets optimized JS elide the
         // entry stack check for small leaf frames (see the static_assert and
         // CodeGenerator::ShouldApplyOffsetToStackCheck).
+        const { assert!(32 * kSystemPointerSize <= kStackLimitSlackForDeoptimizationInBytes) };
         if (*this).num_registers_ > RegExpMacroAssemblerX64_GetCode_kMaxRegistersWithoutStackCheck {
             // Check if we have space on the stack for registers.
             let mut stack_limit_hit = Label::new();
@@ -3902,6 +3919,7 @@ pub struct RegExpMacroAssemblerX64 {
     pub stack_overflow_label_: Label,
     pub fallback_label_: Label,
 }
+const _: () = assert!(RegExpMacroAssemblerX64::kFrameTypeOffset == CommonFrameConstants::kContextOrFrameTypeOffset);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

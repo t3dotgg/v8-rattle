@@ -360,7 +360,7 @@ pub unsafe fn countl_zero<const N: usize>(val: *const array<N>) -> i32 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BigInt<const Bits: usize, const N: usize> {
+pub struct BigInt<const Bits: usize, const N: usize = 1> {
     pub val: array<N>,
 }
 
@@ -501,7 +501,7 @@ impl BigInt<256, 4> {
 
 pub const WORD_SIZE: usize = size_of::<usize>() * 8;
 
-impl BigInt<64, 1> {
+impl BigInt<64> {
     pub const __llvm_libc_cr_WORD_COUNT_a7428: usize = 64 / WORD_SIZE;
 
     /// Fast hi part of the full product.  The normal product `operator*` returns
@@ -627,10 +627,7 @@ impl<const Bits: usize, const N: usize> BigInt<Bits, N> {
 
     /// Return the full product.
     #[inline]
-    pub unsafe fn ful_mul<const M: usize, const K: usize>(
-        this: *const Self,
-        other: *const BigInt<64, 1>,
-    ) -> BigInt<M, K> {
+    pub unsafe fn ful_mul<const M: usize, const K: usize>(this: *const Self, other: *const BigInt<64>) -> BigInt<M, K> {
         let mut result: BigInt<M, K> = rt::zeroed::<BigInt<M, K>>();
         multiply_with_carry::<K, N>(&raw mut result.val, &raw const (*this).val, &raw const (*other).val);
         result

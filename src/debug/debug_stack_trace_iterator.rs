@@ -47,7 +47,7 @@ use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::wasm::wasm_objects::WasmTrustedInstanceData;
 
 impl StackTraceIterator {
@@ -191,7 +191,7 @@ impl DebugStackTraceIterator {
             }
             let slot_index = ScopeInfo::ContextSlotIndex(
                 Context::scope_info(context.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
+                <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(
                     FactoryBase::<Factory>::internal_this_string_85240(
                         crate::src::execution::isolate::Isolate::factory((*this).isolate_) as *mut FactoryBase<Factory>,
                     )

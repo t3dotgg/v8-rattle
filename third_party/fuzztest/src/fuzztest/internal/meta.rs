@@ -24,23 +24,23 @@ use crate::lib::__optional::optional::{
     __optional_move_base_19ee, __optional_move_base_20a9, __optional_move_base_2b07, __optional_move_base_4f15,
     __optional_move_base_5320, __optional_move_base_5783, __optional_move_base_5ba3, __optional_move_base_68d2,
     __optional_move_base_6f27, __optional_move_base_6f69, __optional_move_base_712c, __optional_move_base_8706,
-    __optional_move_base_97d7, __optional_move_base_b5c6, __optional_move_base_ba1d, __optional_move_base_c03d,
-    __optional_move_base_c725, __optional_move_base_d603, __optional_move_base_df00, __optional_move_base_df65,
-    __optional_move_base_e052, __optional_move_base_e903, __optional_move_base_ef52,
-    __optional_move_base_tuple_array_i32_4_1, __optional_move_base_tuple_i32_i32_tuple_i32_1,
-    __optional_move_base_tuple_list_i32_list_i32_0, __optional_move_base_tuple_string_CopyableAny_0, optional_2a9b,
-    optional_581d, optional_59f0, optional_720b, optional_a48c, optional_a58a, optional_c6bf, optional_de5d,
-    optional_f4fa, optional_tuple_CopyableAny, optional_tuple_CopyableAny_CopyableAny,
+    __optional_move_base_97d7, __optional_move_base_a7a2, __optional_move_base_b5c6, __optional_move_base_ba1d,
+    __optional_move_base_c03d, __optional_move_base_c725, __optional_move_base_d603, __optional_move_base_df00,
+    __optional_move_base_df65, __optional_move_base_e052, __optional_move_base_e903, __optional_move_base_ef52,
+    __optional_move_base_tuple_CopyableAny_CopyableAny_0, __optional_move_base_tuple_array_i32_4_1,
+    __optional_move_base_tuple_i32_i32_tuple_i32_1, __optional_move_base_tuple_list_i32_list_i32_0,
+    __optional_move_base_tuple_string_CopyableAny_0, optional_2a9b, optional_581d, optional_59f0, optional_720b,
+    optional_a48c, optional_c6bf, optional_de5d, optional_f4fa, optional_string, optional_tuple_CopyableAny,
     optional_tuple_ElementOfImplCorpusType, optional_tuple_bool, optional_tuple_f64, optional_tuple_i32,
     optional_tuple_i8, optional_tuple_list_CopyableAny, optional_tuple_string, optional_tuple_tuple_CopyableAny,
-    optional_tuple_u32, optional_tuple_u8_ElementOfImplCorpusType, optional_tuple_variant_Flag_Flag,
+    optional_tuple_u32, optional_tuple_variant_Flag_Flag,
 };
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::integer_sequence::{
     __Cr_integer_sequence_092f5, __Cr_integer_sequence_67d9b, __Cr_integer_sequence_6d1a1, __Cr_integer_sequence_70f9b,
     __Cr_integer_sequence_9525d, __Cr_integer_sequence_b668b, integer_sequence_usize_0,
 };
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair};
+use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_const_string_Value};
 use crate::lib::__variant::monostate::monostate;
 use crate::lib::__vector::vector::{
     __Cr_vector_Edge_d92ad, __Cr_vector_a38e9, vector_ASTNode, vector_FieldType, vector_JsType, vector_Module,
@@ -48,14 +48,14 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::array::{__Cr_array_b7f31, get, get_541};
 use crate::lib::json::value::Value;
-use crate::lib::list::{list_CopyableAny, list_c801, list_i32, list_tuple_string_CopyableAny};
-use crate::lib::string::string;
+use crate::lib::list::{list_CopyableAny, list_c801, list_i32};
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{
     __Cr_get_T_1086_a7505, __Cr_get_T_1094_2d401, __Cr_tie_CopyableAny_ref_CopyableAny_ref_CopyableAny_ref_c5187,
     __Cr_tie_CopyableAny_ref_CopyableAny_ref_CopyableAny_ref_d36b5,
     __Cr_tie_ElementOfImplCorpusType_ref_ElementOfImplCorpus_23709,
     __Cr_tie_ElementOfImplCorpusType_ref_ElementOfImplCorpus_549e5,
-    __Cr_tie_ElementOfImplCorpusType_ref_ElementOfImplCorpus_92253, __Cr_tuple_273e7, __Cr_tuple_39ed7,
+    __Cr_tie_ElementOfImplCorpusType_ref_ElementOfImplCorpus_92253, __Cr_tuple_39ed7, __Cr_tuple_6bd31,
     __Cr_tuple_CopyableAny_ref_CopyableAny_ref_72806, __Cr_tuple_CopyableAny_ref_CopyableAny_ref_ad811,
     __Cr_tuple_ae173, __Cr_tuple_i32_ref_i32_ref_i32_ref_i32_ref_6d381,
     __Cr_tuple_i32_ref_i32_ref_i32_ref_i32_ref_f0743, __Cr_tuple_i32_ref_i32_ref_vector_u8_ref_591fd,
@@ -73,28 +73,28 @@ use crate::lib::tuple::{
     tuple_434a, tuple_4a95, tuple_4b37, tuple_5667, tuple_59c5, tuple_5abf, tuple_5bd2, tuple_64ec, tuple_6910,
     tuple_6b53, tuple_7018, tuple_7a98, tuple_7b50, tuple_7caf, tuple_8320, tuple_8356, tuple_86b7, tuple_8723,
     tuple_8727, tuple_8946, tuple_90fd, tuple_96c9, tuple_99fd, tuple_ASTNode_CopyableAny_CopyableAny,
-    tuple_ASTNode_ref_241d, tuple_ASTNode_ref_5ca4, tuple_CopyableAny_7dda, tuple_CopyableAny_aefe,
-    tuple_CopyableAny_ref_1766, tuple_CopyableAny_ref_6307, tuple_CopyableAny_ref_a2d1, tuple_CopyableAny_ref_c39a,
-    tuple_DriverActionKind_ref_u8_ref, tuple_ElementOfImplCorpusType_u8, tuple_Simd128_ref_Simd128_ref,
-    tuple_Simd128_ref_c67b, tuple_Simd128_ref_efc2, tuple_ValType_ref_bool_ref, tuple_WasmOpcode_25df,
-    tuple_WasmOpcode_7741, tuple_WasmOpcode_913c, tuple_WasmOpcode_Float32, tuple_WasmOpcode_Float32_Float32,
-    tuple_WasmOpcode_ca5a, tuple_WasmOpcode_ref_2ed7, tuple_WasmOpcode_ref_8bdb, tuple_WasmOpcode_ref_Float32_ref,
-    tuple_WasmOpcode_ref_b009, tuple_WasmOpcode_ref_d830, tuple_WasmOpcode_ref_eda1, tuple_WasmOpcode_ref_f45b,
-    tuple_WrapperKind_ref_a18e, tuple_a185, tuple_a943, tuple_array_Simd128_4_a123, tuple_array_i32_4, tuple_b0ae,
-    tuple_b38f, tuple_bff9, tuple_c20e, tuple_cdce, tuple_cefd, tuple_d637, tuple_d73d, tuple_d7a2, tuple_e073,
-    tuple_e6c2, tuple_f146, tuple_f23d, tuple_f893, tuple_ff39, tuple_fff1, tuple_i32_i32_tuple_i32,
-    tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool, tuple_i32_ref_i32_ref_49d1, tuple_i32_ref_i32_ref_a331,
-    tuple_list_i32_list_i32, tuple_optional_i32_3e04, tuple_optional_i32_7fe4, tuple_optional_i32_85e9,
-    tuple_optional_string, tuple_optional_string_optional_string, tuple_optional_u8_0002,
+    tuple_ASTNode_ref_241d, tuple_ASTNode_ref_5ca4, tuple_CopyableAny_7dda, tuple_CopyableAny_CopyableAny,
+    tuple_CopyableAny_aefe, tuple_CopyableAny_ref_1766, tuple_CopyableAny_ref_6307, tuple_CopyableAny_ref_a2d1,
+    tuple_CopyableAny_ref_c39a, tuple_DriverActionKind_ref_u8_ref, tuple_ElementOfImplCorpusType_u8,
+    tuple_Simd128_ref_Simd128_ref, tuple_Simd128_ref_c67b, tuple_Simd128_ref_efc2, tuple_ValType_ref_bool_ref,
+    tuple_WasmOpcode_25df, tuple_WasmOpcode_7741, tuple_WasmOpcode_913c, tuple_WasmOpcode_Float32,
+    tuple_WasmOpcode_Float32_Float32, tuple_WasmOpcode_ca5a, tuple_WasmOpcode_ref_2ed7, tuple_WasmOpcode_ref_8bdb,
+    tuple_WasmOpcode_ref_Float32_ref, tuple_WasmOpcode_ref_b009, tuple_WasmOpcode_ref_d830, tuple_WasmOpcode_ref_eda1,
+    tuple_WasmOpcode_ref_f45b, tuple_WrapperKind_ref_a18e, tuple_a185, tuple_a943, tuple_array_Simd128_4_a123,
+    tuple_array_i32_4, tuple_b0ae, tuple_b38f, tuple_bff9, tuple_c20e, tuple_cdce, tuple_cefd, tuple_d637, tuple_d73d,
+    tuple_d7a2, tuple_e073, tuple_e6c2, tuple_f146, tuple_f23d, tuple_f893, tuple_ff39, tuple_fff1,
+    tuple_i32_i32_tuple_i32, tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool, tuple_i32_ref_i32_ref_49d1,
+    tuple_i32_ref_i32_ref_a331, tuple_list_i32_list_i32, tuple_optional_i32_3e04, tuple_optional_i32_7fe4,
+    tuple_optional_i32_85e9, tuple_optional_string_optional_string, tuple_optional_u8_0002,
     tuple_optional_vector_i32_optional_i32, tuple_set_i32_ref_set_i32_ref, tuple_set_i32_set_i32,
     tuple_string_CopyableAny, tuple_string_Flags_vector_u16, tuple_string_Flags_vector_u8, tuple_string_ref_4e6b,
-    tuple_string_ref_85d2, tuple_string_ref_Value_ref, tuple_string_string, tuple_u8_ref_4ee6,
-    tuple_u8_ref_EdgeKind_ref, tuple_u8_ref_a264, tuple_u8_ref_u8_ref_4417, tuple_u8_ref_u8_ref_63bd,
-    tuple_u8_ref_u8_ref_bool_ref, tuple_vector_SubType_ref_bool_ref, tuple_vector_i32_i32,
+    tuple_string_ref_85d2, tuple_string_ref_Value_ref, tuple_string_string, tuple_u8_ElementOfImplCorpusType,
+    tuple_u8_ref_4ee6, tuple_u8_ref_EdgeKind_ref, tuple_u8_ref_a264, tuple_u8_ref_u8_ref_bool_ref,
+    tuple_vector_SubType_ref_bool_ref, tuple_vector_i32_i32,
 };
 use crate::lib::variant::{
-    __Cr_variant_38731, __union_0_0_ElementOfImplCorpusType_i32, variant_00fe, variant_37e9, variant_CopyableAny_dc04,
-    variant_CopyableAny_f486, variant_ElementOfImplCorpusType_u32, variant_ExitCodeT_SignalT,
+    variant_00fe, variant_37e9, variant_CopyableAny_dc04, variant_CopyableAny_f486,
+    variant_ElementOfImplCorpusType_i32, variant_ElementOfImplCorpusType_u32, variant_ExitCodeT_SignalT,
     variant_FunctionType_a37b, variant_GenericKind_u32, variant_d3fa, variant_e1d0, variant_ede0,
     variant_i8_ElementOfImplCorpusType,
 };
@@ -111,53 +111,52 @@ use crate::test_::unittests::copies::lib::__optional::optional::__optional_move_
 use crate::test_::unittests::copies::lib::__utility::integer_sequence::integer_sequence_usize_0_1_2_3_4_b593;
 use crate::test_::unittests::copies::lib::list::list_24c3;
 use crate::test_::unittests::copies::lib::tuple::{
-    __tuple_impl_2842, __tuple_impl_d752, get_0_00a2, get_0_05b2, get_0_3660, get_0_3ec2, get_0_4e5b, get_0_4eef,
-    get_0_5166, get_0_5239, get_0_64e6, get_0_6907, get_0_69f3, get_0_6a1c, get_0_7140, get_0_767f, get_0_8fb8,
-    get_0_9229, get_0_92a4, get_0_ASTNode_20dd, get_0_ASTNode_bb29, get_0_CopyableAny_41ca, get_0_CopyableAny_5897,
-    get_0_CopyableAny_63fe, get_0_CopyableAny_9bd6, get_0_CopyableAny_CopyableAny, get_0_CopyableAny_CopyableAny_1094,
-    get_0_ElementOfImplCorpusType_u8, get_0_ElementOfImplCorpusType_u8_1094, get_0_WasmOpcode_2125,
-    get_0_WasmOpcode_5943, get_0_WasmOpcode_64d5, get_0_WasmOpcode_8050, get_0_WasmOpcode_Float32_1094,
-    get_0_WasmOpcode_Float32_Float32_1094, get_0_b0de, get_0_b206, get_0_b2b1, get_0_c41f, get_0_c946, get_0_ccf2,
-    get_0_d924, get_0_de49, get_0_e127, get_0_ee93, get_0_f649, get_0_fc8c, get_0_i32_i32_vector_u8,
-    get_0_i32_i32_vector_u8_1094, get_0_i32_i32_vector_u8_bool, get_0_i32_i32_vector_u8_bool_1094,
-    get_0_list_i32_list_i32, get_0_list_i32_list_i32_1094, get_0_set_i32_set_i32_1094, get_0_string_CopyableAny,
-    get_0_string_CopyableAny_1094, get_0_string_Flags_vector_u16_1094, get_0_string_Flags_vector_u8_1094,
-    get_0_string_string, get_0_string_string_1094, get_0_u8_ElementOfImplCorpusType,
-    get_0_u8_ElementOfImplCorpusType_1094, get_0_vector_i32_i32, get_0_vector_i32_i32_1094, get_10_6f01, get_10_8c26,
-    get_10_WasmOpcode_86d0, get_11_44dc, get_11_54af, get_11_WasmOpcode_0210, get_1_0c85, get_1_0dc5, get_1_1258,
-    get_1_131a, get_1_1587, get_1_3751, get_1_4cda, get_1_56f3, get_1_5ac0, get_1_6458, get_1_6502, get_1_6fb3,
-    get_1_7099, get_1_943f, get_1_969b, get_1_ASTNode_1d35, get_1_ASTNode_e8f0, get_1_CopyableAny_125f,
-    get_1_CopyableAny_128a, get_1_CopyableAny_3d05, get_1_CopyableAny_CopyableAny, get_1_CopyableAny_CopyableAny_1094,
-    get_1_CopyableAny_a65b, get_1_ElementOfImplCorpusType_u8, get_1_ElementOfImplCorpusType_u8_1094,
-    get_1_WasmOpcode_373f, get_1_WasmOpcode_9338, get_1_WasmOpcode_Float32_1094, get_1_WasmOpcode_Float32_Float32_1094,
-    get_1_WasmOpcode_d378, get_1_WasmOpcode_e792, get_1_a758, get_1_a8aa, get_1_ac2d, get_1_b5d4, get_1_b7c7,
-    get_1_b959, get_1_be41, get_1_bf57, get_1_c5f4, get_1_cdbe, get_1_d0df, get_1_d4ce, get_1_e5be, get_1_eecf,
-    get_1_i32_i32_vector_u8, get_1_i32_i32_vector_u8_1094, get_1_i32_i32_vector_u8_bool,
-    get_1_i32_i32_vector_u8_bool_1094, get_1_list_i32_list_i32, get_1_list_i32_list_i32_1094,
-    get_1_set_i32_set_i32_1094, get_1_string_CopyableAny, get_1_string_CopyableAny_1094,
-    get_1_string_Flags_vector_u16_1094, get_1_string_Flags_vector_u8_1094, get_1_string_string,
-    get_1_string_string_1094, get_1_u8_ElementOfImplCorpusType, get_1_u8_ElementOfImplCorpusType_1094,
-    get_1_vector_i32_i32, get_1_vector_i32_i32_1094, get_2_12d7, get_2_12fc, get_2_13a2, get_2_1c1b, get_2_2315,
-    get_2_23cf, get_2_40f3, get_2_4a92, get_2_5215, get_2_5441, get_2_59c0, get_2_5eec, get_2_6ef7, get_2_7706,
-    get_2_9b30, get_2_ASTNode_0935, get_2_ASTNode_604a, get_2_CopyableAny_090c, get_2_CopyableAny_15e4,
-    get_2_CopyableAny_9e14, get_2_CopyableAny_ac78, get_2_WasmOpcode_1d74, get_2_WasmOpcode_1dc9,
-    get_2_WasmOpcode_5758, get_2_WasmOpcode_Float32_Float32_1094, get_2_WasmOpcode_d7eb, get_2_a062, get_2_b45f,
-    get_2_bccc, get_2_e4ae, get_2_e70c, get_2_ed19, get_2_i32_i32_vector_u8, get_2_i32_i32_vector_u8_1094,
-    get_2_i32_i32_vector_u8_bool, get_2_i32_i32_vector_u8_bool_1094, get_2_string_Flags_vector_u16_1094,
-    get_2_string_Flags_vector_u8_1094, get_3_210c, get_3_2e56, get_3_3783, get_3_5322, get_3_7d1f, get_3_833b,
-    get_3_91ac, get_3_9fae, get_3_CopyableAny_6bc6, get_3_CopyableAny_8169, get_3_WasmOpcode_41f5,
-    get_3_WasmOpcode_5159, get_3_WasmOpcode_65ee, get_3_WasmOpcode_a342, get_3_a426, get_3_a710, get_3_abab,
-    get_3_b580, get_3_db21, get_3_e479, get_3_e4e7, get_3_i32_i32_vector_u8_bool, get_3_i32_i32_vector_u8_bool_1094,
-    get_4_10ca, get_4_91b4, get_4_9804, get_4_WasmOpcode_265b, get_4_WasmOpcode_801e, get_4_b96d, get_4_da6a,
-    get_4_f445, get_5_2d55, get_5_529d, get_5_546b, get_5_7ff9, get_5_WasmOpcode_60be, get_5_WasmOpcode_b63c,
-    get_6_3902, get_6_5ce9, get_6_WasmOpcode_5668, get_6_WasmOpcode_cef8, get_6_e58f, get_6_ebc7, get_7_24c7,
-    get_7_2b99, get_7_6336, get_7_WasmOpcode_2695, get_7_WasmOpcode_59d8, get_7_c1e6, get_8_42cc, get_8_9a93,
-    get_8_WasmOpcode_1fe7, get_8_WasmOpcode_6c56, get_8_be3d, get_8_c038, get_9_3520, get_9_WasmOpcode_757a,
-    get_9_b322, tie, tie_0079, tie_03e0, tie_0631, tie_0df4, tie_0e86, tie_1404, tie_2242, tie_2b79, tie_3d49,
-    tie_4f34, tie_55a2, tie_5e37, tie_6642, tie_7121, tie_8879, tie_8923, tie_9278, tie_92cf, tie_9b70, tie_b532,
-    tie_b83f, tie_const_DriverActionKind_const_u8, tie_const_Simd128_const_Simd128, tie_const_Simd128_dd8e,
-    tie_const_Simd128_ec91, tie_const_ValType_const_bool, tie_const_WasmOpcode_3d28, tie_const_WasmOpcode_74e4,
-    tie_const_WasmOpcode_9731, tie_const_WasmOpcode_b9a9, tie_const_WasmOpcode_c005,
+    get_0_00a2, get_0_05b2, get_0_3660, get_0_3ec2, get_0_4e5b, get_0_4eef, get_0_5166, get_0_5239, get_0_64e6,
+    get_0_6907, get_0_69f3, get_0_6a1c, get_0_7140, get_0_767f, get_0_8fb8, get_0_9229, get_0_92a4, get_0_ASTNode_20dd,
+    get_0_ASTNode_bb29, get_0_CopyableAny_41ca, get_0_CopyableAny_5897, get_0_CopyableAny_63fe, get_0_CopyableAny_9bd6,
+    get_0_CopyableAny_CopyableAny, get_0_CopyableAny_CopyableAny_1094, get_0_ElementOfImplCorpusType_u8,
+    get_0_ElementOfImplCorpusType_u8_1094, get_0_WasmOpcode_2125, get_0_WasmOpcode_5943, get_0_WasmOpcode_64d5,
+    get_0_WasmOpcode_8050, get_0_WasmOpcode_Float32_1094, get_0_WasmOpcode_Float32_Float32_1094, get_0_b0de,
+    get_0_b206, get_0_b2b1, get_0_c41f, get_0_c946, get_0_ccf2, get_0_d924, get_0_de49, get_0_e127, get_0_ee93,
+    get_0_f649, get_0_fc8c, get_0_i32_i32_vector_u8, get_0_i32_i32_vector_u8_1094, get_0_i32_i32_vector_u8_bool,
+    get_0_i32_i32_vector_u8_bool_1094, get_0_list_i32_list_i32, get_0_list_i32_list_i32_1094,
+    get_0_set_i32_set_i32_1094, get_0_string_CopyableAny, get_0_string_CopyableAny_1094,
+    get_0_string_Flags_vector_u16_1094, get_0_string_Flags_vector_u8_1094, get_0_string_string,
+    get_0_string_string_1094, get_0_u8_ElementOfImplCorpusType, get_0_u8_ElementOfImplCorpusType_1094,
+    get_0_vector_i32_i32, get_0_vector_i32_i32_1094, get_10_6f01, get_10_8c26, get_10_WasmOpcode_86d0, get_11_44dc,
+    get_11_54af, get_11_WasmOpcode_0210, get_1_0c85, get_1_0dc5, get_1_1258, get_1_131a, get_1_1587, get_1_3751,
+    get_1_4cda, get_1_56f3, get_1_5ac0, get_1_6458, get_1_6502, get_1_6fb3, get_1_7099, get_1_943f, get_1_969b,
+    get_1_ASTNode_1d35, get_1_ASTNode_e8f0, get_1_CopyableAny_125f, get_1_CopyableAny_128a, get_1_CopyableAny_3d05,
+    get_1_CopyableAny_CopyableAny, get_1_CopyableAny_CopyableAny_1094, get_1_CopyableAny_a65b,
+    get_1_ElementOfImplCorpusType_u8, get_1_ElementOfImplCorpusType_u8_1094, get_1_WasmOpcode_373f,
+    get_1_WasmOpcode_9338, get_1_WasmOpcode_Float32_1094, get_1_WasmOpcode_Float32_Float32_1094, get_1_WasmOpcode_d378,
+    get_1_WasmOpcode_e792, get_1_a758, get_1_a8aa, get_1_ac2d, get_1_b5d4, get_1_b7c7, get_1_b959, get_1_be41,
+    get_1_bf57, get_1_c5f4, get_1_cdbe, get_1_d0df, get_1_d4ce, get_1_e5be, get_1_eecf, get_1_i32_i32_vector_u8,
+    get_1_i32_i32_vector_u8_1094, get_1_i32_i32_vector_u8_bool, get_1_i32_i32_vector_u8_bool_1094,
+    get_1_list_i32_list_i32, get_1_list_i32_list_i32_1094, get_1_set_i32_set_i32_1094, get_1_string_CopyableAny,
+    get_1_string_CopyableAny_1094, get_1_string_Flags_vector_u16_1094, get_1_string_Flags_vector_u8_1094,
+    get_1_string_string, get_1_string_string_1094, get_1_u8_ElementOfImplCorpusType,
+    get_1_u8_ElementOfImplCorpusType_1094, get_1_vector_i32_i32, get_1_vector_i32_i32_1094, get_2_12d7, get_2_12fc,
+    get_2_13a2, get_2_1c1b, get_2_2315, get_2_23cf, get_2_40f3, get_2_4a92, get_2_5215, get_2_5441, get_2_59c0,
+    get_2_5eec, get_2_6ef7, get_2_7706, get_2_9b30, get_2_ASTNode_0935, get_2_ASTNode_604a, get_2_CopyableAny_090c,
+    get_2_CopyableAny_15e4, get_2_CopyableAny_9e14, get_2_CopyableAny_ac78, get_2_WasmOpcode_1d74,
+    get_2_WasmOpcode_1dc9, get_2_WasmOpcode_5758, get_2_WasmOpcode_Float32_Float32_1094, get_2_WasmOpcode_d7eb,
+    get_2_a062, get_2_b45f, get_2_bccc, get_2_e4ae, get_2_e70c, get_2_ed19, get_2_i32_i32_vector_u8,
+    get_2_i32_i32_vector_u8_1094, get_2_i32_i32_vector_u8_bool, get_2_i32_i32_vector_u8_bool_1094,
+    get_2_string_Flags_vector_u16_1094, get_2_string_Flags_vector_u8_1094, get_3_210c, get_3_2e56, get_3_3783,
+    get_3_5322, get_3_7d1f, get_3_833b, get_3_91ac, get_3_9fae, get_3_CopyableAny_6bc6, get_3_CopyableAny_8169,
+    get_3_WasmOpcode_41f5, get_3_WasmOpcode_5159, get_3_WasmOpcode_65ee, get_3_WasmOpcode_a342, get_3_a426, get_3_a710,
+    get_3_abab, get_3_b580, get_3_db21, get_3_e479, get_3_e4e7, get_3_i32_i32_vector_u8_bool,
+    get_3_i32_i32_vector_u8_bool_1094, get_4_10ca, get_4_91b4, get_4_9804, get_4_WasmOpcode_265b,
+    get_4_WasmOpcode_801e, get_4_b96d, get_4_da6a, get_4_f445, get_5_2d55, get_5_529d, get_5_546b, get_5_7ff9,
+    get_5_WasmOpcode_60be, get_5_WasmOpcode_b63c, get_6_3902, get_6_5ce9, get_6_WasmOpcode_5668, get_6_WasmOpcode_cef8,
+    get_6_e58f, get_6_ebc7, get_7_24c7, get_7_2b99, get_7_6336, get_7_WasmOpcode_2695, get_7_WasmOpcode_59d8,
+    get_7_c1e6, get_8_42cc, get_8_9a93, get_8_WasmOpcode_1fe7, get_8_WasmOpcode_6c56, get_8_be3d, get_8_c038,
+    get_9_3520, get_9_WasmOpcode_757a, get_9_b322, tie, tie_0079, tie_03e0, tie_0631, tie_0df4, tie_0e86, tie_1404,
+    tie_2242, tie_2b79, tie_3d49, tie_4f34, tie_55a2, tie_5e37, tie_6642, tie_7121, tie_8879, tie_8923, tie_9278,
+    tie_92cf, tie_9b70, tie_b532, tie_b83f, tie_const_DriverActionKind_const_u8, tie_const_Simd128_const_Simd128,
+    tie_const_Simd128_dd8e, tie_const_Simd128_ec91, tie_const_ValType_const_bool, tie_const_WasmOpcode_3d28,
+    tie_const_WasmOpcode_74e4, tie_const_WasmOpcode_9731, tie_const_WasmOpcode_b9a9, tie_const_WasmOpcode_c005,
     tie_const_WasmOpcode_const_Float32, tie_const_WasmOpcode_faac, tie_const_set_i32_const_set_i32,
     tie_const_string_b166, tie_const_string_c335, tie_const_string_const_Value, tie_const_u8_const_EdgeKind,
     tie_const_u8_const_u8_const_bool, tie_const_vector_SubType_const_bool, tie_d4e0, tie_da66, tie_dcc8, tie_e74f,
@@ -184,15 +183,7 @@ use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{
 };
 use crate::third_party::abseil_cpp::absl::status::status::Status;
 use crate::third_party::abseil_cpp::absl::status::statusor::{
-    StatusOr_02d2, StatusOr_103a, StatusOr_14a7, StatusOr_2655, StatusOr_3fb6, StatusOr_4693, StatusOr_4dbb,
-    StatusOr_6a39, StatusOr_6dbf, StatusOr_6f44, StatusOr_6ff8, StatusOr_7747, StatusOr_84ae, StatusOr_8702,
-    StatusOr_array_i32_4, StatusOr_array_u8_16, StatusOr_bae4, StatusOr_cd92, StatusOr_d821, StatusOr_ddc9,
-    StatusOr_e147, StatusOr_e584, StatusOr_f579, StatusOr_tuple_CopyableAny_CopyableAny,
-    StatusOr_tuple_ElementOfImplCorpusType, StatusOr_tuple_ElementOfImplCorpusType_u8, StatusOr_tuple_i32,
-    StatusOr_tuple_i32_i32_vector_u8, StatusOr_tuple_i32_i32_vector_u8_bool, StatusOr_tuple_list_CopyableAny,
-    StatusOr_tuple_list_i32_list_i32, StatusOr_tuple_string, StatusOr_tuple_string_CopyableAny,
-    StatusOr_tuple_string_string, StatusOr_tuple_tuple_CopyableAny, StatusOr_tuple_u8_ElementOfImplCorpusType,
-    StatusOr_tuple_vector_i32_i32,
+    StatusOr, StatusOr_array_i32_4, StatusOr_array_u8_16, StatusOr_tuple_string, StatusOr_tuple_tuple_CopyableAny,
 };
 use crate::third_party::fuzztest::src::fuzztest::domain_core::{
     ArrayOf_16_InRangeImpl_u8_Lambda, ArrayOf_2_Domain_Simd128_Lambda, ArrayOf_3_Domain_Simd128_Lambda,
@@ -328,12 +319,13 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_im
     ArbitraryImpl, ArbitraryImpl_bool, ArbitraryImpl_f64, ArbitraryImpl_string,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    AssociativeContainerOfImpl_map_string_Value_0029, SequenceContainerOfImpl_6df2,
-    SequenceContainerOfImpl_vector_FieldType_ad7d, SequenceContainerOfImpl_vector_Module_Domain_Module,
-    SequenceContainerOfImpl_vector_Value_Domain_Value,
+    SequenceContainerOfImpl_6df2, SequenceContainerOfImpl_vector_FieldType_ad7d,
+    SequenceContainerOfImpl_vector_Module_Domain_Module, SequenceContainerOfImpl_vector_Value_Domain_Value,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
+    ElementOfImpl, ElementOfImplCorpusType,
+};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::{
     ASTNode, CheckASTCorpusStructure_Lambda, TupleDomain_100_Literal46_AsciiLetterNode_IsMutable_Lambda,
     TupleDomain_100_Literal46_AsciiLetterNode_Mutate_Lambda_432,
@@ -576,39 +568,40 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl:
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::serialization_helpers::{
     ParseWithDomainTuple_080f_Lambda, ParseWithDomainTuple_309b_Lambda, ParseWithDomainTuple_36ae_Lambda,
-    ParseWithDomainTuple_40b7_Lambda, ParseWithDomainTuple_4219_Lambda, ParseWithDomainTuple_4a73_Lambda,
-    ParseWithDomainTuple_6d3d_Lambda, ParseWithDomainTuple_73e0_Lambda, ParseWithDomainTuple_78c5_Lambda,
-    ParseWithDomainTuple_812e_Lambda, ParseWithDomainTuple_89a2_Lambda, ParseWithDomainTuple_8c7d_Lambda,
-    ParseWithDomainTuple_9a57_Lambda, ParseWithDomainTuple_9d5f_Lambda,
+    ParseWithDomainTuple_40b7_Lambda, ParseWithDomainTuple_41d1_Lambda, ParseWithDomainTuple_4219_Lambda,
+    ParseWithDomainTuple_4a73_Lambda, ParseWithDomainTuple_6d3d_Lambda, ParseWithDomainTuple_73e0_Lambda,
+    ParseWithDomainTuple_78c5_Lambda, ParseWithDomainTuple_812e_Lambda, ParseWithDomainTuple_89a2_Lambda,
+    ParseWithDomainTuple_8c7d_Lambda, ParseWithDomainTuple_9a57_Lambda, ParseWithDomainTuple_9d5f_Lambda,
     ParseWithDomainTuple_ArbitraryImpl_u8_2e74_Lambda, ParseWithDomainTuple_Domain_Simd128_27d4_Lambda,
     ParseWithDomainTuple_Domain_Simd128_4fab_Lambda, ParseWithDomainTuple_Domain_Simd128_Domain_Simd128_Lambda,
-    ParseWithDomainTuple_ElementOfImpl_ValueType_Lambda, ParseWithDomainTuple_InRangeImpl_i32_8f61_Lambda,
-    ParseWithDomainTuple_a4b2_Lambda, ParseWithDomainTuple_beac_Lambda, ParseWithDomainTuple_c5f8_Lambda,
-    ParseWithDomainTuple_db09_Lambda, ParseWithDomainTuple_dc82_Lambda, ParseWithDomainTuple_f58d_Lambda,
-    ParseWithDomainTuple_fac8_Lambda, ParseWithDomainTuple_ff14_Lambda, ParseWithDomainVariant_4330_Lambda,
-    ParseWithDomainVariant_4665_Lambda, ParseWithDomainVariant_91c5_Lambda,
-    ParseWithDomainVariant_Domain_Value_6730_Lambda, ParseWithDomainVariant_Domain_Value_eef8_Lambda,
-    ParseWithDomainVariant_InRangeImpl_i8_b8e5_Lambda, ParseWithDomainVariant_a200_Lambda,
-    ParseWithDomainVariant_b285_Lambda, ParseWithDomainVariant_b970_Lambda, ParseWithDomainVariant_c32d_Lambda,
-    ParseWithDomainVariant_c614_Lambda, ParseWithDomainVariant_c892_Lambda, ParseWithDomainVariant_dffd_Lambda,
-    ParseWithDomainVariant_f6e0_Lambda, SerializeWithDomainTuple_01ed_Lambda, SerializeWithDomainTuple_1a67_Lambda,
-    SerializeWithDomainTuple_2073_Lambda, SerializeWithDomainTuple_2e2e_Lambda, SerializeWithDomainTuple_2f7d_Lambda,
-    SerializeWithDomainTuple_3890_Lambda, SerializeWithDomainTuple_509d_Lambda, SerializeWithDomainTuple_5381_Lambda,
-    SerializeWithDomainTuple_59b7_Lambda, SerializeWithDomainTuple_5d71_Lambda, SerializeWithDomainTuple_7789_Lambda,
-    SerializeWithDomainTuple_7907_Lambda, SerializeWithDomainTuple_7e3b_Lambda, SerializeWithDomainTuple_7e8f_Lambda,
-    SerializeWithDomainTuple_82b3_Lambda, SerializeWithDomainTuple_869f_Lambda, SerializeWithDomainTuple_89cd_Lambda,
-    SerializeWithDomainTuple_ArbitraryImpl_u32_Lambda, SerializeWithDomainTuple_ArbitraryImpl_u8_3d09_Lambda,
-    SerializeWithDomainTuple_Domain_Simd128_2911_Lambda, SerializeWithDomainTuple_Domain_Simd128_92cc_Lambda,
-    SerializeWithDomainTuple_Domain_Simd128_Domain_Simd128_Lambda, SerializeWithDomainTuple_Domain_Value_Lambda,
-    SerializeWithDomainTuple_ElementOfImpl_ValueType_Lambda, SerializeWithDomainTuple_InRangeImpl_i32_70ab_Lambda,
-    SerializeWithDomainTuple_InRangeImpl_i32_Lambda, SerializeWithDomainTuple_InRangeImpl_i8_Lambda,
-    SerializeWithDomainTuple_MapImpl_fn_Domain_Value_Lambda, SerializeWithDomainTuple_a8a9_Lambda,
-    SerializeWithDomainTuple_b27d_Lambda, SerializeWithDomainTuple_bce0_Lambda, SerializeWithDomainTuple_d0e9_Lambda,
-    SerializeWithDomainTuple_de09_Lambda, SerializeWithDomainTuple_e203_Lambda, SerializeWithDomainTuple_ebed_Lambda,
-    SerializeWithDomainVariant_3f0b_Lambda, SerializeWithDomainVariant_857d_Lambda,
-    SerializeWithDomainVariant_903d_Lambda, SerializeWithDomainVariant_99d0_Lambda,
-    SerializeWithDomainVariant_9db2_Lambda, SerializeWithDomainVariant_9de9_Lambda,
-    SerializeWithDomainVariant_Domain_Value_3917_Lambda, SerializeWithDomainVariant_Domain_Value_8e85_Lambda,
+    ParseWithDomainTuple_InRangeImpl_i32_8f61_Lambda, ParseWithDomainTuple_a4b2_Lambda,
+    ParseWithDomainTuple_beac_Lambda, ParseWithDomainTuple_c5f8_Lambda, ParseWithDomainTuple_db09_Lambda,
+    ParseWithDomainTuple_dc82_Lambda, ParseWithDomainTuple_f58d_Lambda, ParseWithDomainTuple_fac8_Lambda,
+    ParseWithDomainTuple_ff14_Lambda, ParseWithDomainVariant_4330_Lambda, ParseWithDomainVariant_4665_Lambda,
+    ParseWithDomainVariant_91c5_Lambda, ParseWithDomainVariant_Domain_Value_6730_Lambda,
+    ParseWithDomainVariant_Domain_Value_eef8_Lambda, ParseWithDomainVariant_InRangeImpl_i8_b8e5_Lambda,
+    ParseWithDomainVariant_a200_Lambda, ParseWithDomainVariant_b285_Lambda, ParseWithDomainVariant_b970_Lambda,
+    ParseWithDomainVariant_c32d_Lambda, ParseWithDomainVariant_c614_Lambda, ParseWithDomainVariant_c892_Lambda,
+    ParseWithDomainVariant_dffd_Lambda, ParseWithDomainVariant_f6e0_Lambda, SerializeWithDomainTuple_01ed_Lambda,
+    SerializeWithDomainTuple_02fc_Lambda, SerializeWithDomainTuple_1a67_Lambda, SerializeWithDomainTuple_2073_Lambda,
+    SerializeWithDomainTuple_2e2e_Lambda, SerializeWithDomainTuple_2f7d_Lambda, SerializeWithDomainTuple_3890_Lambda,
+    SerializeWithDomainTuple_509d_Lambda, SerializeWithDomainTuple_5381_Lambda, SerializeWithDomainTuple_59b7_Lambda,
+    SerializeWithDomainTuple_5d71_Lambda, SerializeWithDomainTuple_7789_Lambda, SerializeWithDomainTuple_7907_Lambda,
+    SerializeWithDomainTuple_7e3b_Lambda, SerializeWithDomainTuple_7e8f_Lambda, SerializeWithDomainTuple_82b3_Lambda,
+    SerializeWithDomainTuple_869f_Lambda, SerializeWithDomainTuple_89cd_Lambda,
+    SerializeWithDomainTuple_ArbitraryImpl_string_Lambda, SerializeWithDomainTuple_ArbitraryImpl_u32_Lambda,
+    SerializeWithDomainTuple_ArbitraryImpl_u8_3d09_Lambda, SerializeWithDomainTuple_Domain_Simd128_2911_Lambda,
+    SerializeWithDomainTuple_Domain_Simd128_92cc_Lambda, SerializeWithDomainTuple_Domain_Simd128_Domain_Simd128_Lambda,
+    SerializeWithDomainTuple_Domain_Value_Lambda, SerializeWithDomainTuple_ElementOfImpl_ValueType_Lambda,
+    SerializeWithDomainTuple_InRangeImpl_i32_70ab_Lambda, SerializeWithDomainTuple_InRangeImpl_i32_Lambda,
+    SerializeWithDomainTuple_InRangeImpl_i8_Lambda, SerializeWithDomainTuple_MapImpl_fn_Domain_Value_Lambda,
+    SerializeWithDomainTuple_a8a9_Lambda, SerializeWithDomainTuple_b27d_Lambda, SerializeWithDomainTuple_bce0_Lambda,
+    SerializeWithDomainTuple_d0e9_Lambda, SerializeWithDomainTuple_de09_Lambda, SerializeWithDomainTuple_e203_Lambda,
+    SerializeWithDomainTuple_ebed_Lambda, SerializeWithDomainVariant_3f0b_Lambda,
+    SerializeWithDomainVariant_857d_Lambda, SerializeWithDomainVariant_903d_Lambda,
+    SerializeWithDomainVariant_99d0_Lambda, SerializeWithDomainVariant_9db2_Lambda,
+    SerializeWithDomainVariant_9de9_Lambda, SerializeWithDomainVariant_Domain_Value_3917_Lambda,
+    SerializeWithDomainVariant_Domain_Value_8e85_Lambda,
     SerializeWithDomainVariant_InRangeImpl_i8_ElementOfImpl_i8_Lambda, SerializeWithDomainVariant_b2eb_Lambda,
     SerializeWithDomainVariant_e524_Lambda, SerializeWithDomainVariant_e74e_Lambda,
     SerializeWithDomainVariant_e9c3_Lambda, SerializeWithDomainVariant_f266_Lambda,
@@ -638,6 +631,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::registration::{
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::serialization::{
     IRObject_ToCorpus_Lambda_311, IRObject_ToCorpus_array_i32_4_Lambda_311, IRObject_ToCorpus_array_u8_16_Lambda_311,
+    IRObject_ToCorpus_tuple_string_Lambda_311,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
     AggregatePrinter_0c9f_PrintFormattedAggregateValue_Lambda_347,
@@ -685,7 +679,6 @@ use crate::third_party::fuzztest::src::fuzztest::internal::type_support::{
     AutodetectAggregatePrinter_PrintUserValue_array_Simd128_4_Lambda_618,
     AutodetectAggregatePrinter_PrintUserValue_array_i32_4_Lambda_618,
     AutodetectAggregatePrinter_PrintUserValue_array_u8_16_Lambda_618,
-    AutodetectAggregatePrinter_PrintUserValue_pair_string_Value_Lambda_618,
     AutodetectAggregatePrinter_PrintUserValue_tuple_ModuleGraphSpec_Lambda_618,
     AutodetectAggregatePrinter_PrintUserValue_tuple_i32_Lambda_618,
     AutodetectAggregatePrinter_PrintUserValue_tuple_string_Lambda_618,
@@ -812,7 +805,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_3
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_5e000(
-    ret: *mut __Cr_tuple_39ed7<string>,
+    ret: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     f: AggregateOfImpl_tuple_string_0_4be0_GetValue_Lambda,
     p2: integer_sequence_usize_0,
 ) {
@@ -972,7 +965,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_3
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_ce907(
-    ret: *mut StatusOr_4693,
+    ret: *mut StatusOr<__Cr_tuple_39ed7<tuple_fff1>>,
     f: AggregateOfImpl_c116_InitWithTraversalCtx_Lambda,
     p2: integer_sequence_usize_0,
 ) {
@@ -981,7 +974,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_3
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_b875b(
-    ret: *mut StatusOr_d821,
+    ret: *mut StatusOr<__Cr_tuple_39ed7<list_c801>>,
     f: AggregateOfImpl_StructType_1_323a_InitWithTraversalCtx_Lambda,
     p2: integer_sequence_usize_0,
 ) {
@@ -990,7 +983,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_3
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_9140e(
-    ret: *mut StatusOr_6a39,
+    ret: *mut StatusOr<__Cr_tuple_39ed7<list_24c3>>,
     f: AggregateOfImpl_Module_1_7774_InitWithTraversalCtx_Lambda,
     p2: integer_sequence_usize_0,
 ) {
@@ -999,7 +992,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_3
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_6d6a3(
-    ret: *mut StatusOr_tuple_i32,
+    ret: *mut StatusOr<__Cr_tuple_39ed7<i32>>,
     f: AggregateOfImpl_tuple_i32_0_InRangeImpl_i32_InitWithTraversalCtx_Lambda,
     p2: integer_sequence_usize_0,
 ) {
@@ -1008,7 +1001,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_3
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_dd9b0(
-    ret: *mut StatusOr_14a7,
+    ret: *mut StatusOr<__Cr_tuple_39ed7<tuple_f893>>,
     f: AggregateOfImpl_ArrayType_1_e6c3_InitWithTraversalCtx_Lambda,
     p2: integer_sequence_usize_0,
 ) {
@@ -1017,7 +1010,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_3
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_2127f(
-    ret: *mut StatusOr_tuple_list_CopyableAny,
+    ret: *mut StatusOr<__Cr_tuple_39ed7<list_CopyableAny>>,
     f: AggregateOfImpl_0512_InitWithTraversalCtx_Lambda,
     p2: integer_sequence_usize_0,
 ) {
@@ -1026,7 +1019,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_3
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_609ab(
-    ret: *mut StatusOr_tuple_ElementOfImplCorpusType,
+    ret: *mut StatusOr<__Cr_tuple_39ed7<usize>>,
     f: AggregateOfImpl_NumType_1_7ad2_InitWithTraversalCtx_Lambda,
     p2: integer_sequence_usize_0,
 ) {
@@ -2321,7 +2314,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_3
 pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_33db2(
     f: MapImpl_Lambda_1679_GetValue_Lambda,
     p2: integer_sequence_usize_0,
-) -> Flags<i32, i32> {
+) -> Flags<i32> {
     MapImpl_Lambda_1679_GetValue_Lambda::internal_call_integral_constant_usize_0_integral_constant_usize_0_const_72_820e2(&raw const f, integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData })
 }
 
@@ -2412,7 +2405,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_3
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_3f905(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     f: MapImpl_fn_Domain_Value_GetValue_Lambda,
     p2: integer_sequence_usize_0,
 ) {
@@ -2611,19 +2604,10 @@ pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_3
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_fe4a1(
-    f: internal_SerializeWithDomainTuple_Lambda_104_907bb<
-        AssociativeContainerOfImpl_map_string_Value_0029,
-        list_tuple_string_CopyableAny,
-    >,
+    f: SerializeWithDomainTuple_02fc_Lambda,
     p2: integer_sequence_usize_0,
 ) {
-    internal_SerializeWithDomainTuple_Lambda_104_907bb::<
-        AssociativeContainerOfImpl_map_string_Value_0029,
-        list_tuple_string_CopyableAny,
-    >::internal_call_integral_constant_usize_0_integral_constant_usize_0_const_104_1ba2f(
-        &raw const f,
-        integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData },
-    );
+    SerializeWithDomainTuple_02fc_Lambda::internal_call_integral_constant_usize_0_integral_constant_usize_0_const_104_1ba2f(&raw const f, integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData });
 }
 
 #[inline]
@@ -2645,10 +2629,10 @@ pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_3
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_7fef9(
-    f: internal_SerializeWithDomainTuple_Lambda_104_907bb<ArbitraryImpl_string, string>,
+    f: SerializeWithDomainTuple_ArbitraryImpl_string_Lambda,
     p2: integer_sequence_usize_0,
 ) {
-    internal_SerializeWithDomainTuple_Lambda_104_907bb::<ArbitraryImpl_string, string>::internal_call_integral_constant_usize_0_integral_constant_usize_0_const_104_9340b(&raw const f, integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData });
+    SerializeWithDomainTuple_ArbitraryImpl_string_Lambda::internal_call_integral_constant_usize_0_integral_constant_usize_0_const_104_9340b(&raw const f, integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData });
 }
 
 #[inline]
@@ -2815,10 +2799,10 @@ pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_3
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_3d0a9(
-    f: ParseWithDomainTuple_ElementOfImpl_ValueType_Lambda,
+    f: internal_ParseWithDomainTuple_Lambda_117_bcab7<ElementOfImpl<ValueType>>,
     p2: integer_sequence_usize_0,
 ) -> optional_tuple_ElementOfImplCorpusType {
-    ParseWithDomainTuple_ElementOfImpl_ValueType_Lambda::internal_call_integral_constant_usize_0_integral_constant_usize_0_const_117_bad8a(&raw const f, integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData })
+    internal_ParseWithDomainTuple_Lambda_117_bcab7::<ElementOfImpl<ValueType>>::internal_call_integral_constant_usize_0_integral_constant_usize_0_const_117_bad8a(&raw const f, integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData })
 }
 
 #[inline]
@@ -2848,10 +2832,14 @@ pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_3
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_e716d(
     ret: *mut optional_720b,
-    f: internal_ParseWithDomainTuple_Lambda_117_bcab7<AssociativeContainerOfImpl_map_string_Value_0029>,
+    f: ParseWithDomainTuple_41d1_Lambda,
     p2: integer_sequence_usize_0,
 ) {
-    internal_ParseWithDomainTuple_Lambda_117_bcab7::<AssociativeContainerOfImpl_map_string_Value_0029>::internal_call_integral_constant_usize_0_integral_constant_usize_0_const_117_e3103(ret, &raw const f, integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData });
+    ParseWithDomainTuple_41d1_Lambda::internal_call_integral_constant_usize_0_integral_constant_usize_0_const_117_e3103(
+        ret,
+        &raw const f,
+        integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData },
+    );
 }
 
 #[inline]
@@ -3008,11 +2996,11 @@ pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_3
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_8a6e7(
-    ret: *mut tuple_optional_string,
-    f: IRObject_ToCorpus_Lambda_311<__Cr_tuple_39ed7<string>>,
+    ret: *mut __Cr_tuple_39ed7<optional_string>,
+    f: IRObject_ToCorpus_tuple_string_Lambda_311,
     p2: integer_sequence_usize_0,
 ) {
-    IRObject_ToCorpus_Lambda_311::<__Cr_tuple_39ed7<string>>::no_adl_call_integral_constant_usize_0_integral_constant_usize_0_const_311_aad63(ret, &raw const f, integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData });
+    IRObject_ToCorpus_tuple_string_Lambda_311::no_adl_call_integral_constant_usize_0_integral_constant_usize_0_const_311_aad63(ret, &raw const f, integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData });
 }
 
 #[inline]
@@ -3123,7 +3111,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_3
 pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_5982f(
     f: MappedPrinter_Lambda_116f_PrintCorpusValue_tuple_variant_Flag_Flag_Lambda_507,
     p2: integer_sequence_usize_0,
-) -> Flags<i32, i32> {
+) -> Flags<i32> {
     MappedPrinter_Lambda_116f_PrintCorpusValue_tuple_variant_Flag_Flag_Lambda_507::internal_call_integral_constant_usize_0_integral_constant_usize_0_const_507_f43ad(&raw const f, integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData })
 }
 
@@ -3214,7 +3202,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_3
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_acb84(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     f: MappedPrinter_fn_Domain_Value_PrintCorpusValue_tuple_CopyableAny_Lambda_507,
     p2: integer_sequence_usize_0,
 ) {
@@ -3597,7 +3585,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_4652c(
-    ret: *mut pair<string, Value>,
+    ret: *mut pair_const_string_Value,
     f: AggregateOfImpl_22b7_GetValue_Lambda,
     p2: __Cr_integer_sequence_9525d<usize>,
 ) {
@@ -3651,7 +3639,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0
 pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_c6739(
     f: AggregateOfImpl_EdgeSpec_1_4dbe_FromValue_Lambda,
     p2: __Cr_integer_sequence_9525d<usize>,
-) -> optional_tuple_u8_ElementOfImplCorpusType {
+) -> __Cr_optional_695cf<tuple_u8_ElementOfImplCorpusType, __optional_move_base_a7a2> {
     AggregateOfImpl_EdgeSpec_1_4dbe_FromValue_Lambda::call_77ac(
         &raw const f,
         integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData },
@@ -3731,7 +3719,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_ea6ff(
-    ret: *mut optional_tuple_CopyableAny_CopyableAny,
+    ret: *mut __Cr_optional_695cf<tuple_CopyableAny_CopyableAny, __optional_move_base_tuple_CopyableAny_CopyableAny_0>,
     f: AggregateOfImpl_array_Simd128_2_fa4c_FromValue_Lambda,
     p2: __Cr_integer_sequence_9525d<usize>,
 ) {
@@ -3877,7 +3865,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_1fa5d(
-    ret: *mut StatusOr_ddc9,
+    ret: *mut StatusOr<tuple_7018>,
     f: AggregateOfImpl_RecursionGroup_1_5817_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_9525d<usize>,
 ) {
@@ -3891,7 +3879,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_0c706(
-    ret: *mut StatusOr_tuple_vector_i32_i32,
+    ret: *mut StatusOr<tuple_vector_i32_i32>,
     f: AggregateOfImpl_85b5_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_9525d<usize>,
 ) {
@@ -3905,7 +3893,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_c3188(
-    ret: *mut StatusOr_tuple_string_string,
+    ret: *mut StatusOr<tuple_string_string>,
     f: AggregateOfImpl_ef16_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_9525d<usize>,
 ) {
@@ -3919,7 +3907,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_a035e(
-    ret: *mut StatusOr_tuple_CopyableAny_CopyableAny,
+    ret: *mut StatusOr<tuple_CopyableAny_CopyableAny>,
     f: AggregateOfImpl_array_Simd128_2_fa4c_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_9525d<usize>,
 ) {
@@ -3933,7 +3921,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_8473e(
-    ret: *mut StatusOr_tuple_string_CopyableAny,
+    ret: *mut StatusOr<tuple_string_CopyableAny>,
     f: AggregateOfImpl_22b7_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_9525d<usize>,
 ) {
@@ -3947,7 +3935,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_772c5(
-    ret: *mut StatusOr_f579,
+    ret: *mut StatusOr<tuple_4b37>,
     f: AggregateOfImpl_FunctionType_1_8b68_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_9525d<usize>,
 ) {
@@ -3961,7 +3949,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_e6e23(
-    ret: *mut StatusOr_tuple_ElementOfImplCorpusType_u8,
+    ret: *mut StatusOr<tuple_ElementOfImplCorpusType_u8>,
     f: AggregateOfImpl_DriverActionSpec_3f17_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_9525d<usize>,
 ) {
@@ -3975,7 +3963,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_96fc1(
-    ret: *mut StatusOr_103a,
+    ret: *mut StatusOr<tuple_1705>,
     f: AggregateOfImpl_501d_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_9525d<usize>,
 ) {
@@ -3989,7 +3977,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_89154(
-    ret: *mut StatusOr_tuple_list_i32_list_i32,
+    ret: *mut StatusOr<tuple_list_i32_list_i32>,
     f: AggregateOfImpl_0700_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_9525d<usize>,
 ) {
@@ -4003,7 +3991,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_8c86d(
-    ret: *mut StatusOr_tuple_u8_ElementOfImplCorpusType,
+    ret: *mut StatusOr<tuple_u8_ElementOfImplCorpusType>,
     f: AggregateOfImpl_EdgeSpec_1_4dbe_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_9525d<usize>,
 ) {
@@ -4017,7 +4005,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_2cba5(
-    ret: *mut StatusOr_02d2,
+    ret: *mut StatusOr<tuple_f893>,
     f: AggregateOfImpl_FieldType_1_661c_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_9525d<usize>,
 ) {
@@ -6679,7 +6667,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0
 pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_1322b(
     f: ParseWithDomainTuple_ArbitraryImpl_u8_2e74_Lambda,
     p2: __Cr_integer_sequence_9525d<usize>,
-) -> optional_tuple_u8_ElementOfImplCorpusType {
+) -> __Cr_optional_695cf<tuple_u8_ElementOfImplCorpusType, __optional_move_base_a7a2> {
     ParseWithDomainTuple_ArbitraryImpl_u8_2e74_Lambda::call_4321(
         &raw const f,
         integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData },
@@ -6759,7 +6747,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_fbf37(
-    ret: *mut optional_tuple_CopyableAny_CopyableAny,
+    ret: *mut __Cr_optional_695cf<tuple_CopyableAny_CopyableAny, __optional_move_base_tuple_CopyableAny_CopyableAny_0>,
     f: ParseWithDomainTuple_Domain_Simd128_Domain_Simd128_Lambda,
     p2: __Cr_integer_sequence_9525d<usize>,
 ) {
@@ -7202,7 +7190,9 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0
 pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_2a333(
     f: Switch_Lambda<2, ParseWithDomainVariant_dffd_Lambda>,
     p2: __Cr_integer_sequence_9525d<usize>,
-) -> *const Option<unsafe fn(*mut ParseWithDomainVariant_dffd_Lambda) -> optional_a58a> {
+) -> *const Option<
+    unsafe fn(*mut ParseWithDomainVariant_dffd_Lambda) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_i32>,
+> {
     Switch_Lambda::<2, ParseWithDomainVariant_dffd_Lambda>::call_c5a5(
         &raw const f,
         integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData },
@@ -7304,11 +7294,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0
 pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_769c6(
     f: Switch_Lambda<2, OneOfImpl_2538_Init_Lambda>,
     p2: __Cr_integer_sequence_9525d<usize>,
-) -> *const Option<
-    unsafe fn(
-        *mut OneOfImpl_2538_Init_Lambda,
-    ) -> __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
-> {
+) -> *const Option<unsafe fn(*mut OneOfImpl_2538_Init_Lambda) -> variant_ElementOfImplCorpusType_i32> {
     Switch_Lambda::<2, OneOfImpl_2538_Init_Lambda>::call_c7a4(
         &raw const f,
         integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData },
@@ -8140,14 +8126,10 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_4959a(
-    f: AutodetectAggregatePrinter_PrintUserValue_pair_string_Value_Lambda_618,
+    f: AutodetectAggregatePrinter_PrintUserValue_Lambda_618<pair_const_string_Value, tuple_string_ref_Value_ref>,
     p2: __Cr_integer_sequence_9525d<usize>,
 ) {
-    AutodetectAggregatePrinter_PrintUserValue_pair_string_Value_Lambda_618::call_7326(
-        &raw const f,
-        integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData },
-        integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData },
-    );
+    AutodetectAggregatePrinter_PrintUserValue_Lambda_618::<pair_const_string_Value, tuple_string_ref_Value_ref>::call_7326(&raw const f, integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData }, integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData });
 }
 
 #[inline]
@@ -8563,7 +8545,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_2_Lambda_Lambda_integer_sequence_usize
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_2_Lambda_Lambda_integer_sequence_usize_0_1_2_39_d33b6(
-    ret: *mut StatusOr_e147,
+    ret: *mut StatusOr<tuple_b38f>,
     f: AggregateOfImpl_fdc7_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_b668b<usize>,
 ) {
@@ -8578,7 +8560,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_2_Lambda_Lambda_integer_sequence_usize
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_2_Lambda_Lambda_integer_sequence_usize_0_1_2_39_dc151(
-    ret: *mut StatusOr_7747,
+    ret: *mut StatusOr<tuple_fff1>,
     f: AggregateOfImpl_ModuleGraphSpec_b23a_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_b668b<usize>,
 ) {
@@ -8593,7 +8575,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_2_Lambda_Lambda_integer_sequence_usize
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_2_Lambda_Lambda_integer_sequence_usize_0_1_2_39_177d6(
-    ret: *mut StatusOr_84ae,
+    ret: *mut StatusOr<tuple_ASTNode_CopyableAny_CopyableAny>,
     f: AggregateOfImpl_fd18_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_b668b<usize>,
 ) {
@@ -8608,7 +8590,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_2_Lambda_Lambda_integer_sequence_usize
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_2_Lambda_Lambda_integer_sequence_usize_0_1_2_39_51e0a(
-    ret: *mut StatusOr_84ae,
+    ret: *mut StatusOr<tuple_ASTNode_CopyableAny_CopyableAny>,
     f: AggregateOfImpl_6a30_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_b668b<usize>,
 ) {
@@ -8623,7 +8605,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_2_Lambda_Lambda_integer_sequence_usize
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_2_Lambda_Lambda_integer_sequence_usize_0_1_2_39_91b39(
-    ret: *mut StatusOr_6f44,
+    ret: *mut StatusOr<tuple_225c>,
     f: AggregateOfImpl_ThenExportSpec_1_e32b_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_b668b<usize>,
 ) {
@@ -8638,7 +8620,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_2_Lambda_Lambda_integer_sequence_usize
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_2_Lambda_Lambda_integer_sequence_usize_0_1_2_39_a9f1b(
-    ret: *mut StatusOr_4dbb,
+    ret: *mut StatusOr<tuple_CopyableAny_aefe>,
     f: AggregateOfImpl_array_Simd128_3_fe02_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_b668b<usize>,
 ) {
@@ -8653,7 +8635,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_2_Lambda_Lambda_integer_sequence_usize
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_2_Lambda_Lambda_integer_sequence_usize_0_1_2_39_cd53f(
-    ret: *mut StatusOr_tuple_i32_i32_vector_u8,
+    ret: *mut StatusOr<tuple_i32_i32_vector_u8>,
     f: AggregateOfImpl_daa3_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_b668b<usize>,
 ) {
@@ -11035,7 +11017,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_2_3_Lambda_Lambda_integer_sequence_usi
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_2_3_Lambda_Lambda_integer_sequence_usize_0_1_2_3_39_cca0d(
-    ret: *mut StatusOr_tuple_i32_i32_vector_u8_bool,
+    ret: *mut StatusOr<tuple_i32_i32_vector_u8_bool>,
     f: AggregateOfImpl_a415_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_6d1a1<usize>,
 ) {
@@ -11051,7 +11033,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_2_3_Lambda_Lambda_integer_sequence_usi
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_2_3_Lambda_Lambda_integer_sequence_usize_0_1_2_3_39_49c4a(
-    ret: *mut StatusOr_e584,
+    ret: *mut StatusOr<tuple_292b>,
     f: AggregateOfImpl_a0e1_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_6d1a1<usize>,
 ) {
@@ -11083,7 +11065,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_2_3_Lambda_Lambda_integer_sequence_usi
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_2_3_Lambda_Lambda_integer_sequence_usize_0_1_2_3_39_e1d6c(
-    ret: *mut StatusOr_cd92,
+    ret: *mut StatusOr<tuple_59c5>,
     f: AggregateOfImpl_StmtSpec_1_041e_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_6d1a1<usize>,
 ) {
@@ -11099,7 +11081,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_2_3_Lambda_Lambda_integer_sequence_usi
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_2_3_Lambda_Lambda_integer_sequence_usize_0_1_2_3_39_e23c6(
-    ret: *mut StatusOr_3fb6,
+    ret: *mut StatusOr<tuple_c20e>,
     f: AggregateOfImpl_860a_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_6d1a1<usize>,
 ) {
@@ -11115,7 +11097,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_2_3_Lambda_Lambda_integer_sequence_usi
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_2_3_Lambda_Lambda_integer_sequence_usize_0_1_2_3_39_c87d8(
-    ret: *mut StatusOr_6dbf,
+    ret: *mut StatusOr<tuple_8356>,
     f: AggregateOfImpl_0eec_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_6d1a1<usize>,
 ) {
@@ -11131,7 +11113,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_2_3_Lambda_Lambda_integer_sequence_usi
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_2_3_Lambda_Lambda_integer_sequence_usize_0_1_2_3_39_29bb0(
-    ret: *mut StatusOr_2655,
+    ret: *mut StatusOr<tuple_CopyableAny_7dda>,
     f: AggregateOfImpl_array_Simd128_4_f915_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_6d1a1<usize>,
 ) {
@@ -13010,7 +12992,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_2_3_4_Lambda_Lambda_integer_sequence_u
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_2_3_4_Lambda_Lambda_integer_sequence_usize_0_1_2_3_4_39_f413c(
-    ret: *mut StatusOr_bae4,
+    ret: *mut StatusOr<tuple_5bd2>,
     f: AggregateOfImpl_SourceModuleSpec_d111_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_092f5<usize>,
 ) {
@@ -13484,7 +13466,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_2_3_4_5_6_7_8_Lambda_Lambda_integer_se
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_2_3_4_5_6_7_8_Lambda_Lambda_integer_sequence_usize_0_1_2_3_4_5_6_7_8_71c0c(
-    ret: *mut StatusOr_6ff8,
+    ret: *mut StatusOr<tuple_5abf>,
     f: AggregateOfImpl_0be6_InitWithTraversalCtx_Lambda,
     p2: __Cr_integer_sequence_70f9b<usize>,
 ) {
@@ -13711,7 +13693,7 @@ pub unsafe fn internal_ApplyIndexImpl_0_1_2_3_4_5_6_7_8_9_10_11_Lambda_Lambda_in
 
 #[inline]
 pub unsafe fn internal_ApplyIndexImpl_0_1_2_3_4_5_6_7_8_9_10_11_Lambda_Lambda_integer_sequence_usize_0_1_2_3_4_5_6_7_8_25f94(
-    ret: *mut StatusOr_8702,
+    ret: *mut StatusOr<tuple_8723>,
     f: AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda,
     p2: integer_sequence_usize_0_1_2_3_4_5_6_7_8_9_10_11,
 ) {
@@ -14271,7 +14253,7 @@ pub unsafe fn internal_ApplyIndex_12_Lambda_Lambda_54_e099c(f: AggregateOfImpl_a
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_12_Lambda_Lambda_54_7a1b4(
-    ret: *mut StatusOr_8702,
+    ret: *mut StatusOr<tuple_8723>,
     f: AggregateOfImpl_aa58_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_2_3_4_5_6_7_8_9_10_11_Lambda_Lambda_integer_sequence_usize_0_1_2_3_4_5_6_7_8_25f94(
@@ -14522,7 +14504,7 @@ pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_6e2d5(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_3cfd7(
-    ret: *mut __Cr_tuple_39ed7<string>,
+    ret: *mut __Cr_tuple_39ed7<basic_string<i8>>,
     f: AggregateOfImpl_tuple_string_0_4be0_GetValue_Lambda,
 ) {
     internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_5e000(
@@ -14718,7 +14700,7 @@ pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_fc4fd(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_f30b3(
-    ret: *mut StatusOr_4693,
+    ret: *mut StatusOr<__Cr_tuple_39ed7<tuple_fff1>>,
     f: AggregateOfImpl_c116_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_ce907(
@@ -14730,7 +14712,7 @@ pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_f30b3(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_bfcb0(
-    ret: *mut StatusOr_d821,
+    ret: *mut StatusOr<__Cr_tuple_39ed7<list_c801>>,
     f: AggregateOfImpl_StructType_1_323a_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_b875b(
@@ -14742,7 +14724,7 @@ pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_bfcb0(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_8860a(
-    ret: *mut StatusOr_6a39,
+    ret: *mut StatusOr<__Cr_tuple_39ed7<list_24c3>>,
     f: AggregateOfImpl_Module_1_7774_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_9140e(
@@ -14754,7 +14736,7 @@ pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_8860a(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_a9773(
-    ret: *mut StatusOr_tuple_i32,
+    ret: *mut StatusOr<__Cr_tuple_39ed7<i32>>,
     f: AggregateOfImpl_tuple_i32_0_InRangeImpl_i32_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_6d6a3(
@@ -14766,7 +14748,7 @@ pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_a9773(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_e5e18(
-    ret: *mut StatusOr_14a7,
+    ret: *mut StatusOr<__Cr_tuple_39ed7<tuple_f893>>,
     f: AggregateOfImpl_ArrayType_1_e6c3_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_dd9b0(
@@ -14778,7 +14760,7 @@ pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_e5e18(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_5e562(
-    ret: *mut StatusOr_tuple_list_CopyableAny,
+    ret: *mut StatusOr<__Cr_tuple_39ed7<list_CopyableAny>>,
     f: AggregateOfImpl_0512_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_2127f(
@@ -14790,7 +14772,7 @@ pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_5e562(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_d0fa6(
-    ret: *mut StatusOr_tuple_ElementOfImplCorpusType,
+    ret: *mut StatusOr<__Cr_tuple_39ed7<usize>>,
     f: AggregateOfImpl_NumType_1_7ad2_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_609ab(
@@ -16230,7 +16212,7 @@ pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_1b56d(
 }
 
 #[inline]
-pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_245aa(f: MapImpl_Lambda_1679_GetValue_Lambda) -> Flags<i32, i32> {
+pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_245aa(f: MapImpl_Lambda_1679_GetValue_Lambda) -> Flags<i32> {
     internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_33db2(f, integer_sequence_usize_0 { _empty: 0 })
 }
 
@@ -16312,7 +16294,7 @@ pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_c700f(ret: *mut Value, f: M
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_a45cd(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     f: MapImpl_fn_Domain_Value_GetValue_Lambda,
 ) {
     internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_3f905(
@@ -16509,12 +16491,7 @@ pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_2ecb1(
 }
 
 #[inline]
-pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_74fcf(
-    f: internal_SerializeWithDomainTuple_Lambda_104_907bb<
-        AssociativeContainerOfImpl_map_string_Value_0029,
-        list_tuple_string_CopyableAny,
-    >,
-) {
+pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_74fcf(f: SerializeWithDomainTuple_02fc_Lambda) {
     internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_fe4a1(
         f,
         integer_sequence_usize_0 { _empty: 0 },
@@ -16535,9 +16512,7 @@ pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_0a901(
 }
 
 #[inline]
-pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_3b745(
-    f: internal_SerializeWithDomainTuple_Lambda_104_907bb<ArbitraryImpl_string, string>,
-) {
+pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_3b745(f: SerializeWithDomainTuple_ArbitraryImpl_string_Lambda) {
     internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_7fef9(
         f,
         integer_sequence_usize_0 { _empty: 0 },
@@ -16700,7 +16675,7 @@ pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_8b0ea(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_b5ab7(
-    f: ParseWithDomainTuple_ElementOfImpl_ValueType_Lambda,
+    f: internal_ParseWithDomainTuple_Lambda_117_bcab7<ElementOfImpl<ValueType>>,
 ) -> optional_tuple_ElementOfImplCorpusType {
     internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_3d0a9(f, integer_sequence_usize_0 { _empty: 0 })
 }
@@ -16729,7 +16704,7 @@ pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_eaff2(
 #[inline]
 pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_d9985(
     ret: *mut optional_720b,
-    f: internal_ParseWithDomainTuple_Lambda_117_bcab7<AssociativeContainerOfImpl_map_string_Value_0029>,
+    f: ParseWithDomainTuple_41d1_Lambda,
 ) {
     internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_e716d(
         ret,
@@ -16906,8 +16881,8 @@ pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_4ff9b(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_3a0f8(
-    ret: *mut tuple_optional_string,
-    f: IRObject_ToCorpus_Lambda_311<__Cr_tuple_39ed7<string>>,
+    ret: *mut __Cr_tuple_39ed7<optional_string>,
+    f: IRObject_ToCorpus_tuple_string_Lambda_311,
 ) {
     internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_8a6e7(
         ret,
@@ -17037,7 +17012,7 @@ pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_19dae(
 #[inline]
 pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_52feb(
     f: MappedPrinter_Lambda_116f_PrintCorpusValue_tuple_variant_Flag_Flag_Lambda_507,
-) -> Flags<i32, i32> {
+) -> Flags<i32> {
     internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_5982f(f, integer_sequence_usize_0 { _empty: 0 })
 }
 
@@ -17138,7 +17113,7 @@ pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_4f8ef(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_1_Lambda_Lambda_54_ba1de(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     f: MappedPrinter_fn_Domain_Value_PrintCorpusValue_tuple_CopyableAny_Lambda_507,
 ) {
     internal_ApplyIndexImpl_0_Lambda_Lambda_integer_sequence_usize_0_39_acb84(
@@ -17498,7 +17473,7 @@ pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_6a81e(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_99136(
-    ret: *mut pair<string, Value>,
+    ret: *mut pair_const_string_Value,
     f: AggregateOfImpl_22b7_GetValue_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_4652c(
@@ -17543,7 +17518,7 @@ pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_5226a(
 #[inline]
 pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_bd430(
     f: AggregateOfImpl_EdgeSpec_1_4dbe_FromValue_Lambda,
-) -> optional_tuple_u8_ElementOfImplCorpusType {
+) -> __Cr_optional_695cf<tuple_u8_ElementOfImplCorpusType, __optional_move_base_a7a2> {
     internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_c6739(
         f,
         __Cr_integer_sequence_9525d::<usize> { _empty: 0, _of: std::marker::PhantomData },
@@ -17612,7 +17587,7 @@ pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_9c5e1(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_b43db(
-    ret: *mut optional_tuple_CopyableAny_CopyableAny,
+    ret: *mut __Cr_optional_695cf<tuple_CopyableAny_CopyableAny, __optional_move_base_tuple_CopyableAny_CopyableAny_0>,
     f: AggregateOfImpl_array_Simd128_2_fa4c_FromValue_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_ea6ff(
@@ -17724,7 +17699,7 @@ pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_2c58b(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_83c8f(
-    ret: *mut StatusOr_ddc9,
+    ret: *mut StatusOr<tuple_7018>,
     f: AggregateOfImpl_RecursionGroup_1_5817_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_1fa5d(
@@ -17736,7 +17711,7 @@ pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_83c8f(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_1ed9d(
-    ret: *mut StatusOr_tuple_vector_i32_i32,
+    ret: *mut StatusOr<tuple_vector_i32_i32>,
     f: AggregateOfImpl_85b5_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_0c706(
@@ -17748,7 +17723,7 @@ pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_1ed9d(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_9ec8c(
-    ret: *mut StatusOr_tuple_string_string,
+    ret: *mut StatusOr<tuple_string_string>,
     f: AggregateOfImpl_ef16_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_c3188(
@@ -17760,7 +17735,7 @@ pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_9ec8c(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_91987(
-    ret: *mut StatusOr_tuple_CopyableAny_CopyableAny,
+    ret: *mut StatusOr<tuple_CopyableAny_CopyableAny>,
     f: AggregateOfImpl_array_Simd128_2_fa4c_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_a035e(
@@ -17772,7 +17747,7 @@ pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_91987(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_114cf(
-    ret: *mut StatusOr_tuple_string_CopyableAny,
+    ret: *mut StatusOr<tuple_string_CopyableAny>,
     f: AggregateOfImpl_22b7_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_8473e(
@@ -17784,7 +17759,7 @@ pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_114cf(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_456b2(
-    ret: *mut StatusOr_f579,
+    ret: *mut StatusOr<tuple_4b37>,
     f: AggregateOfImpl_FunctionType_1_8b68_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_772c5(
@@ -17796,7 +17771,7 @@ pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_456b2(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_92822(
-    ret: *mut StatusOr_tuple_ElementOfImplCorpusType_u8,
+    ret: *mut StatusOr<tuple_ElementOfImplCorpusType_u8>,
     f: AggregateOfImpl_DriverActionSpec_3f17_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_e6e23(
@@ -17808,7 +17783,7 @@ pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_92822(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_af095(
-    ret: *mut StatusOr_103a,
+    ret: *mut StatusOr<tuple_1705>,
     f: AggregateOfImpl_501d_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_96fc1(
@@ -17820,7 +17795,7 @@ pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_af095(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_c10a2(
-    ret: *mut StatusOr_tuple_list_i32_list_i32,
+    ret: *mut StatusOr<tuple_list_i32_list_i32>,
     f: AggregateOfImpl_0700_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_89154(
@@ -17832,7 +17807,7 @@ pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_c10a2(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_14ce5(
-    ret: *mut StatusOr_tuple_u8_ElementOfImplCorpusType,
+    ret: *mut StatusOr<tuple_u8_ElementOfImplCorpusType>,
     f: AggregateOfImpl_EdgeSpec_1_4dbe_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_8c86d(
@@ -17844,7 +17819,7 @@ pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_14ce5(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_2f096(
-    ret: *mut StatusOr_02d2,
+    ret: *mut StatusOr<tuple_f893>,
     f: AggregateOfImpl_FieldType_1_661c_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_2cba5(
@@ -19951,7 +19926,7 @@ pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_2c676(
 #[inline]
 pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_584ea(
     f: ParseWithDomainTuple_ArbitraryImpl_u8_2e74_Lambda,
-) -> optional_tuple_u8_ElementOfImplCorpusType {
+) -> __Cr_optional_695cf<tuple_u8_ElementOfImplCorpusType, __optional_move_base_a7a2> {
     internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_1322b(
         f,
         __Cr_integer_sequence_9525d::<usize> { _empty: 0, _of: std::marker::PhantomData },
@@ -20020,7 +19995,7 @@ pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_d8c95(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_d232e(
-    ret: *mut optional_tuple_CopyableAny_CopyableAny,
+    ret: *mut __Cr_optional_695cf<tuple_CopyableAny_CopyableAny, __optional_move_base_tuple_CopyableAny_CopyableAny_0>,
     f: ParseWithDomainTuple_Domain_Simd128_Domain_Simd128_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_fbf37(
@@ -20374,7 +20349,9 @@ pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_31d3e(
 #[inline]
 pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_9ae25(
     f: Switch_Lambda<2, ParseWithDomainVariant_dffd_Lambda>,
-) -> *const Option<unsafe fn(*mut ParseWithDomainVariant_dffd_Lambda) -> optional_a58a> {
+) -> *const Option<
+    unsafe fn(*mut ParseWithDomainVariant_dffd_Lambda) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_i32>,
+> {
     internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_2a333(
         f,
         __Cr_integer_sequence_9525d::<usize> { _empty: 0, _of: std::marker::PhantomData },
@@ -20460,11 +20437,7 @@ pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_7e78c(
 #[inline]
 pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_8d5bb(
     f: Switch_Lambda<2, OneOfImpl_2538_Init_Lambda>,
-) -> *const Option<
-    unsafe fn(
-        *mut OneOfImpl_2538_Init_Lambda,
-    ) -> __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
-> {
+) -> *const Option<unsafe fn(*mut OneOfImpl_2538_Init_Lambda) -> variant_ElementOfImplCorpusType_i32> {
     internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_769c6(
         f,
         __Cr_integer_sequence_9525d::<usize> { _empty: 0, _of: std::marker::PhantomData },
@@ -21169,7 +21142,7 @@ pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_235c1(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_2_Lambda_Lambda_54_f4c3e(
-    f: AutodetectAggregatePrinter_PrintUserValue_pair_string_Value_Lambda_618,
+    f: AutodetectAggregatePrinter_PrintUserValue_Lambda_618<pair_const_string_Value, tuple_string_ref_Value_ref>,
 ) {
     internal_ApplyIndexImpl_0_1_Lambda_Lambda_integer_sequence_usize_0_1_39_4959a(
         f,
@@ -21494,7 +21467,7 @@ pub unsafe fn internal_ApplyIndex_3_Lambda_Lambda_54_c8fd9(f: AggregateOfImpl_fd
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_3_Lambda_Lambda_54_fae77(
-    ret: *mut StatusOr_e147,
+    ret: *mut StatusOr<tuple_b38f>,
     f: AggregateOfImpl_fdc7_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_2_Lambda_Lambda_integer_sequence_usize_0_1_2_39_d33b6(
@@ -21506,7 +21479,7 @@ pub unsafe fn internal_ApplyIndex_3_Lambda_Lambda_54_fae77(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_3_Lambda_Lambda_54_2f3c4(
-    ret: *mut StatusOr_7747,
+    ret: *mut StatusOr<tuple_fff1>,
     f: AggregateOfImpl_ModuleGraphSpec_b23a_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_2_Lambda_Lambda_integer_sequence_usize_0_1_2_39_dc151(
@@ -21518,7 +21491,7 @@ pub unsafe fn internal_ApplyIndex_3_Lambda_Lambda_54_2f3c4(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_3_Lambda_Lambda_54_2cd3e(
-    ret: *mut StatusOr_84ae,
+    ret: *mut StatusOr<tuple_ASTNode_CopyableAny_CopyableAny>,
     f: AggregateOfImpl_fd18_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_2_Lambda_Lambda_integer_sequence_usize_0_1_2_39_177d6(
@@ -21530,7 +21503,7 @@ pub unsafe fn internal_ApplyIndex_3_Lambda_Lambda_54_2cd3e(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_3_Lambda_Lambda_54_d2aeb(
-    ret: *mut StatusOr_84ae,
+    ret: *mut StatusOr<tuple_ASTNode_CopyableAny_CopyableAny>,
     f: AggregateOfImpl_6a30_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_2_Lambda_Lambda_integer_sequence_usize_0_1_2_39_51e0a(
@@ -21542,7 +21515,7 @@ pub unsafe fn internal_ApplyIndex_3_Lambda_Lambda_54_d2aeb(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_3_Lambda_Lambda_54_0b2ce(
-    ret: *mut StatusOr_6f44,
+    ret: *mut StatusOr<tuple_225c>,
     f: AggregateOfImpl_ThenExportSpec_1_e32b_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_2_Lambda_Lambda_integer_sequence_usize_0_1_2_39_91b39(
@@ -21554,7 +21527,7 @@ pub unsafe fn internal_ApplyIndex_3_Lambda_Lambda_54_0b2ce(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_3_Lambda_Lambda_54_1b84c(
-    ret: *mut StatusOr_4dbb,
+    ret: *mut StatusOr<tuple_CopyableAny_aefe>,
     f: AggregateOfImpl_array_Simd128_3_fe02_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_2_Lambda_Lambda_integer_sequence_usize_0_1_2_39_a9f1b(
@@ -21566,7 +21539,7 @@ pub unsafe fn internal_ApplyIndex_3_Lambda_Lambda_54_1b84c(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_3_Lambda_Lambda_54_5923e(
-    ret: *mut StatusOr_tuple_i32_i32_vector_u8,
+    ret: *mut StatusOr<tuple_i32_i32_vector_u8>,
     f: AggregateOfImpl_daa3_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_2_Lambda_Lambda_integer_sequence_usize_0_1_2_39_cd53f(
@@ -23299,7 +23272,7 @@ pub unsafe fn internal_ApplyIndex_4_Lambda_Lambda_54_17764(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_4_Lambda_Lambda_54_e4142(
-    ret: *mut StatusOr_tuple_i32_i32_vector_u8_bool,
+    ret: *mut StatusOr<tuple_i32_i32_vector_u8_bool>,
     f: AggregateOfImpl_a415_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_2_3_Lambda_Lambda_integer_sequence_usize_0_1_2_3_39_cca0d(
@@ -23311,7 +23284,7 @@ pub unsafe fn internal_ApplyIndex_4_Lambda_Lambda_54_e4142(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_4_Lambda_Lambda_54_5a849(
-    ret: *mut StatusOr_e584,
+    ret: *mut StatusOr<tuple_292b>,
     f: AggregateOfImpl_a0e1_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_2_3_Lambda_Lambda_integer_sequence_usize_0_1_2_3_39_49c4a(
@@ -23335,7 +23308,7 @@ pub unsafe fn internal_ApplyIndex_4_Lambda_Lambda_54_86b9e(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_4_Lambda_Lambda_54_ffbe2(
-    ret: *mut StatusOr_cd92,
+    ret: *mut StatusOr<tuple_59c5>,
     f: AggregateOfImpl_StmtSpec_1_041e_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_2_3_Lambda_Lambda_integer_sequence_usize_0_1_2_3_39_e1d6c(
@@ -23347,7 +23320,7 @@ pub unsafe fn internal_ApplyIndex_4_Lambda_Lambda_54_ffbe2(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_4_Lambda_Lambda_54_17a7f(
-    ret: *mut StatusOr_3fb6,
+    ret: *mut StatusOr<tuple_c20e>,
     f: AggregateOfImpl_860a_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_2_3_Lambda_Lambda_integer_sequence_usize_0_1_2_3_39_e23c6(
@@ -23359,7 +23332,7 @@ pub unsafe fn internal_ApplyIndex_4_Lambda_Lambda_54_17a7f(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_4_Lambda_Lambda_54_55931(
-    ret: *mut StatusOr_6dbf,
+    ret: *mut StatusOr<tuple_8356>,
     f: AggregateOfImpl_0eec_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_2_3_Lambda_Lambda_integer_sequence_usize_0_1_2_3_39_c87d8(
@@ -23371,7 +23344,7 @@ pub unsafe fn internal_ApplyIndex_4_Lambda_Lambda_54_55931(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_4_Lambda_Lambda_54_0dff0(
-    ret: *mut StatusOr_2655,
+    ret: *mut StatusOr<tuple_CopyableAny_7dda>,
     f: AggregateOfImpl_array_Simd128_4_f915_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_2_3_Lambda_Lambda_integer_sequence_usize_0_1_2_3_39_29bb0(
@@ -24602,7 +24575,7 @@ pub unsafe fn internal_ApplyIndex_5_Lambda_Lambda_54_8524e(
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_5_Lambda_Lambda_54_0e8c6(
-    ret: *mut StatusOr_bae4,
+    ret: *mut StatusOr<tuple_5bd2>,
     f: AggregateOfImpl_SourceModuleSpec_d111_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_2_3_4_Lambda_Lambda_integer_sequence_usize_0_1_2_3_4_39_f413c(
@@ -24868,7 +24841,7 @@ pub unsafe fn internal_ApplyIndex_9_Lambda_Lambda_54_798c1(f: AggregateOfImpl_0b
 
 #[inline]
 pub unsafe fn internal_ApplyIndex_9_Lambda_Lambda_54_ac469(
-    ret: *mut StatusOr_6ff8,
+    ret: *mut StatusOr<tuple_5abf>,
     f: AggregateOfImpl_0be6_InitWithTraversalCtx_Lambda,
 ) {
     internal_ApplyIndexImpl_0_1_2_3_4_5_6_7_8_Lambda_Lambda_integer_sequence_usize_0_1_2_3_4_5_6_7_8_71c0c(
@@ -25521,7 +25494,7 @@ pub unsafe fn internal_Switch_2_Lambda_usize_Lambda_63_2fefe(
 pub unsafe fn internal_Switch_2_Lambda_usize_Lambda_63_f1024(
     i: usize,
     mut f: OneOfImpl_2538_Init_Lambda,
-) -> __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32> {
+) -> variant_ElementOfImplCorpusType_i32 {
     rt::known(
         *internal_ApplyIndex_2_Lambda_Lambda_54_8d5bb(Switch_Lambda::<2, OneOfImpl_2538_Init_Lambda> {
             _empty: 0,
@@ -25923,7 +25896,7 @@ pub unsafe fn internal_Switch_2_Lambda_usize_Lambda_63_e028d(
 pub unsafe fn internal_Switch_2_Lambda_usize_Lambda_63_d0126(
     i: usize,
     mut f: ParseWithDomainVariant_dffd_Lambda,
-) -> optional_a58a {
+) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_i32> {
     rt::known(
         *internal_ApplyIndex_2_Lambda_Lambda_54_9ae25(Switch_Lambda::<2, ParseWithDomainVariant_dffd_Lambda> {
             _empty: 0,
@@ -28570,18 +28543,9 @@ impl Switch_Lambda<2, OneOfImpl_2538_Init_Lambda> {
         this: *const Self,
         I: integral_constant<usize>,
         I_2: integral_constant<usize>,
-    ) -> *const Option<
-        unsafe fn(
-            *mut OneOfImpl_2538_Init_Lambda,
-        ) -> __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
-    > {
+    ) -> *const Option<unsafe fn(*mut OneOfImpl_2538_Init_Lambda) -> variant_ElementOfImplCorpusType_i32> {
         Switch_2_Lambda_Lambda_call_c7a4_kFuncs.p()
-            as *const Option<
-                unsafe fn(
-                    *mut OneOfImpl_2538_Init_Lambda,
-                )
-                    -> __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
-            >
+            as *const Option<unsafe fn(*mut OneOfImpl_2538_Init_Lambda) -> variant_ElementOfImplCorpusType_i32>
     }
 }
 
@@ -29369,9 +29333,15 @@ impl Switch_Lambda<2, ParseWithDomainVariant_dffd_Lambda> {
         this: *const Self,
         I: integral_constant<usize>,
         I_2: integral_constant<usize>,
-    ) -> *const Option<unsafe fn(*mut ParseWithDomainVariant_dffd_Lambda) -> optional_a58a> {
+    ) -> *const Option<
+        unsafe fn(*mut ParseWithDomainVariant_dffd_Lambda) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_i32>,
+    > {
         Switch_2_Lambda_Lambda_call_c5a5_kFuncs.p()
-            as *const Option<unsafe fn(*mut ParseWithDomainVariant_dffd_Lambda) -> optional_a58a>
+            as *const Option<
+                unsafe fn(
+                    *mut ParseWithDomainVariant_dffd_Lambda,
+                ) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_i32>,
+            >
     }
 }
 
@@ -29994,25 +29964,15 @@ pub static Switch_2_Lambda_Lambda_call_5394_kFuncs: rt::Const<[Option<unsafe fn(
 pub static Switch_2_Lambda_Lambda_call_35e4_kFuncs: rt::Const<[Option<unsafe fn(*mut AggregateOfImpl_ef16_Mutate_Lambda)>; 2]> = rt::Const::new([Some(internal_Switch_Lambda_call_Lambda_67_94875::<AggregateOfImpl_ef16_Mutate_Lambda>::internal___invoke_Lambda_ref_40add as unsafe fn(*mut AggregateOfImpl_ef16_Mutate_Lambda)), Some(internal_Switch_Lambda_call_Lambda_67_94875::<AggregateOfImpl_ef16_Mutate_Lambda>::internal___invoke_Lambda_ref_675e4 as unsafe fn(*mut AggregateOfImpl_ef16_Mutate_Lambda))]);
 
 pub static Switch_2_Lambda_Lambda_call_c7a4_kFuncs: rt::Const<
-    [Option<
-        unsafe fn(
-            *mut OneOfImpl_2538_Init_Lambda,
-        ) -> __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
-    >; 2],
+    [Option<unsafe fn(*mut OneOfImpl_2538_Init_Lambda) -> variant_ElementOfImplCorpusType_i32>; 2],
 > = rt::Const::new([
     Some(
         internal_Switch_Lambda_call_Lambda_67_94875::<OneOfImpl_2538_Init_Lambda>::internal___invoke_Lambda_ref_83442
-            as unsafe fn(
-                *mut OneOfImpl_2538_Init_Lambda,
-            )
-                -> __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+            as unsafe fn(*mut OneOfImpl_2538_Init_Lambda) -> variant_ElementOfImplCorpusType_i32,
     ),
     Some(
         internal_Switch_Lambda_call_Lambda_67_94875::<OneOfImpl_2538_Init_Lambda>::internal___invoke_Lambda_ref_947b4
-            as unsafe fn(
-                *mut OneOfImpl_2538_Init_Lambda,
-            )
-                -> __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
+            as unsafe fn(*mut OneOfImpl_2538_Init_Lambda) -> variant_ElementOfImplCorpusType_i32,
     ),
 ]);
 
@@ -30166,7 +30126,7 @@ pub static Switch_2_Lambda_Lambda_call_b9e0_kFuncs: rt::Const<
         ),
     ]);
 
-pub static Switch_2_Lambda_Lambda_call_c5a5_kFuncs: rt::Const<[Option<unsafe fn(*mut ParseWithDomainVariant_dffd_Lambda) -> optional_a58a>; 2]> = rt::Const::new([Some(internal_Switch_Lambda_call_Lambda_67_94875::<ParseWithDomainVariant_dffd_Lambda>::internal___invoke_Lambda_ref_a424d as unsafe fn(*mut ParseWithDomainVariant_dffd_Lambda) -> optional_a58a), Some(internal_Switch_Lambda_call_Lambda_67_94875::<ParseWithDomainVariant_dffd_Lambda>::internal___invoke_Lambda_ref_764a3 as unsafe fn(*mut ParseWithDomainVariant_dffd_Lambda) -> optional_a58a)]);
+pub static Switch_2_Lambda_Lambda_call_c5a5_kFuncs: rt::Const<[Option<unsafe fn(*mut ParseWithDomainVariant_dffd_Lambda) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_i32>>; 2]> = rt::Const::new([Some(internal_Switch_Lambda_call_Lambda_67_94875::<ParseWithDomainVariant_dffd_Lambda>::internal___invoke_Lambda_ref_a424d as unsafe fn(*mut ParseWithDomainVariant_dffd_Lambda) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_i32>), Some(internal_Switch_Lambda_call_Lambda_67_94875::<ParseWithDomainVariant_dffd_Lambda>::internal___invoke_Lambda_ref_764a3 as unsafe fn(*mut ParseWithDomainVariant_dffd_Lambda) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_i32>)]);
 
 pub static Switch_3_Lambda_Lambda_call_d373_kFuncs: rt::Const<[Option<unsafe fn(*mut variant_00fe, *mut VariantOfImpl_fd79_Init_Lambda)>; 3]> = rt::Const::new([Some(internal_Switch_Lambda_call_Lambda_67_7b6ab::<VariantOfImpl_fd79_Init_Lambda>::internal___invoke_Lambda_ref_6fe92 as unsafe fn(*mut variant_00fe, *mut VariantOfImpl_fd79_Init_Lambda)), Some(internal_Switch_Lambda_call_Lambda_67_7b6ab::<VariantOfImpl_fd79_Init_Lambda>::internal___invoke_Lambda_ref_325b8 as unsafe fn(*mut variant_00fe, *mut VariantOfImpl_fd79_Init_Lambda)), Some(internal_Switch_Lambda_call_Lambda_67_7b6ab::<VariantOfImpl_fd79_Init_Lambda>::internal___invoke_Lambda_ref_791f9 as unsafe fn(*mut variant_00fe, *mut VariantOfImpl_fd79_Init_Lambda))]);
 
@@ -34217,14 +34177,14 @@ impl internal_Switch_Lambda_call_Lambda_67_94875<OneOfImpl_2538_Init_Lambda> {
     #[inline]
     pub unsafe fn internal___invoke_Lambda_ref_83442(
         f: *mut OneOfImpl_2538_Init_Lambda,
-    ) -> __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32> {
+    ) -> variant_ElementOfImplCorpusType_i32 {
         Self::internal_call_Lambda_ref_const_4bd57(std::ptr::null::<Self>(), f)
     }
 
     #[inline]
     pub unsafe fn internal___invoke_Lambda_ref_947b4(
         f: *mut OneOfImpl_2538_Init_Lambda,
-    ) -> __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32> {
+    ) -> variant_ElementOfImplCorpusType_i32 {
         Self::internal_call_Lambda_ref_const_be39c(std::ptr::null::<Self>(), f)
     }
 
@@ -34232,7 +34192,7 @@ impl internal_Switch_Lambda_call_Lambda_67_94875<OneOfImpl_2538_Init_Lambda> {
     pub unsafe fn internal_call_Lambda_ref_const_be39c(
         this: *const Self,
         f: *mut OneOfImpl_2538_Init_Lambda,
-    ) -> __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32> {
+    ) -> variant_ElementOfImplCorpusType_i32 {
         OneOfImpl_2538_Init_Lambda::internal_call_integral_constant_usize_1_integral_constant_usize_1_const_59_e415a(
             f,
             integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData },
@@ -34243,7 +34203,7 @@ impl internal_Switch_Lambda_call_Lambda_67_94875<OneOfImpl_2538_Init_Lambda> {
     pub unsafe fn internal_call_Lambda_ref_const_4bd57(
         this: *const Self,
         f: *mut OneOfImpl_2538_Init_Lambda,
-    ) -> __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32> {
+    ) -> variant_ElementOfImplCorpusType_i32 {
         OneOfImpl_2538_Init_Lambda::internal_call_integral_constant_usize_0_integral_constant_usize_0_const_59_1bf9e(
             f,
             integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData },
@@ -36546,12 +36506,16 @@ impl internal_Switch_Lambda_call_Lambda_67_94875<ParseWithDomainVariant_c614_Lam
 
 impl internal_Switch_Lambda_call_Lambda_67_94875<ParseWithDomainVariant_dffd_Lambda> {
     #[inline]
-    pub unsafe fn internal___invoke_Lambda_ref_764a3(f: *mut ParseWithDomainVariant_dffd_Lambda) -> optional_a58a {
+    pub unsafe fn internal___invoke_Lambda_ref_764a3(
+        f: *mut ParseWithDomainVariant_dffd_Lambda,
+    ) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_i32> {
         Self::internal_call_Lambda_ref_const_66f96(std::ptr::null::<Self>(), f)
     }
 
     #[inline]
-    pub unsafe fn internal___invoke_Lambda_ref_a424d(f: *mut ParseWithDomainVariant_dffd_Lambda) -> optional_a58a {
+    pub unsafe fn internal___invoke_Lambda_ref_a424d(
+        f: *mut ParseWithDomainVariant_dffd_Lambda,
+    ) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_i32> {
         Self::internal_call_Lambda_ref_const_fd194(std::ptr::null::<Self>(), f)
     }
 
@@ -36559,7 +36523,7 @@ impl internal_Switch_Lambda_call_Lambda_67_94875<ParseWithDomainVariant_dffd_Lam
     pub unsafe fn internal_call_Lambda_ref_const_66f96(
         this: *const Self,
         f: *mut ParseWithDomainVariant_dffd_Lambda,
-    ) -> optional_a58a {
+    ) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_i32> {
         ParseWithDomainVariant_dffd_Lambda::internal_call_integral_constant_usize_1_integral_constant_usize_1_const_58_c13c4(f, integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData })
     }
 
@@ -36567,7 +36531,7 @@ impl internal_Switch_Lambda_call_Lambda_67_94875<ParseWithDomainVariant_dffd_Lam
     pub unsafe fn internal_call_Lambda_ref_const_fd194(
         this: *const Self,
         f: *mut ParseWithDomainVariant_dffd_Lambda,
-    ) -> optional_a58a {
+    ) -> __Cr_optional_15d95<variant_ElementOfImplCorpusType_i32> {
         ParseWithDomainVariant_dffd_Lambda::internal_call_integral_constant_usize_0_integral_constant_usize_0_const_58_3bdb6(f, integral_constant::<usize> { _empty: 0, _of: std::marker::PhantomData })
     }
 }
@@ -38731,17 +38695,17 @@ pub unsafe fn BindAggregate_const_array_Simd128_2(
 }
 
 pub unsafe fn BindAggregate_const_pair_string_Value(
-    value: *const pair<string, Value>,
+    value: *const pair_const_string_Value,
     p2: integral_constant<i32>,
 ) -> tuple_string_ref_Value_ref {
     let parts = value;
-    let x1 = __Cr_get_T_604_b0417::<string, Value>(parts);
-    let x2 = __Cr_get_T_604_94f2d::<string, Value>(parts);
+    let x1 = __Cr_get_T_604_b0417::<basic_string<i8>, Value>(parts);
+    let x2 = __Cr_get_T_604_94f2d::<basic_string<i8>, Value>(parts);
     tie_const_string_const_Value(x1, x2)
 }
 
 pub unsafe fn BindAggregate_5f15(
-    value: *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+    value: *const tuple_CopyableAny_CopyableAny,
     p2: integral_constant<i32>,
 ) -> __Cr_tuple_CopyableAny_ref_CopyableAny_ref_72806 {
     let parts = value;
@@ -38808,7 +38772,7 @@ pub unsafe fn BindAggregate_const_tuple_string_CopyableAny(
     let parts = value;
     let x1 = get_0_string_CopyableAny_1094(parts);
     let x2 = get_1_string_CopyableAny_1094(parts);
-    tie_string_ref_CopyableAny_ref_1142::<*const string, *const CopyableAny>(x1, x2)
+    tie_string_ref_CopyableAny_ref_1142::<*const basic_string<i8>, *const CopyableAny>(x1, x2)
 }
 
 pub unsafe fn BindAggregate_const_tuple_string_string(
@@ -38818,7 +38782,7 @@ pub unsafe fn BindAggregate_const_tuple_string_string(
     let parts = value;
     let x1 = get_0_string_string_1094(parts);
     let x2 = get_1_string_string_1094(parts);
-    tie_string_ref_string_ref_1142::<*const string>(x1, x2)
+    tie_string_ref_string_ref_1142::<*const basic_string<i8>>(x1, x2)
 }
 
 pub unsafe fn BindAggregate_41e1(value: *const tuple_f893, p2: integral_constant<i32>) -> tuple_99fd {
@@ -38839,7 +38803,7 @@ pub unsafe fn BindAggregate_const_tuple_vector_i32_i32(
 }
 
 pub unsafe fn BindAggregate_8be5(
-    value: *const __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
+    value: *const tuple_u8_ElementOfImplCorpusType,
     p2: integral_constant<i32>,
 ) -> tuple_u8_ref_a264 {
     let parts = value;
@@ -38896,7 +38860,7 @@ pub unsafe fn BindAggregate_const_RecursionGroup(
 }
 
 pub unsafe fn BindAggregate_tuple_CopyableAny_CopyableAny(
-    value: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+    value: *mut tuple_CopyableAny_CopyableAny,
     p2: integral_constant<i32>,
 ) -> __Cr_tuple_CopyableAny_ref_CopyableAny_ref_ad811 {
     let parts = value;
@@ -38953,7 +38917,7 @@ pub unsafe fn BindAggregate_tuple_string_CopyableAny(
     let parts = value;
     let x1 = get_0_string_CopyableAny(parts);
     let x2 = get_1_string_CopyableAny(parts);
-    tie_string_ref_CopyableAny_ref_1142::<*mut string, *mut CopyableAny>(x1, x2)
+    tie_string_ref_CopyableAny_ref_1142::<*mut basic_string<i8>, *mut CopyableAny>(x1, x2)
 }
 
 pub unsafe fn BindAggregate_tuple_string_string(
@@ -38963,7 +38927,7 @@ pub unsafe fn BindAggregate_tuple_string_string(
     let parts = value;
     let x1 = get_0_string_string(parts);
     let x2 = get_1_string_string(parts);
-    tie_string_ref_string_ref_1142::<*mut string>(x1, x2)
+    tie_string_ref_string_ref_1142::<*mut basic_string<i8>>(x1, x2)
 }
 
 pub unsafe fn BindAggregate_ab2b(value: *mut tuple_f893, p2: integral_constant<i32>) -> tuple_3581 {
@@ -38984,7 +38948,7 @@ pub unsafe fn BindAggregate_tuple_vector_i32_i32(
 }
 
 pub unsafe fn BindAggregate_tuple_u8_ElementOfImplCorpusType(
-    value: *mut __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
+    value: *mut tuple_u8_ElementOfImplCorpusType,
     p2: integral_constant<i32>,
 ) -> tuple_u8_ref_4ee6 {
     let parts = value;
@@ -39558,7 +39522,7 @@ pub unsafe fn BindAggregate_613c(value: *mut tuple_8723, p2: integral_constant<i
 pub unsafe fn BindAggregate_const_array_u8_16(
     value: *const __Cr_array_b7f31<u8, 16>,
     p2: integral_constant<i32>,
-) -> tuple_u8_ref_u8_ref_4417 {
+) -> __Cr_tuple_6bd31<*const u8> {
     let parts = value;
     let x1 = get_541::<u8, 16, 0>(parts);
     let x2 = get_541::<u8, 16, 1>(parts);
@@ -39584,7 +39548,7 @@ pub unsafe fn BindAggregate_const_array_u8_16(
 pub unsafe fn BindAggregate_array_u8_16(
     value: *mut __Cr_array_b7f31<u8, 16>,
     p2: integral_constant<i32>,
-) -> tuple_u8_ref_u8_ref_63bd {
+) -> __Cr_tuple_6bd31<*mut u8> {
     let parts = value;
     let x1 = get::<u8, 16, 0>(parts);
     let x2 = get::<u8, 16, 1>(parts);
@@ -39614,7 +39578,9 @@ pub unsafe fn DetectBindAggregate_const_array_i32_4_4(
     BindAggregate_const_array_i32_4(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData })
 }
 
-pub unsafe fn DetectBindAggregate_const_array_u8_16_16(v: *const __Cr_array_b7f31<u8, 16>) -> tuple_u8_ref_u8_ref_4417 {
+pub unsafe fn DetectBindAggregate_const_array_u8_16_16(
+    v: *const __Cr_array_b7f31<u8, 16>,
+) -> __Cr_tuple_6bd31<*const u8> {
     BindAggregate_const_array_u8_16(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData })
 }
 
@@ -39637,7 +39603,7 @@ pub unsafe fn DetectBindAggregate_const_array_Simd128_4_4(
 }
 
 pub unsafe fn DetectBindAggregate_const_pair_string_Value_2(
-    v: *const pair<string, Value>,
+    v: *const pair_const_string_Value,
 ) -> tuple_string_ref_Value_ref {
     BindAggregate_const_pair_string_Value(v, integral_constant::<i32> { _empty: 0, _of: std::marker::PhantomData })
 }

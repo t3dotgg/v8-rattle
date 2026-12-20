@@ -9,7 +9,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_0f74_b0f74, make_unique_T_712, unique_ptr_2bf1, unique_ptr_8d86};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::span::{__Cr_span_af3c9, span_const_i32_3};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{__Cr_tuple_39ed7, tuple_i32_i32, tuple_i32_i32_i32};
 use crate::src::base::unique_array::{
@@ -76,8 +76,8 @@ pub static UniqueArrayTest_Equals_Test_VTABLE: rt::Const<(rt::VTable<UniqueArray
 
 impl UniqueArrayTest_Equals_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut int_arr = rt::room!(UniqueArray<i32, *mut i32>);
-        UniqueArray::<i32, *mut i32>::base_New_usize_ecb4d(&raw mut int_arr, 4);
+        let mut int_arr = rt::room!(UniqueArray<i32>);
+        <UniqueArray<i32>>::base_New_usize_ecb4d(&raw mut int_arr, 4);
         let _int_arr = rt::guard(&raw mut int_arr);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -86,7 +86,7 @@ impl UniqueArrayTest_Equals_Test {
                 c"4u".as_ptr(),
                 c"int_arr.size()".as_ptr(),
                 &4,
-                &UniqueArray::<i32, *mut i32>::size(&raw const int_arr),
+                &<UniqueArray<i32>>::size(&raw const int_arr),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -113,10 +113,10 @@ impl UniqueArrayTest_Equals_Test {
                 &raw mut gtest_ar,
                 c"int_arr.end()".as_ptr(),
                 c"std::find_if(int_arr.begin(), int_arr.end(), find_non_zero)".as_ptr(),
-                &UniqueArray::<i32, *mut i32>::base_end_const_b725b(&raw const int_arr),
+                &<UniqueArray<i32>>::base_end_const_b725b(&raw const int_arr),
                 &find_if_i32_ptr_Lambda(
-                    UniqueArray::<i32, *mut i32>::begin(&raw const int_arr),
-                    UniqueArray::<i32, *mut i32>::base_end_const_b725b(&raw const int_arr),
+                    <UniqueArray<i32>>::begin(&raw const int_arr),
+                    <UniqueArray<i32>>::base_end_const_b725b(&raw const int_arr),
                     find_non_zero,
                 ),
             );
@@ -138,12 +138,12 @@ impl UniqueArrayTest_Equals_Test {
                 }
             }
         }
-        let mut init_arr1 = rt::room!(UniqueArray<i32, *mut i32>);
+        let mut init_arr1 = rt::room!(UniqueArray<i32>);
         base_UniqueCopyOf_T_189_0cccf::<i32, 3>(&raw mut init_arr1, UniqueArrayTest_Equals_Test_TestBody_kInit.p());
         let _init_arr1 = rt::guard(&raw mut init_arr1);
         // Note: `const int` should also work: We initialize the unique array, but
         // afterwards it's non-modifiable.
-        let mut init_arr2 = rt::room!(UniqueArray<i32, *mut i32>);
+        let mut init_arr2 = rt::room!(UniqueArray<i32>);
         base_UniqueCopyOf_T_189_66395::<i32>(
             &raw mut init_arr2,
             __Cr_span_af3c9::<i32, *const i32>::__Cr_new_T_452_73aef::<3>(
@@ -299,11 +299,11 @@ pub static UniqueArrayTest_Equals_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_UniqueArrayTest_Equals_Test_test_info_() {
     *UniqueArrayTest_Equals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_0f74_b0f74);
-        string::ctor_0(t_1.p(), c"UniqueArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UniqueArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Equals".as_ptr(),
@@ -313,7 +313,7 @@ pub unsafe fn start_UniqueArrayTest_Equals_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/unique-array-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -399,8 +399,8 @@ pub static UniqueArrayTest_FactoriesAndViews_Test_VTABLE: rt::Const<(
 
 impl UniqueArrayTest_FactoriesAndViews_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut fill_arr = rt::room!(UniqueArray<i32, *mut i32>);
-        UniqueArray::<i32, *mut i32>::New_T(&raw mut fill_arr, 3, 42);
+        let mut fill_arr = rt::room!(UniqueArray<i32>);
+        <UniqueArray<i32>>::New_T(&raw mut fill_arr, 3, 42);
         let _fill_arr = rt::guard(&raw mut fill_arr);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -409,7 +409,7 @@ impl UniqueArrayTest_FactoriesAndViews_Test {
                 c"3u".as_ptr(),
                 c"fill_arr.size()".as_ptr(),
                 &3,
-                &UniqueArray::<i32, *mut i32>::size(&raw const fill_arr),
+                &<UniqueArray<i32>>::size(&raw const fill_arr),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -431,7 +431,7 @@ impl UniqueArrayTest_FactoriesAndViews_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_i32_i32_i32>>::internal_call_span_i32_i8_ptr_span_i32_ref_const_1693_2cf6d(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<ElementsAreMatcher<tuple_i32_i32_i32>>(ElementsAre_i32_i32_i32(42, 42, 42)), c"fill_arr.as_span()".as_ptr(), &UniqueArray::<i32, *mut i32>::base_as_span_const_05b4d(&raw const fill_arr));
+            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_i32_i32_i32>>::internal_call_span_i32_i8_ptr_span_i32_ref_const_1693_2cf6d(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<ElementsAreMatcher<tuple_i32_i32_i32>>(ElementsAre_i32_i32_i32(42, 42, 42)), c"fill_arr.as_span()".as_ptr(), &<UniqueArray<i32>>::base_as_span_const_05b4d(&raw const fill_arr));
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -501,8 +501,8 @@ impl UniqueArrayTest_FactoriesAndViews_Test {
                 }
             }
         }
-        let mut copied_ptr = rt::room!(UniqueArray<i32, *mut i32>);
-        UniqueArray::<i32, *mut i32>::CopiedFrom_usize(
+        let mut copied_ptr = rt::room!(UniqueArray<i32>);
+        <UniqueArray<i32>>::CopiedFrom_usize(
             &raw mut copied_ptr,
             UniqueArrayTest_FactoriesAndViews_Test_TestBody_kInit.p() as *const i32,
             3,
@@ -517,7 +517,7 @@ impl UniqueArrayTest_FactoriesAndViews_Test {
                     ElementsAreArray_i32_3(t_14.p(), UniqueArrayTest_FactoriesAndViews_Test_TestBody_kInit.p());
                     t_14.live()
                 });
-                PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<i32>>::internal_call_span_i32_i8_ptr_span_i32_ref_const_1693_afbe1(&raw mut gtest_ar, t_13.live(), c"copied_ptr.as_span()".as_ptr(), &UniqueArray::<i32, *mut i32>::base_as_span_const_05b4d(&raw const copied_ptr));
+                PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<i32>>::internal_call_span_i32_i8_ptr_span_i32_ref_const_1693_afbe1(&raw mut gtest_ar, t_13.live(), c"copied_ptr.as_span()".as_ptr(), &<UniqueArray<i32>>::base_as_span_const_05b4d(&raw const copied_ptr));
             }
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -564,8 +564,8 @@ impl UniqueArrayTest_FactoriesAndViews_Test {
                 }
             }
         }
-        let mut copied_span = rt::room!(UniqueArray<i32, *mut i32>);
-        UniqueArray::<i32, *mut i32>::CopiedFrom(
+        let mut copied_span = rt::room!(UniqueArray<i32>);
+        <UniqueArray<i32>>::CopiedFrom(
             &raw mut copied_span,
             __Cr_span_af3c9::<i32, *const i32>::__Cr_new_T_468_d3d23(span_const_i32_3::__Cr_new_T_240b5(
                 UniqueArrayTest_FactoriesAndViews_Test_TestBody_kInit.p(),
@@ -581,7 +581,7 @@ impl UniqueArrayTest_FactoriesAndViews_Test {
                     ElementsAreArray_i32_3(t_22.p(), UniqueArrayTest_FactoriesAndViews_Test_TestBody_kInit.p());
                     t_22.live()
                 });
-                PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<i32>>::internal_call_span_i32_i8_ptr_span_i32_ref_const_1693_afbe1(&raw mut gtest_ar, t_21.live(), c"copied_span.as_span()".as_ptr(), &UniqueArray::<i32, *mut i32>::base_as_span_const_05b4d(&raw const copied_span));
+                PredicateFormatterFromMatcher::<ElementsAreArrayMatcher<i32>>::internal_call_span_i32_i8_ptr_span_i32_ref_const_1693_afbe1(&raw mut gtest_ar, t_21.live(), c"copied_span.as_span()".as_ptr(), &<UniqueArray<i32>>::base_as_span_const_05b4d(&raw const copied_span));
             }
             let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -692,7 +692,7 @@ impl UniqueArrayTest_FactoriesAndViews_Test {
                 }
             }
         }
-        let mut copy_of_ptr = rt::room!(UniqueArray<i32, *mut i32>);
+        let mut copy_of_ptr = rt::room!(UniqueArray<i32>);
         UniqueCopyOf_usize::<i32>(
             &raw mut copy_of_ptr,
             UniqueArrayTest_FactoriesAndViews_Test_TestBody_kInit.p() as *const i32,
@@ -701,7 +701,7 @@ impl UniqueArrayTest_FactoriesAndViews_Test {
         let _copy_of_ptr = rt::guard(&raw mut copy_of_ptr);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_i32_i32>>::internal_call_span_i32_i8_ptr_span_i32_ref_const_1693_6c58b(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<ElementsAreMatcher<tuple_i32_i32>>(ElementsAre_i32_i32(4, 11)), c"copy_of_ptr.as_span()".as_ptr(), &UniqueArray::<i32, *mut i32>::base_as_span_const_05b4d(&raw const copy_of_ptr));
+            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_i32_i32>>::internal_call_span_i32_i8_ptr_span_i32_ref_const_1693_6c58b(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<ElementsAreMatcher<tuple_i32_i32>>(ElementsAre_i32_i32(4, 11)), c"copy_of_ptr.as_span()".as_ptr(), &<UniqueArray<i32>>::base_as_span_const_05b4d(&raw const copy_of_ptr));
             let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -722,7 +722,7 @@ impl UniqueArrayTest_FactoriesAndViews_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_i32_i32>>::internal_call_span_i32_i8_ptr_span_i32_ref_const_1693_6c58b(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<ElementsAreMatcher<tuple_i32_i32>>(ElementsAre_i32_i32(4, 11)), c"copied_span.first(2)".as_ptr(), &UniqueArray::<i32, *mut i32>::first(&raw const copied_span, 2));
+            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_i32_i32>>::internal_call_span_i32_i8_ptr_span_i32_ref_const_1693_6c58b(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<ElementsAreMatcher<tuple_i32_i32>>(ElementsAre_i32_i32(4, 11)), c"copied_span.first(2)".as_ptr(), &<UniqueArray<i32>>::first(&raw const copied_span, 2));
             let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -743,7 +743,7 @@ impl UniqueArrayTest_FactoriesAndViews_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_i32_i32>>::internal_call_span_i32_i8_ptr_span_i32_ref_const_1693_6c58b(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<ElementsAreMatcher<tuple_i32_i32>>(ElementsAre_i32_i32(11, 3)), c"copied_span.last(2)".as_ptr(), &UniqueArray::<i32, *mut i32>::last(&raw const copied_span, 2));
+            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_i32_i32>>::internal_call_span_i32_i8_ptr_span_i32_ref_const_1693_6c58b(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<ElementsAreMatcher<tuple_i32_i32>>(ElementsAre_i32_i32(11, 3)), c"copied_span.last(2)".as_ptr(), &<UniqueArray<i32>>::last(&raw const copied_span, 2));
             let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -764,7 +764,7 @@ impl UniqueArrayTest_FactoriesAndViews_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_i32_i32>>::internal_call_span_i32_i8_ptr_span_i32_ref_const_1693_6c58b(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<ElementsAreMatcher<tuple_i32_i32>>(ElementsAre_i32_i32(11, 3)), c"copied_span.subspan(1)".as_ptr(), &UniqueArray::<i32, *mut i32>::base_subspan_usize_usize_const_a4915(&raw const copied_span, 1, dynamic_extent));
+            PredicateFormatterFromMatcher::<ElementsAreMatcher<tuple_i32_i32>>::internal_call_span_i32_i8_ptr_span_i32_ref_const_1693_6c58b(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<ElementsAreMatcher<tuple_i32_i32>>(ElementsAre_i32_i32(11, 3)), c"copied_span.subspan(1)".as_ptr(), &<UniqueArray<i32>>::base_subspan_usize_usize_const_a4915(&raw const copied_span, 1, dynamic_extent));
             let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -785,7 +785,7 @@ impl UniqueArrayTest_FactoriesAndViews_Test {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32::internal_call_span_i32_i8_ptr_span_i32_ref_const_1693_8e886(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<ElementsAreMatcher<__Cr_tuple_39ed7<i32>>>(ElementsAre::<i32>(11)), c"copied_span.subspan(1, 1)".as_ptr(), &UniqueArray::<i32, *mut i32>::base_subspan_usize_usize_const_a4915(&raw const copied_span, 1, 1));
+            PredicateFormatterFromMatcher_ElementsAreMatcher_tuple_i32::internal_call_span_i32_i8_ptr_span_i32_ref_const_1693_8e886(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<ElementsAreMatcher<__Cr_tuple_39ed7<i32>>>(ElementsAre::<i32>(11)), c"copied_span.subspan(1, 1)".as_ptr(), &<UniqueArray<i32>>::base_subspan_usize_usize_const_a4915(&raw const copied_span, 1, 1));
             let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -818,11 +818,11 @@ pub static UniqueArrayTest_FactoriesAndViews_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_UniqueArrayTest_FactoriesAndViews_Test_test_info_() {
     *UniqueArrayTest_FactoriesAndViews_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_8d86);
-            string::ctor_0(t_1.p(), c"UniqueArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"UniqueArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"FactoriesAndViews".as_ptr(),
@@ -832,7 +832,7 @@ pub unsafe fn start_UniqueArrayTest_FactoriesAndViews_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/unique-array-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -907,7 +907,7 @@ pub static UniqueArrayTest_MoveConstructionAndAssignment_Test_VTABLE: rt::Const<
 
 impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut int_arr = rt::room!(UniqueArray<i32, *mut i32>);
+        let mut int_arr = rt::room!(UniqueArray<i32>);
         base_UniqueCopyOf_T_189_0cccf::<i32, 3>(
             &raw mut int_arr,
             UniqueArrayTest_MoveConstructionAndAssignment_Test_TestBody_kValues.p(),
@@ -920,7 +920,7 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
                 c"3u".as_ptr(),
                 c"int_arr.size()".as_ptr(),
                 &3,
-                &UniqueArray::<i32, *mut i32>::size(&raw const int_arr),
+                &<UniqueArray<i32>>::size(&raw const int_arr),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -940,8 +940,8 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
                 }
             }
         }
-        rt::local!(move_constructed_arr, UniqueArray<i32, *mut i32>);
-        UniqueArray::<i32, *mut i32>::base_ctor_T_79_06f03(move_constructed_arr, &raw mut int_arr);
+        rt::local!(move_constructed_arr, UniqueArray<i32>);
+        <UniqueArray<i32>>::base_ctor_T_79_06f03(move_constructed_arr, &raw mut int_arr);
         let _move_constructed_arr = rt::guard(move_constructed_arr);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
@@ -972,9 +972,9 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
                 }
             }
         }
-        let mut move_assigned_to_empty = UniqueArray::<i32, *mut i32>::base_new_491a7();
+        let mut move_assigned_to_empty = <UniqueArray<i32>>::base_new_491a7();
         let _move_assigned_to_empty = rt::guard(&raw mut move_assigned_to_empty);
-        UniqueArray::<i32, *mut i32>::base_op_assign_T_85_a9415(&raw mut move_assigned_to_empty, move_constructed_arr);
+        <UniqueArray<i32>>::base_op_assign_T_85_a9415(&raw mut move_assigned_to_empty, move_constructed_arr);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_UniqueArray_i32_span_const_i32_3(
@@ -1004,10 +1004,10 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
                 }
             }
         }
-        let mut move_assigned_to_non_empty = rt::room!(UniqueArray<i32, *mut i32>);
-        UniqueArray::<i32, *mut i32>::base_New_usize_ecb4d(&raw mut move_assigned_to_non_empty, 2);
+        let mut move_assigned_to_non_empty = rt::room!(UniqueArray<i32>);
+        <UniqueArray<i32>>::base_New_usize_ecb4d(&raw mut move_assigned_to_non_empty, 2);
         let _move_assigned_to_non_empty = rt::guard(&raw mut move_assigned_to_non_empty);
-        UniqueArray::<i32, *mut i32>::base_op_assign_T_85_a9415(
+        <UniqueArray<i32>>::base_op_assign_T_85_a9415(
             &raw mut move_assigned_to_non_empty,
             &raw mut move_assigned_to_empty,
         );
@@ -1043,14 +1043,14 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
         // All but the last array must be empty (length 0, nullptr data).
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(UniqueArray::<i32, *mut i32>::empty(&raw const int_arr)),
+                assertion_result: AssertionResult::new_bool_0(<UniqueArray<i32>>::empty(&raw const int_arr)),
                 expected_result: true,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -1063,7 +1063,7 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
                             _of: std::marker::PhantomData,
                         },
                         83,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1080,16 +1080,14 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(
-                    UniqueArray::<i32, *mut i32>::begin(&raw const int_arr).is_null(),
-                ),
+                assertion_result: AssertionResult::new_bool_0(<UniqueArray<i32>>::begin(&raw const int_arr).is_null()),
                 expected_result: true,
             };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -1102,7 +1100,7 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
                             _of: std::marker::PhantomData,
                         },
                         84,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1119,16 +1117,14 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(UniqueArray::<i32, *mut i32>::empty(
-                    move_constructed_arr,
-                )),
+                assertion_result: AssertionResult::new_bool_0(<UniqueArray<i32>>::empty(move_constructed_arr)),
                 expected_result: true,
             };
             let _gtest_are__3 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -1141,7 +1137,7 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
                             _of: std::marker::PhantomData,
                         },
                         85,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1159,7 +1155,7 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    UniqueArray::<i32, *mut i32>::begin(move_constructed_arr).is_null(),
+                    <UniqueArray<i32>>::begin(move_constructed_arr).is_null(),
                 ),
                 expected_result: true,
             };
@@ -1167,7 +1163,7 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -1180,7 +1176,7 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
                             _of: std::marker::PhantomData,
                         },
                         86,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1197,7 +1193,7 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(UniqueArray::<i32, *mut i32>::empty(
+                assertion_result: AssertionResult::new_bool_0(<UniqueArray<i32>>::empty(
                     &raw const move_assigned_to_empty,
                 )),
                 expected_result: true,
@@ -1206,7 +1202,7 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -1219,7 +1215,7 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
                             _of: std::marker::PhantomData,
                         },
                         87,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1237,7 +1233,7 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
-                    UniqueArray::<i32, *mut i32>::begin(&raw const move_assigned_to_empty).is_null(),
+                    <UniqueArray<i32>>::begin(&raw const move_assigned_to_empty).is_null(),
                 ),
                 expected_result: true,
             };
@@ -1245,7 +1241,7 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -1258,7 +1254,7 @@ impl UniqueArrayTest_MoveConstructionAndAssignment_Test {
                             _of: std::marker::PhantomData,
                         },
                         88,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1287,11 +1283,11 @@ pub static UniqueArrayTest_MoveConstructionAndAssignment_Test_test_info_: rt::La
 
 pub unsafe fn start_UniqueArrayTest_MoveConstructionAndAssignment_Test_test_info_() {
     *UniqueArrayTest_MoveConstructionAndAssignment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2bf1);
-        string::ctor_0(t_1.p(), c"UniqueArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UniqueArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MoveConstructionAndAssignment".as_ptr(),
@@ -1301,7 +1297,7 @@ pub unsafe fn start_UniqueArrayTest_MoveConstructionAndAssignment_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/unique-array-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

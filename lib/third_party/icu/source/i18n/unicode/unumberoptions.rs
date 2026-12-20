@@ -17,23 +17,23 @@ pub const UNUM_ROUND_HALFEVEN: UNumberFormatRoundingMode = 4;
 /// @deprecated, ICU 3.8
 pub const UNUM_FOUND_HALFEVEN: UNumberFormatRoundingMode = UNUM_ROUND_HALFEVEN;
 pub const UNUM_ROUND_HALFDOWN: UNumberFormatRoundingMode = (UNUM_ROUND_HALFEVEN as i32 + 1) as u32;
-pub const UNUM_ROUND_HALFUP: UNumberFormatRoundingMode = 6;
+pub const UNUM_ROUND_HALFUP: UNumberFormatRoundingMode = UNUM_ROUND_HALFDOWN + 1;
 /// *
 /// ROUND_UNNECESSARY reports an error if formatted result is not exact.
 /// @stable ICU 4.8
-pub const UNUM_ROUND_UNNECESSARY: UNumberFormatRoundingMode = 7;
+pub const UNUM_ROUND_UNNECESSARY: UNumberFormatRoundingMode = UNUM_ROUND_HALFUP + 1;
 /// *
 /// Rounds ties toward the odd number.
 /// @stable ICU 69
-pub const UNUM_ROUND_HALF_ODD: UNumberFormatRoundingMode = 8;
+pub const UNUM_ROUND_HALF_ODD: UNumberFormatRoundingMode = UNUM_ROUND_UNNECESSARY + 1;
 /// *
 /// Rounds ties toward +∞.
 /// @stable ICU 69
-pub const UNUM_ROUND_HALF_CEILING: UNumberFormatRoundingMode = 9;
+pub const UNUM_ROUND_HALF_CEILING: UNumberFormatRoundingMode = UNUM_ROUND_HALF_ODD + 1;
 /// *
 /// Rounds ties toward -∞.
 /// @stable ICU 69
-pub const UNUM_ROUND_HALF_FLOOR: UNumberFormatRoundingMode = 10;
+pub const UNUM_ROUND_HALF_FLOOR: UNumberFormatRoundingMode = UNUM_ROUND_HALF_CEILING + 1;
 
 pub type UNumberGroupingStrategy = u32;
 /// *

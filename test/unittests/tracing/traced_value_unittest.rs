@@ -10,14 +10,14 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_b7cb, unique_ptr_dac5,
 };
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
 };
 use crate::src::base::logging::V8_Fatal;
 use crate::src::tracing::traced_value::TracedValue;
 use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_const_i8_ptr_string_ref, CmpEQImpl_string_ref_string_ref};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::internal_GetTypeId_TestWithIsolate_417_8eb79;
-use crate::test_::unittests::test_utils::{WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::TestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -29,7 +29,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TracedValueTest_FlatDictionary_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -69,8 +69,8 @@ impl TracedValueTest_FlatDictionary_Test {
         TracedValue::SetDouble(value.op_arrow(), c"double".as_ptr(), 0.0);
         TracedValue::SetBoolean(value.op_arrow(), c"bool".as_ptr(), true);
         TracedValue::SetString(value.op_arrow(), c"string".as_ptr(), c"string".as_ptr());
-        rt::local!(json, string);
-        string::ctor_0(json, c"PREFIX".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(json, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(json, c"PREFIX".as_ptr(), rt::zeroed!(allocator<i8>));
         let _json = rt::guard(json);
         let this_1 = value.op_arrow() as *const TracedValue;
         TracedValue::AppendAsTraceFormat(this_1, json);
@@ -83,9 +83,7 @@ impl TracedValueTest_FlatDictionary_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const TracedValueTest_FlatDictionary_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -95,37 +93,61 @@ pub static TracedValueTest_FlatDictionary_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_TracedValueTest_FlatDictionary_Test_test_info_() {
     *TracedValueTest_FlatDictionary_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dac5);
-        string::ctor_0(t_1.p(), c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"FlatDictionary".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 13);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), 13), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), 13), unique_ptr_dac5::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<TracedValueTest_FlatDictionary_Test>>(TestFactoryImpl::<TracedValueTest_FlatDictionary_Test>::internal_new_3ac5b());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"FlatDictionary".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    13,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                13,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                13,
+            ),
+            unique_ptr_dac5::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<TracedValueTest_FlatDictionary_Test>>(TestFactoryImpl::<
+                        TracedValueTest_FlatDictionary_Test,
+                    >::internal_new_3ac5b(
+                    ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl TracedValueTest_FlatDictionary_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TracedValueTest_NoDotPathExpansion_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -165,8 +187,8 @@ impl TracedValueTest_NoDotPathExpansion_Test {
         TracedValue::SetDouble(value.op_arrow(), c"doub.le".as_ptr(), -20.25);
         TracedValue::SetBoolean(value.op_arrow(), c"bo.ol".as_ptr(), true);
         TracedValue::SetString(value.op_arrow(), c"str.ing".as_ptr(), c"str.ing".as_ptr());
-        rt::local!(json, string);
-        string::ctor(json);
+        rt::local!(json, basic_string<i8>);
+        <basic_string<i8>>::ctor(json);
         let _json = rt::guard(json);
         let this_1 = value.op_arrow() as *const TracedValue;
         TracedValue::AppendAsTraceFormat(this_1, json);
@@ -179,9 +201,7 @@ impl TracedValueTest_NoDotPathExpansion_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const TracedValueTest_NoDotPathExpansion_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -190,38 +210,61 @@ impl TracedValueTest_NoDotPathExpansion_Test {
 pub static TracedValueTest_NoDotPathExpansion_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_TracedValueTest_NoDotPathExpansion_Test_test_info_() {
-    *TracedValueTest_NoDotPathExpansion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5dae);
-        string::ctor_0(t_1.p(), c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"NoDotPathExpansion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 27);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), 27), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), 27), unique_ptr_5dae::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<TracedValueTest_NoDotPathExpansion_Test>>(TestFactoryImpl::<TracedValueTest_NoDotPathExpansion_Test>::internal_new_69f6c());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *TracedValueTest_NoDotPathExpansion_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_5dae);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"NoDotPathExpansion".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        27,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                    27,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                    27,
+                ),
+                unique_ptr_5dae::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<TracedValueTest_NoDotPathExpansion_Test>>(
+                        TestFactoryImpl::<TracedValueTest_NoDotPathExpansion_Test>::internal_new_69f6c(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl TracedValueTest_NoDotPathExpansion_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TracedValueTest_Hierarchy_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -283,8 +326,8 @@ impl TracedValueTest_Hierarchy_Test {
         TracedValue::BeginDictionary(value.op_arrow());
         TracedValue::EndDictionary(value.op_arrow());
         TracedValue::EndArray(value.op_arrow());
-        rt::local!(json, string);
-        string::ctor(json);
+        rt::local!(json, basic_string<i8>);
+        <basic_string<i8>>::ctor(json);
         let _json = rt::guard(json);
         let this_1 = value.op_arrow() as *const TracedValue;
         TracedValue::AppendAsTraceFormat(this_1, json);
@@ -294,9 +337,7 @@ impl TracedValueTest_Hierarchy_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const TracedValueTest_Hierarchy_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -306,37 +347,60 @@ pub static TracedValueTest_Hierarchy_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_TracedValueTest_Hierarchy_Test_test_info_() {
     *TracedValueTest_Hierarchy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4639);
-        string::ctor_0(t_1.p(), c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Hierarchy".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 41);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), 41), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), 41), unique_ptr_4639::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<TracedValueTest_Hierarchy_Test>>(TestFactoryImpl::<TracedValueTest_Hierarchy_Test>::internal_new_7e318());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Hierarchy".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    41,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                41,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                41,
+            ),
+            unique_ptr_4639::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TracedValueTest_Hierarchy_Test>>(TestFactoryImpl::<
+                    TracedValueTest_Hierarchy_Test,
+                >::internal_new_7e318(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl TracedValueTest_Hierarchy_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TracedValueTest_Nesting_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -376,16 +440,16 @@ impl TracedValueTest_Nesting_Test {
         let mut v2 = TracedValue::Create();
         let _v2 = rt::guard(&raw mut v2);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             TracedValue::SetString_string_ref(v0.op_arrow(), c"s1".as_ptr(), {
-                string::ctor_0(t_1.p(), c"Hello World!".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"Hello World!".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
         TracedValue::SetValue(v2.op_arrow(), c"v0".as_ptr(), v0.get());
         TracedValue::SetValue(value.op_arrow(), c"v2".as_ptr(), v2.get());
-        rt::local!(json, string);
-        string::ctor(json);
+        rt::local!(json, basic_string<i8>);
+        <basic_string<i8>>::ctor(json);
         let _json = rt::guard(json);
         let this_2 = value.op_arrow() as *const TracedValue;
         TracedValue::AppendAsTraceFormat(this_2, json);
@@ -395,9 +459,7 @@ impl TracedValueTest_Nesting_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const TracedValueTest_Nesting_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 }
@@ -406,37 +468,60 @@ pub static TracedValueTest_Nesting_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_TracedValueTest_Nesting_Test_test_info_() {
     *TracedValueTest_Nesting_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4d4d_94d4d);
-        string::ctor_0(t_1.p(), c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Nesting".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 81);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), 81), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), 81), __Cr_unique_ptr_4d4d_94d4d::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<TracedValueTest_Nesting_Test>>(TestFactoryImpl::<TracedValueTest_Nesting_Test>::internal_new_00b76());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Nesting".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    81,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                81,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                81,
+            ),
+            __Cr_unique_ptr_4d4d_94d4d::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TracedValueTest_Nesting_Test>>(TestFactoryImpl::<
+                    TracedValueTest_Nesting_Test,
+                >::internal_new_00b76(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl TracedValueTest_Nesting_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TracedValueTest_LongStrings_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -469,11 +554,19 @@ pub static TracedValueTest_LongStrings_Test_VTABLE: rt::Const<(rt::VTable<Traced
 
 impl TracedValueTest_LongStrings_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(long_string, string);
-        string::ctor_0(long_string, c"supercalifragilisticexpialidocious".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(long_string, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
+            long_string,
+            c"supercalifragilisticexpialidocious".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         let _long_string = rt::guard(long_string);
-        rt::local!(long_string2, string);
-        string::ctor_0(long_string2, c"0123456789012345678901234567890123456789".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(long_string2, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
+            long_string2,
+            c"0123456789012345678901234567890123456789".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         let _long_string2 = rt::guard(long_string2);
         rt::local!(long_string3, [i8; 4096]);
         for i in 0..size_of::<[i8; 4096]>() {
@@ -491,18 +584,18 @@ impl TracedValueTest_LongStrings_Test {
         TracedValue::SetString(value.op_arrow(), c"a".as_ptr(), long_string3 as *const i8);
         TracedValue::EndDictionary(value.op_arrow());
         TracedValue::EndArray(value.op_arrow());
-        rt::local!(json, string);
-        string::ctor(json);
+        rt::local!(json, basic_string<i8>);
+        <basic_string<i8>>::ctor(json);
         let _json = rt::guard(json);
         let this_1 = value.op_arrow() as *const TracedValue;
         TracedValue::AppendAsTraceFormat(this_1, json);
         let _cmp: bool = {
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_2.p(),
                 {
@@ -550,9 +643,7 @@ impl TracedValueTest_LongStrings_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const TracedValueTest_LongStrings_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -562,37 +653,60 @@ pub static TracedValueTest_LongStrings_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_TracedValueTest_LongStrings_Test_test_info_() {
     *TracedValueTest_LongStrings_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9a02);
-        string::ctor_0(t_1.p(), c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"LongStrings".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 94);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), 94), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), 94), unique_ptr_9a02::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<TracedValueTest_LongStrings_Test>>(TestFactoryImpl::<TracedValueTest_LongStrings_Test>::internal_new_c7eb5());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"LongStrings".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    94,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                94,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                94,
+            ),
+            unique_ptr_9a02::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TracedValueTest_LongStrings_Test>>(TestFactoryImpl::<
+                    TracedValueTest_LongStrings_Test,
+                >::internal_new_c7eb5(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl TracedValueTest_LongStrings_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TracedValueTest_Escaping_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -626,20 +740,20 @@ pub static TracedValueTest_Escaping_Test_VTABLE: rt::Const<(rt::VTable<TracedVal
 impl TracedValueTest_Escaping_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let string1: *const i8 = c"abc\"'\\\\x\"y'z\n\t\x17".as_ptr();
-        rt::local!(chars127, string);
-        string::ctor(chars127);
+        rt::local!(chars127, basic_string<i8>);
+        <basic_string<i8>>::ctor(chars127);
         let _chars127 = rt::guard(chars127);
         let mut i: i32 = 1;
         while i <= 127 {
-            string::op_add_assign(chars127, i as i8);
+            <basic_string<i8>>::op_add_assign(chars127, i as i8);
             i = i.wrapping_add(1);
         }
         let mut value = TracedValue::Create();
         let _value = rt::guard(&raw mut value);
         TracedValue::SetString(value.op_arrow(), c"a".as_ptr(), string1);
         TracedValue::SetString_string_ref(value.op_arrow(), c"b".as_ptr(), chars127);
-        rt::local!(json, string);
-        string::ctor(json);
+        rt::local!(json, basic_string<i8>);
+        <basic_string<i8>>::ctor(json);
         let _json = rt::guard(json);
         let this_1 = value.op_arrow() as *const TracedValue;
         TracedValue::AppendAsTraceFormat(this_1, json);
@@ -652,9 +766,7 @@ impl TracedValueTest_Escaping_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const TracedValueTest_Escaping_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -664,37 +776,60 @@ pub static TracedValueTest_Escaping_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_TracedValueTest_Escaping_Test_test_info_() {
     *TracedValueTest_Escaping_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6855);
-        string::ctor_0(t_1.p(), c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Escaping".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 121);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), 121), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), 121), unique_ptr_6855::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<TracedValueTest_Escaping_Test>>(TestFactoryImpl::<TracedValueTest_Escaping_Test>::internal_new_15494());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Escaping".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    121,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                121,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                121,
+            ),
+            unique_ptr_6855::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TracedValueTest_Escaping_Test>>(TestFactoryImpl::<
+                    TracedValueTest_Escaping_Test,
+                >::internal_new_15494(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl TracedValueTest_Escaping_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TracedValueTest_Utf8_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -735,8 +870,8 @@ impl TracedValueTest_Utf8_Test {
         TracedValue::SetString(value.op_arrow(), c"b".as_ptr(), string2);
         // Surrogate pair test. Smile emoji === U+1F601 === \xf0\x9f\x98\x81
         TracedValue::SetString(value.op_arrow(), c"c".as_ptr(), c"😁".as_ptr());
-        rt::local!(json, string);
-        string::ctor(json);
+        rt::local!(json, basic_string<i8>);
+        <basic_string<i8>>::ctor(json);
         let _json = rt::guard(json);
         let this_1 = value.op_arrow() as *const TracedValue;
         TracedValue::AppendAsTraceFormat(this_1, json);
@@ -747,9 +882,7 @@ impl TracedValueTest_Utf8_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const TracedValueTest_Utf8_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 }
@@ -758,29 +891,52 @@ pub static TracedValueTest_Utf8_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_TracedValueTest_Utf8_Test_test_info_() {
     *TracedValueTest_Utf8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b7cb);
-        string::ctor_0(t_1.p(), c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Utf8".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 144);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), 144), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(), 144), unique_ptr_b7cb::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<TracedValueTest_Utf8_Test>>(TestFactoryImpl::<TracedValueTest_Utf8_Test>::internal_new_a5dc2());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TracedValueTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Utf8".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    144,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                144,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/tracing/traced-value-unittest.cc".as_ptr(),
+                144,
+            ),
+            unique_ptr_b7cb::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TracedValueTest_Utf8_Test>>(TestFactoryImpl::<
+                    TracedValueTest_Utf8_Test,
+                >::internal_new_a5dc2(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl TracedValueTest_Utf8_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }

@@ -87,16 +87,15 @@ use crate::include::v8_wasm::{CompiledWasmModule, WasmMemoryMapDescriptor, WasmM
 use crate::lib::__algorithm::find::__Cr_find_T_T_T_232_bfb45;
 use crate::lib::__algorithm::replace::replace;
 use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_bool_0, __atomic_base_i32_0, __atomic_base_usize_0,
-    atomic_i32,
+    __Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, atomic_i32, atomic_u8, atomic_usize,
 };
 use crate::lib::__atomic::memory_order::{memory_order_relaxed, memory_order_seq_cst};
-use crate::lib::__atomic::support::__cxx_atomic_impl_bool;
+use crate::lib::__atomic::support::__cxx_atomic_impl;
 use crate::lib::__atomic::support::c11::__Cr___cxx_atomic_base_impl_4cd1b;
 use crate::lib::__bit_reference::__bit_reference;
 use crate::lib::__functional::operations::__Cr_equal_to_7c429;
 use crate::lib::__hash_table::{
-    __Cr_op_ne_T_T_abc4b, __hash_const_iterator, __hash_const_iterator_07e7, __hash_iterator, __hash_node_53bb,
+    __Cr_op_ne_T_T_abc4b, __hash_const_iterator, __hash_const_iterator_07e7, __hash_iterator_9f7a,
     __hash_node_shared_ptr_Worker_void_ptr,
 };
 use crate::lib::__iterator::ostream_iterator::ostream_iterator_string;
@@ -116,22 +115,22 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{
     __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_Scope_0, __optional_move_base_ScriptOrigin_1,
-    __optional_move_base_SharedValueConveyor_0, __optional_move_base_Utf8Value_0, __optional_move_base_string_0,
-    __optional_storage_base_Utf8Value, __optional_storage_base_string_view, optional_UniqueArray_i8,
-    optional_string_view,
+    __optional_move_base_SharedValueConveyor_0, __optional_move_base_Utf8Value_0, __optional_storage_base_Utf8Value,
+    __optional_storage_base_string_view, optional_UniqueArray_i8, optional_string, optional_string_view,
 };
 use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::{
     __Cr___tree_node_c55ed, __tree_const_iterator_05fa, __tree_iterator_3784, __tree_iterator_9024,
-    __tree_iterator_c53f, __tree_iterator_ce59, __tree_node_c5ae,
+    __tree_iterator_c53f, __tree_iterator_ce59, __tree_node_6a53, __tree_node_c5ae,
 };
 use crate::lib::__tuple::ignore::{__ignore_type, ignore_};
 use crate::lib::__utility::pair::{
     __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_get_T_610_04e97, __Cr_make_pair_T_T_525_57bbf,
-    make_pair_pair_string_ModuleType_ref, make_pair_string_ref_T_525, pair, pair_1397, pair_4c43, pair_9589,
+    make_pair_pair_string_ModuleType_ref, make_pair_string_ref_T_525, pair_1397, pair_4c43, pair_9589,
     pair_Global_Context_Global_Function, pair_Global_Function_Global_Context, pair_Global_String__Global_Module,
-    pair_Local_Context_Local_Function, pair_cca7, pair_const_Global_Module_string, pair_d90b, pair_ef31, pair_f574,
+    pair_Local_Context_Local_Function, pair_cca7, pair_const_Global_Module_string, pair_const_string_i32, pair_d90b,
+    pair_ef31,
 };
 use crate::lib::__vector::vector::{
     __Cr_vector_shared_ptr_BackingStore_3182a, vector_3d68, vector_3df2, vector_85a0, vector_BigO, vector_BundlePart,
@@ -156,10 +155,11 @@ use crate::lib::span::{__Cr_span_af3c9, span_const_Local_String_};
 use crate::lib::sstream::{ostringstream, stringstream};
 use crate::lib::stdlib::atoi;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722, op_eq_i8_char_traits_i8_allocator_i8,
-    op_eq_i8_char_traits_i8_allocator_i8_string_ref, string,
+    op_eq_i8_char_traits_i8_allocator_i8_string_ref,
 };
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
@@ -181,9 +181,7 @@ use crate::lib::x86_64_linux_gnu::bits::stdio2::{fgets, fread};
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
 use crate::lib::x86_64_linux_gnu::bits::unistd::read;
-use crate::opaque::{
-    KeepFlagTag, ReportStatisticsModeTag, __value_type_0e08, __value_type_1711, __value_type_4569, __value_type_73d7,
-};
+use crate::opaque::{KeepFlagTag, ReportStatisticsModeTag, __value_type_0e08, __value_type_1711, __value_type_73d7};
 use crate::src::api::api::Utils;
 use crate::src::base::atomicops::{Acquire_Load_isize, Relaxed_Load_i8, Release_Store_isize};
 use crate::src::base::hashing::Hasher;
@@ -212,7 +210,7 @@ use crate::src::base::vector::{base_VectorOf_T_256_260ef, base_Vector_02473, bas
 use crate::src::baseline::bytecode_offset_iterator::BytecodeOffsetIterator;
 use crate::src::codegen::compilation_cache::CompilationCache;
 use crate::src::common::globals::{
-    NOT_NATIVES_CODE, allocation_type, construct_language_mode, garbage_collection_reason, repl_mode,
+    NOT_NATIVES_CODE, allocation_type, construct_language_mode, garbage_collection_reason, kMaxInt, repl_mode,
 };
 use crate::src::compiler_dispatcher::optimizing_compile_dispatcher::OptimizingCompileDispatcher;
 use crate::src::copies::base::logging::CmpEQImpl_i32_isize;
@@ -310,7 +308,7 @@ use crate::src::objects::map::Map;
 use crate::src::objects::object_predicates::{IsHeapObject, IsSmi_Tagged_Object};
 use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_351e1, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{internal_Tagged_351e1, internal_Tagged_c3d49};
 use crate::src::objects::union::JSCallable;
 use crate::src::parsing::parse_info::{
     ParseInfo, ReusableUnoptimizedCompileState, UnoptimizedCompileFlags, UnoptimizedCompileState,
@@ -472,7 +470,7 @@ impl MockArrayBufferAllocator {
 pub struct MockArrayBufferAllocatorWithLimit {
     pub base: MockArrayBufferAllocator,
     pub limit_: usize,
-    pub space_left_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub space_left_: atomic_usize,
 }
 
 #[repr(C)]
@@ -517,9 +515,7 @@ impl MockArrayBufferAllocatorWithLimit {
         let mut this = Self {
             base: MockArrayBufferAllocator::new(allocator),
             limit_: allocation_limit,
-            space_left_: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(
-                allocation_limit,
-            ),
+            space_left_: atomic_usize::__Cr_new_T_c444d(allocation_limit),
         };
         this.base.base.vptr = &raw const MockArrayBufferAllocatorWithLimit_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -527,7 +523,7 @@ impl MockArrayBufferAllocatorWithLimit {
 
     #[inline]
     pub unsafe fn Allocate(this: *mut Self, length: usize) -> *mut rt::c_void {
-        if length > __atomic_base_usize_0::to_usize(&raw const (*this).space_left_.base.base) {
+        if length > <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).space_left_.base.base) {
             return std::ptr::null_mut::<rt::c_void>();
         }
         __Cr___atomic_base_b8bb1::<usize>::op_sub_assign(&raw mut (*this).space_left_.base, length);
@@ -536,7 +532,7 @@ impl MockArrayBufferAllocatorWithLimit {
 
     #[inline]
     pub unsafe fn AllocateUninitialized(this: *mut Self, length: usize) -> *mut rt::c_void {
-        if length > __atomic_base_usize_0::to_usize(&raw const (*this).space_left_.base.base) {
+        if length > <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).space_left_.base.base) {
             return std::ptr::null_mut::<rt::c_void>();
         }
         __Cr___atomic_base_b8bb1::<usize>::op_sub_assign(&raw mut (*this).space_left_.base, length);
@@ -1164,9 +1160,9 @@ pub unsafe fn start_Shell_running_workers_() {
     rt::at_exit!(Shell_running_workers_.p());
 }
 
-pub static Shell_script_executed_: rt::Global<__Cr_atomic_d82f7<bool, __atomic_base_bool_0>> = rt::Global::zeroed();
+pub static Shell_script_executed_: rt::Global<__Cr_atomic_d82f7<bool>> = rt::Global::zeroed();
 
-pub static Shell_valid_fuzz_script_: rt::Global<__Cr_atomic_d82f7<bool, __atomic_base_bool_0>> = rt::Global::zeroed();
+pub static Shell_valid_fuzz_script_: rt::Global<__Cr_atomic_d82f7<bool>> = rt::Global::zeroed();
 
 pub static Shell_cached_code_mutex_: rt::Global<LazyMutex> = rt::Global::zeroed();
 
@@ -1213,7 +1209,7 @@ pub unsafe fn start_Shell_options() {
     rt::at_exit!(Shell_options.p());
 }
 
-pub static Shell_quit_once_: rt::Global<__Cr_atomic_d82f7<u8, __Cr___atomic_base_b8bb1<u8>>> = rt::Global::zeroed();
+pub static Shell_quit_once_: rt::Global<atomic_u8> = rt::Global::zeroed();
 
 impl Shell {
     pub unsafe fn LookupCodeCache(
@@ -1234,16 +1230,17 @@ impl Shell {
         rt::local!(source_str, String__Utf8Value);
         String__Utf8Value::ctor(source_str, isolate, source);
         let _source_str = rt::guard(source_str);
-        rt::local!(key, pair<string, i32>);
-        pair::<string, i32>::ctor_i8_ptr_ScriptType_ref_0(key, String__Utf8Value::op_deref(source_str), &raw mut type_);
+        rt::local!(key, pair_const_string_i32);
+        pair_const_string_i32::ctor_i8_ptr_ScriptType_ref_0(
+            key,
+            String__Utf8Value::op_deref(source_str),
+            &raw mut type_,
+        );
         let _key = rt::guard(key);
         let entry = map_6c33::__Cr_find_T_6801d(Shell_cached_code_map_.p(), key);
-        if __Cr_op_ne_T_T_c0603::<
-            pair<string, i32>,
-            unique_ptr_CachedData,
-            __Cr___tree_node_c55ed<__value_type_4569, pair_f574>,
-        >(
-            entry, map_6c33::end::<__Cr___tree_node_c55ed<__value_type_4569, pair_f574>>(Shell_cached_code_map_.p())
+        if __Cr_op_ne_T_T_c0603::<pair_const_string_i32, unique_ptr_CachedData, __tree_node_6a53>(
+            entry,
+            map_6c33::end::<__tree_node_6a53>(Shell_cached_code_map_.p()),
         ) && (*__map_iterator::<__tree_iterator_9024>::__Cr_op_arrow_const_f7497(&raw const entry)).second.to_bool()
         {
             let length = (*(*__map_iterator::<__tree_iterator_9024>::__Cr_op_arrow_const_f7497(&raw const entry))
@@ -1292,8 +1289,12 @@ impl Shell {
         let length = (*cache_data).length;
         let cache = rt::operator_new(rt::array_size::<u8>(length as usize, 0)) as *mut u8;
         rt::memcpy(cache as *mut rt::c_void, (*cache_data).data as *const rt::c_void, length as usize);
-        rt::local!(key, pair<string, i32>);
-        pair::<string, i32>::ctor_i8_ptr_ScriptType_ref_0(key, String__Utf8Value::op_deref(source_str), &raw mut type_);
+        rt::local!(key, pair_const_string_i32);
+        pair_const_string_i32::ctor_i8_ptr_ScriptType_ref_0(
+            key,
+            String__Utf8Value::op_deref(source_str),
+            &raw mut type_,
+        );
         let _key = rt::guard(key);
         {
             rt::temp!(t_4, unique_ptr_CachedData);
@@ -1470,7 +1471,7 @@ impl DummySourceStream {
 pub struct FileSourceStream {
     pub base: CompileSourceStream,
     pub file_: *mut _IO_FILE,
-    pub data_: string,
+    pub data_: basic_string<i8>,
 }
 
 #[repr(C)]
@@ -1502,7 +1503,7 @@ impl FileSourceStream {
         *(this as *mut CompileSourceStream) = CompileSourceStream::new();
         *(this as *mut *const rt::Table) = &raw const FileSourceStream_VTABLE.0.0.slots as *const rt::Table;
         (*this).file_ = std::ptr::null_mut::<_IO_FILE>();
-        string::ctor(&raw mut (*this).data_);
+        <basic_string<i8>>::ctor(&raw mut (*this).data_);
         (*this).file_ = Fopen(filename, c"rb".as_ptr());
         if (*this).file_.is_null() {
             rt::local!(oss, ostringstream);
@@ -1522,7 +1523,7 @@ impl FileSourceStream {
         if !(*this).file_.is_null() {
             Fclose((*this).file_);
         }
-        string::__Cr_dtor_8796b(&raw mut (*this).data_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).data_);
         CompileSourceStream::dtor(this as *mut CompileSourceStream);
     }
 
@@ -1537,12 +1538,12 @@ impl FileSourceStream {
         if bytes_read == 0 {
             return 0;
         }
-        if string::__Cr_size_const_a6eef(&raw const (*this).data_).wrapping_add(bytes_read)
+        if <basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*this).data_).wrapping_add(bytes_read)
             > String_::kMaxLength as usize
         {
             V8_Fatal(c"Input file too large (> %d bytes)".as_ptr(), rt::va!(String_::kMaxLength));
         }
-        string::append_i8_ptr_usize(&raw mut (*this).data_, buffer.get() as *const i8, bytes_read);
+        <basic_string<i8>>::append_i8_ptr_usize(&raw mut (*this).data_, buffer.get() as *const i8, bytes_read);
         *src = unique_ptr_u8_array::__Cr_release_abd2b(&raw mut buffer);
         bytes_read
     }
@@ -1552,7 +1553,7 @@ impl FileSourceStream {
 
     #[inline]
     pub unsafe fn GetSourceString(this: *mut Self, isolate: *mut Isolate) -> MaybeLocal<String_> {
-        CreateStringFromExternalData(isolate, string::to_string_view(&raw const (*this).data_))
+        CreateStringFromExternalData(isolate, <basic_string<i8>>::to_string_view(&raw const (*this).data_))
     }
 
     pub const kChunkSize: usize = 4096;
@@ -1881,13 +1882,13 @@ pub const kHostDefinedOptionsMagicConstant: u32 = 0xF1F2F3F0;
 
 pub static kDataURLPrefix: rt::Const<[i8; 22]> = rt::Const::new(rt::chars(b"data:text/javascript,"));
 
-pub unsafe fn ToSTLString(ret: *mut string, isolate: *mut Isolate, v8_str: Local<String_>) {
+pub unsafe fn ToSTLString(ret: *mut basic_string<i8>, isolate: *mut Isolate, v8_str: Local<String_>) {
     rt::local!(utf8, String__Utf8Value);
     String__Utf8Value::ctor(utf8, isolate, Local::<Value>::new_T_373::<String_>(v8_str));
     let _utf8 = rt::guard(utf8);
     // Should not be able to fail since the input is a String.
     rt::check!(!String__Utf8Value::op_deref(utf8).is_null(), V8_Fatal, c"*utf8");
-    string::ctor_0(ret, String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(ret, String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator<i8>));
 }
 
 /// Per-context Module data, allowing sharing of module maps
@@ -1903,7 +1904,7 @@ pub struct ModuleEmbedderData {
     /// Map from Module to its URL as defined in the ScriptOrigin
     pub module_to_specifier_map: unordered_map_Global_Module_f4b6,
     /// Origin location used for resolving modules when referrer is null.
-    pub origin: string,
+    pub origin: basic_string<i8>,
     /// List of compiled JavaScript modules awaiting code cache production.
     pub modules_pending_code_cache: vector_85a0,
     /// Modules inserted during the current FetchModuleTree call, for rollback on
@@ -1916,7 +1917,7 @@ impl ModuleEmbedderData {
     pub unsafe fn dtor(this: *mut Self) {
         vector_3d68::__Cr_dtor_6810b(&raw mut (*this).inserted_modules);
         vector_85a0::__Cr_dtor_a1d01(&raw mut (*this).modules_pending_code_cache);
-        string::__Cr_dtor_8796b(&raw mut (*this).origin);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).origin);
         unordered_map_Global_Module_f4b6::dtor(&raw mut (*this).module_to_specifier_map);
         map_c187::__Cr_dtor_67fe9(&raw mut (*this).module_source_map);
         map_16a7::__Cr_dtor_67fe9(&raw mut (*this).module_map);
@@ -1956,34 +1957,34 @@ impl ModuleEmbedderData {
             ModuleEmbedderData_ModuleGlobalHash::new(isolate),
             rt::zeroed!(__Cr_equal_to_7c429<Global<Module>>),
         );
-        string::ctor(&raw mut (*this).origin);
+        <basic_string<i8>>::ctor(&raw mut (*this).origin);
         (*this).modules_pending_code_cache = vector_85a0::new();
         (*this).inserted_modules = vector_3d68::new();
     }
 
     #[inline]
-    pub unsafe fn GetModuleSpecifier(ret: *mut string, this: *mut Self, module: Local<Module>) {
+    pub unsafe fn GetModuleSpecifier(ret: *mut basic_string<i8>, this: *mut Self, module: Local<Module>) {
         let mut global_module = Global::<Module>::new_Isolate_ptr_T_367((*this).isolate_, module);
         let _global_module = rt::guard(&raw mut global_module);
         let specifier_it =
             unordered_map_Global_Module_f4b6::find(&raw mut (*this).module_to_specifier_map, &raw const global_module);
         rt::check!(
-            !__Cr_op_eq_T_T_95895::<Global<Module>, string>(
+            !__Cr_op_eq_T_T_95895::<Global<Module>, basic_string<i8>>(
                 specifier_it,
                 unordered_map_Global_Module_f4b6::end(&raw mut (*this).module_to_specifier_map)
             ),
             V8_Fatal,
             c"specifier_it != module_to_specifier_map.end()"
         );
-        string::__Cr_ctor_string_ref_366d5(ret, &raw const (*specifier_it.op_arrow()).second);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, &raw const (*specifier_it.op_arrow()).second);
     }
 
     #[inline]
-    pub unsafe fn GetModule(this: *mut Self, module_specifier_and_type: *mut pair<string, i32>) -> Local<Module> {
+    pub unsafe fn GetModule(this: *mut Self, module_specifier_and_type: *mut pair_const_string_i32) -> Local<Module> {
         let module_it = map_16a7::__Cr_find_T_6801d(&raw mut (*this).module_map, module_specifier_and_type);
         rt::check!(
             __Cr_op_ne_T_T_c0603::<
-                pair<string, i32>,
+                pair_const_string_i32,
                 Global<Module>,
                 __Cr___tree_node_c55ed<__value_type_73d7, pair_9589>,
             >(
@@ -2001,12 +2002,15 @@ impl ModuleEmbedderData {
     }
 
     #[inline]
-    pub unsafe fn GetModuleSource(this: *mut Self, module_specifier_and_type: *mut pair<string, i32>) -> Local<Object> {
+    pub unsafe fn GetModuleSource(
+        this: *mut Self,
+        module_specifier_and_type: *mut pair_const_string_i32,
+    ) -> Local<Object> {
         let module_source_it =
             map_c187::__Cr_find_T_6801d(&raw mut (*this).module_source_map, module_specifier_and_type);
         rt::check!(
             __Cr_op_ne_T_T_c0603::<
-                pair<string, i32>,
+                pair_const_string_i32,
                 Global<Object>,
                 __Cr___tree_node_c55ed<__value_type_0e08, pair_4c43>,
             >(
@@ -2027,7 +2031,7 @@ impl ModuleEmbedderData {
 
     #[inline]
     pub unsafe fn ModuleTypeFromImportSpecifierAndAttributes(
-        specifier: *const string,
+        specifier: *const basic_string<i8>,
         import_attributes: Local<FixedArray>,
         hasPositions: bool,
     ) -> ModuleType {
@@ -2038,14 +2042,14 @@ impl ModuleEmbedderData {
             {
                 let v8_assertion_key = FixedArray::Get(Local::<FixedArray>::op_arrow(&raw const import_attributes), i)
                     .v8_As_const_432_fa655::<String_>();
-                rt::local!(assertion_key, string);
+                rt::local!(assertion_key, basic_string<i8>);
                 ToSTLString(assertion_key, isolate, v8_assertion_key);
                 let _assertion_key = rt::guard(assertion_key);
                 if op_eq_i8_char_traits_i8_allocator_i8(assertion_key, c"type".as_ptr()) {
                     let v8_assertion_value =
                         FixedArray::Get(Local::<FixedArray>::op_arrow(&raw const import_attributes), i.wrapping_add(1))
                             .v8_As_const_432_fa655::<String_>();
-                    rt::local!(assertion_value, string);
+                    rt::local!(assertion_value, basic_string<i8>);
                     ToSTLString(assertion_value, isolate, v8_assertion_value);
                     let _assertion_value = rt::guard(assertion_value);
                     if op_eq_i8_char_traits_i8_allocator_i8(assertion_value, c"json".as_ptr()) {
@@ -2068,7 +2072,7 @@ impl ModuleEmbedderData {
             i = i.wrapping_add(kV8AssertionEntrySize);
         }
         // If no type is asserted, check for the extension. Otherwise default to JS.
-        if string::ends_with(specifier, c".wasm".as_ptr()) {
+        if <basic_string<i8>>::ends_with(specifier, c".wasm".as_ptr()) {
             return module_type::kWebAssembly;
         }
         module_type::kJavaScript
@@ -2464,9 +2468,7 @@ impl Shell {
         let context = Isolate::GetCurrentContext(isolate);
         let origin = CreateScriptOrigin(isolate, name, script_type::kClassic);
         let mut i: i32 = 1;
-        while i < ShellOptions_DisallowReassignment::<i32, false>::to_i32(
-            &raw const (*Shell_options.p()).repeat_compile,
-        ) {
+        while i < <ShellOptions_DisallowReassignment<i32>>::to_i32(&raw const (*Shell_options.p()).repeat_compile) {
             {
                 let _handle_scope_for_compiling = rt::scoped(HandleScope::new(isolate));
                 if Self::CompileSource_Script(isolate, context, source, &raw const origin).IsEmpty() {
@@ -2485,10 +2487,10 @@ impl Shell {
         let mut module_data = GetModuleDataFromContext(realm);
         let _module_data = rt::guard(&raw mut module_data);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             ToSTLString(t_1.p(), isolate, name);
             let a_2 = t_1.live();
-            string::__Cr_op_assign_string_ref_7549b(
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
                 &raw mut (*CppGCManaged_Ptr::<ModuleEmbedderData>::op_arrow(&raw mut module_data)).origin,
                 a_2,
             );
@@ -2594,39 +2596,43 @@ impl Shell {
     }
 }
 
-pub unsafe fn IsAbsolutePath(path: *const string) -> bool {
-    *string::__Cr_op_index_usize_const_95e27(path, 0) as u8 == b'/'
+pub unsafe fn IsAbsolutePath(path: *const basic_string<i8>) -> bool {
+    *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(path, 0) as u8 == b'/'
 }
 
-pub unsafe fn GetWorkingDirectory(ret: *mut string) {
+pub unsafe fn GetWorkingDirectory(ret: *mut basic_string<i8>) {
     rt::local!(curdir, [i8; 4096]);
     rt::check!(!getcwd(curdir as *mut i8, 4096).is_null(), V8_Fatal, c"(getcwd(curdir, 4096)) != nullptr");
-    string::ctor_0(ret, curdir as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(ret, curdir as *const i8, rt::zeroed!(allocator<i8>));
 }
 
 /// Returns the directory part of path, without the trailing '/'.
-pub unsafe fn DirName(ret: *mut string, path: *const string) {
+pub unsafe fn DirName(ret: *mut basic_string<i8>, path: *const basic_string<i8>) {
     if !IsAbsolutePath(path) {
         GetWorkingDirectory(ret);
         return;
     }
-    let last_slash = string::find_last_of(path, b'/' as i8, usize::MAX);
-    string::__Cr_substr_usize_usize_const_bd081(ret, path, 0, last_slash);
+    let last_slash = <basic_string<i8>>::find_last_of(path, b'/' as i8, usize::MAX);
+    <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(ret, path, 0, last_slash);
 }
 
 /// Resolves path to an absolute path if necessary, and does some
 /// normalization (eliding references to the current directory
 /// and replacing backslashes with slashes).
-pub unsafe fn NormalizePath(ret: *mut string, path: *const string, dir_name: *const string) {
-    rt::local!(absolute_path, string);
-    string::ctor(absolute_path);
+pub unsafe fn NormalizePath(
+    ret: *mut basic_string<i8>,
+    path: *const basic_string<i8>,
+    dir_name: *const basic_string<i8>,
+) {
+    rt::local!(absolute_path, basic_string<i8>);
+    <basic_string<i8>>::ctor(absolute_path);
     let _absolute_path = rt::guard(absolute_path);
     if IsAbsolutePath(path) {
-        string::__Cr_op_assign_string_ref_d0e05(absolute_path, path);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(absolute_path, path);
     } else {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 t_1.p(),
                 {
@@ -2635,17 +2641,22 @@ pub unsafe fn NormalizePath(ret: *mut string, path: *const string, dir_name: *co
                 },
                 path,
             );
-            string::__Cr_op_assign_string_ref_7549b(absolute_path, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(absolute_path, t_1.live());
         }
     }
-    replace(string::__Cr_begin_97e26(absolute_path), string::end(absolute_path), &92, &(b'/' as i8));
+    replace(
+        <basic_string<i8>>::__Cr_begin_97e26(absolute_path),
+        <basic_string<i8>>::end(absolute_path),
+        &92,
+        &(b'/' as i8),
+    );
     let mut segments = vector_string::new();
     let _segments = rt::guard(&raw mut segments);
     rt::local!(segment_stream, istringstream);
     istringstream::__Cr_ctor_string_ref_u32_1dc80(segment_stream, absolute_path, ios_base::in_);
     let _segment_stream = rt::guard(segment_stream);
-    rt::local!(segment, string);
-    string::ctor(segment);
+    rt::local!(segment, basic_string<i8>);
+    <basic_string<i8>>::ctor(segment);
     let _segment = rt::guard(segment);
     while ios::to_bool(rt::virtual_base_const::<istream, ios>(
         getline_i8_char_traits_i8_allocator_i8_i8(segment_stream as *mut istream, segment, b'/' as i8),
@@ -2687,27 +2698,31 @@ pub unsafe fn NormalizePath(ret: *mut string, path: *const string, dir_name: *co
 /// and replacing backslashes with slashes).
 ///
 /// If specifier is a data URL or a regular URL, it is returned unchanged.
-pub unsafe fn NormalizeModuleSpecifier(ret: *mut string, specifier: *const string, dir_name: *const string) {
-    if string::starts_with(specifier, kDataURLPrefix.p() as *const i8)
-        || string::starts_with(specifier, c"http://".as_ptr())
-        || string::starts_with(specifier, c"https://".as_ptr())
+pub unsafe fn NormalizeModuleSpecifier(
+    ret: *mut basic_string<i8>,
+    specifier: *const basic_string<i8>,
+    dir_name: *const basic_string<i8>,
+) {
+    if <basic_string<i8>>::starts_with(specifier, kDataURLPrefix.p() as *const i8)
+        || <basic_string<i8>>::starts_with(specifier, c"http://".as_ptr())
+        || <basic_string<i8>>::starts_with(specifier, c"https://".as_ptr())
     {
-        string::__Cr_ctor_string_ref_366d5(ret, specifier);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, specifier);
         return;
     }
     NormalizePath(ret, specifier, dir_name);
 }
 
-pub unsafe fn RemoveExtension(ret: *mut string, file_path: *const string) {
-    let last_slash = string::find_last_of_i8_ptr_usize_const(file_path, c"/\\".as_ptr(), usize::MAX);
-    let last_dot = string::find_last_of(file_path, b'.' as i8, usize::MAX);
+pub unsafe fn RemoveExtension(ret: *mut basic_string<i8>, file_path: *const basic_string<i8>) {
+    let last_slash = <basic_string<i8>>::find_last_of_i8_ptr_usize_const(file_path, c"/\\".as_ptr(), usize::MAX);
+    let last_dot = <basic_string<i8>>::find_last_of(file_path, b'.' as i8, usize::MAX);
     // Check that the dot is part of the file name.
     if last_dot != usize::MAX && (last_slash == usize::MAX || last_dot > last_slash) {
-        string::__Cr_substr_usize_usize_const_bd081(ret, file_path, 0, last_dot);
+        <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(ret, file_path, 0, last_dot);
         return;
     }
     // No extension to remove
-    string::__Cr_ctor_string_ref_366d5(ret, file_path);
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, file_path);
 }
 
 pub unsafe fn ResolveModuleCallback(
@@ -2719,19 +2734,19 @@ pub unsafe fn ResolveModuleCallback(
     let isolate = Isolate::GetCurrent();
     let mut module_data = GetModuleDataFromContext(context);
     let _module_data = rt::guard(&raw mut module_data);
-    let mut referrer_specifier = rt::room!(string);
+    let mut referrer_specifier = rt::room!(basic_string<i8>);
     ModuleEmbedderData::GetModuleSpecifier(
         &raw mut referrer_specifier,
         CppGCManaged_Ptr::<ModuleEmbedderData>::op_arrow(&raw mut module_data),
         referrer,
     );
     let _referrer_specifier = rt::guard(&raw mut referrer_specifier);
-    rt::local!(stl_specifier, string);
+    rt::local!(stl_specifier, basic_string<i8>);
     ToSTLString(stl_specifier, isolate, specifier);
     let _stl_specifier = rt::guard(stl_specifier);
-    rt::local!(absolute_path, string);
+    rt::local!(absolute_path, basic_string<i8>);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         DirName(t_1.p(), &raw const referrer_specifier);
         NormalizeModuleSpecifier(absolute_path, stl_specifier, t_1.live());
     }
@@ -2739,7 +2754,7 @@ pub unsafe fn ResolveModuleCallback(
     let mut module_type =
         ModuleEmbedderData::ModuleTypeFromImportSpecifierAndAttributes(stl_specifier, import_attributes, true);
     {
-        rt::temp!(t_2, pair<string, i32>);
+        rt::temp!(t_2, pair_const_string_i32);
         MaybeLocal::<Module>::v8_new_T_741_65e77(ModuleEmbedderData::GetModule(
             CppGCManaged_Ptr::<ModuleEmbedderData>::op_arrow(&raw mut module_data),
             {
@@ -2763,19 +2778,19 @@ pub unsafe fn ResolveModuleSourceCallback(
     let isolate = Isolate::GetCurrent();
     let mut module_data = GetModuleDataFromContext(context);
     let _module_data = rt::guard(&raw mut module_data);
-    let mut referrer_specifier = rt::room!(string);
+    let mut referrer_specifier = rt::room!(basic_string<i8>);
     ModuleEmbedderData::GetModuleSpecifier(
         &raw mut referrer_specifier,
         CppGCManaged_Ptr::<ModuleEmbedderData>::op_arrow(&raw mut module_data),
         referrer,
     );
     let _referrer_specifier = rt::guard(&raw mut referrer_specifier);
-    rt::local!(stl_specifier, string);
+    rt::local!(stl_specifier, basic_string<i8>);
     ToSTLString(stl_specifier, isolate, specifier);
     let _stl_specifier = rt::guard(stl_specifier);
-    rt::local!(absolute_path, string);
+    rt::local!(absolute_path, basic_string<i8>);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         DirName(t_1.p(), &raw const referrer_specifier);
         NormalizeModuleSpecifier(absolute_path, stl_specifier, t_1.live());
     }
@@ -2783,7 +2798,7 @@ pub unsafe fn ResolveModuleSourceCallback(
     let mut module_type =
         ModuleEmbedderData::ModuleTypeFromImportSpecifierAndAttributes(stl_specifier, import_attributes, true);
     {
-        rt::temp!(t_2, pair<string, i32>);
+        rt::temp!(t_2, pair_const_string_i32);
         MaybeLocal::<Object>::v8_new_T_741_65e77(ModuleEmbedderData::GetModuleSource(
             CppGCManaged_Ptr::<ModuleEmbedderData>::op_arrow(&raw mut module_data),
             {
@@ -2802,7 +2817,7 @@ impl Shell {
     pub unsafe fn FetchModuleSource(
         referrer: Local<Module>,
         context: Local<Context>,
-        module_specifier: *const string,
+        module_specifier: *const basic_string<i8>,
         mut module_type: ModuleType,
     ) -> MaybeLocal<Object> {
         let isolate = Isolate::GetCurrent();
@@ -2816,12 +2831,12 @@ impl Shell {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8(
                     op_shl_char_traits_i8_i8_ptr(msg as *mut ostream, c"d8: Reading module from ".as_ptr()),
-                    TruncateForError_string_view(string::to_string_view(module_specifier)),
+                    TruncateForError_string_view(<basic_string<i8>>::to_string_view(module_specifier)),
                 ),
                 c" is not supported.".as_ptr(),
             );
             if !referrer.base.base.IsEmpty() {
-                let mut referrer_specifier = rt::room!(string);
+                let mut referrer_specifier = rt::room!(basic_string<i8>);
                 ModuleEmbedderData::GetModuleSpecifier(
                     &raw mut referrer_specifier,
                     CppGCManaged_Ptr::<ModuleEmbedderData>::op_arrow(&raw mut module_data),
@@ -2836,7 +2851,7 @@ impl Shell {
             ThrowError(isolate, ostringstream::view(msg));
             return MaybeLocal::<Object>::new();
         }
-        let mut file = Self::ReadFileData(isolate, string::__Cr_c_str_const_e0295(module_specifier), true);
+        let mut file = Self::ReadFileData(isolate, <basic_string<i8>>::__Cr_c_str_const_e0295(module_specifier), true);
         let _file = rt::guard(&raw mut file);
         if !file.to_bool() {
             rt::local!(msg, ostringstream);
@@ -2844,10 +2859,10 @@ impl Shell {
             let _msg_2 = rt::guard(msg);
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr(msg as *mut ostream, c"d8: Error reading module from ".as_ptr()),
-                TruncateForError_string_view(string::to_string_view(module_specifier)),
+                TruncateForError_string_view(<basic_string<i8>>::to_string_view(module_specifier)),
             );
             if !referrer.base.base.IsEmpty() {
-                let mut referrer_specifier = rt::room!(string);
+                let mut referrer_specifier = rt::room!(basic_string<i8>);
                 ModuleEmbedderData::GetModuleSpecifier(
                     &raw mut referrer_specifier,
                     CppGCManaged_Ptr::<ModuleEmbedderData>::op_arrow(&raw mut module_data),
@@ -2855,7 +2870,7 @@ impl Shell {
                 );
                 let _referrer_specifier_2 = rt::guard(&raw mut referrer_specifier);
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     crate::lib::string::op_add_i8_char_traits_i8_allocator_i8(
                         t_1.p(),
                         c"\n    imported by ".as_ptr(),
@@ -2907,7 +2922,7 @@ impl Shell {
             }
         }
         rt::check!(!{
-            rt::temp!(t_5, pair<string, i32>);
+            rt::temp!(t_5, pair_const_string_i32);
             rt::temp!(t_6, Global<Object>);
             rt::temp!(t_4, pair_4c43);
             !map_c187::__Cr_insert_T_1195_41597(&raw mut (*CppGCManaged_Ptr::<ModuleEmbedderData>::op_arrow(&raw mut module_data)).module_source_map, {
@@ -2928,7 +2943,7 @@ impl Shell {
     pub unsafe fn FetchModuleTree(
         referrer: Local<Module>,
         context: Local<Context>,
-        module_specifier: *const string,
+        module_specifier: *const basic_string<i8>,
         mut module_type: ModuleType,
     ) -> MaybeLocal<Module> {
         let isolate = Isolate::GetCurrent();
@@ -2956,10 +2971,13 @@ impl Shell {
             );
             let _lock_guard = rt::guard(lock_guard);
             let it = unordered_map_string_string::__Cr_find_string_ref_58c91(bundle_module_files.p(), module_specifier);
-            if !__Cr_op_eq_T_T_95895::<string, string>(it, unordered_map_string_string::end(bundle_module_files.p())) {
+            if !__Cr_op_eq_T_T_95895::<basic_string<i8>, basic_string<i8>>(
+                it,
+                unordered_map_string_string::end(bundle_module_files.p()),
+            ) {
                 source_text = String_::NewFromUtf8(
                     isolate,
-                    string::__Cr_c_str_const_e0295(&raw const (*it.op_arrow()).second),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*it.op_arrow()).second),
                     new_string_type::kNormal,
                     -1,
                 );
@@ -2967,11 +2985,11 @@ impl Shell {
             }
         }
         if !found_in_bundle {
-            if string::starts_with(module_specifier, kDataURLPrefix.p() as *const i8) {
-                if string::__Cr_length_const_f9999(module_specifier) <= String_::kMaxLength as usize {
+            if <basic_string<i8>>::starts_with(module_specifier, kDataURLPrefix.p() as *const i8) {
+                if <basic_string<i8>>::__Cr_length_const_f9999(module_specifier) <= String_::kMaxLength as usize {
                     source_text = String_::NewFromUtf8(
                         isolate,
-                        string::__Cr_c_str_const_e0295(module_specifier).add(21),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(module_specifier).add(21),
                         new_string_type::kNormal,
                         -1,
                     );
@@ -2982,16 +3000,19 @@ impl Shell {
                         &raw mut raw_file,
                         &mut rt::scoped(Self::ReadFileData(
                             isolate,
-                            string::__Cr_c_str_const_e0295(module_specifier),
+                            <basic_string<i8>>::__Cr_c_str_const_e0295(module_specifier),
                             false,
                         ))
                         .0,
                     );
                 } else {
-                    source_text =
-                        Self::ReadFile_Isolate_ptr(isolate, string::__Cr_c_str_const_e0295(module_specifier), false);
+                    source_text = Self::ReadFile_Isolate_ptr(
+                        isolate,
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(module_specifier),
+                        false,
+                    );
                     if source_text.IsEmpty() && (*Shell_options.p()).fuzzy_module_file_extensions.to_bool() {
-                        let mut fallback_file_name = rt::room!(string);
+                        let mut fallback_file_name = rt::room!(basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                             &raw mut fallback_file_name,
                             module_specifier,
@@ -3000,22 +3021,25 @@ impl Shell {
                         let _fallback_file_name = rt::guard(&raw mut fallback_file_name);
                         source_text = Self::ReadFile_Isolate_ptr(
                             isolate,
-                            string::__Cr_c_str_const_e0295(&raw const fallback_file_name),
+                            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const fallback_file_name),
                             false,
                         );
                         if source_text.IsEmpty() {
                             {
-                                rt::temp!(t_1, string);
+                                rt::temp!(t_1, basic_string<i8>);
                                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(
                                     t_1.p(),
                                     module_specifier,
                                     c".mjs".as_ptr(),
                                 );
-                                string::__Cr_op_assign_string_ref_7549b(&raw mut fallback_file_name, t_1.live());
+                                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+                                    &raw mut fallback_file_name,
+                                    t_1.live(),
+                                );
                             }
                             source_text = Self::ReadFile_Isolate_ptr(
                                 isolate,
-                                string::__Cr_c_str_const_e0295(&raw const fallback_file_name),
+                                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const fallback_file_name),
                                 true,
                             );
                         }
@@ -3029,12 +3053,12 @@ impl Shell {
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8(
                         op_shl_char_traits_i8_i8_ptr(msg as *mut ostream, c"d8: Reading module from ".as_ptr()),
-                        TruncateForError_string_view(string::to_string_view(module_specifier)),
+                        TruncateForError_string_view(<basic_string<i8>>::to_string_view(module_specifier)),
                     ),
                     c" is not supported.".as_ptr(),
                 );
                 if !referrer.base.base.IsEmpty() {
-                    let mut referrer_specifier = rt::room!(string);
+                    let mut referrer_specifier = rt::room!(basic_string<i8>);
                     ModuleEmbedderData::GetModuleSpecifier(
                         &raw mut referrer_specifier,
                         CppGCManaged_Ptr::<ModuleEmbedderData>::op_arrow(&raw mut module_data),
@@ -3056,7 +3080,7 @@ impl Shell {
             || !MaybeLocal::<String_>::v8_ToLocal_T_const_756_2b9e9(
                 &String_::NewFromUtf8(
                     isolate,
-                    string::__Cr_c_str_const_e0295(module_specifier),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(module_specifier),
                     new_string_type::kNormal,
                     -1,
                 ),
@@ -3068,10 +3092,10 @@ impl Shell {
             let _msg_2 = rt::guard(msg);
             op_shl_i8_char_traits_i8(
                 op_shl_char_traits_i8_i8_ptr(msg as *mut ostream, c"d8: Error reading module from ".as_ptr()),
-                TruncateForError_string_view(string::to_string_view(module_specifier)),
+                TruncateForError_string_view(<basic_string<i8>>::to_string_view(module_specifier)),
             );
             if !referrer.base.base.IsEmpty() {
-                let mut referrer_specifier = rt::room!(string);
+                let mut referrer_specifier = rt::room!(basic_string<i8>);
                 ModuleEmbedderData::GetModuleSpecifier(
                     &raw mut referrer_specifier,
                     CppGCManaged_Ptr::<ModuleEmbedderData>::op_arrow(&raw mut module_data),
@@ -3079,7 +3103,7 @@ impl Shell {
                 );
                 let _referrer_specifier_2 = rt::guard(&raw mut referrer_specifier);
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     crate::lib::string::op_add_i8_char_traits_i8_allocator_i8(
                         t_2.p(),
                         c"\n    imported by ".as_ptr(),
@@ -3233,7 +3257,7 @@ impl Shell {
             rt::fatal!(V8_Fatal, c"unreachable code");
         }
         let module_map_inserted: pair_1397 = {
-            rt::temp!(t_9, pair<string, i32>);
+            rt::temp!(t_9, pair_const_string_i32);
             rt::temp!(t_10, Global<Module>);
             rt::temp!(t_8, pair_9589);
             map_16a7::__Cr_insert_T_1195_41597(
@@ -3279,7 +3303,7 @@ impl Shell {
             )
         };
         rt::check!(module_to_specifier_map_inserted.second, V8_Fatal, c"module_to_specifier_map_inserted.second");
-        rt::local!(dir_name, string);
+        rt::local!(dir_name, basic_string<i8>);
         DirName(dir_name, module_specifier);
         let _dir_name = rt::guard(dir_name);
         let mut result = MaybeLocal::<Module>::v8_new_T_741_65e77(module);
@@ -3290,14 +3314,14 @@ impl Shell {
             'next: {
                 let module_request = FixedArray::Get(Local::<FixedArray>::op_arrow(&raw const module_requests), i)
                     .v8_As_const_432_fa655::<ModuleRequest>();
-                rt::local!(specifier, string);
+                rt::local!(specifier, basic_string<i8>);
                 ToSTLString(
                     specifier,
                     isolate,
                     ModuleRequest::GetSpecifier(Local::<ModuleRequest>::op_arrow(&raw const module_request)),
                 );
                 let _specifier = rt::guard(specifier);
-                rt::local!(normalized_specifier, string);
+                rt::local!(normalized_specifier, basic_string<i8>);
                 NormalizeModuleSpecifier(normalized_specifier, specifier, dir_name);
                 let _normalized_specifier = rt::guard(normalized_specifier);
                 let import_attributes =
@@ -3319,7 +3343,7 @@ impl Shell {
                     == module_import_phase::kSource
                 {
                     if {
-                        rt::temp!(t_13, pair<string, i32>);
+                        rt::temp!(t_13, pair_const_string_i32);
                         map_c187::count_pair_string_ModuleType_ref(
                             &raw const (*CppGCManaged_Ptr::<ModuleEmbedderData>::op_arrow(&raw mut module_data))
                                 .module_source_map,
@@ -3341,7 +3365,7 @@ impl Shell {
                     }
                 } else {
                     if {
-                        rt::temp!(t_14, pair<string, i32>);
+                        rt::temp!(t_14, pair_const_string_i32);
                         map_16a7::count_pair_string_ModuleType_ref(
                             &raw const (*CppGCManaged_Ptr::<ModuleEmbedderData>::op_arrow(&raw mut module_data))
                                 .module_map,
@@ -3774,7 +3798,7 @@ impl Shell {
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut module_data = GetModuleDataFromContext(context);
         let _module_data = rt::guard(&raw mut module_data);
-        let mut specifier = rt::room!(string);
+        let mut specifier = rt::room!(basic_string<i8>);
         ModuleEmbedderData::GetModuleSpecifier(
             &raw mut specifier,
             CppGCManaged_Ptr::<ModuleEmbedderData>::op_arrow(&raw mut module_data),
@@ -3788,7 +3812,7 @@ impl Shell {
         );
         let url = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             isolate,
-            string::__Cr_c_str_const_e0295(&raw const specifier),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const specifier),
             new_string_type::kNormal,
             -1,
         ));
@@ -3833,7 +3857,7 @@ impl Shell {
             Local::<Context>::op_arrow(&raw const context),
             Context::GetSecurityToken(Local::<Context>::op_arrow(&raw const initiator_context)),
         );
-        string::__Cr_op_assign_string_ref_d0e05(
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
             &raw mut (*CppGCManaged_Ptr::<ModuleEmbedderData>::op_arrow(&raw mut shadow_realm_data)).origin,
             &raw const (*CppGCManaged_Ptr::<ModuleEmbedderData>::op_arrow(&raw mut initiator_data)).origin,
         );
@@ -3992,7 +4016,7 @@ impl Shell {
             rt::local!(context_scope, Context_Scope);
             Context_Scope::ctor(context_scope, realm);
             let _context_scope = rt::guard(context_scope);
-            rt::local!(specifier, string);
+            rt::local!(specifier, basic_string<i8>);
             ToSTLString(specifier, isolate, v8_specifier);
             let _specifier = rt::guard(specifier);
             let mut module_type =
@@ -4007,9 +4031,9 @@ impl Shell {
             }
             let mut module_data = GetModuleDataFromContext(realm);
             let _module_data = rt::guard(&raw mut module_data);
-            let mut source_url = rt::room!(string);
+            let mut source_url = rt::room!(basic_string<i8>);
             if Value::IsNull(Local::<Value>::op_arrow(&raw const referrer)) {
-                string::__Cr_ctor_string_ref_366d5(
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
                     &raw mut source_url,
                     &raw const (*CppGCManaged_Ptr::<ModuleEmbedderData>::op_arrow(&raw mut module_data)).origin,
                 );
@@ -4017,10 +4041,10 @@ impl Shell {
                 ToSTLString(&raw mut source_url, isolate, referrer.v8_As_const_432_fa655::<String_>());
             }
             let _source_url = rt::guard(&raw mut source_url);
-            rt::local!(dir_name, string);
+            rt::local!(dir_name, basic_string<i8>);
             {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 NormalizeModuleSpecifier(t_1.p(), &raw const source_url, {
                     GetWorkingDirectory(t_2.p());
                     t_2.live()
@@ -4028,14 +4052,14 @@ impl Shell {
                 DirName(dir_name, t_1.live());
             }
             let _dir_name = rt::guard(dir_name);
-            rt::local!(absolute_path, string);
+            rt::local!(absolute_path, basic_string<i8>);
             NormalizeModuleSpecifier(absolute_path, specifier, dir_name);
             let _absolute_path = rt::guard(absolute_path);
             match phase {
                 module_import_phase::kSource => 'switch: {
                     let mut module_source = Local::<Object>::new();
                     let module_it: __map_iterator<__tree_iterator_3784> = {
-                        rt::temp!(t_3, pair<string, i32>);
+                        rt::temp!(t_3, pair_const_string_i32);
                         map_c187::__Cr_find_T_6801d(
                             &raw mut (*CppGCManaged_Ptr::<ModuleEmbedderData>::op_arrow(&raw mut module_data))
                                 .module_source_map,
@@ -4046,7 +4070,7 @@ impl Shell {
                         )
                     };
                     if __Cr_op_ne_T_T_c0603::<
-                        pair<string, i32>,
+                        pair_const_string_i32,
                         Global<Object>,
                         __Cr___tree_node_c55ed<__value_type_0e08, pair_4c43>,
                     >(
@@ -4090,7 +4114,7 @@ impl Shell {
                 module_import_phase::kDefer | module_import_phase::kEvaluation => 'switch: {
                     let mut root_module = Local::<Module>::new();
                     let module_it: __map_iterator<__tree_iterator_c53f> = {
-                        rt::temp!(t_4, pair<string, i32>);
+                        rt::temp!(t_4, pair_const_string_i32);
                         map_16a7::__Cr_find_T_6801d(
                             &raw mut (*CppGCManaged_Ptr::<ModuleEmbedderData>::op_arrow(&raw mut module_data))
                                 .module_map,
@@ -4101,7 +4125,7 @@ impl Shell {
                         )
                     };
                     if __Cr_op_ne_T_T_c0603::<
-                        pair<string, i32>,
+                        pair_const_string_i32,
                         Global<Module>,
                         __Cr___tree_node_c55ed<__value_type_73d7, pair_9589>,
                     >(
@@ -4300,11 +4324,11 @@ impl Shell {
             rt::local!(context_scope, Context_Scope);
             Context_Scope::ctor(context_scope, realm);
             let _context_scope = rt::guard(context_scope);
-            rt::local!(absolute_path, string);
+            rt::local!(absolute_path, basic_string<i8>);
             {
-                rt::temp!(t_1, string);
-                rt::temp!(t_2, string);
-                string::ctor_0(t_1.p(), file_name, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), file_name, rt::zeroed!(allocator<i8>));
                 NormalizeModuleSpecifier(absolute_path, t_1.live(), {
                     GetWorkingDirectory(t_2.p());
                     t_2.live()
@@ -4316,7 +4340,7 @@ impl Shell {
             let mut root_module = Local::<Module>::new();
             let module_it: __map_iterator<__tree_iterator_c53f> = {
                 let mut t_4 = rt::room!(ModuleType);
-                rt::temp!(t_3, pair<string, i32>);
+                rt::temp!(t_3, pair_const_string_i32);
                 map_16a7::__Cr_find_T_6801d(
                     &raw mut (*CppGCManaged_Ptr::<ModuleEmbedderData>::op_arrow(&raw mut module_data)).module_map,
                     {
@@ -4329,7 +4353,7 @@ impl Shell {
                 )
             };
             if __Cr_op_ne_T_T_c0603::<
-                pair<string, i32>,
+                pair_const_string_i32,
                 Global<Module>,
                 __Cr___tree_node_c55ed<__value_type_73d7, pair_9589>,
             >(
@@ -4356,7 +4380,7 @@ impl Shell {
                 isolate,
                 &raw const root_module,
             );
-            string::__Cr_op_assign_string_ref_d0e05(
+            <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
                 &raw mut (*CppGCManaged_Ptr::<ModuleEmbedderData>::op_arrow(&raw mut module_data)).origin,
                 absolute_path,
             );
@@ -4477,11 +4501,11 @@ impl Shell {
         rt::local!(try_catch, TryCatch);
         TryCatch::ctor(try_catch, isolate);
         let _try_catch = rt::guard(try_catch);
-        rt::local!(absolute_path, string);
+        rt::local!(absolute_path, basic_string<i8>);
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), file_name, rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), file_name, rt::zeroed!(allocator<i8>));
             NormalizePath(absolute_path, t_1.live(), {
                 GetWorkingDirectory(t_2.p());
                 t_2.live()
@@ -4489,7 +4513,7 @@ impl Shell {
         }
         let _absolute_path = rt::guard(absolute_path);
         rt::local!(data, optional_UniqueArray_i8);
-        Self::ReadChars(data, string::__Cr_c_str_const_e0295(absolute_path));
+        Self::ReadChars(data, <basic_string<i8>>::__Cr_c_str_const_e0295(absolute_path));
         let _data = rt::guard(data);
         if !optional_UniqueArray_i8::__Cr_to_bool_const_a5a8d(data) {
             rt::printf(c"Error reading '%s'\n".as_ptr(), rt::va!(file_name));
@@ -4498,18 +4522,18 @@ impl Shell {
         // TODO(C++23): Replace with std::ispanstream once Clang supports it.
         rt::local!(stream, stringstream);
         {
-            rt::temp!(t_3, string);
-            string::ctor_i8_ptr(
+            rt::temp!(t_3, basic_string<i8>);
+            <basic_string<i8>>::ctor_i8_ptr(
                 t_3.p(),
-                UniqueArray::<i8, *mut i8>::data(optional_UniqueArray_i8::__Cr_op_arrow_85e75(data)),
-                UniqueArray::<i8, *mut i8>::size(optional_UniqueArray_i8::__Cr_op_arrow_85e75(data)),
+                <UniqueArray<i8>>::data(optional_UniqueArray_i8::__Cr_op_arrow_85e75(data)),
+                <UniqueArray<i8>>::size(optional_UniqueArray_i8::__Cr_op_arrow_85e75(data)),
                 rt::zeroed!(allocator<i8>),
             );
             stringstream::__Cr_ctor_string_ref_u32_119fb(stream, t_3.live(), ios_base::out | ios_base::in_);
         }
         let _stream = rt::guard(stream);
-        rt::local!(line, string);
-        string::ctor(line);
+        rt::local!(line, basic_string<i8>);
+        <basic_string<i8>>::ctor(line);
         let _line = rt::guard(line);
         while ios::to_bool(rt::virtual_base_const::<istream, ios>(
             getline_i8_char_traits_i8_allocator_i8_i8(stream as *mut istream, line, b'\n' as i8),
@@ -4519,7 +4543,7 @@ impl Shell {
             while r < Self::DeserializationRunCount() {
                 let source = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
                     isolate,
-                    string::__Cr_c_str_const_e0295(line),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(line),
                     new_string_type::kNormal,
                     -1,
                 ));
@@ -4738,14 +4762,14 @@ impl PerIsolateData {
         !map_fd8b::empty(&raw const (*this).worker_message_callbacks_)
     }
 
-    pub unsafe fn RegisterWorker(this: *mut Self, mut worker: shared_ptr<Worker, *mut Worker>) {
+    pub unsafe fn RegisterWorker(this: *mut Self, mut worker: shared_ptr<Worker>) {
         let _worker = rt::guard(&raw mut worker);
         set_shared_ptr_Worker::__Cr_insert_T_b7615(&raw mut (*this).registered_workers_, &raw mut worker);
     }
 
     pub unsafe fn SubscribeWorkerOnMessage(
         this: *mut Self,
-        worker: *const shared_ptr<Worker, *mut Worker>,
+        worker: *const shared_ptr<Worker>,
         context: Local<Context>,
         callback: Local<Function>,
     ) {
@@ -4776,11 +4800,11 @@ impl PerIsolateData {
 
     pub unsafe fn GetWorkerOnMessage(
         this: *const Self,
-        worker: *const shared_ptr<Worker, *mut Worker>,
+        worker: *const shared_ptr<Worker>,
     ) -> pair_Local_Context_Local_Function {
         let it = map_fd8b::find_shared_ptr_Worker_ref(&raw const (*this).worker_message_callbacks_, worker);
         if __Cr_op_eq_T_T_70eaf::<
-            shared_ptr<Worker, *mut Worker>,
+            shared_ptr<Worker>,
             pair_Global_Context_Global_Function,
             __Cr___tree_node_c55ed<__value_type_1711, pair_ef31>,
         >(
@@ -4811,7 +4835,7 @@ impl PerIsolateData {
         )
     }
 
-    pub unsafe fn UnregisterWorker(this: *mut Self, worker: *const shared_ptr<Worker, *mut Worker>) {
+    pub unsafe fn UnregisterWorker(this: *mut Self, worker: *const shared_ptr<Worker>) {
         set_shared_ptr_Worker::erase_shared_ptr_Worker_ref(&raw mut (*this).registered_workers_, worker);
         map_fd8b::erase_shared_ptr_Worker_ref(&raw mut (*this).worker_message_callbacks_, worker);
     }
@@ -4950,12 +4974,12 @@ impl Shell {
 }
 
 pub unsafe fn SendPerfControlCommand(command: *const i8) -> bool {
-    if ShellOptions_DisallowReassignment::<i32, false>::to_i32(&raw const (*Shell_options.p()).perf_ctl_fd) != -1
-        && ShellOptions_DisallowReassignment::<i32, false>::to_i32(&raw const (*Shell_options.p()).perf_ack_fd) != -1
+    if <ShellOptions_DisallowReassignment<i32>>::to_i32(&raw const (*Shell_options.p()).perf_ctl_fd) != -1
+        && <ShellOptions_DisallowReassignment<i32>>::to_i32(&raw const (*Shell_options.p()).perf_ack_fd) != -1
     {
         let command_len: usize = rt::strlen(command);
         let mut ret_ = write(
-            ShellOptions_DisallowReassignment::<i32, false>::to_i32(&raw const (*Shell_options.p()).perf_ctl_fd),
+            <ShellOptions_DisallowReassignment<i32>>::to_i32(&raw const (*Shell_options.p()).perf_ctl_fd),
             command as *const rt::c_void,
             command_len,
         );
@@ -4969,7 +4993,7 @@ pub unsafe fn SendPerfControlCommand(command: *const i8) -> bool {
         }
         let mut ack: [i8; 6] = [0, 0, 0, 0, 0, 0];
         ret_ = read(
-            ShellOptions_DisallowReassignment::<i32, false>::to_i32(&raw const (*Shell_options.p()).perf_ack_fd),
+            <ShellOptions_DisallowReassignment<i32>>::to_i32(&raw const (*Shell_options.p()).perf_ack_fd),
             &raw mut ack as *mut rt::c_void,
             5,
         );
@@ -5029,8 +5053,8 @@ impl Shell {
             String__Utf8Value::ctor(utf8_name, isolate, Local::<Value>::new_T_373::<String_>(name));
             let _utf8_name = rt::guard(utf8_name);
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), String__Utf8Value::op_deref(utf8_name), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), String__Utf8Value::op_deref(utf8_name), rt::zeroed!(allocator<i8>));
                 *unordered_map_string_f64::__Cr_op_index_string_ref_e26dc(
                     &raw mut (*data).performance_mark_map_,
                     t_1.live(),
@@ -5098,14 +5122,8 @@ impl Shell {
         );
         if (*Shell_options.p()).scope_linux_perf_to_mark_measure.to_bool() {
             if !SendPerfControlCommand(c"enable".as_ptr()) {
-                ShellOptions_DisallowReassignment::<i32, false>::Overwrite(
-                    &raw mut (*Shell_options.p()).perf_ctl_fd,
-                    -1,
-                );
-                ShellOptions_DisallowReassignment::<i32, false>::Overwrite(
-                    &raw mut (*Shell_options.p()).perf_ack_fd,
-                    -1,
-                );
+                <ShellOptions_DisallowReassignment<i32>>::Overwrite(&raw mut (*Shell_options.p()).perf_ctl_fd, -1);
+                <ShellOptions_DisallowReassignment<i32>>::Overwrite(&raw mut (*Shell_options.p()).perf_ack_fd, -1);
             }
         }
     }
@@ -5116,9 +5134,9 @@ impl Shell {
         let _utf8_name = rt::guard(utf8_name);
         let data = PerIsolateData::Get(isolate);
         if {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), String__Utf8Value::op_deref(utf8_name), rt::zeroed!(allocator<i8>));
-            !__Cr_op_eq_T_T_95895::<string, f64>(
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), String__Utf8Value::op_deref(utf8_name), rt::zeroed!(allocator<i8>));
+            !__Cr_op_eq_T_T_95895::<basic_string<i8>, f64>(
                 unordered_map_string_f64::__Cr_find_string_ref_58c91(
                     &raw mut (*data).performance_mark_map_,
                     t_1.live(),
@@ -5127,8 +5145,8 @@ impl Shell {
             )
         } {
             {
-                rt::temp!(t_2, string);
-                string::ctor_0(t_2.p(), String__Utf8Value::op_deref(utf8_name), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_2.p(), String__Utf8Value::op_deref(utf8_name), rt::zeroed!(allocator<i8>));
                 *result = *unordered_map_string_f64::__Cr_op_index_string_ref_e26dc(
                     &raw mut (*data).performance_mark_map_,
                     t_2.live(),
@@ -5145,9 +5163,9 @@ impl Shell {
             c"\" does not exist".as_ptr(),
         );
         {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             ostringstream::str__const(t_3.p(), msg);
-            ThrowError(isolate, string::to_string_view(t_3.live()));
+            ThrowError(isolate, <basic_string<i8>>::to_string_view(t_3.live()));
         }
         false
     }
@@ -5177,14 +5195,8 @@ impl Shell {
         let mut end_timestamp = Self::GetTimestamp();
         if (*Shell_options.p()).scope_linux_perf_to_mark_measure.to_bool() {
             if !SendPerfControlCommand(c"disable".as_ptr()) {
-                ShellOptions_DisallowReassignment::<i32, false>::Overwrite(
-                    &raw mut (*Shell_options.p()).perf_ctl_fd,
-                    -1,
-                );
-                ShellOptions_DisallowReassignment::<i32, false>::Overwrite(
-                    &raw mut (*Shell_options.p()).perf_ack_fd,
-                    -1,
-                );
+                <ShellOptions_DisallowReassignment<i32>>::Overwrite(&raw mut (*Shell_options.p()).perf_ctl_fd, -1);
+                <ShellOptions_DisallowReassignment<i32>>::Overwrite(&raw mut (*Shell_options.p()).perf_ack_fd, -1);
             }
         }
         let start_mark = FunctionCallbackInfo::<Value>::op_index::<
@@ -6029,12 +6041,12 @@ impl Shell {
         >(info);
         let i_isolate = isolate as *mut crate::src::execution::isolate::Isolate;
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
-        rt::local!(file_name, string);
+        rt::local!(file_name, basic_string<i8>);
         V8FileLogger::file_name(file_name, crate::src::execution::isolate::Isolate::v8_file_logger(i_isolate));
         let _file_name = rt::guard(file_name);
         if {
-            rt::temp!(t_1, string);
-            string::__Cr_ctor_string_ref_366d5(t_1.p(), file_name);
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), file_name);
             !LogFile::IsLoggingToTemporaryFile(t_1.live())
         } {
             ThrowError_i8_array_ref::<50, 50>(
@@ -6047,8 +6059,8 @@ impl Shell {
             ThrowError_i8_array_ref::<21, 21>(isolate, c"Logging not enabled.".as_ptr() as *const [i8; 21]);
             return;
         }
-        rt::local!(raw_log, string);
-        string::ctor(raw_log);
+        rt::local!(raw_log, basic_string<i8>);
+        <basic_string<i8>>::ctor(raw_log);
         let _raw_log = rt::guard(raw_log);
         let log_file =
             V8FileLogger::TearDownAndGetLogFile(crate::src::execution::isolate::Isolate::v8_file_logger(i_isolate));
@@ -6058,9 +6070,9 @@ impl Shell {
         }
         let mut exists = false;
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             ReadFile__IO_FILE_ptr(t_2.p(), log_file, &raw mut exists, true);
-            string::__Cr_op_assign_string_ref_7549b(raw_log, t_2.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(raw_log, t_2.live());
         }
         Fclose(log_file);
         if !exists {
@@ -6069,9 +6081,9 @@ impl Shell {
         }
         let result = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             isolate,
-            string::__Cr_c_str_const_e0295(raw_log),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(raw_log),
             new_string_type::kNormal,
-            string::__Cr_size_const_a6eef(raw_log) as i32,
+            <basic_string<i8>>::__Cr_size_const_a6eef(raw_log) as i32,
         ));
         ReturnValue::<Value>::Set_T::<String_>(
             &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
@@ -6124,7 +6136,7 @@ impl Shell {
         while IsJSBoundFunction_Tagged_HeapObject(callable.internal_op_deref_const_a21ff().base)
             || IsJSWrappedFunction_Tagged_HeapObject(callable.internal_op_deref_const_a21ff().base)
         {
-            let target: internal_Tagged_351e1<JSCallable, Tagged_HeapObject> =
+            let target: internal_Tagged_351e1<JSCallable> =
                 if IsJSBoundFunction_Tagged_HeapObject(callable.internal_op_deref_const_a21ff().base) {
                     JSBoundFunction::bound_target_function(
                         internal_Cast_T_SourceLocation_520_d4b93::<
@@ -6561,8 +6573,8 @@ impl Shell {
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
         >(info);
-        if __atomic_base_bool_0::exchange(
-            Shell_WasmDeserializeModule_print_warning.p() as *mut __atomic_base_bool_0,
+        if <__Cr___atomic_base_65f19<bool>>::exchange(
+            Shell_WasmDeserializeModule_print_warning.p() as *mut __Cr___atomic_base_65f19<bool>,
             false,
             memory_order_relaxed,
         ) {
@@ -6651,7 +6663,7 @@ impl Shell {
         rt::local!(wire_bytes_vec, UniqueArray<u8, *const u8>);
         {
             let mut t_2 = rt::room!(Shell_WasmDeserializeModule_Lambda);
-            rt::temp!(t_1, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_1, UniqueArray<u8>);
             Shell_WasmDeserializeModule_Lambda::call(t_1.p(), {
                 t_2 = Shell_WasmDeserializeModule_Lambda { wire_bytes_view: &raw mut wire_bytes_view };
                 &raw const t_2
@@ -6659,7 +6671,7 @@ impl Shell {
             UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(wire_bytes_vec, t_1.live());
         }
         let _wire_bytes_vec = rt::guard(wire_bytes_vec);
-        let mut serialized_bytes_vec = rt::room!(UniqueArray<u8, *mut u8>);
+        let mut serialized_bytes_vec = rt::room!(UniqueArray<u8>);
         UniqueCopyOf_usize::<u8>(
             &raw mut serialized_bytes_vec,
             ArrayBufferBase::Data(
@@ -6681,7 +6693,7 @@ impl Shell {
                     Hasher::Add_usize(&mut Hasher::new(), UniqueArray::<u8, *const u8>::size(wire_bytes_vec)),
                     UniqueArray::<u8, *const u8>::base_as_span_const_38485(wire_bytes_vec),
                 ),
-                UniqueArray::<u8, *mut u8>::base_as_span_const_05b4d(&raw const serialized_bytes_vec),
+                <UniqueArray<u8>>::base_as_span_const_05b4d(&raw const serialized_bytes_vec),
             ))
             .hash();
             let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(LazyMutex::base_Pointer_929a2(
@@ -6701,7 +6713,7 @@ impl Shell {
         // compile the wire bytes directly.
         if (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
             rt::check!(
-                UniqueArray::<u8, *mut u8>::empty(&raw const serialized_bytes_vec),
+                <UniqueArray<u8>>::empty(&raw const serialized_bytes_vec),
                 V8_Fatal,
                 c"serialized_bytes_vec.empty()"
             );
@@ -6740,7 +6752,7 @@ impl Shell {
             if !DeserializeNativeModule(
                 i_isolate,
                 enabled_features,
-                base_Vector_d161b::<u8>::base_new_T_59_166bb(UniqueArray::<u8, *mut u8>::base_as_span_const_05b4d(
+                base_Vector_d161b::<u8>::base_new_T_59_166bb(<UniqueArray<u8>>::base_as_span_const_05b4d(
                     &raw const serialized_bytes_vec,
                 )),
                 wire_bytes_vec,
@@ -6769,10 +6781,10 @@ impl Shell {
     }
 }
 
-pub static Shell_WasmDeserializeModule_print_warning: rt::Global<__Cr_atomic_d82f7<bool, __atomic_base_bool_0>> =
-    rt::Global::new(__Cr_atomic_d82f7::<bool, __atomic_base_bool_0> {
-        base: __atomic_base_bool_0 {
-            __a_: __cxx_atomic_impl_bool {
+pub static Shell_WasmDeserializeModule_print_warning: rt::Global<__Cr_atomic_d82f7<bool>> =
+    rt::Global::new(__Cr_atomic_d82f7::<bool, __Cr___atomic_base_65f19<bool>> {
+        base: __Cr___atomic_base_65f19::<bool, __Cr___cxx_atomic_base_impl_4cd1b<bool>> {
+            __a_: __cxx_atomic_impl::<bool, __Cr___cxx_atomic_base_impl_4cd1b<bool>> {
                 base: __Cr___cxx_atomic_base_impl_4cd1b::<bool> { __a_value: true },
                 _of: std::marker::PhantomData,
             },
@@ -6789,15 +6801,15 @@ pub struct Shell_WasmDeserializeModule_Lambda {
 
 impl Shell_WasmDeserializeModule_Lambda {
     #[inline]
-    pub unsafe fn call(ret: *mut UniqueArray<u8, *mut u8>, this: *const Self) {
+    pub unsafe fn call(ret: *mut UniqueArray<u8>, this: *const Self) {
         let length = ArrayBufferView::ByteLength(Local::<ArrayBufferView>::op_arrow((*this).wire_bytes_view));
-        UniqueArray::<u8, *mut u8>::base_NewForOverwrite_usize_e4919(ret, length);
+        <UniqueArray<u8>>::base_NewForOverwrite_usize_e4919(ret, length);
         let _vec = rt::guard(ret);
         let _cmp = CmpEQImpl_usize_usize(
             length,
             ArrayBufferView::CopyContents(
                 Local::<ArrayBufferView>::op_arrow((*this).wire_bytes_view),
-                UniqueArray::<u8, *mut u8>::data(ret) as *mut rt::c_void,
+                <UniqueArray<u8>>::data(ret) as *mut rt::c_void,
                 length,
             ),
         );
@@ -6917,12 +6929,12 @@ impl Shell {
         }
     }
 
-    pub unsafe fn TriggerOnProfileEndListener(isolate: *mut Isolate, profile: *mut string) {
+    pub unsafe fn TriggerOnProfileEndListener(isolate: *mut Isolate, profile: *mut basic_string<i8>) {
         rt::check!(Self::HasOnProfileEndListener(isolate), V8_Fatal, c"HasOnProfileEndListener(isolate)");
         let mut argv: [Local<Value>; 1] =
             [Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
                 isolate,
-                string::__Cr_c_str_const_e0295(profile),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(profile),
                 new_string_type::kNormal,
                 -1,
             )))];
@@ -7782,7 +7794,7 @@ impl Shell {
             >(CppGCManaged::<Worker>::Create(
                 i_isolate,
                 kWorkerSizeEstimate,
-                shared_ptr::<Worker, *mut Worker>::__Cr_new_T_d58d3(worker),
+                <shared_ptr<Worker>>::__Cr_new_T_d58d3(worker),
                 allocation_type::kYoung,
             ));
             Object::SetInternalField(
@@ -7797,17 +7809,13 @@ impl Shell {
             } else {
                 thread_priority::kDefault
             };
-            if !Worker::StartWorkerThread(
-                isolate,
-                shared_ptr::<Worker, *mut Worker>::__Cr_new_T_d58d3(worker),
-                priority,
-            ) {
+            if !Worker::StartWorkerThread(isolate, <shared_ptr<Worker>>::__Cr_new_T_d58d3(worker), priority) {
                 ThrowError_i8_array_ref::<19, 19>(isolate, c"Can't start thread".as_ptr() as *const [i8; 19]);
                 return;
             }
             PerIsolateData::RegisterWorker(
                 PerIsolateData::Get(isolate),
-                shared_ptr::<Worker, *mut Worker>::__Cr_new_T_d58d3(worker),
+                <shared_ptr<Worker>>::__Cr_new_T_d58d3(worker),
             );
         }
     }
@@ -8007,7 +8015,7 @@ impl OnMessageFromWorkerTask {
 pub struct CheckMessageFromWorkerTask {
     pub base: Task,
     pub isolate_: *mut Isolate,
-    pub worker_: shared_ptr<Worker, *mut Worker>,
+    pub worker_: shared_ptr<Worker>,
 }
 
 #[repr(C)]
@@ -8036,17 +8044,17 @@ impl CheckMessageFromWorkerTask {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const CheckMessageFromWorkerTask_VTABLE.0.0.slots as *const rt::Table;
-        shared_ptr::<Worker, *mut Worker>::dtor(&raw mut (*this).worker_);
+        <shared_ptr<Worker>>::dtor(&raw mut (*this).worker_);
         Task::dtor(this as *mut Task);
     }
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, mut worker: shared_ptr<Worker, *mut Worker>) -> Self {
+    pub unsafe fn new(isolate: *mut Isolate, mut worker: shared_ptr<Worker>) -> Self {
         let _worker = rt::guard(&raw mut worker);
         let mut this = Self {
             base: Task::new(),
             isolate_: isolate,
-            worker_: shared_ptr::<Worker, *mut Worker>::__Cr_new_T_8c1f9(&raw mut worker),
+            worker_: <shared_ptr<Worker>>::__Cr_new_T_8c1f9(&raw mut worker),
         };
         this.base.vptr = &raw const CheckMessageFromWorkerTask_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -8105,7 +8113,7 @@ impl CheckMessageFromWorkerTask {
 pub struct CleanUpWorkerTask {
     pub base: Task,
     pub isolate_: *mut Isolate,
-    pub worker_: shared_ptr<Worker, *mut Worker>,
+    pub worker_: shared_ptr<Worker>,
 }
 
 #[repr(C)]
@@ -8134,17 +8142,17 @@ impl CleanUpWorkerTask {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const CleanUpWorkerTask_VTABLE.0.0.slots as *const rt::Table;
-        shared_ptr::<Worker, *mut Worker>::dtor(&raw mut (*this).worker_);
+        <shared_ptr<Worker>>::dtor(&raw mut (*this).worker_);
         Task::dtor(this as *mut Task);
     }
 
     #[inline]
-    pub unsafe fn new(isolate: *mut Isolate, mut worker: shared_ptr<Worker, *mut Worker>) -> Self {
+    pub unsafe fn new(isolate: *mut Isolate, mut worker: shared_ptr<Worker>) -> Self {
         let _worker = rt::guard(&raw mut worker);
         let mut this = Self {
             base: Task::new(),
             isolate_: isolate,
-            worker_: shared_ptr::<Worker, *mut Worker>::__Cr_new_T_8c1f9(&raw mut worker),
+            worker_: <shared_ptr<Worker>>::__Cr_new_T_8c1f9(&raw mut worker),
         };
         this.base.vptr = &raw const CleanUpWorkerTask_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -8679,14 +8687,14 @@ impl Shell {
         let mut counter: *mut Counter = std::ptr::null_mut::<Counter>();
         {
             let _mutex_guard = rt::scoped(LockGuard::<Mutex>::new(Shell_counter_mutex_.p()));
-            let map_entry: __hash_map_iterator<__hash_iterator<*mut __hash_node_53bb>> = {
-                rt::temp!(t_1, string);
+            let map_entry: __hash_map_iterator<__hash_iterator_9f7a> = {
+                rt::temp!(t_1, basic_string<i8>);
                 unordered_map_string_Counter_ptr::__Cr_find_string_ref_58c91(*Shell_counter_map_.p(), {
-                    string::ctor_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
                     t_1.live()
                 })
             };
-            if !__Cr_op_eq_T_T_95895::<string, *mut Counter>(
+            if !__Cr_op_eq_T_T_95895::<basic_string<i8>, *mut Counter>(
                 map_entry,
                 unordered_map_string_Counter_ptr::end(*Shell_counter_map_.p()),
             ) {
@@ -8696,9 +8704,9 @@ impl Shell {
         if counter.is_null() {
             let _mutex_guard_2 = rt::scoped(LockGuard::<Mutex>::new(Shell_counter_mutex_.p()));
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 counter = *unordered_map_string_Counter_ptr::__Cr_op_index_string_ref_66a84(*Shell_counter_map_.p(), {
-                    string::ctor_0(t_2.p(), name, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), name, rt::zeroed!(allocator<i8>));
                     t_2.live()
                 });
             }
@@ -8709,9 +8717,9 @@ impl Shell {
                     return std::ptr::null_mut::<Counter>();
                 }
                 {
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_3, basic_string<i8>);
                     *unordered_map_string_Counter_ptr::__Cr_op_index_string_ref_66a84(*Shell_counter_map_.p(), {
-                        string::ctor_0(t_3.p(), name, rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), name, rt::zeroed!(allocator<i8>));
                         t_3.live()
                     }) = counter;
                 }
@@ -9226,8 +9234,8 @@ impl Shell {
             return;
         }
         if {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), SafeUtf8Value::op_deref(directory), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), SafeUtf8Value::op_deref(directory), rt::zeroed!(allocator<i8>));
             !Self::ChangeWorkingDirectory(t_1.live(), /* print_error= */ false)
         } {
             ThrowError_i8_array_ref::<39, 39>(
@@ -9276,9 +9284,7 @@ impl Shell {
             c"d8Path".as_ptr(),
             Local::<Data>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
                 isolate,
-                ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(
-                    &raw const (*Shell_options.p()).d8_path,
-                ),
+                <ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(&raw const (*Shell_options.p()).d8_path),
                 new_string_type::kNormal,
                 -1,
             ))),
@@ -10938,7 +10944,7 @@ pub unsafe fn WriteLcovDataForRange(lines: *mut vector_BigO, start_line: i32, en
 pub unsafe fn WriteLcovDataForNamedRange(
     sink: *mut ostream,
     lines: *mut vector_BigO,
-    name: *const string,
+    name: *const basic_string<i8>,
     start_line: i32,
     end_line: i32,
     count: u32,
@@ -10971,23 +10977,23 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
     let mut coverage = Coverage::CollectWasmData(isolate);
     let _coverage = rt::guard(&raw mut coverage);
     let kMaxPath: usize = 4096;
-    rt::local!(normalized_js_lcov_file, string);
+    rt::local!(normalized_js_lcov_file, basic_string<i8>);
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        string::ctor_0(t_1.p(), file, rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), file, rt::zeroed!(allocator<i8>));
         NormalizePath(normalized_js_lcov_file, t_1.live(), {
             GetWorkingDirectory(t_2.p());
             t_2.live()
         });
     }
     let _normalized_js_lcov_file = rt::guard(normalized_js_lcov_file);
-    rt::local!(folder_path, string);
+    rt::local!(folder_path, basic_string<i8>);
     DirName(folder_path, normalized_js_lcov_file);
     let _folder_path = rt::guard(folder_path);
-    let mut wasm_lcov_file = rt::room!(string);
+    let mut wasm_lcov_file = rt::room!(basic_string<i8>);
     {
-        rt::temp!(t_3, string);
+        rt::temp!(t_3, basic_string<i8>);
         RemoveExtension(t_3.p(), normalized_js_lcov_file);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
             &raw mut wasm_lcov_file,
@@ -10996,16 +11002,16 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
         );
     }
     let _wasm_lcov_file = rt::guard(&raw mut wasm_lcov_file);
-    if string::__Cr_length_const_f9999(&raw const wasm_lcov_file) >= kMaxPath {
+    if <basic_string<i8>>::__Cr_length_const_f9999(&raw const wasm_lcov_file) >= kMaxPath {
         rt::fprintf(
             *stderr.p(),
             c"Invalid wasm-lcov filename '%s', the path is too long.\n".as_ptr(),
-            rt::va!(string::__Cr_c_str_const_e0295(&raw const wasm_lcov_file)),
+            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const wasm_lcov_file)),
         );
         return;
     }
     rt::local!(sink, ofstream);
-    ofstream::ctor_i8_ptr(sink, string::__Cr_c_str_const_e0295(&raw const wasm_lcov_file), ios_base::app);
+    ofstream::ctor_i8_ptr(sink, <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const wasm_lcov_file), ios_base::app);
     let _sink = rt::guard(sink);
     let mut i_script: usize = 0;
     while i_script < Coverage::ScriptCount(&raw const coverage) {
@@ -11030,9 +11036,9 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
                 c"wasm-%zu.disasm".as_ptr(),
                 rt::va!(i_script),
             );
-            let mut disasm_file_path = rt::room!(string);
+            let mut disasm_file_path = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_4.p(), folder_path, c"/".as_ptr());
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     &raw mut disasm_file_path,
@@ -11041,18 +11047,18 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
                 );
             }
             let _disasm_file_path = rt::guard(&raw mut disasm_file_path);
-            if string::__Cr_length_const_f9999(&raw const disasm_file_path) >= kMaxPath {
+            if <basic_string<i8>>::__Cr_length_const_f9999(&raw const disasm_file_path) >= kMaxPath {
                 rt::fprintf(
                     *stderr.p(),
                     c"Invalid wasm disassembly filename '%s', the path is too long.\n".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295(&raw const disasm_file_path)),
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const disasm_file_path)),
                 );
                 return;
             }
             rt::local!(disasm_file, ofstream);
             ofstream::ctor_i8_ptr(
                 disasm_file,
-                string::__Cr_c_str_const_e0295(&raw const disasm_file_path),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const disasm_file_path),
                 ios_base::out,
             );
             let _disasm_file = rt::guard(disasm_file);
@@ -11118,7 +11124,7 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
                             &raw mut function_name,
                         ) {
                             {
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_5, basic_string<i8>);
                                 op_shl_i8_char_traits_i8_allocator_i8(
                                     (name_stream as *mut u8).add(16) as *mut ostream,
                                     {
@@ -11141,7 +11147,7 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
                         }
                         // Function header.
                         {
-                            rt::temp!(t_6, string);
+                            rt::temp!(t_6, basic_string<i8>);
                             stringstream::str__const(t_6.p(), name_stream);
                             WriteLcovDataForNamedRange(
                                 sink as *mut ostream,
@@ -11219,7 +11225,7 @@ pub unsafe fn WriteWasmLcovData(isolate: *mut Isolate, file: *const i8) {
     }
     rt::printf(
         c"Wrote WebAssembly LCOV data to %s\n".as_ptr(),
-        rt::va!(string::__Cr_c_str_const_e0295(&raw const wasm_lcov_file)),
+        rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const wasm_lcov_file)),
     );
 }
 
@@ -11257,7 +11263,7 @@ impl Shell {
                 ) {
                     break 'next;
                 }
-                rt::local!(file_name, string);
+                rt::local!(file_name, basic_string<i8>);
                 ToSTLString(file_name, isolate, name);
                 let _file_name = rt::guard(file_name);
                 // Skip scripts not backed by a file.
@@ -11270,8 +11276,8 @@ impl Shell {
                 }
                 op_shl_char_traits_i8_i8_ptr(sink as *mut ostream, c"SF:".as_ptr());
                 {
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
                     NormalizePath(t_2.p(), file_name, {
                         GetWorkingDirectory(t_3.p());
                         t_3.live()
@@ -11310,7 +11316,7 @@ impl Shell {
                                 &raw mut function_name,
                             ) {
                                 {
-                                    rt::temp!(t_4, string);
+                                    rt::temp!(t_4, basic_string<i8>);
                                     op_shl_i8_char_traits_i8_allocator_i8(
                                         (name_stream as *mut u8).add(16) as *mut ostream,
                                         {
@@ -11339,7 +11345,7 @@ impl Shell {
                                 );
                             }
                             {
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_5, basic_string<i8>);
                                 stringstream::str__const(t_5.p(), name_stream);
                                 WriteLcovDataForNamedRange(
                                     sink as *mut ostream,
@@ -11473,8 +11479,8 @@ impl Shell {
                 vector_pair_string_Counter_ptr::begin(counters).__i_,
                 vector_pair_string_Counter_ptr::end(counters).__i_,
             ) {
-                rt::local!(key, string);
-                string::__Cr_ctor_string_ref_366d5(key, &raw const (*pair).first);
+                rt::local!(key, basic_string<i8>);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(key, &raw const (*pair).first);
                 let _key = rt::guard(key);
                 let counter = (*pair).second;
                 if Counter::is_histogram(counter) {
@@ -11526,9 +11532,9 @@ impl Shell {
         let kNameBoxSize: i32 = 64;
         let kValueBoxSize: i32 = 13;
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0_usize_i8_allocator_i8_ref_1051(
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
                 t_1.p(),
                 kNameBoxSize as usize,
                 b'-' as i8,
@@ -11541,7 +11547,7 @@ impl Shell {
                         c"+".as_ptr(),
                     ),
                     {
-                        string::ctor_0_usize_i8_allocator_i8_ref_1051(
+                        <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
                             t_2.p(),
                             (13i32 - 1) as usize,
                             b'-' as i8,
@@ -11554,15 +11560,15 @@ impl Shell {
             );
         }
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_4, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_i8_char_traits_i8_allocator_i8(
                             op_shl_char_traits_i8_i8_ptr(cout.p(), c"Name".as_ptr()),
                             {
-                                string::ctor_0_usize_i8_allocator_i8_ref_1051(
+                                <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
                                     t_3.p(),
                                     (64i32 - 4) as usize,
                                     b' ' as i8,
@@ -11574,7 +11580,7 @@ impl Shell {
                         c"| Value".as_ptr(),
                     ),
                     {
-                        string::ctor_0_usize_i8_allocator_i8_ref_1051(
+                        <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
                             t_4.p(),
                             (13i32 - 7) as usize,
                             b' ' as i8,
@@ -11587,9 +11593,9 @@ impl Shell {
             );
         }
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_6, string);
-            string::ctor_0_usize_i8_allocator_i8_ref_1051(
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
                 t_5.p(),
                 kNameBoxSize as usize,
                 b'-' as i8,
@@ -11602,7 +11608,7 @@ impl Shell {
                         c"+".as_ptr(),
                     ),
                     {
-                        string::ctor_0_usize_i8_allocator_i8_ref_1051(
+                        <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
                             t_6.p(),
                             (13i32 - 1) as usize,
                             b'-' as i8,
@@ -11618,8 +11624,8 @@ impl Shell {
             vector_pair_string_Counter_ptr::begin(counters).__i_,
             vector_pair_string_Counter_ptr::end(counters).__i_,
         ) {
-            rt::local!(key, string);
-            string::__Cr_ctor_string_ref_366d5(key, &raw const (*pair).first);
+            rt::local!(key, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(key, &raw const (*pair).first);
             let _key_2 = rt::guard(key);
             let counter = (*pair).second;
             if Counter::is_histogram(counter) {
@@ -11781,9 +11787,7 @@ impl FuzzerMonitor {
 
 impl Shell {
     pub unsafe fn ReadChars(ret: *mut optional_UniqueArray_i8, name: *const i8) {
-        if ShellOptions_DisallowReassignment::<i32, false>::to_i32(&raw const (*Shell_options.p()).read_from_tcp_port)
-            >= 0
-        {
+        if <ShellOptions_DisallowReassignment<i32>>::to_i32(&raw const (*Shell_options.p()).read_from_tcp_port) >= 0 {
             Self::ReadCharsFromTcpPort(ret, name);
             return;
         }
@@ -11795,13 +11799,13 @@ impl Shell {
         fseek(file, 0, 2);
         let size = ftell(file) as usize;
         rewind(file);
-        let mut chars = rt::room!(UniqueArray<i8, *mut i8>);
-        UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(&raw mut chars, size);
+        let mut chars = rt::room!(UniqueArray<i8>);
+        <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(&raw mut chars, size);
         let _chars = rt::guard(&raw mut chars);
         let mut i: usize = 0;
         while i < size {
             i = i.wrapping_add(fread(
-                UniqueArray::<i8, *mut i8>::base_op_index_usize_const_9276d(&raw const chars, i) as *mut rt::c_void,
+                <UniqueArray<i8>>::base_op_index_usize_const_9276d(&raw const chars, i) as *mut rt::c_void,
                 1,
                 size.wrapping_sub(i),
                 file,
@@ -11826,18 +11830,18 @@ impl Shell {
         // TODO(C++23): Replace with std::ispanstream once Clang supports it.
         rt::local!(stream, stringstream);
         {
-            rt::temp!(t_1, string);
-            string::ctor_i8_ptr(
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_i8_ptr(
                 t_1.p(),
-                UniqueArray::<i8, *mut i8>::data(optional_UniqueArray_i8::__Cr_op_arrow_85e75(data)),
-                UniqueArray::<i8, *mut i8>::size(optional_UniqueArray_i8::__Cr_op_arrow_85e75(data)),
+                <UniqueArray<i8>>::data(optional_UniqueArray_i8::__Cr_op_arrow_85e75(data)),
+                <UniqueArray<i8>>::size(optional_UniqueArray_i8::__Cr_op_arrow_85e75(data)),
                 rt::zeroed!(allocator<i8>),
             );
             stringstream::__Cr_ctor_string_ref_u32_119fb(stream, t_1.live(), ios_base::out | ios_base::in_);
         }
         let _stream = rt::guard(stream);
-        rt::local!(line, string);
-        string::ctor(line);
+        rt::local!(line, basic_string<i8>);
+        <basic_string<i8>>::ctor(line);
         let _line = rt::guard(line);
         let mut lines = vector_string::new();
         let _lines = rt::guard(&raw mut lines);
@@ -11853,9 +11857,9 @@ impl Shell {
         for i in 0..size {
             let maybe_str = String_::NewFromUtf8(
                 isolate,
-                string::__Cr_c_str_const_e0295(vector_string::op_index(&raw mut lines, i as usize)),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::op_index(&raw mut lines, i as usize)),
                 new_string_type::kNormal,
-                string::__Cr_length_const_f9999(vector_string::op_index(&raw mut lines, i as usize)) as i32,
+                <basic_string<i8>>::__Cr_length_const_f9999(vector_string::op_index(&raw mut lines, i as usize)) as i32,
             );
             let mut str_ = Local::<String_>::new();
             if !MaybeLocal::<String_>::v8_ToLocal_T_const_756_2b9e9(&raw const maybe_str, &raw mut str_) {
@@ -11909,15 +11913,15 @@ impl Shell {
                 c"\"".as_ptr(),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 ostringstream::str__const(t_1.p(), error_msg);
-                ThrowError(isolate, string::to_string_view(t_1.live()));
+                ThrowError(isolate, <basic_string<i8>>::to_string_view(t_1.live()));
             }
             return;
         }
         let buffer = ArrayBuffer::New_usize(
             isolate,
-            UniqueArray::<i8, *mut i8>::size(optional_UniqueArray_i8::__Cr_op_arrow_85e75(data)),
+            <UniqueArray<i8>>::size(optional_UniqueArray_i8::__Cr_op_arrow_85e75(data)),
             backing_store_initialization_mode::kZeroInitialized,
         );
         MemCopy(
@@ -11928,8 +11932,8 @@ impl Shell {
                 .0
                 .op_arrow(),
             ),
-            UniqueArray::<i8, *mut i8>::data(optional_UniqueArray_i8::__Cr_op_arrow_85e75(data)) as *const rt::c_void,
-            UniqueArray::<i8, *mut i8>::size(optional_UniqueArray_i8::__Cr_op_arrow_85e75(data)),
+            <UniqueArray<i8>>::data(optional_UniqueArray_i8::__Cr_op_arrow_85e75(data)) as *const rt::c_void,
+            <UniqueArray<i8>>::size(optional_UniqueArray_i8::__Cr_op_arrow_85e75(data)),
         );
         ReturnValue::<Value>::Set_T::<ArrayBuffer>(
             &mut FunctionCallbackInfo::<Value>::GetReturnValue::<
@@ -12002,6 +12006,7 @@ impl Shell {
         if full_file_size > String_::kMaxLength as usize {
             V8_Fatal(c"Input file too large (%zu bytes)".as_ptr(), rt::va!(full_file_size));
         }
+        const { assert!(String_::kMaxLength <= kMaxInt) };
         let size = full_file_size as i32;
         let this_2 = file.op_arrow() as *const OS_MemoryMappedFile;
         let chars = PosixMemoryMappedFile::memory(this_2 as *const PosixMemoryMappedFile) as *mut i8;
@@ -12010,34 +12015,28 @@ impl Shell {
 
     /// Returns std::nullopt if the file cannot be read.
     /// Reads a file into a std::string.
-    pub unsafe fn ReadFileToString(
-        ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-        name: *const i8,
-    ) {
+    pub unsafe fn ReadFileToString(ret: *mut optional_string, name: *const i8) {
         let mut file = unique_ptr_MemoryMappedFile::new_165(OS_MemoryMappedFile::open(
             name,
             os_memory_mapped_file_file_mode::kReadOnly,
         ));
         let _file = rt::guard(&raw mut file);
         if !file.to_bool() {
-            *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+            *ret = optional_string::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         let this_1 = file.op_arrow() as *const OS_MemoryMappedFile;
         if PosixMemoryMappedFile::size(this_1 as *const PosixMemoryMappedFile) == 0 {
             {
-                rt::temp!(t_2, string);
-                string::ctor(t_2.p());
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(
-                    ret,
-                    t_2.live(),
-                );
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor(t_2.p());
+                optional_string::__Cr_ctor_string_ref_389_f6363(ret, t_2.live());
             }
             return;
         }
         {
-            rt::temp!(t_3, string);
-            string::ctor_i8_ptr(
+            rt::temp!(t_3, basic_string<i8>);
+            <basic_string<i8>>::ctor_i8_ptr(
                 t_3.p(),
                 {
                     let this_4 = file.op_arrow() as *const OS_MemoryMappedFile;
@@ -12049,10 +12048,7 @@ impl Shell {
                 },
                 rt::zeroed!(allocator<i8>),
             );
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(
-                ret,
-                t_3.live(),
-            );
+            optional_string::__Cr_ctor_string_ref_389_f6363(ret, t_3.live());
         }
     }
 
@@ -12758,7 +12754,11 @@ pub unsafe fn ends_with(input: *const i8, suffix: *const i8) -> bool {
     false
 }
 
-pub unsafe fn AddBundleModule(isolate: *mut Isolate, name: *const string, content: *const string) -> bool {
+pub unsafe fn AddBundleModule(
+    isolate: *mut Isolate,
+    name: *const basic_string<i8>,
+    content: *const basic_string<i8>,
+) -> bool {
     {
         rt::local!(lock_guard, ParkedMutexGuard);
         ParkedMutexGuard::ctor_LocalIsolate_ptr(
@@ -12792,8 +12792,8 @@ pub static kBundleScriptMarker: rt::Const<[i8; 20]> = rt::Const::new(rt::chars(b
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BundlePart {
-    pub header: string,
-    pub content: string,
+    pub header: basic_string<i8>,
+    pub content: basic_string<i8>,
 }
 
 impl rt::Destroy for BundlePart {
@@ -12804,58 +12804,58 @@ impl rt::Destroy for BundlePart {
 impl BundlePart {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).header, &raw mut (*p1).header);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).content, &raw mut (*p1).content);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).header, &raw mut (*p1).header);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).content, &raw mut (*p1).content);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).content);
-        string::__Cr_dtor_8796b(&raw mut (*this).header);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).content);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).header);
     }
 }
 
 /// Splits a bundle into its parts. Returns false if the content is not a bundle.
-pub unsafe fn SplitBundle(content: *const string, parts: *mut vector_BundlePart) -> bool {
+pub unsafe fn SplitBundle(content: *const basic_string<i8>, parts: *mut vector_BundlePart) -> bool {
     // Find the first // JS_BUNDLE_ comment. It's either
     // "// JS_BUNDLE_SCRIPT", "// JS_BUNDLE_MODULE:filename.mjs", or "//
     // JS_BUNDLE_MODULE_ENTRYPOINT". Then find either the end of the file, or the
     // next // JS_BUNDLE_ comment. Between those locations, we have our file (or
     // module).
-    rt::local!(marker_prefix, string);
-    string::ctor_0(marker_prefix, kBundleMarkerPrefix.p() as *const i8, rt::zeroed!(allocator<i8>));
+    rt::local!(marker_prefix, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(marker_prefix, kBundleMarkerPrefix.p() as *const i8, rt::zeroed!(allocator<i8>));
     let _marker_prefix = rt::guard(marker_prefix);
     let mut pos: usize = 0;
     // Skip whitespace and comments before the first marker.
-    while pos < string::__Cr_length_const_f9999(content) {
-        if isspace(*string::__Cr_op_index_usize_const_95e27(content, pos) as i32) != 0 {
+    while pos < <basic_string<i8>>::__Cr_length_const_f9999(content) {
+        if isspace(*<basic_string<i8>>::__Cr_op_index_usize_const_95e27(content, pos) as i32) != 0 {
             pos = pos.wrapping_add(1);
             continue;
         }
-        if pos.wrapping_add(2) <= string::__Cr_length_const_f9999(content)
-            && *string::__Cr_op_index_usize_const_95e27(content, pos) as u8 == b'/'
+        if pos.wrapping_add(2) <= <basic_string<i8>>::__Cr_length_const_f9999(content)
+            && *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(content, pos) as u8 == b'/'
         {
-            if *string::__Cr_op_index_usize_const_95e27(content, pos.wrapping_add(1)) as u8 == b'/' {
+            if *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(content, pos.wrapping_add(1)) as u8 == b'/' {
                 // Check if it's a marker.
-                if string::compare_usize_usize_string_ref_const(
+                if <basic_string<i8>>::compare_usize_usize_string_ref_const(
                     content,
                     pos,
-                    string::__Cr_length_const_f9999(marker_prefix),
+                    <basic_string<i8>>::__Cr_length_const_f9999(marker_prefix),
                     marker_prefix,
                 ) == 0
                 {
                     break;
                 }
                 // Skip single line comment.
-                pos = string::find(content, b'\n' as i8, pos);
+                pos = <basic_string<i8>>::find(content, b'\n' as i8, pos);
                 if pos == usize::MAX {
                     return false;
                 }
                 pos = pos.wrapping_add(1);
                 continue;
-            } else if *string::__Cr_op_index_usize_const_95e27(content, pos.wrapping_add(1)) as u8 == b'*' {
+            } else if *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(content, pos.wrapping_add(1)) as u8 == b'*' {
                 // Skip multi-line comment.
-                pos = string::find_i8_ptr_usize_const(content, c"*/".as_ptr(), pos.wrapping_add(2));
+                pos = <basic_string<i8>>::find_i8_ptr_usize_const(content, c"*/".as_ptr(), pos.wrapping_add(2));
                 if pos == usize::MAX {
                     return false;
                 }
@@ -12866,51 +12866,56 @@ pub unsafe fn SplitBundle(content: *const string, parts: *mut vector_BundlePart)
         // Not a bundle if we encounter anything else.
         return false;
     }
-    if pos >= string::__Cr_length_const_f9999(content) {
+    if pos >= <basic_string<i8>>::__Cr_length_const_f9999(content) {
         return false;
     }
-    while pos < string::__Cr_length_const_f9999(content) {
+    while pos < <basic_string<i8>>::__Cr_length_const_f9999(content) {
         // We expect a marker at pos.
-        if string::compare_usize_usize_string_ref_const(
+        if <basic_string<i8>>::compare_usize_usize_string_ref_const(
             content,
             pos,
-            string::__Cr_length_const_f9999(marker_prefix),
+            <basic_string<i8>>::__Cr_length_const_f9999(marker_prefix),
             marker_prefix,
         ) != 0
         {
             break;
         }
-        let nl_pos = string::find(content, b'\n' as i8, pos);
-        rt::local!(header, string);
-        string::ctor(header);
+        let nl_pos = <basic_string<i8>>::find(content, b'\n' as i8, pos);
+        rt::local!(header, basic_string<i8>);
+        <basic_string<i8>>::ctor(header);
         let _header = rt::guard(header);
         if nl_pos == usize::MAX {
             {
-                rt::temp!(t_1, string);
-                string::__Cr_substr_usize_usize_const_bd081(t_1.p(), content, pos, usize::MAX);
-                string::__Cr_op_assign_string_ref_7549b(header, t_1.live());
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_1.p(), content, pos, usize::MAX);
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(header, t_1.live());
             }
-            pos = string::__Cr_length_const_f9999(content);
+            pos = <basic_string<i8>>::__Cr_length_const_f9999(content);
         } else {
             {
-                rt::temp!(t_2, string);
-                string::__Cr_substr_usize_usize_const_bd081(t_2.p(), content, pos, nl_pos.wrapping_sub(pos));
-                string::__Cr_op_assign_string_ref_7549b(header, t_2.live());
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
+                    t_2.p(),
+                    content,
+                    pos,
+                    nl_pos.wrapping_sub(pos),
+                );
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(header, t_2.live());
             }
-            if !string::__Cr_empty_const_672c8(header) && *string::back(header) == 13 {
-                string::pop_back(header);
+            if !<basic_string<i8>>::__Cr_empty_const_672c8(header) && *<basic_string<i8>>::back(header) == 13 {
+                <basic_string<i8>>::pop_back(header);
             }
             pos = nl_pos.wrapping_add(1);
         }
         // Find the next marker.
-        let next_marker = string::find_string_ref(content, marker_prefix, pos);
+        let next_marker = <basic_string<i8>>::find_string_ref(content, marker_prefix, pos);
         let part_end: usize =
-            if next_marker == usize::MAX { string::__Cr_length_const_f9999(content) } else { next_marker };
+            if next_marker == usize::MAX { <basic_string<i8>>::__Cr_length_const_f9999(content) } else { next_marker };
         {
             rt::temp!(t_3, BundlePart);
             let v_4 = t_3.p();
-            string::__Cr_ctor_string_ref_c350e(&raw mut (*v_4).header, header);
-            string::__Cr_substr_usize_usize_const_bd081(
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*v_4).header, header);
+            <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
                 &raw mut (*v_4).content,
                 content,
                 pos,
@@ -12925,7 +12930,7 @@ pub unsafe fn SplitBundle(content: *const string, parts: *mut vector_BundlePart)
 
 pub unsafe fn TryExecuteBundle(
     isolate: *mut Isolate,
-    content: *const string,
+    content: *const basic_string<i8>,
     file_name: Local<String_>,
     out_success: *mut bool,
 ) -> bool {
@@ -12936,14 +12941,18 @@ pub unsafe fn TryExecuteBundle(
     if !SplitBundle(content, &raw mut parts) {
         return false;
     }
-    rt::local!(script_marker, string);
-    string::ctor_0(script_marker, kBundleScriptMarker.p() as *const i8, rt::zeroed!(allocator<i8>));
+    rt::local!(script_marker, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(script_marker, kBundleScriptMarker.p() as *const i8, rt::zeroed!(allocator<i8>));
     let _script_marker = rt::guard(script_marker);
-    rt::local!(module_marker_prefix, string);
-    string::ctor_0(module_marker_prefix, c"// JS_BUNDLE_MODULE:".as_ptr(), rt::zeroed!(allocator<i8>));
+    rt::local!(module_marker_prefix, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(module_marker_prefix, c"// JS_BUNDLE_MODULE:".as_ptr(), rt::zeroed!(allocator<i8>));
     let _module_marker_prefix = rt::guard(module_marker_prefix);
-    rt::local!(entrypoint_marker_prefix, string);
-    string::ctor_0(entrypoint_marker_prefix, c"// JS_BUNDLE_MODULE_ENTRYPOINT".as_ptr(), rt::zeroed!(allocator<i8>));
+    rt::local!(entrypoint_marker_prefix, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(
+        entrypoint_marker_prefix,
+        c"// JS_BUNDLE_MODULE_ENTRYPOINT".as_ptr(),
+        rt::zeroed!(allocator<i8>),
+    );
     let _entrypoint_marker_prefix = rt::guard(entrypoint_marker_prefix);
     let mut execution_order = vector_ExecutionItem::new();
     let _execution_order = rt::guard(&raw mut execution_order);
@@ -12955,21 +12964,24 @@ pub unsafe fn TryExecuteBundle(
                 rt::temp!(t_1, TryExecuteBundle_ExecutionItem);
                 let v_2 = t_1.p();
                 (*v_2).type_ = TryExecuteBundle_ExecutionItem::kScript;
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_2).content_or_name, part_content);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_2).content_or_name, part_content);
                 vector_ExecutionItem::push_back_ExecutionItem_ref(&raw mut execution_order, t_1.live());
             }
-        } else if string::starts_with_string_view(header, string::to_string_view(module_marker_prefix)) {
-            let mut m_name = rt::room!(string);
-            string::__Cr_substr_usize_usize_const_bd081(
+        } else if <basic_string<i8>>::starts_with_string_view(
+            header,
+            <basic_string<i8>>::to_string_view(module_marker_prefix),
+        ) {
+            let mut m_name = rt::room!(basic_string<i8>);
+            <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
                 &raw mut m_name,
                 header,
-                string::__Cr_length_const_f9999(module_marker_prefix),
+                <basic_string<i8>>::__Cr_length_const_f9999(module_marker_prefix),
                 usize::MAX,
             );
             let _m_name = rt::guard(&raw mut m_name);
-            rt::local!(normalized_name, string);
+            rt::local!(normalized_name, basic_string<i8>);
             {
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 GetWorkingDirectory(t_3.p());
                 NormalizeModuleSpecifier(normalized_name, &raw const m_name, t_3.live());
             }
@@ -12978,24 +12990,28 @@ pub unsafe fn TryExecuteBundle(
                 *out_success = false;
                 return true;
             }
-        } else if string::starts_with_string_view(header, string::to_string_view(entrypoint_marker_prefix)) {
-            rt::local!(m_name, string);
-            string::ctor(m_name);
+        } else if <basic_string<i8>>::starts_with_string_view(
+            header,
+            <basic_string<i8>>::to_string_view(entrypoint_marker_prefix),
+        ) {
+            rt::local!(m_name, basic_string<i8>);
+            <basic_string<i8>>::ctor(m_name);
             let _m_name_2 = rt::guard(m_name);
-            if string::__Cr_length_const_f9999(header) > string::__Cr_length_const_f9999(entrypoint_marker_prefix)
-                && *string::__Cr_op_index_usize_const_95e27(
+            if <basic_string<i8>>::__Cr_length_const_f9999(header)
+                > <basic_string<i8>>::__Cr_length_const_f9999(entrypoint_marker_prefix)
+                && *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(
                     header,
-                    string::__Cr_length_const_f9999(entrypoint_marker_prefix),
+                    <basic_string<i8>>::__Cr_length_const_f9999(entrypoint_marker_prefix),
                 ) as u8
                     == b':'
             {
                 {
-                    rt::temp!(t_4, string);
-                    string::__Cr_op_assign_string_ref_7549b(m_name, {
-                        string::__Cr_substr_usize_usize_const_bd081(
+                    rt::temp!(t_4, basic_string<i8>);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(m_name, {
+                        <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
                             t_4.p(),
                             header,
-                            string::__Cr_length_const_f9999(entrypoint_marker_prefix).wrapping_add(1),
+                            <basic_string<i8>>::__Cr_length_const_f9999(entrypoint_marker_prefix).wrapping_add(1),
                             usize::MAX,
                         );
                         t_4.live()
@@ -13003,10 +13019,10 @@ pub unsafe fn TryExecuteBundle(
                 }
             } else {
                 {
-                    rt::temp!(t_7, string);
-                    rt::temp!(t_6, string);
-                    rt::temp!(t_5, string);
-                    string::__Cr_op_assign_string_ref_7549b(m_name, {
+                    rt::temp!(t_7, basic_string<i8>);
+                    rt::temp!(t_6, basic_string<i8>);
+                    rt::temp!(t_5, basic_string<i8>);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(m_name, {
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                             t_5.p(),
                             {
@@ -13026,9 +13042,9 @@ pub unsafe fn TryExecuteBundle(
                     });
                 }
             }
-            rt::local!(normalized_name, string);
+            rt::local!(normalized_name, basic_string<i8>);
             {
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 NormalizeModuleSpecifier(normalized_name, m_name, {
                     GetWorkingDirectory(t_10.p());
                     t_10.live()
@@ -13043,7 +13059,7 @@ pub unsafe fn TryExecuteBundle(
                 rt::temp!(t_11, TryExecuteBundle_ExecutionItem);
                 let v_12 = t_11.p();
                 (*v_12).type_ = TryExecuteBundle_ExecutionItem::kModuleEntrypoint;
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_12).content_or_name, normalized_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_12).content_or_name, normalized_name);
                 vector_ExecutionItem::push_back_ExecutionItem_ref(&raw mut execution_order, t_11.live());
             }
         } else {
@@ -13065,7 +13081,7 @@ pub unsafe fn TryExecuteBundle(
         if (*item).type_ == TryExecuteBundle_ExecutionItem::kScript {
             let source = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
                 isolate,
-                string::__Cr_c_str_const_e0295(&raw const (*item).content_or_name),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*item).content_or_name),
                 new_string_type::kNormal,
                 -1,
             ));
@@ -13079,7 +13095,10 @@ pub unsafe fn TryExecuteBundle(
                 *out_success = false;
             }
         } else if (*item).type_ == TryExecuteBundle_ExecutionItem::kModuleEntrypoint {
-            if !Shell::ExecuteModule(isolate, string::__Cr_c_str_const_e0295(&raw const (*item).content_or_name)) {
+            if !Shell::ExecuteModule(
+                isolate,
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*item).content_or_name),
+            ) {
                 *out_success = false;
             }
         }
@@ -13092,7 +13111,7 @@ pub unsafe fn TryExecuteBundle(
 #[derive(Clone, Copy)]
 pub struct TryExecuteBundle_ExecutionItem {
     pub type_: TryExecuteBundle_ExecutionItem_Type,
-    pub content_or_name: string,
+    pub content_or_name: basic_string<i8>,
 }
 
 impl rt::Destroy for TryExecuteBundle_ExecutionItem {
@@ -13104,11 +13123,14 @@ impl TryExecuteBundle_ExecutionItem {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
         (*this).type_ = (*p1).type_;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).content_or_name, &raw mut (*p1).content_or_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
+            &raw mut (*this).content_or_name,
+            &raw mut (*p1).content_or_name,
+        );
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).content_or_name); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).content_or_name); }
 }
 
 pub type TryExecuteBundle_ExecutionItem_Type = u32;
@@ -13153,19 +13175,16 @@ impl SourceGroup {
             rt::printf(c"Error: --bundle-reprl needs exactly one bundle file\n".as_ptr(), rt::va!());
             return false;
         }
-        rt::local!(content, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+        rt::local!(content, optional_string);
         Shell::ReadFileToString(content, file_name);
         let _content = rt::guard(content);
-        if !__Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(content) {
+        if !optional_string::__Cr_to_bool_const_a5a8d(content) {
             rt::printf(c"Error reading '%s'\n".as_ptr(), rt::va!(file_name));
             return false;
         }
         let mut parts = vector_BundlePart::new();
         let _parts = rt::guard(&raw mut parts);
-        if !SplitBundle(
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(content),
-            &raw mut parts,
-        ) {
+        if !SplitBundle(optional_string::__Cr_op_deref_6c06b(content), &raw mut parts) {
             rt::printf(c"Error: '%s' is not a bundle\n".as_ptr(), rt::va!(file_name));
             return false;
         }
@@ -13176,7 +13195,7 @@ impl SourceGroup {
                     c"Error: --bundle-reprl supports only %s parts, not: %s\n".as_ptr(),
                     rt::va!(
                         kBundleScriptMarker.p() as *const i8,
-                        string::__Cr_c_str_const_e0295(&raw const (*part).header)
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*part).header)
                     ),
                 );
                 return false;
@@ -13199,8 +13218,8 @@ impl SourceGroup {
                 // When we hit -C, switch to the new CWD and stay there
                 if i == (*Shell_options.p()).post_filtering_cwd_index {
                     {
-                        rt::temp!(t_1, string);
-                        ShellOptions_DisallowReassignment::<string, false>::to_string(
+                        rt::temp!(t_1, basic_string<i8>);
+                        <ShellOptions_DisallowReassignment<basic_string<i8>>>::to_string(
                             t_1.p(),
                             &raw const (*Shell_options.p()).cwd,
                         );
@@ -13289,8 +13308,8 @@ impl SourceGroup {
                     rt::local!(utf8, String__Utf8Value);
                     String__Utf8Value::ctor(utf8, isolate, Local::<Value>::new_T_373::<String_>(source));
                     let _utf8 = rt::guard(utf8);
-                    rt::local!(content, string);
-                    string::ctor_i8_ptr(
+                    rt::local!(content, basic_string<i8>);
+                    <basic_string<i8>>::ctor_i8_ptr(
                         content,
                         String__Utf8Value::op_deref(utf8),
                         String__Utf8Value::length(utf8),
@@ -13360,16 +13379,14 @@ impl SourceGroup {
             PerIsolateData::ctor(data, isolate);
             let _data = rt::guard(data);
             let mut i: i32 = 0;
-            while i < ShellOptions_DisallowReassignment::<i32, false>::to_i32(
-                &raw const (*Shell_options.p()).stress_runs,
-            ) {
+            while i < <ShellOptions_DisallowReassignment<i32>>::to_i32(&raw const (*Shell_options.p()).stress_runs) {
                 ParkingSemaphore::ParkedWait_LocalIsolate_ptr(
                     &raw mut (*this).next_semaphore_,
                     crate::src::execution::isolate::Isolate::main_thread_local_isolate(
                         isolate as *mut crate::src::execution::isolate::Isolate,
                     ),
                 );
-                if __atomic_base_bool_0::to_bool(&raw const (*this).terminate_.base) {
+                if <__Cr___atomic_base_65f19<bool>>::to_bool(&raw const (*this).terminate_.base) {
                     break;
                 }
                 {
@@ -13444,7 +13461,7 @@ impl SourceGroup {
         if (*this).thread_.is_null() {
             return;
         }
-        __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(&raw mut (*this).terminate_, true);
+        <__Cr_atomic_d82f7<bool>>::op_assign(&raw mut (*this).terminate_, true);
         Semaphore::Signal(&raw mut (*this).next_semaphore_.base);
         Thread::Join((*this).thread_);
         if !(*this).thread_.is_null() {
@@ -13498,21 +13515,25 @@ impl Worker {
         SerializationDataQueue::ctor(&raw mut (*this).out_queue_);
         (*this).thread_ = std::ptr::null_mut::<Thread>();
         (*this).script_ = StrDup(script);
-        (*this).state_ = __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::__Cr_new_03a0e();
+        (*this).state_ = <__Cr_atomic_d82f7<i32>>::__Cr_new_03a0e();
         (*this).is_joined_ = false;
         ParkingSemaphore::ctor(&raw mut (*this).started_semaphore_, 0);
-        (*this).task_runner_ = shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_2f63b();
+        (*this).task_runner_ = <shared_ptr<TaskRunner>>::__Cr_new_2f63b();
         Mutex::ctor(&raw mut (*this).worker_mutex_);
         (*this).isolate_ = std::ptr::null_mut::<Isolate>();
         (*this).parent_isolate_ = parent_isolate;
         (*this).parent_task_runner_ = Platform::GetForegroundTaskRunner((*g_platform.p()).op_arrow(), parent_isolate);
         (*this).context_ = Global::<Context>::new();
-        __atomic_base_i32_0::store(&raw mut (*this).state_.base, worker_state::kReady, memory_order_seq_cst);
+        <__Cr___atomic_base_65f19<i32>>::store(
+            &raw mut (*this).state_.base,
+            worker_state::kReady,
+            memory_order_seq_cst,
+        );
     }
 
     pub unsafe fn dtor(this: *mut Self) {
         rt::check!(
-            __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+            <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).state_.base,
                 memory_order_seq_cst
             ) == worker_state::kTerminated,
@@ -13528,9 +13549,9 @@ impl Worker {
         }
         (*this).script_ = std::ptr::null_mut::<i8>();
         Global::<Context>::dtor(&raw mut (*this).context_);
-        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).parent_task_runner_);
+        <shared_ptr<TaskRunner>>::dtor(&raw mut (*this).parent_task_runner_);
         Mutex::dtor(&raw mut (*this).worker_mutex_);
-        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).task_runner_);
+        <shared_ptr<TaskRunner>>::dtor(&raw mut (*this).task_runner_);
         ParkingSemaphore::dtor(&raw mut (*this).started_semaphore_);
         SerializationDataQueue::dtor(&raw mut (*this).out_queue_);
         ParkingSemaphore::dtor(&raw mut (*this).out_semaphore_);
@@ -13538,20 +13559,22 @@ impl Worker {
     }
 
     pub unsafe fn is_running(this: *const Self) -> bool {
-        __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).state_.base, memory_order_seq_cst)
-            == worker_state::kRunning
+        <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).state_.base,
+            memory_order_seq_cst,
+        ) == worker_state::kRunning
     }
 
     /// Start running the given worker in another thread.
     pub unsafe fn StartWorkerThread(
         requester: *mut Isolate,
-        mut worker: shared_ptr<Self, *mut Self>,
+        mut worker: shared_ptr<Self>,
         priority: Thread_Priority,
     ) -> bool {
         let _worker = rt::guard(&raw mut worker);
         let mut expected = worker_state::kReady;
         rt::check!(
-            __atomic_base_i32_0::compare_exchange_strong(
+            <__Cr___atomic_base_65f19<i32>>::compare_exchange_strong(
                 &raw mut (*worker.op_arrow()).state_.base,
                 &raw mut expected,
                 worker_state::kPrepareRunning,
@@ -13561,7 +13584,7 @@ impl Worker {
             c"worker->state_.compare_exchange_strong(expected, State::kPrepareRunning)"
         );
         let thread = rt::operator_new(size_of::<Worker_WorkerThread>()) as *mut Worker_WorkerThread;
-        Worker_WorkerThread::ctor(thread, shared_ptr::<Self, *mut Self>::__Cr_new_T_d58d3(worker), priority);
+        Worker_WorkerThread::ctor(thread, <shared_ptr<Self>>::__Cr_new_T_d58d3(worker), priority);
         (*worker.op_arrow()).thread_ = &raw mut (*thread).base.base;
         if !Thread::Start(&raw mut (*thread).base.base) {
             // If starting the thread fails, we must clean up the thread object and
@@ -13570,7 +13593,7 @@ impl Worker {
             // script_ and the Worker instance.
             // If starting succeeds, this cycle is resolved in WorkerThread::Run().
             (*worker.op_arrow()).thread_ = std::ptr::null_mut::<Thread>();
-            __atomic_base_i32_0::store(
+            <__Cr___atomic_base_65f19<i32>>::store(
                 &raw mut (*worker.op_arrow()).state_.base,
                 worker_state::kTerminated,
                 memory_order_seq_cst,
@@ -13587,7 +13610,7 @@ impl Worker {
                 requester as *mut crate::src::execution::isolate::Isolate,
             ),
         );
-        Shell::AddRunningWorker(shared_ptr::<Self, *mut Self>::__Cr_new_T_8c1f9(&raw mut worker));
+        Shell::AddRunningWorker(<shared_ptr<Self>>::__Cr_new_T_8c1f9(&raw mut worker));
         true
     }
 }
@@ -13599,21 +13622,18 @@ impl Worker_WorkerThread {
         // worker alive via a stack root until the thread finishes execution
         // and removes itself from the running set. Thereafter the only
         // remaining reference can be from a JavaScript object via a Managed.
-        let mut worker = shared_ptr::<Worker, *mut Worker>::__Cr_new_T_8c1f9(&raw mut (*this).worker_);
+        let mut worker = <shared_ptr<Worker>>::__Cr_new_T_8c1f9(&raw mut (*this).worker_);
         let _worker = rt::guard(&raw mut worker);
-        shared_ptr::<Worker, *mut Worker>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<Worker>>::__Cr_op_assign_T_9eac1(
             &raw mut (*this).worker_,
-            &mut rt::scoped(shared_ptr::<Worker, *mut Worker>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<
-                rt::c_void,
-            >()))
-            .0,
+            &mut rt::scoped(<shared_ptr<Worker>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>())).0,
         );
         Worker::ExecuteInThread(worker.op_arrow());
         // Hand over our reference, so that it is dropped while holding the
         // workers_mutex_ (see Shell::RemoveRunningWorker). The Worker (and
         // therefore this WorkerThread) may be deleted by this call, so `this` must
         // not be accessed afterwards.
-        Shell::RemoveRunningWorker(shared_ptr::<Worker, *mut Worker>::__Cr_new_T_8c1f9(&raw mut worker));
+        Shell::RemoveRunningWorker(<shared_ptr<Worker>>::__Cr_new_T_8c1f9(&raw mut worker));
     }
 }
 
@@ -13621,7 +13641,7 @@ impl Worker_WorkerThread {
 #[derive(Clone, Copy)]
 pub struct ProcessMessageTask {
     pub base: CancelableTask,
-    pub worker_: shared_ptr<Worker, *mut Worker>,
+    pub worker_: shared_ptr<Worker>,
     pub data_: unique_ptr_SerializationData,
 }
 
@@ -13669,7 +13689,7 @@ impl ProcessMessageTask {
         (*this).base.base_Cancelable.vptr = &raw const ProcessMessageTask_VTABLE.0.0.slots as *const rt::Table;
         (*this).base.base_Task.vptr = &raw const ProcessMessageTask_VTABLE.0.1.slots as *const rt::Table;
         unique_ptr_SerializationData::__Cr_dtor_16da6(&raw mut (*this).data_);
-        shared_ptr::<Worker, *mut Worker>::dtor(&raw mut (*this).worker_);
+        <shared_ptr<Worker>>::dtor(&raw mut (*this).worker_);
         CancelableTask::dtor(this as *mut CancelableTask);
     }
 
@@ -13677,7 +13697,7 @@ impl ProcessMessageTask {
     pub unsafe fn ctor(
         this: *mut Self,
         task_manager: *mut CancelableTaskManager,
-        mut worker: shared_ptr<Worker, *mut Worker>,
+        mut worker: shared_ptr<Worker>,
         mut data: unique_ptr_SerializationData,
     ) {
         let _worker = rt::guard(&raw mut worker);
@@ -13685,7 +13705,7 @@ impl ProcessMessageTask {
         CancelableTask::ctor_CancelableTaskManager_ptr(this as *mut CancelableTask, task_manager);
         (*this).base.base_Cancelable.vptr = &raw const ProcessMessageTask_VTABLE.0.0.slots as *const rt::Table;
         (*this).base.base_Task.vptr = &raw const ProcessMessageTask_VTABLE.0.1.slots as *const rt::Table;
-        (*this).worker_ = shared_ptr::<Worker, *mut Worker>::__Cr_new_T_d58d3(worker);
+        (*this).worker_ = <shared_ptr<Worker>>::__Cr_new_T_d58d3(worker);
         (*this).data_ = unique_ptr_SerializationData::new(&raw mut data);
     }
 
@@ -13726,7 +13746,7 @@ impl Worker {
 #[derive(Clone, Copy)]
 pub struct TerminateTask {
     pub base: CancelableTask,
-    pub worker_: shared_ptr<Worker, *mut Worker>,
+    pub worker_: shared_ptr<Worker>,
 }
 
 #[repr(C)]
@@ -13772,28 +13792,24 @@ impl TerminateTask {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base_Cancelable.vptr = &raw const TerminateTask_VTABLE.0.0.slots as *const rt::Table;
         (*this).base.base_Task.vptr = &raw const TerminateTask_VTABLE.0.1.slots as *const rt::Table;
-        shared_ptr::<Worker, *mut Worker>::dtor(&raw mut (*this).worker_);
+        <shared_ptr<Worker>>::dtor(&raw mut (*this).worker_);
         CancelableTask::dtor(this as *mut CancelableTask);
     }
 
     #[inline]
-    pub unsafe fn ctor(
-        this: *mut Self,
-        task_manager: *mut CancelableTaskManager,
-        mut worker: shared_ptr<Worker, *mut Worker>,
-    ) {
+    pub unsafe fn ctor(this: *mut Self, task_manager: *mut CancelableTaskManager, mut worker: shared_ptr<Worker>) {
         let _worker = rt::guard(&raw mut worker);
         CancelableTask::ctor_CancelableTaskManager_ptr(this as *mut CancelableTask, task_manager);
         (*this).base.base_Cancelable.vptr = &raw const TerminateTask_VTABLE.0.0.slots as *const rt::Table;
         (*this).base.base_Task.vptr = &raw const TerminateTask_VTABLE.0.1.slots as *const rt::Table;
-        (*this).worker_ = shared_ptr::<Worker, *mut Worker>::__Cr_new_T_d58d3(worker);
+        (*this).worker_ = <shared_ptr<Worker>>::__Cr_new_T_d58d3(worker);
     }
 
     #[inline]
     pub unsafe fn RunInternal(this: *mut Self) {
         let mut expected = worker_state::kTerminating;
         rt::check!(
-            __atomic_base_i32_0::compare_exchange_strong(
+            <__Cr___atomic_base_65f19<i32>>::compare_exchange_strong(
                 &raw mut (*(*this).worker_.op_arrow()).state_.base,
                 &raw mut expected,
                 worker_state::kTerminated,
@@ -13869,7 +13885,7 @@ impl Worker {
     pub unsafe fn Terminate(this: *mut Self) {
         let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).worker_mutex_));
         let mut expected = worker_state::kRunning;
-        if !__atomic_base_i32_0::compare_exchange_strong(
+        if !<__Cr___atomic_base_65f19<i32>>::compare_exchange_strong(
             &raw mut (*this).state_.base,
             &raw mut expected,
             worker_state::kTerminating,
@@ -13899,9 +13915,13 @@ impl Worker {
     /// Enters State::kTerminated for the Worker and resets the task runner.
     pub unsafe fn EnterTerminatedState(this: *mut Self) {
         let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).worker_mutex_));
-        __atomic_base_i32_0::store(&raw mut (*this).state_.base, worker_state::kTerminated, memory_order_seq_cst);
+        <__Cr___atomic_base_65f19<i32>>::store(
+            &raw mut (*this).state_.base,
+            worker_state::kTerminated,
+            memory_order_seq_cst,
+        );
         rt::check!(!Self::is_running(this), V8_Fatal, c"!is_running()");
-        shared_ptr::<TaskRunner, *mut TaskRunner>::reset(&raw mut (*this).task_runner_);
+        <shared_ptr<TaskRunner>>::reset(&raw mut (*this).task_runner_);
         (*this).task_manager_ = std::ptr::null_mut::<CancelableTaskManager>();
     }
 
@@ -13975,7 +13995,7 @@ impl Worker {
         SaveAndSwitchContext::ctor(
             saved_context,
             i_isolate,
-            internal_Tagged_c3d49::<crate::src::objects::contexts::Context, Tagged_HeapObject>::new(),
+            <internal_Tagged_c3d49<crate::src::objects::contexts::Context>>::new(),
         );
         let _saved_context = rt::guard(saved_context);
         rt::local!(shs, SealHandleScope);
@@ -14018,7 +14038,7 @@ impl Worker {
         (*this).isolate_ = Isolate::New(create_params);
         // Make the Worker instance available to the whole thread.
         Self::SetCurrentWorker(this);
-        shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<TaskRunner>>::__Cr_op_assign_T_9eac1(
             &raw mut (*this).task_runner_,
             &mut rt::scoped(Platform::GetForegroundTaskRunner(*g_default_platform.p(), (*this).isolate_)).0,
         );
@@ -14027,7 +14047,7 @@ impl Worker {
         );
         let mut expected = worker_state::kPrepareRunning;
         rt::check!(
-            __atomic_base_i32_0::compare_exchange_strong(
+            <__Cr___atomic_base_65f19<i32>>::compare_exchange_strong(
                 &raw mut (*this).state_.base,
                 &raw mut expected,
                 worker_state::kRunning,
@@ -14256,7 +14276,7 @@ impl Worker {
         // Also post an cleanup task to the parent isolate, so that it sees that this
         // worker is terminated and can clean it up in a thread-safe way.
         {
-            rt::temp!(t_3, shared_ptr<Self, *mut Self>);
+            rt::temp!(t_3, shared_ptr<Self>);
             rt::temp!(t_4, unique_ptr_CleanUpWorkerTask);
             TaskRunner::PostTask(
                 (*this).parent_task_runner_.op_arrow(),
@@ -14309,7 +14329,7 @@ impl Worker {
             );
             Semaphore::Signal(&raw mut (*worker).out_semaphore_.base);
             {
-                rt::temp!(t_3, shared_ptr<Self, *mut Self>);
+                rt::temp!(t_3, shared_ptr<Self>);
                 rt::temp!(t_4, unique_ptr_CheckMessageFromWorkerTask);
                 TaskRunner::PostTask(
                     (*worker).parent_task_runner_.op_arrow(),
@@ -14464,7 +14484,7 @@ impl Shell {
             &raw mut (*v8_flags.p()).flag_processing_mode,
             c"abort-on-error".as_ptr(),
         );
-        ShellOptions_DisallowReassignment::<*const i8, false>::v8_op_assign_T_afacd(
+        <ShellOptions_DisallowReassignment<*const i8>>::v8_op_assign_T_afacd(
             &raw mut (*Shell_options.p()).d8_path,
             *argv.add(0),
         );
@@ -14691,15 +14711,15 @@ impl Shell {
                     &raw mut i,
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(true),
                 ) {
-                    if ShellOptions_DisallowReassignment::<string, false>::v8_WasSpecified_const_faae1(
+                    if <ShellOptions_DisallowReassignment<basic_string<i8>>>::v8_WasSpecified_const_faae1(
                         &raw const (*Shell_options.p()).cwd,
                     ) {
                         rt::fatal!(V8_Fatal, c"Only one -C option is allowed.");
                     }
                     {
-                        rt::temp!(t_1, string);
-                        string::ctor_0(t_1.p(), flag_value, rt::zeroed!(allocator<i8>));
-                        ShellOptions_DisallowReassignment::<string, false>::op_assign_string(
+                        rt::temp!(t_1, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(t_1.p(), flag_value, rt::zeroed!(allocator<i8>));
+                        <ShellOptions_DisallowReassignment<basic_string<i8>>>::op_assign_string(
                             &raw mut (*Shell_options.p()).cwd,
                             t_1.live(),
                         );
@@ -14770,7 +14790,7 @@ impl Shell {
                     &raw mut i,
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(false),
                 ) {
-                    ShellOptions_DisallowReassignment::<*const i8, false>::v8_op_assign_T_afacd(
+                    <ShellOptions_DisallowReassignment<*const i8>>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).icu_data_file,
                         flag_value,
                     );
@@ -14782,7 +14802,7 @@ impl Shell {
                     &raw mut i,
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(false),
                 ) {
-                    ShellOptions_DisallowReassignment::<*const i8, false>::v8_op_assign_T_afacd(
+                    <ShellOptions_DisallowReassignment<*const i8>>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).icu_locale,
                         flag_value,
                     );
@@ -14794,7 +14814,7 @@ impl Shell {
                     &raw mut i,
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(false),
                 ) {
-                    ShellOptions_DisallowReassignment::<*const i8, false>::v8_op_assign_T_afacd(
+                    <ShellOptions_DisallowReassignment<*const i8>>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).snapshot_blob,
                         flag_value,
                     );
@@ -14885,7 +14905,7 @@ impl Shell {
                     &raw mut i,
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(false),
                 ) {
-                    ShellOptions_DisallowReassignment::<*const i8, false>::v8_op_assign_T_afacd(
+                    <ShellOptions_DisallowReassignment<*const i8>>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).trace_path,
                         flag_value,
                     );
@@ -14897,7 +14917,7 @@ impl Shell {
                     &raw mut i,
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(false),
                 ) {
-                    ShellOptions_DisallowReassignment::<*const i8, false>::v8_op_assign_T_afacd(
+                    <ShellOptions_DisallowReassignment<*const i8>>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).trace_config,
                         flag_value,
                     );
@@ -14919,7 +14939,7 @@ impl Shell {
                     &raw mut i,
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(false),
                 ) {
-                    ShellOptions_DisallowReassignment::<*const i8, false>::v8_op_assign_T_afacd(
+                    <ShellOptions_DisallowReassignment<*const i8>>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).lcov_file,
                         flag_value,
                     );
@@ -14940,7 +14960,7 @@ impl Shell {
                     &raw mut i,
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(false),
                 ) {
-                    ShellOptions_DisallowReassignment::<i32, false>::v8_op_assign_T_afacd(
+                    <ShellOptions_DisallowReassignment<i32>>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).perf_ctl_fd,
                         atoi(flag_value),
                     );
@@ -14952,7 +14972,7 @@ impl Shell {
                     &raw mut i,
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(false),
                 ) {
-                    ShellOptions_DisallowReassignment::<i32, false>::v8_op_assign_T_afacd(
+                    <ShellOptions_DisallowReassignment<i32>>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).perf_ack_fd,
                         atoi(flag_value),
                     );
@@ -14973,7 +14993,7 @@ impl Shell {
                     &raw mut i,
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(false),
                 ) {
-                    ShellOptions_DisallowReassignment::<i32, false>::v8_op_assign_T_afacd(
+                    <ShellOptions_DisallowReassignment<i32>>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).read_from_tcp_port,
                         atoi(flag_value),
                     );
@@ -15011,7 +15031,7 @@ impl Shell {
                             rt::va!(requested_size, clamped_size),
                         );
                     }
-                    ShellOptions_DisallowReassignment::<i32, false>::v8_op_assign_T_afacd(
+                    <ShellOptions_DisallowReassignment<i32>>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).thread_pool_size,
                         clamped_size,
                     );
@@ -15082,7 +15102,7 @@ impl Shell {
                     &raw mut i,
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(false),
                 ) {
-                    ShellOptions_DisallowReassignment::<i32, false>::v8_op_assign_T_afacd(
+                    <ShellOptions_DisallowReassignment<i32>>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).repeat_compile,
                         atoi(flag_value),
                     );
@@ -15095,7 +15115,7 @@ impl Shell {
                     StrongAlias::<KeepFlagTag, bool>::base_new_T_68e01(false),
                 ) {
                     // Value is expressed in MB.
-                    ShellOptions_DisallowReassignment::<usize, false>::v8_op_assign_T_afacd(
+                    <ShellOptions_DisallowReassignment<usize>>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).max_serializer_memory,
                         atoi(flag_value).wrapping_mul(MB) as usize,
                     );
@@ -15239,10 +15259,8 @@ impl Shell {
             &raw mut (*Shell_options.p()).simulate_errors,
         );
         if (*Shell_options.p()).scope_linux_perf_to_mark_measure.to_bool() {
-            if ShellOptions_DisallowReassignment::<i32, false>::to_i32(&raw const (*Shell_options.p()).perf_ctl_fd)
-                == -1
-                || ShellOptions_DisallowReassignment::<i32, false>::to_i32(&raw const (*Shell_options.p()).perf_ack_fd)
-                    == -1
+            if <ShellOptions_DisallowReassignment<i32>>::to_i32(&raw const (*Shell_options.p()).perf_ctl_fd) == -1
+                || <ShellOptions_DisallowReassignment<i32>>::to_i32(&raw const (*Shell_options.p()).perf_ack_fd) == -1
             {
                 rt::fprintf(
                     *stderr.p(),
@@ -15301,12 +15319,12 @@ impl Shell {
             n_3,
         );
         rt::construct_array(p_4, n_3, |e_5| SourceGroup::ctor(e_5));
-        ShellOptions_DisallowReassignment::<*mut SourceGroup, false>::v8_op_assign_T_afacd(
+        <ShellOptions_DisallowReassignment<*mut SourceGroup>>::v8_op_assign_T_afacd(
             &raw mut (*Shell_options.p()).isolate_sources,
             p_4,
         );
         *g_num_isolates_for_testing.p() = (*Shell_options.p()).num_isolates;
-        let mut current = ShellOptions_DisallowReassignment::<*mut SourceGroup, false>::to_SourceGroup_ptr(
+        let mut current = <ShellOptions_DisallowReassignment<*mut SourceGroup>>::to_SourceGroup_ptr(
             &raw const (*Shell_options.p()).isolate_sources,
         );
         SourceGroup::Begin(current, argv, 1);
@@ -15372,22 +15390,22 @@ impl Shell_SetOptions_Lambda_7522 {
     }
 
     #[inline]
-    pub unsafe fn call<T: Copy>(this: *const Self, flag: *mut ShellOptions_DisallowReassignment<T, false>) {
-        if !ShellOptions_DisallowReassignment::<T, false>::v8_WasSpecified_const_faae1(flag) {
+    pub unsafe fn call<T: Copy>(this: *const Self, flag: *mut ShellOptions_DisallowReassignment<T>) {
+        if !<ShellOptions_DisallowReassignment<T>>::v8_WasSpecified_const_faae1(flag) {
             return;
         }
         if *(*this).disallow_unsafe_flags {
             if *check_d8_flag_contradictions.p() {
                 ReportFlagError(
                     c"Command-line provided flag --%s is prohibited by --disallow-unsafe-flags".as_ptr(),
-                    ShellOptions_DisallowReassignment::<T, false>::v8_name_const_a64b5(flag),
+                    <ShellOptions_DisallowReassignment<T>>::v8_name_const_a64b5(flag),
                 );
             } else {
                 ReportFlagWarning(
                     c"resetting d8 flag --%s due to --disallow-unsafe-flags".as_ptr(),
-                    rt::va!(ShellOptions_DisallowReassignment::<T, false>::v8_name_const_a64b5(flag)),
+                    rt::va!(<ShellOptions_DisallowReassignment<T>>::v8_name_const_a64b5(flag)),
                 );
-                ShellOptions_DisallowReassignment::<T, false>::Reset(flag);
+                <ShellOptions_DisallowReassignment<T>>::Reset(flag);
             }
         } else {
             FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).test_only_unsafe, true);
@@ -15450,7 +15468,7 @@ impl WaitForAllWorkerAndIsolateThreads_Lambda {
         while i < (*Shell_options.p()).num_isolates {
             if !(*Shell_options.p()).bundle.to_bool() {
                 SourceGroup::WaitForThread(
-                    ShellOptions_DisallowReassignment::<*mut SourceGroup, false>::to_SourceGroup_ptr(
+                    <ShellOptions_DisallowReassignment<*mut SourceGroup>>::to_SourceGroup_ptr(
                         &raw const (*Shell_options.p()).isolate_sources,
                     )
                     .offset(i as isize),
@@ -15484,7 +15502,7 @@ impl JoinAllWorkerAndIsolateThreads_Lambda {
         while i < (*Shell_options.p()).num_isolates {
             if !(*Shell_options.p()).bundle.to_bool() {
                 SourceGroup::JoinThread(
-                    ShellOptions_DisallowReassignment::<*mut SourceGroup, false>::to_SourceGroup_ptr(
+                    <ShellOptions_DisallowReassignment<*mut SourceGroup>>::to_SourceGroup_ptr(
                         &raw const (*Shell_options.p()).isolate_sources,
                     )
                     .offset(i as isize),
@@ -15506,7 +15524,7 @@ impl Shell {
         while i < (*Shell_options.p()).num_isolates {
             if !(*Shell_options.p()).bundle.to_bool() {
                 SourceGroup::StartExecuteInThread(
-                    ShellOptions_DisallowReassignment::<*mut SourceGroup, false>::to_SourceGroup_ptr(
+                    <ShellOptions_DisallowReassignment<*mut SourceGroup>>::to_SourceGroup_ptr(
                         &raw const (*Shell_options.p()).isolate_sources,
                     )
                     .offset(i as isize),
@@ -15579,14 +15597,14 @@ impl Shell {
             Snapshot::ClearReconstructableDataForSerialization(i_isolate, Shell_RunMain_kClearRecompilableData);
             Snapshot::SerializeDeserializeAndVerifyForTesting(i_isolate, i_context);
         }
-        if __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+        if <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*Shell_unhandled_promise_rejections_.p()).base.base,
             memory_order_seq_cst,
         ) > 0
         {
             rt::printf(
                 c"%i pending unhandled Promise rejection(s) detected.\n".as_ptr(),
-                rt::va!(__atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+                rt::va!(<__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
                     &raw const (*Shell_unhandled_promise_rejections_.p()).base.base,
                     memory_order_seq_cst
                 )),
@@ -15594,7 +15612,7 @@ impl Shell {
             success = false;
             // RunMain may be executed multiple times, e.g. in REPRL mode, so we have to
             // reset this counter.
-            __atomic_base_i32_0::store(
+            <__Cr___atomic_base_65f19<i32>>::store(
                 &raw mut (*Shell_unhandled_promise_rejections_.p()).base.base,
                 0,
                 memory_order_seq_cst,
@@ -15624,7 +15642,7 @@ impl Shell {
         let mut scripts = vector_string::new();
         let _scripts = rt::guard(&raw mut scripts);
         let read_ok = SourceGroup::ReadBundleReprlScripts(
-            ShellOptions_DisallowReassignment::<*mut SourceGroup, false>::to_SourceGroup_ptr(
+            <ShellOptions_DisallowReassignment<*mut SourceGroup>>::to_SourceGroup_ptr(
                 &raw const (*Shell_options.p()).isolate_sources,
             )
             .add(0),
@@ -15677,7 +15695,7 @@ impl Shell {
         keep_context_alive: bool,
         mut reprl_script: optional_string_view,
     ) -> bool {
-        if !ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(&raw const (*Shell_options.p()).lcov_file)
+        if !<ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(&raw const (*Shell_options.p()).lcov_file)
             .is_null()
         {
             Coverage::SelectMode(isolate, coverage_mode::kBlockCount);
@@ -15733,7 +15751,7 @@ impl Shell {
                 success = false;
             }
         } else if !SourceGroup::Execute(
-            ShellOptions_DisallowReassignment::<*mut SourceGroup, false>::to_SourceGroup_ptr(
+            <ShellOptions_DisallowReassignment<*mut SourceGroup>>::to_SourceGroup_ptr(
                 &raw const (*Shell_options.p()).isolate_sources,
             )
             .add(0),
@@ -15750,7 +15768,7 @@ impl Shell {
         }
         Self::WriteLcovData(
             isolate,
-            ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(&raw const (*Shell_options.p()).lcov_file),
+            <ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(&raw const (*Shell_options.p()).lcov_file),
         );
         success
     }
@@ -15809,7 +15827,7 @@ pub unsafe fn ProcessMessages(
     SaveAndSwitchContext::ctor(
         saved_context,
         i_isolate,
-        internal_Tagged_c3d49::<crate::src::objects::contexts::Context, Tagged_HeapObject>::new(),
+        <internal_Tagged_c3d49<crate::src::objects::contexts::Context>>::new(),
     );
     let _saved_context = rt::guard(saved_context);
     rt::local!(shs, SealHandleScope);
@@ -15994,9 +16012,9 @@ impl Shell {
         }
         let data = PerIsolateData::Get(isolate);
         let count = PerIsolateData::HandleUnhandledPromiseRejections(data);
-        __atomic_base_i32_0::store(
+        <__Cr___atomic_base_65f19<i32>>::store(
             &raw mut (*Shell_unhandled_promise_rejections_.p()).base.base,
-            __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+            <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*Shell_unhandled_promise_rejections_.p()).base.base,
                 memory_order_seq_cst,
             )
@@ -16244,7 +16262,7 @@ impl Serializer {
         // but this is fine for testing.
         (*this).current_memory_usage_ = (*this).current_memory_usage_.wrapping_add(size);
         if (*this).current_memory_usage_
-            > ShellOptions_DisallowReassignment::<usize, false>::to_usize(
+            > <ShellOptions_DisallowReassignment<usize>>::to_usize(
                 &raw const (*Shell_options.p()).max_serializer_memory,
             )
         {
@@ -16459,10 +16477,8 @@ impl Deserializer {
             __Cr_vector_shared_ptr_BackingStore_3182a::begin_const(range_1).__i_,
             __Cr_vector_shared_ptr_BackingStore_3182a::end_const(range_1).__i_,
         ) {
-            let array_buffer = ArrayBuffer::New(
-                (*this).isolate_,
-                shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_d58d3(*backing_store),
-            );
+            let array_buffer =
+                ArrayBuffer::New((*this).isolate_, <shared_ptr<BackingStore>>::__Cr_new_T_d58d3(*backing_store));
             ValueDeserializer::TransferArrayBuffer(&raw mut (*this).deserializer_, index, array_buffer);
             index = index.wrapping_add(1);
         }
@@ -16482,7 +16498,7 @@ impl Deserializer {
         {
             return MaybeLocal::<SharedArrayBuffer>::v8_new_T_741_65e77(SharedArrayBuffer::New(
                 (*this).isolate_,
-                shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_d58d3(
+                <shared_ptr<BackingStore>>::__Cr_new_T_d58d3(
                     *__Cr_vector_shared_ptr_BackingStore_3182a::__Cr_at_usize_const_2bde3(
                         SerializationData::sab_backing_stores((*this).data_.op_arrow()),
                         clone_id as usize,
@@ -16557,13 +16573,13 @@ impl Shell {
         Deserializer::ReadValue(deserializer, context)
     }
 
-    pub unsafe fn AddRunningWorker(mut worker: shared_ptr<Worker, *mut Worker>) {
+    pub unsafe fn AddRunningWorker(mut worker: shared_ptr<Worker>) {
         let _worker = rt::guard(&raw mut worker);
         Mutex::AssertHeld(LazyMutex::base_Pointer_929a2(Shell_workers_mutex_.p())); // caller should hold the mutex.
         unordered_set_shared_ptr_Worker::__Cr_insert_T_e7eb7(Shell_running_workers_.p(), &raw const worker);
     }
 
-    pub unsafe fn RemoveRunningWorker(mut worker: shared_ptr<Worker, *mut Worker>) {
+    pub unsafe fn RemoveRunningWorker(mut worker: shared_ptr<Worker>) {
         let _worker = rt::guard(&raw mut worker);
         let _lock_guard = rt::scoped(LockGuard::<Mutex>::new(LazyMutex::base_Pointer_929a2(Shell_workers_mutex_.p())));
         unordered_set_shared_ptr_Worker::erase_shared_ptr_Worker_ref(Shell_running_workers_.p(), &raw const worker);
@@ -16575,7 +16591,7 @@ impl Shell {
         // therefore before V8 is disposed. Otherwise, the worker would no longer be
         // in running_workers_, so the main thread would not join its thread, and the
         // destruction could race with V8::Dispose().
-        shared_ptr::<Worker, *mut Worker>::reset(&raw mut worker);
+        <shared_ptr<Worker>>::reset(&raw mut worker);
     }
 
     pub unsafe fn WaitForRunningWorkers(parked: *const ParkedScope) {
@@ -16592,7 +16608,7 @@ impl Shell {
         }
         let mut begin_1 = unordered_set_shared_ptr_Worker::__Cr_begin_aca29(&raw mut workers_copy);
         let end_1 = unordered_set_shared_ptr_Worker::__Cr_end_58833(&raw mut workers_copy);
-        while __Cr_op_ne_T_T_abc4b::<shared_ptr<Worker, *mut Worker>, shared_ptr<Worker, *mut Worker>>(begin_1, end_1) {
+        while __Cr_op_ne_T_T_abc4b::<shared_ptr<Worker>, shared_ptr<Worker>>(begin_1, end_1) {
             let worker = begin_1.op_deref();
             Worker::TerminateAndWaitForThread((*worker).op_arrow(), parked);
             __hash_const_iterator::<*mut __hash_node_shared_ptr_Worker_void_ptr>::op_inc(&raw mut begin_1);
@@ -16661,22 +16677,18 @@ impl Shell {
         }
         if !crate::include::v8_initialization::V8::InitializeICUDefaultLocation(
             *argv.add(0),
-            ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(
-                &raw const (*Shell_options.p()).icu_data_file,
-            ),
+            <ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(&raw const (*Shell_options.p()).icu_data_file),
         ) {
             rt::fprintf(*stderr.p(), c"%s: Failed to initialize ICU\n".as_ptr(), rt::va!(*argv.add(0)));
             return 1;
         }
-        if !ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(&raw const (*Shell_options.p()).icu_locale)
+        if !<ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(&raw const (*Shell_options.p()).icu_locale)
             .is_null()
         {
             rt::local!(locale, Locale);
             ctor_i8_ptr_i8_ptr_i8_ptr_i8_ptr(
                 locale,
-                ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(
-                    &raw const (*Shell_options.p()).icu_locale,
-                ),
+                <ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(&raw const (*Shell_options.p()).icu_locale),
                 std::ptr::null::<i8>(),
                 std::ptr::null::<i8>(),
                 std::ptr::null::<i8>(),
@@ -16704,12 +16716,12 @@ impl Shell {
             if !(*Shell_options.p()).enable_etw_stack_walking.to_bool() {
                 // Default to protobuf format when Perfetto is used and without json
                 // export.
-                let trace_path: *const i8 = if !ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(
+                let trace_path: *const i8 = if !<ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(
                     &raw const (*Shell_options.p()).trace_path,
                 )
                 .is_null()
                 {
-                    ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(
+                    <ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(
                         &raw const (*Shell_options.p()).trace_path,
                     )
                 } else {
@@ -16751,9 +16763,7 @@ impl Shell {
             __Cr_unique_ptr_Platform_41566::op_assign_unique_ptr_Platform_ref(
                 g_platform.p(),
                 &mut rt::scoped(NewDefaultPlatform(
-                    ShellOptions_DisallowReassignment::<i32, false>::to_i32(
-                        &raw const (*Shell_options.p()).thread_pool_size,
-                    ),
+                    <ShellOptions_DisallowReassignment<i32>>::to_i32(&raw const (*Shell_options.p()).thread_pool_size),
                     idle_task_support::kEnabled,
                     in_process_stack_dumping,
                     __Cr_unique_ptr_TracingController_f7ec3::__Cr_new_T_192_5224d::<TracingController>(
@@ -16801,24 +16811,22 @@ impl Shell {
             FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).freeze_flags_after_init, false);
         }
         crate::include::v8_initialization::V8::Initialize();
-        if !ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(
-            &raw const (*Shell_options.p()).snapshot_blob,
-        )
-        .is_null()
+        if !<ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(&raw const (*Shell_options.p()).snapshot_blob)
+            .is_null()
         {
             crate::include::v8_initialization::V8::InitializeExternalStartupDataFromFile(
-                ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(
+                <ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(
                     &raw const (*Shell_options.p()).snapshot_blob,
                 ),
             );
         } else {
             crate::include::v8_initialization::V8::InitializeExternalStartupData(*argv.add(0));
         }
-        crate::include::v8_initialization::V8::SetInSandboxAllocator(
-            shared_ptr::<Allocator, *mut Allocator>::__Cr_new_T_418_2498b::<PAInSandboxAllocator>(
-                &mut rt::scoped(make_shared_ca0d(Sandbox::current())).0,
-            ),
-        );
+        crate::include::v8_initialization::V8::SetInSandboxAllocator(<shared_ptr<Allocator>>::__Cr_new_T_418_2498b::<
+            PAInSandboxAllocator,
+        >(
+            &mut rt::scoped(make_shared_ca0d(Sandbox::current())).0,
+        ));
         let mut result: i32 = 0;
         rt::local!(create_params, Isolate_CreateParams);
         GetDefaultIsolateCreateParams(create_params);
@@ -16921,7 +16929,7 @@ impl Shell {
                 result = 0;
                 if (*Shell_options.p()).trace_enabled.to_bool() {
                     let trace_config: *mut TraceConfig;
-                    if !ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(
+                    if !<ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(
                         &raw const (*Shell_options.p()).trace_config,
                     )
                     .is_null()
@@ -16929,7 +16937,7 @@ impl Shell {
                         rt::local!(trace_config_json_str, optional_UniqueArray_i8);
                         Self::ReadChars(
                             trace_config_json_str,
-                            ShellOptions_DisallowReassignment::<*const i8, false>::to_i8_ptr(
+                            <ShellOptions_DisallowReassignment<*const i8>>::to_i8_ptr(
                                 &raw const (*Shell_options.p()).trace_config,
                             ),
                         );
@@ -16937,7 +16945,7 @@ impl Shell {
                         if !optional_UniqueArray_i8::__Cr_to_bool_const_a5a8d(trace_config_json_str) {
                             rt::printf(
                                 c"Failed to read trace config from '%s'\n".as_ptr(),
-                                rt::va!(ShellOptions_DisallowReassignment::<*const i8, false>::get(
+                                rt::va!(<ShellOptions_DisallowReassignment<*const i8>>::get(
                                     &raw const (*Shell_options.p()).trace_config
                                 )),
                             );
@@ -16945,7 +16953,7 @@ impl Shell {
                         }
                         trace_config = CreateTraceConfigFromJSON(
                             isolate,
-                            base_Vector_02473::<i8>::new_T_59(UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(
+                            base_Vector_02473::<i8>::new_T_59(<UniqueArray<i8>>::base_as_span_const_05b4d(
                                 optional_UniqueArray_i8::__Cr_op_arrow_85e75(trace_config_json_str),
                             )),
                         );
@@ -16981,25 +16989,25 @@ impl Shell {
                     }
                 }
                 if (*v8_flags.p()).stress_runs.to_i32() > 0 {
-                    ShellOptions_DisallowReassignment::<i32, false>::v8_op_assign_T_afacd(
+                    <ShellOptions_DisallowReassignment<i32>>::v8_op_assign_T_afacd(
                         &raw mut (*Shell_options.p()).stress_runs,
                         (*v8_flags.p()).stress_runs.to_i32(),
                     );
                     let mut i: i32 = 0;
-                    while i < ShellOptions_DisallowReassignment::<i32, false>::to_i32(
+                    while i < <ShellOptions_DisallowReassignment<i32>>::to_i32(
                         &raw const (*Shell_options.p()).stress_runs,
                     ) {
                         rt::printf(
                             c"============ Run %d/%d ============\n".as_ptr(),
                             rt::va!(
                                 i.wrapping_add(1),
-                                ShellOptions_DisallowReassignment::<i32, false>::get(
+                                <ShellOptions_DisallowReassignment<i32>>::get(
                                     &raw const (*Shell_options.p()).stress_runs
                                 )
                             ),
                         );
                         let is_last_run = i
-                            == ShellOptions_DisallowReassignment::<i32, false>::to_i32(
+                            == <ShellOptions_DisallowReassignment<i32>>::to_i32(
                                 &raw const (*Shell_options.p()).stress_runs,
                             )
                             .wrapping_sub(1);
@@ -17334,11 +17342,14 @@ impl Counter {
 
     /// TODO(12482): Return pointer to an atomic.
     #[inline]
-    pub unsafe fn ptr(this: *mut Self) -> *mut i32 { &raw mut (*this).count_ as *mut i32 }
+    pub unsafe fn ptr(this: *mut Self) -> *mut i32 {
+        const { assert!(size_of::<i32>() == size_of::<atomic_i32>()) };
+        &raw mut (*this).count_ as *mut i32
+    }
 
     #[inline]
     pub unsafe fn count(this: *const Self) -> i32 {
-        __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).count_.base.base,
             memory_order_relaxed,
         )
@@ -17346,7 +17357,7 @@ impl Counter {
 
     #[inline]
     pub unsafe fn sample_total(this: *const Self) -> i32 {
-        __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).sample_total_.base.base,
             memory_order_relaxed,
         )
@@ -17379,7 +17390,7 @@ pub struct SourceGroup {
     pub next_semaphore_: ParkingSemaphore,
     pub done_semaphore_: ParkingSemaphore,
     pub thread_: *mut Thread,
-    pub terminate_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub terminate_: __Cr_atomic_d82f7<bool>,
     pub argv_: *mut *const i8,
     pub begin_offset_: i32,
     pub end_offset_: i32,
@@ -17396,7 +17407,7 @@ impl SourceGroup {
         ParkingSemaphore::ctor(&raw mut (*this).next_semaphore_, 0);
         ParkingSemaphore::ctor(&raw mut (*this).done_semaphore_, 0);
         (*this).thread_ = std::ptr::null_mut::<Thread>();
-        (*this).terminate_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).terminate_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         (*this).argv_ = std::ptr::null_mut::<*const i8>();
         (*this).begin_offset_ = 0;
         (*this).end_offset_ = 0;
@@ -17568,12 +17579,12 @@ pub struct Worker {
     pub out_queue_: SerializationDataQueue,
     pub thread_: *mut Thread,
     pub script_: *mut i8,
-    pub state_: __Cr_atomic_d82f7<i32, __atomic_base_i32_0>,
+    pub state_: __Cr_atomic_d82f7<i32>,
     pub is_joined_: bool,
     /// For signalling that the worker has started.
     pub started_semaphore_: ParkingSemaphore,
     /// For posting tasks to the worker
-    pub task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub task_runner_: shared_ptr<TaskRunner>,
     pub task_manager_: *mut CancelableTaskManager,
     /// Protects reading / writing task_runner_. (The TaskRunner itself doesn't
     /// need locking, but accessing the Worker's data member does.)
@@ -17582,7 +17593,7 @@ pub struct Worker {
     /// the worker_mutex_ and after checking the worker state.
     pub isolate_: *mut Isolate,
     pub parent_isolate_: *mut Isolate,
-    pub parent_task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub parent_task_runner_: shared_ptr<TaskRunner>,
     /// Only accessed by the worker thread.
     pub context_: Global<Context>,
 }
@@ -17604,7 +17615,7 @@ pub mod worker_state {
 #[derive(Clone, Copy)]
 pub struct Worker_WorkerThread {
     pub base: SandboxableThread,
-    pub worker_: shared_ptr<Worker, *mut Worker>,
+    pub worker_: shared_ptr<Worker>,
 }
 
 #[repr(C)]
@@ -17637,19 +17648,19 @@ impl Worker_WorkerThread {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const Worker_WorkerThread_VTABLE.0.0.slots as *const rt::Table;
-        shared_ptr::<Worker, *mut Worker>::dtor(&raw mut (*this).worker_);
+        <shared_ptr<Worker>>::dtor(&raw mut (*this).worker_);
         SandboxableThread::dtor(this as *mut SandboxableThread);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, mut worker: shared_ptr<Worker, *mut Worker>, priority: Thread_Priority) {
+    pub unsafe fn ctor(this: *mut Self, mut worker: shared_ptr<Worker>, priority: Thread_Priority) {
         let _worker = rt::guard(&raw mut worker);
         SandboxableThread::ctor(
             this as *mut SandboxableThread,
             &Thread_Options::new_i8_ptr_Priority_i32(c"WorkerThread".as_ptr(), priority, 0),
         );
         (*this).base.base.vptr = &raw const Worker_WorkerThread_VTABLE.0.0.slots as *const rt::Table;
-        (*this).worker_ = shared_ptr::<Worker, *mut Worker>::__Cr_new_T_8c1f9(&raw mut worker);
+        (*this).worker_ = <shared_ptr<Worker>>::__Cr_new_T_8c1f9(&raw mut worker);
     }
 }
 
@@ -17767,8 +17778,8 @@ pub unsafe fn ReportFlagError(format: *const i8, name: *const i8) {
 #[derive(Clone, Copy)]
 pub struct ShellOptions {
     pub can_block: ShellOptions_DisallowReassignment<bool, true>,
-    pub d8_path: ShellOptions_DisallowReassignment<*const i8, false>,
-    pub cwd: ShellOptions_DisallowReassignment<string, false>,
+    pub d8_path: ShellOptions_DisallowReassignment<*const i8>,
+    pub cwd: ShellOptions_DisallowReassignment<basic_string<i8>>,
     pub post_filtering_cwd_index: i32,
     pub fuzzilli_coverage_statistics: ShellOptions_DisallowReassignment<bool, true>,
     pub fuzzilli_enable_builtins_coverage: ShellOptions_DisallowReassignment<bool, true>,
@@ -17777,7 +17788,7 @@ pub struct ShellOptions {
     pub omit_quit: ShellOptions_DisallowReassignment<bool, true>,
     pub wait_for_background_tasks: ShellOptions_DisallowReassignment<bool, true>,
     pub simulate_errors: ShellOptions_DisallowReassignment<bool, true>,
-    pub stress_runs: ShellOptions_DisallowReassignment<i32, false>,
+    pub stress_runs: ShellOptions_DisallowReassignment<i32>,
     pub interactive_shell: ShellOptions_DisallowReassignment<bool, true>,
     pub test_shell: bool,
     pub expected_to_throw: ShellOptions_DisallowReassignment<bool, true>,
@@ -17794,24 +17805,24 @@ pub struct ShellOptions {
     pub compile_options: ShellOptions_DisallowReassignment<u32, true>,
     pub code_cache_options: ShellOptions_DisallowReassignment<u32, true>,
     pub streaming_compile: ShellOptions_DisallowReassignment<bool, true>,
-    pub isolate_sources: ShellOptions_DisallowReassignment<*mut SourceGroup, false>,
-    pub icu_data_file: ShellOptions_DisallowReassignment<*const i8, false>,
-    pub icu_locale: ShellOptions_DisallowReassignment<*const i8, false>,
-    pub snapshot_blob: ShellOptions_DisallowReassignment<*const i8, false>,
+    pub isolate_sources: ShellOptions_DisallowReassignment<*mut SourceGroup>,
+    pub icu_data_file: ShellOptions_DisallowReassignment<*const i8>,
+    pub icu_locale: ShellOptions_DisallowReassignment<*const i8>,
+    pub snapshot_blob: ShellOptions_DisallowReassignment<*const i8>,
     pub trace_enabled: ShellOptions_DisallowReassignment<bool, true>,
-    pub trace_path: ShellOptions_DisallowReassignment<*const i8, false>,
-    pub trace_config: ShellOptions_DisallowReassignment<*const i8, false>,
-    pub lcov_file: ShellOptions_DisallowReassignment<*const i8, false>,
+    pub trace_path: ShellOptions_DisallowReassignment<*const i8>,
+    pub trace_config: ShellOptions_DisallowReassignment<*const i8>,
+    pub lcov_file: ShellOptions_DisallowReassignment<*const i8>,
     /// Allow linux perf to be started and stopped by performance.mark and
     /// performance.measure, respectively.
     pub scope_linux_perf_to_mark_measure: ShellOptions_DisallowReassignment<bool, true>,
-    pub perf_ctl_fd: ShellOptions_DisallowReassignment<i32, false>,
-    pub perf_ack_fd: ShellOptions_DisallowReassignment<i32, false>,
+    pub perf_ctl_fd: ShellOptions_DisallowReassignment<i32>,
+    pub perf_ack_fd: ShellOptions_DisallowReassignment<i32>,
     pub disable_in_process_stack_traces: ShellOptions_DisallowReassignment<bool, true>,
-    pub read_from_tcp_port: ShellOptions_DisallowReassignment<i32, false>,
+    pub read_from_tcp_port: ShellOptions_DisallowReassignment<i32>,
     pub enable_os_system: ShellOptions_DisallowReassignment<bool, true>,
     pub apply_priority: ShellOptions_DisallowReassignment<bool, true>,
-    pub thread_pool_size: ShellOptions_DisallowReassignment<i32, false>,
+    pub thread_pool_size: ShellOptions_DisallowReassignment<i32>,
     pub stress_delay_tasks: ShellOptions_DisallowReassignment<bool, true>,
     pub arguments: vector_const_i8_ptr,
     pub include_arguments: ShellOptions_DisallowReassignment<bool, true>,
@@ -17823,10 +17834,10 @@ pub struct ShellOptions {
     /// Applies to JSON deserialization.
     pub stress_deserialize: ShellOptions_DisallowReassignment<bool, true>,
     pub compile_only: ShellOptions_DisallowReassignment<bool, true>,
-    pub repeat_compile: ShellOptions_DisallowReassignment<i32, false>,
+    pub repeat_compile: ShellOptions_DisallowReassignment<i32>,
     pub wasm_trap_handler: ShellOptions_DisallowReassignment<bool, true>,
     pub expose_fast_api: ShellOptions_DisallowReassignment<bool, true>,
-    pub max_serializer_memory: ShellOptions_DisallowReassignment<usize, false>,
+    pub max_serializer_memory: ShellOptions_DisallowReassignment<usize>,
     pub bundle: ShellOptions_DisallowReassignment<bool, true>,
     pub bundle_reprl: ShellOptions_DisallowReassignment<bool, true>,
 }
@@ -17840,12 +17851,11 @@ impl ShellOptions {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         (*this).can_block = ShellOptions_DisallowReassignment::<bool, true>::new(c"can_block".as_ptr(), true);
-        (*this).d8_path =
-            ShellOptions_DisallowReassignment::<*const i8, false>::new(c"d8-path".as_ptr(), rt::EMPTY.as_ptr());
+        (*this).d8_path = <ShellOptions_DisallowReassignment<*const i8>>::new(c"d8-path".as_ptr(), rt::EMPTY.as_ptr());
         {
-            rt::temp!(t_1, string);
-            ShellOptions_DisallowReassignment::<string, false>::ctor(&raw mut (*this).cwd, c"C".as_ptr(), {
-                string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <ShellOptions_DisallowReassignment<basic_string<i8>>>::ctor(&raw mut (*this).cwd, c"C".as_ptr(), {
+                <basic_string<i8>>::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -17863,7 +17873,7 @@ impl ShellOptions {
             ShellOptions_DisallowReassignment::<bool, true>::new(c"wait-for-background-tasks".as_ptr(), true);
         (*this).simulate_errors =
             ShellOptions_DisallowReassignment::<bool, true>::new(c"simulate-errors".as_ptr(), false);
-        (*this).stress_runs = ShellOptions_DisallowReassignment::<i32, false>::new(c"stress-runs".as_ptr(), 1);
+        (*this).stress_runs = <ShellOptions_DisallowReassignment<i32>>::new(c"stress-runs".as_ptr(), 1);
         (*this).interactive_shell = ShellOptions_DisallowReassignment::<bool, true>::new(c"shell".as_ptr(), false);
         (*this).test_shell = false;
         (*this).expected_to_throw = ShellOptions_DisallowReassignment::<bool, true>::new(c"throws".as_ptr(), false);
@@ -17884,42 +17894,34 @@ impl ShellOptions {
             ShellOptions_DisallowReassignment::<u32, true>::new(c"cache".as_ptr(), Self::kNoProduceCache);
         (*this).streaming_compile =
             ShellOptions_DisallowReassignment::<bool, true>::new(c"streaming-compile".as_ptr(), false);
-        (*this).isolate_sources = ShellOptions_DisallowReassignment::<*mut SourceGroup, false>::new(
+        (*this).isolate_sources = <ShellOptions_DisallowReassignment<*mut SourceGroup>>::new(
             c"isolate-sources".as_ptr(),
             std::ptr::null_mut::<SourceGroup>(),
         );
-        (*this).icu_data_file = ShellOptions_DisallowReassignment::<*const i8, false>::new(
-            c"icu-data-file".as_ptr(),
-            std::ptr::null::<i8>(),
-        );
+        (*this).icu_data_file =
+            <ShellOptions_DisallowReassignment<*const i8>>::new(c"icu-data-file".as_ptr(), std::ptr::null::<i8>());
         (*this).icu_locale =
-            ShellOptions_DisallowReassignment::<*const i8, false>::new(c"icu-locale".as_ptr(), std::ptr::null::<i8>());
-        (*this).snapshot_blob = ShellOptions_DisallowReassignment::<*const i8, false>::new(
-            c"snapshot_blob".as_ptr(),
-            std::ptr::null::<i8>(),
-        );
+            <ShellOptions_DisallowReassignment<*const i8>>::new(c"icu-locale".as_ptr(), std::ptr::null::<i8>());
+        (*this).snapshot_blob =
+            <ShellOptions_DisallowReassignment<*const i8>>::new(c"snapshot_blob".as_ptr(), std::ptr::null::<i8>());
         (*this).trace_enabled = ShellOptions_DisallowReassignment::<bool, true>::new(c"trace-enabled".as_ptr(), false);
         (*this).trace_path =
-            ShellOptions_DisallowReassignment::<*const i8, false>::new(c"trace-path".as_ptr(), std::ptr::null::<i8>());
-        (*this).trace_config = ShellOptions_DisallowReassignment::<*const i8, false>::new(
-            c"trace-config".as_ptr(),
-            std::ptr::null::<i8>(),
-        );
+            <ShellOptions_DisallowReassignment<*const i8>>::new(c"trace-path".as_ptr(), std::ptr::null::<i8>());
+        (*this).trace_config =
+            <ShellOptions_DisallowReassignment<*const i8>>::new(c"trace-config".as_ptr(), std::ptr::null::<i8>());
         (*this).lcov_file =
-            ShellOptions_DisallowReassignment::<*const i8, false>::new(c"lcov".as_ptr(), std::ptr::null::<i8>());
+            <ShellOptions_DisallowReassignment<*const i8>>::new(c"lcov".as_ptr(), std::ptr::null::<i8>());
         (*this).scope_linux_perf_to_mark_measure =
             ShellOptions_DisallowReassignment::<bool, true>::new(c"scope-linux-perf-to-mark-measure".as_ptr(), false);
-        (*this).perf_ctl_fd = ShellOptions_DisallowReassignment::<i32, false>::new(c"perf-ctl-fd".as_ptr(), -1);
-        (*this).perf_ack_fd = ShellOptions_DisallowReassignment::<i32, false>::new(c"perf-ack-fd".as_ptr(), -1);
+        (*this).perf_ctl_fd = <ShellOptions_DisallowReassignment<i32>>::new(c"perf-ctl-fd".as_ptr(), -1);
+        (*this).perf_ack_fd = <ShellOptions_DisallowReassignment<i32>>::new(c"perf-ack-fd".as_ptr(), -1);
         (*this).disable_in_process_stack_traces =
             ShellOptions_DisallowReassignment::<bool, true>::new(c"disable-in-process-stack-traces".as_ptr(), false);
-        (*this).read_from_tcp_port =
-            ShellOptions_DisallowReassignment::<i32, false>::new(c"read-from-tcp-port".as_ptr(), -1);
+        (*this).read_from_tcp_port = <ShellOptions_DisallowReassignment<i32>>::new(c"read-from-tcp-port".as_ptr(), -1);
         (*this).enable_os_system =
             ShellOptions_DisallowReassignment::<bool, true>::new(c"enable-os-system".as_ptr(), false);
         (*this).apply_priority = ShellOptions_DisallowReassignment::<bool, true>::new(c"apply-priority".as_ptr(), true);
-        (*this).thread_pool_size =
-            ShellOptions_DisallowReassignment::<i32, false>::new(c"thread-pool-size".as_ptr(), 0);
+        (*this).thread_pool_size = <ShellOptions_DisallowReassignment<i32>>::new(c"thread-pool-size".as_ptr(), 0);
         (*this).stress_delay_tasks =
             ShellOptions_DisallowReassignment::<bool, true>::new(c"stress-delay-tasks".as_ptr(), false);
         (*this).arguments = vector_const_i8_ptr::new();
@@ -17936,15 +17938,13 @@ impl ShellOptions {
         (*this).stress_deserialize =
             ShellOptions_DisallowReassignment::<bool, true>::new(c"stress-deserialize".as_ptr(), false);
         (*this).compile_only = ShellOptions_DisallowReassignment::<bool, true>::new(c"compile-only".as_ptr(), false);
-        (*this).repeat_compile = ShellOptions_DisallowReassignment::<i32, false>::new(c"repeat-compile".as_ptr(), 1);
+        (*this).repeat_compile = <ShellOptions_DisallowReassignment<i32>>::new(c"repeat-compile".as_ptr(), 1);
         (*this).wasm_trap_handler =
             ShellOptions_DisallowReassignment::<bool, true>::new(c"wasm-trap-handler".as_ptr(), true);
         (*this).expose_fast_api =
             ShellOptions_DisallowReassignment::<bool, true>::new(c"expose-fast-api".as_ptr(), false);
-        (*this).max_serializer_memory = ShellOptions_DisallowReassignment::<usize, false>::new(
-            c"max-serializer-memory".as_ptr(),
-            (1 * MB) as usize,
-        );
+        (*this).max_serializer_memory =
+            <ShellOptions_DisallowReassignment<usize>>::new(c"max-serializer-memory".as_ptr(), (1 * MB) as usize);
         (*this).bundle = ShellOptions_DisallowReassignment::<bool, true>::new(c"bundle".as_ptr(), false);
         (*this).bundle_reprl = ShellOptions_DisallowReassignment::<bool, true>::new(c"bundle-reprl".as_ptr(), false);
     }
@@ -17958,7 +17958,7 @@ impl ShellOptions {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        let p_1 = ShellOptions_DisallowReassignment::<*mut SourceGroup, false>::to_SourceGroup_ptr(
+        let p_1 = <ShellOptions_DisallowReassignment<*mut SourceGroup>>::to_SourceGroup_ptr(
             &raw const (*this).isolate_sources,
         );
         if !p_1.is_null() {
@@ -17966,7 +17966,7 @@ impl ShellOptions {
             rt::operator_delete(rt::array_room(p_1));
         }
         vector_const_i8_ptr::__Cr_dtor_6810b(&raw mut (*this).arguments);
-        ShellOptions_DisallowReassignment::<string, false>::dtor(&raw mut (*this).cwd);
+        <ShellOptions_DisallowReassignment<basic_string<i8>>>::dtor(&raw mut (*this).cwd);
     }
 }
 
@@ -17976,41 +17976,41 @@ impl ShellOptions {
 /// completely.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ShellOptions_DisallowReassignment<T, const kAllowIdenticalAssignment: bool> {
+pub struct ShellOptions_DisallowReassignment<T, const kAllowIdenticalAssignment: bool = false> {
     pub name_: *const i8,
     pub value_: T,
     pub default_value_: T,
     pub specified_: bool,
 }
 
-impl ShellOptions_DisallowReassignment<string, false> {
+impl ShellOptions_DisallowReassignment<basic_string<i8>> {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).default_value_);
-        string::__Cr_dtor_8796b(&raw mut (*this).value_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).default_value_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).value_);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, name: *const i8, value: *mut string) {
+    pub unsafe fn ctor(this: *mut Self, name: *const i8, value: *mut basic_string<i8>) {
         (*this).name_ = name;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).value_, value);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).default_value_, value);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).value_, value);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).default_value_, value);
         (*this).specified_ = false;
     }
 
     #[inline]
-    pub unsafe fn to_string(ret: *mut string, this: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).value_);
+    pub unsafe fn to_string(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).value_);
     }
 
     #[inline]
-    pub unsafe fn op_assign_string(this: *mut Self, value: *mut string) -> *mut Self {
+    pub unsafe fn op_assign_string(this: *mut Self, value: *mut basic_string<i8>) -> *mut Self {
         if *check_d8_flag_contradictions.p() {
             if (*this).specified_ {
                 ReportFlagError(c"Repeated specification of d8 flag --%s".as_ptr(), (*this).name_);
             }
         }
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).value_, value);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).value_, value);
         (*this).specified_ = true;
         this
     }
@@ -18055,17 +18055,17 @@ impl ShellOptions_DisallowReassignment<bool, true> {
     pub unsafe fn v8_name_const_23f1a(self) -> *const i8 { self.name_ }
 }
 
-impl ShellOptions_DisallowReassignment<*const i8, false> {
+impl ShellOptions_DisallowReassignment<*const i8> {
     #[inline]
     pub unsafe fn to_i8_ptr(this: *const Self) -> *const i8 { (*this).value_ }
 }
 
-impl ShellOptions_DisallowReassignment<i32, false> {
+impl ShellOptions_DisallowReassignment<i32> {
     #[inline]
     pub unsafe fn to_i32(this: *const Self) -> i32 { (*this).value_ }
 }
 
-impl ShellOptions_DisallowReassignment<usize, false> {
+impl ShellOptions_DisallowReassignment<usize> {
     #[inline]
     pub unsafe fn to_usize(this: *const Self) -> usize { (*this).value_ }
 }
@@ -18078,12 +18078,12 @@ impl ShellOptions_DisallowReassignment<u32, true> {
     pub unsafe fn to_CodeCacheOptions(this: *const Self) -> ShellOptions_CodeCacheOptions { (*this).value_ }
 }
 
-impl ShellOptions_DisallowReassignment<*mut SourceGroup, false> {
+impl ShellOptions_DisallowReassignment<*mut SourceGroup> {
     #[inline]
     pub unsafe fn to_SourceGroup_ptr(this: *const Self) -> *mut SourceGroup { (*this).value_ }
 }
 
-impl<T: Copy> ShellOptions_DisallowReassignment<T, false> {
+impl<T: Copy> ShellOptions_DisallowReassignment<T> {
     #[inline]
     pub unsafe fn get(this: *const Self) -> T { (*this).value_ }
 
@@ -18188,8 +18188,8 @@ impl Shell {
 
     #[inline]
     pub unsafe fn set_script_executed() {
-        __atomic_base_bool_0::store(
-            Shell_script_executed_.p() as *mut __atomic_base_bool_0,
+        <__Cr___atomic_base_65f19<bool>>::store(
+            Shell_script_executed_.p() as *mut __Cr___atomic_base_65f19<bool>,
             true,
             memory_order_seq_cst,
         );
@@ -18198,8 +18198,8 @@ impl Shell {
     #[inline]
     pub unsafe fn use_interactive_shell() -> bool {
         ((*Shell_options.p()).interactive_shell.to_bool()
-            || !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
-                Shell_script_executed_.p() as *const __atomic_base_bool_0,
+            || !<__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
+                Shell_script_executed_.p() as *const __Cr___atomic_base_65f19<bool>,
                 memory_order_seq_cst,
             ))
             && !(*Shell_options.p()).test_shell
@@ -18208,8 +18208,8 @@ impl Shell {
     #[inline]
     pub unsafe fn update_script_size(size: i32) {
         if size > 0 {
-            __atomic_base_bool_0::store(
-                Shell_valid_fuzz_script_.p() as *mut __atomic_base_bool_0,
+            <__Cr___atomic_base_65f19<bool>>::store(
+                Shell_valid_fuzz_script_.p() as *mut __Cr___atomic_base_65f19<bool>,
                 true,
                 memory_order_seq_cst,
             );
@@ -18218,8 +18218,8 @@ impl Shell {
 
     #[inline]
     pub unsafe fn is_valid_fuzz_script() -> bool {
-        __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
-            Shell_valid_fuzz_script_.p() as *const __atomic_base_bool_0,
+        <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
+            Shell_valid_fuzz_script_.p() as *const __Cr___atomic_base_65f19<bool>,
             memory_order_seq_cst,
         )
     }

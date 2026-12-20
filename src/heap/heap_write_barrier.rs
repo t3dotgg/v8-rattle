@@ -48,11 +48,11 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::js_array_buffer::{ArrayBufferExtension, JSArrayBuffer};
 use crate::src::objects::objects::{
-    SKIP_WRITE_BARRIER, SKIP_WRITE_BARRIER_SCOPE, UNSAFE_SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER, WriteBarrierMode,
+    SKIP_WRITE_BARRIER, SKIP_WRITE_BARRIER_FOR_GC, SKIP_WRITE_BARRIER_SCOPE, UNSAFE_SKIP_WRITE_BARRIER,
+    UPDATE_WRITE_BARRIER, WriteBarrierMode,
 };
 use crate::src::objects::slots::{
-    CppHeapPointerSlot, ExternalPointerSlot, SlotBase_CompressedMaybeObjectSlot_u32_4,
-    SlotBase_CompressedObjectSlot_u32_4, TrustedPointerSlot, internal_kSlotDataSize_4d82c,
+    CppHeapPointerSlot, ExternalPointerSlot, SlotBase, TrustedPointerSlot, internal_kSlotDataSize_4d82c,
 };
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::{
@@ -124,7 +124,7 @@ impl WriteBarrier {
 
     #[inline]
     pub unsafe fn ForRelocInfo(
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
         value: Tagged_HeapObject,
         mode: WriteBarrierMode,
@@ -141,7 +141,7 @@ impl WriteBarrier {
     pub unsafe fn ForValue_Tagged_HeapObject<T: Copy>(
         host: Tagged_HeapObject,
         slot: CompressedMaybeObjectSlot,
-        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<T>,
         mode: WriteBarrierMode,
     ) {
         if Self::IsSkipWriteBarrierMode(mode) {
@@ -169,7 +169,7 @@ impl WriteBarrier {
     pub unsafe fn internal_ForValue_HeapObject_ptr_TaggedImpl_0_u32_ptr_T_WriteBarr_0ed4d<T: Copy>(
         host: *mut HeapObject,
         slot: *mut TaggedImpl<0, u32>,
-        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<T>,
         mode: WriteBarrierMode,
     ) {
         if Self::IsSkipWriteBarrierMode(mode) {
@@ -199,7 +199,7 @@ impl WriteBarrier {
     pub unsafe fn internal_ForValue_HeapObject_ptr_TaggedImpl_0_u32_ptr_T_WriteBarr_b8bb1<T: Copy>(
         host: *mut HeapObject,
         slot: *mut TaggedImpl<0, u32>,
-        value: internal_Tagged_351e1<T, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<T>,
         mode: WriteBarrierMode,
     ) {
         if Self::IsSkipWriteBarrierMode(mode) {
@@ -288,7 +288,7 @@ impl WriteBarrier {
     pub unsafe fn ForValue_CompressedMaybeObjectSlot<T: Copy>(
         host: *mut HeapObject,
         slot: CompressedMaybeObjectSlot,
-        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<T>,
         mode: WriteBarrierMode,
     ) {
         if Self::IsSkipWriteBarrierMode(mode) {
@@ -316,7 +316,7 @@ impl WriteBarrier {
     pub unsafe fn internal_ForTrustedPointer_HeapObject_ptr_T_T_WriteBarrierMode_284_3b801<T: Copy, const N: u16>(
         host: *mut HeapObject,
         slot: *mut TrustedPointerMember<T>,
-        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<T>,
         mode: WriteBarrierMode,
     ) {
         // Indirect pointers are only used when the sandbox is enabled.
@@ -339,7 +339,7 @@ impl WriteBarrier {
     >(
         host: *mut HeapObject,
         slot: *mut TrustedPointerMember<T>,
-        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<T>,
         mode: WriteBarrierMode,
     ) {
         // Indirect pointers are only used when the sandbox is enabled.
@@ -358,7 +358,7 @@ impl WriteBarrier {
     pub unsafe fn internal_ForProtectedPointer_HeapObject_ptr_TaggedImpl_0_u32_ptr_T_WriteBarr_a7c91<T: Copy>(
         host: *mut HeapObject,
         slot: *mut TaggedImpl<0, u32>,
-        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<T>,
         mode: WriteBarrierMode,
     ) {
         // Only a host in trusted space may hold a ProtectedTaggedMember (i.e. a
@@ -582,7 +582,7 @@ impl WriteBarrier {
 
     #[inline]
     pub unsafe fn ForEphemeronHashTable(
-        host: internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<EphemeronHashTable>,
         slot: CompressedObjectSlot,
         value: Tagged_Object,
         mode: WriteBarrierMode,
@@ -686,9 +686,9 @@ impl WriteBarrier {
 
     #[inline]
     pub unsafe fn ForProtectedPointer(
-        host: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<TrustedObject>,
         slot: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
-        value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<TrustedObject>,
         mode: WriteBarrierMode,
     ) {
         if mode == SKIP_WRITE_BARRIER {
@@ -762,7 +762,7 @@ impl WriteBarrier {
 
     #[inline]
     pub unsafe fn GenerationalForRelocInfo(
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
         object: Tagged_HeapObject,
     ) {
@@ -840,7 +840,7 @@ impl WriteBarrier {
 
     #[inline]
     pub unsafe fn MarkingForRelocInfo(
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         reloc_info: *mut RelocInfo,
         value: Tagged_HeapObject,
     ) {
@@ -852,7 +852,7 @@ impl WriteBarrier {
 
     #[inline]
     pub unsafe fn SharedForRelocInfo(
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         reloc_info: *mut RelocInfo,
         value: Tagged_HeapObject,
     ) {
@@ -866,7 +866,7 @@ impl WriteBarrier {
     #[inline]
     pub unsafe fn ForArrayBufferExtension_Isolate(
         isolate: *mut Isolate,
-        host: internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<JSArrayBuffer>,
         extension: *mut ArrayBufferExtension,
     ) {
         if extension.is_null() {
@@ -902,9 +902,9 @@ impl WriteBarrier {
 
     #[inline]
     pub unsafe fn Marking_Tagged_TrustedObject(
-        host: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<TrustedObject>,
         slot: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
-        value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<TrustedObject>,
     ) {
         if !Self::IsMarkingUntrusted(host.base) {
             return;
@@ -932,7 +932,7 @@ impl WriteBarrier {
 
     #[inline]
     pub unsafe fn ForCppHeapPointer(
-        host: internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
+        host: internal_Tagged_351e1<Union_JSObject_bc8a>,
         slot: CppHeapPointerSlot,
         value: *mut rt::c_void,
     ) {
@@ -963,7 +963,7 @@ impl WriteBarrier {
     #[inline]
     pub unsafe fn GenerationalBarrierForCppHeapPointer(
         heap: *mut Heap,
-        host: internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
+        host: internal_Tagged_351e1<Union_JSObject_bc8a>,
         value: *mut rt::c_void,
     ) {
         if value.is_null() {
@@ -1017,7 +1017,7 @@ impl WriteBarrier {
     #[inline(never)]
     pub unsafe fn MarkingSlowFromCppHeapWrappable(
         heap: *mut Heap,
-        host: internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
+        host: internal_Tagged_351e1<Union_JSObject_bc8a>,
         slot: CppHeapPointerSlot,
         object: *mut rt::c_void,
     ) {
@@ -1040,7 +1040,7 @@ impl WriteBarrier {
     #[inline(never)]
     pub unsafe fn GenerationalBarrierForCppHeapPointerSlow(
         heap: *mut Heap,
-        host: internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
+        host: internal_Tagged_351e1<Union_JSObject_bc8a>,
         value: *mut rt::c_void,
     ) {
         let cpp_heap = Heap::cpp_heap(heap);
@@ -1049,7 +1049,7 @@ impl WriteBarrier {
 
     #[inline(never)]
     pub unsafe fn MarkingSlow_Tagged_InstructionStream(
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         reloc_info: *mut RelocInfo,
         value: Tagged_HeapObject,
     ) {
@@ -1059,7 +1059,7 @@ impl WriteBarrier {
 
     #[inline(never)]
     pub unsafe fn SharedSlow(
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         reloc_info: *mut RelocInfo,
         value: Tagged_HeapObject,
     ) {
@@ -1079,9 +1079,9 @@ impl WriteBarrier {
 
     #[inline(never)]
     pub unsafe fn SharedSlow_Tagged_TrustedObject(
-        host: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<TrustedObject>,
         slot: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
-        value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<TrustedObject>,
     ) {
         if !MemoryChunk::InWritableSharedSpace(MemoryChunk::FromHeapObject::<TrustedObject>(host)) {
             let host_chunk_metadata = MutablePage::FromHeapObject(Isolate::Current(), host.base);
@@ -1094,7 +1094,7 @@ impl WriteBarrier {
 
     #[inline(never)]
     pub unsafe fn MarkingSlow_Tagged_JSArrayBuffer(
-        host: internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<JSArrayBuffer>,
         extension: *mut ArrayBufferExtension,
     ) {
         let marking_barrier = Self::CurrentMarkingBarrier(host.base);
@@ -1148,9 +1148,9 @@ impl WriteBarrier {
 
     #[inline(never)]
     pub unsafe fn MarkingSlow_Tagged_TrustedObject(
-        host: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<TrustedObject>,
         slot: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
-        value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<TrustedObject>,
     ) {
         let marking_barrier = Self::CurrentMarkingBarrier(host.base);
         MarkingBarrier::Write_ProtectedPointerSlot_0(marking_barrier, host.base, slot, value.base);
@@ -1256,7 +1256,7 @@ impl WriteBarrier {
 
     #[inline(never)]
     pub unsafe fn GenerationalBarrierForCodeSlow(
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
         value: Tagged_HeapObject,
     ) {
@@ -1267,7 +1267,7 @@ impl WriteBarrier {
 
     #[inline(never)]
     pub unsafe fn CombinedGenerationalAndSharedEphemeronBarrierSlow(
-        table: internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
+        table: internal_Tagged_c3d49<EphemeronHashTable>,
         slot: usize,
         value: Tagged_HeapObject,
     ) {
@@ -1426,8 +1426,8 @@ pub unsafe fn ForRangeImpl_CompressedMaybeObjectSlot<const kModeMask: i32, const
                 }
             }
         }
-        SlotBase_CompressedMaybeObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut slot as *mut SlotBase_CompressedMaybeObjectSlot_u32_4,
+        <SlotBase<CompressedMaybeObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut slot as *mut SlotBase<CompressedMaybeObjectSlot, u32>,
         );
     }
 }
@@ -1503,8 +1503,8 @@ pub unsafe fn ForRangeImpl<const kModeMask: i32, const N: u32>(
                 }
             }
         }
-        SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut slot as *mut SlotBase_CompressedObjectSlot_u32_4,
+        <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut slot as *mut SlotBase<CompressedObjectSlot, u32>,
         );
     }
 }
@@ -1524,15 +1524,15 @@ impl WriteBarrier {
             return;
         }
         let source_chunk = MemoryChunk::FromHeapObject_HeapObject(object);
-        let mut mode = Flags::<u32, u32>::base_new_fa6b1();
+        let mut mode = <Flags<u32>>::base_new_fa6b1();
         if !HeapLayout::InYoungGeneration_Tagged_HeapObject(object) && !MemoryChunk::InWritableSharedSpace(source_chunk)
         {
-            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut mode, kDoGenerationalOrShared);
+            <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut mode, kDoGenerationalOrShared);
         }
         if MemoryChunk::IsMarking(source_chunk) {
-            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut mode, kDoMarking);
+            <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut mode, kDoMarking);
             if !(*source_chunk).ShouldSkipEvacuationSlotRecording() {
-                Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut mode, kDoEvacuationSlotRecording);
+                <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut mode, kDoEvacuationSlotRecording);
             }
         }
         match mode.to_u32() {
@@ -1574,15 +1574,15 @@ impl WriteBarrier {
             return;
         }
         let source_chunk = MemoryChunk::FromHeapObject_HeapObject(object);
-        let mut mode = Flags::<u32, u32>::base_new_fa6b1();
+        let mut mode = <Flags<u32>>::base_new_fa6b1();
         if !HeapLayout::InYoungGeneration_Tagged_HeapObject(object) && !MemoryChunk::InWritableSharedSpace(source_chunk)
         {
-            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut mode, kDoGenerationalOrShared);
+            <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut mode, kDoGenerationalOrShared);
         }
         if MemoryChunk::IsMarking(source_chunk) {
-            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut mode, kDoMarking);
+            <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut mode, kDoMarking);
             if !(*source_chunk).ShouldSkipEvacuationSlotRecording() {
-                Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut mode, kDoEvacuationSlotRecording);
+                <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut mode, kDoEvacuationSlotRecording);
             }
         }
         match mode.to_u32() {
@@ -1665,6 +1665,14 @@ pub struct WriteBarrier {
 impl WriteBarrier {
     #[inline]
     pub unsafe fn IsSkipWriteBarrierMode(mode: WriteBarrierMode) -> bool {
+        const {
+            assert!(
+                SKIP_WRITE_BARRIER as i32 == 0
+                    && SKIP_WRITE_BARRIER_SCOPE as i32 == 1
+                    && SKIP_WRITE_BARRIER_FOR_GC as i32 == 2
+                    && UNSAFE_SKIP_WRITE_BARRIER as i32 == 3
+            )
+        };
         mode as i32 <= UNSAFE_SKIP_WRITE_BARRIER as i32
     }
 }

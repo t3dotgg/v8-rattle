@@ -41,16 +41,18 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__vector::vector::{vector_i8_ptr, vector_string};
 use crate::lib::sstream::ostringstream;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8, string,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8,
 };
 use crate::lib::x86_64_linux_gnu::bits::sigaction::sigaction;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     TestEventListeners, TestInfo, TestResult, UnitTest,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_death_test::{ExitedWithCode, KilledBySignal};
-use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{MatcherBase, Matcher_string_ref};
+use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
+    MatcherBase_string_ref, Matcher_string_ref,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::{Message, StreamableToString_i32};
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_death_test_internal::{
     DeathTest, DeathTest_AbortReason, DeathTest_TestRole, DeathTest_VTABLE, DefaultDeathTestFactory,
@@ -80,10 +82,10 @@ use crate::third_party::googletest::src::googletest::src::gtest_port::{
 /// used internally at Google, is "threadsafe".
 pub static kDefaultDeathTestStyle: rt::Const<[i8; 5]> = rt::Const::new(rt::chars(b"fast"));
 
-pub static FLAGS_gtest_death_test_style: rt::Global<string> = rt::Global::zeroed();
+pub static FLAGS_gtest_death_test_style: rt::Global<basic_string<i8>> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_gtest_death_test_style() {
-    string::ctor_0(
+    <basic_string<i8>>::ctor_0(
         FLAGS_gtest_death_test_style.p(),
         StringFromGTestEnv(c"death_test_style".as_ptr(), kDefaultDeathTestStyle.p() as *const i8),
         rt::zeroed!(allocator<i8>),
@@ -97,7 +99,7 @@ pub unsafe fn start_FLAGS_gtest_death_test_use_fork() {
     *FLAGS_gtest_death_test_use_fork.p() = BoolFromGTestEnv(c"death_test_use_fork".as_ptr(), false);
 }
 
-pub static FLAGS_gtest_internal_run_death_test: rt::Global<string> = rt::Global::zeroed();
+pub static FLAGS_gtest_internal_run_death_test: rt::Global<basic_string<i8>> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_gtest_internal_run_death_test() {
     rt::at_exit!(FLAGS_gtest_internal_run_death_test.p());
@@ -115,7 +117,7 @@ pub static g_in_fast_death_test_child: rt::Global<bool> = rt::Global::new(false)
 /// implementation of death tests.  User code MUST NOT use it.
 pub unsafe fn InDeathTestChild() -> bool {
     if op_eq_i8_char_traits_i8_allocator_i8(FLAGS_gtest_death_test_style.p(), c"threadsafe".as_ptr()) {
-        !string::__Cr_empty_const_672c8(FLAGS_gtest_internal_run_death_test.p())
+        !<basic_string<i8>>::__Cr_empty_const_672c8(FLAGS_gtest_internal_run_death_test.p())
     } else {
         *g_in_fast_death_test_child.p()
     }
@@ -145,7 +147,7 @@ impl KilledBySignal {
 
 /// Generates a textual description of a given exit code, in the format
 /// specified by wait(2).
-pub unsafe fn ExitSummary(ret: *mut string, exit_code: i32) {
+pub unsafe fn ExitSummary(ret: *mut basic_string<i8>, exit_code: i32) {
     rt::local!(m, Message);
     Message::ctor(m);
     let _m = rt::guard(m);
@@ -178,7 +180,7 @@ pub unsafe fn ExitedUnsuccessfully(exit_status: i32) -> bool {
 /// one thread running, or cannot determine the number of threads, prior
 /// to executing the given statement.  It is the responsibility of the
 /// caller not to pass a thread_count of 1.
-pub unsafe fn DeathTestThreadWarning(ret: *mut string, thread_count: usize) {
+pub unsafe fn DeathTestThreadWarning(ret: *mut basic_string<i8>, thread_count: usize) {
     rt::local!(msg, Message);
     Message::ctor(msg);
     let _msg = rt::guard(msg);
@@ -243,7 +245,7 @@ pub const LIVED: DeathTestOutcome = 2;
 pub const RETURNED: DeathTestOutcome = 3;
 pub const THREW: DeathTestOutcome = 4;
 
-pub unsafe fn DeathTestAbort(message: *const string) -> ! {
+pub unsafe fn DeathTestAbort(message: *const basic_string<i8>) -> ! {
     // On a POSIX system, this function may be called from a threadsafe-style
     // death test child process, which operates on a very small stack.  Use
     // the heap for any additional non-minuscule memory requirements.
@@ -251,19 +253,19 @@ pub unsafe fn DeathTestAbort(message: *const string) -> ! {
     if !flag.is_null() {
         let parent = FDOpen(InternalRunDeathTestFlag::write_fd(flag), c"w".as_ptr());
         fputc(kDeathTestInternalError as i32, parent);
-        rt::fprintf(parent, c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(message)));
+        rt::fprintf(parent, c"%s".as_ptr(), rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(message)));
         fflush(parent);
         _Exit(1)
     } else {
-        rt::fprintf(*stderr.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(message)));
+        rt::fprintf(*stderr.p(), c"%s".as_ptr(), rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(message)));
         fflush(*stderr.p());
         Abort()
     }
 }
 
 /// Returns the message describing the last system error in errno.
-pub unsafe fn GetLastErrnoDescription(ret: *mut string) {
-    string::ctor_0(
+pub unsafe fn GetLastErrnoDescription(ret: *mut basic_string<i8>) {
+    <basic_string<i8>>::ctor_0(
         ret,
         if *__errno_location() == 0 { rt::EMPTY.as_ptr() } else { StrError(*__errno_location()) },
         rt::zeroed!(allocator<i8>),
@@ -296,7 +298,7 @@ pub unsafe fn FailFromInternalError(fd: i32) {
     if num_read == 0 {
         {
             rt::temp!(t_1, GTestLog);
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             GTestLog::ctor(
                 t_1.p(),
                 GTEST_FATAL,
@@ -312,7 +314,7 @@ pub unsafe fn FailFromInternalError(fd: i32) {
         let last_error = *__errno_location();
         {
             rt::temp!(t_3, GTestLog);
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             GTestLog::ctor(
                 t_3.p(),
                 GTEST_FATAL,
@@ -350,8 +352,8 @@ impl DeathTest {
         let info = UnitTestImpl::current_test_info(GetUnitTestImpl());
         if info.is_null() {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_1.p(),
                     c"Cannot run a death test outside of a TEST or TEST_F construct".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -391,14 +393,16 @@ impl DeathTest {
 
     /// Returns a human-readable outcome message regarding the outcome of
     /// the last death test.
-    pub unsafe fn LastMessage() -> *const i8 { string::__Cr_c_str_const_e0295(DeathTest_last_death_test_message_.p()) }
+    pub unsafe fn LastMessage() -> *const i8 {
+        <basic_string<i8>>::__Cr_c_str_const_e0295(DeathTest_last_death_test_message_.p())
+    }
 
-    pub unsafe fn set_last_death_test_message(message: *const string) {
-        string::__Cr_op_assign_string_ref_d0e05(DeathTest_last_death_test_message_.p(), message);
+    pub unsafe fn set_last_death_test_message(message: *const basic_string<i8>) {
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(DeathTest_last_death_test_message_.p(), message);
     }
 }
 
-pub static DeathTest_last_death_test_message_: rt::Global<string> = rt::Global::zeroed();
+pub static DeathTest_last_death_test_message_: rt::Global<basic_string<i8>> = rt::Global::zeroed();
 
 pub unsafe fn start_DeathTest_last_death_test_message_() {
     rt::at_exit!(DeathTest_last_death_test_message_.p());
@@ -439,7 +443,7 @@ pub struct DeathTestImpl_vtable {
     pub Wait: unsafe fn(*mut DeathTestImpl) -> i32,
     pub Passed: unsafe fn(*mut DeathTestImpl, bool) -> bool,
     pub Abort: unsafe fn(*mut DeathTestImpl, DeathTest_AbortReason),
-    pub GetErrorLogs: unsafe fn(*mut string, *mut DeathTestImpl),
+    pub GetErrorLogs: unsafe fn(*mut basic_string<i8>, *mut DeathTestImpl),
 }
 
 pub static DeathTestImpl_VTABLE: rt::Const<(rt::VTable<DeathTestImpl_vtable>,)> = rt::Const::new((rt::VTable {
@@ -480,14 +484,14 @@ impl DeathTestImpl {
         loop {
             if !IsTrue((*this).read_fd_ == -1) {
                 {
-                    rt::temp!(t_6, string);
-                    rt::temp!(t_5, string);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_6, basic_string<i8>);
+                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_4, basic_string<i8>);
                     let t_8: i32 = 418;
-                    rt::temp!(t_7, string);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_7, basic_string<i8>);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_1.p(),
                         {
@@ -501,7 +505,7 @@ impl DeathTestImpl {
                                                 t_4.p(),
                                                 {
                                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_5.p(), {
-                                        string::ctor_0(t_6.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                        <basic_string<i8>>::ctor_0(t_6.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
                                         t_6.live()
                                     }, c"../../third_party/googletest/src/googletest/src/gtest-death-test.cc".as_ptr());
                                                     t_5.live()
@@ -626,7 +630,7 @@ impl DeathTestImpl {
         } else {
             {
                 rt::temp!(t_2, GTestLog);
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 GTestLog::ctor(
                     t_2.p(),
                     GTEST_FATAL,
@@ -655,15 +659,15 @@ impl DeathTestImpl {
             }
             if gtest_retval == -1 {
                 {
-                    rt::temp!(t_10, string);
-                    rt::temp!(t_9, string);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_10, basic_string<i8>);
+                    rt::temp!(t_9, basic_string<i8>);
+                    rt::temp!(t_8, basic_string<i8>);
                     let t_12: i32 = 507;
-                    rt::temp!(t_11, string);
-                    rt::temp!(t_7, string);
-                    rt::temp!(t_6, string);
-                    rt::temp!(t_5, string);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_11, basic_string<i8>);
+                    rt::temp!(t_7, basic_string<i8>);
+                    rt::temp!(t_6, basic_string<i8>);
+                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_4, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_4.p(),
                         {
@@ -680,7 +684,7 @@ impl DeathTestImpl {
                                                         t_8.p(),
                                                         {
                                                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_9.p(), {
-                                            string::ctor_0(t_10.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_10.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
                                             t_10.live()
                                         }, c"../../third_party/googletest/src/googletest/src/gtest-death-test.cc".as_ptr());
                                                             t_9.live()
@@ -717,7 +721,7 @@ impl DeathTestImpl {
     }
 
     /// Returns stderr output from the child process.
-    pub unsafe fn GetErrorLogs(ret: *mut string, this: *mut Self) { GetCapturedStderr(ret); }
+    pub unsafe fn GetErrorLogs(ret: *mut basic_string<i8>, this: *mut Self) { GetCapturedStderr(ret); }
 
     /// Signals that the death test code which should have exited, didn't.
     /// Should be called only in a death test child process.
@@ -744,15 +748,15 @@ impl DeathTestImpl {
             }
             if gtest_retval == -1 {
                 {
-                    rt::temp!(t_7, string);
-                    rt::temp!(t_6, string);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_7, basic_string<i8>);
+                    rt::temp!(t_6, basic_string<i8>);
+                    rt::temp!(t_5, basic_string<i8>);
                     let t_9: i32 = 525;
-                    rt::temp!(t_8, string);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_8, basic_string<i8>);
+                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_1.p(),
                         {
@@ -769,7 +773,7 @@ impl DeathTestImpl {
                                                         t_5.p(),
                                                         {
                                                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_6.p(), {
-                                            string::ctor_0(t_7.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_7.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
                                             t_7.live()
                                         }, c"../../third_party/googletest/src/googletest/src/gtest-death-test.cc".as_ptr());
                                                             t_6.live()
@@ -818,25 +822,30 @@ impl DeathTestImpl {
 /// Returns an indented copy of stderr output for a death test.
 /// This makes distinguishing death test output lines from regular log lines
 /// much easier.
-pub unsafe fn FormatDeathTestOutput(ret: *mut string, output: *const string) {
-    string::ctor(ret);
+pub unsafe fn FormatDeathTestOutput(ret: *mut basic_string<i8>, output: *const basic_string<i8>) {
+    <basic_string<i8>>::ctor(ret);
     let _ret = rt::guard(ret);
     let mut at: usize = 0;
     loop {
-        let line_end = string::find(output, b'\n' as i8, at);
-        string::op_add_assign_i8_ptr(ret, c"[  DEATH   ] ".as_ptr());
+        let line_end = <basic_string<i8>>::find(output, b'\n' as i8, at);
+        <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"[  DEATH   ] ".as_ptr());
         if line_end == usize::MAX {
             {
-                rt::temp!(t_1, string);
-                string::__Cr_substr_usize_usize_const_bd081(t_1.p(), output, at, usize::MAX);
-                string::op_add_assign_string_ref(ret, t_1.live());
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_1.p(), output, at, usize::MAX);
+                <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
             }
             break;
         }
         {
-            rt::temp!(t_2, string);
-            string::__Cr_substr_usize_usize_const_bd081(t_2.p(), output, at, line_end.wrapping_add(1).wrapping_sub(at));
-            string::op_add_assign_string_ref(ret, t_2.live());
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
+                t_2.p(),
+                output,
+                at,
+                line_end.wrapping_add(1).wrapping_sub(at),
+            );
+            <basic_string<i8>>::op_add_assign_string_ref(ret, t_2.live());
         }
         at = line_end.wrapping_add(1);
     }
@@ -869,7 +878,7 @@ impl DeathTestImpl {
         if !Self::spawned(this) {
             return false;
         }
-        rt::local!(error_message, string);
+        rt::local!(error_message, basic_string<i8>);
         Self::GetErrorLogs(error_message, this);
         let _error_message = rt::guard(error_message);
         let mut success = false;
@@ -885,7 +894,7 @@ impl DeathTestImpl {
         );
         match Self::outcome(this) {
             LIVED => {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 Message::op_shl_string(
                     Message::op_shl_i8_array_ref::<13>(
                         Message::op_shl_i8_array_ref::<28>(
@@ -901,7 +910,7 @@ impl DeathTestImpl {
                 );
             }
             THREW => {
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 Message::op_shl_string(
                     Message::op_shl_i8_array_ref::<13>(
                         Message::op_shl_i8_array_ref::<33>(
@@ -917,7 +926,7 @@ impl DeathTestImpl {
                 );
             }
             RETURNED => {
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 Message::op_shl_string(
                     Message::op_shl_i8_array_ref::<13>(
                         Message::op_shl_i8_array_ref::<47>(
@@ -934,19 +943,19 @@ impl DeathTestImpl {
             }
             DIED => {
                 if status_ok {
-                    if MatcherBase::<*const string, string>::Matches(&raw const (*this).matcher_.base, error_message) {
+                    if MatcherBase_string_ref::Matches(&raw const (*this).matcher_.base, error_message) {
                         success = true;
                     } else {
                         rt::local!(stream, ostringstream);
                         ostringstream::ctor(stream);
                         let _stream = rt::guard(stream);
-                        MatcherBase::<*const string, string>::internal_DescribeTo_ostream_ptr_const_16874(
+                        MatcherBase_string_ref::internal_DescribeTo_ostream_ptr_const_16874(
                             &raw const (*this).matcher_.base,
                             stream as *mut ostream,
                         );
                         {
-                            rt::temp!(t_5, string);
-                            rt::temp!(t_6, string);
+                            rt::temp!(t_5, basic_string<i8>);
+                            rt::temp!(t_6, basic_string<i8>);
                             Message::op_shl_string(
                                 Message::op_shl_i8_array_ref::<13>(
                                     Message::op_shl_i8_array_ref::<2>(
@@ -977,8 +986,8 @@ impl DeathTestImpl {
                     }
                 } else {
                     {
-                        rt::temp!(t_7, string);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_7, basic_string<i8>);
+                        rt::temp!(t_8, basic_string<i8>);
                         Message::op_shl_string(
                             Message::op_shl_i8_array_ref::<13>(
                                 Message::op_shl_i8_array_ref::<2>(
@@ -1023,7 +1032,7 @@ impl DeathTestImpl {
             }
         }
         {
-            rt::temp!(t_10, string);
+            rt::temp!(t_10, basic_string<i8>);
             Message::GetString(t_10.p(), buffer);
             DeathTest::set_last_death_test_message(t_10.live());
         }
@@ -1038,7 +1047,7 @@ pub unsafe fn CreateArgvFromArgs(ret: *mut vector_i8_ptr, args: *mut vector_stri
     let _result = rt::guard(ret);
     vector_i8_ptr::__Cr_reserve_usize_4df19(ret, vector_string::size(args).wrapping_add(1));
     for arg in rt::each(vector_string::begin(args).__i_, vector_string::end(args).__i_) {
-        vector_i8_ptr::__Cr_push_back_T_780bf(ret, string::__Cr_op_index_usize_7901d(arg, 0));
+        vector_i8_ptr::__Cr_push_back_T_780bf(ret, <basic_string<i8>>::__Cr_op_index_usize_7901d(arg, 0));
     }
     vector_i8_ptr::__Cr_push_back_T_780bf(ret, std::ptr::null_mut::<i8>()); // Extra null terminator.
     core::mem::forget(_result);
@@ -1083,7 +1092,7 @@ pub struct ForkingDeathTest_vtable {
     pub Wait: unsafe fn(*mut ForkingDeathTest) -> i32,
     pub Passed: unsafe fn(*mut ForkingDeathTest, bool) -> bool,
     pub Abort: unsafe fn(*mut ForkingDeathTest, DeathTest_AbortReason),
-    pub GetErrorLogs: unsafe fn(*mut string, *mut ForkingDeathTest),
+    pub GetErrorLogs: unsafe fn(*mut basic_string<i8>, *mut ForkingDeathTest),
 }
 
 pub static ForkingDeathTest_VTABLE: rt::Const<(rt::VTable<ForkingDeathTest_vtable>,)> = rt::Const::new((rt::VTable {
@@ -1141,15 +1150,15 @@ impl ForkingDeathTest {
             }
             if gtest_retval == -1 {
                 {
-                    rt::temp!(t_7, string);
-                    rt::temp!(t_6, string);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_7, basic_string<i8>);
+                    rt::temp!(t_6, basic_string<i8>);
+                    rt::temp!(t_5, basic_string<i8>);
                     let t_9: i32 = 1085;
-                    rt::temp!(t_8, string);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_8, basic_string<i8>);
+                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_1.p(),
                         {
@@ -1166,7 +1175,7 @@ impl ForkingDeathTest {
                                                         t_5.p(),
                                                         {
                                                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_6.p(), {
-                                            string::ctor_0(t_7.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_7.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
                                             t_7.live()
                                         }, c"../../third_party/googletest/src/googletest/src/gtest-death-test.cc".as_ptr());
                                                             t_6.live()
@@ -1221,7 +1230,7 @@ pub struct NoExecDeathTest_vtable {
     pub Wait: unsafe fn(*mut NoExecDeathTest) -> i32,
     pub Passed: unsafe fn(*mut NoExecDeathTest, bool) -> bool,
     pub Abort: unsafe fn(*mut NoExecDeathTest, DeathTest_AbortReason),
-    pub GetErrorLogs: unsafe fn(*mut string, *mut NoExecDeathTest),
+    pub GetErrorLogs: unsafe fn(*mut basic_string<i8>, *mut NoExecDeathTest),
 }
 
 pub static NoExecDeathTest_VTABLE: rt::Const<(rt::VTable<NoExecDeathTest_vtable>,)> = rt::Const::new((rt::VTable {
@@ -1262,7 +1271,7 @@ impl NoExecDeathTest {
         if thread_count != 1 {
             {
                 rt::temp!(t_1, GTestLog);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 GTestLog::ctor(
                     t_1.p(),
                     GTEST_WARNING,
@@ -1279,14 +1288,14 @@ impl NoExecDeathTest {
         loop {
             if !IsTrue(pipe(&raw mut pipe_fd as *mut i32) != -1) {
                 {
-                    rt::temp!(t_8, string);
-                    rt::temp!(t_7, string);
-                    rt::temp!(t_6, string);
+                    rt::temp!(t_8, basic_string<i8>);
+                    rt::temp!(t_7, basic_string<i8>);
+                    rt::temp!(t_6, basic_string<i8>);
                     let t_10: i32 = 1108;
-                    rt::temp!(t_9, string);
-                    rt::temp!(t_5, string);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_9, basic_string<i8>);
+                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_3, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_3.p(),
                         {
@@ -1300,7 +1309,7 @@ impl NoExecDeathTest {
                                                 t_6.p(),
                                                 {
                                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_7.p(), {
-                                        string::ctor_0(t_8.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                        <basic_string<i8>>::ctor_0(t_8.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
                                         t_8.live()
                                     }, c"../../third_party/googletest/src/googletest/src/gtest-death-test.cc".as_ptr());
                                                     t_7.live()
@@ -1330,8 +1339,8 @@ impl NoExecDeathTest {
             }
         }
         {
-            rt::temp!(t_11, string);
-            string::ctor_0(t_11.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_11, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_11.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             DeathTest::set_last_death_test_message(t_11.live());
         }
         CaptureStderr();
@@ -1347,14 +1356,14 @@ impl NoExecDeathTest {
         loop {
             if !IsTrue(child_pid != -1) {
                 {
-                    rt::temp!(t_17, string);
-                    rt::temp!(t_16, string);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_17, basic_string<i8>);
+                    rt::temp!(t_16, basic_string<i8>);
+                    rt::temp!(t_15, basic_string<i8>);
                     let t_19: i32 = 1122;
-                    rt::temp!(t_18, string);
-                    rt::temp!(t_14, string);
-                    rt::temp!(t_13, string);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_18, basic_string<i8>);
+                    rt::temp!(t_14, basic_string<i8>);
+                    rt::temp!(t_13, basic_string<i8>);
+                    rt::temp!(t_12, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_12.p(),
                         {
@@ -1368,7 +1377,7 @@ impl NoExecDeathTest {
                                                 t_15.p(),
                                                 {
                                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_16.p(), {
-                                        string::ctor_0(t_17.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                        <basic_string<i8>>::ctor_0(t_17.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
                                         t_17.live()
                                     }, c"../../third_party/googletest/src/googletest/src/gtest-death-test.cc".as_ptr());
                                                     t_16.live()
@@ -1409,15 +1418,15 @@ impl NoExecDeathTest {
                 }
                 if gtest_retval == -1 {
                     {
-                        rt::temp!(t_26, string);
-                        rt::temp!(t_25, string);
-                        rt::temp!(t_24, string);
+                        rt::temp!(t_26, basic_string<i8>);
+                        rt::temp!(t_25, basic_string<i8>);
+                        rt::temp!(t_24, basic_string<i8>);
                         let t_28: i32 = 1125;
-                        rt::temp!(t_27, string);
-                        rt::temp!(t_23, string);
-                        rt::temp!(t_22, string);
-                        rt::temp!(t_21, string);
-                        rt::temp!(t_20, string);
+                        rt::temp!(t_27, basic_string<i8>);
+                        rt::temp!(t_23, basic_string<i8>);
+                        rt::temp!(t_22, basic_string<i8>);
+                        rt::temp!(t_21, basic_string<i8>);
+                        rt::temp!(t_20, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                             t_20.p(),
                             {
@@ -1434,7 +1443,7 @@ impl NoExecDeathTest {
                                                             t_24.p(),
                                                             {
                                                                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_25.p(), {
-                                                string::ctor_0(t_26.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                                <basic_string<i8>>::ctor_0(t_26.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
                                                 t_26.live()
                                             }, c"../../third_party/googletest/src/googletest/src/gtest-death-test.cc".as_ptr());
                                                                 t_25.live()
@@ -1487,15 +1496,15 @@ impl NoExecDeathTest {
                 }
                 if gtest_retval == -1 {
                     {
-                        rt::temp!(t_35, string);
-                        rt::temp!(t_34, string);
-                        rt::temp!(t_33, string);
+                        rt::temp!(t_35, basic_string<i8>);
+                        rt::temp!(t_34, basic_string<i8>);
+                        rt::temp!(t_33, basic_string<i8>);
                         let t_37: i32 = 1137;
-                        rt::temp!(t_36, string);
-                        rt::temp!(t_32, string);
-                        rt::temp!(t_31, string);
-                        rt::temp!(t_30, string);
-                        rt::temp!(t_29, string);
+                        rt::temp!(t_36, basic_string<i8>);
+                        rt::temp!(t_32, basic_string<i8>);
+                        rt::temp!(t_31, basic_string<i8>);
+                        rt::temp!(t_30, basic_string<i8>);
+                        rt::temp!(t_29, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                             t_29.p(),
                             {
@@ -1512,7 +1521,7 @@ impl NoExecDeathTest {
                                                             t_33.p(),
                                                             {
                                                                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_34.p(), {
-                                                string::ctor_0(t_35.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                                <basic_string<i8>>::ctor_0(t_35.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
                                                 t_35.live()
                                             }, c"../../third_party/googletest/src/googletest/src/gtest-death-test.cc".as_ptr());
                                                                 t_34.live()
@@ -1574,7 +1583,7 @@ pub struct ExecDeathTest_vtable {
     pub Wait: unsafe fn(*mut ExecDeathTest) -> i32,
     pub Passed: unsafe fn(*mut ExecDeathTest, bool) -> bool,
     pub Abort: unsafe fn(*mut ExecDeathTest, DeathTest_AbortReason),
-    pub GetErrorLogs: unsafe fn(*mut string, *mut ExecDeathTest),
+    pub GetErrorLogs: unsafe fn(*mut basic_string<i8>, *mut ExecDeathTest),
 }
 
 pub static ExecDeathTest_VTABLE: rt::Const<(rt::VTable<ExecDeathTest_vtable>,)> = rt::Const::new((rt::VTable {
@@ -1650,15 +1659,15 @@ pub unsafe fn ExecDeathTestChildMain(child_arg: *mut rt::c_void) -> i32 {
         }
         if gtest_retval == -1 {
             {
-                rt::temp!(t_7, string);
-                rt::temp!(t_6, string);
-                rt::temp!(t_5, string);
+                rt::temp!(t_7, basic_string<i8>);
+                rt::temp!(t_6, basic_string<i8>);
+                rt::temp!(t_5, basic_string<i8>);
                 let t_9: i32 = 1187;
-                rt::temp!(t_8, string);
-                rt::temp!(t_4, string);
-                rt::temp!(t_3, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_8, basic_string<i8>);
+                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_1.p(),
                     {
@@ -1675,7 +1684,7 @@ pub unsafe fn ExecDeathTestChildMain(child_arg: *mut rt::c_void) -> i32 {
                                                     t_5.p(),
                                                     {
                                                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_6.p(), {
-                                        string::ctor_0(t_7.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                        <basic_string<i8>>::ctor_0(t_7.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
                                         t_7.live()
                                     }, c"../../third_party/googletest/src/googletest/src/gtest-death-test.cc".as_ptr());
                                                         t_6.live()
@@ -1715,11 +1724,11 @@ pub unsafe fn ExecDeathTestChildMain(child_arg: *mut rt::c_void) -> i32 {
     // We can safely call chdir() as it's a direct system call.
     if chdir(original_dir) != 0 {
         {
-            rt::temp!(t_13, string);
-            rt::temp!(t_12, string);
-            rt::temp!(t_11, string);
-            rt::temp!(t_14, string);
-            rt::temp!(t_10, string);
+            rt::temp!(t_13, basic_string<i8>);
+            rt::temp!(t_12, basic_string<i8>);
+            rt::temp!(t_11, basic_string<i8>);
+            rt::temp!(t_14, basic_string<i8>);
+            rt::temp!(t_10, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_10.p(),
                 {
@@ -1729,7 +1738,11 @@ pub unsafe fn ExecDeathTestChildMain(child_arg: *mut rt::c_void) -> i32 {
                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                 t_12.p(),
                                 {
-                                    string::ctor_0(t_13.p(), c"chdir(\"".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    <basic_string<i8>>::ctor_0(
+                                        t_13.p(),
+                                        c"chdir(\"".as_ptr(),
+                                        rt::zeroed!(allocator<i8>),
+                                    );
                                     t_13.live()
                                 },
                                 original_dir,
@@ -1755,13 +1768,13 @@ pub unsafe fn ExecDeathTestChildMain(child_arg: *mut rt::c_void) -> i32 {
     // one path separator.
     execv(*(*args).argv.add(0), (*args).argv);
     {
-        rt::temp!(t_20, string);
-        rt::temp!(t_19, string);
-        rt::temp!(t_18, string);
-        rt::temp!(t_17, string);
-        rt::temp!(t_16, string);
-        rt::temp!(t_21, string);
-        rt::temp!(t_15, string);
+        rt::temp!(t_20, basic_string<i8>);
+        rt::temp!(t_19, basic_string<i8>);
+        rt::temp!(t_18, basic_string<i8>);
+        rt::temp!(t_17, basic_string<i8>);
+        rt::temp!(t_16, basic_string<i8>);
+        rt::temp!(t_21, basic_string<i8>);
+        rt::temp!(t_15, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
             t_15.p(),
             {
@@ -1777,7 +1790,7 @@ pub unsafe fn ExecDeathTestChildMain(child_arg: *mut rt::c_void) -> i32 {
                                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                             t_19.p(),
                                             {
-                                                string::ctor_0(
+                                                <basic_string<i8>>::ctor_0(
                                                     t_20.p(),
                                                     c"execv(".as_ptr(),
                                                     rt::zeroed!(allocator<i8>),
@@ -1872,15 +1885,15 @@ pub unsafe fn ExecDeathTestSpawnChild(argv: *const *mut i8, close_fd: i32) -> i3
         }
         if gtest_retval == -1 {
             {
-                rt::temp!(t_7, string);
-                rt::temp!(t_6, string);
-                rt::temp!(t_5, string);
+                rt::temp!(t_7, basic_string<i8>);
+                rt::temp!(t_6, basic_string<i8>);
+                rt::temp!(t_5, basic_string<i8>);
                 let t_9: i32 = 1301;
-                rt::temp!(t_8, string);
-                rt::temp!(t_4, string);
-                rt::temp!(t_3, string);
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_8, basic_string<i8>);
+                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_1.p(),
                     {
@@ -1897,7 +1910,7 @@ pub unsafe fn ExecDeathTestSpawnChild(argv: *const *mut i8, close_fd: i32) -> i3
                                                     t_5.p(),
                                                     {
                                                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_6.p(), {
-                                        string::ctor_0(t_7.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                        <basic_string<i8>>::ctor_0(t_7.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
                                         t_7.live()
                                     }, c"../../third_party/googletest/src/googletest/src/gtest-death-test.cc".as_ptr());
                                                         t_6.live()
@@ -1942,14 +1955,14 @@ pub unsafe fn ExecDeathTestSpawnChild(argv: *const *mut i8, close_fd: i32) -> i3
         loop {
             if !IsTrue(stack != usize::MAX as *mut rt::c_void) {
                 {
-                    rt::temp!(t_15, string);
-                    rt::temp!(t_14, string);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_15, basic_string<i8>);
+                    rt::temp!(t_14, basic_string<i8>);
+                    rt::temp!(t_13, basic_string<i8>);
                     let t_17: i32 = 1313;
-                    rt::temp!(t_16, string);
-                    rt::temp!(t_12, string);
-                    rt::temp!(t_11, string);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_16, basic_string<i8>);
+                    rt::temp!(t_12, basic_string<i8>);
+                    rt::temp!(t_11, basic_string<i8>);
+                    rt::temp!(t_10, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_10.p(),
                         {
@@ -1963,7 +1976,7 @@ pub unsafe fn ExecDeathTestSpawnChild(argv: *const *mut i8, close_fd: i32) -> i3
                                                 t_13.p(),
                                                 {
                                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_14.p(), {
-                                        string::ctor_0(t_15.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                        <basic_string<i8>>::ctor_0(t_15.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
                                         t_15.live()
                                     }, c"../../third_party/googletest/src/googletest/src/gtest-death-test.cc".as_ptr());
                                                     t_14.live()
@@ -2007,20 +2020,20 @@ pub unsafe fn ExecDeathTestSpawnChild(argv: *const *mut i8, close_fd: i32) -> i3
         loop {
             if !IsTrue(stack_size > kMaxStackAlignment && stack_top as usize % kMaxStackAlignment == 0) {
                 {
-                    rt::temp!(t_23, string);
-                    rt::temp!(t_22, string);
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_23, basic_string<i8>);
+                    rt::temp!(t_22, basic_string<i8>);
+                    rt::temp!(t_21, basic_string<i8>);
                     let t_25: i32 = 1327;
-                    rt::temp!(t_24, string);
-                    rt::temp!(t_20, string);
-                    rt::temp!(t_19, string);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_24, basic_string<i8>);
+                    rt::temp!(t_20, basic_string<i8>);
+                    rt::temp!(t_19, basic_string<i8>);
+                    rt::temp!(t_18, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_18.p(), {
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_19.p(), {
                             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(t_20.p(), {
                                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_21.p(), {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_22.p(), {
-                                        string::ctor_0(t_23.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                        <basic_string<i8>>::ctor_0(t_23.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
                                         t_23.live()
                                     }, c"../../third_party/googletest/src/googletest/src/gtest-death-test.cc".as_ptr());
                                     t_22.live()
@@ -2050,14 +2063,14 @@ pub unsafe fn ExecDeathTestSpawnChild(argv: *const *mut i8, close_fd: i32) -> i3
         loop {
             if !IsTrue(munmap(stack, stack_size) != -1) {
                 {
-                    rt::temp!(t_31, string);
-                    rt::temp!(t_30, string);
-                    rt::temp!(t_29, string);
+                    rt::temp!(t_31, basic_string<i8>);
+                    rt::temp!(t_30, basic_string<i8>);
+                    rt::temp!(t_29, basic_string<i8>);
                     let t_33: i32 = 1331;
-                    rt::temp!(t_32, string);
-                    rt::temp!(t_28, string);
-                    rt::temp!(t_27, string);
-                    rt::temp!(t_26, string);
+                    rt::temp!(t_32, basic_string<i8>);
+                    rt::temp!(t_28, basic_string<i8>);
+                    rt::temp!(t_27, basic_string<i8>);
+                    rt::temp!(t_26, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_26.p(),
                         {
@@ -2071,7 +2084,7 @@ pub unsafe fn ExecDeathTestSpawnChild(argv: *const *mut i8, close_fd: i32) -> i3
                                                 t_29.p(),
                                                 {
                                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_30.p(), {
-                                        string::ctor_0(t_31.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                        <basic_string<i8>>::ctor_0(t_31.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
                                         t_31.live()
                                     }, c"../../third_party/googletest/src/googletest/src/gtest-death-test.cc".as_ptr());
                                                     t_30.live()
@@ -2119,15 +2132,15 @@ pub unsafe fn ExecDeathTestSpawnChild(argv: *const *mut i8, close_fd: i32) -> i3
         }
         if gtest_retval == -1 {
             {
-                rt::temp!(t_40, string);
-                rt::temp!(t_39, string);
-                rt::temp!(t_38, string);
+                rt::temp!(t_40, basic_string<i8>);
+                rt::temp!(t_39, basic_string<i8>);
+                rt::temp!(t_38, basic_string<i8>);
                 let t_42: i32 = 1343;
-                rt::temp!(t_41, string);
-                rt::temp!(t_37, string);
-                rt::temp!(t_36, string);
-                rt::temp!(t_35, string);
-                rt::temp!(t_34, string);
+                rt::temp!(t_41, basic_string<i8>);
+                rt::temp!(t_37, basic_string<i8>);
+                rt::temp!(t_36, basic_string<i8>);
+                rt::temp!(t_35, basic_string<i8>);
+                rt::temp!(t_34, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_34.p(),
                     {
@@ -2144,7 +2157,7 @@ pub unsafe fn ExecDeathTestSpawnChild(argv: *const *mut i8, close_fd: i32) -> i3
                                                     t_38.p(),
                                                     {
                                                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_39.p(), {
-                                        string::ctor_0(t_40.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                        <basic_string<i8>>::ctor_0(t_40.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
                                         t_40.live()
                                     }, c"../../third_party/googletest/src/googletest/src/gtest-death-test.cc".as_ptr());
                                                         t_39.live()
@@ -2180,14 +2193,14 @@ pub unsafe fn ExecDeathTestSpawnChild(argv: *const *mut i8, close_fd: i32) -> i3
     loop {
         if !IsTrue(child_pid != -1) {
             {
-                rt::temp!(t_48, string);
-                rt::temp!(t_47, string);
-                rt::temp!(t_46, string);
+                rt::temp!(t_48, basic_string<i8>);
+                rt::temp!(t_47, basic_string<i8>);
+                rt::temp!(t_46, basic_string<i8>);
                 let t_50: i32 = 1346;
-                rt::temp!(t_49, string);
-                rt::temp!(t_45, string);
-                rt::temp!(t_44, string);
-                rt::temp!(t_43, string);
+                rt::temp!(t_49, basic_string<i8>);
+                rt::temp!(t_45, basic_string<i8>);
+                rt::temp!(t_44, basic_string<i8>);
+                rt::temp!(t_43, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_43.p(),
                     {
@@ -2201,7 +2214,7 @@ pub unsafe fn ExecDeathTestSpawnChild(argv: *const *mut i8, close_fd: i32) -> i3
                                             t_46.p(),
                                             {
                                                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_47.p(), {
-                                    string::ctor_0(t_48.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    <basic_string<i8>>::ctor_0(t_48.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
                                     t_48.live()
                                 }, c"../../third_party/googletest/src/googletest/src/gtest-death-test.cc".as_ptr());
                                                 t_47.live()
@@ -2255,14 +2268,14 @@ impl ExecDeathTest {
         loop {
             if !IsTrue(pipe(&raw mut pipe_fd as *mut i32) != -1) {
                 {
-                    rt::temp!(t_6, string);
-                    rt::temp!(t_5, string);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_6, basic_string<i8>);
+                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_4, basic_string<i8>);
                     let t_8: i32 = 1367;
-                    rt::temp!(t_7, string);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_7, basic_string<i8>);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_1.p(),
                         {
@@ -2276,7 +2289,7 @@ impl ExecDeathTest {
                                                 t_4.p(),
                                                 {
                                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_5.p(), {
-                                        string::ctor_0(t_6.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                        <basic_string<i8>>::ctor_0(t_6.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
                                         t_6.live()
                                     }, c"../../third_party/googletest/src/googletest/src/gtest-death-test.cc".as_ptr());
                                                     t_5.live()
@@ -2310,14 +2323,14 @@ impl ExecDeathTest {
         loop {
             if !IsTrue(fcntl_c695b(pipe_fd[1], 2, 0) != -1) {
                 {
-                    rt::temp!(t_14, string);
-                    rt::temp!(t_13, string);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_14, basic_string<i8>);
+                    rt::temp!(t_13, basic_string<i8>);
+                    rt::temp!(t_12, basic_string<i8>);
                     let t_16: i32 = 1370;
-                    rt::temp!(t_15, string);
-                    rt::temp!(t_11, string);
-                    rt::temp!(t_10, string);
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_15, basic_string<i8>);
+                    rt::temp!(t_11, basic_string<i8>);
+                    rt::temp!(t_10, basic_string<i8>);
+                    rt::temp!(t_9, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_9.p(),
                         {
@@ -2331,7 +2344,7 @@ impl ExecDeathTest {
                                                 t_12.p(),
                                                 {
                                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_13.p(), {
-                                        string::ctor_0(t_14.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                        <basic_string<i8>>::ctor_0(t_14.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
                                         t_14.live()
                                     }, c"../../third_party/googletest/src/googletest/src/gtest-death-test.cc".as_ptr());
                                                     t_13.live()
@@ -2360,13 +2373,13 @@ impl ExecDeathTest {
                 break;
             }
         }
-        let mut filter_flag = rt::room!(string);
+        let mut filter_flag = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_21, string);
-            rt::temp!(t_20, string);
-            rt::temp!(t_19, string);
-            rt::temp!(t_18, string);
-            rt::temp!(t_17, string);
+            rt::temp!(t_21, basic_string<i8>);
+            rt::temp!(t_20, basic_string<i8>);
+            rt::temp!(t_19, basic_string<i8>);
+            rt::temp!(t_18, basic_string<i8>);
+            rt::temp!(t_17, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_17.p(),
                 {
@@ -2379,7 +2392,11 @@ impl ExecDeathTest {
                                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                         t_20.p(),
                                         {
-                                            string::ctor_0(t_21.p(), c"--".as_ptr(), rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(
+                                                t_21.p(),
+                                                c"--".as_ptr(),
+                                                rt::zeroed!(allocator<i8>),
+                                            );
                                             t_21.live()
                                         },
                                         c"gtest_".as_ptr(),
@@ -2403,20 +2420,20 @@ impl ExecDeathTest {
             );
         }
         let _filter_flag = rt::guard(&raw mut filter_flag);
-        let mut internal_flag = rt::room!(string);
+        let mut internal_flag = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_30, string);
-            rt::temp!(t_29, string);
-            rt::temp!(t_28, string);
-            rt::temp!(t_27, string);
-            rt::temp!(t_26, string);
-            rt::temp!(t_31, string);
-            rt::temp!(t_25, string);
-            rt::temp!(t_24, string);
-            rt::temp!(t_32, string);
-            rt::temp!(t_23, string);
-            rt::temp!(t_22, string);
-            rt::temp!(t_33, string);
+            rt::temp!(t_30, basic_string<i8>);
+            rt::temp!(t_29, basic_string<i8>);
+            rt::temp!(t_28, basic_string<i8>);
+            rt::temp!(t_27, basic_string<i8>);
+            rt::temp!(t_26, basic_string<i8>);
+            rt::temp!(t_31, basic_string<i8>);
+            rt::temp!(t_25, basic_string<i8>);
+            rt::temp!(t_24, basic_string<i8>);
+            rt::temp!(t_32, basic_string<i8>);
+            rt::temp!(t_23, basic_string<i8>);
+            rt::temp!(t_22, basic_string<i8>);
+            rt::temp!(t_33, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_22.p(),
                 {
@@ -2437,7 +2454,7 @@ impl ExecDeathTest {
                                                         {
                                                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_28.p(), {
                                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_29.p(), {
-                                            string::ctor_0(t_30.p(), c"--".as_ptr(), rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_30.p(), c"--".as_ptr(), rt::zeroed!(allocator<i8>));
                                             t_30.live()
                                         }, c"gtest_".as_ptr());
                                         t_29.live()
@@ -2484,8 +2501,8 @@ impl ExecDeathTest {
         vector_string::__Cr_push_back_string_ref_ccded(&raw mut args, &raw const filter_flag);
         vector_string::__Cr_push_back_string_ref_ccded(&raw mut args, &raw const internal_flag);
         {
-            rt::temp!(t_34, string);
-            string::ctor_0(t_34.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_34, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_34.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             DeathTest::set_last_death_test_message(t_34.live());
         }
         CaptureStderr();
@@ -2506,15 +2523,15 @@ impl ExecDeathTest {
             }
             if gtest_retval == -1 {
                 {
-                    rt::temp!(t_41, string);
-                    rt::temp!(t_40, string);
-                    rt::temp!(t_39, string);
+                    rt::temp!(t_41, basic_string<i8>);
+                    rt::temp!(t_40, basic_string<i8>);
+                    rt::temp!(t_39, basic_string<i8>);
                     let t_43: i32 = 1393;
-                    rt::temp!(t_42, string);
-                    rt::temp!(t_38, string);
-                    rt::temp!(t_37, string);
-                    rt::temp!(t_36, string);
-                    rt::temp!(t_35, string);
+                    rt::temp!(t_42, basic_string<i8>);
+                    rt::temp!(t_38, basic_string<i8>);
+                    rt::temp!(t_37, basic_string<i8>);
+                    rt::temp!(t_36, basic_string<i8>);
+                    rt::temp!(t_35, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_35.p(),
                         {
@@ -2531,7 +2548,7 @@ impl ExecDeathTest {
                                                         t_39.p(),
                                                         {
                                                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(t_40.p(), {
-                                            string::ctor_0(t_41.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
+                                            <basic_string<i8>>::ctor_0(t_41.p(), c"CHECK failed: File ".as_ptr(), rt::zeroed!(allocator<i8>));
                                             t_41.live()
                                         }, c"../../third_party/googletest/src/googletest/src/gtest-death-test.cc".as_ptr());
                                                             t_40.live()
@@ -2591,13 +2608,13 @@ impl DefaultDeathTestFactory {
         if !flag.is_null() {
             if death_test_index > InternalRunDeathTestFlag::index(flag) {
                 {
-                    rt::temp!(t_5, string);
-                    rt::temp!(t_4, string);
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_4, basic_string<i8>);
+                    rt::temp!(t_3, basic_string<i8>);
                     let mut t_7 = rt::room!(i32);
-                    rt::temp!(t_6, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_6, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_1.p(),
                         {
@@ -2665,8 +2682,8 @@ impl DefaultDeathTestFactory {
         } else {
             // NOLINT - this is more readable than unbalanced brackets inside #if.
             {
-                rt::temp!(t_13, string);
-                rt::temp!(t_12, string);
+                rt::temp!(t_13, basic_string<i8>);
+                rt::temp!(t_12, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_12.p(),
                     {
@@ -2691,7 +2708,7 @@ impl DefaultDeathTestFactory {
 /// initialized from the GTEST_FLAG(internal_run_death_test) flag if
 /// the flag is specified; otherwise returns NULL.
 pub unsafe fn ParseInternalRunDeathTestFlag() -> *mut InternalRunDeathTestFlag {
-    if string::__Cr_empty_const_672c8(FLAGS_gtest_internal_run_death_test.p()) {
+    if <basic_string<i8>>::__Cr_empty_const_672c8(FLAGS_gtest_internal_run_death_test.p()) {
         return std::ptr::null_mut::<InternalRunDeathTestFlag>();
     }
     // GTEST_HAS_DEATH_TEST implies that we have ::std::string, so we
@@ -2708,7 +2725,7 @@ pub unsafe fn ParseInternalRunDeathTestFlag() -> *mut InternalRunDeathTestFlag {
         || !ParseNaturalNumber_i32(vector_string::op_index(&raw mut fields, 3), &raw mut write_fd)
     {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8(
                 t_1.p(),
                 c"Bad --gtest_internal_run_death_test flag: ".as_ptr(),

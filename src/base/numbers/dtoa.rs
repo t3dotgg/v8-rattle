@@ -26,7 +26,7 @@ pub unsafe fn DoubleToAscii(
     mut v: f64,
     mode: DtoaMode,
     requested_digits: i32,
-    buffer: __Cr_span_af3c9<i8, *mut i8>,
+    buffer: __Cr_span_af3c9<i8>,
     sign: *mut i32,
     length: *mut i32,
     point: *mut i32,

@@ -10,7 +10,7 @@ use crate::include::v8_platform::{
 };
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_bool_0, __atomic_base_usize_0, atomic_i32,
+    __Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, atomic_i32, atomic_usize,
 };
 use crate::lib::__atomic::memory_order::{memory_order_relaxed, memory_order_seq_cst};
 use crate::lib::__functional::hash::__Cr_hash_1c9ed;
@@ -325,7 +325,7 @@ impl ConcurrentMarkingVisitor {
         local_weak_objects: *mut WeakObjects_Local,
         heap: *mut Heap,
         mark_compact_epoch: u32,
-        code_flush_mode: EnumSet<i32, i32>,
+        code_flush_mode: EnumSet<i32>,
         should_keep_ages_unchanged: bool,
         code_flushing_increase: u16,
         memory_chunk_live_bytes_map: *mut MemoryChunkLiveBytesMap,
@@ -433,7 +433,7 @@ impl ConcurrentMarkingVisitor {
     #[inline]
     pub unsafe fn RecordRelocSlot(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
         target: Tagged_HeapObject,
     ) {
@@ -486,7 +486,7 @@ pub struct ConcurrentMarking_JobTaskMajor {
     pub base: JobTask,
     pub concurrent_marking_: *mut ConcurrentMarking,
     pub mark_compact_epoch_: u32,
-    pub code_flush_mode_: EnumSet<i32, i32>,
+    pub code_flush_mode_: EnumSet<i32>,
     pub should_keep_ages_unchanged_: bool,
     pub trace_id_: usize,
 }
@@ -520,7 +520,7 @@ impl ConcurrentMarking_JobTaskMajor {
     pub unsafe fn new(
         concurrent_marking: *mut ConcurrentMarking,
         mark_compact_epoch: u32,
-        code_flush_mode: EnumSet<i32, i32>,
+        code_flush_mode: EnumSet<i32>,
         should_keep_ages_unchanged: bool,
     ) -> Self {
         let mut this = Self {
@@ -691,12 +691,11 @@ impl ConcurrentMarking {
         (*this).garbage_collector_ = __Cr_optional_15d95::<i32>::__Cr_new_fc009();
         (*this).weak_objects_ = weak_objects;
         (*this).task_state_ = vector_unique_ptr_TaskState::new();
-        (*this).total_marked_bytes_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
-        (*this).another_ephemeron_iteration_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).total_marked_bytes_ = atomic_usize::__Cr_new_T_c444d(0);
+        (*this).another_ephemeron_iteration_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         (*this).current_job_trace_id_ = __Cr_optional_15d95::<usize>::__Cr_new_2e22f();
         (*this).minor_marking_state_ = unique_ptr_MinorMarkingState::new_157();
-        (*this).estimate_concurrency_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).estimate_concurrency_ = atomic_usize::__Cr_new_T_c444d(0);
         let max_tasks: u32 = if (*v8_flags.p()).concurrent_marking_max_worker_num.to_u32() == 0 {
             let this_1 = V8::GetCurrentPlatform();
             let num_threads: i32 = ((**(this_1 as *const *const Platform_vtable)).NumberOfWorkerThreads)(this_1);
@@ -727,7 +726,7 @@ impl ConcurrentMarking {
     pub unsafe fn RunMajor(
         this: *mut Self,
         delegate: *mut JobDelegate,
-        code_flush_mode: EnumSet<i32, i32>,
+        code_flush_mode: EnumSet<i32>,
         mark_compact_epoch: u32,
         should_keep_ages_unchanged: bool,
     ) {
@@ -1445,7 +1444,7 @@ impl ConcurrentMarking {
             );
             (*(*task_state).op_arrow()).marked_bytes = 0;
         }
-        __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(&raw mut (*this).total_marked_bytes_, 0);
+        atomic_usize::op_assign(&raw mut (*this).total_marked_bytes_, 0);
     }
 
     pub unsafe fn TotalMarkedBytes(this: *mut Self) -> usize {
@@ -1458,7 +1457,9 @@ impl ConcurrentMarking {
             ));
             i = i.wrapping_add(1);
         }
-        result = result.wrapping_add(__atomic_base_usize_0::to_usize(&raw const (*this).total_marked_bytes_.base.base));
+        result = result.wrapping_add(<__Cr___atomic_base_65f19<usize>>::to_usize(
+            &raw const (*this).total_marked_bytes_.base.base,
+        ));
         result
     }
 }
@@ -1472,17 +1473,17 @@ pub struct ConcurrentMarking {
     pub marking_worklists_: *mut MarkingWorklists,
     pub weak_objects_: *mut WeakObjects,
     pub task_state_: vector_unique_ptr_TaskState,
-    pub total_marked_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub another_ephemeron_iteration_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub total_marked_bytes_: atomic_usize,
+    pub another_ephemeron_iteration_: __Cr_atomic_d82f7<bool>,
     pub current_job_trace_id_: __Cr_optional_15d95<usize>,
     pub minor_marking_state_: unique_ptr_MinorMarkingState,
-    pub estimate_concurrency_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub estimate_concurrency_: atomic_usize,
 }
 
 impl ConcurrentMarking {
     #[inline]
     pub unsafe fn set_another_ephemeron_iteration(this: *mut Self, another_ephemeron_iteration: bool) {
-        __atomic_base_bool_0::store(
+        <__Cr___atomic_base_65f19<bool>>::store(
             &raw mut (*this).another_ephemeron_iteration_.base,
             another_ephemeron_iteration,
             memory_order_seq_cst,
@@ -1491,7 +1492,7 @@ impl ConcurrentMarking {
 
     #[inline]
     pub unsafe fn another_ephemeron_iteration(this: *mut Self) -> bool {
-        __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).another_ephemeron_iteration_.base,
             memory_order_seq_cst,
         )
@@ -1499,8 +1500,11 @@ impl ConcurrentMarking {
 
     #[inline]
     pub unsafe fn FetchAndResetConcurrencyEstimate(this: *mut Self) -> usize {
-        let estimate =
-            __atomic_base_usize_0::exchange(&raw mut (*this).estimate_concurrency_.base.base, 0, memory_order_relaxed);
+        let estimate = <__Cr___atomic_base_65f19<usize>>::exchange(
+            &raw mut (*this).estimate_concurrency_.base.base,
+            0,
+            memory_order_relaxed,
+        );
         if estimate != 0 { estimate } else { 1 }
     }
 }

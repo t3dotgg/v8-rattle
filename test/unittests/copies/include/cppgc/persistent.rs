@@ -1366,7 +1366,7 @@ impl BasicPersistent_7c3f {
     #[inline]
     pub unsafe fn ctor_CompactableHolder_1_ptr(
         this: *mut Self,
-        raw: *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<1, 1>,
+        raw: *mut crate::test_::unittests::heap::cppgc::compactor_unittest::CompactableHolder<1>,
         loc: SourceLocation,
     ) {
         *(this as *mut PersistentBase) = PersistentBase::new_void_ptr(raw as *const rt::c_void);

@@ -29,15 +29,13 @@ use crate::src::objects::casting::{TryCast_JSGlobalObject_JSObject_Tagged, inter
 use crate::src::objects::heap_object::{AllocationWitness, HeapObject};
 use crate::src::objects::js_objects::{JSGlobalObject, JSGlobalProxy, JSObject};
 use crate::src::objects::name::Name;
-use crate::src::objects::objects::{UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER, WriteBarrierMode};
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::property_details::PropertyAttributes;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::struct_::Struct;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49};
-use crate::src::objects::tagged_field::{
-    TaggedMember_4598, TaggedMember_Name, TaggedMember_Object, TaggedMember_Union_Smi_Foreign_Undefined,
-};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::objects::union::{Union_Smi_Foreign_Undefined, Union_Smi_InterceptorInfo_Undefined};
 use crate::src::sandbox::external_pointer::{internal_ExternalPointerMember_231d9, internal_ExternalPointerMember_b9afb};
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -47,13 +45,19 @@ impl AccessCheckInfo {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).access_check_info_map());
-        TaggedMember_Union_Smi_Foreign_Undefined::internal_ctor_T_77_4f343::<Undefined>(
+        <TaggedMember<Union_Smi_Foreign_Undefined>>::internal_ctor_T_77_4f343::<Undefined>(
             &raw mut (*this).callback_,
             AllocationWitness::roots(witness).undefined_value(),
         );
-        TaggedMember_4598::internal_ctor_Tagged_Smi_111e7(&raw mut (*this).named_interceptor_, Smi::zero());
-        TaggedMember_4598::internal_ctor_Tagged_Smi_111e7(&raw mut (*this).indexed_interceptor_, Smi::zero());
-        TaggedMember_Object::internal_ctor_T_77_39d19::<Undefined>(
+        <TaggedMember<Union_Smi_InterceptorInfo_Undefined>>::internal_ctor_Tagged_Smi_111e7(
+            &raw mut (*this).named_interceptor_,
+            Smi::zero(),
+        );
+        <TaggedMember<Union_Smi_InterceptorInfo_Undefined>>::internal_ctor_Tagged_Smi_111e7(
+            &raw mut (*this).indexed_interceptor_,
+            Smi::zero(),
+        );
+        <TaggedMember<Object>>::internal_ctor_T_77_39d19::<Undefined>(
             &raw mut (*this).data_,
             AllocationWitness::roots(witness).undefined_value(),
         );
@@ -70,7 +74,7 @@ impl AccessCheckInfo {
         value: internal_Tagged_351e1<Union_Smi_Foreign_Undefined, Tagged_Object>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_Union_Smi_Foreign_Undefined::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
+        <TaggedMember<Union_Smi_Foreign_Undefined>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
             &raw mut (*this).callback_,
             &raw mut (*this).base.base,
             value,
@@ -91,7 +95,7 @@ impl AccessCheckInfo {
         value: internal_Tagged_351e1<Union_Smi_InterceptorInfo_Undefined, Tagged_Object>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_4598::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
+        <TaggedMember<Union_Smi_InterceptorInfo_Undefined>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
             &raw mut (*this).named_interceptor_,
             &raw mut (*this).base.base,
             value,
@@ -112,7 +116,7 @@ impl AccessCheckInfo {
         value: internal_Tagged_351e1<Union_Smi_InterceptorInfo_Undefined, Tagged_Object>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_4598::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
+        <TaggedMember<Union_Smi_InterceptorInfo_Undefined>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
             &raw mut (*this).indexed_interceptor_,
             &raw mut (*this).base.base,
             value,
@@ -125,7 +129,7 @@ impl AccessCheckInfo {
 
     #[inline]
     pub unsafe fn set_data(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store_Tagged_Object(&raw mut (*this).data_, &raw mut (*this).base.base, value, mode);
+        <TaggedMember<Object>>::store_Tagged_Object(&raw mut (*this).data_, &raw mut (*this).base.base, value, mode);
     }
 }
 
@@ -136,21 +140,15 @@ impl AccessorInfo {
 
     #[inline]
     pub unsafe fn set_data(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store_Tagged_Object(&raw mut (*this).data_, this as *mut HeapObject, value, mode);
+        <TaggedMember<Object>>::store_Tagged_Object(&raw mut (*this).data_, this as *mut HeapObject, value, mode);
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> internal_Tagged_c3d49<Name, Tagged_HeapObject> {
-        (*this).name_.internal_load_const_2c95f()
-    }
+    pub unsafe fn name(this: *const Self) -> internal_Tagged_c3d49<Name> { (*this).name_.internal_load_const_2c95f() }
 
     #[inline]
-    pub unsafe fn set_name(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_Name::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_name(this: *mut Self, value: internal_Tagged_c3d49<Name>, mode: WriteBarrierMode) {
+        <TaggedMember<Name>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).name_,
             this as *mut HeapObject,
             value,
@@ -168,7 +166,7 @@ impl AccessorInfo {
 impl InterceptorInfo {
     #[inline]
     pub unsafe fn set_data(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store_Tagged_Object(&raw mut (*this).data_, this as *mut HeapObject, value, mode);
+        <TaggedMember<Object>>::store_Tagged_Object(&raw mut (*this).data_, this as *mut HeapObject, value, mode);
     }
 
     #[inline]
@@ -1237,15 +1235,11 @@ impl InterceptorInfo {
 /// Returns holder object suitable for Api callbacks - in case the holder is
 /// JSGlobalObject returns respective JSGlobalProxy.
 #[inline]
-pub unsafe fn GetHolderForApi(
-    holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-) -> internal_Tagged_c3d49<JSObject, Tagged_HeapObject> {
-    let mut global_object = internal_Tagged_c3d49::<JSGlobalObject, Tagged_HeapObject>::new();
+pub unsafe fn GetHolderForApi(holder: internal_Tagged_c3d49<JSObject>) -> internal_Tagged_c3d49<JSObject> {
+    let mut global_object = <internal_Tagged_c3d49<JSGlobalObject>>::new();
     if TryCast_JSGlobalObject_JSObject_Tagged(holder, &raw mut global_object) {
         let global_proxy = JSGlobalObject::global_proxy_for_api(global_object.op_arrow());
-        return internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalProxy>(
-            global_proxy,
-        );
+        return <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalProxy>(global_proxy);
     }
     internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, JSObject>(holder, SourceLocation::CurrentIfDebug())
 }
@@ -1254,8 +1248,8 @@ pub unsafe fn GetHolderForApi(
 #[derive(Clone, Copy)]
 pub struct AccessorInfo {
     pub base: HeapObject,
-    pub data_: TaggedMember_Object,
-    pub name_: TaggedMember_Name,
+    pub data_: TaggedMember<Object>,
+    pub name_: TaggedMember<Name>,
     pub getter_: internal_ExternalPointerMember_231d9,
     pub setter_: internal_ExternalPointerMember_b9afb,
     pub flags_: AccessorInfo_Flags,
@@ -1300,17 +1294,17 @@ impl AccessorInfo {
 #[derive(Clone, Copy)]
 pub struct AccessCheckInfo {
     pub base: Struct,
-    pub callback_: TaggedMember_Union_Smi_Foreign_Undefined,
-    pub named_interceptor_: TaggedMember_4598,
-    pub indexed_interceptor_: TaggedMember_4598,
-    pub data_: TaggedMember_Object,
+    pub callback_: TaggedMember<Union_Smi_Foreign_Undefined>,
+    pub named_interceptor_: TaggedMember<Union_Smi_InterceptorInfo_Undefined>,
+    pub indexed_interceptor_: TaggedMember<Union_Smi_InterceptorInfo_Undefined>,
+    pub data_: TaggedMember<Object>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterceptorInfo {
     pub base: HeapObject,
-    pub data_: TaggedMember_Object,
+    pub data_: TaggedMember<Object>,
     pub flags_: InterceptorInfo_Flags,
     pub getter_: internal_ExternalPointerMember_231d9,
     pub setter_: internal_ExternalPointerMember_231d9,

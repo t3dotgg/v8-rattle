@@ -6,8 +6,9 @@
 
 use crate::lib::__algorithm::replace::replace;
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::V8_Fatal;
+use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::snapshot::embedded::embedded_data::EmbeddedData;
 use crate::src::snapshot::embedded::platform_embedded_file_writer_base::{
     DataDirective, EmbeddedTargetArch, EmbeddedTargetOs, PlatformEmbeddedFileWriterBase, embedded_target_arch,
@@ -66,6 +67,7 @@ impl PlatformEmbeddedFileWriterGeneric {
         // instructions are used to retrieve v8_Default_embedded_blob_ and/or
         // v8_Default_embedded_blob_size_. The generated instructions require the
         // load target to be aligned at 8 bytes (2^3).
+        const { assert!(8 >= InstructionStream::kMetadataAlignment) };
         rt::fprintf((*this).base.fp_, c".balign 8\n".as_ptr(), rt::va!());
     }
 
@@ -103,14 +105,19 @@ impl PlatformEmbeddedFileWriterGeneric {
     pub unsafe fn DeclareExternalFilename(this: *mut Self, fileid: i32, filename: *const i8) {
         // Replace any Windows style paths (backslashes) with forward
         // slashes.
-        rt::local!(fixed_filename, string);
-        string::ctor_0(fixed_filename, filename, rt::zeroed!(allocator<i8>));
+        rt::local!(fixed_filename, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(fixed_filename, filename, rt::zeroed!(allocator<i8>));
         let _fixed_filename = rt::guard(fixed_filename);
-        replace(string::__Cr_begin_97e26(fixed_filename), string::end(fixed_filename), &92, &(b'/' as i8));
+        replace(
+            <basic_string<i8>>::__Cr_begin_97e26(fixed_filename),
+            <basic_string<i8>>::end(fixed_filename),
+            &92,
+            &(b'/' as i8),
+        );
         rt::fprintf(
             (*this).base.fp_,
             c".file %d \"%s\"\n".as_ptr(),
-            rt::va!(fileid, string::__Cr_c_str_const_e0295(fixed_filename)),
+            rt::va!(fileid, <basic_string<i8>>::__Cr_c_str_const_e0295(fixed_filename)),
         );
     }
 

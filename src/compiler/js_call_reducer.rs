@@ -8,7 +8,7 @@ use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::include::v8_fast_api_calls::{CFunctionInfo, c_type_info_type};
-use crate::include::v8_internal::Is64;
+use crate::include::v8_internal::{Is64, kSmiMaxValue};
 use crate::lib::__functional::function::{
     __Cr_function_703b7, __Cr_function_7c2b3, __Cr_function_8eaa9, __Cr_function_fn_667a0, __Cr_function_fn_a4b11,
     __Cr_function_fn_b4b16, __Cr_function_fn_d0930, __policy_storage,
@@ -25,7 +25,7 @@ use crate::lib::__tree::{__Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_co
 use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair, pair_TNode_Number_TNode_Object};
 use crate::lib::__vector::vector::{__Cr_vector_Node_ptr_6063a, vector_JsType};
 use crate::lib::set::{__Cr_set_Node_ptr_b0570, set_u8};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{tuple_Effect_ref_Control_ref, tuple_TNode_Number_ref_7f67};
 use crate::lib::unordered_set::unordered_set_Node_ptr;
 use crate::opaque::SharedFlagTag;
@@ -130,21 +130,23 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::local_factory::LocalFactory;
 use crate::src::ic::call_optimization::CallOptimization;
 use crate::src::numbers::conversions::DoubleToInt32;
+use crate::src::objects::arguments::{JSSloppyArgumentsObject, JSStrictArgumentsObject};
 use crate::src::objects::bytecode_array::BytecodeArray;
 use crate::src::objects::casting::TryCast_d8c6;
 use crate::src::objects::code::Code;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::elements_kind::{
     BIGINT64_ELEMENTS, BIGUINT64_ELEMENTS, ElementsKind, ElementsKindToShiftSize,
-    FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND, FLOAT16_ELEMENTS, FLOAT32_ELEMENTS, FLOAT64_ELEMENTS, GetHoleyElementsKind,
-    GetPackedElementsKind, HOLEY_DOUBLE_ELEMENTS, HOLEY_ELEMENTS, HOLEY_SMI_ELEMENTS, INT16_ELEMENTS, INT32_ELEMENTS,
-    INT8_ELEMENTS, IsDoubleElementsKind, IsHoleyElementsKind, IsRabGsabTypedArrayElementsKind, IsSmiElementsKind,
-    IsSmiOrObjectElementsKind, IsTypedArrayElementsKind, NO_ELEMENTS, PACKED_DOUBLE_ELEMENTS, PACKED_ELEMENTS,
-    PACKED_SMI_ELEMENTS, RAB_GSAB_BIGINT64_ELEMENTS, RAB_GSAB_BIGUINT64_ELEMENTS, RAB_GSAB_FLOAT16_ELEMENTS,
-    RAB_GSAB_FLOAT32_ELEMENTS, RAB_GSAB_FLOAT64_ELEMENTS, RAB_GSAB_INT16_ELEMENTS, RAB_GSAB_INT32_ELEMENTS,
-    RAB_GSAB_INT8_ELEMENTS, RAB_GSAB_UINT16_ELEMENTS, RAB_GSAB_UINT32_ELEMENTS, RAB_GSAB_UINT8_CLAMPED_ELEMENTS,
-    RAB_GSAB_UINT8_ELEMENTS, UINT16_ELEMENTS, UINT32_ELEMENTS, UINT8_CLAMPED_ELEMENTS, UINT8_ELEMENTS,
-    UnionElementsKindUptoPackedness, UnionElementsKindUptoSize,
+    FIRST_FIXED_TYPED_ARRAY_ELEMENTS_KIND, FIRST_RAB_GSAB_FIXED_TYPED_ARRAY_ELEMENTS_KIND, FLOAT16_ELEMENTS,
+    FLOAT32_ELEMENTS, FLOAT64_ELEMENTS, GetHoleyElementsKind, GetPackedElementsKind, HOLEY_DOUBLE_ELEMENTS,
+    HOLEY_ELEMENTS, HOLEY_SMI_ELEMENTS, INT16_ELEMENTS, INT32_ELEMENTS, INT8_ELEMENTS, IsDoubleElementsKind,
+    IsHoleyElementsKind, IsRabGsabTypedArrayElementsKind, IsSmiElementsKind, IsSmiOrObjectElementsKind,
+    IsTypedArrayElementsKind, LAST_FIXED_TYPED_ARRAY_ELEMENTS_KIND, NO_ELEMENTS, PACKED_DOUBLE_ELEMENTS,
+    PACKED_ELEMENTS, PACKED_SMI_ELEMENTS, RAB_GSAB_BIGINT64_ELEMENTS, RAB_GSAB_BIGUINT64_ELEMENTS,
+    RAB_GSAB_FLOAT16_ELEMENTS, RAB_GSAB_FLOAT32_ELEMENTS, RAB_GSAB_FLOAT64_ELEMENTS, RAB_GSAB_INT16_ELEMENTS,
+    RAB_GSAB_INT32_ELEMENTS, RAB_GSAB_INT8_ELEMENTS, RAB_GSAB_UINT16_ELEMENTS, RAB_GSAB_UINT32_ELEMENTS,
+    RAB_GSAB_UINT8_CLAMPED_ELEMENTS, RAB_GSAB_UINT8_ELEMENTS, UINT16_ELEMENTS, UINT32_ELEMENTS, UINT8_CLAMPED_ELEMENTS,
+    UINT8_ELEMENTS, UnionElementsKindUptoPackedness, UnionElementsKindUptoSize,
 };
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::fixed_array::FixedArray;
@@ -170,7 +172,7 @@ use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashSet, Or
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, SeqTwoByteString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::runtime::runtime::Runtime;
@@ -883,7 +885,7 @@ impl JSCallReducerAssembler_ThrowIfNotCallable_Lambda {
             *(*this).maybe_callable,
             JSCallReducerAssembler::ContextInput((*this).this_),
             __Cr_optional_15d95::<FrameState>::__Cr_new_T_389_124fd(*(*this).frame_state),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         );
         GraphAssembler::Unreachable((*this).this_ as *mut GraphAssembler); // The runtime call throws unconditionally.
     }
@@ -1057,7 +1059,7 @@ impl IteratingArrayBuiltinReducerAssembler {
             this as *mut JSCallReducerAssembler,
             TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(index),
             length,
-            Flags::<u8, u8>::base_new_c7c33(),
+            <Flags<u8>>::base_new_c7c33(),
         );
         // Reload the elements pointer before calling the callback, since the
         // previous callback might have resized the array causing the elements
@@ -1654,8 +1656,8 @@ impl FastApiCallReducerAssembler {
             TFGraph::zone(GraphAssembler::graph(this as *const GraphAssembler)),
             &raw const cid,
             (*this).arity_.wrapping_add(Self::kReceiver),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
         rt::local!(overloads, ZoneVector<CFunctionInfoWithDetails>);
@@ -1917,7 +1919,7 @@ impl JSCallReducerAssembler {
         this: *mut Self,
         value: TNode<Object>,
         limit: TNode_Number,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
     ) -> TNode_Number {
         GraphAssembler::AddNode_534::<internal_Union_e13b5<Smi, HeapNumber>>(
             this as *mut GraphAssembler,
@@ -1977,8 +1979,8 @@ impl JSCallReducerAssembler {
             TFGraph::zone(GraphAssembler::graph(this as *const GraphAssembler)),
             &(*callable).descriptor(),
             (*callable).descriptor().GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
             stub_call_mode::kCallCodeObject,
         );
         TNode::<Object>::UncheckedCast(
@@ -2526,6 +2528,7 @@ impl JSCallReducerAssembler {
             branch_hint::kFalse,
             JSGraphAssembler::FalseConstant(this as *mut JSGraphAssembler),
         );
+        const { assert!(String_::kMaxLength <= kSmiMaxValue as u32) };
         for i in 0..search_string_length {
             let k = JSGraphAssembler::NumberConstant(this as *mut JSGraphAssembler, i as f64);
             let receiver_string_position = TNode_Number::UncheckedCast(
@@ -2604,6 +2607,7 @@ impl JSCallReducerAssembler {
             branch_hint::kFalse,
             JSGraphAssembler::FalseConstant(this as *mut JSGraphAssembler),
         );
+        const { assert!(String_::kMaxLength <= kSmiMaxValue as u32) };
         {
             rt::temp!(t_1, JSCallReducerAssembler_ForBuilder0);
             rt::temp!(t_2, __Cr_function_703b7<*const __policy_storage, *mut TNode_Number>);
@@ -3105,7 +3109,7 @@ impl JSCallReducerAssembler {
                 ))
             };
         }
-        let bounded_index = Self::CheckBounds(this, index, length, Flags::<u8, u8>::base_new_c7c33());
+        let bounded_index = Self::CheckBounds(this, index, length, <Flags<u8>>::base_new_c7c33());
         JSGraphAssembler::StringFromSingleCharCode(
             this as *mut JSGraphAssembler,
             TNode_Number::UncheckedCast(JSGraphAssembler::StringCharCodeAt(
@@ -3275,7 +3279,7 @@ impl JSCallReducerAssembler {
                 )
             };
         }
-        let bounded_index = Self::CheckBounds(this, index, length, Flags::<u8, u8>::base_new_c7c33());
+        let bounded_index = Self::CheckBounds(this, index, length, <Flags<u8>>::base_new_c7c33());
         TNode_Number::UncheckedCast(JSGraphAssembler::StringCharCodeAt(
             this as *mut JSGraphAssembler,
             receiver_string,
@@ -3978,7 +3982,7 @@ impl IteratingArrayBuiltinReducerAssembler {
                     this as *mut JSCallReducerAssembler,
                     TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(real_index_num),
                     length,
-                    Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kAbortOnOutOfBounds),
+                    <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kAbortOnOutOfBounds),
                 );
             }
             // Retrieving element at index.
@@ -4719,7 +4723,7 @@ impl IteratingArrayBuiltinReducerAssembler {
                     this as *mut JSGraphAssembler,
                     (JSArray::kMaxInlineSortLength + 1) as f64,
                 ),
-                Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kAbortOnOutOfBounds),
+                <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kAbortOnOutOfBounds),
             );
         }
         // Fast path: inline insertion sort on a temporary FixedArray.
@@ -5812,7 +5816,7 @@ impl IteratingArrayBuiltinReducerAssembler {
             this as *mut JSCallReducerAssembler,
             TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(original_length),
             JSGraphAssembler::NumberConstant(this as *mut JSGraphAssembler, JSArray::kMaxFastArrayLength as f64),
-            Flags::<u8, u8>::base_new_c7c33(),
+            <Flags<u8>>::base_new_c7c33(),
         );
         // Even though {JSCreateArray} is not marked as {kNoThrow}, we can elide the
         // exceptional projections because it cannot throw with the given
@@ -7957,7 +7961,7 @@ impl JSCallReducer {
                 if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                     {
                         rt::temp!(t_1, StdoutStream);
-                        rt::temp!(t_2, string);
+                        rt::temp!(t_2, basic_string<i8>);
                         StdoutStream::ctor(t_1.p());
                         ostream::__Cr_op_shl_fn_54236(
                             op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -8711,7 +8715,7 @@ impl JSCallReducer {
                 Self::javascript(this),
                 Runtime::kThrowTypeError,
                 2,
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             ),
             JSGraph::ConstantNoHole(Self::jsgraph(this), message_template::kCalledOnNonObject as f64),
             JSGraph::HeapConstantNoHole(
@@ -8741,8 +8745,8 @@ impl JSCallReducer {
                 TFGraph::zone(Self::graph(this)),
                 &callable.descriptor(),
                 callable.descriptor().GetStackParameterCount(),
-                Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
+                <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                 stub_call_mode::kCallCodeObject,
             );
             let stub_code = JSGraph::HeapConstantNoHole(
@@ -8771,8 +8775,8 @@ impl JSCallReducer {
                 TFGraph::zone(Self::graph(this)),
                 &callable.descriptor(),
                 callable.descriptor().GetStackParameterCount(),
-                Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
+                <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                 stub_call_mode::kCallCodeObject,
             );
             let stub_code = JSGraph::HeapConstantNoHole(
@@ -8895,7 +8899,7 @@ impl JSCallReducer {
                 Self::javascript(this),
                 Runtime::kThrowTypeError,
                 2,
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             ),
             JSGraph::ConstantNoHole(Self::jsgraph(this), message_template::kCalledOnNonObject as f64),
             JSGraph::HeapConstantNoHole(
@@ -9589,7 +9593,7 @@ impl JSCallReducer {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                 {
                     rt::temp!(t_1, StdoutStream);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -9662,7 +9666,7 @@ impl JSCallReducer {
         this: *mut Self,
         node: *mut Node,
         shared: SharedFunctionInfoRef,
-        function_data: internal_Tagged_c3d49<WasmExportedFunctionData, Tagged_HeapObject>,
+        function_data: internal_Tagged_c3d49<WasmExportedFunctionData>,
     ) -> Reduction {
         let n = JSCallNodeBase::<997>::compiler_new_Node_ptr_08751(node);
         let p = JSCallNodeBase::<997>::Parameters(&raw const n);
@@ -9757,7 +9761,7 @@ impl JSCallReducer {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                 {
                     rt::temp!(t_1, StdoutStream);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -9975,8 +9979,8 @@ impl JSCallReducer {
                     TFGraph::zone(Self::graph(this)),
                     &callable.descriptor(),
                     argc.wrapping_add(1),
-                    Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
-                    Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                    <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
+                    <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                     stub_call_mode::kCallCodeObject,
                 );
                 Node::RemoveInput(node, JSCallOrConstructNode::FeedbackVectorIndex(&raw const n.base));
@@ -10022,7 +10026,7 @@ impl JSCallReducer {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                 {
                     rt::temp!(t_3, StdoutStream);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     StdoutStream::ctor(t_3.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -10094,8 +10098,8 @@ impl JSCallReducer {
             TFGraph::zone(Self::graph(this)),
             &raw const cid,
             argc.wrapping_add(1),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
         let mut api_function =
@@ -10228,7 +10232,7 @@ impl JSCallReducer {
                 Self::javascript(this),
                 Runtime::kThrowTypeError,
                 2,
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             ),
             JSGraph::ConstantNoHole(Self::jsgraph(this), message_template::kNotConstructor as f64),
             new_target,
@@ -10413,6 +10417,8 @@ impl JSCallReducer {
                         let access = FieldAccessOf(Node::op(user));
                         if (*access).offset as usize == offset_of!(JSArray, length_) {
                             // Ignore uses for arguments#length.
+                            const { assert!(offset_of!(JSArray, length_) as i32 == JSStrictArgumentsObject::kLengthOffset) };
+                            const { assert!(offset_of!(JSArray, length_) as i32 == JSSloppyArgumentsObject::kLengthOffset) };
                             break 'next;
                         } else if (*access).offset as usize == offset_of!(JSObject, elements_) {
                             // Ignore safe uses for arguments#elements.
@@ -10764,7 +10770,7 @@ impl JSCallReducer {
                 Self::graph(this),
                 SimplifiedOperatorBuilder::CheckMaps(
                     Self::simplified(this),
-                    Flags::<u8, u8>::base_new_T_a7beb(check_maps_flag::kNone),
+                    <Flags<u8>>::base_new_T_a7beb(check_maps_flag::kNone),
                     ZoneCompactSet::<MapRef>::new_MapRef(*__Cr_optional_15d95::<MapRef>::__Cr_op_deref_67575(
                         &raw mut array_map,
                     )),
@@ -10913,7 +10919,7 @@ impl JSCallReducer {
                         if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                             {
                                 rt::temp!(t_1, StdoutStream);
-                                rt::temp!(t_2, string);
+                                rt::temp!(t_2, basic_string<i8>);
                                 StdoutStream::ctor(t_1.p());
                                 ostream::__Cr_op_shl_fn_54236(
                                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -11020,7 +11026,7 @@ impl JSCallReducer {
                 if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                     {
                         rt::temp!(t_3, StdoutStream);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         StdoutStream::ctor(t_3.p());
                         ostream::__Cr_op_shl_fn_54236(
                             op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -11261,7 +11267,7 @@ impl JSCallReducer {
                     Self::javascript(this),
                     Runtime::kThrowConstructorNonCallableError,
                     1,
-                    Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                    <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                 ),
             );
             return Reducer::Changed(node);
@@ -11855,7 +11861,7 @@ impl JSCallReducer {
                 SharedFunctionInfoRef::object(&raw const shared).internal_op_arrow_const_e867b().op_arrow(),
                 IsolateForSandbox::new_Isolate(Self::isolate(this)),
             );
-            let mut function_data = internal_Tagged_c3d49::<WasmExportedFunctionData, Tagged_HeapObject>::new();
+            let mut function_data = <internal_Tagged_c3d49<WasmExportedFunctionData>>::new();
             if TryCast_d8c6(trusted_data, &raw mut function_data) {
                 return Self::ReduceCallWasmFunction(this, node, shared, function_data);
             }
@@ -12352,7 +12358,7 @@ impl JSCallReducer {
                         if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                             {
                                 rt::temp!(t_1, StdoutStream);
-                                rt::temp!(t_2, string);
+                                rt::temp!(t_2, basic_string<i8>);
                                 StdoutStream::ctor(t_1.p());
                                 ostream::__Cr_op_shl_fn_54236(
                                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -13392,7 +13398,7 @@ impl JSCallReducer {
                     SimplifiedOperatorBuilder::CheckBounds(
                         Self::simplified(this),
                         CallParameters::feedback(p),
-                        Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kAbortOnOutOfBounds),
+                        <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kAbortOnOutOfBounds),
                     ),
                     new_length,
                     length,
@@ -13745,6 +13751,7 @@ impl JSCallReducer {
             // And we need to use index when using NumberLessThan to check
             // terminate and updating index, otherwise which will break inducing
             // variables in LoopVariableOptimizer.
+            const { assert!(JSArray::kMaxCopyElements < kSmiMaxValue) };
             effect2 = TFGraph::NewNode_Node_ptr_Node_ptr_Node_ptr(
                 Self::graph(this),
                 CommonOperatorBuilder::TypeGuard(Self::common(this), Type::UnsignedSmall()),
@@ -13801,7 +13808,7 @@ impl JSCallReducer {
                     SimplifiedOperatorBuilder::CheckBounds(
                         Self::simplified(this),
                         CallParameters::feedback(p),
-                        Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kAbortOnOutOfBounds),
+                        <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kAbortOnOutOfBounds),
                     ),
                     new_length,
                     length,
@@ -13849,7 +13856,7 @@ impl JSCallReducer {
                 BuiltinArguments::kNumExtraArgsWithReceiver,
                 Builtins::name(builtin),
                 Operator::properties(Node::op(node)),
-                Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
+                <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
             );
             let has_builtin_exit_frame = true;
             let stub_code =
@@ -13860,7 +13867,10 @@ impl JSCallReducer {
                 ExternalReference::Create_usize(builtin_entry, ExternalReference::BUILTIN_CALL),
             );
             let argc = JSGraph::ConstantNoHole(Self::jsgraph(this), BuiltinArguments::kNumExtraArgsWithReceiver as f64);
+            const { assert!(BuiltinArguments::kNewTargetIndex == 0) };
+            const { assert!(BuiltinArguments::kTargetIndex == 1) };
             // No padding required.
+            const { assert!(BuiltinArguments::kNumExtraArgs == 3) };
             // Extra CPP builtin arguments.
             // JS arguments.
             // CEntry arguments.
@@ -14075,7 +14085,7 @@ impl JSCallReducer {
             TFGraph::zone(Self::graph(this)),
             &callable.descriptor(),
             callable.descriptor().GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             op_or(Operator::kNoThrow, Operator::kNoDeopt),
             stub_call_mode::kCallCodeObject,
         );
@@ -14543,8 +14553,8 @@ impl JSCallReducer {
             TFGraph::zone(Self::graph(this)),
             &callable.descriptor(),
             callable.descriptor().GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
         // Use a GeneratorPrototypeNextLazyDeoptContinuation to wrap the yielded
@@ -14628,7 +14638,7 @@ impl JSCallReducer {
                     Self::javascript(this),
                     Runtime::kReThrow,
                     1,
-                    Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                    <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                 ),
                 if_exception,
                 context,
@@ -15259,7 +15269,7 @@ impl JSCallReducer {
                 SimplifiedOperatorBuilder::CheckBounds(
                     Self::simplified(this),
                     CallParameters::feedback(p),
-                    Flags::<u8, u8>::base_new_c7c33(),
+                    <Flags<u8>>::base_new_c7c33(),
                 ),
                 index,
                 receiver_length,
@@ -15563,7 +15573,7 @@ impl JSCallReducer {
                 SimplifiedOperatorBuilder::CheckBounds(
                     Self::simplified(this),
                     CallParameters::feedback(p),
-                    Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
+                    <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
                 ),
                 input,
                 JSGraph::ConstantNoHole(Self::jsgraph(this), (0x10FFFFi32 + 1) as f64),
@@ -15916,7 +15926,7 @@ impl JSCallReducer {
                 SimplifiedOperatorBuilder::CheckBounds(
                     Self::simplified(this),
                     CallParameters::feedback(p),
-                    Flags::<u8, u8>::base_new_c7c33(),
+                    <Flags<u8>>::base_new_c7c33(),
                 ),
                 length,
                 JSGraph::ConstantNoHole(Self::jsgraph(this), (String_::kMaxLength + 1) as f64),
@@ -16710,6 +16720,12 @@ impl JSCallReducer {
         );
         // To be converted into a switch by the ControlFlowOptimizer, the below
         // code requires that TYPED_ARRAYS and RAB_GSAB_TYPED_ARRAYS are consecutive.
+        const {
+            assert!(
+                LAST_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32 + 1
+                    == FIRST_RAB_GSAB_FIXED_TYPED_ARRAY_ELEMENTS_KIND as i32
+            )
+        };
         let check = TFGraph::NewNode_Node_ptr_Node_ptr(
             Self::graph(this),
             SimplifiedOperatorBuilder::NumberEqual(Self::simplified(this)),
@@ -18559,8 +18575,8 @@ impl JSCallReducer {
             TFGraph::zone(Self::graph(this)),
             &callable.descriptor(),
             callable.descriptor().GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
             stub_call_mode::kCallCodeObject,
         );
         index = Effect::op_assign(
@@ -19192,7 +19208,7 @@ impl JSCallReducer {
                     SimplifiedOperatorBuilder::CheckBounds(
                         Self::simplified(this),
                         CallParameters::feedback(p),
-                        Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kAllow64BitBounds),
+                        <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kAllow64BitBounds),
                     ),
                     offset,
                     byte_length,
@@ -19242,7 +19258,7 @@ impl JSCallReducer {
                     SimplifiedOperatorBuilder::CheckBounds(
                         Self::simplified(this),
                         CallParameters::feedback(p),
-                        Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kAllow64BitBounds),
+                        <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kAllow64BitBounds),
                     ),
                     offset,
                     byte_length,
@@ -20249,7 +20265,7 @@ pub struct JSCallReducer {
     pub jsgraph_: *mut JSGraph,
     pub broker_: *mut JSHeapBroker,
     pub temp_zone_: *mut Zone,
-    pub flags_: Flags<u32, u32>,
+    pub flags_: Flags<u32>,
     pub waitlist_: __Cr_set_Node_ptr_b0570,
     /// For preventing infinite recursion via ReduceJSCallWithArrayLikeOrSpread.
     pub generated_calls_with_array_like_or_spread_: unordered_set_Node_ptr,
@@ -20309,7 +20325,7 @@ impl JSCallReducer {
         jsgraph: *mut JSGraph,
         broker: *mut JSHeapBroker,
         temp_zone: *mut Zone,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
     ) {
         *(this as *mut AdvancedReducer) = AdvancedReducer::new(editor);
         (*this).base.base.vptr = &raw const JSCallReducer_VTABLE.0.0.slots as *const rt::Table;
@@ -20379,5 +20395,5 @@ impl JSCallReducer {
     pub unsafe fn temp_zone(this: *const Self) -> *mut Zone { (*this).temp_zone_ }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> Flags<u32, u32> { (*this).flags_ }
+    pub unsafe fn flags(this: *const Self) -> Flags<u32> { (*this).flags_ }
 }

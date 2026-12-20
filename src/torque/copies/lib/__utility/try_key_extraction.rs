@@ -10,11 +10,11 @@
 
 use crate::copies::lib::__utility::priority_tag::__priority_tag_1;
 use crate::lib::__hash_table::{
-    __hash_iterator_0065, __hash_iterator___hash_node_string_void_ptr_ptr, __hash_iterator_b6d1, __hash_iterator_c822,
-    __hash_iterator_ee00, __hash_iterator_ffa9, __hash_table_251f___emplace_unique_b820_Lambda_792,
-    __hash_table_251f___emplace_unique_b820_Lambda_841, __hash_table_29a1___emplace_unique_e4f5_Lambda_792,
-    __hash_table_29a1___emplace_unique_e4f5_Lambda_841, __hash_table_46de___emplace_unique_39e7_Lambda_792,
-    __hash_table_46de___emplace_unique_39e7_Lambda_841,
+    __hash_iterator_0065, __hash_iterator_0631, __hash_iterator_0c20, __hash_iterator_8302, __hash_iterator_8e6d,
+    __hash_iterator_b6d1, __hash_iterator_c822, __hash_iterator_ee00, __hash_iterator_ffa9,
+    __hash_table_251f___emplace_unique_b820_Lambda_792, __hash_table_251f___emplace_unique_b820_Lambda_841,
+    __hash_table_29a1___emplace_unique_e4f5_Lambda_792, __hash_table_29a1___emplace_unique_e4f5_Lambda_841,
+    __hash_table_46de___emplace_unique_39e7_Lambda_792, __hash_table_46de___emplace_unique_39e7_Lambda_841,
     __hash_table_4eec___emplace_unique_pair_Callable_ptr_usize_Lambda_792,
     __hash_table_4eec___emplace_unique_pair_Callable_ptr_usize_Lambda_841,
     __hash_table_5868___emplace_unique_c034_Lambda_792, __hash_table_5868___emplace_unique_c034_Lambda_841,
@@ -92,22 +92,20 @@ use crate::lib::__tree::{
     __tree_string_f36e___insert_range_unique_const_string_ptr_eb1e_Lambda,
 };
 use crate::lib::__utility::pair::{
-    pair, pair_00ca, pair_2054, pair_2246, pair_35fc, pair_4b48, pair_9d8a, pair_const_string_ab2a, pair_d049,
+    pair, pair_00ca, pair_2054, pair_2246, pair_737e, pair_const_DefinitionLocation_string,
+    pair_const_string_JsonValue, pair_const_string_LocalValue, pair_const_string_ab2a, pair_const_string_const_string,
     pair_d459, pair_d765, pair_e9ac,
 };
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__vector::vector::vector_const_Type_ptr;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_get_T_1086_dd313, __Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::src::torque::ast::Expression;
 use crate::src::torque::cfg::Block;
 use crate::src::torque::declarable::{Callable, ExternMacro, Macro, TorqueMacro};
 use crate::src::torque::earley_parser::Item;
 use crate::src::torque::global_context::CppInclude;
-use crate::src::torque::implementation_visitor::LocalValue;
 use crate::src::torque::instance_type_generator::InstanceTypeTree;
-use crate::src::torque::instructions::DefinitionLocation;
-use crate::src::torque::ls::json::JsonValue;
 use crate::src::torque::source_positions::SourceId;
 use crate::src::torque::types::{BuiltinPointerType, ClassType, Type, UnionType};
 
@@ -198,8 +196,8 @@ pub unsafe fn __try_key_extraction_impl_string_bb81(
     p1: __priority_tag_1,
     __with_key: __hash_table_string_e946___emplace_unique_string_ref_Lambda_792,
     p3: __hash_table_string_e946___emplace_unique_string_ref_Lambda_841,
-    __arg: *const string,
-) -> pair<__hash_iterator___hash_node_string_void_ptr_ptr, bool> {
+    __arg: *const basic_string<i8>,
+) -> pair_737e {
     __hash_table_string_e946___emplace_unique_string_ref_Lambda_792::__Cr_call_string_ref_string_ref_const_e54ba(
         &raw const __with_key,
         __arg,
@@ -211,7 +209,7 @@ pub unsafe fn __try_key_extraction_impl_string_2143(
     p1: __priority_tag_1,
     __with_key: __tree_string_f36e___emplace_unique_string_ref_Lambda_1078,
     p3: __tree_string_f36e___emplace_unique_string_ref_Lambda_1090,
-    __arg: *const string,
+    __arg: *const basic_string<i8>,
 ) -> pair<__tree_iterator_string_d3f1, bool> {
     __tree_string_f36e___emplace_unique_string_ref_Lambda_1078::__Cr_call_string_ref_string_ref_const_7ed2a(
         &raw const __with_key,
@@ -224,7 +222,7 @@ pub unsafe fn __try_key_extraction_impl_string_738d(
     p1: __priority_tag_1,
     __with_key: __tree_string_f36e___emplace_unique_string_Lambda_1078,
     p3: __tree_string_f36e___emplace_unique_string_Lambda_1090,
-    __arg: *mut string,
+    __arg: *mut basic_string<i8>,
 ) -> pair<__tree_iterator_string_d3f1, bool> {
     __tree_string_f36e___emplace_unique_string_Lambda_1078::__Cr_call_string_ref_string_ref_const_cf7a2(
         &raw const __with_key,
@@ -237,7 +235,7 @@ pub unsafe fn __try_key_extraction_impl_string_void_d1a1(
     p1: __priority_tag_1,
     __with_key: __tree_string_f36e___insert_range_unique_const_string_ptr_eb1e_Lambda,
     p3: __tree_string_f36e___insert_range_unique_const_string_ptr_2494_Lambda,
-    __arg: *const string,
+    __arg: *const basic_string<i8>,
 ) {
     __tree_string_f36e___insert_range_unique_const_string_ptr_eb1e_Lambda::__Cr_call_string_ref_string_ref_const_ccd2f(
         &raw const __with_key,
@@ -328,8 +326,8 @@ pub unsafe fn __try_key_extraction_impl_string_d4ea(
     p1: __priority_tag_1,
     __with_key: __hash_table_67aa___emplace_unique_pair_const_string_string_ref_Lambda_792,
     p3: __hash_table_67aa___emplace_unique_pair_const_string_string_ref_Lambda_841,
-    __arg: *const pair<string, string>,
-) -> pair_9d8a {
+    __arg: *const pair_const_string_const_string,
+) -> pair<__hash_iterator_0c20, bool> {
     __hash_table_67aa___emplace_unique_pair_const_string_string_ref_Lambda_792::call_string_ref_pair_const_string_string_ref_const(&raw const __with_key, &raw const (*__arg).first, __arg)
 }
 
@@ -350,7 +348,7 @@ pub unsafe fn __try_key_extraction_impl_string_10c0(
     p1: __priority_tag_1,
     __with_key: __tree_2d39___emplace_unique_pair_const_string_string_Lambda_1078,
     p3: __tree_2d39___emplace_unique_pair_const_string_string_Lambda_1090,
-    __arg: *mut pair<string, string>,
+    __arg: *mut pair_const_string_const_string,
 ) -> pair<__tree_iterator_af2b, bool> {
     __tree_2d39___emplace_unique_pair_const_string_string_Lambda_1078::__Cr_call_string_ref_pair_const_string_string_ref_const_c3831(&raw const __with_key, &raw const (*__arg).first, __arg)
 }
@@ -359,7 +357,7 @@ pub unsafe fn __try_key_extraction_impl_string_114e(
     p1: __priority_tag_1,
     __with_key: __tree_4121___emplace_unique_pair_const_string_LocalValue_Lambda_1078,
     p3: __tree_4121___emplace_unique_pair_const_string_LocalValue_Lambda_1090,
-    __arg: *mut pair<string, LocalValue>,
+    __arg: *mut pair_const_string_LocalValue,
 ) -> pair<__tree_iterator_9fe8, bool> {
     __tree_4121___emplace_unique_pair_const_string_LocalValue_Lambda_1078::call_string_ref_pair_const_string_LocalValue_ref_con(&raw const __with_key, &raw const (*__arg).first, __arg)
 }
@@ -368,7 +366,7 @@ pub unsafe fn __try_key_extraction_impl_string_04d7(
     p1: __priority_tag_1,
     __with_key: __tree_5310___emplace_unique_pair_string_JsonValue_Lambda_1078,
     p3: __tree_5310___emplace_unique_pair_string_JsonValue_Lambda_1090,
-    __arg: *mut pair<string, JsonValue>,
+    __arg: *mut pair_const_string_JsonValue,
 ) -> pair<__tree_iterator_1821, bool> {
     __tree_5310___emplace_unique_pair_string_JsonValue_Lambda_1078::call_string_ref_pair_string_JsonValue_ref_const(
         &raw const __with_key,
@@ -420,7 +418,7 @@ pub unsafe fn __try_key_extraction_impl_0e32(
     p1: __priority_tag_1,
     __with_key: __tree_07ad___emplace_unique_pair_DefinitionLocation_string_Lambda_1078,
     p3: __tree_07ad___emplace_unique_pair_DefinitionLocation_string_Lambda_1090,
-    __arg: *mut pair<DefinitionLocation, string>,
+    __arg: *mut pair_const_DefinitionLocation_string,
 ) -> pair<__Cr___tree_iterator_0cf1_e0cf1, bool> {
     __tree_07ad___emplace_unique_pair_DefinitionLocation_string_Lambda_1078::call_DefinitionLocation_ref(
         &raw const __with_key,
@@ -433,8 +431,8 @@ pub unsafe fn __try_key_extraction_impl_string_343e(
     p1: __priority_tag_1,
     __with_key: __Cr___tree_2d39___emplace_unique_string_ref_string_ref_Lambda_1078_19849,
     p3: __Cr___tree_2d39___emplace_unique_string_ref_string_ref_Lambda_1090_3a0e8,
-    __arg1: *mut string,
-    __arg2: *const string,
+    __arg1: *mut basic_string<i8>,
+    __arg2: *const basic_string<i8>,
 ) -> pair<__tree_iterator_af2b, bool> {
     __Cr___tree_2d39___emplace_unique_string_ref_string_ref_Lambda_1078_19849::__Cr_call_string_ref_string_ref_string_ref_const_44646(&raw const __with_key, __arg1, __arg1, __arg2)
 }
@@ -529,12 +527,12 @@ pub unsafe fn __try_key_extraction_impl_string_27af(
     __with_key: __hash_table_29a1___emplace_unique_e4f5_Lambda_792,
     p3: __hash_table_29a1___emplace_unique_e4f5_Lambda_841,
     __pc: *const piecewise_construct_t,
-    __tuple1: *mut __Cr_tuple_39ed7<*mut string>,
+    __tuple1: *mut __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __tuple2: *mut __Cr_tuple_ae173,
-) -> pair_35fc {
+) -> pair<__hash_iterator_8302, bool> {
     __hash_table_29a1___emplace_unique_e4f5_Lambda_792::__Cr_call_string_ref_piecewise_construct_t_ref_tuple_stri_86765(
         &raw const __with_key,
-        __Cr_get_T_1086_dd313::<*mut string>(__tuple1),
+        __Cr_get_T_1086_dd313::<*mut basic_string<i8>>(__tuple1),
         __pc,
         __tuple1,
         __tuple2,
@@ -546,12 +544,12 @@ pub unsafe fn __try_key_extraction_impl_string_d5d6(
     __with_key: __hash_table_46de___emplace_unique_39e7_Lambda_792,
     p3: __hash_table_46de___emplace_unique_39e7_Lambda_841,
     __pc: *const piecewise_construct_t,
-    __tuple1: *mut __Cr_tuple_39ed7<*const string>,
+    __tuple1: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __tuple2: *mut __Cr_tuple_ae173,
-) -> pair_4b48 {
+) -> pair<__hash_iterator_8e6d, bool> {
     __hash_table_46de___emplace_unique_39e7_Lambda_792::__Cr_call_string_ref_piecewise_construct_t_ref_tuple_stri_77da6(
         &raw const __with_key,
-        __Cr_get_T_1086_dd313::<*const string>(__tuple1),
+        __Cr_get_T_1086_dd313::<*const basic_string<i8>>(__tuple1),
         __pc,
         __tuple1,
         __tuple2,
@@ -563,12 +561,12 @@ pub unsafe fn __try_key_extraction_impl_string_f5fb(
     __with_key: __hash_table_9907___emplace_unique_43a4_Lambda_792,
     p3: __hash_table_9907___emplace_unique_43a4_Lambda_841,
     __pc: *const piecewise_construct_t,
-    __tuple1: *mut __Cr_tuple_39ed7<*const string>,
+    __tuple1: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __tuple2: *mut __Cr_tuple_ae173,
-) -> pair_d049 {
+) -> pair<__hash_iterator_0631, bool> {
     __hash_table_9907___emplace_unique_43a4_Lambda_792::__Cr_call_string_ref_piecewise_construct_t_ref_tuple_stri_a1e06(
         &raw const __with_key,
-        __Cr_get_T_1086_dd313::<*const string>(__tuple1),
+        __Cr_get_T_1086_dd313::<*const basic_string<i8>>(__tuple1),
         __pc,
         __tuple1,
         __tuple2,
@@ -580,12 +578,12 @@ pub unsafe fn __try_key_extraction_impl_string_b703(
     __with_key: __tree_0a60___emplace_unique_0d4b_Lambda_1078,
     p3: __tree_0a60___emplace_unique_0d4b_Lambda_1090,
     __pc: *const piecewise_construct_t,
-    __tuple1: *mut __Cr_tuple_39ed7<*const string>,
+    __tuple1: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __tuple2: *mut __Cr_tuple_ae173,
 ) -> pair<__tree_iterator_ec79, bool> {
     __tree_0a60___emplace_unique_0d4b_Lambda_1078::__Cr_call_string_ref_piecewise_construct_t_ref_tuple_stri_90a8f(
         &raw const __with_key,
-        __Cr_get_T_1086_dd313::<*const string>(__tuple1),
+        __Cr_get_T_1086_dd313::<*const basic_string<i8>>(__tuple1),
         __pc,
         __tuple1,
         __tuple2,
@@ -597,12 +595,12 @@ pub unsafe fn __try_key_extraction_impl_string_4f6e(
     __with_key: __tree_2d39___emplace_unique_6010_Lambda,
     p3: __tree_2d39___emplace_unique_4bf6_Lambda,
     __pc: *const piecewise_construct_t,
-    __tuple1: *mut __Cr_tuple_39ed7<*const string>,
+    __tuple1: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __tuple2: *mut __Cr_tuple_ae173,
 ) -> pair<__tree_iterator_af2b, bool> {
     __tree_2d39___emplace_unique_6010_Lambda::__Cr_call_string_ref_piecewise_construct_t_ref_tuple_stri_6086f(
         &raw const __with_key,
-        __Cr_get_T_1086_dd313::<*const string>(__tuple1),
+        __Cr_get_T_1086_dd313::<*const basic_string<i8>>(__tuple1),
         __pc,
         __tuple1,
         __tuple2,
@@ -614,12 +612,12 @@ pub unsafe fn __try_key_extraction_impl_string_a68e(
     __with_key: __tree_2d39___emplace_unique_10a2_Lambda_1078,
     p3: __tree_2d39___emplace_unique_10a2_Lambda_1090,
     __pc: *const piecewise_construct_t,
-    __tuple1: *mut __Cr_tuple_39ed7<*mut string>,
+    __tuple1: *mut __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __tuple2: *mut __Cr_tuple_ae173,
 ) -> pair<__tree_iterator_af2b, bool> {
     __tree_2d39___emplace_unique_10a2_Lambda_1078::__Cr_call_string_ref_piecewise_construct_t_ref_tuple_stri_32a77(
         &raw const __with_key,
-        __Cr_get_T_1086_dd313::<*mut string>(__tuple1),
+        __Cr_get_T_1086_dd313::<*mut basic_string<i8>>(__tuple1),
         __pc,
         __tuple1,
         __tuple2,
@@ -631,12 +629,12 @@ pub unsafe fn __try_key_extraction_impl_string_c57a(
     __with_key: __tree_336d___emplace_unique_9ad6_Lambda_1078,
     p3: __tree_336d___emplace_unique_9ad6_Lambda_1090,
     __pc: *const piecewise_construct_t,
-    __tuple1: *mut __Cr_tuple_39ed7<*const string>,
+    __tuple1: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __tuple2: *mut __Cr_tuple_ae173,
 ) -> pair<__tree_iterator_34c1, bool> {
     __tree_336d___emplace_unique_9ad6_Lambda_1078::__Cr_call_string_ref_piecewise_construct_t_ref_tuple_stri_1b50f(
         &raw const __with_key,
-        __Cr_get_T_1086_dd313::<*const string>(__tuple1),
+        __Cr_get_T_1086_dd313::<*const basic_string<i8>>(__tuple1),
         __pc,
         __tuple1,
         __tuple2,
@@ -648,12 +646,12 @@ pub unsafe fn __try_key_extraction_impl_string_02db(
     __with_key: __tree_6eee___emplace_unique_332f_Lambda,
     p3: __tree_6eee___emplace_unique_fe02_Lambda,
     __pc: *const piecewise_construct_t,
-    __tuple1: *mut __Cr_tuple_39ed7<*const string>,
+    __tuple1: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __tuple2: *mut __Cr_tuple_ae173,
 ) -> pair<__tree_iterator_846b, bool> {
     __tree_6eee___emplace_unique_332f_Lambda::__Cr_call_string_ref_piecewise_construct_t_ref_tuple_stri_49a7b(
         &raw const __with_key,
-        __Cr_get_T_1086_dd313::<*const string>(__tuple1),
+        __Cr_get_T_1086_dd313::<*const basic_string<i8>>(__tuple1),
         __pc,
         __tuple1,
         __tuple2,
@@ -665,12 +663,12 @@ pub unsafe fn __try_key_extraction_impl_string_5c26(
     __with_key: __tree_1524___emplace_unique_859f_Lambda_1078,
     p3: __tree_1524___emplace_unique_859f_Lambda_1090,
     __pc: *const piecewise_construct_t,
-    __tuple1: *mut __Cr_tuple_39ed7<*const string>,
+    __tuple1: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __tuple2: *mut __Cr_tuple_ae173,
 ) -> pair<__tree_iterator_a6cf, bool> {
     __tree_1524___emplace_unique_859f_Lambda_1078::__Cr_call_string_ref_piecewise_construct_t_ref_tuple_stri_90f78(
         &raw const __with_key,
-        __Cr_get_T_1086_dd313::<*const string>(__tuple1),
+        __Cr_get_T_1086_dd313::<*const basic_string<i8>>(__tuple1),
         __pc,
         __tuple1,
         __tuple2,
@@ -682,12 +680,12 @@ pub unsafe fn __try_key_extraction_impl_string_3dd5(
     __with_key: __tree_1b91___emplace_unique_89c7_Lambda_1078,
     p3: __tree_1b91___emplace_unique_89c7_Lambda_1090,
     __pc: *const piecewise_construct_t,
-    __tuple1: *mut __Cr_tuple_39ed7<*const string>,
+    __tuple1: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __tuple2: *mut __Cr_tuple_ae173,
 ) -> pair<__tree_iterator_b06b, bool> {
     __tree_1b91___emplace_unique_89c7_Lambda_1078::__Cr_call_string_ref_piecewise_construct_t_ref_tuple_stri_fc370(
         &raw const __with_key,
-        __Cr_get_T_1086_dd313::<*const string>(__tuple1),
+        __Cr_get_T_1086_dd313::<*const basic_string<i8>>(__tuple1),
         __pc,
         __tuple1,
         __tuple2,
@@ -699,12 +697,12 @@ pub unsafe fn __try_key_extraction_impl_string_7634(
     __with_key: __tree_5310___emplace_unique_1ba2_Lambda_1078,
     p3: __tree_5310___emplace_unique_1ba2_Lambda_1090,
     __pc: *const piecewise_construct_t,
-    __tuple1: *mut __Cr_tuple_39ed7<*const string>,
+    __tuple1: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __tuple2: *mut __Cr_tuple_ae173,
 ) -> pair<__tree_iterator_1821, bool> {
     __tree_5310___emplace_unique_1ba2_Lambda_1078::__Cr_call_string_ref_piecewise_construct_t_ref_tuple_stri_2b5b1(
         &raw const __with_key,
-        __Cr_get_T_1086_dd313::<*const string>(__tuple1),
+        __Cr_get_T_1086_dd313::<*const basic_string<i8>>(__tuple1),
         __pc,
         __tuple1,
         __tuple2,
@@ -716,12 +714,12 @@ pub unsafe fn __try_key_extraction_impl_string_5532(
     __with_key: __tree_5310___emplace_unique_e345_Lambda_1078,
     p3: __tree_5310___emplace_unique_e345_Lambda_1090,
     __pc: *const piecewise_construct_t,
-    __tuple1: *mut __Cr_tuple_39ed7<*mut string>,
+    __tuple1: *mut __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __tuple2: *mut __Cr_tuple_ae173,
 ) -> pair<__tree_iterator_1821, bool> {
     __tree_5310___emplace_unique_e345_Lambda_1078::__Cr_call_string_ref_piecewise_construct_t_ref_tuple_stri_97d88(
         &raw const __with_key,
-        __Cr_get_T_1086_dd313::<*mut string>(__tuple1),
+        __Cr_get_T_1086_dd313::<*mut basic_string<i8>>(__tuple1),
         __pc,
         __tuple1,
         __tuple2,
@@ -934,8 +932,8 @@ pub unsafe fn __try_key_extraction_cd14(
 pub unsafe fn __try_key_extraction_string_Lambda_d1b2(
     __with_key: __hash_table_67aa___emplace_unique_pair_const_string_string_ref_Lambda_792,
     __without_key: __hash_table_67aa___emplace_unique_pair_const_string_string_ref_Lambda_841,
-    __args: *const pair<string, string>,
-) -> pair_9d8a {
+    __args: *const pair_const_string_const_string,
+) -> pair<__hash_iterator_0c20, bool> {
     __try_key_extraction_impl_string_d4ea(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
 }
 
@@ -943,9 +941,9 @@ pub unsafe fn __try_key_extraction_string_Lambda_c1ec(
     __with_key: __hash_table_46de___emplace_unique_39e7_Lambda_792,
     __without_key: __hash_table_46de___emplace_unique_39e7_Lambda_841,
     __args: *const piecewise_construct_t,
-    __args_4: *mut __Cr_tuple_39ed7<*const string>,
+    __args_4: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: *mut __Cr_tuple_ae173,
-) -> pair_4b48 {
+) -> pair<__hash_iterator_8e6d, bool> {
     __try_key_extraction_impl_string_d5d6(
         rt::zeroed!(__priority_tag_1),
         __with_key,
@@ -960,9 +958,9 @@ pub unsafe fn __try_key_extraction_string_Lambda_c16c(
     __with_key: __hash_table_9907___emplace_unique_43a4_Lambda_792,
     __without_key: __hash_table_9907___emplace_unique_43a4_Lambda_841,
     __args: *const piecewise_construct_t,
-    __args_4: *mut __Cr_tuple_39ed7<*const string>,
+    __args_4: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: *mut __Cr_tuple_ae173,
-) -> pair_d049 {
+) -> pair<__hash_iterator_0631, bool> {
     __try_key_extraction_impl_string_f5fb(
         rt::zeroed!(__priority_tag_1),
         __with_key,
@@ -977,9 +975,9 @@ pub unsafe fn __try_key_extraction_string_Lambda_98b8(
     __with_key: __hash_table_29a1___emplace_unique_e4f5_Lambda_792,
     __without_key: __hash_table_29a1___emplace_unique_e4f5_Lambda_841,
     __args: *const piecewise_construct_t,
-    __args_4: *mut __Cr_tuple_39ed7<*mut string>,
+    __args_4: *mut __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_5: *mut __Cr_tuple_ae173,
-) -> pair_35fc {
+) -> pair<__hash_iterator_8302, bool> {
     __try_key_extraction_impl_string_27af(
         rt::zeroed!(__priority_tag_1),
         __with_key,
@@ -993,8 +991,8 @@ pub unsafe fn __try_key_extraction_string_Lambda_98b8(
 pub unsafe fn __Cr___try_key_extraction_string_Lambda_Lambda_string_ref_Lambda_Lambda_string_ref_106_3240a(
     __with_key: __hash_table_string_e946___emplace_unique_string_ref_Lambda_792,
     __without_key: __hash_table_string_e946___emplace_unique_string_ref_Lambda_841,
-    __args: *const string,
-) -> pair<__hash_iterator___hash_node_string_void_ptr_ptr, bool> {
+    __args: *const basic_string<i8>,
+) -> pair_737e {
     __try_key_extraction_impl_string_bb81(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
 }
 
@@ -1002,7 +1000,7 @@ pub unsafe fn __try_key_extraction_string_Lambda_816b(
     __with_key: __tree_336d___emplace_unique_9ad6_Lambda_1078,
     __without_key: __tree_336d___emplace_unique_9ad6_Lambda_1090,
     __args: *const piecewise_construct_t,
-    __args_4: *mut __Cr_tuple_39ed7<*const string>,
+    __args_4: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: *mut __Cr_tuple_ae173,
 ) -> pair<__tree_iterator_34c1, bool> {
     __try_key_extraction_impl_string_c57a(
@@ -1019,7 +1017,7 @@ pub unsafe fn __try_key_extraction_string_Lambda_5e95_piecewise_construct_t_ref(
     __with_key: __tree_1b91___emplace_unique_89c7_Lambda_1078,
     __without_key: __tree_1b91___emplace_unique_89c7_Lambda_1090,
     __args: *const piecewise_construct_t,
-    __args_4: *mut __Cr_tuple_39ed7<*const string>,
+    __args_4: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: *mut __Cr_tuple_ae173,
 ) -> pair<__tree_iterator_b06b, bool> {
     __try_key_extraction_impl_string_3dd5(
@@ -1036,7 +1034,7 @@ pub unsafe fn __try_key_extraction_string_Lambda_ba8a(
     __with_key: __tree_1524___emplace_unique_859f_Lambda_1078,
     __without_key: __tree_1524___emplace_unique_859f_Lambda_1090,
     __args: *const piecewise_construct_t,
-    __args_4: *mut __Cr_tuple_39ed7<*const string>,
+    __args_4: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: *mut __Cr_tuple_ae173,
 ) -> pair<__tree_iterator_a6cf, bool> {
     __try_key_extraction_impl_string_5c26(
@@ -1053,7 +1051,7 @@ pub unsafe fn __try_key_extraction_string_Lambda_8c92(
     __with_key: __tree_0a60___emplace_unique_0d4b_Lambda_1078,
     __without_key: __tree_0a60___emplace_unique_0d4b_Lambda_1090,
     __args: *const piecewise_construct_t,
-    __args_4: *mut __Cr_tuple_39ed7<*const string>,
+    __args_4: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: *mut __Cr_tuple_ae173,
 ) -> pair<__tree_iterator_ec79, bool> {
     __try_key_extraction_impl_string_b703(
@@ -1070,7 +1068,7 @@ pub unsafe fn __try_key_extraction_string_Lambda_aede(
     __with_key: __tree_6eee___emplace_unique_332f_Lambda,
     __without_key: __tree_6eee___emplace_unique_fe02_Lambda,
     __args: *const piecewise_construct_t,
-    __args_4: *mut __Cr_tuple_39ed7<*const string>,
+    __args_4: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: *mut __Cr_tuple_ae173,
 ) -> pair<__tree_iterator_846b, bool> {
     __try_key_extraction_impl_string_02db(
@@ -1087,7 +1085,7 @@ pub unsafe fn __try_key_extraction_string_Lambda_9aaf(
     __with_key: __tree_5310___emplace_unique_1ba2_Lambda_1078,
     __without_key: __tree_5310___emplace_unique_1ba2_Lambda_1090,
     __args: *const piecewise_construct_t,
-    __args_4: *mut __Cr_tuple_39ed7<*const string>,
+    __args_4: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: *mut __Cr_tuple_ae173,
 ) -> pair<__tree_iterator_1821, bool> {
     __try_key_extraction_impl_string_7634(
@@ -1104,7 +1102,7 @@ pub unsafe fn __try_key_extraction_string_Lambda_c4fc(
     __with_key: __tree_2d39___emplace_unique_6010_Lambda,
     __without_key: __tree_2d39___emplace_unique_4bf6_Lambda,
     __args: *const piecewise_construct_t,
-    __args_4: *mut __Cr_tuple_39ed7<*const string>,
+    __args_4: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: *mut __Cr_tuple_ae173,
 ) -> pair<__tree_iterator_af2b, bool> {
     __try_key_extraction_impl_string_4f6e(
@@ -1121,7 +1119,7 @@ pub unsafe fn __try_key_extraction_string_Lambda_7b29(
     __with_key: __tree_5310___emplace_unique_e345_Lambda_1078,
     __without_key: __tree_5310___emplace_unique_e345_Lambda_1090,
     __args: *const piecewise_construct_t,
-    __args_4: *mut __Cr_tuple_39ed7<*mut string>,
+    __args_4: *mut __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_5: *mut __Cr_tuple_ae173,
 ) -> pair<__tree_iterator_1821, bool> {
     __try_key_extraction_impl_string_5532(
@@ -1138,7 +1136,7 @@ pub unsafe fn __try_key_extraction_string_Lambda_186e(
     __with_key: __tree_2d39___emplace_unique_10a2_Lambda_1078,
     __without_key: __tree_2d39___emplace_unique_10a2_Lambda_1090,
     __args: *const piecewise_construct_t,
-    __args_4: *mut __Cr_tuple_39ed7<*mut string>,
+    __args_4: *mut __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_5: *mut __Cr_tuple_ae173,
 ) -> pair<__tree_iterator_af2b, bool> {
     __try_key_extraction_impl_string_a68e(
@@ -1154,7 +1152,7 @@ pub unsafe fn __try_key_extraction_string_Lambda_186e(
 pub unsafe fn __Cr___try_key_extraction_string_Lambda_Lambda_string_ref_Lambda_Lambda_string_ref_106_55f30(
     __with_key: __tree_string_f36e___emplace_unique_string_ref_Lambda_1078,
     __without_key: __tree_string_f36e___emplace_unique_string_ref_Lambda_1090,
-    __args: *const string,
+    __args: *const basic_string<i8>,
 ) -> pair<__tree_iterator_string_d3f1, bool> {
     __try_key_extraction_impl_string_2143(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
 }
@@ -1170,7 +1168,7 @@ pub unsafe fn __try_key_extraction_string_Lambda_014c(
 pub unsafe fn __try_key_extraction_string_Lambda_5e95(
     __with_key: __tree_2d39___emplace_unique_pair_const_string_string_Lambda_1078,
     __without_key: __tree_2d39___emplace_unique_pair_const_string_string_Lambda_1090,
-    __args: *mut pair<string, string>,
+    __args: *mut pair_const_string_const_string,
 ) -> pair<__tree_iterator_af2b, bool> {
     __try_key_extraction_impl_string_10c0(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
 }
@@ -1178,7 +1176,7 @@ pub unsafe fn __try_key_extraction_string_Lambda_5e95(
 pub unsafe fn __try_key_extraction_string_Lambda_5c61(
     __with_key: __tree_4121___emplace_unique_pair_const_string_LocalValue_Lambda_1078,
     __without_key: __tree_4121___emplace_unique_pair_const_string_LocalValue_Lambda_1090,
-    __args: *mut pair<string, LocalValue>,
+    __args: *mut pair_const_string_LocalValue,
 ) -> pair<__tree_iterator_9fe8, bool> {
     __try_key_extraction_impl_string_114e(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
 }
@@ -1186,7 +1184,7 @@ pub unsafe fn __try_key_extraction_string_Lambda_5c61(
 pub unsafe fn __try_key_extraction_string_Lambda_210f(
     __with_key: __tree_5310___emplace_unique_pair_string_JsonValue_Lambda_1078,
     __without_key: __tree_5310___emplace_unique_pair_string_JsonValue_Lambda_1090,
-    __args: *mut pair<string, JsonValue>,
+    __args: *mut pair_const_string_JsonValue,
 ) -> pair<__tree_iterator_1821, bool> {
     __try_key_extraction_impl_string_04d7(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
 }
@@ -1194,8 +1192,8 @@ pub unsafe fn __try_key_extraction_string_Lambda_210f(
 pub unsafe fn __try_key_extraction_string_Lambda_7573(
     __with_key: __Cr___tree_2d39___emplace_unique_string_ref_string_ref_Lambda_1078_19849,
     __without_key: __Cr___tree_2d39___emplace_unique_string_ref_string_ref_Lambda_1090_3a0e8,
-    __args: *mut string,
-    __args_4: *const string,
+    __args: *mut basic_string<i8>,
+    __args_4: *const basic_string<i8>,
 ) -> pair<__tree_iterator_af2b, bool> {
     __try_key_extraction_impl_string_343e(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
 }
@@ -1203,7 +1201,7 @@ pub unsafe fn __try_key_extraction_string_Lambda_7573(
 pub unsafe fn __try_key_extraction_string_Lambda_Lambda_string(
     __with_key: __tree_string_f36e___emplace_unique_string_Lambda_1078,
     __without_key: __tree_string_f36e___emplace_unique_string_Lambda_1090,
-    __args: *mut string,
+    __args: *mut basic_string<i8>,
 ) -> pair<__tree_iterator_string_d3f1, bool> {
     __try_key_extraction_impl_string_738d(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
 }
@@ -1211,7 +1209,7 @@ pub unsafe fn __try_key_extraction_string_Lambda_Lambda_string(
 pub unsafe fn __Cr___try_key_extraction_string_Lambda_Lambda_string_ref_Lambda_Lambda_string_ref_106_41b6a(
     __with_key: __tree_string_f36e___insert_range_unique_const_string_ptr_eb1e_Lambda,
     __without_key: __tree_string_f36e___insert_range_unique_const_string_ptr_2494_Lambda,
-    __args: *const string,
+    __args: *const basic_string<i8>,
 ) {
     __try_key_extraction_impl_string_void_d1a1(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args);
 }
@@ -1287,7 +1285,7 @@ pub unsafe fn __try_key_extraction_CppInclude_20ec(
 pub unsafe fn __try_key_extraction_6c6d(
     __with_key: __tree_07ad___emplace_unique_pair_DefinitionLocation_string_Lambda_1078,
     __without_key: __tree_07ad___emplace_unique_pair_DefinitionLocation_string_Lambda_1090,
-    __args: *mut pair<DefinitionLocation, string>,
+    __args: *mut pair_const_DefinitionLocation_string,
 ) -> pair<__Cr___tree_iterator_0cf1_e0cf1, bool> {
     __try_key_extraction_impl_0e32(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
 }

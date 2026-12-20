@@ -11,7 +11,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_967b, unique_ptr_AssemblerBuffer, unique_ptr_d272,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::variant::variant_Zone_ptr_AccountingAllocator_ptr;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
@@ -78,6 +78,9 @@ pub struct RecordingVisitor {
     /// Have the objects been found?
     pub found_: [bool; kNumberOfObjects as usize],
 }
+// The code object's size is `kObjectSize` bytes and the maximum offset for
+// inner pointers should fall inside.
+const _: () = assert!(RecordingVisitor::kMaxInnerPointerOffset < RecordingVisitor::kSize);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -220,7 +223,7 @@ impl RecordingVisitor {
         this: *mut Self,
         isolate: *mut Isolate,
         size: u32,
-    ) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<FixedArray> {
         FactoryBase::<Factory>::internal_NewFixedArray_u32_AllocationType_AllocationHint_4a089(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             size,
@@ -235,7 +238,7 @@ impl RecordingVisitor {
         this: *mut Self,
         isolate: *mut Isolate,
         size: u32,
-    ) -> internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<InstructionStream> {
         rt::local!(assm, Assembler);
         Assembler::ctor_variant_Zone_ptr_AccountingAllocator_ptr_ref(
             assm,
@@ -261,7 +264,7 @@ impl RecordingVisitor {
         }
         let mut desc = CodeDesc::new();
         Assembler::GetCode(assm, isolate, &raw mut desc);
-        let code: internal_Tagged_c3d49<Code, Tagged_HeapObject> = {
+        let code: internal_Tagged_c3d49<Code> = {
             rt::local!(t_1, Factory_CodeBuilder);
             Factory_CodeBuilder::ctor(t_1, isolate, &raw const desc, code_kind::FOR_TESTING);
             Factory_CodeBuilder::Build(t_1).internal_op_deref_const_a21ff()
@@ -274,7 +277,7 @@ impl RecordingVisitor {
         this: *mut Self,
         isolate: *mut Isolate,
         size: u32,
-    ) -> internal_Tagged_c3d49<TrustedFixedArray, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<TrustedFixedArray> {
         FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
             size,
@@ -503,7 +506,7 @@ impl ConservativeStackVisitorTest_DirectBasePointer_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -516,7 +519,7 @@ impl ConservativeStackVisitorTest_DirectBasePointer_Test {
                             _of: std::marker::PhantomData,
                         },
                         156,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -543,7 +546,7 @@ impl ConservativeStackVisitorTest_DirectBasePointer_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -556,7 +559,7 @@ impl ConservativeStackVisitorTest_DirectBasePointer_Test {
                             _of: std::marker::PhantomData,
                         },
                         157,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -583,7 +586,7 @@ impl ConservativeStackVisitorTest_DirectBasePointer_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_21, basic_string<i8>);
                     rt::temp!(t_20, AssertHelper);
                     Message::ctor(t_18.p());
                     let a_19 = t_18.live() as *const Message;
@@ -596,7 +599,7 @@ impl ConservativeStackVisitorTest_DirectBasePointer_Test {
                             _of: std::marker::PhantomData,
                         },
                         158,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -618,14 +621,14 @@ pub static ConservativeStackVisitorTest_DirectBasePointer_Test_test_info_: rt::L
 
 pub unsafe fn start_ConservativeStackVisitorTest_DirectBasePointer_Test_test_info_() {
     *ConservativeStackVisitorTest_DirectBasePointer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_22d9);
-        string::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"DirectBasePointer".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 132);
             t_2.live()
@@ -834,7 +837,7 @@ impl ConservativeStackVisitorTest_TaggedBasePointer_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -847,7 +850,7 @@ impl ConservativeStackVisitorTest_TaggedBasePointer_Test {
                             _of: std::marker::PhantomData,
                         },
                         184,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -874,7 +877,7 @@ impl ConservativeStackVisitorTest_TaggedBasePointer_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -887,7 +890,7 @@ impl ConservativeStackVisitorTest_TaggedBasePointer_Test {
                             _of: std::marker::PhantomData,
                         },
                         185,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -914,7 +917,7 @@ impl ConservativeStackVisitorTest_TaggedBasePointer_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_21, basic_string<i8>);
                     rt::temp!(t_20, AssertHelper);
                     Message::ctor(t_18.p());
                     let a_19 = t_18.live() as *const Message;
@@ -927,7 +930,7 @@ impl ConservativeStackVisitorTest_TaggedBasePointer_Test {
                             _of: std::marker::PhantomData,
                         },
                         186,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -949,14 +952,14 @@ pub static ConservativeStackVisitorTest_TaggedBasePointer_Test_test_info_: rt::L
 
 pub unsafe fn start_ConservativeStackVisitorTest_TaggedBasePointer_Test_test_info_() {
     *ConservativeStackVisitorTest_TaggedBasePointer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_967b);
-        string::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"TaggedBasePointer".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 161);
             t_2.live()
@@ -1165,7 +1168,7 @@ impl ConservativeStackVisitorTest_InnerPointer_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -1178,7 +1181,7 @@ impl ConservativeStackVisitorTest_InnerPointer_Test {
                             _of: std::marker::PhantomData,
                         },
                         212,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1205,7 +1208,7 @@ impl ConservativeStackVisitorTest_InnerPointer_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -1218,7 +1221,7 @@ impl ConservativeStackVisitorTest_InnerPointer_Test {
                             _of: std::marker::PhantomData,
                         },
                         213,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1245,7 +1248,7 @@ impl ConservativeStackVisitorTest_InnerPointer_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_21, basic_string<i8>);
                     rt::temp!(t_20, AssertHelper);
                     Message::ctor(t_18.p());
                     let a_19 = t_18.live() as *const Message;
@@ -1258,7 +1261,7 @@ impl ConservativeStackVisitorTest_InnerPointer_Test {
                             _of: std::marker::PhantomData,
                         },
                         214,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1280,14 +1283,14 @@ pub static ConservativeStackVisitorTest_InnerPointer_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_ConservativeStackVisitorTest_InnerPointer_Test_test_info_() {
     *ConservativeStackVisitorTest_InnerPointer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_09ec);
-        string::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"InnerPointer".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 189);
             t_2.live()
@@ -1496,7 +1499,7 @@ impl ConservativeStackVisitorTest_HalfWord1_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -1509,7 +1512,7 @@ impl ConservativeStackVisitorTest_HalfWord1_Test {
                             _of: std::marker::PhantomData,
                         },
                         244,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1536,7 +1539,7 @@ impl ConservativeStackVisitorTest_HalfWord1_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -1549,7 +1552,7 @@ impl ConservativeStackVisitorTest_HalfWord1_Test {
                             _of: std::marker::PhantomData,
                         },
                         245,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1576,7 +1579,7 @@ impl ConservativeStackVisitorTest_HalfWord1_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_21, basic_string<i8>);
                     rt::temp!(t_20, AssertHelper);
                     Message::ctor(t_18.p());
                     let a_19 = t_18.live() as *const Message;
@@ -1589,7 +1592,7 @@ impl ConservativeStackVisitorTest_HalfWord1_Test {
                             _of: std::marker::PhantomData,
                         },
                         246,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1611,14 +1614,14 @@ pub static ConservativeStackVisitorTest_HalfWord1_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_ConservativeStackVisitorTest_HalfWord1_Test_test_info_() {
     *ConservativeStackVisitorTest_HalfWord1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_001f);
-        string::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"HalfWord1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 219);
             t_2.live()
@@ -1827,7 +1830,7 @@ impl ConservativeStackVisitorTest_HalfWord2_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -1840,7 +1843,7 @@ impl ConservativeStackVisitorTest_HalfWord2_Test {
                             _of: std::marker::PhantomData,
                         },
                         274,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1867,7 +1870,7 @@ impl ConservativeStackVisitorTest_HalfWord2_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -1880,7 +1883,7 @@ impl ConservativeStackVisitorTest_HalfWord2_Test {
                             _of: std::marker::PhantomData,
                         },
                         275,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1907,7 +1910,7 @@ impl ConservativeStackVisitorTest_HalfWord2_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_21, basic_string<i8>);
                     rt::temp!(t_20, AssertHelper);
                     Message::ctor(t_18.p());
                     let a_19 = t_18.live() as *const Message;
@@ -1920,7 +1923,7 @@ impl ConservativeStackVisitorTest_HalfWord2_Test {
                             _of: std::marker::PhantomData,
                         },
                         276,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1942,14 +1945,14 @@ pub static ConservativeStackVisitorTest_HalfWord2_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_ConservativeStackVisitorTest_HalfWord2_Test_test_info_() {
     *ConservativeStackVisitorTest_HalfWord2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a1b3_8a1b3);
-        string::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"HalfWord2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 249);
             t_2.live()
@@ -2156,7 +2159,7 @@ impl ConservativeStackVisitorTest_InnerHalfWord1_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -2169,7 +2172,7 @@ impl ConservativeStackVisitorTest_InnerHalfWord1_Test {
                             _of: std::marker::PhantomData,
                         },
                         304,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2196,7 +2199,7 @@ impl ConservativeStackVisitorTest_InnerHalfWord1_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -2209,7 +2212,7 @@ impl ConservativeStackVisitorTest_InnerHalfWord1_Test {
                             _of: std::marker::PhantomData,
                         },
                         305,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2236,7 +2239,7 @@ impl ConservativeStackVisitorTest_InnerHalfWord1_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_21, basic_string<i8>);
                     rt::temp!(t_20, AssertHelper);
                     Message::ctor(t_18.p());
                     let a_19 = t_18.live() as *const Message;
@@ -2249,7 +2252,7 @@ impl ConservativeStackVisitorTest_InnerHalfWord1_Test {
                             _of: std::marker::PhantomData,
                         },
                         306,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2271,14 +2274,14 @@ pub static ConservativeStackVisitorTest_InnerHalfWord1_Test_test_info_: rt::Late
 
 pub unsafe fn start_ConservativeStackVisitorTest_InnerHalfWord1_Test_test_info_() {
     *ConservativeStackVisitorTest_InnerHalfWord1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2f26);
-        string::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"InnerHalfWord1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 279);
             t_2.live()
@@ -2488,7 +2491,7 @@ impl ConservativeStackVisitorTest_InnerHalfWord2_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -2501,7 +2504,7 @@ impl ConservativeStackVisitorTest_InnerHalfWord2_Test {
                             _of: std::marker::PhantomData,
                         },
                         334,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2528,7 +2531,7 @@ impl ConservativeStackVisitorTest_InnerHalfWord2_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -2541,7 +2544,7 @@ impl ConservativeStackVisitorTest_InnerHalfWord2_Test {
                             _of: std::marker::PhantomData,
                         },
                         335,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2568,7 +2571,7 @@ impl ConservativeStackVisitorTest_InnerHalfWord2_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_21, basic_string<i8>);
                     rt::temp!(t_20, AssertHelper);
                     Message::ctor(t_18.p());
                     let a_19 = t_18.live() as *const Message;
@@ -2581,7 +2584,7 @@ impl ConservativeStackVisitorTest_InnerHalfWord2_Test {
                             _of: std::marker::PhantomData,
                         },
                         336,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2603,14 +2606,14 @@ pub static ConservativeStackVisitorTest_InnerHalfWord2_Test_test_info_: rt::Late
 
 pub unsafe fn start_ConservativeStackVisitorTest_InnerHalfWord2_Test_test_info_() {
     *ConservativeStackVisitorTest_InnerHalfWord2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d272);
-        string::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConservativeStackVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"InnerHalfWord2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/conservative-stack-visitor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 309);
             t_2.live()

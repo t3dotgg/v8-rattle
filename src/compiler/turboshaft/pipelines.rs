@@ -16,7 +16,7 @@ use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::ios::ios_base;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::contextual::ContextualVariable_Scope;
 use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal};
@@ -290,7 +290,7 @@ impl Pipeline {
     pub unsafe fn GenerateCode_Linkage_ptr(
         this: *mut Self,
         linkage: *mut Linkage,
-        mut osr_helper: shared_ptr<OsrHelper, *mut OsrHelper>,
+        mut osr_helper: shared_ptr<OsrHelper>,
         jump_optimization_info: *mut JumpOptimizationInfo,
         profile: *const ProfileDataFromFile,
         initial_graph_hash: i32,
@@ -299,7 +299,7 @@ impl Pipeline {
         // Run code generation. If we optimize jumps, we repeat this a second time.
         PipelineData::InitializeCodegenComponent(
             Self::data(this),
-            shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_new_T_d58d3(osr_helper),
+            <shared_ptr<OsrHelper>>::__Cr_new_T_d58d3(osr_helper),
             jump_optimization_info,
         );
         let mut clear_on_failure = Pipeline_ClearComponentsOnFailureScope::new(Self::data(this));
@@ -330,7 +330,7 @@ impl Pipeline {
             // Perform instruction selection and register allocation.
             PipelineData::InitializeCodegenComponent(
                 Self::data(this),
-                shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_new_T_d58d3(osr_helper),
+                <shared_ptr<OsrHelper>>::__Cr_new_T_d58d3(osr_helper),
                 jump_optimization_info,
             );
             if !Self::SelectInstructions(this, linkage) {
@@ -2523,11 +2523,11 @@ impl Pipeline {
             op_shl_char_traits_i8_i8_ptr(json_of as *mut ostream, c"\"nodePositions\":".as_ptr());
             // TODO(nicohartmann): We should try to always provide source positions.
             {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 PipelineData::source_position_output(t_2.p(), (*this).data_);
-                if string::__Cr_empty_const_672c8(t_2.live()) {
-                    string::ctor_0(t_1.p(), c"{}".as_ptr(), rt::zeroed!(allocator<i8>));
+                if <basic_string<i8>>::__Cr_empty_const_672c8(t_2.live()) {
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"{}".as_ptr(), rt::zeroed!(allocator<i8>));
                 } else {
                     PipelineData::source_position_output(t_1.p(), (*this).data_);
                 }

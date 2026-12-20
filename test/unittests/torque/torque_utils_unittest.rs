@@ -7,9 +7,9 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_0932, unique_ptr_a2dc};
 use crate::lib::__optional::nullopt_t::nullopt_;
-use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_string_0};
+use crate::lib::__optional::optional::optional_string;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::torque::utils::FileUriDecode;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -63,7 +63,7 @@ impl TorqueUtils_FileUriDecodeIllegal_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_1, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_1, optional_string);
                 EqHelper::Compare_optional_string_nullopt_t(
                     &raw mut gtest_ar,
                     c"FileUriDecode(\"http://wrong.scheme\")".as_ptr(),
@@ -103,7 +103,7 @@ impl TorqueUtils_FileUriDecodeIllegal_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_5, optional_string);
                 EqHelper::Compare_optional_string_nullopt_t(
                     &raw mut gtest_ar,
                     c"FileUriDecode(\"file://wrong-escape%\")".as_ptr(),
@@ -143,7 +143,7 @@ impl TorqueUtils_FileUriDecodeIllegal_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_9, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_9, optional_string);
                 EqHelper::Compare_optional_string_nullopt_t(
                     &raw mut gtest_ar,
                     c"FileUriDecode(\"file://another-wrong-escape%a\")".as_ptr(),
@@ -183,7 +183,7 @@ impl TorqueUtils_FileUriDecodeIllegal_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_13, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_13, optional_string);
                 EqHelper::Compare_optional_string_nullopt_t(
                     &raw mut gtest_ar,
                     c"FileUriDecode(\"file://no-hex-escape%0g\")".as_ptr(),
@@ -233,11 +233,11 @@ pub static TorqueUtils_FileUriDecodeIllegal_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_TorqueUtils_FileUriDecodeIllegal_Test_test_info_() {
     *TorqueUtils_FileUriDecodeIllegal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a2dc);
-        string::ctor_0(t_1.p(), c"TorqueUtils".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueUtils".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FileUriDecodeIllegal".as_ptr(),
@@ -247,7 +247,7 @@ pub unsafe fn start_TorqueUtils_FileUriDecodeIllegal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-utils-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -323,12 +323,12 @@ impl TorqueUtils_FileUriDecode_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_1, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_1, optional_string);
                 EqHelper::Compare_string_ref::<18>(
                     &raw mut gtest_ar,
                     c"FileUriDecode(\"file:///some/src/file.tq\").value()".as_ptr(),
                     c"\"/some/src/file.tq\"".as_ptr(),
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_value_afa9d({
+                    optional_string::__Cr_value_afa9d({
                         FileUriDecode(
                             t_1.p(),
                             basic_string_view::<i8, char_traits_i8> {
@@ -373,11 +373,11 @@ pub static TorqueUtils_FileUriDecode_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_TorqueUtils_FileUriDecode_Test_test_info_() {
     *TorqueUtils_FileUriDecode_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0932);
-        string::ctor_0(t_1.p(), c"TorqueUtils".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TorqueUtils".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FileUriDecode".as_ptr(),
@@ -387,7 +387,7 @@ pub unsafe fn start_TorqueUtils_FileUriDecode_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/torque-utils-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

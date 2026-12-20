@@ -19,7 +19,7 @@ use crate::lib::__hash_table::{
 use crate::lib::__memory::shared_ptr::weak_ptr;
 use crate::lib::__utility::pair::{pair_const_Global_Module_string, pair_d90b, pair_ebad};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_forward_as_tuple_T_1154_70407, forward_as_tuple};
 use crate::lib::unordered_map::{
     __hash_map_iterator, __unordered_map_equal_Global_Module_2dee, unordered_map_TaskRunner_ptr_f88f,
@@ -112,8 +112,8 @@ impl unordered_map_string_string {
     #[inline]
     pub unsafe fn emplace_string_ref_string_ref(
         this: *mut Self,
-        __args: *const string,
-        __args_2: *const string,
+        __args: *const basic_string<i8>,
+        __args_2: *const basic_string<i8>,
     ) -> pair_ebad {
         pair_ebad::__Cr_new_T_185_9f4a5(__hash_table_67aa::__emplace_unique_string_ref_string_ref(
             &raw mut (*this).__table_,
@@ -130,11 +130,11 @@ impl unordered_map_string_Counter_ptr {
     #[inline]
     pub unsafe fn __Cr_clear_4ed3c(this: *mut Self) { __hash_table_302c::__Cr_clear_e2d99(&raw mut (*this).__table_); }
 
-    pub unsafe fn __Cr_op_index_string_ref_66a84(this: *mut Self, __k: *mut string) -> *mut *mut Counter {
+    pub unsafe fn __Cr_op_index_string_ref_66a84(this: *mut Self, __k: *mut basic_string<i8>) -> *mut *mut Counter {
         &raw mut (*__hash_table_302c::__emplace_unique_64c2(
             &raw mut (*this).__table_,
             piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_70407::<*mut string>(__k),
+            &mut __Cr_forward_as_tuple_T_1154_70407::<*mut basic_string<i8>>(__k),
             &mut forward_as_tuple(),
         )
         .first
@@ -144,11 +144,11 @@ impl unordered_map_string_Counter_ptr {
 }
 
 impl unordered_map_string_f64 {
-    pub unsafe fn __Cr_op_index_string_ref_e26dc(this: *mut Self, __k: *mut string) -> *mut f64 {
+    pub unsafe fn __Cr_op_index_string_ref_e26dc(this: *mut Self, __k: *mut basic_string<i8>) -> *mut f64 {
         &raw mut (*__hash_table_ac44::__emplace_unique_955e(
             &raw mut (*this).__table_,
             piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_70407::<*mut string>(__k),
+            &mut __Cr_forward_as_tuple_T_1154_70407::<*mut basic_string<i8>>(__k),
             &mut forward_as_tuple(),
         )
         .first

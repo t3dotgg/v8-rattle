@@ -14,7 +14,7 @@ use crate::lib::__memory::allocation_guard::{
     __allocation_guard_13b1, __allocation_guard_1be3, __allocation_guard_1d64, __allocation_guard_689d,
     __allocation_guard_74e3, __allocation_guard_752a, __allocation_guard_9bf3, __allocation_guard_e806,
 };
-use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::allocator::{allocator, allocator_0473};
 use crate::lib::__memory::allocator_traits::{
     allocator_traits, allocator_traits_387d, allocator_traits_5855, allocator_traits_82b2, allocator_traits_a09d,
     allocator_traits_a74d, allocator_traits_b719, allocator_traits_c78f,
@@ -28,10 +28,9 @@ use crate::lib::list::{
     __Cr_op_ne_T_T_7f2bb, __list_const_iterator, __list_imp_BFEntry_ZoneAllocator_BFEntry,
     __list_imp_Bracket_ZoneAllocator_Bracket, __list_imp_BytecodeLabel_94ee, __list_imp_EntryBuilder_9422,
     __list_imp_Lookaround_ptr_f2d3, __list_imp_Request_allocator_Request, __list_imp_a14b, __list_imp_ba95,
-    __list_imp_u32_ZoneAllocator_u32, __list_iterator, __list_node, __list_node_base, __list_node_base_4327,
-    __list_node_d1f4, list_BFEntry_ZoneAllocator_BFEntry, list_Bracket_ZoneAllocator_Bracket, list_BytecodeLabel_bafd,
-    list_EntryBuilder, list_Lookaround_ptr_fa1f, list_Request, list_d9b3, list_shared_ptr_AsyncStackTrace,
-    list_u32_ZoneAllocator_u32,
+    __list_imp_u32_ZoneAllocator_u32, __list_iterator, __list_node, __list_node_base,
+    list_BFEntry_ZoneAllocator_BFEntry, list_Bracket_ZoneAllocator_Bracket, list_BytecodeLabel_bafd, list_EntryBuilder,
+    list_Lookaround_ptr_fa1f, list_Request, list_d9b3, list_shared_ptr_AsyncStackTrace, list_u32_ZoneAllocator_u32,
 };
 use crate::src::compiler::control_equivalence::ControlEquivalence_Bracket;
 use crate::src::copies::lib::__memory::construct_at::{__construct_at_6790, __construct_at_998e};
@@ -71,14 +70,14 @@ impl __list_imp_ba95 {
     #[inline]
     pub unsafe fn __create_node_shared_ptr_AsyncStackTrace(
         this: *mut Self,
-        __prev: *mut __list_node_base_4327,
-        __next: *mut __list_node_base_4327,
-        __args: *mut shared_ptr<AsyncStackTrace, *mut AsyncStackTrace>,
-    ) -> *mut __list_node_d1f4 {
+        __prev: *mut __list_node_base<shared_ptr<AsyncStackTrace>>,
+        __next: *mut __list_node_base<shared_ptr<AsyncStackTrace>>,
+        __args: *mut shared_ptr<AsyncStackTrace>,
+    ) -> *mut __list_node<shared_ptr<AsyncStackTrace>> {
         rt::local!(guard, __allocation_guard_1be3);
         __allocation_guard_1be3::__Cr_ctor_T_usize_52_5bc55(
             guard,
-            allocator::<__list_node_d1f4> { _empty: 0, _of: std::marker::PhantomData },
+            allocator_0473 { _empty: 0, _of: std::marker::PhantomData },
             1,
         );
         let _guard = rt::guard(guard);
@@ -88,37 +87,33 @@ impl __list_imp_ba95 {
         // We don't use the allocator's construct() method to construct the node itself since the
         // Cpp17FooInsertable named requirements don't require the allocator's construct() method
         // to work on anything other than the value_type.
-        __Cr___construct_at_T_T_T_43_e1d4b::<shared_ptr<AsyncStackTrace, *mut AsyncStackTrace>>(
+        __Cr___construct_at_T_T_T_43_e1d4b::<shared_ptr<AsyncStackTrace>>(
             __allocation_guard_1be3::__get(guard),
             __prev,
             __next,
         );
         // Now construct the value_type using the allocator's construct() method.
-        allocator_traits::<allocator<__list_node_d1f4>>::__Cr_construct_T_T_T_361_fe785::<AsyncStackTrace>(
-            allocator::<__list_node_d1f4> { _empty: 0, _of: std::marker::PhantomData },
-            __list_node_d1f4::__get_value(__allocation_guard_1be3::__get(guard)),
+        allocator_traits::<allocator_0473>::__Cr_construct_T_T_T_361_fe785::<AsyncStackTrace>(
+            allocator_0473 { _empty: 0, _of: std::marker::PhantomData },
+            __list_node::<shared_ptr<AsyncStackTrace>>::__get_value(__allocation_guard_1be3::__get(guard)),
             __args,
         );
         __allocation_guard_1be3::__release_ptr(guard)
     }
 
     #[inline]
-    pub unsafe fn __delete_node___list_node_d1f4_ptr(this: *mut Self, __node: *mut __list_node_d1f4) {
+    pub unsafe fn __delete_node___list_node_d1f4_ptr(
+        this: *mut Self,
+        __node: *mut __list_node<shared_ptr<AsyncStackTrace>>,
+    ) {
         // For the same reason as above, we use the allocator's destroy() method for the value_type,
         // but not for the node itself.
-        allocator_traits::<allocator<__list_node_d1f4>>::__Cr_destroy_T_T_372_d99d5::<
-            AsyncStackTrace,
-            *mut AsyncStackTrace,
-        >(
-            allocator::<__list_node_d1f4> { _empty: 0, _of: std::marker::PhantomData },
-            __list_node_d1f4::__get_value(__node),
+        allocator_traits::<allocator_0473>::__Cr_destroy_T_T_372_d99d5::<AsyncStackTrace, *mut AsyncStackTrace>(
+            allocator_0473 { _empty: 0, _of: std::marker::PhantomData },
+            __list_node::<shared_ptr<AsyncStackTrace>>::__get_value(__node),
         );
-        __Cr___destroy_at_T_58_6f259::<shared_ptr<AsyncStackTrace, *mut AsyncStackTrace>>(__node);
-        allocator_traits::<allocator<__list_node_d1f4>>::__Cr_deallocate_T_T_usize_3a201(
-            this as *mut allocator<__list_node_d1f4>,
-            __node,
-            1,
-        );
+        __Cr___destroy_at_T_58_6f259::<shared_ptr<AsyncStackTrace>>(__node);
+        allocator_traits::<allocator_0473>::__Cr_deallocate_T_T_usize_3a201(this as *mut allocator_0473, __node, 1);
     }
 
     pub unsafe fn __Cr_dtor_e94e7(this: *mut Self) { Self::__Cr_clear_2bc87(this); }
@@ -130,7 +125,7 @@ impl __list_imp_ba95 {
             Self::__unlink_nodes(f, (*l).__prev_);
             (*this).__size_ = 0;
             while f != l {
-                let np = __list_node_base_4327::__as_node(f);
+                let np = __list_node_base::<shared_ptr<AsyncStackTrace>>::__as_node(f);
                 f = (*f).__next_;
                 Self::__delete_node___list_node_d1f4_ptr(this, np);
             }
@@ -476,17 +471,14 @@ impl list_shared_ptr_AsyncStackTrace {
     #[inline]
     pub unsafe fn __Cr_clear_fdff8(this: *mut Self) { __list_imp_ba95::__Cr_clear_2bc87(this as *mut __list_imp_ba95); }
 
-    pub unsafe fn push_back_shared_ptr_AsyncStackTrace_ref(
-        this: *mut Self,
-        __x: *mut shared_ptr<AsyncStackTrace, *mut AsyncStackTrace>,
-    ) {
+    pub unsafe fn push_back_shared_ptr_AsyncStackTrace_ref(this: *mut Self, __x: *mut shared_ptr<AsyncStackTrace>) {
         let node = __list_imp_ba95::__create_node_shared_ptr_AsyncStackTrace(
             this as *mut __list_imp_ba95,
-            /* prev = */ std::ptr::null_mut::<__list_node_base_4327>(),
-            /* next = */ std::ptr::null_mut::<__list_node_base_4327>(),
+            /* prev = */ std::ptr::null_mut::<__list_node_base<shared_ptr<AsyncStackTrace>>>(),
+            /* next = */ std::ptr::null_mut::<__list_node_base<shared_ptr<AsyncStackTrace>>>(),
             __x,
         );
-        let nl = __list_node_d1f4::__as_link(node);
+        let nl = __list_node::<shared_ptr<AsyncStackTrace>>::__as_link(node);
         Self::__link_nodes_at_back(this, nl, nl);
         (*this).base.__size_ = (*this).base.__size_.wrapping_add(1);
     }
@@ -505,7 +497,7 @@ impl list_shared_ptr_AsyncStackTrace {
         (*this).base.__size_ = (*this).base.__size_.wrapping_sub(1);
         __list_imp_ba95::__delete_node___list_node_d1f4_ptr(
             this as *mut __list_imp_ba95,
-            __list_node_base_4327::__as_node(n),
+            __list_node_base::<shared_ptr<AsyncStackTrace>>::__as_node(n),
         );
     }
 }

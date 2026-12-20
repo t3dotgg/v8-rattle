@@ -12,7 +12,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__vector::vector::{
     __Cr_vector_Entry_53c04, vector_Prefilter_ptr, vector_i32, vector_pair_usize_i32, vector_string,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::kLogDebugFatal;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::LogMessage;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
@@ -163,7 +163,9 @@ impl PrefilterTree {
         }
         match Prefilter::op(node) {
             Prefilter::ALL | Prefilter::NONE => false,
-            Prefilter::ATOM => string::__Cr_size_const_a6eef(Prefilter::atom(node)) >= (*this).min_atom_len_ as usize,
+            Prefilter::ATOM => {
+                <basic_string<i8>>::__Cr_size_const_a6eef(Prefilter::atom(node)) >= (*this).min_atom_len_ as usize
+            }
             Prefilter::AND => {
                 let mut j: i32 = 0;
                 let subs = Prefilter::subs(node);
@@ -565,7 +567,7 @@ impl PrefilterTree {
     pub unsafe fn PrintPrefilter(this: *mut Self, regexpid: i32) {
         {
             rt::temp!(t_1, LogMessage);
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             ctor_i8_ptr_i32_ErrorTag(t_1.p(), c"../../third_party/re2/src/re2/prefilter_tree.cc".as_ptr(), 334);
             rt::zeroed!(Voidify).op_land_LogMessage_ref(op_shl(LogMessage::InternalStream(t_1.live()), {
                 Self::DebugNodeString(
@@ -670,27 +672,27 @@ impl PrefilterTree {
     }
 
     /// Recursively constructs a readable prefilter string.
-    pub unsafe fn DebugNodeString(ret: *mut string, this: *const Self, node: *mut Prefilter) {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    pub unsafe fn DebugNodeString(ret: *mut basic_string<i8>, this: *const Self, node: *mut Prefilter) {
+        <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         let _node_string = rt::guard(ret);
         if Prefilter::op(node) == Prefilter::ATOM {
-            string::op_add_assign_string_ref(ret, Prefilter::atom(node));
+            <basic_string<i8>>::op_add_assign_string_ref(ret, Prefilter::atom(node));
         } else {
             // Adding the operation disambiguates AND and OR nodes.
-            string::op_add_assign_i8_ptr(
+            <basic_string<i8>>::op_add_assign_i8_ptr(
                 ret,
                 if Prefilter::op(node) == Prefilter::AND { c"AND".as_ptr() } else { c"OR".as_ptr() },
             );
-            string::op_add_assign_i8_ptr(ret, c"(".as_ptr());
+            <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"(".as_ptr());
             let mut i: usize = 0;
             while i < vector_Prefilter_ptr::size(Prefilter::subs(node)) {
                 if i > 0 {
-                    string::op_add_assign(ret, b',' as i8);
+                    <basic_string<i8>>::op_add_assign(ret, b',' as i8);
                 }
                 {
                     let mut t_2 = rt::room!(str_format_internal_FormatSpecTemplate_19611<655355>);
                     let mut t_3 = rt::room!(i32);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     StrFormat_i32(
                         t_1.p(),
                         {
@@ -702,17 +704,17 @@ impl PrefilterTree {
                             &raw const t_3
                         },
                     );
-                    string::op_add_assign_string_ref(ret, t_1.live());
+                    <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
                 }
-                string::op_add_assign_i8_ptr(ret, c":".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(ret, c":".as_ptr());
                 {
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     Self::DebugNodeString(t_4.p(), this, *vector_Prefilter_ptr::op_index(Prefilter::subs(node), i));
-                    string::op_add_assign_string_ref(ret, t_4.live());
+                    <basic_string<i8>>::op_add_assign_string_ref(ret, t_4.live());
                 }
                 i = i.wrapping_add(1);
             }
-            string::op_add_assign_i8_ptr(ret, c")".as_ptr());
+            <basic_string<i8>>::op_add_assign_i8_ptr(ret, c")".as_ptr());
         }
         core::mem::forget(_node_string);
     }

@@ -23,8 +23,8 @@ use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::IrOpcode;
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::persistent_map::{
-    PersistentMap_Node_ptr_FieldInfo_iterator, PersistentMap_Node_ptr_aaa8, PersistentMap_Node_ptr_aaa8_iterator,
-    PersistentMap_u32_289a, PersistentMap_u32_289a_iterator, compiler_PersistentMap_7e2e3,
+    PersistentMap_Node_ptr_aaa8, PersistentMap_Node_ptr_aaa8_iterator, PersistentMap_iterator, PersistentMap_u32_289a,
+    PersistentMap_u32_289a_iterator, compiler_PersistentMap_7e2e3,
 };
 use crate::src::compiler::simplified_operator::{ObjectAccess, ObjectAccessOf};
 use crate::src::compiler::turbofan_graph::TFGraph;
@@ -139,24 +139,12 @@ impl CsaLoadElimination_HalfState {
                 );
             let end_2 =
                 compiler_PersistentMap_7e2e3::<*mut Node, CsaLoadElimination_FieldInfo>::end(&raw const to_map.second);
-            while PersistentMap_Node_ptr_FieldInfo_iterator::compiler_op_ne_iterator_ref_const_75a25(
-                &raw const begin_2,
-                &raw const end_2,
-            ) {
-                let info = PersistentMap_Node_ptr_FieldInfo_iterator::compiler_op_deref_const_91d5d(&raw const begin_2);
-                if (*compiler_PersistentMap_7e2e3::<*mut Node, CsaLoadElimination_FieldInfo>::Get_Node_ptr_ref(
-                    &raw const current_map,
-                    &raw const info.first,
-                ))
-                .op_ne(info.second)
-                {
-                    compiler_PersistentMap_7e2e3::<*mut Node, CsaLoadElimination_FieldInfo>::Set_Node_ptr_FieldInfo(
-                        &raw mut to_map_copy,
-                        info.first,
-                        empty_info,
-                    );
+            while <PersistentMap_iterator<*mut Node, CsaLoadElimination_FieldInfo>>::compiler_op_ne_iterator_ref_const_75a25(&raw const begin_2, &raw const end_2) {
+                let info = <PersistentMap_iterator<*mut Node, CsaLoadElimination_FieldInfo>>::compiler_op_deref_const_91d5d(&raw const begin_2);
+                if (*compiler_PersistentMap_7e2e3::<*mut Node, CsaLoadElimination_FieldInfo>::Get_Node_ptr_ref(&raw const current_map, &raw const info.first)).op_ne(info.second) {
+                    compiler_PersistentMap_7e2e3::<*mut Node, CsaLoadElimination_FieldInfo>::Set_Node_ptr_FieldInfo(&raw mut to_map_copy, info.first, empty_info);
                 }
-                PersistentMap_Node_ptr_FieldInfo_iterator::compiler_op_inc_2147d(&raw mut begin_2);
+                <PersistentMap_iterator<*mut Node, CsaLoadElimination_FieldInfo>>::compiler_op_inc_2147d(&raw mut begin_2);
             }
             PersistentMap_u32_289a::Set_u32(to, key, to_map_copy);
             PersistentMap_u32_289a_iterator::compiler_op_inc_4c929(&raw mut begin_1);
@@ -184,24 +172,12 @@ impl CsaLoadElimination_HalfState {
                 );
             let end_2 =
                 compiler_PersistentMap_7e2e3::<*mut Node, CsaLoadElimination_FieldInfo>::end(&raw const to_map.second);
-            while PersistentMap_Node_ptr_FieldInfo_iterator::compiler_op_ne_iterator_ref_const_75a25(
-                &raw const begin_2,
-                &raw const end_2,
-            ) {
-                let info = PersistentMap_Node_ptr_FieldInfo_iterator::compiler_op_deref_const_91d5d(&raw const begin_2);
-                if (*compiler_PersistentMap_7e2e3::<*mut Node, CsaLoadElimination_FieldInfo>::Get_Node_ptr_ref(
-                    &raw const current_map,
-                    &raw const info.first,
-                ))
-                .op_ne(info.second)
-                {
-                    compiler_PersistentMap_7e2e3::<*mut Node, CsaLoadElimination_FieldInfo>::Set_Node_ptr_FieldInfo(
-                        &raw mut to_map_copy,
-                        info.first,
-                        empty_info,
-                    );
+            while <PersistentMap_iterator<*mut Node, CsaLoadElimination_FieldInfo>>::compiler_op_ne_iterator_ref_const_75a25(&raw const begin_2, &raw const end_2) {
+                let info = <PersistentMap_iterator<*mut Node, CsaLoadElimination_FieldInfo>>::compiler_op_deref_const_91d5d(&raw const begin_2);
+                if (*compiler_PersistentMap_7e2e3::<*mut Node, CsaLoadElimination_FieldInfo>::Get_Node_ptr_ref(&raw const current_map, &raw const info.first)).op_ne(info.second) {
+                    compiler_PersistentMap_7e2e3::<*mut Node, CsaLoadElimination_FieldInfo>::Set_Node_ptr_FieldInfo(&raw mut to_map_copy, info.first, empty_info);
                 }
-                PersistentMap_Node_ptr_FieldInfo_iterator::compiler_op_inc_2147d(&raw mut begin_2);
+                <PersistentMap_iterator<*mut Node, CsaLoadElimination_FieldInfo>>::compiler_op_inc_2147d(&raw mut begin_2);
             }
             PersistentMap_Node_ptr_aaa8::Set_Node_ptr_PersistentMap_Node_ptr_FieldInfo(to, key, to_map_copy);
             PersistentMap_Node_ptr_aaa8_iterator::compiler_op_inc_4c929(&raw mut begin_1);
@@ -442,21 +418,12 @@ impl CsaLoadElimination_HalfState {
                     range_1,
                 );
             let end_1 = compiler_PersistentMap_7e2e3::<*mut Node, CsaLoadElimination_FieldInfo>::end(range_1);
-            while PersistentMap_Node_ptr_FieldInfo_iterator::compiler_op_ne_iterator_ref_const_75a25(
-                &raw const begin_1,
-                &raw const end_1,
-            ) {
-                let info = PersistentMap_Node_ptr_FieldInfo_iterator::compiler_op_deref_const_91d5d(&raw const begin_1);
-                if info.second.representation != machine_representation::kNone
-                    && ElementSizeInBytes(info.second.representation) > offset.wrapping_sub(i) as i32
-                {
-                    compiler_PersistentMap_7e2e3::<*mut Node, CsaLoadElimination_FieldInfo>::Set_Node_ptr_FieldInfo(
-                        &raw mut map_copy,
-                        info.first,
-                        CsaLoadElimination_FieldInfo::new(),
-                    );
+            while <PersistentMap_iterator<*mut Node, CsaLoadElimination_FieldInfo>>::compiler_op_ne_iterator_ref_const_75a25(&raw const begin_1, &raw const end_1) {
+                let info = <PersistentMap_iterator<*mut Node, CsaLoadElimination_FieldInfo>>::compiler_op_deref_const_91d5d(&raw const begin_1);
+                if info.second.representation != machine_representation::kNone && ElementSizeInBytes(info.second.representation) > offset.wrapping_sub(i) as i32 {
+                    compiler_PersistentMap_7e2e3::<*mut Node, CsaLoadElimination_FieldInfo>::Set_Node_ptr_FieldInfo(&raw mut map_copy, info.first, CsaLoadElimination_FieldInfo::new());
                 }
-                PersistentMap_Node_ptr_FieldInfo_iterator::compiler_op_inc_2147d(&raw mut begin_1);
+                <PersistentMap_iterator<*mut Node, CsaLoadElimination_FieldInfo>>::compiler_op_inc_2147d(&raw mut begin_1);
             }
             PersistentMap_u32_289a::Set_u32(infos, i, map_copy);
             i = i.wrapping_add(1);
@@ -509,27 +476,13 @@ impl CsaLoadElimination_HalfState {
             let end_2 = compiler_PersistentMap_7e2e3::<*mut Node, CsaLoadElimination_FieldInfo>::end(
                 &raw const outer_entry.second,
             );
-            while PersistentMap_Node_ptr_FieldInfo_iterator::compiler_op_ne_iterator_ref_const_75a25(
-                &raw const begin_2,
-                &raw const end_2,
-            ) {
-                let inner_entry =
-                    PersistentMap_Node_ptr_FieldInfo_iterator::compiler_op_deref_const_91d5d(&raw const begin_2);
+            while <PersistentMap_iterator<*mut Node, CsaLoadElimination_FieldInfo>>::compiler_op_ne_iterator_ref_const_75a25(&raw const begin_2, &raw const end_2) {
+                let inner_entry = <PersistentMap_iterator<*mut Node, CsaLoadElimination_FieldInfo>>::compiler_op_deref_const_91d5d(&raw const begin_2);
                 let object = inner_entry.first;
                 let offset = outer_entry.first;
                 let info = inner_entry.second;
-                PrintF(
-                    c"    #%d:%s+(%d) -> #%d:%s [repr=%s]\n".as_ptr(),
-                    rt::va!(
-                        Node::id(object),
-                        Operator::mnemonic(Node::op(object)),
-                        offset,
-                        Node::id(info.value),
-                        Operator::mnemonic(Node::op(info.value)),
-                        MachineReprToString(info.representation)
-                    ),
-                );
-                PersistentMap_Node_ptr_FieldInfo_iterator::compiler_op_inc_2147d(&raw mut begin_2);
+                PrintF(c"    #%d:%s+(%d) -> #%d:%s [repr=%s]\n".as_ptr(), rt::va!(Node::id(object), Operator::mnemonic(Node::op(object)), offset, Node::id(info.value), Operator::mnemonic(Node::op(info.value)), MachineReprToString(info.representation)));
+                <PersistentMap_iterator<*mut Node, CsaLoadElimination_FieldInfo>>::compiler_op_inc_2147d(&raw mut begin_2);
             }
             PersistentMap_u32_289a_iterator::compiler_op_inc_4c929(&raw mut begin_1);
         }
@@ -550,28 +503,13 @@ impl CsaLoadElimination_HalfState {
             let end_2 = compiler_PersistentMap_7e2e3::<*mut Node, CsaLoadElimination_FieldInfo>::end(
                 &raw const outer_entry.second,
             );
-            while PersistentMap_Node_ptr_FieldInfo_iterator::compiler_op_ne_iterator_ref_const_75a25(
-                &raw const begin_2,
-                &raw const end_2,
-            ) {
-                let inner_entry =
-                    PersistentMap_Node_ptr_FieldInfo_iterator::compiler_op_deref_const_91d5d(&raw const begin_2);
+            while <PersistentMap_iterator<*mut Node, CsaLoadElimination_FieldInfo>>::compiler_op_ne_iterator_ref_const_75a25(&raw const begin_2, &raw const end_2) {
+                let inner_entry = <PersistentMap_iterator<*mut Node, CsaLoadElimination_FieldInfo>>::compiler_op_deref_const_91d5d(&raw const begin_2);
                 let object = outer_entry.first;
                 let offset = inner_entry.first;
                 let info = inner_entry.second;
-                PrintF(
-                    c"    #%d:%s+#%d:%s -> #%d:%s [repr=%s]\n".as_ptr(),
-                    rt::va!(
-                        Node::id(object),
-                        Operator::mnemonic(Node::op(object)),
-                        Node::id(offset),
-                        Operator::mnemonic(Node::op(offset)),
-                        Node::id(info.value),
-                        Operator::mnemonic(Node::op(info.value)),
-                        MachineReprToString(info.representation)
-                    ),
-                );
-                PersistentMap_Node_ptr_FieldInfo_iterator::compiler_op_inc_2147d(&raw mut begin_2);
+                PrintF(c"    #%d:%s+#%d:%s -> #%d:%s [repr=%s]\n".as_ptr(), rt::va!(Node::id(object), Operator::mnemonic(Node::op(object)), Node::id(offset), Operator::mnemonic(Node::op(offset)), Node::id(info.value), Operator::mnemonic(Node::op(info.value)), MachineReprToString(info.representation)));
+                <PersistentMap_iterator<*mut Node, CsaLoadElimination_FieldInfo>>::compiler_op_inc_2147d(&raw mut begin_2);
             }
             PersistentMap_Node_ptr_aaa8_iterator::compiler_op_inc_4c929(&raw mut begin_1);
         }

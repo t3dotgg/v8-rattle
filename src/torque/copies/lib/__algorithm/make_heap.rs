@@ -9,12 +9,16 @@
 // From third_party/libc++/src/include/__algorithm/make_heap.h
 
 use crate::lib::__algorithm::comp::__Cr___less_9257e;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::torque::copies::lib::__algorithm::sift_down::{__sift_down_9c0a, __sift_down_c1be};
 use crate::src::torque::types::ObjectSlotKind;
 
 #[inline]
-pub unsafe fn __make_heap_b9ed(__first: *mut string, __last: *mut string, __comp: *mut __Cr___less_9257e) {
+pub unsafe fn __make_heap_b9ed(
+    __first: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
+    __comp: *mut __Cr___less_9257e,
+) {
     let comp_ref = __comp;
     let n: isize = rt::ptr_diff(__last, __first);
     let assume_both_children = false;

@@ -9,25 +9,24 @@
 //
 // From third_party/libc++/src/include/tuple
 
-use crate::lib::__type_traits::type_list::__Cr___type_list_d4451;
+use crate::lib::__type_traits::type_list::__type_list_usize_string;
 use crate::lib::__utility::integer_sequence::__integer_sequence_usize_0_1;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{
-    __Cr___tuple_leaf_ee905, __forward_args, __swallow, get_tuple_usize_ref___ignore_type_ref_ref,
-    tuple_usize_ref___ignore_type_ref, tuple_usize_ref_string_ref, tuple_usize_string,
+    __Cr___tuple_leaf_1_string_ref_0_ff3f8, __Cr___tuple_leaf_ee905, __forward_args, __swallow,
+    __tuple_leaf_1_string_0, get_tuple_usize_ref___ignore_type_ref_ref, tuple_usize_ref___ignore_type_ref,
+    tuple_usize_ref_string_ref, tuple_usize_string,
 };
 
-impl rt::Destroy for __Cr___tuple_leaf_ee905<1, string> {
+impl rt::Destroy for __tuple_leaf_1_string_0 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr___tuple_leaf_ee905<1, string>) {
-        __Cr___tuple_leaf_ee905::<1, string>::__Cr_dtor_def0b(this)
-    }
+    unsafe fn destroy(this: *mut __tuple_leaf_1_string_0) { __tuple_leaf_1_string_0::__Cr_dtor_def0b(this) }
 }
 
-impl __Cr___tuple_leaf_ee905<1, string> {
+impl __tuple_leaf_1_string_0 {
     #[inline]
-    pub unsafe fn __Cr_ctor_string_ref_0_string_ref_373_7b27b(this: *mut Self, __t: *mut string) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).__value_, __t);
+    pub unsafe fn __Cr_ctor_string_ref_0_string_ref_373_7b27b(this: *mut Self, __t: *mut basic_string<i8>) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).__value_, __t);
     }
 }
 
@@ -35,14 +34,14 @@ impl __Cr___tuple_leaf_ee905<1, string> {
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_32e9 {
     pub base___tuple_leaf_0_usize_ref_0: __Cr___tuple_leaf_ee905<0, *mut usize>,
-    pub base___tuple_leaf_1_string_ref_0: __Cr___tuple_leaf_ee905<1, *mut string>,
+    pub base___tuple_leaf_1_string_ref_0: __Cr___tuple_leaf_1_string_ref_0_ff3f8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_8d0e {
     pub base___tuple_leaf_0_usize_0: __Cr___tuple_leaf_ee905<0, usize>,
-    pub base___tuple_leaf_1_string_0: __Cr___tuple_leaf_ee905<1, string>,
+    pub base___tuple_leaf_1_string_0: __tuple_leaf_1_string_0,
 }
 
 impl rt::Destroy for __tuple_impl_8d0e {
@@ -53,14 +52,19 @@ impl rt::Destroy for __tuple_impl_8d0e {
 impl __tuple_impl_8d0e {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        __Cr___tuple_leaf_ee905::<1, string>::__Cr_dtor_def0b(&raw mut (*this).base___tuple_leaf_1_string_0);
+        __tuple_leaf_1_string_0::__Cr_dtor_def0b(&raw mut (*this).base___tuple_leaf_1_string_0);
     }
 
     #[inline]
-    pub unsafe fn ctor_usize_ref_string_ref(this: *mut Self, p1: __forward_args, __args: usize, __args_3: *mut string) {
+    pub unsafe fn ctor_usize_ref_string_ref(
+        this: *mut Self,
+        p1: __forward_args,
+        __args: usize,
+        __args_3: *mut basic_string<i8>,
+    ) {
         *(this as *mut __Cr___tuple_leaf_ee905<0, usize>) =
             __Cr___tuple_leaf_ee905::<0, usize>::__Cr_new_T_373_ff57d(__args);
-        __Cr___tuple_leaf_ee905::<1, string>::__Cr_ctor_string_ref_0_string_ref_373_7b27b(
+        __tuple_leaf_1_string_0::__Cr_ctor_string_ref_0_string_ref_373_7b27b(
             &raw mut (*this).base___tuple_leaf_1_string_0,
             __args_3,
         );
@@ -69,7 +73,7 @@ impl __tuple_impl_8d0e {
     #[inline]
     pub unsafe fn __Cr_ctor___tuple_impl_8d0e_ref_e4f64(this: *mut Self, p1: *const Self) {
         *(this as *mut __Cr___tuple_leaf_ee905<0, usize>) = (*p1).base___tuple_leaf_0_usize_0;
-        __Cr___tuple_leaf_ee905::<1, string>::__Cr_ctor_T_45b8f(
+        __tuple_leaf_1_string_0::__Cr_ctor_T_45b8f(
             &raw mut (*this).base___tuple_leaf_1_string_0,
             &raw const (*p1).base___tuple_leaf_1_string_0,
         );
@@ -78,7 +82,7 @@ impl __tuple_impl_8d0e {
     #[inline]
     pub unsafe fn __Cr_ctor___tuple_impl_8d0e_ref_6987a(this: *mut Self, p1: *mut Self) {
         *(this as *mut __Cr___tuple_leaf_ee905<0, usize>) = (*p1).base___tuple_leaf_0_usize_0;
-        __Cr___tuple_leaf_ee905::<1, string>::__Cr_ctor_T_98abb(
+        __tuple_leaf_1_string_0::__Cr_ctor_T_98abb(
             &raw mut (*this).base___tuple_leaf_1_string_0,
             &raw mut (*p1).base___tuple_leaf_1_string_0,
         );
@@ -87,10 +91,14 @@ impl __tuple_impl_8d0e {
 
 impl __tuple_impl_32e9 {
     #[inline]
-    pub unsafe fn new_usize_ref_string_ref(p1: __forward_args, __args: *mut usize, __args_3: *mut string) -> Self {
+    pub unsafe fn new_usize_ref_string_ref(
+        p1: __forward_args,
+        __args: *mut usize,
+        __args_3: *mut basic_string<i8>,
+    ) -> Self {
         Self {
             base___tuple_leaf_0_usize_ref_0: __Cr___tuple_leaf_ee905::<0, *mut usize>::__Cr_new_T_373_ff57d(__args),
-            base___tuple_leaf_1_string_ref_0: __Cr___tuple_leaf_ee905::<1, *mut string>::__Cr_new_T_373_ff57d(__args_3),
+            base___tuple_leaf_1_string_ref_0: __Cr___tuple_leaf_1_string_ref_0_ff3f8::__Cr_new_T_373_ff57d(__args_3),
         }
     }
 }
@@ -114,7 +122,7 @@ pub unsafe fn __memberwise_copy_assign_4db8(
 pub unsafe fn __memberwise_forward_assign_45e2(
     __dest: *mut tuple_usize_ref___ignore_type_ref,
     __source: *mut tuple_usize_string,
-    p3: __Cr___type_list_d4451<usize, string>,
+    p3: __type_list_usize_string,
     p4: __integer_sequence_usize_0_1,
 ) {
     __swallow(
@@ -130,7 +138,7 @@ pub unsafe fn __memberwise_forward_assign_45e2(
 pub unsafe fn __memberwise_forward_assign_012c(
     __dest: *mut tuple_usize_ref_string_ref,
     __source: *mut tuple_usize_string,
-    p3: __Cr___type_list_d4451<usize, string>,
+    p3: __type_list_usize_string,
     p4: __integer_sequence_usize_0_1,
 ) {
     __swallow(
@@ -139,7 +147,10 @@ pub unsafe fn __memberwise_forward_assign_012c(
             0
         },
         &mut {
-            string::__Cr_op_assign_string_ref_7549b(get_1_usize_ref_string_ref(__dest), get_1_usize_string(__source));
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+                get_1_usize_ref_string_ref(__dest),
+                get_1_usize_string(__source),
+            );
             0
         },
     );
@@ -155,7 +166,7 @@ impl tuple_usize_string {
     pub unsafe fn __Cr_dtor_d3199(this: *mut Self) { __tuple_impl_8d0e::dtor(&raw mut (*this).__base_); }
 
     #[inline]
-    pub unsafe fn ctor_usize_ref_string_ref_0(this: *mut Self, __u: usize, __u_2: *mut string) {
+    pub unsafe fn ctor_usize_ref_string_ref_0(this: *mut Self, __u: usize, __u_2: *mut basic_string<i8>) {
         __tuple_impl_8d0e::ctor_usize_ref_string_ref(
             &raw mut (*this).__base_,
             __forward_args { _empty: 0 },
@@ -179,7 +190,7 @@ impl tuple_usize_string {
 impl tuple_usize_ref_string_ref {
     /// tuple(const T&...) constructors (including allocator_arg_t variants)
     #[inline]
-    pub unsafe fn new__And_0_usize_ref_string_ref_596(__t: *mut usize, __t_2: *mut string) -> Self {
+    pub unsafe fn new__And_0_usize_ref_string_ref_596(__t: *mut usize, __t_2: *mut basic_string<i8>) -> Self {
         Self {
             __base_: __tuple_impl_32e9::new_usize_ref_string_ref(__forward_args { _empty: 0 }, __t, __t_2),
             _of: std::marker::PhantomData,
@@ -194,7 +205,7 @@ impl tuple_usize_ref_string_ref {
         __memberwise_forward_assign_012c(
             this,
             __tuple,
-            rt::zeroed!(__Cr___type_list_d4451<usize, string>),
+            rt::zeroed!(__type_list_usize_string),
             rt::zeroed!(__integer_sequence_usize_0_1),
         );
         this
@@ -216,7 +227,7 @@ impl tuple_usize_ref___ignore_type_ref {
         __memberwise_forward_assign_45e2(
             this,
             __tuple,
-            rt::zeroed!(__Cr___type_list_d4451<usize, string>),
+            rt::zeroed!(__type_list_usize_string),
             rt::zeroed!(__integer_sequence_usize_0_1),
         );
         this
@@ -236,13 +247,13 @@ pub unsafe fn get_0_usize_string(__t: *mut tuple_usize_string) -> *mut usize {
 }
 
 #[inline]
-pub unsafe fn get_1_usize_ref_string_ref(__t: *mut tuple_usize_ref_string_ref) -> *mut string {
-    __Cr___tuple_leaf_ee905::<1, *mut string>::__Cr_get_6bd9f(&raw mut (*__t).__base_.base___tuple_leaf_1_string_ref_0)
+pub unsafe fn get_1_usize_ref_string_ref(__t: *mut tuple_usize_ref_string_ref) -> *mut basic_string<i8> {
+    __Cr___tuple_leaf_1_string_ref_0_ff3f8::__Cr_get_6bd9f(&raw mut (*__t).__base_.base___tuple_leaf_1_string_ref_0)
 }
 
 #[inline]
-pub unsafe fn get_1_usize_string(__t: *mut tuple_usize_string) -> *mut string {
-    __Cr___tuple_leaf_ee905::<1, string>::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_1_string_0)
+pub unsafe fn get_1_usize_string(__t: *mut tuple_usize_string) -> *mut basic_string<i8> {
+    __tuple_leaf_1_string_0::__Cr_get_de6a9(&raw mut (*__t).__base_.base___tuple_leaf_1_string_0)
 }
 
 #[inline]
@@ -258,11 +269,11 @@ pub unsafe fn get_0_usize_string_1102(__t: *mut tuple_usize_string) -> *mut usiz
 // tie
 
 #[inline]
-pub unsafe fn tie_usize_string(__t: *mut usize, __t_2: *mut string) -> tuple_usize_ref_string_ref {
+pub unsafe fn tie_usize_string(__t: *mut usize, __t_2: *mut basic_string<i8>) -> tuple_usize_ref_string_ref {
     tuple_usize_ref_string_ref::new__And_0_usize_ref_string_ref_596(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn make_tuple_usize_ref_string_ref(ret: *mut tuple_usize_string, __t: usize, __t_2: *mut string) {
+pub unsafe fn make_tuple_usize_ref_string_ref(ret: *mut tuple_usize_string, __t: usize, __t_2: *mut basic_string<i8>) {
     tuple_usize_string::ctor_usize_ref_string_ref_0(ret, __t, __t_2);
 }

@@ -21,8 +21,8 @@ use crate::include::v8_script::{
     script_compiler_in_memory_cache_result, script_type,
 };
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_ForceState_0};
-use crate::lib::__atomic::support::__cxx_atomic_impl_ForceState;
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_u32};
+use crate::lib::__atomic::support::__cxx_atomic_impl;
 use crate::lib::__atomic::support::c11::__Cr___cxx_atomic_base_impl_4cd1b;
 use crate::lib::__functional::function::__Cr_function_fn_667c0;
 use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_5f9c1, reverse_iterator};
@@ -36,7 +36,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{
     __Cr___optional_move_base_function_fn_0_1039c, __Cr_optional_15d95, __Cr_optional_695cf,
-    __optional_move_base_TimedHistogramScope_0, optional_Tagged_Code, optional_Tagged_DebugInfo,
+    __optional_move_base_TimedHistogramScope_0,
 };
 use crate::lib::__utility::exchange::__Cr_exchange_T_mutrtcvoid_ref_42_f4029;
 use crate::lib::__utility::pair::pair_MaybeDirectHandle_String__bool;
@@ -45,7 +45,7 @@ use crate::lib::__vector::vector::{
     vector_Handle_BytecodeArray, vector_Handle_ScopeInfo, vector_Handle_SharedFunctionInfo,
     vector_NewCompiledDataForCachedSfi,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_map::{
     __Cr_op_eq_T_T_95895, unordered_map_i32_Handle_ScopeInfo, unordered_map_i32_Tagged_ScopeInfo,
 };
@@ -149,8 +149,8 @@ use crate::src::objects::debug_objects::{CoverageInfo, DebugInfo};
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::{FeedbackMetadata, FeedbackVector};
 use crate::src::objects::fixed_array::{
-    ArrayList, FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_WeakFixedArray_MaybeObject,
-    TaggedArrayBase_bb52, TrustedFixedArray, WeakArrayList, WeakFixedArray, kDefaultMode,
+    ArrayList, FixedArray, TaggedArrayBase, TaggedArrayBase_bb52, TrustedFixedArray, WeakArrayList, WeakFixedArray,
+    kDefaultMode,
 };
 use crate::src::objects::fixed_array_base::{FixedArrayBase, TrustedFixedArrayBase};
 use crate::src::objects::function_syntax_kind::function_syntax_kind;
@@ -184,7 +184,7 @@ use crate::src::objects::tagged::{
     internal_Tagged_351e1, internal_Tagged_c3d49,
 };
 use crate::src::objects::tagged_impl::{Print_1_usize, ShortPrint__IO_FILE_ptr, TaggedImpl};
-use crate::src::objects::union::{Union_ScopeInfo_5fcd, internal_Union_e13b5};
+use crate::src::objects::union::{MaybeObject, Union_ScopeInfo_5fcd, internal_Union_e13b5};
 use crate::src::parsing::parse_info::{
     ParseInfo, ReusableUnoptimizedCompileState, UnoptimizedCompileFlags, UnoptimizedCompileState,
 };
@@ -677,7 +677,7 @@ impl Compiler {
                     SourceLocation::CurrentIfDebug(),
                 )
             } else {
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+                <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                     ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string(),
                 )
             },
@@ -705,21 +705,21 @@ impl Compiler {
         if !(*v8_flags.p()).log_function_events.to_bool() {
             return;
         }
-        rt::local!(name, string);
-        string::ctor(name);
+        rt::local!(name, basic_string<i8>);
+        <basic_string<i8>>::ctor(name);
         let _name = rt::guard(name);
         match kind {
             code_kind::INTERPRETED_FUNCTION => {
-                string::op_assign_i8_ptr(name, c"interpreter".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(name, c"interpreter".as_ptr());
             }
             code_kind::BASELINE => {
-                string::op_assign_i8_ptr(name, c"baseline".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(name, c"baseline".as_ptr());
             }
             code_kind::MAGLEV => {
-                string::op_assign_i8_ptr(name, c"maglev".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(name, c"maglev".as_ptr());
             }
             code_kind::TURBOFAN_JS => {
-                string::op_assign_i8_ptr(name, c"turbofan".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(name, c"turbofan".as_ptr());
             }
             _ => {
                 rt::fatal!(V8_Fatal, c"unreachable code");
@@ -727,7 +727,7 @@ impl Compiler {
         }
         match code_type {
             log_event_listener_code_tag::kEval => {
-                string::op_add_assign_i8_ptr(name, c"-eval".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(name, c"-eval".as_ptr());
             }
             log_event_listener_code_tag::kScript | log_event_listener_code_tag::kFunction => {}
             _ => {
@@ -742,7 +742,7 @@ impl Compiler {
         if (*v8_flags.p()).log.to_bool() {
             V8FileLogger::FunctionEvent(
                 Isolate::v8_file_logger(isolate),
-                string::__Cr_c_str_const_e0295(name),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(name),
                 Script::id(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 time_taken_ms,
                 SharedFunctionInfo::StartPosition(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -940,7 +940,7 @@ impl OptimizedCompilationJob {
                     it as *mut RelocIteratorBase<RelocInfo>,
                 ));
                 if Code::IsWeakObjectInOptimizedCode_Tagged_HeapObject(target_object) {
-                    let mut map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+                    let mut map = <internal_Tagged_c3d49<Map>>::new();
                     if TryCast_Map_HeapObject_Tagged(target_object, &raw mut map) {
                         // Every weak map embedded in optimized code was canonicalized into
                         // `canonical_handles` during compilation. Reuse its existing canonical
@@ -998,19 +998,18 @@ pub unsafe fn GetNextTraceId() -> usize {
 /// the TurbofanCompilationJob `this` pointer, which hopefully will
 /// make the ids unique enough even when the job memory is reused
 /// for future jobs.
-pub static GetNextTraceId_next_trace_id: rt::Global<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>> =
-    rt::Global::new(__Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>> {
-        base: __Cr___atomic_base_b8bb1::<u32> {
-            base: __atomic_base_ForceState_0 {
-                __a_: __cxx_atomic_impl_ForceState {
-                    base: __Cr___cxx_atomic_base_impl_4cd1b::<u32> { __a_value: 4200006096 },
-                    _of: std::marker::PhantomData,
-                },
+pub static GetNextTraceId_next_trace_id: rt::Global<atomic_u32> = rt::Global::new(atomic_u32 {
+    base: __Cr___atomic_base_b8bb1::<u32> {
+        base: __Cr___atomic_base_65f19::<u32, __Cr___cxx_atomic_base_impl_4cd1b<u32>> {
+            __a_: __cxx_atomic_impl::<u32, __Cr___cxx_atomic_base_impl_4cd1b<u32>> {
+                base: __Cr___cxx_atomic_base_impl_4cd1b::<u32> { __a_value: 4200006096 },
                 _of: std::marker::PhantomData,
             },
+            _of: std::marker::PhantomData,
         },
-        _of: std::marker::PhantomData,
-    });
+    },
+    _of: std::marker::PhantomData,
+});
 
 impl TurbofanCompilationJob {
     pub unsafe fn ctor(
@@ -1295,7 +1294,7 @@ impl Compiler {
                     SourceLocation::CurrentIfDebug(),
                 )
             } else {
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+                <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                     ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string(),
                 )
             },
@@ -1801,7 +1800,7 @@ impl OptimizedOSRCodeCache {
             return MaybeHandle::<Code>::new();
         }
         let shared = JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-        let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+        let mut code = <internal_Tagged_c3d49<Code>>::new();
         let feedback_vector =
             JSFunction::feedback_vector(function.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         let bytecode = Handle::<BytecodeArray>::internal_new_T_Isolate_ptr_8d6f3(
@@ -1824,7 +1823,7 @@ impl OptimizedOSRCodeCache {
             BytecodeArrayIterator::GetSlotOperand(it, 2),
         );
         if maybe_code.base.base.base.base.base.__Cr_has_value_const_bef97() {
-            code = *optional_Tagged_Code::__Cr_value_f7c19(&raw mut maybe_code);
+            code = *__Cr_optional_15d95::<internal_Tagged_c3d49<Code>>::__Cr_value_f7c19(&raw mut maybe_code);
         }
         if code.base.is_null() || Code::kind(code.op_arrow()) < code_kind {
             return MaybeHandle::<Code>::new();
@@ -1836,9 +1835,9 @@ impl OptimizedOSRCodeCache {
     #[inline]
     pub unsafe fn Insert(
         isolate: *mut Isolate,
-        function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+        function: internal_Tagged_c3d49<JSFunction>,
         osr_offset: BytecodeOffset,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
         is_function_context_specializing: bool,
     ) {
         rt::check!(IsOSR(osr_offset), V8_Fatal, c"IsOSR(osr_offset)");
@@ -2501,9 +2500,9 @@ pub unsafe fn FinalizeUnoptimizedCompilation(
         }
         if (*flags).is_toplevel() {
             let mut heap_object = Tagged_HeapObject::new();
-            if !TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+            if !<TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                 Script::infos(script.internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                    as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 SharedFunctionInfo::function_literal_id(
                     shared_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     kRelaxedLoad,
@@ -2579,9 +2578,9 @@ pub unsafe fn StressLazy(isolate: *mut Isolate, script: Handle<Script>) {
     ));
     for i in 0..infos_len {
         let _loop_scope = rt::scoped(HandleScope::new(isolate));
-        let maybe_obj = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+        let maybe_obj = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
             infos.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             i,
         );
         let mut obj = Tagged_HeapObject::new();
@@ -2956,7 +2955,7 @@ impl BackgroundCompileTask {
 
 pub unsafe fn SetScriptFieldsFromDetails(
     isolate: *mut Isolate,
-    script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
+    script: internal_Tagged_c3d49<Script>,
     script_details: *const ScriptDetails,
     no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
 ) {
@@ -3287,10 +3286,7 @@ impl ConstantPoolPointerForwarder {
     }
 
     #[inline]
-    pub unsafe fn AddBytecodeArray(
-        this: *mut Self,
-        bytecode_array: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn AddBytecodeArray(this: *mut Self, bytecode_array: internal_Tagged_c3d49<BytecodeArray>) {
         rt::check!(
             IsBytecodeArray_Tagged_HeapObject(bytecode_array.base),
             V8_Fatal,
@@ -3315,7 +3311,7 @@ impl ConstantPoolPointerForwarder {
     /// (recorded for eval).
     #[inline]
     pub unsafe fn RecordScopeInfos(this: *mut Self, info: Tagged_HeapObject) {
-        let mut scope_info: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>;
+        let mut scope_info: internal_Tagged_c3d49<ScopeInfo>;
         if Is_SharedFunctionInfo_HeapObject(info) {
             // We can get an empty scope info here for a function that is racily
             // getting compiled, which is ok because we will revisit it during
@@ -3400,10 +3396,7 @@ impl ConstantPoolPointerForwarder {
     /// This should only directly be used for SFIs that already existed on the
     /// script. Their outer scope info will already be correct.
     #[inline]
-    pub unsafe fn InstallOwnScopeInfo(
-        this: *mut Self,
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn InstallOwnScopeInfo(this: *mut Self, sfi: internal_Tagged_c3d49<SharedFunctionInfo>) -> bool {
         let it = unordered_map_i32_Handle_ScopeInfo::__Cr_find_i32_ref_d55e1(
             &raw mut (*this).scope_infos_to_update_,
             &SharedFunctionInfo::UniqueIdInScript(sfi.op_arrow()),
@@ -3428,19 +3421,18 @@ impl ConstantPoolPointerForwarder {
     /// This has to be used for all newly created SFIs since their outer scope info
     /// also may need to be reattached.
     #[inline]
-    pub unsafe fn UpdateScopeInfo(this: *mut Self, sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>) {
+    pub unsafe fn UpdateScopeInfo(this: *mut Self, sfi: internal_Tagged_c3d49<SharedFunctionInfo>) {
         if Self::InstallOwnScopeInfo(this, sfi) {
             return;
         }
         if !SharedFunctionInfo::HasOuterScopeInfo(sfi.op_arrow()) {
             return;
         }
-        let mut parent: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject> =
-            if SharedFunctionInfo::HasScopeInfo(sfi.op_arrow()) {
-                SharedFunctionInfo::scope_info(sfi.op_arrow())
-            } else {
-                internal_Tagged_c3d49::<ScopeInfo, Tagged_HeapObject>::new()
-            };
+        let mut parent: internal_Tagged_c3d49<ScopeInfo> = if SharedFunctionInfo::HasScopeInfo(sfi.op_arrow()) {
+            SharedFunctionInfo::scope_info(sfi.op_arrow())
+        } else {
+            <internal_Tagged_c3d49<ScopeInfo>>::new()
+        };
         let mut outer_info = SharedFunctionInfo::GetOuterScopeInfo(sfi.op_arrow());
         let mut it = unordered_map_i32_Handle_ScopeInfo::__Cr_find_i32_ref_d55e1(
             &raw mut (*this).scope_infos_to_update_,
@@ -3467,7 +3459,7 @@ impl ConstantPoolPointerForwarder {
         if parent.base.is_null() {
             SharedFunctionInfo::set_raw_outer_scope_info_or_feedback_metadata(
                 sfi.op_arrow(),
-                internal_Tagged_351e1::<Union_ScopeInfo_5fcd, Tagged_HeapObject>::internal_new_T_674_418ab::<ScopeInfo>(
+                <internal_Tagged_351e1<Union_ScopeInfo_5fcd>>::internal_new_T_674_418ab::<ScopeInfo>(
                     (*it.op_arrow()).second.internal_op_deref_const_a21ff(),
                 ),
                 UPDATE_WRITE_BARRIER,
@@ -3482,10 +3474,7 @@ impl ConstantPoolPointerForwarder {
     }
 
     #[inline]
-    pub unsafe fn UpdateStandaloneScopeInfo(
-        this: *mut Self,
-        scope_info: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn UpdateStandaloneScopeInfo(this: *mut Self, scope_info: internal_Tagged_c3d49<ScopeInfo>) {
         if !ScopeInfo::HasOuterScopeInfo(scope_info.op_arrow()) {
             return;
         }
@@ -3523,8 +3512,8 @@ impl ConstantPoolPointerForwarder {
     #[inline]
     pub unsafe fn VerifyScopeInfo(
         this: *mut Self,
-        scope_info: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
-        replacement: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
+        scope_info: internal_Tagged_c3d49<ScopeInfo>,
+        replacement: internal_Tagged_c3d49<ScopeInfo>,
     ) {
         if ScopeInfo::scope_type(replacement.op_arrow()) == SCRIPT_SCOPE
             || ScopeInfo::scope_type(replacement.op_arrow()) == MODULE_SCOPE
@@ -3560,11 +3549,11 @@ impl ConstantPoolPointerForwarder {
     #[inline]
     pub unsafe fn IterateConstantPoolEntry_FixedArray(
         this: *mut Self,
-        constant_pool: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        constant_pool: internal_Tagged_c3d49<FixedArray>,
         i: u32,
     ) {
-        let obj = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            constant_pool.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let obj = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            constant_pool.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             i,
         );
         if IsSmi_Tagged_Object(obj) {
@@ -3618,7 +3607,7 @@ impl ConstantPoolPointerForwarder {
     #[inline]
     pub unsafe fn IterateConstantPoolEntry_TrustedFixedArray(
         this: *mut Self,
-        constant_pool: internal_Tagged_c3d49<TrustedFixedArray, Tagged_HeapObject>,
+        constant_pool: internal_Tagged_c3d49<TrustedFixedArray>,
         i: u32,
     ) {
         let obj = TaggedArrayBase_bb52::internal_get_u32_const_83419(
@@ -3676,7 +3665,7 @@ impl ConstantPoolPointerForwarder {
     #[inline]
     pub unsafe fn VisitObjectBoilerplateDescription(
         this: *mut Self,
-        boilerplate: internal_Tagged_c3d49<ObjectBoilerplateDescription, Tagged_HeapObject>,
+        boilerplate: internal_Tagged_c3d49<ObjectBoilerplateDescription>,
     ) {
         let mut idx: i32 = 0;
         while idx < ObjectBoilerplateDescription::boilerplate_properties_count(boilerplate.op_arrow()) {
@@ -3686,12 +3675,12 @@ impl ConstantPoolPointerForwarder {
                 if IsUninitializedHole(maybe_sfi) {
                     break 'next;
                 }
-                let mut new_sfi = internal_Tagged_c3d49::<SharedFunctionInfo, Tagged_HeapObject>::new();
+                let mut new_sfi = <internal_Tagged_c3d49<SharedFunctionInfo>>::new();
                 if TryCast_SharedFunctionInfo_Object_Tagged(maybe_sfi, &raw mut new_sfi) {
                     // The same SFI on the old script by function_literal_id
-                    let maybe_old_sfi = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                    let maybe_old_sfi = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                         Script::infos((*this).old_script_.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                            .op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                            .op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                         SharedFunctionInfo::function_literal_id(new_sfi.op_arrow(), kRelaxedLoad) as u32,
                     );
                     if maybe_old_sfi.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
@@ -3706,18 +3695,18 @@ impl ConstantPoolPointerForwarder {
     #[inline]
     pub unsafe fn VisitSharedFunctionInfo_FixedArray(
         this: *mut Self,
-        constant_pool: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        constant_pool: internal_Tagged_c3d49<FixedArray>,
         i: u32,
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo>,
     ) {
-        let maybe_old_sfi = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+        let maybe_old_sfi = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
             Script::infos((*this).old_script_.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             SharedFunctionInfo::function_literal_id(sfi.op_arrow(), kRelaxedLoad) as u32,
         );
         if maybe_old_sfi.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                constant_pool.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                constant_pool.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
@@ -3737,13 +3726,13 @@ impl ConstantPoolPointerForwarder {
     #[inline]
     pub unsafe fn VisitSharedFunctionInfo_TrustedFixedArray(
         this: *mut Self,
-        constant_pool: internal_Tagged_c3d49<TrustedFixedArray, Tagged_HeapObject>,
+        constant_pool: internal_Tagged_c3d49<TrustedFixedArray>,
         i: u32,
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo>,
     ) {
-        let maybe_old_sfi = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+        let maybe_old_sfi = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
             Script::infos((*this).old_script_.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             SharedFunctionInfo::function_literal_id(sfi.op_arrow(), kRelaxedLoad) as u32,
         );
         if maybe_old_sfi.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
@@ -3768,9 +3757,9 @@ impl ConstantPoolPointerForwarder {
     #[inline]
     pub unsafe fn VisitScopeInfo_FixedArray(
         this: *mut Self,
-        constant_pool: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        constant_pool: internal_Tagged_c3d49<FixedArray>,
         i: u32,
-        scope_info: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
+        scope_info: internal_Tagged_c3d49<ScopeInfo>,
     ) {
         let mut it = unordered_map_i32_Handle_ScopeInfo::__Cr_find_i32_ref_d55e1(
             &raw mut (*this).scope_infos_to_update_,
@@ -3783,8 +3772,8 @@ impl ConstantPoolPointerForwarder {
         ) {
             if scope_info.base.base.op_ne::<1>((*it.op_arrow()).second.internal_op_deref_const_a21ff().base.base) {
                 Self::VerifyScopeInfo(this, scope_info, (*it.op_arrow()).second.internal_op_deref_const_a21ff());
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                    constant_pool.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    constant_pool.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     i,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         (*it.op_arrow()).second.internal_op_deref_const_a21ff().base.base,
@@ -3820,9 +3809,9 @@ impl ConstantPoolPointerForwarder {
     #[inline]
     pub unsafe fn VisitScopeInfo_TrustedFixedArray(
         this: *mut Self,
-        constant_pool: internal_Tagged_c3d49<TrustedFixedArray, Tagged_HeapObject>,
+        constant_pool: internal_Tagged_c3d49<TrustedFixedArray>,
         i: u32,
-        scope_info: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
+        scope_info: internal_Tagged_c3d49<ScopeInfo>,
     ) {
         let mut it = unordered_map_i32_Handle_ScopeInfo::__Cr_find_i32_ref_d55e1(
             &raw mut (*this).scope_infos_to_update_,
@@ -3870,10 +3859,7 @@ impl ConstantPoolPointerForwarder {
     }
 
     #[inline]
-    pub unsafe fn IterateConstantPool(
-        this: *mut Self,
-        constant_pool: internal_Tagged_c3d49<TrustedFixedArray, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn IterateConstantPool(this: *mut Self, constant_pool: internal_Tagged_c3d49<TrustedFixedArray>) {
         let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut TrustedFixedArrayBase::ulength(
             constant_pool.op_arrow() as *const TrustedFixedArrayBase,
         ));
@@ -3883,10 +3869,7 @@ impl ConstantPoolPointerForwarder {
     }
 
     #[inline]
-    pub unsafe fn IterateConstantPoolNestedArray(
-        this: *mut Self,
-        nested_array: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn IterateConstantPoolNestedArray(this: *mut Self, nested_array: internal_Tagged_c3d49<FixedArray>) {
         let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
             nested_array.op_arrow() as *const FixedArrayBase,
         ));
@@ -3949,9 +3932,9 @@ pub unsafe fn VerifyCodeMerge(mut isolate: *mut Isolate, script: DirectHandle<Sc
         Script::infos(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow() as *const FixedArrayBase,
     ));
     for info_idx in 0..script_infos_len {
-        if !TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+        if !<TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
             Script::infos(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             info_idx,
         )
         .base
@@ -3959,15 +3942,14 @@ pub unsafe fn VerifyCodeMerge(mut isolate: *mut Isolate, script: DirectHandle<Sc
         {
             continue;
         }
-        let info = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+        let info = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
             Script::infos(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             info_idx,
         )
         .base
         .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>();
-        let scope_info: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject> = if Is_SharedFunctionInfo_HeapObject(info)
-        {
+        let scope_info: internal_Tagged_c3d49<ScopeInfo> = if Is_SharedFunctionInfo_HeapObject(info) {
             let sfi = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<SharedFunctionInfo>(
                 info,
                 SourceLocation::CurrentIfDebug(),
@@ -3994,9 +3976,9 @@ pub unsafe fn VerifyCodeMerge(mut isolate: *mut Isolate, script: DirectHandle<Sc
                         let id = SharedFunctionInfo::function_literal_id(inner_sfi.op_arrow(), kRelaxedLoad);
                         let _cmp = CmpEQImpl_62a1(
                             MakeWeak::<SharedFunctionInfo>(inner_sfi),
-                            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                                 Script::infos(script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                                    as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                                    as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                                 id as u32,
                             ),
                         );
@@ -4043,13 +4025,13 @@ pub struct VerifyCodeMerge_Lambda {
 
 impl VerifyCodeMerge_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, mut scope_info: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>) {
+    pub unsafe fn call(this: *const Self, mut scope_info: internal_Tagged_c3d49<ScopeInfo>) {
         loop {
             let it = unordered_map_i32_Tagged_ScopeInfo::__Cr_find_i32_ref_d55e1(
                 (*this).scope_infos,
                 &ScopeInfo::UniqueIdInScript(scope_info.op_arrow()),
             );
-            if !__Cr_op_eq_T_T_95895::<i32, internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>>(
+            if !__Cr_op_eq_T_T_95895::<i32, internal_Tagged_c3d49<ScopeInfo>>(
                 it,
                 unordered_map_i32_Tagged_ScopeInfo::end((*this).scope_infos),
             ) {
@@ -4124,9 +4106,9 @@ impl BackgroundMergeTask {
         let old_script = DirectHandle::<Script>::internal_new_T_674_f08ef((*this).cached_script_.ToHandleChecked());
         let mut forwarder = ConstantPoolPointerForwarder::new(local_heap, old_script);
         let _forwarder = rt::guard(&raw mut forwarder);
-        let maybe_old_toplevel_sfi = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+        let maybe_old_toplevel_sfi = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
             Script::infos(old_script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             kFunctionLiteralIdTopLevel as u32,
         );
         if maybe_old_toplevel_sfi.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
@@ -4155,18 +4137,18 @@ impl BackgroundMergeTask {
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(old_script_infos_len, new_script_infos_len);
         rt::check!(_cmp, V8_Fatal, c"old_script_infos_len == new_script_infos_len");
         for i in 0..old_script_infos_len {
-            let maybe_new_sfi = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+            let maybe_new_sfi = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                 Script::infos(new_script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                    as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 i,
             );
             // Acquire-load: pairs with the release-store in
             // SharedFunctionInfo::SetScript so that a freshly-published SFI's field
             // initialisation is visible before we dereference it below.
             let maybe_old_info =
-                TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_AcquireLoadTag_const_546b8(
+                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_AcquireLoadTag_const_546b8(
                     Script::infos(old_script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                        as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                        as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                     i,
                     kAcquireLoad,
                 );
@@ -4282,7 +4264,7 @@ impl BackgroundMergeTask {
                 }
             }
             if maybe_old_info.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
-                let mut sfi = internal_Tagged_c3d49::<SharedFunctionInfo, Tagged_HeapObject>::new();
+                let mut sfi = <internal_Tagged_c3d49<SharedFunctionInfo>>::new();
                 if TryCast_5d64(
                     maybe_old_info
                         .base
@@ -4300,13 +4282,7 @@ impl BackgroundMergeTask {
                 // If the old script has a SFI, point to it from the new script to
                 // indicate we've already seen it and we'll reuse it if necessary (if
                 // newly compiled bytecode points to it).
-                TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(
-                    Script::infos(new_script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                        as *mut TaggedArrayBase_WeakFixedArray_MaybeObject,
-                    i,
-                    maybe_old_info,
-                    kDefaultMode,
-                );
+                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_4b1f3(Script::infos(new_script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, i, maybe_old_info, kDefaultMode);
             }
         }
         // Since we are walking the script infos weak list both when figuring out
@@ -4387,14 +4363,14 @@ impl BackgroundMergeTask {
                     as *const FixedArrayBase,
             ));
         for i in 0..old_script_infos_len {
-            let maybe_old_info = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+            let maybe_old_info = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                 Script::infos(old_script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                    as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 i,
             );
-            let maybe_new_info = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+            let maybe_new_info = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                 Script::infos(new_script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                    as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 i,
             );
             if maybe_old_info.base.IsWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>() {
@@ -4477,14 +4453,14 @@ impl BackgroundMergeTask {
         // release here.
         for index in 0..old_script_infos_len {
             let i = old_script_infos_len.wrapping_sub(1).wrapping_sub(index);
-            let maybe_old_info = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+            let maybe_old_info = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                 Script::infos(old_script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                    as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 i,
             );
-            let maybe_new_info = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+            let maybe_new_info = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                 Script::infos(new_script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                    as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 i,
             );
             if maybe_new_info.base.op_eq::<0>(maybe_old_info.base) {
@@ -4547,12 +4523,12 @@ impl BackgroundMergeTask {
                 // Standalone eval ScopeInfos are only recorded for scopes within their
                 // owning closure, so if the slot in old_script was cleared, the ScopeInfo
                 // itself cannot still be alive in old_script.
-                TaggedArrayBase_WeakFixedArray_MaybeObject::internal_set_u32_Tagged_MaybeObject_ReleaseStoreTag_WriteBar_6ede2(Script::infos(old_script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow() as *mut TaggedArrayBase_WeakFixedArray_MaybeObject, i, maybe_new_info, kReleaseStore, kDefaultMode);
+                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_set_u32_Tagged_MaybeObject_ReleaseStoreTag_WriteBar_6ede2(Script::infos(old_script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow() as *mut TaggedArrayBase<WeakFixedArray, MaybeObject>, i, maybe_new_info, kReleaseStore, kDefaultMode);
             }
         }
-        let maybe_toplevel_sfi = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+        let maybe_toplevel_sfi = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
             Script::infos(old_script.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             kFunctionLiteralIdTopLevel as u32,
         );
         rt::check!(
@@ -5017,7 +4993,8 @@ impl Compiler {
         );
         if debug_info.__Cr_to_bool_const_b2e93() {
             if DebugInfo::HasInstrumentedBytecodeArray(
-                (*optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut debug_info)).op_arrow(),
+                (*__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_f7c19(&raw mut debug_info))
+                    .op_arrow(),
             ) {
                 let source_position_table = BytecodeArray::SourcePositionTable(
                     UnoptimizedCompilationInfo::bytecode_array(UnoptimizedCompilationJob::compilation_info(
@@ -5028,7 +5005,10 @@ impl Compiler {
                 );
                 BytecodeArray::set_source_position_table(
                     DebugInfo::DebugBytecodeArray(
-                        (*optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut debug_info)).op_arrow(),
+                        (*__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_f7c19(
+                            &raw mut debug_info,
+                        ))
+                        .op_arrow(),
                         isolate,
                     )
                     .op_arrow(),
@@ -5841,12 +5821,11 @@ impl Compiler {
             let error_message = Context::ErrorMessageForCodeGenerationFromStrings(
                 native_context.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut Context,
             );
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewEvalError_Handle_Object(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kCodeGenFromStrings,
                         error_message,
                     )
@@ -8152,10 +8131,7 @@ pub struct BackgroundCompileTask {
 
 impl BackgroundCompileTask {
     #[inline]
-    pub unsafe fn NewPersistentHandle<T: Copy>(
-        this: *mut Self,
-        obj: internal_Tagged_c3d49<T, Tagged_HeapObject>,
-    ) -> Handle<T> {
+    pub unsafe fn NewPersistentHandle<T: Copy>(this: *mut Self, obj: internal_Tagged_c3d49<T>) -> Handle<T> {
         PersistentHandles::internal_NewHandle_T_36_5a981::<T>((*this).persistent_handles_.op_arrow(), obj)
     }
 

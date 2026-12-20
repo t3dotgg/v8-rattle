@@ -8,7 +8,7 @@ use crate::include::v8_platform::{PagePermissions, SharedMemoryHandle, VirtualAd
 use crate::lib::__memory::unique_ptr::unique_ptr_VirtualAddressSpace;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 impl LsanVirtualAddressSpace {
     pub unsafe fn ctor(this: *mut Self, mut vas: unique_ptr_VirtualAddressSpace) {
@@ -137,7 +137,7 @@ pub struct LsanVirtualAddressSpace_vtable {
     pub RecommitPages: unsafe fn(*mut LsanVirtualAddressSpace, usize, usize, PagePermissions) -> bool,
     pub DiscardSystemPages: unsafe fn(*mut LsanVirtualAddressSpace, usize, usize) -> bool,
     pub DecommitPages: unsafe fn(*mut LsanVirtualAddressSpace, usize, usize) -> bool,
-    pub SetName: unsafe fn(*mut LsanVirtualAddressSpace, *const string) -> bool,
+    pub SetName: unsafe fn(*mut LsanVirtualAddressSpace, *const basic_string<i8>) -> bool,
 }
 
 pub static LsanVirtualAddressSpace_VTABLE: rt::Const<(rt::VTable<LsanVirtualAddressSpace_vtable>,)> =

@@ -19,7 +19,7 @@ use crate::lib::__hash_table::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::{pair_3a57, pair_const_string_view_BindingInfo};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{__Cr_forward_as_tuple_T_1154_3845f, __Cr_forward_as_tuple_T_1154_70407, forward_as_tuple};
 use crate::lib::unordered_map::{
@@ -54,11 +54,11 @@ impl unordered_map_string_Action {
     #[inline]
     pub unsafe fn __Cr_dtor_eeed9(this: *mut Self) { __hash_table_458e::__Cr_dtor_1a31c(&raw mut (*this).__table_); }
 
-    pub unsafe fn __Cr_op_index_string_ref_37014(this: *mut Self, __k: *const string) -> *mut Action {
+    pub unsafe fn __Cr_op_index_string_ref_37014(this: *mut Self, __k: *const basic_string<i8>) -> *mut Action {
         &raw mut (*__hash_table_458e::__emplace_unique_58a3(
             &raw mut (*this).__table_,
             piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_3845f::<*const string>(__k),
+            &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
             &mut forward_as_tuple(),
         )
         .first

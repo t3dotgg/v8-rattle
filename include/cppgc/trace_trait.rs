@@ -60,9 +60,6 @@ pub struct TraceTraitBase<T> {
 pub type TraceTraitBase_CompactableHolder_10 = TraceTraitBase<CompactableHolder<10, 10>>;
 
 #[cfg(feature = "unittests")]
-pub type TraceTraitBase_CompactableHolder_1 = TraceTraitBase<CompactableHolder<1, 1>>;
-
-#[cfg(feature = "unittests")]
 pub type TraceTraitBase_CompactableHolder_3 = TraceTraitBase<CompactableHolder<3, 3>>;
 
 #[cfg(feature = "unittests")]
@@ -225,9 +222,6 @@ pub struct internal_TraceTraitImpl_14d4b<T> {
 
 #[cfg(feature = "unittests")]
 pub type TraceTraitImpl_CompactableHolder_10_0 = internal_TraceTraitImpl_14d4b<CompactableHolder<10, 10>>;
-
-#[cfg(feature = "unittests")]
-pub type TraceTraitImpl_CompactableHolder_1_0 = internal_TraceTraitImpl_14d4b<CompactableHolder<1, 1>>;
 
 #[cfg(feature = "unittests")]
 pub type TraceTraitImpl_CompactableHolder_3_0 = internal_TraceTraitImpl_14d4b<CompactableHolder<3, 3>>;

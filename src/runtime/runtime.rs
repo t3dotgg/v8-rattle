@@ -5,12 +5,12 @@
 // From src/runtime/runtime.cc, src/runtime/runtime.h
 
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
+use crate::lib::__atomic::atomic::atomic_u8;
 use crate::lib::__memory::unique_ptr::unique_ptr_Function_array;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::src::base::hashmap::{
     CustomMatcherTemplateHashMapImpl, DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_97a1,
-    TemplateHashMapImpl_void_ptr_97a1_Impl, kDefaultHashMapCapacity,
+    kDefaultHashMapCapacity,
 };
 use crate::src::base::logging::V8_Fatal;
 use crate::src::codegen::external_reference::ExternalReference;
@@ -3223,12 +3223,10 @@ pub static kIntrinsicFunctions: rt::ConstWords<[Runtime_Function; 724], 2896> = 
     256usize as *const (),
 ]);
 
-pub static initialize_function_name_map_once: rt::Global<__Cr_atomic_d82f7<u8, __Cr___atomic_base_b8bb1<u8>>> =
-    rt::Global::zeroed();
+pub static initialize_function_name_map_once: rt::Global<atomic_u8> = rt::Global::zeroed();
 
-pub static kRuntimeFunctionNameMap: rt::Global<
-    *const CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_97a1_Impl>,
-> = rt::Global::zeroed();
+pub static kRuntimeFunctionNameMap: rt::Global<*const CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy>> =
+    rt::Global::zeroed();
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -3263,11 +3261,14 @@ impl IntrinsicFunctionIdentifier {
 }
 
 pub unsafe fn InitializeIntrinsicFunctionNames() {
-    let function_name_map = rt::operator_new(size_of::<
-        CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_97a1_Impl>,
-    >())
-        as *mut CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_97a1_Impl>;
-    CustomMatcherTemplateHashMapImpl::<DefaultAllocationPolicy, TemplateHashMapImpl_void_ptr_97a1_Impl>::ctor_DefaultAllocationPolicy(function_name_map, Some(IntrinsicFunctionIdentifier::Match), kDefaultHashMapCapacity, rt::zeroed!(DefaultAllocationPolicy));
+    let function_name_map = rt::operator_new(size_of::<CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy>>())
+        as *mut CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy>;
+    <CustomMatcherTemplateHashMapImpl<DefaultAllocationPolicy>>::ctor_DefaultAllocationPolicy(
+        function_name_map,
+        Some(IntrinsicFunctionIdentifier::Match),
+        kDefaultHashMapCapacity,
+        rt::zeroed!(DefaultAllocationPolicy),
+    );
     let mut i: usize = 0;
     while i < rt::len(kIntrinsicFunctions.p()) {
         let function = (kIntrinsicFunctions.p() as *const Runtime_Function).add(i);

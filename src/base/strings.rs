@@ -8,18 +8,18 @@ use crate::builtin::__va_list_tag;
 use crate::lib::span::__Cr_span_af3c9;
 use crate::src::base::platform::platform::OS;
 
-pub unsafe fn VSNPrintF(str_: __Cr_span_af3c9<i8, *mut i8>, format: *const i8, args: *mut __va_list_tag) -> i32 {
+pub unsafe fn VSNPrintF(str_: __Cr_span_af3c9<i8>, format: *const i8, args: *mut __va_list_tag) -> i32 {
     OS::VSNPrintF(str_.data(), str_.size(), format, args)
 }
 
-pub unsafe fn SNPrintF(str_: __Cr_span_af3c9<i8, *mut i8>, format: *const i8, va_: rt::Varargs) -> i32 {
+pub unsafe fn SNPrintF(str_: __Cr_span_af3c9<i8>, format: *const i8, va_: rt::Varargs) -> i32 {
     let mut args = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut args as *mut rt::VaList, va_);
     let result = VSNPrintF(str_, format, &raw mut args as *mut __va_list_tag);
     result
 }
 
-pub unsafe fn StrNCpy(dest: __Cr_span_af3c9<i8, *mut i8>, src: *const i8, n: u32) {
+pub unsafe fn StrNCpy(dest: __Cr_span_af3c9<i8>, src: *const i8, n: u32) {
     OS::StrNCpy(dest.data(), dest.size(), src, n as usize);
 }
 

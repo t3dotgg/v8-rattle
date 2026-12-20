@@ -13,7 +13,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_TypeAlias,
 };
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_string_0};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_string};
 use crate::lib::__vector::vector::{
     __Cr_vector_a38e9, vector_Builtin_ptr, vector_Declarable_ptr, vector_GenericCallable_ptr, vector_GenericType_ptr,
     vector_Macro_ptr, vector_Namespace_ptr, vector_RuntimeFunction_ptr, vector_TypeAlias_ptr, vector_Value_ptr,
@@ -21,8 +21,9 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
 };
 use crate::src::base::contextual::ContextualVariable;
 use crate::src::base::flags::Flags;
@@ -49,7 +50,7 @@ use crate::src::torque::utils::{
 pub unsafe fn EnsureNonempty_GenericCallable_ptr(
     ret: *mut vector_GenericCallable_ptr,
     list: *mut vector_GenericCallable_ptr,
-    name: *const string,
+    name: *const basic_string<i8>,
     mut kind: *const i8,
 ) {
     if vector_GenericCallable_ptr::empty(list) {
@@ -68,7 +69,7 @@ pub unsafe fn EnsureNonempty_GenericCallable_ptr(
 
 pub unsafe fn EnsureUnique<T: Copy>(
     list: *const __Cr_vector_a38e9<*mut T, allocator<*mut T>>,
-    name: *const string,
+    name: *const basic_string<i8>,
     mut kind: *const i8,
 ) -> *mut T {
     if __Cr_vector_a38e9::<*mut T, allocator<*mut T>>::empty(list) {
@@ -126,16 +127,16 @@ pub unsafe fn EnsureUnique_QualifiedName_ref<T: Copy>(
     *__Cr_vector_a38e9::<*mut T, allocator<*mut T>>::front_const(list)
 }
 
-pub unsafe fn CheckAlreadyDeclared_RuntimeFunction(name: *const string, new_type: *const i8) {
+pub unsafe fn CheckAlreadyDeclared_RuntimeFunction(name: *const basic_string<i8>, new_type: *const i8) {
     let mut declarations = rt::room!(vector_RuntimeFunction_ptr);
     {
-        rt::temp!(t_3, string);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, QualifiedName);
         rt::temp!(t_1, vector_Declarable_ptr);
         FilterDeclarables_RuntimeFunction(&raw mut declarations, {
             rt::ok!(Declarations::TryLookupShallow(t_1.p(), {
                 QualifiedName::ctor(t_2.p(), {
-                    string::__Cr_ctor_string_ref_366d5(t_3.p(), name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_3.p(), name);
                     t_3.live()
                 });
                 t_2.live()
@@ -160,16 +161,16 @@ pub unsafe fn CheckAlreadyDeclared_RuntimeFunction(name: *const string, new_type
     }
 }
 
-pub unsafe fn CheckAlreadyDeclared_TypeAlias(name: *const string, new_type: *const i8) {
+pub unsafe fn CheckAlreadyDeclared_TypeAlias(name: *const basic_string<i8>, new_type: *const i8) {
     let mut declarations = rt::room!(vector_TypeAlias_ptr);
     {
-        rt::temp!(t_3, string);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, QualifiedName);
         rt::temp!(t_1, vector_Declarable_ptr);
         FilterDeclarables_TypeAlias(&raw mut declarations, {
             rt::ok!(Declarations::TryLookupShallow(t_1.p(), {
                 QualifiedName::ctor(t_2.p(), {
-                    string::__Cr_ctor_string_ref_366d5(t_3.p(), name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_3.p(), name);
                     t_3.live()
                 });
                 t_2.live()
@@ -194,16 +195,16 @@ pub unsafe fn CheckAlreadyDeclared_TypeAlias(name: *const string, new_type: *con
     }
 }
 
-pub unsafe fn CheckAlreadyDeclared_Value(name: *const string, new_type: *const i8) {
+pub unsafe fn CheckAlreadyDeclared_Value(name: *const basic_string<i8>, new_type: *const i8) {
     let mut declarations = rt::room!(vector_Value_ptr);
     {
-        rt::temp!(t_3, string);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, QualifiedName);
         rt::temp!(t_1, vector_Declarable_ptr);
         FilterDeclarables_Value(&raw mut declarations, {
             rt::ok!(Declarations::TryLookupShallow(t_1.p(), {
                 QualifiedName::ctor(t_2.p(), {
-                    string::__Cr_ctor_string_ref_366d5(t_3.p(), name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_3.p(), name);
                     t_3.live()
                 });
                 t_2.live()
@@ -244,7 +245,7 @@ impl Declarations {
                 c"\" in global scope".as_ptr(),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 {
                     ReportError_string({
                         stringstream::str__const(t_1.p(), s);
@@ -282,11 +283,11 @@ impl Declarations {
 
     pub unsafe fn LookupType(name: *const Identifier) -> *const Type {
         let alias: *const TypeAlias = {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, QualifiedName);
             rt::ok!(Self::LookupTypeAlias({
                 QualifiedName::ctor(t_1.p(), {
-                    string::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const (*name).value);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const (*name).value);
                     t_2.live()
                 });
                 t_1.live()
@@ -375,14 +376,14 @@ impl Declarations {
         ))
     }
 
-    pub unsafe fn TryLookupMacro(name: *const string, types: *const vector_const_Type_ptr) -> *mut Macro {
+    pub unsafe fn TryLookupMacro(name: *const basic_string<i8>, types: *const vector_const_Type_ptr) -> *mut Macro {
         let mut macros = rt::room!(vector_Macro_ptr);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, QualifiedName);
             rt::ok!(Self::TryLookup_Macro(&raw mut macros, {
                 QualifiedName::ctor(t_1.p(), {
-                    string::__Cr_ctor_string_ref_366d5(t_2.p(), name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), name);
                     t_2.live()
                 });
                 t_1.live()
@@ -416,9 +417,9 @@ impl Declarations {
         )))
     }
 
-    pub unsafe fn LookupGeneric(ret: *mut vector_GenericCallable_ptr, name: *const string) {
+    pub unsafe fn LookupGeneric(ret: *mut vector_GenericCallable_ptr, name: *const basic_string<i8>) {
         {
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             rt::temp!(t_3, QualifiedName);
             rt::temp!(t_2, vector_Declarable_ptr);
             rt::temp!(t_1, vector_GenericCallable_ptr);
@@ -428,7 +429,7 @@ impl Declarations {
                     FilterDeclarables_GenericCallable(t_1.p(), {
                         rt::ok!(Self::Lookup(t_2.p(), {
                             QualifiedName::ctor(t_3.p(), {
-                                string::__Cr_ctor_string_ref_366d5(t_4.p(), name);
+                                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), name);
                                 t_4.live()
                             });
                             t_3.live()
@@ -475,8 +476,8 @@ impl Declarations {
         ))
     }
 
-    pub unsafe fn LookupGlobalUniqueGenericType(name: *const string) -> *mut GenericType {
-        rt::temp!(t_4, string);
+    pub unsafe fn LookupGlobalUniqueGenericType(name: *const basic_string<i8>) -> *mut GenericType {
+        rt::temp!(t_4, basic_string<i8>);
         rt::temp!(t_3, QualifiedName);
         rt::temp!(t_2, vector_Declarable_ptr);
         rt::temp!(t_1, vector_GenericType_ptr);
@@ -485,7 +486,7 @@ impl Declarations {
                 FilterDeclarables_GenericType(t_1.p(), {
                     rt::ok!(Self::LookupGlobalScope(t_2.p(), {
                         QualifiedName::ctor(t_3.p(), {
-                            string::__Cr_ctor_string_ref_366d5(t_4.p(), name);
+                            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), name);
                             t_4.live()
                         });
                         t_3.live()
@@ -513,7 +514,7 @@ impl Declarations {
         )))
     }
 
-    pub unsafe fn DeclareNamespace(name: *const string) -> *mut Namespace {
+    pub unsafe fn DeclareNamespace(name: *const basic_string<i8>) -> *mut Namespace {
         Self::Declare_142::<Namespace>(name, make_unique_Namespace_string_ref_0(name))
     }
 
@@ -547,34 +548,34 @@ impl Declarations {
     }
 
     pub unsafe fn CreateTorqueMacro(
-        external_name: *mut string,
-        readable_name: *mut string,
+        external_name: *mut basic_string<i8>,
+        readable_name: *mut basic_string<i8>,
         exported_to_csa: bool,
         signature: *mut Signature,
         body: __Cr_optional_15d95<*mut Statement>,
         is_user_defined: bool,
     ) -> *mut TorqueMacro {
         {
-            rt::temp!(t_1, string);
-            string::__Cr_op_assign_string_ref_7549b(external_name, {
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(external_name, {
                 GlobalContext::MakeUniqueName(t_1.p(), external_name);
                 t_1.live()
             });
         }
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_4, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
             RegisterDeclarable::<TorqueMacro>(unique_ptr_TorqueMacro::new_165({
                 let p_2 = rt::operator_new(size_of::<TorqueMacro>()) as *mut TorqueMacro;
                 let _part = rt::on_throw(|| rt::operator_delete(p_2 as *mut rt::c_void));
                 rt::ok!(TorqueMacro::ctor(
                     p_2,
                     {
-                        string::__Cr_ctor_string_ref_c350e(t_3.p(), external_name);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_3.p(), external_name);
                         t_3.live()
                     },
                     {
-                        string::__Cr_ctor_string_ref_c350e(t_4.p(), readable_name);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_4.p(), readable_name);
                         t_4.live()
                     },
                     signature,
@@ -588,11 +589,11 @@ impl Declarations {
     }
 
     pub unsafe fn CreateExternMacro(
-        name: *mut string,
-        external_assembler_name: *mut string,
+        name: *mut basic_string<i8>,
+        external_assembler_name: *mut basic_string<i8>,
         signature: *mut Signature,
     ) -> *mut ExternMacro {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_3, Signature);
         RegisterDeclarable::<ExternMacro>(unique_ptr_ExternMacro::new_165({
             let p_1 = rt::operator_new(size_of::<ExternMacro>()) as *mut ExternMacro;
@@ -601,7 +602,7 @@ impl Declarations {
                 p_1,
                 name,
                 {
-                    string::__Cr_ctor_string_ref_c350e(t_2.p(), external_assembler_name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), external_assembler_name);
                     t_2.live()
                 },
                 {
@@ -614,12 +615,12 @@ impl Declarations {
     }
 
     pub unsafe fn DeclareMacro(
-        name: *const string,
+        name: *const basic_string<i8>,
         accessible_from_csa: bool,
-        external_assembler_name: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        external_assembler_name: *mut optional_string,
         signature: *const Signature,
         body: __Cr_optional_15d95<*mut Statement>,
-        op: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        op: *mut optional_string,
         is_user_defined: bool,
     ) -> *mut Macro {
         let existing_macro: *mut Macro = {
@@ -643,69 +644,61 @@ impl Declarations {
                 };
             }
         }
-        let macro_: *mut Macro =
-            if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(
-                external_assembler_name,
-            ) {
-                {
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_4, Signature);
-                    rt::ok!(Self::CreateExternMacro(
-                        {
-                            string::__Cr_ctor_string_ref_366d5(t_2.p(), name);
-                            t_2.live()
-                        },
-                        {
-                            string::__Cr_ctor_string_ref_c350e(
-                                t_3.p(),
-                                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(
-                                    external_assembler_name,
-                                ),
-                            );
-                            t_3.live()
-                        },
-                        {
-                            Signature::torque_ctor_Signature_ref_a3ed6(t_4.p(), signature);
-                            t_4.live()
-                        }
-                    )) as *mut Macro
-                }
-            } else {
-                {
-                    rt::temp!(t_5, string);
-                    rt::temp!(t_6, string);
-                    rt::temp!(t_7, Signature);
-                    rt::ok!(Self::CreateTorqueMacro(
-                        {
-                            string::__Cr_ctor_string_ref_366d5(t_5.p(), name);
-                            t_5.live()
-                        },
-                        {
-                            string::__Cr_ctor_string_ref_366d5(t_6.p(), name);
-                            t_6.live()
-                        },
-                        accessible_from_csa,
-                        {
-                            Signature::torque_ctor_Signature_ref_a3ed6(t_7.p(), signature);
-                            t_7.live()
-                        },
-                        body,
-                        is_user_defined
-                    )) as *mut Macro
-                }
-            };
+        let macro_: *mut Macro = if optional_string::__Cr_to_bool_const_a5a8d(external_assembler_name) {
+            {
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_4, Signature);
+                rt::ok!(Self::CreateExternMacro(
+                    {
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), name);
+                        t_2.live()
+                    },
+                    {
+                        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
+                            t_3.p(),
+                            optional_string::__Cr_op_deref_6c06b(external_assembler_name),
+                        );
+                        t_3.live()
+                    },
+                    {
+                        Signature::torque_ctor_Signature_ref_a3ed6(t_4.p(), signature);
+                        t_4.live()
+                    }
+                )) as *mut Macro
+            }
+        } else {
+            {
+                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t_6, basic_string<i8>);
+                rt::temp!(t_7, Signature);
+                rt::ok!(Self::CreateTorqueMacro(
+                    {
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_5.p(), name);
+                        t_5.live()
+                    },
+                    {
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_6.p(), name);
+                        t_6.live()
+                    },
+                    accessible_from_csa,
+                    {
+                        Signature::torque_ctor_Signature_ref_a3ed6(t_7.p(), signature);
+                        t_7.live()
+                    },
+                    body,
+                    is_user_defined
+                )) as *mut Macro
+            }
+        };
         Self::Declare::<Macro>(name, macro_);
-        if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(op) {
+        if optional_string::__Cr_to_bool_const_a5a8d(op) {
             if {
                 rt::temp!(t_8, vector_const_Type_ptr);
-                !rt::ok!(Self::TryLookupMacro(
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(op),
-                    {
-                        Signature::GetExplicitTypes(t_8.p(), signature);
-                        t_8.live()
-                    }
-                ))
+                !rt::ok!(Self::TryLookupMacro(optional_string::__Cr_op_deref_6c06b(op), {
+                    Signature::GetExplicitTypes(t_8.p(), signature);
+                    t_8.live()
+                }))
                 .is_null()
             } {
                 {
@@ -717,26 +710,23 @@ impl Declarations {
                     return rt::nothing();
                 };
             }
-            Self::DeclareOperator(
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(op),
-                macro_,
-            );
+            Self::DeclareOperator(optional_string::__Cr_op_deref_6c06b(op), macro_);
         }
         macro_
     }
 
     pub unsafe fn CreateMethod(
         container_type: *mut AggregateType,
-        name: *const string,
+        name: *const basic_string<i8>,
         signature: *mut Signature,
         body: *mut Statement,
     ) -> *mut Method {
-        let mut generated_name = rt::room!(string);
+        let mut generated_name = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             GlobalContext::MakeUniqueName(&raw mut generated_name, {
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                     t_1.p(),
@@ -761,8 +751,8 @@ impl Declarations {
         }
         let _generated_name = rt::guard(&raw mut generated_name);
         let result: *mut Method = {
-            rt::temp!(t_6, string);
-            rt::temp!(t_7, string);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
             RegisterDeclarable::<Method>(unique_ptr_Method::new_165({
                 let p_5 = rt::operator_new(size_of::<Method>()) as *mut Method;
                 let _part = rt::on_throw(|| rt::operator_delete(p_5 as *mut rt::c_void));
@@ -770,11 +760,11 @@ impl Declarations {
                     p_5,
                     container_type,
                     {
-                        string::__Cr_ctor_string_ref_366d5(t_6.p(), &raw const generated_name);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_6.p(), &raw const generated_name);
                         t_6.live()
                     },
                     {
-                        string::__Cr_ctor_string_ref_366d5(t_7.p(), name);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_7.p(), name);
                         t_7.live()
                     },
                     signature,
@@ -787,16 +777,16 @@ impl Declarations {
         result
     }
 
-    pub unsafe fn CreateIntrinsic(name: *const string, signature: *const Signature) -> *mut Intrinsic {
+    pub unsafe fn CreateIntrinsic(name: *const basic_string<i8>, signature: *const Signature) -> *mut Intrinsic {
         let result: *mut Intrinsic = {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             RegisterDeclarable::<Intrinsic>(unique_ptr_Intrinsic::new_165({
                 let p_1 = rt::operator_new(size_of::<Intrinsic>()) as *mut Intrinsic;
                 let _part = rt::on_throw(|| rt::operator_delete(p_1 as *mut rt::c_void));
                 rt::ok!(Intrinsic::ctor(
                     p_1,
                     {
-                        string::__Cr_ctor_string_ref_366d5(t_2.p(), name);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), name);
                         t_2.live()
                     },
                     signature
@@ -807,45 +797,42 @@ impl Declarations {
         result
     }
 
-    pub unsafe fn DeclareIntrinsic(name: *const string, signature: *const Signature) -> *mut Intrinsic {
+    pub unsafe fn DeclareIntrinsic(name: *const basic_string<i8>, signature: *const Signature) -> *mut Intrinsic {
         let result: *mut Intrinsic = rt::ok!(Self::CreateIntrinsic(name, signature));
         Self::Declare::<Intrinsic>(name, result);
         result
     }
 
     pub unsafe fn CreateBuiltin(
-        external_name: *mut string,
-        readable_name: *mut string,
+        external_name: *mut basic_string<i8>,
+        readable_name: *mut basic_string<i8>,
         kind: Builtin_Kind,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         signature: *mut Signature,
-        use_counter_name: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        use_counter_name: *mut optional_string,
         body: __Cr_optional_15d95<*mut Statement>,
     ) -> *mut Builtin {
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, optional_string);
         RegisterDeclarable::<Builtin>(unique_ptr_Builtin::new_165({
             let p_1 = rt::operator_new(size_of::<Builtin>()) as *mut Builtin;
 
             Builtin::ctor(
                 p_1,
                 {
-                    string::__Cr_ctor_string_ref_c350e(t_2.p(), external_name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), external_name);
                     t_2.live()
                 },
                 {
-                    string::__Cr_ctor_string_ref_c350e(t_3.p(), readable_name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_3.p(), readable_name);
                     t_3.live()
                 },
                 kind,
                 flags,
                 signature,
                 {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-                        t_4.p(),
-                        use_counter_name,
-                    );
+                    optional_string::__Cr_ctor_optional_string_ref_aba3b(t_4.p(), use_counter_name);
                     t_4.live()
                 },
                 body,
@@ -854,7 +841,10 @@ impl Declarations {
         }))
     }
 
-    pub unsafe fn DeclareRuntimeFunction(name: *const string, signature: *const Signature) -> *mut RuntimeFunction {
+    pub unsafe fn DeclareRuntimeFunction(
+        name: *const basic_string<i8>,
+        signature: *const Signature,
+    ) -> *mut RuntimeFunction {
         rt::ok!(CheckAlreadyDeclared_RuntimeFunction(name, c"runtime function".as_ptr()));
         Self::Declare::<RuntimeFunction>(
             name,
@@ -870,18 +860,18 @@ impl Declarations {
     pub unsafe fn DeclareExternConstant(
         name: *mut Identifier,
         type_: *const Type,
-        value: *mut string,
+        value: *mut basic_string<i8>,
     ) -> *mut ExternConstant {
         rt::ok!(CheckAlreadyDeclared_Value(&raw const (*name).value, c"constant".as_ptr()));
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             Self::Declare_142::<ExternConstant>(
                 &raw const (*name).value,
                 unique_ptr_ExternConstant::new_165({
                     let p_1 = rt::operator_new(size_of::<ExternConstant>()) as *mut ExternConstant;
 
                     ExternConstant::ctor(p_1, name, type_, {
-                        string::__Cr_ctor_string_ref_366d5(t_2.p(), value);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), value);
                         t_2.live()
                     });
                     p_1
@@ -896,11 +886,11 @@ impl Declarations {
         body: *mut Expression,
     ) -> *mut NamespaceConstant {
         rt::ok!(CheckAlreadyDeclared_Value(&raw const (*name).value, c"constant".as_ptr()));
-        let mut external_name = rt::room!(string);
+        let mut external_name = rt::room!(basic_string<i8>);
         GlobalContext::MakeUniqueName(&raw mut external_name, &raw const (*name).value);
         let _external_name = rt::guard(&raw mut external_name);
         let mut namespaceConstant: unique_ptr_NamespaceConstant = {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             unique_ptr_NamespaceConstant::new_165({
                 let p_1 = rt::operator_new(size_of::<NamespaceConstant>()) as *mut NamespaceConstant;
 
@@ -908,7 +898,7 @@ impl Declarations {
                     p_1,
                     name,
                     {
-                        string::__Cr_ctor_string_ref_c350e(t_2.p(), &raw mut external_name);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), &raw mut external_name);
                         t_2.live()
                     },
                     type_,
@@ -927,7 +917,7 @@ impl Declarations {
     }
 
     pub unsafe fn DeclareGenericCallable(
-        name: *const string,
+        name: *const basic_string<i8>,
         ast_node: *mut GenericCallableDeclaration,
     ) -> *mut GenericCallable {
         Self::Declare_142::<GenericCallable>(
@@ -941,7 +931,10 @@ impl Declarations {
         )
     }
 
-    pub unsafe fn DeclareGenericType(name: *const string, ast_node: *mut GenericTypeDeclaration) -> *mut GenericType {
+    pub unsafe fn DeclareGenericType(
+        name: *const basic_string<i8>,
+        ast_node: *mut GenericTypeDeclaration,
+    ) -> *mut GenericType {
         Self::Declare_142::<GenericType>(
             name,
             unique_ptr_GenericType::new_165({
@@ -954,20 +947,20 @@ impl Declarations {
     }
 
     pub unsafe fn GetGeneratedCallableName(
-        ret: *mut string,
-        name: *const string,
+        ret: *mut basic_string<i8>,
+        name: *const basic_string<i8>,
         specialized_types: *const vector_const_Type_ptr,
     ) {
-        string::__Cr_ctor_string_ref_366d5(ret, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, name);
         let _result = rt::guard(ret);
         for type_ in rt::values(
             vector_const_Type_ptr::begin_const(specialized_types).__i_,
             vector_const_Type_ptr::end_const(specialized_types).__i_,
         ) {
             {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
-                string::op_add_assign_string_ref(ret, {
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::op_add_assign_string_ref(ret, {
                     op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"_".as_ptr(), {
                         rt::ok!(Type::SimpleName(t_2.p(), type_));
                         t_2.live()
@@ -979,7 +972,7 @@ impl Declarations {
         core::mem::forget(_result);
     }
 
-    pub unsafe fn DeclareOperator(name: *const string, m: *mut Macro) -> *mut Macro {
+    pub unsafe fn DeclareOperator(name: *const basic_string<i8>, m: *mut Macro) -> *mut Macro {
         Scope::AddDeclarable::<Macro>(GlobalContext::GetDefaultNamespace() as *mut Scope, name, m);
         m
     }
@@ -1194,14 +1187,14 @@ impl Declarations {
     }
 
     #[inline]
-    pub unsafe fn Declare<T: Copy>(name: *const string, d: *mut T) -> *mut T {
+    pub unsafe fn Declare<T: Copy>(name: *const basic_string<i8>, d: *mut T) -> *mut T {
         Scope::AddDeclarable::<T>(*ContextualVariable::<CurrentScope, *mut Scope>::base_Get_20bd7(), name, d);
         d
     }
 
     #[inline]
     pub unsafe fn Declare_142<T: Copy>(
-        name: *const string,
+        name: *const basic_string<i8>,
         mut d: __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
     ) -> *mut T
     where

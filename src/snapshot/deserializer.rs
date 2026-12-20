@@ -11,7 +11,7 @@ use crate::include::v8_internal::{
 };
 use crate::include::v8_primitive::String__ExternalStringResourceBase;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_ForceState_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_u32};
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::shared_ptr::shared_ptr;
@@ -106,7 +106,7 @@ use crate::src::objects::oddball::Undefined;
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::slots::{
-    ExternalPointerSlot, FullMaybeObjectSlot, FullObjectSlot, MemsetTagged_T, SlotBase_CompressedMaybeObjectSlot_u32_4,
+    ExternalPointerSlot, FullMaybeObjectSlot, FullObjectSlot, MemsetTagged_T, SlotBase,
     SlotBase_FullMaybeObjectSlot_usize_8, internal_kSlotDataSize_e5c4a,
 };
 use crate::src::objects::smi::Smi;
@@ -257,7 +257,7 @@ impl SlotAccessorForHeapObject {
     #[inline]
     pub unsafe fn WriteProtectedPointerTo(
         this: *mut Self,
-        value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<TrustedObject>,
         mode: WriteBarrierMode,
     ) -> i32 {
         let host = TrustedCast_Tagged_HeapObject::<TrustedObject>(
@@ -345,7 +345,7 @@ impl SlotAccessorForRootSlots {
     #[inline]
     pub unsafe fn WriteProtectedPointerTo(
         this: *mut Self,
-        value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<TrustedObject>,
         mode: WriteBarrierMode,
     ) -> i32 {
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -406,7 +406,7 @@ impl<IsolateT: Copy> SlotAccessorForHandle<IsolateT> {
     #[inline]
     pub unsafe fn WriteProtectedPointerTo(
         this: *mut Self,
-        value: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<TrustedObject>,
         mode: WriteBarrierMode,
     ) -> i32 {
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -563,7 +563,7 @@ impl Deserializer<Isolate> {
         // kEmptyBackingStoreRefSentinel) in a deserialized object requiring fix-up.
         __Cr_vector_shared_ptr_BackingStore_ac584::__Cr_push_back_T_8df2d(
             &raw mut (*this).backing_stores_,
-            &mut rt::scoped(shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_2f63b()).0,
+            &mut rt::scoped(<shared_ptr<BackingStore>>::__Cr_new_2f63b()).0,
         );
         vector_Handle_HeapObject::__Cr_reserve_usize_4df19(&raw mut (*this).back_refs_, 2048);
         vector_JSDispatchHandle::__Cr_reserve_usize_4df19(&raw mut (*this).js_dispatch_entries_, 512);
@@ -755,10 +755,7 @@ impl Deserializer<Isolate> {
         }
     }
 
-    pub unsafe fn internal_LogScriptEvents_Tagged_Script_263f5(
-        this: *mut Self,
-        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn internal_LogScriptEvents_Tagged_Script_263f5(this: *mut Self, script: internal_Tagged_c3d49<Script>) {
         if (*v8_flags.p()).log.to_bool() {
             V8FileLogger::ScriptEvent(
                 Isolate::v8_file_logger(Self::isolate(this)),
@@ -799,7 +796,7 @@ impl Deserializer<Isolate> {
     /// Should be called only on the main thread (not thread safe).
     pub unsafe fn internal_PostProcessNewJSReceiver_Tagged_Map_DirectHandle_JSReceiver_InstanceType_9528c(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: DirectHandle<JSReceiver>,
         instance_type: InstanceType,
         space: SnapshotSpace,
@@ -899,7 +896,7 @@ impl Deserializer<Isolate> {
                     buffer.op_arrow(),
                     shared,
                     resizable,
-                    shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_d58d3(bs),
+                    <shared_ptr<BackingStore>>::__Cr_new_T_d58d3(bs),
                     Self::internal_main_thread_isolate_const_2c7a2(this),
                     JSArrayBuffer::views(buffer.op_arrow()),
                 );
@@ -1122,7 +1119,7 @@ impl Deserializer<Isolate> {
             );
             Heap::AddToWeakNativeContextList(
                 Isolate::heap(Self::internal_main_thread_isolate_const_2c7a2(this)),
-                internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(context),
+                <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(context),
             );
         } else if IsScript_InstanceType(instance_type) {
             Self::internal_LogScriptEvents_Tagged_Script_263f5(
@@ -4516,7 +4513,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         // The slot_accessor points to the slot after HeapObject::map field, so the
         // ExtendedMap object address is one slot before the slot_accessor location.
         let extended_map =
-            SlotBase_CompressedMaybeObjectSlot_u32_4::internal_op_sub_u32_408ca(&mut slot_accessor.slot().base, 1)
+            <SlotBase<CompressedMaybeObjectSlot, u32>>::internal_op_sub_u32_408ca(&mut slot_accessor.slot().base, 1)
                 .base
                 .location() as *mut ExtendedMap;
         ExtendedMap::set_bit_field_ex(extended_map, ExtendedMap_BitsEx::new_u8(bit_field_ex));
@@ -4538,7 +4535,7 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
         // The slot_accessor points to the slot after HeapObject::map field, so the
         // ExtendedMap object address is one slot before the slot_accessor location.
         let extended_map =
-            SlotBase_CompressedMaybeObjectSlot_u32_4::internal_op_sub_u32_408ca(&mut slot_accessor.slot().base, 1)
+            <SlotBase<CompressedMaybeObjectSlot, u32>>::internal_op_sub_u32_408ca(&mut slot_accessor.slot().base, 1)
                 .base
                 .location() as *mut ExtendedMap;
         ExtendedMap::set_bit_field_ex(extended_map, ExtendedMap_BitsEx::new_u8(bit_field_ex));
@@ -4716,10 +4713,11 @@ impl<IsolateT: Copy> Deserializer<IsolateT> {
     }
 
     #[inline]
-    pub unsafe fn backing_store(this: *mut Self, i: usize) -> shared_ptr<BackingStore, *mut BackingStore> {
-        shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_d58d3(
-            *__Cr_vector_shared_ptr_BackingStore_ac584::op_index(&raw mut (*this).backing_stores_, i),
-        )
+    pub unsafe fn backing_store(this: *mut Self, i: usize) -> shared_ptr<BackingStore> {
+        <shared_ptr<BackingStore>>::__Cr_new_T_d58d3(*__Cr_vector_shared_ptr_BackingStore_ac584::op_index(
+            &raw mut (*this).backing_stores_,
+            i,
+        ))
     }
 
     #[inline]
@@ -4865,7 +4863,7 @@ impl Deserializer<LocalIsolate> {
         // kEmptyBackingStoreRefSentinel) in a deserialized object requiring fix-up.
         __Cr_vector_shared_ptr_BackingStore_ac584::__Cr_push_back_T_8df2d(
             &raw mut (*this).backing_stores_,
-            &mut rt::scoped(shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_2f63b()).0,
+            &mut rt::scoped(<shared_ptr<BackingStore>>::__Cr_new_2f63b()).0,
         );
         vector_Handle_HeapObject::__Cr_reserve_usize_4df19(&raw mut (*this).back_refs_, 2048);
         vector_JSDispatchHandle::__Cr_reserve_usize_4df19(&raw mut (*this).js_dispatch_entries_, 512);
@@ -5054,10 +5052,7 @@ impl Deserializer<LocalIsolate> {
         }
     }
 
-    pub unsafe fn internal_LogScriptEvents_Tagged_Script_a0b3a(
-        this: *mut Self,
-        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn internal_LogScriptEvents_Tagged_Script_a0b3a(this: *mut Self, script: internal_Tagged_c3d49<Script>) {
         if (*v8_flags.p()).log.to_bool() {
             LocalLogger::ScriptEvent(
                 LocalIsolate::v8_file_logger(Self::isolate(this)),
@@ -5097,7 +5092,7 @@ impl Deserializer<LocalIsolate> {
 
     pub unsafe fn internal_PostProcessNewJSReceiver_Tagged_Map_DirectHandle_JSReceiver_InstanceType_cd43e(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         obj: DirectHandle<JSReceiver>,
         instance_type: InstanceType,
         space: SnapshotSpace,
@@ -5310,7 +5305,7 @@ impl Deserializer<LocalIsolate> {
             );
             Heap::AddToWeakNativeContextList(
                 Isolate::heap(Self::internal_main_thread_isolate_const_ad958(this)),
-                internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(context),
+                <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(context),
             );
         } else if IsScript_InstanceType(instance_type) {
             Self::internal_LogScriptEvents_Tagged_Script_a0b3a(
@@ -7529,10 +7524,7 @@ impl Deserializer<LocalIsolate> {
 
 pub const Deserializer_Synchronize_expected: u8 = SerializerDeserializer::kSynchronize;
 
-pub unsafe fn ComputeRawHashField_Isolate(
-    isolate: *mut Isolate,
-    string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-) -> u32 {
+pub unsafe fn ComputeRawHashField_Isolate(isolate: *mut Isolate, string: internal_Tagged_c3d49<String_>) -> u32 {
     // Make sure raw_hash_field() is computed.
     Name::EnsureHash_SharedStringAccessGuardIfNeeded_ref(
         string.op_arrow() as *mut Name,
@@ -7543,7 +7535,7 @@ pub unsafe fn ComputeRawHashField_Isolate(
 
 pub unsafe fn ComputeRawHashField_LocalIsolate(
     isolate: *mut LocalIsolate,
-    string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    string: internal_Tagged_c3d49<String_>,
 ) -> u32 {
     // Make sure raw_hash_field() is computed.
     {
@@ -7566,7 +7558,7 @@ impl StringTableInsertionKey {
         *(this as *mut StringTableKey) = StringTableKey::new(
             ComputeRawHashField_Isolate(
                 isolate,
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
+                <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(
                     string.internal_op_deref_const_6bcd5(),
                 ),
             ),
@@ -7585,7 +7577,7 @@ impl StringTableInsertionKey {
         *(this as *mut StringTableKey) = StringTableKey::new(
             ComputeRawHashField_LocalIsolate(
                 isolate,
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
+                <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(
                     string.internal_op_deref_const_6bcd5(),
                 ),
             ),
@@ -7598,7 +7590,7 @@ impl StringTableInsertionKey {
     pub unsafe fn IsMatch_Isolate(
         this: *mut Self,
         isolate: *mut Isolate,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
     ) -> bool {
         // We want to compare the content of two strings here.
         String_::SlowEquals_SharedStringAccessGuardIfNeeded_ref(
@@ -7611,7 +7603,7 @@ impl StringTableInsertionKey {
     pub unsafe fn IsMatch_LocalIsolate(
         this: *mut Self,
         isolate: *mut LocalIsolate,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
     ) -> bool {
         // We want to compare the content of two strings here.
         rt::temp!(t_1, SharedStringAccessGuardIfNeeded);
@@ -7634,14 +7626,11 @@ pub unsafe fn NoExternalReferencesCallback() {
     rt::fatal!(V8_Fatal, c"No external references provided via API")
 }
 
-pub unsafe fn PostProcessExternalString(
-    string: internal_Tagged_c3d49<ExternalString, Tagged_HeapObject>,
-    isolate: *mut Isolate,
-) {
+pub unsafe fn PostProcessExternalString(string: internal_Tagged_c3d49<ExternalString>, isolate: *mut Isolate) {
     ExternalString::InitResourceDataAfterDeserialization(string.op_arrow(), isolate);
     Heap::RegisterExternalString(
         Isolate::heap(isolate),
-        internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<ExternalString>(string),
+        <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<ExternalString>(string),
     );
 }
 
@@ -7740,10 +7729,7 @@ impl Deserializer<Isolate> {
         );
         __Cr_vector_shared_ptr_BackingStore_ac584::__Cr_push_back_T_8df2d(
             &raw mut (*this).backing_stores_,
-            &mut rt::scoped(shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_f7ca(
-                &raw mut backing_store,
-            ))
-            .0,
+            &mut rt::scoped(<shared_ptr<BackingStore>>::new_BackingStore_f7ca(&raw mut backing_store)).0,
         );
         0
     }
@@ -7822,10 +7808,7 @@ impl Deserializer<LocalIsolate> {
         );
         __Cr_vector_shared_ptr_BackingStore_ac584::__Cr_push_back_T_8df2d(
             &raw mut (*this).backing_stores_,
-            &mut rt::scoped(shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_f7ca(
-                &raw mut backing_store,
-            ))
-            .0,
+            &mut rt::scoped(<shared_ptr<BackingStore>>::new_BackingStore_f7ca(&raw mut backing_store)).0,
         );
         0
     }
@@ -8075,19 +8058,18 @@ impl<IsolateT: Copy> Deserializer_DisableGCStats<IsolateT> {
     #[inline]
     pub unsafe fn new() -> Self {
         let this = Self {
-            original_gc_stats_: __atomic_base_ForceState_0::to_u32(&raw const (*TracingFlags_gc_stats.p()).base.base),
+            original_gc_stats_: <__Cr___atomic_base_65f19<u32>>::to_u32(
+                &raw const (*TracingFlags_gc_stats.p()).base.base,
+            ),
             _of: std::marker::PhantomData,
         };
-        __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::op_assign(TracingFlags_gc_stats.p(), 0);
+        atomic_u32::op_assign(TracingFlags_gc_stats.p(), 0);
         this
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::op_assign(
-            TracingFlags_gc_stats.p(),
-            (*this).original_gc_stats_,
-        );
+        atomic_u32::op_assign(TracingFlags_gc_stats.p(), (*this).original_gc_stats_);
     }
 }
 
@@ -8111,8 +8093,7 @@ pub struct StringTableInsertionKey_vtable {
     pub destroy: unsafe fn(*mut StringTableInsertionKey),
     pub delete: unsafe fn(*mut StringTableInsertionKey),
     pub IsThinString: unsafe fn(*mut StringTableInsertionKey) -> bool,
-    pub UnwrapThinString:
-        unsafe fn(*mut StringTableInsertionKey) -> internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject>,
+    pub UnwrapThinString: unsafe fn(*mut StringTableInsertionKey) -> internal_Tagged_c3d49<InternalizedString>,
 }
 
 pub static StringTableInsertionKey_VTABLE: rt::Const<(rt::VTable<StringTableInsertionKey_vtable>,)> =

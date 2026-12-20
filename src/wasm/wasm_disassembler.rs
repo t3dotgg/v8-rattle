@@ -7,6 +7,7 @@
 use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::lib::__bit_reference::__bit_reference;
 use crate::lib::__math::traits::{isinf, isinf_f64, isnan, isnan_f64};
+use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::unique_ptr_OffsetsProvider;
 use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
 use crate::lib::__vector::vector::{
@@ -18,7 +19,7 @@ use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::iomanip::{__Cr_setprecision_i32_62ece, op_shl___iom_t5_ref};
 use crate::lib::set::set_u32;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::SharedFlagTag;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
@@ -90,7 +91,7 @@ use crate::src::wasm::wasm_opcodes::{
     kExprS128Load8x8S, kExprS128Load8x8U, kExprS128LoadMem, kExprS128Store16Lane, kExprS128Store32Lane,
     kExprS128Store64Lane, kExprS128Store8Lane, kExprS128StoreMem, kExprTry, kExprTryTable,
 };
-use crate::src::wasm::wasm_result::{Result__shared_ptr_WasmModule, WasmError};
+use crate::src::wasm::wasm_result::{Result_, WasmError};
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 
@@ -133,7 +134,7 @@ pub unsafe fn Disassemble(
 ) {
     let mut offsets = AllocateOffsetsProvider();
     let _offsets = rt::guard(&raw mut offsets);
-    rt::local!(result, Result__shared_ptr_WasmModule);
+    rt::local!(result, Result_<shared_ptr<WasmModule>>);
     DecodeWasmModuleForDisassembler(result, wire_bytes, offsets.get() as *mut ITracer);
     let _result = rt::guard(result);
     rt::local!(out, MultiLineStringBuilder);
@@ -142,9 +143,9 @@ pub unsafe fn Disassemble(
     rt::local!(allocator, AccountingAllocator);
     AccountingAllocator::ctor(allocator);
     let _allocator = rt::guard(allocator);
-    if Result__shared_ptr_WasmModule::failed(result) {
+    if Result_::<shared_ptr<WasmModule>>::failed(result) {
         rt::local!(error, WasmError);
-        WasmError::wasm_ctor_WasmError_ref_ad0c7(error, Result__shared_ptr_WasmModule::error_const(result));
+        WasmError::wasm_ctor_WasmError_ref_ad0c7(error, Result_::<shared_ptr<WasmModule>>::error_const(result));
         let _error = rt::guard(error);
         op_shl_u32(
             op_shl_i8_ptr(
@@ -159,7 +160,7 @@ pub unsafe fn Disassemble(
         MultiLineStringBuilder::ToDisassemblyCollector(out, collector);
         return;
     }
-    let module = (*Result__shared_ptr_WasmModule::value_const(result)).get() as *const WasmModule;
+    let module = (*Result_::<shared_ptr<WasmModule>>::value_const(result)).get() as *const WasmModule;
     rt::local!(names, NamesProvider);
     NamesProvider::ctor(names, module, wire_bytes);
     let _names = rt::guard(names);
@@ -473,8 +474,8 @@ impl FunctionBodyDisassembler {
         }
         Indentation::increase(&raw mut indentation);
         // Decode and print locals.
-        let locals_length = WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_DecodeLocals_u8_ptr_7ae77(
-            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+        let locals_length = <WasmDecoder<Decoder_FullValidationTag>>::wasm_DecodeLocals_u8_ptr_7ae77(
+            this as *mut WasmDecoder<Decoder_FullValidationTag>,
             (*this).base.base.pc_,
         );
         if Decoder::failed(this as *const Decoder) {
@@ -502,8 +503,8 @@ impl FunctionBodyDisassembler {
             NamesProvider::PrintValueType(
                 (*this).names_,
                 out as *mut StringBuilder,
-                WasmDecoder::<Decoder_FullValidationTag, 0>::local_type(
-                    this as *const WasmDecoder<Decoder_FullValidationTag, 0>,
+                <WasmDecoder<Decoder_FullValidationTag>>::local_type(
+                    this as *const WasmDecoder<Decoder_FullValidationTag>,
                     i,
                 ),
             );
@@ -1085,7 +1086,7 @@ impl ImmediatesPrinter_FullValidationTag {
             // any more.
             ostream::op_shl_f32(op_shl___iom_t5_ref(o as *mut ostream, __Cr_setprecision_i32_62ece(9)), f);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_shl_string_ref(op_shl_i8_ptr((*this).out_, c" ".as_ptr()), {
                     ostringstream::str__const(t_1.p(), o);
                     t_1.live()
@@ -1265,8 +1266,8 @@ pub const ImmediatesPrinter_FullValidationTag_StringConst_kMaxCharsPrinted: u32 
 impl FunctionBodyDisassembler {
     pub unsafe fn PrintImmediatesAndGetLength(this: *mut Self, out: *mut StringBuilder) -> u32 {
         let mut imm_printer = ImmediatesPrinter_FullValidationTag::new(out, this);
-        WasmDecoder::<Decoder_FullValidationTag, 0>::OpcodeLength_84f4(
-            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+        <WasmDecoder<Decoder_FullValidationTag>>::OpcodeLength_84f4(
+            this as *mut WasmDecoder<Decoder_FullValidationTag>,
             (*this).base.base.pc_,
             &raw mut imm_printer,
         )
@@ -1322,7 +1323,7 @@ impl OffsetsProvider {
         let _decoder = rt::guard(decoder);
         let kNoVerifyFunctions = false;
         {
-            rt::temp!(t_1, Result__shared_ptr_WasmModule);
+            rt::temp!(t_1, Result_<shared_ptr<WasmModule>>);
             ModuleDecoderImpl::DecodeModule(t_1.p(), decoder, kNoVerifyFunctions);
             t_1.live();
         }

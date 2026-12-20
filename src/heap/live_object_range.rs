@@ -36,7 +36,7 @@ impl<const kConcurrencyMode: u8> LiveObjectRange_iterator<kConcurrencyMode> {
             current_cell_index_: 0,
             current_cell_: 0,
             current_object_: Tagged_HeapObject::new(),
-            current_map_: internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new(),
+            current_map_: <internal_Tagged_c3d49<Map>>::new(),
             current_size_: 0,
         }
     }
@@ -68,7 +68,7 @@ impl LiveObjectRange_iterator<1> {
             MarkingBitmap::IndexToCell(MarkingBitmap::AddressToIndex(BasePage::area_start(page as *const BasePage)));
         (*this).current_cell_ = *(*this).cells_.offset((*this).current_cell_index_ as isize);
         (*this).current_object_ = Tagged_HeapObject::new();
-        (*this).current_map_ = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        (*this).current_map_ = <internal_Tagged_c3d49<Map>>::new();
         (*this).current_size_ = 0;
         Self::internal_AdvanceToNextValidObject_842f8(this);
     }
@@ -192,7 +192,7 @@ impl LiveObjectRange_iterator<0> {
             MarkingBitmap::IndexToCell(MarkingBitmap::AddressToIndex(BasePage::area_start(page as *const BasePage)));
         (*this).current_cell_ = *(*this).cells_.offset((*this).current_cell_index_ as isize);
         (*this).current_object_ = Tagged_HeapObject::new();
-        (*this).current_map_ = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+        (*this).current_map_ = <internal_Tagged_c3d49<Map>>::new();
         (*this).current_size_ = 0;
         Self::internal_AdvanceToNextValidObject_2f327(this);
     }
@@ -327,6 +327,6 @@ pub struct LiveObjectRange_iterator<const kConcurrencyMode: u8> {
     pub current_cell_index_: u32,
     pub current_cell_: usize,
     pub current_object_: Tagged_HeapObject,
-    pub current_map_: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    pub current_map_: internal_Tagged_c3d49<Map>,
     pub current_size_: u32,
 }

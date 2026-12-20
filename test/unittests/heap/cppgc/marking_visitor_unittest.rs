@@ -27,7 +27,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::copies::lib::__memory::unique_ptr::make_unique_Marker_0;
 use crate::src::heap::cppgc_internal::heap::Heap;
@@ -111,7 +111,7 @@ impl MarkingVisitorTest {
         TestWithHeap::ctor(this as *mut TestWithHeap);
         *(this as *mut *const rt::Table) = &raw const MarkingVisitorTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).marker_ = {
-            rt::temp!(t_3, shared_ptr<TestPlatform, *mut TestPlatform>);
+            rt::temp!(t_3, shared_ptr<TestPlatform>);
             let p_1 = Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(this as *const TestWithHeap));
             *t_3.p() = TestWithPlatform::GetPlatformHandle(&raw const (*this).base.base);
             make_unique_Marker_0(
@@ -471,11 +471,11 @@ pub static MarkingVisitorTest_MarkedBytesAreInitiallyZero_Test_test_info_: rt::L
 
 pub unsafe fn start_MarkingVisitorTest_MarkedBytesAreInitiallyZero_Test_test_info_() {
     *MarkingVisitorTest_MarkedBytesAreInitiallyZero_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bc27);
-        string::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MarkedBytesAreInitiallyZero".as_ptr(),
@@ -485,7 +485,7 @@ pub unsafe fn start_MarkingVisitorTest_MarkedBytesAreInitiallyZero_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -589,7 +589,7 @@ impl MarkingVisitorTest_MarkMember_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -602,7 +602,7 @@ impl MarkingVisitorTest_MarkMember_Test {
                             _of: std::marker::PhantomData,
                         },
                         83,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -627,7 +627,7 @@ impl MarkingVisitorTest_MarkMember_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -640,7 +640,7 @@ impl MarkingVisitorTest_MarkMember_Test {
                             _of: std::marker::PhantomData,
                         },
                         87,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -662,11 +662,11 @@ pub static MarkingVisitorTest_MarkMember_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_MarkingVisitorTest_MarkMember_Test_test_info_() {
     *MarkingVisitorTest_MarkMember_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0ab6);
-        string::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MarkMember".as_ptr(),
@@ -676,7 +676,7 @@ pub unsafe fn start_MarkingVisitorTest_MarkMember_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -774,7 +774,7 @@ impl MarkingVisitorTest_MarkMemberMixin_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -787,7 +787,7 @@ impl MarkingVisitorTest_MarkMemberMixin_Test {
                             _of: std::marker::PhantomData,
                         },
                         98,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -812,7 +812,7 @@ impl MarkingVisitorTest_MarkMemberMixin_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -825,7 +825,7 @@ impl MarkingVisitorTest_MarkMemberMixin_Test {
                             _of: std::marker::PhantomData,
                         },
                         102,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -848,11 +848,11 @@ pub static MarkingVisitorTest_MarkMemberMixin_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_MarkingVisitorTest_MarkMemberMixin_Test_test_info_() {
     *MarkingVisitorTest_MarkMemberMixin_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_e5bc);
-            string::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MarkMemberMixin".as_ptr(),
@@ -862,7 +862,7 @@ pub unsafe fn start_MarkingVisitorTest_MarkMemberMixin_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -965,7 +965,7 @@ impl MarkingVisitorTest_MarkPersistent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -978,7 +978,7 @@ impl MarkingVisitorTest_MarkPersistent_Test {
                             _of: std::marker::PhantomData,
                         },
                         111,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1003,7 +1003,7 @@ impl MarkingVisitorTest_MarkPersistent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1016,7 +1016,7 @@ impl MarkingVisitorTest_MarkPersistent_Test {
                             _of: std::marker::PhantomData,
                         },
                         115,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1039,11 +1039,11 @@ pub static MarkingVisitorTest_MarkPersistent_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_MarkingVisitorTest_MarkPersistent_Test_test_info_() {
     *MarkingVisitorTest_MarkPersistent_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b341);
-            string::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MarkPersistent".as_ptr(),
@@ -1053,7 +1053,7 @@ pub unsafe fn start_MarkingVisitorTest_MarkPersistent_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1155,7 +1155,7 @@ impl MarkingVisitorTest_MarkPersistentMixin_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1168,7 +1168,7 @@ impl MarkingVisitorTest_MarkPersistentMixin_Test {
                             _of: std::marker::PhantomData,
                         },
                         126,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1193,7 +1193,7 @@ impl MarkingVisitorTest_MarkPersistentMixin_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1206,7 +1206,7 @@ impl MarkingVisitorTest_MarkPersistentMixin_Test {
                             _of: std::marker::PhantomData,
                         },
                         130,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1228,11 +1228,11 @@ pub static MarkingVisitorTest_MarkPersistentMixin_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_MarkingVisitorTest_MarkPersistentMixin_Test_test_info_() {
     *MarkingVisitorTest_MarkPersistentMixin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8f3b);
-        string::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MarkPersistentMixin".as_ptr(),
@@ -1242,7 +1242,7 @@ pub unsafe fn start_MarkingVisitorTest_MarkPersistentMixin_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1346,7 +1346,7 @@ impl MarkingVisitorTest_DontMarkWeakMember_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1359,7 +1359,7 @@ impl MarkingVisitorTest_DontMarkWeakMember_Test {
                             _of: std::marker::PhantomData,
                         },
                         141,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1384,7 +1384,7 @@ impl MarkingVisitorTest_DontMarkWeakMember_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1397,7 +1397,7 @@ impl MarkingVisitorTest_DontMarkWeakMember_Test {
                             _of: std::marker::PhantomData,
                         },
                         145,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1419,11 +1419,11 @@ pub static MarkingVisitorTest_DontMarkWeakMember_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_MarkingVisitorTest_DontMarkWeakMember_Test_test_info_() {
     *MarkingVisitorTest_DontMarkWeakMember_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b14b);
-        string::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DontMarkWeakMember".as_ptr(),
@@ -1433,7 +1433,7 @@ pub unsafe fn start_MarkingVisitorTest_DontMarkWeakMember_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1531,7 +1531,7 @@ impl MarkingVisitorTest_DontMarkWeakMemberMixin_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1544,7 +1544,7 @@ impl MarkingVisitorTest_DontMarkWeakMemberMixin_Test {
                             _of: std::marker::PhantomData,
                         },
                         156,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1569,7 +1569,7 @@ impl MarkingVisitorTest_DontMarkWeakMemberMixin_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1582,7 +1582,7 @@ impl MarkingVisitorTest_DontMarkWeakMemberMixin_Test {
                             _of: std::marker::PhantomData,
                         },
                         160,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1604,11 +1604,11 @@ pub static MarkingVisitorTest_DontMarkWeakMemberMixin_Test_test_info_: rt::Late<
 
 pub unsafe fn start_MarkingVisitorTest_DontMarkWeakMemberMixin_Test_test_info_() {
     *MarkingVisitorTest_DontMarkWeakMemberMixin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c3af);
-        string::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DontMarkWeakMemberMixin".as_ptr(),
@@ -1618,7 +1618,7 @@ pub unsafe fn start_MarkingVisitorTest_DontMarkWeakMemberMixin_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1722,7 +1722,7 @@ impl MarkingVisitorTest_DontMarkWeakPersistent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1735,7 +1735,7 @@ impl MarkingVisitorTest_DontMarkWeakPersistent_Test {
                             _of: std::marker::PhantomData,
                         },
                         170,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1760,7 +1760,7 @@ impl MarkingVisitorTest_DontMarkWeakPersistent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1773,7 +1773,7 @@ impl MarkingVisitorTest_DontMarkWeakPersistent_Test {
                             _of: std::marker::PhantomData,
                         },
                         174,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1795,11 +1795,11 @@ pub static MarkingVisitorTest_DontMarkWeakPersistent_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_MarkingVisitorTest_DontMarkWeakPersistent_Test_test_info_() {
     *MarkingVisitorTest_DontMarkWeakPersistent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f0ef_6f0ef);
-        string::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DontMarkWeakPersistent".as_ptr(),
@@ -1809,7 +1809,7 @@ pub unsafe fn start_MarkingVisitorTest_DontMarkWeakPersistent_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1912,7 +1912,7 @@ impl MarkingVisitorTest_DontMarkWeakPersistentMixin_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1925,7 +1925,7 @@ impl MarkingVisitorTest_DontMarkWeakPersistentMixin_Test {
                             _of: std::marker::PhantomData,
                         },
                         185,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1950,7 +1950,7 @@ impl MarkingVisitorTest_DontMarkWeakPersistentMixin_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1963,7 +1963,7 @@ impl MarkingVisitorTest_DontMarkWeakPersistentMixin_Test {
                             _of: std::marker::PhantomData,
                         },
                         189,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1985,11 +1985,11 @@ pub static MarkingVisitorTest_DontMarkWeakPersistentMixin_Test_test_info_: rt::L
 
 pub unsafe fn start_MarkingVisitorTest_DontMarkWeakPersistentMixin_Test_test_info_() {
     *MarkingVisitorTest_DontMarkWeakPersistentMixin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_66ea);
-        string::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DontMarkWeakPersistentMixin".as_ptr(),
@@ -1999,7 +1999,7 @@ pub unsafe fn start_MarkingVisitorTest_DontMarkWeakPersistentMixin_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2252,7 +2252,7 @@ impl MarkingVisitorTest_MarkMemberInConstruction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2265,7 +2265,7 @@ impl MarkingVisitorTest_MarkMemberInConstruction_Test {
                             _of: std::marker::PhantomData,
                         },
                         236,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2289,7 +2289,7 @@ impl MarkingVisitorTest_MarkMemberInConstruction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2302,7 +2302,7 @@ impl MarkingVisitorTest_MarkMemberInConstruction_Test {
                             _of: std::marker::PhantomData,
                         },
                         237,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2324,11 +2324,11 @@ pub static MarkingVisitorTest_MarkMemberInConstruction_Test_test_info_: rt::Late
 
 pub unsafe fn start_MarkingVisitorTest_MarkMemberInConstruction_Test_test_info_() {
     *MarkingVisitorTest_MarkMemberInConstruction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_474a);
-        string::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MarkMemberInConstruction".as_ptr(),
@@ -2338,7 +2338,7 @@ pub unsafe fn start_MarkingVisitorTest_MarkMemberInConstruction_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2456,7 +2456,7 @@ impl MarkingVisitorTest_MarkMemberMixinInConstruction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2469,7 +2469,7 @@ impl MarkingVisitorTest_MarkMemberMixinInConstruction_Test {
                             _of: std::marker::PhantomData,
                         },
                         251,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2493,7 +2493,7 @@ impl MarkingVisitorTest_MarkMemberMixinInConstruction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2506,7 +2506,7 @@ impl MarkingVisitorTest_MarkMemberMixinInConstruction_Test {
                             _of: std::marker::PhantomData,
                         },
                         252,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2529,11 +2529,11 @@ pub static MarkingVisitorTest_MarkMemberMixinInConstruction_Test_test_info_: rt:
 
 pub unsafe fn start_MarkingVisitorTest_MarkMemberMixinInConstruction_Test_test_info_() {
     *MarkingVisitorTest_MarkMemberMixinInConstruction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_20f1_920f1);
-        string::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MarkMemberMixinInConstruction".as_ptr(),
@@ -2543,7 +2543,7 @@ pub unsafe fn start_MarkingVisitorTest_MarkMemberMixinInConstruction_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2661,7 +2661,7 @@ impl MarkingVisitorTest_DontMarkWeakMemberInConstruction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2674,7 +2674,7 @@ impl MarkingVisitorTest_DontMarkWeakMemberInConstruction_Test {
                             _of: std::marker::PhantomData,
                         },
                         267,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2698,7 +2698,7 @@ impl MarkingVisitorTest_DontMarkWeakMemberInConstruction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2711,7 +2711,7 @@ impl MarkingVisitorTest_DontMarkWeakMemberInConstruction_Test {
                             _of: std::marker::PhantomData,
                         },
                         268,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2734,11 +2734,11 @@ pub static MarkingVisitorTest_DontMarkWeakMemberInConstruction_Test_test_info_: 
 
 pub unsafe fn start_MarkingVisitorTest_DontMarkWeakMemberInConstruction_Test_test_info_() {
     *MarkingVisitorTest_DontMarkWeakMemberInConstruction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7c60);
-        string::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DontMarkWeakMemberInConstruction".as_ptr(),
@@ -2748,7 +2748,7 @@ pub unsafe fn start_MarkingVisitorTest_DontMarkWeakMemberInConstruction_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2870,7 +2870,7 @@ impl MarkingVisitorTest_DontMarkWeakMemberMixinInConstruction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2883,7 +2883,7 @@ impl MarkingVisitorTest_DontMarkWeakMemberMixinInConstruction_Test {
                             _of: std::marker::PhantomData,
                         },
                         283,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2907,7 +2907,7 @@ impl MarkingVisitorTest_DontMarkWeakMemberMixinInConstruction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2920,7 +2920,7 @@ impl MarkingVisitorTest_DontMarkWeakMemberMixinInConstruction_Test {
                             _of: std::marker::PhantomData,
                         },
                         284,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2943,11 +2943,11 @@ pub static MarkingVisitorTest_DontMarkWeakMemberMixinInConstruction_Test_test_in
 
 pub unsafe fn start_MarkingVisitorTest_DontMarkWeakMemberMixinInConstruction_Test_test_info_() {
     *MarkingVisitorTest_DontMarkWeakMemberMixinInConstruction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_06eb);
-        string::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DontMarkWeakMemberMixinInConstruction".as_ptr(),
@@ -2957,7 +2957,7 @@ pub unsafe fn start_MarkingVisitorTest_DontMarkWeakMemberMixinInConstruction_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3076,7 +3076,7 @@ impl MarkingVisitorTest_MarkPersistentInConstruction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3089,7 +3089,7 @@ impl MarkingVisitorTest_MarkPersistentInConstruction_Test {
                             _of: std::marker::PhantomData,
                         },
                         298,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3113,7 +3113,7 @@ impl MarkingVisitorTest_MarkPersistentInConstruction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -3126,7 +3126,7 @@ impl MarkingVisitorTest_MarkPersistentInConstruction_Test {
                             _of: std::marker::PhantomData,
                         },
                         299,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3149,11 +3149,11 @@ pub static MarkingVisitorTest_MarkPersistentInConstruction_Test_test_info_: rt::
 
 pub unsafe fn start_MarkingVisitorTest_MarkPersistentInConstruction_Test_test_info_() {
     *MarkingVisitorTest_MarkPersistentInConstruction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f1a5);
-        string::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MarkPersistentInConstruction".as_ptr(),
@@ -3163,7 +3163,7 @@ pub unsafe fn start_MarkingVisitorTest_MarkPersistentInConstruction_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3282,7 +3282,7 @@ impl MarkingVisitorTest_MarkPersistentMixinInConstruction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3295,7 +3295,7 @@ impl MarkingVisitorTest_MarkPersistentMixinInConstruction_Test {
                             _of: std::marker::PhantomData,
                         },
                         313,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3319,7 +3319,7 @@ impl MarkingVisitorTest_MarkPersistentMixinInConstruction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -3332,7 +3332,7 @@ impl MarkingVisitorTest_MarkPersistentMixinInConstruction_Test {
                             _of: std::marker::PhantomData,
                         },
                         314,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3355,11 +3355,11 @@ pub static MarkingVisitorTest_MarkPersistentMixinInConstruction_Test_test_info_:
 
 pub unsafe fn start_MarkingVisitorTest_MarkPersistentMixinInConstruction_Test_test_info_() {
     *MarkingVisitorTest_MarkPersistentMixinInConstruction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9431);
-        string::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MarkPersistentMixinInConstruction".as_ptr(),
@@ -3369,7 +3369,7 @@ pub unsafe fn start_MarkingVisitorTest_MarkPersistentMixinInConstruction_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3489,7 +3489,7 @@ impl MarkingVisitorTest_StrongTracingMarksWeakMember_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3502,7 +3502,7 @@ impl MarkingVisitorTest_StrongTracingMarksWeakMember_Test {
                             _of: std::marker::PhantomData,
                         },
                         323,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3527,7 +3527,7 @@ impl MarkingVisitorTest_StrongTracingMarksWeakMember_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -3540,7 +3540,7 @@ impl MarkingVisitorTest_StrongTracingMarksWeakMember_Test {
                             _of: std::marker::PhantomData,
                         },
                         327,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3563,11 +3563,11 @@ pub static MarkingVisitorTest_StrongTracingMarksWeakMember_Test_test_info_: rt::
 
 pub unsafe fn start_MarkingVisitorTest_StrongTracingMarksWeakMember_Test_test_info_() {
     *MarkingVisitorTest_StrongTracingMarksWeakMember_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5c18);
-        string::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MarkingVisitorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StrongTracingMarksWeakMember".as_ptr(),
@@ -3577,7 +3577,7 @@ pub unsafe fn start_MarkingVisitorTest_StrongTracingMarksWeakMember_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3843,11 +3843,11 @@ pub static ConservativeTracerTest_TraceConservativelyInConstructionObject_Test_t
 
 pub unsafe fn start_ConservativeTracerTest_TraceConservativelyInConstructionObject_Test_test_info_() {
     *ConservativeTracerTest_TraceConservativelyInConstructionObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_96aa);
-        string::ctor_0(t_1.p(), c"ConservativeTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConservativeTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TraceConservativelyInConstructionObject".as_ptr(),
@@ -3857,7 +3857,7 @@ pub unsafe fn start_ConservativeTracerTest_TraceConservativelyInConstructionObje
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4058,11 +4058,11 @@ pub static ConservativeTracerTest_TraceConservativelyStack_Test_test_info_: rt::
 
 pub unsafe fn start_ConservativeTracerTest_TraceConservativelyStack_Test_test_info_() {
     *ConservativeTracerTest_TraceConservativelyStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_19c9);
-        string::ctor_0(t_1.p(), c"ConservativeTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConservativeTracerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TraceConservativelyStack".as_ptr(),
@@ -4072,7 +4072,7 @@ pub unsafe fn start_ConservativeTracerTest_TraceConservativelyStack_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/marking-visitor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

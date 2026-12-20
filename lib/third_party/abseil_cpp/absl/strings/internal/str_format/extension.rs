@@ -18,6 +18,7 @@
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_format::{FormatConversionChar, FormatConversionCharSet};
+use rt::offset_of;
 
 pub type LengthMod = u8;
 pub mod length_mod {
@@ -174,6 +175,7 @@ impl FormatConversionSpecImpl {
     pub unsafe fn conversion_char(self) -> FormatConversionChar {
         // Keep this field first in the struct . It generates better code when
         // accessing it when ConversionSpec is passed by value in registers.
+        const { assert!(offset_of!(Self, conv_) == 0) };
         self.conv_
     }
 }

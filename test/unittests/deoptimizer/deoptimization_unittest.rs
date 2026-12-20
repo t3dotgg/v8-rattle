@@ -46,7 +46,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::base::strings::SNPrintF;
@@ -60,9 +60,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
     GetTypeId_69fe, GetTypeId_DeoptimizationTest,
 };
 use crate::test_::unittests::heap::heap_utils::ManualGCScope;
-use crate::test_::unittests::test_utils::{
-    WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -74,7 +72,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeoptimizationTest {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -108,17 +106,13 @@ pub static DeoptimizationTest_VTABLE: rt::Const<(rt::VTable<DeoptimizationTest_v
 impl DeoptimizationTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const DeoptimizationTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 
     #[inline]
@@ -126,23 +120,19 @@ impl DeoptimizationTest {
         let fun = Local::<Function>::v8_Cast_T_416_d5435::<Value>(MaybeLocal::<Value>::ToLocalChecked(
             &mut Object::Get_Local_Context_Local_Value(
                 Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate,
                 >::context::<
                     WithDefaultPlatformMixin<Test>,
                 >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+                    this as *const WithContextMixin<TestWithIsolate>,
                 )))),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        property_name,
-                    ),
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    property_name,
+                )),
             ),
         ));
         DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
@@ -269,31 +259,24 @@ impl DeoptimizationTest_DeoptimizeSimple_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc_scope,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        ManualGCScope::ctor(manual_gc_scope, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         // Test lazy deoptimization of a simple function.
         {
             let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var count = 0;function h() { if (count == 2) %DeoptimizeFunction(f); }function g() { count++; h(); }function f() { g(); };%PrepareFunctionForOptimization(h);%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);f();%OptimizeFunctionOnNextCall(f);f();".as_ptr());
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var count = 0;function h() { if (count == 2) %DeoptimizeFunction(f); }function g() { count++; h(); }function f() { g(); };%PrepareFunctionForOptimization(h);%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);f();%OptimizeFunctionOnNextCall(f);f();".as_ptr());
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::InvokeMajorGC(
+            this as *mut TestWithIsolate,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         CheckJsInt32(
             2,
             c"count".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         rt::check!(
             !JSFunction::HasAttachedOptimizedCode(
@@ -301,9 +284,7 @@ impl DeoptimizationTest_DeoptimizeSimple_Test {
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow(),
-                IsolateForSandbox::new_Isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ))
+                IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             V8_Fatal,
             c"!GetJSFunction(\"f\")->HasAttachedOptimizedCode(i_isolate())"
@@ -312,18 +293,18 @@ impl DeoptimizationTest_DeoptimizeSimple_Test {
         // deoptimization while it is still activated further down the stack.
         {
             let _options_2 = rt::scoped(AllowNativesSyntaxNoInlining::new());
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var count = 0;function g() { count++;               if (count == 2) %DeoptimizeFunction(f);               f(false); }function f(x) { if (x) { g(); } else { return } };%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);f(true);%OptimizeFunctionOnNextCall(f);f(true);".as_ptr());
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var count = 0;function g() { count++;               if (count == 2) %DeoptimizeFunction(f);               f(false); }function f(x) { if (x) { g(); } else { return } };%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);f(true);%OptimizeFunctionOnNextCall(f);f(true);".as_ptr());
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::InvokeMajorGC(
+            this as *mut TestWithIsolate,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         CheckJsInt32(
             2,
             c"count".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         rt::check!(
             !JSFunction::HasAttachedOptimizedCode(
@@ -331,9 +312,7 @@ impl DeoptimizationTest_DeoptimizeSimple_Test {
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow(),
-                IsolateForSandbox::new_Isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ))
+                IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             V8_Fatal,
             c"!GetJSFunction(\"f\")->HasAttachedOptimizedCode(i_isolate())"
@@ -346,11 +325,11 @@ pub static DeoptimizationTest_DeoptimizeSimple_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_DeoptimizationTest_DeoptimizeSimple_Test_test_info_() {
     *DeoptimizationTest_DeoptimizeSimple_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_aacf_7aacf);
-            string::ctor_0(t_1.p(), c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"DeoptimizeSimple".as_ptr(),
@@ -360,7 +339,7 @@ pub unsafe fn start_DeoptimizationTest_DeoptimizeSimple_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -442,31 +421,24 @@ impl DeoptimizationTest_DeoptimizeSimpleWithArguments_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc_scope,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        ManualGCScope::ctor(manual_gc_scope, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         // Test lazy deoptimization of a simple function with some arguments.
         {
             let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var count = 0;function h(x) { if (count == 2) %DeoptimizeFunction(f); }function g(x, y) { count++; h(x); }function f(x, y, z) { g(1,x); y+z; };%PrepareFunctionForOptimization(h);%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);f(1, \"2\", false);%OptimizeFunctionOnNextCall(f);f(1, \"2\", false);".as_ptr());
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var count = 0;function h(x) { if (count == 2) %DeoptimizeFunction(f); }function g(x, y) { count++; h(x); }function f(x, y, z) { g(1,x); y+z; };%PrepareFunctionForOptimization(h);%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);f(1, \"2\", false);%OptimizeFunctionOnNextCall(f);f(1, \"2\", false);".as_ptr());
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::InvokeMajorGC(
+            this as *mut TestWithIsolate,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         CheckJsInt32(
             2,
             c"count".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         rt::check!(
             !JSFunction::HasAttachedOptimizedCode(
@@ -474,9 +446,7 @@ impl DeoptimizationTest_DeoptimizeSimpleWithArguments_Test {
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow(),
-                IsolateForSandbox::new_Isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ))
+                IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             V8_Fatal,
             c"!GetJSFunction(\"f\")->HasAttachedOptimizedCode(i_isolate())"
@@ -486,18 +456,18 @@ impl DeoptimizationTest_DeoptimizeSimpleWithArguments_Test {
         // the stack.
         {
             let _options_2 = rt::scoped(AllowNativesSyntaxNoInlining::new());
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var count = 0;function g(x, y) { count++;               if (count == 2) %DeoptimizeFunction(f);               f(false, 1, y); }function f(x, y, z) { if (x) { g(x, y); } else { return y + z; } };%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);f(true, 1, \"2\");%OptimizeFunctionOnNextCall(f);f(true, 1, \"2\");".as_ptr());
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var count = 0;function g(x, y) { count++;               if (count == 2) %DeoptimizeFunction(f);               f(false, 1, y); }function f(x, y, z) { if (x) { g(x, y); } else { return y + z; } };%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);f(true, 1, \"2\");%OptimizeFunctionOnNextCall(f);f(true, 1, \"2\");".as_ptr());
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::InvokeMajorGC(
+            this as *mut TestWithIsolate,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         CheckJsInt32(
             2,
             c"count".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         rt::check!(
             !JSFunction::HasAttachedOptimizedCode(
@@ -505,9 +475,7 @@ impl DeoptimizationTest_DeoptimizeSimpleWithArguments_Test {
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow(),
-                IsolateForSandbox::new_Isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ))
+                IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             V8_Fatal,
             c"!GetJSFunction(\"f\")->HasAttachedOptimizedCode(i_isolate())"
@@ -520,11 +488,11 @@ pub static DeoptimizationTest_DeoptimizeSimpleWithArguments_Test_test_info_: rt:
 
 pub unsafe fn start_DeoptimizationTest_DeoptimizeSimpleWithArguments_Test_test_info_() {
     *DeoptimizationTest_DeoptimizeSimpleWithArguments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_21bb);
-        string::ctor_0(t_1.p(), c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeoptimizeSimpleWithArguments".as_ptr(),
@@ -534,7 +502,7 @@ pub unsafe fn start_DeoptimizationTest_DeoptimizeSimpleWithArguments_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -615,41 +583,30 @@ impl DeoptimizationTest_DeoptimizeSimpleNested_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc_scope,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        ManualGCScope::ctor(manual_gc_scope, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         // Test lazy deoptimization of a simple function. Have a nested function call
         // do the deoptimization.
         {
             let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var count = 0;var result = 0;function h(x, y, z) { return x + y + z; }function g(z) { count++;                if (count == 2) %DeoptimizeFunction(f);                return z;}function f(x,y,z) { return h(x, y, g(z)); };%PrepareFunctionForOptimization(h);%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);f(1, 2, 3);%OptimizeFunctionOnNextCall(f);result = f(1, 2, 3);".as_ptr());
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var count = 0;var result = 0;function h(x, y, z) { return x + y + z; }function g(z) { count++;                if (count == 2) %DeoptimizeFunction(f);                return z;}function f(x,y,z) { return h(x, y, g(z)); };%PrepareFunctionForOptimization(h);%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);f(1, 2, 3);%OptimizeFunctionOnNextCall(f);result = f(1, 2, 3);".as_ptr());
+            TestWithIsolate::InvokeMajorGC(
+                this as *mut TestWithIsolate,
                 std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
             );
             CheckJsInt32(
                 2,
                 c"count".as_ptr(),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             );
             CheckJsInt32(
                 6,
                 c"result".as_ptr(),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             );
             rt::check!(
@@ -658,11 +615,7 @@ impl DeoptimizationTest_DeoptimizeSimpleNested_Test {
                         .op_arrow()
                         .internal_op_arrow_const_e867b()
                         .op_arrow(),
-                    IsolateForSandbox::new_Isolate(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                        )
-                    )
+                    IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                 ),
                 V8_Fatal,
                 c"!GetJSFunction(\"f\")->HasAttachedOptimizedCode(i_isolate())"
@@ -675,11 +628,11 @@ pub static DeoptimizationTest_DeoptimizeSimpleNested_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_DeoptimizationTest_DeoptimizeSimpleNested_Test_test_info_() {
     *DeoptimizationTest_DeoptimizeSimpleNested_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bc6a);
-        string::ctor_0(t_1.p(), c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeoptimizeSimpleNested".as_ptr(),
@@ -689,7 +642,7 @@ pub unsafe fn start_DeoptimizationTest_DeoptimizeSimpleNested_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -769,60 +722,49 @@ impl DeoptimizationTest_DeoptimizeRecursive_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc_scope,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        ManualGCScope::ctor(manual_gc_scope, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             // Test lazy deoptimization of a simple function called recursively. Call
             // the function recursively a number of times before deoptimizing it.
             let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var count = 0;var calls = 0;function g() { count++; if (count == 2) %DeoptimizeFunction(f); }function f(x) { calls++; if (x > 0) { f(x - 1); } else { g(); } };%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);f(10);%OptimizeFunctionOnNextCall(f);f(10);".as_ptr());
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var count = 0;var calls = 0;function g() { count++; if (count == 2) %DeoptimizeFunction(f); }function f(x) { calls++; if (x > 0) { f(x - 1); } else { g(); } };%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);f(10);%OptimizeFunctionOnNextCall(f);f(10);".as_ptr());
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::InvokeMajorGC(
+            this as *mut TestWithIsolate,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         CheckJsInt32(
             2,
             c"count".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         CheckJsInt32(
             22,
             c"calls".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         let fun = Local::<Function>::v8_Cast_T_416_d5435::<Value>(MaybeLocal::<Value>::ToLocalChecked(
             &mut Object::Get_Local_Context_Local_Value(
                 Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate,
                 >::context::<
                     WithDefaultPlatformMixin<Test>,
                 >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+                    this as *const WithContextMixin<TestWithIsolate>,
                 )))),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"f".as_ptr(),
-                    ),
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"f".as_ptr(),
+                )),
             ),
         ));
         rt::check!(!fun.base.base.IsEmpty(), V8_Fatal, c"!fun.IsEmpty()");
@@ -833,11 +775,11 @@ pub static DeoptimizationTest_DeoptimizeRecursive_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_DeoptimizationTest_DeoptimizeRecursive_Test_test_info_() {
     *DeoptimizationTest_DeoptimizeRecursive_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_23c1);
-        string::ctor_0(t_1.p(), c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeoptimizeRecursive".as_ptr(),
@@ -847,7 +789,7 @@ pub unsafe fn start_DeoptimizationTest_DeoptimizeRecursive_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -927,37 +869,30 @@ impl DeoptimizationTest_DeoptimizeMultiple_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc_scope,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        ManualGCScope::ctor(manual_gc_scope, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var count = 0;var result = 0;function g() { count++;               if (count == 2) {                 %DeoptimizeFunction(f1);                 %DeoptimizeFunction(f2);                 %DeoptimizeFunction(f3);                 %DeoptimizeFunction(f4);}               }function f4(x) { g(); };function f3(x, y, z) { f4(); return x + y + z; };function f2(x, y) { return x + f3(y + 1, y + 1, y + 1) + y; };function f1(x) { return f2(x + 1, x + 1) + x; };%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f4);%PrepareFunctionForOptimization(f3);%PrepareFunctionForOptimization(f2);%PrepareFunctionForOptimization(f1);f1(1);%OptimizeFunctionOnNextCall(f1);result = f1(1);".as_ptr());
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var count = 0;var result = 0;function g() { count++;               if (count == 2) {                 %DeoptimizeFunction(f1);                 %DeoptimizeFunction(f2);                 %DeoptimizeFunction(f3);                 %DeoptimizeFunction(f4);}               }function f4(x) { g(); };function f3(x, y, z) { f4(); return x + y + z; };function f2(x, y) { return x + f3(y + 1, y + 1, y + 1) + y; };function f1(x) { return f2(x + 1, x + 1) + x; };%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f4);%PrepareFunctionForOptimization(f3);%PrepareFunctionForOptimization(f2);%PrepareFunctionForOptimization(f1);f1(1);%OptimizeFunctionOnNextCall(f1);result = f1(1);".as_ptr());
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::InvokeMajorGC(
+            this as *mut TestWithIsolate,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         CheckJsInt32(
             2,
             c"count".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         CheckJsInt32(
             14,
             c"result".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
     }
 }
@@ -966,11 +901,11 @@ pub static DeoptimizationTest_DeoptimizeMultiple_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_DeoptimizationTest_DeoptimizeMultiple_Test_test_info_() {
     *DeoptimizationTest_DeoptimizeMultiple_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6856);
-        string::ctor_0(t_1.p(), c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeoptimizeMultiple".as_ptr(),
@@ -980,7 +915,7 @@ pub unsafe fn start_DeoptimizationTest_DeoptimizeMultiple_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1060,52 +995,41 @@ impl DeoptimizationTest_DeoptimizeConstructor_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc_scope,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        ManualGCScope::ctor(manual_gc_scope, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var count = 0;function g() { count++;               if (count == 2) %DeoptimizeFunction(f); }function f() {  g(); };%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);new f() instanceof f;%OptimizeFunctionOnNextCall(f);result = new f() instanceof f;".as_ptr());
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var count = 0;function g() { count++;               if (count == 2) %DeoptimizeFunction(f); }function f() {  g(); };%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);new f() instanceof f;%OptimizeFunctionOnNextCall(f);result = new f() instanceof f;".as_ptr());
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::InvokeMajorGC(
+            this as *mut TestWithIsolate,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         CheckJsInt32(
             2,
             c"count".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         rt::check!(
             Value::IsTrue(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut Object::Get_Local_Context_Local_Value(
                     Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate,
                     >::context::<
                         WithDefaultPlatformMixin<Test>,
                     >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        this as *const WithContextMixin<TestWithIsolate>
                     )))),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"result".as_ptr()
-                        )
-                    )
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"result".as_ptr()
+                    ))
                 )
             ))),
             V8_Fatal,
@@ -1113,25 +1037,25 @@ impl DeoptimizationTest_DeoptimizeConstructor_Test {
         );
         {
             let _options_2 = rt::scoped(AllowNativesSyntaxNoInlining::new());
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var count = 0;var result = 0;function g() { count++;               if (count == 2) %DeoptimizeFunction(f); }function f(x, y) { this.x = x; g(); this.y = y; };%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);new f(1, 2);%OptimizeFunctionOnNextCall(f);result = new f(1, 2);result = result.x + result.y;".as_ptr());
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var count = 0;var result = 0;function g() { count++;               if (count == 2) %DeoptimizeFunction(f); }function f(x, y) { this.x = x; g(); this.y = y; };%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f);new f(1, 2);%OptimizeFunctionOnNextCall(f);result = new f(1, 2);result = result.x + result.y;".as_ptr());
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::InvokeMajorGC(
+            this as *mut TestWithIsolate,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         CheckJsInt32(
             2,
             c"count".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         CheckJsInt32(
             3,
             c"result".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
     }
 }
@@ -1140,11 +1064,11 @@ pub static DeoptimizationTest_DeoptimizeConstructor_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_DeoptimizationTest_DeoptimizeConstructor_Test_test_info_() {
     *DeoptimizationTest_DeoptimizeConstructor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c4f1);
-        string::ctor_0(t_1.p(), c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeoptimizeConstructor".as_ptr(),
@@ -1154,7 +1078,7 @@ pub unsafe fn start_DeoptimizationTest_DeoptimizeConstructor_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1236,37 +1160,30 @@ impl DeoptimizationTest_DeoptimizeConstructorMultiple_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc_scope,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        ManualGCScope::ctor(manual_gc_scope, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var count = 0;var result = 0;function g() { count++;               if (count == 2) {                 %DeoptimizeFunction(f1);                 %DeoptimizeFunction(f2);                 %DeoptimizeFunction(f3);                 %DeoptimizeFunction(f4);}               }function f4(x) { this.result = x; g(); };function f3(x, y, z) { this.result = new f4(x + y + z).result; };function f2(x, y) {    this.result = x + new f3(y + 1, y + 1, y + 1).result + y; };function f1(x) { this.result = new f2(x + 1, x + 1).result + x; };%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f4);%PrepareFunctionForOptimization(f3);%PrepareFunctionForOptimization(f2);%PrepareFunctionForOptimization(f1);new f1(1).result;%OptimizeFunctionOnNextCall(f1);result = new f1(1).result;".as_ptr());
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var count = 0;var result = 0;function g() { count++;               if (count == 2) {                 %DeoptimizeFunction(f1);                 %DeoptimizeFunction(f2);                 %DeoptimizeFunction(f3);                 %DeoptimizeFunction(f4);}               }function f4(x) { this.result = x; g(); };function f3(x, y, z) { this.result = new f4(x + y + z).result; };function f2(x, y) {    this.result = x + new f3(y + 1, y + 1, y + 1).result + y; };function f1(x) { this.result = new f2(x + 1, x + 1).result + x; };%PrepareFunctionForOptimization(g);%PrepareFunctionForOptimization(f4);%PrepareFunctionForOptimization(f3);%PrepareFunctionForOptimization(f2);%PrepareFunctionForOptimization(f1);new f1(1).result;%OptimizeFunctionOnNextCall(f1);result = new f1(1).result;".as_ptr());
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::InvokeMajorGC(
+            this as *mut TestWithIsolate,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         CheckJsInt32(
             2,
             c"count".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         CheckJsInt32(
             14,
             c"result".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
     }
 }
@@ -1276,11 +1193,11 @@ pub static DeoptimizationTest_DeoptimizeConstructorMultiple_Test_test_info_: rt:
 
 pub unsafe fn start_DeoptimizationTest_DeoptimizeConstructorMultiple_Test_test_info_() {
     *DeoptimizationTest_DeoptimizeConstructorMultiple_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8550);
-        string::ctor_0(t_1.p(), c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DeoptimizationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeoptimizeConstructorMultiple".as_ptr(),
@@ -1290,7 +1207,7 @@ pub unsafe fn start_DeoptimizationTest_DeoptimizeConstructorMultiple_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1374,7 +1291,7 @@ impl DeoptimizationDisableConcurrentRecompilationTest {
 
     #[inline]
     pub unsafe fn CompileConstructorWithDeoptimizingValueOf(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var count = 0;var result = 0;var deopt = false;function X() { };X.prototype.valueOf = function () {  if (deopt) { count++; %DeoptimizeFunction(f); } return 8};".as_ptr());
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var count = 0;var result = 0;var deopt = false;function X() { };X.prototype.valueOf = function () {  if (deopt) { count++; %DeoptimizeFunction(f); } return 8};".as_ptr());
     }
 
     #[inline]
@@ -1386,7 +1303,7 @@ impl DeoptimizationDisableConcurrentRecompilationTest {
     pub unsafe fn TestDeoptimizeBinaryOp(this: *mut Self, binary_op: *const i8) {
         rt::local!(f_source_buffer, __Cr_array_b7f31<i8, 80>);
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<80>(f_source_buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<80>(f_source_buffer),
             c"function f(x, y) { return x %s y; };".as_ptr(),
             rt::va!(binary_op),
         );
@@ -1396,40 +1313,27 @@ impl DeoptimizationDisableConcurrentRecompilationTest {
         // call in the optimized code.
         FlagValue::<i32>::Set_i32(&raw mut (*v8_flags.p()).minimum_invocations_before_optimization, 0);
         Self::CompileConstructorWithDeoptimizingValueOf(this);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            f_source,
-        );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"%PrepareFunctionForOptimization(X);%PrepareFunctionForOptimization(f);for (var i = 0; i < 5; i++) {  f(8, new X());};".as_ptr());
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, f_source);
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"%PrepareFunctionForOptimization(X);%PrepareFunctionForOptimization(f);for (var i = 0; i < 5; i++) {  f(8, new X());};".as_ptr());
         // Compile an optimized version of f.
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"%OptimizeFunctionOnNextCall(f);f(7, new X());".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"%OptimizeFunctionOnNextCall(f);f(7, new X());".as_ptr());
         rt::check!(
-            !crate::src::execution::isolate::Isolate::use_optimizer(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
+            !crate::src::execution::isolate::Isolate::use_optimizer(TestWithIsolate::i_isolate(
+                this as *const TestWithIsolate
             )) || JSFunction::HasAttachedOptimizedCode(
                 DeoptimizationTest::GetJSFunction(this as *mut DeoptimizationTest, c"f".as_ptr())
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow(),
-                IsolateForSandbox::new_Isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ))
+                IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             V8_Fatal,
             c"!i_isolate()->use_optimizer() || GetJSFunction(\"f\")->HasAttachedOptimizedCode(i_isolate())"
         );
         // Call f and force deoptimization while processing the binary operation.
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"deopt = true;var result = f(7, new X());".as_ptr(),
-        );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"deopt = true;var result = f(7, new X());".as_ptr());
+        TestWithIsolate::InvokeMajorGC(
+            this as *mut TestWithIsolate,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         rt::check!(
@@ -1438,9 +1342,7 @@ impl DeoptimizationDisableConcurrentRecompilationTest {
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow(),
-                IsolateForSandbox::new_Isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ))
+                IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             V8_Fatal,
             c"!GetJSFunction(\"f\")->HasAttachedOptimizedCode(i_isolate())"
@@ -1504,58 +1406,41 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationA
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc_scope,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        ManualGCScope::ctor(manual_gc_scope, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _manual_gc_scope = rt::guard(manual_gc_scope);
         let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let f_source: *const i8 = c"function f(x, y) { return x + y; };".as_ptr();
         // Compile function f and collect to type feedback to insert binary op
         // stub call in the optimized code.
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var count = 0;var result = 0;var deopt = false;function X() { };X.prototype.toString = function () {  if (deopt) { count++; %DeoptimizeFunction(f); } return 'an X'};".as_ptr());
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            f_source,
-        );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var count = 0;var result = 0;var deopt = false;function X() { };X.prototype.toString = function () {  if (deopt) { count++; %DeoptimizeFunction(f); } return 'an X'};".as_ptr());
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, f_source);
+        TestWithIsolate::RunJS(
+            this as *mut TestWithIsolate,
             c"%PrepareFunctionForOptimization(f);for (var i = 0; i < 5; i++) {  f('a+', new X());};".as_ptr(),
         );
         // Compile an optimized version of f.
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::RunJS(
+            this as *mut TestWithIsolate,
             c"%OptimizeFunctionOnNextCall(f);f('a+', new X());".as_ptr(),
         );
         rt::check!(
-            !crate::src::execution::isolate::Isolate::use_optimizer(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
+            !crate::src::execution::isolate::Isolate::use_optimizer(TestWithIsolate::i_isolate(
+                this as *const TestWithIsolate
             )) || JSFunction::HasAttachedOptimizedCode(
                 DeoptimizationTest::GetJSFunction(this as *mut DeoptimizationTest, c"f".as_ptr())
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow(),
-                IsolateForSandbox::new_Isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ))
+                IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             V8_Fatal,
             c"!i_isolate()->use_optimizer() || GetJSFunction(\"f\")->HasAttachedOptimizedCode(i_isolate())"
         );
         // Call f and force deoptimization while processing the binary operation.
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"deopt = true;var result = f('a+', new X());".as_ptr(),
-        );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"deopt = true;var result = f('a+', new X());".as_ptr());
+        TestWithIsolate::InvokeMajorGC(
+            this as *mut TestWithIsolate,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         rt::check!(
@@ -1564,9 +1449,7 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationA
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow(),
-                IsolateForSandbox::new_Isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ))
+                IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             V8_Fatal,
             c"!GetJSFunction(\"f\")->HasAttachedOptimizedCode(i_isolate())"
@@ -1574,37 +1457,27 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationA
         CheckJsInt32(
             1,
             c"count".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         let result = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            >::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-            )))),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"result".as_ptr(),
+            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(
+                &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
+            ))),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"result".as_ptr(),
+            )),
         ));
         rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const result)), V8_Fatal, c"result->IsString()");
         rt::local!(utf8, String__Utf8Value);
-        String__Utf8Value::ctor(
-            utf8,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            result,
-        );
+        String__Utf8Value::ctor(utf8, TestWithIsolate::isolate(this as *const TestWithIsolate), result);
         let _utf8 = rt::guard(utf8);
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(c"a+an X".as_ptr(), String__Utf8Value::op_deref(utf8)));
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"a+an X\", *utf8)");
@@ -1617,18 +1490,18 @@ pub static DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOper
 pub unsafe fn start_DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationADDString_Test_test_info_()
  {
     *DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationADDString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f13a);
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             t_1.p(),
             c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
         MakeAndRegisterTestInfo(t_1.live(), c"DeoptimizeBinaryOperationADDString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 430);
             t_2.live()
@@ -1700,16 +1573,9 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationA
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc_scope,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        ManualGCScope::ctor(manual_gc_scope, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         DeoptimizationDisableConcurrentRecompilationTest::TestDeoptimizeBinaryOp(
             this as *mut DeoptimizationDisableConcurrentRecompilationTest,
             c"+".as_ptr(),
@@ -1717,16 +1583,16 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationA
         CheckJsInt32(
             1,
             c"count".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         CheckJsInt32(
             15,
             c"result".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
     }
 }
@@ -1737,18 +1603,18 @@ pub static DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOper
 
 pub unsafe fn start_DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationADD_Test_test_info_() {
     *DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationADD_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_31f6);
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             t_1.p(),
             c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
         MakeAndRegisterTestInfo(t_1.live(), c"DeoptimizeBinaryOperationADD".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 480);
             t_2.live()
@@ -1820,16 +1686,9 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationS
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc_scope,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        ManualGCScope::ctor(manual_gc_scope, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         DeoptimizationDisableConcurrentRecompilationTest::TestDeoptimizeBinaryOp(
             this as *mut DeoptimizationDisableConcurrentRecompilationTest,
             c"-".as_ptr(),
@@ -1837,16 +1696,16 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationS
         CheckJsInt32(
             1,
             c"count".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         CheckJsInt32(
             -1,
             c"result".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
     }
 }
@@ -1857,18 +1716,18 @@ pub static DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOper
 
 pub unsafe fn start_DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationSUB_Test_test_info_() {
     *DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationSUB_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_85be);
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             t_1.p(),
             c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
         MakeAndRegisterTestInfo(t_1.live(), c"DeoptimizeBinaryOperationSUB".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 491);
             t_2.live()
@@ -1940,16 +1799,9 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationM
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc_scope,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        ManualGCScope::ctor(manual_gc_scope, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         DeoptimizationDisableConcurrentRecompilationTest::TestDeoptimizeBinaryOp(
             this as *mut DeoptimizationDisableConcurrentRecompilationTest,
             c"*".as_ptr(),
@@ -1957,16 +1809,16 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationM
         CheckJsInt32(
             1,
             c"count".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         CheckJsInt32(
             56,
             c"result".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
     }
 }
@@ -1977,18 +1829,18 @@ pub static DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOper
 
 pub unsafe fn start_DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationMUL_Test_test_info_() {
     *DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationMUL_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ccd3_accd3);
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             t_1.p(),
             c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
         MakeAndRegisterTestInfo(t_1.live(), c"DeoptimizeBinaryOperationMUL".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 502);
             t_2.live()
@@ -2060,16 +1912,9 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationD
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc_scope,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        ManualGCScope::ctor(manual_gc_scope, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         DeoptimizationDisableConcurrentRecompilationTest::TestDeoptimizeBinaryOp(
             this as *mut DeoptimizationDisableConcurrentRecompilationTest,
             c"/".as_ptr(),
@@ -2077,16 +1922,16 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationD
         CheckJsInt32(
             1,
             c"count".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         CheckJsInt32(
             0,
             c"result".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
     }
 }
@@ -2097,18 +1942,18 @@ pub static DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOper
 
 pub unsafe fn start_DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationDIV_Test_test_info_() {
     *DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationDIV_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d10);
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             t_1.p(),
             c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
         MakeAndRegisterTestInfo(t_1.live(), c"DeoptimizeBinaryOperationDIV".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 514);
             t_2.live()
@@ -2180,16 +2025,9 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationM
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc_scope,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        ManualGCScope::ctor(manual_gc_scope, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         DeoptimizationDisableConcurrentRecompilationTest::TestDeoptimizeBinaryOp(
             this as *mut DeoptimizationDisableConcurrentRecompilationTest,
             c"%".as_ptr(),
@@ -2197,16 +2035,16 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationM
         CheckJsInt32(
             1,
             c"count".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         CheckJsInt32(
             7,
             c"result".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
     }
 }
@@ -2217,18 +2055,18 @@ pub static DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOper
 
 pub unsafe fn start_DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationMOD_Test_test_info_() {
     *DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeBinaryOperationMOD_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_17a1);
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             t_1.p(),
             c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
         MakeAndRegisterTestInfo(t_1.live(), c"DeoptimizeBinaryOperationMOD".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 525);
             t_2.live()
@@ -2298,62 +2136,46 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeCompare_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc_scope,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        ManualGCScope::ctor(manual_gc_scope, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let f_source: *const i8 = c"function f(x, y) { return x < y; };".as_ptr();
         {
             let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
             // Compile function f and collect to type feedback to insert compare ic
             // call in the optimized code.
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var count = 0;var result = 0;var deopt = false;function X() { };X.prototype.toString = function () {  if (deopt) { count++; %DeoptimizeFunction(f); } return 'b'};".as_ptr());
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                f_source,
-            );
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var count = 0;var result = 0;var deopt = false;function X() { };X.prototype.toString = function () {  if (deopt) { count++; %DeoptimizeFunction(f); } return 'b'};".as_ptr());
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, f_source);
+            TestWithIsolate::RunJS(
+                this as *mut TestWithIsolate,
                 c"%PrepareFunctionForOptimization(f);for (var i = 0; i < 5; i++) {  f('a', new X());};".as_ptr(),
             );
             // Compile an optimized version of f.
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::RunJS(
+                this as *mut TestWithIsolate,
                 c"%OptimizeFunctionOnNextCall(f);f('a', new X());".as_ptr(),
             );
             rt::check!(
-                !crate::src::execution::isolate::Isolate::use_optimizer(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
+                !crate::src::execution::isolate::Isolate::use_optimizer(TestWithIsolate::i_isolate(
+                    this as *const TestWithIsolate
                 )) || JSFunction::HasAttachedOptimizedCode(
                     DeoptimizationTest::GetJSFunction(this as *mut DeoptimizationTest, c"f".as_ptr())
                         .op_arrow()
                         .internal_op_arrow_const_e867b()
                         .op_arrow(),
-                    IsolateForSandbox::new_Isolate(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                        )
-                    )
+                    IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                 ),
                 V8_Fatal,
                 c"!i_isolate()->use_optimizer() || GetJSFunction(\"f\")->HasAttachedOptimizedCode(i_isolate())"
             );
             // Call f and force deoptimization while processing the comparison.
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::RunJS(
+                this as *mut TestWithIsolate,
                 c"deopt = true;var result = f('a', new X());".as_ptr(),
             );
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::InvokeMajorGC(
+            this as *mut TestWithIsolate,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         rt::check!(
@@ -2362,9 +2184,7 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeCompare_Test {
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow(),
-                IsolateForSandbox::new_Isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ))
+                IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             V8_Fatal,
             c"!GetJSFunction(\"f\")->HasAttachedOptimizedCode(i_isolate())"
@@ -2372,38 +2192,34 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeCompare_Test {
         CheckJsInt32(
             1,
             c"count".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         CheckJsInt32(
             1,
             c"result".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         rt::check!(
             Value::IsTrue(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(
                 &mut Object::Get_Local_Context_Local_Value(
                     Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate,
                     >::context::<
                         WithDefaultPlatformMixin<Test>,
                     >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        this as *const WithContextMixin<TestWithIsolate>
                     )))),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"result".as_ptr()
-                        )
-                    )
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"result".as_ptr()
+                    ))
                 )
             ))),
             V8_Fatal,
@@ -2417,18 +2233,18 @@ pub static DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeCompare_Te
 
 pub unsafe fn start_DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeCompare_Test_test_info_() {
     *DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeCompare_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_11d0_211d0);
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             t_1.p(),
             c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
         MakeAndRegisterTestInfo(t_1.live(), c"DeoptimizeCompare".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 535);
             t_2.live()
@@ -2498,16 +2314,9 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreIC_Te
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc_scope,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        ManualGCScope::ctor(manual_gc_scope, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         // Functions to generate load/store/keyed load/keyed store IC calls.
         let f1_source: *const i8 = c"function f1(x) { return x.y; };".as_ptr();
         let g1_source: *const i8 = c"function g1(x) { x.y = 1; };".as_ptr();
@@ -2517,45 +2326,31 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreIC_Te
             let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
             // Compile functions and collect to type feedback to insert ic
             // calls in the optimized code.
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var count = 0;var result = 0;var deopt = false;function X() { };X.prototype.__defineGetter__('y', function () {  if (deopt) { count++; %DeoptimizeFunction(f1); };  return 13;});X.prototype.__defineSetter__('y', function () {  if (deopt) { count++; %DeoptimizeFunction(g1); };});X.prototype.__defineGetter__('z', function () {  if (deopt) { count++; %DeoptimizeFunction(f2); };  return 13;});X.prototype.__defineSetter__('z', function () {  if (deopt) { count++; %DeoptimizeFunction(g2); };});".as_ptr());
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                f1_source,
-            );
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                g1_source,
-            );
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                f2_source,
-            );
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                g2_source,
-            );
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"%PrepareFunctionForOptimization(f1);%PrepareFunctionForOptimization(f2);%PrepareFunctionForOptimization(g1);%PrepareFunctionForOptimization(g2);for (var i = 0; i < 5; i++) {  f1(new X());  g1(new X());  f2(new X(), 'z');  g2(new X(), 'z');};".as_ptr());
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var count = 0;var result = 0;var deopt = false;function X() { };X.prototype.__defineGetter__('y', function () {  if (deopt) { count++; %DeoptimizeFunction(f1); };  return 13;});X.prototype.__defineSetter__('y', function () {  if (deopt) { count++; %DeoptimizeFunction(g1); };});X.prototype.__defineGetter__('z', function () {  if (deopt) { count++; %DeoptimizeFunction(f2); };  return 13;});X.prototype.__defineSetter__('z', function () {  if (deopt) { count++; %DeoptimizeFunction(g2); };});".as_ptr());
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, f1_source);
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, g1_source);
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, f2_source);
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, g2_source);
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"%PrepareFunctionForOptimization(f1);%PrepareFunctionForOptimization(f2);%PrepareFunctionForOptimization(g1);%PrepareFunctionForOptimization(g2);for (var i = 0; i < 5; i++) {  f1(new X());  g1(new X());  f2(new X(), 'z');  g2(new X(), 'z');};".as_ptr());
             // Compile an optimized version of the functions.
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::RunJS(
+                this as *mut TestWithIsolate,
                 c"%OptimizeFunctionOnNextCall(f1);f1(new X());".as_ptr(),
             );
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::RunJS(
+                this as *mut TestWithIsolate,
                 c"%OptimizeFunctionOnNextCall(g1);g1(new X());".as_ptr(),
             );
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::RunJS(
+                this as *mut TestWithIsolate,
                 c"%OptimizeFunctionOnNextCall(f2);f2(new X(), 'z');".as_ptr(),
             );
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::RunJS(
+                this as *mut TestWithIsolate,
                 c"%OptimizeFunctionOnNextCall(g2);g2(new X(), 'z');".as_ptr(),
             );
-            if crate::src::execution::isolate::Isolate::use_optimizer(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            if crate::src::execution::isolate::Isolate::use_optimizer(TestWithIsolate::i_isolate(
+                this as *const TestWithIsolate,
             )) {
                 rt::check!(
                     JSFunction::HasAttachedOptimizedCode(
@@ -2563,11 +2358,7 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreIC_Te
                             .op_arrow()
                             .internal_op_arrow_const_e867b()
                             .op_arrow(),
-                        IsolateForSandbox::new_Isolate(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                            )
-                        )
+                        IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                     ),
                     V8_Fatal,
                     c"GetJSFunction(\"f1\")->HasAttachedOptimizedCode(i_isolate())"
@@ -2578,11 +2369,7 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreIC_Te
                             .op_arrow()
                             .internal_op_arrow_const_e867b()
                             .op_arrow(),
-                        IsolateForSandbox::new_Isolate(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                            )
-                        )
+                        IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                     ),
                     V8_Fatal,
                     c"GetJSFunction(\"g1\")->HasAttachedOptimizedCode(i_isolate())"
@@ -2593,11 +2380,7 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreIC_Te
                             .op_arrow()
                             .internal_op_arrow_const_e867b()
                             .op_arrow(),
-                        IsolateForSandbox::new_Isolate(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                            )
-                        )
+                        IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                     ),
                     V8_Fatal,
                     c"GetJSFunction(\"f2\")->HasAttachedOptimizedCode(i_isolate())"
@@ -2608,24 +2391,20 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreIC_Te
                             .op_arrow()
                             .internal_op_arrow_const_e867b()
                             .op_arrow(),
-                        IsolateForSandbox::new_Isolate(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                            )
-                        )
+                        IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                     ),
                     V8_Fatal,
                     c"GetJSFunction(\"g2\")->HasAttachedOptimizedCode(i_isolate())"
                 );
             }
             // Call functions and force deoptimization while processing the ics.
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::RunJS(
+                this as *mut TestWithIsolate,
                 c"deopt = true;var result = f1(new X());g1(new X());f2(new X(), 'z');g2(new X(), 'z');".as_ptr(),
             );
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::InvokeMajorGC(
+            this as *mut TestWithIsolate,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         rt::check!(
@@ -2634,9 +2413,7 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreIC_Te
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow(),
-                IsolateForSandbox::new_Isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ))
+                IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             V8_Fatal,
             c"!GetJSFunction(\"f1\")->HasAttachedOptimizedCode(i_isolate())"
@@ -2647,9 +2424,7 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreIC_Te
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow(),
-                IsolateForSandbox::new_Isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ))
+                IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             V8_Fatal,
             c"!GetJSFunction(\"g1\")->HasAttachedOptimizedCode(i_isolate())"
@@ -2660,9 +2435,7 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreIC_Te
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow(),
-                IsolateForSandbox::new_Isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ))
+                IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             V8_Fatal,
             c"!GetJSFunction(\"f2\")->HasAttachedOptimizedCode(i_isolate())"
@@ -2673,9 +2446,7 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreIC_Te
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow(),
-                IsolateForSandbox::new_Isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ))
+                IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             V8_Fatal,
             c"!GetJSFunction(\"g2\")->HasAttachedOptimizedCode(i_isolate())"
@@ -2683,16 +2454,16 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreIC_Te
         CheckJsInt32(
             4,
             c"count".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         CheckJsInt32(
             13,
             c"result".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
     }
 }
@@ -2703,18 +2474,18 @@ pub static DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStor
 
 pub unsafe fn start_DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreIC_Test_test_info_() {
     *DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreIC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_90ed);
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             t_1.p(),
             c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
         MakeAndRegisterTestInfo(t_1.live(), c"DeoptimizeLoadICStoreIC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 585);
             t_2.live()
@@ -2786,16 +2557,9 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreICNes
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(manual_gc_scope, ManualGCScope);
-        ManualGCScope::ctor(
-            manual_gc_scope,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        ManualGCScope::ctor(manual_gc_scope, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _manual_gc_scope = rt::guard(manual_gc_scope);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         // Functions to generate load/store/keyed load/keyed store IC calls.
         let f1_source: *const i8 = c"function f1(x) { return x.y; };".as_ptr();
         let g1_source: *const i8 = c"function g1(x) { x.y = 1; };".as_ptr();
@@ -2805,45 +2569,31 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreICNes
             let _options = rt::scoped(AllowNativesSyntaxNoInlining::new());
             // Compile functions and collect to type feedback to insert ic
             // calls in the optimized code.
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var count = 0;var result = 0;var deopt = false;function X() { };X.prototype.__defineGetter__('y', function () {  g1(this);  return 13;});X.prototype.__defineSetter__('y', function () {  f2(this, 'z');});X.prototype.__defineGetter__('z', function () {  g2(this, 'z');});X.prototype.__defineSetter__('z', function () {  if (deopt) {    count++;    %DeoptimizeFunction(f1);    %DeoptimizeFunction(g1);    %DeoptimizeFunction(f2);    %DeoptimizeFunction(g2); };});".as_ptr());
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                f1_source,
-            );
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                g1_source,
-            );
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                f2_source,
-            );
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                g2_source,
-            );
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"%PrepareFunctionForOptimization(f1);%PrepareFunctionForOptimization(f2);%PrepareFunctionForOptimization(g1);%PrepareFunctionForOptimization(g2);for (var i = 0; i < 5; i++) {  f1(new X());  g1(new X());  f2(new X(), 'z');  g2(new X(), 'z');};".as_ptr());
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var count = 0;var result = 0;var deopt = false;function X() { };X.prototype.__defineGetter__('y', function () {  g1(this);  return 13;});X.prototype.__defineSetter__('y', function () {  f2(this, 'z');});X.prototype.__defineGetter__('z', function () {  g2(this, 'z');});X.prototype.__defineSetter__('z', function () {  if (deopt) {    count++;    %DeoptimizeFunction(f1);    %DeoptimizeFunction(g1);    %DeoptimizeFunction(f2);    %DeoptimizeFunction(g2); };});".as_ptr());
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, f1_source);
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, g1_source);
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, f2_source);
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, g2_source);
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"%PrepareFunctionForOptimization(f1);%PrepareFunctionForOptimization(f2);%PrepareFunctionForOptimization(g1);%PrepareFunctionForOptimization(g2);for (var i = 0; i < 5; i++) {  f1(new X());  g1(new X());  f2(new X(), 'z');  g2(new X(), 'z');};".as_ptr());
             // Compile an optimized version of the functions.
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::RunJS(
+                this as *mut TestWithIsolate,
                 c"%OptimizeFunctionOnNextCall(f1);f1(new X());".as_ptr(),
             );
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::RunJS(
+                this as *mut TestWithIsolate,
                 c"%OptimizeFunctionOnNextCall(g1);g1(new X());".as_ptr(),
             );
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::RunJS(
+                this as *mut TestWithIsolate,
                 c"%OptimizeFunctionOnNextCall(f2);f2(new X(), 'z');".as_ptr(),
             );
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::RunJS(
+                this as *mut TestWithIsolate,
                 c"%OptimizeFunctionOnNextCall(g2);g2(new X(), 'z');".as_ptr(),
             );
-            if crate::src::execution::isolate::Isolate::use_optimizer(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            if crate::src::execution::isolate::Isolate::use_optimizer(TestWithIsolate::i_isolate(
+                this as *const TestWithIsolate,
             )) {
                 rt::check!(
                     JSFunction::HasAttachedOptimizedCode(
@@ -2851,11 +2601,7 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreICNes
                             .op_arrow()
                             .internal_op_arrow_const_e867b()
                             .op_arrow(),
-                        IsolateForSandbox::new_Isolate(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                            )
-                        )
+                        IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                     ),
                     V8_Fatal,
                     c"GetJSFunction(\"f1\")->HasAttachedOptimizedCode(i_isolate())"
@@ -2866,11 +2612,7 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreICNes
                             .op_arrow()
                             .internal_op_arrow_const_e867b()
                             .op_arrow(),
-                        IsolateForSandbox::new_Isolate(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                            )
-                        )
+                        IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                     ),
                     V8_Fatal,
                     c"GetJSFunction(\"g1\")->HasAttachedOptimizedCode(i_isolate())"
@@ -2881,11 +2623,7 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreICNes
                             .op_arrow()
                             .internal_op_arrow_const_e867b()
                             .op_arrow(),
-                        IsolateForSandbox::new_Isolate(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                            )
-                        )
+                        IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                     ),
                     V8_Fatal,
                     c"GetJSFunction(\"f2\")->HasAttachedOptimizedCode(i_isolate())"
@@ -2896,24 +2634,17 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreICNes
                             .op_arrow()
                             .internal_op_arrow_const_e867b()
                             .op_arrow(),
-                        IsolateForSandbox::new_Isolate(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                            )
-                        )
+                        IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
                     ),
                     V8_Fatal,
                     c"GetJSFunction(\"g2\")->HasAttachedOptimizedCode(i_isolate())"
                 );
             }
             // Call functions and force deoptimization while processing the ics.
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"deopt = true;var result = f1(new X());".as_ptr(),
-            );
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"deopt = true;var result = f1(new X());".as_ptr());
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::InvokeMajorGC(
+            this as *mut TestWithIsolate,
             std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
         );
         rt::check!(
@@ -2922,9 +2653,7 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreICNes
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow(),
-                IsolateForSandbox::new_Isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ))
+                IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             V8_Fatal,
             c"!GetJSFunction(\"f1\")->HasAttachedOptimizedCode(i_isolate())"
@@ -2935,9 +2664,7 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreICNes
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow(),
-                IsolateForSandbox::new_Isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ))
+                IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             V8_Fatal,
             c"!GetJSFunction(\"g1\")->HasAttachedOptimizedCode(i_isolate())"
@@ -2948,9 +2675,7 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreICNes
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow(),
-                IsolateForSandbox::new_Isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ))
+                IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             V8_Fatal,
             c"!GetJSFunction(\"f2\")->HasAttachedOptimizedCode(i_isolate())"
@@ -2961,9 +2686,7 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreICNes
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow(),
-                IsolateForSandbox::new_Isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                ))
+                IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
             ),
             V8_Fatal,
             c"!GetJSFunction(\"g2\")->HasAttachedOptimizedCode(i_isolate())"
@@ -2971,16 +2694,16 @@ impl DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreICNes
         CheckJsInt32(
             1,
             c"count".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         CheckJsInt32(
             13,
             c"result".as_ptr(),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
     }
 }
@@ -2991,18 +2714,18 @@ pub static DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStor
 
 pub unsafe fn start_DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreICNested_Test_test_info_() {
     *DeoptimizationDisableConcurrentRecompilationTest_DeoptimizeLoadICStoreICNested_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_df7b);
-        string::ctor_0(
+        <basic_string<i8>>::ctor_0(
             t_1.p(),
             c"DeoptimizationDisableConcurrentRecompilationTest".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
         MakeAndRegisterTestInfo(t_1.live(), c"DeoptimizeLoadICStoreICNested".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/deoptimizer/deoptimization-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 673);
             t_2.live()

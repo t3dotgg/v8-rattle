@@ -37,7 +37,7 @@ use crate::lib::__vector::vector::{
     vector_unique_ptr_MockTraceObject___destroy_vector,
 };
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::test_::cctest::copies::lib::__memory::uninitialized_algorithms::__uninitialized_allocator_copy_a4ca;
 use crate::test_::cctest::test_api_interceptors::DefineNamedOwnICInterceptorConfig;
 use crate::test_::cctest::test_api_stack_traces::{DynamicScriptCompiledEvent, PersistentScriptData};
@@ -613,7 +613,7 @@ impl vector_SymbolVectorElem {
     pub unsafe fn __emplace_back_slow_path_bool_string_ref(
         this: *mut Self,
         __args: *mut bool,
-        __args_2: *const string,
+        __args_2: *const basic_string<i8>,
     ) -> *mut RegexParser_SymbolVectorElem {
         rt::local!(v, __Cr___split_buffer_03b59<RegexParser_SymbolVectorElem>);
         __Cr___split_buffer_03b59::<RegexParser_SymbolVectorElem>::__Cr_ctor_usize_usize_T_32af3(
@@ -644,7 +644,7 @@ impl vector_SymbolVectorElem {
     pub unsafe fn emplace_back_bool_string_ref(
         this: *mut Self,
         __args: *mut bool,
-        __args_2: *const string,
+        __args_2: *const basic_string<i8>,
     ) -> *mut RegexParser_SymbolVectorElem {
         if Self::size(this) != Self::capacity(this) {
             allocator_traits::<allocator<RegexParser_SymbolVectorElem>>::construct_SymbolVectorElem_0ed8(

@@ -39,11 +39,11 @@ use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::integer_sequence::integer_sequence_usize_0;
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::__Cr_vector_a38e9;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::internal::unaligned_access::{UnalignedLoad32, UnalignedLoad64};
 use crate::lib::third_party::abseil_cpp::absl::base::prefetch::PrefetchToLocalCache;
 use crate::lib::third_party::abseil_cpp::absl::numeric::int128::{Uint128High64, Uint128Low64, uint128};
-use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 use crate::lib::tuple::{__Cr_get_T_1094_d3529, __Cr_tuple_39ed7};
 use crate::third_party::abseil_cpp::absl::hash::internal::city::CityHash32;
 #[cfg(feature = "unittests")]
@@ -714,7 +714,9 @@ pub struct HashSelect_HashValueProbe<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
-pub type HashSelect_HashValueProbe_Span_const_i32 = HashSelect_HashValueProbe<Span<i32, *const i32>>;
+#[cfg(feature = "unittests")]
+pub type HashSelect_HashValueProbe_DictionaryEntry_string =
+    HashSelect_HashValueProbe<DictionaryEntry<basic_string<i8>>>;
 
 #[cfg(feature = "v8")]
 pub type HashSelect_HashValueProbe_pair_OpIndex_i32 = HashSelect_HashValueProbe<pair<OpIndex, i32>>;
@@ -879,6 +881,9 @@ pub struct HashImpl<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
+#[cfg(feature = "unittests")]
+pub type HashImpl_DictionaryEntry_string = HashImpl<DictionaryEntry<basic_string<i8>>>;
+
 #[cfg(feature = "v8")]
 pub type HashImpl_pair_OpIndex_i32 = HashImpl<pair<OpIndex, i32>>;
 
@@ -929,6 +934,9 @@ pub struct Hash<T> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<T>,
 }
+
+#[cfg(feature = "unittests")]
+pub type Hash_DictionaryEntry_string = Hash<DictionaryEntry<basic_string<i8>>>;
 
 #[cfg(feature = "v8")]
 pub type Hash_pair_OpIndex_i32 = Hash<pair<OpIndex, i32>>;

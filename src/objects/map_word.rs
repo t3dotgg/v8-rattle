@@ -19,11 +19,11 @@ impl MapWord {
 
     /// Create a map word from a map pointer.
     #[inline]
-    pub unsafe fn FromMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> Self { Self::new(map.base.base.ptr()) }
+    pub unsafe fn FromMap(map: internal_Tagged_c3d49<Map>) -> Self { Self::new(map.base.base.ptr()) }
 
     /// View this map word as a map pointer.
     #[inline]
-    pub unsafe fn ToMap(self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn ToMap(self) -> internal_Tagged_c3d49<Map> {
         internal_UncheckedCast_Tagged_Object_244_56155::<Map>(Tagged_Object::new_usize(self.value_))
     }
 

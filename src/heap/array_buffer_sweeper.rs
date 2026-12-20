@@ -9,9 +9,7 @@ use crate::include::v8_external_memory_accounter::ExternalMemoryAccounter;
 use crate::include::v8_isolate::Isolate;
 use crate::include::v8_platform::{JobDelegate, JobDelegate_vtable, JobHandle_vtable, JobTask, Platform, task_priority};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_i32_0, __atomic_base_usize_0,
-};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_JobTask_1a2db, make_unique_T_712, unique_ptr_JobHandle, unique_ptr_SweepingState,
@@ -116,7 +114,7 @@ impl ArrayBufferList {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ArrayBufferSweeper_SweepingState {
-    pub status_: __Cr_atomic_d82f7<i32, __atomic_base_i32_0>,
+    pub status_: __Cr_atomic_d82f7<i32>,
     pub new_young_: ArrayBufferList,
     pub new_old_: ArrayBufferList,
     pub initial_young_bytes_: usize,
@@ -140,7 +138,7 @@ impl ArrayBufferSweeper_SweepingState {
 
     #[inline]
     pub unsafe fn SetDone(this: *mut Self) {
-        __atomic_base_i32_0::store(
+        <__Cr___atomic_base_65f19<i32>>::store(
             &raw mut (*this).status_.base,
             array_buffer_sweeper_sweeping_state_status::kDone,
             memory_order_relaxed,
@@ -149,8 +147,10 @@ impl ArrayBufferSweeper_SweepingState {
 
     #[inline]
     pub unsafe fn IsDone(this: *const Self) -> bool {
-        __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(&raw const (*this).status_.base, memory_order_relaxed)
-            == array_buffer_sweeper_sweeping_state_status::kDone
+        <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).status_.base,
+            memory_order_relaxed,
+        ) == array_buffer_sweeper_sweeping_state_status::kDone
     }
 
     #[inline]
@@ -321,9 +321,8 @@ impl ArrayBufferSweeper_SweepingState {
         treat_all_young_as_promoted: ArrayBufferSweeper_TreatAllYoungAsPromoted,
         trace_id: usize,
     ) {
-        (*this).status_ = __Cr_atomic_d82f7::<i32, __atomic_base_i32_0>::__Cr_new_T_e4ee5(
-            array_buffer_sweeper_sweeping_state_status::kInProgress,
-        );
+        (*this).status_ =
+            <__Cr_atomic_d82f7<i32>>::__Cr_new_T_e4ee5(array_buffer_sweeper_sweeping_state_status::kInProgress);
         (*this).new_young_ = ArrayBufferList::new(array_buffer_extension_age::kYoung);
         (*this).new_old_ = ArrayBufferList::new(array_buffer_extension_age::kOld);
         (*this).initial_young_bytes_ = young.bytes_;
@@ -363,7 +362,7 @@ impl ArrayBufferSweeper {
         (*this).young_bytes_adjustment_while_sweeping_ = 0;
         (*this).old_bytes_adjustment_while_sweeping_ = 0;
         (*this).total_bytes_ = 0;
-        (*this).marked_bytes_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).marked_bytes_ = atomic_usize::__Cr_new_T_c444d(0);
     }
 
     pub unsafe fn dtor(this: *mut Self) {
@@ -427,8 +426,11 @@ impl ArrayBufferSweeper {
         } else {
             Self::YoungBytes(this)
         };
-        let marked_bytes =
-            __atomic_base_usize_0::exchange(&raw mut (*this).marked_bytes_.base.base, 0, memory_order_relaxed);
+        let marked_bytes = <__Cr___atomic_base_65f19<usize>>::exchange(
+            &raw mut (*this).marked_bytes_.base.base,
+            0,
+            memory_order_relaxed,
+        );
         let dead_bytes = total_sweep_bytes.wrapping_sub(marked_bytes);
         Self::DecrementExternalMemoryCounters(this, dead_bytes);
         Self::Prepare(this, type_, treat_all_young_as_promoted, trace_id);
@@ -492,7 +494,7 @@ impl ArrayBufferSweeper {
             &raw mut (*this).state_,
             std::ptr::null_mut::<ArrayBufferSweeper_SweepingState>(),
         );
-        __atomic_base_usize_0::store(&raw mut (*this).marked_bytes_.base.base, 0, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<usize>>::store(&raw mut (*this).marked_bytes_.base.base, 0, memory_order_relaxed);
     }
 
     pub unsafe fn ReleaseAll(this: *mut Self, list: *mut ArrayBufferList) {
@@ -848,7 +850,7 @@ pub struct ArrayBufferSweeper {
     /// Accounting bytes of extensions marked live during the current marking
     /// cycle. Updates may transiently wrap around as marking and resizing race,
     /// but the value is consistent once marking finished.
-    pub marked_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub marked_bytes_: atomic_usize,
 }
 
 pub type ArrayBufferSweeper_SweepingType = i32;

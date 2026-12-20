@@ -29,7 +29,7 @@ use crate::src::objects::shared_function_info::{
     SharedFunctionInfo, UncompiledData, UncompiledDataWithoutPreparseDataWithJob,
 };
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::parsing::scanner_character_streams::ScannerStream;
 use crate::src::roots::roots::ReadOnlyRoots;
@@ -106,7 +106,7 @@ pub unsafe fn CreateSharedFunctionInfo(
         ScriptResource::parameter_count(resource) as i32,
     );
     // Ensure that the function can be compiled lazily.
-    SharedFunctionInfo::set_uncompiled_data(shared.internal_op_arrow_const_e867b().op_arrow(), internal_Tagged_c3d49::<UncompiledData, Tagged_HeapObject>::internal_new_T_768_2b277::<UncompiledDataWithoutPreparseDataWithJob>(FactoryBase::<Factory>::internal_NewUncompiledDataWithoutPreparseDataWithJob_DirectHandle_String__i32_i32_72d3f(Isolate::factory(isolate) as *mut FactoryBase<Factory>, DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(FactoryBase::<Factory>::internal_empty_string_2ea47(Isolate::factory(isolate) as *mut FactoryBase<Factory>)), 0, String_::length(source.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as i32).internal_op_deref_const_6bcd5()), UPDATE_WRITE_BARRIER);
+    SharedFunctionInfo::set_uncompiled_data(shared.internal_op_arrow_const_e867b().op_arrow(), <internal_Tagged_c3d49<UncompiledData>>::internal_new_T_768_2b277::<UncompiledDataWithoutPreparseDataWithJob>(FactoryBase::<Factory>::internal_NewUncompiledDataWithoutPreparseDataWithJob_DirectHandle_String__i32_i32_72d3f(Isolate::factory(isolate) as *mut FactoryBase<Factory>, DirectHandle::<String_>::internal_new_T_674_84c5b::<InternalizedString>(FactoryBase::<Factory>::internal_empty_string_2ea47(Isolate::factory(isolate) as *mut FactoryBase<Factory>)), 0, String_::length(source.op_arrow().internal_op_arrow_const_e867b().op_arrow()) as i32).internal_op_deref_const_6bcd5()), UPDATE_WRITE_BARRIER);
     SharedFunctionInfo::SetScript(
         shared.internal_op_arrow_const_e867b().op_arrow(),
         IsolateForSandbox::new_Isolate(isolate),

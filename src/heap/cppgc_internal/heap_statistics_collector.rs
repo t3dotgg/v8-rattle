@@ -11,7 +11,7 @@ use crate::lib::__hash_table::{__hash_iterator, __hash_node_9648};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{vector_ObjectStatsEntry, vector_PageStatistics, vector_SpaceStatistics, vector_string};
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_3740, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_3740};
 use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, __hash_map_iterator, unordered_map_const_void_ptr_usize};
 use crate::src::heap::cppgc_internal::free_list::FreeList;
 use crate::src::heap::cppgc_internal::globals::kPageSize;
@@ -24,12 +24,12 @@ use crate::src::heap::cppgc_internal::page_memory::{NormalPageMemoryPool, PageBa
 use crate::src::heap::cppgc_internal::raw_heap::RawHeap;
 use crate::third_party::libc__::src::src::string::to_string_usize;
 
-pub unsafe fn GetNormalPageSpaceName(ret: *mut string, index: usize) {
+pub unsafe fn GetNormalPageSpaceName(ret: *mut basic_string<i8>, index: usize) {
     // Check that space is not a large object space.
     // Handle regular normal page spaces.
     if index < RawHeap::kNumberOfRegularSpaces {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(ret, c"NormalPageSpace".as_ptr(), {
                 to_string_usize(t_1.p(), index);
                 t_1.live()
@@ -39,7 +39,7 @@ pub unsafe fn GetNormalPageSpaceName(ret: *mut string, index: usize) {
     }
     // Space is a custom space.
     {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_3740(ret, c"CustomSpace".as_ptr(), {
             to_string_usize(t_2.p(), index.wrapping_sub(RawHeap::kNumberOfRegularSpaces));
             t_2.live()
@@ -47,10 +47,13 @@ pub unsafe fn GetNormalPageSpaceName(ret: *mut string, index: usize) {
     }
 }
 
-pub unsafe fn InitializeSpace(stats: *mut HeapStatistics, name: *mut string) -> *mut HeapStatistics_SpaceStatistics {
+pub unsafe fn InitializeSpace(
+    stats: *mut HeapStatistics,
+    name: *mut basic_string<i8>,
+) -> *mut HeapStatistics_SpaceStatistics {
     vector_SpaceStatistics::__Cr_emplace_back_1091_c8ef0(&raw mut (*stats).space_stats);
     let space_stats = vector_SpaceStatistics::back(&raw mut (*stats).space_stats);
-    string::__Cr_op_assign_string_ref_7549b(&raw mut (*space_stats).name, name);
+    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*space_stats).name, name);
     space_stats
 }
 
@@ -144,7 +147,7 @@ impl HeapStatisticsCollector {
         let end_1 = unordered_map_const_void_ptr_usize::end(&raw mut (*this).type_name_to_index_map_);
         while !__Cr_op_eq_T_T_95895::<*const rt::c_void, usize>(begin_1, end_1) {
             let it = begin_1.op_deref();
-            string::op_assign_i8_ptr(
+            <basic_string<i8>>::op_assign_i8_ptr(
                 vector_string::op_index(&raw mut (*ret).type_names, (*it).second),
                 (*it).first as *const i8,
             );
@@ -167,7 +170,7 @@ impl HeapStatisticsCollector {
             &raw mut (*this).current_page_stats_,
         );
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             (*this).current_space_stats_ = InitializeSpace((*this).current_stats_, {
                 GetNormalPageSpaceName(t_1.p(), BaseSpace::index(space as *const BaseSpace));
                 t_1.live()
@@ -187,9 +190,9 @@ impl HeapStatisticsCollector {
             &raw mut (*this).current_page_stats_,
         );
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             (*this).current_space_stats_ = InitializeSpace((*this).current_stats_, {
-                string::ctor_0(t_1.p(), c"LargePageSpace".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"LargePageSpace".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }

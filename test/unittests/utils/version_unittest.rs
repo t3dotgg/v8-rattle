@@ -31,7 +31,7 @@ use crate::imports::strcmp;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_1aa0_f1aa0, make_unique_T_712, unique_ptr_ca29};
 use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::base::vector::base_Vector_02473;
 use crate::src::utils::version::{
@@ -247,11 +247,11 @@ pub static VersionTest_VersionString_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_VersionTest_VersionString_Test_test_info_() {
     *VersionTest_VersionString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ca29);
-        string::ctor_0(t_1.p(), c"VersionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VersionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VersionString".as_ptr(),
@@ -261,7 +261,7 @@ pub unsafe fn start_VersionTest_VersionString_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/version-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -461,11 +461,11 @@ pub static VersionTest_VersionHash_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_VersionTest_VersionHash_Test_test_info_() {
     *VersionTest_VersionHash_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1aa0_f1aa0);
-        string::ctor_0(t_1.p(), c"VersionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VersionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"VersionHash".as_ptr(),
@@ -475,7 +475,7 @@ pub unsafe fn start_VersionTest_VersionHash_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/utils/version-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

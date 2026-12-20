@@ -4,7 +4,7 @@
 //
 // From src/baseline/x64/baseline-assembler-x64-inl.h
 
-use crate::include::v8_internal::{SmiValuesAre31Bits, kSmiShiftSize, kSmiTagMask, kSmiTagSize};
+use crate::include::v8_internal::{SmiValuesAre31Bits, kSmiShiftSize, kSmiTag, kSmiTagMask, kSmiTagSize};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::baseline::baseline_assembler::{
     BaselineAssembler, BaselineAssembler_CompressionMode, baseline_assembler_compression_mode,
@@ -38,6 +38,7 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instance_type::InstanceType;
 use crate::src::objects::literal_objects::ObjectBoilerplateDescription;
 use crate::src::objects::name::Name;
+use crate::src::objects::oddball::{False, Undefined};
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
@@ -389,6 +390,7 @@ impl BaselineAssembler {
                         return;
                     }
                     // Shift the tagged value, then clear the bit shifted into the Smi tag.
+                    const { assert!(kSmiTag == 0) };
                     Assembler::sarl_Register((*this).masm_ as *mut Assembler, lhs, Immediate::new(shift));
                     Assembler::andl_Register_Immediate(
                         (*this).masm_ as *mut Assembler,
@@ -502,6 +504,18 @@ impl BaselineAssembler {
         false_target: *mut Label,
         false_distance: Label_Distance,
     ) {
+        const {
+            assert!(
+                crate::static_roots::UndefinedValue as usize + size_of::<Undefined>()
+                    == crate::static_roots::NullValue as usize
+            )
+        };
+        const {
+            assert!(
+                crate::static_roots::FalseValue as usize + size_of::<False>()
+                    == crate::static_roots::TrueValue as usize
+            )
+        };
         // Smi zero is falsey.
         MacroAssembler::Cmp_Tagged_Smi((*this).masm_, value, Smi::zero());
         Assembler::j_Label_ptr((*this).masm_ as *mut Assembler, kEqual, false_target, false_distance);

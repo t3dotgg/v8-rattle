@@ -24,7 +24,7 @@ use crate::opaque::recursive_directory_iterator___shared_imp;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct recursive_directory_iterator {
-    pub __imp_: shared_ptr<recursive_directory_iterator___shared_imp, *mut recursive_directory_iterator___shared_imp>,
+    pub __imp_: shared_ptr<recursive_directory_iterator___shared_imp>,
     pub __rec_: bool,
 }
 
@@ -37,13 +37,7 @@ impl recursive_directory_iterator {
     /// constructors and destructor
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            __imp_: shared_ptr::<
-                recursive_directory_iterator___shared_imp,
-                *mut recursive_directory_iterator___shared_imp,
-            >::__Cr_new_2f63b(),
-            __rec_: false,
-        }
+        Self { __imp_: <shared_ptr<recursive_directory_iterator___shared_imp>>::__Cr_new_2f63b(), __rec_: false }
     }
 
     #[inline]
@@ -54,10 +48,7 @@ impl recursive_directory_iterator {
     #[inline]
     pub unsafe fn filesystem_new_recursive_directory_iterator_ref_81a1b(p1: *const Self) -> Self {
         Self {
-            __imp_: shared_ptr::<
-                recursive_directory_iterator___shared_imp,
-                *mut recursive_directory_iterator___shared_imp,
-            >::__Cr_new_T_d58d3((*p1).__imp_),
+            __imp_: <shared_ptr<recursive_directory_iterator___shared_imp>>::__Cr_new_T_d58d3((*p1).__imp_),
             __rec_: (*p1).__rec_,
         }
     }
@@ -65,19 +56,14 @@ impl recursive_directory_iterator {
     #[inline]
     pub unsafe fn filesystem_new_recursive_directory_iterator_ref_70e2d(p1: *mut Self) -> Self {
         Self {
-            __imp_: shared_ptr::<
-                recursive_directory_iterator___shared_imp,
-                *mut recursive_directory_iterator___shared_imp,
-            >::__Cr_new_T_8c1f9(&raw mut (*p1).__imp_),
+            __imp_: <shared_ptr<recursive_directory_iterator___shared_imp>>::__Cr_new_T_8c1f9(&raw mut (*p1).__imp_),
             __rec_: (*p1).__rec_,
         }
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<recursive_directory_iterator___shared_imp, *mut recursive_directory_iterator___shared_imp>::dtor(
-            &raw mut (*this).__imp_,
-        );
+        <shared_ptr<recursive_directory_iterator___shared_imp>>::dtor(&raw mut (*this).__imp_);
     }
 
     #[inline]

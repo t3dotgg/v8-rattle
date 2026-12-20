@@ -43,7 +43,7 @@ use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{SharedStringAccessGuardIfNeeded, String_, String__FlatContent};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::sandbox::sandbox_malloc::{SandboxAllocArray_u8, SandboxFreeDeleter};
 use crate::src::strings::char_predicates::{IsDecimalDigit, IsWhiteSpaceOrLineTerminator};
 use crate::src::utils::memcopy::MemCopy;
@@ -2550,7 +2550,7 @@ pub unsafe fn DoubleToFixedStringView(
         value,
         DTOA_FIXED,
         f,
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_452_e3f5f::<122>(decimal_rep),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_452_e3f5f::<122>(decimal_rep),
         &raw mut sign,
         &raw mut decimal_rep_length,
         &raw mut decimal_point,
@@ -2568,15 +2568,12 @@ pub unsafe fn DoubleToFixedStringView(
     }
     let rep_length = zero_prefix_length.wrapping_add(decimal_rep_length).wrapping_add(zero_postfix_length) as u32;
     // TODO(pthier): Get rid of this intermediate string builder.
-    let mut rep_buffer = rt::room!(UniqueArray<i8, *mut i8>);
-    UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(
-        &raw mut rep_buffer,
-        rep_length.wrapping_add(1) as usize,
-    );
+    let mut rep_buffer = rt::room!(UniqueArray<i8>);
+    <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(&raw mut rep_buffer, rep_length.wrapping_add(1) as usize);
     let _rep_buffer = rt::guard(&raw mut rep_buffer);
     let mut rep_builder = SimpleStringBuilder::new(
-        UniqueArray::<i8, *mut i8>::begin(&raw const rep_buffer),
-        UniqueArray::<i8, *mut i8>::size(&raw const rep_buffer),
+        <UniqueArray<i8>>::begin(&raw const rep_buffer),
+        <UniqueArray<i8>>::size(&raw const rep_buffer),
     );
     let _rep_builder = rt::guard(&raw mut rep_builder);
     SimpleStringBuilder::AddPadding(&raw mut rep_builder, b'0' as i8, zero_prefix_length);
@@ -2594,14 +2591,14 @@ pub unsafe fn DoubleToFixedStringView(
     }
     SimpleStringBuilder::AddSubstring(
         &raw mut builder,
-        UniqueArray::<i8, *mut i8>::begin(&raw const rep_buffer),
+        <UniqueArray<i8>>::begin(&raw const rep_buffer),
         decimal_point as usize,
     );
     if f > 0 {
         SimpleStringBuilder::AddCharacter(&raw mut builder, b'.' as i8);
         SimpleStringBuilder::AddSubstring(
             &raw mut builder,
-            UniqueArray::<i8, *mut i8>::begin(&raw const rep_buffer).offset(decimal_point as isize),
+            <UniqueArray<i8>>::begin(&raw const rep_buffer).offset(decimal_point as isize),
             f as usize,
         );
     }
@@ -2670,7 +2667,7 @@ pub unsafe fn DoubleToExponentialStringView(
             value,
             DTOA_SHORTEST,
             0,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_452_e3f5f::<102>(decimal_rep),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_452_e3f5f::<102>(decimal_rep),
             &raw mut sign,
             &raw mut decimal_rep_length,
             &raw mut decimal_point,
@@ -2681,7 +2678,7 @@ pub unsafe fn DoubleToExponentialStringView(
             value,
             DTOA_PRECISION,
             f.wrapping_add(1),
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_452_e3f5f::<102>(decimal_rep),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_452_e3f5f::<102>(decimal_rep),
             &raw mut sign,
             &raw mut decimal_rep_length,
             &raw mut decimal_point,
@@ -2718,7 +2715,7 @@ pub unsafe fn DoubleToPrecisionStringView(
         value,
         DTOA_PRECISION,
         p,
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_452_e3f5f::<101>(decimal_rep),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_452_e3f5f::<101>(decimal_rep),
         &raw mut sign,
         &raw mut decimal_rep_length,
         &raw mut decimal_point,
@@ -2893,7 +2890,7 @@ pub unsafe fn StringToDouble_Isolate_ptr(
 }
 
 pub unsafe fn FlatStringToDouble(
-    string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    string: internal_Tagged_c3d49<String_>,
     flag: ConversionFlag,
     empty_string_val: f64,
 ) -> f64 {
@@ -2973,7 +2970,7 @@ pub unsafe fn TryStringToInt(
     }
 }
 
-pub unsafe fn IsSpecialIndex(string: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsSpecialIndex(string: internal_Tagged_c3d49<String_>) -> bool {
     let mut access_guard = rt::room!(SharedStringAccessGuardIfNeeded);
     SharedStringAccessGuardIfNeeded::NotNeeded(&raw mut access_guard);
     let _access_guard = rt::guard(&raw mut access_guard);
@@ -2981,7 +2978,7 @@ pub unsafe fn IsSpecialIndex(string: internal_Tagged_c3d49<String_, Tagged_HeapO
 }
 
 pub unsafe fn IsSpecialIndex_SharedStringAccessGuardIfNeeded_ref(
-    string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    string: internal_Tagged_c3d49<String_>,
     access_guard: *mut SharedStringAccessGuardIfNeeded,
 ) -> bool {
     // Max length of canonical double: -X.XXXXXXXXXXXXXXXXX-eXXX

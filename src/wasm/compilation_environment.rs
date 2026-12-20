@@ -25,9 +25,7 @@ impl CompilationEnv {
             NativeModule::module(native_module),
             NativeModule::enabled_features(native_module),
             shared_ptr_FastApiData_array::__Cr_new_T_d58d3(*NativeModule::fast_api_data(native_module)),
-            shared_ptr::<WasmModuleCoverageData, *mut WasmModuleCoverageData>::__Cr_new_T_d58d3(
-                *NativeModule::coverage_data(native_module),
-            ),
+            <shared_ptr<WasmModuleCoverageData>>::__Cr_new_T_d58d3(*NativeModule::coverage_data(native_module)),
         )
     }
 }
@@ -42,7 +40,7 @@ pub struct CompilationEnv {
     /// Features enabled for this compilation.
     pub enabled_features: WasmEnabledFeatures,
     pub fast_api_data: shared_ptr_FastApiData_array,
-    pub module_coverage_data: shared_ptr<WasmModuleCoverageData, *mut WasmModuleCoverageData>,
+    pub module_coverage_data: shared_ptr<WasmModuleCoverageData>,
 }
 
 impl rt::Destroy for CompilationEnv {
@@ -57,7 +55,7 @@ impl CompilationEnv {
             module: (*p1).module,
             enabled_features: (*p1).enabled_features,
             fast_api_data: shared_ptr_FastApiData_array::__Cr_new_T_d58d3((*p1).fast_api_data),
-            module_coverage_data: shared_ptr::<WasmModuleCoverageData, *mut WasmModuleCoverageData>::__Cr_new_T_8c1f9(
+            module_coverage_data: <shared_ptr<WasmModuleCoverageData>>::__Cr_new_T_8c1f9(
                 &raw mut (*p1).module_coverage_data,
             ),
         }
@@ -65,7 +63,7 @@ impl CompilationEnv {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<WasmModuleCoverageData, *mut WasmModuleCoverageData>::dtor(&raw mut (*this).module_coverage_data);
+        <shared_ptr<WasmModuleCoverageData>>::dtor(&raw mut (*this).module_coverage_data);
         shared_ptr_FastApiData_array::dtor(&raw mut (*this).fast_api_data);
     }
 
@@ -74,7 +72,7 @@ impl CompilationEnv {
         module: *const WasmModule,
         enabled_features: WasmEnabledFeatures,
         mut fast_api_data: shared_ptr_FastApiData_array,
-        mut module_coverage_data: shared_ptr<WasmModuleCoverageData, *mut WasmModuleCoverageData>,
+        mut module_coverage_data: shared_ptr<WasmModuleCoverageData>,
     ) -> Self {
         let _fast_api_data = rt::guard(&raw mut fast_api_data);
         let _module_coverage_data = rt::guard(&raw mut module_coverage_data);
@@ -82,9 +80,7 @@ impl CompilationEnv {
             module,
             enabled_features,
             fast_api_data: shared_ptr_FastApiData_array::__Cr_new_T_8c1f9(&raw mut fast_api_data),
-            module_coverage_data: shared_ptr::<WasmModuleCoverageData, *mut WasmModuleCoverageData>::__Cr_new_T_8c1f9(
-                &raw mut module_coverage_data,
-            ),
+            module_coverage_data: <shared_ptr<WasmModuleCoverageData>>::__Cr_new_T_8c1f9(&raw mut module_coverage_data),
         }
     }
 }

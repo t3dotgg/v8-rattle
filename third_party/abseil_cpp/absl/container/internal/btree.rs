@@ -17,6 +17,7 @@
 use crate::lib::__functional::operations::__Cr_less_755af;
 use crate::lib::__memory::allocator::allocator_pair_const_u32_SmallVector_u8_8;
 use crate::lib::__type_traits::integral_constant::integral_constant;
+use crate::lib::__utility::integer_sequence::__Cr_integer_sequence_092f5;
 use crate::lib::__utility::pair::pair;
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::third_party::abseil_cpp::absl::base::internal::hardening::HardeningAssert;
@@ -33,9 +34,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     AlignedType, Allocate, Deallocate, SanitizerPoisonMemoryRegion, SanitizerPoisonObject, SanitizerUnpoisonObject,
     map_slot_type,
 };
-use crate::third_party::abseil_cpp::absl::container::internal::layout::{
-    LayoutWithStaticSizes_6dc5, LayoutWithStaticSizes_8726,
-};
+use crate::third_party::abseil_cpp::absl::container::internal::layout::{LayoutWithStaticSizes, LayoutWithStaticSizes_6dc5};
 
 #[inline]
 pub unsafe fn BtreeGenerationsEnabled() -> bool { false }
@@ -194,7 +193,9 @@ impl btree_node_c0b6 {
     }
 
     #[inline]
-    pub unsafe fn InternalLayout() -> LayoutWithStaticSizes_8726 { LayoutWithStaticSizes_8726::new() }
+    pub unsafe fn InternalLayout() -> LayoutWithStaticSizes<__Cr_integer_sequence_092f5<usize>> {
+        <LayoutWithStaticSizes<__Cr_integer_sequence_092f5<usize>>>::new()
+    }
 
     #[inline]
     pub unsafe fn LeafSize(slot_count: usize) -> usize {
@@ -560,11 +561,7 @@ impl btree_node_c0b6 {
 
     #[inline]
     pub unsafe fn deallocate(size: usize, node: *mut Self, alloc_: *mut allocator_pair_const_u32_SmallVector_u8_8) {
-        Deallocate::<pair<u32, SmallVector_u8_8>, AlignedType<8, *mut rt::c_void>>(
-            alloc_,
-            node as *mut rt::c_void,
-            size,
-        );
+        Deallocate::<pair<u32, SmallVector_u8_8>, AlignedType<8>>(alloc_, node as *mut rt::c_void, size);
     }
 
     #[inline]
@@ -1127,7 +1124,7 @@ impl btree_iterator_generation_info_disabled {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct btree_iterator<Reference, T> {
+pub struct btree_iterator<Reference, T = *const btree_node_c0b6> {
     /// The node in the tree the iterator is pointing at.
     pub node_: T,
     /// The position within the node of the tree the iterator is pointing at.
@@ -1148,7 +1145,7 @@ impl<Reference: Copy, T: Copy> btree_iterator<Reference, T> {
     }
 }
 
-pub type btree_iterator_d441 = btree_iterator<*const pair<u32, SmallVector_u8_8>, *const btree_node_c0b6>;
+pub type btree_iterator_d441 = btree_iterator<*const pair<u32, SmallVector_u8_8>>;
 
 impl btree_iterator_d9da {
     #[inline]
@@ -1727,7 +1724,7 @@ impl btree_9e70 {
     /// allocator.
     #[inline]
     pub unsafe fn allocate(this: *mut Self, size: usize) -> *mut btree_node_c0b6 {
-        Allocate::<pair<u32, SmallVector_u8_8>, AlignedType<8, *mut rt::c_void>>(Self::mutable_allocator(this), size)
+        Allocate::<pair<u32, SmallVector_u8_8>, AlignedType<8>>(Self::mutable_allocator(this), size)
             as *mut btree_node_c0b6
     }
 
@@ -2439,7 +2436,7 @@ pub static btree_9e70_EmptyNode_empty_node: rt::Const<btree_9e70_EmptyNodeType> 
 pub type btree_9e70_Enum = u32;
 impl btree_9e70 {
     pub const kNodeSlots: btree_9e70_Enum = btree_node_c0b6::kNodeSlots as u32;
-    pub const kMinNodeValues: btree_9e70_Enum = btree_9e70::kNodeSlots / 2;
+    pub const kMinNodeValues: btree_9e70_Enum = Self::kNodeSlots / 2;
 }
 
 #[repr(C)]

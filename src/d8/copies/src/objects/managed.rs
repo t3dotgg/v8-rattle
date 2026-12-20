@@ -20,7 +20,7 @@ use crate::src::heap::heap_write_barrier::WriteBarrier;
 use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_d1ea1;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::managed::{CppGCManaged, CppGCManagedBase, TypeIdForManaged};
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_351e1};
+use crate::src::objects::tagged::internal_Tagged_351e1;
 use crate::src::objects::union::Union_JSObject_bc8a;
 use crate::src::sandbox::cppheap_pointer_tag::kCppGCManagedTag;
 use crate::src::sandbox::isolate::IsolateForPointerCompression;
@@ -31,25 +31,25 @@ use rt::offset_of;
 /// Called by either isolate shutdown or the {ManagedObjectFinalizer} in order
 /// to actually delete the shared pointer and decrement the shared refcount.
 pub unsafe fn Destructor_ModuleEmbedderData(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<ModuleEmbedderData, *mut ModuleEmbedderData>;
+    let shared_ptr_ptr = ptr as *mut shared_ptr<ModuleEmbedderData>;
     if !shared_ptr_ptr.is_null() {
-        shared_ptr::<ModuleEmbedderData, *mut ModuleEmbedderData>::dtor(shared_ptr_ptr);
+        <shared_ptr<ModuleEmbedderData>>::dtor(shared_ptr_ptr);
         rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
     }
 }
 
 pub unsafe fn Destructor_AsyncHooksWrap(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<AsyncHooksWrap, *mut AsyncHooksWrap>;
+    let shared_ptr_ptr = ptr as *mut shared_ptr<AsyncHooksWrap>;
     if !shared_ptr_ptr.is_null() {
-        shared_ptr::<AsyncHooksWrap, *mut AsyncHooksWrap>::dtor(shared_ptr_ptr);
+        <shared_ptr<AsyncHooksWrap>>::dtor(shared_ptr_ptr);
         rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
     }
 }
 
 pub unsafe fn Destructor_Worker(ptr: *mut rt::c_void) {
-    let shared_ptr_ptr = ptr as *mut shared_ptr<Worker, *mut Worker>;
+    let shared_ptr_ptr = ptr as *mut shared_ptr<Worker>;
     if !shared_ptr_ptr.is_null() {
-        shared_ptr::<Worker, *mut Worker>::dtor(shared_ptr_ptr);
+        <shared_ptr<Worker>>::dtor(shared_ptr_ptr);
         rt::operator_delete(shared_ptr_ptr as *mut rt::c_void);
     }
 }
@@ -58,14 +58,13 @@ impl CppGCManaged<ModuleEmbedderData> {
     pub unsafe fn Create_shared_ptr_ModuleEmbedderData(
         isolate: *mut Isolate,
         mut estimated_size: usize,
-        mut shared_ptr: shared_ptr<ModuleEmbedderData, *mut ModuleEmbedderData>,
+        mut shared_ptr: shared_ptr<ModuleEmbedderData>,
         allocation_type: AllocationType,
     ) -> Handle<CppGCManaged<ModuleEmbedderData>> {
         let _shared_ptr = rt::guard(&raw mut shared_ptr);
         let mut shared_ptr_ptr = rt::new_at(
-            rt::operator_new(size_of::<shared_ptr<ModuleEmbedderData, *mut ModuleEmbedderData>>())
-                as *mut shared_ptr<ModuleEmbedderData, *mut ModuleEmbedderData>,
-            shared_ptr::<ModuleEmbedderData, *mut ModuleEmbedderData>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
+            rt::operator_new(size_of::<shared_ptr<ModuleEmbedderData>>()) as *mut shared_ptr<ModuleEmbedderData>,
+            <shared_ptr<ModuleEmbedderData>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
         );
         let destructor = MakeGarbageCollected_ManagedTypeId_ref::<ModuleEmbedderData>(
             CppHeap::GetAllocationHandle(crate::include::v8_isolate::Isolate::GetCppHeap(
@@ -88,9 +87,7 @@ impl CppGCManaged<ModuleEmbedderData> {
             kCppGCManagedTag,
         );
         WriteBarrier::ForCppHeapPointer(
-            internal_Tagged_351e1::<Union_JSObject_bc8a, Tagged_HeapObject>::internal_new_T_674_418ab::<CppGCManagedBase>(
-                raw,
-            ),
+            <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<CppGCManagedBase>(raw),
             HeapObject::RawCppHeapPointerField(
                 raw.op_arrow() as *const HeapObject,
                 offset_of!(CppGCManagedBase, cpp_gc_wrapper_) as i32,
@@ -111,14 +108,13 @@ impl CppGCManaged<AsyncHooksWrap> {
     pub unsafe fn Create_shared_ptr_AsyncHooksWrap(
         isolate: *mut Isolate,
         mut estimated_size: usize,
-        mut shared_ptr: shared_ptr<AsyncHooksWrap, *mut AsyncHooksWrap>,
+        mut shared_ptr: shared_ptr<AsyncHooksWrap>,
         allocation_type: AllocationType,
     ) -> Handle<CppGCManaged<AsyncHooksWrap>> {
         let _shared_ptr = rt::guard(&raw mut shared_ptr);
         let mut shared_ptr_ptr = rt::new_at(
-            rt::operator_new(size_of::<shared_ptr<AsyncHooksWrap, *mut AsyncHooksWrap>>())
-                as *mut shared_ptr<AsyncHooksWrap, *mut AsyncHooksWrap>,
-            shared_ptr::<AsyncHooksWrap, *mut AsyncHooksWrap>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
+            rt::operator_new(size_of::<shared_ptr<AsyncHooksWrap>>()) as *mut shared_ptr<AsyncHooksWrap>,
+            <shared_ptr<AsyncHooksWrap>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
         );
         let destructor = MakeGarbageCollected_ManagedTypeId_ref::<AsyncHooksWrap>(
             CppHeap::GetAllocationHandle(crate::include::v8_isolate::Isolate::GetCppHeap(
@@ -141,9 +137,7 @@ impl CppGCManaged<AsyncHooksWrap> {
             kCppGCManagedTag,
         );
         WriteBarrier::ForCppHeapPointer(
-            internal_Tagged_351e1::<Union_JSObject_bc8a, Tagged_HeapObject>::internal_new_T_674_418ab::<CppGCManagedBase>(
-                raw,
-            ),
+            <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<CppGCManagedBase>(raw),
             HeapObject::RawCppHeapPointerField(
                 raw.op_arrow() as *const HeapObject,
                 offset_of!(CppGCManagedBase, cpp_gc_wrapper_) as i32,
@@ -164,13 +158,13 @@ impl CppGCManaged<Worker> {
     pub unsafe fn Create(
         isolate: *mut Isolate,
         mut estimated_size: usize,
-        mut shared_ptr: shared_ptr<Worker, *mut Worker>,
+        mut shared_ptr: shared_ptr<Worker>,
         allocation_type: AllocationType,
     ) -> Handle<CppGCManaged<Worker>> {
         let _shared_ptr = rt::guard(&raw mut shared_ptr);
         let mut shared_ptr_ptr = rt::new_at(
-            rt::operator_new(size_of::<shared_ptr<Worker, *mut Worker>>()) as *mut shared_ptr<Worker, *mut Worker>,
-            shared_ptr::<Worker, *mut Worker>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
+            rt::operator_new(size_of::<shared_ptr<Worker>>()) as *mut shared_ptr<Worker>,
+            <shared_ptr<Worker>>::__Cr_new_T_8c1f9(&raw mut shared_ptr),
         );
         let destructor = MakeGarbageCollected_ManagedTypeId_ref::<Worker>(
             CppHeap::GetAllocationHandle(crate::include::v8_isolate::Isolate::GetCppHeap(
@@ -193,9 +187,7 @@ impl CppGCManaged<Worker> {
             kCppGCManagedTag,
         );
         WriteBarrier::ForCppHeapPointer(
-            internal_Tagged_351e1::<Union_JSObject_bc8a, Tagged_HeapObject>::internal_new_T_674_418ab::<CppGCManagedBase>(
-                raw,
-            ),
+            <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<CppGCManagedBase>(raw),
             HeapObject::RawCppHeapPointerField(
                 raw.op_arrow() as *const HeapObject,
                 offset_of!(CppGCManagedBase, cpp_gc_wrapper_) as i32,

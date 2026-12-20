@@ -54,7 +54,7 @@ impl TestPlatform {
             message_loop_behavior::kDoNotWait,
         ) {}
         if {
-            rt::temp!(t_2, shared_ptr<TaskRunner, *mut TaskRunner>);
+            rt::temp!(t_2, shared_ptr<TaskRunner>);
             *t_2.p() =
                 DefaultPlatform::GetForegroundTaskRunner(this as *mut DefaultPlatform, task_priority::kUserBlocking);
             let this_1 = (*t_2.live()).op_arrow();
@@ -92,9 +92,8 @@ pub struct TestPlatform_vtable {
     pub delete: unsafe fn(*mut TestPlatform),
     pub GetPageAllocator: unsafe fn(*mut TestPlatform) -> *mut PageAllocator,
     pub MonotonicallyIncreasingTime: unsafe fn(*mut TestPlatform) -> f64,
-    pub GetForegroundTaskRunner: unsafe fn(*mut TestPlatform) -> shared_ptr<TaskRunner, *mut TaskRunner>,
-    pub GetForegroundTaskRunner_2:
-        unsafe fn(*mut TestPlatform, TaskPriority) -> shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub GetForegroundTaskRunner: unsafe fn(*mut TestPlatform) -> shared_ptr<TaskRunner>,
+    pub GetForegroundTaskRunner_2: unsafe fn(*mut TestPlatform, TaskPriority) -> shared_ptr<TaskRunner>,
     pub PostJob: unsafe fn(*mut TestPlatform, TaskPriority, usize) -> unique_ptr_JobHandle,
     pub GetTracingController: unsafe fn(*mut TestPlatform) -> *mut TracingController,
 }

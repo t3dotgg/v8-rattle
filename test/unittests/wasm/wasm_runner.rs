@@ -17,7 +17,7 @@ use crate::include::v8_snapshot::{
 };
 use crate::include::v8_template::ObjectTemplate;
 use crate::include::v8_value::Value;
-use crate::lib::__atomic::atomic::__atomic_base_bool_0;
+use crate::lib::__atomic::atomic::__Cr___atomic_base_65f19;
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
@@ -42,7 +42,7 @@ use crate::test_::common::wasm::wasm_run_utils::{
 };
 use crate::test_::unittests::heap::heap_utils::TestWithHeapInternals;
 use crate::test_::unittests::test_utils::{
-    WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform,
+    TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
     WithIsolateMixin_WasmUninitializedTestBase, WithIsolateScopeMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, Test_Setup_should_be_spelled_SetUp};
@@ -61,8 +61,8 @@ impl WasmTrapHandlerInitializer {
         // in main(); enable the trap handler once per process before any call to
         // IsTrapHandlerEnabled() (such as during Isolate::New).
         if HardwareSandboxingDisabledOrSupportsSignalDeliveryInSandbox()
-            && __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
-                g_can_enable_trap_handler.p() as *const __atomic_base_bool_0,
+            && <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
+                g_can_enable_trap_handler.p() as *const __Cr___atomic_base_65f19<bool>,
                 memory_order_relaxed,
             )
         {
@@ -159,21 +159,15 @@ impl WithWasmTrapHandlerMixin<WithDefaultPlatformMixin<Test>> {
     }
 }
 
-pub type WithWasmTrapHandlerMixin_TestWithIsolate =
-    WithWasmTrapHandlerMixin<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>>;
-
-pub type WithWasmTrapHandlerMixin_TestWithIsolate_vtable =
-    WithWasmTrapHandlerMixin_vtable<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>>;
-
 pub static WithWasmTrapHandlerMixin_TestWithIsolate_VTABLE: rt::Const<(
-    rt::VTable<WithWasmTrapHandlerMixin_TestWithIsolate_vtable>,
+    rt::VTable<WithWasmTrapHandlerMixin_vtable<WithInternalIsolateMixin<TestWithIsolate>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithWasmTrapHandlerMixin_TestWithIsolate_vtable {
-        destroy: WithWasmTrapHandlerMixin_TestWithIsolate::wasm_dtor_0e9ae,
+    slots: WithWasmTrapHandlerMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
+        destroy: WithWasmTrapHandlerMixin::<WithInternalIsolateMixin<TestWithIsolate>>::wasm_dtor_0e9ae,
         delete: |p0| unsafe {
-            WithWasmTrapHandlerMixin_TestWithIsolate::wasm_dtor_0e9ae(p0);
+            WithWasmTrapHandlerMixin::<WithInternalIsolateMixin<TestWithIsolate>>::wasm_dtor_0e9ae(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -183,12 +177,12 @@ pub static WithWasmTrapHandlerMixin_TestWithIsolate_VTABLE: rt::Const<(
     },
 },));
 
-impl WithWasmTrapHandlerMixin_TestWithIsolate {
+impl WithWasmTrapHandlerMixin<WithInternalIsolateMixin<TestWithIsolate>> {
     #[inline]
     pub unsafe fn wasm_ctor_d0668(this: *mut Self) {
         _ = WasmTrapHandlerInitializer::new();
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const WithWasmTrapHandlerMixin_TestWithIsolate_VTABLE.0.0.slots as *const rt::Table;
@@ -196,8 +190,8 @@ impl WithWasmTrapHandlerMixin_TestWithIsolate {
 
     #[inline]
     pub unsafe fn wasm_dtor_0e9ae(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }

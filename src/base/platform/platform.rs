@@ -5,7 +5,7 @@
 //
 // From src/base/platform/platform.cc, src/base/platform/platform.h
 
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{CmpLEImpl_const_void_ptr_const_void_ptr, V8_Fatal};
 use crate::src::base::platform::platform_posix::Thread_PlatformData;
 use crate::src::base::platform::semaphore::Semaphore;
@@ -181,7 +181,7 @@ impl OS_MemoryMappedFile {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct OS_SharedLibraryAddress {
-    pub library_path: string,
+    pub library_path: basic_string<i8>,
     pub start: usize,
     pub end: usize,
     pub aslr_slide: isize,
@@ -190,18 +190,18 @@ pub struct OS_SharedLibraryAddress {
 impl OS_SharedLibraryAddress {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).library_path, &raw mut (*p1).library_path);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).library_path, &raw mut (*p1).library_path);
         (*this).start = (*p1).start;
         (*this).end = (*p1).end;
         (*this).aslr_slide = (*p1).aslr_slide;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).library_path); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).library_path); }
 
     #[inline]
-    pub unsafe fn ctor_string_ref(this: *mut Self, library_path: *const string, start: usize, end: usize) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).library_path, library_path);
+    pub unsafe fn ctor_string_ref(this: *mut Self, library_path: *const basic_string<i8>, start: usize, end: usize) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).library_path, library_path);
         (*this).start = start;
         (*this).end = end;
         (*this).aslr_slide = 0;

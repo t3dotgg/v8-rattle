@@ -10,14 +10,14 @@ use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::objects::hash_table::{
     EphemeronHashTable, EphemeronHashTableShape, HashTable, kElementsStartIndex, kEntrySize,
 };
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, flat_hash_set_i32_Hash_i32_e113};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::container_internal_raw_hash_set_60269;
 
 impl EphemeronRememberedSet {
     pub unsafe fn RecordEphemeronKeyWrite(
         this: *mut Self,
-        table: internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
+        table: internal_Tagged_c3d49<EphemeronHashTable>,
         slot: usize,
     ) {
         let slot_index =
@@ -44,16 +44,15 @@ impl EphemeronRememberedSet {
 
     pub unsafe fn RecordEphemeronKeyWrites(
         this: *mut Self,
-        table: internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
+        table: internal_Tagged_c3d49<EphemeronHashTable>,
         indices: *mut flat_hash_set_i32_Hash_i32_e113,
     ) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).insertion_mutex_));
         let it = unordered_map_5a3f::find_Tagged_EphemeronHashTable_ref(&raw mut (*this).tables_, &raw const table);
-        if !__Cr_op_eq_T_T_95895::<
-            internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
-            flat_hash_set_i32_Hash_i32_e113,
-        >(it, unordered_map_5a3f::end(&raw mut (*this).tables_))
-        {
+        if !__Cr_op_eq_T_T_95895::<internal_Tagged_c3d49<EphemeronHashTable>, flat_hash_set_i32_Hash_i32_e113>(
+            it,
+            unordered_map_5a3f::end(&raw mut (*this).tables_),
+        ) {
             container_internal_raw_hash_set_60269::<FlatHashSetPolicy<i32>>::merge_void_3423(
                 &raw mut (*it.op_arrow()).second as *mut container_internal_raw_hash_set_60269<FlatHashSetPolicy<i32>>,
                 indices as *mut container_internal_raw_hash_set_60269<FlatHashSetPolicy<i32>>,

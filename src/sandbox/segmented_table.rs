@@ -24,7 +24,7 @@ use crate::lib::__utility::pair::{
     __Cr_pair_Segment_FreelistHead_150a1, __Cr_pair_Segment_FreelistHead_6d28f, __Cr_pair_Segment_FreelistHead_82fbf,
     __Cr_pair_Segment_FreelistHead_a23c3, __Cr_pair_Segment_FreelistHead_c558a,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::emulated_virtual_address_subspace::EmulatedVirtualAddressSubspace;
 use crate::src::base::logging::{CmpEQImpl_i32_usize, CmpLEImpl_usize_usize, CmpLTImpl_usize_usize, V8_Fatal};
 use crate::src::base::macros::IsAligned_usize_usize;
@@ -90,11 +90,11 @@ impl<Entry: Copy, const SIZE: usize> SegmentedTable<Entry, SIZE> {
     /// on the given segment without switching write-protections continuously (if
     /// kIsWriteProtected is true).
     pub unsafe fn internal_GetWritableRange_Segment_86985(
-        ret: *mut SegmentedTable_WritableRange<Entry, SIZE, NopRwxMemoryWriteScope>,
+        ret: *mut SegmentedTable_WritableRange<Entry, SIZE>,
         this: *mut Self,
         segment: SegmentedTable_Segment<Entry, SIZE>,
     ) {
-        *ret = SegmentedTable_WritableRange::<Entry, SIZE, NopRwxMemoryWriteScope>::internal_new_T_Segment_3cc27(
+        *ret = <SegmentedTable_WritableRange<Entry, SIZE>>::internal_new_T_Segment_3cc27(
             SegmentedTableBase::base(this as *const SegmentedTableBase) as *mut Entry,
             segment,
         );
@@ -128,14 +128,15 @@ impl SegmentedTable<CppHeapPointerTableEntry, 536870912> {
         let first = segment.first_entry::<{ Self::internal_kEntriesPerSegment_112db }>();
         let last = segment.last_entry::<{ Self::internal_kEntriesPerSegment_112db }>();
         {
-            let mut write_range = rt::room!(SegmentedTable_f810_WritableRange);
+            let mut write_range = rt::room!(SegmentedTable_WritableRange<CppHeapPointerTableEntry, 536870912>);
             Self::internal_GetWritableRange_Segment_86985(&raw mut write_range, this, segment);
-            let mut it = SegmentedTable_f810_WritableRange::begin::<{ Self::internal_kEntriesPerSegment_112db }>(
-                &raw const write_range,
-            );
-            while it.op_ne(SegmentedTable_f810_WritableRange::end::<{ Self::internal_kEntriesPerSegment_112db }>(
-                &raw const write_range,
-            )) {
+            let mut it = <SegmentedTable_WritableRange<CppHeapPointerTableEntry, 536870912>>::begin::<
+                { Self::internal_kEntriesPerSegment_112db },
+            >(&raw const write_range);
+            while it.op_ne(<SegmentedTable_WritableRange<CppHeapPointerTableEntry, 536870912>>::end::<
+                { Self::internal_kEntriesPerSegment_112db },
+            >(&raw const write_range))
+            {
                 CppHeapPointerTableEntry::MakeFreelistEntry(
                     it.op_arrow(),
                     if it.index() == last { 0 } else { it.index().wrapping_add(1) },
@@ -188,14 +189,15 @@ impl SegmentedTable<ExternalPointerTableEntry, 536870912> {
         let first = segment.first_entry::<{ Self::internal_kEntriesPerSegment_23567 }>();
         let last = segment.last_entry::<{ Self::internal_kEntriesPerSegment_23567 }>();
         {
-            let mut write_range = rt::room!(SegmentedTable_63dc_WritableRange);
+            let mut write_range = rt::room!(SegmentedTable_WritableRange<ExternalPointerTableEntry, 536870912>);
             Self::internal_GetWritableRange_Segment_86985(&raw mut write_range, this, segment);
-            let mut it = SegmentedTable_63dc_WritableRange::begin::<{ Self::internal_kEntriesPerSegment_23567 }>(
-                &raw const write_range,
-            );
-            while it.op_ne(SegmentedTable_63dc_WritableRange::end::<{ Self::internal_kEntriesPerSegment_23567 }>(
-                &raw const write_range,
-            )) {
+            let mut it = <SegmentedTable_WritableRange<ExternalPointerTableEntry, 536870912>>::begin::<
+                { Self::internal_kEntriesPerSegment_23567 },
+            >(&raw const write_range);
+            while it.op_ne(<SegmentedTable_WritableRange<ExternalPointerTableEntry, 536870912>>::end::<
+                { Self::internal_kEntriesPerSegment_23567 },
+            >(&raw const write_range))
+            {
                 ExternalPointerTableEntry::MakeFreelistEntry(
                     it.op_arrow(),
                     if it.index() == last { 0 } else { it.index().wrapping_add(1) },
@@ -308,14 +310,15 @@ impl SegmentedTable<TrustedPointerTableEntry, 67108864> {
         let first = segment.first_entry::<{ Self::internal_kEntriesPerSegment_9e1fe }>();
         let last = segment.last_entry::<{ Self::internal_kEntriesPerSegment_9e1fe }>();
         {
-            let mut write_range = rt::room!(SegmentedTable_6649_WritableRange);
+            let mut write_range = rt::room!(SegmentedTable_WritableRange<TrustedPointerTableEntry, 67108864>);
             Self::internal_GetWritableRange_Segment_86985(&raw mut write_range, this, segment);
-            let mut it = SegmentedTable_6649_WritableRange::begin::<{ Self::internal_kEntriesPerSegment_9e1fe }>(
-                &raw const write_range,
-            );
-            while it.op_ne(SegmentedTable_6649_WritableRange::end::<{ Self::internal_kEntriesPerSegment_9e1fe }>(
-                &raw const write_range,
-            )) {
+            let mut it = <SegmentedTable_WritableRange<TrustedPointerTableEntry, 67108864>>::begin::<
+                { Self::internal_kEntriesPerSegment_9e1fe },
+            >(&raw const write_range);
+            while it.op_ne(<SegmentedTable_WritableRange<TrustedPointerTableEntry, 67108864>>::end::<
+                { Self::internal_kEntriesPerSegment_9e1fe },
+            >(&raw const write_range))
+            {
                 TrustedPointerTableEntry::MakeFreelistEntry(
                     it.op_arrow(),
                     if it.index() == last { 0 } else { it.index().wrapping_add(1) },
@@ -447,6 +450,7 @@ impl SegmentedTableBase {
         rt::check!((*this).vas_.is_null(), V8_Fatal, c"(vas_) == nullptr");
         rt::check!((*this).base_.is_null(), V8_Fatal, c"(base_) == nullptr");
         let root_space = GetPlatformVirtualAddressSpace();
+        const { assert!(Self::kUseContiguousMemory) };
         rt::check!(
             IsAligned_usize_usize(reservation_size, VirtualAddressSpace::allocation_granularity(root_space)),
             V8_Fatal,
@@ -509,9 +513,9 @@ impl SegmentedTableBase {
             );
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             ((**((*this).vas_ as *const *const VirtualAddressSpace_vtable)).SetName)((*this).vas_, {
-                string::ctor_0(t_2.p(), *kPointerTableAddressSpaceName.p(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), *kPointerTableAddressSpaceName.p(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
         }
@@ -675,6 +679,9 @@ pub struct SegmentedTableBase {
     /// RO reservation size.
     pub read_only_reservation_size_: usize,
 }
+// The sandbox relies on not being able to access any SegmentedTable out of
+// bounds.
+const _: () = assert!(SegmentedTableBase::kUseContiguousMemory);
 
 impl SegmentedTableBase {
     /// On 64 bit, we use a large address space reservation for the table memory.
@@ -903,17 +910,11 @@ impl<Entry: Copy, const SIZE: usize> SegmentedTable_ReverseWriteIterator<Entry, 
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SegmentedTable_WritableRange<Entry, const SIZE: usize, T> {
+pub struct SegmentedTable_WritableRange<Entry, const SIZE: usize, T = NopRwxMemoryWriteScope> {
     pub base_: *mut Entry,
     pub segment_: SegmentedTable_Segment<Entry, SIZE>,
     pub write_scope_: T,
 }
-
-pub type SegmentedTable_f810_WritableRange =
-    SegmentedTable_WritableRange<CppHeapPointerTableEntry, 536870912, NopRwxMemoryWriteScope>;
-
-pub type SegmentedTable_63dc_WritableRange =
-    SegmentedTable_WritableRange<ExternalPointerTableEntry, 536870912, NopRwxMemoryWriteScope>;
 
 pub type SegmentedTable_JSDispatchEntry_536870912_WritableRange =
     SegmentedTable_WritableRange<JSDispatchEntry, 536870912, RwxMemoryWriteScope>;
@@ -935,13 +936,10 @@ impl<Entry: Copy, const SIZE: usize> SegmentedTable_WritableRange<Entry, SIZE, R
     }
 }
 
-pub type SegmentedTable_6649_WritableRange =
-    SegmentedTable_WritableRange<TrustedPointerTableEntry, 67108864, NopRwxMemoryWriteScope>;
-
 pub type SegmentedTable_b8f1_WritableRange =
     SegmentedTable_WritableRange<WasmCodePointerTableEntry, 134217728, RwxMemoryWriteScope>;
 
-impl<Entry: Copy, const SIZE: usize> SegmentedTable_WritableRange<Entry, SIZE, NopRwxMemoryWriteScope> {
+impl<Entry: Copy, const SIZE: usize> SegmentedTable_WritableRange<Entry, SIZE> {
     #[inline]
     pub unsafe fn internal_new_T_Segment_3cc27(base: *mut Entry, segment: SegmentedTable_Segment<Entry, SIZE>) -> Self {
         Self {

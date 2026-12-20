@@ -23,7 +23,7 @@ use crate::include::v8_profiler::{
 use crate::include::v8_script::UnboundScript;
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_unwinder::{IsIdle, LOGGING, RegisterState};
-use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_ForceState_0, __atomic_base_bool_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__functional::operations::__Cr_equal_to_7c429;
 use crate::lib::__hash_table::__hash_const_iterator_0cb0;
@@ -44,7 +44,7 @@ use crate::lib::ios::{dec, hex};
 use crate::lib::set::set_i32;
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::unordered_set::unordered_set_b965;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
@@ -153,7 +153,7 @@ use crate::src::utils::memcopy::MemCopy;
 use crate::src::utils::ostreams::AsHex;
 use crate::src::wasm::wasm_code_manager::{NativeModule, WasmCode};
 use crate::src::wasm::wasm_engine::{GetWasmEngine, GetWasmImportWrapperCache, GetWasmStackEntryWrapperCache, WasmEngine};
-use crate::src::wasm::wasm_import_wrapper_cache::{ImportWrapperCacheKey, ImportWrapperCacheKey_Hash};
+use crate::src::wasm::wasm_import_wrapper_cache::ImportWrapperCacheKey;
 use crate::src::wasm::wasm_module_sourcemap::WasmModuleSourceMap;
 use crate::src::wasm::wasm_objects::WasmModuleObject;
 use crate::src::wasm::wasm_stack_wrapper_cache::{StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash};
@@ -167,7 +167,7 @@ impl V8FileLogger {
     #[inline(always)]
     pub unsafe fn ToNativeByScript(
         tag: LogEventListener_CodeTag,
-        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
+        script: internal_Tagged_c3d49<Script>,
     ) -> LogEventListener_CodeTag {
         if Script::type_(script.op_arrow()) != script_type::kNative {
             return tag;
@@ -403,8 +403,8 @@ pub unsafe fn GetCodeEventTypeForTag(tag: LogEventListener_CodeTag) -> CodeEvent
 }
 
 pub unsafe fn ComputeMarker_Tagged_SharedFunctionInfo(
-    shared: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    code: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+    shared: internal_Tagged_c3d49<SharedFunctionInfo>,
+    code: internal_Tagged_c3d49<AbstractCode>,
 ) -> *const i8 {
     let mut kind = AbstractCode::kind(code.op_arrow());
     // We record interpreter trampoline builtin copies as having the
@@ -461,7 +461,7 @@ impl CodeEventLogger_NameBuffer {
     }
 
     #[inline]
-    pub unsafe fn AppendName(this: *mut Self, name: internal_Tagged_c3d49<Name, Tagged_HeapObject>) {
+    pub unsafe fn AppendName(this: *mut Self, name: internal_Tagged_c3d49<Name>) {
         if IsString_Tagged_HeapObject(name.base) {
             Self::AppendString(
                 this,
@@ -489,7 +489,7 @@ impl CodeEventLogger_NameBuffer {
     }
 
     #[inline]
-    pub unsafe fn AppendString(this: *mut Self, str_: internal_Tagged_c3d49<String_, Tagged_HeapObject>) {
+    pub unsafe fn AppendString(this: *mut Self, str_: internal_Tagged_c3d49<String_>) {
         if str_.base.is_null() {
             return;
         }
@@ -536,7 +536,7 @@ impl CodeEventLogger_NameBuffer {
             (&raw mut (*this).utf8_buffer_ as *mut i8).add((*this).utf8_pos_),
             space,
         );
-        let size = SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer), c"%d".as_ptr(), rt::va!(n));
+        let size = SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer), c"%d".as_ptr(), rt::va!(n));
         if size > 0 && (*this).utf8_pos_.wrapping_add(size as usize) <= Self::kUtf8BufferSize {
             (*this).utf8_pos_ = (*this).utf8_pos_.wrapping_add(size as usize);
         }
@@ -552,7 +552,7 @@ impl CodeEventLogger_NameBuffer {
             (&raw mut (*this).utf8_buffer_ as *mut i8).add((*this).utf8_pos_),
             space,
         );
-        let size = SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer), c"%x".as_ptr(), rt::va!(n));
+        let size = SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer), c"%x".as_ptr(), rt::va!(n));
         if size > 0 && (*this).utf8_pos_.wrapping_add(size as usize) <= Self::kUtf8BufferSize {
             (*this).utf8_pos_ = (*this).utf8_pos_.wrapping_add(size as usize);
         }
@@ -741,7 +741,7 @@ impl CodeEventLogger {
         this: *mut Self,
         code: DirectHandle<AbstractCode>,
         escaped_source: DirectHandle<String_>,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
     ) {
         // Note we don't call Init due to the required pprof demangling hack for
         // regexp patterns.
@@ -918,16 +918,16 @@ impl PerfBasicLogger {
     #[inline]
     pub unsafe fn CodeMoveEvent(
         this: *mut Self,
-        from: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<InstructionStream>,
+        to: internal_Tagged_c3d49<InstructionStream>,
     ) {
     }
 
     #[inline]
     pub unsafe fn BytecodeMoveEvent(
         this: *mut Self,
-        from: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<BytecodeArray>,
+        to: internal_Tagged_c3d49<BytecodeArray>,
     ) {
     }
 
@@ -977,21 +977,21 @@ impl PerfBasicLogger {
             );
             let base_dir = (*v8_flags.p()).perf_basic_prof_path.to_i8_ptr();
             // Open the perf JIT dump file.
-            let mut perf_dump_name = rt::room!(UniqueArray<i8, *mut i8>);
-            UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(
+            let mut perf_dump_name = rt::room!(UniqueArray<i8>);
+            <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(
                 &raw mut perf_dump_name,
                 rt::strlen(base_dir).wrapping_add(Self::kFilenameBufferPadding as usize),
             );
             let _perf_dump_name = rt::guard(&raw mut perf_dump_name);
             let size = SNPrintF(
-                UniqueArray::<i8, *mut i8>::base_as_span_const_05b4d(&raw const perf_dump_name),
+                <UniqueArray<i8>>::base_as_span_const_05b4d(&raw const perf_dump_name),
                 c"%s/perf-%d.map".as_ptr(),
                 rt::va!(base_dir, process_id_),
             );
             let _cmp = CmpNEImpl_i32_i32(size, -1);
             rt::check!(_cmp, V8_Fatal, c"size != -1");
             *PerfBasicLogger_perf_output_handle_.p() =
-                OS::FOpen(UniqueArray::<i8, *mut i8>::begin(&raw const perf_dump_name), *OS_LogFileOpenMode.p());
+                OS::FOpen(<UniqueArray<i8>>::begin(&raw const perf_dump_name), *OS_LogFileOpenMode.p());
             if (*PerfBasicLogger_perf_output_handle_.p()).is_null() {
                 FatalNoSecurityImpact(c"perf_output_handle_ != nullptr".as_ptr(), rt::va!());
             }
@@ -1044,7 +1044,7 @@ impl PerfBasicLogger {
 
     pub unsafe fn LogRecordedBuffer_Tagged_AbstractCode(
         this: *mut Self,
-        code: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<AbstractCode>,
         p2: MaybeDirectHandle<SharedFunctionInfo>,
         name: *const i8,
         length: usize,
@@ -1258,7 +1258,7 @@ impl ExternalLogEventListener {
         this: *mut Self,
         code: DirectHandle<AbstractCode>,
         escaped_source: DirectHandle<String_>,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
     ) {
         let mut code_event = CodeEvent::new();
         code_event.code_start_address =
@@ -1307,8 +1307,8 @@ pub unsafe fn InitializeCodeEvent(
 impl ExternalLogEventListener {
     pub unsafe fn CodeMoveEvent(
         this: *mut Self,
-        from: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<InstructionStream>,
+        to: internal_Tagged_c3d49<InstructionStream>,
     ) {
         let mut code_event = CodeEvent::new();
         InitializeCodeEvent(
@@ -1326,8 +1326,8 @@ impl ExternalLogEventListener {
 
     pub unsafe fn BytecodeMoveEvent(
         this: *mut Self,
-        from: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<BytecodeArray>,
+        to: internal_Tagged_c3d49<BytecodeArray>,
     ) {
         let mut code_event = CodeEvent::new();
         InitializeCodeEvent(
@@ -1542,24 +1542,16 @@ impl LowLevelLogger {
         (*this).ll_output_handle_ = std::ptr::null_mut::<_IO_FILE>();
         // Open the low-level log file.
         let len: usize = rt::strlen(name);
-        let mut ll_name = rt::room!(UniqueArray<i8, *mut i8>);
-        UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(
-            &raw mut ll_name,
-            len.wrapping_add(size_of::<[i8; 4]>()),
-        );
+        let mut ll_name = rt::room!(UniqueArray<i8>);
+        <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(&raw mut ll_name, len.wrapping_add(size_of::<[i8; 4]>()));
         let _ll_name = rt::guard(&raw mut ll_name);
+        MemCopy(<UniqueArray<i8>>::begin(&raw const ll_name) as *mut rt::c_void, name as *const rt::c_void, len);
         MemCopy(
-            UniqueArray::<i8, *mut i8>::begin(&raw const ll_name) as *mut rt::c_void,
-            name as *const rt::c_void,
-            len,
-        );
-        MemCopy(
-            UniqueArray::<i8, *mut i8>::begin(&raw const ll_name).add(len) as *mut rt::c_void,
+            <UniqueArray<i8>>::begin(&raw const ll_name).add(len) as *mut rt::c_void,
             LowLevelLogger_kLogExt.p() as *const rt::c_void,
             size_of::<[i8; 4]>(),
         );
-        (*this).ll_output_handle_ =
-            OS::FOpen(UniqueArray::<i8, *mut i8>::begin(&raw const ll_name), *OS_LogFileOpenMode.p());
+        (*this).ll_output_handle_ = OS::FOpen(<UniqueArray<i8>>::begin(&raw const ll_name), *OS_LogFileOpenMode.p());
         setvbuf((*this).ll_output_handle_, std::ptr::null_mut::<i8>(), 1, 0);
         Self::LogCodeInfo(this);
     }
@@ -1581,7 +1573,7 @@ pub static LowLevelLogger_LogCodeInfo_arch: rt::Const<[i8; 4]> = rt::Const::new(
 impl LowLevelLogger {
     pub unsafe fn LogRecordedBuffer_Tagged_AbstractCode(
         this: *mut Self,
-        code: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<AbstractCode>,
         p2: MaybeDirectHandle<SharedFunctionInfo>,
         name: *const i8,
         length: usize,
@@ -1621,8 +1613,8 @@ impl LowLevelLogger {
 
     pub unsafe fn CodeMoveEvent(
         this: *mut Self,
-        from: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<InstructionStream>,
+        to: internal_Tagged_c3d49<InstructionStream>,
     ) {
         let mut event = rt::room!(LowLevelLogger_CodeMoveStruct);
         event.from_address = InstructionStream::instruction_start(from.op_arrow());
@@ -1635,8 +1627,8 @@ impl LowLevelLogger {
 
     pub unsafe fn BytecodeMoveEvent(
         this: *mut Self,
-        from: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<BytecodeArray>,
+        to: internal_Tagged_c3d49<BytecodeArray>,
     ) {
         let mut event = rt::room!(LowLevelLogger_CodeMoveStruct);
         event.from_address = BytecodeArray::GetFirstBytecodeAddress(from.op_arrow());
@@ -1828,7 +1820,7 @@ impl JitLogger {
 
     pub unsafe fn LogRecordedBuffer_Tagged_AbstractCode(
         this: *mut Self,
-        code: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<AbstractCode>,
         maybe_shared: MaybeDirectHandle<SharedFunctionInfo>,
         name: *const i8,
         length: usize,
@@ -1877,8 +1869,8 @@ impl JitLogger {
             let code_end_offset = code_ref.end_offset();
             let mut mapping_info = vector_line_info_t::new();
             let _mapping_info = rt::guard(&raw mut mapping_info);
-            rt::local!(filename, string);
-            string::ctor(filename);
+            rt::local!(filename, basic_string<i8>);
+            <basic_string<i8>>::ctor(filename);
             let _filename = rt::guard(filename);
             let mut wasm_source_info = unique_ptr_wasm_source_info_t::new_157();
             let _wasm_source_info = rt::guard(&raw mut wasm_source_info);
@@ -1902,11 +1894,11 @@ impl JitLogger {
                             if !WasmModuleSourceMap::HasValidEntry(source_map, code_offset as usize, offset as usize) {
                                 break 'next;
                             }
-                            if string::__Cr_empty_const_672c8(filename) {
+                            if <basic_string<i8>>::__Cr_empty_const_672c8(filename) {
                                 {
-                                    rt::temp!(t_1, string);
+                                    rt::temp!(t_1, basic_string<i8>);
                                     WasmModuleSourceMap::GetFilename(t_1.p(), source_map, offset as usize);
-                                    string::__Cr_op_assign_string_ref_7549b(filename, t_1.live());
+                                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(filename, t_1.live());
                                 }
                             }
                             vector_line_info_t::__Cr_push_back_T_6da8b(
@@ -1930,8 +1922,8 @@ impl JitLogger {
                     )))
                     .0,
                 );
-                (*wasm_source_info.op_arrow()).filename = string::__Cr_c_str_const_e0295(filename);
-                (*wasm_source_info.op_arrow()).filename_size = string::__Cr_size_const_a6eef(filename);
+                (*wasm_source_info.op_arrow()).filename = <basic_string<i8>>::__Cr_c_str_const_e0295(filename);
+                (*wasm_source_info.op_arrow()).filename_size = <basic_string<i8>>::__Cr_size_const_a6eef(filename);
                 (*wasm_source_info.op_arrow()).line_number_table_size =
                     vector_line_info_t::size(&raw const mapping_info);
                 (*wasm_source_info.op_arrow()).line_number_table = vector_line_info_t::data(&raw mut mapping_info);
@@ -1943,11 +1935,11 @@ impl JitLogger {
 
     pub unsafe fn CodeMoveEvent(
         this: *mut Self,
-        from: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<InstructionStream>,
+        to: internal_Tagged_c3d49<InstructionStream>,
     ) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).logger_mutex_));
-        let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+        let mut code = <internal_Tagged_c3d49<Code>>::new();
         if !InstructionStream::TryGetCodeUnchecked(from.op_arrow(), &raw mut code, kAcquireLoad) {
             // Not yet fully initialized and no CodeCreateEvent has been emitted yet.
             return;
@@ -1964,8 +1956,8 @@ impl JitLogger {
 
     pub unsafe fn BytecodeMoveEvent(
         this: *mut Self,
-        from: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<BytecodeArray>,
+        to: internal_Tagged_c3d49<BytecodeArray>,
     ) {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).logger_mutex_));
         let mut event = JitCodeEvent::new();
@@ -2386,7 +2378,7 @@ impl V8FileLogger {
         (*this).isolate_ = isolate;
         (*this).ticker_ = unique_ptr_Ticker::new_157();
         (*this).profiler_ = unique_ptr_Profiler::new_157();
-        (*this).is_logging_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).is_logging_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         (*this).log_file_ = unique_ptr_LogFile::new_157();
         (*this).perf_basic_logger_ = unique_ptr_PerfBasicLogger::new_157();
         (*this).perf_jit_logger_ = unique_ptr_PerfJitLogger::new_157();
@@ -2529,7 +2521,7 @@ impl V8FileLogger {
 
     pub unsafe fn SharedLibraryEvent(
         this: *mut Self,
-        library_path: *const string,
+        library_path: *const basic_string<i8>,
         start: usize,
         end: usize,
         aslr_slide: isize,
@@ -2557,7 +2549,7 @@ impl V8FileLogger {
                                         LogFile_MessageBuilder::op_shl_const_i8_ptr(msg, c"shared-library".as_ptr()),
                                         *V8FileLogger_kNext.p(),
                                     ),
-                                    string::__Cr_c_str_const_e0295(library_path),
+                                    <basic_string<i8>>::__Cr_c_str_const_e0295(library_path),
                                 ),
                                 *V8FileLogger_kNext.p(),
                             ),
@@ -2651,7 +2643,7 @@ impl V8FileLogger {
         if Isolate::is_profiling((*this).isolate_) {
             return false;
         }
-        __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).is_logging_.base,
             memory_order_relaxed,
         )
@@ -2774,7 +2766,7 @@ pub unsafe fn AppendCodeCreateHeader(
     isolate: *mut Isolate,
     msg: *mut LogFile_MessageBuilder,
     tag: LogEventListener_CodeTag,
-    code: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+    code: internal_Tagged_c3d49<AbstractCode>,
     time: usize,
 ) {
     AppendCodeCreateHeader_MessageBuilder_ref(
@@ -3055,13 +3047,13 @@ impl V8FileLogger {
                     stream as *mut ostream,
                 );
             }
-            let mut string = rt::room!(string);
+            let mut string = rt::room!(basic_string<i8>);
             ostringstream::str__const(&raw mut string, stream);
             let _string = rt::guard(&raw mut string);
             LogFile_MessageBuilder::AppendString_usize(
                 msg,
-                string::__Cr_c_str_const_e0295(&raw const string),
-                string::__Cr_length_const_f9999(&raw const string),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const string),
+                <basic_string<i8>>::__Cr_length_const_f9999(&raw const string),
                 true,
             );
         }
@@ -3209,8 +3201,8 @@ impl V8FileLogger {
 
     pub unsafe fn FeedbackVectorEvent(
         this: *mut Self,
-        vector: internal_Tagged_c3d49<FeedbackVector, Tagged_HeapObject>,
-        code: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+        vector: internal_Tagged_c3d49<FeedbackVector>,
+        code: internal_Tagged_c3d49<AbstractCode>,
     ) {
         if !(*v8_flags.p()).log_feedback_vector.to_bool() {
             return;
@@ -3479,7 +3471,7 @@ impl V8FileLogger {
         this: *mut Self,
         code: DirectHandle<AbstractCode>,
         escaped_source: DirectHandle<String_>,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
     ) {
         if !Self::is_listening_to_code_events(this) {
             return;
@@ -3509,8 +3501,8 @@ impl V8FileLogger {
 
     pub unsafe fn CodeMoveEvent(
         this: *mut Self,
-        from: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<InstructionStream>,
+        to: internal_Tagged_c3d49<InstructionStream>,
     ) {
         if !Self::is_listening_to_code_events(this) {
             return;
@@ -3525,8 +3517,8 @@ impl V8FileLogger {
 
     pub unsafe fn BytecodeMoveEvent(
         this: *mut Self,
-        from: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<BytecodeArray>,
+        to: internal_Tagged_c3d49<BytecodeArray>,
     ) {
         if !Self::is_listening_to_code_events(this) {
             return;
@@ -3600,7 +3592,7 @@ impl V8FileLogger {
 
     pub unsafe fn ProcessDeoptEvent(
         this: *mut Self,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
         position: SourcePosition,
         kind: *const i8,
         reason: *const i8,
@@ -3663,11 +3655,14 @@ impl V8FileLogger {
             *V8FileLogger_kNext.p(),
         );
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             ostringstream::str__const(t_1.p(), deopt_location);
             LogFile_MessageBuilder::op_shl_const_i8_ptr(
                 LogFile_MessageBuilder::op_shl_LogSeparator(
-                    LogFile_MessageBuilder::op_shl_const_i8_ptr(msg, string::__Cr_c_str_const_e0295(t_1.live())),
+                    LogFile_MessageBuilder::op_shl_const_i8_ptr(
+                        msg,
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()),
+                    ),
                     *V8FileLogger_kNext.p(),
                 ),
                 reason,
@@ -3701,8 +3696,8 @@ impl V8FileLogger {
 
     pub unsafe fn CodeDependencyChangeEvent(
         this: *mut Self,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo>,
         reason: *const i8,
     ) {
         if !Self::is_logging(this) || !(*v8_flags.p()).log_deopt.to_bool() {
@@ -3784,7 +3779,7 @@ pub unsafe fn CodeLinePosInfoRecordEventHelper_Tagged_TrustedByteArray(
     jit_logger: *mut JitLogger,
     gdb_jit_logger: *mut JitLogger,
     code_start: usize,
-    source_position_table: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+    source_position_table: internal_Tagged_c3d49<TrustedByteArray>,
     code_type: JitCodeEvent_CodeType,
     filter: SourcePositionTableIterator_IterationFilter,
 ) {
@@ -3811,7 +3806,7 @@ impl V8FileLogger {
     pub unsafe fn CodeLinePosInfoRecordEvent(
         this: *mut Self,
         code_start: usize,
-        source_position_table: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+        source_position_table: internal_Tagged_c3d49<TrustedByteArray>,
         code_type: JitCodeEvent_CodeType,
     ) {
         let gdb_jit_logger: *mut JitLogger = std::ptr::null_mut::<JitLogger>();
@@ -3967,7 +3962,7 @@ impl V8FileLogger {
         time_delta: f64,
         start_position: i32,
         end_position: i32,
-        function_name: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        function_name: internal_Tagged_c3d49<String_>,
     ) {
         if !(*v8_flags.p()).log_function_events.to_bool() {
             return;
@@ -4038,7 +4033,7 @@ impl V8FileLogger {
         this: *mut Self,
         action: *const i8,
         cache_type: *const i8,
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo>,
     ) {
         if !(*v8_flags.p()).log_function_events.to_bool() {
             return;
@@ -4156,7 +4151,7 @@ impl V8FileLogger {
         LogFile_MessageBuilder::WriteToLogFile(msg);
     }
 
-    pub unsafe fn ScriptDetails(this: *mut Self, script: internal_Tagged_c3d49<Script, Tagged_HeapObject>) {
+    pub unsafe fn ScriptDetails(this: *mut Self, script: internal_Tagged_c3d49<Script>) {
         if !(*v8_flags.p()).log_function_events.to_bool() {
             return;
         }
@@ -4218,10 +4213,7 @@ impl V8FileLogger {
 
     /// Logs a scripts sources. Keeps track of all logged scripts to ensure that
     /// each script is logged only once.
-    pub unsafe fn EnsureLogScriptSource(
-        this: *mut Self,
-        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn EnsureLogScriptSource(this: *mut Self, script: internal_Tagged_c3d49<Script>) -> bool {
         if !(*v8_flags.p()).log_source_code.to_bool() {
             return true;
         }
@@ -4230,9 +4222,9 @@ impl V8FileLogger {
         let _state = rt::guard(state);
         // Make sure the script is written to the log file.
         let script_id = Script::id(script.op_arrow());
-        if __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32, i32>>(
+        if __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32>>(
             set_i32::find_i32_ref(&raw mut (*this).logged_source_code_, &raw const script_id),
-            set_i32::__Cr_end_f4c17::<__Cr___tree_node_51565<i32, i32>>(&raw mut (*this).logged_source_code_),
+            set_i32::__Cr_end_f4c17::<__Cr___tree_node_51565<i32>>(&raw mut (*this).logged_source_code_),
         ) {
             return true;
         }
@@ -4302,7 +4294,7 @@ impl V8FileLogger {
         rt::local!(state, VMStateIfMainThread_9);
         VMStateIfMainThread_9::ctor(state, (*this).isolate_);
         let _state = rt::guard(state);
-        if __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        if <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*TracingFlags_runtime_stats.p()).base.base,
             memory_order_relaxed,
         ) == TracingCategoryObserver::ENABLED_BY_NATIVE
@@ -4585,11 +4577,11 @@ impl V8FileLogger {
             *V8FileLogger_kNext.p(),
         );
         if !name_or_sfi.is_null() {
-            let mut name = internal_Tagged_c3d49::<Name, Tagged_HeapObject>::new();
+            let mut name = <internal_Tagged_c3d49<Name>>::new();
             if TryCast_Name_HeapObject_Tagged(name_or_sfi.internal_op_deref_const_e170f(), &raw mut name) {
                 LogFile_MessageBuilder::op_shl_Tagged_Name(msg, name);
             } else {
-                let mut sfi = internal_Tagged_c3d49::<SharedFunctionInfo, Tagged_HeapObject>::new();
+                let mut sfi = <internal_Tagged_c3d49<SharedFunctionInfo>>::new();
                 if TryCast_5d64(name_or_sfi.internal_op_deref_const_e170f(), &raw mut sfi) {
                     LogFile_MessageBuilder::op_shl_i8_ptr(
                         msg,
@@ -4609,8 +4601,8 @@ impl V8FileLogger {
         this: *mut Self,
         no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
         type_: *const i8,
-        from: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<Map>,
+        to: internal_Tagged_c3d49<Map>,
         reason: *const i8,
         name_or_sfi: Tagged_HeapObject,
     ) {
@@ -4699,11 +4691,11 @@ impl V8FileLogger {
             *V8FileLogger_kNext.p(),
         );
         if !name_or_sfi.is_null() {
-            let mut name = internal_Tagged_c3d49::<Name, Tagged_HeapObject>::new();
+            let mut name = <internal_Tagged_c3d49<Name>>::new();
             if TryCast_Name_HeapObject_Tagged(name_or_sfi, &raw mut name) {
                 LogFile_MessageBuilder::op_shl_Tagged_Name(msg, name);
             } else {
-                let mut sfi = internal_Tagged_c3d49::<SharedFunctionInfo, Tagged_HeapObject>::new();
+                let mut sfi = <internal_Tagged_c3d49<SharedFunctionInfo>>::new();
                 if TryCast_5d64(name_or_sfi, &raw mut sfi) {
                     LogFile_MessageBuilder::op_shl_i8_ptr(
                         msg,
@@ -4719,7 +4711,7 @@ impl V8FileLogger {
         LogFile_MessageBuilder::WriteToLogFile(msg);
     }
 
-    pub unsafe fn MapCreate(this: *mut Self, map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn MapCreate(this: *mut Self, map: internal_Tagged_c3d49<Map>) {
         if !(*v8_flags.p()).log_maps.to_bool() {
             return;
         }
@@ -4748,7 +4740,7 @@ impl V8FileLogger {
         LogFile_MessageBuilder::WriteToLogFile(msg);
     }
 
-    pub unsafe fn MapDetails(this: *mut Self, map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn MapDetails(this: *mut Self, map: internal_Tagged_c3d49<Map>) {
         if !(*v8_flags.p()).log_maps.to_bool() {
             return;
         }
@@ -4783,19 +4775,18 @@ impl V8FileLogger {
             let _buffer = rt::guard(buffer);
             Map::PrintMapDetails(map.op_arrow(), buffer as *mut ostream);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 ostringstream::str__const(t_1.p(), buffer);
-                LogFile_MessageBuilder::op_shl_const_i8_ptr(msg, string::__Cr_c_str_const_e0295(t_1.live()));
+                LogFile_MessageBuilder::op_shl_const_i8_ptr(
+                    msg,
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()),
+                );
             }
         }
         LogFile_MessageBuilder::WriteToLogFile(msg);
     }
 
-    pub unsafe fn MapMoveEvent(
-        this: *mut Self,
-        from: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        to: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn MapMoveEvent(this: *mut Self, from: internal_Tagged_c3d49<Map>, to: internal_Tagged_c3d49<Map>) {
         if !(*v8_flags.p()).log_maps.to_bool() {
             return;
         }
@@ -4978,8 +4969,8 @@ impl EnumerateCompiledFunctions_Lambda_2181 {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        mut sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-        mut c: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+        mut sfi: internal_Tagged_c3d49<SharedFunctionInfo>,
+        mut c: internal_Tagged_c3d49<AbstractCode>,
     ) {
         let mut parts = unordered_set_b965::emplace_e766((*this).seen, &raw mut sfi, &raw mut c);
         let inserted = __Cr_get_T_610_04e97::<__hash_const_iterator_0cb0, bool>(&raw mut parts);
@@ -5172,7 +5163,7 @@ impl V8FileLogger {
         let _log_file_name = rt::guard(log_file_name);
         PrepareLogFileName(log_file_name as *mut ostream, isolate, (*v8_flags.p()).logfile.to_i8_ptr());
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             rt::temp!(t_2, unique_ptr_LogFile);
             ostringstream::str__const(t_1.p(), log_file_name);
             *t_2.p() = make_unique_LogFile_41ad(this, t_1.live());
@@ -5202,10 +5193,11 @@ impl V8FileLogger {
         }
         if (*v8_flags.p()).ll_prof.to_bool() {
             {
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 rt::temp!(t_4, unique_ptr_LowLevelLogger);
                 ostringstream::str__const(t_3.p(), log_file_name);
-                *t_4.p() = make_unique_LowLevelLogger_0(isolate, string::__Cr_c_str_const_e0295(t_3.live()));
+                *t_4.p() =
+                    make_unique_LowLevelLogger_0(isolate, <basic_string<i8>>::__Cr_c_str_const_e0295(t_3.live()));
                 unique_ptr_LowLevelLogger::op_assign_unique_ptr_LowLevelLogger_ref(
                     &raw mut (*this).ll_logger_,
                     t_4.live(),
@@ -5234,7 +5226,7 @@ impl V8FileLogger {
             );
             Profiler::Engage((*this).profiler_.op_arrow());
         }
-        if __atomic_base_bool_0::to_bool(&raw const (*this).is_logging_.base) {
+        if <__Cr___atomic_base_65f19<bool>>::to_bool(&raw const (*this).is_logging_.base) {
             rt::check!(
                 Logger::AddListener(Self::logger(this), this as *mut LogEventListener),
                 V8_Fatal,
@@ -5291,7 +5283,9 @@ impl V8FileLogger {
 
     pub unsafe fn sampler(this: *mut Self) -> *mut Sampler { (*this).ticker_.get() as *mut Sampler }
 
-    pub unsafe fn file_name(ret: *mut string, this: *const Self) { LogFile::file_name(ret, (*this).log_file_.get()); }
+    pub unsafe fn file_name(ret: *mut basic_string<i8>, this: *const Self) {
+        LogFile::file_name(ret, (*this).log_file_.get());
+    }
 
     pub unsafe fn StopProfilerThread(this: *mut Self) {
         if !crate::lib::__memory::unique_ptr::op_eq::<Profiler, __Cr_default_delete_b7b17<Profiler>>(
@@ -5368,14 +5362,14 @@ impl V8FileLogger {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(LogFile::mutex((*this).log_file_.op_arrow())));
             // Relaxed atomic to avoid locking the mutex for the most common case: when
             // logging is disabled.
-            __atomic_base_bool_0::store(&raw mut (*this).is_logging_.base, value, memory_order_relaxed);
+            <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).is_logging_.base, value, memory_order_relaxed);
         }
         Isolate::UpdateLogObjectRelocation((*this).isolate_);
     }
 }
 
 impl ExistingCodeLogger {
-    pub unsafe fn LogCodeObject(this: *mut Self, object: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>) {
+    pub unsafe fn LogCodeObject(this: *mut Self, object: internal_Tagged_c3d49<AbstractCode>) {
         let _scope = rt::scoped(HandleScope::new((*this).isolate_));
         let abstract_code = DirectHandle::<AbstractCode>::internal_new_T_Isolate_ptr_439a9(object, (*this).isolate_);
         let mut tag = log_event_listener_code_tag::kStub;
@@ -5606,8 +5600,8 @@ impl ExistingCodeLogger {
             );
             WrappedIterator_cab9::internal_op_inc_44c09(&raw mut begin_2);
         }
-        WasmWrapperCache::<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>::LogForIsolate(
-            GetWasmImportWrapperCache() as *mut WasmWrapperCache<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>,
+        <WasmWrapperCache<ImportWrapperCacheKey>>::LogForIsolate(
+            GetWasmImportWrapperCache() as *mut WasmWrapperCache<ImportWrapperCacheKey>,
             (*this).isolate_,
         );
         WasmWrapperCache::<StackEntryWrapperCacheKey, StackEntryWrapperCacheKey_Hash>::LogForIsolate(
@@ -5816,7 +5810,7 @@ pub struct V8FileLogger {
     /// points to a Profiler, that handles collection
     /// of samples.
     pub profiler_: unique_ptr_Profiler,
-    pub is_logging_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub is_logging_: __Cr_atomic_d82f7<bool>,
     pub log_file_: unique_ptr_LogFile,
     pub perf_basic_logger_: unique_ptr_PerfBasicLogger,
     pub perf_jit_logger_: unique_ptr_PerfJitLogger,
@@ -6284,8 +6278,8 @@ impl CodeEventLogger {
     #[inline]
     pub unsafe fn CodeDependencyChangeEvent(
         this: *mut Self,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo>,
         reason: *const i8,
     ) {
     }
@@ -6499,8 +6493,8 @@ impl ExternalLogEventListener {
     #[inline]
     pub unsafe fn CodeDependencyChangeEvent(
         this: *mut Self,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
-        sfi: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
+        sfi: internal_Tagged_c3d49<SharedFunctionInfo>,
         reason: *const i8,
     ) {
     }

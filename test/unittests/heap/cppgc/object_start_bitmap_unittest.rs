@@ -11,7 +11,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_f648, unique_ptr_fd4e,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::page_allocator::PageAllocator;
 use crate::src::heap::cppgc_internal::globals::kPageSize;
@@ -254,11 +254,11 @@ pub static ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test_test_info_: rt
 
 pub unsafe fn start_ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test_test_info_() {
     *ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fd4e);
-        string::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MoreThanZeroEntriesPossible".as_ptr(),
@@ -268,7 +268,7 @@ pub unsafe fn start_ObjectStartBitmapTest_MoreThanZeroEntriesPossible_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -358,7 +358,7 @@ impl ObjectStartBitmapTest_InitialEmpty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -371,7 +371,7 @@ impl ObjectStartBitmapTest_InitialEmpty_Test {
                             _of: std::marker::PhantomData,
                         },
                         87,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -394,11 +394,11 @@ pub static ObjectStartBitmapTest_InitialEmpty_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ObjectStartBitmapTest_InitialEmpty_Test_test_info_() {
     *ObjectStartBitmapTest_InitialEmpty_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_8cf2);
-            string::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InitialEmpty".as_ptr(),
@@ -408,7 +408,7 @@ pub unsafe fn start_ObjectStartBitmapTest_InitialEmpty_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -500,7 +500,7 @@ impl ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -513,7 +513,7 @@ impl ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test {
                             _of: std::marker::PhantomData,
                         },
                         91,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -535,11 +535,11 @@ pub static ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test_test_info_: rt::Late
 
 pub unsafe fn start_ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test_test_info_() {
     *ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f648);
-        string::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SetBitImpliesNonEmpty".as_ptr(),
@@ -549,7 +549,7 @@ pub unsafe fn start_ObjectStartBitmapTest_SetBitImpliesNonEmpty_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -642,7 +642,7 @@ impl ObjectStartBitmapTest_SetBitCheckBit_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -655,7 +655,7 @@ impl ObjectStartBitmapTest_SetBitCheckBit_Test {
                             _of: std::marker::PhantomData,
                         },
                         97,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -678,11 +678,11 @@ pub static ObjectStartBitmapTest_SetBitCheckBit_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_ObjectStartBitmapTest_SetBitCheckBit_Test_test_info_() {
     *ObjectStartBitmapTest_SetBitCheckBit_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_455f);
-            string::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SetBitCheckBit".as_ptr(),
@@ -692,7 +692,7 @@ pub unsafe fn start_ObjectStartBitmapTest_SetBitCheckBit_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -787,7 +787,7 @@ impl ObjectStartBitmapTest_SetBitClearbitCheckBit_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -800,7 +800,7 @@ impl ObjectStartBitmapTest_SetBitClearbitCheckBit_Test {
                             _of: std::marker::PhantomData,
                         },
                         104,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -822,11 +822,11 @@ pub static ObjectStartBitmapTest_SetBitClearbitCheckBit_Test_test_info_: rt::Lat
 
 pub unsafe fn start_ObjectStartBitmapTest_SetBitClearbitCheckBit_Test_test_info_() {
     *ObjectStartBitmapTest_SetBitClearbitCheckBit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2155);
-        string::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SetBitClearbitCheckBit".as_ptr(),
@@ -836,7 +836,7 @@ pub unsafe fn start_ObjectStartBitmapTest_SetBitClearbitCheckBit_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -931,7 +931,7 @@ impl ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -944,7 +944,7 @@ impl ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test {
                             _of: std::marker::PhantomData,
                         },
                         111,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -967,11 +967,11 @@ pub static ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test_test_info_: rt:
 
 pub unsafe fn start_ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test_test_info_() {
     *ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ae45);
-        string::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SetBitClearBitImpliesEmpty".as_ptr(),
@@ -981,7 +981,7 @@ pub unsafe fn start_ObjectStartBitmapTest_SetBitClearBitImpliesEmpty_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1075,7 +1075,7 @@ impl ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1088,7 +1088,7 @@ impl ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test {
                             _of: std::marker::PhantomData,
                         },
                         117,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1136,11 +1136,11 @@ pub static ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test_test_info_: rt::Lat
 
 pub unsafe fn start_ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test_test_info_() {
     *ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0993);
-        string::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AdjacentObjectsAtBegin".as_ptr(),
@@ -1150,7 +1150,7 @@ pub unsafe fn start_ObjectStartBitmapTest_AdjacentObjectsAtBegin_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1321,7 +1321,7 @@ impl ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1334,7 +1334,7 @@ impl ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test {
                             _of: std::marker::PhantomData,
                         },
                         135,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1382,11 +1382,11 @@ pub static ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_test_info_: rt::Late<
 
 pub unsafe fn start_ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_test_info_() {
     *ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e056);
-        string::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AdjacentObjectsAtEnd".as_ptr(),
@@ -1396,7 +1396,7 @@ pub unsafe fn start_ObjectStartBitmapTest_AdjacentObjectsAtEnd_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1593,11 +1593,11 @@ pub static ObjectStartBitmapTest_FindHeaderExact_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_ObjectStartBitmapTest_FindHeaderExact_Test_test_info_() {
     *ObjectStartBitmapTest_FindHeaderExact_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e957);
-        string::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FindHeaderExact".as_ptr(),
@@ -1607,7 +1607,7 @@ pub unsafe fn start_ObjectStartBitmapTest_FindHeaderExact_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1727,11 +1727,11 @@ pub static ObjectStartBitmapTest_FindHeaderApproximate_Test_test_info_: rt::Late
 
 pub unsafe fn start_ObjectStartBitmapTest_FindHeaderApproximate_Test_test_info_() {
     *ObjectStartBitmapTest_FindHeaderApproximate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_57aa);
-        string::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FindHeaderApproximate".as_ptr(),
@@ -1741,7 +1741,7 @@ pub unsafe fn start_ObjectStartBitmapTest_FindHeaderApproximate_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1867,11 +1867,11 @@ pub static ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test_test_info_:
 
 pub unsafe fn start_ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test_test_info_() {
     *ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bcc2);
-        string::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FindHeaderIteratingWholeBitmap".as_ptr(),
@@ -1881,7 +1881,7 @@ pub unsafe fn start_ObjectStartBitmapTest_FindHeaderIteratingWholeBitmap_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2004,11 +2004,11 @@ pub static ObjectStartBitmapTest_FindHeaderNextCell_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_ObjectStartBitmapTest_FindHeaderNextCell_Test_test_info_() {
     *ObjectStartBitmapTest_FindHeaderNextCell_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0f33);
-        string::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FindHeaderNextCell".as_ptr(),
@@ -2018,7 +2018,7 @@ pub unsafe fn start_ObjectStartBitmapTest_FindHeaderNextCell_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2172,11 +2172,11 @@ pub static ObjectStartBitmapTest_FindHeaderSameCell_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_ObjectStartBitmapTest_FindHeaderSameCell_Test_test_info_() {
     *ObjectStartBitmapTest_FindHeaderSameCell_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8459);
-        string::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ObjectStartBitmapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FindHeaderSameCell".as_ptr(),
@@ -2186,7 +2186,7 @@ pub unsafe fn start_ObjectStartBitmapTest_FindHeaderSameCell_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/object-start-bitmap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

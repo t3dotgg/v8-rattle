@@ -13,7 +13,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__vector::vector::__Cr_vector_Block_ptr_fe619;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::src::base::vector::{base_VectorOf_T_256_b3ee3, base_VectorOf_T_256_de741};
 use crate::src::common::globals::branch_hint;
@@ -189,11 +189,11 @@ pub static ControlFlowTest_DefaultBlockInlining_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_ControlFlowTest_DefaultBlockInlining_Test_test_info_() {
     *ControlFlowTest_DefaultBlockInlining_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_5762);
-            string::ctor_0(t_1.p(), c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"DefaultBlockInlining".as_ptr(),
@@ -203,7 +203,7 @@ pub unsafe fn start_ControlFlowTest_DefaultBlockInlining_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -416,11 +416,11 @@ pub static ControlFlowTest_BranchElimination_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_ControlFlowTest_BranchElimination_Test_test_info_() {
     *ControlFlowTest_BranchElimination_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_dc0a_0dc0a);
-            string::ctor_0(t_1.p(), c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"BranchElimination".as_ptr(),
@@ -430,7 +430,7 @@ pub unsafe fn start_ControlFlowTest_BranchElimination_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -611,11 +611,11 @@ pub static ControlFlowTest_LoopPeelingSingleInputPhi_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_ControlFlowTest_LoopPeelingSingleInputPhi_Test_test_info_() {
     *ControlFlowTest_LoopPeelingSingleInputPhi_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7b64);
-        string::ctor_0(t_1.p(), c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopPeelingSingleInputPhi".as_ptr(),
@@ -625,7 +625,7 @@ pub unsafe fn start_ControlFlowTest_LoopPeelingSingleInputPhi_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -802,11 +802,11 @@ pub static ControlFlowTest_DCEGoto_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_ControlFlowTest_DCEGoto_Test_test_info_() {
     *ControlFlowTest_DCEGoto_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c96d);
-        string::ctor_0(t_1.p(), c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DCEGoto".as_ptr(),
@@ -816,7 +816,7 @@ pub unsafe fn start_ControlFlowTest_DCEGoto_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1027,11 +1027,11 @@ pub static ControlFlowTest_LoopVar_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_ControlFlowTest_LoopVar_Test_test_info_() {
     *ControlFlowTest_LoopVar_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ed6e);
-        string::ctor_0(t_1.p(), c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoopVar".as_ptr(),
@@ -1041,7 +1041,7 @@ pub unsafe fn start_ControlFlowTest_LoopVar_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1280,11 +1280,11 @@ pub static ControlFlowTest_SelectLoweringMergeFolding_Test_test_info_: rt::Late<
 
 pub unsafe fn start_ControlFlowTest_SelectLoweringMergeFolding_Test_test_info_() {
     *ControlFlowTest_SelectLoweringMergeFolding_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8264);
-        string::ctor_0(t_1.p(), c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SelectLoweringMergeFolding".as_ptr(),
@@ -1294,7 +1294,7 @@ pub unsafe fn start_ControlFlowTest_SelectLoweringMergeFolding_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1524,11 +1524,11 @@ pub static ControlFlowTest_SelectLoweringReturnMergeFolding_Test_test_info_: rt:
 
 pub unsafe fn start_ControlFlowTest_SelectLoweringReturnMergeFolding_Test_test_info_() {
     *ControlFlowTest_SelectLoweringReturnMergeFolding_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1952);
-        string::ctor_0(t_1.p(), c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ControlFlowTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SelectLoweringReturnMergeFolding".as_ptr(),
@@ -1538,7 +1538,7 @@ pub unsafe fn start_ControlFlowTest_SelectLoweringReturnMergeFolding_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/control-flow-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

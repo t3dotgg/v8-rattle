@@ -6,7 +6,7 @@
 
 use crate::imports::{ctor_i8_ptr_i32_ErrorTag, ctor_i8_ptr_i32_LogSeverity, op_shl};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::kLogDebugFatal;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::LogMessage;
@@ -36,7 +36,7 @@ impl Regexp {
     pub unsafe fn SimplifyRegexp(
         src: basic_string_view<i8, char_traits_i8>,
         flags: Regexp_ParseFlags,
-        dst: *mut string,
+        dst: *mut basic_string<i8>,
         status: *mut RegexpStatus,
     ) -> bool {
         let re = Self::Parse(src, flags, status);
@@ -53,9 +53,9 @@ impl Regexp {
             return false;
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::ToString(t_1.p(), sre);
-            string::__Cr_op_assign_string_ref_7549b(dst, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(dst, t_1.live());
         }
         Self::Decref(sre);
         true
@@ -932,7 +932,7 @@ impl SimplifyWalker {
             // This shouldn't happen, because the parser rejects such regexps.
             {
                 rt::temp!(t_2, LogMessage);
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 ctor_i8_ptr_i32_LogSeverity(
                     t_2.p(),
                     c"../../third_party/re2/src/re2/simplify.cc".as_ptr(),

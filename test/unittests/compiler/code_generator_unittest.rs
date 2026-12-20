@@ -35,7 +35,7 @@ use crate::lib::map::{
 };
 use crate::lib::source_location::source_location;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::bit_field::{
@@ -84,9 +84,7 @@ use crate::src::compiler::backend::instruction_codes::{
     kArchStackPointer, kArchTailCallCodeObject, kX64Sub,
 };
 use crate::src::compiler::backend::instruction_selector::InstructionSelector;
-use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssembler_CheckedNode_Object_0, CodeAssembler_CheckedNode_Object_1, check_bounds,
-};
+use crate::src::compiler::code_assembler::{CodeAssembler, CodeAssembler_CheckedNode, check_bounds};
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
 use crate::src::compiler::frame::{Frame, FrameAccessState};
 use crate::src::compiler::linkage::{CallDescriptor, Linkage, kNoCalleeSaved, kNoCalleeSavedFp};
@@ -108,7 +106,7 @@ use crate::src::numbers::conversions::DoubleToFloat32;
 use crate::src::objects::casting::{Cast_Smi_Object_Tagged, internal_Cast_Tagged_Object_SourceLocation_520_19179};
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::code_kind;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
@@ -140,9 +138,7 @@ use crate::test_::unittests::copies::lib::source_location::{
     __Cr_source_location___impl_value_d534a,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithNativeContextAndZone;
-use crate::test_::unittests::test_utils::{
-    TestWithNativeContext, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin, WithZoneMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, TestWithNativeContextAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -317,7 +313,7 @@ pub unsafe fn BuildSetupFunction(
                     assembler as *mut CodeAssembler,
                     CodeStubAssembler::LoadHeapNumberValue(
                         assembler,
-                        CodeAssembler_CheckedNode_Object_0::to_TNode_HeapObject(&mut CodeAssembler::Cast(
+                        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_HeapObject(&mut CodeAssembler::Cast(
                             assembler as *mut CodeAssembler,
                             element,
                             rt::EMPTY.as_ptr(),
@@ -329,7 +325,7 @@ pub unsafe fn BuildSetupFunction(
             machine_representation::kFloat64 => {
                 element = CodeStubAssembler::LoadHeapNumberValue(
                     assembler,
-                    CodeAssembler_CheckedNode_Object_0::to_TNode_HeapObject(&mut CodeAssembler::Cast(
+                    <CodeAssembler_CheckedNode<Object, false>>::to_TNode_HeapObject(&mut CodeAssembler::Cast(
                         assembler as *mut CodeAssembler,
                         element,
                         rt::EMPTY.as_ptr(),
@@ -348,7 +344,7 @@ pub unsafe fn BuildSetupFunction(
                 for lane in 0..4i32 {
                     let lane_value = CodeStubAssembler::LoadAndUntagToWord32FixedArrayElement(
                         assembler,
-                        CodeAssembler_CheckedNode_Object_0::to_TNode_FixedArray(&mut CodeAssembler::Cast(
+                        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_FixedArray(&mut CodeAssembler::Cast(
                             assembler as *mut CodeAssembler,
                             element,
                             rt::EMPTY.as_ptr(),
@@ -463,7 +459,7 @@ pub unsafe fn BuildTeardownFunction(
                     assembler,
                     result_array,
                     i,
-                    CodeAssembler_CheckedNode_Object_0::to_TNode_Object(&mut CodeAssembler::Cast(
+                    <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Object(&mut CodeAssembler::Cast(
                         assembler as *mut CodeAssembler,
                         param,
                         rt::EMPTY.as_ptr(),
@@ -482,21 +478,24 @@ pub unsafe fn BuildTeardownFunction(
                 }
                 CodeStubAssembler::StoreHeapNumberValue(
                     assembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_7ba5_7cb7(&mut CodeAssembler::Cast_T::<Object>(
-                        assembler as *mut CodeAssembler,
-                        CodeStubAssembler::LoadFixedArrayElement(assembler, result_array, i, 0),
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_7ba5_7cb7(
+                        &mut CodeAssembler::Cast_T::<Object>(
+                            assembler as *mut CodeAssembler,
+                            CodeStubAssembler::LoadFixedArrayElement(assembler, result_array, i, 0),
+                            rt::EMPTY.as_ptr(),
+                        ),
+                    ),
                     CodeAssembler::UncheckedCast_Node_ptr::<Float64T>(assembler as *mut CodeAssembler, param),
                 );
             }
             machine_representation::kSimd128 => {
-                let vector =
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<Object>(
+                let vector = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_FixedArray(
+                    &mut CodeAssembler::Cast_T::<Object>(
                         assembler as *mut CodeAssembler,
                         CodeStubAssembler::LoadFixedArrayElement(assembler, result_array, i, 0),
                         rt::EMPTY.as_ptr(),
-                    ));
+                    ),
+                );
                 for lane in 0..4i32 {
                     let lane_value = CodeStubAssembler::SmiFromInt32(
                         assembler,
@@ -570,8 +569,8 @@ pub unsafe fn PrintStateValue(
                 ostream::op_shl_i32(
                     os,
                     Cast_Smi_Object_Tagged(
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                            vector.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                            vector.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                             lane as u32,
                         ),
                         SourceLocation::CurrentIfDebug(),
@@ -956,6 +955,12 @@ impl TestEnvironment {
         // kSimpleFPAliasing. For this reason, we allocate a Float, Double and
         // Simd128 together, hence the reason why `kDoubleRegisterCount` should be a
         // multiple of 3 and 2 in case Simd128 is not supported.
+        const {
+            assert!(
+                Self::kDoubleRegisterCount % 2 == 0 && Self::kDoubleRegisterCount % 3 == 0,
+                "kDoubleRegisterCount should be a multiple of two and three."
+            )
+        };
         let mut i: i32 = 0;
         while i < Self::kDoubleRegisterCount {
             if kFPAliasing != aliasing_kind::kCombine {
@@ -998,6 +1003,12 @@ impl TestEnvironment {
                 //   Aliases:          s0, d2, q2, s12, d8, q5
                 //
                 // This isn't space efficient at all but suits our need.
+                const {
+                    assert!(
+                        Self::kDoubleRegisterCount < 8,
+                        "Arm has a q8 and a d16 register but no overlapping s32 register."
+                    )
+                };
                 let first_simd128 = RegisterConfiguration::GetAllocatableSimd128Code(registers.op_arrow(), i);
                 let second_simd128 =
                     RegisterConfiguration::GetAllocatableSimd128Code(registers.op_arrow(), i.wrapping_add(1));
@@ -1073,10 +1084,10 @@ impl TestEnvironment {
             LinkageLocation::ForAnyRegister(MachineType::AnyTagged()),
             sig,
             kTotalStackParameterCount as usize,
-            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             kNoCalleeSaved,
             kNoCalleeSavedFp,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             rt::EMPTY.as_ptr(),
             RegListBase::<Register>::new(),
             0,
@@ -1242,8 +1253,8 @@ impl TestEnvironment {
             match (*vector_AllocatedOperand::op_index(&raw mut (*this).setup_layout_, i as usize)).base.representation()
             {
                 machine_representation::kTagged => {
-                    TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                        state.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                        state.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
                         Smi::FromInt(RandomNumberGenerator::NextInt_i32((*this).rng_, Smi::kMaxValue)),
                     );
@@ -1258,8 +1269,8 @@ impl TestEnvironment {
                             DoubleToFloat32(RandomNumberGenerator::NextDouble((*this).rng_)) as f64,
                         ),
                     );
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        state.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        state.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
                         Tagged_Object::new_TaggedImpl_1_usize(num.internal_op_deref_const_6bcd5().base.base),
                         kDefaultMode,
@@ -1272,8 +1283,8 @@ impl TestEnvironment {
                             RandomNumberGenerator::NextDouble((*this).rng_),
                         ),
                     );
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        state.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        state.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
                         Tagged_Object::new_TaggedImpl_1_usize(num.internal_op_deref_const_6bcd5().base.base),
                         kDefaultMode,
@@ -1289,15 +1300,15 @@ impl TestEnvironment {
                         ),
                     );
                     for lane in 0..4i32 {
-                        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                             vector.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *mut TaggedArrayBase_FixedArray_Object,
+                                as *mut TaggedArrayBase<FixedArray, Object>,
                             lane as u32,
                             Smi::FromInt(RandomNumberGenerator::NextInt_i32((*this).rng_, Smi::kMaxValue)),
                         );
                     }
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        state.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        state.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
                         Tagged_Object::new_TaggedImpl_1_usize(vector.internal_op_deref_const_6bcd5().base.base),
                         kDefaultMode,
@@ -1353,7 +1364,7 @@ impl TestEnvironment {
                 )),
             );
             rt::check!(_cmp, V8_Fatal, c"result_len == state_in->length().value()");
-            TaggedArrayBase_FixedArray_Object::CopyElements_Tagged_FixedArray(
+            <TaggedArrayBase<FixedArray, Object>>::CopyElements_Tagged_FixedArray(
                 Self::main_isolate(this),
                 state_out.internal_op_deref_const_6bcd5(),
                 0,
@@ -1454,8 +1465,9 @@ impl TestEnvironment {
                 &raw mut (*this).setup_layout_,
                 AllocatedOperand::cast_InstructionOperand_ref(&raw const from),
             );
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                state.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                state.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 from_index as u32,
             )
         }
@@ -1482,7 +1494,7 @@ impl TestEnvironment {
         let state_in_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::length(
             state_in.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         ));
-        TaggedArrayBase_FixedArray_Object::CopyElements_Tagged_FixedArray(
+        <TaggedArrayBase<FixedArray, Object>>::CopyElements_Tagged_FixedArray(
             Self::main_isolate(this),
             state_out.internal_op_deref_const_6bcd5(),
             0,
@@ -1501,9 +1513,9 @@ impl TestEnvironment {
                 AllocatedOperand::cast_InstructionOperand_ref(MoveOperands::destination(move_)),
             );
             let source = Self::GetMoveSource(this, state_out, move_);
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 state_out.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 to_index as u32,
                 source,
                 kDefaultMode,
@@ -1538,9 +1550,9 @@ impl TestEnvironment {
                 AllocatedOperand::cast_InstructionOperand_ref(MoveOperands::destination(move_)),
             );
             let source = Self::GetMoveSource(this, state_in, move_);
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 state_out.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 to_index as u32,
                 source,
                 kDefaultMode,
@@ -1553,19 +1565,19 @@ impl TestEnvironment {
             vector_AllocatedOperand::end(&raw mut (*this).teardown_layout_).__i_,
         ) {
             let to_index = Self::OperandToStatePosition(this, Self::TeardownLayout(this), *operand);
-            if IsUndefined(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            if IsUndefined(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 state_out.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 to_index as u32,
             )) {
                 let from_index = Self::OperandToStatePosition(this, &raw mut (*this).setup_layout_, *operand);
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     state_out.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     to_index as u32,
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         state_in.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         from_index as u32,
                     ),
                     kDefaultMode,
@@ -1596,7 +1608,7 @@ impl TestEnvironment {
         let state_in_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::length(
             state_in.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         ));
-        TaggedArrayBase_FixedArray_Object::CopyElements_Tagged_FixedArray(
+        <TaggedArrayBase<FixedArray, Object>>::CopyElements_Tagged_FixedArray(
             Self::main_isolate(this),
             state_out.internal_op_deref_const_6bcd5(),
             0,
@@ -1620,31 +1632,31 @@ impl TestEnvironment {
                 AllocatedOperand::cast_InstructionOperand_ref(MoveOperands::source(swap)),
             );
             let lhs = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     state_out.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     lhs_index as u32,
                 ),
                 Self::main_isolate(this),
             );
             let rhs = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     state_out.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     rhs_index as u32,
                 ),
                 Self::main_isolate(this),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 state_out.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 lhs_index as u32,
                 rhs.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 state_out.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 rhs_index as u32,
                 lhs.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -1659,17 +1671,17 @@ impl TestEnvironment {
         let mut i: i32 = 0;
         while i < vector_AllocatedOperand::size(Self::TeardownLayout(this)) as i32 {
             let actual_value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     actual.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     i as u32,
                 ),
                 Self::main_isolate(this),
             );
             let expected_value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     expected.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     i as u32,
                 ),
                 Self::main_isolate(this),
@@ -1699,16 +1711,16 @@ impl TestEnvironment {
                     *vector_AllocatedOperand::op_index(Self::TeardownLayout(this), i as usize),
                 );
                 {
-                    rt::temp!(t_1, string);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_1, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
                     V8_Fatal(
                         c"Expected: '%s' but got '%s'".as_ptr(),
                         rt::va!(
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 ostringstream::str__const(t_1.p(), expected_str);
                                 t_1.live()
                             }),
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 ostringstream::str__const(t_2.p(), actual_str);
                                 t_2.live()
                             })
@@ -1734,24 +1746,24 @@ impl TestEnvironment {
             machine_representation::kSimd128 => {
                 for lane in 0..4i32 {
                     let actual_lane = Cast_Smi_Object_Tagged(
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
                                 actual.internal_op_deref_const_1a7e3(),
                                 SourceLocation::CurrentIfDebug(),
                             )
-                            .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                            .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                             lane as u32,
                         ),
                         SourceLocation::CurrentIfDebug(),
                     )
                     .value();
                     let expected_lane = Cast_Smi_Object_Tagged(
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
                                 expected.internal_op_deref_const_1a7e3(),
                                 SourceLocation::CurrentIfDebug(),
                             )
-                            .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                            .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                             lane as u32,
                         ),
                         SourceLocation::CurrentIfDebug(),
@@ -2400,7 +2412,7 @@ pub const kExtraSpace: i32 = 1 * KB;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeGeneratorTest_FuzzAssembleMove_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -2435,7 +2447,7 @@ pub static CodeGeneratorTest_FuzzAssembleMove_Test_VTABLE: rt::Const<(
 impl CodeGeneratorTest_FuzzAssembleMove_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const CodeGeneratorTest_FuzzAssembleMove_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2444,10 +2456,8 @@ impl CodeGeneratorTest_FuzzAssembleMove_Test {
         rt::local!(env, TestEnvironment);
         TestEnvironment::ctor(
             env,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             kPreserveLayout,
         );
         let _env = rt::guard(env);
@@ -2488,57 +2498,56 @@ impl CodeGeneratorTest_FuzzAssembleMove_Test {
 pub static CodeGeneratorTest_FuzzAssembleMove_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_CodeGeneratorTest_FuzzAssembleMove_Test_test_info_() {
-    *CodeGeneratorTest_FuzzAssembleMove_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_b568);
-        string::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"FuzzAssembleMove".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
+    *CodeGeneratorTest_FuzzAssembleMove_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_b568);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"FuzzAssembleMove".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        1428,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithNativeContextAndZone(),
+                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                     1428,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
-                1428,
-            ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
-                1428,
-            ),
-            unique_ptr_b568::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<CodeGeneratorTest_FuzzAssembleMove_Test>>(TestFactoryImpl::<
-                        CodeGeneratorTest_FuzzAssembleMove_Test,
-                    >::internal_new_f03a4(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
+                    1428,
+                ),
+                unique_ptr_b568::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeGeneratorTest_FuzzAssembleMove_Test>>(
+                        TestFactoryImpl::<CodeGeneratorTest_FuzzAssembleMove_Test>::internal_new_f03a4(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl CodeGeneratorTest_FuzzAssembleMove_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
@@ -2546,7 +2555,7 @@ impl CodeGeneratorTest_FuzzAssembleMove_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeGeneratorTest_FuzzAssembleParallelMove_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -2582,7 +2591,7 @@ pub static CodeGeneratorTest_FuzzAssembleParallelMove_Test_VTABLE: rt::Const<(
 impl CodeGeneratorTest_FuzzAssembleParallelMove_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const CodeGeneratorTest_FuzzAssembleParallelMove_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test integration with the gap resolver by resolving parallel moves first.
@@ -2592,10 +2601,8 @@ impl CodeGeneratorTest_FuzzAssembleParallelMove_Test {
         rt::local!(env, TestEnvironment);
         TestEnvironment::ctor(
             env,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             kChangeLayout,
         );
         let _env = rt::guard(env);
@@ -2625,11 +2632,11 @@ pub static CodeGeneratorTest_FuzzAssembleParallelMove_Test_test_info_: rt::Late<
 
 pub unsafe fn start_CodeGeneratorTest_FuzzAssembleParallelMove_Test_test_info_() {
     *CodeGeneratorTest_FuzzAssembleParallelMove_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c44c);
-        string::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FuzzAssembleParallelMove".as_ptr(),
@@ -2639,7 +2646,7 @@ pub unsafe fn start_CodeGeneratorTest_FuzzAssembleParallelMove_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2651,11 +2658,11 @@ pub unsafe fn start_CodeGeneratorTest_FuzzAssembleParallelMove_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                 1456,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                 1456,
             ),
@@ -2672,14 +2679,14 @@ pub unsafe fn start_CodeGeneratorTest_FuzzAssembleParallelMove_Test_test_info_()
 impl CodeGeneratorTest_FuzzAssembleParallelMove_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeGeneratorTest_FuzzAssembleSwap_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -2714,7 +2721,7 @@ pub static CodeGeneratorTest_FuzzAssembleSwap_Test_VTABLE: rt::Const<(
 impl CodeGeneratorTest_FuzzAssembleSwap_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const CodeGeneratorTest_FuzzAssembleSwap_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2723,10 +2730,8 @@ impl CodeGeneratorTest_FuzzAssembleSwap_Test {
         rt::local!(env, TestEnvironment);
         TestEnvironment::ctor(
             env,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             kPreserveLayout,
         );
         let _env = rt::guard(env);
@@ -2764,64 +2769,63 @@ impl CodeGeneratorTest_FuzzAssembleSwap_Test {
 pub static CodeGeneratorTest_FuzzAssembleSwap_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_CodeGeneratorTest_FuzzAssembleSwap_Test_test_info_() {
-    *CodeGeneratorTest_FuzzAssembleSwap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_20f8);
-        string::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"FuzzAssembleSwap".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
+    *CodeGeneratorTest_FuzzAssembleSwap_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_20f8);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"FuzzAssembleSwap".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        1479,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithNativeContextAndZone(),
+                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                     1479,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
-                1479,
-            ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
-                1479,
-            ),
-            unique_ptr_20f8::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<CodeGeneratorTest_FuzzAssembleSwap_Test>>(TestFactoryImpl::<
-                        CodeGeneratorTest_FuzzAssembleSwap_Test,
-                    >::internal_new_4457d(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
+                    1479,
+                ),
+                unique_ptr_20f8::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeGeneratorTest_FuzzAssembleSwap_Test>>(
+                        TestFactoryImpl::<CodeGeneratorTest_FuzzAssembleSwap_Test>::internal_new_4457d(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl CodeGeneratorTest_FuzzAssembleSwap_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeGeneratorTest_FuzzAssembleMoveAndSwap_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -2857,7 +2861,7 @@ pub static CodeGeneratorTest_FuzzAssembleMoveAndSwap_Test_VTABLE: rt::Const<(
 impl CodeGeneratorTest_FuzzAssembleMoveAndSwap_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const CodeGeneratorTest_FuzzAssembleMoveAndSwap_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2866,10 +2870,8 @@ impl CodeGeneratorTest_FuzzAssembleMoveAndSwap_Test {
         rt::local!(env, TestEnvironment);
         TestEnvironment::ctor(
             env,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             kPreserveLayout,
         );
         let _env = rt::guard(env);
@@ -2895,7 +2897,7 @@ impl CodeGeneratorTest_FuzzAssembleMoveAndSwap_Test {
                 rt::local!(c, CodeGeneratorTester);
                 CodeGeneratorTester::ctor(c, env, extra_space, 0);
                 let _c = rt::guard(c);
-                TaggedArrayBase_FixedArray_Object::CopyElements_Tagged_FixedArray(
+                <TaggedArrayBase<FixedArray, Object>>::CopyElements_Tagged_FixedArray(
                     TestEnvironment::main_isolate(env),
                     expected.internal_op_deref_const_6bcd5(),
                     0,
@@ -2951,11 +2953,11 @@ pub static CodeGeneratorTest_FuzzAssembleMoveAndSwap_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_CodeGeneratorTest_FuzzAssembleMoveAndSwap_Test_test_info_() {
     *CodeGeneratorTest_FuzzAssembleMoveAndSwap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_81e2_f81e2);
-        string::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FuzzAssembleMoveAndSwap".as_ptr(),
@@ -2965,7 +2967,7 @@ pub unsafe fn start_CodeGeneratorTest_FuzzAssembleMoveAndSwap_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2977,11 +2979,11 @@ pub unsafe fn start_CodeGeneratorTest_FuzzAssembleMoveAndSwap_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                 1505,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                 1505,
             ),
@@ -2998,14 +3000,14 @@ pub unsafe fn start_CodeGeneratorTest_FuzzAssembleMoveAndSwap_Test_test_info_() 
 impl CodeGeneratorTest_FuzzAssembleMoveAndSwap_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeGeneratorTest_AssembleTailCallGap_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -3040,7 +3042,7 @@ pub static CodeGeneratorTest_AssembleTailCallGap_Test_VTABLE: rt::Const<(
 impl CodeGeneratorTest_AssembleTailCallGap_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const CodeGeneratorTest_AssembleTailCallGap_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3050,10 +3052,8 @@ impl CodeGeneratorTest_AssembleTailCallGap_Test {
         rt::local!(env, TestEnvironment);
         TestEnvironment::ctor(
             env,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             kPreserveLayout,
         );
         let _env = rt::guard(env);
@@ -3276,11 +3276,11 @@ pub static CodeGeneratorTest_AssembleTailCallGap_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_CodeGeneratorTest_AssembleTailCallGap_Test_test_info_() {
     *CodeGeneratorTest_AssembleTailCallGap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7a11);
-        string::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AssembleTailCallGap".as_ptr(),
@@ -3290,7 +3290,7 @@ pub unsafe fn start_CodeGeneratorTest_AssembleTailCallGap_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3302,11 +3302,11 @@ pub unsafe fn start_CodeGeneratorTest_AssembleTailCallGap_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                 1545,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                 1545,
             ),
@@ -3323,7 +3323,7 @@ pub unsafe fn start_CodeGeneratorTest_AssembleTailCallGap_Test_test_info_() {
 impl CodeGeneratorTest_AssembleTailCallGap_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
@@ -3333,7 +3333,7 @@ pub const CodeGeneratorTest_AssembleTailCallGap_Test_TestBody_first_slot: i32 = 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeGeneratorTest_PopTempStackSlots_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -3368,7 +3368,7 @@ pub static CodeGeneratorTest_PopTempStackSlots_Test_VTABLE: rt::Const<(
 impl CodeGeneratorTest_PopTempStackSlots_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const CodeGeneratorTest_PopTempStackSlots_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3382,10 +3382,8 @@ impl CodeGeneratorTest_PopTempStackSlots_Test {
         rt::local!(env, TestEnvironment);
         TestEnvironment::ctor(
             env,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             kPreserveLayout,
         );
         let _env = rt::guard(env);
@@ -3403,10 +3401,8 @@ impl CodeGeneratorTest_PopTempStackSlots_Test {
                 CodeGeneratorTester::ctor(c, env, 0, scratch_slots);
                 let _c = rt::guard(c);
                 let moves = Zone::internal_New_T_102_41a51::<ParallelMove>(
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-                    ParallelMove::new(WithZoneMixin::<TestWithNativeContext>::zone(
-                        this as *mut WithZoneMixin<TestWithNativeContext>,
-                    )),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                    ParallelMove::new(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone)),
                 );
                 for i in 0..num_cycles {
                     let base = CodeGeneratorTester::first_scratch_spill_slot(c).wrapping_add(i.wrapping_mul(4));
@@ -3452,64 +3448,63 @@ impl CodeGeneratorTest_PopTempStackSlots_Test {
 pub static CodeGeneratorTest_PopTempStackSlots_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_CodeGeneratorTest_PopTempStackSlots_Test_test_info_() {
-    *CodeGeneratorTest_PopTempStackSlots_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_ca6b_cca6b);
-        string::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"PopTempStackSlots".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
+    *CodeGeneratorTest_PopTempStackSlots_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_ca6b_cca6b);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"PopTempStackSlots".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        1681,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithNativeContextAndZone(),
+                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                     1681,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
-                1681,
-            ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
-                1681,
-            ),
-            __Cr_unique_ptr_ca6b_cca6b::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<CodeGeneratorTest_PopTempStackSlots_Test>>(TestFactoryImpl::<
-                        CodeGeneratorTest_PopTempStackSlots_Test,
-                    >::internal_new_14db5(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
+                    1681,
+                ),
+                __Cr_unique_ptr_ca6b_cca6b::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeGeneratorTest_PopTempStackSlots_Test>>(
+                        TestFactoryImpl::<CodeGeneratorTest_PopTempStackSlots_Test>::internal_new_14db5(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl CodeGeneratorTest_PopTempStackSlots_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeGeneratorTest_TurboFanFrameSlotAlignment_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -3545,7 +3540,7 @@ pub static CodeGeneratorTest_TurboFanFrameSlotAlignment_Test_VTABLE: rt::Const<(
 impl CodeGeneratorTest_TurboFanFrameSlotAlignment_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const CodeGeneratorTest_TurboFanFrameSlotAlignment_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3554,10 +3549,8 @@ impl CodeGeneratorTest_TurboFanFrameSlotAlignment_Test {
         rt::local!(env, TestEnvironment);
         TestEnvironment::ctor(
             env,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             kPreserveLayout,
         );
         let _env = rt::guard(env);
@@ -3657,11 +3650,11 @@ pub static CodeGeneratorTest_TurboFanFrameSlotAlignment_Test_test_info_: rt::Lat
 
 pub unsafe fn start_CodeGeneratorTest_TurboFanFrameSlotAlignment_Test_test_info_() {
     *CodeGeneratorTest_TurboFanFrameSlotAlignment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_860d);
-        string::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TurboFanFrameSlotAlignment".as_ptr(),
@@ -3671,7 +3664,7 @@ pub unsafe fn start_CodeGeneratorTest_TurboFanFrameSlotAlignment_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3683,11 +3676,11 @@ pub unsafe fn start_CodeGeneratorTest_TurboFanFrameSlotAlignment_Test_test_info_
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                 1730,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                 1730,
             ),
@@ -3704,14 +3697,14 @@ pub unsafe fn start_CodeGeneratorTest_TurboFanFrameSlotAlignment_Test_test_info_
 impl CodeGeneratorTest_TurboFanFrameSlotAlignment_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeGeneratorTest_GapMoveCycleMixedRep_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -3746,7 +3739,7 @@ pub static CodeGeneratorTest_GapMoveCycleMixedRep_Test_VTABLE: rt::Const<(
 impl CodeGeneratorTest_GapMoveCycleMixedRep_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const CodeGeneratorTest_GapMoveCycleMixedRep_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3816,11 +3809,11 @@ pub static CodeGeneratorTest_GapMoveCycleMixedRep_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_CodeGeneratorTest_GapMoveCycleMixedRep_Test_test_info_() {
     *CodeGeneratorTest_GapMoveCycleMixedRep_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6e7c);
-        string::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GapMoveCycleMixedRep".as_ptr(),
@@ -3830,7 +3823,7 @@ pub unsafe fn start_CodeGeneratorTest_GapMoveCycleMixedRep_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3842,11 +3835,11 @@ pub unsafe fn start_CodeGeneratorTest_GapMoveCycleMixedRep_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                 1774,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                 1774,
             ),
@@ -3863,7 +3856,7 @@ pub unsafe fn start_CodeGeneratorTest_GapMoveCycleMixedRep_Test_test_info_() {
 impl CodeGeneratorTest_GapMoveCycleMixedRep_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
@@ -3903,12 +3896,8 @@ impl CodeGeneratorTest_GapMoveCycleMixedRep_Test_TestBody_Lambda_1803 {
         check_slot_idx: i32,
     ) {
         let _handles =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                (*this).this_ as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            (*this).this_ as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+            rt::scoped(HandleScope::new(TestWithIsolate::i_isolate((*this).this_ as *const TestWithIsolate)));
+        let isolate = TestWithIsolate::i_isolate((*this).this_ as *const TestWithIsolate);
         rt::local!(local_zone, Zone);
         Zone::ctor(local_zone, Isolate::allocator(isolate), c"operator()".as_ptr());
         let _local_zone = rt::guard(local_zone);
@@ -3918,8 +3907,8 @@ impl CodeGeneratorTest_GapMoveCycleMixedRep_Test_TestBody_Lambda_1803 {
         let desc = Linkage::GetSimplifiedCDescriptor(
             zone,
             SignatureBuilder_MachineSignature_MachineType::Get(&raw const sig_builder),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kInitializeRootRegister),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kInitializeRootRegister),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
         );
         let mut linkage = Linkage::new(desc);
         let mut blocks = ZoneVector::<*mut InstructionBlock>::new(zone);
@@ -4208,10 +4197,13 @@ impl CodeGeneratorTest_GapMoveCycleMixedRep_Test_TestBody_Lambda_1803 {
         CodeGenerator::AssembleCode(codegen);
         let code =
             DirectHandle::<Code>::internal_new_T_674_f08ef(CodeGenerator::FinalizeCode(codegen).ToHandleChecked());
-        let mut fn_ = internal_GeneratedCode_f6563::<isize, unsafe fn() -> isize>::internal_FromCode_Isolate_ptr_Tagged_Code_6681f(isolate, code.internal_op_deref_const_6bcd5());
+        let mut fn_ = <internal_GeneratedCode_f6563<isize>>::internal_FromCode_Isolate_ptr_Tagged_Code_6681f(
+            isolate,
+            code.internal_op_deref_const_6bcd5(),
+        );
         let _cmp = CmpEQImpl_isize_isize(
             *expected_val,
-            internal_GeneratedCode_f6563::<isize, unsafe fn() -> isize>::internal_Call_d48a2(&raw mut fn_),
+            <internal_GeneratedCode_f6563<isize>>::internal_Call_d48a2(&raw mut fn_),
         );
         rt::check!(_cmp, V8_Fatal, c"expected_val == fn.Call()");
     }
@@ -4266,7 +4258,7 @@ impl CodeGeneratorTest_GapMoveCycleMixedRep_Test_TestBody_Lambda_2015 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeGeneratorTest_GapMoveCycleMixedGpRep_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -4301,7 +4293,7 @@ pub static CodeGeneratorTest_GapMoveCycleMixedGpRep_Test_VTABLE: rt::Const<(
 impl CodeGeneratorTest_GapMoveCycleMixedGpRep_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const CodeGeneratorTest_GapMoveCycleMixedGpRep_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4390,11 +4382,11 @@ pub static CodeGeneratorTest_GapMoveCycleMixedGpRep_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_CodeGeneratorTest_GapMoveCycleMixedGpRep_Test_test_info_() {
     *CodeGeneratorTest_GapMoveCycleMixedGpRep_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4d13_fbba2d38184c4d13);
-        string::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GapMoveCycleMixedGpRep".as_ptr(),
@@ -4404,7 +4396,7 @@ pub unsafe fn start_CodeGeneratorTest_GapMoveCycleMixedGpRep_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4416,11 +4408,11 @@ pub unsafe fn start_CodeGeneratorTest_GapMoveCycleMixedGpRep_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                 2048,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                 2048,
             ),
@@ -4437,7 +4429,7 @@ pub unsafe fn start_CodeGeneratorTest_GapMoveCycleMixedGpRep_Test_test_info_() {
 impl CodeGeneratorTest_GapMoveCycleMixedGpRep_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
@@ -4464,12 +4456,8 @@ impl CodeGeneratorTest_GapMoveCycleMixedGpRep_Test_TestBody_Lambda {
         payload: usize,
     ) {
         let _handles =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                (*this).this_ as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            (*this).this_ as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+            rt::scoped(HandleScope::new(TestWithIsolate::i_isolate((*this).this_ as *const TestWithIsolate)));
+        let isolate = TestWithIsolate::i_isolate((*this).this_ as *const TestWithIsolate);
         rt::local!(local_zone, Zone);
         Zone::ctor(local_zone, Isolate::allocator(isolate), c"operator()".as_ptr());
         let _local_zone = rt::guard(local_zone);
@@ -4479,8 +4467,8 @@ impl CodeGeneratorTest_GapMoveCycleMixedGpRep_Test_TestBody_Lambda {
         let desc = Linkage::GetSimplifiedCDescriptor(
             zone,
             SignatureBuilder_MachineSignature_MachineType::Get(&raw const sig_builder),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kInitializeRootRegister),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kInitializeRootRegister),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
         );
         let mut linkage = Linkage::new(desc);
         let mut blocks = ZoneVector::<*mut InstructionBlock>::new(zone);
@@ -4672,11 +4660,12 @@ impl CodeGeneratorTest_GapMoveCycleMixedGpRep_Test_TestBody_Lambda {
         CodeGenerator::AssembleCode(codegen);
         let code =
             DirectHandle::<Code>::internal_new_T_674_f08ef(CodeGenerator::FinalizeCode(codegen).ToHandleChecked());
-        let mut fn_ = internal_GeneratedCode_f6563::<usize, unsafe fn() -> usize>::internal_FromCode_Isolate_ptr_Tagged_Code_f343f(isolate, code.internal_op_deref_const_6bcd5());
-        let _cmp = CmpEQImpl_usize_usize(
-            payload,
-            internal_GeneratedCode_f6563::<usize, unsafe fn() -> usize>::internal_Call_259a8(&raw mut fn_),
+        let mut fn_ = <internal_GeneratedCode_f6563<usize>>::internal_FromCode_Isolate_ptr_Tagged_Code_f343f(
+            isolate,
+            code.internal_op_deref_const_6bcd5(),
         );
+        let _cmp =
+            CmpEQImpl_usize_usize(payload, <internal_GeneratedCode_f6563<usize>>::internal_Call_259a8(&raw mut fn_));
         rt::check!(_cmp, V8_Fatal, c"payload == fn.Call()");
     }
 }
@@ -4756,8 +4745,8 @@ impl GapMoveTempSlotHarness {
         Linkage::GetSimplifiedCDescriptor(
             zone,
             SignatureBuilder_MachineSignature_MachineType::Get(&raw const sig_builder),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kInitializeRootRegister),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kInitializeRootRegister),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
         )
     }
 
@@ -4965,11 +4954,12 @@ impl GapMoveTempSlotHarness {
         CodeGenerator::AssembleCode(codegen);
         let code =
             DirectHandle::<Code>::internal_new_T_674_f08ef(CodeGenerator::FinalizeCode(codegen).ToHandleChecked());
-        let mut fn_ = internal_GeneratedCode_f6563::<isize, unsafe fn() -> isize>::internal_FromCode_Isolate_ptr_Tagged_Code_6681f((*this).isolate, code.internal_op_deref_const_6bcd5());
-        let _cmp = CmpEQImpl_isize_isize(
-            expected,
-            internal_GeneratedCode_f6563::<isize, unsafe fn() -> isize>::internal_Call_d48a2(&raw mut fn_),
+        let mut fn_ = <internal_GeneratedCode_f6563<isize>>::internal_FromCode_Isolate_ptr_Tagged_Code_6681f(
+            (*this).isolate,
+            code.internal_op_deref_const_6bcd5(),
         );
+        let _cmp =
+            CmpEQImpl_isize_isize(expected, <internal_GeneratedCode_f6563<isize>>::internal_Call_d48a2(&raw mut fn_));
         rt::check!(_cmp, V8_Fatal, c"expected == fn.Call()");
     }
 }
@@ -4984,7 +4974,7 @@ pub unsafe fn NoOpCFunction() -> isize { 0 }
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunction_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -5021,7 +5011,7 @@ pub static CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunction_Test_
 impl CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunction_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunction_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -5112,11 +5102,11 @@ pub static CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunction_Test_
 
 pub unsafe fn start_CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunction_Test_test_info_() {
     *CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4810);
-        string::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GapMoveTempStackSlotAfterPrepareCallCFunction".as_ptr(),
@@ -5126,7 +5116,7 @@ pub unsafe fn start_CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunct
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5138,11 +5128,11 @@ pub unsafe fn start_CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunct
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                 2406,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                 2406,
             ),
@@ -5161,7 +5151,7 @@ pub unsafe fn start_CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunct
 impl CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunction_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
@@ -5191,9 +5181,7 @@ impl CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunction_Test_TestBo
         rt::local!(h, GapMoveTempSlotHarness);
         GapMoveTempSlotHarness::ctor(
             h,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                (*this).this_ as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate((*this).this_ as *const TestWithIsolate),
             /* invalidates_sp= */ false,
         );
         let _h = rt::guard(h);
@@ -5455,7 +5443,7 @@ impl CodeGeneratorTest_GapMoveTempStackSlotAfterPrepareCallCFunction_Test_TestBo
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeGeneratorTest_GapMoveTempStackSlotAfterSetStackPointer_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -5492,7 +5480,7 @@ pub static CodeGeneratorTest_GapMoveTempStackSlotAfterSetStackPointer_Test_VTABL
 impl CodeGeneratorTest_GapMoveTempStackSlotAfterSetStackPointer_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const CodeGeneratorTest_GapMoveTempStackSlotAfterSetStackPointer_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -5516,9 +5504,7 @@ impl CodeGeneratorTest_GapMoveTempStackSlotAfterSetStackPointer_Test {
                 rt::local!(h, GapMoveTempSlotHarness);
                 GapMoveTempSlotHarness::ctor(
                     h,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     /* invalidates_sp= */ true,
                 );
                 let _h = rt::guard(h);
@@ -5624,11 +5610,11 @@ pub static CodeGeneratorTest_GapMoveTempStackSlotAfterSetStackPointer_Test_test_
 
 pub unsafe fn start_CodeGeneratorTest_GapMoveTempStackSlotAfterSetStackPointer_Test_test_info_() {
     *CodeGeneratorTest_GapMoveTempStackSlotAfterSetStackPointer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9989);
-        string::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GapMoveTempStackSlotAfterSetStackPointer".as_ptr(),
@@ -5638,7 +5624,7 @@ pub unsafe fn start_CodeGeneratorTest_GapMoveTempStackSlotAfterSetStackPointer_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5650,11 +5636,11 @@ pub unsafe fn start_CodeGeneratorTest_GapMoveTempStackSlotAfterSetStackPointer_T
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                 2583,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                 2583,
             ),
@@ -5673,23 +5659,20 @@ pub unsafe fn start_CodeGeneratorTest_GapMoveTempStackSlotAfterSetStackPointer_T
 impl CodeGeneratorTest_GapMoveTempStackSlotAfterSetStackPointer_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
-pub unsafe fn AllocateNativeModule(
-    isolate: *mut Isolate,
-    code_size: usize,
-) -> shared_ptr<NativeModule, *mut NativeModule> {
+pub unsafe fn AllocateNativeModule(isolate: *mut Isolate, code_size: usize) -> shared_ptr<NativeModule> {
     let p_1 = rt::operator_new(size_of::<WasmModule>()) as *mut WasmModule;
     WasmModule::ctor(p_1);
-    let mut module = shared_ptr::<WasmModule, *mut WasmModule>::new_WasmModule_0(p_1);
+    let mut module = <shared_ptr<WasmModule>>::new_WasmModule_0(p_1);
     let _module = rt::guard(&raw mut module);
     (*module.op_arrow()).num_declared_functions = 1;
     // We have to add the code object to a NativeModule, because the
     // WasmCallDescriptor assumes that code is on the native heap and not
     // within a code object.
-    let mut native_module: shared_ptr<NativeModule, *mut NativeModule> = {
+    let mut native_module: shared_ptr<NativeModule> = {
         rt::temp!(t_2, CompileTimeImports);
         WasmEngine::NewNativeModule(
             GetWasmEngine(),
@@ -5718,7 +5701,7 @@ pub unsafe fn AllocateNativeModule(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CodeGeneratorTest_Regress_1171759_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -5753,7 +5736,7 @@ pub static CodeGeneratorTest_Regress_1171759_Test_VTABLE: rt::Const<(
 impl CodeGeneratorTest_Regress_1171759_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const CodeGeneratorTest_Regress_1171759_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test stack argument pushing with some gaps that require stack pointer
@@ -5767,7 +5750,7 @@ impl CodeGeneratorTest_Regress_1171759_Test {
         // These are followed by a single, and another double to create a gap.
         let kTotalParams: i32 = 16 + 2;
         let mut builder = SignatureBuilder_FunctionSig_ValueType::new(
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             1,
             kTotalParams as usize,
         );
@@ -5781,7 +5764,7 @@ impl CodeGeneratorTest_Regress_1171759_Test {
         SignatureBuilder_FunctionSig_ValueType::AddParam(&raw mut builder, ValueType::For(MachineType::Float64()));
         SignatureBuilder_FunctionSig_ValueType::AddReturn(&raw mut builder, ValueType::For(MachineType::Int32()));
         let desc = GetWasmCallDescriptor_ValueType(
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             SignatureBuilder_FunctionSig_ValueType::Get(&raw const builder),
             kWasmIndirectFunction,
             false,
@@ -5789,12 +5772,10 @@ impl CodeGeneratorTest_Regress_1171759_Test {
         rt::local!(m, RawMachineAssembler);
         RawMachineAssembler::ctor(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             Zone::New_TFGraph(
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
             desc,
             MachineType::PointerRepresentation(),
@@ -5810,7 +5791,7 @@ impl CodeGeneratorTest_Regress_1171759_Test {
                 __size_: 7,
                 _of: std::marker::PhantomData,
             },
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             code_kind::WASM_FUNCTION,
             builtin::NoBuiltinId,
         );
@@ -5819,22 +5800,16 @@ impl CodeGeneratorTest_Regress_1171759_Test {
         Pipeline::GenerateWasmCodeForTesting(
             result,
             info,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             desc,
             RawMachineAssembler::graph(m),
-            AssemblerOptions::Default_(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            AssemblerOptions::Default_(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             RawMachineAssembler::ExportForTest(m),
         );
         let _result = rt::guard(result);
         rt::check!(WasmCompilationResult::succeeded(result), V8_Fatal, c"result.succeeded()");
         let mut module = AllocateNativeModule(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             (*result).code_desc.instr_size as usize,
         );
         let _module = rt::guard(&raw mut module);
@@ -5852,10 +5827,8 @@ impl CodeGeneratorTest_Regress_1171759_Test {
         rt::local!(mt, RawMachineAssemblerTester_i32);
         RawMachineAssemblerTester_i32::ctor(
             mt,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _mt = rt::guard(mt);
         let function =
@@ -5906,56 +5879,55 @@ impl CodeGeneratorTest_Regress_1171759_Test {
 pub static CodeGeneratorTest_Regress_1171759_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_CodeGeneratorTest_Regress_1171759_Test_test_info_() {
-    *CodeGeneratorTest_Regress_1171759_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5a26);
-        string::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Regress_1171759".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
+    *CodeGeneratorTest_Regress_1171759_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_5a26);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CodeGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"Regress_1171759".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        2676,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithNativeContextAndZone(),
+                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
                     2676,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
-                2676,
-            ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
-                2676,
-            ),
-            unique_ptr_5a26::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<CodeGeneratorTest_Regress_1171759_Test>>(TestFactoryImpl::<
-                        CodeGeneratorTest_Regress_1171759_Test,
-                    >::internal_new_50fcb(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/code-generator-unittest.cc".as_ptr(),
+                    2676,
+                ),
+                unique_ptr_5a26::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<CodeGeneratorTest_Regress_1171759_Test>>(
+                        TestFactoryImpl::<CodeGeneratorTest_Regress_1171759_Test>::internal_new_50fcb(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl CodeGeneratorTest_Regress_1171759_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }

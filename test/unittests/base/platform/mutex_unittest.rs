@@ -4,7 +4,7 @@
 //
 // From test/unittests/base/platform/mutex-unittest.cc
 
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
+use crate::lib::__atomic::atomic::atomic_u8;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
     make_unique_T_712, unique_ptr_5e66, unique_ptr_6067, unique_ptr_9c5d, unique_ptr_e74c, unique_ptr_f43c,
@@ -12,7 +12,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__optional::optional::{__optional_storage_base_MutexGuard, optional_MutexGuard};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::lazy_instance::{LazyMutex, LazyRecursiveMutex};
 use crate::src::base::platform::mutex::{LockGuard, Mutex, RecursiveMutex};
@@ -99,7 +99,7 @@ impl Mutex_LockGuardMutex_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -112,7 +112,7 @@ impl Mutex_LockGuardMutex_Test {
                                 _of: std::marker::PhantomData,
                             },
                             26,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -143,7 +143,7 @@ impl Mutex_LockGuardMutex_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -156,7 +156,7 @@ impl Mutex_LockGuardMutex_Test {
                                 _of: std::marker::PhantomData,
                             },
                             28,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -189,7 +189,7 @@ impl Mutex_LockGuardMutex_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_9, Message);
-                        rt::temp!(t_12, string);
+                        rt::temp!(t_12, basic_string<i8>);
                         rt::temp!(t_11, AssertHelper);
                         Message::ctor(t_9.p());
                         let a_10 = t_9.live() as *const Message;
@@ -202,7 +202,7 @@ impl Mutex_LockGuardMutex_Test {
                                 _of: std::marker::PhantomData,
                             },
                             32,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_12.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -225,11 +225,11 @@ pub static Mutex_LockGuardMutex_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_Mutex_LockGuardMutex_Test_test_info_() {
     *Mutex_LockGuardMutex_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f9d3);
-        string::ctor_0(t_1.p(), c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LockGuardMutex".as_ptr(),
@@ -239,7 +239,7 @@ pub unsafe fn start_Mutex_LockGuardMutex_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -335,11 +335,11 @@ pub static Mutex_LockGuardRecursiveMutex_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_Mutex_LockGuardRecursiveMutex_Test_test_info_() {
     *Mutex_LockGuardRecursiveMutex_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f43c);
-        string::ctor_0(t_1.p(), c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LockGuardRecursiveMutex".as_ptr(),
@@ -349,7 +349,7 @@ pub unsafe fn start_Mutex_LockGuardRecursiveMutex_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -428,7 +428,7 @@ impl Mutex_LockGuardLazyMutex_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut lazy_mutex = LazyMutex {
-            once_: __Cr_atomic_d82f7::<u8, __Cr___atomic_base_b8bb1<u8>>::__Cr_new_T_c444d(0),
+            once_: atomic_u8::__Cr_new_T_c444d(0),
             pad_1: [0; 7],
             storage_: [0, 0, 0, 0, 0, 0, 0, 0],
             _of: std::marker::PhantomData,
@@ -446,11 +446,11 @@ pub static Mutex_LockGuardLazyMutex_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_Mutex_LockGuardLazyMutex_Test_test_info_() {
     *Mutex_LockGuardLazyMutex_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9c5d);
-        string::ctor_0(t_1.p(), c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LockGuardLazyMutex".as_ptr(),
@@ -460,7 +460,7 @@ pub unsafe fn start_Mutex_LockGuardLazyMutex_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -540,7 +540,7 @@ impl Mutex_LockGuardLazyRecursiveMutex_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut lazy_recursive_mutex = LazyRecursiveMutex {
-            once_: __Cr_atomic_d82f7::<u8, __Cr___atomic_base_b8bb1<u8>>::__Cr_new_T_c444d(0),
+            once_: atomic_u8::__Cr_new_T_c444d(0),
             pad_1: [0; 7],
             storage_: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
             _of: std::marker::PhantomData,
@@ -566,11 +566,11 @@ pub static Mutex_LockGuardLazyRecursiveMutex_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_Mutex_LockGuardLazyRecursiveMutex_Test_test_info_() {
     *Mutex_LockGuardLazyRecursiveMutex_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_5e66);
-            string::ctor_0(t_1.p(), c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LockGuardLazyRecursiveMutex".as_ptr(),
@@ -580,7 +580,7 @@ pub unsafe fn start_Mutex_LockGuardLazyRecursiveMutex_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -687,11 +687,11 @@ pub static Mutex_MultipleMutexes_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_Mutex_MultipleMutexes_Test_test_info_() {
     *Mutex_MultipleMutexes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6067);
-        string::ctor_0(t_1.p(), c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultipleMutexes".as_ptr(),
@@ -701,7 +701,7 @@ pub unsafe fn start_Mutex_MultipleMutexes_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -798,7 +798,7 @@ impl Mutex_MultipleRecursiveMutexes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -811,7 +811,7 @@ impl Mutex_MultipleRecursiveMutexes_Test {
                             _of: std::marker::PhantomData,
                         },
                         91,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -835,7 +835,7 @@ impl Mutex_MultipleRecursiveMutexes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -848,7 +848,7 @@ impl Mutex_MultipleRecursiveMutexes_Test {
                             _of: std::marker::PhantomData,
                         },
                         92,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -878,7 +878,7 @@ impl Mutex_MultipleRecursiveMutexes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -891,7 +891,7 @@ impl Mutex_MultipleRecursiveMutexes_Test {
                             _of: std::marker::PhantomData,
                         },
                         99,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -916,7 +916,7 @@ impl Mutex_MultipleRecursiveMutexes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -929,7 +929,7 @@ impl Mutex_MultipleRecursiveMutexes_Test {
                             _of: std::marker::PhantomData,
                         },
                         101,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -955,11 +955,11 @@ pub static Mutex_MultipleRecursiveMutexes_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_Mutex_MultipleRecursiveMutexes_Test_test_info_() {
     *Mutex_MultipleRecursiveMutexes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e74c);
-        string::ctor_0(t_1.p(), c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Mutex".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultipleRecursiveMutexes".as_ptr(),
@@ -969,7 +969,7 @@ pub unsafe fn start_Mutex_MultipleRecursiveMutexes_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/mutex-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

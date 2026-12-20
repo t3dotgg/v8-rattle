@@ -23,8 +23,8 @@ use crate::src::objects::objects::{UPDATE_WRITE_BARRIER, WriteBarrierMode};
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::oddball_predicates::IsUndefined_Tagged_HeapObject;
 use crate::src::objects::struct_::Struct;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_ReadOnly_Map, internal_Tagged_351e1, internal_Tagged_c3d49};
-use crate::src::objects::tagged_field::{JSDispatchHandleMember, TaggedMember_a145};
+use crate::src::objects::tagged::{Tagged_ReadOnly_Map, internal_Tagged_351e1, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::{JSDispatchHandleMember, TaggedMember};
 use crate::src::objects::union::Union_Undefined_b0bf;
 use crate::src::roots::roots::ReadOnlyRoots;
 use rt::offset_of;
@@ -37,7 +37,7 @@ impl FeedbackCell {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, map: Tagged_ReadOnly_Map) {
         Struct::ctor(this as *mut Struct, map);
-        TaggedMember_a145::internal_ctor_T_77_b5e59::<Undefined>(
+        <TaggedMember<Union_Undefined_b0bf>>::internal_ctor_T_77_b5e59::<Undefined>(
             &raw mut (*this).value_,
             AllocationWitness::roots(witness).undefined_value(),
         );
@@ -50,15 +50,13 @@ impl FeedbackCell {
         this: *mut Self,
         witness: *const AllocationWitness,
         map: Tagged_ReadOnly_Map,
-        value: internal_Tagged_c3d49<ClosureFeedbackCellArray, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<ClosureFeedbackCellArray>,
     ) {
         Struct::ctor(this as *mut Struct, map);
-        TaggedMember_a145::internal_ctor_AllocationWitness_ref_T_e5ded(
+        <TaggedMember<Union_Undefined_b0bf>>::internal_ctor_AllocationWitness_ref_T_e5ded(
             &raw mut (*this).value_,
             witness,
-            internal_Tagged_351e1::<Union_Undefined_b0bf, Tagged_HeapObject>::internal_new_T_674_418ab::<
-                ClosureFeedbackCellArray,
-            >(value),
+            <internal_Tagged_351e1<Union_Undefined_b0bf>>::internal_new_T_674_418ab::<ClosureFeedbackCellArray>(value),
         );
         (*this).dispatch_handle_ = JSDispatchHandleMember::new();
         (*this).interrupt_budget_ = 0;
@@ -66,7 +64,7 @@ impl FeedbackCell {
 
     /// Accessors
     #[inline]
-    pub unsafe fn value(this: *const Self) -> internal_Tagged_351e1<Union_Undefined_b0bf, Tagged_HeapObject> {
+    pub unsafe fn value(this: *const Self) -> internal_Tagged_351e1<Union_Undefined_b0bf> {
         (*this).value_.internal_load_const_f543d()
     }
 
@@ -74,17 +72,17 @@ impl FeedbackCell {
     pub unsafe fn value_AcquireLoadTag(
         this: *const Self,
         p1: AcquireLoadTag,
-    ) -> internal_Tagged_351e1<Union_Undefined_b0bf, Tagged_HeapObject> {
-        TaggedMember_a145::internal_Acquire_Load_const_f16c1(&raw const (*this).value_)
+    ) -> internal_Tagged_351e1<Union_Undefined_b0bf> {
+        <TaggedMember<Union_Undefined_b0bf>>::internal_Acquire_Load_const_f16c1(&raw const (*this).value_)
     }
 
     #[inline]
     pub unsafe fn set_value(
         this: *mut Self,
-        value: internal_Tagged_351e1<Union_Undefined_b0bf, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<Union_Undefined_b0bf>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_a145::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
+        <TaggedMember<Union_Undefined_b0bf>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
             &raw mut (*this).value_,
             &raw mut (*this).base.base,
             value,
@@ -95,11 +93,11 @@ impl FeedbackCell {
     #[inline]
     pub unsafe fn set_value_ReleaseStoreTag(
         this: *mut Self,
-        value: internal_Tagged_351e1<Union_Undefined_b0bf, Tagged_HeapObject>,
+        value: internal_Tagged_351e1<Union_Undefined_b0bf>,
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_a145::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_3a5b3(
+        <TaggedMember<Union_Undefined_b0bf>>::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_3a5b3(
             &raw mut (*this).value_,
             &raw mut (*this).base.base,
             value,
@@ -150,14 +148,14 @@ impl FeedbackCell {
         );
         Self::set_value_ReleaseStoreTag(
             this,
-            internal_Tagged_351e1::<Union_Undefined_b0bf, Tagged_HeapObject>::internal_new_T_674_418ab::<
-                ClosureFeedbackCellArray,
-            >(closure_feedback_cell_array),
+            <internal_Tagged_351e1<Union_Undefined_b0bf>>::internal_new_T_674_418ab::<ClosureFeedbackCellArray>(
+                closure_feedback_cell_array,
+            ),
             kReleaseStore,
             UPDATE_WRITE_BARRIER,
         );
         if __Cr_optional_695cf::<__Cr_function_fn_667c0, __Cr___optional_move_base_function_fn_0_1039c>::__Cr_to_bool_const_a5a8d(gc_notify_updated_slot) {
-            __Cr_function_fn_667c0::__Cr_call_T_T_T_const_7be6d(__Cr_optional_695cf::<__Cr_function_fn_667c0, __Cr___optional_move_base_function_fn_0_1039c>::__Cr_op_deref_6c06b(gc_notify_updated_slot), internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this).base, CompressedObjectSlot::new(HeapObject::address(&raw const (*this).base.base).wrapping_add(offset_of!(Self, value_))), closure_feedback_cell_array.base);
+            __Cr_function_fn_667c0::__Cr_call_T_T_T_const_7be6d(__Cr_optional_695cf::<__Cr_function_fn_667c0, __Cr___optional_move_base_function_fn_0_1039c>::__Cr_op_deref_6c06b(gc_notify_updated_slot), <internal_Tagged_c3d49<Self>>::new_T(this).base, CompressedObjectSlot::new(HeapObject::address(&raw const (*this).base.base).wrapping_add(offset_of!(Self, value_))), closure_feedback_cell_array.base);
         }
     }
 
@@ -177,9 +175,7 @@ impl FeedbackCell {
             HeapObject::set_map(
                 &raw mut (*this).base.base,
                 isolate,
-                internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-                    r.one_closure_cell_map(),
-                ),
+                <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(r.one_closure_cell_map()),
             );
             Self::kNoneToOne
         } else if HeapObject::map(&raw const (*this).base.base)
@@ -190,9 +186,7 @@ impl FeedbackCell {
             HeapObject::set_map(
                 &raw mut (*this).base.base,
                 isolate,
-                internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-                    r.many_closures_cell_map(),
-                ),
+                <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(r.many_closures_cell_map()),
             );
             Self::kOneToMany
         } else {
@@ -205,7 +199,7 @@ impl FeedbackCell {
 #[derive(Clone, Copy)]
 pub struct FeedbackCell {
     pub base: Struct,
-    pub value_: TaggedMember_a145,
+    pub value_: TaggedMember<Union_Undefined_b0bf>,
     pub dispatch_handle_: JSDispatchHandleMember,
     pub interrupt_budget_: i32,
 }

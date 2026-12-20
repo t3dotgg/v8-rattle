@@ -288,19 +288,15 @@ impl log_compute_impl_ea471<{ -292 }, 326> {
 /// not exist, then the compilation must fail.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct log_compute_impl_77011<const MIN_EXPONENT: i32, const MAX_EXPONENT: i32, const CURRENT_TIER: usize> {
+pub struct log_compute_impl_77011<const MIN_EXPONENT: i32, const MAX_EXPONENT: i32, const CURRENT_TIER: usize = 0> {
     pub _empty: u8,
 }
 
-pub type compute_impl_1151 = log_compute_impl_77011<{ -1074 }, 971, 0>;
-
 pub type compute_impl_d8f2 = log_compute_impl_77011<{ -1074 }, 971, 1>;
-
-pub type compute_impl_5967 = log_compute_impl_77011<{ -292 }, 326, 0>;
 
 pub type compute_impl_8582 = log_compute_impl_77011<{ -292 }, 326, 1>;
 
-impl compute_impl_1151 {
+impl log_compute_impl_77011<{ -1074 }, 971> {
     #[inline]
     pub unsafe fn log_compute_i32_1145_751dd<const N: isize, const M: isize, const K: usize>(e: i32) -> i32 {
         compute_impl_d8f2::log_compute_i32_1145_1812f::<N, M, K>(e)
@@ -314,7 +310,7 @@ impl compute_impl_d8f2 {
     }
 }
 
-impl compute_impl_5967 {
+impl log_compute_impl_77011<{ -292 }, 326> {
     #[inline]
     pub unsafe fn log_compute_isize_i32_i32_1145_c19a7(e: i32) -> isize {
         compute_impl_8582::log_compute_isize_i32_i32_1145_c1aa3(e)
@@ -344,7 +340,7 @@ impl floor_log10_pow2_info_2 {
 
 #[inline]
 pub unsafe fn floor_log10_pow2_m1074_971_i32_i32(e: i32) -> i32 {
-    compute_impl_1151::log_compute_i32_1145_751dd::<
+    <log_compute_impl_77011<{ -1074 }, 971>>::log_compute_i32_1145_751dd::<
         { floor_log10_pow2_info_2::multiply },
         { floor_log10_pow2_info_2::subtract },
         { floor_log10_pow2_info_2::shift },
@@ -367,7 +363,7 @@ impl floor_log2_pow10_info_2 {
 
 #[inline]
 pub unsafe fn floor_log2_pow10_m292_326_isize_i32(e: i32) -> isize {
-    compute_impl_5967::log_compute_isize_i32_i32_1145_c19a7(e)
+    <log_compute_impl_77011<{ -292 }, 326>>::log_compute_isize_i32_i32_1145_c19a7(e)
 }
 
 #[repr(C)]
@@ -386,7 +382,7 @@ impl floor_log10_pow2_minus_log10_4_over_3_info_2 {
 
 #[inline]
 pub unsafe fn floor_log10_pow2_minus_log10_4_over_3_m1074_971_i32_i32(e: i32) -> i32 {
-    compute_impl_1151::log_compute_i32_1145_751dd::<
+    <log_compute_impl_77011<{ -1074 }, 971>>::log_compute_i32_1145_751dd::<
         { floor_log10_pow2_minus_log10_4_over_3_info_2::multiply },
         { floor_log10_pow2_minus_log10_4_over_3_info_2::subtract },
         { floor_log10_pow2_minus_log10_4_over_3_info_2::shift },

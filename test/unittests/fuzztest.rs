@@ -8,7 +8,7 @@ use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::imports::cout;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__vector::vector::vector_i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::V8_Fatal;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
     CmpHelperLT_i32_i32, CmpHelperNE_string_i8_array,
@@ -93,9 +93,9 @@ pub static fuzztest_reg___SmokeTest___ManyConditions: rt::Global<RegistrationTok
 
 pub unsafe fn start_fuzztest_reg___SmokeTest___ManyConditions() {
     _ = {
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
         rt::temp!(t_2, Registration_NoFixture_fn_3dd7);
         rt::temp!(t_7, InRangeImpl<i32>);
         rt::temp!(t_6, SequenceContainerOfImpl_vector_i32_InRangeImpl_i32);
@@ -111,15 +111,15 @@ pub unsafe fn start_fuzztest_reg___SmokeTest___ManyConditions() {
                     >(
                         t_2.p(),
                         {
-                            string::ctor_0(t_3.p(), c"SmokeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_3.p(), c"SmokeTest".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_3.live()
                         },
                         {
-                            string::ctor_0(t_4.p(), c"ManyConditions".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_4.p(), c"ManyConditions".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_4.live()
                         },
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_5.p(),
                                 c"../../test/unittests/fuzztest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -148,7 +148,7 @@ pub unsafe fn start_fuzztest_reg___SmokeTest___ManyConditions() {
     };
 }
 
-pub unsafe fn SingleString(input: *mut string) {
+pub unsafe fn SingleString(input: *mut basic_string<i8>) {
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         CmpHelperNE_string_i8_array(
@@ -183,23 +183,27 @@ pub static fuzztest_reg___SmokeTest___SingleString: rt::Global<RegistrationToken
 
 pub unsafe fn start_fuzztest_reg___SmokeTest___SingleString() {
     _ = {
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
         rt::temp!(t_1, Registration_NoFixture_fn_d06d);
         *RegistrationToken::op_assign_5c21(&mut RegistrationToken { _empty: 0 }, {
-            GetRegistration::<unsafe fn(*mut string), internal_DefaultRegistrationBase_47789<string>>(
+            GetRegistration::<unsafe fn(*mut basic_string<i8>), internal_DefaultRegistrationBase_47789<basic_string<i8>>>(
                 t_1.p(),
                 {
-                    string::ctor_0(t_2.p(), c"SmokeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"SmokeTest".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 {
-                    string::ctor_0(t_3.p(), c"SingleString".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"SingleString".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 {
-                    string::ctor_0(t_4.p(), c"../../test/unittests/fuzztest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_4.p(),
+                        c"../../test/unittests/fuzztest.cc".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_4.live()
                 },
                 70,

@@ -11,7 +11,7 @@ use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr,
 use crate::imports::{__cxa_demangle, _exit, backtrace, backtrace_symbols, backtrace_symbols_fd, sigemptyset, write};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_3dab3;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::x86_64_linux_gnu::bits::sigaction::sigaction;
 use crate::lib::x86_64_linux_gnu::bits::siginfo_consts::{
     BUS_ADRALN, BUS_ADRERR, BUS_OBJERR, FPE_FLTDIV, FPE_FLTINV, FPE_FLTOVF, FPE_FLTRES, FPE_FLTSUB, FPE_FLTUND,
@@ -41,25 +41,27 @@ pub static kSymbolCharacters: rt::Const<[i8; 64]> =
 /// "out/Debug/base_unittests(_ZN10StackTraceC1Ev+0x20) [0x817778c]"
 /// =>
 /// "out/Debug/base_unittests(StackTrace::StackTrace()+0x20) [0x817778c]"
-pub unsafe fn DemangleSymbols(text: *mut string) {
+pub unsafe fn DemangleSymbols(text: *mut basic_string<i8>) {
     // Note: code in this function is NOT async-signal safe (std::string uses
     // malloc internally).
 
     let mut search_from: usize = 0;
-    while search_from < string::__Cr_size_const_a6eef(text) {
+    while search_from < <basic_string<i8>>::__Cr_size_const_a6eef(text) {
         // Look for the start of a mangled symbol, from search_from.
-        let mangled_start = string::find_i8_ptr_usize_const(text, kMangledSymbolPrefix.p() as *const i8, search_from);
+        let mangled_start =
+            <basic_string<i8>>::find_i8_ptr_usize_const(text, kMangledSymbolPrefix.p() as *const i8, search_from);
         if mangled_start == usize::MAX {
             // Mangled symbol not found.
             break;
         }
         // Look for the end of the mangled symbol.
-        let mut mangled_end = string::find_first_not_of(text, kSymbolCharacters.p() as *const i8, mangled_start);
+        let mut mangled_end =
+            <basic_string<i8>>::find_first_not_of(text, kSymbolCharacters.p() as *const i8, mangled_start);
         if mangled_end == usize::MAX {
-            mangled_end = string::__Cr_size_const_a6eef(text);
+            mangled_end = <basic_string<i8>>::__Cr_size_const_a6eef(text);
         }
-        let mut mangled_symbol = rt::room!(string);
-        string::__Cr_substr_usize_usize_const_bd081(
+        let mut mangled_symbol = rt::room!(basic_string<i8>);
+        <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
             &raw mut mangled_symbol,
             text,
             mangled_start,
@@ -69,7 +71,7 @@ pub unsafe fn DemangleSymbols(text: *mut string) {
         // Try to demangle the mangled symbol candidate.
         let mut status: i32 = 0;
         let mut demangled_symbol = __Cr_unique_ptr_3dab3::<i8, FreeDeleter>::new_165(__cxa_demangle(
-            string::__Cr_c_str_const_e0295(&raw const mangled_symbol),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const mangled_symbol),
             std::ptr::null_mut::<i8>(),
             std::ptr::null_mut::<usize>(),
             &raw mut status,
@@ -78,9 +80,9 @@ pub unsafe fn DemangleSymbols(text: *mut string) {
         if status == 0 {
             // Demangling is successful.
             // Remove the mangled symbol.
-            string::erase_usize(text, mangled_start, mangled_end.wrapping_sub(mangled_start));
+            <basic_string<i8>>::erase_usize(text, mangled_start, mangled_end.wrapping_sub(mangled_start));
             // Insert the demangled symbol.
-            string::insert(text, mangled_start, demangled_symbol.get());
+            <basic_string<i8>>::insert(text, mangled_start, demangled_symbol.get());
             // Next time, we'll start right after the demangled symbol we inserted.
             search_from = mangled_start.wrapping_add(rt::strlen(demangled_symbol.get()));
         } else {
@@ -163,14 +165,14 @@ pub unsafe fn ProcessBacktrace(trace: *const *mut rt::c_void, size: usize, handl
         let _trace_symbols = rt::guard(&raw mut trace_symbols);
         if trace_symbols.to_bool() {
             for i in 0..size {
-                rt::local!(trace_symbol, string);
-                string::ctor_0(trace_symbol, *trace_symbols.get().add(i), rt::zeroed!(allocator<i8>));
+                rt::local!(trace_symbol, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(trace_symbol, *trace_symbols.get().add(i), rt::zeroed!(allocator<i8>));
                 let _trace_symbol = rt::guard(trace_symbol);
                 DemangleSymbols(trace_symbol);
                 ((**(handler as *const *const BacktraceOutputHandler_vtable)).HandleOutput)(handler, c"    ".as_ptr());
                 ((**(handler as *const *const BacktraceOutputHandler_vtable)).HandleOutput)(
                     handler,
-                    string::__Cr_c_str_const_e0295(trace_symbol),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(trace_symbol),
                 );
                 ((**(handler as *const *const BacktraceOutputHandler_vtable)).HandleOutput)(handler, c"\n".as_ptr());
             }

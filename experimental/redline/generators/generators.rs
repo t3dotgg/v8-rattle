@@ -59,7 +59,7 @@ use crate::experimental::redline::generators::wasm_module::{RandomWasmModule, Wa
 use crate::lib::__algorithm::find::__Cr_find_T_T_T_232_a6d55;
 use crate::lib::__algorithm::min::min_f64;
 use crate::lib::__atomic::atomic::__Cr___atomic_base_b8bb1;
-use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_8eaa9, __policy_storage};
+use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_8eaa9};
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
@@ -81,8 +81,9 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::initializer_list::{initializer_list, initializer_list_string_view};
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734,
 };
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::third_party::libc__::src::src::string::{to_string_i32, to_string_isize, to_string_usize};
@@ -177,15 +178,15 @@ impl FnGenerator {
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         description: basic_string_view<i8, char_traits_i8>,
         weight: f64,
         requirements: u32,
         fn_: Option<unsafe fn(*mut GenContext, *mut CodeGen, *mut __Cr_vector_Statement_ptr_35b77) -> bool>,
     ) {
         {
-            rt::temp!(t_1, string);
-            string::__Cr_ctor_string_ref_c350e(t_1.p(), name);
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), name);
             Generator::ctor(this as *mut Generator, t_1.live(), description, weight, requirements);
         }
         (*this).base.base.vptr = &raw const FnGenerator_VTABLE.0.0.slots as *const rt::Table;
@@ -370,9 +371,9 @@ pub unsafe fn GenWasmModule(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __
                     false,
                 ) as *mut Expression;
             }
-            let mut fname = rt::room!(string);
+            let mut fname = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut fname, c"f".as_ptr(), {
                     to_string_usize(t_4.p(), i);
                     t_4.live()
@@ -381,7 +382,7 @@ pub unsafe fn GenWasmModule(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __
             let _fname = rt::guard(&raw mut fname);
             __Cr_vector_Node_ptr_bfb49::__Cr_push_back_T_780bf(
                 &raw mut m_props,
-                Prop(T(ctx), string::to_string_view(&raw const fname), func_expr) as *mut Node,
+                Prop(T(ctx), <basic_string<i8>>::to_string_view(&raw const fname), func_expr) as *mut Node,
             );
         }
         i = i.wrapping_add(1);
@@ -539,18 +540,20 @@ pub unsafe fn GenWasmModule(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __
     let mut i: usize = 0;
     while i < vector_WasmSignature::size(&raw const (*m).functions) {
         {
-            let mut ename = rt::room!(string);
+            let mut ename = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_12, string);
+                rt::temp!(t_12, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut ename, c"e".as_ptr(), {
                     to_string_usize(t_12.p(), i);
                     t_12.live()
                 });
             }
             let _ename = rt::guard(&raw mut ename);
-            let func_load =
-                Member(T(ctx), Id(T(ctx), exports_name) as *mut Expression, string::to_string_view(&raw const ename))
-                    as *mut Expression;
+            let func_load = Member(
+                T(ctx),
+                Id(T(ctx), exports_name) as *mut Expression,
+                <basic_string<i8>>::to_string_view(&raw const ename),
+            ) as *mut Expression;
             let func_name = Builder::FreshName(
                 (*ctx).builder,
                 basic_string_view::<i8, char_traits_i8> {
@@ -571,12 +574,12 @@ pub unsafe fn GenWasmModule(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __
                 for t in rt::values(vector_JsType::begin(range_2).__i_, vector_JsType::end(range_2).__i_) {
                     if t == wasm_type::kI64 {
                         {
-                            rt::temp!(t_13, string);
+                            rt::temp!(t_13, basic_string<i8>);
                             __Cr_vector_Expression_ptr_1a37f::__Cr_push_back_T_780bf(
                                 &raw mut args,
                                 BigInt(
                                     T(ctx),
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         to_string_isize(t_13.p(), Random::Range(GenContext::rng(ctx), 0, 100));
                                         t_13.live()
                                     }),
@@ -768,9 +771,9 @@ pub unsafe fn GenWasmModule(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __
     for t in
         rt::values(vector_JsType::begin(&raw mut (*m).globals).__i_, vector_JsType::end(&raw mut (*m).globals).__i_)
     {
-        let mut gname = rt::room!(string);
+        let mut gname = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_21, string);
+            rt::temp!(t_21, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut gname, c"g".as_ptr(), {
                 to_string_i32(t_21.p(), g_idx);
                 t_21.live()
@@ -778,9 +781,11 @@ pub unsafe fn GenWasmModule(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __
         }
         let _gname = rt::guard(&raw mut gname);
         g_idx = g_idx.wrapping_add(1);
-        let glob_load =
-            Member(T(ctx), Id(T(ctx), exports_name) as *mut Expression, string::to_string_view(&raw const gname))
-                as *mut Expression;
+        let glob_load = Member(
+            T(ctx),
+            Id(T(ctx), exports_name) as *mut Expression,
+            <basic_string<i8>>::to_string_view(&raw const gname),
+        ) as *mut Expression;
         let glob_name = Builder::FreshName(
             (*ctx).builder,
             basic_string_view::<i8, char_traits_i8> {
@@ -3496,7 +3501,7 @@ pub unsafe fn GenMethodCall(ctx: *mut GenContext, cg: *mut CodeGen, out: *mut __
         } else {
             let key = Node::As::<StringLiteral, { StringLiteral::kKind }>((*callee).property as *mut Node);
             if !key.is_null() {
-                name = Tree::Intern(t, string::to_string_view(&raw const (*key).value));
+                name = Tree::Intern(t, <basic_string<i8>>::to_string_view(&raw const (*key).value));
             }
         }
         if !name.empty() {
@@ -6153,8 +6158,11 @@ pub unsafe fn GenJitOptimize(
     // list has the arguments of CallWithArguments().
     rt::local!(lists, ArgumentLists);
     {
-        rt::temp!(t_16, __Cr_function_703b7<*mut __Cr_vector_Expression_ptr_1a37f, *const __policy_storage>);
-        __Cr_function_703b7::<*mut __Cr_vector_Expression_ptr_1a37f, *const __policy_storage>::__Cr_ctor_Lambda_void_Lambda_647_ec09f(t_16.p(), GenJitOptimize_Lambda_2037 { cg, t: &raw mut t, name: &raw mut name });
+        rt::temp!(t_16, __Cr_function_703b7<*mut __Cr_vector_Expression_ptr_1a37f>);
+        <__Cr_function_703b7<*mut __Cr_vector_Expression_ptr_1a37f>>::__Cr_ctor_Lambda_void_Lambda_647_ec09f(
+            t_16.p(),
+            GenJitOptimize_Lambda_2037 { cg, t: &raw mut t, name: &raw mut name },
+        );
         ArgumentLists::ctor(lists, cg, t_16.live(), Tunable::AsInt(kJitOptimizeMaxArgumentLists.p()));
     }
     let _lists = rt::guard(lists);
@@ -8452,8 +8460,11 @@ pub unsafe fn GenLazyDeopt(
     // so that the optimized code sees the types of the warm-up.
     rt::local!(lists, ArgumentLists);
     {
-        rt::temp!(t_22, __Cr_function_703b7<*mut __Cr_vector_Expression_ptr_1a37f, *const __policy_storage>);
-        __Cr_function_703b7::<*mut __Cr_vector_Expression_ptr_1a37f, *const __policy_storage>::__Cr_ctor_Lambda_void_Lambda_647_82c20(t_22.p(), GenLazyDeopt_Lambda_2598 { cg, param_types: &raw mut param_types });
+        rt::temp!(t_22, __Cr_function_703b7<*mut __Cr_vector_Expression_ptr_1a37f>);
+        <__Cr_function_703b7<*mut __Cr_vector_Expression_ptr_1a37f>>::__Cr_ctor_Lambda_void_Lambda_647_82c20(
+            t_22.p(),
+            GenLazyDeopt_Lambda_2598 { cg, param_types: &raw mut param_types },
+        );
         ArgumentLists::ctor(lists, cg, t_22.live(), Tunable::AsInt(kLazyDeoptMaxArgumentLists.p()));
     }
     let _lists = rt::guard(lists);
@@ -11751,27 +11762,27 @@ pub unsafe fn DiscoveredStaticCall(
     let t = T(ctx);
     let callee = MemberOf(t, PathExpression(t, (*api).path), (*m).name);
     if (*m).constructor && Random::Chance(GenContext::rng(ctx), Tunable::call(kDiscoveredApiStaticNewChance.p())) {
-        let mut path = rt::room!(string);
+        let mut path = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_1.p(),
                 {
-                    string::ctor_string_view_0(t_2.p(), (*api).path, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_2.p(), (*api).path, rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 c".".as_ptr(),
             );
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(&raw mut path, t_1.live(), {
-                string::ctor_string_view_0(t_3.p(), (*m).name, rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_string_view_0(t_3.p(), (*m).name, rt::zeroed!(allocator<i8>));
                 t_3.live()
             });
         }
         let _path = rt::guard(&raw mut path);
         if !type_.is_null() {
-            *type_ = DiscoveredInstanceType(ctx, string::to_string_view(&raw const path), js_type::kObject);
+            *type_ = DiscoveredInstanceType(ctx, <basic_string<i8>>::to_string_view(&raw const path), js_type::kObject);
         }
         return {
             rt::temp!(t_4, __Cr_vector_Expression_ptr_1a37f);
@@ -11779,7 +11790,7 @@ pub unsafe fn DiscoveredStaticCall(
                 t_4.p(),
                 ctx,
                 cg,
-                string::to_string_view(&raw const path),
+                <basic_string<i8>>::to_string_view(&raw const path),
                 basic_string_view::<i8, char_traits_i8>::new(),
                 false,
                 (*m).arity,
@@ -23248,8 +23259,8 @@ impl GeneratorSet {
                 );
             }
         }
-        rt::local!(error, string);
-        string::ctor(error);
+        rt::local!(error, basic_string<i8>);
+        <basic_string<i8>>::ctor(error);
         let _error = rt::guard(error);
         if !Self::SetSelector(
             set.op_arrow(),
@@ -23266,7 +23277,7 @@ impl GeneratorSet {
                 log_level::kError,
                 c"generators".as_ptr(),
                 c"default generator strategy: %s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295(error)),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(error)),
             );
             return unique_ptr_GeneratorSet::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
         }
@@ -23317,11 +23328,11 @@ impl GeneratorSet {
     pub unsafe fn SetSelector(
         this: *mut Self,
         mut selector: unique_ptr_Selector_Generator,
-        error: *mut string,
+        error: *mut basic_string<i8>,
     ) -> bool {
         let _selector = rt::guard(&raw mut selector);
         let this_1 = selector.op_arrow();
-        if !((**(this_1 as *const *const Selector_vtable<Generator, *mut Generator>)).Initialize)(
+        if !((**(this_1 as *const *const Selector_vtable<Generator>)).Initialize)(
             this_1,
             &raw const (*this).candidates_,
             error,
@@ -23342,7 +23353,7 @@ impl GeneratorSet {
         ) {
             if op_eq_i8_char_traits_i8_1(
                 name,
-                string::to_string_view(Component::name((*g).op_arrow() as *const Component)),
+                <basic_string<i8>>::to_string_view(Component::name((*g).op_arrow() as *const Component)),
             ) {
                 return (*g).get();
             }
@@ -23366,14 +23377,14 @@ impl GeneratorSet {
     /// Picks an applicable generator with the strategy, or nullptr.
     pub unsafe fn Pick(this: *const Self, ctx: *const GenContext) -> *mut Generator {
         let index: usize = {
-            rt::temp!(t_2, __Cr_function_8eaa9<*const Generator, bool>);
+            rt::temp!(t_2, __Cr_function_8eaa9<*const Generator>);
             let this_1 = (*this).selector_.op_arrow();
-            ((**(this_1 as *const *const Selector_vtable<Generator, *mut Generator>)).Pick)(
+            ((**(this_1 as *const *const Selector_vtable<Generator>)).Pick)(
                 this_1,
                 &raw const (*this).candidates_,
                 Builder::rng((*ctx).builder),
                 {
-                    __Cr_function_8eaa9::<*const Generator, bool>::__Cr_ctor_Lambda_void_Lambda_647_8ce56(
+                    <__Cr_function_8eaa9<*const Generator>>::__Cr_ctor_Lambda_void_Lambda_647_8ce56(
                         t_2.p(),
                         GeneratorSet_Pick_Lambda { ctx },
                     );
@@ -23410,8 +23421,12 @@ pub unsafe fn RegisterBuiltinSelectors_Generator(registry: *mut SelectorRegistry
     {
         rt::temp!(t_1, SelectorRegistry_Entry<Generator>);
         let v_2 = t_1.p();
-        string::ctor_string_view_0(&raw mut (*v_2).name, *AdaptiveSelector_kName.p(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(
+        <basic_string<i8>>::ctor_string_view_0(
+            &raw mut (*v_2).name,
+            *AdaptiveSelector_kName.p(),
+            rt::zeroed!(allocator<i8>),
+        );
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_2).doc,
             c"weighted draw whose weights follow each generator's recent yield".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -23424,8 +23439,12 @@ pub unsafe fn RegisterBuiltinSelectors_Generator(registry: *mut SelectorRegistry
     {
         rt::temp!(t_4, SelectorRegistry_Entry<Generator>);
         let v_5 = t_4.p();
-        string::ctor_string_view_0(&raw mut (*v_5).name, *WeightedSelector_kName.p(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(
+        <basic_string<i8>>::ctor_string_view_0(
+            &raw mut (*v_5).name,
+            *WeightedSelector_kName.p(),
+            rt::zeroed!(allocator<i8>),
+        );
+        <basic_string<i8>>::ctor_0(
             &raw mut (*v_5).doc,
             c"one weighted random draw among the applicable generators".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -23446,14 +23465,14 @@ pub struct RegisterBuiltinSelectors_Generator_Lambda_6167 {
 
 impl RegisterBuiltinSelectors_Generator_Lambda_6167 {
     #[inline]
-    pub unsafe fn __invoke(params: *const JsonValue, error: *mut string) -> unique_ptr_Selector_Generator {
+    pub unsafe fn __invoke(params: *const JsonValue, error: *mut basic_string<i8>) -> unique_ptr_Selector_Generator {
         Self::call(std::ptr::null::<Self>(), params, error)
     }
 
     #[inline]
     pub unsafe fn to_fn(
         this: *const Self,
-    ) -> Option<unsafe fn(*const JsonValue, *mut string) -> unique_ptr_Selector_Generator> {
+    ) -> Option<unsafe fn(*const JsonValue, *mut basic_string<i8>) -> unique_ptr_Selector_Generator> {
         Some(Self::__invoke)
     }
 
@@ -23461,7 +23480,7 @@ impl RegisterBuiltinSelectors_Generator_Lambda_6167 {
     pub unsafe fn call(
         this: *const Self,
         params: *const JsonValue,
-        error: *mut string,
+        error: *mut basic_string<i8>,
     ) -> unique_ptr_Selector_Generator {
         let mut overrides = vector_pair_string_f64::new();
         let _overrides = rt::guard(&raw mut overrides);
@@ -23487,14 +23506,14 @@ pub struct RegisterBuiltinSelectors_Generator_Lambda_6184 {
 
 impl RegisterBuiltinSelectors_Generator_Lambda_6184 {
     #[inline]
-    pub unsafe fn __invoke(params: *const JsonValue, error: *mut string) -> unique_ptr_Selector_Generator {
+    pub unsafe fn __invoke(params: *const JsonValue, error: *mut basic_string<i8>) -> unique_ptr_Selector_Generator {
         Self::call(std::ptr::null::<Self>(), params, error)
     }
 
     #[inline]
     pub unsafe fn to_fn(
         this: *const Self,
-    ) -> Option<unsafe fn(*const JsonValue, *mut string) -> unique_ptr_Selector_Generator> {
+    ) -> Option<unsafe fn(*const JsonValue, *mut basic_string<i8>) -> unique_ptr_Selector_Generator> {
         Some(Self::__invoke)
     }
 
@@ -23502,7 +23521,7 @@ impl RegisterBuiltinSelectors_Generator_Lambda_6184 {
     pub unsafe fn call(
         this: *const Self,
         params: *const JsonValue,
-        error: *mut string,
+        error: *mut basic_string<i8>,
     ) -> unique_ptr_Selector_Generator {
         let mut overrides = vector_pair_string_f64::new();
         let _overrides = rt::guard(&raw mut overrides);

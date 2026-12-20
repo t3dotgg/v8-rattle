@@ -6,7 +6,7 @@
 
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::map::JsonObject;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::torque::ls::json::JsonValue;
 use crate::src::torque::ls::message::{
     BaseJsonAccessor, DocumentSymbolParams, DocumentSymbolRequest_VTABLE, DocumentSymbolResponse,
@@ -18,7 +18,11 @@ use crate::src::torque::ls::message::{
 
 impl BaseJsonAccessor {
     #[inline]
-    pub unsafe fn GetObject_InitializeParams(ret: *mut InitializeParams, this: *mut Self, property: *const string) {
+    pub unsafe fn GetObject_InitializeParams(
+        ret: *mut InitializeParams,
+        this: *mut Self,
+        property: *const basic_string<i8>,
+    ) {
         *ret = InitializeParams::new(Self::GetObjectProperty(this, property));
     }
 }
@@ -87,8 +91,8 @@ impl Request<InitializeParams> {
     #[inline]
     pub unsafe fn ls_params_0291b(ret: *mut InitializeParams, this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"params".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"params".as_ptr(), rt::zeroed!(allocator<i8>));
             BaseJsonAccessor::GetObject_InitializeParams(ret, this as *mut BaseJsonAccessor, t_1.live());
         }
     }

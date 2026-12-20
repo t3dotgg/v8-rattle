@@ -52,6 +52,10 @@ use crate::lib::__functional::function::{
     __maybe_derive_from_unary_function, __policy, __policy_func, __policy_storage,
 };
 use crate::lib::__memory::shared_ptr::shared_ptr;
+use crate::lib::__memory::unique_ptr::{
+    unique_ptr_Duration, unique_ptr_Instant, unique_ptr_ParsedDate, unique_ptr_ParsedDateTime,
+    unique_ptr_ParsedZonedDateTime, unique_ptr_PlainTime,
+};
 use crate::lib::__string::char_traits::{char_traits_i8, char_traits_u16};
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__type_traits::invoke::{
@@ -62,13 +66,14 @@ use crate::lib::__type_traits::invoke::{
 };
 use crate::lib::__vector::vector::vector_string;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::icu::source::i18n::unicode::calendar::Calendar;
 use crate::lib::third_party::icu::source::i18n::unicode::coll::Collator;
 use crate::lib::third_party::icu::source::i18n::unicode::formattedvalue::FormattedValue;
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{result_03af,
-result_OwnedRelativeTo_TemporalError, result_a136, result_a482, result_c981, result_d01c, result_unique_ptr_Instant_TemporalError};
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::OwnedRelativeTo::temporal_rs_OwnedRelativeTo;
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TemporalError::temporal_rs_TemporalError;
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::result;
 use crate::lib::typeinfo::type_info;
 use crate::lib::variant::variant_5f3a;
 use crate::src::base::once::CallOnce_Lambda;
@@ -2883,7 +2888,7 @@ impl __function___policy_func_fn_1e86d {
 impl __function___policy_func_fn_97b6c {
     #[inline]
     pub unsafe fn __function___empty_func___policy_storage_ptr_i8_ptr_fb157(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         p1: *const __policy_storage,
         p2: *const i8,
     ) {
@@ -2892,7 +2897,7 @@ impl __function___policy_func_fn_97b6c {
 
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_i8_ptr_450_245cc(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         __buf: *const __policy_storage,
         __args: *const i8,
     ) {
@@ -2902,7 +2907,7 @@ impl __function___policy_func_fn_97b6c {
 
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_i8_ptr_450_27423(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         __buf: *const __policy_storage,
         __args: *const i8,
     ) {
@@ -2912,7 +2917,7 @@ impl __function___policy_func_fn_97b6c {
 
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_i8_ptr_450_415ae(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         __buf: *const __policy_storage,
         __args: *const i8,
     ) {
@@ -2923,7 +2928,7 @@ impl __function___policy_func_fn_97b6c {
 
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_i8_ptr_450_442b4(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         __buf: *const __policy_storage,
         __args: *const i8,
     ) {
@@ -7081,7 +7086,7 @@ impl __function___policy_func_fn_03cca {
     #[inline]
     pub unsafe fn __empty_func_shared_ptr_NativeModule_ref(
         p1: *const __policy_storage,
-        p2: *const shared_ptr<NativeModule, *mut NativeModule>,
+        p2: *const shared_ptr<NativeModule>,
     ) {
         __Cr___throw_bad_function_call_d0da3()
     }
@@ -7089,7 +7094,7 @@ impl __function___policy_func_fn_03cca {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_shared_ptr_NativeModule_re_c13a5(
         __buf: *const __policy_storage,
-        __args: shared_ptr<NativeModule, *mut NativeModule>,
+        __args: shared_ptr<NativeModule>,
     ) {
         let func =
             *(*__buf).__large() as *mut WasmModuleCompilation_Impl_SetMoreFunctionsCanBeSerializedCallback_Lambda;
@@ -7098,7 +7103,7 @@ impl __function___policy_func_fn_03cca {
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_shared_ptr_NativeModule_re_c233c(
         p0: *const __policy_storage,
-        p1: *const shared_ptr<NativeModule, *mut NativeModule>,
+        p1: *const shared_ptr<NativeModule>,
     ) {
         Self::__function___call_func_Lambda___policy_storage_ptr_shared_ptr_NativeModule_re_c13a5(p0, *p1)
     }
@@ -7106,7 +7111,7 @@ impl __function___policy_func_fn_03cca {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_shared_ptr_NativeModule_re_9e156(
         __buf: *const __policy_storage,
-        __args: shared_ptr<NativeModule, *mut NativeModule>,
+        __args: shared_ptr<NativeModule>,
     ) {
         let func =
             *(*__buf).__large() as *mut WasmStreaming_WasmStreamingImpl_SetMoreFunctionsCanBeSerializedCallback_Lambda;
@@ -7115,7 +7120,7 @@ impl __function___policy_func_fn_03cca {
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_shared_ptr_NativeModule_re_fac3b(
         p0: *const __policy_storage,
-        p1: *const shared_ptr<NativeModule, *mut NativeModule>,
+        p1: *const shared_ptr<NativeModule>,
     ) {
         Self::__function___call_func_Lambda___policy_storage_ptr_shared_ptr_NativeModule_re_9e156(p0, *p1)
     }
@@ -7467,17 +7472,14 @@ impl __function___policy_func_fn_af10c {
 
 impl __function___policy_func_fn_f8c19 {
     #[inline]
-    pub unsafe fn __empty_func_Tagged_Map_ref(
-        p1: *const __policy_storage,
-        p2: *mut internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn __empty_func_Tagged_Map_ref(p1: *const __policy_storage, p2: *mut internal_Tagged_c3d49<Map>) {
         __Cr___throw_bad_function_call_d0da3()
     }
 
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_Tagged_Map_ref_450_71cc3(
         __buf: *const __policy_storage,
-        __args: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        __args: internal_Tagged_c3d49<Map>,
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut InstanceSizeWithMinSlack_Lambda;
         __Cr___invoke_r_void_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_355_9243c(func, __args);
@@ -7485,7 +7487,7 @@ impl __function___policy_func_fn_f8c19 {
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_Tagged_Map_ref_450_cb1f8(
         p0: *const __policy_storage,
-        p1: *mut internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        p1: *mut internal_Tagged_c3d49<Map>,
     ) {
         Self::__function___call_func_Lambda___policy_storage_ptr_Tagged_Map_ref_450_71cc3(p0, *p1)
     }
@@ -7493,7 +7495,7 @@ impl __function___policy_func_fn_f8c19 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_Tagged_Map_ref_450_871ec(
         __buf: *const __policy_storage,
-        __args: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        __args: internal_Tagged_c3d49<Map>,
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut MapUpdater_CompleteInobjectSlackTracking_Lambda_475;
@@ -7502,7 +7504,7 @@ impl __function___policy_func_fn_f8c19 {
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_Tagged_Map_ref_450_589c3(
         p0: *const __policy_storage,
-        p1: *mut internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        p1: *mut internal_Tagged_c3d49<Map>,
     ) {
         Self::__function___call_func_Lambda___policy_storage_ptr_Tagged_Map_ref_450_871ec(p0, *p1)
     }
@@ -7510,7 +7512,7 @@ impl __function___policy_func_fn_f8c19 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_Tagged_Map_ref_450_42968(
         __buf: *const __policy_storage,
-        __args: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        __args: internal_Tagged_c3d49<Map>,
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small
             as *mut MapUpdater_CompleteInobjectSlackTracking_Lambda_493;
@@ -7519,7 +7521,7 @@ impl __function___policy_func_fn_f8c19 {
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_Tagged_Map_ref_450_bae7c(
         p0: *const __policy_storage,
-        p1: *mut internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        p1: *mut internal_Tagged_c3d49<Map>,
     ) {
         Self::__function___call_func_Lambda___policy_storage_ptr_Tagged_Map_ref_450_42968(p0, *p1)
     }
@@ -7527,7 +7529,7 @@ impl __function___policy_func_fn_f8c19 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_Tagged_Map_ref_450_21268(
         __buf: *const __policy_storage,
-        __args: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        __args: internal_Tagged_c3d49<Map>,
     ) {
         let func = &raw mut (*(__buf as *mut __policy_storage)).__small as *mut Map_ComputeMinObjectSlack_Lambda;
         __Cr___invoke_r_void_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_355_9f5e2(func, __args);
@@ -7535,7 +7537,7 @@ impl __function___policy_func_fn_f8c19 {
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_Tagged_Map_ref_450_22f67(
         p0: *const __policy_storage,
-        p1: *mut internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        p1: *mut internal_Tagged_c3d49<Map>,
     ) {
         Self::__function___call_func_Lambda___policy_storage_ptr_Tagged_Map_ref_450_21268(p0, *p1)
     }
@@ -8857,7 +8859,7 @@ impl __function___policy_func_fn_01cd6 {
 impl __function___policy_func_fn_b9279 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_string_view_ref_450_190db(
-        ret: *mut result_c981,
+        ret: *mut result<unique_ptr_Duration, temporal_rs_TemporalError>,
         __buf: *const __policy_storage,
         __args: basic_string_view<i8, char_traits_i8>,
     ) {
@@ -8866,7 +8868,7 @@ impl __function___policy_func_fn_b9279 {
     }
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_string_view_ref_450_fafe1(
-        p0: *mut result_c981,
+        p0: *mut result<unique_ptr_Duration, temporal_rs_TemporalError>,
         p1: *const __policy_storage,
         p2: *mut basic_string_view<i8, char_traits_i8>,
     ) {
@@ -8903,7 +8905,7 @@ impl __function___policy_func_fn_b9279 {
 impl __function___policy_func_fn_eca2b {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_u16string_view_ref_450_e0c26(
-        ret: *mut result_c981,
+        ret: *mut result<unique_ptr_Duration, temporal_rs_TemporalError>,
         __buf: *const __policy_storage,
         __args: basic_string_view<u16, char_traits_u16>,
     ) {
@@ -8912,7 +8914,7 @@ impl __function___policy_func_fn_eca2b {
     }
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_u16string_view_ref_450_da32c(
-        p0: *mut result_c981,
+        p0: *mut result<unique_ptr_Duration, temporal_rs_TemporalError>,
         p1: *const __policy_storage,
         p2: *mut basic_string_view<u16, char_traits_u16>,
     ) {
@@ -8949,7 +8951,7 @@ impl __function___policy_func_fn_eca2b {
 impl __function___policy_func_fn_caa37 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_string_view_ref_450_f85ff(
-        ret: *mut result_unique_ptr_Instant_TemporalError,
+        ret: *mut result<unique_ptr_Instant, temporal_rs_TemporalError>,
         __buf: *const __policy_storage,
         __args: basic_string_view<i8, char_traits_i8>,
     ) {
@@ -8958,7 +8960,7 @@ impl __function___policy_func_fn_caa37 {
     }
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_string_view_ref_450_06120(
-        p0: *mut result_unique_ptr_Instant_TemporalError,
+        p0: *mut result<unique_ptr_Instant, temporal_rs_TemporalError>,
         p1: *const __policy_storage,
         p2: *mut basic_string_view<i8, char_traits_i8>,
     ) {
@@ -8995,7 +8997,7 @@ impl __function___policy_func_fn_caa37 {
 impl __function___policy_func_fn_59ac6 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_u16string_view_ref_450_6e1d8(
-        ret: *mut result_unique_ptr_Instant_TemporalError,
+        ret: *mut result<unique_ptr_Instant, temporal_rs_TemporalError>,
         __buf: *const __policy_storage,
         __args: basic_string_view<u16, char_traits_u16>,
     ) {
@@ -9004,7 +9006,7 @@ impl __function___policy_func_fn_59ac6 {
     }
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_u16string_view_ref_450_05974(
-        p0: *mut result_unique_ptr_Instant_TemporalError,
+        p0: *mut result<unique_ptr_Instant, temporal_rs_TemporalError>,
         p1: *const __policy_storage,
         p2: *mut basic_string_view<u16, char_traits_u16>,
     ) {
@@ -9041,7 +9043,7 @@ impl __function___policy_func_fn_59ac6 {
 impl __function___policy_func_fn_8f017 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_string_view_ref_450_b0b29(
-        ret: *mut result_d01c,
+        ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
         __buf: *const __policy_storage,
         __args: basic_string_view<i8, char_traits_i8>,
     ) {
@@ -9050,7 +9052,7 @@ impl __function___policy_func_fn_8f017 {
     }
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_string_view_ref_450_91c44(
-        p0: *mut result_d01c,
+        p0: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
         p1: *const __policy_storage,
         p2: *mut basic_string_view<i8, char_traits_i8>,
     ) {
@@ -9059,7 +9061,7 @@ impl __function___policy_func_fn_8f017 {
 
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_string_view_ref_450_9800d(
-        ret: *mut result_d01c,
+        ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
         __buf: *const __policy_storage,
         __args: basic_string_view<i8, char_traits_i8>,
     ) {
@@ -9068,7 +9070,7 @@ impl __function___policy_func_fn_8f017 {
     }
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_string_view_ref_450_84232(
-        p0: *mut result_d01c,
+        p0: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
         p1: *const __policy_storage,
         p2: *mut basic_string_view<i8, char_traits_i8>,
     ) {
@@ -9077,7 +9079,7 @@ impl __function___policy_func_fn_8f017 {
 
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_string_view_ref_450_b10d2(
-        ret: *mut result_d01c,
+        ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
         __buf: *const __policy_storage,
         __args: basic_string_view<i8, char_traits_i8>,
     ) {
@@ -9086,7 +9088,7 @@ impl __function___policy_func_fn_8f017 {
     }
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_string_view_ref_450_5b2f9(
-        p0: *mut result_d01c,
+        p0: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
         p1: *const __policy_storage,
         p2: *mut basic_string_view<i8, char_traits_i8>,
     ) {
@@ -9158,7 +9160,7 @@ impl __function___policy_func_fn_8f017 {
 impl __function___policy_func_fn_9d0bc {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_u16string_view_ref_450_f0dcb(
-        ret: *mut result_d01c,
+        ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
         __buf: *const __policy_storage,
         __args: basic_string_view<u16, char_traits_u16>,
     ) {
@@ -9167,7 +9169,7 @@ impl __function___policy_func_fn_9d0bc {
     }
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_u16string_view_ref_450_22ced(
-        p0: *mut result_d01c,
+        p0: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
         p1: *const __policy_storage,
         p2: *mut basic_string_view<u16, char_traits_u16>,
     ) {
@@ -9176,7 +9178,7 @@ impl __function___policy_func_fn_9d0bc {
 
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_u16string_view_ref_450_0df24(
-        ret: *mut result_d01c,
+        ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
         __buf: *const __policy_storage,
         __args: basic_string_view<u16, char_traits_u16>,
     ) {
@@ -9185,7 +9187,7 @@ impl __function___policy_func_fn_9d0bc {
     }
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_u16string_view_ref_450_e5e84(
-        p0: *mut result_d01c,
+        p0: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
         p1: *const __policy_storage,
         p2: *mut basic_string_view<u16, char_traits_u16>,
     ) {
@@ -9194,7 +9196,7 @@ impl __function___policy_func_fn_9d0bc {
 
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_u16string_view_ref_450_1dbed(
-        ret: *mut result_d01c,
+        ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
         __buf: *const __policy_storage,
         __args: basic_string_view<u16, char_traits_u16>,
     ) {
@@ -9203,7 +9205,7 @@ impl __function___policy_func_fn_9d0bc {
     }
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_u16string_view_ref_450_3b960(
-        p0: *mut result_d01c,
+        p0: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
         p1: *const __policy_storage,
         p2: *mut basic_string_view<u16, char_traits_u16>,
     ) {
@@ -9275,7 +9277,7 @@ impl __function___policy_func_fn_9d0bc {
 impl __function___policy_func_fn_c5b02 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_string_view_ref_450_1515a(
-        ret: *mut result_a482,
+        ret: *mut result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError>,
         __buf: *const __policy_storage,
         __args: basic_string_view<i8, char_traits_i8>,
     ) {
@@ -9284,7 +9286,7 @@ impl __function___policy_func_fn_c5b02 {
     }
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_string_view_ref_450_74941(
-        p0: *mut result_a482,
+        p0: *mut result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError>,
         p1: *const __policy_storage,
         p2: *mut basic_string_view<i8, char_traits_i8>,
     ) {
@@ -9321,7 +9323,7 @@ impl __function___policy_func_fn_c5b02 {
 impl __function___policy_func_fn_5ab61 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_u16string_view_ref_450_9bae0(
-        ret: *mut result_a482,
+        ret: *mut result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError>,
         __buf: *const __policy_storage,
         __args: basic_string_view<u16, char_traits_u16>,
     ) {
@@ -9330,7 +9332,7 @@ impl __function___policy_func_fn_5ab61 {
     }
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_u16string_view_ref_450_97e59(
-        p0: *mut result_a482,
+        p0: *mut result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError>,
         p1: *const __policy_storage,
         p2: *mut basic_string_view<u16, char_traits_u16>,
     ) {
@@ -9367,7 +9369,7 @@ impl __function___policy_func_fn_5ab61 {
 impl __function___policy_func_fn_ed4a0 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_string_view_ref_450_3571a(
-        ret: *mut result_03af,
+        ret: *mut result<unique_ptr_ParsedZonedDateTime, temporal_rs_TemporalError>,
         __buf: *const __policy_storage,
         __args: basic_string_view<i8, char_traits_i8>,
     ) {
@@ -9376,7 +9378,7 @@ impl __function___policy_func_fn_ed4a0 {
     }
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_string_view_ref_450_f0091(
-        p0: *mut result_03af,
+        p0: *mut result<unique_ptr_ParsedZonedDateTime, temporal_rs_TemporalError>,
         p1: *const __policy_storage,
         p2: *mut basic_string_view<i8, char_traits_i8>,
     ) {
@@ -9413,7 +9415,7 @@ impl __function___policy_func_fn_ed4a0 {
 impl __function___policy_func_fn_681f1 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_u16string_view_ref_450_300d9(
-        ret: *mut result_03af,
+        ret: *mut result<unique_ptr_ParsedZonedDateTime, temporal_rs_TemporalError>,
         __buf: *const __policy_storage,
         __args: basic_string_view<u16, char_traits_u16>,
     ) {
@@ -9422,7 +9424,7 @@ impl __function___policy_func_fn_681f1 {
     }
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_u16string_view_ref_450_d294a(
-        p0: *mut result_03af,
+        p0: *mut result<unique_ptr_ParsedZonedDateTime, temporal_rs_TemporalError>,
         p1: *const __policy_storage,
         p2: *mut basic_string_view<u16, char_traits_u16>,
     ) {
@@ -9459,7 +9461,7 @@ impl __function___policy_func_fn_681f1 {
 impl __function___policy_func_fn_046b9 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_string_view_ref_450_e7b2f(
-        ret: *mut result_a136,
+        ret: *mut result<unique_ptr_PlainTime, temporal_rs_TemporalError>,
         __buf: *const __policy_storage,
         __args: basic_string_view<i8, char_traits_i8>,
     ) {
@@ -9468,7 +9470,7 @@ impl __function___policy_func_fn_046b9 {
     }
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_string_view_ref_450_d0805(
-        p0: *mut result_a136,
+        p0: *mut result<unique_ptr_PlainTime, temporal_rs_TemporalError>,
         p1: *const __policy_storage,
         p2: *mut basic_string_view<i8, char_traits_i8>,
     ) {
@@ -9502,7 +9504,7 @@ impl __function___policy_func_fn_046b9 {
 impl __function___policy_func_fn_814d0 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_u16string_view_ref_450_c7c64(
-        ret: *mut result_a136,
+        ret: *mut result<unique_ptr_PlainTime, temporal_rs_TemporalError>,
         __buf: *const __policy_storage,
         __args: basic_string_view<u16, char_traits_u16>,
     ) {
@@ -9511,7 +9513,7 @@ impl __function___policy_func_fn_814d0 {
     }
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_u16string_view_ref_450_a2953(
-        p0: *mut result_a136,
+        p0: *mut result<unique_ptr_PlainTime, temporal_rs_TemporalError>,
         p1: *const __policy_storage,
         p2: *mut basic_string_view<u16, char_traits_u16>,
     ) {
@@ -9545,7 +9547,7 @@ impl __function___policy_func_fn_814d0 {
 impl __function___policy_func_fn_7b132 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_string_view_ref_450_9b16c(
-        ret: *mut result_OwnedRelativeTo_TemporalError,
+        ret: *mut result<temporal_rs_OwnedRelativeTo, temporal_rs_TemporalError>,
         __buf: *const __policy_storage,
         __args: basic_string_view<i8, char_traits_i8>,
     ) {
@@ -9555,7 +9557,7 @@ impl __function___policy_func_fn_7b132 {
     }
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_string_view_ref_450_307d1(
-        p0: *mut result_OwnedRelativeTo_TemporalError,
+        p0: *mut result<temporal_rs_OwnedRelativeTo, temporal_rs_TemporalError>,
         p1: *const __policy_storage,
         p2: *mut basic_string_view<i8, char_traits_i8>,
     ) {
@@ -9593,7 +9595,7 @@ impl __function___policy_func_fn_7b132 {
 impl __function___policy_func_fn_cf594 {
     #[inline]
     pub unsafe fn __function___call_func_Lambda___policy_storage_ptr_u16string_view_ref_450_6ee0a(
-        ret: *mut result_OwnedRelativeTo_TemporalError,
+        ret: *mut result<temporal_rs_OwnedRelativeTo, temporal_rs_TemporalError>,
         __buf: *const __policy_storage,
         __args: basic_string_view<u16, char_traits_u16>,
     ) {
@@ -9603,7 +9605,7 @@ impl __function___policy_func_fn_cf594 {
     }
 
     pub unsafe fn __function___call_func_Lambda_plain___policy_storage_ptr_u16string_view_ref_450_d1733(
-        p0: *mut result_OwnedRelativeTo_TemporalError,
+        p0: *mut result<temporal_rs_OwnedRelativeTo, temporal_rs_TemporalError>,
         p1: *const __policy_storage,
         p2: *mut basic_string_view<u16, char_traits_u16>,
     ) {
@@ -14203,10 +14205,10 @@ impl rt::Destroy for __Cr_function_7c2b3<bool> {
     unsafe fn destroy(this: *mut __Cr_function_7c2b3<bool>) { __Cr_function_7c2b3::<bool>::__Cr_dtor_4fd86(this) }
 }
 
-impl rt::Destroy for __Cr_function_8eaa9<*const i8, bool> {
+impl rt::Destroy for __Cr_function_8eaa9<*const i8> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*const i8, bool>) {
-        __Cr_function_8eaa9::<*const i8, bool>::__Cr_dtor_04ef6(this)
+    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*const i8>) {
+        <__Cr_function_8eaa9<*const i8>>::__Cr_dtor_04ef6(this)
     }
 }
 
@@ -14220,24 +14222,24 @@ impl rt::Destroy for __Cr_function_fn_a6b8c {
     unsafe fn destroy(this: *mut __Cr_function_fn_a6b8c) { __Cr_function_fn_a6b8c::__Cr_dtor_ddd5a(this) }
 }
 
-impl rt::Destroy for __Cr_function_8eaa9<InstanceType, bool> {
+impl rt::Destroy for __Cr_function_8eaa9<InstanceType> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_function_8eaa9<InstanceType, bool>) {
-        __Cr_function_8eaa9::<InstanceType, bool>::__Cr_dtor_30049(this)
+    unsafe fn destroy(this: *mut __Cr_function_8eaa9<InstanceType>) {
+        <__Cr_function_8eaa9<InstanceType>>::__Cr_dtor_30049(this)
     }
 }
 
-impl rt::Destroy for __Cr_function_8eaa9<IsStaticFlag, bool> {
+impl rt::Destroy for __Cr_function_8eaa9<IsStaticFlag> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_function_8eaa9<IsStaticFlag, bool>) {
-        __Cr_function_8eaa9::<IsStaticFlag, bool>::__Cr_dtor_0d472(this)
+    unsafe fn destroy(this: *mut __Cr_function_8eaa9<IsStaticFlag>) {
+        <__Cr_function_8eaa9<IsStaticFlag>>::__Cr_dtor_0d472(this)
     }
 }
 
-impl rt::Destroy for __Cr_function_8eaa9<*mut Tagged_HeapObject, bool> {
+impl rt::Destroy for __Cr_function_8eaa9<*mut Tagged_HeapObject> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*mut Tagged_HeapObject, bool>) {
-        __Cr_function_8eaa9::<*mut Tagged_HeapObject, bool>::__Cr_dtor_8fbac(this)
+    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*mut Tagged_HeapObject>) {
+        <__Cr_function_8eaa9<*mut Tagged_HeapObject>>::__Cr_dtor_8fbac(this)
     }
 }
 
@@ -14252,10 +14254,10 @@ impl rt::Destroy for __Cr_function_fn_0a5e4 {
     unsafe fn destroy(this: *mut __Cr_function_fn_0a5e4) { __Cr_function_fn_0a5e4::dtor(this) }
 }
 
-impl rt::Destroy for __Cr_function_8eaa9<*mut TopLevelLiveRange, bool> {
+impl rt::Destroy for __Cr_function_8eaa9<*mut TopLevelLiveRange> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*mut TopLevelLiveRange, bool>) {
-        __Cr_function_8eaa9::<*mut TopLevelLiveRange, bool>::__Cr_dtor_f0d19(this)
+    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*mut TopLevelLiveRange>) {
+        <__Cr_function_8eaa9<*mut TopLevelLiveRange>>::__Cr_dtor_f0d19(this)
     }
 }
 
@@ -14673,7 +14675,7 @@ impl rt::Destroy for __Cr_function_8eaa9<usize, *mut rt::c_void> {
     }
 }
 
-impl __Cr_function_8eaa9<i32, bool> {
+impl __Cr_function_8eaa9<i32> {
     /// construct/copy/destroy:
     #[inline]
     pub unsafe fn __Cr_new_31f15() -> Self { Self { __f_: __function___policy_func_fn_c8253::__function_new_92cd6() } }
@@ -14704,7 +14706,7 @@ impl __Cr_function_8eaa9<isize, isize> {
     }
 }
 
-impl __Cr_function_703b7<*mut vector_string, *const __policy_storage> {
+impl __Cr_function_703b7<*mut vector_string> {
     #[inline]
     pub unsafe fn __Cr_new_268cf() -> Self {
         Self { __f_: __policy_func::<unsafe fn(*mut vector_string, *const __policy_storage)>::__function_new_64606() }
@@ -16446,7 +16448,7 @@ impl __Cr_function_fn_ab8d8 {
     }
 }
 
-impl __Cr_function_8eaa9<*const i8, bool> {
+impl __Cr_function_8eaa9<*const i8> {
     #[inline]
     pub unsafe fn new_mutrtcvoid(p1: *mut rt::c_void) -> Self {
         Self { __f_: __function___policy_func_fn_7cd81::__function_new_6f33c() }
@@ -16527,7 +16529,7 @@ impl __Cr_function_fn_2cd9a {
     }
 
     #[inline]
-    pub unsafe fn call_i8_ptr(ret: *mut string, this: *const Self, __args: *const i8) {
+    pub unsafe fn call_i8_ptr(ret: *mut basic_string<i8>, this: *const Self, __args: *const i8) {
         __function___policy_func_fn_97b6c::__function_call_T_const_a325f(ret, &raw const (*this).__f_, __args);
     }
 }
@@ -16612,7 +16614,7 @@ impl __Cr_function_fn_6139c {
     }
 }
 
-impl __Cr_function_8eaa9<InstanceType, bool> {
+impl __Cr_function_8eaa9<InstanceType> {
     #[inline]
     pub unsafe fn __Cr_new_function_fn_ref_7d95f(p1: *const Self) -> Self {
         Self {
@@ -17352,7 +17354,7 @@ impl __Cr_function_fn_a6b8c {
     }
 }
 
-impl __Cr_function_8eaa9<IsStaticFlag, bool> {
+impl __Cr_function_8eaa9<IsStaticFlag> {
     #[inline]
     pub unsafe fn __Cr_ctor_Lambda_void_Lambda_647_d3a0c(this: *mut Self, mut __f: GetPrivateMembers_Lambda_292) {
         __function___policy_func_fn_9704c::__function_ctor_Lambda_0_Lambda_ref_460_785cc(
@@ -17375,7 +17377,7 @@ impl __Cr_function_8eaa9<IsStaticFlag, bool> {
     }
 }
 
-impl __Cr_function_8eaa9<*mut Tagged_HeapObject, bool> {
+impl __Cr_function_8eaa9<*mut Tagged_HeapObject> {
     #[inline]
     pub unsafe fn __Cr_ctor_Lambda_void_Lambda_647_4aaaf(
         this: *mut Self,
@@ -17410,7 +17412,7 @@ impl __Cr_function_fn_0a5e4 {
     }
 }
 
-impl __Cr_function_8eaa9<*mut TopLevelLiveRange, bool> {
+impl __Cr_function_8eaa9<*mut TopLevelLiveRange> {
     #[inline]
     pub unsafe fn __Cr_ctor_Lambda_void_Lambda_647_46af6(
         this: *mut Self,

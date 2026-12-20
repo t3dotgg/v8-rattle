@@ -21,7 +21,7 @@ use crate::imports::{stderr, strcmp};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_string;
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8};
 use crate::lib::string_view::basic_string_view;
 
 // redline: a coverage-guided JavaScript fuzzer for d8.
@@ -65,7 +65,7 @@ pub static kCommands: rt::Const<[*const Command; 13]> = rt::Const::new([
     kHelpCommand.p(),
 ]);
 
-pub unsafe fn FindCommand(name: *const string) -> *const Command {
+pub unsafe fn FindCommand(name: *const basic_string<i8>) -> *const Command {
     for command in rt::values_in(kCommands.p()) {
         if op_eq_i8_char_traits_i8_allocator_i8(name, (*command).name) {
             return command;
@@ -97,7 +97,10 @@ pub unsafe fn RunHelp(flags: *const Flags) -> i32 {
         rt::fprintf(
             *stderr.p(),
             c"Unknown command '%s'\n".as_ptr(),
-            rt::va!(string::__Cr_c_str_const_e0295(vector_string::op_index_const(Flags::positional(flags), 0))),
+            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::op_index_const(
+                Flags::positional(flags),
+                0
+            ))),
         );
         PrintCommandList();
         return kExitUsage;
@@ -107,9 +110,9 @@ pub unsafe fn RunHelp(flags: *const Flags) -> i32 {
 }
 
 pub unsafe fn ApplyGlobalFlags(flags: *const Flags) -> bool {
-    rt::local!(level_, string);
+    rt::local!(level_, basic_string<i8>);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         Flags::GetString(
             level_,
             flags,
@@ -119,7 +122,7 @@ pub unsafe fn ApplyGlobalFlags(flags: *const Flags) -> bool {
                 _of: std::marker::PhantomData,
             },
             {
-                string::ctor_0(t_1.p(), c"info".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"info".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             },
         );
@@ -134,7 +137,7 @@ pub unsafe fn ApplyGlobalFlags(flags: *const Flags) -> bool {
         },
         false,
     ) {
-        string::op_assign_i8_ptr(level_, c"verbose".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(level_, c"verbose".as_ptr());
     }
     if op_eq_i8_char_traits_i8_allocator_i8(level_, c"verbose".as_ptr()) {
         SetLogLevel(log_level::kVerbose);
@@ -145,7 +148,11 @@ pub unsafe fn ApplyGlobalFlags(flags: *const Flags) -> bool {
     } else if op_eq_i8_char_traits_i8_allocator_i8(level_, c"error".as_ptr()) {
         SetLogLevel(log_level::kError);
     } else {
-        rt::fprintf(*stderr.p(), c"Unknown --log-level=%s\n".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(level_)));
+        rt::fprintf(
+            *stderr.p(),
+            c"Unknown --log-level=%s\n".as_ptr(),
+            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(level_)),
+        );
         return false;
     }
     true
@@ -157,8 +164,8 @@ pub unsafe fn Main(argc: i32, argv: *const *const i8) -> i32 {
         return if argc < 2 { kExitUsage } else { kExitOk };
     }
     let command: *const Command = {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), *argv.add(1), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), *argv.add(1), rt::zeroed!(allocator<i8>));
         FindCommand(t_1.live())
     };
     if command.is_null() {
@@ -197,7 +204,7 @@ pub unsafe fn Main(argc: i32, argv: *const *const i8) -> i32 {
                     log_level::kWarning,
                     *kLog.p(),
                     c"Flag --%s is not used by '%s' (typo?)".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295(unused), (*command).name),
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(unused), (*command).name),
                 );
             }
         }

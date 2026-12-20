@@ -18,7 +18,7 @@ use crate::lib::__vector::vector::vector_string;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::set::set_string;
 use crate::lib::span::{__Cr_span_af3c9, span_const_string_view};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::icu::source::common::unicode::brkiter::{BreakIterator, BreakIterator_vtable};
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
@@ -53,10 +53,8 @@ use crate::src::objects::option_utils::GetStringOption_span_const_string_view;
 use crate::src::objects::property_details::NONE;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{
-    Tagged_99ae, Tagged_HeapObject, Tagged_Object, Tagged_Union_Undefined_JSFunction, internal_Tagged_c3d49,
-};
-use crate::src::objects::tagged_field::{TaggedMember_String_, TaggedMember_Union_Undefined_JSFunction, TaggedMember_e0a6};
+use crate::src::objects::tagged::{Tagged_Object, Tagged_Union_Undefined_JSFunction, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::{TaggedMember, TaggedMember_Union_Undefined_JSFunction};
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::roots::roots::ReadOnlyRoots;
 
@@ -66,17 +64,13 @@ impl JSV8BreakIterator {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn locale(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn locale(this: *const Self) -> internal_Tagged_c3d49<String_> {
         (*this).locale_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_locale(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_locale(this: *mut Self, value: internal_Tagged_c3d49<String_>, mode: WriteBarrierMode) {
+        <TaggedMember<String_>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).locale_,
             &raw mut (*this).base.base.base,
             value,
@@ -85,7 +79,9 @@ impl JSV8BreakIterator {
     }
 
     #[inline]
-    pub unsafe fn icu_iterator_with_text(this: *const Self) -> Tagged_99ae {
+    pub unsafe fn icu_iterator_with_text(
+        this: *const Self,
+    ) -> internal_Tagged_c3d49<CppGCManaged<IcuBreakIteratorWithText>> {
         internal_Cast_T_SourceLocation_520_d1ea1::<
             CppGCManaged<IcuBreakIteratorWithText>,
             CppGCManaged<IcuBreakIteratorWithText>,
@@ -93,8 +89,12 @@ impl JSV8BreakIterator {
     }
 
     #[inline]
-    pub unsafe fn set_icu_iterator_with_text(this: *mut Self, value: Tagged_99ae, mode: WriteBarrierMode) {
-        TaggedMember_e0a6::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_icu_iterator_with_text(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<CppGCManaged<IcuBreakIteratorWithText>>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<CppGCManaged<IcuBreakIteratorWithText>>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).icu_iterator_with_text_,
             &raw mut (*this).base.base.base,
             value,
@@ -238,11 +238,10 @@ impl JSV8BreakIterator {
             );
             !Maybe::<Intl_ResolvedLocale>::To_ResolvedLocale_ptr(t_1.live(), r)
         } {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -340,11 +339,10 @@ impl JSV8BreakIterator {
                 std::ptr::null_mut::<rt::c_void>(),
             )
         {
-            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate_3,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -362,16 +360,14 @@ impl JSV8BreakIterator {
             CppGCManaged::<IcuBreakIteratorWithText>::Create_shared_ptr_IcuBreakIteratorWithText(
                 isolate,
                 0,
-                shared_ptr::<IcuBreakIteratorWithText, *mut IcuBreakIteratorWithText>::__Cr_new_T_8c1f9(
-                    &raw mut iterator_with_text,
-                ),
+                <shared_ptr<IcuBreakIteratorWithText>>::__Cr_new_T_8c1f9(&raw mut iterator_with_text),
                 allocation_type::kYoung,
             ),
         );
         let locale_str = DirectHandle::<String_>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                string::__Cr_c_str_const_e0295(&raw const (*r).locale),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*r).locale),
                 allocation_type::kYoung,
             ),
         );
@@ -584,7 +580,7 @@ impl JSV8BreakIterator {
     pub unsafe fn BreakType(
         isolate: *mut Isolate,
         break_iterator: DirectHandle<Self>,
-    ) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<String_> {
         let status: i32 = {
             rt::temp!(t_2, CppGCManaged_Ptr<IcuBreakIteratorWithText>);
             *t_2.p() = CppGCManaged::<IcuBreakIteratorWithText>::ptr::<
@@ -600,31 +596,31 @@ impl JSV8BreakIterator {
         };
         // Keep return values in sync with JavaScript BreakType enum.
         if status >= UBRK_WORD_NONE as i32 && status < UBRK_WORD_NONE_LIMIT as i32 {
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).none_string(),
             );
         }
         if status >= UBRK_WORD_NUMBER as i32 && status < UBRK_WORD_NUMBER_LIMIT as i32 {
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).number_string(),
             );
         }
         if status >= UBRK_WORD_LETTER as i32 && status < UBRK_WORD_LETTER_LIMIT as i32 {
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).letter_string(),
             );
         }
         if status >= UBRK_WORD_KANA as i32 && status < UBRK_WORD_KANA_LIMIT as i32 {
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).kana_string(),
             );
         }
         if status >= UBRK_WORD_IDEO as i32 && status < UBRK_WORD_IDEO_LIMIT as i32 {
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).ideo_string(),
             );
         }
-        internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+        <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).unknown_string(),
         )
     }
@@ -636,8 +632,8 @@ impl JSV8BreakIterator {
 #[derive(Clone, Copy)]
 pub struct JSV8BreakIterator {
     pub base: JSObject,
-    pub locale_: TaggedMember_String_,
-    pub icu_iterator_with_text_: TaggedMember_e0a6,
+    pub locale_: TaggedMember<String_>,
+    pub icu_iterator_with_text_: TaggedMember<CppGCManaged<IcuBreakIteratorWithText>>,
     pub bound_adopt_text_: TaggedMember_Union_Undefined_JSFunction,
     pub bound_first_: TaggedMember_Union_Undefined_JSFunction,
     pub bound_next_: TaggedMember_Union_Undefined_JSFunction,

@@ -83,7 +83,7 @@ pub type MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolde
 
 #[cfg(feature = "unittests")]
 pub type MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolder_1_void_8_0 =
-    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<CompactableHolder<1, 1>, 0>;
+    internal_MakeGarbageCollectedTraitInternal_AllocationDispatcher_98c69<CompactableHolder<1>, 0>;
 
 #[cfg(feature = "unittests")]
 pub type MakeGarbageCollectedTraitInternal_AllocationDispatcher_CompactableHolder_3_void_8_0 =
@@ -476,9 +476,6 @@ pub struct MakeGarbageCollectedTraitBase<T> {
 pub type MakeGarbageCollectedTraitBase_CompactableHolder_10 = MakeGarbageCollectedTraitBase<CompactableHolder<10, 10>>;
 
 #[cfg(feature = "unittests")]
-pub type MakeGarbageCollectedTraitBase_CompactableHolder_1 = MakeGarbageCollectedTraitBase<CompactableHolder<1, 1>>;
-
-#[cfg(feature = "unittests")]
 pub type MakeGarbageCollectedTraitBase_CompactableHolder_3 = MakeGarbageCollectedTraitBase<CompactableHolder<3, 3>>;
 
 #[cfg(feature = "unittests")]
@@ -670,9 +667,6 @@ pub struct MakeGarbageCollectedTrait<T> {
 pub type MakeGarbageCollectedTrait_CompactableHolder_10 = MakeGarbageCollectedTrait<CompactableHolder<10, 10>>;
 
 #[cfg(feature = "unittests")]
-pub type MakeGarbageCollectedTrait_CompactableHolder_1 = MakeGarbageCollectedTrait<CompactableHolder<1, 1>>;
-
-#[cfg(feature = "unittests")]
 pub type MakeGarbageCollectedTrait_CompactableHolder_3 = MakeGarbageCollectedTrait<CompactableHolder<3, 3>>;
 
 #[cfg(feature = "unittests")]
@@ -723,10 +717,10 @@ impl MakeGarbageCollectedTrait<CppGCManagedWrapper> {
         handle: *mut AllocationHandle,
         args: *const ManagedTypeId,
         args_3: *mut usize,
-        args_4: *mut *mut shared_ptr<T, *mut T>,
+        args_4: *mut *mut shared_ptr<T>,
         args_5: Option<unsafe fn(*mut rt::c_void)>,
         args_6: *mut *mut Isolate,
-        args_7: *mut shared_ptr<bool, *mut bool>,
+        args_7: *mut shared_ptr<bool>,
     ) -> *mut CppGCManagedWrapper {
         let memory =
             MakeGarbageCollectedTraitBase::<CppGCManagedWrapper>::cppgc_Allocate_AllocationHandle_ref_usize_4c8a3(
@@ -741,7 +735,7 @@ impl MakeGarbageCollectedTrait<CppGCManagedWrapper> {
             *args_4 as *mut rt::c_void,
             args_5,
             *args_6,
-            shared_ptr::<bool, *mut bool>::__Cr_new_T_8c1f9(args_7),
+            <shared_ptr<bool>>::__Cr_new_T_8c1f9(args_7),
         );
         MakeGarbageCollectedTraitBase::<CppGCManagedWrapper>::MarkObjectAsFullyConstructed(object as *const rt::c_void);
         object
@@ -958,10 +952,10 @@ pub unsafe fn MakeGarbageCollected_ManagedTypeId_ref<T: Copy>(
     handle: *mut AllocationHandle,
     args: *const ManagedTypeId,
     args_3: *mut usize,
-    args_4: *mut *mut shared_ptr<T, *mut T>,
+    args_4: *mut *mut shared_ptr<T>,
     args_5: Option<unsafe fn(*mut rt::c_void)>,
     args_6: *mut *mut Isolate,
-    args_7: *mut shared_ptr<bool, *mut bool>,
+    args_7: *mut shared_ptr<bool>,
 ) -> *mut CppGCManagedWrapper {
     let object = MakeGarbageCollectedTrait::<CppGCManagedWrapper>::Call_ManagedTypeId_ref::<T>(
         handle, args, args_3, args_4, args_5, args_6, args_7,

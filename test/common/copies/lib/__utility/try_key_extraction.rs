@@ -10,7 +10,7 @@
 
 use crate::copies::lib::__utility::priority_tag::__priority_tag_1;
 use crate::lib::__hash_table::{
-    __hash_iterator___hash_node_string_void_ptr_ptr, __hash_table_495f___emplace_unique_03e4_Lambda_792,
+    __hash_iterator_56b9, __hash_table_495f___emplace_unique_03e4_Lambda_792,
     __hash_table_495f___emplace_unique_03e4_Lambda_841, __hash_table_495f___emplace_unique_d094_Lambda_792,
     __hash_table_495f___emplace_unique_d094_Lambda_841,
     __hash_table_9931___emplace_unique_string_ref_TestSuite_ptr_ref_Lambda_792,
@@ -33,10 +33,10 @@ use crate::lib::__tree::{
     __tree_iterator_3d2c, __tree_iterator_70c9, __tree_iterator_8063, __tree_iterator_Expectation_3c19,
     __tree_iterator_b0dc, __tree_iterator_c4b4, __tree_iterator_eaa4,
 };
-use crate::lib::__utility::pair::{pair, pair_31c7, pair_43f2, pair_8b05};
+use crate::lib::__utility::pair::{pair, pair_31c7, pair_43f2, pair_737e};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__vector::vector::vector_u16;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_get_T_1086_dd313, __Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::src::wasm::wasm_opcodes::WasmOpcode;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::Expectation;
@@ -47,8 +47,8 @@ pub unsafe fn __try_key_extraction_impl_string_fa64(
     p1: __priority_tag_1,
     __with_key: __hash_table_string_e946___emplace_unique_string_Lambda_792,
     p3: __hash_table_string_e946___emplace_unique_string_Lambda_841,
-    __arg: *mut string,
-) -> pair<__hash_iterator___hash_node_string_void_ptr_ptr, bool> {
+    __arg: *mut basic_string<i8>,
+) -> pair_737e {
     __hash_table_string_e946___emplace_unique_string_Lambda_792::__Cr_call_string_ref_string_ref_const_572c0(
         &raw const __with_key,
         __arg,
@@ -73,9 +73,9 @@ pub unsafe fn __try_key_extraction_impl_string_4ee6(
     p1: __priority_tag_1,
     __with_key: __hash_table_9931___emplace_unique_string_ref_TestSuite_ptr_ref_Lambda_792,
     p3: __hash_table_9931___emplace_unique_string_ref_TestSuite_ptr_ref_Lambda_841,
-    __arg1: *const string,
+    __arg1: *const basic_string<i8>,
     __arg2: *const *mut TestSuite,
-) -> pair_8b05 {
+) -> pair<__hash_iterator_56b9, bool> {
     __hash_table_9931___emplace_unique_string_ref_TestSuite_ptr_ref_Lambda_792::call_string_ref_string_ref_TestSuite_ptr_ref_const(&raw const __with_key, __arg1, __arg1, __arg2)
 }
 
@@ -83,7 +83,7 @@ pub unsafe fn __try_key_extraction_impl_string_db49(
     p1: __priority_tag_1,
     __with_key: __tree_9e4a___emplace_unique_string_1af0_Lambda_1078,
     p3: __tree_9e4a___emplace_unique_string_1af0_Lambda_1090,
-    __arg1: *mut string,
+    __arg1: *mut basic_string<i8>,
     __arg2: *mut TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo,
 ) -> pair<__tree_iterator_eaa4, bool> {
     __tree_9e4a___emplace_unique_string_1af0_Lambda_1078::call_string_ref_string_ref_TypeParameterizedTestSuit(
@@ -340,24 +340,24 @@ pub unsafe fn __try_key_extraction_i32_Lambda_a73c(
 pub unsafe fn __try_key_extraction_string_Lambda_78e4(
     __with_key: __hash_table_9931___emplace_unique_string_ref_TestSuite_ptr_ref_Lambda_792,
     __without_key: __hash_table_9931___emplace_unique_string_ref_TestSuite_ptr_ref_Lambda_841,
-    __args: *const string,
+    __args: *const basic_string<i8>,
     __args_4: *const *mut TestSuite,
-) -> pair_8b05 {
+) -> pair<__hash_iterator_56b9, bool> {
     __try_key_extraction_impl_string_4ee6(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
 }
 
 pub unsafe fn __try_key_extraction_string_Lambda_Lambda_string(
     __with_key: __hash_table_string_e946___emplace_unique_string_Lambda_792,
     __without_key: __hash_table_string_e946___emplace_unique_string_Lambda_841,
-    __args: *mut string,
-) -> pair<__hash_iterator___hash_node_string_void_ptr_ptr, bool> {
+    __args: *mut basic_string<i8>,
+) -> pair_737e {
     __try_key_extraction_impl_string_fa64(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args)
 }
 
 pub unsafe fn __try_key_extraction_string_Lambda_1f4e(
     __with_key: __tree_9e4a___emplace_unique_string_1af0_Lambda_1078,
     __without_key: __tree_9e4a___emplace_unique_string_1af0_Lambda_1090,
-    __args: *mut string,
+    __args: *mut basic_string<i8>,
     __args_4: *mut TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo,
 ) -> pair<__tree_iterator_eaa4, bool> {
     __try_key_extraction_impl_string_db49(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)

@@ -14,7 +14,7 @@ use crate::include::v8_metrics::{
     GarbageCollectionYoungCycle, Recorder_ContextId,
 };
 use crate::include::v8_platform::{JobDelegate, JobDelegate_vtable};
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_ForceState_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_u32};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4};
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_NamedTracks};
@@ -25,7 +25,7 @@ use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::__vector::vector::{vector_06e0, vector_2f5f};
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::atomicops::Relaxed_AtomicIncrement_isize;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
@@ -261,7 +261,7 @@ pub unsafe fn CountTotalHolesSize(heap: *mut Heap) -> usize {
     holes_size
 }
 
-pub static global_epoch: rt::Global<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>> = rt::Global::zeroed();
+pub static global_epoch: rt::Global<atomic_u32> = rt::Global::zeroed();
 
 pub unsafe fn next_epoch() -> u32 {
     __Cr___atomic_base_b8bb1::<u32>::fetch_add_u32(
@@ -558,8 +558,10 @@ impl GCTracer {
             make_unique_T_712::<GCTracer_NamedTracks>(GCTracer_NamedTracks::new(*Heap::tracing_track(heap)));
         // All accesses to incremental_marking_scope assume that incremental marking
         // scopes come first.
+        const { assert!(0 == GCTracer_Scope::FIRST_INCREMENTAL_SCOPE as i32) };
         // We assume that MC_INCREMENTAL is the first scope so that we can properly
         // map it to RuntimeCallStats.
+        const { assert!(0 == GCTracer_Scope::MC_INCREMENTAL as i32) };
         // Starting a new cycle will make the current event the previous event.
         // Setting the current end time here allows us to refer back to a previous
         // event's end time to compute time spent in mutator.
@@ -832,7 +834,7 @@ impl GCTracer {
         if (*v8_flags.p()).trace_gc.to_bool() {
             Heap::PrintShortHeapStatistics((*this).heap_);
         }
-        if (__atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        if (<__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*TracingFlags_gc.p()).base.base,
             memory_order_relaxed,
         ) & TracingCategoryObserver::ENABLED_BY_TRACING)
@@ -1199,7 +1201,7 @@ impl GCTracer {
         let mut arguments2 = rt::room!([__va_list_tag; 1]);
         rt::va_start(&raw mut arguments2 as *mut rt::VaList, va_);
         VSNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
             format,
             &raw mut arguments2 as *mut __va_list_tag,
         );
@@ -1266,14 +1268,14 @@ impl GCTracer {
             gc_tracer_event_type::START => {}
             _ => {}
         }
-        rt::local!(json_str, string);
+        rt::local!(json_str, basic_string<i8>);
         UnsafeJsonEmitter::ToString(json_str, UnsafeJsonEmitter::object_end(json));
         let _json_str = rt::guard(json_str);
         if (*v8_flags.p()).trace_gc_nvp.to_bool() {
             Isolate::PrintWithTimestamp(
                 Heap::isolate((*this).heap_),
                 c"GC: %s\n".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295(json_str)),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(json_str)),
             );
         }
         Heap::is_gc_tracing_category_enabled((*this).heap_);
@@ -2313,16 +2315,16 @@ impl GCTracer_Scope {
     pub const SCAVENGER_BACKGROUND_TRACED_HANDLES_RESET_PARALLEL: GCTracer_Scope_ScopeId = 160;
     pub const SCAVENGER_BACKGROUND_TRACED_HANDLES_COMPUTE_WEAKNESS_PARALLEL: GCTracer_Scope_ScopeId = 161;
     pub const NUMBER_OF_SCOPES: GCTracer_Scope_ScopeId = 162;
-    pub const FIRST_INCREMENTAL_SCOPE: GCTracer_Scope_ScopeId = GCTracer_Scope::MC_INCREMENTAL;
-    pub const LAST_INCREMENTAL_SCOPE: GCTracer_Scope_ScopeId = GCTracer_Scope::MC_INCREMENTAL_SWEEPING;
-    pub const FIRST_SCOPE: GCTracer_Scope_ScopeId = GCTracer_Scope::MC_INCREMENTAL;
+    pub const FIRST_INCREMENTAL_SCOPE: GCTracer_Scope_ScopeId = Self::MC_INCREMENTAL;
+    pub const LAST_INCREMENTAL_SCOPE: GCTracer_Scope_ScopeId = Self::MC_INCREMENTAL_SWEEPING;
+    pub const FIRST_SCOPE: GCTracer_Scope_ScopeId = Self::MC_INCREMENTAL;
     pub const NUMBER_OF_INCREMENTAL_SCOPES: GCTracer_Scope_ScopeId =
-        (GCTracer_Scope::LAST_INCREMENTAL_SCOPE as i32 - GCTracer_Scope::FIRST_INCREMENTAL_SCOPE as i32 + 1) as u32;
-    pub const FIRST_TOP_MC_SCOPE: GCTracer_Scope_ScopeId = GCTracer_Scope::MC_CLEAR;
-    pub const LAST_TOP_MC_SCOPE: GCTracer_Scope_ScopeId = GCTracer_Scope::MC_SWEEP;
-    pub const FIRST_BACKGROUND_SCOPE: GCTracer_Scope_ScopeId = GCTracer_Scope::BACKGROUND_YOUNG_ARRAY_BUFFER_SWEEP;
+        (Self::LAST_INCREMENTAL_SCOPE as i32 - Self::FIRST_INCREMENTAL_SCOPE as i32 + 1) as u32;
+    pub const FIRST_TOP_MC_SCOPE: GCTracer_Scope_ScopeId = Self::MC_CLEAR;
+    pub const LAST_TOP_MC_SCOPE: GCTracer_Scope_ScopeId = Self::MC_SWEEP;
+    pub const FIRST_BACKGROUND_SCOPE: GCTracer_Scope_ScopeId = Self::BACKGROUND_YOUNG_ARRAY_BUFFER_SWEEP;
     pub const LAST_BACKGROUND_SCOPE: GCTracer_Scope_ScopeId =
-        GCTracer_Scope::SCAVENGER_BACKGROUND_TRACED_HANDLES_COMPUTE_WEAKNESS_PARALLEL;
+        Self::SCAVENGER_BACKGROUND_TRACED_HANDLES_COMPUTE_WEAKNESS_PARALLEL;
 }
 
 #[repr(C)]

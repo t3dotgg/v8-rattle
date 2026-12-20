@@ -35,7 +35,7 @@ pub struct CanBeHandledVisitor {
     /// See comment in `VisitQuantifier`:
     pub replication_factor_: i32,
     pub result_: bool,
-    pub flags_: Flags<i32, i32>,
+    pub flags_: Flags<i32>,
 }
 
 #[repr(C)]
@@ -95,7 +95,7 @@ impl CanBeHandledVisitor {
     // Visitor to implement `ExperimentalRegExp::CanBeHandled`.
 
     #[inline]
-    pub unsafe fn Check(tree: *mut Tree, flags: Flags<i32, i32>, capture_count: i32) -> bool {
+    pub unsafe fn Check(tree: *mut Tree, flags: Flags<i32>, capture_count: i32) -> bool {
         if !Self::AreSuitableFlags(flags) {
             return false;
         }
@@ -109,14 +109,14 @@ impl CanBeHandledVisitor {
     }
 
     #[inline]
-    pub unsafe fn new(flags: Flags<i32, i32>) -> Self {
+    pub unsafe fn new(flags: Flags<i32>) -> Self {
         let mut this = Self { base: Visitor::new(), replication_factor_: 1, result_: true, flags_: flags };
         this.base.vptr = &raw const CanBeHandledVisitor_VTABLE.0.0.slots as *const rt::Table;
         this
     }
 
     #[inline]
-    pub unsafe fn AreSuitableFlags(flags: Flags<i32, i32>) -> bool {
+    pub unsafe fn AreSuitableFlags(flags: Flags<i32>) -> bool {
         // TODO(mbid, v8:10765): We should be able to support all flags in the
         // future.
         // We support Unicode iff kUnicode is among the supported flags.
@@ -128,7 +128,7 @@ impl CanBeHandledVisitor {
 
 /// TODO(mbid, v8:10765): We should be able to support all flags in the
 /// future.
-pub const CanBeHandledVisitor_AreSuitableFlags_kAllowedFlags: Flags<i32, i32> =
+pub const CanBeHandledVisitor_AreSuitableFlags_kAllowedFlags: Flags<i32> =
     Flags::<i32, i32> { mask_: 109, _of: std::marker::PhantomData };
 
 impl CanBeHandledVisitor {
@@ -359,7 +359,7 @@ impl CanBeHandledVisitor {
     }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> Flags<i32, i32> { (*this).flags_ }
+    pub unsafe fn flags(this: *const Self) -> Flags<i32> { (*this).flags_ }
 }
 
 impl ExperimentalCompiler {
@@ -368,7 +368,7 @@ impl ExperimentalCompiler {
     /// but see the definition.
     /// TODO(mbid,v8:10765): Currently more things are not handled, e.g. some
     /// quantifiers and unicode.
-    pub unsafe fn CanBeHandled(tree: *mut Tree, flags: Flags<i32, i32>, capture_count: i32) -> bool {
+    pub unsafe fn CanBeHandled(tree: *mut Tree, flags: Flags<i32>, capture_count: i32) -> bool {
         CanBeHandledVisitor::Check(tree, flags, capture_count)
     }
 }
@@ -1050,7 +1050,7 @@ impl CompileVisitor {
     }
 
     #[inline]
-    pub unsafe fn Compile(ret: *mut ZoneList<Instruction>, tree: *mut Tree, flags: Flags<i32, i32>, zone: *mut Zone) {
+    pub unsafe fn Compile(ret: *mut ZoneList<Instruction>, tree: *mut Tree, flags: Flags<i32>, zone: *mut Zone) {
         rt::local!(compiler, Self);
         Self::ctor(compiler, zone);
         let _compiler = rt::guard(compiler);
@@ -1378,6 +1378,7 @@ impl CompileVisitor {
         while i < ZoneList::<CharacterRange>::length(ranges) {
             // We don't support utf16 for now, so only ranges that can be specified
             // by (complements of) ranges with base::uc16 bounds.
+            const { assert!(kMaxSupportedCodepoint <= u16::MAX as u32) };
             let from = (*ZoneList::<CharacterRange>::op_index(ranges, i)).from();
             let to = (*ZoneList::<CharacterRange>::op_index(ranges, i)).to();
             // Special case for [^\x00-\uFFFF]: This will create a from value outside
@@ -1980,7 +1981,7 @@ impl ExperimentalCompiler {
     /// Compile regexp into a bytecode program.  The regexp must be handlable by
     /// the experimental engine; see`CanBeHandled`.  The program is returned as a
     /// ZoneList backed by the same Zone that is used in the Tree argument.
-    pub unsafe fn Compile(ret: *mut ZoneList<Instruction>, tree: *mut Tree, flags: Flags<i32, i32>, zone: *mut Zone) {
+    pub unsafe fn Compile(ret: *mut ZoneList<Instruction>, tree: *mut Tree, flags: Flags<i32>, zone: *mut Zone) {
         CompileVisitor::Compile(ret, tree, flags, zone);
     }
 }

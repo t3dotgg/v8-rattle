@@ -29,8 +29,7 @@ use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_RpoNumber_ref_RpoNumber_ref, CmpGEImpl_i8_i32};
 use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform,
-    WithIsolateScopeMixin,
+    TestWithIsolate, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithZoneMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, Test_Setup_should_be_spelled_SetUp};
 
@@ -39,7 +38,9 @@ pub static kAllocatableCodes: rt::Global<__Cr_array_b7f31<i32, 16>> =
 
 impl InstructionSequenceTest {
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const InstructionSequenceTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).config_ = unique_ptr_RegisterConfiguration::new_157();
         (*this).sequence_ = std::ptr::null_mut::<InstructionSequence>();
@@ -48,7 +49,9 @@ impl InstructionSequenceTest {
         (*this).num_simd128_registers_ = kNumRegisters as i32;
         (*this).num_simd256_registers_ = kNumRegisters as i32;
         (*this).instruction_blocks_ =
-            ZoneVector::<*mut InstructionBlock>::new(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+            ZoneVector::<*mut InstructionBlock>::new(WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ));
         map_i32_const_Instruction_ptr::ctor(&raw mut (*this).instructions_);
         (*this).completions_ = vector_BlockCompletion::new();
         (*this).loop_blocks_ = vector_LoopData::new();
@@ -130,14 +133,15 @@ impl InstructionSequenceTest {
     pub unsafe fn sequence(this: *mut Self) -> *mut InstructionSequence {
         if (*this).sequence_.is_null() {
             (*this).sequence_ = Zone::New_InstructionSequence(
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
                 ),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
+                ),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
                 &raw mut (*this).instruction_blocks_,
             );
             InstructionSequence::SetRegisterConfigurationForTesting(Self::config(this));
@@ -208,7 +212,12 @@ impl InstructionSequenceTest {
             // Empty block.  Insert a nop.
             InstructionSequence::AddInstruction(
                 Self::sequence(this),
-                Instruction::New(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), kArchNop),
+                Instruction::New(
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                    ),
+                    kArchNop,
+                ),
             );
         }
         InstructionSequence::EndBlock(Self::sequence(this), InstructionBlock::rpo_number((*this).current_block_));
@@ -282,8 +291,12 @@ impl InstructionSequenceTest {
         let _cmp = CmpLTImpl_i32_usize(0, input_count);
         rt::check!(_cmp, V8_Fatal, c"0 < input_count");
         let phi = Zone::New_PhiInstruction(
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             Self::NewReg(this, InstructionSequenceTest_TestOperand::new()).value_,
             input_count,
         );
@@ -300,8 +313,12 @@ impl InstructionSequenceTest {
         input_count: usize,
     ) -> *mut PhiInstruction {
         let phi = Zone::New_PhiInstruction(
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             Self::NewReg(this, InstructionSequenceTest_TestOperand::new()).value_,
             input_count,
         );
@@ -602,7 +619,9 @@ impl InstructionSequenceTest {
     ) -> *mut Instruction {
         rt::check!(!(*this).current_block_.is_null(), V8_Fatal, c"current_block_");
         Instruction::New_usize(
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             code,
             outputs_size,
             outputs,
@@ -654,7 +673,9 @@ impl InstructionSequenceTest {
         inputs: *mut InstructionSequenceTest_TestOperand,
     ) -> *mut InstructionOperand {
         let mapped_inputs = Zone::AllocateArray::<InstructionOperand>(
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             input_size as i32 as usize,
         );
         for i in 0..input_size {
@@ -814,8 +835,12 @@ impl InstructionSequenceTest {
         }
         // Construct instruction block.
         let instruction_block = Zone::New_InstructionBlock(
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             rpo,
             loop_header,
             loop_end,
@@ -922,7 +947,9 @@ impl InstructionSequenceTest {
         let mut dominator_depth = ZoneVector::<i32>::new_usize_T_Zone_ptr(
             ZoneVector::<*mut InstructionBlock>::size(&raw const (*this).instruction_blocks_),
             -1,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
         );
         let _cmp = CmpEQImpl_RpoNumber_ref_RpoNumber_ref(
             InstructionBlock::rpo_number(*ZoneVector::<*mut InstructionBlock>::op_index(
@@ -1007,7 +1034,7 @@ impl InstructionSequenceTest {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InstructionSequenceTest {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
     pub config_: unique_ptr_RegisterConfiguration,
     pub sequence_: *mut InstructionSequence,
     pub num_general_registers_: i32,
@@ -1061,7 +1088,9 @@ impl InstructionSequenceTest {
         vector_BlockCompletion::__Cr_dtor_6810b(&raw mut (*this).completions_);
         map_i32_const_Instruction_ptr::__Cr_dtor_d75ed(&raw mut (*this).instructions_);
         unique_ptr_RegisterConfiguration::__Cr_dtor_36b1e(&raw mut (*this).config_);
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 
     pub const kNoValue: i32 = kMinInt;

@@ -13,7 +13,7 @@ use crate::include::cppgc::persistent::BasicPersistent;
 use crate::lib::__algorithm::for_each_segment::{__for_each_segment_2658, __for_each_segment_c9ef};
 use crate::lib::__algorithm::in_out_result::{
     __in_out_result, __in_out_result_08ad, __in_out_result_0abd, __in_out_result_6aa4, __in_out_result_85a9,
-    __in_out_result_8d70, __in_out_result_bb94,
+    __in_out_result_8d70, __in_out_result_bb94, __in_out_result_string_ptr_string_ptr,
 };
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
 use crate::lib::__algorithm::move_::{__Cr___move_T_T_T_111_41e95, __move_impl__ClassicAlgPolicy, __move_impl_call_Lambda};
@@ -28,7 +28,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__utility::pair::{pair, pair_span_const_u8_f2cd};
 use crate::lib::deque::{__deque_iterator_31f5, __deque_iterator_fe89, __segmented_iterator_traits};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::tuple_ValueNode_ptr_i32;
 use crate::src::codegen::compiler::TurbofanCompilationJob;
 use crate::src::copies::lib::__algorithm::copy_move_common::{
@@ -152,16 +152,14 @@ impl __move_impl__ClassicAlgPolicy {
     #[inline]
     pub unsafe fn call_179f(
         self,
-        mut __first: *mut shared_ptr<StackFrame, *mut StackFrame>,
-        __last: *mut shared_ptr<StackFrame, *mut StackFrame>,
-        mut __result: *mut shared_ptr<StackFrame, *mut StackFrame>,
+        mut __first: *mut shared_ptr<StackFrame>,
+        __last: *mut shared_ptr<StackFrame>,
+        mut __result: *mut shared_ptr<StackFrame>,
     ) -> __in_out_result_bb94 {
         while __first != __last {
-            shared_ptr::<StackFrame, *mut StackFrame>::__Cr_op_assign_T_9eac1(
+            <shared_ptr<StackFrame>>::__Cr_op_assign_T_9eac1(
                 __result,
-                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<shared_ptr<StackFrame, *mut StackFrame>>(
-                    __first,
-                ),
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<shared_ptr<StackFrame>>(__first),
             );
             __first = __first.add(1);
             __result = __result.add(1);
@@ -632,19 +630,19 @@ pub unsafe fn __move_922e(
 
 #[inline]
 pub unsafe fn __move_1783(
-    __first: *mut shared_ptr<StackFrame, *mut StackFrame>,
-    __last: *mut shared_ptr<StackFrame, *mut StackFrame>,
-    __result: *mut shared_ptr<StackFrame, *mut StackFrame>,
+    __first: *mut shared_ptr<StackFrame>,
+    __last: *mut shared_ptr<StackFrame>,
+    __result: *mut shared_ptr<StackFrame>,
 ) -> __in_out_result_bb94 {
     __copy_move_unwrap_iters_c2f4(__first, __last, __result)
 }
 
 #[inline]
 pub unsafe fn __move_f5f5(
-    __first: *mut string,
-    __last: *mut string,
-    __result: *mut string,
-) -> __in_out_result<*mut string, *mut string> {
+    __first: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
+    __result: *mut basic_string<i8>,
+) -> __in_out_result_string_ptr_string_ptr {
     __copy_move_unwrap_iters_8dc6(__first, __last, __result)
 }
 
@@ -812,19 +810,19 @@ pub unsafe fn move__3fea(
 
 #[inline]
 pub unsafe fn move__ab07(
-    __first: *mut shared_ptr<StackFrame, *mut StackFrame>,
-    __last: *mut shared_ptr<StackFrame, *mut StackFrame>,
-    __result: *mut shared_ptr<StackFrame, *mut StackFrame>,
-) -> *mut shared_ptr<StackFrame, *mut StackFrame> {
+    __first: *mut shared_ptr<StackFrame>,
+    __last: *mut shared_ptr<StackFrame>,
+    __result: *mut shared_ptr<StackFrame>,
+) -> *mut shared_ptr<StackFrame> {
     __move_1783(__first, __last, __result).__out_
 }
 
 #[inline]
 pub unsafe fn move__string_ptr_string_ptr(
-    __first: *mut string,
-    __last: *mut string,
-    __result: *mut string,
-) -> *mut string {
+    __first: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
+    __result: *mut basic_string<i8>,
+) -> *mut basic_string<i8> {
     __move_f5f5(__first, __last, __result).__out_
 }
 

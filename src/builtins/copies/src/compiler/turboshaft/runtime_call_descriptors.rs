@@ -36,7 +36,7 @@ impl runtime_Descriptor<runtime_BigIntUnaryOp> {
             runtime_BigIntUnaryOp::kFunction,
             actual_argument_count as i32,
             runtime_BigIntUnaryOp::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(if runtime_BigIntUnaryOp::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if runtime_BigIntUnaryOp::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -74,7 +74,7 @@ impl runtime_Descriptor<runtime_ReThrow> {
             runtime_ReThrow::kFunction,
             actual_argument_count as i32,
             runtime_ReThrow::kProperties,
-            Flags::<u32, u32>::base_new_T_a7beb(if runtime_ReThrow::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if runtime_ReThrow::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags

@@ -11,7 +11,8 @@ use crate::lib::__vector::vector::vector_JsType;
 use crate::lib::ios::{dec, hex};
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
 };
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::memory::{
@@ -48,6 +49,7 @@ impl WasmValue {
     pub unsafe fn ctor_Float32(this: *mut Self, v: Float32) {
         (*this).type_ = kWasmF32.to_CanonicalValueType();
         (*this).bit_pattern_ = [0; 16];
+        const { assert!(size_of::<Float32>() <= size_of::<[u8; 16]>(), "size too big for WasmValue") };
         base_WriteUnalignedValue_usize_T_53_78337::<Float32>(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
     }
 
@@ -55,6 +57,7 @@ impl WasmValue {
     pub unsafe fn ctor_Float64(this: *mut Self, v: Float64) {
         (*this).type_ = kWasmF64.to_CanonicalValueType();
         (*this).bit_pattern_ = [0; 16];
+        const { assert!(size_of::<Float64>() <= size_of::<[u8; 16]>(), "size too big for WasmValue") };
         base_WriteUnalignedValue_usize_T_53_78337::<Float64>(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
     }
 
@@ -62,6 +65,7 @@ impl WasmValue {
     pub unsafe fn ctor_Simd128(this: *mut Self, v: Simd128) {
         (*this).type_ = kWasmS128.to_CanonicalValueType();
         (*this).bit_pattern_ = [0; 16];
+        const { assert!(size_of::<Simd128>() <= size_of::<[u8; 16]>(), "size too big for WasmValue") };
         base_WriteUnalignedValue_usize_T_53_78337::<Simd128>(&raw mut (*this).bit_pattern_ as *mut u8 as usize, v);
     }
 
@@ -265,6 +269,8 @@ impl WasmValue {
 
     #[inline]
     pub unsafe fn CopyTo(this: *const Self, to: *mut u8) {
+        const { assert!(size_of::<f32>() == size_of::<Float32>()) };
+        const { assert!(size_of::<f64>() == size_of::<Float64>()) };
         rt::memcpy(
             to as *mut rt::c_void,
             &raw const (*this).bit_pattern_ as *const rt::c_void,
@@ -301,7 +307,7 @@ impl WasmValue {
     }
 
     #[inline]
-    pub unsafe fn to_string(ret: *mut string, this: *const Self) {
+    pub unsafe fn to_string(ret: *mut basic_string<i8>, this: *const Self) {
         match (*this).type_.base.kind() {
             kI8 => {
                 to_string_i32(ret, Self::to_i8(this) as i32);
@@ -364,8 +370,8 @@ impl WasmValue {
             }
             kRefNull | kRef => {
                 {
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"DirectHandle [".as_ptr(), {
                         to_string_usize(t_2.p(), Self::to_ref(this).address());
                         t_2.live()

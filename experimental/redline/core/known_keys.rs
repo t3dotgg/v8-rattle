@@ -20,7 +20,7 @@ use crate::lib::__vector::vector::{
     __Cr_vector_Expression_ptr_1a37f, __Cr_vector_Identifier_ptr_0287e, __Cr_vector_Node_ptr_bfb49,
     __Cr_vector_Statement_ptr_35b77, vector_KnownKey,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::third_party::libc__::src::src::string::to_string_isize;
 
@@ -190,7 +190,7 @@ pub unsafe fn KeyName(
     }
     let text = Node::As_const::<StringLiteral, { StringLiteral::kKind }>(key as *const Node);
     if !text.is_null() {
-        return Tree::Intern(tree, string::to_string_view(&raw const (*text).value));
+        return Tree::Intern(tree, <basic_string<i8>>::to_string_view(&raw const (*text).value));
     }
     let number = Node::As_const::<NumericLiteral, { NumericLiteral::kKind }>(key as *const Node);
     if !number.is_null() {
@@ -199,9 +199,9 @@ pub unsafe fn KeyName(
         // agree on without a number-to-string conversion.
         if value >= 0.0 && value < 1e15 && value == rt::math::floor(value) {
             return {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 to_string_isize(t_1.p(), rt::f64_to_isize(value));
-                Tree::Intern(tree, string::to_string_view(t_1.live()))
+                Tree::Intern(tree, <basic_string<i8>>::to_string_view(t_1.live()))
             };
         }
     }

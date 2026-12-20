@@ -16,7 +16,7 @@ use crate::lib::__math::traits::{isnan, isnan_f64};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::{fgets, fread};
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
@@ -367,12 +367,12 @@ pub unsafe fn ReadCharsFromFile(ret: *mut vector_i8, filename: *const i8, exists
     core::mem::forget(_result);
 }
 
-pub unsafe fn VectorToString(ret: *mut string, chars: *const vector_i8) {
+pub unsafe fn VectorToString(ret: *mut basic_string<i8>, chars: *const vector_i8) {
     if vector_i8::empty(chars) {
-        string::ctor(ret);
+        <basic_string<i8>>::ctor(ret);
         return;
     }
-    string::ctor___wrap_iter_const_i8_ptr_0(
+    <basic_string<i8>>::ctor___wrap_iter_const_i8_ptr_0(
         ret,
         vector_i8::begin_const(chars),
         vector_i8::end_const(chars),
@@ -393,14 +393,14 @@ pub unsafe fn WriteCharsToFile(mut str_: *const i8, size: i32, f: *mut _IO_FILE)
     total
 }
 
-pub unsafe fn ReadFile(ret: *mut string, filename: *const i8, exists: *mut bool, verbose: bool) {
+pub unsafe fn ReadFile(ret: *mut basic_string<i8>, filename: *const i8, exists: *mut bool, verbose: bool) {
     rt::local!(result, vector_i8);
     ReadCharsFromFile(result, filename, exists, verbose);
     let _result = rt::guard(result);
     VectorToString(ret, result);
 }
 
-pub unsafe fn ReadFile__IO_FILE_ptr(ret: *mut string, file: *mut _IO_FILE, exists: *mut bool, verbose: bool) {
+pub unsafe fn ReadFile__IO_FILE_ptr(ret: *mut basic_string<i8>, file: *mut _IO_FILE, exists: *mut bool, verbose: bool) {
     rt::local!(result, vector_i8);
     ReadCharsFromFile__IO_FILE_ptr(result, file, exists, verbose, rt::EMPTY.as_ptr());
     let _result = rt::guard(result);
@@ -644,12 +644,12 @@ pub unsafe fn ComputeAddressHash(address: usize) -> u32 { SmiHash32((address & 0
 /// A pointer that can only be set once and doesn't allow NULL values.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SetOncePointer<T, U> {
+pub struct SetOncePointer<T, U = *const T> {
     pub pointer_: U,
     pub _of: std::marker::PhantomData<T>,
 }
 
-impl SetOncePointer<Operator, *const Operator> {
+impl SetOncePointer<Operator> {
     #[inline]
     pub unsafe fn internal_new_1aefd() -> Self {
         Self { pointer_: std::ptr::null::<Operator>(), _of: std::marker::PhantomData }

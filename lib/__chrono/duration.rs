@@ -28,13 +28,10 @@ impl<const N: isize> chrono___duration_cast_0629f<duration<i64, ratio<1, N>>, du
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct chrono___duration_cast_637e9<_FromDuration, _ToDuration, _Period> {
+pub struct chrono___duration_cast_637e9<_FromDuration, _ToDuration, _Period = ratio<1, 1000000000>> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(_FromDuration, _ToDuration, _Period)>,
 }
-
-pub type __duration_cast_nanoseconds_a620 =
-    chrono___duration_cast_637e9<nanoseconds, duration_f64, ratio<1, 1000000000>>;
 
 pub type __duration_cast_nanoseconds_1cde = chrono___duration_cast_637e9<nanoseconds, milliseconds, ratio<1, 1000000>>;
 
@@ -57,28 +54,26 @@ pub struct chrono___duration_cast_b61ef<_FromDuration, _ToDuration, _Period> {
 }
 
 pub type __duration_cast_duration_rtf80_1ec1 =
-    chrono___duration_cast_b61ef<duration_rtf80, duration_rtf80_micro, ratio<1000000, 1>>;
+    chrono___duration_cast_b61ef<duration_rtf80, duration_rtf80_micro, ratio<1000000>>;
 
 pub type __duration_cast_duration_rtf80_9368 =
-    chrono___duration_cast_b61ef<duration_rtf80, duration_rtf80_milli, ratio<1000, 1>>;
+    chrono___duration_cast_b61ef<duration_rtf80, duration_rtf80_milli, ratio<1000>>;
 
-pub type __duration_cast_microseconds_f91a = chrono___duration_cast_b61ef<microseconds, nanoseconds, ratio<1000, 1>>;
+pub type __duration_cast_microseconds_f91a = chrono___duration_cast_b61ef<microseconds, nanoseconds, ratio<1000>>;
 
-pub type __duration_cast_milliseconds_162f = chrono___duration_cast_b61ef<milliseconds, nanoseconds, ratio<1000000, 1>>;
+pub type __duration_cast_milliseconds_162f = chrono___duration_cast_b61ef<milliseconds, nanoseconds, ratio<1000000>>;
 
 pub type __duration_cast_seconds_nanoseconds_giga_0_1 =
-    chrono___duration_cast_b61ef<seconds, nanoseconds, ratio<1000000000, 1>>;
+    chrono___duration_cast_b61ef<seconds, nanoseconds, ratio<1000000000>>;
 
-impl<const N: isize> chrono___duration_cast_b61ef<duration_rtf80, duration<rt::f80, ratio<1, N>>, ratio<N, 1>> {
+impl<const N: isize> chrono___duration_cast_b61ef<duration_rtf80, duration<rt::f80, ratio<1, N>>, ratio<N>> {
     #[inline]
     pub unsafe fn call_duration_rtf80_ref<const M: i64>(self, __fd: duration_rtf80) -> duration<rt::f80, ratio<1, N>> {
         duration::<rt::f80, ratio<1, N>>::new_rtf80_ref(&rt::f80_mul(__fd.count(), rt::f80_from_i64(M)))
     }
 }
 
-impl<const N: isize, const M: isize>
-    chrono___duration_cast_b61ef<duration<i64, ratio<1, N>>, nanoseconds, ratio<M, 1>>
-{
+impl<const N: isize, const M: isize> chrono___duration_cast_b61ef<duration<i64, ratio<1, N>>, nanoseconds, ratio<M>> {
     #[inline]
     pub unsafe fn call<const K: i64>(self, __fd: duration<i64, ratio<1, N>>) -> nanoseconds {
         nanoseconds::new(__fd.count().wrapping_mul(K))
@@ -89,7 +84,7 @@ impl<const N: isize, const M: isize>
 pub unsafe fn duration_cast_duration_rtf80_ref<const N: isize, const M: i64>(
     __fd: duration_rtf80,
 ) -> duration<rt::f80, ratio<1, N>> {
-    rt::zeroed::<chrono___duration_cast_b61ef<duration_rtf80, duration<rt::f80, ratio<1, N>>, ratio<N, 1>>>()
+    rt::zeroed::<chrono___duration_cast_b61ef<duration_rtf80, duration<rt::f80, ratio<1, N>>, ratio<N>>>()
         .call_duration_rtf80_ref::<M>(__fd)
 }
 
@@ -104,7 +99,7 @@ pub unsafe fn chrono_duration_cast_T_109_18de3<const N: isize>(
 pub unsafe fn chrono_duration_cast_T_109_ca4b7<const N: isize, const M: isize, const K: i64>(
     __fd: duration<i64, ratio<1, N>>,
 ) -> nanoseconds {
-    rt::zeroed::<chrono___duration_cast_b61ef<duration<i64, ratio<1, N>>, nanoseconds, ratio<M, 1>>>().call::<K>(__fd)
+    rt::zeroed::<chrono___duration_cast_b61ef<duration<i64, ratio<1, N>>, nanoseconds, ratio<M>>>().call::<K>(__fd)
 }
 
 #[inline]
@@ -139,13 +134,13 @@ pub struct duration<_Rep, _Period> {
 
 pub type duration_i128_nano = duration<i128, ratio<1, 1000000000>>;
 
-pub type duration_f64 = duration<f64, ratio<1, 1>>;
+pub type duration_f64 = duration<f64, ratio<1>>;
 
 pub type duration_rtf80_micro = duration<rt::f80, ratio<1, 1000000>>;
 
 pub type duration_rtf80_milli = duration<rt::f80, ratio<1, 1000>>;
 
-pub type duration_rtf80 = duration<rt::f80, ratio<1, 1>>;
+pub type duration_rtf80 = duration<rt::f80, ratio<1>>;
 
 pub type nanoseconds = duration<i64, ratio<1, 1000000000>>;
 
@@ -153,7 +148,7 @@ pub type microseconds = duration<i64, ratio<1, 1000000>>;
 
 pub type milliseconds = duration<i64, ratio<1, 1000>>;
 
-pub type seconds = duration<i64, ratio<1, 1>>;
+pub type seconds = duration<i64, ratio<1>>;
 
 impl<_Rep: Copy, const N: isize> duration<_Rep, ratio<1, N>> {
     #[inline]

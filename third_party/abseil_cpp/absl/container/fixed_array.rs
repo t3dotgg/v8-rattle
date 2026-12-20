@@ -62,25 +62,21 @@ pub const kFixedArrayUseDefault: usize = usize::MAX;
 /// `std::vector`.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FixedArray<T, const N: usize, U> {
+pub struct FixedArray<T, const N: usize = 128, U = FixedArray_NonEmptyInlinedStorage<T, N>> {
     pub storage_: FixedArray_Storage<T, N, U>,
 }
 
-pub type FixedArray_i32_128 = FixedArray<i32, 128, FixedArray_NonEmptyInlinedStorage<i32, 128>>;
-
-impl rt::Destroy for FixedArray_i32_128 {
+impl rt::Destroy for FixedArray<i32> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FixedArray_i32_128) {
-        FixedArray_i32_128::dtor::<{ FixedArray_i32_128::absl_inline_elements_251f3 }>(this)
+    unsafe fn destroy(this: *mut FixedArray<i32>) {
+        <FixedArray<i32>>::dtor::<{ <FixedArray<i32>>::absl_inline_elements_251f3 }>(this)
     }
 }
 
-pub type FixedArray_InstCond_64 = FixedArray<InstCond, 64, FixedArray_NonEmptyInlinedStorage<InstCond, 64>>;
-
-impl rt::Destroy for FixedArray_InstCond_64 {
+impl rt::Destroy for FixedArray<InstCond, 64> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut FixedArray_InstCond_64) {
-        FixedArray_InstCond_64::dtor::<{ FixedArray_InstCond_64::absl_inline_elements_059b1 }>(this)
+    unsafe fn destroy(this: *mut FixedArray<InstCond, 64>) {
+        <FixedArray<InstCond, 64>>::dtor::<{ <FixedArray<InstCond, 64>>::absl_inline_elements_059b1 }>(this)
     }
 }
 
@@ -116,24 +112,24 @@ impl<T: Copy, const N: usize, U: Copy> FixedArray<T, N, U> {
     pub unsafe fn data(this: *mut Self) -> *mut T { FixedArray_Storage::<T, N, U>::begin(&raw const (*this).storage_) }
 }
 
-impl FixedArray_i32_128 {
+impl FixedArray<i32> {
     pub const absl_inline_elements_251f3: usize =
         if 128 == kFixedArrayUseDefault { kInlineBytesDefault / size_of::<i32>() } else { 128 };
 
     /// Creates an array initialized with `n` copies of `val`.
     #[inline]
     pub unsafe fn ctor_i32_ref(this: *mut Self, n: usize, val: *const i32, a: allocator<i32>) {
-        FixedArray_i32_128_Storage::ctor::<{ Self::absl_inline_elements_251f3 }>(&raw mut (*this).storage_, n, a);
+        <FixedArray_Storage<i32>>::ctor::<{ Self::absl_inline_elements_251f3 }>(&raw mut (*this).storage_, n, a);
         ConstructRange_allocator_i32_i32_ptr_i32(
-            FixedArray_i32_128_Storage::alloc_(&raw mut (*this).storage_),
-            FixedArray_i32_128_Storage::begin(&raw const (*this).storage_),
-            FixedArray_i32_128_Storage::end(&raw const (*this).storage_),
+            <FixedArray_Storage<i32>>::alloc_(&raw mut (*this).storage_),
+            <FixedArray_Storage<i32>>::begin(&raw const (*this).storage_),
+            <FixedArray_Storage<i32>>::end(&raw const (*this).storage_),
             val,
         );
     }
 }
 
-impl FixedArray_InstCond_64 {
+impl FixedArray<InstCond, 64> {
     pub const absl_inline_elements_059b1: usize =
         if 64 == kFixedArrayUseDefault { kInlineBytesDefault / size_of::<InstCond>() } else { 64 };
 
@@ -141,12 +137,16 @@ impl FixedArray_InstCond_64 {
     /// Note that trivially constructible elements will be uninitialized.
     #[inline]
     pub unsafe fn ctor(this: *mut Self, n: usize, a: allocator<InstCond>) {
-        FixedArray_InstCond_64_Storage::ctor::<{ Self::absl_inline_elements_059b1 }>(&raw mut (*this).storage_, n, a);
+        <FixedArray_Storage<InstCond, 64>>::ctor::<{ Self::absl_inline_elements_059b1 }>(
+            &raw mut (*this).storage_,
+            n,
+            a,
+        );
         if Self::DefaultConstructorIsNonTrivial::<false>() {
             ConstructRange_allocator_InstCond_InstCond_ptr(
-                FixedArray_InstCond_64_Storage::alloc_(&raw mut (*this).storage_),
-                FixedArray_InstCond_64_Storage::begin(&raw const (*this).storage_),
-                FixedArray_InstCond_64_Storage::end(&raw const (*this).storage_),
+                <FixedArray_Storage<InstCond, 64>>::alloc_(&raw mut (*this).storage_),
+                <FixedArray_Storage<InstCond, 64>>::begin(&raw const (*this).storage_),
+                <FixedArray_Storage<InstCond, 64>>::end(&raw const (*this).storage_),
             );
         }
     }
@@ -174,7 +174,7 @@ impl FixedArray_string_view_17 {
 
 #[repr(C, align(4))]
 #[derive(Clone, Copy)]
-pub struct FixedArray_NonEmptyInlinedStorage<T, const N: usize> {
+pub struct FixedArray_NonEmptyInlinedStorage<T, const N: usize = 128> {
     pub buff_: [u8; 512],
     pub _of: std::marker::PhantomData<T>,
 }
@@ -207,22 +207,17 @@ impl FixedArray_string_view_17_NonEmptyInlinedStorage {
 ///
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FixedArray_Storage<T, const N: usize, U> {
+pub struct FixedArray_Storage<T, const N: usize = 128, U = FixedArray_NonEmptyInlinedStorage<T, N>> {
     pub base: U,
     /// `CompressedTuple` takes advantage of EBCO for stateless `allocator_type`s
     pub size_alloc_: CompressedTuple<usize, allocator<T>, usize, 0>,
     pub data_: *mut T,
 }
 
-pub type FixedArray_i32_128_Storage = FixedArray_Storage<i32, 128, FixedArray_NonEmptyInlinedStorage<i32, 128>>;
-
-pub type FixedArray_InstCond_64_Storage =
-    FixedArray_Storage<InstCond, 64, FixedArray_NonEmptyInlinedStorage<InstCond, 64>>;
-
 pub type FixedArray_string_view_17_Storage =
     FixedArray_Storage<basic_string_view<i8, char_traits_i8>, 17, FixedArray_string_view_17_NonEmptyInlinedStorage>;
 
-impl<T: Copy, const N: usize> FixedArray_Storage<T, N, FixedArray_NonEmptyInlinedStorage<T, N>> {
+impl<T: Copy, const N: usize> FixedArray_Storage<T, N> {
     #[inline]
     pub unsafe fn ctor<const M: usize>(this: *mut Self, n: usize, a: allocator<T>) {
         (*this).size_alloc_ = CompressedTuple::<usize, allocator<T>, usize, 0>::new_usize_ref(n, a);

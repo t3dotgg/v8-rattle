@@ -78,7 +78,7 @@ use crate::src::maglev::maglev_graph_builder::{
     MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14135, MaglevGraphBuilder_TryBuildNamedAccess_Lambda,
     MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6385,
     MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6389,
-    MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6390, Subgraph_MaglevGraphBuilder,
+    MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6390,
 };
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_graph_optimizer::{MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer};
@@ -86,10 +86,11 @@ use crate::src::maglev::maglev_graph_optimizer::{MaglevGraphOptimizer, Subgraph_
 use crate::src::maglev::maglev_ir::Node;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_reducer::{
-    BranchResult, MaglevReducer_BuildFloat64Sign_Lambda_4546, MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4553,
-    MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4556, MaglevReducer_BuildInt32Sign_Lambda_4527,
-    MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4534, MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4535,
-    MaglevReducer_MaglevGraphBuilder_BranchBuilder, MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383,
+    BranchResult, MaglevReducer_BranchBuilder, MaglevReducer_BuildFloat64Sign_Lambda_4546,
+    MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4553, MaglevReducer_BuildFloat64Sign_Lambda_call_Lambda_4556,
+    MaglevReducer_BuildInt32Sign_Lambda_4527, MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4534,
+    MaglevReducer_BuildInt32Sign_Lambda_call_Lambda_4535,
+    MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1383,
     MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1379,
     MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6768,
     MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6825,
@@ -104,7 +105,7 @@ use crate::src::maglev::maglev_reducer::{
 #[cfg(feature = "v8")]
 use crate::src::objects::objects::Object_Hasher;
 #[cfg(feature = "v8")]
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::HashEq_Hash;
 
@@ -288,10 +289,7 @@ pub unsafe fn functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_strin
 
 #[cfg(feature = "v8")]
 pub unsafe fn functional_internal_InvokeObject_VoidPtr_usize_73_06c21<T: Copy>(ptr: VoidPtr, args: usize) -> usize {
-    __Cr_invoke_T_usize_ref_28_b080b::<T>(
-        ptr.obj as *mut HashKey<HashEq_Hash<*const T>, *const T, true, 0, *const T>,
-        args,
-    )
+    __Cr_invoke_T_usize_ref_28_b080b::<T>(ptr.obj as *mut HashKey<HashEq_Hash<*const T>, *const T, true, 0>, args)
 }
 
 #[cfg(feature = "v8")]
@@ -299,7 +297,7 @@ pub unsafe fn functional_internal_InvokeObject_VoidPtr_usize_73_7a53b<T: Copy, U
     ptr: VoidPtr,
     args: usize,
 ) -> usize {
-    __Cr_invoke_T_usize_ref_28_cd7f5::<T, U>(ptr.obj as *mut HashKey<HashEq_Hash<T>, *mut U, true, 0, *mut U>, args)
+    __Cr_invoke_T_usize_ref_28_cd7f5::<T, U>(ptr.obj as *mut HashKey<HashEq_Hash<T>, *mut U, true, 0>, args)
 }
 
 #[cfg(feature = "v8")]
@@ -307,10 +305,7 @@ pub unsafe fn functional_internal_InvokeObject_VoidPtr_usize_73_13d23<T: Copy, U
     ptr: VoidPtr,
     args: usize,
 ) -> usize {
-    __Cr_invoke_T_usize_ref_28_e381d::<T, U>(
-        ptr.obj as *mut HashKey<HashEq_Hash<*mut T>, *mut U, true, 0, *mut U>,
-        args,
-    )
+    __Cr_invoke_T_usize_ref_28_e381d::<T, U>(ptr.obj as *mut HashKey<HashEq_Hash<*mut T>, *mut U, true, 0>, args)
 }
 
 #[cfg(feature = "unittests")]
@@ -330,20 +325,13 @@ pub unsafe fn functional_internal_InvokeObject_VoidPtr_usize_73_44845<T: Copy>(p
 
 #[cfg(feature = "v8")]
 pub unsafe fn functional_internal_InvokeObject_VoidPtr_usize_73_67971<T: Copy>(ptr: VoidPtr, args: usize) -> usize {
-    __Cr_invoke_T_usize_ref_28_88947::<T>(ptr.obj as *mut HashKey<Hash<V<T>>, V<T>, true, 0, V<T>>, args)
+    __Cr_invoke_T_usize_ref_28_88947::<T>(ptr.obj as *mut HashKey<Hash<V<T>>, V<T>, true, 0>, args)
 }
 
 #[cfg(feature = "v8")]
 pub unsafe fn functional_internal_InvokeObject_VoidPtr_usize_73_58561<T: Copy>(ptr: VoidPtr, args: usize) -> usize {
     __Cr_invoke_T_usize_ref_28_a6765::<T>(
-        ptr.obj
-            as *mut HashKey<
-                Object_Hasher,
-                internal_Tagged_c3d49<T, Tagged_HeapObject>,
-                false,
-                8,
-                internal_Tagged_c3d49<T, Tagged_HeapObject>,
-            >,
+        ptr.obj as *mut HashKey<Object_Hasher, internal_Tagged_c3d49<T>, false, 8>,
         args,
     )
 }
@@ -356,7 +344,7 @@ pub unsafe fn functional_internal_InvokeObject_VoidPtr_73_fc717<T: Copy>(ptr: Vo
 #[cfg(feature = "v8")]
 pub unsafe fn functional_internal_InvokeObject_VoidPtr_BranchBuilder_ref_73_416cb<const N: u8>(
     ptr: VoidPtr,
-    args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_28_b899f::<N>(
         ptr.obj as *const MaglevGraphBuilder_BuildVirtualArgumentsObject_Lambda_14129<N>,
@@ -393,7 +381,7 @@ pub unsafe fn functional_internal_InvokeObject_VoidPtr_73_69831<T: Copy>(ptr: Vo
 #[cfg(feature = "v8")]
 pub unsafe fn functional_internal_InvokeObject_VoidPtr_BranchBuilder_ref_73_e6221<T: Copy>(
     ptr: VoidPtr,
-    args: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    args: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     __Cr_invoke_Lambda_ref_BranchBuilder_ref_28_c44ef::<T>(
         ptr.obj as *const MaglevGraphBuilder_TryBuildProxyPropertyAccess_Lambda_6385<*mut T>,
@@ -441,7 +429,6 @@ pub unsafe fn functional_internal_InvokeObject_VoidPtr_73_883f7<T: Copy>(ptr: Vo
             as *const maglev_MaglevReducer_TryWithArrayIterationArgs_Lambda_call_Lambda_1122_81c59<
                 MaglevGraphBuilder,
                 T,
-                Subgraph_MaglevGraphBuilder,
             >,
     )
 }

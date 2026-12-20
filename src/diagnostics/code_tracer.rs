@@ -47,7 +47,7 @@ impl CodeTracer {
         }
         if !(*v8_flags.p()).redirect_code_traces_to.to_i8_ptr().is_null() {
             StrNCpy(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<128>(&raw mut (*this).filename_),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<128>(&raw mut (*this).filename_),
                 (*v8_flags.p()).redirect_code_traces_to.to_i8_ptr(),
                 checked_cast_u32_CheckOnFailure_usize(__Cr_array_b7f31::<i8, 128>::__Cr_size_const_4e757(
                     &raw const (*this).filename_,
@@ -55,13 +55,13 @@ impl CodeTracer {
             );
         } else if isolate_id >= 0 {
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<128>(&raw mut (*this).filename_),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<128>(&raw mut (*this).filename_),
                 c"code-%d-%d.asm".as_ptr(),
                 rt::va!(OS::GetCurrentProcessId(), isolate_id),
             );
         } else {
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<128>(&raw mut (*this).filename_),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<128>(&raw mut (*this).filename_),
                 c"code-%d.asm".as_ptr(),
                 rt::va!(OS::GetCurrentProcessId()),
             );

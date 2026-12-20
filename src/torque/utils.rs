@@ -17,16 +17,16 @@ use crate::lib::__iterator::access::{__Cr_begin_T_23_2e67b, __Cr_end_T_28_45b61}
 use crate::lib::__iterator::back_insert_iterator::back_inserter;
 use crate::lib::__iterator::distance::__Cr_distance_T_T_73_c1179;
 use crate::lib::__iterator::istreambuf_iterator::istreambuf_iterator_i8;
-use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_5f9c1, reverse_iterator};
+use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_5f9c1, reverse_iterator___wrap_iter_string_ptr};
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __wrap_iter};
 use crate::lib::__locale_dir::locale::locale;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_string_0};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_string};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::{__Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_const_Type_ptr_01d5};
 use crate::lib::__utility::exception_guard::__exception_guard_exceptions;
-use crate::lib::__utility::pair::pair;
+use crate::lib::__utility::pair::pair_const_string_const_string;
 use crate::lib::__vector::vector::{
     GenericParameters, __Cr_vector_Block_ptr_27b0a, __Cr_vector_a38e9, vector_DefinitionLocation, vector_TorqueMessage,
     vector__ConstructTransaction, vector___destroy_vector, vector_const_Type_ptr, vector_optional_const_Type_ptr,
@@ -42,9 +42,8 @@ use crate::lib::set::set_const_Type_ptr_TypeLess;
 use crate::lib::sstream::{ostringstream, stringstream};
 use crate::lib::streambuf::streambuf;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, op_eq_i8_char_traits_i8_allocator_i8_string_ref,
-    string,
 };
 use crate::lib::string_view::basic_string_view;
 use crate::lib::unordered_set::{
@@ -53,7 +52,7 @@ use crate::lib::unordered_set::{
 use crate::src::base::bits::CountTrailingZeros_usize_64;
 use crate::src::base::contextual::{ContextualVariable, ContextualVariable_Scope};
 use crate::src::base::hashing::hash;
-use crate::src::base::iterator::{base_Reversed_T_104_3096f, iterator_range_4f5c};
+use crate::src::base::iterator::{base_Reversed_T_104_3096f, iterator_range};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::Use;
 use crate::src::torque::ast::{GenericParameter, Identifier};
@@ -86,15 +85,15 @@ impl ContextualVariable<TorqueMessages, vector_TorqueMessage> {
     }
 }
 
-pub unsafe fn StringLiteralUnquote(ret: *mut string, s: *const string) {
+pub unsafe fn StringLiteralUnquote(ret: *mut basic_string<i8>, s: *const basic_string<i8>) {
     rt::local!(result, stringstream);
     stringstream::ctor(result);
     let _result = rt::guard(result);
     let mut i: usize = 1;
-    while i < string::__Cr_length_const_f9999(s).wrapping_sub(1) {
-        if *string::__Cr_op_index_usize_const_95e27(s, i) == 92 {
+    while i < <basic_string<i8>>::__Cr_length_const_f9999(s).wrapping_sub(1) {
+        if *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(s, i) == 92 {
             i = i.wrapping_add(1);
-            match *string::__Cr_op_index_usize_const_95e27(s, i) as u8 {
+            match *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(s, i) as u8 {
                 b'n' => {
                     op_shl_char_traits_i8((result as *mut u8).add(16) as *mut ostream, b'\n' as i8);
                 }
@@ -107,7 +106,7 @@ pub unsafe fn StringLiteralUnquote(ret: *mut string, s: *const string) {
                 b'\'' | b'"' | b'\\' => {
                     op_shl_char_traits_i8(
                         (result as *mut u8).add(16) as *mut ostream,
-                        *string::__Cr_op_index_usize_const_95e27(s, i),
+                        *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(s, i),
                     );
                 }
                 _ => {
@@ -117,7 +116,7 @@ pub unsafe fn StringLiteralUnquote(ret: *mut string, s: *const string) {
         } else {
             op_shl_char_traits_i8(
                 (result as *mut u8).add(16) as *mut ostream,
-                *string::__Cr_op_index_usize_const_95e27(s, i),
+                *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(s, i),
             );
         }
         i = i.wrapping_add(1);
@@ -125,14 +124,14 @@ pub unsafe fn StringLiteralUnquote(ret: *mut string, s: *const string) {
     stringstream::str__const(ret, result);
 }
 
-pub unsafe fn StringLiteralQuote(ret: *mut string, s: *const string) {
+pub unsafe fn StringLiteralQuote(ret: *mut basic_string<i8>, s: *const basic_string<i8>) {
     rt::local!(result, stringstream);
     stringstream::ctor(result);
     let _result = rt::guard(result);
     op_shl_char_traits_i8((result as *mut u8).add(16) as *mut ostream, b'"' as i8);
     let mut i: usize = 0;
-    while i < string::__Cr_length_const_f9999(s) {
-        match *string::__Cr_op_index_usize_const_95e27(s, i) as u8 {
+    while i < <basic_string<i8>>::__Cr_length_const_f9999(s) {
+        match *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(s, i) as u8 {
             b'\n' => {
                 op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"\\n".as_ptr());
             }
@@ -145,13 +144,13 @@ pub unsafe fn StringLiteralQuote(ret: *mut string, s: *const string) {
             b'"' | b'\\' => {
                 op_shl_char_traits_i8(
                     op_shl_char_traits_i8_i8_ptr((result as *mut u8).add(16) as *mut ostream, c"\\".as_ptr()),
-                    *string::__Cr_op_index_usize_const_95e27(s, i),
+                    *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(s, i),
                 );
             }
             _ => {
                 op_shl_char_traits_i8(
                     (result as *mut u8).add(16) as *mut ostream,
-                    *string::__Cr_op_index_usize_const_95e27(s, i),
+                    *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(s, i),
                 );
             }
         }
@@ -175,13 +174,10 @@ pub unsafe fn HexCharToInt(c: u8) -> i32 {
     (c as i32).wrapping_sub(b'a' as i32).wrapping_add(10)
 }
 
-pub unsafe fn FileUriDecode(
-    ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-    uri: basic_string_view<i8, char_traits_i8>,
-) {
+pub unsafe fn FileUriDecode(ret: *mut optional_string, uri: basic_string_view<i8, char_traits_i8>) {
     // Abort decoding of URIs that don't start with "file://".
     if uri.__Cr_rfind_i8_ptr_usize_const_d608f(kFileUriPrefix.p() as *const i8, usize::MAX) != 0 {
-        *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+        *ret = optional_string::__Cr_new_nullopt_t_77985(nullopt);
         return;
     }
     let path: basic_string_view<i8, char_traits_i8> =
@@ -201,13 +197,13 @@ pub unsafe fn FileUriDecode(
             }
             // If '%' is not followed by at least two hex digits, we abort.
             if __Cr_distance_T_T_73_c1179::<i8>(iter, end) <= 2 {
-                *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+                *ret = optional_string::__Cr_new_nullopt_t_77985(nullopt);
                 return;
             }
             let first = *(*__wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut iter)).op_deref() as u8;
             let second = *(*__wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut iter)).op_deref() as u8;
             if isxdigit(first as i32) == 0 || isxdigit(second as i32) == 0 {
-                *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+                *ret = optional_string::__Cr_new_nullopt_t_77985(nullopt);
                 return;
             }
             // An escaped hex value needs converting.
@@ -217,8 +213,8 @@ pub unsafe fn FileUriDecode(
         __wrap_iter::<*const i8>::__Cr_op_inc_9f5ff(&raw mut iter);
     }
     {
-        rt::temp!(t_1, string);
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(ret, {
+        rt::temp!(t_1, basic_string<i8>);
+        optional_string::__Cr_ctor_string_ref_389_f6363(ret, {
             ostringstream::str__const(t_1.p(), decoded);
             t_1.live()
         });
@@ -226,7 +222,7 @@ pub unsafe fn FileUriDecode(
 }
 
 impl MessageBuilder {
-    pub unsafe fn ctor(this: *mut Self, message: *const string, kind: TorqueMessage_Kind) {
+    pub unsafe fn ctor(this: *mut Self, message: *const basic_string<i8>, kind: TorqueMessage_Kind) {
         TorqueMessage::ctor(&raw mut (*this).message_);
 
         (*this).extra_messages_ = vector_TorqueMessage::new();
@@ -242,7 +238,7 @@ impl MessageBuilder {
             rt::temp!(t_1, TorqueMessage);
             TorqueMessage::torque_op_assign_TorqueMessage_ref_f0bb5(&raw mut (*this).message_, {
                 let v_2 = t_1.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_2).message, message);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_2).message, message);
                 (*v_2).position = position;
                 (*v_2).kind = kind;
                 t_1.live()
@@ -261,7 +257,7 @@ impl MessageBuilder {
                 let _requester = rt::guard(requester);
                 if !SpecializationRequester::IsNone(requester) {
                     {
-                        rt::temp!(t_5, string);
+                        rt::temp!(t_5, basic_string<i8>);
                         rt::temp!(t_3, TorqueMessage);
                         vector_TorqueMessage::__Cr_push_back_TorqueMessage_ref_ff891(
                             &raw mut (*this).extra_messages_,
@@ -328,13 +324,13 @@ pub unsafe fn ContainsUnderscore(s: basic_string_view<i8, char_traits_i8>) -> bo
     s.__Cr_find_i8_ptr_usize_const_b9ed5(c"_".as_ptr(), 0) != usize::MAX
 }
 
-pub unsafe fn ContainsUpperCase(s: *const string) -> bool {
-    if string::__Cr_empty_const_672c8(s) {
+pub unsafe fn ContainsUpperCase(s: *const basic_string<i8>) -> bool {
+    if <basic_string<i8>>::__Cr_empty_const_672c8(s) {
         return false;
     }
     any_of___wrap_iter_const_i8_ptr_Lambda(
-        string::__Cr_begin_const_a7072(s),
-        string::__Cr_end_const_83253(s),
+        <basic_string<i8>>::__Cr_begin_const_a7072(s),
+        <basic_string<i8>>::__Cr_end_const_83253(s),
         ContainsUpperCase_Lambda { _empty: 0 },
     )
 }
@@ -373,7 +369,7 @@ pub static IsKeywordLikeName_keyword_like_constants: rt::Const<[*const i8; 7]> =
 
 /// Untagged/MachineTypes like 'int32', 'intptr' etc. follow a 'all-lowercase'
 /// naming convention and are those exempt from the normal type convention.
-pub unsafe fn IsMachineType(s: *const string) -> bool {
+pub unsafe fn IsMachineType(s: *const basic_string<i8>) -> bool {
     find_const_i8_ptr_ptr_string(
         __Cr_begin_T_23_2e67b::<*const i8, 23>(IsMachineType_machine_types.p()),
         __Cr_end_T_28_45b61::<*const i8, 23>(IsMachineType_machine_types.p()),
@@ -430,8 +426,8 @@ pub unsafe fn IsUpperCamelCase(s: basic_string_view<i8, char_traits_i8>) -> bool
     isupper(*s.op_index(start) as i32) != 0
 }
 
-pub unsafe fn IsSnakeCase(s: *const string) -> bool {
-    if string::__Cr_empty_const_672c8(s) {
+pub unsafe fn IsSnakeCase(s: *const basic_string<i8>) -> bool {
+    if <basic_string<i8>>::__Cr_empty_const_672c8(s) {
         return false;
     }
     !ContainsUpperCase(s)
@@ -447,37 +443,37 @@ pub unsafe fn IsValidNamespaceConstName(s: basic_string_view<i8, char_traits_i8>
     *s.op_index(0) as u8 == b'k' && IsUpperCamelCase(s.__Cr_substr_usize_usize_const_c71a1(1, usize::MAX))
 }
 
-pub unsafe fn IsValidTypeName(s: *const string) -> bool {
-    if string::__Cr_empty_const_672c8(s) {
+pub unsafe fn IsValidTypeName(s: *const basic_string<i8>) -> bool {
+    if <basic_string<i8>>::__Cr_empty_const_672c8(s) {
         return false;
     }
     if IsMachineType(s) {
         return true;
     }
-    IsUpperCamelCase(string::to_string_view(s))
+    IsUpperCamelCase(<basic_string<i8>>::to_string_view(s))
 }
 
-pub unsafe fn CapifyStringWithUnderscores(ret: *mut string, camellified_string: *const string) {
+pub unsafe fn CapifyStringWithUnderscores(ret: *mut basic_string<i8>, camellified_string: *const basic_string<i8>) {
     // Special case: JSAbc yields JS_ABC, not JSABC, for any Abc.
-    let js_position: usize = string::find_i8_ptr_usize_const(camellified_string, c"JS".as_ptr(), 0);
-    string::ctor(ret);
+    let js_position: usize = <basic_string<i8>>::find_i8_ptr_usize_const(camellified_string, c"JS".as_ptr(), 0);
+    <basic_string<i8>>::ctor(ret);
     let _result = rt::guard(ret);
     let mut previousWasLowerOrDigit = false;
     let mut index: usize = 0;
-    while index < string::__Cr_size_const_a6eef(camellified_string) {
+    while index < <basic_string<i8>>::__Cr_size_const_a6eef(camellified_string) {
         'next: {
-            let current = *string::__Cr_op_index_usize_const_95e27(camellified_string, index);
+            let current = *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(camellified_string, index);
             if (previousWasLowerOrDigit && isupper(current as i32) != 0)
                 || (js_position != usize::MAX && index == js_position.wrapping_add(2))
             {
-                string::op_add_assign(ret, b'_' as i8);
+                <basic_string<i8>>::op_add_assign(ret, b'_' as i8);
             }
             if current as u8 == b'.' || current as u8 == b'-' {
-                string::op_add_assign(ret, b'_' as i8);
+                <basic_string<i8>>::op_add_assign(ret, b'_' as i8);
                 previousWasLowerOrDigit = false;
                 break 'next;
             }
-            string::op_add_assign(ret, toupper(current as i32) as i8);
+            <basic_string<i8>>::op_add_assign(ret, toupper(current as i32) as i8);
             previousWasLowerOrDigit = islower(current as i32) != 0 || isdigit(current as i32) != 0;
         }
         index = index.wrapping_add(1);
@@ -485,13 +481,13 @@ pub unsafe fn CapifyStringWithUnderscores(ret: *mut string, camellified_string: 
     core::mem::forget(_result);
 }
 
-pub unsafe fn CamelifyString(ret: *mut string, underscore_string: *const string) {
-    string::ctor(ret);
+pub unsafe fn CamelifyString(ret: *mut basic_string<i8>, underscore_string: *const basic_string<i8>) {
+    <basic_string<i8>>::ctor(ret);
     let _result = rt::guard(ret);
     let mut word_beginning = true;
     for mut current in rt::values(
-        string::__Cr_begin_const_a7072(underscore_string).__i_,
-        string::__Cr_end_const_83253(underscore_string).__i_,
+        <basic_string<i8>>::__Cr_begin_const_a7072(underscore_string).__i_,
+        <basic_string<i8>>::__Cr_end_const_83253(underscore_string).__i_,
     ) {
         if current as u8 == b'_' || current as u8 == b'-' {
             word_beginning = true;
@@ -500,65 +496,71 @@ pub unsafe fn CamelifyString(ret: *mut string, underscore_string: *const string)
         if word_beginning {
             current = toupper(current as i32) as i8;
         }
-        string::op_add_assign(ret, current);
+        <basic_string<i8>>::op_add_assign(ret, current);
         word_beginning = false;
     }
     core::mem::forget(_result);
 }
 
-pub unsafe fn SnakeifyString(ret: *mut string, camel_string: *const string) {
-    string::ctor(ret);
+pub unsafe fn SnakeifyString(ret: *mut basic_string<i8>, camel_string: *const basic_string<i8>) {
+    <basic_string<i8>>::ctor(ret);
     let _result = rt::guard(ret);
     let mut previousWasLower = false;
-    for current in
-        rt::values(string::__Cr_begin_const_a7072(camel_string).__i_, string::__Cr_end_const_83253(camel_string).__i_)
-    {
+    for current in rt::values(
+        <basic_string<i8>>::__Cr_begin_const_a7072(camel_string).__i_,
+        <basic_string<i8>>::__Cr_end_const_83253(camel_string).__i_,
+    ) {
         if previousWasLower && isupper(current as i32) != 0 {
-            string::op_add_assign(ret, b'_' as i8);
+            <basic_string<i8>>::op_add_assign(ret, b'_' as i8);
         }
-        string::op_add_assign(ret, tolower(current as i32) as i8);
+        <basic_string<i8>>::op_add_assign(ret, tolower(current as i32) as i8);
         previousWasLower = islower(current as i32) != 0;
     }
     core::mem::forget(_result);
 }
 
-pub unsafe fn DashifyString(ret: *mut string, underscore_string: *const string) {
-    string::__Cr_ctor_string_ref_366d5(ret, underscore_string);
+pub unsafe fn DashifyString(ret: *mut basic_string<i8>, underscore_string: *const basic_string<i8>) {
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, underscore_string);
     let _result = rt::guard(ret);
-    replace(string::__Cr_begin_97e26(ret), string::end(ret), &(b'_' as i8), &(b'-' as i8));
+    replace(<basic_string<i8>>::__Cr_begin_97e26(ret), <basic_string<i8>>::end(ret), &(b'_' as i8), &(b'-' as i8));
     core::mem::forget(_result);
 }
 
-pub unsafe fn UnderlinifyPath(ret: *mut string, path: *mut string) {
-    replace(string::__Cr_begin_97e26(path), string::end(path), &(b'-' as i8), &(b'_' as i8));
-    replace(string::__Cr_begin_97e26(path), string::end(path), &(b'/' as i8), &(b'_' as i8));
-    replace(string::__Cr_begin_97e26(path), string::end(path), &92, &(b'_' as i8));
-    replace(string::__Cr_begin_97e26(path), string::end(path), &(b'.' as i8), &(b'_' as i8));
-    transform(string::__Cr_begin_97e26(path), string::end(path), string::__Cr_begin_97e26(path), Some(toupper));
-    string::__Cr_ctor_string_ref_c350e(ret, path);
+pub unsafe fn UnderlinifyPath(ret: *mut basic_string<i8>, path: *mut basic_string<i8>) {
+    replace(<basic_string<i8>>::__Cr_begin_97e26(path), <basic_string<i8>>::end(path), &(b'-' as i8), &(b'_' as i8));
+    replace(<basic_string<i8>>::__Cr_begin_97e26(path), <basic_string<i8>>::end(path), &(b'/' as i8), &(b'_' as i8));
+    replace(<basic_string<i8>>::__Cr_begin_97e26(path), <basic_string<i8>>::end(path), &92, &(b'_' as i8));
+    replace(<basic_string<i8>>::__Cr_begin_97e26(path), <basic_string<i8>>::end(path), &(b'.' as i8), &(b'_' as i8));
+    transform(
+        <basic_string<i8>>::__Cr_begin_97e26(path),
+        <basic_string<i8>>::end(path),
+        <basic_string<i8>>::__Cr_begin_97e26(path),
+        Some(toupper),
+    );
+    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, path);
 }
 
-pub unsafe fn StartsWithSingleUnderscore(str_: *const string) -> bool {
-    string::__Cr_length_const_f9999(str_) >= 2
-        && *string::__Cr_op_index_usize_const_95e27(str_, 0) as u8 == b'_'
-        && *string::__Cr_op_index_usize_const_95e27(str_, 1) as u8 != b'_'
+pub unsafe fn StartsWithSingleUnderscore(str_: *const basic_string<i8>) -> bool {
+    <basic_string<i8>>::__Cr_length_const_f9999(str_) >= 2
+        && *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(str_, 0) as u8 == b'_'
+        && *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(str_, 1) as u8 != b'_'
 }
 
-pub unsafe fn ReplaceFileContentsIfDifferent(file_path: *const string, contents: *const string) {
+pub unsafe fn ReplaceFileContentsIfDifferent(file_path: *const basic_string<i8>, contents: *const basic_string<i8>) {
     rt::local!(old_contents_stream, ifstream);
-    ifstream::ctor(old_contents_stream, string::__Cr_c_str_const_e0295(file_path), ios_base::in_);
+    ifstream::ctor(old_contents_stream, <basic_string<i8>>::__Cr_c_str_const_e0295(file_path), ios_base::in_);
     let _old_contents_stream = rt::guard(old_contents_stream);
-    rt::local!(old_contents, string);
-    string::ctor(old_contents);
+    rt::local!(old_contents, basic_string<i8>);
+    <basic_string<i8>>::ctor(old_contents);
     let _old_contents = rt::guard(old_contents);
     let mut file_exists = false;
     if ios::good(rt::virtual_base_const::<ifstream, ios>(old_contents_stream, -3)) {
         file_exists = true;
         let eos: istreambuf_iterator_i8 = istreambuf_iterator_i8::new();
         {
-            rt::temp!(t_1, string);
-            string::__Cr_op_assign_string_ref_7549b(old_contents, {
-                string::ctor_istreambuf_iterator_i8_0(
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(old_contents, {
+                <basic_string<i8>>::ctor_istreambuf_iterator_i8_0(
                     t_1.p(),
                     istreambuf_iterator_i8::new_istream_ref(old_contents_stream as *mut istream),
                     eos,
@@ -573,16 +575,16 @@ pub unsafe fn ReplaceFileContentsIfDifferent(file_path: *const string, contents:
         rt::local!(new_contents_stream, ofstream);
         ofstream::ctor(new_contents_stream);
         let _new_contents_stream = rt::guard(new_contents_stream);
-        ofstream::open(new_contents_stream, string::__Cr_c_str_const_e0295(file_path), ios_base::out);
+        ofstream::open(new_contents_stream, <basic_string<i8>>::__Cr_c_str_const_e0295(file_path), ios_base::out);
         op_shl_i8_char_traits_i8_allocator_i8(new_contents_stream as *mut ostream, contents);
         ofstream::close(new_contents_stream);
     }
 }
 
 impl IfDefScope {
-    pub unsafe fn ctor(this: *mut Self, os: *mut ostream, d: *mut string) {
+    pub unsafe fn ctor(this: *mut Self, os: *mut ostream, d: *mut basic_string<i8>) {
         (*this).os_ = os;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).d_, d);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).d_, d);
 
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
@@ -601,12 +603,12 @@ impl IfDefScope {
             ),
             c"\n".as_ptr(),
         );
-        string::__Cr_dtor_8796b(&raw mut (*this).d_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).d_);
     }
 }
 
 impl NamespaceScope {
-    pub unsafe fn ctor(this: *mut Self, os: *mut ostream, namespaces: initializer_list<string>) {
+    pub unsafe fn ctor(this: *mut Self, os: *mut ostream, namespaces: initializer_list<basic_string<i8>>) {
         (*this).os_ = os;
         vector_string::__Cr_ctor_initializer_list_string_bb016(&raw mut (*this).d_, namespaces);
 
@@ -623,11 +625,12 @@ impl NamespaceScope {
     }
 
     pub unsafe fn dtor(this: *mut Self) {
-        let range_1: iterator_range_4f5c = base_Reversed_T_104_3096f::<string>(&raw mut (*this).d_);
-        let mut begin_1: reverse_iterator<__wrap_iter<*mut string>> = range_1.base_begin_const_9c209();
-        let end_1: reverse_iterator<__wrap_iter<*mut string>> = range_1.base_end_const_3780d();
-        while __Cr_op_ne_T_T_222_5f9c1::<string>(begin_1, end_1) {
-            let ns = begin_1.__Cr_op_deref_const_390b9() as *const string;
+        let range_1: iterator_range<reverse_iterator___wrap_iter_string_ptr> =
+            base_Reversed_T_104_3096f::<basic_string<i8>>(&raw mut (*this).d_);
+        let mut begin_1: reverse_iterator___wrap_iter_string_ptr = range_1.base_begin_const_9c209();
+        let end_1: reverse_iterator___wrap_iter_string_ptr = range_1.base_end_const_3780d();
+        while __Cr_op_ne_T_T_222_5f9c1::<basic_string<i8>>(begin_1, end_1) {
+            let ns = begin_1.__Cr_op_deref_const_390b9() as *const basic_string<i8>;
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr((*this).os_, c"}  // namespace ".as_ptr()),
@@ -635,18 +638,18 @@ impl NamespaceScope {
                 ),
                 c"\n".as_ptr(),
             );
-            reverse_iterator::<__wrap_iter<*mut string>>::__Cr_op_inc_993af(&raw mut begin_1);
+            reverse_iterator___wrap_iter_string_ptr::__Cr_op_inc_993af(&raw mut begin_1);
         }
         vector_string::__Cr_dtor_81355(&raw mut (*this).d_);
     }
 }
 
 impl IncludeGuardScope {
-    pub unsafe fn ctor(this: *mut Self, os: *mut ostream, file_name: *mut string) {
+    pub unsafe fn ctor(this: *mut Self, os: *mut ostream, file_name: *mut basic_string<i8>) {
         (*this).os_ = os;
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 &raw mut (*this).d_,
                 {
@@ -684,7 +687,7 @@ impl IncludeGuardScope {
             ),
             c"\n".as_ptr(),
         );
-        string::__Cr_dtor_8796b(&raw mut (*this).d_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).d_);
     }
 }
 
@@ -732,7 +735,7 @@ pub unsafe fn op_shl_ResidueClass_ref(os: *mut ostream, a: *const ResidueClass) 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TorqueMessage {
-    pub message: string,
+    pub message: basic_string<i8>,
     pub position: __Cr_optional_15d95<SourcePosition>,
     pub kind: TorqueMessage_Kind,
 }
@@ -745,27 +748,27 @@ impl rt::Destroy for TorqueMessage {
 impl TorqueMessage {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        string::ctor(&raw mut (*this).message);
+        <basic_string<i8>>::ctor(&raw mut (*this).message);
         (*this).position = __Cr_optional_15d95::<SourcePosition>::__Cr_new_0c043();
     }
 
     #[inline]
     pub unsafe fn torque_ctor_TorqueMessage_ref_1fdcd(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).message, &raw const (*p1).message);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).message, &raw const (*p1).message);
         (*this).position = (*p1).position;
         (*this).kind = (*p1).kind;
     }
 
     #[inline]
     pub unsafe fn torque_ctor_TorqueMessage_ref_49033(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).message, &raw mut (*p1).message);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).message, &raw mut (*p1).message);
         (*this).position = (*p1).position;
         (*this).kind = (*p1).kind;
     }
 
     #[inline]
     pub unsafe fn torque_op_assign_TorqueMessage_ref_60102(this: *mut Self, p1: *const Self) -> *mut Self {
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).message, &raw const (*p1).message);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).message, &raw const (*p1).message);
         (*this).position = (*p1).position;
         (*this).kind = (*p1).kind;
         this
@@ -773,14 +776,14 @@ impl TorqueMessage {
 
     #[inline]
     pub unsafe fn torque_op_assign_TorqueMessage_ref_f0bb5(this: *mut Self, p1: *mut Self) -> *mut Self {
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).message, &raw mut (*p1).message);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).message, &raw mut (*p1).message);
         (*this).position = (*p1).position;
         (*this).kind = (*p1).kind;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).message); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).message); }
 }
 
 pub type TorqueMessage_Kind = i32;
@@ -795,7 +798,7 @@ pub struct TorqueMessages {
     pub _empty: u8,
 }
 
-pub unsafe fn ToString_i8_array_ref_40<const N: usize>(ret: *mut string, args: *const [i8; N]) {
+pub unsafe fn ToString_i8_array_ref_40<const N: usize>(ret: *mut basic_string<i8>, args: *const [i8; N]) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
@@ -809,11 +812,11 @@ pub unsafe fn ToString_i8_array_ref_40<const N: usize>(ret: *mut string, args: *
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_c9601<const N: usize, const M: usize>(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; N],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; M],
-    args_4: *mut string,
+    args_4: *mut basic_string<i8>,
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
@@ -842,7 +845,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_c9
 }
 
 pub unsafe fn ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40<const N: usize, const M: usize>(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; N],
     args_2: *const Type,
     args_3: *const [i8; M],
@@ -875,11 +878,11 @@ pub unsafe fn ToString_i8_array_ref_Type_ref_i8_array_ref_Type_ref_40<const N: u
 }
 
 pub unsafe fn ToString_i8_array_ref_3ccf(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 10],
     args_2: *mut usize,
     args_3: *const [i8; 19],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; 8],
     args_6: *mut usize,
 ) {
@@ -912,7 +915,7 @@ pub unsafe fn ToString_i8_array_ref_3ccf(
 }
 
 pub unsafe fn ToString_i8_array_ref_Type_ref_40<const N: usize>(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; N],
     args_2: *const Type,
 ) {
@@ -935,9 +938,9 @@ pub unsafe fn ToString_i8_array_ref_Type_ref_40<const N: usize>(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_string_ref_40_9f723<const N: usize>(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; N],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
@@ -958,11 +961,11 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_40_9f723<const N: usize>(
 }
 
 pub unsafe fn ToString_i8_array_ref_3634(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 11],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 2],
-    args_4: *mut string,
+    args_4: *mut basic_string<i8>,
     args_5: *const [i8; 3],
     args_6: *mut usize,
     args_7: *const [i8; 12],
@@ -1024,7 +1027,7 @@ pub unsafe fn ToString_i8_array_ref_3634(
 }
 
 pub unsafe fn ToString_i8_array_ref_9d65(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 11],
     args_2: *mut isize,
     args_3: *const [i8; 17],
@@ -1064,9 +1067,9 @@ pub unsafe fn ToString_i8_array_ref_9d65(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_40_66651<const N: usize, const M: usize>(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; N],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; M],
 ) {
     rt::local!(stream, stringstream);
@@ -1092,9 +1095,9 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_40_66651<cons
 }
 
 pub unsafe fn ToString_i8_array_ref_e45a(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 12],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *mut *const i8,
 ) {
     rt::local!(stream, stringstream);
@@ -1117,11 +1120,11 @@ pub unsafe fn ToString_i8_array_ref_e45a(
 }
 
 pub unsafe fn ToString_i8_array_ref_i8_ptr_ref_i8_array_ref_string_ref<const N: usize, const M: usize>(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; N],
     args_2: *mut *const i8,
     args_3: *const [i8; M],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
@@ -1147,7 +1150,7 @@ pub unsafe fn ToString_i8_array_ref_i8_ptr_ref_i8_array_ref_string_ref<const N: 
 }
 
 pub unsafe fn ToString_i8_array_ref_i8_ptr_ref_i8_array_ref_QualifiedN<const N: usize, const M: usize>(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; N],
     args_2: *mut *const i8,
     args_3: *const [i8; M],
@@ -1174,9 +1177,9 @@ pub unsafe fn ToString_i8_array_ref_i8_ptr_ref_i8_array_ref_QualifiedN<const N: 
 }
 
 pub unsafe fn ToString_i8_array_ref_4c9b(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 13],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 21],
     args_4: *const *const i8,
     args_5: *const [i8; 2],
@@ -1223,9 +1226,9 @@ pub unsafe fn ToString_i8_array_ref_4c9b(
 }
 
 pub unsafe fn ToString_i8_array_ref_868a(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 13],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 40],
     args_4: *const i32,
     args_5: *const [i8; 2],
@@ -1262,11 +1265,11 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_6d
     const M: usize,
     const K: usize,
 >(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; N],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; M],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; K],
 ) {
     rt::local!(stream, stringstream);
@@ -1300,16 +1303,16 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_6d
 }
 
 pub unsafe fn ToString_i8_array_ref_a942(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 14],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 14],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; 48],
-    args_6: *mut string,
+    args_6: *mut basic_string<i8>,
     args_7: *const [i8; 21],
-    args_8: *mut string,
-    args_9: *const string,
+    args_8: *mut basic_string<i8>,
+    args_9: *const basic_string<i8>,
     args_10: *const [i8; 2],
 ) {
     rt::local!(stream, stringstream);
@@ -1363,15 +1366,15 @@ pub unsafe fn ToString_i8_array_ref_a942(
 }
 
 pub unsafe fn ToString_i8_array_ref_4947(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 14],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 14],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; 6],
     args_6: *mut usize,
     args_7: *const [i8; 26],
-    args_8: *const string,
+    args_8: *const basic_string<i8>,
     args_9: *const [i8; 2],
 ) {
     rt::local!(stream, stringstream);
@@ -1418,11 +1421,11 @@ pub unsafe fn ToString_i8_array_ref_4947(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_fba91<const N: usize, const M: usize>(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; N],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; M],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
@@ -1451,9 +1454,9 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_fb
 }
 
 pub unsafe fn ToString_i8_array_ref_0187(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 14],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 3],
     args_4: *mut *const i8,
     args_5: *const [i8; 33],
@@ -1486,7 +1489,7 @@ pub unsafe fn ToString_i8_array_ref_0187(
 }
 
 pub unsafe fn ToString_i8_array_ref_ef73(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 14],
     args_2: *const QualifiedName,
     args_3: *const [i8; 2],
@@ -1511,9 +1514,9 @@ pub unsafe fn ToString_i8_array_ref_ef73(
 }
 
 pub unsafe fn ToString_i8_array_ref_617a(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 15],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; 27],
     args_4: *const Type,
     args_5: *const [i8; 2],
@@ -1549,7 +1552,7 @@ pub unsafe fn ToString_i8_array_ref_617a(
 }
 
 pub unsafe fn ToString_i8_array_ref_Type_ref_i8_array_ref_40<const N: usize, const M: usize>(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; N],
     args_2: *const Type,
     args_3: *const [i8; M],
@@ -1577,13 +1580,13 @@ pub unsafe fn ToString_i8_array_ref_Type_ref_i8_array_ref_40<const N: usize, con
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_227c3<const N: usize>(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; N],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 14],
-    args_4: *mut string,
+    args_4: *mut basic_string<i8>,
     args_5: *const [i8; 27],
-    args_6: *mut string,
+    args_6: *mut basic_string<i8>,
     args_7: *const [i8; 2],
 ) {
     rt::local!(stream, stringstream);
@@ -1625,13 +1628,13 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_22
 }
 
 pub unsafe fn ToString_i8_array_ref_bfb7(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 17],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 15],
-    args_4: *mut string,
+    args_4: *mut basic_string<i8>,
     args_5: *const [i8; 7],
-    args_6: *mut string,
+    args_6: *mut basic_string<i8>,
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
@@ -1672,9 +1675,9 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_usize_ref__6d
     const M: usize,
     const K: usize,
 >(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; N],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; M],
     args_4: *mut usize,
     args_5: *const [i8; K],
@@ -1709,7 +1712,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_usize_ref__6d
 }
 
 pub unsafe fn ToString_i8_array_ref_Identifier_ptr_ref_i8_array_ref_40<const N: usize, const M: usize>(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; N],
     args_2: *mut *mut Identifier,
     args_3: *const [i8; M],
@@ -1734,9 +1737,9 @@ pub unsafe fn ToString_i8_array_ref_Identifier_ptr_ref_i8_array_ref_40<const N: 
 }
 
 pub unsafe fn ToString_i8_array_ref_16e5(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 18],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 8],
     args_4: *const i8,
     args_5: *mut *mut Scope,
@@ -1774,9 +1777,9 @@ pub unsafe fn ToString_i8_array_ref_16e5(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_string_ref_40_cbdc9<const N: usize>(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; N],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
@@ -1797,11 +1800,11 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_40_cbdc9<const N: usize>(
 }
 
 pub unsafe fn ToString_i8_array_ref_e988(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 22],
     args_2: *mut *const i8,
     args_3: *const [i8; 3],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; 43],
 ) {
     rt::local!(stream, stringstream);
@@ -1832,11 +1835,11 @@ pub unsafe fn ToString_i8_array_ref_e988(
 }
 
 pub unsafe fn ToString_i8_array_ref_6a58(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 22],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 15],
-    args_4: *mut string,
+    args_4: *mut basic_string<i8>,
     args_5: *const [i8; 2],
 ) {
     rt::local!(stream, stringstream);
@@ -1874,7 +1877,7 @@ pub unsafe fn ToString_i8_array_ref_usize_ref_i8_array_ref_usize_ref_i<
     const M: usize,
     const K: usize,
 >(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; N],
     args_2: *mut usize,
     args_3: *const [i8; M],
@@ -1906,9 +1909,9 @@ pub unsafe fn ToString_i8_array_ref_usize_ref_i8_array_ref_usize_ref_i<
 }
 
 pub unsafe fn ToString_i8_array_ref_4d8e(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 24],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 58],
     args_4: *mut SourcePosition,
 ) {
@@ -1938,7 +1941,7 @@ pub unsafe fn ToString_i8_array_ref_4d8e(
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn ToString_i8_array_ref_Macro_ref(ret: *mut string, args: *const [i8; 25], args_2: *const Macro) {
+pub unsafe fn ToString_i8_array_ref_Macro_ref(ret: *mut basic_string<i8>, args: *const [i8; 25], args_2: *const Macro) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
@@ -1958,15 +1961,15 @@ pub unsafe fn ToString_i8_array_ref_Macro_ref(ret: *mut string, args: *const [i8
 }
 
 pub unsafe fn ToString_i8_array_ref_167c(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 25],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; 6],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; 11],
-    args_6: *const string,
+    args_6: *const basic_string<i8>,
     args_7: *const [i8; 27],
-    args_8: *mut string,
+    args_8: *mut basic_string<i8>,
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
@@ -2011,13 +2014,13 @@ pub unsafe fn ToString_i8_array_ref_167c(
 }
 
 pub unsafe fn ToString_i8_array_ref_955c(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 26],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 6],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; 27],
-    args_6: *mut string,
+    args_6: *mut basic_string<i8>,
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
@@ -2054,9 +2057,9 @@ pub unsafe fn ToString_i8_array_ref_955c(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_40_d094d<const N: usize, const M: usize>(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; N],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; M],
 ) {
     rt::local!(stream, stringstream);
@@ -2082,9 +2085,9 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_40_d094d<cons
 }
 
 pub unsafe fn ToString_i8_array_ref_2133(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 27],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 14],
     args_4: *const vector_const_Type_ptr,
     args_5: *const [i8; 15],
@@ -2125,11 +2128,11 @@ pub unsafe fn ToString_i8_array_ref_2133(
 }
 
 pub unsafe fn ToString_i8_array_ref_2413(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 32],
     args_2: *mut i32,
     args_3: *const [i8; 5],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
@@ -2155,9 +2158,9 @@ pub unsafe fn ToString_i8_array_ref_2413(
 }
 
 pub unsafe fn ToString_i8_array_ref_4f26(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 36],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 14],
     args_4: *const vector_const_Type_ptr,
     args_5: *const [i8; 2],
@@ -2193,7 +2196,7 @@ pub unsafe fn ToString_i8_array_ref_4f26(
 }
 
 pub unsafe fn ToString_i8_array_ref_b82e(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 36],
     args_2: *const Type,
     args_3: *const [i8; 29],
@@ -2231,7 +2234,7 @@ pub unsafe fn ToString_i8_array_ref_b82e(
 }
 
 pub unsafe fn ToString_i8_array_ref_4a36(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 37],
     args_2: *mut AggregateType,
     args_3: *const [i8; 20],
@@ -2264,7 +2267,7 @@ pub unsafe fn ToString_i8_array_ref_4a36(
 }
 
 pub unsafe fn ToString_i8_array_ref_744f(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 39],
     args_2: *const BuiltinPointerType,
     args_3: *const [i8; 2],
@@ -2292,11 +2295,11 @@ pub unsafe fn ToString_i8_array_ref_744f(
 }
 
 pub unsafe fn ToString_i8_array_ref_aea4(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 42],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; 33],
-    args_4: *mut string,
+    args_4: *mut basic_string<i8>,
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
@@ -2325,11 +2328,11 @@ pub unsafe fn ToString_i8_array_ref_aea4(
 }
 
 pub unsafe fn ToString_i8_array_ref_9709(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 43],
     args_2: *mut *mut Identifier,
     args_3: *const [i8; 18],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
@@ -2355,11 +2358,11 @@ pub unsafe fn ToString_i8_array_ref_9709(
 }
 
 pub unsafe fn ToString_i8_array_ref_e274(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 44],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; 22],
-    args_4: *mut string,
+    args_4: *mut basic_string<i8>,
     args_5: *const [i8; 3],
 ) {
     rt::local!(stream, stringstream);
@@ -2393,7 +2396,7 @@ pub unsafe fn ToString_i8_array_ref_e274(
 }
 
 pub unsafe fn ToString_i8_array_ref_3855(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 45],
     args_2: *const Type,
     args_3: *const [i8; 21],
@@ -2438,7 +2441,7 @@ pub unsafe fn ToString_i8_array_ref_3855(
 }
 
 pub unsafe fn ToString_i8_array_ref_Identifier_ptr_ref(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 46],
     args_2: *mut *mut Identifier,
 ) {
@@ -2458,7 +2461,7 @@ pub unsafe fn ToString_i8_array_ref_Identifier_ptr_ref(
 }
 
 pub unsafe fn ToString_i8_array_ref_AbstractType_ref(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 49],
     args_2: *const AbstractType,
 ) {
@@ -2485,13 +2488,13 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_6e
     const M: usize,
     const K: usize,
 >(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; N],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; M],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; K],
-    args_6: *const string,
+    args_6: *const basic_string<i8>,
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
@@ -2528,7 +2531,7 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_6e
 }
 
 pub unsafe fn ToString_i8_array_ref_173e(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 59],
     args_2: *mut *mut Identifier,
     args_3: *const [i8; 11],
@@ -2563,9 +2566,9 @@ pub unsafe fn ToString_i8_array_ref_173e(
 }
 
 pub unsafe fn ToString_i8_array_ref_64fd(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 64],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 15],
     args_4: *mut ListPrintAdaptor_vector_const_Type_ptr_Lambda,
     args_5: *const [i8; 17],
@@ -2606,7 +2609,7 @@ pub unsafe fn ToString_i8_array_ref_64fd(
 }
 
 pub unsafe fn ToString_i8_array_ref_usize_ref_40<const N: usize>(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; N],
     args_2: *mut usize,
 ) {
@@ -2626,13 +2629,13 @@ pub unsafe fn ToString_i8_array_ref_usize_ref_40<const N: usize>(
 }
 
 pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_usize_ref__c1d1f<const N: usize>(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; N],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; 13],
     args_4: *mut usize,
     args_5: *const [i8; 10],
-    args_6: *mut string,
+    args_6: *mut basic_string<i8>,
     args_7: *const [i8; 11],
 ) {
     rt::local!(stream, stringstream);
@@ -2675,11 +2678,11 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_string_ref_8a
     const M: usize,
     const K: usize,
 >(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; N],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; M],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; K],
 ) {
     rt::local!(stream, stringstream);
@@ -2718,9 +2721,9 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_usize_ref__fe
     const K: usize,
     const L: usize,
 >(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; N],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; M],
     args_4: *mut usize,
     args_5: *const [i8; K],
@@ -2760,15 +2763,15 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_usize_ref__fe
 }
 
 pub unsafe fn ToString_i8_array_ref_3e73(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 7],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 10],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; 6],
     args_6: *mut usize,
     args_7: *const [i8; 10],
-    args_8: *mut string,
+    args_8: *mut basic_string<i8>,
     args_9: *const [i8; 11],
 ) {
     rt::local!(stream, stringstream);
@@ -2815,9 +2818,9 @@ pub unsafe fn ToString_i8_array_ref_3e73(
 }
 
 pub unsafe fn ToString_i8_array_ref_99a9(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 7],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 12],
     args_4: *mut ResidueClass,
     args_5: *const [i8; 9],
@@ -2861,9 +2864,9 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_usize_ref__ec
     const M: usize,
     const K: usize,
 >(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 7],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; N],
     args_4: *mut usize,
     args_5: *const [i8; M],
@@ -2903,15 +2906,15 @@ pub unsafe fn torque_ToString_i8_array_ref_string_ref_i8_array_ref_usize_ref__ec
 }
 
 pub unsafe fn ToString_i8_array_ref_4f93(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 7],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 17],
     args_4: *mut usize,
     args_5: *const [i8; 5],
-    args_6: *mut string,
+    args_6: *mut basic_string<i8>,
     args_7: *const [i8; 19],
-    args_8: *const string,
+    args_8: *const basic_string<i8>,
 ) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
@@ -2953,13 +2956,13 @@ pub unsafe fn ToString_i8_array_ref_4f93(
 }
 
 pub unsafe fn ToString_i8_array_ref_674e(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 7],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 21],
     args_4: *mut *const i8,
     args_5: *const [i8; 9],
-    args_6: *mut string,
+    args_6: *mut basic_string<i8>,
     args_7: *const [i8; 11],
 ) {
     rt::local!(stream, stringstream);
@@ -2998,9 +3001,9 @@ pub unsafe fn ToString_i8_array_ref_674e(
 }
 
 pub unsafe fn ToString_i8_array_ref_27af(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 7],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 22],
     args_4: *mut basic_string_view<i8, char_traits_i8>,
     args_5: *const [i8; 10],
@@ -3040,9 +3043,9 @@ pub unsafe fn ToString_i8_array_ref_27af(
 }
 
 pub unsafe fn ToString_i8_array_ref_cf75(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 7],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 3],
     args_4: *mut *const i8,
     args_5: *const [i8; 10],
@@ -3082,9 +3085,9 @@ pub unsafe fn ToString_i8_array_ref_cf75(
 }
 
 pub unsafe fn ToString_i8_array_ref_ef3e(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 7],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 3],
     args_4: *mut basic_string_view<i8, char_traits_i8>,
     args_5: *const [i8; 38],
@@ -3129,9 +3132,9 @@ pub unsafe fn ToString_i8_array_ref_ef3e(
 }
 
 pub unsafe fn ToString_i8_array_ref_ebae(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 7],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 43],
     args_4: *mut bool,
     args_5: *const [i8; 15],
@@ -3171,9 +3174,9 @@ pub unsafe fn ToString_i8_array_ref_ebae(
 }
 
 pub unsafe fn ToString_i8_array_ref_46bb(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 7],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 57],
     args_4: *mut vector_const_Type_ptr,
     args_5: *const [i8; 2],
@@ -3206,9 +3209,9 @@ pub unsafe fn ToString_i8_array_ref_46bb(
 }
 
 pub unsafe fn ToString_i8_array_ref_c21d(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 7],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 65],
     args_4: *mut usize,
     args_5: *const [i8; 5],
@@ -3257,9 +3260,9 @@ pub unsafe fn ToString_i8_array_ref_c21d(
 }
 
 pub unsafe fn ToString_i8_array_ref_08c1(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 7],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; 6],
     args_4: *mut usize,
     args_5: *const [i8; 33],
@@ -3292,9 +3295,9 @@ pub unsafe fn ToString_i8_array_ref_08c1(
 }
 
 pub unsafe fn ToString_i8_array_ref_9cc4(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 9],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; 60],
     args_4: *const Type,
     args_5: *const [i8; 15],
@@ -3337,7 +3340,7 @@ pub unsafe fn ToString_i8_array_ref_9cc4(
 }
 
 pub unsafe fn ToString_i8_ptr_ref_5502(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *mut *const i8,
     args_2: *const [i8; 37],
     args_3: *mut *const i8,
@@ -3364,12 +3367,12 @@ pub unsafe fn ToString_i8_ptr_ref_5502(
 }
 
 pub unsafe fn ToString_string_ref_0d53(
-    ret: *mut string,
-    args: *const string,
+    ret: *mut basic_string<i8>,
+    args: *const basic_string<i8>,
     args_2: *const [i8; 3],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 20],
-    args_5: *const string,
+    args_5: *const basic_string<i8>,
     args_6: *const [i8; 21],
 ) {
     rt::local!(stream, stringstream);
@@ -3406,7 +3409,7 @@ pub unsafe fn ToString_string_ref_0d53(
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn ToString_usize_ref(ret: *mut string, args: *const usize) {
+pub unsafe fn ToString_usize_ref(ret: *mut basic_string<i8>, args: *const usize) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
@@ -3417,7 +3420,11 @@ pub unsafe fn ToString_usize_ref(ret: *mut string, args: *const usize) {
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn ToString_ClassType_ref_i8_array_ref(ret: *mut string, args: *const ClassType, args_2: *const [i8; 54]) {
+pub unsafe fn ToString_ClassType_ref_i8_array_ref(
+    ret: *mut basic_string<i8>,
+    args: *const ClassType,
+    args_2: *const [i8; 54],
+) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
@@ -3436,7 +3443,7 @@ pub unsafe fn ToString_ClassType_ref_i8_array_ref(ret: *mut string, args: *const
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn ToString_Type_ref_i8_array_ref(ret: *mut string, args: *const Type, args_2: *const [i8; 55]) {
+pub unsafe fn ToString_Type_ref_i8_array_ref(ret: *mut basic_string<i8>, args: *const Type, args_2: *const [i8; 55]) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
@@ -3456,12 +3463,12 @@ pub unsafe fn ToString_Type_ref_i8_array_ref(ret: *mut string, args: *const Type
 }
 
 pub unsafe fn ToString_string_ref_387b(
-    ret: *mut string,
-    args: *mut string,
+    ret: *mut basic_string<i8>,
+    args: *mut basic_string<i8>,
     args_2: *const [i8; 3],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 35],
-    args_5: *const string,
+    args_5: *const basic_string<i8>,
     args_6: *const [i8; 17],
 ) {
     rt::local!(stream, stringstream);
@@ -3499,14 +3506,14 @@ pub unsafe fn ToString_string_ref_387b(
 }
 
 pub unsafe fn ToString_string_ref_1ba5(
-    ret: *mut string,
-    args: *mut string,
+    ret: *mut basic_string<i8>,
+    args: *mut basic_string<i8>,
     args_2: *const [i8; 3],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 35],
-    args_5: *const string,
+    args_5: *const basic_string<i8>,
     args_6: *const [i8; 45],
-    args_7: *const string,
+    args_7: *const basic_string<i8>,
     args_8: *const [i8; 2],
 ) {
     rt::local!(stream, stringstream);
@@ -3551,7 +3558,7 @@ pub unsafe fn ToString_string_ref_1ba5(
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn ToString_string_ref_40(ret: *mut string, args: *mut string) {
+pub unsafe fn ToString_string_ref_40(ret: *mut basic_string<i8>, args: *mut basic_string<i8>) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
@@ -3565,10 +3572,10 @@ pub unsafe fn ToString_string_ref_40(ret: *mut string, args: *mut string) {
 }
 
 pub unsafe fn ToString_string_ref_i8_array_ref_string_ref_i8_array_ref<const N: usize>(
-    ret: *mut string,
-    args: *mut string,
+    ret: *mut basic_string<i8>,
+    args: *mut basic_string<i8>,
     args_2: *const [i8; 2],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; N],
 ) {
     rt::local!(stream, stringstream);
@@ -3597,7 +3604,7 @@ pub unsafe fn ToString_string_ref_i8_array_ref_string_ref_i8_array_ref<const N: 
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn ToString(ret: *mut string, args: *mut usize) {
+pub unsafe fn ToString(ret: *mut basic_string<i8>, args: *mut usize) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
@@ -3608,7 +3615,7 @@ pub unsafe fn ToString(ret: *mut string, args: *mut usize) {
     stringstream::str__const(ret, stream);
 }
 
-pub unsafe fn ToString_SourcePosition_ref(ret: *mut string, args: *mut SourcePosition) {
+pub unsafe fn ToString_SourcePosition_ref(ret: *mut basic_string<i8>, args: *mut SourcePosition) {
     rt::local!(stream, stringstream);
     stringstream::ctor(stream);
     let _stream = rt::guard(stream);
@@ -3668,7 +3675,7 @@ pub unsafe fn Message_Kind_i8_array_ref_75<const N: usize>(
     args: *const [i8; N],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -3684,12 +3691,12 @@ pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_3e8
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; N],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; M],
-    args_5: *mut string,
+    args_5: *mut basic_string<i8>,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -3713,12 +3720,12 @@ pub unsafe fn Message_i8_array_ref_aabc(
     args: *const [i8; 10],
     args_3: *mut usize,
     args_4: *const [i8; 19],
-    args_5: *const string,
+    args_5: *const basic_string<i8>,
     args_6: *const [i8; 8],
     args_7: *mut usize,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -3737,7 +3744,7 @@ pub unsafe fn Message_Kind_i8_array_ref_Type_ref_75<const N: usize>(
     args_3: *const Type,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -3753,10 +3760,10 @@ pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_75_d8699<const N: usiz
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; N],
-    args_3: *mut string,
+    args_3: *mut basic_string<i8>,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -3772,9 +3779,9 @@ pub unsafe fn Message_i8_array_ref_8aa8(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 11],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 2],
-    args_5: *mut string,
+    args_5: *mut basic_string<i8>,
     args_6: *const [i8; 3],
     args_7: *mut usize,
     args_8: *const [i8; 12],
@@ -3786,7 +3793,7 @@ pub unsafe fn Message_i8_array_ref_8aa8(
     args_14: *const [i8; 11],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -3824,7 +3831,7 @@ pub unsafe fn Message_i8_array_ref_158f(
     args_7: *const Type,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -3840,11 +3847,11 @@ pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_75_863e3<
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; N],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; M],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -3860,11 +3867,11 @@ pub unsafe fn Message_i8_array_ref_694e(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 12],
-    args_3: *mut string,
+    args_3: *mut basic_string<i8>,
     args_4: *mut *const i8,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -3882,10 +3889,10 @@ pub unsafe fn Message_Kind_i8_array_ref_i8_ptr_ref_i8_array_ref_strin<const N: u
     args: *const [i8; N],
     args_3: *mut *const i8,
     args_4: *const [i8; M],
-    args_5: *const string,
+    args_5: *const basic_string<i8>,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -3906,7 +3913,7 @@ pub unsafe fn Message_Kind_i8_array_ref_i8_ptr_ref_i8_array_ref_Quali<const N: u
     args_5: *const QualifiedName,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -3922,7 +3929,7 @@ pub unsafe fn Message_i8_array_ref_b726(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 13],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 21],
     args_5: *const *const i8,
     args_6: *const [i8; 2],
@@ -3932,7 +3939,7 @@ pub unsafe fn Message_i8_array_ref_b726(
     args_10: *const [i8; 58],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -3959,13 +3966,13 @@ pub unsafe fn Message_i8_array_ref_6169(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 13],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 40],
     args_5: *const i32,
     args_6: *const [i8; 2],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -3985,13 +3992,13 @@ pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_738
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; N],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; M],
-    args_5: *const string,
+    args_5: *const basic_string<i8>,
     args_6: *const [i8; K],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4014,18 +4021,18 @@ pub unsafe fn Message_i8_array_ref_e3f2(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 14],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 14],
-    args_5: *const string,
+    args_5: *const basic_string<i8>,
     args_6: *const [i8; 48],
-    args_7: *mut string,
+    args_7: *mut basic_string<i8>,
     args_8: *const [i8; 21],
-    args_9: *mut string,
-    args_10: *const string,
+    args_9: *mut basic_string<i8>,
+    args_10: *const basic_string<i8>,
     args_11: *const [i8; 2],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4053,17 +4060,17 @@ pub unsafe fn Message_i8_array_ref_3170(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 14],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 14],
-    args_5: *const string,
+    args_5: *const basic_string<i8>,
     args_6: *const [i8; 6],
     args_7: *mut usize,
     args_8: *const [i8; 26],
-    args_9: *const string,
+    args_9: *const basic_string<i8>,
     args_10: *const [i8; 2],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4090,12 +4097,12 @@ pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_a42
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; N],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; M],
-    args_5: *const string,
+    args_5: *const basic_string<i8>,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4117,13 +4124,13 @@ pub unsafe fn Message_i8_array_ref_a426(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 14],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 3],
     args_5: *mut *const i8,
     args_6: *const [i8; 33],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4143,7 +4150,7 @@ pub unsafe fn Message_i8_array_ref_ab0c(
     args_4: *const [i8; 2],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4164,7 +4171,7 @@ pub unsafe fn Message_Kind_i8_array_ref_Type_ref_i8_array_ref_Type_re<const N: u
     args_5: *const Type,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4186,13 +4193,13 @@ pub unsafe fn Message_i8_array_ref_3948(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 15],
-    args_3: *mut string,
+    args_3: *mut basic_string<i8>,
     args_4: *const [i8; 27],
     args_5: *const Type,
     args_6: *const [i8; 2],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4212,7 +4219,7 @@ pub unsafe fn Message_Kind_i8_array_ref_Type_ref_i8_array_ref_75<const N: usize,
     args_4: *const [i8; M],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4228,15 +4235,15 @@ pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_26e
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; N],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 14],
-    args_5: *mut string,
+    args_5: *mut basic_string<i8>,
     args_6: *const [i8; 27],
-    args_7: *mut string,
+    args_7: *mut basic_string<i8>,
     args_8: *const [i8; 2],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4261,14 +4268,14 @@ pub unsafe fn Message_i8_array_ref_5e79(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 17],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 15],
-    args_5: *mut string,
+    args_5: *mut basic_string<i8>,
     args_6: *const [i8; 7],
-    args_7: *mut string,
+    args_7: *mut basic_string<i8>,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4288,14 +4295,14 @@ pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_usize_734
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; N],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; M],
     args_5: *mut usize,
     args_6: *const [i8; K],
     args_7: *mut usize,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4323,7 +4330,7 @@ pub unsafe fn Message_Kind_i8_array_ref_Identifier_ptr_ref_i8_array_r<const N: u
     args_4: *const [i8; M],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4339,14 +4346,14 @@ pub unsafe fn Message_i8_array_ref_1f9b(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 18],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 8],
     args_5: *const i8,
     args_6: *mut *mut Scope,
     args_7: *const [i8; 2],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4362,10 +4369,10 @@ pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_75_3a0b9<const N: usiz
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; N],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4383,11 +4390,11 @@ pub unsafe fn Message_i8_array_ref_c78c(
     args: *const [i8; 22],
     args_3: *mut *const i8,
     args_4: *const [i8; 3],
-    args_5: *const string,
+    args_5: *const basic_string<i8>,
     args_6: *const [i8; 43],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4403,13 +4410,13 @@ pub unsafe fn Message_i8_array_ref_8fc4(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 22],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 15],
-    args_5: *mut string,
+    args_5: *mut basic_string<i8>,
     args_6: *const [i8; 2],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4435,7 +4442,7 @@ pub unsafe fn Message_Kind_i8_array_ref_usize_ref_i8_array_ref_usize_<
     args_6: *const [i8; K],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4458,12 +4465,12 @@ pub unsafe fn Message_i8_array_ref_e702(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 24],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 58],
     args_5: *mut SourcePosition,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4482,7 +4489,7 @@ pub unsafe fn Message_i8_array_ref_Macro_ref(
     args_3: *const Macro,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4498,16 +4505,16 @@ pub unsafe fn Message_i8_array_ref_06d4(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 25],
-    args_3: *mut string,
+    args_3: *mut basic_string<i8>,
     args_4: *const [i8; 6],
-    args_5: *const string,
+    args_5: *const basic_string<i8>,
     args_6: *const [i8; 11],
-    args_7: *const string,
+    args_7: *const basic_string<i8>,
     args_8: *const [i8; 27],
-    args_9: *mut string,
+    args_9: *mut basic_string<i8>,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4523,14 +4530,14 @@ pub unsafe fn Message_i8_array_ref_f37b(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 26],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 6],
-    args_5: *const string,
+    args_5: *const basic_string<i8>,
     args_6: *const [i8; 27],
-    args_7: *mut string,
+    args_7: *mut basic_string<i8>,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4546,11 +4553,11 @@ pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_75_73497<
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; N],
-    args_3: *mut string,
+    args_3: *mut basic_string<i8>,
     args_4: *const [i8; M],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4566,14 +4573,14 @@ pub unsafe fn Message_i8_array_ref_466c(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 27],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 14],
     args_5: *const vector_const_Type_ptr,
     args_6: *const [i8; 15],
     args_7: *mut SourcePosition,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4591,10 +4598,10 @@ pub unsafe fn Message_i8_array_ref_277f(
     args: *const [i8; 32],
     args_3: *mut i32,
     args_4: *const [i8; 5],
-    args_5: *const string,
+    args_5: *const basic_string<i8>,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4610,13 +4617,13 @@ pub unsafe fn Message_i8_array_ref_9411(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 36],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 14],
     args_5: *const vector_const_Type_ptr,
     args_6: *const [i8; 2],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4638,7 +4645,7 @@ pub unsafe fn Message_i8_array_ref_eb09(
     args_6: *const [i8; 2],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4659,7 +4666,7 @@ pub unsafe fn Message_i8_array_ref_55ed(
     args_5: *const Type,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4679,7 +4686,7 @@ pub unsafe fn Message_i8_array_ref_49b5(
     args_4: *const [i8; 2],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4695,12 +4702,12 @@ pub unsafe fn Message_i8_array_ref_5719(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 42],
-    args_3: *mut string,
+    args_3: *mut basic_string<i8>,
     args_4: *const [i8; 33],
-    args_5: *mut string,
+    args_5: *mut basic_string<i8>,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4718,10 +4725,10 @@ pub unsafe fn Message_i8_array_ref_76c3(
     args: *const [i8; 43],
     args_3: *mut *mut Identifier,
     args_4: *const [i8; 18],
-    args_5: *const string,
+    args_5: *const basic_string<i8>,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4737,13 +4744,13 @@ pub unsafe fn Message_i8_array_ref_911f(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 44],
-    args_3: *mut string,
+    args_3: *mut basic_string<i8>,
     args_4: *const [i8; 22],
-    args_5: *mut string,
+    args_5: *mut basic_string<i8>,
     args_6: *const [i8; 3],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4767,7 +4774,7 @@ pub unsafe fn Message_i8_array_ref_aeeb(
     args_8: *const [i8; 2],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4786,7 +4793,7 @@ pub unsafe fn Message_i8_array_ref_Identifier_ptr_ref(
     args_3: *mut *mut Identifier,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4805,7 +4812,7 @@ pub unsafe fn Message_i8_array_ref_AbstractType_ref(
     args_3: *const AbstractType,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4825,14 +4832,14 @@ pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_333
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; N],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; M],
-    args_5: *const string,
+    args_5: *const basic_string<i8>,
     args_6: *const [i8; K],
-    args_7: *const string,
+    args_7: *const basic_string<i8>,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4862,7 +4869,7 @@ pub unsafe fn Message_i8_array_ref_9be2(
     args_6: *const [i8; 2],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4878,14 +4885,14 @@ pub unsafe fn Message_i8_array_ref_9e26(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 64],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 15],
     args_5: *mut ListPrintAdaptor_vector_const_Type_ptr_Lambda,
     args_6: *const [i8; 17],
     args_7: *const Type,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4904,7 +4911,7 @@ pub unsafe fn Message_Kind_i8_array_ref_usize_ref_75<const N: usize>(
     args_3: *mut usize,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4920,15 +4927,15 @@ pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_usize_f2c
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; N],
-    args_3: *mut string,
+    args_3: *mut basic_string<i8>,
     args_4: *const [i8; 13],
     args_5: *mut usize,
     args_6: *const [i8; 10],
-    args_7: *mut string,
+    args_7: *mut basic_string<i8>,
     args_8: *const [i8; 11],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4957,13 +4964,13 @@ pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_7ee
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; N],
-    args_3: *mut string,
+    args_3: *mut basic_string<i8>,
     args_4: *const [i8; M],
-    args_5: *const string,
+    args_5: *const basic_string<i8>,
     args_6: *const [i8; K],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -4991,7 +4998,7 @@ pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_usize_c13
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; N],
-    args_3: *mut string,
+    args_3: *mut basic_string<i8>,
     args_4: *const [i8; M],
     args_5: *mut usize,
     args_6: *const [i8; K],
@@ -4999,7 +5006,7 @@ pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_usize_c13
     args_8: *const [i8; L],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -5024,17 +5031,17 @@ pub unsafe fn Message_i8_array_ref_477c(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 7],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 10],
-    args_5: *const string,
+    args_5: *const basic_string<i8>,
     args_6: *const [i8; 6],
     args_7: *mut usize,
     args_8: *const [i8; 10],
-    args_9: *mut string,
+    args_9: *mut basic_string<i8>,
     args_10: *const [i8; 11],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -5061,7 +5068,7 @@ pub unsafe fn Message_i8_array_ref_8364(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 7],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 12],
     args_5: *mut ResidueClass,
     args_6: *const [i8; 9],
@@ -5069,7 +5076,7 @@ pub unsafe fn Message_i8_array_ref_8364(
     args_8: *const [i8; 15],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -5089,7 +5096,7 @@ pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_usize_fea
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 7],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; N],
     args_5: *mut usize,
     args_6: *const [i8; M],
@@ -5097,7 +5104,7 @@ pub unsafe fn torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_usize_fea
     args_8: *const [i8; K],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -5122,16 +5129,16 @@ pub unsafe fn Message_i8_array_ref_1a39(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 7],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 17],
     args_5: *mut usize,
     args_6: *const [i8; 5],
-    args_7: *mut string,
+    args_7: *mut basic_string<i8>,
     args_8: *const [i8; 19],
-    args_9: *const string,
+    args_9: *const basic_string<i8>,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -5147,15 +5154,15 @@ pub unsafe fn Message_i8_array_ref_cb65(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 7],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 21],
     args_5: *mut *const i8,
     args_6: *const [i8; 9],
-    args_7: *mut string,
+    args_7: *mut basic_string<i8>,
     args_8: *const [i8; 11],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -5171,7 +5178,7 @@ pub unsafe fn Message_i8_array_ref_a417(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 7],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 22],
     args_5: *mut basic_string_view<i8, char_traits_i8>,
     args_6: *const [i8; 10],
@@ -5179,7 +5186,7 @@ pub unsafe fn Message_i8_array_ref_a417(
     args_8: *const [i8; 11],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -5195,7 +5202,7 @@ pub unsafe fn Message_i8_array_ref_3f17(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 7],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 3],
     args_5: *mut *const i8,
     args_6: *const [i8; 10],
@@ -5203,7 +5210,7 @@ pub unsafe fn Message_i8_array_ref_3f17(
     args_8: *const [i8; 11],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -5219,7 +5226,7 @@ pub unsafe fn Message_i8_array_ref_3daa(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 7],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 3],
     args_5: *mut basic_string_view<i8, char_traits_i8>,
     args_6: *const [i8; 38],
@@ -5228,7 +5235,7 @@ pub unsafe fn Message_i8_array_ref_3daa(
     args_9: *mut basic_string_view<i8, char_traits_i8>,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -5254,7 +5261,7 @@ pub unsafe fn Message_i8_array_ref_382a(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 7],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 43],
     args_5: *mut bool,
     args_6: *const [i8; 15],
@@ -5262,7 +5269,7 @@ pub unsafe fn Message_i8_array_ref_382a(
     args_8: *const [i8; 2],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -5278,13 +5285,13 @@ pub unsafe fn Message_i8_array_ref_8c5d(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 7],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 57],
     args_5: *mut vector_const_Type_ptr,
     args_6: *const [i8; 2],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -5300,7 +5307,7 @@ pub unsafe fn Message_i8_array_ref_0401(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 7],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 65],
     args_5: *mut usize,
     args_6: *const [i8; 5],
@@ -5311,7 +5318,7 @@ pub unsafe fn Message_i8_array_ref_0401(
     args_11: *mut usize,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -5339,13 +5346,13 @@ pub unsafe fn Message_i8_array_ref_2113(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 7],
-    args_3: *mut string,
+    args_3: *mut basic_string<i8>,
     args_4: *const [i8; 6],
     args_5: *mut usize,
     args_6: *const [i8; 33],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -5361,7 +5368,7 @@ pub unsafe fn Message_i8_array_ref_5104(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
     args: *const [i8; 9],
-    args_3: *mut string,
+    args_3: *mut basic_string<i8>,
     args_4: *const [i8; 60],
     args_5: *const Type,
     args_6: *const [i8; 15],
@@ -5369,7 +5376,7 @@ pub unsafe fn Message_i8_array_ref_5104(
     args_8: *const [i8; 176],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -5390,7 +5397,7 @@ pub unsafe fn Message_i8_ptr_ref_cabc(
     args_5: *const [i8; 12],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -5405,15 +5412,15 @@ pub unsafe fn Message_i8_ptr_ref_cabc(
 pub unsafe fn Message_string_ref_b7f3(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *const string,
+    args: *const basic_string<i8>,
     args_3: *const [i8; 3],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; 20],
-    args_6: *const string,
+    args_6: *const basic_string<i8>,
     args_7: *const [i8; 21],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -5432,7 +5439,7 @@ pub unsafe fn Message_ClassType_ref_i8_array_ref(
     args_3: *const [i8; 54],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -5451,7 +5458,7 @@ pub unsafe fn Message_Type_ref_i8_array_ref(
     args_3: *const [i8; 55],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -5466,15 +5473,15 @@ pub unsafe fn Message_Type_ref_i8_array_ref(
 pub unsafe fn Message_string_ref_aa8c(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *mut string,
+    args: *mut basic_string<i8>,
     args_3: *const [i8; 3],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; 35],
-    args_6: *const string,
+    args_6: *const basic_string<i8>,
     args_7: *const [i8; 17],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -5489,17 +5496,17 @@ pub unsafe fn Message_string_ref_aa8c(
 pub unsafe fn Message_string_ref_086a(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *mut string,
+    args: *mut basic_string<i8>,
     args_3: *const [i8; 3],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; 35],
-    args_6: *const string,
+    args_6: *const basic_string<i8>,
     args_7: *const [i8; 45],
-    args_8: *const string,
+    args_8: *const basic_string<i8>,
     args_9: *const [i8; 2],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -5511,9 +5518,9 @@ pub unsafe fn Message_string_ref_086a(
     }
 }
 
-pub unsafe fn Message(ret: *mut MessageBuilder, kind: TorqueMessage_Kind, args: *mut string) {
+pub unsafe fn Message(ret: *mut MessageBuilder, kind: TorqueMessage_Kind, args: *mut basic_string<i8>) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -5528,13 +5535,13 @@ pub unsafe fn Message(ret: *mut MessageBuilder, kind: TorqueMessage_Kind, args: 
 pub unsafe fn Message_Kind_string_ref_i8_array_ref_string_ref_i8_arra<const N: usize>(
     ret: *mut MessageBuilder,
     kind: TorqueMessage_Kind,
-    args: *mut string,
+    args: *mut basic_string<i8>,
     args_3: *const [i8; 2],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; N],
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         MessageBuilder::ctor(
             ret,
             {
@@ -5553,9 +5560,9 @@ pub unsafe fn Error_i8_array_ref_80<const N: usize>(ret: *mut MessageBuilder, ar
 pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_a1b9d<const N: usize, const M: usize>(
     ret: *mut MessageBuilder,
     args: *const [i8; N],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; M],
-    args_4: *mut string,
+    args_4: *mut basic_string<i8>,
 ) {
     torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_3e8c5::<N, M>(
         ret,
@@ -5572,7 +5579,7 @@ pub unsafe fn Error_i8_array_ref_4e72(
     args: *const [i8; 10],
     args_2: *mut usize,
     args_3: *const [i8; 19],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; 8],
     args_6: *mut usize,
 ) {
@@ -5590,7 +5597,7 @@ pub unsafe fn Error_i8_array_ref_Type_ref_80<const N: usize>(
 pub unsafe fn torque_Error_i8_array_ref_string_ref_80_ba955<const N: usize>(
     ret: *mut MessageBuilder,
     args: *const [i8; N],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
 ) {
     torque_Message_Kind_i8_array_ref_string_ref_75_d8699::<N>(ret, torque_message_kind::kError, args, args_2);
 }
@@ -5598,9 +5605,9 @@ pub unsafe fn torque_Error_i8_array_ref_string_ref_80_ba955<const N: usize>(
 pub unsafe fn Error_i8_array_ref_7862(
     ret: *mut MessageBuilder,
     args: *const [i8; 11],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 2],
-    args_4: *mut string,
+    args_4: *mut basic_string<i8>,
     args_5: *const [i8; 3],
     args_6: *mut usize,
     args_7: *const [i8; 12],
@@ -5645,7 +5652,7 @@ pub unsafe fn Error_i8_array_ref_99e4(
 pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_80_0127d<const N: usize, const M: usize>(
     ret: *mut MessageBuilder,
     args: *const [i8; N],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; M],
 ) {
     torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_75_863e3::<N, M>(
@@ -5662,7 +5669,7 @@ pub unsafe fn Error_i8_array_ref_i8_ptr_ref_i8_array_ref_string_ref<const N: usi
     args: *const [i8; N],
     args_2: *mut *const i8,
     args_3: *const [i8; M],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
 ) {
     Message_Kind_i8_array_ref_i8_ptr_ref_i8_array_ref_strin::<N, M>(
         ret,
@@ -5694,7 +5701,7 @@ pub unsafe fn Error_i8_array_ref_i8_ptr_ref_i8_array_ref_QualifiedN<const N: usi
 pub unsafe fn Error_i8_array_ref_9dfb(
     ret: *mut MessageBuilder,
     args: *const [i8; 13],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 21],
     args_4: *const *const i8,
     args_5: *const [i8; 2],
@@ -5721,7 +5728,7 @@ pub unsafe fn Error_i8_array_ref_9dfb(
 pub unsafe fn Error_i8_array_ref_1433(
     ret: *mut MessageBuilder,
     args: *const [i8; 13],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 40],
     args_4: *const i32,
     args_5: *const [i8; 2],
@@ -5736,9 +5743,9 @@ pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_fd5bd
 >(
     ret: *mut MessageBuilder,
     args: *const [i8; N],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; M],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; K],
 ) {
     torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_7387d::<N, M, K>(
@@ -5755,14 +5762,14 @@ pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_fd5bd
 pub unsafe fn Error_i8_array_ref_c81d(
     ret: *mut MessageBuilder,
     args: *const [i8; 14],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 14],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; 48],
-    args_6: *mut string,
+    args_6: *mut basic_string<i8>,
     args_7: *const [i8; 21],
-    args_8: *mut string,
-    args_9: *const string,
+    args_8: *mut basic_string<i8>,
+    args_9: *const basic_string<i8>,
     args_10: *const [i8; 2],
 ) {
     Message_i8_array_ref_e3f2(
@@ -5784,13 +5791,13 @@ pub unsafe fn Error_i8_array_ref_c81d(
 pub unsafe fn Error_i8_array_ref_cddb(
     ret: *mut MessageBuilder,
     args: *const [i8; 14],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 14],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; 6],
     args_6: *mut usize,
     args_7: *const [i8; 26],
-    args_8: *const string,
+    args_8: *const basic_string<i8>,
     args_9: *const [i8; 2],
 ) {
     Message_i8_array_ref_3170(
@@ -5811,9 +5818,9 @@ pub unsafe fn Error_i8_array_ref_cddb(
 pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_5bfe1<const N: usize, const M: usize>(
     ret: *mut MessageBuilder,
     args: *const [i8; N],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; M],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
 ) {
     torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_a4291::<N, M>(
         ret,
@@ -5828,7 +5835,7 @@ pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_5bfe1
 pub unsafe fn Error_i8_array_ref_e1b6(
     ret: *mut MessageBuilder,
     args: *const [i8; 14],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 3],
     args_4: *mut *const i8,
     args_5: *const [i8; 33],
@@ -5865,7 +5872,7 @@ pub unsafe fn Error_i8_array_ref_Type_ref_i8_array_ref_Type_ref_80<const N: usiz
 pub unsafe fn Error_i8_array_ref_dd1c(
     ret: *mut MessageBuilder,
     args: *const [i8; 15],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; 27],
     args_4: *const Type,
     args_5: *const [i8; 2],
@@ -5891,11 +5898,11 @@ pub unsafe fn Error_i8_array_ref_Type_ref_i8_array_ref_80<const N: usize, const 
 pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_945d1<const N: usize>(
     ret: *mut MessageBuilder,
     args: *const [i8; N],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 14],
-    args_4: *mut string,
+    args_4: *mut basic_string<i8>,
     args_5: *const [i8; 27],
-    args_6: *mut string,
+    args_6: *mut basic_string<i8>,
     args_7: *const [i8; 2],
 ) {
     torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_26edb::<N>(
@@ -5914,11 +5921,11 @@ pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_945d1
 pub unsafe fn Error_i8_array_ref_d2e9(
     ret: *mut MessageBuilder,
     args: *const [i8; 17],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 15],
-    args_4: *mut string,
+    args_4: *mut basic_string<i8>,
     args_5: *const [i8; 7],
-    args_6: *mut string,
+    args_6: *mut basic_string<i8>,
 ) {
     Message_i8_array_ref_5e79(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6);
 }
@@ -5930,7 +5937,7 @@ pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__c884d
 >(
     ret: *mut MessageBuilder,
     args: *const [i8; N],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; M],
     args_4: *mut usize,
     args_5: *const [i8; K],
@@ -5966,7 +5973,7 @@ pub unsafe fn Error_i8_array_ref_Identifier_ptr_ref_i8_array_ref_80<const N: usi
 pub unsafe fn Error_i8_array_ref_6184(
     ret: *mut MessageBuilder,
     args: *const [i8; 18],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 8],
     args_4: *const i8,
     args_5: *mut *mut Scope,
@@ -5978,7 +5985,7 @@ pub unsafe fn Error_i8_array_ref_6184(
 pub unsafe fn torque_Error_i8_array_ref_string_ref_80_9533b<const N: usize>(
     ret: *mut MessageBuilder,
     args: *const [i8; N],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
 ) {
     torque_Message_Kind_i8_array_ref_string_ref_75_3a0b9::<N>(ret, torque_message_kind::kError, args, args_2);
 }
@@ -5988,7 +5995,7 @@ pub unsafe fn Error_i8_array_ref_28dd(
     args: *const [i8; 22],
     args_2: *mut *const i8,
     args_3: *const [i8; 3],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; 43],
 ) {
     Message_i8_array_ref_c78c(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
@@ -5997,9 +6004,9 @@ pub unsafe fn Error_i8_array_ref_28dd(
 pub unsafe fn Error_i8_array_ref_ece4(
     ret: *mut MessageBuilder,
     args: *const [i8; 22],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 15],
-    args_4: *mut string,
+    args_4: *mut basic_string<i8>,
     args_5: *const [i8; 2],
 ) {
     Message_i8_array_ref_8fc4(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
@@ -6027,7 +6034,7 @@ pub unsafe fn Error_i8_array_ref_usize_ref_i8_array_ref_usize_ref_i<const N: usi
 pub unsafe fn Error_i8_array_ref_cad3(
     ret: *mut MessageBuilder,
     args: *const [i8; 24],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 58],
     args_4: *mut SourcePosition,
 ) {
@@ -6041,13 +6048,13 @@ pub unsafe fn Error_i8_array_ref_Macro_ref(ret: *mut MessageBuilder, args: *cons
 pub unsafe fn Error_i8_array_ref_025a(
     ret: *mut MessageBuilder,
     args: *const [i8; 25],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; 6],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; 11],
-    args_6: *const string,
+    args_6: *const basic_string<i8>,
     args_7: *const [i8; 27],
-    args_8: *mut string,
+    args_8: *mut basic_string<i8>,
 ) {
     Message_i8_array_ref_06d4(
         ret,
@@ -6066,11 +6073,11 @@ pub unsafe fn Error_i8_array_ref_025a(
 pub unsafe fn Error_i8_array_ref_fc58(
     ret: *mut MessageBuilder,
     args: *const [i8; 26],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 6],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; 27],
-    args_6: *mut string,
+    args_6: *mut basic_string<i8>,
 ) {
     Message_i8_array_ref_f37b(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6);
 }
@@ -6078,7 +6085,7 @@ pub unsafe fn Error_i8_array_ref_fc58(
 pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_80_a32d1<const N: usize, const M: usize>(
     ret: *mut MessageBuilder,
     args: *const [i8; N],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; M],
 ) {
     torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_75_73497::<N, M>(
@@ -6093,7 +6100,7 @@ pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_80_a32d1<const N
 pub unsafe fn Error_i8_array_ref_3390(
     ret: *mut MessageBuilder,
     args: *const [i8; 27],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 14],
     args_4: *const vector_const_Type_ptr,
     args_5: *const [i8; 15],
@@ -6107,7 +6114,7 @@ pub unsafe fn Error_i8_array_ref_5ceb(
     args: *const [i8; 32],
     args_2: *mut i32,
     args_3: *const [i8; 5],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
 ) {
     Message_i8_array_ref_277f(ret, torque_message_kind::kError, args, args_2, args_3, args_4);
 }
@@ -6115,7 +6122,7 @@ pub unsafe fn Error_i8_array_ref_5ceb(
 pub unsafe fn Error_i8_array_ref_a0c8(
     ret: *mut MessageBuilder,
     args: *const [i8; 36],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 14],
     args_4: *const vector_const_Type_ptr,
     args_5: *const [i8; 2],
@@ -6156,9 +6163,9 @@ pub unsafe fn Error_i8_array_ref_db0d(
 pub unsafe fn Error_i8_array_ref_d3c6(
     ret: *mut MessageBuilder,
     args: *const [i8; 42],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; 33],
-    args_4: *mut string,
+    args_4: *mut basic_string<i8>,
 ) {
     Message_i8_array_ref_5719(ret, torque_message_kind::kError, args, args_2, args_3, args_4);
 }
@@ -6168,7 +6175,7 @@ pub unsafe fn Error_i8_array_ref_bce2(
     args: *const [i8; 43],
     args_2: *mut *mut Identifier,
     args_3: *const [i8; 18],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
 ) {
     Message_i8_array_ref_76c3(ret, torque_message_kind::kError, args, args_2, args_3, args_4);
 }
@@ -6176,9 +6183,9 @@ pub unsafe fn Error_i8_array_ref_bce2(
 pub unsafe fn Error_i8_array_ref_fa46(
     ret: *mut MessageBuilder,
     args: *const [i8; 44],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; 22],
-    args_4: *mut string,
+    args_4: *mut basic_string<i8>,
     args_5: *const [i8; 3],
 ) {
     Message_i8_array_ref_911f(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5);
@@ -6230,11 +6237,11 @@ pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_a7e6b
 >(
     ret: *mut MessageBuilder,
     args: *const [i8; N],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; M],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; K],
-    args_6: *const string,
+    args_6: *const basic_string<i8>,
 ) {
     torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_33389::<N, M, K>(
         ret,
@@ -6262,7 +6269,7 @@ pub unsafe fn Error_i8_array_ref_1cbd(
 pub unsafe fn Error_i8_array_ref_6b3f(
     ret: *mut MessageBuilder,
     args: *const [i8; 64],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 15],
     args_4: *mut ListPrintAdaptor_vector_const_Type_ptr_Lambda,
     args_5: *const [i8; 17],
@@ -6282,11 +6289,11 @@ pub unsafe fn Error_i8_array_ref_usize_ref_80<const N: usize>(
 pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__559e5<const N: usize>(
     ret: *mut MessageBuilder,
     args: *const [i8; N],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; 13],
     args_4: *mut usize,
     args_5: *const [i8; 10],
-    args_6: *mut string,
+    args_6: *mut basic_string<i8>,
     args_7: *const [i8; 11],
 ) {
     torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_usize_f2c7f::<N>(
@@ -6309,9 +6316,9 @@ pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_string_ref_c4905
 >(
     ret: *mut MessageBuilder,
     args: *const [i8; N],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; M],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; K],
 ) {
     torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_strin_7eeed::<N, M, K>(
@@ -6333,7 +6340,7 @@ pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__1e3f3
 >(
     ret: *mut MessageBuilder,
     args: *const [i8; N],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; M],
     args_4: *mut usize,
     args_5: *const [i8; K],
@@ -6356,13 +6363,13 @@ pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__1e3f3
 pub unsafe fn Error_i8_array_ref_903d(
     ret: *mut MessageBuilder,
     args: *const [i8; 7],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 10],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; 6],
     args_6: *mut usize,
     args_7: *const [i8; 10],
-    args_8: *mut string,
+    args_8: *mut basic_string<i8>,
     args_9: *const [i8; 11],
 ) {
     Message_i8_array_ref_477c(
@@ -6383,7 +6390,7 @@ pub unsafe fn Error_i8_array_ref_903d(
 pub unsafe fn Error_i8_array_ref_0a74(
     ret: *mut MessageBuilder,
     args: *const [i8; 7],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 12],
     args_4: *mut ResidueClass,
     args_5: *const [i8; 9],
@@ -6400,7 +6407,7 @@ pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__5334b
 >(
     ret: *mut MessageBuilder,
     args: *const [i8; 7],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; N],
     args_4: *mut usize,
     args_5: *const [i8; M],
@@ -6423,13 +6430,13 @@ pub unsafe fn torque_Error_i8_array_ref_string_ref_i8_array_ref_usize_ref__5334b
 pub unsafe fn Error_i8_array_ref_cdf8(
     ret: *mut MessageBuilder,
     args: *const [i8; 7],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 17],
     args_4: *mut usize,
     args_5: *const [i8; 5],
-    args_6: *mut string,
+    args_6: *mut basic_string<i8>,
     args_7: *const [i8; 19],
-    args_8: *const string,
+    args_8: *const basic_string<i8>,
 ) {
     Message_i8_array_ref_1a39(
         ret,
@@ -6448,11 +6455,11 @@ pub unsafe fn Error_i8_array_ref_cdf8(
 pub unsafe fn Error_i8_array_ref_b0cc(
     ret: *mut MessageBuilder,
     args: *const [i8; 7],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 21],
     args_4: *mut *const i8,
     args_5: *const [i8; 9],
-    args_6: *mut string,
+    args_6: *mut basic_string<i8>,
     args_7: *const [i8; 11],
 ) {
     Message_i8_array_ref_cb65(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6, args_7);
@@ -6461,7 +6468,7 @@ pub unsafe fn Error_i8_array_ref_b0cc(
 pub unsafe fn Error_i8_array_ref_4133(
     ret: *mut MessageBuilder,
     args: *const [i8; 7],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 22],
     args_4: *mut basic_string_view<i8, char_traits_i8>,
     args_5: *const [i8; 10],
@@ -6474,7 +6481,7 @@ pub unsafe fn Error_i8_array_ref_4133(
 pub unsafe fn Error_i8_array_ref_5d56(
     ret: *mut MessageBuilder,
     args: *const [i8; 7],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 3],
     args_4: *mut *const i8,
     args_5: *const [i8; 10],
@@ -6487,7 +6494,7 @@ pub unsafe fn Error_i8_array_ref_5d56(
 pub unsafe fn Error_i8_array_ref_6268(
     ret: *mut MessageBuilder,
     args: *const [i8; 7],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 3],
     args_4: *mut basic_string_view<i8, char_traits_i8>,
     args_5: *const [i8; 38],
@@ -6512,7 +6519,7 @@ pub unsafe fn Error_i8_array_ref_6268(
 pub unsafe fn Error_i8_array_ref_5bd3(
     ret: *mut MessageBuilder,
     args: *const [i8; 7],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 43],
     args_4: *mut bool,
     args_5: *const [i8; 15],
@@ -6525,7 +6532,7 @@ pub unsafe fn Error_i8_array_ref_5bd3(
 pub unsafe fn Error_i8_array_ref_687c(
     ret: *mut MessageBuilder,
     args: *const [i8; 7],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 57],
     args_4: *mut vector_const_Type_ptr,
     args_5: *const [i8; 2],
@@ -6536,7 +6543,7 @@ pub unsafe fn Error_i8_array_ref_687c(
 pub unsafe fn Error_i8_array_ref_3226(
     ret: *mut MessageBuilder,
     args: *const [i8; 7],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 65],
     args_4: *mut usize,
     args_5: *const [i8; 5],
@@ -6565,7 +6572,7 @@ pub unsafe fn Error_i8_array_ref_3226(
 pub unsafe fn Error_i8_array_ref_ca7b(
     ret: *mut MessageBuilder,
     args: *const [i8; 7],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; 6],
     args_4: *mut usize,
     args_5: *const [i8; 33],
@@ -6576,7 +6583,7 @@ pub unsafe fn Error_i8_array_ref_ca7b(
 pub unsafe fn Error_i8_array_ref_1f99(
     ret: *mut MessageBuilder,
     args: *const [i8; 9],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; 60],
     args_4: *const Type,
     args_5: *const [i8; 15],
@@ -6620,11 +6627,11 @@ pub unsafe fn Error_Type_ref_i8_array_ref(ret: *mut MessageBuilder, args: *const
 
 pub unsafe fn Error_string_ref_dca7(
     ret: *mut MessageBuilder,
-    args: *mut string,
+    args: *mut basic_string<i8>,
     args_2: *const [i8; 3],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 35],
-    args_5: *const string,
+    args_5: *const basic_string<i8>,
     args_6: *const [i8; 17],
 ) {
     Message_string_ref_aa8c(ret, torque_message_kind::kError, args, args_2, args_3, args_4, args_5, args_6);
@@ -6632,13 +6639,13 @@ pub unsafe fn Error_string_ref_dca7(
 
 pub unsafe fn Error_string_ref_4487(
     ret: *mut MessageBuilder,
-    args: *mut string,
+    args: *mut basic_string<i8>,
     args_2: *const [i8; 3],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 35],
-    args_5: *const string,
+    args_5: *const basic_string<i8>,
     args_6: *const [i8; 45],
-    args_7: *const string,
+    args_7: *const basic_string<i8>,
     args_8: *const [i8; 2],
 ) {
     Message_string_ref_086a(
@@ -6655,7 +6662,9 @@ pub unsafe fn Error_string_ref_4487(
     );
 }
 
-pub unsafe fn Error(ret: *mut MessageBuilder, args: *mut string) { Message(ret, torque_message_kind::kError, args); }
+pub unsafe fn Error(ret: *mut MessageBuilder, args: *mut basic_string<i8>) {
+    Message(ret, torque_message_kind::kError, args);
+}
 
 pub unsafe fn Lint<const N: usize>(ret: *mut MessageBuilder, args: *const [i8; N]) {
     Message_Kind_i8_array_ref_75::<N>(ret, torque_message_kind::kLint, args);
@@ -6664,7 +6673,7 @@ pub unsafe fn Lint<const N: usize>(ret: *mut MessageBuilder, args: *const [i8; N
 pub unsafe fn Lint_i8_array_ref_3734(
     ret: *mut MessageBuilder,
     args: *const [i8; 12],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *mut *const i8,
 ) {
     Message_i8_array_ref_694e(ret, torque_message_kind::kLint, args, args_2, args_3);
@@ -6673,7 +6682,7 @@ pub unsafe fn Lint_i8_array_ref_3734(
 pub unsafe fn Lint_i8_array_ref_string_ref_84<const N: usize>(
     ret: *mut MessageBuilder,
     args: *const [i8; N],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
 ) {
     torque_Message_Kind_i8_array_ref_string_ref_75_d8699::<N>(ret, torque_message_kind::kLint, args, args_2);
 }
@@ -6681,7 +6690,7 @@ pub unsafe fn Lint_i8_array_ref_string_ref_84<const N: usize>(
 pub unsafe fn Lint_i8_array_ref_87a3(
     ret: *mut MessageBuilder,
     args: *const [i8; 8],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 17],
 ) {
     torque_Message_Kind_i8_array_ref_string_ref_i8_array_ref_75_863e3::<8, 17>(
@@ -6695,11 +6704,11 @@ pub unsafe fn Lint_i8_array_ref_87a3(
 
 pub unsafe fn Lint_string_ref_ec03(
     ret: *mut MessageBuilder,
-    args: *const string,
+    args: *const basic_string<i8>,
     args_2: *const [i8; 3],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 20],
-    args_5: *const string,
+    args_5: *const basic_string<i8>,
     args_6: *const [i8; 21],
 ) {
     Message_string_ref_b7f3(ret, torque_message_kind::kLint, args, args_2, args_3, args_4, args_5, args_6);
@@ -6707,9 +6716,9 @@ pub unsafe fn Lint_string_ref_ec03(
 
 pub unsafe fn Lint_string_ref_i8_array_ref_string_ref_i8_array_ref<const N: usize>(
     ret: *mut MessageBuilder,
-    args: *mut string,
+    args: *mut basic_string<i8>,
     args_2: *const [i8; 2],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; N],
 ) {
     Message_Kind_string_ref_i8_array_ref_string_ref_i8_arra::<N>(
@@ -6738,9 +6747,9 @@ pub unsafe fn torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref
     const M: usize,
 >(
     args: *const [i8; N],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; M],
-    args_4: *mut string,
+    args_4: *mut basic_string<i8>,
 ) {
     rt::temp!(t_1, MessageBuilder);
     {
@@ -6762,7 +6771,7 @@ pub unsafe fn ReportError_i8_array_ref_1b08(
     args: *const [i8; 10],
     args_2: *mut usize,
     args_3: *const [i8; 19],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; 8],
     args_6: *mut usize,
 ) {
@@ -6789,7 +6798,7 @@ pub unsafe fn ReportError_i8_array_ref_Type_ref_95<const N: usize>(args: *const 
 
 pub unsafe fn torque_ReportError_i8_array_ref_string_ref_95_9c839<const N: usize>(
     args: *const [i8; N],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
 ) {
     rt::temp!(t_1, MessageBuilder);
     {
@@ -6823,7 +6832,7 @@ pub unsafe fn ReportError_i8_array_ref_i8_ptr_ref_i8_array_ref_string_ref<const 
     args: *const [i8; N],
     args_2: *mut *const i8,
     args_3: *const [i8; M],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
 ) {
     rt::temp!(t_1, MessageBuilder);
     {
@@ -6853,7 +6862,7 @@ pub unsafe fn ReportError_i8_array_ref_i8_ptr_ref_i8_array_ref_QualifiedN<const 
 
 pub unsafe fn ReportError_i8_array_ref_fc27(
     args: *const [i8; 13],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 21],
     args_4: *const *const i8,
     args_5: *const [i8; 2],
@@ -6874,7 +6883,7 @@ pub unsafe fn ReportError_i8_array_ref_fc27(
 
 pub unsafe fn torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db<const N: usize, const M: usize>(
     args: *const [i8; N],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; M],
 ) {
     rt::temp!(t_1, MessageBuilder);
@@ -6889,7 +6898,7 @@ pub unsafe fn torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_e58db<c
 
 pub unsafe fn ReportError_i8_array_ref_8f2d(
     args: *const [i8; 13],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 40],
     args_4: *const i32,
     args_5: *const [i8; 2],
@@ -6910,9 +6919,9 @@ pub unsafe fn torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref
     const K: usize,
 >(
     args: *const [i8; N],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; M],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; K],
 ) {
     rt::temp!(t_1, MessageBuilder);
@@ -6934,14 +6943,14 @@ pub unsafe fn torque_ReportError_i8_array_ref_string_ref_i8_array_ref_string_ref
 
 pub unsafe fn ReportError_i8_array_ref_2e55(
     args: *const [i8; 14],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 14],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; 48],
-    args_6: *mut string,
+    args_6: *mut basic_string<i8>,
     args_7: *const [i8; 21],
-    args_8: *mut string,
-    args_9: *const string,
+    args_8: *mut basic_string<i8>,
+    args_9: *const basic_string<i8>,
     args_10: *const [i8; 2],
 ) {
     rt::temp!(t_1, MessageBuilder);
@@ -6968,13 +6977,13 @@ pub unsafe fn ReportError_i8_array_ref_2e55(
 
 pub unsafe fn ReportError_i8_array_ref_5cbd(
     args: *const [i8; 14],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 14],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; 6],
     args_6: *mut usize,
     args_7: *const [i8; 26],
-    args_8: *const string,
+    args_8: *const basic_string<i8>,
     args_9: *const [i8; 2],
 ) {
     rt::temp!(t_1, MessageBuilder);
@@ -6989,9 +6998,9 @@ pub unsafe fn ReportError_i8_array_ref_5cbd(
 
 pub unsafe fn ReportError_i8_array_ref_4dd3(
     args: *const [i8; 14],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 22],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
 ) {
     rt::temp!(t_1, MessageBuilder);
     {
@@ -7011,7 +7020,7 @@ pub unsafe fn ReportError_i8_array_ref_4dd3(
 
 pub unsafe fn ReportError_i8_array_ref_93bd(
     args: *const [i8; 14],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 3],
     args_4: *mut *const i8,
     args_5: *const [i8; 33],
@@ -7065,7 +7074,7 @@ pub unsafe fn ReportError_i8_array_ref_Type_ref_i8_array_ref_Type_ref_95<const N
 
 pub unsafe fn ReportError_i8_array_ref_ee7d(
     args: *const [i8; 15],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; 27],
     args_4: *const Type,
     args_5: *const [i8; 2],
@@ -7112,7 +7121,7 @@ pub unsafe fn ReportError_i8_array_ref_f9f8(
 
 pub unsafe fn ReportError_i8_array_ref_082e(
     args: *const [i8; 18],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 8],
     args_4: *const i8,
     args_5: *mut *mut Scope,
@@ -7130,7 +7139,7 @@ pub unsafe fn ReportError_i8_array_ref_082e(
 
 pub unsafe fn torque_ReportError_i8_array_ref_string_ref_95_63f03<const N: usize>(
     args: *const [i8; N],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
 ) {
     rt::temp!(t_1, MessageBuilder);
     {
@@ -7146,7 +7155,7 @@ pub unsafe fn ReportError_i8_array_ref_d26d(
     args: *const [i8; 22],
     args_2: *mut *const i8,
     args_3: *const [i8; 3],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; 43],
 ) {
     rt::temp!(t_1, MessageBuilder);
@@ -7189,7 +7198,7 @@ pub unsafe fn ReportError_i8_array_ref_usize_ref_i8_array_ref_usize_ref_i<
 
 pub unsafe fn ReportError_i8_array_ref_95f3(
     args: *const [i8; 24],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 58],
     args_4: *mut SourcePosition,
 ) {
@@ -7216,13 +7225,13 @@ pub unsafe fn ReportError_i8_array_ref_Macro_ref(args: *const [i8; 25], args_2: 
 
 pub unsafe fn ReportError_i8_array_ref_cb4a(
     args: *const [i8; 25],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; 6],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; 11],
-    args_6: *const string,
+    args_6: *const basic_string<i8>,
     args_7: *const [i8; 27],
-    args_8: *mut string,
+    args_8: *mut basic_string<i8>,
 ) {
     rt::temp!(t_1, MessageBuilder);
     {
@@ -7236,11 +7245,11 @@ pub unsafe fn ReportError_i8_array_ref_cb4a(
 
 pub unsafe fn ReportError_i8_array_ref_fcc7(
     args: *const [i8; 26],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 6],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
     args_5: *const [i8; 27],
-    args_6: *mut string,
+    args_6: *mut basic_string<i8>,
 ) {
     rt::temp!(t_1, MessageBuilder);
     {
@@ -7254,7 +7263,7 @@ pub unsafe fn ReportError_i8_array_ref_fcc7(
 
 pub unsafe fn torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_18edb<const N: usize, const M: usize>(
     args: *const [i8; N],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; M],
 ) {
     rt::temp!(t_1, MessageBuilder);
@@ -7269,7 +7278,7 @@ pub unsafe fn torque_ReportError_i8_array_ref_string_ref_i8_array_ref_95_18edb<c
 
 pub unsafe fn ReportError_i8_array_ref_66da(
     args: *const [i8; 27],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 14],
     args_4: *const vector_const_Type_ptr,
     args_5: *const [i8; 15],
@@ -7287,7 +7296,7 @@ pub unsafe fn ReportError_i8_array_ref_66da(
 
 pub unsafe fn ReportError_i8_array_ref_7f49(
     args: *const [i8; 36],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 14],
     args_4: *const vector_const_Type_ptr,
     args_5: *const [i8; 2],
@@ -7335,9 +7344,9 @@ pub unsafe fn ReportError_i8_array_ref_61e3(
 
 pub unsafe fn ReportError_i8_array_ref_a0d5(
     args: *const [i8; 42],
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     args_3: *const [i8; 33],
-    args_4: *mut string,
+    args_4: *mut basic_string<i8>,
 ) {
     rt::temp!(t_1, MessageBuilder);
     {
@@ -7353,7 +7362,7 @@ pub unsafe fn ReportError_i8_array_ref_7f9b(
     args: *const [i8; 43],
     args_2: *mut *mut Identifier,
     args_3: *const [i8; 18],
-    args_4: *const string,
+    args_4: *const basic_string<i8>,
 ) {
     rt::temp!(t_1, MessageBuilder);
     {
@@ -7419,7 +7428,7 @@ pub unsafe fn ReportError_i8_array_ref_usize_ref_95<const N: usize>(args: *const
 
 pub unsafe fn ReportError_i8_array_ref_d0be(
     args: *const [i8; 7],
-    args_2: *const string,
+    args_2: *const basic_string<i8>,
     args_3: *const [i8; 57],
     args_4: *mut vector_const_Type_ptr,
     args_5: *const [i8; 2],
@@ -7457,11 +7466,11 @@ pub unsafe fn ReportError_Type_ref_i8_array_ref(args: *const Type, args_2: *cons
 }
 
 pub unsafe fn ReportError_string_ref_5b24(
-    args: *mut string,
+    args: *mut basic_string<i8>,
     args_2: *const [i8; 3],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 35],
-    args_5: *const string,
+    args_5: *const basic_string<i8>,
     args_6: *const [i8; 17],
 ) {
     rt::temp!(t_1, MessageBuilder);
@@ -7475,13 +7484,13 @@ pub unsafe fn ReportError_string_ref_5b24(
 }
 
 pub unsafe fn ReportError_string_ref_96b2(
-    args: *mut string,
+    args: *mut basic_string<i8>,
     args_2: *const [i8; 3],
-    args_3: *const string,
+    args_3: *const basic_string<i8>,
     args_4: *const [i8; 35],
-    args_5: *const string,
+    args_5: *const basic_string<i8>,
     args_6: *const [i8; 45],
-    args_7: *const string,
+    args_7: *const basic_string<i8>,
     args_8: *const [i8; 2],
 ) {
     rt::temp!(t_1, MessageBuilder);
@@ -7494,7 +7503,7 @@ pub unsafe fn ReportError_string_ref_96b2(
     }
 }
 
-pub unsafe fn ReportError_string(args: *mut string) {
+pub unsafe fn ReportError_string(args: *mut basic_string<i8>) {
     rt::temp!(t_1, MessageBuilder);
     {
         MessageBuilder::Throw({
@@ -7513,7 +7522,7 @@ pub struct Deduplicator<T> {
         hash<T>,
         __Cr_equal_to_7c429<T>,
         allocator<T>,
-        __Cr___hash_table_761e3<T, hash<T>, __Cr_equal_to_7c429<T>, T>,
+        __Cr___hash_table_761e3<T, hash<T>, __Cr_equal_to_7c429<T>>,
     >,
     pub _of: std::marker::PhantomData<T>,
 }
@@ -7534,7 +7543,7 @@ impl<T: Copy> Deduplicator<T> {
                 hash<T>,
                 __Cr_equal_to_7c429<T>,
                 allocator<T>,
-                __Cr___hash_table_761e3<T, hash<T>, __Cr_equal_to_7c429<T>, T>,
+                __Cr___hash_table_761e3<T, hash<T>, __Cr_equal_to_7c429<T>>,
             >::new(),
             _of: std::marker::PhantomData,
         }
@@ -7547,7 +7556,7 @@ impl<T: Copy> Deduplicator<T> {
             hash<T>,
             __Cr_equal_to_7c429<T>,
             allocator<T>,
-            __Cr___hash_table_761e3<T, hash<T>, __Cr_equal_to_7c429<T>, T>,
+            __Cr___hash_table_761e3<T, hash<T>, __Cr_equal_to_7c429<T>>,
         >::ctor(&raw mut (*this).storage_, &raw mut (*p1).storage_);
     }
 }
@@ -7585,7 +7594,7 @@ pub unsafe fn DereferenceIfPointer_const_Type(x: *const Type) -> *const Type { x
 #[derive(Clone, Copy)]
 pub struct ListPrintAdaptor<T, L> {
     pub list: *const T,
-    pub separator: *const string,
+    pub separator: *const basic_string<i8>,
     pub transformer: L,
 }
 
@@ -7593,7 +7602,7 @@ pub type ListPrintAdaptor_vector_const_Type_ptr_Lambda =
     ListPrintAdaptor<vector_const_Type_ptr, PrintList_Lambda<vector_const_Type_ptr>>;
 
 pub type ListPrintAdaptor_vector_const_Type_ptr_fn_ref =
-    ListPrintAdaptor<vector_const_Type_ptr, Option<unsafe fn(*mut string, *const Type)>>;
+    ListPrintAdaptor<vector_const_Type_ptr, Option<unsafe fn(*mut basic_string<i8>, *const Type)>>;
 
 pub type ListPrintAdaptor_vector_string_Lambda = ListPrintAdaptor<vector_string, PrintList_Lambda<vector_string>>;
 
@@ -7635,7 +7644,7 @@ pub unsafe fn op_shl_ListPrintAdaptor_GenericParameters_Lambda_ref_ref(
             op_shl_i8_char_traits_i8_allocator_i8(os, (*l).separator);
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(os, {
                 op_shl_Lambda::call(t_1.p(), (*l).transformer, e);
                 t_1.live()
@@ -7660,7 +7669,7 @@ pub unsafe fn op_shl_ListPrintAdaptor_vector_const_Type_ptr_fn_ref_ref(
             op_shl_i8_char_traits_i8_allocator_i8(os, (*l).separator);
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(os, {
                 rt::ok!(rt::known((*l).transformer)(t_1.p(), *e));
                 t_1.live()
@@ -7722,7 +7731,7 @@ pub unsafe fn op_shl_ListPrintAdaptor_vector_string_Lambda_ref(
             op_shl_i8_char_traits_i8_allocator_i8(os, (*l).separator);
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(os, {
                 PrintList_Lambda::<vector_string>::call(t_1.p(), &raw const (*l).transformer, e);
                 t_1.live()
@@ -7745,7 +7754,7 @@ pub unsafe fn op_shl_ListPrintAdaptor_vector_string_Lambda_ref_ref(
             op_shl_i8_char_traits_i8_allocator_i8(os, (*l).separator);
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(os, {
                 RustGenerator_EmitBlockWithDeclarations_Lambda::call(t_1.p(), (*l).transformer, e);
                 t_1.live()
@@ -7771,7 +7780,7 @@ pub unsafe fn op_shl_ListPrintAdaptor_fa98_ref(
             op_shl_i8_char_traits_i8_allocator_i8(os, (*l).separator);
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(os, {
                 WriteFunctionHead_Lambda::call_pair_string_string(t_1.p(), (*l).transformer, e);
                 t_1.live()
@@ -7783,7 +7792,7 @@ pub unsafe fn op_shl_ListPrintAdaptor_fa98_ref(
 
 pub unsafe fn PrintList<T: Copy>(
     list: *const __Cr_vector_a38e9<T, allocator<T>>,
-    separator: *const string,
+    separator: *const basic_string<i8>,
 ) -> ListPrintAdaptor<__Cr_vector_a38e9<T, allocator<T>>, PrintList_Lambda<__Cr_vector_a38e9<T, allocator<T>>>> {
     let id = PrintList_Lambda::<__Cr_vector_a38e9<T, allocator<T>>> { _empty: 0, _of: std::marker::PhantomData };
     ListPrintAdaptor::<__Cr_vector_a38e9<T, allocator<T>>, PrintList_Lambda<__Cr_vector_a38e9<T, allocator<T>>>> {
@@ -7807,14 +7816,14 @@ impl PrintList_Lambda<vector_const_Type_ptr> {
 
 impl PrintList_Lambda<vector_string> {
     #[inline]
-    pub unsafe fn call(ret: *mut string, this: *const Self, el: *const string) {
-        string::__Cr_ctor_string_ref_366d5(ret, el);
+    pub unsafe fn call(ret: *mut basic_string<i8>, this: *const Self, el: *const basic_string<i8>) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, el);
     }
 }
 
 pub unsafe fn PrintList_T<T: Copy, U: Copy>(
     list: *const __Cr_vector_a38e9<T, allocator<T>>,
-    separator: *const string,
+    separator: *const basic_string<i8>,
     transformer: U,
 ) -> ListPrintAdaptor<__Cr_vector_a38e9<T, allocator<T>>, U> {
     ListPrintAdaptor::<__Cr_vector_a38e9<T, allocator<T>>, U> { list, separator, transformer }
@@ -7826,13 +7835,13 @@ pub unsafe fn PrintCommaSeparatedList_Lambda_GenericParameters(
     transform: *mut op_shl_Lambda,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_shl_ListPrintAdaptor_GenericParameters_Lambda_ref_ref(
             os,
             &PrintList_T::<GenericParameter, *mut op_shl_Lambda>(
                 list,
                 {
-                    string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 transform,
@@ -7847,13 +7856,13 @@ pub unsafe fn PrintCommaSeparatedList_Lambda_vector_const_Type_ptr(
     transform: *mut op_shl_Lambda_199,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(op_shl_ListPrintAdaptor_vector_const_Type_ptr_Lambda_ref_ref(
             os,
             &PrintList_T::<*const Type, *mut op_shl_Lambda_199>(
                 list,
                 {
-                    string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 transform
@@ -7868,13 +7877,13 @@ pub unsafe fn PrintCommaSeparatedList_Lambda_vector_Block_ptr(
     transform: *mut op_shl_Lambda_412,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_shl_ListPrintAdaptor_vector_Block_ptr_Lambda_ref_ref(
             os,
             &PrintList_T::<*mut Block, *mut op_shl_Lambda_412>(
                 list,
                 {
-                    string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 transform,
@@ -7889,13 +7898,13 @@ pub unsafe fn PrintCommaSeparatedList_Lambda_vector_pair_string_string(
     transform: *mut WriteFunctionHead_Lambda,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_shl_ListPrintAdaptor_fa98_ref(
             os,
-            &PrintList_T::<pair<string, string>, *mut WriteFunctionHead_Lambda>(
+            &PrintList_T::<pair_const_string_const_string, *mut WriteFunctionHead_Lambda>(
                 list,
                 {
-                    string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 transform,
@@ -7910,13 +7919,13 @@ pub unsafe fn PrintCommaSeparatedList_Lambda_vector_string(
     transform: *mut RustGenerator_EmitBlockWithDeclarations_Lambda,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_shl_ListPrintAdaptor_vector_string_Lambda_ref_ref(
             os,
-            &PrintList_T::<string, *mut RustGenerator_EmitBlockWithDeclarations_Lambda>(
+            &PrintList_T::<basic_string<i8>, *mut RustGenerator_EmitBlockWithDeclarations_Lambda>(
                 list,
                 {
-                    string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 transform,
@@ -7928,16 +7937,16 @@ pub unsafe fn PrintCommaSeparatedList_Lambda_vector_string(
 pub unsafe fn PrintCommaSeparatedList_fn_ref_vector_const_Type_ptr(
     os: *mut ostream,
     list: *const vector_const_Type_ptr,
-    transform: Option<unsafe fn(*mut string, *const Type)>,
+    transform: Option<unsafe fn(*mut basic_string<i8>, *const Type)>,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(op_shl_ListPrintAdaptor_vector_const_Type_ptr_fn_ref_ref(
             os,
-            &PrintList_T::<*const Type, Option<unsafe fn(*mut string, *const Type)>>(
+            &PrintList_T::<*const Type, Option<unsafe fn(*mut basic_string<i8>, *const Type)>>(
                 list,
                 {
-                    string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 transform
@@ -7948,11 +7957,11 @@ pub unsafe fn PrintCommaSeparatedList_fn_ref_vector_const_Type_ptr(
 
 pub unsafe fn PrintCommaSeparatedList_vector_const_Type_ptr(os: *mut ostream, list: *const vector_const_Type_ptr) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::ok!(op_shl_ListPrintAdaptor_vector_const_Type_ptr_Lambda_ref(
             os,
             &PrintList::<*const Type>(list, {
-                string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             })
         ));
@@ -7961,11 +7970,11 @@ pub unsafe fn PrintCommaSeparatedList_vector_const_Type_ptr(os: *mut ostream, li
 
 pub unsafe fn PrintCommaSeparatedList_vector_string(os: *mut ostream, list: *const vector_string) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_shl_ListPrintAdaptor_vector_string_Lambda_ref(
             os,
-            &PrintList::<string>(list, {
-                string::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
+            &PrintList::<basic_string<i8>>(list, {
+                <basic_string<i8>>::ctor_0(t_1.p(), c", ".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }),
         );
@@ -8208,12 +8217,12 @@ impl Stack<*const Type> {
     }
 }
 
-impl rt::Destroy for Stack<string> {
+impl rt::Destroy for Stack<basic_string<i8>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Stack<string>) { Stack::<string>::torque_dtor_0ad5f(this) }
+    unsafe fn destroy(this: *mut Stack<basic_string<i8>>) { Stack::<basic_string<i8>>::torque_dtor_0ad5f(this) }
 }
 
-impl Stack<string> {
+impl Stack<basic_string<i8>> {
     #[inline]
     pub unsafe fn ctor_Stack_string_ref(this: *mut Self, p1: *const Self) {
         vector_string::__Cr_ctor_vector_string_ref_d842b(&raw mut (*this).elements_, &raw const (*p1).elements_);
@@ -8229,15 +8238,15 @@ impl Stack<string> {
     pub unsafe fn torque_dtor_0ad5f(this: *mut Self) { vector_string::__Cr_dtor_81355(&raw mut (*this).elements_); }
 
     #[inline]
-    pub unsafe fn Poke_string(this: *mut Self, from_bottom: BottomOffset, x: *mut string) {
-        string::__Cr_op_assign_string_ref_7549b(
+    pub unsafe fn Poke_string(this: *mut Self, from_bottom: BottomOffset, x: *mut basic_string<i8>) {
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
             vector_string::__Cr_at_usize_82b2d(&raw mut (*this).elements_, from_bottom.offset),
             x,
         );
     }
 
     #[inline]
-    pub unsafe fn Push(this: *mut Self, x: *mut string) {
+    pub unsafe fn Push(this: *mut Self, x: *mut basic_string<i8>) {
         vector_string::__Cr_push_back_string_ref_dcb97(&raw mut (*this).elements_, x);
     }
 
@@ -8245,9 +8254,9 @@ impl Stack<string> {
     pub unsafe fn PushMany(this: *mut Self, v: *const vector_string) -> StackRange {
         for x in rt::each(vector_string::begin_const(v).__i_, vector_string::end_const(v).__i_) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 Self::Push(this, {
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), x);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), x);
                     t_1.live()
                 });
             }
@@ -8256,8 +8265,8 @@ impl Stack<string> {
     }
 
     #[inline]
-    pub unsafe fn torque_Pop_20c30(ret: *mut string, this: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(ret, vector_string::back(&raw mut (*this).elements_));
+    pub unsafe fn torque_Pop_20c30(ret: *mut basic_string<i8>, this: *mut Self) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, vector_string::back(&raw mut (*this).elements_));
         let _result = rt::guard(ret);
         vector_string::__Cr_pop_back_d0901(&raw mut (*this).elements_);
         core::mem::forget(_result);
@@ -8268,11 +8277,11 @@ impl Stack<string> {
         *ret = vector_string::new();
         let _result = rt::guard(ret);
         vector_string::__Cr_reserve_usize_8c2bb(ret, count);
-        let mut it: __wrap_iter<*mut string> =
+        let mut it: __wrap_iter<*mut basic_string<i8>> =
             vector_string::end(&raw mut (*this).elements_).__Cr_op_sub_isize_const_d33c5(count as isize);
-        while !__Cr_op_eq_T_T_bc68b::<string>(it, vector_string::end(&raw mut (*this).elements_)) {
+        while !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(it, vector_string::end(&raw mut (*this).elements_)) {
             vector_string::__Cr_push_back_string_ref_dcb97(ret, it.op_deref());
-            __wrap_iter::<*mut string>::__Cr_op_inc_0be8d(&raw mut it);
+            __wrap_iter::<*mut basic_string<i8>>::__Cr_op_inc_0be8d(&raw mut it);
         }
         vector_string::__Cr_resize_usize_45194(
             &raw mut (*this).elements_,
@@ -8288,7 +8297,7 @@ impl Stack<string> {
         }
         let mut i: BottomOffset = range.end();
         while i.op_lt(Self::AboveTop(this)) {
-            string::__Cr_op_assign_string_ref_7549b(
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
                 vector_string::op_index(&raw mut (*this).elements_, i.offset.wrapping_sub(range.Size())),
                 vector_string::op_index(&raw mut (*this).elements_, i.offset),
             );
@@ -8301,7 +8310,7 @@ impl Stack<string> {
     }
 
     #[inline]
-    pub unsafe fn end_const(this: *const Self) -> *const string {
+    pub unsafe fn end_const(this: *const Self) -> *const basic_string<i8> {
         Self::begin_const(this).add(vector_string::size(&raw const (*this).elements_))
     }
 }
@@ -8616,15 +8625,20 @@ impl NullOStream {
 }
 
 #[inline]
-pub unsafe fn StringStartsWith(s: *const string, prefix: *const string) -> bool {
-    if string::__Cr_size_const_a6eef(s) < string::__Cr_size_const_a6eef(prefix) {
+pub unsafe fn StringStartsWith(s: *const basic_string<i8>, prefix: *const basic_string<i8>) -> bool {
+    if <basic_string<i8>>::__Cr_size_const_a6eef(s) < <basic_string<i8>>::__Cr_size_const_a6eef(prefix) {
         return false;
     }
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_eq_i8_char_traits_i8_allocator_i8_string_ref(
             {
-                string::__Cr_substr_usize_usize_const_bd081(t_1.p(), s, 0, string::__Cr_size_const_a6eef(prefix));
+                <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
+                    t_1.p(),
+                    s,
+                    0,
+                    <basic_string<i8>>::__Cr_size_const_a6eef(prefix),
+                );
                 t_1.live()
             },
             prefix,
@@ -8633,18 +8647,19 @@ pub unsafe fn StringStartsWith(s: *const string, prefix: *const string) -> bool 
 }
 
 #[inline]
-pub unsafe fn StringEndsWith(s: *const string, suffix: *const string) -> bool {
-    if string::__Cr_size_const_a6eef(s) < string::__Cr_size_const_a6eef(suffix) {
+pub unsafe fn StringEndsWith(s: *const basic_string<i8>, suffix: *const basic_string<i8>) -> bool {
+    if <basic_string<i8>>::__Cr_size_const_a6eef(s) < <basic_string<i8>>::__Cr_size_const_a6eef(suffix) {
         return false;
     }
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_eq_i8_char_traits_i8_allocator_i8_string_ref(
             {
-                string::__Cr_substr_usize_usize_const_bd081(
+                <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
                     t_1.p(),
                     s,
-                    string::__Cr_size_const_a6eef(s).wrapping_sub(string::__Cr_size_const_a6eef(suffix)),
+                    <basic_string<i8>>::__Cr_size_const_a6eef(s)
+                        .wrapping_sub(<basic_string<i8>>::__Cr_size_const_a6eef(suffix)),
                     usize::MAX,
                 );
                 t_1.live()
@@ -8658,7 +8673,7 @@ pub unsafe fn StringEndsWith(s: *const string, suffix: *const string) -> bool {
 #[derive(Clone, Copy)]
 pub struct IfDefScope {
     pub os_: *mut ostream,
-    pub d_: string,
+    pub d_: basic_string<i8>,
 }
 
 #[repr(C)]
@@ -8680,7 +8695,7 @@ impl rt::Destroy for NamespaceScope {
 #[derive(Clone, Copy)]
 pub struct IncludeGuardScope {
     pub os_: *mut ostream,
-    pub d_: string,
+    pub d_: basic_string<i8>,
 }
 
 impl rt::Destroy for IncludeGuardScope {

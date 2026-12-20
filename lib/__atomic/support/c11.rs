@@ -15,9 +15,9 @@ use crate::lib::__atomic::clear_padding::{
 use crate::lib::__atomic::memory_order::{
     memory_order, memory_order_acq_rel, memory_order_acquire, memory_order_relaxed, memory_order_release,
 };
-use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_string_0};
+use crate::lib::__optional::optional::optional_string;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::LogSeverity;
 use crate::lib::third_party::abseil_cpp::absl::strings::cord::Cord;
@@ -53,13 +53,7 @@ pub struct __Cr___cxx_atomic_base_impl_4cd1b<_Tp> {
 }
 
 pub type __Cr___cxx_atomic_base_impl_fn_5cd89 = __Cr___cxx_atomic_base_impl_4cd1b<
-    Option<
-        unsafe fn(
-            *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-            basic_string_view<i8, char_traits_i8>,
-            *const Cord,
-        ),
-    >,
+    Option<unsafe fn(*mut optional_string, basic_string_view<i8, char_traits_i8>, *const Cord)>,
 >;
 
 #[cfg(feature = "v8")]
@@ -92,7 +86,7 @@ pub type __Cr___cxx_atomic_base_impl_FreelistHead_3358f =
     __Cr___cxx_atomic_base_impl_a07a1<SegmentedTable_FreelistHead<WasmCodePointerTableEntry, 134217728>>;
 
 pub type __Cr___cxx_atomic_base_impl_fn_809fc =
-    __Cr___cxx_atomic_base_impl_4cd1b<Option<unsafe fn(LogSeverity, *const i8, i32, *const string)>>;
+    __Cr___cxx_atomic_base_impl_4cd1b<Option<unsafe fn(LogSeverity, *const i8, i32, *const basic_string<i8>)>>;
 
 impl<_Tp: Copy> __Cr___cxx_atomic_base_impl_4cd1b<_Tp> {
     #[inline]
@@ -207,7 +201,7 @@ pub unsafe fn __cxx_atomic_compare_exchange_strong___cxx_atomic_base_impl_Freeli
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __cxx_atomic_compare_exchange_strong_Lambda<_Tp, T> {
+pub struct __cxx_atomic_compare_exchange_strong_Lambda<_Tp, T = __Cr___cxx_atomic_base_impl_4cd1b<_Tp>> {
     pub __a: *mut T,
     pub __success: memory_order,
     pub __failure: memory_order,
@@ -215,14 +209,7 @@ pub struct __cxx_atomic_compare_exchange_strong_Lambda<_Tp, T> {
 }
 
 pub type __cxx_atomic_compare_exchange_strong_fn_Lambda = __cxx_atomic_compare_exchange_strong_Lambda<
-    Option<
-        unsafe fn(
-            *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-            basic_string_view<i8, char_traits_i8>,
-            *const Cord,
-        ),
-    >,
-    __Cr___cxx_atomic_base_impl_fn_5cd89,
+    Option<unsafe fn(*mut optional_string, basic_string_view<i8, char_traits_i8>, *const Cord)>,
 >;
 
 #[cfg(feature = "v8")]
@@ -231,12 +218,6 @@ pub type __Cr___cxx_atomic_compare_exchange_strong_FreelistHead_Lambda_159_c5952
         SegmentedTable_FreelistHead<JSDispatchEntry, 536870912>,
         __Cr___cxx_atomic_base_impl_FreelistHead_f6780,
     >;
-
-pub type __cxx_atomic_compare_exchange_strong_V8StartupState_Lambda =
-    __cxx_atomic_compare_exchange_strong_Lambda<i32, __Cr___cxx_atomic_base_impl_4cd1b<i32>>;
-
-pub type __cxx_atomic_compare_exchange_strong_usize_Lambda =
-    __cxx_atomic_compare_exchange_strong_Lambda<usize, __Cr___cxx_atomic_base_impl_4cd1b<usize>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr___cxx_atomic_compare_exchange_strong_FreelistHead_Lambda_159_18d03 =
@@ -280,15 +261,6 @@ pub type __Cr___cxx_atomic_compare_exchange_strong_FreelistHead_Lambda_159_3b2d5
         SegmentedTable_FreelistHead<WasmCodePointerTableEntry, 134217728>,
         __Cr___cxx_atomic_base_impl_FreelistHead_3358f,
     >;
-
-pub type __cxx_atomic_compare_exchange_strong_u32_Lambda =
-    __cxx_atomic_compare_exchange_strong_Lambda<u32, __Cr___cxx_atomic_base_impl_4cd1b<u32>>;
-
-pub type __cxx_atomic_compare_exchange_strong_bool_Lambda =
-    __cxx_atomic_compare_exchange_strong_Lambda<bool, __Cr___cxx_atomic_base_impl_4cd1b<bool>>;
-
-pub type __cxx_atomic_compare_exchange_strong_u8_Lambda =
-    __cxx_atomic_compare_exchange_strong_Lambda<u8, __Cr___cxx_atomic_base_impl_4cd1b<u8>>;
 
 impl<_Tp: Copy> __cxx_atomic_compare_exchange_strong_Lambda<_Tp, __Cr___cxx_atomic_base_impl_4cd1b<_Tp>> {
     #[inline(always)]

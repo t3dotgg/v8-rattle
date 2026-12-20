@@ -172,8 +172,8 @@ impl FastApiCallBuilder {
             TFGraph::zone(Self::graph(this)),
             fun_id,
             (*fun).nargs as i32,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
         );
         // The CEntryStub is loaded from the IsolateRoot so that generated code is
@@ -294,8 +294,8 @@ impl FastApiCallBuilder {
         let call_descriptor = Linkage::GetSimplifiedCDescriptor(
             TFGraph::zone(Self::graph(this)),
             SignatureBuilder_MachineSignature_MachineType::Get(&raw const builder),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
         );
         let c_call_result = Self::WrapFastCall(
             this,

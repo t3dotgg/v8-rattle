@@ -16,7 +16,7 @@ use crate::lib::__algorithm::any_of::any_of_a666;
 use crate::lib::__algorithm::find::__Cr_find_T_T_T_232_a6d55;
 use crate::lib::__algorithm::find_if::find_if_17ef;
 use crate::lib::__algorithm::sort::sort_b0e4;
-use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__compare::ordering::{
     _CmpUnspecifiedParam, __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4,
@@ -297,7 +297,7 @@ impl RegularFreeHandler {
 pub struct ThreadSafeStack<T> {
     pub mutex_: Mutex,
     pub vector_: __Cr_vector_a38e9<T, allocator<T>>,
-    pub is_empty_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub is_empty_: __Cr_atomic_d82f7<bool>,
 }
 
 impl ThreadSafeStack<SweepingState_SweptPageState> {
@@ -311,7 +311,7 @@ impl ThreadSafeStack<SweepingState_SweptPageState> {
     pub unsafe fn Push_SweptPageState(this: *mut Self, t: *mut SweepingState_SweptPageState) {
         let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         vector_SweptPageState::push_back_SweptPageState_ref(&raw mut (*this).vector_, t);
-        __atomic_base_bool_0::store(&raw mut (*this).is_empty_.base, false, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).is_empty_.base, false, memory_order_relaxed);
     }
 
     #[inline]
@@ -321,7 +321,7 @@ impl ThreadSafeStack<SweepingState_SweptPageState> {
     ) {
         let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         if vector_SweptPageState::empty(&raw const (*this).vector_) {
-            __atomic_base_bool_0::store(&raw mut (*this).is_empty_.base, true, memory_order_relaxed);
+            <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).is_empty_.base, true, memory_order_relaxed);
             __Cr_optional_695cf::<SweepingState_SweptPageState, __optional_move_base_SweptPageState_0>::ctor_nullopt_t(
                 ret, nullopt,
             );
@@ -350,14 +350,14 @@ impl ThreadSafeStack<*mut BasePage> {
     pub unsafe fn Push(this: *mut Self, t: *mut BasePage) {
         let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         vector_BasePage_ptr::__Cr_push_back_T_780bf(&raw mut (*this).vector_, t);
-        __atomic_base_bool_0::store(&raw mut (*this).is_empty_.base, false, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).is_empty_.base, false, memory_order_relaxed);
     }
 
     #[inline]
     pub unsafe fn local_Pop_9d6f2(this: *mut Self) -> __Cr_optional_15d95<*mut BasePage> {
         let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         if vector_BasePage_ptr::empty(&raw const (*this).vector_) {
-            __atomic_base_bool_0::store(&raw mut (*this).is_empty_.base, true, memory_order_relaxed);
+            <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).is_empty_.base, true, memory_order_relaxed);
             return __Cr_optional_15d95::<*mut BasePage>::__Cr_new_nullopt_t_f4201(nullopt);
         }
         let top = *vector_BasePage_ptr::back(&raw mut (*this).vector_);
@@ -379,7 +379,7 @@ impl ThreadSafeStack<*mut BasePage> {
             begin,
             end,
         );
-        __atomic_base_bool_0::store(&raw mut (*this).is_empty_.base, false, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).is_empty_.base, false, memory_order_relaxed);
     }
 }
 
@@ -388,12 +388,12 @@ impl<T: Copy> ThreadSafeStack<T> {
     pub unsafe fn ctor(this: *mut Self) {
         Mutex::ctor(&raw mut (*this).mutex_);
         (*this).vector_ = __Cr_vector_a38e9::<T, allocator<T>>::new();
-        (*this).is_empty_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(true);
+        (*this).is_empty_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(true);
     }
 
     #[inline]
     pub unsafe fn IsEmpty(this: *const Self) -> bool {
-        __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).is_empty_.base,
             memory_order_relaxed,
         )
@@ -520,7 +520,7 @@ pub struct InlinedFinalizationBuilder_DiscardingFreeHandler {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct InlinedFinalizationBuilder_vtable<FreeHandler, T> {
+pub struct InlinedFinalizationBuilder_vtable<FreeHandler, T = InlinedFinalizationBuilder_DiscardingFreeHandler> {
     pub destroy: unsafe fn(*mut T),
     pub delete: unsafe fn(*mut T),
     pub FreeFreeList: unsafe fn(*mut T, *mut __Cr_vector_Block_6f0df),
@@ -528,9 +528,7 @@ pub struct InlinedFinalizationBuilder_vtable<FreeHandler, T> {
 }
 
 pub static InlinedFinalizationBuilder_DiscardingFreeHandler_VTABLE: rt::Const<(
-    rt::VTable<
-        InlinedFinalizationBuilder_vtable<DiscardingFreeHandler, InlinedFinalizationBuilder_DiscardingFreeHandler>,
-    >,
+    rt::VTable<InlinedFinalizationBuilder_vtable<DiscardingFreeHandler>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
@@ -1678,7 +1676,7 @@ pub struct ConcurrentSweepTask {
     pub empty_normal_pages_: *mut SweepingState,
     pub empty_large_pages_: *mut SweepingState,
     pub current_sweeping_state_: *mut SweepingState,
-    pub is_completed_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub is_completed_: __Cr_atomic_d82f7<bool>,
     pub free_memory_handling_: FreeMemoryHandling,
     pub sticky_bits_: StickyBits,
 }
@@ -1728,7 +1726,7 @@ impl ConcurrentSweepTask {
             empty_normal_pages_: empty_normal_pages,
             empty_large_pages_: empty_large_pages,
             current_sweeping_state_: std::ptr::null_mut::<SweepingState>(),
-            is_completed_: __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false),
+            is_completed_: <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false),
             free_memory_handling_: free_memory_handling,
             sticky_bits_: HeapBase::sticky_bits(heap),
         };
@@ -1760,12 +1758,12 @@ impl ConcurrentSweepTask {
         if !Self::SweepStateOrYield(this, delegate, (*this).empty_large_pages_) {
             return;
         }
-        __atomic_base_bool_0::store(&raw mut (*this).is_completed_.base, true, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).is_completed_.base, true, memory_order_relaxed);
     }
 
     #[inline]
     pub unsafe fn GetMaxConcurrency(this: *const Self, p1: usize) -> usize {
-        (if __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        (if <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).is_completed_.base,
             memory_order_relaxed,
         ) {
@@ -2009,8 +2007,8 @@ pub struct Sweeper_SweeperImpl {
     /// SweepForAllocationIfRunning() causes such pages to be picked up.
     pub unused_destroyed_normal_pages_: usize,
     pub platform_: *mut Platform,
-    pub foreground_task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
-    pub low_priority_foreground_task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub foreground_task_runner_: shared_ptr<TaskRunner>,
+    pub low_priority_foreground_task_runner_: shared_ptr<TaskRunner>,
     pub config_: SweepingConfig,
     pub incremental_sweeper_handle_: SingleThreadedHandle,
     pub incremental_sweeper_low_priority_handle_: SingleThreadedHandle,
@@ -2038,8 +2036,8 @@ impl Sweeper_SweeperImpl {
         SweepingState::ctor(&raw mut (*this).empty_large_pages_);
         (*this).unused_destroyed_normal_pages_ = 0;
         (*this).platform_ = HeapBase::platform(heap);
-        (*this).foreground_task_runner_ = shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_2f63b();
-        (*this).low_priority_foreground_task_runner_ = shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_2f63b();
+        (*this).foreground_task_runner_ = <shared_ptr<TaskRunner>>::__Cr_new_2f63b();
+        (*this).low_priority_foreground_task_runner_ = <shared_ptr<TaskRunner>>::__Cr_new_2f63b();
         (*this).config_ = SweepingConfig::new();
         (*this).incremental_sweeper_handle_ = SingleThreadedHandle::new();
         (*this).incremental_sweeper_low_priority_handle_ = SingleThreadedHandle::new();
@@ -2059,8 +2057,8 @@ impl Sweeper_SweeperImpl {
         unique_ptr_JobHandle::__Cr_dtor_1a1d1(&raw mut (*this).concurrent_sweeper_handle_);
         SingleThreadedHandle::dtor(&raw mut (*this).incremental_sweeper_low_priority_handle_);
         SingleThreadedHandle::dtor(&raw mut (*this).incremental_sweeper_handle_);
-        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).low_priority_foreground_task_runner_);
-        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).foreground_task_runner_);
+        <shared_ptr<TaskRunner>>::dtor(&raw mut (*this).low_priority_foreground_task_runner_);
+        <shared_ptr<TaskRunner>>::dtor(&raw mut (*this).foreground_task_runner_);
         SweepingState::dtor(&raw mut (*this).empty_large_pages_);
         SweepingState::dtor(&raw mut (*this).empty_normal_pages_);
         SpaceStates::__Cr_dtor_7963e(&raw mut (*this).space_states_);
@@ -2078,7 +2076,7 @@ impl Sweeper_SweeperImpl {
             // The sweeper is already initialized when the platform may not be able to
             // return a foreground task runner. Lazily initialize the runners on first
             // sweep.
-            shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_op_assign_T_9eac1(
+            <shared_ptr<TaskRunner>>::__Cr_op_assign_T_9eac1(
                 &raw mut (*this).foreground_task_runner_,
                 &mut rt::scoped(((**((*this).platform_ as *const *const Platform_vtable)).GetForegroundTaskRunner_2)(
                     (*this).platform_,
@@ -2086,7 +2084,7 @@ impl Sweeper_SweeperImpl {
                 ))
                 .0,
             );
-            shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_op_assign_T_9eac1(
+            <shared_ptr<TaskRunner>>::__Cr_op_assign_T_9eac1(
                 &raw mut (*this).low_priority_foreground_task_runner_,
                 &mut rt::scoped(((**((*this).platform_ as *const *const Platform_vtable)).GetForegroundTaskRunner_2)(
                     (*this).platform_,
@@ -2109,8 +2107,8 @@ impl Sweeper_SweeperImpl {
                 &raw const supports_non_nestable_tasks,
                 &raw const (*this).low_priority_foreground_task_runner_,
             ) {
-                shared_ptr::<TaskRunner, *mut TaskRunner>::reset(&raw mut (*this).foreground_task_runner_);
-                shared_ptr::<TaskRunner, *mut TaskRunner>::reset(&raw mut (*this).low_priority_foreground_task_runner_);
+                <shared_ptr<TaskRunner>>::reset(&raw mut (*this).foreground_task_runner_);
+                <shared_ptr<TaskRunner>>::reset(&raw mut (*this).low_priority_foreground_task_runner_);
             }
         }
         if ShouldDiscardMemory((*this).config_.free_memory_handling) {
@@ -2150,7 +2148,7 @@ pub struct Sweeper_SweeperImpl_Start_Lambda {
 
 impl Sweeper_SweeperImpl_Start_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, runner: *const shared_ptr<TaskRunner, *mut TaskRunner>) -> bool {
+    pub unsafe fn call(this: *const Self, runner: *const shared_ptr<TaskRunner>) -> bool {
         (*runner).__Cr_to_bool_const_8afed()
             && {
                 let this_1 = (*runner).op_arrow() as *const TaskRunner;
@@ -2817,7 +2815,7 @@ impl Sweeper_SweeperImpl_IncrementalSweepTask {
     #[inline]
     pub unsafe fn Post(
         sweeper: *mut Sweeper_SweeperImpl,
-        runner: *const shared_ptr<TaskRunner, *mut TaskRunner>,
+        runner: *const shared_ptr<TaskRunner>,
         priority: TaskPriority,
         mut delay: __Cr_optional_15d95<TimeDelta>,
     ) -> SingleThreadedHandle {

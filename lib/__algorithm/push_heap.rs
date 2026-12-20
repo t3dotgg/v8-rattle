@@ -16,7 +16,7 @@ use crate::lib::__iterator::wrap_iter::{__Cr_op_sub_T_T_218_cf9af, __wrap_iter};
 use crate::lib::__memory::unique_ptr::unique_ptr_WasmCode;
 use crate::lib::__utility::pair::pair;
 use crate::lib::deque::{__deque_iterator_31f5, __deque_iterator_933d};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::api::api::{FastIterateArray_Entry, FastIterateArray_Lambda};
 use crate::src::ast::variables::Variable;
 use crate::src::base::hashmap_entry::TemplateHashMapEntry_d008;
@@ -54,11 +54,11 @@ use crate::src::objects::dictionary::{EnumIndexComparator, GlobalDictionary, Nam
 use crate::src::objects::elements::SortIndices_Lambda;
 use crate::src::objects::module::Module_GetModuleNamespace_Lambda;
 use crate::src::objects::slots::{
-    SlotBase_AtomicSlot_u32_4, SlotBase_UnalignedSlot_f32_f32_1, SlotBase_UnalignedSlot_f64_f64_1,
-    SlotBase_UnalignedSlot_i16_i16_1, SlotBase_UnalignedSlot_i32_i32_1, SlotBase_UnalignedSlot_i8_i8_1,
-    SlotBase_UnalignedSlot_isize_isize_1, SlotBase_UnalignedSlot_u16_u16_1, SlotBase_UnalignedSlot_u32_u32_1,
-    SlotBase_UnalignedSlot_u8_u8_1, SlotBase_UnalignedSlot_usize_usize_1, UnalignedSlot, UnalignedSlot_Reference,
-    internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
+    SlotBase, SlotBase_UnalignedSlot_f32_f32_1, SlotBase_UnalignedSlot_f64_f64_1, SlotBase_UnalignedSlot_i16_i16_1,
+    SlotBase_UnalignedSlot_i32_i32_1, SlotBase_UnalignedSlot_i8_i8_1, SlotBase_UnalignedSlot_isize_isize_1,
+    SlotBase_UnalignedSlot_u16_u16_1, SlotBase_UnalignedSlot_u32_u32_1, SlotBase_UnalignedSlot_u8_u8_1,
+    SlotBase_UnalignedSlot_usize_usize_1, UnalignedSlot, UnalignedSlot_Reference, internal_kSlotDataSize_4d82c,
+    internal_kSlotDataSize_e5c4a,
 };
 use crate::src::objects::slots_atomic::{AtomicSlot, AtomicSlot_Reference};
 use crate::src::objects::string::String_;
@@ -463,8 +463,8 @@ pub unsafe fn __sift_up_8d46(
         if SortIndices_Lambda::call(
             __comp,
             ptr.op_deref().to_u32(),
-            (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+            (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
             ))
             .op_deref()
             .to_u32(),
@@ -1691,28 +1691,28 @@ pub unsafe fn __sift_up_25ca(
 
 #[inline]
 pub unsafe fn __sift_up_12f4(
-    __first: *mut string,
-    mut __last: *mut string,
+    __first: *mut basic_string<i8>,
+    mut __last: *mut basic_string<i8>,
     __comp: *mut __Cr___less_9257e,
     mut __len: isize,
 ) {
     if __len > 1 {
         __len = __len.wrapping_sub(2) / 2;
         let mut ptr = __first.offset(__len);
-        let a_1 = ptr as *const string;
+        let a_1 = ptr as *const basic_string<i8>;
         __last = __last.sub(1);
-        let a_2 = __last as *const string;
+        let a_2 = __last as *const basic_string<i8>;
         if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(a_1, a_2) {
-            rt::local!(t, string);
-            string::__Cr_ctor_string_ref_c350e(
+            rt::local!(t, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
                 t,
-                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__last),
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(__last),
             );
             let _t = rt::guard(t);
             loop {
-                string::__Cr_op_assign_string_ref_7549b(
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
                     __last,
-                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(ptr),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(ptr),
                 );
                 __last = ptr;
                 if __len == 0 {
@@ -1724,7 +1724,7 @@ pub unsafe fn __sift_up_12f4(
                     break;
                 }
             }
-            string::__Cr_op_assign_string_ref_7549b(__last, t);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(__last, t);
         }
     }
 }
@@ -2313,8 +2313,8 @@ pub unsafe fn __sift_up_1841(
         if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
             __comp,
             ptr.op_deref().to_u32(),
-            (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+            (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
             ))
             .op_deref()
             .to_u32(),
@@ -2357,8 +2357,8 @@ pub unsafe fn __sift_up_b73d(
         if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
             __comp,
             ptr.op_deref().to_u32(),
-            (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+            (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
             ))
             .op_deref()
             .to_u32(),

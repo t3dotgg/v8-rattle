@@ -60,7 +60,7 @@ use crate::src::objects::string::{
     String__FlatContent, ThinString,
 };
 use crate::src::objects::string_forwarding_table::StringForwardingTable;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
 use crate::src::objects::visitors::{RootVisitor, root};
 use crate::src::snapshot::deserializer::StringTableInsertionKey;
 use crate::src::strings::string_hasher::{IsOnly8Bit, StringHasher};
@@ -301,7 +301,7 @@ impl StringTable_OffHeapStringHashSet {
     }
 
     #[inline]
-    pub unsafe fn Set(this: *mut Self, index: InternalIndex, key: internal_Tagged_c3d49<String_, Tagged_HeapObject>) {
+    pub unsafe fn Set(this: *mut Self, index: InternalIndex, key: internal_Tagged_c3d49<String_>) {
         Self::SetKey(this, index, Tagged_Object::new_TaggedImpl_1_usize(key.base.base));
     }
 }
@@ -509,8 +509,7 @@ pub struct InternalizedStringKey_vtable {
     pub destroy: unsafe fn(*mut InternalizedStringKey),
     pub delete: unsafe fn(*mut InternalizedStringKey),
     pub IsThinString: unsafe fn(*mut InternalizedStringKey) -> bool,
-    pub UnwrapThinString:
-        unsafe fn(*mut InternalizedStringKey) -> internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject>,
+    pub UnwrapThinString: unsafe fn(*mut InternalizedStringKey) -> internal_Tagged_c3d49<InternalizedString>,
 }
 
 pub static InternalizedStringKey_VTABLE: rt::Const<(rt::VTable<InternalizedStringKey_vtable>,)> =
@@ -567,11 +566,7 @@ impl InternalizedStringKey {
     }
 
     #[inline]
-    pub unsafe fn IsMatch(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn IsMatch(this: *mut Self, isolate: *mut Isolate, string: internal_Tagged_c3d49<String_>) -> bool {
         String_::SlowEqualsNonThinSameLength(
             (*this).string_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
             StringTableKey::length(this as *const StringTableKey),
@@ -694,7 +689,7 @@ impl InternalizedStringKey {
     }
 
     #[inline]
-    pub unsafe fn UnwrapThinString(this: *mut Self) -> internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject> {
+    pub unsafe fn UnwrapThinString(this: *mut Self) -> internal_Tagged_c3d49<InternalizedString> {
         ThinString::actual(
             internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
                 (*this).string_.internal_op_deref_const_6bcd5(),
@@ -747,8 +742,8 @@ impl InternalizedStringKey {
 
 pub unsafe fn SetInternalizedReference(
     isolate: *mut Isolate,
-    string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-    internalized: internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject>,
+    string: internal_Tagged_c3d49<String_>,
+    internalized: internal_Tagged_c3d49<InternalizedString>,
 ) {
     if String_::IsShared(string.op_arrow()) || FlagValues::always_use_string_forwarding_table.to_bool() {
         if !FlagValues::shared_string_table.to_bool() {
@@ -2301,7 +2296,7 @@ impl<Char: Copy> CharBuffer<Char> {
     }
 
     #[inline]
-    pub unsafe fn Reset(this: *mut Self, length: usize) -> __Cr_span_af3c9<Char, *mut Char>
+    pub unsafe fn Reset(this: *mut Self, length: usize) -> __Cr_span_af3c9<Char>
     where
         __Cr_unique_ptr_80a71<[Char; 0], *mut Char>: rt::Destroy,
     {
@@ -2310,9 +2305,9 @@ impl<Char: Copy> CharBuffer<Char> {
                 &raw mut (*this).outofline_,
                 &mut rt::scoped(make_unique_usize::<Char>(length)).0,
             );
-            return __Cr_span_af3c9::<Char, *mut Char>::__Cr_new_T_usize_439_06eeb((*this).outofline_.get(), length);
+            return <__Cr_span_af3c9<Char>>::__Cr_new_T_usize_439_06eeb((*this).outofline_.get(), length);
         }
-        __Cr_span_af3c9::<Char, *mut Char>::__Cr_new_T_usize_439_06eeb(&raw mut (*this).inlined_ as *mut Char, length)
+        <__Cr_span_af3c9<Char>>::__Cr_new_T_usize_439_06eeb(&raw mut (*this).inlined_ as *mut Char, length)
     }
 }
 
@@ -2322,8 +2317,8 @@ pub const kInlinedBufferSize: usize = 256;
 /// `shape`, into `sink`.
 #[inline(always)]
 pub unsafe fn CopyDirectStringChars_u8(
-    sink: __Cr_span_af3c9<u8, *mut u8>,
-    str_: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    sink: __Cr_span_af3c9<u8>,
+    str_: internal_Tagged_c3d49<String_>,
     shape: StringShape,
     no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     access_guard: *const SharedStringAccessGuardIfNeeded,
@@ -2349,8 +2344,8 @@ pub unsafe fn CopyDirectStringChars_u8(
 
 #[inline(always)]
 pub unsafe fn CopyDirectStringChars_u16(
-    sink: __Cr_span_af3c9<u16, *mut u16>,
-    str_: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    sink: __Cr_span_af3c9<u16>,
+    str_: internal_Tagged_c3d49<String_>,
     shape: StringShape,
     no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     access_guard: *const SharedStringAccessGuardIfNeeded,
@@ -2376,8 +2371,8 @@ pub unsafe fn CopyDirectStringChars_u16(
 
 #[inline(always)]
 pub unsafe fn TryCopyConsStringDirect_u8(
-    cons: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
-    sink: __Cr_span_af3c9<u8, *mut u8>,
+    cons: internal_Tagged_c3d49<ConsString>,
+    sink: __Cr_span_af3c9<u8>,
     no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     access_guard: *const SharedStringAccessGuardIfNeeded,
 ) -> bool {
@@ -2408,8 +2403,8 @@ pub unsafe fn TryCopyConsStringDirect_u8(
 
 #[inline(always)]
 pub unsafe fn TryCopyConsStringDirect_u16(
-    cons: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
-    sink: __Cr_span_af3c9<u16, *mut u16>,
+    cons: internal_Tagged_c3d49<ConsString>,
+    sink: __Cr_span_af3c9<u16>,
     no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     access_guard: *const SharedStringAccessGuardIfNeeded,
 ) -> bool {
@@ -2442,8 +2437,8 @@ impl StringTable_Data {
     /// Helper method for StringTable::TryStringToIndexOrLookupExisting.
     pub unsafe fn TryStringToIndexOrLookupExisting_u8(
         isolate: *mut Isolate,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        source: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
+        source: internal_Tagged_c3d49<String_>,
         start: usize,
     ) -> usize {
         // TODO(leszeks): This method doesn't really belong on StringTable::Data.
@@ -2462,13 +2457,13 @@ impl StringTable_Data {
             let index =
                 BitField_u32_4_28::base_decode_u32_f0a0f::<{ base_kMask_d2c8d }, { base_kShift_148a0 }>(raw_hash_field)
                     as i32;
-            let internalized = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                InternalizedString,
-            >(StringForwardingTable::GetForwardString(
-                Isolate::string_forwarding_table(isolate),
-                PtrComprCageBase::new_Isolate_ptr(isolate),
-                index,
-            ));
+            let internalized = <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(
+                StringForwardingTable::GetForwardString(
+                    Isolate::string_forwarding_table(isolate),
+                    PtrComprCageBase::new_Isolate_ptr(isolate),
+                    index,
+                ),
+            );
             return internalized.base.base.ptr();
         }
         let seed = HashSeed::new_Isolate_ptr(isolate);
@@ -2565,8 +2560,8 @@ impl StringTable_Data {
 
     pub unsafe fn TryStringToIndexOrLookupExisting_u16(
         isolate: *mut Isolate,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        source: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
+        source: internal_Tagged_c3d49<String_>,
         start: usize,
     ) -> usize {
         // TODO(leszeks): This method doesn't really belong on StringTable::Data.
@@ -2585,13 +2580,13 @@ impl StringTable_Data {
             let index =
                 BitField_u32_4_28::base_decode_u32_f0a0f::<{ base_kMask_d2c8d }, { base_kShift_148a0 }>(raw_hash_field)
                     as i32;
-            let internalized = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                InternalizedString,
-            >(StringForwardingTable::GetForwardString(
-                Isolate::string_forwarding_table(isolate),
-                PtrComprCageBase::new_Isolate_ptr(isolate),
-                index,
-            ));
+            let internalized = <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(
+                StringForwardingTable::GetForwardString(
+                    Isolate::string_forwarding_table(isolate),
+                    PtrComprCageBase::new_Isolate_ptr(isolate),
+                    index,
+                ),
+            );
             return internalized.base.base.ptr();
         }
         let seed = HashSeed::new_Isolate_ptr(isolate);
@@ -2722,7 +2717,7 @@ impl StringTable {
             );
         }
         if IsThinString_Tagged_HeapObject(source.base) {
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_op_assign_T_758_80109::<InternalizedString>(
+            <internal_Tagged_c3d49<String_>>::internal_op_assign_T_758_80109::<InternalizedString>(
                 &raw mut source,
                 ThinString::actual(
                     internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
@@ -2873,8 +2868,7 @@ pub struct StringTableKey_vtable {
     pub destroy: unsafe fn(*mut StringTableKey),
     pub delete: unsafe fn(*mut StringTableKey),
     pub IsThinString: unsafe fn(*mut StringTableKey) -> bool,
-    pub UnwrapThinString:
-        unsafe fn(*mut StringTableKey) -> internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject>,
+    pub UnwrapThinString: unsafe fn(*mut StringTableKey) -> internal_Tagged_c3d49<InternalizedString>,
 }
 
 #[repr(C)]
@@ -2913,7 +2907,7 @@ impl StringTableKey {
     pub unsafe fn IsThinString(this: *mut Self) -> bool { false }
 
     #[inline]
-    pub unsafe fn UnwrapThinString(this: *mut Self) -> internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject> {
+    pub unsafe fn UnwrapThinString(this: *mut Self) -> internal_Tagged_c3d49<InternalizedString> {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 }

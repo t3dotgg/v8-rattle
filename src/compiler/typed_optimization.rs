@@ -224,7 +224,7 @@ impl TypedOptimization {
                     SimplifiedOperatorBuilder::CheckBounds(
                         Self::simplified(this),
                         &FeedbackSource::new(),
-                        Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kAbortOnOutOfBounds),
+                        <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kAbortOnOutOfBounds),
                     ),
                     index,
                     length,
@@ -262,9 +262,9 @@ impl TypedOptimization {
                 SimplifiedOperatorBuilder::CheckBounds(
                     Self::simplified(this),
                     CheckParameters::feedback(CheckBoundsParameters::check_parameters(p)),
-                    Flags::<u8, u8>::without(
+                    <Flags<u8>>::without(
                         &CheckBoundsParameters::flags(p),
-                        Flags::<u8, u8>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
+                        <Flags<u8>>::base_new_T_a7beb(check_bounds_flag::kConvertStringAndMinusZero),
                     ),
                 ),
             );

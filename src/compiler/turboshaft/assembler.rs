@@ -39,7 +39,7 @@ use crate::lib::__utility::integer_sequence::{
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{
     __Cr_apply_Lambda_ref_T_1370_12bfd, __Cr_apply_Lambda_ref_T_1370_26ad3, __Cr_apply_Lambda_ref_T_1370_357cf,
     __Cr_apply_Lambda_ref_T_1370_45925, __Cr_apply_Lambda_ref_T_1370_4b871, __Cr_apply_Lambda_ref_T_1370_e87d3,
@@ -242,14 +242,14 @@ use crate::src::compiler::turboshaft::operations::{
     TransitionElementsKindOp, TransitionElementsKindOrCheckMapOp, TrapIfOp, TruncateJSPrimitiveToUntaggedOp,
     TruncateJSPrimitiveToUntaggedOp_InputAssumptions, TruncateJSPrimitiveToUntaggedOp_UntaggedKind,
     TruncateJSPrimitiveToWord32OrDeoptOp, TryChangeOp, TryChangeOp_Kind, TypedArrayLengthOp, UnreachableOp,
-    VariableData, WasmAllocateArrayOp, WasmAllocateStructOp, WasmFXArgBufferOp, WasmIncCoverageCounterOp,
-    WasmRefFuncOp, WasmStackCheckOp, WasmTrapOp, WasmTypeAnnotationOp, WasmTypeCastOp, WasmTypeCheckOp,
-    WeakCollectionGetOp, Word32PairBinopOp, Word32PairBinopOp_Kind, Word64Add3Op, Word64AddSub128BinopOp,
-    Word64AddSub128BinopOp_Kind, Word64MulWideOp, Word64MulWideOp_Kind, WordBinopDeoptOnOverflowOp,
-    WordBinopDeoptOnOverflowOp_Kind, WordBinopOp, WordBinopOp_Kind, WordUnaryOp, WordUnaryOp_Kind,
-    arguments_length_op_kind, atomic_rmw_op_bin_op, atomic_word32_pair_op_kind, big_int_comparison_op_kind,
-    big_int_unary_op_kind, change_op_assumption, change_op_kind, change_or_deopt_op_kind, comparison_op_kind,
-    constant_op_kind, convert_js_primitive_to_untagged_or_deopt_op_js_primitive_kind,
+    WasmAllocateArrayOp, WasmAllocateStructOp, WasmFXArgBufferOp, WasmIncCoverageCounterOp, WasmRefFuncOp,
+    WasmStackCheckOp, WasmTrapOp, WasmTypeAnnotationOp, WasmTypeCastOp, WasmTypeCheckOp, WeakCollectionGetOp,
+    Word32PairBinopOp, Word32PairBinopOp_Kind, Word64Add3Op, Word64AddSub128BinopOp, Word64AddSub128BinopOp_Kind,
+    Word64MulWideOp, Word64MulWideOp_Kind, WordBinopDeoptOnOverflowOp, WordBinopDeoptOnOverflowOp_Kind, WordBinopOp,
+    WordBinopOp_Kind, WordUnaryOp, WordUnaryOp_Kind, arguments_length_op_kind, atomic_rmw_op_bin_op,
+    atomic_word32_pair_op_kind, big_int_comparison_op_kind, big_int_unary_op_kind, change_op_assumption,
+    change_op_kind, change_or_deopt_op_kind, comparison_op_kind, constant_op_kind,
+    convert_js_primitive_to_untagged_or_deopt_op_js_primitive_kind,
     convert_js_primitive_to_untagged_or_deopt_op_untagged_kind, convert_op_kind,
     convert_untagged_to_js_primitive_op_input_interpretation, convert_untagged_to_js_primitive_op_js_primitive_kind,
     convert_word_to_smi_or_deopt_op_input_interpretation, find_ordered_hash_entry_op_kind, float_binop_op_kind,
@@ -295,7 +295,7 @@ use crate::src::compiler::turboshaft::sidetable::{GrowingOpIndexSidetable, Growi
 use crate::src::compiler::turboshaft::simplified_optimization_reducer::{
     SimplifiedOptimizationReducer, SimplifiedOptimizationReducer_52fc,
 };
-use crate::src::compiler::turboshaft::snapshot_table::{SnapshotTableKey, turboshaft_SnapshotTableEntry_13633};
+use crate::src::compiler::turboshaft::snapshot_table::Variable;
 use crate::src::compiler::turboshaft::stack_check_lowering_reducer::StackCheckLoweringReducer;
 use crate::src::compiler::turboshaft::string_escape_analysis_reducer::StringEscapeAnalysisReducer_6c3f;
 use crate::src::compiler::turboshaft::turbolev_early_lowering_reducer::TurbolevEarlyLoweringReducer_bb5c;
@@ -1842,10 +1842,10 @@ use crate::src::objects::contexts::Context;
 use crate::src::objects::elements_kind::{ElementsKind, ElementsKindToShiftSize, PACKED_DOUBLE_ELEMENTS};
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::fixed_array::{
-    FixedArray, ProtectedFixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_a8fc, TaggedArrayBase_bb52,
-    TrustedFixedArray, WeakFixedArray,
+    FixedArray, ProtectedFixedArray, TaggedArrayBase, TaggedArrayBase_a8fc, TaggedArrayBase_bb52, TrustedFixedArray,
+    WeakFixedArray,
 };
-use crate::src::objects::fixed_primitive_array::{FixedDoubleArray, PrimitiveArrayBase_FixedDoubleArray_f64};
+use crate::src::objects::fixed_primitive_array::{FixedDoubleArray, PrimitiveArrayBase};
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{HeapObject, IsInstructionStream};
 use crate::src::objects::hole::TheHole;
@@ -3039,13 +3039,13 @@ pub struct turboshaft_LabelBase_e0b1d<const LOOP_: bool, Ts0> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct turboshaft_LabelBase_61651<const LOOP_: bool, Ts1, T> {
+pub struct turboshaft_LabelBase_61651<const LOOP_: bool, Ts1, T = __tuple_impl_0f16> {
     pub data_: turboshaft_LabelBase_BlockData_65ae3<LOOP_, Ts1, T>,
     pub has_incoming_jump_: bool,
     pub _of: std::marker::PhantomData<Ts1>,
 }
 
-pub type LabelBase_0_Object_Word32_Word32 = turboshaft_LabelBase_61651<false, WordWithBits<32>, __tuple_impl_0f16>;
+pub type LabelBase_0_Object_Word32_Word32 = turboshaft_LabelBase_61651<false, WordWithBits<32>>;
 
 pub type LabelBase_0_Object_Word64_Word32 = turboshaft_LabelBase_61651<false, WordWithBits<64>, __tuple_impl_cf06>;
 
@@ -3076,7 +3076,7 @@ pub struct turboshaft_LabelBase_d9fa1<const LOOP_: bool> {
     pub has_incoming_jump_: bool,
 }
 
-pub type LabelBase_1_Object_Word32_Word32 = turboshaft_LabelBase_61651<true, WordWithBits<32>, __tuple_impl_0f16>;
+pub type LabelBase_1_Object_Word32_Word32 = turboshaft_LabelBase_61651<true, WordWithBits<32>>;
 
 pub type LabelBase_1_Word32 = turboshaft_LabelBase_e0b1d<true, WordWithBits<32>>;
 
@@ -3217,12 +3217,10 @@ impl<const LOOP_: bool, Ts0: Copy> turboshaft_LabelBase_e0b1d<LOOP_, Ts0> {
     }
 }
 
-impl<const LOOP_: bool> turboshaft_LabelBase_61651<LOOP_, WordWithBits<32>, __tuple_impl_0f16> {
+impl<const LOOP_: bool> turboshaft_LabelBase_61651<LOOP_, WordWithBits<32>> {
     #[inline]
     pub unsafe fn turboshaft_dtor_31511(this: *mut Self) {
-        turboshaft_LabelBase_BlockData_65ae3::<LOOP_, WordWithBits<32>, __tuple_impl_0f16>::turboshaft_dtor_88a29(
-            &raw mut (*this).data_,
-        );
+        <turboshaft_LabelBase_BlockData_65ae3<LOOP_, WordWithBits<32>>>::turboshaft_dtor_88a29(&raw mut (*this).data_);
     }
 
     #[inline]
@@ -3322,14 +3320,14 @@ impl<const LOOP_: bool> turboshaft_LabelBase_61651<LOOP_, WordWithBits<32>, __tu
         likelyness: LabelBase_Likelyness,
         def_location: SourceLocation,
     ) {
-        turboshaft_LabelBase_BlockData_65ae3::<LOOP_, WordWithBits<32>, __tuple_impl_0f16>::turboshaft_ctor_Block_ptr_Likelyness_SourceLocation_60509(&raw mut (*this).data_, block, likelyness, def_location);
+        <turboshaft_LabelBase_BlockData_65ae3<LOOP_, WordWithBits<32>>>::turboshaft_ctor_Block_ptr_Likelyness_SourceLocation_60509(&raw mut (*this).data_, block, likelyness, def_location);
         (*this).has_incoming_jump_ = false;
     }
 
     #[inline]
     pub unsafe fn RecordValues(
         source: *mut Block,
-        data: *mut turboshaft_LabelBase_BlockData_65ae3<LOOP_, WordWithBits<32>, __tuple_impl_0f16>,
+        data: *mut turboshaft_LabelBase_BlockData_65ae3<LOOP_, WordWithBits<32>>,
         values: *const tuple_V_Object_V_Word32_V_Word32,
     ) {
         if Block::IsBound((*data).block) {
@@ -3342,7 +3340,7 @@ impl<const LOOP_: bool> turboshaft_LabelBase_61651<LOOP_, WordWithBits<32>, __tu
 
     #[inline]
     pub unsafe fn RecordValuesImpl(
-        data: *mut turboshaft_LabelBase_BlockData_65ae3<LOOP_, WordWithBits<32>, __tuple_impl_0f16>,
+        data: *mut turboshaft_LabelBase_BlockData_65ae3<LOOP_, WordWithBits<32>>,
         source: *mut Block,
         values: *const tuple_V_Object_V_Word32_V_Word32,
         p4: __Cr_integer_sequence_b668b<usize>,
@@ -3385,7 +3383,7 @@ impl<const LOOP_: bool> turboshaft_LabelBase_61651<LOOP_, WordWithBits<32>, __tu
     #[inline]
     pub unsafe fn MaterializePhisImpl_Assembler_GraphVisitor_c47c_ref(
         assembler: *mut Assembler_GraphVisitor_c47c,
-        data: *mut turboshaft_LabelBase_BlockData_65ae3<LOOP_, WordWithBits<32>, __tuple_impl_0f16>,
+        data: *mut turboshaft_LabelBase_BlockData_65ae3<LOOP_, WordWithBits<32>>,
         p3: __Cr_integer_sequence_b668b<usize>,
     ) -> tuple_V_Object_V_Word32_V_Word32 {
         let predecessor_count = Block::PredecessorCount((*data).block) as usize;
@@ -3406,7 +3404,7 @@ impl<const LOOP_: bool> turboshaft_LabelBase_61651<LOOP_, WordWithBits<32>, __tu
     #[inline]
     pub unsafe fn MaterializePhisImpl(
         assembler: *mut Assembler_GraphVisitor_bef9,
-        data: *mut turboshaft_LabelBase_BlockData_65ae3<LOOP_, WordWithBits<32>, __tuple_impl_0f16>,
+        data: *mut turboshaft_LabelBase_BlockData_65ae3<LOOP_, WordWithBits<32>>,
         p3: __Cr_integer_sequence_b668b<usize>,
     ) -> tuple_V_Object_V_Word32_V_Word32 {
         let predecessor_count = Block::PredecessorCount((*data).block) as usize;
@@ -7111,7 +7109,7 @@ impl<const LOOP_: bool, Ts0: Copy> turboshaft_LabelBase_BlockData_d9c59<LOOP_, T
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct turboshaft_LabelBase_BlockData_65ae3<const LOOP_: bool, Ts1, T> {
+pub struct turboshaft_LabelBase_BlockData_65ae3<const LOOP_: bool, Ts1, T = __tuple_impl_0f16> {
     pub block: *mut Block,
     pub predecessors: SmallVector_Block_ptr_4,
     pub recorded_values:
@@ -7121,10 +7119,9 @@ pub struct turboshaft_LabelBase_BlockData_65ae3<const LOOP_: bool, Ts1, T> {
     pub _of: std::marker::PhantomData<Ts1>,
 }
 
-pub type LabelBase_0_Object_Word32_Word32_BlockData =
-    turboshaft_LabelBase_BlockData_65ae3<false, WordWithBits<32>, __tuple_impl_0f16>;
+pub type LabelBase_0_Object_Word32_Word32_BlockData = turboshaft_LabelBase_BlockData_65ae3<false, WordWithBits<32>>;
 
-impl<const LOOP_: bool> turboshaft_LabelBase_BlockData_65ae3<LOOP_, WordWithBits<32>, __tuple_impl_0f16> {
+impl<const LOOP_: bool> turboshaft_LabelBase_BlockData_65ae3<LOOP_, WordWithBits<32>> {
     #[inline]
     pub unsafe fn turboshaft_dtor_88a29(this: *mut Self) {
         tuple_fe7c::__Cr_dtor_0008f(&raw mut (*this).recorded_values);
@@ -7257,8 +7254,7 @@ impl<const LOOP_: bool> turboshaft_LabelBase_BlockData_e18bb<LOOP_> {
     }
 }
 
-pub type LabelBase_1_Object_Word32_Word32_BlockData =
-    turboshaft_LabelBase_BlockData_65ae3<true, WordWithBits<32>, __tuple_impl_0f16>;
+pub type LabelBase_1_Object_Word32_Word32_BlockData = turboshaft_LabelBase_BlockData_65ae3<true, WordWithBits<32>>;
 
 pub type LabelBase_1_Word32_BlockData = turboshaft_LabelBase_BlockData_d9c59<true, WordWithBits<32>>;
 
@@ -7729,19 +7725,19 @@ impl<Ts0: Copy> turboshaft_Label_6dde7<Ts0> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct turboshaft_Label_91739<Ts1, T> {
+pub struct turboshaft_Label_91739<Ts1, T = __tuple_impl_0f16> {
     pub base: turboshaft_LabelBase_61651<false, Ts1, T>,
     pub _of: std::marker::PhantomData<Ts1>,
 }
 
-pub type Label_Object_Word32_Word32 = turboshaft_Label_91739<WordWithBits<32>, __tuple_impl_0f16>;
-
-impl rt::Destroy for Label_Object_Word32_Word32 {
+impl rt::Destroy for turboshaft_Label_91739<WordWithBits<32>> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut Label_Object_Word32_Word32) { Label_Object_Word32_Word32::turboshaft_dtor_0aef4(this) }
+    unsafe fn destroy(this: *mut turboshaft_Label_91739<WordWithBits<32>>) {
+        <turboshaft_Label_91739<WordWithBits<32>>>::turboshaft_dtor_0aef4(this)
+    }
 }
 
-impl Label_Object_Word32_Word32 {
+impl turboshaft_Label_91739<WordWithBits<32>> {
     #[inline]
     pub unsafe fn turboshaft_dtor_0aef4(this: *mut Self) {
         LabelBase_0_Object_Word32_Word32::turboshaft_dtor_31511(this as *mut LabelBase_0_Object_Word32_Word32);
@@ -9139,7 +9135,7 @@ pub struct StackBottom<Assembler, Reducers> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Var<T, Assembler> {
-    pub base: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+    pub base: Variable,
     pub assembler_: *mut Assembler,
     pub _of: std::marker::PhantomData<T>,
 }
@@ -12003,7 +11999,7 @@ impl EmitProjectionReducer_1d91 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx = UniformReducerAdapter_3421_ReduceCheckMapsContinuation::new(
@@ -19545,7 +19541,7 @@ impl EmitProjectionReducer_511d {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx = UniformReducerAdapter_df9d_ReduceCheckMapsContinuation::new(
@@ -27127,7 +27123,7 @@ impl EmitProjectionReducer_18ee {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx = UniformReducerAdapter_5133_ReduceCheckMapsContinuation::new(
@@ -34757,7 +34753,7 @@ impl EmitProjectionReducer_3688 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx = UniformReducerAdapter_7a08_ReduceCheckMapsContinuation::new(
@@ -41619,7 +41615,7 @@ impl EmitProjectionReducer_aeb9 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx = UniformReducerAdapter_146f_ReduceCheckMapsContinuation::new(
@@ -49757,7 +49753,7 @@ impl EmitProjectionReducer_44f1 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx = UniformReducerAdapter_c9da_ReduceCheckMapsContinuation::new(
@@ -57700,7 +57696,7 @@ impl EmitProjectionReducer_cfa1 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx = UniformReducerAdapter_768b_ReduceCheckMapsContinuation::new(
@@ -64928,7 +64924,7 @@ impl EmitProjectionReducer_e842 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx = UniformReducerAdapter_4beb_ReduceCheckMapsContinuation::new(
@@ -77419,7 +77415,7 @@ impl EmitProjectionReducer<ValueNumberingReducer_ee82> {
         args_2: V<EagerFrameState>,
         args_3: OptionalV<Map>,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx =
@@ -81344,7 +81340,7 @@ impl EmitProjectionReducer<ValueNumberingReducer_ed69> {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx =
@@ -81369,7 +81365,7 @@ impl EmitProjectionReducer<ValueNumberingReducer_ed69> {
         args_2: V<EagerFrameState>,
         args_3: OptionalV<Map>,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx =
@@ -87991,7 +87987,7 @@ impl EmitProjectionReducer<ValueNumberingReducer_d617> {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx =
@@ -95696,7 +95692,7 @@ impl EmitProjectionReducer<ValueNumberingReducer_584f> {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx =
@@ -103332,7 +103328,7 @@ impl EmitProjectionReducer<ValueNumberingReducer_490a> {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx =
@@ -110998,7 +110994,7 @@ impl EmitProjectionReducer<ValueNumberingReducer_60ea> {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx =
@@ -118626,7 +118622,7 @@ impl EmitProjectionReducer<ValueNumberingReducer_22df> {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx =
@@ -126356,7 +126352,7 @@ impl EmitProjectionReducer<ValueNumberingReducer_5969> {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx =
@@ -134084,7 +134080,7 @@ impl EmitProjectionReducer<ValueNumberingReducer_d082> {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx =
@@ -141657,7 +141653,7 @@ impl EmitProjectionReducer<ValueNumberingReducer_6aca> {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx =
@@ -149387,7 +149383,7 @@ impl EmitProjectionReducer<ValueNumberingReducer_dc90> {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx =
@@ -157119,7 +157115,7 @@ impl EmitProjectionReducer<ValueNumberingReducer_6f0a> {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx =
@@ -164870,7 +164866,7 @@ impl EmitProjectionReducer<ValueNumberingReducer_eec5> {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx =
@@ -172624,7 +172620,7 @@ impl EmitProjectionReducer<ValueNumberingReducer_8925> {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx =
@@ -180308,7 +180304,7 @@ impl EmitProjectionReducer<ValueNumberingReducer_5545> {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx =
@@ -188090,7 +188086,7 @@ impl EmitProjectionReducer<ValueNumberingReducer_5f26> {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx =
@@ -195810,7 +195806,7 @@ impl EmitProjectionReducer<ValueNumberingReducer_0d5c> {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx =
@@ -208304,7 +208300,7 @@ impl EmitProjectionReducer<ValueNumberingReducer<TypeInferenceReducer_7c92>> {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let new_idx = turboshaft_UniformReducerAdapter_ReduceCheckMapsContinuation_0f7f3::<
@@ -218222,7 +218218,7 @@ impl GraphEmitter_12ff {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_ee4f::output_graph(Self::Asm(this)));
@@ -218268,7 +218264,7 @@ impl GraphEmitter_12ff {
         args_2: ShadowyOpIndex,
         args_3: OptionalV<Map>,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_ee4f::output_graph(Self::Asm(this)));
@@ -223172,7 +223168,7 @@ impl GraphEmitter_12ff {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_f5d3(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -223185,7 +223181,7 @@ impl GraphEmitter_12ff {
         args_2: V<EagerFrameState>,
         args_3: OptionalV<Map>,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_52a7(
@@ -226428,7 +226424,7 @@ impl GraphEmitter_f757 {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_GraphVisitor_18f2::output_graph(Self::Asm(this)));
@@ -233069,7 +233065,7 @@ impl GraphEmitter_f757 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_9bca(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -238120,7 +238116,7 @@ impl GraphEmitter_9ba4 {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_GraphVisitor_a18e::output_graph(Self::Asm(this)));
@@ -244835,7 +244831,7 @@ impl GraphEmitter_9ba4 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_f2a6(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -249942,7 +249938,7 @@ impl GraphEmitter_002e {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_GraphVisitor_81c9::output_graph(Self::Asm(this)));
@@ -256620,7 +256616,7 @@ impl GraphEmitter_002e {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_58fd(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -261190,7 +261186,7 @@ impl GraphEmitter_048c {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_GraphVisitor_83cf::output_graph(Self::Asm(this)));
@@ -267987,7 +267983,7 @@ impl GraphEmitter_048c {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_7aeb(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -273029,7 +273025,7 @@ impl GraphEmitter_fd6c {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_GraphVisitor_0103::output_graph(Self::Asm(this)));
@@ -279782,7 +279778,7 @@ impl GraphEmitter_fd6c {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_2004(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -284427,7 +284423,7 @@ impl GraphEmitter_63d1 {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_GraphVisitor_ba3d::output_graph(Self::Asm(this)));
@@ -291268,7 +291264,7 @@ impl GraphEmitter_63d1 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_9ff2(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -296356,7 +296352,7 @@ impl GraphEmitter_12b0 {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_GraphVisitor_23d7::output_graph(Self::Asm(this)));
@@ -303184,7 +303180,7 @@ impl GraphEmitter_12b0 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_de7c(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -307842,7 +307838,7 @@ impl GraphEmitter_e6c1 {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_GraphVisitor_e513::output_graph(Self::Asm(this)));
@@ -314519,7 +314515,7 @@ impl GraphEmitter_e6c1 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_cc17(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -319103,7 +319099,7 @@ impl GraphEmitter_924c {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_GraphVisitor_8128::output_graph(Self::Asm(this)));
@@ -325709,7 +325705,7 @@ impl GraphEmitter_924c {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_98a8(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -330735,7 +330731,7 @@ impl GraphEmitter_e3f4 {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_GraphVisitor_9720::output_graph(Self::Asm(this)));
@@ -337572,7 +337568,7 @@ impl GraphEmitter_e3f4 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_828d(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -342660,7 +342656,7 @@ impl GraphEmitter_7f85 {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_GraphVisitor_0a00::output_graph(Self::Asm(this)));
@@ -349488,7 +349484,7 @@ impl GraphEmitter_7f85 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_e5bb(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -354586,7 +354582,7 @@ impl GraphEmitter_944f {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_GraphVisitor_5b86::output_graph(Self::Asm(this)));
@@ -361423,7 +361419,7 @@ impl GraphEmitter_944f {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_ad61(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -366528,7 +366524,7 @@ impl GraphEmitter_3092 {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_GraphVisitor_9ab6::output_graph(Self::Asm(this)));
@@ -373365,7 +373361,7 @@ impl GraphEmitter_3092 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_002c(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -378464,7 +378460,7 @@ impl GraphEmitter_94fe {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_GraphVisitor_1865::output_graph(Self::Asm(this)));
@@ -385261,7 +385257,7 @@ impl GraphEmitter_94fe {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_a1ef(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -390378,7 +390374,7 @@ impl GraphEmitter_c7ef {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_GraphVisitor_7bc5::output_graph(Self::Asm(this)));
@@ -397215,7 +397211,7 @@ impl GraphEmitter_c7ef {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_cce0(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -401885,7 +401881,7 @@ impl GraphEmitter_2ebf {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_GraphVisitor_46d9::output_graph(Self::Asm(this)));
@@ -408550,7 +408546,7 @@ impl GraphEmitter_2ebf {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_1b83(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -413617,7 +413613,7 @@ impl GraphEmitter_b305 {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_GraphVisitor_c1bf::output_graph(Self::Asm(this)));
@@ -420250,7 +420246,7 @@ impl GraphEmitter_b305 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_4060(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -425538,7 +425534,7 @@ impl GraphEmitter_2384 {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_GraphVisitor_242c::output_graph(Self::Asm(this)));
@@ -432778,7 +432774,7 @@ impl GraphEmitter_2384 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_3022(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -438194,7 +438190,7 @@ impl GraphEmitter_9dfd {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_GraphVisitor_a13d::output_graph(Self::Asm(this)));
@@ -445155,7 +445151,7 @@ impl GraphEmitter_9dfd {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_e3cc(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -450075,7 +450071,7 @@ impl GraphEmitter_60e2 {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_GraphVisitor_c47c::output_graph(Self::Asm(this)));
@@ -456214,7 +456210,7 @@ impl GraphEmitter_60e2 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_bf2b(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -468242,7 +468238,7 @@ impl GraphEmitter_461d {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result =
@@ -475353,7 +475349,7 @@ impl GraphEmitter_461d {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_9995(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -480562,7 +480558,7 @@ impl GraphEmitter_922e {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result =
@@ -487695,7 +487691,7 @@ impl GraphEmitter_922e {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_d033(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -492822,7 +492818,7 @@ impl GraphEmitter_4859 {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_GraphVisitor::output_graph(Self::Asm(this)));
@@ -499279,7 +499275,7 @@ impl GraphEmitter_4859 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_9777(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -504365,7 +504361,7 @@ impl GraphEmitter_6d19 {
         args_2: ShadowyOpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result =
@@ -511475,7 +511471,7 @@ impl GraphEmitter_6d19 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_e8b3(this, MakeShadowy(args), MakeShadowy(args_2), args_3, args_4, args_5, args_6)
@@ -523077,7 +523073,7 @@ impl GraphEmitter_dc6c {
         args_2: ShadowyOpIndex,
         args_3: OptionalV<Map>,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let result = Graph::next_operation_index(Assembler_728f::output_graph(Self::Asm(this)));
@@ -526335,7 +526331,7 @@ impl GraphEmitter_dc6c {
         args_2: V<EagerFrameState>,
         args_3: OptionalV<Map>,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         Self::Emit_CheckMapsOp_fd41(
@@ -544211,7 +544207,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_dc6c>> {
             OptionalOpIndex::new_OpIndex(index.base),
             LoadOp_Kind::TaggedBase(),
             MemoryRepresentation::AnyTagged(),
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(0),
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(0),
             kTaggedSizeLog2 as u8,
         ))
     }
@@ -544229,7 +544225,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_dc6c>> {
                 OptionalOpIndex::new_OpIndex(index.base),
                 LoadOp_Kind::TaggedBase(),
                 MemoryRepresentation::Float64(),
-                PrimitiveArrayBase_FixedDoubleArray_f64::internal_OffsetOfElementAt_i32_73d83(0),
+                <PrimitiveArrayBase<FixedDoubleArray, f64>>::internal_OffsetOfElementAt_i32_73d83(0),
                 ElementsKindToShiftSize(PACKED_DOUBLE_ELEMENTS) as u8,
             ),
         )
@@ -545781,8 +545777,8 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_dc6c>> {
             graph_zone,
             &raw const descriptor,
             num_stack_args,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
         let stub_code = Self::turboshaft_HeapConstant_T_2471_efe4f::<Code>(
@@ -546844,7 +546840,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_dc6c>> {
         frame_state: V<EagerFrameState>,
         map: OptionalV<Map>,
         maps: ZoneCompactSet<MapRef>,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
         feedback: FeedbackSource,
     ) {
         Self::ReduceIfReachableCheckMaps_V_HeapObject_08e9(this, heap_object, frame_state, map, maps, flags, feedback);
@@ -547745,7 +547741,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_dc6c>> {
         args_2: V<EagerFrameState>,
         args_3: OptionalV<Map>,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         if Assembler_728f::generating_unreachable_operations(Self::Asm(this)) {
@@ -554394,7 +554390,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_12ff>> {
         frame_state: V<EagerFrameState>,
         map: OptionalV<Map>,
         maps: ZoneCompactSet<MapRef>,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
         feedback: FeedbackSource,
     ) {
         Self::ReduceIfReachableCheckMaps_V_HeapObject_a7ed(this, heap_object, frame_state, map, maps, flags, feedback);
@@ -555213,7 +555209,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_12ff>> {
         args_2: V<EagerFrameState>,
         args_3: OptionalV<Map>,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         if Assembler_ee4f::generating_unreachable_operations(Self::Asm(this)) {
@@ -557083,7 +557079,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_f757>> {
             graph_zone,
             &callable.descriptor(),
             callable.descriptor().GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             op_or(Operator::kNoThrow, Operator::kNoDeopt),
             stub_call_mode::kCallCodeObject,
         ) as *const CallDescriptor;
@@ -580096,7 +580092,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_2384>> {
             LoadOp_Kind::TaggedBase(),
             MemoryRepresentation::AnyTagged(),
             write_barrier,
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(index),
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(index),
             maybe_initializing_or_transitioning,
             kTrustedPointerNullTag,
         );
@@ -580282,8 +580278,8 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_2384>> {
             Assembler_GraphVisitor_242c::graph_zone(Self::Asm(this)),
             f,
             (*fun).nargs as i32,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
         ) as *const CallDescriptor;
         let ts_call_descriptor = TSCallDescriptor::Create(
@@ -584531,7 +584527,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_60e2>> {
             array.base,
             LoadOp_Kind::TaggedBase(),
             MemoryRepresentation::AnyTagged(),
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(index),
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(index),
         ))
     }
 
@@ -584984,8 +584980,8 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_60e2>> {
             Assembler_GraphVisitor_c47c::graph_zone(Self::Asm(this)),
             f,
             (*fun).nargs as i32,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
         ) as *const CallDescriptor;
         let ts_call_descriptor = TSCallDescriptor::Create(
@@ -585486,7 +585482,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_60e2>> {
     #[inline]
     pub unsafe fn turboshaft_ControlFlowHelper_Bind_Label_Object_Word32_Word32_Label_Object_Word32_Word32_ref_SourceLocation_5_81718(
         this: *mut Self,
-        label: *mut Label_Object_Word32_Word32,
+        label: *mut turboshaft_Label_91739<WordWithBits<32>>,
         bind_location: SourceLocation,
     ) -> tuple_bool_V_Object_V_Word32_V_Word32 {
         // LoopLabels need to be bound with `BIND_LOOP` instead of `BIND`.
@@ -585598,7 +585594,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_60e2>> {
     #[inline]
     pub unsafe fn turboshaft_ControlFlowHelper_Goto_Label_Object_Word32_Word32_Label_Object_Word32_Word32_ref_tuple_V_Object_0_041c4(
         this: *mut Self,
-        label: *mut Label_Object_Word32_Word32,
+        label: *mut turboshaft_Label_91739<WordWithBits<32>>,
         values: *const tuple_V_Object_0ee8,
     ) {
         let resolved_values = ResolveAll_1088(Self::Asm(this), values);
@@ -585668,7 +585664,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_60e2>> {
     pub unsafe fn turboshaft_ControlFlowHelper_GotoIf_Label_Object_Word32_Word32_ConditionWithHint_Label_Object_Word32_Word32_re_1deda(
         this: *mut Self,
         condition: ConditionWithHint,
-        label: *mut Label_Object_Word32_Word32,
+        label: *mut turboshaft_Label_91739<WordWithBits<32>>,
         values: *const tuple_V_Object_0ee8,
     ) {
         let resolved_values = ResolveAll_1088(Self::Asm(this), values);
@@ -589293,7 +589289,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_f57e>> {
             array.base,
             LoadOp_Kind::TaggedBase(),
             MemoryRepresentation::AnyTagged(),
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(index),
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(index),
         ))
     }
 
@@ -589309,7 +589305,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_f57e>> {
             OptionalOpIndex::new_OpIndex(index.base),
             LoadOp_Kind::TaggedBase(),
             MemoryRepresentation::AnyTagged(),
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(0),
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(0),
             kTaggedSizeLog2 as u8,
         ))
     }
@@ -591684,8 +591680,8 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_f57e>> {
             Assembler_GraphVisitor_bef9::graph_zone(Self::Asm(this)),
             f,
             (*fun).nargs as i32,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
         ) as *const CallDescriptor;
         let ts_call_descriptor = TSCallDescriptor::Create(
@@ -592387,13 +592383,17 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_f57e>> {
     }
 
     #[inline]
-    pub unsafe fn turboshaft_Comment_string_ref_36bd4(this: *mut Self, message: *const string) {
-        let length = string::__Cr_length_const_f9999(message).wrapping_add(1);
+    pub unsafe fn turboshaft_Comment_string_ref_36bd4(this: *mut Self, message: *const basic_string<i8>) {
+        let length = <basic_string<i8>>::__Cr_length_const_f9999(message).wrapping_add(1);
         let zone_buffer = Zone::AllocateArray::<i8>(
             ZoneWithName::op_arrow(PipelineData::compilation_zone(Assembler_GraphVisitor_bef9::data(Self::Asm(this)))),
             length,
         );
-        MemCopy(zone_buffer as *mut rt::c_void, string::__Cr_c_str_const_e0295(message) as *const rt::c_void, length);
+        MemCopy(
+            zone_buffer as *mut rt::c_void,
+            <basic_string<i8>>::__Cr_c_str_const_e0295(message) as *const rt::c_void,
+            length,
+        );
         Self::turboshaft_Comment_i8_ptr_7128b(this, zone_buffer);
     }
 
@@ -592414,7 +592414,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_f57e>> {
         }
         if message.loc.to_bool() {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(s as *mut ostream, c" - ".as_ptr()),
                     {
@@ -592425,7 +592425,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_f57e>> {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             ostringstream::str_(t_2.p(), s);
             Self::turboshaft_Comment_string_ref_36bd4(this, t_2.live());
         }
@@ -592711,7 +592711,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_f57e>> {
     #[inline]
     pub unsafe fn turboshaft_ControlFlowHelper_Bind_Label_Object_Word32_Word32_Label_Object_Word32_Word32_ref_SourceLocation_5_e4b8b(
         this: *mut Self,
-        label: *mut Label_Object_Word32_Word32,
+        label: *mut turboshaft_Label_91739<WordWithBits<32>>,
         bind_location: SourceLocation,
     ) -> tuple_bool_V_Object_V_Word32_V_Word32 {
         // LoopLabels need to be bound with `BIND_LOOP` instead of `BIND`.
@@ -592990,7 +592990,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_f57e>> {
     #[inline]
     pub unsafe fn turboshaft_ControlFlowHelper_Goto_Label_Object_Word32_Word32_Label_Object_Word32_Word32_ref_tuple_V_Object_0_c8a79(
         this: *mut Self,
-        label: *mut Label_Object_Word32_Word32,
+        label: *mut turboshaft_Label_91739<WordWithBits<32>>,
         values: *const tuple_V_Object_0ee8,
     ) {
         let resolved_values = ResolveAll_1982(Self::Asm(this), values);
@@ -593122,7 +593122,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_f57e>> {
     pub unsafe fn turboshaft_ControlFlowHelper_GotoIf_Label_Object_Word32_Word32_ConditionWithHint_Label_Object_Word32_Word32_re_93230(
         this: *mut Self,
         condition: ConditionWithHint,
-        label: *mut Label_Object_Word32_Word32,
+        label: *mut turboshaft_Label_91739<WordWithBits<32>>,
         values: *const tuple_V_Object_0ee8,
     ) {
         let resolved_values = ResolveAll_1982(Self::Asm(this), values);
@@ -597666,7 +597666,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_79b1>> {
             array.base,
             LoadOp_Kind::TaggedBase(),
             MemoryRepresentation::AnyTagged(),
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(index),
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(index),
         ))
     }
 
@@ -597910,7 +597910,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_79b1>> {
             LoadOp_Kind::TaggedBase(),
             MemoryRepresentation::AnyTagged(),
             write_barrier,
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(index),
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(index),
             maybe_initializing_or_transitioning,
             kTrustedPointerNullTag,
         );
@@ -598241,8 +598241,8 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_79b1>> {
             Assembler_3cdf::graph_zone(Self::Asm(this)),
             f,
             (*fun).nargs as i32,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
         ) as *const CallDescriptor;
         let ts_call_descriptor = TSCallDescriptor::Create(
@@ -602707,7 +602707,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_3461>> {
             array.base,
             LoadOp_Kind::TaggedBase(),
             MemoryRepresentation::AnyTagged(),
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(index),
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(index),
         ))
     }
 
@@ -602723,7 +602723,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_3461>> {
             OptionalOpIndex::new_OpIndex(index.base),
             LoadOp_Kind::TaggedBase(),
             MemoryRepresentation::AnyTagged(),
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(0),
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(0),
             kTaggedSizeLog2 as u8,
         ))
     }
@@ -602972,7 +602972,7 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_3461>> {
             LoadOp_Kind::TaggedBase(),
             MemoryRepresentation::AnyTagged(),
             write_barrier,
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(index),
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(index),
             maybe_initializing_or_transitioning,
             kTrustedPointerNullTag,
         );
@@ -603259,8 +603259,8 @@ impl AssemblerOpInterface<ReducerBase<GraphEmitter_3461>> {
             Assembler_9a5c::graph_zone(Self::Asm(this)),
             f,
             (*fun).nargs as i32,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
             StrongAlias::<LazyDeoptOnThrowTag, bool>::base_new_T_68e01(false),
         ) as *const CallDescriptor;
         let ts_call_descriptor = TSCallDescriptor::Create(

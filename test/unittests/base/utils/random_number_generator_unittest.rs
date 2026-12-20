@@ -19,7 +19,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_ElementOfImplCorpusType;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::unordered_set::unordered_set_usize;
 use crate::src::base::logging::V8_Fatal;
@@ -250,7 +250,7 @@ pub unsafe fn CheckSlowSample(
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -263,7 +263,7 @@ pub unsafe fn CheckSlowSample(
                             _of: std::marker::PhantomData,
                         },
                         44,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -363,23 +363,27 @@ impl RandomNumberGeneratorTest_NextIntWithMaxValue_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::AddTestPattern(
                 ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_RandomNumberGeneratorTest(
                     UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                     {
-                        string::ctor_0(t_1.p(), c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_1.p(),
+                            c"RandomNumberGeneratorTest".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_1.live()
                     },
                     {
                         CodeLocation::ctor_string(
                             t_2.p(),
                             {
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     t_3.p(),
                                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
@@ -401,7 +405,7 @@ impl RandomNumberGeneratorTest_NextIntWithMaxValue_Test {
                     CodeLocation::ctor_string(
                         t_5.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_6.p(),
                                 c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -554,23 +558,27 @@ impl RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::AddTestPattern(
                 ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_RandomNumberGeneratorTest(
                     UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                     {
-                        string::ctor_0(t_1.p(), c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_1.p(),
+                            c"RandomNumberGeneratorTest".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_1.live()
                     },
                     {
                         CodeLocation::ctor_string(
                             t_2.p(),
                             {
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     t_3.p(),
                                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
@@ -592,7 +600,7 @@ impl RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test {
                     CodeLocation::ctor_string(
                         t_5.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_6.p(),
                                 c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -633,7 +641,7 @@ impl RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -647,7 +655,7 @@ impl RandomNumberGeneratorTest_NextBooleanReturnsFalseOrTrue_Test {
                                 _of: std::marker::PhantomData,
                             },
                             69,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -740,23 +748,27 @@ impl RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::AddTestPattern(
                 ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_RandomNumberGeneratorTest(
                     UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                     {
-                        string::ctor_0(t_1.p(), c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_1.p(),
+                            c"RandomNumberGeneratorTest".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_1.live()
                     },
                     {
                         CodeLocation::ctor_string(
                             t_2.p(),
                             {
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     t_3.p(),
                                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
@@ -778,7 +790,7 @@ impl RandomNumberGeneratorTest_NextDoubleReturnsValueBetween0And1_Test {
                     CodeLocation::ctor_string(
                         t_5.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_6.p(),
                                 c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -996,11 +1008,11 @@ pub static RandomNumberGenerator_NextSampleInvalidParam_Test_test_info_: rt::Lat
 
 pub unsafe fn start_RandomNumberGenerator_NextSampleInvalidParam_Test_test_info_() {
     *RandomNumberGenerator_NextSampleInvalidParam_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c759);
-        string::ctor_0(t_1.p(), c"RandomNumberGenerator".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGenerator".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NextSampleInvalidParam".as_ptr(),
@@ -1010,7 +1022,7 @@ pub unsafe fn start_RandomNumberGenerator_NextSampleInvalidParam_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1173,11 +1185,11 @@ pub static RandomNumberGenerator_NextSampleSlowInvalidParam1_Test_test_info_: rt
 
 pub unsafe fn start_RandomNumberGenerator_NextSampleSlowInvalidParam1_Test_test_info_() {
     *RandomNumberGenerator_NextSampleSlowInvalidParam1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_200e);
-        string::ctor_0(t_1.p(), c"RandomNumberGenerator".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGenerator".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NextSampleSlowInvalidParam1".as_ptr(),
@@ -1187,7 +1199,7 @@ pub unsafe fn start_RandomNumberGenerator_NextSampleSlowInvalidParam1_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1361,11 +1373,11 @@ pub static RandomNumberGenerator_NextSampleSlowInvalidParam2_Test_test_info_: rt
 
 pub unsafe fn start_RandomNumberGenerator_NextSampleSlowInvalidParam2_Test_test_info_() {
     *RandomNumberGenerator_NextSampleSlowInvalidParam2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_67e8_c67e8);
-        string::ctor_0(t_1.p(), c"RandomNumberGenerator".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGenerator".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NextSampleSlowInvalidParam2".as_ptr(),
@@ -1375,7 +1387,7 @@ pub unsafe fn start_RandomNumberGenerator_NextSampleSlowInvalidParam2_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1470,23 +1482,27 @@ impl RandomNumberGeneratorTest_NextSample0_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::AddTestPattern(
                 ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_RandomNumberGeneratorTest(
                     UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                     {
-                        string::ctor_0(t_1.p(), c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_1.p(),
+                            c"RandomNumberGeneratorTest".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_1.live()
                     },
                     {
                         CodeLocation::ctor_string(
                             t_2.p(),
                             {
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     t_3.p(),
                                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
@@ -1508,7 +1524,7 @@ impl RandomNumberGeneratorTest_NextSample0_Test {
                     CodeLocation::ctor_string(
                         t_5.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_6.p(),
                                 c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1614,23 +1630,27 @@ impl RandomNumberGeneratorTest_NextSampleSlow0_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::AddTestPattern(
                 ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_RandomNumberGeneratorTest(
                     UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                     {
-                        string::ctor_0(t_1.p(), c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_1.p(),
+                            c"RandomNumberGeneratorTest".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_1.live()
                     },
                     {
                         CodeLocation::ctor_string(
                             t_2.p(),
                             {
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     t_3.p(),
                                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
@@ -1652,7 +1672,7 @@ impl RandomNumberGeneratorTest_NextSampleSlow0_Test {
                     CodeLocation::ctor_string(
                         t_5.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_6.p(),
                                 c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1758,23 +1778,27 @@ impl RandomNumberGeneratorTest_NextSample1_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::AddTestPattern(
                 ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_RandomNumberGeneratorTest(
                     UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                     {
-                        string::ctor_0(t_1.p(), c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_1.p(),
+                            c"RandomNumberGeneratorTest".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_1.live()
                     },
                     {
                         CodeLocation::ctor_string(
                             t_2.p(),
                             {
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     t_3.p(),
                                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
@@ -1796,7 +1820,7 @@ impl RandomNumberGeneratorTest_NextSample1_Test {
                     CodeLocation::ctor_string(
                         t_5.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_6.p(),
                                 c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1904,23 +1928,27 @@ impl RandomNumberGeneratorTest_NextSampleSlow1_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::AddTestPattern(
                 ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_RandomNumberGeneratorTest(
                     UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                     {
-                        string::ctor_0(t_1.p(), c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_1.p(),
+                            c"RandomNumberGeneratorTest".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_1.live()
                     },
                     {
                         CodeLocation::ctor_string(
                             t_2.p(),
                             {
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     t_3.p(),
                                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
@@ -1942,7 +1970,7 @@ impl RandomNumberGeneratorTest_NextSampleSlow1_Test {
                     CodeLocation::ctor_string(
                         t_5.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_6.p(),
                                 c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2050,23 +2078,27 @@ impl RandomNumberGeneratorTest_NextSampleMax_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::AddTestPattern(
                 ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_RandomNumberGeneratorTest(
                     UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                     {
-                        string::ctor_0(t_1.p(), c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_1.p(),
+                            c"RandomNumberGeneratorTest".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_1.live()
                     },
                     {
                         CodeLocation::ctor_string(
                             t_2.p(),
                             {
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     t_3.p(),
                                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
@@ -2088,7 +2120,7 @@ impl RandomNumberGeneratorTest_NextSampleMax_Test {
                     CodeLocation::ctor_string(
                         t_5.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_6.p(),
                                 c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2197,23 +2229,27 @@ impl RandomNumberGeneratorTest_NextSampleSlowMax_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::AddTestPattern(
                 ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_RandomNumberGeneratorTest(
                     UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                     {
-                        string::ctor_0(t_1.p(), c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_1.p(),
+                            c"RandomNumberGeneratorTest".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_1.live()
                     },
                     {
                         CodeLocation::ctor_string(
                             t_2.p(),
                             {
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     t_3.p(),
                                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
@@ -2235,7 +2271,7 @@ impl RandomNumberGeneratorTest_NextSampleSlowMax_Test {
                     CodeLocation::ctor_string(
                         t_5.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_6.p(),
                                 c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2343,23 +2379,27 @@ impl RandomNumberGeneratorTest_NextSampleHalf_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::AddTestPattern(
                 ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_RandomNumberGeneratorTest(
                     UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                     {
-                        string::ctor_0(t_1.p(), c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_1.p(),
+                            c"RandomNumberGeneratorTest".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_1.live()
                     },
                     {
                         CodeLocation::ctor_string(
                             t_2.p(),
                             {
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     t_3.p(),
                                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
@@ -2381,7 +2421,7 @@ impl RandomNumberGeneratorTest_NextSampleHalf_Test {
                     CodeLocation::ctor_string(
                         t_5.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_6.p(),
                                 c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2491,23 +2531,27 @@ impl RandomNumberGeneratorTest_NextSampleSlowHalf_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::AddTestPattern(
                 ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_RandomNumberGeneratorTest(
                     UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                     {
-                        string::ctor_0(t_1.p(), c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_1.p(),
+                            c"RandomNumberGeneratorTest".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_1.live()
                     },
                     {
                         CodeLocation::ctor_string(
                             t_2.p(),
                             {
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     t_3.p(),
                                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
@@ -2529,7 +2573,7 @@ impl RandomNumberGeneratorTest_NextSampleSlowHalf_Test {
                     CodeLocation::ctor_string(
                         t_5.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_6.p(),
                                 c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2640,23 +2684,27 @@ impl RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::AddTestPattern(
                 ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_RandomNumberGeneratorTest(
                     UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                     {
-                        string::ctor_0(t_1.p(), c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_1.p(),
+                            c"RandomNumberGeneratorTest".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_1.live()
                     },
                     {
                         CodeLocation::ctor_string(
                             t_2.p(),
                             {
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     t_3.p(),
                                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
@@ -2678,7 +2726,7 @@ impl RandomNumberGeneratorTest_NextSampleMoreThanHalf_Test {
                     CodeLocation::ctor_string(
                         t_5.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_6.p(),
                                 c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2789,23 +2837,27 @@ impl RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::AddTestPattern(
                 ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_RandomNumberGeneratorTest(
                     UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                     {
-                        string::ctor_0(t_1.p(), c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_1.p(),
+                            c"RandomNumberGeneratorTest".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_1.live()
                     },
                     {
                         CodeLocation::ctor_string(
                             t_2.p(),
                             {
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     t_3.p(),
                                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
@@ -2827,7 +2879,7 @@ impl RandomNumberGeneratorTest_NextSampleSlowMoreThanHalf_Test {
                     CodeLocation::ctor_string(
                         t_5.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_6.p(),
                                 c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2938,23 +2990,27 @@ impl RandomNumberGeneratorTest_NextSampleLessThanHalf_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::AddTestPattern(
                 ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_RandomNumberGeneratorTest(
                     UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                     {
-                        string::ctor_0(t_1.p(), c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_1.p(),
+                            c"RandomNumberGeneratorTest".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_1.live()
                     },
                     {
                         CodeLocation::ctor_string(
                             t_2.p(),
                             {
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     t_3.p(),
                                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
@@ -2976,7 +3032,7 @@ impl RandomNumberGeneratorTest_NextSampleLessThanHalf_Test {
                     CodeLocation::ctor_string(
                         t_5.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_6.p(),
                                 c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3087,23 +3143,27 @@ impl RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::AddTestPattern(
                 ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_RandomNumberGeneratorTest(
                     UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                     {
-                        string::ctor_0(t_1.p(), c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_1.p(),
+                            c"RandomNumberGeneratorTest".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_1.live()
                     },
                     {
                         CodeLocation::ctor_string(
                             t_2.p(),
                             {
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     t_3.p(),
                                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
@@ -3125,7 +3185,7 @@ impl RandomNumberGeneratorTest_NextSampleSlowLessThanHalf_Test {
                     CodeLocation::ctor_string(
                         t_5.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_6.p(),
                                 c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3236,23 +3296,27 @@ impl RandomNumberGeneratorTest_NextSampleSlowExcluded_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::AddTestPattern(
                 ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_RandomNumberGeneratorTest(
                     UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                     {
-                        string::ctor_0(t_1.p(), c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_1.p(),
+                            c"RandomNumberGeneratorTest".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_1.live()
                     },
                     {
                         CodeLocation::ctor_string(
                             t_2.p(),
                             {
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     t_3.p(),
                                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
@@ -3274,7 +3338,7 @@ impl RandomNumberGeneratorTest_NextSampleSlowExcluded_Test {
                     CodeLocation::ctor_string(
                         t_5.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_6.p(),
                                 c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3394,23 +3458,27 @@ impl RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::AddTestPattern(
                 ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_RandomNumberGeneratorTest(
                     UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                     {
-                        string::ctor_0(t_1.p(), c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_1.p(),
+                            c"RandomNumberGeneratorTest".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_1.live()
                     },
                     {
                         CodeLocation::ctor_string(
                             t_2.p(),
                             {
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     t_3.p(),
                                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
@@ -3432,7 +3500,7 @@ impl RandomNumberGeneratorTest_NextSampleSlowExcludedMax1_Test {
                     CodeLocation::ctor_string(
                         t_5.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_6.p(),
                                 c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3552,23 +3620,27 @@ impl RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::AddTestPattern(
                 ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_RandomNumberGeneratorTest(
                     UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                     {
-                        string::ctor_0(t_1.p(), c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_1.p(),
+                            c"RandomNumberGeneratorTest".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_1.live()
                     },
                     {
                         CodeLocation::ctor_string(
                             t_2.p(),
                             {
-                                string::ctor_0(
+                                <basic_string<i8>>::ctor_0(
                                     t_3.p(),
                                     c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                     rt::zeroed!(allocator<i8>),
@@ -3590,7 +3662,7 @@ impl RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test {
                     CodeLocation::ctor_string(
                         t_5.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_6.p(),
                                 c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3649,7 +3721,7 @@ impl RandomNumberGeneratorTest_NextSampleSlowExcludedMax2_Test {
 }
 
 pub unsafe fn gtest_RandomSeedsRandomNumberGeneratorTest_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<i32>,
 ) {
     AlwaysFalse();
@@ -3677,22 +3749,26 @@ pub static gtest_RandomSeedsRandomNumberGeneratorTest_dummy_: rt::Global<i32> = 
 
 pub unsafe fn start_gtest_RandomSeedsRandomNumberGeneratorTest_dummy_() {
     *gtest_RandomSeedsRandomNumberGeneratorTest_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<RandomNumberGeneratorTest, i32>::AddTestSuiteInstantiation(
             ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_RandomNumberGeneratorTest(
                 UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                 {
-                    string::ctor_0(t_1.p(), c"RandomNumberGeneratorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_1.p(),
+                        c"RandomNumberGeneratorTest".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 },
                 {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3705,7 +3781,7 @@ pub unsafe fn start_gtest_RandomSeedsRandomNumberGeneratorTest_dummy_() {
                 },
             ),
             {
-                string::ctor_0(t_4.p(), c"RandomSeeds".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_4.p(), c"RandomSeeds".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             },
             Some(gtest_RandomSeedsRandomNumberGeneratorTest_EvalGenerator_),
@@ -3794,11 +3870,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomSeedFlagIsUsed_Test_test_info_
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomSeedFlagIsUsed_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomSeedFlagIsUsed_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9101);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomSeedFlagIsUsed".as_ptr(),
@@ -3808,7 +3884,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomSeedFlagIsUsed_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3995,11 +4071,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations0_Test_test_inf
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations0_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations0_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b0ba);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations0".as_ptr(),
@@ -4009,7 +4085,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations0_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4102,11 +4178,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations1_Test_test_inf
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations1_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7394);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations1".as_ptr(),
@@ -4116,7 +4192,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations1_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4209,11 +4285,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations2_Test_test_inf
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations2_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0000);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations2".as_ptr(),
@@ -4223,7 +4299,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations2_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4316,11 +4392,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations3_Test_test_inf
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations3_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b365);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations3".as_ptr(),
@@ -4330,7 +4406,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations3_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4423,11 +4499,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations4_Test_test_inf
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations4_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9435_a9435);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations4".as_ptr(),
@@ -4437,7 +4513,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations4_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4530,11 +4606,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations5_Test_test_inf
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations5_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations5_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_570b);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations5".as_ptr(),
@@ -4544,7 +4620,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations5_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4637,11 +4713,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations6_Test_test_inf
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations6_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations6_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1d4c);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations6".as_ptr(),
@@ -4651,7 +4727,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations6_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4744,11 +4820,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations7_Test_test_inf
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations7_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations7_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d5e6_fd5e6);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations7".as_ptr(),
@@ -4758,7 +4834,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations7_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4851,11 +4927,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations8_Test_test_inf
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations8_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c73b);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations8".as_ptr(),
@@ -4865,7 +4941,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations8_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4958,11 +5034,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations9_Test_test_inf
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations9_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations9_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ab7e);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations9".as_ptr(),
@@ -4972,7 +5048,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations9_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5065,11 +5141,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations10_Test_test_in
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations10_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations10_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c382);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations10".as_ptr(),
@@ -5079,7 +5155,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations10_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5172,11 +5248,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations11_Test_test_in
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations11_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations11_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_eb87_0eb87);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations11".as_ptr(),
@@ -5186,7 +5262,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations11_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5279,11 +5355,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations12_Test_test_in
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations12_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations12_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d35b);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations12".as_ptr(),
@@ -5293,7 +5369,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations12_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5386,11 +5462,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations13_Test_test_in
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations13_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations13_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8687);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations13".as_ptr(),
@@ -5400,7 +5476,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations13_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5493,11 +5569,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations14_Test_test_in
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations14_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations14_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4507);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations14".as_ptr(),
@@ -5507,7 +5583,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations14_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5600,11 +5676,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations15_Test_test_in
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations15_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations15_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_30e3);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations15".as_ptr(),
@@ -5614,7 +5690,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations15_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5707,11 +5783,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations16_Test_test_in
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations16_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations16_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4e93);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations16".as_ptr(),
@@ -5721,7 +5797,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations16_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5814,11 +5890,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations17_Test_test_in
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations17_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations17_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fe42);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations17".as_ptr(),
@@ -5828,7 +5904,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations17_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5921,11 +5997,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations18_Test_test_in
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations18_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations18_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_794c_2794c);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations18".as_ptr(),
@@ -5935,7 +6011,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations18_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6028,11 +6104,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations19_Test_test_in
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations19_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations19_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a8a2);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations19".as_ptr(),
@@ -6042,7 +6118,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations19_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6135,11 +6211,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations20_Test_test_in
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations20_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations20_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f014_ff014);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations20".as_ptr(),
@@ -6149,7 +6225,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations20_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6242,11 +6318,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations21_Test_test_in
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations21_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations21_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aada);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations21".as_ptr(),
@@ -6256,7 +6332,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations21_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6349,11 +6425,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations22_Test_test_in
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations22_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations22_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3abf);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations22".as_ptr(),
@@ -6363,7 +6439,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations22_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6456,11 +6532,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations23_Test_test_in
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations23_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations23_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fceb);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations23".as_ptr(),
@@ -6470,7 +6546,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations23_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6563,11 +6639,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations24_Test_test_in
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations24_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations24_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d5ab);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations24".as_ptr(),
@@ -6577,7 +6653,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations24_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6670,11 +6746,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations25_Test_test_in
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations25_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations25_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b1e6_2b1e6);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations25".as_ptr(),
@@ -6684,7 +6760,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations25_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6777,11 +6853,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations26_Test_test_in
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations26_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations26_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_90d8);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations26".as_ptr(),
@@ -6791,7 +6867,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations26_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6884,11 +6960,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations27_Test_test_in
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations27_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations27_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9a50);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations27".as_ptr(),
@@ -6898,7 +6974,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations27_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6991,11 +7067,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations28_Test_test_in
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations28_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations28_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d52e);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations28".as_ptr(),
@@ -7005,7 +7081,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations28_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7098,11 +7174,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations29_Test_test_in
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations29_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations29_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_761c);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations29".as_ptr(),
@@ -7112,7 +7188,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations29_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7205,11 +7281,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations30_Test_test_in
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations30_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations30_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f1ea);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations30".as_ptr(),
@@ -7219,7 +7295,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations30_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7312,11 +7388,11 @@ pub static RandomNumberGeneratorIsolateTest_RandomBitCorrelations31_Test_test_in
 
 pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations31_Test_test_info_() {
     *RandomNumberGeneratorIsolateTest_RandomBitCorrelations31_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4ae2);
-        string::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RandomNumberGeneratorIsolateTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomBitCorrelations31".as_ptr(),
@@ -7326,7 +7402,7 @@ pub unsafe fn start_RandomNumberGeneratorIsolateTest_RandomBitCorrelations31_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/utils/random-number-generator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

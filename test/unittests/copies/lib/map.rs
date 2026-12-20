@@ -29,12 +29,12 @@ use crate::lib::__tree::{
 use crate::lib::__utility::pair::{
     __Cr_get_T_610_df36d, pair, pair_1a71, pair_21b3, pair_2a92, pair_391d, pair_4185, pair_6dad, pair_81b1, pair_9053,
     pair_a98b, pair_abeb, pair_b5d2, pair_c1c7, pair_const_ShuffleKey_6bb4, pair_const_i32_MoveOnlyType_i32,
+    pair_const_i32_string, pair_const_string_CapturedOperation, pair_const_string_Value, pair_const_string_i32,
     pair_const_usize_MoveOnlyType_usize, pair_e2bc,
 };
 use crate::lib::__utility::piecewise_construct::{piecewise_construct, piecewise_construct_};
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::{initializer_list, initializer_list_51ba, initializer_list_pair_const_i32_i32};
-use crate::lib::json::value::Value;
 use crate::lib::map::{
     CompilationPriorities, JsonObject, ShuffleMap, __map_const_iterator, __map_iterator, __map_value_compare_031b,
     __map_value_compare_ShuffleKey_4be5, __map_value_compare_c6e9, __map_value_compare_i32_ae81,
@@ -46,7 +46,7 @@ use crate::lib::map::{
     multimap_CrashKeyId_string, multimap_c7b2,
 };
 use crate::lib::stdexcept::__Cr___throw_out_of_range_i8_ptr_e8486;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_forward_as_tuple_T_1154_3845f, __Cr_forward_as_tuple_T_1154_70407, forward_as_tuple};
 use crate::opaque::__value_type_9c3c;
 use crate::src::ast::ast_value_factory::AstRawString;
@@ -66,8 +66,8 @@ impl __map_value_compare_i32_ae81 {
     #[inline]
     pub unsafe fn call_pair_const_CrashKeyId_string_ref(
         self,
-        __x: *const pair<i32, string>,
-        __y: *const pair<i32, string>,
+        __x: *const pair_const_i32_string,
+        __y: *const pair_const_i32_string,
     ) -> bool {
         __Cr_less_755af::<i32> { _empty: 0, _of: std::marker::PhantomData }
             .__Cr_call_T_T_const_07e87((*__x).first, (*__y).first)
@@ -111,14 +111,18 @@ impl __map_value_compare_i32_pair_const_i32_i32_less_i32 {
 
 impl __map_value_compare_string_f113 {
     #[inline]
-    pub unsafe fn call_pair_const_string_Value_ref(self, __x: *const pair<string, Value>, __y: *const string) -> bool {
-        __Cr_less_755af::<string> { _empty: 0, _of: std::marker::PhantomData }
+    pub unsafe fn call_pair_const_string_Value_ref(
+        self,
+        __x: *const pair_const_string_Value,
+        __y: *const basic_string<i8>,
+    ) -> bool {
+        __Cr_less_755af::<basic_string<i8>> { _empty: 0, _of: std::marker::PhantomData }
             .__Cr_call_string_ref_string_ref_const_a9e2f(&raw const (*__x).first, __y)
     }
 
     #[inline]
-    pub unsafe fn call_string_ref(self, __x: *const string, __y: *const pair<string, Value>) -> bool {
-        __Cr_less_755af::<string> { _empty: 0, _of: std::marker::PhantomData }
+    pub unsafe fn call_string_ref(self, __x: *const basic_string<i8>, __y: *const pair_const_string_Value) -> bool {
+        __Cr_less_755af::<basic_string<i8>> { _empty: 0, _of: std::marker::PhantomData }
             .__Cr_call_string_ref_string_ref_const_a9e2f(__x, &raw const (*__y).first)
     }
 }
@@ -411,7 +415,7 @@ impl map_string_Value {
     pub unsafe fn __Cr_dtor_69acd(this: *mut Self) { __tree_adff::__Cr_dtor_03bb6(&raw mut (*this).__tree_); }
 
     #[inline]
-    pub unsafe fn insert_pair_string_Value_0(this: *mut Self, __p: *mut pair<string, Value>) -> pair_9053 {
+    pub unsafe fn insert_pair_string_Value_0(this: *mut Self, __p: *mut pair_const_string_Value) -> pair_9053 {
         pair_9053::__Cr_new_T_185_7f1c3(__tree_adff::__emplace_unique_pair_string_Value(&raw mut (*this).__tree_, __p))
     }
 
@@ -419,7 +423,7 @@ impl map_string_Value {
     pub unsafe fn insert_pair_string_Value_0___map_const_iterator_7e62(
         this: *mut Self,
         __pos: __map_const_iterator<__tree_const_iterator_6732>,
-        __p: *mut pair<string, Value>,
+        __p: *mut pair_const_string_Value,
     ) -> __map_iterator<__tree_iterator_5292> {
         __map_iterator::<__tree_iterator_5292>::new_T(
             __tree_adff::__emplace_hint_unique_pair_string_Value(&raw mut (*this).__tree_, __pos.__i_, __p).first,
@@ -450,7 +454,7 @@ impl map_string_Global_Module {
     #[inline]
     pub unsafe fn emplace_string_ref_Global_Module(
         this: *mut Self,
-        __args: *mut string,
+        __args: *mut basic_string<i8>,
         __args_2: *mut Global<Module>,
     ) -> pair_6dad {
         pair_6dad::__Cr_new_T_185_7f1c3(__tree_0e98::__emplace_unique_string_ref_Global_Module(
@@ -471,20 +475,20 @@ impl map_string_CapturedOperation {
     #[inline]
     pub unsafe fn insert_pair_const_string_CapturedOperation_ref(
         this: *mut Self,
-        __v: *mut pair<string, TestInstance_CapturedOperation>,
+        __v: *mut pair_const_string_CapturedOperation,
     ) -> pair_abeb {
         pair_abeb::__Cr_new_T_185_7f1c3(__tree_e42e::__emplace_unique_b86e(&raw mut (*this).__tree_, __v))
     }
 
     pub unsafe fn __Cr_op_index_string_ref_35ed6(
         this: *mut Self,
-        __k: *const string,
+        __k: *const basic_string<i8>,
     ) -> *mut TestInstance_CapturedOperation {
         &raw mut (*__tree_iterator_03f3::__Cr_op_arrow_const_e5f95(
             &__tree_e42e::__emplace_unique_7945(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -497,7 +501,7 @@ impl map_string_ExportSnapshot {
     #[inline]
     pub unsafe fn emplace_string_ref_ExportSnapshot(
         this: *mut Self,
-        __args: *const string,
+        __args: *const basic_string<i8>,
         __args_2: *mut ModuleGraphTest_ExportSnapshot,
     ) -> pair_1a71 {
         pair_1a71::__Cr_new_T_185_7f1c3(__tree_f6fe::__emplace_unique_string_ref_ExportSnapshot(
@@ -598,19 +602,19 @@ impl map_i32_MoveOnlyType_i32 {
 
 impl map_string_i32 {
     #[inline]
-    pub unsafe fn insert_pair_const_string_i32_ref(this: *mut Self, __v: *mut pair<string, i32>) -> pair_a98b {
+    pub unsafe fn insert_pair_const_string_i32_ref(this: *mut Self, __v: *mut pair_const_string_i32) -> pair_a98b {
         pair_a98b::__Cr_new_T_185_7f1c3(__tree_dd3b::__emplace_unique_pair_const_string_i32(
             &raw mut (*this).__tree_,
             __v,
         ))
     }
 
-    pub unsafe fn __Cr_op_index_string_ref_21aa9(this: *mut Self, __k: *mut string) -> *mut i32 {
+    pub unsafe fn __Cr_op_index_string_ref_21aa9(this: *mut Self, __k: *mut basic_string<i8>) -> *mut i32 {
         &raw mut (*__tree_iterator_988f::__Cr_op_arrow_const_e5f95(
             &__tree_dd3b::__emplace_unique_2381(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_70407::<*mut string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_70407::<*mut basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -634,16 +638,16 @@ impl map_7e33 {
 
 impl JsonObject {
     #[inline]
-    pub unsafe fn __Cr_count_string_ref_const_32456(this: *const Self, __k: *const string) -> usize {
+    pub unsafe fn __Cr_count_string_ref_const_32456(this: *const Self, __k: *const basic_string<i8>) -> usize {
         __tree_5310::__Cr___count_unique_string_string_ref_const_2244_a4356(&raw const (*this).__tree_, __k)
     }
 
-    pub unsafe fn __Cr_op_index_string_ref_47bde(this: *mut Self, __k: *mut string) -> *mut JsonValue {
+    pub unsafe fn __Cr_op_index_string_ref_47bde(this: *mut Self, __k: *mut basic_string<i8>) -> *mut JsonValue {
         &raw mut (*__tree_iterator_1821::__Cr_op_arrow_const_e5f95(
             &__tree_5310::__emplace_unique_e345(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_70407::<*mut string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_70407::<*mut basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -653,7 +657,7 @@ impl JsonObject {
 }
 
 impl map_i32_string {
-    pub unsafe fn __Cr_op_index_i32_ref_4b6b4(this: *mut Self, __k: *const i32) -> *mut string {
+    pub unsafe fn __Cr_op_index_i32_ref_4b6b4(this: *mut Self, __k: *const i32) -> *mut basic_string<i8> {
         &raw mut (*__tree_iterator_f4c3::__Cr_op_arrow_const_e5f95(
             &__tree_b927::__emplace_unique_d65e(
                 &raw mut (*this).__tree_,
@@ -666,7 +670,7 @@ impl map_i32_string {
         .second
     }
 
-    pub unsafe fn __Cr_op_index_i32_ref_82633(this: *mut Self, __k: *mut i32) -> *mut string {
+    pub unsafe fn __Cr_op_index_i32_ref_82633(this: *mut Self, __k: *mut i32) -> *mut basic_string<i8> {
         &raw mut (*__tree_iterator_f4c3::__Cr_op_arrow_const_e5f95(
             &__tree_b927::__emplace_unique_0cba(
                 &raw mut (*this).__tree_,
@@ -810,7 +814,7 @@ impl multimap_CrashKeyId_string {
     pub unsafe fn __Cr_dtor_7782c(this: *mut Self) { __tree_b927::__Cr_dtor_f1c91(&raw mut (*this).__tree_); }
 
     #[inline]
-    pub unsafe fn insert(this: *mut Self, __v: *mut pair<i32, string>) -> __map_iterator<__tree_iterator_f4c3> {
+    pub unsafe fn insert(this: *mut Self, __v: *mut pair_const_i32_string) -> __map_iterator<__tree_iterator_f4c3> {
         __map_iterator::<__tree_iterator_f4c3>::new_T(__tree_b927::__emplace_multi_pair_const_CrashKeyId_string(
             &raw mut (*this).__tree_,
             __v,

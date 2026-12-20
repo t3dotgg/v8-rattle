@@ -4125,7 +4125,7 @@ pub unsafe fn BM_DtoaShortest(state: *mut State) {
             *(kTestDoubles.p() as *const f64).offset((idx % 4096) as isize),
             FAST_DTOA_SHORTEST,
             0,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_452_e3f5f::<27>(output),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_452_e3f5f::<27>(output),
             &raw mut length,
             &raw mut decimal_point,
         );
@@ -4146,7 +4146,7 @@ pub unsafe fn BM_DtoaSixDigits(state: *mut State) {
             *(kTestDoubles.p() as *const f64).offset((idx % 4096) as isize),
             FAST_DTOA_PRECISION,
             6,
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_452_e3f5f::<27>(output),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_452_e3f5f::<27>(output),
             &raw mut length,
             &raw mut decimal_point,
         );

@@ -179,6 +179,8 @@ pub unsafe fn WriteInitializerExpressionWithoutEnd(buffer: *mut ZoneBuffer, init
             ZoneBuffer::write_u32v(buffer, *WasmInitExpr::immediate(init).index());
         }
         WasmInitExpr::kArrayNewFixed => {
+            const { assert!(kExprArrayNewFixed as i32 >> 8 == kGCPrefix as i32) };
+            const { assert!((kExprArrayNewFixed as i32 & 0x80) == 0) };
             let range_2 = WasmInitExpr::operands(init);
             for operand in rt::each(
                 ZoneVector::<WasmInitExpr>::begin_const(range_2),

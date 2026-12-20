@@ -15,7 +15,7 @@ use crate::lib::__optional::optional::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::JsonArray;
 use crate::lib::map::JsonObject;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::torque::ls::json::JsonValue;
 use crate::src::torque::ls::json_parser::{JsonParserResult, ParseJson};
@@ -87,10 +87,10 @@ impl LanguageServerJson_TestJsonPrimitives_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(true_result, JsonValue);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, JsonParserResult);
             ParseJson(t_1.p(), {
-                string::ctor_0(t_2.p(), c"true".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"true".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             JsonValue::ctor_JsonValue_ref(true_result, &raw mut (*t_1.live()).value);
@@ -153,10 +153,10 @@ impl LanguageServerJson_TestJsonPrimitives_Test {
         }
         rt::local!(false_result, JsonValue);
         {
-            rt::temp!(t_10, string);
+            rt::temp!(t_10, basic_string<i8>);
             rt::temp!(t_9, JsonParserResult);
             ParseJson(t_9.p(), {
-                string::ctor_0(t_10.p(), c"false".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_10.p(), c"false".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_10.live()
             });
             JsonValue::ctor_JsonValue_ref(false_result, &raw mut (*t_9.live()).value);
@@ -219,10 +219,10 @@ impl LanguageServerJson_TestJsonPrimitives_Test {
         }
         rt::local!(null_result, JsonValue);
         {
-            rt::temp!(t_18, string);
+            rt::temp!(t_18, basic_string<i8>);
             rt::temp!(t_17, JsonParserResult);
             ParseJson(t_17.p(), {
-                string::ctor_0(t_18.p(), c"null".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_18.p(), c"null".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_18.live()
             });
             JsonValue::ctor_JsonValue_ref(null_result, &raw mut (*t_17.live()).value);
@@ -258,10 +258,10 @@ impl LanguageServerJson_TestJsonPrimitives_Test {
         }
         rt::local!(number, JsonValue);
         {
-            rt::temp!(t_23, string);
+            rt::temp!(t_23, basic_string<i8>);
             rt::temp!(t_22, JsonParserResult);
             ParseJson(t_22.p(), {
-                string::ctor_0(t_23.p(), c"42".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_23.p(), c"42".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_23.live()
             });
             JsonValue::ctor_JsonValue_ref(number, &raw mut (*t_22.live()).value);
@@ -329,11 +329,11 @@ pub static LanguageServerJson_TestJsonPrimitives_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_LanguageServerJson_TestJsonPrimitives_Test_test_info_() {
     *LanguageServerJson_TestJsonPrimitives_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2992);
-        string::ctor_0(t_1.p(), c"LanguageServerJson".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LanguageServerJson".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestJsonPrimitives".as_ptr(),
@@ -343,7 +343,7 @@ pub unsafe fn start_LanguageServerJson_TestJsonPrimitives_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -423,10 +423,10 @@ impl LanguageServerJson_TestJsonStrings_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(basic, JsonValue);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, JsonParserResult);
             ParseJson(t_1.p(), {
-                string::ctor_0(t_2.p(), c"\"basic\"".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"\"basic\"".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             JsonValue::ctor_JsonValue_ref(basic, &raw mut (*t_1.live()).value);
@@ -489,10 +489,10 @@ impl LanguageServerJson_TestJsonStrings_Test {
         }
         rt::local!(singleQuote, JsonValue);
         {
-            rt::temp!(t_10, string);
+            rt::temp!(t_10, basic_string<i8>);
             rt::temp!(t_9, JsonParserResult);
             ParseJson(t_9.p(), {
-                string::ctor_0(t_10.p(), c"\"'\"".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_10.p(), c"\"'\"".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_10.live()
             });
             JsonValue::ctor_JsonValue_ref(singleQuote, &raw mut (*t_9.live()).value);
@@ -561,11 +561,11 @@ pub static LanguageServerJson_TestJsonStrings_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_LanguageServerJson_TestJsonStrings_Test_test_info_() {
     *LanguageServerJson_TestJsonStrings_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_94cd_894cd);
-            string::ctor_0(t_1.p(), c"LanguageServerJson".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LanguageServerJson".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TestJsonStrings".as_ptr(),
@@ -575,7 +575,7 @@ pub unsafe fn start_LanguageServerJson_TestJsonStrings_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -655,10 +655,10 @@ impl LanguageServerJson_TestJsonArrays_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(empty_array, JsonValue);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, JsonParserResult);
             ParseJson(t_1.p(), {
-                string::ctor_0(t_2.p(), c"[]".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"[]".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             JsonValue::ctor_JsonValue_ref(empty_array, &raw mut (*t_1.live()).value);
@@ -721,10 +721,10 @@ impl LanguageServerJson_TestJsonArrays_Test {
         }
         rt::local!(number_array, JsonValue);
         {
-            rt::temp!(t_10, string);
+            rt::temp!(t_10, basic_string<i8>);
             rt::temp!(t_9, JsonParserResult);
             ParseJson(t_9.p(), {
-                string::ctor_0(t_10.p(), c"[1, 2, 3, 4]".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_10.p(), c"[1, 2, 3, 4]".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_10.live()
             });
             JsonValue::ctor_JsonValue_ref(number_array, &raw mut (*t_9.live()).value);
@@ -844,10 +844,10 @@ impl LanguageServerJson_TestJsonArrays_Test {
         }
         rt::local!(string_array_object, JsonValue);
         {
-            rt::temp!(t_24, string);
+            rt::temp!(t_24, basic_string<i8>);
             rt::temp!(t_23, JsonParserResult);
             ParseJson(t_23.p(), {
-                string::ctor_0(t_24.p(), c"[\"a\", \"b\"]".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_24.p(), c"[\"a\", \"b\"]".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_24.live()
             });
             JsonValue::ctor_JsonValue_ref(string_array_object, &raw mut (*t_23.live()).value);
@@ -973,11 +973,11 @@ pub static LanguageServerJson_TestJsonArrays_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_LanguageServerJson_TestJsonArrays_Test_test_info_() {
     *LanguageServerJson_TestJsonArrays_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_b675_cb675);
-            string::ctor_0(t_1.p(), c"LanguageServerJson".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LanguageServerJson".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TestJsonArrays".as_ptr(),
@@ -987,7 +987,7 @@ pub unsafe fn start_LanguageServerJson_TestJsonArrays_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1067,10 +1067,10 @@ impl LanguageServerJson_TestJsonObjects_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(empty_object, JsonValue);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, JsonParserResult);
             ParseJson(t_1.p(), {
-                string::ctor_0(t_2.p(), c"{}".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"{}".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
             JsonValue::ctor_JsonValue_ref(empty_object, &raw mut (*t_1.live()).value);
@@ -1133,10 +1133,14 @@ impl LanguageServerJson_TestJsonObjects_Test {
         }
         rt::local!(primitive_fields, JsonValue);
         {
-            rt::temp!(t_10, string);
+            rt::temp!(t_10, basic_string<i8>);
             rt::temp!(t_9, JsonParserResult);
             ParseJson(t_9.p(), {
-                string::ctor_0(t_10.p(), c"{ \"flag\": true, \"id\": 5}".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    t_10.p(),
+                    c"{ \"flag\": true, \"id\": 5}".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 t_10.live()
             });
             JsonValue::ctor_JsonValue_ref(primitive_fields, &raw mut (*t_9.live()).value);
@@ -1210,7 +1214,7 @@ impl LanguageServerJson_TestJsonObjects_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -1223,7 +1227,7 @@ impl LanguageServerJson_TestJsonObjects_Test {
                             _of: std::marker::PhantomData,
                         },
                         77,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1299,9 +1303,9 @@ impl LanguageServerJson_TestJsonObjects_Test {
         }
         rt::temp!(t_27, JsonParserResult);
         let complex_fields: *const JsonValue = {
-            rt::temp!(t_28, string);
+            rt::temp!(t_28, basic_string<i8>);
             ParseJson(t_27.p(), {
-                string::ctor_0(
+                <basic_string<i8>>::ctor_0(
                     t_28.p(),
                     c"{ \"array\": [], \"object\": { \"name\": \"torque\" } }".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -1499,11 +1503,11 @@ pub static LanguageServerJson_TestJsonObjects_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_LanguageServerJson_TestJsonObjects_Test_test_info_() {
     *LanguageServerJson_TestJsonObjects_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_3889);
-            string::ctor_0(t_1.p(), c"LanguageServerJson".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LanguageServerJson".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TestJsonObjects".as_ptr(),
@@ -1513,7 +1517,7 @@ pub unsafe fn start_LanguageServerJson_TestJsonObjects_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1593,8 +1597,8 @@ impl LanguageServerJson_ParserError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(result, JsonParserResult);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"{]".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"{]".as_ptr(), rt::zeroed!(allocator<i8>));
             ParseJson(result, t_1.live());
         }
         let _result = rt::guard(result);
@@ -1611,7 +1615,7 @@ impl LanguageServerJson_ParserError_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -1624,7 +1628,7 @@ impl LanguageServerJson_ParserError_Test {
                             _of: std::marker::PhantomData,
                         },
                         109,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1676,11 +1680,11 @@ pub static LanguageServerJson_ParserError_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_LanguageServerJson_ParserError_Test_test_info_() {
     *LanguageServerJson_ParserError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_781c);
-        string::ctor_0(t_1.p(), c"LanguageServerJson".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LanguageServerJson".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ParserError".as_ptr(),
@@ -1690,7 +1694,7 @@ pub unsafe fn start_LanguageServerJson_ParserError_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1772,8 +1776,8 @@ impl LanguageServerJson_LexerError_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(result, JsonParserResult);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"{ noquoteskey: null }".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"{ noquoteskey: null }".as_ptr(), rt::zeroed!(allocator<i8>));
             ParseJson(result, t_1.live());
         }
         let _result = rt::guard(result);
@@ -1790,7 +1794,7 @@ impl LanguageServerJson_LexerError_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -1803,7 +1807,7 @@ impl LanguageServerJson_LexerError_Test {
                             _of: std::marker::PhantomData,
                         },
                         116,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1855,11 +1859,11 @@ pub static LanguageServerJson_LexerError_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_LanguageServerJson_LexerError_Test_test_info_() {
     *LanguageServerJson_LexerError_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e1ee);
-        string::ctor_0(t_1.p(), c"LanguageServerJson".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LanguageServerJson".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LexerError".as_ptr(),
@@ -1869,7 +1873,7 @@ pub unsafe fn start_LanguageServerJson_LexerError_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/torque/ls-json-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

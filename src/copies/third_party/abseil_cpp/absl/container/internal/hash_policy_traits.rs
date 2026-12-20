@@ -18,10 +18,11 @@ use crate::include::cppgc::trace_trait::TraceDescriptor;
 use crate::lib::__memory::unique_ptr::unique_ptr_TypedSlots;
 use crate::lib::__utility::pair::{
     __Cr_pair_iterator_bool_030b1, __Cr_pair_iterator_bool_9debe, pair, pair_1028, pair_NodeBase_ptr_Snapshot,
-    pair_const_BlockIndex_035c, pair_const_V_String__c781, pair_const_i32_9ae8, pair_const_usize_Handle_HeapNumber,
+    pair_const_BlockIndex_035c, pair_const_OpIndex_0ba2, pair_const_OpIndex_22af, pair_const_OpIndex_54da,
+    pair_const_V_String__c781, pair_const_i32_9ae8, pair_const_string_HeapEntry_ptr,
+    pair_const_usize_Handle_HeapNumber,
 };
 use crate::lib::__vector::vector::{vector_PooledPage, vector_PooledVirtualMemory};
-use crate::lib::string::string;
 use crate::src::ast::ast_value_factory::AstRawString;
 use crate::src::base::small_vector::SmallVector_Tagged_HeapObject_1;
 use crate::src::codegen::source_position::SourcePosition;
@@ -31,9 +32,7 @@ use crate::src::compiler::turboshaft::graph::Block;
 use crate::src::compiler::turboshaft::index::{BlockIndex, None_, OpIndex, V};
 use crate::src::compiler::turboshaft::late_load_elimination_reducer::{BaseData, MemoryAddress};
 use crate::src::compiler::turboshaft::snapshot_table::{
-    Key, NoKeyData, SnapshotTableKey_0019, SnapshotTableKey_MapMaskAndOr_NoKeyData,
-    SnapshotTableKey_ValueType_NoKeyData, SnapshotTableKey_bool_NoKeyData, SnapshotTable_Snapshot,
-    turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
+    Key, SnapshotTableKey_0019, SnapshotTable_Snapshot, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776,
 };
 use crate::src::compiler::turboshaft::wasm_revec_reducer::PackNode;
 use crate::src::copies::third_party::abseil_cpp::absl::container::internal::raw_hash_set::raw_hash_set_FlatHashSetPolicy_i32_InsertSlot_0;
@@ -51,6 +50,7 @@ use crate::src::maglev::turbolev_escape_analysis::ObjectField;
 use crate::src::objects::cpp_heap_external_object::CppHeapExternalObject;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::managed::CppGCManagedBase;
+use crate::src::objects::objects::Object_KeyEqualSafe;
 use crate::src::objects::string::{ExternalString, String_};
 use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_351e1, internal_Tagged_c3d49};
 use crate::src::objects::union::Union_JSObject_bc8a;
@@ -59,32 +59,35 @@ use crate::src::wasm::turboshaft_graph_interface::TurboshaftGraphBuildingInterfa
 use crate::src::zone::zone::Zone;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
     FlatHashMapPolicyBase, FlatHashMapPolicy_BlockIndex_6995, FlatHashMapPolicy_DeoptFrame_ptr_pair_Register_i32,
-    FlatHashMapPolicy_NodeBase_ptr_Snapshot, FlatHashMapPolicy_V_String__6c52, FlatHashMapPolicy_i32_2a0c,
-    FlatHashMapPolicy_pair_OpIndex_i32_b5c0, FlatHashMapPolicy_u32_Snapshot, FlatHashMapPolicy_usize_Handle_HeapNumber,
+    FlatHashMapPolicy_NodeBase_ptr_Snapshot, FlatHashMapPolicy_OpIndex_2593, FlatHashMapPolicy_OpIndex_259d,
+    FlatHashMapPolicy_OpIndex_6535, FlatHashMapPolicy_V_String__6c52, FlatHashMapPolicy_i32_2a0c,
+    FlatHashMapPolicy_pair_OpIndex_i32_b5c0, FlatHashMapPolicy_string_HeapEntry_ptr, FlatHashMapPolicy_u32_Snapshot,
+    FlatHashMapPolicy_usize_Handle_HeapNumber,
 };
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, FlatHashSetPolicy_f50e};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    EqualElement_02a9, EqualElement_036b, EqualElement_05e9, EqualElement_0b6c, EqualElement_0f82, EqualElement_148a,
-    EqualElement_14aa, EqualElement_1edc, EqualElement_2019, EqualElement_22a5, EqualElement_22c8, EqualElement_2435,
-    EqualElement_246a, EqualElement_2e17, EqualElement_2fa6, EqualElement_30f6, EqualElement_3645, EqualElement_378c,
-    EqualElement_3ed3, EqualElement_407e, EqualElement_46c1, EqualElement_4786, EqualElement_4b9b, EqualElement_4dfc,
-    EqualElement_4e33, EqualElement_4e3c, EqualElement_5428, EqualElement_579a, EqualElement_5a27, EqualElement_622d,
-    EqualElement_6316, EqualElement_6eb7, EqualElement_70b4, EqualElement_75e6, EqualElement_77b5, EqualElement_78cc,
-    EqualElement_7a71, EqualElement_7d3b, EqualElement_83ce, EqualElement_8811, EqualElement_8829, EqualElement_886e,
-    EqualElement_8909, EqualElement_8bc1, EqualElement_9082, EqualElement_90c3, EqualElement_976c, EqualElement_99f6,
-    EqualElement_9ae6, EqualElement_9cc8, EqualElement_Abort_ptr_Eq, EqualElement_AllocateElementsArray_ptr_Eq,
-    EqualElement_AllocationBlock_ptr_Eq, EqualElement_ArgumentsElements_ptr_Eq, EqualElement_ArgumentsLength_ptr_Eq,
-    EqualElement_AssertInt32_ptr_Eq, EqualElement_AssertPeeled_ptr_Eq, EqualElement_AssertRangeFloat64_ptr_Eq,
-    EqualElement_AssertRangeInt32_ptr_Eq, EqualElement_AssumeMap_ptr_Eq, EqualElement_AssumeType_ptr_Eq,
-    EqualElement_BigIntBinaryOperation_ptr_Eq, EqualElement_BigIntCompare_ptr_Eq, EqualElement_BigIntNegate_ptr_Eq,
-    EqualElement_BlockIndex_equal_to_BlockIndex, EqualElement_BranchIfFloat64Compare_ptr_Eq,
-    EqualElement_BranchIfFloat64IsHole_ptr_Eq, EqualElement_BranchIfInt32Compare_ptr_Eq,
-    EqualElement_BranchIfJSReceiver_ptr_Eq, EqualElement_BranchIfReferenceEqual_ptr_Eq,
-    EqualElement_BranchIfRootConstant_ptr_Eq, EqualElement_BranchIfSmi_ptr_Eq,
-    EqualElement_BranchIfToBooleanTrue_ptr_Eq, EqualElement_BranchIfTypedArrayBounds_ptr_Eq,
-    EqualElement_BranchIfUint32Compare_ptr_Eq, EqualElement_BranchIfUndefinedOrNull_ptr_Eq,
-    EqualElement_BranchIfUndetectable_ptr_Eq, EqualElement_BuiltinStringFromCharCode_ptr_Eq,
-    EqualElement_CallBuiltin_ptr_Eq, EqualElement_CallForwardVarargs_ptr_Eq, EqualElement_CallKnownApiFunction_ptr_Eq,
+    EqualElement, EqualElement_02a9, EqualElement_036b, EqualElement_05e9, EqualElement_0b6c, EqualElement_0f82,
+    EqualElement_148a, EqualElement_14aa, EqualElement_1edc, EqualElement_2019, EqualElement_22a5, EqualElement_22c8,
+    EqualElement_2435, EqualElement_246a, EqualElement_2e17, EqualElement_2fa6, EqualElement_30f6, EqualElement_3645,
+    EqualElement_378c, EqualElement_3ed3, EqualElement_407e, EqualElement_46c1, EqualElement_4786, EqualElement_4b9b,
+    EqualElement_4dfc, EqualElement_4e33, EqualElement_4e3c, EqualElement_5428, EqualElement_579a, EqualElement_5a27,
+    EqualElement_622d, EqualElement_6316, EqualElement_6eb7, EqualElement_70b4, EqualElement_75e6, EqualElement_77b5,
+    EqualElement_78cc, EqualElement_7a71, EqualElement_7d3b, EqualElement_83ce, EqualElement_8811, EqualElement_8829,
+    EqualElement_886e, EqualElement_8909, EqualElement_8bc1, EqualElement_9082, EqualElement_90c3, EqualElement_976c,
+    EqualElement_99f6, EqualElement_9ae6, EqualElement_9cc8, EqualElement_Abort_ptr_Eq,
+    EqualElement_AllocateElementsArray_ptr_Eq, EqualElement_AllocationBlock_ptr_Eq,
+    EqualElement_ArgumentsElements_ptr_Eq, EqualElement_ArgumentsLength_ptr_Eq, EqualElement_AssertInt32_ptr_Eq,
+    EqualElement_AssertPeeled_ptr_Eq, EqualElement_AssertRangeFloat64_ptr_Eq, EqualElement_AssertRangeInt32_ptr_Eq,
+    EqualElement_AssumeMap_ptr_Eq, EqualElement_AssumeType_ptr_Eq, EqualElement_BigIntBinaryOperation_ptr_Eq,
+    EqualElement_BigIntCompare_ptr_Eq, EqualElement_BigIntNegate_ptr_Eq, EqualElement_BlockIndex_equal_to_BlockIndex,
+    EqualElement_BranchIfFloat64Compare_ptr_Eq, EqualElement_BranchIfFloat64IsHole_ptr_Eq,
+    EqualElement_BranchIfInt32Compare_ptr_Eq, EqualElement_BranchIfJSReceiver_ptr_Eq,
+    EqualElement_BranchIfReferenceEqual_ptr_Eq, EqualElement_BranchIfRootConstant_ptr_Eq,
+    EqualElement_BranchIfSmi_ptr_Eq, EqualElement_BranchIfToBooleanTrue_ptr_Eq,
+    EqualElement_BranchIfTypedArrayBounds_ptr_Eq, EqualElement_BranchIfUint32Compare_ptr_Eq,
+    EqualElement_BranchIfUndefinedOrNull_ptr_Eq, EqualElement_BranchIfUndetectable_ptr_Eq,
+    EqualElement_BuiltinStringFromCharCode_ptr_Eq, EqualElement_CallBuiltin_ptr_Eq,
+    EqualElement_CallForwardVarargs_ptr_Eq, EqualElement_CallKnownApiFunction_ptr_Eq,
     EqualElement_CallKnownBuiltin_ptr_Eq, EqualElement_CallKnownJSFunction_ptr_Eq, EqualElement_CallRuntime_ptr_Eq,
     EqualElement_CallSelf_ptr_Eq, EqualElement_CallWithArrayLike_ptr_Eq, EqualElement_CallWithSpread_ptr_Eq,
     EqualElement_Call_ptr_Eq, EqualElement_ChangeInt32ToFloat64_ptr_Eq, EqualElement_ChangeInt32ToHoleyFloat64_ptr_Eq,
@@ -183,44 +186,43 @@ use crate::third_party::abseil_cpp::absl::container::internal::container_memory:
     EqualElement_StringLocaleCompareIntl_ptr_Eq, EqualElement_StringSlice_ptr_Eq, EqualElement_StringSubstring_ptr_Eq,
     EqualElement_Switch_ptr_Eq, EqualElement_TaggedCountLeadingZeros_ptr_Eq, EqualElement_TaggedEqual_ptr_Eq,
     EqualElement_TaggedIndexConstant_ptr_Eq, EqualElement_TaggedNotEqual_ptr_Eq,
-    EqualElement_Tagged_HeapObject_KeyEqualSafe, EqualElement_Tagged_String__KeyEqualSafe,
-    EqualElement_TestInstanceOf_ptr_Eq, EqualElement_TestTypeOf_ptr_Eq, EqualElement_TestUndetectable_ptr_Eq,
-    EqualElement_ThrowIfNotCallable_ptr_Eq, EqualElement_Throw_ptr_Eq, EqualElement_ToBooleanLogicalNot_ptr_Eq,
-    EqualElement_ToBoolean_ptr_Eq, EqualElement_ToName_ptr_Eq, EqualElement_ToNumberOrNumeric_ptr_Eq,
-    EqualElement_ToObject_ptr_Eq, EqualElement_ToString_ptr_Eq, EqualElement_TransitionElementsKind_ptr_Eq,
-    EqualElement_Trap_ptr_Eq, EqualElement_TruncateFloat64ToInt32_ptr_Eq, EqualElement_TruncateUint32ToInt32_ptr_Eq,
-    EqualElement_TrustedConstant_ptr_Eq, EqualElement_TurbofanStaticAssert_ptr_Eq, EqualElement_Uint32Constant_ptr_Eq,
-    EqualElement_Uint32ToNumber_ptr_Eq, EqualElement_Uint32ToUint8Clamped_ptr_Eq,
-    EqualElement_UnsafeFloat64ToInt32_ptr_Eq, EqualElement_UnsafeHoleyFloat64ToInt32_ptr_Eq,
-    EqualElement_UnsafeInt32ToUint32_ptr_Eq, EqualElement_UnsafeNumberToFloat64_ptr_Eq,
-    EqualElement_UnsafeSmiTagFloat64_ptr_Eq, EqualElement_UnsafeSmiTagHoleyFloat64_ptr_Eq,
-    EqualElement_UnsafeSmiTagInt32_ptr_Eq, EqualElement_UnsafeSmiTagIntPtr_ptr_Eq,
-    EqualElement_UnsafeSmiTagUint32_ptr_Eq, EqualElement_UnsafeSmiUntag_ptr_Eq,
+    EqualElement_Tagged_String__KeyEqualSafe, EqualElement_TestInstanceOf_ptr_Eq, EqualElement_TestTypeOf_ptr_Eq,
+    EqualElement_TestUndetectable_ptr_Eq, EqualElement_ThrowIfNotCallable_ptr_Eq, EqualElement_Throw_ptr_Eq,
+    EqualElement_ToBooleanLogicalNot_ptr_Eq, EqualElement_ToBoolean_ptr_Eq, EqualElement_ToName_ptr_Eq,
+    EqualElement_ToNumberOrNumeric_ptr_Eq, EqualElement_ToObject_ptr_Eq, EqualElement_ToString_ptr_Eq,
+    EqualElement_TransitionElementsKind_ptr_Eq, EqualElement_Trap_ptr_Eq, EqualElement_TruncateFloat64ToInt32_ptr_Eq,
+    EqualElement_TruncateUint32ToInt32_ptr_Eq, EqualElement_TrustedConstant_ptr_Eq,
+    EqualElement_TurbofanStaticAssert_ptr_Eq, EqualElement_Uint32Constant_ptr_Eq, EqualElement_Uint32ToNumber_ptr_Eq,
+    EqualElement_Uint32ToUint8Clamped_ptr_Eq, EqualElement_UnsafeFloat64ToInt32_ptr_Eq,
+    EqualElement_UnsafeHoleyFloat64ToInt32_ptr_Eq, EqualElement_UnsafeInt32ToUint32_ptr_Eq,
+    EqualElement_UnsafeNumberToFloat64_ptr_Eq, EqualElement_UnsafeSmiTagFloat64_ptr_Eq,
+    EqualElement_UnsafeSmiTagHoleyFloat64_ptr_Eq, EqualElement_UnsafeSmiTagInt32_ptr_Eq,
+    EqualElement_UnsafeSmiTagIntPtr_ptr_Eq, EqualElement_UnsafeSmiTagUint32_ptr_Eq, EqualElement_UnsafeSmiUntag_ptr_Eq,
     EqualElement_UnwrapStringWrapper_ptr_Eq, EqualElement_UpdateJSArrayLength_ptr_Eq,
     EqualElement_V_None__equal_to_V_None_, EqualElement_V_String__equal_to_V_String_,
     EqualElement_WasmCodePointer_3eea, EqualElement_WeakMapPrototypeGet_ptr_Eq, EqualElement_a0c4, EqualElement_a345,
     EqualElement_a6a6, EqualElement_ac3c, EqualElement_ad00, EqualElement_ad71, EqualElement_b282, EqualElement_b641,
     EqualElement_baf7, EqualElement_bb39, EqualElement_bd11, EqualElement_c4bc, EqualElement_c711, EqualElement_c788,
-    EqualElement_caad, EqualElement_cbc5, EqualElement_ce5f, EqualElement_const_i8_ptr_StringEq, EqualElement_d29e,
-    EqualElement_d87d, EqualElement_dc20, EqualElement_dc96, EqualElement_e13a, EqualElement_e5e1, EqualElement_f41a,
-    EqualElement_f5be, EqualElement_f956, EqualElement_i32_equal_to_i32, EqualElement_pair_OpIndex_i32_c3a8,
-    EqualElement_u32_equal_to_u32, HashElement_Hash_BlockIndex_1_0, HashElement_Hash_MemoryAddress_1_0,
-    HashElement_Hash_ObjectField_1_0, HashElement_Hash_V_None__1_0, HashElement_Hash_V_String__1_0,
-    HashElement_Hash_WasmCodePointer_1_0, HashElement_Hash_i32_1_0, HashElement_Hash_pair_OpIndex_i32_1_0,
-    HashElement_Hash_u32_1_0, HashElement_Hasher_0_8, HashElement_hash_BasePage_ptr_0_8,
-    HashElement_hash_MutablePage_ptr_0_8, container_internal_EqualElement_InlinedAllocation_ptr_Eq_c620f,
+    EqualElement_caad, EqualElement_cbc5, EqualElement_ce5f, EqualElement_d29e, EqualElement_d87d, EqualElement_dc20,
+    EqualElement_dc96, EqualElement_e13a, EqualElement_e5e1, EqualElement_f41a, EqualElement_f5be, EqualElement_f956,
+    EqualElement_i32_equal_to_i32, EqualElement_pair_OpIndex_i32_c3a8, EqualElement_u32_equal_to_u32,
+    HashElement_Hash_BlockIndex_1_0, HashElement_Hash_MemoryAddress_1_0, HashElement_Hash_ObjectField_1_0,
+    HashElement_Hash_V_None__1_0, HashElement_Hash_V_String__1_0, HashElement_Hash_WasmCodePointer_1_0,
+    HashElement_Hash_i32_1_0, HashElement_Hash_pair_OpIndex_i32_1_0, HashElement_Hash_u32_1_0, HashElement_Hasher_0_8,
+    HashElement_hash_BasePage_ptr_0_8, HashElement_hash_MutablePage_ptr_0_8,
+    container_internal_EqualElement_InlinedAllocation_ptr_Eq_c620f,
     container_internal_EqualElement_LoadTaggedField_ptr_Eq_e7b5e, container_internal_EqualElement_Phi_ptr_Eq_94f16,
 };
+use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::StringEq;
 use crate::third_party::abseil_cpp::absl::container::internal::hash_policy_traits::{
     hash_policy_traits, hash_policy_traits_27db, hash_policy_traits_28b8, hash_policy_traits_2972,
-    hash_policy_traits_32d4, hash_policy_traits_38ac, hash_policy_traits_3f48, hash_policy_traits_4288,
-    hash_policy_traits_491c, hash_policy_traits_4b9c, hash_policy_traits_5583, hash_policy_traits_57ed,
-    hash_policy_traits_6732, hash_policy_traits_6817, hash_policy_traits_6b5c, hash_policy_traits_84c8,
-    hash_policy_traits_9039, hash_policy_traits_9a25, hash_policy_traits_FlatHashMapPolicy_u32_u32,
+    hash_policy_traits_2eed, hash_policy_traits_32d4, hash_policy_traits_38ac, hash_policy_traits_4288,
+    hash_policy_traits_491c, hash_policy_traits_4b9c, hash_policy_traits_5583, hash_policy_traits_6732,
+    hash_policy_traits_6817, hash_policy_traits_6b5c, hash_policy_traits_84c8, hash_policy_traits_9039,
+    hash_policy_traits_9a25, hash_policy_traits_FlatHashMapPolicy_u32_u32,
     hash_policy_traits_FlatHashSetPolicy_Tagged_String_, hash_policy_traits_FlatHashSetPolicy_V_None_,
     hash_policy_traits_ac24, hash_policy_traits_b36b, hash_policy_traits_b779, hash_policy_traits_c186,
-    hash_policy_traits_c702, hash_policy_traits_cd7b, hash_policy_traits_e3f1, hash_policy_traits_f1c5,
-    hash_policy_traits_f58b,
+    hash_policy_traits_cd7b, hash_policy_traits_e3f1, hash_policy_traits_f58b,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     container_internal_raw_hash_set_EmplaceDecomposable_fa565, raw_hash_set_026a_EmplaceDecomposable,
@@ -395,9 +397,9 @@ impl hash_policy_traits<FlatHashMapPolicy_pair_OpIndex_i32_b5c0> {
     }
 }
 
-impl hash_policy_traits_57ed {
+impl hash_policy_traits<FlatHashMapPolicy_string_HeapEntry_ptr> {
     #[inline]
-    pub unsafe fn apply_8b5d(f: EqualElement_const_i8_ptr_StringEq, ts: *mut pair<string, *mut HeapEntry>) -> bool {
+    pub unsafe fn apply_8b5d(f: EqualElement<*const i8, StringEq>, ts: *mut pair_const_string_HeapEntry_ptr) -> bool {
         FlatHashMapPolicyBase::apply_1879(f, ts)
     }
 }
@@ -428,7 +430,7 @@ impl hash_policy_traits<FlatHashMapPolicy_u32_Snapshot> {
     pub unsafe fn apply_08da(
         f: *mut container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashMapPolicy_u32_Snapshot>,
         ts: *mut u32,
-        ts_3: *mut SnapshotTable_Snapshot<*mut ValueNode, NoKeyData>,
+        ts_3: *mut SnapshotTable_Snapshot<*mut ValueNode>,
     ) -> __Cr_pair_iterator_bool_9debe {
         FlatHashMapPolicyBase::apply_EmplaceDecomposable_u32_Snapshot(f, ts, ts_3)
     }
@@ -499,7 +501,7 @@ impl hash_policy_traits_ac24 {
 impl hash_policy_traits_2972 {
     #[inline]
     pub unsafe fn apply_8d8e(
-        f: EqualElement_Tagged_HeapObject_KeyEqualSafe,
+        f: EqualElement<Tagged_HeapObject, Object_KeyEqualSafe>,
         ts: *mut pair<Tagged_HeapObject, SmallVector_Tagged_HeapObject_1>,
     ) -> bool {
         FlatHashMapPolicyBase::apply_a136(f, ts)
@@ -610,31 +612,31 @@ impl hash_policy_traits_c186 {
     }
 }
 
-impl hash_policy_traits_f1c5 {
+impl hash_policy_traits<FlatHashMapPolicy_OpIndex_259d> {
     #[inline]
     pub unsafe fn apply_6e3c(
         f: *mut raw_hash_set_f65d_EmplaceDecomposable,
-        ts: *mut pair<OpIndex, SnapshotTableKey_bool_NoKeyData>,
+        ts: *mut pair_const_OpIndex_22af,
     ) -> pair<raw_hash_set_f65d_iterator, bool> {
         FlatHashMapPolicyBase::apply_590b(f, ts)
     }
 }
 
-impl hash_policy_traits_3f48 {
+impl hash_policy_traits<FlatHashMapPolicy_OpIndex_2593> {
     #[inline]
     pub unsafe fn apply_cd6e(
         f: *mut raw_hash_set_6103_EmplaceDecomposable,
-        ts: *mut pair<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>,
+        ts: *mut pair_const_OpIndex_0ba2,
     ) -> pair<raw_hash_set_6103_iterator, bool> {
         FlatHashMapPolicyBase::apply_19f7(f, ts)
     }
 }
 
-impl hash_policy_traits_c702 {
+impl hash_policy_traits<FlatHashMapPolicy_OpIndex_6535> {
     #[inline]
     pub unsafe fn apply_1a26(
         f: *mut raw_hash_set_66dd_EmplaceDecomposable,
-        ts: *mut pair<OpIndex, SnapshotTableKey_ValueType_NoKeyData>,
+        ts: *mut pair_const_OpIndex_54da,
     ) -> pair<raw_hash_set_66dd_iterator, bool> {
         FlatHashMapPolicyBase::apply_2c49(f, ts)
     }
@@ -3260,67 +3262,61 @@ impl hash_policy_traits_FlatHashSetPolicy_Tagged_String_ {
     #[inline]
     pub unsafe fn apply_7f42(
         f: EqualElement_Tagged_String__KeyEqualSafe,
-        ts: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        ts: *mut internal_Tagged_c3d49<String_>,
     ) -> bool {
-        FlatHashSetPolicy::<internal_Tagged_c3d49<String_, Tagged_HeapObject>>::apply_d95d(f, ts)
+        FlatHashSetPolicy::<internal_Tagged_c3d49<String_>>::apply_d95d(f, ts)
     }
 
     #[inline]
-    pub unsafe fn apply_6d0a(
-        f: HashElement_Hasher_0_8,
-        ts: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-    ) -> usize {
-        FlatHashSetPolicy::<internal_Tagged_c3d49<String_, Tagged_HeapObject>>::apply_2529(f, ts)
+    pub unsafe fn apply_6d0a(f: HashElement_Hasher_0_8, ts: *mut internal_Tagged_c3d49<String_>) -> usize {
+        FlatHashSetPolicy::<internal_Tagged_c3d49<String_>>::apply_2529(f, ts)
     }
 
     #[inline]
     pub unsafe fn apply_1688(
         f: *mut raw_hash_set_2ab8_EmplaceDecomposable,
-        ts: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        ts: *mut internal_Tagged_c3d49<String_>,
     ) -> pair<raw_hash_set_2ab8_iterator, bool> {
-        FlatHashSetPolicy::<internal_Tagged_c3d49<String_, Tagged_HeapObject>>::apply_eecf(f, ts)
+        FlatHashSetPolicy::<internal_Tagged_c3d49<String_>>::apply_eecf(f, ts)
     }
 }
 
-impl hash_policy_traits<FlatHashSetPolicy_f50e> {
+impl hash_policy_traits_2eed {
     #[inline]
-    pub unsafe fn apply_5e0c(
-        f: HashElement_Hasher_0_8,
-        ts: *mut internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
-    ) -> usize {
-        FlatHashSetPolicy_f50e::apply_7cf8(f, ts)
+    pub unsafe fn apply_5e0c(f: HashElement_Hasher_0_8, ts: *mut internal_Tagged_351e1<Union_JSObject_bc8a>) -> usize {
+        FlatHashSetPolicy::<internal_Tagged_351e1<Union_JSObject_bc8a>>::apply_7cf8(f, ts)
     }
 
     #[inline]
     pub unsafe fn apply_2d92(
         f: *mut raw_hash_set_9600_EmplaceDecomposable,
-        ts: *const internal_Tagged_c3d49<CppGCManagedBase, Tagged_HeapObject>,
+        ts: *const internal_Tagged_c3d49<CppGCManagedBase>,
     ) -> pair<raw_hash_set_9600_iterator, bool> {
-        FlatHashSetPolicy_f50e::apply_f451(f, ts)
+        FlatHashSetPolicy::<internal_Tagged_351e1<Union_JSObject_bc8a>>::apply_f451(f, ts)
     }
 
     #[inline]
     pub unsafe fn apply_2d77(
         f: *mut raw_hash_set_9600_EmplaceDecomposable,
-        ts: *const internal_Tagged_c3d49<CppHeapExternalObject, Tagged_HeapObject>,
+        ts: *const internal_Tagged_c3d49<CppHeapExternalObject>,
     ) -> pair<raw_hash_set_9600_iterator, bool> {
-        FlatHashSetPolicy_f50e::apply_687c(f, ts)
+        FlatHashSetPolicy::<internal_Tagged_351e1<Union_JSObject_bc8a>>::apply_687c(f, ts)
     }
 
     #[inline]
     pub unsafe fn apply_1254(
         f: *mut raw_hash_set_9600_EmplaceDecomposable,
-        ts: *const internal_Tagged_c3d49<ExternalString, Tagged_HeapObject>,
+        ts: *const internal_Tagged_c3d49<ExternalString>,
     ) -> pair<raw_hash_set_9600_iterator, bool> {
-        FlatHashSetPolicy_f50e::apply_cc66(f, ts)
+        FlatHashSetPolicy::<internal_Tagged_351e1<Union_JSObject_bc8a>>::apply_cc66(f, ts)
     }
 
     #[inline]
     pub unsafe fn apply_58df(
         f: *mut raw_hash_set_9600_EmplaceDecomposable,
-        ts: *const internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        ts: *const internal_Tagged_c3d49<JSObject>,
     ) -> pair<raw_hash_set_9600_iterator, bool> {
-        FlatHashSetPolicy_f50e::apply_5ec2(f, ts)
+        FlatHashSetPolicy::<internal_Tagged_351e1<Union_JSObject_bc8a>>::apply_5ec2(f, ts)
     }
 }
 

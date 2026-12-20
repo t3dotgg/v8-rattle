@@ -12,7 +12,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_b20f, unique_ptr_bc5c, unique_ptr_c1aa, unique_ptr_ec57, unique_ptr_f2ff,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::copies::base::macros::RoundUp_8_usize;
 use crate::src::heap::cppgc_internal::free_list::{FreeList, FreeList_Block};
@@ -295,7 +295,7 @@ impl ExplicitManagementTest_FreeRegularObjectToLAB_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -308,7 +308,7 @@ impl ExplicitManagementTest_FreeRegularObjectToLAB_Test {
                             _of: std::marker::PhantomData,
                         },
                         66,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -330,11 +330,11 @@ pub static ExplicitManagementTest_FreeRegularObjectToLAB_Test_test_info_: rt::La
 
 pub unsafe fn start_ExplicitManagementTest_FreeRegularObjectToLAB_Test_test_info_() {
     *ExplicitManagementTest_FreeRegularObjectToLAB_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9545);
-        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FreeRegularObjectToLAB".as_ptr(),
@@ -344,7 +344,7 @@ pub unsafe fn start_ExplicitManagementTest_FreeRegularObjectToLAB_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -533,7 +533,7 @@ impl ExplicitManagementTest_FreeRegularObjectToFreeList_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -546,7 +546,7 @@ impl ExplicitManagementTest_FreeRegularObjectToFreeList_Test {
                             _of: std::marker::PhantomData,
                         },
                         84,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -569,11 +569,11 @@ pub static ExplicitManagementTest_FreeRegularObjectToFreeList_Test_test_info_: r
 
 pub unsafe fn start_ExplicitManagementTest_FreeRegularObjectToFreeList_Test_test_info_() {
     *ExplicitManagementTest_FreeRegularObjectToFreeList_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ec57);
-        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FreeRegularObjectToFreeList".as_ptr(),
@@ -583,7 +583,7 @@ pub unsafe fn start_ExplicitManagementTest_FreeRegularObjectToFreeList_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -677,7 +677,7 @@ impl ExplicitManagementTest_FreeLargeObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -690,7 +690,7 @@ impl ExplicitManagementTest_FreeLargeObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         93,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -720,7 +720,7 @@ impl ExplicitManagementTest_FreeLargeObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -733,7 +733,7 @@ impl ExplicitManagementTest_FreeLargeObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         96,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -762,7 +762,7 @@ impl ExplicitManagementTest_FreeLargeObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -775,7 +775,7 @@ impl ExplicitManagementTest_FreeLargeObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         99,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -824,11 +824,11 @@ pub static ExplicitManagementTest_FreeLargeObject_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_ExplicitManagementTest_FreeLargeObject_Test_test_info_() {
     *ExplicitManagementTest_FreeLargeObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b20f);
-        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FreeLargeObject".as_ptr(),
@@ -838,7 +838,7 @@ pub unsafe fn start_ExplicitManagementTest_FreeLargeObject_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -990,11 +990,11 @@ pub static ExplicitManagementTest_FreeBailsOutDuringGC_Test_test_info_: rt::Late
 
 pub unsafe fn start_ExplicitManagementTest_FreeBailsOutDuringGC_Test_test_info_() {
     *ExplicitManagementTest_FreeBailsOutDuringGC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bc5c);
-        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FreeBailsOutDuringGC".as_ptr(),
@@ -1004,7 +1004,7 @@ pub unsafe fn start_ExplicitManagementTest_FreeBailsOutDuringGC_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1096,7 +1096,7 @@ impl ExplicitManagementTest_GrowAtLAB_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1109,7 +1109,7 @@ impl ExplicitManagementTest_GrowAtLAB_Test {
                             _of: std::marker::PhantomData,
                         },
                         122,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1138,7 +1138,7 @@ impl ExplicitManagementTest_GrowAtLAB_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1151,7 +1151,7 @@ impl ExplicitManagementTest_GrowAtLAB_Test {
                             _of: std::marker::PhantomData,
                         },
                         125,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1206,7 +1206,7 @@ impl ExplicitManagementTest_GrowAtLAB_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -1219,7 +1219,7 @@ impl ExplicitManagementTest_GrowAtLAB_Test {
                             _of: std::marker::PhantomData,
                         },
                         129,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1303,7 +1303,7 @@ impl ExplicitManagementTest_GrowAtLAB_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -1316,7 +1316,7 @@ impl ExplicitManagementTest_GrowAtLAB_Test {
                             _of: std::marker::PhantomData,
                         },
                         137,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1365,11 +1365,11 @@ pub static ExplicitManagementTest_GrowAtLAB_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ExplicitManagementTest_GrowAtLAB_Test_test_info_() {
     *ExplicitManagementTest_GrowAtLAB_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c1aa);
-        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GrowAtLAB".as_ptr(),
@@ -1379,7 +1379,7 @@ pub unsafe fn start_ExplicitManagementTest_GrowAtLAB_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1475,7 +1475,7 @@ impl ExplicitManagementTest_GrowPastLargeObjectThreshold_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1488,7 +1488,7 @@ impl ExplicitManagementTest_GrowPastLargeObjectThreshold_Test {
                             _of: std::marker::PhantomData,
                         },
                         146,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1516,7 +1516,7 @@ impl ExplicitManagementTest_GrowPastLargeObjectThreshold_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1529,7 +1529,7 @@ impl ExplicitManagementTest_GrowPastLargeObjectThreshold_Test {
                             _of: std::marker::PhantomData,
                         },
                         147,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1552,11 +1552,11 @@ pub static ExplicitManagementTest_GrowPastLargeObjectThreshold_Test_test_info_: 
 
 pub unsafe fn start_ExplicitManagementTest_GrowPastLargeObjectThreshold_Test_test_info_() {
     *ExplicitManagementTest_GrowPastLargeObjectThreshold_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f2ff);
-        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GrowPastLargeObjectThreshold".as_ptr(),
@@ -1566,7 +1566,7 @@ pub unsafe fn start_ExplicitManagementTest_GrowPastLargeObjectThreshold_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1658,7 +1658,7 @@ impl ExplicitManagementTest_GrowShrinkAtLAB_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1671,7 +1671,7 @@ impl ExplicitManagementTest_GrowShrinkAtLAB_Test {
                             _of: std::marker::PhantomData,
                         },
                         154,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1701,7 +1701,7 @@ impl ExplicitManagementTest_GrowShrinkAtLAB_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1714,7 +1714,7 @@ impl ExplicitManagementTest_GrowShrinkAtLAB_Test {
                             _of: std::marker::PhantomData,
                         },
                         157,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1765,7 +1765,7 @@ impl ExplicitManagementTest_GrowShrinkAtLAB_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -1778,7 +1778,7 @@ impl ExplicitManagementTest_GrowShrinkAtLAB_Test {
                             _of: std::marker::PhantomData,
                         },
                         160,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1827,11 +1827,11 @@ pub static ExplicitManagementTest_GrowShrinkAtLAB_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_ExplicitManagementTest_GrowShrinkAtLAB_Test_test_info_() {
     *ExplicitManagementTest_GrowShrinkAtLAB_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2096);
-        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GrowShrinkAtLAB".as_ptr(),
@@ -1841,7 +1841,7 @@ pub unsafe fn start_ExplicitManagementTest_GrowShrinkAtLAB_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1939,7 +1939,7 @@ impl ExplicitManagementTest_ShrinkFreeList_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1952,7 +1952,7 @@ impl ExplicitManagementTest_ShrinkFreeList_Test {
                             _of: std::marker::PhantomData,
                         },
                         172,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1978,7 +1978,7 @@ impl ExplicitManagementTest_ShrinkFreeList_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1991,7 +1991,7 @@ impl ExplicitManagementTest_ShrinkFreeList_Test {
                             _of: std::marker::PhantomData,
                         },
                         174,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2048,7 +2048,7 @@ impl ExplicitManagementTest_ShrinkFreeList_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -2061,7 +2061,7 @@ impl ExplicitManagementTest_ShrinkFreeList_Test {
                             _of: std::marker::PhantomData,
                         },
                         177,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_15.p(), &raw const gtest_are_.assertion_result, c"space.free_list().ContainsForTesting( {header.ObjectEnd(), ObjectAllocator::kSmallestSpaceSize})".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_15.live()
                         }),
@@ -2077,11 +2077,11 @@ pub static ExplicitManagementTest_ShrinkFreeList_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_ExplicitManagementTest_ShrinkFreeList_Test_test_info_() {
     *ExplicitManagementTest_ShrinkFreeList_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0115);
-        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ShrinkFreeList".as_ptr(),
@@ -2091,7 +2091,7 @@ pub unsafe fn start_ExplicitManagementTest_ShrinkFreeList_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2192,7 +2192,7 @@ impl ExplicitManagementTest_ShrinkFreeListBailoutAvoidFragmentation_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2205,7 +2205,7 @@ impl ExplicitManagementTest_ShrinkFreeListBailoutAvoidFragmentation_Test {
                             _of: std::marker::PhantomData,
                         },
                         188,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2231,7 +2231,7 @@ impl ExplicitManagementTest_ShrinkFreeListBailoutAvoidFragmentation_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2244,7 +2244,7 @@ impl ExplicitManagementTest_ShrinkFreeListBailoutAvoidFragmentation_Test {
                             _of: std::marker::PhantomData,
                         },
                         190,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2302,7 +2302,7 @@ impl ExplicitManagementTest_ShrinkFreeListBailoutAvoidFragmentation_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -2315,7 +2315,7 @@ impl ExplicitManagementTest_ShrinkFreeListBailoutAvoidFragmentation_Test {
                             _of: std::marker::PhantomData,
                         },
                         196,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_15.p(), &raw const gtest_are_.assertion_result, c"space.free_list().ContainsForTesting( {header.ObjectStart() + RoundUp<kAllocationGranularity>(size_of_o), ObjectAllocator::kSmallestSpaceSize - 1})".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_15.live()
                         }),
@@ -2332,11 +2332,11 @@ pub static ExplicitManagementTest_ShrinkFreeListBailoutAvoidFragmentation_Test_t
 
 pub unsafe fn start_ExplicitManagementTest_ShrinkFreeListBailoutAvoidFragmentation_Test_test_info_() {
     *ExplicitManagementTest_ShrinkFreeListBailoutAvoidFragmentation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_63b1);
-        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ShrinkFreeListBailoutAvoidFragmentation".as_ptr(),
@@ -2346,7 +2346,7 @@ pub unsafe fn start_ExplicitManagementTest_ShrinkFreeListBailoutAvoidFragmentati
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2448,7 +2448,7 @@ impl ExplicitManagementTest_ResizeBailsOutDuringGC_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2461,7 +2461,7 @@ impl ExplicitManagementTest_ResizeBailsOutDuringGC_Test {
                             _of: std::marker::PhantomData,
                         },
                         208,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2486,7 +2486,7 @@ impl ExplicitManagementTest_ResizeBailsOutDuringGC_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2499,7 +2499,7 @@ impl ExplicitManagementTest_ResizeBailsOutDuringGC_Test {
                             _of: std::marker::PhantomData,
                         },
                         210,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2549,11 +2549,11 @@ pub static ExplicitManagementTest_ResizeBailsOutDuringGC_Test_test_info_: rt::La
 
 pub unsafe fn start_ExplicitManagementTest_ResizeBailsOutDuringGC_Test_test_info_() {
     *ExplicitManagementTest_ResizeBailsOutDuringGC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5973);
-        string::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ExplicitManagementTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ResizeBailsOutDuringGC".as_ptr(),
@@ -2563,7 +2563,7 @@ pub unsafe fn start_ExplicitManagementTest_ResizeBailsOutDuringGC_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/explicit-management-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

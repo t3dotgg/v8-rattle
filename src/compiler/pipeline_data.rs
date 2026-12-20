@@ -7,7 +7,7 @@
 use crate::include::v8_maybe::{Maybe, Nothing_OuterContext, v8_Just_T_148_b0ff5};
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::{unique_ptr_PipelineData, unique_ptr_i8_array};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::flags::Flags;
 use crate::src::builtins::profile_data_reader::ProfileDataFromFile;
 use crate::src::codegen::assembler::{AssemblerOptions, JumpOptimizationInfo};
@@ -100,11 +100,11 @@ pub struct TFPipelineData {
     pub pipeline_statistics_: *mut TurbofanPipelineStatistics,
     pub verify_graph_: bool,
     pub start_source_position_: i32,
-    pub osr_helper_: shared_ptr<OsrHelper, *mut OsrHelper>,
+    pub osr_helper_: shared_ptr<OsrHelper>,
     pub code_: MaybeHandle<Code>,
     pub code_generator_: *mut CodeGenerator,
     pub typer_: *mut Typer,
-    pub typer_flags_: Flags<u8, u8>,
+    pub typer_flags_: Flags<u8>,
     /// All objects in the following group of fields are allocated in graph_zone_.
     /// They are all set to nullptr when the graph_zone_ is destroyed.
     pub graph_zone_: ZoneWithName,
@@ -132,7 +132,7 @@ pub struct TFPipelineData {
     pub codegen_zone_scope_: ZoneStats_Scope,
     pub codegen_zone_: *mut Zone,
     pub dependencies_: *mut CompilationDependencies,
-    pub broker_: shared_ptr<JSHeapBroker, *mut JSHeapBroker>,
+    pub broker_: shared_ptr<JSHeapBroker>,
     pub frame_: *mut Frame,
     /// All objects in the following group of fields are allocated in
     /// register_allocation_zone_. They are all set to nullptr when the zone is
@@ -141,7 +141,7 @@ pub struct TFPipelineData {
     pub register_allocation_zone_: *mut Zone,
     pub register_allocation_data_: *mut RegisterAllocationData,
     /// Source position output for --trace-turbo.
-    pub source_position_output_: string,
+    pub source_position_output_: basic_string<i8>,
     pub jump_optimization_info_: *mut JumpOptimizationInfo,
     pub assembler_options_: AssemblerOptions,
     pub specialization_context_: Maybe<OuterContext>,
@@ -179,11 +179,11 @@ impl TFPipelineData {
         (*this).pipeline_statistics_ = pipeline_statistics;
         (*this).verify_graph_ = false;
         (*this).start_source_position_ = kNoSourcePosition;
-        (*this).osr_helper_ = shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_new_2f63b();
+        (*this).osr_helper_ = <shared_ptr<OsrHelper>>::__Cr_new_2f63b();
         (*this).code_ = MaybeHandle::<Code>::new();
         (*this).code_generator_ = std::ptr::null_mut::<CodeGenerator>();
         (*this).typer_ = std::ptr::null_mut::<Typer>();
-        (*this).typer_flags_ = Flags::<u8, u8>::base_new_T_a7beb(Typer::kNoFlags);
+        (*this).typer_flags_ = <Flags<u8>>::base_new_T_a7beb(Typer::kNoFlags);
         (*this).graph_zone_ = ZoneWithName::new((*this).zone_stats_, kGraphZoneName.p() as *const i8, false);
         (*this).graph_ = std::ptr::null_mut::<TFGraph>();
         (*this).source_positions_ = std::ptr::null_mut::<SourcePositionTable>();
@@ -213,13 +213,13 @@ impl TFPipelineData {
             OptimizedCompilationInfo::trace_heap_broker((*this).info_),
             OptimizedCompilationInfo::code_kind(info),
         );
-        (*this).broker_ = shared_ptr::<JSHeapBroker, *mut JSHeapBroker>::new_JSHeapBroker_0(p_1);
+        (*this).broker_ = <shared_ptr<JSHeapBroker>>::new_JSHeapBroker_0(p_1);
         (*this).frame_ = std::ptr::null_mut::<Frame>();
         (*this).register_allocation_zone_scope_ =
             ZoneStats_Scope::new((*this).zone_stats_, kRegisterAllocationZoneName.p() as *const i8, false);
         (*this).register_allocation_zone_ = ZoneStats_Scope::zone(&raw mut (*this).register_allocation_zone_scope_);
         (*this).register_allocation_data_ = std::ptr::null_mut::<RegisterAllocationData>();
-        string::ctor(&raw mut (*this).source_position_output_);
+        <basic_string<i8>>::ctor(&raw mut (*this).source_position_output_);
         (*this).jump_optimization_info_ = std::ptr::null_mut::<JumpOptimizationInfo>();
         (*this).assembler_options_ = AssemblerOptions::Default_(isolate);
         (*this).specialization_context_ = Nothing_OuterContext();
@@ -308,11 +308,11 @@ impl TFPipelineData {
         (*this).pipeline_statistics_ = pipeline_statistics;
         (*this).verify_graph_ = false;
         (*this).start_source_position_ = kNoSourcePosition;
-        (*this).osr_helper_ = shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_new_2f63b();
+        (*this).osr_helper_ = <shared_ptr<OsrHelper>>::__Cr_new_2f63b();
         (*this).code_ = MaybeHandle::<Code>::new();
         (*this).code_generator_ = std::ptr::null_mut::<CodeGenerator>();
         (*this).typer_ = std::ptr::null_mut::<Typer>();
-        (*this).typer_flags_ = Flags::<u8, u8>::base_new_T_a7beb(Typer::kNoFlags);
+        (*this).typer_flags_ = <Flags<u8>>::base_new_T_a7beb(Typer::kNoFlags);
         (*this).graph_zone_ = ZoneWithName::new((*this).zone_stats_, kGraphZoneName.p() as *const i8, false);
         (*this).graph_ = MachineGraph::graph(mcgraph);
         (*this).source_positions_ = source_positions;
@@ -334,13 +334,13 @@ impl TFPipelineData {
             ZoneStats_Scope::new((*this).zone_stats_, kCodegenZoneName.p() as *const i8, false);
         (*this).codegen_zone_ = ZoneStats_Scope::zone(&raw mut (*this).codegen_zone_scope_);
         (*this).dependencies_ = std::ptr::null_mut::<CompilationDependencies>();
-        (*this).broker_ = shared_ptr::<JSHeapBroker, *mut JSHeapBroker>::__Cr_new_2f63b();
+        (*this).broker_ = <shared_ptr<JSHeapBroker>>::__Cr_new_2f63b();
         (*this).frame_ = std::ptr::null_mut::<Frame>();
         (*this).register_allocation_zone_scope_ =
             ZoneStats_Scope::new((*this).zone_stats_, kRegisterAllocationZoneName.p() as *const i8, false);
         (*this).register_allocation_zone_ = ZoneStats_Scope::zone(&raw mut (*this).register_allocation_zone_scope_);
         (*this).register_allocation_data_ = std::ptr::null_mut::<RegisterAllocationData>();
-        string::ctor(&raw mut (*this).source_position_output_);
+        <basic_string<i8>>::ctor(&raw mut (*this).source_position_output_);
         (*this).jump_optimization_info_ = std::ptr::null_mut::<JumpOptimizationInfo>();
         (*this).assembler_options_ = *assembler_options;
         (*this).specialization_context_ = Nothing_OuterContext();
@@ -394,11 +394,11 @@ impl TFPipelineData {
         (*this).pipeline_statistics_ = std::ptr::null_mut::<TurbofanPipelineStatistics>();
         (*this).verify_graph_ = false;
         (*this).start_source_position_ = kNoSourcePosition;
-        (*this).osr_helper_ = shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_new_2f63b();
+        (*this).osr_helper_ = <shared_ptr<OsrHelper>>::__Cr_new_2f63b();
         (*this).code_ = MaybeHandle::<Code>::new();
         (*this).code_generator_ = std::ptr::null_mut::<CodeGenerator>();
         (*this).typer_ = std::ptr::null_mut::<Typer>();
-        (*this).typer_flags_ = Flags::<u8, u8>::base_new_T_a7beb(Typer::kNoFlags);
+        (*this).typer_flags_ = <Flags<u8>>::base_new_T_a7beb(Typer::kNoFlags);
         (*this).graph_zone_ = ZoneWithName::new((*this).zone_stats_, kGraphZoneName.p() as *const i8, false);
         (*this).graph_ = graph;
         (*this).source_positions_ = source_positions;
@@ -420,13 +420,13 @@ impl TFPipelineData {
             ZoneStats_Scope::new((*this).zone_stats_, kCodegenZoneName.p() as *const i8, false);
         (*this).codegen_zone_ = ZoneStats_Scope::zone(&raw mut (*this).codegen_zone_scope_);
         (*this).dependencies_ = std::ptr::null_mut::<CompilationDependencies>();
-        (*this).broker_ = shared_ptr::<JSHeapBroker, *mut JSHeapBroker>::__Cr_new_2f63b();
+        (*this).broker_ = <shared_ptr<JSHeapBroker>>::__Cr_new_2f63b();
         (*this).frame_ = std::ptr::null_mut::<Frame>();
         (*this).register_allocation_zone_scope_ =
             ZoneStats_Scope::new((*this).zone_stats_, kRegisterAllocationZoneName.p() as *const i8, false);
         (*this).register_allocation_zone_ = ZoneStats_Scope::zone(&raw mut (*this).register_allocation_zone_scope_);
         (*this).register_allocation_data_ = std::ptr::null_mut::<RegisterAllocationData>();
-        string::ctor(&raw mut (*this).source_position_output_);
+        <basic_string<i8>>::ctor(&raw mut (*this).source_position_output_);
         (*this).jump_optimization_info_ = jump_opt;
         (*this).assembler_options_ = *assembler_options;
         (*this).specialization_context_ = Nothing_OuterContext();
@@ -487,14 +487,14 @@ impl TFPipelineData {
         Self::DeleteInstructionZone(this);
         Self::DeleteCodegenZone(this);
         Self::DeleteGraphZone(this);
-        string::__Cr_dtor_8796b(&raw mut (*this).source_position_output_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).source_position_output_);
         ZoneStats_Scope::dtor(&raw mut (*this).register_allocation_zone_scope_);
-        shared_ptr::<JSHeapBroker, *mut JSHeapBroker>::dtor(&raw mut (*this).broker_);
+        <shared_ptr<JSHeapBroker>>::dtor(&raw mut (*this).broker_);
         ZoneStats_Scope::dtor(&raw mut (*this).codegen_zone_scope_);
         ZoneStats_Scope::dtor(&raw mut (*this).instruction_zone_scope_);
         unique_ptr_PipelineData::__Cr_dtor_3d289(&raw mut (*this).ts_data_);
         ZoneWithName::dtor(&raw mut (*this).graph_zone_);
-        shared_ptr::<OsrHelper, *mut OsrHelper>::dtor(&raw mut (*this).osr_helper_);
+        <shared_ptr<OsrHelper>>::dtor(&raw mut (*this).osr_helper_);
         unique_ptr_i8_array::__Cr_dtor_1d923(&raw mut (*this).debug_name_);
     }
 
@@ -519,8 +519,8 @@ impl TFPipelineData {
     pub unsafe fn osr_helper(this: *mut Self) -> *mut OsrHelper { (*this).osr_helper_.get() }
 
     #[inline]
-    pub unsafe fn osr_helper_ptr(this: *const Self) -> shared_ptr<OsrHelper, *mut OsrHelper> {
-        shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_new_T_d58d3((*this).osr_helper_)
+    pub unsafe fn osr_helper_ptr(this: *const Self) -> shared_ptr<OsrHelper> {
+        <shared_ptr<OsrHelper>>::__Cr_new_T_d58d3((*this).osr_helper_)
     }
 
     #[inline]
@@ -575,8 +575,8 @@ impl TFPipelineData {
     pub unsafe fn broker(this: *const Self) -> *mut JSHeapBroker { (*this).broker_.get() }
 
     #[inline]
-    pub unsafe fn broker_ptr(this: *mut Self) -> shared_ptr<JSHeapBroker, *mut JSHeapBroker> {
-        shared_ptr::<JSHeapBroker, *mut JSHeapBroker>::__Cr_new_T_d58d3((*this).broker_)
+    pub unsafe fn broker_ptr(this: *mut Self) -> shared_ptr<JSHeapBroker> {
+        <shared_ptr<JSHeapBroker>>::__Cr_new_T_d58d3((*this).broker_)
     }
 
     #[inline]
@@ -643,7 +643,7 @@ impl TFPipelineData {
 
     #[inline]
     pub unsafe fn AddTyperFlag(this: *mut Self, flag: Typer_Flag) {
-        Flags::<u8, u8>::base_op_or_assign_T_c7051(&raw mut (*this).typer_flags_, flag);
+        <Flags<u8>>::base_op_or_assign_T_c7051(&raw mut (*this).typer_flags_, flag);
     }
 
     #[inline]
@@ -688,13 +688,11 @@ impl TFPipelineData {
         ZoneStats_Scope::Destroy(&raw mut (*this).codegen_zone_scope_);
         (*this).codegen_zone_ = std::ptr::null_mut::<Zone>();
         (*this).dependencies_ = std::ptr::null_mut::<CompilationDependencies>();
-        shared_ptr::<JSHeapBroker, *mut JSHeapBroker>::reset(&raw mut (*this).broker_);
-        shared_ptr::<JSHeapBroker, *mut JSHeapBroker>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<JSHeapBroker>>::reset(&raw mut (*this).broker_);
+        <shared_ptr<JSHeapBroker>>::__Cr_op_assign_T_9eac1(
             &raw mut (*this).broker_,
-            &mut rt::scoped(shared_ptr::<JSHeapBroker, *mut JSHeapBroker>::__Cr_new_mutrtcvoid_870db(
-                std::ptr::null_mut::<rt::c_void>(),
-            ))
-            .0,
+            &mut rt::scoped(<shared_ptr<JSHeapBroker>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>()))
+                .0,
         );
         (*this).frame_ = std::ptr::null_mut::<Frame>();
     }
@@ -726,7 +724,7 @@ impl TFPipelineData {
 
     #[inline]
     pub unsafe fn InitializeOsrHelper(this: *mut Self) {
-        shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<OsrHelper>>::__Cr_op_assign_T_9eac1(
             &raw mut (*this).osr_helper_,
             &mut rt::scoped(make_shared_OsrHelper_d9a6(Self::info(this))).0,
         );

@@ -148,7 +148,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f64(
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         low,
@@ -158,7 +158,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f64(
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"low == result->IntegerValue(context).FromJust()");
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         high,
@@ -179,7 +179,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f64(
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Make sure out-of-range loads do not throw.
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf),
         c"var caught_exception = false;try {  ext_array[%d];} catch (e) {  caught_exception = true;}caught_exception;"
             .as_ptr(),
         rt::va!(element_count),
@@ -191,7 +191,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f64(
         c"!result->BooleanValue(v8_isolate)"
     );
     // Make sure out-of-range stores do not throw.
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
         !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
@@ -271,7 +271,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f64(
             || array_type == kExternalUint16Array
             || array_type == kExternalUint32Array;
         let is_pixel_data = array_type == kExternalUint8ClampedArray;
-        SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
+        SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
         result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
         rt::check!(
             Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
@@ -462,7 +462,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f32(
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         low,
@@ -472,7 +472,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f32(
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"low == result->IntegerValue(context).FromJust()");
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         high,
@@ -493,7 +493,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f32(
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Make sure out-of-range loads do not throw.
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf),
         c"var caught_exception = false;try {  ext_array[%d];} catch (e) {  caught_exception = true;}caught_exception;"
             .as_ptr(),
         rt::va!(element_count),
@@ -505,7 +505,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f32(
         c"!result->BooleanValue(v8_isolate)"
     );
     // Make sure out-of-range stores do not throw.
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
         !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
@@ -585,7 +585,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_f32(
             || array_type == kExternalUint16Array
             || array_type == kExternalUint32Array;
         let is_pixel_data = array_type == kExternalUint8ClampedArray;
-        SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
+        SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
         result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
         rt::check!(
             Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
@@ -776,7 +776,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i32(
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         low,
@@ -786,7 +786,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i32(
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"low == result->IntegerValue(context).FromJust()");
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         high,
@@ -807,7 +807,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i32(
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Make sure out-of-range loads do not throw.
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf),
         c"var caught_exception = false;try {  ext_array[%d];} catch (e) {  caught_exception = true;}caught_exception;"
             .as_ptr(),
         rt::va!(element_count),
@@ -819,7 +819,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i32(
         c"!result->BooleanValue(v8_isolate)"
     );
     // Make sure out-of-range stores do not throw.
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
         !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
@@ -899,7 +899,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i32(
             || array_type == kExternalUint16Array
             || array_type == kExternalUint32Array;
         let is_pixel_data = array_type == kExternalUint8ClampedArray;
-        SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
+        SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
         result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
         rt::check!(
             Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
@@ -1090,7 +1090,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i16(
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         low,
@@ -1100,7 +1100,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i16(
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"low == result->IntegerValue(context).FromJust()");
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         high,
@@ -1121,7 +1121,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i16(
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Make sure out-of-range loads do not throw.
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf),
         c"var caught_exception = false;try {  ext_array[%d];} catch (e) {  caught_exception = true;}caught_exception;"
             .as_ptr(),
         rt::va!(element_count),
@@ -1133,7 +1133,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i16(
         c"!result->BooleanValue(v8_isolate)"
     );
     // Make sure out-of-range stores do not throw.
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
         !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
@@ -1213,7 +1213,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i16(
             || array_type == kExternalUint16Array
             || array_type == kExternalUint32Array;
         let is_pixel_data = array_type == kExternalUint8ClampedArray;
-        SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
+        SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
         result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
         rt::check!(
             Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
@@ -1404,7 +1404,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i8(
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         low,
@@ -1414,7 +1414,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i8(
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"low == result->IntegerValue(context).FromJust()");
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         high,
@@ -1435,7 +1435,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i8(
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Make sure out-of-range loads do not throw.
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf),
         c"var caught_exception = false;try {  ext_array[%d];} catch (e) {  caught_exception = true;}caught_exception;"
             .as_ptr(),
         rt::va!(element_count),
@@ -1447,7 +1447,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i8(
         c"!result->BooleanValue(v8_isolate)"
     );
     // Make sure out-of-range stores do not throw.
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
         !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
@@ -1527,7 +1527,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_i8(
             || array_type == kExternalUint16Array
             || array_type == kExternalUint32Array;
         let is_pixel_data = array_type == kExternalUint8ClampedArray;
-        SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
+        SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
         result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
         rt::check!(
             Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
@@ -1718,7 +1718,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u8(
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         low,
@@ -1728,7 +1728,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u8(
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"low == result->IntegerValue(context).FromJust()");
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         high,
@@ -1749,7 +1749,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u8(
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Make sure out-of-range loads do not throw.
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf),
         c"var caught_exception = false;try {  ext_array[%d];} catch (e) {  caught_exception = true;}caught_exception;"
             .as_ptr(),
         rt::va!(element_count),
@@ -1761,7 +1761,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u8(
         c"!result->BooleanValue(v8_isolate)"
     );
     // Make sure out-of-range stores do not throw.
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
         !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
@@ -1841,7 +1841,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u8(
             || array_type == kExternalUint16Array
             || array_type == kExternalUint32Array;
         let is_pixel_data = array_type == kExternalUint8ClampedArray;
-        SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
+        SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
         result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
         rt::check!(
             Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
@@ -2032,7 +2032,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u32(
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         low,
@@ -2042,7 +2042,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u32(
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"low == result->IntegerValue(context).FromJust()");
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         high,
@@ -2063,7 +2063,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u32(
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Make sure out-of-range loads do not throw.
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf),
         c"var caught_exception = false;try {  ext_array[%d];} catch (e) {  caught_exception = true;}caught_exception;"
             .as_ptr(),
         rt::va!(element_count),
@@ -2075,7 +2075,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u32(
         c"!result->BooleanValue(v8_isolate)"
     );
     // Make sure out-of-range stores do not throw.
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
         !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
@@ -2155,7 +2155,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u32(
             || array_type == kExternalUint16Array
             || array_type == kExternalUint32Array;
         let is_pixel_data = array_type == kExternalUint8ClampedArray;
-        SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
+        SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
         result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
         rt::check!(
             Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
@@ -2346,7 +2346,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u16(
     // Check legal boundary conditions.
     // The repeated loads and stores ensure the ICs are exercised.
     let boundary_program: *const i8 = c"var res = 0;for (var i = 0; i < 16; i++) {  ext_array[i] = %lld;  if (i > 8) {    res = ext_array[i];  }}res;".as_ptr();
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(low));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         low,
@@ -2356,7 +2356,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u16(
         )),
     );
     rt::check!(_cmp, V8_Fatal, c"low == result->IntegerValue(context).FromJust()");
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), boundary_program, rt::va!(high));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     let _cmp = CmpEQImpl_isize_isize(
         high,
@@ -2377,7 +2377,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u16(
     rt::check!(_cmp, V8_Fatal, c"28 == result->Int32Value(context).FromJust()");
     // Make sure out-of-range loads do not throw.
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf),
         c"var caught_exception = false;try {  ext_array[%d];} catch (e) {  caught_exception = true;}caught_exception;"
             .as_ptr(),
         rt::va!(element_count),
@@ -2389,7 +2389,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u16(
         c"!result->BooleanValue(v8_isolate)"
     );
     // Make sure out-of-range stores do not throw.
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"var caught_exception = false;try {  ext_array[%d] = 1;} catch (e) {  caught_exception = true;}caught_exception;".as_ptr(), rt::va!(element_count));
     result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
     rt::check!(
         !Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
@@ -2469,7 +2469,7 @@ pub unsafe fn ObjectWithExternalArrayTestHelper_u16(
             || array_type == kExternalUint16Array
             || array_type == kExternalUint32Array;
         let is_pixel_data = array_type == kExternalUint8ClampedArray;
-        SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
+        SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(test_buf), c"%svar all_passed = true;for (var i = 0; i < source_data.length; i++) {  for (var j = 0; j < 8; j++) {    ext_array[j] = source_data[i];  }  all_passed = all_passed &&               (ext_array[5] == expected_results[i]);}all_passed;".as_ptr(), rt::va!(if is_unsigned { unsigned_data } else if is_pixel_data { pixel_data } else { signed_data }));
         result = CompileRun(__Cr_array_b7f31::<i8, 1024>::data(test_buf));
         rt::check!(
             Value::BooleanValue(Local::<Value>::op_arrow(&raw const result), v8_isolate),
@@ -6200,7 +6200,7 @@ pub unsafe fn TestOnHeapHasBuffer(array_name: *const i8, elem_size: usize) {
     while size <= JSTypedArray::kMaxSizeInHeap {
         let length: usize = rt::div(size, elem_size);
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<128>(source),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<128>(source),
             c"new %sArray(%zu)".as_ptr(),
             rt::va!(array_name, length),
         );
@@ -6263,7 +6263,7 @@ pub unsafe fn TestOffHeapHasBuffer(array_name: *const i8, elem_size: usize) {
     for _ in 0..3i32 {
         let length: usize = 1usize.wrapping_add(rt::div(size, elem_size));
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<128>(source),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<128>(source),
             c"new %sArray(%zu)".as_ptr(),
             rt::va!(array_name, length),
         );

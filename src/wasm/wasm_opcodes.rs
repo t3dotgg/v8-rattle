@@ -747,6 +747,7 @@ impl WasmOpcodes {
     pub unsafe fn IsRelaxedSimdOpcode(opcode: WasmOpcode) -> bool {
         // Relaxed SIMD opcodes have the SIMD prefix (0xfd) shifted by 12 bits, and
         // nibble 3 must be 0x1. I.e. their encoded opcode is in [0xfd100, 0xfd1ff].
+        const { assert!(kSimdPrefix as i32 == 0xfd) };
         (opcode & 0xfff00) == 0xfd100
     }
 

@@ -12,7 +12,7 @@ use crate::lib::__vector::vector::vector_ElementOfImplCorpusType;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::src::copies::base::bits::WhichPowerOfTwo_u32;
 use crate::src::copies::lib::__algorithm::all_of::all_of_3fb6;
-use crate::src::heap::cppgc_internal::globals::{kFreeListGCInfoIndex, kPageSizeLog2};
+use crate::src::heap::cppgc_internal::globals::{kFreeListEntrySize, kFreeListGCInfoIndex, kPageSizeLog2};
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 
 pub unsafe fn BucketIndexForSize(size: u32) -> u32 { WhichPowerOfTwo_u32(bit_floor_u32(size)) as u32 }
@@ -56,6 +56,7 @@ impl FreeList_Entry {
     pub unsafe fn ctor(this: *mut Self, size: usize) {
         HeapObjectHeader::ctor(this as *mut HeapObjectHeader, size, kFreeListGCInfoIndex);
         (*this).next_ = std::ptr::null_mut::<Self>();
+        const { assert!(size_of::<Self>() == kFreeListEntrySize, "Sizes must match") };
     }
 }
 

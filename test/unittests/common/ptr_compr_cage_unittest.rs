@@ -12,7 +12,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_a70b, unique_ptr_ed48,
 };
 use crate::lib::__vector::vector::{__Cr_vector_Isolate_ptr_94e11, vector_2a20};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{CmpEQImpl_usize_usize, CmpNEImpl_usize_usize, V8_Fatal};
 use crate::src::base::platform::platform::{Thread, Thread_Options};
 use crate::src::common::globals::{AllocationHint, PtrComprCageBase, allocation_type};
@@ -164,11 +164,11 @@ pub static PtrComprCageTest_PtrComprCageAndIsolateRoot_Test_test_info_: rt::Late
 
 pub unsafe fn start_PtrComprCageTest_PtrComprCageAndIsolateRoot_Test_test_info_() {
     *PtrComprCageTest_PtrComprCageAndIsolateRoot_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d8f6_bd8f6);
-        string::ctor_0(t_1.p(), c"PtrComprCageTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PtrComprCageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PtrComprCageAndIsolateRoot".as_ptr(),
@@ -178,7 +178,7 @@ pub unsafe fn start_PtrComprCageTest_PtrComprCageAndIsolateRoot_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -281,11 +281,11 @@ pub static PtrComprCageTest_PtrComprCageCodeRange_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_PtrComprCageTest_PtrComprCageCodeRange_Test_test_info_() {
     *PtrComprCageTest_PtrComprCageCodeRange_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ed48);
-        string::ctor_0(t_1.p(), c"PtrComprCageTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PtrComprCageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PtrComprCageCodeRange".as_ptr(),
@@ -295,7 +295,7 @@ pub unsafe fn start_PtrComprCageTest_PtrComprCageCodeRange_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -409,11 +409,11 @@ pub static PtrComprCageTest_SharedPtrComprCage_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_PtrComprCageTest_SharedPtrComprCage_Test_test_info_() {
     *PtrComprCageTest_SharedPtrComprCage_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_8cae);
-            string::ctor_0(t_1.p(), c"PtrComprCageTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"PtrComprCageTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SharedPtrComprCage".as_ptr(),
@@ -423,7 +423,7 @@ pub unsafe fn start_PtrComprCageTest_SharedPtrComprCage_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -530,11 +530,11 @@ pub static PtrComprCageTest_SharedPtrComprCageCodeRange_Test_test_info_: rt::Lat
 
 pub unsafe fn start_PtrComprCageTest_SharedPtrComprCageCodeRange_Test_test_info_() {
     *PtrComprCageTest_SharedPtrComprCageCodeRange_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a70b);
-        string::ctor_0(t_1.p(), c"PtrComprCageTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PtrComprCageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SharedPtrComprCageCodeRange".as_ptr(),
@@ -544,7 +544,7 @@ pub unsafe fn start_PtrComprCageTest_SharedPtrComprCageCodeRange_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -724,11 +724,11 @@ pub static PtrComprCageTest_SharedPtrComprCageRace_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_PtrComprCageTest_SharedPtrComprCageRace_Test_test_info_() {
     *PtrComprCageTest_SharedPtrComprCageRace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_906b);
-        string::ctor_0(t_1.p(), c"PtrComprCageTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PtrComprCageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SharedPtrComprCageRace".as_ptr(),
@@ -738,7 +738,7 @@ pub unsafe fn start_PtrComprCageTest_SharedPtrComprCageRace_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/common/ptr-compr-cage-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

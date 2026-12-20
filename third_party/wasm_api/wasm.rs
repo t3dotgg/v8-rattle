@@ -5,7 +5,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_3dab3, __Cr_unique_ptr_80a71, unique_ptr_1c29, unique_ptr_8a25, unique_ptr_Val_array,
     unique_ptr_i8_array,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::wasm::c_api::{
     StoreImpl, wasm_config_t, wasm_exporttype_t, wasm_extern_t, wasm_externtype_t, wasm_frame_t, wasm_functype_t,
     wasm_globaltype_t, wasm_importtype_t, wasm_memorytype_t, wasm_ref_t, wasm_tabletype_t, wasm_trap_t, wasm_valtype_t,
@@ -586,11 +586,15 @@ impl vec<i8> {
     }
 
     #[inline]
-    pub unsafe fn make_string(ret: *mut Self, s: *mut string) {
-        *ret = Self::wasm_new_usize_7971f(string::__Cr_length_const_f9999(s));
+    pub unsafe fn make_string(ret: *mut Self, s: *mut basic_string<i8>) {
+        *ret = Self::wasm_new_usize_7971f(<basic_string<i8>>::__Cr_length_const_f9999(s));
         let _v = rt::guard(ret);
         if Self::to_bool(ret) {
-            strncpy(Self::get(ret), string::__Cr_data_2ff9e(s), string::__Cr_length_const_f9999(s));
+            strncpy(
+                Self::get(ret),
+                <basic_string<i8>>::__Cr_data_2ff9e(s),
+                <basic_string<i8>>::__Cr_length_const_f9999(s),
+            );
         }
         core::mem::forget(_v);
     }

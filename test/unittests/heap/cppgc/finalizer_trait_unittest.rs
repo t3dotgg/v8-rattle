@@ -9,7 +9,7 @@ use crate::lib::__memory::unique_ptr::{
     make_unique_T_712, unique_ptr_17f5, unique_ptr_191c, unique_ptr_3dfb, unique_ptr_b0b9, unique_ptr_b4ec,
     unique_ptr_e698,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::test_::unittests::copies::include::cppgc::internal::finalizer_trait::{
     FinalizerTrait_TypeWithCustomFinalizationMethod_kCallback, FinalizerTrait_TypeWithDestructor_kCallback,
     FinalizerTrait_TypeWithVirtualDestructorBase_kCallback, FinalizerTrait_f0c4_kCallback, FinalizerTrait_kCallback,
@@ -491,11 +491,11 @@ pub static FinalizerTrait_TypeWithoutDestructorHasNoFinalizer_Test_test_info_: r
 
 pub unsafe fn start_FinalizerTrait_TypeWithoutDestructorHasNoFinalizer_Test_test_info_() {
     *FinalizerTrait_TypeWithoutDestructorHasNoFinalizer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b0b9);
-        string::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeWithoutDestructorHasNoFinalizer".as_ptr(),
@@ -505,7 +505,7 @@ pub unsafe fn start_FinalizerTrait_TypeWithoutDestructorHasNoFinalizer_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -619,11 +619,11 @@ pub static FinalizerTrait_TypeWithPrimitiveHasNoFinalizer_Test_test_info_: rt::L
 
 pub unsafe fn start_FinalizerTrait_TypeWithPrimitiveHasNoFinalizer_Test_test_info_() {
     *FinalizerTrait_TypeWithPrimitiveHasNoFinalizer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_17f5);
-        string::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeWithPrimitiveHasNoFinalizer".as_ptr(),
@@ -633,7 +633,7 @@ pub unsafe fn start_FinalizerTrait_TypeWithPrimitiveHasNoFinalizer_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -723,11 +723,11 @@ pub static FinalizerTrait_FinalizerForTypeWithDestructor_Test_test_info_: rt::La
 
 pub unsafe fn start_FinalizerTrait_FinalizerForTypeWithDestructor_Test_test_info_() {
     *FinalizerTrait_FinalizerForTypeWithDestructor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b4ec);
-        string::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FinalizerForTypeWithDestructor".as_ptr(),
@@ -737,7 +737,7 @@ pub unsafe fn start_FinalizerTrait_FinalizerForTypeWithDestructor_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -831,11 +831,11 @@ pub static FinalizerTrait_FinalizerForTypeWithVirtualBaseDtor_Test_test_info_: r
 
 pub unsafe fn start_FinalizerTrait_FinalizerForTypeWithVirtualBaseDtor_Test_test_info_() {
     *FinalizerTrait_FinalizerForTypeWithVirtualBaseDtor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3dfb);
-        string::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FinalizerForTypeWithVirtualBaseDtor".as_ptr(),
@@ -845,7 +845,7 @@ pub unsafe fn start_FinalizerTrait_FinalizerForTypeWithVirtualBaseDtor_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -938,11 +938,11 @@ pub static FinalizerTrait_FinalizerForCustomFinalizationMethod_Test_test_info_: 
 
 pub unsafe fn start_FinalizerTrait_FinalizerForCustomFinalizationMethod_Test_test_info_() {
     *FinalizerTrait_FinalizerForCustomFinalizationMethod_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e698);
-        string::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FinalizerForCustomFinalizationMethod".as_ptr(),
@@ -952,7 +952,7 @@ pub unsafe fn start_FinalizerTrait_FinalizerForCustomFinalizationMethod_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1044,11 +1044,11 @@ pub static FinalizerTrait_FinalizerForCustomFinalizationMethodInBase_Test_test_i
 
 pub unsafe fn start_FinalizerTrait_FinalizerForCustomFinalizationMethodInBase_Test_test_info_() {
     *FinalizerTrait_FinalizerForCustomFinalizationMethodInBase_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_191c);
-        string::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FinalizerTrait".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FinalizerForCustomFinalizationMethodInBase".as_ptr(),
@@ -1058,7 +1058,7 @@ pub unsafe fn start_FinalizerTrait_FinalizerForCustomFinalizationMethodInBase_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/finalizer-trait-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

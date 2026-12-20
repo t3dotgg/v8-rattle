@@ -262,7 +262,7 @@ impl IncrementalMarkingJob {
 #[derive(Clone, Copy)]
 pub struct IncrementalMarkingJob {
     pub heap_: *mut Heap,
-    pub user_visible_task_runner_: shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub user_visible_task_runner_: shared_ptr<TaskRunner>,
     pub mutex_: Mutex,
     pub scheduled_time_: TimeTicks,
     pub pending_task_: bool,
@@ -272,6 +272,6 @@ impl IncrementalMarkingJob {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         Mutex::dtor(&raw mut (*this).mutex_);
-        shared_ptr::<TaskRunner, *mut TaskRunner>::dtor(&raw mut (*this).user_visible_task_runner_);
+        <shared_ptr<TaskRunner>>::dtor(&raw mut (*this).user_visible_task_runner_);
     }
 }

@@ -33,7 +33,7 @@ use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::objects::js_function::{JSFunction, budget_modification};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::objects::tagged_impl::ShortPrint__IO_FILE_ptr;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::utils::utils::{PrintF, PrintF__IO_FILE_ptr};
@@ -95,10 +95,7 @@ impl OptimizationDecision {
     }
 }
 
-pub unsafe fn TraceInOptimizationQueue(
-    function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    current_code_kind: CodeKind,
-) {
+pub unsafe fn TraceInOptimizationQueue(function: internal_Tagged_c3d49<JSFunction>, current_code_kind: CodeKind) {
     if (*v8_flags.p()).trace_opt_verbose.to_bool() {
         PrintF(
             c"[not marking function %s (%s) for optimization: already queued]\n".as_ptr(),
@@ -110,7 +107,7 @@ pub unsafe fn TraceInOptimizationQueue(
     }
 }
 
-pub unsafe fn TraceHeuristicOptimizationDisallowed(function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>) {
+pub unsafe fn TraceHeuristicOptimizationDisallowed(function: internal_Tagged_c3d49<JSFunction>) {
     if (*v8_flags.p()).trace_opt_verbose.to_bool() {
         PrintF(c"[not marking function %s for optimization: marked with %%PrepareFunctionForOptimization for manual optimization]\n".as_ptr(), rt::va!(rt::scoped(JSFunction::DebugNameCStr(function.op_arrow())).0.get()));
     }
@@ -118,7 +115,7 @@ pub unsafe fn TraceHeuristicOptimizationDisallowed(function: internal_Tagged_c3d
 
 pub unsafe fn TraceRecompile(
     isolate: *mut Isolate,
-    function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    function: internal_Tagged_c3d49<JSFunction>,
     d: OptimizationDecision,
 ) {
     if (*v8_flags.p()).trace_opt.to_bool() {
@@ -140,7 +137,7 @@ pub unsafe fn TraceRecompile(
 }
 
 pub unsafe fn TraceManualRecompile(
-    function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    function: internal_Tagged_c3d49<JSFunction>,
     code_kind: CodeKind,
     concurrency_mode: ConcurrencyMode,
 ) {
@@ -155,29 +152,19 @@ pub unsafe fn TraceManualRecompile(
 }
 
 impl TieringManager {
-    pub unsafe fn Optimize(
-        this: *mut Self,
-        function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-        d: OptimizationDecision,
-    ) {
+    pub unsafe fn Optimize(this: *mut Self, function: internal_Tagged_c3d49<JSFunction>, d: OptimizationDecision) {
         TraceRecompile((*this).isolate_, function, d);
         JSFunction::RequestOptimization(function.op_arrow(), (*this).isolate_, d.code_kind, d.concurrency_mode);
     }
 
-    pub unsafe fn MarkForTurboFanOptimization(
-        this: *mut Self,
-        function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn MarkForTurboFanOptimization(this: *mut Self, function: internal_Tagged_c3d49<JSFunction>) {
         Self::Optimize(this, function, OptimizationDecision::TurbofanHotAndStable());
     }
 }
 
 /// Returns true when |function| should be enqueued for sparkplug compilation for
 /// the first time.
-pub unsafe fn FirstTimeTierUpToSparkplug(
-    isolate: *mut Isolate,
-    function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn FirstTimeTierUpToSparkplug(isolate: *mut Isolate, function: internal_Tagged_c3d49<JSFunction>) -> bool {
     // We request sparkplug even in the presence of a fbv, if we are
     // running ignition and haven't enqueued the function for sparkplug
     // batch compilation yet. This ensures we tier-up to sparkplug when the
@@ -217,7 +204,7 @@ pub unsafe fn ScaleInterruptBudget(invocations: f64, bytecode_length: i32) -> i3
 pub unsafe fn InterruptBudgetFor(
     isolate: *mut Isolate,
     mut code_kind: __Cr_optional_15d95<u8>,
-    function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    function: internal_Tagged_c3d49<JSFunction>,
     cached_tiering_decision: CachedTieringDecision,
     bytecode_length: i32,
 ) -> i32 {
@@ -302,7 +289,7 @@ impl TieringManager {
     /// For use when a JSFunction is available.
     pub unsafe fn InterruptBudgetFor(
         isolate: *mut Isolate,
-        function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+        function: internal_Tagged_c3d49<JSFunction>,
         override_active_tier: __Cr_optional_15d95<u8>,
     ) -> i32 {
         let bytecode_length = BytecodeArray::length(
@@ -332,11 +319,7 @@ impl TieringManager {
     }
 }
 
-pub unsafe fn TrySetOsrUrgency(
-    isolate: *mut Isolate,
-    function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    osr_urgency: i32,
-) {
+pub unsafe fn TrySetOsrUrgency(isolate: *mut Isolate, function: internal_Tagged_c3d49<JSFunction>, osr_urgency: i32) {
     let shared = JSFunction::shared(function.op_arrow());
     if !(*v8_flags.p()).use_osr.to_bool() {
         return;
@@ -373,28 +356,19 @@ pub unsafe fn TrySetOsrUrgency(
     FeedbackVector::set_osr_urgency(fv.op_arrow(), osr_urgency);
 }
 
-pub unsafe fn TryIncrementOsrUrgency(
-    isolate: *mut Isolate,
-    function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-) {
+pub unsafe fn TryIncrementOsrUrgency(isolate: *mut Isolate, function: internal_Tagged_c3d49<JSFunction>) {
     let old_urgency = FeedbackVector::osr_urgency(JSFunction::feedback_vector(function.op_arrow()).op_arrow());
     let new_urgency = old_urgency.wrapping_add(1).min(FeedbackVector::kMaxOsrUrgency);
     TrySetOsrUrgency(isolate, function, new_urgency);
 }
 
-pub unsafe fn TryRequestOsrAtNextOpportunity(
-    isolate: *mut Isolate,
-    function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-) {
+pub unsafe fn TryRequestOsrAtNextOpportunity(isolate: *mut Isolate, function: internal_Tagged_c3d49<JSFunction>) {
     TrySetOsrUrgency(isolate, function, FeedbackVector::kMaxOsrUrgency);
 }
 
 impl TieringManager {
     /// After this request, the next JumpLoop will perform OSR.
-    pub unsafe fn RequestOsrAtNextOpportunity(
-        this: *mut Self,
-        function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn RequestOsrAtNextOpportunity(this: *mut Self, function: internal_Tagged_c3d49<JSFunction>) {
         TryRequestOsrAtNextOpportunity((*this).isolate_, function);
     }
 
@@ -403,7 +377,7 @@ impl TieringManager {
     /// This function is also responsible for bumping the OSR urgency.
     pub unsafe fn MaybeOptimizeFrame(
         this: *mut Self,
-        function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+        function: internal_Tagged_c3d49<JSFunction>,
         current_code_kind: CodeKind,
     ) {
         let tiering_in_progress = JSFunction::tiering_in_progress(function.op_arrow());
@@ -512,7 +486,7 @@ impl TieringManager {
     /// tick.
     pub unsafe fn ShouldOptimize(
         this: *mut Self,
-        feedback_vector: internal_Tagged_c3d49<FeedbackVector, Tagged_HeapObject>,
+        feedback_vector: internal_Tagged_c3d49<FeedbackVector>,
         current_code_kind: CodeKind,
     ) -> OptimizationDecision {
         let shared = FeedbackVector::shared_function_info(feedback_vector.op_arrow());
@@ -570,7 +544,7 @@ pub unsafe fn ShouldResetInterruptBudgetByICChange(cached_tiering_decision: Cach
 }
 
 impl TieringManager {
-    pub unsafe fn NotifyICChanged(this: *mut Self, vector: internal_Tagged_c3d49<FeedbackVector, Tagged_HeapObject>) {
+    pub unsafe fn NotifyICChanged(this: *mut Self, vector: internal_Tagged_c3d49<FeedbackVector>) {
         let code_kind: CodeKind = if SharedFunctionInfo::HasBaselineCode(
             FeedbackVector::shared_function_info(vector.op_arrow()).op_arrow(),
         ) {

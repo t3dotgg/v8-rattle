@@ -27,11 +27,11 @@ impl Counter {
     pub const kDefaults: Counter_Flags = 0;
     pub const kIsRate: Counter_Flags = 1 << 0;
     pub const kAvgThreads: Counter_Flags = 1 << 1;
-    pub const kAvgThreadsRate: Counter_Flags = Counter::kIsRate | Counter::kAvgThreads;
+    pub const kAvgThreadsRate: Counter_Flags = Self::kIsRate | Self::kAvgThreads;
     pub const kIsIterationInvariant: Counter_Flags = 1 << 2;
-    pub const kIsIterationInvariantRate: Counter_Flags = Counter::kIsRate | Counter::kIsIterationInvariant;
+    pub const kIsIterationInvariantRate: Counter_Flags = Self::kIsRate | Self::kIsIterationInvariant;
     pub const kAvgIterations: Counter_Flags = 1 << 3;
-    pub const kAvgIterationsRate: Counter_Flags = Counter::kIsRate | Counter::kAvgIterations;
+    pub const kAvgIterationsRate: Counter_Flags = Self::kIsRate | Self::kAvgIterations;
     pub const kStringifyExponent: Counter_Flags = 1 << 4;
     pub const kInvert: Counter_Flags = 1 << 31;
 }

@@ -8,16 +8,14 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_4811_f4811, make_unique_T_712, unique_ptr_0c6d, unique_ptr_7dfc, unique_ptr_b699, unique_ptr_c1d1,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::codegen::source_position::SourcePosition;
 use crate::src::codegen::source_position_table::SourcePositionTableBuilder;
 use crate::src::execution::isolate::Isolate;
 use crate::src::zone::zone::Zone;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_SourcePositionTableTest;
-use crate::test_::unittests::test_utils::{
-    WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithDefaultPlatformMixin, WithInternalIsolateMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -29,7 +27,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourcePositionTableTest {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
     pub zone_: Zone,
     pub builder_: SourcePositionTableBuilder,
 }
@@ -65,18 +63,15 @@ pub static SourcePositionTableTest_VTABLE: rt::Const<(rt::VTable<SourcePositionT
 impl SourcePositionTableTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) = &raw const SourcePositionTableTest_VTABLE.0.0.slots as *const rt::Table;
         Zone::ctor(
             &raw mut (*this).zone_,
             Isolate::allocator(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
             ),
             c"SourcePositionTableTest".as_ptr(),
@@ -92,8 +87,8 @@ impl SourcePositionTableTest {
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const SourcePositionTableTest_VTABLE.0.0.slots as *const rt::Table;
         Zone::dtor(&raw mut (*this).zone_);
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 
@@ -171,11 +166,8 @@ impl SourcePositionTableTest_EncodeStatement_Test {
         rt::check!(
             !SourcePositionTableBuilder::ToSourcePositionTable_Isolate(
                 SourcePositionTableTest::builder(this as *mut SourcePositionTableTest),
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>
                 )
             )
             .base
@@ -190,11 +182,11 @@ pub static SourcePositionTableTest_EncodeStatement_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_SourcePositionTableTest_EncodeStatement_Test_test_info_() {
     *SourcePositionTableTest_EncodeStatement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b699);
-        string::ctor_0(t_1.p(), c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EncodeStatement".as_ptr(),
@@ -204,7 +196,7 @@ pub unsafe fn start_SourcePositionTableTest_EncodeStatement_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -311,11 +303,8 @@ impl SourcePositionTableTest_EncodeStatementDuplicates_Test {
         rt::check!(
             !SourcePositionTableBuilder::ToSourcePositionTable_Isolate(
                 SourcePositionTableTest::builder(this as *mut SourcePositionTableTest),
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>
                 )
             )
             .base
@@ -331,11 +320,11 @@ pub static SourcePositionTableTest_EncodeStatementDuplicates_Test_test_info_: rt
 
 pub unsafe fn start_SourcePositionTableTest_EncodeStatementDuplicates_Test_test_info_() {
     *SourcePositionTableTest_EncodeStatementDuplicates_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0c6d);
-        string::ctor_0(t_1.p(), c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EncodeStatementDuplicates".as_ptr(),
@@ -345,7 +334,7 @@ pub unsafe fn start_SourcePositionTableTest_EncodeStatementDuplicates_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -438,11 +427,8 @@ impl SourcePositionTableTest_EncodeExpression_Test {
         rt::check!(
             !SourcePositionTableBuilder::ToSourcePositionTable_Isolate(
                 SourcePositionTableTest::builder(this as *mut SourcePositionTableTest),
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>
                 )
             )
             .base
@@ -457,11 +443,11 @@ pub static SourcePositionTableTest_EncodeExpression_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_SourcePositionTableTest_EncodeExpression_Test_test_info_() {
     *SourcePositionTableTest_EncodeExpression_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c1d1);
-        string::ctor_0(t_1.p(), c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EncodeExpression".as_ptr(),
@@ -471,7 +457,7 @@ pub unsafe fn start_SourcePositionTableTest_EncodeExpression_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -579,11 +565,8 @@ impl SourcePositionTableTest_EncodeAscendingPositive_Test {
         rt::check!(
             !SourcePositionTableBuilder::ToSourcePositionTable_Isolate(
                 SourcePositionTableTest::builder(this as *mut SourcePositionTableTest),
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>
                 )
             )
             .base
@@ -599,11 +582,11 @@ pub static SourcePositionTableTest_EncodeAscendingPositive_Test_test_info_: rt::
 
 pub unsafe fn start_SourcePositionTableTest_EncodeAscendingPositive_Test_test_info_() {
     *SourcePositionTableTest_EncodeAscendingPositive_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7dfc);
-        string::ctor_0(t_1.p(), c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EncodeAscendingPositive".as_ptr(),
@@ -613,7 +596,7 @@ pub unsafe fn start_SourcePositionTableTest_EncodeAscendingPositive_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -722,11 +705,8 @@ impl SourcePositionTableTest_EncodeAscendingNegative_Test {
         rt::check!(
             !SourcePositionTableBuilder::ToSourcePositionTable_Isolate(
                 SourcePositionTableTest::builder(this as *mut SourcePositionTableTest),
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>
                 )
             )
             .base
@@ -742,11 +722,11 @@ pub static SourcePositionTableTest_EncodeAscendingNegative_Test_test_info_: rt::
 
 pub unsafe fn start_SourcePositionTableTest_EncodeAscendingNegative_Test_test_info_() {
     *SourcePositionTableTest_EncodeAscendingNegative_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4811_f4811);
-        string::ctor_0(t_1.p(), c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SourcePositionTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EncodeAscendingNegative".as_ptr(),
@@ -756,7 +736,7 @@ pub unsafe fn start_SourcePositionTableTest_EncodeAscendingNegative_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/source-position-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

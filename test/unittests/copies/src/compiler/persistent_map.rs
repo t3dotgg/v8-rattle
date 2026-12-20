@@ -13,12 +13,12 @@ use crate::lib::map::{__Cr_op_ne_T_T_02a41, __map_const_iterator, map_i32_i32_le
 use crate::lib::tuple::{make_tuple_i32_ref, tuple_i32_u32_u32};
 use crate::src::base::hashing::hash;
 use crate::src::compiler::persistent_map::{
-    PersistentMap_i32_i32, PersistentMap_i32_i32_FocusedTree, PersistentMap_i32_i32_HashValue,
-    PersistentMap_i32_i32_KeyValue, PersistentMap_i32_i32_Set_Lambda, PersistentMap_i32_i32_iterator,
-    PersistentMap_i32_u32_bad_hash_FocusedTree, PersistentMap_i32_u32_bad_hash_HashValue,
-    PersistentMap_i32_u32_bad_hash_KeyValue, PersistentMap_i32_u32_bad_hash_Set_Lambda,
-    PersistentMap_i32_u32_bad_hash_ZipIterable, PersistentMap_i32_u32_bad_hash_double_iterator,
-    PersistentMap_i32_u32_bad_hash_iterator, compiler_PersistentMap_7814f, compiler_may_be_unequal_445ab, kRight,
+    PersistentMap_HashValue, PersistentMap_KeyValue, PersistentMap_Set_Lambda, PersistentMap_i32_i32_FocusedTree,
+    PersistentMap_i32_i32_iterator, PersistentMap_i32_u32_bad_hash_FocusedTree,
+    PersistentMap_i32_u32_bad_hash_HashValue, PersistentMap_i32_u32_bad_hash_KeyValue,
+    PersistentMap_i32_u32_bad_hash_Set_Lambda, PersistentMap_i32_u32_bad_hash_ZipIterable,
+    PersistentMap_i32_u32_bad_hash_double_iterator, PersistentMap_i32_u32_bad_hash_iterator,
+    compiler_PersistentMap_7814f, compiler_may_be_unequal_445ab, kRight,
 };
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::internal_ZoneMap_10317;
@@ -34,10 +34,10 @@ impl compiler_may_be_unequal_445ab<u32> {
     pub unsafe fn call_u32_ref(this: *mut Self, a: u32, b: u32) -> bool { a != b }
 }
 
-impl PersistentMap_i32_i32 {
+impl compiler_PersistentMap_7814f<i32> {
     #[inline]
     pub unsafe fn compiler_Get_i32_ref_const_c05b4(this: *const Self, key: *const i32) -> *const i32 {
-        let key_hash = PersistentMap_i32_i32_HashValue::new(rt::zeroed!(hash<i32>).call_i32_ref(*key));
+        let key_hash = <PersistentMap_HashValue<i32, i32>>::new(rt::zeroed!(hash<i32>).call_i32_ref(*key));
         let tree = Self::FindHash(this, key_hash);
         Self::GetFocusedValue(this, tree, key)
     }
@@ -55,7 +55,10 @@ impl PersistentMap_i32_i32 {
         Self::compiler_Modify_Lambda_i32_Lambda_407_84d4b(
             this,
             key,
-            PersistentMap_i32_i32_Set_Lambda { new_value: &raw mut new_value, _of: std::marker::PhantomData },
+            PersistentMap_Set_Lambda::<i32, i32, hash<i32>> {
+                new_value: &raw mut new_value,
+                _of: std::marker::PhantomData,
+            },
         );
     }
 
@@ -64,16 +67,16 @@ impl PersistentMap_i32_i32 {
     pub unsafe fn compiler_Modify_Lambda_i32_Lambda_407_84d4b(
         this: *mut Self,
         mut key: i32,
-        f: PersistentMap_i32_i32_Set_Lambda,
+        f: PersistentMap_Set_Lambda<i32, i32>,
     ) {
-        let key_hash = PersistentMap_i32_i32_HashValue::new(rt::zeroed!(hash<i32>).call_i32_ref(key));
+        let key_hash = <PersistentMap_HashValue<i32, i32>>::new(rt::zeroed!(hash<i32>).call_i32_ref(key));
         rt::local!(path, __Cr_array_b7f31<*const PersistentMap_i32_i32_FocusedTree, 32>);
         let mut length: i32 = 0;
         let old = Self::FindHash_array_const_FocusedTree_ptr_32_ptr(this, key_hash, path, &raw mut length);
         let mut more: *mut internal_ZoneMap_10317<i32, i32> = std::ptr::null_mut::<internal_ZoneMap_10317<i32, i32>>();
         let old_value = Self::GetFocusedValue(this, old, &raw const key);
         let mut new_value = *old_value;
-        PersistentMap_i32_i32_Set_Lambda::call(&raw const f, &raw mut new_value);
+        <PersistentMap_Set_Lambda<i32, i32>>::call(&raw const f, &raw mut new_value);
         if !compiler_may_be_unequal_445ab::<i32>::call(
             &mut rt::zeroed!(compiler_may_be_unequal_445ab<i32>),
             *old_value,
@@ -82,7 +85,7 @@ impl PersistentMap_i32_i32 {
             return;
         }
         if !old.is_null()
-            && !((*old).more.is_null() && *PersistentMap_i32_i32_KeyValue::key(&raw const (*old).key_value) == key)
+            && !((*old).more.is_null() && *<PersistentMap_KeyValue<i32, i32>>::key(&raw const (*old).key_value) == key)
         {
             more = Zone::internal_New_Zone_ptr_102_e56ef::<i32>((*this).zone_, (*this).zone_);
             if !(*old).more.is_null() {
@@ -90,12 +93,12 @@ impl PersistentMap_i32_i32 {
             } else {
                 map_i32_i32_less_i32_9142::__Cr_erase_i32_ref_8e599(
                     more as *mut map_i32_i32_less_i32_9142,
-                    PersistentMap_i32_i32_KeyValue::key(&raw const (*old).key_value),
+                    <PersistentMap_KeyValue<i32, i32>>::key(&raw const (*old).key_value),
                 );
                 map_i32_i32_less_i32_9142::__Cr_emplace_i32_ref_T_1185_cde59(
                     more as *mut map_i32_i32_less_i32_9142,
-                    PersistentMap_i32_i32_KeyValue::key(&raw const (*old).key_value),
-                    PersistentMap_i32_i32_KeyValue::value(&raw const (*old).key_value),
+                    <PersistentMap_KeyValue<i32, i32>>::key(&raw const (*old).key_value),
+                    <PersistentMap_KeyValue<i32, i32>>::value(&raw const (*old).key_value),
                 );
             }
             map_i32_i32_less_i32_9142::__Cr_erase_i32_ref_8e599(more as *mut map_i32_i32_less_i32_9142, &raw const key);
@@ -112,7 +115,7 @@ impl PersistentMap_i32_i32 {
         let tree = rt::new_at(
             Zone::Allocate((*this).zone_, size) as *mut PersistentMap_i32_i32_FocusedTree,
             PersistentMap_i32_i32_FocusedTree {
-                key_value: PersistentMap_i32_i32_KeyValue::compiler_new_T_T_00b71(key, new_value),
+                key_value: <PersistentMap_KeyValue<i32, i32>>::compiler_new_T_T_00b71(key, new_value),
                 length: length as i8,
                 key_hash,
                 more: more,
@@ -301,7 +304,7 @@ impl PersistentMap_i32_i32_iterator {
                 (*this).level_ as usize,
             );
             (*this).level_ = (*this).level_.wrapping_add(1);
-            (*this).current_ = PersistentMap_i32_i32::FindLeftmost(
+            (*this).current_ = <compiler_PersistentMap_7814f<i32>>::FindLeftmost(
                 first_right_alternative,
                 &raw mut (*this).level_,
                 &raw mut (*this).path_,
@@ -322,7 +325,8 @@ impl PersistentMap_i32_i32_iterator {
     pub unsafe fn begin(tree: *const PersistentMap_i32_i32_FocusedTree, def_value: i32) -> Self {
         rt::local!(i, Self);
         Self::ctor(i, def_value);
-        (*i).current_ = PersistentMap_i32_i32::FindLeftmost(tree, &raw mut (*i).level_, &raw mut (*i).path_);
+        (*i).current_ =
+            <compiler_PersistentMap_7814f<i32>>::FindLeftmost(tree, &raw mut (*i).level_, &raw mut (*i).path_);
         if !(*(*i).current_).more.is_null() {
             (*i).more_iter_ =
                 map_i32_i32_less_i32_9142::begin_const((*(*i).current_).more as *const map_i32_i32_less_i32_9142);

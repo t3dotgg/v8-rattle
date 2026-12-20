@@ -45,15 +45,15 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__tree::{__Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_string_3d7e};
-use crate::lib::__utility::pair::pair;
+use crate::lib::__tree::{__Cr_op_ne_T_T_76893, __tree_const_iterator_string_3d7e, __tree_node_string_void_ptr};
+use crate::lib::__utility::pair::pair_const_string_const_string;
 use crate::lib::__vector::vector::{vector_Locale, vector_string};
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::map::map_string_string;
 use crate::lib::set::set_string;
 use crate::lib::span::{__Cr_span_af3c9, span_const_string_view};
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8};
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::lib::third_party::icu::source::common::unicode::brkiter::{BreakIterator, BreakIterator_vtable};
 use crate::lib::third_party::icu::source::common::unicode::bytestream::StringByteSink_string;
@@ -125,7 +125,7 @@ use crate::src::objects::bigint::BigInt;
 use crate::src::objects::casting::{internal_Cast_T_SourceLocation_520_cef79, internal_Cast_T_SourceLocation_520_d1ea1};
 use crate::src::objects::contexts::Context;
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{IsJSLocale, IsJSReceiver, IsString};
 use crate::src::objects::js_array::JSArray;
@@ -150,7 +150,7 @@ use crate::src::objects::property_details::{NONE, PropertyAttributes};
 use crate::src::objects::string::{
     InternalizedString, SeqOneByteString, SeqString, SeqTwoByteString, String_, String__FlatContent,
 };
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::union::JSAny;
 use crate::src::strings::char_predicates::{IsAsciiLower_i8, IsAsciiLower_u8, IsAsciiUpper_u16, ToAsciiLower, ToAsciiUpper};
 use crate::src::strings::string_case::{
@@ -198,7 +198,10 @@ pub static kToLower: rt::Const<[u8; 256]> = rt::Const::new([
 ]);
 
 #[inline]
-pub unsafe fn ToLatin1Lower(ch: u8) -> u8 { *(kToLower.p() as *const u8).offset(ch as isize) }
+pub unsafe fn ToLatin1Lower(ch: u8) -> u8 {
+    const { assert!((u8::MAX as usize) < rt::len(kToLower.p())) };
+    *(kToLower.p() as *const u8).offset(ch as isize)
+}
 
 /// Does not work for U+00DF (sharp-s), U+00B5 (micron), U+00FF, or two-byte
 /// values.
@@ -347,7 +350,7 @@ pub unsafe fn ToUpperWithSharpS_u16(src: base_Vector_d161b<u16>, result: DirectH
 }
 
 #[inline]
-pub unsafe fn FindFirstUpperOrNonAscii(s: internal_Tagged_c3d49<String_, Tagged_HeapObject>, length: u32) -> u32 {
+pub unsafe fn FindFirstUpperOrNonAscii(s: internal_Tagged_c3d49<String_>, length: u32) -> u32 {
     for index in 0..length {
         let ch = String_::Get(s.op_arrow(), index);
         if IsAsciiUpper_u16(ch) || (ch as i32 & !0x7F) != 0 {
@@ -636,9 +639,9 @@ impl Intl {
     /// one-byte sliced string with a two-byte parent string.
     /// Called from TF builtins.
     pub unsafe fn ConvertOneByteToLower(
-        src: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        dst: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+        src: internal_Tagged_c3d49<String_>,
+        dst: internal_Tagged_c3d49<String_>,
+    ) -> internal_Tagged_c3d49<String_> {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let length = String_::length(src.op_arrow());
         let mut src_flat = rt::room!(String__FlatContent);
@@ -716,7 +719,7 @@ impl Intl {
         MaybeHandle::<String_>::new_T_39::<String_>(internal_handle_T_Isolate_ptr_72_3c72b::<String_>(
             Self::ConvertOneByteToLower(
                 s.internal_op_deref_const_6bcd5(),
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<SeqOneByteString>(
+                <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<SeqOneByteString>(
                     result.internal_op_deref_const_6bcd5(),
                 ),
             ),
@@ -854,7 +857,7 @@ impl Intl {
     /// ICU doesn't expose numbering system in any way, so we have to assume that
     /// for given locale NumberingSystem constructor produces the same digits as
     /// NumberFormat/Calendar would.
-    pub unsafe fn GetNumberingSystem(ret: *mut string, icu_locale: *const Locale) {
+    pub unsafe fn GetNumberingSystem(ret: *mut basic_string<i8>, icu_locale: *const Locale) {
         // Ugly hack. ICU doesn't expose numbering system in any way, so we have
         // to assume that for given locale NumberingSystem constructor produces the
         // same digits as NumberFormat/Calendar would.
@@ -864,14 +867,18 @@ impl Intl {
         );
         let _numbering_system = rt::guard(&raw mut numbering_system);
         if U_SUCCESS(status) != 0 && isAlgorithmic(numbering_system.op_arrow()) == 0 {
-            string::ctor_0(ret, icu_78_getName_const_da6f2(numbering_system.op_arrow()), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                icu_78_getName_const_da6f2(numbering_system.op_arrow()),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
-        string::ctor_0(ret, c"latn".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, c"latn".as_ptr(), rt::zeroed!(allocator<i8>));
     }
 }
 
-pub unsafe fn CreateICULocale(ret: *mut Maybe<Locale>, bcp47_locale: *const string) {
+pub unsafe fn CreateICULocale(ret: *mut Maybe<Locale>, bcp47_locale: *const basic_string<i8>) {
     // Convert BCP47 into ICU locale format.
     let mut status = U_ZERO_ERROR;
     rt::local!(icu_locale, Locale);
@@ -1016,16 +1023,19 @@ impl Intl {
 ///
 /// If locale has a script tag then return true and the locale without the
 /// script else return false and an empty string.
-pub unsafe fn RemoveLocaleScriptTag(icu_locale: *const string, locale_less_script: *mut string) -> bool {
+pub unsafe fn RemoveLocaleScriptTag(
+    icu_locale: *const basic_string<i8>,
+    locale_less_script: *mut basic_string<i8>,
+) -> bool {
     rt::local!(new_locale, Locale);
-    createCanonical(new_locale, string::__Cr_c_str_const_e0295(icu_locale));
+    createCanonical(new_locale, <basic_string<i8>>::__Cr_c_str_const_e0295(icu_locale));
     let _new_locale = rt::guard(new_locale);
     let icu_script = getScript(new_locale);
     if icu_script.is_null() || rt::strlen(icu_script) == 0 {
         {
-            rt::temp!(t_1, string);
-            string::ctor(t_1.p());
-            string::__Cr_op_assign_string_ref_7549b(locale_less_script, t_1.live());
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor(t_1.p());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(locale_less_script, t_1.live());
         }
         return false;
     }
@@ -1040,7 +1050,7 @@ pub unsafe fn RemoveLocaleScriptTag(icu_locale: *const string, locale_less_scrip
         std::ptr::null::<i8>(),
     );
     let _short_locale = rt::guard(short_locale);
-    string::op_assign_i8_ptr(locale_less_script, icu_78_getName_const_1aa0f(short_locale));
+    <basic_string<i8>>::op_assign_i8_ptr(locale_less_script, icu_78_getName_const_1aa0f(short_locale));
     true
 }
 
@@ -1061,18 +1071,21 @@ pub unsafe fn ValidateResource(locale: *mut Locale, path: *const i8, key: *const
     if !result {
         if *getCountry(locale).add(0) != 0 && *getScript(locale).add(0) != 0 {
             // Fallback to try without country.
-            rt::local!(without_country, string);
-            string::ctor_0(without_country, getLanguage(locale), rt::zeroed!(allocator<i8>));
+            rt::local!(without_country, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(without_country, getLanguage(locale), rt::zeroed!(allocator<i8>));
             let _without_country = rt::guard(without_country);
-            string::__Cr_op_assign_string_ref_d0e05(
+            <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
                 without_country,
-                string::append(string::append(without_country, c"-".as_ptr()), getScript(locale)),
+                <basic_string<i8>>::append(
+                    <basic_string<i8>>::append(without_country, c"-".as_ptr()),
+                    getScript(locale),
+                ),
             );
             return {
                 rt::temp!(t_1, Locale);
                 ctor_i8_ptr_i8_ptr_i8_ptr_i8_ptr(
                     t_1.p(),
-                    string::__Cr_c_str_const_e0295(without_country),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(without_country),
                     std::ptr::null::<i8>(),
                     std::ptr::null::<i8>(),
                     std::ptr::null::<i8>(),
@@ -1081,14 +1094,14 @@ pub unsafe fn ValidateResource(locale: *mut Locale, path: *const i8, key: *const
             };
         } else if *getCountry(locale).add(0) != 0 || *getScript(locale).add(0) != 0 {
             // Fallback to try with only language.
-            rt::local!(language, string);
-            string::ctor_0(language, getLanguage(locale), rt::zeroed!(allocator<i8>));
+            rt::local!(language, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(language, getLanguage(locale), rt::zeroed!(allocator<i8>));
             let _language = rt::guard(language);
             return {
                 rt::temp!(t_2, Locale);
                 ctor_i8_ptr_i8_ptr_i8_ptr_i8_ptr(
                     t_2.p(),
-                    string::__Cr_c_str_const_e0295(language),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(language),
                     std::ptr::null::<i8>(),
                     std::ptr::null::<i8>(),
                     std::ptr::null::<i8>(),
@@ -1122,7 +1135,7 @@ impl Intl {
                     rt::temp!(t_1, Locale);
                     ctor_i8_ptr_i8_ptr_i8_ptr_i8_ptr(
                         t_1.p(),
-                        string::__Cr_c_str_const_e0295(locale),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(locale),
                         std::ptr::null::<i8>(),
                         std::ptr::null::<i8>(),
                         std::ptr::null::<i8>(),
@@ -1150,13 +1163,13 @@ impl Intl {
                 }
             }
             set_string::__Cr_insert_string_ref_b454c(ret, locale);
-            rt::local!(shortened_locale, string);
-            string::ctor(shortened_locale);
+            rt::local!(shortened_locale, basic_string<i8>);
+            <basic_string<i8>>::ctor(shortened_locale);
             let _shortened_locale = rt::guard(shortened_locale);
             if RemoveLocaleScriptTag(locale, shortened_locale) {
                 replace(
-                    string::__Cr_begin_97e26(shortened_locale),
-                    string::end(shortened_locale),
+                    <basic_string<i8>>::__Cr_begin_97e26(shortened_locale),
+                    <basic_string<i8>>::end(shortened_locale),
                     &(b'_' as i8),
                     &(b'-' as i8),
                 );
@@ -1166,9 +1179,9 @@ impl Intl {
         core::mem::forget(_locales);
     }
 
-    pub unsafe fn ToLanguageTag(ret: *mut Maybe<string>, locale: *const Locale) {
+    pub unsafe fn ToLanguageTag(ret: *mut Maybe<basic_string<i8>>, locale: *const Locale) {
         let mut status = U_ZERO_ERROR;
-        let mut res = rt::room!(string);
+        let mut res = rt::room!(basic_string<i8>);
         Locale::toLanguageTag_string(&raw mut res, locale, &raw mut status);
         let _res = rt::guard(&raw mut res);
         if U_FAILURE(status) != 0 {
@@ -1269,7 +1282,11 @@ pub unsafe fn IsStructurallyValidLanguageTag(tag: basic_string_view<i8, char_tra
     JSLocale::StartsWithUnicodeLanguageId(tag)
 }
 
-pub unsafe fn CanonicalizeLanguageTag(ret: *mut Maybe<string>, isolate: *mut Isolate, locale_in: DirectHandle<Object>) {
+pub unsafe fn CanonicalizeLanguageTag(
+    ret: *mut Maybe<basic_string<i8>>,
+    isolate: *mut Isolate,
+    locale_in: DirectHandle<Object>,
+) {
     let mut locale_str = DirectHandle::<String_>::new();
     // This does part of the validity checking spec'ed in CanonicalizeLocaleList:
     // 7c ii. If Type(kValue) is not String or Object, throw a TypeError
@@ -1284,15 +1301,14 @@ pub unsafe fn CanonicalizeLanguageTag(ret: *mut Maybe<string>, isolate: *mut Iso
     } else if IsJSReceiver(locale_in.internal_op_deref_const_1a7e3()) {
         if !Object::ToString_Object_DirectHandle(isolate, locale_in).internal_To_T_const_289_0bbc7(&raw mut locale_str)
         {
-            Maybe::<string>::v8_ctor_NullMaybeType_95a19(ret, kNullMaybe);
+            Maybe::<basic_string<i8>>::v8_ctor_NullMaybeType_95a19(ret, kNullMaybe);
             return;
         }
     } else {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kLanguageID)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kLanguageID)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -1300,13 +1316,13 @@ pub unsafe fn CanonicalizeLanguageTag(ret: *mut Maybe<string>, isolate: *mut Iso
             std::ptr::null_mut::<MessageLocation>(),
             false,
         );
-        Maybe::<string>::v8_ctor_NullMaybeType_95a19(ret, kNullMaybe);
+        Maybe::<basic_string<i8>>::v8_ctor_NullMaybeType_95a19(ret, kNullMaybe);
         return;
     }
-    rt::local!(locale, string);
+    rt::local!(locale, basic_string<i8>);
     String_::ToStdString(locale, locale_str.op_arrow().internal_op_arrow_const_e867b().op_arrow());
     let _locale = rt::guard(locale);
-    Intl::ValidateAndCanonicalizeUnicodeLocaleId(ret, isolate, string::to_string_view(locale));
+    Intl::ValidateAndCanonicalizeUnicodeLocaleId(ret, isolate, <basic_string<i8>>::to_string_view(locale));
 }
 
 impl Intl {
@@ -1314,17 +1330,16 @@ impl Intl {
     /// https://tc39.es/ecma402/#sec-isstructurallyvalidlanguagetag
     /// https://tc39.es/ecma402/#sec-canonicalizeunicodelocaleid
     pub unsafe fn ValidateAndCanonicalizeUnicodeLocaleId(
-        ret: *mut Maybe<string>,
+        ret: *mut Maybe<basic_string<i8>>,
         isolate: *mut Isolate,
         locale_in: basic_string_view<i8, char_traits_i8>,
     ) {
         if !IsStructurallyValidLanguageTag(locale_in) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kInvalidLanguageTag,
                         Factory::NewStringFromUtf8(Isolate::factory(isolate), locale_in, allocation_type::kYoung)
                             .ToHandleChecked(),
@@ -1336,19 +1351,19 @@ impl Intl {
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
-            Maybe::<string>::v8_ctor_NullMaybeType_95a19(ret, kNullMaybe);
+            Maybe::<basic_string<i8>>::v8_ctor_NullMaybeType_95a19(ret, kNullMaybe);
             return;
         }
-        rt::local!(locale, string);
-        string::ctor_string_view_0(locale, locale_in, rt::zeroed!(allocator<i8>));
+        rt::local!(locale, basic_string<i8>);
+        <basic_string<i8>>::ctor_string_view_0(locale, locale_in, rt::zeroed!(allocator<i8>));
         let _locale = rt::guard(locale);
         // Optimize for the most common case: a 2-letter language code in the
         // canonical form/lowercase that is not one of the deprecated codes
         // (in, iw, ji, jw). Don't check for ~70 of 3-letter deprecated language
         // codes. Instead, let them be handled by ICU in the slow path. However,
         // fast-track 'fil' (3-letter canonical code).
-        if (IsTwoLetterLanguage(string::to_string_view(locale))
-            && !IsDeprecatedOrLegacyLanguage(string::to_string_view(locale)))
+        if (IsTwoLetterLanguage(<basic_string<i8>>::to_string_view(locale))
+            && !IsDeprecatedOrLegacyLanguage(<basic_string<i8>>::to_string_view(locale)))
             || op_eq_i8_char_traits_i8_allocator_i8(locale, c"fil".as_ptr())
         {
             Just_string(ret, locale);
@@ -1357,9 +1372,9 @@ impl Intl {
         // Because per BCP 47 2.1.1 language tags are case-insensitive, lowercase
         // the input before any more check.
         transform_9533(
-            string::__Cr_begin_97e26(locale),
-            string::end(locale),
-            string::__Cr_begin_97e26(locale),
+            <basic_string<i8>>::__Cr_begin_97e26(locale),
+            <basic_string<i8>>::end(locale),
+            <basic_string<i8>>::__Cr_begin_97e26(locale),
             Some(ToAsciiLower),
         );
         // // ECMA 402 6.2.3
@@ -1378,16 +1393,15 @@ impl Intl {
         forLanguageTag(icu_locale, StringPiece::new_string_ref(locale), &raw mut error);
         let _icu_locale = rt::guard(icu_locale);
         if U_FAILURE(error) != 0 || Locale::isBogus(icu_locale) != 0 {
-            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate_3,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                        Isolate::factory(isolate_3),
+                        Isolate::factory(isolate),
                         message_template::kInvalidLanguageTag,
                         Factory::NewStringFromUtf8(
                             Isolate::factory(isolate),
-                            string::to_string_view(locale),
+                            <basic_string<i8>>::to_string_view(locale),
                             allocation_type::kYoung,
                         )
                         .ToHandleChecked(),
@@ -1399,7 +1413,7 @@ impl Intl {
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
-            Maybe::<string>::v8_ctor_NullMaybeType_95a19(ret, kNullMaybe);
+            Maybe::<basic_string<i8>>::v8_ctor_NullMaybeType_95a19(ret, kNullMaybe);
             return;
         }
         // Use LocaleBuilder to validate locale.
@@ -1421,16 +1435,15 @@ impl Intl {
         }
         canonicalize(icu_locale, &raw mut error);
         if U_FAILURE(error) != 0 || Locale::isBogus(icu_locale) != 0 {
-            let isolate_4 = isolate;
             Isolate::Throw(
-                isolate_4,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                        Isolate::factory(isolate_4),
+                        Isolate::factory(isolate),
                         message_template::kInvalidLanguageTag,
                         Factory::NewStringFromUtf8(
                             Isolate::factory(isolate),
-                            string::to_string_view(locale),
+                            <basic_string<i8>>::to_string_view(locale),
                             allocation_type::kYoung,
                         )
                         .ToHandleChecked(),
@@ -1442,23 +1455,22 @@ impl Intl {
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
-            Maybe::<string>::v8_ctor_NullMaybeType_95a19(ret, kNullMaybe);
+            Maybe::<basic_string<i8>>::v8_ctor_NullMaybeType_95a19(ret, kNullMaybe);
             return;
         }
-        rt::local!(maybe_to_language_tag, Maybe<string>);
+        rt::local!(maybe_to_language_tag, Maybe<basic_string<i8>>);
         Self::ToLanguageTag(maybe_to_language_tag, icu_locale);
         let _maybe_to_language_tag = rt::guard(maybe_to_language_tag);
-        if Maybe::<string>::v8_IsNothing_const_6c7a1(maybe_to_language_tag) {
-            let isolate_5 = isolate;
+        if Maybe::<basic_string<i8>>::v8_IsNothing_const_6c7a1(maybe_to_language_tag) {
             Isolate::Throw(
-                isolate_5,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<String_>(
-                        Isolate::factory(isolate_5),
+                        Isolate::factory(isolate),
                         message_template::kInvalidLanguageTag,
                         Factory::NewStringFromUtf8(
                             Isolate::factory(isolate),
-                            string::to_string_view(locale),
+                            <basic_string<i8>>::to_string_view(locale),
                             allocation_type::kYoung,
                         )
                         .ToHandleChecked(),
@@ -1470,10 +1482,10 @@ impl Intl {
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
             );
-            Maybe::<string>::v8_ctor_NullMaybeType_95a19(ret, kNullMaybe);
+            Maybe::<basic_string<i8>>::v8_ctor_NullMaybeType_95a19(ret, kNullMaybe);
             return;
         }
-        Maybe::<string>::ctor_Maybe_string_ref(ret, maybe_to_language_tag);
+        Maybe::<basic_string<i8>>::ctor_Maybe_string_ref(ret, maybe_to_language_tag);
     }
 
     /// https://tc39.es/ecma402/#sec-canonicalizelocalelist
@@ -1488,7 +1500,7 @@ impl Intl {
         // 1. If locales is undefined, then
         if IsUndefined(locales.internal_op_deref_const_1a7e3()) {
             // 1a. Return a new empty List.
-            v8_Just_T_148_aad59::<string>(ret, &mut rt::scoped(vector_string::new()).0);
+            v8_Just_T_148_aad59::<basic_string<i8>>(ret, &mut rt::scoped(vector_string::new()).0);
             return;
         }
         // 2. Let seen be a new empty List.
@@ -1501,7 +1513,7 @@ impl Intl {
             // CanonializeLanguageTag process once, therefore there are no need to
             // call CanonializeLanguageTag again.
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 JSLocale::ToString(
                     t_1.p(),
                     internal_Cast_T_SourceLocation_520_cef79::<Object, JSLocale>(
@@ -1518,15 +1530,15 @@ impl Intl {
             // 3a. Let O be CreateArrayFromList(« locales »).
             // Instead of creating a one-element array and then iterating over it,
             // we inline the body of the iteration:
-            rt::local!(canonicalized_tag, string);
-            string::ctor(canonicalized_tag);
+            rt::local!(canonicalized_tag, basic_string<i8>);
+            <basic_string<i8>>::ctor(canonicalized_tag);
             let _canonicalized_tag = rt::guard(canonicalized_tag);
             if {
-                rt::temp!(t_2, Maybe<string>);
+                rt::temp!(t_2, Maybe<basic_string<i8>>);
                 CanonicalizeLanguageTag(t_2.p(), isolate, locales);
-                !Maybe::<string>::To_string_ptr(t_2.live(), canonicalized_tag)
+                !Maybe::<basic_string<i8>>::To_string_ptr(t_2.live(), canonicalized_tag)
             } {
-                v8_Nothing_135_280d5::<string>(ret);
+                v8_Nothing_135_280d5::<basic_string<i8>>(ret);
                 return;
             }
             vector_string::__Cr_push_back_string_ref_ccded(&raw mut seen, canonicalized_tag);
@@ -1569,7 +1581,7 @@ impl Intl {
             );
             let maybe_found = JSReceiver::HasProperty(it);
             if maybe_found.v8_IsEmpty_const_ccf13() {
-                v8_Nothing_135_280d5::<string>(ret);
+                v8_Nothing_135_280d5::<basic_string<i8>>(ret);
                 return;
             }
             // 7c. If kPresent is true, then
@@ -1586,13 +1598,13 @@ impl Intl {
             // exception.
             // 7c iii. If Type(kValue) is Object and kValue has an [[InitializedLocale]]
             // internal slot, then
-            rt::local!(canonicalized_tag, string);
-            string::ctor(canonicalized_tag);
+            rt::local!(canonicalized_tag, basic_string<i8>);
+            <basic_string<i8>>::ctor(canonicalized_tag);
             let _canonicalized_tag_2 = rt::guard(canonicalized_tag);
             if IsJSLocale(k_value.internal_op_deref_const_1a7e3()) {
                 // 7c iii. 1. Let tag be kValue.[[Locale]].
                 {
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_3, basic_string<i8>);
                     JSLocale::ToString(
                         t_3.p(),
                         internal_Cast_T_SourceLocation_520_cef79::<Object, JSLocale>(
@@ -1600,7 +1612,7 @@ impl Intl {
                             SourceLocation::CurrentIfDebug(),
                         ),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(canonicalized_tag, t_3.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(canonicalized_tag, t_3.live());
                 }
                 // 7c iv. Else,
             } else {
@@ -1609,17 +1621,17 @@ impl Intl {
                 // RangeError exception.
                 // 7c vi. Let canonicalizedTag be CanonicalizeLanguageTag(tag).
                 if {
-                    rt::temp!(t_4, Maybe<string>);
+                    rt::temp!(t_4, Maybe<basic_string<i8>>);
                     CanonicalizeLanguageTag(t_4.p(), isolate, k_value);
-                    !Maybe::<string>::To_string_ptr(t_4.live(), canonicalized_tag)
+                    !Maybe::<basic_string<i8>>::To_string_ptr(t_4.live(), canonicalized_tag)
                 } {
-                    v8_Nothing_135_280d5::<string>(ret);
+                    v8_Nothing_135_280d5::<basic_string<i8>>(ret);
                     return;
                 }
             }
             // 7c vi. If canonicalizedTag is not an element of seen, append
             // canonicalizedTag as the last element of seen.
-            if __Cr_op_eq_T_T_bc68b::<string>(
+            if __Cr_op_eq_T_T_bc68b::<basic_string<i8>>(
                 find___wrap_iter_string_ptr_string(
                     vector_string::begin(&raw mut seen),
                     vector_string::end(&raw mut seen),
@@ -1668,11 +1680,12 @@ impl Intl {
         } {
             return MaybeDirectHandle::<String_>::new();
         }
-        let mut requested_locale = string::to_string_view(if vector_string::empty(&raw const requested_locales) {
-            Isolate::DefaultLocale(isolate)
-        } else {
-            vector_string::op_index(&raw mut requested_locales, 0)
-        });
+        let mut requested_locale =
+            <basic_string<i8>>::to_string_view(if vector_string::empty(&raw const requested_locales) {
+                Isolate::DefaultLocale(isolate)
+            } else {
+                vector_string::op_index(&raw mut requested_locales, 0)
+            });
         let dash = requested_locale.find(b'-' as i8, 0);
         if dash != usize::MAX {
             requested_locale = requested_locale.__Cr_substr_usize_usize_const_620df(0, dash);
@@ -1695,13 +1708,13 @@ impl Intl {
         // mapping of ASCII range characters are different in those locales.
         // Greek (el) does not require any adjustment.
         if Self::LocaleRequiresSpecialCaseMapping(requested_locale) {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             MaybeDirectHandle::<String_>::internal_new_T_271_1b3f5(LocaleConvertCase(
                 isolate,
                 s,
                 to_upper,
-                string::__Cr_c_str_const_e0295({
-                    string::ctor_string_view_0(t_2.p(), requested_locale, rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
+                    <basic_string<i8>>::ctor_string_view_0(t_2.p(), requested_locale, rt::zeroed!(allocator<i8>));
                     t_2.live()
                 }),
             ))
@@ -1731,7 +1744,7 @@ impl Intl {
         // CollatorAllowsFastComparison.
         if IsUndefined(locales.internal_op_deref_const_1a7e3()) {
             let default_locale = Isolate::DefaultLocale(isolate);
-            let default_view = string::to_string_view(default_locale);
+            let default_view = <basic_string<i8>>::to_string_view(default_locale);
             for fast_locale in rt::each_in(Intl_CompareStringsOptionsFor_kFastLocales.p()) {
                 if op_eq_i8_char_traits_i8_1(*fast_locale, default_view) {
                     return intl_compare_strings_options::kTryFastPath;
@@ -1774,7 +1787,7 @@ impl Intl {
         // CollatorAllowsFastComparison.
         if IsUndefined(locales.internal_op_deref_const_1a7e3()) {
             let default_locale = LocalIsolate::DefaultLocale(isolate);
-            let default_view = string::to_string_view(default_locale);
+            let default_view = <basic_string<i8>>::to_string_view(default_locale);
             for fast_locale in rt::each_in(Intl_CompareStringsOptionsFor_kFastLocales.p()) {
                 if op_eq_i8_char_traits_i8_1(*fast_locale, default_view) {
                     return intl_compare_strings_options::kTryFastPath;
@@ -1918,7 +1931,7 @@ impl Intl {
                 isolate,
                 isolate_icu_object_cache_type::kDefaultCollator,
                 locales,
-                shared_ptr::<UMemory, *mut UMemory>::__Cr_new_T_418_2498b::<Collator>(
+                <shared_ptr<UMemory>>::__Cr_new_T_418_2498b::<Collator>(
                     &mut rt::scoped(Managed_Ptr::<Collator>::as_shared_ptr(&raw mut icu_collator)).0,
                 ),
             );
@@ -2506,7 +2519,7 @@ impl Intl {
                 isolate,
                 isolate_icu_object_cache_type::kDefaultNumberFormat,
                 locales,
-                shared_ptr::<UMemory, *mut UMemory>::new_LocalizedNumberFormatter_0(
+                <shared_ptr<UMemory>>::new_LocalizedNumberFormatter_0(
                     &mut rt::scoped(Managed_Ptr::<LocalizedNumberFormatter>::as_shared_ptr(&raw mut lfmt)).0,
                 ),
             );
@@ -2643,12 +2656,11 @@ impl Intl {
         // 8. If roundingIncrement is not in « 1, 2, 5, 10, 20, 25, 50, 100, 200, 250,
         // 500, 1000, 2000, 2500, 5000 », throw a RangeError exception.
         if !IsValidRoundingIncrement(digit_options.rounding_increment) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<InternalizedString>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kPropertyValueOutOfRange,
                         FactoryBase::<Factory>::internal_roundingIncrement_string_07407(
                             factory as *mut FactoryBase<Factory>,
@@ -2939,12 +2951,11 @@ impl Intl {
                 } else if mnfd > mxfd {
                     // v. Else if mnfd is greater than mxfd, throw a RangeError
                     // exception.
-                    let isolate_3 = isolate;
                     Isolate::Throw(
-                        isolate_3,
+                        isolate,
                         Tagged_Object::new_TaggedImpl_1_usize(
                             Factory::internal_NewRangeError_MessageTemplate_T_1090_42837::<String_>(
-                                Isolate::factory(isolate_3),
+                                Isolate::factory(isolate),
                                 message_template::kPropertyValueOutOfRange,
                                 mxfd_str,
                             )
@@ -3003,11 +3014,10 @@ impl Intl {
             // a. If intlObj.[[RoundingType]] is not fractionDigits, throw a TypeError
             // exception.
             if digit_options.rounding_type != intl_rounding_type::kFractionDigits {
-                let isolate_4 = isolate;
                 Isolate::Throw(
-                    isolate_4,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate_4), message_template::kBadRoundingType)
+                        Factory::NewTypeError(Isolate::factory(isolate), message_template::kBadRoundingType)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -3020,12 +3030,11 @@ impl Intl {
             // b. If intlObj.[[MaximumFractionDigits]] is not equal to
             // intlObj.[[MinimumFractionDigits]], throw a RangeError exception.
             if digit_options.maximum_fraction_digits != digit_options.minimum_fraction_digits {
-                let isolate_5 = isolate;
                 Isolate::Throw(
-                    isolate_5,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewRangeError_MessageTemplate_T_1090_42837::<String_>(
-                            Isolate::factory(isolate_5),
+                            Isolate::factory(isolate),
                             message_template::kPropertyValueOutOfRange,
                             mxfd_str,
                         )
@@ -3044,42 +3053,46 @@ impl Intl {
 }
 
 /// https://tc39.es/ecma402/#sec-bestavailablelocale
-pub unsafe fn BestAvailableLocale(ret: *mut string, available_locales: *const set_string, candidate: *mut string) {
+pub unsafe fn BestAvailableLocale(
+    ret: *mut basic_string<i8>,
+    available_locales: *const set_string,
+    candidate: *mut basic_string<i8>,
+) {
     // 1. Let candidate be locale (passed by value).
     // 2. Repeat,
     loop {
         // 2.a. If availableLocales contains an element equal to candidate, return
         //      candidate.
-        if __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(
+        if __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(
             set_string::__Cr_find_string_ref_const_cbb86(available_locales, candidate),
-            set_string::__Cr_end_const_3a711::<__Cr___tree_node_c55ed<string, string>>(available_locales),
+            set_string::__Cr_end_const_3a711::<__tree_node_string_void_ptr>(available_locales),
         ) {
-            string::__Cr_ctor_string_ref_c350e(ret, candidate);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, candidate);
             return;
         }
         // 2.b. Let pos be the character index of the last occurrence of "-"
         //      (U+002D) within candidate. If that character does not occur, return
         //      undefined.
-        let mut pos = string::rfind(candidate, b'-' as i8, usize::MAX);
+        let mut pos = <basic_string<i8>>::rfind(candidate, b'-' as i8, usize::MAX);
         if pos == usize::MAX {
-            string::ctor(ret);
+            <basic_string<i8>>::ctor(ret);
             return;
         }
         // 2.c. If pos ≥ 2 and the character "-" occurs at index pos-2 of candidate,
         //      decrease pos by 2.
-        if pos >= 2 && *string::__Cr_op_index_usize_7901d(candidate, pos.wrapping_sub(2)) as u8 == b'-' {
+        if pos >= 2 && *<basic_string<i8>>::__Cr_op_index_usize_7901d(candidate, pos.wrapping_sub(2)) as u8 == b'-' {
             pos = pos.wrapping_sub(2);
         }
         // 2.d. Let candidate be the substring of candidate from position 0,
         //      inclusive, to position pos, exclusive.
-        string::erase_usize(candidate, pos, usize::MAX);
+        <basic_string<i8>>::erase_usize(candidate, pos, usize::MAX);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ParsedLocale {
-    pub no_extensions_locale: string,
+    pub no_extensions_locale: basic_string<i8>,
     pub extension: basic_string_view<i8, char_traits_i8>,
 }
 
@@ -3091,12 +3104,12 @@ impl rt::Destroy for ParsedLocale {
 impl ParsedLocale {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        string::ctor(&raw mut (*this).no_extensions_locale);
+        <basic_string<i8>>::ctor(&raw mut (*this).no_extensions_locale);
         (*this).extension = basic_string_view::<i8, char_traits_i8>::new();
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).no_extensions_locale); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).no_extensions_locale); }
 }
 
 /// Returns a struct containing a bcp47 tag without unicode extensions
@@ -3113,21 +3126,21 @@ pub unsafe fn ParseBCP47Locale(ret: *mut ParsedLocale, locale: basic_string_view
         // Check to make sure that this really is a grandfathered or
         // privateuse extension. ICU can sometimes mess up the
         // canonicalization.
-        string::op_assign_string_view_0(&raw mut (*ret).no_extensions_locale, locale);
+        <basic_string<i8>>::op_assign_string_view_0(&raw mut (*ret).no_extensions_locale, locale);
         core::mem::forget(_parsed_locale);
         return;
     }
     let unicode_extension_start = locale.__Cr_find_i8_ptr_usize_const_47807(c"-u-".as_ptr(), 0);
     // No unicode extensions found.
     if unicode_extension_start == usize::MAX {
-        string::op_assign_string_view_0(&raw mut (*ret).no_extensions_locale, locale);
+        <basic_string<i8>>::op_assign_string_view_0(&raw mut (*ret).no_extensions_locale, locale);
         core::mem::forget(_parsed_locale);
         return;
     }
     let private_extension_start = locale.__Cr_find_i8_ptr_usize_const_47807(c"-x-".as_ptr(), 0);
     // Unicode extensions found within privateuse subtags don't count.
     if private_extension_start != usize::MAX && private_extension_start < unicode_extension_start {
-        string::op_assign_string_view_0(&raw mut (*ret).no_extensions_locale, locale);
+        <basic_string<i8>>::op_assign_string_view_0(&raw mut (*ret).no_extensions_locale, locale);
         core::mem::forget(_parsed_locale);
         return;
     }
@@ -3150,12 +3163,12 @@ pub unsafe fn ParseBCP47Locale(ret: *mut ParsedLocale, locale: basic_string_view
     }
     let beginning = locale.__Cr_substr_usize_usize_const_620df(0, unicode_extension_start);
     let end = locale.__Cr_substr_usize_usize_const_620df(unicode_extension_end, usize::MAX);
-    string::__Cr_reserve_usize_7eeac(
+    <basic_string<i8>>::__Cr_reserve_usize_7eeac(
         &raw mut (*ret).no_extensions_locale,
         beginning.length().wrapping_add(end.length()),
     );
-    string::assign_string_view_0(&raw mut (*ret).no_extensions_locale, beginning);
-    string::append_string_view_0(&raw mut (*ret).no_extensions_locale, end);
+    <basic_string<i8>>::assign_string_view_0(&raw mut (*ret).no_extensions_locale, beginning);
+    <basic_string<i8>>::append_string_view_0(&raw mut (*ret).no_extensions_locale, end);
     (*ret).extension = locale.__Cr_substr_usize_usize_const_620df(
         unicode_extension_start,
         unicode_extension_end.wrapping_sub(unicode_extension_start),
@@ -3178,25 +3191,28 @@ pub unsafe fn LookupSupportedLocales(
     {
         // 2. a. Let noExtensionsLocale be the String value that is locale
         //       with all Unicode locale extension sequences removed.
-        rt::local!(no_extension_locale, string);
+        rt::local!(no_extension_locale, basic_string<i8>);
         {
             rt::temp!(t_1, ParsedLocale);
-            ParseBCP47Locale(t_1.p(), string::to_string_view(locale));
-            string::__Cr_ctor_string_ref_c350e(no_extension_locale, &raw mut (*t_1.live()).no_extensions_locale);
+            ParseBCP47Locale(t_1.p(), <basic_string<i8>>::to_string_view(locale));
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
+                no_extension_locale,
+                &raw mut (*t_1.live()).no_extensions_locale,
+            );
         }
         let _no_extension_locale = rt::guard(no_extension_locale);
         // 2. b. Let availableLocale be
         //       BestAvailableLocale(availableLocales, noExtensionsLocale).
-        rt::local!(available_locale, string);
+        rt::local!(available_locale, basic_string<i8>);
         {
-            rt::temp!(t_2, string);
-            string::__Cr_ctor_string_ref_c350e(t_2.p(), no_extension_locale);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), no_extension_locale);
             BestAvailableLocale(available_locale, available_locales, t_2.live());
         }
         let _available_locale = rt::guard(available_locale);
         // 2. c. If availableLocale is not undefined, append locale to the
         //       end of subset.
-        if !string::__Cr_empty_const_672c8(available_locale) {
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(available_locale) {
             vector_string::__Cr_push_back_string_ref_ccded(ret, locale);
         }
     }
@@ -3220,10 +3236,10 @@ pub unsafe fn BuildLocaleMatcher(
         return;
     }
     setDefaultLocale(&raw mut builder, default_locale);
-    let mut it = set_string::__Cr_begin_const_c3da7::<__Cr___tree_node_c55ed<string, string>>(available_locales);
-    while __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(
+    let mut it = set_string::__Cr_begin_const_c3da7::<__tree_node_string_void_ptr>(available_locales);
+    while __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(
         it,
-        set_string::__Cr_end_const_3a711::<__Cr___tree_node_c55ed<string, string>>(available_locales),
+        set_string::__Cr_end_const_3a711::<__tree_node_string_void_ptr>(available_locales),
     ) {
         {
             *status = U_ZERO_ERROR;
@@ -3234,9 +3250,9 @@ pub unsafe fn BuildLocaleMatcher(
                     rt::local!(v_1, StringPiece);
                     icu_78_ctor_i8_ptr_0e3bd(
                         v_1,
-                        string::__Cr_c_str_const_e0295(__tree_const_iterator_string_3d7e::__Cr_op_arrow_const_8eb23(
-                            &raw const it,
-                        )),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(
+                            __tree_const_iterator_string_3d7e::__Cr_op_arrow_const_8eb23(&raw const it),
+                        ),
                     );
                     *v_1
                 },
@@ -3332,7 +3348,7 @@ impl Iterator_ {
 /// the first Unicode locale extension sequence within the request locale
 /// language tag.
 pub unsafe fn BestFitMatcher(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     isolate: *mut Isolate,
     available_locales: *const set_string,
     requested_locales: *const vector_string,
@@ -3395,7 +3411,7 @@ pub unsafe fn BestFitSupportedLocales(
     let _result = rt::guard(ret);
     if U_SUCCESS(status) != 0 {
         let mut it = vector_string::cbegin(requested_locales);
-        while !__Cr_op_eq_T_T_1f82b::<string>(it, vector_string::cend(requested_locales)) {
+        while !__Cr_op_eq_T_T_1f82b::<basic_string<i8>>(it, vector_string::cend(requested_locales)) {
             'next: {
                 status = U_ZERO_ERROR;
                 rt::local!(desired, Locale);
@@ -3403,7 +3419,7 @@ pub unsafe fn BestFitSupportedLocales(
                     desired,
                     {
                         rt::local!(v_1, StringPiece);
-                        icu_78_ctor_i8_ptr_0e3bd(v_1, string::__Cr_c_str_const_e0295(it.op_arrow()));
+                        icu_78_ctor_i8_ptr_0e3bd(v_1, <basic_string<i8>>::__Cr_c_str_const_e0295(it.op_arrow()));
                         *v_1
                     },
                     &raw mut status,
@@ -3423,7 +3439,7 @@ pub unsafe fn BestFitSupportedLocales(
                 // availableLocales has a matching locale when using the Best Fit Matcher
                 // algorithm. Locales appear in the same order in the returned list as in
                 // requestedLocales. The steps taken are implementation dependent.
-                let mut bestfit = rt::room!(string);
+                let mut bestfit = rt::room!(basic_string<i8>);
                 Locale::toLanguageTag_string(&raw mut bestfit, desired, &raw mut status);
                 let _bestfit = rt::guard(&raw mut bestfit);
                 if U_FAILURE(status) != 0 {
@@ -3431,7 +3447,7 @@ pub unsafe fn BestFitSupportedLocales(
                 }
                 vector_string::__Cr_push_back_string_ref_ccded(ret, &raw const bestfit);
             }
-            __wrap_iter::<*const string>::__Cr_op_post_inc_i32_051b7(&raw mut it, 0);
+            __wrap_iter::<*const basic_string<i8>>::__Cr_op_post_inc_i32_051b7(&raw mut it, 0);
         }
     }
     core::mem::forget(_result);
@@ -3456,9 +3472,9 @@ pub unsafe fn CreateArrayFromList(
     // 4. For each element e of elements, do
     for i in 0..length {
         // a. Let status be CreateDataProperty(array, ! ToString(n), e).
-        let part = vector_string::op_index(elements, i as usize) as *const string;
+        let part = vector_string::op_index(elements, i as usize) as *const basic_string<i8>;
         let value = DirectHandle::<String_>::internal_new_T_674_f08ef(
-            Factory::NewStringFromUtf8(factory, string::to_string_view(part), allocation_type::kYoung)
+            Factory::NewStringFromUtf8(factory, <basic_string<i8>>::to_string_view(part), allocation_type::kYoung)
                 .ToHandleChecked(),
         );
         if JSObject::AddDataElement(
@@ -3555,11 +3571,10 @@ pub unsafe fn AvailableCollations(isolate: *mut Isolate) -> MaybeDirectHandle<JS
         unique_ptr_StringEnumeration::new_165(getKeywordValues(c"collation".as_ptr(), &raw mut status));
     let _enumeration = rt::guard(&raw mut enumeration);
     if U_FAILURE(status) != 0 {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kIcuError)
+                Factory::NewRangeError(Isolate::factory(isolate), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -3571,7 +3586,7 @@ pub unsafe fn AvailableCollations(isolate: *mut Isolate) -> MaybeDirectHandle<JS
     }
     {
         rt::temp!(t_1, __Cr_function_fn_2cd9a);
-        rt::temp!(t_2, __Cr_function_8eaa9<*const i8, bool>);
+        rt::temp!(t_2, __Cr_function_8eaa9<*const i8>);
         __Cr_function_fn_2cd9a::__Cr_ctor_Lambda_void_Lambda_647_9c70e(
             t_1.p(),
             AvailableCollations_Lambda { _empty: 0 },
@@ -3581,10 +3596,7 @@ pub unsafe fn AvailableCollations(isolate: *mut Isolate) -> MaybeDirectHandle<JS
             t_1.live(),
             enumeration.get(),
             {
-                __Cr_function_8eaa9::<*const i8, bool>::__Cr_ctor_fn_void_fn_647_284a5(
-                    t_2.p(),
-                    Some(Intl::RemoveCollation),
-                );
+                <__Cr_function_8eaa9<*const i8>>::__Cr_ctor_fn_void_fn_647_284a5(t_2.p(), Some(Intl::RemoveCollation));
                 t_2.live()
             },
             true,
@@ -3600,8 +3612,8 @@ pub struct AvailableCollations_Lambda {
 
 impl AvailableCollations_Lambda {
     #[inline]
-    pub unsafe fn call(ret: *mut string, this: *const Self, value: *const i8) {
-        string::ctor_0(ret, uloc_toUnicodeLocaleType_78(c"co".as_ptr(), value), rt::zeroed!(allocator<i8>));
+    pub unsafe fn call(ret: *mut basic_string<i8>, this: *const Self, value: *const i8) {
+        <basic_string<i8>>::ctor_0(ret, uloc_toUnicodeLocaleType_78(c"co".as_ptr(), value), rt::zeroed!(allocator<i8>));
     }
 }
 
@@ -3620,12 +3632,13 @@ pub unsafe fn VectorToJSArray(isolate: *mut Isolate, array: *const vector_string
         let str_ = DirectHandle::<String_>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_string_view_AllocationType_96212(
                 factory as *mut FactoryBase<Factory>,
-                string::to_string_view(item),
+                <basic_string<i8>>::to_string_view(item),
                 allocation_type::kYoung,
             ),
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            fixed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            fixed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                as *mut TaggedArrayBase<FixedArray, Object>,
             index,
             Tagged_Object::new_TaggedImpl_1_usize(str_.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -3700,8 +3713,8 @@ impl ResourceAvailableCurrencies {
         );
         if U_SUCCESS(status) != 0 && u_strcmp_78(result, getTerminatedBuffer(code)) != 0 {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), currency, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), currency, rt::zeroed!(allocator<i8>));
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut (*this).list_, t_1.live());
             }
         }
@@ -3725,11 +3738,10 @@ pub unsafe fn AvailableNumberingSystems(isolate: *mut Isolate) -> MaybeDirectHan
     let mut enumeration = unique_ptr_StringEnumeration::new_165(getAvailableNames(&raw mut status));
     let _enumeration = rt::guard(&raw mut enumeration);
     if U_FAILURE(status) != 0 {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kIcuError)
+                Factory::NewRangeError(Isolate::factory(isolate), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -3742,7 +3754,7 @@ pub unsafe fn AvailableNumberingSystems(isolate: *mut Isolate) -> MaybeDirectHan
     // Need to filter out isAlgorithmic
     {
         rt::temp!(t_1, __Cr_function_fn_2cd9a);
-        rt::temp!(t_2, __Cr_function_8eaa9<*const i8, bool>);
+        rt::temp!(t_2, __Cr_function_8eaa9<*const i8>);
         __Cr_function_fn_2cd9a::__Cr_ctor_Lambda_void_Lambda_647_0c60b(
             t_1.p(),
             AvailableNumberingSystems_Lambda_2345 { _empty: 0 },
@@ -3752,7 +3764,7 @@ pub unsafe fn AvailableNumberingSystems(isolate: *mut Isolate) -> MaybeDirectHan
             t_1.live(),
             enumeration.get(),
             {
-                __Cr_function_8eaa9::<*const i8, bool>::__Cr_ctor_Lambda_void_Lambda_647_82862(
+                <__Cr_function_8eaa9<*const i8>>::__Cr_ctor_Lambda_void_Lambda_647_82862(
                     t_2.p(),
                     AvailableNumberingSystems_Lambda_2349 { _empty: 0 },
                 );
@@ -3771,8 +3783,8 @@ pub struct AvailableNumberingSystems_Lambda_2345 {
 
 impl AvailableNumberingSystems_Lambda_2345 {
     #[inline]
-    pub unsafe fn call(ret: *mut string, this: *const Self, value: *const i8) {
-        string::ctor_0(ret, uloc_toUnicodeLocaleType_78(c"nu".as_ptr(), value), rt::zeroed!(allocator<i8>));
+    pub unsafe fn call(ret: *mut basic_string<i8>, this: *const Self, value: *const i8) {
+        <basic_string<i8>>::ctor_0(ret, uloc_toUnicodeLocaleType_78(c"nu".as_ptr(), value), rt::zeroed!(allocator<i8>));
     }
 }
 
@@ -3803,11 +3815,10 @@ pub unsafe fn AvailableTimeZones(isolate: *mut Isolate) -> MaybeDirectHandle<JSA
     ));
     let _enumeration = rt::guard(&raw mut enumeration);
     if U_FAILURE(status) != 0 {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kIcuError)
+                Factory::NewRangeError(Isolate::factory(isolate), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -3821,7 +3832,7 @@ pub unsafe fn AvailableTimeZones(isolate: *mut Isolate) -> MaybeDirectHandle<JSA
         isolate,
         &mut rt::scoped(__Cr_function_fn_2cd9a::__Cr_new_mutrtcvoid_aab7f(std::ptr::null_mut::<rt::c_void>())).0,
         enumeration.get(),
-        &mut rt::scoped(__Cr_function_8eaa9::<*const i8, bool>::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0,
+        &mut rt::scoped(<__Cr_function_8eaa9<*const i8>>::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())).0,
         true,
     )
 }
@@ -3840,19 +3851,20 @@ pub unsafe fn AvailableUnits(isolate: *mut Isolate) -> MaybeDirectHandle<JSArray
         ),
     );
     let mut index: u32 = 0;
-    let mut begin_1 = set_string::__Cr_begin_23251::<__Cr___tree_node_c55ed<string, string>>(sanctioned);
-    let end_1 = set_string::__Cr_end_f4c17::<__Cr___tree_node_c55ed<string, string>>(sanctioned);
-    while __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(begin_1, end_1) {
+    let mut begin_1 = set_string::__Cr_begin_23251::<__tree_node_string_void_ptr>(sanctioned);
+    let end_1 = set_string::__Cr_end_f4c17::<__tree_node_string_void_ptr>(sanctioned);
+    while __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(begin_1, end_1) {
         let item = __tree_const_iterator_string_3d7e::__Cr_op_deref_const_5e1ef(&raw const begin_1);
         let str_ = DirectHandle::<String_>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_string_view_AllocationType_96212(
                 factory as *mut FactoryBase<Factory>,
-                string::to_string_view(item),
+                <basic_string<i8>>::to_string_view(item),
                 allocation_type::kYoung,
             ),
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            fixed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            fixed_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                as *mut TaggedArrayBase<FixedArray, Object>,
             index,
             Tagged_Object::new_TaggedImpl_1_usize(str_.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -3944,12 +3956,11 @@ impl Intl {
         // a. Throw a RangeError exception.
         // 9. Return ! CreateArrayFromList( list ).
 
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewRangeError_MessageTemplate_T_T_1090::<String_, String_>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kInvalid,
                     Factory::NewStringFromStaticChars::<4>(
                         factory,
@@ -3994,8 +4005,8 @@ impl Intl {
     }
 }
 
-pub unsafe fn IsValidExtension_Calendar(locale: *const Locale, key: *const i8, value: *const string) -> bool {
-    let legacy_type = uloc_toLegacyType_78(key, string::__Cr_c_str_const_e0295(value));
+pub unsafe fn IsValidExtension_Calendar(locale: *const Locale, key: *const i8, value: *const basic_string<i8>) -> bool {
+    let legacy_type = uloc_toLegacyType_78(key, <basic_string<i8>>::__Cr_c_str_const_e0295(value));
     if legacy_type.is_null() {
         return false;
     }
@@ -4036,8 +4047,8 @@ pub unsafe fn IsValidExtension_Calendar(locale: *const Locale, key: *const i8, v
     false
 }
 
-pub unsafe fn IsValidExtension_Collator(locale: *const Locale, key: *const i8, value: *const string) -> bool {
-    let legacy_type = uloc_toLegacyType_78(key, string::__Cr_c_str_const_e0295(value));
+pub unsafe fn IsValidExtension_Collator(locale: *const Locale, key: *const i8, value: *const basic_string<i8>) -> bool {
+    let legacy_type = uloc_toLegacyType_78(key, <basic_string<i8>>::__Cr_c_str_const_e0295(value));
     if legacy_type.is_null() {
         return false;
     }
@@ -4080,23 +4091,23 @@ pub unsafe fn IsValidExtension_Collator(locale: *const Locale, key: *const i8, v
 
 impl Intl {
     /// Check the collation is valid or not for that locale.
-    pub unsafe fn IsValidCollation(locale: *const Locale, value: *const string) -> bool {
+    pub unsafe fn IsValidCollation(locale: *const Locale, value: *const basic_string<i8>) -> bool {
         rt::local!(invalid_values, set_string);
         {
-            rt::temp!(t_1, [string; 2]);
-            let a_2 = t_1.p() as *mut string;
-            string::ctor_0(a_2, c"standard".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(1), c"search".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, [basic_string<i8>; 2]);
+            let a_2 = t_1.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_2, c"standard".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(1), c"search".as_ptr(), rt::zeroed!(allocator<i8>));
             set_string::__Cr_ctor_initializer_list_string_less_string_ref_e0677(
                 invalid_values,
-                initializer_list::<string> { __begin_: t_1.live() as *const string, __size_: 2 },
-                rt::zeroed!(__Cr_less_755af<string>),
+                initializer_list::<basic_string<i8>> { __begin_: t_1.live() as *const basic_string<i8>, __size_: 2 },
+                rt::zeroed!(__Cr_less_755af<basic_string<i8>>),
             );
         }
         let _invalid_values = rt::guard(invalid_values);
-        if __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(
+        if __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(
             set_string::find_string_ref(invalid_values, value),
-            set_string::__Cr_end_f4c17::<__Cr___tree_node_c55ed<string, string>>(invalid_values),
+            set_string::__Cr_end_f4c17::<__tree_node_string_void_ptr>(invalid_values),
         ) {
             return false;
         }
@@ -4115,35 +4126,35 @@ impl Intl {
     }
 
     /// Check the calendar is valid or not for that locale.
-    pub unsafe fn IsValidCalendar(locale: *const Locale, value: *const string) -> bool {
+    pub unsafe fn IsValidCalendar(locale: *const Locale, value: *const basic_string<i8>) -> bool {
         IsValidExtension_Calendar(locale, c"calendar".as_ptr(), value)
     }
 
     /// Check the numberingSystem is valid.
-    pub unsafe fn IsValidNumberingSystem(value: *const string) -> bool {
+    pub unsafe fn IsValidNumberingSystem(value: *const basic_string<i8>) -> bool {
         rt::local!(invalid_values, set_string);
         {
-            rt::temp!(t_1, [string; 3]);
-            let a_2 = t_1.p() as *mut string;
-            string::ctor_0(a_2, c"native".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(1), c"traditio".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(2), c"finance".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, [basic_string<i8>; 3]);
+            let a_2 = t_1.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_2, c"native".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(1), c"traditio".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(2), c"finance".as_ptr(), rt::zeroed!(allocator<i8>));
             set_string::__Cr_ctor_initializer_list_string_less_string_ref_e0677(
                 invalid_values,
-                initializer_list::<string> { __begin_: t_1.live() as *const string, __size_: 3 },
-                rt::zeroed!(__Cr_less_755af<string>),
+                initializer_list::<basic_string<i8>> { __begin_: t_1.live() as *const basic_string<i8>, __size_: 3 },
+                rt::zeroed!(__Cr_less_755af<basic_string<i8>>),
             );
         }
         let _invalid_values = rt::guard(invalid_values);
-        if __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(
+        if __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(
             set_string::find_string_ref(invalid_values, value),
-            set_string::__Cr_end_f4c17::<__Cr___tree_node_c55ed<string, string>>(invalid_values),
+            set_string::__Cr_end_f4c17::<__tree_node_string_void_ptr>(invalid_values),
         ) {
             return false;
         }
         let mut status = U_ZERO_ERROR;
         let mut numbering_system = unique_ptr_NumberingSystem::new_165(createInstanceByName(
-            string::__Cr_c_str_const_e0295(value),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(value),
             &raw mut status,
         ));
         let _numbering_system = rt::guard(&raw mut numbering_system);
@@ -4156,8 +4167,8 @@ impl Intl {
     }
 }
 
-pub unsafe fn IsWellFormedNumberingSystem(value: *const string) -> bool {
-    JSLocale::Is38AlphaNumList(string::to_string_view(value))
+pub unsafe fn IsWellFormedNumberingSystem(value: *const basic_string<i8>) -> bool {
+    JSLocale::Is38AlphaNumList(<basic_string<i8>>::to_string_view(value))
 }
 
 pub unsafe fn LookupAndValidateUnicodeExtensions(
@@ -4210,9 +4221,9 @@ pub unsafe fn LookupAndValidateUnicodeExtensions(
             *(value as *mut i8).offset(value_len as isize) = 0;
             let bcp47_key = uloc_toUnicodeLocaleKey_78(keyword);
             if !bcp47_key.is_null()
-                && __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(
+                && __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(
                     set_string::find_const_i8_ptr_less_string_0_const(relevant_keys, &raw const bcp47_key),
-                    set_string::__Cr_end_const_3a711::<__Cr___tree_node_c55ed<string, string>>(relevant_keys),
+                    set_string::__Cr_end_const_3a711::<__tree_node_string_void_ptr>(relevant_keys),
                 )
             {
                 let mut bcp47_value = uloc_toUnicodeLocaleType_78(bcp47_key, value as *const i8);
@@ -4220,107 +4231,123 @@ pub unsafe fn LookupAndValidateUnicodeExtensions(
                 // 8.h.ii.1.a If keyLocaleData contains requestedValue, then
                 if strcmp(c"ca".as_ptr(), bcp47_key) == 0 {
                     {
-                        rt::temp!(t_2, string);
-                        string::ctor_0(t_2.p(), bcp47_value, rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_2, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(t_2.p(), bcp47_value, rt::zeroed!(allocator<i8>));
                         is_valid_value = Intl::IsValidCalendar(icu_locale, t_2.live());
                     }
                 } else if strcmp(c"co".as_ptr(), bcp47_key) == 0 {
                     {
-                        rt::temp!(t_3, string);
-                        string::ctor_0(t_3.p(), bcp47_value, rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_3, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(t_3.p(), bcp47_value, rt::zeroed!(allocator<i8>));
                         is_valid_value = Intl::IsValidCollation(icu_locale, t_3.live());
                     }
                 } else if strcmp(c"hc".as_ptr(), bcp47_key) == 0 {
                     // https://www.unicode.org/repos/cldr/tags/latest/common/bcp47/calendar.xml
                     rt::local!(valid_values, set_string);
                     {
-                        rt::temp!(t_4, [string; 4]);
-                        let a_5 = t_4.p() as *mut string;
-                        string::ctor_0(a_5, c"h11".as_ptr(), rt::zeroed!(allocator<i8>));
-                        string::ctor_0(a_5.add(1), c"h12".as_ptr(), rt::zeroed!(allocator<i8>));
-                        string::ctor_0(a_5.add(2), c"h23".as_ptr(), rt::zeroed!(allocator<i8>));
-                        string::ctor_0(a_5.add(3), c"h24".as_ptr(), rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_4, [basic_string<i8>; 4]);
+                        let a_5 = t_4.p() as *mut basic_string<i8>;
+                        <basic_string<i8>>::ctor_0(a_5, c"h11".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(a_5.add(1), c"h12".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(a_5.add(2), c"h23".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(a_5.add(3), c"h24".as_ptr(), rt::zeroed!(allocator<i8>));
                         set_string::__Cr_ctor_initializer_list_string_less_string_ref_e0677(
                             valid_values,
-                            initializer_list::<string> { __begin_: t_4.live() as *const string, __size_: 4 },
-                            rt::zeroed!(__Cr_less_755af<string>),
+                            initializer_list::<basic_string<i8>> {
+                                __begin_: t_4.live() as *const basic_string<i8>,
+                                __size_: 4,
+                            },
+                            rt::zeroed!(__Cr_less_755af<basic_string<i8>>),
                         );
                     }
                     let _valid_values = rt::guard(valid_values);
-                    is_valid_value = __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(
+                    is_valid_value = __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(
                         set_string::find_const_i8_ptr_less_string_0(valid_values, &raw const bcp47_value),
-                        set_string::__Cr_end_f4c17::<__Cr___tree_node_c55ed<string, string>>(valid_values),
+                        set_string::__Cr_end_f4c17::<__tree_node_string_void_ptr>(valid_values),
                     );
                 } else if strcmp(c"lb".as_ptr(), bcp47_key) == 0 {
                     // https://www.unicode.org/repos/cldr/tags/latest/common/bcp47/segmentation.xml
                     rt::local!(valid_values, set_string);
                     {
-                        rt::temp!(t_6, [string; 3]);
-                        let a_7 = t_6.p() as *mut string;
-                        string::ctor_0(a_7, c"strict".as_ptr(), rt::zeroed!(allocator<i8>));
-                        string::ctor_0(a_7.add(1), c"normal".as_ptr(), rt::zeroed!(allocator<i8>));
-                        string::ctor_0(a_7.add(2), c"loose".as_ptr(), rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_6, [basic_string<i8>; 3]);
+                        let a_7 = t_6.p() as *mut basic_string<i8>;
+                        <basic_string<i8>>::ctor_0(a_7, c"strict".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(a_7.add(1), c"normal".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(a_7.add(2), c"loose".as_ptr(), rt::zeroed!(allocator<i8>));
                         set_string::__Cr_ctor_initializer_list_string_less_string_ref_e0677(
                             valid_values,
-                            initializer_list::<string> { __begin_: t_6.live() as *const string, __size_: 3 },
-                            rt::zeroed!(__Cr_less_755af<string>),
+                            initializer_list::<basic_string<i8>> {
+                                __begin_: t_6.live() as *const basic_string<i8>,
+                                __size_: 3,
+                            },
+                            rt::zeroed!(__Cr_less_755af<basic_string<i8>>),
                         );
                     }
                     let _valid_values_2 = rt::guard(valid_values);
-                    is_valid_value = __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(
+                    is_valid_value = __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(
                         set_string::find_const_i8_ptr_less_string_0(valid_values, &raw const bcp47_value),
-                        set_string::__Cr_end_f4c17::<__Cr___tree_node_c55ed<string, string>>(valid_values),
+                        set_string::__Cr_end_f4c17::<__tree_node_string_void_ptr>(valid_values),
                     );
                 } else if strcmp(c"kn".as_ptr(), bcp47_key) == 0 {
                     // https://www.unicode.org/repos/cldr/tags/latest/common/bcp47/collation.xml
                     rt::local!(valid_values, set_string);
                     {
-                        rt::temp!(t_8, [string; 2]);
-                        let a_9 = t_8.p() as *mut string;
-                        string::ctor_0(a_9, c"true".as_ptr(), rt::zeroed!(allocator<i8>));
-                        string::ctor_0(a_9.add(1), c"false".as_ptr(), rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_8, [basic_string<i8>; 2]);
+                        let a_9 = t_8.p() as *mut basic_string<i8>;
+                        <basic_string<i8>>::ctor_0(a_9, c"true".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(a_9.add(1), c"false".as_ptr(), rt::zeroed!(allocator<i8>));
                         set_string::__Cr_ctor_initializer_list_string_less_string_ref_e0677(
                             valid_values,
-                            initializer_list::<string> { __begin_: t_8.live() as *const string, __size_: 2 },
-                            rt::zeroed!(__Cr_less_755af<string>),
+                            initializer_list::<basic_string<i8>> {
+                                __begin_: t_8.live() as *const basic_string<i8>,
+                                __size_: 2,
+                            },
+                            rt::zeroed!(__Cr_less_755af<basic_string<i8>>),
                         );
                     }
                     let _valid_values_3 = rt::guard(valid_values);
-                    is_valid_value = __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(
+                    is_valid_value = __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(
                         set_string::find_const_i8_ptr_less_string_0(valid_values, &raw const bcp47_value),
-                        set_string::__Cr_end_f4c17::<__Cr___tree_node_c55ed<string, string>>(valid_values),
+                        set_string::__Cr_end_f4c17::<__tree_node_string_void_ptr>(valid_values),
                     );
                 } else if strcmp(c"kf".as_ptr(), bcp47_key) == 0 {
                     // https://www.unicode.org/repos/cldr/tags/latest/common/bcp47/collation.xml
                     rt::local!(valid_values, set_string);
                     {
-                        rt::temp!(t_10, [string; 3]);
-                        let a_11 = t_10.p() as *mut string;
-                        string::ctor_0(a_11, c"upper".as_ptr(), rt::zeroed!(allocator<i8>));
-                        string::ctor_0(a_11.add(1), c"lower".as_ptr(), rt::zeroed!(allocator<i8>));
-                        string::ctor_0(a_11.add(2), c"false".as_ptr(), rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_10, [basic_string<i8>; 3]);
+                        let a_11 = t_10.p() as *mut basic_string<i8>;
+                        <basic_string<i8>>::ctor_0(a_11, c"upper".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(a_11.add(1), c"lower".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(a_11.add(2), c"false".as_ptr(), rt::zeroed!(allocator<i8>));
                         set_string::__Cr_ctor_initializer_list_string_less_string_ref_e0677(
                             valid_values,
-                            initializer_list::<string> { __begin_: t_10.live() as *const string, __size_: 3 },
-                            rt::zeroed!(__Cr_less_755af<string>),
+                            initializer_list::<basic_string<i8>> {
+                                __begin_: t_10.live() as *const basic_string<i8>,
+                                __size_: 3,
+                            },
+                            rt::zeroed!(__Cr_less_755af<basic_string<i8>>),
                         );
                     }
                     let _valid_values_4 = rt::guard(valid_values);
-                    is_valid_value = __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(
+                    is_valid_value = __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(
                         set_string::find_const_i8_ptr_less_string_0(valid_values, &raw const bcp47_value),
-                        set_string::__Cr_end_f4c17::<__Cr___tree_node_c55ed<string, string>>(valid_values),
+                        set_string::__Cr_end_f4c17::<__tree_node_string_void_ptr>(valid_values),
                     );
                 } else if strcmp(c"nu".as_ptr(), bcp47_key) == 0 {
                     {
-                        rt::temp!(t_12, string);
-                        string::ctor_0(t_12.p(), bcp47_value, rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_12, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(t_12.p(), bcp47_value, rt::zeroed!(allocator<i8>));
                         is_valid_value = Intl::IsValidNumberingSystem(t_12.live());
                     }
                 }
                 if is_valid_value {
                     {
-                        rt::temp!(t_13, pair<string, string>);
-                        pair::<string, string>::ctor_i8_ptr_ref_i8_ptr_ref_0(t_13.p(), bcp47_key, &raw mut bcp47_value);
+                        rt::temp!(t_13, pair_const_string_const_string);
+                        pair_const_string_const_string::ctor_i8_ptr_ref_i8_ptr_ref_0(
+                            t_13.p(),
+                            bcp47_key,
+                            &raw mut bcp47_value,
+                        );
                         map_string_string::insert_pair_string_string_0(ret, t_13.live());
                     }
                     setUnicodeLocaleKeyword(
@@ -4354,14 +4381,14 @@ pub unsafe fn LookupAndValidateUnicodeExtensions(
 
 /// https://tc39.es/ecma402/#sec-lookupmatcher
 pub unsafe fn LookupMatcher(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     isolate: *mut Isolate,
     available_locales: *const set_string,
     requested_locales: *const vector_string,
 ) {
     // 1. Let result be a new Record.
-    rt::local!(result, string);
-    string::ctor(result);
+    rt::local!(result, basic_string<i8>);
+    <basic_string<i8>>::ctor(result);
     let _result = rt::guard(result);
     // 2. For each element locale of requestedLocales in List order, do
     for locale in
@@ -4370,19 +4397,19 @@ pub unsafe fn LookupMatcher(
         // 2. a. Let noExtensionsLocale be the String value that is locale
         //       with all Unicode locale extension sequences removed.
         rt::local!(parsed_locale, ParsedLocale);
-        ParseBCP47Locale(parsed_locale, string::to_string_view(locale));
+        ParseBCP47Locale(parsed_locale, <basic_string<i8>>::to_string_view(locale));
         let _parsed_locale = rt::guard(parsed_locale);
         // 2. b. Let availableLocale be
         //       BestAvailableLocale(availableLocales, noExtensionsLocale).
         {
-            rt::temp!(t_1, string);
-            string::__Cr_ctor_string_ref_c350e(t_1.p(), &raw mut (*parsed_locale).no_extensions_locale);
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), &raw mut (*parsed_locale).no_extensions_locale);
             BestAvailableLocale(ret, available_locales, t_1.live());
         }
         let _available_locale = rt::guard(ret);
         // 2. c. If availableLocale is not undefined, append locale to the
         //       end of subset.
-        if !string::__Cr_empty_const_672c8(ret) {
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(ret) {
             // Note: The following steps are not performed here because we
             // can use ICU to parse the unicode locale extension sequence
             // as part of Intl::ResolveLocale.
@@ -4399,7 +4426,7 @@ pub unsafe fn LookupMatcher(
             // extension sequence.
             // 2. c. ii. 2. Set result.[[extension]] to extension.
             // 2. c. iii. Return result.
-            string::append_string_view_0(ret, (*parsed_locale).extension);
+            <basic_string<i8>>::append_string_view_0(ret, (*parsed_locale).extension);
             core::mem::forget(_available_locale);
             return;
         }
@@ -4407,7 +4434,7 @@ pub unsafe fn LookupMatcher(
     // 3. Let defLocale be DefaultLocale();
     // 4. Set result.[[locale]] to defLocale.
     // 5. Return result.
-    string::__Cr_ctor_string_ref_366d5(ret, Isolate::DefaultLocale(isolate));
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, Isolate::DefaultLocale(isolate));
 }
 
 impl Intl {
@@ -4429,20 +4456,20 @@ impl Intl {
         matcher: Intl_MatcherOption,
         relevant_extension_keys: *const set_string,
     ) {
-        rt::local!(locale, string);
-        string::ctor(locale);
+        rt::local!(locale, basic_string<i8>);
+        <basic_string<i8>>::ctor(locale);
         let _locale = rt::guard(locale);
         if matcher == intl_matcher_option::kBestFit && (*v8_flags.p()).harmony_intl_best_fit_matcher.to_bool() {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 BestFitMatcher(t_1.p(), isolate, available_locales, requested_locales);
-                string::__Cr_op_assign_string_ref_7549b(locale, t_1.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(locale, t_1.live());
             }
         } else {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 LookupMatcher(t_2.p(), isolate, available_locales, requested_locales);
-                string::__Cr_op_assign_string_ref_7549b(locale, t_2.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(locale, t_2.live());
             }
         }
         rt::local!(maybe_icu_locale, Maybe<Locale>);
@@ -4458,11 +4485,11 @@ impl Intl {
         rt::local!(extensions, map_string_string);
         LookupAndValidateUnicodeExtensions(extensions, icu_locale, relevant_extension_keys);
         let _extensions = rt::guard(extensions);
-        let mut canonicalized_locale = rt::room!(string);
+        let mut canonicalized_locale = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_3, Maybe<string>);
+            rt::temp!(t_3, Maybe<basic_string<i8>>);
             Self::ToLanguageTag(t_3.p(), icu_locale);
-            Maybe::<string>::v8_FromJust_7221e(&raw mut canonicalized_locale, t_3.live());
+            Maybe::<basic_string<i8>>::v8_FromJust_7221e(&raw mut canonicalized_locale, t_3.live());
         }
         let _canonicalized_locale = rt::guard(&raw mut canonicalized_locale);
         // TODO(gsathya): Remove privateuse subtags from extensions.
@@ -4470,7 +4497,7 @@ impl Intl {
         {
             rt::temp!(t_4, Intl_ResolvedLocale);
             let v_5 = t_4.p();
-            string::__Cr_ctor_string_ref_366d5(&raw mut (*v_5).locale, &raw const canonicalized_locale);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_5).locale, &raw const canonicalized_locale);
             icu_78_ctor_Locale_ref_4c688(&raw mut (*v_5).icu_locale, icu_locale);
             map_string_string::__Cr_ctor_map_string_string_ref_33e9a(&raw mut (*v_5).extensions, extensions);
             Just_ResolvedLocale(ret, t_4.live());
@@ -4545,12 +4572,11 @@ impl Intl {
                         c"NFC, NFD, NFKC, NFKD".as_ptr() as *const [i8; 21],
                         allocation_type::kYoung,
                     ));
-                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate_2,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewRangeError_MessageTemplate_T_1090_42837::<String_>(
-                            Isolate::factory(isolate_2),
+                            Isolate::factory(isolate),
                             message_template::kNormalizationForm,
                             valid_forms,
                         )
@@ -4605,11 +4631,10 @@ impl Intl {
             &raw mut status,
         );
         if U_FAILURE(status) != 0 {
-            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate_3,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kIcuError)
+                    Factory::NewTypeError(Isolate::factory(isolate), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -4641,8 +4666,8 @@ pub struct ICUTimezoneCache_vtable {
 pub struct ICUTimezoneCache {
     pub base: TimezoneCache,
     pub timezone_: *mut TimeZone,
-    pub timezone_name_: string,
-    pub dst_timezone_name_: string,
+    pub timezone_name_: basic_string<i8>,
+    pub dst_timezone_name_: basic_string<i8>,
 }
 
 pub static ICUTimezoneCache_VTABLE: rt::Const<(rt::VTable<ICUTimezoneCache_vtable>,)> = rt::Const::new((rt::VTable {
@@ -4667,8 +4692,8 @@ impl ICUTimezoneCache {
         *(this as *mut TimezoneCache) = TimezoneCache::new();
         (*this).base.vptr = &raw const ICUTimezoneCache_VTABLE.0.0.slots as *const rt::Table;
         (*this).timezone_ = std::ptr::null_mut::<TimeZone>();
-        string::ctor(&raw mut (*this).timezone_name_);
-        string::ctor(&raw mut (*this).dst_timezone_name_);
+        <basic_string<i8>>::ctor(&raw mut (*this).timezone_name_);
+        <basic_string<i8>>::ctor(&raw mut (*this).dst_timezone_name_);
         Self::Clear(this, timezone_cache_time_zone_detection::kSkip);
     }
 
@@ -4676,16 +4701,16 @@ impl ICUTimezoneCache {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const ICUTimezoneCache_VTABLE.0.0.slots as *const rt::Table;
         Self::Clear(this, timezone_cache_time_zone_detection::kSkip);
-        string::__Cr_dtor_8796b(&raw mut (*this).dst_timezone_name_);
-        string::__Cr_dtor_8796b(&raw mut (*this).timezone_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).dst_timezone_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).timezone_name_);
         TimezoneCache::dtor(this as *mut TimezoneCache);
     }
 
     pub unsafe fn LocalTimezone(this: *mut Self, time_ms: f64) -> *const i8 {
         let is_dst = Self::DaylightSavingsOffset(this, time_ms) != 0.0;
-        let name: *mut string =
+        let name: *mut basic_string<i8> =
             if is_dst { &raw mut (*this).dst_timezone_name_ } else { &raw mut (*this).timezone_name_ };
-        if string::__Cr_empty_const_672c8(name) {
+        if <basic_string<i8>>::__Cr_empty_const_672c8(name) {
             rt::local!(result, UnicodeString);
             UnicodeString::ctor(result);
             let _result = rt::guard(result);
@@ -4695,7 +4720,7 @@ impl ICUTimezoneCache {
             let _byte_sink = rt::guard(&raw mut byte_sink);
             toUTF8(result, &raw mut byte_sink.base);
         }
-        string::__Cr_c_str_const_e0295(name)
+        <basic_string<i8>>::__Cr_c_str_const_e0295(name)
     }
 
     pub unsafe fn GetTimeZone(this: *mut Self) -> *mut TimeZone {
@@ -4763,8 +4788,8 @@ impl ICUTimezoneCache {
             ((**((*this).timezone_ as *const *const TimeZone_vtable)).delete)((*this).timezone_);
         }
         (*this).timezone_ = std::ptr::null_mut::<TimeZone>();
-        string::clear(&raw mut (*this).timezone_name_);
-        string::clear(&raw mut (*this).dst_timezone_name_);
+        <basic_string<i8>>::clear(&raw mut (*this).timezone_name_);
+        <basic_string<i8>>::clear(&raw mut (*this).dst_timezone_name_);
         if time_zone_detection == timezone_cache_time_zone_detection::kRedetect {
             adoptDefault(detectHostTimeZone());
         }
@@ -4821,7 +4846,7 @@ impl Intl {
         isolate: *mut Isolate,
         options: DirectHandle<JSReceiver>,
         method_name: *const i8,
-        result: *mut string,
+        result: *mut basic_string<i8>,
     ) -> Maybe<bool> {
         let mut output = DirectHandle::<String_>::new();
         let maybe = GetStringOption(
@@ -4840,17 +4865,16 @@ impl Intl {
         }
         if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const maybe) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 String_::ToStdString(t_1.p(), output.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-                string::__Cr_op_assign_string_ref_7549b(result, t_1.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(result, t_1.live());
             }
             if !IsWellFormedNumberingSystem(result) {
-                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate_2,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewRangeError_MessageTemplate_T_T_1090::<InternalizedString, String_>(
-                            Isolate::factory(isolate_2),
+                            Isolate::factory(isolate),
                             message_template::kInvalid,
                             FactoryBase::<Factory>::internal_numberingSystem_string_b1c4d(
                                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -5040,11 +5064,10 @@ impl Intl {
         ((**(formatted as *const *const FormattedValue_vtable)).toString)(result, formatted, &raw mut status);
         let _result = rt::guard(result);
         if U_FAILURE(status) != 0 {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIcuError)
+                    Factory::NewTypeError(Isolate::factory(isolate), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -5061,7 +5084,7 @@ impl Intl {
         isolate: *mut Isolate,
         transforms: *const __Cr_function_fn_2cd9a,
         enumeration: *mut StringEnumeration,
-        removes: *const __Cr_function_8eaa9<*const i8, bool>,
+        removes: *const __Cr_function_8eaa9<*const i8>,
         sort: bool,
     ) -> MaybeDirectHandle<JSArray> {
         let mut status = U_ZERO_ERROR;
@@ -5074,25 +5097,27 @@ impl Intl {
         );
         while U_SUCCESS(status) != 0 && !item.is_null() {
             {
-                rt::local!(current, string);
-                string::ctor_0(current, item, rt::zeroed!(allocator<i8>));
+                rt::local!(current, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(current, item, rt::zeroed!(allocator<i8>));
                 let _current = rt::guard(current);
-                if !__Cr_op_eq_function_fn_ref_mutrtcvoid_734_6efa3::<*mut string, *const __policy_storage, *const i8>(
-                    transforms,
-                    std::ptr::null_mut::<rt::c_void>(),
-                ) {
+                if !__Cr_op_eq_function_fn_ref_mutrtcvoid_734_6efa3::<
+                    *mut basic_string<i8>,
+                    *const __policy_storage,
+                    *const i8,
+                >(transforms, std::ptr::null_mut::<rt::c_void>())
+                {
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         __Cr_function_fn_2cd9a::call_i8_ptr(t_1.p(), transforms, item);
-                        string::__Cr_op_assign_string_ref_7549b(current, t_1.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(current, t_1.live());
                     }
                 }
                 if __Cr_op_eq_function_fn_ref_mutrtcvoid_734_93607::<*const i8, bool>(
                     removes,
                     std::ptr::null_mut::<rt::c_void>(),
-                ) || !__Cr_function_8eaa9::<*const i8, bool>::__Cr_call_T_const_a7ced(
+                ) || !<__Cr_function_8eaa9<*const i8>>::__Cr_call_T_const_a7ced(
                     removes,
-                    string::__Cr_c_str_const_e0295(current),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(current),
                 ) {
                     vector_string::__Cr_push_back_string_ref_ccded(&raw mut array, current);
                 }
@@ -5116,57 +5141,57 @@ impl Intl {
     /// See the list in https://tc39.es/ecma402/#sec-issanctionedsimpleunitidentifier
     pub unsafe fn SanctionedSimpleUnits(ret: *mut set_string) {
         {
-            rt::temp!(t_1, [string; 45]);
-            let a_2 = t_1.p() as *mut string;
-            string::ctor_0(a_2, c"acre".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(1), c"bit".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(2), c"byte".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(3), c"celsius".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(4), c"centimeter".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(5), c"day".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(6), c"degree".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(7), c"fahrenheit".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(8), c"fluid-ounce".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(9), c"foot".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(10), c"gallon".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(11), c"gigabit".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(12), c"gigabyte".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(13), c"gram".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(14), c"hectare".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(15), c"hour".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(16), c"inch".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(17), c"kilobit".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(18), c"kilobyte".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(19), c"kilogram".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(20), c"kilometer".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(21), c"liter".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(22), c"megabit".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(23), c"megabyte".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(24), c"meter".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(25), c"microsecond".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(26), c"mile".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(27), c"mile-scandinavian".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(28), c"millimeter".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(29), c"milliliter".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(30), c"millisecond".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(31), c"minute".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(32), c"month".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(33), c"nanosecond".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(34), c"ounce".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(35), c"percent".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(36), c"petabyte".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(37), c"pound".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(38), c"second".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(39), c"stone".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(40), c"terabit".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(41), c"terabyte".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(42), c"week".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(43), c"yard".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(44), c"year".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, [basic_string<i8>; 45]);
+            let a_2 = t_1.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_2, c"acre".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(1), c"bit".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(2), c"byte".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(3), c"celsius".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(4), c"centimeter".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(5), c"day".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(6), c"degree".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(7), c"fahrenheit".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(8), c"fluid-ounce".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(9), c"foot".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(10), c"gallon".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(11), c"gigabit".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(12), c"gigabyte".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(13), c"gram".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(14), c"hectare".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(15), c"hour".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(16), c"inch".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(17), c"kilobit".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(18), c"kilobyte".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(19), c"kilogram".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(20), c"kilometer".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(21), c"liter".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(22), c"megabit".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(23), c"megabyte".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(24), c"meter".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(25), c"microsecond".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(26), c"mile".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(27), c"mile-scandinavian".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(28), c"millimeter".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(29), c"milliliter".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(30), c"millisecond".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(31), c"minute".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(32), c"month".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(33), c"nanosecond".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(34), c"ounce".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(35), c"percent".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(36), c"petabyte".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(37), c"pound".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(38), c"second".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(39), c"stone".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(40), c"terabit".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(41), c"terabyte".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(42), c"week".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(43), c"yard".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(44), c"year".as_ptr(), rt::zeroed!(allocator<i8>));
             set_string::__Cr_ctor_initializer_list_string_less_string_ref_e0677(
                 ret,
-                initializer_list::<string> { __begin_: t_1.live() as *const string, __size_: 45 },
-                rt::zeroed!(__Cr_less_755af<string>),
+                initializer_list::<basic_string<i8>> { __begin_: t_1.live() as *const basic_string<i8>, __size_: 45 },
+                rt::zeroed!(__Cr_less_755af<basic_string<i8>>),
             );
         }
     }
@@ -5200,11 +5225,11 @@ impl Intl {
     }
 
     /// Function to support Temporal
-    pub unsafe fn TimeZoneIdFromIndex(ret: *mut string, index: i32) {
+    pub unsafe fn TimeZoneIdFromIndex(ret: *mut basic_string<i8>, index: i32) {
         // UTC index is 0
         // TODO(b/401065166) Potentially store constant somewhere
         if index == 0 {
-            string::ctor_0(ret, c"UTC".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"UTC".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         let mut enumeration = unique_ptr_StringEnumeration::new_165(createEnumeration());
@@ -5230,7 +5255,7 @@ impl Intl {
         }
         rt::check!(U_SUCCESS(status) != 0, V8_Fatal, c"U_SUCCESS(status)");
         rt::check!(!id.is_null(), V8_Fatal, c"id != nullptr");
-        string::ctor_0(ret, id, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, id, rt::zeroed!(allocator<i8>));
     }
 
     /// Return the index of timezone which later could be used with
@@ -5239,7 +5264,7 @@ impl Intl {
     pub unsafe fn GetTimeZoneIndex(isolate: *mut Isolate, identifier: DirectHandle<String_>) -> i32 {
         if String_::Equals(
             identifier.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
+            <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(
                 FactoryBase::<Factory>::internal_UTC_string_e8e71(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
                 )
@@ -5248,8 +5273,8 @@ impl Intl {
         ) {
             return 0;
         }
-        rt::local!(identifier_str, string);
-        string::ctor_0(
+        rt::local!(identifier_str, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
             identifier_str,
             rt::scoped(String_::ToCString(
                 identifier.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -5262,7 +5287,7 @@ impl Intl {
         let _identifier_str = rt::guard(identifier_str);
         let mut tz: unique_ptr_TimeZone = {
             rt::temp!(t_1, UnicodeString);
-            icu_78_ctor_i8_ptr_e511e(t_1.p(), string::__Cr_c_str_const_e0295(identifier_str));
+            icu_78_ctor_i8_ptr_e511e(t_1.p(), <basic_string<i8>>::__Cr_c_str_const_e0295(identifier_str));
             unique_ptr_TimeZone::new_165(createTimeZone(t_1.live()))
         };
         let _tz = rt::guard(&raw mut tz);
@@ -5421,7 +5446,7 @@ impl Intl {
     }
 
     /// Same logic as above but for std::string
-    pub unsafe fn TimeZoneIdToString(ret: *mut string, id: *const UnicodeString) {
+    pub unsafe fn TimeZoneIdToString(ret: *mut basic_string<i8>, id: *const UnicodeString) {
         if {
             rt::temp!(t_3, ConstChar16Ptr);
             rt::temp!(t_1, UnicodeString);
@@ -5450,11 +5475,11 @@ impl Intl {
                     t_2.live()
                 })
         } {
-            string::ctor_0(ret, c"UTC".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"UTC".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
-        rt::local!(result, string);
-        string::ctor(result);
+        rt::local!(result, basic_string<i8>);
+        <basic_string<i8>>::ctor(result);
         let _result = rt::guard(result);
         if UnicodeString::startsWith_ConstChar16Ptr(
             id,
@@ -5465,16 +5490,19 @@ impl Intl {
             {
                 rt::temp!(t_5, UnicodeString);
                 tempSubString(t_5.p(), id, 3, i32::MAX);
-                string::__Cr_ctor_string_ref_366d5(ret, UnicodeString::toUTF8String_string(t_5.live(), result));
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+                    ret,
+                    UnicodeString::toUTF8String_string(t_5.live(), result),
+                );
             }
             return;
         } else {
             UnicodeString::toUTF8String_string(id, result);
         }
-        string::__Cr_ctor_string_ref_c350e(ret, result);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, result);
     }
 
-    pub unsafe fn DefaultTimeZone(ret: *mut string) {
+    pub unsafe fn DefaultTimeZone(ret: *mut basic_string<i8>) {
         rt::local!(id, UnicodeString);
         UnicodeString::ctor(id);
         let _id = rt::guard(id);
@@ -5491,7 +5519,7 @@ impl Intl {
         if U_SUCCESS(status) == 0 {
             // System timezone APIs can't be trusted to return real, canonicalizeable
             // timezones, so we return UTC when we can't canonicalize it.
-            string::ctor_0(ret, c"UTC".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"UTC".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         Self::TimeZoneIdToString(ret, canonical);
@@ -5499,11 +5527,11 @@ impl Intl {
 }
 
 pub unsafe fn CreateBasicTimeZoneFromIndex(time_zone_index: i32) -> *const BasicTimeZone {
-    rt::temp!(t_2, string);
+    rt::temp!(t_2, basic_string<i8>);
     rt::temp!(t_1, UnicodeString);
     ctor_i8_ptr_i32_EInvariant(
         t_1.p(),
-        string::__Cr_c_str_const_e0295({
+        <basic_string<i8>>::__Cr_c_str_const_e0295({
             Intl::TimeZoneIdFromIndex(t_2.p(), time_zone_index);
             t_2.live()
         }),
@@ -5919,7 +5947,7 @@ pub mod intl_matcher_option {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Intl_ResolvedLocale {
-    pub locale: string,
+    pub locale: basic_string<i8>,
     pub icu_locale: Locale,
     pub extensions: map_string_string,
 }
@@ -5932,21 +5960,21 @@ impl rt::Destroy for Intl_ResolvedLocale {
 impl Intl_ResolvedLocale {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        string::ctor(&raw mut (*this).locale);
+        <basic_string<i8>>::ctor(&raw mut (*this).locale);
         icu_78_ctor_d8abf(&raw mut (*this).icu_locale);
         map_string_string::ctor(&raw mut (*this).extensions);
     }
 
     #[inline]
     pub unsafe fn ctor_ResolvedLocale_ref(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).locale, &raw mut (*p1).locale);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).locale, &raw mut (*p1).locale);
         icu_78_ctor_Locale_ref_dbbe4(&raw mut (*this).icu_locale, &raw mut (*p1).icu_locale);
         map_string_string::ctor_T(&raw mut (*this).extensions, &raw mut (*p1).extensions);
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).locale, &raw const (*p1).locale);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).locale, &raw const (*p1).locale);
         icu_78_op_assign_Locale_ref_38e3d(&raw mut (*this).icu_locale, &raw const (*p1).icu_locale);
         map_string_string::op_assign_map_string_string_ref(&raw mut (*this).extensions, &raw const (*p1).extensions);
         this
@@ -5956,7 +5984,7 @@ impl Intl_ResolvedLocale {
     pub unsafe fn dtor(this: *mut Self) {
         map_string_string::__Cr_dtor_66949(&raw mut (*this).extensions);
         icu_78_dtor_64fab(&raw mut (*this).icu_locale);
-        string::__Cr_dtor_8796b(&raw mut (*this).locale);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).locale);
     }
 }
 
@@ -6004,13 +6032,18 @@ impl Intl_AvailableLocales<CheckCalendar> {
         })
         .is_null()
         {
-            rt::local!(locstr, string);
-            string::ctor_0(locstr, loc, rt::zeroed!(allocator<i8>));
+            rt::local!(locstr, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(locstr, loc, rt::zeroed!(allocator<i8>));
             let _locstr = rt::guard(locstr);
-            replace(string::__Cr_begin_97e26(locstr), string::end(locstr), &(b'_' as i8), &(b'-' as i8));
+            replace(
+                <basic_string<i8>>::__Cr_begin_97e26(locstr),
+                <basic_string<i8>>::end(locstr),
+                &(b'_' as i8),
+                &(b'-' as i8),
+            );
             // Handle special case
             if op_eq_i8_char_traits_i8_allocator_i8(locstr, c"en-US-POSIX".as_ptr()) {
-                string::op_assign_i8_ptr(locstr, c"en-US-u-va-posix".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(locstr, c"en-US-u-va-posix".as_ptr());
             }
             vector_string::__Cr_push_back_string_ref_ccded(&raw mut all_locales, locstr);
         }
@@ -6038,13 +6071,18 @@ impl Intl_AvailableLocales<crate::src::objects::js_display_names::CheckCalendar>
         })
         .is_null()
         {
-            rt::local!(locstr, string);
-            string::ctor_0(locstr, loc, rt::zeroed!(allocator<i8>));
+            rt::local!(locstr, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(locstr, loc, rt::zeroed!(allocator<i8>));
             let _locstr = rt::guard(locstr);
-            replace(string::__Cr_begin_97e26(locstr), string::end(locstr), &(b'_' as i8), &(b'-' as i8));
+            replace(
+                <basic_string<i8>>::__Cr_begin_97e26(locstr),
+                <basic_string<i8>>::end(locstr),
+                &(b'_' as i8),
+                &(b'-' as i8),
+            );
             // Handle special case
             if op_eq_i8_char_traits_i8_allocator_i8(locstr, c"en-US-POSIX".as_ptr()) {
-                string::op_assign_i8_ptr(locstr, c"en-US-u-va-posix".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(locstr, c"en-US-u-va-posix".as_ptr());
             }
             vector_string::__Cr_push_back_string_ref_ccded(&raw mut all_locales, locstr);
         }
@@ -6077,13 +6115,18 @@ impl Intl_AvailableLocales<CheckListPattern> {
         })
         .is_null()
         {
-            rt::local!(locstr, string);
-            string::ctor_0(locstr, loc, rt::zeroed!(allocator<i8>));
+            rt::local!(locstr, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(locstr, loc, rt::zeroed!(allocator<i8>));
             let _locstr = rt::guard(locstr);
-            replace(string::__Cr_begin_97e26(locstr), string::end(locstr), &(b'_' as i8), &(b'-' as i8));
+            replace(
+                <basic_string<i8>>::__Cr_begin_97e26(locstr),
+                <basic_string<i8>>::end(locstr),
+                &(b'_' as i8),
+                &(b'-' as i8),
+            );
             // Handle special case
             if op_eq_i8_char_traits_i8_allocator_i8(locstr, c"en-US-POSIX".as_ptr()) {
-                string::op_assign_i8_ptr(locstr, c"en-US-u-va-posix".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(locstr, c"en-US-u-va-posix".as_ptr());
             }
             vector_string::__Cr_push_back_string_ref_ccded(&raw mut all_locales, locstr);
         }
@@ -6111,13 +6154,18 @@ impl Intl_AvailableLocales<CheckNumberElements> {
         })
         .is_null()
         {
-            rt::local!(locstr, string);
-            string::ctor_0(locstr, loc, rt::zeroed!(allocator<i8>));
+            rt::local!(locstr, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(locstr, loc, rt::zeroed!(allocator<i8>));
             let _locstr = rt::guard(locstr);
-            replace(string::__Cr_begin_97e26(locstr), string::end(locstr), &(b'_' as i8), &(b'-' as i8));
+            replace(
+                <basic_string<i8>>::__Cr_begin_97e26(locstr),
+                <basic_string<i8>>::end(locstr),
+                &(b'_' as i8),
+                &(b'-' as i8),
+            );
             // Handle special case
             if op_eq_i8_char_traits_i8_allocator_i8(locstr, c"en-US-POSIX".as_ptr()) {
-                string::op_assign_i8_ptr(locstr, c"en-US-u-va-posix".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(locstr, c"en-US-u-va-posix".as_ptr());
             }
             vector_string::__Cr_push_back_string_ref_ccded(&raw mut all_locales, locstr);
         }
@@ -6150,13 +6198,18 @@ impl Intl_AvailableLocales<Intl_SkipResourceCheck> {
         })
         .is_null()
         {
-            rt::local!(locstr, string);
-            string::ctor_0(locstr, loc, rt::zeroed!(allocator<i8>));
+            rt::local!(locstr, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(locstr, loc, rt::zeroed!(allocator<i8>));
             let _locstr = rt::guard(locstr);
-            replace(string::__Cr_begin_97e26(locstr), string::end(locstr), &(b'_' as i8), &(b'-' as i8));
+            replace(
+                <basic_string<i8>>::__Cr_begin_97e26(locstr),
+                <basic_string<i8>>::end(locstr),
+                &(b'_' as i8),
+                &(b'-' as i8),
+            );
             // Handle special case
             if op_eq_i8_char_traits_i8_allocator_i8(locstr, c"en-US-POSIX".as_ptr()) {
-                string::op_assign_i8_ptr(locstr, c"en-US-u-va-posix".as_ptr());
+                <basic_string<i8>>::op_assign_i8_ptr(locstr, c"en-US-u-va-posix".as_ptr());
             }
             vector_string::__Cr_push_back_string_ref_ccded(&raw mut all_locales, locstr);
         }

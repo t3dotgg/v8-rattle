@@ -20,6 +20,7 @@ use crate::src::heap::list::ListNode;
 use crate::src::heap::memory_chunk::{MemoryChunk, MemoryChunk_Flag};
 use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::remembered_set::RememberedSet;
+use crate::src::heap::slot_set::TypedSlots;
 use crate::src::objects::casting::{SbxCast_LargePage_BasePage, SbxCast_LargePage_MutablePage};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::tagged::Tagged_HeapObject;
@@ -42,7 +43,7 @@ impl LargePage {
         area_end: usize,
         reservation: *mut VirtualMemory,
         executable: Executability,
-        trusted_flags: *mut Flags<MemoryChunk_Flag, usize>,
+        trusted_flags: *mut Flags<MemoryChunk_Flag>,
     ) {
         {
             rt::temp!(t_1, VirtualMemory);
@@ -59,6 +60,7 @@ impl LargePage {
                 executable,
             );
         }
+        const { assert!(Self::kMaxCodePageSize <= TypedSlots::kMaxOffset) };
         if executable != 0 && chunk_size > Self::kMaxCodePageSize as usize {
             rt::fatal!(V8_Fatal, c"Code page is too large.");
         }

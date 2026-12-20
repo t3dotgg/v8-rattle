@@ -18182,7 +18182,7 @@ impl ReadOnlyRoots {
     /// For `v8_enable_map_packing=true`, this will return a packed (also untagged)
     /// map-word instead of a tagged heap pointer.
     pub unsafe fn one_pointer_filler_map_word(this: *mut Self) -> MapWord {
-        MapWord::FromMap(internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        MapWord::FromMap(<internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             (*this).one_pointer_filler_map(),
         ))
     }
@@ -19471,11 +19471,15 @@ impl RootsTable {
     /// Generated code can treat direct references to these roots as constants.
     #[inline]
     pub unsafe fn IsImmortalImmovable(root_index: RootIndex) -> bool {
+        const { assert!(root_index::kFirstImmortalImmovableRoot as i32 == 0) };
         root_index <= root_index::kLastImmortalImmovableRoot
     }
 
     #[inline]
-    pub unsafe fn IsReadOnly(root_index: RootIndex) -> bool { root_index <= root_index::kLastReadOnlyRoot }
+    pub unsafe fn IsReadOnly(root_index: RootIndex) -> bool {
+        const { assert!(root_index::kFirstReadOnlyRoot as i32 == 0) };
+        root_index <= root_index::kLastReadOnlyRoot
+    }
 
     #[inline]
     pub unsafe fn IsInTrustedObjectMapList(root_index: RootIndex) -> bool {
@@ -19491,6 +19495,7 @@ impl RootsTable {
 
     #[inline]
     pub unsafe fn SingleCharacterStringIndex(c: i32) -> RootIndex {
+        const { assert!(root_index::kFirstReadOnlyRoot as i32 == 0) };
         root_index::kFirstSingleCharacterString.wrapping_add(c as RootIndex)
     }
 

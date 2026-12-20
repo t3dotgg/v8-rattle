@@ -9,27 +9,24 @@
 //
 // From third_party/libc++/src/include/__algorithm/in_out_result.h
 
-use crate::lib::__hash_table::__hash_const_iterator___hash_node_string_void_ptr_ptr;
 use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
 use crate::lib::__iterator::move_iterator::move_iterator;
-use crate::lib::__iterator::reverse_iterator::{reverse_iterator, reverse_iterator_pair_usize_i32_ptr};
-use crate::lib::__iterator::wrap_iter::{__wrap_iter, __wrap_iter_pair_usize_i32_ptr};
+use crate::lib::__iterator::reverse_iterator::{
+    reverse_iterator, reverse_iterator___wrap_iter_string_ptr, reverse_iterator_pair_usize_i32_ptr,
+};
+use crate::lib::__iterator::wrap_iter::{__wrap_iter, __wrap_iter_const_string_view_ptr, __wrap_iter_pair_usize_i32_ptr};
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_Task_abff1;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::{pair, pair_span_const_u8_span_const_u8};
-use crate::lib::__vector::vector::{vector_BigO, vector_JsType, vector_i32, vector_i8, vector_u16};
+use crate::lib::__vector::vector::{vector_BigO, vector_JsType, vector_i32, vector_i8, vector_string, vector_u16};
 use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
-use crate::lib::unordered_set::unordered_set_string;
 use crate::opaque::SharedFlagTag;
 use crate::src::base::address_region::AddressRegion;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
 #[cfg(feature = "benchmarks")]
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::BenchmarkReporter_Run;
-#[cfg(feature = "redline")]
-use crate::experimental::redline::base::json_parser::JsonValue;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::core_::builder::Builder_Slot;
 #[cfg(feature = "redline")]
@@ -54,6 +51,8 @@ use crate::src::torque::implementation_visitor::{Binding, LocalLabel};
 use crate::src::torque::instructions::Instruction;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::types::{Field, TypeChecker, VisitResult};
+#[cfg(feature = "unittests")]
+use crate::lib::__iterator::wrap_iter::__wrap_iter_const_DictionaryEntry_string_ptr;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::base::small_vector_unittest::NonTrivial_i32;
 #[cfg(feature = "unittests")]
@@ -101,7 +100,9 @@ use crate::include::v8_script::Module;
 #[cfg(feature = "v8")]
 use crate::include::v8_unwinder::MemoryRange;
 #[cfg(feature = "v8")]
-use crate::lib::__iterator::insert_iterator::{insert_iterator, insert_iterator_vector_string};
+use crate::lib::__bit_reference::{__bit_iterator, __bit_iterator_vector_bool_0};
+#[cfg(feature = "v8")]
+use crate::lib::__iterator::insert_iterator::{insert_iterator, insert_iterator_unordered_set_string};
 #[cfg(feature = "v8")]
 use crate::lib::__tree::__tree_const_iterator_6c4e;
 #[cfg(feature = "v8")]
@@ -109,13 +110,17 @@ use crate::lib::__utility::pair::pair_span_const_u8_f2cd;
 #[cfg(feature = "v8")]
 use crate::lib::__vector::vector::{__Cr_vector_NormalPage_ptr_f8e8a, vector_MemoryRange};
 #[cfg(feature = "v8")]
+use crate::lib::__vector::vector_bool::vector_bool;
+#[cfg(feature = "v8")]
 use crate::lib::deque::__deque_iterator_fe89;
 #[cfg(feature = "v8")]
 use crate::lib::regex::sub_match;
 #[cfg(feature = "v8")]
 use crate::lib::set::set_HeapObjectHeader_ptr;
 #[cfg(feature = "v8")]
-use crate::lib::variant::{__Cr_variant_38731, __union_0_0_ElementOfImplCorpusType_i32, variant_HistogramUpdate_4b84};
+use crate::lib::tuple::tuple_ValueNode_ptr_i32;
+#[cfg(feature = "v8")]
+use crate::lib::variant::variant_HistogramUpdate_4b84;
 #[cfg(feature = "v8")]
 use crate::src::base::discriminated_union::DiscriminatedUnion_f0d8;
 #[cfg(feature = "v8")]
@@ -140,7 +145,7 @@ use crate::src::compiler::turboshaft::late_load_elimination_reducer::{KeyData, M
 use crate::src::compiler::turboshaft::operations::{PhiOp, SwitchOp_Case, VariableData};
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::snapshot_table::{
-    NoKeyData, SnapshotTable_Snapshot, SnapshotTable_SnapshotData, turboshaft_SnapshotTableEntry_0c7b9,
+    SnapshotTable_Snapshot, SnapshotTable_SnapshotData, turboshaft_SnapshotTableEntry_0c7b9,
     turboshaft_SnapshotTableEntry_13633,
 };
 #[cfg(feature = "v8")]
@@ -167,6 +172,10 @@ use crate::src::libplatform::default_foreground_task_runner::DefaultForegroundTa
 use crate::src::maglev::maglev_graph_builder::{MaglevGraphBuilder, MaglevGraphBuilder_MaglevSubGraphBuilder};
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_ir::ValueNode;
+#[cfg(feature = "v8")]
+use crate::src::maglev::maglev_kna_map::{KnaMap_LeafNode, KnaMap_TreeNodeBase};
+#[cfg(feature = "v8")]
+use crate::src::maglev::maglev_known_node_aspects::{KnownNodeAspects_AvailableExpression, NodeInfo};
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_reducer::SubgraphBase_Variable;
 #[cfg(feature = "v8")]
@@ -251,10 +260,11 @@ pub type __in_out_result_2954 = __in_out_result<
     *mut WasmDecoder_DecodeLocals_DecodedLocalEntry<Decoder_NoValidationTag>,
 >;
 
-pub type __in_out_result_const_i8_ptr_88eb = __in_out_result<*const i8, back_insert_iterator<string>>;
+pub type __in_out_result_const_i8_ptr_88eb = __in_out_result<*const i8, back_insert_iterator<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
-pub type __in_out_result_1e6a = __in_out_result<*const DictionaryEntry<string>, *mut DictionaryEntry<string>>;
+pub type __in_out_result_1e6a =
+    __in_out_result<*const DictionaryEntry<basic_string<i8>>, *mut DictionaryEntry<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type __in_out_result_8705 = __in_out_result<*const DictionaryEntry<vector_i32>, *mut DictionaryEntry<vector_i32>>;
@@ -297,11 +307,6 @@ pub type __in_out_result_6390 = __in_out_result<*const sub_match<*const i8>, *mu
 
 pub type __in_out_result_d2dd = __in_out_result<*const pair<i32, i32>, *mut pair<i32, i32>>;
 
-#[cfg(feature = "redline")]
-pub type __in_out_result_2bee = __in_out_result<*const pair<string, JsonValue>, *mut pair<string, JsonValue>>;
-
-pub type __in_out_result_1cd5 = __in_out_result<*const pair<string, string>, *mut pair<string, string>>;
-
 pub type __in_out_result_6ca4 = __in_out_result<*const pair<u32, u32>, *mut pair<u32, u32>>;
 
 pub type __in_out_result_2b4f = __in_out_result<*const pair<usize, *const i8>, *mut pair<usize, *const i8>>;
@@ -309,17 +314,13 @@ pub type __in_out_result_2b4f = __in_out_result<*const pair<usize, *const i8>, *
 #[cfg(feature = "v8")]
 pub type __in_out_result_5cf0 = __in_out_result<*const pair<InstanceType, MapRef>, *mut pair<InstanceType, MapRef>>;
 
+pub type __in_out_result_const_string_ptr_string_ptr = __in_out_result<*const basic_string<i8>, *mut basic_string<i8>>;
+
 pub type __in_out_result_const_string_view_ptr_string_ptr =
-    __in_out_result<*const basic_string_view<i8, char_traits_i8>, *mut string>;
+    __in_out_result<*const basic_string_view<i8, char_traits_i8>, *mut basic_string<i8>>;
 
 pub type __in_out_result_2325 =
     __in_out_result<*const basic_string_view<i8, char_traits_i8>, *mut basic_string_view<i8, char_traits_i8>>;
-
-#[cfg(feature = "unittests")]
-pub type __in_out_result_893a = __in_out_result<
-    *const __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
-    *mut __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
->;
 
 pub type __in_out_result_const_u8_ptr___wrap_iter_u8_ptr = __in_out_result<*const u8, __wrap_iter<*mut u8>>;
 
@@ -352,15 +353,13 @@ pub type __in_out_result_dfde = __in_out_result<*const LocalUnchecked<Message>, 
 pub type __in_out_result_9387 = __in_out_result<*const LocalUnchecked<Module>, *mut LocalUnchecked<Module>>;
 
 #[cfg(feature = "v8")]
-pub type __in_out_result_2899 = __in_out_result<
-    *const internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-    *mut internal_Tagged_c3d49<Context, Tagged_HeapObject>,
->;
+pub type __in_out_result_2899 =
+    __in_out_result<*const internal_Tagged_c3d49<Context>, *mut internal_Tagged_c3d49<Context>>;
 
 #[cfg(feature = "v8")]
 pub type __in_out_result_b0c8 = __in_out_result<
-    *const internal_Tagged_c3d49<crate::src::objects::string::String_, Tagged_HeapObject>,
-    *mut internal_Tagged_c3d49<crate::src::objects::string::String_, Tagged_HeapObject>,
+    *const internal_Tagged_c3d49<crate::src::objects::string::String_>,
+    *mut internal_Tagged_c3d49<crate::src::objects::string::String_>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -385,7 +384,8 @@ pub type __in_out_result_85a9 = __in_out_result<
 >;
 
 #[cfg(feature = "unittests")]
-pub type __in_out_result_bd83 = __in_out_result<*mut DictionaryEntry<string>, *mut DictionaryEntry<string>>;
+pub type __in_out_result_bd83 =
+    __in_out_result<*mut DictionaryEntry<basic_string<i8>>, *mut DictionaryEntry<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type __in_out_result_0489 = __in_out_result<*mut DictionaryEntry<vector_i32>, *mut DictionaryEntry<vector_i32>>;
@@ -421,6 +421,9 @@ pub type __in_out_result_63dd =
 #[cfg(feature = "unittests")]
 pub type __in_out_result_a857 = __in_out_result<*mut *mut WalkState<*mut Regexp>, *mut *mut WalkState<*mut Regexp>>;
 
+#[cfg(feature = "unittests")]
+pub type __in_out_result_9b43 = __in_out_result<__bit_iterator<vector_bool, true>, __bit_iterator_vector_bool_0>;
+
 #[cfg(feature = "v8")]
 pub type __in_out_result_c19d =
     __in_out_result<__tree_const_iterator_6c4e, insert_iterator<set_HeapObjectHeader_ptr, __tree_const_iterator_6c4e>>;
@@ -429,13 +432,13 @@ pub type __in_out_result_c19d =
 pub type __in_out_result___wrap_iter_Run_ptr_Run_ptr =
     __in_out_result<__wrap_iter<*mut BenchmarkReporter_Run>, *mut BenchmarkReporter_Run>;
 
-pub type __in_out_result_2c1a = __in_out_result<__wrap_iter<*mut i8>, back_insert_iterator<string>>;
+pub type __in_out_result_2c1a = __in_out_result<__wrap_iter<*mut i8>, back_insert_iterator<basic_string<i8>>>;
 
 pub type __in_out_result___wrap_iter_const_i8_ptr_i8_ptr = __in_out_result<__wrap_iter<*const i8>, *mut i8>;
 
 pub type __in_out_result_b639 = __in_out_result<__wrap_iter<*const i8>, __wrap_iter<*mut i8>>;
 
-pub type __in_out_result_f4e4 = __in_out_result<__wrap_iter<*const i8>, back_insert_iterator<string>>;
+pub type __in_out_result_f4e4 = __in_out_result<__wrap_iter<*const i8>, back_insert_iterator<basic_string<i8>>>;
 
 pub type __Cr___in_out_result_563d_9563d = __in_out_result<__wrap_iter<*const i8>, back_insert_iterator<vector_i8>>;
 
@@ -444,7 +447,7 @@ pub type __in_out_result_47f3 = __in_out_result<__wrap_iter<*const CopyableAny>,
 
 #[cfg(feature = "unittests")]
 pub type __in_out_result_52a0 =
-    __in_out_result<__wrap_iter<*const DictionaryEntry<string>>, *mut DictionaryEntry<string>>;
+    __in_out_result<__wrap_iter_const_DictionaryEntry_string_ptr, *mut DictionaryEntry<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type __in_out_result_f9dd =
@@ -469,7 +472,9 @@ pub type __in_out_result_b103 = __in_out_result<__wrap_iter<*const i16>, *mut i1
 pub type __in_out_result_47f6 =
     __in_out_result<__wrap_iter<*const pair_span_const_u8_span_const_u8>, *mut pair_span_const_u8_span_const_u8>;
 
-pub type __in_out_result_8004 = __in_out_result<__wrap_iter<*const string>, *mut string>;
+pub type __in_out_result_8004 = __in_out_result<__wrap_iter<*const basic_string<i8>>, *mut basic_string<i8>>;
+
+pub type __in_out_result_eda2 = __in_out_result<__wrap_iter_const_string_view_ptr, *mut basic_string<i8>>;
 
 pub type __in_out_result_4368 = __in_out_result<__wrap_iter<*const u8>, __wrap_iter<*mut u8>>;
 
@@ -547,18 +552,16 @@ pub type __in_out_result_0e41 =
     __in_out_result<__wrap_iter<*mut *mut VariableDeclarator>, *mut *mut VariableDeclarator>;
 
 #[cfg(feature = "testing")]
-pub type __in_out_result_dfa4 = __in_out_result<
-    __wrap_iter<*mut string>,
-    insert_iterator<unordered_set_string, __hash_const_iterator___hash_node_string_void_ptr_ptr>,
->;
+pub type __in_out_result_dfa4 =
+    __in_out_result<__wrap_iter<*mut basic_string<i8>>, insert_iterator_unordered_set_string>;
 
 #[cfg(feature = "testing")]
-pub type __in_out_result_a81d = __in_out_result<__wrap_iter<*mut string>, insert_iterator_vector_string>;
+pub type __in_out_result_a81d = __in_out_result<__wrap_iter<*mut basic_string<i8>>, insert_iterator<vector_string>>;
 
 #[cfg(feature = "shell")]
-pub type __in_out_result_e94b = __in_out_result<__wrap_iter<*mut string>, ostream_iterator_string>;
+pub type __in_out_result_e94b = __in_out_result<__wrap_iter<*mut basic_string<i8>>, ostream_iterator_string>;
 
-pub type __in_out_result_95f1 = __in_out_result<__wrap_iter<*mut string>, *mut string>;
+pub type __in_out_result_95f1 = __in_out_result<__wrap_iter<*mut basic_string<i8>>, *mut basic_string<i8>>;
 
 #[cfg(feature = "v8")]
 pub type __in_out_result_96be =
@@ -714,7 +717,7 @@ pub type __in_out_result_6aa4 = __in_out_result<
 pub type __in_out_result_ed49 =
     __in_out_result<reverse_iterator<*mut *const ExternMacro>, reverse_iterator<__wrap_iter<*mut *const ExternMacro>>>;
 
-pub type __in_out_result_9bb8 = __in_out_result<reverse_iterator<__wrap_iter<*mut string>>, *mut string>;
+pub type __in_out_result_9bb8 = __in_out_result<reverse_iterator___wrap_iter_string_ptr, *mut basic_string<i8>>;
 
 #[cfg(feature = "redline")]
 pub type __in_out_result_deae = __in_out_result<
@@ -758,14 +761,21 @@ pub type __in_out_result_84bb =
     __in_out_result<reverse_iterator<*mut WasmExport>, reverse_iterator<__wrap_iter<*mut WasmExport>>>;
 
 #[cfg(feature = "v8")]
-pub type __in_out_result_bb94 =
-    __in_out_result<*mut shared_ptr<StackFrame, *mut StackFrame>, *mut shared_ptr<StackFrame, *mut StackFrame>>;
+pub type __in_out_result_bb94 = __in_out_result<*mut shared_ptr<StackFrame>, *mut shared_ptr<StackFrame>>;
+
+pub type __in_out_result_string_ptr_ptr_string_ptr_ptr =
+    __in_out_result<*mut *mut basic_string<i8>, *mut *mut basic_string<i8>>;
 
 #[cfg(feature = "testing")]
-pub type __in_out_result_string_ptr_0f4e = __in_out_result<
-    *mut string,
-    insert_iterator<unordered_set_string, __hash_const_iterator___hash_node_string_void_ptr_ptr>,
->;
+pub type __in_out_result_string_ptr_0f4e = __in_out_result<*mut basic_string<i8>, insert_iterator_unordered_set_string>;
+
+#[cfg(feature = "testing")]
+pub type __in_out_result_string_ptr_19fd = __in_out_result<*mut basic_string<i8>, insert_iterator<vector_string>>;
+
+#[cfg(feature = "shell")]
+pub type __in_out_result_string_ptr_a778 = __in_out_result<*mut basic_string<i8>, ostream_iterator_string>;
+
+pub type __in_out_result_string_ptr_string_ptr = __in_out_result<*mut basic_string<i8>, *mut basic_string<i8>>;
 
 pub type __in_out_result_string_view_ptr_string_view_ptr =
     __in_out_result<*mut basic_string_view<i8, char_traits_i8>, *mut basic_string_view<i8, char_traits_i8>>;
@@ -836,27 +846,21 @@ pub type __in_out_result_PageIterator_d919 = __in_out_result<
 >;
 
 #[cfg(feature = "v8")]
-pub type __in_out_result_e258 = __in_out_result<
-    *mut internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-    *mut internal_Tagged_c3d49<Context, Tagged_HeapObject>,
->;
+pub type __in_out_result_e258 =
+    __in_out_result<*mut internal_Tagged_c3d49<Context>, *mut internal_Tagged_c3d49<Context>>;
 
 #[cfg(feature = "v8")]
-pub type __in_out_result_Tagged_Map_ptr_Tagged_Map_ptr = __in_out_result<
-    *mut internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    *mut internal_Tagged_c3d49<Map, Tagged_HeapObject>,
->;
+pub type __in_out_result_Tagged_Map_ptr_Tagged_Map_ptr =
+    __in_out_result<*mut internal_Tagged_c3d49<Map>, *mut internal_Tagged_c3d49<Map>>;
 
 #[cfg(feature = "v8")]
-pub type __in_out_result_c403 = __in_out_result<
-    *mut internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
-    *mut internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
->;
+pub type __in_out_result_c403 =
+    __in_out_result<*mut internal_Tagged_c3d49<NativeContext>, *mut internal_Tagged_c3d49<NativeContext>>;
 
 #[cfg(feature = "v8")]
 pub type __in_out_result_1fa1 = __in_out_result<
-    *mut internal_Tagged_c3d49<crate::src::objects::string::String_, Tagged_HeapObject>,
-    *mut internal_Tagged_c3d49<crate::src::objects::string::String_, Tagged_HeapObject>,
+    *mut internal_Tagged_c3d49<crate::src::objects::string::String_>,
+    *mut internal_Tagged_c3d49<crate::src::objects::string::String_>,
 >;
 
 #[cfg(feature = "v8")]
@@ -875,15 +879,13 @@ pub type __in_out_result_62bd = __in_out_result<
 >;
 
 #[cfg(feature = "v8")]
-pub type __in_out_result_2e9b = __in_out_result<
-    *mut *mut SnapshotTable_SnapshotData<bool, NoKeyData>,
-    *mut *mut SnapshotTable_SnapshotData<bool, NoKeyData>,
->;
+pub type __in_out_result_2e9b =
+    __in_out_result<*mut *mut SnapshotTable_SnapshotData<bool>, *mut *mut SnapshotTable_SnapshotData<bool>>;
 
 #[cfg(feature = "v8")]
 pub type __in_out_result_94b5 = __in_out_result<
-    *mut *mut SnapshotTable_SnapshotData<*const ValueNode, NoKeyData>,
-    *mut *mut SnapshotTable_SnapshotData<*const ValueNode, NoKeyData>,
+    *mut *mut SnapshotTable_SnapshotData<*const ValueNode>,
+    *mut *mut SnapshotTable_SnapshotData<*const ValueNode>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -893,15 +895,13 @@ pub type __in_out_result_60e2 = __in_out_result<
 >;
 
 #[cfg(feature = "unittests")]
-pub type __in_out_result_d6c7 = __in_out_result<
-    *mut *mut SnapshotTable_SnapshotData<i32, NoKeyData>,
-    *mut *mut SnapshotTable_SnapshotData<i32, NoKeyData>,
->;
+pub type __in_out_result_d6c7 =
+    __in_out_result<*mut *mut SnapshotTable_SnapshotData<i32>, *mut *mut SnapshotTable_SnapshotData<i32>>;
 
 #[cfg(feature = "v8")]
 pub type __in_out_result_c155 = __in_out_result<
-    *mut *mut SnapshotTable_SnapshotData<MapMaskAndOr, NoKeyData>,
-    *mut *mut SnapshotTable_SnapshotData<MapMaskAndOr, NoKeyData>,
+    *mut *mut SnapshotTable_SnapshotData<MapMaskAndOr>,
+    *mut *mut SnapshotTable_SnapshotData<MapMaskAndOr>,
 >;
 
 #[cfg(feature = "v8")]
@@ -935,15 +935,13 @@ pub type __in_out_result_0ea0 = __in_out_result<
 >;
 
 #[cfg(feature = "v8")]
-pub type __in_out_result_a235 = __in_out_result<
-    *mut *mut SnapshotTable_SnapshotData<Type, NoKeyData>,
-    *mut *mut SnapshotTable_SnapshotData<Type, NoKeyData>,
->;
+pub type __in_out_result_a235 =
+    __in_out_result<*mut *mut SnapshotTable_SnapshotData<Type>, *mut *mut SnapshotTable_SnapshotData<Type>>;
 
 #[cfg(feature = "v8")]
 pub type __in_out_result_8d5c = __in_out_result<
-    *mut *mut SnapshotTable_SnapshotData<*mut ValueNode, NoKeyData>,
-    *mut *mut SnapshotTable_SnapshotData<*mut ValueNode, NoKeyData>,
+    *mut *mut SnapshotTable_SnapshotData<*mut ValueNode>,
+    *mut *mut SnapshotTable_SnapshotData<*mut ValueNode>,
 >;
 
 #[cfg(feature = "v8")]
@@ -959,16 +957,12 @@ pub type __in_out_result_f5a7 = __in_out_result<
 >;
 
 #[cfg(feature = "v8")]
-pub type __Cr___in_out_result_Snapshot_ptr_Snapshot_ptr_b38d9 = __in_out_result<
-    *mut SnapshotTable_Snapshot<ValueType, NoKeyData>,
-    *mut SnapshotTable_Snapshot<ValueType, NoKeyData>,
->;
+pub type __Cr___in_out_result_Snapshot_ptr_Snapshot_ptr_b38d9 =
+    __in_out_result<*mut SnapshotTable_Snapshot<ValueType>, *mut SnapshotTable_Snapshot<ValueType>>;
 
 #[cfg(feature = "v8")]
-pub type __in_out_result_535d = __in_out_result<
-    *mut *mut SnapshotTable_SnapshotData<ValueType, NoKeyData>,
-    *mut *mut SnapshotTable_SnapshotData<ValueType, NoKeyData>,
->;
+pub type __in_out_result_535d =
+    __in_out_result<*mut *mut SnapshotTable_SnapshotData<ValueType>, *mut *mut SnapshotTable_SnapshotData<ValueType>>;
 
 #[cfg(feature = "unittests")]
 pub type __in_out_result_a59f = __in_out_result<
@@ -1115,6 +1109,46 @@ pub type __in_out_result_V_Word32_ptr_V_Word32_ptr =
 #[cfg(feature = "v8")]
 pub type __in_out_result_V_Word64_ptr_V_Word64_ptr =
     __in_out_result<*mut V<WordWithBits<64>>, *mut V<WordWithBits<64>>>;
+
+#[cfg(feature = "unittests")]
+pub type __in_out_result_4e23 =
+    __in_out_result<*mut *mut KnaMap_TreeNodeBase<i32, i32>, *mut *mut KnaMap_TreeNodeBase<i32, i32>>;
+
+#[cfg(feature = "v8")]
+pub type __in_out_result_LeafNode_ptr_ptr_cc15 = __in_out_result<
+    *mut *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>,
+    *mut *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>,
+>;
+
+#[cfg(feature = "v8")]
+pub type __in_out_result_d874 = __in_out_result<
+    *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>,
+    *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>,
+>;
+
+#[cfg(feature = "v8")]
+pub type __in_out_result_LeafNode_ptr_ptr_65d8 = __in_out_result<
+    *mut *mut KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>,
+    *mut *mut KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>,
+>;
+
+#[cfg(feature = "v8")]
+pub type __in_out_result_5930 = __in_out_result<
+    *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>,
+    *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>,
+>;
+
+#[cfg(feature = "v8")]
+pub type __in_out_result_5443 = __in_out_result<
+    *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>,
+    *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>,
+>;
+
+#[cfg(feature = "v8")]
+pub type __in_out_result_a253 = __in_out_result<
+    *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>,
+    *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>,
+>;
 
 #[cfg(feature = "v8")]
 pub type __in_out_result_8d39 = __in_out_result<

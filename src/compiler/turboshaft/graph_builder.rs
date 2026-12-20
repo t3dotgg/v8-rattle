@@ -108,9 +108,9 @@ use crate::src::compiler::turboshaft::operations::{
     ConstantOp, ConvertJSPrimitiveToUntaggedOp, ConvertJSPrimitiveToUntaggedOrDeoptOp_JSPrimitiveKind, FastApiCallOp,
     JSStackCheckOp_Kind, LoadOp, LoadOp_Kind, OpEffects, OpMaskT_ConstantOp_cba1, Operation, OperationT,
     PendingLoopPhiOp, ShiftOp_Kind, SwitchOp_Case, TSCallDescriptor, TransitionAndStoreArrayElementOp_Kind,
-    TryChangeOp, VariableData, Word32PairBinopOp_Kind, atomic_rmw_op_bin_op, big_int_binop_op_kind,
-    change_or_deopt_op_kind, convert_js_primitive_to_untagged_op_input_assumptions,
-    convert_js_primitive_to_untagged_op_untagged_kind, convert_js_primitive_to_untagged_or_deopt_op_js_primitive_kind,
+    TryChangeOp, Word32PairBinopOp_Kind, atomic_rmw_op_bin_op, big_int_binop_op_kind, change_or_deopt_op_kind,
+    convert_js_primitive_to_untagged_op_input_assumptions, convert_js_primitive_to_untagged_op_untagged_kind,
+    convert_js_primitive_to_untagged_or_deopt_op_js_primitive_kind,
     convert_js_primitive_to_untagged_or_deopt_op_untagged_kind, convert_op_kind,
     convert_untagged_to_js_primitive_op_input_interpretation, convert_untagged_to_js_primitive_op_js_primitive_kind,
     convert_word_to_smi_or_deopt_op_input_interpretation, double_array_min_max_op_kind, js_stack_check_op_kind,
@@ -129,7 +129,7 @@ use crate::src::compiler::turboshaft::representations::{
 };
 use crate::src::compiler::turboshaft::sidetable::GrowingOpIndexSidetable;
 use crate::src::compiler::turboshaft::simplified_optimization_reducer::SimplifiedOptimizationReducer_52fc;
-use crate::src::compiler::turboshaft::snapshot_table::{SnapshotTableKey, turboshaft_SnapshotTableEntry_13633};
+use crate::src::compiler::turboshaft::snapshot_table::Variable;
 use crate::src::compiler::turboshaft::uniform_reducer_adapter::UniformReducerAdapter;
 use crate::src::compiler::turboshaft::utils::{op_eq_Enum_Enum_Enum, turboshaft_any_of_2aecf};
 use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer_ed69;
@@ -2474,7 +2474,7 @@ impl GraphBuilder_Process_Lambda {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        value: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
+        value: Variable,
         int64_rep: CFunctionInfo_Int64Representation,
         return_type: CTypeInfo_Type,
         result: V<Object>,

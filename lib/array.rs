@@ -20,11 +20,12 @@ use crate::lib::__utility::integer_sequence::{
 };
 use crate::lib::__utility::pair::pair;
 use crate::lib::stdexcept::__Cr___throw_out_of_range_i8_ptr_e8486;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 #[cfg(feature = "unittests")]
-use crate::src::wasm::function_body_decoder_impl::WasmFullDecoder_c1a8;
-#[cfg(feature = "unittests")]
 use crate::test_::unittests::heap::cppgc_js::unified_heap_snapshot_unittest::{EphemeronKey, EphemeronValue};
+#[cfg(feature = "unittests")]
+use crate::test_::unittests::wasm::function_body_decoder_unittest::PublishTrackingInterface;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::TableOfRecentCompares_CompareEntry;
 #[cfg(feature = "v8")]
@@ -52,7 +53,17 @@ use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
 #[cfg(feature = "v8")]
 use crate::src::compiler::backend::instruction_scheduler::ArchInstResource;
 #[cfg(feature = "v8")]
+use crate::src::compiler::csa_load_elimination::CsaLoadElimination_FieldInfo;
+#[cfg(feature = "v8")]
+use crate::src::compiler::escape_analysis::Variable;
+#[cfg(feature = "v8")]
+use crate::src::compiler::node::Node;
+#[cfg(feature = "v8")]
+use crate::src::compiler::persistent_map::PersistentMap_FocusedTree;
+#[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::index::{V, WordWithBits};
+#[cfg(feature = "v8")]
+use crate::src::compiler::wasm_load_elimination::WasmLoadElimination_FieldOrElementValue;
 #[cfg(feature = "v8")]
 use crate::src::copies::lib::__utility::integer_sequence::integer_sequence_usize_0_1_2_3_4_5;
 #[cfg(feature = "v8")]
@@ -66,8 +77,10 @@ use crate::src::objects::map::Map;
 #[cfg(feature = "v8")]
 use crate::src::objects::name::Name;
 #[cfg(feature = "v8")]
+use crate::src::wasm::decoder::Decoder_FullValidationTag;
+#[cfg(feature = "v8")]
 use crate::src::wasm::function_body_decoder_impl::{
-    WasmFullDecoder_FullValidationTag_EmptyInterface, WasmFullDecoder_NoValidationTag_6328,
+    EmptyInterface, WasmFullDecoder, WasmFullDecoder_NoValidationTag_6328,
     WasmFullDecoder_NoValidationTag_LiftoffCompiler, WasmFullDecoder_NoValidationTag_cbac, WasmFullDecoder_a2bc,
 };
 #[cfg(feature = "v8")]
@@ -80,6 +93,18 @@ use crate::src::wasm::wasm_opcodes::WasmOpcode;
 pub struct __Cr_array_b7f31<_Tp, const _Size: usize> {
     pub __elems_: [_Tp; _Size],
 }
+
+#[cfg(feature = "v8")]
+pub type __Cr_array_const_FocusedTree_ptr_32_30b83 =
+    __Cr_array_b7f31<*const PersistentMap_FocusedTree<*mut Node, CsaLoadElimination_FieldInfo>, 32>;
+
+#[cfg(feature = "v8")]
+pub type __Cr_array_const_FocusedTree_ptr_32_f6107 =
+    __Cr_array_b7f31<*const PersistentMap_FocusedTree<*mut Node, WasmLoadElimination_FieldOrElementValue>, 32>;
+
+#[cfg(feature = "v8")]
+pub type __Cr_array_const_FocusedTree_ptr_32_60ed0 =
+    __Cr_array_b7f31<*const PersistentMap_FocusedTree<Variable, *mut Node>, 32>;
 
 #[cfg(feature = "unittests")]
 pub type array_100a = __Cr_array_b7f31<EphemeronPair<EphemeronKey, EphemeronValue>, 3>;
@@ -101,12 +126,16 @@ pub type __Cr_array_fn_256_2fc14 =
     __Cr_array_b7f31<Option<unsafe fn(*mut WasmFullDecoder_a2bc, WasmOpcode) -> i32>, 256>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_array_fn_256_f82b5 =
-    __Cr_array_b7f31<Option<unsafe fn(*mut WasmFullDecoder_FullValidationTag_EmptyInterface, WasmOpcode) -> i32>, 256>;
+pub type __Cr_array_fn_256_f82b5 = __Cr_array_b7f31<
+    Option<unsafe fn(*mut WasmFullDecoder<Decoder_FullValidationTag, EmptyInterface>, WasmOpcode) -> i32>,
+    256,
+>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_array_fn_256_99ded =
-    __Cr_array_b7f31<Option<unsafe fn(*mut WasmFullDecoder_c1a8, WasmOpcode) -> i32>, 256>;
+pub type __Cr_array_fn_256_99ded = __Cr_array_b7f31<
+    Option<unsafe fn(*mut WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>, WasmOpcode) -> i32>,
+    256,
+>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_array_fn_256_ff8f9 =
@@ -139,6 +168,8 @@ pub type array_pair_MutablePage_ptr_usize_128 = __Cr_array_b7f31<pair<*mut Mutab
 
 #[cfg(feature = "v8")]
 pub type array_pair_ArchInstResource_i8_6 = __Cr_array_b7f31<pair<ArchInstResource, i8>, 6>;
+
+pub type array_string_2 = __Cr_array_b7f31<basic_string<i8>, 2>;
 
 impl<_Tp: Copy, const _Size: usize> rt::Destroy for __Cr_array_b7f31<_Tp, _Size>
 where
@@ -228,6 +259,12 @@ impl<_Tp: Copy, const _Size: usize> __Cr_array_b7f31<_Tp, _Size> {
     #[inline]
     pub unsafe fn data_const(this: *const Self) -> *const _Tp { &raw const (*this).__elems_ as *const _Tp }
 }
+
+pub type array_string_3 = __Cr_array_b7f31<basic_string<i8>, 3>;
+
+pub type array_string_4 = __Cr_array_b7f31<basic_string<i8>, 4>;
+
+pub type array_string_7 = __Cr_array_b7f31<basic_string<i8>, 7>;
 
 pub type array_string_view_12 = __Cr_array_b7f31<basic_string_view<i8, char_traits_i8>, 12>;
 
@@ -367,7 +404,7 @@ impl<const _Size: usize> __Cr_array_b7f31<i32, _Size> {
 #[cfg(feature = "unittests")]
 #[repr(C, align(4))]
 #[derive(Clone, Copy)]
-pub struct __Cr_array_389e5<_Tp, const N: usize> {
+pub struct __Cr_array_389e5<_Tp, const N: usize = 20> {
     pub __elems_: [__empty; N],
     pub _of: std::marker::PhantomData<_Tp>,
 }
@@ -375,7 +412,7 @@ pub struct __Cr_array_389e5<_Tp, const N: usize> {
 #[cfg(feature = "v8")]
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __Cr_array_8103f<_Tp, const N: usize> {
+pub struct __Cr_array_8103f<_Tp, const N: usize = 1> {
     pub __elems_: [__empty; N],
     pub _of: std::marker::PhantomData<_Tp>,
 }
@@ -414,7 +451,7 @@ impl<_Tp: Copy, const N: usize> __Cr_array_8103f<_Tp, N> {
 }
 
 #[cfg(feature = "v8")]
-impl<_Tp: Copy> __Cr_array_8103f<_Tp, 1> {
+impl<_Tp: Copy> __Cr_array_8103f<_Tp> {
     #[inline]
     pub unsafe fn begin_const(self) -> __wrap_iter<*const _Tp> { __wrap_iter::<*const _Tp>::new_T(self.data_const()) }
 

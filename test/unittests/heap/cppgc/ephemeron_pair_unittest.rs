@@ -22,7 +22,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::copies::lib::__memory::unique_ptr::make_unique_Marker_0;
 use crate::src::heap::cppgc_internal::heap::Heap;
@@ -264,7 +264,7 @@ impl EphemeronPairTest_ValueMarkedWhenKeyIsMarked_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -277,7 +277,7 @@ impl EphemeronPairTest_ValueMarkedWhenKeyIsMarked_Test {
                             _of: std::marker::PhantomData,
                         },
                         86,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -299,11 +299,11 @@ pub static EphemeronPairTest_ValueMarkedWhenKeyIsMarked_Test_test_info_: rt::Lat
 
 pub unsafe fn start_EphemeronPairTest_ValueMarkedWhenKeyIsMarked_Test_test_info_() {
     *EphemeronPairTest_ValueMarkedWhenKeyIsMarked_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4613);
-        string::ctor_0(t_1.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ValueMarkedWhenKeyIsMarked".as_ptr(),
@@ -313,7 +313,7 @@ pub unsafe fn start_EphemeronPairTest_ValueMarkedWhenKeyIsMarked_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -430,7 +430,7 @@ impl EphemeronPairTest_ValueNotMarkedWhenKeyIsNotMarked_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -443,7 +443,7 @@ impl EphemeronPairTest_ValueNotMarkedWhenKeyIsNotMarked_Test {
                             _of: std::marker::PhantomData,
                         },
                         96,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -469,7 +469,7 @@ impl EphemeronPairTest_ValueNotMarkedWhenKeyIsNotMarked_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -482,7 +482,7 @@ impl EphemeronPairTest_ValueNotMarkedWhenKeyIsNotMarked_Test {
                             _of: std::marker::PhantomData,
                         },
                         97,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -505,11 +505,11 @@ pub static EphemeronPairTest_ValueNotMarkedWhenKeyIsNotMarked_Test_test_info_: r
 
 pub unsafe fn start_EphemeronPairTest_ValueNotMarkedWhenKeyIsNotMarked_Test_test_info_() {
     *EphemeronPairTest_ValueNotMarkedWhenKeyIsNotMarked_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aeda);
-        string::ctor_0(t_1.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ValueNotMarkedWhenKeyIsNotMarked".as_ptr(),
@@ -519,7 +519,7 @@ pub unsafe fn start_EphemeronPairTest_ValueNotMarkedWhenKeyIsNotMarked_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -635,7 +635,7 @@ impl EphemeronPairTest_ValueNotMarkedBeforeKey_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -648,7 +648,7 @@ impl EphemeronPairTest_ValueNotMarkedBeforeKey_Test {
                             _of: std::marker::PhantomData,
                         },
                         107,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -676,7 +676,7 @@ impl EphemeronPairTest_ValueNotMarkedBeforeKey_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -689,7 +689,7 @@ impl EphemeronPairTest_ValueNotMarkedBeforeKey_Test {
                             _of: std::marker::PhantomData,
                         },
                         110,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -711,11 +711,11 @@ pub static EphemeronPairTest_ValueNotMarkedBeforeKey_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_EphemeronPairTest_ValueNotMarkedBeforeKey_Test_test_info_() {
     *EphemeronPairTest_ValueNotMarkedBeforeKey_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_675c);
-        string::ctor_0(t_1.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ValueNotMarkedBeforeKey".as_ptr(),
@@ -725,7 +725,7 @@ pub unsafe fn start_EphemeronPairTest_ValueNotMarkedBeforeKey_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -841,7 +841,7 @@ impl EphemeronPairTest_TraceEphemeronDispatch_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -854,7 +854,7 @@ impl EphemeronPairTest_TraceEphemeronDispatch_Test {
                             _of: std::marker::PhantomData,
                         },
                         121,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -876,11 +876,11 @@ pub static EphemeronPairTest_TraceEphemeronDispatch_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_EphemeronPairTest_TraceEphemeronDispatch_Test_test_info_() {
     *EphemeronPairTest_TraceEphemeronDispatch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aaf0);
-        string::ctor_0(t_1.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TraceEphemeronDispatch".as_ptr(),
@@ -890,7 +890,7 @@ pub unsafe fn start_EphemeronPairTest_TraceEphemeronDispatch_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -999,11 +999,11 @@ pub static EphemeronPairTest_EmptyValue_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_EphemeronPairTest_EmptyValue_Test_test_info_() {
     *EphemeronPairTest_EmptyValue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7b19);
-        string::ctor_0(t_1.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptyValue".as_ptr(),
@@ -1013,7 +1013,7 @@ pub unsafe fn start_EphemeronPairTest_EmptyValue_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1126,7 +1126,7 @@ impl EphemeronPairTest_EmptyKey_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1139,7 +1139,7 @@ impl EphemeronPairTest_EmptyKey_Test {
                             _of: std::marker::PhantomData,
                         },
                         140,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1161,11 +1161,11 @@ pub static EphemeronPairTest_EmptyKey_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_EphemeronPairTest_EmptyKey_Test_test_info_() {
     *EphemeronPairTest_EmptyKey_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f4ba);
-        string::ctor_0(t_1.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptyKey".as_ptr(),
@@ -1175,7 +1175,7 @@ pub unsafe fn start_EphemeronPairTest_EmptyKey_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1351,11 +1351,11 @@ pub static EphemeronPairGCTest_EphemeronPairKeyAndValueAreCleared_Test_test_info
 
 pub unsafe fn start_EphemeronPairGCTest_EphemeronPairKeyAndValueAreCleared_Test_test_info_() {
     *EphemeronPairGCTest_EphemeronPairKeyAndValueAreCleared_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ad17_bad17);
-        string::ctor_0(t_1.p(), c"EphemeronPairGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EphemeronPairGCTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EphemeronPairKeyAndValueAreCleared".as_ptr(),
@@ -1365,7 +1365,7 @@ pub unsafe fn start_EphemeronPairGCTest_EphemeronPairKeyAndValueAreCleared_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1674,7 +1674,7 @@ impl EphemeronPairTest_EphemeronPairWithMixinKey_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -1687,7 +1687,7 @@ impl EphemeronPairTest_EphemeronPairWithMixinKey_Test {
                             _of: std::marker::PhantomData,
                         },
                         208,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1713,7 +1713,7 @@ impl EphemeronPairTest_EphemeronPairWithMixinKey_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
+                    rt::temp!(t_14, basic_string<i8>);
                     rt::temp!(t_13, AssertHelper);
                     Message::ctor(t_11.p());
                     let a_12 = t_11.live() as *const Message;
@@ -1726,7 +1726,7 @@ impl EphemeronPairTest_EphemeronPairWithMixinKey_Test {
                             _of: std::marker::PhantomData,
                         },
                         209,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1753,7 +1753,7 @@ impl EphemeronPairTest_EphemeronPairWithMixinKey_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -1766,7 +1766,7 @@ impl EphemeronPairTest_EphemeronPairWithMixinKey_Test {
                             _of: std::marker::PhantomData,
                         },
                         211,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1788,11 +1788,11 @@ pub static EphemeronPairTest_EphemeronPairWithMixinKey_Test_test_info_: rt::Late
 
 pub unsafe fn start_EphemeronPairTest_EphemeronPairWithMixinKey_Test_test_info_() {
     *EphemeronPairTest_EphemeronPairWithMixinKey_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d820);
-        string::ctor_0(t_1.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EphemeronPairWithMixinKey".as_ptr(),
@@ -1802,7 +1802,7 @@ pub unsafe fn start_EphemeronPairTest_EphemeronPairWithMixinKey_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1941,7 +1941,7 @@ impl EphemeronPairTest_EphemeronPairWithEmptyMixinValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -1954,7 +1954,7 @@ impl EphemeronPairTest_EphemeronPairWithEmptyMixinValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         221,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1986,11 +1986,11 @@ pub static EphemeronPairTest_EphemeronPairWithEmptyMixinValue_Test_test_info_: r
 
 pub unsafe fn start_EphemeronPairTest_EphemeronPairWithEmptyMixinValue_Test_test_info_() {
     *EphemeronPairTest_EphemeronPairWithEmptyMixinValue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dd94);
-        string::ctor_0(t_1.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EphemeronPairWithEmptyMixinValue".as_ptr(),
@@ -2000,7 +2000,7 @@ pub unsafe fn start_EphemeronPairTest_EphemeronPairWithEmptyMixinValue_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2149,7 +2149,7 @@ impl EphemeronPairTest_EphemeronPairWithKeyInConstruction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2162,7 +2162,7 @@ impl EphemeronPairTest_EphemeronPairWithKeyInConstruction_Test {
                             _of: std::marker::PhantomData,
                         },
                         269,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2185,11 +2185,11 @@ pub static EphemeronPairTest_EphemeronPairWithKeyInConstruction_Test_test_info_:
 
 pub unsafe fn start_EphemeronPairTest_EphemeronPairWithKeyInConstruction_Test_test_info_() {
     *EphemeronPairTest_EphemeronPairWithKeyInConstruction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1967);
-        string::ctor_0(t_1.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"EphemeronPairTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EphemeronPairWithKeyInConstruction".as_ptr(),
@@ -2199,7 +2199,7 @@ pub unsafe fn start_EphemeronPairTest_EphemeronPairWithKeyInConstruction_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/ephemeron-pair-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2260,7 +2260,7 @@ impl EphemeronPairTest_EphemeronPairWithKeyInConstruction_Test_TestBody_Lambda {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2273,7 +2273,7 @@ impl EphemeronPairTest_EphemeronPairWithKeyInConstruction_Test_TestBody_Lambda {
                             _of: std::marker::PhantomData,
                         },
                         260,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,

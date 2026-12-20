@@ -37,7 +37,7 @@ use crate::lib::iomanip::{op_shl_i8_char_traits_i8, setw};
 use crate::lib::ios::{dec, hex};
 use crate::lib::set::set_i32;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_map::{
     __Cr_op_eq_T_T_7a4cb, __Cr_op_eq_T_T_95895, __hash_map_const_iterator, __hash_map_iterator, unordered_map_9650,
     unordered_map_Isolate_ptr_PerIsolateDebugData, unordered_map_i32_vector_i32,
@@ -80,7 +80,7 @@ use crate::src::objects::casting::{
 };
 use crate::src::objects::code::Code;
 use crate::src::objects::debug_objects::{BreakPoint, BreakPointInfo};
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, WeakArrayList, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, WeakArrayList, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::IsFixedArray;
 use crate::src::objects::managed::CppGCManaged_Ptr;
@@ -267,7 +267,7 @@ impl DebugSideTable_Entry {
             __Cr_vector_Value_ee7f6::end_const(&raw const (*this).changed_values_).__i_,
         ) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c" ".as_ptr()), {
                         ValueTypeBase::name(t_1.p(), &raw const (*value).type_.base);
@@ -634,8 +634,8 @@ impl DebugInfoImpl {
         }
         // Insert new code into the cache. Insert before existing elements for LRU.
         {
-            rt::temp!(t_3, UniqueArray<i32, *mut i32>);
-            rt::temp!(t_4, UniqueArray<i32, *mut i32>);
+            rt::temp!(t_3, UniqueArray<i32>);
+            rt::temp!(t_4, UniqueArray<i32>);
             rt::temp!(t_1, DebugInfoImpl_CachedDebuggingCode);
             vector_CachedDebuggingCode::insert___wrap_iter_const_CachedDebuggingCode_ptr(
                 &raw mut (*this).cached_debugging_code_,
@@ -780,8 +780,8 @@ impl DebugInfoImpl {
         }
         vector_i32::ctor_6bf9(
             ret,
-            set_i32::__Cr_begin_23251::<__Cr___tree_node_51565<i32, i32>>(breakpoints),
-            set_i32::__Cr_end_f4c17::<__Cr___tree_node_51565<i32, i32>>(breakpoints),
+            set_i32::__Cr_begin_23251::<__Cr___tree_node_51565<i32>>(breakpoints),
+            set_i32::__Cr_end_f4c17::<__Cr___tree_node_51565<i32>>(breakpoints),
         );
     }
 
@@ -1845,7 +1845,7 @@ pub unsafe fn FindNextBreakablePosition(native_module: *mut NativeModule, func_i
     0
 }
 
-pub unsafe fn SetBreakOnEntryFlag(script: internal_Tagged_c3d49<Script, Tagged_HeapObject>, enabled: bool) {
+pub unsafe fn SetBreakOnEntryFlag(script: internal_Tagged_c3d49<Script>, enabled: bool) {
     if Script::break_on_entry(script.op_arrow()) == enabled {
         return;
     }
@@ -1976,10 +1976,7 @@ pub unsafe fn GetBreakpointPos(break_point_info_or_undef: Tagged_Object) -> i32 
     )
 }
 
-pub unsafe fn FindBreakpointInfoInsertPos(
-    breakpoint_infos: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-    position: i32,
-) -> i32 {
+pub unsafe fn FindBreakpointInfoInsertPos(breakpoint_infos: internal_Tagged_c3d49<FixedArray>, position: i32) -> i32 {
     // Find insert location via binary search, taking care of undefined values on
     // the right. {position} is either {kOnEntryBreakpointPosition} (which is -1),
     // or positive.
@@ -1989,8 +1986,8 @@ pub unsafe fn FindBreakpointInfoInsertPos(
     )) as i32; // exclusive
     while right.wrapping_sub(left) > 1 {
         let mid = left.wrapping_add(right.wrapping_sub(left) / 2);
-        let mid_obj = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            breakpoint_infos.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let mid_obj = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            breakpoint_infos.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             mid as u32,
         );
         if GetBreakpointPos(mid_obj) <= position {
@@ -1999,14 +1996,14 @@ pub unsafe fn FindBreakpointInfoInsertPos(
             right = mid;
         }
     }
-    let left_pos = GetBreakpointPos(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-        breakpoint_infos.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+    let left_pos = GetBreakpointPos(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+        breakpoint_infos.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
         left as u32,
     ));
     if left_pos < position { left.wrapping_add(1) } else { left }
 }
 
-pub unsafe fn HasBreakpointAtPosition(script: internal_Tagged_c3d49<Script, Tagged_HeapObject>, position: i32) -> bool {
+pub unsafe fn HasBreakpointAtPosition(script: internal_Tagged_c3d49<Script>, position: i32) -> bool {
     if !Script::has_wasm_breakpoint_infos(script.op_arrow()) {
         return false;
     }
@@ -2015,15 +2012,15 @@ pub unsafe fn HasBreakpointAtPosition(script: internal_Tagged_c3d49<Script, Tagg
     pos < *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
         breakpoint_infos.op_arrow() as *const FixedArrayBase,
     )) as i32
-        && GetBreakpointPos(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            breakpoint_infos.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        && GetBreakpointPos(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            breakpoint_infos.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             pos as u32,
         )) == position
 }
 
 pub unsafe fn AnyOtherScriptHasBreakpointAtPosition(
     isolate: *mut Isolate,
-    script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
+    script: internal_Tagged_c3d49<Script>,
     native_module: *mut NativeModule,
     position: i32,
 ) -> bool {
@@ -2085,9 +2082,9 @@ impl WasmScript {
             ));
         // Does a BreakPointInfo object already exist for this position?
         if pos == breakpoint_infos_len
-            || GetBreakpointPos(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            || GetBreakpointPos(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 breakpoint_infos.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 pos,
             )) != position
         {
@@ -2095,9 +2092,9 @@ impl WasmScript {
         }
         let info = DirectHandle::<BreakPointInfo>::internal_new_T_Isolate_ptr_439a9(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<BreakPointInfo>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     breakpoint_infos.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     pos,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -2110,14 +2107,14 @@ impl WasmScript {
         {
             // Update array by moving breakpoints up one position.
             for i in pos..breakpoint_infos_len.wrapping_sub(1) {
-                let entry = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                let entry = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     breakpoint_infos.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     i.wrapping_add(1),
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     breakpoint_infos.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     i,
                     entry,
                     kDefaultMode,
@@ -2127,9 +2124,9 @@ impl WasmScript {
                 }
             }
             // Make sure last array element is empty as a result.
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 breakpoint_infos.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 breakpoint_infos_len.wrapping_sub(1),
                 Tagged_Object::new_TaggedImpl_1_usize(
                     ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base,
@@ -2186,9 +2183,9 @@ impl WasmScript {
         while i < e {
             'next: {
                 let obj = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         breakpoint_infos.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     isolate,
@@ -2219,10 +2216,10 @@ impl WasmScript {
     }
 
     /// Remove all set breakpoints.
-    pub unsafe fn ClearAllBreakpoints(script: internal_Tagged_c3d49<Script, Tagged_HeapObject>) {
+    pub unsafe fn ClearAllBreakpoints(script: internal_Tagged_c3d49<Script>) {
         Script::set_wasm_breakpoint_infos(
             script.op_arrow(),
-            internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_ad19d::<FixedArray>(
                 ReadOnlyRoots::new_Isolate_ptr(Isolate::Current()).empty_fixed_array(),
             ),
             UPDATE_WRITE_BARRIER,
@@ -2267,17 +2264,17 @@ impl WasmScript {
         // If a BreakPointInfo object already exists for this position, add the new
         // breakpoint object and return.
         if insert_pos < breakpoint_infos_len as i32
-            && GetBreakpointPos(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            && GetBreakpointPos(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 breakpoint_infos.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 insert_pos as u32,
             )) == position
         {
             let old_info = DirectHandle::<BreakPointInfo>::internal_new_T_Isolate_ptr_439a9(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<BreakPointInfo>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         breakpoint_infos.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         insert_pos as u32,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -2288,9 +2285,9 @@ impl WasmScript {
             return;
         }
         // Enlarge break positions array if necessary.
-        let need_realloc = !IsUndefined(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        let need_realloc = !IsUndefined(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             breakpoint_infos.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *const TaggedArrayBase_FixedArray_Object,
+                as *const TaggedArrayBase<FixedArray, Object>,
             breakpoint_infos_len.wrapping_sub(1),
         ));
         let mut new_breakpoint_infos = breakpoint_infos;
@@ -2310,13 +2307,13 @@ impl WasmScript {
             );
             // Copy over the entries [0, insert_pos).
             for i in 0..insert_pos {
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     new_breakpoint_infos.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     i as u32,
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         breakpoint_infos.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i as u32,
                     ),
                     kDefaultMode,
@@ -2327,17 +2324,17 @@ impl WasmScript {
         let mut i = (breakpoint_infos_len as i32).wrapping_sub(1);
         while i >= insert_pos {
             'next: {
-                let entry = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                let entry = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     breakpoint_infos.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     i as u32,
                 );
                 if IsUndefined(entry) {
                     break 'next;
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     new_breakpoint_infos.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     i.wrapping_add(1) as u32,
                     entry,
                     kDefaultMode,
@@ -2349,9 +2346,9 @@ impl WasmScript {
         let breakpoint_info = Factory::NewBreakPointInfo(Isolate::factory(isolate), position);
         BreakPointInfo::SetBreakPoint(isolate, breakpoint_info, break_point);
         // Now insert new position at insert_pos.
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             new_breakpoint_infos.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase_FixedArray_Object,
+                as *mut TaggedArrayBase<FixedArray, Object>,
             insert_pos as u32,
             Tagged_Object::new_TaggedImpl_1_usize(breakpoint_info.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -2512,9 +2509,9 @@ impl WasmScript {
             return MaybeDirectHandle::<FixedArray>::new();
         }
         let maybe_breakpoint_info = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 breakpoint_infos.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 insert_pos as u32,
             ),
             isolate,
@@ -2563,9 +2560,9 @@ impl WasmScript {
                     AllocationHint::new(),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 break_points_hit.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 0,
                 break_points.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -2591,9 +2588,9 @@ impl WasmScript {
         for i in 0..array_len {
             let break_point = DirectHandle::<BreakPoint>::internal_new_T_Isolate_ptr_439a9(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<BreakPoint>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -2601,9 +2598,9 @@ impl WasmScript {
                 isolate,
             );
             if CheckBreakPoint(isolate, break_point, frame_id) {
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     break_points_hit.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     break_points_hit_count,
                     Tagged_Object::new_TaggedImpl_1_usize(break_point.internal_op_deref_const_6bcd5().base.base),
                     kDefaultMode,

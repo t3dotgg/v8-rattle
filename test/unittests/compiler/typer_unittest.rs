@@ -44,7 +44,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::__vector::vector::{__Cr_vector_Node_ptr_6063a, vector_f64};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
@@ -78,7 +78,9 @@ use crate::test_::unittests::copies::lib::__functional::operations::{
     greater_equal_f64, less_equal_f64, minus_f64, multiplies_f64,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TyperTest;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin, WithZoneMixin};
+use crate::test_::unittests::test_utils::{
+    TestWithIsolate, TestWithNativeContextAndZone, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -155,21 +157,25 @@ impl TyperTest {
         OperationTyper::ctor(
             &raw mut (*this).operation_typer_,
             GraphTest::broker(this as *mut GraphTest),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         Types::ctor(
             &raw mut (*this).types_,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            TestWithNativeContext::random_number_generator(this as *const TestWithNativeContext),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::random_number_generator(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         JSOperatorBuilder::ctor(
             &raw mut (*this).javascript_,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         SimplifiedOperatorBuilder::ctor(
             &raw mut (*this).simplified_,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         (*this).integers = vector_f64::new();
         (*this).int32s = vector_f64::new();
@@ -178,7 +184,9 @@ impl TyperTest {
             CommonOperatorBuilder::Parameter(GraphTest::common(this as *mut GraphTest), 2, std::ptr::null::<i8>()),
             TFGraph::start(GraphTest::graph(this as *mut GraphTest)),
         );
-        (*this).rng_ = TestWithNativeContext::random_number_generator(this as *const TestWithNativeContext);
+        (*this).rng_ = WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::random_number_generator(
+            this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         vector_f64::__Cr_push_back_T_780bf(&raw mut (*this).integers, 0.0);
         vector_f64::__Cr_push_back_T_780bf(&raw mut (*this).integers, 0.0);
         vector_f64::__Cr_push_back_T_780bf(&raw mut (*this).integers, -1.0);
@@ -255,8 +263,11 @@ impl TyperTest {
     pub unsafe fn UndefinedConstant(this: *mut Self) -> *mut Node {
         let value =
             Handle::<HeapObject>::new_T_172::<Undefined>(FactoryBase::<Factory>::internal_undefined_value_cd139(
-                Isolate::factory(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext,
+                Isolate::factory(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
                 )) as *mut FactoryBase<Factory>,
             ));
         TFGraph::NewNode(
@@ -334,11 +345,7 @@ impl TyperTest {
         if i > j {
             __Cr_swap_T_T_41_4e003::<f64>(&raw mut i, &raw mut j);
         }
-        Type::Range_f64(
-            i,
-            j,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-        )
+        Type::Range_f64(i, j, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone))
     }
 
     #[inline]
@@ -408,9 +415,7 @@ impl TyperTest {
                             let result_value: f64 = rt::known(opfun)(x1 as f64, x2 as f64);
                             let result_type = Type::Constant(
                                 result_value,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             );
                             {
                                 let mut gtest_are_ = AssertionResultExpectation {
@@ -424,7 +429,7 @@ impl TyperTest {
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
                                         rt::temp!(t_1, Message);
-                                        rt::temp!(t_4, string);
+                                        rt::temp!(t_4, basic_string<i8>);
                                         rt::temp!(t_3, AssertHelper);
                                         Message::ctor(t_1.p());
                                         let a_2 = t_1.live() as *const Message;
@@ -437,7 +442,7 @@ impl TyperTest {
                                                 _of: std::marker::PhantomData,
                                             },
                                             187,
-                                            string::to_string_view({
+                                            <basic_string<i8>>::to_string_view({
                                                 GetBoolAssertionFailureMessage(
                                                     t_4.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -483,9 +488,7 @@ impl TyperTest {
                             let result_value = opfun.call(x1 as f64, x2 as f64);
                             let result_type = Type::Constant(
                                 result_value,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             );
                             {
                                 let mut gtest_are_ = AssertionResultExpectation {
@@ -499,7 +502,7 @@ impl TyperTest {
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
                                         rt::temp!(t_1, Message);
-                                        rt::temp!(t_4, string);
+                                        rt::temp!(t_4, basic_string<i8>);
                                         rt::temp!(t_3, AssertHelper);
                                         Message::ctor(t_1.p());
                                         let a_2 = t_1.live() as *const Message;
@@ -512,7 +515,7 @@ impl TyperTest {
                                                 _of: std::marker::PhantomData,
                                             },
                                             187,
-                                            string::to_string_view({
+                                            <basic_string<i8>>::to_string_view({
                                                 GetBoolAssertionFailureMessage(
                                                     t_4.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -558,9 +561,7 @@ impl TyperTest {
                             let result_value = opfun.call(x1 as f64, x2 as f64);
                             let result_type = Type::Constant(
                                 result_value,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             );
                             {
                                 let mut gtest_are_ = AssertionResultExpectation {
@@ -574,7 +575,7 @@ impl TyperTest {
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
                                         rt::temp!(t_1, Message);
-                                        rt::temp!(t_4, string);
+                                        rt::temp!(t_4, basic_string<i8>);
                                         rt::temp!(t_3, AssertHelper);
                                         Message::ctor(t_1.p());
                                         let a_2 = t_1.live() as *const Message;
@@ -587,7 +588,7 @@ impl TyperTest {
                                                 _of: std::marker::PhantomData,
                                             },
                                             187,
-                                            string::to_string_view({
+                                            <basic_string<i8>>::to_string_view({
                                                 GetBoolAssertionFailureMessage(
                                                     t_4.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -633,9 +634,7 @@ impl TyperTest {
                             let result_value = opfun.call(x1 as f64, x2 as f64);
                             let result_type = Type::Constant(
                                 result_value,
-                                WithZoneMixin::<TestWithNativeContext>::zone(
-                                    this as *mut WithZoneMixin<TestWithNativeContext>,
-                                ),
+                                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                             );
                             {
                                 let mut gtest_are_ = AssertionResultExpectation {
@@ -649,7 +648,7 @@ impl TyperTest {
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
                                         rt::temp!(t_1, Message);
-                                        rt::temp!(t_4, string);
+                                        rt::temp!(t_4, basic_string<i8>);
                                         rt::temp!(t_3, AssertHelper);
                                         Message::ctor(t_1.p());
                                         let a_2 = t_1.live() as *const Message;
@@ -662,7 +661,7 @@ impl TyperTest {
                                                 _of: std::marker::PhantomData,
                                             },
                                             187,
-                                            string::to_string_view({
+                                            <basic_string<i8>>::to_string_view({
                                                 GetBoolAssertionFailureMessage(
                                                     t_4.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -703,7 +702,7 @@ impl TyperTest {
                 let result_value: f64 = rt::known(opfun)(x1, x2);
                 let result_type = Type::Constant(
                     result_value,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
@@ -714,7 +713,7 @@ impl TyperTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -727,7 +726,7 @@ impl TyperTest {
                                     _of: std::marker::PhantomData,
                                 },
                                 207,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -747,20 +746,12 @@ impl TyperTest {
         // Test extreme cases.
         let x1: f64 = 1e-308;
         let x2: f64 = -1e-308;
-        let r1 = Type::Constant(
-            x1,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-        );
-        let r2 = Type::Constant(
-            x2,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-        );
+        let r1 = Type::Constant(x1, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        let r2 = Type::Constant(x2, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
         let expected_type = Self::TypeBinaryOp(this, op, r1, r2);
         let result_value: f64 = rt::known(opfun)(x1, x2);
-        let result_type = Type::Constant(
-            result_value,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-        );
+        let result_type =
+            Type::Constant(result_value, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Type::Is(&raw const result_type, expected_type)),
@@ -770,7 +761,7 @@ impl TyperTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -783,7 +774,7 @@ impl TyperTest {
                             _of: std::marker::PhantomData,
                         },
                         218,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -813,7 +804,7 @@ impl TyperTest {
                 let result_value = opfun.call(x1, x2);
                 let result_type = Type::Constant(
                     result_value,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
@@ -824,7 +815,7 @@ impl TyperTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -837,7 +828,7 @@ impl TyperTest {
                                     _of: std::marker::PhantomData,
                                 },
                                 207,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -857,20 +848,12 @@ impl TyperTest {
         // Test extreme cases.
         let x1: f64 = 1e-308;
         let x2: f64 = -1e-308;
-        let r1 = Type::Constant(
-            x1,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-        );
-        let r2 = Type::Constant(
-            x2,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-        );
+        let r1 = Type::Constant(x1, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        let r2 = Type::Constant(x2, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
         let expected_type = Self::TypeBinaryOp(this, op, r1, r2);
         let result_value = opfun.call(x1, x2);
-        let result_type = Type::Constant(
-            result_value,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-        );
+        let result_type =
+            Type::Constant(result_value, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Type::Is(&raw const result_type, expected_type)),
@@ -880,7 +863,7 @@ impl TyperTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -893,7 +876,7 @@ impl TyperTest {
                             _of: std::marker::PhantomData,
                         },
                         218,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -923,7 +906,7 @@ impl TyperTest {
                 let result_value = opfun.call(x1, x2);
                 let result_type = Type::Constant(
                     result_value,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
@@ -934,7 +917,7 @@ impl TyperTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -947,7 +930,7 @@ impl TyperTest {
                                     _of: std::marker::PhantomData,
                                 },
                                 207,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -967,20 +950,12 @@ impl TyperTest {
         // Test extreme cases.
         let x1: f64 = 1e-308;
         let x2: f64 = -1e-308;
-        let r1 = Type::Constant(
-            x1,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-        );
-        let r2 = Type::Constant(
-            x2,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-        );
+        let r1 = Type::Constant(x1, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        let r2 = Type::Constant(x2, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
         let expected_type = Self::TypeBinaryOp(this, op, r1, r2);
         let result_value = opfun.call(x1, x2);
-        let result_type = Type::Constant(
-            result_value,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-        );
+        let result_type =
+            Type::Constant(result_value, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Type::Is(&raw const result_type, expected_type)),
@@ -990,7 +965,7 @@ impl TyperTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1003,7 +978,7 @@ impl TyperTest {
                             _of: std::marker::PhantomData,
                         },
                         218,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1033,7 +1008,7 @@ impl TyperTest {
                 let result_value = opfun.call(x1, x2);
                 let result_type = Type::Constant(
                     result_value,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
@@ -1044,7 +1019,7 @@ impl TyperTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -1057,7 +1032,7 @@ impl TyperTest {
                                     _of: std::marker::PhantomData,
                                 },
                                 207,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1077,20 +1052,12 @@ impl TyperTest {
         // Test extreme cases.
         let x1: f64 = 1e-308;
         let x2: f64 = -1e-308;
-        let r1 = Type::Constant(
-            x1,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-        );
-        let r2 = Type::Constant(
-            x2,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-        );
+        let r1 = Type::Constant(x1, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        let r2 = Type::Constant(x2, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
         let expected_type = Self::TypeBinaryOp(this, op, r1, r2);
         let result_value = opfun.call(x1, x2);
-        let result_type = Type::Constant(
-            result_value,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-        );
+        let result_type =
+            Type::Constant(result_value, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Type::Is(&raw const result_type, expected_type)),
@@ -1100,7 +1067,7 @@ impl TyperTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1113,7 +1080,7 @@ impl TyperTest {
                             _of: std::marker::PhantomData,
                         },
                         218,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1152,7 +1119,7 @@ impl TyperTest {
                         JSHeapBroker::false_value(GraphTest::broker(this as *mut GraphTest))
                     })
                     .base,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
@@ -1163,7 +1130,7 @@ impl TyperTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -1176,7 +1143,7 @@ impl TyperTest {
                                     _of: std::marker::PhantomData,
                                 },
                                 235,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1213,7 +1180,7 @@ impl TyperTest {
                         JSHeapBroker::false_value(GraphTest::broker(this as *mut GraphTest))
                     })
                     .base,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
@@ -1224,7 +1191,7 @@ impl TyperTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -1237,7 +1204,7 @@ impl TyperTest {
                                     _of: std::marker::PhantomData,
                                 },
                                 235,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1278,7 +1245,7 @@ impl TyperTest {
                         JSHeapBroker::false_value(GraphTest::broker(this as *mut GraphTest))
                     })
                     .base,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
@@ -1289,7 +1256,7 @@ impl TyperTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -1302,7 +1269,7 @@ impl TyperTest {
                                     _of: std::marker::PhantomData,
                                 },
                                 235,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1339,7 +1306,7 @@ impl TyperTest {
                         JSHeapBroker::false_value(GraphTest::broker(this as *mut GraphTest))
                     })
                     .base,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
@@ -1350,7 +1317,7 @@ impl TyperTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -1363,7 +1330,7 @@ impl TyperTest {
                                     _of: std::marker::PhantomData,
                                 },
                                 235,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1400,7 +1367,7 @@ impl TyperTest {
                         JSHeapBroker::false_value(GraphTest::broker(this as *mut GraphTest))
                     })
                     .base,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
@@ -1411,7 +1378,7 @@ impl TyperTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -1424,7 +1391,7 @@ impl TyperTest {
                                     _of: std::marker::PhantomData,
                                 },
                                 235,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1455,7 +1422,7 @@ impl TyperTest {
                 let result_value = rt::known(opfun)(x1, x2) as f64;
                 let result_type = Type::Constant(
                     result_value,
-                    WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                    TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
                 );
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
@@ -1466,7 +1433,7 @@ impl TyperTest {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -1479,7 +1446,7 @@ impl TyperTest {
                                     _of: std::marker::PhantomData,
                                 },
                                 251,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1507,7 +1474,7 @@ impl TyperTest {
         let type1 = Type::Intersect(
             Types::Fuzz(&raw mut (*this).types_, 4),
             upper1,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let type_ = __Cr_function_8eaa9::<*mut Type, Type>::__Cr_call_T_const_bc355(typer, type1);
         let subtype1 = Self::RandomSubtype(this, type1);
@@ -1521,7 +1488,7 @@ impl TyperTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1534,7 +1501,7 @@ impl TyperTest {
                             _of: std::marker::PhantomData,
                         },
                         267,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1561,12 +1528,12 @@ impl TyperTest {
         let type1 = Type::Intersect(
             Types::Fuzz(&raw mut (*this).types_, 4),
             upper1,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let type2 = Type::Intersect(
             Types::Fuzz(&raw mut (*this).types_, 4),
             upper2,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let type_ = __Cr_function_fn_e82cf::__Cr_call_T_T_const_9d2b7(typer, type1, type2);
         let subtype1 = Self::RandomSubtype(this, type1);
@@ -1581,7 +1548,7 @@ impl TyperTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1594,7 +1561,7 @@ impl TyperTest {
                             _of: std::marker::PhantomData,
                         },
                         282,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1701,8 +1668,10 @@ pub unsafe fn FeedbackSourceWithOneBinarySlot(R: *mut TyperTest) -> FeedbackSour
     FeedbackSource::ctor_Handle_FeedbackVector(
         v_1,
         FeedbackVector::NewWithOneBinarySlotForTesting(
-            WithZoneMixin::<TestWithNativeContext>::zone(R as *mut WithZoneMixin<TestWithNativeContext>),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(R as *const TestWithNativeContext),
+            TestWithNativeContextAndZone::zone(R as *mut TestWithNativeContextAndZone),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                R as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         ),
         FeedbackSlot::new_i32(0),
     );
@@ -1777,11 +1746,11 @@ pub static TyperTest_TypeJSAdd_Test_test_info_: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_TyperTest_TypeJSAdd_Test_test_info_() {
     *TyperTest_TypeJSAdd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9ae7);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeJSAdd".as_ptr(),
@@ -1791,7 +1760,7 @@ pub unsafe fn start_TyperTest_TypeJSAdd_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1885,11 +1854,11 @@ pub static TyperTest_TypeJSSubtract_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_TyperTest_TypeJSSubtract_Test_test_info_() {
     *TyperTest_TypeJSSubtract_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_cc01_ccc01);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeJSSubtract".as_ptr(),
@@ -1899,7 +1868,7 @@ pub unsafe fn start_TyperTest_TypeJSSubtract_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1993,11 +1962,11 @@ pub static TyperTest_TypeJSMultiply_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_TyperTest_TypeJSMultiply_Test_test_info_() {
     *TyperTest_TypeJSMultiply_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a53b);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeJSMultiply".as_ptr(),
@@ -2007,7 +1976,7 @@ pub unsafe fn start_TyperTest_TypeJSMultiply_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2100,11 +2069,11 @@ pub static TyperTest_TypeJSDivide_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_TyperTest_TypeJSDivide_Test_test_info_() {
     *TyperTest_TypeJSDivide_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2236);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeJSDivide".as_ptr(),
@@ -2114,7 +2083,7 @@ pub unsafe fn start_TyperTest_TypeJSDivide_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2207,11 +2176,11 @@ pub static TyperTest_TypeJSModulus_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_TyperTest_TypeJSModulus_Test_test_info_() {
     *TyperTest_TypeJSModulus_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9086);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeJSModulus".as_ptr(),
@@ -2221,7 +2190,7 @@ pub unsafe fn start_TyperTest_TypeJSModulus_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2315,11 +2284,11 @@ pub static TyperTest_TypeJSBitwiseOr_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_TyperTest_TypeJSBitwiseOr_Test_test_info_() {
     *TyperTest_TypeJSBitwiseOr_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aedd);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeJSBitwiseOr".as_ptr(),
@@ -2329,7 +2298,7 @@ pub unsafe fn start_TyperTest_TypeJSBitwiseOr_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2423,11 +2392,11 @@ pub static TyperTest_TypeJSBitwiseAnd_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_TyperTest_TypeJSBitwiseAnd_Test_test_info_() {
     *TyperTest_TypeJSBitwiseAnd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5ba4);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeJSBitwiseAnd".as_ptr(),
@@ -2437,7 +2406,7 @@ pub unsafe fn start_TyperTest_TypeJSBitwiseAnd_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2531,11 +2500,11 @@ pub static TyperTest_TypeJSBitwiseXor_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_TyperTest_TypeJSBitwiseXor_Test_test_info_() {
     *TyperTest_TypeJSBitwiseXor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_79f5);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeJSBitwiseXor".as_ptr(),
@@ -2545,7 +2514,7 @@ pub unsafe fn start_TyperTest_TypeJSBitwiseXor_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2639,11 +2608,11 @@ pub static TyperTest_TypeJSShiftLeft_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_TyperTest_TypeJSShiftLeft_Test_test_info_() {
     *TyperTest_TypeJSShiftLeft_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b741);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeJSShiftLeft".as_ptr(),
@@ -2653,7 +2622,7 @@ pub unsafe fn start_TyperTest_TypeJSShiftLeft_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2747,11 +2716,11 @@ pub static TyperTest_TypeJSShiftRight_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_TyperTest_TypeJSShiftRight_Test_test_info_() {
     *TyperTest_TypeJSShiftRight_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ee4f);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeJSShiftRight".as_ptr(),
@@ -2761,7 +2730,7 @@ pub unsafe fn start_TyperTest_TypeJSShiftRight_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2852,11 +2821,11 @@ pub static TyperTest_TypeJSLessThan_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_TyperTest_TypeJSLessThan_Test_test_info_() {
     *TyperTest_TypeJSLessThan_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8f55);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeJSLessThan".as_ptr(),
@@ -2866,7 +2835,7 @@ pub unsafe fn start_TyperTest_TypeJSLessThan_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2958,11 +2927,11 @@ pub static TyperTest_TypeNumberLessThan_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_TyperTest_TypeNumberLessThan_Test_test_info_() {
     *TyperTest_TypeNumberLessThan_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a4fc);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeNumberLessThan".as_ptr(),
@@ -2972,7 +2941,7 @@ pub unsafe fn start_TyperTest_TypeNumberLessThan_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3067,11 +3036,11 @@ pub static TyperTest_TypeSpeculativeNumberLessThan_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_TyperTest_TypeSpeculativeNumberLessThan_Test_test_info_() {
     *TyperTest_TypeSpeculativeNumberLessThan_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ab71);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeSpeculativeNumberLessThan".as_ptr(),
@@ -3081,7 +3050,7 @@ pub unsafe fn start_TyperTest_TypeSpeculativeNumberLessThan_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3172,11 +3141,11 @@ pub static TyperTest_TypeJSLessThanOrEqual_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_TyperTest_TypeJSLessThanOrEqual_Test_test_info_() {
     *TyperTest_TypeJSLessThanOrEqual_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_28ee_528ee);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeJSLessThanOrEqual".as_ptr(),
@@ -3186,7 +3155,7 @@ pub unsafe fn start_TyperTest_TypeJSLessThanOrEqual_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3280,11 +3249,11 @@ pub static TyperTest_TypeNumberLessThanOrEqual_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_TyperTest_TypeNumberLessThanOrEqual_Test_test_info_() {
     *TyperTest_TypeNumberLessThanOrEqual_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_a941);
-            string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TypeNumberLessThanOrEqual".as_ptr(),
@@ -3294,7 +3263,7 @@ pub unsafe fn start_TyperTest_TypeNumberLessThanOrEqual_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3389,11 +3358,11 @@ pub static TyperTest_TypeSpeculativeNumberLessThanOrEqual_Test_test_info_: rt::L
 
 pub unsafe fn start_TyperTest_TypeSpeculativeNumberLessThanOrEqual_Test_test_info_() {
     *TyperTest_TypeSpeculativeNumberLessThanOrEqual_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cbf8);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeSpeculativeNumberLessThanOrEqual".as_ptr(),
@@ -3403,7 +3372,7 @@ pub unsafe fn start_TyperTest_TypeSpeculativeNumberLessThanOrEqual_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3493,11 +3462,11 @@ pub static TyperTest_TypeJSGreaterThan_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_TyperTest_TypeJSGreaterThan_Test_test_info_() {
     *TyperTest_TypeJSGreaterThan_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7c7d);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeJSGreaterThan".as_ptr(),
@@ -3507,7 +3476,7 @@ pub unsafe fn start_TyperTest_TypeJSGreaterThan_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3600,11 +3569,11 @@ pub static TyperTest_TypeJSGreaterThanOrEqual_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_TyperTest_TypeJSGreaterThanOrEqual_Test_test_info_() {
     *TyperTest_TypeJSGreaterThanOrEqual_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_7520);
-            string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TypeJSGreaterThanOrEqual".as_ptr(),
@@ -3614,7 +3583,7 @@ pub unsafe fn start_TyperTest_TypeJSGreaterThanOrEqual_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3703,11 +3672,11 @@ pub static TyperTest_TypeJSEqual_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_TyperTest_TypeJSEqual_Test_test_info_() {
     *TyperTest_TypeJSEqual_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1985);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeJSEqual".as_ptr(),
@@ -3717,7 +3686,7 @@ pub unsafe fn start_TyperTest_TypeJSEqual_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3808,11 +3777,11 @@ pub static TyperTest_TypeNumberEqual_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_TyperTest_TypeNumberEqual_Test_test_info_() {
     *TyperTest_TypeNumberEqual_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1d37);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeNumberEqual".as_ptr(),
@@ -3822,7 +3791,7 @@ pub unsafe fn start_TyperTest_TypeNumberEqual_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3918,11 +3887,11 @@ pub static TyperTest_TypeSpeculativeNumberEqual_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_TyperTest_TypeSpeculativeNumberEqual_Test_test_info_() {
     *TyperTest_TypeSpeculativeNumberEqual_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_68d1);
-            string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TypeSpeculativeNumberEqual".as_ptr(),
@@ -3932,7 +3901,7 @@ pub unsafe fn start_TyperTest_TypeSpeculativeNumberEqual_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4024,11 +3993,11 @@ pub static TyperTest_TypeJSStrictEqual_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_TyperTest_TypeJSStrictEqual_Test_test_info_() {
     *TyperTest_TypeJSStrictEqual_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d18f);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TypeJSStrictEqual".as_ptr(),
@@ -4038,7 +4007,7 @@ pub unsafe fn start_TyperTest_TypeJSStrictEqual_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4130,11 +4099,11 @@ pub static TyperTest_Monotonicity_ToLength_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_TyperTest_Monotonicity_ToLength_Test_test_info_() {
     *TyperTest_Monotonicity_ToLength_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_df56_fdf56);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_ToLength".as_ptr(),
@@ -4144,7 +4113,7 @@ pub unsafe fn start_TyperTest_Monotonicity_ToLength_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4237,11 +4206,11 @@ pub static TyperTest_Monotonicity_ToName_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_TyperTest_Monotonicity_ToName_Test_test_info_() {
     *TyperTest_Monotonicity_ToName_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1edb);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_ToName".as_ptr(),
@@ -4251,7 +4220,7 @@ pub unsafe fn start_TyperTest_Monotonicity_ToName_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4343,11 +4312,11 @@ pub static TyperTest_Monotonicity_ToNumber_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_TyperTest_Monotonicity_ToNumber_Test_test_info_() {
     *TyperTest_Monotonicity_ToNumber_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dd47);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_ToNumber".as_ptr(),
@@ -4357,7 +4326,7 @@ pub unsafe fn start_TyperTest_Monotonicity_ToNumber_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4450,11 +4419,11 @@ pub static TyperTest_Monotonicity_ToObject_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_TyperTest_Monotonicity_ToObject_Test_test_info_() {
     *TyperTest_Monotonicity_ToObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_afcb);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_ToObject".as_ptr(),
@@ -4464,7 +4433,7 @@ pub unsafe fn start_TyperTest_Monotonicity_ToObject_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4557,11 +4526,11 @@ pub static TyperTest_Monotonicity_ToString_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_TyperTest_Monotonicity_ToString_Test_test_info_() {
     *TyperTest_Monotonicity_ToString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_eb89_1eb89);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_ToString".as_ptr(),
@@ -4571,7 +4540,7 @@ pub unsafe fn start_TyperTest_Monotonicity_ToString_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4665,11 +4634,11 @@ pub static TyperTest_Monotonicity_Equal_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_TyperTest_Monotonicity_Equal_Test_test_info_() {
     *TyperTest_Monotonicity_Equal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3aee);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Equal".as_ptr(),
@@ -4679,7 +4648,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Equal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4773,11 +4742,11 @@ pub static TyperTest_Monotonicity_StrictEqual_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_TyperTest_Monotonicity_StrictEqual_Test_test_info_() {
     *TyperTest_Monotonicity_StrictEqual_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_0f71);
-            string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Monotonicity_StrictEqual".as_ptr(),
@@ -4787,7 +4756,7 @@ pub unsafe fn start_TyperTest_Monotonicity_StrictEqual_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4879,11 +4848,11 @@ pub static TyperTest_Monotonicity_LessThan_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_TyperTest_Monotonicity_LessThan_Test_test_info_() {
     *TyperTest_Monotonicity_LessThan_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c86d);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_LessThan".as_ptr(),
@@ -4893,7 +4862,7 @@ pub unsafe fn start_TyperTest_Monotonicity_LessThan_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4988,11 +4957,11 @@ pub static TyperTest_Monotonicity_GreaterThan_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_TyperTest_Monotonicity_GreaterThan_Test_test_info_() {
     *TyperTest_Monotonicity_GreaterThan_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_596a);
-            string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Monotonicity_GreaterThan".as_ptr(),
@@ -5002,7 +4971,7 @@ pub unsafe fn start_TyperTest_Monotonicity_GreaterThan_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -5094,11 +5063,11 @@ pub static TyperTest_Monotonicity_LessThanOrEqual_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_TyperTest_Monotonicity_LessThanOrEqual_Test_test_info_() {
     *TyperTest_Monotonicity_LessThanOrEqual_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_200a_0200a);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_LessThanOrEqual".as_ptr(),
@@ -5108,7 +5077,7 @@ pub unsafe fn start_TyperTest_Monotonicity_LessThanOrEqual_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5201,11 +5170,11 @@ pub static TyperTest_Monotonicity_GreaterThanOrEqual_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_TyperTest_Monotonicity_GreaterThanOrEqual_Test_test_info_() {
     *TyperTest_Monotonicity_GreaterThanOrEqual_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d18d_9d18d);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_GreaterThanOrEqual".as_ptr(),
@@ -5215,7 +5184,7 @@ pub unsafe fn start_TyperTest_Monotonicity_GreaterThanOrEqual_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5309,11 +5278,11 @@ pub static TyperTest_Monotonicity_Add_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_TyperTest_Monotonicity_Add_Test_test_info_() {
     *TyperTest_Monotonicity_Add_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3c23);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Add".as_ptr(),
@@ -5323,7 +5292,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Add_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5420,11 +5389,11 @@ pub static TyperTest_Monotonicity_BitwiseAnd_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_TyperTest_Monotonicity_BitwiseAnd_Test_test_info_() {
     *TyperTest_Monotonicity_BitwiseAnd_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_65f4);
-            string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Monotonicity_BitwiseAnd".as_ptr(),
@@ -5434,7 +5403,7 @@ pub unsafe fn start_TyperTest_Monotonicity_BitwiseAnd_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -5529,11 +5498,11 @@ pub static TyperTest_Monotonicity_BitwiseOr_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_TyperTest_Monotonicity_BitwiseOr_Test_test_info_() {
     *TyperTest_Monotonicity_BitwiseOr_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b9d6);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_BitwiseOr".as_ptr(),
@@ -5543,7 +5512,7 @@ pub unsafe fn start_TyperTest_Monotonicity_BitwiseOr_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5641,11 +5610,11 @@ pub static TyperTest_Monotonicity_BitwiseXor_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_TyperTest_Monotonicity_BitwiseXor_Test_test_info_() {
     *TyperTest_Monotonicity_BitwiseXor_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_9ae5_69ae5);
-            string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Monotonicity_BitwiseXor".as_ptr(),
@@ -5655,7 +5624,7 @@ pub unsafe fn start_TyperTest_Monotonicity_BitwiseXor_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -5750,11 +5719,11 @@ pub static TyperTest_Monotonicity_Divide_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_TyperTest_Monotonicity_Divide_Test_test_info_() {
     *TyperTest_Monotonicity_Divide_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_837e_7837e);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Divide".as_ptr(),
@@ -5764,7 +5733,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Divide_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5860,11 +5829,11 @@ pub static TyperTest_Monotonicity_Modulus_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_TyperTest_Monotonicity_Modulus_Test_test_info_() {
     *TyperTest_Monotonicity_Modulus_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_152a);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Modulus".as_ptr(),
@@ -5874,7 +5843,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Modulus_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5971,11 +5940,11 @@ pub static TyperTest_Monotonicity_Multiply_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_TyperTest_Monotonicity_Multiply_Test_test_info_() {
     *TyperTest_Monotonicity_Multiply_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a588);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Multiply".as_ptr(),
@@ -5985,7 +5954,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Multiply_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6082,11 +6051,11 @@ pub static TyperTest_Monotonicity_ShiftLeft_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_TyperTest_Monotonicity_ShiftLeft_Test_test_info_() {
     *TyperTest_Monotonicity_ShiftLeft_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dd87);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_ShiftLeft".as_ptr(),
@@ -6096,7 +6065,7 @@ pub unsafe fn start_TyperTest_Monotonicity_ShiftLeft_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6194,11 +6163,11 @@ pub static TyperTest_Monotonicity_ShiftRight_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_TyperTest_Monotonicity_ShiftRight_Test_test_info_() {
     *TyperTest_Monotonicity_ShiftRight_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_46c9);
-            string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Monotonicity_ShiftRight".as_ptr(),
@@ -6208,7 +6177,7 @@ pub unsafe fn start_TyperTest_Monotonicity_ShiftRight_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -6303,11 +6272,11 @@ pub static TyperTest_Monotonicity_ShiftRightLogical_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_TyperTest_Monotonicity_ShiftRightLogical_Test_test_info_() {
     *TyperTest_Monotonicity_ShiftRightLogical_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_07a8);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_ShiftRightLogical".as_ptr(),
@@ -6317,7 +6286,7 @@ pub unsafe fn start_TyperTest_Monotonicity_ShiftRightLogical_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6412,11 +6381,11 @@ pub static TyperTest_Monotonicity_Subtract_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_TyperTest_Monotonicity_Subtract_Test_test_info_() {
     *TyperTest_Monotonicity_Subtract_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aa52);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Subtract".as_ptr(),
@@ -6426,7 +6395,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Subtract_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6521,11 +6490,11 @@ pub static TyperTest_Monotonicity_InstanceOf_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_TyperTest_Monotonicity_InstanceOf_Test_test_info_() {
     *TyperTest_Monotonicity_InstanceOf_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_81f3);
-            string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Monotonicity_InstanceOf".as_ptr(),
@@ -6535,7 +6504,7 @@ pub unsafe fn start_TyperTest_Monotonicity_InstanceOf_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -6628,11 +6597,11 @@ pub static TyperTest_Monotonicity_OrdinaryHasInstance_Test_test_info_: rt::Late<
 
 pub unsafe fn start_TyperTest_Monotonicity_OrdinaryHasInstance_Test_test_info_() {
     *TyperTest_Monotonicity_OrdinaryHasInstance_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_564c);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_OrdinaryHasInstance".as_ptr(),
@@ -6642,7 +6611,7 @@ pub unsafe fn start_TyperTest_Monotonicity_OrdinaryHasInstance_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6736,11 +6705,11 @@ pub static TyperTest_Monotonicity_ObjectIsDetectableCallable_Test_test_info_: rt
 
 pub unsafe fn start_TyperTest_Monotonicity_ObjectIsDetectableCallable_Test_test_info_() {
     *TyperTest_Monotonicity_ObjectIsDetectableCallable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a7ce);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_ObjectIsDetectableCallable".as_ptr(),
@@ -6750,7 +6719,7 @@ pub unsafe fn start_TyperTest_Monotonicity_ObjectIsDetectableCallable_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6842,11 +6811,11 @@ pub static TyperTest_Monotonicity_ObjectIsNaN_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_TyperTest_Monotonicity_ObjectIsNaN_Test_test_info_() {
     *TyperTest_Monotonicity_ObjectIsNaN_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_7537);
-            string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Monotonicity_ObjectIsNaN".as_ptr(),
@@ -6856,7 +6825,7 @@ pub unsafe fn start_TyperTest_Monotonicity_ObjectIsNaN_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -6948,11 +6917,11 @@ pub static TyperTest_Monotonicity_ObjectIsNonCallable_Test_test_info_: rt::Late<
 
 pub unsafe fn start_TyperTest_Monotonicity_ObjectIsNonCallable_Test_test_info_() {
     *TyperTest_Monotonicity_ObjectIsNonCallable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_73ff_373ff);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_ObjectIsNonCallable".as_ptr(),
@@ -6962,7 +6931,7 @@ pub unsafe fn start_TyperTest_Monotonicity_ObjectIsNonCallable_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7053,11 +7022,11 @@ pub static TyperTest_Monotonicity_ObjectIsNumber_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_TyperTest_Monotonicity_ObjectIsNumber_Test_test_info_() {
     *TyperTest_Monotonicity_ObjectIsNumber_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5fd5);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_ObjectIsNumber".as_ptr(),
@@ -7067,7 +7036,7 @@ pub unsafe fn start_TyperTest_Monotonicity_ObjectIsNumber_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7158,11 +7127,11 @@ pub static TyperTest_Monotonicity_ObjectIsReceiver_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_TyperTest_Monotonicity_ObjectIsReceiver_Test_test_info_() {
     *TyperTest_Monotonicity_ObjectIsReceiver_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b034_bb034);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_ObjectIsReceiver".as_ptr(),
@@ -7172,7 +7141,7 @@ pub unsafe fn start_TyperTest_Monotonicity_ObjectIsReceiver_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7264,11 +7233,11 @@ pub static TyperTest_Monotonicity_ObjectIsSmi_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_TyperTest_Monotonicity_ObjectIsSmi_Test_test_info_() {
     *TyperTest_Monotonicity_ObjectIsSmi_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_3086);
-            string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Monotonicity_ObjectIsSmi".as_ptr(),
@@ -7278,7 +7247,7 @@ pub unsafe fn start_TyperTest_Monotonicity_ObjectIsSmi_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -7369,11 +7338,11 @@ pub static TyperTest_Monotonicity_ObjectIsString_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_TyperTest_Monotonicity_ObjectIsString_Test_test_info_() {
     *TyperTest_Monotonicity_ObjectIsString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a1b9);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_ObjectIsString".as_ptr(),
@@ -7383,7 +7352,7 @@ pub unsafe fn start_TyperTest_Monotonicity_ObjectIsString_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7474,11 +7443,11 @@ pub static TyperTest_Monotonicity_ObjectIsSymbol_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_TyperTest_Monotonicity_ObjectIsSymbol_Test_test_info_() {
     *TyperTest_Monotonicity_ObjectIsSymbol_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0d8d);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_ObjectIsSymbol".as_ptr(),
@@ -7488,7 +7457,7 @@ pub unsafe fn start_TyperTest_Monotonicity_ObjectIsSymbol_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7580,11 +7549,11 @@ pub static TyperTest_Monotonicity_ObjectIsUndetectable_Test_test_info_: rt::Late
 
 pub unsafe fn start_TyperTest_Monotonicity_ObjectIsUndetectable_Test_test_info_() {
     *TyperTest_Monotonicity_ObjectIsUndetectable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d444);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_ObjectIsUndetectable".as_ptr(),
@@ -7594,7 +7563,7 @@ pub unsafe fn start_TyperTest_Monotonicity_ObjectIsUndetectable_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7685,11 +7654,11 @@ pub static TyperTest_Monotonicity_TypeOf_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_TyperTest_Monotonicity_TypeOf_Test_test_info_() {
     *TyperTest_Monotonicity_TypeOf_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f64f);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_TypeOf".as_ptr(),
@@ -7699,7 +7668,7 @@ pub unsafe fn start_TyperTest_Monotonicity_TypeOf_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7791,11 +7760,11 @@ pub static TyperTest_Monotonicity_ToBoolean_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_TyperTest_Monotonicity_ToBoolean_Test_test_info_() {
     *TyperTest_Monotonicity_ToBoolean_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0307);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_ToBoolean".as_ptr(),
@@ -7805,7 +7774,7 @@ pub unsafe fn start_TyperTest_Monotonicity_ToBoolean_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7899,11 +7868,11 @@ pub static TyperTest_Monotonicity_NumberAdd_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_TyperTest_Monotonicity_NumberAdd_Test_test_info_() {
     *TyperTest_Monotonicity_NumberAdd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3bae);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_NumberAdd".as_ptr(),
@@ -7913,7 +7882,7 @@ pub unsafe fn start_TyperTest_Monotonicity_NumberAdd_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8008,11 +7977,11 @@ pub static TyperTest_Monotonicity_NumberAtan2_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_TyperTest_Monotonicity_NumberAtan2_Test_test_info_() {
     *TyperTest_Monotonicity_NumberAtan2_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_fc42);
-            string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Monotonicity_NumberAtan2".as_ptr(),
@@ -8022,7 +7991,7 @@ pub unsafe fn start_TyperTest_Monotonicity_NumberAtan2_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -8114,11 +8083,11 @@ pub static TyperTest_Monotonicity_NumberBitwiseAnd_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_TyperTest_Monotonicity_NumberBitwiseAnd_Test_test_info_() {
     *TyperTest_Monotonicity_NumberBitwiseAnd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_018b);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_NumberBitwiseAnd".as_ptr(),
@@ -8128,7 +8097,7 @@ pub unsafe fn start_TyperTest_Monotonicity_NumberBitwiseAnd_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8220,11 +8189,11 @@ pub static TyperTest_Monotonicity_NumberBitwiseOr_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_TyperTest_Monotonicity_NumberBitwiseOr_Test_test_info_() {
     *TyperTest_Monotonicity_NumberBitwiseOr_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d436);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_NumberBitwiseOr".as_ptr(),
@@ -8234,7 +8203,7 @@ pub unsafe fn start_TyperTest_Monotonicity_NumberBitwiseOr_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8326,11 +8295,11 @@ pub static TyperTest_Monotonicity_NumberBitwiseXor_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_TyperTest_Monotonicity_NumberBitwiseXor_Test_test_info_() {
     *TyperTest_Monotonicity_NumberBitwiseXor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f107);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_NumberBitwiseXor".as_ptr(),
@@ -8340,7 +8309,7 @@ pub unsafe fn start_TyperTest_Monotonicity_NumberBitwiseXor_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8433,11 +8402,11 @@ pub static TyperTest_Monotonicity_NumberDivide_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_TyperTest_Monotonicity_NumberDivide_Test_test_info_() {
     *TyperTest_Monotonicity_NumberDivide_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_3214);
-            string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Monotonicity_NumberDivide".as_ptr(),
@@ -8447,7 +8416,7 @@ pub unsafe fn start_TyperTest_Monotonicity_NumberDivide_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -8540,11 +8509,11 @@ pub static TyperTest_Monotonicity_NumberImul_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_TyperTest_Monotonicity_NumberImul_Test_test_info_() {
     *TyperTest_Monotonicity_NumberImul_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_195b);
-            string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Monotonicity_NumberImul".as_ptr(),
@@ -8554,7 +8523,7 @@ pub unsafe fn start_TyperTest_Monotonicity_NumberImul_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -8646,11 +8615,11 @@ pub static TyperTest_Monotonicity_NumberMax_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_TyperTest_Monotonicity_NumberMax_Test_test_info_() {
     *TyperTest_Monotonicity_NumberMax_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_07c8);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_NumberMax".as_ptr(),
@@ -8660,7 +8629,7 @@ pub unsafe fn start_TyperTest_Monotonicity_NumberMax_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8754,11 +8723,11 @@ pub static TyperTest_Monotonicity_NumberMin_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_TyperTest_Monotonicity_NumberMin_Test_test_info_() {
     *TyperTest_Monotonicity_NumberMin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_76f5);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_NumberMin".as_ptr(),
@@ -8768,7 +8737,7 @@ pub unsafe fn start_TyperTest_Monotonicity_NumberMin_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8863,11 +8832,11 @@ pub static TyperTest_Monotonicity_NumberModulus_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_TyperTest_Monotonicity_NumberModulus_Test_test_info_() {
     *TyperTest_Monotonicity_NumberModulus_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_6c2f);
-            string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Monotonicity_NumberModulus".as_ptr(),
@@ -8877,7 +8846,7 @@ pub unsafe fn start_TyperTest_Monotonicity_NumberModulus_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -8969,11 +8938,11 @@ pub static TyperTest_Monotonicity_NumberMultiply_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_TyperTest_Monotonicity_NumberMultiply_Test_test_info_() {
     *TyperTest_Monotonicity_NumberMultiply_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4268);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_NumberMultiply".as_ptr(),
@@ -8983,7 +8952,7 @@ pub unsafe fn start_TyperTest_Monotonicity_NumberMultiply_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9075,11 +9044,11 @@ pub static TyperTest_Monotonicity_NumberPow_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_TyperTest_Monotonicity_NumberPow_Test_test_info_() {
     *TyperTest_Monotonicity_NumberPow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5aa0);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_NumberPow".as_ptr(),
@@ -9089,7 +9058,7 @@ pub unsafe fn start_TyperTest_Monotonicity_NumberPow_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9183,11 +9152,11 @@ pub static TyperTest_Monotonicity_NumberShiftLeft_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_TyperTest_Monotonicity_NumberShiftLeft_Test_test_info_() {
     *TyperTest_Monotonicity_NumberShiftLeft_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ef4f);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_NumberShiftLeft".as_ptr(),
@@ -9197,7 +9166,7 @@ pub unsafe fn start_TyperTest_Monotonicity_NumberShiftLeft_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9290,11 +9259,11 @@ pub static TyperTest_Monotonicity_NumberShiftRightLogical_Test_test_info_: rt::L
 
 pub unsafe fn start_TyperTest_Monotonicity_NumberShiftRightLogical_Test_test_info_() {
     *TyperTest_Monotonicity_NumberShiftRightLogical_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4447);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_NumberShiftRightLogical".as_ptr(),
@@ -9304,7 +9273,7 @@ pub unsafe fn start_TyperTest_Monotonicity_NumberShiftRightLogical_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9396,11 +9365,11 @@ pub static TyperTest_Monotonicity_NumberShiftRight_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_TyperTest_Monotonicity_NumberShiftRight_Test_test_info_() {
     *TyperTest_Monotonicity_NumberShiftRight_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f071);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_NumberShiftRight".as_ptr(),
@@ -9410,7 +9379,7 @@ pub unsafe fn start_TyperTest_Monotonicity_NumberShiftRight_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9502,11 +9471,11 @@ pub static TyperTest_Monotonicity_NumberSubtract_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_TyperTest_Monotonicity_NumberSubtract_Test_test_info_() {
     *TyperTest_Monotonicity_NumberSubtract_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a669);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_NumberSubtract".as_ptr(),
@@ -9516,7 +9485,7 @@ pub unsafe fn start_TyperTest_Monotonicity_NumberSubtract_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9608,11 +9577,11 @@ pub static TyperTest_Monotonicity_NumberLessThan_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_TyperTest_Monotonicity_NumberLessThan_Test_test_info_() {
     *TyperTest_Monotonicity_NumberLessThan_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_32a4);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_NumberLessThan".as_ptr(),
@@ -9622,7 +9591,7 @@ pub unsafe fn start_TyperTest_Monotonicity_NumberLessThan_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9715,11 +9684,11 @@ pub static TyperTest_Monotonicity_NumberLessThanOrEqual_Test_test_info_: rt::Lat
 
 pub unsafe fn start_TyperTest_Monotonicity_NumberLessThanOrEqual_Test_test_info_() {
     *TyperTest_Monotonicity_NumberLessThanOrEqual_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4426);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_NumberLessThanOrEqual".as_ptr(),
@@ -9729,7 +9698,7 @@ pub unsafe fn start_TyperTest_Monotonicity_NumberLessThanOrEqual_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9822,11 +9791,11 @@ pub static TyperTest_Monotonicity_NumberEqual_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_TyperTest_Monotonicity_NumberEqual_Test_test_info_() {
     *TyperTest_Monotonicity_NumberEqual_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_a614);
-            string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Monotonicity_NumberEqual".as_ptr(),
@@ -9836,7 +9805,7 @@ pub unsafe fn start_TyperTest_Monotonicity_NumberEqual_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -9928,11 +9897,11 @@ pub static TyperTest_Monotonicity_ReferenceEqual_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_TyperTest_Monotonicity_ReferenceEqual_Test_test_info_() {
     *TyperTest_Monotonicity_ReferenceEqual_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dcde);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_ReferenceEqual".as_ptr(),
@@ -9942,7 +9911,7 @@ pub unsafe fn start_TyperTest_Monotonicity_ReferenceEqual_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10035,11 +10004,11 @@ pub static TyperTest_Monotonicity_StringEqual_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_TyperTest_Monotonicity_StringEqual_Test_test_info_() {
     *TyperTest_Monotonicity_StringEqual_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_c07f);
-            string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Monotonicity_StringEqual".as_ptr(),
@@ -10049,7 +10018,7 @@ pub unsafe fn start_TyperTest_Monotonicity_StringEqual_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -10141,11 +10110,11 @@ pub static TyperTest_Monotonicity_StringLessThan_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_TyperTest_Monotonicity_StringLessThan_Test_test_info_() {
     *TyperTest_Monotonicity_StringLessThan_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9707);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_StringLessThan".as_ptr(),
@@ -10155,7 +10124,7 @@ pub unsafe fn start_TyperTest_Monotonicity_StringLessThan_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10248,11 +10217,11 @@ pub static TyperTest_Monotonicity_StringLessThanOrEqual_Test_test_info_: rt::Lat
 
 pub unsafe fn start_TyperTest_Monotonicity_StringLessThanOrEqual_Test_test_info_() {
     *TyperTest_Monotonicity_StringLessThanOrEqual_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4c65);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_StringLessThanOrEqual".as_ptr(),
@@ -10262,7 +10231,7 @@ pub unsafe fn start_TyperTest_Monotonicity_StringLessThanOrEqual_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10358,11 +10327,11 @@ pub static TyperTest_Monotonicity_SpeculativeNumberEqual_Test_test_info_: rt::La
 
 pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberEqual_Test_test_info_() {
     *TyperTest_Monotonicity_SpeculativeNumberEqual_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_70fd);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_SpeculativeNumberEqual".as_ptr(),
@@ -10372,7 +10341,7 @@ pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberEqual_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10470,11 +10439,11 @@ pub static TyperTest_Monotonicity_SpeculativeNumberLessThan_Test_test_info_: rt:
 
 pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberLessThan_Test_test_info_() {
     *TyperTest_Monotonicity_SpeculativeNumberLessThan_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9e53);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_SpeculativeNumberLessThan".as_ptr(),
@@ -10484,7 +10453,7 @@ pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberLessThan_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10583,11 +10552,11 @@ pub static TyperTest_Monotonicity_SpeculativeNumberLessThanOrEqual_Test_test_inf
 
 pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberLessThanOrEqual_Test_test_info_() {
     *TyperTest_Monotonicity_SpeculativeNumberLessThanOrEqual_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_58a1);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_SpeculativeNumberLessThanOrEqual".as_ptr(),
@@ -10597,7 +10566,7 @@ pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberLessThanOrEqual_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10698,11 +10667,11 @@ pub static TyperTest_Monotonicity_SpeculativeAdditiveSafeIntegerAdd_Test_test_in
 
 pub unsafe fn start_TyperTest_Monotonicity_SpeculativeAdditiveSafeIntegerAdd_Test_test_info_() {
     *TyperTest_Monotonicity_SpeculativeAdditiveSafeIntegerAdd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_af0d);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_SpeculativeAdditiveSafeIntegerAdd".as_ptr(),
@@ -10712,7 +10681,7 @@ pub unsafe fn start_TyperTest_Monotonicity_SpeculativeAdditiveSafeIntegerAdd_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10813,11 +10782,11 @@ pub static TyperTest_Monotonicity_SpeculativeAdditiveSafeIntegerSubtract_Test_te
 
 pub unsafe fn start_TyperTest_Monotonicity_SpeculativeAdditiveSafeIntegerSubtract_Test_test_info_() {
     *TyperTest_Monotonicity_SpeculativeAdditiveSafeIntegerSubtract_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0da2);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_SpeculativeAdditiveSafeIntegerSubtract".as_ptr(),
@@ -10827,7 +10796,7 @@ pub unsafe fn start_TyperTest_Monotonicity_SpeculativeAdditiveSafeIntegerSubtrac
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10925,11 +10894,11 @@ pub static TyperTest_Monotonicity_SpeculativeNumberAdd_Test_test_info_: rt::Late
 
 pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberAdd_Test_test_info_() {
     *TyperTest_Monotonicity_SpeculativeNumberAdd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_210b);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_SpeculativeNumberAdd".as_ptr(),
@@ -10939,7 +10908,7 @@ pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberAdd_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11037,11 +11006,11 @@ pub static TyperTest_Monotonicity_SpeculativeNumberBitwiseAnd_Test_test_info_: r
 
 pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberBitwiseAnd_Test_test_info_() {
     *TyperTest_Monotonicity_SpeculativeNumberBitwiseAnd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_89d2);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_SpeculativeNumberBitwiseAnd".as_ptr(),
@@ -11051,7 +11020,7 @@ pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberBitwiseAnd_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11149,11 +11118,11 @@ pub static TyperTest_Monotonicity_SpeculativeNumberBitwiseOr_Test_test_info_: rt
 
 pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberBitwiseOr_Test_test_info_() {
     *TyperTest_Monotonicity_SpeculativeNumberBitwiseOr_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_42cf);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_SpeculativeNumberBitwiseOr".as_ptr(),
@@ -11163,7 +11132,7 @@ pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberBitwiseOr_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11261,11 +11230,11 @@ pub static TyperTest_Monotonicity_SpeculativeNumberBitwiseXor_Test_test_info_: r
 
 pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberBitwiseXor_Test_test_info_() {
     *TyperTest_Monotonicity_SpeculativeNumberBitwiseXor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e948);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_SpeculativeNumberBitwiseXor".as_ptr(),
@@ -11275,7 +11244,7 @@ pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberBitwiseXor_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11371,11 +11340,11 @@ pub static TyperTest_Monotonicity_SpeculativeNumberDivide_Test_test_info_: rt::L
 
 pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberDivide_Test_test_info_() {
     *TyperTest_Monotonicity_SpeculativeNumberDivide_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4823_e4823);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_SpeculativeNumberDivide".as_ptr(),
@@ -11385,7 +11354,7 @@ pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberDivide_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11482,11 +11451,11 @@ pub static TyperTest_Monotonicity_SpeculativeNumberModulus_Test_test_info_: rt::
 
 pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberModulus_Test_test_info_() {
     *TyperTest_Monotonicity_SpeculativeNumberModulus_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_bb27_8bb27);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_SpeculativeNumberModulus".as_ptr(),
@@ -11496,7 +11465,7 @@ pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberModulus_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11594,11 +11563,11 @@ pub static TyperTest_Monotonicity_SpeculativeNumberMultiply_Test_test_info_: rt:
 
 pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberMultiply_Test_test_info_() {
     *TyperTest_Monotonicity_SpeculativeNumberMultiply_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6433_06433);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_SpeculativeNumberMultiply".as_ptr(),
@@ -11608,7 +11577,7 @@ pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberMultiply_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11704,11 +11673,11 @@ pub static TyperTest_Monotonicity_SpeculativeNumberPow_Test_test_info_: rt::Late
 
 pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberPow_Test_test_info_() {
     *TyperTest_Monotonicity_SpeculativeNumberPow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5424_35424);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_SpeculativeNumberPow".as_ptr(),
@@ -11718,7 +11687,7 @@ pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberPow_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11816,11 +11785,11 @@ pub static TyperTest_Monotonicity_SpeculativeNumberShiftLeft_Test_test_info_: rt
 
 pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberShiftLeft_Test_test_info_() {
     *TyperTest_Monotonicity_SpeculativeNumberShiftLeft_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_42a2_b42a2);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_SpeculativeNumberShiftLeft".as_ptr(),
@@ -11830,7 +11799,7 @@ pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberShiftLeft_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11929,11 +11898,11 @@ pub static TyperTest_Monotonicity_SpeculativeNumberShiftRightLogical_Test_test_i
 
 pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberShiftRightLogical_Test_test_info_() {
     *TyperTest_Monotonicity_SpeculativeNumberShiftRightLogical_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_42fe);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_SpeculativeNumberShiftRightLogical".as_ptr(),
@@ -11943,7 +11912,7 @@ pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberShiftRightLogical_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12043,11 +12012,11 @@ pub static TyperTest_Monotonicity_SpeculativeNumberShiftRight_Test_test_info_: r
 
 pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberShiftRight_Test_test_info_() {
     *TyperTest_Monotonicity_SpeculativeNumberShiftRight_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0dae);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_SpeculativeNumberShiftRight".as_ptr(),
@@ -12057,7 +12026,7 @@ pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberShiftRight_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12155,11 +12124,11 @@ pub static TyperTest_Monotonicity_SpeculativeNumberSubtract_Test_test_info_: rt:
 
 pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberSubtract_Test_test_info_() {
     *TyperTest_Monotonicity_SpeculativeNumberSubtract_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4bfc);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_SpeculativeNumberSubtract".as_ptr(),
@@ -12169,7 +12138,7 @@ pub unsafe fn start_TyperTest_Monotonicity_SpeculativeNumberSubtract_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12267,11 +12236,11 @@ pub static TyperTest_Monotonicity_SpeculativeSmallIntegerAdd_Test_test_info_: rt
 
 pub unsafe fn start_TyperTest_Monotonicity_SpeculativeSmallIntegerAdd_Test_test_info_() {
     *TyperTest_Monotonicity_SpeculativeSmallIntegerAdd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f020);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_SpeculativeSmallIntegerAdd".as_ptr(),
@@ -12281,7 +12250,7 @@ pub unsafe fn start_TyperTest_Monotonicity_SpeculativeSmallIntegerAdd_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12379,11 +12348,11 @@ pub static TyperTest_Monotonicity_SpeculativeSmallIntegerSubtract_Test_test_info
 
 pub unsafe fn start_TyperTest_Monotonicity_SpeculativeSmallIntegerSubtract_Test_test_info_() {
     *TyperTest_Monotonicity_SpeculativeSmallIntegerSubtract_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_55b7_b55b7);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_SpeculativeSmallIntegerSubtract".as_ptr(),
@@ -12393,7 +12362,7 @@ pub unsafe fn start_TyperTest_Monotonicity_SpeculativeSmallIntegerSubtract_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12717,11 +12686,11 @@ pub static TyperTest_Monotonicity_Operation_Integral32OrMinusZeroToBigInt_Test_t
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_Integral32OrMinusZeroToBigInt_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_Integral32OrMinusZeroToBigInt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d8a6);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_Integral32OrMinusZeroToBigInt".as_ptr(),
@@ -12731,7 +12700,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_Integral32OrMinusZeroToBigI
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12842,11 +12811,11 @@ pub static TyperTest_Monotonicity_Operation_NumberAbs_Test_test_info_: rt::Late<
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberAbs_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberAbs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4c6c);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberAbs".as_ptr(),
@@ -12856,7 +12825,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberAbs_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12965,11 +12934,11 @@ pub static TyperTest_Monotonicity_Operation_NumberAcos_Test_test_info_: rt::Late
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberAcos_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberAcos_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cc96);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberAcos".as_ptr(),
@@ -12979,7 +12948,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberAcos_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13088,11 +13057,11 @@ pub static TyperTest_Monotonicity_Operation_NumberAcosh_Test_test_info_: rt::Lat
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberAcosh_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberAcosh_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_924b);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberAcosh".as_ptr(),
@@ -13102,7 +13071,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberAcosh_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13211,11 +13180,11 @@ pub static TyperTest_Monotonicity_Operation_NumberAsin_Test_test_info_: rt::Late
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberAsin_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberAsin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a511);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberAsin".as_ptr(),
@@ -13225,7 +13194,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberAsin_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13334,11 +13303,11 @@ pub static TyperTest_Monotonicity_Operation_NumberAsinh_Test_test_info_: rt::Lat
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberAsinh_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberAsinh_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b83e);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberAsinh".as_ptr(),
@@ -13348,7 +13317,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberAsinh_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13457,11 +13426,11 @@ pub static TyperTest_Monotonicity_Operation_NumberAtan_Test_test_info_: rt::Late
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberAtan_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberAtan_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9f1f);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberAtan".as_ptr(),
@@ -13471,7 +13440,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberAtan_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13580,11 +13549,11 @@ pub static TyperTest_Monotonicity_Operation_NumberAtanh_Test_test_info_: rt::Lat
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberAtanh_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberAtanh_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_55ab);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberAtanh".as_ptr(),
@@ -13594,7 +13563,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberAtanh_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13703,11 +13672,11 @@ pub static TyperTest_Monotonicity_Operation_NumberCbrt_Test_test_info_: rt::Late
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberCbrt_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberCbrt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fe0e_bfe0e);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberCbrt".as_ptr(),
@@ -13717,7 +13686,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberCbrt_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13826,11 +13795,11 @@ pub static TyperTest_Monotonicity_Operation_NumberCeil_Test_test_info_: rt::Late
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberCeil_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberCeil_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_887d);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberCeil".as_ptr(),
@@ -13840,7 +13809,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberCeil_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13949,11 +13918,11 @@ pub static TyperTest_Monotonicity_Operation_NumberClz32_Test_test_info_: rt::Lat
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberClz32_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberClz32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_24e9);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberClz32".as_ptr(),
@@ -13963,7 +13932,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberClz32_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14072,11 +14041,11 @@ pub static TyperTest_Monotonicity_Operation_NumberCos_Test_test_info_: rt::Late<
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberCos_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberCos_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a77b_2a77b);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberCos".as_ptr(),
@@ -14086,7 +14055,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberCos_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14195,11 +14164,11 @@ pub static TyperTest_Monotonicity_Operation_NumberCosh_Test_test_info_: rt::Late
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberCosh_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberCosh_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8031);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberCosh".as_ptr(),
@@ -14209,7 +14178,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberCosh_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14318,11 +14287,11 @@ pub static TyperTest_Monotonicity_Operation_NumberExp_Test_test_info_: rt::Late<
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberExp_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberExp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d2f9);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberExp".as_ptr(),
@@ -14332,7 +14301,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberExp_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14441,11 +14410,11 @@ pub static TyperTest_Monotonicity_Operation_NumberExpm1_Test_test_info_: rt::Lat
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberExpm1_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberExpm1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2212);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberExpm1".as_ptr(),
@@ -14455,7 +14424,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberExpm1_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14564,11 +14533,11 @@ pub static TyperTest_Monotonicity_Operation_NumberFloor_Test_test_info_: rt::Lat
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberFloor_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberFloor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1a85);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberFloor".as_ptr(),
@@ -14578,7 +14547,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberFloor_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14687,11 +14656,11 @@ pub static TyperTest_Monotonicity_Operation_NumberFround_Test_test_info_: rt::La
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberFround_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberFround_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_040f_c040f);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberFround".as_ptr(),
@@ -14701,7 +14670,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberFround_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14810,11 +14779,11 @@ pub static TyperTest_Monotonicity_Operation_NumberLog10_Test_test_info_: rt::Lat
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberLog10_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberLog10_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0ecc);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberLog10".as_ptr(),
@@ -14824,7 +14793,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberLog10_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14933,11 +14902,11 @@ pub static TyperTest_Monotonicity_Operation_NumberLog1p_Test_test_info_: rt::Lat
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberLog1p_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberLog1p_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3209);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberLog1p".as_ptr(),
@@ -14947,7 +14916,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberLog1p_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15056,11 +15025,11 @@ pub static TyperTest_Monotonicity_Operation_NumberLog2_Test_test_info_: rt::Late
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberLog2_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberLog2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b28c);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberLog2".as_ptr(),
@@ -15070,7 +15039,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberLog2_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15179,11 +15148,11 @@ pub static TyperTest_Monotonicity_Operation_NumberLog_Test_test_info_: rt::Late<
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberLog_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberLog_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bbc7);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberLog".as_ptr(),
@@ -15193,7 +15162,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberLog_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15302,11 +15271,11 @@ pub static TyperTest_Monotonicity_Operation_NumberRound_Test_test_info_: rt::Lat
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberRound_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberRound_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_63b8_563b8);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberRound".as_ptr(),
@@ -15316,7 +15285,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberRound_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15425,11 +15394,11 @@ pub static TyperTest_Monotonicity_Operation_NumberSign_Test_test_info_: rt::Late
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberSign_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberSign_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a59b);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberSign".as_ptr(),
@@ -15439,7 +15408,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberSign_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15550,11 +15519,11 @@ pub static TyperTest_Monotonicity_Operation_NumberSilenceNaN_Test_test_info_: rt
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberSilenceNaN_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberSilenceNaN_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1137);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberSilenceNaN".as_ptr(),
@@ -15564,7 +15533,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberSilenceNaN_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15673,11 +15642,11 @@ pub static TyperTest_Monotonicity_Operation_NumberSin_Test_test_info_: rt::Late<
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberSin_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberSin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6c91);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberSin".as_ptr(),
@@ -15687,7 +15656,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberSin_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15796,11 +15765,11 @@ pub static TyperTest_Monotonicity_Operation_NumberSinh_Test_test_info_: rt::Late
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberSinh_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberSinh_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fd93);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberSinh".as_ptr(),
@@ -15810,7 +15779,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberSinh_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15919,11 +15888,11 @@ pub static TyperTest_Monotonicity_Operation_NumberSqrt_Test_test_info_: rt::Late
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberSqrt_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberSqrt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_57f2);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberSqrt".as_ptr(),
@@ -15933,7 +15902,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberSqrt_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16042,11 +16011,11 @@ pub static TyperTest_Monotonicity_Operation_NumberTan_Test_test_info_: rt::Late<
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberTan_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberTan_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_7085_d7085);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberTan".as_ptr(),
@@ -16056,7 +16025,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberTan_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16165,11 +16134,11 @@ pub static TyperTest_Monotonicity_Operation_NumberTanh_Test_test_info_: rt::Late
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberTanh_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberTanh_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_42d2);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberTanh".as_ptr(),
@@ -16179,7 +16148,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberTanh_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16290,11 +16259,11 @@ pub static TyperTest_Monotonicity_Operation_NumberToBoolean_Test_test_info_: rt:
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberToBoolean_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberToBoolean_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2304);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberToBoolean".as_ptr(),
@@ -16304,7 +16273,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberToBoolean_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16413,11 +16382,11 @@ pub static TyperTest_Monotonicity_Operation_NumberToInt32_Test_test_info_: rt::L
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberToInt32_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberToInt32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_49a9);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberToInt32".as_ptr(),
@@ -16427,7 +16396,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberToInt32_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16537,11 +16506,11 @@ pub static TyperTest_Monotonicity_Operation_NumberToString_Test_test_info_: rt::
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberToString_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberToString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_594b_b594b);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberToString".as_ptr(),
@@ -16551,7 +16520,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberToString_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16661,11 +16630,11 @@ pub static TyperTest_Monotonicity_Operation_NumberToUint32_Test_test_info_: rt::
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberToUint32_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberToUint32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5397);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberToUint32".as_ptr(),
@@ -16675,7 +16644,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberToUint32_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16786,11 +16755,11 @@ pub static TyperTest_Monotonicity_Operation_NumberToUint8Clamped_Test_test_info_
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberToUint8Clamped_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberToUint8Clamped_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_dc5f_1e0653f432cddc5f);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberToUint8Clamped".as_ptr(),
@@ -16800,7 +16769,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberToUint8Clamped_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16911,11 +16880,11 @@ pub static TyperTest_Monotonicity_Operation_NumberTrunc_Test_test_info_: rt::Lat
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberTrunc_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberTrunc_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7a67);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberTrunc".as_ptr(),
@@ -16925,7 +16894,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberTrunc_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17131,11 +17100,11 @@ pub static TyperTest_Monotonicity_Operation_NumberAdd_Test_test_info_: rt::Late<
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberAdd_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberAdd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dc3c);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberAdd".as_ptr(),
@@ -17145,7 +17114,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberAdd_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17255,11 +17224,11 @@ pub static TyperTest_Monotonicity_Operation_NumberAtan2_Test_test_info_: rt::Lat
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberAtan2_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberAtan2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5844);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberAtan2".as_ptr(),
@@ -17269,7 +17238,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberAtan2_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17381,11 +17350,11 @@ pub static TyperTest_Monotonicity_Operation_NumberBitwiseAnd_Test_test_info_: rt
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberBitwiseAnd_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberBitwiseAnd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_7a88_f7a88);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberBitwiseAnd".as_ptr(),
@@ -17395,7 +17364,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberBitwiseAnd_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17507,11 +17476,11 @@ pub static TyperTest_Monotonicity_Operation_NumberBitwiseOr_Test_test_info_: rt:
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberBitwiseOr_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberBitwiseOr_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2fbd);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberBitwiseOr".as_ptr(),
@@ -17521,7 +17490,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberBitwiseOr_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17633,11 +17602,11 @@ pub static TyperTest_Monotonicity_Operation_NumberBitwiseXor_Test_test_info_: rt
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberBitwiseXor_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberBitwiseXor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f1f0);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberBitwiseXor".as_ptr(),
@@ -17647,7 +17616,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberBitwiseXor_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17757,11 +17726,11 @@ pub static TyperTest_Monotonicity_Operation_NumberDivide_Test_test_info_: rt::La
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberDivide_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberDivide_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_051a);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberDivide".as_ptr(),
@@ -17771,7 +17740,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberDivide_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17881,11 +17850,11 @@ pub static TyperTest_Monotonicity_Operation_NumberImul_Test_test_info_: rt::Late
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberImul_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberImul_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b9bd);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberImul".as_ptr(),
@@ -17895,7 +17864,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberImul_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18005,11 +17974,11 @@ pub static TyperTest_Monotonicity_Operation_NumberMax_Test_test_info_: rt::Late<
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberMax_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberMax_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9b47);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberMax".as_ptr(),
@@ -18019,7 +17988,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberMax_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18129,11 +18098,11 @@ pub static TyperTest_Monotonicity_Operation_NumberMin_Test_test_info_: rt::Late<
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberMin_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberMin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0cfe);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberMin".as_ptr(),
@@ -18143,7 +18112,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberMin_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18253,11 +18222,11 @@ pub static TyperTest_Monotonicity_Operation_NumberModulus_Test_test_info_: rt::L
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberModulus_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberModulus_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6a74);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberModulus".as_ptr(),
@@ -18267,7 +18236,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberModulus_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18378,11 +18347,11 @@ pub static TyperTest_Monotonicity_Operation_NumberMultiply_Test_test_info_: rt::
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberMultiply_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberMultiply_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eab9);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberMultiply".as_ptr(),
@@ -18392,7 +18361,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberMultiply_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18502,11 +18471,11 @@ pub static TyperTest_Monotonicity_Operation_NumberPow_Test_test_info_: rt::Late<
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberPow_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberPow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_57c2_d57c2);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberPow".as_ptr(),
@@ -18516,7 +18485,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberPow_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18628,11 +18597,11 @@ pub static TyperTest_Monotonicity_Operation_NumberShiftLeft_Test_test_info_: rt:
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberShiftLeft_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberShiftLeft_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b332);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberShiftLeft".as_ptr(),
@@ -18642,7 +18611,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberShiftLeft_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18755,11 +18724,11 @@ pub static TyperTest_Monotonicity_Operation_NumberShiftRightLogical_Test_test_in
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberShiftRightLogical_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberShiftRightLogical_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8d71);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberShiftRightLogical".as_ptr(),
@@ -18769,7 +18738,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberShiftRightLogical_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18883,11 +18852,11 @@ pub static TyperTest_Monotonicity_Operation_NumberShiftRight_Test_test_info_: rt
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberShiftRight_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberShiftRight_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c805);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberShiftRight".as_ptr(),
@@ -18897,7 +18866,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberShiftRight_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19008,11 +18977,11 @@ pub static TyperTest_Monotonicity_Operation_NumberSubtract_Test_test_info_: rt::
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberSubtract_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_NumberSubtract_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cadc);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_NumberSubtract".as_ptr(),
@@ -19022,7 +18991,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_NumberSubtract_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19231,11 +19200,11 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeAdditiveSafeIntegerAdd_Te
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeAdditiveSafeIntegerAdd_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_SpeculativeAdditiveSafeIntegerAdd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_789d_d789d);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_SpeculativeAdditiveSafeIntegerAdd".as_ptr(),
@@ -19245,7 +19214,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeAdditiveSafeInte
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19367,11 +19336,11 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeAdditiveSafeIntegerSubtra
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeAdditiveSafeIntegerSubtract_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_SpeculativeAdditiveSafeIntegerSubtract_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_506a);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_SpeculativeAdditiveSafeIntegerSubtract".as_ptr(),
@@ -19381,7 +19350,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeAdditiveSafeInte
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19495,11 +19464,11 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberAdd_Test_test_info_
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberAdd_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_SpeculativeNumberAdd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c7e0);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_SpeculativeNumberAdd".as_ptr(),
@@ -19509,7 +19478,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberAdd_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19624,11 +19593,11 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberBitwiseAnd_Test_tes
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberBitwiseAnd_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_SpeculativeNumberBitwiseAnd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_df56_1df56);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_SpeculativeNumberBitwiseAnd".as_ptr(),
@@ -19638,7 +19607,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberBitwiseAnd
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19753,11 +19722,11 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberBitwiseOr_Test_test
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberBitwiseOr_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_SpeculativeNumberBitwiseOr_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_742d_0742d);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_SpeculativeNumberBitwiseOr".as_ptr(),
@@ -19767,7 +19736,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberBitwiseOr_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19882,11 +19851,11 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberBitwiseXor_Test_tes
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberBitwiseXor_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_SpeculativeNumberBitwiseXor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_003b);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_SpeculativeNumberBitwiseXor".as_ptr(),
@@ -19896,7 +19865,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberBitwiseXor
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20011,11 +19980,11 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberDivide_Test_test_in
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberDivide_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_SpeculativeNumberDivide_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9c0f);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_SpeculativeNumberDivide".as_ptr(),
@@ -20025,7 +19994,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberDivide_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20140,11 +20109,11 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberModulus_Test_test_i
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberModulus_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_SpeculativeNumberModulus_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c81b);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_SpeculativeNumberModulus".as_ptr(),
@@ -20154,7 +20123,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberModulus_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20269,11 +20238,11 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberMultiply_Test_test_
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberMultiply_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_SpeculativeNumberMultiply_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1fef_71fef);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_SpeculativeNumberMultiply".as_ptr(),
@@ -20283,7 +20252,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberMultiply_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20397,11 +20366,11 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberPow_Test_test_info_
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberPow_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_SpeculativeNumberPow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3177);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_SpeculativeNumberPow".as_ptr(),
@@ -20411,7 +20380,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberPow_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20526,11 +20495,11 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberShiftLeft_Test_test
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberShiftLeft_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_SpeculativeNumberShiftLeft_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3218);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_SpeculativeNumberShiftLeft".as_ptr(),
@@ -20540,7 +20509,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberShiftLeft_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20660,11 +20629,11 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberShiftRightLogical_T
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberShiftRightLogical_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_SpeculativeNumberShiftRightLogical_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bd3b);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_SpeculativeNumberShiftRightLogical".as_ptr(),
@@ -20674,7 +20643,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberShiftRight
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20789,11 +20758,11 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberShiftRight_Test_tes
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberShiftRight_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_SpeculativeNumberShiftRight_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4aa7);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_SpeculativeNumberShiftRight".as_ptr(),
@@ -20803,7 +20772,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberShiftRight
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20918,11 +20887,11 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeNumberSubtract_Test_test_
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberSubtract_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_SpeculativeNumberSubtract_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_0047_00047);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_SpeculativeNumberSubtract".as_ptr(),
@@ -20932,7 +20901,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeNumberSubtract_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21047,11 +21016,11 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeSmallIntegerAdd_Test_test
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeSmallIntegerAdd_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_SpeculativeSmallIntegerAdd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9fbb);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_SpeculativeSmallIntegerAdd".as_ptr(),
@@ -21061,7 +21030,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeSmallIntegerAdd_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21176,11 +21145,11 @@ pub static TyperTest_Monotonicity_Operation_SpeculativeSmallIntegerSubtract_Test
 
 pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeSmallIntegerSubtract_Test_test_info_() {
     *TyperTest_Monotonicity_Operation_SpeculativeSmallIntegerSubtract_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b3a1);
-        string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Monotonicity_Operation_SpeculativeSmallIntegerSubtract".as_ptr(),
@@ -21190,7 +21159,7 @@ pub unsafe fn start_TyperTest_Monotonicity_Operation_SpeculativeSmallIntegerSubt
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21270,19 +21239,14 @@ impl TyperTest_Manual_Operation_NumberMax_Test {
             TyperTest_Manual_Operation_NumberMax_Test_TestBody_Lambda { this_: this },
         );
         let _t = rt::guard(t);
-        let zero = Type::Constant(
-            0.0,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-        );
+        let zero = Type::Constant(0.0, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
         let zero_or_minuszero = Type::Union(
             zero,
             Type::MinusZero(),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
-        let dot_five = Type::Constant(
-            0.5,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-        );
+        let dot_five =
+            Type::Constant(0.5, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
         let a = __Cr_function_fn_e82cf::__Cr_call_T_T_const_9d2b7(t, Type::MinusZero(), Type::MinusZero());
         rt::check!(Type::Is(&Type::MinusZero(), a), V8_Fatal, c"Type::MinusZero().Is(a)");
         let b = __Cr_function_fn_e82cf::__Cr_call_T_T_const_9d2b7(t, Type::MinusZero(), zero_or_minuszero);
@@ -21308,7 +21272,7 @@ impl TyperTest_Manual_Operation_NumberMax_Test {
             Type::Union(
                 Type::MinusZero(),
                 dot_five,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         rt::check!(Type::Is(&Type::MinusZero(), e), V8_Fatal, c"Type::MinusZero().Is(e)");
@@ -21343,11 +21307,11 @@ pub static TyperTest_Manual_Operation_NumberMax_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_TyperTest_Manual_Operation_NumberMax_Test_test_info_() {
     *TyperTest_Manual_Operation_NumberMax_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_d3dd);
-            string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Manual_Operation_NumberMax".as_ptr(),
@@ -21357,7 +21321,7 @@ pub unsafe fn start_TyperTest_Manual_Operation_NumberMax_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -21448,23 +21412,15 @@ impl TyperTest_Manual_Operation_NumberMin_Test {
             TyperTest_Manual_Operation_NumberMin_Test_TestBody_Lambda { this_: this },
         );
         let _t = rt::guard(t);
-        let zero = Type::Constant(
-            0.0,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-        );
+        let zero = Type::Constant(0.0, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
         let zero_or_minuszero = Type::Union(
             zero,
             Type::MinusZero(),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
-        let one = Type::Constant(
-            1.0,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-        );
-        let minus_dot_five = Type::Constant(
-            -0.5,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-        );
+        let one = Type::Constant(1.0, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        let minus_dot_five =
+            Type::Constant(-0.5, TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
         let a = __Cr_function_fn_e82cf::__Cr_call_T_T_const_9d2b7(t, Type::MinusZero(), Type::MinusZero());
         rt::check!(Type::Is(&Type::MinusZero(), a), V8_Fatal, c"Type::MinusZero().Is(a)");
         let b = __Cr_function_fn_e82cf::__Cr_call_T_T_const_9d2b7(t, Type::MinusZero(), zero_or_minuszero);
@@ -21490,7 +21446,7 @@ impl TyperTest_Manual_Operation_NumberMin_Test {
             Type::Union(
                 Type::MinusZero(),
                 minus_dot_five,
-                WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+                TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             ),
         );
         rt::check!(Type::Is(&Type::MinusZero(), e), V8_Fatal, c"Type::MinusZero().Is(e)");
@@ -21527,11 +21483,11 @@ pub static TyperTest_Manual_Operation_NumberMin_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_TyperTest_Manual_Operation_NumberMin_Test_test_info_() {
     *TyperTest_Manual_Operation_NumberMin_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_d419);
-            string::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TyperTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Manual_Operation_NumberMin".as_ptr(),
@@ -21541,7 +21497,7 @@ pub unsafe fn start_TyperTest_Manual_Operation_NumberMin_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/typer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

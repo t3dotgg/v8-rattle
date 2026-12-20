@@ -27,12 +27,12 @@ use crate::lib::__atomic::memory_order::memory_order_release;
 use crate::lib::__functional::hash::__Cr___hash_impl_caa6d;
 use crate::lib::__math::traits::isnan_f64;
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_Tagged_NativeContext, optional_Tagged_PropertyCell};
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_Tagged_SharedFunctionInfo;
 use crate::lib::array::{__Cr_array_b7f31, array_DirectHandle_Object_2};
 use crate::lib::sstream::{ostringstream, stringstream};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
 use crate::opaque::{
@@ -146,16 +146,14 @@ use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackMetadata, FeedbackVector};
 use crate::src::objects::field_type::FieldType;
 use crate::src::objects::fixed_array::{
-    ArrayList, FixedArray, ProtectedFixedArray, ProtectedWeakFixedArray, TaggedArrayBase_0a70, TaggedArrayBase_442b,
-    TaggedArrayBase_56cf, TaggedArrayBase_6b0d, TaggedArrayBase_ArrayList_Object_HeapObject,
-    TaggedArrayBase_FixedArray_Object, TaggedArrayBase_RegExpMatchInfo_Smi, TaggedArrayBase_WeakFixedArray_MaybeObject,
-    TaggedArrayBase_a8fc, TaggedArrayBase_bb52, TaggedArrayBase_bc34, TaggedArrayBase_bd90, TaggedArrayBase_ebc1,
-    TrustedFixedArray, TrustedWeakFixedArray, WeakArrayList, WeakFixedArray, WeakHomomorphicFixedArray, kDefaultMode,
+    ArrayList, FixedArray, ProtectedFixedArray, ProtectedWeakFixedArray, TaggedArrayBase, TaggedArrayBase_0a70,
+    TaggedArrayBase_442b, TaggedArrayBase_6b0d, TaggedArrayBase_ArrayList_Object_HeapObject, TaggedArrayBase_a8fc,
+    TaggedArrayBase_bb52, TaggedArrayBase_bd90, TrustedFixedArray, TrustedWeakFixedArray, WeakArrayList,
+    WeakFixedArray, WeakHomomorphicFixedArray, kDefaultMode,
 };
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::fixed_primitive_array::{
-    ByteArray, FixedDoubleArray, PrimitiveArrayBase_ByteArray_u8, PrimitiveArrayBase_FixedDoubleArray_f64,
-    PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray,
+    ByteArray, FixedDoubleArray, PrimitiveArrayBase, PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray,
 };
 use crate::src::objects::free_space::FreeSpace;
 use crate::src::objects::hash_table::{
@@ -273,7 +271,7 @@ use crate::src::objects::templates::{FunctionTemplateInfo, TemplateInfo};
 use crate::src::objects::transitions::TransitionArray;
 use crate::src::objects::turboshaft_types::{TurboshaftFloat64SetType, TurboshaftWord32SetType, TurboshaftWord64SetType};
 use crate::src::objects::union::{
-    JSAny, JSCallable, Numeric, Union_JSBoundFunction_845e, Union_Smi_79d6, Union_Smi_HeapNumber_0f9f,
+    JSAny, JSCallable, MaybeObject, Numeric, Union_JSBoundFunction_845e, Union_Smi_79d6, Union_Smi_HeapNumber_0f9f,
     Union_Undefined_7b86, Union_e133, internal_Union_e13b5,
 };
 use crate::src::objects::visitors::{ObjectVisitor, RootVisitor};
@@ -289,6 +287,7 @@ use crate::src::utils::utils::{DoubleToBoolean, SmiHash32, SmiHash64};
 use crate::src::wasm::wasm_objects::{
     WasmArray, WasmDispatchTable, WasmDispatchTableForImports, WasmNull, WasmStruct, WasmTypeInfo,
 };
+use rt::offset_of;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -2091,7 +2090,7 @@ impl HeapObject {
 
 impl JSArray {
     #[inline]
-    pub unsafe fn MayHaveReadOnlyLength(js_array_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+    pub unsafe fn MayHaveReadOnlyLength(js_array_map: internal_Tagged_c3d49<Map>) -> bool {
         if DescriptorArray::number_of_descriptors(Map::instance_descriptors(js_array_map.op_arrow()).op_arrow()) == 0 {
             return true;
         }
@@ -2121,7 +2120,7 @@ pub unsafe fn IsSpecialReceiverInstanceType(instance_type: InstanceType) -> bool
 /// This should be in objects/map-inl.h, but can't, because of a cyclic
 /// dependency.
 #[inline]
-pub unsafe fn IsSpecialReceiverMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsSpecialReceiverMap(map: internal_Tagged_c3d49<Map>) -> bool {
     let result = IsSpecialReceiverInstanceType(Map::instance_type(map.op_arrow()));
     result
 }
@@ -2134,7 +2133,7 @@ pub unsafe fn IsCustomElementsReceiverInstanceType(instance_type: InstanceType) 
 /// This should be in objects/map-inl.h, but can't, because of a cyclic
 /// dependency.
 #[inline]
-pub unsafe fn IsCustomElementsReceiverMap(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsCustomElementsReceiverMap(map: internal_Tagged_c3d49<Map>) -> bool {
     IsCustomElementsReceiverInstanceType(Map::instance_type(map.op_arrow()))
 }
 
@@ -2156,7 +2155,7 @@ impl HeapObject {
     #[inline]
     pub unsafe fn RequiredAlignment_AllocationSpace(
         space: AllocationSpace,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
     ) -> AllocationAlignment {
         Self::RequiredAlignment(
             StrongAlias::<InSharedSpaceTag, bool>::base_new_T_68e01(IsAnyWritableSharedSpace(space)),
@@ -2167,7 +2166,7 @@ impl HeapObject {
     #[inline]
     pub unsafe fn RequiredAlignment(
         in_shared_space: StrongAlias<InSharedSpaceTag, bool>,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
     ) -> AllocationAlignment {
         // TODO(v8:4153): We should think about requiring double alignment
         // in general for ByteArray, since they are used as backing store for typed
@@ -2477,14 +2476,14 @@ pub unsafe fn MakeEntryPair(isolate: *mut Isolate, index: usize, value: DirectHa
             AllocationHint::new(),
         ),
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        entry_storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        entry_storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         0,
         key.internal_op_deref_const_1a7e3(),
         SKIP_WRITE_BARRIER,
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        entry_storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        entry_storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         1,
         value.internal_op_deref_const_1a7e3(),
         SKIP_WRITE_BARRIER,
@@ -2512,14 +2511,14 @@ pub unsafe fn MakeEntryPair_DirectHandle_Object(
             AllocationHint::new(),
         ),
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        entry_storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        entry_storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         0,
         key.internal_op_deref_const_1a7e3(),
         SKIP_WRITE_BARRIER,
     );
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        entry_storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        entry_storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         1,
         value.internal_op_deref_const_1a7e3(),
         SKIP_WRITE_BARRIER,
@@ -2585,7 +2584,7 @@ pub unsafe fn ComparisonResultToBool(op: Operation, result: ComparisonResult) ->
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-pub unsafe fn ToString(ret: *mut string, instance_type: InstanceType) {
+pub unsafe fn ToString(ret: *mut basic_string<i8>, instance_type: InstanceType) {
     if IsJSApiObject_InstanceType(instance_type) {
         rt::local!(ss, stringstream);
         stringstream::ctor(ss);
@@ -2599,23 +2598,31 @@ pub unsafe fn ToString(ret: *mut string, instance_type: InstanceType) {
     }
     match instance_type {
         instance_types::INTERNALIZED_TWO_BYTE_STRING_TYPE => {
-            string::ctor_0(ret, c"INTERNALIZED_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"INTERNALIZED_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE => {
-            string::ctor_0(ret, c"EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::INTERNALIZED_ONE_BYTE_STRING_TYPE => {
-            string::ctor_0(ret, c"INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE => {
-            string::ctor_0(ret, c"EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE => {
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 ret,
                 c"UNCACHED_EXTERNAL_INTERNALIZED_TWO_BYTE_STRING_TYPE".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -2623,7 +2630,7 @@ pub unsafe fn ToString(ret: *mut string, instance_type: InstanceType) {
             return;
         }
         instance_types::UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE => {
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 ret,
                 c"UNCACHED_EXTERNAL_INTERNALIZED_ONE_BYTE_STRING_TYPE".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -2631,267 +2638,311 @@ pub unsafe fn ToString(ret: *mut string, instance_type: InstanceType) {
             return;
         }
         instance_types::SEQ_TWO_BYTE_STRING_TYPE => {
-            string::ctor_0(ret, c"SEQ_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SEQ_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CONS_TWO_BYTE_STRING_TYPE => {
-            string::ctor_0(ret, c"CONS_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"CONS_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::EXTERNAL_TWO_BYTE_STRING_TYPE => {
-            string::ctor_0(ret, c"EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SLICED_TWO_BYTE_STRING_TYPE => {
-            string::ctor_0(ret, c"SLICED_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SLICED_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::THIN_TWO_BYTE_STRING_TYPE => {
-            string::ctor_0(ret, c"THIN_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"THIN_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SEQ_ONE_BYTE_STRING_TYPE => {
-            string::ctor_0(ret, c"SEQ_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SEQ_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CONS_ONE_BYTE_STRING_TYPE => {
-            string::ctor_0(ret, c"CONS_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"CONS_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::EXTERNAL_ONE_BYTE_STRING_TYPE => {
-            string::ctor_0(ret, c"EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SLICED_ONE_BYTE_STRING_TYPE => {
-            string::ctor_0(ret, c"SLICED_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SLICED_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::THIN_ONE_BYTE_STRING_TYPE => {
-            string::ctor_0(ret, c"THIN_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"THIN_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
-            string::ctor_0(ret, c"UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
-            string::ctor_0(ret, c"UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::SHARED_SEQ_TWO_BYTE_STRING_TYPE => {
-            string::ctor_0(ret, c"SHARED_SEQ_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SHARED_SEQ_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
-            string::ctor_0(ret, c"SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"SHARED_EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::SHARED_SEQ_ONE_BYTE_STRING_TYPE => {
-            string::ctor_0(ret, c"SHARED_SEQ_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SHARED_SEQ_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
-            string::ctor_0(ret, c"SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"SHARED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE => {
-            string::ctor_0(ret, c"SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"SHARED_UNCACHED_EXTERNAL_TWO_BYTE_STRING_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE => {
-            string::ctor_0(ret, c"SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"SHARED_UNCACHED_EXTERNAL_ONE_BYTE_STRING_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::SYMBOL_TYPE => {
-            string::ctor_0(ret, c"SYMBOL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SYMBOL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::BIG_INT_BASE_TYPE => {
-            string::ctor_0(ret, c"BIG_INT_BASE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"BIG_INT_BASE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::HEAP_NUMBER_TYPE => {
-            string::ctor_0(ret, c"HEAP_NUMBER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"HEAP_NUMBER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ODDBALL_TYPE => {
-            string::ctor_0(ret, c"ODDBALL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"ODDBALL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PROMISE_FULFILL_REACTION_JOB_TASK_TYPE => {
-            string::ctor_0(ret, c"PROMISE_FULFILL_REACTION_JOB_TASK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"PROMISE_FULFILL_REACTION_JOB_TASK_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::PROMISE_REJECT_REACTION_JOB_TASK_TYPE => {
-            string::ctor_0(ret, c"PROMISE_REJECT_REACTION_JOB_TASK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"PROMISE_REJECT_REACTION_JOB_TASK_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::ASYNC_RESUME_TASK_TYPE => {
-            string::ctor_0(ret, c"ASYNC_RESUME_TASK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"ASYNC_RESUME_TASK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CALLABLE_TASK_TYPE => {
-            string::ctor_0(ret, c"CALLABLE_TASK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"CALLABLE_TASK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CALLBACK_TASK_TYPE => {
-            string::ctor_0(ret, c"CALLBACK_TASK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"CALLBACK_TASK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE => {
-            string::ctor_0(ret, c"PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"PROMISE_RESOLVE_THENABLE_JOB_TASK_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::LOAD_HANDLER_TYPE => {
-            string::ctor_0(ret, c"LOAD_HANDLER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"LOAD_HANDLER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::STORE_HANDLER_TYPE => {
-            string::ctor_0(ret, c"STORE_HANDLER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"STORE_HANDLER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ACCESS_CHECK_INFO_TYPE => {
-            string::ctor_0(ret, c"ACCESS_CHECK_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"ACCESS_CHECK_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ACCESSOR_PAIR_TYPE => {
-            string::ctor_0(ret, c"ACCESSOR_PAIR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"ACCESSOR_PAIR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ALIASED_ARGUMENTS_ENTRY_TYPE => {
-            string::ctor_0(ret, c"ALIASED_ARGUMENTS_ENTRY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"ALIASED_ARGUMENTS_ENTRY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ARRAY_BOILERPLATE_DESCRIPTION_TYPE => {
-            string::ctor_0(ret, c"ARRAY_BOILERPLATE_DESCRIPTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"ARRAY_BOILERPLATE_DESCRIPTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ASYNC_GENERATOR_REQUEST_TYPE => {
-            string::ctor_0(ret, c"ASYNC_GENERATOR_REQUEST_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"ASYNC_GENERATOR_REQUEST_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::BREAK_POINT_TYPE => {
-            string::ctor_0(ret, c"BREAK_POINT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"BREAK_POINT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::BREAK_POINT_INFO_TYPE => {
-            string::ctor_0(ret, c"BREAK_POINT_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"BREAK_POINT_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::BYTECODE_WRAPPER_TYPE => {
-            string::ctor_0(ret, c"BYTECODE_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"BYTECODE_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CALL_SITE_INFO_TYPE => {
-            string::ctor_0(ret, c"CALL_SITE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"CALL_SITE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CLASS_BOILERPLATE_TYPE => {
-            string::ctor_0(ret, c"CLASS_BOILERPLATE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"CLASS_BOILERPLATE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CLASS_POSITIONS_TYPE => {
-            string::ctor_0(ret, c"CLASS_POSITIONS_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"CLASS_POSITIONS_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CODE_WRAPPER_TYPE => {
-            string::ctor_0(ret, c"CODE_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"CODE_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::DEBUG_SCRIPT_SCOPE_INFO_TYPE => {
-            string::ctor_0(ret, c"DEBUG_SCRIPT_SCOPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"DEBUG_SCRIPT_SCOPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ENUM_CACHE_TYPE => {
-            string::ctor_0(ret, c"ENUM_CACHE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"ENUM_CACHE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ERROR_STACK_DATA_TYPE => {
-            string::ctor_0(ret, c"ERROR_STACK_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"ERROR_STACK_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FEEDBACK_CELL_TYPE => {
-            string::ctor_0(ret, c"FEEDBACK_CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"FEEDBACK_CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FOR_IN_ENUMERATOR_HOLDER_TYPE => {
-            string::ctor_0(ret, c"FOR_IN_ENUMERATOR_HOLDER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"FOR_IN_ENUMERATOR_HOLDER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FUNCTION_TEMPLATE_RARE_DATA_TYPE => {
-            string::ctor_0(ret, c"FUNCTION_TEMPLATE_RARE_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"FUNCTION_TEMPLATE_RARE_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::MODULE_REQUEST_TYPE => {
-            string::ctor_0(ret, c"MODULE_REQUEST_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"MODULE_REQUEST_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PROMISE_CAPABILITY_TYPE => {
-            string::ctor_0(ret, c"PROMISE_CAPABILITY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"PROMISE_CAPABILITY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PROMISE_REACTION_TYPE => {
-            string::ctor_0(ret, c"PROMISE_REACTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"PROMISE_REACTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PROPERTY_DESCRIPTOR_OBJECT_TYPE => {
-            string::ctor_0(ret, c"PROPERTY_DESCRIPTOR_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"PROPERTY_DESCRIPTOR_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PROTOTYPE_INFO_TYPE => {
-            string::ctor_0(ret, c"PROTOTYPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"PROTOTYPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PROTOTYPE_SHARED_CLOSURE_INFO_TYPE => {
-            string::ctor_0(ret, c"PROTOTYPE_SHARED_CLOSURE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"PROTOTYPE_SHARED_CLOSURE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::REG_EXP_BOILERPLATE_DESCRIPTION_TYPE => {
-            string::ctor_0(ret, c"REG_EXP_BOILERPLATE_DESCRIPTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"REG_EXP_BOILERPLATE_DESCRIPTION_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::REG_EXP_DATA_WRAPPER_TYPE => {
-            string::ctor_0(ret, c"REG_EXP_DATA_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"REG_EXP_DATA_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SCRIPT_TYPE => {
-            string::ctor_0(ret, c"SCRIPT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SCRIPT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SCRIPT_OR_MODULE_TYPE => {
-            string::ctor_0(ret, c"SCRIPT_OR_MODULE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SCRIPT_OR_MODULE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE => {
-            string::ctor_0(ret, c"SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SOURCE_TEXT_MODULE_INFO_ENTRY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::STACK_FRAME_INFO_TYPE => {
-            string::ctor_0(ret, c"STACK_FRAME_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"STACK_FRAME_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::STACK_TRACE_INFO_TYPE => {
-            string::ctor_0(ret, c"STACK_TRACE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"STACK_TRACE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TEMPLATE_OBJECT_DESCRIPTION_TYPE => {
-            string::ctor_0(ret, c"TEMPLATE_OBJECT_DESCRIPTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"TEMPLATE_OBJECT_DESCRIPTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TUPLE2_TYPE => {
-            string::ctor_0(ret, c"TUPLE2_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"TUPLE2_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_EXCEPTION_TAG_TYPE => {
-            string::ctor_0(ret, c"WASM_EXCEPTION_TAG_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_EXCEPTION_TAG_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE => {
-            string::ctor_0(ret, c"UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"UNCOMPILED_DATA_WITH_PREPARSE_DATA_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE => {
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 ret,
                 c"UNCOMPILED_DATA_WITH_PREPARSE_DATA_AND_JOB_TYPE".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -2899,11 +2950,15 @@ pub unsafe fn ToString(ret: *mut string, instance_type: InstanceType) {
             return;
         }
         instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE => {
-            string::ctor_0(ret, c"UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE => {
-            string::ctor_0(
+            <basic_string<i8>>::ctor_0(
                 ret,
                 c"UNCOMPILED_DATA_WITHOUT_PREPARSE_DATA_WITH_JOB_TYPE".as_ptr(),
                 rt::zeroed!(allocator<i8>),
@@ -2911,951 +2966,999 @@ pub unsafe fn ToString(ret: *mut string, instance_type: InstanceType) {
             return;
         }
         instance_types::REG_EXP_DATA_TYPE => {
-            string::ctor_0(ret, c"REG_EXP_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"REG_EXP_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ATOM_REG_EXP_DATA_TYPE => {
-            string::ctor_0(ret, c"ATOM_REG_EXP_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"ATOM_REG_EXP_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::IR_REG_EXP_DATA_TYPE => {
-            string::ctor_0(ret, c"IR_REG_EXP_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"IR_REG_EXP_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_FUNCTION_DATA_TYPE => {
-            string::ctor_0(ret, c"WASM_FUNCTION_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_FUNCTION_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_CAPI_FUNCTION_DATA_TYPE => {
-            string::ctor_0(ret, c"WASM_CAPI_FUNCTION_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_CAPI_FUNCTION_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_EXPORTED_FUNCTION_DATA_TYPE => {
-            string::ctor_0(ret, c"WASM_EXPORTED_FUNCTION_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_EXPORTED_FUNCTION_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::BYTECODE_ARRAY_TYPE => {
-            string::ctor_0(ret, c"BYTECODE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"BYTECODE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CODE_TYPE => {
-            string::ctor_0(ret, c"CODE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"CODE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::DEBUG_INFO_TYPE => {
-            string::ctor_0(ret, c"DEBUG_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"DEBUG_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::INTERPRETER_DATA_TYPE => {
-            string::ctor_0(ret, c"INTERPRETER_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"INTERPRETER_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_DISPATCH_TABLE_TYPE => {
-            string::ctor_0(ret, c"WASM_DISPATCH_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_DISPATCH_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_INTERNAL_FUNCTION_TYPE => {
-            string::ctor_0(ret, c"WASM_INTERNAL_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_INTERNAL_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_SUSPENDER_OBJECT_TYPE => {
-            string::ctor_0(ret, c"WASM_SUSPENDER_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_SUSPENDER_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_TRUSTED_INSTANCE_DATA_TYPE => {
-            string::ctor_0(ret, c"WASM_TRUSTED_INSTANCE_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_TRUSTED_INSTANCE_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PROTECTED_FIXED_ARRAY_TYPE => {
-            string::ctor_0(ret, c"PROTECTED_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"PROTECTED_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PROTECTED_WEAK_FIXED_ARRAY_TYPE => {
-            string::ctor_0(ret, c"PROTECTED_WEAK_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"PROTECTED_WEAK_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TRUSTED_BYTE_ARRAY_TYPE => {
-            string::ctor_0(ret, c"TRUSTED_BYTE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"TRUSTED_BYTE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TRUSTED_FIXED_ARRAY_TYPE => {
-            string::ctor_0(ret, c"TRUSTED_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"TRUSTED_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TRUSTED_WEAK_FIXED_ARRAY_TYPE => {
-            string::ctor_0(ret, c"TRUSTED_WEAK_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"TRUSTED_WEAK_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::INSTRUCTION_STREAM_TYPE => {
-            string::ctor_0(ret, c"INSTRUCTION_STREAM_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"INSTRUCTION_STREAM_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SHARED_FUNCTION_INFO_WRAPPER_TYPE => {
-            string::ctor_0(ret, c"SHARED_FUNCTION_INFO_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SHARED_FUNCTION_INFO_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TRUSTED_FOREIGN_TYPE => {
-            string::ctor_0(ret, c"TRUSTED_FOREIGN_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"TRUSTED_FOREIGN_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE => {
-            string::ctor_0(ret, c"WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"WASM_DISPATCH_TABLE_FOR_IMPORTS_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::WASM_IMPORT_DATA_TYPE => {
-            string::ctor_0(ret, c"WASM_IMPORT_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_IMPORT_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::MAP_TYPE => {
-            string::ctor_0(ret, c"MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_CUSTOM_MAP_TYPE => {
-            string::ctor_0(ret, c"WASM_CUSTOM_MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_CUSTOM_MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FOREIGN_TYPE => {
-            string::ctor_0(ret, c"FOREIGN_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"FOREIGN_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FIXED_ARRAY_TYPE => {
-            string::ctor_0(ret, c"FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::HASH_TABLE_TYPE => {
-            string::ctor_0(ret, c"HASH_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"HASH_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::EPHEMERON_HASH_TABLE_TYPE => {
-            string::ctor_0(ret, c"EPHEMERON_HASH_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"EPHEMERON_HASH_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::GLOBAL_DICTIONARY_TYPE => {
-            string::ctor_0(ret, c"GLOBAL_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"GLOBAL_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::NAME_DICTIONARY_TYPE => {
-            string::ctor_0(ret, c"NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::NAME_TO_INDEX_HASH_TABLE_TYPE => {
-            string::ctor_0(ret, c"NAME_TO_INDEX_HASH_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"NAME_TO_INDEX_HASH_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::NUMBER_DICTIONARY_TYPE => {
-            string::ctor_0(ret, c"NUMBER_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"NUMBER_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::REGISTERED_SYMBOL_TABLE_TYPE => {
-            string::ctor_0(ret, c"REGISTERED_SYMBOL_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"REGISTERED_SYMBOL_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SIMPLE_NAME_DICTIONARY_TYPE => {
-            string::ctor_0(ret, c"SIMPLE_NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SIMPLE_NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SIMPLE_NUMBER_DICTIONARY_TYPE => {
-            string::ctor_0(ret, c"SIMPLE_NUMBER_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SIMPLE_NUMBER_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ORDERED_HASH_MAP_TYPE => {
-            string::ctor_0(ret, c"ORDERED_HASH_MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"ORDERED_HASH_MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ORDERED_HASH_SET_TYPE => {
-            string::ctor_0(ret, c"ORDERED_HASH_SET_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"ORDERED_HASH_SET_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ORDERED_NAME_DICTIONARY_TYPE => {
-            string::ctor_0(ret, c"ORDERED_NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"ORDERED_NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WEAK_FIXED_ARRAY_TYPE => {
-            string::ctor_0(ret, c"WEAK_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WEAK_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TRANSITION_ARRAY_TYPE => {
-            string::ctor_0(ret, c"TRANSITION_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"TRANSITION_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::BYTE_ARRAY_TYPE => {
-            string::ctor_0(ret, c"BYTE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"BYTE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE => {
-            string::ctor_0(ret, c"CLOSURE_FEEDBACK_CELL_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"CLOSURE_FEEDBACK_CELL_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FIXED_DOUBLE_ARRAY_TYPE => {
-            string::ctor_0(ret, c"FIXED_DOUBLE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"FIXED_DOUBLE_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE => {
-            string::ctor_0(ret, c"OBJECT_BOILERPLATE_DESCRIPTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"OBJECT_BOILERPLATE_DESCRIPTION_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::REG_EXP_MATCH_INFO_TYPE => {
-            string::ctor_0(ret, c"REG_EXP_MATCH_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"REG_EXP_MATCH_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE => {
-            string::ctor_0(ret, c"SLOPPY_ARGUMENTS_ELEMENTS_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SLOPPY_ARGUMENTS_ELEMENTS_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE => {
-            string::ctor_0(ret, c"WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::AWAIT_CONTEXT_TYPE => {
-            string::ctor_0(ret, c"AWAIT_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"AWAIT_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::BLOCK_CONTEXT_TYPE => {
-            string::ctor_0(ret, c"BLOCK_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"BLOCK_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CATCH_CONTEXT_TYPE => {
-            string::ctor_0(ret, c"CATCH_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"CATCH_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::DEBUG_EVALUATE_CONTEXT_TYPE => {
-            string::ctor_0(ret, c"DEBUG_EVALUATE_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"DEBUG_EVALUATE_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::EVAL_CONTEXT_TYPE => {
-            string::ctor_0(ret, c"EVAL_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"EVAL_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FUNCTION_CONTEXT_TYPE => {
-            string::ctor_0(ret, c"FUNCTION_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"FUNCTION_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::MODULE_CONTEXT_TYPE => {
-            string::ctor_0(ret, c"MODULE_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"MODULE_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::NATIVE_CONTEXT_TYPE => {
-            string::ctor_0(ret, c"NATIVE_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"NATIVE_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SCRIPT_CONTEXT_TYPE => {
-            string::ctor_0(ret, c"SCRIPT_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SCRIPT_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WITH_CONTEXT_TYPE => {
-            string::ctor_0(ret, c"WITH_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WITH_CONTEXT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE => {
-            string::ctor_0(ret, c"TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"TURBOSHAFT_FLOAT64_RANGE_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TURBOSHAFT_FLOAT64_SET_TYPE_TYPE => {
-            string::ctor_0(ret, c"TURBOSHAFT_FLOAT64_SET_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"TURBOSHAFT_FLOAT64_SET_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TURBOSHAFT_WORD32_RANGE_TYPE_TYPE => {
-            string::ctor_0(ret, c"TURBOSHAFT_WORD32_RANGE_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"TURBOSHAFT_WORD32_RANGE_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TURBOSHAFT_WORD32_SET_TYPE_TYPE => {
-            string::ctor_0(ret, c"TURBOSHAFT_WORD32_SET_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"TURBOSHAFT_WORD32_SET_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TURBOSHAFT_WORD64_RANGE_TYPE_TYPE => {
-            string::ctor_0(ret, c"TURBOSHAFT_WORD64_RANGE_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"TURBOSHAFT_WORD64_RANGE_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TURBOSHAFT_WORD64_SET_TYPE_TYPE => {
-            string::ctor_0(ret, c"TURBOSHAFT_WORD64_SET_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"TURBOSHAFT_WORD64_SET_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TURBOFAN_BITSET_TYPE_TYPE => {
-            string::ctor_0(ret, c"TURBOFAN_BITSET_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"TURBOFAN_BITSET_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TURBOFAN_HEAP_CONSTANT_TYPE_TYPE => {
-            string::ctor_0(ret, c"TURBOFAN_HEAP_CONSTANT_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"TURBOFAN_HEAP_CONSTANT_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE => {
-            string::ctor_0(ret, c"TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"TURBOFAN_OTHER_NUMBER_CONSTANT_TYPE_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::TURBOFAN_RANGE_TYPE_TYPE => {
-            string::ctor_0(ret, c"TURBOFAN_RANGE_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"TURBOFAN_RANGE_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::TURBOFAN_UNION_TYPE_TYPE => {
-            string::ctor_0(ret, c"TURBOFAN_UNION_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"TURBOFAN_UNION_TYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SMALL_ORDERED_HASH_MAP_TYPE => {
-            string::ctor_0(ret, c"SMALL_ORDERED_HASH_MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SMALL_ORDERED_HASH_MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SMALL_ORDERED_HASH_SET_TYPE => {
-            string::ctor_0(ret, c"SMALL_ORDERED_HASH_SET_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SMALL_ORDERED_HASH_SET_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SMALL_ORDERED_NAME_DICTIONARY_TYPE => {
-            string::ctor_0(ret, c"SMALL_ORDERED_NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SMALL_ORDERED_NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FUNCTION_TEMPLATE_INFO_TYPE => {
-            string::ctor_0(ret, c"FUNCTION_TEMPLATE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"FUNCTION_TEMPLATE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::OBJECT_TEMPLATE_INFO_TYPE => {
-            string::ctor_0(ret, c"OBJECT_TEMPLATE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"OBJECT_TEMPLATE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::DICTIONARY_TEMPLATE_INFO_TYPE => {
-            string::ctor_0(ret, c"DICTIONARY_TEMPLATE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"DICTIONARY_TEMPLATE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SOURCE_TEXT_MODULE_TYPE => {
-            string::ctor_0(ret, c"SOURCE_TEXT_MODULE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SOURCE_TEXT_MODULE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SYNTHETIC_MODULE_TYPE => {
-            string::ctor_0(ret, c"SYNTHETIC_MODULE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SYNTHETIC_MODULE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ACCESSOR_INFO_TYPE => {
-            string::ctor_0(ret, c"ACCESSOR_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"ACCESSOR_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ALLOCATION_SITE_TYPE => {
-            string::ctor_0(ret, c"ALLOCATION_SITE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"ALLOCATION_SITE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ARRAY_LIST_TYPE => {
-            string::ctor_0(ret, c"ARRAY_LIST_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"ARRAY_LIST_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CELL_TYPE => {
-            string::ctor_0(ret, c"CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CONTEXT_CELL_TYPE => {
-            string::ctor_0(ret, c"CONTEXT_CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"CONTEXT_CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::COVERAGE_INFO_TYPE => {
-            string::ctor_0(ret, c"COVERAGE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"COVERAGE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CPP_GCMANAGED_BASE_TYPE => {
-            string::ctor_0(ret, c"CPP_GCMANAGED_BASE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"CPP_GCMANAGED_BASE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::CPP_HEAP_EXTERNAL_OBJECT_TYPE => {
-            string::ctor_0(ret, c"CPP_HEAP_EXTERNAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"CPP_HEAP_EXTERNAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::DESCRIPTOR_ARRAY_TYPE => {
-            string::ctor_0(ret, c"DESCRIPTOR_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"DESCRIPTOR_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::DOUBLE_STRING_CACHE_TYPE => {
-            string::ctor_0(ret, c"DOUBLE_STRING_CACHE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"DOUBLE_STRING_CACHE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::EMBEDDER_DATA_ARRAY_TYPE => {
-            string::ctor_0(ret, c"EMBEDDER_DATA_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"EMBEDDER_DATA_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FEEDBACK_METADATA_TYPE => {
-            string::ctor_0(ret, c"FEEDBACK_METADATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"FEEDBACK_METADATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FEEDBACK_VECTOR_TYPE => {
-            string::ctor_0(ret, c"FEEDBACK_VECTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"FEEDBACK_VECTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FILLER_TYPE => {
-            string::ctor_0(ret, c"FILLER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"FILLER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::FREE_SPACE_TYPE => {
-            string::ctor_0(ret, c"FREE_SPACE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"FREE_SPACE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::HASH_SEED_WRAPPER_TYPE => {
-            string::ctor_0(ret, c"HASH_SEED_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"HASH_SEED_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::HOLE_TYPE => {
-            string::ctor_0(ret, c"HOLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"HOLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::INTERCEPTOR_INFO_TYPE => {
-            string::ctor_0(ret, c"INTERCEPTOR_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"INTERCEPTOR_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::MEGA_DOM_HANDLER_TYPE => {
-            string::ctor_0(ret, c"MEGA_DOM_HANDLER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"MEGA_DOM_HANDLER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE => {
-            string::ctor_0(ret, c"ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"ON_HEAP_BASIC_BLOCK_PROFILER_DATA_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::PREPARSE_DATA_TYPE => {
-            string::ctor_0(ret, c"PREPARSE_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"PREPARSE_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PROPERTY_ARRAY_TYPE => {
-            string::ctor_0(ret, c"PROPERTY_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"PROPERTY_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::PROPERTY_CELL_TYPE => {
-            string::ctor_0(ret, c"PROPERTY_CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"PROPERTY_CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SCOPE_INFO_TYPE => {
-            string::ctor_0(ret, c"SCOPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SCOPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SCRIPT_CONTEXT_TABLE_TYPE => {
-            string::ctor_0(ret, c"SCRIPT_CONTEXT_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SCRIPT_CONTEXT_TABLE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SHARED_FUNCTION_INFO_TYPE => {
-            string::ctor_0(ret, c"SHARED_FUNCTION_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SHARED_FUNCTION_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SORT_STATE_TYPE => {
-            string::ctor_0(ret, c"SORT_STATE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SORT_STATE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::SWISS_NAME_DICTIONARY_TYPE => {
-            string::ctor_0(ret, c"SWISS_NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"SWISS_NAME_DICTIONARY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::UNINITIALIZED_HEAP_NUMBER_TYPE => {
-            string::ctor_0(ret, c"UNINITIALIZED_HEAP_NUMBER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"UNINITIALIZED_HEAP_NUMBER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_CONTINUATION_OBJECT_TYPE => {
-            string::ctor_0(ret, c"WASM_CONTINUATION_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_CONTINUATION_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_FAST_API_CALL_DATA_TYPE => {
-            string::ctor_0(ret, c"WASM_FAST_API_CALL_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_FAST_API_CALL_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_FUNC_REF_TYPE => {
-            string::ctor_0(ret, c"WASM_FUNC_REF_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_FUNC_REF_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_NULL_TYPE => {
-            string::ctor_0(ret, c"WASM_NULL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_NULL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_RESUME_DATA_TYPE => {
-            string::ctor_0(ret, c"WASM_RESUME_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_RESUME_DATA_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_STACK_OBJECT_TYPE => {
-            string::ctor_0(ret, c"WASM_STACK_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_STACK_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_STRING_VIEW_ITER_TYPE => {
-            string::ctor_0(ret, c"WASM_STRING_VIEW_ITER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_STRING_VIEW_ITER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_TYPE_INFO_TYPE => {
-            string::ctor_0(ret, c"WASM_TYPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_TYPE_INFO_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WEAK_ARRAY_LIST_TYPE => {
-            string::ctor_0(ret, c"WEAK_ARRAY_LIST_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WEAK_ARRAY_LIST_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WEAK_CELL_TYPE => {
-            string::ctor_0(ret, c"WEAK_CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WEAK_CELL_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_ARRAY_TYPE => {
-            string::ctor_0(ret, c"WASM_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_STRUCT_TYPE => {
-            string::ctor_0(ret, c"WASM_STRUCT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_STRUCT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_PROXY_TYPE => {
-            string::ctor_0(ret, c"JS_PROXY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_PROXY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_OBJECT_TYPE => {
-            string::ctor_0(ret, c"JS_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_MODULE_NAMESPACE_TYPE => {
-            string::ctor_0(ret, c"JS_MODULE_NAMESPACE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_MODULE_NAMESPACE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_DEFERRED_MODULE_NAMESPACE_TYPE => {
-            string::ctor_0(ret, c"JS_DEFERRED_MODULE_NAMESPACE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_DEFERRED_MODULE_NAMESPACE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_GLOBAL_OBJECT_TYPE => {
-            string::ctor_0(ret, c"JS_GLOBAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_GLOBAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_GLOBAL_PROXY_TYPE => {
-            string::ctor_0(ret, c"JS_GLOBAL_PROXY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_GLOBAL_PROXY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_SPECIAL_API_OBJECT_TYPE => {
-            string::ctor_0(ret, c"JS_SPECIAL_API_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_SPECIAL_API_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_PRIMITIVE_WRAPPER_TYPE => {
-            string::ctor_0(ret, c"JS_PRIMITIVE_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_PRIMITIVE_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_API_OBJECT_TYPE => {
-            string::ctor_0(ret, c"JS_API_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_API_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_LAST_DUMMY_API_OBJECT_TYPE => {
-            string::ctor_0(ret, c"JS_LAST_DUMMY_API_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_LAST_DUMMY_API_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_DATA_VIEW_TYPE => {
-            string::ctor_0(ret, c"JS_DATA_VIEW_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_DATA_VIEW_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_RAB_GSAB_DATA_VIEW_TYPE => {
-            string::ctor_0(ret, c"JS_RAB_GSAB_DATA_VIEW_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_RAB_GSAB_DATA_VIEW_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_TYPED_ARRAY_TYPE => {
-            string::ctor_0(ret, c"JS_TYPED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_TYPED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_DETACHED_TYPED_ARRAY_TYPE => {
-            string::ctor_0(ret, c"JS_DETACHED_TYPED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_DETACHED_TYPED_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ARRAY_BUFFER_TYPE => {
-            string::ctor_0(ret, c"JS_ARRAY_BUFFER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_ARRAY_BUFFER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE => {
-            string::ctor_0(ret, c"JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_FUNCTION_WITHOUT_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_FUNCTION_WITH_PROTOTYPE_TYPE => {
-            string::ctor_0(ret, c"JS_FUNCTION_WITH_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_FUNCTION_WITH_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            string::ctor_0(ret, c"BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"BIGINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            string::ctor_0(ret, c"BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"BIGUINT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            string::ctor_0(ret, c"FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"FLOAT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            string::ctor_0(ret, c"FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"FLOAT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            string::ctor_0(ret, c"FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"FLOAT64_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            string::ctor_0(ret, c"INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"INT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            string::ctor_0(ret, c"INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"INT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            string::ctor_0(ret, c"INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"INT8_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            string::ctor_0(ret, c"UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"UINT16_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            string::ctor_0(ret, c"UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"UINT32_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            string::ctor_0(ret, c"UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                ret,
+                c"UINT8_CLAMPED_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             return;
         }
         instance_types::UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE => {
-            string::ctor_0(ret, c"UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"UINT8_TYPED_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ARRAY_CONSTRUCTOR_TYPE => {
-            string::ctor_0(ret, c"JS_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_ARRAY_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_PROMISE_CONSTRUCTOR_TYPE => {
-            string::ctor_0(ret, c"JS_PROMISE_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_PROMISE_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_REG_EXP_CONSTRUCTOR_TYPE => {
-            string::ctor_0(ret, c"JS_REG_EXP_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_REG_EXP_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_CLASS_CONSTRUCTOR_TYPE => {
-            string::ctor_0(ret, c"JS_CLASS_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_CLASS_CONSTRUCTOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_BOUND_FUNCTION_TYPE => {
-            string::ctor_0(ret, c"JS_BOUND_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_BOUND_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_WRAPPED_FUNCTION_TYPE => {
-            string::ctor_0(ret, c"JS_WRAPPED_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_WRAPPED_FUNCTION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ARRAY_ITERATOR_PROTOTYPE_TYPE => {
-            string::ctor_0(ret, c"JS_ARRAY_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_ARRAY_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ITERATOR_PROTOTYPE_TYPE => {
-            string::ctor_0(ret, c"JS_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_MAP_ITERATOR_PROTOTYPE_TYPE => {
-            string::ctor_0(ret, c"JS_MAP_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_MAP_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_OBJECT_PROTOTYPE_TYPE => {
-            string::ctor_0(ret, c"JS_OBJECT_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_OBJECT_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_PROMISE_PROTOTYPE_TYPE => {
-            string::ctor_0(ret, c"JS_PROMISE_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_PROMISE_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_REG_EXP_PROTOTYPE_TYPE => {
-            string::ctor_0(ret, c"JS_REG_EXP_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_REG_EXP_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_SET_ITERATOR_PROTOTYPE_TYPE => {
-            string::ctor_0(ret, c"JS_SET_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_SET_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_SET_PROTOTYPE_TYPE => {
-            string::ctor_0(ret, c"JS_SET_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_SET_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_STRING_ITERATOR_PROTOTYPE_TYPE => {
-            string::ctor_0(ret, c"JS_STRING_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_STRING_ITERATOR_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_TYPED_ARRAY_PROTOTYPE_TYPE => {
-            string::ctor_0(ret, c"JS_TYPED_ARRAY_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_TYPED_ARRAY_PROTOTYPE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ITERATOR_CONCAT_HELPER_TYPE => {
-            string::ctor_0(ret, c"JS_ITERATOR_CONCAT_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_ITERATOR_CONCAT_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ITERATOR_DROP_HELPER_TYPE => {
-            string::ctor_0(ret, c"JS_ITERATOR_DROP_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_ITERATOR_DROP_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ITERATOR_FILTER_HELPER_TYPE => {
-            string::ctor_0(ret, c"JS_ITERATOR_FILTER_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_ITERATOR_FILTER_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ITERATOR_FLAT_MAP_HELPER_TYPE => {
-            string::ctor_0(ret, c"JS_ITERATOR_FLAT_MAP_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_ITERATOR_FLAT_MAP_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ITERATOR_MAP_HELPER_TYPE => {
-            string::ctor_0(ret, c"JS_ITERATOR_MAP_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_ITERATOR_MAP_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ITERATOR_TAKE_HELPER_TYPE => {
-            string::ctor_0(ret, c"JS_ITERATOR_TAKE_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_ITERATOR_TAKE_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ITERATOR_ZIP_HELPER_TYPE => {
-            string::ctor_0(ret, c"JS_ITERATOR_ZIP_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_ITERATOR_ZIP_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ITERATOR_ZIP_KEYED_HELPER_TYPE => {
-            string::ctor_0(ret, c"JS_ITERATOR_ZIP_KEYED_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_ITERATOR_ZIP_KEYED_HELPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_MAP_KEY_ITERATOR_TYPE => {
-            string::ctor_0(ret, c"JS_MAP_KEY_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_MAP_KEY_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_MAP_KEY_VALUE_ITERATOR_TYPE => {
-            string::ctor_0(ret, c"JS_MAP_KEY_VALUE_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_MAP_KEY_VALUE_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_MAP_VALUE_ITERATOR_TYPE => {
-            string::ctor_0(ret, c"JS_MAP_VALUE_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_MAP_VALUE_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_SET_KEY_VALUE_ITERATOR_TYPE => {
-            string::ctor_0(ret, c"JS_SET_KEY_VALUE_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_SET_KEY_VALUE_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_SET_VALUE_ITERATOR_TYPE => {
-            string::ctor_0(ret, c"JS_SET_VALUE_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_SET_VALUE_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_DISPOSABLE_STACK_BASE_TYPE => {
-            string::ctor_0(ret, c"JS_DISPOSABLE_STACK_BASE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_DISPOSABLE_STACK_BASE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ASYNC_DISPOSABLE_STACK_TYPE => {
-            string::ctor_0(ret, c"JS_ASYNC_DISPOSABLE_STACK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_ASYNC_DISPOSABLE_STACK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_SYNC_DISPOSABLE_STACK_TYPE => {
-            string::ctor_0(ret, c"JS_SYNC_DISPOSABLE_STACK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_SYNC_DISPOSABLE_STACK_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_GENERATOR_OBJECT_TYPE => {
-            string::ctor_0(ret, c"JS_GENERATOR_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_GENERATOR_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ASYNC_FUNCTION_OBJECT_TYPE => {
-            string::ctor_0(ret, c"JS_ASYNC_FUNCTION_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_ASYNC_FUNCTION_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ASYNC_GENERATOR_OBJECT_TYPE => {
-            string::ctor_0(ret, c"JS_ASYNC_GENERATOR_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_ASYNC_GENERATOR_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_MAP_TYPE => {
-            string::ctor_0(ret, c"JS_MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_SET_TYPE => {
-            string::ctor_0(ret, c"JS_SET_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_SET_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE => {
-            string::ctor_0(ret, c"JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_OBJECT_WITH_EMBEDDER_SLOTS_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_PROMISE_TYPE => {
-            string::ctor_0(ret, c"JS_PROMISE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_PROMISE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_WEAK_MAP_TYPE => {
-            string::ctor_0(ret, c"JS_WEAK_MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_WEAK_MAP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_WEAK_SET_TYPE => {
-            string::ctor_0(ret, c"JS_WEAK_SET_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_WEAK_SET_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ARGUMENTS_OBJECT_TYPE => {
-            string::ctor_0(ret, c"JS_ARGUMENTS_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_ARGUMENTS_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ARRAY_TYPE => {
-            string::ctor_0(ret, c"JS_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_ARRAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ARRAY_ITERATOR_TYPE => {
-            string::ctor_0(ret, c"JS_ARRAY_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_ARRAY_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ASYNC_FROM_SYNC_ITERATOR_TYPE => {
-            string::ctor_0(ret, c"JS_ASYNC_FROM_SYNC_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_ASYNC_FROM_SYNC_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_COLLATOR_TYPE => {
-            string::ctor_0(ret, c"JS_COLLATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_COLLATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_CONTEXT_EXTENSION_OBJECT_TYPE => {
-            string::ctor_0(ret, c"JS_CONTEXT_EXTENSION_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_CONTEXT_EXTENSION_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_DATE_TYPE => {
-            string::ctor_0(ret, c"JS_DATE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_DATE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_DATE_TIME_FORMAT_TYPE => {
-            string::ctor_0(ret, c"JS_DATE_TIME_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_DATE_TIME_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_DISPLAY_NAMES_TYPE => {
-            string::ctor_0(ret, c"JS_DISPLAY_NAMES_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_DISPLAY_NAMES_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_DURATION_FORMAT_TYPE => {
-            string::ctor_0(ret, c"JS_DURATION_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_DURATION_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_ERROR_TYPE => {
-            string::ctor_0(ret, c"JS_ERROR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_ERROR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_EXTERNAL_OBJECT_TYPE => {
-            string::ctor_0(ret, c"JS_EXTERNAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_EXTERNAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_FINALIZATION_REGISTRY_TYPE => {
-            string::ctor_0(ret, c"JS_FINALIZATION_REGISTRY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_FINALIZATION_REGISTRY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_LIST_FORMAT_TYPE => {
-            string::ctor_0(ret, c"JS_LIST_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_LIST_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_LOCALE_TYPE => {
-            string::ctor_0(ret, c"JS_LOCALE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_LOCALE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_MESSAGE_OBJECT_TYPE => {
-            string::ctor_0(ret, c"JS_MESSAGE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_MESSAGE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_NUMBER_FORMAT_TYPE => {
-            string::ctor_0(ret, c"JS_NUMBER_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_NUMBER_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_PLURAL_RULES_TYPE => {
-            string::ctor_0(ret, c"JS_PLURAL_RULES_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_PLURAL_RULES_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_RAW_JSON_TYPE => {
-            string::ctor_0(ret, c"JS_RAW_JSON_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_RAW_JSON_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_REG_EXP_TYPE => {
-            string::ctor_0(ret, c"JS_REG_EXP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_REG_EXP_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_REG_EXP_STRING_ITERATOR_TYPE => {
-            string::ctor_0(ret, c"JS_REG_EXP_STRING_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_REG_EXP_STRING_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_RELATIVE_TIME_FORMAT_TYPE => {
-            string::ctor_0(ret, c"JS_RELATIVE_TIME_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_RELATIVE_TIME_FORMAT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_SEGMENT_ITERATOR_TYPE => {
-            string::ctor_0(ret, c"JS_SEGMENT_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_SEGMENT_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_SEGMENTER_TYPE => {
-            string::ctor_0(ret, c"JS_SEGMENTER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_SEGMENTER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_SEGMENTS_TYPE => {
-            string::ctor_0(ret, c"JS_SEGMENTS_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_SEGMENTS_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_SHADOW_REALM_TYPE => {
-            string::ctor_0(ret, c"JS_SHADOW_REALM_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_SHADOW_REALM_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_STRING_ITERATOR_TYPE => {
-            string::ctor_0(ret, c"JS_STRING_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_STRING_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_TEMPORAL_DURATION_TYPE => {
-            string::ctor_0(ret, c"JS_TEMPORAL_DURATION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_TEMPORAL_DURATION_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_TEMPORAL_INSTANT_TYPE => {
-            string::ctor_0(ret, c"JS_TEMPORAL_INSTANT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_TEMPORAL_INSTANT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_TEMPORAL_PLAIN_DATE_TYPE => {
-            string::ctor_0(ret, c"JS_TEMPORAL_PLAIN_DATE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_TEMPORAL_PLAIN_DATE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_TEMPORAL_PLAIN_DATE_TIME_TYPE => {
-            string::ctor_0(ret, c"JS_TEMPORAL_PLAIN_DATE_TIME_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_TEMPORAL_PLAIN_DATE_TIME_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE => {
-            string::ctor_0(ret, c"JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_TEMPORAL_PLAIN_MONTH_DAY_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_TEMPORAL_PLAIN_TIME_TYPE => {
-            string::ctor_0(ret, c"JS_TEMPORAL_PLAIN_TIME_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_TEMPORAL_PLAIN_TIME_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE => {
-            string::ctor_0(ret, c"JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_TEMPORAL_PLAIN_YEAR_MONTH_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_TEMPORAL_ZONED_DATE_TIME_TYPE => {
-            string::ctor_0(ret, c"JS_TEMPORAL_ZONED_DATE_TIME_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_TEMPORAL_ZONED_DATE_TIME_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_V8_BREAK_ITERATOR_TYPE => {
-            string::ctor_0(ret, c"JS_V8_BREAK_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_V8_BREAK_ITERATOR_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_VALID_ITERATOR_WRAPPER_TYPE => {
-            string::ctor_0(ret, c"JS_VALID_ITERATOR_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_VALID_ITERATOR_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::JS_WEAK_REF_TYPE => {
-            string::ctor_0(ret, c"JS_WEAK_REF_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"JS_WEAK_REF_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_CUSTOM_MAP_WRAPPER_TYPE => {
-            string::ctor_0(ret, c"WASM_CUSTOM_MAP_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_CUSTOM_MAP_WRAPPER_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_EXCEPTION_PACKAGE_TYPE => {
-            string::ctor_0(ret, c"WASM_EXCEPTION_PACKAGE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_EXCEPTION_PACKAGE_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_GLOBAL_OBJECT_TYPE => {
-            string::ctor_0(ret, c"WASM_GLOBAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_GLOBAL_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_INSTANCE_OBJECT_TYPE => {
-            string::ctor_0(ret, c"WASM_INSTANCE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_INSTANCE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_MEMORY_OBJECT_TYPE => {
-            string::ctor_0(ret, c"WASM_MEMORY_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_MEMORY_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_MODULE_OBJECT_TYPE => {
-            string::ctor_0(ret, c"WASM_MODULE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_MODULE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_SUSPENDING_OBJECT_TYPE => {
-            string::ctor_0(ret, c"WASM_SUSPENDING_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_SUSPENDING_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_TABLE_OBJECT_TYPE => {
-            string::ctor_0(ret, c"WASM_TABLE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_TABLE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_TAG_OBJECT_TYPE => {
-            string::ctor_0(ret, c"WASM_TAG_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_TAG_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         instance_types::WASM_VALUE_OBJECT_TYPE => {
-            string::ctor_0(ret, c"WASM_VALUE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"WASM_VALUE_OBJECT_TYPE".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
         _ => {}
@@ -3874,7 +3977,7 @@ pub unsafe fn ToString(ret: *mut string, instance_type: InstanceType) {
 }
 
 pub unsafe fn op_shl_InstanceType(os: *mut ostream, instance_type: InstanceType) -> *mut ostream {
-    rt::temp!(t_1, string);
+    rt::temp!(t_1, basic_string<i8>);
     ToString(t_1.p(), instance_type);
     op_shl_i8_char_traits_i8_allocator_i8(os, t_1.live())
 }
@@ -4045,12 +4148,11 @@ impl Object {
             );
             if constructor_function_index == Map::kNoConstructorFunctionIndex {
                 if !method_name.is_null() {
-                    let isolate_2 = isolate;
                     Isolate::Throw(
-                        isolate_2,
+                        isolate,
                         Tagged_Object::new_TaggedImpl_1_usize(
                             Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                                Isolate::factory(isolate_2),
+                                Isolate::factory(isolate),
                                 message_template::kCalledOnNullOrUndefined,
                                 FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -4067,11 +4169,10 @@ impl Object {
                     );
                     return MaybeHandle::<JSReceiver>::new_NullMaybeType(kNullMaybe);
                 }
-                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate_3,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kUndefinedOrNullToObject)
+                        Factory::NewTypeError(Isolate::factory(isolate), message_template::kUndefinedOrNullToObject)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -4165,11 +4266,10 @@ impl Object {
                 );
             }
             if IsSymbol(input.internal_op_deref_const_1a7e3()) {
-                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate_2,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kSymbolToNumber)
+                        Factory::NewTypeError(Isolate::factory(isolate), message_template::kSymbolToNumber)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -4180,11 +4280,10 @@ impl Object {
                 return MaybeDirectHandle_Number::new_NullMaybeType(kNullMaybe);
             }
             if IsBigInt(input.internal_op_deref_const_1a7e3()) {
-                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate_3,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kBigIntToNumber)
+                        Factory::NewTypeError(Isolate::factory(isolate), message_template::kBigIntToNumber)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -4239,11 +4338,10 @@ impl Object {
                 ));
             }
             if IsSymbol(input.internal_op_deref_const_2e33d()) {
-                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate_2,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kSymbolToNumber)
+                        Factory::NewTypeError(Isolate::factory(isolate), message_template::kSymbolToNumber)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -4254,11 +4352,10 @@ impl Object {
                 return MaybeHandle_Number::new_NullMaybeType(kNullMaybe);
             }
             if IsBigInt(input.internal_op_deref_const_2e33d()) {
-                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate_3,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kBigIntToNumber)
+                        Factory::NewTypeError(Isolate::factory(isolate), message_template::kBigIntToNumber)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -4316,11 +4413,10 @@ impl Object {
                 );
             }
             if IsSymbol(input.internal_op_deref_const_1a7e3()) {
-                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate_2,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kSymbolToNumber)
+                        Factory::NewTypeError(Isolate::factory(isolate), message_template::kSymbolToNumber)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -4383,11 +4479,10 @@ impl Object {
                 ));
             }
             if IsSymbol(input.internal_op_deref_const_2e33d()) {
-                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate_2,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kSymbolToNumber)
+                        Factory::NewTypeError(Isolate::factory(isolate), message_template::kSymbolToNumber)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -4701,11 +4796,10 @@ impl Object {
                 );
             }
             if IsSymbol(input.internal_op_deref_const_1a7e3()) {
-                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate_2,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kSymbolToString)
+                        Factory::NewTypeError(Isolate::factory(isolate), message_template::kSymbolToString)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -4771,11 +4865,10 @@ impl Object {
                 );
             }
             if IsSymbol(input.internal_op_deref_const_2e33d()) {
-                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate_2,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kSymbolToString)
+                        Factory::NewTypeError(Isolate::factory(isolate), message_template::kSymbolToString)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -5430,8 +5523,7 @@ impl Object {
             len,
         ));
         if len < 0.0 || len > kMaxSafeInteger {
-            let isolate_2 = isolate;
-            Isolate::Throw(isolate_2, Tagged_Object::new_TaggedImpl_1_usize(Factory::internal_NewRangeError_MessageTemplate_T_1090_42837::<internal_Union_e13b5<Smi, HeapNumber>>(Isolate::factory(isolate_2), error_index, js_len).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
+            Isolate::Throw(isolate, Tagged_Object::new_TaggedImpl_1_usize(Factory::internal_NewRangeError_MessageTemplate_T_1090_42837::<internal_Union_e13b5<Smi, HeapNumber>>(Isolate::factory(isolate), error_index, js_len).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
             return MaybeDirectHandle_Number::new_NullMaybeType(kNullMaybe);
         }
         MaybeDirectHandle_Number::new_T_259::<internal_Union_e13b5<Smi, HeapNumber>>(js_len)
@@ -5471,8 +5563,7 @@ impl Object {
         let js_len =
             FactoryBase::<Factory>::NewNumber::<0>(Isolate::factory(isolate) as *mut FactoryBase<Factory>, len);
         if len < 0.0 || len > kMaxSafeInteger {
-            let isolate_2 = isolate;
-            Isolate::Throw(isolate_2, Tagged_Object::new_TaggedImpl_1_usize(Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<internal_Union_e13b5<Smi, HeapNumber>>(Isolate::factory(isolate_2), error_index, js_len).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
+            Isolate::Throw(isolate, Tagged_Object::new_TaggedImpl_1_usize(Factory::internal_NewRangeError_MessageTemplate_T_1090_54cc1::<internal_Union_e13b5<Smi, HeapNumber>>(Isolate::factory(isolate), error_index, js_len).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
             return MaybeHandle_Number::new_NullMaybeType(kNullMaybe);
         }
         MaybeHandle_Number::new_T_39::<internal_Union_e13b5<Smi, HeapNumber>>(js_len)
@@ -6108,12 +6199,11 @@ impl Object {
             return MaybeHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
         if !IsJSReceiver(prototype.internal_op_deref_const_1a7e3()) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kInstanceofNonobjectProto,
                         prototype,
                     )
@@ -6149,11 +6239,10 @@ impl Object {
     ) -> MaybeHandle<Self> {
         // The {callable} must be a receiver.
         if !IsJSReceiver(callable.internal_op_deref_const_8c205().base) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kNonObjectInInstanceOfCheck)
+                    Factory::NewTypeError(Isolate::factory(isolate), message_template::kNonObjectInInstanceOfCheck)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -6200,11 +6289,10 @@ impl Object {
         }
         // The {callable} must have a [[Call]] internal method.
         if !IsCallable(callable.internal_op_deref_const_8c205().base) {
-            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate_3,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kNonCallableInInstanceOfCheck)
+                    Factory::NewTypeError(Isolate::factory(isolate), message_template::kNonCallableInInstanceOfCheck)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -6242,12 +6330,11 @@ impl Object {
             );
         }
         if !IsCallable(func.internal_op_deref_const_2e33d()) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewTypeError_Handle_Object_4c1c(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kPropertyNotFunction,
                         func,
                         name,
@@ -6286,7 +6373,7 @@ pub unsafe fn CreateListFromArrayLikeFastPath(
                 )
                 || !JSObject::PrototypeHasNoElements(
                     isolate,
-                    internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArray>(
+                    <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSArray>(
                         array.internal_op_deref_const_6bcd5(),
                     ),
                 )
@@ -6316,6 +6403,7 @@ pub unsafe fn CreateListFromArrayLikeFastPath(
             {
                 return MaybeDirectHandle::<FixedArray>::new();
             }
+            const { assert!(FixedArray::kMaxLength <= u32::MAX) };
             let this_2 = JSObject::GetElementsAccessor(
                 array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSObject
             );
@@ -6348,12 +6436,11 @@ impl Object {
         // 2. (default elementTypes -- not applicable.)
         // 3. If Type(obj) is not Object, throw a TypeError exception.
         if !IsJSReceiver(object.internal_op_deref_const_1a7e3()) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kCalledOnNonObject,
                         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -6381,11 +6468,10 @@ impl Object {
         if !Self::ToUint32(raw_length_number.internal_op_deref_const_1a7e3(), &raw mut len)
             || len > FixedArray::kMaxLength
         {
-            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate_3,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kInvalidArrayLength)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -6422,12 +6508,11 @@ impl Object {
                     // 7c. If Type(next) is not an element of elementTypes, throw a
                     //     TypeError exception.
                     if !IsName(next.internal_op_deref_const_1a7e3()) {
-                        let isolate_4 = isolate;
                         Isolate::Throw(
-                            isolate_4,
+                            isolate,
                             Tagged_Object::new_TaggedImpl_1_usize(
                                 Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                                    Isolate::factory(isolate_4),
+                                    Isolate::factory(isolate),
                                     message_template::kNotPropertyName,
                                     next,
                                 )
@@ -6449,8 +6534,8 @@ impl Object {
                 }
                 _ => {}
             }
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                list.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Self>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                list.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Self>,
                 index,
                 next.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -6481,7 +6566,7 @@ impl Object {
         let mut shared = DirectHandle::<SharedFunctionInfo>::new();
         if TryCast_4502(value, &raw mut shared) {
             let holder = LookupIterator::GetHolder::<JSObject>(it);
-            let mut closure_info = internal_Tagged_c3d49::<PrototypeSharedClosureInfo, Tagged_HeapObject>::new();
+            let mut closure_info = <internal_Tagged_c3d49<PrototypeSharedClosureInfo>>::new();
             if Map::TryGetPrototypeSharedClosureInfo(
                 HeapObject::map(holder.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
                     .op_arrow(),
@@ -6491,9 +6576,9 @@ impl Object {
                     SharedFunctionInfo::feedback_slot(shared.op_arrow().internal_op_arrow_const_e867b().op_arrow())
                         as i32;
                 let feedback_cell = DirectHandle::<FeedbackCell>::internal_new_T_Isolate_ptr_439a9(
-                    TaggedArrayBase_ebc1::internal_get_u32_const_9340b(
+                    <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::internal_get_u32_const_9340b(
                         PrototypeSharedClosureInfo::closure_feedback_cell_array(closure_info.op_arrow()).op_arrow()
-                            as *const TaggedArrayBase_ebc1,
+                            as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
                         current_slot as u32,
                     ),
                     LookupIterator::isolate(it),
@@ -6627,8 +6712,7 @@ impl Object {
                                 isolate,
                                 LookupIterator::GetHolder::<JSDeferredModuleNamespace>(it),
                             );
-                            let isolate_2 = isolate;
-                            if Isolate::has_exception(isolate_2) {
+                            if Isolate::has_exception(isolate) {
                                 return MaybeHandle::<Self>::new_NullMaybeType(kNullMaybe);
                             }
                         }
@@ -6707,12 +6791,12 @@ impl Object {
                                 } else {
                                     name_string
                                 };
-                                let isolate_3 = LookupIterator::isolate(it);
+                                let isolate_2 = LookupIterator::isolate(it);
                                 Isolate::Throw(
-                                    isolate_3,
+                                    isolate_2,
                                     Tagged_Object::new_TaggedImpl_1_usize(
                                         Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<String_>(
-                                            Isolate::factory(isolate_3),
+                                            Isolate::factory(isolate_2),
                                             message_template::kInvalidPrivateBrandInstance,
                                             class_name,
                                         )
@@ -6725,12 +6809,12 @@ impl Object {
                                 );
                                 return MaybeHandle::<Self>::new_NullMaybeType(kNullMaybe);
                             }
-                            let isolate_4 = LookupIterator::isolate(it);
+                            let isolate_3 = LookupIterator::isolate(it);
                             Isolate::Throw(
-                                isolate_4,
+                                isolate_3,
                                 Tagged_Object::new_TaggedImpl_1_usize(
                                     Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<String_>(
-                                        Isolate::factory(isolate_4),
+                                        Isolate::factory(isolate_3),
                                         message_template::kInvalidPrivateMemberRead,
                                         name_string,
                                     )
@@ -6787,12 +6871,11 @@ impl JSProxy {
         // 3. If handler is null, throw a TypeError exception.
         // 4. Assert: Type(handler) is Object.
         if Self::IsRevoked(proxy.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<Name>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kProxyRevoked,
                         trap_name,
                     )
@@ -6916,12 +6999,11 @@ impl JSProxy {
                 );
             if inconsistent {
                 if access_kind == Self::kGet {
-                    let isolate_2 = isolate;
                     Isolate::Throw(
-                        isolate_2,
+                        isolate,
                         Tagged_Object::new_TaggedImpl_1_usize(
                             Factory::NewTypeError_254d(
-                                Isolate::factory(isolate_2),
+                                Isolate::factory(isolate),
                                 message_template::kProxyGetNonConfigurableData,
                                 name,
                                 PropertyDescriptor::value(&raw const target_desc),
@@ -6973,12 +7055,11 @@ impl JSProxy {
             }
             if inconsistent {
                 if access_kind == Self::kGet {
-                    let isolate_3 = isolate;
                     Isolate::Throw(
-                        isolate_3,
+                        isolate,
                         Tagged_Object::new_TaggedImpl_1_usize(
                             Factory::internal_NewTypeError_MessageTemplate_T_DirectHandle_Object_1094_db1dd::<Name>(
-                                Isolate::factory(isolate_3),
+                                Isolate::factory(isolate),
                                 message_template::kProxyGetNonConfigurableAccessor,
                                 name,
                                 trap_result,
@@ -7064,12 +7145,11 @@ impl JSProxy {
         // 3. Assert: Type(handler) is Object.
         // 4. Let target be the value of the [[ProxyTarget]] internal slot.
         if Self::IsRevoked(proxy.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<String_>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kProxyRevoked,
                         trap_name,
                     )
@@ -7124,11 +7204,10 @@ impl JSProxy {
         // 8. If Type(handlerProto) is neither Object nor Null, throw a TypeError.
         let mut handler_proto = DirectHandle_JSPrototype::new();
         if !TryCast_JSPrototype_Object_DirectHandle(handler_proto_result, &raw mut handler_proto) {
-            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate_3,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kProxyGetPrototypeOfInvalid)
+                    Factory::NewTypeError(Isolate::factory(isolate), message_template::kProxyGetPrototypeOfInvalid)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -7157,12 +7236,11 @@ impl JSProxy {
             Tagged_Object::new_TaggedImpl_1_usize(handler_proto.internal_op_deref_const_5a375().base.base),
             Tagged_Object::new_TaggedImpl_1_usize(target_proto.internal_op_deref_const_5a375().base.base),
         ) {
-            let isolate_4 = isolate;
             Isolate::Throw(
-                isolate_4,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewTypeError(
-                        Isolate::factory(isolate_4),
+                        Isolate::factory(isolate),
                         message_template::kProxyGetPrototypeOfNonExtensible,
                     )
                     .internal_op_deref_const_a21ff()
@@ -7197,8 +7275,7 @@ impl Object {
         PropertyCallbackArguments::ctor(args, isolate, LookupIterator::GetHolderForApi(it));
         let _args = rt::guard(args);
         let result = PropertyCallbackArguments::CallAccessorGetter(args, isolate, info, name);
-        let isolate_2 = isolate;
-        if Isolate::has_exception(isolate_2) {
+        if Isolate::has_exception(isolate) {
             return MaybeHandle::<JSAny>::new_NullMaybeType(kNullMaybe);
         }
         let reboxed_result =
@@ -7271,11 +7348,13 @@ impl Object {
             SaveAndSwitchContext::ctor(
                 save,
                 isolate,
-                internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
-                    *optional_Tagged_NativeContext::__Cr_value_35947(&mut JSReceiver::GetCreationContext(
-                        holder.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver,
-                    )),
-                ),
+                <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(*__Cr_optional_15d95::<
+                    internal_Tagged_c3d49<NativeContext>,
+                >::__Cr_value_35947(
+                    &mut JSReceiver::GetCreationContext(
+                        holder.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+                    ),
+                )),
             );
             let _save = rt::guard(save);
             return internal_Cast_T_SourceLocation_520_bf315::<Self, JSAny>(
@@ -7333,8 +7412,7 @@ impl Object {
         );
         let _args = rt::guard(args);
         let result = PropertyCallbackArguments::CallAccessorSetter(args, isolate, info, name, value);
-        let isolate_2 = isolate;
-        if Isolate::has_exception(isolate_2) {
+        if Isolate::has_exception(isolate) {
             return v8_Nothing_135_9b137();
         }
         if !result {
@@ -7421,11 +7499,13 @@ impl Object {
             SaveAndSwitchContext::ctor(
                 save,
                 isolate,
-                internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
-                    *optional_Tagged_NativeContext::__Cr_value_35947(&mut JSReceiver::GetCreationContext(
-                        holder.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver,
-                    )),
-                ),
+                <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(*__Cr_optional_15d95::<
+                    internal_Tagged_c3d49<NativeContext>,
+                >::__Cr_value_35947(
+                    &mut JSReceiver::GetCreationContext(
+                        holder.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
+                    ),
+                )),
             );
             let _save = rt::guard(save);
             let mut args: [DirectHandle<Self>; 1] = [value];
@@ -7535,14 +7615,11 @@ impl Object {
     }
 
     /// Return the map of the root of object's prototype chain.
-    pub unsafe fn GetPrototypeChainRootMap(
-        obj: Tagged_Object,
-        isolate: *mut Isolate,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn GetPrototypeChainRootMap(obj: Tagged_Object, isolate: *mut Isolate) -> internal_Tagged_c3d49<Map> {
         if IsSmi_Tagged_Object(obj) {
-            let native_context = internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                NativeContext,
-            >(Context::native_context(Isolate::context(isolate).op_arrow()));
+            let native_context = <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(
+                Context::native_context(Isolate::context(isolate).op_arrow()),
+            );
             return JSFunction::initial_map(Context::number_function(native_context.op_arrow()).op_arrow());
         }
         let heap_object = Cast_HeapObject_Object_Tagged(obj, SourceLocation::CurrentIfDebug());
@@ -7739,11 +7816,10 @@ impl Object {
             MaybeDirectHandle::<Self>::new_T_259::<Self>(default_species)
         } else {
             if !IsConstructor(constructor.internal_op_deref_const_1a7e3()) {
-                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate_2,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kSpeciesNotConstructor)
+                        Factory::NewTypeError(Isolate::factory(isolate), message_template::kSpeciesNotConstructor)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -7781,11 +7857,10 @@ impl Object {
             return MaybeDirectHandle::<Self>::new_T_259::<JSFunction>(default_ctor);
         }
         if !IsJSReceiver(ctor_obj.internal_op_deref_const_1a7e3()) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kConstructorNotReceiver)
+                    Factory::NewTypeError(Isolate::factory(isolate), message_template::kConstructorNotReceiver)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -7817,11 +7892,10 @@ impl Object {
         if IsConstructor(species.internal_op_deref_const_1a7e3()) {
             return MaybeDirectHandle::<Self>::new_T_259::<Self>(species);
         }
-        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate_3,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kSpeciesNotConstructor)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kSpeciesNotConstructor)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7846,9 +7920,9 @@ impl Object {
         if !IsJSObject(array_proto) {
             return true;
         }
-        let native_context = *optional_Tagged_NativeContext::__Cr_value_35947(&mut JSReceiver::GetCreationContext(
-            array.op_arrow() as *const JSReceiver,
-        ));
+        let native_context = *__Cr_optional_15d95::<internal_Tagged_c3d49<NativeContext>>::__Cr_value_35947(
+            &mut JSReceiver::GetCreationContext(array.op_arrow() as *const JSReceiver),
+        );
         let initial_array_prototype = Context::initial_array_prototype(native_context.op_arrow() as *const Context);
         if initial_array_prototype.base.base.op_ne::<1>(array_proto.base) {
             return true;
@@ -7901,11 +7975,13 @@ pub unsafe fn ShortPrint_StringStream_ptr(obj: Tagged_Object, accumulator: *mut 
     let _os = rt::guard(os);
     op_shl(os as *mut ostream, &Brief::new::<1>(obj.base));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         ostringstream::str__const(t_1.p(), os);
         StringStream::Add(
             accumulator,
-            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(string::__Cr_c_str_const_e0295(t_1.live())),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(<basic_string<i8>>::__Cr_c_str_const_e0295(
+                t_1.live(),
+            )),
         );
     }
 }
@@ -8009,7 +8085,7 @@ impl CallableTask {
 }
 
 impl HeapObject {
-    pub unsafe fn SizeFromMap(this: *const Self, map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> i32 {
+    pub unsafe fn SizeFromMap(this: *const Self, map: internal_Tagged_c3d49<Map>) -> i32 {
         let instance_size = Map::instance_size(map.op_arrow());
         if instance_size != kVariableSizeSentinel {
             return instance_size;
@@ -8024,8 +8100,9 @@ impl HeapObject {
             instance_types::FIRST_FIXED_ARRAY_TYPE,
             instance_types::LAST_FIXED_ARRAY_TYPE,
         ) {
-            return TaggedArrayBase_FixedArray_Object::internal_AllocatedSize_const_bf2c7(
-                UncheckedCast_HeapObject_ptr::<FixedArray>(this).op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            return <TaggedArrayBase<FixedArray, Object>>::internal_AllocatedSize_const_bf2c7(
+                UncheckedCast_HeapObject_ptr::<FixedArray>(this).op_arrow()
+                    as *const TaggedArrayBase<FixedArray, Object>,
             );
         }
         if instance_type == instance_types::ARRAY_LIST_TYPE {
@@ -8035,37 +8112,38 @@ impl HeapObject {
             );
         }
         if instance_type == instance_types::BYTE_ARRAY_TYPE {
-            return PrimitiveArrayBase_ByteArray_u8::internal_AllocatedSize_const_5c2e7(
-                UncheckedCast_HeapObject_ptr::<ByteArray>(this).op_arrow() as *const PrimitiveArrayBase_ByteArray_u8,
+            return <PrimitiveArrayBase<ByteArray, u8>>::internal_AllocatedSize_const_5c2e7(
+                UncheckedCast_HeapObject_ptr::<ByteArray>(this).op_arrow() as *const PrimitiveArrayBase<ByteArray, u8>,
             );
         }
         if instance_type == instance_types::CLOSURE_FEEDBACK_CELL_ARRAY_TYPE {
-            return TaggedArrayBase_ebc1::internal_AllocatedSize_const_754bd(
+            return <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::internal_AllocatedSize_const_754bd(
                 UncheckedCast_HeapObject_ptr::<ClosureFeedbackCellArray>(this).op_arrow()
-                    as *const TaggedArrayBase_ebc1,
+                    as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
             );
         }
         if instance_type == instance_types::FIXED_ARRAY_TYPE {
-            return TaggedArrayBase_FixedArray_Object::internal_AllocatedSize_const_bf2c7(
-                UncheckedCast_HeapObject_ptr::<FixedArray>(this).op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            return <TaggedArrayBase<FixedArray, Object>>::internal_AllocatedSize_const_bf2c7(
+                UncheckedCast_HeapObject_ptr::<FixedArray>(this).op_arrow()
+                    as *const TaggedArrayBase<FixedArray, Object>,
             );
         }
         if instance_type == instance_types::FIXED_DOUBLE_ARRAY_TYPE {
-            return PrimitiveArrayBase_FixedDoubleArray_f64::internal_AllocatedSize_const_b3943(
+            return <PrimitiveArrayBase<FixedDoubleArray, f64>>::internal_AllocatedSize_const_b3943(
                 UncheckedCast_HeapObject_ptr::<FixedDoubleArray>(this).op_arrow()
-                    as *const PrimitiveArrayBase_FixedDoubleArray_f64,
+                    as *const PrimitiveArrayBase<FixedDoubleArray, f64>,
             );
         }
         if instance_type == instance_types::OBJECT_BOILERPLATE_DESCRIPTION_TYPE {
-            return TaggedArrayBase_bc34::internal_AllocatedSize_const_fa86d(
+            return <TaggedArrayBase<ObjectBoilerplateDescription, Object>>::internal_AllocatedSize_const_fa86d(
                 UncheckedCast_HeapObject_ptr::<ObjectBoilerplateDescription>(this).op_arrow()
-                    as *const TaggedArrayBase_bc34,
+                    as *const TaggedArrayBase<ObjectBoilerplateDescription, Object>,
             );
         }
         if instance_type == instance_types::REG_EXP_MATCH_INFO_TYPE {
-            return TaggedArrayBase_RegExpMatchInfo_Smi::internal_AllocatedSize_const_da738(
+            return <TaggedArrayBase<RegExpMatchInfo, Smi>>::internal_AllocatedSize_const_da738(
                 UncheckedCast_HeapObject_ptr::<RegExpMatchInfo>(this).op_arrow()
-                    as *const TaggedArrayBase_RegExpMatchInfo_Smi,
+                    as *const TaggedArrayBase<RegExpMatchInfo, Smi>,
             );
         }
         if instance_type == instance_types::SCRIPT_CONTEXT_TABLE_TYPE {
@@ -8082,15 +8160,15 @@ impl HeapObject {
             return WeakArrayList::AllocatedSize(UncheckedCast_HeapObject_ptr::<WeakArrayList>(this).op_arrow());
         }
         if instance_type == instance_types::WEAK_FIXED_ARRAY_TYPE {
-            return TaggedArrayBase_WeakFixedArray_MaybeObject::internal_AllocatedSize_const_3bc53(
+            return <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_AllocatedSize_const_3bc53(
                 UncheckedCast_HeapObject_ptr::<WeakFixedArray>(this).op_arrow()
-                    as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             );
         }
         if instance_type == instance_types::WEAK_HOMOMORPHIC_FIXED_ARRAY_TYPE {
-            return TaggedArrayBase_56cf::internal_AllocatedSize_const_f7fc1(
+            return <TaggedArrayBase<WeakHomomorphicFixedArray, MaybeObject>>::internal_AllocatedSize_const_f7fc1(
                 UncheckedCast_HeapObject_ptr::<WeakHomomorphicFixedArray>(this).op_arrow()
-                    as *const TaggedArrayBase_56cf,
+                    as *const TaggedArrayBase<WeakHomomorphicFixedArray, MaybeObject>,
             );
         }
         if instance_type == instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE {
@@ -8140,9 +8218,9 @@ impl HeapObject {
             ) as i32);
         }
         if instance_type == instance_types::FIXED_DOUBLE_ARRAY_TYPE {
-            return PrimitiveArrayBase_FixedDoubleArray_f64::internal_AllocatedSize_const_b3943(
+            return <PrimitiveArrayBase<FixedDoubleArray, f64>>::internal_AllocatedSize_const_b3943(
                 UncheckedCast_HeapObject_ptr::<FixedDoubleArray>(this).op_arrow()
-                    as *const PrimitiveArrayBase_FixedDoubleArray_f64,
+                    as *const PrimitiveArrayBase<FixedDoubleArray, f64>,
             );
         }
         if instance_type == instance_types::TRUSTED_FIXED_ARRAY_TYPE {
@@ -8184,9 +8262,9 @@ impl HeapObject {
             instance_types::FIRST_WEAK_FIXED_ARRAY_TYPE,
             instance_types::LAST_WEAK_FIXED_ARRAY_TYPE,
         ) {
-            return TaggedArrayBase_WeakFixedArray_MaybeObject::internal_AllocatedSize_const_3bc53(
+            return <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_AllocatedSize_const_3bc53(
                 UncheckedCast_HeapObject_ptr::<WeakFixedArray>(this).op_arrow()
-                    as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             );
         }
         if instance_type == instance_types::WEAK_ARRAY_LIST_TYPE {
@@ -8326,7 +8404,7 @@ impl HeapObject {
 
     pub unsafe fn SafeSizeFromMap(
         this: *const Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
     ) -> StrongAlias<HeapObjectSizeTag, u32> {
         let unsafe_size = Self::SizeFromMap(this, map);
         // The uint32_t cast may convert a negative number into any index within 4G.
@@ -9679,12 +9757,11 @@ impl Object {
             );
         }
         if throw_if_cannot_be_shared == kThrowOnError {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<HeapObject>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kCannotBeShared,
                         value,
                     )
@@ -9731,12 +9808,11 @@ impl Object {
             ));
         }
         if throw_if_cannot_be_shared == kThrowOnError {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<HeapObject>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kCannotBeShared,
                         value,
                     )
@@ -9813,9 +9889,9 @@ impl FixedArrayAppender {
             if key.internal_op_deref_const_6bcd5().base.base.op_eq::<1>(
                 AccessorInfo::name(
                     internal_Cast_Tagged_Object_SourceLocation_520_19179::<AccessorInfo>(
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const TaggedArrayBase_FixedArray_Object,
+                                as *const TaggedArrayBase<FixedArray, Object>,
                             i as u32,
                         ),
                         SourceLocation::CurrentIfDebug(),
@@ -9838,8 +9914,8 @@ impl FixedArrayAppender {
         valid_descriptors: i32,
         array: DirectHandle<FixedArray>,
     ) {
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             valid_descriptors as u32,
             Tagged_Object::new_TaggedImpl_1_usize(entry.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -10403,11 +10479,10 @@ impl JSProxy {
         revocable: bool,
     ) -> MaybeDirectHandle<Self> {
         if !IsJSReceiver(target.internal_op_deref_const_1a7e3()) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kProxyNonObject)
+                    Factory::NewTypeError(Isolate::factory(isolate), message_template::kProxyNonObject)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -10418,11 +10493,10 @@ impl JSProxy {
             return MaybeDirectHandle::<Self>::new_NullMaybeType(kNullMaybe);
         }
         if !IsJSReceiver(handler.internal_op_deref_const_1a7e3()) {
-            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate_3,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kProxyNonObject)
+                    Factory::NewTypeError(Isolate::factory(isolate), message_template::kProxyNonObject)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -11252,7 +11326,7 @@ impl JSProxy {
         if !dict.is_identical_to_711::<NameDictionary>(result) {
             JSReceiver::SetProperties(
                 proxy.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSReceiver,
-                internal_Tagged_351e1::<Union_e133, Tagged_HeapObject>::internal_new_T_674_418ab::<NameDictionary>(
+                <internal_Tagged_351e1<Union_e133>>::internal_new_T_674_418ab::<NameDictionary>(
                     result.internal_op_deref_const_6bcd5(),
                 ),
             );
@@ -11830,11 +11904,7 @@ impl DescriptorArray {
         copy_handle
     }
 
-    pub unsafe fn IsEqualUpTo(
-        this: *mut Self,
-        desc: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
-        nof_descriptors: i32,
-    ) -> bool {
+    pub unsafe fn IsEqualUpTo(this: *mut Self, desc: internal_Tagged_c3d49<Self>, nof_descriptors: i32) -> bool {
         let mut range_1 = InternalIndex_Range::new(nof_descriptors as usize);
         let mut begin_1 = InternalIndex_Range::begin(&raw mut range_1);
         let end_1 = InternalIndex_Range::end(&raw mut range_1);
@@ -11956,7 +12026,7 @@ impl PrototypeUsers {
         array
     }
 
-    pub unsafe fn ScanForEmptySlots(array: internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>) {
+    pub unsafe fn ScanForEmptySlots(array: internal_Tagged_c3d49<WeakArrayList>) {
         let array_len =
             *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut WeakArrayList::length(array.op_arrow()));
         for i in Self::kFirstIndex as u32..array_len {
@@ -11974,7 +12044,7 @@ impl PrototypeUsers {
         heap: *mut Heap,
         callback: Option<unsafe fn(usize, i32, i32)>,
         allocation: AllocationType,
-    ) -> internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<WeakArrayList> {
         let array_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut WeakArrayList::length(
             array.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
         ));
@@ -12069,7 +12139,7 @@ impl DescriptorArray {
 
     pub unsafe fn Initialize(
         this: *mut Self,
-        empty_enum_cache: internal_Tagged_c3d49<EnumCache, Tagged_HeapObject>,
+        empty_enum_cache: internal_Tagged_c3d49<EnumCache>,
         undefined_value: Tagged_HeapObject,
         nof_descriptors: i32,
         slack: i32,
@@ -12092,7 +12162,7 @@ impl DescriptorArray {
     pub unsafe fn ClearEnumCache(this: *mut Self) {
         Self::set_enum_cache(
             this,
-            internal_Tagged_c3d49::<EnumCache, Tagged_HeapObject>::internal_new_T_768_ad19d::<EnumCache>(
+            <internal_Tagged_c3d49<EnumCache>>::internal_new_T_768_ad19d::<EnumCache>(
                 GetReadOnlyRoots().empty_enum_cache(),
             ),
             SKIP_WRITE_BARRIER,
@@ -12379,9 +12449,9 @@ impl Relocatable {
 }
 
 pub unsafe fn WriteChunkListToFlat_u8(
-    chunk_list_head: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    chunk_list_head: internal_Tagged_c3d49<FixedArray>,
     last_chunk_length: u32,
-    separator: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    separator: internal_Tagged_c3d49<String_>,
     mut sink: *mut u8,
     sink_length: u32,
 ) {
@@ -12414,8 +12484,8 @@ pub unsafe fn WriteChunkListToFlat_u8(
     let mut chunk = chunk_list_head;
     let mut last_element = Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base);
     loop {
-        let maybe_next_chunk = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            chunk.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let maybe_next_chunk = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            chunk.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             0,
         );
         let is_last_chunk = IsUndefined(maybe_next_chunk);
@@ -12428,8 +12498,8 @@ pub unsafe fn WriteChunkListToFlat_u8(
         let _cmp = CmpLEImpl_u32_u32(length, chunk_len);
         rt::check!(_cmp, V8_Fatal, c"length <= chunk_len");
         for i in 1..length {
-            let element = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                chunk.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            let element = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                chunk.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             );
             let element_is_special = IsSmi_Tagged_Object(element);
@@ -12569,9 +12639,9 @@ pub unsafe fn WriteChunkListToFlat_u8(
 }
 
 pub unsafe fn WriteChunkListToFlat_u16(
-    chunk_list_head: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    chunk_list_head: internal_Tagged_c3d49<FixedArray>,
     last_chunk_length: u32,
-    separator: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    separator: internal_Tagged_c3d49<String_>,
     mut sink: *mut u16,
     sink_length: u32,
 ) {
@@ -12604,8 +12674,8 @@ pub unsafe fn WriteChunkListToFlat_u16(
     let mut chunk = chunk_list_head;
     let mut last_element = Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base);
     loop {
-        let maybe_next_chunk = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            chunk.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let maybe_next_chunk = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            chunk.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             0,
         );
         let is_last_chunk = IsUndefined(maybe_next_chunk);
@@ -12618,8 +12688,8 @@ pub unsafe fn WriteChunkListToFlat_u16(
         let _cmp = CmpLEImpl_u32_u32(length, chunk_len);
         rt::check!(_cmp, V8_Fatal, c"length <= chunk_len");
         for i in 1..length {
-            let element = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                chunk.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            let element = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                chunk.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             );
             let element_is_special = IsSmi_Tagged_Object(element);
@@ -13066,7 +13136,7 @@ impl JSArray {
         let mut new_capacity: u32 = 0;
         Self::SetLengthWouldNormalize_Heap_ptr(Isolate::heap(Isolate::Current()), new_length)
             && ShouldConvertToSlowElements_Tagged_JSObject(
-                internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::new_T(this as *const JSObject),
+                <internal_Tagged_c3d49<JSObject>>::new_T(this as *const JSObject),
                 capacity,
                 new_length.wrapping_sub(1),
                 &raw mut new_capacity,
@@ -13522,9 +13592,9 @@ impl JSPromise {
         if !microtask_queue.is_null() {
             MicrotaskQueue::EnqueueMicrotask(
                 microtask_queue,
-                internal_Tagged_c3d49::<Microtask, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                    PromiseResolveThenableJobTask,
-                >(task.internal_op_deref_const_6bcd5()),
+                <internal_Tagged_c3d49<Microtask>>::internal_new_T_768_2b277::<PromiseResolveThenableJobTask>(
+                    task.internal_op_deref_const_6bcd5(),
+                ),
             );
         }
         // 15. Return undefined.
@@ -13681,11 +13751,12 @@ impl JSPromise {
                 handler_context =
                     DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Isolate::native_context(isolate));
             }
+            const { assert!(size_of::<PromiseReaction>() as i32 == size_of::<PromiseReactionJobTask>() as i32) };
             if type_ == PromiseReaction::kFulfill {
                 HeapObject::set_map_T_Tagged_Map_ReleaseStoreTag_34::<Isolate>(
                     task.op_arrow().internal_op_arrow_const_3ce6b().op_arrow(),
                     isolate,
-                    internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+                    <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                         ReadOnlyRoots::new_Isolate_ptr(isolate).promise_fulfill_reaction_job_task_map(),
                     ),
                     kReleaseStore,
@@ -13709,16 +13780,37 @@ impl JSPromise {
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow() as *mut PromiseReactionJobTask,
-                    internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
+                    <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(
                         handler_context.internal_op_deref_const_6bcd5(),
                     ),
                     UPDATE_WRITE_BARRIER,
                 );
+                const {
+                    assert!(
+                        offset_of!(PromiseReaction, fulfill_handler_) as i32
+                            == offset_of!(PromiseFulfillReactionJobTask, base.handler_) as i32
+                    )
+                };
+                const {
+                    assert!(
+                        offset_of!(PromiseReaction, promise_or_capability_) as i32
+                            == offset_of!(PromiseFulfillReactionJobTask, base.promise_or_capability_) as i32
+                    )
+                };
+                const {
+                    assert!(
+                        offset_of!(PromiseReaction, continuation_preserved_embedder_data_) as i32
+                            == offset_of!(
+                                PromiseFulfillReactionJobTask,
+                                base.base.continuation_preserved_embedder_data_
+                            ) as i32
+                    )
+                };
             } else {
                 HeapObject::set_map_T_Tagged_Map_ReleaseStoreTag_34::<Isolate>(
                     task.op_arrow().internal_op_arrow_const_3ce6b().op_arrow(),
                     isolate,
-                    internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+                    <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                         ReadOnlyRoots::new_Isolate_ptr(isolate).promise_reject_reaction_job_task_map(),
                     ),
                     kReleaseStore,
@@ -13742,7 +13834,7 @@ impl JSPromise {
                     .op_arrow()
                     .internal_op_arrow_const_e867b()
                     .op_arrow() as *mut PromiseReactionJobTask,
-                    internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
+                    <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(
                         handler_context.internal_op_deref_const_6bcd5(),
                     ),
                     UPDATE_WRITE_BARRIER,
@@ -13758,15 +13850,26 @@ impl JSPromise {
                     primary_handler.internal_op_deref_const_5a375(),
                     UPDATE_WRITE_BARRIER,
                 );
+                const {
+                    assert!(
+                        offset_of!(PromiseReaction, promise_or_capability_) as i32
+                            == offset_of!(PromiseRejectReactionJobTask, base.promise_or_capability_) as i32
+                    )
+                };
+                const {
+                    assert!(
+                        offset_of!(PromiseReaction, continuation_preserved_embedder_data_) as i32
+                            == offset_of!(PromiseRejectReactionJobTask, base.base.continuation_preserved_embedder_data_)
+                                as i32
+                    )
+                };
             }
             let microtask_queue =
                 NativeContext::microtask_queue(handler_context.op_arrow().internal_op_arrow_const_e867b().op_arrow());
             if !microtask_queue.is_null() {
                 MicrotaskQueue::EnqueueMicrotask(
                     microtask_queue,
-                    internal_Tagged_c3d49::<Microtask, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                        PromiseReactionJobTask,
-                    >(
+                    <internal_Tagged_c3d49<Microtask>>::internal_new_T_768_2b277::<PromiseReactionJobTask>(
                         internal_Cast_T_SourceLocation_520_cef79::<HeapObject, PromiseReactionJobTask>(
                             task,
                             SourceLocation::CurrentIfDebug(),
@@ -13904,8 +14007,9 @@ impl JSPromise {
             ),
         );
         for i in 0..length {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                values.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                values.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     FactoryBase::<Factory>::internal_promise_hole_value_874c4(factory as *mut FactoryBase<Factory>)
@@ -13989,7 +14093,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         BodyDescriptorBase::IteratePointers_ObjectVisitor(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base.base.base),
             N,
-            TaggedArrayBase_FixedArray_Object::internal_SizeFor_i32_c090c(
+            <TaggedArrayBase<FixedArray, Object>>::internal_SizeFor_i32_c090c(
                 *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
                     &raw const (*this).base.base.base.base,
                 )) as i32,
@@ -14131,7 +14235,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
     /// Rehashes this hash-table into the new table.
     pub unsafe fn internal_Rehash_T_44cdd<const N: i32, const M: i32, const K: i32>(
         this: *mut Self,
-        new_table: internal_Tagged_c3d49<Derived, Tagged_HeapObject>,
+        new_table: internal_Tagged_c3d49<Derived>,
     ) {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut mode = rt::room!(WriteBarrierModeScope);
@@ -14139,10 +14243,10 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         let _mode = rt::guard(&raw mut mode);
         // Copy prefix to new array.
         for i in HashTableBase::kPrefixStartIndex..N {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                new_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                new_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     i as u32,
                 ),
@@ -14158,7 +14262,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
                 let from_index = Self::EntryToIndex::<M, N>(i) as u32;
-                let k = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                let k = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     from_index,
                 );
@@ -14176,17 +14280,17 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
                 Self::set_key_WriteBarrierMode(
                     new_table.op_arrow() as *mut Self,
                     insertion_index as i32,
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         &raw const (*this).base.base.base,
                         from_index,
                     ),
                     WriteBarrierModeScope::op_deref(&raw mut mode),
                 );
                 for j in 1..K {
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        new_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        new_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         insertion_index.wrapping_add(j as u32),
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             &raw const (*this).base.base.base,
                             from_index.wrapping_add(j as u32),
                         ),
@@ -14205,7 +14309,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
 
     pub unsafe fn internal_Rehash_T_38be9<const N: i32, const M: i32, const K: i32>(
         this: *mut Self,
-        new_table: internal_Tagged_c3d49<Derived, Tagged_HeapObject>,
+        new_table: internal_Tagged_c3d49<Derived>,
     ) {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut mode = rt::room!(WriteBarrierModeScope);
@@ -14213,10 +14317,10 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         let _mode = rt::guard(&raw mut mode);
         // Copy prefix to new array.
         for i in HashTableBase::kPrefixStartIndex..N {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                new_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                new_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     i as u32,
                 ),
@@ -14232,7 +14336,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
                 let from_index = Self::EntryToIndex::<M, N>(i) as u32;
-                let k = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                let k = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     from_index,
                 );
@@ -14250,17 +14354,17 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
                 Self::set_key_WriteBarrierMode(
                     new_table.op_arrow() as *mut Self,
                     insertion_index as i32,
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         &raw const (*this).base.base.base,
                         from_index,
                     ),
                     WriteBarrierModeScope::op_deref(&raw mut mode),
                 );
                 for j in 1..K {
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        new_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        new_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         insertion_index.wrapping_add(j as u32),
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             &raw const (*this).base.base.base,
                             from_index.wrapping_add(j as u32),
                         ),
@@ -14279,7 +14383,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
 
     pub unsafe fn internal_Rehash_T_bcb9f<const N: i32, const M: i32, const K: i32>(
         this: *mut Self,
-        new_table: internal_Tagged_c3d49<Derived, Tagged_HeapObject>,
+        new_table: internal_Tagged_c3d49<Derived>,
     ) {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut mode = rt::room!(WriteBarrierModeScope);
@@ -14287,10 +14391,10 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         let _mode = rt::guard(&raw mut mode);
         // Copy prefix to new array.
         for i in HashTableBase::kPrefixStartIndex..N {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                new_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                new_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     i as u32,
                 ),
@@ -14306,7 +14410,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
                 let from_index = Self::EntryToIndex::<M, N>(i) as u32;
-                let k = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                let k = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     from_index,
                 );
@@ -14324,17 +14428,17 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
                 Self::set_key_WriteBarrierMode(
                     new_table.op_arrow() as *mut Self,
                     insertion_index as i32,
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         &raw const (*this).base.base.base,
                         from_index,
                     ),
                     WriteBarrierModeScope::op_deref(&raw mut mode),
                 );
                 for j in 1..K {
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        new_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        new_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         insertion_index.wrapping_add(j as u32),
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             &raw const (*this).base.base.base,
                             from_index.wrapping_add(j as u32),
                         ),
@@ -14434,7 +14538,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         let self_ = this as *mut Derived;
         for j in 0..L {
             *(&raw mut temp as *mut Tagged_Object).offset(j as isize) =
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     index1.wrapping_add(j) as u32,
                 );
@@ -14442,17 +14546,17 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         Self::set_key_WriteBarrierMode(
             self_ as *mut Self,
             index1,
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 &raw const (*this).base.base.base,
                 index2 as u32,
             ),
             mode,
         );
         for j in 1..L {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 &raw mut (*this).base.base.base,
                 index1.wrapping_add(j) as u32,
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     index2.wrapping_add(j) as u32,
                 ),
@@ -14461,7 +14565,7 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
         }
         Self::set_key_WriteBarrierMode(self_ as *mut Self, index2, temp[0], mode);
         for j in 1..L {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 &raw mut (*this).base.base.base,
                 index2.wrapping_add(j) as u32,
                 *(&raw mut temp as *mut Tagged_Object).offset(j as isize),
@@ -14531,9 +14635,8 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
             probe = probe.wrapping_add(1);
         }
         // Wipe deleted entries.
-        let the_hole = internal_Tagged_c3d49::<TheHole, Tagged_HeapObject>::internal_new_T_768_ad19d::<TheHole>(
-            roots.base.the_hole_value(),
-        );
+        let the_hole =
+            <internal_Tagged_c3d49<TheHole>>::internal_new_T_768_ad19d::<TheHole>(roots.base.the_hole_value());
         let undefined = roots.base.undefined_value().base.base;
         let self_ = this as *mut Derived;
         let mut range_1 = InternalIndex_Range::new(capacity as usize);
@@ -14614,9 +14717,8 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
             probe = probe.wrapping_add(1);
         }
         // Wipe deleted entries.
-        let the_hole = internal_Tagged_c3d49::<TheHole, Tagged_HeapObject>::internal_new_T_768_ad19d::<TheHole>(
-            roots.base.the_hole_value(),
-        );
+        let the_hole =
+            <internal_Tagged_c3d49<TheHole>>::internal_new_T_768_ad19d::<TheHole>(roots.base.the_hole_value());
         let undefined = roots.base.undefined_value().base.base;
         let self_ = this as *mut Derived;
         let mut range_1 = InternalIndex_Range::new(capacity as usize);
@@ -14697,9 +14799,8 @@ impl<Derived: Copy, ShapeT: Copy> HashTable<Derived, ShapeT> {
             probe = probe.wrapping_add(1);
         }
         // Wipe deleted entries.
-        let the_hole = internal_Tagged_c3d49::<TheHole, Tagged_HeapObject>::internal_new_T_768_ad19d::<TheHole>(
-            roots.base.the_hole_value(),
-        );
+        let the_hole =
+            <internal_Tagged_c3d49<TheHole>>::internal_new_T_768_ad19d::<TheHole>(roots.base.the_hole_value());
         let undefined = roots.base.undefined_value().base.base;
         let self_ = this as *mut Derived;
         let mut range_1 = InternalIndex_Range::new(capacity as usize);
@@ -15256,7 +15357,7 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
 
     pub unsafe fn Rehash_Tagged_EphemeronHashTable(
         this: *mut Self,
-        new_table: internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
+        new_table: internal_Tagged_c3d49<EphemeronHashTable>,
     ) {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut mode = rt::room!(WriteBarrierModeScope);
@@ -15264,10 +15365,10 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
         let _mode = rt::guard(&raw mut mode);
         // Copy prefix to new array.
         for i in HashTableBase::kPrefixStartIndex..kElementsStartIndex {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                new_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                new_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     i as u32,
                 ),
@@ -15283,7 +15384,7 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
             'next: {
                 let i = InternalIndex::op_deref(&raw mut begin_1);
                 let from_index = Self::EntryToIndex::<{ kEntrySize }, { kElementsStartIndex }>(i) as u32;
-                let k = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                let k = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     from_index,
                 );
@@ -15301,17 +15402,17 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
                 EphemeronHashTable::set_key_WriteBarrierMode(
                     new_table.op_arrow(),
                     insertion_index as i32,
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         &raw const (*this).base.base.base,
                         from_index,
                     ),
                     WriteBarrierModeScope::op_deref(&raw mut mode),
                 );
                 for j in 1..ObjectHashTableShapeBase::kEntrySize {
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        new_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        new_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         insertion_index.wrapping_add(j as u32),
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             &raw const (*this).base.base.base,
                             from_index.wrapping_add(j as u32),
                         ),
@@ -15362,7 +15463,7 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
         let self_ = this as *mut EphemeronHashTable;
         for j in 0..ObjectHashTableShapeBase::kEntrySize {
             *(&raw mut temp as *mut Tagged_Object).offset(j as isize) =
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     index1.wrapping_add(j) as u32,
                 );
@@ -15370,17 +15471,17 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
         EphemeronHashTable::set_key_WriteBarrierMode(
             self_,
             index1,
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 &raw const (*this).base.base.base,
                 index2 as u32,
             ),
             mode,
         );
         for j in 1..ObjectHashTableShapeBase::kEntrySize {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 &raw mut (*this).base.base.base,
                 index1.wrapping_add(j) as u32,
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     index2.wrapping_add(j) as u32,
                 ),
@@ -15389,7 +15490,7 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
         }
         EphemeronHashTable::set_key_WriteBarrierMode(self_, index2, temp[0], mode);
         for j in 1..ObjectHashTableShapeBase::kEntrySize {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 &raw mut (*this).base.base.base,
                 index2.wrapping_add(j) as u32,
                 *(&raw mut temp as *mut Tagged_Object).offset(j as isize),
@@ -15458,9 +15559,8 @@ impl HashTable<EphemeronHashTable, EphemeronHashTableShape> {
             probe = probe.wrapping_add(1);
         }
         // Wipe deleted entries.
-        let the_hole = internal_Tagged_c3d49::<TheHole, Tagged_HeapObject>::internal_new_T_768_ad19d::<TheHole>(
-            roots.base.the_hole_value(),
-        );
+        let the_hole =
+            <internal_Tagged_c3d49<TheHole>>::internal_new_T_768_ad19d::<TheHole>(roots.base.the_hole_value());
         let undefined = roots.base.undefined_value().base.base;
         let self_ = this as *mut EphemeronHashTable;
         let mut range_1 = InternalIndex_Range::new(capacity as usize);
@@ -15924,20 +16024,17 @@ impl HashTable<GlobalDictionary, GlobalDictionaryShape> {
         table
     }
 
-    pub unsafe fn Rehash_Tagged_GlobalDictionary(
-        this: *mut Self,
-        new_table: internal_Tagged_c3d49<GlobalDictionary, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn Rehash_Tagged_GlobalDictionary(this: *mut Self, new_table: internal_Tagged_c3d49<GlobalDictionary>) {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut mode = rt::room!(WriteBarrierModeScope);
         HeapObject::GetWriteBarrierMode(&raw mut mode, new_table.op_arrow() as *mut HeapObject, no_gc);
         let _mode = rt::guard(&raw mut mode);
         // Copy prefix to new array.
         for i in HashTableBase::kPrefixStartIndex..Self::internal_kElementsStartIndex_1c5bf {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                new_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                new_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     i as u32,
                 ),
@@ -15956,7 +16053,7 @@ impl HashTable<GlobalDictionary, GlobalDictionaryShape> {
                     { Self::internal_kEntrySize_99153 },
                     { Self::internal_kElementsStartIndex_1c5bf },
                 >(i) as u32;
-                let k = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                let k = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     from_index,
                 );
@@ -15977,17 +16074,17 @@ impl HashTable<GlobalDictionary, GlobalDictionaryShape> {
                 Self::set_key_WriteBarrierMode(
                     new_table.op_arrow() as *mut Self,
                     insertion_index as i32,
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         &raw const (*this).base.base.base,
                         from_index,
                     ),
                     WriteBarrierModeScope::op_deref(&raw mut mode),
                 );
                 for j in 1..GlobalDictionaryShape::kEntrySize {
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        new_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        new_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         insertion_index.wrapping_add(j as u32),
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             &raw const (*this).base.base.base,
                             from_index.wrapping_add(j as u32),
                         ),
@@ -16089,9 +16186,8 @@ impl HashTable<GlobalDictionary, GlobalDictionaryShape> {
             probe = probe.wrapping_add(1);
         }
         // Wipe deleted entries.
-        let the_hole = internal_Tagged_c3d49::<TheHole, Tagged_HeapObject>::internal_new_T_768_ad19d::<TheHole>(
-            roots.base.the_hole_value(),
-        );
+        let the_hole =
+            <internal_Tagged_c3d49<TheHole>>::internal_new_T_768_ad19d::<TheHole>(roots.base.the_hole_value());
         let undefined = roots.base.undefined_value().base.base;
         let self_ = this as *mut GlobalDictionary;
         let mut range_1 = InternalIndex_Range::new(capacity as usize);
@@ -16999,7 +17095,7 @@ impl HashTable<NameToIndexHashTable, NameToIndexShape> {
 
     pub unsafe fn Rehash_Tagged_NameToIndexHashTable(
         this: *mut Self,
-        new_table: internal_Tagged_c3d49<NameToIndexHashTable, Tagged_HeapObject>,
+        new_table: internal_Tagged_c3d49<NameToIndexHashTable>,
     ) {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut mode = rt::room!(WriteBarrierModeScope);
@@ -17007,10 +17103,10 @@ impl HashTable<NameToIndexHashTable, NameToIndexShape> {
         let _mode = rt::guard(&raw mut mode);
         // Copy prefix to new array.
         for i in HashTableBase::kPrefixStartIndex..Self::internal_kElementsStartIndex_6ed33 {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                new_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                new_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     i as u32,
                 ),
@@ -17029,7 +17125,7 @@ impl HashTable<NameToIndexHashTable, NameToIndexShape> {
                     { Self::internal_kEntrySize_e199b },
                     { Self::internal_kElementsStartIndex_6ed33 },
                 >(i) as u32;
-                let k = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                let k = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     from_index,
                 );
@@ -17050,17 +17146,17 @@ impl HashTable<NameToIndexHashTable, NameToIndexShape> {
                 Self::set_key_WriteBarrierMode(
                     new_table.op_arrow() as *mut Self,
                     insertion_index as i32,
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         &raw const (*this).base.base.base,
                         from_index,
                     ),
                     WriteBarrierModeScope::op_deref(&raw mut mode),
                 );
                 for j in 1..NameToIndexShape::kEntrySize {
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        new_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        new_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         insertion_index.wrapping_add(j as u32),
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             &raw const (*this).base.base.base,
                             from_index.wrapping_add(j as u32),
                         ),
@@ -17165,9 +17261,8 @@ impl HashTable<NameToIndexHashTable, NameToIndexShape> {
             probe = probe.wrapping_add(1);
         }
         // Wipe deleted entries.
-        let the_hole = internal_Tagged_c3d49::<TheHole, Tagged_HeapObject>::internal_new_T_768_ad19d::<TheHole>(
-            roots.base.the_hole_value(),
-        );
+        let the_hole =
+            <internal_Tagged_c3d49<TheHole>>::internal_new_T_768_ad19d::<TheHole>(roots.base.the_hole_value());
         let undefined = roots.base.undefined_value().base.base;
         let self_ = this as *mut NameToIndexHashTable;
         let mut range_1 = InternalIndex_Range::new(capacity as usize);
@@ -18075,7 +18170,7 @@ impl HashTable<RegisteredSymbolTable, RegisteredSymbolTableShape> {
 
     pub unsafe fn Rehash_Tagged_RegisteredSymbolTable(
         this: *mut Self,
-        new_table: internal_Tagged_c3d49<RegisteredSymbolTable, Tagged_HeapObject>,
+        new_table: internal_Tagged_c3d49<RegisteredSymbolTable>,
     ) {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut mode = rt::room!(WriteBarrierModeScope);
@@ -18083,10 +18178,10 @@ impl HashTable<RegisteredSymbolTable, RegisteredSymbolTableShape> {
         let _mode = rt::guard(&raw mut mode);
         // Copy prefix to new array.
         for i in HashTableBase::kPrefixStartIndex..Self::internal_kElementsStartIndex_cb8d6 {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                new_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                new_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     i as u32,
                 ),
@@ -18105,7 +18200,7 @@ impl HashTable<RegisteredSymbolTable, RegisteredSymbolTableShape> {
                     { Self::internal_kEntrySize_28394 },
                     { Self::internal_kElementsStartIndex_cb8d6 },
                 >(i) as u32;
-                let k = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                let k = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     from_index,
                 );
@@ -18126,17 +18221,17 @@ impl HashTable<RegisteredSymbolTable, RegisteredSymbolTableShape> {
                 Self::set_key_WriteBarrierMode(
                     new_table.op_arrow() as *mut Self,
                     insertion_index as i32,
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         &raw const (*this).base.base.base,
                         from_index,
                     ),
                     WriteBarrierModeScope::op_deref(&raw mut mode),
                 );
                 for j in 1..RegisteredSymbolTableShape::kEntrySize {
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        new_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        new_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         insertion_index.wrapping_add(j as u32),
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             &raw const (*this).base.base.base,
                             from_index.wrapping_add(j as u32),
                         ),
@@ -18241,9 +18336,8 @@ impl HashTable<RegisteredSymbolTable, RegisteredSymbolTableShape> {
             probe = probe.wrapping_add(1);
         }
         // Wipe deleted entries.
-        let the_hole = internal_Tagged_c3d49::<TheHole, Tagged_HeapObject>::internal_new_T_768_ad19d::<TheHole>(
-            roots.base.the_hole_value(),
-        );
+        let the_hole =
+            <internal_Tagged_c3d49<TheHole>>::internal_new_T_768_ad19d::<TheHole>(roots.base.the_hole_value());
         let undefined = roots.base.undefined_value().base.base;
         let self_ = this as *mut RegisteredSymbolTable;
         let mut range_1 = InternalIndex_Range::new(capacity as usize);
@@ -19453,7 +19547,7 @@ impl HashTable<SimpleNumberDictionary, SimpleNumberDictionaryShape> {
 impl HashTable<CompilationCacheTable, CompilationCacheShape> {
     pub unsafe fn Rehash_Tagged_CompilationCacheTable(
         this: *mut Self,
-        new_table: internal_Tagged_c3d49<CompilationCacheTable, Tagged_HeapObject>,
+        new_table: internal_Tagged_c3d49<CompilationCacheTable>,
     ) {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut mode = rt::room!(WriteBarrierModeScope);
@@ -19461,10 +19555,10 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
         let _mode = rt::guard(&raw mut mode);
         // Copy prefix to new array.
         for i in HashTableBase::kPrefixStartIndex..Self::internal_kElementsStartIndex_ba28f {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                new_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                new_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     i as u32,
                 ),
@@ -19483,7 +19577,7 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
                     { Self::internal_kEntrySize_faf8b },
                     { Self::internal_kElementsStartIndex_ba28f },
                 >(i) as u32;
-                let k = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                let k = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     from_index,
                 );
@@ -19504,17 +19598,17 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
                 Self::set_key_WriteBarrierMode(
                     new_table.op_arrow() as *mut Self,
                     insertion_index as i32,
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         &raw const (*this).base.base.base,
                         from_index,
                     ),
                     WriteBarrierModeScope::op_deref(&raw mut mode),
                 );
                 for j in 1..CompilationCacheShape::kEntrySize {
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        new_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        new_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         insertion_index.wrapping_add(j as u32),
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             &raw const (*this).base.base.base,
                             from_index.wrapping_add(j as u32),
                         ),
@@ -19619,9 +19713,8 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
             probe = probe.wrapping_add(1);
         }
         // Wipe deleted entries.
-        let the_hole = internal_Tagged_c3d49::<TheHole, Tagged_HeapObject>::internal_new_T_768_ad19d::<TheHole>(
-            roots.base.the_hole_value(),
-        );
+        let the_hole =
+            <internal_Tagged_c3d49<TheHole>>::internal_new_T_768_ad19d::<TheHole>(roots.base.the_hole_value());
         let undefined = roots.base.undefined_value().base.base;
         let self_ = this as *mut CompilationCacheTable;
         let mut range_1 = InternalIndex_Range::new(capacity as usize);
@@ -19951,20 +20044,17 @@ impl HashTable<CompilationCacheTable, CompilationCacheShape> {
 }
 
 impl HashTable<StringSet, StringSetShape> {
-    pub unsafe fn Rehash_Tagged_StringSet(
-        this: *mut Self,
-        new_table: internal_Tagged_c3d49<StringSet, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn Rehash_Tagged_StringSet(this: *mut Self, new_table: internal_Tagged_c3d49<StringSet>) {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut mode = rt::room!(WriteBarrierModeScope);
         HeapObject::GetWriteBarrierMode(&raw mut mode, new_table.op_arrow() as *mut HeapObject, no_gc);
         let _mode = rt::guard(&raw mut mode);
         // Copy prefix to new array.
         for i in HashTableBase::kPrefixStartIndex..Self::internal_kElementsStartIndex_24ae1 {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                new_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                new_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     i as u32,
                 ),
@@ -19983,7 +20073,7 @@ impl HashTable<StringSet, StringSetShape> {
                     { Self::internal_kEntrySize_30037 },
                     { Self::internal_kElementsStartIndex_24ae1 },
                 >(i) as u32;
-                let k = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                let k = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base,
                     from_index,
                 );
@@ -20004,17 +20094,17 @@ impl HashTable<StringSet, StringSetShape> {
                 Self::set_key_WriteBarrierMode(
                     new_table.op_arrow() as *mut Self,
                     insertion_index as i32,
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         &raw const (*this).base.base.base,
                         from_index,
                     ),
                     WriteBarrierModeScope::op_deref(&raw mut mode),
                 );
                 for j in 1..StringSetShape::kEntrySize {
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        new_table.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        new_table.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         insertion_index.wrapping_add(j as u32),
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             &raw const (*this).base.base.base,
                             from_index.wrapping_add(j as u32),
                         ),
@@ -20119,9 +20209,8 @@ impl HashTable<StringSet, StringSetShape> {
             probe = probe.wrapping_add(1);
         }
         // Wipe deleted entries.
-        let the_hole = internal_Tagged_c3d49::<TheHole, Tagged_HeapObject>::internal_new_T_768_ad19d::<TheHole>(
-            roots.base.the_hole_value(),
-        );
+        let the_hole =
+            <internal_Tagged_c3d49<TheHole>>::internal_new_T_768_ad19d::<TheHole>(roots.base.the_hole_value());
         let undefined = roots.base.undefined_value().base.base;
         let self_ = this as *mut StringSet;
         let mut range_1 = InternalIndex_Range::new(capacity as usize);
@@ -20456,7 +20545,7 @@ impl GlobalDictionary {
         isolate: *mut Isolate,
         name: DirectHandle<Name>,
         tag: RelaxedLoadTag,
-    ) -> optional_Tagged_PropertyCell {
+    ) -> __Cr_optional_15d95<internal_Tagged_c3d49<PropertyCell>> {
         // This reimplements HashTable::FindEntry for use in a concurrent setting.
         // 1) Atomic loads.
         // 2) IsPendingAllocation checks.
@@ -20481,10 +20570,10 @@ impl GlobalDictionary {
                     { HashTable::<Self, GlobalDictionaryShape>::internal_kElementsStartIndex_1c5bf },
                 >(&raw mut (*this).base.base.base, entry, kRelaxedLoad);
                 if Heap::IsPendingAllocation(Isolate::heap(isolate), element) {
-                    return optional_Tagged_PropertyCell::__Cr_new_0c043();
+                    return __Cr_optional_15d95::<internal_Tagged_c3d49<PropertyCell>>::__Cr_new_0c043();
                 }
                 if element.base.op_eq::<1>(undefined.base) {
-                    return optional_Tagged_PropertyCell::__Cr_new_0c043();
+                    return __Cr_optional_15d95::<internal_Tagged_c3d49<PropertyCell>>::__Cr_new_0c043();
                 }
                 if GlobalDictionaryShape::kMatchNeedsHoleCheck && element.base.op_eq::<1>(the_hole.base) {
                     break 'next;
@@ -20493,7 +20582,7 @@ impl GlobalDictionary {
                     break 'next;
                 }
                 rt::check!(IsPropertyCell(element), V8_Fatal, c"IsPropertyCell(element)");
-                return optional_Tagged_PropertyCell::__Cr_new_T_389_124fd(
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<PropertyCell>>::__Cr_new_T_389_124fd(
                     internal_Cast_Tagged_Object_SourceLocation_520_19179::<PropertyCell>(
                         element,
                         SourceLocation::CurrentIfDebug(),
@@ -20535,8 +20624,8 @@ impl StringSet {
                 isolate,
                 hash,
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                stringset.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                stringset.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 HashTable::<Self, StringSetShape>::EntryToIndex::<
                     { HashTable::<Self, StringSetShape>::internal_kEntrySize_30037 },
                     { HashTable::<Self, StringSetShape>::internal_kElementsStartIndex_24ae1 },
@@ -20585,8 +20674,8 @@ impl RegisteredSymbolTable {
             isolate,
             hash,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            table.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            table.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             HashTable::<Self, RegisteredSymbolTableShape>::EntryToIndex::<
                 { HashTable::<Self, RegisteredSymbolTableShape>::internal_kEntrySize_28394 },
                 { HashTable::<Self, RegisteredSymbolTableShape>::internal_kElementsStartIndex_cb8d6 },
@@ -20594,8 +20683,8 @@ impl RegisteredSymbolTable {
             Tagged_Object::new_TaggedImpl_1_usize(key.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            table.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            table.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             Self::EntryToValueIndex(entry) as u32,
             Tagged_Object::new_TaggedImpl_1_usize(symbol.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -20662,9 +20751,9 @@ impl BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape> {
             // the dictionary with new enumeration indices.
             for i in 0..length {
                 let internal_index =
-                    InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         iteration_order.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     )) as usize);
                 let enum_index = PropertyDetails::kInitialIndex.wrapping_add(i as i32);
@@ -20751,11 +20840,10 @@ impl BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape> {
         // SetNextEnumerationIndex.
         let index = Self::NextEnumerationIndex_DirectHandle_GlobalDictionary(isolate, dictionary);
         if !PropertyDetails::CanSetIndex(index) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kTooManyProperties)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kTooManyProperties)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -20775,8 +20863,7 @@ impl BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape> {
             1,
         ) {
             if !HashTable::<GlobalDictionary, GlobalDictionaryShape>::TryEnsureCapacity_Isolate_DirectHandle_DirectHandle_GlobalDictionary(isolate, dictionary, 1, allocation_type::kYoung).internal_To_T_const_289_0bbc7(&raw mut dictionary) {
-                let isolate_3 = isolate;
-                Isolate::Throw(isolate_3, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kTooManyProperties).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
+                Isolate::Throw(isolate, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewRangeError(Isolate::factory(isolate), message_template::kTooManyProperties).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                 return MaybeDirectHandle::<GlobalDictionary>::new_NullMaybeType(kNullMaybe);
             }
         }
@@ -20811,11 +20898,10 @@ impl BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape> {
             DirectHandle::<GlobalDictionary>::internal_new_T_674_f08ef(dictionary),
         );
         if !PropertyDetails::CanSetIndex(index) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kTooManyProperties)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kTooManyProperties)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -20835,8 +20921,7 @@ impl BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape> {
             1,
         ) {
             if !HashTable::<GlobalDictionary, GlobalDictionaryShape>::TryEnsureCapacity_Isolate_Handle_Handle_GlobalDictionary(isolate, dictionary, 1, allocation_type::kYoung).internal_To_T_const_80_722a3(&raw mut dictionary) {
-                let isolate_3 = isolate;
-                Isolate::Throw(isolate_3, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kTooManyProperties).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
+                Isolate::Throw(isolate, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewRangeError(Isolate::factory(isolate), message_template::kTooManyProperties).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                 return MaybeHandle::<GlobalDictionary>::new_NullMaybeType(kNullMaybe);
             }
         }
@@ -20885,9 +20970,9 @@ impl BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape> {
                 if !HashTable::<GlobalDictionary, GlobalDictionaryShape>::internal_ToKey_ReadOnlyRoots_InternalIndex_Tagged_Object_ptr_636b0(raw_dictionary.op_arrow() as *mut HashTable<GlobalDictionary, GlobalDictionaryShape>, roots, i, &raw mut k) {
                     break 'next;
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                     array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     array_size as u32,
                     Smi::FromInt(i.as_int()),
                 );
@@ -20901,8 +20986,9 @@ impl BaseNameDictionary<GlobalDictionary, GlobalDictionaryShape> {
         // Use AtomicSlot wrapper to ensure that std::sort uses atomic load and
         // store operations that are safe for concurrent marking.
         let start = AtomicSlot::new_CompressedObjectSlot(
-            TaggedArrayBase_FixedArray_Object::internal_RawFieldOfFirstElement_const_04709(
-                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
+                array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *const TaggedArrayBase<FixedArray, Object>,
             ),
         );
         sort_AtomicSlot_9ce9(start, start.base.internal_op_add_u32_const_32ef9(array_size as u32), cmp);
@@ -20961,9 +21047,9 @@ impl BaseNameDictionary<NameDictionary, NameDictionaryShape> {
             // the dictionary with new enumeration indices.
             for i in 0..length {
                 let internal_index =
-                    InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         iteration_order.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     )) as usize);
                 let enum_index = PropertyDetails::kInitialIndex.wrapping_add(i as i32);
@@ -21056,11 +21142,10 @@ impl BaseNameDictionary<NameDictionary, NameDictionaryShape> {
         // SetNextEnumerationIndex.
         let index = Self::NextEnumerationIndex(isolate, dictionary);
         if !PropertyDetails::CanSetIndex(index) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kTooManyProperties)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kTooManyProperties)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -21080,8 +21165,7 @@ impl BaseNameDictionary<NameDictionary, NameDictionaryShape> {
             1,
         ) {
             if !HashTable::<NameDictionary, NameDictionaryShape>::TryEnsureCapacity_Isolate_DirectHandle_DirectHandle_NameDictionary(isolate, dictionary, 1, allocation_type::kYoung).internal_To_T_const_289_0bbc7(&raw mut dictionary) {
-                let isolate_3 = isolate;
-                Isolate::Throw(isolate_3, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kTooManyProperties).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
+                Isolate::Throw(isolate, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewRangeError(Isolate::factory(isolate), message_template::kTooManyProperties).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                 return MaybeDirectHandle::<NameDictionary>::new_NullMaybeType(kNullMaybe);
             }
         }
@@ -21114,11 +21198,10 @@ impl BaseNameDictionary<NameDictionary, NameDictionaryShape> {
         let index =
             Self::NextEnumerationIndex(isolate, DirectHandle::<NameDictionary>::internal_new_T_674_f08ef(dictionary));
         if !PropertyDetails::CanSetIndex(index) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kTooManyProperties)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kTooManyProperties)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -21138,8 +21221,7 @@ impl BaseNameDictionary<NameDictionary, NameDictionaryShape> {
             1,
         ) {
             if !HashTable::<NameDictionary, NameDictionaryShape>::TryEnsureCapacity_Isolate_Handle_Handle_NameDictionary(isolate, dictionary, 1, allocation_type::kYoung).internal_To_T_const_80_722a3(&raw mut dictionary) {
-                let isolate_3 = isolate;
-                Isolate::Throw(isolate_3, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kTooManyProperties).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
+                Isolate::Throw(isolate, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewRangeError(Isolate::factory(isolate), message_template::kTooManyProperties).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                 return MaybeHandle::<NameDictionary>::new_NullMaybeType(kNullMaybe);
             }
         }
@@ -21186,9 +21268,9 @@ impl BaseNameDictionary<NameDictionary, NameDictionaryShape> {
                 if !HashTable::<NameDictionary, NameDictionaryShape>::internal_ToKey_ReadOnlyRoots_InternalIndex_Tagged_Object_ptr_2025b::<DirectHandle<Name>, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 }, { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd }>(raw_dictionary.op_arrow() as *mut HashTable<NameDictionary, NameDictionaryShape>, roots, i, &raw mut k) {
                     break 'next;
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                     array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     array_size as u32,
                     Smi::FromInt(i.as_int()),
                 );
@@ -21202,8 +21284,9 @@ impl BaseNameDictionary<NameDictionary, NameDictionaryShape> {
         // Use AtomicSlot wrapper to ensure that std::sort uses atomic load and
         // store operations that are safe for concurrent marking.
         let start = AtomicSlot::new_CompressedObjectSlot(
-            TaggedArrayBase_FixedArray_Object::internal_RawFieldOfFirstElement_const_04709(
-                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
+                array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *const TaggedArrayBase<FixedArray, Object>,
             ),
         );
         sort_AtomicSlot_bd54(start, start.base.internal_op_add_u32_const_32ef9(array_size as u32), cmp);
@@ -23342,20 +23425,20 @@ impl NumberDictionary {
             if !dictionary_holder.is_null() {
                 JSObject::RequireSlowElements(
                     dictionary_holder.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+                    <internal_Tagged_c3d49<Self>>::new_T(this),
                 );
             }
             Self::set_requires_slow_elements(this);
             return;
         }
         // Update max key value.
-        let max_index_object = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        let max_index_object = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             &raw const (*this).base.base.base.base.base,
             Self::kMaxNumberKeyIndex as u32,
         );
         if !HeapObject::IsSmi_Object(max_index_object) || Self::max_number_key(this) < key {
-            TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                &raw mut (*this).base.base.base.base as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                &raw mut (*this).base.base.base.base as *mut TaggedArrayBase<FixedArray, Object>,
                 Self::kMaxNumberKeyIndex as u32,
                 Smi::FromInt(key.wrapping_shl(Self::kRequiresSlowElementsTagSize as u32) as i32),
             );
@@ -23422,7 +23505,7 @@ impl NumberDictionary {
     }
 
     /// Sorting support
-    pub unsafe fn CopyValuesTo(this: *mut Self, elements: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>) {
+    pub unsafe fn CopyValuesTo(this: *mut Self, elements: internal_Tagged_c3d49<FixedArray>) {
         let roots = GetReadOnlyRoots();
         let mut pos: u32 = 0;
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
@@ -23436,7 +23519,7 @@ impl NumberDictionary {
             let i = InternalIndex::op_deref(&raw mut begin_1);
             let mut k = Tagged_Object::new();
             if HashTable::<Self, NumberDictionaryShape>::internal_ToKey_ReadOnlyRoots_InternalIndex_Tagged_Object_ptr_2025b::<u32, { HashTable::<Self, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<Self, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(&raw mut (*this).base.base, roots, i, &raw mut k) {
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(elements.op_arrow() as *mut TaggedArrayBase_FixedArray_Object, pos, Dictionary::<Self, NumberDictionaryShape>::ValueAt::<{ Self::kEntryValueIndex }, { HashTable::<Self, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<Self, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(this as *mut Dictionary<Self, NumberDictionaryShape>, i), WriteBarrierModeScope::op_deref(&raw mut mode));
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(elements.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>, pos, Dictionary::<Self, NumberDictionaryShape>::ValueAt::<{ Self::kEntryValueIndex }, { HashTable::<Self, NumberDictionaryShape>::internal_kEntrySize_55820 }, { HashTable::<Self, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 }>(this as *mut Dictionary<Self, NumberDictionaryShape>, i), WriteBarrierModeScope::op_deref(&raw mut mode));
                 pos = pos.wrapping_add(1);
             }
             InternalIndex::op_inc(&raw mut begin_1);
@@ -23533,7 +23616,7 @@ impl<Derived: Copy, Shape: Copy> ObjectHashTableBase<Derived, Shape> {
 
     /// Returns the value at entry.
     pub unsafe fn ValueAt(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
-        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             &raw const (*this).base.base.base.base,
             Self::EntryToValueIndex(entry) as u32,
         )
@@ -23566,7 +23649,7 @@ impl ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape> {
         if entry.is_not_found() {
             return Tagged_Object::new_TaggedImpl_1_usize(roots.the_hole_value().base.base.base);
         }
-        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             &raw const (*this).base.base.base.base,
             HashTable::<EphemeronHashTable, EphemeronHashTableShape>::EntryToIndex::<
                 { kEntrySize },
@@ -23614,8 +23697,8 @@ impl ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape> {
         let entry = HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_eba04(table.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<EphemeronHashTable, EphemeronHashTableShape>, roots, key, hash);
         // Key is already in table, just overwrite value.
         if entry.is_found() {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                table.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                table.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 Self::EntryToValueIndex(entry) as u32,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -23695,8 +23778,8 @@ impl ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape> {
             >(entry),
             key,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            self_ as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            self_ as *mut TaggedArrayBase<FixedArray, Object>,
             Self::EntryToValueIndex(entry) as u32,
             value,
             kDefaultMode,
@@ -23716,7 +23799,7 @@ impl ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape> {
         if entry.is_not_found() {
             return Tagged_Object::new_TaggedImpl_1_usize(roots.the_hole_value().base.base.base);
         }
-        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             &raw const (*this).base.base.base.base,
             HashTable::<ObjectHashTable, ObjectHashTableShape>::EntryToIndex::<{ kEntrySize }, { kElementsStartIndex }>(
                 entry,
@@ -23760,8 +23843,8 @@ impl ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape> {
         let entry = HashTable::<ObjectHashTable, ObjectHashTableShape>::internal_FindEntry_ReadOnlyRoots_DirectHandle_Object_i32_4665b::<{ kEntrySize }, { kElementsStartIndex }>(table.internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<ObjectHashTable, ObjectHashTableShape>, roots, key, hash);
         // Key is already in table, just overwrite value.
         if entry.is_found() {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                table.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                table.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 Self::EntryToValueIndex(entry) as u32,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -23847,8 +23930,8 @@ impl ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape> {
             ),
             key,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            self_ as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            self_ as *mut TaggedArrayBase<FixedArray, Object>,
             Self::EntryToValueIndex(entry) as u32,
             value,
             kDefaultMode,
@@ -23860,7 +23943,7 @@ impl ObjectHashTableBase<ObjectHashTable, ObjectHashTableShape> {
 impl NameToIndexHashTable {
     /// The implementation should be in sync with
     /// CodeStubAssembler::NameToIndexHashTableLookup.
-    pub unsafe fn Lookup(this: *mut Self, key: internal_Tagged_c3d49<Name, Tagged_HeapObject>) -> i32 {
+    pub unsafe fn Lookup(this: *mut Self, key: internal_Tagged_c3d49<Name>) -> i32 {
         let roots = GetReadOnlyRoots();
         let entry = HashTable::<Self, NameToIndexShape>::FindEntry_ReadOnlyRoots_Tagged_Name_i32(
             this as *mut HashTable<Self, NameToIndexShape>,
@@ -23872,7 +23955,7 @@ impl NameToIndexHashTable {
             return -1;
         }
         Cast_Smi_Object_Tagged(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 &raw const (*this).base.base.base.base,
                 Self::EntryToValueIndex(entry) as u32,
             ),
@@ -23885,7 +23968,7 @@ impl NameToIndexHashTable {
 impl RegisteredSymbolTable {
     /// Returns the value at entry.
     pub unsafe fn ValueAt(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
-        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             &raw const (*this).base.base.base.base,
             Self::EntryToValueIndex(entry) as u32,
         )
@@ -23895,7 +23978,7 @@ impl RegisteredSymbolTable {
 impl NameToIndexHashTable {
     /// Returns the value at entry.
     pub unsafe fn ValueAt(this: *mut Self, entry: InternalIndex) -> Tagged_Object {
-        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             &raw const (*this).base.base.base.base,
             Self::EntryToValueIndex(entry) as u32,
         )
@@ -23940,7 +24023,7 @@ pub unsafe fn RehashObjectHashTableAndGCIfNeeded_EphemeronHashTable_Handle(
             for _ in 0..2usize {
                 Heap::CollectAllGarbage(
                     Isolate::heap(isolate),
-                    Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
+                    <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
                     garbage_collection_reason::kFullHashtable,
                     kNoGCCallbackFlags,
                     StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
@@ -23982,7 +24065,7 @@ pub unsafe fn RehashObjectHashTableAndGCIfNeeded<T: Copy, U: Copy, const N: i32,
             for _ in 0..2usize {
                 Heap::CollectAllGarbage(
                     Isolate::heap(isolate),
-                    Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
+                    <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
                     garbage_collection_reason::kFullHashtable,
                     kNoGCCallbackFlags,
                     StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
@@ -24027,7 +24110,7 @@ impl ObjectMultiHashTableBase_ObjectTwoHashTable_2 {
         let mut values = __Cr_array_b7f31::<Tagged_Object, 2>::__Cr_new_5b47d();
         for i in 0..2i32 {
             *__Cr_array_b7f31::<Tagged_Object, 2>::op_index(&raw mut values, i as usize) =
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     &raw const (*this).base.base.base.base,
                     start_index.wrapping_add(i) as u32,
                 );
@@ -24070,8 +24153,8 @@ impl ObjectMultiHashTableBase_ObjectTwoHashTable_2 {
             isolate,
             hash as u32,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            table.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            table.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::EntryToIndex::<
                 { HashTable::<ObjectTwoHashTable, ObjectMultiHashTableShape_2>::internal_kEntrySize_36f10 },
                 { kElementsStartIndex },
@@ -24086,7 +24169,7 @@ impl ObjectMultiHashTableBase_ObjectTwoHashTable_2 {
     pub unsafe fn SetEntryValues(this: *mut Self, entry: InternalIndex, values: *const array_DirectHandle_Object_2) {
         let start_index = Self::EntryToValueIndexStart(entry);
         for i in 0..2i32 {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 &raw mut (*this).base.base.base.base,
                 start_index.wrapping_add(i) as u32,
                 (*array_DirectHandle_Object_2::op_index_const(values, i as usize)).internal_op_deref_const_1a7e3(),
@@ -24111,8 +24194,8 @@ impl ObjectHashSet {
                 isolate,
                 hash as u32,
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                set.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                set.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 HashTable::<Self, ObjectHashSetShape>::EntryToIndex::<
                     { HashTable::<Self, ObjectHashSetShape>::internal_kEntrySize_12a2c },
                     { HashTable::<Self, ObjectHashSetShape>::internal_kElementsStartIndex_d7850 },
@@ -24340,11 +24423,11 @@ impl JSWeakCollection {
         {
             let mut key = Tagged_Object::new();
             if HashTable::<EphemeronHashTable, EphemeronHashTableShape>::internal_ToKey_ReadOnlyRoots_InternalIndex_Tagged_Object_ptr_2025b::<DirectHandle<Object>, { kEntrySize }, { kElementsStartIndex }>(table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut HashTable<EphemeronHashTable, EphemeronHashTableShape>, roots, InternalIndex::new(i as usize), &raw mut key) {
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(entries.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object, count, key, kDefaultMode);
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(entries.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>, count, key, kDefaultMode);
                 count = count.wrapping_add(1);
                 if values_per_entry > 1 {
                     let value = ObjectHashTableBase::<EphemeronHashTable, EphemeronHashTableShape>::internal_Lookup_DirectHandle_Object_36a37(table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut ObjectHashTableBase<EphemeronHashTable, EphemeronHashTableShape>, direct_handle_Object(key, isolate));
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(entries.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object, count, value, kDefaultMode);
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(entries.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>, count, value, kDefaultMode);
                     count = count.wrapping_add(1);
                 }
             }
@@ -24423,8 +24506,8 @@ impl PropertyCell {
         );
         DependentCode::DeoptimizeDependencyGroups_PropertyCell(
             isolate,
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
-            Flags::<u32, u32>::base_new_T_a7beb(DependentCode::kPropertyCellChangedGroup),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
+            <Flags<u32>>::base_new_T_a7beb(DependentCode::kPropertyCellChangedGroup),
         );
     }
 
@@ -24441,7 +24524,7 @@ impl PropertyCell {
         if original_details.kind() != property_kind::kAccessor {
             return;
         }
-        let mut accessor_pair = internal_Tagged_c3d49::<AccessorPair, Tagged_HeapObject>::new();
+        let mut accessor_pair = <internal_Tagged_c3d49<AccessorPair>>::new();
         if !TryCast_AccessorPair_Object_Tagged(original_value.internal_op_deref_const_1a7e3(), &raw mut accessor_pair) {
             return;
         }
@@ -24455,9 +24538,7 @@ impl PropertyCell {
                 as *mut HashTable<GlobalDictionary, GlobalDictionaryShape>,
             isolate,
             internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Name>(
-                *__Cr_optional_15d95::<internal_Tagged_c3d49<Name, Tagged_HeapObject>>::__Cr_op_deref_67575(
-                    &raw mut maybe_cached_name,
-                ),
+                *__Cr_optional_15d95::<internal_Tagged_c3d49<Name>>::__Cr_op_deref_67575(&raw mut maybe_cached_name),
                 isolate,
             ),
         );
@@ -24531,10 +24612,7 @@ impl PropertyCell {
     }
 }
 
-pub unsafe fn RemainsConstantType(
-    cell: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
-    value: Tagged_Object,
-) -> bool {
+pub unsafe fn RemainsConstantType(cell: internal_Tagged_c3d49<PropertyCell>, value: Tagged_Object) -> bool {
     // TODO(dcarney): double->smi and smi->double transition from kConstant
     if IsSmi_Tagged_Object(PropertyCell::value(cell.op_arrow())) && IsSmi_Tagged_Object(value) {
         return true;
@@ -24561,7 +24639,7 @@ impl PropertyCell {
     /// without actually modifying the details.
     pub unsafe fn UpdatedType(
         isolate: *mut Isolate,
-        cell: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        cell: internal_Tagged_c3d49<Self>,
         value: Tagged_Object,
         details: PropertyDetails,
     ) -> PropertyCellType {
@@ -24627,7 +24705,7 @@ impl PropertyCell {
                 DependentCode::DeoptimizeDependencyGroups_PropertyCell(
                     isolate,
                     cell.internal_op_deref_const_a21ff(),
-                    Flags::<u32, u32>::base_new_T_a7beb(DependentCode::kPropertyCellChangedGroup),
+                    <Flags<u32>>::base_new_T_a7beb(DependentCode::kPropertyCellChangedGroup),
                 );
             }
             Self::InvalidateCachedPropertyIfNeeded(isolate, dictionary, original_details, original_value);
@@ -24646,8 +24724,8 @@ impl PropertyCell {
             );
             DependentCode::DeoptimizeDependencyGroups_PropertyCell(
                 isolate,
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
-                Flags::<u32, u32>::base_new_T_a7beb(DependentCode::kPropertyCellChangedGroup),
+                <internal_Tagged_c3d49<Self>>::new_T(this),
+                <Flags<u32>>::base_new_T_a7beb(DependentCode::kPropertyCellChangedGroup),
             );
         }
     }
@@ -24699,10 +24777,7 @@ impl JSGeneratorObject {
 }
 
 impl AccessCheckInfo {
-    pub unsafe fn Get(
-        isolate: *mut Isolate,
-        receiver: DirectHandle<JSObject>,
-    ) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
+    pub unsafe fn Get(isolate: *mut Isolate, receiver: DirectHandle<JSObject>) -> internal_Tagged_c3d49<Self> {
         let maybe_constructor = Map::GetConstructor(
             HeapObject::map(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const HeapObject)
                 .op_arrow(),
@@ -24720,7 +24795,7 @@ impl AccessCheckInfo {
                 .base,
             );
             if IsUndefined(data_obj) {
-                return internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new();
+                return <internal_Tagged_c3d49<Self>>::new();
             }
             return internal_Cast_Tagged_Object_SourceLocation_520_19179::<Self>(
                 data_obj,
@@ -24729,7 +24804,7 @@ impl AccessCheckInfo {
         }
         // Might happen for a detached context.
         if !IsJSFunction(maybe_constructor) {
-            return internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new();
+            return <internal_Tagged_c3d49<Self>>::new();
         }
         let constructor = internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSFunction>(
             maybe_constructor,
@@ -24737,7 +24812,7 @@ impl AccessCheckInfo {
         );
         // Might happen for the debug context.
         if !SharedFunctionInfo::IsApiFunction(JSFunction::shared(constructor.op_arrow()).op_arrow()) {
-            return internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new();
+            return <internal_Tagged_c3d49<Self>>::new();
         }
         let data_obj = Tagged_Object::new_TaggedImpl_1_usize(
             FunctionTemplateInfo::GetAccessCheckInfo(
@@ -24747,7 +24822,7 @@ impl AccessCheckInfo {
             .base,
         );
         if IsUndefined(data_obj) {
-            return internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new();
+            return <internal_Tagged_c3d49<Self>>::new();
         }
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Self>(data_obj, SourceLocation::CurrentIfDebug())
     }
@@ -24855,7 +24930,7 @@ pub static Smi_LexicographicCompare_kPowersOf10: rt::Const<[u32; 10]> = rt::Cons
 ]);
 
 impl MapWord {
-    pub unsafe fn IsMapOrForwarded(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> bool {
+    pub unsafe fn IsMapOrForwarded(map: internal_Tagged_c3d49<Map>) -> bool {
         let map_word = HeapObject::map_word_RelaxedLoadTag(map.op_arrow() as *const HeapObject, kRelaxedLoad);
         if map_word.IsForwardingAddress() {
             // During GC we can't access forwarded maps without synchronization.

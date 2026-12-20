@@ -14,7 +14,7 @@ use crate::lib::__tree::{
 };
 use crate::lib::__utility::pair::pair;
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_get_T_1086_dd313, __Cr_tuple_39ed7, __Cr_tuple_ae173};
 
 pub unsafe fn __try_key_extraction_impl_string_b5e0(
@@ -22,12 +22,12 @@ pub unsafe fn __try_key_extraction_impl_string_b5e0(
     __with_key: __tree_2d39___emplace_unique_6010_Lambda,
     p3: __tree_2d39___emplace_unique_4bf6_Lambda,
     __pc: *const piecewise_construct_t,
-    __tuple1: *mut __Cr_tuple_39ed7<*const string>,
+    __tuple1: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __tuple2: *mut __Cr_tuple_ae173,
 ) -> pair<__tree_iterator_af2b, bool> {
     __tree_2d39___emplace_unique_6010_Lambda::__Cr_call_string_ref_piecewise_construct_t_ref_tuple_stri_0ee50(
         &raw const __with_key,
-        __Cr_get_T_1086_dd313::<*const string>(__tuple1),
+        __Cr_get_T_1086_dd313::<*const basic_string<i8>>(__tuple1),
         __pc,
         __tuple1,
         __tuple2,
@@ -43,7 +43,7 @@ pub unsafe fn __try_key_extraction_string_Lambda_1f28(
     __with_key: __tree_2d39___emplace_unique_6010_Lambda,
     __without_key: __tree_2d39___emplace_unique_4bf6_Lambda,
     __args: *const piecewise_construct_t,
-    __args_4: *mut __Cr_tuple_39ed7<*const string>,
+    __args_4: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: *mut __Cr_tuple_ae173,
 ) -> pair<__tree_iterator_af2b, bool> {
     __try_key_extraction_impl_string_b5e0(

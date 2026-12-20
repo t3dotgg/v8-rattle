@@ -7,7 +7,7 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_e1e1, unique_ptr_f347, unique_ptr_f5ac};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::codegen::signature::Signature;
@@ -144,7 +144,7 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_2, Message);
-                        rt::temp!(t_5, string);
+                        rt::temp!(t_5, basic_string<i8>);
                         rt::temp!(t_4, AssertHelper);
                         Message::ctor(t_2.p());
                         let a_3 = t_2.live() as *const Message;
@@ -157,7 +157,7 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                                 _of: std::marker::PhantomData,
                             },
                             27,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_5.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -235,7 +235,7 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t_9, Message);
-                                    rt::temp!(t_12, string);
+                                    rt::temp!(t_12, basic_string<i8>);
                                     rt::temp!(t_11, AssertHelper);
                                     Message::ctor(t_9.p());
                                     let a_10 = t_9.live() as *const Message;
@@ -248,7 +248,7 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                                             _of: std::marker::PhantomData,
                                         },
                                         50,
-                                        string::to_string_view({
+                                        <basic_string<i8>>::to_string_view({
                                             GetBoolAssertionFailureMessage(
                                                 t_12.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -280,7 +280,7 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t_13, Message);
-                                    rt::temp!(t_16, string);
+                                    rt::temp!(t_16, basic_string<i8>);
                                     rt::temp!(t_15, AssertHelper);
                                     Message::ctor(t_13.p());
                                     let a_14 = t_13.live() as *const Message;
@@ -293,7 +293,7 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                                             _of: std::marker::PhantomData,
                                         },
                                         60,
-                                        string::to_string_view({
+                                        <basic_string<i8>>::to_string_view({
                                             GetBoolAssertionFailureMessage(
                                                 t_16.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -352,7 +352,7 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_20, Message);
-                        rt::temp!(t_23, string);
+                        rt::temp!(t_23, basic_string<i8>);
                         rt::temp!(t_22, AssertHelper);
                         Message::ctor(t_20.p());
                         let a_21 = t_20.live() as *const Message;
@@ -365,7 +365,7 @@ impl WasmCallDescriptorTest_TestExternRefIsGrouped_Test {
                                 _of: std::marker::PhantomData,
                             },
                             67,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_23.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -396,11 +396,11 @@ pub static WasmCallDescriptorTest_TestExternRefIsGrouped_Test_test_info_: rt::La
 
 pub unsafe fn start_WasmCallDescriptorTest_TestExternRefIsGrouped_Test_test_info_() {
     *WasmCallDescriptorTest_TestExternRefIsGrouped_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f347);
-        string::ctor_0(t_1.p(), c"WasmCallDescriptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmCallDescriptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestExternRefIsGrouped".as_ptr(),
@@ -410,7 +410,7 @@ pub unsafe fn start_WasmCallDescriptorTest_TestExternRefIsGrouped_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -528,7 +528,7 @@ impl WasmCallDescriptorTest_Regress_1174500_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -541,7 +541,7 @@ impl WasmCallDescriptorTest_Regress_1174500_Test {
                             _of: std::marker::PhantomData,
                         },
                         95,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -625,7 +625,7 @@ impl WasmCallDescriptorTest_Regress_1174500_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -638,7 +638,7 @@ impl WasmCallDescriptorTest_Regress_1174500_Test {
                             _of: std::marker::PhantomData,
                         },
                         109,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -721,11 +721,11 @@ pub static WasmCallDescriptorTest_Regress_1174500_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_WasmCallDescriptorTest_Regress_1174500_Test_test_info_() {
     *WasmCallDescriptorTest_Regress_1174500_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f5ac);
-        string::ctor_0(t_1.p(), c"WasmCallDescriptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmCallDescriptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regress_1174500".as_ptr(),
@@ -735,7 +735,7 @@ pub unsafe fn start_WasmCallDescriptorTest_Regress_1174500_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1228,11 +1228,11 @@ pub static WasmTypeCheckConfigTest_EqualityAndHash_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_WasmTypeCheckConfigTest_EqualityAndHash_Test_test_info_() {
     *WasmTypeCheckConfigTest_EqualityAndHash_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e1e1);
-        string::ctor_0(t_1.p(), c"WasmTypeCheckConfigTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmTypeCheckConfigTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EqualityAndHash".as_ptr(),
@@ -1242,7 +1242,7 @@ pub unsafe fn start_WasmTypeCheckConfigTest_EqualityAndHash_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

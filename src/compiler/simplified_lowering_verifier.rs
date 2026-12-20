@@ -11,7 +11,7 @@ use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__vector::vector::vector_Type;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, unordered_map_Node_ptr_6cb6};
 use crate::src::base::container_utils::vector_append_ZoneVector_Node_ptr_Uses;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_6562b, base_CmpNEImpl_T_T_425_f2b8f};
@@ -76,12 +76,12 @@ impl SimplifiedLoweringVerifier {
             let _node_type_str = rt::guard(node_type_str);
             Type::PrintTo(&raw const node_type, node_type_str as *mut ostream);
             {
-                rt::temp!(t_1, string);
-                rt::temp!(t_2, string);
-                V8_Fatal(c"SimplifiedLoweringVerifierError: verified type %s of node #%d:%s does not match with type %s assigned during lowering".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295({
+                rt::temp!(t_1, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                V8_Fatal(c"SimplifiedLoweringVerifierError: verified type %s of node #%d:%s does not match with type %s assigned during lowering".as_ptr(), rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_1.p(), type_str);
                     t_1.live()
-                }), Node::id(node), Operator::mnemonic(Node::op(node)), string::__Cr_c_str_const_e0295({
+                }), Node::id(node), Operator::mnemonic(Node::op(node)), <basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_2.p(), node_type_str);
                     t_2.live()
                 })))
@@ -118,12 +118,12 @@ impl SimplifiedLoweringVerifier {
         let _graph_str = rt::guard(graph_str);
         Node::Print_ostream_ref(node, graph_str as *mut ostream, 2);
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            V8_Fatal(c"SimplifiedLoweringVerifierError: invalid combination of input types %s  for node #%d:%s.\n\nGraph is: %s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295({
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            V8_Fatal(c"SimplifiedLoweringVerifierError: invalid combination of input types %s  for node #%d:%s.\n\nGraph is: %s".as_ptr(), rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                 ostringstream::str__const(t_1.p(), types_str);
                 t_1.live()
-            }), Node::id(node), Operator::mnemonic(Node::op(node)), string::__Cr_c_str_const_e0295({
+            }), Node::id(node), Operator::mnemonic(Node::op(node)), <basic_string<i8>>::__Cr_c_str_const_e0295({
                 ostringstream::str__const(t_2.p(), graph_str);
                 t_2.live()
             })))

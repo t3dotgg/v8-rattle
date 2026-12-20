@@ -33,7 +33,7 @@ use crate::lib::__vector::vector::{
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::queue::queue_i32;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
@@ -46,7 +46,7 @@ use crate::test_::unittests::copies::lib::__algorithm::sort::sort_d893;
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_i32_i32_Hash_i32_bb20;
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::raw_hash_map_FlatHashMapPolicy_i32_i32;
 use crate::third_party::abseil_cpp::absl::status::status::{InternalError, InvalidArgumentError, Status};
-use crate::third_party::abseil_cpp::absl::status::statusor::{StatusOr_string, StatusOr_vector_Edge};
+use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr;
 use crate::third_party::re2::src::re2::prog::Prog;
 use crate::third_party::re2::src::re2::regexp::{Regexp, RegexpStatus};
 
@@ -60,8 +60,8 @@ impl RegexpDFA {
         core::mem::forget(_dfa);
     }
 
-    pub unsafe fn GenerateString(ret: *mut string, this: *mut Self, mut prng: BitGenRef) {
-        string::ctor(ret);
+    pub unsafe fn GenerateString(ret: *mut basic_string<i8>, this: *mut Self, mut prng: BitGenRef) {
+        <basic_string<i8>>::ctor(ret);
         let _result = rt::guard(ret);
         let mut state = vector_State::front(&raw mut (*this).states_);
         while !RegexpDFA_State::is_end_state(state) {
@@ -70,9 +70,9 @@ impl RegexpDFA {
                 discrete_distribution::call_BitGenRef(&raw mut (*state).edge_weight_distribution, &raw mut prng);
             let parts = vector_StateTransition::op_index(&raw mut (*state).next, rand_index as usize)
                 as *const RegexpDFA_State_StateTransition;
-            string::insert___wrap_iter_const_i16_ptr_0(
+            <basic_string<i8>>::insert___wrap_iter_const_i16_ptr_0(
                 ret,
-                __wrap_iter::<*const i8>::new_T_56(string::end(ret)),
+                __wrap_iter::<*const i8>::new_T_56(<basic_string<i8>>::end(ret)),
                 vector_i16::begin_const(&raw const (*parts).chars_to_match),
                 vector_i16::end_const(&raw const (*parts).chars_to_match),
             );
@@ -93,7 +93,7 @@ impl RegexpDFA {
                         ));
                     }
                 }
-                string::pop_back(ret);
+                <basic_string<i8>>::pop_back(ret);
                 break;
             }
         }
@@ -376,7 +376,7 @@ impl RegexpDFA_FindPathWithinLengthDFS_LastEdgeAndCounter {
 
 impl RegexpDFA {
     pub unsafe fn StringToPath(
-        ret: *mut StatusOr_vector_Edge,
+        ret: *mut StatusOr<__Cr_vector_Edge_d92ad>,
         this: *const Self,
         s: basic_string_view<i8, char_traits_i8>,
     ) {
@@ -414,7 +414,7 @@ impl RegexpDFA {
                             c"../../third_party/fuzztest/src/fuzztest/internal/domains/regexp_dfa.cc".as_ptr(),
                         ),
                     );
-                    StatusOr_vector_Edge::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<__Cr_vector_Edge_d92ad>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
@@ -447,7 +447,7 @@ impl RegexpDFA {
                         c"../../third_party/fuzztest/src/fuzztest/internal/domains/regexp_dfa.cc".as_ptr(),
                     ),
                 );
-                StatusOr_vector_Edge::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<__Cr_vector_Edge_d92ad>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -467,16 +467,20 @@ impl RegexpDFA {
                         c"../../third_party/fuzztest/src/fuzztest/internal/domains/regexp_dfa.cc".as_ptr(),
                     ),
                 );
-                StatusOr_vector_Edge::absl_ctor_Status_ref_374_99855(ret, t_3.live());
+                <StatusOr<__Cr_vector_Edge_d92ad>>::absl_ctor_Status_ref_374_99855(ret, t_3.live());
             }
             return;
         }
-        StatusOr_vector_Edge::absl_ctor_T_442_8166d(ret, &raw mut path);
+        <StatusOr<__Cr_vector_Edge_d92ad>>::absl_ctor_T_442_8166d(ret, &raw mut path);
     }
 
-    pub unsafe fn PathToString(ret: *mut StatusOr_string, this: *const Self, path: *const __Cr_vector_Edge_d92ad) {
-        rt::local!(result, string);
-        string::ctor(result);
+    pub unsafe fn PathToString(
+        ret: *mut StatusOr<basic_string<i8>>,
+        this: *const Self,
+        path: *const __Cr_vector_Edge_d92ad,
+    ) {
+        rt::local!(result, basic_string<i8>);
+        <basic_string<i8>>::ctor(result);
         let _result = rt::guard(result);
         let mut next_state_id = __Cr_optional_15d95::<i32>::__Cr_new_fc009();
         let mut begin_1 = __Cr_vector_Edge_d92ad::begin_const(path);
@@ -510,7 +514,7 @@ impl RegexpDFA {
                             c"../../third_party/fuzztest/src/fuzztest/internal/domains/regexp_dfa.cc".as_ptr(),
                         ),
                     );
-                    StatusOr_string::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                    <StatusOr<basic_string<i8>>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
                 }
                 return;
             }
@@ -521,9 +525,9 @@ impl RegexpDFA {
             );
             next_state_id = __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd((*transition).next_state_id);
             let fragment = &raw const (*transition).chars_to_match;
-            string::insert___wrap_iter_const_i16_ptr_0(
+            <basic_string<i8>>::insert___wrap_iter_const_i16_ptr_0(
                 result,
-                __wrap_iter::<*const i8>::new_T_56(string::end(result)),
+                __wrap_iter::<*const i8>::new_T_56(<basic_string<i8>>::end(result)),
                 vector_i16::begin_const(fragment),
                 vector_i16::end_const(fragment),
             );
@@ -543,7 +547,7 @@ impl RegexpDFA {
                         ));
                     }
                 }
-                string::pop_back(result);
+                <basic_string<i8>>::pop_back(result);
             }
             __wrap_iter::<*const RegexpDFA_Edge>::__Cr_op_inc_9f5ff(&raw mut begin_1);
         }
@@ -563,11 +567,11 @@ impl RegexpDFA {
                         c"../../third_party/fuzztest/src/fuzztest/internal/domains/regexp_dfa.cc".as_ptr(),
                     ),
                 );
-                StatusOr_string::absl_ctor_Status_ref_374_99855(ret, t_3.live());
+                <StatusOr<basic_string<i8>>>::absl_ctor_Status_ref_374_99855(ret, t_3.live());
             }
             return;
         }
-        StatusOr_string::ctor_string_0(ret, result);
+        <StatusOr<basic_string<i8>>>::ctor_string_0(ret, result);
     }
 
     /// Given a state and the next input character, try to match the character and
@@ -653,21 +657,21 @@ impl RegexpDFA_NextState_Lambda {
 impl RegexpDFA {
     pub unsafe fn CompileRegexp(regexp: basic_string_view<i8, char_traits_i8>) -> unique_ptr_Prog {
         // Build the RegexpDFA for only full match.
-        rt::local!(full_text_regexp, string);
-        string::ctor_string_view_0(full_text_regexp, regexp, rt::zeroed!(allocator<i8>));
+        rt::local!(full_text_regexp, basic_string<i8>);
+        <basic_string<i8>>::ctor_string_view_0(full_text_regexp, regexp, rt::zeroed!(allocator<i8>));
         let _full_text_regexp = rt::guard(full_text_regexp);
         if regexp.empty() || *regexp.op_index(0) as u8 != b'^' {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"^".as_ptr(), full_text_regexp);
-                string::__Cr_op_assign_string_ref_7549b(full_text_regexp, t_1.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(full_text_regexp, t_1.live());
             }
         }
-        if *string::back(full_text_regexp) as u8 != b'$' {
-            string::op_add_assign_i8_ptr(full_text_regexp, c"$".as_ptr());
+        if *<basic_string<i8>>::back(full_text_regexp) as u8 != b'$' {
+            <basic_string<i8>>::op_add_assign_i8_ptr(full_text_regexp, c"$".as_ptr());
         }
         let re = Regexp::Parse(
-            string::to_string_view(full_text_regexp),
+            <basic_string<i8>>::to_string_view(full_text_regexp),
             Regexp::LikePerl,
             std::ptr::null_mut::<RegexpStatus>(),
         );

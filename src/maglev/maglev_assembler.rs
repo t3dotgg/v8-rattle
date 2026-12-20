@@ -249,6 +249,7 @@ use crate::src::objects::literal_objects::ObjectBoilerplateDescription;
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
 use crate::src::objects::objects::Object_Conversion;
+use crate::src::objects::oddball::{False, Oddball, Undefined};
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
@@ -5437,6 +5438,8 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn LoadContextCellTaggedValue(this: *mut Self, value: Register, cell: Register) {
+        const { assert!(ContextCell::kConst == 0) };
+        const { assert!(ContextCell::kSmi == 1) };
         Self::AssertContextCellState(this, cell, ContextCell::kSmi, kLessThanEqual);
         Self::LoadTaggedField_Register(this, value, cell, offset_of!(ContextCell, tagged_value_) as i32);
     }
@@ -5675,6 +5678,7 @@ impl MaglevAssembler {
 
     #[inline]
     pub unsafe fn LoadHeapNumberOrOddballValue(this: *mut Self, result: XMMRegister, object: Register) {
+        const { assert!(offset_of!(HeapNumber, value_) == offset_of!(Oddball, to_number_raw_)) };
         Self::LoadHeapNumberValue(this, result, object);
     }
 }
@@ -10262,6 +10266,18 @@ impl MaglevAssembler {
         // Check if {{value}} is a falsey root or the true value.
         // Undefined is the first root, so it's the smallest possible pointer
         // value, which means we don't have to subtract it for the range check.
+        const {
+            assert!(
+                crate::static_roots::UndefinedValue as usize + size_of::<Undefined>()
+                    == crate::static_roots::NullValue as usize
+            )
+        };
+        const {
+            assert!(
+                crate::static_roots::FalseValue as usize + size_of::<False>()
+                    == crate::static_roots::TrueValue as usize
+            )
+        };
         Self::CompareInt32AndJumpIf(
             this,
             value,
@@ -11448,6 +11464,7 @@ pub unsafe fn AttemptOnStackReplacement(
         Label::kFar,
     );
     // If tiering is already in progress wait.
+    const { assert!(BitField_bool_1_1_u16::base_kMask_41bc2 as i32 <= 0xff) };
     MaglevAssembler::TestUint8AndJumpIfAnySet(
         masm,
         FieldMemOperand(scratch0, offset_of!(FeedbackVector, flags_) as i32),

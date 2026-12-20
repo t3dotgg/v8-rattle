@@ -7,7 +7,7 @@
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::lib::sstream::{ostringstream, stringstream};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_b1995};
 use crate::src::codegen::machine_type::{
     ElementSizeLog2Of, IsAnyCompressed, IsAnyTagged, MachineRepresentation, MachineType, machine_representation,
@@ -986,10 +986,10 @@ impl MachineRepresentationChecker {
                             );
                             Self::PrintDebugHelp(this, (str_ as *mut u8).add(16) as *mut ostream, node);
                             {
-                                rt::temp!(t_1, string);
+                                rt::temp!(t_1, basic_string<i8>);
                                 V8_Fatal(
                                     c"%s".as_ptr(),
-                                    rt::va!(string::__Cr_c_str_const_e0295({
+                                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                                         stringstream::str__const(t_1.p(), str_);
                                         t_1.live()
                                     })),
@@ -1090,10 +1090,10 @@ impl MachineRepresentationChecker {
             );
             Self::PrintDebugHelp(this, (str_ as *mut u8).add(16) as *mut ostream, node);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 V8_Fatal(
                     c"%s".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295({
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                         stringstream::str__const(t_1.p(), str_);
                         t_1.live()
                     })),
@@ -1144,10 +1144,10 @@ impl MachineRepresentationChecker {
         );
         Self::PrintDebugHelp(this, str_ as *mut ostream, node);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             V8_Fatal(
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_1.p(), str_);
                     t_1.live()
                 })),
@@ -1199,10 +1199,10 @@ impl MachineRepresentationChecker {
         );
         Self::PrintDebugHelp(this, str_ as *mut ostream, node);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             V8_Fatal(
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_1.p(), str_);
                     t_1.live()
                 })),
@@ -1257,10 +1257,10 @@ impl MachineRepresentationChecker {
         );
         Self::PrintDebugHelp(this, str_ as *mut ostream, node);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             V8_Fatal(
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_1.p(), str_);
                     t_1.live()
                 })),
@@ -1341,10 +1341,10 @@ impl MachineRepresentationChecker {
             );
             Self::PrintDebugHelp(this, str_ as *mut ostream, node);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 V8_Fatal(
                     c"%s".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295({
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                         ostringstream::str__const(t_1.p(), str_);
                         t_1.live()
                     })),
@@ -1380,10 +1380,10 @@ impl MachineRepresentationChecker {
                 );
                 Self::PrintDebugHelp(this, str_ as *mut ostream, node);
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     V8_Fatal(
                         c"%s".as_ptr(),
-                        rt::va!(string::__Cr_c_str_const_e0295({
+                        rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                             ostringstream::str__const(t_1.p(), str_);
                             t_1.live()
                         })),
@@ -1425,10 +1425,10 @@ impl MachineRepresentationChecker {
         );
         Self::PrintDebugHelp(this, str_ as *mut ostream, node);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             V8_Fatal(
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_2.p(), str_);
                     t_2.live()
                 })),
@@ -1461,10 +1461,10 @@ impl MachineRepresentationChecker {
                 );
                 Self::PrintDebugHelp(this, str_ as *mut ostream, node);
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     V8_Fatal(
                         c"%s".as_ptr(),
-                        rt::va!(string::__Cr_c_str_const_e0295({
+                        rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                             ostringstream::str__const(t_1.p(), str_);
                             t_1.live()
                         })),
@@ -1512,10 +1512,10 @@ impl MachineRepresentationChecker {
         );
         Self::PrintDebugHelp(this, str_ as *mut ostream, node);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             V8_Fatal(
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_2.p(), str_);
                     t_2.live()
                 })),
@@ -1564,10 +1564,10 @@ impl MachineRepresentationChecker {
         );
         Self::PrintDebugHelp(this, str_ as *mut ostream, node);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             V8_Fatal(
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_1.p(), str_);
                     t_1.live()
                 })),
@@ -1616,10 +1616,10 @@ impl MachineRepresentationChecker {
         );
         Self::PrintDebugHelp(this, str_ as *mut ostream, node);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             V8_Fatal(
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_1.p(), str_);
                     t_1.live()
                 })),
@@ -1704,10 +1704,10 @@ impl MachineRepresentationChecker {
         if should_log_error {
             Self::PrintDebugHelp(this, str_ as *mut ostream, node);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 V8_Fatal(
                     c"%s".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295({
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                         ostringstream::str__const(t_1.p(), str_);
                         t_1.live()
                     })),

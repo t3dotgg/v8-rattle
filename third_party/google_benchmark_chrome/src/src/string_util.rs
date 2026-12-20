@@ -6,11 +6,13 @@ use crate::copies::lib::__ostream::basic_ostream::{
 };
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, make_pair_string_ref_T_525, pair};
+use crate::lib::__utility::pair::{
+    __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, make_pair_string_ref_T_525, pair_string_isize,
+};
 use crate::lib::__vector::vector::vector_string;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::x86_64_linux_gnu::bits::stdio2::vsnprintf;
 use crate::src::copies::lib::string::op_add_i8_char_traits_i8_allocator_i8_string_ref;
 use crate::test_::common::copies::lib::__math::exponential_functions::pow_f64_i32_0;
@@ -54,16 +56,16 @@ pub static kSmallSIUnits: rt::Const<[*const i8; 8]> = rt::Const::new([
 
 pub const kUnitsSize: isize = rt::len(kBigSIUnits.p()) as isize;
 
-pub unsafe fn ToExponentAndMantissa(ret: *mut pair<string, isize>, mut val: f64, precision: i32, one_k: f64) {
-    rt::local!(mantissa, string);
-    string::ctor(mantissa);
+pub unsafe fn ToExponentAndMantissa(ret: *mut pair_string_isize, mut val: f64, precision: i32, one_k: f64) {
+    rt::local!(mantissa, basic_string<i8>);
+    <basic_string<i8>>::ctor(mantissa);
     let _mantissa = rt::guard(mantissa);
     let mut exponent: isize = 0;
     if val < 0.0 {
-        string::op_assign_i8_ptr(mantissa, c"-".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(mantissa, c"-".as_ptr());
         val = -val;
     } else {
-        string::clear(mantissa);
+        <basic_string<i8>>::clear(mantissa);
     }
     // Adjust threshold so that it never excludes things which can't be rendered
     // in 'precision' digits.
@@ -121,15 +123,15 @@ pub unsafe fn ToExponentAndMantissa(ret: *mut pair<string, isize>, mut val: f64,
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ToExponentAndMantissa_Lambda {
-    pub mantissa: *mut string,
+    pub mantissa: *mut basic_string<i8>,
 }
 
 impl ToExponentAndMantissa_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, v: f64) {
         {
-            rt::temp!(t_1, string);
-            string::op_add_assign_string_ref((*this).mantissa, {
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::op_add_assign_string_ref((*this).mantissa, {
                 StrFormat(t_1.p(), c"%g".as_ptr(), rt::va!(v));
                 t_1.live()
             });
@@ -137,40 +139,40 @@ impl ToExponentAndMantissa_Lambda {
     }
 }
 
-pub unsafe fn ExponentToPrefix(ret: *mut string, exponent: isize, iec: bool) {
+pub unsafe fn ExponentToPrefix(ret: *mut basic_string<i8>, exponent: isize, iec: bool) {
     if exponent == 0 {
-        string::ctor(ret);
+        <basic_string<i8>>::ctor(ret);
         return;
     }
     let index: isize = if exponent > 0 { exponent.wrapping_sub(1) } else { exponent.wrapping_neg().wrapping_sub(1) };
     if index >= kUnitsSize {
-        string::ctor(ret);
+        <basic_string<i8>>::ctor(ret);
         return;
     }
     let array = if exponent > 0 { if iec { kBigIECUnits.p() } else { kBigSIUnits.p() } } else { kSmallSIUnits.p() }
         as *const *const i8;
-    string::ctor_0(ret, *array.offset(index), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(ret, *array.offset(index), rt::zeroed!(allocator<i8>));
 }
 
 pub unsafe fn ToBinaryStringFullySpecified(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     value: f64,
     precision: i32,
     one_k: Counter_OneK,
     stringify_exponent: bool,
 ) {
-    rt::local!(parts, pair<string, isize>);
+    rt::local!(parts, pair_string_isize);
     ToExponentAndMantissa(parts, value, precision, if one_k == Counter::kIs1024 { 1024.0 } else { 1000.0 });
     let _parts = rt::guard(parts);
-    let mantissa = __Cr_get_T_610_8d36b::<string, isize>(parts);
-    let exponent = __Cr_get_T_610_04e97::<string, isize>(parts);
+    let mantissa = __Cr_get_T_610_8d36b::<basic_string<i8>, isize>(parts);
+    let exponent = __Cr_get_T_610_04e97::<basic_string<i8>, isize>(parts);
     if stringify_exponent {
         let factor = if one_k == Counter::kIs1024 { 10i32 } else { 3i32 } as isize;
         StrFormat(
             ret,
             c"%s%s%i".as_ptr(),
             rt::va!(
-                string::__Cr_c_str_const_e0295(mantissa),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(mantissa),
                 if one_k == Counter::kIs1024 { c"*2^".as_ptr() } else { c"e".as_ptr() },
                 (*exponent).wrapping_mul(factor) as i32
             ),
@@ -178,13 +180,13 @@ pub unsafe fn ToBinaryStringFullySpecified(
         return;
     }
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         ExponentToPrefix(t_1.p(), *exponent, one_k == Counter::kIs1024);
         op_add_i8_char_traits_i8_allocator_i8_string_ref(ret, mantissa, t_1.live());
     }
 }
 
-pub unsafe fn StrFormatImp(ret: *mut string, msg: *const i8, args: *mut __va_list_tag) {
+pub unsafe fn StrFormatImp(ret: *mut basic_string<i8>, msg: *const i8, args: *mut __va_list_tag) {
     // we might need a second shot at this, so pre-emptivly make a copy
     let mut args_cp = rt::room!([__va_list_tag; 1]);
     rt::va_copy(&raw mut args_cp as *mut rt::VaList, args as *mut rt::VaList);
@@ -201,11 +203,15 @@ pub unsafe fn StrFormatImp(ret: *mut string, msg: *const i8, args: *mut __va_lis
     );
     // handle empty expansion
     if ret_ == 0 {
-        string::ctor(ret);
+        <basic_string<i8>>::ctor(ret);
         return;
     }
     if (ret_ as usize) < __Cr_array_b7f31::<i8, 256>::__Cr_size_const_4e757(&raw const local_buff) {
-        string::ctor_0(ret, __Cr_array_b7f31::<i8, 256>::data(&raw mut local_buff), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            ret,
+            __Cr_array_b7f31::<i8, 256>::data(&raw mut local_buff),
+            rt::zeroed!(allocator<i8>),
+        );
         return;
     }
     // we did not provide a long enough buffer on our first attempt.
@@ -218,14 +224,14 @@ pub unsafe fn StrFormatImp(ret: *mut string, msg: *const i8, args: *mut __va_lis
     let mut args_cp2 = rt::room!([__va_list_tag; 1]);
     rt::va_copy(&raw mut args_cp2 as *mut rt::VaList, args as *mut rt::VaList);
     vsnprintf(buff_ptr.get(), size, msg, &raw mut args_cp2 as *mut __va_list_tag);
-    string::ctor_0(ret, buff_ptr.get(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(ret, buff_ptr.get(), rt::zeroed!(allocator<i8>));
 }
 
-pub unsafe fn HumanReadableNumber(ret: *mut string, n: f64, one_k: Counter_OneK, stringify_exponent: bool) {
+pub unsafe fn HumanReadableNumber(ret: *mut basic_string<i8>, n: f64, one_k: Counter_OneK, stringify_exponent: bool) {
     ToBinaryStringFullySpecified(ret, n, 1, one_k, stringify_exponent);
 }
 
-pub unsafe fn StrFormat(ret: *mut string, format: *const i8, va_: rt::Varargs) {
+pub unsafe fn StrFormat(ret: *mut basic_string<i8>, format: *const i8, va_: rt::Varargs) {
     let mut args = rt::room!([__va_list_tag; 1]);
     rt::va_start(&raw mut args as *mut rt::VaList, va_);
     StrFormatImp(ret, format, &raw mut args as *mut __va_list_tag);
@@ -233,27 +239,27 @@ pub unsafe fn StrFormat(ret: *mut string, format: *const i8, va_: rt::Varargs) {
     core::mem::forget(_tmp);
 }
 
-pub unsafe fn StrSplit(ret: *mut vector_string, str_: *const string, delim: i8) {
-    if string::__Cr_empty_const_672c8(str_) {
+pub unsafe fn StrSplit(ret: *mut vector_string, str_: *const basic_string<i8>, delim: i8) {
+    if <basic_string<i8>>::__Cr_empty_const_672c8(str_) {
         *ret = vector_string::new();
         return;
     }
     *ret = vector_string::new();
     let _ret = rt::guard(ret);
     let mut first: usize = 0;
-    let mut next = string::find(str_, delim, 0);
+    let mut next = <basic_string<i8>>::find(str_, delim, 0);
     while next != usize::MAX {
         {
-            rt::temp!(t_1, string);
-            string::__Cr_substr_usize_usize_const_bd081(t_1.p(), str_, first, next.wrapping_sub(first));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_1.p(), str_, first, next.wrapping_sub(first));
             vector_string::__Cr_push_back_string_ref_206d1(ret, t_1.live());
         }
         first = next.wrapping_add(1);
-        next = string::find(str_, delim, first);
+        next = <basic_string<i8>>::find(str_, delim, first);
     }
     {
-        rt::temp!(t_2, string);
-        string::__Cr_substr_usize_usize_const_bd081(t_2.p(), str_, first, usize::MAX);
+        rt::temp!(t_2, basic_string<i8>);
+        <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_2.p(), str_, first, usize::MAX);
         vector_string::__Cr_push_back_string_ref_206d1(ret, t_2.live());
     }
     core::mem::forget(_ret);
@@ -289,7 +295,7 @@ pub unsafe fn StrCatImp_ostream_ref_i32_ref_i8_array_ref_27<const N: usize>(
 #[inline]
 pub unsafe fn StrCatImp_string_ref<const N: usize>(
     out: *mut ostream,
-    f: *mut string,
+    f: *mut basic_string<i8>,
     rest: *const [i8; N],
 ) -> *mut ostream {
     op_shl_i8_char_traits_i8_allocator_i8(out, f);
@@ -299,7 +305,7 @@ pub unsafe fn StrCatImp_string_ref<const N: usize>(
 #[inline]
 pub unsafe fn StrCatImp_string_ref_ed34(
     out: *mut ostream,
-    f: *mut string,
+    f: *mut basic_string<i8>,
     rest: *const [i8; 6],
     rest_4: *mut i32,
     rest_5: *const [i8; 2],
@@ -310,7 +316,7 @@ pub unsafe fn StrCatImp_string_ref_ed34(
 
 #[inline]
 pub unsafe fn StrCat_i8_array_ref_b779(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     args: *const [i8; 28],
     args_2: *mut i32,
     args_3: *const [i8; 26],
@@ -323,7 +329,7 @@ pub unsafe fn StrCat_i8_array_ref_b779(
 }
 
 #[inline]
-pub unsafe fn StrCat<const N: usize>(ret: *mut string, args: *mut string, args_2: *const [i8; N]) {
+pub unsafe fn StrCat<const N: usize>(ret: *mut basic_string<i8>, args: *mut basic_string<i8>, args_2: *const [i8; N]) {
     rt::local!(ss, ostringstream);
     ostringstream::ctor(ss);
     let _ss = rt::guard(ss);
@@ -333,8 +339,8 @@ pub unsafe fn StrCat<const N: usize>(ret: *mut string, args: *mut string, args_2
 
 #[inline]
 pub unsafe fn StrCat_string_ref_f308(
-    ret: *mut string,
-    args: *mut string,
+    ret: *mut basic_string<i8>,
+    args: *mut basic_string<i8>,
     args_2: *const [i8; 6],
     args_3: *mut i32,
     args_4: *const [i8; 2],

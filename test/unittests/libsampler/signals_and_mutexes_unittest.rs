@@ -5,7 +5,7 @@
 // From test/unittests/libsampler/signals-and-mutexes-unittest.cc
 
 use crate::imports::{pthread_kill, pthread_self, sigemptyset};
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_fn_d0930, __policy_storage};
 use crate::lib::__memory::allocator::allocator;
@@ -13,7 +13,7 @@ use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_92ef, uniqu
 use crate::lib::__tree::{__Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_usize_1501};
 use crate::lib::__vector::vector::vector_unique_ptr_MutexTestThread;
 use crate::lib::set::set_usize;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::x86_64_linux_gnu::bits::sigaction::sigaction;
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
 use crate::src::base::logging::{CmpEQImpl_i32_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
@@ -24,12 +24,12 @@ use crate::src::base::utils::random_number_generator::RandomNumberGenerator;
 use crate::src::execution::isolate::Isolate;
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::make_unique_MutexTestThread_c765;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
-use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -60,7 +60,7 @@ pub unsafe fn RestoreSignalHandler() {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SignalAndMutexTest_SignalsPlusMutexes_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -95,9 +95,7 @@ pub static SignalAndMutexTest_SignalsPlusMutexes_Test_VTABLE: rt::Const<(
 impl SignalAndMutexTest_SignalsPlusMutexes_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const SignalAndMutexTest_SignalsPlusMutexes_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -121,17 +119,13 @@ impl SignalAndMutexTest_SignalsPlusMutexes_Test {
         // The sampling threads periodically sends a SIGPROF to all running threads.
         // These threads repeatedly lock and unlock a shared mutex, both in shared and
         // exclusive mode. This should not deadlock.
-        let mut remaining_samples = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(
-            SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_kNumSamples,
-        );
+        let mut remaining_samples =
+            atomic_usize::__Cr_new_T_c444d(SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_kNumSamples);
         rt::local!(mutexes, [Mutex; 1024]);
         rt::construct_array(mutexes as *mut Mutex, rt::len(mutexes), |e_1| Mutex::ctor(e_1));
         let _mutexes = rt::guard(mutexes);
         InstallSignalHandler();
-        let rng =
-            Isolate::random_number_generator(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+        let rng = Isolate::random_number_generator(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         // First start the mutex threads, then the sampling thread.
         rt::local!(threads, vector_unique_ptr_MutexTestThread);
         vector_unique_ptr_MutexTestThread::__Cr_ctor_usize_5b75b(threads, 4);
@@ -182,11 +176,11 @@ pub static SignalAndMutexTest_SignalsPlusMutexes_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_SignalAndMutexTest_SignalsPlusMutexes_Test_test_info_() {
     *SignalAndMutexTest_SignalsPlusMutexes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_92ef);
-        string::ctor_0(t_1.p(), c"SignalAndMutexTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SignalAndMutexTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SignalsPlusMutexes".as_ptr(),
@@ -196,7 +190,7 @@ pub unsafe fn start_SignalAndMutexTest_SignalsPlusMutexes_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libsampler/signals-and-mutexes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -208,11 +202,11 @@ pub unsafe fn start_SignalAndMutexTest_SignalsPlusMutexes_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/libsampler/signals-and-mutexes-unittest.cc".as_ptr(),
                 40,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/libsampler/signals-and-mutexes-unittest.cc".as_ptr(),
                 40,
             ),
@@ -229,9 +223,7 @@ pub unsafe fn start_SignalAndMutexTest_SignalsPlusMutexes_Test_test_info_() {
 impl SignalAndMutexTest_SignalsPlusMutexes_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -305,7 +297,7 @@ impl SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_Lambda_61 {
 #[derive(Clone, Copy)]
 pub struct SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_SamplingThread {
     pub base: Thread,
-    pub remaining_samples_: *mut __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub remaining_samples_: *mut atomic_usize,
     pub send_signal_to_threads_: __Cr_function_fn_d0930,
 }
 
@@ -356,7 +348,7 @@ impl SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_SamplingThread {
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        remaining_samples: *mut __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+        remaining_samples: *mut atomic_usize,
         send_signal_to_threads: *mut __Cr_function_fn_d0930,
     ) {
         Thread::ctor(this as *mut Thread, &Thread_Options::new_i8_ptr_i32(c"SamplingThread".as_ptr(), 0));
@@ -389,7 +381,7 @@ impl SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_SamplingThread {
 pub struct SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_MutexTestThread {
     pub base: Thread,
     pub mutexes_: *mut Mutex,
-    pub remaining_samples_: *mut __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub remaining_samples_: *mut atomic_usize,
     pub rng_: RandomNumberGenerator,
     pub add_thread_to_sample_: __Cr_function_703b7<*const __policy_storage, usize>,
     pub remove_thread_to_sample_: __Cr_function_703b7<*const __policy_storage, usize>,
@@ -439,7 +431,7 @@ impl SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_MutexTestThread {
     pub unsafe fn ctor(
         this: *mut Self,
         mutexes: *mut Mutex,
-        remaining_samples: *mut __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+        remaining_samples: *mut atomic_usize,
         rng_seed: isize,
         add_thread_to_sample: *mut __Cr_function_703b7<*const __policy_storage, usize>,
         remove_thread_to_sample: *mut __Cr_function_703b7<*const __policy_storage, usize>,
@@ -465,7 +457,7 @@ impl SignalAndMutexTest_SignalsPlusMutexes_Test_TestBody_MutexTestThread {
             &raw const (*this).add_thread_to_sample_,
             pthread_self(),
         );
-        while __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        while <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*(*this).remaining_samples_).base.base,
             memory_order_relaxed,
         ) > 0

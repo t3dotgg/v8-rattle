@@ -1,7 +1,7 @@
 use crate::builtin::__va_list_tag;
 use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::lib::__algorithm::comp::__Cr___less_a4035;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
+use crate::lib::__atomic::atomic::atomic_u32;
 use crate::lib::__charconv::to_chars_result::to_chars_result;
 use crate::lib::__exception::exception::exception;
 use crate::lib::__functional::function::bad_function_call;
@@ -18,7 +18,7 @@ use crate::lib::initializer_list::{initializer_list, initializer_list_string_vie
 use crate::lib::ios::{ios_base, ios_base_Init, ios_base_event};
 use crate::lib::istream::istream;
 use crate::lib::stdexcept::{invalid_argument, length_error, logic_error, out_of_range};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::internal::atomic_hook::base_internal_AtomicHook_fn_ec1d5;
 use crate::lib::third_party::abseil_cpp::absl::base::internal::scheduling_mode::SchedulingMode;
@@ -481,8 +481,11 @@ unsafe extern "C" {
     #[link_name = "_ZN4absl18ThrowStdOutOfRangeEPKc"]
     pub fn ThrowStdOutOfRange(p0: *const i8) -> !;
     #[link_name = "_ZN4absl19str_format_internal17FormatConvertImplERKNSt4__Cr12basic_stringIcNS1_11char_traitsIcEENS1_9allocatorIcEEEENS0_24FormatConversionSpecImplEPNS0_14FormatSinkImplE"]
-    pub fn FormatConvertImpl_string_ref(p0: *const string, p1: FormatConversionSpecImpl, p2: *mut FormatSinkImpl)
-    -> u8;
+    pub fn FormatConvertImpl_string_ref(
+        p0: *const basic_string<i8>,
+        p1: FormatConversionSpecImpl,
+        p2: *mut FormatSinkImpl,
+    ) -> u8;
     #[link_name = "_ZN4absl19str_format_internal17FormatConvertImplEPKcNS0_24FormatConversionSpecImplEPNS0_14FormatSinkImplE"]
     pub fn FormatConvertImpl_i8_ptr(p0: *const i8, p1: FormatConversionSpecImpl, p2: *mut FormatSinkImpl) -> u8;
     #[link_name = "_ZN4absl19str_format_internal17FormatConvertImplEfNS0_24FormatConversionSpecImplEPNS0_14FormatSinkImplE"]
@@ -1425,7 +1428,7 @@ unsafe extern "C" {
     #[link_name = "_ZSt9terminatev"]
     pub fn terminate() -> !;
     #[link_name = "_ZNKSt4__Cr6locale4nameEv"]
-    pub fn name(p0: *mut string, p1: *const locale);
+    pub fn name(p0: *mut basic_string<i8>, p1: *const locale);
     pub fn log10(p0: f64) -> f64;
     pub fn nextafterf(p0: f32, p1: f32) -> f32;
     #[link_name = "_ZNSt4__Cr19__shared_weak_count4lockEv"]
@@ -1459,7 +1462,7 @@ unsafe extern "C" {
     #[link_name = "_ZNSt4__Cr8ios_base7copyfmtERKS0_"]
     pub fn copyfmt(p0: *mut ios_base, p1: *const ios_base);
     #[link_name = "_ZNSt4__Cr20__get_collation_nameEPKc"]
-    pub fn __get_collation_name(p0: *mut string, p1: *const i8);
+    pub fn __get_collation_name(p0: *mut basic_string<i8>, p1: *const i8);
     #[link_name = "_ZNSt4__Cr15__get_classnameEPKcb"]
     pub fn __get_classname(p0: *const i8, p1: bool) -> u16;
     #[link_name = "_ZNKSt4__Cr23__match_any_but_newlineIcE6__execERNS_7__stateIcEE"]
@@ -2221,21 +2224,25 @@ unsafe extern "C" {
     #[link_name = "_ZN4absl14flags_internal23RegisterCommandLineFlagERNS_15CommandLineFlagEPKc"]
     pub fn RegisterCommandLineFlag(p0: *mut CommandLineFlag, p1: *const i8) -> bool;
     #[link_name = "_ZN4absl14flags_internal13AbslParseFlagENSt4__Cr17basic_string_viewIcNS1_11char_traitsIcEEEEPbPNS1_12basic_stringIcS4_NS1_9allocatorIcEEEE"]
-    pub fn AbslParseFlag(p0: basic_string_view<i8, char_traits_i8>, p1: *mut bool, p2: *mut string) -> bool;
+    pub fn AbslParseFlag(p0: basic_string_view<i8, char_traits_i8>, p1: *mut bool, p2: *mut basic_string<i8>) -> bool;
     #[link_name = "_ZN4absl14flags_internal13AbslParseFlagENSt4__Cr17basic_string_viewIcNS1_11char_traitsIcEEEEPmPNS1_12basic_stringIcS4_NS1_9allocatorIcEEEE"]
-    pub fn AbslParseFlag_usize_ptr(p0: basic_string_view<i8, char_traits_i8>, p1: *mut usize, p2: *mut string) -> bool;
+    pub fn AbslParseFlag_usize_ptr(
+        p0: basic_string_view<i8, char_traits_i8>,
+        p1: *mut usize,
+        p2: *mut basic_string<i8>,
+    ) -> bool;
     #[link_name = "_ZN4absl14flags_internal13AbslParseFlagENSt4__Cr17basic_string_viewIcNS1_11char_traitsIcEEEEPNS1_12basic_stringIcS4_NS1_9allocatorIcEEEESA_"]
     pub fn AbslParseFlag_string_ptr(
         p0: basic_string_view<i8, char_traits_i8>,
-        p1: *mut string,
-        p2: *mut string,
+        p1: *mut basic_string<i8>,
+        p2: *mut basic_string<i8>,
     ) -> bool;
     #[link_name = "_ZN4absl14flags_internal15AbslUnparseFlagENSt4__Cr17basic_string_viewIcNS1_11char_traitsIcEEEE"]
-    pub fn AbslUnparseFlag_string_view(p0: *mut string, p1: basic_string_view<i8, char_traits_i8>);
+    pub fn AbslUnparseFlag_string_view(p0: *mut basic_string<i8>, p1: basic_string_view<i8, char_traits_i8>);
     #[link_name = "_ZN4absl14flags_internal7UnparseEb"]
-    pub fn Unparse(p0: *mut string, p1: bool);
+    pub fn Unparse(p0: *mut basic_string<i8>, p1: bool);
     #[link_name = "_ZN4absl14flags_internal7UnparseEm"]
-    pub fn Unparse_usize(p0: *mut string, p1: usize);
+    pub fn Unparse_usize(p0: *mut basic_string<i8>, p1: usize);
     #[link_name = "_ZN4absl20ParseAbseilFlagsOnlyEiPPcRNSt4__Cr6vectorIS0_NS2_9allocatorIS0_EEEERNS3_INS_16UnrecognizedFlagENS4_IS8_EEEE"]
     pub fn ParseAbseilFlagsOnly(p0: i32, p1: *mut *mut i8, p2: *mut vector_i8_ptr, p3: *mut vector_UnrecognizedFlag);
     #[link_name = "_ZN4absl16ParseCommandLineEiPPc"]
@@ -2257,7 +2264,7 @@ unsafe extern "C" {
     #[link_name = "_ZN4absl12log_internal10LogMessage10WithPerrorEv"]
     pub fn WithPerror(p0: *mut LogMessage) -> *mut LogMessage;
     #[link_name = "_ZN4absl12log_internal10LogMessagelsERKNSt4__Cr12basic_stringIcNS2_11char_traitsIcEENS2_9allocatorIcEEEE"]
-    pub fn op_shl(p0: *mut LogMessage, p1: *const string) -> *mut LogMessage;
+    pub fn op_shl(p0: *mut LogMessage, p1: *const basic_string<i8>) -> *mut LogMessage;
     #[link_name = "_ZN4absl12log_internal10LogMessagelsENSt4__Cr17basic_string_viewIcNS2_11char_traitsIcEEEE"]
     pub fn op_shl_string_view(p0: *mut LogMessage, p1: basic_string_view<i8, char_traits_i8>) -> *mut LogMessage;
     #[link_name = "_ZN4absl12log_internal10LogMessage5FlushEv"]
@@ -2293,13 +2300,17 @@ unsafe extern "C" {
     #[link_name = "_ZN4absl15random_internal10RandenSlow6AbsorbEPKvPv"]
     pub fn random_internal_Absorb_void_ptr_void_ptr_849bb(p0: *const rt::c_void, p1: *mut rt::c_void);
     #[link_name = "_ZN4absl9CUnescapeENSt4__Cr17basic_string_viewIcNS0_11char_traitsIcEEEEPNS0_12basic_stringIcS3_NS0_9allocatorIcEEEES9_"]
-    pub fn CUnescape(p0: basic_string_view<i8, char_traits_i8>, p1: *mut string, p2: *mut string) -> bool;
+    pub fn CUnescape(
+        p0: basic_string_view<i8, char_traits_i8>,
+        p1: *mut basic_string<i8>,
+        p2: *mut basic_string<i8>,
+    ) -> bool;
     #[link_name = "_ZN4absl7CEscapeENSt4__Cr17basic_string_viewIcNS0_11char_traitsIcEEEE"]
-    pub fn CEscape(p0: *mut string, p1: basic_string_view<i8, char_traits_i8>);
+    pub fn CEscape(p0: *mut basic_string<i8>, p1: basic_string_view<i8, char_traits_i8>);
     #[link_name = "_ZN4absl19WebSafeBase64EscapeENSt4__Cr17basic_string_viewIcNS0_11char_traitsIcEEEE"]
-    pub fn WebSafeBase64Escape(p0: *mut string, p1: basic_string_view<i8, char_traits_i8>);
+    pub fn WebSafeBase64Escape(p0: *mut basic_string<i8>, p1: basic_string_view<i8, char_traits_i8>);
     #[link_name = "_ZN4absl21WebSafeBase64UnescapeENSt4__Cr17basic_string_viewIcNS0_11char_traitsIcEEEEPNS0_12basic_stringIcS3_NS0_9allocatorIcEEEE"]
-    pub fn WebSafeBase64Unescape(p0: basic_string_view<i8, char_traits_i8>, p1: *mut string) -> bool;
+    pub fn WebSafeBase64Unescape(p0: basic_string_view<i8, char_traits_i8>, p1: *mut basic_string<i8>) -> bool;
     #[link_name = "_ZN4absl19str_format_internal17FormatConvertImplENS0_7VoidPtrENS0_24FormatConversionSpecImplEPNS0_14FormatSinkImplE"]
     pub fn FormatConvertImpl_VoidPtr(p0: usize, p1: FormatConversionSpecImpl, p2: *mut FormatSinkImpl) -> u8;
     #[link_name = "_ZN4absl19str_format_internal17FormatConvertImplENSt4__Cr17basic_string_viewIcNS1_11char_traitsIcEEEENS0_24FormatConversionSpecImplEPNS0_14FormatSinkImplE"]
@@ -2335,21 +2346,17 @@ unsafe extern "C" {
         p2: *mut FormatSinkImpl,
     ) -> u8;
     #[link_name = "_ZN4absl19str_format_internal13FormatUntypedENS0_17FormatRawSinkImplENS0_21UntypedFormatSpecImplENS_4SpanIKNS0_13FormatArgImplEEE"]
-    pub fn FormatUntyped(
-        p0: FormatRawSinkImpl,
-        p1: UntypedFormatSpecImpl,
-        p2: Span<FormatArgImpl, *const FormatArgImpl>,
-    ) -> bool;
+    pub fn FormatUntyped(p0: FormatRawSinkImpl, p1: UntypedFormatSpecImpl, p2: Span<FormatArgImpl>) -> bool;
     #[link_name = "_ZN4absl19str_format_internal10AppendPackEPNSt4__Cr12basic_stringIcNS1_11char_traitsIcEENS1_9allocatorIcEEEENS0_21UntypedFormatSpecImplENS_4SpanIKNS0_13FormatArgImplEEE"]
     pub fn AppendPack(
-        p0: *mut string,
+        p0: *mut basic_string<i8>,
         p1: UntypedFormatSpecImpl,
-        p2: Span<FormatArgImpl, *const FormatArgImpl>,
-    ) -> *mut string;
+        p2: Span<FormatArgImpl>,
+    ) -> *mut basic_string<i8>;
     #[link_name = "_ZN4absl19str_format_internal10FormatPackENS0_21UntypedFormatSpecImplENS_4SpanIKNS0_13FormatArgImplEEE"]
-    pub fn FormatPack(p0: *mut string, p1: UntypedFormatSpecImpl, p2: Span<FormatArgImpl, *const FormatArgImpl>);
+    pub fn FormatPack(p0: *mut basic_string<i8>, p1: UntypedFormatSpecImpl, p2: Span<FormatArgImpl>);
     #[link_name = "_ZN4absl19str_format_internal7FprintFEP8_IO_FILENS0_21UntypedFormatSpecImplENS_4SpanIKNS0_13FormatArgImplEEE"]
-    pub fn FprintF(p0: *mut _IO_FILE, p1: UntypedFormatSpecImpl, p2: Span<FormatArgImpl, *const FormatArgImpl>) -> i32;
+    pub fn FprintF(p0: *mut _IO_FILE, p1: UntypedFormatSpecImpl, p2: Span<FormatArgImpl>) -> i32;
     #[link_name = "_ZN4absl16strings_internal13StringifySink6AppendENSt4__Cr17basic_string_viewIcNS2_11char_traitsIcEEEE"]
     pub fn Append(p0: *mut StringifySink, p1: basic_string_view<i8, char_traits_i8>);
     #[link_name = "_ZN4absl10SimpleAtodENSt4__Cr17basic_string_viewIcNS0_11char_traitsIcEEEEPd"]
@@ -2377,12 +2384,12 @@ unsafe extern "C" {
     #[link_name = "_ZN4absl16numbers_internal15FastIntToBufferEmPc"]
     pub fn FastIntToBuffer_usize(p0: usize, p1: *mut i8) -> *mut i8;
     #[link_name = "_ZN4absl16strings_internal9CatPiecesESt16initializer_listINSt4__Cr17basic_string_viewIcNS2_11char_traitsIcEEEEE"]
-    pub fn CatPieces(p0: *mut string, p1: initializer_list_string_view);
+    pub fn CatPieces(p0: *mut basic_string<i8>, p1: initializer_list_string_view);
     #[link_name = "_ZN4absl9StrAppendEPNSt4__Cr12basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEERKNS_8AlphaNumE"]
-    pub fn StrAppend(p0: *mut string, p1: *const AlphaNum);
+    pub fn StrAppend(p0: *mut basic_string<i8>, p1: *const AlphaNum);
     #[link_name = "_ZN4absl13StrReplaceAllENSt4__Cr17basic_string_viewIcNS0_11char_traitsIcEEEESt16initializer_listINS0_4pairIS4_S4_EEE"]
     pub fn StrReplaceAll(
-        p0: *mut string,
+        p0: *mut basic_string<i8>,
         p1: basic_string_view<i8, char_traits_i8>,
         p2: initializer_list<pair_string_view_string_view>,
     );
@@ -2425,7 +2432,10 @@ unsafe extern "C" {
     #[link_name = "_ZN4absl15ToDoubleSecondsENS_8DurationE"]
     pub fn ToDoubleSeconds(p0: crate::lib::third_party::abseil_cpp::absl::time::time::Duration) -> f64;
     #[link_name = "_ZN4absl14FormatDurationENS_8DurationE"]
-    pub fn FormatDuration(p0: *mut string, p1: crate::lib::third_party::abseil_cpp::absl::time::time::Duration);
+    pub fn FormatDuration(
+        p0: *mut basic_string<i8>,
+        p1: crate::lib::third_party::abseil_cpp::absl::time::time::Duration,
+    );
     #[link_name = "_ZN4absl13ParseDurationENSt4__Cr17basic_string_viewIcNS0_11char_traitsIcEEEEPNS_8DurationE"]
     pub fn ParseDuration(
         p0: basic_string_view<i8, char_traits_i8>,
@@ -2435,10 +2445,13 @@ unsafe extern "C" {
     pub fn AbslParseFlag_Duration_ptr(
         p0: basic_string_view<i8, char_traits_i8>,
         p1: *mut crate::lib::third_party::abseil_cpp::absl::time::time::Duration,
-        p2: *mut string,
+        p2: *mut basic_string<i8>,
     ) -> bool;
     #[link_name = "_ZN4absl15AbslUnparseFlagENS_8DurationE"]
-    pub fn AbslUnparseFlag(p0: *mut string, p1: crate::lib::third_party::abseil_cpp::absl::time::time::Duration);
+    pub fn AbslUnparseFlag(
+        p0: *mut basic_string<i8>,
+        p1: crate::lib::third_party::abseil_cpp::absl::time::time::Duration,
+    );
     #[link_name = "_ZN6icu_786Locale10getDefaultEv"]
     pub fn getDefault() -> *const Locale;
     #[link_name = "_ZNK6icu_7810UnicodeSeteqERKS0_"]
@@ -2454,7 +2467,7 @@ unsafe extern "C" {
     #[link_name = "_ZN4Json5ValueC1Ed"]
     pub fn Json_ctor_f64(p0: *mut Value, p1: f64);
     #[link_name = "_ZN4Json5ValueC1ERKNSt4__Cr12basic_stringIcNS1_11char_traitsIcEENS1_9allocatorIcEEEE"]
-    pub fn Json_ctor_string_ref(p0: *mut Value, p1: *const string);
+    pub fn Json_ctor_string_ref(p0: *mut Value, p1: *const basic_string<i8>);
     #[link_name = "_ZN4Json5ValueC1Eb"]
     pub fn ctor_bool(p0: *mut Value, p1: bool);
     #[link_name = "_ZN4Json5ValueC1ERKS0_"]
@@ -2474,9 +2487,9 @@ unsafe extern "C" {
     #[link_name = "_ZN4Json5ValueixEPKc"]
     pub fn op_index(p0: *mut Value, p1: *const i8) -> *mut Value;
     #[link_name = "_ZN4Json5ValueixERKNSt4__Cr12basic_stringIcNS1_11char_traitsIcEENS1_9allocatorIcEEEE"]
-    pub fn op_index_string_ref(p0: *mut Value, p1: *const string) -> *mut Value;
+    pub fn op_index_string_ref(p0: *mut Value, p1: *const basic_string<i8>) -> *mut Value;
     #[link_name = "_ZN4Json11writeStringERKNS_12StreamWriter7FactoryERKNS_5ValueE"]
-    pub fn writeString(p0: *mut string, p1: *const StreamWriter_Factory, p2: *const Value);
+    pub fn writeString(p0: *mut basic_string<i8>, p1: *const StreamWriter_Factory, p2: *const Value);
     #[link_name = "_ZN4Json19StreamWriterBuilderC1Ev"]
     pub fn Json_ctor_ec907(p0: *mut StreamWriterBuilder);
     #[link_name = "_ZN4Json19StreamWriterBuilderD1Ev"]
@@ -2529,7 +2542,7 @@ unsafe extern "C" {
     pub fn log1pf(p0: f32) -> f32;
     pub fn nexttowardf(p0: f32, p1: rt::InMemory<[u64; 3]>) -> f32;
     #[link_name = "_ZNKSt4__Cr10error_code7messageEv"]
-    pub fn message(p0: *mut string, p1: *const error_code);
+    pub fn message(p0: *mut basic_string<i8>, p1: *const error_code);
     #[link_name = "_ZNSt4__Cr6thread6detachEv"]
     pub fn detach(p0: *mut thread);
     #[link_name = "_ZNSt4__Cr17__assoc_sub_state10__sub_waitERNS_11unique_lockINS_5mutexEEE"]
@@ -2790,7 +2803,7 @@ unsafe extern "C" {
     #[link_name = "_ZNSt4__Cr18condition_variable4waitERNS_11unique_lockINS_5mutexEEE"]
     pub fn wait_unique_lock_mutex_ref(p0: *mut condition_variable, p1: *mut unique_lock_mutex);
     #[link_name = "_ZNSt4__Cr13random_deviceC1ERKNS_12basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEE"]
-    pub fn __Cr_ctor_string_ref(p0: *mut random_device, p1: *const string);
+    pub fn __Cr_ctor_string_ref(p0: *mut random_device, p1: *const basic_string<i8>);
     #[link_name = "_ZNSt4__Cr13random_deviceD1Ev"]
     pub fn __Cr_dtor_e9b89(p0: *mut random_device);
     #[link_name = "_ZNSt4__Cr13random_deviceclEv"]
@@ -2913,15 +2926,10 @@ unsafe extern "C" {
     #[link_name = "_ZN4absl16raw_log_internal6RawLogENS_11LogSeverityEPKciS3_z"]
     pub fn RawLog_bf69f(p0: LogSeverity, p1: *const i8, p2: i32, p3: *const i8, p4: i64);
     #[link_name = "_ZN4absl13base_internal12SpinLockWaitEPNSt4__Cr6atomicIjEEiPKNS0_22SpinLockWaitTransitionENS0_14SchedulingModeE"]
-    pub fn SpinLockWait(
-        p0: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
-        p1: i32,
-        p2: *const SpinLockWaitTransition,
-        p3: SchedulingMode,
-    ) -> u32;
-    pub fn AbslInternalSpinLockWake(p0: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>, p1: bool);
+    pub fn SpinLockWait(p0: *mut atomic_u32, p1: i32, p2: *const SpinLockWaitTransition, p3: SchedulingMode) -> u32;
+    pub fn AbslInternalSpinLockWake(p0: *mut atomic_u32, p1: bool);
     #[link_name = "_ZN4absl13base_internal8StrErrorEi"]
-    pub fn StrError(p0: *mut string, p1: i32);
+    pub fn StrError(p0: *mut basic_string<i8>, p1: i32);
     #[link_name = "_ZN4absl13base_internal30CurrentThreadIdentityIfPresentEv"]
     pub fn CurrentThreadIdentityIfPresent() -> *mut ThreadIdentity;
     #[link_name = "_ZN4absl19ThrowStdLengthErrorEPKc"]
@@ -2931,7 +2939,7 @@ unsafe extern "C" {
     #[link_name = "_ZN4absl13GetStackTraceEPPvii"]
     pub fn GetStackTrace(p0: *mut *mut rt::c_void, p1: i32, p2: i32) -> i32;
     #[link_name = "_ZNK4absl4CordcvNSt4__Cr12basic_stringIcNS1_11char_traitsIcEENS1_9allocatorIcEEEEEv"]
-    pub fn to_string(p0: *mut string, p1: *const Cord);
+    pub fn to_string(p0: *mut basic_string<i8>, p1: *const Cord);
     #[link_name = "_ZN4absl4Cord9InlineRep9UnrefTreeEv"]
     pub fn UnrefTree(p0: *mut Cord_InlineRep);
     #[link_name = "_ZN4absl4Cord15DestroyCordSlowEv"]
@@ -2939,48 +2947,52 @@ unsafe extern "C" {
     #[link_name = "_ZNK4absl4Cord10EqualsImplERKS0_m"]
     pub fn EqualsImpl(p0: *const Cord, p1: *const Cord, p2: usize) -> bool;
     #[link_name = "_ZN4absl10CHexEscapeENSt4__Cr17basic_string_viewIcNS0_11char_traitsIcEEEE"]
-    pub fn CHexEscape(p0: *mut string, p1: basic_string_view<i8, char_traits_i8>);
+    pub fn CHexEscape(p0: *mut basic_string<i8>, p1: basic_string_view<i8, char_traits_i8>);
     #[link_name = "_ZN4absl13cord_internal16RefcountAndFlags17IncrementOverflowEv"]
     pub fn IncrementOverflow();
     #[link_name = "_ZN4absl13cord_internal9CordzInfo18MaybeTrackCordImplERNS0_10InlineDataERKS2_NS0_18CordzUpdateTracker16MethodIdentifierE"]
     pub fn MaybeTrackCordImpl(p0: *mut InlineData, p1: *const InlineData, p2: CordzUpdateTracker_MethodIdentifier);
     #[link_name = "_ZN4absl16strings_internal13OStringStreamC1EPNSt4__Cr12basic_stringIcNS2_11char_traitsIcEENS2_9allocatorIcEEEE"]
-    pub fn ctor_string_ptr(p0: *mut OStringStream, p1: *mut string);
+    pub fn ctor_string_ptr(p0: *mut OStringStream, p1: *mut basic_string<i8>);
     #[link_name = "_ZN4absl16strings_internal13OStringStreamD1Ev"]
     pub fn strings_internal_dtor(p0: *mut OStringStream);
     #[link_name = "_ZN4absl16numbers_internal15FastIntToBufferEjPc"]
     pub fn FastIntToBuffer_u32(p0: u32, p1: *mut i8) -> *mut i8;
     #[link_name = "_ZN4absl16strings_internal12AppendPiecesEPNSt4__Cr12basic_stringIcNS1_11char_traitsIcEENS1_9allocatorIcEEEESt16initializer_listINS1_17basic_string_viewIcS4_EEE"]
-    pub fn AppendPieces(p0: *mut string, p1: initializer_list_string_view);
+    pub fn AppendPieces(p0: *mut basic_string<i8>, p1: initializer_list_string_view);
     #[link_name = "_ZN4absl6StrCatERKNS_8AlphaNumES2_"]
-    pub fn StrCat(p0: *mut string, p1: *const AlphaNum, p2: *const AlphaNum);
+    pub fn StrCat(p0: *mut basic_string<i8>, p1: *const AlphaNum, p2: *const AlphaNum);
     #[link_name = "_ZN4absl6StrCatERKNS_8AlphaNumES2_S2_"]
     pub fn StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref(
-        p0: *mut string,
+        p0: *mut basic_string<i8>,
         p1: *const AlphaNum,
         p2: *const AlphaNum,
         p3: *const AlphaNum,
     );
     #[link_name = "_ZN4absl6StrCatERKNS_8AlphaNumES2_S2_S2_"]
     pub fn StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
-        p0: *mut string,
+        p0: *mut basic_string<i8>,
         p1: *const AlphaNum,
         p2: *const AlphaNum,
         p3: *const AlphaNum,
         p4: *const AlphaNum,
     );
     #[link_name = "_ZN4absl9StrAppendEPNSt4__Cr12basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEERKNS_8AlphaNumESA_"]
-    pub fn StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref(p0: *mut string, p1: *const AlphaNum, p2: *const AlphaNum);
+    pub fn StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref(
+        p0: *mut basic_string<i8>,
+        p1: *const AlphaNum,
+        p2: *const AlphaNum,
+    );
     #[link_name = "_ZN4absl9StrAppendEPNSt4__Cr12basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEERKNS_8AlphaNumESA_SA_"]
     pub fn absl_StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref_AlphaNum_r_b68f7(
-        p0: *mut string,
+        p0: *mut basic_string<i8>,
         p1: *const AlphaNum,
         p2: *const AlphaNum,
         p3: *const AlphaNum,
     );
     #[link_name = "_ZN4absl9StrAppendEPNSt4__Cr12basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEERKNS_8AlphaNumESA_SA_SA_"]
     pub fn absl_StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref_AlphaNum_r_b9791(
-        p0: *mut string,
+        p0: *mut basic_string<i8>,
         p1: *const AlphaNum,
         p2: *const AlphaNum,
         p3: *const AlphaNum,

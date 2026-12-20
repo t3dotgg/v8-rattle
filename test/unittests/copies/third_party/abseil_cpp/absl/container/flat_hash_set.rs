@@ -32,12 +32,12 @@
 // From third_party/abseil-cpp/absl/container/flat_hash_set.h
 
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
-use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_allocator_DictionaryEntry_string};
+use crate::lib::__memory::allocator::{allocator, allocator_DictionaryEntry_string};
+use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_allocator_string};
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{vector_JsType, vector_i32, vector_u16};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::internal::container_memory::{
     DecomposeValue_162b, DecomposeValue_2927, DecomposeValue_3c43, DecomposeValue_56b7, DecomposeValue_5da0,
     DecomposeValue_60a0, DecomposeValue_8e6c, DecomposeValue_99c1, DecomposeValue_EmplaceDecomposable_State_ptr,
@@ -50,31 +50,33 @@ use crate::test_::unittests::copies::third_party::abseil_cpp::absl::container::i
     DecomposeValue_fc36,
 };
 use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
-    FlatHashSetPolicy, flat_hash_set_1d07, flat_hash_set_Prefilter_ptr_6b8e, flat_hash_set_a819, flat_hash_set_c918,
-    flat_hash_set_d0ad, flat_hash_set_string_46e1, flat_hash_set_u16_Hash_u16_5a9f, flat_hash_set_u32_Hash_u32_99f8,
-    flat_hash_set_u32_Hash_u32_bae3, flat_hash_set_u8_Hash_u8_e5c9,
+    FlatHashSetPolicy, FlatHashSetPolicy_DictionaryEntry_string, flat_hash_set_1d07, flat_hash_set_Prefilter_ptr_6b8e,
+    flat_hash_set_a819, flat_hash_set_c918, flat_hash_set_d0ad, flat_hash_set_string_46e1,
+    flat_hash_set_u16_Hash_u16_5a9f, flat_hash_set_u32_Hash_u32_99f8, flat_hash_set_u32_Hash_u32_bae3,
+    flat_hash_set_u8_Hash_u8_e5c9,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
-    EqualElement_5e64, EqualElement_Prefilter_ptr_PrefilterEqual, EqualElement_State_ptr_StateEqual,
-    EqualElement_i32_equal_to_u32, EqualElement_i8_equal_to_u8, EqualElement_string_StringEq,
-    EqualElement_string_view_StringEq, EqualElement_u16_equal_to_u16, EqualElement_u8_equal_to_u8, HashElement_583b,
-    HashElement_Hash_DictionaryEntry_string_1_0, HashElement_Hash_u16_1_0, HashElement_Hash_u8_1_0,
-    HashElement_PrefilterHash_0_8, HashElement_StateHash_0_8, HashElement_StringHash_1_0, IsDestructionTrivial,
+    EqualElement, EqualElement_5e64, EqualElement_i32_equal_to_u32, EqualElement_i8_equal_to_u8,
+    EqualElement_string_StringEq, EqualElement_string_view_StringEq, EqualElement_u16_equal_to_u16,
+    EqualElement_u8_equal_to_u8, HashElement_583b, HashElement_Hash_DictionaryEntry_string_1_0,
+    HashElement_Hash_u16_1_0, HashElement_Hash_u8_1_0, HashElement_PrefilterHash_0_8, HashElement_StateHash_0_8,
+    HashElement_StringHash_1_0, IsDestructionTrivial,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{StringEq, StringHash};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     container_internal_raw_hash_set_60269, container_internal_raw_hash_set_EmplaceDecomposable_fa565,
-    raw_hash_set_1128, raw_hash_set_2a54, raw_hash_set_2a54_EmplaceDecomposable, raw_hash_set_2a54_iterator,
-    raw_hash_set_3b56_EmplaceDecomposable, raw_hash_set_3b56_iterator, raw_hash_set_939e,
-    raw_hash_set_939e_EmplaceDecomposable, raw_hash_set_939e_iterator, raw_hash_set_9456,
-    raw_hash_set_9456_EmplaceDecomposable, raw_hash_set_9456_iterator, raw_hash_set_FlatHashSetPolicy_string_iterator,
+    raw_hash_set_1128, raw_hash_set_2a54_iterator, raw_hash_set_3b56_EmplaceDecomposable, raw_hash_set_3b56_iterator,
+    raw_hash_set_939e, raw_hash_set_939e_EmplaceDecomposable, raw_hash_set_939e_iterator, raw_hash_set_9456,
+    raw_hash_set_9456_EmplaceDecomposable, raw_hash_set_9456_iterator, raw_hash_set_FlatHashSetPolicy_string,
+    raw_hash_set_FlatHashSetPolicy_string_EmplaceDecomposable, raw_hash_set_FlatHashSetPolicy_string_iterator,
     raw_hash_set_FlatHashSetPolicy_u16_iterator, raw_hash_set_FlatHashSetPolicy_u32_iterator,
     raw_hash_set_FlatHashSetPolicy_u8_iterator, raw_hash_set_dc7d_EmplaceDecomposable, raw_hash_set_dc7d_iterator,
     raw_hash_set_ea0c, raw_hash_set_ea0c_EmplaceDecomposable, raw_hash_set_ea0c_iterator,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
-use crate::third_party::re2::src::re2::dfa::DFA_State;
+use crate::third_party::re2::src::re2::dfa::{DFA_State, DFA_StateEqual};
 use crate::third_party::re2::src::re2::prefilter::Prefilter;
+use crate::third_party::re2::src::re2::prefilter_tree::PrefilterTree_PrefilterEqual;
 
 /// -----------------------------------------------------------------------------
 /// absl::flat_hash_set
@@ -161,7 +163,7 @@ impl rt::Destroy for flat_hash_set_1d07 {
 impl flat_hash_set_1d07 {
     #[inline]
     pub unsafe fn absl_dtor_e96a7(this: *mut Self) {
-        raw_hash_set_2a54::container_internal_dtor_a40c3(this as *mut raw_hash_set_2a54);
+        container_internal_raw_hash_set_60269::<FlatHashSetPolicy_DictionaryEntry_string>::container_internal_dtor_a40c3(this as *mut container_internal_raw_hash_set_60269<FlatHashSetPolicy_DictionaryEntry_string>);
     }
 }
 
@@ -217,15 +219,15 @@ impl flat_hash_set_string_46e1 {
     #[inline]
     pub unsafe fn ctor___wrap_iter_string_ptr(
         this: *mut Self,
-        p1: __wrap_iter<*mut string>,
-        p2: __wrap_iter<*mut string>,
+        p1: __wrap_iter<*mut basic_string<i8>>,
+        p2: __wrap_iter<*mut basic_string<i8>>,
         p3: usize,
         p4: StringHash,
         p5: StringEq,
-        p6: allocator<string>,
+        p6: allocator<basic_string<i8>>,
     ) {
-        container_internal_raw_hash_set_60269::<FlatHashSetPolicy<string>>::ctor___wrap_iter_string_ptr(
-            this as *mut container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>>,
+        raw_hash_set_FlatHashSetPolicy_string::ctor___wrap_iter_string_ptr(
+            this as *mut raw_hash_set_FlatHashSetPolicy_string,
             p1,
             p2,
             p3,
@@ -237,8 +239,8 @@ impl flat_hash_set_string_46e1 {
 
     #[inline]
     pub unsafe fn absl_dtor_97f28(this: *mut Self) {
-        container_internal_raw_hash_set_60269::<FlatHashSetPolicy<string>>::container_internal_dtor_dc8b3(
-            this as *mut container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>>,
+        raw_hash_set_FlatHashSetPolicy_string::container_internal_dtor_dc8b3(
+            this as *mut raw_hash_set_FlatHashSetPolicy_string,
         );
     }
 }
@@ -292,104 +294,104 @@ impl flat_hash_set_u16_Hash_u16_5a9f {
     }
 }
 
-impl FlatHashSetPolicy<DictionaryEntry<string>> {
+impl FlatHashSetPolicy_DictionaryEntry_string {
     #[inline]
     pub unsafe fn construct_5240(
-        alloc_: *mut allocator<DictionaryEntry<string>>,
-        slot: *mut DictionaryEntry<string>,
-        args: *const DictionaryEntry<string>,
+        alloc_: *mut allocator_DictionaryEntry_string,
+        slot: *mut DictionaryEntry<basic_string<i8>>,
+        args: *const DictionaryEntry<basic_string<i8>>,
     ) {
-        allocator_traits_allocator_DictionaryEntry_string::construct_b5e4(*alloc_, slot, args);
+        allocator_traits::<allocator_DictionaryEntry_string>::construct_b5e4(*alloc_, slot, args);
     }
 
     #[inline]
     pub unsafe fn construct_db71(
-        alloc_: *mut allocator<DictionaryEntry<string>>,
-        slot: *mut DictionaryEntry<string>,
-        args: *mut DictionaryEntry<string>,
+        alloc_: *mut allocator_DictionaryEntry_string,
+        slot: *mut DictionaryEntry<basic_string<i8>>,
+        args: *mut DictionaryEntry<basic_string<i8>>,
     ) {
-        allocator_traits_allocator_DictionaryEntry_string::construct_f609(*alloc_, slot, args);
+        allocator_traits::<allocator_DictionaryEntry_string>::construct_f609(*alloc_, slot, args);
     }
 
     /// Return std::true_type in case destroy is trivial.
     #[inline]
     pub unsafe fn destroy_allocator_DictionaryEntry_string(
-        alloc_: *mut allocator<DictionaryEntry<string>>,
-        slot: *mut DictionaryEntry<string>,
+        alloc_: *mut allocator_DictionaryEntry_string,
+        slot: *mut DictionaryEntry<basic_string<i8>>,
     ) -> integral_constant<bool> {
-        allocator_traits_allocator_DictionaryEntry_string::destroy_DictionaryEntry_string_0(*alloc_, slot);
+        allocator_traits::<allocator_DictionaryEntry_string>::destroy_DictionaryEntry_string_0(*alloc_, slot);
         IsDestructionTrivial()
     }
 
     #[inline]
-    pub unsafe fn apply_454b(f: *mut EqualElement_5e64, args: *mut DictionaryEntry<string>) -> bool {
+    pub unsafe fn apply_454b(f: *mut EqualElement_5e64, args: *mut DictionaryEntry<basic_string<i8>>) -> bool {
         DecomposeValue_fc36(f, args)
     }
 
     #[inline]
     pub unsafe fn apply_2a9c(
         f: *mut HashElement_Hash_DictionaryEntry_string_1_0,
-        args: *mut DictionaryEntry<string>,
+        args: *mut DictionaryEntry<basic_string<i8>>,
     ) -> usize {
         DecomposeValue_e4c6(f, args)
     }
 
     #[inline]
     pub unsafe fn apply_7ca8(
-        f: *mut raw_hash_set_2a54_EmplaceDecomposable,
-        args: *const DictionaryEntry<string>,
+        f: *mut container_internal_raw_hash_set_EmplaceDecomposable_fa565<Self>,
+        args: *const DictionaryEntry<basic_string<i8>>,
     ) -> pair<raw_hash_set_2a54_iterator, bool> {
         DecomposeValue_3c43(f, args)
     }
 }
 
-impl FlatHashSetPolicy<string> {
+impl FlatHashSetPolicy<basic_string<i8>> {
     #[inline]
     pub unsafe fn construct_allocator_string_string_ref(
-        alloc_: *mut allocator<string>,
-        slot: *mut string,
-        args: *mut string,
+        alloc_: *mut allocator<basic_string<i8>>,
+        slot: *mut basic_string<i8>,
+        args: *mut basic_string<i8>,
     ) {
-        allocator_traits::<allocator<string>>::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_19ab0(*alloc_, slot, args);
+        allocator_traits_allocator_string::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_19ab0(*alloc_, slot, args);
     }
 
     #[inline]
     pub unsafe fn construct_allocator_string_string(
-        alloc_: *mut allocator<string>,
-        slot: *mut string,
-        args: *mut string,
+        alloc_: *mut allocator<basic_string<i8>>,
+        slot: *mut basic_string<i8>,
+        args: *mut basic_string<i8>,
     ) {
-        allocator_traits::<allocator<string>>::__Cr_construct_T_string_ptr_string_ref_361_1effb(*alloc_, slot, args);
+        allocator_traits_allocator_string::__Cr_construct_T_string_ptr_string_ref_361_1effb(*alloc_, slot, args);
     }
 
     #[inline]
     pub unsafe fn destroy_allocator_string(
-        alloc_: *mut allocator<string>,
-        slot: *mut string,
+        alloc_: *mut allocator<basic_string<i8>>,
+        slot: *mut basic_string<i8>,
     ) -> integral_constant<bool> {
-        allocator_traits::<allocator<string>>::destroy_string_ptr(*alloc_, slot);
+        allocator_traits_allocator_string::destroy_string_ptr(*alloc_, slot);
         IsDestructionTrivial()
     }
 
     #[inline]
-    pub unsafe fn apply_d1e1(f: *mut EqualElement_string_StringEq, args: *mut string) -> bool {
+    pub unsafe fn apply_d1e1(f: *mut EqualElement_string_StringEq, args: *mut basic_string<i8>) -> bool {
         DecomposeValue_d083(f, args)
     }
 
     #[inline]
-    pub unsafe fn apply_28b7(f: EqualElement_string_view_StringEq, args: *mut string) -> bool {
+    pub unsafe fn apply_28b7(f: EqualElement_string_view_StringEq, args: *mut basic_string<i8>) -> bool {
         DecomposeValue_ea22(f, args)
     }
 
     #[inline]
-    pub unsafe fn apply_656f(f: *mut HashElement_StringHash_1_0, args: *mut string) -> usize {
+    pub unsafe fn apply_656f(f: *mut HashElement_StringHash_1_0, args: *mut basic_string<i8>) -> usize {
         DecomposeValue_5da0(f, args)
     }
 
     #[inline]
     pub unsafe fn apply_EmplaceDecomposable_string_ref(
-        f: *mut container_internal_raw_hash_set_EmplaceDecomposable_fa565<FlatHashSetPolicy<string>>,
-        args: *mut string,
+        f: *mut raw_hash_set_FlatHashSetPolicy_string_EmplaceDecomposable,
+        args: *mut basic_string<i8>,
     ) -> pair<raw_hash_set_FlatHashSetPolicy_string_iterator, bool> {
         DecomposeValue_EmplaceDecomposable_string_ref(f, args)
     }
@@ -494,7 +496,7 @@ impl FlatHashSetPolicy<DictionaryEntry<vector_u16>> {
 
 impl FlatHashSetPolicy<*mut DFA_State> {
     #[inline]
-    pub unsafe fn apply_dada(f: EqualElement_State_ptr_StateEqual, args: *mut *mut DFA_State) -> bool {
+    pub unsafe fn apply_dada(f: EqualElement<*mut DFA_State, DFA_StateEqual>, args: *mut *mut DFA_State) -> bool {
         DecomposeValue_99c1(f, args)
     }
 
@@ -514,7 +516,10 @@ impl FlatHashSetPolicy<*mut DFA_State> {
 
 impl FlatHashSetPolicy<*mut Prefilter> {
     #[inline]
-    pub unsafe fn apply_7166(f: EqualElement_Prefilter_ptr_PrefilterEqual, args: *mut *mut Prefilter) -> bool {
+    pub unsafe fn apply_7166(
+        f: EqualElement<*mut Prefilter, PrefilterTree_PrefilterEqual>,
+        args: *mut *mut Prefilter,
+    ) -> bool {
         DecomposeValue_8e6c(f, args)
     }
 

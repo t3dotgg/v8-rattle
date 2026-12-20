@@ -20,7 +20,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_BigO, vector_string};
 use crate::lib::set::set_u32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 // "redline exec": runs one or more JavaScript files through the target and
@@ -29,17 +29,17 @@ use crate::lib::string_view::basic_string_view;
 
 pub static kLog: rt::Const<*const i8> = rt::Const::new(c"exec".as_ptr());
 
-pub unsafe fn PrintOutput(label: *const i8, text: *const string) {
-    if string::__Cr_empty_const_672c8(text) {
+pub unsafe fn PrintOutput(label: *const i8, text: *const basic_string<i8>) {
+    if <basic_string<i8>>::__Cr_empty_const_672c8(text) {
         return;
     }
     rt::printf(
         c"---- %s (%zu bytes) ----\n%s%s".as_ptr(),
         rt::va!(
             label,
-            string::__Cr_size_const_a6eef(text),
-            string::__Cr_c_str_const_e0295(text),
-            if *string::back_const(text) as u8 == b'\n' { rt::EMPTY.as_ptr() } else { c"\n".as_ptr() }
+            <basic_string<i8>>::__Cr_size_const_a6eef(text),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(text),
+            if *<basic_string<i8>>::back_const(text) as u8 == b'\n' { rt::EMPTY.as_ptr() } else { c"\n".as_ptr() }
         ),
     );
 }
@@ -48,11 +48,11 @@ pub unsafe fn RunExec(flags: *const Flags) -> i32 {
     rt::local!(target, TargetOptions);
     TargetOptions::ctor(target);
     let _target = rt::guard(target);
-    rt::local!(error, string);
-    string::ctor(error);
+    rt::local!(error, basic_string<i8>);
+    <basic_string<i8>>::ctor(error);
     let _error = rt::guard(error);
     if !TargetOptions::FromFlags(flags, target, error) {
-        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
+        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(error)));
         return kExitUsage;
     }
     let repeat = Flags::GetInt(
@@ -82,9 +82,9 @@ pub unsafe fn RunExec(flags: *const Flags) -> i32 {
         },
         false,
     );
-    rt::local!(events_path, string);
+    rt::local!(events_path, basic_string<i8>);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         Flags::GetString(
             events_path,
             flags,
@@ -94,7 +94,7 @@ pub unsafe fn RunExec(flags: *const Flags) -> i32 {
                 _of: std::marker::PhantomData,
             },
             {
-                string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             },
         );
@@ -106,7 +106,7 @@ pub unsafe fn RunExec(flags: *const Flags) -> i32 {
     }
     let mut events = JsonlWriter::new();
     let _events = rt::guard(&raw mut events);
-    if !string::__Cr_empty_const_672c8(events_path)
+    if !<basic_string<i8>>::__Cr_empty_const_672c8(events_path)
         && !JsonlWriter::Open(&raw mut events, events_path, /* truncate= */ true)
     {
         return kExitFailure;
@@ -118,17 +118,17 @@ pub unsafe fn RunExec(flags: *const Flags) -> i32 {
             log_level::kError,
             *kLog.p(),
             c"Cannot start target: %s".as_ptr(),
-            rt::va!(string::__Cr_c_str_const_e0295(error)),
+            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(error)),
         );
         return kExitFailure;
     }
     {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         Log(
             log_level::kInfo,
             *kLog.p(),
             c"Target: %s".as_ptr(),
-            rt::va!(string::__Cr_c_str_const_e0295({
+            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                 TargetOptions::CommandLine(t_2.p(), target);
                 t_2.live()
             })),
@@ -143,11 +143,16 @@ pub unsafe fn RunExec(flags: *const Flags) -> i32 {
     let mut exit_code = kExitOk;
     let range_1 = Flags::positional(flags);
     for path in rt::each(vector_string::begin_const(range_1).__i_, vector_string::end_const(range_1).__i_) {
-        rt::local!(script, string);
-        string::ctor(script);
+        rt::local!(script, basic_string<i8>);
+        <basic_string<i8>>::ctor(script);
         let _script = rt::guard(script);
         if !ReadFileToString(path, script, error) {
-            Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
+            Log(
+                log_level::kError,
+                *kLog.p(),
+                c"%s".as_ptr(),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(error)),
+            );
             exit_code = kExitFailure;
             continue;
         }
@@ -162,12 +167,15 @@ pub unsafe fn RunExec(flags: *const Flags) -> i32 {
             rt::local!(result, ScriptRunner_Result_);
             ScriptRunner_Result_::ctor(result);
             let _result = rt::guard(result);
-            if !ScriptRunner::Run(runner.op_arrow(), string::to_string_view(script), result, error) {
+            if !ScriptRunner::Run(runner.op_arrow(), <basic_string<i8>>::to_string_view(script), result, error) {
                 Log(
                     log_level::kError,
                     *kLog.p(),
                     c"%s: execution failed: %s".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295(path), string::__Cr_c_str_const_e0295(error)),
+                    rt::va!(
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(path),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(error)
+                    ),
                 );
                 exit_code = kExitFailure;
                 break;
@@ -196,14 +204,14 @@ pub unsafe fn RunExec(flags: *const Flags) -> i32 {
                 vector_BigO::end(current),
             );
             {
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 rt::printf(
                     c"%s%s: %s".as_ptr(),
                     rt::va!(
-                        string::__Cr_c_str_const_e0295(path),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(path),
                         if repeat > 1 {
                             StringPrintf(t_3.p(), c" [run %d]".as_ptr(), rt::va!(run.wrapping_add(1)));
-                            string::__Cr_c_str_const_e0295(t_3.live())
+                            <basic_string<i8>>::__Cr_c_str_const_e0295(t_3.live())
                         } else {
                             rt::EMPTY.as_ptr()
                         },
@@ -268,7 +276,7 @@ pub unsafe fn RunExec(flags: *const Flags) -> i32 {
                                                         __size_: 4,
                                                         _of: std::marker::PhantomData,
                                                     },
-                                                    string::to_string_view(path),
+                                                    <basic_string<i8>>::to_string_view(path),
                                                 ),
                                                 basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"run".as_ptr(),
@@ -344,7 +352,7 @@ pub unsafe fn RunExec(flags: *const Flags) -> i32 {
             rt::printf(
                 c"%s: %zu edges hit in every run, %zu in at least one run (%zu non-deterministic)\n".as_ptr(),
                 rt::va!(
-                    string::__Cr_c_str_const_e0295(path),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(path),
                     vector_BigO::size(&raw const edges_in_all_runs),
                     set_u32::__Cr_size_const_35003(edges_in_any_run),
                     set_u32::__Cr_size_const_35003(edges_in_any_run)

@@ -29,7 +29,7 @@
 //
 // From third_party/googletest/src/googletest/include/gtest/internal/gtest-death-test-internal.h
 
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
     Matcher_string_ref, PolymorphicMatcher,
 };
@@ -53,7 +53,7 @@ pub unsafe fn MakeDeathTestMatcher(ret: *mut Matcher_string_ref, regex: *const i
 
 #[cfg(feature = "unittests")]
 #[inline]
-pub unsafe fn MakeDeathTestMatcher_string_ref(ret: *mut Matcher_string_ref, regex: *const string) {
+pub unsafe fn MakeDeathTestMatcher_string_ref(ret: *mut Matcher_string_ref, regex: *const basic_string<i8>) {
     PolymorphicMatcher::<MatchesRegexMatcher>::testing_to_Matcher_string_ref_string_ref_const_629_4eea3(
         ret,
         &rt::scoped(ContainsRegex_string(regex)).0,
@@ -256,7 +256,7 @@ impl DefaultDeathTestFactory {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InternalRunDeathTestFlag {
-    pub file_: string,
+    pub file_: basic_string<i8>,
     pub line_: i32,
     pub index_: i32,
     pub write_fd_: i32,
@@ -264,8 +264,8 @@ pub struct InternalRunDeathTestFlag {
 
 impl InternalRunDeathTestFlag {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, a_file: *const string, a_line: i32, an_index: i32, a_write_fd: i32) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).file_, a_file);
+    pub unsafe fn ctor(this: *mut Self, a_file: *const basic_string<i8>, a_line: i32, an_index: i32, a_write_fd: i32) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).file_, a_file);
         (*this).line_ = a_line;
         (*this).index_ = an_index;
         (*this).write_fd_ = a_write_fd;
@@ -276,11 +276,11 @@ impl InternalRunDeathTestFlag {
         if (*this).write_fd_ >= 0 {
             Close((*this).write_fd_);
         }
-        string::__Cr_dtor_8796b(&raw mut (*this).file_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).file_);
     }
 
     #[inline]
-    pub unsafe fn file(this: *const Self) -> *const string { &raw const (*this).file_ }
+    pub unsafe fn file(this: *const Self) -> *const basic_string<i8> { &raw const (*this).file_ }
 
     #[inline]
     pub unsafe fn line(this: *const Self) -> i32 { (*this).line_ }

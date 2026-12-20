@@ -73,8 +73,8 @@ pub struct Platform_vtable {
     pub delete: unsafe fn(*mut Platform),
     pub GetPageAllocator: unsafe fn(*mut Platform) -> *mut PageAllocator,
     pub MonotonicallyIncreasingTime: unsafe fn(*mut Platform) -> f64,
-    pub GetForegroundTaskRunner: unsafe fn(*mut Platform) -> shared_ptr<TaskRunner, *mut TaskRunner>,
-    pub GetForegroundTaskRunner_2: unsafe fn(*mut Platform, TaskPriority) -> shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub GetForegroundTaskRunner: unsafe fn(*mut Platform) -> shared_ptr<TaskRunner>,
+    pub GetForegroundTaskRunner_2: unsafe fn(*mut Platform, TaskPriority) -> shared_ptr<TaskRunner>,
     pub PostJob: unsafe fn(*mut Platform, TaskPriority, usize) -> unique_ptr_JobHandle,
     pub GetTracingController: unsafe fn(*mut Platform) -> *mut TracingController,
 }
@@ -113,7 +113,7 @@ impl Platform {
     /// *
     /// Foreground task runner that should be used by a Heap.
     #[inline]
-    pub unsafe fn GetForegroundTaskRunner(this: *mut Self) -> shared_ptr<TaskRunner, *mut TaskRunner> {
+    pub unsafe fn GetForegroundTaskRunner(this: *mut Self) -> shared_ptr<TaskRunner> {
         ((**(this as *const *const Platform_vtable)).GetForegroundTaskRunner_2)(this, task_priority::kUserBlocking)
     }
 
@@ -124,8 +124,8 @@ impl Platform {
     pub unsafe fn GetForegroundTaskRunner_TaskPriority(
         this: *mut Self,
         priority: TaskPriority,
-    ) -> shared_ptr<TaskRunner, *mut TaskRunner> {
-        shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>())
+    ) -> shared_ptr<TaskRunner> {
+        <shared_ptr<TaskRunner>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>())
     }
 
     /// *

@@ -9,7 +9,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_0697, unique_ptr_15b6, unique_ptr_c140};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::source_location::source_location;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_3740, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_3740};
 use crate::lib::string_view::basic_string_view;
 use crate::test_::unittests::copies::lib::source_location::{
     __Cr_source_location___impl_value_287c0, __Cr_source_location___impl_value_7fb68,
@@ -32,8 +32,8 @@ use crate::third_party::libc__::src::src::string::to_string_i32;
 
 pub static kFileName: rt::Const<[i8; 28]> = rt::Const::new(rt::chars(b"source-location-unittest.cc"));
 
-pub unsafe fn Contains(base_string: *const string, substring: *const string) -> bool {
-    string::find_string_ref(base_string, substring, 0) != usize::MAX
+pub unsafe fn Contains(base_string: *const basic_string<i8>, substring: *const basic_string<i8>) -> bool {
+    <basic_string<i8>>::find_string_ref(base_string, substring, 0) != usize::MAX
 }
 
 #[repr(C)]
@@ -188,11 +188,11 @@ pub static SourceLocationTest_DefaultCtor_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_SourceLocationTest_DefaultCtor_Test_test_info_() {
     *SourceLocationTest_DefaultCtor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c140);
-        string::ctor_0(t_1.p(), c"SourceLocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SourceLocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DefaultCtor".as_ptr(),
@@ -202,7 +202,7 @@ pub unsafe fn start_SourceLocationTest_DefaultCtor_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/source-location-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -298,12 +298,16 @@ pub unsafe fn TestSourceLocationCurrent() {
     }
     {
         let mut gtest_are_: AssertionResultExpectation = {
-            rt::temp!(t_7, string);
-            rt::temp!(t_8, string);
-            string::ctor_0(t_7.p(), (*TestSourceLocationCurrent_loc.p()).FileName(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
+                t_7.p(),
+                (*TestSourceLocationCurrent_loc.p()).FileName(),
+                rt::zeroed!(allocator<i8>),
+            );
             AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Contains(t_7.live(), {
-                    string::ctor_0(t_8.p(), kFileName.p() as *const i8, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_8.p(), kFileName.p() as *const i8, rt::zeroed!(allocator<i8>));
                     t_8.live()
                 })),
                 expected_result: true,
@@ -313,7 +317,7 @@ pub unsafe fn TestSourceLocationCurrent() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_9, Message);
-                rt::temp!(t_12, string);
+                rt::temp!(t_12, basic_string<i8>);
                 rt::temp!(t_11, AssertHelper);
                 Message::ctor(t_9.p());
                 let a_10 = t_9.live() as *const Message;
@@ -326,7 +330,7 @@ pub unsafe fn TestSourceLocationCurrent() {
                         _of: std::marker::PhantomData,
                     },
                     35,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_12.p(),
                             &raw const gtest_are_.assertion_result,
@@ -343,12 +347,16 @@ pub unsafe fn TestSourceLocationCurrent() {
     }
     {
         let mut gtest_are_: AssertionResultExpectation = {
-            rt::temp!(t_13, string);
-            rt::temp!(t_14, string);
-            string::ctor_0(t_13.p(), (*TestSourceLocationCurrent_loc.p()).Function(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_13, basic_string<i8>);
+            rt::temp!(t_14, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
+                t_13.p(),
+                (*TestSourceLocationCurrent_loc.p()).Function(),
+                rt::zeroed!(allocator<i8>),
+            );
             AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Contains(t_13.live(), {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_14.p(),
                         TestSourceLocationCurrent_kFunctionName.p() as *const i8,
                         rt::zeroed!(allocator<i8>),
@@ -362,7 +370,7 @@ pub unsafe fn TestSourceLocationCurrent() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_15, Message);
-                rt::temp!(t_18, string);
+                rt::temp!(t_18, basic_string<i8>);
                 rt::temp!(t_17, AssertHelper);
                 Message::ctor(t_15.p());
                 let a_16 = t_15.live() as *const Message;
@@ -375,7 +383,7 @@ pub unsafe fn TestSourceLocationCurrent() {
                         _of: std::marker::PhantomData,
                     },
                     36,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_18.p(),
                             &raw const gtest_are_.assertion_result,
@@ -450,11 +458,11 @@ pub static SourceLocationTest_Current_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_SourceLocationTest_Current_Test_test_info_() {
     *SourceLocationTest_Current_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_15b6);
-        string::ctor_0(t_1.p(), c"SourceLocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SourceLocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Current".as_ptr(),
@@ -464,7 +472,7 @@ pub unsafe fn start_SourceLocationTest_Current_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/source-location-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -503,7 +511,7 @@ impl SourceLocationTest_Current_Test {
 pub unsafe fn TestToString() {
     if TestToString_kDescriptor_guard.begin() {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(
                 TestToString_kDescriptor.start(),
                 c"void cppgc::internal::TestToString()@../../test/unittests/heap/cppgc/source-location-unittest.cc:"
@@ -517,7 +525,7 @@ pub unsafe fn TestToString() {
         rt::at_exit!(TestToString_kDescriptor.start());
         TestToString_kDescriptor_guard.end();
     }
-    rt::local!(string, string);
+    rt::local!(string, basic_string<i8>);
     SourceLocation::ToString(string, TestToString_loc.p());
     let _string = rt::guard(string);
     {
@@ -549,7 +557,7 @@ pub unsafe fn TestToString() {
     }
 }
 
-pub static TestToString_kDescriptor: rt::Late<string> = rt::Late::zeroed();
+pub static TestToString_kDescriptor: rt::Late<basic_string<i8>> = rt::Late::zeroed();
 
 pub static TestToString_kDescriptor_guard: rt::StaticGuard = rt::StaticGuard::new();
 
@@ -604,11 +612,11 @@ pub static SourceLocationTest_ToString_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_SourceLocationTest_ToString_Test_test_info_() {
     *SourceLocationTest_ToString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0697);
-        string::ctor_0(t_1.p(), c"SourceLocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SourceLocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ToString".as_ptr(),
@@ -618,7 +626,7 @@ pub unsafe fn start_SourceLocationTest_ToString_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/source-location-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

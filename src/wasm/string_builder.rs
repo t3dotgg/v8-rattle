@@ -4,9 +4,10 @@
 //
 // From src/wasm/string-builder.h
 
+use crate::include::v8_internal::MB;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_i8_ptr;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 /// Similar to std::ostringstream, but about 4x faster.
@@ -130,7 +131,10 @@ impl StringBuilder {
     pub unsafe fn start_here(this: *mut Self) { (*this).start_ = (*this).cursor_; }
 
     #[inline]
-    pub unsafe fn approximate_size_mb(this: *mut Self) -> usize { vector_i8_ptr::size(&raw const (*this).chunks_) }
+    pub unsafe fn approximate_size_mb(this: *mut Self) -> usize {
+        const { assert!(Self::kChunkSize == MB as usize) };
+        vector_i8_ptr::size(&raw const (*this).chunks_)
+    }
 
     #[inline]
     pub unsafe fn Grow(this: *mut Self, requested: usize) {
@@ -180,8 +184,12 @@ pub unsafe fn op_shl(sb: *mut StringBuilder, c: i8) -> *mut StringBuilder {
 }
 
 #[inline]
-pub unsafe fn op_shl_string_ref(sb: *mut StringBuilder, s: *const string) -> *mut StringBuilder {
-    StringBuilder::write(sb, string::__Cr_data_const_40dc9(s), string::__Cr_length_const_f9999(s));
+pub unsafe fn op_shl_string_ref(sb: *mut StringBuilder, s: *const basic_string<i8>) -> *mut StringBuilder {
+    StringBuilder::write(
+        sb,
+        <basic_string<i8>>::__Cr_data_const_40dc9(s),
+        <basic_string<i8>>::__Cr_length_const_f9999(s),
+    );
     sb
 }
 

@@ -65,28 +65,34 @@ impl FunctionCallbackInfo<Value> {
     /// Optional, see I::kFrameCPSlotCount.
     pub const FunctionCallbackInfo_Value_Enum_kFrameConstantPoolIndex: FunctionCallbackInfo_Value_Enum = 3;
     pub const FunctionCallbackInfo_Value_Enum_kFrameFPIndex: FunctionCallbackInfo_Value_Enum =
-        FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFrameConstantPoolIndex
-            + Internals::kFrameCPSlotCount;
-    pub const FunctionCallbackInfo_Value_Enum_kFramePCIndex: FunctionCallbackInfo_Value_Enum = 4;
+        Self::FunctionCallbackInfo_Value_Enum_kFrameConstantPoolIndex + Internals::kFrameCPSlotCount;
+    pub const FunctionCallbackInfo_Value_Enum_kFramePCIndex: FunctionCallbackInfo_Value_Enum =
+        Self::FunctionCallbackInfo_Value_Enum_kFrameFPIndex + 1;
     /// Api arguments block, starts at kFirstArgumentIndex.
-    pub const FunctionCallbackInfo_Value_Enum_kFirstApiArgumentIndex: FunctionCallbackInfo_Value_Enum = 5;
+    pub const FunctionCallbackInfo_Value_Enum_kFirstApiArgumentIndex: FunctionCallbackInfo_Value_Enum =
+        Self::FunctionCallbackInfo_Value_Enum_kFramePCIndex + 1;
     pub const FunctionCallbackInfo_Value_Enum_kIsolateIndex: FunctionCallbackInfo_Value_Enum =
-        FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstApiArgumentIndex;
-    pub const FunctionCallbackInfo_Value_Enum_kReturnValueIndex: FunctionCallbackInfo_Value_Enum = 6;
-    pub const FunctionCallbackInfo_Value_Enum_kContextIndex: FunctionCallbackInfo_Value_Enum = 7;
-    pub const FunctionCallbackInfo_Value_Enum_kTargetIndex: FunctionCallbackInfo_Value_Enum = 8;
+        Self::FunctionCallbackInfo_Value_Enum_kFirstApiArgumentIndex;
+    pub const FunctionCallbackInfo_Value_Enum_kReturnValueIndex: FunctionCallbackInfo_Value_Enum =
+        Self::FunctionCallbackInfo_Value_Enum_kIsolateIndex + 1;
+    pub const FunctionCallbackInfo_Value_Enum_kContextIndex: FunctionCallbackInfo_Value_Enum =
+        Self::FunctionCallbackInfo_Value_Enum_kReturnValueIndex + 1;
+    pub const FunctionCallbackInfo_Value_Enum_kTargetIndex: FunctionCallbackInfo_Value_Enum =
+        Self::FunctionCallbackInfo_Value_Enum_kContextIndex + 1;
     /// JS args block, starts at kFrameFirstImplicitArgsIndex.
-    pub const FunctionCallbackInfo_Value_Enum_kReceiverIndex: FunctionCallbackInfo_Value_Enum = 9;
-    pub const FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex: FunctionCallbackInfo_Value_Enum = 10;
+    pub const FunctionCallbackInfo_Value_Enum_kReceiverIndex: FunctionCallbackInfo_Value_Enum =
+        Self::FunctionCallbackInfo_Value_Enum_kTargetIndex + 1;
+    pub const FunctionCallbackInfo_Value_Enum_kFirstJSArgumentIndex: FunctionCallbackInfo_Value_Enum =
+        Self::FunctionCallbackInfo_Value_Enum_kReceiverIndex + 1;
     /// Mandatory part includes receiver.
     pub const FunctionCallbackInfo_Value_Enum_kArgsLength: FunctionCallbackInfo_Value_Enum =
-        FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex + 1;
+        Self::FunctionCallbackInfo_Value_Enum_kReceiverIndex + 1;
     /// Optional part size (exists only for API_CONSTRUCT_EXIT frame).
     pub const FunctionCallbackInfo_Value_Enum_kOptionalArgsLength: FunctionCallbackInfo_Value_Enum = 1;
     /// The length of just Api arguments part.
     pub const FunctionCallbackInfo_Value_Enum_kApiArgsLength: FunctionCallbackInfo_Value_Enum =
-        FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kReceiverIndex
-            - FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kFirstApiArgumentIndex;
+        Self::FunctionCallbackInfo_Value_Enum_kReceiverIndex
+            - Self::FunctionCallbackInfo_Value_Enum_kFirstApiArgumentIndex;
 }
 
 pub type FunctionCallbackInfo_void_Enum = i32;
@@ -110,28 +116,34 @@ impl FunctionCallbackInfo<()> {
     /// Optional, see I::kFrameCPSlotCount.
     pub const FunctionCallbackInfo_void_Enum_kFrameConstantPoolIndex: FunctionCallbackInfo_void_Enum = 3;
     pub const FunctionCallbackInfo_void_Enum_kFrameFPIndex: FunctionCallbackInfo_void_Enum =
-        FunctionCallbackInfo::<()>::FunctionCallbackInfo_void_Enum_kFrameConstantPoolIndex
-            + Internals::kFrameCPSlotCount;
-    pub const FunctionCallbackInfo_void_Enum_kFramePCIndex: FunctionCallbackInfo_void_Enum = 4;
+        Self::FunctionCallbackInfo_void_Enum_kFrameConstantPoolIndex + Internals::kFrameCPSlotCount;
+    pub const FunctionCallbackInfo_void_Enum_kFramePCIndex: FunctionCallbackInfo_void_Enum =
+        Self::FunctionCallbackInfo_void_Enum_kFrameFPIndex + 1;
     /// Api arguments block, starts at kFirstArgumentIndex.
-    pub const FunctionCallbackInfo_void_Enum_kFirstApiArgumentIndex: FunctionCallbackInfo_void_Enum = 5;
+    pub const FunctionCallbackInfo_void_Enum_kFirstApiArgumentIndex: FunctionCallbackInfo_void_Enum =
+        Self::FunctionCallbackInfo_void_Enum_kFramePCIndex + 1;
     pub const FunctionCallbackInfo_void_Enum_kIsolateIndex: FunctionCallbackInfo_void_Enum =
-        FunctionCallbackInfo::<()>::FunctionCallbackInfo_void_Enum_kFirstApiArgumentIndex;
-    pub const FunctionCallbackInfo_void_Enum_kReturnValueIndex: FunctionCallbackInfo_void_Enum = 6;
-    pub const FunctionCallbackInfo_void_Enum_kContextIndex: FunctionCallbackInfo_void_Enum = 7;
-    pub const FunctionCallbackInfo_void_Enum_kTargetIndex: FunctionCallbackInfo_void_Enum = 8;
+        Self::FunctionCallbackInfo_void_Enum_kFirstApiArgumentIndex;
+    pub const FunctionCallbackInfo_void_Enum_kReturnValueIndex: FunctionCallbackInfo_void_Enum =
+        Self::FunctionCallbackInfo_void_Enum_kIsolateIndex + 1;
+    pub const FunctionCallbackInfo_void_Enum_kContextIndex: FunctionCallbackInfo_void_Enum =
+        Self::FunctionCallbackInfo_void_Enum_kReturnValueIndex + 1;
+    pub const FunctionCallbackInfo_void_Enum_kTargetIndex: FunctionCallbackInfo_void_Enum =
+        Self::FunctionCallbackInfo_void_Enum_kContextIndex + 1;
     /// JS args block, starts at kFrameFirstImplicitArgsIndex.
-    pub const FunctionCallbackInfo_void_Enum_kReceiverIndex: FunctionCallbackInfo_void_Enum = 9;
-    pub const FunctionCallbackInfo_void_Enum_kFirstJSArgumentIndex: FunctionCallbackInfo_void_Enum = 10;
+    pub const FunctionCallbackInfo_void_Enum_kReceiverIndex: FunctionCallbackInfo_void_Enum =
+        Self::FunctionCallbackInfo_void_Enum_kTargetIndex + 1;
+    pub const FunctionCallbackInfo_void_Enum_kFirstJSArgumentIndex: FunctionCallbackInfo_void_Enum =
+        Self::FunctionCallbackInfo_void_Enum_kReceiverIndex + 1;
     /// Mandatory part includes receiver.
     pub const FunctionCallbackInfo_void_Enum_kArgsLength: FunctionCallbackInfo_void_Enum =
-        FunctionCallbackInfo::<()>::FunctionCallbackInfo_void_Enum_kReceiverIndex + 1;
+        Self::FunctionCallbackInfo_void_Enum_kReceiverIndex + 1;
     /// Optional part size (exists only for API_CONSTRUCT_EXIT frame).
     pub const FunctionCallbackInfo_void_Enum_kOptionalArgsLength: FunctionCallbackInfo_void_Enum = 1;
     /// The length of just Api arguments part.
     pub const FunctionCallbackInfo_void_Enum_kApiArgsLength: FunctionCallbackInfo_void_Enum =
-        FunctionCallbackInfo::<()>::FunctionCallbackInfo_void_Enum_kReceiverIndex
-            - FunctionCallbackInfo::<()>::FunctionCallbackInfo_void_Enum_kFirstApiArgumentIndex;
+        Self::FunctionCallbackInfo_void_Enum_kReceiverIndex
+            - Self::FunctionCallbackInfo_void_Enum_kFirstApiArgumentIndex;
 }
 
 impl FunctionCallbackInfo<Value> {
@@ -177,40 +189,44 @@ impl PropertyCallbackInfo<Array> {
     /// Optional, see I::kFrameCPSlotCount.
     pub const PropertyCallbackInfo_Array_Enum_kFrameConstantPoolIndex: PropertyCallbackInfo_Array_Enum = 3;
     pub const PropertyCallbackInfo_Array_Enum_kFrameFPIndex: PropertyCallbackInfo_Array_Enum =
-        (PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kFrameConstantPoolIndex as i32
-            + Internals::kFrameCPSlotCount) as u32;
-    pub const PropertyCallbackInfo_Array_Enum_kFramePCIndex: PropertyCallbackInfo_Array_Enum = 4;
+        (Self::PropertyCallbackInfo_Array_Enum_kFrameConstantPoolIndex as i32 + Internals::kFrameCPSlotCount) as u32;
+    pub const PropertyCallbackInfo_Array_Enum_kFramePCIndex: PropertyCallbackInfo_Array_Enum =
+        Self::PropertyCallbackInfo_Array_Enum_kFrameFPIndex + 1;
     /// Other arguments block, starts at kFirstArgumentIndex.
-    pub const PropertyCallbackInfo_Array_Enum_kFirstApiArgumentIndex: PropertyCallbackInfo_Array_Enum = 5;
+    pub const PropertyCallbackInfo_Array_Enum_kFirstApiArgumentIndex: PropertyCallbackInfo_Array_Enum =
+        Self::PropertyCallbackInfo_Array_Enum_kFramePCIndex + 1;
     pub const PropertyCallbackInfo_Array_Enum_kIsolateIndex: PropertyCallbackInfo_Array_Enum =
-        PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kFirstApiArgumentIndex;
-    pub const PropertyCallbackInfo_Array_Enum_kReturnValueIndex: PropertyCallbackInfo_Array_Enum = 6;
-    pub const PropertyCallbackInfo_Array_Enum_kCallbackInfoIndex: PropertyCallbackInfo_Array_Enum = 7;
-    pub const PropertyCallbackInfo_Array_Enum_kHolderIndex: PropertyCallbackInfo_Array_Enum = 8;
+        Self::PropertyCallbackInfo_Array_Enum_kFirstApiArgumentIndex;
+    pub const PropertyCallbackInfo_Array_Enum_kReturnValueIndex: PropertyCallbackInfo_Array_Enum =
+        Self::PropertyCallbackInfo_Array_Enum_kIsolateIndex + 1;
+    pub const PropertyCallbackInfo_Array_Enum_kCallbackInfoIndex: PropertyCallbackInfo_Array_Enum =
+        Self::PropertyCallbackInfo_Array_Enum_kReturnValueIndex + 1;
+    pub const PropertyCallbackInfo_Array_Enum_kHolderIndex: PropertyCallbackInfo_Array_Enum =
+        Self::PropertyCallbackInfo_Array_Enum_kCallbackInfoIndex + 1;
     ///
     /// Optional part, used only by setter/definer/deleter callbacks.
     ///
-    pub const PropertyCallbackInfo_Array_Enum_kFirstOptionalArgument: PropertyCallbackInfo_Array_Enum = 9;
+    pub const PropertyCallbackInfo_Array_Enum_kFirstOptionalArgument: PropertyCallbackInfo_Array_Enum =
+        Self::PropertyCallbackInfo_Array_Enum_kHolderIndex + 1;
     pub const PropertyCallbackInfo_Array_Enum_kShouldThrowOnErrorIndex: PropertyCallbackInfo_Array_Enum =
-        PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kFirstOptionalArgument;
+        Self::PropertyCallbackInfo_Array_Enum_kFirstOptionalArgument;
     /// Used as value handle storage when called via CallApiSetter builtin.
-    pub const PropertyCallbackInfo_Array_Enum_kValueIndex: PropertyCallbackInfo_Array_Enum = 10;
-    pub const PropertyCallbackInfo_Array_Enum_kFullArgsLength: PropertyCallbackInfo_Array_Enum = 11;
+    pub const PropertyCallbackInfo_Array_Enum_kValueIndex: PropertyCallbackInfo_Array_Enum =
+        Self::PropertyCallbackInfo_Array_Enum_kShouldThrowOnErrorIndex + 1;
+    pub const PropertyCallbackInfo_Array_Enum_kFullArgsLength: PropertyCallbackInfo_Array_Enum =
+        Self::PropertyCallbackInfo_Array_Enum_kValueIndex + 1;
     pub const PropertyCallbackInfo_Array_Enum_kMandatoryArgsLength: PropertyCallbackInfo_Array_Enum =
-        PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kFirstOptionalArgument;
+        Self::PropertyCallbackInfo_Array_Enum_kFirstOptionalArgument;
     pub const PropertyCallbackInfo_Array_Enum_kOptionalArgsLength: PropertyCallbackInfo_Array_Enum =
-        (PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kFullArgsLength as i32
-            - PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kFirstOptionalArgument as i32)
-            as u32;
+        (Self::PropertyCallbackInfo_Array_Enum_kFullArgsLength as i32
+            - Self::PropertyCallbackInfo_Array_Enum_kFirstOptionalArgument as i32) as u32;
     /// Various lengths of just Api arguments part.
     pub const PropertyCallbackInfo_Array_Enum_kMandatoryApiArgsLength: PropertyCallbackInfo_Array_Enum =
-        (PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kMandatoryArgsLength as i32
-            - PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kFirstApiArgumentIndex as i32)
-            as u32;
+        (Self::PropertyCallbackInfo_Array_Enum_kMandatoryArgsLength as i32
+            - Self::PropertyCallbackInfo_Array_Enum_kFirstApiArgumentIndex as i32) as u32;
     pub const PropertyCallbackInfo_Array_Enum_kFullApiArgsLength: PropertyCallbackInfo_Array_Enum =
-        (PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kFullArgsLength as i32
-            - PropertyCallbackInfo::<Array>::PropertyCallbackInfo_Array_Enum_kFirstApiArgumentIndex as i32)
-            as u32;
+        (Self::PropertyCallbackInfo_Array_Enum_kFullArgsLength as i32
+            - Self::PropertyCallbackInfo_Array_Enum_kFirstApiArgumentIndex as i32) as u32;
 }
 
 pub type PropertyCallbackInfo_Boolean_Enum = u32;
@@ -223,40 +239,44 @@ impl PropertyCallbackInfo<Boolean> {
     /// Optional, see I::kFrameCPSlotCount.
     pub const PropertyCallbackInfo_Boolean_Enum_kFrameConstantPoolIndex: PropertyCallbackInfo_Boolean_Enum = 3;
     pub const PropertyCallbackInfo_Boolean_Enum_kFrameFPIndex: PropertyCallbackInfo_Boolean_Enum =
-        (PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kFrameConstantPoolIndex as i32
-            + Internals::kFrameCPSlotCount) as u32;
-    pub const PropertyCallbackInfo_Boolean_Enum_kFramePCIndex: PropertyCallbackInfo_Boolean_Enum = 4;
+        (Self::PropertyCallbackInfo_Boolean_Enum_kFrameConstantPoolIndex as i32 + Internals::kFrameCPSlotCount) as u32;
+    pub const PropertyCallbackInfo_Boolean_Enum_kFramePCIndex: PropertyCallbackInfo_Boolean_Enum =
+        Self::PropertyCallbackInfo_Boolean_Enum_kFrameFPIndex + 1;
     /// Other arguments block, starts at kFirstArgumentIndex.
-    pub const PropertyCallbackInfo_Boolean_Enum_kFirstApiArgumentIndex: PropertyCallbackInfo_Boolean_Enum = 5;
+    pub const PropertyCallbackInfo_Boolean_Enum_kFirstApiArgumentIndex: PropertyCallbackInfo_Boolean_Enum =
+        Self::PropertyCallbackInfo_Boolean_Enum_kFramePCIndex + 1;
     pub const PropertyCallbackInfo_Boolean_Enum_kIsolateIndex: PropertyCallbackInfo_Boolean_Enum =
-        PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kFirstApiArgumentIndex;
-    pub const PropertyCallbackInfo_Boolean_Enum_kReturnValueIndex: PropertyCallbackInfo_Boolean_Enum = 6;
-    pub const PropertyCallbackInfo_Boolean_Enum_kCallbackInfoIndex: PropertyCallbackInfo_Boolean_Enum = 7;
-    pub const PropertyCallbackInfo_Boolean_Enum_kHolderIndex: PropertyCallbackInfo_Boolean_Enum = 8;
+        Self::PropertyCallbackInfo_Boolean_Enum_kFirstApiArgumentIndex;
+    pub const PropertyCallbackInfo_Boolean_Enum_kReturnValueIndex: PropertyCallbackInfo_Boolean_Enum =
+        Self::PropertyCallbackInfo_Boolean_Enum_kIsolateIndex + 1;
+    pub const PropertyCallbackInfo_Boolean_Enum_kCallbackInfoIndex: PropertyCallbackInfo_Boolean_Enum =
+        Self::PropertyCallbackInfo_Boolean_Enum_kReturnValueIndex + 1;
+    pub const PropertyCallbackInfo_Boolean_Enum_kHolderIndex: PropertyCallbackInfo_Boolean_Enum =
+        Self::PropertyCallbackInfo_Boolean_Enum_kCallbackInfoIndex + 1;
     ///
     /// Optional part, used only by setter/definer/deleter callbacks.
     ///
-    pub const PropertyCallbackInfo_Boolean_Enum_kFirstOptionalArgument: PropertyCallbackInfo_Boolean_Enum = 9;
+    pub const PropertyCallbackInfo_Boolean_Enum_kFirstOptionalArgument: PropertyCallbackInfo_Boolean_Enum =
+        Self::PropertyCallbackInfo_Boolean_Enum_kHolderIndex + 1;
     pub const PropertyCallbackInfo_Boolean_Enum_kShouldThrowOnErrorIndex: PropertyCallbackInfo_Boolean_Enum =
-        PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kFirstOptionalArgument;
+        Self::PropertyCallbackInfo_Boolean_Enum_kFirstOptionalArgument;
     /// Used as value handle storage when called via CallApiSetter builtin.
-    pub const PropertyCallbackInfo_Boolean_Enum_kValueIndex: PropertyCallbackInfo_Boolean_Enum = 10;
-    pub const PropertyCallbackInfo_Boolean_Enum_kFullArgsLength: PropertyCallbackInfo_Boolean_Enum = 11;
+    pub const PropertyCallbackInfo_Boolean_Enum_kValueIndex: PropertyCallbackInfo_Boolean_Enum =
+        Self::PropertyCallbackInfo_Boolean_Enum_kShouldThrowOnErrorIndex + 1;
+    pub const PropertyCallbackInfo_Boolean_Enum_kFullArgsLength: PropertyCallbackInfo_Boolean_Enum =
+        Self::PropertyCallbackInfo_Boolean_Enum_kValueIndex + 1;
     pub const PropertyCallbackInfo_Boolean_Enum_kMandatoryArgsLength: PropertyCallbackInfo_Boolean_Enum =
-        PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kFirstOptionalArgument;
+        Self::PropertyCallbackInfo_Boolean_Enum_kFirstOptionalArgument;
     pub const PropertyCallbackInfo_Boolean_Enum_kOptionalArgsLength: PropertyCallbackInfo_Boolean_Enum =
-        (PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kFullArgsLength as i32
-            - PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kFirstOptionalArgument as i32)
-            as u32;
+        (Self::PropertyCallbackInfo_Boolean_Enum_kFullArgsLength as i32
+            - Self::PropertyCallbackInfo_Boolean_Enum_kFirstOptionalArgument as i32) as u32;
     /// Various lengths of just Api arguments part.
     pub const PropertyCallbackInfo_Boolean_Enum_kMandatoryApiArgsLength: PropertyCallbackInfo_Boolean_Enum =
-        (PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kMandatoryArgsLength as i32
-            - PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kFirstApiArgumentIndex as i32)
-            as u32;
+        (Self::PropertyCallbackInfo_Boolean_Enum_kMandatoryArgsLength as i32
+            - Self::PropertyCallbackInfo_Boolean_Enum_kFirstApiArgumentIndex as i32) as u32;
     pub const PropertyCallbackInfo_Boolean_Enum_kFullApiArgsLength: PropertyCallbackInfo_Boolean_Enum =
-        (PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kFullArgsLength as i32
-            - PropertyCallbackInfo::<Boolean>::PropertyCallbackInfo_Boolean_Enum_kFirstApiArgumentIndex as i32)
-            as u32;
+        (Self::PropertyCallbackInfo_Boolean_Enum_kFullArgsLength as i32
+            - Self::PropertyCallbackInfo_Boolean_Enum_kFirstApiArgumentIndex as i32) as u32;
 }
 
 pub type PropertyCallbackInfo_Integer_Enum = u32;
@@ -269,40 +289,44 @@ impl PropertyCallbackInfo<Integer> {
     /// Optional, see I::kFrameCPSlotCount.
     pub const PropertyCallbackInfo_Integer_Enum_kFrameConstantPoolIndex: PropertyCallbackInfo_Integer_Enum = 3;
     pub const PropertyCallbackInfo_Integer_Enum_kFrameFPIndex: PropertyCallbackInfo_Integer_Enum =
-        (PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kFrameConstantPoolIndex as i32
-            + Internals::kFrameCPSlotCount) as u32;
-    pub const PropertyCallbackInfo_Integer_Enum_kFramePCIndex: PropertyCallbackInfo_Integer_Enum = 4;
+        (Self::PropertyCallbackInfo_Integer_Enum_kFrameConstantPoolIndex as i32 + Internals::kFrameCPSlotCount) as u32;
+    pub const PropertyCallbackInfo_Integer_Enum_kFramePCIndex: PropertyCallbackInfo_Integer_Enum =
+        Self::PropertyCallbackInfo_Integer_Enum_kFrameFPIndex + 1;
     /// Other arguments block, starts at kFirstArgumentIndex.
-    pub const PropertyCallbackInfo_Integer_Enum_kFirstApiArgumentIndex: PropertyCallbackInfo_Integer_Enum = 5;
+    pub const PropertyCallbackInfo_Integer_Enum_kFirstApiArgumentIndex: PropertyCallbackInfo_Integer_Enum =
+        Self::PropertyCallbackInfo_Integer_Enum_kFramePCIndex + 1;
     pub const PropertyCallbackInfo_Integer_Enum_kIsolateIndex: PropertyCallbackInfo_Integer_Enum =
-        PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kFirstApiArgumentIndex;
-    pub const PropertyCallbackInfo_Integer_Enum_kReturnValueIndex: PropertyCallbackInfo_Integer_Enum = 6;
-    pub const PropertyCallbackInfo_Integer_Enum_kCallbackInfoIndex: PropertyCallbackInfo_Integer_Enum = 7;
-    pub const PropertyCallbackInfo_Integer_Enum_kHolderIndex: PropertyCallbackInfo_Integer_Enum = 8;
+        Self::PropertyCallbackInfo_Integer_Enum_kFirstApiArgumentIndex;
+    pub const PropertyCallbackInfo_Integer_Enum_kReturnValueIndex: PropertyCallbackInfo_Integer_Enum =
+        Self::PropertyCallbackInfo_Integer_Enum_kIsolateIndex + 1;
+    pub const PropertyCallbackInfo_Integer_Enum_kCallbackInfoIndex: PropertyCallbackInfo_Integer_Enum =
+        Self::PropertyCallbackInfo_Integer_Enum_kReturnValueIndex + 1;
+    pub const PropertyCallbackInfo_Integer_Enum_kHolderIndex: PropertyCallbackInfo_Integer_Enum =
+        Self::PropertyCallbackInfo_Integer_Enum_kCallbackInfoIndex + 1;
     ///
     /// Optional part, used only by setter/definer/deleter callbacks.
     ///
-    pub const PropertyCallbackInfo_Integer_Enum_kFirstOptionalArgument: PropertyCallbackInfo_Integer_Enum = 9;
+    pub const PropertyCallbackInfo_Integer_Enum_kFirstOptionalArgument: PropertyCallbackInfo_Integer_Enum =
+        Self::PropertyCallbackInfo_Integer_Enum_kHolderIndex + 1;
     pub const PropertyCallbackInfo_Integer_Enum_kShouldThrowOnErrorIndex: PropertyCallbackInfo_Integer_Enum =
-        PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kFirstOptionalArgument;
+        Self::PropertyCallbackInfo_Integer_Enum_kFirstOptionalArgument;
     /// Used as value handle storage when called via CallApiSetter builtin.
-    pub const PropertyCallbackInfo_Integer_Enum_kValueIndex: PropertyCallbackInfo_Integer_Enum = 10;
-    pub const PropertyCallbackInfo_Integer_Enum_kFullArgsLength: PropertyCallbackInfo_Integer_Enum = 11;
+    pub const PropertyCallbackInfo_Integer_Enum_kValueIndex: PropertyCallbackInfo_Integer_Enum =
+        Self::PropertyCallbackInfo_Integer_Enum_kShouldThrowOnErrorIndex + 1;
+    pub const PropertyCallbackInfo_Integer_Enum_kFullArgsLength: PropertyCallbackInfo_Integer_Enum =
+        Self::PropertyCallbackInfo_Integer_Enum_kValueIndex + 1;
     pub const PropertyCallbackInfo_Integer_Enum_kMandatoryArgsLength: PropertyCallbackInfo_Integer_Enum =
-        PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kFirstOptionalArgument;
+        Self::PropertyCallbackInfo_Integer_Enum_kFirstOptionalArgument;
     pub const PropertyCallbackInfo_Integer_Enum_kOptionalArgsLength: PropertyCallbackInfo_Integer_Enum =
-        (PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kFullArgsLength as i32
-            - PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kFirstOptionalArgument as i32)
-            as u32;
+        (Self::PropertyCallbackInfo_Integer_Enum_kFullArgsLength as i32
+            - Self::PropertyCallbackInfo_Integer_Enum_kFirstOptionalArgument as i32) as u32;
     /// Various lengths of just Api arguments part.
     pub const PropertyCallbackInfo_Integer_Enum_kMandatoryApiArgsLength: PropertyCallbackInfo_Integer_Enum =
-        (PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kMandatoryArgsLength as i32
-            - PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kFirstApiArgumentIndex as i32)
-            as u32;
+        (Self::PropertyCallbackInfo_Integer_Enum_kMandatoryArgsLength as i32
+            - Self::PropertyCallbackInfo_Integer_Enum_kFirstApiArgumentIndex as i32) as u32;
     pub const PropertyCallbackInfo_Integer_Enum_kFullApiArgsLength: PropertyCallbackInfo_Integer_Enum =
-        (PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kFullArgsLength as i32
-            - PropertyCallbackInfo::<Integer>::PropertyCallbackInfo_Integer_Enum_kFirstApiArgumentIndex as i32)
-            as u32;
+        (Self::PropertyCallbackInfo_Integer_Enum_kFullArgsLength as i32
+            - Self::PropertyCallbackInfo_Integer_Enum_kFirstApiArgumentIndex as i32) as u32;
 }
 
 pub type PropertyCallbackInfo_Value_Enum = u32;
@@ -315,40 +339,44 @@ impl PropertyCallbackInfo<Value> {
     /// Optional, see I::kFrameCPSlotCount.
     pub const PropertyCallbackInfo_Value_Enum_kFrameConstantPoolIndex: PropertyCallbackInfo_Value_Enum = 3;
     pub const PropertyCallbackInfo_Value_Enum_kFrameFPIndex: PropertyCallbackInfo_Value_Enum =
-        (PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kFrameConstantPoolIndex as i32
-            + Internals::kFrameCPSlotCount) as u32;
-    pub const PropertyCallbackInfo_Value_Enum_kFramePCIndex: PropertyCallbackInfo_Value_Enum = 4;
+        (Self::PropertyCallbackInfo_Value_Enum_kFrameConstantPoolIndex as i32 + Internals::kFrameCPSlotCount) as u32;
+    pub const PropertyCallbackInfo_Value_Enum_kFramePCIndex: PropertyCallbackInfo_Value_Enum =
+        Self::PropertyCallbackInfo_Value_Enum_kFrameFPIndex + 1;
     /// Other arguments block, starts at kFirstArgumentIndex.
-    pub const PropertyCallbackInfo_Value_Enum_kFirstApiArgumentIndex: PropertyCallbackInfo_Value_Enum = 5;
+    pub const PropertyCallbackInfo_Value_Enum_kFirstApiArgumentIndex: PropertyCallbackInfo_Value_Enum =
+        Self::PropertyCallbackInfo_Value_Enum_kFramePCIndex + 1;
     pub const PropertyCallbackInfo_Value_Enum_kIsolateIndex: PropertyCallbackInfo_Value_Enum =
-        PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kFirstApiArgumentIndex;
-    pub const PropertyCallbackInfo_Value_Enum_kReturnValueIndex: PropertyCallbackInfo_Value_Enum = 6;
-    pub const PropertyCallbackInfo_Value_Enum_kCallbackInfoIndex: PropertyCallbackInfo_Value_Enum = 7;
-    pub const PropertyCallbackInfo_Value_Enum_kHolderIndex: PropertyCallbackInfo_Value_Enum = 8;
+        Self::PropertyCallbackInfo_Value_Enum_kFirstApiArgumentIndex;
+    pub const PropertyCallbackInfo_Value_Enum_kReturnValueIndex: PropertyCallbackInfo_Value_Enum =
+        Self::PropertyCallbackInfo_Value_Enum_kIsolateIndex + 1;
+    pub const PropertyCallbackInfo_Value_Enum_kCallbackInfoIndex: PropertyCallbackInfo_Value_Enum =
+        Self::PropertyCallbackInfo_Value_Enum_kReturnValueIndex + 1;
+    pub const PropertyCallbackInfo_Value_Enum_kHolderIndex: PropertyCallbackInfo_Value_Enum =
+        Self::PropertyCallbackInfo_Value_Enum_kCallbackInfoIndex + 1;
     ///
     /// Optional part, used only by setter/definer/deleter callbacks.
     ///
-    pub const PropertyCallbackInfo_Value_Enum_kFirstOptionalArgument: PropertyCallbackInfo_Value_Enum = 9;
+    pub const PropertyCallbackInfo_Value_Enum_kFirstOptionalArgument: PropertyCallbackInfo_Value_Enum =
+        Self::PropertyCallbackInfo_Value_Enum_kHolderIndex + 1;
     pub const PropertyCallbackInfo_Value_Enum_kShouldThrowOnErrorIndex: PropertyCallbackInfo_Value_Enum =
-        PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kFirstOptionalArgument;
+        Self::PropertyCallbackInfo_Value_Enum_kFirstOptionalArgument;
     /// Used as value handle storage when called via CallApiSetter builtin.
-    pub const PropertyCallbackInfo_Value_Enum_kValueIndex: PropertyCallbackInfo_Value_Enum = 10;
-    pub const PropertyCallbackInfo_Value_Enum_kFullArgsLength: PropertyCallbackInfo_Value_Enum = 11;
+    pub const PropertyCallbackInfo_Value_Enum_kValueIndex: PropertyCallbackInfo_Value_Enum =
+        Self::PropertyCallbackInfo_Value_Enum_kShouldThrowOnErrorIndex + 1;
+    pub const PropertyCallbackInfo_Value_Enum_kFullArgsLength: PropertyCallbackInfo_Value_Enum =
+        Self::PropertyCallbackInfo_Value_Enum_kValueIndex + 1;
     pub const PropertyCallbackInfo_Value_Enum_kMandatoryArgsLength: PropertyCallbackInfo_Value_Enum =
-        PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kFirstOptionalArgument;
+        Self::PropertyCallbackInfo_Value_Enum_kFirstOptionalArgument;
     pub const PropertyCallbackInfo_Value_Enum_kOptionalArgsLength: PropertyCallbackInfo_Value_Enum =
-        (PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kFullArgsLength as i32
-            - PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kFirstOptionalArgument as i32)
-            as u32;
+        (Self::PropertyCallbackInfo_Value_Enum_kFullArgsLength as i32
+            - Self::PropertyCallbackInfo_Value_Enum_kFirstOptionalArgument as i32) as u32;
     /// Various lengths of just Api arguments part.
     pub const PropertyCallbackInfo_Value_Enum_kMandatoryApiArgsLength: PropertyCallbackInfo_Value_Enum =
-        (PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kMandatoryArgsLength as i32
-            - PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kFirstApiArgumentIndex as i32)
-            as u32;
+        (Self::PropertyCallbackInfo_Value_Enum_kMandatoryArgsLength as i32
+            - Self::PropertyCallbackInfo_Value_Enum_kFirstApiArgumentIndex as i32) as u32;
     pub const PropertyCallbackInfo_Value_Enum_kFullApiArgsLength: PropertyCallbackInfo_Value_Enum =
-        (PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kFullArgsLength as i32
-            - PropertyCallbackInfo::<Value>::PropertyCallbackInfo_Value_Enum_kFirstApiArgumentIndex as i32)
-            as u32;
+        (Self::PropertyCallbackInfo_Value_Enum_kFullArgsLength as i32
+            - Self::PropertyCallbackInfo_Value_Enum_kFirstApiArgumentIndex as i32) as u32;
 }
 
 pub type PropertyCallbackInfo_void_Enum = u32;
@@ -361,37 +389,44 @@ impl PropertyCallbackInfo<()> {
     /// Optional, see I::kFrameCPSlotCount.
     pub const PropertyCallbackInfo_void_Enum_kFrameConstantPoolIndex: PropertyCallbackInfo_void_Enum = 3;
     pub const PropertyCallbackInfo_void_Enum_kFrameFPIndex: PropertyCallbackInfo_void_Enum =
-        (PropertyCallbackInfo::<()>::PropertyCallbackInfo_void_Enum_kFrameConstantPoolIndex as i32
-            + Internals::kFrameCPSlotCount) as u32;
-    pub const PropertyCallbackInfo_void_Enum_kFramePCIndex: PropertyCallbackInfo_void_Enum = 4;
+        (Self::PropertyCallbackInfo_void_Enum_kFrameConstantPoolIndex as i32 + Internals::kFrameCPSlotCount) as u32;
+    pub const PropertyCallbackInfo_void_Enum_kFramePCIndex: PropertyCallbackInfo_void_Enum =
+        Self::PropertyCallbackInfo_void_Enum_kFrameFPIndex + 1;
     /// Other arguments block, starts at kFirstArgumentIndex.
-    pub const PropertyCallbackInfo_void_Enum_kFirstApiArgumentIndex: PropertyCallbackInfo_void_Enum = 5;
+    pub const PropertyCallbackInfo_void_Enum_kFirstApiArgumentIndex: PropertyCallbackInfo_void_Enum =
+        Self::PropertyCallbackInfo_void_Enum_kFramePCIndex + 1;
     pub const PropertyCallbackInfo_void_Enum_kIsolateIndex: PropertyCallbackInfo_void_Enum =
-        PropertyCallbackInfo::<()>::PropertyCallbackInfo_void_Enum_kFirstApiArgumentIndex;
-    pub const PropertyCallbackInfo_void_Enum_kReturnValueIndex: PropertyCallbackInfo_void_Enum = 6;
-    pub const PropertyCallbackInfo_void_Enum_kCallbackInfoIndex: PropertyCallbackInfo_void_Enum = 7;
-    pub const PropertyCallbackInfo_void_Enum_kHolderIndex: PropertyCallbackInfo_void_Enum = 8;
+        Self::PropertyCallbackInfo_void_Enum_kFirstApiArgumentIndex;
+    pub const PropertyCallbackInfo_void_Enum_kReturnValueIndex: PropertyCallbackInfo_void_Enum =
+        Self::PropertyCallbackInfo_void_Enum_kIsolateIndex + 1;
+    pub const PropertyCallbackInfo_void_Enum_kCallbackInfoIndex: PropertyCallbackInfo_void_Enum =
+        Self::PropertyCallbackInfo_void_Enum_kReturnValueIndex + 1;
+    pub const PropertyCallbackInfo_void_Enum_kHolderIndex: PropertyCallbackInfo_void_Enum =
+        Self::PropertyCallbackInfo_void_Enum_kCallbackInfoIndex + 1;
     ///
     /// Optional part, used only by setter/definer/deleter callbacks.
     ///
-    pub const PropertyCallbackInfo_void_Enum_kFirstOptionalArgument: PropertyCallbackInfo_void_Enum = 9;
+    pub const PropertyCallbackInfo_void_Enum_kFirstOptionalArgument: PropertyCallbackInfo_void_Enum =
+        Self::PropertyCallbackInfo_void_Enum_kHolderIndex + 1;
     pub const PropertyCallbackInfo_void_Enum_kShouldThrowOnErrorIndex: PropertyCallbackInfo_void_Enum =
-        PropertyCallbackInfo::<()>::PropertyCallbackInfo_void_Enum_kFirstOptionalArgument;
+        Self::PropertyCallbackInfo_void_Enum_kFirstOptionalArgument;
     /// Used as value handle storage when called via CallApiSetter builtin.
-    pub const PropertyCallbackInfo_void_Enum_kValueIndex: PropertyCallbackInfo_void_Enum = 10;
-    pub const PropertyCallbackInfo_void_Enum_kFullArgsLength: PropertyCallbackInfo_void_Enum = 11;
+    pub const PropertyCallbackInfo_void_Enum_kValueIndex: PropertyCallbackInfo_void_Enum =
+        Self::PropertyCallbackInfo_void_Enum_kShouldThrowOnErrorIndex + 1;
+    pub const PropertyCallbackInfo_void_Enum_kFullArgsLength: PropertyCallbackInfo_void_Enum =
+        Self::PropertyCallbackInfo_void_Enum_kValueIndex + 1;
     pub const PropertyCallbackInfo_void_Enum_kMandatoryArgsLength: PropertyCallbackInfo_void_Enum =
-        PropertyCallbackInfo::<()>::PropertyCallbackInfo_void_Enum_kFirstOptionalArgument;
+        Self::PropertyCallbackInfo_void_Enum_kFirstOptionalArgument;
     pub const PropertyCallbackInfo_void_Enum_kOptionalArgsLength: PropertyCallbackInfo_void_Enum =
-        (PropertyCallbackInfo::<()>::PropertyCallbackInfo_void_Enum_kFullArgsLength as i32
-            - PropertyCallbackInfo::<()>::PropertyCallbackInfo_void_Enum_kFirstOptionalArgument as i32) as u32;
+        (Self::PropertyCallbackInfo_void_Enum_kFullArgsLength as i32
+            - Self::PropertyCallbackInfo_void_Enum_kFirstOptionalArgument as i32) as u32;
     /// Various lengths of just Api arguments part.
     pub const PropertyCallbackInfo_void_Enum_kMandatoryApiArgsLength: PropertyCallbackInfo_void_Enum =
-        (PropertyCallbackInfo::<()>::PropertyCallbackInfo_void_Enum_kMandatoryArgsLength as i32
-            - PropertyCallbackInfo::<()>::PropertyCallbackInfo_void_Enum_kFirstApiArgumentIndex as i32) as u32;
+        (Self::PropertyCallbackInfo_void_Enum_kMandatoryArgsLength as i32
+            - Self::PropertyCallbackInfo_void_Enum_kFirstApiArgumentIndex as i32) as u32;
     pub const PropertyCallbackInfo_void_Enum_kFullApiArgsLength: PropertyCallbackInfo_void_Enum =
-        (PropertyCallbackInfo::<()>::PropertyCallbackInfo_void_Enum_kFullArgsLength as i32
-            - PropertyCallbackInfo::<()>::PropertyCallbackInfo_void_Enum_kFirstApiArgumentIndex as i32) as u32;
+        (Self::PropertyCallbackInfo_void_Enum_kFullArgsLength as i32
+            - Self::PropertyCallbackInfo_void_Enum_kFirstApiArgumentIndex as i32) as u32;
 }
 
 impl<T: Copy> ReturnValue<T> {

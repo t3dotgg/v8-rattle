@@ -30,7 +30,7 @@ use crate::src::objects::pod_array::PodArrayBase;
 use crate::src::objects::script::{Script, Script_PositionInfo, script_offset_flag};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 
 pub unsafe fn op_shl_SourcePositionInfo_ref(out: *mut ostream, pos: *const SourcePositionInfo) -> *mut ostream {
     op_shl_char_traits_i8_i8_ptr(out, c"<".as_ptr());
@@ -152,7 +152,7 @@ impl SourcePosition {
         ret: *mut vector_SourcePositionInfo,
         this: *const Self,
         isolate: *mut Isolate,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
     ) {
         let deopt_data = Handle::<DeoptimizationData>::internal_new_T_Isolate_ptr_8d6f3(
             Code::deoptimization_data(code.op_arrow()),
@@ -196,7 +196,7 @@ impl SourcePosition {
     pub unsafe fn FirstInfo(
         this: *const Self,
         isolate: *mut Isolate,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
     ) -> SourcePositionInfo {
         let deopt_data = Code::deoptimization_data(code.op_arrow());
         let pos = *this;
@@ -230,7 +230,7 @@ impl SourcePosition {
     pub unsafe fn Print_Tagged_SharedFunctionInfo(
         this: *const Self,
         out: *mut ostream,
-        function: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        function: internal_Tagged_c3d49<SharedFunctionInfo>,
     ) {
         let mut pos = Script_PositionInfo::new();
         let mut source_name = Tagged_Object::new();
@@ -324,7 +324,7 @@ impl SourcePosition {
         }
     }
 
-    pub unsafe fn Print(this: *const Self, out: *mut ostream, code: internal_Tagged_c3d49<Code, Tagged_HeapObject>) {
+    pub unsafe fn Print(this: *const Self, out: *mut ostream, code: internal_Tagged_c3d49<Code>) {
         let deopt_data = Code::deoptimization_data(code.op_arrow());
         if !(*this).isInlined() {
             let function = DeoptimizationData::GetSharedFunctionInfo(deopt_data.op_arrow());
@@ -415,6 +415,7 @@ pub struct SourcePosition {
     /// Leaving the highest bit untouched to allow for signed conversion.
     pub value_: usize,
 }
+const _: () = assert!(kNoSourcePosition == -1);
 
 impl SourcePosition {
     #[inline]

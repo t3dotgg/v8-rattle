@@ -73,157 +73,109 @@ impl Hasher {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Add_T_128_1847d<const N: usize>(
-        this: *mut Self,
-        t: __Cr_span_a3ba1<f64, N, *mut f64>,
-    ) -> *mut Self {
+    pub unsafe fn base_Add_T_128_1847d<const N: usize>(this: *mut Self, t: __Cr_span_a3ba1<f64, N>) -> *mut Self {
         Self::AddHash(
             this,
-            hash::<__Cr_span_a3ba1<f64, N, *mut f64>> { _empty: 0, _of: std::marker::PhantomData }
-                .base_call_T_const_9c1df(t),
+            hash::<__Cr_span_a3ba1<f64, N>> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_9c1df(t),
         )
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Add_T_128_70d87<const N: usize>(
-        this: *mut Self,
-        t: __Cr_span_a3ba1<f32, N, *mut f32>,
-    ) -> *mut Self {
+    pub unsafe fn base_Add_T_128_70d87<const N: usize>(this: *mut Self, t: __Cr_span_a3ba1<f32, N>) -> *mut Self {
         Self::AddHash(
             this,
-            hash::<__Cr_span_a3ba1<f32, N, *mut f32>> { _empty: 0, _of: std::marker::PhantomData }
-                .base_call_T_const_b917d(t),
+            hash::<__Cr_span_a3ba1<f32, N>> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_b917d(t),
         )
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Add_T_128_5e01b<const N: usize>(
-        this: *mut Self,
-        t: __Cr_span_a3ba1<i32, N, *mut i32>,
-    ) -> *mut Self {
+    pub unsafe fn base_Add_T_128_5e01b<const N: usize>(this: *mut Self, t: __Cr_span_a3ba1<i32, N>) -> *mut Self {
         Self::AddHash(
             this,
-            hash::<__Cr_span_a3ba1<i32, N, *mut i32>> { _empty: 0, _of: std::marker::PhantomData }
-                .base_call_T_const_40a1d(t),
+            hash::<__Cr_span_a3ba1<i32, N>> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_40a1d(t),
         )
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Add_T_128_b31c9<const N: usize>(
-        this: *mut Self,
-        t: __Cr_span_a3ba1<i64, N, *mut i64>,
-    ) -> *mut Self {
+    pub unsafe fn base_Add_T_128_b31c9<const N: usize>(this: *mut Self, t: __Cr_span_a3ba1<i64, N>) -> *mut Self {
         Self::AddHash(
             this,
-            hash::<__Cr_span_a3ba1<i64, N, *mut i64>> { _empty: 0, _of: std::marker::PhantomData }
-                .base_call_T_const_2a21b(t),
+            hash::<__Cr_span_a3ba1<i64, N>> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_2a21b(t),
         )
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Add_T_128_6db71<const N: usize>(
-        this: *mut Self,
-        t: __Cr_span_a3ba1<isize, N, *mut isize>,
-    ) -> *mut Self {
+    pub unsafe fn base_Add_T_128_6db71<const N: usize>(this: *mut Self, t: __Cr_span_a3ba1<isize, N>) -> *mut Self {
         Self::AddHash(
             this,
-            hash::<__Cr_span_a3ba1<isize, N, *mut isize>> { _empty: 0, _of: std::marker::PhantomData }
-                .base_call_T_const_7a84b(t),
+            hash::<__Cr_span_a3ba1<isize, N>> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_7a84b(t),
         )
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Add_T_128_321c3<const N: usize>(
-        this: *mut Self,
-        t: __Cr_span_a3ba1<i16, N, *mut i16>,
-    ) -> *mut Self {
+    pub unsafe fn base_Add_T_128_321c3<const N: usize>(this: *mut Self, t: __Cr_span_a3ba1<i16, N>) -> *mut Self {
         Self::AddHash(
             this,
-            hash::<__Cr_span_a3ba1<i16, N, *mut i16>> { _empty: 0, _of: std::marker::PhantomData }
-                .base_call_T_const_19fd5(t),
+            hash::<__Cr_span_a3ba1<i16, N>> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_19fd5(t),
         )
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Add_T_128_55137<const N: usize>(
-        this: *mut Self,
-        t: __Cr_span_a3ba1<i8, N, *mut i8>,
-    ) -> *mut Self {
+    pub unsafe fn base_Add_T_128_55137<const N: usize>(this: *mut Self, t: __Cr_span_a3ba1<i8, N>) -> *mut Self {
         Self::AddHash(
             this,
-            hash::<__Cr_span_a3ba1<i8, N, *mut i8>> { _empty: 0, _of: std::marker::PhantomData }
-                .base_call_T_const_af099(t),
+            hash::<__Cr_span_a3ba1<i8, N>> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_af099(t),
         )
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Add_T_128_bff95<const N: usize>(
-        this: *mut Self,
-        t: __Cr_span_a3ba1<u8, N, *mut u8>,
-    ) -> *mut Self {
+    pub unsafe fn base_Add_T_128_bff95<const N: usize>(this: *mut Self, t: __Cr_span_a3ba1<u8, N>) -> *mut Self {
         Self::AddHash(
             this,
-            hash::<__Cr_span_a3ba1<u8, N, *mut u8>> { _empty: 0, _of: std::marker::PhantomData }
-                .base_call_T_const_1a17f(t),
+            hash::<__Cr_span_a3ba1<u8, N>> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_1a17f(t),
         )
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Add_T_128_620e5<const N: usize>(
-        this: *mut Self,
-        t: __Cr_span_a3ba1<u32, N, *mut u32>,
-    ) -> *mut Self {
+    pub unsafe fn base_Add_T_128_620e5<const N: usize>(this: *mut Self, t: __Cr_span_a3ba1<u32, N>) -> *mut Self {
         Self::AddHash(
             this,
-            hash::<__Cr_span_a3ba1<u32, N, *mut u32>> { _empty: 0, _of: std::marker::PhantomData }
-                .base_call_T_const_a46b3(t),
+            hash::<__Cr_span_a3ba1<u32, N>> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_a46b3(t),
         )
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Add_T_128_01b63<const N: usize>(
-        this: *mut Self,
-        t: __Cr_span_a3ba1<u64, N, *mut u64>,
-    ) -> *mut Self {
+    pub unsafe fn base_Add_T_128_01b63<const N: usize>(this: *mut Self, t: __Cr_span_a3ba1<u64, N>) -> *mut Self {
         Self::AddHash(
             this,
-            hash::<__Cr_span_a3ba1<u64, N, *mut u64>> { _empty: 0, _of: std::marker::PhantomData }
-                .base_call_T_const_1a025(t),
+            hash::<__Cr_span_a3ba1<u64, N>> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_1a025(t),
         )
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Add_T_128_0a823<const N: usize>(
-        this: *mut Self,
-        t: __Cr_span_a3ba1<usize, N, *mut usize>,
-    ) -> *mut Self {
+    pub unsafe fn base_Add_T_128_0a823<const N: usize>(this: *mut Self, t: __Cr_span_a3ba1<usize, N>) -> *mut Self {
         Self::AddHash(
             this,
-            hash::<__Cr_span_a3ba1<usize, N, *mut usize>> { _empty: 0, _of: std::marker::PhantomData }
-                .base_call_T_const_1dcc7(t),
+            hash::<__Cr_span_a3ba1<usize, N>> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_1dcc7(t),
         )
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Add_T_128_21d4b<const N: usize>(
-        this: *mut Self,
-        t: __Cr_span_a3ba1<u16, N, *mut u16>,
-    ) -> *mut Self {
+    pub unsafe fn base_Add_T_128_21d4b<const N: usize>(this: *mut Self, t: __Cr_span_a3ba1<u16, N>) -> *mut Self {
         Self::AddHash(
             this,
-            hash::<__Cr_span_a3ba1<u16, N, *mut u16>> { _empty: 0, _of: std::marker::PhantomData }
-                .base_call_T_const_15b83(t),
+            hash::<__Cr_span_a3ba1<u16, N>> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_15b83(t),
         )
     }
 
@@ -233,11 +185,8 @@ impl Hasher {
     }
 
     #[inline]
-    pub unsafe fn base_Add_T_128_b4525(this: *mut Self, t: Flags<u8, u8>) -> *mut Self {
-        Self::AddHash(
-            this,
-            hash_CheckBoundsFlags { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_0829b(t),
-        )
+    pub unsafe fn base_Add_T_128_b4525(this: *mut Self, t: Flags<u8>) -> *mut Self {
+        Self::AddHash(this, hash::<Flags<u8>> { _empty: 0, _of: std::marker::PhantomData }.base_call_T_const_0829b(t))
     }
 
     #[inline]
@@ -264,7 +213,7 @@ impl Hasher {
     /// Hash multiple values and combine their hashes.
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Combine_T_151_a3dcf<const N: usize>(ts: __Cr_span_a3ba1<f64, N, *mut f64>) -> usize {
+    pub unsafe fn base_Combine_T_151_a3dcf<const N: usize>(ts: __Cr_span_a3ba1<f64, N>) -> usize {
         let mut hasher = Self::new();
         Self::base_Add_T_128_1847d::<N>(&raw mut hasher, ts);
         hasher.hash()
@@ -272,7 +221,7 @@ impl Hasher {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Combine_T_151_28fbd<const N: usize>(ts: __Cr_span_a3ba1<f32, N, *mut f32>) -> usize {
+    pub unsafe fn base_Combine_T_151_28fbd<const N: usize>(ts: __Cr_span_a3ba1<f32, N>) -> usize {
         let mut hasher = Self::new();
         Self::base_Add_T_128_70d87::<N>(&raw mut hasher, ts);
         hasher.hash()
@@ -280,7 +229,7 @@ impl Hasher {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Combine_T_151_338d5<const N: usize>(ts: __Cr_span_a3ba1<i32, N, *mut i32>) -> usize {
+    pub unsafe fn base_Combine_T_151_338d5<const N: usize>(ts: __Cr_span_a3ba1<i32, N>) -> usize {
         let mut hasher = Self::new();
         Self::base_Add_T_128_5e01b::<N>(&raw mut hasher, ts);
         hasher.hash()
@@ -288,7 +237,7 @@ impl Hasher {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Combine_T_151_10763<const N: usize>(ts: __Cr_span_a3ba1<i64, N, *mut i64>) -> usize {
+    pub unsafe fn base_Combine_T_151_10763<const N: usize>(ts: __Cr_span_a3ba1<i64, N>) -> usize {
         let mut hasher = Self::new();
         Self::base_Add_T_128_b31c9::<N>(&raw mut hasher, ts);
         hasher.hash()
@@ -296,7 +245,7 @@ impl Hasher {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Combine_T_151_70c2b<const N: usize>(ts: __Cr_span_a3ba1<isize, N, *mut isize>) -> usize {
+    pub unsafe fn base_Combine_T_151_70c2b<const N: usize>(ts: __Cr_span_a3ba1<isize, N>) -> usize {
         let mut hasher = Self::new();
         Self::base_Add_T_128_6db71::<N>(&raw mut hasher, ts);
         hasher.hash()
@@ -304,7 +253,7 @@ impl Hasher {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Combine_T_151_fe499<const N: usize>(ts: __Cr_span_a3ba1<i16, N, *mut i16>) -> usize {
+    pub unsafe fn base_Combine_T_151_fe499<const N: usize>(ts: __Cr_span_a3ba1<i16, N>) -> usize {
         let mut hasher = Self::new();
         Self::base_Add_T_128_321c3::<N>(&raw mut hasher, ts);
         hasher.hash()
@@ -312,7 +261,7 @@ impl Hasher {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Combine_T_151_e8ec5<const N: usize>(ts: __Cr_span_a3ba1<i8, N, *mut i8>) -> usize {
+    pub unsafe fn base_Combine_T_151_e8ec5<const N: usize>(ts: __Cr_span_a3ba1<i8, N>) -> usize {
         let mut hasher = Self::new();
         Self::base_Add_T_128_55137::<N>(&raw mut hasher, ts);
         hasher.hash()
@@ -320,7 +269,7 @@ impl Hasher {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Combine_T_151_3bc9b<const N: usize>(ts: __Cr_span_a3ba1<u8, N, *mut u8>) -> usize {
+    pub unsafe fn base_Combine_T_151_3bc9b<const N: usize>(ts: __Cr_span_a3ba1<u8, N>) -> usize {
         let mut hasher = Self::new();
         Self::base_Add_T_128_bff95::<N>(&raw mut hasher, ts);
         hasher.hash()
@@ -328,7 +277,7 @@ impl Hasher {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Combine_T_151_7b06d<const N: usize>(ts: __Cr_span_a3ba1<u32, N, *mut u32>) -> usize {
+    pub unsafe fn base_Combine_T_151_7b06d<const N: usize>(ts: __Cr_span_a3ba1<u32, N>) -> usize {
         let mut hasher = Self::new();
         Self::base_Add_T_128_620e5::<N>(&raw mut hasher, ts);
         hasher.hash()
@@ -336,7 +285,7 @@ impl Hasher {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Combine_T_151_88183<const N: usize>(ts: __Cr_span_a3ba1<u64, N, *mut u64>) -> usize {
+    pub unsafe fn base_Combine_T_151_88183<const N: usize>(ts: __Cr_span_a3ba1<u64, N>) -> usize {
         let mut hasher = Self::new();
         Self::base_Add_T_128_01b63::<N>(&raw mut hasher, ts);
         hasher.hash()
@@ -344,7 +293,7 @@ impl Hasher {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Combine_T_151_0eda1<const N: usize>(ts: __Cr_span_a3ba1<usize, N, *mut usize>) -> usize {
+    pub unsafe fn base_Combine_T_151_0eda1<const N: usize>(ts: __Cr_span_a3ba1<usize, N>) -> usize {
         let mut hasher = Self::new();
         Self::base_Add_T_128_0a823::<N>(&raw mut hasher, ts);
         hasher.hash()
@@ -352,7 +301,7 @@ impl Hasher {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn base_Combine_T_151_9a88f<const N: usize>(ts: __Cr_span_a3ba1<u16, N, *mut u16>) -> usize {
+    pub unsafe fn base_Combine_T_151_9a88f<const N: usize>(ts: __Cr_span_a3ba1<u16, N>) -> usize {
         let mut hasher = Self::new();
         Self::base_Add_T_128_21d4b::<N>(&raw mut hasher, ts);
         hasher.hash()
@@ -475,73 +424,73 @@ pub unsafe fn hash_value_f64(v: f64) -> usize {
 
 #[cfg(feature = "unittests")]
 #[inline(always)]
-pub unsafe fn base_hash_value_T_270_a80ad<const N: usize>(v: __Cr_span_a3ba1<f64, N, *mut f64>) -> usize {
+pub unsafe fn base_hash_value_T_270_a80ad<const N: usize>(v: __Cr_span_a3ba1<f64, N>) -> usize {
     (*Hasher::AddRange___wrap_iter_f64_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_8b7bd())).hash()
 }
 
 #[cfg(feature = "unittests")]
 #[inline(always)]
-pub unsafe fn base_hash_value_T_270_81d91<const N: usize>(v: __Cr_span_a3ba1<f32, N, *mut f32>) -> usize {
+pub unsafe fn base_hash_value_T_270_81d91<const N: usize>(v: __Cr_span_a3ba1<f32, N>) -> usize {
     (*Hasher::AddRange___wrap_iter_f32_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_8b7bd())).hash()
 }
 
 #[cfg(feature = "unittests")]
 #[inline(always)]
-pub unsafe fn base_hash_value_T_270_968d9<const N: usize>(v: __Cr_span_a3ba1<i32, N, *mut i32>) -> usize {
+pub unsafe fn base_hash_value_T_270_968d9<const N: usize>(v: __Cr_span_a3ba1<i32, N>) -> usize {
     (*Hasher::AddRange___wrap_iter_i32_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_8b7bd())).hash()
 }
 
 #[cfg(feature = "unittests")]
 #[inline(always)]
-pub unsafe fn base_hash_value_T_270_ae78d<const N: usize>(v: __Cr_span_a3ba1<i64, N, *mut i64>) -> usize {
+pub unsafe fn base_hash_value_T_270_ae78d<const N: usize>(v: __Cr_span_a3ba1<i64, N>) -> usize {
     (*Hasher::AddRange___wrap_iter_i64_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_8b7bd())).hash()
 }
 
 #[cfg(feature = "unittests")]
 #[inline(always)]
-pub unsafe fn base_hash_value_T_270_5c7e9<const N: usize>(v: __Cr_span_a3ba1<isize, N, *mut isize>) -> usize {
+pub unsafe fn base_hash_value_T_270_5c7e9<const N: usize>(v: __Cr_span_a3ba1<isize, N>) -> usize {
     (*Hasher::AddRange___wrap_iter_isize_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_8b7bd())).hash()
 }
 
 #[cfg(feature = "unittests")]
 #[inline(always)]
-pub unsafe fn base_hash_value_T_270_08bc5<const N: usize>(v: __Cr_span_a3ba1<i16, N, *mut i16>) -> usize {
+pub unsafe fn base_hash_value_T_270_08bc5<const N: usize>(v: __Cr_span_a3ba1<i16, N>) -> usize {
     (*Hasher::AddRange___wrap_iter_i16_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_8b7bd())).hash()
 }
 
 #[cfg(feature = "unittests")]
 #[inline(always)]
-pub unsafe fn base_hash_value_T_270_79f5f<const N: usize>(v: __Cr_span_a3ba1<i8, N, *mut i8>) -> usize {
+pub unsafe fn base_hash_value_T_270_79f5f<const N: usize>(v: __Cr_span_a3ba1<i8, N>) -> usize {
     (*Hasher::AddRange___wrap_iter_i8_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_8b7bd())).hash()
 }
 
 #[cfg(feature = "unittests")]
 #[inline(always)]
-pub unsafe fn base_hash_value_T_270_3352d<const N: usize>(v: __Cr_span_a3ba1<u8, N, *mut u8>) -> usize {
+pub unsafe fn base_hash_value_T_270_3352d<const N: usize>(v: __Cr_span_a3ba1<u8, N>) -> usize {
     (*Hasher::AddRange___wrap_iter_u8_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_8b7bd())).hash()
 }
 
 #[cfg(feature = "unittests")]
 #[inline(always)]
-pub unsafe fn base_hash_value_T_270_96855<const N: usize>(v: __Cr_span_a3ba1<u32, N, *mut u32>) -> usize {
+pub unsafe fn base_hash_value_T_270_96855<const N: usize>(v: __Cr_span_a3ba1<u32, N>) -> usize {
     (*Hasher::AddRange___wrap_iter_u32_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_8b7bd())).hash()
 }
 
 #[cfg(feature = "unittests")]
 #[inline(always)]
-pub unsafe fn base_hash_value_T_270_1ff5b<const N: usize>(v: __Cr_span_a3ba1<u64, N, *mut u64>) -> usize {
+pub unsafe fn base_hash_value_T_270_1ff5b<const N: usize>(v: __Cr_span_a3ba1<u64, N>) -> usize {
     (*Hasher::AddRange___wrap_iter_u64_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_8b7bd())).hash()
 }
 
 #[cfg(feature = "unittests")]
 #[inline(always)]
-pub unsafe fn base_hash_value_T_270_7d3e5<const N: usize>(v: __Cr_span_a3ba1<usize, N, *mut usize>) -> usize {
+pub unsafe fn base_hash_value_T_270_7d3e5<const N: usize>(v: __Cr_span_a3ba1<usize, N>) -> usize {
     (*Hasher::AddRange___wrap_iter_usize_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_8b7bd())).hash()
 }
 
 #[cfg(feature = "unittests")]
 #[inline(always)]
-pub unsafe fn base_hash_value_T_270_98b81<const N: usize>(v: __Cr_span_a3ba1<u16, N, *mut u16>) -> usize {
+pub unsafe fn base_hash_value_T_270_98b81<const N: usize>(v: __Cr_span_a3ba1<u16, N>) -> usize {
     (*Hasher::AddRange___wrap_iter_u16_ptr(&mut Hasher::new(), v.begin(), v.__Cr_end_const_8b7bd())).hash()
 }
 
@@ -607,42 +556,42 @@ pub type hash_span_const_i16 = hash<__Cr_span_af3c9<i16, *const i16>>;
 
 pub type hash_span_const_i8 = hash<__Cr_span_af3c9<i8, *const i8>>;
 
+pub type hash_span_const_u8 = hash<__Cr_span_af3c9<u8, *const u8>>;
+
 pub type hash_span_const_u32 = hash<__Cr_span_af3c9<u32, *const u32>>;
 
 pub type hash_span_const_u64 = hash<__Cr_span_af3c9<u64, *const u64>>;
 
 pub type hash_span_const_usize = hash<__Cr_span_af3c9<usize, *const usize>>;
 
+pub type hash_span_const_u16 = hash<__Cr_span_af3c9<u16, *const u16>>;
+
 #[cfg(feature = "unittests")]
 pub type hash_span_const_Foo = hash<__Cr_span_af3c9<Foo, *const Foo>>;
 
-pub type hash_span_f64 = hash<__Cr_span_af3c9<f64, *mut f64>>;
+pub type hash_span_f64_0 = hash<__Cr_span_a3ba1<f64, 0>>;
 
-pub type hash_span_f32 = hash<__Cr_span_af3c9<f32, *mut f32>>;
+pub type hash_span_f32_0 = hash<__Cr_span_a3ba1<f32, 0>>;
 
-pub type hash_span_i32 = hash<__Cr_span_af3c9<i32, *mut i32>>;
+pub type hash_span_i32_0 = hash<__Cr_span_a3ba1<i32, 0>>;
 
-pub type hash_span_i64 = hash<__Cr_span_af3c9<i64, *mut i64>>;
+pub type hash_span_i64_0 = hash<__Cr_span_a3ba1<i64, 0>>;
 
-pub type hash_span_isize = hash<__Cr_span_af3c9<isize, *mut isize>>;
+pub type hash_span_isize_0 = hash<__Cr_span_a3ba1<isize, 0>>;
 
-pub type hash_span_i16 = hash<__Cr_span_af3c9<i16, *mut i16>>;
+pub type hash_span_i16_0 = hash<__Cr_span_a3ba1<i16, 0>>;
 
-pub type hash_span_i8 = hash<__Cr_span_af3c9<i8, *mut i8>>;
+pub type hash_span_i8_0 = hash<__Cr_span_a3ba1<i8, 0>>;
 
-pub type hash_span_u8 = hash<__Cr_span_af3c9<u8, *mut u8>>;
+pub type hash_span_u8_0 = hash<__Cr_span_a3ba1<u8, 0>>;
 
-pub type hash_span_u32 = hash<__Cr_span_af3c9<u32, *mut u32>>;
+pub type hash_span_u32_0 = hash<__Cr_span_a3ba1<u32, 0>>;
 
-pub type hash_span_u64 = hash<__Cr_span_af3c9<u64, *mut u64>>;
+pub type hash_span_u64_0 = hash<__Cr_span_a3ba1<u64, 0>>;
 
-pub type hash_span_usize = hash<__Cr_span_af3c9<usize, *mut usize>>;
+pub type hash_span_usize_0 = hash<__Cr_span_a3ba1<usize, 0>>;
 
-pub type hash_span_u16 = hash<__Cr_span_af3c9<u16, *mut u16>>;
-
-pub type hash_Flags_Flag_u32 = hash<Flags<u32, u32>>;
-
-pub type hash_CheckBoundsFlags = hash<Flags<u8, u8>>;
+pub type hash_span_u16_0 = hash<__Cr_span_a3ba1<u16, 0>>;
 
 #[cfg(feature = "v8")]
 pub type hash_SharedFlag = hash<StrongAlias<SharedFlagTag, bool>>;
@@ -663,98 +612,98 @@ impl<T: Copy> hash<*mut T> {
     pub unsafe fn base_call_T_const_2e019(self, v: *mut T) -> usize { base_hash_value_T_275_5b02b::<T>(v) }
 }
 
-impl<const N: usize> hash<__Cr_span_a3ba1<f64, N, *mut f64>> {
+impl<const N: usize> hash<__Cr_span_a3ba1<f64, N>> {
     #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn base_call_T_const_9c1df(self, v: __Cr_span_a3ba1<f64, N, *mut f64>) -> usize {
+    pub unsafe fn base_call_T_const_9c1df(self, v: __Cr_span_a3ba1<f64, N>) -> usize {
         base_hash_value_T_270_a80ad::<N>(v)
     }
 }
 
-impl<const N: usize> hash<__Cr_span_a3ba1<f32, N, *mut f32>> {
+impl<const N: usize> hash<__Cr_span_a3ba1<f32, N>> {
     #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn base_call_T_const_b917d(self, v: __Cr_span_a3ba1<f32, N, *mut f32>) -> usize {
+    pub unsafe fn base_call_T_const_b917d(self, v: __Cr_span_a3ba1<f32, N>) -> usize {
         base_hash_value_T_270_81d91::<N>(v)
     }
 }
 
-impl<const N: usize> hash<__Cr_span_a3ba1<i32, N, *mut i32>> {
+impl<const N: usize> hash<__Cr_span_a3ba1<i32, N>> {
     #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn base_call_T_const_40a1d(self, v: __Cr_span_a3ba1<i32, N, *mut i32>) -> usize {
+    pub unsafe fn base_call_T_const_40a1d(self, v: __Cr_span_a3ba1<i32, N>) -> usize {
         base_hash_value_T_270_968d9::<N>(v)
     }
 }
 
-impl<const N: usize> hash<__Cr_span_a3ba1<i64, N, *mut i64>> {
+impl<const N: usize> hash<__Cr_span_a3ba1<i64, N>> {
     #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn base_call_T_const_2a21b(self, v: __Cr_span_a3ba1<i64, N, *mut i64>) -> usize {
+    pub unsafe fn base_call_T_const_2a21b(self, v: __Cr_span_a3ba1<i64, N>) -> usize {
         base_hash_value_T_270_ae78d::<N>(v)
     }
 }
 
-impl<const N: usize> hash<__Cr_span_a3ba1<isize, N, *mut isize>> {
+impl<const N: usize> hash<__Cr_span_a3ba1<isize, N>> {
     #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn base_call_T_const_7a84b(self, v: __Cr_span_a3ba1<isize, N, *mut isize>) -> usize {
+    pub unsafe fn base_call_T_const_7a84b(self, v: __Cr_span_a3ba1<isize, N>) -> usize {
         base_hash_value_T_270_5c7e9::<N>(v)
     }
 }
 
-impl<const N: usize> hash<__Cr_span_a3ba1<i16, N, *mut i16>> {
+impl<const N: usize> hash<__Cr_span_a3ba1<i16, N>> {
     #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn base_call_T_const_19fd5(self, v: __Cr_span_a3ba1<i16, N, *mut i16>) -> usize {
+    pub unsafe fn base_call_T_const_19fd5(self, v: __Cr_span_a3ba1<i16, N>) -> usize {
         base_hash_value_T_270_08bc5::<N>(v)
     }
 }
 
-impl<const N: usize> hash<__Cr_span_a3ba1<i8, N, *mut i8>> {
+impl<const N: usize> hash<__Cr_span_a3ba1<i8, N>> {
     #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn base_call_T_const_af099(self, v: __Cr_span_a3ba1<i8, N, *mut i8>) -> usize {
+    pub unsafe fn base_call_T_const_af099(self, v: __Cr_span_a3ba1<i8, N>) -> usize {
         base_hash_value_T_270_79f5f::<N>(v)
     }
 }
 
-impl<const N: usize> hash<__Cr_span_a3ba1<u8, N, *mut u8>> {
+impl<const N: usize> hash<__Cr_span_a3ba1<u8, N>> {
     #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn base_call_T_const_1a17f(self, v: __Cr_span_a3ba1<u8, N, *mut u8>) -> usize {
+    pub unsafe fn base_call_T_const_1a17f(self, v: __Cr_span_a3ba1<u8, N>) -> usize {
         base_hash_value_T_270_3352d::<N>(v)
     }
 }
 
-impl<const N: usize> hash<__Cr_span_a3ba1<u32, N, *mut u32>> {
+impl<const N: usize> hash<__Cr_span_a3ba1<u32, N>> {
     #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn base_call_T_const_a46b3(self, v: __Cr_span_a3ba1<u32, N, *mut u32>) -> usize {
+    pub unsafe fn base_call_T_const_a46b3(self, v: __Cr_span_a3ba1<u32, N>) -> usize {
         base_hash_value_T_270_96855::<N>(v)
     }
 }
 
-impl<const N: usize> hash<__Cr_span_a3ba1<u64, N, *mut u64>> {
+impl<const N: usize> hash<__Cr_span_a3ba1<u64, N>> {
     #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn base_call_T_const_1a025(self, v: __Cr_span_a3ba1<u64, N, *mut u64>) -> usize {
+    pub unsafe fn base_call_T_const_1a025(self, v: __Cr_span_a3ba1<u64, N>) -> usize {
         base_hash_value_T_270_1ff5b::<N>(v)
     }
 }
 
-impl<const N: usize> hash<__Cr_span_a3ba1<usize, N, *mut usize>> {
+impl<const N: usize> hash<__Cr_span_a3ba1<usize, N>> {
     #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn base_call_T_const_1dcc7(self, v: __Cr_span_a3ba1<usize, N, *mut usize>) -> usize {
+    pub unsafe fn base_call_T_const_1dcc7(self, v: __Cr_span_a3ba1<usize, N>) -> usize {
         base_hash_value_T_270_7d3e5::<N>(v)
     }
 }
 
-impl<const N: usize> hash<__Cr_span_a3ba1<u16, N, *mut u16>> {
+impl<const N: usize> hash<__Cr_span_a3ba1<u16, N>> {
     #[cfg(feature = "unittests")]
     #[inline(always)]
-    pub unsafe fn base_call_T_const_15b83(self, v: __Cr_span_a3ba1<u16, N, *mut u16>) -> usize {
+    pub unsafe fn base_call_T_const_15b83(self, v: __Cr_span_a3ba1<u16, N>) -> usize {
         base_hash_value_T_270_98b81::<N>(v)
     }
 }
@@ -764,9 +713,9 @@ impl hash<usize> {
     pub unsafe fn call_usize_ref(self, v: usize) -> usize { hash_value_usize(v) }
 }
 
-impl hash_CheckBoundsFlags {
+impl hash<Flags<u8>> {
     #[inline(always)]
-    pub unsafe fn base_call_T_const_0829b(self, v: Flags<u8, u8>) -> usize { crate::src::base::flags::hash_value(v) }
+    pub unsafe fn base_call_T_const_0829b(self, v: Flags<u8>) -> usize { crate::src::base::flags::hash_value(v) }
 }
 
 #[cfg(feature = "v8")]

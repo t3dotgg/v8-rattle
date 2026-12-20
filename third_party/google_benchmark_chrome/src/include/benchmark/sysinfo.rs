@@ -15,7 +15,7 @@
 // From third_party/google_benchmark_chrome/src/include/benchmark/sysinfo.h
 
 use crate::lib::__vector::vector::{vector_CacheInfo, vector_f64};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -30,7 +30,7 @@ pub struct CPUInfo {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CPUInfo_CacheInfo {
-    pub type_: string,
+    pub type_: basic_string<i8>,
     pub level_: i32,
     pub size: i32,
     pub num_sharing: i32,
@@ -43,11 +43,11 @@ impl rt::Destroy for CPUInfo_CacheInfo {
 
 impl CPUInfo_CacheInfo {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) { string::ctor(&raw mut (*this).type_); }
+    pub unsafe fn ctor(this: *mut Self) { <basic_string<i8>>::ctor(&raw mut (*this).type_); }
 
     #[inline]
     pub unsafe fn benchmark_ctor_CacheInfo_ref_13c62(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).type_, &raw const (*p1).type_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).type_, &raw const (*p1).type_);
         (*this).level_ = (*p1).level_;
         (*this).size = (*p1).size;
         (*this).num_sharing = (*p1).num_sharing;
@@ -55,14 +55,14 @@ impl CPUInfo_CacheInfo {
 
     #[inline]
     pub unsafe fn benchmark_ctor_CacheInfo_ref_deb8e(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).type_, &raw mut (*p1).type_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).type_, &raw mut (*p1).type_);
         (*this).level_ = (*p1).level_;
         (*this).size = (*p1).size;
         (*this).num_sharing = (*p1).num_sharing;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).type_); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).type_); }
 }
 
 pub type CPUInfo_Scaling = u32;
@@ -75,7 +75,7 @@ impl CPUInfo {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SystemInfo {
-    pub name: string,
+    pub name: basic_string<i8>,
     pub ASLRStatus: SystemInfo_ASLR,
 }
 

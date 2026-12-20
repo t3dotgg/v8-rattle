@@ -57,7 +57,7 @@ use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __Cr_op_sub_T_T_21
 use crate::lib::__memory::unique_ptr::unique_ptr_WasmCode;
 use crate::lib::__utility::pair::pair;
 use crate::lib::deque::{__Cr_op_eq_T_T_4611b, __Cr_op_sub_T_T_f510f, __deque_iterator_31f5, __deque_iterator_933d};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::api::api::{FastIterateArray_Entry, FastIterateArray_Lambda};
 use crate::src::ast::variables::Variable;
 use crate::src::base::hashmap_entry::TemplateHashMapEntry_d008;
@@ -95,11 +95,11 @@ use crate::src::objects::dictionary::{EnumIndexComparator, GlobalDictionary, Nam
 use crate::src::objects::elements::SortIndices_Lambda;
 use crate::src::objects::module::Module_GetModuleNamespace_Lambda;
 use crate::src::objects::slots::{
-    SlotBase_AtomicSlot_u32_4, SlotBase_UnalignedSlot_f32_f32_1, SlotBase_UnalignedSlot_f64_f64_1,
-    SlotBase_UnalignedSlot_i16_i16_1, SlotBase_UnalignedSlot_i32_i32_1, SlotBase_UnalignedSlot_i8_i8_1,
-    SlotBase_UnalignedSlot_isize_isize_1, SlotBase_UnalignedSlot_u16_u16_1, SlotBase_UnalignedSlot_u32_u32_1,
-    SlotBase_UnalignedSlot_u8_u8_1, SlotBase_UnalignedSlot_usize_usize_1, UnalignedSlot, UnalignedSlot_Reference,
-    internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a, internal_op_sub_T_T_030b3, internal_op_sub_T_T_db621,
+    SlotBase, SlotBase_UnalignedSlot_f32_f32_1, SlotBase_UnalignedSlot_f64_f64_1, SlotBase_UnalignedSlot_i16_i16_1,
+    SlotBase_UnalignedSlot_i32_i32_1, SlotBase_UnalignedSlot_i8_i8_1, SlotBase_UnalignedSlot_isize_isize_1,
+    SlotBase_UnalignedSlot_u16_u16_1, SlotBase_UnalignedSlot_u32_u32_1, SlotBase_UnalignedSlot_u8_u8_1,
+    SlotBase_UnalignedSlot_usize_usize_1, UnalignedSlot, UnalignedSlot_Reference, internal_kSlotDataSize_4d82c,
+    internal_kSlotDataSize_e5c4a, internal_op_sub_T_T_030b3, internal_op_sub_T_T_db621,
 };
 use crate::src::objects::slots_atomic::{AtomicSlot, AtomicSlot_Reference, op_sub};
 use crate::src::objects::string::String_;
@@ -433,8 +433,8 @@ pub unsafe fn __pop_heap_81af(
     if __len > 1 {
         let top = _IterOps__ClassicAlgPolicy::__iter_move_AtomicSlot_ref(__first).to_u32(); // create a hole at __first
         let mut hole = __floyd_sift_down_200e(__first, comp_ref, __len);
-        SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
         );
         if hole.base.op_eq(__last.base) {
             AtomicSlot_Reference::op_assign(&mut hole.op_deref(), top);
@@ -443,8 +443,8 @@ pub unsafe fn __pop_heap_81af(
                 &mut hole.op_deref(),
                 _IterOps__ClassicAlgPolicy::__iter_move_AtomicSlot_ref(__last),
             );
-            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut hole as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut hole as *mut SlotBase<AtomicSlot, u32>,
             );
             AtomicSlot_Reference::op_assign(&mut __last.op_deref(), top);
             __sift_up_8d46(__first, hole, comp_ref, op_sub(hole, __first));
@@ -1388,8 +1388,8 @@ pub unsafe fn __pop_heap_fcc5(
 
 #[inline]
 pub unsafe fn __pop_heap_4fbb(
-    __first: *mut string,
-    mut __last: *mut string,
+    __first: *mut basic_string<i8>,
+    mut __last: *mut basic_string<i8>,
     __comp: *mut __Cr___less_9257e,
     __len: isize,
 ) {
@@ -1397,23 +1397,23 @@ pub unsafe fn __pop_heap_4fbb(
     rt::check!(__len > 0, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"pop_heap.h:40: libc++ Hardening assertion __len > 0 failed: The heap given to pop_heap must be non-empty\n".as_ptr()));
     let comp_ref = __comp;
     if __len > 1 {
-        rt::local!(top, string);
-        string::__Cr_ctor_string_ref_c350e(
+        rt::local!(top, basic_string<i8>);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
             top,
-            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__first),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(__first),
         );
         let _top = rt::guard(top); // create a hole at __first
         let mut hole = __floyd_sift_down_f0c5(__first, comp_ref, __len);
         __last = __last.sub(1);
         if hole == __last {
-            string::__Cr_op_assign_string_ref_7549b(hole, top);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(hole, top);
         } else {
-            string::__Cr_op_assign_string_ref_7549b(
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
                 hole,
-                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__last),
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(__last),
             );
             hole = hole.add(1);
-            string::__Cr_op_assign_string_ref_7549b(__last, top);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(__last, top);
             __sift_up_12f4(__first, hole, comp_ref, rt::ptr_diff(hole, __first));
         }
     }
@@ -1895,8 +1895,8 @@ pub unsafe fn __pop_heap_a2b7(
     if __len > 1 {
         let top = _IterOps__ClassicAlgPolicy::__iter_move_AtomicSlot_ref(__first).to_u32(); // create a hole at __first
         let mut hole = __floyd_sift_down_2467(__first, comp_ref, __len);
-        SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
         );
         if hole.base.op_eq(__last.base) {
             AtomicSlot_Reference::op_assign(&mut hole.op_deref(), top);
@@ -1905,8 +1905,8 @@ pub unsafe fn __pop_heap_a2b7(
                 &mut hole.op_deref(),
                 _IterOps__ClassicAlgPolicy::__iter_move_AtomicSlot_ref(__last),
             );
-            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut hole as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut hole as *mut SlotBase<AtomicSlot, u32>,
             );
             AtomicSlot_Reference::op_assign(&mut __last.op_deref(), top);
             __sift_up_1841(__first, hole, comp_ref, op_sub(hole, __first));
@@ -1927,8 +1927,8 @@ pub unsafe fn __pop_heap_cbf4(
     if __len > 1 {
         let top = _IterOps__ClassicAlgPolicy::__iter_move_AtomicSlot_ref(__first).to_u32(); // create a hole at __first
         let mut hole = __floyd_sift_down_c0cc(__first, comp_ref, __len);
-        SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
         );
         if hole.base.op_eq(__last.base) {
             AtomicSlot_Reference::op_assign(&mut hole.op_deref(), top);
@@ -1937,8 +1937,8 @@ pub unsafe fn __pop_heap_cbf4(
                 &mut hole.op_deref(),
                 _IterOps__ClassicAlgPolicy::__iter_move_AtomicSlot_ref(__last),
             );
-            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut hole as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut hole as *mut SlotBase<AtomicSlot, u32>,
             );
             AtomicSlot_Reference::op_assign(&mut __last.op_deref(), top);
             __sift_up_b73d(__first, hole, comp_ref, op_sub(hole, __first));

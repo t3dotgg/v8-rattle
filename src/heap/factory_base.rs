@@ -90,9 +90,8 @@ use crate::src::objects::elements_kind::ElementsKind;
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackMetadata};
 use crate::src::objects::fixed_array::{
-    ArrayList, FixedArray, ProtectedFixedArray, ProtectedWeakFixedArray, TaggedArrayBase_FixedArray_Object,
-    TaggedArrayBase_WeakFixedArray_MaybeObject, TaggedArrayBase_bd90, TrustedFixedArray, TrustedWeakFixedArray,
-    WeakArrayList, WeakFixedArray,
+    ArrayList, FixedArray, ProtectedFixedArray, ProtectedWeakFixedArray, TaggedArrayBase, TaggedArrayBase_bd90,
+    TrustedFixedArray, TrustedWeakFixedArray, WeakArrayList, WeakFixedArray,
 };
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::fixed_primitive_array::{ByteArray, FixedDoubleArray, TrustedByteArray};
@@ -158,7 +157,7 @@ use crate::src::objects::template_objects::TemplateObjectDescription;
 use crate::src::objects::templates::{FunctionTemplateInfo, FunctionTemplateRareData};
 use crate::src::objects::trusted_object::ExposedTrustedObject;
 use crate::src::objects::union::{
-    JSAny, Union_Code_BytecodeArray_Undefined, Union_Smi_FixedArray_bcbc, Union_Smi_HeapNumber_391e,
+    JSAny, MaybeObject, Union_Code_BytecodeArray_Undefined, Union_Smi_FixedArray_bcbc, Union_Smi_HeapNumber_391e,
     Union_Smi_String__ScopeInfo, internal_Union_e13b5,
 };
 use crate::src::roots::roots::{ReadOnlyRoots, RootsTable};
@@ -9905,7 +9904,7 @@ impl FactoryBase<Factory> {
         options: *const NewCodeOptions,
     ) -> Handle<Code> {
         let wrapper = Self::internal_NewCodeWrapper_e7383(this);
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_94a88(this).code_map(),
         );
         let size = Map::instance_size(map.op_arrow());
@@ -10130,8 +10129,8 @@ impl FactoryBase<Factory> {
         );
         FixedArrayBase::set_length(array.op_arrow() as *mut FixedArrayBase, length);
         MemsetTagged_T::<CompressedObjectSlot>(
-            TaggedArrayBase_FixedArray_Object::internal_RawFieldOfFirstElement_const_04709(
-                array.op_arrow() as *const TaggedArrayBase_FixedArray_Object
+            <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
+                array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>
             )
             .base,
             Tagged_MaybeObject::new_HeapObject(filler.internal_op_deref_const_e170f()),
@@ -10158,7 +10157,7 @@ impl FactoryBase<Factory> {
         HeapObject::set_map_after_allocation::<Isolate>(
             result.op_arrow(),
             Self::internal_isolate_1fb15(this),
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                 Self::internal_read_only_roots_94a88(this).fixed_array_map(),
             ),
             SKIP_WRITE_BARRIER,
@@ -10169,8 +10168,8 @@ impl FactoryBase<Factory> {
         );
         FixedArrayBase::set_length(array.op_arrow() as *mut FixedArrayBase, length);
         MemsetTagged_T::<CompressedObjectSlot>(
-            TaggedArrayBase_FixedArray_Object::internal_RawFieldOfFirstElement_const_04709(
-                array.op_arrow() as *const TaggedArrayBase_FixedArray_Object
+            <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
+                array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>
             )
             .base,
             Tagged_MaybeObject::internal_new_Tagged_Smi_674_269b3(Smi::zero()),
@@ -10194,14 +10193,14 @@ impl FactoryBase<Factory> {
     /// with undefined values. Length must be > 0.
     pub unsafe fn internal_NewWeakFixedArrayWithMap_Tagged_Map_u32_AllocationType_4fa69(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         length: u32,
         allocation: AllocationType,
     ) -> Handle<WeakFixedArray> {
         // Zero-length case must be handled outside.
         let result = Self::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_eb277(
             this,
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_SizeFor_i32_c74b6(length as i32),
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_SizeFor_i32_c74b6(length as i32),
             allocation,
             AllocationHint::new(),
             kTaggedAligned,
@@ -10219,8 +10218,8 @@ impl FactoryBase<Factory> {
         FixedArrayBase::set_length(array.op_arrow() as *mut FixedArrayBase, length);
         MemsetTagged_T::<CompressedObjectSlot>(
             CompressedObjectSlot::new_T::<CompressedMaybeObjectSlot>(
-                TaggedArrayBase_WeakFixedArray_MaybeObject::internal_RawFieldOfFirstElement_const_b54b9(
-                    array.op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_RawFieldOfFirstElement_const_b54b9(
+                    array.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 )
                 .base,
             )
@@ -10346,7 +10345,7 @@ impl FactoryBase<Factory> {
             this,
             size,
             allocation_type::kTrusted,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                 Self::internal_read_only_roots_94a88(this).bytecode_array_map(),
             ),
             kTaggedAligned,
@@ -10436,7 +10435,7 @@ impl FactoryBase<Factory> {
                 this,
                 TaggedArrayBase_bd90::internal_SizeFor_i32_e668d(length as i32),
                 allocation,
-                internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+                <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                     Self::internal_read_only_roots_94a88(this).sloppy_arguments_elements_map(),
                 ),
                 kTaggedAligned,
@@ -10524,7 +10523,7 @@ impl FactoryBase<Factory> {
         this: *mut Self,
         sfi: DirectHandle<SharedFunctionInfo>,
     ) -> DirectHandle<SharedFunctionInfoWrapper> {
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_94a88(this).shared_function_info_wrapper_map(),
         );
         let wrapper = TrustedCast_Tagged_HeapObject::<SharedFunctionInfoWrapper>(
@@ -10569,7 +10568,7 @@ impl FactoryBase<Factory> {
         end_position: i32,
     ) -> DirectHandle<UncompiledDataWithoutPreparseData> {
         let size = size_of::<UncompiledDataWithoutPreparseData>() as i32;
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_94a88(this).uncompiled_data_without_preparse_data_map(),
         );
         let result = TrustedCast_Tagged_HeapObject::<UncompiledDataWithoutPreparseData>(
@@ -10608,7 +10607,7 @@ impl FactoryBase<Factory> {
         preparse_data: DirectHandle<PreparseData>,
     ) -> DirectHandle<UncompiledDataWithPreparseData> {
         let size = size_of::<UncompiledDataWithPreparseData>() as i32;
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_94a88(this).uncompiled_data_with_preparse_data_map(),
         );
         let result = TrustedCast_Tagged_HeapObject::<UncompiledDataWithPreparseData>(
@@ -10651,7 +10650,7 @@ impl FactoryBase<Factory> {
         end_position: i32,
     ) -> DirectHandle<UncompiledDataWithoutPreparseDataWithJob> {
         let size = size_of::<UncompiledDataWithoutPreparseDataWithJob>() as i32;
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_94a88(this).uncompiled_data_without_preparse_data_with_job_map(),
         );
         let result = TrustedCast_Tagged_HeapObject::<UncompiledDataWithoutPreparseDataWithJob>(
@@ -10691,7 +10690,7 @@ impl FactoryBase<Factory> {
         preparse_data: DirectHandle<PreparseData>,
     ) -> DirectHandle<UncompiledDataWithPreparseDataAndJob> {
         let size = size_of::<UncompiledDataWithPreparseDataAndJob>() as i32;
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_94a88(this).uncompiled_data_with_preparse_data_and_job_map(),
         );
         let result = TrustedCast_Tagged_HeapObject::<UncompiledDataWithPreparseDataAndJob>(
@@ -11066,7 +11065,7 @@ impl FactoryBase<Factory> {
     pub unsafe fn internal_NewRawStringWithMap_SeqOneByteString_u32_Tagged_Map_AllocationType_AllocationHint_74_b27f0(
         this: *mut Self,
         length: u32,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> MaybeHandle<SeqOneByteString> {
@@ -11105,7 +11104,7 @@ impl FactoryBase<Factory> {
     pub unsafe fn internal_NewRawStringWithMap_SeqTwoByteString_u32_Tagged_Map_AllocationType_AllocationHint_74_ce4a9(
         this: *mut Self,
         length: u32,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> MaybeHandle<SeqTwoByteString> {
@@ -11152,7 +11151,7 @@ impl FactoryBase<Factory> {
     ) -> MaybeHandle<SeqOneByteString> {
         // TODO(manoskouk): This sometimes uses a shared allocation type. We might
         // have to find its usages and add publish guards.
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_94a88(this).seq_one_byte_string_map(),
         );
         Self::internal_NewRawStringWithMap_SeqOneByteString_u32_Tagged_Map_AllocationType_AllocationHint_74_b27f0(
@@ -11174,7 +11173,7 @@ impl FactoryBase<Factory> {
     ) -> MaybeHandle<SeqTwoByteString> {
         // TODO(manoskouk): This sometimes uses a shared allocation type. We might
         // have to find its usages and add publish guards.
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_94a88(this).seq_two_byte_string_map(),
         );
         Self::internal_NewRawStringWithMap_SeqTwoByteString_u32_Tagged_Map_AllocationType_AllocationHint_74_ce4a9(
@@ -11195,7 +11194,7 @@ impl FactoryBase<Factory> {
         Self::internal_NewRawStringWithMap_SeqOneByteString_u32_Tagged_Map_AllocationType_AllocationHint_74_b27f0(
             this,
             length,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                 Self::internal_read_only_roots_94a88(this).shared_seq_one_byte_string_map(),
             ),
             allocation_type::kSharedOld,
@@ -11210,7 +11209,7 @@ impl FactoryBase<Factory> {
         Self::internal_NewRawStringWithMap_SeqTwoByteString_u32_Tagged_Map_AllocationType_AllocationHint_74_ce4a9(
             this,
             length,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                 Self::internal_read_only_roots_94a88(this).shared_seq_two_byte_string_map(),
             ),
             allocation_type::kSharedOld,
@@ -11232,29 +11231,25 @@ impl FactoryBase<Factory> {
         // nothing will go wrong.
         if IsThinString_Tagged_HeapObject_AcquireLoadTag(left.internal_op_deref_const_6bcd5().base, kAcquireLoad) {
             left = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
-                    ThinString::actual(
-                        internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
-                            left.internal_op_deref_const_6bcd5(),
-                            SourceLocation::CurrentIfDebug(),
-                        )
-                        .op_arrow(),
-                    ),
-                ),
+                <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(ThinString::actual(
+                    internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
+                        left.internal_op_deref_const_6bcd5(),
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow(),
+                )),
                 Self::internal_isolate_1fb15(this),
             );
         }
         if IsThinString_Tagged_HeapObject_AcquireLoadTag(right.internal_op_deref_const_6bcd5().base, kAcquireLoad) {
             right = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
-                    ThinString::actual(
-                        internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
-                            right.internal_op_deref_const_6bcd5(),
-                            SourceLocation::CurrentIfDebug(),
-                        )
-                        .op_arrow(),
-                    ),
-                ),
+                <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(ThinString::actual(
+                    internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
+                        right.internal_op_deref_const_6bcd5(),
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow(),
+                )),
                 Self::internal_isolate_1fb15(this),
             );
         }
@@ -11399,29 +11394,25 @@ impl FactoryBase<Factory> {
         // nothing will go wrong.
         if IsThinString_Tagged_HeapObject_AcquireLoadTag(left.internal_op_deref_const_a21ff().base, kAcquireLoad) {
             left = Handle::<String_>::internal_new_T_Isolate_ptr_8d6f3(
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
-                    ThinString::actual(
-                        internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
-                            left.internal_op_deref_const_a21ff(),
-                            SourceLocation::CurrentIfDebug(),
-                        )
-                        .op_arrow(),
-                    ),
-                ),
+                <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(ThinString::actual(
+                    internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
+                        left.internal_op_deref_const_a21ff(),
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow(),
+                )),
                 Self::internal_isolate_1fb15(this),
             );
         }
         if IsThinString_Tagged_HeapObject_AcquireLoadTag(right.internal_op_deref_const_a21ff().base, kAcquireLoad) {
             right = Handle::<String_>::internal_new_T_Isolate_ptr_8d6f3(
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
-                    ThinString::actual(
-                        internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
-                            right.internal_op_deref_const_a21ff(),
-                            SourceLocation::CurrentIfDebug(),
-                        )
-                        .op_arrow(),
-                    ),
-                ),
+                <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(ThinString::actual(
+                    internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
+                        right.internal_op_deref_const_a21ff(),
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow(),
+                )),
                 Self::internal_isolate_1fb15(this),
             );
         }
@@ -11569,7 +11560,7 @@ impl FactoryBase<Factory> {
             if one_byte {
                 Self::internal_NewWithImmortalMap_Tagged_Map_AllocationType_5b7ee(
                     this,
-                    internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+                    <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                         Self::internal_read_only_roots_94a88(this).cons_one_byte_string_map(),
                     ),
                     allocation,
@@ -11577,7 +11568,7 @@ impl FactoryBase<Factory> {
             } else {
                 Self::internal_NewWithImmortalMap_Tagged_Map_AllocationType_5b7ee(
                     this,
-                    internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+                    <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                         Self::internal_read_only_roots_94a88(this).cons_two_byte_string_map(),
                     ),
                     allocation,
@@ -11775,10 +11766,10 @@ impl FactoryBase<Factory> {
         if (index as u32) < kPreallocatedNumberStringTableSize {
             return internal_handle_T_Isolate_ptr_72_3c72b::<String_>(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         Self::internal_preallocated_number_string_table_fa576(this)
                             .internal_op_arrow_const_e867b()
-                            .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                            .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         index as u32,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -11845,7 +11836,7 @@ impl FactoryBase<Factory> {
             this,
             BigInt::SizeFor(length) as i32,
             allocation,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                 Self::internal_read_only_roots_94a88(this).bigint_map(),
             ),
             kTaggedAligned,
@@ -11869,7 +11860,7 @@ impl FactoryBase<Factory> {
             this,
             size,
             type_,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                 Self::internal_read_only_roots_94a88(this).scope_info_map(),
             ),
             kTaggedAligned,
@@ -11931,7 +11922,7 @@ impl FactoryBase<Factory> {
             this,
             size,
             allocation,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                 Self::internal_read_only_roots_94a88(this).descriptor_array_map(),
             ),
             kTaggedAligned,
@@ -11943,7 +11934,7 @@ impl FactoryBase<Factory> {
         );
         DescriptorArray::Initialize(
             array.op_arrow(),
-            internal_Tagged_c3d49::<EnumCache, Tagged_HeapObject>::internal_new_T_768_ad19d::<EnumCache>(
+            <internal_Tagged_c3d49<EnumCache>>::internal_new_T_768_ad19d::<EnumCache>(
                 Self::internal_read_only_roots_94a88(this).empty_enum_cache(),
             ),
             Self::internal_read_only_roots_94a88(this).undefined_value().base.base,
@@ -11976,7 +11967,7 @@ impl FactoryBase<Factory> {
         let _cmp = CmpGEImpl_u32_i32(String_::kMaxLength, length);
         rt::check!(_cmp, V8_Fatal, c"String::kMaxLength >= length");
         // The canonical empty_string is the only zero-length string we allow.
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_94a88(this).internalized_one_byte_string_map(),
         );
         let size = SeqOneByteString::SizeFor(length);
@@ -12016,7 +12007,7 @@ impl FactoryBase<Factory> {
     ) -> Handle<SeqTwoByteString> {
         let _cmp = CmpGEImpl_u32_i32(String_::kMaxLength, length);
         rt::check!(_cmp, V8_Fatal, c"String::kMaxLength >= length");
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_94a88(this).internalized_two_byte_string_map(),
         );
         let size = SeqTwoByteString::SizeFor(length);
@@ -12085,7 +12076,7 @@ impl FactoryBase<Factory> {
         }
         Self::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_eb277(
             this,
-            TaggedArrayBase_FixedArray_Object::internal_SizeFor_i32_c090c(length as i32),
+            <TaggedArrayBase<FixedArray, Object>>::internal_SizeFor_i32_c090c(length as i32),
             allocation,
             AllocationHint::new(),
             kTaggedAligned,
@@ -12111,7 +12102,7 @@ impl FactoryBase<Factory> {
 
     pub unsafe fn internal_NewWithImmortalMap_Tagged_Map_AllocationType_5b7ee(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         allocation: AllocationType,
     ) -> Tagged_HeapObject {
         Self::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_5f7d6(
@@ -12128,7 +12119,7 @@ impl FactoryBase<Factory> {
         this: *mut Self,
         size: i32,
         allocation: AllocationType,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         alignment: AllocationAlignment,
         hint: AllocationHint,
     ) -> Tagged_HeapObject {
@@ -12194,7 +12185,7 @@ impl FactoryBase<Factory> {
                 kTaggedAligned,
             ),
         );
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_94a88(this).swiss_name_dictionary_map(),
         );
         let size = SwissNameDictionary::SizeFor(capacity) as i32;
@@ -12238,7 +12229,7 @@ impl FactoryBase<Factory> {
 
     pub unsafe fn internal_GetInPlaceInternalizedStringMap_Tagged_Map_264a9(
         this: *mut Self,
-        from_string_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        from_string_map: internal_Tagged_c3d49<Map>,
     ) -> MaybeDirectHandle<Map> {
         let instance_type = Map::instance_type(from_string_map.op_arrow());
         let mut map = MaybeDirectHandle::<Map>::new();
@@ -12271,7 +12262,7 @@ impl FactoryBase<Factory> {
     pub unsafe fn internal_RefineAllocationTypeForInPlaceInternalizableString_AllocationType_Tagged_Map_e822e(
         this: *mut Self,
         mut allocation: AllocationType,
-        string_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        string_map: internal_Tagged_c3d49<Map>,
     ) -> AllocationType {
         if FlagValues::single_generation.to_bool() && allocation == allocation_type::kYoung {
             allocation = allocation_type::kOld;
@@ -21253,7 +21244,7 @@ impl FactoryBase<LocalFactory> {
         options: *const NewCodeOptions,
     ) -> Handle<Code> {
         let wrapper = Self::internal_NewCodeWrapper_64ea5(this);
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_d5eca(this).code_map(),
         );
         let size = Map::instance_size(map.op_arrow());
@@ -21472,8 +21463,8 @@ impl FactoryBase<LocalFactory> {
         );
         FixedArrayBase::set_length(array.op_arrow() as *mut FixedArrayBase, length);
         MemsetTagged_T::<CompressedObjectSlot>(
-            TaggedArrayBase_FixedArray_Object::internal_RawFieldOfFirstElement_const_04709(
-                array.op_arrow() as *const TaggedArrayBase_FixedArray_Object
+            <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
+                array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>
             )
             .base,
             Tagged_MaybeObject::new_HeapObject(filler.internal_op_deref_const_e170f()),
@@ -21499,7 +21490,7 @@ impl FactoryBase<LocalFactory> {
         HeapObject::set_map_after_allocation::<LocalIsolate>(
             result.op_arrow(),
             Self::internal_isolate_b3545(this),
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                 Self::internal_read_only_roots_d5eca(this).fixed_array_map(),
             ),
             SKIP_WRITE_BARRIER,
@@ -21510,8 +21501,8 @@ impl FactoryBase<LocalFactory> {
         );
         FixedArrayBase::set_length(array.op_arrow() as *mut FixedArrayBase, length);
         MemsetTagged_T::<CompressedObjectSlot>(
-            TaggedArrayBase_FixedArray_Object::internal_RawFieldOfFirstElement_const_04709(
-                array.op_arrow() as *const TaggedArrayBase_FixedArray_Object
+            <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
+                array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>
             )
             .base,
             Tagged_MaybeObject::internal_new_Tagged_Smi_674_269b3(Smi::zero()),
@@ -21530,14 +21521,14 @@ impl FactoryBase<LocalFactory> {
 
     pub unsafe fn internal_NewWeakFixedArrayWithMap_Tagged_Map_u32_AllocationType_7c461(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         length: u32,
         allocation: AllocationType,
     ) -> Handle<WeakFixedArray> {
         // Zero-length case must be handled outside.
         let result = Self::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_5e139(
             this,
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_SizeFor_i32_c74b6(length as i32),
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_SizeFor_i32_c74b6(length as i32),
             allocation,
             AllocationHint::new(),
             kTaggedAligned,
@@ -21555,8 +21546,8 @@ impl FactoryBase<LocalFactory> {
         FixedArrayBase::set_length(array.op_arrow() as *mut FixedArrayBase, length);
         MemsetTagged_T::<CompressedObjectSlot>(
             CompressedObjectSlot::new_T::<CompressedMaybeObjectSlot>(
-                TaggedArrayBase_WeakFixedArray_MaybeObject::internal_RawFieldOfFirstElement_const_b54b9(
-                    array.op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_RawFieldOfFirstElement_const_b54b9(
+                    array.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 )
                 .base,
             )
@@ -21669,7 +21660,7 @@ impl FactoryBase<LocalFactory> {
             this,
             size,
             allocation_type::kTrusted,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                 Self::internal_read_only_roots_d5eca(this).bytecode_array_map(),
             ),
             kTaggedAligned,
@@ -21759,7 +21750,7 @@ impl FactoryBase<LocalFactory> {
                 this,
                 TaggedArrayBase_bd90::internal_SizeFor_i32_e668d(length as i32),
                 allocation,
-                internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+                <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                     Self::internal_read_only_roots_d5eca(this).sloppy_arguments_elements_map(),
                 ),
                 kTaggedAligned,
@@ -21846,7 +21837,7 @@ impl FactoryBase<LocalFactory> {
         this: *mut Self,
         sfi: DirectHandle<SharedFunctionInfo>,
     ) -> DirectHandle<SharedFunctionInfoWrapper> {
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_d5eca(this).shared_function_info_wrapper_map(),
         );
         let wrapper = TrustedCast_Tagged_HeapObject::<SharedFunctionInfoWrapper>(
@@ -21888,7 +21879,7 @@ impl FactoryBase<LocalFactory> {
         end_position: i32,
     ) -> DirectHandle<UncompiledDataWithoutPreparseData> {
         let size = size_of::<UncompiledDataWithoutPreparseData>() as i32;
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_d5eca(this).uncompiled_data_without_preparse_data_map(),
         );
         let result = TrustedCast_Tagged_HeapObject::<UncompiledDataWithoutPreparseData>(
@@ -21927,7 +21918,7 @@ impl FactoryBase<LocalFactory> {
         preparse_data: DirectHandle<PreparseData>,
     ) -> DirectHandle<UncompiledDataWithPreparseData> {
         let size = size_of::<UncompiledDataWithPreparseData>() as i32;
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_d5eca(this).uncompiled_data_with_preparse_data_map(),
         );
         let result = TrustedCast_Tagged_HeapObject::<UncompiledDataWithPreparseData>(
@@ -21970,7 +21961,7 @@ impl FactoryBase<LocalFactory> {
         end_position: i32,
     ) -> DirectHandle<UncompiledDataWithoutPreparseDataWithJob> {
         let size = size_of::<UncompiledDataWithoutPreparseDataWithJob>() as i32;
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_d5eca(this).uncompiled_data_without_preparse_data_with_job_map(),
         );
         let result = TrustedCast_Tagged_HeapObject::<UncompiledDataWithoutPreparseDataWithJob>(
@@ -22010,7 +22001,7 @@ impl FactoryBase<LocalFactory> {
         preparse_data: DirectHandle<PreparseData>,
     ) -> DirectHandle<UncompiledDataWithPreparseDataAndJob> {
         let size = size_of::<UncompiledDataWithPreparseDataAndJob>() as i32;
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_d5eca(this).uncompiled_data_with_preparse_data_and_job_map(),
         );
         let result = TrustedCast_Tagged_HeapObject::<UncompiledDataWithPreparseDataAndJob>(
@@ -22352,7 +22343,7 @@ impl FactoryBase<LocalFactory> {
     pub unsafe fn internal_NewRawStringWithMap_SeqOneByteString_u32_Tagged_Map_AllocationType_AllocationHint_74_7b23f(
         this: *mut Self,
         length: u32,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> MaybeHandle<SeqOneByteString> {
@@ -22389,7 +22380,7 @@ impl FactoryBase<LocalFactory> {
     pub unsafe fn internal_NewRawStringWithMap_SeqTwoByteString_u32_Tagged_Map_AllocationType_AllocationHint_74_0cf07(
         this: *mut Self,
         length: u32,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         allocation: AllocationType,
         hint: AllocationHint,
     ) -> MaybeHandle<SeqTwoByteString> {
@@ -22431,7 +22422,7 @@ impl FactoryBase<LocalFactory> {
     ) -> MaybeHandle<SeqOneByteString> {
         // TODO(manoskouk): This sometimes uses a shared allocation type. We might
         // have to find its usages and add publish guards.
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_d5eca(this).seq_one_byte_string_map(),
         );
         Self::internal_NewRawStringWithMap_SeqOneByteString_u32_Tagged_Map_AllocationType_AllocationHint_74_7b23f(
@@ -22453,7 +22444,7 @@ impl FactoryBase<LocalFactory> {
     ) -> MaybeHandle<SeqTwoByteString> {
         // TODO(manoskouk): This sometimes uses a shared allocation type. We might
         // have to find its usages and add publish guards.
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_d5eca(this).seq_two_byte_string_map(),
         );
         Self::internal_NewRawStringWithMap_SeqTwoByteString_u32_Tagged_Map_AllocationType_AllocationHint_74_0cf07(
@@ -22474,7 +22465,7 @@ impl FactoryBase<LocalFactory> {
         Self::internal_NewRawStringWithMap_SeqOneByteString_u32_Tagged_Map_AllocationType_AllocationHint_74_7b23f(
             this,
             length,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                 Self::internal_read_only_roots_d5eca(this).shared_seq_one_byte_string_map(),
             ),
             allocation_type::kSharedOld,
@@ -22489,7 +22480,7 @@ impl FactoryBase<LocalFactory> {
         Self::internal_NewRawStringWithMap_SeqTwoByteString_u32_Tagged_Map_AllocationType_AllocationHint_74_0cf07(
             this,
             length,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                 Self::internal_read_only_roots_d5eca(this).shared_seq_two_byte_string_map(),
             ),
             allocation_type::kSharedOld,
@@ -22510,29 +22501,25 @@ impl FactoryBase<LocalFactory> {
         // nothing will go wrong.
         if IsThinString_Tagged_HeapObject_AcquireLoadTag(left.internal_op_deref_const_6bcd5().base, kAcquireLoad) {
             left = DirectHandle::<String_>::new_T_LocalIsolate_ptr(
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
-                    ThinString::actual(
-                        internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
-                            left.internal_op_deref_const_6bcd5(),
-                            SourceLocation::CurrentIfDebug(),
-                        )
-                        .op_arrow(),
-                    ),
-                ),
+                <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(ThinString::actual(
+                    internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
+                        left.internal_op_deref_const_6bcd5(),
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow(),
+                )),
                 Self::internal_isolate_b3545(this),
             );
         }
         if IsThinString_Tagged_HeapObject_AcquireLoadTag(right.internal_op_deref_const_6bcd5().base, kAcquireLoad) {
             right = DirectHandle::<String_>::new_T_LocalIsolate_ptr(
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
-                    ThinString::actual(
-                        internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
-                            right.internal_op_deref_const_6bcd5(),
-                            SourceLocation::CurrentIfDebug(),
-                        )
-                        .op_arrow(),
-                    ),
-                ),
+                <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(ThinString::actual(
+                    internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
+                        right.internal_op_deref_const_6bcd5(),
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow(),
+                )),
                 Self::internal_isolate_b3545(this),
             );
         }
@@ -22680,29 +22667,25 @@ impl FactoryBase<LocalFactory> {
         // nothing will go wrong.
         if IsThinString_Tagged_HeapObject_AcquireLoadTag(left.internal_op_deref_const_a21ff().base, kAcquireLoad) {
             left = Handle::<String_>::new_T_LocalIsolate_ptr(
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
-                    ThinString::actual(
-                        internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
-                            left.internal_op_deref_const_a21ff(),
-                            SourceLocation::CurrentIfDebug(),
-                        )
-                        .op_arrow(),
-                    ),
-                ),
+                <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(ThinString::actual(
+                    internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
+                        left.internal_op_deref_const_a21ff(),
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow(),
+                )),
                 Self::internal_isolate_b3545(this),
             );
         }
         if IsThinString_Tagged_HeapObject_AcquireLoadTag(right.internal_op_deref_const_a21ff().base, kAcquireLoad) {
             right = Handle::<String_>::new_T_LocalIsolate_ptr(
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
-                    ThinString::actual(
-                        internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
-                            right.internal_op_deref_const_a21ff(),
-                            SourceLocation::CurrentIfDebug(),
-                        )
-                        .op_arrow(),
-                    ),
-                ),
+                <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(ThinString::actual(
+                    internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
+                        right.internal_op_deref_const_a21ff(),
+                        SourceLocation::CurrentIfDebug(),
+                    )
+                    .op_arrow(),
+                )),
                 Self::internal_isolate_b3545(this),
             );
         }
@@ -22853,7 +22836,7 @@ impl FactoryBase<LocalFactory> {
             if one_byte {
                 Self::internal_NewWithImmortalMap_Tagged_Map_AllocationType_f3c2a(
                     this,
-                    internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+                    <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                         Self::internal_read_only_roots_d5eca(this).cons_one_byte_string_map(),
                     ),
                     allocation,
@@ -22861,7 +22844,7 @@ impl FactoryBase<LocalFactory> {
             } else {
                 Self::internal_NewWithImmortalMap_Tagged_Map_AllocationType_f3c2a(
                     this,
-                    internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+                    <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                         Self::internal_read_only_roots_d5eca(this).cons_two_byte_string_map(),
                     ),
                     allocation,
@@ -23033,10 +23016,10 @@ impl FactoryBase<LocalFactory> {
         if (index as u32) < kPreallocatedNumberStringTableSize {
             return handle_T_LocalIsolate_ptr_77::<String_>(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         Self::internal_preallocated_number_string_table_b861f(this)
                             .internal_op_arrow_const_e867b()
-                            .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                            .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         index as u32,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -23080,7 +23063,7 @@ impl FactoryBase<LocalFactory> {
             this,
             BigInt::SizeFor(length) as i32,
             allocation,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                 Self::internal_read_only_roots_d5eca(this).bigint_map(),
             ),
             kTaggedAligned,
@@ -23103,7 +23086,7 @@ impl FactoryBase<LocalFactory> {
             this,
             size,
             type_,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                 Self::internal_read_only_roots_d5eca(this).scope_info_map(),
             ),
             kTaggedAligned,
@@ -23165,7 +23148,7 @@ impl FactoryBase<LocalFactory> {
             this,
             size,
             allocation,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                 Self::internal_read_only_roots_d5eca(this).descriptor_array_map(),
             ),
             kTaggedAligned,
@@ -23177,7 +23160,7 @@ impl FactoryBase<LocalFactory> {
         );
         DescriptorArray::Initialize(
             array.op_arrow(),
-            internal_Tagged_c3d49::<EnumCache, Tagged_HeapObject>::internal_new_T_768_ad19d::<EnumCache>(
+            <internal_Tagged_c3d49<EnumCache>>::internal_new_T_768_ad19d::<EnumCache>(
                 Self::internal_read_only_roots_d5eca(this).empty_enum_cache(),
             ),
             Self::internal_read_only_roots_d5eca(this).undefined_value().base.base,
@@ -23210,7 +23193,7 @@ impl FactoryBase<LocalFactory> {
         let _cmp = CmpGEImpl_u32_i32(String_::kMaxLength, length);
         rt::check!(_cmp, V8_Fatal, c"String::kMaxLength >= length");
         // The canonical empty_string is the only zero-length string we allow.
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_d5eca(this).internalized_one_byte_string_map(),
         );
         let size = SeqOneByteString::SizeFor(length);
@@ -23250,7 +23233,7 @@ impl FactoryBase<LocalFactory> {
     ) -> Handle<SeqTwoByteString> {
         let _cmp = CmpGEImpl_u32_i32(String_::kMaxLength, length);
         rt::check!(_cmp, V8_Fatal, c"String::kMaxLength >= length");
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_d5eca(this).internalized_two_byte_string_map(),
         );
         let size = SeqTwoByteString::SizeFor(length);
@@ -23318,7 +23301,7 @@ impl FactoryBase<LocalFactory> {
         }
         Self::internal_AllocateRawArray_i32_AllocationType_AllocationHint_AllocationAli_5e139(
             this,
-            TaggedArrayBase_FixedArray_Object::internal_SizeFor_i32_c090c(length as i32),
+            <TaggedArrayBase<FixedArray, Object>>::internal_SizeFor_i32_c090c(length as i32),
             allocation,
             AllocationHint::new(),
             kTaggedAligned,
@@ -23344,7 +23327,7 @@ impl FactoryBase<LocalFactory> {
 
     pub unsafe fn internal_NewWithImmortalMap_Tagged_Map_AllocationType_f3c2a(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         allocation: AllocationType,
     ) -> Tagged_HeapObject {
         Self::internal_AllocateRawWithImmortalMap_i32_AllocationType_Tagged_Map_AllocationAlignme_f4994(
@@ -23361,7 +23344,7 @@ impl FactoryBase<LocalFactory> {
         this: *mut Self,
         size: i32,
         allocation: AllocationType,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
         alignment: AllocationAlignment,
         hint: AllocationHint,
     ) -> Tagged_HeapObject {
@@ -23427,7 +23410,7 @@ impl FactoryBase<LocalFactory> {
                 kTaggedAligned,
             ),
         );
-        let map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             Self::internal_read_only_roots_d5eca(this).swiss_name_dictionary_map(),
         );
         let size = SwissNameDictionary::SizeFor(capacity) as i32;
@@ -23471,7 +23454,7 @@ impl FactoryBase<LocalFactory> {
 
     pub unsafe fn internal_GetInPlaceInternalizedStringMap_Tagged_Map_0ef1d(
         this: *mut Self,
-        from_string_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        from_string_map: internal_Tagged_c3d49<Map>,
     ) -> MaybeDirectHandle<Map> {
         let instance_type = Map::instance_type(from_string_map.op_arrow());
         let mut map = MaybeDirectHandle::<Map>::new();
@@ -23504,7 +23487,7 @@ impl FactoryBase<LocalFactory> {
     pub unsafe fn internal_RefineAllocationTypeForInPlaceInternalizableString_AllocationType_Tagged_Map_26173(
         this: *mut Self,
         mut allocation: AllocationType,
-        string_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        string_map: internal_Tagged_c3d49<Map>,
     ) -> AllocationType {
         if FlagValues::single_generation.to_bool() && allocation == allocation_type::kYoung {
             allocation = allocation_type::kOld;
@@ -23611,9 +23594,7 @@ impl FactoryBase<LocalFactory> {
 
 pub unsafe fn detail_UnwrapAllocationArg_T_62_4d42f<T: Copy>(arg: *mut T) -> *mut T { arg }
 
-pub unsafe fn detail_UnwrapAllocationArg_T_62_eead9<T: Copy>(
-    arg: DirectHandle<T>,
-) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+pub unsafe fn detail_UnwrapAllocationArg_T_62_eead9<T: Copy>(arg: DirectHandle<T>) -> internal_Tagged_c3d49<T> {
     arg.internal_op_deref_const_6bcd5()
 }
 
@@ -23621,9 +23602,7 @@ pub unsafe fn UnwrapAllocationArg_DirectHandle_Object_ref(arg: DirectHandle<Obje
     arg.internal_op_deref_const_1a7e3()
 }
 
-pub unsafe fn detail_UnwrapAllocationArg_T_62_1eef5<T: Copy>(
-    arg: DirectHandle<T>,
-) -> internal_Tagged_351e1<T, Tagged_HeapObject> {
+pub unsafe fn detail_UnwrapAllocationArg_T_62_1eef5<T: Copy>(arg: DirectHandle<T>) -> internal_Tagged_351e1<T> {
     arg.internal_op_deref_const_5a375()
 }
 
@@ -23633,9 +23612,7 @@ pub unsafe fn detail_UnwrapAllocationArg_T_62_d2069<T: Copy>(
     arg.internal_op_deref_const_8c205()
 }
 
-pub unsafe fn detail_UnwrapAllocationArg_T_62_a8e73<T: Copy>(
-    arg: Handle<T>,
-) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+pub unsafe fn detail_UnwrapAllocationArg_T_62_a8e73<T: Copy>(arg: Handle<T>) -> internal_Tagged_c3d49<T> {
     arg.internal_op_deref_const_a21ff()
 }
 

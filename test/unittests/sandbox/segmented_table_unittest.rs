@@ -16,7 +16,7 @@ use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_SegmentBase;
 use crate::lib::set::set_u32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::sandbox::segmented_table::{
     SegmentedTableBase, SegmentedTableBase_SegmentBase, SegmentedTableBase_UnsealReadOnlySegmentScope,
@@ -353,7 +353,7 @@ impl SegmentedTableBaseTest_SegmentBaseProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_28, Message);
-                    rt::temp!(t_31, string);
+                    rt::temp!(t_31, basic_string<i8>);
                     rt::temp!(t_30, AssertHelper);
                     Message::ctor(t_28.p());
                     let a_29 = t_28.live() as *const Message;
@@ -366,7 +366,7 @@ impl SegmentedTableBaseTest_SegmentBaseProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         73,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_31.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -390,7 +390,7 @@ impl SegmentedTableBaseTest_SegmentBaseProperties_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_32, Message);
-                    rt::temp!(t_35, string);
+                    rt::temp!(t_35, basic_string<i8>);
                     rt::temp!(t_34, AssertHelper);
                     Message::ctor(t_32.p());
                     let a_33 = t_32.live() as *const Message;
@@ -403,7 +403,7 @@ impl SegmentedTableBaseTest_SegmentBaseProperties_Test {
                             _of: std::marker::PhantomData,
                         },
                         74,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_35.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -425,11 +425,11 @@ pub static SegmentedTableBaseTest_SegmentBaseProperties_Test_test_info_: rt::Lat
 
 pub unsafe fn start_SegmentedTableBaseTest_SegmentBaseProperties_Test_test_info_() {
     *SegmentedTableBaseTest_SegmentBaseProperties_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_295f_8295f);
-        string::ctor_0(t_1.p(), c"SegmentedTableBaseTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SegmentedTableBaseTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SegmentBaseProperties".as_ptr(),
@@ -439,7 +439,7 @@ pub unsafe fn start_SegmentedTableBaseTest_SegmentBaseProperties_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/segmented-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -533,7 +533,7 @@ impl SegmentedTableBaseTest_InitializationAndTearDown_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -546,7 +546,7 @@ impl SegmentedTableBaseTest_InitializationAndTearDown_Test {
                             _of: std::marker::PhantomData,
                         },
                         79,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -601,7 +601,7 @@ impl SegmentedTableBaseTest_InitializationAndTearDown_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -614,7 +614,7 @@ impl SegmentedTableBaseTest_InitializationAndTearDown_Test {
                             _of: std::marker::PhantomData,
                         },
                         84,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -668,7 +668,7 @@ impl SegmentedTableBaseTest_InitializationAndTearDown_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -681,7 +681,7 @@ impl SegmentedTableBaseTest_InitializationAndTearDown_Test {
                             _of: std::marker::PhantomData,
                         },
                         92,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -709,7 +709,7 @@ impl SegmentedTableBaseTest_InitializationAndTearDown_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
+                    rt::temp!(t_22, basic_string<i8>);
                     rt::temp!(t_21, AssertHelper);
                     Message::ctor(t_19.p());
                     let a_20 = t_19.live() as *const Message;
@@ -722,7 +722,7 @@ impl SegmentedTableBaseTest_InitializationAndTearDown_Test {
                             _of: std::marker::PhantomData,
                         },
                         96,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -776,7 +776,7 @@ impl SegmentedTableBaseTest_InitializationAndTearDown_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_26, Message);
-                    rt::temp!(t_29, string);
+                    rt::temp!(t_29, basic_string<i8>);
                     rt::temp!(t_28, AssertHelper);
                     Message::ctor(t_26.p());
                     let a_27 = t_26.live() as *const Message;
@@ -789,7 +789,7 @@ impl SegmentedTableBaseTest_InitializationAndTearDown_Test {
                             _of: std::marker::PhantomData,
                         },
                         103,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_29.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -812,11 +812,11 @@ pub static SegmentedTableBaseTest_InitializationAndTearDown_Test_test_info_: rt:
 
 pub unsafe fn start_SegmentedTableBaseTest_InitializationAndTearDown_Test_test_info_() {
     *SegmentedTableBaseTest_InitializationAndTearDown_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b4a3);
-        string::ctor_0(t_1.p(), c"SegmentedTableBaseTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SegmentedTableBaseTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InitializationAndTearDown".as_ptr(),
@@ -826,7 +826,7 @@ pub unsafe fn start_SegmentedTableBaseTest_InitializationAndTearDown_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/segmented-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -922,7 +922,7 @@ impl SegmentedTableBaseTest_AllocateAndFreeSegment_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -935,7 +935,7 @@ impl SegmentedTableBaseTest_AllocateAndFreeSegment_Test {
                             _of: std::marker::PhantomData,
                         },
                         112,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1099,11 +1099,11 @@ pub static SegmentedTableBaseTest_AllocateAndFreeSegment_Test_test_info_: rt::La
 
 pub unsafe fn start_SegmentedTableBaseTest_AllocateAndFreeSegment_Test_test_info_() {
     *SegmentedTableBaseTest_AllocateAndFreeSegment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a4e7);
-        string::ctor_0(t_1.p(), c"SegmentedTableBaseTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SegmentedTableBaseTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateAndFreeSegment".as_ptr(),
@@ -1113,7 +1113,7 @@ pub unsafe fn start_SegmentedTableBaseTest_AllocateAndFreeSegment_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/segmented-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1213,7 +1213,7 @@ impl SegmentedTableBaseTest_AllocateMultipleSegments_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -1226,7 +1226,7 @@ impl SegmentedTableBaseTest_AllocateMultipleSegments_Test {
                                 _of: std::marker::PhantomData,
                             },
                             142,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1261,7 +1261,7 @@ impl SegmentedTableBaseTest_AllocateMultipleSegments_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -1274,7 +1274,7 @@ impl SegmentedTableBaseTest_AllocateMultipleSegments_Test {
                                 _of: std::marker::PhantomData,
                             },
                             148,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1342,7 +1342,7 @@ impl SegmentedTableBaseTest_AllocateMultipleSegments_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -1355,7 +1355,7 @@ impl SegmentedTableBaseTest_AllocateMultipleSegments_Test {
                             _of: std::marker::PhantomData,
                         },
                         160,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1384,7 +1384,7 @@ impl SegmentedTableBaseTest_AllocateMultipleSegments_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -1397,7 +1397,7 @@ impl SegmentedTableBaseTest_AllocateMultipleSegments_Test {
                             _of: std::marker::PhantomData,
                         },
                         164,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1447,11 +1447,11 @@ pub static SegmentedTableBaseTest_AllocateMultipleSegments_Test_test_info_: rt::
 
 pub unsafe fn start_SegmentedTableBaseTest_AllocateMultipleSegments_Test_test_info_() {
     *SegmentedTableBaseTest_AllocateMultipleSegments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5281);
-        string::ctor_0(t_1.p(), c"SegmentedTableBaseTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SegmentedTableBaseTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateMultipleSegments".as_ptr(),
@@ -1461,7 +1461,7 @@ pub unsafe fn start_SegmentedTableBaseTest_AllocateMultipleSegments_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/segmented-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1859,7 +1859,7 @@ impl SegmentedTableBaseTest_ReadOnlySegments_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_34, Message);
-                    rt::temp!(t_37, string);
+                    rt::temp!(t_37, basic_string<i8>);
                     rt::temp!(t_36, AssertHelper);
                     Message::ctor(t_34.p());
                     let a_35 = t_34.live() as *const Message;
@@ -1872,7 +1872,7 @@ impl SegmentedTableBaseTest_ReadOnlySegments_Test {
                             _of: std::marker::PhantomData,
                         },
                         207,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_37.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1938,11 +1938,11 @@ pub static SegmentedTableBaseTest_ReadOnlySegments_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_SegmentedTableBaseTest_ReadOnlySegments_Test_test_info_() {
     *SegmentedTableBaseTest_ReadOnlySegments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ef7e);
-        string::ctor_0(t_1.p(), c"SegmentedTableBaseTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SegmentedTableBaseTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadOnlySegments".as_ptr(),
@@ -1952,7 +1952,7 @@ pub unsafe fn start_SegmentedTableBaseTest_ReadOnlySegments_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/segmented-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2164,11 +2164,11 @@ pub static SegmentedTableBaseTest_UnsealReadOnlySegmentsScope_Test_test_info_: r
 
 pub unsafe fn start_SegmentedTableBaseTest_UnsealReadOnlySegmentsScope_Test_test_info_() {
     *SegmentedTableBaseTest_UnsealReadOnlySegmentsScope_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5c63_c5c63);
-        string::ctor_0(t_1.p(), c"SegmentedTableBaseTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SegmentedTableBaseTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnsealReadOnlySegmentsScope".as_ptr(),
@@ -2178,7 +2178,7 @@ pub unsafe fn start_SegmentedTableBaseTest_UnsealReadOnlySegmentsScope_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/segmented-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2311,7 +2311,7 @@ impl SegmentedTableBaseDeathTest_WriteToFreedSegmentCrashes_Test {
                                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                             {
                                                 rt::temp!(t_2, Message);
-                                                rt::temp!(t_5, string);
+                                                rt::temp!(t_5, basic_string<i8>);
                                                 rt::temp!(t_4, AssertHelper);
                                                 Message::ctor(t_2.p());
                                                 let a_3 = t_2.live() as *const Message;
@@ -2326,7 +2326,7 @@ impl SegmentedTableBaseDeathTest_WriteToFreedSegmentCrashes_Test {
                                                         _of: std::marker::PhantomData,
                                                     },
                                                     250,
-                                                    string::to_string_view({
+                                                    <basic_string<i8>>::to_string_view({
                                                         GetBoolAssertionFailureMessage(
                                                             t_5.p(),
                                                             &raw const gtest_are_.assertion_result,
@@ -2424,11 +2424,11 @@ pub static SegmentedTableBaseDeathTest_WriteToFreedSegmentCrashes_Test_test_info
 
 pub unsafe fn start_SegmentedTableBaseDeathTest_WriteToFreedSegmentCrashes_Test_test_info_() {
     *SegmentedTableBaseDeathTest_WriteToFreedSegmentCrashes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_56b5);
-        string::ctor_0(t_1.p(), c"SegmentedTableBaseDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SegmentedTableBaseDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WriteToFreedSegmentCrashes".as_ptr(),
@@ -2438,7 +2438,7 @@ pub unsafe fn start_SegmentedTableBaseDeathTest_WriteToFreedSegmentCrashes_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/segmented-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2567,7 +2567,7 @@ impl SegmentedTableBaseDeathTest_ReadFromFreedSegmentCrashes_Test {
                                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                             {
                                                 rt::temp!(t_2, Message);
-                                                rt::temp!(t_5, string);
+                                                rt::temp!(t_5, basic_string<i8>);
                                                 rt::temp!(t_4, AssertHelper);
                                                 Message::ctor(t_2.p());
                                                 let a_3 = t_2.live() as *const Message;
@@ -2582,7 +2582,7 @@ impl SegmentedTableBaseDeathTest_ReadFromFreedSegmentCrashes_Test {
                                                         _of: std::marker::PhantomData,
                                                     },
                                                     268,
-                                                    string::to_string_view({
+                                                    <basic_string<i8>>::to_string_view({
                                                         GetBoolAssertionFailureMessage(
                                                             t_5.p(),
                                                             &raw const gtest_are_.assertion_result,
@@ -2680,11 +2680,11 @@ pub static SegmentedTableBaseDeathTest_ReadFromFreedSegmentCrashes_Test_test_inf
 
 pub unsafe fn start_SegmentedTableBaseDeathTest_ReadFromFreedSegmentCrashes_Test_test_info_() {
     *SegmentedTableBaseDeathTest_ReadFromFreedSegmentCrashes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6ea5);
-        string::ctor_0(t_1.p(), c"SegmentedTableBaseDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SegmentedTableBaseDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadFromFreedSegmentCrashes".as_ptr(),
@@ -2694,7 +2694,7 @@ pub unsafe fn start_SegmentedTableBaseDeathTest_ReadFromFreedSegmentCrashes_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/segmented-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2824,7 +2824,7 @@ impl SegmentedTableBaseDeathTest_ReadFromFreedSegmentAtEndCrashes_Test {
                                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                             {
                                                 rt::temp!(t_2, Message);
-                                                rt::temp!(t_5, string);
+                                                rt::temp!(t_5, basic_string<i8>);
                                                 rt::temp!(t_4, AssertHelper);
                                                 Message::ctor(t_2.p());
                                                 let a_3 = t_2.live() as *const Message;
@@ -2839,7 +2839,7 @@ impl SegmentedTableBaseDeathTest_ReadFromFreedSegmentAtEndCrashes_Test {
                                                         _of: std::marker::PhantomData,
                                                     },
                                                     286,
-                                                    string::to_string_view({
+                                                    <basic_string<i8>>::to_string_view({
                                                         GetBoolAssertionFailureMessage(
                                                             t_5.p(),
                                                             &raw const gtest_are_.assertion_result,
@@ -2940,11 +2940,11 @@ pub static SegmentedTableBaseDeathTest_ReadFromFreedSegmentAtEndCrashes_Test_tes
 
 pub unsafe fn start_SegmentedTableBaseDeathTest_ReadFromFreedSegmentAtEndCrashes_Test_test_info_() {
     *SegmentedTableBaseDeathTest_ReadFromFreedSegmentAtEndCrashes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7445);
-        string::ctor_0(t_1.p(), c"SegmentedTableBaseDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SegmentedTableBaseDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadFromFreedSegmentAtEndCrashes".as_ptr(),
@@ -2954,7 +2954,7 @@ pub unsafe fn start_SegmentedTableBaseDeathTest_ReadFromFreedSegmentAtEndCrashes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/segmented-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3084,7 +3084,7 @@ impl SegmentedTableBaseDeathTest_ReadFromFreedSegmentInMiddleCrashes_Test {
                                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                             {
                                                 rt::temp!(t_2, Message);
-                                                rt::temp!(t_5, string);
+                                                rt::temp!(t_5, basic_string<i8>);
                                                 rt::temp!(t_4, AssertHelper);
                                                 Message::ctor(t_2.p());
                                                 let a_3 = t_2.live() as *const Message;
@@ -3099,7 +3099,7 @@ impl SegmentedTableBaseDeathTest_ReadFromFreedSegmentInMiddleCrashes_Test {
                                                         _of: std::marker::PhantomData,
                                                     },
                                                     305,
-                                                    string::to_string_view({
+                                                    <basic_string<i8>>::to_string_view({
                                                         GetBoolAssertionFailureMessage(
                                                             t_5.p(),
                                                             &raw const gtest_are_.assertion_result,
@@ -3199,11 +3199,11 @@ pub static SegmentedTableBaseDeathTest_ReadFromFreedSegmentInMiddleCrashes_Test_
 
 pub unsafe fn start_SegmentedTableBaseDeathTest_ReadFromFreedSegmentInMiddleCrashes_Test_test_info_() {
     *SegmentedTableBaseDeathTest_ReadFromFreedSegmentInMiddleCrashes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_adf5_9adf5);
-        string::ctor_0(t_1.p(), c"SegmentedTableBaseDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SegmentedTableBaseDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadFromFreedSegmentInMiddleCrashes".as_ptr(),
@@ -3213,7 +3213,7 @@ pub unsafe fn start_SegmentedTableBaseDeathTest_ReadFromFreedSegmentInMiddleCras
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/segmented-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3349,7 +3349,7 @@ impl SegmentedTableBaseDeathTest_AccessFreedSegmentWithOtherActiveSegmentsCrashe
                                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                             {
                                                 rt::temp!(t_2, Message);
-                                                rt::temp!(t_5, string);
+                                                rt::temp!(t_5, basic_string<i8>);
                                                 rt::temp!(t_4, AssertHelper);
                                                 Message::ctor(t_2.p());
                                                 let a_3 = t_2.live() as *const Message;
@@ -3364,7 +3364,7 @@ impl SegmentedTableBaseDeathTest_AccessFreedSegmentWithOtherActiveSegmentsCrashe
                                                         _of: std::marker::PhantomData,
                                                     },
                                                     326,
-                                                    string::to_string_view({
+                                                    <basic_string<i8>>::to_string_view({
                                                         GetBoolAssertionFailureMessage(
                                                             t_5.p(),
                                                             &raw const gtest_are_.assertion_result,
@@ -3391,7 +3391,7 @@ impl SegmentedTableBaseDeathTest_AccessFreedSegmentWithOtherActiveSegmentsCrashe
                                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                             {
                                                 rt::temp!(t_6, Message);
-                                                rt::temp!(t_9, string);
+                                                rt::temp!(t_9, basic_string<i8>);
                                                 rt::temp!(t_8, AssertHelper);
                                                 Message::ctor(t_6.p());
                                                 let a_7 = t_6.live() as *const Message;
@@ -3406,7 +3406,7 @@ impl SegmentedTableBaseDeathTest_AccessFreedSegmentWithOtherActiveSegmentsCrashe
                                                         _of: std::marker::PhantomData,
                                                     },
                                                     327,
-                                                    string::to_string_view({
+                                                    <basic_string<i8>>::to_string_view({
                                                         GetBoolAssertionFailureMessage(
                                                             t_9.p(),
                                                             &raw const gtest_are_.assertion_result,
@@ -3594,11 +3594,11 @@ pub static SegmentedTableBaseDeathTest_AccessFreedSegmentWithOtherActiveSegments
 
 pub unsafe fn start_SegmentedTableBaseDeathTest_AccessFreedSegmentWithOtherActiveSegmentsCrashes_Test_test_info_() {
     *SegmentedTableBaseDeathTest_AccessFreedSegmentWithOtherActiveSegmentsCrashes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6e27);
-        string::ctor_0(t_1.p(), c"SegmentedTableBaseDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SegmentedTableBaseDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AccessFreedSegmentWithOtherActiveSegmentsCrashes".as_ptr(),
@@ -3608,7 +3608,7 @@ pub unsafe fn start_SegmentedTableBaseDeathTest_AccessFreedSegmentWithOtherActiv
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/segmented-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3738,7 +3738,7 @@ impl SegmentedTableBaseDeathTest_AccessAfterTearDownCrashes_Test {
                                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                             {
                                                 rt::temp!(t_2, Message);
-                                                rt::temp!(t_5, string);
+                                                rt::temp!(t_5, basic_string<i8>);
                                                 rt::temp!(t_4, AssertHelper);
                                                 Message::ctor(t_2.p());
                                                 let a_3 = t_2.live() as *const Message;
@@ -3753,7 +3753,7 @@ impl SegmentedTableBaseDeathTest_AccessAfterTearDownCrashes_Test {
                                                         _of: std::marker::PhantomData,
                                                     },
                                                     361,
-                                                    string::to_string_view({
+                                                    <basic_string<i8>>::to_string_view({
                                                         GetBoolAssertionFailureMessage(
                                                             t_5.p(),
                                                             &raw const gtest_are_.assertion_result,
@@ -3813,11 +3813,11 @@ pub static SegmentedTableBaseDeathTest_AccessAfterTearDownCrashes_Test_test_info
 
 pub unsafe fn start_SegmentedTableBaseDeathTest_AccessAfterTearDownCrashes_Test_test_info_() {
     *SegmentedTableBaseDeathTest_AccessAfterTearDownCrashes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6cf0);
-        string::ctor_0(t_1.p(), c"SegmentedTableBaseDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SegmentedTableBaseDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AccessAfterTearDownCrashes".as_ptr(),
@@ -3827,7 +3827,7 @@ pub unsafe fn start_SegmentedTableBaseDeathTest_AccessAfterTearDownCrashes_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/segmented-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3992,11 +3992,11 @@ pub static SegmentedTableBaseDeathTest_WriteToSealedReadOnlySegmentCrashes_Test_
 
 pub unsafe fn start_SegmentedTableBaseDeathTest_WriteToSealedReadOnlySegmentCrashes_Test_test_info_() {
     *SegmentedTableBaseDeathTest_WriteToSealedReadOnlySegmentCrashes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0967);
-        string::ctor_0(t_1.p(), c"SegmentedTableBaseDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SegmentedTableBaseDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WriteToSealedReadOnlySegmentCrashes".as_ptr(),
@@ -4006,7 +4006,7 @@ pub unsafe fn start_SegmentedTableBaseDeathTest_WriteToSealedReadOnlySegmentCras
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/segmented-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4233,11 +4233,11 @@ pub static SegmentedTableBaseDeathTest_WriteAfterUnsealScopeExitCrashes_Test_tes
 
 pub unsafe fn start_SegmentedTableBaseDeathTest_WriteAfterUnsealScopeExitCrashes_Test_test_info_() {
     *SegmentedTableBaseDeathTest_WriteAfterUnsealScopeExitCrashes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a628);
-        string::ctor_0(t_1.p(), c"SegmentedTableBaseDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SegmentedTableBaseDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WriteAfterUnsealScopeExitCrashes".as_ptr(),
@@ -4247,7 +4247,7 @@ pub unsafe fn start_SegmentedTableBaseDeathTest_WriteAfterUnsealScopeExitCrashes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/segmented-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4409,11 +4409,11 @@ pub static SegmentedTableBaseDeathTest_AllocateReadOnlySegmentBeyondLimitCrashes
 
 pub unsafe fn start_SegmentedTableBaseDeathTest_AllocateReadOnlySegmentBeyondLimitCrashes_Test_test_info_() {
     *SegmentedTableBaseDeathTest_AllocateReadOnlySegmentBeyondLimitCrashes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_405f_a405f);
-        string::ctor_0(t_1.p(), c"SegmentedTableBaseDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SegmentedTableBaseDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateReadOnlySegmentBeyondLimitCrashes".as_ptr(),
@@ -4423,7 +4423,7 @@ pub unsafe fn start_SegmentedTableBaseDeathTest_AllocateReadOnlySegmentBeyondLim
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/segmented-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

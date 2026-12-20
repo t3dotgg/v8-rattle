@@ -27,7 +27,7 @@ use crate::lib::__type_traits::invoke::{
 };
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::typeinfo::type_info;
 use crate::src::base::flags::Flags;
@@ -131,16 +131,20 @@ use crate::include::v8_source_location::SourceLocation;
 #[cfg(feature = "v8")]
 use crate::include::v8_value::Value;
 #[cfg(feature = "v8")]
+use crate::lib::__memory::unique_ptr::{
+    unique_ptr_Duration, unique_ptr_Instant, unique_ptr_ParsedDate, unique_ptr_ParsedDateTime,
+    unique_ptr_ParsedZonedDateTime, unique_ptr_PlainTime,
+};
+#[cfg(feature = "v8")]
 use crate::lib::__type_traits::invoke::{__invoke_r_OpIndex_ref, __invoke_r_ostream_ref};
 #[cfg(feature = "v8")]
 use crate::lib::third_party::icu::source::i18n::unicode::formattedvalue::FormattedValue;
 #[cfg(feature = "v8")]
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::OwnedRelativeTo::temporal_rs_OwnedRelativeTo;
+#[cfg(feature = "v8")]
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TemporalError::temporal_rs_TemporalError;
 #[cfg(feature = "v8")]
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{Err_,
-Ok_, result, result_03af, result_OwnedRelativeTo_TemporalError, result_a136, result_a482, result_c981, result_d01c, result_unique_ptr_Instant_TemporalError};
-#[cfg(feature = "v8")]
-use crate::lib::variant::{__Cr_variant_cdab3, __variant_detail___union_b582d};
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::result;
 #[cfg(feature = "v8")]
 use crate::src::ast::scopes::DeclarationScope;
 #[cfg(feature = "v8")]
@@ -471,14 +475,15 @@ pub type __function___policy_func_fn_384ba = __policy_func<unsafe fn(*const __po
 #[cfg(feature = "redline")]
 pub type __function___policy_func_fn_d20ba = __policy_func<unsafe fn(*const __policy_storage, *const Program) -> bool>;
 
-pub type __function___policy_func_fn_371f9 = __policy_func<unsafe fn(*const __policy_storage, *const string) -> bool>;
+pub type __function___policy_func_fn_371f9 =
+    __policy_func<unsafe fn(*const __policy_storage, *const basic_string<i8>) -> bool>;
 
 #[cfg(feature = "unittests")]
 pub type __function___policy_func_fn_28573 =
     __policy_func<unsafe fn(*const __policy_storage, *const vector_FuzzBinopOp) -> bool>;
 
 pub type __function___policy_func_fn_e58e7 =
-    __policy_func<unsafe fn(*const __policy_storage, *const Flags<i32, i32>) -> bool>;
+    __policy_func<unsafe fn(*const __policy_storage, *const Flags<i32>) -> bool>;
 
 pub type __function___policy_func_fn_d59a6 =
     __policy_func<unsafe fn(*const __policy_storage, *const MemoryRegion) -> bool>;
@@ -572,24 +577,35 @@ pub type __function___policy_func_fn_cfaa8 =
 pub type __function___policy_func_fn_4a01e =
     __policy_func<unsafe fn(*const __policy_storage, *mut TNode<NativeContext>) -> pair_TNode_JSFunction_3615>;
 
-pub type __function___policy_func_fn_97b6c = __policy_func<unsafe fn(*mut string, *const __policy_storage, *const i8)>;
+pub type __function___policy_func_fn_97b6c =
+    __policy_func<unsafe fn(*mut basic_string<i8>, *const __policy_storage, *const i8)>;
 
 #[cfg(feature = "benchmarks")]
 pub type __function___policy_func_fn_8bc50 =
     __policy_func<unsafe fn(*const __policy_storage, i32) -> unique_ptr_ThreadRunnerBase>;
 
 #[cfg(feature = "v8")]
-pub type __function___policy_func_fn_b9279 =
-    __policy_func<unsafe fn(*mut result_c981, *const __policy_storage, *mut basic_string_view<i8, char_traits_i8>)>;
+pub type __function___policy_func_fn_b9279 = __policy_func<
+    unsafe fn(
+        *mut result<unique_ptr_Duration, temporal_rs_TemporalError>,
+        *const __policy_storage,
+        *mut basic_string_view<i8, char_traits_i8>,
+    ),
+>;
 
 #[cfg(feature = "v8")]
-pub type __function___policy_func_fn_eca2b =
-    __policy_func<unsafe fn(*mut result_c981, *const __policy_storage, *mut basic_string_view<u16, char_traits_u16>)>;
+pub type __function___policy_func_fn_eca2b = __policy_func<
+    unsafe fn(
+        *mut result<unique_ptr_Duration, temporal_rs_TemporalError>,
+        *const __policy_storage,
+        *mut basic_string_view<u16, char_traits_u16>,
+    ),
+>;
 
 #[cfg(feature = "v8")]
 pub type __function___policy_func_fn_caa37 = __policy_func<
     unsafe fn(
-        *mut result_unique_ptr_Instant_TemporalError,
+        *mut result<unique_ptr_Instant, temporal_rs_TemporalError>,
         *const __policy_storage,
         *mut basic_string_view<i8, char_traits_i8>,
     ),
@@ -598,48 +614,88 @@ pub type __function___policy_func_fn_caa37 = __policy_func<
 #[cfg(feature = "v8")]
 pub type __function___policy_func_fn_59ac6 = __policy_func<
     unsafe fn(
-        *mut result_unique_ptr_Instant_TemporalError,
+        *mut result<unique_ptr_Instant, temporal_rs_TemporalError>,
         *const __policy_storage,
         *mut basic_string_view<u16, char_traits_u16>,
     ),
 >;
 
 #[cfg(feature = "v8")]
-pub type __function___policy_func_fn_8f017 =
-    __policy_func<unsafe fn(*mut result_d01c, *const __policy_storage, *mut basic_string_view<i8, char_traits_i8>)>;
+pub type __function___policy_func_fn_8f017 = __policy_func<
+    unsafe fn(
+        *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
+        *const __policy_storage,
+        *mut basic_string_view<i8, char_traits_i8>,
+    ),
+>;
 
 #[cfg(feature = "v8")]
-pub type __function___policy_func_fn_9d0bc =
-    __policy_func<unsafe fn(*mut result_d01c, *const __policy_storage, *mut basic_string_view<u16, char_traits_u16>)>;
+pub type __function___policy_func_fn_9d0bc = __policy_func<
+    unsafe fn(
+        *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
+        *const __policy_storage,
+        *mut basic_string_view<u16, char_traits_u16>,
+    ),
+>;
 
 #[cfg(feature = "v8")]
-pub type __function___policy_func_fn_c5b02 =
-    __policy_func<unsafe fn(*mut result_a482, *const __policy_storage, *mut basic_string_view<i8, char_traits_i8>)>;
+pub type __function___policy_func_fn_c5b02 = __policy_func<
+    unsafe fn(
+        *mut result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError>,
+        *const __policy_storage,
+        *mut basic_string_view<i8, char_traits_i8>,
+    ),
+>;
 
 #[cfg(feature = "v8")]
-pub type __function___policy_func_fn_5ab61 =
-    __policy_func<unsafe fn(*mut result_a482, *const __policy_storage, *mut basic_string_view<u16, char_traits_u16>)>;
+pub type __function___policy_func_fn_5ab61 = __policy_func<
+    unsafe fn(
+        *mut result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError>,
+        *const __policy_storage,
+        *mut basic_string_view<u16, char_traits_u16>,
+    ),
+>;
 
 #[cfg(feature = "v8")]
-pub type __function___policy_func_fn_ed4a0 =
-    __policy_func<unsafe fn(*mut result_03af, *const __policy_storage, *mut basic_string_view<i8, char_traits_i8>)>;
+pub type __function___policy_func_fn_ed4a0 = __policy_func<
+    unsafe fn(
+        *mut result<unique_ptr_ParsedZonedDateTime, temporal_rs_TemporalError>,
+        *const __policy_storage,
+        *mut basic_string_view<i8, char_traits_i8>,
+    ),
+>;
 
 #[cfg(feature = "v8")]
-pub type __function___policy_func_fn_681f1 =
-    __policy_func<unsafe fn(*mut result_03af, *const __policy_storage, *mut basic_string_view<u16, char_traits_u16>)>;
+pub type __function___policy_func_fn_681f1 = __policy_func<
+    unsafe fn(
+        *mut result<unique_ptr_ParsedZonedDateTime, temporal_rs_TemporalError>,
+        *const __policy_storage,
+        *mut basic_string_view<u16, char_traits_u16>,
+    ),
+>;
 
 #[cfg(feature = "v8")]
-pub type __function___policy_func_fn_046b9 =
-    __policy_func<unsafe fn(*mut result_a136, *const __policy_storage, *mut basic_string_view<i8, char_traits_i8>)>;
+pub type __function___policy_func_fn_046b9 = __policy_func<
+    unsafe fn(
+        *mut result<unique_ptr_PlainTime, temporal_rs_TemporalError>,
+        *const __policy_storage,
+        *mut basic_string_view<i8, char_traits_i8>,
+    ),
+>;
 
 #[cfg(feature = "v8")]
-pub type __function___policy_func_fn_814d0 =
-    __policy_func<unsafe fn(*mut result_a136, *const __policy_storage, *mut basic_string_view<u16, char_traits_u16>)>;
+pub type __function___policy_func_fn_814d0 = __policy_func<
+    unsafe fn(
+        *mut result<unique_ptr_PlainTime, temporal_rs_TemporalError>,
+        *const __policy_storage,
+        *mut basic_string_view<u16, char_traits_u16>,
+    ),
+>;
 
 #[cfg(feature = "v8")]
 pub type __function___policy_func_fn_7b132 = __policy_func<
     unsafe fn(
-        *mut result_OwnedRelativeTo_TemporalError,
+        *mut result<temporal_rs_OwnedRelativeTo, temporal_rs_TemporalError>,
         *const __policy_storage,
         *mut basic_string_view<i8, char_traits_i8>,
     ),
@@ -648,7 +704,7 @@ pub type __function___policy_func_fn_7b132 = __policy_func<
 #[cfg(feature = "v8")]
 pub type __function___policy_func_fn_cf594 = __policy_func<
     unsafe fn(
-        *mut result_OwnedRelativeTo_TemporalError,
+        *mut result<temporal_rs_OwnedRelativeTo, temporal_rs_TemporalError>,
         *const __policy_storage,
         *mut basic_string_view<u16, char_traits_u16>,
     ),
@@ -941,7 +997,7 @@ pub type __function___policy_func_fn_07e39 = __policy_func<unsafe fn(*const __po
 
 #[cfg(feature = "v8")]
 pub type __function___policy_func_fn_03cca =
-    __policy_func<unsafe fn(*const __policy_storage, *const shared_ptr<NativeModule, *mut NativeModule>)>;
+    __policy_func<unsafe fn(*const __policy_storage, *const shared_ptr<NativeModule>)>;
 
 #[cfg(feature = "unittests")]
 pub type __function___policy_func_fn_c3a47 =
@@ -962,7 +1018,7 @@ pub type __function___policy_func_fn_99882 =
 
 #[cfg(feature = "unittests")]
 pub type __function___policy_func_fn_419b8 =
-    __policy_func<unsafe fn(*const __policy_storage, *mut shared_ptr<NativeModule, *mut NativeModule>)>;
+    __policy_func<unsafe fn(*const __policy_storage, *mut shared_ptr<NativeModule>)>;
 
 #[cfg(feature = "unittests")]
 pub type __function___policy_func_fn_6e77f =
@@ -1124,7 +1180,7 @@ pub type __function___policy_func_fn_d878b = __policy_func<
 
 #[cfg(feature = "v8")]
 pub type __function___policy_func_fn_f8c19 =
-    __policy_func<unsafe fn(*const __policy_storage, *mut internal_Tagged_c3d49<Map, Tagged_HeapObject>)>;
+    __policy_func<unsafe fn(*const __policy_storage, *mut internal_Tagged_c3d49<Map>)>;
 
 #[cfg(feature = "v8")]
 pub type __function___policy_func_fn_9687a =
@@ -1698,39 +1754,37 @@ pub struct __Cr_function_7c2b3<T> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __Cr_function_8eaa9<T, U> {
+pub struct __Cr_function_8eaa9<T, U = bool> {
     pub __f_: __policy_func<unsafe fn(*const __policy_storage, T) -> U>,
 }
 
-pub type __Cr_function_fn_34486 = __Cr_function_8eaa9<*const Flags<i32, i32>, bool>;
-
-impl rt::Destroy for __Cr_function_8eaa9<*const MemoryRegion, bool> {
+impl rt::Destroy for __Cr_function_8eaa9<*const MemoryRegion> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*const MemoryRegion, bool>) {
-        __Cr_function_8eaa9::<*const MemoryRegion, bool>::__Cr_dtor_5de99(this)
+    unsafe fn destroy(this: *mut __Cr_function_8eaa9<*const MemoryRegion>) {
+        <__Cr_function_8eaa9<*const MemoryRegion>>::__Cr_dtor_5de99(this)
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __Cr_function_ce135<T, U, V, W> {
+pub struct __Cr_function_ce135<T, U = T, V = *mut bool, W = bool> {
     pub __f_: __policy_func<unsafe fn(*const __policy_storage, T, U, V) -> W>,
 }
 
 #[cfg(feature = "v8")]
-pub type __Cr_function_fn_bda26 = __Cr_function_ce135<*mut ostream, *const Graph, *mut BlockIndex, bool>;
+pub type __Cr_function_fn_bda26 = __Cr_function_ce135<*mut ostream, *const Graph, *mut BlockIndex>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_function_fn_6139c = __Cr_function_ce135<*mut ostream, *const Graph, *mut OpIndex, bool>;
+pub type __Cr_function_fn_6139c = __Cr_function_ce135<*mut ostream, *const Graph, *mut OpIndex>;
 
-pub type __Cr_function_fn_b280d = __Cr_function_8eaa9<*mut basic_string_view<i8, char_traits_i8>, bool>;
+pub type __Cr_function_fn_b280d = __Cr_function_8eaa9<*mut basic_string_view<i8, char_traits_i8>>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_function_fn_0dc22 = __Cr_function_8eaa9<*mut FunctionRef<unsafe fn(usize) -> bool>, bool>;
+pub type __Cr_function_fn_0dc22 = __Cr_function_8eaa9<*mut FunctionRef<unsafe fn(usize) -> bool>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_function_fn_a6b8c =
-    __Cr_function_ce135<*mut DirectHandle<String_>, *mut DirectHandle<Object>, ScopeIterator_ScopeType, bool>;
+    __Cr_function_ce135<*mut DirectHandle<String_>, *mut DirectHandle<Object>, ScopeIterator_ScopeType>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1742,11 +1796,9 @@ pub type __Cr_function_fn_1fac5 = __Cr_function_3d7ed<f64, f64, f64>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __Cr_function_efde5<T, U, V, W, X> {
+pub struct __Cr_function_efde5<T, U = isize, V = f32, W = f64, X = W> {
     pub __f_: __policy_func<unsafe fn(*const __policy_storage, T, U, V, W) -> X>,
 }
-
-pub type __Cr_function_fn_7f912 = __Cr_function_efde5<i32, isize, f32, f64, f64>;
 
 pub type __Cr_function_fn_8287d = __Cr_function_3d7ed<f32, f32, f32>;
 
@@ -1767,78 +1819,108 @@ pub struct __Cr_function_02e11<T, U, V> {
     pub __f_: __policy_func<unsafe fn(T, U, V)>,
 }
 
-pub type __Cr_function_fn_2cd9a = __Cr_function_02e11<*mut string, *const __policy_storage, *const i8>;
+pub type __Cr_function_fn_2cd9a = __Cr_function_02e11<*mut basic_string<i8>, *const __policy_storage, *const i8>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __Cr_function_703b7<T, U> {
+pub struct __Cr_function_703b7<T, U = *const __policy_storage> {
     pub __f_: __policy_func<unsafe fn(T, U)>,
 }
 
 #[cfg(feature = "v8")]
-pub type __Cr_function_fn_0a004 =
-    __Cr_function_02e11<*mut result_c981, *const __policy_storage, *mut basic_string_view<i8, char_traits_i8>>;
+pub type __Cr_function_fn_0a004 = __Cr_function_02e11<
+    *mut result<unique_ptr_Duration, temporal_rs_TemporalError>,
+    *const __policy_storage,
+    *mut basic_string_view<i8, char_traits_i8>,
+>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_function_fn_2711a =
-    __Cr_function_02e11<*mut result_c981, *const __policy_storage, *mut basic_string_view<u16, char_traits_u16>>;
+pub type __Cr_function_fn_2711a = __Cr_function_02e11<
+    *mut result<unique_ptr_Duration, temporal_rs_TemporalError>,
+    *const __policy_storage,
+    *mut basic_string_view<u16, char_traits_u16>,
+>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_function_fn_775db = __Cr_function_02e11<
-    *mut result_unique_ptr_Instant_TemporalError,
+    *mut result<unique_ptr_Instant, temporal_rs_TemporalError>,
     *const __policy_storage,
     *mut basic_string_view<i8, char_traits_i8>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __Cr_function_fn_6c840 = __Cr_function_02e11<
-    *mut result_unique_ptr_Instant_TemporalError,
+    *mut result<unique_ptr_Instant, temporal_rs_TemporalError>,
     *const __policy_storage,
     *mut basic_string_view<u16, char_traits_u16>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __Cr_function_fn_56624 =
-    __Cr_function_02e11<*mut result_d01c, *const __policy_storage, *mut basic_string_view<i8, char_traits_i8>>;
+pub type __Cr_function_fn_56624 = __Cr_function_02e11<
+    *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
+    *const __policy_storage,
+    *mut basic_string_view<i8, char_traits_i8>,
+>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_function_fn_beb4f =
-    __Cr_function_02e11<*mut result_d01c, *const __policy_storage, *mut basic_string_view<u16, char_traits_u16>>;
+pub type __Cr_function_fn_beb4f = __Cr_function_02e11<
+    *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
+    *const __policy_storage,
+    *mut basic_string_view<u16, char_traits_u16>,
+>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_function_fn_edfd8 =
-    __Cr_function_02e11<*mut result_a482, *const __policy_storage, *mut basic_string_view<i8, char_traits_i8>>;
+pub type __Cr_function_fn_edfd8 = __Cr_function_02e11<
+    *mut result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError>,
+    *const __policy_storage,
+    *mut basic_string_view<i8, char_traits_i8>,
+>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_function_fn_a0937 =
-    __Cr_function_02e11<*mut result_a482, *const __policy_storage, *mut basic_string_view<u16, char_traits_u16>>;
+pub type __Cr_function_fn_a0937 = __Cr_function_02e11<
+    *mut result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError>,
+    *const __policy_storage,
+    *mut basic_string_view<u16, char_traits_u16>,
+>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_function_fn_d9d6f =
-    __Cr_function_02e11<*mut result_03af, *const __policy_storage, *mut basic_string_view<i8, char_traits_i8>>;
+pub type __Cr_function_fn_d9d6f = __Cr_function_02e11<
+    *mut result<unique_ptr_ParsedZonedDateTime, temporal_rs_TemporalError>,
+    *const __policy_storage,
+    *mut basic_string_view<i8, char_traits_i8>,
+>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_function_fn_d40d8 =
-    __Cr_function_02e11<*mut result_03af, *const __policy_storage, *mut basic_string_view<u16, char_traits_u16>>;
+pub type __Cr_function_fn_d40d8 = __Cr_function_02e11<
+    *mut result<unique_ptr_ParsedZonedDateTime, temporal_rs_TemporalError>,
+    *const __policy_storage,
+    *mut basic_string_view<u16, char_traits_u16>,
+>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_function_fn_a7b04 =
-    __Cr_function_02e11<*mut result_a136, *const __policy_storage, *mut basic_string_view<i8, char_traits_i8>>;
+pub type __Cr_function_fn_a7b04 = __Cr_function_02e11<
+    *mut result<unique_ptr_PlainTime, temporal_rs_TemporalError>,
+    *const __policy_storage,
+    *mut basic_string_view<i8, char_traits_i8>,
+>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_function_fn_86e41 =
-    __Cr_function_02e11<*mut result_a136, *const __policy_storage, *mut basic_string_view<u16, char_traits_u16>>;
+pub type __Cr_function_fn_86e41 = __Cr_function_02e11<
+    *mut result<unique_ptr_PlainTime, temporal_rs_TemporalError>,
+    *const __policy_storage,
+    *mut basic_string_view<u16, char_traits_u16>,
+>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_function_fn_b016a = __Cr_function_02e11<
-    *mut result_OwnedRelativeTo_TemporalError,
+    *mut result<temporal_rs_OwnedRelativeTo, temporal_rs_TemporalError>,
     *const __policy_storage,
     *mut basic_string_view<i8, char_traits_i8>,
 >;
 
 #[cfg(feature = "v8")]
 pub type __Cr_function_fn_c0bde = __Cr_function_02e11<
-    *mut result_OwnedRelativeTo_TemporalError,
+    *mut result<temporal_rs_OwnedRelativeTo, temporal_rs_TemporalError>,
     *const __policy_storage,
     *mut basic_string_view<u16, char_traits_u16>,
 >;
@@ -1982,8 +2064,7 @@ pub type __Cr_function_fn_6c94f = __Cr_function_02e11<*const __policy_storage, *
 pub type __Cr_function_fn_acf67 = __Cr_function_02e11<*const __policy_storage, *const Scope, i32>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_function_fn_7a52a =
-    __Cr_function_703b7<*const __policy_storage, *const shared_ptr<NativeModule, *mut NativeModule>>;
+pub type __Cr_function_fn_7a52a = __Cr_function_703b7<*const __policy_storage, *const shared_ptr<NativeModule>>;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_function_fn_19022 = __Cr_function_02e11<*const __policy_storage, *const ParseInfo, *mut DeclarationScope>;
@@ -2003,15 +2084,12 @@ pub type __Cr_function_fn_90cbb = __Cr_function_6a62f<
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __Cr_function_c4f7d<T, U, V> {
+pub struct __Cr_function_c4f7d<T, U, V = U> {
     pub __f_: __policy_func<unsafe fn(*const __policy_storage, T, U, V)>,
 }
 
-pub type __Cr_function_fn_be217 = __Cr_function_c4f7d<*mut ostream, usize, usize>;
-
 #[cfg(feature = "unittests")]
-pub type __Cr_function_fn_32a6d =
-    __Cr_function_703b7<*const __policy_storage, *mut shared_ptr<NativeModule, *mut NativeModule>>;
+pub type __Cr_function_fn_32a6d = __Cr_function_703b7<*const __policy_storage, *mut shared_ptr<NativeModule>>;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_function_fn_d6036 =
@@ -2026,9 +2104,6 @@ pub type __Cr_function_fn_5b4b3 = __Cr_function_c4f7d<*mut __Cr_unique_ptr_Task_
 
 pub type __Cr_function_fn_bc47d = __Cr_function_02e11<*const __policy_storage, usize, usize>;
 
-#[cfg(feature = "unittests")]
-pub type __Cr_function_fn_bbd2c = __Cr_function_c4f7d<*mut Isolate, GCType, GCCallbackFlags>;
-
 #[cfg(feature = "cctest")]
 pub type __Cr_function_fn_7fdfb =
     __Cr_function_02e11<*const __policy_storage, *mut Local<crate::include::v8_context::Context>, *mut Local<Message>>;
@@ -2038,9 +2113,6 @@ pub type __Cr_function_fn_06830 = __Cr_function_02e11<*const __policy_storage, *
 
 #[cfg(feature = "v8")]
 pub type __Cr_function_fn_101aa = __Cr_function_02e11<*const __policy_storage, Builtin, *mut Handle<Code>>;
-
-#[cfg(feature = "builtins")]
-pub type __Cr_function_fn_aa4f5 = __Cr_function_c4f7d<ElementsKind, i32, i32>;
 
 #[cfg(feature = "builtins")]
 pub type __Cr_function_fn_9aa36 = __Cr_function_02e11<*const __policy_storage, ElementsKind, ElementsKind>;
@@ -2063,6 +2135,10 @@ pub type __Cr_function_fn_963e8 = __Cr_function_703b7<*const __policy_storage, *
 #[cfg(feature = "builtins")]
 pub type __Cr_function_fn_d212b =
     __Cr_function_c4f7d<*mut TNode<EphemeronHashTable>, *mut TNode<IntPtrT>, *mut TNode<JSAny>>;
+
+#[cfg(feature = "builtins")]
+pub type __Cr_function_fn_662ab =
+    __Cr_function_02e11<*const __policy_storage, *mut TNode<HeapObject>, *mut TNode<IntPtrT>>;
 
 #[cfg(feature = "builtins")]
 pub type __Cr_function_fn_dc6de = __Cr_function_703b7<*const __policy_storage, *mut TNode<IntPtrT>>;
@@ -2091,8 +2167,7 @@ pub type __Cr_function_fn_b90d2 =
     __Cr_function_02e11<*const __policy_storage, *mut TNode<Object>, *mut CodeAssemblerLabel>;
 
 #[cfg(feature = "builtins")]
-pub type __Cr_function_fn_490df =
-    __Cr_function_c4f7d<*mut TNode<Object>, *mut CodeAssemblerLabel, *mut CodeAssemblerLabel>;
+pub type __Cr_function_fn_490df = __Cr_function_c4f7d<*mut TNode<Object>, *mut CodeAssemblerLabel>;
 
 #[cfg(feature = "builtins")]
 pub type __Cr_function_fn_38493 =
@@ -2106,7 +2181,7 @@ pub type __Cr_function_fn_96454 =
 pub type __Cr_function_fn_8e18e = __Cr_function_703b7<*const __policy_storage, *mut TNode<RawPtrT>>;
 
 #[cfg(feature = "builtins")]
-pub type __Cr_function_fn_0e5cf = __Cr_function_c4f7d<*mut TNode<RawPtrT>, *mut TNode<Int32T>, *mut TNode<Int32T>>;
+pub type __Cr_function_fn_0e5cf = __Cr_function_c4f7d<*mut TNode<RawPtrT>, *mut TNode<Int32T>>;
 
 #[cfg(feature = "builtins")]
 pub type __Cr_function_fn_964f8 = __Cr_function_703b7<*const __policy_storage, *mut TNode<Smi>>;
@@ -2144,8 +2219,7 @@ pub type __Cr_function_fn_667c0 =
     __Cr_function_c4f7d<*mut Tagged_HeapObject, *mut CompressedObjectSlot, *mut Tagged_HeapObject>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_function_fn_4630d =
-    __Cr_function_703b7<*const __policy_storage, *mut internal_Tagged_c3d49<Map, Tagged_HeapObject>>;
+pub type __Cr_function_fn_4630d = __Cr_function_703b7<*const __policy_storage, *mut internal_Tagged_c3d49<Map>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_function_fn_ecf85 = __Cr_function_c4f7d<VariableMode, *mut Handle<String_>, *mut Handle<Object>>;
@@ -2211,7 +2285,7 @@ impl __Cr_function_fn_bc47d {
     }
 }
 
-impl __Cr_function_8eaa9<*const MemoryRegion, bool> {
+impl __Cr_function_8eaa9<*const MemoryRegion> {
     #[inline]
     pub unsafe fn __Cr_ctor_Lambda_void_Lambda_647_a0c73(this: *mut Self, mut __f: FindEnclosingMapping_Lambda) {
         __function___policy_func_fn_d59a6::__function_ctor_Lambda_0_Lambda_ref_460_b1e80(
@@ -2371,7 +2445,7 @@ impl<T: Copy, U: Copy, V: Copy> __Cr_function_c4f7d<*mut T, U, V> {
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> __Cr_function_ce135<*mut ostream, *const Graph, *mut T, bool> {
+impl<T: Copy> __Cr_function_ce135<*mut ostream, *const Graph, *mut T> {
     #[inline]
     pub unsafe fn call_ostream_ref(
         this: *const Self,
@@ -2417,7 +2491,7 @@ impl<T: Copy> __Cr_function_ce135<T, T, *mut bool, T> {
     }
 }
 
-impl<T: Copy> __Cr_function_703b7<*mut T, *const __policy_storage> {
+impl<T: Copy> __Cr_function_703b7<*mut T> {
     #[inline]
     pub unsafe fn __Cr_call_const_05d61(ret: *mut T, this: *const Self) {
         __policy_func::<unsafe fn(*mut T, *const __policy_storage)>::__function_call_const_772dd(
@@ -2430,47 +2504,19 @@ impl<T: Copy> __Cr_function_703b7<*mut T, *const __policy_storage> {
 #[cfg(feature = "v8")]
 impl<T: Copy, U: Copy, V: Copy>
     __Cr_function_02e11<
-        *mut result<
-            T,
-            temporal_rs_TemporalError,
-            __Cr_variant_cdab3<
-                T,
-                temporal_rs_TemporalError,
-                __variant_detail___union_b582d<0, Ok_<T>, Err_<temporal_rs_TemporalError>, 1, 2>,
-            >,
-        >,
+        *mut result<T, temporal_rs_TemporalError>,
         *const __policy_storage,
         *mut basic_string_view<U, V>,
     >
 {
     #[inline]
     pub unsafe fn call(
-        ret: *mut result<
-            T,
-            temporal_rs_TemporalError,
-            __Cr_variant_cdab3<
-                T,
-                temporal_rs_TemporalError,
-                __variant_detail___union_b582d<0, Ok_<T>, Err_<temporal_rs_TemporalError>, 1, 2>,
-            >,
-        >,
+        ret: *mut result<T, temporal_rs_TemporalError>,
         this: *const Self,
         mut __args: basic_string_view<U, V>,
     ) {
         __policy_func::<
-            unsafe fn(
-                *mut result<
-                    T,
-                    temporal_rs_TemporalError,
-                    __Cr_variant_cdab3<
-                        T,
-                        temporal_rs_TemporalError,
-                        __variant_detail___union_b582d<0, Ok_<T>, Err_<temporal_rs_TemporalError>, 1, 2>,
-                    >,
-                >,
-                *const __policy_storage,
-                *mut basic_string_view<U, V>,
-            ),
+            unsafe fn(*mut result<T, temporal_rs_TemporalError>, *const __policy_storage, *mut basic_string_view<U, V>),
         >::__function_call_T_const_a325f(ret, &raw const (*this).__f_, &raw mut __args);
     }
 }

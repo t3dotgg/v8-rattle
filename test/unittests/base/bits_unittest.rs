@@ -13,7 +13,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_9d56, unique_ptr_adb3, unique_ptr_bb16, unique_ptr_ed89,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::bits::{
     CountTrailingZeros_usize_64, IsPowerOfTwo_usize, RotateRight32, RotateRight64, SignedAddOverflow32, SignedDiv32,
@@ -252,11 +252,11 @@ pub static Bits_CountPopulation8_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_Bits_CountPopulation8_Test_test_info_() {
     *Bits_CountPopulation8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1784);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CountPopulation8".as_ptr(),
@@ -266,7 +266,7 @@ pub unsafe fn start_Bits_CountPopulation8_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -513,11 +513,11 @@ pub static Bits_CountPopulation16_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_Bits_CountPopulation16_Test_test_info_() {
     *Bits_CountPopulation16_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_97b4);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CountPopulation16".as_ptr(),
@@ -527,7 +527,7 @@ pub unsafe fn start_Bits_CountPopulation16_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -774,11 +774,11 @@ pub static Bits_CountPopulation32_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_Bits_CountPopulation32_Test_test_info_() {
     *Bits_CountPopulation32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_09f0);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CountPopulation32".as_ptr(),
@@ -788,7 +788,7 @@ pub unsafe fn start_Bits_CountPopulation32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1170,11 +1170,11 @@ pub static Bits_CountPopulation64_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_Bits_CountPopulation64_Test_test_info_() {
     *Bits_CountPopulation64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3898);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CountPopulation64".as_ptr(),
@@ -1184,7 +1184,7 @@ pub unsafe fn start_Bits_CountPopulation64_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1415,11 +1415,11 @@ pub static Bits_CountLeadingZeros16_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_Bits_CountLeadingZeros16_Test_test_info_() {
     *Bits_CountLeadingZeros16_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_99b0);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CountLeadingZeros16".as_ptr(),
@@ -1429,7 +1429,7 @@ pub unsafe fn start_Bits_CountLeadingZeros16_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1660,11 +1660,11 @@ pub static Bits_CountLeadingZeros32_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_Bits_CountLeadingZeros32_Test_test_info_() {
     *Bits_CountLeadingZeros32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ed89);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CountLeadingZeros32".as_ptr(),
@@ -1674,7 +1674,7 @@ pub unsafe fn start_Bits_CountLeadingZeros32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1932,11 +1932,11 @@ pub static Bits_CountLeadingZeros64_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_Bits_CountLeadingZeros64_Test_test_info_() {
     *Bits_CountLeadingZeros64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9d56);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CountLeadingZeros64".as_ptr(),
@@ -1946,7 +1946,7 @@ pub unsafe fn start_Bits_CountLeadingZeros64_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2177,11 +2177,11 @@ pub static Bits_CountTrailingZeros16_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_Bits_CountTrailingZeros16_Test_test_info_() {
     *Bits_CountTrailingZeros16_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9bea);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CountTrailingZeros16".as_ptr(),
@@ -2191,7 +2191,7 @@ pub unsafe fn start_Bits_CountTrailingZeros16_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2422,11 +2422,11 @@ pub static Bits_CountTrailingZerosu32_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_Bits_CountTrailingZerosu32_Test_test_info_() {
     *Bits_CountTrailingZerosu32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5f40);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CountTrailingZerosu32".as_ptr(),
@@ -2436,7 +2436,7 @@ pub unsafe fn start_Bits_CountTrailingZerosu32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2694,11 +2694,11 @@ pub static Bits_CountTrailingZerosi32_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_Bits_CountTrailingZerosi32_Test_test_info_() {
     *Bits_CountTrailingZerosi32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_77be);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CountTrailingZerosi32".as_ptr(),
@@ -2708,7 +2708,7 @@ pub unsafe fn start_Bits_CountTrailingZerosi32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2966,11 +2966,11 @@ pub static Bits_CountTrailingZeros64_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_Bits_CountTrailingZeros64_Test_test_info_() {
     *Bits_CountTrailingZeros64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_adb3);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CountTrailingZeros64".as_ptr(),
@@ -2980,7 +2980,7 @@ pub unsafe fn start_Bits_CountTrailingZeros64_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3067,7 +3067,7 @@ impl Bits_IsPowerOfTwo32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3080,7 +3080,7 @@ impl Bits_IsPowerOfTwo32_Test {
                             _of: std::marker::PhantomData,
                         },
                         130,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3137,7 +3137,7 @@ impl Bits_IsPowerOfTwo32_Test {
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
                                         rt::temp!(t_6, Message);
-                                        rt::temp!(t_9, string);
+                                        rt::temp!(t_9, basic_string<i8>);
                                         rt::temp!(t_8, AssertHelper);
                                         Message::ctor(t_6.p());
                                         let a_7 = t_6.live() as *const Message;
@@ -3150,7 +3150,7 @@ impl Bits_IsPowerOfTwo32_Test {
                                                 _of: std::marker::PhantomData,
                                             },
                                             132,
-                                            string::to_string_view({
+                                            <basic_string<i8>>::to_string_view({
                                                 GetBoolAssertionFailureMessage(
                                                     t_9.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -3176,7 +3176,7 @@ impl Bits_IsPowerOfTwo32_Test {
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
                                         rt::temp!(t_10, Message);
-                                        rt::temp!(t_13, string);
+                                        rt::temp!(t_13, basic_string<i8>);
                                         rt::temp!(t_12, AssertHelper);
                                         Message::ctor(t_10.p());
                                         let a_11 = t_10.live() as *const Message;
@@ -3189,7 +3189,7 @@ impl Bits_IsPowerOfTwo32_Test {
                                                 _of: std::marker::PhantomData,
                                             },
                                             133,
-                                            string::to_string_view({
+                                            <basic_string<i8>>::to_string_view({
                                                 GetBoolAssertionFailureMessage(
                                                     t_13.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -3215,7 +3215,7 @@ impl Bits_IsPowerOfTwo32_Test {
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
                                         rt::temp!(t_14, Message);
-                                        rt::temp!(t_17, string);
+                                        rt::temp!(t_17, basic_string<i8>);
                                         rt::temp!(t_16, AssertHelper);
                                         Message::ctor(t_14.p());
                                         let a_15 = t_14.live() as *const Message;
@@ -3228,7 +3228,7 @@ impl Bits_IsPowerOfTwo32_Test {
                                                 _of: std::marker::PhantomData,
                                             },
                                             134,
-                                            string::to_string_view({
+                                            <basic_string<i8>>::to_string_view({
                                                 GetBoolAssertionFailureMessage(
                                                     t_17.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -3292,7 +3292,7 @@ impl Bits_IsPowerOfTwo32_Test {
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
                                         rt::temp!(t_19, Message);
-                                        rt::temp!(t_22, string);
+                                        rt::temp!(t_22, basic_string<i8>);
                                         rt::temp!(t_21, AssertHelper);
                                         Message::ctor(t_19.p());
                                         let a_20 = t_19.live() as *const Message;
@@ -3305,7 +3305,7 @@ impl Bits_IsPowerOfTwo32_Test {
                                                 _of: std::marker::PhantomData,
                                             },
                                             137,
-                                            string::to_string_view({
+                                            <basic_string<i8>>::to_string_view({
                                                 GetBoolAssertionFailureMessage(
                                                     t_22.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -3336,7 +3336,7 @@ impl Bits_IsPowerOfTwo32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_23, Message);
-                    rt::temp!(t_26, string);
+                    rt::temp!(t_26, basic_string<i8>);
                     rt::temp!(t_25, AssertHelper);
                     Message::ctor(t_23.p());
                     let a_24 = t_23.live() as *const Message;
@@ -3349,7 +3349,7 @@ impl Bits_IsPowerOfTwo32_Test {
                             _of: std::marker::PhantomData,
                         },
                         139,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_26.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3371,11 +3371,11 @@ pub static Bits_IsPowerOfTwo32_Test_test_info_: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_Bits_IsPowerOfTwo32_Test_test_info_() {
     *Bits_IsPowerOfTwo32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a719_9a719);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsPowerOfTwo32".as_ptr(),
@@ -3385,7 +3385,7 @@ pub unsafe fn start_Bits_IsPowerOfTwo32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3472,7 +3472,7 @@ impl Bits_IsPowerOfTwo64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3485,7 +3485,7 @@ impl Bits_IsPowerOfTwo64_Test {
                             _of: std::marker::PhantomData,
                         },
                         143,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3542,7 +3542,7 @@ impl Bits_IsPowerOfTwo64_Test {
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
                                         rt::temp!(t_6, Message);
-                                        rt::temp!(t_9, string);
+                                        rt::temp!(t_9, basic_string<i8>);
                                         rt::temp!(t_8, AssertHelper);
                                         Message::ctor(t_6.p());
                                         let a_7 = t_6.live() as *const Message;
@@ -3555,7 +3555,7 @@ impl Bits_IsPowerOfTwo64_Test {
                                                 _of: std::marker::PhantomData,
                                             },
                                             145,
-                                            string::to_string_view({
+                                            <basic_string<i8>>::to_string_view({
                                                 GetBoolAssertionFailureMessage(
                                                     t_9.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -3581,7 +3581,7 @@ impl Bits_IsPowerOfTwo64_Test {
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
                                         rt::temp!(t_10, Message);
-                                        rt::temp!(t_13, string);
+                                        rt::temp!(t_13, basic_string<i8>);
                                         rt::temp!(t_12, AssertHelper);
                                         Message::ctor(t_10.p());
                                         let a_11 = t_10.live() as *const Message;
@@ -3594,7 +3594,7 @@ impl Bits_IsPowerOfTwo64_Test {
                                                 _of: std::marker::PhantomData,
                                             },
                                             146,
-                                            string::to_string_view({
+                                            <basic_string<i8>>::to_string_view({
                                                 GetBoolAssertionFailureMessage(
                                                     t_13.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -3620,7 +3620,7 @@ impl Bits_IsPowerOfTwo64_Test {
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
                                         rt::temp!(t_14, Message);
-                                        rt::temp!(t_17, string);
+                                        rt::temp!(t_17, basic_string<i8>);
                                         rt::temp!(t_16, AssertHelper);
                                         Message::ctor(t_14.p());
                                         let a_15 = t_14.live() as *const Message;
@@ -3633,7 +3633,7 @@ impl Bits_IsPowerOfTwo64_Test {
                                                 _of: std::marker::PhantomData,
                                             },
                                             147,
-                                            string::to_string_view({
+                                            <basic_string<i8>>::to_string_view({
                                                 GetBoolAssertionFailureMessage(
                                                     t_17.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -3697,7 +3697,7 @@ impl Bits_IsPowerOfTwo64_Test {
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
                                         rt::temp!(t_19, Message);
-                                        rt::temp!(t_22, string);
+                                        rt::temp!(t_22, basic_string<i8>);
                                         rt::temp!(t_21, AssertHelper);
                                         Message::ctor(t_19.p());
                                         let a_20 = t_19.live() as *const Message;
@@ -3710,7 +3710,7 @@ impl Bits_IsPowerOfTwo64_Test {
                                                 _of: std::marker::PhantomData,
                                             },
                                             150,
-                                            string::to_string_view({
+                                            <basic_string<i8>>::to_string_view({
                                                 GetBoolAssertionFailureMessage(
                                                     t_22.p(),
                                                     &raw const gtest_are_.assertion_result,
@@ -3741,7 +3741,7 @@ impl Bits_IsPowerOfTwo64_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_23, Message);
-                    rt::temp!(t_26, string);
+                    rt::temp!(t_26, basic_string<i8>);
                     rt::temp!(t_25, AssertHelper);
                     Message::ctor(t_23.p());
                     let a_24 = t_23.live() as *const Message;
@@ -3754,7 +3754,7 @@ impl Bits_IsPowerOfTwo64_Test {
                             _of: std::marker::PhantomData,
                         },
                         152,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_26.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3776,11 +3776,11 @@ pub static Bits_IsPowerOfTwo64_Test_test_info_: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_Bits_IsPowerOfTwo64_Test_test_info_() {
     *Bits_IsPowerOfTwo64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8059);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsPowerOfTwo64".as_ptr(),
@@ -3790,7 +3790,7 @@ pub unsafe fn start_Bits_IsPowerOfTwo64_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4005,11 +4005,11 @@ pub static Bits_WhichPowerOfTwo32_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_Bits_WhichPowerOfTwo32_Test_test_info_() {
     *Bits_WhichPowerOfTwo32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_66fc);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WhichPowerOfTwo32".as_ptr(),
@@ -4019,7 +4019,7 @@ pub unsafe fn start_Bits_WhichPowerOfTwo32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4234,11 +4234,11 @@ pub static Bits_WhichPowerOfTwo64_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_Bits_WhichPowerOfTwo64_Test_test_info_() {
     *Bits_WhichPowerOfTwo64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8eb7);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WhichPowerOfTwo64".as_ptr(),
@@ -4248,7 +4248,7 @@ pub unsafe fn start_Bits_WhichPowerOfTwo64_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4479,11 +4479,11 @@ pub static Bits_RotateRight32_Test_test_info_: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_Bits_RotateRight32_Test_test_info_() {
     *Bits_RotateRight32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4313);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RotateRight32".as_ptr(),
@@ -4493,7 +4493,7 @@ pub unsafe fn start_Bits_RotateRight32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4724,11 +4724,11 @@ pub static Bits_RotateRight64_Test_test_info_: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_Bits_RotateRight64_Test_test_info_() {
     *Bits_RotateRight64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2ee7);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RotateRight64".as_ptr(),
@@ -4738,7 +4738,7 @@ pub unsafe fn start_Bits_RotateRight64_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4826,7 +4826,7 @@ impl Bits_SignedAddOverflow32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4839,7 +4839,7 @@ impl Bits_SignedAddOverflow32_Test {
                             _of: std::marker::PhantomData,
                         },
                         196,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4884,7 +4884,7 @@ impl Bits_SignedAddOverflow32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -4897,7 +4897,7 @@ impl Bits_SignedAddOverflow32_Test {
                             _of: std::marker::PhantomData,
                         },
                         199,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4948,7 +4948,7 @@ impl Bits_SignedAddOverflow32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -4961,7 +4961,7 @@ impl Bits_SignedAddOverflow32_Test {
                             _of: std::marker::PhantomData,
                         },
                         202,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5012,7 +5012,7 @@ impl Bits_SignedAddOverflow32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -5025,7 +5025,7 @@ impl Bits_SignedAddOverflow32_Test {
                             _of: std::marker::PhantomData,
                         },
                         205,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_25.p(), &raw const gtest_are_.assertion_result, c"SignedAddOverflow32(std::numeric_limits<int32_t>::max(), std::numeric_limits<int32_t>::max(), &val)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_25.live()
                         }),
@@ -5128,7 +5128,7 @@ impl Bits_SignedAddOverflow32_Test {
                                                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                                         {
                                                             rt::temp!(t_31, Message);
-                                                            rt::temp!(t_34, string);
+                                                            rt::temp!(t_34, basic_string<i8>);
                                                             rt::temp!(t_33, AssertHelper);
                                                             Message::ctor(t_31.p());
                                                             let a_32 = t_31.live() as *const Message;
@@ -5143,7 +5143,7 @@ impl Bits_SignedAddOverflow32_Test {
                                                                     _of: std::marker::PhantomData,
                                                                 },
                                                                 209,
-                                                                string::to_string_view({
+                                                                <basic_string<i8>>::to_string_view({
                                                                     GetBoolAssertionFailureMessage(
                                                                         t_34.p(),
                                                                         &raw const gtest_are_.assertion_result,
@@ -5206,11 +5206,11 @@ pub static Bits_SignedAddOverflow32_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_Bits_SignedAddOverflow32_Test_test_info_() {
     *Bits_SignedAddOverflow32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7322);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SignedAddOverflow32".as_ptr(),
@@ -5220,7 +5220,7 @@ pub unsafe fn start_Bits_SignedAddOverflow32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5308,7 +5308,7 @@ impl Bits_SignedSubOverflow32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -5321,7 +5321,7 @@ impl Bits_SignedSubOverflow32_Test {
                             _of: std::marker::PhantomData,
                         },
                         218,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5366,7 +5366,7 @@ impl Bits_SignedSubOverflow32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -5379,7 +5379,7 @@ impl Bits_SignedSubOverflow32_Test {
                             _of: std::marker::PhantomData,
                         },
                         221,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5430,7 +5430,7 @@ impl Bits_SignedSubOverflow32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -5443,7 +5443,7 @@ impl Bits_SignedSubOverflow32_Test {
                             _of: std::marker::PhantomData,
                         },
                         224,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5558,7 +5558,7 @@ impl Bits_SignedSubOverflow32_Test {
                                                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                                         {
                                                             rt::temp!(t_24, Message);
-                                                            rt::temp!(t_27, string);
+                                                            rt::temp!(t_27, basic_string<i8>);
                                                             rt::temp!(t_26, AssertHelper);
                                                             Message::ctor(t_24.p());
                                                             let a_25 = t_24.live() as *const Message;
@@ -5573,7 +5573,7 @@ impl Bits_SignedSubOverflow32_Test {
                                                                     _of: std::marker::PhantomData,
                                                                 },
                                                                 228,
-                                                                string::to_string_view({
+                                                                <basic_string<i8>>::to_string_view({
                                                                     GetBoolAssertionFailureMessage(
                                                                         t_27.p(),
                                                                         &raw const gtest_are_.assertion_result,
@@ -5636,11 +5636,11 @@ pub static Bits_SignedSubOverflow32_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_Bits_SignedSubOverflow32_Test_test_info_() {
     *Bits_SignedSubOverflow32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_23ae_623ae);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SignedSubOverflow32".as_ptr(),
@@ -5650,7 +5650,7 @@ pub unsafe fn start_Bits_SignedSubOverflow32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5973,11 +5973,11 @@ pub static Bits_SignedMulHigh32_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_Bits_SignedMulHigh32_Test_test_info_() {
     *Bits_SignedMulHigh32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8205);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SignedMulHigh32".as_ptr(),
@@ -5987,7 +5987,7 @@ pub unsafe fn start_Bits_SignedMulHigh32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6229,11 +6229,11 @@ pub static Bits_SignedMulHighAndAdd32_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_Bits_SignedMulHighAndAdd32_Test_test_info_() {
     *Bits_SignedMulHighAndAdd32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2ef2);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SignedMulHighAndAdd32".as_ptr(),
@@ -6243,7 +6243,7 @@ pub unsafe fn start_Bits_SignedMulHighAndAdd32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6566,11 +6566,11 @@ pub static Bits_SignedDiv32_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_Bits_SignedDiv32_Test_test_info_() {
     *Bits_SignedDiv32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8fe4);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SignedDiv32".as_ptr(),
@@ -6580,7 +6580,7 @@ pub unsafe fn start_Bits_SignedDiv32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6903,11 +6903,11 @@ pub static Bits_SignedMod32_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_Bits_SignedMod32_Test_test_info_() {
     *Bits_SignedMod32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ce1);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SignedMod32".as_ptr(),
@@ -6917,7 +6917,7 @@ pub unsafe fn start_Bits_SignedMod32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7005,7 +7005,7 @@ impl Bits_UnsignedAddOverflow32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -7018,7 +7018,7 @@ impl Bits_UnsignedAddOverflow32_Test {
                             _of: std::marker::PhantomData,
                         },
                         292,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7063,7 +7063,7 @@ impl Bits_UnsignedAddOverflow32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -7076,7 +7076,7 @@ impl Bits_UnsignedAddOverflow32_Test {
                             _of: std::marker::PhantomData,
                         },
                         295,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7127,7 +7127,7 @@ impl Bits_UnsignedAddOverflow32_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -7140,7 +7140,7 @@ impl Bits_UnsignedAddOverflow32_Test {
                             _of: std::marker::PhantomData,
                         },
                         299,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_18.p(), &raw const gtest_are_.assertion_result, c"UnsignedAddOverflow32(std::numeric_limits<uint32_t>::max(), std::numeric_limits<uint32_t>::max(), &val)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_18.live()
                         }),
@@ -7222,7 +7222,7 @@ impl Bits_UnsignedAddOverflow32_Test {
                                                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                                         {
                                                             rt::temp!(t_21, Message);
-                                                            rt::temp!(t_24, string);
+                                                            rt::temp!(t_24, basic_string<i8>);
                                                             rt::temp!(t_23, AssertHelper);
                                                             Message::ctor(t_21.p());
                                                             let a_22 = t_21.live() as *const Message;
@@ -7237,7 +7237,7 @@ impl Bits_UnsignedAddOverflow32_Test {
                                                                     _of: std::marker::PhantomData,
                                                                 },
                                                                 302,
-                                                                string::to_string_view({
+                                                                <basic_string<i8>>::to_string_view({
                                                                     GetBoolAssertionFailureMessage(
                                                                         t_24.p(),
                                                                         &raw const gtest_are_.assertion_result,
@@ -7300,11 +7300,11 @@ pub static Bits_UnsignedAddOverflow32_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_Bits_UnsignedAddOverflow32_Test_test_info_() {
     *Bits_UnsignedAddOverflow32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_427f);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnsignedAddOverflow32".as_ptr(),
@@ -7314,7 +7314,7 @@ pub unsafe fn start_Bits_UnsignedAddOverflow32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7556,11 +7556,11 @@ pub static Bits_UnsignedDiv32_Test_test_info_: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_Bits_UnsignedDiv32_Test_test_info_() {
     *Bits_UnsignedDiv32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bb16);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnsignedDiv32".as_ptr(),
@@ -7570,7 +7570,7 @@ pub unsafe fn start_Bits_UnsignedDiv32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7812,11 +7812,11 @@ pub static Bits_UnsignedMod32_Test_test_info_: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_Bits_UnsignedMod32_Test_test_info_() {
     *Bits_UnsignedMod32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2d68);
-        string::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Bits".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnsignedMod32".as_ptr(),
@@ -7826,7 +7826,7 @@ pub unsafe fn start_Bits_UnsignedMod32_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/bits-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

@@ -7,7 +7,7 @@
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::lib::queue::queue_BasicBlock_ptr_69c1;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_set::unordered_set_i32;
 use crate::src::base::logging::{
     CmpEQImpl_i32_usize, CmpGEImpl_usize_usize, CmpGTImpl_i32_i32, CmpLEImpl_i32_i32, CmpLTImpl_i32_i32, V8_Fatal,
@@ -89,10 +89,10 @@ impl Verifier_Visitor {
                 c" should never have a type".as_ptr(),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 V8_Fatal(
                     c"%s".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295({
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                         ostringstream::str__const(t_1.p(), str_);
                         t_1.live()
                     })),
@@ -133,10 +133,10 @@ impl Verifier_Visitor {
                 type_,
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 V8_Fatal(
                     c"%s".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295({
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                         ostringstream::str__const(t_1.p(), str_);
                         t_1.live()
                     })),
@@ -196,10 +196,10 @@ impl Verifier_Visitor {
                 type_,
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 V8_Fatal(
                     c"%s".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295({
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                         ostringstream::str__const(t_1.p(), str_);
                         t_1.live()
                     })),
@@ -246,10 +246,10 @@ impl Verifier_Visitor {
                 Node::op(use_),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 V8_Fatal(
                     c"%s".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295({
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                         ostringstream::str__const(t_1.p(), str_);
                         t_1.live()
                     })),

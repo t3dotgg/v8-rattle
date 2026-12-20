@@ -10,7 +10,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::SharedFlagTag;
 use crate::src::base::logging::{
@@ -146,11 +146,11 @@ pub static GrowMemoryTest_GrowMemDetaches_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_GrowMemoryTest_GrowMemDetaches_Test_test_info_() {
     *GrowMemoryTest_GrowMemDetaches_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_82ab);
-        string::ctor_0(t_1.p(), c"GrowMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GrowMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GrowMemDetaches".as_ptr(),
@@ -160,7 +160,7 @@ pub unsafe fn start_GrowMemoryTest_GrowMemDetaches_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/grow-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -279,11 +279,11 @@ pub static GrowMemoryTest_Externalized_GrowMemMemSize_Test_test_info_: rt::Late<
 
 pub unsafe fn start_GrowMemoryTest_Externalized_GrowMemMemSize_Test_test_info_() {
     *GrowMemoryTest_Externalized_GrowMemMemSize_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_554f);
-        string::ctor_0(t_1.p(), c"GrowMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GrowMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Externalized_GrowMemMemSize".as_ptr(),
@@ -293,7 +293,7 @@ pub unsafe fn start_GrowMemoryTest_Externalized_GrowMemMemSize_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/grow-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -491,11 +491,11 @@ pub static GrowMemoryTest_Run_WasmModule_Buffer_Externalized_GrowMem_Test_test_i
 
 pub unsafe fn start_GrowMemoryTest_Run_WasmModule_Buffer_Externalized_GrowMem_Test_test_info_() {
     *GrowMemoryTest_Run_WasmModule_Buffer_Externalized_GrowMem_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6f87);
-        string::ctor_0(t_1.p(), c"GrowMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GrowMemoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Run_WasmModule_Buffer_Externalized_GrowMem".as_ptr(),
@@ -505,7 +505,7 @@ pub unsafe fn start_GrowMemoryTest_Run_WasmModule_Buffer_Externalized_GrowMem_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/grow-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

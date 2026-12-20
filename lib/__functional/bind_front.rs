@@ -47,21 +47,19 @@ impl __bind_front_op {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __bind_front_t<_BoundArgs0, T> {
+pub struct __bind_front_t<_BoundArgs0, T = __Cr___tuple_impl_03b83> {
     pub base: __perfect_forward_impl<_BoundArgs0, T>,
     pub _of: std::marker::PhantomData<_BoundArgs0>,
 }
 
-impl __bind_front_t<*const TypeCanonicalizer_CanonicalEquality, __Cr___tuple_impl_03b83> {
+impl __bind_front_t<*const TypeCanonicalizer_CanonicalEquality> {
     #[inline]
     pub unsafe fn new_CanonicalEquality_ptr_ref(
         p1: *mut rt::MemberFn,
         p2: *const TypeCanonicalizer_CanonicalEquality,
     ) -> Self {
         Self {
-            base: __perfect_forward_impl::<*const TypeCanonicalizer_CanonicalEquality, __Cr___tuple_impl_03b83>::new(
-                p1, p2,
-            ),
+            base: <__perfect_forward_impl<*const TypeCanonicalizer_CanonicalEquality>>::new(p1, p2),
             _of: std::marker::PhantomData,
         }
     }
@@ -71,8 +69,6 @@ impl __bind_front_t<*const TypeCanonicalizer_CanonicalEquality, __Cr___tuple_imp
 pub unsafe fn bind_front(
     __f: *mut rt::MemberFn,
     __args: *const TypeCanonicalizer_CanonicalEquality,
-) -> __bind_front_t<*const TypeCanonicalizer_CanonicalEquality, __Cr___tuple_impl_03b83> {
-    __bind_front_t::<*const TypeCanonicalizer_CanonicalEquality, __Cr___tuple_impl_03b83>::new_CanonicalEquality_ptr_ref(
-        __f, __args,
-    )
+) -> __bind_front_t<*const TypeCanonicalizer_CanonicalEquality> {
+    <__bind_front_t<*const TypeCanonicalizer_CanonicalEquality>>::new_CanonicalEquality_ptr_ref(__f, __args)
 }

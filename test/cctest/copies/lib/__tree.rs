@@ -9,12 +9,13 @@
 //
 // From third_party/libc++/src/include/__tree
 
-use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::allocator::{allocator, allocator_0ea3, allocator_ba38};
 use crate::lib::__memory::allocator_traits::allocator_traits;
 use crate::lib::__memory::pointer_traits::__Cr___static_fancy_pointer_cast_T_245_164bf;
 use crate::lib::__memory::unique_ptr::{unique_ptr_204b, unique_ptr_9bdb, unique_ptr_9ce7, unique_ptr_aa5e};
 use crate::lib::__tree::{
-    __Cr_op_eq_T_T_e4bd9, __tree_0e0f, __tree_0e0f___emplace_unique_string_CcTest_ptr_Lambda_1078,
+    __Cr___tree_node_c55ed, __Cr_op_eq_T_T_e4bd9, __tree_0e0f,
+    __tree_0e0f___emplace_unique_string_CcTest_ptr_Lambda_1078,
     __tree_0e0f___emplace_unique_string_CcTest_ptr_Lambda_1090, __tree_4bb4,
     __tree_4bb4___emplace_unique_b9af_Lambda_1078, __tree_4bb4___emplace_unique_b9af_Lambda_1090,
     __tree_4bb4___tree_deleter, __tree_5b03, __tree_5b03___emplace_unique_pair_i32_usize_Lambda_1078,
@@ -22,13 +23,14 @@ use crate::lib::__tree::{
     __tree_70e7___emplace_unique_string_ref_SymbolInfo_Lambda_1078,
     __tree_70e7___emplace_unique_string_ref_SymbolInfo_Lambda_1090, __tree_70e7___tree_deleter,
     __tree_const_iterator_4338, __tree_const_iterator_b927, __tree_end_node___tree_node_base_void_ptr_ptr,
-    __tree_iterator_5673, __tree_iterator_72c6, __tree_iterator_7aa8, __tree_iterator_a890, __tree_node_0b6a,
-    __tree_node_5fd7, __tree_node_98ed, __tree_node___value_type_i32_usize_void_ptr, __tree_node_base_void_ptr,
-    __tree_node_destructor,
+    __tree_iterator_5673, __tree_iterator_72c6, __tree_iterator_7aa8, __tree_iterator_a890, __tree_node_5fd7,
+    __tree_node___value_type_i32_usize_void_ptr, __tree_node_base_void_ptr, __tree_node_destructor,
 };
-use crate::lib::__utility::pair::{__Cr_get_T_610_8d36b, __Cr_get_T_610_df36d, pair};
-use crate::lib::string::string;
-use crate::opaque::__value_type;
+use crate::lib::__utility::pair::{
+    __Cr_get_T_610_8d36b, __Cr_get_T_610_df36d, pair, pair_const_string_CcTest_ptr, pair_const_string_SymbolInfo,
+};
+use crate::lib::string::basic_string;
+use crate::opaque::{__value_type, __value_type_string_CcTest_ptr, __value_type_string_SymbolInfo};
 use crate::test_::cctest::cctest::CcTest;
 use crate::test_::cctest::copies::lib::__memory::construct_at::{
     __construct_at_1eba, __construct_at_e47e, __construct_at_ea07,
@@ -52,11 +54,16 @@ impl __tree_node_5fd7 {
     }
 }
 
-impl __tree_node_0b6a {
+impl __Cr___tree_node_c55ed<__value_type_string_CcTest_ptr, pair_const_string_CcTest_ptr> {
     #[inline]
-    pub unsafe fn ctor_e768(this: *mut Self, __na: allocator<Self>, __args: *mut string, __args_3: *mut *mut CcTest) {
+    pub unsafe fn ctor_e768(
+        this: *mut Self,
+        __na: allocator_0ea3,
+        __args: *mut basic_string<i8>,
+        __args_3: *mut *mut CcTest,
+    ) {
         *(this as *mut __tree_node_base_void_ptr) = __tree_node_base_void_ptr::new();
-        allocator_traits::<allocator<Self>>::__Cr_construct_T_T_string_ref_T_361_59c63::<*mut CcTest>(
+        allocator_traits::<allocator_0ea3>::__Cr_construct_T_T_string_ref_T_361_59c63::<*mut CcTest>(
             __na,
             Self::__get_value(this),
             __args,
@@ -65,16 +72,16 @@ impl __tree_node_0b6a {
     }
 }
 
-impl __tree_node_98ed {
+impl __Cr___tree_node_c55ed<__value_type_string_SymbolInfo, pair_const_string_SymbolInfo> {
     #[inline]
     pub unsafe fn ctor_80d3(
         this: *mut Self,
-        __na: allocator<Self>,
-        __args: *const string,
+        __na: allocator_ba38,
+        __args: *const basic_string<i8>,
         __args_3: *mut RegexParser_SymbolInfo,
     ) {
         *(this as *mut __tree_node_base_void_ptr) = __tree_node_base_void_ptr::new();
-        allocator_traits::<allocator<Self>>::construct_09ad(__na, Self::__get_value(this), __args, __args_3);
+        allocator_traits::<allocator_ba38>::construct_09ad(__na, Self::__get_value(this), __args, __args_3);
     }
 }
 
@@ -93,17 +100,22 @@ impl __tree_node_destructor<allocator<__tree_node_5fd7>> {
     }
 }
 
-impl __tree_node_destructor<allocator<__tree_node_98ed>> {
+impl __tree_node_destructor<allocator_ba38> {
     #[inline]
-    pub unsafe fn call___tree_node_98ed_ptr(this: *mut Self, __p: *mut __tree_node_98ed) {
+    pub unsafe fn call___tree_node_98ed_ptr(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<__value_type_string_SymbolInfo, pair_const_string_SymbolInfo>,
+    ) {
         if (*this).__value_constructed {
-            allocator_traits::<allocator<__tree_node_98ed>>::destroy_pair_const_string_SymbolInfo_0(
+            allocator_traits::<allocator_ba38>::destroy_pair_const_string_SymbolInfo_0(
                 *(*this).__na_,
-                __tree_node_98ed::__get_value(__p),
+                __Cr___tree_node_c55ed::<__value_type_string_SymbolInfo, pair_const_string_SymbolInfo>::__get_value(
+                    __p,
+                ),
             );
         }
         if !__p.is_null() {
-            allocator_traits::<allocator<__tree_node_98ed>>::__Cr_deallocate_T_T_usize_3a201((*this).__na_, __p, 1);
+            allocator_traits::<allocator_ba38>::__Cr_deallocate_T_T_usize_3a201((*this).__na_, __p, 1);
         }
     }
 }
@@ -192,13 +204,16 @@ impl __tree_4bb4 {
 impl __tree_70e7 {
     #[inline]
     pub unsafe fn __Cr_dtor_42540(this: *mut Self) {
-        Self::destroy___tree_node_98ed_ptr(this, Self::__root::<__tree_node_98ed>(this));
+        Self::destroy___tree_node_98ed_ptr(
+            this,
+            Self::__root::<__Cr___tree_node_c55ed<__value_type_string_SymbolInfo, pair_const_string_SymbolInfo>>(this),
+        );
     }
 
     #[inline]
     pub unsafe fn __emplace_unique_string_ref_SymbolInfo(
         this: *mut Self,
-        __args: *const string,
+        __args: *const basic_string<i8>,
         __args_2: *mut RegexParser_SymbolInfo,
     ) -> pair<__tree_iterator_5673, bool> {
         __try_key_extraction_string_Lambda_6719(
@@ -216,22 +231,25 @@ impl __tree_70e7 {
     }
 
     #[inline]
-    pub unsafe fn destroy___tree_node_98ed_ptr(this: *mut Self, __nd: *mut __tree_node_98ed) {
+    pub unsafe fn destroy___tree_node_98ed_ptr(
+        this: *mut Self,
+        __nd: *mut __Cr___tree_node_c55ed<__value_type_string_SymbolInfo, pair_const_string_SymbolInfo>,
+    ) {
         __tree_70e7___tree_deleter::call___tree_node_98ed_ptr(
-            &mut __tree_70e7___tree_deleter::new(this as *mut allocator<__tree_node_98ed>),
+            &mut __tree_70e7___tree_deleter::new(this as *mut allocator_ba38),
             __nd,
         );
     }
 
     pub unsafe fn __construct_node_string_ref_SymbolInfo(
         this: *mut Self,
-        __args: *const string,
+        __args: *const basic_string<i8>,
         __args_2: *mut RegexParser_SymbolInfo,
     ) -> unique_ptr_9ce7 {
-        let na = Self::__node_alloc::<allocator<__tree_node_98ed>>(this);
+        let na = Self::__node_alloc::<allocator_ba38>(this);
         let mut h = unique_ptr_9ce7::new_T_T_176(
-            allocator_traits::<allocator<__tree_node_98ed>>::__Cr_allocate_T_usize_1ae15(na, 1),
-            __tree_node_destructor::<allocator<__tree_node_98ed>>::new(na, false),
+            allocator_traits::<allocator_ba38>::__Cr_allocate_T_usize_1ae15(na, 1),
+            __tree_node_destructor::<allocator_ba38>::new(na, false),
         );
         let _h = rt::guard(&raw mut h);
         __construct_at_e47e(unique_ptr_9ce7::op_deref(&raw const h), *na, __args, __args_2);
@@ -259,7 +277,7 @@ impl __tree_0e0f {
     #[inline]
     pub unsafe fn __emplace_unique_string_CcTest_ptr(
         this: *mut Self,
-        __args: *mut string,
+        __args: *mut basic_string<i8>,
         __args_2: *mut *mut CcTest,
     ) -> pair<__tree_iterator_7aa8, bool> {
         __try_key_extraction_string_Lambda_43ef(
@@ -281,11 +299,13 @@ impl __tree_0e0f {
             *mut __tree_node_base_void_ptr,
         >(&raw mut parts);
         if (*match_).is_null() {
-            return Self::end_const::<__tree_node_0b6a>(this);
+            return Self::end_const::<
+                __Cr___tree_node_c55ed<__value_type_string_CcTest_ptr, pair_const_string_CcTest_ptr>,
+            >(this);
         }
         __tree_const_iterator_4338::__Cr_new_T_d150f(__Cr___static_fancy_pointer_cast_T_245_164bf::<
             __tree_node_base_void_ptr,
-            __tree_node_0b6a,
+            __Cr___tree_node_c55ed<__value_type_string_CcTest_ptr, pair_const_string_CcTest_ptr>,
         >(*match_))
     }
 
@@ -299,13 +319,13 @@ impl __tree_0e0f {
 
     pub unsafe fn __construct_node_string_CcTest_ptr(
         this: *mut Self,
-        __args: *mut string,
+        __args: *mut basic_string<i8>,
         __args_2: *mut *mut CcTest,
     ) -> unique_ptr_204b {
-        let na = Self::__node_alloc::<allocator<__tree_node_0b6a>>(this);
+        let na = Self::__node_alloc::<allocator_0ea3>(this);
         let mut h = unique_ptr_204b::new_T_T_176(
-            allocator_traits::<allocator<__tree_node_0b6a>>::__Cr_allocate_T_usize_1ae15(na, 1),
-            __tree_node_destructor::<allocator<__tree_node_0b6a>>::new(na, false),
+            allocator_traits::<allocator_0ea3>::__Cr_allocate_T_usize_1ae15(na, 1),
+            __tree_node_destructor::<allocator_0ea3>::new(na, false),
         );
         let _h = rt::guard(&raw mut h);
         __construct_at_1eba(unique_ptr_204b::op_deref(&raw const h), *na, __args, __args_2);
@@ -393,8 +413,8 @@ impl __tree_0e0f___emplace_unique_string_CcTest_ptr_Lambda_1078 {
     #[inline]
     pub unsafe fn call_string_ref_string_ref_CcTest_ptr_ref_const(
         this: *const Self,
-        __key: *const string,
-        __args2: *mut string,
+        __key: *const basic_string<i8>,
+        __args2: *mut basic_string<i8>,
         __args2_3: *mut *mut CcTest,
     ) -> pair<__tree_iterator_7aa8, bool> {
         let mut parts = __tree_0e0f::__Cr___find_equal_string_ref_1944_0ce85((*this).this_, __key);
@@ -405,7 +425,10 @@ impl __tree_0e0f___emplace_unique_string_CcTest_ptr_Lambda_1078 {
         let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
             &raw mut parts,
         );
-        let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __tree_node_0b6a>(*child);
+        let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
+            __tree_node_base_void_ptr,
+            __Cr___tree_node_c55ed<__value_type_string_CcTest_ptr, pair_const_string_CcTest_ptr>,
+        >(*child);
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_0e0f::__construct_node_string_CcTest_ptr((*this).this_, __args2, __args2_3);
@@ -414,9 +437,10 @@ impl __tree_0e0f___emplace_unique_string_CcTest_ptr_Lambda_1078 {
                 (*this).this_,
                 *parent,
                 child,
-                __Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_0b6a, __tree_node_base_void_ptr>(
-                    unique_ptr_204b::__Cr_get_const_01239(&raw const h),
-                ),
+                __Cr___static_fancy_pointer_cast_T_245_164bf::<
+                    __Cr___tree_node_c55ed<__value_type_string_CcTest_ptr, pair_const_string_CcTest_ptr>,
+                    __tree_node_base_void_ptr,
+                >(unique_ptr_204b::__Cr_get_const_01239(&raw const h)),
             );
             r = unique_ptr_204b::release(&raw mut h);
             inserted = true;
@@ -429,8 +453,8 @@ impl __tree_70e7___emplace_unique_string_ref_SymbolInfo_Lambda_1078 {
     #[inline]
     pub unsafe fn call_string_ref_string_ref_SymbolInfo_ref_const(
         this: *const Self,
-        __key: *const string,
-        __args2: *const string,
+        __key: *const basic_string<i8>,
+        __args2: *const basic_string<i8>,
         __args2_3: *mut RegexParser_SymbolInfo,
     ) -> pair<__tree_iterator_5673, bool> {
         let mut parts = __tree_70e7::__Cr___find_equal_string_ref_1944_0ce85((*this).this_, __key);
@@ -441,7 +465,10 @@ impl __tree_70e7___emplace_unique_string_ref_SymbolInfo_Lambda_1078 {
         let child = __Cr_get_T_610_df36d::<__tree_end_node___tree_node_base_void_ptr_ptr, *mut __tree_node_base_void_ptr>(
             &raw mut parts,
         );
-        let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __tree_node_98ed>(*child);
+        let mut r = __Cr___static_fancy_pointer_cast_T_245_164bf::<
+            __tree_node_base_void_ptr,
+            __Cr___tree_node_c55ed<__value_type_string_SymbolInfo, pair_const_string_SymbolInfo>,
+        >(*child);
         let mut inserted = false;
         if (*child).is_null() {
             let mut h = __tree_70e7::__construct_node_string_ref_SymbolInfo((*this).this_, __args2, __args2_3);
@@ -450,9 +477,10 @@ impl __tree_70e7___emplace_unique_string_ref_SymbolInfo_Lambda_1078 {
                 (*this).this_,
                 *parent,
                 child,
-                __Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_98ed, __tree_node_base_void_ptr>(
-                    unique_ptr_9ce7::__Cr_get_const_01239(&raw const h),
-                ),
+                __Cr___static_fancy_pointer_cast_T_245_164bf::<
+                    __Cr___tree_node_c55ed<__value_type_string_SymbolInfo, pair_const_string_SymbolInfo>,
+                    __tree_node_base_void_ptr,
+                >(unique_ptr_9ce7::__Cr_get_const_01239(&raw const h)),
             );
             r = unique_ptr_9ce7::release(&raw mut h);
             inserted = true;
@@ -488,25 +516,32 @@ impl __tree_4bb4___tree_deleter {
 
 impl __tree_70e7___tree_deleter {
     #[inline]
-    pub unsafe fn call___tree_node_98ed_ptr(this: *mut Self, __ptr: *mut __tree_node_98ed) {
+    pub unsafe fn call___tree_node_98ed_ptr(
+        this: *mut Self,
+        __ptr: *mut __Cr___tree_node_c55ed<__value_type_string_SymbolInfo, pair_const_string_SymbolInfo>,
+    ) {
         if __ptr.is_null() {
             return;
         }
         Self::call___tree_node_98ed_ptr(
             this,
-            __Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __tree_node_98ed>(
-                (*__ptr).base.base.__left_,
-            ),
+            __Cr___static_fancy_pointer_cast_T_245_164bf::<
+                __tree_node_base_void_ptr,
+                __Cr___tree_node_c55ed<__value_type_string_SymbolInfo, pair_const_string_SymbolInfo>,
+            >((*__ptr).base.base.__left_),
         );
         let right = (*__ptr).base.__right_;
-        allocator_traits::<allocator<__tree_node_98ed>>::destroy_pair_const_string_SymbolInfo_0(
+        allocator_traits::<allocator_ba38>::destroy_pair_const_string_SymbolInfo_0(
             *(*this).__alloc_,
-            __tree_node_98ed::__get_value(__ptr),
+            __Cr___tree_node_c55ed::<__value_type_string_SymbolInfo, pair_const_string_SymbolInfo>::__get_value(__ptr),
         );
-        allocator_traits::<allocator<__tree_node_98ed>>::__Cr_deallocate_T_T_usize_3a201((*this).__alloc_, __ptr, 1);
+        allocator_traits::<allocator_ba38>::__Cr_deallocate_T_T_usize_3a201((*this).__alloc_, __ptr, 1);
         Self::call___tree_node_98ed_ptr(
             this,
-            __Cr___static_fancy_pointer_cast_T_245_164bf::<__tree_node_base_void_ptr, __tree_node_98ed>(right),
+            __Cr___static_fancy_pointer_cast_T_245_164bf::<
+                __tree_node_base_void_ptr,
+                __Cr___tree_node_c55ed<__value_type_string_SymbolInfo, pair_const_string_SymbolInfo>,
+            >(right),
         );
     }
 }

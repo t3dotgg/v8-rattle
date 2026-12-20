@@ -123,8 +123,8 @@ impl CodeAssemblerTester_ctor_Lambda_29 {
             zone,
             (*this).descriptor,
             (*(*this).descriptor).GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         )
     }
@@ -205,8 +205,8 @@ impl CodeAssemblerTester_ctor_Lambda_51 {
             zone,
             false,
             (*this).parameter_count,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         )
     }
 }

@@ -13,9 +13,9 @@ use crate::lib::tuple::{
     tuple_208d, tuple_Block_ptr_ref_Block_ptr_ref, tuple_MapRef_ref_OptionalObjectRef_ref, tuple_const_MapRef_ptr_e1c7,
 };
 use crate::src::base::iterator::{
-    TupleIterator_1605, TupleIterator_const_MapRef_ptr_33e1, TupleIterator_const_MapRef_ptr_33e1_op_deref_Lambda,
+    TupleIterator, TupleIterator_const_MapRef_ptr_33e1, TupleIterator_const_MapRef_ptr_33e1_op_deref_Lambda,
     TupleIterator_const_MapRef_ptr_33e1_op_inc_Lambda, TupleIterator_op_deref_Lambda, TupleIterator_op_inc_Lambda,
-    iterator_range, make_iterator_range,
+    iterator_range, iterator_range_4f37, make_iterator_range,
 };
 use crate::src::base::small_vector::SmallVector_Move_16;
 use crate::src::base::unique_array::UniqueArray;
@@ -75,7 +75,7 @@ pub unsafe fn Reversed_302a(
 }
 
 pub unsafe fn Reversed_UniqueArray_ValueType(
-    t: *mut UniqueArray<ValueType, *mut ValueType>,
+    t: *mut UniqueArray<ValueType>,
 ) -> iterator_range<reverse_iterator<*mut ValueType>> {
     make_iterator_range::<reverse_iterator<*mut ValueType>>(
         rbegin_UniqueArray_ValueType(t),
@@ -217,7 +217,7 @@ impl TupleIterator_const_MapRef_ptr_33e1 {
     }
 }
 
-impl TupleIterator_1605 {
+impl TupleIterator<__tree_const_iterator_const_Block_ptr_9e07, *mut *mut Block> {
     #[inline]
     pub unsafe fn new___tree_const_iterator_const_Block_ptr_9e07(
         its: __tree_const_iterator_const_Block_ptr_9e07,
@@ -349,19 +349,6 @@ pub unsafe fn zip_1200(
 pub unsafe fn zip_0729(
     containers: *mut ZoneSet_const_Block_ptr_BlockCmp,
     containers_2: *mut ZoneVector<*mut Block>,
-) -> iterator_range<TupleIterator_1605> {
-    make_iterator_range::<TupleIterator_1605>(
-        TupleIterator_1605::new___tree_const_iterator_const_Block_ptr_9e07(
-            set_const_Block_ptr_0a45::__Cr_begin_7a6e7::<__Cr___tree_node_c55ed<*const Block, *const Block>>(
-                containers as *mut set_const_Block_ptr_0a45,
-            ),
-            ZoneVector::<*mut Block>::begin(containers_2),
-        ),
-        TupleIterator_1605::new___tree_const_iterator_const_Block_ptr_9e07(
-            set_const_Block_ptr_0a45::__Cr_end_fab3b::<__Cr___tree_node_c55ed<*const Block, *const Block>>(
-                containers as *mut set_const_Block_ptr_0a45,
-            ),
-            ZoneVector::<*mut Block>::end(containers_2),
-        ),
-    )
+) -> iterator_range_4f37 {
+    make_iterator_range::<TupleIterator<__tree_const_iterator_const_Block_ptr_9e07, *mut *mut Block>>(<TupleIterator<__tree_const_iterator_const_Block_ptr_9e07, *mut *mut Block>>::new___tree_const_iterator_const_Block_ptr_9e07(set_const_Block_ptr_0a45::__Cr_begin_7a6e7::<__Cr___tree_node_c55ed<*const Block, *const Block>>(containers as *mut set_const_Block_ptr_0a45), ZoneVector::<*mut Block>::begin(containers_2)), <TupleIterator<__tree_const_iterator_const_Block_ptr_9e07, *mut *mut Block>>::new___tree_const_iterator_const_Block_ptr_9e07(set_const_Block_ptr_0a45::__Cr_end_fab3b::<__Cr___tree_node_c55ed<*const Block, *const Block>>(containers as *mut set_const_Block_ptr_0a45), ZoneVector::<*mut Block>::end(containers_2)))
 }

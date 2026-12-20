@@ -4,7 +4,7 @@
 //
 // From src/wasm/well-known-imports.cc, src/wasm/well-known-imports.h
 
-use crate::lib::__atomic::atomic::__atomic_base_WaitState_0;
+use crate::lib::__atomic::atomic::__Cr___atomic_base_65f19;
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__memory::unique_ptr::unique_ptr_atomic_WellKnownImport_array;
 use crate::opaque::UpdateResultTag;
@@ -128,8 +128,8 @@ impl WellKnownImportsList {
     pub unsafe fn Update(this: *mut Self, entries: base_Vector_02473<u8>) -> StrongAlias<UpdateResultTag, bool> {
         for i in 0..entries.size() {
             let entry = *entries.op_index(i);
-            let old = __atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(
-                (*this).statuses_.__Cr_op_index_usize_const_49957(i) as *const __atomic_base_WaitState_0,
+            let old = <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
+                (*this).statuses_.__Cr_op_index_usize_const_49957(i) as *const __Cr___atomic_base_65f19<u8>,
                 memory_order_relaxed,
             );
             if old == well_known_import::kGeneric {
@@ -139,8 +139,8 @@ impl WellKnownImportsList {
                 continue;
             }
             if old == well_known_import::kUninstantiated {
-                __atomic_base_WaitState_0::store(
-                    (*this).statuses_.__Cr_op_index_usize_const_49957(i) as *mut __atomic_base_WaitState_0,
+                <__Cr___atomic_base_65f19<u8>>::store(
+                    (*this).statuses_.__Cr_op_index_usize_const_49957(i) as *mut __Cr___atomic_base_65f19<u8>,
                     entry,
                     memory_order_relaxed,
                 );
@@ -153,8 +153,8 @@ impl WellKnownImportsList {
                 // against pathological cases seems more important than being lenient
                 // towards almost-well-behaved modules.
                 for j in 0..entries.size() {
-                    if IsCompileTimeImport(__atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(
-                        (*this).statuses_.__Cr_op_index_usize_const_49957(j) as *const __atomic_base_WaitState_0,
+                    if IsCompileTimeImport(<__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
+                        (*this).statuses_.__Cr_op_index_usize_const_49957(j) as *const __Cr___atomic_base_65f19<u8>,
                         memory_order_relaxed,
                     )) {
                         // Since compile-time imports take precedence over provided imports,
@@ -163,8 +163,8 @@ impl WellKnownImportsList {
                         // instantiation knows which imports to provide "magically".
                         continue;
                     }
-                    __atomic_base_WaitState_0::store(
-                        (*this).statuses_.__Cr_op_index_usize_const_49957(j) as *mut __atomic_base_WaitState_0,
+                    <__Cr___atomic_base_65f19<u8>>::store(
+                        (*this).statuses_.__Cr_op_index_usize_const_49957(j) as *mut __Cr___atomic_base_65f19<u8>,
                         well_known_import::kGeneric,
                         memory_order_relaxed,
                     );
@@ -178,8 +178,8 @@ impl WellKnownImportsList {
     /// Intended for deserialization. Does not check consistency with code.
     pub unsafe fn Initialize_Vector_const_WellKnownImport(this: *mut Self, entries: base_Vector_d161b<u8>) {
         for i in 0..entries.size() {
-            __atomic_base_WaitState_0::store(
-                (*this).statuses_.__Cr_op_index_usize_const_49957(i) as *mut __atomic_base_WaitState_0,
+            <__Cr___atomic_base_65f19<u8>>::store(
+                (*this).statuses_.__Cr_op_index_usize_const_49957(i) as *mut __Cr___atomic_base_65f19<u8>,
                 *entries.op_index(i),
                 memory_order_relaxed,
             );
@@ -201,92 +201,92 @@ pub mod well_known_import {
     /// https://github.com/WebAssembly/js-string-builtins
     /// TODO(14179): Rename some of these to reflect the new import names.
     pub const kStringCast: u8 = kFirstCompileTimeImport;
-    pub const kStringCastShared: u8 = 4;
-    pub const kStringCharCodeAt: u8 = 5;
-    pub const kStringCharCodeAtShared: u8 = 6;
-    pub const kStringCodePointAt: u8 = 7;
-    pub const kStringCodePointAtShared: u8 = 8;
-    pub const kStringCompare: u8 = 9;
-    pub const kStringCompareShared: u8 = 10;
-    pub const kStringConcat: u8 = 11;
-    pub const kStringConcatShared: u8 = 12;
-    pub const kStringEquals: u8 = 13;
-    pub const kStringEqualsShared: u8 = 14;
-    pub const kStringFromCharCode: u8 = 15;
-    pub const kStringFromCharCodeShared: u8 = 16;
-    pub const kStringFromCodePoint: u8 = 17;
-    pub const kStringFromCodePointShared: u8 = 18;
-    pub const kStringFromUtf8Array: u8 = 19;
-    pub const kStringFromUtf8ArrayShared: u8 = 20;
-    pub const kStringFromWtf16Array: u8 = 21;
-    pub const kStringFromWtf16ArrayShared: u8 = 22;
-    pub const kStringIntoUtf8Array: u8 = 23;
-    pub const kStringIntoUtf8ArrayShared: u8 = 24;
-    pub const kStringLength: u8 = 25;
-    pub const kStringLengthShared: u8 = 26;
-    pub const kStringMeasureUtf8: u8 = 27;
-    pub const kStringMeasureUtf8Shared: u8 = 28;
-    pub const kStringSubstring: u8 = 29;
-    pub const kStringSubstringShared: u8 = 30;
-    pub const kStringTest: u8 = 31;
-    pub const kStringTestShared: u8 = 32;
-    pub const kStringToUtf8Array: u8 = 33;
-    pub const kStringToUtf8ArrayShared: u8 = 34;
-    pub const kStringToWtf16Array: u8 = 35;
-    pub const kStringToWtf16ArrayShared: u8 = 36;
+    pub const kStringCastShared: u8 = kStringCast + 1;
+    pub const kStringCharCodeAt: u8 = kStringCastShared + 1;
+    pub const kStringCharCodeAtShared: u8 = kStringCharCodeAt + 1;
+    pub const kStringCodePointAt: u8 = kStringCharCodeAtShared + 1;
+    pub const kStringCodePointAtShared: u8 = kStringCodePointAt + 1;
+    pub const kStringCompare: u8 = kStringCodePointAtShared + 1;
+    pub const kStringCompareShared: u8 = kStringCompare + 1;
+    pub const kStringConcat: u8 = kStringCompareShared + 1;
+    pub const kStringConcatShared: u8 = kStringConcat + 1;
+    pub const kStringEquals: u8 = kStringConcatShared + 1;
+    pub const kStringEqualsShared: u8 = kStringEquals + 1;
+    pub const kStringFromCharCode: u8 = kStringEqualsShared + 1;
+    pub const kStringFromCharCodeShared: u8 = kStringFromCharCode + 1;
+    pub const kStringFromCodePoint: u8 = kStringFromCharCodeShared + 1;
+    pub const kStringFromCodePointShared: u8 = kStringFromCodePoint + 1;
+    pub const kStringFromUtf8Array: u8 = kStringFromCodePointShared + 1;
+    pub const kStringFromUtf8ArrayShared: u8 = kStringFromUtf8Array + 1;
+    pub const kStringFromWtf16Array: u8 = kStringFromUtf8ArrayShared + 1;
+    pub const kStringFromWtf16ArrayShared: u8 = kStringFromWtf16Array + 1;
+    pub const kStringIntoUtf8Array: u8 = kStringFromWtf16ArrayShared + 1;
+    pub const kStringIntoUtf8ArrayShared: u8 = kStringIntoUtf8Array + 1;
+    pub const kStringLength: u8 = kStringIntoUtf8ArrayShared + 1;
+    pub const kStringLengthShared: u8 = kStringLength + 1;
+    pub const kStringMeasureUtf8: u8 = kStringLengthShared + 1;
+    pub const kStringMeasureUtf8Shared: u8 = kStringMeasureUtf8 + 1;
+    pub const kStringSubstring: u8 = kStringMeasureUtf8Shared + 1;
+    pub const kStringSubstringShared: u8 = kStringSubstring + 1;
+    pub const kStringTest: u8 = kStringSubstringShared + 1;
+    pub const kStringTestShared: u8 = kStringTest + 1;
+    pub const kStringToUtf8Array: u8 = kStringTestShared + 1;
+    pub const kStringToUtf8ArrayShared: u8 = kStringToUtf8Array + 1;
+    pub const kStringToWtf16Array: u8 = kStringToUtf8ArrayShared + 1;
+    pub const kStringToWtf16ArrayShared: u8 = kStringToWtf16Array + 1;
     /// JS Prototypes setup (Custom Descriptors proposal)
-    pub const kConfigureAllPrototypes: u8 = 37;
+    pub const kConfigureAllPrototypes: u8 = kStringToWtf16ArrayShared + 1;
     pub const kLastCompileTimeImport: u8 = kConfigureAllPrototypes;
     //
     // End of compile-time "builtin" imports.
     //
 
     /// DataView methods:
-    pub const kDataViewGetBigInt64: u8 = 38;
-    pub const kDataViewGetBigUint64: u8 = 39;
-    pub const kDataViewGetFloat32: u8 = 40;
-    pub const kDataViewGetFloat64: u8 = 41;
-    pub const kDataViewGetInt8: u8 = 42;
-    pub const kDataViewGetInt16: u8 = 43;
-    pub const kDataViewGetInt32: u8 = 44;
-    pub const kDataViewGetUint8: u8 = 45;
-    pub const kDataViewGetUint16: u8 = 46;
-    pub const kDataViewGetUint32: u8 = 47;
-    pub const kDataViewSetBigInt64: u8 = 48;
-    pub const kDataViewSetBigUint64: u8 = 49;
-    pub const kDataViewSetFloat32: u8 = 50;
-    pub const kDataViewSetFloat64: u8 = 51;
-    pub const kDataViewSetInt8: u8 = 52;
-    pub const kDataViewSetInt16: u8 = 53;
-    pub const kDataViewSetInt32: u8 = 54;
-    pub const kDataViewSetUint8: u8 = 55;
-    pub const kDataViewSetUint16: u8 = 56;
-    pub const kDataViewSetUint32: u8 = 57;
-    pub const kDataViewByteLength: u8 = 58;
+    pub const kDataViewGetBigInt64: u8 = kLastCompileTimeImport + 1;
+    pub const kDataViewGetBigUint64: u8 = kDataViewGetBigInt64 + 1;
+    pub const kDataViewGetFloat32: u8 = kDataViewGetBigUint64 + 1;
+    pub const kDataViewGetFloat64: u8 = kDataViewGetFloat32 + 1;
+    pub const kDataViewGetInt8: u8 = kDataViewGetFloat64 + 1;
+    pub const kDataViewGetInt16: u8 = kDataViewGetInt8 + 1;
+    pub const kDataViewGetInt32: u8 = kDataViewGetInt16 + 1;
+    pub const kDataViewGetUint8: u8 = kDataViewGetInt32 + 1;
+    pub const kDataViewGetUint16: u8 = kDataViewGetUint8 + 1;
+    pub const kDataViewGetUint32: u8 = kDataViewGetUint16 + 1;
+    pub const kDataViewSetBigInt64: u8 = kDataViewGetUint32 + 1;
+    pub const kDataViewSetBigUint64: u8 = kDataViewSetBigInt64 + 1;
+    pub const kDataViewSetFloat32: u8 = kDataViewSetBigUint64 + 1;
+    pub const kDataViewSetFloat64: u8 = kDataViewSetFloat32 + 1;
+    pub const kDataViewSetInt8: u8 = kDataViewSetFloat64 + 1;
+    pub const kDataViewSetInt16: u8 = kDataViewSetInt8 + 1;
+    pub const kDataViewSetInt32: u8 = kDataViewSetInt16 + 1;
+    pub const kDataViewSetUint8: u8 = kDataViewSetInt32 + 1;
+    pub const kDataViewSetUint16: u8 = kDataViewSetUint8 + 1;
+    pub const kDataViewSetUint32: u8 = kDataViewSetUint16 + 1;
+    pub const kDataViewByteLength: u8 = kDataViewSetUint32 + 1;
     /// Math functions.
-    pub const kMathF64Acos: u8 = 59;
-    pub const kMathF64Asin: u8 = 60;
-    pub const kMathF64Atan: u8 = 61;
-    pub const kMathF64Atan2: u8 = 62;
-    pub const kMathF64Cos: u8 = 63;
-    pub const kMathF64Sin: u8 = 64;
-    pub const kMathF64Tan: u8 = 65;
-    pub const kMathF64Exp: u8 = 66;
-    pub const kMathF64Log: u8 = 67;
-    pub const kMathF64Pow: u8 = 68;
+    pub const kMathF64Acos: u8 = kDataViewByteLength + 1;
+    pub const kMathF64Asin: u8 = kMathF64Acos + 1;
+    pub const kMathF64Atan: u8 = kMathF64Asin + 1;
+    pub const kMathF64Atan2: u8 = kMathF64Atan + 1;
+    pub const kMathF64Cos: u8 = kMathF64Atan2 + 1;
+    pub const kMathF64Sin: u8 = kMathF64Cos + 1;
+    pub const kMathF64Tan: u8 = kMathF64Sin + 1;
+    pub const kMathF64Exp: u8 = kMathF64Tan + 1;
+    pub const kMathF64Log: u8 = kMathF64Exp + 1;
+    pub const kMathF64Pow: u8 = kMathF64Log + 1;
     /// Used by dart2wasm. f64.sqrt is equivalent.
-    pub const kMathF64Sqrt: u8 = 69;
+    pub const kMathF64Sqrt: u8 = kMathF64Pow + 1;
     /// String-related functions:
-    pub const kDoubleToString: u8 = 70;
-    pub const kIntToString: u8 = 71;
-    pub const kParseFloat: u8 = 72;
-    pub const kStringIndexOf: u8 = 73;
-    pub const kStringIndexOfImported: u8 = 74;
-    pub const kStringToLocaleLowerCaseStringref: u8 = 75;
-    pub const kStringToLowerCaseStringref: u8 = 76;
-    pub const kStringToLowerCaseImported: u8 = 77;
+    pub const kDoubleToString: u8 = kMathF64Sqrt + 1;
+    pub const kIntToString: u8 = kDoubleToString + 1;
+    pub const kParseFloat: u8 = kIntToString + 1;
+    pub const kStringIndexOf: u8 = kParseFloat + 1;
+    pub const kStringIndexOfImported: u8 = kStringIndexOf + 1;
+    pub const kStringToLocaleLowerCaseStringref: u8 = kStringIndexOfImported + 1;
+    pub const kStringToLowerCaseStringref: u8 = kStringToLocaleLowerCaseStringref + 1;
+    pub const kStringToLowerCaseImported: u8 = kStringToLowerCaseStringref + 1;
     /// Fast API calls:
-    pub const kFastAPICall: u8 = 78;
+    pub const kFastAPICall: u8 = kStringToLowerCaseImported + 1;
 }
 
 #[inline]
@@ -326,6 +326,7 @@ impl WellKnownImportsList {
     /// Regular initialization. Allocates size-dependent internal data.
     #[inline]
     pub unsafe fn Initialize(this: *mut Self, size: i32) {
+        const { assert!(well_known_import::kUninstantiated as i32 == 0) };
         unique_ptr_atomic_WellKnownImport_array::__Cr_op_assign_T_2ad63(
             &raw mut (*this).statuses_,
             &mut rt::scoped(make_unique_atomic_WellKnownImport_array_0(size as usize)).0,
@@ -334,8 +335,8 @@ impl WellKnownImportsList {
 
     #[inline]
     pub unsafe fn get(self, index: i32) -> WellKnownImport {
-        __atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(
-            self.statuses_.__Cr_op_index_usize_const_49957(index as usize) as *const __atomic_base_WaitState_0,
+        <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
+            self.statuses_.__Cr_op_index_usize_const_49957(index as usize) as *const __Cr___atomic_base_65f19<u8>,
             memory_order_relaxed,
         )
     }

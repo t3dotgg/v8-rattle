@@ -15,7 +15,7 @@ use crate::lib::__tree::{
     __tree_const_Item_ptr_9199, __tree_const_Type_ptr_5ef6, __tree_const_iterator_78d3,
     __tree_const_iterator_CppInclude_d6fb, __tree_const_iterator_SourceId_0310,
     __tree_const_iterator_const_Item_ptr_8a12, __tree_const_iterator_const_Type_ptr_01d5,
-    __tree_const_iterator_string_3d7e, __tree_string_f36e,
+    __tree_const_iterator_string_3d7e, __tree_node_string_void_ptr, __tree_string_f36e,
 };
 use crate::lib::__utility::pair::pair;
 use crate::lib::initializer_list::initializer_list;
@@ -23,7 +23,7 @@ use crate::lib::set::{
     set_CppInclude, set_SourceId, set_const_Item_ptr, set_const_Type_ptr_TypeLess, set_pair_TorqueMacro_ptr_SourceId,
     set_string,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::torque::copies::lib::__algorithm::equal::equal_25cc;
 use crate::src::torque::declarable::TorqueMacro;
 use crate::src::torque::earley_parser::Item;
@@ -118,8 +118,8 @@ impl set_string {
     #[inline]
     pub unsafe fn __Cr_ctor_initializer_list_string_less_string_ref_de157(
         this: *mut Self,
-        __il: initializer_list<string>,
-        __comp: __Cr_less_755af<string>,
+        __il: initializer_list<basic_string<i8>>,
+        __comp: __Cr_less_755af<basic_string<i8>>,
     ) {
         __tree_string_f36e::__Cr_ctor_T_fc3e7(&raw mut (*this).__tree_, __comp);
 
@@ -129,7 +129,7 @@ impl set_string {
     #[inline]
     pub unsafe fn __Cr_insert_string_ref_f2ea3(
         this: *mut Self,
-        __v: *const string,
+        __v: *const basic_string<i8>,
     ) -> pair<__tree_const_iterator_string_3d7e, bool> {
         pair::<__tree_const_iterator_string_3d7e, bool>::__Cr_new_T_185_989d9(
             __tree_string_f36e::__Cr___emplace_unique_string_ref_string_ref_1076_30f2d(&raw mut (*this).__tree_, __v),
@@ -139,8 +139,8 @@ impl set_string {
     #[inline]
     pub unsafe fn __Cr_insert_const_string_ptr_string_ptr_string_ptr_783_88fcd(
         this: *mut Self,
-        __first: *const string,
-        __last: *const string,
+        __first: *const basic_string<i8>,
+        __last: *const basic_string<i8>,
     ) {
         __tree_string_f36e::__insert_range_unique_const_string_ptr_2494(&raw mut (*this).__tree_, __first, __last);
     }
@@ -148,7 +148,7 @@ impl set_string {
     #[inline]
     pub unsafe fn __Cr_insert_string_ref_7deed(
         this: *mut Self,
-        __v: *mut string,
+        __v: *mut basic_string<i8>,
     ) -> pair<__tree_const_iterator_string_3d7e, bool> {
         pair::<__tree_const_iterator_string_3d7e, bool>::__Cr_new_T_185_989d9(
             __tree_string_f36e::__Cr___emplace_unique_string_string_ref_1076_7f4bc(&raw mut (*this).__tree_, __v),
@@ -158,16 +158,16 @@ impl set_string {
     #[inline]
     pub unsafe fn __Cr_find_string_ref_const_e38d4(
         this: *const Self,
-        __k: *const string,
+        __k: *const basic_string<i8>,
     ) -> __tree_const_iterator_string_3d7e {
         __tree_string_f36e::__Cr_find_string_string_ref_const_1267_a05b9(&raw const (*this).__tree_, __k)
     }
 
     #[inline]
-    pub unsafe fn contains(this: *const Self, __k: *const string) -> bool {
-        __Cr_op_ne_T_T_76893::<string, __Cr___tree_node_c55ed<string, string>>(
+    pub unsafe fn contains(this: *const Self, __k: *const basic_string<i8>) -> bool {
+        __Cr_op_ne_T_T_76893::<basic_string<i8>, __tree_node_string_void_ptr>(
             Self::__Cr_find_string_ref_const_e38d4(this, __k),
-            Self::__Cr_end_const_3a711::<__Cr___tree_node_c55ed<string, string>>(this),
+            Self::__Cr_end_const_3a711::<__tree_node_string_void_ptr>(this),
         )
     }
 }

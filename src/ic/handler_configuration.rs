@@ -220,7 +220,7 @@ impl LoadHandler {
         {
             return false;
         }
-        let mut data_handler = internal_Tagged_c3d49::<DataHandler, Tagged_HeapObject>::new();
+        let mut data_handler = <internal_Tagged_c3d49<DataHandler>>::new();
         if TryCast_DataHandler_HeapObject_Tagged(heap_object, &raw mut data_handler) {
             if DataHandler::data_field_count(data_handler.op_arrow()) != Self::kProxyDataFieldCount {
                 return false;
@@ -528,7 +528,7 @@ pub unsafe fn SetBitFieldValue<const N: i32, const M: u32, const K: i32>(
     value: bool,
 ) -> Tagged_Smi {
     let mut config = smi_handler.value();
-    config = BitField::<bool, N, 1, u32>::update_u32_bool::<M, K>(config as u32, value) as i32;
+    config = <BitField<bool, N, 1>>::update_u32_bool::<M, K>(config as u32, value) as i32;
     Smi::FromInt(config)
 }
 
@@ -899,6 +899,8 @@ impl DataHandler {
             // Compare all data fields except for the counter, which does not affect
             // the behavior of the handler. Update this when changing the layout of
             // fast proxy handlers (see LoadProxyFast above).
+            const { assert!(LoadHandler::kProxyDataFieldCount == 5) };
+            const { assert!(LoadHandler::kProxyCounterDataIndex == 5) };
             return Self::data1(handler_a.op_arrow()).base.op_eq::<0>(Self::data1(handler_b.op_arrow()).base)
                 && Self::data2(handler_a.op_arrow()).base.op_eq::<0>(Self::data2(handler_b.op_arrow()).base)
                 && Self::data3(handler_a.op_arrow()).base.op_eq::<0>(Self::data3(handler_b.op_arrow()).base)

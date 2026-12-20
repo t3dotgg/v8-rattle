@@ -28,12 +28,12 @@ use crate::third_party::llvm_libc::src::src::__support::sign::Sign;
 
 #[inline]
 pub unsafe fn cos_accurate(x: f64, x_e: u16, k: u32, range_reduction_large: *const LargeRangeReduction) -> f64 {
-    rt::local!(u_f128, DyadicFloat<128, 2>);
-    DyadicFloat::<128, 2>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(u_f128);
-    rt::local!(sin_u, DyadicFloat<128, 2>);
-    DyadicFloat::<128, 2>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(sin_u);
-    rt::local!(cos_u, DyadicFloat<128, 2>);
-    DyadicFloat::<128, 2>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(cos_u);
+    rt::local!(u_f128, DyadicFloat<128>);
+    <DyadicFloat<128>>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(u_f128);
+    rt::local!(sin_u, DyadicFloat<128>);
+    <DyadicFloat<128>>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(sin_u);
+    rt::local!(cos_u, DyadicFloat<128>);
+    <DyadicFloat<128>>::ctor::<{ BigInt::<128, 2>::__llvm_libc_cr_WORD_COUNT_20684 }>(cos_u);
     if (x_e as i32) < FPStorage::<2, usize>::internal_EXP_BIAS_a0991 + 16 {
         *u_f128 = range_reduction_small_f128(x);
     } else {
@@ -51,7 +51,7 @@ pub unsafe fn cos_accurate(x: f64, x_e: u16, k: u32, range_reduction_large: *con
     // TODO: Add assertion if Ziv's accuracy tests fail in debug mode.
     // https://github.com/llvm/llvm-project/issues/96452.
 
-    DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r)
+    <DyadicFloat<128>>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r)
 }
 
 #[repr(C)]
@@ -62,9 +62,9 @@ pub struct cos_accurate_Lambda {
 
 impl cos_accurate_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, kk: u32) -> DyadicFloat<128, 2> {
+    pub unsafe fn call(this: *const Self, kk: u32) -> DyadicFloat<128> {
         let idx: u32 = if (kk & 64) != 0 { 64u32.wrapping_sub(kk & 63) } else { kk & 63 };
-        let mut ans = *(SIN_K_PI_OVER_128_F128.p() as *const DyadicFloat<128, 2>).offset(idx as isize);
+        let mut ans = *(SIN_K_PI_OVER_128_F128.p() as *const DyadicFloat<128>).offset(idx as isize);
         if (kk & 128) != 0 {
             ans.sign = Sign::NEG;
         }

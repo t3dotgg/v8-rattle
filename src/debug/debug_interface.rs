@@ -17,7 +17,9 @@ use crate::include::v8_function_callback::FunctionCallbackInfo;
 use crate::include::v8_inspector::V8Inspector;
 use crate::include::v8_internal::Internals;
 use crate::include::v8_local_handle::{Local, LocalVector, MaybeLocal};
-use crate::include::v8_maybe::{Maybe, v8_Just_T_140_d378b, v8_Just_T_148_aad59, v8_Just_T_148_b0ff5, v8_Nothing_135_38e2d};
+use crate::include::v8_maybe::{
+    Maybe, Maybe_span_const_u8, v8_Just_T_140_d378b, v8_Just_T_148_aad59, v8_Just_T_148_b0ff5, v8_Nothing_135_38e2d,
+};
 use crate::include::v8_message::{Message, ScriptOrigin, ScriptOriginOptions};
 use crate::include::v8_object::Object;
 use crate::include::v8_platform::Platform;
@@ -33,9 +35,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_ScopeIterator,
 };
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{
-    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_ScriptOrigin_1, optional_Tagged_DebugInfo,
-};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_ScriptOrigin_1};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair};
 use crate::lib::__vector::vector::{
@@ -104,7 +104,7 @@ use crate::src::objects::casting::{
 };
 use crate::src::objects::contexts::{NativeContext, ScriptContextTable};
 use crate::src::objects::debug_objects::DebugInfo;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::function_kind::function_kind;
 use crate::src::objects::hash_table::{EphemeronHashTable, EphemeronHashTableShape, HashTable, ObjectHashTableBase};
@@ -134,7 +134,7 @@ use crate::src::objects::script::{
 use crate::src::objects::shared_function_info::{SharedFunctionInfo, SharedFunctionInfo_ScriptIterator};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Union_Smi_Undefined, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, Tagged_Union_Smi_Undefined, internal_Tagged_c3d49};
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::union::{JSAny, internal_Union_e13b5};
 use crate::src::runtime::runtime::Runtime;
@@ -412,7 +412,7 @@ pub unsafe fn ForEachContextLocal(
     isolate: *mut Isolate,
     context: DirectHandle<crate::src::objects::contexts::Context>,
     var_mode_filter: *const __Cr_function_fn_0a5e4,
-    flag_filter: *const __Cr_function_8eaa9<IsStaticFlag, bool>,
+    flag_filter: *const __Cr_function_8eaa9<IsStaticFlag>,
     context_local_it: *const __Cr_function_fn_ecf85,
 ) {
     let scope_info = DirectHandle::<ScopeInfo>::internal_new_T_Isolate_ptr_439a9(
@@ -443,7 +443,7 @@ pub unsafe fn ForEachContextLocal(
                 scope_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 ScopeInfo_LocalNamesRange_Iterator_::<DirectHandle<ScopeInfo>>::internal_index_const_911ea(it),
             );
-            if !__Cr_function_8eaa9::<IsStaticFlag, bool>::__Cr_call_T_const_a7ced(flag_filter, flag) {
+            if !<__Cr_function_8eaa9<IsStaticFlag>>::__Cr_call_T_const_a7ced(flag_filter, flag) {
                 break 'next;
             }
             let context_index =
@@ -510,9 +510,9 @@ pub unsafe fn GetPrivateMembers(
         // Exclude the private brand symbols.
         let key = DirectHandle::<Symbol>::internal_new_T_Isolate_ptr_439a9(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<Symbol>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, crate::src::objects::objects::Object>>::internal_get_u32_const_e54c5(
                     keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, crate::src::objects::objects::Object>,
                     i,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -541,7 +541,7 @@ pub unsafe fn GetPrivateMembers(
                     );
                 {
                     rt::temp!(t_1, __Cr_function_fn_0a5e4);
-                    rt::temp!(t_2, __Cr_function_8eaa9<IsStaticFlag, bool>);
+                    rt::temp!(t_2, __Cr_function_8eaa9<IsStaticFlag>);
                     rt::temp!(t_3, __Cr_function_fn_ecf85);
                     __Cr_function_fn_0a5e4::ctor_fn_void(t_1.p(), var_mode_filter);
                     ForEachContextLocal(
@@ -549,7 +549,7 @@ pub unsafe fn GetPrivateMembers(
                         value_context,
                         t_1.live(),
                         {
-                            __Cr_function_8eaa9::<IsStaticFlag, bool>::__Cr_ctor_Lambda_void_Lambda_647_d3a0c(
+                            <__Cr_function_8eaa9<IsStaticFlag>>::__Cr_ctor_Lambda_void_Lambda_647_d3a0c(
                                 t_2.p(),
                                 instance_filter,
                             );
@@ -597,7 +597,7 @@ pub unsafe fn GetPrivateMembers(
                     );
                 {
                     rt::temp!(t_4, __Cr_function_fn_0a5e4);
-                    rt::temp!(t_5, __Cr_function_8eaa9<IsStaticFlag, bool>);
+                    rt::temp!(t_5, __Cr_function_8eaa9<IsStaticFlag>);
                     rt::temp!(t_6, __Cr_function_fn_ecf85);
                     __Cr_function_fn_0a5e4::ctor_fn_void(t_4.p(), var_mode_filter);
                     ForEachContextLocal(
@@ -605,7 +605,7 @@ pub unsafe fn GetPrivateMembers(
                         func_context,
                         t_4.live(),
                         {
-                            __Cr_function_8eaa9::<IsStaticFlag, bool>::__Cr_ctor_Lambda_void_Lambda_647_aa9e1(
+                            <__Cr_function_8eaa9<IsStaticFlag>>::__Cr_ctor_Lambda_void_Lambda_647_aa9e1(
                                 t_5.p(),
                                 static_filter,
                             );
@@ -640,7 +640,7 @@ pub unsafe fn GetPrivateMembers(
         );
         {
             rt::temp!(t_7, __Cr_function_fn_0a5e4);
-            rt::temp!(t_8, __Cr_function_8eaa9<IsStaticFlag, bool>);
+            rt::temp!(t_8, __Cr_function_8eaa9<IsStaticFlag>);
             rt::temp!(t_9, __Cr_function_fn_ecf85);
             __Cr_function_fn_0a5e4::ctor_fn_void(t_7.p(), var_mode_filter);
             ForEachContextLocal(
@@ -648,10 +648,7 @@ pub unsafe fn GetPrivateMembers(
                 receiver_context,
                 t_7.live(),
                 {
-                    __Cr_function_8eaa9::<IsStaticFlag, bool>::__Cr_ctor_Lambda_void_Lambda_647_aa9e1(
-                        t_8.p(),
-                        static_filter,
-                    );
+                    <__Cr_function_8eaa9<IsStaticFlag>>::__Cr_ctor_Lambda_void_Lambda_647_aa9e1(t_8.p(), static_filter);
                     t_8.live()
                 },
                 {
@@ -663,8 +660,9 @@ pub unsafe fn GetPrivateMembers(
     }
     for i in 0..keys_len {
         let obj_key = DirectHandle::<crate::src::objects::objects::Object>::new_Tagged_Object_Isolate_ptr(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                keys.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, crate::src::objects::objects::Object>>::internal_get_u32_const_e54c5(
+                keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *const TaggedArrayBase<FixedArray, crate::src::objects::objects::Object>,
                 i,
             ),
             isolate,
@@ -703,7 +701,7 @@ pub unsafe fn GetPrivateMembers(
                     );
                 {
                     rt::temp!(t_10, __Cr_function_fn_0a5e4);
-                    rt::temp!(t_11, __Cr_function_8eaa9<IsStaticFlag, bool>);
+                    rt::temp!(t_11, __Cr_function_8eaa9<IsStaticFlag>);
                     rt::temp!(t_12, __Cr_function_fn_ecf85);
                     __Cr_function_fn_0a5e4::ctor_fn_void(t_10.p(), var_mode_filter);
                     ForEachContextLocal(
@@ -711,7 +709,7 @@ pub unsafe fn GetPrivateMembers(
                         value_context,
                         t_10.live(),
                         {
-                            __Cr_function_8eaa9::<IsStaticFlag, bool>::__Cr_ctor_Lambda_void_Lambda_647_d3a0c(
+                            <__Cr_function_8eaa9<IsStaticFlag>>::__Cr_ctor_Lambda_void_Lambda_647_d3a0c(
                                 t_11.p(),
                                 instance_filter,
                             );
@@ -1172,7 +1170,7 @@ impl Script {
         let script = Utils::v8_OpenDirectHandle_Script_ptr_bool_cd8f7(this, false);
         let isolate = Isolate::Current();
         let value = DirectHandle::<PrimitiveHeapObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<PrimitiveHeapObject, Tagged_HeapObject>::internal_new_T_768_847ed::<
+            <internal_Tagged_c3d49<PrimitiveHeapObject>>::internal_new_T_768_847ed::<
                 internal_Union_e13b5<String_, Undefined>,
             >(crate::src::objects::script::Script::source_url(
                 script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -1260,7 +1258,7 @@ impl Script {
             return Utils::Convert::<crate::src::objects::objects::Object, ScriptSource>(wasm_native_module);
         }
         let source = DirectHandle::<PrimitiveHeapObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<PrimitiveHeapObject, Tagged_HeapObject>::internal_new_T_768_847ed::<
+            <internal_Tagged_c3d49<PrimitiveHeapObject>>::internal_new_T_768_847ed::<
                 internal_Union_e13b5<String_, Undefined>,
             >(crate::src::objects::script::Script::source(
                 script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -1291,8 +1289,9 @@ impl Script {
 }
 
 pub unsafe fn GetSmiValue(array: DirectHandle<FixedArray>, index: i32) -> i32 {
-    Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-        array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+    Smi::ToInt(<TaggedArrayBase<FixedArray, crate::src::objects::objects::Object>>::internal_get_u32_const_e54c5(
+        array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+            as *const TaggedArrayBase<FixedArray, crate::src::objects::objects::Object>,
         index as u32,
     ))
 }
@@ -1754,7 +1753,7 @@ impl WasmScript {
         )
     }
 
-    pub unsafe fn GetModuleBuildId(this: *const Self) -> Maybe<__Cr_span_af3c9<u8, *const u8>> {
+    pub unsafe fn GetModuleBuildId(this: *const Self) -> Maybe_span_const_u8 {
         let script = Utils::v8_OpenDirectHandle_Script_ptr_bool_cd8f7(this as *const Script, false);
         let mut native_module = crate::src::objects::script::Script::wasm_native_module(
             script.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -1763,7 +1762,7 @@ impl WasmScript {
         let wasm_module = NativeModule::module(CppGCManaged_Ptr::<NativeModule>::op_arrow(&raw mut native_module));
         let build_id = &raw const (*wasm_module).build_id;
         if (*build_id).is_empty() {
-            return Maybe::<__Cr_span_af3c9<u8, *const u8>>::v8_new_def0c();
+            return Maybe_span_const_u8::v8_new_def0c();
         }
         v8_Just_T_148_b0ff5::<__Cr_span_af3c9<u8, *const u8>>(
             __Cr_span_af3c9::<u8, *const u8>::__Cr_new_T_usize_439_c8865(
@@ -1993,7 +1992,8 @@ pub unsafe fn ResetBlackboxedStateCache(v8_isolate: *mut crate::include::v8_isol
         let mut debug_info = Debug::TryGetDebugInfo(Isolate::debug(isolate), info);
         if debug_info.__Cr_to_bool_const_b2e93() {
             DebugInfo::set_computed_debug_is_blackboxed(
-                (*optional_Tagged_DebugInfo::__Cr_value_f7c19(&raw mut debug_info)).op_arrow(),
+                (*__Cr_optional_15d95::<internal_Tagged_c3d49<DebugInfo>>::__Cr_value_f7c19(&raw mut debug_info))
+                    .op_arrow(),
                 false,
             );
         }
@@ -2596,7 +2596,10 @@ impl Coverage_FunctionData {
     pub unsafe fn HasBlockCoverage(this: *const Self) -> bool { (*(*this).function_).has_block_coverage }
 
     pub unsafe fn GetBlockData(this: *const Self, i: usize) -> Coverage_BlockData {
-        Coverage_BlockData::new(vector_CoverageBlock::__Cr_at_usize_ca7ed(&raw mut (*(*this).function_).blocks, i), shared_ptr::<crate::src::debug::debug_coverage::Coverage, *mut crate::src::debug::debug_coverage::Coverage>::__Cr_new_T_d58d3((*this).coverage_))
+        Coverage_BlockData::new(
+            vector_CoverageBlock::__Cr_at_usize_ca7ed(&raw mut (*(*this).function_).blocks, i),
+            <shared_ptr<crate::src::debug::debug_coverage::Coverage>>::__Cr_new_T_d58d3((*this).coverage_),
+        )
     }
 }
 
@@ -2612,24 +2615,22 @@ impl Coverage_ScriptData {
     }
 
     pub unsafe fn GetFunctionData(this: *const Self, i: usize) -> Coverage_FunctionData {
-        Coverage_FunctionData::new(vector_CoverageFunction::__Cr_at_usize_ca7ed(&raw mut (*(*this).script_).functions, i), shared_ptr::<crate::src::debug::debug_coverage::Coverage, *mut crate::src::debug::debug_coverage::Coverage>::__Cr_new_T_d58d3((*this).coverage_))
+        Coverage_FunctionData::new(
+            vector_CoverageFunction::__Cr_at_usize_ca7ed(&raw mut (*(*this).script_).functions, i),
+            <shared_ptr<crate::src::debug::debug_coverage::Coverage>>::__Cr_new_T_d58d3((*this).coverage_),
+        )
     }
 
     pub unsafe fn ctor(
         this: *mut Self,
         index: usize,
-        mut coverage: shared_ptr<
-            crate::src::debug::debug_coverage::Coverage,
-            *mut crate::src::debug::debug_coverage::Coverage,
-        >,
+        mut coverage: shared_ptr<crate::src::debug::debug_coverage::Coverage>,
     ) {
         let _coverage = rt::guard(&raw mut coverage);
         (*this).script_ =
             vector_CoverageScript::__Cr_at_usize_ca7ed(coverage.op_arrow() as *mut vector_CoverageScript, index);
-        (*this).coverage_ = shared_ptr::<
-            crate::src::debug::debug_coverage::Coverage,
-            *mut crate::src::debug::debug_coverage::Coverage,
-        >::__Cr_new_T_8c1f9(&raw mut coverage);
+        (*this).coverage_ =
+            <shared_ptr<crate::src::debug::debug_coverage::Coverage>>::__Cr_new_T_8c1f9(&raw mut coverage);
     }
 }
 
@@ -2640,33 +2641,28 @@ impl Coverage {
 
     pub unsafe fn GetScriptData(this: *const Self, i: usize) -> Coverage_ScriptData {
         rt::local!(v_1, Coverage_ScriptData);
-        Coverage_ScriptData::ctor(v_1, i, shared_ptr::<crate::src::debug::debug_coverage::Coverage, *mut crate::src::debug::debug_coverage::Coverage>::__Cr_new_T_d58d3((*this).coverage_));
+        Coverage_ScriptData::ctor(
+            v_1,
+            i,
+            <shared_ptr<crate::src::debug::debug_coverage::Coverage>>::__Cr_new_T_d58d3((*this).coverage_),
+        );
         *v_1
     }
 
     pub unsafe fn CollectPrecise(isolate: *mut crate::include::v8_isolate::Isolate) -> Self {
-        Self::new(shared_ptr::<
-            crate::src::debug::debug_coverage::Coverage,
-            *mut crate::src::debug::debug_coverage::Coverage,
-        >::new_Coverage_99e2(
+        Self::new(<shared_ptr<crate::src::debug::debug_coverage::Coverage>>::new_Coverage_99e2(
             &mut rt::scoped(crate::src::debug::debug_coverage::Coverage::CollectPrecise(isolate as *mut Isolate)).0,
         ))
     }
 
     pub unsafe fn CollectBestEffort(isolate: *mut crate::include::v8_isolate::Isolate) -> Self {
-        Self::new(shared_ptr::<
-            crate::src::debug::debug_coverage::Coverage,
-            *mut crate::src::debug::debug_coverage::Coverage,
-        >::new_Coverage_99e2(
+        Self::new(<shared_ptr<crate::src::debug::debug_coverage::Coverage>>::new_Coverage_99e2(
             &mut rt::scoped(crate::src::debug::debug_coverage::Coverage::CollectBestEffort(isolate as *mut Isolate)).0,
         ))
     }
 
     pub unsafe fn CollectWasmData(isolate: *mut crate::include::v8_isolate::Isolate) -> Self {
-        Self::new(shared_ptr::<
-            crate::src::debug::debug_coverage::Coverage,
-            *mut crate::src::debug::debug_coverage::Coverage,
-        >::new_Coverage_99e2(
+        Self::new(<shared_ptr<crate::src::debug::debug_coverage::Coverage>>::new_Coverage_99e2(
             &mut rt::scoped(crate::src::debug::debug_coverage::Coverage::CollectWasmData(isolate as *mut Isolate)).0,
         ))
     }
@@ -3156,8 +3152,7 @@ pub struct GeneratorObject {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Coverage {
-    pub coverage_:
-        shared_ptr<crate::src::debug::debug_coverage::Coverage, *mut crate::src::debug::debug_coverage::Coverage>,
+    pub coverage_: shared_ptr<crate::src::debug::debug_coverage::Coverage>,
 }
 
 impl rt::Destroy for Coverage {
@@ -3168,7 +3163,7 @@ impl rt::Destroy for Coverage {
 impl Coverage {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<crate::src::debug::debug_coverage::Coverage, *mut crate::src::debug::debug_coverage::Coverage>::dtor(&raw mut (*this).coverage_);
+        <shared_ptr<crate::src::debug::debug_coverage::Coverage>>::dtor(&raw mut (*this).coverage_);
     }
 }
 
@@ -3176,8 +3171,7 @@ impl Coverage {
 #[derive(Clone, Copy)]
 pub struct Coverage_BlockData {
     pub block_: *mut CoverageBlock,
-    pub coverage_:
-        shared_ptr<crate::src::debug::debug_coverage::Coverage, *mut crate::src::debug::debug_coverage::Coverage>,
+    pub coverage_: shared_ptr<crate::src::debug::debug_coverage::Coverage>,
 }
 
 impl rt::Destroy for Coverage_BlockData {
@@ -3188,24 +3182,18 @@ impl rt::Destroy for Coverage_BlockData {
 impl Coverage_BlockData {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<crate::src::debug::debug_coverage::Coverage, *mut crate::src::debug::debug_coverage::Coverage>::dtor(&raw mut (*this).coverage_);
+        <shared_ptr<crate::src::debug::debug_coverage::Coverage>>::dtor(&raw mut (*this).coverage_);
     }
 
     #[inline]
     pub unsafe fn new(
         block: *mut CoverageBlock,
-        mut coverage: shared_ptr<
-            crate::src::debug::debug_coverage::Coverage,
-            *mut crate::src::debug::debug_coverage::Coverage,
-        >,
+        mut coverage: shared_ptr<crate::src::debug::debug_coverage::Coverage>,
     ) -> Self {
         let _coverage = rt::guard(&raw mut coverage);
         Self {
             block_: block,
-            coverage_: shared_ptr::<
-                crate::src::debug::debug_coverage::Coverage,
-                *mut crate::src::debug::debug_coverage::Coverage,
-            >::__Cr_new_T_8c1f9(&raw mut coverage),
+            coverage_: <shared_ptr<crate::src::debug::debug_coverage::Coverage>>::__Cr_new_T_8c1f9(&raw mut coverage),
         }
     }
 }
@@ -3214,8 +3202,7 @@ impl Coverage_BlockData {
 #[derive(Clone, Copy)]
 pub struct Coverage_FunctionData {
     pub function_: *mut CoverageFunction,
-    pub coverage_:
-        shared_ptr<crate::src::debug::debug_coverage::Coverage, *mut crate::src::debug::debug_coverage::Coverage>,
+    pub coverage_: shared_ptr<crate::src::debug::debug_coverage::Coverage>,
 }
 
 impl rt::Destroy for Coverage_FunctionData {
@@ -3226,32 +3213,29 @@ impl rt::Destroy for Coverage_FunctionData {
 impl Coverage_FunctionData {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<crate::src::debug::debug_coverage::Coverage, *mut crate::src::debug::debug_coverage::Coverage>::dtor(&raw mut (*this).coverage_);
+        <shared_ptr<crate::src::debug::debug_coverage::Coverage>>::dtor(&raw mut (*this).coverage_);
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
         (*this).function_ = (*p1).function_;
-        shared_ptr::<crate::src::debug::debug_coverage::Coverage, *mut crate::src::debug::debug_coverage::Coverage>::__Cr_op_assign_T_9eac1(&raw mut (*this).coverage_, &raw mut (*p1).coverage_);
+        <shared_ptr<crate::src::debug::debug_coverage::Coverage>>::__Cr_op_assign_T_9eac1(
+            &raw mut (*this).coverage_,
+            &raw mut (*p1).coverage_,
+        );
         this
     }
 
     #[inline]
     pub unsafe fn new(
         function: *mut CoverageFunction,
-        mut coverage: shared_ptr<
-            crate::src::debug::debug_coverage::Coverage,
-            *mut crate::src::debug::debug_coverage::Coverage,
-        >,
+        mut coverage: shared_ptr<crate::src::debug::debug_coverage::Coverage>,
     ) -> Self {
         let _coverage = rt::guard(&raw mut coverage);
         Self {
             function_: function,
-            coverage_: shared_ptr::<
-                crate::src::debug::debug_coverage::Coverage,
-                *mut crate::src::debug::debug_coverage::Coverage,
-            >::__Cr_new_T_8c1f9(&raw mut coverage),
+            coverage_: <shared_ptr<crate::src::debug::debug_coverage::Coverage>>::__Cr_new_T_8c1f9(&raw mut coverage),
         }
     }
 }
@@ -3260,8 +3244,7 @@ impl Coverage_FunctionData {
 #[derive(Clone, Copy)]
 pub struct Coverage_ScriptData {
     pub script_: *mut CoverageScript,
-    pub coverage_:
-        shared_ptr<crate::src::debug::debug_coverage::Coverage, *mut crate::src::debug::debug_coverage::Coverage>,
+    pub coverage_: shared_ptr<crate::src::debug::debug_coverage::Coverage>,
 }
 
 impl rt::Destroy for Coverage_ScriptData {
@@ -3272,24 +3255,16 @@ impl rt::Destroy for Coverage_ScriptData {
 impl Coverage_ScriptData {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<crate::src::debug::debug_coverage::Coverage, *mut crate::src::debug::debug_coverage::Coverage>::dtor(&raw mut (*this).coverage_);
+        <shared_ptr<crate::src::debug::debug_coverage::Coverage>>::dtor(&raw mut (*this).coverage_);
     }
 }
 
 impl Coverage {
     #[inline]
-    pub unsafe fn new(
-        mut coverage: shared_ptr<
-            crate::src::debug::debug_coverage::Coverage,
-            *mut crate::src::debug::debug_coverage::Coverage,
-        >,
-    ) -> Self {
+    pub unsafe fn new(mut coverage: shared_ptr<crate::src::debug::debug_coverage::Coverage>) -> Self {
         let _coverage = rt::guard(&raw mut coverage);
         Self {
-            coverage_: shared_ptr::<
-                crate::src::debug::debug_coverage::Coverage,
-                *mut crate::src::debug::debug_coverage::Coverage,
-            >::__Cr_new_T_8c1f9(&raw mut coverage),
+            coverage_: <shared_ptr<crate::src::debug::debug_coverage::Coverage>>::__Cr_new_T_8c1f9(&raw mut coverage),
         }
     }
 }

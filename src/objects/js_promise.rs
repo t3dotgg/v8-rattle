@@ -4,7 +4,7 @@
 //
 // From src/objects/js-promise-inl.h, src/objects/js-promise.h
 
-use crate::include::v8_promise::Promise_PromiseState;
+use crate::include::v8_promise::{Promise, Promise_PromiseState};
 use crate::src::base::bit_field::{
     BitField_PromiseState_0_2, BitField_bool_2_1, BitField_bool_3_1, BitField_bool_4_1, BitField_u32_5_26,
     base_kShift_148a0, base_kShift_185f4, base_kShift_26d4c, base_kShift_aba77, base_kShift_e82a8,
@@ -14,7 +14,7 @@ use crate::src::objects::js_function::JSFunctionWithPrototype;
 use crate::src::objects::js_objects::JSObjectWithEmbedderSlots;
 use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_351e1};
-use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember_d500};
+use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember};
 use crate::src::objects::union::Union_Smi_79d6;
 
 impl JSPromise {
@@ -33,7 +33,7 @@ impl JSPromise {
         value: internal_Tagged_351e1<Union_Smi_79d6, Tagged_Object>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_d500::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
+        <TaggedMember<Union_Smi_79d6>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_98433(
             &raw mut (*this).reactions_or_result_,
             &raw mut (*this).base.base.base.base,
             value,
@@ -151,9 +151,12 @@ pub struct JSPromise {
     pub base: JSObjectWithEmbedderSlots,
     /// Smi 0 terminated list of PromiseReaction objects in case the JSPromise
     /// was not settled yet, otherwise the result.
-    pub reactions_or_result_: TaggedMember_d500,
+    pub reactions_or_result_: TaggedMember<Union_Smi_79d6>,
     pub flags_: SmiBitFieldMember<JSPromise_Flags>,
 }
+const _: () = assert!(Promise::kPending as i32 == 0);
+const _: () = assert!(Promise::kFulfilled as i32 == 1);
+const _: () = assert!(Promise::kRejected as i32 == 2);
 
 impl JSPromise {
     pub const kInvalidAsyncTaskId: u32 = 0;

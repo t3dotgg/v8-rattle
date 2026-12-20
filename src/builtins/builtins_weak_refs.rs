@@ -45,12 +45,11 @@ pub unsafe fn Builtin_Impl_FinalizationRegistryUnregister(
     //
     // 2. Perform ? RequireInternalSlot(finalizationRegistry, [[Cells]]).
     if !IsJSFinalizationRegistry(args.receiver().internal_op_deref_const_fd519().base) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSAny>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kIncompatibleMethodReceiver,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -75,12 +74,11 @@ pub unsafe fn Builtin_Impl_FinalizationRegistryUnregister(
     // 3. If CanBeHeldWeakly(unregisterToken) is false, throw a TypeError
     // exception.
     if !Object::CanBeHeldWeakly(unregister_token.internal_op_deref_const_2e33d()) {
-        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate_3,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_Handle_Object(
-                    Isolate::factory(isolate_3),
+                    Isolate::factory(isolate),
                     message_template::kInvalidWeakRefsUnregisterToken,
                     unregister_token,
                 )

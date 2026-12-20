@@ -26,7 +26,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{__Cr_vector_Allocation_f5873, vector_unique_ptr_CustomSpaceBase, vector_void_ptr};
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::heap::cppgc_internal::compactor::Compactor;
 use crate::src::heap::cppgc_internal::globals::kLargeObjectSizeThreshold;
@@ -311,11 +311,11 @@ pub static CppgcAllocationTest_MakeGarbageCollectedPreservesPayload_Test_test_in
 
 pub unsafe fn start_CppgcAllocationTest_MakeGarbageCollectedPreservesPayload_Test_test_info_() {
     *CppgcAllocationTest_MakeGarbageCollectedPreservesPayload_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b510);
-        string::ctor_0(t_1.p(), c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MakeGarbageCollectedPreservesPayload".as_ptr(),
@@ -325,7 +325,7 @@ pub unsafe fn start_CppgcAllocationTest_MakeGarbageCollectedPreservesPayload_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -452,7 +452,7 @@ impl CppgcAllocationTest_ReuseMemoryFromFreelist_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -465,7 +465,7 @@ impl CppgcAllocationTest_ReuseMemoryFromFreelist_Test {
                             _of: std::marker::PhantomData,
                         },
                         87,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -487,11 +487,11 @@ pub static CppgcAllocationTest_ReuseMemoryFromFreelist_Test_test_info_: rt::Late
 
 pub unsafe fn start_CppgcAllocationTest_ReuseMemoryFromFreelist_Test_test_info_() {
     *CppgcAllocationTest_ReuseMemoryFromFreelist_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6926);
-        string::ctor_0(t_1.p(), c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReuseMemoryFromFreelist".as_ptr(),
@@ -501,7 +501,7 @@ pub unsafe fn start_CppgcAllocationTest_ReuseMemoryFromFreelist_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -619,7 +619,7 @@ impl CppgcAllocationTest_ConservativeGCDuringAllocationDoesNotReclaimObject_Test
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -632,7 +632,7 @@ impl CppgcAllocationTest_ConservativeGCDuringAllocationDoesNotReclaimObject_Test
                             _of: std::marker::PhantomData,
                         },
                         106,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -656,11 +656,11 @@ pub static CppgcAllocationTest_ConservativeGCDuringAllocationDoesNotReclaimObjec
 
 pub unsafe fn start_CppgcAllocationTest_ConservativeGCDuringAllocationDoesNotReclaimObject_Test_test_info_() {
     *CppgcAllocationTest_ConservativeGCDuringAllocationDoesNotReclaimObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dabb);
-        string::ctor_0(t_1.p(), c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConservativeGCDuringAllocationDoesNotReclaimObject".as_ptr(),
@@ -670,7 +670,7 @@ pub unsafe fn start_CppgcAllocationTest_ConservativeGCDuringAllocationDoesNotRec
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -892,11 +892,11 @@ pub static CppgcAllocationTest_LargePagesAreZeroedOut_Test_test_info_: rt::Late<
 
 pub unsafe fn start_CppgcAllocationTest_LargePagesAreZeroedOut_Test_test_info_() {
     *CppgcAllocationTest_LargePagesAreZeroedOut_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fc70_dfc70);
-        string::ctor_0(t_1.p(), c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LargePagesAreZeroedOut".as_ptr(),
@@ -906,7 +906,7 @@ pub unsafe fn start_CppgcAllocationTest_LargePagesAreZeroedOut_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1081,11 +1081,11 @@ pub static CppgcAllocationTest_DoubleWordAlignedAllocation_Test_test_info_: rt::
 
 pub unsafe fn start_CppgcAllocationTest_DoubleWordAlignedAllocation_Test_test_info_() {
     *CppgcAllocationTest_DoubleWordAlignedAllocation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6db7_f6db7);
-        string::ctor_0(t_1.p(), c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoubleWordAlignedAllocation".as_ptr(),
@@ -1095,7 +1095,7 @@ pub unsafe fn start_CppgcAllocationTest_DoubleWordAlignedAllocation_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1216,11 +1216,11 @@ pub static CppgcAllocationTest_LargeDoubleWordAlignedAllocation_Test_test_info_:
 
 pub unsafe fn start_CppgcAllocationTest_LargeDoubleWordAlignedAllocation_Test_test_info_() {
     *CppgcAllocationTest_LargeDoubleWordAlignedAllocation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_193a);
-        string::ctor_0(t_1.p(), c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LargeDoubleWordAlignedAllocation".as_ptr(),
@@ -1230,7 +1230,7 @@ pub unsafe fn start_CppgcAllocationTest_LargeDoubleWordAlignedAllocation_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1318,6 +1318,7 @@ impl CppgcAllocationTest_AlignToDoubleWordFromUnaligned_Test {
         // The address from which the next object can be allocated, i.e. the end of
         // |padding_object|, should not be double-word aligned. Allocate extra objects
         // to ensure padding in case payload start is 16-byte aligned.
+        const { assert!((size_of::<HeapObjectHeader>() + size_of::<CustomPadding_16>()) % kDoubleWord == kWord) };
         let mut padding_object: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
         if NormalPage::PayloadSize() % kDoubleWord == 0 {
             padding_object =
@@ -1427,11 +1428,11 @@ pub static CppgcAllocationTest_AlignToDoubleWordFromUnaligned_Test_test_info_: r
 
 pub unsafe fn start_CppgcAllocationTest_AlignToDoubleWordFromUnaligned_Test_test_info_() {
     *CppgcAllocationTest_AlignToDoubleWordFromUnaligned_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_17b9);
-        string::ctor_0(t_1.p(), c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AlignToDoubleWordFromUnaligned".as_ptr(),
@@ -1441,7 +1442,7 @@ pub unsafe fn start_CppgcAllocationTest_AlignToDoubleWordFromUnaligned_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1527,6 +1528,7 @@ impl CppgcAllocationTest_AlignToDoubleWordFromAligned_Test {
         // The address from which the next object can be allocated, i.e. the end of
         // |padding_object|, should be double-word aligned. Allocate extra objects to
         // ensure padding in case payload start is 8-byte aligned.
+        const { assert!((size_of::<HeapObjectHeader>() + size_of::<CustomPadding_16>()) % kDoubleWord == kWord) };
         let mut padding_object: *mut rt::c_void = std::ptr::null_mut::<rt::c_void>();
         if NormalPage::PayloadSize() % kDoubleWord == kWord {
             padding_object =
@@ -1627,11 +1629,11 @@ pub static CppgcAllocationTest_AlignToDoubleWordFromAligned_Test_test_info_: rt:
 
 pub unsafe fn start_CppgcAllocationTest_AlignToDoubleWordFromAligned_Test_test_info_() {
     *CppgcAllocationTest_AlignToDoubleWordFromAligned_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3df3);
-        string::ctor_0(t_1.p(), c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AlignToDoubleWordFromAligned".as_ptr(),
@@ -1641,7 +1643,7 @@ pub unsafe fn start_CppgcAllocationTest_AlignToDoubleWordFromAligned_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1837,7 +1839,7 @@ impl CppgcAllocationTest_AllocationSampler_Test {
         let _options = rt::guard(&raw mut options);
         options.allocation_sampler = &raw mut sampler as *mut AllocationSampler;
         let mut heap = crate::include::cppgc::heap::Heap::Create(
-            shared_ptr::<Platform, *mut Platform>::new_TestPlatform_0(platform),
+            <shared_ptr<Platform>>::new_TestPlatform_0(platform),
             &mut rt::scoped(Heap_HeapOptions::new_HeapOptions_ref(&raw mut options)).0,
         );
         let _heap = rt::guard(&raw mut heap);
@@ -2182,7 +2184,7 @@ impl CppgcAllocationTest_AllocationSampler_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_34, Message);
-                    rt::temp!(t_37, string);
+                    rt::temp!(t_37, basic_string<i8>);
                     rt::temp!(t_36, AssertHelper);
                     Message::ctor(t_34.p());
                     let a_35 = t_34.live() as *const Message;
@@ -2195,7 +2197,7 @@ impl CppgcAllocationTest_AllocationSampler_Test {
                             _of: std::marker::PhantomData,
                         },
                         339,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_37.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2227,7 +2229,7 @@ impl CppgcAllocationTest_AllocationSampler_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_38, Message);
-                    rt::temp!(t_41, string);
+                    rt::temp!(t_41, basic_string<i8>);
                     rt::temp!(t_40, AssertHelper);
                     Message::ctor(t_38.p());
                     let a_39 = t_38.live() as *const Message;
@@ -2240,7 +2242,7 @@ impl CppgcAllocationTest_AllocationSampler_Test {
                             _of: std::marker::PhantomData,
                         },
                         341,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_41.p(), &raw const gtest_are_.assertion_result, c"std::find(sampler.freed.begin(), sampler.freed.end(), large_obj) != sampler.freed.end()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_41.live()
                         }),
@@ -2267,7 +2269,7 @@ impl CppgcAllocationTest_AllocationSampler_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_42, Message);
-                    rt::temp!(t_45, string);
+                    rt::temp!(t_45, basic_string<i8>);
                     rt::temp!(t_44, AssertHelper);
                     Message::ctor(t_42.p());
                     let a_43 = t_42.live() as *const Message;
@@ -2280,7 +2282,7 @@ impl CppgcAllocationTest_AllocationSampler_Test {
                             _of: std::marker::PhantomData,
                         },
                         343,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_45.p(), &raw const gtest_are_.assertion_result, c"std::find(sampler.freed.begin(), sampler.freed.end(), surviving_obj.Get()) == sampler.freed.end()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_45.live()
                         }),
@@ -2316,7 +2318,7 @@ impl CppgcAllocationTest_AllocationSampler_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_46, Message);
-                    rt::temp!(t_49, string);
+                    rt::temp!(t_49, basic_string<i8>);
                     rt::temp!(t_48, AssertHelper);
                     Message::ctor(t_46.p());
                     let a_47 = t_46.live() as *const Message;
@@ -2329,7 +2331,7 @@ impl CppgcAllocationTest_AllocationSampler_Test {
                             _of: std::marker::PhantomData,
                         },
                         351,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_49.p(), &raw const gtest_are_.assertion_result, c"std::find(sampler.freed.begin(), sampler.freed.end(), surviving_address) != sampler.freed.end()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_49.live()
                         }),
@@ -2423,7 +2425,7 @@ impl CppgcAllocationTest_AllocationSampler_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_56, Message);
-                    rt::temp!(t_59, string);
+                    rt::temp!(t_59, basic_string<i8>);
                     rt::temp!(t_58, AssertHelper);
                     Message::ctor(t_56.p());
                     let a_57 = t_56.live() as *const Message;
@@ -2436,7 +2438,7 @@ impl CppgcAllocationTest_AllocationSampler_Test {
                             _of: std::marker::PhantomData,
                         },
                         366,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_59.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2480,7 +2482,7 @@ impl CppgcAllocationTest_AllocationSampler_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_60, Message);
-                    rt::temp!(t_63, string);
+                    rt::temp!(t_63, basic_string<i8>);
                     rt::temp!(t_62, AssertHelper);
                     Message::ctor(t_60.p());
                     let a_61 = t_60.live() as *const Message;
@@ -2493,7 +2495,7 @@ impl CppgcAllocationTest_AllocationSampler_Test {
                             _of: std::marker::PhantomData,
                         },
                         373,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_63.p(), &raw const gtest_are_.assertion_result, c"std::find(sampler.freed.begin(), sampler.freed.end(), teardown_address) == sampler.freed.end()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_63.live()
                         }),
@@ -2523,7 +2525,7 @@ impl CppgcAllocationTest_AllocationSampler_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_64, Message);
-                    rt::temp!(t_67, string);
+                    rt::temp!(t_67, basic_string<i8>);
                     rt::temp!(t_66, AssertHelper);
                     Message::ctor(t_64.p());
                     let a_65 = t_64.live() as *const Message;
@@ -2536,7 +2538,7 @@ impl CppgcAllocationTest_AllocationSampler_Test {
                             _of: std::marker::PhantomData,
                         },
                         378,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_67.p(), &raw const gtest_are_.assertion_result, c"std::find(sampler.freed.begin(), sampler.freed.end(), teardown_address) != sampler.freed.end()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_67.live()
                         }),
@@ -2552,11 +2554,11 @@ pub static CppgcAllocationTest_AllocationSampler_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_CppgcAllocationTest_AllocationSampler_Test_test_info_() {
     *CppgcAllocationTest_AllocationSampler_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1e79_e1e79);
-        string::ctor_0(t_1.p(), c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocationSampler".as_ptr(),
@@ -2566,7 +2568,7 @@ pub unsafe fn start_CppgcAllocationTest_AllocationSampler_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2657,7 +2659,7 @@ impl CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test {
         let _options = rt::guard(&raw mut options);
         options.allocation_sampler = &raw mut sampler as *mut AllocationSampler;
         let mut heap = crate::include::cppgc::heap::Heap::Create(
-            shared_ptr::<Platform, *mut Platform>::new_TestPlatform_0(platform),
+            <shared_ptr<Platform>>::new_TestPlatform_0(platform),
             &mut rt::scoped(Heap_HeapOptions::new_HeapOptions_ref(&raw mut options)).0,
         );
         let _heap = rt::guard(&raw mut heap);
@@ -2762,11 +2764,11 @@ pub static CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_T
 
 pub unsafe fn start_CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_test_info_() {
     *CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleInterval_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e1bb_7e1bb);
-        string::ctor_0(t_1.p(), c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocationSamplerObjectLargerThanSampleInterval".as_ptr(),
@@ -2776,7 +2778,7 @@ pub unsafe fn start_CppgcAllocationTest_AllocationSamplerObjectLargerThanSampleI
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2982,7 +2984,7 @@ impl CppgcAllocationTest_AllocationSamplerCompaction_Test {
             .0,
         );
         let mut heap = crate::include::cppgc::heap::Heap::Create(
-            shared_ptr::<Platform, *mut Platform>::new_TestPlatform_0(platform),
+            <shared_ptr<Platform>>::new_TestPlatform_0(platform),
             &mut rt::scoped(Heap_HeapOptions::new_HeapOptions_ref(&raw mut options)).0,
         );
         let _heap = rt::guard(&raw mut heap);
@@ -3191,7 +3193,7 @@ impl CppgcAllocationTest_AllocationSamplerCompaction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -3204,7 +3206,7 @@ impl CppgcAllocationTest_AllocationSamplerCompaction_Test {
                             _of: std::marker::PhantomData,
                         },
                         483,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_19.p(), &raw const gtest_are_.assertion_result, c"std::find(sampler.freed.begin(), sampler.freed.end(), original_address) != sampler.freed.end()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_19.live()
                         }),
@@ -3293,7 +3295,7 @@ impl CppgcAllocationTest_AllocationSamplerCompaction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_26, Message);
-                    rt::temp!(t_29, string);
+                    rt::temp!(t_29, basic_string<i8>);
                     rt::temp!(t_28, AssertHelper);
                     Message::ctor(t_26.p());
                     let a_27 = t_26.live() as *const Message;
@@ -3306,7 +3308,7 @@ impl CppgcAllocationTest_AllocationSamplerCompaction_Test {
                             _of: std::marker::PhantomData,
                         },
                         494,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_29.p(), &raw const gtest_are_.assertion_result, c"std::find(sampler.freed.begin(), sampler.freed.end(), current_address) != sampler.freed.end()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_29.live()
                         }),
@@ -3323,11 +3325,11 @@ pub static CppgcAllocationTest_AllocationSamplerCompaction_Test_test_info_: rt::
 
 pub unsafe fn start_CppgcAllocationTest_AllocationSamplerCompaction_Test_test_info_() {
     *CppgcAllocationTest_AllocationSamplerCompaction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_609f);
-        string::ctor_0(t_1.p(), c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CppgcAllocationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocationSamplerCompaction".as_ptr(),
@@ -3337,7 +3339,7 @@ pub unsafe fn start_CppgcAllocationTest_AllocationSamplerCompaction_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/allocation-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

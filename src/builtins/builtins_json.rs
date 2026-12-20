@@ -31,15 +31,13 @@ pub unsafe fn Builtin_Impl_JsonParse(args: BuiltinArguments, isolate: *mut Isola
     let source = args.atOrUndefined(isolate, 1);
     let reviver = args.atOrUndefined(isolate, 2);
     let mut string = Handle::<String_>::new();
-    let isolate_2 = isolate;
     if !Object::ToString_Object_Handle(isolate, source).internal_To_T_const_80_722a3(&raw mut string) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     string = String_::Flatten_String__Handle(isolate, string, allocation_type::kYoung);
     let mut result = Handle::<Object>::new();
-    let isolate_3 = isolate;
     if !(if String_::IsOneByteRepresentationUnderneath(string.internal_op_deref_const_a21ff()) {
         JsonParser::<u8>::internal_Parse_Isolate_ptr_Handle_String__Handle_Object_option_47921(
             isolate,
@@ -62,7 +60,7 @@ pub unsafe fn Builtin_Impl_JsonParse(args: BuiltinArguments, isolate: *mut Isola
     .internal_To_T_const_80_722a3(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_2e33d()
@@ -89,10 +87,9 @@ pub unsafe fn Builtin_Impl_JsonStringify(args: BuiltinArguments, isolate: *mut I
     );
     let indent = args.atOrUndefined(isolate, 3);
     let mut result = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !JsonStringify(isolate, object, replacer, indent).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_1a7e3()
@@ -111,10 +108,9 @@ pub unsafe fn Builtin_Impl_JsonRawJson(args: BuiltinArguments, isolate: *mut Iso
     let _scope = rt::scoped(HandleScope::new(isolate));
     let text = args.atOrUndefined(isolate, 1);
     let mut result = DirectHandle::<JSRawJson>::new();
-    let isolate_2 = isolate;
     if !JSRawJson::Create(isolate, text).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_6bcd5().base.base)

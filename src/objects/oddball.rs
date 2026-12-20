@@ -24,9 +24,7 @@ use crate::src::objects::string::String_;
 use crate::src::objects::tagged::{
     Tagged_HeapObject, Tagged_Number, Tagged_Object, Tagged_ReadOnly_Map, internal_Tagged_c3d49,
 };
-use crate::src::objects::tagged_field::{
-    TaggedMember_Number, TaggedMember_Smi, TaggedMember_String_, UnalignedDoubleMember,
-};
+use crate::src::objects::tagged_field::{TaggedMember, TaggedMember_Number, UnalignedDoubleMember};
 use crate::src::objects::union::internal_Union_e13b5;
 
 // Include the non-inl header before the rest of the headers.
@@ -99,10 +97,10 @@ impl Oddball {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, map: Tagged_ReadOnly_Map, kind: u8) {
         PrimitiveHeapObject::ctor(this as *mut PrimitiveHeapObject, map);
-        (*this).to_string_ = TaggedMember_String_::new();
+        (*this).to_string_ = <TaggedMember<String_>>::new();
         (*this).to_number_ = TaggedMember_Number::new();
-        (*this).type_of_ = TaggedMember_String_::new();
-        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).kind_, Smi::FromInt(kind as i32));
+        (*this).type_of_ = <TaggedMember<String_>>::new();
+        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).kind_, Smi::FromInt(kind as i32));
     }
 
     /// Finish initializing the oddball's string and number fields once the read-
@@ -111,9 +109,9 @@ impl Oddball {
     #[inline]
     pub unsafe fn FinishInitialization(
         this: *mut Self,
-        to_string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        to_string: internal_Tagged_c3d49<String_>,
         to_number: Tagged_Number,
-        type_of: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        type_of: internal_Tagged_c3d49<String_>,
     ) {
         if IsHeapNumber(to_number.base) {
             Self::set_to_number_raw_as_bits(
@@ -196,17 +194,13 @@ impl Oddball {
 
     /// [to_string]: Cached to_string computed at startup.
     #[inline]
-    pub unsafe fn to_string(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn to_string(this: *const Self) -> internal_Tagged_c3d49<String_> {
         (*this).to_string_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_to_string(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_to_string(this: *mut Self, value: internal_Tagged_c3d49<String_>, mode: WriteBarrierMode) {
+        <TaggedMember<String_>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).to_string_,
             &raw mut (*this).base.base,
             value,
@@ -230,17 +224,13 @@ impl Oddball {
 
     /// [typeof]: Cached type_of computed at startup.
     #[inline]
-    pub unsafe fn type_of(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn type_of(this: *const Self) -> internal_Tagged_c3d49<String_> {
         (*this).type_of_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_type_of(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_type_of(this: *mut Self, value: internal_Tagged_c3d49<String_>, mode: WriteBarrierMode) {
+        <TaggedMember<String_>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).type_of_,
             &raw mut (*this).base.base,
             value,
@@ -289,10 +279,10 @@ impl Boolean {
 pub struct Oddball {
     pub base: PrimitiveHeapObject,
     pub to_number_raw_: UnalignedDoubleMember,
-    pub to_string_: TaggedMember_String_,
+    pub to_string_: TaggedMember<String_>,
     pub to_number_: TaggedMember_Number,
-    pub type_of_: TaggedMember_String_,
-    pub kind_: TaggedMember_Smi,
+    pub type_of_: TaggedMember<String_>,
+    pub kind_: TaggedMember<Smi>,
 }
 
 impl Oddball {

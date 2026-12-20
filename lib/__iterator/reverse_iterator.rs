@@ -10,18 +10,17 @@
 // From third_party/libc++/src/include/__iterator/reverse_iterator.h
 
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __wrap_iter};
+use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__tree::{__Cr___tree_node_51565, __Cr_op_ne_T_T_76893, __tree_const_iterator};
 use crate::lib::__utility::pair::pair;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::iterator::DerefPtrIterator;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::core_::builder::Builder_Slot;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::fast::ast::Statement;
-#[cfg(feature = "torque_base")]
-use crate::src::torque::declarable::GenericCallable;
-#[cfg(feature = "torque_base")]
-use crate::src::torque::ls::json::JsonValue;
+#[cfg(feature = "testing")]
+use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::ExpectationBase;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::turboshaft::snapshot_table_unittest::SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData;
 #[cfg(feature = "v8")]
@@ -31,15 +30,13 @@ use crate::src::compiler::turboshaft::graph::Graph_OperationIterator;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::index::OpIndex;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::late_load_elimination_reducer::{KeyData, MapMaskAndOr};
+use crate::src::compiler::turboshaft::late_load_elimination_reducer::KeyData;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::operations::VariableData;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::snapshot_table::{NoKeyData, SnapshotTable_SnapshotData};
+use crate::src::compiler::turboshaft::snapshot_table::SnapshotTable_SnapshotData;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::{MaybeRedundantStoresKeyData, StoreObservability};
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::types::Type;
 #[cfg(feature = "v8")]
 use crate::src::handles::handles::Handle;
 #[cfg(feature = "v8")]
@@ -51,6 +48,8 @@ use crate::src::objects::fixed_array::FixedArray;
 #[cfg(feature = "v8")]
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 #[cfg(feature = "v8")]
+use crate::src::objects::tagged::internal_Tagged_c3d49;
+#[cfg(feature = "v8")]
 use crate::src::parsing::scanner_character_streams::ChunkedStream_Chunk;
 #[cfg(feature = "v8")]
 use crate::src::sandbox::js_dispatch_table::JSDispatchEntry;
@@ -58,8 +57,6 @@ use crate::src::sandbox::js_dispatch_table::JSDispatchEntry;
 use crate::src::sandbox::segmented_table::{SegmentedTable_Segment, SegmentedTable_WriteIterator};
 #[cfg(feature = "v8")]
 use crate::src::sandbox::trusted_pointer_table::TrustedPointerTableEntry;
-#[cfg(feature = "v8")]
-use crate::src::wasm::value_type::ValueType;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -68,7 +65,14 @@ pub struct reverse_iterator<_Iter> {
 }
 
 #[cfg(feature = "unittests")]
+pub type reverse_iterator_6255 = reverse_iterator<__wrap_iter<*const shared_ptr<ExpectationBase>>>;
+
+pub type reverse_iterator___wrap_iter_const_string_ptr = reverse_iterator<__wrap_iter<*const basic_string<i8>>>;
+
+#[cfg(feature = "unittests")]
 pub type reverse_iterator_e03f = reverse_iterator<__wrap_iter<*const Handle<FixedArray>>>;
+
+pub type reverse_iterator___wrap_iter_string_ptr = reverse_iterator<__wrap_iter<*mut basic_string<i8>>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_reverse_iterator___wrap_iter_Chunk_ptr_f11b4 =
@@ -82,20 +86,15 @@ pub type __Cr_reverse_iterator___wrap_iter_Chunk_ptr_29dde =
 pub type reverse_iterator_80b1 = reverse_iterator<__wrap_iter<*mut Handle<SharedFunctionInfo>>>;
 
 #[cfg(feature = "v8")]
+pub type reverse_iterator_a57e = reverse_iterator<__wrap_iter<*mut internal_Tagged_c3d49<SharedFunctionInfo>>>;
+
+#[cfg(feature = "v8")]
 pub type reverse_iterator_pair_i32_Node_ptr_ptr = reverse_iterator<*mut pair<i32, *mut Node>>;
 
 #[cfg(feature = "redline")]
 pub type reverse_iterator_pair_Slot_Statement_ptr_ptr = reverse_iterator<*mut pair<Builder_Slot, *mut Statement>>;
 
-pub type reverse_iterator_pair_string_string_ptr = reverse_iterator<*mut pair<string, string>>;
-
-#[cfg(feature = "torque_base")]
-pub type reverse_iterator_pair_string_JsonValue_ptr = reverse_iterator<*mut pair<string, JsonValue>>;
-
 pub type reverse_iterator_pair_usize_i32_ptr = reverse_iterator<*mut pair<usize, i32>>;
-
-#[cfg(feature = "torque_base")]
-pub type reverse_iterator_b9b8 = reverse_iterator<*mut pair<*mut GenericCallable, string>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_reverse_iterator_WriteIterator_0a7da =
@@ -109,22 +108,6 @@ pub type __Cr_reverse_iterator_WriteIterator_1bd15 =
 pub type __Cr_reverse_iterator_SnapshotData_ptr_ptr_7b149 = reverse_iterator<
     *mut *mut SnapshotTable_SnapshotData<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
 >;
-
-#[cfg(feature = "v8")]
-pub type __Cr_reverse_iterator_SnapshotData_ptr_ptr_91040 =
-    reverse_iterator<*mut *mut SnapshotTable_SnapshotData<bool, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr_reverse_iterator_SnapshotData_ptr_ptr_3e168 =
-    reverse_iterator<*mut *mut SnapshotTable_SnapshotData<*const ValueNode, NoKeyData>>;
-
-#[cfg(feature = "unittests")]
-pub type __Cr_reverse_iterator_SnapshotData_ptr_ptr_9bcf6 =
-    reverse_iterator<*mut *mut SnapshotTable_SnapshotData<i32, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr_reverse_iterator_SnapshotData_ptr_ptr_25127 =
-    reverse_iterator<*mut *mut SnapshotTable_SnapshotData<MapMaskAndOr, NoKeyData>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_reverse_iterator_SnapshotData_ptr_ptr_7874d =
@@ -147,20 +130,8 @@ pub type __Cr_reverse_iterator_SnapshotData_ptr_ptr_65c89 =
     reverse_iterator<*mut *mut SnapshotTable_SnapshotData<StoreObservability, MaybeRedundantStoresKeyData>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_reverse_iterator_SnapshotData_ptr_ptr_539ea =
-    reverse_iterator<*mut *mut SnapshotTable_SnapshotData<Type, NoKeyData>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr_reverse_iterator_SnapshotData_ptr_ptr_740de =
-    reverse_iterator<*mut *mut SnapshotTable_SnapshotData<*mut ValueNode, NoKeyData>>;
-
-#[cfg(feature = "v8")]
 pub type __Cr_reverse_iterator_SnapshotData_ptr_ptr_3a110 =
     reverse_iterator<*mut *mut SnapshotTable_SnapshotData<*mut ValueNode, ObjectField>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr_reverse_iterator_SnapshotData_ptr_ptr_d46f9 =
-    reverse_iterator<*mut *mut SnapshotTable_SnapshotData<ValueType, NoKeyData>>;
 
 impl<_Iter: Copy> reverse_iterator<_Iter> {
     #[inline]
@@ -209,30 +180,18 @@ impl<T: Copy> reverse_iterator<*mut T> {
 #[cfg(feature = "v8")]
 impl<T: Copy, const N: usize>
     reverse_iterator<
-        __tree_const_iterator<
-            SegmentedTable_Segment<T, N>,
-            *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>, SegmentedTable_Segment<T, N>>,
-        >,
+        __tree_const_iterator<SegmentedTable_Segment<T, N>, *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>,
     >
 {
     #[inline]
     pub unsafe fn __Cr_op_deref_const_72505(self) -> *const SegmentedTable_Segment<T, N> {
         let mut tmp = self.current;
-        __tree_const_iterator::<
-            SegmentedTable_Segment<T, N>,
-            *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>, SegmentedTable_Segment<T, N>>,
-        >::__Cr_op_deref_const_d92db(__tree_const_iterator::<
-            SegmentedTable_Segment<T, N>,
-            *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>, SegmentedTable_Segment<T, N>>,
-        >::op_dec(&raw mut tmp))
+        __tree_const_iterator::<SegmentedTable_Segment<T, N>, *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>::__Cr_op_deref_const_d92db(__tree_const_iterator::<SegmentedTable_Segment<T, N>, *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>::op_dec(&raw mut tmp))
     }
 
     #[inline]
     pub unsafe fn __Cr_op_inc_1565f(this: *mut Self) -> *mut Self {
-        __tree_const_iterator::<
-            SegmentedTable_Segment<T, N>,
-            *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>, SegmentedTable_Segment<T, N>>,
-        >::op_dec(&raw mut (*this).current);
+        __tree_const_iterator::<SegmentedTable_Segment<T, N>, *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>::op_dec(&raw mut (*this).current);
         this
     }
 }
@@ -351,22 +310,16 @@ pub unsafe fn __Cr_op_ne_T_T_222_178e3<T: Copy>(__x: reverse_iterator<*mut T>, _
 #[inline]
 pub unsafe fn __Cr_op_ne_T_T_222_fef81<T: Copy, const N: usize>(
     __x: reverse_iterator<
-        __tree_const_iterator<
-            SegmentedTable_Segment<T, N>,
-            *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>, SegmentedTable_Segment<T, N>>,
-        >,
+        __tree_const_iterator<SegmentedTable_Segment<T, N>, *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>,
     >,
     __y: reverse_iterator<
-        __tree_const_iterator<
-            SegmentedTable_Segment<T, N>,
-            *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>, SegmentedTable_Segment<T, N>>,
-        >,
+        __tree_const_iterator<SegmentedTable_Segment<T, N>, *mut __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>,
     >,
 ) -> bool {
-    __Cr_op_ne_T_T_76893::<
-        SegmentedTable_Segment<T, N>,
-        __Cr___tree_node_51565<SegmentedTable_Segment<T, N>, SegmentedTable_Segment<T, N>>,
-    >(__x.base(), __y.base())
+    __Cr_op_ne_T_T_76893::<SegmentedTable_Segment<T, N>, __Cr___tree_node_51565<SegmentedTable_Segment<T, N>>>(
+        __x.base(),
+        __y.base(),
+    )
 }
 
 #[inline]

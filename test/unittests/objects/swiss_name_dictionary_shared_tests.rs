@@ -6,11 +6,11 @@
 
 use crate::lib::__functional::function::{__Cr_function_fn_b5f4b, __Cr_function_fn_e37d6};
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_string_0};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_string};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_BigO, vector_PropertyDetails, vector_string};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_3740, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_3740};
 use crate::lib::string_view::basic_string_view;
 use crate::src::common::globals::allocation_type;
 use crate::src::copies::lib::string::op_add_i8_char_traits_i8_allocator_i8_string_ref;
@@ -93,18 +93,18 @@ impl SharedSwissTableTests<CSATestRunner> {
             vector_BigO::begin(&raw mut interesting_indices).__i_,
             vector_BigO::end(&raw mut interesting_indices).__i_,
         ) {
-            let mut key = rt::room!(string);
+            let mut key = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key, c"k".as_ptr(), {
                     to_string_u32(t_1.p(), index);
                     t_1.live()
                 });
             }
             let _key = rt::guard(&raw mut key);
-            let mut value = rt::room!(string);
+            let mut value = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut value, c"v".as_ptr(), {
                     to_string_u32(t_2.p(), index);
                     t_2.live()
@@ -115,14 +115,14 @@ impl SharedSwissTableTests<CSATestRunner> {
             count = count.wrapping_add(1);
             {
                 rt::temp!(t_3, Key);
-                rt::temp!(t_5, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_5, optional_string);
                 let v_4 = t_3.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
                 (*v_4).h1_override =
                     __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(index.wrapping_add(kBigModulus)));
                 (*v_4).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<CSATestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_4a871(s, t_3.live(), {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
+                    optional_string::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
                     t_5.live()
                 }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(details));
             }
@@ -145,21 +145,21 @@ impl SharedSwissTableTests<CSATestRunner> {
     pub unsafe fn AddMultiple(
         s: *mut TestSequence<CSATestRunner>,
         count: u32,
-        key_prefix: *mut string,
-        value_prefix: *mut string,
+        key_prefix: *mut basic_string<i8>,
+        value_prefix: *mut basic_string<i8>,
         details_offset: i32,
     ) {
         for i in 0..count {
-            let mut key = rt::room!(string);
+            let mut key = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 to_string_u32(t_1.p(), i);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref(&raw mut key, key_prefix, t_1.live());
             }
             let _key = rt::guard(&raw mut key);
-            let mut value = rt::room!(string);
+            let mut value = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 to_string_u32(t_2.p(), i);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref(&raw mut value, value_prefix, t_2.live());
             }
@@ -167,13 +167,13 @@ impl SharedSwissTableTests<CSATestRunner> {
             let d = Self::distinct_details(i as i32, 0);
             {
                 rt::temp!(t_3, Key);
-                rt::temp!(t_5, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_5, optional_string);
                 let v_4 = t_3.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
                 (*v_4).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
                 (*v_4).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<CSATestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_4a871(s, t_3.live(), {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
+                    optional_string::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
                     t_5.live()
                 }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(d));
             }
@@ -186,24 +186,24 @@ impl SharedSwissTableTests<CSATestRunner> {
     pub unsafe fn CheckMultiple(
         s: *mut TestSequence<CSATestRunner>,
         count: u32,
-        key_prefix: *mut string,
-        value_prefix: *mut string,
+        key_prefix: *mut basic_string<i8>,
+        value_prefix: *mut basic_string<i8>,
         details_offset: i32,
     ) {
         let mut expected_keys = vector_string::new();
         let _expected_keys = rt::guard(&raw mut expected_keys);
         for i in 0..count {
-            let mut key = rt::room!(string);
+            let mut key = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 to_string_u32(t_1.p(), i);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref(&raw mut key, key_prefix, t_1.live());
             }
             let _key = rt::guard(&raw mut key);
             vector_string::__Cr_push_back_string_ref_ccded(&raw mut expected_keys, &raw const key);
-            let mut value = rt::room!(string);
+            let mut value = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 to_string_u32(t_2.p(), i);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref(&raw mut value, value_prefix, t_2.live());
             }
@@ -215,13 +215,13 @@ impl SharedSwissTableTests<CSATestRunner> {
             let d = *vector_PropertyDetails::op_index_const(distinct_property_details.p(), details_index as usize);
             {
                 rt::temp!(t_3, Key);
-                rt::temp!(t_5, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_5, optional_string);
                 let v_4 = t_3.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
                 (*v_4).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
                 (*v_4).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<CSATestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__d87d8(s, t_3.live(), *kIndexUnknown.p(), {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
+                    optional_string::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
                     t_5.live()
                 }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(d));
             }
@@ -804,18 +804,18 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
             vector_BigO::begin(&raw mut interesting_indices).__i_,
             vector_BigO::end(&raw mut interesting_indices).__i_,
         ) {
-            let mut key = rt::room!(string);
+            let mut key = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key, c"k".as_ptr(), {
                     to_string_u32(t_1.p(), index);
                     t_1.live()
                 });
             }
             let _key = rt::guard(&raw mut key);
-            let mut value = rt::room!(string);
+            let mut value = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut value, c"v".as_ptr(), {
                     to_string_u32(t_2.p(), index);
                     t_2.live()
@@ -826,14 +826,14 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
             count = count.wrapping_add(1);
             {
                 rt::temp!(t_3, Key);
-                rt::temp!(t_5, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_5, optional_string);
                 let v_4 = t_3.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
                 (*v_4).h1_override =
                     __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(index.wrapping_add(kBigModulus)));
                 (*v_4).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_31591(s, t_3.live(), {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
+                    optional_string::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
                     t_5.live()
                 }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(details));
             }
@@ -846,21 +846,21 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
     pub unsafe fn AddMultiple_TestSequence_RuntimeTestRunner_ref(
         s: *mut TestSequence<RuntimeTestRunner>,
         count: u32,
-        key_prefix: *mut string,
-        value_prefix: *mut string,
+        key_prefix: *mut basic_string<i8>,
+        value_prefix: *mut basic_string<i8>,
         details_offset: i32,
     ) {
         for i in 0..count {
-            let mut key = rt::room!(string);
+            let mut key = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 to_string_u32(t_1.p(), i);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref(&raw mut key, key_prefix, t_1.live());
             }
             let _key = rt::guard(&raw mut key);
-            let mut value = rt::room!(string);
+            let mut value = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 to_string_u32(t_2.p(), i);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref(&raw mut value, value_prefix, t_2.live());
             }
@@ -868,13 +868,13 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
             let d = Self::distinct_details(i as i32, 0);
             {
                 rt::temp!(t_3, Key);
-                rt::temp!(t_5, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_5, optional_string);
                 let v_4 = t_3.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
                 (*v_4).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
                 (*v_4).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_31591(s, t_3.live(), {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
+                    optional_string::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
                     t_5.live()
                 }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(d));
             }
@@ -885,24 +885,24 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
     pub unsafe fn CheckMultiple_TestSequence_RuntimeTestRunner_ref(
         s: *mut TestSequence<RuntimeTestRunner>,
         count: u32,
-        key_prefix: *mut string,
-        value_prefix: *mut string,
+        key_prefix: *mut basic_string<i8>,
+        value_prefix: *mut basic_string<i8>,
         details_offset: i32,
     ) {
         let mut expected_keys = vector_string::new();
         let _expected_keys = rt::guard(&raw mut expected_keys);
         for i in 0..count {
-            let mut key = rt::room!(string);
+            let mut key = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 to_string_u32(t_1.p(), i);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref(&raw mut key, key_prefix, t_1.live());
             }
             let _key = rt::guard(&raw mut key);
             vector_string::__Cr_push_back_string_ref_ccded(&raw mut expected_keys, &raw const key);
-            let mut value = rt::room!(string);
+            let mut value = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 to_string_u32(t_2.p(), i);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref(&raw mut value, value_prefix, t_2.live());
             }
@@ -914,13 +914,13 @@ impl SharedSwissTableTests<RuntimeTestRunner> {
             let d = *vector_PropertyDetails::op_index_const(distinct_property_details.p(), details_index as usize);
             {
                 rt::temp!(t_3, Key);
-                rt::temp!(t_5, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_5, optional_string);
                 let v_4 = t_3.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
                 (*v_4).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
                 (*v_4).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__4308d(s, t_3.live(), *kIndexUnknown.p(), {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
+                    optional_string::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
                     t_5.live()
                 }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(d));
             }
@@ -1919,18 +1919,18 @@ impl SharedSwissTableTests_TestAddAtBoundaries_Lambda<CSATestRunner> {
             vector_BigO::begin(&raw mut boundary_indices).__i_,
             vector_BigO::end(&raw mut boundary_indices).__i_,
         ) {
-            let mut key = rt::room!(string);
+            let mut key = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key, c"k".as_ptr(), {
                     to_string_u32(t_1.p(), index);
                     t_1.live()
                 });
             }
             let _key = rt::guard(&raw mut key);
-            let mut value = rt::room!(string);
+            let mut value = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut value, c"v".as_ptr(), {
                     to_string_u32(t_2.p(), index);
                     t_2.live()
@@ -1941,14 +1941,14 @@ impl SharedSwissTableTests_TestAddAtBoundaries_Lambda<CSATestRunner> {
             count = count.wrapping_add(1);
             {
                 rt::temp!(t_3, Key);
-                rt::temp!(t_5, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_5, optional_string);
                 let v_4 = t_3.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
                 (*v_4).h1_override =
                     __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(index.wrapping_add(kBigModulus)));
                 (*v_4).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<CSATestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__d87d8(s, t_3.live(), __Cr_optional_15d95::<InternalIndex>::__Cr_new_T_389_124fd(InternalIndex::new(index as usize)), {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
+                    optional_string::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
                     t_5.live()
                 }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(details));
             }
@@ -1976,18 +1976,18 @@ impl SharedSwissTableTests_TestAddAtBoundaries_Lambda<RuntimeTestRunner> {
             vector_BigO::begin(&raw mut boundary_indices).__i_,
             vector_BigO::end(&raw mut boundary_indices).__i_,
         ) {
-            let mut key = rt::room!(string);
+            let mut key = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key, c"k".as_ptr(), {
                     to_string_u32(t_1.p(), index);
                     t_1.live()
                 });
             }
             let _key = rt::guard(&raw mut key);
-            let mut value = rt::room!(string);
+            let mut value = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut value, c"v".as_ptr(), {
                     to_string_u32(t_2.p(), index);
                     t_2.live()
@@ -1998,14 +1998,14 @@ impl SharedSwissTableTests_TestAddAtBoundaries_Lambda<RuntimeTestRunner> {
             count = count.wrapping_add(1);
             {
                 rt::temp!(t_3, Key);
-                rt::temp!(t_5, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_5, optional_string);
                 let v_4 = t_3.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
                 (*v_4).h1_override =
                     __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(index.wrapping_add(kBigModulus)));
                 (*v_4).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__4308d(s, t_3.live(), __Cr_optional_15d95::<InternalIndex>::__Cr_new_T_389_124fd(InternalIndex::new(index as usize)), {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
+                    optional_string::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
                     t_5.live()
                 }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(details));
             }
@@ -2035,18 +2035,18 @@ impl SharedSwissTableTests_TestUpdateAtBoundaries_Lambda<CSATestRunner> {
             vector_BigO::begin(&raw mut boundary_indices).__i_,
             vector_BigO::end(&raw mut boundary_indices).__i_,
         ) {
-            let mut key = rt::room!(string);
+            let mut key = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key, c"k".as_ptr(), {
                     to_string_u32(t_1.p(), index);
                     t_1.live()
                 });
             }
             let _key = rt::guard(&raw mut key);
-            let mut value = rt::room!(string);
+            let mut value = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut value, c"newv".as_ptr(), {
                     to_string_u32(t_2.p(), index);
                     t_2.live()
@@ -2058,9 +2058,9 @@ impl SharedSwissTableTests_TestUpdateAtBoundaries_Lambda<CSATestRunner> {
             count = count.wrapping_add(1);
             {
                 rt::temp!(t_3, Key);
-                rt::temp!(t_5, string);
+                rt::temp!(t_5, basic_string<i8>);
                 let v_4 = t_3.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
                 (*v_4).h1_override =
                     __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(index.wrapping_add(kBigModulus)));
                 (*v_4).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
@@ -2068,7 +2068,7 @@ impl SharedSwissTableTests_TestUpdateAtBoundaries_Lambda<CSATestRunner> {
                     s,
                     t_3.live(),
                     {
-                        string::__Cr_ctor_string_ref_366d5(t_5.p(), &raw const value);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_5.p(), &raw const value);
                         t_5.live()
                     },
                     details,
@@ -2080,18 +2080,18 @@ impl SharedSwissTableTests_TestUpdateAtBoundaries_Lambda<CSATestRunner> {
             vector_BigO::begin(&raw mut boundary_indices).__i_,
             vector_BigO::end(&raw mut boundary_indices).__i_,
         ) {
-            let mut key = rt::room!(string);
+            let mut key = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key, c"k".as_ptr(), {
                     to_string_u32(t_6.p(), index);
                     t_6.live()
                 });
             }
             let _key_2 = rt::guard(&raw mut key);
-            let mut value = rt::room!(string);
+            let mut value = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_7, string);
+                rt::temp!(t_7, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut value, c"newv".as_ptr(), {
                     to_string_u32(t_7.p(), index);
                     t_7.live()
@@ -2102,14 +2102,14 @@ impl SharedSwissTableTests_TestUpdateAtBoundaries_Lambda<CSATestRunner> {
             count = count.wrapping_add(1);
             {
                 rt::temp!(t_8, Key);
-                rt::temp!(t_10, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_10, optional_string);
                 let v_9 = t_8.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_9).str_, &raw const key);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_9).str_, &raw const key);
                 (*v_9).h1_override =
                     __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(index.wrapping_add(kBigModulus)));
                 (*v_9).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<CSATestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__d87d8(s, t_8.live(), __Cr_optional_15d95::<InternalIndex>::__Cr_new_T_389_124fd(InternalIndex::new(index as usize)), {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(t_10.p(), &raw mut value);
+                    optional_string::__Cr_ctor_string_ref_389_57ad3(t_10.p(), &raw mut value);
                     t_10.live()
                 }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(details));
             }
@@ -2131,18 +2131,18 @@ impl SharedSwissTableTests_TestUpdateAtBoundaries_Lambda<RuntimeTestRunner> {
             vector_BigO::begin(&raw mut boundary_indices).__i_,
             vector_BigO::end(&raw mut boundary_indices).__i_,
         ) {
-            let mut key = rt::room!(string);
+            let mut key = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key, c"k".as_ptr(), {
                     to_string_u32(t_1.p(), index);
                     t_1.live()
                 });
             }
             let _key = rt::guard(&raw mut key);
-            let mut value = rt::room!(string);
+            let mut value = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut value, c"newv".as_ptr(), {
                     to_string_u32(t_2.p(), index);
                     t_2.live()
@@ -2154,14 +2154,14 @@ impl SharedSwissTableTests_TestUpdateAtBoundaries_Lambda<RuntimeTestRunner> {
             count = count.wrapping_add(1);
             {
                 rt::temp!(t_3, Key);
-                rt::temp!(t_5, string);
+                rt::temp!(t_5, basic_string<i8>);
                 let v_4 = t_3.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
                 (*v_4).h1_override =
                     __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(index.wrapping_add(kBigModulus)));
                 (*v_4).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_UpdateByKey_Key_ref_string_PropertyDetails_66f10(s, t_3.live(), {
-                    string::__Cr_ctor_string_ref_366d5(t_5.p(), &raw const value);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_5.p(), &raw const value);
                     t_5.live()
                 }, details);
             }
@@ -2171,18 +2171,18 @@ impl SharedSwissTableTests_TestUpdateAtBoundaries_Lambda<RuntimeTestRunner> {
             vector_BigO::begin(&raw mut boundary_indices).__i_,
             vector_BigO::end(&raw mut boundary_indices).__i_,
         ) {
-            let mut key = rt::room!(string);
+            let mut key = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key, c"k".as_ptr(), {
                     to_string_u32(t_6.p(), index);
                     t_6.live()
                 });
             }
             let _key_2 = rt::guard(&raw mut key);
-            let mut value = rt::room!(string);
+            let mut value = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_7, string);
+                rt::temp!(t_7, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut value, c"newv".as_ptr(), {
                     to_string_u32(t_7.p(), index);
                     t_7.live()
@@ -2193,14 +2193,14 @@ impl SharedSwissTableTests_TestUpdateAtBoundaries_Lambda<RuntimeTestRunner> {
             count = count.wrapping_add(1);
             {
                 rt::temp!(t_8, Key);
-                rt::temp!(t_10, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_10, optional_string);
                 let v_9 = t_8.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_9).str_, &raw const key);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_9).str_, &raw const key);
                 (*v_9).h1_override =
                     __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(index.wrapping_add(kBigModulus)));
                 (*v_9).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__4308d(s, t_8.live(), __Cr_optional_15d95::<InternalIndex>::__Cr_new_T_389_124fd(InternalIndex::new(index as usize)), {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(t_10.p(), &raw mut value);
+                    optional_string::__Cr_ctor_string_ref_389_57ad3(t_10.p(), &raw mut value);
                     t_10.live()
                 }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(details));
             }
@@ -2233,7 +2233,7 @@ impl SharedSwissTableTests_TestDeleteAtBoundaries_Lambda<CSATestRunner> {
         // |entry_to_delete| by AddAtBoundaries.
         let mut key = rt::room!(Key);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key.str_, c"k".as_ptr(), {
                 to_string_u32(t_1.p(), entry_to_delete);
                 t_1.live()
@@ -2277,7 +2277,7 @@ impl SharedSwissTableTests_TestDeleteAtBoundaries_Lambda<RuntimeTestRunner> {
         // |entry_to_delete| by AddAtBoundaries.
         let mut key = rt::room!(Key);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key.str_, c"k".as_ptr(), {
                 to_string_u32(t_1.p(), entry_to_delete);
                 t_1.live()
@@ -2324,18 +2324,18 @@ impl SharedSwissTableTests_TestOverwritePresentAtBoundaries_Lambda<CSATestRunner
             vector_BigO::begin(&raw mut boundary_indices).__i_,
             vector_BigO::end(&raw mut boundary_indices).__i_,
         ) {
-            let mut key = rt::room!(string);
+            let mut key = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key, c"additional_k".as_ptr(), {
                     to_string_u32(t_1.p(), index);
                     t_1.live()
                 });
             }
             let _key = rt::guard(&raw mut key);
-            let mut value = rt::room!(string);
+            let mut value = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut value, c"additional_v".as_ptr(), {
                     to_string_u32(t_2.p(), index);
                     t_2.live()
@@ -2349,14 +2349,14 @@ impl SharedSwissTableTests_TestOverwritePresentAtBoundaries_Lambda<CSATestRunner
             vector_PropertyDetails::__Cr_push_back_T_7444b(&raw mut details, d);
             {
                 rt::temp!(t_3, Key);
-                rt::temp!(t_5, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_5, optional_string);
                 let v_4 = t_3.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
                 (*v_4).h1_override =
                     __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(index.wrapping_add(kBigModulus)));
                 (*v_4).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<CSATestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_4a871(s, t_3.live(), {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
+                    optional_string::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
                     t_5.live()
                 }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(d));
             }
@@ -2366,24 +2366,27 @@ impl SharedSwissTableTests_TestOverwritePresentAtBoundaries_Lambda<CSATestRunner
             vector_BigO::begin(&raw mut boundary_indices).__i_,
             vector_BigO::end(&raw mut boundary_indices).__i_,
         ) {
-            rt::local!(key, string);
-            string::__Cr_ctor_string_ref_366d5(key, vector_string::op_index(&raw mut keys, count as usize));
+            rt::local!(key, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(key, vector_string::op_index(&raw mut keys, count as usize));
             let _key_2 = rt::guard(key);
-            rt::local!(value, string);
-            string::__Cr_ctor_string_ref_366d5(value, vector_string::op_index(&raw mut values, count as usize));
+            rt::local!(value, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+                value,
+                vector_string::op_index(&raw mut values, count as usize),
+            );
             let _value_2 = rt::guard(value);
             let d = *vector_PropertyDetails::op_index(&raw mut details, count as usize);
             // We don't know the indices where the new entries will land.
             {
                 rt::temp!(t_6, Key);
-                rt::temp!(t_8, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_8, optional_string);
                 let v_7 = t_6.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_7).str_, key);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_7).str_, key);
                 (*v_7).h1_override =
                     __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(entry.wrapping_add(kBigModulus)));
                 (*v_7).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<CSATestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__d87d8(s, t_6.live(), __Cr_optional_15d95::<InternalIndex>::__Cr_new_0c043(), {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(t_8.p(), value);
+                    optional_string::__Cr_ctor_string_ref_389_57ad3(t_8.p(), value);
                     t_8.live()
                 }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(d));
             }
@@ -2396,18 +2399,18 @@ impl SharedSwissTableTests_TestOverwritePresentAtBoundaries_Lambda<CSATestRunner
             vector_BigO::begin(&raw mut boundary_indices).__i_,
             vector_BigO::end(&raw mut boundary_indices).__i_,
         ) {
-            let mut key = rt::room!(string);
+            let mut key = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_9, string);
+                rt::temp!(t_9, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key, c"k".as_ptr(), {
                     to_string_u32(t_9.p(), index);
                     t_9.live()
                 });
             }
             let _key_3 = rt::guard(&raw mut key);
-            let mut value = rt::room!(string);
+            let mut value = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut value, c"v".as_ptr(), {
                     to_string_u32(t_10.p(), index);
                     t_10.live()
@@ -2419,14 +2422,14 @@ impl SharedSwissTableTests_TestOverwritePresentAtBoundaries_Lambda<CSATestRunner
             count = count.wrapping_add(1);
             {
                 rt::temp!(t_11, Key);
-                rt::temp!(t_13, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_13, optional_string);
                 let v_12 = t_11.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_12).str_, &raw const key);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_12).str_, &raw const key);
                 (*v_12).h1_override =
                     __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(index.wrapping_add(kBigModulus)));
                 (*v_12).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<CSATestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__d87d8(s, t_11.live(), __Cr_optional_15d95::<InternalIndex>::__Cr_new_T_389_124fd(InternalIndex::new(index as usize)), {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(t_13.p(), &raw mut value);
+                    optional_string::__Cr_ctor_string_ref_389_57ad3(t_13.p(), &raw mut value);
                     t_13.live()
                 }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(detail));
             }
@@ -2453,18 +2456,18 @@ impl SharedSwissTableTests_TestOverwritePresentAtBoundaries_Lambda<RuntimeTestRu
             vector_BigO::begin(&raw mut boundary_indices).__i_,
             vector_BigO::end(&raw mut boundary_indices).__i_,
         ) {
-            let mut key = rt::room!(string);
+            let mut key = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key, c"additional_k".as_ptr(), {
                     to_string_u32(t_1.p(), index);
                     t_1.live()
                 });
             }
             let _key = rt::guard(&raw mut key);
-            let mut value = rt::room!(string);
+            let mut value = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut value, c"additional_v".as_ptr(), {
                     to_string_u32(t_2.p(), index);
                     t_2.live()
@@ -2478,14 +2481,14 @@ impl SharedSwissTableTests_TestOverwritePresentAtBoundaries_Lambda<RuntimeTestRu
             vector_PropertyDetails::__Cr_push_back_T_7444b(&raw mut details, d);
             {
                 rt::temp!(t_3, Key);
-                rt::temp!(t_5, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_5, optional_string);
                 let v_4 = t_3.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
                 (*v_4).h1_override =
                     __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(index.wrapping_add(kBigModulus)));
                 (*v_4).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_31591(s, t_3.live(), {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
+                    optional_string::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
                     t_5.live()
                 }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(d));
             }
@@ -2495,24 +2498,27 @@ impl SharedSwissTableTests_TestOverwritePresentAtBoundaries_Lambda<RuntimeTestRu
             vector_BigO::begin(&raw mut boundary_indices).__i_,
             vector_BigO::end(&raw mut boundary_indices).__i_,
         ) {
-            rt::local!(key, string);
-            string::__Cr_ctor_string_ref_366d5(key, vector_string::op_index(&raw mut keys, count as usize));
+            rt::local!(key, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(key, vector_string::op_index(&raw mut keys, count as usize));
             let _key_2 = rt::guard(key);
-            rt::local!(value, string);
-            string::__Cr_ctor_string_ref_366d5(value, vector_string::op_index(&raw mut values, count as usize));
+            rt::local!(value, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+                value,
+                vector_string::op_index(&raw mut values, count as usize),
+            );
             let _value_2 = rt::guard(value);
             let d = *vector_PropertyDetails::op_index(&raw mut details, count as usize);
             // We don't know the indices where the new entries will land.
             {
                 rt::temp!(t_6, Key);
-                rt::temp!(t_8, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_8, optional_string);
                 let v_7 = t_6.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_7).str_, key);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_7).str_, key);
                 (*v_7).h1_override =
                     __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(entry.wrapping_add(kBigModulus)));
                 (*v_7).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__4308d(s, t_6.live(), __Cr_optional_15d95::<InternalIndex>::__Cr_new_0c043(), {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(t_8.p(), value);
+                    optional_string::__Cr_ctor_string_ref_389_57ad3(t_8.p(), value);
                     t_8.live()
                 }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(d));
             }
@@ -2525,18 +2531,18 @@ impl SharedSwissTableTests_TestOverwritePresentAtBoundaries_Lambda<RuntimeTestRu
             vector_BigO::begin(&raw mut boundary_indices).__i_,
             vector_BigO::end(&raw mut boundary_indices).__i_,
         ) {
-            let mut key = rt::room!(string);
+            let mut key = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_9, string);
+                rt::temp!(t_9, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key, c"k".as_ptr(), {
                     to_string_u32(t_9.p(), index);
                     t_9.live()
                 });
             }
             let _key_3 = rt::guard(&raw mut key);
-            let mut value = rt::room!(string);
+            let mut value = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut value, c"v".as_ptr(), {
                     to_string_u32(t_10.p(), index);
                     t_10.live()
@@ -2548,14 +2554,14 @@ impl SharedSwissTableTests_TestOverwritePresentAtBoundaries_Lambda<RuntimeTestRu
             count = count.wrapping_add(1);
             {
                 rt::temp!(t_11, Key);
-                rt::temp!(t_13, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_13, optional_string);
                 let v_12 = t_11.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_12).str_, &raw const key);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_12).str_, &raw const key);
                 (*v_12).h1_override =
                     __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(index.wrapping_add(kBigModulus)));
                 (*v_12).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__4308d(s, t_11.live(), __Cr_optional_15d95::<InternalIndex>::__Cr_new_T_389_124fd(InternalIndex::new(index as usize)), {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(t_13.p(), &raw mut value);
+                    optional_string::__Cr_ctor_string_ref_389_57ad3(t_13.p(), &raw mut value);
                     t_13.live()
                 }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(detail));
             }
@@ -2577,7 +2583,11 @@ impl SharedSwissTableTests_TestEmpty_Lambda_457<CSATestRunner> {
         {
             rt::temp!(t_1, Key);
             let v_2 = t_1.p();
-            string::ctor_0(&raw mut (*v_2).str_, c"some non-existing key".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                &raw mut (*v_2).str_,
+                c"some non-existing key".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             (*v_2).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
             (*v_2).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<CSATestRunner>::test_swiss_hash_table_CheckKeyAbsent_Key_ref_53fce(s, t_1.live());
@@ -2592,7 +2602,11 @@ impl SharedSwissTableTests_TestEmpty_Lambda_457<RuntimeTestRunner> {
         {
             rt::temp!(t_1, Key);
             let v_2 = t_1.p();
-            string::ctor_0(&raw mut (*v_2).str_, c"some non-existing key".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                &raw mut (*v_2).str_,
+                c"some non-existing key".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             (*v_2).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
             (*v_2).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_CheckKeyAbsent_Key_ref_750d3(s, t_1.live());
@@ -2614,25 +2628,25 @@ impl SharedSwissTableTests_TestEmpty_Lambda_462<CSATestRunner> {
         // Adding to empty table causes resize.
         {
             rt::temp!(t_1, Key);
-            rt::temp!(t_3, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_3, optional_string);
             let v_2 = t_1.p();
-            string::ctor_0(&raw mut (*v_2).str_, c"some key".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_2).str_, c"some key".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_2).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
             (*v_2).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<CSATestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_4a871(s, t_1.live(), {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<11>(t_3.p(), c"some value".as_ptr() as *const [i8; 11]);
+                optional_string::ctor_i8_array_ref::<11>(t_3.p(), c"some value".as_ptr() as *const [i8; 11]);
                 t_3.live()
             }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(d));
         }
         {
             rt::temp!(t_4, Key);
-            rt::temp!(t_6, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_6, optional_string);
             let v_5 = t_4.p();
-            string::ctor_0(&raw mut (*v_5).str_, c"some key".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_5).str_, c"some key".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_5).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
             (*v_5).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<CSATestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__d87d8(s, t_4.live(), *kIndexUnknown.p(), {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<11>(t_6.p(), c"some value".as_ptr() as *const [i8; 11]);
+                optional_string::ctor_i8_array_ref::<11>(t_6.p(), c"some value".as_ptr() as *const [i8; 11]);
                 t_6.live()
             }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(d));
         }
@@ -2652,25 +2666,25 @@ impl SharedSwissTableTests_TestEmpty_Lambda_462<RuntimeTestRunner> {
         // Adding to empty table causes resize.
         {
             rt::temp!(t_1, Key);
-            rt::temp!(t_3, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_3, optional_string);
             let v_2 = t_1.p();
-            string::ctor_0(&raw mut (*v_2).str_, c"some key".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_2).str_, c"some key".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_2).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
             (*v_2).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_31591(s, t_1.live(), {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<11>(t_3.p(), c"some value".as_ptr() as *const [i8; 11]);
+                optional_string::ctor_i8_array_ref::<11>(t_3.p(), c"some value".as_ptr() as *const [i8; 11]);
                 t_3.live()
             }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(d));
         }
         {
             rt::temp!(t_4, Key);
-            rt::temp!(t_6, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_6, optional_string);
             let v_5 = t_4.p();
-            string::ctor_0(&raw mut (*v_5).str_, c"some key".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_5).str_, c"some key".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_5).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
             (*v_5).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__4308d(s, t_4.live(), *kIndexUnknown.p(), {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<11>(t_6.p(), c"some value".as_ptr() as *const [i8; 11]);
+                optional_string::ctor_i8_array_ref::<11>(t_6.p(), c"some value".as_ptr() as *const [i8; 11]);
                 t_6.live()
             }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(d));
         }
@@ -2789,18 +2803,18 @@ impl SharedSwissTableTests_TestResize1_Lambda<CSATestRunner> {
         while exponent <= max_exponent {
             let count: i32 = 1i32.wrapping_shl(exponent as u32);
             for i in 0..count {
-                let mut key = rt::room!(string);
+                let mut key = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key, c"key".as_ptr(), {
                         to_string_i32(t_1.p(), offset.wrapping_add(i));
                         t_1.live()
                     });
                 }
                 let _key = rt::guard(&raw mut key);
-                let mut value = rt::room!(string);
+                let mut value = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut value, c"value".as_ptr(), {
                         to_string_i32(t_2.p(), offset.wrapping_add(i));
                         t_2.live()
@@ -2809,13 +2823,13 @@ impl SharedSwissTableTests_TestResize1_Lambda<CSATestRunner> {
                 let _value = rt::guard(&raw mut value);
                 {
                     rt::temp!(t_3, Key);
-                    rt::temp!(t_5, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                    rt::temp!(t_5, optional_string);
                     let v_4 = t_3.p();
-                    string::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
                     (*v_4).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
                     (*v_4).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                     TestSequence::<CSATestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_4a871(s, t_3.live(), {
-                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
+                        optional_string::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
                         t_5.live()
                     }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(SharedSwissTableTests::<CSATestRunner>::distinct_details(i, offset)));
                 }
@@ -2827,9 +2841,9 @@ impl SharedSwissTableTests_TestResize1_Lambda<CSATestRunner> {
                     if offset.wrapping_add(i) == 0 {
                         break 'next;
                     }
-                    let mut key = rt::room!(string);
+                    let mut key = rt::room!(basic_string<i8>);
                     {
-                        rt::temp!(t_6, string);
+                        rt::temp!(t_6, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key, c"key".as_ptr(), {
                             to_string_i32(t_6.p(), offset.wrapping_add(i));
                             t_6.live()
@@ -2839,7 +2853,7 @@ impl SharedSwissTableTests_TestResize1_Lambda<CSATestRunner> {
                     {
                         rt::temp!(t_7, Key);
                         let v_8 = t_7.p();
-                        string::__Cr_ctor_string_ref_366d5(&raw mut (*v_8).str_, &raw const key);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_8).str_, &raw const key);
                         (*v_8).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
                         (*v_8).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                         TestSequence::<CSATestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_e1f93(s, t_7.live());
@@ -2857,18 +2871,18 @@ impl SharedSwissTableTests_TestResize1_Lambda<CSATestRunner> {
         let mut i: i32 = 0;
         while i < offset {
             {
-                let mut key = rt::room!(string);
+                let mut key = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key, c"key".as_ptr(), {
                         to_string_i32(t_9.p(), i);
                         t_9.live()
                     });
                 }
                 let _key_3 = rt::guard(&raw mut key);
-                let mut value = rt::room!(string);
+                let mut value = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut value, c"value".as_ptr(), {
                         to_string_i32(t_10.p(), i);
                         t_10.live()
@@ -2877,13 +2891,13 @@ impl SharedSwissTableTests_TestResize1_Lambda<CSATestRunner> {
                 let _value_2 = rt::guard(&raw mut value);
                 {
                     rt::temp!(t_11, Key);
-                    rt::temp!(t_13, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                    rt::temp!(t_13, optional_string);
                     let v_12 = t_11.p();
-                    string::__Cr_ctor_string_ref_366d5(&raw mut (*v_12).str_, &raw const key);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_12).str_, &raw const key);
                     (*v_12).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
                     (*v_12).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                     TestSequence::<CSATestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__d87d8(s, t_11.live(), *kIndexUnknown.p(), {
-                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(t_13.p(), &raw mut value);
+                        optional_string::__Cr_ctor_string_ref_389_57ad3(t_13.p(), &raw mut value);
                         t_13.live()
                     }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(SharedSwissTableTests::<CSATestRunner>::distinct_details(i, 0)));
                 }
@@ -2911,18 +2925,18 @@ impl SharedSwissTableTests_TestResize1_Lambda<RuntimeTestRunner> {
         while exponent <= max_exponent {
             let count: i32 = 1i32.wrapping_shl(exponent as u32);
             for i in 0..count {
-                let mut key = rt::room!(string);
+                let mut key = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key, c"key".as_ptr(), {
                         to_string_i32(t_1.p(), offset.wrapping_add(i));
                         t_1.live()
                     });
                 }
                 let _key = rt::guard(&raw mut key);
-                let mut value = rt::room!(string);
+                let mut value = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut value, c"value".as_ptr(), {
                         to_string_i32(t_2.p(), offset.wrapping_add(i));
                         t_2.live()
@@ -2931,13 +2945,13 @@ impl SharedSwissTableTests_TestResize1_Lambda<RuntimeTestRunner> {
                 let _value = rt::guard(&raw mut value);
                 {
                     rt::temp!(t_3, Key);
-                    rt::temp!(t_5, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                    rt::temp!(t_5, optional_string);
                     let v_4 = t_3.p();
-                    string::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
                     (*v_4).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
                     (*v_4).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                     TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_31591(s, t_3.live(), {
-                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
+                        optional_string::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
                         t_5.live()
                     }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(SharedSwissTableTests::<RuntimeTestRunner>::distinct_details(i, offset)));
                 }
@@ -2949,9 +2963,9 @@ impl SharedSwissTableTests_TestResize1_Lambda<RuntimeTestRunner> {
                     if offset.wrapping_add(i) == 0 {
                         break 'next;
                     }
-                    let mut key = rt::room!(string);
+                    let mut key = rt::room!(basic_string<i8>);
                     {
-                        rt::temp!(t_6, string);
+                        rt::temp!(t_6, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key, c"key".as_ptr(), {
                             to_string_i32(t_6.p(), offset.wrapping_add(i));
                             t_6.live()
@@ -2961,7 +2975,7 @@ impl SharedSwissTableTests_TestResize1_Lambda<RuntimeTestRunner> {
                     {
                         rt::temp!(t_7, Key);
                         let v_8 = t_7.p();
-                        string::__Cr_ctor_string_ref_366d5(&raw mut (*v_8).str_, &raw const key);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_8).str_, &raw const key);
                         (*v_8).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
                         (*v_8).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                         TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_c6263(
@@ -2982,18 +2996,18 @@ impl SharedSwissTableTests_TestResize1_Lambda<RuntimeTestRunner> {
         let mut i: i32 = 0;
         while i < offset {
             {
-                let mut key = rt::room!(string);
+                let mut key = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key, c"key".as_ptr(), {
                         to_string_i32(t_9.p(), i);
                         t_9.live()
                     });
                 }
                 let _key_3 = rt::guard(&raw mut key);
-                let mut value = rt::room!(string);
+                let mut value = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut value, c"value".as_ptr(), {
                         to_string_i32(t_10.p(), i);
                         t_10.live()
@@ -3002,13 +3016,13 @@ impl SharedSwissTableTests_TestResize1_Lambda<RuntimeTestRunner> {
                 let _value_2 = rt::guard(&raw mut value);
                 {
                     rt::temp!(t_11, Key);
-                    rt::temp!(t_13, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                    rt::temp!(t_13, optional_string);
                     let v_12 = t_11.p();
-                    string::__Cr_ctor_string_ref_366d5(&raw mut (*v_12).str_, &raw const key);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_12).str_, &raw const key);
                     (*v_12).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
                     (*v_12).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                     TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__4308d(s, t_11.live(), *kIndexUnknown.p(), {
-                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(t_13.p(), &raw mut value);
+                        optional_string::__Cr_ctor_string_ref_389_57ad3(t_13.p(), &raw mut value);
                         t_13.live()
                     }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(SharedSwissTableTests::<RuntimeTestRunner>::distinct_details(i, 0)));
                 }
@@ -3031,15 +3045,15 @@ impl SharedSwissTableTests_TestResize2_Lambda<CSATestRunner> {
     pub unsafe fn call(this: *const Self, s: *mut TestSequence<CSATestRunner>) {
         let count = SwissNameDictionary::MaxUsableCapacity((*s).initial_capacity);
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), c"resize2".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"resize2".as_ptr(), rt::zeroed!(allocator<i8>));
             SharedSwissTableTests::<CSATestRunner>::AddMultiple(
                 s,
                 count,
                 t_1.live(),
                 {
-                    string::ctor_0(t_2.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 0,
@@ -3054,13 +3068,17 @@ impl SharedSwissTableTests_TestResize2_Lambda<CSATestRunner> {
         );
         {
             rt::temp!(t_3, Key);
-            rt::temp!(t_5, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_5, optional_string);
             let v_4 = t_3.p();
-            string::ctor_0(&raw mut (*v_4).str_, c"key causing resize".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                &raw mut (*v_4).str_,
+                c"key causing resize".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             (*v_4).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
             (*v_4).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<CSATestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_4a871(s, t_3.live(), {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_430f6(t_5.p(), kNoValue.p());
+                optional_string::__Cr_ctor_optional_string_ref_430f6(t_5.p(), kNoValue.p());
                 t_5.live()
             }, *kNoDetails.p());
         }
@@ -3078,15 +3096,15 @@ impl SharedSwissTableTests_TestResize2_Lambda<RuntimeTestRunner> {
     pub unsafe fn call_TestSequence_RuntimeTestRunner_ref(this: *const Self, s: *mut TestSequence<RuntimeTestRunner>) {
         let count = SwissNameDictionary::MaxUsableCapacity((*s).initial_capacity);
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), c"resize2".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"resize2".as_ptr(), rt::zeroed!(allocator<i8>));
             SharedSwissTableTests::<RuntimeTestRunner>::AddMultiple_TestSequence_RuntimeTestRunner_ref(
                 s,
                 count,
                 t_1.live(),
                 {
-                    string::ctor_0(t_2.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 0,
@@ -3096,13 +3114,17 @@ impl SharedSwissTableTests_TestResize2_Lambda<RuntimeTestRunner> {
         TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_CheckCounts_optional_u32_optional_u32_optional_u32_6e88c(s, __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd((*s).initial_capacity), __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(count), __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(0));
         {
             rt::temp!(t_3, Key);
-            rt::temp!(t_5, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_5, optional_string);
             let v_4 = t_3.p();
-            string::ctor_0(&raw mut (*v_4).str_, c"key causing resize".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                &raw mut (*v_4).str_,
+                c"key causing resize".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             (*v_4).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
             (*v_4).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_31591(s, t_3.live(), {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_430f6(t_5.p(), kNoValue.p());
+                optional_string::__Cr_ctor_optional_string_ref_430f6(t_5.p(), kNoValue.p());
                 t_5.live()
             }, *kNoDetails.p());
         }
@@ -3121,17 +3143,17 @@ impl SharedSwissTableTests_TestAtFullCapacity_Lambda<CSATestRunner> {
     #[inline]
     pub unsafe fn call(this: *const Self, s: *mut TestSequence<CSATestRunner>) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             SharedSwissTableTests::<CSATestRunner>::AddMultiple(
                 s,
                 (*s).initial_capacity,
                 {
-                    string::ctor_0(t_1.p(), c"k_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"k_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 {
-                    string::ctor_0(t_2.p(), c"v_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"v_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 0,
@@ -3145,17 +3167,17 @@ impl SharedSwissTableTests_TestAtFullCapacity_Lambda<CSATestRunner> {
             __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(0),
         );
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_4, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
             SharedSwissTableTests::<CSATestRunner>::CheckMultiple(
                 s,
                 (*s).initial_capacity,
                 {
-                    string::ctor_0(t_3.p(), c"k_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"k_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 {
-                    string::ctor_0(t_4.p(), c"v_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_4.p(), c"v_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 },
                 0,
@@ -3169,7 +3191,7 @@ impl SharedSwissTableTests_TestAtFullCapacity_Lambda<CSATestRunner> {
         {
             rt::temp!(t_5, Key);
             let v_6 = t_5.p();
-            string::ctor_0(&raw mut (*v_6).str_, c"non_existing_key".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_6).str_, c"non_existing_key".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_6).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(0));
             (*v_6).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_T_389_124fd(FakeH2 { value: 1 });
             TestSequence::<CSATestRunner>::test_swiss_hash_table_CheckKeyAbsent_Key_ref_53fce(s, t_5.live());
@@ -3181,17 +3203,17 @@ impl SharedSwissTableTests_TestAtFullCapacity_Lambda<RuntimeTestRunner> {
     #[inline]
     pub unsafe fn call_TestSequence_RuntimeTestRunner_ref(this: *const Self, s: *mut TestSequence<RuntimeTestRunner>) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             SharedSwissTableTests::<RuntimeTestRunner>::AddMultiple_TestSequence_RuntimeTestRunner_ref(
                 s,
                 (*s).initial_capacity,
                 {
-                    string::ctor_0(t_1.p(), c"k_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"k_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 {
-                    string::ctor_0(t_2.p(), c"v_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"v_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 0,
@@ -3200,17 +3222,17 @@ impl SharedSwissTableTests_TestAtFullCapacity_Lambda<RuntimeTestRunner> {
         // No resize must have happened.
         TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_CheckCounts_optional_u32_optional_u32_optional_u32_6e88c(s, __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd((*s).initial_capacity), __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd((*s).initial_capacity), __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(0));
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_4, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
             SharedSwissTableTests::<RuntimeTestRunner>::CheckMultiple_TestSequence_RuntimeTestRunner_ref(
                 s,
                 (*s).initial_capacity,
                 {
-                    string::ctor_0(t_3.p(), c"k_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"k_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 },
                 {
-                    string::ctor_0(t_4.p(), c"v_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_4.p(), c"v_full_capacity".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 },
                 0,
@@ -3224,7 +3246,7 @@ impl SharedSwissTableTests_TestAtFullCapacity_Lambda<RuntimeTestRunner> {
         {
             rt::temp!(t_5, Key);
             let v_6 = t_5.p();
-            string::ctor_0(&raw mut (*v_6).str_, c"non_existing_key".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_6).str_, c"non_existing_key".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_6).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(0));
             (*v_6).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_T_389_124fd(FakeH2 { value: 1 });
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_CheckKeyAbsent_Key_ref_750d3(s, t_5.live());
@@ -3249,42 +3271,36 @@ impl SharedSwissTableTests_TestSameH2_Lambda<CSATestRunner> {
         let second_entry: u32 = rt::rem(first_h1.wrapping_add(1), (*s).initial_capacity);
         // Add two keys with same H1 modulo capacity and same H2.
         let mut k1 = rt::room!(Key);
-        string::ctor_0(&raw mut k1.str_, c"first_key".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut k1.str_, c"first_key".as_ptr(), rt::zeroed!(allocator<i8>));
         k1.h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(first_h1));
         k1.h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_T_389_124fd(FakeH2 { value: 42 });
         let _k1 = rt::guard(&raw mut k1);
         let mut k2 = rt::room!(Key);
-        string::ctor_0(&raw mut k2.str_, c"second_key".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut k2.str_, c"second_key".as_ptr(), rt::zeroed!(allocator<i8>));
         k2.h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(second_h1));
         k2.h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_T_389_124fd(FakeH2 { value: 42 });
         let _k2 = rt::guard(&raw mut k2);
         {
-            rt::temp!(t_1, __Cr_optional_695cf<string, __optional_move_base_string_0>);
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<3>(
-                t_1.p(),
-                c"v1".as_ptr() as *const [i8; 3],
-            );
+            rt::temp!(t_1, optional_string);
+            optional_string::ctor_i8_array_ref::<3>(t_1.p(), c"v1".as_ptr() as *const [i8; 3]);
             TestSequence::<CSATestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_4a871(s, &raw const k1, t_1.live(), *kNoDetails.p());
         }
         {
-            rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<3>(
-                t_2.p(),
-                c"v2".as_ptr() as *const [i8; 3],
-            );
+            rt::temp!(t_2, optional_string);
+            optional_string::ctor_i8_array_ref::<3>(t_2.p(), c"v2".as_ptr() as *const [i8; 3]);
             TestSequence::<CSATestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_4a871(s, &raw const k2, t_2.live(), *kNoDetails.p());
         }
         {
-            rt::temp!(t_3, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_3, optional_string);
             TestSequence::<CSATestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__d87d8(s, &raw const k1, __Cr_optional_15d95::<InternalIndex>::__Cr_new_T_389_124fd(InternalIndex::new(first_entry as usize)), {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<3>(t_3.p(), c"v1".as_ptr() as *const [i8; 3]);
+                optional_string::ctor_i8_array_ref::<3>(t_3.p(), c"v1".as_ptr() as *const [i8; 3]);
                 t_3.live()
             }, *kNoDetails.p());
         }
         {
-            rt::temp!(t_4, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_4, optional_string);
             TestSequence::<CSATestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__d87d8(s, &raw const k2, __Cr_optional_15d95::<InternalIndex>::__Cr_new_T_389_124fd(InternalIndex::new(second_entry as usize)), {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<3>(t_4.p(), c"v2".as_ptr() as *const [i8; 3]);
+                optional_string::ctor_i8_array_ref::<3>(t_4.p(), c"v2".as_ptr() as *const [i8; 3]);
                 t_4.live()
             }, *kNoDetails.p());
         }
@@ -3306,42 +3322,36 @@ impl SharedSwissTableTests_TestSameH2_Lambda<RuntimeTestRunner> {
         let second_entry: u32 = rt::rem(first_h1.wrapping_add(1), (*s).initial_capacity);
         // Add two keys with same H1 modulo capacity and same H2.
         let mut k1 = rt::room!(Key);
-        string::ctor_0(&raw mut k1.str_, c"first_key".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut k1.str_, c"first_key".as_ptr(), rt::zeroed!(allocator<i8>));
         k1.h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(first_h1));
         k1.h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_T_389_124fd(FakeH2 { value: 42 });
         let _k1 = rt::guard(&raw mut k1);
         let mut k2 = rt::room!(Key);
-        string::ctor_0(&raw mut k2.str_, c"second_key".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut k2.str_, c"second_key".as_ptr(), rt::zeroed!(allocator<i8>));
         k2.h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(second_h1));
         k2.h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_T_389_124fd(FakeH2 { value: 42 });
         let _k2 = rt::guard(&raw mut k2);
         {
-            rt::temp!(t_1, __Cr_optional_695cf<string, __optional_move_base_string_0>);
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<3>(
-                t_1.p(),
-                c"v1".as_ptr() as *const [i8; 3],
-            );
+            rt::temp!(t_1, optional_string);
+            optional_string::ctor_i8_array_ref::<3>(t_1.p(), c"v1".as_ptr() as *const [i8; 3]);
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_31591(s, &raw const k1, t_1.live(), *kNoDetails.p());
         }
         {
-            rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<3>(
-                t_2.p(),
-                c"v2".as_ptr() as *const [i8; 3],
-            );
+            rt::temp!(t_2, optional_string);
+            optional_string::ctor_i8_array_ref::<3>(t_2.p(), c"v2".as_ptr() as *const [i8; 3]);
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_31591(s, &raw const k2, t_2.live(), *kNoDetails.p());
         }
         {
-            rt::temp!(t_3, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_3, optional_string);
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__4308d(s, &raw const k1, __Cr_optional_15d95::<InternalIndex>::__Cr_new_T_389_124fd(InternalIndex::new(first_entry as usize)), {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<3>(t_3.p(), c"v1".as_ptr() as *const [i8; 3]);
+                optional_string::ctor_i8_array_ref::<3>(t_3.p(), c"v1".as_ptr() as *const [i8; 3]);
                 t_3.live()
             }, *kNoDetails.p());
         }
         {
-            rt::temp!(t_4, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_4, optional_string);
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__4308d(s, &raw const k2, __Cr_optional_15d95::<InternalIndex>::__Cr_new_T_389_124fd(InternalIndex::new(second_entry as usize)), {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<3>(t_4.p(), c"v2".as_ptr() as *const [i8; 3]);
+                optional_string::ctor_i8_array_ref::<3>(t_4.p(), c"v2".as_ptr() as *const [i8; 3]);
                 t_4.live()
             }, *kNoDetails.p());
         }
@@ -3365,58 +3375,62 @@ impl SharedSwissTableTests_TestReAddSameKey_Lambda<CSATestRunner> {
     pub unsafe fn call(this: *const Self, s: *mut TestSequence<CSATestRunner>) {
         {
             rt::temp!(t_1, Key);
-            rt::temp!(t_3, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_3, optional_string);
             let v_2 = t_1.p();
-            string::ctor_0(&raw mut (*v_2).str_, c"some_key".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_2).str_, c"some_key".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_2).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
             (*v_2).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<CSATestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_4a871(s, t_1.live(), {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<11>(t_3.p(), c"some_value".as_ptr() as *const [i8; 11]);
+                optional_string::ctor_i8_array_ref::<11>(t_3.p(), c"some_value".as_ptr() as *const [i8; 11]);
                 t_3.live()
             }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(SharedSwissTableTests::<CSATestRunner>::distinct_details(0, 0)));
         }
         {
             rt::temp!(t_4, Key);
             let v_5 = t_4.p();
-            string::ctor_0(&raw mut (*v_5).str_, c"some_key".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_5).str_, c"some_key".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_5).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
             (*v_5).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<CSATestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_e1f93(s, t_4.live());
         }
         {
             rt::temp!(t_6, Key);
-            rt::temp!(t_8, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_8, optional_string);
             let v_7 = t_6.p();
-            string::ctor_0(&raw mut (*v_7).str_, c"some_key".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_7).str_, c"some_key".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_7).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
             (*v_7).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<CSATestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_4a871(s, t_6.live(), {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<10>(t_8.p(), c"new_value".as_ptr() as *const [i8; 10]);
+                optional_string::ctor_i8_array_ref::<10>(t_8.p(), c"new_value".as_ptr() as *const [i8; 10]);
                 t_8.live()
             }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(SharedSwissTableTests::<CSATestRunner>::distinct_details(1, 0)));
         }
         {
             rt::temp!(t_9, Key);
-            rt::temp!(t_11, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_11, optional_string);
             let v_10 = t_9.p();
-            string::ctor_0(&raw mut (*v_10).str_, c"some_key".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_10).str_, c"some_key".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_10).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
             (*v_10).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<CSATestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__d87d8(s, t_9.live(), *kIndexUnknown.p(), {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<10>(t_11.p(), c"new_value".as_ptr() as *const [i8; 10]);
+                optional_string::ctor_i8_array_ref::<10>(t_11.p(), c"new_value".as_ptr() as *const [i8; 10]);
                 t_11.live()
             }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(SharedSwissTableTests::<CSATestRunner>::distinct_details(1, 0)));
         }
         {
-            rt::temp!(t_13, [string; 1]);
+            rt::temp!(t_13, [basic_string<i8>; 1]);
             rt::temp!(t_12, vector_string);
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 t_12.p(),
-                initializer_list::<string> {
+                initializer_list::<basic_string<i8>> {
                     __begin_: {
-                        string::ctor_0(t_13.p() as *mut string, c"some_key".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_13.p() as *mut basic_string<i8>,
+                            c"some_key".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_13.live()
-                    } as *const string,
+                    } as *const basic_string<i8>,
                     __size_: 1,
                 },
             );
@@ -3433,58 +3447,62 @@ impl SharedSwissTableTests_TestReAddSameKey_Lambda<RuntimeTestRunner> {
     pub unsafe fn call_TestSequence_RuntimeTestRunner_ref(this: *const Self, s: *mut TestSequence<RuntimeTestRunner>) {
         {
             rt::temp!(t_1, Key);
-            rt::temp!(t_3, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_3, optional_string);
             let v_2 = t_1.p();
-            string::ctor_0(&raw mut (*v_2).str_, c"some_key".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_2).str_, c"some_key".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_2).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
             (*v_2).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_31591(s, t_1.live(), {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<11>(t_3.p(), c"some_value".as_ptr() as *const [i8; 11]);
+                optional_string::ctor_i8_array_ref::<11>(t_3.p(), c"some_value".as_ptr() as *const [i8; 11]);
                 t_3.live()
             }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(SharedSwissTableTests::<RuntimeTestRunner>::distinct_details(0, 0)));
         }
         {
             rt::temp!(t_4, Key);
             let v_5 = t_4.p();
-            string::ctor_0(&raw mut (*v_5).str_, c"some_key".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_5).str_, c"some_key".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_5).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
             (*v_5).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_c6263(s, t_4.live());
         }
         {
             rt::temp!(t_6, Key);
-            rt::temp!(t_8, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_8, optional_string);
             let v_7 = t_6.p();
-            string::ctor_0(&raw mut (*v_7).str_, c"some_key".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_7).str_, c"some_key".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_7).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
             (*v_7).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_31591(s, t_6.live(), {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<10>(t_8.p(), c"new_value".as_ptr() as *const [i8; 10]);
+                optional_string::ctor_i8_array_ref::<10>(t_8.p(), c"new_value".as_ptr() as *const [i8; 10]);
                 t_8.live()
             }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(SharedSwissTableTests::<RuntimeTestRunner>::distinct_details(1, 0)));
         }
         {
             rt::temp!(t_9, Key);
-            rt::temp!(t_11, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_11, optional_string);
             let v_10 = t_9.p();
-            string::ctor_0(&raw mut (*v_10).str_, c"some_key".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_10).str_, c"some_key".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_10).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
             (*v_10).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__4308d(s, t_9.live(), *kIndexUnknown.p(), {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<10>(t_11.p(), c"new_value".as_ptr() as *const [i8; 10]);
+                optional_string::ctor_i8_array_ref::<10>(t_11.p(), c"new_value".as_ptr() as *const [i8; 10]);
                 t_11.live()
             }, __Cr_optional_15d95::<PropertyDetails>::__Cr_new_T_389_124fd(SharedSwissTableTests::<RuntimeTestRunner>::distinct_details(1, 0)));
         }
         {
-            rt::temp!(t_13, [string; 1]);
+            rt::temp!(t_13, [basic_string<i8>; 1]);
             rt::temp!(t_12, vector_string);
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 t_12.p(),
-                initializer_list::<string> {
+                initializer_list::<basic_string<i8>> {
                     __begin_: {
-                        string::ctor_0(t_13.p() as *mut string, c"some_key".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_13.p() as *mut basic_string<i8>,
+                            c"some_key".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_13.live()
-                    } as *const string,
+                    } as *const basic_string<i8>,
                     __size_: 1,
                 },
             );
@@ -3509,18 +3527,18 @@ impl SharedSwissTableTests_TestBeyondInitialGroup_Lambda<CSATestRunner> {
         let h1: u32 = 33; // Arbitrarily chosen.
         let count: u32 = 37; // Will lead to more than 2 groups being filled.
         for i in 0..count {
-            let mut key = rt::room!(string);
+            let mut key = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key, c"key".as_ptr(), {
                     to_string_u32(t_1.p(), i);
                     t_1.live()
                 });
             }
             let _key = rt::guard(&raw mut key);
-            let mut value = rt::room!(string);
+            let mut value = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut value, c"value".as_ptr(), {
                     to_string_u32(t_2.p(), i);
                     t_2.live()
@@ -3529,26 +3547,26 @@ impl SharedSwissTableTests_TestBeyondInitialGroup_Lambda<CSATestRunner> {
             let _value = rt::guard(&raw mut value);
             {
                 rt::temp!(t_3, Key);
-                rt::temp!(t_5, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_5, optional_string);
                 let v_4 = t_3.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
                 (*v_4).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(h1));
                 (*v_4).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<CSATestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_4a871(s, t_3.live(), {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
+                    optional_string::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
                     t_5.live()
                 }, *kNoDetails.p());
             }
         }
         {
             rt::temp!(t_6, Key);
-            rt::temp!(t_8, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_8, optional_string);
             let v_7 = t_6.p();
-            string::ctor_0(&raw mut (*v_7).str_, c"key36".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_7).str_, c"key36".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_7).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(h1));
             (*v_7).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<CSATestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__d87d8(s, t_6.live(), *kIndexUnknown.p(), {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<8>(t_8.p(), c"value36".as_ptr() as *const [i8; 8]);
+                optional_string::ctor_i8_array_ref::<8>(t_8.p(), c"value36".as_ptr() as *const [i8; 8]);
                 t_8.live()
             }, *kNoDetails.p());
         }
@@ -3556,7 +3574,7 @@ impl SharedSwissTableTests_TestBeyondInitialGroup_Lambda<CSATestRunner> {
         {
             rt::temp!(t_9, Key);
             let v_10 = t_9.p();
-            string::ctor_0(&raw mut (*v_10).str_, c"key14".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_10).str_, c"key14".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_10).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(h1));
             (*v_10).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<CSATestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_e1f93(s, t_9.live());
@@ -3564,7 +3582,7 @@ impl SharedSwissTableTests_TestBeyondInitialGroup_Lambda<CSATestRunner> {
         {
             rt::temp!(t_11, Key);
             let v_12 = t_11.p();
-            string::ctor_0(&raw mut (*v_12).str_, c"key15".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_12).str_, c"key15".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_12).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(h1));
             (*v_12).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<CSATestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_e1f93(s, t_11.live());
@@ -3572,7 +3590,7 @@ impl SharedSwissTableTests_TestBeyondInitialGroup_Lambda<CSATestRunner> {
         {
             rt::temp!(t_13, Key);
             let v_14 = t_13.p();
-            string::ctor_0(&raw mut (*v_14).str_, c"key16".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_14).str_, c"key16".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_14).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(h1));
             (*v_14).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<CSATestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_e1f93(s, t_13.live());
@@ -3580,32 +3598,32 @@ impl SharedSwissTableTests_TestBeyondInitialGroup_Lambda<CSATestRunner> {
         {
             rt::temp!(t_15, Key);
             let v_16 = t_15.p();
-            string::ctor_0(&raw mut (*v_16).str_, c"key17".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_16).str_, c"key17".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_16).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(h1));
             (*v_16).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<CSATestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_e1f93(s, t_15.live());
         }
         {
             rt::temp!(t_17, Key);
-            rt::temp!(t_19, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_19, optional_string);
             let v_18 = t_17.p();
-            string::ctor_0(&raw mut (*v_18).str_, c"key37".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_18).str_, c"key37".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_18).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(h1));
             (*v_18).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<CSATestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_4a871(s, t_17.live(), {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<8>(t_19.p(), c"value37".as_ptr() as *const [i8; 8]);
+                optional_string::ctor_i8_array_ref::<8>(t_19.p(), c"value37".as_ptr() as *const [i8; 8]);
                 t_19.live()
             }, *kNoDetails.p());
         }
         {
             rt::temp!(t_20, Key);
-            rt::temp!(t_22, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_22, optional_string);
             let v_21 = t_20.p();
-            string::ctor_0(&raw mut (*v_21).str_, c"key37".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_21).str_, c"key37".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_21).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(h1));
             (*v_21).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<CSATestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__d87d8(s, t_20.live(), *kIndexUnknown.p(), {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<8>(t_22.p(), c"value37".as_ptr() as *const [i8; 8]);
+                optional_string::ctor_i8_array_ref::<8>(t_22.p(), c"value37".as_ptr() as *const [i8; 8]);
                 t_22.live()
             }, *kNoDetails.p());
         }
@@ -3618,18 +3636,18 @@ impl SharedSwissTableTests_TestBeyondInitialGroup_Lambda<RuntimeTestRunner> {
         let h1: u32 = 33; // Arbitrarily chosen.
         let count: u32 = 37; // Will lead to more than 2 groups being filled.
         for i in 0..count {
-            let mut key = rt::room!(string);
+            let mut key = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key, c"key".as_ptr(), {
                     to_string_u32(t_1.p(), i);
                     t_1.live()
                 });
             }
             let _key = rt::guard(&raw mut key);
-            let mut value = rt::room!(string);
+            let mut value = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut value, c"value".as_ptr(), {
                     to_string_u32(t_2.p(), i);
                     t_2.live()
@@ -3638,26 +3656,26 @@ impl SharedSwissTableTests_TestBeyondInitialGroup_Lambda<RuntimeTestRunner> {
             let _value = rt::guard(&raw mut value);
             {
                 rt::temp!(t_3, Key);
-                rt::temp!(t_5, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_5, optional_string);
                 let v_4 = t_3.p();
-                string::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_4).str_, &raw const key);
                 (*v_4).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(h1));
                 (*v_4).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_31591(s, t_3.live(), {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
+                    optional_string::__Cr_ctor_string_ref_389_57ad3(t_5.p(), &raw mut value);
                     t_5.live()
                 }, *kNoDetails.p());
             }
         }
         {
             rt::temp!(t_6, Key);
-            rt::temp!(t_8, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_8, optional_string);
             let v_7 = t_6.p();
-            string::ctor_0(&raw mut (*v_7).str_, c"key36".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_7).str_, c"key36".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_7).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(h1));
             (*v_7).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__4308d(s, t_6.live(), *kIndexUnknown.p(), {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<8>(t_8.p(), c"value36".as_ptr() as *const [i8; 8]);
+                optional_string::ctor_i8_array_ref::<8>(t_8.p(), c"value36".as_ptr() as *const [i8; 8]);
                 t_8.live()
             }, *kNoDetails.p());
         }
@@ -3665,7 +3683,7 @@ impl SharedSwissTableTests_TestBeyondInitialGroup_Lambda<RuntimeTestRunner> {
         {
             rt::temp!(t_9, Key);
             let v_10 = t_9.p();
-            string::ctor_0(&raw mut (*v_10).str_, c"key14".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_10).str_, c"key14".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_10).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(h1));
             (*v_10).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_c6263(s, t_9.live());
@@ -3673,7 +3691,7 @@ impl SharedSwissTableTests_TestBeyondInitialGroup_Lambda<RuntimeTestRunner> {
         {
             rt::temp!(t_11, Key);
             let v_12 = t_11.p();
-            string::ctor_0(&raw mut (*v_12).str_, c"key15".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_12).str_, c"key15".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_12).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(h1));
             (*v_12).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_c6263(s, t_11.live());
@@ -3681,7 +3699,7 @@ impl SharedSwissTableTests_TestBeyondInitialGroup_Lambda<RuntimeTestRunner> {
         {
             rt::temp!(t_13, Key);
             let v_14 = t_13.p();
-            string::ctor_0(&raw mut (*v_14).str_, c"key16".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_14).str_, c"key16".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_14).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(h1));
             (*v_14).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_c6263(s, t_13.live());
@@ -3689,32 +3707,32 @@ impl SharedSwissTableTests_TestBeyondInitialGroup_Lambda<RuntimeTestRunner> {
         {
             rt::temp!(t_15, Key);
             let v_16 = t_15.p();
-            string::ctor_0(&raw mut (*v_16).str_, c"key17".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_16).str_, c"key17".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_16).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(h1));
             (*v_16).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_c6263(s, t_15.live());
         }
         {
             rt::temp!(t_17, Key);
-            rt::temp!(t_19, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_19, optional_string);
             let v_18 = t_17.p();
-            string::ctor_0(&raw mut (*v_18).str_, c"key37".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_18).str_, c"key37".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_18).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(h1));
             (*v_18).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_31591(s, t_17.live(), {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<8>(t_19.p(), c"value37".as_ptr() as *const [i8; 8]);
+                optional_string::ctor_i8_array_ref::<8>(t_19.p(), c"value37".as_ptr() as *const [i8; 8]);
                 t_19.live()
             }, *kNoDetails.p());
         }
         {
             rt::temp!(t_20, Key);
-            rt::temp!(t_22, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_22, optional_string);
             let v_21 = t_20.p();
-            string::ctor_0(&raw mut (*v_21).str_, c"key37".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_21).str_, c"key37".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_21).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_T_389_124fd(FakeH1::new(h1));
             (*v_21).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__4308d(s, t_20.live(), *kIndexUnknown.p(), {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<8>(t_22.p(), c"value37".as_ptr() as *const [i8; 8]);
+                optional_string::ctor_i8_array_ref::<8>(t_22.p(), c"value37".as_ptr() as *const [i8; 8]);
                 t_22.live()
             }, *kNoDetails.p());
         }
@@ -3736,15 +3754,15 @@ impl SharedSwissTableTests_TestRehashInplace_Lambda<CSATestRunner> {
             // first key before rehasing.
 
             {
-                rt::temp!(t_1, string);
-                rt::temp!(t_2, string);
-                string::ctor_0(t_1.p(), c"key".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), c"key".as_ptr(), rt::zeroed!(allocator<i8>));
                 SharedSwissTableTests::<CSATestRunner>::AddMultiple(
                     s,
                     3,
                     t_1.live(),
                     {
-                        string::ctor_0(t_2.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_2.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                     0,
@@ -3753,7 +3771,7 @@ impl SharedSwissTableTests_TestRehashInplace_Lambda<CSATestRunner> {
             {
                 rt::temp!(t_3, Key);
                 let v_4 = t_3.p();
-                string::ctor_0(&raw mut (*v_4).str_, c"key0".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(&raw mut (*v_4).str_, c"key0".as_ptr(), rt::zeroed!(allocator<i8>));
                 (*v_4).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
                 (*v_4).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<CSATestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_e1f93(s, t_3.live());
@@ -3763,40 +3781,40 @@ impl SharedSwissTableTests_TestRehashInplace_Lambda<CSATestRunner> {
             TestSequence::<CSATestRunner>::test_swiss_hash_table_RehashInplace_b6796(s);
             {
                 rt::temp!(t_5, Key);
-                rt::temp!(t_7, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_7, optional_string);
                 let v_6 = t_5.p();
-                string::ctor_0(&raw mut (*v_6).str_, c"key1".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(&raw mut (*v_6).str_, c"key1".as_ptr(), rt::zeroed!(allocator<i8>));
                 (*v_6).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
                 (*v_6).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<CSATestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__d87d8(s, t_5.live(), *kIndexUnknown.p(), {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<7>(t_7.p(), c"value1".as_ptr() as *const [i8; 7]);
+                    optional_string::ctor_i8_array_ref::<7>(t_7.p(), c"value1".as_ptr() as *const [i8; 7]);
                     t_7.live()
                 }, *kNoDetails.p());
             }
             {
                 rt::temp!(t_8, Key);
-                rt::temp!(t_10, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_10, optional_string);
                 let v_9 = t_8.p();
-                string::ctor_0(&raw mut (*v_9).str_, c"key2".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(&raw mut (*v_9).str_, c"key2".as_ptr(), rt::zeroed!(allocator<i8>));
                 (*v_9).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
                 (*v_9).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<CSATestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__d87d8(s, t_8.live(), *kIndexUnknown.p(), {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<7>(t_10.p(), c"value2".as_ptr() as *const [i8; 7]);
+                    optional_string::ctor_i8_array_ref::<7>(t_10.p(), c"value2".as_ptr() as *const [i8; 7]);
                     t_10.live()
                 }, *kNoDetails.p());
             }
             {
-                rt::temp!(t_12, [string; 2]);
+                rt::temp!(t_12, [basic_string<i8>; 2]);
                 rt::temp!(t_11, vector_string);
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     t_11.p(),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            let a_13 = t_12.p() as *mut string;
-                            string::ctor_0(a_13, c"key1".as_ptr(), rt::zeroed!(allocator<i8>));
-                            string::ctor_0(a_13.add(1), c"key2".as_ptr(), rt::zeroed!(allocator<i8>));
+                            let a_13 = t_12.p() as *mut basic_string<i8>;
+                            <basic_string<i8>>::ctor_0(a_13, c"key1".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(a_13.add(1), c"key2".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_12.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 2,
                     },
                 );
@@ -3808,15 +3826,15 @@ impl SharedSwissTableTests_TestRehashInplace_Lambda<CSATestRunner> {
         } else {
             let count = SwissNameDictionary::MaxUsableCapacity((*s).initial_capacity).wrapping_sub(5);
             {
-                rt::temp!(t_14, string);
-                rt::temp!(t_15, string);
-                string::ctor_0(t_14.p(), c"key".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_14, basic_string<i8>);
+                rt::temp!(t_15, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_14.p(), c"key".as_ptr(), rt::zeroed!(allocator<i8>));
                 SharedSwissTableTests::<CSATestRunner>::AddMultiple(
                     s,
                     count,
                     t_14.live(),
                     {
-                        string::ctor_0(t_15.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_15.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_15.live()
                     },
                     0,
@@ -3825,7 +3843,7 @@ impl SharedSwissTableTests_TestRehashInplace_Lambda<CSATestRunner> {
             {
                 rt::temp!(t_16, Key);
                 let v_17 = t_16.p();
-                string::ctor_0(&raw mut (*v_17).str_, c"key1".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(&raw mut (*v_17).str_, c"key1".as_ptr(), rt::zeroed!(allocator<i8>));
                 (*v_17).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
                 (*v_17).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<CSATestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_e1f93(s, t_16.live());
@@ -3833,13 +3851,13 @@ impl SharedSwissTableTests_TestRehashInplace_Lambda<CSATestRunner> {
             {
                 rt::temp!(t_18, Key);
                 let v_19 = t_18.p();
-                string::ctor_0(&raw mut (*v_19).str_, c"key2".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(&raw mut (*v_19).str_, c"key2".as_ptr(), rt::zeroed!(allocator<i8>));
                 (*v_19).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
                 (*v_19).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<CSATestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_e1f93(s, t_18.live());
             }
             {
-                rt::temp!(t_22, string);
+                rt::temp!(t_22, basic_string<i8>);
                 rt::temp!(t_20, Key);
                 let v_21 = t_20.p();
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut (*v_21).str_, c"key".as_ptr(), {
@@ -3860,9 +3878,9 @@ impl SharedSwissTableTests_TestRehashInplace_Lambda<CSATestRunner> {
                     // These are the keys we deleted.
                     continue;
                 }
-                let mut key = rt::room!(string);
+                let mut key = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_23, string);
+                    rt::temp!(t_23, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key, c"key".as_ptr(), {
                         to_string_u32(t_23.p(), i);
                         t_23.live()
@@ -3875,15 +3893,15 @@ impl SharedSwissTableTests_TestRehashInplace_Lambda<CSATestRunner> {
                 );
                 {
                     rt::temp!(t_24, Key);
-                    rt::temp!(t_28, string);
-                    rt::temp!(t_27, string);
-                    rt::temp!(t_26, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                    rt::temp!(t_28, basic_string<i8>);
+                    rt::temp!(t_27, basic_string<i8>);
+                    rt::temp!(t_26, optional_string);
                     let v_25 = t_24.p();
-                    string::__Cr_ctor_string_ref_366d5(&raw mut (*v_25).str_, &raw const key);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_25).str_, &raw const key);
                     (*v_25).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
                     (*v_25).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                     TestSequence::<CSATestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__d87d8(s, t_24.live(), *kIndexUnknown.p(), {
-                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(t_26.p(), {
+                        optional_string::__Cr_ctor_string_ref_389_f6363(t_26.p(), {
                             op_add_i8_char_traits_i8_allocator_i8_3740(t_27.p(), c"value".as_ptr(), {
                                 to_string_u32(t_28.p(), i);
                                 t_28.live()
@@ -3911,15 +3929,15 @@ impl SharedSwissTableTests_TestRehashInplace_Lambda<RuntimeTestRunner> {
             // first key before rehasing.
 
             {
-                rt::temp!(t_1, string);
-                rt::temp!(t_2, string);
-                string::ctor_0(t_1.p(), c"key".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), c"key".as_ptr(), rt::zeroed!(allocator<i8>));
                 SharedSwissTableTests::<RuntimeTestRunner>::AddMultiple_TestSequence_RuntimeTestRunner_ref(
                     s,
                     3,
                     t_1.live(),
                     {
-                        string::ctor_0(t_2.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_2.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     },
                     0,
@@ -3928,7 +3946,7 @@ impl SharedSwissTableTests_TestRehashInplace_Lambda<RuntimeTestRunner> {
             {
                 rt::temp!(t_3, Key);
                 let v_4 = t_3.p();
-                string::ctor_0(&raw mut (*v_4).str_, c"key0".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(&raw mut (*v_4).str_, c"key0".as_ptr(), rt::zeroed!(allocator<i8>));
                 (*v_4).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
                 (*v_4).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_c6263(s, t_3.live());
@@ -3938,40 +3956,40 @@ impl SharedSwissTableTests_TestRehashInplace_Lambda<RuntimeTestRunner> {
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_RehashInplace_9bb69(s);
             {
                 rt::temp!(t_5, Key);
-                rt::temp!(t_7, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_7, optional_string);
                 let v_6 = t_5.p();
-                string::ctor_0(&raw mut (*v_6).str_, c"key1".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(&raw mut (*v_6).str_, c"key1".as_ptr(), rt::zeroed!(allocator<i8>));
                 (*v_6).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
                 (*v_6).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__4308d(s, t_5.live(), *kIndexUnknown.p(), {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<7>(t_7.p(), c"value1".as_ptr() as *const [i8; 7]);
+                    optional_string::ctor_i8_array_ref::<7>(t_7.p(), c"value1".as_ptr() as *const [i8; 7]);
                     t_7.live()
                 }, *kNoDetails.p());
             }
             {
                 rt::temp!(t_8, Key);
-                rt::temp!(t_10, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_10, optional_string);
                 let v_9 = t_8.p();
-                string::ctor_0(&raw mut (*v_9).str_, c"key2".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(&raw mut (*v_9).str_, c"key2".as_ptr(), rt::zeroed!(allocator<i8>));
                 (*v_9).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
                 (*v_9).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__4308d(s, t_8.live(), *kIndexUnknown.p(), {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::ctor_i8_array_ref::<7>(t_10.p(), c"value2".as_ptr() as *const [i8; 7]);
+                    optional_string::ctor_i8_array_ref::<7>(t_10.p(), c"value2".as_ptr() as *const [i8; 7]);
                     t_10.live()
                 }, *kNoDetails.p());
             }
             {
-                rt::temp!(t_12, [string; 2]);
+                rt::temp!(t_12, [basic_string<i8>; 2]);
                 rt::temp!(t_11, vector_string);
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     t_11.p(),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            let a_13 = t_12.p() as *mut string;
-                            string::ctor_0(a_13, c"key1".as_ptr(), rt::zeroed!(allocator<i8>));
-                            string::ctor_0(a_13.add(1), c"key2".as_ptr(), rt::zeroed!(allocator<i8>));
+                            let a_13 = t_12.p() as *mut basic_string<i8>;
+                            <basic_string<i8>>::ctor_0(a_13, c"key1".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(a_13.add(1), c"key2".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_12.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 2,
                     },
                 );
@@ -3983,15 +4001,15 @@ impl SharedSwissTableTests_TestRehashInplace_Lambda<RuntimeTestRunner> {
         } else {
             let count = SwissNameDictionary::MaxUsableCapacity((*s).initial_capacity).wrapping_sub(5);
             {
-                rt::temp!(t_14, string);
-                rt::temp!(t_15, string);
-                string::ctor_0(t_14.p(), c"key".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_14, basic_string<i8>);
+                rt::temp!(t_15, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_14.p(), c"key".as_ptr(), rt::zeroed!(allocator<i8>));
                 SharedSwissTableTests::<RuntimeTestRunner>::AddMultiple_TestSequence_RuntimeTestRunner_ref(
                     s,
                     count,
                     t_14.live(),
                     {
-                        string::ctor_0(t_15.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_15.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_15.live()
                     },
                     0,
@@ -4000,7 +4018,7 @@ impl SharedSwissTableTests_TestRehashInplace_Lambda<RuntimeTestRunner> {
             {
                 rt::temp!(t_16, Key);
                 let v_17 = t_16.p();
-                string::ctor_0(&raw mut (*v_17).str_, c"key1".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(&raw mut (*v_17).str_, c"key1".as_ptr(), rt::zeroed!(allocator<i8>));
                 (*v_17).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
                 (*v_17).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_c6263(s, t_16.live());
@@ -4008,13 +4026,13 @@ impl SharedSwissTableTests_TestRehashInplace_Lambda<RuntimeTestRunner> {
             {
                 rt::temp!(t_18, Key);
                 let v_19 = t_18.p();
-                string::ctor_0(&raw mut (*v_19).str_, c"key2".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(&raw mut (*v_19).str_, c"key2".as_ptr(), rt::zeroed!(allocator<i8>));
                 (*v_19).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
                 (*v_19).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                 TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_c6263(s, t_18.live());
             }
             {
-                rt::temp!(t_22, string);
+                rt::temp!(t_22, basic_string<i8>);
                 rt::temp!(t_20, Key);
                 let v_21 = t_20.p();
                 op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut (*v_21).str_, c"key".as_ptr(), {
@@ -4035,9 +4053,9 @@ impl SharedSwissTableTests_TestRehashInplace_Lambda<RuntimeTestRunner> {
                     // These are the keys we deleted.
                     continue;
                 }
-                let mut key = rt::room!(string);
+                let mut key = rt::room!(basic_string<i8>);
                 {
-                    rt::temp!(t_23, string);
+                    rt::temp!(t_23, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_3740(&raw mut key, c"key".as_ptr(), {
                         to_string_u32(t_23.p(), i);
                         t_23.live()
@@ -4050,15 +4068,15 @@ impl SharedSwissTableTests_TestRehashInplace_Lambda<RuntimeTestRunner> {
                 );
                 {
                     rt::temp!(t_24, Key);
-                    rt::temp!(t_28, string);
-                    rt::temp!(t_27, string);
-                    rt::temp!(t_26, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                    rt::temp!(t_28, basic_string<i8>);
+                    rt::temp!(t_27, basic_string<i8>);
+                    rt::temp!(t_26, optional_string);
                     let v_25 = t_24.p();
-                    string::__Cr_ctor_string_ref_366d5(&raw mut (*v_25).str_, &raw const key);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_25).str_, &raw const key);
                     (*v_25).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
                     (*v_25).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
                     TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_CheckDataAtKey_Key_ref_optional_InternalIndex_optional_string__4308d(s, t_24.live(), *kIndexUnknown.p(), {
-                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(t_26.p(), {
+                        optional_string::__Cr_ctor_string_ref_389_f6363(t_26.p(), {
                             op_add_i8_char_traits_i8_allocator_i8_3740(t_27.p(), c"value".as_ptr(), {
                                 to_string_u32(t_28.p(), i);
                                 t_28.live()
@@ -4091,15 +4109,15 @@ impl SharedSwissTableTests_TestShrink_Lambda<CSATestRunner> {
         // Filling less than a forth of the table:
         let count: u32 = 4;
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), c"key".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"key".as_ptr(), rt::zeroed!(allocator<i8>));
             SharedSwissTableTests::<CSATestRunner>::AddMultiple(
                 s,
                 count,
                 t_1.live(),
                 {
-                    string::ctor_0(t_2.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 0,
@@ -4107,15 +4125,15 @@ impl SharedSwissTableTests_TestShrink_Lambda<CSATestRunner> {
         }
         TestSequence::<CSATestRunner>::test_swiss_hash_table_Shrink_30680(s);
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_4, string);
-            string::ctor_0(t_3.p(), c"key".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_3.p(), c"key".as_ptr(), rt::zeroed!(allocator<i8>));
             SharedSwissTableTests::<CSATestRunner>::CheckMultiple(
                 s,
                 count,
                 t_3.live(),
                 {
-                    string::ctor_0(t_4.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_4.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 },
                 0,
@@ -4130,19 +4148,19 @@ impl SharedSwissTableTests_TestShrink_Lambda<CSATestRunner> {
             __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(0),
         );
         {
-            rt::temp!(t_6, [string; 4]);
+            rt::temp!(t_6, [basic_string<i8>; 4]);
             rt::temp!(t_5, vector_string);
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 t_5.p(),
-                initializer_list::<string> {
+                initializer_list::<basic_string<i8>> {
                     __begin_: {
-                        let a_7 = t_6.p() as *mut string;
-                        string::ctor_0(a_7, c"key0".as_ptr(), rt::zeroed!(allocator<i8>));
-                        string::ctor_0(a_7.add(1), c"key1".as_ptr(), rt::zeroed!(allocator<i8>));
-                        string::ctor_0(a_7.add(2), c"key2".as_ptr(), rt::zeroed!(allocator<i8>));
-                        string::ctor_0(a_7.add(3), c"key3".as_ptr(), rt::zeroed!(allocator<i8>));
+                        let a_7 = t_6.p() as *mut basic_string<i8>;
+                        <basic_string<i8>>::ctor_0(a_7, c"key0".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(a_7.add(1), c"key1".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(a_7.add(2), c"key2".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(a_7.add(3), c"key3".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_6.live()
-                    } as *const string,
+                    } as *const basic_string<i8>,
                     __size_: 4,
                 },
             );
@@ -4161,15 +4179,15 @@ impl SharedSwissTableTests_TestShrink_Lambda<RuntimeTestRunner> {
         // Filling less than a forth of the table:
         let count: u32 = 4;
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), c"key".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"key".as_ptr(), rt::zeroed!(allocator<i8>));
             SharedSwissTableTests::<RuntimeTestRunner>::AddMultiple_TestSequence_RuntimeTestRunner_ref(
                 s,
                 count,
                 t_1.live(),
                 {
-                    string::ctor_0(t_2.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 0,
@@ -4177,15 +4195,15 @@ impl SharedSwissTableTests_TestShrink_Lambda<RuntimeTestRunner> {
         }
         TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_Shrink_02de1(s);
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_4, string);
-            string::ctor_0(t_3.p(), c"key".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_3.p(), c"key".as_ptr(), rt::zeroed!(allocator<i8>));
             SharedSwissTableTests::<RuntimeTestRunner>::CheckMultiple_TestSequence_RuntimeTestRunner_ref(
                 s,
                 count,
                 t_3.live(),
                 {
-                    string::ctor_0(t_4.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_4.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 },
                 0,
@@ -4195,19 +4213,19 @@ impl SharedSwissTableTests_TestShrink_Lambda<RuntimeTestRunner> {
         let expected_capacity = (*s).initial_capacity / 2;
         TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_CheckCounts_optional_u32_optional_u32_optional_u32_6e88c(s, __Cr_optional_15d95::<u32>::__Cr_new_T_389_124fd(expected_capacity), __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(4), __Cr_optional_15d95::<u32>::__Cr_new_i32_0_i32_ref_389_74928(0));
         {
-            rt::temp!(t_6, [string; 4]);
+            rt::temp!(t_6, [basic_string<i8>; 4]);
             rt::temp!(t_5, vector_string);
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 t_5.p(),
-                initializer_list::<string> {
+                initializer_list::<basic_string<i8>> {
                     __begin_: {
-                        let a_7 = t_6.p() as *mut string;
-                        string::ctor_0(a_7, c"key0".as_ptr(), rt::zeroed!(allocator<i8>));
-                        string::ctor_0(a_7.add(1), c"key1".as_ptr(), rt::zeroed!(allocator<i8>));
-                        string::ctor_0(a_7.add(2), c"key2".as_ptr(), rt::zeroed!(allocator<i8>));
-                        string::ctor_0(a_7.add(3), c"key3".as_ptr(), rt::zeroed!(allocator<i8>));
+                        let a_7 = t_6.p() as *mut basic_string<i8>;
+                        <basic_string<i8>>::ctor_0(a_7, c"key0".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(a_7.add(1), c"key1".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(a_7.add(2), c"key2".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(a_7.add(3), c"key3".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_6.live()
-                    } as *const string,
+                    } as *const basic_string<i8>,
                     __size_: 4,
                 },
             );
@@ -4260,15 +4278,15 @@ impl SharedSwissTableTests_TestShrinkOnDelete_Lambda<CSATestRunner> {
     pub unsafe fn call(this: *const Self, s: *mut TestSequence<CSATestRunner>) {
         // Adds key0 ... key9:
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), c"key".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"key".as_ptr(), rt::zeroed!(allocator<i8>));
             SharedSwissTableTests::<CSATestRunner>::AddMultiple(
                 s,
                 10,
                 t_1.live(),
                 {
-                    string::ctor_0(t_2.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 0,
@@ -4280,7 +4298,7 @@ impl SharedSwissTableTests_TestShrinkOnDelete_Lambda<CSATestRunner> {
         {
             rt::temp!(t_3, Key);
             let v_4 = t_3.p();
-            string::ctor_0(&raw mut (*v_4).str_, c"key9".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_4).str_, c"key9".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_4).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
             (*v_4).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<CSATestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_e1f93(s, t_3.live());
@@ -4288,7 +4306,7 @@ impl SharedSwissTableTests_TestShrinkOnDelete_Lambda<CSATestRunner> {
         {
             rt::temp!(t_5, Key);
             let v_6 = t_5.p();
-            string::ctor_0(&raw mut (*v_6).str_, c"key8".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_6).str_, c"key8".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_6).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
             (*v_6).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<CSATestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_e1f93(s, t_5.live());
@@ -4302,7 +4320,7 @@ impl SharedSwissTableTests_TestShrinkOnDelete_Lambda<CSATestRunner> {
         {
             rt::temp!(t_7, Key);
             let v_8 = t_7.p();
-            string::ctor_0(&raw mut (*v_8).str_, c"key7".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_8).str_, c"key7".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_8).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
             (*v_8).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<CSATestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_e1f93(s, t_7.live());
@@ -4322,15 +4340,15 @@ impl SharedSwissTableTests_TestShrinkOnDelete_Lambda<RuntimeTestRunner> {
     pub unsafe fn call_TestSequence_RuntimeTestRunner_ref(this: *const Self, s: *mut TestSequence<RuntimeTestRunner>) {
         // Adds key0 ... key9:
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::ctor_0(t_1.p(), c"key".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"key".as_ptr(), rt::zeroed!(allocator<i8>));
             SharedSwissTableTests::<RuntimeTestRunner>::AddMultiple_TestSequence_RuntimeTestRunner_ref(
                 s,
                 10,
                 t_1.live(),
                 {
-                    string::ctor_0(t_2.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"value".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 0,
@@ -4342,7 +4360,7 @@ impl SharedSwissTableTests_TestShrinkOnDelete_Lambda<RuntimeTestRunner> {
         {
             rt::temp!(t_3, Key);
             let v_4 = t_3.p();
-            string::ctor_0(&raw mut (*v_4).str_, c"key9".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_4).str_, c"key9".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_4).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
             (*v_4).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_c6263(s, t_3.live());
@@ -4350,7 +4368,7 @@ impl SharedSwissTableTests_TestShrinkOnDelete_Lambda<RuntimeTestRunner> {
         {
             rt::temp!(t_5, Key);
             let v_6 = t_5.p();
-            string::ctor_0(&raw mut (*v_6).str_, c"key8".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_6).str_, c"key8".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_6).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
             (*v_6).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_c6263(s, t_5.live());
@@ -4359,7 +4377,7 @@ impl SharedSwissTableTests_TestShrinkOnDelete_Lambda<RuntimeTestRunner> {
         {
             rt::temp!(t_7, Key);
             let v_8 = t_7.p();
-            string::ctor_0(&raw mut (*v_8).str_, c"key7".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut (*v_8).str_, c"key7".as_ptr(), rt::zeroed!(allocator<i8>));
             (*v_8).h1_override = __Cr_optional_15d95::<FakeH1>::__Cr_new_0c043();
             (*v_8).h2_override = __Cr_optional_15d95::<FakeH2>::__Cr_new_0c043();
             TestSequence::<RuntimeTestRunner>::test_swiss_hash_table_DeleteByKey_Key_ref_c6263(s, t_7.live());

@@ -10,16 +10,14 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_c4d3_3c4d3, make_unique_T_712, unique_ptr_3db5, unique_ptr_5e23, unique_ptr_f8fa,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::initializer_list::{
-    initializer_list, std__initializer_list_Snapshot_6f237, std__initializer_list_Snapshot_fd8be,
-};
+use crate::lib::initializer_list::{initializer_list, std__initializer_list_Snapshot_6f237};
 use crate::lib::set::set_i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::compiler::turboshaft::snapshot_table::{
-    ChangeTrackingSnapshotTable_Table_bool_KeyData, NoChangeCallback, NoKeyData, SnapshotTableKey_bool_KeyData,
+    ChangeTrackingSnapshotTable_Table_bool_KeyData, NoChangeCallback, SnapshotTableKey_bool_KeyData,
     SnapshotTableKey_i32_Data, SnapshotTableKey_i32_NoKeyData, SnapshotTable_Snapshot, SnapshotTable_bool_KeyData,
     SnapshotTable_i32, SnapshotTable_i32_Data,
 };
@@ -145,7 +143,7 @@ impl SnapshotTableTest_BasicTest_Test {
         let k4 = SnapshotTable_i32::turboshaft_NewKey_T_ba651::<42>(table, 4);
         SnapshotTable_i32::StartNewSnapshot_initializer_list_Snapshot(
             table,
-            std__initializer_list_Snapshot_fd8be::new(),
+            initializer_list::<SnapshotTable_Snapshot<i32>>::new(),
             &NoChangeCallback { _empty: 0 },
         );
         {
@@ -370,7 +368,7 @@ impl SnapshotTableTest_BasicTest_Test {
         let s1 = SnapshotTable_i32::turboshaft_Seal_94597(table);
         SnapshotTable_i32::StartNewSnapshot_initializer_list_Snapshot(
             table,
-            std__initializer_list_Snapshot_fd8be::new(),
+            initializer_list::<SnapshotTable_Snapshot<i32>>::new(),
             &NoChangeCallback { _empty: 0 },
         );
         {
@@ -650,7 +648,7 @@ impl SnapshotTableTest_BasicTest_Test {
                 }
             }
         }
-        SnapshotTable_i32::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_initializer_list_Snapshot_Lambda_ref_NoChangeCa_fc1fb(table, std__initializer_list_Snapshot_fd8be { __begin_: &[s1, s2] as *const [SnapshotTable_Snapshot<i32, NoKeyData>; 2] as *const SnapshotTable_Snapshot<i32, NoKeyData>, __size_: 2 }, &SnapshotTableTest_BasicTest_Test_TestBody_Lambda_63 { k1: &raw mut k1, k2: &raw mut k2, k3: &raw mut k3 }, &NoChangeCallback { _empty: 0 });
+        SnapshotTable_i32::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_initializer_list_Snapshot_Lambda_ref_NoChangeCa_fc1fb(table, initializer_list::<SnapshotTable_Snapshot<i32>> { __begin_: &[s1, s2] as *const [SnapshotTable_Snapshot<i32>; 2] as *const SnapshotTable_Snapshot<i32>, __size_: 2 }, &SnapshotTableTest_BasicTest_Test_TestBody_Lambda_63 { k1: &raw mut k1, k2: &raw mut k2, k3: &raw mut k3 }, &NoChangeCallback { _empty: 0 });
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -1033,9 +1031,8 @@ impl SnapshotTableTest_BasicTest_Test {
         SnapshotTable_i32::turboshaft_Seal_94597(table);
         SnapshotTable_i32::StartNewSnapshot_initializer_list_Snapshot(
             table,
-            std__initializer_list_Snapshot_fd8be {
-                __begin_: &[s1, s2] as *const [SnapshotTable_Snapshot<i32, NoKeyData>; 2]
-                    as *const SnapshotTable_Snapshot<i32, NoKeyData>,
+            initializer_list::<SnapshotTable_Snapshot<i32>> {
+                __begin_: &[s1, s2] as *const [SnapshotTable_Snapshot<i32>; 2] as *const SnapshotTable_Snapshot<i32>,
                 __size_: 2,
             },
             &NoChangeCallback { _empty: 0 },
@@ -1287,7 +1284,7 @@ impl SnapshotTableTest_BasicTest_Test {
             }
         }
         let s4 = SnapshotTable_i32::turboshaft_Seal_94597(table);
-        SnapshotTable_i32::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_initializer_list_Snapshot_Lambda_ref_NoChangeCa_2bc40(table, std__initializer_list_Snapshot_fd8be { __begin_: &[s4, s2] as *const [SnapshotTable_Snapshot<i32, NoKeyData>; 2] as *const SnapshotTable_Snapshot<i32, NoKeyData>, __size_: 2 }, &SnapshotTableTest_BasicTest_Test_TestBody_Lambda_112 { k3: &raw mut k3 }, &NoChangeCallback { _empty: 0 });
+        SnapshotTable_i32::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_initializer_list_Snapshot_Lambda_ref_NoChangeCa_2bc40(table, initializer_list::<SnapshotTable_Snapshot<i32>> { __begin_: &[s4, s2] as *const [SnapshotTable_Snapshot<i32>; 2] as *const SnapshotTable_Snapshot<i32>, __size_: 2 }, &SnapshotTableTest_BasicTest_Test_TestBody_Lambda_112 { k3: &raw mut k3 }, &NoChangeCallback { _empty: 0 });
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -1541,7 +1538,7 @@ impl SnapshotTableTest_BasicTest_Test {
         let s6 = SnapshotTable_i32::turboshaft_Seal_94597(table);
         // We're merging {s6} and {s1}, to make sure that {s1}'s behavior is correct
         // with regard to {k5}, which wasn't created yet when {s1} was sealed.
-        SnapshotTable_i32::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_initializer_list_Snapshot_Lambda_ref_NoChangeCa_44934(table, std__initializer_list_Snapshot_fd8be { __begin_: &[s6, s1] as *const [SnapshotTable_Snapshot<i32, NoKeyData>; 2] as *const SnapshotTable_Snapshot<i32, NoKeyData>, __size_: 2 }, &SnapshotTableTest_BasicTest_Test_TestBody_Lambda_143 { k1: &raw mut k1, k2: &raw mut k2, k3: &raw mut k3, k5: &raw mut k5 }, &NoChangeCallback { _empty: 0 });
+        SnapshotTable_i32::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_initializer_list_Snapshot_Lambda_ref_NoChangeCa_44934(table, initializer_list::<SnapshotTable_Snapshot<i32>> { __begin_: &[s6, s1] as *const [SnapshotTable_Snapshot<i32>; 2] as *const SnapshotTable_Snapshot<i32>, __size_: 2 }, &SnapshotTableTest_BasicTest_Test_TestBody_Lambda_143 { k1: &raw mut k1, k2: &raw mut k2, k3: &raw mut k3, k5: &raw mut k5 }, &NoChangeCallback { _empty: 0 });
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -2042,11 +2039,11 @@ pub static SnapshotTableTest_BasicTest_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_SnapshotTableTest_BasicTest_Test_test_info_() {
     *SnapshotTableTest_BasicTest_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c4d3_3c4d3);
-        string::ctor_0(t_1.p(), c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BasicTest".as_ptr(),
@@ -2056,7 +2053,7 @@ pub unsafe fn start_SnapshotTableTest_BasicTest_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2278,7 +2275,7 @@ impl SnapshotTableTest_BasicTest_Test_TestBody_Lambda_63 {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_19, Message);
-                        rt::temp!(t_22, string);
+                        rt::temp!(t_22, basic_string<i8>);
                         rt::temp!(t_21, AssertHelper);
                         Message::ctor(t_19.p());
                         let a_20 = t_19.live() as *const Message;
@@ -2292,7 +2289,7 @@ impl SnapshotTableTest_BasicTest_Test_TestBody_Lambda_63 {
                                 _of: std::marker::PhantomData,
                             },
                             74,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_22.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2386,7 +2383,7 @@ impl SnapshotTableTest_BasicTest_Test_TestBody_Lambda_112 {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_7, Message);
-                        rt::temp!(t_10, string);
+                        rt::temp!(t_10, basic_string<i8>);
                         rt::temp!(t_9, AssertHelper);
                         Message::ctor(t_7.p());
                         let a_8 = t_7.live() as *const Message;
@@ -2400,7 +2397,7 @@ impl SnapshotTableTest_BasicTest_Test_TestBody_Lambda_112 {
                                 _of: std::marker::PhantomData,
                             },
                             117,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_10.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2663,7 +2660,7 @@ impl SnapshotTableTest_BasicTest_Test_TestBody_Lambda_143 {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_25, Message);
-                        rt::temp!(t_28, string);
+                        rt::temp!(t_28, basic_string<i8>);
                         rt::temp!(t_27, AssertHelper);
                         Message::ctor(t_25.p());
                         let a_26 = t_25.live() as *const Message;
@@ -2677,7 +2674,7 @@ impl SnapshotTableTest_BasicTest_Test_TestBody_Lambda_143 {
                                 _of: std::marker::PhantomData,
                             },
                             158,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_28.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2788,11 +2785,11 @@ pub static SnapshotTableTest_KeyData_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_SnapshotTableTest_KeyData_Test_test_info_() {
     *SnapshotTableTest_KeyData_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5e23);
-        string::ctor_0(t_1.p(), c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"KeyData".as_ptr(),
@@ -2802,7 +2799,7 @@ pub unsafe fn start_SnapshotTableTest_KeyData_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2900,7 +2897,7 @@ impl SnapshotTableTest_ChangeCallback_Test {
         let mut k1 = SnapshotTable_i32::turboshaft_NewKey_T_ba651::<42>(table, 1);
         SnapshotTable_i32::StartNewSnapshot_initializer_list_Snapshot(
             table,
-            std__initializer_list_Snapshot_fd8be::new(),
+            initializer_list::<SnapshotTable_Snapshot<i32>>::new(),
             &NoChangeCallback { _empty: 0 },
         );
         SnapshotTable_i32::Set_SnapshotTableKey_i32_NoKeyData(table, k1, 5);
@@ -2908,7 +2905,7 @@ impl SnapshotTableTest_ChangeCallback_Test {
         let mut invoked: i32 = 0;
         SnapshotTable_i32::StartNewSnapshot_Lambda_initializer_list_Snapshot(
             table,
-            std__initializer_list_Snapshot_fd8be::new(),
+            initializer_list::<SnapshotTable_Snapshot<i32>>::new(),
             &SnapshotTableTest_ChangeCallback_Test_TestBody_Lambda_222 { invoked: &raw mut invoked, k1: &raw mut k1 },
         );
         {
@@ -2937,9 +2934,8 @@ impl SnapshotTableTest_ChangeCallback_Test {
         invoked = 0;
         SnapshotTable_i32::StartNewSnapshot_Lambda_Lambda_initializer_list_Snapshot(
             table,
-            std__initializer_list_Snapshot_fd8be {
-                __begin_: &[s1, s2] as *const [SnapshotTable_Snapshot<i32, NoKeyData>; 2]
-                    as *const SnapshotTable_Snapshot<i32, NoKeyData>,
+            initializer_list::<SnapshotTable_Snapshot<i32>> {
+                __begin_: &[s1, s2] as *const [SnapshotTable_Snapshot<i32>; 2] as *const SnapshotTable_Snapshot<i32>,
                 __size_: 2,
             },
             &SnapshotTableTest_ChangeCallback_Test_TestBody_Lambda_235 { k1: &raw mut k1 },
@@ -3000,11 +2996,11 @@ pub static SnapshotTableTest_ChangeCallback_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_SnapshotTableTest_ChangeCallback_Test_test_info_() {
     *SnapshotTableTest_ChangeCallback_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3db5);
-        string::ctor_0(t_1.p(), c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ChangeCallback".as_ptr(),
@@ -3014,7 +3010,7 @@ pub unsafe fn start_SnapshotTableTest_ChangeCallback_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3806,11 +3802,11 @@ pub static SnapshotTableTest_ChangeTrackingSnapshotTable_Test_test_info_: rt::La
 
 pub unsafe fn start_SnapshotTableTest_ChangeTrackingSnapshotTable_Test_test_info_() {
     *SnapshotTableTest_ChangeTrackingSnapshotTable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f8fa);
-        string::ctor_0(t_1.p(), c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SnapshotTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ChangeTrackingSnapshotTable".as_ptr(),
@@ -3820,7 +3816,7 @@ pub unsafe fn start_SnapshotTableTest_ChangeTrackingSnapshotTable_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/snapshot-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

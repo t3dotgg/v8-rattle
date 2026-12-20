@@ -12,7 +12,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_b4f0, unique_ptr_be79, unique_ptr_d300,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::logging::{CmpEQImpl_bool_bool, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
@@ -41,7 +41,7 @@ use crate::src::utils::utils::ComputeSeededHash;
 use crate::test_::shared::copies::src::base::logging::{CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref, CmpLTImpl_f64_f64};
 use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_6b82, CmpEQImpl_9a16, CmpEQImpl_Tagged_Smi_ref_58df};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_HashcodeTest;
-use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -54,7 +54,7 @@ use crate::third_party::siphash::halfsiphash::halfsiphash;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct HashcodeTest {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -87,36 +87,26 @@ pub static HashcodeTest_VTABLE: rt::Const<(rt::VTable<HashcodeTest_vtable>,)> = 
 impl HashcodeTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const HashcodeTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 
     #[inline]
     pub unsafe fn GetGlobal_JSObject(this: *mut Self, name: *const i8) -> DirectHandle<JSObject> {
         let str_name = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
-            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
         ));
         let value = DirectHandle::<Object>::internal_new_T_674_f08ef(
             Object::GetProperty_Isolate_ptr(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<JSAny>::internal_new_T_674_84c5b::<JSGlobalObject>(Isolate::global_object(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 DirectHandle::<Name>::new_T_669::<String_>(str_name),
             )
@@ -135,22 +125,15 @@ impl HashcodeTest {
         );
         rt::check!(_cmp, V8_Fatal, c"has_fast_properties == obj->HasFastProperties()");
         let _cmp = CmpEQImpl_6b82(
-            ReadOnlyRoots::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ))
-            .undefined_value(),
+            ReadOnlyRoots::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                .undefined_value(),
             Object::GetHash(Tagged_Object::new_TaggedImpl_1_usize(obj.internal_op_deref_const_6bcd5().base.base)),
         );
         rt::check!(_cmp, V8_Fatal, c"ReadOnlyRoots(i_isolate()).undefined_value() == Object::GetHash(*obj)");
-        let set = Factory::NewOrderedHashSet(Isolate::factory(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let set =
+            Factory::NewOrderedHashSet(Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         OrderedHashSet::Add_Handle(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             set,
             DirectHandle::<Object>::new_T_669::<JSObject>(obj),
         );
@@ -305,13 +288,9 @@ impl HashcodeTest_AddHashCodeToFastObjectWithoutProperties_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let obj = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
-            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
-            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(TestWithIsolate::i_isolate(
+                this as *const TestWithIsolate,
             ))),
             allocation_type::kYoung,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
@@ -339,11 +318,11 @@ pub static HashcodeTest_AddHashCodeToFastObjectWithoutProperties_Test_test_info_
 
 pub unsafe fn start_HashcodeTest_AddHashCodeToFastObjectWithoutProperties_Test_test_info_() {
     *HashcodeTest_AddHashCodeToFastObjectWithoutProperties_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2b63);
-        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AddHashCodeToFastObjectWithoutProperties".as_ptr(),
@@ -353,7 +332,7 @@ pub unsafe fn start_HashcodeTest_AddHashCodeToFastObjectWithoutProperties_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -438,16 +417,11 @@ impl HashcodeTest_AddHashCodeToFastObjectWithInObjectProperties_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let source: *const i8 = c" var x = { a: 1};".as_ptr();
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            source,
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, source);
         let obj = HashcodeTest::GetGlobal_JSObject(this as *mut HashcodeTest, c"x".as_ptr());
         let _cmp = CmpEQImpl_9a16(
-            ReadOnlyRoots::new_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ))
-            .empty_fixed_array(),
+            ReadOnlyRoots::new_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                .empty_fixed_array(),
             JSReceiver::raw_properties_or_hash(
                 obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver
             ),
@@ -469,11 +443,11 @@ pub static HashcodeTest_AddHashCodeToFastObjectWithInObjectProperties_Test_test_
 
 pub unsafe fn start_HashcodeTest_AddHashCodeToFastObjectWithInObjectProperties_Test_test_info_() {
     *HashcodeTest_AddHashCodeToFastObjectWithInObjectProperties_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_43cb);
-        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AddHashCodeToFastObjectWithInObjectProperties".as_ptr(),
@@ -483,7 +457,7 @@ pub unsafe fn start_HashcodeTest_AddHashCodeToFastObjectWithInObjectProperties_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -568,10 +542,7 @@ impl HashcodeTest_AddHashCodeToFastObjectWithPropertiesArray_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let source: *const i8 = c" var x = {};  x.a = 1; x.b = 2; x.c = 3; x.d = 4; x.e = 5; ".as_ptr();
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            source,
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, source);
         let obj = HashcodeTest::GetGlobal_JSObject(this as *mut HashcodeTest, c"x".as_ptr());
         rt::check!(
             JSReceiver::HasFastProperties(
@@ -590,11 +561,11 @@ pub static HashcodeTest_AddHashCodeToFastObjectWithPropertiesArray_Test_test_inf
 
 pub unsafe fn start_HashcodeTest_AddHashCodeToFastObjectWithPropertiesArray_Test_test_info_() {
     *HashcodeTest_AddHashCodeToFastObjectWithPropertiesArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_22b5);
-        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AddHashCodeToFastObjectWithPropertiesArray".as_ptr(),
@@ -604,7 +575,7 @@ pub unsafe fn start_HashcodeTest_AddHashCodeToFastObjectWithPropertiesArray_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -686,13 +657,9 @@ impl HashcodeTest_AddHashCodeToSlowObject_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let obj = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
-            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
-            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(TestWithIsolate::i_isolate(
+                this as *const TestWithIsolate,
             ))),
             allocation_type::kYoung,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
@@ -705,9 +672,7 @@ impl HashcodeTest_AddHashCodeToSlowObject_Test {
             c"obj->HasFastProperties()"
         );
         JSObject::NormalizeProperties(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             obj,
             CLEAR_INOBJECT_PROPERTIES,
             0,
@@ -724,11 +689,11 @@ pub static HashcodeTest_AddHashCodeToSlowObject_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_HashcodeTest_AddHashCodeToSlowObject_Test_test_info_() {
     *HashcodeTest_AddHashCodeToSlowObject_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b4f0);
-            string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"AddHashCodeToSlowObject".as_ptr(),
@@ -738,7 +703,7 @@ pub unsafe fn start_HashcodeTest_AddHashCodeToSlowObject_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -821,10 +786,7 @@ impl HashcodeTest_TransitionFastWithInObjectToFastWithPropertyArray_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let source: *const i8 = c" var x = { }; x.a = 1; x.b = 2; x.c = 3; x.d = 4;".as_ptr();
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            source,
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, source);
         let obj = HashcodeTest::GetGlobal_JSObject(this as *mut HashcodeTest, c"x".as_ptr());
         rt::check!(
             JSReceiver::HasFastProperties(
@@ -845,10 +807,7 @@ impl HashcodeTest_TransitionFastWithInObjectToFastWithPropertyArray_Test {
             JSReceiver::property_array(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver)
                 .op_arrow(),
         ));
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"x.e = 5;".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"x.e = 5;".as_ptr());
         let _cmp = CmpGTImpl_u32_u32(
             *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut PropertyArray::length(
                 JSReceiver::property_array(
@@ -868,11 +827,11 @@ pub static HashcodeTest_TransitionFastWithInObjectToFastWithPropertyArray_Test_t
 
 pub unsafe fn start_HashcodeTest_TransitionFastWithInObjectToFastWithPropertyArray_Test_test_info_() {
     *HashcodeTest_TransitionFastWithInObjectToFastWithPropertyArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_349e_f349e);
-        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TransitionFastWithInObjectToFastWithPropertyArray".as_ptr(),
@@ -882,7 +841,7 @@ pub unsafe fn start_HashcodeTest_TransitionFastWithInObjectToFastWithPropertyArr
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -965,10 +924,7 @@ impl HashcodeTest_TransitionFastWithPropertyArray_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let source: *const i8 = c" var x = { }; x.a = 1; x.b = 2; x.c = 3; x.d = 4; x.e = 5; ".as_ptr();
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            source,
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, source);
         let obj = HashcodeTest::GetGlobal_JSObject(this as *mut HashcodeTest, c"x".as_ptr());
         rt::check!(
             IsPropertyArray(
@@ -995,10 +951,7 @@ impl HashcodeTest_TransitionFastWithPropertyArray_Test {
             JSReceiver::property_array(obj.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const JSReceiver)
                 .op_arrow(),
         ));
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"x.f = 2; x.g = 5; x.h = 2".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"x.f = 2; x.g = 5; x.h = 2".as_ptr());
         let _cmp = CmpGTImpl_u32_u32(
             *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut PropertyArray::length(
                 JSReceiver::property_array(
@@ -1017,11 +970,11 @@ pub static HashcodeTest_TransitionFastWithPropertyArray_Test_test_info_: rt::Lat
 
 pub unsafe fn start_HashcodeTest_TransitionFastWithPropertyArray_Test_test_info_() {
     *HashcodeTest_TransitionFastWithPropertyArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d300);
-        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TransitionFastWithPropertyArray".as_ptr(),
@@ -1031,7 +984,7 @@ pub unsafe fn start_HashcodeTest_TransitionFastWithPropertyArray_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1113,10 +1066,7 @@ impl HashcodeTest_TransitionFastWithPropertyArrayToSlow_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let source: *const i8 = c" var x = { }; x.a = 1; x.b = 2; x.c = 3; x.d = 4; x.e = 5; ".as_ptr();
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            source,
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, source);
         let obj = HashcodeTest::GetGlobal_JSObject(this as *mut HashcodeTest, c"x".as_ptr());
         rt::check!(
             IsPropertyArray(
@@ -1150,9 +1100,7 @@ impl HashcodeTest_TransitionFastWithPropertyArrayToSlow_Test {
         );
         rt::check!(_cmp, V8_Fatal, c"hash == obj->property_array()->Hash()");
         JSObject::NormalizeProperties(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             obj,
             KEEP_INOBJECT_PROPERTIES,
             0,
@@ -1167,11 +1115,11 @@ pub static HashcodeTest_TransitionFastWithPropertyArrayToSlow_Test_test_info_: r
 
 pub unsafe fn start_HashcodeTest_TransitionFastWithPropertyArrayToSlow_Test_test_info_() {
     *HashcodeTest_TransitionFastWithPropertyArrayToSlow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b393);
-        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TransitionFastWithPropertyArrayToSlow".as_ptr(),
@@ -1181,7 +1129,7 @@ pub unsafe fn start_HashcodeTest_TransitionFastWithPropertyArrayToSlow_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1261,15 +1209,10 @@ impl HashcodeTest_TransitionSlowToSlow_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let source: *const i8 = c" var x = {}; ".as_ptr();
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            source,
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, source);
         let obj = HashcodeTest::GetGlobal_JSObject(this as *mut HashcodeTest, c"x".as_ptr());
         JSObject::NormalizeProperties(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             obj,
             CLEAR_INOBJECT_PROPERTIES,
             0,
@@ -1281,10 +1224,7 @@ impl HashcodeTest_TransitionSlowToSlow_Test {
             base_CmpEQImpl_T_T_424_52daf(hash, HashcodeTest::GetPropertyDictionaryHash(this as *mut HashcodeTest, obj));
         rt::check!(_cmp, V8_Fatal, c"hash == GetPropertyDictionaryHash(obj)");
         let length = HashcodeTest::GetPropertyDictionaryLength(this as *mut HashcodeTest, obj);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"for(var i = 0; i < 10; i++) { x['f'+i] = i };".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"for(var i = 0; i < 10; i++) { x['f'+i] = i };".as_ptr());
         rt::check!(
             HashcodeTest::GetPropertyDictionaryLength(this as *mut HashcodeTest, obj) > length,
             V8_Fatal,
@@ -1299,11 +1239,11 @@ pub static HashcodeTest_TransitionSlowToSlow_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_HashcodeTest_TransitionSlowToSlow_Test_test_info_() {
     *HashcodeTest_TransitionSlowToSlow_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_6439);
-            string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TransitionSlowToSlow".as_ptr(),
@@ -1313,7 +1253,7 @@ pub unsafe fn start_HashcodeTest_TransitionSlowToSlow_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1395,21 +1335,15 @@ impl HashcodeTest_TransitionSlowToFastWithoutProperties_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let obj = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
-            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
-            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+            DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(TestWithIsolate::i_isolate(
+                this as *const TestWithIsolate,
             ))),
             allocation_type::kYoung,
             new_js_object_type::kMaybeEmbedderFieldsAndNoApiWrapper,
         ));
         JSObject::NormalizeProperties(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             obj,
             CLEAR_INOBJECT_PROPERTIES,
             0,
@@ -1434,11 +1368,11 @@ pub static HashcodeTest_TransitionSlowToFastWithoutProperties_Test_test_info_: r
 
 pub unsafe fn start_HashcodeTest_TransitionSlowToFastWithoutProperties_Test_test_info_() {
     *HashcodeTest_TransitionSlowToFastWithoutProperties_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_be79);
-        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TransitionSlowToFastWithoutProperties".as_ptr(),
@@ -1448,7 +1382,7 @@ pub unsafe fn start_HashcodeTest_TransitionSlowToFastWithoutProperties_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1531,10 +1465,7 @@ impl HashcodeTest_TransitionSlowToFastWithPropertyArray_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let source: *const i8 =
             c" var x = Object.create(null);  for(var i = 0; i < 10; i++) { x['f'+i] = i }; ".as_ptr();
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            source,
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, source);
         let obj = HashcodeTest::GetGlobal_JSObject(this as *mut HashcodeTest, c"x".as_ptr());
         HashcodeTest::CheckIsDictionaryModeObject(this as *mut HashcodeTest, obj);
         let hash = HashcodeTest::AddToSetAndGetHash(this as *mut HashcodeTest, obj, false);
@@ -1551,11 +1482,11 @@ pub static HashcodeTest_TransitionSlowToFastWithPropertyArray_Test_test_info_: r
 
 pub unsafe fn start_HashcodeTest_TransitionSlowToFastWithPropertyArray_Test_test_info_() {
     *HashcodeTest_TransitionSlowToFastWithPropertyArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_15b1);
-        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TransitionSlowToFastWithPropertyArray".as_ptr(),
@@ -1565,7 +1496,7 @@ pub unsafe fn start_HashcodeTest_TransitionSlowToFastWithPropertyArray_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1705,11 +1636,11 @@ pub static HashcodeTest_HalfSipHashQuality_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_HashcodeTest_HalfSipHashQuality_Test_test_info_() {
     *HashcodeTest_HalfSipHashQuality_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f278_4f278);
-        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HalfSipHashQuality".as_ptr(),
@@ -1719,7 +1650,7 @@ pub unsafe fn start_HashcodeTest_HalfSipHashQuality_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1806,11 +1737,11 @@ pub static HashcodeTest_SeededHashQuality_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_HashcodeTest_SeededHashQuality_Test_test_info_() {
     *HashcodeTest_SeededHashQuality_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f0b4_df0b4);
-        string::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HashcodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SeededHashQuality".as_ptr(),
@@ -1820,7 +1751,7 @@ pub unsafe fn start_HashcodeTest_SeededHashQuality_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/hashcode-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

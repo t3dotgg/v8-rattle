@@ -14,9 +14,7 @@ use crate::include::v8_profiler::{
 };
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_unwinder::{EXTERNAL, JS, RegisterState};
-use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_ForceState_0, __atomic_base_bool_0,
-};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, atomic_u32};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__compare::ordering::{
     _CmpUnspecifiedParam, __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4,
@@ -208,7 +206,7 @@ impl SamplingEventsProcessor {
         let evt = address as *mut TickSampleEventRecord;
         TickSampleEventRecord::ctor_u32(
             evt,
-            __atomic_base_ForceState_0::to_u32(&raw const (*this).base.last_code_event_id_.base.base),
+            <__Cr___atomic_base_65f19<u32>>::to_u32(&raw const (*this).base.last_code_event_id_.base.base),
         );
         &raw mut (*evt).sample
     }
@@ -372,12 +370,12 @@ impl ProfilerEventsProcessor {
         (*this).symbolizer_ = symbolizer;
         (*this).code_observer_ = code_observer;
         (*this).profiles_ = profiles;
-        (*this).running_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(true);
+        (*this).running_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(true);
         ConditionVariable::ctor(&raw mut (*this).running_cond_);
         Mutex::ctor(&raw mut (*this).running_mutex_);
         LockedQueue::<CodeEventsContainer>::internal_ctor_b0a25(&raw mut (*this).events_buffer_);
         LockedQueue::<TickSampleEventRecord>::internal_ctor_57f32(&raw mut (*this).ticks_from_vm_buffer_);
-        (*this).last_code_event_id_ = __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::__Cr_new_T_c444d(0);
+        (*this).last_code_event_id_ = atomic_u32::__Cr_new_T_c444d(0);
         (*this).last_processed_code_event_id_ = 0;
         (*this).isolate_ = isolate;
         (*this).sample_context_extractor_ = sample_context_extractor;
@@ -464,7 +462,7 @@ impl ProfilerEventsProcessor {
         rt::local!(record, TickSampleEventRecord);
         TickSampleEventRecord::ctor_u32(
             record,
-            __atomic_base_ForceState_0::to_u32(&raw const (*this).last_code_event_id_.base.base),
+            <__Cr___atomic_base_65f19<u32>>::to_u32(&raw const (*this).last_code_event_id_.base.base),
         );
         rt::local!(regs, RegisterState);
         RegisterState::ctor(regs);
@@ -495,7 +493,7 @@ impl ProfilerEventsProcessor {
         rt::local!(record, TickSampleEventRecord);
         TickSampleEventRecord::ctor_u32(
             record,
-            __atomic_base_ForceState_0::to_u32(&raw const (*this).last_code_event_id_.base.base),
+            <__Cr___atomic_base_65f19<u32>>::to_u32(&raw const (*this).last_code_event_id_.base.base),
         );
         rt::local!(regs, RegisterState);
         RegisterState::ctor(regs);
@@ -534,7 +532,7 @@ impl ProfilerEventsProcessor {
         rt::local!(record, TickSampleEventRecord);
         TickSampleEventRecord::ctor_u32(
             record,
-            __atomic_base_ForceState_0::to_u32(&raw const (*this).last_code_event_id_.base.base),
+            <__Cr___atomic_base_65f19<u32>>::to_u32(&raw const (*this).last_code_event_id_.base.base),
         );
         (*record).sample = sample;
         LockedQueue::<TickSampleEventRecord>::Enqueue_TickSampleEventRecord(
@@ -545,7 +543,7 @@ impl ProfilerEventsProcessor {
 
     pub unsafe fn StopSynchronously(this: *mut Self) {
         let mut expected = true;
-        if !__atomic_base_bool_0::compare_exchange_strong(
+        if !<__Cr___atomic_base_65f19<bool>>::compare_exchange_strong(
             &raw mut (*this).running_.base,
             &raw mut expected,
             false,
@@ -659,7 +657,7 @@ impl SamplingEventsProcessor {
         // Set the current isolate such that trusted pointer tables etc are available.
         let _isolate_scope = rt::scoped(SetCurrentIsolateScope::new((*this).base.isolate_));
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).base.running_mutex_));
-        while __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        while <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).base.running_.base,
             memory_order_relaxed,
         ) {
@@ -702,7 +700,7 @@ impl SamplingEventsProcessor {
                     // If true was returned, we got interrupted before the timeout
                     // elapsed. If this was not due to a change in running state, a
                     // spurious wakeup occurred (thus we should continue to wait).
-                    if !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+                    if !<__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
                         &raw const (*this).base.running_.base,
                         memory_order_relaxed,
                     ) {
@@ -735,7 +733,7 @@ impl SamplingEventsProcessor {
         }
         ProfilerEventsProcessor::StopSynchronously(this as *mut ProfilerEventsProcessor);
         (*this).period_ = period;
-        __atomic_base_bool_0::store(&raw mut (*this).base.running_.base, true, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).base.running_.base, true, memory_order_relaxed);
         rt::check!(Thread::StartSynchronously(this as *mut Thread), V8_Fatal, c"StartSynchronously()");
     }
 
@@ -1305,7 +1303,7 @@ pub static CpuProfiler_StartProfiling_trace_event_unique_atomic693: rt::Global<i
 impl CpuProfiler {
     pub unsafe fn StartProfiling_Tagged_String_(
         this: *mut Self,
-        title: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        title: internal_Tagged_c3d49<String_>,
         options: *mut CpuProfilingOptions,
         mut delegate: unique_ptr_DiscardedSamplesDelegate,
     ) -> CpuProfilingResult {
@@ -1316,7 +1314,7 @@ impl CpuProfiler {
                 this,
                 CpuProfilesCollection::GetName(
                     (*this).profiles_.op_arrow(),
-                    internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(title),
+                    <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(title),
                 ),
                 {
                     CpuProfilingOptions::ctor(t_1.p(), options);
@@ -1404,13 +1402,13 @@ impl CpuProfiler {
 
     pub unsafe fn StopProfiling_Tagged_String_(
         this: *mut Self,
-        title: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        title: internal_Tagged_c3d49<String_>,
     ) -> *mut CpuProfile {
         Self::StopProfiling_i8_ptr(
             this,
             CpuProfilesCollection::GetName(
                 (*this).profiles_.op_arrow(),
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(title),
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(title),
             ),
         )
     }
@@ -1596,12 +1594,12 @@ pub struct ProfilerEventsProcessor {
     pub symbolizer_: *mut Symbolizer,
     pub code_observer_: *mut ProfilerCodeObserver,
     pub profiles_: *mut CpuProfilesCollection,
-    pub running_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub running_: __Cr_atomic_d82f7<bool>,
     pub running_cond_: ConditionVariable,
     pub running_mutex_: Mutex,
     pub events_buffer_: LockedQueue<CodeEventsContainer>,
     pub ticks_from_vm_buffer_: LockedQueue<TickSampleEventRecord>,
-    pub last_code_event_id_: __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
+    pub last_code_event_id_: atomic_u32,
     pub last_processed_code_event_id_: u32,
     pub isolate_: *mut Isolate,
     pub sample_context_extractor_: Option<unsafe fn(*mut crate::include::v8_isolate::Isolate) -> *mut rt::c_void>,

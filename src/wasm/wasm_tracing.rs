@@ -7,7 +7,7 @@
 
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_i8_char_traits_i8_allocator_i8, ostream};
 use crate::lib::__vector::vector::{GlobalTrace, MemoryTrace, vector_WasmGlobal};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::{
     FormatSpecTemplate_262148_654848_655355, FormatSpecTemplate_262148_655355_2d9d,
     FormatSpecTemplate_262148_655355_655355, FormatSpecTemplate_262148_655355_a496, Streamable, op_shl,
@@ -287,7 +287,7 @@ pub unsafe fn PrintGlobalTraceString(
     );
     {
         let mut t_4 = rt::room!(FormatSpecTemplate_262148_655355_a496);
-        rt::temp!(t_3, string);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, Streamable);
         StreamFormat_const_i8_ptr_i32_e5df(
             t_2.p(),
@@ -310,7 +310,7 @@ pub unsafe fn PrintGlobalTraceString(
     if type_.base.is_numeric() {
         let value = WasmValue::new_u8_ptr(&raw const (*trace_entry).value_bytes as *const u8, type_);
         {
-            rt::temp!(t_5, string);
+            rt::temp!(t_5, basic_string<i8>);
             WasmValue::to_string(t_5.p(), &raw const value);
             op_shl_i8_char_traits_i8_allocator_i8(outs, t_5.live());
         }

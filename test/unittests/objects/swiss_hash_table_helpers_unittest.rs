@@ -7,7 +7,7 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_string;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{
     __Cr_tuple_39ed7, __Cr_tuple_ae173, tuple_i32_i32, tuple_i32_i32_i32, tuple_i32_i32_i32_i32_i32_i32,
@@ -218,7 +218,7 @@ impl SwissTableGroupTest_EmptyGroup_Test<GroupPortableImpl> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -231,7 +231,7 @@ impl SwissTableGroupTest_EmptyGroup_Test<GroupPortableImpl> {
                                 _of: std::marker::PhantomData,
                             },
                             36,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -302,7 +302,7 @@ impl SwissTableGroupTest_EmptyGroup_Test<GroupSse2Impl> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -315,7 +315,7 @@ impl SwissTableGroupTest_EmptyGroup_Test<GroupSse2Impl> {
                                 _of: std::marker::PhantomData,
                             },
                             36,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -388,7 +388,7 @@ impl SwissTableGroupTest_EmptyGroup_Test<GroupSse2Polyfill> {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -401,7 +401,7 @@ impl SwissTableGroupTest_EmptyGroup_Test<GroupSse2Polyfill> {
                                 _of: std::marker::PhantomData,
                             },
                             36,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -432,12 +432,12 @@ pub static gtest_SwissTableGroupTest_EmptyGroup_registered_: rt::Global<bool> = 
 
 pub unsafe fn start_gtest_SwissTableGroupTest_EmptyGroup_registered_() {
     *gtest_SwissTableGroupTest_EmptyGroup_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<Types_GroupSse2Impl_383c>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_1f57a(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/objects/swiss-hash-table-helpers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/objects/swiss-hash-table-helpers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 31);
             t_1.live()
@@ -1178,12 +1178,12 @@ pub static gtest_SwissTableGroupTest_Match_registered_: rt::Global<bool> = rt::G
 
 pub unsafe fn start_gtest_SwissTableGroupTest_Match_registered_() {
     *gtest_SwissTableGroupTest_Match_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<Types_GroupSse2Impl_383c>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_928e3(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/objects/swiss-hash-table-helpers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/objects/swiss-hash-table-helpers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 39);
             t_1.live()
@@ -1542,12 +1542,12 @@ pub static gtest_SwissTableGroupTest_MatchEmpty_registered_: rt::Global<bool> = 
 
 pub unsafe fn start_gtest_SwissTableGroupTest_MatchEmpty_registered_() {
     *gtest_SwissTableGroupTest_MatchEmpty_registered_.p() = {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, CodeLocation);
         rt::temp!(t_3, vector_string);
         internal_TypeParameterizedTest_97c4b::<Types_GroupSse2Impl_383c>::internal_Register_i8_ptr_CodeLocation_i8_ptr_i8_ptr_i32_vector_st_31afe(rt::EMPTY.as_ptr(), {
             CodeLocation::ctor_string(t_1.p(), {
-                string::ctor_0(t_2.p(), c"../../test/unittests/objects/swiss-hash-table-helpers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"../../test/unittests/objects/swiss-hash-table-helpers-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             }, 58);
             t_1.live()

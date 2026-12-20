@@ -17,7 +17,7 @@ use crate::src::objects::string::{
     InternalizedString, SeqOneByteString, SeqSubStringKey, SeqTwoByteString, SequentialStringKey, String_,
 };
 use crate::src::objects::string_table::{InternalizedStringKey, StringTable_Data, StringTable_OffHeapStringHashSet};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_MaybeObject, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
 use crate::src::objects::visitors::{Root, RootVisitor, RootVisitor_vtable};
 use crate::src::snapshot::deserializer::StringTableInsertionKey;
 use crate::src::utils::allocation::{AlignedAllocWithRetry, AlignedFree};
@@ -942,13 +942,13 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
         this: *mut Self,
         cage_base: PtrComprCageBase,
         entry: InternalIndex,
-        args: internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject>,
+        args: internal_Tagged_c3d49<InternalizedString>,
     ) {
         let derived_this = this as *mut StringTable_OffHeapStringHashSet;
         StringTable_OffHeapStringHashSet::Set(
             derived_this,
             entry,
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(args),
+            <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(args),
         );
         (*this).number_of_elements_ = (*this).number_of_elements_.wrapping_add(1);
     }
@@ -958,7 +958,7 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
         this: *mut Self,
         cage_base: PtrComprCageBase,
         entry: InternalIndex,
-        args: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        args: internal_Tagged_c3d49<String_>,
     ) {
         let derived_this = this as *mut StringTable_OffHeapStringHashSet;
         StringTable_OffHeapStringHashSet::Set(derived_this, entry, args);
@@ -970,13 +970,13 @@ impl OffHeapHashTableBase_OffHeapStringHashSet {
         this: *mut Self,
         cage_base: PtrComprCageBase,
         entry: InternalIndex,
-        args: internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject>,
+        args: internal_Tagged_c3d49<InternalizedString>,
     ) {
         let derived_this = this as *mut StringTable_OffHeapStringHashSet;
         StringTable_OffHeapStringHashSet::Set(
             derived_this,
             entry,
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(args),
+            <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(args),
         );
         (*this).number_of_elements_ = (*this).number_of_elements_.wrapping_add(1);
         (*this).number_of_deleted_elements_ = (*this).number_of_deleted_elements_.wrapping_sub(1);

@@ -16,7 +16,7 @@ use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pa
 use crate::lib::__vector::vector::vector_JsType;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::set::set_i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::base_Vector_d161b;
@@ -107,6 +107,7 @@ impl SafepointTableTest_CreatePatch_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let kSize: i32 = 200;
+        const { assert!(200 >= size_of::<usize>() * 3 * kBitsPerByte as usize) };
         rt::local!(empty, GrowableBitVector);
         GrowableBitVector::ctor_i32(
             empty,
@@ -295,7 +296,7 @@ impl SafepointTableTest_CreatePatch_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -308,7 +309,7 @@ impl SafepointTableTest_CreatePatch_Test {
                             _of: std::marker::PhantomData,
                         },
                         37,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -395,7 +396,7 @@ impl SafepointTableTest_CreatePatch_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_23, Message);
-                    rt::temp!(t_26, string);
+                    rt::temp!(t_26, basic_string<i8>);
                     rt::temp!(t_25, AssertHelper);
                     Message::ctor(t_23.p());
                     let a_24 = t_23.live() as *const Message;
@@ -408,7 +409,7 @@ impl SafepointTableTest_CreatePatch_Test {
                             _of: std::marker::PhantomData,
                         },
                         43,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_26.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -495,7 +496,7 @@ impl SafepointTableTest_CreatePatch_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -508,7 +509,7 @@ impl SafepointTableTest_CreatePatch_Test {
                             _of: std::marker::PhantomData,
                         },
                         49,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -609,7 +610,7 @@ impl SafepointTableTest_CreatePatch_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_43, Message);
-                    rt::temp!(t_46, string);
+                    rt::temp!(t_46, basic_string<i8>);
                     rt::temp!(t_45, AssertHelper);
                     Message::ctor(t_43.p());
                     let a_44 = t_43.live() as *const Message;
@@ -622,7 +623,7 @@ impl SafepointTableTest_CreatePatch_Test {
                             _of: std::marker::PhantomData,
                         },
                         57,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_46.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -646,7 +647,7 @@ impl SafepointTableTest_CreatePatch_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_47, Message);
-                    rt::temp!(t_50, string);
+                    rt::temp!(t_50, basic_string<i8>);
                     rt::temp!(t_49, AssertHelper);
                     Message::ctor(t_47.p());
                     let a_48 = t_47.live() as *const Message;
@@ -659,7 +660,7 @@ impl SafepointTableTest_CreatePatch_Test {
                             _of: std::marker::PhantomData,
                         },
                         58,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_50.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -760,7 +761,7 @@ impl SafepointTableTest_CreatePatch_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -773,7 +774,7 @@ impl SafepointTableTest_CreatePatch_Test {
                             _of: std::marker::PhantomData,
                         },
                         66,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -797,7 +798,7 @@ impl SafepointTableTest_CreatePatch_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_61, Message);
-                    rt::temp!(t_64, string);
+                    rt::temp!(t_64, basic_string<i8>);
                     rt::temp!(t_63, AssertHelper);
                     Message::ctor(t_61.p());
                     let a_62 = t_61.live() as *const Message;
@@ -810,7 +811,7 @@ impl SafepointTableTest_CreatePatch_Test {
                             _of: std::marker::PhantomData,
                         },
                         67,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_64.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -904,7 +905,7 @@ impl SafepointTableTest_CreatePatch_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_71, Message);
-                    rt::temp!(t_74, string);
+                    rt::temp!(t_74, basic_string<i8>);
                     rt::temp!(t_73, AssertHelper);
                     Message::ctor(t_71.p());
                     let a_72 = t_71.live() as *const Message;
@@ -917,7 +918,7 @@ impl SafepointTableTest_CreatePatch_Test {
                             _of: std::marker::PhantomData,
                         },
                         74,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_74.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -941,7 +942,7 @@ impl SafepointTableTest_CreatePatch_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_75, Message);
-                    rt::temp!(t_78, string);
+                    rt::temp!(t_78, basic_string<i8>);
                     rt::temp!(t_77, AssertHelper);
                     Message::ctor(t_75.p());
                     let a_76 = t_75.live() as *const Message;
@@ -954,7 +955,7 @@ impl SafepointTableTest_CreatePatch_Test {
                             _of: std::marker::PhantomData,
                         },
                         75,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_78.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -978,7 +979,7 @@ impl SafepointTableTest_CreatePatch_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_79, Message);
-                    rt::temp!(t_82, string);
+                    rt::temp!(t_82, basic_string<i8>);
                     rt::temp!(t_81, AssertHelper);
                     Message::ctor(t_79.p());
                     let a_80 = t_79.live() as *const Message;
@@ -991,7 +992,7 @@ impl SafepointTableTest_CreatePatch_Test {
                             _of: std::marker::PhantomData,
                         },
                         76,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_82.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1015,7 +1016,7 @@ impl SafepointTableTest_CreatePatch_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_83, Message);
-                    rt::temp!(t_86, string);
+                    rt::temp!(t_86, basic_string<i8>);
                     rt::temp!(t_85, AssertHelper);
                     Message::ctor(t_83.p());
                     let a_84 = t_83.live() as *const Message;
@@ -1028,7 +1029,7 @@ impl SafepointTableTest_CreatePatch_Test {
                             _of: std::marker::PhantomData,
                         },
                         77,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_86.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1129,7 +1130,7 @@ impl SafepointTableTest_CreatePatch_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_93, Message);
-                    rt::temp!(t_96, string);
+                    rt::temp!(t_96, basic_string<i8>);
                     rt::temp!(t_95, AssertHelper);
                     Message::ctor(t_93.p());
                     let a_94 = t_93.live() as *const Message;
@@ -1142,7 +1143,7 @@ impl SafepointTableTest_CreatePatch_Test {
                             _of: std::marker::PhantomData,
                         },
                         85,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_96.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1166,7 +1167,7 @@ impl SafepointTableTest_CreatePatch_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_97, Message);
-                    rt::temp!(t_100, string);
+                    rt::temp!(t_100, basic_string<i8>);
                     rt::temp!(t_99, AssertHelper);
                     Message::ctor(t_97.p());
                     let a_98 = t_97.live() as *const Message;
@@ -1179,7 +1180,7 @@ impl SafepointTableTest_CreatePatch_Test {
                             _of: std::marker::PhantomData,
                         },
                         86,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_100.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1201,11 +1202,11 @@ pub static SafepointTableTest_CreatePatch_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_SafepointTableTest_CreatePatch_Test_test_info_() {
     *SafepointTableTest_CreatePatch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_acff);
-        string::ctor_0(t_1.p(), c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CreatePatch".as_ptr(),
@@ -1215,7 +1216,7 @@ pub unsafe fn start_SafepointTableTest_CreatePatch_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1424,9 +1425,9 @@ impl SafepointTableFuzzTest {
     pub unsafe fn TestXorPatch(this: *mut Self, bits_a: *const set_i32, bits_b: *const set_i32) {
         rt::local!(a, GrowableBitVector);
         GrowableBitVector::ctor(a);
-        let mut begin_1 = set_i32::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<i32, i32>>(bits_a);
-        let end_1 = set_i32::__Cr_end_const_3a711::<__Cr___tree_node_51565<i32, i32>>(bits_a);
-        while __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32, i32>>(begin_1, end_1) {
+        let mut begin_1 = set_i32::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<i32>>(bits_a);
+        let end_1 = set_i32::__Cr_end_const_3a711::<__Cr___tree_node_51565<i32>>(bits_a);
+        while __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32>>(begin_1, end_1) {
             let mut bit = *__tree_const_iterator_i32_50d3::__Cr_op_deref_const_d92db(&raw const begin_1);
             GrowableBitVector::Add(
                 a,
@@ -1439,9 +1440,9 @@ impl SafepointTableFuzzTest {
         }
         rt::local!(b, GrowableBitVector);
         GrowableBitVector::ctor(b);
-        let mut begin_2 = set_i32::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<i32, i32>>(bits_b);
-        let end_2 = set_i32::__Cr_end_const_3a711::<__Cr___tree_node_51565<i32, i32>>(bits_b);
-        while __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32, i32>>(begin_2, end_2) {
+        let mut begin_2 = set_i32::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<i32>>(bits_b);
+        let end_2 = set_i32::__Cr_end_const_3a711::<__Cr___tree_node_51565<i32>>(bits_b);
+        while __Cr_op_ne_T_T_76893::<i32, __Cr___tree_node_51565<i32>>(begin_2, end_2) {
             let mut bit = *__tree_const_iterator_i32_50d3::__Cr_op_deref_const_d92db(&raw const begin_2);
             GrowableBitVector::Add(
                 b,
@@ -1539,9 +1540,9 @@ pub static fuzztest_reg___SafepointTableFuzzTest___TestXorPatch: rt::Global<Regi
 
 pub unsafe fn start_fuzztest_reg___SafepointTableFuzzTest___TestXorPatch() {
     _ = {
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
         rt::temp!(t_2, Registration_5488);
         rt::temp!(t_7, InRangeImpl<i32>);
         rt::temp!(t_6, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32);
@@ -1558,15 +1559,19 @@ pub unsafe fn start_fuzztest_reg___SafepointTableFuzzTest___TestXorPatch() {
                     >(
                         t_2.p(),
                         {
-                            string::ctor_0(t_3.p(), c"SafepointTableFuzzTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"SafepointTableFuzzTest".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_3.live()
                         },
                         {
-                            string::ctor_0(t_4.p(), c"TestXorPatch".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_4.p(), c"TestXorPatch".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_4.live()
                         },
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_5.p(),
                                 c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1767,11 +1772,11 @@ pub static SafepointTableTest_NoTaggedSlots_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_SafepointTableTest_NoTaggedSlots_Test_test_info_() {
     *SafepointTableTest_NoTaggedSlots_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0572);
-        string::ctor_0(t_1.p(), c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoTaggedSlots".as_ptr(),
@@ -1781,7 +1786,7 @@ pub unsafe fn start_SafepointTableTest_NoTaggedSlots_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2075,11 +2080,11 @@ pub static SafepointTableTest_Basic_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_SafepointTableTest_Basic_Test_test_info_() {
     *SafepointTableTest_Basic_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7d72);
-        string::ctor_0(t_1.p(), c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Basic".as_ptr(),
@@ -2089,7 +2094,7 @@ pub unsafe fn start_SafepointTableTest_Basic_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2693,7 +2698,7 @@ impl SafepointTableTest_Bigger_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_34, Message);
-                                rt::temp!(t_37, string);
+                                rt::temp!(t_37, basic_string<i8>);
                                 rt::temp!(t_36, AssertHelper);
                                 Message::ctor(t_34.p());
                                 let a_35 = t_34.live() as *const Message;
@@ -2706,7 +2711,7 @@ impl SafepointTableTest_Bigger_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     299,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_37.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -2781,11 +2786,11 @@ pub static SafepointTableTest_Bigger_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_SafepointTableTest_Bigger_Test_test_info_() {
     *SafepointTableTest_Bigger_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_88fd);
-        string::ctor_0(t_1.p(), c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Bigger".as_ptr(),
@@ -2795,7 +2800,7 @@ pub unsafe fn start_SafepointTableTest_Bigger_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2926,20 +2931,20 @@ impl SafepointTableTest_DecodeSafepointEntry_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut safepoint = rt::room!(UniqueArray<u8, *mut u8>);
-        UniqueArray::<u8, *mut u8>::base_New_usize_ecb4d(
+        let mut safepoint = rt::room!(UniqueArray<u8>);
+        <UniqueArray<u8>>::base_New_usize_ecb4d(
             &raw mut safepoint,
             SafepointTableTest_DecodeSafepointEntry_Test_TestBody_kSize,
         );
         let _safepoint = rt::guard(&raw mut safepoint);
-        let mut tagged_slots = rt::room!(UniqueArray<u8, *mut u8>);
-        UniqueArray::<u8, *mut u8>::base_New_usize_ecb4d(
+        let mut tagged_slots = rt::room!(UniqueArray<u8>);
+        <UniqueArray<u8>>::base_New_usize_ecb4d(
             &raw mut tagged_slots,
             SafepointTableTest_DecodeSafepointEntry_Test_TestBody_kSize,
         );
         let _tagged_slots = rt::guard(&raw mut tagged_slots);
-        let mut expected_vector = rt::room!(UniqueArray<u8, *mut u8>);
-        UniqueArray::<u8, *mut u8>::base_New_usize_ecb4d(
+        let mut expected_vector = rt::room!(UniqueArray<u8>);
+        <UniqueArray<u8>>::base_New_usize_ecb4d(
             &raw mut expected_vector,
             SafepointTableTest_DecodeSafepointEntry_Test_TestBody_kSize,
         );
@@ -3013,11 +3018,11 @@ pub static SafepointTableTest_DecodeSafepointEntry_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_SafepointTableTest_DecodeSafepointEntry_Test_test_info_() {
     *SafepointTableTest_DecodeSafepointEntry_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7603);
-        string::ctor_0(t_1.p(), c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DecodeSafepointEntry".as_ptr(),
@@ -3027,7 +3032,7 @@ pub unsafe fn start_SafepointTableTest_DecodeSafepointEntry_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3072,19 +3077,15 @@ pub const SafepointTableTest_DecodeSafepointEntry_Test_TestBody_kSize: usize = 1
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SafepointTableTest_DecodeSafepointEntry_Test_TestBody_Lambda {
-    pub safepoint: *mut UniqueArray<u8, *mut u8>,
-    pub expected_vector: *mut UniqueArray<u8, *mut u8>,
-    pub tagged_slots: *mut UniqueArray<u8, *mut u8>,
+    pub safepoint: *mut UniqueArray<u8>,
+    pub expected_vector: *mut UniqueArray<u8>,
+    pub tagged_slots: *mut UniqueArray<u8>,
 }
 
 impl SafepointTableTest_DecodeSafepointEntry_Test_TestBody_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, input: initializer_list<u8>, expected: initializer_list<u8>) {
-        __Cr_copy_T_T_T_128_abaf9::<u8>(
-            input.begin(),
-            input.end(),
-            UniqueArray::<u8, *mut u8>::data((*this).safepoint),
-        );
+        __Cr_copy_T_T_T_128_abaf9::<u8>(input.begin(), input.end(), <UniqueArray<u8>>::data((*this).safepoint));
         // We could zero out the tail of {safepoint}, but we shouldn't need to:
         // the decoder shouldn't read too far.
         // We can't compare against {expected[i]} directly, so write {expected}
@@ -3092,9 +3093,9 @@ impl SafepointTableTest_DecodeSafepointEntry_Test_TestBody_Lambda {
         __Cr_copy_T_T_T_128_abaf9::<u8>(
             expected.begin(),
             expected.end(),
-            UniqueArray::<u8, *mut u8>::data((*this).expected_vector),
+            <UniqueArray<u8>>::data((*this).expected_vector),
         );
-        let mut ptr = UniqueArray::<u8, *mut u8>::data((*this).safepoint) as *const u8;
+        let mut ptr = <UniqueArray<u8>>::data((*this).safepoint) as *const u8;
         DecodeSafepointEntry_1(&raw mut ptr, (*this).tagged_slots);
         for i in 0..expected.size() {
             {
@@ -3103,8 +3104,8 @@ impl SafepointTableTest_DecodeSafepointEntry_Test_TestBody_Lambda {
                     &raw mut gtest_ar,
                     c"tagged_slots[i]".as_ptr(),
                     c"expected_vector[i]".as_ptr(),
-                    UniqueArray::<u8, *mut u8>::base_op_index_usize_const_9276d((*this).tagged_slots, i),
-                    UniqueArray::<u8, *mut u8>::base_op_index_usize_const_9276d((*this).expected_vector, i),
+                    <UniqueArray<u8>>::base_op_index_usize_const_9276d((*this).tagged_slots, i),
+                    <UniqueArray<u8>>::base_op_index_usize_const_9276d((*this).expected_vector, i),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3127,7 +3128,7 @@ impl SafepointTableTest_DecodeSafepointEntry_Test_TestBody_Lambda {
         }
         // In {update_tagged_slots=false} mode, we consume the same number of
         // bytes, but don't touch the output vector.
-        let mut no_update = UniqueArray::<u8, *mut u8>::data((*this).safepoint) as *const u8;
+        let mut no_update = <UniqueArray<u8>>::data((*this).safepoint) as *const u8;
         DecodeSafepointEntry_0(&raw mut no_update, (*this).tagged_slots);
         for i in 0..expected.size() {
             {
@@ -3136,8 +3137,8 @@ impl SafepointTableTest_DecodeSafepointEntry_Test_TestBody_Lambda {
                     &raw mut gtest_ar,
                     c"tagged_slots[i]".as_ptr(),
                     c"expected_vector[i]".as_ptr(),
-                    UniqueArray::<u8, *mut u8>::base_op_index_usize_const_9276d((*this).tagged_slots, i),
-                    UniqueArray::<u8, *mut u8>::base_op_index_usize_const_9276d((*this).expected_vector, i),
+                    <UniqueArray<u8>>::base_op_index_usize_const_9276d((*this).tagged_slots, i),
+                    <UniqueArray<u8>>::base_op_index_usize_const_9276d((*this).expected_vector, i),
                 );
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -3292,11 +3293,11 @@ pub static SafepointTableTest_EncodeSafepointEntry_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_SafepointTableTest_EncodeSafepointEntry_Test_test_info_() {
     *SafepointTableTest_EncodeSafepointEntry_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b199);
-        string::ctor_0(t_1.p(), c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SafepointTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EncodeSafepointEntry".as_ptr(),
@@ -3306,7 +3307,7 @@ pub unsafe fn start_SafepointTableTest_EncodeSafepointEntry_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/codegen/safepoint-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

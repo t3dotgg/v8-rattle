@@ -14,7 +14,7 @@ use crate::include::v8_isolate::Isolate;
 use crate::lib::__algorithm::find::{
     __Cr___find_T_T_T___identity_ref_123_b0853, __Cr___find_T_T_T___identity_ref_123_b4a03,
     __Cr___find_generic_T_T_T___identity_ref_51_a41f5, __find_generic_288f_Lambda, __find_generic_715b_Lambda,
-    __find_generic_Lambda,
+    __find_generic_Lambda, __find_generic_string_ptr_acbf_Lambda,
 };
 use crate::lib::__algorithm::find_if::{
     __find_if_143c, __find_if_6063, __find_if_8eee, __find_if_927a, __find_if_String16_ptr_1340,
@@ -37,7 +37,7 @@ use crate::lib::__memory::shared_ptr::{op_eq, shared_ptr};
 use crate::lib::__memory::unique_ptr::unique_ptr_DictionaryValue;
 use crate::lib::__string::constexpr_c_functions::__constexpr_memchr_i8_ptr;
 use crate::lib::__utility::pair::pair;
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8_string_ref};
 use crate::src::common::globals::SpeculationMode;
 use crate::src::compiler::backend::instruction::InstructionOperand;
 use crate::src::compiler::heap_refs::MapRef;
@@ -173,25 +173,25 @@ pub unsafe fn __find_generic_288f(
 
 #[inline]
 pub unsafe fn __find_generic_715b(
-    __first: *mut shared_ptr<BackingStore, *mut BackingStore>,
-    __last: *mut shared_ptr<BackingStore, *mut BackingStore>,
-    __value: *const shared_ptr<BackingStore, *mut BackingStore>,
+    __first: *mut shared_ptr<BackingStore>,
+    __last: *mut shared_ptr<BackingStore>,
+    __value: *const shared_ptr<BackingStore>,
     __proj: __identity,
-) -> *mut shared_ptr<BackingStore, *mut BackingStore> {
+) -> *mut shared_ptr<BackingStore> {
     __find_if_143c(__first, __last, &mut __find_generic_715b_Lambda { __value, _of: std::marker::PhantomData }, __proj)
 }
 
 #[inline]
 pub unsafe fn __find_generic_string_ptr_acbf(
-    __first: *mut string,
-    __last: *mut string,
-    __value: *const string,
+    __first: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
+    __value: *const basic_string<i8>,
     __proj: __identity,
-) -> *mut string {
+) -> *mut basic_string<i8> {
     __find_if_string_ptr_6307(
         __first,
         __last,
-        &mut __find_generic_Lambda::<*mut string, string> { __value, _of: std::marker::PhantomData },
+        &mut __find_generic_string_ptr_acbf_Lambda { __value, _of: std::marker::PhantomData },
         __proj,
     )
 }
@@ -314,17 +314,17 @@ impl __find_generic_288f_Lambda {
 
 impl __find_generic_715b_Lambda {
     #[inline]
-    pub unsafe fn call_shared_ptr_BackingStore_ref(
-        this: *const Self,
-        __val: shared_ptr<BackingStore, *mut BackingStore>,
-    ) -> bool {
+    pub unsafe fn call_shared_ptr_BackingStore_ref(this: *const Self, __val: shared_ptr<BackingStore>) -> bool {
         op_eq::<BackingStore>(__val, *(*this).__value)
     }
 }
 
-impl __find_generic_Lambda<*mut string, string> {
+impl __find_generic_string_ptr_acbf_Lambda {
     #[inline]
-    pub unsafe fn __Cr_call_string_ref_string_ref_const_55_7feb4(this: *const Self, __val: *mut string) -> bool {
+    pub unsafe fn __Cr_call_string_ref_string_ref_const_55_7feb4(
+        this: *const Self,
+        __val: *mut basic_string<i8>,
+    ) -> bool {
         op_eq_i8_char_traits_i8_allocator_i8_string_ref(__val, (*this).__value)
     }
 }
@@ -412,21 +412,21 @@ pub unsafe fn __find_3b88(
 
 #[inline]
 pub unsafe fn __find_836d(
-    __first: *mut shared_ptr<BackingStore, *mut BackingStore>,
-    __last: *mut shared_ptr<BackingStore, *mut BackingStore>,
-    __value: *const shared_ptr<BackingStore, *mut BackingStore>,
+    __first: *mut shared_ptr<BackingStore>,
+    __last: *mut shared_ptr<BackingStore>,
+    __value: *const shared_ptr<BackingStore>,
     __proj: __identity,
-) -> *mut shared_ptr<BackingStore, *mut BackingStore> {
+) -> *mut shared_ptr<BackingStore> {
     __find_generic_715b(__first, __last, __value, __proj)
 }
 
 #[inline]
 pub unsafe fn __find_string_ptr_7fef(
-    __first: *mut string,
-    __last: *mut string,
-    __value: *const string,
+    __first: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
+    __value: *const basic_string<i8>,
     __proj: __identity,
-) -> *mut string {
+) -> *mut basic_string<i8> {
     __find_generic_string_ptr_acbf(__first, __last, __value, __proj)
 }
 
@@ -1001,16 +1001,16 @@ pub unsafe fn find_3642(
 
 #[inline]
 pub unsafe fn find_1b6b(
-    __first: __wrap_iter<*mut shared_ptr<BackingStore, *mut BackingStore>>,
-    __last: __wrap_iter<*mut shared_ptr<BackingStore, *mut BackingStore>>,
-    __value: *const shared_ptr<BackingStore, *mut BackingStore>,
-) -> __wrap_iter<*mut shared_ptr<BackingStore, *mut BackingStore>> {
+    __first: __wrap_iter<*mut shared_ptr<BackingStore>>,
+    __last: __wrap_iter<*mut shared_ptr<BackingStore>>,
+    __value: *const shared_ptr<BackingStore>,
+) -> __wrap_iter<*mut shared_ptr<BackingStore>> {
     let proj = rt::room!(__identity);
-    __Cr___rewrap_iter_T_T_75_b84a3::<shared_ptr<BackingStore, *mut BackingStore>>(
+    __Cr___rewrap_iter_T_T_75_b84a3::<shared_ptr<BackingStore>>(
         __first,
         __find_836d(
-            __Cr___unwrap_iter_T_62_94129::<*mut shared_ptr<BackingStore, *mut BackingStore>>(__first),
-            __Cr___unwrap_iter_T_62_94129::<*mut shared_ptr<BackingStore, *mut BackingStore>>(__last),
+            __Cr___unwrap_iter_T_62_94129::<*mut shared_ptr<BackingStore>>(__first),
+            __Cr___unwrap_iter_T_62_94129::<*mut shared_ptr<BackingStore>>(__last),
             __value,
             proj,
         ),
@@ -1019,16 +1019,16 @@ pub unsafe fn find_1b6b(
 
 #[inline]
 pub unsafe fn find___wrap_iter_string_ptr_string(
-    __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
-    __value: *const string,
-) -> __wrap_iter<*mut string> {
+    __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
+    __value: *const basic_string<i8>,
+) -> __wrap_iter<*mut basic_string<i8>> {
     let proj = rt::room!(__identity);
-    __Cr___rewrap_iter_T_T_75_b84a3::<string>(
+    __Cr___rewrap_iter_T_T_75_b84a3::<basic_string<i8>>(
         __first,
         __find_string_ptr_7fef(
-            __Cr___unwrap_iter_T_62_94129::<*mut string>(__first),
-            __Cr___unwrap_iter_T_62_94129::<*mut string>(__last),
+            __Cr___unwrap_iter_T_62_94129::<*mut basic_string<i8>>(__first),
+            __Cr___unwrap_iter_T_62_94129::<*mut basic_string<i8>>(__last),
             __value,
             proj,
         ),

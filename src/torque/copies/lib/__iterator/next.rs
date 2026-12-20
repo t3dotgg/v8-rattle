@@ -9,16 +9,14 @@
 //
 // From third_party/libc++/src/include/__iterator/next.h
 
-use crate::lib::__iterator::reverse_iterator::reverse_iterator;
-use crate::lib::__iterator::wrap_iter::__wrap_iter;
-use crate::lib::string::string;
+use crate::lib::__iterator::reverse_iterator::reverse_iterator___wrap_iter_string_ptr;
 use crate::src::torque::copies::lib::__iterator::advance::advance_6426;
 
 #[inline]
 pub unsafe fn next_0099(
-    mut __x: reverse_iterator<__wrap_iter<*mut string>>,
+    mut __x: reverse_iterator___wrap_iter_string_ptr,
     __n: isize,
-) -> reverse_iterator<__wrap_iter<*mut string>> {
+) -> reverse_iterator___wrap_iter_string_ptr {
     advance_6426(&raw mut __x, __n);
     __x
 }

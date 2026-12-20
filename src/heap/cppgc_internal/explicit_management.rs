@@ -8,7 +8,7 @@ use crate::include::cppgc::explicit_management::ExplicitManagementImpl;
 use crate::include::cppgc::heap_handle::HeapHandle;
 use crate::src::copies::base::macros::RoundUp_8_usize;
 use crate::src::heap::cppgc_internal::free_list::{FreeList, FreeList_Block};
-use crate::src::heap::cppgc_internal::globals::kLargeObjectSizeThreshold;
+use crate::src::heap::cppgc_internal::globals::{kAllocationGranularity, kLargeObjectSizeThreshold};
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::{BasePage, LargePage, NormalPage};
@@ -192,6 +192,7 @@ impl ExplicitManagementImpl {
         }
         let new_size = RoundUp_8_usize(size_of::<HeapObjectHeader>().wrapping_add(new_object_size));
         // Size should not overflow.
+        const { assert!(size_of::<HeapObjectHeader>() >= kAllocationGranularity) };
         if new_size >= kLargeObjectSizeThreshold {
             return false;
         }

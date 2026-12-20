@@ -327,7 +327,7 @@ pub struct Node {
     pub vptr: *const rt::Table,
     pub replacement_: *mut Node,
     pub label_: Label,
-    pub flags_: Flags<i32, i32>,
+    pub flags_: Flags<i32>,
     pub on_work_list_: bool,
     pub info_: NodeInfo,
     /// Saved values for EatsAtLeast results, to avoid recomputation. Filled in
@@ -375,7 +375,7 @@ pub static Node_VTABLE: rt::Const<(rt::VTable<Node_vtable>,)> = rt::Const::new((
 
 impl Node {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, flags: Flags<i32, i32>, zone: *mut Zone) {
+    pub unsafe fn ctor(this: *mut Self, flags: Flags<i32>, zone: *mut Zone) {
         (*this).vptr = &raw const Node_VTABLE.0.0.slots as *const rt::Table;
         (*this).replacement_ = std::ptr::null_mut::<Self>();
         (*this).label_ = Label::new();
@@ -520,7 +520,7 @@ impl Node {
     pub unsafe fn zone(this: *const Self) -> *mut Zone { (*this).zone_ }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> Flags<i32, i32> { (*this).flags_ }
+    pub unsafe fn flags(this: *const Self) -> Flags<i32> { (*this).flags_ }
 
     #[inline]
     pub unsafe fn IsBacktrack(this: *const Self) -> bool { false }
@@ -602,7 +602,7 @@ impl SeqNode {
     pub unsafe fn dtor(this: *mut Self) { Node::dtor(this as *mut Node); }
 
     #[inline]
-    pub unsafe fn new(on_success: *mut Node, flags: Flags<i32, i32>) -> Self {
+    pub unsafe fn new(on_success: *mut Node, flags: Flags<i32>) -> Self {
         let mut this = Self { base: rt::room!(Node), on_success_: std::ptr::null_mut::<Node>() };
         Node::ctor(&raw mut this as *mut Node, flags, Node::zone(on_success));
         this.base.vptr = &raw const SeqNode_VTABLE.0.0.slots as *const rt::Table;
@@ -773,7 +773,7 @@ impl ActionNode {
     pub unsafe fn register_to(this: *const Self) -> i32 { (*(*this).data_.u_simple()).register_to }
 
     #[inline]
-    pub unsafe fn new(action_type: ActionNode_ActionType, on_success: *mut Node, flags: Flags<i32, i32>) -> Self {
+    pub unsafe fn new(action_type: ActionNode_ActionType, on_success: *mut Node, flags: Flags<i32>) -> Self {
         let mut this = Self {
             base: SeqNode::new(on_success, flags),
             data_: rt::room!(ActionNode_Union),
@@ -788,7 +788,7 @@ impl ActionNode {
         this: *mut Self,
         action_type: ActionNode_ActionType,
         on_success: *mut Node,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         from: i32,
         to: i32,
         value: i32,
@@ -932,7 +932,7 @@ impl TextNode {
         elms: *mut ZoneList<TextElement>,
         read_backward: bool,
         on_success: *mut Node,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
     ) -> Self {
         let mut this = Self { base: SeqNode::new(on_success, flags), elms_: elms, read_backward_: read_backward };
         this.base.base.vptr = &raw const TextNode_VTABLE.0.0.slots as *const rt::Table;
@@ -945,7 +945,7 @@ impl TextNode {
         that: *mut ClassRanges,
         read_backward: bool,
         on_success: *mut Node,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
     ) {
         *(this as *mut SeqNode) = SeqNode::new(on_success, flags);
         (*this).base.base.vptr = &raw const TextNode_VTABLE.0.0.slots as *const rt::Table;
@@ -1063,22 +1063,22 @@ impl AssertionNode {
     pub const AFTER_NEWLINE: AssertionNode_AssertionType = 4;
 
     #[inline]
-    pub unsafe fn AtEnd(on_success: *mut Node, flags: Flags<i32, i32>) -> *mut Self {
+    pub unsafe fn AtEnd(on_success: *mut Node, flags: Flags<i32>) -> *mut Self {
         Zone::internal_New_T_102_41a51::<Self>(Node::zone(on_success), Self::new(Self::AT_END, on_success, flags))
     }
 
     #[inline]
-    pub unsafe fn AtStart(on_success: *mut Node, flags: Flags<i32, i32>) -> *mut Self {
+    pub unsafe fn AtStart(on_success: *mut Node, flags: Flags<i32>) -> *mut Self {
         Zone::internal_New_T_102_41a51::<Self>(Node::zone(on_success), Self::new(Self::AT_START, on_success, flags))
     }
 
     #[inline]
-    pub unsafe fn AtBoundary(on_success: *mut Node, flags: Flags<i32, i32>) -> *mut Self {
+    pub unsafe fn AtBoundary(on_success: *mut Node, flags: Flags<i32>) -> *mut Self {
         Zone::internal_New_T_102_41a51::<Self>(Node::zone(on_success), Self::new(Self::AT_BOUNDARY, on_success, flags))
     }
 
     #[inline]
-    pub unsafe fn AtNonBoundary(on_success: *mut Node, flags: Flags<i32, i32>) -> *mut Self {
+    pub unsafe fn AtNonBoundary(on_success: *mut Node, flags: Flags<i32>) -> *mut Self {
         Zone::internal_New_T_102_41a51::<Self>(
             Node::zone(on_success),
             Self::new(Self::AT_NON_BOUNDARY, on_success, flags),
@@ -1086,7 +1086,7 @@ impl AssertionNode {
     }
 
     #[inline]
-    pub unsafe fn AfterNewline(on_success: *mut Node, flags: Flags<i32, i32>) -> *mut Self {
+    pub unsafe fn AfterNewline(on_success: *mut Node, flags: Flags<i32>) -> *mut Self {
         Zone::internal_New_T_102_41a51::<Self>(
             Node::zone(on_success),
             Self::new(Self::AFTER_NEWLINE, on_success, flags),
@@ -1106,7 +1106,7 @@ impl AssertionNode {
     pub const kIsWord: AssertionNode_IfPrevious = 1;
 
     #[inline]
-    pub unsafe fn new(t: AssertionNode_AssertionType, on_success: *mut Node, flags: Flags<i32, i32>) -> Self {
+    pub unsafe fn new(t: AssertionNode_AssertionType, on_success: *mut Node, flags: Flags<i32>) -> Self {
         let mut this = Self { base: SeqNode::new(on_success, flags), assertion_type_: t };
         this.base.base.vptr = &raw const AssertionNode_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -1190,7 +1190,7 @@ impl BackReferenceNode {
         end_reg: i32,
         read_backward: bool,
         on_success: *mut Node,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
     ) -> Self {
         let mut this = Self {
             base: SeqNode::new(on_success, flags),
@@ -1290,7 +1290,7 @@ impl UnanchoredAdvanceNode {
     pub unsafe fn dtor(this: *mut Self) { SeqNode::dtor(this as *mut SeqNode); }
 
     #[inline]
-    pub unsafe fn new(on_success: *mut Node, flags: Flags<i32, i32>) -> Self {
+    pub unsafe fn new(on_success: *mut Node, flags: Flags<i32>) -> Self {
         let mut this = Self { base: SeqNode::new(on_success, flags) };
         this.base.base.vptr = &raw const UnanchoredAdvanceNode_VTABLE.0.0.slots as *const rt::Table;
         this
@@ -1376,7 +1376,7 @@ impl EndNode {
     pub const NEGATIVE_SUBMATCH_SUCCESS: EndNode_Action = 2;
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, action: EndNode_Action, flags: Flags<i32, i32>, zone: *mut Zone) {
+    pub unsafe fn ctor(this: *mut Self, action: EndNode_Action, flags: Flags<i32>, zone: *mut Zone) {
         Node::ctor(this as *mut Node, flags, zone);
         (*this).base.vptr = &raw const EndNode_VTABLE.0.0.slots as *const rt::Table;
         (*this).action_ = action;
@@ -1491,7 +1491,7 @@ impl NegativeSubmatchSuccess {
         position_reg: i32,
         clear_capture_count: i32,
         clear_capture_start: i32,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         zone: *mut Zone,
     ) -> Self {
         let mut this = Self {
@@ -1640,7 +1640,7 @@ impl ChoiceNode {
     pub unsafe fn dtor(this: *mut Self) { Node::dtor(this as *mut Node); }
 
     #[inline]
-    pub unsafe fn new(expected_size: i32, flags: Flags<i32, i32>, zone: *mut Zone) -> Self {
+    pub unsafe fn new(expected_size: i32, flags: Flags<i32>, zone: *mut Zone) -> Self {
         let mut this = Self {
             base: rt::room!(Node),
             alternatives_: std::ptr::null_mut::<ZoneList<GuardedAlternative>>(),
@@ -1767,7 +1767,7 @@ impl NegativeLookaroundChoiceNode {
         this: *mut Self,
         this_must_fail: GuardedAlternative,
         then_do_this: GuardedAlternative,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         zone: *mut Zone,
     ) {
         let made_1 = ChoiceNode::new(2, flags, zone);
@@ -1909,12 +1909,7 @@ impl LoopChoiceNode {
     pub unsafe fn dtor(this: *mut Self) { ChoiceNode::dtor(this as *mut ChoiceNode); }
 
     #[inline]
-    pub unsafe fn new(
-        body_can_be_zero_length: bool,
-        read_backward: bool,
-        flags: Flags<i32, i32>,
-        zone: *mut Zone,
-    ) -> Self {
+    pub unsafe fn new(body_can_be_zero_length: bool, read_backward: bool, flags: Flags<i32>, zone: *mut Zone) -> Self {
         let mut this = Self {
             base: ChoiceNode::new(2, flags, zone),
             loop_node_: std::ptr::null_mut::<Node>(),

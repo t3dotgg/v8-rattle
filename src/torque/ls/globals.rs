@@ -9,7 +9,7 @@ use crate::copies::lib::__ostream::basic_ostream::{
 };
 use crate::lib::fstream::ofstream;
 use crate::lib::ios::ios_base;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::contextual::ContextualVariable;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::Use;
@@ -46,7 +46,7 @@ impl Logger {
     }
 
     #[inline]
-    pub unsafe fn Enable(path: *mut string) {
+    pub unsafe fn Enable(path: *mut basic_string<i8>) {
         (*ContextualVariable::<Self, Self>::base_Get_cd030()).enabled_ = true;
         ofstream::open_string_ref(
             &raw mut (*ContextualVariable::<Self, Self>::base_Get_cd030()).logfile_,
@@ -56,7 +56,7 @@ impl Logger {
     }
 
     #[inline]
-    pub unsafe fn Log_i8_array_ref_938c(args: *const [i8; 12], args_2: *mut string, args_3: *const [i8; 3]) {
+    pub unsafe fn Log_i8_array_ref_938c(args: *const [i8; 12], args_2: *mut basic_string<i8>, args_3: *const [i8; 3]) {
         if Self::Enabled() {
             {
                 let unused_tmp_array_for_use_macro: [Use; 3] = [
@@ -78,7 +78,7 @@ impl Logger {
     #[inline]
     pub unsafe fn Log_string_ref<const N: usize, const M: usize>(
         args: *const [i8; N],
-        args_2: *const string,
+        args_2: *const basic_string<i8>,
         args_3: *const [i8; M],
     ) {
         if Self::Enabled() {

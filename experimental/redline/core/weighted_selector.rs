@@ -11,20 +11,18 @@ use crate::experimental::redline::core_::selection::{ParamSpec, SelectionOutcome
 use crate::experimental::redline::generators::generator::Generator;
 use crate::experimental::redline::mutators::mutator::Mutator;
 use crate::lib::__functional::function::__Cr_function_8eaa9;
-use crate::lib::__iterator::wrap_iter::{
-    __Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __wrap_iter, __wrap_iter_pair_string_f64_ptr,
-};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __wrap_iter};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair};
+use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_const_string_f64};
 use crate::lib::__vector::vector::{
     __Cr_vector_a38e9, vector_BigO, vector_Generator_ptr, vector_Mutator_ptr, vector_ParamSpec, vector_f64,
     vector_pair_string_f64,
 };
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
 };
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
@@ -42,7 +40,7 @@ use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 #[derive(Clone, Copy)]
 pub struct WeightedSelector<T> {
     pub base: Selector<T>,
-    pub kind_: string,
+    pub kind_: basic_string<i8>,
     pub overrides_: vector_pair_string_f64,
     pub candidates_: __Cr_vector_a38e9<*mut T, allocator<*mut T>>,
     /// effective, by candidate index
@@ -55,21 +53,24 @@ pub struct WeightedSelector_vtable<T> {
     pub destroy: unsafe fn(*mut WeightedSelector<T>),
     pub delete: unsafe fn(*mut WeightedSelector<T>),
     pub name: unsafe fn(*const WeightedSelector<T>) -> basic_string_view<i8, char_traits_i8>,
-    pub Initialize:
-        unsafe fn(*mut WeightedSelector<T>, *const __Cr_vector_a38e9<*mut T, allocator<*mut T>>, *mut string) -> bool,
+    pub Initialize: unsafe fn(
+        *mut WeightedSelector<T>,
+        *const __Cr_vector_a38e9<*mut T, allocator<*mut T>>,
+        *mut basic_string<i8>,
+    ) -> bool,
     pub OnAdded: unsafe fn(*mut WeightedSelector<T>, *const __Cr_vector_a38e9<*mut T, allocator<*mut T>>, usize),
     pub Pick: unsafe fn(
         *mut WeightedSelector<T>,
         *const __Cr_vector_a38e9<*mut T, allocator<*mut T>>,
         *mut Random,
-        *const __Cr_function_8eaa9<*const T, bool>,
+        *const __Cr_function_8eaa9<*const T>,
     ) -> usize,
     pub PickRelated: unsafe fn(
         *mut WeightedSelector<T>,
         *const __Cr_vector_a38e9<*mut T, allocator<*mut T>>,
         usize,
         *mut Random,
-        *const __Cr_function_8eaa9<*const T, bool>,
+        *const __Cr_function_8eaa9<*const T>,
     ) -> usize,
     pub OnOutcome: unsafe fn(*mut WeightedSelector<T>, *mut T, *const SelectionOutcome),
     pub WantsHitEdges: unsafe fn(*const WeightedSelector<T>) -> bool,
@@ -129,7 +130,7 @@ impl WeightedSelector<Generator> {
         vector_f64::__Cr_dtor_6810b(&raw mut (*this).weights_);
         vector_Generator_ptr::__Cr_dtor_6810b(&raw mut (*this).candidates_);
         vector_pair_string_f64::__Cr_dtor_b8547(&raw mut (*this).overrides_);
-        string::__Cr_dtor_8796b(&raw mut (*this).kind_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).kind_);
         Selector::<Generator>::redline_dtor_c5176(this as *mut Selector<Generator>);
     }
 
@@ -137,12 +138,12 @@ impl WeightedSelector<Generator> {
     #[inline]
     pub unsafe fn redline_ctor_string_vector_pair_string_f64_c6741(
         this: *mut Self,
-        kind: *mut string,
+        kind: *mut basic_string<i8>,
         overrides: *mut vector_pair_string_f64,
     ) {
         *(this as *mut Selector<Generator>) = Selector::<Generator>::redline_new_facb4();
         (*this).base.vptr = &raw const WeightedSelector_Generator_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).kind_, kind);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).kind_, kind);
         (*this).overrides_ = vector_pair_string_f64::__Cr_new_T_8c437(overrides);
         (*this).candidates_ = vector_Generator_ptr::new();
         (*this).weights_ = vector_f64::new();
@@ -157,7 +158,7 @@ impl WeightedSelector<Generator> {
     pub unsafe fn Initialize_vector_Generator_ptr_ref(
         this: *mut Self,
         candidates: *const vector_Generator_ptr,
-        error: *mut string,
+        error: *mut basic_string<i8>,
     ) -> bool {
         vector_Generator_ptr::__Cr_op_assign_T_d372b(&raw mut (*this).candidates_, candidates);
         vector_f64::__Cr_clear_b473f(&raw mut (*this).weights_);
@@ -171,15 +172,15 @@ impl WeightedSelector<Generator> {
         }
         let mut begin_2 = vector_pair_string_f64::begin(&raw mut (*this).overrides_);
         let end_2 = vector_pair_string_f64::end(&raw mut (*this).overrides_);
-        while !__Cr_op_eq_T_T_bc68b::<pair<string, f64>>(begin_2, end_2) {
-            let parts = begin_2.op_deref() as *const pair<string, f64>;
-            let name = __Cr_get_T_604_b0417::<string, f64>(parts);
-            let weight = __Cr_get_T_604_94f2d::<string, f64>(parts);
-            if !Self::redline_SetWeight_string_view_f64_a7b1a(this, string::to_string_view(name), *weight) {
+        while !__Cr_op_eq_T_T_bc68b::<pair_const_string_f64>(begin_2, end_2) {
+            let parts = begin_2.op_deref() as *const pair_const_string_f64;
+            let name = __Cr_get_T_604_b0417::<basic_string<i8>, f64>(parts);
+            let weight = __Cr_get_T_604_94f2d::<basic_string<i8>, f64>(parts);
+            if !Self::redline_SetWeight_string_view_f64_a7b1a(this, <basic_string<i8>>::to_string_view(name), *weight) {
                 {
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                         t_1.p(),
                         {
@@ -199,11 +200,11 @@ impl WeightedSelector<Generator> {
                         },
                         name,
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_1.live());
                 }
                 return false;
             }
-            __wrap_iter_pair_string_f64_ptr::__Cr_op_inc_0be8d(&raw mut begin_2);
+            __wrap_iter::<*mut pair_const_string_f64>::__Cr_op_inc_0be8d(&raw mut begin_2);
         }
         true
     }
@@ -213,7 +214,7 @@ impl WeightedSelector<Generator> {
         this: *mut Self,
         candidates: *const vector_Generator_ptr,
         rng: *mut Random,
-        eligible: *const __Cr_function_8eaa9<*const Generator, bool>,
+        eligible: *const __Cr_function_8eaa9<*const Generator>,
     ) -> usize {
         rt::local!(weights, vector_f64);
         vector_f64::__Cr_ctor_usize_T_653eb(weights, vector_Generator_ptr::size(candidates), &0.0);
@@ -225,7 +226,7 @@ impl WeightedSelector<Generator> {
                 if *vector_f64::op_index(&raw mut (*this).weights_, i) <= 0.0 {
                     break 'next;
                 }
-                if !__Cr_function_8eaa9::<*const Generator, bool>::__Cr_call_T_const_a7ced(
+                if !<__Cr_function_8eaa9<*const Generator>>::__Cr_call_T_const_a7ced(
                     eligible,
                     *vector_Generator_ptr::op_index_const(candidates, i),
                 ) {
@@ -263,9 +264,10 @@ impl WeightedSelector<Generator> {
         while i < vector_Generator_ptr::size(&raw const (*this).candidates_) {
             if op_eq_i8_char_traits_i8_1(
                 candidate_name,
-                string::to_string_view(Component::name(
-                    *vector_Generator_ptr::op_index(&raw mut (*this).candidates_, i) as *const Component,
-                )),
+                <basic_string<i8>>::to_string_view(Component::name(*vector_Generator_ptr::op_index(
+                    &raw mut (*this).candidates_,
+                    i,
+                ) as *const Component)),
             ) {
                 *vector_f64::op_index(&raw mut (*this).weights_, i) = weight;
                 return true;
@@ -284,7 +286,7 @@ impl WeightedSelector<Generator> {
         while i < vector_Generator_ptr::size(&raw const (*this).candidates_) {
             JsonObject::Add(
                 weights,
-                string::to_string_view(Component::name(*vector_Generator_ptr::op_index_const(
+                <basic_string<i8>>::to_string_view(Component::name(*vector_Generator_ptr::op_index_const(
                     &raw const (*this).candidates_,
                     i,
                 ) as *const Component)),
@@ -295,7 +297,7 @@ impl WeightedSelector<Generator> {
         JsonObject::ctor(ret);
         let _params = rt::guard(ret);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             JsonObject::AddRaw(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -303,7 +305,7 @@ impl WeightedSelector<Generator> {
                     __size_: 7,
                     _of: std::marker::PhantomData,
                 },
-                string::to_string_view({
+                <basic_string<i8>>::to_string_view({
                     JsonObject::ToString(t_1.p(), weights);
                     t_1.live()
                 }),
@@ -352,19 +354,19 @@ impl WeightedSelector<Mutator> {
         vector_f64::__Cr_dtor_6810b(&raw mut (*this).weights_);
         vector_Mutator_ptr::__Cr_dtor_6810b(&raw mut (*this).candidates_);
         vector_pair_string_f64::__Cr_dtor_b8547(&raw mut (*this).overrides_);
-        string::__Cr_dtor_8796b(&raw mut (*this).kind_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).kind_);
         Selector::<Mutator>::redline_dtor_f0fc3(this as *mut Selector<Mutator>);
     }
 
     #[inline]
     pub unsafe fn redline_ctor_string_vector_pair_string_f64_dd828(
         this: *mut Self,
-        kind: *mut string,
+        kind: *mut basic_string<i8>,
         overrides: *mut vector_pair_string_f64,
     ) {
         *(this as *mut Selector<Mutator>) = Selector::<Mutator>::redline_new_b504b();
         (*this).base.vptr = &raw const WeightedSelector_Mutator_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).kind_, kind);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).kind_, kind);
         (*this).overrides_ = vector_pair_string_f64::__Cr_new_T_8c437(overrides);
         (*this).candidates_ = vector_Mutator_ptr::new();
         (*this).weights_ = vector_f64::new();
@@ -376,7 +378,11 @@ impl WeightedSelector<Mutator> {
     }
 
     #[inline]
-    pub unsafe fn Initialize(this: *mut Self, candidates: *const vector_Mutator_ptr, error: *mut string) -> bool {
+    pub unsafe fn Initialize(
+        this: *mut Self,
+        candidates: *const vector_Mutator_ptr,
+        error: *mut basic_string<i8>,
+    ) -> bool {
         vector_Mutator_ptr::__Cr_op_assign_T_d372b(&raw mut (*this).candidates_, candidates);
         vector_f64::__Cr_clear_b473f(&raw mut (*this).weights_);
         vector_f64::__Cr_reserve_usize_4df19(&raw mut (*this).weights_, vector_Mutator_ptr::size(candidates));
@@ -389,15 +395,15 @@ impl WeightedSelector<Mutator> {
         }
         let mut begin_2 = vector_pair_string_f64::begin(&raw mut (*this).overrides_);
         let end_2 = vector_pair_string_f64::end(&raw mut (*this).overrides_);
-        while !__Cr_op_eq_T_T_bc68b::<pair<string, f64>>(begin_2, end_2) {
-            let parts = begin_2.op_deref() as *const pair<string, f64>;
-            let name = __Cr_get_T_604_b0417::<string, f64>(parts);
-            let weight = __Cr_get_T_604_94f2d::<string, f64>(parts);
-            if !Self::redline_SetWeight_string_view_f64_96756(this, string::to_string_view(name), *weight) {
+        while !__Cr_op_eq_T_T_bc68b::<pair_const_string_f64>(begin_2, end_2) {
+            let parts = begin_2.op_deref() as *const pair_const_string_f64;
+            let name = __Cr_get_T_604_b0417::<basic_string<i8>, f64>(parts);
+            let weight = __Cr_get_T_604_94f2d::<basic_string<i8>, f64>(parts);
+            if !Self::redline_SetWeight_string_view_f64_96756(this, <basic_string<i8>>::to_string_view(name), *weight) {
                 {
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                         t_1.p(),
                         {
@@ -417,11 +423,11 @@ impl WeightedSelector<Mutator> {
                         },
                         name,
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_1.live());
                 }
                 return false;
             }
-            __wrap_iter_pair_string_f64_ptr::__Cr_op_inc_0be8d(&raw mut begin_2);
+            __wrap_iter::<*mut pair_const_string_f64>::__Cr_op_inc_0be8d(&raw mut begin_2);
         }
         true
     }
@@ -431,7 +437,7 @@ impl WeightedSelector<Mutator> {
         this: *mut Self,
         candidates: *const vector_Mutator_ptr,
         rng: *mut Random,
-        eligible: *const __Cr_function_8eaa9<*const Mutator, bool>,
+        eligible: *const __Cr_function_8eaa9<*const Mutator>,
     ) -> usize {
         rt::local!(weights, vector_f64);
         vector_f64::__Cr_ctor_usize_T_653eb(weights, vector_Mutator_ptr::size(candidates), &0.0);
@@ -443,7 +449,7 @@ impl WeightedSelector<Mutator> {
                 if *vector_f64::op_index(&raw mut (*this).weights_, i) <= 0.0 {
                     break 'next;
                 }
-                if !__Cr_function_8eaa9::<*const Mutator, bool>::__Cr_call_T_const_a7ced(
+                if !<__Cr_function_8eaa9<*const Mutator>>::__Cr_call_T_const_a7ced(
                     eligible,
                     *vector_Mutator_ptr::op_index_const(candidates, i),
                 ) {
@@ -480,9 +486,10 @@ impl WeightedSelector<Mutator> {
         while i < vector_Mutator_ptr::size(&raw const (*this).candidates_) {
             if op_eq_i8_char_traits_i8_1(
                 candidate_name,
-                string::to_string_view(Component::name(
-                    *vector_Mutator_ptr::op_index(&raw mut (*this).candidates_, i) as *const Component
-                )),
+                <basic_string<i8>>::to_string_view(Component::name(*vector_Mutator_ptr::op_index(
+                    &raw mut (*this).candidates_,
+                    i,
+                ) as *const Component)),
             ) {
                 *vector_f64::op_index(&raw mut (*this).weights_, i) = weight;
                 return true;
@@ -501,7 +508,7 @@ impl WeightedSelector<Mutator> {
         while i < vector_Mutator_ptr::size(&raw const (*this).candidates_) {
             JsonObject::Add(
                 weights,
-                string::to_string_view(Component::name(*vector_Mutator_ptr::op_index_const(
+                <basic_string<i8>>::to_string_view(Component::name(*vector_Mutator_ptr::op_index_const(
                     &raw const (*this).candidates_,
                     i,
                 ) as *const Component)),
@@ -512,7 +519,7 @@ impl WeightedSelector<Mutator> {
         JsonObject::ctor(ret);
         let _params = rt::guard(ret);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             JsonObject::AddRaw(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -520,7 +527,7 @@ impl WeightedSelector<Mutator> {
                     __size_: 7,
                     _of: std::marker::PhantomData,
                 },
-                string::to_string_view({
+                <basic_string<i8>>::to_string_view({
                     JsonObject::ToString(t_1.p(), weights);
                     t_1.live()
                 }),

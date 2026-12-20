@@ -197,7 +197,7 @@ pub const P_ERR: f64 = 1.7763568394002505e-15;
 ///     return "0x" + "'".join(x) + "_u128"
 /// (s, m, e) = RealField(128)(2).log().sign_mantissa_exponent();
 /// print(format_hex(m));
-pub static LOG_2: rt::Const<DyadicFloat<128, 2>> = rt::Const::new(DyadicFloat::<128, 2> {
+pub static LOG_2: rt::Const<DyadicFloat<128>> = rt::Const::new(DyadicFloat::<128, 2> {
     sign: Sign { is_negative: false },
     exponent: -128,
     mantissa: BigInt::<128, 2> { val: array::<2> { Data: [14547668686819489455, 12786308645202655659] } },
@@ -209,7 +209,7 @@ pub static LOG_2: rt::Const<DyadicFloat<128, 2>> = rt::Const::new(DyadicFloat::<
 ///   r = 2^-8 * round( 2^8 / (1 + i*2^(-7)) );
 ///   s, m, e = RealField(128)(r).log().sign_mantissa_exponent();
 ///   print("{Sign::POS,", e, ", format_hex(m), "},");
-pub static LOG_R1: rt::Const<[DyadicFloat<128, 2>; 129]> = rt::Const::new([
+pub static LOG_R1: rt::Const<[DyadicFloat<128>; 129]> = rt::Const::new([
     DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: 0,
@@ -1062,7 +1062,7 @@ pub static S2: rt::Const<[f64; 198]> = rt::Const::new(rt::filled(
 ///   s, m, e = RealField(128)(r).log().sign_mantissa_exponent();
 ///   print("{Sign::POS," if (s == -1) else "{Sign::NEG,", e, ",
 ///         format_hex(m), "},");
-pub static LOG_R2: rt::Const<[DyadicFloat<128, 2>; 198]> = rt::Const::new([
+pub static LOG_R2: rt::Const<[DyadicFloat<128>; 198]> = rt::Const::new([
     DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -135,
@@ -2208,7 +2208,7 @@ pub static S3: rt::Const<[f64; 139]> = rt::Const::new([
 ///   s, m, e = RealField(128)(r).log().sign_mantissa_exponent();
 ///   print("{Sign::POS," if (s == -1) else "{Sign::NEG,", e, ",
 ///         format_hex(m), "},");
-pub static LOG_R3: rt::Const<[DyadicFloat<128, 2>; 139]> = rt::Const::new([
+pub static LOG_R3: rt::Const<[DyadicFloat<128>; 139]> = rt::Const::new([
     DyadicFloat::<128, 2> {
         sign: Sign { is_negative: true },
         exponent: -142,
@@ -2912,7 +2912,7 @@ pub static LOG_R3: rt::Const<[DyadicFloat<128, 2>; 139]> = rt::Const::new([
 /// > P;
 /// > dirtyinfnorm(log(1 + x)/x - 1 - x*P, [-0x1.01928p-22 , 0x1p-22]);
 /// 0x1.ce1e...p-116
-pub static BIG_COEFFS: rt::Const<[DyadicFloat<128, 2>; 4]> = rt::Const::new([
+pub static BIG_COEFFS: rt::Const<[DyadicFloat<128>; 4]> = rt::Const::new([
     DyadicFloat::<128, 2> {
         sign: Sign { is_negative: false },
         exponent: -130,
@@ -2937,20 +2937,20 @@ pub static BIG_COEFFS: rt::Const<[DyadicFloat<128, 2>; 4]> = rt::Const::new([
 
 #[inline]
 pub unsafe fn log1p_accurate(e_x: i32, index: i32, m_x: NumberPair_f64) -> f64 {
-    rt::local!(e_x_f128, DyadicFloat<128, 2>);
-    DyadicFloat::<128, 2>::ctor_f32_0(e_x_f128, e_x as f32);
+    rt::local!(e_x_f128, DyadicFloat<128>);
+    <DyadicFloat<128>>::ctor_f32_0(e_x_f128, e_x as f32);
     let mut sum = quick_mul_128(LOG_2.p(), e_x_f128);
-    sum = quick_add_128(sum, *(LOG_R1.p() as *const DyadicFloat<128, 2>).offset(index as isize));
+    sum = quick_add_128(sum, *(LOG_R1.p() as *const DyadicFloat<128>).offset(index as isize));
     // fputil::DoubleDouble v4;
     let mut v = quick_add_128(
         {
-            rt::local!(v_1, DyadicFloat<128, 2>);
-            DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(v_1, m_x.hi);
+            rt::local!(v_1, DyadicFloat<128>);
+            <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(v_1, m_x.hi);
             *v_1
         },
         {
-            rt::local!(v_2, DyadicFloat<128, 2>);
-            DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(v_2, m_x.lo);
+            rt::local!(v_2, DyadicFloat<128>);
+            <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(v_2, m_x.lo);
             *v_2
         },
     );
@@ -2965,12 +2965,9 @@ pub unsafe fn log1p_accurate(e_x: i32, index: i32, m_x: NumberPair_f64) -> f64 {
         // Output range:
         //   -0x1.1037c00000040271p-15 <= v2.hi + v2.lo <= 0x1.108480000008096cp-15
         let idx2: i32 = rt::f64_to_i32(16384.0 * (m_x.hi + (91.0 * 6.103515625e-05 + 3.0517578125e-05)));
-        sum = quick_add_128(sum, *(LOG_R2.p() as *const DyadicFloat<128, 2>).offset(idx2 as isize));
-        let mut s2 = rt::room!(DyadicFloat<128, 2>);
-        DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(
-            &raw mut s2,
-            *(S2.p() as *const f64).offset(idx2 as isize),
-        );
+        sum = quick_add_128(sum, *(LOG_R2.p() as *const DyadicFloat<128>).offset(idx2 as isize));
+        let mut s2 = rt::room!(DyadicFloat<128>);
+        <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(&raw mut s2, *(S2.p() as *const f64).offset(idx2 as isize));
         v = quick_add_128(quick_add_128(v, s2), quick_mul_128(&raw const v, &raw const s2));
     }
     // Skip 3rd range reduction step if |v| <= 2^-22.
@@ -2984,15 +2981,12 @@ pub unsafe fn log1p_accurate(e_x: i32, index: i32, m_x: NumberPair_f64) -> f64 {
         //   -0x1.012bb800000800114p-22 <= v3.hi + v3.lo <= 0x1p-22
         let idx3: i32 = rt::f64_to_i32(
             2097152.0
-                * (DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const v)
+                * (<DyadicFloat<128>>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const v)
                     + (69.0 * 4.76837158203125e-07 + 2.384185791015625e-07)),
         );
-        sum = quick_add_128(sum, *(LOG_R3.p() as *const DyadicFloat<128, 2>).offset(idx3 as isize));
-        let mut s3 = rt::room!(DyadicFloat<128, 2>);
-        DyadicFloat::<128, 2>::fputil_ctor_f64_0_f64_115_6b3a0(
-            &raw mut s3,
-            *(S3.p() as *const f64).offset(idx3 as isize),
-        );
+        sum = quick_add_128(sum, *(LOG_R3.p() as *const DyadicFloat<128>).offset(idx3 as isize));
+        let mut s3 = rt::room!(DyadicFloat<128>);
+        <DyadicFloat<128>>::fputil_ctor_f64_0_f64_115_6b3a0(&raw mut s3, *(S3.p() as *const f64).offset(idx3 as isize));
         v = quick_add_128(quick_add_128(v, s3), quick_mul_128(&raw const v, &raw const s3));
     }
     // Polynomial approximation
@@ -3002,7 +2996,7 @@ pub unsafe fn log1p_accurate(e_x: i32, index: i32, m_x: NumberPair_f64) -> f64 {
     p = quick_mul_128(&raw const v, &quick_add_128(p, (*BIG_COEFFS.p())[3]));
     p = quick_add_128(v, quick_mul_128(&raw const v, &raw const p));
     let r = quick_add_128(sum, p);
-    DyadicFloat::<128, 2>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r)
+    <DyadicFloat<128>>::fputil_to_f64_f64_void_const_496_c8e2d(&raw const r)
 }
 
 #[inline]

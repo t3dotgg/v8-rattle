@@ -129,6 +129,7 @@ impl StringHasher {
         // The hash of a large string is simply computed from the length.
         // Ensure that the max length is small enough to be encoded without losing
         // information.
+        const { assert!(String_::kMaxLength <= BitField_u32_2_30::base_kMax_dfe65) };
         let hash = length;
         Name::CreateHashFieldValue(hash, name_hash_field_type::kHash)
     }

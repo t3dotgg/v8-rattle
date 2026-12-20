@@ -31,7 +31,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_051e_1051e, __Cr_unique_ptr_37eb_f37eb, make_unique_T_712, unique_ptr_23c9, unique_ptr_5012,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{
     CmpLEImpl_i32_i32, CmpNEImpl_Tagged_Object_ref, V8_Fatal, base_CmpEQImpl_T_T_424_52daf,
     base_CmpEQImpl_T_i32_455_c5fa3, base_CmpEQImpl_Tagged_Object_ref_T_424_497c1, base_CmpEQImpl_i32_T_443_64a3b,
@@ -41,7 +41,7 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::heap::factory::Factory;
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::hash_table::{
     HashTable, HashTableBase, ObjectHashSet, ObjectHashSetShape, ObjectHashTable, ObjectHashTableBase,
     ObjectHashTableShape, ObjectHashTableShapeBase, internal_kMaxCapacity_4b0f4, internal_kMaxCapacity_f9eeb,
@@ -53,7 +53,7 @@ use crate::src::objects::js_objects::{JSObject, JSReceiver};
 use crate::src::objects::object_predicates::{IsSmi, IsSmi_Tagged_Object};
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::test_::unittests::copies::src::base::logging::{CmpEQImpl_6b82, CmpEQImpl_b0b8};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_DictionaryTest;
@@ -548,11 +548,11 @@ pub static DictionaryTest_HashMap_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_DictionaryTest_HashMap_Test_test_info_() {
     *DictionaryTest_HashMap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_37eb_f37eb);
-        string::ctor_0(t_1.p(), c"DictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HashMap".as_ptr(),
@@ -562,7 +562,7 @@ pub unsafe fn start_DictionaryTest_HashMap_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -648,11 +648,11 @@ pub static DictionaryTest_HashSet_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_DictionaryTest_HashSet_Test_test_info_() {
     *DictionaryTest_HashSet_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5012);
-        string::ctor_0(t_1.p(), c"DictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HashSet".as_ptr(),
@@ -662,7 +662,7 @@ pub unsafe fn start_DictionaryTest_HashSet_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -701,12 +701,12 @@ impl DictionaryTest_HashSet_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ObjectHashTableTest {
-    pub table_: internal_Tagged_c3d49<ObjectHashTable, Tagged_HeapObject>,
+    pub table_: internal_Tagged_c3d49<ObjectHashTable>,
 }
 
 impl ObjectHashTableTest {
     #[inline]
-    pub unsafe fn new(o: internal_Tagged_c3d49<ObjectHashTable, Tagged_HeapObject>) -> Self { Self { table_: o } }
+    pub unsafe fn new(o: internal_Tagged_c3d49<ObjectHashTable>) -> Self { Self { table_: o } }
 
     /// For every object, add a `->` operator which returns a pointer to this
     /// object. This will allow smoother transition between T and Tagged<T>.
@@ -715,15 +715,15 @@ impl ObjectHashTableTest {
 
     #[inline]
     pub unsafe fn insert(this: *mut Self, entry: InternalIndex, key: i32, value: i32) {
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            (*this).table_.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            (*this).table_.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             HashTable::<ObjectHashTable, ObjectHashTableShape>::EntryToIndex::<{ kEntrySize }, { kElementsStartIndex }>(
                 entry,
             ) as u32,
             Smi::FromInt(key),
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            (*this).table_.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            (*this).table_.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             HashTable::<ObjectHashTable, ObjectHashTableShape>::EntryToIndex::<{ kEntrySize }, { kElementsStartIndex }>(
                 entry,
             )
@@ -885,11 +885,11 @@ pub static DictionaryTest_HashTableRehash_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_DictionaryTest_HashTableRehash_Test_test_info_() {
     *DictionaryTest_HashTableRehash_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_23c9);
-        string::ctor_0(t_1.p(), c"DictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HashTableRehash".as_ptr(),
@@ -899,7 +899,7 @@ pub unsafe fn start_DictionaryTest_HashTableRehash_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -986,7 +986,7 @@ impl DictionaryTest_MaximumClonedShallowObjectProperties_Test {
         // not in large-object space.
         let max_literal_index: i32 = 4101;
         let _cmp = CmpLEImpl_i32_i32(
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(max_literal_index),
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(max_literal_index),
             kMaxRegularHeapObjectSize,
         );
         rt::check!(
@@ -1002,11 +1002,11 @@ pub static DictionaryTest_MaximumClonedShallowObjectProperties_Test_test_info_: 
 
 pub unsafe fn start_DictionaryTest_MaximumClonedShallowObjectProperties_Test_test_info_() {
     *DictionaryTest_MaximumClonedShallowObjectProperties_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_051e_1051e);
-        string::ctor_0(t_1.p(), c"DictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DictionaryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MaximumClonedShallowObjectProperties".as_ptr(),
@@ -1016,7 +1016,7 @@ pub unsafe fn start_DictionaryTest_MaximumClonedShallowObjectProperties_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/dictionary-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

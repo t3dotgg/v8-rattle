@@ -24,7 +24,7 @@ use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::heap::Heap;
 use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_d4b93;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::objects::Object;
 use crate::src::objects::tagged::Tagged_Object;
@@ -49,9 +49,9 @@ impl MaterializedObjectStore {
             FixedArray,
         >(
             Handle::<Object>::new_Tagged_Object_Isolate_ptr(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index),
                 ),
                 Self::isolate(this),
@@ -72,8 +72,8 @@ impl MaterializedObjectStore {
             this,
             (*__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index)).wrapping_add(1),
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             *__Cr_optional_15d95::<u32>::__Cr_op_deref_67575(&raw mut index),
             Tagged_Object::new_TaggedImpl_1_usize(materialized_objects.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -107,18 +107,18 @@ impl MaterializedObjectStore {
         let fps_size =
             checked_cast_u32_CheckOnFailure_usize(vector_ElementOfImplCorpusType::size(&raw const (*this).frame_fps_));
         for i in index..fps_size {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                array.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                array.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i.wrapping_add(1),
                 ),
                 kDefaultMode,
             );
         }
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            array.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            array.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             fps_size,
             Tagged_Object::new_TaggedImpl_1_usize(
                 ReadOnlyRoots::new_Isolate_ptr(Self::isolate(this)).undefined_value().base.base.base,
@@ -172,13 +172,13 @@ impl MaterializedObjectStore {
             ),
         );
         for i in 0..array_len {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 new_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 kDefaultMode,
@@ -186,9 +186,9 @@ impl MaterializedObjectStore {
         }
         let undefined_value = ReadOnlyRoots::new_Isolate_ptr(Self::isolate(this)).undefined_value().base.base;
         for i in array_len..length {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 new_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 Tagged_Object::new_TaggedImpl_1_usize(undefined_value.base),
                 kDefaultMode,

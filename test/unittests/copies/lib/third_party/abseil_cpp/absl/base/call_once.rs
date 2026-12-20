@@ -25,7 +25,7 @@
 // From third_party/abseil-cpp/absl/base/call_once.h
 
 use crate::imports::SpinLockWait;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_ForceState_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_u32};
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed, memory_order_release};
 use crate::lib::__iterator::size::size_34;
 use crate::lib::third_party::abseil_cpp::absl::base::call_once::{
@@ -52,7 +52,7 @@ use crate::third_party::re2::src::re2::re2::{
 use crate::third_party::re2::src::re2::regexp::Regexp_Incref_Lambda;
 
 pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_SchedulingMode_Lambda_ref_Prog_p_97199(
-    control: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
+    control: *mut atomic_u32,
     scheduling_mode: SchedulingMode,
     fn_: *mut Prog_GetDFA_Lambda_1810,
     args: *mut *mut Prog,
@@ -64,7 +64,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_Scheduli
     // kOnceDone. If it returns kOnceDone, it must have loaded the control word
     // with std::memory_order_acquire and seen a value of kOnceDone.
     let mut old_control = kOnceInit;
-    if __atomic_base_ForceState_0::compare_exchange_strong(
+    if <__Cr___atomic_base_65f19<u32>>::compare_exchange_strong(
         &raw mut (*control).base.base,
         &raw mut old_control,
         kOnceRunning,
@@ -78,7 +78,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_Scheduli
     {
         __Cr_invoke_Lambda_Prog_ptr_Lambda_ref_Prog_ptr_ref_28_91e0e(fn_, *args);
         old_control =
-            __atomic_base_ForceState_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
+            <__Cr___atomic_base_65f19<u32>>::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
@@ -86,7 +86,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_Scheduli
 }
 
 pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_SchedulingMode_Lambda_ref_Prog_p_485c8(
-    control: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
+    control: *mut atomic_u32,
     scheduling_mode: SchedulingMode,
     fn_: *mut Prog_GetDFA_Lambda_1815,
     args: *mut *mut Prog,
@@ -98,7 +98,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_Scheduli
     // kOnceDone. If it returns kOnceDone, it must have loaded the control word
     // with std::memory_order_acquire and seen a value of kOnceDone.
     let mut old_control = kOnceInit;
-    if __atomic_base_ForceState_0::compare_exchange_strong(
+    if <__Cr___atomic_base_65f19<u32>>::compare_exchange_strong(
         &raw mut (*control).base.base,
         &raw mut old_control,
         kOnceRunning,
@@ -112,7 +112,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_Scheduli
     {
         __Cr_invoke_Lambda_Prog_ptr_Lambda_ref_Prog_ptr_ref_28_6c1c4(fn_, *args);
         old_control =
-            __atomic_base_ForceState_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
+            <__Cr___atomic_base_65f19<u32>>::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
@@ -120,7 +120,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_Scheduli
 }
 
 pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_SchedulingMode_Lambda_ref_Prog_p_30609(
-    control: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
+    control: *mut atomic_u32,
     scheduling_mode: SchedulingMode,
     fn_: *mut Prog_GetDFA_Lambda_1820,
     args: *mut *mut Prog,
@@ -132,7 +132,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_Scheduli
     // kOnceDone. If it returns kOnceDone, it must have loaded the control word
     // with std::memory_order_acquire and seen a value of kOnceDone.
     let mut old_control = kOnceInit;
-    if __atomic_base_ForceState_0::compare_exchange_strong(
+    if <__Cr___atomic_base_65f19<u32>>::compare_exchange_strong(
         &raw mut (*control).base.base,
         &raw mut old_control,
         kOnceRunning,
@@ -146,7 +146,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_Scheduli
     {
         __Cr_invoke_Lambda_Prog_ptr_Lambda_ref_Prog_ptr_ref_28_ae26f(fn_, *args);
         old_control =
-            __atomic_base_ForceState_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
+            <__Cr___atomic_base_65f19<u32>>::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
@@ -154,7 +154,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_Prog_ptr_atomic_u32_ptr_Scheduli
 }
 
 pub unsafe fn base_internal_CallOnceImpl_Lambda_atomic_u32_ptr_SchedulingMode_Lambda_ref_153_bf544(
-    control: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
+    control: *mut atomic_u32,
     scheduling_mode: SchedulingMode,
     fn_: *mut RE2_Init_Lambda,
 ) {
@@ -165,7 +165,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_atomic_u32_ptr_SchedulingMode_La
     // kOnceDone. If it returns kOnceDone, it must have loaded the control word
     // with std::memory_order_acquire and seen a value of kOnceDone.
     let mut old_control = kOnceInit;
-    if __atomic_base_ForceState_0::compare_exchange_strong(
+    if <__Cr___atomic_base_65f19<u32>>::compare_exchange_strong(
         &raw mut (*control).base.base,
         &raw mut old_control,
         kOnceRunning,
@@ -179,7 +179,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_atomic_u32_ptr_SchedulingMode_La
     {
         __Cr_invoke_Lambda_Lambda_ref_28_a095b(fn_);
         old_control =
-            __atomic_base_ForceState_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
+            <__Cr___atomic_base_65f19<u32>>::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
@@ -187,7 +187,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_atomic_u32_ptr_SchedulingMode_La
 }
 
 pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_SchedulingMode_Lambda_ref_RE2_pt_415df(
-    control: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
+    control: *mut atomic_u32,
     scheduling_mode: SchedulingMode,
     fn_: *mut RE2_ReverseProg_Lambda,
     args: *mut *const RE2,
@@ -199,7 +199,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_Sch
     // kOnceDone. If it returns kOnceDone, it must have loaded the control word
     // with std::memory_order_acquire and seen a value of kOnceDone.
     let mut old_control = kOnceInit;
-    if __atomic_base_ForceState_0::compare_exchange_strong(
+    if <__Cr___atomic_base_65f19<u32>>::compare_exchange_strong(
         &raw mut (*control).base.base,
         &raw mut old_control,
         kOnceRunning,
@@ -213,7 +213,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_Sch
     {
         __Cr_invoke_Lambda_const_RE2_ptr_Lambda_ref_RE2_ptr_ref_28_b9068(fn_, *args);
         old_control =
-            __atomic_base_ForceState_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
+            <__Cr___atomic_base_65f19<u32>>::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
@@ -221,7 +221,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_Sch
 }
 
 pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_SchedulingMode_Lambda_ref_RE2_pt_b002e(
-    control: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
+    control: *mut atomic_u32,
     scheduling_mode: SchedulingMode,
     fn_: *mut RE2_NamedCapturingGroups_Lambda,
     args: *mut *const RE2,
@@ -233,7 +233,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_Sch
     // kOnceDone. If it returns kOnceDone, it must have loaded the control word
     // with std::memory_order_acquire and seen a value of kOnceDone.
     let mut old_control = kOnceInit;
-    if __atomic_base_ForceState_0::compare_exchange_strong(
+    if <__Cr___atomic_base_65f19<u32>>::compare_exchange_strong(
         &raw mut (*control).base.base,
         &raw mut old_control,
         kOnceRunning,
@@ -247,7 +247,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_Sch
     {
         __Cr_invoke_Lambda_const_RE2_ptr_Lambda_ref_RE2_ptr_ref_28_abdf8(fn_, *args);
         old_control =
-            __atomic_base_ForceState_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
+            <__Cr___atomic_base_65f19<u32>>::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
@@ -255,7 +255,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_Sch
 }
 
 pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_SchedulingMode_Lambda_ref_RE2_pt_ea520(
-    control: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
+    control: *mut atomic_u32,
     scheduling_mode: SchedulingMode,
     fn_: *mut RE2_CapturingGroupNames_Lambda,
     args: *mut *const RE2,
@@ -267,7 +267,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_Sch
     // kOnceDone. If it returns kOnceDone, it must have loaded the control word
     // with std::memory_order_acquire and seen a value of kOnceDone.
     let mut old_control = kOnceInit;
-    if __atomic_base_ForceState_0::compare_exchange_strong(
+    if <__Cr___atomic_base_65f19<u32>>::compare_exchange_strong(
         &raw mut (*control).base.base,
         &raw mut old_control,
         kOnceRunning,
@@ -281,7 +281,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_Sch
     {
         __Cr_invoke_Lambda_const_RE2_ptr_Lambda_ref_RE2_ptr_ref_28_cfb82(fn_, *args);
         old_control =
-            __atomic_base_ForceState_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
+            <__Cr___atomic_base_65f19<u32>>::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
@@ -289,7 +289,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_const_RE2_ptr_atomic_u32_ptr_Sch
 }
 
 pub unsafe fn base_internal_CallOnceImpl_Lambda_atomic_u32_ptr_SchedulingMode_Lambda_ref_153_93f8c(
-    control: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
+    control: *mut atomic_u32,
     scheduling_mode: SchedulingMode,
     fn_: *mut Regexp_Incref_Lambda,
 ) {
@@ -300,7 +300,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_atomic_u32_ptr_SchedulingMode_La
     // kOnceDone. If it returns kOnceDone, it must have loaded the control word
     // with std::memory_order_acquire and seen a value of kOnceDone.
     let mut old_control = kOnceInit;
-    if __atomic_base_ForceState_0::compare_exchange_strong(
+    if <__Cr___atomic_base_65f19<u32>>::compare_exchange_strong(
         &raw mut (*control).base.base,
         &raw mut old_control,
         kOnceRunning,
@@ -314,7 +314,7 @@ pub unsafe fn base_internal_CallOnceImpl_Lambda_atomic_u32_ptr_SchedulingMode_La
     {
         __Cr_invoke_Lambda_Lambda_ref_28_a7881(fn_);
         old_control =
-            __atomic_base_ForceState_0::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
+            <__Cr___atomic_base_65f19<u32>>::exchange(&raw mut (*control).base.base, kOnceDone, memory_order_release);
         if old_control == kOnceWaiter {
             SpinLockWake(control, true);
         }
@@ -351,7 +351,7 @@ pub unsafe fn absl_call_once_Lambda_Prog_ptr_once_flag_ref_Lambda_ref_Prog_ptr_r
     args: *mut *mut Prog,
 ) {
     let once = ControlWord(flag);
-    let s = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+    let s = <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
         &raw const (*once).base.base,
         memory_order_acquire,
     );
@@ -371,7 +371,7 @@ pub unsafe fn absl_call_once_Lambda_Prog_ptr_once_flag_ref_Lambda_ref_Prog_ptr_r
     args: *mut *mut Prog,
 ) {
     let once = ControlWord(flag);
-    let s = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+    let s = <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
         &raw const (*once).base.base,
         memory_order_acquire,
     );
@@ -391,7 +391,7 @@ pub unsafe fn absl_call_once_Lambda_Prog_ptr_once_flag_ref_Lambda_ref_Prog_ptr_r
     args: *mut *mut Prog,
 ) {
     let once = ControlWord(flag);
-    let s = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+    let s = <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
         &raw const (*once).base.base,
         memory_order_acquire,
     );
@@ -410,7 +410,7 @@ pub unsafe fn absl_call_once_Lambda_once_flag_ref_Lambda_ref_215_768ee(
     fn_: *mut RE2_Init_Lambda,
 ) {
     let once = ControlWord(flag);
-    let s = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+    let s = <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
         &raw const (*once).base.base,
         memory_order_acquire,
     );
@@ -429,7 +429,7 @@ pub unsafe fn absl_call_once_Lambda_const_RE2_ptr_once_flag_ref_Lambda_ref_RE2_p
     args: *mut *const RE2,
 ) {
     let once = ControlWord(flag);
-    let s = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+    let s = <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
         &raw const (*once).base.base,
         memory_order_acquire,
     );
@@ -449,7 +449,7 @@ pub unsafe fn absl_call_once_Lambda_const_RE2_ptr_once_flag_ref_Lambda_ref_RE2_p
     args: *mut *const RE2,
 ) {
     let once = ControlWord(flag);
-    let s = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+    let s = <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
         &raw const (*once).base.base,
         memory_order_acquire,
     );
@@ -469,7 +469,7 @@ pub unsafe fn absl_call_once_Lambda_const_RE2_ptr_once_flag_ref_Lambda_ref_RE2_p
     args: *mut *const RE2,
 ) {
     let once = ControlWord(flag);
-    let s = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+    let s = <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
         &raw const (*once).base.base,
         memory_order_acquire,
     );
@@ -488,7 +488,7 @@ pub unsafe fn absl_call_once_Lambda_once_flag_ref_Lambda_ref_215_eb59d(
     fn_: *mut Regexp_Incref_Lambda,
 ) {
     let once = ControlWord(flag);
-    let s = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+    let s = <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
         &raw const (*once).base.base,
         memory_order_acquire,
     );

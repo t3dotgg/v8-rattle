@@ -8,9 +8,8 @@ use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{
-    MaybeSpecializationKey, __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_string_0,
-    __optional_move_base_tuple_usize_string_0, __optional_storage_base_SpecializationKey_GenericType,
-    __optional_storage_base_tuple_usize_string,
+    MaybeSpecializationKey, __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_tuple_usize_string_0,
+    __optional_storage_base_SpecializationKey_GenericType, __optional_storage_base_tuple_usize_string, optional_string,
 };
 use crate::lib::__tuple::ignore::ignore_;
 use crate::lib::__vector::vector::{
@@ -18,7 +17,7 @@ use crate::lib::__vector::vector::{
     vector_BitFieldDeclaration, vector_ClassFieldExpression, vector_Declaration_ptr, vector_StructFieldExpression,
     vector_TypeExpression_ptr, vector_Value_ptr, vector_const_Type_ptr, vector_optional_const_Type_ptr, vector_string,
 };
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8_string_ref};
 use crate::lib::tuple::{tie_usize_ref___ignore_type_ref_1142, tuple_usize_ref___ignore_type_ref, tuple_usize_string};
 use crate::src::base::contextual::{ContextualVariable, ContextualVariable_Scope};
 use crate::src::base::flags::base_op_and_T_T_10d27;
@@ -74,7 +73,7 @@ impl TypeVisitor {
             current_scope = TypeOracle::CreateGenericTypeInstantiationNamespace() as *mut Scope;
             {
                 rt::temp!(t_3, MaybeSpecializationKey);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, SpecializationRequester);
                 Scope::SetSpecializationRequester(current_scope, {
                     SpecializationRequester::ctor_SourcePosition(
@@ -172,9 +171,9 @@ impl TypeVisitor {
     ) -> *const Type {
         let type_: *const Type = rt::ok!(Self::ComputeType((*decl).type_));
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Type::AddAlias(type_, {
-                string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*(*decl).base.name).value);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*(*decl).base.name).value);
                 t_1.live()
             });
         }
@@ -182,18 +181,12 @@ impl TypeVisitor {
     }
 }
 
-pub unsafe fn ComputeGeneratesType(
-    ret: *mut string,
-    opt_gen: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-) {
-    if !__Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(opt_gen) {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+pub unsafe fn ComputeGeneratesType(ret: *mut basic_string<i8>, opt_gen: *mut optional_string) {
+    if !optional_string::__Cr_to_bool_const_a5a8d(opt_gen) {
+        <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
-    string::__Cr_ctor_string_ref_366d5(
-        ret,
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_6c06b(opt_gen),
-    );
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, optional_string::__Cr_op_deref_6c06b(opt_gen));
 }
 
 impl TypeVisitor {
@@ -201,14 +194,11 @@ impl TypeVisitor {
         decl: *mut AbstractTypeDeclaration,
         specialized_from: *mut MaybeSpecializationKey,
     ) -> *const AbstractType {
-        rt::local!(generates, string);
+        rt::local!(generates, basic_string<i8>);
         {
-            rt::temp!(t_1, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_1, optional_string);
             ComputeGeneratesType(generates, {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(
-                    t_1.p(),
-                    &raw const (*decl).generates,
-                );
+                optional_string::__Cr_ctor_optional_string_ref_c1eb7(t_1.p(), &raw const (*decl).generates);
                 t_1.live()
             });
         }
@@ -241,7 +231,7 @@ impl TypeVisitor {
         if AbstractTypeDeclaration::IsConstexpr(decl) {
             rt::local!(non_constexpr_name, QualifiedName);
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 QualifiedName::ctor(non_constexpr_name, {
                     GetNonConstexprName(t_2.p(), &raw const (*(*decl).base.name).value);
                     t_2.live()
@@ -254,18 +244,18 @@ impl TypeVisitor {
             }
         }
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_4, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
             rt::temp!(t_5, MaybeSpecializationKey);
             TypeOracle::GetAbstractType(
                 parent_type,
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_3.p(), &raw const (*(*decl).base.name).value);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_3.p(), &raw const (*(*decl).base.name).value);
                     t_3.live()
                 },
                 (*decl).flags,
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_4.p(), generates);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), generates);
                     t_4.live()
                 },
                 non_constexpr_version,
@@ -352,7 +342,7 @@ impl TypeVisitor {
         let parent: *const Type = rt::ok!(Self::ComputeType((*decl).parent));
         if !rt::ok!(IsAnyUnsignedInteger(parent)) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 {
                     torque_ReportError_i8_array_ref_string_ref_95_9c839::<64>(
                         c"Bitfield struct must extend from an unsigned integer type, not ".as_ptr() as *const [i8; 64],
@@ -372,7 +362,7 @@ impl TypeVisitor {
             &raw const (*opt_size).base.base.base.base.base,
         ) {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 {
                     ReportError_i8_array_ref_a0d5(
                         c"Cannot determine size of bitfield struct ".as_ptr() as *const [i8; 42],
@@ -431,7 +421,7 @@ impl TypeVisitor {
                     &raw const (*opt_field_type_size).base.base.base.base.base,
                 ) {
                     {
-                        rt::temp!(t_3, string);
+                        rt::temp!(t_3, basic_string<i8>);
                         {
                             torque_ReportError_i8_array_ref_string_ref_95_9c839::<23>(
                                 c"Size unknown for type ".as_ptr() as *const [i8; 23],
@@ -473,7 +463,7 @@ impl TypeVisitor {
                 BitFieldStructType::RegisterField(type_, {
                     let v_5 = t_4.p();
                     (*v_5).pos = (*(*field).name_and_type.name).base.pos;
-                    string::__Cr_ctor_string_ref_366d5(
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
                         &raw mut (*v_5).name_and_type.name,
                         &raw const (*(*field).name_and_type.name).value,
                     );
@@ -540,7 +530,7 @@ impl TypeVisitor {
                 f.pos = (*(*field).name_and_type.name).base.pos;
                 f.aggregate = struct_type as *const AggregateType;
                 f.index = __Cr_optional_15d95::<ClassFieldIndexInfo>::__Cr_new_nullopt_t_7c9c5(nullopt);
-                string::__Cr_ctor_string_ref_366d5(
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
                     &raw mut f.name_and_type.name,
                     &raw const (*(*field).name_and_type.name).value,
                 );
@@ -593,11 +583,11 @@ impl TypeVisitor {
     ) -> *const ClassType {
         // TODO(sigurds): Remove this hack by introducing a declarable for classes.
         let alias: *const TypeAlias = {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, QualifiedName);
             rt::ok!(Declarations::LookupTypeAlias({
                 QualifiedName::ctor(t_1.p(), {
-                    string::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const (*(*decl).base.name).value);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const (*(*decl).base.name).value);
                     t_2.live()
                 });
                 t_1.live()
@@ -605,8 +595,8 @@ impl TypeVisitor {
         };
         let flags = (*decl).flags;
         let is_shape = base_op_and_T_T_10d27(flags, class_flag::kIsShape).to_i32() != 0;
-        rt::local!(generates, string);
-        string::__Cr_ctor_string_ref_366d5(generates, &raw const (*(*decl).base.name).value);
+        rt::local!(generates, basic_string<i8>);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(generates, &raw const (*(*decl).base.name).value);
         let _generates = rt::guard(generates);
         let super_type: *const Type = rt::ok!(Self::ComputeType((*decl).super_));
         if is_shape {
@@ -646,7 +636,7 @@ impl TypeVisitor {
             }
             // Shapes use their super class in CSA code since they have incomplete
             // support for type-checks on the C++ side.
-            string::__Cr_op_assign_string_ref_d0e05(
+            <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
                 generates,
                 AggregateType::name(super_class as *const AggregateType),
             );
@@ -713,14 +703,12 @@ impl TypeVisitor {
             }
         }
         if base_op_and_T_T_10d27(flags, class_flag::kExtern).to_i32() != 0 {
-            if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(
-                &raw const (*decl).generates,
-            ) {
-                rt::local!(explicit_generates, string);
+            if optional_string::__Cr_to_bool_const_a5a8d(&raw const (*decl).generates) {
+                rt::local!(explicit_generates, basic_string<i8>);
                 {
-                    rt::temp!(t_7, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                    rt::temp!(t_7, optional_string);
                     ComputeGeneratesType(explicit_generates, {
-                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(t_7.p(), &raw const (*decl).generates);
+                        optional_string::__Cr_ctor_optional_string_ref_c1eb7(t_7.p(), &raw const (*decl).generates);
                         t_7.live()
                     });
                 }
@@ -736,7 +724,7 @@ impl TypeVisitor {
                         t_8.live();
                     }
                 }
-                string::__Cr_op_assign_string_ref_d0e05(generates, explicit_generates);
+                <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(generates, explicit_generates);
             }
             if base_op_and_T_T_10d27(flags, class_flag::kExport).to_i32() != 0 {
                 {
@@ -749,9 +737,7 @@ impl TypeVisitor {
                 }
             }
         } else {
-            if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(
-                &raw const (*decl).generates,
-            ) {
+            if optional_string::__Cr_to_bool_const_a5a8d(&raw const (*decl).generates) {
                 {
                     ReportError::<50>(c"Only extern classes can specify a generated type.".as_ptr() as *const [i8; 50]);
                     return rt::nothing();
@@ -805,7 +791,7 @@ impl TypeVisitor {
             rt::local!(qualified_name, QualifiedName);
             {
                 rt::temp!(t_1, vector_string);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 QualifiedName::ctor_vector_string(
                     qualified_name,
                     {
@@ -816,7 +802,7 @@ impl TypeVisitor {
                         t_1.live()
                     },
                     {
-                        string::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const (*(*basic).name).value);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const (*(*basic).name).value);
                         t_2.live()
                     },
                 );
@@ -903,15 +889,17 @@ impl TypeVisitor {
             let _def = rt::guard(&raw mut def);
             LabelDeclarationVector::push_back_LabelDeclaration_ref(&raw mut definition_vector, &raw const def);
         }
-        let mut arguments_variable: __Cr_optional_695cf<string, __optional_move_base_string_0> =
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_5e35f();
+        let mut arguments_variable: optional_string = optional_string::__Cr_new_5e35f();
         let _arguments_variable = rt::guard(&raw mut arguments_variable);
         if (*declaration).parameters.has_varargs {
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_assign_string_ref_0_string_ref_444_24273(&raw mut arguments_variable, &raw const (*declaration).parameters.arguments_variable);
+            optional_string::__Cr_op_assign_string_ref_0_string_ref_444_24273(
+                &raw mut arguments_variable,
+                &raw const (*declaration).parameters.arguments_variable,
+            );
         }
         {
             rt::temp!(t_1, __Cr_vector_Identifier_ptr_91199);
-            rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_2, optional_string);
             rt::temp!(t_3, ParameterTypes);
             rt::temp!(t_5, LabelDeclarationVector);
             Signature::ctor_vector_Identifier_ptr(
@@ -924,10 +912,7 @@ impl TypeVisitor {
                     t_1.live()
                 },
                 {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(
-                        t_2.p(),
-                        &raw const arguments_variable,
-                    );
+                    optional_string::__Cr_ctor_optional_string_ref_c1eb7(t_2.p(), &raw const arguments_variable);
                     t_2.live()
                 },
                 {
@@ -1010,7 +995,7 @@ impl TypeVisitor {
                         rt::local!(qualified_name, QualifiedName);
                         {
                             rt::temp!(t_1, vector_string);
-                            rt::temp!(t_2, string);
+                            rt::temp!(t_2, basic_string<i8>);
                             QualifiedName::ctor_vector_string(
                                 qualified_name,
                                 {
@@ -1021,7 +1006,10 @@ impl TypeVisitor {
                                     t_1.live()
                                 },
                                 {
-                                    string::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const (*(*identifier).name).value);
+                                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+                                        t_2.p(),
+                                        &raw const (*(*identifier).name).value,
+                                    );
                                     t_2.live()
                                 },
                             );
@@ -1050,7 +1038,7 @@ impl TypeVisitor {
                         (*v_4).pos = (*(*field_expression).name_and_type.name).base.pos;
                         (*v_4).aggregate = class_type as *const AggregateType;
                         (*v_4).index = array_length;
-                        string::__Cr_ctor_string_ref_366d5(
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
                             &raw mut (*v_4).name_and_type.name,
                             &raw const (*(*field_expression).name_and_type.name).value,
                         );
@@ -1170,7 +1158,7 @@ impl TypeVisitor {
         rt::local!(qualified_name, QualifiedName);
         {
             rt::temp!(t_1, vector_string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             QualifiedName::ctor_vector_string(
                 qualified_name,
                 {
@@ -1181,7 +1169,7 @@ impl TypeVisitor {
                     t_1.live()
                 },
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const (*(*basic).name).value);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const (*(*basic).name).value);
                     t_2.live()
                 },
             );

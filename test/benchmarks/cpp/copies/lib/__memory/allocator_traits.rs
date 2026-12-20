@@ -11,15 +11,15 @@
 
 use crate::include::v8_persistent_handle::Global;
 use crate::include::v8_template::ObjectTemplate;
-use crate::lib::__memory::allocator::{allocator, allocator_e322};
+use crate::lib::__memory::allocator::{allocator, allocator_2dd9, allocator_c034, allocator_e322};
 use crate::lib::__memory::allocator_traits::allocator_traits;
 use crate::lib::__memory::unique_ptr::unique_ptr_Benchmark;
 use crate::lib::__thread::thread::thread;
-use crate::lib::__tree::{__tree_node_3459, __tree_node_8d61, __tree_node_d867};
-use crate::lib::__utility::pair::{pair, pair_6126};
+use crate::lib::__tree::__tree_node_d867;
+use crate::lib::__utility::pair::{pair, pair_6126, pair_const_string_Counter, pair_const_string_CounterStat};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__vector::vector::vector_f64;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::test_::benchmarks::cpp::bindings::WrapperTypeInfo;
 use crate::test_::benchmarks::cpp::copies::lib::__memory::construct_at::{
@@ -159,7 +159,7 @@ impl allocator_traits<allocator<Statistics>> {
     pub unsafe fn construct_Statistics_fa1b(
         p1: allocator<Statistics>,
         __p: *mut Statistics,
-        __args: *const string,
+        __args: *const basic_string<i8>,
         __args_4: Option<unsafe fn(*const vector_f64) -> f64>,
         __args_5: StatisticUnit,
     ) {
@@ -212,13 +212,13 @@ impl allocator_traits<allocator<__tree_node_d867>> {
     }
 }
 
-impl allocator_traits<allocator<__tree_node_3459>> {
+impl allocator_traits<allocator_c034> {
     #[inline]
     pub unsafe fn construct_4676(
-        p1: allocator<__tree_node_3459>,
-        __p: *mut pair<string, ComputeStats_CounterStat>,
+        p1: allocator_c034,
+        __p: *mut pair_const_string_CounterStat,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_39ed7<*const string>,
+        __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
         __args_5: __Cr_tuple_ae173,
     ) {
         __construct_at_c619(__p, __args, __args_4, __args_5);
@@ -226,30 +226,27 @@ impl allocator_traits<allocator<__tree_node_3459>> {
 
     #[inline]
     pub unsafe fn construct_377c(
-        p1: allocator<__tree_node_3459>,
-        __p: *mut pair<string, ComputeStats_CounterStat>,
-        __args: *const string,
+        p1: allocator_c034,
+        __p: *mut pair_const_string_CounterStat,
+        __args: *const basic_string<i8>,
         __args_4: *mut ComputeStats_CounterStat,
     ) {
         __construct_at_6cc1(__p, __args, __args_4);
     }
 
     #[inline]
-    pub unsafe fn destroy_pair_const_string_CounterStat_0(
-        p1: allocator<__tree_node_3459>,
-        __p: *mut pair<string, ComputeStats_CounterStat>,
-    ) {
+    pub unsafe fn destroy_pair_const_string_CounterStat_0(p1: allocator_c034, __p: *mut pair_const_string_CounterStat) {
         __destroy_at_pair_const_string_CounterStat(__p);
     }
 }
 
-impl allocator_traits<allocator<__tree_node_8d61>> {
+impl allocator_traits<allocator_2dd9> {
     #[inline]
     pub unsafe fn construct_d7ea(
-        p1: allocator<__tree_node_8d61>,
-        __p: *mut pair<string, Counter>,
+        p1: allocator_2dd9,
+        __p: *mut pair_const_string_Counter,
         __args: piecewise_construct_t,
-        __args_4: __Cr_tuple_39ed7<*const string>,
+        __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
         __args_5: __Cr_tuple_ae173,
     ) {
         __construct_at_bc3b(__p, __args, __args_4, __args_5);

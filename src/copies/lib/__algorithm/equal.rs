@@ -20,8 +20,7 @@ use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_const_iterator_5906, __t
 use crate::lib::__type_traits::invoke::__invoke___identity_ref;
 use crate::lib::__utility::pair::{pair, pair_Node_ptr_ZoneCompactSet_MapRef};
 use crate::lib::map::{__Cr_op_ne_T_T_02a41, __map_const_iterator};
-use crate::lib::string::string;
-use crate::lib::tuple::__Cr___tuple_impl_03b83;
+use crate::lib::string::basic_string;
 use crate::opaque::__value_type_Node_ptr_ZoneCompactSet_MapRef;
 use crate::src::codegen::machine_type::MachineType;
 use crate::src::compiler::heap_refs::MapRef;
@@ -62,9 +61,9 @@ pub unsafe fn __equal_iter_impl_const_i8_ptr_8161(
 
 #[inline]
 pub unsafe fn __equal_iter_impl_const_string_ptr_15a4(
-    mut __first1: *const string,
-    __last1: *const string,
-    mut __first2: *const string,
+    mut __first1: *const basic_string<i8>,
+    __last1: *const basic_string<i8>,
+    mut __first2: *const basic_string<i8>,
     __pred: __equal_to,
     __proj1: __identity,
     __proj2: __identity,
@@ -72,8 +71,8 @@ pub unsafe fn __equal_iter_impl_const_string_ptr_15a4(
     while __first1 != __last1 {
         if !__invoke___equal_to_ref_1c06(
             __pred,
-            __invoke___identity_ref::<*const string>(__proj1, __first1),
-            __invoke___identity_ref::<*const string>(__proj2, __first2),
+            __invoke___identity_ref::<*const basic_string<i8>>(__proj1, __first1),
+            __invoke___identity_ref::<*const basic_string<i8>>(__proj2, __first2),
         ) {
             return false;
         }
@@ -134,7 +133,7 @@ pub unsafe fn __equal_iter_impl_bd91(
     mut __first1: *const CanonicalValueType,
     __last1: *const CanonicalValueType,
     mut __first2: *const CanonicalValueType,
-    __pred: *mut __bind_front_t<*const TypeCanonicalizer_CanonicalEquality, __Cr___tuple_impl_03b83>,
+    __pred: *mut __bind_front_t<*const TypeCanonicalizer_CanonicalEquality>,
     __proj1: *mut __identity,
     __proj2: *mut __identity,
 ) -> bool {
@@ -157,7 +156,7 @@ pub unsafe fn __equal_iter_impl_0441(
     mut __first1: *const TypeCanonicalizer_CanonicalType,
     __last1: *const TypeCanonicalizer_CanonicalType,
     mut __first2: *const TypeCanonicalizer_CanonicalType,
-    __pred: *mut __bind_front_t<*const TypeCanonicalizer_CanonicalEquality, __Cr___tuple_impl_03b83>,
+    __pred: *mut __bind_front_t<*const TypeCanonicalizer_CanonicalEquality>,
     __proj1: *mut __identity,
     __proj2: *mut __identity,
 ) -> bool {
@@ -358,16 +357,16 @@ pub unsafe fn equal_a542(
 
 #[inline]
 pub unsafe fn equal_679d(
-    __first1: __wrap_iter<*const string>,
-    __last1: __wrap_iter<*const string>,
-    __first2: __wrap_iter<*const string>,
+    __first1: __wrap_iter<*const basic_string<i8>>,
+    __last1: __wrap_iter<*const basic_string<i8>>,
+    __first2: __wrap_iter<*const basic_string<i8>>,
     __pred: __equal_to,
 ) -> bool {
     let proj = rt::room!(__identity);
     __equal_iter_impl_const_string_ptr_15a4(
-        __Cr___unwrap_iter_T_62_94129::<*const string>(__first1),
-        __Cr___unwrap_iter_T_62_94129::<*const string>(__last1),
-        __Cr___unwrap_iter_T_62_94129::<*const string>(__first2),
+        __Cr___unwrap_iter_T_62_94129::<*const basic_string<i8>>(__first1),
+        __Cr___unwrap_iter_T_62_94129::<*const basic_string<i8>>(__last1),
+        __Cr___unwrap_iter_T_62_94129::<*const basic_string<i8>>(__first2),
         __pred,
         proj,
         proj,
@@ -426,9 +425,9 @@ pub unsafe fn equal_0429(
 
 #[inline]
 pub unsafe fn equal_df28(
-    __first1: __wrap_iter<*const string>,
-    __last1: __wrap_iter<*const string>,
-    __first2: __wrap_iter<*const string>,
+    __first1: __wrap_iter<*const basic_string<i8>>,
+    __last1: __wrap_iter<*const basic_string<i8>>,
+    __first2: __wrap_iter<*const basic_string<i8>>,
 ) -> bool {
     equal_679d(__first1, __last1, __first2, rt::zeroed!(__equal_to))
 }
@@ -461,7 +460,7 @@ pub unsafe fn __equal_impl_1_5d2b(
     __last1: *const CanonicalValueType,
     __first2: *const CanonicalValueType,
     __last2: *const CanonicalValueType,
-    __comp: *mut __bind_front_t<*const TypeCanonicalizer_CanonicalEquality, __Cr___tuple_impl_03b83>,
+    __comp: *mut __bind_front_t<*const TypeCanonicalizer_CanonicalEquality>,
     __proj1: *mut __identity,
     __proj2: *mut __identity,
 ) -> bool {
@@ -474,7 +473,7 @@ pub unsafe fn __equal_impl_1_1a0a(
     __last1: *const TypeCanonicalizer_CanonicalType,
     __first2: *const TypeCanonicalizer_CanonicalType,
     __last2: *const TypeCanonicalizer_CanonicalType,
-    __comp: *mut __bind_front_t<*const TypeCanonicalizer_CanonicalEquality, __Cr___tuple_impl_03b83>,
+    __comp: *mut __bind_front_t<*const TypeCanonicalizer_CanonicalEquality>,
     __proj1: *mut __identity,
     __proj2: *mut __identity,
 ) -> bool {
@@ -536,7 +535,7 @@ pub unsafe fn equal_5cc3(
     __last1: *const CanonicalValueType,
     __first2: *const CanonicalValueType,
     __last2: *const CanonicalValueType,
-    mut __pred: __bind_front_t<*const TypeCanonicalizer_CanonicalEquality, __Cr___tuple_impl_03b83>,
+    mut __pred: __bind_front_t<*const TypeCanonicalizer_CanonicalEquality>,
 ) -> bool {
     if rt::ptr_diff(__last1, __first1) != rt::ptr_diff(__last2, __first2) {
         return false;
@@ -559,7 +558,7 @@ pub unsafe fn equal_42e3(
     __last1: *const TypeCanonicalizer_CanonicalType,
     __first2: *const TypeCanonicalizer_CanonicalType,
     __last2: *const TypeCanonicalizer_CanonicalType,
-    mut __pred: __bind_front_t<*const TypeCanonicalizer_CanonicalEquality, __Cr___tuple_impl_03b83>,
+    mut __pred: __bind_front_t<*const TypeCanonicalizer_CanonicalEquality>,
 ) -> bool {
     if rt::ptr_diff(__last1, __first1) != rt::ptr_diff(__last2, __first2) {
         return false;

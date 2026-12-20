@@ -18,7 +18,8 @@ use crate::lib::__algorithm::in_out_result::{
     __in_out_result_4490, __in_out_result_47f6, __in_out_result_6390, __in_out_result_6aa4, __in_out_result_85a9,
     __in_out_result_8d70, __in_out_result_9e08, __in_out_result_MemoryRange_ptr_b1f4,
     __in_out_result_V_Object_ptr_OpIndex_ptr, __in_out_result_a6b9, __in_out_result_bb94,
-    __in_out_result_const_u8_ptr___wrap_iter_u8_ptr, __in_out_result_d2f4, __in_out_result_f256, __in_out_result_f4e4,
+    __in_out_result_const_string_ptr_string_ptr, __in_out_result_const_u8_ptr___wrap_iter_u8_ptr, __in_out_result_d2f4,
+    __in_out_result_f256, __in_out_result_f4e4, __in_out_result_string_ptr_string_ptr,
 };
 use crate::lib::__algorithm::move_::__move_impl__ClassicAlgPolicy;
 use crate::lib::__algorithm::move_backward::__move_backward_impl__ClassicAlgPolicy;
@@ -47,7 +48,7 @@ use crate::lib::__vector::vector::{vector_JsType, vector_MemoryRange};
 use crate::lib::deque::{__deque_iterator_31f5, __deque_iterator_fe89};
 use crate::lib::regex::sub_match;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::tuple_ValueNode_ptr_i32;
 use crate::src::codegen::compiler::TurbofanCompilationJob;
 use crate::src::compiler::turboshaft::index::{OpIndex, V};
@@ -115,19 +116,19 @@ pub unsafe fn __copy_move_unwrap_iters___copy_impl_a874(
 
 #[inline]
 pub unsafe fn __copy_move_unwrap_iters___copy_impl_7c0b(
-    __first: *const string,
-    __last: *const string,
-    __out_first: *mut string,
-) -> __in_out_result<*const string, *mut string> {
-    let range = __Cr___unwrap_range_T_T_35_8c377::<*const string>(__first, __last);
+    __first: *const basic_string<i8>,
+    __last: *const basic_string<i8>,
+    __out_first: *mut basic_string<i8>,
+) -> __in_out_result_const_string_ptr_string_ptr {
+    let range = __Cr___unwrap_range_T_T_35_8c377::<*const basic_string<i8>>(__first, __last);
     let result = rt::zeroed!(__copy_impl).call_string_ptr(
         range.first,
         range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut string>(__out_first),
+        __Cr___unwrap_iter_T_62_5a597::<*mut basic_string<i8>>(__out_first),
     );
-    __in_out_result::<*const string, *mut string> {
-        __in_: __Cr___rewrap_range_T_T_46_45445::<string>(__first, result.__in_),
-        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<string>(__out_first, result.__out_),
+    __in_out_result_const_string_ptr_string_ptr {
+        __in_: __Cr___rewrap_range_T_T_46_45445::<basic_string<i8>>(__first, result.__in_),
+        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<basic_string<i8>>(__out_first, result.__out_),
     }
 }
 
@@ -225,17 +226,17 @@ pub unsafe fn __copy_move_unwrap_iters___copy_impl_55db(
 pub unsafe fn __copy_move_unwrap_iters___copy_impl_02d8(
     __first: __wrap_iter<*const i8>,
     __last: __wrap_iter<*const i8>,
-    __out_first: back_insert_iterator<string>,
+    __out_first: back_insert_iterator<basic_string<i8>>,
 ) -> __in_out_result_f4e4 {
     let range = __Cr___unwrap_range_T_T_35_4158b::<*const i8>(__first, __last);
     let result = rt::zeroed!(__copy_impl).call_const_i8_ptr_a69a(
         range.first,
         range.second,
-        __Cr___unwrap_iter_T_62_4b333::<back_insert_iterator<string>>(__out_first),
+        __Cr___unwrap_iter_T_62_4b333::<back_insert_iterator<basic_string<i8>>>(__out_first),
     );
     __in_out_result_f4e4 {
         __in_: __Cr___rewrap_range_T_T_46_6ca5d::<i8>(__first, result.__in_),
-        __out_: __Cr___rewrap_iter_T_T_75_2e6a1::<back_insert_iterator<string>>(__out_first, result.__out_),
+        __out_: __Cr___rewrap_iter_T_T_75_2e6a1::<back_insert_iterator<basic_string<i8>>>(__out_first, result.__out_),
     }
 }
 
@@ -560,20 +561,20 @@ pub unsafe fn __copy_move_unwrap_iters_ec99(
 
 #[inline]
 pub unsafe fn __copy_move_unwrap_iters_3969(
-    __first: *mut string,
-    __last: *mut string,
-    __out_first: *mut string,
-) -> __in_out_result<*mut string, *mut string> {
-    let range = __Cr___unwrap_range_T_T_35_8c377::<*mut string>(__first, __last);
+    __first: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
+    __out_first: *mut basic_string<i8>,
+) -> __in_out_result_string_ptr_string_ptr {
+    let range = __Cr___unwrap_range_T_T_35_8c377::<*mut basic_string<i8>>(__first, __last);
     let result = rt::zeroed!(__move_backward_impl__ClassicAlgPolicy)
         .__Cr_call_string_ptr_string_ptr_string_ptr_string_ptr_string_ptr_string_ptr_const_45_e8550(
             range.first,
             range.second,
-            __Cr___unwrap_iter_T_62_5a597::<*mut string>(__out_first),
+            __Cr___unwrap_iter_T_62_5a597::<*mut basic_string<i8>>(__out_first),
         );
-    __in_out_result::<*mut string, *mut string> {
-        __in_: __Cr___rewrap_range_T_T_46_1c8f7::<string>(__first, result.__in_),
-        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<string>(__out_first, result.__out_),
+    __in_out_result_string_ptr_string_ptr {
+        __in_: __Cr___rewrap_range_T_T_46_1c8f7::<basic_string<i8>>(__first, result.__in_),
+        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<basic_string<i8>>(__out_first, result.__out_),
     }
 }
 
@@ -910,37 +911,37 @@ pub unsafe fn __copy_move_unwrap_iters_94af(
 
 #[inline]
 pub unsafe fn __copy_move_unwrap_iters_c2f4(
-    __first: *mut shared_ptr<StackFrame, *mut StackFrame>,
-    __last: *mut shared_ptr<StackFrame, *mut StackFrame>,
-    __out_first: *mut shared_ptr<StackFrame, *mut StackFrame>,
+    __first: *mut shared_ptr<StackFrame>,
+    __last: *mut shared_ptr<StackFrame>,
+    __out_first: *mut shared_ptr<StackFrame>,
 ) -> __in_out_result_bb94 {
-    let range = __Cr___unwrap_range_T_T_35_8c377::<*mut shared_ptr<StackFrame, *mut StackFrame>>(__first, __last);
+    let range = __Cr___unwrap_range_T_T_35_8c377::<*mut shared_ptr<StackFrame>>(__first, __last);
     let result = rt::zeroed!(__move_impl__ClassicAlgPolicy).call_179f(
         range.first,
         range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut shared_ptr<StackFrame, *mut StackFrame>>(__out_first),
+        __Cr___unwrap_iter_T_62_5a597::<*mut shared_ptr<StackFrame>>(__out_first),
     );
     __in_out_result_bb94 {
-        __in_: __Cr___rewrap_range_T_T_46_1c8f7::<shared_ptr<StackFrame, *mut StackFrame>>(__first, result.__in_),
-        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<shared_ptr<StackFrame, *mut StackFrame>>(__out_first, result.__out_),
+        __in_: __Cr___rewrap_range_T_T_46_1c8f7::<shared_ptr<StackFrame>>(__first, result.__in_),
+        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<shared_ptr<StackFrame>>(__out_first, result.__out_),
     }
 }
 
 #[inline]
 pub unsafe fn __copy_move_unwrap_iters_8dc6(
-    __first: *mut string,
-    __last: *mut string,
-    __out_first: *mut string,
-) -> __in_out_result<*mut string, *mut string> {
-    let range = __Cr___unwrap_range_T_T_35_8c377::<*mut string>(__first, __last);
+    __first: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
+    __out_first: *mut basic_string<i8>,
+) -> __in_out_result_string_ptr_string_ptr {
+    let range = __Cr___unwrap_range_T_T_35_8c377::<*mut basic_string<i8>>(__first, __last);
     let result = rt::zeroed!(__move_impl__ClassicAlgPolicy).call_string_ptr(
         range.first,
         range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut string>(__out_first),
+        __Cr___unwrap_iter_T_62_5a597::<*mut basic_string<i8>>(__out_first),
     );
-    __in_out_result::<*mut string, *mut string> {
-        __in_: __Cr___rewrap_range_T_T_46_1c8f7::<string>(__first, result.__in_),
-        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<string>(__out_first, result.__out_),
+    __in_out_result_string_ptr_string_ptr {
+        __in_: __Cr___rewrap_range_T_T_46_1c8f7::<basic_string<i8>>(__first, result.__in_),
+        __out_: __Cr___rewrap_iter_T_T_75_3dc93::<basic_string<i8>>(__out_first, result.__out_),
     }
 }
 

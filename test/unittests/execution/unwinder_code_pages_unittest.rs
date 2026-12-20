@@ -20,7 +20,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_1be4, unique_ptr_5efd, unique_ptr_669b, unique_ptr_66d5, unique_ptr_6971, unique_ptr_949d,
     unique_ptr_aa75, unique_ptr_bbb2, unique_ptr_d007, unique_ptr_e459, unique_ptr_ed26, unique_ptr_u8_array,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{
     CmpEQImpl_void_ptr_void_ptr, CmpGTImpl_i32_i32, CmpLEImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_77f3f,
@@ -46,7 +46,7 @@ use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::test_::unittests::api::api_test_utils::{CompileRun, LocalContext, v8_str};
 use crate::test_::unittests::copies::lib::__algorithm::find_if::find_if_MemoryRange_ptr_Lambda;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::internal_GetTypeId_TestWithIsolate_417_8eb79;
-use crate::test_::unittests::test_utils::{WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::TestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -71,7 +71,7 @@ pub static fake_stack_base: rt::Global<*const rt::c_void> = rt::Global::new(std:
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTest_Unwind_BadState_Fail_CodePagesAPI_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -129,9 +129,7 @@ impl UnwinderCodePagesTest_Unwind_BadState_Fail_CodePagesAPI_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const UnwinderCodePagesTest_Unwind_BadState_Fail_CodePagesAPI_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -143,38 +141,62 @@ pub static UnwinderCodePagesTest_Unwind_BadState_Fail_CodePagesAPI_Test_test_inf
 
 pub unsafe fn start_UnwinderCodePagesTest_Unwind_BadState_Fail_CodePagesAPI_Test_test_info_() {
     *UnwinderCodePagesTest_Unwind_BadState_Fail_CodePagesAPI_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ed26);
-        string::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Unwind_BadState_Fail_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 131);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 131), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 131), unique_ptr_ed26::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnwinderCodePagesTest_Unwind_BadState_Fail_CodePagesAPI_Test>>(TestFactoryImpl::<UnwinderCodePagesTest_Unwind_BadState_Fail_CodePagesAPI_Test>::internal_new_b908d());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Unwind_BadState_Fail_CodePagesAPI".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    131,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                131,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                131,
+            ),
+            unique_ptr_ed26::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<UnwinderCodePagesTest_Unwind_BadState_Fail_CodePagesAPI_Test>,
+                >(TestFactoryImpl::<
+                    UnwinderCodePagesTest_Unwind_BadState_Fail_CodePagesAPI_Test,
+                >::internal_new_b908d());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl UnwinderCodePagesTest_Unwind_BadState_Fail_CodePagesAPI_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Unwind a middle JS frame (i.e not the JSEntry one).
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTest_Unwind_BuiltinPCInMiddle_Success_CodePagesAPI_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -269,9 +291,7 @@ impl UnwinderCodePagesTest_Unwind_BuiltinPCInMiddle_Success_CodePagesAPI_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const UnwinderCodePagesTest_Unwind_BuiltinPCInMiddle_Success_CodePagesAPI_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -285,31 +305,55 @@ pub static UnwinderCodePagesTest_Unwind_BuiltinPCInMiddle_Success_CodePagesAPI_T
 
 pub unsafe fn start_UnwinderCodePagesTest_Unwind_BuiltinPCInMiddle_Success_CodePagesAPI_Test_test_info_() {
     *UnwinderCodePagesTest_Unwind_BuiltinPCInMiddle_Success_CodePagesAPI_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_66d5);
-        string::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Unwind_BuiltinPCInMiddle_Success_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 147);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 147), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 147), unique_ptr_66d5::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnwinderCodePagesTest_Unwind_BuiltinPCInMiddle_Success_CodePagesAPI_Test>>(TestFactoryImpl::<UnwinderCodePagesTest_Unwind_BuiltinPCInMiddle_Success_CodePagesAPI_Test>::internal_new_978b2());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Unwind_BuiltinPCInMiddle_Success_CodePagesAPI".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    147,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                147,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                147,
+            ),
+            unique_ptr_66d5::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<UnwinderCodePagesTest_Unwind_BuiltinPCInMiddle_Success_CodePagesAPI_Test>,
+                >(TestFactoryImpl::<
+                    UnwinderCodePagesTest_Unwind_BuiltinPCInMiddle_Success_CodePagesAPI_Test,
+                >::internal_new_978b2());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl UnwinderCodePagesTest_Unwind_BuiltinPCInMiddle_Success_CodePagesAPI_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// The unwinder should be able to unwind even if we haven't properly set up the
@@ -320,7 +364,7 @@ impl UnwinderCodePagesTest_Unwind_BuiltinPCInMiddle_Success_CodePagesAPI_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTest_Unwind_BuiltinPCAtStart_Success_CodePagesAPI_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -427,9 +471,7 @@ impl UnwinderCodePagesTest_Unwind_BuiltinPCAtStart_Success_CodePagesAPI_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const UnwinderCodePagesTest_Unwind_BuiltinPCAtStart_Success_CodePagesAPI_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -446,31 +488,55 @@ pub static UnwinderCodePagesTest_Unwind_BuiltinPCAtStart_Success_CodePagesAPI_Te
 
 pub unsafe fn start_UnwinderCodePagesTest_Unwind_BuiltinPCAtStart_Success_CodePagesAPI_Test_test_info_() {
     *UnwinderCodePagesTest_Unwind_BuiltinPCAtStart_Success_CodePagesAPI_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aa75);
-        string::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Unwind_BuiltinPCAtStart_Success_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 193);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 193), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 193), unique_ptr_aa75::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnwinderCodePagesTest_Unwind_BuiltinPCAtStart_Success_CodePagesAPI_Test>>(TestFactoryImpl::<UnwinderCodePagesTest_Unwind_BuiltinPCAtStart_Success_CodePagesAPI_Test>::internal_new_f3488());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Unwind_BuiltinPCAtStart_Success_CodePagesAPI".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    193,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                193,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                193,
+            ),
+            unique_ptr_aa75::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<UnwinderCodePagesTest_Unwind_BuiltinPCAtStart_Success_CodePagesAPI_Test>,
+                >(TestFactoryImpl::<
+                    UnwinderCodePagesTest_Unwind_BuiltinPCAtStart_Success_CodePagesAPI_Test,
+                >::internal_new_f3488());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl UnwinderCodePagesTest_Unwind_BuiltinPCAtStart_Success_CodePagesAPI_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub static foo_source: rt::Global<*const i8> = rt::Global::new(c"\n  function foo(a, b) {\n    let x = a * b;\n    let y = x ^ b;\n    let z = y / a;\n    return x + y - z;\n  };\n  %PrepareFunctionForOptimization(foo);\n  foo(1, 2);\n  foo(1, 2);\n  %OptimizeFunctionOnNextCall(foo);\n  foo(1, 2);\n".as_ptr());
@@ -501,7 +567,7 @@ impl PagesContainsAddress_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTest_Unwind_CodeObjectPCInMiddle_Success_CodePagesAPI_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -628,9 +694,7 @@ impl UnwinderCodePagesTest_Unwind_CodeObjectPCInMiddle_Success_CodePagesAPI_Test
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const UnwinderCodePagesTest_Unwind_CodeObjectPCInMiddle_Success_CodePagesAPI_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -645,31 +709,55 @@ pub static UnwinderCodePagesTest_Unwind_CodeObjectPCInMiddle_Success_CodePagesAP
 
 pub unsafe fn start_UnwinderCodePagesTest_Unwind_CodeObjectPCInMiddle_Success_CodePagesAPI_Test_test_info_() {
     *UnwinderCodePagesTest_Unwind_CodeObjectPCInMiddle_Success_CodePagesAPI_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e459);
-        string::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Unwind_CodeObjectPCInMiddle_Success_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 271);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 271), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 271), unique_ptr_e459::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnwinderCodePagesTest_Unwind_CodeObjectPCInMiddle_Success_CodePagesAPI_Test>>(TestFactoryImpl::<UnwinderCodePagesTest_Unwind_CodeObjectPCInMiddle_Success_CodePagesAPI_Test>::internal_new_4defd());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Unwind_CodeObjectPCInMiddle_Success_CodePagesAPI".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    271,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                271,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                271,
+            ),
+            unique_ptr_e459::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<UnwinderCodePagesTest_Unwind_CodeObjectPCInMiddle_Success_CodePagesAPI_Test>,
+                >(TestFactoryImpl::<
+                    UnwinderCodePagesTest_Unwind_CodeObjectPCInMiddle_Success_CodePagesAPI_Test,
+                >::internal_new_4defd());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl UnwinderCodePagesTest_Unwind_CodeObjectPCInMiddle_Success_CodePagesAPI_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// If the PC is within JSEntry but we haven't set up the frame yet, then we
@@ -677,7 +765,7 @@ impl UnwinderCodePagesTest_Unwind_CodeObjectPCInMiddle_Success_CodePagesAPI_Test
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTest_Unwind_JSEntryBeforeFrame_Fail_CodePagesAPI_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -799,9 +887,7 @@ impl UnwinderCodePagesTest_Unwind_JSEntryBeforeFrame_Fail_CodePagesAPI_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const UnwinderCodePagesTest_Unwind_JSEntryBeforeFrame_Fail_CodePagesAPI_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -815,31 +901,55 @@ pub static UnwinderCodePagesTest_Unwind_JSEntryBeforeFrame_Fail_CodePagesAPI_Tes
 
 pub unsafe fn start_UnwinderCodePagesTest_Unwind_JSEntryBeforeFrame_Fail_CodePagesAPI_Test_test_info_() {
     *UnwinderCodePagesTest_Unwind_JSEntryBeforeFrame_Fail_CodePagesAPI_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1701);
-        string::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Unwind_JSEntryBeforeFrame_Fail_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 333);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 333), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 333), unique_ptr_1701::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnwinderCodePagesTest_Unwind_JSEntryBeforeFrame_Fail_CodePagesAPI_Test>>(TestFactoryImpl::<UnwinderCodePagesTest_Unwind_JSEntryBeforeFrame_Fail_CodePagesAPI_Test>::internal_new_a663f());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Unwind_JSEntryBeforeFrame_Fail_CodePagesAPI".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    333,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                333,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                333,
+            ),
+            unique_ptr_1701::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<UnwinderCodePagesTest_Unwind_JSEntryBeforeFrame_Fail_CodePagesAPI_Test>,
+                >(TestFactoryImpl::<
+                    UnwinderCodePagesTest_Unwind_JSEntryBeforeFrame_Fail_CodePagesAPI_Test,
+                >::internal_new_a663f());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl UnwinderCodePagesTest_Unwind_JSEntryBeforeFrame_Fail_CodePagesAPI_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Creates a fake stack with two JS frames on top of a C++ frame and checks that
@@ -848,7 +958,7 @@ impl UnwinderCodePagesTest_Unwind_JSEntryBeforeFrame_Fail_CodePagesAPI_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTest_Unwind_TwoJSFrames_Success_CodePagesAPI_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -947,9 +1057,7 @@ impl UnwinderCodePagesTest_Unwind_TwoJSFrames_Success_CodePagesAPI_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const UnwinderCodePagesTest_Unwind_TwoJSFrames_Success_CodePagesAPI_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -964,31 +1072,55 @@ pub static UnwinderCodePagesTest_Unwind_TwoJSFrames_Success_CodePagesAPI_Test_te
 
 pub unsafe fn start_UnwinderCodePagesTest_Unwind_TwoJSFrames_Success_CodePagesAPI_Test_test_info_() {
     *UnwinderCodePagesTest_Unwind_TwoJSFrames_Success_CodePagesAPI_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bbb2);
-        string::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Unwind_TwoJSFrames_Success_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 396);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 396), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 396), unique_ptr_bbb2::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnwinderCodePagesTest_Unwind_TwoJSFrames_Success_CodePagesAPI_Test>>(TestFactoryImpl::<UnwinderCodePagesTest_Unwind_TwoJSFrames_Success_CodePagesAPI_Test>::internal_new_64bd6());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Unwind_TwoJSFrames_Success_CodePagesAPI".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    396,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                396,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                396,
+            ),
+            unique_ptr_bbb2::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<UnwinderCodePagesTest_Unwind_TwoJSFrames_Success_CodePagesAPI_Test>,
+                >(TestFactoryImpl::<
+                    UnwinderCodePagesTest_Unwind_TwoJSFrames_Success_CodePagesAPI_Test,
+                >::internal_new_64bd6());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl UnwinderCodePagesTest_Unwind_TwoJSFrames_Success_CodePagesAPI_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// If the PC is in JSEntry then the frame might not be set up correctly, meaning
@@ -996,7 +1128,7 @@ impl UnwinderCodePagesTest_Unwind_TwoJSFrames_Success_CodePagesAPI_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTest_Unwind_JSEntry_Fail_CodePagesAPI_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -1076,9 +1208,7 @@ impl UnwinderCodePagesTest_Unwind_JSEntry_Fail_CodePagesAPI_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const UnwinderCodePagesTest_Unwind_JSEntry_Fail_CodePagesAPI_Test_VTABLE.0.0.slots as *const rt::Table;
         // If the PC is in JSEntry then the frame might not be set up correctly, meaning
@@ -1091,31 +1221,55 @@ pub static UnwinderCodePagesTest_Unwind_JSEntry_Fail_CodePagesAPI_Test_test_info
 
 pub unsafe fn start_UnwinderCodePagesTest_Unwind_JSEntry_Fail_CodePagesAPI_Test_test_info_() {
     *UnwinderCodePagesTest_Unwind_JSEntry_Fail_CodePagesAPI_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_0e67_592ff4be2c200e67);
-        string::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Unwind_JSEntry_Fail_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 450);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 450), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 450), __Cr_unique_ptr_0e67_592ff4be2c200e67::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnwinderCodePagesTest_Unwind_JSEntry_Fail_CodePagesAPI_Test>>(TestFactoryImpl::<UnwinderCodePagesTest_Unwind_JSEntry_Fail_CodePagesAPI_Test>::internal_new_24ce3());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Unwind_JSEntry_Fail_CodePagesAPI".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    450,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                450,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                450,
+            ),
+            __Cr_unique_ptr_0e67_592ff4be2c200e67::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<UnwinderCodePagesTest_Unwind_JSEntry_Fail_CodePagesAPI_Test>,
+                >(TestFactoryImpl::<
+                    UnwinderCodePagesTest_Unwind_JSEntry_Fail_CodePagesAPI_Test,
+                >::internal_new_24ce3());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl UnwinderCodePagesTest_Unwind_JSEntry_Fail_CodePagesAPI_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Tries to unwind a middle frame (i.e not a JSEntry frame) first with a wrong
@@ -1123,7 +1277,7 @@ impl UnwinderCodePagesTest_Unwind_JSEntry_Fail_CodePagesAPI_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTest_Unwind_StackBounds_Basic_CodePagesAPI_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -1212,9 +1366,7 @@ impl UnwinderCodePagesTest_Unwind_StackBounds_Basic_CodePagesAPI_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const UnwinderCodePagesTest_Unwind_StackBounds_Basic_CodePagesAPI_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1228,37 +1380,61 @@ pub static UnwinderCodePagesTest_Unwind_StackBounds_Basic_CodePagesAPI_Test_test
 
 pub unsafe fn start_UnwinderCodePagesTest_Unwind_StackBounds_Basic_CodePagesAPI_Test_test_info_() {
     *UnwinderCodePagesTest_Unwind_StackBounds_Basic_CodePagesAPI_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6971);
-        string::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Unwind_StackBounds_Basic_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 477);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 477), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 477), unique_ptr_6971::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnwinderCodePagesTest_Unwind_StackBounds_Basic_CodePagesAPI_Test>>(TestFactoryImpl::<UnwinderCodePagesTest_Unwind_StackBounds_Basic_CodePagesAPI_Test>::internal_new_7dc32());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Unwind_StackBounds_Basic_CodePagesAPI".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    477,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                477,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                477,
+            ),
+            unique_ptr_6971::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<UnwinderCodePagesTest_Unwind_StackBounds_Basic_CodePagesAPI_Test>,
+                >(TestFactoryImpl::<
+                    UnwinderCodePagesTest_Unwind_StackBounds_Basic_CodePagesAPI_Test,
+                >::internal_new_7dc32());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl UnwinderCodePagesTest_Unwind_StackBounds_Basic_CodePagesAPI_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTest_Unwind_StackBounds_WithUnwinding_CodePagesAPI_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -1371,9 +1547,7 @@ impl UnwinderCodePagesTest_Unwind_StackBounds_WithUnwinding_CodePagesAPI_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const UnwinderCodePagesTest_Unwind_StackBounds_WithUnwinding_CodePagesAPI_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1386,37 +1560,61 @@ pub static UnwinderCodePagesTest_Unwind_StackBounds_WithUnwinding_CodePagesAPI_T
 
 pub unsafe fn start_UnwinderCodePagesTest_Unwind_StackBounds_WithUnwinding_CodePagesAPI_Test_test_info_() {
     *UnwinderCodePagesTest_Unwind_StackBounds_WithUnwinding_CodePagesAPI_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_669b);
-        string::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Unwind_StackBounds_WithUnwinding_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 514);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 514), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 514), unique_ptr_669b::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnwinderCodePagesTest_Unwind_StackBounds_WithUnwinding_CodePagesAPI_Test>>(TestFactoryImpl::<UnwinderCodePagesTest_Unwind_StackBounds_WithUnwinding_CodePagesAPI_Test>::internal_new_5f2f9());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Unwind_StackBounds_WithUnwinding_CodePagesAPI".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    514,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                514,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                514,
+            ),
+            unique_ptr_669b::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<UnwinderCodePagesTest_Unwind_StackBounds_WithUnwinding_CodePagesAPI_Test>,
+                >(TestFactoryImpl::<
+                    UnwinderCodePagesTest_Unwind_StackBounds_WithUnwinding_CodePagesAPI_Test,
+                >::internal_new_5f2f9());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl UnwinderCodePagesTest_Unwind_StackBounds_WithUnwinding_CodePagesAPI_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTest_PCIsInV8_BadState_Fail_CodePagesAPI_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -1464,9 +1662,7 @@ impl UnwinderCodePagesTest_PCIsInV8_BadState_Fail_CodePagesAPI_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const UnwinderCodePagesTest_PCIsInV8_BadState_Fail_CodePagesAPI_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1478,37 +1674,61 @@ pub static UnwinderCodePagesTest_PCIsInV8_BadState_Fail_CodePagesAPI_Test_test_i
 
 pub unsafe fn start_UnwinderCodePagesTest_PCIsInV8_BadState_Fail_CodePagesAPI_Test_test_info_() {
     *UnwinderCodePagesTest_PCIsInV8_BadState_Fail_CodePagesAPI_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5efd);
-        string::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"PCIsInV8_BadState_Fail_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 577);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 577), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 577), unique_ptr_5efd::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnwinderCodePagesTest_PCIsInV8_BadState_Fail_CodePagesAPI_Test>>(TestFactoryImpl::<UnwinderCodePagesTest_PCIsInV8_BadState_Fail_CodePagesAPI_Test>::internal_new_ed667());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"PCIsInV8_BadState_Fail_CodePagesAPI".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    577,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                577,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                577,
+            ),
+            unique_ptr_5efd::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<UnwinderCodePagesTest_PCIsInV8_BadState_Fail_CodePagesAPI_Test>,
+                >(TestFactoryImpl::<
+                    UnwinderCodePagesTest_PCIsInV8_BadState_Fail_CodePagesAPI_Test,
+                >::internal_new_ed667());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl UnwinderCodePagesTest_PCIsInV8_BadState_Fail_CodePagesAPI_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTest_PCIsInV8_ValidStateNullPC_Fail_CodePagesAPI_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -1572,9 +1792,7 @@ impl UnwinderCodePagesTest_PCIsInV8_ValidStateNullPC_Fail_CodePagesAPI_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const UnwinderCodePagesTest_PCIsInV8_ValidStateNullPC_Fail_CodePagesAPI_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1586,31 +1804,55 @@ pub static UnwinderCodePagesTest_PCIsInV8_ValidStateNullPC_Fail_CodePagesAPI_Tes
 
 pub unsafe fn start_UnwinderCodePagesTest_PCIsInV8_ValidStateNullPC_Fail_CodePagesAPI_Test_test_info_() {
     *UnwinderCodePagesTest_PCIsInV8_ValidStateNullPC_Fail_CodePagesAPI_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d007);
-        string::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"PCIsInV8_ValidStateNullPC_Fail_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 585);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 585), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 585), unique_ptr_d007::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnwinderCodePagesTest_PCIsInV8_ValidStateNullPC_Fail_CodePagesAPI_Test>>(TestFactoryImpl::<UnwinderCodePagesTest_PCIsInV8_ValidStateNullPC_Fail_CodePagesAPI_Test>::internal_new_c37e8());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"PCIsInV8_ValidStateNullPC_Fail_CodePagesAPI".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    585,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                585,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                585,
+            ),
+            unique_ptr_d007::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<UnwinderCodePagesTest_PCIsInV8_ValidStateNullPC_Fail_CodePagesAPI_Test>,
+                >(TestFactoryImpl::<
+                    UnwinderCodePagesTest_PCIsInV8_ValidStateNullPC_Fail_CodePagesAPI_Test,
+                >::internal_new_c37e8());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl UnwinderCodePagesTest_PCIsInV8_ValidStateNullPC_Fail_CodePagesAPI_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub unsafe fn TestRangeBoundaries(
@@ -1660,7 +1902,7 @@ pub unsafe fn TestRangeBoundaries(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTest_PCIsInV8_InAllCodePages_CodePagesAPI_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -1723,9 +1965,7 @@ impl UnwinderCodePagesTest_PCIsInV8_InAllCodePages_CodePagesAPI_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const UnwinderCodePagesTest_PCIsInV8_InAllCodePages_CodePagesAPI_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1737,31 +1977,55 @@ pub static UnwinderCodePagesTest_PCIsInV8_InAllCodePages_CodePagesAPI_Test_test_
 
 pub unsafe fn start_UnwinderCodePagesTest_PCIsInV8_InAllCodePages_CodePagesAPI_Test_test_info_() {
     *UnwinderCodePagesTest_PCIsInV8_InAllCodePages_CodePagesAPI_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_949d);
-        string::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"PCIsInV8_InAllCodePages_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 615);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 615), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 615), unique_ptr_949d::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnwinderCodePagesTest_PCIsInV8_InAllCodePages_CodePagesAPI_Test>>(TestFactoryImpl::<UnwinderCodePagesTest_PCIsInV8_InAllCodePages_CodePagesAPI_Test>::internal_new_74299());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"PCIsInV8_InAllCodePages_CodePagesAPI".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    615,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                615,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                615,
+            ),
+            unique_ptr_949d::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<UnwinderCodePagesTest_PCIsInV8_InAllCodePages_CodePagesAPI_Test>,
+                >(TestFactoryImpl::<
+                    UnwinderCodePagesTest_PCIsInV8_InAllCodePages_CodePagesAPI_Test,
+                >::internal_new_74299());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl UnwinderCodePagesTest_PCIsInV8_InAllCodePages_CodePagesAPI_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// PCIsInV8 doesn't check if the PC is in JSEntry directly. It's assumed that
@@ -1769,7 +2033,7 @@ impl UnwinderCodePagesTest_PCIsInV8_InAllCodePages_CodePagesAPI_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTest_PCIsInV8_InJSEntryRange_CodePagesAPI_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -1850,9 +2114,7 @@ impl UnwinderCodePagesTest_PCIsInV8_InJSEntryRange_CodePagesAPI_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const UnwinderCodePagesTest_PCIsInV8_InJSEntryRange_CodePagesAPI_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1866,31 +2128,55 @@ pub static UnwinderCodePagesTest_PCIsInV8_InJSEntryRange_CodePagesAPI_Test_test_
 
 pub unsafe fn start_UnwinderCodePagesTest_PCIsInV8_InJSEntryRange_CodePagesAPI_Test_test_info_() {
     *UnwinderCodePagesTest_PCIsInV8_InJSEntryRange_CodePagesAPI_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4130_04130);
-        string::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"PCIsInV8_InJSEntryRange_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 634);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 634), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 634), __Cr_unique_ptr_4130_04130::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnwinderCodePagesTest_PCIsInV8_InJSEntryRange_CodePagesAPI_Test>>(TestFactoryImpl::<UnwinderCodePagesTest_PCIsInV8_InJSEntryRange_CodePagesAPI_Test>::internal_new_c5809());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"PCIsInV8_InJSEntryRange_CodePagesAPI".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    634,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                634,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                634,
+            ),
+            __Cr_unique_ptr_4130_04130::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<UnwinderCodePagesTest_PCIsInV8_InJSEntryRange_CodePagesAPI_Test>,
+                >(TestFactoryImpl::<
+                    UnwinderCodePagesTest_PCIsInV8_InJSEntryRange_CodePagesAPI_Test,
+                >::internal_new_c5809());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl UnwinderCodePagesTest_PCIsInV8_InJSEntryRange_CodePagesAPI_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Large code objects can be allocated in large object space. Check that this is
@@ -1898,7 +2184,7 @@ impl UnwinderCodePagesTest_PCIsInV8_InJSEntryRange_CodePagesAPI_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct UnwinderCodePagesTest_PCIsInV8_LargeCodeObject_CodePagesAPI_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -1995,9 +2281,7 @@ impl UnwinderCodePagesTest_PCIsInV8_LargeCodeObject_CodePagesAPI_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const UnwinderCodePagesTest_PCIsInV8_LargeCodeObject_CodePagesAPI_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -2011,29 +2295,53 @@ pub static UnwinderCodePagesTest_PCIsInV8_LargeCodeObject_CodePagesAPI_Test_test
 
 pub unsafe fn start_UnwinderCodePagesTest_PCIsInV8_LargeCodeObject_CodePagesAPI_Test_test_info_() {
     *UnwinderCodePagesTest_PCIsInV8_LargeCodeObject_CodePagesAPI_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1be4);
-        string::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"PCIsInV8_LargeCodeObject_CodePagesAPI".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 658);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 658), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(), 658), unique_ptr_1be4::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<UnwinderCodePagesTest_PCIsInV8_LargeCodeObject_CodePagesAPI_Test>>(TestFactoryImpl::<UnwinderCodePagesTest_PCIsInV8_LargeCodeObject_CodePagesAPI_Test>::internal_new_cfc4e());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UnwinderCodePagesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"PCIsInV8_LargeCodeObject_CodePagesAPI".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    658,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                658,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/execution/unwinder-code-pages-unittest.cc".as_ptr(),
+                658,
+            ),
+            unique_ptr_1be4::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<UnwinderCodePagesTest_PCIsInV8_LargeCodeObject_CodePagesAPI_Test>,
+                >(TestFactoryImpl::<
+                    UnwinderCodePagesTest_PCIsInV8_LargeCodeObject_CodePagesAPI_Test,
+                >::internal_new_cfc4e());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl UnwinderCodePagesTest_PCIsInV8_LargeCodeObject_CodePagesAPI_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }

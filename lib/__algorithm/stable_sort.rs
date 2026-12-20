@@ -18,9 +18,8 @@ use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __Cr_op_sub_T_T_21
 use crate::lib::__memory::construct_at::__Cr___construct_at_T_T_43_58845;
 use crate::lib::__memory::destruct_n::__destruct_n;
 use crate::lib::__memory::unique_ptr::{
-    unique_ptr_557f, unique_ptr_CaseInfo_0ab5, unique_ptr_CaseInfo___destruct_n_ref, unique_ptr_Case_21d1,
-    unique_ptr_Case___destruct_n_ref, unique_ptr_Tree_ptr_79af, unique_ptr_Tree_ptr___destruct_n_ref,
-    unique_ptr_WasmExport_8839, unique_ptr_WasmExport___destruct_n_ref, unique_ptr_cee4,
+    __Cr_unique_ptr_b539b, unique_ptr_557f, unique_ptr_CaseInfo_0ab5, unique_ptr_Case_21d1, unique_ptr_Tree_ptr_79af,
+    unique_ptr_WasmExport_8839, unique_ptr_cee4,
 };
 use crate::lib::__memory::unique_temporary_buffer::__allocate_unique_temporary_buffer;
 use crate::lib::__utility::pair::{pair, pair_pair_i32_Node_ptr_ptr_isize};
@@ -46,7 +45,8 @@ pub unsafe fn __insertion_sort_move_6e52(
 ) {
     if !__Cr_op_eq_T_T_bc68b::<CaseInfo>(__first1, __last1) {
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-        let mut h = unique_ptr_CaseInfo___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
+        let mut h =
+            <__Cr_unique_ptr_b539b<CaseInfo, *mut __destruct_n>>::new_T___destruct_n_ref_170(__first2, &raw mut d);
         let _h = rt::guard(&raw mut h);
         let mut last2 = __first2;
         __Cr___construct_at_T_T_43_58845::<CaseInfo>(
@@ -82,7 +82,7 @@ pub unsafe fn __insertion_sort_move_6e52(
             }
             last2 = last2.add(1);
         }
-        unique_ptr_CaseInfo___destruct_n_ref::release(&raw mut h);
+        <__Cr_unique_ptr_b539b<CaseInfo, *mut __destruct_n>>::release(&raw mut h);
     }
 }
 
@@ -94,7 +94,8 @@ pub unsafe fn __insertion_sort_move_67bc(
 ) {
     if __first1 != __last1 {
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-        let mut h = unique_ptr_Case___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
+        let mut h =
+            <__Cr_unique_ptr_b539b<SwitchOp_Case, *mut __destruct_n>>::new_T___destruct_n_ref_170(__first2, &raw mut d);
         let _h = rt::guard(&raw mut h);
         let mut last2 = __first2;
         __Cr___construct_at_T_T_43_58845::<SwitchOp_Case>(
@@ -131,7 +132,7 @@ pub unsafe fn __insertion_sort_move_67bc(
             }
             last2 = last2.add(1);
         }
-        unique_ptr_Case___destruct_n_ref::release(&raw mut h);
+        <__Cr_unique_ptr_b539b<SwitchOp_Case, *mut __destruct_n>>::release(&raw mut h);
     }
 }
 
@@ -195,7 +196,8 @@ pub unsafe fn __insertion_sort_move_a691(
 ) {
     if !__Cr_op_eq_T_T_bc68b::<WasmExport>(__first1, __last1) {
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-        let mut h = unique_ptr_WasmExport___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
+        let mut h =
+            <__Cr_unique_ptr_b539b<WasmExport, *mut __destruct_n>>::new_T___destruct_n_ref_170(__first2, &raw mut d);
         let _h = rt::guard(&raw mut h);
         let mut last2 = __first2;
         __Cr___construct_at_T_T_43_58845::<WasmExport>(
@@ -231,7 +233,7 @@ pub unsafe fn __insertion_sort_move_a691(
             }
             last2 = last2.add(1);
         }
-        unique_ptr_WasmExport___destruct_n_ref::release(&raw mut h);
+        <__Cr_unique_ptr_b539b<WasmExport, *mut __destruct_n>>::release(&raw mut h);
     }
 }
 
@@ -243,7 +245,8 @@ pub unsafe fn __insertion_sort_move_7305(
 ) {
     if __first1 != __last1 {
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-        let mut h = unique_ptr_Tree_ptr___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
+        let mut h =
+            <__Cr_unique_ptr_b539b<*mut Tree, *mut __destruct_n>>::new_T___destruct_n_ref_170(__first2, &raw mut d);
         let _h = rt::guard(&raw mut h);
         let mut last2 = __first2;
         __Cr___construct_at_T_T_43_58845::<*mut Tree>(
@@ -286,7 +289,7 @@ pub unsafe fn __insertion_sort_move_7305(
             }
             last2 = last2.add(1);
         }
-        unique_ptr_Tree_ptr___destruct_n_ref::release(&raw mut h);
+        <__Cr_unique_ptr_b539b<*mut Tree, *mut __destruct_n>>::release(&raw mut h);
     }
 }
 
@@ -298,7 +301,8 @@ pub unsafe fn __insertion_sort_move_e1a9(
 ) {
     if __first1 != __last1 {
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-        let mut h = unique_ptr_Tree_ptr___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
+        let mut h =
+            <__Cr_unique_ptr_b539b<*mut Tree, *mut __destruct_n>>::new_T___destruct_n_ref_170(__first2, &raw mut d);
         let _h = rt::guard(&raw mut h);
         let mut last2 = __first2;
         __Cr___construct_at_T_T_43_58845::<*mut Tree>(
@@ -330,7 +334,7 @@ pub unsafe fn __insertion_sort_move_e1a9(
             }
             last2 = last2.add(1);
         }
-        unique_ptr_Tree_ptr___destruct_n_ref::release(&raw mut h);
+        <__Cr_unique_ptr_b539b<*mut Tree, *mut __destruct_n>>::release(&raw mut h);
     }
 }
 
@@ -343,7 +347,7 @@ pub unsafe fn __merge_move_construct_8bb6(
     __comp: *mut SwitchInfo_CasesSortedByValue_Lambda,
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-    let mut h = unique_ptr_CaseInfo___destruct_n_ref::new_T___destruct_n_ref_170(__result, &raw mut d);
+    let mut h = <__Cr_unique_ptr_b539b<CaseInfo, *mut __destruct_n>>::new_T___destruct_n_ref_170(__result, &raw mut d);
     let _h = rt::guard(&raw mut h);
     loop {
         if __Cr_op_eq_T_T_bc68b::<CaseInfo>(__first1, __last1) {
@@ -355,7 +359,7 @@ pub unsafe fn __merge_move_construct_8bb6(
                 __wrap_iter::<*mut CaseInfo>::__Cr_op_inc_0be8d(&raw mut __first2);
                 __result = __result.add(1);
             }
-            unique_ptr_CaseInfo___destruct_n_ref::release(&raw mut h);
+            <__Cr_unique_ptr_b539b<CaseInfo, *mut __destruct_n>>::release(&raw mut h);
             return;
         }
         if __Cr_op_eq_T_T_bc68b::<CaseInfo>(__first2, __last2) {
@@ -367,7 +371,7 @@ pub unsafe fn __merge_move_construct_8bb6(
                 __wrap_iter::<*mut CaseInfo>::__Cr_op_inc_0be8d(&raw mut __first1);
                 __result = __result.add(1);
             }
-            unique_ptr_CaseInfo___destruct_n_ref::release(&raw mut h);
+            <__Cr_unique_ptr_b539b<CaseInfo, *mut __destruct_n>>::release(&raw mut h);
             return;
         }
         if SwitchInfo_CasesSortedByValue_Lambda::call(__comp, *__first2.op_deref(), *__first1.op_deref()) {
@@ -396,7 +400,8 @@ pub unsafe fn __merge_move_construct_1da3(
     __comp: *mut IfElseCascadeToSwitchReducer_84c6_ReduceInputGraphBranch_Lambda_253,
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-    let mut h = unique_ptr_Case___destruct_n_ref::new_T___destruct_n_ref_170(__result, &raw mut d);
+    let mut h =
+        <__Cr_unique_ptr_b539b<SwitchOp_Case, *mut __destruct_n>>::new_T___destruct_n_ref_170(__result, &raw mut d);
     let _h = rt::guard(&raw mut h);
     loop {
         if __first1 == __last1 {
@@ -408,7 +413,7 @@ pub unsafe fn __merge_move_construct_1da3(
                 __first2 = __first2.add(1);
                 __result = __result.add(1);
             }
-            unique_ptr_Case___destruct_n_ref::release(&raw mut h);
+            <__Cr_unique_ptr_b539b<SwitchOp_Case, *mut __destruct_n>>::release(&raw mut h);
             return;
         }
         if __first2 == __last2 {
@@ -420,7 +425,7 @@ pub unsafe fn __merge_move_construct_1da3(
                 __first1 = __first1.add(1);
                 __result = __result.add(1);
             }
-            unique_ptr_Case___destruct_n_ref::release(&raw mut h);
+            <__Cr_unique_ptr_b539b<SwitchOp_Case, *mut __destruct_n>>::release(&raw mut h);
             return;
         }
         if IfElseCascadeToSwitchReducer_84c6_ReduceInputGraphBranch_Lambda_253::call(__comp, *__first2, *__first1) {
@@ -502,7 +507,8 @@ pub unsafe fn __merge_move_construct_d3eb(
     __comp: *mut ModuleDecoderImpl_DecodeExportSection_Lambda,
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-    let mut h = unique_ptr_WasmExport___destruct_n_ref::new_T___destruct_n_ref_170(__result, &raw mut d);
+    let mut h =
+        <__Cr_unique_ptr_b539b<WasmExport, *mut __destruct_n>>::new_T___destruct_n_ref_170(__result, &raw mut d);
     let _h = rt::guard(&raw mut h);
     loop {
         if __Cr_op_eq_T_T_bc68b::<WasmExport>(__first1, __last1) {
@@ -514,7 +520,7 @@ pub unsafe fn __merge_move_construct_d3eb(
                 __wrap_iter::<*mut WasmExport>::__Cr_op_inc_0be8d(&raw mut __first2);
                 __result = __result.add(1);
             }
-            unique_ptr_WasmExport___destruct_n_ref::release(&raw mut h);
+            <__Cr_unique_ptr_b539b<WasmExport, *mut __destruct_n>>::release(&raw mut h);
             return;
         }
         if __Cr_op_eq_T_T_bc68b::<WasmExport>(__first2, __last2) {
@@ -526,7 +532,7 @@ pub unsafe fn __merge_move_construct_d3eb(
                 __wrap_iter::<*mut WasmExport>::__Cr_op_inc_0be8d(&raw mut __first1);
                 __result = __result.add(1);
             }
-            unique_ptr_WasmExport___destruct_n_ref::release(&raw mut h);
+            <__Cr_unique_ptr_b539b<WasmExport, *mut __destruct_n>>::release(&raw mut h);
             return;
         }
         if ModuleDecoderImpl_DecodeExportSection_Lambda::call(__comp, *__first2.op_deref(), *__first1.op_deref()) {
@@ -555,7 +561,7 @@ pub unsafe fn __merge_move_construct_83aa(
     __comp: *mut ZoneList_Tree_ptr_StableSort_fn_Lambda,
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-    let mut h = unique_ptr_Tree_ptr___destruct_n_ref::new_T___destruct_n_ref_170(__result, &raw mut d);
+    let mut h = <__Cr_unique_ptr_b539b<*mut Tree, *mut __destruct_n>>::new_T___destruct_n_ref_170(__result, &raw mut d);
     let _h = rt::guard(&raw mut h);
     loop {
         if __first1 == __last1 {
@@ -567,7 +573,7 @@ pub unsafe fn __merge_move_construct_83aa(
                 __first2 = __first2.add(1);
                 __result = __result.add(1);
             }
-            unique_ptr_Tree_ptr___destruct_n_ref::release(&raw mut h);
+            <__Cr_unique_ptr_b539b<*mut Tree, *mut __destruct_n>>::release(&raw mut h);
             return;
         }
         if __first2 == __last2 {
@@ -579,7 +585,7 @@ pub unsafe fn __merge_move_construct_83aa(
                 __first1 = __first1.add(1);
                 __result = __result.add(1);
             }
-            unique_ptr_Tree_ptr___destruct_n_ref::release(&raw mut h);
+            <__Cr_unique_ptr_b539b<*mut Tree, *mut __destruct_n>>::release(&raw mut h);
             return;
         }
         if ZoneList_Tree_ptr_StableSort_fn_Lambda::internal_call_Tree_ptr_ref_Tree_ptr_ref_const_e9733(
@@ -610,7 +616,7 @@ pub unsafe fn __merge_move_construct_3ba3(
     __comp: *mut ZoneList_StableSort_Lambda<Disjunction_SortConsecutiveAtoms_Lambda>,
 ) {
     let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-    let mut h = unique_ptr_Tree_ptr___destruct_n_ref::new_T___destruct_n_ref_170(__result, &raw mut d);
+    let mut h = <__Cr_unique_ptr_b539b<*mut Tree, *mut __destruct_n>>::new_T___destruct_n_ref_170(__result, &raw mut d);
     let _h = rt::guard(&raw mut h);
     loop {
         if __first1 == __last1 {
@@ -622,7 +628,7 @@ pub unsafe fn __merge_move_construct_3ba3(
                 __first2 = __first2.add(1);
                 __result = __result.add(1);
             }
-            unique_ptr_Tree_ptr___destruct_n_ref::release(&raw mut h);
+            <__Cr_unique_ptr_b539b<*mut Tree, *mut __destruct_n>>::release(&raw mut h);
             return;
         }
         if __first2 == __last2 {
@@ -634,7 +640,7 @@ pub unsafe fn __merge_move_construct_3ba3(
                 __first1 = __first1.add(1);
                 __result = __result.add(1);
             }
-            unique_ptr_Tree_ptr___destruct_n_ref::release(&raw mut h);
+            <__Cr_unique_ptr_b539b<*mut Tree, *mut __destruct_n>>::release(&raw mut h);
             return;
         }
         if ZoneList_StableSort_Lambda::<Disjunction_SortConsecutiveAtoms_Lambda>::internal_call_Tree_ptr_ref_Tree_ptr_ref_const_fe2c5(__comp, __first2, __first1) {
@@ -879,7 +885,8 @@ pub unsafe fn __stable_sort_move_e041(
         }
         2 => {
             let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-            let mut h2 = unique_ptr_CaseInfo___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
+            let mut h2 =
+                <__Cr_unique_ptr_b539b<CaseInfo, *mut __destruct_n>>::new_T___destruct_n_ref_170(__first2, &raw mut d);
             let _h2 = rt::guard(&raw mut h2);
             if SwitchInfo_CasesSortedByValue_Lambda::call(
                 __comp,
@@ -906,7 +913,7 @@ pub unsafe fn __stable_sort_move_e041(
                     *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<CaseInfo>(__last1),
                 );
             }
-            unique_ptr_CaseInfo___destruct_n_ref::release(&raw mut h2);
+            <__Cr_unique_ptr_b539b<CaseInfo, *mut __destruct_n>>::release(&raw mut h2);
             return;
         }
         _ => {}
@@ -940,7 +947,9 @@ pub unsafe fn __stable_sort_move_9dfa(
         }
         2 => {
             let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-            let mut h2 = unique_ptr_Case___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
+            let mut h2 = <__Cr_unique_ptr_b539b<SwitchOp_Case, *mut __destruct_n>>::new_T___destruct_n_ref_170(
+                __first2, &raw mut d,
+            );
             let _h2 = rt::guard(&raw mut h2);
             __last1 = __last1.sub(1);
             if IfElseCascadeToSwitchReducer_84c6_ReduceInputGraphBranch_Lambda_253::call(__comp, *__last1, *__first1) {
@@ -964,7 +973,7 @@ pub unsafe fn __stable_sort_move_9dfa(
                     *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<SwitchOp_Case>(__last1),
                 );
             }
-            unique_ptr_Case___destruct_n_ref::release(&raw mut h2);
+            <__Cr_unique_ptr_b539b<SwitchOp_Case, *mut __destruct_n>>::release(&raw mut h2);
             return;
         }
         _ => {}
@@ -1058,7 +1067,9 @@ pub unsafe fn __stable_sort_move_2e63(
         }
         2 => {
             let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-            let mut h2 = unique_ptr_WasmExport___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
+            let mut h2 = <__Cr_unique_ptr_b539b<WasmExport, *mut __destruct_n>>::new_T___destruct_n_ref_170(
+                __first2, &raw mut d,
+            );
             let _h2 = rt::guard(&raw mut h2);
             let p_1 =
                 (*__wrap_iter::<*mut WasmExport>::__Cr_op_dec_62b7f(&raw mut __last1)).op_deref() as *const WasmExport;
@@ -1084,7 +1095,7 @@ pub unsafe fn __stable_sort_move_2e63(
                     *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_d367d::<WasmExport>(__last1),
                 );
             }
-            unique_ptr_WasmExport___destruct_n_ref::release(&raw mut h2);
+            <__Cr_unique_ptr_b539b<WasmExport, *mut __destruct_n>>::release(&raw mut h2);
             return;
         }
         _ => {}
@@ -1118,7 +1129,8 @@ pub unsafe fn __stable_sort_move_eb75(
         }
         2 => {
             let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-            let mut h2 = unique_ptr_Tree_ptr___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
+            let mut h2 =
+                <__Cr_unique_ptr_b539b<*mut Tree, *mut __destruct_n>>::new_T___destruct_n_ref_170(__first2, &raw mut d);
             let _h2 = rt::guard(&raw mut h2);
             __last1 = __last1.sub(1);
             if ZoneList_Tree_ptr_StableSort_fn_Lambda::internal_call_Tree_ptr_ref_Tree_ptr_ref_const_e9733(
@@ -1144,7 +1156,7 @@ pub unsafe fn __stable_sort_move_eb75(
                     *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut Tree>(__last1),
                 );
             }
-            unique_ptr_Tree_ptr___destruct_n_ref::release(&raw mut h2);
+            <__Cr_unique_ptr_b539b<*mut Tree, *mut __destruct_n>>::release(&raw mut h2);
             return;
         }
         _ => {}
@@ -1178,7 +1190,8 @@ pub unsafe fn __stable_sort_move_08a0(
         }
         2 => {
             let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-            let mut h2 = unique_ptr_Tree_ptr___destruct_n_ref::new_T___destruct_n_ref_170(__first2, &raw mut d);
+            let mut h2 =
+                <__Cr_unique_ptr_b539b<*mut Tree, *mut __destruct_n>>::new_T___destruct_n_ref_170(__first2, &raw mut d);
             let _h2 = rt::guard(&raw mut h2);
             __last1 = __last1.sub(1);
             if ZoneList_StableSort_Lambda::<Disjunction_SortConsecutiveAtoms_Lambda>::internal_call_Tree_ptr_ref_Tree_ptr_ref_const_fe2c5(__comp, __last1, __first1) {
@@ -1190,7 +1203,7 @@ pub unsafe fn __stable_sort_move_08a0(
                 __first2 = __first2.add(1);
                 __Cr___construct_at_T_T_43_58845::<*mut Tree>(__first2, *_IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<*mut Tree>(__last1));
             }
-            unique_ptr_Tree_ptr___destruct_n_ref::release(&raw mut h2);
+            <__Cr_unique_ptr_b539b<*mut Tree, *mut __destruct_n>>::release(&raw mut h2);
             return;
         }
         _ => {}
@@ -1236,7 +1249,9 @@ pub unsafe fn __stable_sort_d87a(
     let m = __first.__Cr_op_add_isize_const_972f5(l2);
     if __len <= __buff_size {
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-        let _h2 = rt::scoped(unique_ptr_CaseInfo___destruct_n_ref::new_T___destruct_n_ref_170(__buff, &raw mut d));
+        let _h2 = rt::scoped(<__Cr_unique_ptr_b539b<CaseInfo, *mut __destruct_n>>::new_T___destruct_n_ref_170(
+            __buff, &raw mut d,
+        ));
         __stable_sort_move_e041(__first, m, __comp, l2, __buff);
         __stable_sort_move_e041(m, __last, __comp, __len.wrapping_sub(l2), __buff.offset(l2));
         __merge_move_assign_5134(__buff, __buff.offset(l2), __buff.offset(l2), __buff.offset(__len), __first, __comp);
@@ -1279,7 +1294,9 @@ pub unsafe fn __stable_sort_dbc0(
     let m = __first.offset(l2);
     if __len <= __buff_size {
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-        let _h2 = rt::scoped(unique_ptr_Case___destruct_n_ref::new_T___destruct_n_ref_170(__buff, &raw mut d));
+        let _h2 = rt::scoped(<__Cr_unique_ptr_b539b<SwitchOp_Case, *mut __destruct_n>>::new_T___destruct_n_ref_170(
+            __buff, &raw mut d,
+        ));
         __stable_sort_move_9dfa(__first, m, __comp, l2, __buff);
         __stable_sort_move_9dfa(m, __last, __comp, __len.wrapping_sub(l2), __buff.offset(l2));
         __merge_move_assign_8441(__buff, __buff.offset(l2), __buff.offset(l2), __buff.offset(__len), __first, __comp);
@@ -1369,7 +1386,9 @@ pub unsafe fn __stable_sort_a15a(
     let m = __first.__Cr_op_add_isize_const_972f5(l2);
     if __len <= __buff_size {
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-        let _h2 = rt::scoped(unique_ptr_WasmExport___destruct_n_ref::new_T___destruct_n_ref_170(__buff, &raw mut d));
+        let _h2 = rt::scoped(<__Cr_unique_ptr_b539b<WasmExport, *mut __destruct_n>>::new_T___destruct_n_ref_170(
+            __buff, &raw mut d,
+        ));
         __stable_sort_move_2e63(__first, m, __comp, l2, __buff);
         __stable_sort_move_2e63(m, __last, __comp, __len.wrapping_sub(l2), __buff.offset(l2));
         __merge_move_assign_aaed(__buff, __buff.offset(l2), __buff.offset(l2), __buff.offset(__len), __first, __comp);
@@ -1414,7 +1433,9 @@ pub unsafe fn __stable_sort_b287(
     let m = __first.offset(l2);
     if __len <= __buff_size {
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-        let _h2 = rt::scoped(unique_ptr_Tree_ptr___destruct_n_ref::new_T___destruct_n_ref_170(__buff, &raw mut d));
+        let _h2 = rt::scoped(<__Cr_unique_ptr_b539b<*mut Tree, *mut __destruct_n>>::new_T___destruct_n_ref_170(
+            __buff, &raw mut d,
+        ));
         __stable_sort_move_eb75(__first, m, __comp, l2, __buff);
         __stable_sort_move_eb75(m, __last, __comp, __len.wrapping_sub(l2), __buff.offset(l2));
         __merge_move_assign_f81b(__buff, __buff.offset(l2), __buff.offset(l2), __buff.offset(__len), __first, __comp);
@@ -1457,7 +1478,9 @@ pub unsafe fn __stable_sort_47e4(
     let m = __first.offset(l2);
     if __len <= __buff_size {
         let mut d = __destruct_n::__Cr_new_usize_e0045(0);
-        let _h2 = rt::scoped(unique_ptr_Tree_ptr___destruct_n_ref::new_T___destruct_n_ref_170(__buff, &raw mut d));
+        let _h2 = rt::scoped(<__Cr_unique_ptr_b539b<*mut Tree, *mut __destruct_n>>::new_T___destruct_n_ref_170(
+            __buff, &raw mut d,
+        ));
         __stable_sort_move_08a0(__first, m, __comp, l2, __buff);
         __stable_sort_move_08a0(m, __last, __comp, __len.wrapping_sub(l2), __buff.offset(l2));
         __merge_move_assign_472b(__buff, __buff.offset(l2), __buff.offset(l2), __buff.offset(__len), __first, __comp);

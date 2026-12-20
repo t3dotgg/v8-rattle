@@ -21,7 +21,7 @@ use crate::src::execution::vm_state::ExternalCallbackScope;
 use crate::src::init::bootstrapper::TryCallScope;
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 
 impl ThreadLocalTop {
     pub unsafe fn Clear(this: *mut Self) {
@@ -29,9 +29,9 @@ impl ThreadLocalTop {
         (*this).isolate_ = std::ptr::null_mut::<Isolate>();
         (*this).c_entry_fp_ = kNullAddress;
         (*this).c_function_ = kNullAddress;
-        (*this).context_ = internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new();
-        (*this).last_entered_context_ = internal_Tagged_c3d49::<NativeContext, Tagged_HeapObject>::new();
-        (*this).topmost_script_having_context_ = internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new();
+        (*this).context_ = <internal_Tagged_c3d49<Context>>::new();
+        (*this).last_entered_context_ = <internal_Tagged_c3d49<NativeContext>>::new();
+        (*this).topmost_script_having_context_ = <internal_Tagged_c3d49<Context>>::new();
         __Cr_atomic_d82f7::<ThreadId, __atomic_base_ThreadId_0>::op_assign(
             &raw mut (*this).thread_id_,
             ThreadId::Invalid(),
@@ -80,7 +80,7 @@ pub struct ThreadLocalTop {
     pub c_entry_fp_: usize,
     /// C function that was called at c entry.
     pub c_function_: usize,
-    pub context_: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
+    pub context_: internal_Tagged_c3d49<Context>,
     /// The "topmost script-having execution context" from the Web IDL spec
     /// (i.e. the context of the topmost user JavaScript code, see
     /// https://html.spec.whatwg.org/multipage/webappapis.html#topmost-script-having-execution-context)
@@ -108,17 +108,17 @@ pub struct ThreadLocalTop {
     ///
     /// GC treats this value as a weak reference and resets it back to kNoContext
     /// if the context dies.
-    pub topmost_script_having_context_: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
+    pub topmost_script_having_context_: internal_Tagged_c3d49<Context>,
     /// We cache the last entered context of the HandleScopeImplementer here to
     /// have faster lookups in RunMicrotasks().
-    pub last_entered_context_: internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
+    pub last_entered_context_: internal_Tagged_c3d49<NativeContext>,
     /// This field is updated along with context_ on every operation triggered
     /// via V8 Api.
     pub last_api_entry_: usize,
     // ] CEntry/CallApiCallback/CallApiGetter fields.
     pub exception_: Tagged_Object,
     /// Communication channel between Isolate::FindHandler and the CEntry.
-    pub pending_handler_context_: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
+    pub pending_handler_context_: internal_Tagged_c3d49<Context>,
     pub pending_handler_entrypoint_: usize,
     pub pending_handler_constant_pool_: usize,
     pub pending_handler_fp_: usize,
@@ -171,11 +171,11 @@ impl ThreadLocalTop {
     /// isolate being present.
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        (*this).context_ = internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new();
-        (*this).topmost_script_having_context_ = internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new();
-        (*this).last_entered_context_ = internal_Tagged_c3d49::<NativeContext, Tagged_HeapObject>::new();
+        (*this).context_ = <internal_Tagged_c3d49<Context>>::new();
+        (*this).topmost_script_having_context_ = <internal_Tagged_c3d49<Context>>::new();
+        (*this).last_entered_context_ = <internal_Tagged_c3d49<NativeContext>>::new();
         (*this).exception_ = Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base);
-        (*this).pending_handler_context_ = internal_Tagged_c3d49::<Context, Tagged_HeapObject>::new();
+        (*this).pending_handler_context_ = <internal_Tagged_c3d49<Context>>::new();
         (*this).thread_id_ =
             __Cr_atomic_d82f7::<ThreadId, __atomic_base_ThreadId_0>::__Cr_new_T_e4ee5(ThreadId::Invalid());
         (*this).pending_message_ = Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base);

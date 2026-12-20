@@ -9,7 +9,7 @@ use crate::lib::__memory::unique_ptr::{
     make_unique_T_712, unique_ptr_1d9a, unique_ptr_24db, unique_ptr_3a23, unique_ptr_51bb, unique_ptr_84f5,
     unique_ptr_8904, unique_ptr_8b44, unique_ptr_9566,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::heap::base::incremental_marking_schedule::{
     IncrementalMarkingSchedule, IncrementalMarkingSchedule_StepInfo, IncrementalMarkingSchedule_kEstimatedMarkingTime_,
@@ -187,11 +187,11 @@ pub static IncrementalMarkingScheduleTest_FirstStepReturnsDefaultDuration_Test_t
 
 pub unsafe fn start_IncrementalMarkingScheduleTest_FirstStepReturnsDefaultDuration_Test_test_info_() {
     *IncrementalMarkingScheduleTest_FirstStepReturnsDefaultDuration_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_51bb);
-        string::ctor_0(t_1.p(), c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FirstStepReturnsDefaultDuration".as_ptr(),
@@ -201,7 +201,7 @@ pub unsafe fn start_IncrementalMarkingScheduleTest_FirstStepReturnsDefaultDurati
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -334,11 +334,11 @@ pub static IncrementalMarkingScheduleTest_EmptyStepDuration_Test_test_info_: rt:
 
 pub unsafe fn start_IncrementalMarkingScheduleTest_EmptyStepDuration_Test_test_info_() {
     *IncrementalMarkingScheduleTest_EmptyStepDuration_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8904);
-        string::ctor_0(t_1.p(), c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptyStepDuration".as_ptr(),
@@ -348,7 +348,7 @@ pub unsafe fn start_IncrementalMarkingScheduleTest_EmptyStepDuration_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -486,11 +486,11 @@ pub static IncrementalMarkingScheduleTest_NoTimePassedReturnsMinimumDuration_Tes
 
 pub unsafe fn start_IncrementalMarkingScheduleTest_NoTimePassedReturnsMinimumDuration_Test_test_info_() {
     *IncrementalMarkingScheduleTest_NoTimePassedReturnsMinimumDuration_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9566);
-        string::ctor_0(t_1.p(), c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoTimePassedReturnsMinimumDuration".as_ptr(),
@@ -500,7 +500,7 @@ pub unsafe fn start_IncrementalMarkingScheduleTest_NoTimePassedReturnsMinimumDur
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -643,11 +643,11 @@ pub static IncrementalMarkingScheduleTest_OracleDoesntExccedMaximumStepDuration_
 
 pub unsafe fn start_IncrementalMarkingScheduleTest_OracleDoesntExccedMaximumStepDuration_Test_test_info_() {
     *IncrementalMarkingScheduleTest_OracleDoesntExccedMaximumStepDuration_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3a23);
-        string::ctor_0(t_1.p(), c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OracleDoesntExccedMaximumStepDuration".as_ptr(),
@@ -657,7 +657,7 @@ pub unsafe fn start_IncrementalMarkingScheduleTest_OracleDoesntExccedMaximumStep
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -804,11 +804,11 @@ pub static IncrementalMarkingScheduleTest_AheadOfScheduleReturnsMinimumDuration_
 
 pub unsafe fn start_IncrementalMarkingScheduleTest_AheadOfScheduleReturnsMinimumDuration_Test_test_info_() {
     *IncrementalMarkingScheduleTest_AheadOfScheduleReturnsMinimumDuration_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1d9a);
-        string::ctor_0(t_1.p(), c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AheadOfScheduleReturnsMinimumDuration".as_ptr(),
@@ -818,7 +818,7 @@ pub unsafe fn start_IncrementalMarkingScheduleTest_AheadOfScheduleReturnsMinimum
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -958,11 +958,11 @@ pub static IncrementalMarkingScheduleTest_AheadOfScheduleReturnsMinimumDurationZ
 
 pub unsafe fn start_IncrementalMarkingScheduleTest_AheadOfScheduleReturnsMinimumDurationZeroStep_Test_test_info_() {
     *IncrementalMarkingScheduleTest_AheadOfScheduleReturnsMinimumDurationZeroStep_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8b44);
-        string::ctor_0(t_1.p(), c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AheadOfScheduleReturnsMinimumDurationZeroStep".as_ptr(),
@@ -972,7 +972,7 @@ pub unsafe fn start_IncrementalMarkingScheduleTest_AheadOfScheduleReturnsMinimum
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1181,11 +1181,11 @@ pub static IncrementalMarkingScheduleTest_BehindScheduleReturnsDelta_Test_test_i
 
 pub unsafe fn start_IncrementalMarkingScheduleTest_BehindScheduleReturnsDelta_Test_test_info_() {
     *IncrementalMarkingScheduleTest_BehindScheduleReturnsDelta_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_84f5);
-        string::ctor_0(t_1.p(), c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BehindScheduleReturnsDelta".as_ptr(),
@@ -1195,7 +1195,7 @@ pub unsafe fn start_IncrementalMarkingScheduleTest_BehindScheduleReturnsDelta_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1470,11 +1470,11 @@ pub static IncrementalMarkingScheduleTest_GetCurrentStepInfo_Test_test_info_: rt
 
 pub unsafe fn start_IncrementalMarkingScheduleTest_GetCurrentStepInfo_Test_test_info_() {
     *IncrementalMarkingScheduleTest_GetCurrentStepInfo_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_24db);
-        string::ctor_0(t_1.p(), c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"IncrementalMarkingScheduleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetCurrentStepInfo".as_ptr(),
@@ -1484,7 +1484,7 @@ pub unsafe fn start_IncrementalMarkingScheduleTest_GetCurrentStepInfo_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/incremental-marking-schedule-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

@@ -164,6 +164,22 @@ pub unsafe fn IsMoreGeneralElementsKindTransition(from_kind: ElementsKind, to_ki
 
 pub unsafe fn UnionElementsKindUptoSize(a_out: *mut ElementsKind, b: ElementsKind) -> bool {
     // Assert that the union of two ElementKinds can be computed via std::max.
+    const {
+        assert!(
+            (PACKED_SMI_ELEMENTS as i32) < HOLEY_SMI_ELEMENTS as i32,
+            "ElementsKind union not computable via std::max."
+        )
+    };
+    const {
+        assert!((HOLEY_SMI_ELEMENTS as i32) < PACKED_ELEMENTS as i32, "ElementsKind union not computable via std::max.")
+    };
+    const { assert!((PACKED_ELEMENTS as i32) < HOLEY_ELEMENTS as i32, "ElementsKind union not computable via std::max.") };
+    const {
+        assert!(
+            (PACKED_DOUBLE_ELEMENTS as i32) < HOLEY_DOUBLE_ELEMENTS as i32,
+            "ElementsKind union not computable via std::max."
+        )
+    };
     let a = *a_out;
     match a {
         PACKED_SMI_ELEMENTS => match b {
@@ -450,7 +466,10 @@ pub unsafe fn IsTerminalElementsKind(kind: ElementsKind) -> bool {
 }
 
 #[inline]
-pub unsafe fn IsFastElementsKind(kind: ElementsKind) -> bool { kind <= LAST_FAST_ELEMENTS_KIND }
+pub unsafe fn IsFastElementsKind(kind: ElementsKind) -> bool {
+    const { assert!(FIRST_FAST_ELEMENTS_KIND as i32 == 0) };
+    kind <= LAST_FAST_ELEMENTS_KIND
+}
 
 #[inline]
 pub unsafe fn IsTransitionElementsKind(kind: ElementsKind) -> bool {
@@ -583,6 +602,19 @@ pub unsafe fn GetCorrespondingNonRabGsabElementsKind(typed_array_kind: ElementsK
 #[inline]
 pub unsafe fn UnionElementsKindUptoPackedness(a_out: *mut ElementsKind, b: ElementsKind) -> bool {
     // Assert that the union of two ElementKinds can be computed via std::max.
+    const {
+        assert!(
+            (PACKED_SMI_ELEMENTS as i32) < HOLEY_SMI_ELEMENTS as i32,
+            "ElementsKind union not computable via std::max."
+        )
+    };
+    const { assert!((PACKED_ELEMENTS as i32) < HOLEY_ELEMENTS as i32, "ElementsKind union not computable via std::max.") };
+    const {
+        assert!(
+            (PACKED_DOUBLE_ELEMENTS as i32) < HOLEY_DOUBLE_ELEMENTS as i32,
+            "ElementsKind union not computable via std::max."
+        )
+    };
     let a = *a_out;
     match a {
         HOLEY_SMI_ELEMENTS | PACKED_SMI_ELEMENTS => {

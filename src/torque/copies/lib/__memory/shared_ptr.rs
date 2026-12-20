@@ -97,7 +97,7 @@ impl __shared_ptr_emplace<LocationReference, 528> {
     }
 }
 
-impl shared_ptr<LocationReference, *mut LocationReference> {
+impl shared_ptr<LocationReference> {
     #[inline]
     pub unsafe fn __create_with_control_block_4432(
         __p: *mut LocationReference,
@@ -119,7 +119,7 @@ impl shared_ptr<LocationReference, *mut LocationReference> {
 pub unsafe fn __allocate_shared_impl_d86c(
     __alloc: allocator<LocationReference>,
     __args: *const LocationReference,
-) -> shared_ptr<LocationReference, *mut LocationReference> {
+) -> shared_ptr<LocationReference> {
     rt::local!(guard, __allocation_guard_7845);
     __allocation_guard_7845::ctor_allocator_LocationReference(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -127,7 +127,7 @@ pub unsafe fn __allocate_shared_impl_d86c(
     __shared_ptr_emplace::<LocationReference, 528>::ctor_LocationReference_ref(p_1, __alloc, __args);
     let control_block: *mut __shared_ptr_emplace<LocationReference, 528> =
         __allocation_guard_7845::__release_ptr(guard);
-    shared_ptr::<LocationReference, *mut LocationReference>::__create_with_control_block_4432(
+    <shared_ptr<LocationReference>>::__create_with_control_block_4432(
         __shared_ptr_emplace::<LocationReference, 528>::__get_elem(control_block),
         control_block,
     )
@@ -136,12 +136,10 @@ pub unsafe fn __allocate_shared_impl_d86c(
 pub unsafe fn allocate_shared_5871(
     __a: allocator<LocationReference>,
     __args: *const LocationReference,
-) -> shared_ptr<LocationReference, *mut LocationReference> {
+) -> shared_ptr<LocationReference> {
     __allocate_shared_impl_d86c(__a, __args)
 }
 
-pub unsafe fn make_shared_acff(
-    __args: *const LocationReference,
-) -> shared_ptr<LocationReference, *mut LocationReference> {
+pub unsafe fn make_shared_acff(__args: *const LocationReference) -> shared_ptr<LocationReference> {
     allocate_shared_5871(rt::zeroed!(allocator<LocationReference>), __args)
 }

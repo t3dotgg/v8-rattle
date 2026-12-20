@@ -14,15 +14,11 @@ use crate::lib::__algorithm::unwrap_range::{
     __Cr___unwrap_range_T_T_35_4158b, __Cr___unwrap_range_T_T_35_8a49b, __Cr___unwrap_range_T_T_35_8c377,
 };
 use crate::lib::__iterator::reverse_iterator::{
-    __Cr_op_ne_T_T_222_5f9c1, reverse_iterator, reverse_iterator_b9b8, reverse_iterator_pair_string_JsonValue_ptr,
-    reverse_iterator_pair_string_string_ptr,
+    __Cr_op_ne_T_T_222_5f9c1, reverse_iterator, reverse_iterator___wrap_iter_string_ptr,
 };
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
-use crate::lib::__memory::allocator::{
-    __Cr_allocator_pair_string_JsonValue_033b7, allocator, allocator_pair_GenericCallable_ptr_string,
-    allocator_pair_string_string,
-};
-use crate::lib::__memory::allocator_traits::allocator_traits;
+use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_allocator_string};
 use crate::lib::__memory::uninitialized_algorithms::{
     _AllocatorDestroyRangeReverse_0965, _AllocatorDestroyRangeReverse_0ac5, _AllocatorDestroyRangeReverse_0e26,
     _AllocatorDestroyRangeReverse_17d7, _AllocatorDestroyRangeReverse_2935, _AllocatorDestroyRangeReverse_40bd,
@@ -36,8 +32,11 @@ use crate::lib::__memory::uninitialized_algorithms::{
     __Cr___uninitialized_allocator_copy_impl_T_T_T_T_355_b5c97,
 };
 use crate::lib::__utility::exception_guard::{__Cr___make_exception_guard_T_135_f6fbb, __exception_guard_exceptions};
-use crate::lib::__utility::pair::{pair, pair_0ef7, pair_883d, pair_e239};
-use crate::lib::string::string;
+use crate::lib::__utility::pair::{
+    pair, pair_GenericCallable_ptr_string, pair_const_string_JsonValue, pair_const_string_const_string,
+    pair_const_string_ptr_be35,
+};
+use crate::lib::string::basic_string;
 use crate::src::torque::ast::{
     Annotation, ClassFieldExpression, ConditionalAnnotation, Declaration, EnumDescription, EnumDescription_Entry,
     LabelAndTypes,
@@ -59,7 +58,6 @@ use crate::src::torque::copies::lib::__memory::destroy::{
     __allocator_destroy_ffe9,
 };
 use crate::src::torque::cpp_builder::{Function_Parameter, TemplateParameter};
-use crate::src::torque::declarable::GenericCallable;
 use crate::src::torque::earley_parser::ParseResult;
 use crate::src::torque::global_context::GlobalContext_KytheInlineMetadata;
 use crate::src::torque::instructions::Instruction;
@@ -73,8 +71,8 @@ impl _AllocatorDestroyRangeReverse_17d7 {
     pub unsafe fn __Cr_call_const_9514e(this: *const Self) {
         __allocator_destroy_c915(
             (*this).__alloc_,
-            reverse_iterator_pair_string_string_ptr::new(*(*this).__last_),
-            reverse_iterator_pair_string_string_ptr::new(*(*this).__first_),
+            reverse_iterator::<*mut pair_const_string_const_string>::new(*(*this).__last_),
+            reverse_iterator::<*mut pair_const_string_const_string>::new(*(*this).__first_),
         );
     }
 }
@@ -84,8 +82,8 @@ impl _AllocatorDestroyRangeReverse_a3a9 {
     pub unsafe fn __Cr_call_const_57122(this: *const Self) {
         __allocator_destroy_4ae7(
             (*this).__alloc_,
-            reverse_iterator_pair_string_JsonValue_ptr::new(*(*this).__last_),
-            reverse_iterator_pair_string_JsonValue_ptr::new(*(*this).__first_),
+            reverse_iterator::<*mut pair_const_string_JsonValue>::new(*(*this).__last_),
+            reverse_iterator::<*mut pair_const_string_JsonValue>::new(*(*this).__first_),
         );
     }
 }
@@ -95,8 +93,8 @@ impl _AllocatorDestroyRangeReverse_7652 {
     pub unsafe fn __Cr_call_const_25e7c(this: *const Self) {
         __allocator_destroy_5fce(
             (*this).__alloc_,
-            reverse_iterator_b9b8::new(*(*this).__last_),
-            reverse_iterator_b9b8::new(*(*this).__first_),
+            reverse_iterator::<*mut pair_GenericCallable_ptr_string>::new(*(*this).__last_),
+            reverse_iterator::<*mut pair_GenericCallable_ptr_string>::new(*(*this).__first_),
         );
     }
 }
@@ -106,8 +104,8 @@ impl _AllocatorDestroyRangeReverse_allocator_string_string_ptr {
     pub unsafe fn __Cr_call_const_ae461(this: *const Self) {
         __allocator_destroy_allocator_string_ab01(
             (*this).__alloc_,
-            reverse_iterator::<*mut string>::new(*(*this).__last_),
-            reverse_iterator::<*mut string>::new(*(*this).__first_),
+            reverse_iterator::<*mut basic_string<i8>>::new(*(*this).__last_),
+            reverse_iterator::<*mut basic_string<i8>>::new(*(*this).__first_),
         );
     }
 }
@@ -338,11 +336,11 @@ impl _AllocatorDestroyRangeReverse_6ada {
 /// already copied elements are destroyed in reverse order of their construction.
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_impl_5e39(
-    __alloc: *mut allocator_pair_string_string,
-    mut __first1: *const pair<string, string>,
-    __last1: *const pair<string, string>,
-    mut __first2: *mut pair<string, string>,
-) -> *mut pair<string, string> {
+    __alloc: *mut allocator<pair_const_string_const_string>,
+    mut __first1: *const pair_const_string_const_string,
+    __last1: *const pair_const_string_const_string,
+    mut __first2: *mut pair_const_string_const_string,
+) -> *mut pair_const_string_const_string {
     let mut destruct_first = __first2;
     let mut guard = rt::room!(__exception_guard_exceptions<_AllocatorDestroyRangeReverse_17d7>);
     __Cr___make_exception_guard_T_135_f6fbb::<_AllocatorDestroyRangeReverse_17d7>(
@@ -351,7 +349,9 @@ pub unsafe fn __uninitialized_allocator_copy_impl_5e39(
     );
     let _guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
-        allocator_traits::<allocator_pair_string_string>::__Cr_construct_T_T_T_361_b8a59(*__alloc, __first2, __first1);
+        allocator_traits::<allocator<pair_const_string_const_string>>::__Cr_construct_T_T_T_361_b8a59(
+            *__alloc, __first2, __first1,
+        );
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
@@ -361,11 +361,11 @@ pub unsafe fn __uninitialized_allocator_copy_impl_5e39(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_impl_0d2e(
-    __alloc: *mut allocator_pair_GenericCallable_ptr_string,
-    mut __first1: *const pair<*mut GenericCallable, string>,
-    __last1: *const pair<*mut GenericCallable, string>,
-    mut __first2: *mut pair<*mut GenericCallable, string>,
-) -> *mut pair<*mut GenericCallable, string> {
+    __alloc: *mut allocator<pair_GenericCallable_ptr_string>,
+    mut __first1: *const pair_GenericCallable_ptr_string,
+    __last1: *const pair_GenericCallable_ptr_string,
+    mut __first2: *mut pair_GenericCallable_ptr_string,
+) -> *mut pair_GenericCallable_ptr_string {
     let mut destruct_first = __first2;
     let mut guard = rt::room!(__exception_guard_exceptions<_AllocatorDestroyRangeReverse_7652>);
     __Cr___make_exception_guard_T_135_f6fbb::<_AllocatorDestroyRangeReverse_7652>(
@@ -374,7 +374,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_0d2e(
     );
     let _guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
-        allocator_traits::<allocator_pair_GenericCallable_ptr_string>::construct_a5df(*__alloc, __first2, __first1);
+        allocator_traits::<allocator<pair_GenericCallable_ptr_string>>::construct_a5df(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
@@ -384,11 +384,11 @@ pub unsafe fn __uninitialized_allocator_copy_impl_0d2e(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_impl_allocator_string_7917(
-    __alloc: *mut allocator<string>,
-    mut __first1: *const string,
-    __last1: *const string,
-    mut __first2: *mut string,
-) -> *mut string {
+    __alloc: *mut allocator<basic_string<i8>>,
+    mut __first1: *const basic_string<i8>,
+    __last1: *const basic_string<i8>,
+    mut __first2: *mut basic_string<i8>,
+) -> *mut basic_string<i8> {
     let mut destruct_first = __first2;
     let mut guard = rt::room!(__exception_guard_exceptions<_AllocatorDestroyRangeReverse_allocator_string_string_ptr>);
     __Cr___make_exception_guard_T_135_f6fbb::<_AllocatorDestroyRangeReverse_allocator_string_string_ptr>(
@@ -401,7 +401,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_allocator_string_7917(
     );
     let _guard = rt::guard(&raw mut guard);
     while __first1 != __last1 {
-        allocator_traits::<allocator<string>>::__Cr_construct_T_string_ptr_string_ref_361_db93b(
+        allocator_traits_allocator_string::__Cr_construct_T_string_ptr_string_ref_361_db93b(
             *__alloc, __first2, __first1,
         );
         __first1 = __first1.add(1);
@@ -415,11 +415,11 @@ pub unsafe fn __uninitialized_allocator_copy_impl_allocator_string_7917(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_impl_allocator_string_0fe5(
-    __alloc: *mut allocator<string>,
-    mut __first1: reverse_iterator<__wrap_iter<*mut string>>,
-    __last1: reverse_iterator<__wrap_iter<*mut string>>,
-    mut __first2: *mut string,
-) -> *mut string {
+    __alloc: *mut allocator<basic_string<i8>>,
+    mut __first1: reverse_iterator___wrap_iter_string_ptr,
+    __last1: reverse_iterator___wrap_iter_string_ptr,
+    mut __first2: *mut basic_string<i8>,
+) -> *mut basic_string<i8> {
     let mut destruct_first = __first2;
     let mut guard = rt::room!(__exception_guard_exceptions<_AllocatorDestroyRangeReverse_allocator_string_string_ptr>);
     __Cr___make_exception_guard_T_135_f6fbb::<_AllocatorDestroyRangeReverse_allocator_string_string_ptr>(
@@ -431,9 +431,9 @@ pub unsafe fn __uninitialized_allocator_copy_impl_allocator_string_0fe5(
         ),
     );
     let _guard = rt::guard(&raw mut guard);
-    while __Cr_op_ne_T_T_222_5f9c1::<string>(__first1, __last1) {
-        allocator_traits::<allocator<string>>::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_8bd7b(*__alloc, __first2, __first1.__Cr_op_deref_const_390b9());
-        reverse_iterator::<__wrap_iter<*mut string>>::__Cr_op_inc_993af(&raw mut __first1);
+    while __Cr_op_ne_T_T_222_5f9c1::<basic_string<i8>>(__first1, __last1) {
+        allocator_traits_allocator_string::__Cr_construct_string_string_ref_0_allocator_string_ref_string_ptr_string_ref_361_8bd7b(*__alloc, __first2, __first1.__Cr_op_deref_const_390b9());
+        reverse_iterator___wrap_iter_string_ptr::__Cr_op_inc_993af(&raw mut __first1);
         __first2 = __first2.add(1);
     }
     __exception_guard_exceptions::<_AllocatorDestroyRangeReverse_allocator_string_string_ptr>::__complete(
@@ -706,91 +706,92 @@ pub unsafe fn __uninitialized_allocator_copy_73b7(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_56f9(
-    __alloc: *mut allocator_pair_string_string,
-    __first1: *const pair<string, string>,
-    __last1: *const pair<string, string>,
-    __first2: *mut pair<string, string>,
-) -> *mut pair<string, string> {
-    let unwrapped_range: pair_0ef7 = __Cr___unwrap_range_T_T_35_8c377::<*const pair<string, string>>(__first1, __last1);
-    let result: *mut pair<string, string> = __uninitialized_allocator_copy_impl_5e39(
+    __alloc: *mut allocator<pair_const_string_const_string>,
+    __first1: *const pair_const_string_const_string,
+    __last1: *const pair_const_string_const_string,
+    __first2: *mut pair_const_string_const_string,
+) -> *mut pair_const_string_const_string {
+    let unwrapped_range: pair<*const pair_const_string_const_string, *const pair_const_string_const_string> =
+        __Cr___unwrap_range_T_T_35_8c377::<*const pair_const_string_const_string>(__first1, __last1);
+    let result: *mut pair_const_string_const_string = __uninitialized_allocator_copy_impl_5e39(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut pair<string, string>>(__first2),
+        __Cr___unwrap_iter_T_62_5a597::<*mut pair_const_string_const_string>(__first2),
     );
-    __Cr___rewrap_iter_T_T_75_3dc93::<pair<string, string>>(__first2, result)
+    __Cr___rewrap_iter_T_T_75_3dc93::<pair_const_string_const_string>(__first2, result)
 }
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_0be2(
-    __alloc: *mut allocator_pair_GenericCallable_ptr_string,
-    __first1: *const pair<*mut GenericCallable, string>,
-    __last1: *const pair<*mut GenericCallable, string>,
-    __first2: *mut pair<*mut GenericCallable, string>,
-) -> *mut pair<*mut GenericCallable, string> {
-    let unwrapped_range: pair_e239 =
-        __Cr___unwrap_range_T_T_35_8c377::<*const pair<*mut GenericCallable, string>>(__first1, __last1);
-    let result: *mut pair<*mut GenericCallable, string> = __uninitialized_allocator_copy_impl_0d2e(
+    __alloc: *mut allocator<pair_GenericCallable_ptr_string>,
+    __first1: *const pair_GenericCallable_ptr_string,
+    __last1: *const pair_GenericCallable_ptr_string,
+    __first2: *mut pair_GenericCallable_ptr_string,
+) -> *mut pair_GenericCallable_ptr_string {
+    let unwrapped_range: pair<*const pair_GenericCallable_ptr_string, *const pair_GenericCallable_ptr_string> =
+        __Cr___unwrap_range_T_T_35_8c377::<*const pair_GenericCallable_ptr_string>(__first1, __last1);
+    let result: *mut pair_GenericCallable_ptr_string = __uninitialized_allocator_copy_impl_0d2e(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut pair<*mut GenericCallable, string>>(__first2),
+        __Cr___unwrap_iter_T_62_5a597::<*mut pair_GenericCallable_ptr_string>(__first2),
     );
-    __Cr___rewrap_iter_T_T_75_3dc93::<pair<*mut GenericCallable, string>>(__first2, result)
+    __Cr___rewrap_iter_T_T_75_3dc93::<pair_GenericCallable_ptr_string>(__first2, result)
 }
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_allocator_string_83e5(
-    __alloc: *mut allocator<string>,
-    __first1: *const string,
-    __last1: *const string,
-    __first2: *mut string,
-) -> *mut string {
-    let unwrapped_range: pair<*const string, *const string> =
-        __Cr___unwrap_range_T_T_35_8c377::<*const string>(__first1, __last1);
-    let result: *mut string = __uninitialized_allocator_copy_impl_allocator_string_7917(
+    __alloc: *mut allocator<basic_string<i8>>,
+    __first1: *const basic_string<i8>,
+    __last1: *const basic_string<i8>,
+    __first2: *mut basic_string<i8>,
+) -> *mut basic_string<i8> {
+    let unwrapped_range: pair_const_string_ptr_be35 =
+        __Cr___unwrap_range_T_T_35_8c377::<*const basic_string<i8>>(__first1, __last1);
+    let result: *mut basic_string<i8> = __uninitialized_allocator_copy_impl_allocator_string_7917(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut string>(__first2),
+        __Cr___unwrap_iter_T_62_5a597::<*mut basic_string<i8>>(__first2),
     );
-    __Cr___rewrap_iter_T_T_75_3dc93::<string>(__first2, result)
+    __Cr___rewrap_iter_T_T_75_3dc93::<basic_string<i8>>(__first2, result)
 }
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_allocator_string_3d8c(
-    __alloc: *mut allocator<string>,
-    __first1: __wrap_iter<*const string>,
-    __last1: __wrap_iter<*const string>,
-    __first2: *mut string,
-) -> *mut string {
-    let unwrapped_range: pair<*const string, *const string> =
-        __Cr___unwrap_range_T_T_35_4158b::<*const string>(__first1, __last1);
-    let result: *mut string = __uninitialized_allocator_copy_impl_allocator_string_7917(
+    __alloc: *mut allocator<basic_string<i8>>,
+    __first1: __wrap_iter<*const basic_string<i8>>,
+    __last1: __wrap_iter<*const basic_string<i8>>,
+    __first2: *mut basic_string<i8>,
+) -> *mut basic_string<i8> {
+    let unwrapped_range: pair_const_string_ptr_be35 =
+        __Cr___unwrap_range_T_T_35_4158b::<*const basic_string<i8>>(__first1, __last1);
+    let result: *mut basic_string<i8> = __uninitialized_allocator_copy_impl_allocator_string_7917(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut string>(__first2),
+        __Cr___unwrap_iter_T_62_5a597::<*mut basic_string<i8>>(__first2),
     );
-    __Cr___rewrap_iter_T_T_75_3dc93::<string>(__first2, result)
+    __Cr___rewrap_iter_T_T_75_3dc93::<basic_string<i8>>(__first2, result)
 }
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_allocator_string_0dda(
-    __alloc: *mut allocator<string>,
-    __first1: reverse_iterator<__wrap_iter<*mut string>>,
-    __last1: reverse_iterator<__wrap_iter<*mut string>>,
-    __first2: *mut string,
-) -> *mut string {
-    let unwrapped_range: pair_883d =
-        __Cr___unwrap_range_T_T_35_8a49b::<reverse_iterator<__wrap_iter<*mut string>>>(__first1, __last1);
-    let result: *mut string = __uninitialized_allocator_copy_impl_allocator_string_0fe5(
+    __alloc: *mut allocator<basic_string<i8>>,
+    __first1: reverse_iterator___wrap_iter_string_ptr,
+    __last1: reverse_iterator___wrap_iter_string_ptr,
+    __first2: *mut basic_string<i8>,
+) -> *mut basic_string<i8> {
+    let unwrapped_range: pair<reverse_iterator___wrap_iter_string_ptr, reverse_iterator___wrap_iter_string_ptr> =
+        __Cr___unwrap_range_T_T_35_8a49b::<reverse_iterator___wrap_iter_string_ptr>(__first1, __last1);
+    let result: *mut basic_string<i8> = __uninitialized_allocator_copy_impl_allocator_string_0fe5(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut string>(__first2),
+        __Cr___unwrap_iter_T_62_5a597::<*mut basic_string<i8>>(__first2),
     );
-    __Cr___rewrap_iter_T_T_75_3dc93::<string>(__first2, result)
+    __Cr___rewrap_iter_T_T_75_3dc93::<basic_string<i8>>(__first2, result)
 }
 
 #[inline]
@@ -1005,10 +1006,10 @@ pub unsafe fn __uninitialized_allocator_copy_93d0(
 /// - __is_trivially_relocatable_v<_ValueType>
 #[inline]
 pub unsafe fn __uninitialized_allocator_relocate_17a3(
-    __alloc: *mut __Cr_allocator_pair_string_JsonValue_033b7,
-    __first: *mut pair<string, JsonValue>,
-    __last: *mut pair<string, JsonValue>,
-    mut __result: *mut pair<string, JsonValue>,
+    __alloc: *mut allocator<pair_const_string_JsonValue>,
+    __first: *mut pair_const_string_JsonValue,
+    __last: *mut pair_const_string_JsonValue,
+    mut __result: *mut pair_const_string_JsonValue,
 ) {
     {
         let mut destruct_first = __result;
@@ -1020,7 +1021,7 @@ pub unsafe fn __uninitialized_allocator_relocate_17a3(
         let _guard = rt::guard(&raw mut guard);
         let mut iter = __first;
         while iter != __last {
-            allocator_traits::<__Cr_allocator_pair_string_JsonValue_033b7>::construct_4988(*__alloc, __result, iter);
+            allocator_traits::<allocator<pair_const_string_JsonValue>>::construct_4988(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }

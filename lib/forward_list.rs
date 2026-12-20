@@ -501,7 +501,7 @@ impl __Cr___forward_list_base_cba2b<HeapNumberRequest> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct forward_list<_Tp, _Alloc, T> {
+pub struct forward_list<_Tp, _Alloc = allocator<_Tp>, T = __Cr___forward_list_base_cba2b<_Tp>> {
     pub base: T,
     pub _of: std::marker::PhantomData<(_Tp, _Alloc)>,
 }
@@ -606,16 +606,7 @@ pub type forward_list_7333 = forward_list<
     __Cr___forward_list_base_a0fe7<Handle_InState_SourceTextModule_2>,
 >;
 
-pub type forward_list_HeapNumberRequest =
-    forward_list<HeapNumberRequest, allocator<HeapNumberRequest>, __Cr___forward_list_base_cba2b<HeapNumberRequest>>;
-
-pub type forward_list_MessageDetails = forward_list<
-    PendingCompilationErrorHandler_MessageDetails,
-    allocator<PendingCompilationErrorHandler_MessageDetails>,
-    __Cr___forward_list_base_cba2b<PendingCompilationErrorHandler_MessageDetails>,
->;
-
-impl forward_list_MessageDetails {
+impl forward_list<PendingCompilationErrorHandler_MessageDetails> {
     #[inline]
     pub unsafe fn begin_const(this: *const Self) -> __forward_list_const_iterator_be2f {
         __forward_list_const_iterator_be2f::new___forward_list_node_MessageDetails_void_ptr_ptr(
@@ -689,7 +680,7 @@ impl forward_list_const_AstRawString_ptr {
     }
 }
 
-impl forward_list_HeapNumberRequest {
+impl forward_list<HeapNumberRequest> {
     pub unsafe fn push_front_HeapNumberRequest_ref(this: *mut Self, __v: *const HeapNumberRequest) {
         (*__Cr___forward_list_base_cba2b::<HeapNumberRequest>::__before_begin(
             this as *mut __Cr___forward_list_base_cba2b<HeapNumberRequest>,

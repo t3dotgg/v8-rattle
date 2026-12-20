@@ -25,7 +25,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_e9ee, unique_ptr_fd37,
 };
 use crate::lib::__vector::vector::vector_Handle_FixedArray;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{CmpEQImpl_usize, CmpEQImpl_usize_usize, V8_Fatal, base_CmpNEImpl_T_T_425_71631};
 use crate::src::common::globals::{AllocationHint, allocation_type};
@@ -41,9 +41,10 @@ use crate::src::heap::mutable_page::MutablePage;
 use crate::src::heap::normal_page::NormalPage;
 use crate::src::heap::paged_spaces::PagedSpace;
 use crate::src::objects::casting::internal_Cast_Tagged_Object_SourceLocation_520_19179;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::js_array_buffer::{ArrayBufferExtension, JSArrayBuffer};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::objects::Object;
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     GetTypeId_0b55, GetTypeId_TestWithHeapInternalsAndContext,
 };
@@ -88,7 +89,7 @@ pub unsafe fn IsTracked_ArrayBufferExtension_ptr(heap: *mut Heap, extension: *mu
     in_young || in_old
 }
 
-pub unsafe fn IsTracked(heap: *mut Heap, buffer: internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsTracked(heap: *mut Heap, buffer: internal_Tagged_c3d49<JSArrayBuffer>) -> bool {
     IsTracked_ArrayBufferExtension_ptr(heap, JSArrayBuffer::extension(buffer.op_arrow()))
 }
 
@@ -258,14 +259,14 @@ pub static ArrayBufferSweeperTest_ArrayBuffer_OnlyMC_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_ArrayBufferSweeperTest_ArrayBuffer_OnlyMC_Test_test_info_() {
     *ArrayBufferSweeperTest_ArrayBuffer_OnlyMC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2add);
-        string::ctor_0(t_1.p(), c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"ArrayBuffer_OnlyMC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 68);
             t_2.live()
@@ -393,14 +394,14 @@ pub static ArrayBufferSweeperTest_ArrayBuffer_OnlyScavenge_Test_test_info_: rt::
 
 pub unsafe fn start_ArrayBufferSweeperTest_ArrayBuffer_OnlyScavenge_Test_test_info_() {
     *ArrayBufferSweeperTest_ArrayBuffer_OnlyScavenge_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e9ee);
-        string::ctor_0(t_1.p(), c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"ArrayBuffer_OnlyScavenge".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 92);
             t_2.live()
@@ -541,14 +542,14 @@ pub static ArrayBufferSweeperTest_ArrayBuffer_ScavengeAndMC_Test_test_info_: rt:
 
 pub unsafe fn start_ArrayBufferSweeperTest_ArrayBuffer_ScavengeAndMC_Test_test_info_() {
     *ArrayBufferSweeperTest_ArrayBuffer_ScavengeAndMC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_973d);
-        string::ctor_0(t_1.p(), c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"ArrayBuffer_ScavengeAndMC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 117);
             t_2.live()
@@ -702,14 +703,14 @@ pub static ArrayBufferSweeperTest_ArrayBuffer_Compaction_Test_test_info_: rt::La
 
 pub unsafe fn start_ArrayBufferSweeperTest_ArrayBuffer_Compaction_Test_test_info_() {
     *ArrayBufferSweeperTest_ArrayBuffer_Compaction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c862);
-        string::ctor_0(t_1.p(), c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"ArrayBuffer_Compaction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 146);
             t_2.live()
@@ -850,14 +851,14 @@ pub static ArrayBufferSweeperTest_ArrayBuffer_UnregisterDuringSweep_Test_test_in
 
 pub unsafe fn start_ArrayBufferSweeperTest_ArrayBuffer_UnregisterDuringSweep_Test_test_info_() {
     *ArrayBufferSweeperTest_ArrayBuffer_UnregisterDuringSweep_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4192);
-        string::ctor_0(t_1.p(), c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"ArrayBuffer_UnregisterDuringSweep".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 187);
             t_2.live()
@@ -951,9 +952,9 @@ impl ArrayBufferSweeperTest_ArrayBuffer_SemiSpaceCopyThenPagePromotion_Test {
                 let _new_handle_scope = rt::scoped(HandleScope::new(isolate));
                 let ab = ArrayBuffer::New_usize(isolate, 100, backing_store_initialization_mode::kZeroInitialized);
                 let buf = Utils::OpenDirectHandle_ArrayBuffer_ptr(Local::<ArrayBuffer>::op_deref(&raw const ab), false);
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     root.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     0,
                     Tagged_Object::new_TaggedImpl_1_usize(buf.internal_op_deref_const_6bcd5().base.base),
                     kDefaultMode,
@@ -979,9 +980,9 @@ impl ArrayBufferSweeperTest_ArrayBuffer_SemiSpaceCopyThenPagePromotion_Test {
                 IsTracked(
                     TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
                     internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSArrayBuffer>(
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             root.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const TaggedArrayBase_FixedArray_Object,
+                                as *const TaggedArrayBase<FixedArray, Object>,
                             0
                         ),
                         SourceLocation::CurrentIfDebug()
@@ -1006,9 +1007,9 @@ impl ArrayBufferSweeperTest_ArrayBuffer_SemiSpaceCopyThenPagePromotion_Test {
                 IsTracked(
                     TestWithHeapInternals::heap(this as *const TestWithHeapInternals),
                     internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSArrayBuffer>(
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             root.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const TaggedArrayBase_FixedArray_Object,
+                                as *const TaggedArrayBase<FixedArray, Object>,
                             0
                         ),
                         SourceLocation::CurrentIfDebug()
@@ -1026,14 +1027,14 @@ pub static ArrayBufferSweeperTest_ArrayBuffer_SemiSpaceCopyThenPagePromotion_Tes
 
 pub unsafe fn start_ArrayBufferSweeperTest_ArrayBuffer_SemiSpaceCopyThenPagePromotion_Test_test_info_() {
     *ArrayBufferSweeperTest_ArrayBuffer_SemiSpaceCopyThenPagePromotion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_085a_a085a);
-        string::ctor_0(t_1.p(), c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"ArrayBuffer_SemiSpaceCopyThenPagePromotion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 231);
             t_2.live()
@@ -1124,9 +1125,9 @@ impl ArrayBufferSweeperTest_ArrayBuffer_PagePromotion_Test {
                 let ab = ArrayBuffer::New_usize(isolate, 100, backing_store_initialization_mode::kZeroInitialized);
                 let buf = Utils::OpenDirectHandle_ArrayBuffer_ptr(Local::<ArrayBuffer>::op_deref(&raw const ab), false);
                 extension = JSArrayBuffer::extension(buf.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     root.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     0,
                     Tagged_Object::new_TaggedImpl_1_usize(buf.internal_op_deref_const_6bcd5().base.base),
                     kDefaultMode,
@@ -1161,14 +1162,14 @@ pub static ArrayBufferSweeperTest_ArrayBuffer_PagePromotion_Test_test_info_: rt:
 
 pub unsafe fn start_ArrayBufferSweeperTest_ArrayBuffer_PagePromotion_Test_test_info_() {
     *ArrayBufferSweeperTest_ArrayBuffer_PagePromotion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_60b9);
-        string::ctor_0(t_1.p(), c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"ArrayBuffer_PagePromotion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 270);
             t_2.live()
@@ -1300,11 +1301,15 @@ pub static ArrayBufferSweeperUninitializedTest_ArrayBuffer_SemiSpaceCopyMultiple
 
 pub unsafe fn start_ArrayBufferSweeperUninitializedTest_ArrayBuffer_SemiSpaceCopyMultipleTasks_Test_test_info_() {
     *ArrayBufferSweeperUninitializedTest_ArrayBuffer_SemiSpaceCopyMultipleTasks_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6d5c);
-        string::ctor_0(t_1.p(), c"ArrayBufferSweeperUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"ArrayBufferSweeperUninitializedTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ArrayBuffer_SemiSpaceCopyMultipleTasks".as_ptr(),
@@ -1314,7 +1319,7 @@ pub unsafe fn start_ArrayBufferSweeperUninitializedTest_ArrayBuffer_SemiSpaceCop
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1428,14 +1433,14 @@ pub static ArrayBufferSweeperTest_ArrayBuffer_ExternalBackingStoreSizeIncreases_
 
 pub unsafe fn start_ArrayBufferSweeperTest_ArrayBuffer_ExternalBackingStoreSizeIncreases_Test_test_info_() {
     *ArrayBufferSweeperTest_ArrayBuffer_ExternalBackingStoreSizeIncreases_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fd37);
-        string::ctor_0(t_1.p(), c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"ArrayBuffer_ExternalBackingStoreSizeIncreases".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 339);
             t_2.live()
@@ -1536,14 +1541,14 @@ pub static ArrayBufferSweeperTest_ArrayBuffer_ExternalBackingStoreSizeDecreases_
 
 pub unsafe fn start_ArrayBufferSweeperTest_ArrayBuffer_ExternalBackingStoreSizeDecreases_Test_test_info_() {
     *ArrayBufferSweeperTest_ArrayBuffer_ExternalBackingStoreSizeDecreases_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4b26);
-        string::ctor_0(t_1.p(), c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"ArrayBuffer_ExternalBackingStoreSizeDecreases".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 356);
             t_2.live()
@@ -1687,14 +1692,14 @@ pub static ArrayBufferSweeperTest_ArrayBuffer_ExternalBackingStoreSizeIncreasesM
 
 pub unsafe fn start_ArrayBufferSweeperTest_ArrayBuffer_ExternalBackingStoreSizeIncreasesMarkCompact_Test_test_info_() {
     *ArrayBufferSweeperTest_ArrayBuffer_ExternalBackingStoreSizeIncreasesMarkCompact_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_18f0_318f0);
-        string::ctor_0(t_1.p(), c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ArrayBufferSweeperTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"ArrayBuffer_ExternalBackingStoreSizeIncreasesMarkCompact".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/heap/array-buffer-sweeper-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 377);
             t_2.live()

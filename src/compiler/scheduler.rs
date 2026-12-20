@@ -8,13 +8,14 @@ use crate::lib::__functional::operations::__Cr_less_755af;
 use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_178e3, reverse_iterator};
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__ostream::basic_ostream::{op_shl_StdoutStream_Schedule_0, op_shl_i8_array_ref};
-use crate::lib::__tree::{__tree_iterator_423b, __tree_iterator_8018, __tree_node_59ea, __tree_node_ebeb};
-use crate::lib::__utility::pair::pair;
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_iterator_423b, __tree_iterator_8018, __tree_node_ebeb};
+use crate::lib::__utility::pair::{pair, pair_const_i32_5ad5};
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::deque::__Cr_deque_ed089;
 use crate::lib::map::{__Cr_op_eq_T_T_414b9, __map_iterator, map_BasicBlock_ptr_1fcb, map_i32_324c, map_i32_7ec7};
 use crate::lib::queue::queue_Node_ptr_ZoneDeque_Node_ptr;
 use crate::lib::stack::stack_Node_ptr_ZoneDeque_Node_ptr;
+use crate::opaque::__value_type_i32_47e8;
 use crate::src::base::flags::{Flags, base_op_and_T_T_26ac5};
 use crate::src::base::iterator::base_Reversed_T_104_4e1c9;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_88ed3};
@@ -40,8 +41,8 @@ use crate::src::utils::ostreams::StdoutStream;
 use crate::src::utils::utils::PrintF;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
-    ZoneDeque, ZoneMap_BasicBlock_ptr_Node_ptr, ZoneMap_i32_BasicBlock_ptr, ZoneMap_i32_e2e8, ZoneQueue, ZoneStack,
-    ZoneVector, ZoneVector_pair_BasicBlock_ptr_usize,
+    ZoneDeque, ZoneMap_BasicBlock_ptr_Node_ptr, ZoneMap_i32_e2e8, ZoneQueue, ZoneStack, ZoneVector,
+    ZoneVector_pair_BasicBlock_ptr_usize, internal_ZoneMap_b5bd3,
 };
 
 impl Scheduler {
@@ -50,7 +51,7 @@ impl Scheduler {
         zone: *mut Zone,
         graph: *mut TFGraph,
         schedule: *mut Schedule,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
         node_count_hint: usize,
         tick_counter: *mut TickCounter,
         profile_data: *const ProfileDataFromFile,
@@ -82,7 +83,7 @@ impl Scheduler {
     pub unsafe fn ComputeSchedule(
         zone: *mut Zone,
         graph: *mut TFGraph,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
         tick_counter: *mut TickCounter,
         profile_data: *const ProfileDataFromFile,
     ) -> *mut Schedule {
@@ -1607,10 +1608,12 @@ impl Scheduler {
             &raw mut (*this).common_dominator_cache_.base,
             &BasicBlock::id(b1).ToInt(),
         );
-        if __Cr_op_eq_T_T_414b9::<i32, *mut ZoneMap_i32_BasicBlock_ptr, __tree_node_59ea>(
-            entry1,
-            map_i32_324c::end(&raw mut (*this).common_dominator_cache_.base),
-        ) {
+        if __Cr_op_eq_T_T_414b9::<
+            i32,
+            *mut internal_ZoneMap_b5bd3<i32, *mut BasicBlock>,
+            __Cr___tree_node_c55ed<__value_type_i32_47e8, pair_const_i32_5ad5>,
+        >(entry1, map_i32_324c::end(&raw mut (*this).common_dominator_cache_.base))
+        {
             return std::ptr::null_mut::<BasicBlock>();
         }
         let entry2 = map_i32_7ec7::__Cr_find_i32_ref_c8631(
@@ -1716,11 +1719,13 @@ impl Scheduler {
             i = i.wrapping_add(1);
             let entry =
                 map_i32_324c::__Cr_find_i32_ref_c8631(&raw mut (*this).common_dominator_cache_.base, &raw const id1);
-            let mapping: *mut ZoneMap_i32_BasicBlock_ptr;
-            if __Cr_op_eq_T_T_414b9::<i32, *mut ZoneMap_i32_BasicBlock_ptr, __tree_node_59ea>(
-                entry,
-                map_i32_324c::end(&raw mut (*this).common_dominator_cache_.base),
-            ) {
+            let mapping: *mut internal_ZoneMap_b5bd3<i32, *mut BasicBlock>;
+            if __Cr_op_eq_T_T_414b9::<
+                i32,
+                *mut internal_ZoneMap_b5bd3<i32, *mut BasicBlock>,
+                __Cr___tree_node_c55ed<__value_type_i32_47e8, pair_const_i32_5ad5>,
+            >(entry, map_i32_324c::end(&raw mut (*this).common_dominator_cache_.base))
+            {
                 mapping = Zone::internal_New_Zone_ptr_102_01757::<i32, *mut BasicBlock, __Cr_less_755af<i32>>(
                     (*this).zone_,
                     (*this).zone_,
@@ -2834,7 +2839,7 @@ pub struct Scheduler {
     pub zone_: *mut Zone,
     pub graph_: *mut TFGraph,
     pub schedule_: *mut Schedule,
-    pub flags_: Flags<u32, u32>,
+    pub flags_: Flags<u32>,
     /// Per-block list of nodes in reverse.
     pub scheduled_nodes_: ZoneVector<*mut ZoneVector<*mut Node>>,
     /// Fixed root nodes seed the worklist.

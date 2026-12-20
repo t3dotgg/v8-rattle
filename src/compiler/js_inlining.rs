@@ -11,7 +11,7 @@ use crate::lib::__ostream::basic_ostream::{
     op_shl_StdoutStream_string_0, op_shl_i8_array_ref, op_shl_i8_ptr_ref,
 };
 use crate::lib::__vector::vector::{vector_InlinedFunctionHolder, vector_WasmFunction};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{CmpLEImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::codegen::machine_type::machine_representation;
@@ -647,7 +647,7 @@ impl JSInliner {
         if (*v8_flags.p()).trace_turbo_inlining.to_bool() {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 op_shl_i8_array_ref::<StdoutStream, 2>(
                     op_shl_i8_array_ref::<StdoutStream, 14>(
@@ -1351,16 +1351,15 @@ impl JSInliner {
         {
             // Run the BytecodeGraphBuilder to create the subgraph.
             let _scope = rt::scoped(TFGraph_SubgraphScope::new(Self::graph(this)));
-            let mut flags =
-                Flags::<u8, u8>::base_new_T_a7beb(bytecode_graph_builder_flag::kSkipFirstStackAndTierupCheck);
+            let mut flags = <Flags<u8>>::base_new_T_a7beb(bytecode_graph_builder_flag::kSkipFirstStackAndTierupCheck);
             if OptimizedCompilationInfo::analyze_environment_liveness((*this).info_) {
-                Flags::<u8, u8>::base_op_or_assign_T_c7051(
+                <Flags<u8>>::base_op_or_assign_T_c7051(
                     &raw mut flags,
                     bytecode_graph_builder_flag::kAnalyzeEnvironmentLiveness,
                 );
             }
             if OptimizedCompilationInfo::bailout_on_uninitialized((*this).info_) {
-                Flags::<u8, u8>::base_op_or_assign_T_c7051(
+                <Flags<u8>>::base_op_or_assign_T_c7051(
                     &raw mut flags,
                     bytecode_graph_builder_flag::kBailoutOnUninitialized,
                 );
@@ -1754,7 +1753,11 @@ impl JSInliner {
     pub unsafe fn Reduce(this: *mut Self, node: *mut Node) -> Reduction { rt::fatal!(V8_Fatal, c"unreachable code") }
 
     #[inline]
-    pub unsafe fn WasmFunctionNameForTrace(ret: *mut string, native_module: *mut NativeModule, fct_index: i32) {
+    pub unsafe fn WasmFunctionNameForTrace(
+        ret: *mut basic_string<i8>,
+        native_module: *mut NativeModule,
+        fct_index: i32,
+    ) {
         rt::local!(builder, StringBuilder);
         StringBuilder::ctor(builder);
         let _builder = rt::guard(builder);
@@ -1766,10 +1769,10 @@ impl JSInliner {
             NamesProvider::kDontPrintIndex,
         );
         if StringBuilder::length(builder) == 0 {
-            string::ctor_0(ret, c"<no name>".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"<no name>".as_ptr(), rt::zeroed!(allocator<i8>));
             return;
         }
-        string::ctor_i8_ptr(
+        <basic_string<i8>>::ctor_i8_ptr(
             ret,
             StringBuilder::start(builder),
             StringBuilder::length(builder),

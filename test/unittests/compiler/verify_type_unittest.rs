@@ -7,7 +7,7 @@
 use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_fn_83bf0, __policy_storage};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_95a4};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_100d3, base_CmpEQImpl_T_T_424_88ed3};
 use crate::src::compiler::js_operator::CallRuntimeParametersOf;
 use crate::src::compiler::node::Node;
@@ -25,8 +25,7 @@ use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::common::node_observer_tester::{ModificationObserver, ObserveNodeScope};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithNativeContextAndZone;
 use crate::test_::unittests::test_utils::{
-    TestWithNativeContext, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-    WithZoneMixin,
+    TestWithIsolate, TestWithNativeContextAndZone, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -39,7 +38,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct VerifyTypeTest_TestVerifyType_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -80,10 +79,7 @@ impl VerifyTypeTest_TestVerifyType_Test {
             true,
         );
         let _allow_natives_syntax = rt::guard(allow_natives_syntax);
-        let _handle_scope =
-            rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
+        let _handle_scope = rt::scoped(HandleScope::new(TestWithIsolate::i_isolate(this as *const TestWithIsolate)));
         let source: *const i8 = c"function test(b) {\n  let x = -8;\n  if(b) x = 42;\n  return %ObserveNode(%VerifyType(x));\n}\n\n%PrepareFunctionForOptimization(test);\ntest(false); test(true);\n%OptimizeFunctionOnNextCall(test);\ntest(false);\n".as_ptr();
         let mut js_intrinsic_lowering_happened = false;
         let mut simplified_lowering_happened = false;
@@ -109,13 +105,11 @@ impl VerifyTypeTest_TestVerifyType_Test {
         }
         let _observer = rt::guard(observer);
         let _scope = rt::scoped(ObserveNodeScope::new(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             observer as *mut NodeObserver,
         ));
-        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
-            this as *mut TestWithNativeContext,
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
             source,
         );
         rt::check!(js_intrinsic_lowering_happened, V8_Fatal, c"js_intrinsic_lowering_happened");
@@ -124,7 +118,7 @@ impl VerifyTypeTest_TestVerifyType_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const VerifyTypeTest_TestVerifyType_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -134,11 +128,11 @@ pub static VerifyTypeTest_TestVerifyType_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_VerifyTypeTest_TestVerifyType_Test_test_info_() {
     *VerifyTypeTest_TestVerifyType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_95a4);
-        string::ctor_0(t_1.p(), c"VerifyTypeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VerifyTypeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestVerifyType".as_ptr(),
@@ -148,7 +142,7 @@ pub unsafe fn start_VerifyTypeTest_TestVerifyType_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/verify-type-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -160,11 +154,11 @@ pub unsafe fn start_VerifyTypeTest_TestVerifyType_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/verify-type-unittest.cc".as_ptr(),
                 17,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/verify-type-unittest.cc".as_ptr(),
                 17,
             ),
@@ -182,7 +176,7 @@ pub unsafe fn start_VerifyTypeTest_TestVerifyType_Test_test_info_() {
 impl VerifyTypeTest_TestVerifyType_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
@@ -237,9 +231,7 @@ impl VerifyTypeTest_TestVerifyType_Test_TestBody_Lambda_42 {
                     Type::Range_f64(
                         -8.0,
                         42.0,
-                        WithZoneMixin::<TestWithNativeContext>::zone(
-                            (*this).this_ as *mut WithZoneMixin<TestWithNativeContext>
-                        )
+                        TestWithNativeContextAndZone::zone((*this).this_ as *mut TestWithNativeContextAndZone)
                     )
                 ),
                 V8_Fatal,

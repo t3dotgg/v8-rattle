@@ -9,7 +9,7 @@ use crate::instance_types;
 use crate::builtin_definitions::builtin;
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::imports::strcmp;
-use crate::include::v8_internal::{Is64, kHeapObjectTag, kSmiShiftSize, kSmiTagSize};
+use crate::include::v8_internal::{Is64, kHeapObjectTag, kSmiShiftSize, kSmiTag, kSmiTagSize};
 use crate::lib::__algorithm::any_of::any_of_const_ValueType_ptr_Lambda;
 use crate::lib::__algorithm::min::min_usize;
 use crate::lib::__iterator::access::{__Cr_begin_T_23_2e67b, __Cr_end_T_28_45b61};
@@ -91,8 +91,8 @@ use crate::src::codegen::x64::register_x64::{
     Register, XMMRegister, kReturnRegister0, kReturnRegister1, kRootRegister, kWasmImplicitArgRegister, no_reg, xmm0,
 };
 use crate::src::common::globals::{
-    CallJumpMode, call_jump_mode, kInt32Size, kInt64Size, kNoSourcePosition, kSimd128Size, kSystemPointerSize,
-    kTaggedSize, kWeakHeapObjectMask, stub_call_mode,
+    CallJumpMode, call_jump_mode, kInt32Size, kInt64Size, kMaxInt, kMaxUInt32, kNoSourcePosition, kSimd128Size,
+    kSystemPointerSize, kTaggedSize, kWeakHeapObjectMask, stub_call_mode,
 };
 use crate::src::common::message_template::message_template;
 use crate::src::compiler::backend::simd_shuffle::SimdShuffle;
@@ -120,13 +120,15 @@ use crate::src::gen_::intl_wasm::interface_descriptors::{
     WasmGrowableStackGuardDescriptor, WasmMemoryGrowDescriptor, WasmStackGuardDescriptor, WasmTraceExitDescriptor,
     WasmTraceGlobalDescriptor, WasmTraceMemoryDescriptor,
 };
+use crate::src::heap::heap::Heap;
 use crate::src::logging::counters::{Counters, DelayedCounterUpdates, Histogram};
 use crate::src::objects::contexts::Context;
 use crate::src::objects::fixed_array::{
-    TaggedArrayBase_FixedArray_Object, TaggedArrayBase_a8fc, TaggedArrayBase_bb52, WeakFixedArray,
+    FixedArray, TaggedArrayBase, TaggedArrayBase_a8fc, TaggedArrayBase_bb52, WeakFixedArray,
 };
-use crate::src::objects::fixed_primitive_array::{ByteArray, FixedIntegerArrayBase, PrimitiveArrayBase_ByteArray_u8};
+use crate::src::objects::fixed_primitive_array::{ByteArray, FixedIntegerArrayBase, PrimitiveArrayBase};
 use crate::src::objects::map::Map;
+use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String_;
 use crate::src::roots::roots::{RootIndex, root_index};
@@ -178,14 +180,15 @@ use crate::src::wasm::wasm_debug::{DebugSideTable_Entry, DebugSideTable_Entry_Va
 use crate::src::wasm::wasm_deopt_data::LiftoffFrameDescriptionForDeopt;
 use crate::src::wasm::wasm_engine::{GetWasmEngine, WasmEngine};
 use crate::src::wasm::wasm_features::{WasmDetectedFeatures, WasmEnabledFeatures};
-use crate::src::wasm::wasm_limits::kMaxMemory64Size;
+use crate::src::wasm::wasm_limits::{kMaxMemory64Size, kV8MaxWasmFunctionSize, kV8MaxWasmTableSize};
 use crate::src::wasm::wasm_module::{
     FunctionTypeFeedback, GetSubtypingDepth, ModuleWireBytes, TypeDefinition, WasmGlobal, WasmMemory, WasmModule,
     WasmTable, WasmTag, declared_function_index, kNoBoundsChecks, kTrapHandler,
 };
 use crate::src::wasm::wasm_objects::{
-    FeedbackConstants, WasmArray, WasmDispatchTable, WasmDispatchTableForImports, WasmExceptionPackage, WasmFuncRef,
-    WasmInternalFunction, WasmStruct, WasmTableObject, WasmTagObject, WasmTrustedInstanceData, WasmTypeInfo,
+    FeedbackConstants, WasmArray, WasmCustomMap, WasmDispatchTable, WasmDispatchTableForImports, WasmExceptionPackage,
+    WasmFuncRef, WasmInternalFunction, WasmStruct, WasmTableObject, WasmTagObject, WasmTrustedInstanceData,
+    WasmTypeInfo,
 };
 use crate::src::wasm::wasm_opcodes::{
     TrapReason, WasmOpcode, WasmOpcodes, kExprAnyConvertExtern, kExprArrayAtomicAdd, kExprArrayAtomicAnd,
@@ -1142,7 +1145,7 @@ pub struct LiftoffCompiler {
     pub descriptor_: *mut CallDescriptor,
     pub env_: *mut CompilationEnv,
     pub debug_sidetable_builder_: *mut DebugSideTableBuilder,
-    pub stack_value_types_for_debugging_: UniqueArray<ValueType, *mut ValueType>,
+    pub stack_value_types_for_debugging_: UniqueArray<ValueType>,
     pub for_debugging_: ForDebugging,
     pub bailout_reason_: LiftoffBailoutReason,
     pub func_index_: i32,
@@ -1205,7 +1208,7 @@ impl LiftoffCompiler {
         vector_BigO::__Cr_dtor_6810b(&raw mut (*this).encountered_call_instructions_);
         unique_ptr_3f92::__Cr_dtor_e449d(&raw mut (*this).coverage_instrumentation_);
         SafepointTableBuilder::dtor(&raw mut (*this).safepoint_table_builder_);
-        UniqueArray::<ValueType, *mut ValueType>::base_dtor_4cf7b(&raw mut (*this).stack_value_types_for_debugging_);
+        <UniqueArray<ValueType>>::base_dtor_4cf7b(&raw mut (*this).stack_value_types_for_debugging_);
         LiftoffAssembler::dtor(&raw mut (*this).asm_);
     }
 
@@ -1541,7 +1544,7 @@ impl LiftoffCompiler {
         (*this).descriptor_ = GetLoweredCallDescriptor(zone, call_descriptor);
         (*this).env_ = env;
         (*this).debug_sidetable_builder_ = debug_sidetable_builder;
-        (*this).stack_value_types_for_debugging_ = UniqueArray::<ValueType, *mut ValueType>::base_new_491a7();
+        (*this).stack_value_types_for_debugging_ = <UniqueArray<ValueType>>::base_new_491a7();
         (*this).for_debugging_ = (*options).for_debugging;
         (*this).bailout_reason_ = kNoReason;
         (*this).func_index_ = (*options).func_index;
@@ -1627,12 +1630,12 @@ impl LiftoffCompiler {
     }
 
     #[inline]
-    pub unsafe fn GetSourcePositionTable(ret: *mut UniqueArray<u8, *mut u8>, this: *mut Self) {
+    pub unsafe fn GetSourcePositionTable(ret: *mut UniqueArray<u8>, this: *mut Self) {
         SourcePositionTableBuilder::ToSourcePositionTableVector(ret, &raw mut (*this).source_position_table_builder_);
     }
 
     #[inline]
-    pub unsafe fn GetTrappingInstructionsData(ret: *mut UniqueArray<u8, *mut u8>, this: *const Self) {
+    pub unsafe fn GetTrappingInstructionsData(ret: *mut UniqueArray<u8>, this: *const Self) {
         base_UniqueCopyOf_T_189_36b79::<u8>(
             ret,
             base_Vector_d161b::<u8>::base_cast_T_189_0723f::<TrappingInstructionData>(base_VectorOf_T_256_aec57::<
@@ -1726,7 +1729,7 @@ impl LiftoffCompiler {
         };
         rt::local!(buffer, __Cr_array_b7f31<i8, 128>);
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<128>(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<128>(buffer),
             c"%s %s".as_ptr(),
             rt::va!(name(kind), context),
         );
@@ -1747,13 +1750,13 @@ impl LiftoffCompiler {
                 );
             }
         }
-        let num_locals = WasmDecoder::<Decoder_NoValidationTag, 0>::num_locals(
-            decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
-        ) as i32;
+        let num_locals =
+            <WasmDecoder<Decoder_NoValidationTag>>::num_locals(decoder as *const WasmDecoder<Decoder_NoValidationTag>)
+                as i32;
         LiftoffAssembler::set_num_locals(&raw mut (*this).asm_, num_locals as u32);
         for i in 0..num_locals {
-            let kind = WasmDecoder::<Decoder_NoValidationTag, 0>::local_type(
-                decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
+            let kind = <WasmDecoder<Decoder_NoValidationTag>>::local_type(
+                decoder as *const WasmDecoder<Decoder_NoValidationTag>,
                 i as u32,
             )
             .base
@@ -2547,11 +2550,11 @@ impl LiftoffCompiler {
             (*function_feedback)
                 .set_liftoff_frame_size(LiftoffAssembler::GetTotalFrameSize(&raw const (*this).asm_) as u32);
             let call_targets = &raw mut (*function_feedback).call_targets;
-            if UniqueArray::<u32, *mut u32>::empty(call_targets) {
+            if <UniqueArray<u32>>::empty(call_targets) {
                 {
-                    rt::temp!(t_1, UniqueArray<u32, *mut u32>);
+                    rt::temp!(t_1, UniqueArray<u32>);
                     UniqueCopyOf_vector_u32(t_1.p(), &raw const (*this).encountered_call_instructions_);
-                    UniqueArray::<u32, *mut u32>::base_op_assign_T_85_a9415(call_targets, t_1.live());
+                    <UniqueArray<u32>>::base_op_assign_T_85_a9415(call_targets, t_1.live());
                 }
             }
         }
@@ -2682,9 +2685,9 @@ impl LiftoffCompiler {
         // from the stack later (when we need them), and Liftoff does not keep
         // precise type information.
         {
-            rt::temp!(t_1, UniqueArray<ValueType, *mut ValueType>);
+            rt::temp!(t_1, UniqueArray<ValueType>);
             Self::GetStackValueTypesForDebugging(t_1.p(), this, decoder);
-            UniqueArray::<ValueType, *mut ValueType>::base_op_assign_T_85_a9415(
+            <UniqueArray<ValueType>>::base_op_assign_T_85_a9415(
                 &raw mut (*this).stack_value_types_for_debugging_,
                 t_1.live(),
             );
@@ -3030,6 +3033,14 @@ impl LiftoffCompiler {
             LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, kGpReg, pinned),
         )
         .gp();
+        const {
+            assert!(
+                WasmTrustedInstanceData::kProtectedTagsTableOffsetEnd as i32 + 1
+                    - WasmTrustedInstanceData::kProtectedTagsTableOffset as i32
+                    == kTaggedSize,
+                "field in WasmTrustedInstanceData does not have the expected size"
+            )
+        };
         LiftoffAssembler::LoadProtectedPointer(
             &raw mut (*this).asm_,
             imm_tag,
@@ -3069,6 +3080,14 @@ impl LiftoffCompiler {
                 &raw mut pinned,
                 LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, kGpReg, pinned),
             );
+            const {
+                assert!(
+                    WasmTrustedInstanceData::kNativeContextOffsetEnd as i32 + 1
+                        - WasmTrustedInstanceData::kNativeContextOffset as i32
+                        == kTaggedSize,
+                    "field in WasmTrustedInstanceData does not have the expected size"
+                )
+            };
             LiftoffAssembler::LoadTaggedPointerFromInstance(
                 &raw mut (*this).asm_,
                 js_tag.gp(),
@@ -3362,6 +3381,14 @@ impl LiftoffCompiler {
             LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, kGpReg, pinned),
         )
         .gp();
+        const {
+            assert!(
+                WasmTrustedInstanceData::kProtectedTagsTableOffsetEnd as i32 + 1
+                    - WasmTrustedInstanceData::kProtectedTagsTableOffset as i32
+                    == kTaggedSize,
+                "field in WasmTrustedInstanceData does not have the expected size"
+            )
+        };
         LiftoffAssembler::LoadProtectedPointer(
             &raw mut (*this).asm_,
             imm_tag,
@@ -3408,6 +3435,14 @@ impl LiftoffCompiler {
                 &raw mut pinned,
                 LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, kGpReg, pinned),
             );
+            const {
+                assert!(
+                    WasmTrustedInstanceData::kNativeContextOffsetEnd as i32 + 1
+                        - WasmTrustedInstanceData::kNativeContextOffset as i32
+                        == kTaggedSize,
+                    "field in WasmTrustedInstanceData does not have the expected size"
+                )
+            };
             LiftoffAssembler::LoadTaggedPointerFromInstance(
                 &raw mut (*this).asm_,
                 js_tag.gp(),
@@ -8697,6 +8732,8 @@ impl LiftoffCompiler {
             Self::MaybeEmitNullCheck(this, decoder, obj.gp(), pinned, (*arg).type_);
         } else if !(*v8_flags.p()).wasm_skip_null_checks.to_bool() {
             // Otherwise, load the word after the map word.
+            const { assert!(WasmStruct::kHeaderSize > kTaggedSize) };
+            const { assert!(WasmCustomMap::kHeaderSize > kTaggedSize) };
             let dst = LiftoffRegList::set_LiftoffRegister(
                 &raw mut pinned,
                 LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, kGpReg, pinned),
@@ -9005,15 +9042,24 @@ impl LiftoffCompiler {
         offset: *mut i32,
         pinned: LiftoffRegList,
     ) {
+        const {
+            assert!(
+                WasmTrustedInstanceData::kUntaggedGlobalsBufferOffsetEnd as i32 + 1
+                    - WasmTrustedInstanceData::kUntaggedGlobalsBufferOffset as i32
+                    == kTaggedSize,
+                "field in WasmTrustedInstanceData does not have the expected size"
+            )
+        };
         LiftoffAssembler::LoadTaggedPointerFromInstance(
             &raw mut (*this).asm_,
             buffer,
             Self::LoadInstanceIntoRegister(this, pinned, buffer),
             WasmTrustedInstanceData::kUntaggedGlobalsBufferOffset as i32,
         );
-        *offset =
-            PrimitiveArrayBase_ByteArray_u8::internal_OffsetOfElementAt_i32_f163e(*(*global).index_in_buffer() as i32)
-                .wrapping_sub(kHeapObjectTag);
+        *offset = <PrimitiveArrayBase<ByteArray, u8>>::internal_OffsetOfElementAt_i32_f163e(
+            *(*global).index_in_buffer() as i32,
+        )
+        .wrapping_sub(kHeapObjectTag);
     }
 
     #[inline]
@@ -9024,14 +9070,22 @@ impl LiftoffCompiler {
         offset: *mut i32,
         pinned: LiftoffRegList,
     ) {
+        const {
+            assert!(
+                WasmTrustedInstanceData::kTaggedGlobalsBufferOffsetEnd as i32 + 1
+                    - WasmTrustedInstanceData::kTaggedGlobalsBufferOffset as i32
+                    == kTaggedSize,
+                "field in WasmTrustedInstanceData does not have the expected size"
+            )
+        };
         LiftoffAssembler::LoadTaggedPointerFromInstance(
             &raw mut (*this).asm_,
             buffer,
             Self::LoadInstanceIntoRegister(this, pinned, buffer),
             WasmTrustedInstanceData::kTaggedGlobalsBufferOffset as i32,
         );
-        *offset = TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
-            *(*global).index_in_buffer() as i32
+        *offset = <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(
+            *(*global).index_in_buffer() as i32,
         )
         .wrapping_sub(kHeapObjectTag);
     }
@@ -9047,6 +9101,14 @@ impl LiftoffCompiler {
         offset: Register,
         pinned: LiftoffRegList,
     ) {
+        const {
+            assert!(
+                WasmTrustedInstanceData::kImportedMutableGlobalsBuffersOffsetEnd as i32 + 1
+                    - WasmTrustedInstanceData::kImportedMutableGlobalsBuffersOffset as i32
+                    == kTaggedSize,
+                "field in WasmTrustedInstanceData does not have the expected size"
+            )
+        };
         LiftoffAssembler::LoadTaggedPointerFromInstance(
             &raw mut (*this).asm_,
             buffer,
@@ -9060,7 +9122,7 @@ impl LiftoffCompiler {
             buffer,
             buffer,
             no_reg,
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(
                 (*global).mutable_imported_global_index as i32,
             )
             .wrapping_sub(kHeapObjectTag),
@@ -9068,6 +9130,14 @@ impl LiftoffCompiler {
             false,
         );
         // Load the offset of the global within its buffer.
+        const {
+            assert!(
+                WasmTrustedInstanceData::kImportedMutableGlobalsOffsetsOffsetEnd as i32 + 1
+                    - WasmTrustedInstanceData::kImportedMutableGlobalsOffsetsOffset as i32
+                    == kTaggedSize,
+                "field in WasmTrustedInstanceData does not have the expected size"
+            )
+        };
         LiftoffAssembler::LoadTaggedPointerFromInstance(
             &raw mut (*this).asm_,
             offset,
@@ -10132,6 +10202,14 @@ impl LiftoffCompiler {
                 assert_field_size::<8>::local_size_7a1c8,
             );
         } else {
+            const {
+                assert!(
+                    WasmTrustedInstanceData::kProtectedMemoryBasesAndSizesOffsetEnd as i32 + 1
+                        - WasmTrustedInstanceData::kProtectedMemoryBasesAndSizesOffset as i32
+                        == kTaggedSize,
+                    "field in WasmTrustedInstanceData does not have the expected size"
+                )
+            };
             LiftoffAssembler::LoadProtectedPointer(
                 &raw mut (*this).asm_,
                 mem_size.gp(),
@@ -11073,6 +11151,14 @@ impl LiftoffCompiler {
                 assert_field_size::<8>::local_size_7a1c8,
             );
         } else {
+            const {
+                assert!(
+                    WasmTrustedInstanceData::kProtectedMemoryBasesAndSizesOffsetEnd as i32 + 1
+                        - WasmTrustedInstanceData::kProtectedMemoryBasesAndSizesOffset as i32
+                        == kTaggedSize,
+                    "field in WasmTrustedInstanceData does not have the expected size"
+                )
+            };
             LiftoffAssembler::LoadProtectedPointer(
                 &raw mut (*this).asm_,
                 mem_size.gp(),
@@ -11245,11 +11331,11 @@ impl LiftoffCompiler {
 
     #[inline]
     pub unsafe fn GetStackValueTypesForDebugging(
-        ret: *mut UniqueArray<ValueType, *mut ValueType>,
+        ret: *mut UniqueArray<ValueType>,
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_LiftoffCompiler,
     ) {
-        UniqueArray::<ValueType, *mut ValueType>::base_NewForOverwrite_usize_1f720(
+        <UniqueArray<ValueType>>::base_NewForOverwrite_usize_1f720(
             ret,
             WasmFullDecoder_NoValidationTag_LiftoffCompiler::stack_size(decoder) as usize,
         );
@@ -11269,20 +11355,20 @@ impl LiftoffCompiler {
 
     #[inline]
     pub unsafe fn GetCurrentDebugSideTableEntries(
-        ret: *mut UniqueArray<DebugSideTable_Entry_Value, *mut DebugSideTable_Entry_Value>,
+        ret: *mut UniqueArray<DebugSideTable_Entry_Value>,
         this: *mut Self,
         decoder: *mut WasmFullDecoder_NoValidationTag_LiftoffCompiler,
         assume_spilling: DebugSideTableBuilder_AssumeSpilling,
     ) {
         let stack_state = &raw mut (*LiftoffAssembler::cache_state(&raw mut (*this).asm_)).stack_state;
-        UniqueArray::<DebugSideTable_Entry_Value, *mut DebugSideTable_Entry_Value>::base_NewForOverwrite_usize_bf2b1(
+        <UniqueArray<DebugSideTable_Entry_Value>>::base_NewForOverwrite_usize_bf2b1(
             ret,
             SmallVector_LiftoffVarState_be21::size(stack_state as *const SmallVector_LiftoffVarState_be21),
         );
         let _values = rt::guard(ret);
         let mut index: i32 = 0;
         let mut stack_value_type_ptr =
-            UniqueArray::<ValueType, *mut ValueType>::begin(&raw const (*this).stack_value_types_for_debugging_);
+            <UniqueArray<ValueType>>::begin(&raw const (*this).stack_value_types_for_debugging_);
         // Iterate the operand stack control block by control block, so that we can
         // handle the implicit exception value for try blocks.
         let mut j = WasmFullDecoder_NoValidationTag_LiftoffCompiler::control_depth(decoder).wrapping_sub(1) as i32;
@@ -11312,15 +11398,16 @@ impl LiftoffCompiler {
                     stack_state as *mut SmallVector_LiftoffVarState_be21,
                     index as usize,
                 ) as *const LiftoffVarState;
-                let value = UniqueArray::<DebugSideTable_Entry_Value, *mut DebugSideTable_Entry_Value>::base_op_index_usize_const_9276d(ret, index as usize);
+                let value =
+                    <UniqueArray<DebugSideTable_Entry_Value>>::base_op_index_usize_const_9276d(ret, index as usize);
                 (*value).module = (*decoder).base.module_;
                 (*value).index = index;
                 if exception_on_stack {
                     (*value).type_ = kWasmAnyRef.AsNonNull().base.to_ValueType();
                     exception_on_stack = false;
                 } else if index < LiftoffAssembler::num_locals(&raw const (*this).asm_) as i32 {
-                    (*value).type_ = WasmDecoder::<Decoder_NoValidationTag, 0>::local_type(
-                        decoder as *const WasmDecoder<Decoder_NoValidationTag, 0>,
+                    (*value).type_ = <WasmDecoder<Decoder_NoValidationTag>>::local_type(
+                        decoder as *const WasmDecoder<Decoder_NoValidationTag>,
                         index as u32,
                     );
                 } else {
@@ -11365,19 +11452,16 @@ impl LiftoffCompiler {
             return;
         }
         {
-            rt::temp!(t_1, UniqueArray<DebugSideTable_Entry_Value, *mut DebugSideTable_Entry_Value>);
+            rt::temp!(t_1, UniqueArray<DebugSideTable_Entry_Value>);
             DebugSideTableBuilder::NewEntry(
                 (*this).debug_sidetable_builder_,
                 AssemblerBase::pc_offset_for_safepoint(&raw const (*this).asm_.base.base),
-                base_Vector_02473::<DebugSideTable_Entry_Value>::new_T_59(UniqueArray::<
-                    DebugSideTable_Entry_Value,
-                    *mut DebugSideTable_Entry_Value,
-                >::base_as_span_const_05b4d(
-                    {
-                    Self::GetCurrentDebugSideTableEntries(t_1.p(), this, decoder, assume_spilling);
-                    t_1.live()
-                }
-                )),
+                base_Vector_02473::<DebugSideTable_Entry_Value>::new_T_59(
+                    <UniqueArray<DebugSideTable_Entry_Value>>::base_as_span_const_05b4d({
+                        Self::GetCurrentDebugSideTableEntries(t_1.p(), this, decoder, assume_spilling);
+                        t_1.live()
+                    }),
+                ),
             );
         }
     }
@@ -11392,18 +11476,15 @@ impl LiftoffCompiler {
             return std::ptr::null_mut::<DebugSideTableBuilder_EntryBuilder>();
         }
         {
-            rt::temp!(t_1, UniqueArray<DebugSideTable_Entry_Value, *mut DebugSideTable_Entry_Value>);
+            rt::temp!(t_1, UniqueArray<DebugSideTable_Entry_Value>);
             DebugSideTableBuilder::NewOOLEntry(
                 (*this).debug_sidetable_builder_,
-                base_Vector_02473::<DebugSideTable_Entry_Value>::new_T_59(UniqueArray::<
-                    DebugSideTable_Entry_Value,
-                    *mut DebugSideTable_Entry_Value,
-                >::base_as_span_const_05b4d(
-                    {
-                    Self::GetCurrentDebugSideTableEntries(t_1.p(), this, decoder, spilling);
-                    t_1.live()
-                }
-                )),
+                base_Vector_02473::<DebugSideTable_Entry_Value>::new_T_59(
+                    <UniqueArray<DebugSideTable_Entry_Value>>::base_as_span_const_05b4d({
+                        Self::GetCurrentDebugSideTableEntries(t_1.p(), this, decoder, spilling);
+                        t_1.live()
+                    }),
+                ),
             )
         }
     }
@@ -15663,7 +15744,7 @@ impl LiftoffCompiler {
             &raw mut (*this).asm_,
             values_array,
             no_reg,
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(*index_in_array)
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(*index_in_array)
                 .wrapping_sub(kHeapObjectTag),
             tmp_reg,
             pinned,
@@ -15678,7 +15759,7 @@ impl LiftoffCompiler {
             &raw mut (*this).asm_,
             values_array,
             no_reg,
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(*index_in_array)
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(*index_in_array)
                 .wrapping_sub(kHeapObjectTag),
             tmp_reg,
             pinned,
@@ -15717,7 +15798,7 @@ impl LiftoffCompiler {
             &raw mut (*this).asm_,
             dst,
             values_array.gp(),
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(*index as i32)
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(*index as i32)
                 .wrapping_sub(kHeapObjectTag),
         );
         *index = (*index).wrapping_add(1);
@@ -15845,7 +15926,7 @@ impl LiftoffCompiler {
                     &raw mut (*this).asm_,
                     values_array,
                     no_reg,
-                    TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(*index_in_array)
+                    <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(*index_in_array)
                         .wrapping_sub(kHeapObjectTag),
                     value.gp(),
                     pinned,
@@ -15940,7 +16021,7 @@ impl LiftoffCompiler {
                     value.gp(),
                     values_array.gp(),
                     no_reg,
-                    TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(*index as i32)
+                    <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(*index as i32)
                         .wrapping_sub(kHeapObjectTag),
                     std::ptr::null_mut::<u32>(),
                     false,
@@ -16101,6 +16182,14 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, kGpReg, pinned),
         );
+        const {
+            assert!(
+                WasmTrustedInstanceData::kProtectedTagsTableOffsetEnd as i32 + 1
+                    - WasmTrustedInstanceData::kProtectedTagsTableOffset as i32
+                    == kTaggedSize,
+                "field in WasmTrustedInstanceData does not have the expected size"
+            )
+        };
         LiftoffAssembler::LoadProtectedPointer(
             &raw mut (*this).asm_,
             exception_tag.gp(),
@@ -16452,8 +16541,8 @@ impl LiftoffCompiler {
             /* zone */ (*this).zone_,
             /* descriptor */ &raw const interface_descriptor,
             /* stack parameter count */ interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             stub_call_mode::kCallWasmRuntimeStub,
         ); // stub call mode
         LiftoffAssembler::PrepareBuiltinCall(&raw mut (*this).asm_, sig, call_descriptor, params);
@@ -19235,6 +19324,14 @@ impl LiftoffCompiler {
             LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, kGpReg, pinned),
         )
         .gp();
+        const {
+            assert!(
+                WasmTrustedInstanceData::kElementSegmentsOffsetEnd as i32 + 1
+                    - WasmTrustedInstanceData::kElementSegmentsOffset as i32
+                    == kTaggedSize,
+                "field in WasmTrustedInstanceData does not have the expected size"
+            )
+        };
         LiftoffAssembler::LoadTaggedPointerFromInstance(
             &raw mut (*this).asm_,
             element_segments,
@@ -19249,7 +19346,7 @@ impl LiftoffCompiler {
             rt::local!(v_1, WasmValue);
             WasmValue::ctor_i32(
                 v_1,
-                TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049((*imm).index as i32)
+                <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049((*imm).index as i32)
                     .wrapping_sub(kHeapObjectTag),
             );
             *v_1
@@ -19406,6 +19503,13 @@ impl LiftoffCompiler {
             LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, kGpReg, pinned),
         )
         .gp();
+        const {
+            assert!(
+                WasmTrustedInstanceData::kTablesOffsetEnd as i32 + 1 - WasmTrustedInstanceData::kTablesOffset as i32
+                    == kTaggedSize,
+                "field in WasmTrustedInstanceData does not have the expected size"
+            )
+        };
         LiftoffAssembler::LoadTaggedPointerFromInstance(
             &raw mut (*this).asm_,
             tables,
@@ -19418,7 +19522,7 @@ impl LiftoffCompiler {
             table,
             tables,
             no_reg,
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049((*imm).base.index as i32)
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049((*imm).base.index as i32)
                 .wrapping_sub(kHeapObjectTag),
             std::ptr::null_mut::<u32>(),
             false,
@@ -19737,6 +19841,12 @@ impl LiftoffCompiler {
         }
         // If this assert fails then initialization of padding field might be
         // necessary.
+        const {
+            assert!(
+                Heap::kMinObjectSizeInTaggedWords == 2 && WasmStruct::kHeaderSize == 2 * kTaggedSize,
+                "empty struct might require initialization of padding field"
+            )
+        };
         LiftoffAssembler::PushRegister(&raw mut (*this).asm_, kRef, obj);
     }
 
@@ -20645,13 +20755,21 @@ impl LiftoffCompiler {
                 (*(*this).prototype_setup_end_).pc = PrototypeSetupSequenceDetector::final_call_pc(matcher);
                 let actual = tmp1.gp();
                 let expected = tmp2;
+                const {
+                    assert!(
+                        WasmTrustedInstanceData::kWellKnownImportsOffsetEnd as i32 + 1
+                            - WasmTrustedInstanceData::kWellKnownImportsOffset as i32
+                            == kTaggedSize,
+                        "field in WasmTrustedInstanceData does not have the expected size"
+                    )
+                };
                 LiftoffAssembler::LoadTaggedPointerFromInstance(
                     &raw mut (*this).asm_,
                     actual,
                     Self::LoadInstanceIntoRegister(this, pinned, actual),
                     WasmTrustedInstanceData::kWellKnownImportsOffset as i32,
                 );
-                let field_offset = TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
+                let field_offset = <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(
                     PrototypeSetupSequenceDetector::function_index(matcher),
                 )
                 .wrapping_sub(kHeapObjectTag);
@@ -20711,6 +20829,14 @@ impl LiftoffCompiler {
                 }
                 // Get the "constructors" global.
                 let global = tmp2;
+                const {
+                    assert!(
+                        WasmTrustedInstanceData::kTaggedGlobalsBufferOffsetEnd as i32 + 1
+                            - WasmTrustedInstanceData::kTaggedGlobalsBufferOffset as i32
+                            == kTaggedSize,
+                        "field in WasmTrustedInstanceData does not have the expected size"
+                    )
+                };
                 LiftoffAssembler::LoadTaggedPointerFromInstance(
                     &raw mut (*this).asm_,
                     tmp2.gp(),
@@ -20722,7 +20848,7 @@ impl LiftoffCompiler {
                     tmp2.gp(),
                     global.gp(),
                     no_reg,
-                    TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(
                         PrototypeSetupSequenceDetector::global_offset(matcher),
                     )
                     .wrapping_sub(kHeapObjectTag),
@@ -20937,6 +21063,7 @@ impl LiftoffCompiler {
             },
             LiftoffRegList::new(),
         );
+        const { assert!(kSmiTag == 0) };
         LiftoffAssembler::emit_i32_shli(&raw mut (*this).asm_, dst.gp(), src.gp(), kSmiTagSize);
         LiftoffAssembler::PushRegister(&raw mut (*this).asm_, kRef, dst);
     }
@@ -21048,6 +21175,14 @@ impl LiftoffCompiler {
             &raw mut pinned,
             LiftoffAssembler::GetUnusedRegister_RegClass_LiftoffRegList(&raw mut (*this).asm_, kGpReg, pinned),
         );
+        const {
+            assert!(
+                WasmTrustedInstanceData::kManagedObjectMapsOffsetEnd as i32 + 1
+                    - WasmTrustedInstanceData::kManagedObjectMapsOffset as i32
+                    == kTaggedSize,
+                "field in WasmTrustedInstanceData does not have the expected size"
+            )
+        };
         LiftoffAssembler::LoadTaggedPointerFromInstance(
             &raw mut (*this).asm_,
             rtt.gp(),
@@ -21059,7 +21194,7 @@ impl LiftoffCompiler {
             rtt.gp(),
             rtt.gp(),
             no_reg,
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(type_index.base.index as i32)
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(type_index.base.index as i32)
                 .wrapping_sub(kHeapObjectTag),
             std::ptr::null_mut::<u32>(),
             false,
@@ -24877,6 +25012,14 @@ impl LiftoffCompiler {
             )
             .gp();
             let dispatch_table = target;
+            const {
+                assert!(
+                    WasmTrustedInstanceData::kProtectedDispatchTableForImportsOffsetEnd as i32 + 1
+                        - WasmTrustedInstanceData::kProtectedDispatchTableForImportsOffset as i32
+                        == kTaggedSize,
+                    "field in WasmTrustedInstanceData does not have the expected size"
+                )
+            };
             LiftoffAssembler::LoadProtectedPointer(
                 &raw mut (*this).asm_,
                 dispatch_table,
@@ -24943,7 +25086,7 @@ impl LiftoffCompiler {
                 LiftoffAssembler::IncrementSmi(
                     &raw mut (*this).asm_,
                     vector,
-                    TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(vector_slot)
+                    <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(vector_slot)
                         .wrapping_sub(kHeapObjectTag),
                 );
                 // Warning: {vector} may be clobbered by {IncrementSmi}!
@@ -25016,6 +25159,7 @@ impl LiftoffCompiler {
                 LiftoffAssembler::LoadToRegister(&raw mut (*this).asm_, index_slot, pinned).gp(),
             )
         };
+        const { assert!(kV8MaxWasmTableSize <= kMaxUInt32 as usize) };
         let max_table_size = if (*table).has_maximum_size {
             *min_usize(&raw const (*table).maximum_size, &(crate::src::wasm::wasm_engine::max_table_size() as usize))
         } else {
@@ -25031,6 +25175,14 @@ impl LiftoffCompiler {
         let _dispatch_table = rt::guard(&raw mut dispatch_table);
         if (*imm).table_imm.base.index == 0 {
             // Load the dispatch table directly.
+            const {
+                assert!(
+                    WasmTrustedInstanceData::kProtectedDispatchTable0OffsetEnd as i32 + 1
+                        - WasmTrustedInstanceData::kProtectedDispatchTable0Offset as i32
+                        == kTaggedSize,
+                    "field in WasmTrustedInstanceData does not have the expected size"
+                )
+            };
             LiftoffAssembler::LoadProtectedPointer(
                 &raw mut (*this).asm_,
                 ScopedTempRegister::gp_reg(&raw const dispatch_table),
@@ -25041,6 +25193,14 @@ impl LiftoffCompiler {
             // Load the dispatch table from the ProtectedFixedArray of all dispatch
             // tables.
             let dispatch_tables = ScopedTempRegister::gp_reg(&raw const dispatch_table);
+            const {
+                assert!(
+                    WasmTrustedInstanceData::kProtectedDispatchTablesOffsetEnd as i32 + 1
+                        - WasmTrustedInstanceData::kProtectedDispatchTablesOffset as i32
+                        == kTaggedSize,
+                    "field in WasmTrustedInstanceData does not have the expected size"
+                )
+            };
             LiftoffAssembler::LoadProtectedPointer(
                 &raw mut (*this).asm_,
                 dispatch_tables,
@@ -25116,6 +25276,7 @@ impl LiftoffCompiler {
                     // to statically tell the compiler to skip this branch.
                     // Note: {max_table_size} will be sign-extended, which is fine because
                     // the MSB is known to be 0 (asserted by the static_assert below).
+                    const { assert!(kV8MaxWasmTableSize <= kMaxInt as usize) };
                     LiftoffAssembler::emit_ptrsize_cond_jumpi(
                         &raw mut (*this).asm_,
                         kUnsignedGreaterThanEqual,
@@ -25324,6 +25485,14 @@ impl LiftoffCompiler {
                 // Instead of {pinned}, we use {kGpCacheRegList} as the list of pinned
                 // registers, to prevent any attempt to cache the instance, which would
                 // be incompatible with the {FREEZE_STATE} that is in effect here.
+                const {
+                    assert!(
+                        WasmTrustedInstanceData::kManagedObjectMapsOffsetEnd as i32 + 1
+                            - WasmTrustedInstanceData::kManagedObjectMapsOffset as i32
+                            == kTaggedSize,
+                        "field in WasmTrustedInstanceData does not have the expected size"
+                    )
+                };
                 LiftoffAssembler::LoadTaggedPointerFromInstance(
                     &raw mut (*this).asm_,
                     ScopedTempRegister::gp_reg(&raw const formal_rtt),
@@ -25339,7 +25508,7 @@ impl LiftoffCompiler {
                     ScopedTempRegister::gp_reg(&raw const formal_rtt),
                     ScopedTempRegister::gp_reg(&raw const formal_rtt),
                     no_reg,
-                    TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(
                         (*imm).sig_imm.base.index.base.index as i32,
                     )
                     .wrapping_sub(kHeapObjectTag),
@@ -26194,25 +26363,22 @@ impl LiftoffCompiler {
         }
         if !(*this).debug_sidetable_builder_.is_null() {
             {
-                rt::temp!(t_1, UniqueArray<DebugSideTable_Entry_Value, *mut DebugSideTable_Entry_Value>);
+                rt::temp!(t_1, UniqueArray<DebugSideTable_Entry_Value>);
                 DebugSideTableBuilder::NewEntry(
                     (*this).debug_sidetable_builder_,
                     (trapping_instruction_pc as i32)
                         .wrapping_add(WasmFrameConstants::kTrappingInstructionReturnAddressOffset),
-                    base_Vector_02473::<DebugSideTable_Entry_Value>::new_T_59(UniqueArray::<
-                        DebugSideTable_Entry_Value,
-                        *mut DebugSideTable_Entry_Value,
-                    >::base_as_span_const_05b4d(
-                        {
-                        Self::GetCurrentDebugSideTableEntries(
-                            t_1.p(),
-                            this,
-                            decoder,
-                            DebugSideTableBuilder::kAllowRegisters,
-                        );
-                        t_1.live()
-                    }
-                    )),
+                    base_Vector_02473::<DebugSideTable_Entry_Value>::new_T_59(
+                        <UniqueArray<DebugSideTable_Entry_Value>>::base_as_span_const_05b4d({
+                            Self::GetCurrentDebugSideTableEntries(
+                                t_1.p(),
+                                this,
+                                decoder,
+                                DebugSideTableBuilder::kAllowRegisters,
+                            );
+                            t_1.live()
+                        }),
+                    ),
                 );
             }
         }
@@ -26227,6 +26393,13 @@ impl LiftoffCompiler {
         // The number of call instructions (and hence feedback vector slots) is
         // capped by the number of instructions, which is capped by the maximum
         // function body size.
+        const {
+            assert!(
+                (kV8MaxWasmFunctionSize * FeedbackConstants::kSlotsPerInstruction as usize
+                    + FeedbackConstants::kHeaderSlots as usize)
+                    < i32::MAX as usize
+            )
+        };
         if Self::EnableCompilationHintsInfrastructure(this) {
             let _mutex = rt::scoped(LockGuard::<Mutex>::new(
                 &raw mut (*((*decoder).base.module_ as *mut WasmModule)).compilation_hints_mutex,
@@ -26470,14 +26643,14 @@ pub unsafe fn ExecuteLiftoffCompilation(
         &mut rt::scoped(LiftoffCompiler::ReleaseBuffer(compiler)).0,
     );
     {
-        rt::temp!(t_1, UniqueArray<u8, *mut u8>);
+        rt::temp!(t_1, UniqueArray<u8>);
         LiftoffCompiler::GetSourcePositionTable(t_1.p(), compiler);
-        UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut (*ret).source_positions, t_1.live());
+        <UniqueArray<u8>>::base_op_assign_T_85_a9415(&raw mut (*ret).source_positions, t_1.live());
     }
     {
-        rt::temp!(t_2, UniqueArray<u8, *mut u8>);
+        rt::temp!(t_2, UniqueArray<u8>);
         LiftoffCompiler::GetTrappingInstructionsData(t_2.p(), compiler);
-        UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut (*ret).trapping_instructions_data, t_2.live());
+        <UniqueArray<u8>>::base_op_assign_T_85_a9415(&raw mut (*ret).trapping_instructions_data, t_2.live());
     }
     (*ret).frame_slot_count = LiftoffCompiler::GetTotalFrameSlotCountForGC(compiler);
     (*ret).ool_spill_count = LiftoffCompiler::OolSpillCount(compiler);

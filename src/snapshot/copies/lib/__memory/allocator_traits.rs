@@ -9,24 +9,23 @@
 //
 // From third_party/libc++/src/include/__memory/allocator_traits.h
 
-use crate::lib::__memory::allocator::allocator;
+use crate::lib::__memory::allocator::{allocator, allocator_ef50};
 use crate::lib::__memory::allocator_traits::allocator_traits;
-use crate::lib::__tree::{__tree_node_8a31, __tree_node___value_type_string_i32_void_ptr};
-use crate::lib::__utility::pair::pair;
+use crate::lib::__tree::__tree_node_8a31;
+use crate::lib::__utility::pair::{pair, pair_const_string_i32};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::list::list_RootIndex;
-use crate::lib::string::string;
 use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173};
 use crate::src::snapshot::copies::lib::__memory::construct_at::{
     __construct_at_8aad, __construct_at_d20e, __destroy_at_LabelInfo, __destroy_at_pair_const_u32_list_RootIndex,
 };
 use crate::src::snapshot::embedded::embedded_file_writer_interface::LabelInfo;
 
-impl allocator_traits<allocator<__tree_node___value_type_string_i32_void_ptr>> {
+impl allocator_traits<allocator_ef50> {
     #[inline]
     pub unsafe fn construct_4c09(
-        p1: allocator<__tree_node___value_type_string_i32_void_ptr>,
-        __p: *mut pair<string, i32>,
+        p1: allocator_ef50,
+        __p: *mut pair_const_string_i32,
         __args: *mut pair<*const i8, i32>,
     ) {
         __construct_at_8aad(__p, __args);

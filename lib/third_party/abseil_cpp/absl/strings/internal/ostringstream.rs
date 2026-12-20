@@ -16,7 +16,7 @@
 
 use crate::lib::ios::ios;
 use crate::lib::streambuf::streambuf;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 /// The same as std::ostringstream but appends to a user-specified std::string,
 /// and is faster. It is ~70% faster to create, ~50% faster to write to, and
@@ -64,5 +64,5 @@ pub struct OStringStream {
 #[derive(Clone, Copy)]
 pub struct OStringStream_Streambuf {
     pub base: streambuf,
-    pub str_: *mut string,
+    pub str_: *mut basic_string<i8>,
 }

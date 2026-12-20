@@ -9,25 +9,27 @@
 //
 // From third_party/libc++/src/include/__memory/unique_ptr.h
 
-use crate::lib::__hash_table::{__hash_node, __hash_node_d4ca, __hash_node_destructor};
+use crate::lib::__hash_table::{__hash_node, __hash_node_destructor};
 use crate::lib::__memory::allocator::{
-    allocator, allocator_3a15, allocator_574c, allocator_9202, allocator_9929,
-    allocator___hash_node_UnionType_void_ptr, allocator___tree_node_CppInclude_void_ptr,
+    allocator, allocator_200e, allocator_3a15, allocator_4e6e, allocator_574c, allocator_8968, allocator_9202,
+    allocator_9929, allocator___hash_node_UnionType_void_ptr, allocator___tree_node_CppInclude_void_ptr,
+    allocator_b8d9, allocator_d05e, allocator_e28e, allocator_f9d7,
 };
+use crate::lib::__memory::destruct_n::__destruct_n;
 use crate::lib::__memory::unique_ptr::{
     __Cr_default_delete_b7b17, __Cr_unique_ptr_1e5d_31e5d, __Cr_unique_ptr_1e64_b1e64, __Cr_unique_ptr_2209_42209,
     __Cr_unique_ptr_2d5b_e2d5b, __Cr_unique_ptr_3252_73252, __Cr_unique_ptr_5f73_65f73, __Cr_unique_ptr_6821_16821,
     __Cr_unique_ptr_7e8e_37e8e, __Cr_unique_ptr_8dbc_18dbc, __Cr_unique_ptr_8f75_a8f75, __Cr_unique_ptr_978a_9978a,
     __Cr_unique_ptr_a1da_1a1da, __Cr_unique_ptr_a298_1a298, __Cr_unique_ptr_a451_2a451, __Cr_unique_ptr_b264_cb264,
-    __Cr_unique_ptr_c8ee_3c8ee, __Cr_unique_ptr_cd7f_7cd7f, __Cr_unique_ptr_cf93_9cf93, unique_ptr_0b15,
-    unique_ptr_0f00, unique_ptr_0fca, unique_ptr_19e2, unique_ptr_2438, unique_ptr_2608, unique_ptr_297a,
-    unique_ptr_2e4f, unique_ptr_2ec0, unique_ptr_3e87, unique_ptr_3f40, unique_ptr_40bb, unique_ptr_43c3,
-    unique_ptr_479e, unique_ptr_48ba, unique_ptr_4f2c, unique_ptr_5400, unique_ptr_5458, unique_ptr_5aab,
-    unique_ptr_676c, unique_ptr_6a27, unique_ptr_6d15, unique_ptr_6d76, unique_ptr_6e55, unique_ptr_85cb,
-    unique_ptr_88b4, unique_ptr_8d79, unique_ptr_91e8, unique_ptr_94b1, unique_ptr_959c, unique_ptr_985e,
-    unique_ptr_AbstractType, unique_ptr_AbstractTypeDeclaration, unique_ptr_AggregateType, unique_ptr_AssertStatement,
-    unique_ptr_AssignmentExpression, unique_ptr_AssumeTypeImpossibleExpression, unique_ptr_AstNode,
-    unique_ptr_BasicTypeExpression, unique_ptr_Binding_LocalLabel, unique_ptr_Binding_LocalValue,
+    __Cr_unique_ptr_b539b, __Cr_unique_ptr_c8ee_3c8ee, __Cr_unique_ptr_cd7f_7cd7f, __Cr_unique_ptr_cf93_9cf93,
+    unique_ptr_0b15, unique_ptr_0f00, unique_ptr_0fca, unique_ptr_19e2, unique_ptr_2438, unique_ptr_2608,
+    unique_ptr_297a, unique_ptr_2e4f, unique_ptr_2ec0, unique_ptr_3e87, unique_ptr_3f40, unique_ptr_40bb,
+    unique_ptr_43c3, unique_ptr_479e, unique_ptr_48ba, unique_ptr_4f2c, unique_ptr_5400, unique_ptr_5458,
+    unique_ptr_5aab, unique_ptr_676c, unique_ptr_6a27, unique_ptr_6d15, unique_ptr_6d76, unique_ptr_6e55,
+    unique_ptr_85cb, unique_ptr_88b4, unique_ptr_8d79, unique_ptr_91e8, unique_ptr_94b1, unique_ptr_959c,
+    unique_ptr_985e, unique_ptr_AbstractType, unique_ptr_AbstractTypeDeclaration, unique_ptr_AggregateType,
+    unique_ptr_AssertStatement, unique_ptr_AssignmentExpression, unique_ptr_AssumeTypeImpossibleExpression,
+    unique_ptr_AstNode, unique_ptr_BasicTypeExpression, unique_ptr_Binding_LocalLabel, unique_ptr_Binding_LocalValue,
     unique_ptr_BitFieldStructDeclaration, unique_ptr_BitFieldStructType, unique_ptr_BlockStatement,
     unique_ptr_Block_ptr_ptr_a2cc, unique_ptr_BreakStatement, unique_ptr_Builtin, unique_ptr_CallExpression,
     unique_ptr_CallMethodExpression, unique_ptr_ClassBody, unique_ptr_ClassDeclaration, unique_ptr_ClassType,
@@ -53,20 +55,22 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_TryHandler, unique_ptr_TryLabelExpression, unique_ptr_Type, unique_ptr_TypeAlias,
     unique_ptr_TypeAliasDeclaration, unique_ptr_TypeOracle, unique_ptr_UnionTypeExpression,
     unique_ptr_VarDeclarationStatement, unique_ptr_WhileStatement, unique_ptr_a39c, unique_ptr_a644, unique_ptr_addd,
-    unique_ptr_b209, unique_ptr_b2ad, unique_ptr_b64e, unique_ptr_b6ac, unique_ptr_bf15, unique_ptr_c752,
-    unique_ptr_c88e, unique_ptr_cc69, unique_ptr_ccda, unique_ptr_d3c8, unique_ptr_d980, unique_ptr_dba7,
-    unique_ptr_e2be, unique_ptr_e913, unique_ptr_eec5, unique_ptr_f4d1, unique_ptr_f517, unique_ptr_fa59,
-    unique_ptr_ff13,
+    unique_ptr_b209, unique_ptr_b2ad, unique_ptr_b64e, unique_ptr_bf15, unique_ptr_c752, unique_ptr_c88e,
+    unique_ptr_cc69, unique_ptr_ccda, unique_ptr_d3c8, unique_ptr_d980, unique_ptr_dba7, unique_ptr_e2be,
+    unique_ptr_e913, unique_ptr_eec5, unique_ptr_f4d1, unique_ptr_f517, unique_ptr_fa59, unique_ptr_ff13,
 };
 use crate::lib::__memory::unique_temporary_buffer::__temporary_buffer_deleter;
 use crate::lib::__optional::nullopt_t::nullopt_t;
-use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_string_0};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_string};
 use crate::lib::__tree::{
-    __Cr___tree_node_c55ed, __tree_const_Type_ptr_5ef6___tree_deleter, __tree_node_0a9b, __tree_node_327a,
-    __tree_node_a8af, __tree_node_c194, __tree_node_c7d7, __tree_node_d861, __tree_node_destructor, __tree_node_e12c,
+    __Cr___tree_node_c55ed, __tree_const_Type_ptr_5ef6___tree_deleter, __tree_node_327a, __tree_node_destructor,
     __tree_node_ebfa,
 };
-use crate::lib::__utility::pair::{pair_const_SourceId_4ea1, pair_const_fn_Symbol, pair_const_string_ab2a};
+use crate::lib::__utility::pair::{
+    pair_const_SourceId_4ea1, pair_const_fn_Symbol, pair_const_string_2a2a, pair_const_string_7ce9,
+    pair_const_string_JsonValue, pair_const_string_LocalValue, pair_const_string_Symbol, pair_const_string_VisitResult,
+    pair_const_string_ab2a, pair_const_string_b4f6,
+};
 use crate::lib::__vector::vector::{
     GenericParameters, JsonArray, LabelAndTypesVector, __Cr_vector_Expression_ptr_8aae8,
     __Cr_vector_Identifier_ptr_91199, __Cr_vector_Statement_ptr_8e4f4, vector_BitFieldDeclaration,
@@ -75,8 +79,12 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::map::JsonObject;
-use crate::lib::string::string;
-use crate::opaque::{__value_type_SourceId_e699, __value_type_fn_Symbol, __value_type_string_5731};
+use crate::lib::string::basic_string;
+use crate::opaque::{
+    __hash_value_type_string_vector_Declarable_ptr, __value_type_SourceId_e699, __value_type_fn_Symbol,
+    __value_type_string_3e33, __value_type_string_5731, __value_type_string_JsonValue, __value_type_string_LocalValue,
+    __value_type_string_Symbol, __value_type_string_VisitResult, __value_type_string_map_string_SourcePosition,
+};
 use crate::src::base::flags::Flags;
 use crate::src::numbers::integer_literal::IntegerLiteral;
 use crate::src::torque::ast::{
@@ -960,9 +968,11 @@ impl __Cr_default_delete_b7b17<WhileStatement> {
     }
 }
 
-impl rt::Destroy for unique_ptr_b6ac {
+impl rt::Destroy for __Cr_unique_ptr_b539b<*const ExternMacro, *mut __destruct_n> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr_b6ac) { unique_ptr_b6ac::__Cr_dtor_7edc1(this) }
+    unsafe fn destroy(this: *mut __Cr_unique_ptr_b539b<*const ExternMacro, *mut __destruct_n>) {
+        <__Cr_unique_ptr_b539b<*const ExternMacro, *mut __destruct_n>>::__Cr_dtor_7edc1(this)
+    }
 }
 
 impl rt::Destroy for unique_ptr_40bb {
@@ -2219,18 +2229,21 @@ impl unique_ptr_TypeOracle {
 impl unique_ptr_2438 {
     #[inline]
     pub unsafe fn __Cr_dtor_ac9fe(this: *mut Self) {
-        Self::reset___hash_node_d4ca_ptr(this, std::ptr::null_mut::<__hash_node_d4ca>());
+        Self::reset___hash_node_d4ca_ptr(
+            this,
+            std::ptr::null_mut::<__hash_node<__hash_value_type_string_vector_Declarable_ptr, pair_const_string_b4f6>>(),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___hash_node_d4ca_ptr(this: *mut Self, __p: *mut __hash_node_d4ca) {
+    pub unsafe fn reset___hash_node_d4ca_ptr(
+        this: *mut Self,
+        __p: *mut __hash_node<__hash_value_type_string_vector_Declarable_ptr, pair_const_string_b4f6>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __hash_node_destructor::<allocator<__hash_node_d4ca>>::call___hash_node_d4ca_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __hash_node_destructor::<allocator_d05e>::call___hash_node_d4ca_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -2332,18 +2345,23 @@ impl unique_ptr_cc69 {
 impl unique_ptr_2ec0 {
     #[inline]
     pub unsafe fn __Cr_dtor_8ef83(this: *mut Self) {
-        Self::reset___tree_node_e12c_ptr(this, std::ptr::null_mut::<__tree_node_e12c>());
+        Self::reset___tree_node_e12c_ptr(
+            this,
+            std::ptr::null_mut::<
+                __Cr___tree_node_c55ed<__value_type_string_map_string_SourcePosition, pair_const_string_2a2a>,
+            >(),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___tree_node_e12c_ptr(this: *mut Self, __p: *mut __tree_node_e12c) {
+    pub unsafe fn reset___tree_node_e12c_ptr(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<__value_type_string_map_string_SourcePosition, pair_const_string_2a2a>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__tree_node_e12c>>::call___tree_node_e12c_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __tree_node_destructor::<allocator_200e>::call___tree_node_e12c_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -2373,18 +2391,21 @@ impl __Cr_unique_ptr_5f73_65f73 {
 impl unique_ptr_bf15 {
     #[inline]
     pub unsafe fn __Cr_dtor_c7629(this: *mut Self) {
-        Self::reset___tree_node_0a9b_ptr(this, std::ptr::null_mut::<__tree_node_0a9b>());
+        Self::reset___tree_node_0a9b_ptr(
+            this,
+            std::ptr::null_mut::<__Cr___tree_node_c55ed<__value_type_string_3e33, pair_const_string_7ce9>>(),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___tree_node_0a9b_ptr(this: *mut Self, __p: *mut __tree_node_0a9b) {
+    pub unsafe fn reset___tree_node_0a9b_ptr(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<__value_type_string_3e33, pair_const_string_7ce9>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__tree_node_0a9b>>::call___tree_node_0a9b_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __tree_node_destructor::<allocator_8968>::call___tree_node_0a9b_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -2392,18 +2413,22 @@ impl unique_ptr_bf15 {
 impl __Cr_unique_ptr_a1da_1a1da {
     #[inline]
     pub unsafe fn __Cr_dtor_f0c8e(this: *mut Self) {
-        Self::reset___tree_node_c194_ptr(this, std::ptr::null_mut::<__tree_node_c194>());
+        Self::reset___tree_node_c194_ptr(
+            this,
+            std::ptr::null_mut::<__Cr___tree_node_c55ed<__value_type_string_LocalValue, pair_const_string_LocalValue>>(
+            ),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___tree_node_c194_ptr(this: *mut Self, __p: *mut __tree_node_c194) {
+    pub unsafe fn reset___tree_node_c194_ptr(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<__value_type_string_LocalValue, pair_const_string_LocalValue>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__tree_node_c194>>::call___tree_node_c194_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __tree_node_destructor::<allocator_f9d7>::call___tree_node_c194_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -2411,18 +2436,21 @@ impl __Cr_unique_ptr_a1da_1a1da {
 impl __Cr_unique_ptr_8dbc_18dbc {
     #[inline]
     pub unsafe fn __Cr_dtor_aafa1(this: *mut Self) {
-        Self::reset___tree_node_a8af_ptr(this, std::ptr::null_mut::<__tree_node_a8af>());
+        Self::reset___tree_node_a8af_ptr(
+            this,
+            std::ptr::null_mut::<__Cr___tree_node_c55ed<__value_type_string_Symbol, pair_const_string_Symbol>>(),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___tree_node_a8af_ptr(this: *mut Self, __p: *mut __tree_node_a8af) {
+    pub unsafe fn reset___tree_node_a8af_ptr(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<__value_type_string_Symbol, pair_const_string_Symbol>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__tree_node_a8af>>::call___tree_node_a8af_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __tree_node_destructor::<allocator_e28e>::call___tree_node_a8af_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -2430,18 +2458,22 @@ impl __Cr_unique_ptr_8dbc_18dbc {
 impl unique_ptr_88b4 {
     #[inline]
     pub unsafe fn __Cr_dtor_648e1(this: *mut Self) {
-        Self::reset___tree_node_d861_ptr(this, std::ptr::null_mut::<__tree_node_d861>());
+        Self::reset___tree_node_d861_ptr(
+            this,
+            std::ptr::null_mut::<__Cr___tree_node_c55ed<__value_type_string_VisitResult, pair_const_string_VisitResult>>(
+            ),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___tree_node_d861_ptr(this: *mut Self, __p: *mut __tree_node_d861) {
+    pub unsafe fn reset___tree_node_d861_ptr(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<__value_type_string_VisitResult, pair_const_string_VisitResult>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__tree_node_d861>>::call___tree_node_d861_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __tree_node_destructor::<allocator_b8d9>::call___tree_node_d861_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -2449,18 +2481,21 @@ impl unique_ptr_88b4 {
 impl __Cr_unique_ptr_cd7f_7cd7f {
     #[inline]
     pub unsafe fn __Cr_dtor_f628a(this: *mut Self) {
-        Self::reset___tree_node_c7d7_ptr(this, std::ptr::null_mut::<__tree_node_c7d7>());
+        Self::reset___tree_node_c7d7_ptr(
+            this,
+            std::ptr::null_mut::<__Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue>>(),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___tree_node_c7d7_ptr(this: *mut Self, __p: *mut __tree_node_c7d7) {
+    pub unsafe fn reset___tree_node_c7d7_ptr(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__tree_node_c7d7>>::call___tree_node_c7d7_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __tree_node_destructor::<allocator_4e6e>::call___tree_node_c7d7_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -4092,19 +4127,16 @@ pub unsafe fn make_unique_InstanceTypeTree_6d68(__args: *const ClassType) -> uni
 pub unsafe fn make_unique_5907(
     __args: *mut SourcePosition,
     __args_2: *mut Identifier,
-    __args_3: Flags<i32, i32>,
+    __args_3: Flags<i32>,
     __args_4: __Cr_optional_15d95<*mut TypeExpression>,
-    __args_5: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    __args_5: *mut optional_string,
 ) -> unique_ptr_AbstractTypeDeclaration {
-    rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+    rt::temp!(t_2, optional_string);
     unique_ptr_AbstractTypeDeclaration::new_165({
         let p_1 = rt::operator_new(size_of::<AbstractTypeDeclaration>()) as *mut AbstractTypeDeclaration;
 
         AbstractTypeDeclaration::ctor(p_1, *__args, __args_2, __args_3, __args_4, {
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-                t_2.p(),
-                __args_5,
-            );
+            optional_string::__Cr_ctor_optional_string_ref_aba3b(t_2.p(), __args_5);
             t_2.live()
         });
         p_1
@@ -4115,11 +4147,11 @@ pub unsafe fn make_unique_5907(
 pub unsafe fn make_unique_7e9a(
     __args: *mut SourcePosition,
     __args_2: *mut Identifier,
-    __args_3: Flags<i32, i32>,
+    __args_3: Flags<i32>,
     __args_4: *mut TypeExpression,
-    __args_5: *mut string,
+    __args_5: *mut basic_string<i8>,
 ) -> unique_ptr_AbstractTypeDeclaration {
-    rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+    rt::temp!(t_2, optional_string);
     unique_ptr_AbstractTypeDeclaration::new_165({
         let p_1 = rt::operator_new(size_of::<AbstractTypeDeclaration>()) as *mut AbstractTypeDeclaration;
 
@@ -4130,10 +4162,7 @@ pub unsafe fn make_unique_7e9a(
             __args_3,
             __Cr_optional_15d95::<*mut TypeExpression>::__Cr_new_T_389_124fd(__args_4),
             {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(
-                    t_2.p(),
-                    __args_5,
-                );
+                optional_string::__Cr_ctor_string_ref_389_f6363(t_2.p(), __args_5);
                 t_2.live()
             },
         );
@@ -4149,22 +4178,14 @@ pub unsafe fn make_unique_a6aa(
     __args_4: __Cr_optional_15d95<*mut TypeExpression>,
     __args_5: nullopt_t,
 ) -> unique_ptr_AbstractTypeDeclaration {
-    rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+    rt::temp!(t_2, optional_string);
     unique_ptr_AbstractTypeDeclaration::new_165({
         let p_1 = rt::operator_new(size_of::<AbstractTypeDeclaration>()) as *mut AbstractTypeDeclaration;
 
-        AbstractTypeDeclaration::ctor(
-            p_1,
-            *__args,
-            __args_2,
-            Flags::<i32, i32>::base_new_T_a7beb(__args_3),
-            __args_4,
-            {
-                *t_2.p() =
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(__args_5);
-                t_2.live()
-            },
-        );
+        AbstractTypeDeclaration::ctor(p_1, *__args, __args_2, <Flags<i32>>::base_new_T_a7beb(__args_3), __args_4, {
+            *t_2.p() = optional_string::__Cr_new_nullopt_t_77985(__args_5);
+            t_2.live()
+        });
         p_1
     })
 }
@@ -4175,26 +4196,16 @@ pub unsafe fn make_unique_6dea(
     __args_2: *mut Identifier,
     __args_3: AbstractTypeFlag,
     __args_4: __Cr_optional_15d95<*mut TypeExpression>,
-    __args_5: *mut string,
+    __args_5: *mut basic_string<i8>,
 ) -> unique_ptr_AbstractTypeDeclaration {
-    rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+    rt::temp!(t_2, optional_string);
     unique_ptr_AbstractTypeDeclaration::new_165({
         let p_1 = rt::operator_new(size_of::<AbstractTypeDeclaration>()) as *mut AbstractTypeDeclaration;
 
-        AbstractTypeDeclaration::ctor(
-            p_1,
-            *__args,
-            __args_2,
-            Flags::<i32, i32>::base_new_T_a7beb(__args_3),
-            __args_4,
-            {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(
-                    t_2.p(),
-                    __args_5,
-                );
-                t_2.live()
-            },
-        );
+        AbstractTypeDeclaration::ctor(p_1, *__args, __args_2, <Flags<i32>>::base_new_T_a7beb(__args_3), __args_4, {
+            optional_string::__Cr_ctor_string_ref_389_f6363(t_2.p(), __args_5);
+            t_2.live()
+        });
         p_1
     })
 }
@@ -4207,7 +4218,7 @@ pub unsafe fn make_unique_3cf5(
     __args_4: *mut TypeExpression,
     __args_5: nullopt_t,
 ) -> unique_ptr_AbstractTypeDeclaration {
-    rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+    rt::temp!(t_2, optional_string);
     unique_ptr_AbstractTypeDeclaration::new_165({
         let p_1 = rt::operator_new(size_of::<AbstractTypeDeclaration>()) as *mut AbstractTypeDeclaration;
 
@@ -4215,11 +4226,10 @@ pub unsafe fn make_unique_3cf5(
             p_1,
             *__args,
             __args_2,
-            Flags::<i32, i32>::base_new_T_a7beb(__args_3),
+            <Flags<i32>>::base_new_T_a7beb(__args_3),
             __Cr_optional_15d95::<*mut TypeExpression>::__Cr_new_T_389_124fd(__args_4),
             {
-                *t_2.p() =
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(__args_5);
+                *t_2.p() = optional_string::__Cr_new_nullopt_t_77985(__args_5);
                 t_2.live()
             },
         );
@@ -4233,9 +4243,9 @@ pub unsafe fn make_unique_b1a3(
     __args_2: *mut Identifier,
     __args_3: AbstractTypeFlag,
     __args_4: *mut TypeExpression,
-    __args_5: *mut string,
+    __args_5: *mut basic_string<i8>,
 ) -> unique_ptr_AbstractTypeDeclaration {
-    rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+    rt::temp!(t_2, optional_string);
     unique_ptr_AbstractTypeDeclaration::new_165({
         let p_1 = rt::operator_new(size_of::<AbstractTypeDeclaration>()) as *mut AbstractTypeDeclaration;
 
@@ -4243,13 +4253,10 @@ pub unsafe fn make_unique_b1a3(
             p_1,
             *__args,
             __args_2,
-            Flags::<i32, i32>::base_new_T_a7beb(__args_3),
+            <Flags<i32>>::base_new_T_a7beb(__args_3),
             __Cr_optional_15d95::<*mut TypeExpression>::__Cr_new_T_389_124fd(__args_4),
             {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(
-                    t_2.p(),
-                    __args_5,
-                );
+                optional_string::__Cr_ctor_string_ref_389_f6363(t_2.p(), __args_5);
                 t_2.live()
             },
         );
@@ -4262,14 +4269,14 @@ pub unsafe fn make_unique_AssertStatement_ba7d(
     __args: *mut SourcePosition,
     __args_2: AssertStatement_AssertKind,
     __args_3: *mut Expression,
-    __args_4: *mut string,
+    __args_4: *mut basic_string<i8>,
 ) -> unique_ptr_AssertStatement {
-    rt::temp!(t_2, string);
+    rt::temp!(t_2, basic_string<i8>);
     unique_ptr_AssertStatement::new_165({
         let p_1 = rt::operator_new(size_of::<AssertStatement>()) as *mut AssertStatement;
 
         AssertStatement::ctor(p_1, *__args, __args_2, __args_3, {
-            string::__Cr_ctor_string_ref_c350e(t_2.p(), __args_4);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), __args_4);
             t_2.live()
         });
         p_1
@@ -4280,10 +4287,10 @@ pub unsafe fn make_unique_AssertStatement_ba7d(
 pub unsafe fn make_unique_1f7a(
     __args: *mut SourcePosition,
     __args_2: *mut Expression,
-    __args_3: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    __args_3: *mut optional_string,
     __args_4: *mut *mut Expression,
 ) -> unique_ptr_AssignmentExpression {
-    rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+    rt::temp!(t_2, optional_string);
     unique_ptr_AssignmentExpression::new_165({
         let p_1 = rt::operator_new(size_of::<AssignmentExpression>()) as *mut AssignmentExpression;
 
@@ -4292,10 +4299,7 @@ pub unsafe fn make_unique_1f7a(
             *__args,
             __args_2,
             {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-                    t_2.p(),
-                    __args_3,
-                );
+                optional_string::__Cr_ctor_optional_string_ref_aba3b(t_2.p(), __args_3);
                 t_2.live()
             },
             *__args_4,
@@ -4400,7 +4404,7 @@ pub unsafe fn make_unique_310f(
 #[inline]
 pub unsafe fn make_unique_3448(
     __args: *mut BindingsManager<LocalValue>,
-    __args_2: *mut string,
+    __args_2: *mut basic_string<i8>,
     __args_3: *mut LocalValue,
 ) -> unique_ptr_Binding_LocalValue {
     unique_ptr_Binding_LocalValue::new_165({
@@ -4417,10 +4421,10 @@ pub unsafe fn make_unique_81b9(
     __args_2: *mut Identifier,
     __args_3: *mut TypeExpression,
     __args_4: *mut vector_BitFieldDeclaration,
-    __args_5: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    __args_5: *mut optional_string,
 ) -> unique_ptr_BitFieldStructDeclaration {
     rt::temp!(t_3, vector_BitFieldDeclaration);
-    rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+    rt::temp!(t_2, optional_string);
     unique_ptr_BitFieldStructDeclaration::new_165({
         let p_1 = rt::operator_new(size_of::<BitFieldStructDeclaration>()) as *mut BitFieldStructDeclaration;
 
@@ -4434,10 +4438,7 @@ pub unsafe fn make_unique_81b9(
                 t_3.live()
             },
             {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-                    t_2.p(),
-                    __args_5,
-                );
+                optional_string::__Cr_ctor_optional_string_ref_aba3b(t_2.p(), __args_5);
                 t_2.live()
             },
         );
@@ -4571,14 +4572,14 @@ pub unsafe fn make_unique_ClassBody_94bb(
 pub unsafe fn make_unique_ClassDeclaration_e44f(
     __args: *mut SourcePosition,
     __args_2: *mut Identifier,
-    __args_3: Flags<i32, i32>,
+    __args_3: Flags<i32>,
     __args_4: *mut TypeExpression,
-    __args_5: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    __args_5: *mut optional_string,
     __args_6: *mut vector_Declaration_ptr,
     __args_7: *mut vector_ClassFieldExpression,
     __args_8: *mut InstanceTypeConstraints,
 ) -> unique_ptr_ClassDeclaration {
-    rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+    rt::temp!(t_2, optional_string);
     rt::temp!(t_3, vector_Declaration_ptr);
     rt::temp!(t_4, vector_ClassFieldExpression);
     unique_ptr_ClassDeclaration::new_165({
@@ -4591,10 +4592,7 @@ pub unsafe fn make_unique_ClassDeclaration_e44f(
             __args_3,
             __args_4,
             {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-                    t_2.p(),
-                    __args_5,
-                );
+                optional_string::__Cr_ctor_optional_string_ref_aba3b(t_2.p(), __args_5);
                 t_2.live()
             },
             {
@@ -4661,10 +4659,10 @@ pub unsafe fn make_unique_e8c1(__args: *mut SourcePosition) -> unique_ptr_Contin
 #[inline]
 pub unsafe fn make_unique_b8e4(
     __args: *mut SourcePosition,
-    __args_2: *mut string,
+    __args_2: *mut basic_string<i8>,
     __args_3: *mut IncludeSelector,
 ) -> unique_ptr_CppIncludeDeclaration {
-    rt::temp!(t_2, string);
+    rt::temp!(t_2, basic_string<i8>);
     unique_ptr_CppIncludeDeclaration::new_165({
         let p_1 = rt::operator_new(size_of::<CppIncludeDeclaration>()) as *mut CppIncludeDeclaration;
 
@@ -4672,7 +4670,7 @@ pub unsafe fn make_unique_b8e4(
             p_1,
             *__args,
             {
-                string::__Cr_ctor_string_ref_c350e(t_2.p(), __args_2);
+                <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), __args_2);
                 t_2.live()
             },
             *__args_3,
@@ -4743,14 +4741,14 @@ pub unsafe fn make_unique_8bfc(
     __args: *mut SourcePosition,
     __args_2: *mut Identifier,
     __args_3: *mut BasicTypeExpression,
-    __args_4: *mut string,
+    __args_4: *mut basic_string<i8>,
 ) -> unique_ptr_ExternConstDeclaration {
-    rt::temp!(t_2, string);
+    rt::temp!(t_2, basic_string<i8>);
     unique_ptr_ExternConstDeclaration::new_165({
         let p_1 = rt::operator_new(size_of::<ExternConstDeclaration>()) as *mut ExternConstDeclaration;
 
         ExternConstDeclaration::ctor(p_1, *__args, __args_2, __args_3 as *mut TypeExpression, {
-            string::__Cr_ctor_string_ref_c350e(t_2.p(), __args_4);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), __args_4);
             t_2.live()
         });
         p_1
@@ -4762,14 +4760,14 @@ pub unsafe fn make_unique_e08e(
     __args: *mut SourcePosition,
     __args_2: *mut Identifier,
     __args_3: *mut TypeExpression,
-    __args_4: *mut string,
+    __args_4: *mut basic_string<i8>,
 ) -> unique_ptr_ExternConstDeclaration {
-    rt::temp!(t_2, string);
+    rt::temp!(t_2, basic_string<i8>);
     unique_ptr_ExternConstDeclaration::new_165({
         let p_1 = rt::operator_new(size_of::<ExternConstDeclaration>()) as *mut ExternConstDeclaration;
 
         ExternConstDeclaration::ctor(p_1, *__args, __args_2, __args_3, {
-            string::__Cr_ctor_string_ref_c350e(t_2.p(), __args_4);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), __args_4);
             t_2.live()
         });
         p_1
@@ -4809,15 +4807,15 @@ pub unsafe fn make_unique_ca99(
 pub unsafe fn make_unique_c946(
     __args: *mut SourcePosition,
     __args_2: bool,
-    __args_3: *mut string,
+    __args_3: *mut basic_string<i8>,
     __args_4: *mut *mut Identifier,
-    __args_5: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    __args_5: *mut optional_string,
     __args_6: *mut ParameterList,
     __args_7: *mut *mut TypeExpression,
     __args_8: *mut LabelAndTypesVector,
 ) -> unique_ptr_ExternalMacroDeclaration {
-    rt::temp!(t_2, string);
-    rt::temp!(t_3, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+    rt::temp!(t_2, basic_string<i8>);
+    rt::temp!(t_3, optional_string);
     rt::temp!(t_4, ParameterList);
     rt::temp!(t_5, LabelAndTypesVector);
     unique_ptr_ExternalMacroDeclaration::new_165({
@@ -4828,15 +4826,12 @@ pub unsafe fn make_unique_c946(
             *__args,
             __args_2,
             {
-                string::__Cr_ctor_string_ref_c350e(t_2.p(), __args_3);
+                <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), __args_3);
                 t_2.live()
             },
             *__args_4,
             {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-                    t_3.p(),
-                    __args_5,
-                );
+                optional_string::__Cr_ctor_optional_string_ref_aba3b(t_3.p(), __args_5);
                 t_3.live()
             },
             {
@@ -5008,12 +5003,12 @@ pub unsafe fn make_unique_GotoStatement_a93b(
 
 #[inline]
 pub unsafe fn make_unique_Identifier_c12c(__args: *mut SourcePosition, __args_2: *const i8) -> unique_ptr_Identifier {
-    rt::temp!(t_2, string);
+    rt::temp!(t_2, basic_string<i8>);
     unique_ptr_Identifier::new_165({
         let p_1 = rt::operator_new(size_of::<Identifier>()) as *mut Identifier;
 
         Identifier::ctor(p_1, *__args, {
-            string::ctor_0(t_2.p(), __args_2, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), __args_2, rt::zeroed!(allocator<i8>));
             t_2.live()
         });
         p_1
@@ -5021,13 +5016,16 @@ pub unsafe fn make_unique_Identifier_c12c(__args: *mut SourcePosition, __args_2:
 }
 
 #[inline]
-pub unsafe fn make_unique_Identifier_8a2e(__args: *mut SourcePosition, __args_2: *mut string) -> unique_ptr_Identifier {
-    rt::temp!(t_2, string);
+pub unsafe fn make_unique_Identifier_8a2e(
+    __args: *mut SourcePosition,
+    __args_2: *mut basic_string<i8>,
+) -> unique_ptr_Identifier {
+    rt::temp!(t_2, basic_string<i8>);
     unique_ptr_Identifier::new_165({
         let p_1 = rt::operator_new(size_of::<Identifier>()) as *mut Identifier;
 
         Identifier::ctor(p_1, *__args, {
-            string::__Cr_ctor_string_ref_c350e(t_2.p(), __args_2);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), __args_2);
             t_2.live()
         });
         p_1
@@ -5239,12 +5237,12 @@ pub unsafe fn make_unique_ecfe(
 
 #[inline]
 pub unsafe fn make_unique_Namespace_i8_ptr_ref_0(__args: *const i8) -> unique_ptr_Namespace {
-    rt::temp!(t_2, string);
+    rt::temp!(t_2, basic_string<i8>);
     unique_ptr_Namespace::new_165({
         let p_1 = rt::operator_new(size_of::<Namespace>()) as *mut Namespace;
 
         Namespace::ctor(p_1, {
-            string::ctor_0(t_2.p(), __args, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), __args, rt::zeroed!(allocator<i8>));
             t_2.live()
         });
         p_1
@@ -5252,7 +5250,7 @@ pub unsafe fn make_unique_Namespace_i8_ptr_ref_0(__args: *const i8) -> unique_pt
 }
 
 #[inline]
-pub unsafe fn make_unique_Namespace_string_ref_0(__args: *const string) -> unique_ptr_Namespace {
+pub unsafe fn make_unique_Namespace_string_ref_0(__args: *const basic_string<i8>) -> unique_ptr_Namespace {
     unique_ptr_Namespace::new_165({
         let p_1 = rt::operator_new(size_of::<Namespace>()) as *mut Namespace;
 
@@ -5264,10 +5262,10 @@ pub unsafe fn make_unique_Namespace_string_ref_0(__args: *const string) -> uniqu
 #[inline]
 pub unsafe fn make_unique_40a9(
     __args: *mut SourcePosition,
-    __args_2: *mut string,
+    __args_2: *mut basic_string<i8>,
     __args_3: *mut vector_Declaration_ptr,
 ) -> unique_ptr_NamespaceDeclaration {
-    rt::temp!(t_2, string);
+    rt::temp!(t_2, basic_string<i8>);
     rt::temp!(t_3, vector_Declaration_ptr);
     unique_ptr_NamespaceDeclaration::new_165({
         let p_1 = rt::operator_new(size_of::<NamespaceDeclaration>()) as *mut NamespaceDeclaration;
@@ -5276,7 +5274,7 @@ pub unsafe fn make_unique_40a9(
             p_1,
             *__args,
             {
-                string::__Cr_ctor_string_ref_c350e(t_2.p(), __args_2);
+                <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), __args_2);
                 t_2.live()
             },
             {
@@ -5497,14 +5495,14 @@ pub unsafe fn make_unique_67cb(
 #[inline]
 pub unsafe fn make_unique_43bf(
     __args: *mut SourcePosition,
-    __args_2: *mut string,
+    __args_2: *mut basic_string<i8>,
 ) -> unique_ptr_StringLiteralExpression {
-    rt::temp!(t_2, string);
+    rt::temp!(t_2, basic_string<i8>);
     unique_ptr_StringLiteralExpression::new_165({
         let p_1 = rt::operator_new(size_of::<StringLiteralExpression>()) as *mut StringLiteralExpression;
 
         StringLiteralExpression::ctor(p_1, *__args, {
-            string::__Cr_ctor_string_ref_c350e(t_2.p(), __args_2);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), __args_2);
             t_2.live()
         });
         p_1
@@ -5514,7 +5512,7 @@ pub unsafe fn make_unique_43bf(
 #[inline]
 pub unsafe fn make_unique_3620(
     __args: *mut SourcePosition,
-    __args_2: Flags<i32, i32>,
+    __args_2: Flags<i32>,
     __args_3: *mut Identifier,
     __args_4: *mut vector_Declaration_ptr,
     __args_5: *mut vector_StructFieldExpression,
@@ -5589,11 +5587,11 @@ pub unsafe fn make_unique_6104(
     __args_6: *mut *mut TypeExpression,
     __args_7: *mut bool,
     __args_8: *mut bool,
-    __args_9: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    __args_9: *mut optional_string,
     __args_10: *mut __Cr_optional_15d95<*mut Statement>,
 ) -> unique_ptr_TorqueBuiltinDeclaration {
     rt::temp!(t_2, ParameterList);
-    rt::temp!(t_3, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+    rt::temp!(t_3, optional_string);
     unique_ptr_TorqueBuiltinDeclaration::new_165({
         let p_1 = rt::operator_new(size_of::<TorqueBuiltinDeclaration>()) as *mut TorqueBuiltinDeclaration;
 
@@ -5611,10 +5609,7 @@ pub unsafe fn make_unique_6104(
             *__args_7,
             *__args_8,
             {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-                    t_3.p(),
-                    __args_9,
-                );
+                optional_string::__Cr_ctor_optional_string_ref_aba3b(t_3.p(), __args_9);
                 t_3.live()
             },
             *__args_10,
@@ -5628,7 +5623,7 @@ pub unsafe fn make_unique_e5e0(
     __args: *mut SourcePosition,
     __args_2: bool,
     __args_3: *mut Identifier,
-    __args_4: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    __args_4: *mut optional_string,
     __args_5: *mut ParameterList,
     __args_6: *mut *mut TypeExpression,
     __args_7: *mut LabelAndTypesVector,
@@ -5636,7 +5631,7 @@ pub unsafe fn make_unique_e5e0(
     __args_9: *mut bool,
     __args_10: *mut __Cr_optional_15d95<*mut Statement>,
 ) -> unique_ptr_TorqueMacroDeclaration {
-    rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+    rt::temp!(t_2, optional_string);
     rt::temp!(t_3, ParameterList);
     rt::temp!(t_4, LabelAndTypesVector);
     unique_ptr_TorqueMacroDeclaration::new_165({
@@ -5648,10 +5643,7 @@ pub unsafe fn make_unique_e5e0(
             __args_2,
             __args_3,
             {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-                    t_2.p(),
-                    __args_4,
-                );
+                optional_string::__Cr_ctor_optional_string_ref_aba3b(t_2.p(), __args_4);
                 t_2.live()
             },
             {
@@ -5676,7 +5668,7 @@ pub unsafe fn make_unique_fa8e(
     __args: *mut SourcePosition,
     __args_2: bool,
     __args_3: *mut Identifier,
-    __args_4: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    __args_4: *mut optional_string,
     __args_5: *mut ParameterList,
     __args_6: *mut *mut TypeExpression,
     __args_7: *mut LabelAndTypesVector,
@@ -5684,7 +5676,7 @@ pub unsafe fn make_unique_fa8e(
     __args_9: *mut bool,
     __args_10: *mut *mut Statement,
 ) -> unique_ptr_TorqueMacroDeclaration {
-    rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+    rt::temp!(t_2, optional_string);
     rt::temp!(t_3, ParameterList);
     rt::temp!(t_4, LabelAndTypesVector);
     unique_ptr_TorqueMacroDeclaration::new_165({
@@ -5696,10 +5688,7 @@ pub unsafe fn make_unique_fa8e(
             __args_2,
             __args_3,
             {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-                    t_2.p(),
-                    __args_4,
-                );
+                optional_string::__Cr_ctor_optional_string_ref_aba3b(t_2.p(), __args_4);
                 t_2.live()
             },
             {

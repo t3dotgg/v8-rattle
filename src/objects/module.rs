@@ -14,7 +14,7 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__algorithm::sort::sort_Handle_String__ptr_Lambda;
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_SuppressDebug_0};
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_set::{unordered_set_2a12, unordered_set_Handle_Module_a8af};
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::bit_field::{BitField_bool_0_1, BitField_u32_1_30, base_kShift_41d33};
@@ -55,7 +55,7 @@ use crate::src::objects::casting::{
 use crate::src::objects::cell::Cell;
 use crate::src::objects::debug_objects::DebugInfo;
 use crate::src::objects::fixed_array::{
-    ArrayList, FixedArray, TaggedArrayBase_ArrayList_Object_HeapObject, TaggedArrayBase_FixedArray_Object,
+    ArrayList, FixedArray, TaggedArrayBase, TaggedArrayBase_ArrayList_Object_HeapObject,
 };
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::hash_table::{
@@ -114,20 +114,17 @@ use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::objects::struct_::Struct;
 use crate::src::objects::synthetic_module::SyntheticModule;
 use crate::src::objects::tagged::{
-    Tagged_0862, Tagged_HeapObject, Tagged_Object, Tagged_Union_Cell_Undefined, Tagged_Union_JSPromise_Undefined,
-    internal_Tagged_351e1, internal_Tagged_c3d49,
+    Tagged_0862, Tagged_Object, Tagged_Union_Cell_Undefined, Tagged_Union_JSPromise_Undefined, internal_Tagged_351e1,
+    internal_Tagged_c3d49,
 };
 use crate::src::objects::tagged_field::{
-    TaggedMember_FixedArray, TaggedMember_Module, TaggedMember_Object, TaggedMember_ObjectHashTable, TaggedMember_Smi,
-    TaggedMember_Union_Cell_Undefined, TaggedMember_Union_JSPromise_Undefined,
+    TaggedMember, TaggedMember_Union_Cell_Undefined, TaggedMember_Union_JSPromise_Undefined,
 };
 use crate::src::objects::union::{JSAny, Union_1fd9, internal_Union_e13b5};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_allocator::ZoneAllocator;
-use crate::src::zone::zone_containers::{
-    ZoneForwardList, ZoneUnorderedSet_Tagged_SourceTextModule_Hash, ZoneVector, ZoneVector_Tagged_SourceTextModule,
-};
+use crate::src::zone::zone_containers::{ZoneForwardList, ZoneUnorderedSet_Tagged_SourceTextModule_Hash, ZoneVector};
 
 impl ScriptOrModule {
     // Include the non-inl header before the rest of the headers.
@@ -140,7 +137,7 @@ impl ScriptOrModule {
     }
 
     #[inline]
-    pub unsafe fn host_defined_options(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn host_defined_options(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         (*this).host_defined_options_.internal_load_const_2c95f()
     }
 }
@@ -190,7 +187,7 @@ pub struct Module_Hash {
 
 impl Module_Hash {
     #[inline(always)]
-    pub unsafe fn call(self, module: internal_Tagged_c3d49<Module, Tagged_HeapObject>) -> usize {
+    pub unsafe fn call(self, module: internal_Tagged_c3d49<Module>) -> usize {
         Module::hash(module.op_arrow()) as usize
     }
 }
@@ -198,7 +195,7 @@ impl Module_Hash {
 impl SourceTextModule {
     /// Get the SourceTextModuleInfo associated with the code.
     #[inline]
-    pub unsafe fn info(this: *const Self) -> internal_Tagged_c3d49<SourceTextModuleInfo, Tagged_HeapObject> {
+    pub unsafe fn info(this: *const Self) -> internal_Tagged_c3d49<SourceTextModuleInfo> {
         ScopeInfo::ModuleDescriptorInfo(
             SharedFunctionInfo::scope_info(Self::GetSharedFunctionInfo(this).op_arrow()).op_arrow(),
         )
@@ -207,9 +204,9 @@ impl SourceTextModule {
 
 impl SourceTextModuleInfo {
     #[inline]
-    pub unsafe fn module_requests(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn module_requests(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 &raw const (*this).base.base,
                 Self::kModuleRequestsIndex,
             ),
@@ -218,9 +215,9 @@ impl SourceTextModuleInfo {
     }
 
     #[inline]
-    pub unsafe fn special_exports(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn special_exports(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 &raw const (*this).base.base,
                 Self::kSpecialExportsIndex,
             ),
@@ -229,9 +226,9 @@ impl SourceTextModuleInfo {
     }
 
     #[inline]
-    pub unsafe fn regular_exports(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn regular_exports(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 &raw const (*this).base.base,
                 Self::kRegularExportsIndex,
             ),
@@ -240,9 +237,9 @@ impl SourceTextModuleInfo {
     }
 
     #[inline]
-    pub unsafe fn regular_imports(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn regular_imports(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 &raw const (*this).base.base,
                 Self::kRegularImportsIndex,
             ),
@@ -251,9 +248,9 @@ impl SourceTextModuleInfo {
     }
 
     #[inline]
-    pub unsafe fn namespace_imports(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn namespace_imports(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 &raw const (*this).base.base,
                 Self::kNamespaceImportsIndex,
             ),
@@ -263,7 +260,7 @@ impl SourceTextModuleInfo {
 
     /// TODO(crbug.com/401059828): make it DEBUG only, once investigation is over.
     #[inline]
-    pub unsafe fn Equals(this: *const Self, other: internal_Tagged_c3d49<Self, Tagged_HeapObject>) -> bool {
+    pub unsafe fn Equals(this: *const Self, other: internal_Tagged_c3d49<Self>) -> bool {
         Self::regular_exports(this).base.base.op_eq::<1>(Self::regular_exports(other.op_arrow()).base.base)
             && Self::regular_imports(this).base.base.op_eq::<1>(Self::regular_imports(other.op_arrow()).base.base)
             && Self::special_exports(this).base.base.op_eq::<1>(Self::special_exports(other.op_arrow()).base.base)
@@ -1258,11 +1255,7 @@ impl Module {
 
 impl<ModuleT: Copy> internal_Module_InState_909cf<ModuleT, 1, 2> {
     #[inline]
-    pub unsafe fn set_exports(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<ObjectHashTable, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
+    pub unsafe fn set_exports(this: *mut Self, value: internal_Tagged_c3d49<ObjectHashTable>, mode: WriteBarrierMode) {
         Module::set_exports(this as *mut Module, value, mode);
     }
 }
@@ -1271,7 +1264,7 @@ impl internal_Module_InState_25c13<SourceTextModule, 1> {
     #[inline]
     pub unsafe fn internal_set_exports_Tagged_ObjectHashTable_WriteBarrierMode_1e278(
         this: *mut Self,
-        value: internal_Tagged_c3d49<ObjectHashTable, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<ObjectHashTable>,
         mode: WriteBarrierMode,
     ) {
         Module::set_exports(this as *mut Module, value, mode);
@@ -1282,7 +1275,7 @@ impl internal_Module_InState_25c13<SyntheticModule, 1> {
     #[inline]
     pub unsafe fn internal_set_exports_Tagged_ObjectHashTable_WriteBarrierMode_dd9fc(
         this: *mut Self,
-        value: internal_Tagged_c3d49<ObjectHashTable, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<ObjectHashTable>,
         mode: WriteBarrierMode,
     ) {
         Module::set_exports(&raw mut (*this).base.base, value, mode);
@@ -1293,7 +1286,7 @@ impl Module_InState_SourceTextModule_2_3_4_5_6_7 {
     #[inline]
     pub unsafe fn set_star_exports(
         this: *mut Self,
-        value: internal_Tagged_c3d49<ObjectHashTable, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<ObjectHashTable>,
         mode: WriteBarrierMode,
     ) {
         Module::set_exports(this as *mut Module, value, mode);
@@ -1305,7 +1298,7 @@ impl Module_InState_SourceTextModule_2_3_4_5_6_7 {
 
 impl Module_InState_SourceTextModule_5_6 {
     #[inline]
-    pub unsafe fn GetCycleRoot(this: *const Self) -> internal_Tagged_c3d49<SourceTextModule, Tagged_HeapObject> {
+    pub unsafe fn GetCycleRoot(this: *const Self) -> internal_Tagged_c3d49<SourceTextModule> {
         CheckedCast_SourceTextModule_518b(
             SourceTextModule::cycle_root(this as *const SourceTextModule),
             SourceLocation::CurrentIfDebug(),
@@ -1320,7 +1313,7 @@ impl Module_InState_SourceTextModule_5_6 {
 
 impl internal_Module_InState_25c13<SourceTextModule, 5> {
     #[inline]
-    pub unsafe fn GetCycleRoot(this: *const Self) -> internal_Tagged_c3d49<SourceTextModule, Tagged_HeapObject> {
+    pub unsafe fn GetCycleRoot(this: *const Self) -> internal_Tagged_c3d49<SourceTextModule> {
         CheckedCast_SourceTextModule_518b(
             SourceTextModule::cycle_root(this as *const SourceTextModule),
             SourceLocation::CurrentIfDebug(),
@@ -1474,18 +1467,14 @@ impl SourceTextModule {
 
 impl Module {
     #[inline]
-    pub unsafe fn exports(this: *const Self) -> internal_Tagged_c3d49<ObjectHashTable, Tagged_HeapObject> {
+    pub unsafe fn exports(this: *const Self) -> internal_Tagged_c3d49<ObjectHashTable> {
         (*this).exports_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_exports(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<ObjectHashTable, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
+    pub unsafe fn set_exports(this: *mut Self, value: internal_Tagged_c3d49<ObjectHashTable>, mode: WriteBarrierMode) {
         rt::check!(!Self::ExportsFinalized(this), V8_Fatal, c"!ExportsFinalized()");
-        TaggedMember_ObjectHashTable::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<ObjectHashTable>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).exports_,
             this as *mut HeapObject,
             value,
@@ -1498,7 +1487,7 @@ impl Module {
 
     #[inline]
     pub unsafe fn set_hash(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).hash_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -1511,7 +1500,7 @@ impl Module {
 
     #[inline]
     pub unsafe fn set_status(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).status_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -1580,17 +1569,13 @@ impl Module {
 
 impl JSModuleNamespace {
     #[inline]
-    pub unsafe fn module(this: *const Self) -> internal_Tagged_c3d49<Module, Tagged_HeapObject> {
+    pub unsafe fn module(this: *const Self) -> internal_Tagged_c3d49<Module> {
         (*this).module_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_module(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Module, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_Module::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_module(this: *mut Self, value: internal_Tagged_c3d49<Module>, mode: WriteBarrierMode) {
+        <TaggedMember<Module>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).module_,
             &raw mut (*this).base.base.base.base.base,
             value,
@@ -1605,7 +1590,7 @@ impl Module {
 
     #[inline]
     pub unsafe fn set_exception(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store_Tagged_Object(&raw mut (*this).exception_, this as *mut HeapObject, value, mode);
+        <TaggedMember<Object>>::store_Tagged_Object(&raw mut (*this).exception_, this as *mut HeapObject, value, mode);
     }
 
     #[inline]
@@ -1659,9 +1644,9 @@ impl Module {
                     break 'next;
                 }
                 if {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     stringstream::str__const(t_1.p(), expected);
-                    !string::__Cr_empty_const_672c8(t_1.live())
+                    !<basic_string<i8>>::__Cr_empty_const_672c8(t_1.live())
                 } {
                     op_shl_char_traits_i8_i8_ptr((expected as *mut u8).add(16) as *mut ostream, c", ".as_ptr());
                 }
@@ -1672,13 +1657,13 @@ impl Module {
         // Multi-argument FATAL keeps its message in all build modes, so the crash
         // signature names the offending state.
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             V8_Fatal(
                 c"Module in unexpected status %s (%d), expected one of {%s}".as_ptr(),
                 rt::va!(
                     Self::StatusString(status),
                     status,
-                    string::__Cr_data_2ff9e({
+                    <basic_string<i8>>::__Cr_data_2ff9e({
                         stringstream::str__const(t_2.p(), expected);
                         t_2.live()
                     })
@@ -1690,16 +1675,13 @@ impl Module {
     pub unsafe fn SetStatusInternal(this: *mut Self, new_status: Module_Status) { Self::set_status(this, new_status); }
 
     pub unsafe fn RecordErrorInternal(this: *mut Self, isolate: *mut Isolate, error: Tagged_Object) {
-        let mut self_ = internal_Tagged_c3d49::<SourceTextModule, Tagged_HeapObject>::new();
-        if TryCast_SourceTextModule_Module_Tagged(
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
-            &raw mut self_,
-        ) {
+        let mut self_ = <internal_Tagged_c3d49<SourceTextModule>>::new();
+        if TryCast_SourceTextModule_Module_Tagged(<internal_Tagged_c3d49<Self>>::new_T(this), &raw mut self_) {
             // Revert to minimal SFI in case we have already been instantiating or
             // evaluating.
             SourceTextModule::set_code(
                 self_.op_arrow(),
-                internal_Tagged_351e1::<Union_1fd9, Tagged_HeapObject>::internal_new_T_674_418ab::<SharedFunctionInfo>(
+                <internal_Tagged_351e1<Union_1fd9>>::internal_new_T_674_418ab::<SharedFunctionInfo>(
                     SourceTextModule::GetSharedFunctionInfo(self_.op_arrow()),
                 ),
                 UPDATE_WRITE_BARRIER,
@@ -1761,9 +1743,9 @@ impl Module_ResetGraph_Lambda_155 {
             ));
         for i in 0..requested_modules_len {
             let descendant = Handle::<Object>::new_Tagged_Object_Isolate_ptr(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     requested_modules.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 *(*this).isolate,
@@ -2733,12 +2715,11 @@ impl JSModuleNamespace {
             // step 8-25, variables must be declared in Link. And according to
             // https://tc39.es/ecma262/#sec-module-namespace-exotic-objects-get-p-receiver,
             // here accessing uninitialized variable error should be thrown.
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewReferenceError_MessageTemplate_T_1091_d8bc3::<String_>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kAccessedUninitializedVariable,
                         name,
                     )
@@ -2992,12 +2973,15 @@ impl Module {
         rt::local!(visited, ZoneUnorderedSet_Tagged_SourceTextModule_Hash);
         ZoneUnorderedSet_Tagged_SourceTextModule_Hash::ctor(visited, zone, bucket_count);
         let _visited = rt::guard(visited);
-        let mut worklist = ZoneVector_Tagged_SourceTextModule::new(zone);
+        let mut worklist = ZoneVector::<internal_Tagged_c3d49<SourceTextModule>>::new(zone);
         unordered_set_2a12::insert_Tagged_SourceTextModule_ref(visited as *mut unordered_set_2a12, &raw const root);
-        ZoneVector_Tagged_SourceTextModule::internal_push_back_T_8c5cf(&raw mut worklist, &raw const root);
+        ZoneVector::<internal_Tagged_c3d49<SourceTextModule>>::internal_push_back_T_8c5cf(
+            &raw mut worklist,
+            &raw const root,
+        );
         loop {
-            let current = *ZoneVector_Tagged_SourceTextModule::back(&raw mut worklist);
-            ZoneVector_Tagged_SourceTextModule::internal_pop_back_25ff7(&raw mut worklist);
+            let current = *ZoneVector::<internal_Tagged_c3d49<SourceTextModule>>::back(&raw mut worklist);
+            ZoneVector::<internal_Tagged_c3d49<SourceTextModule>>::internal_pop_back_25ff7(&raw mut worklist);
             if SourceTextModule::has_toplevel_await(current.op_arrow()) {
                 return true;
             }
@@ -3006,8 +2990,8 @@ impl Module {
                 &mut FixedArrayBase::ulength(requested_modules.op_arrow() as *const FixedArrayBase),
             );
             for i in 0..requested_modules_len {
-                let raw_descendant = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    requested_modules.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let raw_descendant = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    requested_modules.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 // The current module must have been linked as the root has been linked.
@@ -3027,14 +3011,14 @@ impl Module {
                     )
                     .second;
                     if !cycle {
-                        ZoneVector_Tagged_SourceTextModule::internal_push_back_T_8c5cf(
+                        ZoneVector::<internal_Tagged_c3d49<SourceTextModule>>::internal_push_back_T_8c5cf(
                             &raw mut worklist,
                             &raw const descendant,
                         );
                     }
                 }
             }
-            if ZoneVector_Tagged_SourceTextModule::empty(&raw const worklist) {
+            if ZoneVector::<internal_Tagged_c3d49<SourceTextModule>>::empty(&raw const worklist) {
                 break;
             }
         }
@@ -3046,12 +3030,12 @@ impl Module {
 #[derive(Clone, Copy)]
 pub struct Module {
     pub base: HeapObject,
-    pub exports_: TaggedMember_ObjectHashTable,
-    pub hash_: TaggedMember_Smi,
-    pub status_: TaggedMember_Smi,
+    pub exports_: TaggedMember<ObjectHashTable>,
+    pub hash_: TaggedMember<Smi>,
+    pub status_: TaggedMember<Smi>,
     pub module_namespace_: TaggedMember_Union_Cell_Undefined,
     pub deferred_module_namespace_: TaggedMember_Union_Cell_Undefined,
-    pub exception_: TaggedMember_Object,
+    pub exception_: TaggedMember<Object>,
     pub top_level_capability_: TaggedMember_Union_JSPromise_Undefined,
 }
 
@@ -3090,15 +3074,15 @@ pub type Module_Status = i32;
 impl Module {
     pub const kFirst: Module_Status = 0;
     /// Order matters!
-    pub const kUnlinked: Module_Status = Module::kFirst;
-    pub const kPreLinking: Module_Status = 1;
-    pub const kLinking: Module_Status = 2;
-    pub const kLinked: Module_Status = 3;
-    pub const kEvaluating: Module_Status = 4;
-    pub const kEvaluatingAsync: Module_Status = 5;
-    pub const kEvaluated: Module_Status = 6;
-    pub const kEvaluatedError: Module_Status = 7;
-    pub const kLast: Module_Status = Module::kEvaluatedError;
+    pub const kUnlinked: Module_Status = Self::kFirst;
+    pub const kPreLinking: Module_Status = Self::kUnlinked + 1;
+    pub const kLinking: Module_Status = Self::kPreLinking + 1;
+    pub const kLinked: Module_Status = Self::kLinking + 1;
+    pub const kEvaluating: Module_Status = Self::kLinked + 1;
+    pub const kEvaluatingAsync: Module_Status = Self::kEvaluating + 1;
+    pub const kEvaluated: Module_Status = Self::kEvaluatingAsync + 1;
+    pub const kEvaluatedError: Module_Status = Self::kEvaluated + 1;
+    pub const kLast: Module_Status = Self::kEvaluatedError;
 
     #[inline]
     pub unsafe fn internal_IsStateIn_Status_121_e5487<const kAllowed0: i32>(s: Module_Status) -> bool { s == kAllowed0 }
@@ -3442,9 +3426,7 @@ pub type CastTraits_InState_SourceTextModule_1 = CastTraits<internal_Module_InSt
 
 impl<const N: i32> CastTraits<internal_Module_InState_25c13<SourceTextModule, N>> {
     #[inline]
-    pub unsafe fn AllowFrom(
-        value: internal_Tagged_c3d49<internal_Module_InState_25c13<Module, N>, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn AllowFrom(value: internal_Tagged_c3d49<internal_Module_InState_25c13<Module, N>>) -> bool {
         if !Module::internal_IsStateIn_Status_121_e5487::<N>(Module::status(value.op_arrow() as *const Module)) {
             return false;
         }
@@ -3454,9 +3436,7 @@ impl<const N: i32> CastTraits<internal_Module_InState_25c13<SourceTextModule, N>
 
 impl<const N: i32, const M: i32, const K: i32> CastTraits<internal_Module_InState_308b9<SourceTextModule, N, M, K>> {
     #[inline]
-    pub unsafe fn AllowFrom_Tagged_SourceTextModule(
-        value: internal_Tagged_c3d49<SourceTextModule, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn AllowFrom_Tagged_SourceTextModule(value: internal_Tagged_c3d49<SourceTextModule>) -> bool {
         if !Module::internal_IsStateIn_Status_121_fcf37::<N, M, K>(Module::status(value.op_arrow() as *const Module)) {
             return false;
         }
@@ -3466,9 +3446,7 @@ impl<const N: i32, const M: i32, const K: i32> CastTraits<internal_Module_InStat
 
 impl CastTraits<Module_InState_SourceTextModule_1_2> {
     #[inline]
-    pub unsafe fn AllowFrom_InState_Module_1_2(
-        value: internal_Tagged_c3d49<Module_InState_Module_1_2, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn AllowFrom_InState_Module_1_2(value: internal_Tagged_c3d49<Module_InState_Module_1_2>) -> bool {
         if !Module::IsStateIn_1_2(Module::status(value.op_arrow() as *const Module)) {
             return false;
         }
@@ -3476,9 +3454,7 @@ impl CastTraits<Module_InState_SourceTextModule_1_2> {
     }
 
     #[inline]
-    pub unsafe fn AllowFrom_e0af(
-        value: internal_Tagged_c3d49<Module_InState_SourceTextModule_1_2_3_5_6_7, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn AllowFrom_e0af(value: internal_Tagged_c3d49<Module_InState_SourceTextModule_1_2_3_5_6_7>) -> bool {
         if !Module::IsStateIn_1_2(Module::status(value.op_arrow() as *const Module)) {
             return false;
         }
@@ -3488,7 +3464,7 @@ impl CastTraits<Module_InState_SourceTextModule_1_2> {
 
 impl CastTraits<Module_InState_SyntheticModule_1_2_3_5_6_7> {
     #[inline]
-    pub unsafe fn AllowFrom_Module(value: internal_Tagged_c3d49<Module, Tagged_HeapObject>) -> bool {
+    pub unsafe fn AllowFrom_Module(value: internal_Tagged_c3d49<Module>) -> bool {
         if !Module::internal_IsStateIn_Status_121_fcf37::<1, 2, 3>(Module::status(value.op_arrow())) {
             return false;
         }
@@ -3500,7 +3476,7 @@ impl CastTraits<Module_InState_SyntheticModule_1_2_3_5_6_7> {
 #[derive(Clone, Copy)]
 pub struct JSModuleNamespace {
     pub base: JSSpecialObject,
-    pub module_: TaggedMember_Module,
+    pub module_: TaggedMember<Module>,
 }
 
 /// In-object fields. These indices represent both the in-object field index,
@@ -3530,6 +3506,6 @@ impl JSDeferredModuleNamespace {
 #[derive(Clone, Copy)]
 pub struct ScriptOrModule {
     pub base: Struct,
-    pub resource_name_: TaggedMember_Object,
-    pub host_defined_options_: TaggedMember_FixedArray,
+    pub resource_name_: TaggedMember<Object>,
+    pub host_defined_options_: TaggedMember<FixedArray>,
 }

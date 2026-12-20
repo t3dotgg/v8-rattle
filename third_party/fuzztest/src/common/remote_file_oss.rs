@@ -34,13 +34,13 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__system_error::error_code::error_code;
 use crate::lib::__vector::vector::{vector_JsType, vector_string};
 use crate::lib::glob::glob_t;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::check_op::Check_EQImpl_usize_i32;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_cat::AlphaNum;
-use crate::lib::third_party::abseil_cpp::absl::time::time::FromTimeT;
+use crate::lib::third_party::abseil_cpp::absl::time::time::{FromTimeT, Time};
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::{SourceLocation, SourceLocation_PrivateTag};
 use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 use crate::lib::x86_64_linux_gnu::bits::stat::stat;
@@ -56,15 +56,13 @@ use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::stat
 use crate::third_party::abseil_cpp::absl::status::status::{
     FailedPreconditionError, InvalidArgumentError, OkStatus, Status, UnknownError,
 };
-use crate::third_party::abseil_cpp::absl::status::statusor::{
-    StatusOr_LocalRemoteFile_ptr, StatusOr_RemoteFile_ptr, StatusOr_Time, StatusOr_isize, StatusOr_vector_string,
-};
+use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr;
 use crate::third_party::fuzztest::src::common::remote_file::RemoteFile;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalRemoteFile {
-    pub path_: string,
+    pub path_: basic_string<i8>,
     pub file_: *mut _IO_FILE,
     pub write_buf_: unique_ptr_i8_array,
 }
@@ -72,18 +70,18 @@ pub struct LocalRemoteFile {
 impl LocalRemoteFile {
     #[inline]
     pub unsafe fn Create(
-        ret: *mut StatusOr_LocalRemoteFile_ptr,
-        path: *mut string,
+        ret: *mut StatusOr<*mut Self>,
+        path: *mut basic_string<i8>,
         mode: basic_string_view<i8, char_traits_i8>,
     ) {
-        let file = fopen(string::__Cr_c_str_const_e0295(path), mode.data());
+        let file = fopen(<basic_string<i8>>::__Cr_c_str_const_e0295(path), mode.data());
         if file.is_null() {
             {
                 let mut t_3 = rt::room!(AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
                 let mut t_6 = rt::room!(AlphaNum);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, Status);
                 UnknownError_string_void(
                     t_1.p(),
@@ -115,16 +113,16 @@ impl LocalRemoteFile {
                         c"../../third_party/fuzztest/src/common/remote_file_oss.cc".as_ptr(),
                     ),
                 );
-                StatusOr_LocalRemoteFile_ptr::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+                <StatusOr<*mut Self>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
             }
             return;
         }
         {
-            rt::temp!(t_8, string);
+            rt::temp!(t_8, basic_string<i8>);
             let p_7 = rt::operator_new(size_of::<Self>()) as *mut Self;
-            string::__Cr_ctor_string_ref_c350e(t_8.p(), path);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_8.p(), path);
             Self::ctor(p_7, t_8.live(), file);
-            StatusOr_LocalRemoteFile_ptr::absl_ctor_T_442_15f49(ret, p_7);
+            <StatusOr<*mut Self>>::absl_ctor_T_442_15f49(ret, p_7);
         }
     }
 
@@ -155,7 +153,7 @@ impl LocalRemoteFile {
             }
         }
         unique_ptr_i8_array::__Cr_dtor_1d923(&raw mut (*this).write_buf_);
-        string::__Cr_dtor_8796b(&raw mut (*this).path_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).path_);
     }
 
     #[inline]
@@ -186,7 +184,7 @@ impl LocalRemoteFile {
                 let mut t_3 = rt::room!(AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_1.p(),
                     {
@@ -222,7 +220,7 @@ impl LocalRemoteFile {
     }
 
     #[inline]
-    pub unsafe fn Write(ret: *mut Status, this: *mut Self, contents: Span<u8, *const u8>) {
+    pub unsafe fn Write(ret: *mut Status, this: *mut Self, contents: Span<u8>) {
         let elts_to_write = contents.size();
         let elts_written =
             fwrite(contents.data() as *const rt::c_void, LocalRemoteFile_Write_elt_size, elts_to_write, (*this).file_);
@@ -233,7 +231,7 @@ impl LocalRemoteFile {
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
                 let mut t_6 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_string(
                     t_1.p(),
                     {
@@ -308,7 +306,7 @@ impl LocalRemoteFile {
                 let mut t_3 = rt::room!(AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_1.p(),
                     {
@@ -348,7 +346,7 @@ impl LocalRemoteFile {
                 let mut t_8 = rt::room!(AlphaNum);
                 let mut t_9 = rt::room!(AlphaNum);
                 let mut t_10 = rt::room!(AlphaNum);
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_6.p(),
                     {
@@ -434,7 +432,7 @@ impl LocalRemoteFile {
                 let mut t_15 = rt::room!(AlphaNum);
                 let mut t_16 = rt::room!(AlphaNum);
                 let mut t_17 = rt::room!(AlphaNum);
-                rt::temp!(t_12, string);
+                rt::temp!(t_12, basic_string<i8>);
                 StrCat_string(
                     t_12.p(),
                     {
@@ -486,7 +484,7 @@ impl LocalRemoteFile {
                 let mut t_21 = rt::room!(AlphaNum);
                 let mut t_22 = rt::room!(AlphaNum);
                 let mut t_23 = rt::room!(AlphaNum);
-                rt::temp!(t_18, string);
+                rt::temp!(t_18, basic_string<i8>);
                 StrCat_string(
                     t_18.p(),
                     {
@@ -538,7 +536,7 @@ impl LocalRemoteFile {
                 let mut t_3 = rt::room!(AlphaNum);
                 let mut t_4 = rt::room!(AlphaNum);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                     t_1.p(),
                     {
@@ -576,8 +574,8 @@ impl LocalRemoteFile {
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, path: *mut string, file: *mut _IO_FILE) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).path_, path);
+    pub unsafe fn ctor(this: *mut Self, path: *mut basic_string<i8>, file: *mut _IO_FILE) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).path_, path);
         (*this).file_ = file;
         (*this).write_buf_ = unique_ptr_i8_array::__Cr_new_435_2f58f();
     }
@@ -611,12 +609,12 @@ pub unsafe fn RemoteMkdir(ret: *mut Status, path: basic_string_view<i8, char_tra
     if error.to_bool() {
         {
             let mut t_5 = rt::room!(AlphaNum);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             let mut t_6 = rt::room!(AlphaNum);
             let mut t_7 = rt::room!(AlphaNum);
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             let mut t_8 = rt::room!(AlphaNum);
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                 t_2.p(),
                 {
@@ -624,7 +622,7 @@ pub unsafe fn RemoteMkdir(ret: *mut Status, path: basic_string_view<i8, char_tra
                     &raw const t_5
                 },
                 {
-                    string::ctor_string_view_0(t_3.p(), path, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_3.p(), path, rt::zeroed!(allocator<i8>));
                     t_6 = AlphaNum::new_allocator_i8(t_3.live());
                     &raw const t_6
                 },
@@ -672,7 +670,7 @@ pub unsafe fn RemotePathIsDirectory(path: basic_string_view<i8, char_traits_i8>)
 /// vector if `path` is an empty directory, or `path` does not exist. Returns
 /// `{path}` if `path` is a non-directory.
 pub unsafe fn RemoteListFiles(
-    ret: *mut StatusOr_vector_string,
+    ret: *mut StatusOr<vector_string>,
     path: basic_string_view<i8, char_traits_i8>,
     recursively: bool,
 ) {
@@ -681,7 +679,7 @@ pub unsafe fn RemoteListFiles(
         path::ctor_string_view_void(t_1.p(), path, path::auto_format);
         !exists(t_1.live())
     } {
-        StatusOr_vector_string::absl_ctor_T_442_8166d(ret, &mut rt::scoped(vector_string::new()).0);
+        <StatusOr<vector_string>>::absl_ctor_T_442_8166d(ret, &mut rt::scoped(vector_string::new()).0);
         return;
     }
     let list_files = RemoteListFiles_Lambda { _empty: 0 };
@@ -704,7 +702,7 @@ pub unsafe fn RemoteListFiles(
                 *v_5
             });
         }
-        StatusOr_vector_string::absl_ctor_T_442_8166d(ret, t_2.live());
+        <StatusOr<vector_string>>::absl_ctor_T_442_8166d(ret, t_2.live());
     }
 }
 
@@ -738,7 +736,7 @@ impl RemoteListFiles_Lambda {
                     // On Windows, there's no implicit conversion from `std::filesystem::path`
                     // to `std::string`.
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         path::string(t_1.p(), directory_entry::path(entry));
                         vector_string::__Cr_push_back_string_ref_206d1(&raw mut ret_, t_1.live());
                     }
@@ -780,7 +778,7 @@ impl RemoteListFiles_Lambda {
                     // On Windows, there's no implicit conversion from `std::filesystem::path`
                     // to `std::string`.
                     {
-                        rt::temp!(t_1, string);
+                        rt::temp!(t_1, basic_string<i8>);
                         path::string(t_1.p(), directory_entry::path(entry));
                         vector_string::__Cr_push_back_string_ref_206d1(&raw mut ret_, t_1.live());
                     }
@@ -815,14 +813,14 @@ pub unsafe fn RemoteFileRename(
     if error.to_bool() {
         {
             let mut t_7 = rt::room!(AlphaNum);
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             let mut t_8 = rt::room!(AlphaNum);
             let mut t_9 = rt::room!(AlphaNum);
-            rt::temp!(t_5, string);
+            rt::temp!(t_5, basic_string<i8>);
             let mut t_10 = rt::room!(AlphaNum);
             let mut t_11 = rt::room!(AlphaNum);
-            rt::temp!(t_6, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             StrCat_string(
                 t_3.p(),
                 {
@@ -830,7 +828,7 @@ pub unsafe fn RemoteFileRename(
                     &raw const t_7
                 },
                 {
-                    string::ctor_string_view_0(t_4.p(), from, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_4.p(), from, rt::zeroed!(allocator<i8>));
                     t_8 = AlphaNum::new_allocator_i8(t_4.live());
                     &raw const t_8
                 },
@@ -839,7 +837,7 @@ pub unsafe fn RemoteFileRename(
                     &raw const t_9
                 },
                 {
-                    string::ctor_string_view_0(t_5.p(), to, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_5.p(), to, rt::zeroed!(allocator<i8>));
                     t_10 = AlphaNum::new_allocator_i8(t_5.live());
                     &raw const t_10
                 },
@@ -891,14 +889,14 @@ pub unsafe fn RemoteFileCopy(
     if error.to_bool() {
         {
             let mut t_7 = rt::room!(AlphaNum);
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             let mut t_8 = rt::room!(AlphaNum);
             let mut t_9 = rt::room!(AlphaNum);
-            rt::temp!(t_5, string);
+            rt::temp!(t_5, basic_string<i8>);
             let mut t_10 = rt::room!(AlphaNum);
             let mut t_11 = rt::room!(AlphaNum);
-            rt::temp!(t_6, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             StrCat_string(
                 t_3.p(),
                 {
@@ -906,7 +904,7 @@ pub unsafe fn RemoteFileCopy(
                     &raw const t_7
                 },
                 {
-                    string::ctor_string_view_0(t_4.p(), from, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_4.p(), from, rt::zeroed!(allocator<i8>));
                     t_8 = AlphaNum::new_allocator_i8(t_4.live());
                     &raw const t_8
                 },
@@ -915,7 +913,7 @@ pub unsafe fn RemoteFileCopy(
                     &raw const t_9
                 },
                 {
-                    string::ctor_string_view_0(t_5.p(), to, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_5.p(), to, rt::zeroed!(allocator<i8>));
                     t_10 = AlphaNum::new_allocator_i8(t_5.live());
                     &raw const t_10
                 },
@@ -948,10 +946,10 @@ pub unsafe fn RemotePathTouchExistingFile(ret: *mut Status, path: basic_string_v
     if !RemotePathExists(path) {
         {
             let mut t_3 = rt::room!(AlphaNum);
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             let mut t_4 = rt::room!(AlphaNum);
             let mut t_5 = rt::room!(AlphaNum);
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref(
                 t_1.p(),
                 {
@@ -959,7 +957,7 @@ pub unsafe fn RemotePathTouchExistingFile(ret: *mut Status, path: basic_string_v
                     &raw const t_3
                 },
                 {
-                    string::ctor_string_view_0(t_2.p(), path, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_2.p(), path, rt::zeroed!(allocator<i8>));
                     t_4 = AlphaNum::new_allocator_i8(t_2.live());
                     &raw const t_4
                 },
@@ -987,7 +985,7 @@ pub unsafe fn RemotePathTouchExistingFile(ret: *mut Status, path: basic_string_v
             let mut t_9 = rt::room!(AlphaNum);
             let mut t_10 = rt::room!(AlphaNum);
             let mut t_11 = rt::room!(AlphaNum);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             StrCat(
                 t_6.p(),
                 {
@@ -1046,12 +1044,12 @@ pub unsafe fn RemotePathDelete(ret: *mut Status, path: basic_string_view<i8, cha
     if error.to_bool() {
         {
             let mut t_6 = rt::room!(AlphaNum);
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             let mut t_7 = rt::room!(AlphaNum);
             let mut t_8 = rt::room!(AlphaNum);
-            rt::temp!(t_5, string);
+            rt::temp!(t_5, basic_string<i8>);
             let mut t_9 = rt::room!(AlphaNum);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                 t_3.p(),
                 {
@@ -1059,7 +1057,7 @@ pub unsafe fn RemotePathDelete(ret: *mut Status, path: basic_string_view<i8, cha
                     &raw const t_6
                 },
                 {
-                    string::ctor_string_view_0(t_4.p(), path, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_4.p(), path, rt::zeroed!(allocator<i8>));
                     t_7 = AlphaNum::new_allocator_i8(t_4.live());
                     &raw const t_7
                 },
@@ -1094,22 +1092,22 @@ pub unsafe fn RemotePathDelete(ret: *mut Status, path: basic_string_view<i8, cha
 ///  a file returned nullptr. Adjust the clients to expect non-null and use a
 ///  normal ctor with a FUZZTEST_CHECK instead of `Create()` here instead.
 pub unsafe fn RemoteFileOpen(
-    ret: *mut StatusOr_RemoteFile_ptr,
+    ret: *mut StatusOr<*mut RemoteFile>,
     path: basic_string_view<i8, char_traits_i8>,
     mode: *const i8,
 ) {
     {
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, StatusOr_LocalRemoteFile_ptr);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, StatusOr<*mut LocalRemoteFile>);
         LocalRemoteFile::Create(
             t_1.p(),
             {
-                string::ctor_string_view_0(t_2.p(), path, rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_string_view_0(t_2.p(), path, rt::zeroed!(allocator<i8>));
                 t_2.live()
             },
             basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(mode),
         );
-        StatusOr_RemoteFile_ptr::ctor_LocalRemoteFile_ptr_0(ret, t_1.live());
+        <StatusOr<*mut RemoteFile>>::ctor_LocalRemoteFile_ptr_0(ret, t_1.live());
     }
 }
 
@@ -1140,7 +1138,7 @@ pub unsafe fn RemoteFileSetWriteBufferSize(ret: *mut Status, f: *mut RemoteFile,
 }
 
 /// Appends bytes from 'contents' to 'f'.
-pub unsafe fn RemoteFileAppend(ret: *mut Status, f: *mut RemoteFile, contents: Span<u8, *const u8>) {
+pub unsafe fn RemoteFileAppend(ret: *mut Status, f: *mut RemoteFile, contents: Span<u8>) {
     LocalRemoteFile::Write(ret, f as *mut LocalRemoteFile, contents);
 }
 
@@ -1158,16 +1156,16 @@ pub unsafe fn RemoteFileRead(ret: *mut Status, f: *mut RemoteFile, ba: *mut vect
 }
 
 /// Returns the size of the file at `path` in bytes. The file must exist.
-pub unsafe fn RemoteFileGetSize(ret: *mut StatusOr_isize, path: basic_string_view<i8, char_traits_i8>) {
+pub unsafe fn RemoteFileGetSize(ret: *mut StatusOr<isize>, path: basic_string_view<i8, char_traits_i8>) {
     let f = fopen(path.data(), c"r".as_ptr());
     if f.is_null() {
         {
             let mut t_4 = rt::room!(AlphaNum);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             let mut t_5 = rt::room!(AlphaNum);
             let mut t_6 = rt::room!(AlphaNum);
             let mut t_7 = rt::room!(AlphaNum);
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, Status);
             UnknownError_string_void(
                 t_1.p(),
@@ -1179,7 +1177,7 @@ pub unsafe fn RemoteFileGetSize(ret: *mut StatusOr_isize, path: basic_string_vie
                             &raw const t_4
                         },
                         {
-                            string::ctor_string_view_0(t_3.p(), path, rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_string_view_0(t_3.p(), path, rt::zeroed!(allocator<i8>));
                             t_5 = AlphaNum::new_allocator_i8(t_3.live());
                             &raw const t_5
                         },
@@ -1200,18 +1198,18 @@ pub unsafe fn RemoteFileGetSize(ret: *mut StatusOr_isize, path: basic_string_vie
                     c"../../third_party/fuzztest/src/common/remote_file_oss.cc".as_ptr(),
                 ),
             );
-            StatusOr_isize::absl_ctor_Status_ref_374_99855(ret, t_1.live());
+            <StatusOr<isize>>::absl_ctor_Status_ref_374_99855(ret, t_1.live());
         }
         return;
     }
     if fseek(f, 0, 2) != 0 {
         {
             let mut t_11 = rt::room!(AlphaNum);
-            rt::temp!(t_10, string);
+            rt::temp!(t_10, basic_string<i8>);
             let mut t_12 = rt::room!(AlphaNum);
             let mut t_13 = rt::room!(AlphaNum);
             let mut t_14 = rt::room!(AlphaNum);
-            rt::temp!(t_9, string);
+            rt::temp!(t_9, basic_string<i8>);
             rt::temp!(t_8, Status);
             UnknownError_string_void(
                 t_8.p(),
@@ -1223,7 +1221,7 @@ pub unsafe fn RemoteFileGetSize(ret: *mut StatusOr_isize, path: basic_string_vie
                             &raw const t_11
                         },
                         {
-                            string::ctor_string_view_0(t_10.p(), path, rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_string_view_0(t_10.p(), path, rt::zeroed!(allocator<i8>));
                             t_12 = AlphaNum::new_allocator_i8(t_10.live());
                             &raw const t_12
                         },
@@ -1244,7 +1242,7 @@ pub unsafe fn RemoteFileGetSize(ret: *mut StatusOr_isize, path: basic_string_vie
                     c"../../third_party/fuzztest/src/common/remote_file_oss.cc".as_ptr(),
                 ),
             );
-            StatusOr_isize::absl_ctor_Status_ref_374_99855(ret, t_8.live());
+            <StatusOr<isize>>::absl_ctor_Status_ref_374_99855(ret, t_8.live());
         }
         return;
     }
@@ -1252,11 +1250,11 @@ pub unsafe fn RemoteFileGetSize(ret: *mut StatusOr_isize, path: basic_string_vie
     if sz == -1 {
         {
             let mut t_18 = rt::room!(AlphaNum);
-            rt::temp!(t_17, string);
+            rt::temp!(t_17, basic_string<i8>);
             let mut t_19 = rt::room!(AlphaNum);
             let mut t_20 = rt::room!(AlphaNum);
             let mut t_21 = rt::room!(AlphaNum);
-            rt::temp!(t_16, string);
+            rt::temp!(t_16, basic_string<i8>);
             rt::temp!(t_15, Status);
             UnknownError_string_void(
                 t_15.p(),
@@ -1268,7 +1266,7 @@ pub unsafe fn RemoteFileGetSize(ret: *mut StatusOr_isize, path: basic_string_vie
                             &raw const t_18
                         },
                         {
-                            string::ctor_string_view_0(t_17.p(), path, rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_string_view_0(t_17.p(), path, rt::zeroed!(allocator<i8>));
                             t_19 = AlphaNum::new_allocator_i8(t_17.live());
                             &raw const t_19
                         },
@@ -1289,30 +1287,30 @@ pub unsafe fn RemoteFileGetSize(ret: *mut StatusOr_isize, path: basic_string_vie
                     c"../../third_party/fuzztest/src/common/remote_file_oss.cc".as_ptr(),
                 ),
             );
-            StatusOr_isize::absl_ctor_Status_ref_374_99855(ret, t_15.live());
+            <StatusOr<isize>>::absl_ctor_Status_ref_374_99855(ret, t_15.live());
         }
         return;
     }
     fclose(f);
-    StatusOr_isize::absl_ctor_T_442_15f49(ret, sz);
+    <StatusOr<isize>>::absl_ctor_T_442_15f49(ret, sz);
 }
 
 /// Returns the last modification time of the file at `path`.
 /// The file must exist.
-pub unsafe fn RemoteFileGetMTime(ret: *mut StatusOr_Time, path: basic_string_view<i8, char_traits_i8>) {
+pub unsafe fn RemoteFileGetMTime(ret: *mut StatusOr<Time>, path: basic_string_view<i8, char_traits_i8>) {
     rt::local!(st, stat);
     if {
-        rt::temp!(t_1, string);
-        string::ctor_string_view_0(t_1.p(), path, rt::zeroed!(allocator<i8>));
-        crate::lib::x86_64_linux_gnu::sys::stat::stat(string::__Cr_c_str_const_e0295(t_1.live()), st) != 0
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_string_view_0(t_1.p(), path, rt::zeroed!(allocator<i8>));
+        crate::lib::x86_64_linux_gnu::sys::stat::stat(<basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()), st) != 0
     } {
         {
             let mut t_5 = rt::room!(AlphaNum);
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             let mut t_6 = rt::room!(AlphaNum);
             let mut t_7 = rt::room!(AlphaNum);
             let mut t_8 = rt::room!(AlphaNum);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, Status);
             UnknownError_string_void(
                 t_2.p(),
@@ -1324,7 +1322,7 @@ pub unsafe fn RemoteFileGetMTime(ret: *mut StatusOr_Time, path: basic_string_vie
                             &raw const t_5
                         },
                         {
-                            string::ctor_string_view_0(t_4.p(), path, rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_string_view_0(t_4.p(), path, rt::zeroed!(allocator<i8>));
                             t_6 = AlphaNum::new_allocator_i8(t_4.live());
                             &raw const t_6
                         },
@@ -1345,11 +1343,11 @@ pub unsafe fn RemoteFileGetMTime(ret: *mut StatusOr_Time, path: basic_string_vie
                     c"../../third_party/fuzztest/src/common/remote_file_oss.cc".as_ptr(),
                 ),
             );
-            StatusOr_Time::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+            <StatusOr<Time>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
         }
         return;
     }
-    StatusOr_Time::absl_ctor_T_442_15f49(ret, FromTimeT((*st).st_mtim.tv_sec));
+    <StatusOr<Time>>::absl_ctor_T_442_15f49(ret, FromTimeT((*st).st_mtim.tv_sec));
 }
 
 pub unsafe fn HandleGlobError(epath: *const i8, eerrno: i32) -> i32 {
@@ -1403,10 +1401,10 @@ pub unsafe fn RemoteGlobMatch(
         gl_stat: None,
     };
     let ret_: i32 = {
-        rt::temp!(t_1, string);
-        string::ctor_string_view_0(t_1.p(), glob, rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_string_view_0(t_1.p(), glob, rt::zeroed!(allocator<i8>));
         crate::imports::glob(
-            string::__Cr_c_str_const_e0295(t_1.live()),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()),
             1 << 12,
             rt::c_callback(Some(HandleGlobError as unsafe fn(*const i8, i32) -> i32)),
             &raw mut glob_ret,
@@ -1416,9 +1414,9 @@ pub unsafe fn RemoteGlobMatch(
         if ret_ == 3 {
             {
                 let mut t_4 = rt::room!(AlphaNum);
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 let mut t_5 = rt::room!(AlphaNum);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 crate::imports::StrCat(
                     t_2.p(),
                     {
@@ -1426,7 +1424,7 @@ pub unsafe fn RemoteGlobMatch(
                         &raw const t_4
                     },
                     {
-                        string::ctor_string_view_0(t_3.p(), glob, rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_string_view_0(t_3.p(), glob, rt::zeroed!(allocator<i8>));
                         t_5 = AlphaNum::new_allocator_i8(t_3.live());
                         &raw const t_5
                     },
@@ -1446,10 +1444,10 @@ pub unsafe fn RemoteGlobMatch(
         {
             rt::local!(t_8, AlphaNum);
             let mut t_9 = rt::room!(AlphaNum);
-            rt::temp!(t_7, string);
+            rt::temp!(t_7, basic_string<i8>);
             let mut t_10 = rt::room!(AlphaNum);
             let mut t_11 = rt::room!(AlphaNum);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref_AlphaNum(
                 t_6.p(),
                 {
@@ -1457,7 +1455,7 @@ pub unsafe fn RemoteGlobMatch(
                     &raw const t_9
                 },
                 {
-                    string::ctor_string_view_0(t_7.p(), glob, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_string_view_0(t_7.p(), glob, rt::zeroed!(allocator<i8>));
                     t_10 = AlphaNum::new_allocator_i8(t_7.live());
                     &raw const t_10
                 },

@@ -65,7 +65,7 @@ use crate::lib::__vector::vector::{
     vector_EntryMirror, vector_InternalPropertyMirror, vector_PrivatePropertyMirror, vector_PropertyMirror,
     vector_String16, vector_unique_ptr_EntryPreview, vector_unique_ptr_PropertyPreview,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::api::api::Function_kLineOffsetNotFound;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
@@ -95,8 +95,12 @@ use crate::third_party::inspector_protocol::crdtp::dispatch::DispatchResponse;
 
 pub unsafe fn objectTooLargeError(ret: *mut DispatchResponse) {
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"Object is too large to be returned by value".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"Object is too large to be returned by value".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         DispatchResponse::ServerError(ret, t_1.live());
     }
 }
@@ -116,8 +120,12 @@ pub unsafe fn arrayToProtocolValueImpl(
     let length = Array::Length(Local::<Array>::op_arrow(&raw const array));
     if length > kMaxArrayLength {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"Array length exceeds maximum limit".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
+                t_1.p(),
+                c"Array length exceeds maximum limit".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             DispatchResponse::ServerError(ret, t_1.live());
         }
         return;
@@ -274,8 +282,12 @@ pub unsafe fn toProtocolValueImpl(
 ) {
     if maxDepth <= 0 {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"Object reference chain is too long".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
+                t_1.p(),
+                c"Object reference chain is too long".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             DispatchResponse::ServerError(ret, t_1.live());
         }
         return;
@@ -347,8 +359,12 @@ pub unsafe fn toProtocolValueImpl(
         return;
     }
     {
-        rt::temp!(t_4, string);
-        string::ctor_0(t_4.p(), c"Object couldn't be returned by value".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_4, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
+            t_4.p(),
+            c"Object couldn't be returned by value".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         DispatchResponse::ServerError(ret, t_4.live());
     }
 }
@@ -2037,8 +2053,12 @@ impl SymbolMirror {
     ) {
         if (*wrapOptions).mode == wrap_mode::kJson {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Object couldn't be returned by value".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"Object couldn't be returned by value".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -2375,8 +2395,12 @@ impl LocationMirror {
         // Fail serialization if duplicate tracker Map operations threw.
         if !(*result).to_bool() {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"exception during deep serialization".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"exception during deep serialization".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -3309,8 +3333,8 @@ impl ObjectMirror {
         let isolate = Isolate::GetCurrent();
         if Isolate::IsExecutionTerminating(isolate) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
                 DispatchResponse::ServerError(ret, t_1.live());
             }
             return;
@@ -3387,8 +3411,12 @@ impl ObjectMirror {
                 );
                 if Isolate::IsExecutionTerminating(isolate) {
                     {
-                        rt::temp!(t_9, string);
-                        string::ctor_0(t_9.p(), c"Execution was terminated".as_ptr(), rt::zeroed!(allocator<i8>));
+                        rt::temp!(t_9, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
+                            t_9.p(),
+                            c"Execution was terminated".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         DispatchResponse::ServerError(ret, t_9.live());
                     }
                     return;

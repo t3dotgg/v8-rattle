@@ -21,16 +21,14 @@ use crate::lib::__utility::pair::{
 };
 use crate::lib::__vector::vector::vector_i32;
 use crate::lib::map::{__Cr_op_eq_T_T_414b9, __Cr_op_ne_T_T_c0603, __map_iterator, erase_if, map_i32_i32};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::maglev::maglev_kna_map::{
-    DefaultMergeFunc, KnaMap_i32_KnaMap_i32_i32_4_4, KnaMap_i32_KnaMap_i32_i32_4_4_Pool,
-    KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator, KnaMap_i32_MockNodeInfo_4, KnaMap_i32_MockNodeInfo_4_Pool,
-    KnaMap_i32_i32, KnaMap_i32_i32_4, KnaMap_i32_i32_4_Pool, KnaMap_i32_i32_4_TreeNodeBase,
-    KnaMap_i32_i32_4_const_iterator, KnaMap_i32_i32_4_iterator, KnaMap_i32_i32_Pool, KnaMap_i32_i32_TreeNodeBase,
-    KnaMap_i32_i32_const_iterator, KnaMap_i32_i32_iterator, KnaMap_u32_MockAvailableExpression_4,
-    KnaMap_u32_MockAvailableExpression_4_Pool, NeverKeepLhsOnly, maglev_KnaMap_InternalNode_a30cf,
-    maglev_KnaMap_InternalNode_aa5d7, maglev_KnaMap_a6f8b,
+    DefaultMergeFunc, KnaMap_TreeNodeBase, KnaMap_i32_KnaMap_i32_i32_4_4, KnaMap_i32_KnaMap_i32_i32_4_4_Pool,
+    KnaMap_i32_KnaMap_i32_i32_4_4_const_iterator, KnaMap_i32_MockNodeInfo_4_Pool, KnaMap_i32_i32, KnaMap_i32_i32_4,
+    KnaMap_i32_i32_4_Pool, KnaMap_i32_i32_4_TreeNodeBase, KnaMap_i32_i32_4_const_iterator, KnaMap_i32_i32_4_iterator,
+    KnaMap_i32_i32_Pool, KnaMap_i32_i32_const_iterator, KnaMap_iterator, KnaMap_u32_MockAvailableExpression_4_Pool,
+    NeverKeepLhsOnly, maglev_KnaMap_InternalNode_a30cf, maglev_KnaMap_InternalNode_aa5d7, maglev_KnaMap_a6f8b,
 };
 use crate::src::zone::zone::Zone;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -322,7 +320,7 @@ impl KnaMapTest {
     #[inline]
     pub unsafe fn TreeDepth_i32_i32_8(map: *const KnaMap_i32_i32) -> usize {
         let mut depth: usize = 0;
-        let mut curr = (*map).root_ as *const KnaMap_i32_i32_TreeNodeBase;
+        let mut curr = (*map).root_ as *const KnaMap_TreeNodeBase<i32, i32>;
         while !curr.is_null() {
             depth = depth.wrapping_add(1);
             if (*curr).is_leaf {
@@ -387,7 +385,7 @@ impl KnaMapTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -400,7 +398,7 @@ impl KnaMapTest {
                                 _of: std::marker::PhantomData,
                             },
                             118,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -483,7 +481,7 @@ impl KnaMapTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_11, Message);
-                        rt::temp!(t_14, string);
+                        rt::temp!(t_14, basic_string<i8>);
                         rt::temp!(t_13, AssertHelper);
                         Message::ctor(t_11.p());
                         let a_12 = t_11.live() as *const Message;
@@ -496,7 +494,7 @@ impl KnaMapTest {
                                 _of: std::marker::PhantomData,
                             },
                             125,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_14.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -613,7 +611,7 @@ impl KnaMapTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_25, Message);
-                        rt::temp!(t_28, string);
+                        rt::temp!(t_28, basic_string<i8>);
                         rt::temp!(t_27, AssertHelper);
                         Message::ctor(t_25.p());
                         let a_26 = t_25.live() as *const Message;
@@ -626,7 +624,7 @@ impl KnaMapTest {
                                 _of: std::marker::PhantomData,
                             },
                             138,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_28.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -653,7 +651,7 @@ impl KnaMapTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_29, Message);
-                        rt::temp!(t_32, string);
+                        rt::temp!(t_32, basic_string<i8>);
                         rt::temp!(t_31, AssertHelper);
                         Message::ctor(t_29.p());
                         let a_30 = t_29.live() as *const Message;
@@ -666,7 +664,7 @@ impl KnaMapTest {
                                 _of: std::marker::PhantomData,
                             },
                             139,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_32.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -845,7 +843,7 @@ impl KnaMapTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -858,7 +856,7 @@ impl KnaMapTest {
                             _of: std::marker::PhantomData,
                         },
                         157,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -923,8 +921,8 @@ impl KnaMapTest {
         shuffle::<i32>(vector_i32::begin(keys), vector_i32::end(keys), rng);
         for mut k in rt::values(vector_i32::begin(keys).__i_, vector_i32::end(keys).__i_) {
             let mut parts = KnaMap_i32_i32::try_emplace_i32(&raw mut map, &raw const k, &mut k.wrapping_add(100));
-            let it = __Cr_get_T_610_8d36b::<KnaMap_i32_i32_iterator, bool>(&raw mut parts);
-            let inserted = __Cr_get_T_610_04e97::<KnaMap_i32_i32_iterator, bool>(&raw mut parts);
+            let it = __Cr_get_T_610_8d36b::<KnaMap_iterator<i32, i32>, bool>(&raw mut parts);
+            let inserted = __Cr_get_T_610_04e97::<KnaMap_iterator<i32, i32>, bool>(&raw mut parts);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(*inserted),
@@ -934,7 +932,7 @@ impl KnaMapTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -947,7 +945,7 @@ impl KnaMapTest {
                                 _of: std::marker::PhantomData,
                             },
                             118,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1019,8 +1017,8 @@ impl KnaMapTest {
             map_i32_i32::emplace_i32_ref_i32(ref_, &raw mut k, &mut k.wrapping_add(100));
             // Duplicate try_emplace does not overwrite.
             let mut parts_2 = KnaMap_i32_i32::try_emplace_i32(&raw mut map, &raw const k, &mut -1);
-            let dup_it = __Cr_get_T_610_8d36b::<KnaMap_i32_i32_iterator, bool>(&raw mut parts_2);
-            let dup_inserted = __Cr_get_T_610_04e97::<KnaMap_i32_i32_iterator, bool>(&raw mut parts_2);
+            let dup_it = __Cr_get_T_610_8d36b::<KnaMap_iterator<i32, i32>, bool>(&raw mut parts_2);
+            let dup_inserted = __Cr_get_T_610_04e97::<KnaMap_iterator<i32, i32>, bool>(&raw mut parts_2);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(*dup_inserted),
@@ -1030,7 +1028,7 @@ impl KnaMapTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_11, Message);
-                        rt::temp!(t_14, string);
+                        rt::temp!(t_14, basic_string<i8>);
                         rt::temp!(t_13, AssertHelper);
                         Message::ctor(t_11.p());
                         let a_12 = t_11.live() as *const Message;
@@ -1043,7 +1041,7 @@ impl KnaMapTest {
                                 _of: std::marker::PhantomData,
                             },
                             125,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_14.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1160,7 +1158,7 @@ impl KnaMapTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_25, Message);
-                        rt::temp!(t_28, string);
+                        rt::temp!(t_28, basic_string<i8>);
                         rt::temp!(t_27, AssertHelper);
                         Message::ctor(t_25.p());
                         let a_26 = t_25.live() as *const Message;
@@ -1173,7 +1171,7 @@ impl KnaMapTest {
                                 _of: std::marker::PhantomData,
                             },
                             138,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_28.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1200,7 +1198,7 @@ impl KnaMapTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_29, Message);
-                        rt::temp!(t_32, string);
+                        rt::temp!(t_32, basic_string<i8>);
                         rt::temp!(t_31, AssertHelper);
                         Message::ctor(t_29.p());
                         let a_30 = t_29.live() as *const Message;
@@ -1213,7 +1211,7 @@ impl KnaMapTest {
                                 _of: std::marker::PhantomData,
                             },
                             139,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_32.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1392,7 +1390,7 @@ impl KnaMapTest {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -1405,7 +1403,7 @@ impl KnaMapTest {
                             _of: std::marker::PhantomData,
                         },
                         157,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1885,7 +1883,7 @@ impl KnaMapTest {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_18, Message);
-                                rt::temp!(t_21, string);
+                                rt::temp!(t_21, basic_string<i8>);
                                 rt::temp!(t_20, AssertHelper);
                                 Message::ctor(t_18.p());
                                 let a_19 = t_18.live() as *const Message;
@@ -1898,7 +1896,7 @@ impl KnaMapTest {
                                         _of: std::marker::PhantomData,
                                     },
                                     300,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_21.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -2032,8 +2030,8 @@ impl KnaMapTest {
                         &raw const k,
                         &raw mut v,
                     );
-                    let it1 = __Cr_get_T_610_8d36b::<KnaMap_i32_i32_iterator, bool>(&raw mut parts);
-                    let ins1 = __Cr_get_T_610_04e97::<KnaMap_i32_i32_iterator, bool>(&raw mut parts);
+                    let it1 = __Cr_get_T_610_8d36b::<KnaMap_iterator<i32, i32>, bool>(&raw mut parts);
+                    let ins1 = __Cr_get_T_610_04e97::<KnaMap_iterator<i32, i32>, bool>(&raw mut parts);
                     let mut parts_2 = map_i32_i32::try_emplace_i32_ref(ref_, &raw const k, &raw mut v);
                     let it2 = __Cr_get_T_610_8d36b::<__map_iterator<__tree_iterator_730f>, bool>(&raw mut parts_2);
                     let ins2 = __Cr_get_T_610_04e97::<__map_iterator<__tree_iterator_730f>, bool>(&raw mut parts_2);
@@ -2448,7 +2446,7 @@ impl KnaMapTest {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_18, Message);
-                                rt::temp!(t_21, string);
+                                rt::temp!(t_21, basic_string<i8>);
                                 rt::temp!(t_20, AssertHelper);
                                 Message::ctor(t_18.p());
                                 let a_19 = t_18.live() as *const Message;
@@ -2461,7 +2459,7 @@ impl KnaMapTest {
                                         _of: std::marker::PhantomData,
                                     },
                                     300,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_21.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -2766,11 +2764,11 @@ pub static KnaMapTest_MultiLevelGrowthAndEraseToEmpty_Test_test_info_: rt::Late<
 
 pub unsafe fn start_KnaMapTest_MultiLevelGrowthAndEraseToEmpty_Test_test_info_() {
     *KnaMapTest_MultiLevelGrowthAndEraseToEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6e23);
-        string::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultiLevelGrowthAndEraseToEmpty".as_ptr(),
@@ -2780,7 +2778,7 @@ pub unsafe fn start_KnaMapTest_MultiLevelGrowthAndEraseToEmpty_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2885,7 +2883,7 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -2898,7 +2896,7 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
                                 _of: std::marker::PhantomData,
                             },
                             332,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2927,7 +2925,7 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -2940,7 +2938,7 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
                                 _of: std::marker::PhantomData,
                             },
                             336,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3032,7 +3030,7 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_15, Message);
-                        rt::temp!(t_18, string);
+                        rt::temp!(t_18, basic_string<i8>);
                         rt::temp!(t_17, AssertHelper);
                         Message::ctor(t_15.p());
                         let a_16 = t_15.live() as *const Message;
@@ -3045,7 +3043,7 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
                                 _of: std::marker::PhantomData,
                             },
                             342,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_18.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3076,7 +3074,7 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_19, Message);
-                        rt::temp!(t_22, string);
+                        rt::temp!(t_22, basic_string<i8>);
                         rt::temp!(t_21, AssertHelper);
                         Message::ctor(t_19.p());
                         let a_20 = t_19.live() as *const Message;
@@ -3089,7 +3087,7 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
                                 _of: std::marker::PhantomData,
                             },
                             344,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_22.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3147,7 +3145,7 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_26, Message);
-                        rt::temp!(t_29, string);
+                        rt::temp!(t_29, basic_string<i8>);
                         rt::temp!(t_28, AssertHelper);
                         Message::ctor(t_26.p());
                         let a_27 = t_26.live() as *const Message;
@@ -3160,7 +3158,7 @@ impl KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test {
                                 _of: std::marker::PhantomData,
                             },
                             348,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_29.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3308,11 +3306,11 @@ pub static KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test_test_info_: rt::Late<
 
 pub unsafe fn start_KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test_test_info_() {
     *KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_447c);
-        string::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CopyOnWriteAndPoolFreelistReuse".as_ptr(),
@@ -3322,7 +3320,7 @@ pub unsafe fn start_KnaMapTest_CopyOnWriteAndPoolFreelistReuse_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3464,7 +3462,7 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3477,7 +3475,7 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
                             _of: std::marker::PhantomData,
                         },
                         384,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3595,7 +3593,7 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -3608,7 +3606,7 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
                             _of: std::marker::PhantomData,
                         },
                         391,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3666,7 +3664,7 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -3679,7 +3677,7 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
                             _of: std::marker::PhantomData,
                         },
                         397,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3712,7 +3710,7 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -3725,7 +3723,7 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
                             _of: std::marker::PhantomData,
                         },
                         399,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_28.p(), &raw const gtest_are_.assertion_result, c"SameRoot(std::as_const(outer1).find(5)->second, std::as_const(outer2).find(5)->second)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_28.live()
                         }),
@@ -3749,7 +3747,7 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -3762,7 +3760,7 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
                             _of: std::marker::PhantomData,
                         },
                         401,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3791,7 +3789,7 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -3804,7 +3802,7 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
                             _of: std::marker::PhantomData,
                         },
                         402,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3836,7 +3834,7 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -3849,7 +3847,7 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
                             _of: std::marker::PhantomData,
                         },
                         408,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3882,7 +3880,7 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -3895,7 +3893,7 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
                             _of: std::marker::PhantomData,
                         },
                         416,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3922,7 +3920,7 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -3935,7 +3933,7 @@ impl KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test {
                             _of: std::marker::PhantomData,
                         },
                         417,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3958,11 +3956,11 @@ pub static KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test_t
 
 pub unsafe fn start_KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test_test_info_() {
     *KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_809e);
-        string::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FindConstVsMutableAndSharedInnerMapDestructiveMerge".as_ptr(),
@@ -3972,7 +3970,7 @@ pub unsafe fn start_KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMer
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4085,17 +4083,17 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
         let mut info_pool = KnaMap_i32_MockNodeInfo_4_Pool::new(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
             this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
         ));
-        let mut infos1 = KnaMap_i32_MockNodeInfo_4::new_Pool_ptr(&raw mut info_pool);
+        let mut infos1 = <maglev_KnaMap_a6f8b<i32, MockNodeInfo>>::new_Pool_ptr(&raw mut info_pool);
         let _infos1 = rt::guard(&raw mut infos1);
         let mut i: i32 = 0;
         while i < 20 {
             MockNodeInfo::op_assign(
-                KnaMap_i32_MockNodeInfo_4::maglev_op_index_i32_ref_570dd(&raw mut infos1, &raw const i),
+                <maglev_KnaMap_a6f8b<i32, MockNodeInfo>>::maglev_op_index_i32_ref_570dd(&raw mut infos1, &raw const i),
                 &mut MockNodeInfo { type_: i, no_info: false, unstable_map: i == 15, stale_map: false },
             );
             i = i.wrapping_add(1);
         }
-        let mut infos2 = KnaMap_i32_MockNodeInfo_4::new(&raw const infos1);
+        let mut infos2 = <maglev_KnaMap_a6f8b<i32, MockNodeInfo>>::new(&raw const infos1);
         let _infos2 = rt::guard(&raw mut infos2);
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -4109,7 +4107,7 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4122,7 +4120,7 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
                             _of: std::marker::PhantomData,
                         },
                         434,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4138,7 +4136,7 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
             }
         }
         let mut saw_unstable = false;
-        KnaMap_i32_MockNodeInfo_4::maglev_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_i32_MockNodeInfo_4_ref_Lambda_ref_NeverK_ea028(&raw mut infos1, &raw const infos2, &mut KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_439 { saw_unstable: &raw mut saw_unstable }, &mut NeverKeepLhsOnly { _empty: 0 });
+        <maglev_KnaMap_a6f8b<i32, MockNodeInfo>>::maglev_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_i32_MockNodeInfo_4_ref_Lambda_ref_NeverK_ea028(&raw mut infos1, &raw const infos2, &mut KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_439 { saw_unstable: &raw mut saw_unstable }, &mut NeverKeepLhsOnly { _empty: 0 });
         // Shared-root fast path must still invoke the callback on the unstable entry
         // to preserve `side_effects_require_invalidation_` while keeping root shared.
         {
@@ -4150,7 +4148,7 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -4163,7 +4161,7 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
                             _of: std::marker::PhantomData,
                         },
                         448,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4190,7 +4188,7 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -4203,7 +4201,7 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
                             _of: std::marker::PhantomData,
                         },
                         449,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4219,13 +4217,13 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
             }
         }
         // If an entry has `no_info_available() == true`, shared merge must prune it.
-        (*KnaMap_i32_MockNodeInfo_4::maglev_op_index_i32_ref_570dd(&raw mut infos1, &7)).no_info = true;
-        let mut infos3 = KnaMap_i32_MockNodeInfo_4::new(&raw const infos1);
+        (*<maglev_KnaMap_a6f8b<i32, MockNodeInfo>>::maglev_op_index_i32_ref_570dd(&raw mut infos1, &7)).no_info = true;
+        let mut infos3 = <maglev_KnaMap_a6f8b<i32, MockNodeInfo>>::new(&raw const infos1);
         let _infos3 = rt::guard(&raw mut infos3);
-        KnaMap_i32_MockNodeInfo_4::maglev_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_i32_MockNodeInfo_4_ref_Lambda_ref_NeverK_f194f(&raw mut infos1, &raw const infos3, &mut KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_456 { _empty: 0 }, &mut NeverKeepLhsOnly { _empty: 0 });
+        <maglev_KnaMap_a6f8b<i32, MockNodeInfo>>::maglev_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_i32_MockNodeInfo_4_ref_Lambda_ref_NeverK_f194f(&raw mut infos1, &raw const infos3, &mut KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_456 { _empty: 0 }, &mut NeverKeepLhsOnly { _empty: 0 });
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(KnaMap_i32_MockNodeInfo_4::contains(
+                assertion_result: AssertionResult::new_bool_0(<maglev_KnaMap_a6f8b<i32, MockNodeInfo>>::contains(
                     &raw const infos1,
                     &7,
                 )),
@@ -4235,7 +4233,7 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -4248,7 +4246,7 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
                             _of: std::marker::PhantomData,
                         },
                         460,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4269,7 +4267,7 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
                 &raw mut gtest_ar,
                 c"infos1.size()".as_ptr(),
                 c"19u".as_ptr(),
-                &KnaMap_i32_MockNodeInfo_4::size(&raw const infos1),
+                &<maglev_KnaMap_a6f8b<i32, MockNodeInfo>>::size(&raw const infos1),
                 &19,
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -4295,19 +4293,19 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
             KnaMap_u32_MockAvailableExpression_4_Pool::new(WithZoneMixin::<WithDefaultPlatformMixin<Test>>::zone(
                 this as *mut WithZoneMixin<WithDefaultPlatformMixin<Test>>,
             ));
-        let mut exprs1 = KnaMap_u32_MockAvailableExpression_4::new_Pool_ptr(&raw mut expr_pool);
+        let mut exprs1 = <maglev_KnaMap_a6f8b<u32, MockAvailableExpression>>::new_Pool_ptr(&raw mut expr_pool);
         let _exprs1 = rt::guard(&raw mut exprs1);
         let mut i: u32 = 0;
         while i < 20 {
             // effect_epoch=
-            *KnaMap_u32_MockAvailableExpression_4::op_index_u32_ref(&raw mut exprs1, &raw const i) =
+            *<maglev_KnaMap_a6f8b<u32, MockAvailableExpression>>::op_index_u32_ref(&raw mut exprs1, &raw const i) =
                 MockAvailableExpression { node_id: i as i32, effect_epoch: 10 };
             i = i.wrapping_add(1);
         }
-        let mut exprs2 = KnaMap_u32_MockAvailableExpression_4::new(&raw const exprs1);
+        let mut exprs2 = <maglev_KnaMap_a6f8b<u32, MockAvailableExpression>>::new(&raw const exprs1);
         let _exprs2 = rt::guard(&raw mut exprs2);
         let mut current_epoch: u32 = 5;
-        KnaMap_u32_MockAvailableExpression_4::maglev_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_u32_MockAvailableExpression_4_ref_Lambda_65022(&raw mut exprs1, &raw const exprs2, &mut KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_475 { current_epoch: &raw mut current_epoch }, &mut NeverKeepLhsOnly { _empty: 0 });
+        <maglev_KnaMap_a6f8b<u32, MockAvailableExpression>>::maglev_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_u32_MockAvailableExpression_4_ref_Lambda_65022(&raw mut exprs1, &raw const exprs2, &mut KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_475 { current_epoch: &raw mut current_epoch }, &mut NeverKeepLhsOnly { _empty: 0 });
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
@@ -4319,7 +4317,7 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_20, Message);
-                    rt::temp!(t_23, string);
+                    rt::temp!(t_23, basic_string<i8>);
                     rt::temp!(t_22, AssertHelper);
                     Message::ctor(t_20.p());
                     let a_21 = t_20.live() as *const Message;
@@ -4332,7 +4330,7 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
                             _of: std::marker::PhantomData,
                         },
                         480,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_23.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4353,7 +4351,7 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
                 &raw mut gtest_ar,
                 c"exprs1.size()".as_ptr(),
                 c"20u".as_ptr(),
-                &KnaMap_u32_MockAvailableExpression_4::size(&raw const exprs1),
+                &<maglev_KnaMap_a6f8b<u32, MockAvailableExpression>>::size(&raw const exprs1),
                 &20,
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
@@ -4376,23 +4374,22 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
         }
         // Advancing `current_epoch` past some entries' `effect_epoch` prunes them
         // even when merging two maps that share the same root.
-        (*KnaMap_u32_MockAvailableExpression_4::op_index_u32_ref(&raw mut exprs1, &3)).effect_epoch = 2;
-        let mut exprs3 = KnaMap_u32_MockAvailableExpression_4::new(&raw const exprs1);
+        (*<maglev_KnaMap_a6f8b<u32, MockAvailableExpression>>::op_index_u32_ref(&raw mut exprs1, &3)).effect_epoch = 2;
+        let mut exprs3 = <maglev_KnaMap_a6f8b<u32, MockAvailableExpression>>::new(&raw const exprs1);
         let _exprs3 = rt::guard(&raw mut exprs3);
-        KnaMap_u32_MockAvailableExpression_4::maglev_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_u32_MockAvailableExpression_4_ref_Lambda_a3f3f(&raw mut exprs1, &raw const exprs3, &mut KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_489 { current_epoch: &raw mut current_epoch }, &mut NeverKeepLhsOnly { _empty: 0 });
+        <maglev_KnaMap_a6f8b<u32, MockAvailableExpression>>::maglev_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_KnaMap_u32_MockAvailableExpression_4_ref_Lambda_a3f3f(&raw mut exprs1, &raw const exprs3, &mut KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_489 { current_epoch: &raw mut current_epoch }, &mut NeverKeepLhsOnly { _empty: 0 });
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(KnaMap_u32_MockAvailableExpression_4::contains_u32_ref(
-                    &raw const exprs1,
-                    &3,
-                )),
+                assertion_result: AssertionResult::new_bool_0(
+                    <maglev_KnaMap_a6f8b<u32, MockAvailableExpression>>::contains_u32_ref(&raw const exprs1, &3),
+                ),
                 expected_result: false,
             };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_27, Message);
-                    rt::temp!(t_30, string);
+                    rt::temp!(t_30, basic_string<i8>);
                     rt::temp!(t_29, AssertHelper);
                     Message::ctor(t_27.p());
                     let a_28 = t_27.live() as *const Message;
@@ -4405,7 +4402,7 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
                             _of: std::marker::PhantomData,
                         },
                         494,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_30.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4426,7 +4423,7 @@ impl KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test
                 &raw mut gtest_ar,
                 c"exprs1.size()".as_ptr(),
                 c"19u".as_ptr(),
-                &KnaMap_u32_MockAvailableExpression_4::size(&raw const exprs1),
+                &<maglev_KnaMap_a6f8b<u32, MockAvailableExpression>>::size(&raw const exprs1),
                 &19,
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
@@ -4456,11 +4453,11 @@ pub static KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavor
 
 pub unsafe fn start_KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_test_info_() {
     *KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ba28);
-        string::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors".as_ptr(),
@@ -4470,7 +4467,7 @@ pub unsafe fn start_KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpress
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4642,7 +4639,7 @@ impl KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4655,7 +4652,7 @@ impl KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test {
                             _of: std::marker::PhantomData,
                         },
                         504,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4707,7 +4704,7 @@ impl KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -4720,7 +4717,7 @@ impl KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test {
                             _of: std::marker::PhantomData,
                         },
                         509,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4843,7 +4840,7 @@ impl KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -4856,7 +4853,7 @@ impl KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test {
                             _of: std::marker::PhantomData,
                         },
                         521,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4962,11 +4959,11 @@ pub static KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test_test_info_
 
 pub unsafe fn start_KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test_test_info_() {
     *KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7bd9);
-        string::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EraseAllInSharedLeafDoesNotAllocateNewLeaf".as_ptr(),
@@ -4976,7 +4973,7 @@ pub unsafe fn start_KnaMapTest_EraseAllInSharedLeafDoesNotAllocateNewLeaf_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5078,11 +5075,11 @@ pub static KnaMapTest_RandomizedDifferentialAgainstStdMap_Test_test_info_: rt::L
 
 pub unsafe fn start_KnaMapTest_RandomizedDifferentialAgainstStdMap_Test_test_info_() {
     *KnaMapTest_RandomizedDifferentialAgainstStdMap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dc95);
-        string::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"KnaMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RandomizedDifferentialAgainstStdMap".as_ptr(),
@@ -5092,7 +5089,7 @@ pub unsafe fn start_KnaMapTest_RandomizedDifferentialAgainstStdMap_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/maglev-kna-map-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

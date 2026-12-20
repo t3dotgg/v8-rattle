@@ -13,12 +13,12 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_u16;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
-use crate::src::ast::ast::{Assignment, AstNode, Block, FunctionDeclaration, FunctionLiteral, Statement};
+use crate::src::ast::ast::{Assignment, AstNode, Block, Declaration, FunctionDeclaration, FunctionLiteral, Statement};
 use crate::src::ast::ast_value_factory::{AstConsString, AstRawString, AstValueFactory};
 use crate::src::ast::scopes::{DeclarationScope, Scope};
-use crate::src::base::threaded_list::ThreadedListBase_Declaration_EmptyBase;
+use crate::src::base::threaded_list::ThreadedListBase;
 use crate::src::base::vector::{StaticOneByteVector, base_VectorOf_T_usize_249_128b5, base_Vector_d161b};
 use crate::src::common::globals::{
     NOT_NATIVES_CODE, allocation_type, construct_language_mode, kFunctionLiteralIdTopLevel, kRelaxedLoad, repl_mode,
@@ -51,8 +51,7 @@ use crate::src::strings::unicode_decoder::{DecoderTraits_Utf8Decoder, Utf8Decode
 use crate::src::zone::zone_list::ZoneList;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_LocalFactoryTest;
 use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform,
-    WithIsolateScopeMixin,
+    TestWithIsolate, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithZoneMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -68,14 +67,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
-pub unsafe fn DecodeUtf8(ret: *mut vector_u16, string: *const string) {
-    if string::__Cr_empty_const_672c8(string) {
+pub unsafe fn DecodeUtf8(ret: *mut vector_u16, string: *const basic_string<i8>) {
+    if <basic_string<i8>>::__Cr_empty_const_672c8(string) {
         *ret = vector_u16::new();
         return;
     }
     let utf8_data = base_Vector_d161b::<u8>::base_cast_T_189_0723f::<i8>(base_VectorOf_T_usize_249_128b5::<i8>(
-        string::__Cr_data_const_40dc9(string),
-        string::__Cr_length_const_f9999(string),
+        <basic_string<i8>>::__Cr_data_const_40dc9(string),
+        <basic_string<i8>>::__Cr_length_const_f9999(string),
     ));
     rt::local!(decoder, Utf8Decoder);
     Utf8Decoder::ctor(decoder, utf8_data);
@@ -92,7 +91,7 @@ pub unsafe fn DecodeUtf8(ret: *mut vector_u16, string: *const string) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LocalFactoryTest {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
     pub save_flags_: SaveFlags,
     pub state_: UnoptimizedCompileState,
     pub reusable_state_: ReusableUnoptimizedCompileState,
@@ -137,38 +136,33 @@ impl LocalFactoryTest {
         ReusableUnoptimizedCompileState::dtor(&raw mut (*this).reusable_state_);
         UnoptimizedCompileState::dtor(&raw mut (*this).state_);
         SaveFlags::dtor(&raw mut (*this).save_flags_);
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const LocalFactoryTest_VTABLE.0.0.slots as *const rt::Table;
         SaveFlags::ctor(&raw mut (*this).save_flags_);
         (*this).state_ = UnoptimizedCompileState::new();
         ReusableUnoptimizedCompileState::ctor(
             &raw mut (*this).reusable_state_,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
         );
         ParseInfo::ctor(
             &raw mut (*this).parse_info_,
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             UnoptimizedCompileFlags::ForToplevelCompile(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
                 true,
                 construct_language_mode((*v8_flags.p()).use_strict.to_bool()),
@@ -179,11 +173,11 @@ impl LocalFactoryTest {
             &raw mut (*this).state_,
             &raw mut (*this).reusable_state_,
         );
-        (*this).local_isolate_ = Isolate::main_thread_local_isolate(WithInternalIsolateMixin::<
-            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-            this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        ));
+        (*this).local_isolate_ =
+            Isolate::main_thread_local_isolate(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(this as *const WithInternalIsolateMixin<TestWithIsolate>));
         (*this).source_string_ = Handle::<String_>::new();
         (*this).script_ = Handle::<Script>::new();
     }
@@ -192,18 +186,16 @@ impl LocalFactoryTest {
     pub unsafe fn ParseProgram(this: *mut Self, source: *const i8) -> *mut FunctionLiteral {
         rt::local!(utf16_source, vector_u16);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), source, rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), source, rt::zeroed!(allocator<i8>));
             DecodeUtf8(utf16_source, t_1.live());
         }
         let _utf16_source = rt::guard(utf16_source);
         // Normally this would be an external string or whatever, we don't have to
         // worry about it for now.
         (*this).source_string_ = Factory::NewStringFromUtf8(
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
             basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(source),
             allocation_type::kYoung,
@@ -360,7 +352,7 @@ impl LocalFactoryTest_OneByteInternalizedString_IsAddedToStringTable_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -373,7 +365,7 @@ impl LocalFactoryTest_OneByteInternalizedString_IsAddedToStringTable_Test {
                             _of: std::marker::PhantomData,
                         },
                         128,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -399,7 +391,7 @@ impl LocalFactoryTest_OneByteInternalizedString_IsAddedToStringTable_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -412,7 +404,7 @@ impl LocalFactoryTest_OneByteInternalizedString_IsAddedToStringTable_Test {
                             _of: std::marker::PhantomData,
                         },
                         129,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -428,14 +420,9 @@ impl LocalFactoryTest_OneByteInternalizedString_IsAddedToStringTable_Test {
             }
         }
         let same_string = FactoryBase::<Factory>::internal_NewStringFromOneByte_Vector_const_u8_AllocationType_8cc15(
-            Isolate::factory(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                ),
-            ) as *mut FactoryBase<Factory>,
+            Isolate::factory(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            )) as *mut FactoryBase<Factory>,
             string_vector,
             allocation_type::kYoung,
         )
@@ -478,7 +465,7 @@ impl LocalFactoryTest_OneByteInternalizedString_IsAddedToStringTable_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -491,7 +478,7 @@ impl LocalFactoryTest_OneByteInternalizedString_IsAddedToStringTable_Test {
                             _of: std::marker::PhantomData,
                         },
                         136,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -508,16 +495,10 @@ impl LocalFactoryTest_OneByteInternalizedString_IsAddedToStringTable_Test {
         }
         let internalized_string =
             DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeString_String_(
-                Isolate::factory(
-                    WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                        WithDefaultPlatformMixin<Test>,
-                        0,
-                    >(
-                        this as *const WithInternalIsolateMixin<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >,
-                    ),
-                ),
+                Isolate::factory(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<TestWithIsolate>)),
                 same_string,
             ));
         {
@@ -555,11 +536,11 @@ pub static LocalFactoryTest_OneByteInternalizedString_IsAddedToStringTable_Test_
 
 pub unsafe fn start_LocalFactoryTest_OneByteInternalizedString_IsAddedToStringTable_Test_test_info_() {
     *LocalFactoryTest_OneByteInternalizedString_IsAddedToStringTable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1745);
-        string::ctor_0(t_1.p(), c"LocalFactoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LocalFactoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OneByteInternalizedString_IsAddedToStringTable".as_ptr(),
@@ -569,7 +550,7 @@ pub unsafe fn start_LocalFactoryTest_OneByteInternalizedString_IsAddedToStringTa
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/local-factory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -704,7 +685,7 @@ impl LocalFactoryTest_OneByteInternalizedString_DuplicateIsDeduplicated_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -717,7 +698,7 @@ impl LocalFactoryTest_OneByteInternalizedString_DuplicateIsDeduplicated_Test {
                             _of: std::marker::PhantomData,
                         },
                         160,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -743,7 +724,7 @@ impl LocalFactoryTest_OneByteInternalizedString_DuplicateIsDeduplicated_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -756,7 +737,7 @@ impl LocalFactoryTest_OneByteInternalizedString_DuplicateIsDeduplicated_Test {
                             _of: std::marker::PhantomData,
                         },
                         161,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -806,11 +787,11 @@ pub static LocalFactoryTest_OneByteInternalizedString_DuplicateIsDeduplicated_Te
 
 pub unsafe fn start_LocalFactoryTest_OneByteInternalizedString_DuplicateIsDeduplicated_Test_test_info_() {
     *LocalFactoryTest_OneByteInternalizedString_DuplicateIsDeduplicated_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a3b6);
-        string::ctor_0(t_1.p(), c"LocalFactoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LocalFactoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OneByteInternalizedString_DuplicateIsDeduplicated".as_ptr(),
@@ -820,7 +801,7 @@ pub unsafe fn start_LocalFactoryTest_OneByteInternalizedString_DuplicateIsDedupl
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/local-factory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -905,17 +886,17 @@ impl LocalFactoryTest_AstRawString_IsInternalized_Test {
         rt::local!(ast_value_factory, AstValueFactory);
         AstValueFactory::ctor(
             ast_value_factory,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            Isolate::ast_string_constants(WithInternalIsolateMixin::<
-                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-            )),
-            HashSeed::new_Isolate_ptr(WithInternalIsolateMixin::<
-                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            Isolate::ast_string_constants(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(this as *const WithInternalIsolateMixin<TestWithIsolate>)),
+            HashSeed::new_Isolate_ptr(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(this as *const WithInternalIsolateMixin<TestWithIsolate>)),
         );
         let _ast_value_factory = rt::guard(ast_value_factory);
         let raw_string = AstValueFactory::GetOneByteString(ast_value_factory, c"foo".as_ptr());
@@ -953,7 +934,7 @@ impl LocalFactoryTest_AstRawString_IsInternalized_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -966,7 +947,7 @@ impl LocalFactoryTest_AstRawString_IsInternalized_Test {
                             _of: std::marker::PhantomData,
                         },
                         180,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -992,7 +973,7 @@ impl LocalFactoryTest_AstRawString_IsInternalized_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1005,7 +986,7 @@ impl LocalFactoryTest_AstRawString_IsInternalized_Test {
                             _of: std::marker::PhantomData,
                         },
                         181,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1027,11 +1008,11 @@ pub static LocalFactoryTest_AstRawString_IsInternalized_Test_test_info_: rt::Lat
 
 pub unsafe fn start_LocalFactoryTest_AstRawString_IsInternalized_Test_test_info_() {
     *LocalFactoryTest_AstRawString_IsInternalized_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_86ae_286ae);
-        string::ctor_0(t_1.p(), c"LocalFactoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LocalFactoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AstRawString_IsInternalized".as_ptr(),
@@ -1041,7 +1022,7 @@ pub unsafe fn start_LocalFactoryTest_AstRawString_IsInternalized_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/local-factory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1125,17 +1106,17 @@ impl LocalFactoryTest_AstConsString_CreatesConsString_Test {
         rt::local!(ast_value_factory, AstValueFactory);
         AstValueFactory::ctor(
             ast_value_factory,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
-            Isolate::ast_string_constants(WithInternalIsolateMixin::<
-                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-            )),
-            HashSeed::new_Isolate_ptr(WithInternalIsolateMixin::<
-                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-            )),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            Isolate::ast_string_constants(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(this as *const WithInternalIsolateMixin<TestWithIsolate>)),
+            HashSeed::new_Isolate_ptr(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(this as *const WithInternalIsolateMixin<TestWithIsolate>)),
         );
         let _ast_value_factory = rt::guard(ast_value_factory);
         let string: DirectHandle<String_> = {
@@ -1178,7 +1159,7 @@ impl LocalFactoryTest_AstConsString_CreatesConsString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1191,7 +1172,7 @@ impl LocalFactoryTest_AstConsString_CreatesConsString_Test {
                             _of: std::marker::PhantomData,
                         },
                         204,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1211,12 +1192,11 @@ impl LocalFactoryTest_AstConsString_CreatesConsString_Test {
                 assertion_result: AssertionResult::new_bool_0(String_::Equals(
                     string.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     Factory::NewStringFromStaticChars::<31>(
-                        Isolate::factory(WithInternalIsolateMixin::<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                            this as *const WithInternalIsolateMixin<
-                                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            >,
+                        Isolate::factory(WithInternalIsolateMixin::<TestWithIsolate>::isolate::<
+                            WithDefaultPlatformMixin<Test>,
+                            0,
+                        >(
+                            this as *const WithInternalIsolateMixin<TestWithIsolate>
                         )),
                         c"foobar-plus-padding-for-length".as_ptr() as *const [i8; 31],
                         allocation_type::kYoung,
@@ -1229,7 +1209,7 @@ impl LocalFactoryTest_AstConsString_CreatesConsString_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1242,7 +1222,7 @@ impl LocalFactoryTest_AstConsString_CreatesConsString_Test {
                             _of: std::marker::PhantomData,
                         },
                         206,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_8.p(), &raw const gtest_are_.assertion_result, c"string->Equals(*isolate()->factory()->NewStringFromStaticChars( \"foobar-plus-padding-for-length\"))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_8.live()
                         }),
@@ -1259,11 +1239,11 @@ pub static LocalFactoryTest_AstConsString_CreatesConsString_Test_test_info_: rt:
 
 pub unsafe fn start_LocalFactoryTest_AstConsString_CreatesConsString_Test_test_info_() {
     *LocalFactoryTest_AstConsString_CreatesConsString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2124);
-        string::ctor_0(t_1.p(), c"LocalFactoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LocalFactoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AstConsString_CreatesConsString".as_ptr(),
@@ -1273,7 +1253,7 @@ pub unsafe fn start_LocalFactoryTest_AstConsString_CreatesConsString_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/local-factory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1400,11 +1380,11 @@ pub static LocalFactoryTest_EmptyScript_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_LocalFactoryTest_EmptyScript_Test_test_info_() {
     *LocalFactoryTest_EmptyScript_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7fb4);
-        string::ctor_0(t_1.p(), c"LocalFactoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LocalFactoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptyScript".as_ptr(),
@@ -1414,7 +1394,7 @@ pub unsafe fn start_LocalFactoryTest_EmptyScript_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/local-factory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1496,7 +1476,7 @@ impl LocalFactoryTest_LazyFunction_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let program = LocalFactoryTest::ParseProgram(this as *mut LocalFactoryTest, c"function lazy() {}".as_ptr());
         let lazy = FunctionDeclaration::fun(AstNode::AsFunctionDeclaration(
-            ThreadedListBase_Declaration_EmptyBase::base_AtForTest_i32_aee61(
+            <ThreadedListBase<Declaration>>::base_AtForTest_i32_aee61(
                 Scope::declarations(FunctionLiteral::scope(program) as *mut Scope),
                 0,
             ) as *mut AstNode,
@@ -1557,7 +1537,7 @@ impl LocalFactoryTest_LazyFunction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -1570,7 +1550,7 @@ impl LocalFactoryTest_LazyFunction_Test {
                             _of: std::marker::PhantomData,
                         },
                         243,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1596,7 +1576,7 @@ impl LocalFactoryTest_LazyFunction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -1609,7 +1589,7 @@ impl LocalFactoryTest_LazyFunction_Test {
                             _of: std::marker::PhantomData,
                         },
                         244,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1640,7 +1620,7 @@ impl LocalFactoryTest_LazyFunction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -1653,7 +1633,7 @@ impl LocalFactoryTest_LazyFunction_Test {
                             _of: std::marker::PhantomData,
                         },
                         245,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1675,11 +1655,11 @@ pub static LocalFactoryTest_LazyFunction_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_LocalFactoryTest_LazyFunction_Test_test_info_() {
     *LocalFactoryTest_LazyFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5857);
-        string::ctor_0(t_1.p(), c"LocalFactoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LocalFactoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LazyFunction".as_ptr(),
@@ -1689,7 +1669,7 @@ pub unsafe fn start_LocalFactoryTest_LazyFunction_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/local-factory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1834,7 +1814,7 @@ impl LocalFactoryTest_EagerFunction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -1847,7 +1827,7 @@ impl LocalFactoryTest_EagerFunction_Test {
                             _of: std::marker::PhantomData,
                         },
                         270,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1874,7 +1854,7 @@ impl LocalFactoryTest_EagerFunction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -1887,7 +1867,7 @@ impl LocalFactoryTest_EagerFunction_Test {
                             _of: std::marker::PhantomData,
                         },
                         271,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1912,11 +1892,11 @@ pub static LocalFactoryTest_EagerFunction_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_LocalFactoryTest_EagerFunction_Test_test_info_() {
     *LocalFactoryTest_EagerFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_036e);
-        string::ctor_0(t_1.p(), c"LocalFactoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LocalFactoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EagerFunction".as_ptr(),
@@ -1926,7 +1906,7 @@ pub unsafe fn start_LocalFactoryTest_EagerFunction_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/local-factory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2077,7 +2057,7 @@ impl LocalFactoryTest_ImplicitNameFunction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -2090,7 +2070,7 @@ impl LocalFactoryTest_ImplicitNameFunction_Test {
                             _of: std::marker::PhantomData,
                         },
                         301,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2112,11 +2092,11 @@ pub static LocalFactoryTest_ImplicitNameFunction_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_LocalFactoryTest_ImplicitNameFunction_Test_test_info_() {
     *LocalFactoryTest_ImplicitNameFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3ce8);
-        string::ctor_0(t_1.p(), c"LocalFactoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LocalFactoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImplicitNameFunction".as_ptr(),
@@ -2126,7 +2106,7 @@ pub unsafe fn start_LocalFactoryTest_ImplicitNameFunction_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/local-factory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2275,7 +2255,7 @@ impl LocalFactoryTest_GCDuringPublish_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -2288,7 +2268,7 @@ impl LocalFactoryTest_GCDuringPublish_Test {
                             _of: std::marker::PhantomData,
                         },
                         328,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2310,11 +2290,11 @@ pub static LocalFactoryTest_GCDuringPublish_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_LocalFactoryTest_GCDuringPublish_Test_test_info_() {
     *LocalFactoryTest_GCDuringPublish_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_31d9);
-        string::ctor_0(t_1.p(), c"LocalFactoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LocalFactoryTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GCDuringPublish".as_ptr(),
@@ -2324,7 +2304,7 @@ pub unsafe fn start_LocalFactoryTest_GCDuringPublish_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/local-factory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

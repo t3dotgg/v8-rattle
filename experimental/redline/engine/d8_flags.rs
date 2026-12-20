@@ -24,8 +24,9 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_string;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8,
 };
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::third_party::libc__::src::src::string::{to_string_i32, to_string_isize};
@@ -2863,12 +2864,12 @@ pub unsafe fn FlagPrefix(flag: basic_string_view<i8, char_traits_i8>) -> basic_s
     if eq == usize::MAX { flag } else { flag.__Cr_substr_usize_usize_const_620df(0, eq) }
 }
 
-pub unsafe fn FlagIntValue(flag: *const string) -> isize {
-    let eq = string::find(flag, b'=' as i8, 0);
+pub unsafe fn FlagIntValue(flag: *const basic_string<i8>) -> isize {
+    let eq = <basic_string<i8>>::find(flag, b'=' as i8, 0);
     (if eq == usize::MAX {
         -1i64
     } else {
-        strtoll(string::__Cr_c_str_const_e0295(flag).add(eq).add(1), std::ptr::null_mut::<*mut i8>(), 10)
+        strtoll(<basic_string<i8>>::__Cr_c_str_const_e0295(flag).add(eq).add(1), std::ptr::null_mut::<*mut i8>(), 10)
     }) as isize
 }
 
@@ -2884,8 +2885,8 @@ pub struct ContainsFlag_Lambda {
 
 impl ContainsFlag_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, f: *const string) -> bool {
-        op_eq_i8_char_traits_i8_1((*this).name, string::to_string_view(f))
+    pub unsafe fn call(this: *const Self, f: *const basic_string<i8>) -> bool {
+        op_eq_i8_char_traits_i8_1((*this).name, <basic_string<i8>>::to_string_view(f))
     }
 }
 
@@ -2895,7 +2896,7 @@ pub unsafe fn SanitizeD8Flags(mut flags: *mut vector_string, fixed_args: *const 
     let _deduped = rt::guard(&raw mut deduped);
     vector_string::__Cr_reserve_usize_4df19(&raw mut deduped, vector_string::size(flags));
     for flag in rt::each(vector_string::begin(flags).__i_, vector_string::end(flags).__i_) {
-        let prefix = FlagPrefix(string::to_string_view(flag));
+        let prefix = FlagPrefix(<basic_string<i8>>::to_string_view(flag));
         let seen = any_of___wrap_iter_string_ptr_Lambda(
             vector_string::begin(&raw mut deduped),
             vector_string::end(&raw mut deduped),
@@ -3445,16 +3446,16 @@ pub unsafe fn SanitizeD8Flags(mut flags: *mut vector_string, fixed_args: *const 
         vector_string::end(flags),
         SanitizeD8Flags_Lambda_586 { _empty: 0 },
     );
-    if !__Cr_op_eq_T_T_bc68b::<string>(cum_it, vector_string::end(flags)) {
-        if __Cr_op_eq_T_T_bc68b::<string>(size_it, vector_string::end(flags))
+    if !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(cum_it, vector_string::end(flags)) {
+        if __Cr_op_eq_T_T_bc68b::<basic_string<i8>>(size_it, vector_string::end(flags))
             || FlagIntValue(cum_it.op_deref()) < FlagIntValue(size_it.op_deref())
         {
             vector_string::__Cr_erase___wrap_iter_const_string_ptr_e4503(
                 flags,
-                __wrap_iter::<*const string>::new_T_56(cum_it),
+                __wrap_iter::<*const basic_string<i8>>::new_T_56(cum_it),
             );
         } else if __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
-            __Cr_op_cmp_T_T_200_76589::<string>(cum_it, size_it),
+            __Cr_op_cmp_T_T_200_76589::<basic_string<i8>>(cum_it, size_it),
             _CmpUnspecifiedParam { _empty: 0 },
         ) {
             iter_swap___wrap_iter_string_ptr(size_it, cum_it);
@@ -3470,8 +3471,8 @@ pub struct SanitizeD8Flags_Lambda_477 {
 
 impl SanitizeD8Flags_Lambda_477 {
     #[inline]
-    pub unsafe fn call(this: *const Self, existing: *const string) -> bool {
-        op_eq_i8_char_traits_i8_1(FlagPrefix(string::to_string_view(existing)), (*this).prefix)
+    pub unsafe fn call(this: *const Self, existing: *const basic_string<i8>) -> bool {
+        op_eq_i8_char_traits_i8_1(FlagPrefix(<basic_string<i8>>::to_string_view(existing)), (*this).prefix)
     }
 }
 
@@ -3513,14 +3514,14 @@ impl SanitizeD8Flags_Lambda_492 {
     pub unsafe fn call(this: *const Self, name: basic_string_view<i8, char_traits_i8>) {
         vector_string::erase___wrap_iter_const_string_ptr___wrap_iter_const_(
             *(*this).flags,
-            __wrap_iter::<*const string>::new_T_56(
+            __wrap_iter::<*const basic_string<i8>>::new_T_56(
                 __Cr_remove_if___wrap_iter_string_ptr_Lambda___wrap_iter_string_ptr___wrap_iter_string_ptr_L_bfb2f(
                     vector_string::begin(*(*this).flags),
                     vector_string::end(*(*this).flags),
                     SanitizeD8Flags_Lambda_call_Lambda_495 { name },
                 ),
             ),
-            __wrap_iter::<*const string>::new_T_56(vector_string::end(*(*this).flags)),
+            __wrap_iter::<*const basic_string<i8>>::new_T_56(vector_string::end(*(*this).flags)),
         );
     }
 }
@@ -3533,8 +3534,8 @@ pub struct SanitizeD8Flags_Lambda_call_Lambda_495 {
 
 impl SanitizeD8Flags_Lambda_call_Lambda_495 {
     #[inline]
-    pub unsafe fn call(this: *const Self, flag: *const string) -> bool {
-        op_eq_i8_char_traits_i8_1((*this).name, string::to_string_view(flag))
+    pub unsafe fn call(this: *const Self, flag: *const basic_string<i8>) -> bool {
+        op_eq_i8_char_traits_i8_1((*this).name, <basic_string<i8>>::to_string_view(flag))
     }
 }
 
@@ -3549,14 +3550,14 @@ impl SanitizeD8Flags_Lambda_498 {
     pub unsafe fn call(this: *const Self, prefix: basic_string_view<i8, char_traits_i8>) {
         vector_string::erase___wrap_iter_const_string_ptr___wrap_iter_const_(
             *(*this).flags,
-            __wrap_iter::<*const string>::new_T_56(
+            __wrap_iter::<*const basic_string<i8>>::new_T_56(
                 __Cr_remove_if___wrap_iter_string_ptr_Lambda___wrap_iter_string_ptr___wrap_iter_string_ptr_L_d5cbc(
                     vector_string::begin(*(*this).flags),
                     vector_string::end(*(*this).flags),
                     SanitizeD8Flags_Lambda_call_Lambda_500 { prefix },
                 ),
             ),
-            __wrap_iter::<*const string>::new_T_56(vector_string::end(*(*this).flags)),
+            __wrap_iter::<*const basic_string<i8>>::new_T_56(vector_string::end(*(*this).flags)),
         );
     }
 }
@@ -3569,8 +3570,8 @@ pub struct SanitizeD8Flags_Lambda_call_Lambda_500 {
 
 impl SanitizeD8Flags_Lambda_call_Lambda_500 {
     #[inline]
-    pub unsafe fn call(this: *const Self, flag: *const string) -> bool {
-        op_eq_i8_char_traits_i8_1(FlagPrefix(string::to_string_view(flag)), (*this).prefix)
+    pub unsafe fn call(this: *const Self, flag: *const basic_string<i8>) -> bool {
+        op_eq_i8_char_traits_i8_1(FlagPrefix(<basic_string<i8>>::to_string_view(flag)), (*this).prefix)
     }
 }
 
@@ -3582,9 +3583,9 @@ pub struct SanitizeD8Flags_Lambda_582 {
 
 impl SanitizeD8Flags_Lambda_582 {
     #[inline]
-    pub unsafe fn call(this: *const Self, flag: *const string) -> bool {
+    pub unsafe fn call(this: *const Self, flag: *const basic_string<i8>) -> bool {
         op_eq_i8_char_traits_i8_1(
-            FlagPrefix(string::to_string_view(flag)),
+            FlagPrefix(<basic_string<i8>>::to_string_view(flag)),
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"--max-inlined-bytecode-size".as_ptr(),
                 __size_: 27,
@@ -3602,9 +3603,9 @@ pub struct SanitizeD8Flags_Lambda_586 {
 
 impl SanitizeD8Flags_Lambda_586 {
     #[inline]
-    pub unsafe fn call(this: *const Self, flag: *const string) -> bool {
+    pub unsafe fn call(this: *const Self, flag: *const basic_string<i8>) -> bool {
         op_eq_i8_char_traits_i8_1(
-            FlagPrefix(string::to_string_view(flag)),
+            FlagPrefix(<basic_string<i8>>::to_string_view(flag)),
             basic_string_view::<i8, char_traits_i8> {
                 __data_: c"--max-inlined-bytecode-size-cumulative".as_ptr(),
                 __size_: 38,
@@ -3615,7 +3616,7 @@ impl SanitizeD8Flags_Lambda_586 {
 }
 
 /// Parses "maglev" or "turbolev". Returns false for another name.
-pub unsafe fn ParseD8FlagProfile(name: *const string, profile: *mut D8FlagProfile) -> bool {
+pub unsafe fn ParseD8FlagProfile(name: *const basic_string<i8>, profile: *mut D8FlagProfile) -> bool {
     if op_eq_i8_char_traits_i8_allocator_i8(name, c"maglev".as_ptr()) {
         *profile = d8_flag_profile::kMaglev;
         return true;
@@ -3797,8 +3798,8 @@ pub unsafe fn RandomD8Flags(
                 Tunable::AsInt(kFlagsTurbolevInlinedSizeMax.p()) as isize,
             );
             {
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"--max-inlined-bytecode-size=".as_ptr(), {
                     to_string_isize(t_2.p(), size);
                     t_2.live()
@@ -4006,8 +4007,8 @@ pub unsafe fn RandomD8Flags(
         let n = *(kDeoptEveryNTimesValues.p() as *const i32)
             .add(Random::Index(rng, size_34::<i32, 7>(kDeoptEveryNTimesValues.p())));
         {
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(t_3.p(), c"--deopt-every-n-times=".as_ptr(), {
                 to_string_i32(t_4.p(), n);
                 t_4.live()
@@ -4151,10 +4152,10 @@ impl RandomD8Flags_Lambda_627 {
     #[inline]
     pub unsafe fn call(this: *const Self, flag: *const i8, min: isize, max: isize) {
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             vector_string::__Cr_push_back_string_ref_206d1((*this).flags, {
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                     t_1.p(),
@@ -4162,7 +4163,7 @@ impl RandomD8Flags_Lambda_627 {
                         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                             t_2.p(),
                             {
-                                string::ctor_0(t_3.p(), flag, rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(t_3.p(), flag, rt::zeroed!(allocator<i8>));
                                 t_3.live()
                             },
                             c"=".as_ptr(),

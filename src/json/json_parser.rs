@@ -89,7 +89,7 @@ use crate::src::objects::elements_kind::{
 };
 use crate::src::objects::field_index::FieldIndex;
 use crate::src::objects::field_type::FieldType;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use crate::src::objects::hash_table::{
@@ -126,7 +126,7 @@ use crate::src::objects::string::{
     SeqTwoByteString, SequentialStringKey, SlicedString, StringShape, String_, ThinString,
 };
 use crate::src::objects::string_table::StringTable;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::union::{JSAny, internal_Union_e13b5};
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::strings::char_predicates::{AsciiAlphaToLower, IsDecimalDigit};
@@ -644,17 +644,17 @@ impl JsonParseInternalizer {
                                     object,
                                     index_name,
                                     handle_Object(
-                                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                             val_nodes_and_snapshots.internal_op_arrow_const_e867b().op_arrow()
-                                                as *const TaggedArrayBase_FixedArray_Object,
+                                                as *const TaggedArrayBase<FixedArray, Object>,
                                             i.wrapping_mul(2),
                                         ),
                                         (*this).isolate_,
                                     ),
                                     handle_Object(
-                                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                             val_nodes_and_snapshots.internal_op_arrow_const_e867b().op_arrow()
-                                                as *const TaggedArrayBase_FixedArray_Object,
+                                                as *const TaggedArrayBase<FixedArray, Object>,
                                             i.wrapping_mul(2).wrapping_add(1),
                                         ),
                                         (*this).isolate_,
@@ -728,9 +728,9 @@ impl JsonParseInternalizer {
                         let _inner_scope_3 = rt::scoped(HandleScope::new((*this).isolate_));
                         let key_name = Handle::<String_>::internal_new_T_Isolate_ptr_8d6f3(
                             internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                     contents.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                        as *const TaggedArrayBase_FixedArray_Object,
+                                        as *const TaggedArrayBase<FixedArray, Object>,
                                     i,
                                 ),
                                 SourceLocation::CurrentIfDebug(),
@@ -777,9 +777,9 @@ impl JsonParseInternalizer {
                         let _inner_scope_4 = rt::scoped(HandleScope::new((*this).isolate_));
                         let key_name = Handle::<String_>::internal_new_T_Isolate_ptr_8d6f3(
                             internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                     contents.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                        as *const TaggedArrayBase_FixedArray_Object,
+                                        as *const TaggedArrayBase<FixedArray, Object>,
                                     i,
                                 ),
                                 SourceLocation::CurrentIfDebug(),
@@ -954,7 +954,7 @@ impl JsonParser<u8> {
             start = SlicedString::offset(string.op_arrow()) as usize;
             let mut parent = SlicedString::parent(string.op_arrow());
             if IsThinString_Tagged_HeapObject(parent.base) {
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_op_assign_T_758_80109::<InternalizedString>(
+                <internal_Tagged_c3d49<String_>>::internal_op_assign_T_758_80109::<InternalizedString>(
                     &raw mut parent,
                     ThinString::actual(
                         internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
@@ -1551,7 +1551,7 @@ impl JsonParser<u8> {
                 let roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
                 JSObject::set_elements(
                     raw_object.op_arrow(),
-                    internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
+                    <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_ad19d::<FixedArray>(
                         roots.empty_fixed_array(),
                     ),
                     UPDATE_WRITE_BARRIER,
@@ -1644,8 +1644,8 @@ impl JsonParser<u8> {
                     let mut value = DirectHandle::<Object>::internal_new_T_674_f08ef((*property).value);
                     // FixedArray is the most recent young allocation, so no write barrier
                     // required.
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        raw_elements.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        raw_elements.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         index,
                         value.internal_op_deref_const_1a7e3(),
                         SKIP_WRITE_BARRIER,
@@ -1779,7 +1779,7 @@ impl JsonParser<u8> {
                 let roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
                 JSObject::set_elements(
                     raw_object.op_arrow(),
-                    internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
+                    <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_ad19d::<FixedArray>(
                         roots.empty_fixed_array(),
                     ),
                     UPDATE_WRITE_BARRIER,
@@ -1882,8 +1882,8 @@ impl JsonParser<u8> {
                     let mut value = DirectHandle::<Object>::internal_new_T_674_f08ef((*property).value);
                     // FixedArray is the most recent young allocation, so no write barrier
                     // required.
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        raw_elements.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        raw_elements.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         index,
                         value.internal_op_deref_const_1a7e3(),
                         SKIP_WRITE_BARRIER,
@@ -2750,8 +2750,8 @@ impl JsonParser<u8> {
                     SourceLocation::CurrentIfDebug(),
                 );
                 for i in 0..length {
-                    TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                        elements.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                        elements.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         i as u32,
                         Smi::FromInt(*SmallVector_i32_64::op_index(&raw mut (*this).smi_elements_, i as usize)),
                     );
@@ -3610,26 +3610,8 @@ impl JsonParser<u8> {
                         let raw_val_node_and_snapshot_array =
                             val_node_and_snapshot_array.internal_op_deref_const_6bcd5();
                         for i in 0..num_elements {
-                            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                                raw_val_node_and_snapshot_array.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
-                                i.wrapping_mul(2) as u32,
-                                (*SmallVector_Handle_Object_16::op_index(
-                                    element_val_node_stack,
-                                    start.wrapping_add(i as usize),
-                                ))
-                                .internal_op_deref_const_2e33d(),
-                                kDefaultMode,
-                            );
-                            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                                raw_val_node_and_snapshot_array.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
-                                i.wrapping_mul(2).wrapping_add(1) as u32,
-                                (*SmallVector_Handle_Object_128::op_index(
-                                    &raw mut (*this).element_stack_,
-                                    start.wrapping_add(i as usize),
-                                ))
-                                .internal_op_deref_const_2e33d(),
-                                kDefaultMode,
-                            );
+                            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(raw_val_node_and_snapshot_array.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>, i.wrapping_mul(2) as u32, (*SmallVector_Handle_Object_16::op_index(element_val_node_stack, start.wrapping_add(i as usize))).internal_op_deref_const_2e33d(), kDefaultMode);
+                            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(raw_val_node_and_snapshot_array.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>, i.wrapping_mul(2).wrapping_add(1) as u32, (*SmallVector_Handle_Object_128::op_index(&raw mut (*this).element_stack_, start.wrapping_add(i as usize))).internal_op_deref_const_2e33d(), kDefaultMode);
                         }
                         SmallVector_Handle_Object_16::base_resize_usize_5d183(element_val_node_stack, start);
                         let mut t_6 = JsonParser_JsonContinuations::<u8>::PopAndEscape_DirectHandle_FixedArray(
@@ -4524,7 +4506,7 @@ impl JsonParser<u16> {
             start = SlicedString::offset(string.op_arrow()) as usize;
             let mut parent = SlicedString::parent(string.op_arrow());
             if IsThinString_Tagged_HeapObject(parent.base) {
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_op_assign_T_758_80109::<InternalizedString>(
+                <internal_Tagged_c3d49<String_>>::internal_op_assign_T_758_80109::<InternalizedString>(
                     &raw mut parent,
                     ThinString::actual(
                         internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
@@ -5107,7 +5089,7 @@ impl JsonParser<u16> {
                 let roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
                 JSObject::set_elements(
                     raw_object.op_arrow(),
-                    internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
+                    <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_ad19d::<FixedArray>(
                         roots.empty_fixed_array(),
                     ),
                     UPDATE_WRITE_BARRIER,
@@ -5200,8 +5182,8 @@ impl JsonParser<u16> {
                     let mut value = DirectHandle::<Object>::internal_new_T_674_f08ef((*property).value);
                     // FixedArray is the most recent young allocation, so no write barrier
                     // required.
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        raw_elements.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        raw_elements.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         index,
                         value.internal_op_deref_const_1a7e3(),
                         SKIP_WRITE_BARRIER,
@@ -5335,7 +5317,7 @@ impl JsonParser<u16> {
                 let roots = ReadOnlyRoots::new_Isolate_ptr((*this).isolate_);
                 JSObject::set_elements(
                     raw_object.op_arrow(),
-                    internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
+                    <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_ad19d::<FixedArray>(
                         roots.empty_fixed_array(),
                     ),
                     UPDATE_WRITE_BARRIER,
@@ -5438,8 +5420,8 @@ impl JsonParser<u16> {
                     let mut value = DirectHandle::<Object>::internal_new_T_674_f08ef((*property).value);
                     // FixedArray is the most recent young allocation, so no write barrier
                     // required.
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        raw_elements.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        raw_elements.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         index,
                         value.internal_op_deref_const_1a7e3(),
                         SKIP_WRITE_BARRIER,
@@ -6292,8 +6274,8 @@ impl JsonParser<u16> {
                     SourceLocation::CurrentIfDebug(),
                 );
                 for i in 0..length {
-                    TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                        elements.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                        elements.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         i as u32,
                         Smi::FromInt(*SmallVector_i32_64::op_index(&raw mut (*this).smi_elements_, i as usize)),
                     );
@@ -7153,26 +7135,8 @@ impl JsonParser<u16> {
                         let raw_val_node_and_snapshot_array =
                             val_node_and_snapshot_array.internal_op_deref_const_6bcd5();
                         for i in 0..num_elements {
-                            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                                raw_val_node_and_snapshot_array.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
-                                i.wrapping_mul(2) as u32,
-                                (*SmallVector_Handle_Object_16::op_index(
-                                    element_val_node_stack,
-                                    start.wrapping_add(i as usize),
-                                ))
-                                .internal_op_deref_const_2e33d(),
-                                kDefaultMode,
-                            );
-                            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                                raw_val_node_and_snapshot_array.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
-                                i.wrapping_mul(2).wrapping_add(1) as u32,
-                                (*SmallVector_Handle_Object_128::op_index(
-                                    &raw mut (*this).element_stack_,
-                                    start.wrapping_add(i as usize),
-                                ))
-                                .internal_op_deref_const_2e33d(),
-                                kDefaultMode,
-                            );
+                            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(raw_val_node_and_snapshot_array.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>, i.wrapping_mul(2) as u32, (*SmallVector_Handle_Object_16::op_index(element_val_node_stack, start.wrapping_add(i as usize))).internal_op_deref_const_2e33d(), kDefaultMode);
+                            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(raw_val_node_and_snapshot_array.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>, i.wrapping_mul(2).wrapping_add(1) as u32, (*SmallVector_Handle_Object_128::op_index(&raw mut (*this).element_stack_, start.wrapping_add(i as usize))).internal_op_deref_const_2e33d(), kDefaultMode);
                         }
                         SmallVector_Handle_Object_16::base_resize_usize_5d183(element_val_node_stack, start);
                         let mut t_6 = JsonParser_JsonContinuations::<u16>::PopAndEscape_DirectHandle_FixedArray(
@@ -8645,8 +8609,8 @@ impl JsonParser<u16> {
 
 pub unsafe fn GetFastKeyChars(
     isolate: *mut Isolate,
-    key: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-    map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    key: internal_Tagged_c3d49<String_>,
+    map: internal_Tagged_c3d49<Map>,
     no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
 ) -> *const u8 {
     let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);

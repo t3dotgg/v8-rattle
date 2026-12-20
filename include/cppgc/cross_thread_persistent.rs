@@ -4,10 +4,9 @@
 //
 // From include/cppgc/cross-thread-persistent.h
 
-use crate::include::cppgc::internal::member_storage::CompressedPointer;
 use crate::include::cppgc::internal::persistent_node::{CrossThreadPersistentRegion, PersistentNode, PersistentRegionLock};
 use crate::include::cppgc::internal::pointer_policies::{
-    DisabledCheckingPolicy, KeepLocationPolicy, StrongCrossThreadPersistentPolicy, WeakCrossThreadPersistentPolicy,
+    KeepLocationPolicy, StrongCrossThreadPersistentPolicy, WeakCrossThreadPersistentPolicy,
 };
 use crate::include::cppgc::member::BasicMember;
 use crate::include::cppgc::persistent::PersistentBase;
@@ -301,8 +300,6 @@ impl
             crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed,
             MemberBarrierPolicy,
             MemberWeaknessTag,
-            DisabledCheckingPolicy,
-            CompressedPointer,
         >,
         loc: SourceLocation,
     ) {
@@ -311,13 +308,11 @@ impl
             StrongCrossThreadPersistentPolicy,
         >::internal_ctor_GCed_ptr_SourceLocation_a197e(
             this,
-            BasicMember::<
+            <BasicMember<
                 crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed,
                 MemberBarrierPolicy,
                 MemberWeaknessTag,
-                DisabledCheckingPolicy,
-                CompressedPointer,
-            >::internal_Get_const_8bca7(&raw const member),
+            >>::internal_Get_const_8bca7(&raw const member),
             loc,
         );
     }
@@ -330,8 +325,6 @@ impl
             crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed,
             MemberBarrierPolicy,
             MemberWeaknessTag,
-            DisabledCheckingPolicy,
-            CompressedPointer,
         >,
     ) -> *mut Self {
         BasicCrossThreadPersistent::<
@@ -339,13 +332,11 @@ impl
             StrongCrossThreadPersistentPolicy,
         >::internal_op_assign_GCed_ptr_870b3(
             this,
-            BasicMember::<
+            <BasicMember<
                 crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed,
                 MemberBarrierPolicy,
                 MemberWeaknessTag,
-                DisabledCheckingPolicy,
-                CompressedPointer,
-            >::internal_Get_const_8bca7(&raw const member),
+            >>::internal_Get_const_8bca7(&raw const member),
         )
     }
 }
@@ -364,8 +355,6 @@ impl
             crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed,
             MemberBarrierPolicy,
             MemberWeaknessTag,
-            DisabledCheckingPolicy,
-            CompressedPointer,
         >,
         loc: SourceLocation,
     ) {
@@ -374,13 +363,11 @@ impl
             WeakCrossThreadPersistentPolicy,
         >::internal_ctor_GCed_ptr_SourceLocation_690d0(
             this,
-            BasicMember::<
+            <BasicMember<
                 crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed,
                 MemberBarrierPolicy,
                 MemberWeaknessTag,
-                DisabledCheckingPolicy,
-                CompressedPointer,
-            >::internal_Get_const_8bca7(&raw const member),
+            >>::internal_Get_const_8bca7(&raw const member),
             loc,
         );
     }
@@ -392,8 +379,6 @@ impl
             crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed,
             MemberBarrierPolicy,
             MemberWeaknessTag,
-            DisabledCheckingPolicy,
-            CompressedPointer,
         >,
     ) -> *mut Self {
         BasicCrossThreadPersistent::<
@@ -401,13 +386,11 @@ impl
             WeakCrossThreadPersistentPolicy,
         >::internal_op_assign_GCed_ptr_b89f4(
             this,
-            BasicMember::<
+            <BasicMember<
                 crate::test_::unittests::heap::cppgc::persistent_family_unittest::GCed,
                 MemberBarrierPolicy,
                 MemberWeaknessTag,
-                DisabledCheckingPolicy,
-                CompressedPointer,
-            >::internal_Get_const_8bca7(&raw const member),
+            >>::internal_Get_const_8bca7(&raw const member),
         )
     }
 }

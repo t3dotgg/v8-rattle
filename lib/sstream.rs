@@ -16,7 +16,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::istream::iostream;
 use crate::lib::streambuf::streambuf;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 // Class template basic_stringbuf [stringbuf]
@@ -25,7 +25,7 @@ use crate::lib::string_view::basic_string_view;
 #[derive(Clone, Copy)]
 pub struct stringbuf {
     pub base: streambuf,
-    pub __str_: string,
+    pub __str_: basic_string<i8>,
     pub __hm_: *mut i8,
     pub __mode_: u32,
 }
@@ -39,7 +39,7 @@ impl stringbuf {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = (stringbuf_VTABLE.p() as *const usize).add(2) as *const rt::Table;
-        string::__Cr_dtor_8796b(&raw mut (*this).__str_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).__str_);
         streambuf::dtor(this as *mut streambuf);
     }
 
@@ -48,7 +48,7 @@ impl stringbuf {
         streambuf::ctor(this as *mut streambuf);
 
         (*this).base.vptr = (stringbuf_VTABLE.p() as *const usize).add(2) as *const rt::Table;
-        string::ctor(&raw mut (*this).__str_);
+        <basic_string<i8>>::ctor(&raw mut (*this).__str_);
 
         (*this).__hm_ = std::ptr::null_mut::<i8>();
         (*this).__mode_ = __wch;
@@ -57,11 +57,11 @@ impl stringbuf {
     }
 
     #[inline]
-    pub unsafe fn __Cr_ctor_string_ref_u32_c9bd1(this: *mut Self, __s: *const string, __wch: u32) {
+    pub unsafe fn __Cr_ctor_string_ref_u32_c9bd1(this: *mut Self, __s: *const basic_string<i8>, __wch: u32) {
         streambuf::ctor(this as *mut streambuf);
 
         (*this).base.vptr = (stringbuf_VTABLE.p() as *const usize).add(2) as *const rt::Table;
-        string::ctor_allocator_i8_ref(&raw mut (*this).__str_, string::get_allocator(__s));
+        <basic_string<i8>>::ctor_allocator_i8_ref(&raw mut (*this).__str_, <basic_string<i8>>::get_allocator(__s));
 
         (*this).__hm_ = std::ptr::null_mut::<i8>();
         (*this).__mode_ = __wch;
@@ -69,39 +69,39 @@ impl stringbuf {
     }
 
     #[inline]
-    pub unsafe fn str__const(ret: *mut string, this: *const Self) {
-        Self::str__allocator_i8(ret, this, &string::get_allocator(&raw const (*this).__str_));
+    pub unsafe fn str__const(ret: *mut basic_string<i8>, this: *const Self) {
+        Self::str__allocator_i8(ret, this, &<basic_string<i8>>::get_allocator(&raw const (*this).__str_));
     }
 
     #[inline]
-    pub unsafe fn str__allocator_i8(ret: *mut string, this: *const Self, __sa: *const allocator<i8>) {
-        string::ctor_string_view_0(ret, Self::view(this), *__sa);
+    pub unsafe fn str__allocator_i8(ret: *mut basic_string<i8>, this: *const Self, __sa: *const allocator<i8>) {
+        <basic_string<i8>>::ctor_string_view_0(ret, Self::view(this), *__sa);
     }
 
     #[inline]
-    pub unsafe fn __Cr_str__string_ref_6dad7(this: *mut Self, __s: *const string) {
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).__str_, __s);
+    pub unsafe fn __Cr_str__string_ref_6dad7(this: *mut Self, __s: *const basic_string<i8>) {
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).__str_, __s);
         Self::__init_buf_ptrs(this);
     }
 
     pub unsafe fn __init_buf_ptrs(this: *mut Self) {
         (*this).__hm_ = std::ptr::null_mut::<i8>();
-        let data: *mut i8 = string::__Cr_data_2ff9e(&raw mut (*this).__str_);
-        let mut sz: usize = string::__Cr_size_const_a6eef(&raw const (*this).__str_);
+        let data: *mut i8 = <basic_string<i8>>::__Cr_data_2ff9e(&raw mut (*this).__str_);
+        let mut sz: usize = <basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*this).__str_);
         if ((*this).__mode_ & ios_base::in_) != 0 {
             (*this).__hm_ = data.add(sz);
             streambuf::setg(this as *mut streambuf, data, data, (*this).__hm_);
         }
         if ((*this).__mode_ & ios_base::out) != 0 {
             (*this).__hm_ = data.add(sz);
-            string::__Cr_resize_usize_e5ae4(
+            <basic_string<i8>>::__Cr_resize_usize_e5ae4(
                 &raw mut (*this).__str_,
-                string::__Cr_capacity_const_ace72(&raw const (*this).__str_),
+                <basic_string<i8>>::__Cr_capacity_const_ace72(&raw const (*this).__str_),
             );
             streambuf::setp(
                 this as *mut streambuf,
                 data,
-                data.add(string::__Cr_size_const_a6eef(&raw const (*this).__str_)),
+                data.add(<basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*this).__str_)),
             );
             if ((*this).__mode_ & (ios_base::app | ios_base::ate)) != 0 {
                 while sz > 2147483647 {
@@ -191,7 +191,7 @@ impl ostringstream {
     }
 
     #[inline]
-    pub unsafe fn str__const(ret: *mut string, this: *const Self) {
+    pub unsafe fn str__const(ret: *mut basic_string<i8>, this: *const Self) {
         stringbuf::str__const(ret, &raw const (*this).__sb_);
     }
 }
@@ -251,7 +251,7 @@ impl stringstream {
     }
 
     #[inline]
-    pub unsafe fn __Cr_ctor_string_ref_u32_e9045(this: *mut Self, __s: *const string, __wch: u32) {
+    pub unsafe fn __Cr_ctor_string_ref_u32_e9045(this: *mut Self, __s: *const basic_string<i8>, __wch: u32) {
         ios::ctor((this as *mut u8).add(128) as *mut ios);
 
         Self::__Cr_ctor_base_string_ref_u32_1150a(this, stringstream_VTT.p() as *const *const rt::Table, __s, __wch);
@@ -261,7 +261,7 @@ impl stringstream {
     pub unsafe fn __Cr_ctor_base_string_ref_u32_1150a(
         this: *mut Self,
         vtt: *const *const rt::Table,
-        __s: *const string,
+        __s: *const basic_string<i8>,
         __wch: u32,
     ) {
         (*this).vptr = *vtt;
@@ -276,7 +276,7 @@ impl stringstream {
     }
 
     #[inline]
-    pub unsafe fn str__const(ret: *mut string, this: *const Self) {
+    pub unsafe fn str__const(ret: *mut basic_string<i8>, this: *const Self) {
         stringbuf::str__const(ret, &raw const (*this).__sb_);
     }
 }

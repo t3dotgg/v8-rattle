@@ -10,7 +10,7 @@ use crate::copies::lib::__ostream::basic_ostream::{
 use crate::lib::iomanip::{op_shl_i8_char_traits_i8, setw};
 use crate::lib::ios::{dec, hex, ios, ios_base};
 use crate::lib::streambuf::streambuf;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::memory::base_ReadUnalignedValue_usize_28_77a81;
 use crate::src::codegen::bailout_reason::{AbortReason, GetAbortReason};
@@ -24,7 +24,7 @@ use crate::src::objects::contexts::Context;
 use crate::src::objects::fixed_array::{TaggedArrayBase_bb52, TrustedFixedArray};
 use crate::src::objects::objects::{Brief, op_shl};
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
 
 impl BytecodeDecoder {
@@ -405,7 +405,7 @@ impl BytecodeDecoder {
     pub unsafe fn Decode(
         os: *mut ostream,
         bytecode_start: *const u8,
-        constant_pool: internal_Tagged_c3d49<TrustedFixedArray, Tagged_HeapObject>,
+        constant_pool: internal_Tagged_c3d49<TrustedFixedArray>,
         with_hex: bool,
     ) -> *mut ostream {
         let mut bytecode = Bytecodes::FromByte(*bytecode_start.add(0));
@@ -441,7 +441,7 @@ impl BytecodeDecoder {
             }
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Bytecodes::ToString_OperandScale(t_1.p(), bytecode, operand_scale, c".".as_ptr());
             op_shl_i8_char_traits_i8_allocator_i8(os, t_1.live());
         }
@@ -469,7 +469,7 @@ impl BytecodeDecoder {
                         ostream::op_shl_u32(op_shl_char_traits_i8_i8_ptr(os, c"[".as_ptr()), idx),
                         c":".as_ptr(),
                     );
-                    let mut string = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::new();
+                    let mut string = <internal_Tagged_c3d49<String_>>::new();
                     if TryCast_String__Object_Tagged(obj, &raw mut string) {
                         op_shl_char_traits_i8(os, b'"' as i8);
                         if String_::length(string.op_arrow()) > String_::kMaxShortPrintLength {
@@ -586,7 +586,7 @@ impl BytecodeDecoder {
                 operand_type::kReg | operand_type::kRegOut | operand_type::kRegInOut => {
                     let reg = Self::DecodeRegisterOperand(operand_start, op_type, operand_scale);
                     {
-                        rt::temp!(t_2, string);
+                        rt::temp!(t_2, basic_string<i8>);
                         Register::ToString(t_2.p(), &raw const reg);
                         op_shl_i8_char_traits_i8_allocator_i8(os, t_2.live());
                     }
@@ -595,9 +595,9 @@ impl BytecodeDecoder {
                     let reg_list = Self::DecodeRegisterListOperand(operand_start, 3, op_type, operand_scale);
                     {
                         let mut t_5 = rt::room!(Register);
-                        rt::temp!(t_3, string);
+                        rt::temp!(t_3, basic_string<i8>);
                         let mut t_6 = rt::room!(Register);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         Register::ToString(t_3.p(), {
                             t_5 = reg_list.first_register();
                             &raw const t_5
@@ -621,9 +621,9 @@ impl BytecodeDecoder {
                     let reg_list = Self::DecodeRegisterListOperand(operand_start, 2, op_type, operand_scale);
                     {
                         let mut t_9 = rt::room!(Register);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         let mut t_10 = rt::room!(Register);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         Register::ToString(t_7.p(), {
                             t_9 = reg_list.first_register();
                             &raw const t_9
@@ -651,9 +651,9 @@ impl BytecodeDecoder {
                     let reg_list = Self::DecodeRegisterListOperand(operand_start, count, op_type, operand_scale);
                     {
                         let mut t_13 = rt::room!(Register);
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         let mut t_14 = rt::room!(Register);
-                        rt::temp!(t_12, string);
+                        rt::temp!(t_12, basic_string<i8>);
                         Register::ToString(t_11.p(), {
                             t_13 = reg_list.first_register();
                             &raw const t_13

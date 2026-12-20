@@ -37,11 +37,11 @@ use crate::lib::__locale_dir::locale::locale;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{
-    __Cr_optional_695cf, __optional_move_base_locale_0, __optional_move_base_string_0, __optional_storage_base_string,
+    __Cr_optional_695cf, __optional_move_base_locale_0, __optional_storage_base_string, optional_string,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__variant::monostate::monostate;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
 pub unsafe fn make_format_args_format_context_const_i8_array(
@@ -333,8 +333,11 @@ pub struct basic_format_string<_Args0, _Args1> {
     pub _of: std::marker::PhantomData<(_Args0, _Args1)>,
 }
 
+pub type basic_format_string_i8_string_ref_string_ref =
+    basic_format_string<*mut basic_string<i8>, *mut basic_string<i8>>;
+
 pub type basic_format_string_i8_string_view_ref_string =
-    basic_format_string<*mut basic_string_view<i8, char_traits_i8>, string>;
+    basic_format_string<*mut basic_string_view<i8, char_traits_i8>, basic_string<i8>>;
 
 pub type basic_format_string_i8_0841 =
     basic_format_string<*mut basic_string_view<i8, char_traits_i8>, *mut basic_string_view<i8, char_traits_i8>>;
@@ -386,7 +389,7 @@ pub unsafe fn vformat_to_91fe(
 // constant folding is successful, the formatting is performed and the resulting string is returned.
 
 pub unsafe fn __try_constant_folding_i8(
-    ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    ret: *mut optional_string,
     __fmt: basic_string_view<i8, char_traits_i8>,
     __args: basic_format_args_format_context,
 ) {
@@ -400,37 +403,34 @@ pub unsafe fn __try_constant_folding_i8(
             (const { &[123, 125, 0i32] }).as_ptr(),
         )),
     );
-    *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+    *ret = optional_string::__Cr_new_nullopt_t_77985(nullopt);
 }
 
 /// TODO FMT This needs to be a template or std::to_chars(floating-point) availability markup
 /// fires too eagerly, see http://llvm.org/PR61563.
 #[inline(always)]
 pub unsafe fn vformat_void(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     __fmt: basic_string_view<i8, char_traits_i8>,
     __args: basic_format_args_format_context,
 ) {
-    let mut result = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+    let mut result = rt::room!(optional_string);
     __try_constant_folding_i8(&raw mut result, __fmt, __args);
     let _result = rt::guard(&raw mut result);
     if __optional_storage_base_string::__Cr_has_value_const_c7ad7(&raw const result.base.base.base.base.base) {
-        string::__Cr_ctor_string_ref_c350e(
-            ret,
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_a3bed(&raw mut result),
-        );
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, optional_string::__Cr_op_deref_a3bed(&raw mut result));
         return;
     }
     rt::local!(buffer, __allocating_buffer_i8);
     __allocating_buffer_i8::ctor(buffer);
     let _buffer = rt::guard(buffer);
     vformat_to_91fe(__output_buffer_i8::__make_output_iterator(buffer as *mut __output_buffer_i8), __fmt, __args);
-    string::ctor_string_view_0(ret, __allocating_buffer_i8::__view(buffer), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_string_view_0(ret, __allocating_buffer_i8::__view(buffer), rt::zeroed!(allocator<i8>));
 }
 
 #[inline(always)]
 pub unsafe fn format_i8_array_ref(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     __fmt: basic_format_string_i8_i8_array_ref,
     __args: *const [i8; 1],
 ) {

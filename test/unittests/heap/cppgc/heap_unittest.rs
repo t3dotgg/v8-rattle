@@ -32,7 +32,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::macros::RoundUp_usize;
 use crate::src::heap::cppgc_internal::globals::{kAllocationGranularity, kLargeObjectSizeThreshold};
@@ -357,11 +357,11 @@ pub static GCHeapTest_PreciseGCReclaimsObjectOnStack_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_GCHeapTest_PreciseGCReclaimsObjectOnStack_Test_test_info_() {
     *GCHeapTest_PreciseGCReclaimsObjectOnStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bb3c);
-        string::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PreciseGCReclaimsObjectOnStack".as_ptr(),
@@ -371,7 +371,7 @@ pub unsafe fn start_GCHeapTest_PreciseGCReclaimsObjectOnStack_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -611,11 +611,11 @@ pub static GCHeapTest_ConservativeGCRetainsObjectOnStack_Test_test_info_: rt::La
 
 pub unsafe fn start_GCHeapTest_ConservativeGCRetainsObjectOnStack_Test_test_info_() {
     *GCHeapTest_ConservativeGCRetainsObjectOnStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_73b4);
-        string::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConservativeGCRetainsObjectOnStack".as_ptr(),
@@ -625,7 +625,7 @@ pub unsafe fn start_GCHeapTest_ConservativeGCRetainsObjectOnStack_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -794,11 +794,11 @@ pub static GCHeapTest_ConservativeGCFromLargeObjectCtorFindsObject_Test_test_inf
 
 pub unsafe fn start_GCHeapTest_ConservativeGCFromLargeObjectCtorFindsObject_Test_test_info_() {
     *GCHeapTest_ConservativeGCFromLargeObjectCtorFindsObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a104);
-        string::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConservativeGCFromLargeObjectCtorFindsObject".as_ptr(),
@@ -808,7 +808,7 @@ pub unsafe fn start_GCHeapTest_ConservativeGCFromLargeObjectCtorFindsObject_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1029,11 +1029,11 @@ pub static GCHeapTest_ObjectPayloadSize_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_GCHeapTest_ObjectPayloadSize_Test_test_info_() {
     *GCHeapTest_ObjectPayloadSize_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bb12);
-        string::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObjectPayloadSize".as_ptr(),
@@ -1043,7 +1043,7 @@ pub unsafe fn start_GCHeapTest_ObjectPayloadSize_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1257,11 +1257,11 @@ pub static GCHeapTest_AllocateWithAdditionalBytes_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_GCHeapTest_AllocateWithAdditionalBytes_Test_test_info_() {
     *GCHeapTest_AllocateWithAdditionalBytes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d7da);
-        string::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateWithAdditionalBytes".as_ptr(),
@@ -1271,7 +1271,7 @@ pub unsafe fn start_GCHeapTest_AllocateWithAdditionalBytes_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1438,11 +1438,11 @@ pub static GCHeapTest_AllocatedSizeDependOnAdditionalBytes_Test_test_info_: rt::
 
 pub unsafe fn start_GCHeapTest_AllocatedSizeDependOnAdditionalBytes_Test_test_info_() {
     *GCHeapTest_AllocatedSizeDependOnAdditionalBytes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7983);
-        string::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocatedSizeDependOnAdditionalBytes".as_ptr(),
@@ -1452,7 +1452,7 @@ pub unsafe fn start_GCHeapTest_AllocatedSizeDependOnAdditionalBytes_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1571,11 +1571,11 @@ pub static GCHeapTest_Epoch_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_GCHeapTest_Epoch_Test_test_info_() {
     *GCHeapTest_Epoch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9a3a);
-        string::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Epoch".as_ptr(),
@@ -1585,7 +1585,7 @@ pub unsafe fn start_GCHeapTest_Epoch_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1713,11 +1713,11 @@ pub static GCHeapTest_NoGarbageCollectionScope_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_GCHeapTest_NoGarbageCollectionScope_Test_test_info_() {
     *GCHeapTest_NoGarbageCollectionScope_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_bc54);
-            string::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"NoGarbageCollectionScope".as_ptr(),
@@ -1727,7 +1727,7 @@ pub unsafe fn start_GCHeapTest_NoGarbageCollectionScope_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1821,7 +1821,7 @@ impl GCHeapTest_IsGarbageCollectionAllowed_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1834,7 +1834,7 @@ impl GCHeapTest_IsGarbageCollectionAllowed_Test {
                             _of: std::marker::PhantomData,
                         },
                         228,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_4.p(), &raw const gtest_are_.assertion_result, c"subtle::DisallowGarbageCollectionScope::IsGarbageCollectionAllowed( GetHeap()->GetHeapHandle())".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_4.live()
                         }),
@@ -1867,7 +1867,7 @@ impl GCHeapTest_IsGarbageCollectionAllowed_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -1880,7 +1880,7 @@ impl GCHeapTest_IsGarbageCollectionAllowed_Test {
                                 _of: std::marker::PhantomData,
                             },
                             233,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(t_8.p(), &raw const gtest_are_.assertion_result, c"subtle::DisallowGarbageCollectionScope::IsGarbageCollectionAllowed( GetHeap()->GetHeapHandle())".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                 t_8.live()
                             }),
@@ -1897,11 +1897,11 @@ pub static GCHeapTest_IsGarbageCollectionAllowed_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_GCHeapTest_IsGarbageCollectionAllowed_Test_test_info_() {
     *GCHeapTest_IsGarbageCollectionAllowed_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_470f_e470f);
-        string::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsGarbageCollectionAllowed".as_ptr(),
@@ -1911,7 +1911,7 @@ pub unsafe fn start_GCHeapTest_IsGarbageCollectionAllowed_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2001,7 +2001,7 @@ impl GCHeapTest_IsMarking_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2014,7 +2014,7 @@ impl GCHeapTest_IsMarking_Test {
                             _of: std::marker::PhantomData,
                         },
                         241,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2041,7 +2041,7 @@ impl GCHeapTest_IsMarking_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2054,7 +2054,7 @@ impl GCHeapTest_IsMarking_Test {
                             _of: std::marker::PhantomData,
                         },
                         243,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2081,7 +2081,7 @@ impl GCHeapTest_IsMarking_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -2094,7 +2094,7 @@ impl GCHeapTest_IsMarking_Test {
                             _of: std::marker::PhantomData,
                         },
                         245,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2121,7 +2121,7 @@ impl GCHeapTest_IsMarking_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -2134,7 +2134,7 @@ impl GCHeapTest_IsMarking_Test {
                             _of: std::marker::PhantomData,
                         },
                         247,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2156,11 +2156,11 @@ pub static GCHeapTest_IsMarking_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_GCHeapTest_IsMarking_Test_test_info_() {
     *GCHeapTest_IsMarking_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ad4d_bad4d);
-        string::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsMarking".as_ptr(),
@@ -2170,7 +2170,7 @@ pub unsafe fn start_GCHeapTest_IsMarking_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2261,7 +2261,7 @@ impl GCHeapTest_IsSweeping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2274,7 +2274,7 @@ impl GCHeapTest_IsSweeping_Test {
                             _of: std::marker::PhantomData,
                         },
                         254,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2301,7 +2301,7 @@ impl GCHeapTest_IsSweeping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2314,7 +2314,7 @@ impl GCHeapTest_IsSweeping_Test {
                             _of: std::marker::PhantomData,
                         },
                         256,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2341,7 +2341,7 @@ impl GCHeapTest_IsSweeping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -2354,7 +2354,7 @@ impl GCHeapTest_IsSweeping_Test {
                             _of: std::marker::PhantomData,
                         },
                         258,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2381,7 +2381,7 @@ impl GCHeapTest_IsSweeping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -2394,7 +2394,7 @@ impl GCHeapTest_IsSweeping_Test {
                             _of: std::marker::PhantomData,
                         },
                         260,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2416,11 +2416,11 @@ pub static GCHeapTest_IsSweeping_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_GCHeapTest_IsSweeping_Test_test_info_() {
     *GCHeapTest_IsSweeping_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1d68);
-        string::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsSweeping".as_ptr(),
@@ -2430,7 +2430,7 @@ pub unsafe fn start_GCHeapTest_IsSweeping_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2489,7 +2489,7 @@ impl GCedExpectSweepingOnOwningThread {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2502,7 +2502,7 @@ impl GCedExpectSweepingOnOwningThread {
                             _of: std::marker::PhantomData,
                         },
                         271,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2581,7 +2581,7 @@ impl GCHeapTest_IsSweepingOnOwningThread_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2594,7 +2594,7 @@ impl GCHeapTest_IsSweepingOnOwningThread_Test {
                             _of: std::marker::PhantomData,
                         },
                         288,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2621,7 +2621,7 @@ impl GCHeapTest_IsSweepingOnOwningThread_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2634,7 +2634,7 @@ impl GCHeapTest_IsSweepingOnOwningThread_Test {
                             _of: std::marker::PhantomData,
                         },
                         290,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2661,7 +2661,7 @@ impl GCHeapTest_IsSweepingOnOwningThread_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -2674,7 +2674,7 @@ impl GCHeapTest_IsSweepingOnOwningThread_Test {
                             _of: std::marker::PhantomData,
                         },
                         292,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2701,7 +2701,7 @@ impl GCHeapTest_IsSweepingOnOwningThread_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -2714,7 +2714,7 @@ impl GCHeapTest_IsSweepingOnOwningThread_Test {
                             _of: std::marker::PhantomData,
                         },
                         294,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2737,11 +2737,11 @@ pub static GCHeapTest_IsSweepingOnOwningThread_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_GCHeapTest_IsSweepingOnOwningThread_Test_test_info_() {
     *GCHeapTest_IsSweepingOnOwningThread_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_d5a9_dd5a9);
-            string::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IsSweepingOnOwningThread".as_ptr(),
@@ -2751,7 +2751,7 @@ pub unsafe fn start_GCHeapTest_IsSweepingOnOwningThread_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2824,7 +2824,7 @@ impl ExpectAtomicPause {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2837,7 +2837,7 @@ impl ExpectAtomicPause {
                             _of: std::marker::PhantomData,
                         },
                         305,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2865,7 +2865,7 @@ impl ExpectAtomicPause {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2878,7 +2878,7 @@ impl ExpectAtomicPause {
                             _of: std::marker::PhantomData,
                         },
                         308,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2956,7 +2956,7 @@ impl GCHeapTest_IsInAtomicPause_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2969,7 +2969,7 @@ impl GCHeapTest_IsInAtomicPause_Test {
                             _of: std::marker::PhantomData,
                         },
                         322,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2996,7 +2996,7 @@ impl GCHeapTest_IsInAtomicPause_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -3009,7 +3009,7 @@ impl GCHeapTest_IsInAtomicPause_Test {
                             _of: std::marker::PhantomData,
                         },
                         324,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3036,7 +3036,7 @@ impl GCHeapTest_IsInAtomicPause_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -3049,7 +3049,7 @@ impl GCHeapTest_IsInAtomicPause_Test {
                             _of: std::marker::PhantomData,
                         },
                         326,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3076,7 +3076,7 @@ impl GCHeapTest_IsInAtomicPause_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -3089,7 +3089,7 @@ impl GCHeapTest_IsInAtomicPause_Test {
                             _of: std::marker::PhantomData,
                         },
                         328,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3111,11 +3111,11 @@ pub static GCHeapTest_IsInAtomicPause_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_GCHeapTest_IsInAtomicPause_Test_test_info_() {
     *GCHeapTest_IsInAtomicPause_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_79a2);
-        string::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsInAtomicPause".as_ptr(),
@@ -3125,7 +3125,7 @@ pub unsafe fn start_GCHeapTest_IsInAtomicPause_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3215,11 +3215,11 @@ pub static GCHeapTest_TerminateEmptyHeap_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_GCHeapTest_TerminateEmptyHeap_Test_test_info_() {
     *GCHeapTest_TerminateEmptyHeap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_789d_c789d);
-        string::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TerminateEmptyHeap".as_ptr(),
@@ -3229,7 +3229,7 @@ pub unsafe fn start_GCHeapTest_TerminateEmptyHeap_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3330,7 +3330,7 @@ impl GCHeapTest_TerminateClearsPersistent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3343,7 +3343,7 @@ impl GCHeapTest_TerminateClearsPersistent_Test {
                             _of: std::marker::PhantomData,
                         },
                         335,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3375,7 +3375,7 @@ impl GCHeapTest_TerminateClearsPersistent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -3388,7 +3388,7 @@ impl GCHeapTest_TerminateClearsPersistent_Test {
                             _of: std::marker::PhantomData,
                         },
                         337,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3411,11 +3411,11 @@ pub static GCHeapTest_TerminateClearsPersistent_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_GCHeapTest_TerminateClearsPersistent_Test_test_info_() {
     *GCHeapTest_TerminateClearsPersistent_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_bf5c);
-            string::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TerminateClearsPersistent".as_ptr(),
@@ -3425,7 +3425,7 @@ pub unsafe fn start_GCHeapTest_TerminateClearsPersistent_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3575,11 +3575,11 @@ pub static GCHeapTest_TerminateInvokesDestructor_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_GCHeapTest_TerminateInvokesDestructor_Test_test_info_() {
     *GCHeapTest_TerminateInvokesDestructor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_03e3);
-        string::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TerminateInvokesDestructor".as_ptr(),
@@ -3589,7 +3589,7 @@ pub unsafe fn start_GCHeapTest_TerminateInvokesDestructor_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3648,7 +3648,7 @@ impl Cloner {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3661,7 +3661,7 @@ impl Cloner {
                             _of: std::marker::PhantomData,
                         },
                         358,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3698,7 +3698,7 @@ impl Cloner {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3711,7 +3711,7 @@ impl Cloner {
                             _of: std::marker::PhantomData,
                         },
                         358,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3748,7 +3748,7 @@ impl Cloner {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3761,7 +3761,7 @@ impl Cloner {
                             _of: std::marker::PhantomData,
                         },
                         358,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3796,7 +3796,7 @@ impl Cloner {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3809,7 +3809,7 @@ impl Cloner {
                             _of: std::marker::PhantomData,
                         },
                         358,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3886,11 +3886,11 @@ pub static Cloner_CrossThreadPersistent_destructor_count: rt::Global<usize> = rt
 
 pub static Cloner_WeakCrossThreadPersistent_destructor_count: rt::Global<usize> = rt::Global::zeroed();
 
-pub unsafe fn TerminateReclaimsNewState_Persistent(mut platform: shared_ptr<Platform, *mut Platform>) {
+pub unsafe fn TerminateReclaimsNewState_Persistent(mut platform: shared_ptr<Platform>) {
     let _platform = rt::guard(&raw mut platform);
     let mut heap: __Cr_unique_ptr_Heap_f7447 = {
         rt::temp!(t_1, Heap_HeapOptions);
-        crate::include::cppgc::heap::Heap::Create(shared_ptr::<Platform, *mut Platform>::__Cr_new_T_d58d3(platform), {
+        crate::include::cppgc::heap::Heap::Create(<shared_ptr<Platform>>::__Cr_new_T_d58d3(platform), {
             Heap_HeapOptions::Default_(t_1.p());
             t_1.live()
         })
@@ -3922,7 +3922,7 @@ pub unsafe fn TerminateReclaimsNewState_Persistent(mut platform: shared_ptr<Plat
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_2, Message);
-                rt::temp!(t_5, string);
+                rt::temp!(t_5, basic_string<i8>);
                 rt::temp!(t_4, AssertHelper);
                 Message::ctor(t_2.p());
                 let a_3 = t_2.live() as *const Message;
@@ -3935,7 +3935,7 @@ pub unsafe fn TerminateReclaimsNewState_Persistent(mut platform: shared_ptr<Plat
                         _of: std::marker::PhantomData,
                     },
                     391,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_5.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3965,7 +3965,7 @@ pub unsafe fn TerminateReclaimsNewState_Persistent(mut platform: shared_ptr<Plat
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_6, Message);
-                rt::temp!(t_9, string);
+                rt::temp!(t_9, basic_string<i8>);
                 rt::temp!(t_8, AssertHelper);
                 Message::ctor(t_6.p());
                 let a_7 = t_6.live() as *const Message;
@@ -3978,7 +3978,7 @@ pub unsafe fn TerminateReclaimsNewState_Persistent(mut platform: shared_ptr<Plat
                         _of: std::marker::PhantomData,
                     },
                     393,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_9.p(),
                             &raw const gtest_are_.assertion_result,
@@ -4022,11 +4022,11 @@ pub unsafe fn TerminateReclaimsNewState_Persistent(mut platform: shared_ptr<Plat
     }
 }
 
-pub unsafe fn TerminateReclaimsNewState_WeakPersistent(mut platform: shared_ptr<Platform, *mut Platform>) {
+pub unsafe fn TerminateReclaimsNewState_WeakPersistent(mut platform: shared_ptr<Platform>) {
     let _platform = rt::guard(&raw mut platform);
     let mut heap: __Cr_unique_ptr_Heap_f7447 = {
         rt::temp!(t_1, Heap_HeapOptions);
-        crate::include::cppgc::heap::Heap::Create(shared_ptr::<Platform, *mut Platform>::__Cr_new_T_d58d3(platform), {
+        crate::include::cppgc::heap::Heap::Create(<shared_ptr<Platform>>::__Cr_new_T_d58d3(platform), {
             Heap_HeapOptions::Default_(t_1.p());
             t_1.live()
         })
@@ -4058,7 +4058,7 @@ pub unsafe fn TerminateReclaimsNewState_WeakPersistent(mut platform: shared_ptr<
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_2, Message);
-                rt::temp!(t_5, string);
+                rt::temp!(t_5, basic_string<i8>);
                 rt::temp!(t_4, AssertHelper);
                 Message::ctor(t_2.p());
                 let a_3 = t_2.live() as *const Message;
@@ -4071,7 +4071,7 @@ pub unsafe fn TerminateReclaimsNewState_WeakPersistent(mut platform: shared_ptr<
                         _of: std::marker::PhantomData,
                     },
                     391,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_5.p(),
                             &raw const gtest_are_.assertion_result,
@@ -4101,7 +4101,7 @@ pub unsafe fn TerminateReclaimsNewState_WeakPersistent(mut platform: shared_ptr<
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_6, Message);
-                rt::temp!(t_9, string);
+                rt::temp!(t_9, basic_string<i8>);
                 rt::temp!(t_8, AssertHelper);
                 Message::ctor(t_6.p());
                 let a_7 = t_6.live() as *const Message;
@@ -4114,7 +4114,7 @@ pub unsafe fn TerminateReclaimsNewState_WeakPersistent(mut platform: shared_ptr<
                         _of: std::marker::PhantomData,
                     },
                     393,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_9.p(),
                             &raw const gtest_are_.assertion_result,
@@ -4158,11 +4158,11 @@ pub unsafe fn TerminateReclaimsNewState_WeakPersistent(mut platform: shared_ptr<
     }
 }
 
-pub unsafe fn TerminateReclaimsNewState_CrossThreadPersistent(mut platform: shared_ptr<Platform, *mut Platform>) {
+pub unsafe fn TerminateReclaimsNewState_CrossThreadPersistent(mut platform: shared_ptr<Platform>) {
     let _platform = rt::guard(&raw mut platform);
     let mut heap: __Cr_unique_ptr_Heap_f7447 = {
         rt::temp!(t_1, Heap_HeapOptions);
-        crate::include::cppgc::heap::Heap::Create(shared_ptr::<Platform, *mut Platform>::__Cr_new_T_d58d3(platform), {
+        crate::include::cppgc::heap::Heap::Create(<shared_ptr<Platform>>::__Cr_new_T_d58d3(platform), {
             Heap_HeapOptions::Default_(t_1.p());
             t_1.live()
         })
@@ -4194,7 +4194,7 @@ pub unsafe fn TerminateReclaimsNewState_CrossThreadPersistent(mut platform: shar
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_2, Message);
-                rt::temp!(t_5, string);
+                rt::temp!(t_5, basic_string<i8>);
                 rt::temp!(t_4, AssertHelper);
                 Message::ctor(t_2.p());
                 let a_3 = t_2.live() as *const Message;
@@ -4207,7 +4207,7 @@ pub unsafe fn TerminateReclaimsNewState_CrossThreadPersistent(mut platform: shar
                         _of: std::marker::PhantomData,
                     },
                     391,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_5.p(),
                             &raw const gtest_are_.assertion_result,
@@ -4237,7 +4237,7 @@ pub unsafe fn TerminateReclaimsNewState_CrossThreadPersistent(mut platform: shar
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_6, Message);
-                rt::temp!(t_9, string);
+                rt::temp!(t_9, basic_string<i8>);
                 rt::temp!(t_8, AssertHelper);
                 Message::ctor(t_6.p());
                 let a_7 = t_6.live() as *const Message;
@@ -4250,7 +4250,7 @@ pub unsafe fn TerminateReclaimsNewState_CrossThreadPersistent(mut platform: shar
                         _of: std::marker::PhantomData,
                     },
                     393,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_9.p(),
                             &raw const gtest_are_.assertion_result,
@@ -4294,11 +4294,11 @@ pub unsafe fn TerminateReclaimsNewState_CrossThreadPersistent(mut platform: shar
     }
 }
 
-pub unsafe fn TerminateReclaimsNewState_WeakCrossThreadPersistent(mut platform: shared_ptr<Platform, *mut Platform>) {
+pub unsafe fn TerminateReclaimsNewState_WeakCrossThreadPersistent(mut platform: shared_ptr<Platform>) {
     let _platform = rt::guard(&raw mut platform);
     let mut heap: __Cr_unique_ptr_Heap_f7447 = {
         rt::temp!(t_1, Heap_HeapOptions);
-        crate::include::cppgc::heap::Heap::Create(shared_ptr::<Platform, *mut Platform>::__Cr_new_T_d58d3(platform), {
+        crate::include::cppgc::heap::Heap::Create(<shared_ptr<Platform>>::__Cr_new_T_d58d3(platform), {
             Heap_HeapOptions::Default_(t_1.p());
             t_1.live()
         })
@@ -4330,7 +4330,7 @@ pub unsafe fn TerminateReclaimsNewState_WeakCrossThreadPersistent(mut platform: 
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_2, Message);
-                rt::temp!(t_5, string);
+                rt::temp!(t_5, basic_string<i8>);
                 rt::temp!(t_4, AssertHelper);
                 Message::ctor(t_2.p());
                 let a_3 = t_2.live() as *const Message;
@@ -4343,7 +4343,7 @@ pub unsafe fn TerminateReclaimsNewState_WeakCrossThreadPersistent(mut platform: 
                         _of: std::marker::PhantomData,
                     },
                     391,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_5.p(),
                             &raw const gtest_are_.assertion_result,
@@ -4373,7 +4373,7 @@ pub unsafe fn TerminateReclaimsNewState_WeakCrossThreadPersistent(mut platform: 
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_6, Message);
-                rt::temp!(t_9, string);
+                rt::temp!(t_9, basic_string<i8>);
                 rt::temp!(t_8, AssertHelper);
                 Message::ctor(t_6.p());
                 let a_7 = t_6.live() as *const Message;
@@ -4386,7 +4386,7 @@ pub unsafe fn TerminateReclaimsNewState_WeakCrossThreadPersistent(mut platform: 
                         _of: std::marker::PhantomData,
                     },
                     393,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_9.p(),
                             &raw const gtest_are_.assertion_result,
@@ -4474,20 +4474,18 @@ impl GCHeapTest_TerminateReclaimsNewState_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        TerminateReclaimsNewState_Persistent(shared_ptr::<Platform, *mut Platform>::new_TestPlatform_0_418(
+        TerminateReclaimsNewState_Persistent(<shared_ptr<Platform>>::new_TestPlatform_0_418(
             &mut rt::scoped(TestWithPlatform::GetPlatformHandle(&raw const (*this).base.base.base)).0,
         ));
-        TerminateReclaimsNewState_WeakPersistent(shared_ptr::<Platform, *mut Platform>::new_TestPlatform_0_418(
+        TerminateReclaimsNewState_WeakPersistent(<shared_ptr<Platform>>::new_TestPlatform_0_418(
             &mut rt::scoped(TestWithPlatform::GetPlatformHandle(&raw const (*this).base.base.base)).0,
         ));
-        TerminateReclaimsNewState_CrossThreadPersistent(shared_ptr::<Platform, *mut Platform>::new_TestPlatform_0_418(
+        TerminateReclaimsNewState_CrossThreadPersistent(<shared_ptr<Platform>>::new_TestPlatform_0_418(
             &mut rt::scoped(TestWithPlatform::GetPlatformHandle(&raw const (*this).base.base.base)).0,
         ));
-        TerminateReclaimsNewState_WeakCrossThreadPersistent(
-            shared_ptr::<Platform, *mut Platform>::new_TestPlatform_0_418(
-                &mut rt::scoped(TestWithPlatform::GetPlatformHandle(&raw const (*this).base.base.base)).0,
-            ),
-        );
+        TerminateReclaimsNewState_WeakCrossThreadPersistent(<shared_ptr<Platform>>::new_TestPlatform_0_418(
+            &mut rt::scoped(TestWithPlatform::GetPlatformHandle(&raw const (*this).base.base.base)).0,
+        ));
     }
 }
 
@@ -4496,11 +4494,11 @@ pub static GCHeapTest_TerminateReclaimsNewState_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_GCHeapTest_TerminateReclaimsNewState_Test_test_info_() {
     *GCHeapTest_TerminateReclaimsNewState_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_dbda);
-            string::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"GCHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TerminateReclaimsNewState".as_ptr(),
@@ -4510,7 +4508,7 @@ pub unsafe fn start_GCHeapTest_TerminateReclaimsNewState_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4664,11 +4662,11 @@ pub static GCHeapDeathTest_TerminateProhibitsAllocation_Test_test_info_: rt::Lat
 
 pub unsafe fn start_GCHeapDeathTest_TerminateProhibitsAllocation_Test_test_info_() {
     *GCHeapDeathTest_TerminateProhibitsAllocation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7f82);
-        string::ctor_0(t_1.p(), c"GCHeapDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCHeapDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TerminateProhibitsAllocation".as_ptr(),
@@ -4678,7 +4676,7 @@ pub unsafe fn start_GCHeapDeathTest_TerminateProhibitsAllocation_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4741,7 +4739,7 @@ pub unsafe fn LargeChainOfNewStates_Persistent(heap: *mut crate::include::cppgc:
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -4754,7 +4752,7 @@ pub unsafe fn LargeChainOfNewStates_Persistent(heap: *mut crate::include::cppgc:
                         _of: std::marker::PhantomData,
                     },
                     418,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -4861,7 +4859,7 @@ pub unsafe fn LargeChainOfNewStates_CrossThreadPersistent(heap: *mut crate::incl
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -4874,7 +4872,7 @@ pub unsafe fn LargeChainOfNewStates_CrossThreadPersistent(heap: *mut crate::incl
                         _of: std::marker::PhantomData,
                     },
                     418,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -5007,11 +5005,11 @@ pub static GCHeapDeathTest_LargeChainOfNewStatesPersistent_Test_test_info_: rt::
 
 pub unsafe fn start_GCHeapDeathTest_LargeChainOfNewStatesPersistent_Test_test_info_() {
     *GCHeapDeathTest_LargeChainOfNewStatesPersistent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_03e1_003e1);
-        string::ctor_0(t_1.p(), c"GCHeapDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCHeapDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LargeChainOfNewStatesPersistent".as_ptr(),
@@ -5021,7 +5019,7 @@ pub unsafe fn start_GCHeapDeathTest_LargeChainOfNewStatesPersistent_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5112,11 +5110,11 @@ pub static GCHeapDeathTest_LargeChainOfNewStatesCrossThreadPersistent_Test_test_
 
 pub unsafe fn start_GCHeapDeathTest_LargeChainOfNewStatesCrossThreadPersistent_Test_test_info_() {
     *GCHeapDeathTest_LargeChainOfNewStatesCrossThreadPersistent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9975);
-        string::ctor_0(t_1.p(), c"GCHeapDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GCHeapDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LargeChainOfNewStatesCrossThreadPersistent".as_ptr(),
@@ -5126,7 +5124,7 @@ pub unsafe fn start_GCHeapDeathTest_LargeChainOfNewStatesCrossThreadPersistent_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

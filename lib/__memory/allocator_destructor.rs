@@ -10,6 +10,7 @@
 
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::allocator_traits::allocator_traits;
+use crate::lib::string::basic_string;
 #[cfg(feature = "unittests")]
 use crate::third_party::re2::src::re2::compile::Frag;
 #[cfg(feature = "unittests")]
@@ -21,7 +22,7 @@ use crate::third_party::re2::src::re2::walker::WalkState;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::late_load_elimination_reducer::MapMaskAndOr;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::snapshot_table::turboshaft_SnapshotTableEntry_0c7b9;
+use crate::src::compiler::turboshaft::snapshot_table::{SnapshotTable_SnapshotData, turboshaft_SnapshotTableEntry_0c7b9};
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::types::Type;
 #[cfg(feature = "v8")]
@@ -61,12 +62,39 @@ pub type __allocator_destructor_allocator_WalkState_Info_ptr =
 pub type __allocator_destructor_allocator_WalkState_Regexp_ptr =
     __allocator_destructor<allocator<WalkState<*mut Regexp>>>;
 
+pub type __allocator_destructor_allocator_string = __allocator_destructor<allocator<basic_string<i8>>>;
+
 #[cfg(feature = "v8")]
 pub type __allocator_destructor_99a7 =
     __allocator_destructor<RecyclingZoneAllocator<Handle<Module_InState_SourceTextModule_5_6>>>;
 
 #[cfg(feature = "v8")]
 pub type __allocator_destructor_3196 = __allocator_destructor<RecyclingZoneAllocator<Handle<TrustedObject>>>;
+
+#[cfg(feature = "v8")]
+pub type __allocator_destructor_9ea0 = __allocator_destructor<RecyclingZoneAllocator<SnapshotTable_SnapshotData<bool>>>;
+
+#[cfg(feature = "v8")]
+pub type __allocator_destructor_953a =
+    __allocator_destructor<RecyclingZoneAllocator<SnapshotTable_SnapshotData<*const ValueNode>>>;
+
+#[cfg(feature = "unittests")]
+pub type __allocator_destructor_5ca7 = __allocator_destructor<RecyclingZoneAllocator<SnapshotTable_SnapshotData<i32>>>;
+
+#[cfg(feature = "v8")]
+pub type __allocator_destructor_6776 =
+    __allocator_destructor<RecyclingZoneAllocator<SnapshotTable_SnapshotData<MapMaskAndOr>>>;
+
+#[cfg(feature = "v8")]
+pub type __allocator_destructor_f2ce = __allocator_destructor<RecyclingZoneAllocator<SnapshotTable_SnapshotData<Type>>>;
+
+#[cfg(feature = "v8")]
+pub type __allocator_destructor_8fc2 =
+    __allocator_destructor<RecyclingZoneAllocator<SnapshotTable_SnapshotData<*mut ValueNode>>>;
+
+#[cfg(feature = "v8")]
+pub type __allocator_destructor_187c =
+    __allocator_destructor<RecyclingZoneAllocator<SnapshotTable_SnapshotData<ValueType>>>;
 
 #[cfg(feature = "v8")]
 pub type __allocator_destructor_80b7 =

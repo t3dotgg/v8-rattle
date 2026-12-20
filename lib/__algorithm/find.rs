@@ -22,7 +22,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__string::constexpr_c_functions::__constexpr_memchr;
 use crate::lib::__utility::pair::{op_eq_pair_fn_void_ptr_ref, pair};
 use crate::lib::cwchar::__constexpr_wmemchr;
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8};
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 #[cfg(feature = "v8")]
 use crate::include::v8_array_buffer::ArrayBuffer;
@@ -140,15 +140,15 @@ pub unsafe fn __find_generic_pair_fn_void_ptr_ptr<T: Copy>(
 #[cfg(feature = "redline")]
 #[inline]
 pub unsafe fn __find_generic_string_ptr<const N: usize>(
-    __first: *mut string,
-    __last: *mut string,
+    __first: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
     __value: *const [i8; N],
     __proj: __identity,
-) -> *mut string {
+) -> *mut basic_string<i8> {
     __find_if_string_ptr::<N>(
         __first,
         __last,
-        &mut __find_generic_Lambda::<*mut string, [i8; N]> { __value, _of: std::marker::PhantomData },
+        &mut __find_generic_Lambda::<*mut basic_string<i8>, [i8; N]> { __value, _of: std::marker::PhantomData },
         __proj,
     )
 }
@@ -195,31 +195,35 @@ pub type __find_generic_ac3d_Lambda = __find_generic_Lambda<*mut Global<ArrayBuf
 #[cfg(feature = "testing")]
 pub type __find_generic_2fd1_Lambda = __find_generic_Lambda<*mut Global<Context>, Local<Context>>;
 
-pub type __find_generic_6c43_Lambda = __find_generic_Lambda<*const basic_string_view<i8, char_traits_i8>, string>;
+pub type __find_generic_const_string_ptr_6678_Lambda = __find_generic_Lambda<*const basic_string<i8>, basic_string<i8>>;
+
+pub type __find_generic_string_ptr_acbf_Lambda = __find_generic_Lambda<*mut basic_string<i8>, basic_string<i8>>;
+
+pub type __find_generic_const_i8_ptr_ptr_09ec_Lambda = __find_generic_Lambda<*const *const i8, basic_string<i8>>;
+
+pub type __find_generic_6c43_Lambda =
+    __find_generic_Lambda<*const basic_string_view<i8, char_traits_i8>, basic_string<i8>>;
 
 #[cfg(feature = "v8")]
-pub type __find_generic_715b_Lambda = __find_generic_Lambda<
-    *mut shared_ptr<BackingStore, *mut BackingStore>,
-    shared_ptr<BackingStore, *mut BackingStore>,
->;
+pub type __find_generic_715b_Lambda = __find_generic_Lambda<*mut shared_ptr<BackingStore>, shared_ptr<BackingStore>>;
 
-pub type __find_generic_string_ptr_c788_Lambda = __find_generic_Lambda<*mut string, [i8; 15]>;
+pub type __find_generic_string_ptr_c788_Lambda = __find_generic_Lambda<*mut basic_string<i8>, [i8; 15]>;
 
-pub type __find_generic_string_ptr_718b_Lambda = __find_generic_Lambda<*mut string, [i8; 16]>;
+pub type __find_generic_string_ptr_718b_Lambda = __find_generic_Lambda<*mut basic_string<i8>, [i8; 16]>;
 
-pub type __find_generic_string_ptr_c46d_Lambda = __find_generic_Lambda<*mut string, [i8; 19]>;
+pub type __find_generic_string_ptr_c46d_Lambda = __find_generic_Lambda<*mut basic_string<i8>, [i8; 19]>;
 
-pub type __find_generic_string_ptr_c901_Lambda = __find_generic_Lambda<*mut string, [i8; 21]>;
+pub type __find_generic_string_ptr_c901_Lambda = __find_generic_Lambda<*mut basic_string<i8>, [i8; 21]>;
 
-pub type __find_generic_const_string_ptr_7c73_Lambda = __find_generic_Lambda<*const string, [i8; 21]>;
+pub type __find_generic_const_string_ptr_7c73_Lambda = __find_generic_Lambda<*const basic_string<i8>, [i8; 21]>;
 
-pub type __find_generic_string_ptr_d51e_Lambda = __find_generic_Lambda<*mut string, [i8; 23]>;
+pub type __find_generic_string_ptr_d51e_Lambda = __find_generic_Lambda<*mut basic_string<i8>, [i8; 23]>;
 
-pub type __find_generic_string_ptr_d4dd_Lambda = __find_generic_Lambda<*mut string, [i8; 24]>;
+pub type __find_generic_string_ptr_d4dd_Lambda = __find_generic_Lambda<*mut basic_string<i8>, [i8; 24]>;
 
-pub type __find_generic_string_ptr_c8b6_Lambda = __find_generic_Lambda<*mut string, [i8; 29]>;
+pub type __find_generic_string_ptr_c8b6_Lambda = __find_generic_Lambda<*mut basic_string<i8>, [i8; 29]>;
 
-pub type __find_generic_string_ptr_85bc_Lambda = __find_generic_Lambda<*mut string, [i8; 43]>;
+pub type __find_generic_string_ptr_85bc_Lambda = __find_generic_Lambda<*mut basic_string<i8>, [i8; 43]>;
 
 impl __find_generic_Lambda<*const u16, u16> {
     #[inline]
@@ -278,9 +282,9 @@ impl<T: Copy> __find_generic_Lambda<*mut pair<Option<T>, *mut rt::c_void>, pair<
     }
 }
 
-impl<const N: usize> __find_generic_Lambda<*mut string, [i8; N]> {
+impl<const N: usize> __find_generic_Lambda<*mut basic_string<i8>, [i8; N]> {
     #[inline]
-    pub unsafe fn call_string_ref_const_55(this: *const Self, __val: *mut string) -> bool {
+    pub unsafe fn call_string_ref_const_55(this: *const Self, __val: *mut basic_string<i8>) -> bool {
         op_eq_i8_char_traits_i8_allocator_i8(__val, (*this).__value as *const i8)
     }
 }
@@ -318,11 +322,11 @@ pub unsafe fn __find_pair_fn_void_ptr_ptr<T: Copy>(
 #[cfg(feature = "redline")]
 #[inline]
 pub unsafe fn __find_string_ptr<const N: usize>(
-    __first: *mut string,
-    __last: *mut string,
+    __first: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
     __value: *const [i8; N],
     __proj: __identity,
-) -> *mut string {
+) -> *mut basic_string<i8> {
     __find_generic_string_ptr::<N>(__first, __last, __value, __proj)
 }
 
@@ -416,9 +420,9 @@ pub unsafe fn __find_void_ptr_ptr<T: Copy>(
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr___find_bool_T_usize_169_511c5<_Cp: Copy>(
-    mut __first: __bit_iterator<_Cp, true, *const usize>,
+    mut __first: __bit_iterator<_Cp, true>,
     mut __n: usize,
-) -> __bit_iterator<_Cp, true, *const usize> {
+) -> __bit_iterator<_Cp, true> {
     let bits_per_word: i32 = 64;
     // do first partial word
     if __first.__ctz_ != 0 {
@@ -427,7 +431,7 @@ pub unsafe fn __Cr___find_bool_T_usize_169_511c5<_Cp: Copy>(
         let m = __middle_mask_usize(clz_f.wrapping_sub(dn) as u32, __first.__ctz_);
         let b = __invert_if_1_usize(*__first.__seg_) & m;
         if b != 0 {
-            return __bit_iterator::<_Cp, true, *const usize>::new(__first.__seg_, __countr_zero_usize(b) as u32);
+            return <__bit_iterator<_Cp, true>>::new(__first.__seg_, __countr_zero_usize(b) as u32);
         }
         if __n == dn {
             return __first.__Cr_op_add_isize_const_30cd3(__n as isize);
@@ -439,7 +443,7 @@ pub unsafe fn __Cr___find_bool_T_usize_169_511c5<_Cp: Copy>(
     while __n >= bits_per_word as usize {
         let b_2 = __invert_if_1_usize(*__first.__seg_);
         if b_2 != 0 {
-            return __bit_iterator::<_Cp, true, *const usize>::new(__first.__seg_, __countr_zero_usize(b_2) as u32);
+            return <__bit_iterator<_Cp, true>>::new(__first.__seg_, __countr_zero_usize(b_2) as u32);
         }
         __first.__seg_ = __first.__seg_.add(1);
         __n = __n.wrapping_sub(bits_per_word as usize);
@@ -449,18 +453,18 @@ pub unsafe fn __Cr___find_bool_T_usize_169_511c5<_Cp: Copy>(
         let m_2 = __trailing_mask_usize((bits_per_word as usize).wrapping_sub(__n) as u32);
         let b_3 = __invert_if_1_usize(*__first.__seg_) & m_2;
         if b_3 != 0 {
-            return __bit_iterator::<_Cp, true, *const usize>::new(__first.__seg_, __countr_zero_usize(b_3) as u32);
+            return <__bit_iterator<_Cp, true>>::new(__first.__seg_, __countr_zero_usize(b_3) as u32);
         }
     }
-    __bit_iterator::<_Cp, true, *const usize>::new(__first.__seg_, __n as u32)
+    <__bit_iterator<_Cp, true>>::new(__first.__seg_, __n as u32)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __Cr___find_bool_T_usize_169_7801d<_Cp: Copy>(
-    mut __first: __bit_iterator<_Cp, true, *const usize>,
+    mut __first: __bit_iterator<_Cp, true>,
     mut __n: usize,
-) -> __bit_iterator<_Cp, true, *const usize> {
+) -> __bit_iterator<_Cp, true> {
     let bits_per_word: i32 = 64;
     // do first partial word
     if __first.__ctz_ != 0 {
@@ -469,7 +473,7 @@ pub unsafe fn __Cr___find_bool_T_usize_169_7801d<_Cp: Copy>(
         let m = __middle_mask_usize(clz_f.wrapping_sub(dn) as u32, __first.__ctz_);
         let b = __invert_if_0_usize(*__first.__seg_) & m;
         if b != 0 {
-            return __bit_iterator::<_Cp, true, *const usize>::new(__first.__seg_, __countr_zero_usize(b) as u32);
+            return <__bit_iterator<_Cp, true>>::new(__first.__seg_, __countr_zero_usize(b) as u32);
         }
         if __n == dn {
             return __first.__Cr_op_add_isize_const_30cd3(__n as isize);
@@ -481,7 +485,7 @@ pub unsafe fn __Cr___find_bool_T_usize_169_7801d<_Cp: Copy>(
     while __n >= bits_per_word as usize {
         let b_2 = __invert_if_0_usize(*__first.__seg_);
         if b_2 != 0 {
-            return __bit_iterator::<_Cp, true, *const usize>::new(__first.__seg_, __countr_zero_usize(b_2) as u32);
+            return <__bit_iterator<_Cp, true>>::new(__first.__seg_, __countr_zero_usize(b_2) as u32);
         }
         __first.__seg_ = __first.__seg_.add(1);
         __n = __n.wrapping_sub(bits_per_word as usize);
@@ -491,20 +495,20 @@ pub unsafe fn __Cr___find_bool_T_usize_169_7801d<_Cp: Copy>(
         let m_2 = __trailing_mask_usize((bits_per_word as usize).wrapping_sub(__n) as u32);
         let b_3 = __invert_if_0_usize(*__first.__seg_) & m_2;
         if b_3 != 0 {
-            return __bit_iterator::<_Cp, true, *const usize>::new(__first.__seg_, __countr_zero_usize(b_3) as u32);
+            return <__bit_iterator<_Cp, true>>::new(__first.__seg_, __countr_zero_usize(b_3) as u32);
         }
     }
-    __bit_iterator::<_Cp, true, *const usize>::new(__first.__seg_, __n as u32)
+    <__bit_iterator<_Cp, true>>::new(__first.__seg_, __n as u32)
 }
 
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn __find_bool_ref<_Cp: Copy>(
-    __first: __bit_iterator<_Cp, true, *const usize>,
-    __last: __bit_iterator<_Cp, true, *const usize>,
+    __first: __bit_iterator<_Cp, true>,
+    __last: __bit_iterator<_Cp, true>,
     __value: bool,
     p4: __identity,
-) -> __bit_iterator<_Cp, true, *const usize> {
+) -> __bit_iterator<_Cp, true> {
     if __value {
         return __Cr___find_bool_T_usize_169_7801d::<_Cp>(__first, op_sub::<_Cp>(__last, __first) as usize);
     }
@@ -515,16 +519,16 @@ pub unsafe fn __find_bool_ref<_Cp: Copy>(
 #[cfg(feature = "v8")]
 #[inline]
 pub unsafe fn find_bool_ref<T: Copy>(
-    __first: __bit_iterator<T, true, *const usize>,
-    __last: __bit_iterator<T, true, *const usize>,
+    __first: __bit_iterator<T, true>,
+    __last: __bit_iterator<T, true>,
     __value: bool,
-) -> __bit_iterator<T, true, *const usize> {
+) -> __bit_iterator<T, true> {
     let proj = rt::room!(__identity);
-    __Cr___rewrap_iter_T_T_75_2e6a1::<__bit_iterator<T, true, *const usize>>(
+    __Cr___rewrap_iter_T_T_75_2e6a1::<__bit_iterator<T, true>>(
         __first,
         __find_bool_ref::<T>(
-            __Cr___unwrap_iter_T_62_4b333::<__bit_iterator<T, true, *const usize>>(__first),
-            __Cr___unwrap_iter_T_62_4b333::<__bit_iterator<T, true, *const usize>>(__last),
+            __Cr___unwrap_iter_T_62_4b333::<__bit_iterator<T, true>>(__first),
+            __Cr___unwrap_iter_T_62_4b333::<__bit_iterator<T, true>>(__last),
             __value,
             proj,
         ),
@@ -627,16 +631,16 @@ pub unsafe fn find___wrap_iter_pair_fn_void_ptr_ptr<T: Copy>(
 #[cfg(feature = "redline")]
 #[inline]
 pub unsafe fn find___wrap_iter_string_ptr<const N: usize>(
-    __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
+    __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
     __value: *const [i8; N],
-) -> __wrap_iter<*mut string> {
+) -> __wrap_iter<*mut basic_string<i8>> {
     let proj = rt::room!(__identity);
-    __Cr___rewrap_iter_T_T_75_b84a3::<string>(
+    __Cr___rewrap_iter_T_T_75_b84a3::<basic_string<i8>>(
         __first,
         __find_string_ptr::<N>(
-            __Cr___unwrap_iter_T_62_94129::<*mut string>(__first),
-            __Cr___unwrap_iter_T_62_94129::<*mut string>(__last),
+            __Cr___unwrap_iter_T_62_94129::<*mut basic_string<i8>>(__first),
+            __Cr___unwrap_iter_T_62_94129::<*mut basic_string<i8>>(__last),
             __value,
             proj,
         ),

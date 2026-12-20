@@ -61,7 +61,7 @@ use crate::include::v8_snapshot::{
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Signature, Template, constructor_behavior};
 use crate::include::v8_value::Value;
-use crate::lib::__hash_table::{__Cr_op_eq_T_T_6fbb5, __hash_iterator, __hash_node_3016};
+use crate::lib::__hash_table::{__Cr_op_eq_T_T_6fbb5, __hash_iterator_677f};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
     make_unique_T_712, unique_ptr_1685, unique_ptr_1c7d, unique_ptr_2f5e, unique_ptr_2ff4, unique_ptr_34c3,
@@ -69,14 +69,14 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_9bbb, unique_ptr_9ee9, unique_ptr_Allocator, unique_ptr_a685, unique_ptr_ab7b, unique_ptr_bf77,
     unique_ptr_ea87, unique_ptr_fa83,
 };
-use crate::lib::__utility::pair::pair;
+use crate::lib::__utility::pair::pair_const_usize_string;
 use crate::lib::__vector::vector::{vector_string, vector_vector_string};
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::istream::{getline_i8_char_traits_i8_allocator_i8_i8, istream};
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, __hash_map_iterator, unordered_map_usize_string};
 use crate::lib::unordered_set::unordered_set_usize;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
@@ -98,6 +98,7 @@ use crate::src::objects::casting::{
     internal_Cast_T_SourceLocation_520_d1ea1, internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15,
 };
 use crate::src::objects::code::Code;
+use crate::src::objects::code_kind::code_kind;
 use crate::src::objects::heap_object::IsMap_Tagged_HeapObject;
 use crate::src::objects::map::Map;
 use crate::src::objects::string::{ExternalString, ExternalTwoByteString};
@@ -111,9 +112,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
     GetTypeId_LogMapsCodeTest, GetTypeId_LogMapsTest, GetTypeId_LogTest, GetTypeId_LogTimerTest, GetTypeId_be17,
     GetTypeId_d1aa, GetTypeId_eaf3, internal_GetTypeId_TestWithIsolate_417_8eb79,
 };
-use crate::test_::unittests::test_utils::{
-    FakeCodeEventLogger, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{FakeCodeEventLogger, TestWithIsolate, WithDefaultPlatformMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -125,7 +124,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LogTest {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -158,18 +157,12 @@ pub static LogTest_VTABLE: rt::Const<(rt::VTable<LogTest_vtable>,)> = rt::Const:
 impl LogTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const LogTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 
     #[inline]
     pub unsafe fn SetUpTestSuite() {
@@ -181,11 +174,11 @@ impl LogTest {
     }
 }
 
-pub unsafe fn Split(ret: *mut vector_string, s: *const string, delimiter: i8) {
+pub unsafe fn Split(ret: *mut vector_string, s: *const basic_string<i8>, delimiter: i8) {
     *ret = vector_string::new();
     let _result = rt::guard(ret);
-    rt::local!(line, string);
-    string::ctor(line);
+    rt::local!(line, basic_string<i8>);
+    <basic_string<i8>>::ctor(line);
     let _line = rt::guard(line);
     rt::local!(stream, istringstream);
     istringstream::__Cr_ctor_string_ref_u32_1dc80(stream, s, ios_base::in_);
@@ -207,7 +200,7 @@ pub struct ScopedLoggerInitializer {
     pub isolate_scope_: Isolate_Scope,
     pub scope_: HandleScope,
     pub env_: Local<Context>,
-    pub raw_log_: string,
+    pub raw_log_: basic_string<i8>,
     pub log_: vector_string,
 }
 
@@ -233,7 +226,7 @@ impl ScopedLoggerInitializer {
             DeserializeContextDataCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
-        string::ctor(&raw mut (*this).raw_log_);
+        <basic_string<i8>>::ctor(&raw mut (*this).raw_log_);
         (*this).log_ = vector_string::new();
         Context::Enter(Local::<Context>::op_arrow(&raw const (*this).env_));
     }
@@ -246,7 +239,7 @@ impl ScopedLoggerInitializer {
             fclose(log_file);
         }
         vector_string::__Cr_dtor_617c0(&raw mut (*this).log_);
-        string::__Cr_dtor_8796b(&raw mut (*this).raw_log_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).raw_log_);
         HandleScope::dtor(&raw mut (*this).scope_);
         Isolate_Scope::dtor(&raw mut (*this).isolate_scope_);
     }
@@ -287,9 +280,9 @@ impl ScopedLoggerInitializer {
     pub unsafe fn StopLogging(this: *mut Self) {
         let mut exists = false;
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             ReadFile__IO_FILE_ptr(t_1.p(), Self::StopLoggingGetTempFile(this), &raw mut exists, true);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).raw_log_, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).raw_log_, t_1.live());
         }
         {
             rt::temp!(t_2, vector_string);
@@ -306,12 +299,12 @@ impl ScopedLoggerInitializer {
     pub unsafe fn IndexOfLine(this: *mut Self, search_terms: *const vector_string, start: usize) -> usize {
         let mut i = start;
         while i < vector_string::size(&raw const (*this).log_) {
-            let line = vector_string::__Cr_at_usize_ca7ed(&raw mut (*this).log_, i) as *const string;
+            let line = vector_string::__Cr_at_usize_ca7ed(&raw mut (*this).log_, i) as *const basic_string<i8>;
             let mut all_terms_found = true;
             for term in
                 rt::each(vector_string::begin_const(search_terms).__i_, vector_string::end_const(search_terms).__i_)
             {
-                all_terms_found &= string::find_string_ref(line, term, 0) != usize::MAX;
+                all_terms_found &= <basic_string<i8>>::find_string_ref(line, term, 0) != usize::MAX;
             }
             if all_terms_found {
                 return i;
@@ -346,7 +339,10 @@ impl ScopedLoggerInitializer {
                 while i < vector_string::size(search_terms) {
                     rt::printf(
                         c"%s ".as_ptr(),
-                        rt::va!(string::__Cr_c_str_const_e0295(vector_string::op_index_const(search_terms, i))),
+                        rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::op_index_const(
+                            search_terms,
+                            i
+                        ))),
                     );
                     i = i.wrapping_add(1);
                 }
@@ -356,7 +352,7 @@ impl ScopedLoggerInitializer {
                 while i < vector_string::size(&raw const (*this).log_) {
                     rt::printf(
                         c"%s\n".as_ptr(),
-                        rt::va!(string::__Cr_c_str_const_e0295(vector_string::__Cr_at_usize_ca7ed(
+                        rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::__Cr_at_usize_ca7ed(
                             &raw mut (*this).log_,
                             start
                         ))),
@@ -374,7 +370,7 @@ impl ScopedLoggerInitializer {
     pub unsafe fn ExtractLogAddresses(
         ret: *mut unordered_set_usize,
         this: *mut Self,
-        search_term: *mut string,
+        search_term: *mut basic_string<i8>,
         address_column: usize,
         allow_duplicates: bool,
     ) {
@@ -386,15 +382,18 @@ impl ScopedLoggerInitializer {
         let mut current: usize = 0;
         loop {
             {
-                rt::temp!(t_2, [string; 1]);
+                rt::temp!(t_2, [basic_string<i8>; 1]);
                 rt::temp!(t_1, vector_string);
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     t_1.p(),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            string::__Cr_ctor_string_ref_366d5(t_2.p() as *mut string, search_term);
+                            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+                                t_2.p() as *mut basic_string<i8>,
+                                search_term,
+                            );
                             t_2.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 1,
                     },
                 );
@@ -403,8 +402,8 @@ impl ScopedLoggerInitializer {
             if current == usize::MAX {
                 break;
             }
-            rt::local!(current_line, string);
-            string::__Cr_ctor_string_ref_366d5(
+            rt::local!(current_line, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
                 current_line,
                 vector_string::__Cr_at_usize_ca7ed(&raw mut (*this).log_, current),
             );
@@ -421,7 +420,7 @@ impl ScopedLoggerInitializer {
                 continue;
             }
             let address = strtoull(
-                string::__Cr_c_str_const_e0295(vector_string::__Cr_at_usize_ca7ed(columns, address_column)),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::__Cr_at_usize_ca7ed(columns, address_column)),
                 std::ptr::null_mut::<*mut i8>(),
                 16,
             ) as usize;
@@ -431,13 +430,16 @@ impl ScopedLoggerInitializer {
             if !allow_duplicates {
                 let match_ = unordered_map_usize_string::__Cr_find_usize_ref_d1561(&raw mut map, &raw const address);
                 // Ignore same address but different log line.
-                if !__Cr_op_eq_T_T_95895::<usize, string>(match_, unordered_map_usize_string::end(&raw mut map))
-                    && string::compare_string_ref(&raw const (*match_.op_arrow()).second, current_line) == 0
+                if !__Cr_op_eq_T_T_95895::<usize, basic_string<i8>>(
+                    match_,
+                    unordered_map_usize_string::end(&raw mut map),
+                ) && <basic_string<i8>>::compare_string_ref(&raw const (*match_.op_arrow()).second, current_line)
+                    == 0
                 {
                     for i in 0..current {
                         rt::printf(
                             c"%s\n".as_ptr(),
-                            rt::va!(string::__Cr_c_str_const_e0295(vector_string::__Cr_at_usize_ca7ed(
+                            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::__Cr_at_usize_ca7ed(
                                 &raw mut (*this).log_,
                                 i
                             ))),
@@ -447,16 +449,16 @@ impl ScopedLoggerInitializer {
                     V8_Fatal(
                         c"%s, ... %p apperead twice:\n    %s".as_ptr(),
                         rt::va!(
-                            string::__Cr_c_str_const_e0295(search_term),
+                            <basic_string<i8>>::__Cr_c_str_const_e0295(search_term),
                             address as *mut rt::c_void,
-                            string::__Cr_c_str_const_e0295(current_line)
+                            <basic_string<i8>>::__Cr_c_str_const_e0295(current_line)
                         ),
                     );
                 }
             }
             {
-                rt::temp!(t_4, pair<usize, string>);
-                pair::<usize, string>::__Cr_ctor_T_string_ref_155_39b8d(t_4.p(), address, current_line);
+                rt::temp!(t_4, pair_const_usize_string);
+                pair_const_usize_string::__Cr_ctor_T_string_ref_155_39b8d(t_4.p(), address, current_line);
                 unordered_map_usize_string::insert_pair_const_usize_string_ref(&raw mut map, t_4.live());
             }
         }
@@ -465,14 +467,14 @@ impl ScopedLoggerInitializer {
         let _result = rt::guard(ret);
         let mut begin_1 = unordered_map_usize_string::begin(&raw mut map);
         let end_1 = unordered_map_usize_string::end(&raw mut map);
-        while !__Cr_op_eq_T_T_95895::<usize, string>(begin_1, end_1) {
+        while !__Cr_op_eq_T_T_95895::<usize, basic_string<i8>>(begin_1, end_1) {
             {
-                rt::local!(key_value, pair<usize, string>);
-                pair::<usize, string>::__Cr_ctor_T_3c9b1(key_value, begin_1.op_deref());
+                rt::local!(key_value, pair_const_usize_string);
+                pair_const_usize_string::__Cr_ctor_T_3c9b1(key_value, begin_1.op_deref());
                 let _key_value = rt::guard(key_value);
                 unordered_set_usize::__Cr_insert_usize_ref_a9a43(ret, &raw const (*key_value).first);
             }
-            __hash_map_iterator::<__hash_iterator<*mut __hash_node_3016>>::op_inc(&raw mut begin_1);
+            __hash_map_iterator::<__hash_iterator_677f>::op_inc(&raw mut begin_1);
         }
         core::mem::forget(_result);
     }
@@ -546,7 +548,7 @@ impl TestCodeEventHandler {
     }
 
     #[inline]
-    pub unsafe fn CountLines(this: *mut Self, prefix: *mut string, suffix: *mut string) -> usize {
+    pub unsafe fn CountLines(this: *mut Self, prefix: *mut basic_string<i8>, suffix: *mut basic_string<i8>) -> usize {
         if vector_string::empty(&raw const (*this).event_log_) {
             return 0;
         }
@@ -555,15 +557,17 @@ impl TestCodeEventHandler {
             vector_string::begin(&raw mut (*this).event_log_).__i_,
             vector_string::end(&raw mut (*this).event_log_).__i_,
         ) {
-            let prefix_pos = string::find_string_ref(line, prefix, 0);
+            let prefix_pos = <basic_string<i8>>::find_string_ref(line, prefix, 0);
             if prefix_pos == usize::MAX {
                 continue;
             }
-            let suffix_pos = string::rfind_string_ref(line, suffix, usize::MAX);
+            let suffix_pos = <basic_string<i8>>::rfind_string_ref(line, suffix, usize::MAX);
             if suffix_pos == usize::MAX {
                 continue;
             }
-            if suffix_pos != string::__Cr_length_const_f9999(line).wrapping_sub(string::__Cr_length_const_f9999(suffix))
+            if suffix_pos
+                != <basic_string<i8>>::__Cr_length_const_f9999(line)
+                    .wrapping_sub(<basic_string<i8>>::__Cr_length_const_f9999(suffix))
             {
                 continue;
             }
@@ -577,44 +581,56 @@ impl TestCodeEventHandler {
 
     #[inline]
     pub unsafe fn Handle(this: *mut Self, code_event: *mut CodeEvent) {
-        rt::local!(log_line, string);
-        string::ctor_0(log_line, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(log_line, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(log_line, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         let _log_line = rt::guard(log_line);
-        string::op_add_assign_i8_ptr(log_line, CodeEvent::GetCodeEventTypeName(CodeEvent::GetCodeType(code_event)));
-        string::op_add_assign_i8_ptr(log_line, c" ".as_ptr());
+        <basic_string<i8>>::op_add_assign_i8_ptr(
+            log_line,
+            CodeEvent::GetCodeEventTypeName(CodeEvent::GetCodeType(code_event)),
+        );
+        <basic_string<i8>>::op_add_assign_i8_ptr(log_line, c" ".as_ptr());
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::FormatName(t_1.p(), this, code_event);
-            string::op_add_assign_string_ref(log_line, t_1.live());
+            <basic_string<i8>>::op_add_assign_string_ref(log_line, t_1.live());
         }
         vector_string::__Cr_push_back_string_ref_ccded(&raw mut (*this).event_log_, log_line);
     }
 
     #[inline]
-    pub unsafe fn FormatName(ret: *mut string, this: *mut Self, code_event: *mut CodeEvent) {
-        string::ctor_0(ret, CodeEvent::GetComment(code_event), rt::zeroed!(allocator<i8>));
+    pub unsafe fn FormatName(ret: *mut basic_string<i8>, this: *mut Self, code_event: *mut CodeEvent) {
+        <basic_string<i8>>::ctor_0(ret, CodeEvent::GetComment(code_event), rt::zeroed!(allocator<i8>));
         let _name = rt::guard(ret);
-        if string::__Cr_empty_const_672c8(ret) {
+        if <basic_string<i8>>::__Cr_empty_const_672c8(ret) {
             let functionName = CodeEvent::GetFunctionName(code_event);
             let buffer_size =
                 String_::Utf8Length(Local::<String_>::op_arrow(&raw const functionName), (*this).isolate_)
                     .wrapping_add(1);
-            rt::local!(buffer, string);
-            string::ctor_0_usize_i8_allocator_i8_ref_1051(buffer, buffer_size, 0, rt::zeroed!(allocator<i8>));
+            rt::local!(buffer, basic_string<i8>);
+            <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
+                buffer,
+                buffer_size,
+                0,
+                rt::zeroed!(allocator<i8>),
+            );
             let _buffer = rt::guard(buffer);
             String_::WriteUtf8(
                 Local::<String_>::op_arrow(&raw const functionName),
                 (*this).isolate_,
-                string::__Cr_op_index_usize_7901d(buffer, 0),
+                <basic_string<i8>>::__Cr_op_index_usize_7901d(buffer, 0),
                 buffer_size,
                 String__WriteFlags::kNullTerminate as i32,
                 std::ptr::null_mut::<usize>(),
             );
             // Sanitize name, removing unwanted \0 resulted from WriteUtf8
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), string::__Cr_c_str_const_e0295(buffer), rt::zeroed!(allocator<i8>));
-                string::__Cr_op_assign_string_ref_7549b(ret, t_1.live());
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(buffer),
+                    rt::zeroed!(allocator<i8>),
+                );
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(ret, t_1.live());
             }
         }
         core::mem::forget(_name);
@@ -629,7 +645,7 @@ impl TestCodeEventHandler {
 #[derive(Clone, Copy)]
 pub struct SimpleExternalString {
     pub base: String__ExternalStringResource,
-    pub utf_source_: UniqueArray<u16, *mut u16>,
+    pub utf_source_: UniqueArray<u16>,
 }
 
 #[repr(C)]
@@ -698,42 +714,34 @@ impl SimpleExternalString {
     pub unsafe fn ctor(this: *mut Self, source: *const i8) {
         *(this as *mut String__ExternalStringResource) = String__ExternalStringResource::new();
         (*this).base.base.vptr = &raw const SimpleExternalString_VTABLE.0.0.slots as *const rt::Table;
-        (*this).utf_source_ = UniqueArray::<u16, *mut u16>::base_new_491a7();
+        (*this).utf_source_ = <UniqueArray<u16>>::base_new_491a7();
         let len: usize = rt::strlen(source);
         {
-            rt::temp!(t_1, UniqueArray<u16, *mut u16>);
-            UniqueArray::<u16, *mut u16>::base_NewForOverwrite_usize_e4919(t_1.p(), len);
-            UniqueArray::<u16, *mut u16>::base_op_assign_T_85_a9415(&raw mut (*this).utf_source_, t_1.live());
+            rt::temp!(t_1, UniqueArray<u16>);
+            <UniqueArray<u16>>::base_NewForOverwrite_usize_e4919(t_1.p(), len);
+            <UniqueArray<u16>>::base_op_assign_T_85_a9415(&raw mut (*this).utf_source_, t_1.live());
         }
-        copy_const_i8_ptr_u16_ptr(
-            source,
-            source.add(len),
-            UniqueArray::<u16, *mut u16>::data(&raw const (*this).utf_source_),
-        );
+        copy_const_i8_ptr_u16_ptr(source, source.add(len), <UniqueArray<u16>>::data(&raw const (*this).utf_source_));
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const SimpleExternalString_VTABLE.0.0.slots as *const rt::Table;
-        UniqueArray::<u16, *mut u16>::base_dtor_4cf7b(&raw mut (*this).utf_source_);
+        <UniqueArray<u16>>::base_dtor_4cf7b(&raw mut (*this).utf_source_);
         String__ExternalStringResource::dtor(this as *mut String__ExternalStringResource);
     }
 
     #[inline]
-    pub unsafe fn length(this: *const Self) -> usize {
-        UniqueArray::<u16, *mut u16>::size(&raw const (*this).utf_source_)
-    }
+    pub unsafe fn length(this: *const Self) -> usize { <UniqueArray<u16>>::size(&raw const (*this).utf_source_) }
 
     #[inline]
-    pub unsafe fn data(this: *const Self) -> *const u16 {
-        UniqueArray::<u16, *mut u16>::begin(&raw const (*this).utf_source_)
-    }
+    pub unsafe fn data(this: *const Self) -> *const u16 { <UniqueArray<u16>>::begin(&raw const (*this).utf_source_) }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestWithIsolate_Issue23768_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -766,13 +774,9 @@ pub static TestWithIsolate_Issue23768_Test_VTABLE: rt::Const<(rt::VTable<TestWit
 
 impl TestWithIsolate_Issue23768_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let env = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -786,25 +790,16 @@ impl TestWithIsolate_Issue23768_Test {
         SimpleExternalString::ctor(source_ext_str, c"(function ext() {})();".as_ptr());
         let _source_ext_str = rt::guard(source_ext_str);
         let source = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewExternalTwoByte(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             source_ext_str as *mut String__ExternalStringResource,
         ));
         // Script needs to have a name in order to trigger InitLineEnds execution.
         let origin = String_::NewFromUtf8Literal_i8_array_ref::<17, 17>(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             c"issue-23768-test".as_ptr() as *const [i8; 17],
             new_string_type::kNormal,
         );
-        let evil_script = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::CompileWithOrigin(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            source,
-            origin,
-            false,
-        );
+        let evil_script = TestWithIsolate::CompileWithOrigin(this as *mut TestWithIsolate, source, origin, false);
         rt::check!(!evil_script.base.base.IsEmpty(), V8_Fatal, c"!evil_script.IsEmpty()");
         rt::check!(
             !Script::Run(Local::<Script>::op_arrow(&raw const evil_script), env).IsEmpty(),
@@ -817,24 +812,18 @@ impl TestWithIsolate_Issue23768_Test {
                     .internal_op_deref_const_6bcd5(),
                 SourceLocation::CurrentIfDebug(),
             ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         // This situation can happen if source was an external string disposed
         // by its owner.
         ExternalString::ReleaseResourceForTesting(
             i_source.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut ExternalString,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         // Must not crash.
         V8FileLogger::LogCompiledFunctions(
-            crate::src::execution::isolate::Isolate::v8_file_logger(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            crate::src::execution::isolate::Isolate::v8_file_logger(TestWithIsolate::i_isolate(
+                this as *const TestWithIsolate,
             )),
             true,
         );
@@ -842,9 +831,7 @@ impl TestWithIsolate_Issue23768_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const TestWithIsolate_Issue23768_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -854,31 +841,54 @@ pub static TestWithIsolate_Issue23768_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_TestWithIsolate_Issue23768_Test_test_info_() {
     *TestWithIsolate_Issue23768_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bf77);
-        string::ctor_0(t_1.p(), c"TestWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Issue23768".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/logging/log-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 316);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/logging/log-unittest.cc".as_ptr(), 316), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/logging/log-unittest.cc".as_ptr(), 316), unique_ptr_bf77::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<TestWithIsolate_Issue23768_Test>>(TestFactoryImpl::<TestWithIsolate_Issue23768_Test>::internal_new_0f335());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TestWithIsolate".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Issue23768".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/logging/log-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    316,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/logging/log-unittest.cc".as_ptr(),
+                316,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/logging/log-unittest.cc".as_ptr(),
+                316,
+            ),
+            unique_ptr_bf77::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<TestWithIsolate_Issue23768_Test>>(TestFactoryImpl::<
+                    TestWithIsolate_Issue23768_Test,
+                >::internal_new_0f335(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl TestWithIsolate_Issue23768_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub unsafe fn ObjMethod1(info: *const FunctionCallbackInfo<Value>) {
@@ -929,21 +939,12 @@ impl LogTest_LogCallbacks_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::local!(logger, ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                logger,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            ScopedLoggerInitializer::ctor(logger, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _logger = rt::guard(logger);
             let obj = Local::<FunctionTemplate>::v8_New_Isolate_ptr_T_bdcdd(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 FunctionTemplate::New(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     None,
                     Local::<Data>::new(),
                     Local::<Signature>::new(),
@@ -958,30 +959,18 @@ impl LogTest_LogCallbacks_Test {
             );
             FunctionTemplate::SetClassName(
                 Local::<FunctionTemplate>::op_arrow(&raw const obj),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"Obj".as_ptr(),
-                ),
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, c"Obj".as_ptr()),
             );
             let proto = FunctionTemplate::PrototypeTemplate(Local::<FunctionTemplate>::op_arrow(&raw const obj));
-            let signature = Signature::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                obj,
-            );
+            let signature = Signature::New(TestWithIsolate::isolate(this as *const TestWithIsolate), obj);
             Template::Set(
                 Local::<ObjectTemplate>::op_arrow(&raw const proto) as *mut Template,
-                Local::<Name>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"method1".as_ptr(),
-                    ),
-                ),
+                Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"method1".as_ptr(),
+                )),
                 Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     Some(ObjMethod1),
                     Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
                     signature,
@@ -1000,12 +989,10 @@ impl LogTest_LogCallbacks_Test {
                     logger,
                 )))),
                 *ScopedLoggerInitializer::env(logger),
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"Obj".as_ptr(),
-                    ),
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"Obj".as_ptr(),
+                )),
                 Local::<Value>::new_T_373::<Function>(MaybeLocal::<Function>::ToLocalChecked(
                     &mut FunctionTemplate::GetFunction(
                         Local::<FunctionTemplate>::op_arrow(&raw const obj),
@@ -1013,36 +1000,37 @@ impl LogTest_LogCallbacks_Test {
                     ),
                 )),
             ));
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"Obj.prototype.method1.toString();".as_ptr(),
-            );
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Obj.prototype.method1.toString();".as_ptr());
             ScopedLoggerInitializer::LogCompiledFunctions(logger);
             ScopedLoggerInitializer::StopLogging(logger);
             let ObjMethod1_entry: usize = rt::fn_address(ObjMethod1 as unsafe fn(*const FunctionCallbackInfo<Value>));
             rt::local!(suffix_buffer, __Cr_array_b7f31<i8, 100>);
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<100>(suffix_buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<100>(suffix_buffer),
                 c",0x%lx,1,method1".as_ptr(),
                 rt::va!(ObjMethod1_entry),
             );
             rt::check!(
                 !{
-                    rt::temp!(t_2, [string; 2]);
+                    rt::temp!(t_2, [basic_string<i8>; 2]);
                     rt::temp!(t_1, vector_string);
                     vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                         t_1.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                let a_3 = t_2.p() as *mut string;
-                                string::ctor_0(a_3, c"code-creation,Callback,-2,".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(
+                                let a_3 = t_2.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(
+                                    a_3,
+                                    c"code-creation,Callback,-2,".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
+                                <basic_string<i8>>::ctor_0(
                                     a_3.add(1),
                                     __Cr_array_b7f31::<i8, 100>::data(suffix_buffer),
                                     rt::zeroed!(allocator<i8>),
                                 );
                                 t_2.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 2,
                         },
                     );
@@ -1059,11 +1047,11 @@ pub static LogTest_LogCallbacks_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_LogTest_LogCallbacks_Test_test_info_() {
     *LogTest_LogCallbacks_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_34c3);
-        string::ctor_0(t_1.p(), c"LogTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LogTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LogCallbacks".as_ptr(),
@@ -1073,7 +1061,7 @@ pub unsafe fn start_LogTest_LogCallbacks_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/log-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1173,21 +1161,12 @@ impl LogTest_LogAccessorCallbacks_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::local!(logger, ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                logger,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            ScopedLoggerInitializer::ctor(logger, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _logger = rt::guard(logger);
             let obj = Local::<FunctionTemplate>::v8_New_Isolate_ptr_T_bdcdd(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 FunctionTemplate::New(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     None,
                     Local::<Data>::new(),
                     Local::<Signature>::new(),
@@ -1202,20 +1181,15 @@ impl LogTest_LogAccessorCallbacks_Test {
             );
             FunctionTemplate::SetClassName(
                 Local::<FunctionTemplate>::op_arrow(&raw const obj),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"Obj".as_ptr(),
-                ),
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, c"Obj".as_ptr()),
             );
             let inst = FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(&raw const obj));
             Template::SetNativeDataProperty(
                 Local::<ObjectTemplate>::op_arrow(&raw const inst) as *mut Template,
-                Local::<Name>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"prop1".as_ptr(),
-                    ),
-                ),
+                Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"prop1".as_ptr(),
+                )),
                 Some(Prop1Getter_plain),
                 Some(Prop1Setter_plain),
                 Local::<Data>::new(),
@@ -1225,12 +1199,10 @@ impl LogTest_LogAccessorCallbacks_Test {
             );
             Template::SetNativeDataProperty(
                 Local::<ObjectTemplate>::op_arrow(&raw const inst) as *mut Template,
-                Local::<Name>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"prop2".as_ptr(),
-                    ),
-                ),
+                Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"prop2".as_ptr(),
+                )),
                 Some(Prop2Getter_plain),
                 None,
                 Local::<Data>::new(),
@@ -1244,27 +1216,31 @@ impl LogTest_LogAccessorCallbacks_Test {
                 rt::fn_address(Prop1Getter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>));
             rt::local!(prop1_getter_record, __Cr_array_b7f31<i8, 100>);
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<100>(prop1_getter_record),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<100>(prop1_getter_record),
                 c",0x%lx,1,get prop1".as_ptr(),
                 rt::va!(Prop1Getter_entry),
             );
             rt::check!(
                 !{
-                    rt::temp!(t_2, [string; 2]);
+                    rt::temp!(t_2, [basic_string<i8>; 2]);
                     rt::temp!(t_1, vector_string);
                     vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                         t_1.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                let a_3 = t_2.p() as *mut string;
-                                string::ctor_0(a_3, c"code-creation,Callback,-2,".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(
+                                let a_3 = t_2.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(
+                                    a_3,
+                                    c"code-creation,Callback,-2,".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
+                                <basic_string<i8>>::ctor_0(
                                     a_3.add(1),
                                     __Cr_array_b7f31::<i8, 100>::data(prop1_getter_record),
                                     rt::zeroed!(allocator<i8>),
                                 );
                                 t_2.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 2,
                         },
                     );
@@ -1277,27 +1253,31 @@ impl LogTest_LogAccessorCallbacks_Test {
                 rt::fn_address(Prop1Setter_plain as unsafe fn(usize, usize, *const PropertyCallbackInfo<Boolean>));
             rt::local!(prop1_setter_record, __Cr_array_b7f31<i8, 100>);
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<100>(prop1_setter_record),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<100>(prop1_setter_record),
                 c",0x%lx,1,set prop1".as_ptr(),
                 rt::va!(Prop1Setter_entry),
             );
             rt::check!(
                 !{
-                    rt::temp!(t_5, [string; 2]);
+                    rt::temp!(t_5, [basic_string<i8>; 2]);
                     rt::temp!(t_4, vector_string);
                     vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                         t_4.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                let a_6 = t_5.p() as *mut string;
-                                string::ctor_0(a_6, c"code-creation,Callback,-2,".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(
+                                let a_6 = t_5.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(
+                                    a_6,
+                                    c"code-creation,Callback,-2,".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
+                                <basic_string<i8>>::ctor_0(
                                     a_6.add(1),
                                     __Cr_array_b7f31::<i8, 100>::data(prop1_setter_record),
                                     rt::zeroed!(allocator<i8>),
                                 );
                                 t_5.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 2,
                         },
                     );
@@ -1310,27 +1290,31 @@ impl LogTest_LogAccessorCallbacks_Test {
                 rt::fn_address(Prop2Getter_plain as unsafe fn(usize, *const PropertyCallbackInfo<Value>));
             rt::local!(prop2_getter_record, __Cr_array_b7f31<i8, 100>);
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<100>(prop2_getter_record),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<100>(prop2_getter_record),
                 c",0x%lx,1,get prop2".as_ptr(),
                 rt::va!(Prop2Getter_entry),
             );
             rt::check!(
                 !{
-                    rt::temp!(t_8, [string; 2]);
+                    rt::temp!(t_8, [basic_string<i8>; 2]);
                     rt::temp!(t_7, vector_string);
                     vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                         t_7.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                let a_9 = t_8.p() as *mut string;
-                                string::ctor_0(a_9, c"code-creation,Callback,-2,".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(
+                                let a_9 = t_8.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(
+                                    a_9,
+                                    c"code-creation,Callback,-2,".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
+                                <basic_string<i8>>::ctor_0(
                                     a_9.add(1),
                                     __Cr_array_b7f31::<i8, 100>::data(prop2_getter_record),
                                     rt::zeroed!(allocator<i8>),
                                 );
                                 t_8.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 2,
                         },
                     );
@@ -1347,11 +1331,11 @@ pub static LogTest_LogAccessorCallbacks_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_LogTest_LogAccessorCallbacks_Test_test_info_() {
     *LogTest_LogAccessorCallbacks_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2f5e);
-        string::ctor_0(t_1.p(), c"LogTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LogTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LogAccessorCallbacks".as_ptr(),
@@ -1361,7 +1345,7 @@ pub unsafe fn start_LogTest_LogAccessorCallbacks_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/log-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1441,17 +1425,12 @@ impl LogTest_LogVersion_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::local!(logger, ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                logger,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            ScopedLoggerInitializer::ctor(logger, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _logger = rt::guard(logger);
             ScopedLoggerInitializer::StopLogging(logger);
             rt::local!(line_buffer, __Cr_array_b7f31<i8, 100>);
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<100>(line_buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<100>(line_buffer),
                 c"%d,%d,%d,%d,%d".as_ptr(),
                 rt::va!(
                     Version::GetMajor(),
@@ -1463,21 +1442,21 @@ impl LogTest_LogVersion_Test {
             );
             rt::check!(
                 !{
-                    rt::temp!(t_2, [string; 2]);
+                    rt::temp!(t_2, [basic_string<i8>; 2]);
                     rt::temp!(t_1, vector_string);
                     vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                         t_1.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                let a_3 = t_2.p() as *mut string;
-                                string::ctor_0(a_3, c"v8-version,".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(
+                                let a_3 = t_2.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(a_3, c"v8-version,".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
                                     a_3.add(1),
                                     __Cr_array_b7f31::<i8, 100>::data(line_buffer),
                                     rt::zeroed!(allocator<i8>),
                                 );
                                 t_2.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 2,
                         },
                     );
@@ -1494,11 +1473,11 @@ pub static LogTest_LogVersion_Test_test_info_: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_LogTest_LogVersion_Test_test_info_() {
     *LogTest_LogVersion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8624);
-        string::ctor_0(t_1.p(), c"LogTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LogTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LogVersion".as_ptr(),
@@ -1508,7 +1487,7 @@ pub unsafe fn start_LogTest_LogVersion_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/log-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1591,29 +1570,16 @@ impl LogTest_Issue539892_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(code_event_logger, FakeCodeEventLogger);
-        FakeCodeEventLogger::ctor(
-            code_event_logger,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        FakeCodeEventLogger::ctor(code_event_logger, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _code_event_logger = rt::guard(code_event_logger);
         {
             rt::local!(logger, ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                logger,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            ScopedLoggerInitializer::ctor(logger, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _logger = rt::guard(logger);
             Logger::AddListener(ScopedLoggerInitializer::logger(logger), &raw mut (*code_event_logger).base.base);
             // Function with a really large name.
             let source_text: *const i8 = c"(function baaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaac(){})();".as_ptr();
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                source_text,
-            );
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, source_text);
             // Must not crash.
             ScopedLoggerInitializer::LogCompiledFunctions(logger);
             Logger::RemoveListener(ScopedLoggerInitializer::logger(logger), &raw mut (*code_event_logger).base.base);
@@ -1625,11 +1591,11 @@ pub static LogTest_Issue539892_Test_test_info_: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_LogTest_Issue539892_Test_test_info_() {
     *LogTest_Issue539892_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c7d);
-        string::ctor_0(t_1.p(), c"LogTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LogTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Issue539892".as_ptr(),
@@ -1639,7 +1605,7 @@ pub unsafe fn start_LogTest_Issue539892_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/log-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1773,33 +1739,33 @@ impl LogAllTest_LogAll_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::local!(logger, ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                logger,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            ScopedLoggerInitializer::ctor(logger, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _logger = rt::guard(logger);
             let source_text: *const i8 = c"\n        function testAddFn(a,b) {\n          return a + b\n        };\n        let result;\n\n        // Warm up the ICs.\n        %PrepareFunctionForOptimization(testAddFn);\n        for (let i = 0; i < 100000; i++) {\n          result = testAddFn(i, i);\n        };\n\n        // Enforce optimization.\n        %OptimizeFunctionOnNextCall(testAddFn);\n        result = testAddFn(1, 1);\n\n        // Cause deopt.\n        testAddFn('1', 1)\n        for (let i = 0; i < 100000; i++) {\n          result = testAddFn('1', i);\n        }\n      ".as_ptr();
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                source_text,
-            );
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, source_text);
             ScopedLoggerInitializer::StopLogging(logger);
             // We should find at least one code-creation even for testAddFn();
             rt::check!(
                 !{
-                    rt::temp!(t_2, [string; 2]);
+                    rt::temp!(t_2, [basic_string<i8>; 2]);
                     rt::temp!(t_1, vector_string);
                     vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                         t_1.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                let a_3 = t_2.p() as *mut string;
-                                string::ctor_0(a_3, c"timer-event-start".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(a_3.add(1), c"V8.CompileCode".as_ptr(), rt::zeroed!(allocator<i8>));
+                                let a_3 = t_2.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(
+                                    a_3,
+                                    c"timer-event-start".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
+                                <basic_string<i8>>::ctor_0(
+                                    a_3.add(1),
+                                    c"V8.CompileCode".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_2.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 2,
                         },
                     );
@@ -1810,17 +1776,25 @@ impl LogAllTest_LogAll_Test {
             );
             rt::check!(
                 !{
-                    rt::temp!(t_5, [string; 2]);
+                    rt::temp!(t_5, [basic_string<i8>; 2]);
                     rt::temp!(t_4, vector_string);
                     vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                         t_4.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                let a_6 = t_5.p() as *mut string;
-                                string::ctor_0(a_6, c"timer-event-end".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(a_6.add(1), c"V8.CompileCode".as_ptr(), rt::zeroed!(allocator<i8>));
+                                let a_6 = t_5.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(
+                                    a_6,
+                                    c"timer-event-end".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
+                                <basic_string<i8>>::ctor_0(
+                                    a_6.add(1),
+                                    c"V8.CompileCode".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_5.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 2,
                         },
                     );
@@ -1831,17 +1805,21 @@ impl LogAllTest_LogAll_Test {
             );
             rt::check!(
                 !{
-                    rt::temp!(t_8, [string; 2]);
+                    rt::temp!(t_8, [basic_string<i8>; 2]);
                     rt::temp!(t_7, vector_string);
                     vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                         t_7.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                let a_9 = t_8.p() as *mut string;
-                                string::ctor_0(a_9, c"code-creation,Script".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(a_9.add(1), c":1:1".as_ptr(), rt::zeroed!(allocator<i8>));
+                                let a_9 = t_8.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(
+                                    a_9,
+                                    c"code-creation,Script".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
+                                <basic_string<i8>>::ctor_0(a_9.add(1), c":1:1".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_8.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 2,
                         },
                     );
@@ -1852,17 +1830,25 @@ impl LogAllTest_LogAll_Test {
             );
             rt::check!(
                 !{
-                    rt::temp!(t_11, [string; 2]);
+                    rt::temp!(t_11, [basic_string<i8>; 2]);
                     rt::temp!(t_10, vector_string);
                     vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                         t_10.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                let a_12 = t_11.p() as *mut string;
-                                string::ctor_0(a_12, c"code-creation,JS,".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(a_12.add(1), c"testAddFn".as_ptr(), rt::zeroed!(allocator<i8>));
+                                let a_12 = t_11.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(
+                                    a_12,
+                                    c"code-creation,JS,".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
+                                <basic_string<i8>>::ctor_0(
+                                    a_12.add(1),
+                                    c"testAddFn".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_11.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 2,
                         },
                     );
@@ -1874,17 +1860,25 @@ impl LogAllTest_LogAll_Test {
             if (*v8_flags.p()).turbofan.to_bool() {
                 rt::check!(
                     !{
-                        rt::temp!(t_14, [string; 2]);
+                        rt::temp!(t_14, [basic_string<i8>; 2]);
                         rt::temp!(t_13, vector_string);
                         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                             t_13.p(),
-                            initializer_list::<string> {
+                            initializer_list::<basic_string<i8>> {
                                 __begin_: {
-                                    let a_15 = t_14.p() as *mut string;
-                                    string::ctor_0(a_15, c"code-deopt,".as_ptr(), rt::zeroed!(allocator<i8>));
-                                    string::ctor_0(a_15.add(1), c"not a Smi".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    let a_15 = t_14.p() as *mut basic_string<i8>;
+                                    <basic_string<i8>>::ctor_0(
+                                        a_15,
+                                        c"code-deopt,".as_ptr(),
+                                        rt::zeroed!(allocator<i8>),
+                                    );
+                                    <basic_string<i8>>::ctor_0(
+                                        a_15.add(1),
+                                        c"not a Smi".as_ptr(),
+                                        rt::zeroed!(allocator<i8>),
+                                    );
                                     t_14.live()
-                                } as *const string,
+                                } as *const basic_string<i8>,
                                 __size_: 2,
                             },
                         );
@@ -1895,21 +1889,25 @@ impl LogAllTest_LogAll_Test {
                 );
                 rt::check!(
                     !{
-                        rt::temp!(t_17, [string; 2]);
+                        rt::temp!(t_17, [basic_string<i8>; 2]);
                         rt::temp!(t_16, vector_string);
                         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                             t_16.p(),
-                            initializer_list::<string> {
+                            initializer_list::<basic_string<i8>> {
                                 __begin_: {
-                                    let a_18 = t_17.p() as *mut string;
-                                    string::ctor_0(a_18, c"timer-event-start".as_ptr(), rt::zeroed!(allocator<i8>));
-                                    string::ctor_0(
+                                    let a_18 = t_17.p() as *mut basic_string<i8>;
+                                    <basic_string<i8>>::ctor_0(
+                                        a_18,
+                                        c"timer-event-start".as_ptr(),
+                                        rt::zeroed!(allocator<i8>),
+                                    );
+                                    <basic_string<i8>>::ctor_0(
                                         a_18.add(1),
                                         c"V8.DeoptimizeCode".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
                                     );
                                     t_17.live()
-                                } as *const string,
+                                } as *const basic_string<i8>,
                                 __size_: 2,
                             },
                         );
@@ -1920,21 +1918,25 @@ impl LogAllTest_LogAll_Test {
                 );
                 rt::check!(
                     !{
-                        rt::temp!(t_20, [string; 2]);
+                        rt::temp!(t_20, [basic_string<i8>; 2]);
                         rt::temp!(t_19, vector_string);
                         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                             t_19.p(),
-                            initializer_list::<string> {
+                            initializer_list::<basic_string<i8>> {
                                 __begin_: {
-                                    let a_21 = t_20.p() as *mut string;
-                                    string::ctor_0(a_21, c"timer-event-end".as_ptr(), rt::zeroed!(allocator<i8>));
-                                    string::ctor_0(
+                                    let a_21 = t_20.p() as *mut basic_string<i8>;
+                                    <basic_string<i8>>::ctor_0(
+                                        a_21,
+                                        c"timer-event-end".as_ptr(),
+                                        rt::zeroed!(allocator<i8>),
+                                    );
+                                    <basic_string<i8>>::ctor_0(
                                         a_21.add(1),
                                         c"V8.DeoptimizeCode".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
                                     );
                                     t_20.live()
-                                } as *const string,
+                                } as *const basic_string<i8>,
                                 __size_: 2,
                             },
                         );
@@ -1952,11 +1954,11 @@ pub static LogAllTest_LogAll_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late
 
 pub unsafe fn start_LogAllTest_LogAll_Test_test_info_() {
     *LogAllTest_LogAll_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_510c);
-        string::ctor_0(t_1.p(), c"LogAllTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LogAllTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LogAll".as_ptr(),
@@ -1966,7 +1968,7 @@ pub unsafe fn start_LogAllTest_LogAll_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/log-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2104,36 +2106,28 @@ impl LogInterpretedFramesNativeStackTest_LogInterpretedFramesNativeStack_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::local!(logger, ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                logger,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            ScopedLoggerInitializer::ctor(logger, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _logger = rt::guard(logger);
             let source_text: *const i8 = c"function testLogInterpretedFramesNativeStack(a,b) { return a + b };testLogInterpretedFramesNativeStack('1', 1);".as_ptr();
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                source_text,
-            );
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, source_text);
             ScopedLoggerInitializer::StopLogging(logger);
             rt::check!(!{
-                rt::temp!(t_4, [string; 2]);
-                rt::temp!(t_6, [string; 2]);
+                rt::temp!(t_4, [basic_string<i8>; 2]);
+                rt::temp!(t_6, [basic_string<i8>; 2]);
                 rt::temp!(t_2, [vector_string; 2]);
                 rt::temp!(t_1, vector_vector_string);
                 vector_vector_string::ctor_initializer_list_vector_string(t_1.p(), initializer_list::<vector_string> { __begin_: {
                     let a_3 = t_2.p() as *mut vector_string;
-                    let a_5 = t_4.p() as *mut string;
-                    string::ctor_0(a_5, c"JS".as_ptr(), rt::zeroed!(allocator<i8>));
-                    string::ctor_0(a_5.add(1), c"testLogInterpretedFramesNativeStack".as_ptr(), rt::zeroed!(allocator<i8>));
-                    vector_string::__Cr_ctor_initializer_list_string_a6bf0(a_3, initializer_list::<string> { __begin_: t_4.live() as *const string, __size_: 2 });
-                    vector_string::__Cr_ctor_initializer_list_string_a6bf0(a_3.add(1), initializer_list::<string> { __begin_: {
-                        let a_7 = t_6.p() as *mut string;
-                        string::ctor_0(a_7, c"JS".as_ptr(), rt::zeroed!(allocator<i8>));
-                        string::ctor_0(a_7.add(1), c"testLogInterpretedFramesNativeStack".as_ptr(), rt::zeroed!(allocator<i8>));
+                    let a_5 = t_4.p() as *mut basic_string<i8>;
+                    <basic_string<i8>>::ctor_0(a_5, c"JS".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(a_5.add(1), c"testLogInterpretedFramesNativeStack".as_ptr(), rt::zeroed!(allocator<i8>));
+                    vector_string::__Cr_ctor_initializer_list_string_a6bf0(a_3, initializer_list::<basic_string<i8>> { __begin_: t_4.live() as *const basic_string<i8>, __size_: 2 });
+                    vector_string::__Cr_ctor_initializer_list_string_a6bf0(a_3.add(1), initializer_list::<basic_string<i8>> { __begin_: {
+                        let a_7 = t_6.p() as *mut basic_string<i8>;
+                        <basic_string<i8>>::ctor_0(a_7, c"JS".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(a_7.add(1), c"testLogInterpretedFramesNativeStack".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_6.live()
-                    } as *const string, __size_: 2 });
+                    } as *const basic_string<i8>, __size_: 2 });
                     t_2.live()
                 } as *const vector_string, __size_: 2 });
                 !ScopedLoggerInitializer::ContainsLinesInOrder(logger, t_1.live(), 0)
@@ -2148,11 +2142,15 @@ pub static LogInterpretedFramesNativeStackTest_LogInterpretedFramesNativeStack_T
 
 pub unsafe fn start_LogInterpretedFramesNativeStackTest_LogInterpretedFramesNativeStack_Test_test_info_() {
     *LogInterpretedFramesNativeStackTest_LogInterpretedFramesNativeStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1685);
-        string::ctor_0(t_1.p(), c"LogInterpretedFramesNativeStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"LogInterpretedFramesNativeStackTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LogInterpretedFramesNativeStack".as_ptr(),
@@ -2162,7 +2160,7 @@ pub unsafe fn start_LogInterpretedFramesNativeStackTest_LogInterpretedFramesNati
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/log-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2421,8 +2419,8 @@ impl LogInterpretedFramesNativeStackWithSerializationTest_LogInterpretedFramesNa
                     // interpreter entry trampoline builtin.
                     rt::check!(
                         !{
-                            rt::temp!(t_5, [string; 2]);
-                            rt::temp!(t_7, [string; 2]);
+                            rt::temp!(t_5, [basic_string<i8>; 2]);
+                            rt::temp!(t_7, [basic_string<i8>; 2]);
                             rt::temp!(t_3, [vector_string; 2]);
                             rt::temp!(t_2, vector_vector_string);
                             vector_vector_string::ctor_initializer_list_vector_string(
@@ -2430,30 +2428,38 @@ impl LogInterpretedFramesNativeStackWithSerializationTest_LogInterpretedFramesNa
                                 initializer_list::<vector_string> {
                                     __begin_: {
                                         let a_4 = t_3.p() as *mut vector_string;
-                                        let a_6 = t_5.p() as *mut string;
-                                        string::ctor_0(a_6, c"JS".as_ptr(), rt::zeroed!(allocator<i8>));
-                                        string::ctor_0(a_6.add(1), c"eyecatcher".as_ptr(), rt::zeroed!(allocator<i8>));
+                                        let a_6 = t_5.p() as *mut basic_string<i8>;
+                                        <basic_string<i8>>::ctor_0(a_6, c"JS".as_ptr(), rt::zeroed!(allocator<i8>));
+                                        <basic_string<i8>>::ctor_0(
+                                            a_6.add(1),
+                                            c"eyecatcher".as_ptr(),
+                                            rt::zeroed!(allocator<i8>),
+                                        );
                                         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                                             a_4,
-                                            initializer_list::<string> {
-                                                __begin_: t_5.live() as *const string,
+                                            initializer_list::<basic_string<i8>> {
+                                                __begin_: t_5.live() as *const basic_string<i8>,
                                                 __size_: 2,
                                             },
                                         );
                                         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                                             a_4.add(1),
-                                            initializer_list::<string> {
+                                            initializer_list::<basic_string<i8>> {
                                                 __begin_: {
-                                                    let a_8 = t_7.p() as *mut string;
-                                                    string::ctor_0(a_8, c"JS".as_ptr(), rt::zeroed!(allocator<i8>));
-                                                    string::ctor_0(
+                                                    let a_8 = t_7.p() as *mut basic_string<i8>;
+                                                    <basic_string<i8>>::ctor_0(
+                                                        a_8,
+                                                        c"JS".as_ptr(),
+                                                        rt::zeroed!(allocator<i8>),
+                                                    );
+                                                    <basic_string<i8>>::ctor_0(
                                                         a_8.add(1),
                                                         c"eyecatcher".as_ptr(),
                                                         rt::zeroed!(allocator<i8>),
                                                     );
                                                     t_7.live()
                                                 }
-                                                    as *const string,
+                                                    as *const basic_string<i8>,
                                                 __size_: 2,
                                             },
                                         );
@@ -2509,14 +2515,14 @@ pub static LogInterpretedFramesNativeStackWithSerializationTest_LogInterpretedFr
 pub unsafe fn start_LogInterpretedFramesNativeStackWithSerializationTest_LogInterpretedFramesNativeStackWithSerialization_Test_test_info_()
  {
     *LogInterpretedFramesNativeStackWithSerializationTest_LogInterpretedFramesNativeStackWithSerialization_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8a45);
-        string::ctor_0(t_1.p(), c"LogInterpretedFramesNativeStackWithSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LogInterpretedFramesNativeStackWithSerializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"LogInterpretedFramesNativeStackWithSerialization".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/logging/log-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/logging/log-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 603);
             t_2.live()
@@ -2539,7 +2545,7 @@ impl LogInterpretedFramesNativeStackWithSerializationTest_LogInterpretedFramesNa
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LogExternalLogEventListenerTest {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -2573,19 +2579,13 @@ pub static LogExternalLogEventListenerTest_VTABLE: rt::Const<(rt::VTable<LogExte
 impl LogExternalLogEventListenerTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const LogExternalLogEventListenerTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 
     #[inline]
     pub unsafe fn SetUpTestSuite() {
@@ -2642,18 +2642,11 @@ impl LogExternalLogEventListenerTest_ExternalLogEventListener_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let _scope =
-                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )));
+            let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
             let _isolate_scope =
-                rt::scoped(Isolate_Scope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )));
+                rt::scoped(Isolate_Scope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
             let context = Context::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 std::ptr::null_mut::<ExtensionConfiguration>(),
                 MaybeLocal::<ObjectTemplate>::new(),
                 MaybeLocal::<Value>::new(),
@@ -2666,25 +2659,17 @@ impl LogExternalLogEventListenerTest_ExternalLogEventListener_Test {
             Context_Scope::ctor(context_scope, context);
             let _context_scope = rt::guard(context_scope);
             rt::local!(code_event_handler, TestCodeEventHandler);
-            TestCodeEventHandler::ctor(
-                code_event_handler,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TestCodeEventHandler::ctor(code_event_handler, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _code_event_handler = rt::guard(code_event_handler);
             let source_text_before_start: *const i8 = c"function testLogEventListenerBeforeStart(a,b) { return a + b };testLogEventListenerBeforeStart('1', 1);".as_ptr();
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                source_text_before_start,
-            );
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, source_text_before_start);
             let _cmp: bool = {
-                rt::temp!(t_1, string);
-                rt::temp!(t_2, string);
-                string::ctor_0(t_1.p(), c"Function".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), c"Function".as_ptr(), rt::zeroed!(allocator<i8>));
                 CmpEQImpl_usize_i32(
                     TestCodeEventHandler::CountLines(code_event_handler, t_1.live(), {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_2.p(),
                             c"testLogEventListenerBeforeStart".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2701,12 +2686,12 @@ impl LogExternalLogEventListenerTest_ExternalLogEventListener_Test {
             );
             // We no longer log LazyCompile.
             let _cmp: bool = {
-                rt::temp!(t_3, string);
-                rt::temp!(t_4, string);
-                string::ctor_0(t_3.p(), c"LazyCompile".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_4, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_3.p(), c"LazyCompile".as_ptr(), rt::zeroed!(allocator<i8>));
                 CmpEQImpl_usize_i32(
                     TestCodeEventHandler::CountLines(code_event_handler, t_3.live(), {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_4.p(),
                             c"testLogEventListenerBeforeStart".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2723,12 +2708,12 @@ impl LogExternalLogEventListenerTest_ExternalLogEventListener_Test {
             );
             CodeEventHandler::Enable(code_event_handler as *mut CodeEventHandler);
             let _cmp: bool = {
-                rt::temp!(t_5, string);
-                rt::temp!(t_6, string);
-                string::ctor_0(t_5.p(), c"Function".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t_6, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_5.p(), c"Function".as_ptr(), rt::zeroed!(allocator<i8>));
                 CmpGEImpl_usize_i32(
                     TestCodeEventHandler::CountLines(code_event_handler, t_5.live(), {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_6.p(),
                             c"testLogEventListenerBeforeStart".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2744,17 +2729,18 @@ impl LogExternalLogEventListenerTest_ExternalLogEventListener_Test {
                 c"code_event_handler.CountLines(\"Function\", \"testLogEventListenerBeforeStart\") >= 1"
             );
             let source_text_after_start: *const i8 = c"function testLogEventListenerAfterStart(a,b) { return a + b };testLogEventListenerAfterStart('1', 1);".as_ptr();
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                source_text_after_start,
-            );
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, source_text_after_start);
             let _cmp: bool = {
-                rt::temp!(t_7, string);
-                rt::temp!(t_8, string);
-                string::ctor_0(t_7.p(), c"Function".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_7, basic_string<i8>);
+                rt::temp!(t_8, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_7.p(), c"Function".as_ptr(), rt::zeroed!(allocator<i8>));
                 CmpGEImpl_usize_i32(
                     TestCodeEventHandler::CountLines(code_event_handler, t_7.live(), {
-                        string::ctor_0(t_8.p(), c"testLogEventListenerAfterStart".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_8.p(),
+                            c"testLogEventListenerAfterStart".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_8.live()
                     }),
                     1,
@@ -2767,12 +2753,12 @@ impl LogExternalLogEventListenerTest_ExternalLogEventListener_Test {
             );
             // We no longer log LazyCompile.
             let _cmp: bool = {
-                rt::temp!(t_9, string);
-                rt::temp!(t_10, string);
-                string::ctor_0(t_9.p(), c"LazyCompile".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_9, basic_string<i8>);
+                rt::temp!(t_10, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_9.p(), c"LazyCompile".as_ptr(), rt::zeroed!(allocator<i8>));
                 CmpGEImpl_usize_i32(
                     TestCodeEventHandler::CountLines(code_event_handler, t_9.live(), {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_10.p(),
                             c"testLogEventListenerAfterStart".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2796,11 +2782,11 @@ pub static LogExternalLogEventListenerTest_ExternalLogEventListener_Test_test_in
 
 pub unsafe fn start_LogExternalLogEventListenerTest_ExternalLogEventListener_Test_test_info_() {
     *LogExternalLogEventListenerTest_ExternalLogEventListener_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_76fc);
-        string::ctor_0(t_1.p(), c"LogExternalLogEventListenerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LogExternalLogEventListenerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExternalLogEventListener".as_ptr(),
@@ -2810,7 +2796,7 @@ pub unsafe fn start_LogExternalLogEventListenerTest_ExternalLogEventListener_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/log-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3037,12 +3023,12 @@ impl LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerF
                 ScriptCompiler::kNoCacheNoReason,
             ));
             let _cmp: bool = {
-                rt::temp!(t_1, string);
-                rt::temp!(t_2, string);
-                string::ctor_0(t_1.p(), c"Function".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), c"Function".as_ptr(), rt::zeroed!(allocator<i8>));
                 CmpEQImpl_usize_i32(
                     TestCodeEventHandler::CountLines(code_event_handler, t_1.live(), {
-                        string::ctor_0(t_2.p(), c"f1".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_2.p(), c"f1".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_2.live()
                     }),
                     1i32.wrapping_add(if (*v8_flags.p()).stress_background_compile.to_bool() { 1 } else { 0 })
@@ -3051,12 +3037,12 @@ impl LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerF
             };
             rt::check!(_cmp, V8_Fatal, c"code_event_handler.CountLines(\"Function\", \"f1\") == 1 + (i::v8_flags.stress_background_compile ? 1 : 0) + (i::v8_flags.always_sparkplug ? 1 : 0)");
             let _cmp: bool = {
-                rt::temp!(t_3, string);
-                rt::temp!(t_4, string);
-                string::ctor_0(t_3.p(), c"Function".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_4, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_3.p(), c"Function".as_ptr(), rt::zeroed!(allocator<i8>));
                 CmpEQImpl_usize_i32(
                     TestCodeEventHandler::CountLines(code_event_handler, t_3.live(), {
-                        string::ctor_0(t_4.p(), c"f2".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_4.p(), c"f2".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_4.live()
                     }),
                     1i32.wrapping_add(if (*v8_flags.p()).stress_background_compile.to_bool() { 1 } else { 0 })
@@ -3129,12 +3115,12 @@ impl LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerF
                 ));
             }
             let _cmp: bool = {
-                rt::temp!(t_5, string);
-                rt::temp!(t_6, string);
-                string::ctor_0(t_5.p(), c"Function".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t_6, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_5.p(), c"Function".as_ptr(), rt::zeroed!(allocator<i8>));
                 CmpEQImpl_usize_i32(
                     TestCodeEventHandler::CountLines(code_event_handler, t_5.live(), {
-                        string::ctor_0(t_6.p(), c"f1".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_6.p(), c"f1".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_6.live()
                     }),
                     1,
@@ -3142,12 +3128,12 @@ impl LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerF
             };
             rt::check!(_cmp, V8_Fatal, c"code_event_handler.CountLines(\"Function\", \"f1\") == 1");
             let _cmp: bool = {
-                rt::temp!(t_7, string);
-                rt::temp!(t_8, string);
-                string::ctor_0(t_7.p(), c"Function".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_7, basic_string<i8>);
+                rt::temp!(t_8, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_7.p(), c"Function".as_ptr(), rt::zeroed!(allocator<i8>));
                 CmpEQImpl_usize_i32(
                     TestCodeEventHandler::CountLines(code_event_handler, t_7.live(), {
-                        string::ctor_0(t_8.p(), c"f2".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_8.p(), c"f2".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_8.live()
                     }),
                     1,
@@ -3165,14 +3151,18 @@ pub static LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListener
 pub unsafe fn start_LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerFunctions_Test_test_info_()
  {
     *LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListenerInnerFunctions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6972);
-        string::ctor_0(t_1.p(), c"LogExternalLogEventListenerInnerFunctionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            t_1.p(),
+            c"LogExternalLogEventListenerInnerFunctionTest".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         MakeAndRegisterTestInfo(t_1.live(), c"ExternalLogEventListenerInnerFunctions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/logging/log-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/logging/log-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 742);
             t_2.live()
@@ -3195,7 +3185,7 @@ pub static LogExternalLogEventListenerInnerFunctionTest_ExternalLogEventListener
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct LogExternalInterpretedFramesNativeStackTest {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -3230,19 +3220,13 @@ pub static LogExternalInterpretedFramesNativeStackTest_VTABLE: rt::Const<(
 impl LogExternalInterpretedFramesNativeStackTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const LogExternalInterpretedFramesNativeStackTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 
     #[inline]
     pub unsafe fn SetUpTestSuite() {
@@ -3298,18 +3282,11 @@ impl LogExternalInterpretedFramesNativeStackTest_ExternalLogEventListenerWithInt
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let _scope =
-                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )));
+            let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
             let _isolate_scope =
-                rt::scoped(Isolate_Scope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )));
+                rt::scoped(Isolate_Scope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
             let context = Context::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 std::ptr::null_mut::<ExtensionConfiguration>(),
                 MaybeLocal::<ObjectTemplate>::new(),
                 MaybeLocal::<Value>::new(),
@@ -3320,19 +3297,12 @@ impl LogExternalInterpretedFramesNativeStackTest_ExternalLogEventListenerWithInt
             );
             Context::Enter(Local::<Context>::op_arrow(&raw const context));
             rt::local!(code_event_logger, FakeCodeEventLogger);
-            FakeCodeEventLogger::ctor(
-                code_event_logger,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            FakeCodeEventLogger::ctor(code_event_logger, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
             let _code_event_logger = rt::guard(code_event_logger);
             rt::check!(
                 Logger::AddListener(
-                    crate::src::execution::isolate::Isolate::logger(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
+                    crate::src::execution::isolate::Isolate::logger(TestWithIsolate::i_isolate(
+                        this as *const TestWithIsolate
                     )),
                     &raw mut (*code_event_logger).base.base
                 ),
@@ -3340,25 +3310,17 @@ impl LogExternalInterpretedFramesNativeStackTest_ExternalLogEventListenerWithInt
                 c"i_isolate()->logger()->AddListener(&code_event_logger)"
             );
             rt::local!(code_event_handler, TestCodeEventHandler);
-            TestCodeEventHandler::ctor(
-                code_event_handler,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TestCodeEventHandler::ctor(code_event_handler, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _code_event_handler = rt::guard(code_event_handler);
             let source_text_before_start: *const i8 = c"function testLogEventListenerBeforeStart(a,b) { return a + b };testLogEventListenerBeforeStart('1', 1);".as_ptr();
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                source_text_before_start,
-            );
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, source_text_before_start);
             let _cmp: bool = {
-                rt::temp!(t_1, string);
-                rt::temp!(t_2, string);
-                string::ctor_0(t_1.p(), c"Function".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), c"Function".as_ptr(), rt::zeroed!(allocator<i8>));
                 CmpEQImpl_usize_i32(
                     TestCodeEventHandler::CountLines(code_event_handler, t_1.live(), {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_2.p(),
                             c"testLogEventListenerBeforeStart".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3375,12 +3337,12 @@ impl LogExternalInterpretedFramesNativeStackTest_ExternalLogEventListenerWithInt
             );
             CodeEventHandler::Enable(code_event_handler as *mut CodeEventHandler);
             let _cmp: bool = {
-                rt::temp!(t_3, string);
-                rt::temp!(t_4, string);
-                string::ctor_0(t_3.p(), c"Function".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_4, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_3.p(), c"Function".as_ptr(), rt::zeroed!(allocator<i8>));
                 CmpGEImpl_usize_i32(
                     TestCodeEventHandler::CountLines(code_event_handler, t_3.live(), {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_4.p(),
                             c"testLogEventListenerBeforeStart".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3396,17 +3358,18 @@ impl LogExternalInterpretedFramesNativeStackTest_ExternalLogEventListenerWithInt
                 c"code_event_handler.CountLines(\"Function\", \"testLogEventListenerBeforeStart\") >= 2"
             );
             let source_text_after_start: *const i8 = c"function testLogEventListenerAfterStart(a,b) { return a + b };testLogEventListenerAfterStart('1', 1);".as_ptr();
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                source_text_after_start,
-            );
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, source_text_after_start);
             let _cmp: bool = {
-                rt::temp!(t_5, string);
-                rt::temp!(t_6, string);
-                string::ctor_0(t_5.p(), c"Function".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t_6, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_5.p(), c"Function".as_ptr(), rt::zeroed!(allocator<i8>));
                 CmpGEImpl_usize_i32(
                     TestCodeEventHandler::CountLines(code_event_handler, t_5.live(), {
-                        string::ctor_0(t_6.p(), c"testLogEventListenerAfterStart".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_6.p(),
+                            c"testLogEventListenerAfterStart".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_6.live()
                     }),
                     2,
@@ -3418,12 +3381,16 @@ impl LogExternalInterpretedFramesNativeStackTest_ExternalLogEventListenerWithInt
                 c"code_event_handler.CountLines(\"Function\", \"testLogEventListenerAfterStart\") >= 2"
             );
             let _cmp: bool = {
-                rt::temp!(t_7, string);
-                rt::temp!(t_8, string);
-                string::ctor_0(t_7.p(), c"Builtin".as_ptr(), rt::zeroed!(allocator<i8>));
+                rt::temp!(t_7, basic_string<i8>);
+                rt::temp!(t_8, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_7.p(), c"Builtin".as_ptr(), rt::zeroed!(allocator<i8>));
                 CmpEQImpl_usize_i32(
                     TestCodeEventHandler::CountLines(code_event_handler, t_7.live(), {
-                        string::ctor_0(t_8.p(), c"InterpreterEntryTrampoline".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_8.p(),
+                            c"InterpreterEntryTrampoline".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_8.live()
                     }),
                     1,
@@ -3437,10 +3404,8 @@ impl LogExternalInterpretedFramesNativeStackTest_ExternalLogEventListenerWithInt
             Context::Exit(Local::<Context>::op_arrow(&raw const context));
             rt::check!(
                 Logger::RemoveListener(
-                    crate::src::execution::isolate::Isolate::logger(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
+                    crate::src::execution::isolate::Isolate::logger(TestWithIsolate::i_isolate(
+                        this as *const TestWithIsolate
                     )),
                     &raw mut (*code_event_logger).base.base
                 ),
@@ -3456,14 +3421,14 @@ pub static LogExternalInterpretedFramesNativeStackTest_ExternalLogEventListenerW
 pub unsafe fn start_LogExternalInterpretedFramesNativeStackTest_ExternalLogEventListenerWithInterpretedFramesNativeStack_Test_test_info_()
  {
     *LogExternalInterpretedFramesNativeStackTest_ExternalLogEventListenerWithInterpretedFramesNativeStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9ee9);
-        string::ctor_0(t_1.p(), c"LogExternalInterpretedFramesNativeStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LogExternalInterpretedFramesNativeStackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"ExternalLogEventListenerWithInterpretedFramesNativeStack".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/logging/log-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/logging/log-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 814);
             t_2.live()
@@ -3575,35 +3540,27 @@ impl LogMapsTest_TraceMaps_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::local!(logger, ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                logger,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            ScopedLoggerInitializer::ctor(logger, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _logger = rt::guard(logger);
             // Try to create many different kind of maps to make sure the logging won't
             // crash. More detailed tests are implemented separately.
             let source_text: *const i8 = c"\n      let a = {};\n      for (let i = 0; i < 500; i++) {\n        a['p'+i] = i\n      };\n      class Test {\n        constructor(i) {\n          this.a = 1;\n          this['p'+i] = 1;\n        }\n      };\n      let t = new Test();\n      t.b = 1; t.c = 1; t.d = 3;\n      for (let i = 0; i < 100; i++) {\n        t = new Test(i)\n      };\n      t.b = {};\n    ".as_ptr();
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                source_text,
-            );
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, source_text);
             ScopedLoggerInitializer::StopLogging(logger);
             // Mostly superficial checks.
             rt::check!(
                 !{
-                    rt::temp!(t_2, [string; 2]);
+                    rt::temp!(t_2, [basic_string<i8>; 2]);
                     rt::temp!(t_1, vector_string);
                     vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                         t_1.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                let a_3 = t_2.p() as *mut string;
-                                string::ctor_0(a_3, c"map,InitialMap".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(a_3.add(1), c",0x".as_ptr(), rt::zeroed!(allocator<i8>));
+                                let a_3 = t_2.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(a_3, c"map,InitialMap".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(a_3.add(1), c",0x".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_2.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 2,
                         },
                     );
@@ -3614,17 +3571,17 @@ impl LogMapsTest_TraceMaps_Test {
             );
             rt::check!(
                 !{
-                    rt::temp!(t_5, [string; 2]);
+                    rt::temp!(t_5, [basic_string<i8>; 2]);
                     rt::temp!(t_4, vector_string);
                     vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                         t_4.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                let a_6 = t_5.p() as *mut string;
-                                string::ctor_0(a_6, c"map,Transition".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(a_6.add(1), c",0x".as_ptr(), rt::zeroed!(allocator<i8>));
+                                let a_6 = t_5.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(a_6, c"map,Transition".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(a_6.add(1), c",0x".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_5.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 2,
                         },
                     );
@@ -3635,17 +3592,17 @@ impl LogMapsTest_TraceMaps_Test {
             );
             rt::check!(
                 !{
-                    rt::temp!(t_8, [string; 2]);
+                    rt::temp!(t_8, [basic_string<i8>; 2]);
                     rt::temp!(t_7, vector_string);
                     vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                         t_7.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                let a_9 = t_8.p() as *mut string;
-                                string::ctor_0(a_9, c"map-details".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(a_9.add(1), c",0x".as_ptr(), rt::zeroed!(allocator<i8>));
+                                let a_9 = t_8.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(a_9, c"map-details".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(a_9.add(1), c",0x".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_8.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 2,
                         },
                     );
@@ -3662,11 +3619,11 @@ pub static LogMapsTest_TraceMaps_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_LogMapsTest_TraceMaps_Test_test_info_() {
     *LogMapsTest_TraceMaps_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fa83);
-        string::ctor_0(t_1.p(), c"LogMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LogMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TraceMaps".as_ptr(),
@@ -3676,7 +3633,7 @@ pub unsafe fn start_LogMapsTest_TraceMaps_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/log-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3718,15 +3675,15 @@ pub unsafe fn ValidateMapDetailsLogging(isolate: *mut Isolate, logger: *mut Scop
     // map-create might have duplicates if a Map address is reused after a gc.
     let mut map_create_addresses = rt::room!(unordered_set_usize);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"map-create".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"map-create".as_ptr(), rt::zeroed!(allocator<i8>));
         ScopedLoggerInitializer::ExtractLogAddresses(&raw mut map_create_addresses, logger, t_1.live(), 2, true);
     }
     let _map_create_addresses = rt::guard(&raw mut map_create_addresses);
     let mut map_details_addresses = rt::room!(unordered_set_usize);
     {
-        rt::temp!(t_2, string);
-        string::ctor_0(t_2.p(), c"map-details".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_2, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_2.p(), c"map-details".as_ptr(), rt::zeroed!(allocator<i8>));
         ScopedLoggerInitializer::ExtractLogAddresses(&raw mut map_details_addresses, logger, t_2.live(), 2, false);
     }
     let _map_details_addresses = rt::guard(&raw mut map_details_addresses);
@@ -3832,20 +3789,10 @@ impl LogMapsTest_LogMapsDetailsStartup_Test {
         // Test that all Map details from Maps in the snapshot are logged properly.
         {
             rt::local!(logger, ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                logger,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            ScopedLoggerInitializer::ctor(logger, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _logger = rt::guard(logger);
             ScopedLoggerInitializer::StopLogging(logger);
-            ValidateMapDetailsLogging(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                logger,
-            );
+            ValidateMapDetailsLogging(TestWithIsolate::isolate(this as *const TestWithIsolate), logger);
         }
     }
 }
@@ -3855,11 +3802,11 @@ pub static LogMapsTest_LogMapsDetailsStartup_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_LogMapsTest_LogMapsDetailsStartup_Test_test_info_() {
     *LogMapsTest_LogMapsDetailsStartup_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_ea87);
-            string::ctor_0(t_1.p(), c"LogMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LogMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LogMapsDetailsStartup".as_ptr(),
@@ -3869,7 +3816,7 @@ pub unsafe fn start_LogMapsTest_LogMapsDetailsStartup_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/logging/log-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4009,24 +3956,11 @@ impl LogMapsCodeTest_LogMapsDetailsCode_Test {
         let source: *const i8 = c"\n    // Normal properties overflowing into dict-mode.\n    let a = {};\n    for (let i = 0; i < 500; i++) {\n      a['p'+i] = i\n    };\n    // Constructor / initial maps\n    function Constructor(dictElements=false) {\n      this.a = 1;\n      this.b = 2;\n      this.c = 3;\n      if (dictElements) {\n        this[0xFFFFF] = 1;\n      }\n      this.d = 4;\n      this.e = 5;\n      this.f = 5;\n    }\n    // Keep objects and their maps alive to avoid reusing map addresses.\n    let instances = [];\n    let instance;\n    for (let i =0; i < 500; i++) {\n      instances.push(new Constructor());\n    }\n    // Map deprecation.\n    for (let i =0; i < 500; i++) {\n      instance = new Constructor();\n      instance.d = 1.1;\n      instances.push(instance);\n    }\n    for (let i =0; i < 500; i++) {\n      instance = new Constructor();\n      instance.b = 1.1;\n      instances.push(instance);\n    }\n    for (let i =0; i < 500; i++) {\n      instance = new Constructor();\n      instance.c = Object;\n      instances.push(instance);\n    }\n    // Create instance with dict-elements.\n    instances.push(new Constructor(true));\n\n    // Class\n    class Test {\n      constructor(i) {\n        this.a = 1;\n        this['p'+i] = 1;\n      }\n    };\n    let t = new Test();\n    t.b = 1; t.c = 1; t.d = 3;\n    for (let i = 0; i < 100; i++) {\n      t = new Test(i);\n      instances.push(t);\n    }\n    t.b = {};\n\n    // Anonymous classes\n    function create(value) {\n      return new class {\n        constructor() {\n          this.value = value;\n        }\n      }\n    }\n    for (let i = 0; i < 100; i++) {\n      instances.push(create(i));\n    };\n\n    // Modifying some protoypes.\n    Array.prototype.helper = () => 1;\n    [1,2,3].helper();\n  ".as_ptr();
         {
             rt::local!(logger, ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                logger,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            ScopedLoggerInitializer::ctor(logger, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _logger = rt::guard(logger);
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                source,
-            );
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, source);
             ScopedLoggerInitializer::StopLogging(logger);
-            ValidateMapDetailsLogging(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                logger,
-            );
+            ValidateMapDetailsLogging(TestWithIsolate::isolate(this as *const TestWithIsolate), logger);
         }
     }
 }
@@ -4036,11 +3970,11 @@ pub static LogMapsCodeTest_LogMapsDetailsCode_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_LogMapsCodeTest_LogMapsDetailsCode_Test_test_info_() {
     *LogMapsCodeTest_LogMapsDetailsCode_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_9bbb);
-            string::ctor_0(t_1.p(), c"LogMapsCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LogMapsCodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LogMapsDetailsCode".as_ptr(),
@@ -4050,7 +3984,7 @@ pub unsafe fn start_LogMapsCodeTest_LogMapsDetailsCode_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/logging/log-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4139,23 +4073,13 @@ impl LogMapsTest_LogMapsDetailsContexts_Test {
         // Test that all Map details from Maps in the snapshot are logged properly.
         {
             rt::local!(logger, ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                logger,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            ScopedLoggerInitializer::ctor(logger, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _logger = rt::guard(logger);
             // Use the default context.
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"{a:1}".as_ptr(),
-            );
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"{a:1}".as_ptr());
             // Create additional contexts.
             let env1 = Context::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 std::ptr::null_mut::<ExtensionConfiguration>(),
                 MaybeLocal::<ObjectTemplate>::new(),
                 MaybeLocal::<Value>::new(),
@@ -4165,14 +4089,9 @@ impl LogMapsTest_LogMapsDetailsContexts_Test {
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
             Context::Enter(Local::<Context>::op_arrow(&raw const env1));
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"{b:1}".as_ptr(),
-            );
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"{b:1}".as_ptr());
             let env2 = Context::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 std::ptr::null_mut::<ExtensionConfiguration>(),
                 MaybeLocal::<ObjectTemplate>::new(),
                 MaybeLocal::<Value>::new(),
@@ -4182,19 +4101,11 @@ impl LogMapsTest_LogMapsDetailsContexts_Test {
                 DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
             );
             Context::Enter(Local::<Context>::op_arrow(&raw const env2));
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"{c:1}".as_ptr(),
-            );
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"{c:1}".as_ptr());
             Context::Exit(Local::<Context>::op_arrow(&raw const env2));
             Context::Exit(Local::<Context>::op_arrow(&raw const env1));
             ScopedLoggerInitializer::StopLogging(logger);
-            ValidateMapDetailsLogging(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                logger,
-            );
+            ValidateMapDetailsLogging(TestWithIsolate::isolate(this as *const TestWithIsolate), logger);
         }
     }
 }
@@ -4204,11 +4115,11 @@ pub static LogMapsTest_LogMapsDetailsContexts_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_LogMapsTest_LogMapsDetailsContexts_Test_test_info_() {
     *LogMapsTest_LogMapsDetailsContexts_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_555a);
-            string::ctor_0(t_1.p(), c"LogMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"LogMapsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LogMapsDetailsContexts".as_ptr(),
@@ -4218,7 +4129,7 @@ pub unsafe fn start_LogMapsTest_LogMapsDetailsContexts_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/logging/log-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4349,30 +4260,17 @@ impl LogTimerTest_ConsoleTimeEvents_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::local!(logger, ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                logger,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            ScopedLoggerInitializer::ctor(logger, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _logger = rt::guard(logger);
             {
                 // setup console global.
-                let _scope =
-                    rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )));
+                let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
                 let name = String_::NewFromUtf8Literal_i8_array_ref::<8, 8>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     c"console".as_ptr() as *const [i8; 8],
                     new_string_type::kInternalized,
                 );
-                let context =
-                    Isolate::GetCurrentContext(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ));
+                let context = Isolate::GetCurrentContext(TestWithIsolate::isolate(this as *const TestWithIsolate));
                 let console = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
                     Local::<Object>::op_arrow(&Context::GetExtrasBindingObject(Local::<Context>::op_arrow(
                         &raw const context,
@@ -4389,112 +4287,112 @@ impl LogTimerTest_ConsoleTimeEvents_Test {
             }
             // Test that console time events are properly logged
             let source_text: *const i8 = c"console.time();console.timeEnd();console.timeLog();console.time('timerEvent1');console.timeEnd('timerEvent1');console.timeLog('timerEvent2');console.timeLog('timerEvent3');".as_ptr();
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                source_text,
-            );
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, source_text);
             ScopedLoggerInitializer::StopLogging(logger);
             rt::local!(lines, vector_vector_string);
             {
-                rt::temp!(t_3, [string; 1]);
-                rt::temp!(t_5, [string; 1]);
-                rt::temp!(t_7, [string; 1]);
-                rt::temp!(t_9, [string; 1]);
-                rt::temp!(t_11, [string; 1]);
-                rt::temp!(t_13, [string; 1]);
-                rt::temp!(t_15, [string; 1]);
+                rt::temp!(t_3, [basic_string<i8>; 1]);
+                rt::temp!(t_5, [basic_string<i8>; 1]);
+                rt::temp!(t_7, [basic_string<i8>; 1]);
+                rt::temp!(t_9, [basic_string<i8>; 1]);
+                rt::temp!(t_11, [basic_string<i8>; 1]);
+                rt::temp!(t_13, [basic_string<i8>; 1]);
+                rt::temp!(t_15, [basic_string<i8>; 1]);
                 rt::temp!(t_1, [vector_string; 7]);
                 let a_2 = t_1.p() as *mut vector_string;
-                string::ctor_0(
-                    t_3.p() as *mut string,
+                <basic_string<i8>>::ctor_0(
+                    t_3.p() as *mut basic_string<i8>,
                     c"timer-event-start,default,".as_ptr(),
                     rt::zeroed!(allocator<i8>),
                 );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2,
-                    initializer_list::<string> { __begin_: t_3.live() as *const string, __size_: 1 },
+                    initializer_list::<basic_string<i8>> {
+                        __begin_: t_3.live() as *const basic_string<i8>,
+                        __size_: 1,
+                    },
                 );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2.add(1),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            string::ctor_0(
-                                t_5.p() as *mut string,
+                            <basic_string<i8>>::ctor_0(
+                                t_5.p() as *mut basic_string<i8>,
                                 c"timer-event-end,default,".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             );
                             t_5.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 1,
                     },
                 );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2.add(2),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            string::ctor_0(
-                                t_7.p() as *mut string,
+                            <basic_string<i8>>::ctor_0(
+                                t_7.p() as *mut basic_string<i8>,
                                 c"timer-event,default,".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             );
                             t_7.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 1,
                     },
                 );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2.add(3),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            string::ctor_0(
-                                t_9.p() as *mut string,
+                            <basic_string<i8>>::ctor_0(
+                                t_9.p() as *mut basic_string<i8>,
                                 c"timer-event-start,timerEvent1,".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             );
                             t_9.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 1,
                     },
                 );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2.add(4),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            string::ctor_0(
-                                t_11.p() as *mut string,
+                            <basic_string<i8>>::ctor_0(
+                                t_11.p() as *mut basic_string<i8>,
                                 c"timer-event-end,timerEvent1,".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             );
                             t_11.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 1,
                     },
                 );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2.add(5),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            string::ctor_0(
-                                t_13.p() as *mut string,
+                            <basic_string<i8>>::ctor_0(
+                                t_13.p() as *mut basic_string<i8>,
                                 c"timer-event,timerEvent2,".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             );
                             t_13.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 1,
                     },
                 );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2.add(6),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            string::ctor_0(
-                                t_15.p() as *mut string,
+                            <basic_string<i8>>::ctor_0(
+                                t_15.p() as *mut basic_string<i8>,
                                 c"timer-event,timerEvent3,".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             );
                             t_15.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 1,
                     },
                 );
@@ -4517,11 +4415,11 @@ pub static LogTimerTest_ConsoleTimeEvents_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_LogTimerTest_ConsoleTimeEvents_Test_test_info_() {
     *LogTimerTest_ConsoleTimeEvents_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a685);
-        string::ctor_0(t_1.p(), c"LogTimerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LogTimerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConsoleTimeEvents".as_ptr(),
@@ -4531,7 +4429,7 @@ pub unsafe fn start_LogTimerTest_ConsoleTimeEvents_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/log-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4665,20 +4563,12 @@ impl LogFunctionEventsTest_LogFunctionEvents_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::local!(logger, ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                logger,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            ScopedLoggerInitializer::ctor(logger, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _logger = rt::guard(logger);
             // Run some warmup code to help ignoring existing log entries.
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function warmUp(a) { let b = () => 1; return function(c) { return a+b+c; };};warmUp(1)(2);(function warmUpEndMarkerFunction(){})();".as_ptr());
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"function warmUp(a) { let b = () => 1; return function(c) { return a+b+c; };};warmUp(1)(2);(function warmUpEndMarkerFunction(){})();".as_ptr());
             let source_text: *const i8 = c"function lazyNotExecutedFunction() { return 'lazy' };function lazyFunction() {   function lazyInnerFunction() { return 'lazy' };  return lazyInnerFunction;};let innerFn = lazyFunction();innerFn();(function eagerFunction(){ return 'eager' })();function Foo() { this.foo = function(){}; };let i = new Foo(); i.foo();".as_ptr();
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                source_text,
-            );
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, source_text);
             ScopedLoggerInitializer::StopLogging(logger);
             // TODO(cbruni): Reimplement first-execution logging if needed.
             // Create a new script
@@ -4695,229 +4585,312 @@ impl LogFunctionEventsTest_LogFunctionEvents_Test {
             //         - execute eager functions.
             rt::local!(lines, vector_vector_string);
             {
-                rt::temp!(t_3, [string; 1]);
-                rt::temp!(t_5, [string; 1]);
-                rt::temp!(t_7, [string; 2]);
-                rt::temp!(t_9, [string; 2]);
-                rt::temp!(t_11, [string; 2]);
-                rt::temp!(t_13, [string; 2]);
-                rt::temp!(t_15, [string; 1]);
-                rt::temp!(t_17, [string; 1]);
-                rt::temp!(t_19, [string; 2]);
-                rt::temp!(t_21, [string; 2]);
-                rt::temp!(t_23, [string; 2]);
-                rt::temp!(t_25, [string; 2]);
-                rt::temp!(t_27, [string; 2]);
-                rt::temp!(t_29, [string; 2]);
-                rt::temp!(t_31, [string; 2]);
-                rt::temp!(t_33, [string; 2]);
-                rt::temp!(t_35, [string; 2]);
+                rt::temp!(t_3, [basic_string<i8>; 1]);
+                rt::temp!(t_5, [basic_string<i8>; 1]);
+                rt::temp!(t_7, [basic_string<i8>; 2]);
+                rt::temp!(t_9, [basic_string<i8>; 2]);
+                rt::temp!(t_11, [basic_string<i8>; 2]);
+                rt::temp!(t_13, [basic_string<i8>; 2]);
+                rt::temp!(t_15, [basic_string<i8>; 1]);
+                rt::temp!(t_17, [basic_string<i8>; 1]);
+                rt::temp!(t_19, [basic_string<i8>; 2]);
+                rt::temp!(t_21, [basic_string<i8>; 2]);
+                rt::temp!(t_23, [basic_string<i8>; 2]);
+                rt::temp!(t_25, [basic_string<i8>; 2]);
+                rt::temp!(t_27, [basic_string<i8>; 2]);
+                rt::temp!(t_29, [basic_string<i8>; 2]);
+                rt::temp!(t_31, [basic_string<i8>; 2]);
+                rt::temp!(t_33, [basic_string<i8>; 2]);
+                rt::temp!(t_35, [basic_string<i8>; 2]);
                 rt::temp!(t_1, [vector_string; 17]);
                 let a_2 = t_1.p() as *mut vector_string;
-                string::ctor_0(t_3.p() as *mut string, c"script,create".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    t_3.p() as *mut basic_string<i8>,
+                    c"script,create".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2,
-                    initializer_list::<string> { __begin_: t_3.live() as *const string, __size_: 1 },
+                    initializer_list::<basic_string<i8>> {
+                        __begin_: t_3.live() as *const basic_string<i8>,
+                        __size_: 1,
+                    },
                 );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2.add(1),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            string::ctor_0(
-                                t_5.p() as *mut string,
+                            <basic_string<i8>>::ctor_0(
+                                t_5.p() as *mut basic_string<i8>,
                                 c"script-details".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             );
                             t_5.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 1,
                     },
                 );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2.add(2),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            let a_8 = t_7.p() as *mut string;
-                            string::ctor_0(a_8, c"function,preparse-".as_ptr(), rt::zeroed!(allocator<i8>));
-                            string::ctor_0(
+                            let a_8 = t_7.p() as *mut basic_string<i8>;
+                            <basic_string<i8>>::ctor_0(a_8, c"function,preparse-".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
                                 a_8.add(1),
                                 c",lazyNotExecutedFunction".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             );
                             t_7.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 2,
                     },
                 );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2.add(3),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            let a_10 = t_9.p() as *mut string;
-                            string::ctor_0(a_10, c"function,preparse-".as_ptr(), rt::zeroed!(allocator<i8>));
-                            string::ctor_0(a_10.add(1), c",lazyFunction".as_ptr(), rt::zeroed!(allocator<i8>));
+                            let a_10 = t_9.p() as *mut basic_string<i8>;
+                            <basic_string<i8>>::ctor_0(
+                                a_10,
+                                c"function,preparse-".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            <basic_string<i8>>::ctor_0(
+                                a_10.add(1),
+                                c",lazyFunction".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_9.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 2,
                     },
                 );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2.add(4),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            let a_12 = t_11.p() as *mut string;
-                            string::ctor_0(a_12, c"function,full-parse,".as_ptr(), rt::zeroed!(allocator<i8>));
-                            string::ctor_0(a_12.add(1), c",eagerFunction".as_ptr(), rt::zeroed!(allocator<i8>));
+                            let a_12 = t_11.p() as *mut basic_string<i8>;
+                            <basic_string<i8>>::ctor_0(
+                                a_12,
+                                c"function,full-parse,".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            <basic_string<i8>>::ctor_0(
+                                a_12.add(1),
+                                c",eagerFunction".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_11.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 2,
                     },
                 );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2.add(5),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            let a_14 = t_13.p() as *mut string;
-                            string::ctor_0(a_14, c"function,preparse-".as_ptr(), rt::zeroed!(allocator<i8>));
-                            string::ctor_0(a_14.add(1), c",Foo".as_ptr(), rt::zeroed!(allocator<i8>));
+                            let a_14 = t_13.p() as *mut basic_string<i8>;
+                            <basic_string<i8>>::ctor_0(
+                                a_14,
+                                c"function,preparse-".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            <basic_string<i8>>::ctor_0(a_14.add(1), c",Foo".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_13.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 2,
                     },
                 );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2.add(6),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            string::ctor_0(
-                                t_15.p() as *mut string,
+                            <basic_string<i8>>::ctor_0(
+                                t_15.p() as *mut basic_string<i8>,
                                 c"function,parse-script,".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             );
                             t_15.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 1,
                     },
                 );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2.add(7),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            string::ctor_0(
-                                t_17.p() as *mut string,
+                            <basic_string<i8>>::ctor_0(
+                                t_17.p() as *mut basic_string<i8>,
                                 c"function,interpreter,".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
                             );
                             t_17.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 1,
                     },
                 );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2.add(8),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            let a_20 = t_19.p() as *mut string;
-                            string::ctor_0(a_20, c"function,interpreter,".as_ptr(), rt::zeroed!(allocator<i8>));
-                            string::ctor_0(a_20.add(1), c",eagerFunction".as_ptr(), rt::zeroed!(allocator<i8>));
+                            let a_20 = t_19.p() as *mut basic_string<i8>;
+                            <basic_string<i8>>::ctor_0(
+                                a_20,
+                                c"function,interpreter,".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            <basic_string<i8>>::ctor_0(
+                                a_20.add(1),
+                                c",eagerFunction".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_19.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 2,
                     },
                 );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2.add(9),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            let a_22 = t_21.p() as *mut string;
-                            string::ctor_0(a_22, c"function,parse-function,".as_ptr(), rt::zeroed!(allocator<i8>));
-                            string::ctor_0(a_22.add(1), c",lazyFunction".as_ptr(), rt::zeroed!(allocator<i8>));
+                            let a_22 = t_21.p() as *mut basic_string<i8>;
+                            <basic_string<i8>>::ctor_0(
+                                a_22,
+                                c"function,parse-function,".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            <basic_string<i8>>::ctor_0(
+                                a_22.add(1),
+                                c",lazyFunction".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_21.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 2,
                     },
                 );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2.add(10),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            let a_24 = t_23.p() as *mut string;
-                            string::ctor_0(a_24, c"function,interpreter,".as_ptr(), rt::zeroed!(allocator<i8>));
-                            string::ctor_0(a_24.add(1), c",lazyFunction".as_ptr(), rt::zeroed!(allocator<i8>));
+                            let a_24 = t_23.p() as *mut basic_string<i8>;
+                            <basic_string<i8>>::ctor_0(
+                                a_24,
+                                c"function,interpreter,".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            <basic_string<i8>>::ctor_0(
+                                a_24.add(1),
+                                c",lazyFunction".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_23.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 2,
                     },
                 );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2.add(11),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            let a_26 = t_25.p() as *mut string;
-                            string::ctor_0(a_26, c"function,parse-function,".as_ptr(), rt::zeroed!(allocator<i8>));
-                            string::ctor_0(a_26.add(1), c",lazyInnerFunction".as_ptr(), rt::zeroed!(allocator<i8>));
+                            let a_26 = t_25.p() as *mut basic_string<i8>;
+                            <basic_string<i8>>::ctor_0(
+                                a_26,
+                                c"function,parse-function,".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            <basic_string<i8>>::ctor_0(
+                                a_26.add(1),
+                                c",lazyInnerFunction".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_25.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 2,
                     },
                 );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2.add(12),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            let a_28 = t_27.p() as *mut string;
-                            string::ctor_0(a_28, c"function,interpreter,".as_ptr(), rt::zeroed!(allocator<i8>));
-                            string::ctor_0(a_28.add(1), c",lazyInnerFunction".as_ptr(), rt::zeroed!(allocator<i8>));
+                            let a_28 = t_27.p() as *mut basic_string<i8>;
+                            <basic_string<i8>>::ctor_0(
+                                a_28,
+                                c"function,interpreter,".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            <basic_string<i8>>::ctor_0(
+                                a_28.add(1),
+                                c",lazyInnerFunction".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_27.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 2,
                     },
                 );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2.add(13),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            let a_30 = t_29.p() as *mut string;
-                            string::ctor_0(a_30, c"function,parse-function,".as_ptr(), rt::zeroed!(allocator<i8>));
-                            string::ctor_0(a_30.add(1), c",Foo".as_ptr(), rt::zeroed!(allocator<i8>));
+                            let a_30 = t_29.p() as *mut basic_string<i8>;
+                            <basic_string<i8>>::ctor_0(
+                                a_30,
+                                c"function,parse-function,".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            <basic_string<i8>>::ctor_0(a_30.add(1), c",Foo".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_29.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 2,
                     },
                 );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2.add(14),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            let a_32 = t_31.p() as *mut string;
-                            string::ctor_0(a_32, c"function,interpreter,".as_ptr(), rt::zeroed!(allocator<i8>));
-                            string::ctor_0(a_32.add(1), c",Foo".as_ptr(), rt::zeroed!(allocator<i8>));
+                            let a_32 = t_31.p() as *mut basic_string<i8>;
+                            <basic_string<i8>>::ctor_0(
+                                a_32,
+                                c"function,interpreter,".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            <basic_string<i8>>::ctor_0(a_32.add(1), c",Foo".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_31.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 2,
                     },
                 );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2.add(15),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            let a_34 = t_33.p() as *mut string;
-                            string::ctor_0(a_34, c"function,parse-function,".as_ptr(), rt::zeroed!(allocator<i8>));
-                            string::ctor_0(a_34.add(1), c",Foo.foo".as_ptr(), rt::zeroed!(allocator<i8>));
+                            let a_34 = t_33.p() as *mut basic_string<i8>;
+                            <basic_string<i8>>::ctor_0(
+                                a_34,
+                                c"function,parse-function,".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            <basic_string<i8>>::ctor_0(a_34.add(1), c",Foo.foo".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_33.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 2,
                     },
                 );
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     a_2.add(16),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            let a_36 = t_35.p() as *mut string;
-                            string::ctor_0(a_36, c"function,interpreter,".as_ptr(), rt::zeroed!(allocator<i8>));
-                            string::ctor_0(a_36.add(1), c",Foo.foo".as_ptr(), rt::zeroed!(allocator<i8>));
+                            let a_36 = t_35.p() as *mut basic_string<i8>;
+                            <basic_string<i8>>::ctor_0(
+                                a_36,
+                                c"function,interpreter,".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            <basic_string<i8>>::ctor_0(a_36.add(1), c",Foo.foo".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_35.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 2,
                     },
                 );
@@ -4940,11 +4913,11 @@ pub static LogFunctionEventsTest_LogFunctionEvents_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_LogFunctionEventsTest_LogFunctionEvents_Test_test_info_() {
     *LogFunctionEventsTest_LogFunctionEvents_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2ff4);
-        string::ctor_0(t_1.p(), c"LogFunctionEventsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LogFunctionEventsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LogFunctionEvents".as_ptr(),
@@ -4954,7 +4927,7 @@ pub unsafe fn start_LogFunctionEventsTest_LogFunctionEvents_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/log-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5035,12 +5008,7 @@ impl LogTest_BuiltinsNotLoggedAsLazyCompile_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         {
             rt::local!(logger, ScopedLoggerInitializer);
-            ScopedLoggerInitializer::ctor(
-                logger,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            ScopedLoggerInitializer::ctor(logger, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _logger = rt::guard(logger);
             ScopedLoggerInitializer::LogCodeObjects(logger);
             ScopedLoggerInitializer::LogCompiledFunctions(logger);
@@ -5053,30 +5021,35 @@ impl LogTest_BuiltinsNotLoggedAsLazyCompile_Test {
             rt::local!(buffer, __Cr_array_b7f31<i8, 100>);
             // Should only be logged as "Builtin" with a name, never as "Function".
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<100>(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<100>(buffer),
                 c",0x%lx,%d,BooleanConstructor".as_ptr(),
                 rt::va!(
                     Code::instruction_start(builtin.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                     Code::instruction_size(builtin.op_arrow().internal_op_arrow_const_e867b().op_arrow())
                 ),
             );
+            const { assert!(code_kind::BUILTIN as i32 == 3, "Update ',3,' below to proper value") };
             rt::check!(
                 !{
-                    rt::temp!(t_2, [string; 2]);
+                    rt::temp!(t_2, [basic_string<i8>; 2]);
                     rt::temp!(t_1, vector_string);
                     vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                         t_1.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                let a_3 = t_2.p() as *mut string;
-                                string::ctor_0(a_3, c"code-creation,Builtin,3,".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(
+                                let a_3 = t_2.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(
+                                    a_3,
+                                    c"code-creation,Builtin,3,".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
+                                <basic_string<i8>>::ctor_0(
                                     a_3.add(1),
                                     __Cr_array_b7f31::<i8, 100>::data(buffer),
                                     rt::zeroed!(allocator<i8>),
                                 );
                                 t_2.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 2,
                         },
                     );
@@ -5086,7 +5059,7 @@ impl LogTest_BuiltinsNotLoggedAsLazyCompile_Test {
                 c"logger.ContainsLine( {\"code-creation,Builtin,3,\", std::string(buffer.data())})"
             );
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<100>(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<100>(buffer),
                 c",0x%lx,%d,".as_ptr(),
                 rt::va!(
                     Code::instruction_start(builtin.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
@@ -5095,21 +5068,25 @@ impl LogTest_BuiltinsNotLoggedAsLazyCompile_Test {
             );
             rt::check!(
                 !{
-                    rt::temp!(t_5, [string; 2]);
+                    rt::temp!(t_5, [basic_string<i8>; 2]);
                     rt::temp!(t_4, vector_string);
                     vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                         t_4.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                let a_6 = t_5.p() as *mut string;
-                                string::ctor_0(a_6, c"code-creation,JS,3,".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(
+                                let a_6 = t_5.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(
+                                    a_6,
+                                    c"code-creation,JS,3,".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
+                                <basic_string<i8>>::ctor_0(
                                     a_6.add(1),
                                     __Cr_array_b7f31::<i8, 100>::data(buffer),
                                     rt::zeroed!(allocator<i8>),
                                 );
                                 t_5.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 2,
                         },
                     );
@@ -5126,11 +5103,11 @@ pub static LogTest_BuiltinsNotLoggedAsLazyCompile_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_LogTest_BuiltinsNotLoggedAsLazyCompile_Test_test_info_() {
     *LogTest_BuiltinsNotLoggedAsLazyCompile_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ab7b);
-        string::ctor_0(t_1.p(), c"LogTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LogTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BuiltinsNotLoggedAsLazyCompile".as_ptr(),
@@ -5140,7 +5117,7 @@ pub unsafe fn start_LogTest_BuiltinsNotLoggedAsLazyCompile_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/logging/log-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

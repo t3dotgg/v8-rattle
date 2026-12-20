@@ -13,7 +13,7 @@ use crate::lib::__functional::hash::__Cr___hash_impl_f4add;
 use crate::lib::__hash_table::{__hash_table_495f, __hash_table_9931, __hash_table_bcf4};
 use crate::lib::__utility::pair::pair_a054;
 use crate::lib::__utility::piecewise_construct::piecewise_construct_;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_forward_as_tuple_T_1154_3845f, __Cr_forward_as_tuple_T_1154_70407, forward_as_tuple};
 use crate::lib::unordered_map::{
     __unordered_map_hasher_WasmOpcode_dee7, unordered_map_WasmOpcode_Entry, unordered_map_string_TestSuite_ptr,
@@ -35,7 +35,7 @@ impl unordered_map_string_TestSuite_ptr {
     #[inline]
     pub unsafe fn emplace_string_ref_TestSuite_ptr_ref(
         this: *mut Self,
-        __args: *const string,
+        __args: *const basic_string<i8>,
         __args_2: *const *mut TestSuite,
     ) -> pair_a054 {
         pair_a054::__Cr_new_T_185_9f4a5(__hash_table_9931::__emplace_unique_string_ref_TestSuite_ptr_ref(

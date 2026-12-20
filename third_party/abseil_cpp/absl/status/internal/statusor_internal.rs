@@ -15,24 +15,18 @@
 // From third_party/abseil-cpp/absl/status/internal/statusor_internal.h
 
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_string_0};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::in_place::in_place_t;
 use crate::lib::__vector::vector::__Cr_vector_a38e9;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::list::__Cr_list_f801f;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::{__Cr_tuple_273e7, __Cr_tuple_39ed7};
+use crate::lib::tuple::__Cr_tuple_39ed7;
 use crate::third_party::abseil_cpp::absl::status::status::Status;
 use crate::third_party::abseil_cpp::absl::status::statusor::{StatusOr, ThrowBadStatusOrAccess};
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::lib::tuple::{__tuple_impl_2842, __tuple_impl_d752};
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
-#[cfg(feature = "v8")]
-use crate::lib::variant::{__Cr_variant_38731, __union_0_0_ElementOfImplCorpusType_i32};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -83,29 +77,15 @@ pub type StatusOrData_array_i32_4 = internal_statusor_StatusOrData_c3f43<__Cr_ar
 
 pub type StatusOrData_array_u8_16 = internal_statusor_StatusOrData_c3f43<__Cr_array_b7f31<u8, 16>>;
 
-pub type StatusOrData_optional_string =
-    internal_statusor_StatusOrData_c3f43<__Cr_optional_695cf<string, __optional_move_base_string_0>>;
-
 pub type StatusOrData_string_view = internal_statusor_StatusOrData_c3f43<basic_string_view<i8, char_traits_i8>>;
 
-#[cfg(feature = "unittests")]
-pub type StatusOrData_tuple_CopyableAny_CopyableAny =
-    internal_statusor_StatusOrData_c3f43<__Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>>;
+pub type StatusOrData_tuple_string = internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type StatusOrData_tuple_tuple_CopyableAny =
     internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<__Cr_tuple_39ed7<CopyableAny>>>;
 
 pub type StatusOrData_4cde = internal_statusor_StatusOrData_c3f43<__Cr_tuple_39ed7<__Cr_tuple_39ed7<usize>>>;
-
-#[cfg(feature = "unittests")]
-pub type StatusOrData_tuple_u8_ElementOfImplCorpusType =
-    internal_statusor_StatusOrData_c3f43<__Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>>;
-
-#[cfg(feature = "unittests")]
-pub type StatusOrData_4951 = internal_statusor_StatusOrData_c3f43<
-    __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
->;
 
 impl<T: Copy> internal_statusor_StatusOrData_c3f43<T> {
     #[inline]
@@ -287,28 +267,15 @@ pub type StatusOrData_array_i32_4_Dummy = StatusOrData_Dummy<__Cr_array_b7f31<i3
 
 pub type StatusOrData_array_u8_16_Dummy = StatusOrData_Dummy<__Cr_array_b7f31<u8, 16>>;
 
-pub type StatusOrData_optional_string_Dummy =
-    StatusOrData_Dummy<__Cr_optional_695cf<string, __optional_move_base_string_0>>;
-
 pub type StatusOrData_string_view_Dummy = StatusOrData_Dummy<basic_string_view<i8, char_traits_i8>>;
 
-#[cfg(feature = "unittests")]
-pub type StatusOrData_tuple_CopyableAny_CopyableAny_Dummy =
-    StatusOrData_Dummy<__Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>>;
+pub type StatusOrData_tuple_string_Dummy = StatusOrData_Dummy<__Cr_tuple_39ed7<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type StatusOrData_tuple_tuple_CopyableAny_Dummy =
     StatusOrData_Dummy<__Cr_tuple_39ed7<__Cr_tuple_39ed7<CopyableAny>>>;
 
 pub type StatusOrData_4cde_Dummy = StatusOrData_Dummy<__Cr_tuple_39ed7<__Cr_tuple_39ed7<usize>>>;
-
-#[cfg(feature = "unittests")]
-pub type StatusOrData_tuple_u8_ElementOfImplCorpusType_Dummy =
-    StatusOrData_Dummy<__Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>>;
-
-#[cfg(feature = "unittests")]
-pub type StatusOrData_4951_Dummy =
-    StatusOrData_Dummy<__Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -321,24 +288,12 @@ pub type OperatorBase_array_i32_4 = OperatorBase<__Cr_array_b7f31<i32, 4>>;
 
 pub type OperatorBase_array_u8_16 = OperatorBase<__Cr_array_b7f31<u8, 16>>;
 
-pub type OperatorBase_optional_string = OperatorBase<__Cr_optional_695cf<string, __optional_move_base_string_0>>;
-
-#[cfg(feature = "unittests")]
-pub type OperatorBase_tuple_CopyableAny_CopyableAny =
-    OperatorBase<__Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>>;
+pub type OperatorBase_tuple_string = OperatorBase<__Cr_tuple_39ed7<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type OperatorBase_tuple_tuple_CopyableAny = OperatorBase<__Cr_tuple_39ed7<__Cr_tuple_39ed7<CopyableAny>>>;
 
 pub type OperatorBase_f7c8 = OperatorBase<__Cr_tuple_39ed7<__Cr_tuple_39ed7<usize>>>;
-
-#[cfg(feature = "unittests")]
-pub type OperatorBase_tuple_u8_ElementOfImplCorpusType =
-    OperatorBase<__Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>>;
-
-#[cfg(feature = "unittests")]
-pub type OperatorBase_4498 =
-    OperatorBase<__Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>>;
 
 impl<T: Copy> OperatorBase<T> {
     #[inline]
@@ -346,11 +301,10 @@ impl<T: Copy> OperatorBase<T> {
 
     #[inline]
     pub unsafe fn internal_statusor_op_deref_a93c3(this: *mut Self) -> *mut T {
-        internal_statusor_StatusOrData_c3f43::<T>::EnsureOk(Self::self_::<
-            StatusOr<T, internal_statusor_StatusOrData_c3f43<T>>,
-        >(this)
-            as *const internal_statusor_StatusOrData_c3f43<T>);
-        &raw mut (*Self::self_::<StatusOr<T, internal_statusor_StatusOrData_c3f43<T>>>(this)).base.data_
+        internal_statusor_StatusOrData_c3f43::<T>::EnsureOk(
+            Self::self_::<StatusOr<T>>(this) as *const internal_statusor_StatusOrData_c3f43<T>
+        );
+        &raw mut (*Self::self_::<StatusOr<T>>(this)).base.data_
     }
 
     #[inline]
@@ -364,11 +318,10 @@ impl<T: Copy> OperatorBase<T> {
 
     #[inline]
     pub unsafe fn internal_statusor_op_deref_8e5cd(this: *mut Self) -> *mut T {
-        internal_statusor_StatusOrData_c3f43::<T>::EnsureOk(Self::self_::<
-            StatusOr<T, internal_statusor_StatusOrData_c3f43<T>>,
-        >(this)
-            as *const internal_statusor_StatusOrData_c3f43<T>);
-        &raw mut (*Self::self_::<StatusOr<T, internal_statusor_StatusOrData_c3f43<T>>>(this)).base.data_
+        internal_statusor_StatusOrData_c3f43::<T>::EnsureOk(
+            Self::self_::<StatusOr<T>>(this) as *const internal_statusor_StatusOrData_c3f43<T>
+        );
+        &raw mut (*Self::self_::<StatusOr<T>>(this)).base.data_
     }
 
     #[inline]
@@ -389,17 +342,14 @@ impl<T: Copy> OperatorBase<T> {
 
     #[inline]
     pub unsafe fn internal_statusor_value_171c7(this: *mut Self) -> *mut T {
-        if !StatusOr::<T, internal_statusor_StatusOrData_c3f43<T>>::absl_ok_const_2a577(Self::self_::<
-            StatusOr<T, internal_statusor_StatusOrData_c3f43<T>>,
-        >(this))
-        {
+        if !<StatusOr<T>>::absl_ok_const_2a577(Self::self_::<StatusOr<T>>(this)) {
             ThrowBadStatusOrAccess(
                 &mut rt::scoped(Status::absl_new_Status_ref_58f20(
-                    &raw mut (*Self::self_::<StatusOr<T, internal_statusor_StatusOrData_c3f43<T>>>(this)).base.status_,
+                    &raw mut (*Self::self_::<StatusOr<T>>(this)).base.status_,
                 ))
                 .0,
             );
         }
-        &raw mut (*Self::self_::<StatusOr<T, internal_statusor_StatusOrData_c3f43<T>>>(this)).base.data_
+        &raw mut (*Self::self_::<StatusOr<T>>(this)).base.data_
     }
 }
